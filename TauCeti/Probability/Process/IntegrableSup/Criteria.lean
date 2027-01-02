@@ -5,35 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.BorelCantelli
 public import TauCeti.Probability.Process.IntegrableSup
 public import TauCeti.Probability.Process.LeftLimProcess
-import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.LevelLocalizer
+import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StoppedProcessBefore
 import TauCeti.Probability.Process.SupremumProcess
-import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Criteria for a locally integrable supremum
 
 Let `X` be a strongly adapted process with càdlàg paths. The first times `τ n` at which its running
-supremum `⨆ s ≤ t, ‖X s ω‖ₑ` reaches the level `n` form a localizing sequence, for every filtration.
-Before `τ n` the process is bounded by `n`, so the supremum of the process stopped at `τ n` is
-controlled by what happens at the time `τ n` itself. This gives two criteria for a locally
-integrable supremum (`TauCeti.HasLocallyIntegrableSup`):
+supremum `⨆ s ≤ t, ‖X s ω‖ₑ` reaches the level `n` form a localizing sequence, for every filtration
+(`MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_enorm`). Before `τ n` the
+process is bounded by `n`, so the supremum of the process stopped at `τ n` is controlled by what
+happens at the time `τ n` itself. This gives two criteria for a locally integrable supremum
+(`TauCeti.HasLocallyIntegrableSup`):
 
-* it is enough that the values of `X` at bounded stopping times are integrable;
-* if the jumps of `X` are almost surely bounded, then `X - X ⊥` has locally integrable supremum.
+* it is enough that the values of `X` at bounded stopping times are integrable, and in fact that
+  this holds locally, for adapted càdlàg stages;
+* it is enough that all the jumps of `X` are almost surely bounded by a single deterministic
+  constant. The same then holds for `X - X ⊥`.
 
-In both, the measure is σ-finite on the initial σ-algebra `𝓕 ⊥`, in particular a finite measure.
-No other condition is put on the filtration.
+Both criteria assume σ-finiteness on the initial σ-algebra `𝓕 ⊥`, which holds in particular for
+every finite measure. No other condition is put on the filtration.
 
 ## Main statements
 
-* `MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_enorm`
+* `ProbabilityTheory.Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue`
 * `MeasureTheory.StronglyAdapted.hasLocallyIntegrableSup_of_integrable_stoppedValue`
+* `MeasureTheory.StronglyAdapted.hasLocallyIntegrableSup_of_jump_le`
 * `MeasureTheory.StronglyAdapted.hasLocallyIntegrableSup_sub_bot_of_jump_le`
 * `ProbabilityTheory.IsLocalizingSequence.hasLocallyIntegrableSup_of_norm_le`: the localization
   argument shared by such criteria.
@@ -82,98 +83,80 @@ theorem ProbabilityTheory.IsLocalizingSequence.hasLocallyIntegrableSup_of_norm_l
     exact (hω s hs).trans (le_abs_self _)
   · simp [indicator_of_notMem hωA]
 
-namespace MeasureTheory
+variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] {𝓕 : Filtration ι mΩ}
+  [SigmaFinite (P.trim (𝓕.le ⊥))] [NormedAddCommGroup E] {X : ι → Ω → E}
 
-variable [ConditionallyCompleteLinearOrderBot ι]
+/-- Suppose that, along a localizing sequence, the stopped processes are strongly adapted, have
+càdlàg paths, and have integrable values at bounded stopping times. Then the process has locally
+integrable supremum. The paths of `X` itself need not be càdlàg. The measure is σ-finite on `𝓕 ⊥`,
+and no condition on the filtration is needed. -/
+theorem ProbabilityTheory.Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue
+    (hX : Locally (fun Y : ι → Ω → E ↦ StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
+      ∀ (τ : Ω → WithTop ι) (T : ι), IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
+        Integrable (stoppedValue Y τ) P) 𝓕 X P) :
+    HasLocallyIntegrableSup X 𝓕 P := by
+  obtain ⟨σ, hσ, hY⟩ := locally_iff_stopIndicator.1 hX
+  have hρ := hσ.inf_leastGE_biSup_enorm (fun k ↦ (hY k).1) fun k ↦ (hY k).2.1
+  have hτ (k : ℕ) :=
+    ((hY k).1.isLocalizingSequence_leastGE_biSup_enorm (hY k).2.1 P).isStoppingTime k
+  refine hρ.hasLocallyIntegrableSup_of_norm_le (fun k ↦ ?_) (fun k ↦ k) fun k T ↦ ?_
+  all_goals rw [inf_comm, ← stopIndicator_stopIndicator]
+  · have hrc (ω : Ω) := ((hY k).2.1 ω).isRightContinuous
+    exact hasStronglyMeasurableSupProcess_iff.2 <| ((hY k).1.stopIndicator hrc
+      (hτ k)).stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
+        fun ω ↦ (hrc ω).stopIndicator
+  · exact ⟨_, ((hY k).2.2 _ T ((hτ k).min_const T) fun _ ↦ min_le_right _ _).norm,
+      ae_of_all _ fun ω s hs ↦ norm_stopIndicator_le_add_norm_stoppedValue_min (Nat.cast_nonneg k)
+        (fun _ h ↦ (norm_lt_of_lt_leastGE_biSup_enorm h).le) hs⟩
 
-/-- Strictly before the first time at which the running supremum of the norm of a process reaches
-the level `n`, the norm of the process is less than `n`. -/
-theorem norm_lt_of_lt_leastGE_biSup_enorm [SeminormedAddGroup E] {X : ι → Ω → E} {ω : Ω} {n : ℕ}
-    {s : ι} (h : (s : WithTop ι) < leastGE (fun t ω ↦ ⨆ r ≤ t, ‖X r ω‖ₑ) n ω) : ‖X s ω‖ < n := by
-  have hs : ¬ (n : ℝ≥0∞) ≤ ⨆ r ≤ s, ‖X r ω‖ₑ := Function.notMem_of_lt_hittingAfter bot_le h
-  have hsup : ‖X s ω‖ₑ ≤ ⨆ r ≤ s, ‖X r ω‖ₑ := le_iSup₂_of_le s le_rfl le_rfl
-  have hlt : ‖X s ω‖ₑ < n := hsup.trans_lt (not_le.1 hs)
-  rwa [← ofReal_norm, ENNReal.ofReal_lt_natCast] at hlt
-  rintro rfl
-  simp at hlt
-
-namespace StronglyAdapted
-
-variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
-
-/-- For a strongly adapted process with càdlàg paths, the first times at which the running supremum
-of its norm reaches the levels `n` form a localizing sequence. No condition on the filtration is
-needed. -/
-theorem isLocalizingSequence_leastGE_biSup_enorm [SeminormedAddGroup E] {X : ι → Ω → E}
-    (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsCadlag (X · ω)) (P : Measure Ω) :
-    IsLocalizingSequence 𝓕 (fun n : ℕ ↦ leastGE (fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) n) P := by
-  borelize ι
-  have hrc (ω : Ω) : IsRightContinuous fun t ↦ ‖X t ω‖ₑ :=
-    (hc ω).isRightContinuous.continuous_comp continuous_eNorm
-  refine Adapted.isLocalizingSequence_hittingAfter_Ici
-    (A := fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ)
-    (Adapted.isProgressive_biSup_le_of_isRightContinuous (fun t ↦ (hX t).eNorm) hrc).adapted
-    (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.1 (hrc ω).biSup_le)
-    (fun ω s t hst ↦ biSup_mono fun r hr ↦ le_trans hr hst) P
-    (.of_forall fun ω t ↦ ?_) ENNReal.tendsto_nat_nhds_top Nat.mono_cast ⊥
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
-    (isBounded_image_of_isCadlag_of_isCompact (hc ω) (isCompact_Icc (a := ⊥) (b := t)))
-  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C)) (iSup₂_le fun s hs ↦ ?_)
-  rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal (hC _ (mem_image_of_mem _ ⟨bot_le, hs⟩))
-
-variable [MeasurableSpace ι] [OpensMeasurableSpace ι] [SigmaFinite (P.trim (𝓕.le ⊥))]
+namespace MeasureTheory.StronglyAdapted
 
 /-- A strongly adapted process with càdlàg paths whose values at bounded stopping times are
 integrable has locally integrable supremum. The measure is σ-finite on `𝓕 ⊥`, and no condition on
 the filtration is needed. -/
-theorem hasLocallyIntegrableSup_of_integrable_stoppedValue [NormedAddCommGroup E]
-    {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsCadlag (X · ω))
+theorem hasLocallyIntegrableSup_of_integrable_stoppedValue (hX : StronglyAdapted 𝓕 X)
+    (hc : ∀ ω, IsCadlag (X · ω))
     (hint : ∀ (τ : Ω → WithTop ι) (T : ι), IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
       Integrable (stoppedValue X τ) P) :
-    HasLocallyIntegrableSup X 𝓕 P := by
-  have hτ := hX.isLocalizingSequence_leastGE_biSup_enorm hc P
-  refine hτ.hasLocallyIntegrableSup_of_norm_le (fun n ↦ ?_) (fun n ↦ n) fun n T ↦
-    ⟨_, (hint _ T ((hτ.isStoppingTime n).min_const T) fun _ ↦ min_le_right _ _).norm,
-      ae_of_all _ fun ω s hs ↦ norm_stopIndicator_le_add_norm_stoppedValue_min n.cast_nonneg
-        (fun _ h ↦ (norm_lt_of_lt_leastGE_biSup_enorm h).le) hs⟩
-  have hrc (ω : Ω) := (hc ω).isRightContinuous
-  exact hasStronglyMeasurableSupProcess_iff.2 <| (hX.stopIndicator hrc
-    (hτ.isStoppingTime n)).stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
-      fun ω ↦ (hrc ω).stopIndicator
+    HasLocallyIntegrableSup X 𝓕 P :=
+  Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue (.of_prop ⟨hX, hc, hint⟩)
 
-/-- Let `X` be a strongly adapted process with càdlàg paths whose jumps are almost surely bounded by
-a constant. Then `X - X ⊥` has locally integrable supremum. The initial value `X ⊥` need not be
-integrable. The measure is σ-finite on `𝓕 ⊥`, and no condition on the filtration is needed. -/
-theorem hasLocallyIntegrableSup_sub_bot_of_jump_le [NormedAddCommGroup E] {X : ι → Ω → E}
-    (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsCadlag (X · ω)) {C : ℝ}
+/-- A strongly adapted process with càdlàg paths whose jumps are almost surely bounded by a constant
+has locally integrable supremum. The initial value need not be integrable. The measure is σ-finite
+on `𝓕 ⊥`, and no condition on the filtration is needed. -/
+theorem hasLocallyIntegrableSup_of_jump_le (hX : StronglyAdapted 𝓕 X)
+    (hc : ∀ ω, IsCadlag (X · ω)) {C : ℝ}
     (hjump : ∀ᵐ ω ∂P, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ C) :
-    HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) 𝓕 P := by
-  set Y : ι → Ω → E := X - fun _ ↦ X ⊥
-  have hY : StronglyAdapted 𝓕 Y := fun t ↦ (hX t).sub ((hX ⊥).mono (𝓕.mono bot_le))
-  have hYc (ω : Ω) : IsCadlag (Y · ω) := (hc ω).sub .const
-  have hrc (ω : Ω) := (hYc ω).isRightContinuous
-  -- `X` and `X - X ⊥` have the same jumps.
-  have hYjump (t : ι) (ω : Ω) : Y t ω - leftLimProcess Y t ω = X t ω - leftLimProcess X t ω := by
-    have h : leftLimProcess Y t ω = leftLimProcess X t ω - X ⊥ ω := by
-      have hbot : ∃ l, Tendsto (fun _ : ι ↦ X ⊥ ω) (𝓝[<] t) (𝓝 l) := ⟨_, tendsto_const_nhds⟩
-      rw [show Y = X - fun _ ↦ X ⊥ from rfl,
-        leftLimProcess_sub (Y := fun _ ↦ X ⊥) ((hc ω).tendsto_nhdsLT t) hbot,
-        leftLimProcess_const]
-    rw [h, show Y t ω = X t ω - X ⊥ ω from rfl, sub_sub_sub_cancel_right]
-  have hτ := hY.isLocalizingSequence_leastGE_biSup_enorm hYc P
+    HasLocallyIntegrableSup X 𝓕 P := by
+  have hrc (ω : Ω) := (hc ω).isRightContinuous
+  have hτ := hX.isLocalizingSequence_leastGE_biSup_enorm hc P
   refine hτ.hasLocallyIntegrableSup_of_norm_le (fun n ↦ ?_) (fun n ↦ n + C) fun n T ↦
     ⟨0, integrable_zero _ _ _, ?_⟩
-  · exact hasStronglyMeasurableSupProcess_iff.2 <| (hY.stopIndicator hrc
+  · exact hasStronglyMeasurableSupProcess_iff.2 <| (hX.stopIndicator hrc
       (hτ.isStoppingTime n)).stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
         fun ω ↦ (hrc ω).stopIndicator
   filter_upwards [hjump] with ω hω s _
   rw [Pi.zero_apply, add_zero]
-  refine (norm_stopIndicator_le_add_norm_jump (fun r _ ↦ (hYc ω).tendsto_nhdsLT r)
-    n.cast_nonneg (fun _ h ↦ (norm_lt_of_lt_leastGE_biSup_enorm h).le) s).trans ?_
-  rw [hYjump]
-  exact add_le_add_right (hω _) _
+  exact (norm_stopIndicator_le_add_norm_jump (fun r _ ↦ (hc ω).tendsto_nhdsLT r)
+    n.cast_nonneg (fun _ h ↦ (norm_lt_of_lt_leastGE_biSup_enorm h).le) s).trans
+      (add_le_add_right (hω _) _)
 
-end StronglyAdapted
+/-- Let `X` be a strongly adapted process with càdlàg paths whose jumps are almost surely bounded by
+a constant. Then `X - X ⊥` has locally integrable supremum. The measure is σ-finite on `𝓕 ⊥`, and no
+condition on the filtration is needed. -/
+theorem hasLocallyIntegrableSup_sub_bot_of_jump_le (hX : StronglyAdapted 𝓕 X)
+    (hc : ∀ ω, IsCadlag (X · ω)) {C : ℝ}
+    (hjump : ∀ᵐ ω ∂P, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ C) :
+    HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) 𝓕 P := by
+  have hY : StronglyAdapted 𝓕 (X - fun _ ↦ X ⊥) :=
+    hX.sub fun _ ↦ (hX ⊥).mono (𝓕.mono bot_le)
+  refine hY.hasLocallyIntegrableSup_of_jump_le (C := C) (fun ω ↦ (hc ω).sub .const) ?_
+  filter_upwards [hjump] with ω hω t
+  -- `X` and `X - X ⊥` have the same jumps.
+  have hbot : ∃ l, Tendsto (fun _ : ι ↦ X ⊥ ω) (𝓝[<] t) (𝓝 l) := ⟨_, tendsto_const_nhds⟩
+  rw [leftLimProcess_sub (Y := fun _ ↦ X ⊥) ((hc ω).tendsto_nhdsLT t) hbot, leftLimProcess_const,
+    Pi.sub_apply, Pi.sub_apply, sub_sub_sub_cancel_right]
+  exact hω t
 
-end MeasureTheory
+end MeasureTheory.StronglyAdapted

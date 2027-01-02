@@ -102,8 +102,12 @@ value when `s` has no predecessor (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`), an
 path at the predecessor of `s` is one otherwise. In a Hausdorff space there is no other left value,
 unless there is no time before `s`.
 
-The running supremum of a right-continuous function is right-continuous
-(`IsRightContinuous.sSup_image_Iic`, and `IsRightContinuous.biSup_le` for complete linear orders).
+A function which is bounded above on `(-∞, t]` and near `t` on the right is bounded above on
+`(-∞, u]` for `u` near `t` on the right (`eventually_sup_mem_upperBounds_image_Iic`), so this holds
+for a right-continuous function which is bounded above on `(-∞, t]`
+(`IsRightContinuous.eventually_bddAbove_image_Iic`). The running supremum of a right-continuous
+function is right-continuous (`IsRightContinuous.sSup_image_Iic`, and `IsRightContinuous.biSup_le`
+for complete linear orders).
 
 ## Provenance
 
@@ -154,25 +158,30 @@ theorem leftLim_add_one_eq_of_not_continuousAt {α : Type*} [LinearOrder α]
 
 end Monotone
 
-/-- If a right-continuous function is bounded above on `Iic t`, it is bounded above on `Iic u` for
-every `u` near `t` on the right. -/
-private theorem IsRightContinuous.eventually_bddAbove_image_Iic {α β : Type*} [LinearOrder α]
-    [TopologicalSpace α] [OrderTopology α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
-    {f : α → β} (hf : IsRightContinuous f) {t : α} (hbdd : BddAbove (f '' Iic t)) :
-    ∀ᶠ u in 𝓝[≥] t, BddAbove (f '' Iic u) := by
-  obtain ⟨d, hd⟩ : ∃ d, ∀ᶠ s in 𝓝[≥] t, f s ≤ d := by
-    by_cases h : ∃ d, f t < d
-    · obtain ⟨d, hd⟩ := h
-      exact ⟨d, ((isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually
-        (gt_mem_nhds hd)).mono fun _ ↦ le_of_lt⟩
-    exact ⟨f t, .of_forall fun s ↦ not_lt.1 fun hs ↦ h ⟨_, hs⟩⟩
-  obtain ⟨b, hb⟩ := hbdd
+/-- If `f` is at most `b` on `Iic t` and at most `d` near `t` on the right, then `f` is at most
+`b ⊔ d` on `Iic u` for every `u` near `t` on the right. -/
+theorem eventually_sup_mem_upperBounds_image_Iic {α β : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [SemilatticeSup β] {f : α → β} {t : α} {b d : β}
+    (hb : b ∈ upperBounds (f '' Iic t)) (hd : ∀ᶠ s in 𝓝[≥] t, f s ≤ d) :
+    ∀ᶠ u in 𝓝[≥] t, b ⊔ d ∈ upperBounds (f '' Iic u) := by
   filter_upwards [((tendsto_const_pure.mono_right (pure_le_nhdsWithin self_mem_Ici)).Icc
     (tendsto_id (x := 𝓝[≥] t))).eventually hd.smallSets] with u hu
-  refine ⟨max b d, forall_mem_image.2 fun s hs ↦ ?_⟩
+  refine forall_mem_image.2 fun s hs ↦ ?_
   rcases le_total s t with h | h
-  · exact le_max_of_le_left (hb (mem_image_of_mem f h))
-  · exact le_max_of_le_right (hu s ⟨h, hs⟩)
+  · exact le_sup_of_le_left (hb (mem_image_of_mem f h))
+  · exact le_sup_of_le_right (hu s ⟨h, hs⟩)
+
+/-- If a right-continuous function is bounded above on `Iic t`, it is bounded above on `Iic u` for
+every `u` near `t` on the right. -/
+theorem IsRightContinuous.eventually_bddAbove_image_Iic {α β : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [SemilatticeSup β] [TopologicalSpace β]
+    [BoundedLENhdsClass β] {f : α → β} (hf : IsRightContinuous f) {t : α}
+    (hbdd : BddAbove (f '' Iic t)) :
+    ∀ᶠ u in 𝓝[≥] t, BddAbove (f '' Iic u) := by
+  obtain ⟨d, hd⟩ := (isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).tendsto
+    |>.isBoundedUnder_le.eventually_le
+  obtain ⟨b, hb⟩ := hbdd
+  exact (eventually_sup_mem_upperBounds_image_Iic hb hd).mono fun _ h ↦ ⟨_, h⟩
 
 /-- The running supremum `t ↦ sSup (f '' Iic t)` of a right-continuous function is
 right-continuous. No boundedness is needed: where `f` is unbounded above on `Iic t`, the supremum
@@ -193,25 +202,17 @@ theorem IsRightContinuous.sSup_image_Iic {α β : Type*} [LinearOrder α] [Topol
     exact hc.trans_le <| csSup_le_csSup hbu (nonempty_Iic.image _)
       (image_mono (Iic_subset_Iic.2 hu))
   have hle : f t ≤ sSup (f '' Iic t) := le_csSup hbdd (mem_image_of_mem f self_mem_Iic)
-  have hft : f t < c := hle.trans_lt hc
-  have hev : ∀ᶠ s in 𝓝[≥] t, f s < c :=
-    (isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually (gt_mem_nhds hft)
-  -- Near `t` on the right, `f` stays below a bound `d < c`.
-  obtain ⟨d, hdc, hd⟩ : ∃ d < c, ∀ᶠ s in 𝓝[≥] t, f s ≤ d := by
-    by_cases h : ∃ d, sSup (f '' Iic t) < d ∧ d < c
-    · obtain ⟨d, htd, hdc⟩ := h
-      have hftd : f t < d := hle.trans_lt htd
-      exact ⟨d, hdc, ((isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually
-        (gt_mem_nhds hftd)).mono fun _ ↦ le_of_lt⟩
-    exact ⟨_, hc, hev.mono fun s hs ↦ not_lt.1 fun hlt ↦ h ⟨f s, hlt, hs⟩⟩
-  have hIcc := ((tendsto_const_pure.mono_right (pure_le_nhdsWithin self_mem_Ici)).Icc
-    (tendsto_id (x := 𝓝[≥] t))).eventually hd.smallSets
-  filter_upwards [hIcc] with u hu
-  refine (csSup_le (nonempty_Iic.image _) (forall_mem_image.2 fun s hs ↦ ?_)).trans_lt
-    (max_lt hc hdc)
-  rcases le_total s t with h | h
-  · exact le_max_of_le_left (le_csSup hbdd (mem_image_of_mem f h))
-  · exact le_max_of_le_right (hu s ⟨h, hs⟩)
+  -- Near `t` on the right, `f` stays below a bound `d < c`: take `d` to be the upper end of a
+  -- closed interval neighbourhood of `f t` below `c`.
+  obtain ⟨x, d, -, hnhds, hsub⟩ :=
+    exists_Icc_mem_subset_of_mem_nhds (Iio_mem_nhds (hle.trans_lt hc))
+  have hft := mem_of_mem_nhds hnhds
+  have hdc : d < c := hsub (right_mem_Icc.2 (hft.1.trans hft.2))
+  have hd : ∀ᶠ s in 𝓝[≥] t, f s ≤ d :=
+    ((isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually hnhds).mono fun _ h ↦ h.2
+  filter_upwards [eventually_sup_mem_upperBounds_image_Iic
+    (fun _ h ↦ le_csSup hbdd h) hd] with u hu
+  exact (csSup_le (nonempty_Iic.image _) hu).trans_lt (sup_lt_iff.2 ⟨hc, hdc⟩)
 
 /-- The running supremum `t ↦ ⨆ s ≤ t, f s` of a right-continuous function with values in a
 complete linear order is right-continuous. -/

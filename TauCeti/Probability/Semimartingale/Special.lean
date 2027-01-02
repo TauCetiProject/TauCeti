@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Probability.Process.IntegrableSup
 public import TauCeti.Probability.Process.IntegrableVariation
-public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Semimartingale.Basic
 import TauCeti.Probability.Martingale.Local.FiniteVariation
 import TauCeti.Probability.Martingale.Local.IntegrableSup
+import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.IntegrableSup.Criteria
 import TauCeti.Probability.Process.IntegrableSup.Variation
-import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.Predictable.IntegrableVariation
 import TauCeti.Probability.Process.SupremumProcess
 import TauCeti.Probability.Semimartingale.Stability
@@ -23,12 +22,14 @@ import TauCeti.Probability.Semimartingale.Stability
 
 A semimartingale `X` is *special* if it has a semimartingale decomposition `X = X ⊥ + M + A` whose
 finite variation part `A` has locally integrable variation. Special semimartingales with values in a
-Banach space form a vector space which is stable under stopping. Every strongly adapted local
-martingale with càdlàg paths is special.
+Banach space are stable under continuous linear maps. When moreover the time set is second-countable
+and the measure is σ-finite on the filtration, they form a vector space which is stable under
+stopping. Every strongly adapted local martingale with values in a Banach space and càdlàg paths is
+special.
 
 A semimartingale is special if and only if `X - X ⊥` has locally integrable supremum. In particular,
-a semimartingale with bounded jumps is special. Neither statement needs the filtration to be
-right-continuous.
+a semimartingale whose jumps are all almost surely bounded by a single deterministic constant is
+special. Neither statement needs the filtration to be right-continuous.
 
 A decomposition whose finite variation part is predictable is unique up to indistinguishability,
 and, for a right-continuous filtration, a semimartingale which has one is special. The statements
@@ -42,9 +43,9 @@ on the supremum and on predictable parts assume that the measure is σ-finite on
 
 * `TauCeti.IsSemimartingale.isSpecialSemimartingale_iff`: a semimartingale is special iff
   `X - X ⊥` has locally integrable supremum.
-* `TauCeti.IsSemimartingale.isSpecialSemimartingale_of_jump_le`: a semimartingale with bounded jumps
-  is special.
-* `TauCeti.IsSemimartingaleDecomposition.ae_eq_of_isStronglyPredictable`: the two parts of a
+* `TauCeti.IsSemimartingale.isSpecialSemimartingale_of_jump_le`: a semimartingale whose jumps are
+  almost surely bounded by a deterministic constant is special.
+* `TauCeti.IsSemimartingaleDecomposition.indist_of_isStronglyPredictable`: the two parts of a
   decomposition with predictable finite variation part are unique up to indistinguishability.
 * `TauCeti.IsSemimartingaleDecomposition.isSpecialSemimartingale_of_isStronglyPredictable`: a
   semimartingale with such a decomposition is special.
@@ -121,14 +122,8 @@ special semimartingale. Its initial value need not be zero, nor integrable. -/
 theorem _root_.ProbabilityTheory.IsLocalMartingale.isSpecialSemimartingale [CompleteSpace F]
     (hM : IsLocalMartingale M 𝓕 P) (hMa : StronglyAdapted 𝓕 M) (hMc : ∀ ω, IsCadlag (M · ω)) :
     IsSpecialSemimartingale M 𝓕 P :=
-  have h : IsSemimartingaleDecomposition M (M - fun _ ↦ M ⊥) 0 𝓕 P :=
-    { isLocalMartingale := hM.sub_bot
-      stronglyAdapted := stronglyAdapted_zero F 𝓕
-      hasFiniteVariation := hasFiniteVariation_zero
-      localMartingale_bot := sub_self _
-      finiteVariation_bot := rfl
-      eq_add := fun t ω ↦ by simp }
-  h.isSpecialSemimartingale hMa hMc hasLocallyIntegrableVariation_zero
+  hM.isSemimartingaleDecomposition.isSpecialSemimartingale hMa hMc
+    hasLocallyIntegrableVariation_zero
 
 /-! ### Linear operations -/
 
@@ -147,10 +142,9 @@ theorem IsSpecialSemimartingale.continuousLinearMap_comp (hX : IsSpecialSemimart
 
 /-- A real multiple of a special semimartingale is a special semimartingale. -/
 protected theorem IsSpecialSemimartingale.const_smul (hX : IsSpecialSemimartingale X 𝓕 P)
-    (c : ℝ) : IsSpecialSemimartingale (c • X) 𝓕 P :=
-  have ⟨_, _, h, hA⟩ := hX.exists_hasLocallyIntegrableVariation
-  have hc := hX.isSemimartingale.const_smul c
-  (h.const_smul c).isSpecialSemimartingale hc.stronglyAdapted hc.isCadlag (hA.const_smul c)
+    (c : ℝ) : IsSpecialSemimartingale (c • X) 𝓕 P := by
+  simpa only [Pi.smul_def, smul_apply, ContinuousLinearMap.id_apply] using
+    hX.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ F)
 
 /-- The opposite of a special semimartingale is a special semimartingale. -/
 protected theorem IsSpecialSemimartingale.neg (hX : IsSpecialSemimartingale X 𝓕 P) :
@@ -218,29 +212,6 @@ theorem isStable_isSpecialSemimartingale :
 
 end Stopping
 
-/-! ### Jumps along a decomposition -/
-
-/-- Along a semimartingale decomposition `X = X ⊥ + M + A`, with values in a Banach space, the jump
-of `X` is the sum of the jumps of `M` and of `A`, provided that the path of `M` is càdlàg. -/
-theorem IsSemimartingaleDecomposition.jump_eq_add [CompleteSpace F]
-    (h : IsSemimartingaleDecomposition X M A 𝓕 P) {ω : Ω} (hM : IsCadlag (M · ω)) (t : ι) :
-    X t ω - leftLimProcess X t ω =
-      (M t ω - leftLimProcess M t ω) + (A t ω - leftLimProcess A t ω) := by
-  have hX : X = (fun _ ↦ X ⊥) + M + A := funext₂ h.eq_add
-  have hA := (h.isCadlag_finiteVariation ω).tendsto_nhdsLT t
-  have h0 : ∃ l, Filter.Tendsto (fun _ : ι ↦ X ⊥ ω) (nhdsWithin t (Set.Iio t)) (nhds l) :=
-    ⟨_, tendsto_const_nhds⟩
-  have h0M : ∃ l, Filter.Tendsto (((fun _ ↦ X ⊥) + M : ι → Ω → F) · ω)
-      (nhdsWithin t (Set.Iio t)) (nhds l) :=
-    have ⟨_, hl⟩ := hM.tendsto_nhdsLT t
-    ⟨_, tendsto_const_nhds.add hl⟩
-  have hleft : leftLimProcess X t ω = X ⊥ ω + leftLimProcess M t ω + leftLimProcess A t ω := by
-    refine (congrArg (leftLimProcess · t ω) hX).trans ?_
-    rw [leftLimProcess_add h0M hA, leftLimProcess_add (X := fun _ ↦ X ⊥) h0 (hM.tendsto_nhdsLT t),
-      leftLimProcess_const]
-  rw [h.eq_add t ω, hleft]
-  abel
-
 /-! ### Characterization by the supremum -/
 
 section Characterization
@@ -262,14 +233,12 @@ theorem IsSemimartingaleDecomposition.hasLocallyIntegrableVariation_iff_hasLocal
       hZ.stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous hZc
   have hAc := h.hasFiniteVariation.isRightContinuous
   -- `M` need not be adapted or càdlàg, but its stages along a localizing sequence are.
-  have hMA : Locally HasStronglyMeasurableSupProcess 𝓕 (M + A) P := by
-    obtain ⟨σ, hσ, hY⟩ :=
-      locally_iff_stopIndicator.1 (isLocalMartingale_iff.1 h.isLocalMartingale)
-    refine locally_iff_stopIndicator.2 ⟨σ, hσ, fun n ↦ ?_⟩
-    have hAσ := h.stronglyAdapted.stopIndicator hAc (hσ.isStoppingTime n)
-    rw [stopIndicator_add]
-    exact hmeas ((hY n).1.stronglyAdapted.add hAσ)
-      fun ω ↦ ((hY n).2 ω).isRightContinuous.add (hAc ω).stopIndicator
+  have hMA : Locally HasStronglyMeasurableSupProcess 𝓕 (M + A) P :=
+    Locally.map₂ 𝓕.isStable_martingale_isCadlag 𝓕.isStable_stronglyAdapted_hasFiniteVariation
+      (isLocalMartingale_iff.1 h.isLocalMartingale)
+      (.of_prop ⟨h.stronglyAdapted, h.hasFiniteVariation⟩) (· + ·) (add_zero 0)
+      fun _ _ hY hZ ↦ hmeas (hY.1.stronglyAdapted.add hZ.1)
+        fun ω ↦ (hY.2 ω).isRightContinuous.add (hZ.2.isRightContinuous ω)
   rw [h.hasFiniteVariation.hasLocallyIntegrableVariation_iff_locally_lintegral_eVariationOn_lt_top,
     ← h.stronglyAdapted.hasLocallyIntegrableSup_iff_locally_lintegral_eVariationOn_lt_top
       h.hasFiniteVariation, ← hsum]
@@ -290,12 +259,14 @@ theorem IsSemimartingale.isSpecialSemimartingale_iff (hX : IsSemimartingale X �
     exact hMA.isSpecialSemimartingale hX.stronglyAdapted hX.isCadlag <|
       hMA.hasLocallyIntegrableVariation_iff_hasLocallyIntegrableSup.2 h
 
+omit [MeasurableSpace ι] [BorelSpace ι] in
 /-- A semimartingale whose jumps are almost surely bounded by a constant is special. The filtration
 is σ-finite and need not be right-continuous. -/
 theorem IsSemimartingale.isSpecialSemimartingale_of_jump_le (hX : IsSemimartingale X 𝓕 P) {C : ℝ}
     (hjump : ∀ᵐ ω ∂P, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ C) :
-    IsSpecialSemimartingale X 𝓕 P :=
-  hX.isSpecialSemimartingale_iff.2 <|
+    IsSpecialSemimartingale X 𝓕 P := by
+  borelize ι
+  exact hX.isSpecialSemimartingale_iff.2 <|
     hX.stronglyAdapted.hasLocallyIntegrableSup_sub_bot_of_jump_le hX.isCadlag hjump
 
 end Characterization
@@ -321,7 +292,7 @@ theorem IsSemimartingaleDecomposition.isSpecialSemimartingale_of_isStronglyPredi
 with values in a Banach space, whose finite variation parts are predictable have indistinguishable
 finite variation parts and indistinguishable local martingale parts. No integrability of the finite
 variation parts is assumed. -/
-theorem IsSemimartingaleDecomposition.ae_eq_of_isStronglyPredictable [CompleteSpace F]
+theorem IsSemimartingaleDecomposition.indist_of_isStronglyPredictable [CompleteSpace F]
     [SigmaFiniteFiltration P 𝓕] (h : IsSemimartingaleDecomposition X M A 𝓕 P)
     (hA : IsStronglyPredictable 𝓕 A) (h' : IsSemimartingaleDecomposition X N B 𝓕 P)
     (hB : IsStronglyPredictable 𝓕 B) : A ≡ᵐ[P] B ∧ M ≡ᵐ[P] N := by
