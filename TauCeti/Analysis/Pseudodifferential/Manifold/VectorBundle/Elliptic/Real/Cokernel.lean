@@ -255,8 +255,8 @@ kernel.** On a compact manifold, let `D : Γ(V) → Γ(W)` be a real operator wh
 an elliptic classical pseudodifferential operator, between bundles with Riemannian metrics, and
 `D'` a formal adjoint of `D` for these metrics and a measure which is finite and positive on
 nonempty open sets. Then the smooth solutions of `D' v = 0` form a finite-dimensional real vector
-space, since they meet the range of `D` only in `0`
-(`LinearMap.IsFormalAdjoint.disjoint_range_ker`) and the cokernel of `D` is finite-dimensional. -/
+space, since the cokernel of `D` is finite-dimensional
+(`LinearMap.IsFormalAdjoint.finiteDimensional_ker_of_finiteDimensional_coker`). -/
 theorem IsSectionClassicalElliptic.finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap
     [μ.IsOpenPosMeasure] [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)]
     [∀ x, IsComplexificationTopology (V x)] [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)]
@@ -267,8 +267,7 @@ theorem IsSectionClassicalElliptic.finiteDimensional_ker_of_isFormalAdjoint_of_c
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
     (V := W)
   have := hDe.finiteDimensional_coker_of_complexifyLinearMap hD
-  exact .of_injective ((LinearMap.range D).mkQ.domRestrict (LinearMap.ker D'))
-    (LinearMap.injective_domRestrict_iff.2 (by simpa using hDD'.disjoint_range_ker.symm))
+  exact hDD'.finiteDimensional_ker_of_finiteDimensional_coker
 
 namespace IsSectionElliptic
 

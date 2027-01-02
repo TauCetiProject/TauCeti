@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
-import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleDistribution
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.Complexification
 
 /-!
 # Local `H^{s,p}` regularity and complexification of distributional sections

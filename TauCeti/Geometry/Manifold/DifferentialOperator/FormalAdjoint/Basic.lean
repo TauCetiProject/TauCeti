@@ -61,7 +61,9 @@ every compactly supported smooth function `φ`.
 * `LinearMap.IsFormalAdjoint.isFormalAdjoint_comp_add_comp`: on a compact manifold such a
   Laplacian is formally self-adjoint.
 * `LinearMap.IsFormalAdjoint.disjoint_range_ker`: on a compact manifold the range of an operator
-  meets the kernel of its formal adjoint trivially.
+  meets the kernel of its formal adjoint trivially, and so the kernel of the formal adjoint is
+  finite-dimensional if the cokernel of the operator is
+  (`LinearMap.IsFormalAdjoint.finiteDimensional_ker_of_finiteDimensional_coker`).
 * `LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker`: on a compact manifold, the kernel of a
   Laplacian `P Q + R' R` built from formal adjoints is `ker Q ⊓ ker R`.
 * `LinearMap.IsFormalAdjoint.unique`: uniqueness of formal adjoints.
@@ -329,6 +331,16 @@ theorem IsFormalAdjoint.disjoint_range_ker [CompactSpace M] [μ.IsOpenPosMeasure
     (P s).isClosed_tsupport.isCompact ?_
   rw [hPQ.integral_inner_eq (.inr (P s).isClosed_tsupport.isCompact), LinearMap.mem_ker.1 hs]
   simp
+
+/-- **The kernel of a formal adjoint is finite-dimensional if the cokernel is.** On a compact
+manifold, for a measure that is positive on nonempty open sets, let `Q` be a formal adjoint of
+`P : Γ(V) → Γ(W)`. If the cokernel `Γ(W) ⧸ P Γ(V)` is finite-dimensional, then so is the kernel of
+`Q`, which embeds in it since it meets the range of `P` trivially
+(`LinearMap.IsFormalAdjoint.disjoint_range_ker`). -/
+theorem IsFormalAdjoint.finiteDimensional_ker_of_finiteDimensional_coker [CompactSpace M]
+    [μ.IsOpenPosMeasure] [FiniteDimensional ℝ (Cₛ^∞⟮I; F', W⟯ ⧸ range P)]
+    (hPQ : P.IsFormalAdjoint Q μ) : FiniteDimensional ℝ (ker Q) :=
+  Module.Finite.iff_fg.2 (.of_disjoint_of_isNoetherian_quotient hPQ.disjoint_range_ker.symm)
 
 variable [CompactSpace M] [μ.IsOpenPosMeasure] [IsContinuousRiemannianBundle F V]
   [IsContinuousRiemannianBundle F'' U]

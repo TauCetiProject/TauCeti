@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.Real
+import TauCeti.Algebra.Module.LinearMap.Index.Bijective
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Fredholm.Regularity
