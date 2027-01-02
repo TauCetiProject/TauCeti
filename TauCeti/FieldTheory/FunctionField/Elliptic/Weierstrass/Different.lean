@@ -31,6 +31,10 @@ characteristic:
 
 `Diff(F / k(x)) = div (2y + a₁x + a₃) + 4P`.
 
+Since `x` has pole divisor `2P`, the Weil differential `dx` has divisor
+`-2 (x)_∞ + Diff(F / k(x)) = div (2y + a₁x + a₃)`: the invariant differential
+`dx / (2y + a₁x + a₃)` of `F` has neither zeros nor poles.
+
 Away from characteristic two, `2y + a₁x + a₃` has pole divisor `3P` and only simple zeros, so
 
 `Diff(F / k(x)) = (2y + a₁x + a₃)₀ + P = Q₁ + ⋯ + Q_r + P`,
@@ -47,6 +51,8 @@ where `Q₁, …, Q_r` are the zeros of `y`.  This is part (b) of Stichtenoth's 
 
 * `TauCeti.Place.IsWeierstrassCoordinates.different_eq_principal_add`: **in every characteristic,
   `Diff(F / k(x)) = div (2y + a₁x + a₃) + 4P`.**
+* `TauCeti.Place.IsWeierstrassCoordinates.weilDifferentialDivisor_weilDifferentialOfSeparating`:
+  in every characteristic, the Weil differential `dx` has divisor `div (2y + a₁x + a₃)`.
 * `TauCeti.Place.IsWeierstrassCoordinates.differentExponent_eq_ord` and
   `TauCeti.Place.IsWeierstrassCoordinates.differentExponent_self`: the different exponents of
   `F / k(x)` away from `P` and at `P`.
@@ -178,6 +184,26 @@ theorem degree_different :
   rw [h.different_eq_principal_add hF hP, Divisor.degree_add, Divisor.degree_principal,
     Divisor.degree_zsmul, Divisor.degree_ofPoint, hP]
   norm_num
+
+/-- **The divisor of `dx` is `div (2y + a₁x + a₃)`** in every characteristic: the Weil
+differential `dx` attached to the separating element `x` has the divisor
+`-2 (x)_∞ + Diff(F / k(x)) = -4P + div (2y + a₁x + a₃) + 4P`. Equivalently, the invariant
+differential `dx / (2y + a₁x + a₃)` has neither zeros nor poles. -/
+theorem weilDifferentialDivisor_weilDifferentialOfSeparating :
+    haveI := h.isSeparable_adjoin_x hF hP
+    weilDifferentialDivisor hF (P.isIntegrallyClosedIn_of_degree_eq_one hP)
+        (weilDifferentialOfSeparating hF h.transcendental_x).property
+        (coe_weilDifferentialOfSeparating_ne_zero hF h.transcendental_x) =
+      Divisor.principal hF
+        (Units.mk0 (2 * y + algebraMap k F W.a₁ * x + algebraMap k F W.a₃)
+          h.two_mul_add_ne_zero) := by
+  let _ := hF.finiteDimensional_adjoin h.transcendental_x
+  let _ := h.isSeparable_adjoin_x hF hP
+  have hx := h.transcendental_x
+  -- `(dx) = -2 (x)_∞ + Diff`, with the different computed over `k(X)` embedded by `x`.
+  rw [_root_.TauCeti.weilDifferentialDivisor_weilDifferentialOfSeparating hF _ hx, h.poles_x hF,
+    Divisor.different_ratFunc_eq_different_adjoin hF hx, h.different_eq_principal_add hF hP]
+  module
 
 /-! ### Away from characteristic two -/
 
