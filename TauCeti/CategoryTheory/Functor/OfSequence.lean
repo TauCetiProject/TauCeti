@@ -25,6 +25,10 @@ transitions of the sequence functor of a single endomorphism `φ` are the iterat
 (`CategoryTheory.Functor.ofSequence_map_homOfLE_apply_eq_iterate`). A property of morphisms that
 contains the identities and is stable under composition holds for all transitions once it holds for
 the arrows of the sequence (`CategoryTheory.MorphismProperty.ofSequence_map_mem`).
+
+Conversely, a family of maps out of one level of a diagram `ℕ ⥤ C` that starts with the identity
+and satisfies the recursion of the transitions consists of the transitions
+(`CategoryTheory.Functor.eq_map_homOfLE_of_succ`).
 -/
 
 public section
@@ -32,6 +36,17 @@ public section
 namespace CategoryTheory.Functor
 
 variable {C : Type*} [Category* C] {X : ℕ → C}
+
+/-- A family of morphisms `f n : D.obj m ⟶ D.obj n` for `m ≤ n` consists of the transitions of the
+diagram `D`, if it starts with the identity and each step composes with a successor transition. -/
+theorem eq_map_homOfLE_of_succ (D : ℕ ⥤ C) {m : ℕ} (f : ∀ n, m ≤ n → (D.obj m ⟶ D.obj n))
+    (h₀ : f m le_rfl = 𝟙 (D.obj m))
+    (hs : ∀ n (h : m ≤ n), f (n + 1) (Nat.le_succ_of_le h) =
+      f n h ≫ D.map (homOfLE (Nat.le_succ n))) {n : ℕ} (h : m ≤ n) :
+    f n h = D.map (homOfLE h) := by
+  induction n, h using Nat.le_induction with
+  | base => rw [Subsingleton.elim (homOfLE _) (𝟙 m), D.map_id, h₀]
+  | succ n h ih => rw [hs n h, ih, ← D.map_comp, homOfLE_comp]
 
 /-- Split a transition of `Functor.ofSequence` at its last arrow. -/
 theorem ofSequence_map_homOfLE_le_succ (f : ∀ n, X n ⟶ X (n + 1)) {i n : ℕ} (h : i ≤ n) :
