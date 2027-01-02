@@ -13,16 +13,15 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 /-!
 # The distance to a pointed cone
 
-Let `C` be a pointed convex cone in a real normed space. Since `C` is closed under addition and
-under multiplication by nonnegative scalars, the distance to `C` is subadditive and positively
-homogeneous:
+Let `C` be a pointed convex cone in a real normed space. Since `C` is closed under multiplication
+by nonnegative scalars, the distance to `C` is positively homogeneous:
 
-* `AddSubmonoidClass.infDist_add_le`: `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, for every
-  additive submonoid `C`;
 * `Metric.infDist_smul_of_smul_mem`: `dist(c x, C) = c dist(x, C)` for `c > 0` and any set `C`
   closed under multiplication by positive scalars, such as a closed cone of frequencies;
 * `PointedCone.infDist_smul`: the same for `c ≥ 0` and a pointed cone `C`.
 
+Since `C` is also closed under addition, the distance to `C` is subadditive
+(`AddMemClass.infDist_add_le`, in `TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul`).
 Consequently the distance from a nonnegative combination `∑ cᵢ xᵢ` to `C` is at most
 `∑ cᵢ dist(xᵢ, C)`. This is how an estimate on the distance of a sum of two-forms to a cone of
 positive forms is split into estimates on the summands.
@@ -34,23 +33,6 @@ open Metric
 open scoped Pointwise
 
 variable {E : Type*} [SeminormedAddCommGroup E]
-
-/-- **The distance to an additive submonoid is subadditive**:
-`dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, since `C` is closed under addition. This applies to
-pointed cones. -/
-theorem AddSubmonoidClass.infDist_add_le {T : Type*} [SetLike T E] [AddSubmonoidClass T E]
-    (C : T) (x y : E) :
-    infDist (x + y) (C : Set E) ≤ infDist x (C : Set E) + infDist y (C : Set E) := by
-  have hC : (C : Set E).Nonempty := ⟨0, zero_mem C⟩
-  -- For `z, w ∈ C`, `z + w ∈ C` is at distance at most `dist x z + dist y w` from `x + y`.
-  suffices h : infDist (x + y) (C : Set E) - infDist y (C : Set E) ≤ infDist x (C : Set E) by
-    linarith
-  refine (le_infDist hC).2 fun z hz ↦ ?_
-  suffices h : infDist (x + y) (C : Set E) - dist x z ≤ infDist y (C : Set E) by linarith
-  refine (le_infDist hC).2 fun w hw ↦ ?_
-  have h₁ := infDist_le_dist_of_mem (x := x + y) (add_mem hz hw : z + w ∈ C)
-  have h₂ : dist (x + y) (z + w) ≤ dist x z + dist y w := dist_add_add_le x y z w
-  linarith
 
 namespace Metric
 

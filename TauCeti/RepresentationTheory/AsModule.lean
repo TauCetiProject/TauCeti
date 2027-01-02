@@ -48,6 +48,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   `k[G]`-linear map consists of the vectors that the intertwining map kills.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_comp`: the `k[G]`-linear map attached to a
   composite is the composite of the attached maps.
+* `Representation.exists_end_asModule_apply_eq`: if the intertwining endomorphisms are scalars, then
+  every linear endomorphism of `V` is linear over `End_{k[G]}(V)`.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
   scalars preserves the dimension of the representation.
 * `Representation.asModuleFG`: a representation whose attached group-algebra module is
@@ -254,6 +256,21 @@ theorem _root_.Representation.finite_asModule_lift {ι : Type*} (f : ι → Modu
   -- with `asModuleEquiv_apply`, the membership has the element type `V`, not `ρ.asModule`. The two
   -- agree by definition.
   exact (Subrepresentation.mem_ofSubmodule'_iff (ρ := ρ) (N := N)).1 hx
+
+/-- If the intertwining endomorphisms of `ρ` are scalars, then every linear endomorphism of the
+space `V` of the representation is an endomorphism of `V` as a module over `End_{k[G]}(V)`. -/
+theorem _root_.Representation.exists_end_asModule_apply_eq
+    (hEnd : Function.Surjective (algebraMap k (_root_.Representation.IntertwiningMap ρ ρ)))
+    (f : V →ₗ[k] V) :
+    ∃ F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
+      ∀ v, F (ρ.asModuleEquiv.symm v) = ρ.asModuleEquiv.symm (f v) := by
+  let e := _root_.Representation.IntertwiningMap.equivAlgEnd (ρ := ρ)
+  have h : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := by
+    rw [← e.toAlgHom.comp_algebraMap, RingHom.coe_comp]
+    exact e.surjective.comp hEnd
+  exact ⟨(ρ.asModuleEquiv.symm.conj f).extendScalarsOfSurjective h, fun v ↦ by
+    simp only [LinearMap.extendScalarsOfSurjective_apply, LinearEquiv.conj_apply_apply,
+      LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]⟩
 
 /-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
 `Representation.asModuleEquiv`. -/

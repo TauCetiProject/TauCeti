@@ -443,6 +443,12 @@ theorem eq_of_forall_compactOperator_comp_eq {S T : AdjointableMap A E F}
   sub_eq_zero.mp <| eq_zero_of_forall_compactOperator_comp_eq_zero fun k hk ↦ by
     rw [comp_sub, h k hk, sub_self]
 
+/-- All adjointable endomorphisms are module-compact if and only if the identity is. -/
+theorem compactOperator_eq_top_iff_one_mem :
+    compactOperator A E E = ⊤ ↔ (1 : AdjointableMap A E E) ∈ compactOperator A E E := by
+  refine ⟨fun h ↦ h ▸ Submodule.mem_top, fun h ↦ Submodule.eq_top_iff'.mpr fun T ↦ ?_⟩
+  simpa only [one_def, comp_id] using comp_mem_compactOperator_left T h
+
 variable (A E) in
 /-- The module-compact operators `K_A(E)` as a two-sided ideal of `AdjointableMap A E E`. It is
 closed (`isClosed_compactOperatorIdeal`) and, for complete `E`, a nonunital C⋆-algebra. -/
