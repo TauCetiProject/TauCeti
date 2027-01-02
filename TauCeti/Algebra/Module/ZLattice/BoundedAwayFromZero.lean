@@ -117,9 +117,9 @@ theorem fg_of_forall_le_abs_eval_sub_eval_zero {ι : Type*} (N : Submodule ℤ V
 
 end Submodule
 
-/-- An additive map from a divisible additive monoid into a discrete subgroup of a seminormed
-group, on which `‖n • x‖ = |n| * ‖x‖` for integers `n`, is zero. For instance, the source and the target may
-be a real vector space and a real normed space. Continuity is not assumed. -/
+/-- An additive map from a divisible additive monoid into a discrete subgroup of a seminormed group,
+on which `‖n • x‖ = |n| * ‖x‖` for integers `n`, is zero. For instance, the source and the target
+may be a real vector space and a real seminormed space. Continuity is not assumed. -/
 theorem AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology {V F : Type*} [AddMonoid V]
     [IsDivisibleBy V ℕ] [SeminormedAddCommGroup F] [NormSMulClass ℤ F] {L : Submodule ℤ F}
     [DiscreteTopology L] (D : V →+ F) (hD : ∀ v, D v ∈ L) : D = 0 := by

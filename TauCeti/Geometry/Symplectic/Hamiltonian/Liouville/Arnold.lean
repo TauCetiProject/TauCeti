@@ -30,6 +30,8 @@ component of a level is compact, and every `X_{Fᵢ}` is complete when `F` is an
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.IsSymplectic.contMDiffOn_hamiltonianFlowAction_section`: sweeping a smooth
+  map by the action is smooth.
 * `TauCeti.SmoothTwoForm.IsSymplectic.injective_mfderiv_hamiltonianFlowAction_section`: sweeping a
   local section of `F` through a regular point by the action has injective derivative there, for any
   number of functions.
