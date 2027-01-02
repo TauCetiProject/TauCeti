@@ -79,10 +79,6 @@ algebraic-closedness assumption on `G`:
 * `TauCeti.generalLinearEquiv_symm_expAd_mem_map_quotientPointsSubgroup`: `exp (ad y)` is the
   adjoint action of a point of any closed subgroup whose Lie algebra contains `y`, when `y` is
   `ad`-nilpotent with locally nilpotent left-invariant derivation.
-* `IsSl2Triple.isNilpotent_differential_e`: the nilpositive element of an `sl₂` triple in `Lie(G)`
-  acts nilpotently on every finite-dimensional representation of `G`.
-* `IsSl2Triple.exists_iterate_leftInvariantDerivation_e_eq_zero`: the nilpositive element of an
-  `sl₂` triple in `Lie(G)` has a locally nilpotent left-invariant derivation.
 * `IsSl2Triple.exists_mem_quotientPointsSubgroup_basePointsRepresentation_e_eq_of_lieSubalgebra_le`:
   **Kostant's conjugacy theorem at fixed `e`** in any closed subgroup containing `Lie(C_G(e))`
   (when the cotangent space is finite-dimensional), specialized to `C_G(e)(k)` in
@@ -254,24 +250,6 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_mem_ker_inf_range
   exact isNilpotent_apply_of_mem_ker_inf_range
     ((Comodule.differential (R := k) (H := H) (M := N)).comp
       (Derivation.cotangentDualLieEquiv (R := k) (H := H)).toLieHom) hy
-
-/-- The nilpositive element of an `sl₂` triple in the Lie algebra of an affine monoid acts
-nilpotently on every finite-dimensional representation. -/
-theorem _root_.IsSl2Triple.isNilpotent_differential_e {M : Type*} [AddCommGroup M] [Module k M]
-    [Module.Finite k M] [Comodule k H M] {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
-    (t : IsSl2Triple h e f) :
-    IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) e) :=
-  isNilpotent_apply_of_lie_eq_smul (two_ne_zero (α := k)) (t.lie_h_e_smul k)
-
-/-- The nilpositive element of an `sl₂` triple in the Lie algebra of an affine monoid has a locally
-nilpotent left-invariant derivation. -/
-theorem _root_.IsSl2Triple.exists_iterate_leftInvariantDerivation_e_eq_zero
-    {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)} (t : IsSl2Triple h e f) (x : H) :
-    ∃ n, (Bialgebra.leftInvariantDerivation e)^[n] x = 0 := by
-  refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
-    (fun N hN ↦ ?_) x
-  have : Module.Finite k N := hN
-  exact t.isNilpotent_differential_e
 
 end KerInfRange
 

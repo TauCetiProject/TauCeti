@@ -257,6 +257,14 @@ theorem isSl2Triple (i : b.support) :
   M.isPinning.isSerreSystem.isSl2Triple (by simp) <| (map_ne_zero_iff _ M.torusVector_injective).mpr
     ((b.cartanRealization k).coroot_linearIndependent.ne_zero i)
 
+/-- The simple `sl₂`-triple of a node in the model of the Lie algebra by derivations. -/
+theorem isSl2Triple_cotangentDualLieEquiv (i : b.support) :
+    IsSl2Triple
+      (Derivation.cotangentDualLieEquiv (M.torusVector ((b.cartanRealization k).coroot i)))
+      (Derivation.cotangentDualLieEquiv (M.simpleRootVector i))
+      (Derivation.cotangentDualLieEquiv (M.simpleLoweringVector i)) :=
+  (M.isSl2Triple i).mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
+
 /-- The simple lowering vector is the only one that completes the simple coroot and the simple root
 vector to an `sl₂`-triple. -/
 theorem simpleLoweringVector_eq_iff {i : b.support}

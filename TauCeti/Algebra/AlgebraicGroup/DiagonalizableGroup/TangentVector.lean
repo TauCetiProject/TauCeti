@@ -39,12 +39,14 @@ spaces, so it multiplies `⁅x, y⁆ = tangentVector π c` by a scalar. On the o
 through the reflection. Comparing the two at `α` gives the scalar `-1`, and then the comparison at a
 character `χ` gives `c χ = β χ`.
 
-Over a field of characteristic zero, suppose that `X` is torsion-free; for finitely generated `X`
-this says that `D(X)` is a torus. Then the additive maps `X → R` separate the elements of `X`, so
-the weight spaces of a representation are joint eigenspaces of the tangent vectors, and a
-homomorphism `D(X) → G` is determined by its tangent vectors. Hence a rational point of `G` acts on
-`D(X)` through an endomorphism `w` of `X` exactly when its adjoint action carries
-`tangentVector π c` to `tangentVector π (c ∘ w)`. Here no point is assumed to normalize `D(X)`.
+Let `R` be a domain whose additive group is divisible, for example a field of characteristic zero,
+and suppose that `X` is torsion-free; for finitely generated `X` this says that `D(X)` is a torus.
+Then the additive maps `X → R` separate the elements of `X`, so the weight spaces of a torsion-free
+representation are joint eigenspaces of the tangent vectors. If the coordinate ring of `G` is a
+torsion-free `R`-module, it follows that a homomorphism `D(X) → G` is determined by its tangent
+vectors. Hence a rational point of `G` acts on `D(X)` through an endomorphism `w` of `X` exactly
+when its adjoint action carries `tangentVector π c` to `tangentVector π (c ∘ w)`. Here no point is
+assumed to normalize `D(X)`.
 
 ## Main definitions
 
@@ -72,9 +74,9 @@ homomorphism `D(X) → G` is determined by its tangent vectors. Hence a rational
   determines the semisimple element of an `sl₂`-triple in the weight spaces of `α` and `-α`, over a
   domain in which `2 ≠ 0`.
 * `BialgHom.eq_of_tangentVector_eq`: a homomorphism from a torus is determined by its tangent
-  vectors, in characteristic zero.
+  vectors, over a domain with divisible additive group.
 * `BialgHom.conjugatesBy_iff_basePointsRepresentation_tangentVector`: the action of a rational point
-  on a torus in terms of its adjoint action on the tangent vectors, in characteristic zero.
+  on a torus in terms of its adjoint action on the tangent vectors, over such a domain.
 
 ## References
 
@@ -201,13 +203,15 @@ end Normalizer
 
 section Torus
 
-variable {k H X : Type*} [Field k] [CharZero k] [CommRing H] [AddCommGroup X]
-  [Module.IsTorsionFree ℤ X]
+variable {k H X : Type*} [CommRing k] [IsDomain k] [IsDivisibleBy k ℤ] [CommRing H]
+  [AddCommGroup X] [Module.IsTorsionFree ℤ X]
 
-/-- **A homomorphism from a torus is determined by its tangent vectors**, over a field of
-characteristic zero. The character group `X` has to be torsion-free: a finite group `D(X)` has no
-nonzero tangent vectors. -/
-theorem eq_of_tangentVector_eq [Bialgebra k H] {π π' : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
+/-- **A homomorphism from a torus is determined by its tangent vectors**, over a domain `k` whose
+additive group is divisible, for example a field of characteristic zero. The coordinate ring `H` of
+the target is assumed to be a torsion-free `k`-module. The character group `X` has to be
+torsion-free: a finite group `D(X)` has no nonzero tangent vectors. -/
+theorem eq_of_tangentVector_eq [Bialgebra k H] [Module.IsTorsionFree k H]
+    {π π' : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
     (h : tangentVector π = tangentVector π') : π = π' := by
   have hd (d) : derivationComp (B := k) π d = derivationComp π' d := by
     obtain ⟨c, rfl⟩ := (tangentLinearEquiv k X k).symm.surjective d
@@ -221,12 +225,13 @@ theorem eq_of_tangentVector_eq [Bialgebra k H] {π π' : H →ₐc[k] MonoidAlge
   exact BialgHom.ext fun h ↦ DFunLike.congr_fun hπ h
 
 attribute [local instance] Derivation.adjointComodule in
-/-- **The action of a rational point on a torus is determined by its adjoint action.** Over a field
-of characteristic zero, a point `n` of `G` acts on the torus `D(X)` through the endomorphism `w` of
-`X` exactly when the adjoint action of `n` carries the tangent vector of `c` to that of `c ∘ w`, for
-every additive map `c`. -/
+/-- **The action of a rational point on a torus is determined by its adjoint action.** Let the base
+be a domain whose additive group is divisible, for example a field of characteristic zero. A point
+`n` of `G` acts on the torus `D(X)` through the endomorphism `w` of `X` exactly when the adjoint
+action of `n` carries the tangent vector of `c` to that of `c ∘ w`, for every additive map `c`. -/
 theorem conjugatesBy_iff_basePointsRepresentation_tangentVector [HopfAlgebra k H]
-    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.IsTorsionFree k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.Projective k (Bialgebra.CotangentSpace k H)]
     {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)} {n : WithConv (H →ₐ[k] k)} {w : X →+ X} :
     π.ConjugatesBy n w.toMultiplicative ↔ ∀ c : X →ₗ[ℤ] k,
       Comodule.basePointsRepresentation (H := H) (Dual k (Bialgebra.CotangentSpace k H)) n

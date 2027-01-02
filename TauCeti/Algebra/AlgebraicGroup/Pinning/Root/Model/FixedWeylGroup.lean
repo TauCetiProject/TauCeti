@@ -28,10 +28,11 @@ by `diag(2, 1)` the automorphism `δ` is trivial, but no representative of the n
 element is fixed.
 
 The proof is the argument of Tits. The pinning determines representatives `nᵢ` of the simple
-reflections, which satisfy the braid relations and which `σ` permutes as `δ` permutes the simple
-roots. By Matsumoto's theorem the product of the `nᵢ` along a reduced word of `w` depends only on
-`w`. If `w` commutes with `δ`, then `δ` carries a reduced word of `w` to another reduced word of
-`w`, so `σ` fixes this product.
+reflections, which satisfy the braid relations. Here `δ` describes the action of `σ` on the
+characters of `T` by pullback, so on points `σ` permutes the representatives through the inverse:
+it carries `nᵢ` to the representative of the simple root `δ⁻¹ i`. By Matsumoto's theorem the product
+of the `nᵢ` along a reduced word of `w` depends only on `w`. If `w` commutes with `δ`, then `δ⁻¹`
+carries a reduced word of `w` to another reduced word of `w`, so `σ` fixes this product.
 
 ## Main results
 
@@ -99,7 +100,7 @@ private theorem IsPinnedIso.characterAut_mem_weylGroupOfFixedPoints (h : M.IsPin
     exact hc.eq
 
 /-- **The action of a Weyl element comes from a fixed point exactly when it commutes with `δ`.** -/
-@[simp]
+-- Not `@[simp]`: the left-hand side does not determine `δ`.
 theorem IsPinnedIso.characterAut_mem_weylGroupOfFixedPoints_iff (h : M.IsPinnedIso M δ e)
     {w : P.weylGroup} :
     M.characterAut w ∈ weylGroupOfFixedPoints e.hom.hom p.torus.coordinateMap.hom ↔

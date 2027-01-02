@@ -38,8 +38,10 @@ of pinned groups (`TauCeti.Pinning.comapOfIso_injective`). The existence is not 
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.refl`,
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.symm` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.trans`: the groupoid laws.
-* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.coordinateMap_comp_hom`: the restriction of a
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.hom_comp_coordinateMap`: the restriction of a
   pinned isomorphism to the tori.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.coordinateMap_comp_hom`: the action of a pinned
+  automorphism of one root model on the characters of its torus.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.map_base_eq`: the equivalence of root data below
   a pinned isomorphism matches the bases.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.eq`: uniqueness of pinned isomorphisms.

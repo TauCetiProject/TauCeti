@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Divisible
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CharacterDifferential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.MonoidAlgebra
 import TauCeti.GroupTheory.Divisible.Basic
@@ -37,8 +38,9 @@ group of points of the dual is larger when `Spec R` is disconnected.
 * `TauCeti.DiagonalizableGroup.tangentLinearEquiv`: the tangent vectors at the identity of the
   diagonalizable group `D(X)` of an additive group `X` are the additive maps on `X`, naturally in
   `X` (`TauCeti.DiagonalizableGroup.tangentLinearEquiv_derivationComp_mapDomainBialgHom`).
-* `TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single`: the tangent vectors of a torus
-  separate its characters, over a field of characteristic zero.
+* `TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single`: if `X` is
+  torsion-free, then the tangent vectors of `D(X)` separate its characters, over a nontrivial ring
+  with divisible additive group.
 * `TauCeti.DiagonalizableGroup.bijective_liftBaseChange_characterDifferential_toPoints`: the
   linearised character differential of the constant points of the dual of `D(M)` is bijective.
 * `TauCeti.DiagonalizableGroup.characterDifferentialEquiv`: the resulting Hodge–Tate isomorphism
@@ -189,11 +191,13 @@ theorem algEquivSelf_tangentLinearEquiv_symm_single (c : X →ₗ[ℤ] B) (x : X
       ((tangentLinearEquiv R X B).symm c (MonoidAlgebra.single (.ofAdd x) 1)) = c x := by
   rw [← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
 
-/-- **The tangent vectors of a torus separate its characters**, over a field of characteristic zero.
-So the weight spaces of a representation are joint eigenspaces of the tangent vectors, by
+/-- **The tangent vectors of a torus separate its characters.** The character group `X` has to be
+torsion-free, and the additive group of the nontrivial base ring `k` divisible, for example for a
+field of characteristic zero. If `k` is a domain, then the weight spaces of a torsion-free
+representation are joint eigenspaces of the tangent vectors, by
 `TauCeti.DiagonalizableGroup.weightSpace_eq_iInf_eigenspace_differential`. -/
-theorem injective_algEquivSelf_apply_single (k : Type*) [Field k] [CharZero k]
-    (X : Type*) [AddCommGroup X] [Module.IsTorsionFree ℤ X] :
+theorem injective_algEquivSelf_apply_single (k : Type*) [CommRing k] [Nontrivial k]
+    [IsDivisibleBy k ℤ] (X : Type*) [AddCommGroup X] [Module.IsTorsionFree ℤ X] :
     Function.Injective fun (x : Multiplicative X)
       (d : Derivation k (MonoidAlgebra k (Multiplicative X))
         (CounitAlgebra k (MonoidAlgebra k (Multiplicative X)) k)) ↦

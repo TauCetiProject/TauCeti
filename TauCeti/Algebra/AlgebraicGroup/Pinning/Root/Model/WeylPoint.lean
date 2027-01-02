@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.WeylPoint
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
@@ -26,7 +25,8 @@ points that Tits established for the corresponding elements of a Chevalley group
 
 * `nᵢ` normalizes `T` and represents the simple reflection `sᵢ`;
 * the `nᵢ` satisfy the braid relations;
-* isomorphisms that preserve the pinnings permute them.
+* an isomorphism of pinned groups over an isomorphism `g` of root data carries the point of the
+  simple root `g i` to that of the simple root `i`.
 
 The group is not assumed to be semisimple or simply connected, and no Chevalley basis is chosen.
 Each statement is deduced from the Lie algebra. For the first one, a point acts on `T` as its
@@ -66,14 +66,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field 
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
-/-- The simple `sl₂`-triple of a node in the model of the Lie algebra by derivations. -/
-theorem isSl2Triple_cotangentDualLieEquiv (i : b.support) :
-    IsSl2Triple
-      (Derivation.cotangentDualLieEquiv (M.torusVector ((b.cartanRealization k).coroot i)))
-      (Derivation.cotangentDualLieEquiv (M.simpleRootVector i))
-      (Derivation.cotangentDualLieEquiv (M.simpleLoweringVector i)) :=
-  (M.isSl2Triple i).mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
-
 /-! ### The representatives of the simple reflections -/
 
 /-- **The representative of a simple reflection** given by the pinning: the rational point
@@ -97,7 +89,6 @@ theorem conjugatesBy_simpleWeylPoint (i : b.support) :
     rw [torusVector_apply]
     exact congrArg _ (LinearMap.ext fun x ↦ by simp)
   have h := (M.isSl2Triple i).conjugatesBy_weylPoint hc (M.simpleRootVector_mem i)
-    (M.simpleLoweringVector_mem i)
   rw [simpleWeylPoint_def]
   convert h using 1
   refine MonoidHom.ext fun x ↦ ?_

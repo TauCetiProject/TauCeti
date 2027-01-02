@@ -192,12 +192,7 @@ theorem map_prod_map_eq_self_of_diagramAut_eq_self {G F : Type*} [Monoid G] [Fun
     [MonoidHomClass F G G] {f : B → G} (hf : ∀ i j, ((braidWord M i j).map f).prod =
       ((braidWord M j i).map f).prod) {φ : F} (hφ : ∀ i, φ (f i) = f (e i)) {l : List B}
     (hl : cs.IsReduced l) (h : cs.diagramAut e he (cs.wordProd l) = cs.wordProd l) :
-    φ (l.map f).prod = (l.map f).prod := by
-  -- `φ` carries the product along `l` to the product along `e(l)`, another reduced word of the same
-  -- element, so Matsumoto's theorem applies.
-  have h' : cs.wordProd (l.map e) = cs.wordProd l := by rwa [← cs.diagramAut_wordProd e he]
-  have hl' : cs.IsReduced (l.map e) := by rw [IsReduced, h', hl.eq, List.length_map]
-  rw [map_list_prod, List.map_map, ← TauCeti.matsumoto cs f hf hl' hl h', List.map_map]
-  exact congrArg List.prod (List.map_congr_left fun i _ ↦ hφ i)
+    φ (l.map f).prod = (l.map f).prod :=
+  cs.map_prod_map_eq_self_of_wordProd_map_eq hf hφ hl <| by rwa [← cs.diagramAut_wordProd e he]
 
 end CoxeterSystem
