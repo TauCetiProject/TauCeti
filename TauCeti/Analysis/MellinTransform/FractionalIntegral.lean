@@ -41,7 +41,8 @@ transform (`TauCeti.stieltjes_eq`). The first sum comes from termwise integratio
 expansion of `f`, with the Beta integrals continued past their poles; the second is the part that
 termwise integration misses.
 
-The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
+The case `α = 1` (DLMF 2.6.46), where logarithms appear, is
+`TauCeti.fractionalIntegral_eq_log` in `TauCeti.Analysis.FractionalCalculus.LogExpansion`.
 
 ## Main definitions
 
@@ -64,11 +65,18 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   Cauchy's formula rests on the Fubini step `TauCeti.integral_Ioi_integral_Ioi_pow_smul` of
   `TauCeti.MeasureTheory.Integral.Prod`, and the repeated integrals of `f_n` converge by
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
+* `TauCeti.repeatedIntegralAtTop_rpow_smul`: the repeated integrals of a negative power;
+  `TauCeti.repeatedIntegralAtTop_congr`: the repeated integrals at `t` only depend on the values
+  on `[t, ∞)`.
+* `TauCeti.continuousWithinAt_pow_smul_repeatedIntegralAtTop`,
+  `TauCeti.integrableOn_Ioc_pow_smul_repeatedIntegralAtTop`: continuity at `0` and integrability
+  near `0` of a repeated integral multiplied by a power.
 * `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`; `TauCeti.fractionalIntegral_zero`:
   `I^0 g = 0`, through Mathlib's `Γ(0)⁻¹ = 0`.
 * `TauCeti.fractionalIntegral_of_not_completeSpace`: in an incomplete space `I^μ g = 0`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
-  `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.
+  `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`; `TauCeti.fractionalIntegral_const`: the case
+  of a constant.
 * `TauCeti.fractionalIntegral_cpow`: the complex power rule
   `I^μ(t^(w - 1))(x) = Γ(w) / Γ(w + μ) x^(w + μ - 1)`.
 
@@ -139,6 +147,16 @@ theorem repeatedIntegralAtTop_succ (g : ℝ → E) (j : ℕ) (t : ℝ) :
 theorem repeatedIntegralAtTop_one (g : ℝ → E) (t : ℝ) :
     repeatedIntegralAtTop g 1 t = -∫ τ in Ioi t, g τ := by
   simp [repeatedIntegralAtTop_succ]
+
+/-- The repeated integrals of `g` at `t` only depend on the values of `g` on `[t, ∞)`. -/
+theorem repeatedIntegralAtTop_congr {g₁ g₂ : ℝ → E} {t : ℝ} (h : EqOn g₁ g₂ (Ici t)) (j : ℕ) :
+    repeatedIntegralAtTop g₁ j t = repeatedIntegralAtTop g₂ j t := by
+  cases j with
+  | zero => simpa only [repeatedIntegralAtTop_zero] using h self_mem_Ici
+  | succ j =>
+    simp only [repeatedIntegralAtTop_succ]
+    congr 1
+    exact setIntegral_congr_fun measurableSet_Ioi fun τ (hτ : t < τ) ↦ by simp only [h hτ.le]
 
 /-- The repeated integrals commute with scalar multiplication. -/
 theorem repeatedIntegralAtTop_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
@@ -216,11 +234,35 @@ theorem hasDerivAt_repeatedIntegralAtTop [CompleteSpace E] {g : ℝ → E} {a : 
     refine hasDerivAt_repeatedIntegralAtTop_of_continuousOn (fun s hs ↦ ?_) (hint _ le_rfl) ht
     exact (ih (fun i hi ↦ hint i (hi.trans j.le_succ)) hs).continuousAt.continuousWithinAt
 
+/-- `g` is a.e. strongly measurable on `(0, ∞)` when `min(1, τ)^k τ^j g(τ)` is integrable there. -/
+private theorem aestronglyMeasurable_of_integrableOn_min_one_pow_mul_pow_smul {g : ℝ → E} {k j : ℕ}
+    (hg : IntegrableOn (fun τ ↦ (min 1 τ ^ k * τ ^ j) • g τ) (Ioi 0)) :
+    AEStronglyMeasurable g (volume.restrict (Ioi 0)) := by
+  refine (aestronglyMeasurable_fun_smul_iff₀
+    (by fun_prop : Continuous fun τ : ℝ ↦ min 1 τ ^ k * τ ^ j).aestronglyMeasurable ?_).1
+      hg.aestronglyMeasurable
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with τ (hτ : 0 < τ)
+  positivity
+
+/-- For `0 ≤ t ≤ 1` and `t < τ`, the kernel `t^k (τ - t)^j` is at most `min(1, τ)^k τ^j`. -/
+private theorem norm_pow_mul_sub_pow_smul_le {k j : ℕ} {t τ : ℝ} (ht : 0 ≤ t) (ht₁ : t ≤ 1)
+    (htτ : t < τ) (c : E) :
+    ‖(t ^ k * (τ - t) ^ j) • c‖ ≤ ‖(min 1 τ ^ k * τ ^ j) • c‖ := by
+  have hτ : 0 < τ := ht.trans_lt htτ
+  have : 0 ≤ min 1 τ := le_min zero_le_one hτ.le
+  have : 0 ≤ τ - t := (sub_pos.mpr htτ).le
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+    Real.norm_of_nonneg (by positivity)]
+  gcongr
+  · exact le_min ht₁ htτ.le
+  · linarith
+
 /-- The repeated integral of order `j + 1`, multiplied by `t ^ k`, is continuous from the right at
-`0` when `τ^(k + j) g(τ)` is integrable on `(0, ∞)`. Its value at `0` is
-`0 ^ k (-1)^(j + 1) / j! ∫_0^∞ τ^j g(τ) dτ`, which is `0` for `k ≥ 1`. -/
+`0` when `min(1, τ)^k τ^j g(τ)` is integrable on `(0, ∞)`, that is, `τ^(k + j) g(τ)` near `0` and
+`τ^j g(τ)` near `+∞`. Its value at `0` is `0 ^ k (-1)^(j + 1) / j! ∫_0^∞ τ^j g(τ) dτ`, which is `0`
+for `k ≥ 1`. -/
 theorem continuousWithinAt_pow_smul_repeatedIntegralAtTop {g : ℝ → E} {k j : ℕ}
-    (hg : IntegrableOn (fun τ ↦ τ ^ (k + j) • g τ) (Ioi 0)) :
+    (hg : IntegrableOn (fun τ ↦ (min 1 τ ^ k * τ ^ j) • g τ) (Ioi 0)) :
     ContinuousWithinAt (fun t ↦ t ^ k • repeatedIntegralAtTop g (j + 1) t) (Ici 0) 0 := by
   set F : ℝ → ℝ → E := fun t τ ↦ (Ioi t).indicator (fun τ ↦ (t ^ k * (τ - t) ^ j) • g τ) τ
   have hrepr : ∀ t ∈ Ici (0 : ℝ), t ^ k • repeatedIntegralAtTop g (j + 1) t =
@@ -232,19 +274,17 @@ theorem continuousWithinAt_pow_smul_repeatedIntegralAtTop {g : ℝ → E} {k j :
     simp_rw [smul_smul]
   refine (ContinuousWithinAt.const_smul ?_ _).congr (fun t ht ↦ hrepr t ht)
     (hrepr 0 self_mem_Ici)
-  have hgm := aestronglyMeasurable_of_integrableOn_pow_smul (t := 0) (by simpa using hg)
-  refine continuousWithinAt_of_dominated (bound := fun τ ↦ ‖τ ^ (k + j) • g τ‖) ?_ ?_ hg.norm ?_
+  have hgm := aestronglyMeasurable_of_integrableOn_min_one_pow_mul_pow_smul hg
+  refine continuousWithinAt_of_dominated ?_ ?_ hg.norm ?_
   · refine Eventually.of_forall fun t ↦ ?_
     exact (((by fun_prop : Continuous fun τ : ℝ ↦ t ^ k * (τ - t) ^ j).aestronglyMeasurable.smul
       hgm).indicator measurableSet_Ioi)
-  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 ≤ t)
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with τ (hτ : 0 < τ)
+  · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds one_pos)] with t
+      (ht : 0 ≤ t) (ht₁ : t < 1)
+    refine Eventually.of_forall fun τ ↦ ?_
     by_cases htτ : t < τ
-    · simp only [F, indicator, mem_Ioi, htτ, ite_true, norm_smul, norm_mul, norm_pow,
-        Real.norm_of_nonneg ht, Real.norm_of_nonneg (sub_pos.mpr htτ).le,
-        Real.norm_of_nonneg hτ.le, pow_add]
-      gcongr
-      · linarith
+    · simpa only [F, indicator, mem_Ioi, htτ, ite_true] using
+        norm_pow_mul_sub_pow_smul_le ht ht₁.le htτ (g τ)
     · simp [F, indicator, htτ]
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with τ (hτ : 0 < τ)
     have hev : (fun t ↦ (t ^ k * (τ - t) ^ j) • g τ) =ᶠ[𝓝[Ici 0] 0] fun t ↦ F t τ := by
@@ -253,6 +293,60 @@ theorem continuousWithinAt_pow_smul_repeatedIntegralAtTop {g : ℝ → E} {k j :
     refine (ContinuousWithinAt.congr_of_eventuallyEq ?_ hev.symm ?_)
     · exact (by fun_prop : Continuous fun t : ℝ ↦ (t ^ k * (τ - t) ^ j) • g τ).continuousWithinAt
     · simp [F, indicator, hτ]
+
+/-- The repeated integral of order `j + 1`, multiplied by `t ^ k`, is integrable on `(0, 1]` when
+`min(1, τ)^(k + 1) τ^j g(τ)` is integrable on `(0, ∞)`, that is, `τ^(k + j + 1) g(τ)` near `0` and
+`τ^j g(τ)` near `+∞`. -/
+theorem integrableOn_Ioc_pow_smul_repeatedIntegralAtTop {g : ℝ → E} {k j : ℕ}
+    (hg : IntegrableOn (fun τ ↦ (min 1 τ ^ (k + 1) * τ ^ j) • g τ) (Ioi 0)) :
+    IntegrableOn (fun t ↦ t ^ k • repeatedIntegralAtTop g (j + 1) t) (Ioc 0 1) := by
+  set F : ℝ × ℝ → E := {q : ℝ × ℝ | q.1 < q.2}.indicator fun q ↦
+    (q.1 ^ k * (q.2 - q.1) ^ j) • g q.2 with hF
+  have hgm := aestronglyMeasurable_of_integrableOn_min_one_pow_mul_pow_smul hg
+  have hFm : AEStronglyMeasurable F
+      ((volume.restrict (Ioc 0 1)).prod (volume.restrict (Ioi 0))) :=
+    ((by fun_prop : Continuous fun q : ℝ × ℝ ↦
+      q.1 ^ k * (q.2 - q.1) ^ j).aestronglyMeasurable.smul hgm.comp_snd).indicator
+      (measurableSet_lt measurable_fst measurable_snd)
+  -- on `(0, 1]`, the section at `τ` is at most a constant and vanishes beyond `min(1, τ)`
+  have hle (τ : ℝ) : ∀ t ∈ Ioc (0 : ℝ) 1, ‖F (t, τ)‖ ≤
+      (Ioc 0 (min 1 τ)).indicator (fun _ ↦ ‖(min 1 τ ^ k * τ ^ j) • g τ‖) t := by
+    intro t ht
+    by_cases htτ : t < τ
+    · have hmem : t ∈ Ioc 0 (min 1 τ) := ⟨ht.1, le_min ht.2 htτ.le⟩
+      simpa only [hF, indicator, mem_ofPred_eq, htτ, hmem, ite_true] using
+        norm_pow_mul_sub_pow_smul_le ht.1.le ht.2 htτ (g τ)
+    · simp only [hF, indicator, mem_ofPred_eq, htτ, ite_false, norm_zero]
+      split_ifs <;> positivity
+  have hbd (τ : ℝ) : Integrable ((Ioc 0 (min 1 τ)).indicator
+      fun _ ↦ ‖(min 1 τ ^ k * τ ^ j) • g τ‖) (volume.restrict (Ioc 0 1)) :=
+    (integrable_const _).indicator measurableSet_Ioc
+  have hsec : ∀ᵐ τ ∂volume.restrict (Ioi (0 : ℝ)),
+      Integrable (fun t ↦ F (t, τ)) (volume.restrict (Ioc 0 1)) := by
+    filter_upwards [hFm.prodMk_right] with τ hτ
+    exact (hbd τ).mono' hτ ((ae_restrict_mem measurableSet_Ioc).mono (hle τ))
+  have hFi : Integrable F ((volume.restrict (Ioc 0 1)).prod (volume.restrict (Ioi 0))) := by
+    refine (integrable_prod_iff' hFm).2
+      ⟨hsec, hg.norm.mono' hFm.norm.prod_swap.integral_prod_right' ?_⟩
+    filter_upwards [ae_restrict_mem measurableSet_Ioi, hsec] with τ (hτ : 0 < τ) hτi
+    have hm : 0 < min 1 τ := lt_min one_pos hτ
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
+    refine (integral_mono_ae hτi.norm (hbd τ)
+      ((ae_restrict_mem measurableSet_Ioc).mono (hle τ))).trans_eq ?_
+    rw [integral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
+      inter_eq_left.mpr (Ioc_subset_Ioc_right (min_le_left 1 τ)), setIntegral_const,
+      Real.volume_real_Ioc_of_le hm.le, sub_zero, smul_eq_mul, norm_smul, norm_smul,
+      Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+    ring
+  refine (hFi.integral_prod_left.smul ((-1) ^ (j + 1) / (j ! : ℝ))).congr ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+  have hFt : (fun τ ↦ F (t, τ)) = (Ioi t).indicator fun τ ↦ (t ^ k * (τ - t) ^ j) • g τ := by
+    ext τ
+    simp only [hF, indicator, mem_ofPred_eq, mem_Ioi]
+  rw [Pi.smul_apply, hFt, integral_indicator measurableSet_Ioi,
+    Measure.restrict_restrict measurableSet_Ioi, inter_eq_left.mpr (Ioi_subset_Ioi ht.1.le),
+    repeatedIntegralAtTop_succ, smul_comm (t ^ k)]
+  simp_rw [mul_smul, integral_smul]
 
 /-! ### Integration by parts along a chain of antiderivatives -/
 
@@ -516,6 +610,14 @@ theorem fractionalIntegral_rpow {μ β : ℝ} (hμ : 0 < μ) (hβ : -1 < β) {x 
   have hΓ : Real.Gamma μ ≠ 0 := (Real.Gamma_pos_of_pos hμ).ne'
   field_simp
 
+/-- The fractional integral of a constant: `I^μ c (x) = x^μ / Γ(μ + 1) c` for `μ > 0`. -/
+theorem fractionalIntegral_const [CompleteSpace E] {μ : ℝ} (hμ : 0 < μ) (c : E) (x : ℝ) :
+    fractionalIntegral μ (fun _ ↦ c) x = (x ^ μ / Real.Gamma (μ + 1)) • c := by
+  rw [fractionalIntegral_def, intervalIntegral.integral_smul_const,
+    intervalIntegral.integral_comp_sub_left (fun t ↦ t ^ (μ - 1)), sub_self, sub_zero,
+    integral_rpow (Or.inl (by linarith)), sub_add_cancel, Real.zero_rpow hμ.ne', sub_zero,
+    smul_smul, Real.Gamma_add_one hμ.ne', mul_comm μ, inv_mul_eq_div, div_div, mul_comm μ]
+
 open Complex in
 /-- The Riemann–Liouville integral of a complex power with `Re w > 0`, obtained by
 evaluating the scaled Beta integral on `(0, x)`. -/
@@ -553,34 +655,34 @@ private theorem continuousOn_rem (hfc : ContinuousOn f (Ioi 0)) (m : ℕ) :
   hfc.sub (continuousOn_finsetSum _ fun _ _ ↦
     (continuousOn_id.rpow_const fun _ ht ↦ Or.inl (ne_of_gt ht)).smul continuousOn_const)
 
-/-- Near `0`, `t^k f_m(t)` is integrable on `(0, 1]` for `m ≤ k + 1`. -/
-private theorem integrableOn_Ioc_pow_smul_rem (hα₁ : α < 1) (hf : LocallyIntegrableOn f (Ici 0))
-    {k m : ℕ} (hkm : m ≤ k + 1) :
+/-- Near `0`, `t^k f_m(t)` is integrable on `(0, 1]` for `m + α < k + 2`. -/
+private theorem integrableOn_Ioc_pow_smul_rem (hf : LocallyIntegrableOn f (Ici 0))
+    {k m : ℕ} (hkm : (m : ℝ) + α < k + 2) :
     IntegrableOn (fun t ↦ t ^ k • rem f a α m t) (Ioc 0 1) := by
   simp_rw [rem, smul_sub, Finset.smul_sum]
   refine IntegrableOn.sub ?_ (integrable_finsetSum _ fun s hs ↦ ?_)
   · exact ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).continuousOn_smul
       (continuous_pow k).continuousOn isCompact_Icc).mono_set Ioc_subset_Icc_self
-  · have hs' : (s : ℝ) ≤ k := by
-      have := Finset.mem_range.mp hs
-      exact_mod_cast (by omega : s ≤ k)
+  · have hs' : (s : ℝ) + 1 ≤ m := by exact_mod_cast Finset.mem_range.mp hs
     have hint := ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
       (r := (k : ℝ) - (s + α)) (by linarith)).1).smul_const (a s)
     refine IntegrableOn.congr_fun hint (fun t (ht : t ∈ Ioc 0 1) ↦ ?_) measurableSet_Ioc
     simp only [smul_smul]
     rw [sub_eq_add_neg, Real.rpow_add ht.1, Real.rpow_natCast]
 
-/-- `τ^(m - 1) f_m(τ)` is integrable on `(0, ∞)`. -/
-private theorem integrableOn_Ioi_pow_smul_rem (hα₀ : 0 < α) (hα₁ : α < 1)
-    (hf : LocallyIntegrableOn f (Ici 0)) (hfc : ContinuousOn f (Ioi 0)) {k m : ℕ}
-    (hkm : k + 1 = m) (hn : rem f a α m =O[atTop] fun t ↦ t ^ (-((m : ℝ) + α))) :
-    IntegrableOn (fun τ ↦ τ ^ k • rem f a α m τ) (Ioi 0) := by
+/-- `min(1, τ)^k τ^j f_m(τ)` is integrable on `(0, ∞)` when `m + α < k + j + 2` and `τ^j f_m(τ)` is
+integrable on `(1, ∞)`. -/
+private theorem integrableOn_Ioi_min_one_pow_mul_pow_smul_rem
+    (hf : LocallyIntegrableOn f (Ici 0)) {k j m : ℕ} (hkj : (m : ℝ) + α < k + j + 2)
+    (hint : IntegrableOn (fun τ ↦ (τ - 0) ^ j • rem f a α m τ) (Ioi 1)) :
+    IntegrableOn (fun τ ↦ (min 1 τ ^ k * τ ^ j) • rem f a α m τ) (Ioi 0) := by
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
-  refine (integrableOn_Ioc_pow_smul_rem hα₁ hf hkm.ge).union ?_
-  have h := integrableOn_Ioi_sub_pow_smul
-    ((continuousOn_rem hfc m).locallyIntegrableOn measurableSet_Ioi) hn (i := k)
-    (by rw [← hkm]; push_cast; linarith) one_pos 0
-  simpa using h
+  refine IntegrableOn.union ?_ ?_
+  · refine (integrableOn_Ioc_pow_smul_rem (k := k + j) (a := a) hf
+      (by push_cast; exact hkj)).congr_fun (fun τ hτ ↦ ?_) measurableSet_Ioc
+    simp only [min_eq_right hτ.2, pow_add]
+  · refine hint.congr_fun (fun τ (hτ : 1 < τ) ↦ ?_) measurableSet_Ioi
+    simp only [min_eq_left hτ.le, one_pow, one_mul, sub_zero]
 
 /-! ### The repeated integrals of the remainder -/
 
@@ -612,37 +714,55 @@ private theorem continuousOn_pow_smul_repeatedIntegralAtTop_rem [CompleteSpace E
   intro t ht
   rcases ht.1.eq_or_lt with rfl | ht0
   · exact (continuousWithinAt_pow_smul_repeatedIntegralAtTop
-      (integrableOn_Ioi_pow_smul_rem (k := k + j) hα₀ hα₁ hf hfc (by omega) hn)).mono
+      (integrableOn_Ioi_min_one_pow_mul_pow_smul_rem hf (by rw [← hkj]; push_cast; linarith)
+        (integrableOn_Ioi_sub_pow_smul_rem hfc hn hα₀ (by omega) one_pos 0))).mono
       Icc_subset_Ici_self
   · exact ((continuous_pow k).continuousAt.smul (hasDerivAt_repeatedIntegralAtTop_rem hα₀ hfc hn
       (by omega) ht0).continuousAt).continuousWithinAt
 
-/-- The integrals `I^μ(t^(m - j) f_{m,j})(x)` converge absolutely, `j ≤ m`. -/
-private theorem intervalIntegrable_rpow_sub_smul_pow_smul_rem [CompleteSpace E] {μ : ℝ}
-    (hμ : 0 < μ) (hα₀ : 0 < α) (hα₁ : α < 1) (hf : LocallyIntegrableOn f (Ici 0))
-    (hfc : ContinuousOn f (Ioi 0)) {m : ℕ}
-    (hn : rem f a α m =O[atTop] fun t ↦ t ^ (-((m : ℝ) + α))) {x : ℝ} (hx : 0 < x) {j : ℕ}
-    (hj : j ≤ m) :
+/-- The integrals `I^μ(t^(m - j) f_{m,j})(x)` converge absolutely. -/
+private theorem intervalIntegrable_rpow_sub_smul_pow_smul_rem {μ : ℝ} (hμ : 0 < μ) (hα₂ : α < 2)
+    (hf : LocallyIntegrableOn f (Ici 0)) (hfc : ContinuousOn f (Ioi 0)) (m j : ℕ) {x : ℝ}
+    (hx : 0 ≤ x) :
     IntervalIntegrable (fun t ↦ (x - t) ^ (μ - 1) • t ^ (m - j) •
       repeatedIntegralAtTop (rem f a α m) j t) volume 0 x := by
-  set c := min 1 (x / 2)
-  have hc0 : 0 < c := lt_min one_pos (by linarith)
-  have hc1 : c ≤ 1 := min_le_left _ _
-  have hcx : c < x := (min_le_right _ _).trans_lt (by linarith)
-  have hIcc : Icc c x ⊆ Ioi 0 := fun t ht ↦ hc0.trans_le ht.1
-  refine intervalIntegrable_rpow_sub_smul hμ hc0 hcx ?_ ?_
-  · cases j with
+  rcases hx.eq_or_lt with rfl | hx
+  · exact IntervalIntegrable.refl
+  have hloc := (continuousOn_rem (a := a) (α := α) hfc m).locallyIntegrableOn (μ := volume)
+    measurableSet_Ioi
+  -- it suffices to have integrability near `0` and continuity on `(0, ∞)`
+  obtain ⟨h₀, h₁⟩ : IntegrableOn (fun t ↦ t ^ (m - j) • repeatedIntegralAtTop (rem f a α m) j t)
+      (Ioc 0 1) ∧ ContinuousOn (repeatedIntegralAtTop (rem f a α m) j) (Ioi 0) := by
+    cases j with
     | zero =>
-      exact (integrableOn_Ioc_pow_smul_rem (k := m) hα₁ hf (by omega)).mono_set
-        (Ioc_subset_Ioc_right hc1)
+      exact ⟨integrableOn_Ioc_pow_smul_rem (k := m) hf (by linarith), continuousOn_rem hfc m⟩
     | succ j =>
-      exact ((continuousOn_pow_smul_repeatedIntegralAtTop_rem (k := m - (j + 1)) hα₀ hα₁ hf hfc
-        hn (by omega) c).integrableOn_Icc).mono_set Ioc_subset_Icc_self
-  · cases j with
-    | zero => exact (continuous_pow m).continuousOn.smul ((continuousOn_rem hfc m).mono hIcc)
-    | succ j =>
-      exact (continuousOn_pow_smul_repeatedIntegralAtTop_rem (k := m - (j + 1)) hα₀ hα₁ hf hfc
-        hn (by omega) x).mono (Icc_subset_Icc_left hc0.le)
+      by_cases hint : CompleteSpace E ∧
+          IntegrableAtFilter (fun τ ↦ (τ - 0) ^ j • rem f a α m τ) atTop
+      · obtain ⟨_, hint⟩ := hint
+        have hm : (m : ℝ) ≤ (m - (j + 1) + 1 : ℕ) + j := by
+          exact_mod_cast (by omega : m ≤ m - (j + 1) + 1 + j)
+        exact ⟨integrableOn_Ioc_pow_smul_repeatedIntegralAtTop
+          (integrableOn_Ioi_min_one_pow_mul_pow_smul_rem hf (by linarith)
+            (integrableOn_Ioi_sub_pow_smul_of_integrableAtFilter hloc le_rfl hint one_pos 0)),
+          fun t ht ↦ (hasDerivAt_repeatedIntegralAtTop (continuousOn_rem hfc m) (fun i hi s hs ↦
+            integrableOn_Ioi_sub_pow_smul_of_integrableAtFilter hloc hi hint hs s)
+            ht).continuousAt.continuousWithinAt⟩
+      · -- the integrals over `(t, ∞)` diverge for every `t > 0`, or `E` is not complete
+        have hzero : EqOn (repeatedIntegralAtTop (rem f a α m) (j + 1)) 0 (Ioi 0) := fun t _ ↦ by
+          rw [repeatedIntegralAtTop_succ, Pi.zero_apply]
+          by_cases hE : CompleteSpace E
+          · refine smul_eq_zero_of_right _ (integral_undef fun h ↦ hint ⟨hE, Ioi 1, Ioi_mem_atTop 1,
+              integrableOn_Ioi_sub_pow_smul_of_integrableAtFilter hloc le_rfl
+                ⟨Ioi t, Ioi_mem_atTop t, h⟩ one_pos 0⟩)
+          · rw [integral_of_not_completeSpace hE, smul_zero]
+        exact ⟨integrableOn_zero.congr_fun (fun t ht ↦ by simp [hzero ht.1]) measurableSet_Ioc,
+          continuousOn_const.congr hzero⟩
+  exact intervalIntegrable_rpow_sub_smul hμ (lt_min one_pos (half_pos hx))
+    ((min_le_right _ _).trans_lt (half_lt_self hx))
+    (h₀.mono_set (Ioc_subset_Ioc_right (min_le_left _ _)))
+    ((continuous_pow _).continuousOn.smul
+      (h₁.mono fun t ht ↦ (lt_min one_pos (half_pos hx)).trans_le ht.1))
 
 /-! ### The repeated integrals of a power -/
 
@@ -657,9 +777,10 @@ private theorem integrableOn_Ioi_sub_pow_smul_rpow_smul (hα₀ : 0 < α) (n : �
     (IsBigO.of_bound ‖c‖ (Eventually.of_forall fun τ ↦ by rw [norm_smul, mul_comm]))
     (by linarith) hs u
 
-/-- The repeated integrals of `τ ↦ τ^(-(n + α)) c` of order `j ≤ n` are
-`(-α)^{(n-j)} / (-α)^{(n)} t^(j - n - α) c`. -/
-private theorem repeatedIntegralAtTop_rpow_smul [CompleteSpace E] (hα₀ : 0 < α) (n : ℕ) (c : E)
+/-- For `α > 0`, the repeated integrals of `τ ↦ τ^(-(n + α)) c` of order `j ≤ n` are
+`(-α)^{(n-j)} / (-α)^{(n)} t^(j - n - α) c` at every `t > 0`, where
+`r^{(j)} = r (r - 1) ⋯ (r - j + 1)` is the falling factorial `(descPochhammer ℝ j).eval r`. -/
+theorem repeatedIntegralAtTop_rpow_smul [CompleteSpace E] (hα₀ : 0 < α) (n : ℕ) (c : E)
     {j : ℕ} (hj : j ≤ n) {t : ℝ} (ht : 0 < t) :
     repeatedIntegralAtTop (fun τ ↦ τ ^ (-((n : ℝ) + α)) • c) j t =
       ((descPochhammer ℝ (n - j)).eval (-α) / (descPochhammer ℝ n).eval (-α) *
@@ -798,8 +919,8 @@ private theorem delta_succ [CompleteSpace E] {μ : ℝ} (hμ : 0 < μ) (hα₀ :
       (fun t ↦ t ^ (n - j) • repeatedIntegralAtTop (rem f a α n) j t - t ^ (n - j) • P j t)
       (Ioc 0 x) := fun t ht ↦ by
     simp only [repeatedIntegralAtTop_rem_succ hα₀ hfc hn' hj ht.1, smul_sub, P]
-  have hint {j : ℕ} (hj : j ≤ n) := intervalIntegrable_rpow_sub_smul_pow_smul_rem hμ hα₀ hα₁ hf
-    hfc hn' hx hj
+  have hint (j : ℕ) := intervalIntegrable_rpow_sub_smul_pow_smul_rem (a := a) hμ
+    (hα₁.trans one_lt_two) hf hfc n j hx.le
   have hPint {j : ℕ} (hj : j ≤ n) :=
     intervalIntegrable_rpow_sub_smul_pow_smul_repeatedIntegralAtTop_rpow_smul hμ hα₀ hα₁ n (a n)
       hj hx
@@ -808,8 +929,9 @@ private theorem delta_succ [CompleteSpace E] {μ : ℝ} (hμ : 0 < μ) (hα₀ :
     (fun j hj t ht ↦ hasDerivAt_repeatedIntegralAtTop_rem hα₀ hfc hn (by omega) ht.1)
     (fun j hj ↦ continuousOn_pow_smul_repeatedIntegralAtTop_rem (k := n - j) hα₀ hα₁ hf hfc hn
       (by omega) x)
-    (fun j hj ↦ intervalIntegrable_rpow_sub_smul_pow_smul_rem hμ hα₀ hα₁ hf hfc hn hx hj)
-    (fun j hj ↦ ((hint hj).sub (hPint hj)).congr_ae
+    (fun j _ ↦ intervalIntegrable_rpow_sub_smul_pow_smul_rem hμ (hα₁.trans one_lt_two) hf hfc
+      (n + 1) j hx.le)
+    (fun j hj ↦ ((hint j).sub (hPint hj)).congr_ae
       ((ae_restrict_mem measurableSet_uIoc).mono fun t ht ↦ by
         rw [uIoc_of_le hx.le] at ht
         simp only [hdecomp hj ht, smul_sub, P]))
@@ -822,7 +944,7 @@ private theorem delta_succ [CompleteSpace E] {μ : ℝ} (hμ : 0 < μ) (hα₀ :
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
     rw [← smul_sub, fractionalIntegral_congr hx.le (hdecomp hjn),
-      fractionalIntegral_sub (by simpa only [smul_sub] using hint hjn) (hPint hjn)]
+      fractionalIntegral_sub (by simpa only [smul_sub] using hint j) (hPint hjn)]
   have hidx : n + 1 + 1 = n + 2 := by omega
   rw [delta, hidx, hchain, hsplit,
     sum_smul_fractionalIntegral_rpow_smul hμ hα₀ hα₁ n (a n) hx]
@@ -846,14 +968,8 @@ private theorem sub_sum_cpow_smul_eq_rem (m : ℕ) {t : ℝ} (ht : 0 ≤ t) :
 private theorem repeatedIntegralAtTop_sub_sum_cpow_smul (m j : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     repeatedIntegralAtTop
         (fun t ↦ f t - ∑ k ∈ Finset.range m, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) j t =
-      repeatedIntegralAtTop (rem f a α m) j t := by
-  cases j with
-  | zero => exact sub_sum_cpow_smul_eq_rem m ht
-  | succ j =>
-    simp only [repeatedIntegralAtTop_succ]
-    congr 1
-    exact setIntegral_congr_fun measurableSet_Ioi fun τ (hτ : t < τ) ↦ by
-      rw [sub_sum_cpow_smul_eq_rem m (ht.trans hτ.le)]
+      repeatedIntegralAtTop (rem f a α m) j t :=
+  repeatedIntegralAtTop_congr (fun _ hτ ↦ sub_sum_cpow_smul_eq_rem m (ht.trans hτ)) j
 
 private theorem isBigO_rem {m : ℕ}
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range m, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =O[atTop]
@@ -864,20 +980,18 @@ private theorem isBigO_rem {m : ℕ}
   filter_upwards [eventually_ge_atTop 0] with t ht
   exact sub_sum_cpow_smul_eq_rem m ht
 
-/-- **The remainder integrals converge** (DLMF 2.6.47): under the hypotheses of
-`TauCeti.fractionalIntegral_eq`, the integrals `I^μ(t^(n - j) f_{n,j})(x)`, `j ≤ n`, converge
-absolutely for every `x > 0`. -/
-theorem intervalIntegrable_rpow_sub_smul_pow_smul_repeatedIntegralAtTop [CompleteSpace E] {μ : ℝ}
-    (hμ : 0 < μ) (hα₀ : 0 < α) (hα₁ : α < 1) (hf : LocallyIntegrableOn f (Ici 0))
-    (hfc : ContinuousOn f (Ioi 0)) {n : ℕ}
-    (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =O[atTop]
-      fun t ↦ (t : ℂ) ^ (-((n : ℂ) + α)))
-    {x : ℝ} (hx : 0 < x) {j : ℕ} (hj : j ≤ n) :
+/-- **The remainder integrals converge** (DLMF 2.6.47): with `f_{n,j}` the `j`-th repeated integral
+of `f(t) - ∑_{k<n} a_k t^{-k-α}`, `α < 2`, the integrals `I^μ(t^(n - j) f_{n,j})(x)` converge
+absolutely for every `x ≥ 0`. For `j > n` the exponent `n - j` is `0`. No expansion of `f` at `+∞`
+is needed: if the integrals defining `f_{n,j}` diverge, then `f_{n,j} = 0` by convention. -/
+theorem intervalIntegrable_rpow_sub_smul_pow_smul_repeatedIntegralAtTop {μ : ℝ}
+    (hμ : 0 < μ) (hα₂ : α < 2) (hf : LocallyIntegrableOn f (Ici 0))
+    (hfc : ContinuousOn f (Ioi 0)) (n j : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     IntervalIntegrable (fun t ↦ (x - t) ^ (μ - 1) • t ^ (n - j) • repeatedIntegralAtTop
       (fun t ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) j t) volume 0 x :=
-  (intervalIntegrable_rpow_sub_smul_pow_smul_rem hμ hα₀ hα₁ hf hfc (isBigO_rem hn) hx hj).congr_ae
+  (intervalIntegrable_rpow_sub_smul_pow_smul_rem (a := a) hμ hα₂ hf hfc n j hx).congr_ae
     ((ae_restrict_mem measurableSet_uIoc).mono fun t ht ↦ by
-      rw [uIoc_of_le hx.le] at ht
+      rw [uIoc_of_le hx] at ht
       simp only [repeatedIntegralAtTop_sub_sum_cpow_smul n j ht.1.le])
 
 /-! ### The expansion -/

@@ -264,16 +264,11 @@ theorem fractionalIntegral_eq_of_absolutelyContinuousOnInterval (hE : HasRNP E) 
     hk.smul_continuousOn hg.continuousOn
   have h₂ : IntervalIntegrable (fun t ↦ (x - t) ^ (α - 1) • g 0) volume 0 x :=
     hk.smul_continuousOn continuousOn_const
-  -- `I^α` of the constant `g(0)` is `x^α / Γ(α + 1) • g(0)`
-  have hconst : fractionalIntegral α (fun _ ↦ g 0) x = (x ^ α / Real.Gamma (α + 1)) • g 0 := by
-    have h := fractionalIntegral_smul_const α (fun t ↦ t ^ (0 : ℝ)) (g 0) x
-    rw [fractionalIntegral_rpow hα₀ (by norm_num) hx] at h
-    simpa [div_eq_inv_mul] using h
   calc fractionalIntegral α g x
       = fractionalIntegral α (fun _ ↦ g 0) x + fractionalIntegral α (fun t ↦ g t - g 0) x := by
         rw [fractionalIntegral_sub (g₂ := fun _ ↦ g 0) h₁ h₂, add_sub_cancel]
     _ = _ := by
-        rw [hconst, fractionalIntegral_congr hx.le hgI,
+        rw [fractionalIntegral_const hα₀, fractionalIntegral_congr hx.le hgI,
           fractionalIntegral_fractionalIntegral hα₀ one_pos hh (Or.inl (by linarith))
             (right_mem_Ioc.2 hx)]
 
