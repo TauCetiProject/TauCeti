@@ -21,7 +21,11 @@ the fibre over `a` is the `a`-th coprojection (`LocallyConstant.ι_inv_sigmaDesc
 The open immersion of the fibre over `a` has range `φ⁻¹(a)`
 (`LocallyConstant.range_ι_fiberClopens`). Hence a locally constant function `φ : X → α` and a
 morphism `g : X ⟶ Y` give a morphism from `X` to a coproduct of copies of `Y` indexed by `α`
-(`LocallyConstant.toSigma`), which is an open immersion or quasi-compact if `g` is.
+(`LocallyConstant.toSigma`), which is an open immersion or quasi-compact if `g` is. Morphisms out of
+`X` are determined by their restrictions to the fibres of `φ`
+(`LocallyConstant.hom_ext_fiberClopens`), and every morphism `m` into a coproduct of copies of `Y`
+is of this form: it is `toSigma` of its summand index and of its composite with the codiagonal
+(`LocallyConstant.toSigma_comap_sigmaIndex`).
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
 Any small injective family of labels containing its image gives a coproduct of fibre spectra
@@ -75,6 +79,14 @@ pre-simp lemma, so that it fires before `Scheme.Opens.ι_apply` rewrites the inc
 theorem apply_ι_fiberClopens (x : (φ.fiberClopens a).toOpens) :
     φ (Scheme.Opens.ι (φ.fiberClopens a).toOpens x) = a :=
   (φ.mem_range_ι_fiberClopens a).mp ⟨x, rfl⟩
+
+/-- Two morphisms out of `X` are equal if they agree on every fibre of a locally constant
+function on `X`. -/
+theorem hom_ext_fiberClopens {Z : Scheme.{u}} {f₁ f₂ : X ⟶ Z}
+    (h : ∀ b, Scheme.Opens.ι (φ.fiberClopens b).toOpens ≫ f₁ =
+      Scheme.Opens.ι (φ.fiberClopens b).toOpens ≫ f₂) : f₁ = f₂ :=
+  Scheme.Cover.hom_ext (X.openCoverOfIsOpenCover (fun b ↦ (φ.fiberClopens b).toOpens)
+    (eq_top_iff.2 fun x _ ↦ TopologicalSpace.Opens.mem_iSup.2 ⟨φ x, mem_fiberClopens.2 rfl⟩)) _ _ h
 
 end Fiber
 
@@ -134,6 +146,36 @@ theorem sigmaIndex_toSigma (x : X) :
   obtain ⟨y, rfl⟩ := (φ.mem_range_ι_fiberClopens a).mpr ha
   rw [← Scheme.Hom.comp_apply, ι_toSigma, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact TauCeti.AlgebraicGeometry.sigmaIndex_ι _ _ _
+
+/-- On a morphism `j` into `X` along which `φ` takes the constant value `a`, the morphism
+`φ.toSigma g` is `g` followed by the `a`-th coprojection. -/
+@[reassoc]
+theorem comp_toSigma_of_forall_eq {V : Scheme.{u}} (j : V ⟶ X) {a : α} (h : ∀ v, φ (j v) = a) :
+    j ≫ φ.toSigma g = j ≫ g ≫ Sigma.ι (fun _ : α ↦ Y) a := by
+  obtain ⟨l, rfl⟩ : ∃ l, l ≫ Scheme.Opens.ι (φ.fiberClopens a).toOpens = j :=
+    ⟨_, IsOpenImmersion.lift_fac _ _ fun _ ⟨v, hv⟩ ↦
+      (φ.mem_range_ι_fiberClopens a).mpr (hv ▸ h v)⟩
+  simp only [Category.assoc, ι_toSigma]
+
+/-- **Morphisms into a coproduct of copies of `Y`.** A morphism `m` from `X` to a coproduct of
+copies of `Y` is `toSigma` of the locally constant function giving the summand of each point and of
+the composite of `m` with the codiagonal. With `LocallyConstant.sigmaIndex_toSigma` and
+`LocallyConstant.toSigma_sigmaDesc`, this identifies such morphisms with pairs of a locally constant
+function on `X` and a morphism `X ⟶ Y`. -/
+theorem toSigma_comap_sigmaIndex (m : X ⟶ ∐ fun _ : α ↦ Y) :
+    ((TauCeti.AlgebraicGeometry.sigmaIndex fun _ : α ↦ Y).comap m.base.hom).toSigma
+      (m ≫ Sigma.desc fun _ ↦ 𝟙 Y) = m := by
+  set ψ := (TauCeti.AlgebraicGeometry.sigmaIndex fun _ : α ↦ Y).comap m.base.hom
+  refine ψ.hom_ext_fiberClopens fun a ↦ ?_
+  -- On the fibre of `ψ` over `a`, the morphism `m` lands in the `a`-th summand.
+  obtain ⟨l, hl⟩ : ∃ l, l ≫ Sigma.ι (fun _ : α ↦ Y) a =
+      Scheme.Opens.ι (ψ.fiberClopens a).toOpens ≫ m := by
+    refine ⟨_, IsOpenImmersion.lift_fac _ _ ?_⟩
+    rintro _ ⟨x, rfl⟩
+    rw [← TauCeti.AlgebraicGeometry.sigmaIndex_fiber]
+    exact ψ.apply_ι_fiberClopens a x
+  rw [ι_toSigma, Category.assoc, ← reassoc_of% hl, ← hl]
+  simp
 
 /-- If `g` is an open immersion, so is `φ.toSigma g`: on each fibre of `φ` it is `g` followed by a
 coprojection. -/
@@ -250,3 +292,38 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit
   intro i
   simp only [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, Category.comp_id, piece,
     Category.assoc, hs, Scheme.homOfLE_ι]
+
+/-- **Simply transitive actions by a constant group, on points.** Let `ρ a : P ⟶ P` be a family of
+endomorphisms over `p : P ⟶ S` indexed by `α`. The square with upper map `Sigma.desc ρ` from the
+coproduct of copies of `P`, left map the codiagonal and lower and right maps `p` is cartesian, that
+is `∐_α P ≅ P ×_S P` through `(a, t) ↦ (ρ a t, t)`, if and only if any two points `x`, `y` of `P`
+with the same image in `S` differ by a unique locally constant function `f` with values in `α`:
+on the fibre of `f` over `a`, the point `x` is `y` followed by `ρ a`. -/
+theorem AlgebraicGeometry.Scheme.isPullback_sigmaDesc_iff {α : Type v} [Small.{u} α]
+    {P S : Scheme.{u}} (p : P ⟶ S) (ρ : α → (P ⟶ P)) (hρ : ∀ a, ρ a ≫ p = p) :
+    IsPullback (Sigma.desc ρ) (Sigma.desc fun _ : α ↦ 𝟙 P) p p ↔
+      ∀ ⦃T : Scheme.{u}⦄ (x y : T ⟶ P), x ≫ p = y ≫ p →
+        ∃! f : LocallyConstant T α, f.toSigma y ≫ Sigma.desc ρ = x := by
+  have w : Sigma.desc ρ ≫ p = Sigma.desc (fun _ : α ↦ 𝟙 P) ≫ p :=
+    Sigma.hom_ext _ _ fun a ↦ by simp [hρ]
+  -- A locally constant function is recovered from its `toSigma` as the summand index.
+  have hinj {T : Scheme.{u}} (y : T ⟶ P) {f g : LocallyConstant T α}
+      (h : f.toSigma y = g.toSigma y) : f = g :=
+    LocallyConstant.ext fun t ↦ by
+      rw [← LocallyConstant.sigmaIndex_toSigma f y t, h, LocallyConstant.sigmaIndex_toSigma]
+  constructor
+  · intro h T x y hxy
+    have e := LocallyConstant.toSigma_comap_sigmaIndex (h.lift x y hxy)
+    rw [h.lift_snd] at e
+    refine ⟨_, (congrArg (· ≫ Sigma.desc ρ) e).trans (h.lift_fst x y hxy), fun g hg ↦ hinj y ?_⟩
+    rw [e]
+    exact h.hom_ext (by rw [hg, h.lift_fst]) (by rw [h.lift_snd, LocallyConstant.toSigma_sigmaDesc])
+  · intro h
+    choose f hf hfu using fun (s : PullbackCone p p) ↦ h s.fst s.snd s.condition
+    refine IsPullback.of_isLimit' ⟨w⟩ (PullbackCone.IsLimit.mk w (fun s ↦ (f s).toSigma s.snd)
+      (fun s ↦ hf s) (fun s ↦ LocallyConstant.toSigma_sigmaDesc _ _) fun s m hm₁ hm₂ ↦ ?_)
+    rw [← LocallyConstant.toSigma_comap_sigmaIndex m, hm₂]
+    congr 1
+    refine hfu s _ ?_
+    dsimp only
+    rw [← hm₂, LocallyConstant.toSigma_comap_sigmaIndex, hm₁]
