@@ -69,8 +69,7 @@ theorem memLp_two_and_variance_le_of_forall_bounded [IsFiniteMeasure μ] {n : �
   obtain ⟨Φ, K, hΦ, hΦc, -, hΦK, hΦid⟩ :=
     TauCeti.exists_seq_contDiff_hasCompactSupport_eventuallyEq_id ℝ
   have hg (k : ℕ) : ContDiff ℝ n fun x ↦ Φ k (f x) := ((hΦ k).of_le (mod_cast le_top)).comp hf
-  have hgm (k : ℕ) : AEMeasurable (fun x ↦ Φ k (f x)) μ :=
-    (hΦ k).continuous.measurable.comp_aemeasurable hfm
+  have hgm (k : ℕ) := (hΦ k).continuous.measurable.comp_aemeasurable hfm
   have hDg (k : ℕ) (x : E) :
       ‖fderiv ℝ (fun x ↦ Φ k (f x)) x‖ = ‖deriv (Φ k) (f x)‖ * ‖fderiv ℝ f x‖ := by
     rw [← norm_smul]
@@ -81,9 +80,7 @@ theorem memLp_two_and_variance_le_of_forall_bounded [IsFiniteMeasure μ] {n : �
     exact (((hΦ k).continuous_deriv (by simp)).norm.measurable.comp_aemeasurable
       hfm).aestronglyMeasurable.mul hdf.aestronglyMeasurable
   have hle (k : ℕ) (x : E) : ‖fderiv ℝ (fun x ↦ Φ k (f x)) x‖ ≤ K * ‖fderiv ℝ f x‖ := by
-    rw [hDg, norm_deriv_eq_norm_fderiv]
-    gcongr
-    exact hΦK k _
+    rw [hDg, norm_deriv_eq_norm_fderiv]; gcongr; exact hΦK k _
   have hD (k : ℕ) : MemLp (fun x ↦ ‖fderiv ℝ (fun x ↦ Φ k (f x)) x‖) 2 μ :=
     (hdf.const_mul K).mono' (hDgm k)
       (.of_forall fun x ↦ by simpa only [norm_norm] using hle k x)
