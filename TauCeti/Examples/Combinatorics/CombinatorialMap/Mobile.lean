@@ -32,6 +32,12 @@ def mobileTree : PlaneTree Unit := node () [leaf (), node () [leaf ()]]
 degree `3` with two white leaf children. -/
 def threeValentTree : PlaneTree Unit := node () [node () [leaf (), leaf ()]]
 
+/-- The tree `mobileTree`, written out. -/
+theorem mobileTree_def : mobileTree = node () [leaf (), node () [leaf ()]] := (rfl)
+
+/-- The tree `threeValentTree`, written out. -/
+theorem threeValentTree_def : threeValentTree = node () [node () [leaf (), leaf ()]] := (rfl)
+
 /-- The contour map of `mobileTree`, with rotation and edge involution read from the contour
 walk. The edge involution pairs `0 ↔ 1`, `2 ↔ 5` and `3 ↔ 4`. -/
 def mobileMap : CombinatorialMap (Fin (2 * 3)) :=
@@ -43,6 +49,22 @@ def mobileMap : CombinatorialMap (Fin (2 * 3)) :=
 def threeValentMap : CombinatorialMap (Fin (2 * 3)) :=
   ofFacePerm (finRotate (2 * 3)) (swap 0 5 * swap 1 2 * swap 3 4)
     (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
+
+/-- The rotation of `mobileMap` exchanges the two darts of the root and the two darts of its second
+child. -/
+theorem mobileMap_σ : mobileMap.σ = swap 0 2 * swap 3 5 := by
+  rw [mobileMap, ofFacePerm_σ]
+  decide
+
+/-- The edge involution of `mobileMap`. -/
+theorem mobileMap_α : mobileMap.α = swap 0 1 * swap 2 5 * swap 3 4 := by
+  rw [mobileMap, ofFacePerm_α]
+
+/-- The rotation of `threeValentMap` turns around the black vertex, through the darts `1`, `3`,
+`5`. -/
+theorem threeValentMap_σ : threeValentMap.σ = swap 1 3 * swap 3 5 := by
+  rw [threeValentMap, ofFacePerm_σ]
+  decide
 
 /-- The addresses at which the darts of `mobileMap` start, indexed by the step of the contour
 walk. -/

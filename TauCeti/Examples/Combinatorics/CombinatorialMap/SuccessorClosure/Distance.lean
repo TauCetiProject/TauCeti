@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Mobile
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Distance
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
 import TauCeti.Combinatorics.SimpleGraph.Metric
@@ -20,7 +19,6 @@ import TauCeti.Combinatorics.SimpleGraph.Metric
   they are at distance at least `2` in the closed map, although their labels are equal. The least
   label `-1` of the whole tree is not on this path. Using it instead would give the bound `4`, but
   the successors of the two leaves are both corners of the root.
-* The closed map of a labelled mobile along its white corners is bipartite.
 -/
 
 public section
@@ -111,14 +109,5 @@ example : threeLeaves.closureSucc threeLeavesLabel univ 1 = some 2 ∧
   constructor
   · rw [closureSucc_eq_some_facePerm (mem_univ _) (by rw [h₁]; decide), h₁]
   · rw [closureSucc_eq_some_facePerm (mem_univ _) (by rw [h₃]; decide), h₃]
-
-/-! ### Labelled mobiles -/
-
--- The closed map of a labelled mobile along its white corners is bipartite.
-example {D : Type*} [Finite D] {T : CombinatorialMap D} {c : D → Bool} {ℓ : D → ℤ} {r : D}
-    (hT : T.IsMobileMap c ℓ r) (h : Bijective (T.closureRotation ℓ {d | c d = true})) :
-    (T.closureMap ℓ {d | c d = true} h).IsBipartite :=
-  hT.isUnitDrop.isBipartite_closureMap (fun d _ ↦ T.facePerm.injective.mem_periodicPts d)
-    (fun d hd _ ↦ hT.apply_σ d hd) h
 
 end TauCeti.Examples.SuccessorClosure

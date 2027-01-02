@@ -45,8 +45,12 @@ need the stability of `A` either.
 * `TauCeti.CombinatorialMap.vertexCount_closureMap`: the number of vertices of the closed map.
 * `TauCeti.CombinatorialMap.exists_reachable_closureMap_false`: the chain of successors of a corner
   joins its vertex to the extra vertex of its face.
-* `TauCeti.CombinatorialMap.isConnected_closureMap_iff`: when all corners are active, the closed map
-  is connected iff `T` is.
+* `TauCeti.CombinatorialMap.isConnected_of_isConnected_closureMap`: if every edge of `T` has an end
+  at an active corner and the closed map is connected, then so is `T`.
+* `TauCeti.CombinatorialMap.isConnected_closureMap_iff_of_forall_mem_or_mem`,
+  `TauCeti.CombinatorialMap.isConnected_closureMap_iff`: when `A` is stable under the rotation and
+  every edge of `T` has an end at an active corner, and in particular when all corners are active,
+  the closed map is connected iff `T` is.
 
 ## References
 
@@ -347,52 +351,85 @@ theorem reachable_closureMap_true_of_faceOf_eq {d d' : A} (hd : T.faceOf (d : D)
   exact hde.trans hde'.symm
 
 omit [Finite D] in
-/-- If the closed map with all corners active is connected, then so is `T`: the darts `(d, true)`
-and `(d, false)` at a vertex of the closed map come from darts `d` in one component of `T`. -/
-private theorem isConnected_of_isConnected_closureMap (h : Bijective (T.closureRotation ℓ univ))
-    (hc : (T.closureMap ℓ univ h).IsConnected) : T.IsConnected := by
+/-- If every edge of `T` has an end at an active corner and the closed map is connected, then so is
+`T`. Here `T` can have infinitely many darts, and the set of active corners need not be stable under
+the rotation of `T`. -/
+theorem isConnected_of_isConnected_closureMap (hE : ∀ d, d ∈ A ∨ T.α d ∈ A)
+    (hc : (T.closureMap ℓ A h).IsConnected) : T.IsConnected := by
+  -- The darts `(d, true)` and `(d, false)` at a vertex of the closed map come from darts `d` in one
+  -- component of `T`.
   rw [isConnected_iff_forall_invariant] at hc ⊢
   refine ⟨hc.1.map fun x ↦ x.1, fun p hpσ hpα d d' ↦ ?_⟩
   have hφ (x : D) : p (T.facePerm.symm x) = p x := by
     rw [← hpα, ← hpσ, ← facePerm_apply, apply_symm_apply]
-  refine hc.2 (fun x ↦ p x.1) ?_ (by simp) (⟨d, mem_univ d⟩, true) (⟨d', mem_univ d'⟩, true)
-  rintro ⟨⟨d, _⟩, _ | _⟩
-  · cases hs : T.closureSucc ℓ univ d with
-    | none =>
-      rw [closureMap_σ_apply, closureRotation_false_of_closureSucc_eq_none T ℓ univ hs]
-      exact (apply_inducedMap_of_comp_eq hφ _ _).to_iff
-    | some j =>
-      rw [closureMap_σ_apply, closureRotation_false_of_closureSucc_eq_some T ℓ univ hs,
-        ← inducedMap_eq_closureTarget_fst]
-      exact (apply_inducedMap_of_comp_eq hφ _ _).to_iff
-  · rw [closureMap_σ_apply, closureRotation_true_of_mem T ℓ univ (mem_univ _),
-      ← inducedMap_eq_closureTarget_fst]
-    exact (apply_inducedMap_of_comp_eq hφ _ _).to_iff.trans (hpσ d)
+  have hA (d d' : A) : p d → p d' := by
+    refine hc.2 (fun x ↦ p x.1) ?_ (by simp) (d, true) (d', true)
+    rintro ⟨d, _ | _⟩
+    · cases hs : T.closureSucc ℓ A d with
+      | none =>
+        rw [closureMap_σ_apply, closureRotation_false_of_closureSucc_eq_none T ℓ A hs]
+        exact (apply_inducedMap_of_comp_eq hφ _ _).to_iff
+      | some j =>
+        rw [closureMap_σ_apply, closureRotation_false_of_closureSucc_eq_some T ℓ A hs,
+          ← inducedMap_eq_closureTarget_fst]
+        exact (apply_inducedMap_of_comp_eq hφ _ _).to_iff
+    · by_cases hσ : T.σ d ∈ A
+      · rw [closureMap_σ_apply, closureRotation_true_of_mem T ℓ A hσ,
+          ← inducedMap_eq_closureTarget_fst]
+        exact (apply_inducedMap_of_comp_eq hφ _ _).to_iff.trans (hpσ d)
+      · rw [closureMap_σ_apply, closureRotation_true_of_notMem T ℓ A hσ]
+  -- The darts `d` and `d'` can be replaced by the opposite darts.
+  obtain hd | hd := hE d <;> obtain hd' | hd' := hE d'
+  · exact hA ⟨d, hd⟩ ⟨d', hd'⟩
+  · exact fun hp ↦ (hpα d').1 (hA ⟨d, hd⟩ ⟨_, hd'⟩ hp)
+  · exact fun hp ↦ hA ⟨_, hd⟩ ⟨d', hd'⟩ ((hpα d).2 hp)
+  · exact fun hp ↦ (hpα d').1 (hA ⟨_, hd⟩ ⟨_, hd'⟩ ((hpα d).2 hp))
+
+/-- **Connectedness of the closed map.** Suppose that the set of active corners is stable under the
+rotation of `T` and that every edge of `T` has an end at an active corner. Then the closed map is
+connected iff `T` is. -/
+theorem isConnected_closureMap_iff_of_forall_mem_or_mem (hA : ∀ d ∈ A, T.σ d ∈ A)
+    (hE : ∀ d, d ∈ A ∨ T.α d ∈ A) : (T.closureMap ℓ A h).IsConnected ↔ T.IsConnected := by
+  refine ⟨isConnected_of_isConnected_closureMap h hE, fun hT ↦ ?_⟩
+  obtain ⟨⟨d₁⟩, hT⟩ := T.isConnected_iff_forall_invariant.1 hT
+  obtain ⟨d₀, h₀⟩ : ∃ d₀, d₀ ∈ A := (hE d₁).elim (⟨_, ·⟩) (⟨_, ·⟩)
+  -- The vertices of the active corners in the face of any dart are reachable from that of `d₀`.
+  let p (d : D) : Prop := ∀ a : A, T.faceOf (a : D) = T.faceOf d →
+    (T.closureMap ℓ A h).graph.Reachable ((T.closureMap ℓ A h).vertexOf (⟨d₀, h₀⟩, true))
+      ((T.closureMap ℓ A h).vertexOf (a, true))
+  have hpα' {d : D} (hd : d ∈ A) : p (T.α d) ↔ p d := by
+    -- The corners `d` and `σ d` lie in the two faces along the edge, at one vertex.
+    have hv := (vertexOf_closureMap_true_eq_iff h hA (d := ⟨T.σ d, hA d hd⟩) (d' := ⟨d, hd⟩)).2
+      (T.vertexOf_σ d)
+    refine ⟨fun hp a ha ↦ ?_, fun hp a ha ↦ ?_⟩
+    · have := hp ⟨T.σ d, hA d hd⟩ (T.faceOf_σ d)
+      rw [hv] at this
+      exact this.trans (reachable_closureMap_true_of_faceOf_eq h ha.symm)
+    · have := hp ⟨d, hd⟩ rfl
+      rw [← hv] at this
+      exact this.trans (reachable_closureMap_true_of_faceOf_eq h
+        ((T.faceOf_σ d).trans ha.symm))
+  have hpα (d : D) : p (T.α d) ↔ p d := by
+    obtain hd | hd := hE d
+    · exact hpα' hd
+    · simpa using (hpα' hd).symm
+  have hpσ (d : D) : p (T.σ d) ↔ p d := by
+    rw [← hpα d]
+    simp only [p, T.faceOf_σ]
+  have hp (d : D) : p d := hT p hpσ hpα d₀ d fun _ ha ↦
+    reachable_closureMap_true_of_faceOf_eq h ha.symm
+  rw [isConnected_iff_graph_connected, SimpleGraph.connected_iff_exists_forall_reachable]
+  refine ⟨(T.closureMap ℓ A h).vertexOf (⟨d₀, h₀⟩, true), fun w ↦ ?_⟩
+  obtain ⟨⟨d, _ | _⟩, rfl⟩ := vertexOf_surjective _ w
+  · exact (hp d d rfl).trans (reachable_closureMap_true_false h _)
+  · exact hp d d rfl
 
 /-- When all corners are active, the closed map is connected iff `T` is. -/
 @[simp]
 theorem isConnected_closureMap_iff (h : Bijective (T.closureRotation ℓ univ)) :
-    (T.closureMap ℓ univ h).IsConnected ↔ T.IsConnected := by
-  refine ⟨isConnected_of_isConnected_closureMap h, fun hT ↦ ?_⟩
-  obtain ⟨⟨d₀⟩, hT⟩ := T.isConnected_iff_forall_invariant.1 hT
-  -- The vertices of all departing ends are reachable from one of them.
-  let p (d : D) : Prop := (T.closureMap ℓ univ h).graph.Reachable
-    ((T.closureMap ℓ univ h).vertexOf (⟨d₀, mem_univ _⟩, true))
-    ((T.closureMap ℓ univ h).vertexOf (⟨d, mem_univ d⟩, true))
-  have hpσ (d : D) : p (T.σ d) ↔ p d := by
-    have hv := (vertexOf_closureMap_true_eq_iff h (fun _ _ ↦ mem_univ _) (d := ⟨T.σ d, mem_univ _⟩)
-      (d' := ⟨d, mem_univ d⟩)).2 (T.vertexOf_σ d)
-    simp only [p, hv]
-  have hpα (d : D) : p (T.α d) ↔ p d := by
-    have := reachable_closureMap_true_of_faceOf_eq h (d := ⟨T.σ d, mem_univ _⟩)
-      (d' := ⟨T.α d, mem_univ _⟩) (T.faceOf_σ d)
-    exact Iff.trans ⟨fun hd ↦ hd.trans this.symm, fun hd ↦ hd.trans this⟩ (hpσ d)
-  have hp (d : D) : p d := hT p hpσ hpα d₀ d (.refl _)
-  rw [isConnected_iff_graph_connected, SimpleGraph.connected_iff_exists_forall_reachable]
-  refine ⟨(T.closureMap ℓ univ h).vertexOf (⟨d₀, mem_univ _⟩, true), fun w ↦ ?_⟩
-  obtain ⟨⟨⟨d, _⟩, _ | _⟩, rfl⟩ := vertexOf_surjective _ w
-  · exact (hp d).trans (reachable_closureMap_true_false h _)
-  · exact hp d
+    (T.closureMap ℓ univ h).IsConnected ↔ T.IsConnected :=
+  isConnected_closureMap_iff_of_forall_mem_or_mem h (fun _ _ ↦ mem_univ _)
+    fun _ ↦ .inl (mem_univ _)
 
 end Finite
 
