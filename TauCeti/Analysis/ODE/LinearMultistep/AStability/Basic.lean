@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Reverse.Eval
 import TauCeti.Analysis.Polynomial.PowerRemainder
 
 /-!
@@ -147,12 +148,9 @@ theorem mem_stabilityRegion_iff_forall_sum_ne_zero {μ : ℂ} :
       ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * w ^ (k - (j : ℕ)) ≠ 0 := by
   have hsum (w : ℂ) : ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * w ^ (k - (j : ℕ)) =
       ((m.stabilityPolynomial μ).reflect k).eval w := by
-    conv_rhs => rw [as_sum_range_C_mul_X_pow' (m.stabilityPolynomial μ)
-      (Nat.lt_succ_of_le (m.natDegree_stabilityPolynomial_le μ)), reflect_sum, eval_finsetSum,
-      ← Fin.sum_univ_eq_sum_range
-        (fun i ↦ (reflect k (C ((m.stabilityPolynomial μ).coeff i) * X ^ i)).eval w)]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [reflect_C_mul_X_pow, revAt_le j.is_le, coeff_stabilityPolynomial, eval_C_mul, eval_X_pow]
+    rw [eval_reflect_eq_sum_range (m.natDegree_stabilityPolynomial_le μ),
+      ← Fin.sum_univ_eq_sum_range (fun i ↦ (m.stabilityPolynomial μ).coeff i * w ^ (k - i))]
+    simp only [coeff_stabilityPolynomial]
   have h₀ : ((m.stabilityPolynomial μ).reflect k).eval 0 =
       m.α (Fin.last k) - μ * m.β (Fin.last k) := by
     rw [← coeff_zero_eq_eval_zero, coeff_reflect, revAt_zero]
