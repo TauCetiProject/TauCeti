@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.ConfigLaw
 
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
@@ -14,7 +14,8 @@ import TauCeti.Probability.Independence.InfinitePi
 /-!
 # Densities of inhomogeneous Poisson laws
 
-For an intensity `ρ : S → ℝ≥0` a.e. measurable on a window `W` of finite reference measure `μ`,
+Suppose `S` has measurable diagonal and the reference measure `μ` is atomless on a window `W`
+of finite measure. For any intensity `ρ : S → ℝ≥0`,
 the Poisson law with intensity `ρ · μ` on `W` has an explicit density against the Poisson law with
 intensity `μ` on the same window:
 `poissonConfigDensity μ W ρ x = e^{μ(W) - ∫_W ρ dμ} ∏_{u ∈ x} ρ(u)`.
@@ -22,8 +23,8 @@ This is the basic formula behind every Poisson likelihood: the likelihood ratio 
 laws on a window, their Hellinger affinity and their Kullback–Leibler divergence are all computed
 from it.
 
-The density is stated on the carrier `Finset S` with the σ-algebra `configMeasurableSpace`, and
-needs the reference measure to be atomless on the window: with atoms, `toConfig` merges repeated
+The density is stated on the carrier `Finset S` with the σ-algebra `configMeasurableSpace`.
+Atomlessness matters because, with atoms, `toConfig` merges repeated
 points and the two Poisson sums no longer match term by term.
 
 ## Main definitions
@@ -36,6 +37,9 @@ points and the two Poisson sums no longer match term by term.
   `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`.
 * `TauCeti.lintegral_poissonConfigDensity_eq_one`: for `∫_W ρ dμ < ∞` the density has integral one
   against `poissonConfigLaw μ W`.
+* `TauCeti.configLaw_prod_eq_poissonConfigLaw`: the normalised law with weight `∏_{u ∈ x} ρ(u)`
+  against `poissonConfigLaw μ W` is the Poisson law with intensity `ρ · μ`, for every `ρ`,
+  measurable or not.
 
 ## References
 
@@ -151,40 +155,134 @@ private theorem poissonConfigLaw_withDensity_eq_of_measurable [MeasurableEq S]
   simp only [div_eq_mul_inv]
   ring
 
-/-- **Poisson densities.** For a reference measure `μ` without atoms in the window `W` and
-`μ(W) < ∞`, and an intensity `ρ` a.e. measurable on `W`, the Poisson law with intensity
+/-- If almost every tuple of points of the window has distinct entries, then the density
+`poissonConfigDensity μ W ρ` has integral at most one against the Poisson law, without
+measurability of `ρ`. -/
+private theorem lintegral_poissonConfigDensity_le_one {μ : Measure S} {W : Set S}
+    (hinj : ∀ n : ℕ, ∀ᵐ x ∂Measure.pi fun _ : Fin n ↦ μ.restrict W, Injective x) (ρ : S → ℝ≥0) :
+    ∫⁻ x, poissonConfigDensity μ W ρ x ∂poissonConfigLaw μ W ≤ 1 := by
+  by_cases hW : μ W = ∞
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+  by_cases hρW : ∫⁻ u in W, ρ u ∂μ = ∞
+  · simp [poissonConfigDensity_def, hρW]
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+  obtain ⟨b, hb⟩ : ∃ b : ℝ≥0, (b : ℝ≥0∞) = ∫⁻ u in W, ρ u ∂μ := ⟨_, ENNReal.coe_toNNReal hρW⟩
+  set c := ENNReal.ofReal (Real.exp (μ W).toReal) * ENNReal.expNeg b with hc
+  have hterm (n : ℕ) : ∫⁻ x, poissonConfigDensity μ W ρ x
+      ∂(Measure.pi fun _ : Fin n ↦ μ.restrict W).map toConfig ≤ c * (b : ℝ≥0∞) ^ n := by
+    refine (lintegral_map_le _ (measurable_toConfig n).aemeasurable).trans ?_
+    rw [lintegral_congr_ae ((hinj n).mono fun x hx ↦
+      poissonConfigDensity_toConfig_of_injective μ W ρ hx),
+      lintegral_const_mul' _ _ (by finiteness), ← hb]
+    gcongr
+    simpa [hb] using lintegral_fintype_prod_le_prod (fun _ : Fin n ↦ μ.restrict W) fun _ ↦ ρ
+  have hsum : ∑' n : ℕ, (ENNReal.expNeg b : ℝ≥0∞) * (b : ℝ≥0∞) ^ n / n.factorial = 1 := by
+    simpa using ENNReal.tsum_coe_expNeg_mul_pow_div_factorial b 1
+  rw [lintegral_poissonConfigLaw_eq_tsum, ← hsum]
+  refine tsum_le_tsum fun n ↦ (mul_le_mul_right (hterm n) _).trans_eq ?_
+  -- the factors `e^{μ(W)}` and `e^{-μ(W)}` cancel
+  rw [← one_mul ((ENNReal.expNeg b : ℝ≥0∞) * _ / _), ← ENNReal.ofReal_exp_toReal_mul_expNeg_self hW]
+  simp only [hc, div_eq_mul_inv]
+  ring
+
+/-- **Poisson densities.** Suppose `S` has measurable diagonal, `μ` has no atoms in `W` and
+`μ(W) < ∞`. For any intensity `ρ`, the Poisson law with intensity
 `ρ · μ` on `W` is `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`. When `∫_W ρ dμ = ∞`
 both sides are zero. -/
 theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : Set S}
     [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞)
-    {ρ : S → ℝ≥0} (hρ : AEMeasurable ρ (μ.restrict W)) :
+    (ρ : S → ℝ≥0) :
     poissonConfigLaw (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W =
       (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W ρ) := by
-  -- replace `ρ` by a measurable intensity that agrees with it almost everywhere on `W`
-  have hmk : (fun u ↦ (ρ u : ℝ≥0∞)) =ᵐ[μ.restrict W] fun u ↦ (hρ.mk _ u : ℝ≥0∞) :=
-    hρ.ae_eq_mk.fun_comp _
+  have hνW : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W = ∫⁻ u in W, ρ u ∂μ :=
+    withDensity_apply_of_ne_top _ hW
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+  -- replace `ρ` by a measurable minorant `φ` with the same integral over every set
+  obtain ⟨φ', hφ', hφρ, hφ'W⟩ := exists_measurable_le_withDensity_eq (μ.restrict W)
+    fun u ↦ (ρ u : ℝ≥0∞)
+  lift φ' to S → ℝ≥0 using fun u ↦ ne_top_of_le_ne_top ENNReal.coe_ne_top (hφρ u) with φ
+  have hφ : Measurable φ := measurable_coe_nnreal_ennreal_iff.1 hφ'
+  have hφW : ∫⁻ u in W, ρ u ∂μ = ∫⁻ u in W, φ u ∂μ := by
+    simpa only [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] using
+      congrArg (fun ν : Measure S ↦ ν Set.univ) hφ'W.symm
   have hrestrict : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)).restrict W =
-      (μ.withDensity fun u ↦ (hρ.mk _ u : ℝ≥0∞)).restrict W := by
-    rw [restrict_withDensity_of_ne_top _ hW, restrict_withDensity_of_ne_top _ hW,
-      withDensity_congr_ae hmk]
-  rw [poissonConfigLaw_congr hrestrict,
-    poissonConfigLaw_withDensity_eq_of_measurable μ hW hρ.measurable_mk]
-  refine withDensity_congr_ae ?_
-  filter_upwards [ae_forall_mem_poissonConfigLaw μ W hmk] with x hxmk
-  rw [poissonConfigDensity_def, poissonConfigDensity_def, lintegral_congr_ae hmk,
-    Finset.prod_congr rfl hxmk]
+      (μ.withDensity fun u ↦ (φ u : ℝ≥0∞)).restrict W := by
+    rw [restrict_withDensity_of_ne_top _ hW, restrict_withDensity_of_ne_top _ hW, hφ'W]
+  by_cases hρW : ∫⁻ u in W, ρ u ∂μ = ∞
+  · rw [poissonConfigLaw_congr hrestrict, poissonConfigLaw_withDensity_eq_of_measurable μ hW hφ]
+    congr 1
+    funext x
+    simp [poissonConfigDensity_def, ← hφW, hρW]
+  -- The law for the minorant is dominated by the proposed measure, whose mass is at most one.
+  have hle : poissonConfigDensity μ W φ ≤ poissonConfigDensity μ W ρ := fun x ↦ by
+    rw [poissonConfigDensity_def, poissonConfigDensity_def, hφW]
+    exact mul_le_mul_right (prod_le_prod fun u _ ↦ hφρ u) _
+  have : IsProbabilityMeasure (poissonConfigLaw (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W) :=
+    isProbabilityMeasure_poissonConfigLaw _ (hνW.trans_ne hρW)
+  have hle' : poissonConfigLaw (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W ≤
+      (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W ρ) := by
+    rw [poissonConfigLaw_congr hrestrict,
+      poissonConfigLaw_withDensity_eq_of_measurable μ hW hφ]
+    exact withDensity_mono (ae_of_all _ hle)
+  refine Measure.eq_of_le_of_measure_univ_eq hle' (le_antisymm (hle' Set.univ) ?_)
+  rw [withDensity_apply _ .univ, Measure.restrict_univ, measure_univ]
+  exact lintegral_poissonConfigDensity_le_one
+    (fun n ↦ Probability.ae_injective_pi fun _ : Fin n ↦ μ.restrict W) ρ
 
-/-- **Normalisation of Poisson densities.** For a reference measure `μ` without atoms in the
-window `W`, `μ(W) < ∞`, and an intensity `ρ` a.e. measurable on `W` with `∫_W ρ dμ < ∞`, the density
+/-- **Normalisation of Poisson densities.** Suppose `S` has measurable diagonal, `μ` has no atoms
+in `W` and `μ(W) < ∞`. For an intensity `ρ` with `∫_W ρ dμ < ∞`, the density
 `poissonConfigDensity μ W ρ` has integral one against `poissonConfigLaw μ W`. -/
 theorem lintegral_poissonConfigDensity_eq_one [MeasurableEq S] (μ : Measure S) {W : Set S}
     [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0}
-    (hρ : AEMeasurable ρ (μ.restrict W)) (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
+    (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
     ∫⁻ x, poissonConfigDensity μ W ρ x ∂poissonConfigLaw μ W = 1 := by
   have hν : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W ≠ ∞ :=
     (withDensity_apply_of_ne_top _ hW).trans_ne hρW
   have h := (isProbabilityMeasure_poissonConfigLaw _ hν).measure_univ
-  rwa [poissonConfigLaw_withDensity_eq μ hW hρ, withDensity_apply _ MeasurableSet.univ,
+  rwa [poissonConfigLaw_withDensity_eq μ hW ρ, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] at h
+
+/-- **A product weight gives an inhomogeneous Poisson law.** For a reference measure `μ` without
+atoms in the window `W` and `μ(W) < ∞`, in a space with measurable diagonal, and any intensity `ρ`,
+the normalised law with weight `∏_{u ∈ x} ρ(u)` is the Poisson law with intensity `ρ · μ` on `W`.
+When `∫_W ρ dμ = ∞` both sides are zero. -/
+theorem configLaw_prod_eq_poissonConfigLaw [MeasurableEq S] (μ : Measure S) {W : Set S}
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) (ρ : S → ℝ≥0) :
+    configLaw μ W (fun x ↦ ∏ u ∈ x, ρ u) =
+      poissonConfigLaw (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W := by
+  by_cases hρW : ∫⁻ u in W, ρ u ∂μ = ∞
+  · rw [poissonConfigLaw_eq_zero_of_measure_eq_top _
+      ((withDensity_apply_of_ne_top _ hW).trans hρW)]
+    refine configLaw_eq_zero_of_lintegral_eq_top ?_
+    -- The one-point term alone has infinite integral for a measurable minorant of ρ.
+    have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+    obtain ⟨φ, hφ, hφρ, hφW⟩ :=
+      exists_measurable_le_lintegral_eq (μ.restrict W) fun u ↦ (ρ u : ℝ≥0∞)
+    simp only [ENNReal.ofNNReal_finsetProd]
+    refine top_unique (le_trans ?_ (lintegral_mono
+      (f := fun x : Finset S ↦ ∏ u ∈ x, φ u) fun x ↦ prod_le_prod fun u _ ↦ hφρ u))
+    rw [lintegral_poissonConfigLaw μ W (measurable_prod_config hφ)]
+    refine (le_of_eq ?_).trans (le_tsum _ 1)
+    have h1 (x : Fin 1 → S) :
+        ∏ u ∈ toConfig x, φ u = φ (MeasurableEquiv.funUnique (Fin 1) S x) := by
+      have hs : toConfig x = {x default} := by
+        ext u
+        simp [eq_comm]
+      rw [hs, prod_singleton]
+      rfl
+    simp_rw [h1]
+    have h2 : ∫⁻ x, φ (MeasurableEquiv.funUnique (Fin 1) S x)
+        ∂Measure.pi (fun _ : Fin 1 ↦ μ.restrict W) = ∫⁻ u in W, φ u ∂μ := by
+      convert (measurePreserving_funUnique (μ.restrict W) (Fin 1)).lintegral_comp hφ
+    rw [h2, ← hφW, hρW, ENNReal.mul_top]
+    exact ENNReal.div_ne_zero.2 ⟨by simpa using hW, ENNReal.natCast_ne_top _⟩
+  have h2 := lintegral_poissonConfigDensity_eq_one μ hW hρW
+  rw [poissonConfigLaw_withDensity_eq μ hW ρ, configLaw_def]
+  -- the density of `ρ` is a constant times the weight, so the constant is `Z⁻¹`
+  simp_rw [poissonConfigDensity_def, ← ENNReal.ofNNReal_finsetProd] at h2
+  rw [lintegral_const_mul' _ _ (by finiteness)] at h2
+  congr with x
+  rw [poissonConfigDensity_def, ← ENNReal.ofNNReal_finsetProd, div_eq_mul_inv,
+    ENNReal.eq_inv_of_mul_eq_one_left h2, mul_comm]
 
 end TauCeti

@@ -49,7 +49,8 @@ contribution of the empty configuration, and the upper bound is the Poisson seri
   subconfigurations of a configuration of finite energy; and
   `TauCeti.Probability.IsHereditaryEnergy.add_localEnergy`: for a hereditary energy,
   `H x + localEnergy H x ξ = H (x ∪ {ξ})` also where `H x = ⊤`.
-* `TauCeti.Probability.measurable_gibbsWeight`: the weight of a measurable energy is measurable.
+* `TauCeti.Probability.measurable_gibbsWeight`: the weight of a measurable energy is measurable;
+  `TauCeti.Probability.measurable_pow_card_mul_gibbsWeight`: so is `z^{n(x)} e^{-β H x}`.
 * `TauCeti.Probability.gibbsWeight_le_pow`: for `β ≥ 0` the weight of a configuration with
   `H x ≥ A n(x)` is at most `(e^{-β A})^{n(x)}`.
 * `TauCeti.Probability.ofReal_exp_le_partitionFunction`,
@@ -237,6 +238,13 @@ theorem measurable_gibbsWeight {H : Finset S → WithTop ℝ} (hH : IsEnergyMeas
   rw [heq]
   exact Measurable.ite hH.2 measurable_const
     (Real.measurable_exp.comp (measurable_const.mul hH.1)).real_toNNReal
+
+/-- For a measurable energy on a space with measurable diagonal, the unnormalised density
+`z^{n(x)} e^{-β H x}` is measurable. -/
+theorem measurable_pow_card_mul_gibbsWeight [MeasurableEq S] {H : Finset S → WithTop ℝ}
+    (hH : IsEnergyMeasurable H) (z : ℝ≥0) (β : ℝ) :
+    Measurable fun x : Finset S ↦ z ^ x.card * gibbsWeight β H x :=
+  (measurable_const.pow measurable_card).mul (measurable_gibbsWeight hH β)
 
 omit [MeasurableSpace S] in
 /-- For `β ≥ 0`, the weight of a configuration with `H x ≥ A n(x)` is at most

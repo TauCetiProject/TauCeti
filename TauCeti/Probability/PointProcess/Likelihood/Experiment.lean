@@ -120,14 +120,13 @@ theorem poissonExperiment_eq_zero [SFinite μ] (hρW : ∫⁻ u in W, ρ ϑ u �
     poissonExperiment μ W ρ ϑ = 0 :=
   poissonConfigLaw_eq_zero_of_measure_eq_top _ (by rwa [withDensity_apply'])
 
-/-- For a reference measure without atoms in a window of finite measure, the Poisson experiment
-for an a.e. measurable intensity has density `poissonConfigDensity μ W (ρ ϑ)` against the
-Poisson law of `μ` on `W`. -/
+/-- Suppose `S` has measurable diagonal, `μ` has no atoms in `W` and `μ(W) < ∞`. The Poisson
+experiment has density `poissonConfigDensity μ W (ρ ϑ)` against the Poisson law of `μ` on `W`. -/
 theorem poissonExperiment_eq_withDensity [MeasurableEq S] [NullSingletonClass (μ.restrict W)]
-    (hW : μ W ≠ ∞) (hρ : AEMeasurable (ρ ϑ) (μ.restrict W)) :
+    (hW : μ W ≠ ∞) :
     poissonExperiment μ W ρ ϑ =
       (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W (ρ ϑ)) :=
-  poissonConfigLaw_withDensity_eq μ hW hρ
+  poissonConfigLaw_withDensity_eq μ hW (ρ ϑ)
 
 /-- The Poisson log-likelihood `∑_{u ∈ x} log ρ(ϑ, u) - ∫_W (ρ(ϑ, ·) - 1) dμ` of the
 configuration `x` against the Poisson law of `μ` on `W`. The integral is a Bochner integral, so
@@ -200,7 +199,7 @@ theorem poissonExperiment_eq_withDensity_exp_poissonLogLikelihood [MeasurableEq 
     (hρW : ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞) :
     poissonExperiment μ W ρ ϑ = (poissonConfigLaw μ W).withDensity
       fun x ↦ ENNReal.ofReal (Real.exp (poissonLogLikelihood μ W ρ ϑ x)) := by
-  rw [poissonExperiment_eq_withDensity hW hρ]
+  rw [poissonExperiment_eq_withDensity hW]
   exact withDensity_congr_ae ((ae_forall_mem_poissonConfigLaw μ W hpos).mono fun x hx ↦
     poissonConfigDensity_eq_exp_poissonLogLikelihood hW hρ hρW hx)
 

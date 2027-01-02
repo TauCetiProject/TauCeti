@@ -280,7 +280,7 @@ end Concavity
 
 /-- **The Poisson case.** For `λ(x, ξ) = ρ(ξ)`, a window `W` of finite measure and `x ⊆ W`,
 the pseudolikelihood on `W` is `e^{-μ(W)}` times the formula `poissonConfigDensity μ W ρ x`.
-When equality on `S` is measurable, `μ` has no atoms on `W` and `ρ` is a.e. measurable there,
+When equality on `S` is measurable and `μ` has no atoms on `W`,
 `poissonConfigLaw_withDensity_eq` identifies this formula as the density of the configuration
 law for `ρ · μ` against the Poisson reference law. -/
 theorem pseudolikelihood_poisson (μ : Measure S) {W : Set S}
