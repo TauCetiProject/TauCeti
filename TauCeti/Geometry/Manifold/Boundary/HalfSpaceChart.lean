@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Corners.RangeChart
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Geometry.Manifold.Boundary.Collar.Local
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
@@ -49,6 +50,12 @@ model.
 
 * `OpenPartialHomeomorph.halfSpaceChart`, with its source, target, apply and inverse laws, and
   `OpenPartialHomeomorph.contDiffOn_halfSpaceChart_symm_trans`.
+* `OpenPartialHomeomorph.exists_halfSpaceChart_val_eq_zero`: a chart whose zeroth coordinate is
+  `q` gives a half-space chart of a set that is `{0 ≤ q}` near a point where `q` vanishes, with the
+  point at height zero.
+* `OpenPartialHomeomorph.exists_halfSpaceChart_val_ne_zero_of_isOpen_subset`: a chart at a point
+  with an open neighbourhood inside `s` gives a half-space chart of `s` with the point off height
+  zero.
 * `OpenPartialHomeomorph.hyperplaneChart`, with its source, target, apply and inverse laws.
 * `TauCeti.isManifold_of_forall_mem_atlas_halfSpaceChart`: an atlas of half-space
   restrictions of smoothly moved charts from the maximal atlas makes `s` a manifold with boundary.
@@ -145,6 +152,55 @@ theorem contDiffOn_halfSpaceChart_symm_trans {m : ℕ∞ω}
   exact contDiffOn_rangeChart_symm_trans _ _ ⟨x₁⟩ ⟨x₂⟩ h
 
 end HalfSpaceChart
+
+section ExistsHalfSpaceChart
+
+variable {M : Type*} [TopologicalSpace M] {n : ℕ}
+
+/-- **A boundary half-space chart of a region cut out by a coordinate.** Suppose that `q x = 0`
+and that near `x` the set `s` is `{w | 0 ≤ q w}`. Then a chart of `M` at `x` whose zeroth
+coordinate is `q` restricts to a half-space chart of `s` in which `x` is at height zero. -/
+theorem exists_halfSpaceChart_val_eq_zero
+    (e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))) {s : Set M} {x : M}
+    (hx : x ∈ s) {q : M → ℝ} (hq : q x = 0) {U : Set M} (hU : IsOpen U) (hxU : x ∈ U)
+    (hs : ∀ w ∈ U, w ∈ s ↔ 0 ≤ q w) (hxe : x ∈ e.source) (he : ∀ w ∈ e.source, e w 0 = q w) :
+    ∃ c : OpenPartialHomeomorph s (EuclideanHalfSpace (n + 1)),
+      ⟨x, hx⟩ ∈ c.source ∧ (c ⟨x, hx⟩).val 0 = 0 := by
+  have hmem : ∀ w ∈ (e.restrOpen U hU).source, w ∈ s ↔ 0 ≤ e.restrOpen U hU w 0 := fun w hw ↦ by
+    rw [e.restrOpen_source] at hw
+    rw [hs w hw.2, ← he w hw.1, e.coe_restrOpen]
+  have hxs : x ∈ (e.restrOpen U hU).source := by
+    rw [e.restrOpen_source]
+    exact ⟨hxe, hxU⟩
+  refine ⟨(e.restrOpen U hU).halfSpaceChart hmem ⟨x, hx⟩, by simpa using hxs, ?_⟩
+  rw [OpenPartialHomeomorph.coe_halfSpaceChart_apply hmem _ hxs, e.coe_restrOpen, he x hxe, hq]
+
+/-- **An interior half-space chart.** A chart of `M` at a point `x` that has a neighbourhood
+contained in `s` gives a half-space chart of `s` at `x` in which `x` is not at height zero. -/
+theorem exists_halfSpaceChart_val_ne_zero_of_isOpen_subset
+    (e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))) {s U : Set M} (hU : IsOpen U)
+    (hUs : U ⊆ s) {x : M} (hxU : x ∈ U) (hxe : x ∈ e.source) :
+    ∃ c : OpenPartialHomeomorph s (EuclideanHalfSpace (n + 1)),
+      ⟨x, hUs hxU⟩ ∈ c.source ∧ (c ⟨x, hUs hxU⟩).val 0 ≠ 0 := by
+  let j :=
+    (TauCeti.EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
+  have hs : ∀ z ∈ (e.restrOpen U hU).target, (e.restrOpen U hU).symm z ∈ s := fun z hz ↦ by
+    have h := (e.restrOpen U hU).map_target hz
+    rw [e.restrOpen_source] at h
+    exact hUs h.2
+  let c := (e.restrOpen U hU).subtypeCoord s ⟨⟨x, hUs hxU⟩⟩ id id (fun {z} hz ↦ hs z hz)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) continuous_id continuousOn_id
+  refine ⟨c.trans j, ?_, ?_⟩
+  · have hxc : x ∈ (e.restrOpen U hU).source := by
+      rw [e.restrOpen_source]
+      exact ⟨hxe, hxU⟩
+    have hcs : c.source = Subtype.val ⁻¹' (e.restrOpen U hU).source :=
+      OpenPartialHomeomorph.subtypeCoord_source ..
+    rw [OpenPartialHomeomorph.trans_source, hcs]
+    exact ⟨hxc, by simp [j]⟩
+  · simp [c, j]
+
+end ExistsHalfSpaceChart
 
 section HyperplaneChart
 

@@ -26,6 +26,10 @@ extended map vanishes only when `f` does (`ContinuousLinearMap.comp_fst_eq_zero_
 addition (Mathlib's `ContinuousLinearMap.coprod_add`), subtraction of coproducts is componentwise
 (`ContinuousLinearMap.coprod_sub`).
 
+If the range of `f₂` lies in that of `f₁`, a continuous projection `P` of `M₁` onto the kernel of
+`f₁` gives a complement of the kernel of `f₁.coprod f₂`, namely the kernel of `(x, y) ↦ (P x, y)`
+(`ContinuousLinearMap.isCompl_ker_coprod_ker_prodMap`).
+
 ## Main results
 
 * `ContinuousLinearMap.surjective_coprod_iff`: `Function.Surjective (f₁.coprod f₂)` is equivalent
@@ -46,6 +50,8 @@ addition (Mathlib's `ContinuousLinearMap.coprod_add`), subtraction of coproducts
 * `ContinuousLinearMap.comp_fst_eq_zero_iff`: a map vanishes once its pullback along the first
   projection does, `f.comp (fst R M₁ M₂) = 0 ↔ f = 0`.
 * `ContinuousLinearMap.coprod_sub`: `(f₁ - g₁).coprod (f₂ - g₂) = f₁.coprod f₂ - g₁.coprod g₂`.
+* `ContinuousLinearMap.isCompl_ker_coprod_ker_prodMap`: the kernels of `f₁.coprod f₂` and of
+  `P.prodMap (id R M₂)` are complementary.
 -/
 
 public section
@@ -179,5 +185,35 @@ theorem coprod_sub (f₁ g₁ : M₁ →L[R] M) (f₂ g₂ : M₂ →L[R] M) :
   ext <;> simp
 
 end Sub
+
+section IsCompl
+
+variable {R M M₁ M₂ : Type*} [Ring R]
+  [TopologicalSpace M] [TopologicalSpace M₁] [TopologicalSpace M₂]
+  [AddCommGroup M] [Module R M] [ContinuousAdd M]
+  [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+
+/-- **A complement of the kernel of a coproduct.** Let the range of `f₂` lie in that of `f₁`, for
+instance because `f₁` is surjective, and let `P` be a projection onto the kernel of `f₁`. Then the
+kernel of `(x, y) ↦ (P x, y)` is complementary to that of `(x, y) ↦ f₁ x + f₂ y`. -/
+theorem isCompl_ker_coprod_ker_prodMap {f₁ : M₁ →L[R] M} {f₂ : M₂ →L[R] M}
+    (h : f₂.range ≤ f₁.range) (P : M₁ →L[R] f₁.ker) (hP : ∀ y : f₁.ker, P y = y) :
+    IsCompl (f₁.coprod f₂).ker (P.prodMap (ContinuousLinearMap.id R M₂)).ker := by
+  refine ⟨Submodule.disjoint_def.2 ?_, Submodule.codisjoint_iff_exists_add_eq.2 ?_⟩
+  · rintro ⟨x, y⟩ h₁ h₂
+    obtain ⟨hx, rfl⟩ : P x = 0 ∧ y = 0 := by simpa using h₂
+    have hf : x ∈ f₁.ker := by simpa using h₁
+    have h := hP ⟨x, hf⟩
+    rw [hx] at h
+    simpa using (congrArg Subtype.val h).symm
+  · rintro ⟨x, y⟩
+    obtain ⟨v, hv⟩ := LinearMap.mem_range.1 (h (LinearMap.mem_range_self _ y))
+    simp only [ContinuousLinearMap.coe_coe] at hv
+    -- Move `x + v` in the kernel of `f₁` so that it is killed by `P`.
+    refine ⟨(x - (x + v - P (x + v)), y), (x + v - P (x + v), 0), ?_, ?_, by simp⟩
+    · simp [hv]
+    · simp [hP]
+
+end IsCompl
 
 end ContinuousLinearMap

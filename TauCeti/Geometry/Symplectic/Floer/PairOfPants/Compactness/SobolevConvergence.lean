@@ -47,6 +47,9 @@ in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`.
 * In the same namespace,
   `exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants`: a Floer
   pair of pants has bounded derivative in the cylindrical metric.
+* In the same namespace,
+  `exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_apply_le_of_mem_floerPairsOfPants`: the
+  same for the derivative in a fixed direction, with a bound on the whole plane.
 
 ## References
 
@@ -260,6 +263,47 @@ theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floe
     (contDiffOn_one_of_mem_floerPairsOfPants hv) fun r ↦
       (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
         (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv).2
+
+/-- **Directional derivatives of a Floer pair of pants are bounded in the cylindrical metric.** For
+a Floer pair of pants `v` in `B` and data as in
+`exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants`, the
+function `ρ^(-1/2) ‖dv(e)‖` is bounded for every direction `e`. The bound holds on the whole plane:
+the complement of `S` is finite, so the values there, which carry no information, do not matter. -/
+theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_apply_le_of_mem_floerPairsOfPants
+    {K : ℂ → V → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ r, LipschitzWith (L r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPairsOfPants K J H B E a)
+    (e : ℝ × ℝ) :
+    ∃ C, ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ v z e‖ ≤ C := by
+  obtain ⟨C, hC⟩ :=
+    exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants hKH hH hB
+      hJet hJeq hL hnd hKs hKt hJ hv
+  obtain ⟨C', hC'⟩ := (finite_compl_thricePuncturedSphereReal.image
+    fun z ↦ ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ v z e‖).bddAbove
+  refine ⟨max (C * ‖e‖) C', fun z ↦ ?_⟩
+  by_cases hz : z ∈ thricePuncturedSphereReal
+  · exact (((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_of_opNorm_le (hC z hz) _).trans
+      (le_max_left _ _)
+  · exact (hC' (mem_image_of_mem _ hz)).trans (le_max_right _ _)
 
 /-- **Convergence of Floer pairs of pants in `W^{1,p}`.** Let `(K_c, J_c)` be data indexed by a set
 of `c`, with the same ends: every `K_c` is equal to `H_q(t) dt` beyond `T₀` on each end `q`, for
