@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 
@@ -40,6 +41,8 @@ bidual into `E`. This is unrelated to Helly's intersection theorem for convex se
 * `StrongDual.norm_sum_apply_comp_single_le`: a coordinatewise bound for functionals on a finite
   product `κ → E`, paired with bidual vectors of norm at most one.
 * `TauCeti.exists_norm_lt_and_forall_apply_eq_iff`: Helly's criterion for prescribed values.
+* `TauCeti.exists_mul_norm_le_and_forall_apply_eq`: functionals with a lower `ℓ¹` estimate attain
+  arbitrary prescribed values at a vector whose norm is controlled by the largest value.
 
 ## References
 
@@ -182,5 +185,25 @@ theorem exists_norm_lt_and_forall_apply_eq_iff {ι : Type*} [Fintype ι]
       simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype] using h a
     obtain ⟨x, hx, hfx⟩ := φ.exists_norm_lt_and_forall_apply_eq f hε
     exact ⟨x, hx.trans_le (by gcongr), fun i ↦ (hfx i).trans (hφ i)⟩
+
+/-- **Lifting through an `ℓ¹` block in the dual.** If finitely many continuous linear functionals
+`f i` on `E` satisfy the lower `ℓ¹` estimate `b * ∑ i, ‖a i‖ ≤ ‖∑ i, a i • f i‖` with `0 < b`,
+then for every `d > 1` arbitrary values `c i` are attained by some `x : E` with
+`b * ‖x‖ ≤ d * ‖c‖`, where `‖c‖` is the supremum norm. -/
+theorem exists_mul_norm_le_and_forall_apply_eq {ι : Type*} [Fintype ι]
+    {f : ι → StrongDual 𝕜 E} {b d : ℝ} (hb : 0 < b)
+    (hf : ∀ a : ι → 𝕜, b * ∑ i, ‖a i‖ ≤ ‖∑ i, a i • f i‖) (hd : 1 < d) (c : ι → 𝕜) :
+    ∃ x : E, b * ‖x‖ ≤ d * ‖c‖ ∧ ∀ i, f i x = c i := by
+  obtain rfl | hc := eq_or_ne c 0
+  · exact ⟨0, by simp⟩
+  have hc' : 0 < ‖c‖ / b := div_pos (norm_pos_iff.mpr hc) hb
+  obtain ⟨x, hx, hfx⟩ := (exists_norm_lt_and_forall_apply_eq_iff f c hc'.le).mpr (fun a ↦ by
+    calc ‖∑ i, a i * c i‖ ≤ (∑ i, ‖a i‖) * ‖c‖ := Pi.norm_sum_mul_le a c
+      _ = ‖c‖ / b * (b * ∑ i, ‖a i‖) := by field_simp
+      _ ≤ ‖c‖ / b * ‖∑ i, a i • f i‖ := by gcongr; exact hf a)
+    (d * (‖c‖ / b) - ‖c‖ / b) (sub_pos.mpr (lt_mul_of_one_lt_left hc' hd))
+  refine ⟨x, ?_, hfx⟩
+  calc b * ‖x‖ ≤ b * (d * (‖c‖ / b)) := by gcongr; linarith
+    _ = d * ‖c‖ := by field_simp
 
 end TauCeti

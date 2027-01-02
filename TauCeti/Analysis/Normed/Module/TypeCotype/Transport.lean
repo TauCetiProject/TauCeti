@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Norm.Map
 
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Transport of optimal type and cotype constants
@@ -18,6 +19,11 @@ both optimal constants from its range to its domain with loss at most `K * M`.
 The sequence exponent and random moment are independent, and either may be infinity.
 The coefficient law need not be symmetric, bounded, or have a finite moment.
 In particular, isometric embeddings preserve upper bounds on these constants.
+
+Type constants also pass to quotients: if a linear map is bounded by `M` and every vector of
+its codomain has lifts of norm arbitrarily close to `K` times its own, the fixed-length and
+uniform type constants of the codomain are at most `M * K` times those of the domain. The
+lifts need not depend linearly on the vector.
 
 The cotype estimates use the defining ratios rather than admissibility of the optimal
 multiplier: for unbounded laws at infinite moment the optimal constant may vanish
@@ -65,6 +71,28 @@ theorem typeAt_le [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
           (PiLp.norm_toLp_comp_le (p := p) hM x)) _)
     _ = _ := by ring
 
+/-- Fixed-length type passes to quotients. If `f` is bounded by `M` and every vector `y` has
+lifts of norm at most `d * K * ‖y‖` for each `d > 1`, then the type constant of the codomain is
+at most `M * K` times that of the domain. -/
+theorem typeAt_le_of_forall_exists_lift [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
+    (hM : ∀ v, ‖f v‖ ≤ M * ‖v‖)
+    (hK : ∀ d : ℝ, 1 < d → ∀ y, ∃ v, f v = y ∧ ‖v‖ ≤ d * K * ‖y‖) :
+    typeAt F ν p s n ≤ M * typeAt E ν p s n * K := by
+  refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul 1 fun d hd ↦ typeAt_le_iff.mpr fun y ↦ ?_
+  choose x hfx hx using fun i ↦ hK d hd (y i)
+  have hseq : ‖WithLp.toLp p x‖ ≤ d * K * ‖WithLp.toLp p y‖ :=
+    PiLp.norm_le_mul_of_forall_norm_le_mul hx
+  calc
+    lawNorm ν s y ≤ M * lawNorm ν s x := by
+      simpa [hfx] using f.lawNorm_comp_le (ν := ν) (s := s) hM x
+    _ ≤ M * (typeAt E ν p s n * ENNReal.ofReal (d * K * ‖WithLp.toLp p y‖)) := by
+      gcongr
+      exact (lawNorm_le_typeAt_mul x).trans (by gcongr)
+    _ = _ := by
+      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+        ENNReal.ofReal_coe_nnreal, pow_one]
+      ring
+
 /-- A linear embedding transports uniform type with loss at most the product
 of its upper and inverse norm bounds. -/
 theorem tau_le [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
@@ -72,6 +100,17 @@ theorem tau_le [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
     tau E ν p s ≤ K * tau F ν p s * M := by
   rw [tau_def]
   exact iSup_le fun n ↦ (typeAt_le f hK hM).trans
+    (by gcongr; exact typeAt_le_tau n)
+
+/-- Uniform type passes to quotients. If `f` is bounded by `M` and every vector `y` has
+lifts of norm at most `d * K * ‖y‖` for each `d > 1`, then the type constant of the codomain is
+at most `M * K` times that of the domain. -/
+theorem tau_le_of_forall_exists_lift [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
+    (hM : ∀ v, ‖f v‖ ≤ M * ‖v‖)
+    (hK : ∀ d : ℝ, 1 < d → ∀ y, ∃ v, f v = y ∧ ‖v‖ ≤ d * K * ‖y‖) :
+    tau F ν p s ≤ M * tau E ν p s * K := by
+  rw [tau_def]
+  exact iSup_le fun n ↦ (typeAt_le_of_forall_exists_lift f hM hK).trans
     (by gcongr; exact typeAt_le_tau n)
 
 /-- A linear embedding transports fixed-length cotype with loss at most the product
