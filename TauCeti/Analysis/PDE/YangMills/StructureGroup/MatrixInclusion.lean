@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
+import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
 # The Lie algebra of a structure group inside the matrices
@@ -30,6 +33,8 @@ The matrices carry the topology of the Frobenius norm.
 * `TauCeti.CompactMatrixStructureGroup.AdMatrixCLM`: the operator `Ad(Y)` on `𝔤` for a matrix `Y`,
   equal to `S.Ad` on `G` (`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM_coe`), with its norm
   bound `TauCeti.CompactMatrixStructureGroup.norm_AdMatrixCLM_le`.
+* `TauCeti.CompactMatrixStructureGroup.contDiffOn_AdMatrixCLM`: the regularity of `Ad(P)` for a
+  matrix-valued map `P`.
 -/
 
 public section
@@ -38,7 +43,7 @@ noncomputable section
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-open scoped Matrix.Norms.Frobenius Ring
+open scoped ContDiff Matrix.Norms.Frobenius Ring
 
 namespace TauCeti.CompactMatrixStructureGroup
 
@@ -125,5 +130,18 @@ theorem norm_AdMatrixCLM_le {Y : Matrix n n ℂ}
   obtain ⟨g, hg, rfl⟩ := hY
   rw [S.AdMatrixCLM_coe ⟨g, hg⟩]
   exact (S.Ad ⟨g, hg⟩).toLinearIsometry.norm_toContinuousLinearMap_le
+
+/-- If `P` is `C^m` with invertible values on a set, then so is `x ↦ S.AdMatrixCLM (P x)`. -/
+theorem contDiffOn_AdMatrixCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {m : ℕ∞ω} {P : E → Matrix n n ℂ} {s : Set E}
+    (hP : ContDiffOn ℝ m P s) (hunit : ∀ y ∈ s, IsUnit (P y)) :
+    ContDiffOn ℝ m (fun y ↦ S.AdMatrixCLM (P y)) s := by
+  have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℝ (Matrix n n ℂ)
+  refine contDiffOn_clm_apply.2 fun X ↦ ?_
+  refine (S.ofMatrixCLM.contDiff.comp_contDiffOn
+    ((hP.mul (contDiffOn_const (c := (X : Matrix n n ℂ)))).mul (hP.inverse hunit))).congr
+      fun y _ ↦ ?_
+  rw [AdMatrixCLM_apply, Matrix.nonsing_inv_eq_ringInverse]
+  rfl
 
 end TauCeti.CompactMatrixStructureGroup

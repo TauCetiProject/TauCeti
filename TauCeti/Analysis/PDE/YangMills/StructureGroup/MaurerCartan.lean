@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 
@@ -35,7 +34,6 @@ The form of a product is `(PO);x = P;x + Ad(P)(O;x)`, where `Ad(P)` is
   invertible constant matrix `c`.
 * `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul`: the product rule.
 * `TauCeti.CompactMatrixStructureGroup.contDiffOn_rightLieMaurerCartan`: the regularity of `O;x`.
-* `TauCeti.CompactMatrixStructureGroup.contDiffOn_AdMatrixCLM`: the regularity of `Ad(P)`.
 
 ## References
 
@@ -56,22 +54,6 @@ namespace TauCeti.CompactMatrixStructureGroup
 
 variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
   [NormedAddCommGroup E] [NormedSpace ℝ E] {O : E → Matrix n n ℂ} {x : E}
-
-/-! ### Regularity of the adjoint action -/
-
-/-- If `P` is `C^m` with invertible values on a set, then so is `x ↦ S.AdMatrixCLM (P x)`. -/
-theorem contDiffOn_AdMatrixCLM {m : ℕ∞ω} {P : E → Matrix n n ℂ} {s : Set E}
-    (hP : ContDiffOn ℝ m P s) (hunit : ∀ y ∈ s, IsUnit (P y)) :
-    ContDiffOn ℝ m (fun y ↦ S.AdMatrixCLM (P y)) s := by
-  have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℝ (Matrix n n ℂ)
-  refine contDiffOn_clm_apply.2 fun X ↦ ?_
-  refine (S.ofMatrixCLM.contDiff.comp_contDiffOn
-    ((hP.mul (contDiffOn_const (c := (X : Matrix n n ℂ)))).mul (hP.inverse hunit))).congr
-      fun y _ ↦ ?_
-  rw [AdMatrixCLM_apply, Matrix.nonsing_inv_eq_ringInverse]
-  rfl
-
-/-! ### The Maurer–Cartan form -/
 
 /-- **The Maurer–Cartan form `O;x = (∂O) O⁻¹` as a `𝔤`-valued one-form.** At every point it
 is the image of the matrix-valued form `(∂O) O⁻¹` under the projection `S.ofMatrixCLM` of the
