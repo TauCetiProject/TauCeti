@@ -46,11 +46,14 @@ On any interval `s`, a primitive based in `s` has derivative `f x` within `s` at
 when `f` is continuous on `s`. This includes both endpoints of a closed interval.
 Integrating once more, if `g` is a primitive of `v ↦ v • f v` within `[a, x]` for `f`
 continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f - g x + g a`.
+FTC-2 also holds for an antiderivative with derivatives within `[[a, b]]` at every point of
+`[[a, b]]`, since these are derivatives at the interior points.
 
 ## Main declarations
 
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le_of_nonneg`
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT`
+* `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivWithinAt_uIcc`
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
 * `ContinuousOn.hasDerivAt_primitive`
 * `ContinuousOn.hasDerivWithinAt_integral`
@@ -235,6 +238,18 @@ theorem sub_le_integral_of_regularized_deriv_le {T L : ℝ → ℝ} {R D : ℝ �
     dsimp only [C]
     nlinarith only [hi, hb, hs', ht']
   exact TauCeti.le_of_forall_pos_mul_le happrox
+
+/-- **FTC-2 for derivatives within `[[a, b]]`.** If `F` has derivative `f x` within the unordered
+interval `[[a, b]]` at every `x ∈ [[a, b]]`, and `f` is interval integrable on `[a, b]`, then
+`∫ x in a..b, f x = F b - F a`. -/
+theorem integral_eq_sub_of_hasDerivWithinAt_uIcc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {F f : ℝ → E} {a b : ℝ}
+    (hF : ∀ x ∈ uIcc a b, HasDerivWithinAt F (f x) (uIcc a b) x)
+    (hf : IntervalIntegrable f volume a b) : ∫ x in a..b, f x = F b - F a :=
+  _root_.intervalIntegral.integral_eq_sub_of_hasDeriv_right
+    (fun x hx ↦ (hF x hx).continuousWithinAt)
+    (fun x hx ↦ ((hF x (Ioo_subset_Icc_self hx)).hasDerivAt
+      (Icc_mem_nhds hx.1 hx.2)).hasDerivWithinAt) hf
 
 end intervalIntegral
 

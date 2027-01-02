@@ -34,6 +34,9 @@ The identity `indicator_eq_sub_setIntegral_indicator_of_hasDerivAt_off_countable
 interval-localized Banach-valued function using its right endpoint value and shorter-interval
 indicators of its derivative, allowing countably many exceptional points. This uses Mathlib
 FTC in the form `MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le`.
+For a measure without an atom at `a`, the integral over `[a, b]` of the indicator of `Iic c` is the
+interval integral from `a` to `c` clamped to `[a, b]`
+(`TauCeti.intervalIntegral.setIntegral_Icc_indicator_Iic`).
 -/
 
 public section
@@ -149,6 +152,15 @@ theorem integral_indicator_Iio_const {E : Type*} [NormedAddCommGroup E] [NormedS
       simp
   rw [← integral_interval_sub_left (hint c b) (hint c a), h, h, ← sub_smul,
     sub_sub_sub_cancel_right]
+
+/-- Integrating the indicator of `Iic c` over `[a, b]`, for a measure without an atom at `a`, is
+integrating over `a..max a (min c b)`, the interval from `a` to `c` clamped to `[a, b]`. -/
+theorem setIntegral_Icc_indicator_Iic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (G : ℝ → E) (a b c : ℝ) (ha : μ {a} = 0) :
+    ∫ x in Icc a b, (Iic c).indicator G x ∂μ = ∫ x in a..max a (min c b), G x ∂μ := by
+  rw [integral_Icc_eq_integral_Ioc' ha, setIntegral_indicator measurableSet_Iic, Ioc_inter_Iic,
+    min_comm b c, _root_.intervalIntegral.integral_of_le (le_max_left _ _),
+    ← Ioc_union_Ioc_right, Ioc_self, empty_union]
 
 end intervalIntegral
 
