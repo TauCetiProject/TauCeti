@@ -39,7 +39,8 @@ bundle `X` and a complex bundle `Y` over `N`, gives smooth bundle maps `V ⊠ X 
   tensor product.
 * `TauCeti.contMDiff_externalTensorToComplexCLM`: it is a `C^n` bundle map.
 * `TauCeti.externalTensorOfComplex`: its right inverse, from the complex to the real external tensor
-  product, with its continuous version `TauCeti.externalTensorOfComplexCLM`.
+  product, with its continuous version `TauCeti.externalTensorOfComplexCLM`. It is natural for
+  tensor products of complex-linear maps of fibres (`TauCeti.externalTensorOfComplex_map`).
 * `TauCeti.contMDiff_externalTensorOfComplex`: the right inverse is a `C^n` bundle map.
 * `TauCeti.contMDiff_externalTensorToComplexCLM_mapL`,
   `TauCeti.contMDiff_mapL_externalTensorOfComplex`: the composites with `id ⊠ B` are `C^n`.
@@ -113,6 +114,19 @@ theorem externalTensorToComplexCLM_externalTensorOfComplex (p : M × N)
     externalTensorToComplexCLM V W p (externalTensorOfComplex V W p z) = z :=
   tensorToComplexCLM_tensorOfComplex (A := ((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
     (B := ((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) z
+
+/-- The map `externalTensorOfComplex` is natural: for complex-linear maps `φ` and `ψ` of fibres it
+intertwines `φ ⊗ ψ` on the complex tensor product with `φ ⊗ ψ` on the real one. -/
+theorem externalTensorOfComplex_map {M' N' : Type*} [TopologicalSpace M'] [TopologicalSpace N']
+    {V' : M' → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, Module ℂ (V' x)]
+    [∀ x, IsScalarTower ℝ ℂ (V' x)]
+    {W' : N' → Type*} [∀ y, AddCommGroup (W' y)] [∀ y, Module ℝ (W' y)] [∀ y, Module ℂ (W' y)]
+    [∀ y, IsScalarTower ℝ ℂ (W' y)] {p : M × N} {q : M' × N'} (φ : V p.1 →ₗ[ℂ] V' q.1)
+    (ψ : W p.2 →ₗ[ℂ] W' q.2) (z : V p.1 ⊗[ℂ] W p.2) :
+    externalTensorOfComplex V' W' q (TensorProduct.map φ ψ z) =
+      TensorProduct.map (φ.restrictScalars ℝ) (ψ.restrictScalars ℝ)
+        (externalTensorOfComplex V W p z) :=
+  tensorOfComplex_map φ ψ z
 
 variable (V W) in
 /-- The right inverse `TauCeti.externalTensorOfComplex` of the quotient map from the real to the

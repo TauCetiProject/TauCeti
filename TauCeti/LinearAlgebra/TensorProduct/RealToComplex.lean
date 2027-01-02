@@ -24,6 +24,7 @@ quotient map,
 
 * `TauCeti.tensorOfComplex`: the map `σ`.
 * `TauCeti.mapOfCompatibleSMul_tensorOfComplex`: it is a right inverse of the quotient map.
+* `TauCeti.tensorOfComplex_map`: it is natural for tensor products of complex-linear maps.
 -/
 
 public section
@@ -86,5 +87,16 @@ theorem mapOfCompatibleSMul_tensorOfComplex (z : A ⊗[ℂ] B) :
       neg_one_smul]
     module
   | add z w hz hw => rw [map_add, map_add, hz, hw]
+
+/-- The map `tensorOfComplex` is natural: for complex-linear maps `f` and `g` it intertwines
+`f ⊗ g` on the complex tensor product with `f ⊗ g` on the real one. -/
+theorem tensorOfComplex_map {A' B' : Type*} [AddCommGroup A'] [Module ℝ A'] [Module ℂ A']
+    [IsScalarTower ℝ ℂ A'] [AddCommGroup B'] [Module ℝ B'] [Module ℂ B'] [IsScalarTower ℝ ℂ B']
+    (f : A →ₗ[ℂ] A') (g : B →ₗ[ℂ] B') (z : A ⊗[ℂ] B) :
+    tensorOfComplex A' B' (TensorProduct.map f g z) =
+      TensorProduct.map (f.restrictScalars ℝ) (g.restrictScalars ℝ) (tensorOfComplex A B z) := by
+  induction z with
+  | tmul a b => simp [tensorOfComplex_tmul]
+  | add z w hz hw => simp only [map_add, hz, hw]
 
 end TauCeti
