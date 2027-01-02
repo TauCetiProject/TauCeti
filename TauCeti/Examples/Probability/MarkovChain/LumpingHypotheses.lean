@@ -8,9 +8,10 @@ module
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 public import TauCeti.Probability.MarkovChain.KemenyConstant.Lumping
 import TauCeti.Probability.Kernel.Matrix.Spectral
-import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
+import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Probability.MarkovChain.Examples.TwoState.KemenyConstant
 import TauCeti.Probability.MarkovChain.Examples.TwoState.SpectralGap
+import TauCeti.Probability.MarkovChain.Examples.TwoState.TransitionMatrix
 import TauCeti.Topology.UnitInterval.Half
 import TauCeti.Topology.UnitInterval.Quarter
 
@@ -46,6 +47,12 @@ namespace TauCeti.Examples.LumpingHypotheses
 /-- The inclusion of two states into three, sending `false` to `0` and `true` to `1`. -/
 def inclusion (x : Bool) : Fin 3 := bif x then 1 else 0
 
+/-- The inclusion sends `false` to `0`. -/
+@[simp] theorem inclusion_false : inclusion false = 0 := (rfl)
+
+/-- The inclusion sends `true` to `1`. -/
+@[simp] theorem inclusion_true : inclusion true = 1 := (rfl)
+
 /-- The chain on `{0, 1, 2}` that tosses a fair coin on `{0, 1}`, and from `2` moves to `0` with
 probability `q` and otherwise stays. -/
 def extendedCoin (q : I) : Kernel (Fin 3) (Fin 3) :=
@@ -58,7 +65,7 @@ variable (q : I)
 theorem extendedCoin_apply (x : Fin 3) :
     extendedCoin q x =
       ![bernoulliMeasure 1 0 half, bernoulliMeasure 0 1 half, bernoulliMeasure 0 2 q] x :=
-  (rfl)
+  Kernel.ofFunOfCountable_apply _ _
 
 instance : IsMarkovKernel (extendedCoin q) :=
   ⟨fun x ↦ by
@@ -70,7 +77,7 @@ theorem isLumping_extendedCoin :
     (twoStateChain half half).IsLumping inclusion (extendedCoin q) := by
   refine Kernel.isLumping_def.2 fun x t ↦ ?_
   rw [← Measure.map_apply .of_discrete (measurableSet_singleton t), extendedCoin_apply]
-  cases x <;> simp [map_bernoulliMeasure' _ _ .of_discrete, inclusion]
+  cases x <;> simp [map_bernoulliMeasure' _ _ .of_discrete]
 
 -- The coin is irreducible, but the chain it lumps onto is not, since the inclusion is not
 -- surjective.
@@ -78,7 +85,7 @@ example : (twoStateChain half half).IsIrreducible Measure.count ∧
     ¬(extendedCoin q).IsIrreducible Measure.count := by
   refine ⟨(twoStateChain_isIrreducible_iff _ _).2 ⟨half_ne_zero, half_ne_zero⟩, fun h ↦ ?_⟩
   obtain ⟨x, hx⟩ := (isLumping_extendedCoin q).surjective_of_isIrreducible h 2
-  cases x <;> simp [inclusion] at hx
+  cases x <;> simp at hx
 
 /-- The transition matrix of `extendedCoin`. -/
 theorem transitionMatrix_extendedCoin :
@@ -111,27 +118,26 @@ example : (twoStateChain half half).transitionMatrix.charpoly = X * (X - C 1) �
 /-- For `q ≠ 0`, Kemeny's constant of `extendedCoin` is `1 + 1 / q`. -/
 theorem trace_fundamentalMatrix_extendedCoin (hq : q ≠ 0) (π : Measure (Fin 3))
     [IsProbabilityMeasure π] : ((extendedCoin q).fundamentalMatrix π).trace = 1 + 1 / q := by
-  have hq' : (q : ℝ) ≠ 0 := unitInterval.coe_ne_zero.2 hq
+  have hq' : (1 : ℝ) ≠ 1 - q := by simpa [eq_comm (a := (1 : ℝ))] using hq
   have hne : X * (X - C 1) * (X - C (1 - q : ℝ)) ≠ 0 :=
     mul_ne_zero (mul_ne_zero X_ne_zero (X_sub_C_ne_zero _)) (X_sub_C_ne_zero _)
   have hu : IsUnit (1 - (extendedCoin q).transitionMatrix + π.stationaryMatrix) := by
     rw [Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff,
       charpoly_transitionMatrix_extendedCoin, rootMultiplicity_mul hne,
-      rootMultiplicity_mul (left_ne_zero_of_mul hne), rootMultiplicity_X_sub_C_self,
-      rootMultiplicity_eq_zero (by simp), rootMultiplicity_eq_zero (by simpa using hq')]
+      rootMultiplicity_mul (left_ne_zero_of_mul hne)]
+    simp only [rootMultiplicity_X_sub_C]
+    simp [rootMultiplicity_eq_zero, hq']
   have hroots : (extendedCoin q).transitionMatrix.charpoly.aroots ℂ =
       {1, 0, ((1 - q : ℝ) : ℂ)} := by
     rw [charpoly_transitionMatrix_extendedCoin, aroots_mul hne,
-      aroots_mul (left_ne_zero_of_mul hne), aroots_X, aroots_X_sub_C, aroots_X_sub_C,
-      Multiset.add_comm {0}]
-    simp
+      aroots_mul (left_ne_zero_of_mul hne)]
+    simp only [aroots_X, aroots_X_sub_C]
+    simp [Multiset.cons_swap (0 : ℂ) 1]
   have h := Kernel.trace_fundamentalMatrix_eq_sum_roots_of_isUnit hu
   rw [hroots, Multiset.insert_eq_cons, Multiset.erase_cons_head] at h
-  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton, Multiset.sum_cons,
-    Multiset.sum_singleton, sub_zero, inv_one, Complex.ofReal_sub, Complex.ofReal_one,
-    sub_sub_cancel] at h
+  have h' : (((extendedCoin q).fundamentalMatrix π).trace : ℂ) = 1 + (q : ℂ)⁻¹ := by simpa using h
   rw [one_div]
-  exact_mod_cast h
+  exact_mod_cast h'
 
 -- Kemeny's constant rises from `1` for the coin to `5` for `q = 1 / 4`, so the inequality
 -- `trace Z' + (n - m) / 2 ≤ trace Z` of

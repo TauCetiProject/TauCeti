@@ -9,7 +9,6 @@ public import TauCeti.Examples.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Examples.Probability.MarkovChain.Dobrushin
 public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
-public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum
 import TauCeti.Examples.Probability.MarkovChain.Comparison
@@ -43,8 +42,8 @@ Worked values of the closed forms of `TauCeti.Probability.twoStateChain`.
   formula `a + b` needs both switching probabilities to be nonzero.
 * With `a = 1/3` and `b = 1/2` the eigenvalues are `1` and `1/6`, and Kemeny's constant is
   `6/5 = 1 / (1 - 1/6)`, computed with the equilibrium law `(3/5, 2/5)` or with a point mass
-  alike. This is more than the least possible value `1/2` for two states, which the switching chain
-  attains.
+  alike. This is more than `1/2`, the least value among irreducible two-state chains, which the
+  switching chain attains.
 
 ## References
 
@@ -205,9 +204,9 @@ example (π : Measure Bool) [IsProbabilityMeasure π] :
       X * (X - C (1 / 6)) := by
   have h := Kernel.charpoly_transitionMatrix_sub_stationaryMatrix (κ := twoStateChain third half)
     (π := π)
-  rw [twoStateChain_transitionMatrix_charpoly, coe_third, coe_half, mul_left_comm, ← C_1] at h
-  convert mul_left_cancel₀ (X_sub_C_ne_zero (1 : ℝ)) h using 4
-  norm_num
+  have hval : (1 : ℝ) - 1 / 3 - 1 / 2 = 1 / 6 := by norm_num
+  rw [twoStateChain_transitionMatrix_charpoly, coe_third, coe_half, hval, mul_left_comm, ← C_1] at h
+  exact mul_left_cancel₀ (X_sub_C_ne_zero (1 : ℝ)) h
 
 /-- For switching probabilities `1/3` and `1/2`, Kemeny's constant is `6/5`, whatever the
 probability measure `π`. -/
@@ -229,7 +228,8 @@ example : (twoStateEquilibrium third half).real {false} = 3 / 5 ∧
     norm_num
   · rw [trace_fundamentalMatrix_third_half, trace_fundamentalMatrix_third_half]
 
--- The switching chain has the least Kemeny constant on two states, `(2 - 1) / 2`.
+-- The switching chain has the least Kemeny constant among irreducible two-state chains,
+-- `(2 - 1) / 2`.
 example (π : Measure Bool) [IsProbabilityMeasure π] :
     ((twoStateChain 1 1).fundamentalMatrix π).trace = 1 / 2 := by
   rw [twoStateChain_trace_fundamentalMatrix _ _ (by norm_num), Set.Icc.coe_one]

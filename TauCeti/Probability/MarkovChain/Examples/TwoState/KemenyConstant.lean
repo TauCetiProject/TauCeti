@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 public import TauCeti.Probability.MarkovChain.KemenyConstant.Basic
-import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
 import TauCeti.Probability.MarkovChain.Examples.TwoState.SpectralGap
+import TauCeti.Probability.MarkovChain.Examples.TwoState.TransitionMatrix
 
 /-!
 # Kemeny's constant of the two-state chain

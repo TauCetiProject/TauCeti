@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Charpoly.Quotient
 public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Matrix.Transition
-public import TauCeti.Probability.Kernel.Reachability
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 
@@ -50,7 +49,9 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
   `f` is surjective) irreducibility.
 * `ProbabilityTheory.Kernel.IsLumping.isClosedSet_range`,
   `ProbabilityTheory.Kernel.IsLumping.surjective_of_isIrreducible`: on a countable target space the
-  lumped chain does not leave the range of `f`, so if it is irreducible, `f` is surjective.
+  lumped chain does not leave the range of `f`. So if the source space is nonempty, the target has
+  measurable singletons, and the lumped chain is irreducible with respect to counting measure, then
+  `f` is surjective.
 * `ProbabilityTheory.Kernel.IsLumping.dirichletForm_comp`: on finite spaces, a lumping of a finite
   kernel along `g` preserves the Dirichlet form of the functions `f ∘ g`.
 * `ProbabilityTheory.Kernel.IsLumping.charpoly_dvd`: for a finite kernel lumped along a surjective
@@ -227,8 +228,9 @@ theorem IsLumping.isClosedSet_range (h : κ.IsLumping f κ') : κ'.IsClosedSet (
   refine (measure_null_iff_singleton (Set.to_countable _)).2 fun t ht ↦ ?_
   rw [← h x t, Set.preimage_singleton_eq_empty.2 ht, measure_empty]
 
-/-- On a nonempty state space, a map `f` along which a chain lumps onto an irreducible chain is
-surjective. So for an irreducible chain the surjectivity in
+/-- If a chain on a nonempty state space lumps along `f` onto a chain on a countable space with
+measurable singletons, and the lumped chain is irreducible with respect to counting measure, then
+`f` is surjective. So, under these assumptions on the two spaces, the surjectivity in
 `ProbabilityTheory.Kernel.IsLumping.isIrreducible` is necessary as well as sufficient. -/
 theorem IsLumping.surjective_of_isIrreducible [Nonempty S] [MeasurableSingletonClass T]
     (h : κ.IsLumping f κ') (hirr : κ'.IsIrreducible Measure.count) : Function.Surjective f :=
