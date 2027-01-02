@@ -58,8 +58,8 @@ theorem whittakerAngularKernel_def (ε μ s : ℂ) (t θ : ℝ) :
 
 private theorem angularArgument_mem_slitPlane {t θ : ℝ} (ht : 0 < t)
     (hθ : θ ∈ Ioo 0 Real.pi) : angularArgument t θ ∈ slitPlane := by
-  exact Complex.ofReal_mem_slitPlane.mpr
-    (mul_pos (mul_pos (by norm_num) ht) (Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2))
+  simp only [angularArgument, Complex.ofReal_mem_slitPlane]
+  exact mul_pos (mul_pos (by norm_num) ht) (Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2)
 
 private theorem hasDerivAt_angularPhase_time (ε μ : ℂ) (t θ : ℝ) :
     HasDerivAt (fun v ↦ angularPhase ε μ v θ)

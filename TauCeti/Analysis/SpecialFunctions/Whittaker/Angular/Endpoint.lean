@@ -102,15 +102,13 @@ theorem tendsto_whittakerAngularNumerator_of_sin_eq_zero
       (differentiable_const (s - μ)) (differentiable_const (2 * s)) differentiable_id
   have hK := hK₀.continuous.comp (continuous_ofReal.comp hz)
   have hc : Continuous (whittakerAngularNumerator ε μ s t) := by
+    -- Supply the angle argument so the numerator's defining equation can rewrite it.
     change Continuous (fun θ ↦ whittakerAngularNumerator ε μ s t θ)
     simp_rw [whittakerAngularNumerator_def, whittakerM_sub_half]
     exact hphase.mul (((hdecay.mul hpow).mul hΓ).mul hK)
-  have hs₀ : s ≠ 0 := by
-    intro h
-    simp [h] at hs
   have hzero : whittakerAngularNumerator ε μ s t x = 0 := by
     simp only [whittakerAngularNumerator_def, whittakerM_sub_half, hx, mul_zero, ofReal_zero,
-      Complex.zero_cpow hs₀, zero_mul]
+      Complex.zero_cpow (Complex.ne_zero_of_re_pos hs), zero_mul]
   rw [← hzero]
   exact (hc.tendsto x).mono_left hl
 
