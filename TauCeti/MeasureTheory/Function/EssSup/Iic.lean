@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.Topology.Order.LeftRightNhds
 
 /-!
 # A function is bounded by its essential suprema on half-lines
@@ -27,8 +26,8 @@ how radially decreasing majorants of kernels are built.
 
 ## Main results
 
-* `TauCeti.measure_eq_zero_of_forall_inter_preimage_Iic`: a set `S` whose truncations
-  `S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, are all null is null.
+* `TauCeti.measure_le_of_forall_inter_preimage_Iic`: a set `S` whose truncations
+  `S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, all have measure at most `c` has measure at most `c`.
 * `TauCeti.ae_le_essSup_restrict_preimage_Iic`: `f y ≤ essSup f (ν.restrict (φ ⁻¹' Iic (φ y)))`
   for `ν`-almost every `y`.
 * `TauCeti.ae_le_eLpNormEssSup_indicator_Iic`: `u t ≤ eLpNormEssSup ((Iic t).indicator u) μ` for
@@ -44,9 +43,10 @@ how radially decreasing majorants of kernels are built.
 Write `g t = eLpNormEssSup ((Iic t).indicator u) μ`. The exceptional set is the union over
 rationals `r` of `S_r = {t | g t < r < u t}`. For `t ∈ S_r`, every `s ∈ S_r` with `s ≤ t` has
 `u s > r > g t`, so `S_r ∩ (-∞, t]` is null. A set `S` all of whose truncations
-`S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, are null is null: Mathlib supplies a countable subset
-of `φ '' S` with a point at least as large as each value in `φ '' S`. Choosing preimages in `S`
-gives a countable cover by null truncations. The indicator statement follows by taking `φ = id`.
+`S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, have measure at most `c` has measure at most `c`: Mathlib supplies
+a countable subset of `φ '' S` with a point at least as large as each value in `φ '' S`. Choosing
+preimages in `S` gives a countable cover by nested truncations. The indicator statement follows by
+taking `φ = id`.
 -/
 
 public section
@@ -64,18 +64,24 @@ variable {α β : Type*} [MeasurableSpace α] {ν : Measure α} [LinearOrder β]
   [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β]
 
 /-- Let `φ` take values in a linear order with a second-countable order topology. A set `S` whose
-truncations `S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, are all null is null. -/
-theorem measure_eq_zero_of_forall_inter_preimage_Iic (φ : α → β) {S : Set α}
-    (h : ∀ t ∈ S, ν (S ∩ φ ⁻¹' Iic (φ t)) = 0) : ν S = 0 := by
+truncations `S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, all have measure at most `c` has measure at most `c`. In
+particular, `S` is null when all these truncations are. -/
+theorem measure_le_of_forall_inter_preimage_Iic (φ : α → β) {S : Set α} {c : ℝ≥0∞}
+    (h : ∀ t ∈ S, ν (S ∩ φ ⁻¹' Iic (φ t)) ≤ c) : ν S ≤ c := by
   obtain ⟨d, hds, hdc, hd⟩ := exists_countable_subset_mem_closure_inter_Ici (φ '' S)
   have hpre : ∀ u : d, ∃ t ∈ S, φ t = (u : β) := fun u ↦ hds u.property
   choose t ht hφ using hpre
   have : Countable d := hdc.to_subtype
-  refine measure_mono_null (t := ⋃ u : d, S ∩ φ ⁻¹' Iic (φ (t u))) ?_
-    (measure_iUnion_null fun u ↦ h _ (ht u))
-  intro s hs
-  obtain ⟨u, hud, hsu⟩ := closure_nonempty_iff.mp ⟨φ s, hd _ (mem_image_of_mem φ hs)⟩
-  exact mem_iUnion.2 ⟨⟨u, hud⟩, hs, by simpa only [mem_preimage, mem_Iic, mem_Ici, hφ] using hsu⟩
+  have hmono : Monotone fun u : d ↦ S ∩ φ ⁻¹' Iic (φ (t u)) := fun u w huw ↦ by
+    simp only [hφ]
+    gcongr
+  calc ν S ≤ ν (⋃ u : d, S ∩ φ ⁻¹' Iic (φ (t u))) := measure_mono fun s hs ↦ by
+        obtain ⟨u, hud, hsu⟩ :=
+          closure_nonempty_iff.mp ⟨φ s, hd _ (mem_image_of_mem φ hs)⟩
+        exact mem_iUnion.2
+          ⟨⟨u, hud⟩, hs, by simpa only [mem_preimage, mem_Iic, mem_Ici, hφ] using hsu⟩
+    _ = ⨆ u : d, ν (S ∩ φ ⁻¹' Iic (φ (t u))) := hmono.directed_le.measure_iUnion
+    _ ≤ c := iSup_le fun u ↦ h _ (ht u)
 
 /-- Let `φ` take values in a linear order with a second-countable order topology. Every
 `f : α → ℝ≥0∞` is almost everywhere at most its essential supremum on the sublevel set of `φ`
@@ -92,7 +98,8 @@ theorem ae_le_essSup_restrict_preimage_Iic (φ : α → β) (f : α → ℝ≥0�
       (Measure.measure_inter_eq_zero_of_restrict
         (meas_essSup_lt (f := f) (μ := ν.restrict (φ ⁻¹' Iic (φ y)))))
   have hnull : ν (⋃ r, S r) = 0 :=
-    measure_iUnion_null fun r ↦ measure_eq_zero_of_forall_inter_preimage_Iic φ (hS r)
+    measure_iUnion_null fun r ↦ nonpos_iff_eq_zero.1 <|
+      measure_le_of_forall_inter_preimage_Iic φ fun y hy ↦ (hS r y hy).le
   refine measure_mono_null (fun y hy ↦ ?_) hnull
   obtain ⟨r, -, hr1, hr2⟩ := ENNReal.lt_iff_exists_rat_btwn.1 (not_le.1 hy)
   exact mem_iUnion.2 ⟨r, hr1, hr2⟩
