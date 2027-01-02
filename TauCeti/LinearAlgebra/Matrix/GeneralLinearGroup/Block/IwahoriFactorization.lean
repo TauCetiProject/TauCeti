@@ -170,16 +170,6 @@ theorem hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (hJ : J �
   exact ⟨u, ⟨hu, (mem_unitriangularSubgroup _).2 huU⟩, (n⁻¹ * h⁻¹)⁻¹, inv_mem ⟨hd, hdL⟩, n⁻¹,
     inv_mem ⟨hn, (mem_unitriangularSubgroup _).2 hnU⟩, by group⟩
 
-/-- A block unitriangular matrix, for any ranking of the indices, that is upper triangular modulo
-`J` is upper unitriangular modulo `J`. -/
-private theorem mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup {γ : Type*}
-    [LinearOrder γ] {c : I → γ} {g : GL I O} (hg : g ∈ upperTriangularCongruenceSubgroup I J)
-    (hgU : g ∈ unitriangularSubgroup c O) : g ∈ upperUnitriangularCongruenceSubgroup I J :=
-  mem_upperUnitriangularCongruenceSubgroup_iff.2
-    ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hg, fun i ↦ by
-      rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hgU) i i le_rfl]
-      simp⟩
-
 /-- **The Iwahori factorization of the pro-`p` Iwahori subgroup** with respect to the parabolic
 subgroup of any ranking `b` of the indices. If `J` lies in the Jacobson radical of `O`, then every
 matrix over `O` that is upper unitriangular modulo `J` is the product of a block upper

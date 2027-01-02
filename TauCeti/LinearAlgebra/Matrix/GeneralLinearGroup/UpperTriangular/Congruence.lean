@@ -100,6 +100,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   the kernel of `GL_m(R) → GL_m(R ⧸ I)`.
 * `TauCeti.exists_eq_blockUnitriangular_mul_blockTriangular`: the factorization of the elements of
   `B(I)` along a labelling of the indices.
+* `TauCeti.mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup`: the block
+  unitriangular elements of `B(I)`, for any ranking of the indices, lie in `U(I)`.
 * `TauCeti.exists_mem_leviSubgroup_val_eq_blockDiagonalPart`: the block diagonal part of an element
   of `B(I)` lies in `B(I)`, for `I` in the Jacobson radical.
 * `TauCeti.exists_mem_leviSubgroup_mul_mul_inv_eq`: block diagonal matrices which are twisted
@@ -522,6 +524,15 @@ theorem isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.ja
   isUnit_of_map_unit (Ideal.Quotient.mk I) _ <| by
     rw [← UpperTriangularCongruenceSubgroup.diag_apply_val ⟨g, hg⟩]
     exact Units.isUnit _
+
+/-- A block unitriangular matrix, for any ranking of the indices, that is upper triangular modulo
+`I` is upper unitriangular modulo `I`. -/
+theorem mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup {α : Type*}
+    [LinearOrder α] {ν : m → α} {g : GL m R} (hg : g ∈ upperTriangularCongruenceSubgroup m I)
+    (hgU : g ∈ unitriangularSubgroup ν R) : g ∈ upperUnitriangularCongruenceSubgroup m I :=
+  mem_upperUnitriangularCongruenceSubgroup_iff.2
+    ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hg, fun i ↦ by
+      simp [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup ν).1 hgU) i i le_rfl]⟩
 
 /-- If `I` lies in the Jacobson radical, then the block diagonal part of an element of the
 upper-triangular congruence subgroup modulo `I`, for any labelling `ν` of the indices, is again an

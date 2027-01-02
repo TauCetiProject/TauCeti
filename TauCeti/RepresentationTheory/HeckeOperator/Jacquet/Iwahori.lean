@@ -23,9 +23,9 @@ element `m` of `M` with `m⁻¹ (I ∩ M) m ⊆ I ∩ M`, the projection of a re
 module carries the double coset operator `[I m I]` on the `I`-invariants to `δ_P(m)⁻¹ m`. For
 subgroups other than `I`, see `TauCeti.RepresentationTheory.HeckeOperator.Jacquet.GeneralLinear`.
 
-If the order of the residue field is a unit, then the projection maps the `I`-invariants
-isomorphically onto the vectors fixed by `I ∩ M`: see
-`TauCeti.RepresentationTheory.Smooth.Iwahori.Parabolic`.
+If the representation is smooth and the order of the residue field is a unit of the coefficient
+ring, then the projection maps the `I`-invariants isomorphically onto the vectors fixed by `I ∩ M`.
+This is proved in `TauCeti.RepresentationTheory.Smooth.Iwahori.Parabolic`.
 
 ## Main results
 
