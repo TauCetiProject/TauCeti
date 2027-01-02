@@ -24,7 +24,6 @@ import TauCeti.Analysis.Matrix.Exponential.Block
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.SpecialFunctions.Exponential
-import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.Geometry.Lie.Subgroup.Countable.Basic
 import TauCeti.Geometry.Lie.Subgroup.LimitCriterion
 import TauCeti.Geometry.Lie.Subgroup.SpecialUnitary
@@ -404,13 +403,6 @@ private theorem hasDerivAt_linearMap_exp_mul_mul_exp_neg (ℓ : Matrix n n 𝕜 
     (hasDerivAt_exp_mul_const_mul_exp_neg X Y)
 
 end Transport
-
-/-- A matrix that commutes with the exponential line of `X` commutes with `X`. This is
-`TauCeti.forall_commute_exp_smul_iff` for the operator norm on matrices, whose topology agrees by
-definition with the entrywise topology used in this statement. -/
-private theorem commute_of_forall_commute_exp_smul {A X : Matrix n n 𝕜}
-    (h : ∀ t : ℝ, Commute A (NormedSpace.exp (t • X))) : Commute A X := by
-  open scoped Matrix.Norms.Operator in exact TauCeti.forall_commute_exp_smul_iff.1 h
 
 /-- The Lie algebra of a closed subgroup `G` of the unitary group `U(n)`, as a real Lie subalgebra
 of the `n × n` matrices: the matrices `X` whose exponential line `t ↦ exp (t • X)` stays in `G`.
@@ -914,10 +906,10 @@ variable [IsMulCommutative G]
 it commutes with the exponential lines. -/
 private theorem commute_coe_of_isMulCommutative (g : G) (X : G.matrixLieAlgebra) :
     Commute (g : Matrix n n 𝕜) X :=
-  commute_of_forall_commute_exp_smul fun t ↦ by
-    simpa only [Commute, SemiconjBy, MulMemClass.coe_mul, coe_exp, SetLike.val_smul] using
+  .symm <| (Matrix.mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).2 fun t ↦ by
+    simpa only [MulMemClass.coe_mul, coe_exp, SetLike.val_smul] using
       congrArg (fun a : G ↦ ((a : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜))
-        (mul_comm' g (G.exp (t • X)))
+        (mul_comm' (G.exp (t • X)) g)
 
 /-- The adjoint representation of a commutative closed subgroup of `U(n)` is trivial. -/
 @[simp]
@@ -930,10 +922,11 @@ theorem matrixAdjointRepresentation_eq_id_of_isMulCommutative (g : G) :
 /-- The Lie algebra of a commutative closed subgroup of `U(n)` is abelian. -/
 instance isLieAbelian_matrixLieAlgebra : IsLieAbelian G.matrixLieAlgebra where
   trivial X Y := by
-    have h : Commute (Y : Matrix n n 𝕜) X := commute_of_forall_commute_exp_smul fun t ↦ by
-      simpa only [coe_exp, SetLike.val_smul] using
-        (commute_coe_of_isMulCommutative (G.exp (t • X)) Y).symm
-    exact Subtype.ext (by simp [LieRing.of_associative_ring_bracket, h.eq])
+    have h : (X : Matrix n n 𝕜) * Y = Y * X :=
+      (Matrix.mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).2 fun t ↦ by
+        simpa only [coe_exp, SetLike.val_smul] using
+          (commute_coe_of_isMulCommutative (G.exp (t • X)) Y).eq
+    exact Subtype.ext (by simp [LieRing.of_associative_ring_bracket, h])
 
 end Commutative
 
