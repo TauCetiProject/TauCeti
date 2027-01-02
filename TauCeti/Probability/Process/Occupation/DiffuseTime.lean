@@ -18,7 +18,7 @@ under negation (`TauCeti.diffuseTime_neg_iff`), and holds for a nonzero determin
 (`TauCeti.diffuseTime_drift`).
 
 For a Lévy process it holds as soon as there is a Gaussian part or an infinite Lévy measure, and it
-gives the same property at every level; see `TauCeti.Probability.LevyProcesses.DiffuseTime`.
+gives the same property at every level; see `TauCeti.Probability.LevyProcesses.DiffuseTime.Basic`.
 
 ## References
 
