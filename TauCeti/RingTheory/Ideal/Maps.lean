@@ -37,8 +37,10 @@ preserves coprimality to an ideal whose contraction is coprime to the original i
 images of a family generating the unit ideal generate the unit ideal. Any element
 belongs to the extended ideal `I.map f` if and only if it is a finite `S`-linear combination of
 images of elements of `I`, and for a principal ideal `(Ideal.span {x}).map f` if and only if it is
-a left `S`-multiple of `f x`. A ring homomorphism that kills a set `s` carries `I ⊔ Ideal.span s`
-to the extension of `I`.
+a left `S`-multiple of `f x`. If the images of all elements of `I` carry the members `uₖ` of a
+family in an `S`-module to multiples `vₖ x` of a common element `x`, so do all elements of `I.map f`
+(`Ideal.exists_forall_smul_eq_smul_of_mem_map`). A ring homomorphism that kills a set `s` carries
+`I ⊔ Ideal.span s` to the extension of `I`.
 A ring homomorphism `A → B` lying over `F : R →+* R'`, from an `R`-algebra to an `R'`-algebra,
 carries the extension of `I` into the extension of `I'` when `I.map F ≤ I'`.
 Extending an ideal to an algebra and then along an algebra homomorphism or through a scalar tower is
@@ -254,6 +256,26 @@ theorem sum_mul_map_mem {R S ι : Type*} [Semiring R] [Semiring S]
     (f : R →+* S) {I : Ideal R} {s : Finset ι} (b : ι → S) {x : ι → R} (hx : ∀ i ∈ s, x i ∈ I) :
     ∑ i ∈ s, b i * f (x i) ∈ I.map f :=
   Submodule.sum_mem _ fun i hi ↦ (I.map f).mul_mem_left _ (Ideal.mem_map_of_mem f (hx i hi))
+
+/-- Let `f : R → S` be a ring homomorphism. The scalars `t` of `S` such that the equations
+`t uₖ = vₖ x` in an `S`-module have a common solution `x` form an ideal: if the images of all
+elements of an ideal `I` of `R` have this property, so do all elements of `I.map f`. -/
+theorem exists_forall_smul_eq_smul_of_mem_map {R S N ι : Type*} [Semiring R] [CommSemiring S]
+    [AddCommMonoid N] [Module S N] {f : R →+* S} {I : Ideal R} {u : ι → N} {v : ι → S}
+    (h : ∀ r ∈ I, ∃ x : N, ∀ k, f r • u k = v k • x) {t : S} (ht : t ∈ I.map f) :
+    ∃ x : N, ∀ k, t • u k = v k • x := by
+  induction ht using Submodule.span_induction with
+  | mem _ hr =>
+    obtain ⟨r, hr, rfl⟩ := hr
+    exact h r hr
+  | zero => exact ⟨0, fun k ↦ by rw [zero_smul, smul_zero]⟩
+  | add t t' _ _ ht ht' =>
+    obtain ⟨x, hx⟩ := ht
+    obtain ⟨x', hx'⟩ := ht'
+    exact ⟨x + x', fun k ↦ by rw [add_smul, smul_add, hx, hx']⟩
+  | smul c t _ ht =>
+    obtain ⟨x, hx⟩ := ht
+    exact ⟨c • x, fun k ↦ by rw [smul_assoc, hx, smul_comm]⟩
 
 /-- An element belongs to `(Ideal.span {x}).map f` if and only if it is a left `S`-multiple of
 `f x`. -/

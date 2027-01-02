@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Operations
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Span.Pair
 
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -33,6 +37,13 @@ element of a weakly regular pair may be replaced by a divisor
 Over a Noetherian local ring, a pair `a, b` extending `f` to a weakly regular sequence `f, a, b`
 stays weakly regular modulo every power of `f`
 (`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
+
+For a submodule `N ⊆ M` and `s ∈ M`, suppose that `r s ∈ N` for finitely many scalars `r` with no
+common torsion in `M`. If a localization of `N` has a weakly regular pair in the radical of the
+ideal `{r | r s ∈ N}`, then `s` lies in `N` after multiplication by a denominator of that
+localization (`RingTheory.Sequence.IsWeaklyRegular.exists_smul_mem_range_of_mem_radical_map_colon`).
+This is the algebraic step of Hartogs extension at a point of a scheme whose local ring contains a
+regular pair.
 
 This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
 of `p` on `M ⧸ zⁿ M` to include the degenerate case `p = 0`) and
@@ -297,3 +308,61 @@ theorem LinearMap.comap_span_pow_pair_smul_top_le {F : Type*} [AddCommGroup F] [
       exact ⟨m, u' + t • m', by module⟩
 
 end Pow
+
+section Extension
+
+variable {R S N' : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommGroup N'] [Module R N'] [Module S N'] [IsScalarTower R S N']
+
+/-- **Extension at a localization with a regular pair.** Let `f : N → M` be an injective map of
+`R`-modules and `s ∈ M`, and let `I = {r | r s ∈ f(N)}`. Suppose that `I` contains a finite set `F`
+such that no nonzero element of `M` is killed by `F`. Let `N'` be the localization of `N` at a
+submonoid `W` of `R`, and let `S` be an `R`-algebra acting on `N'`, for instance the localization of
+`R` at `W`. If the radical of `I S` contains a weakly regular pair `a, b` on `N'`, then
+`w s ∈ f(N)` for some `w ∈ W`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.exists_smul_mem_range_of_mem_radical_map_colon
+    {N M : Type*} [AddCommGroup N] [Module R N] [AddCommGroup M] [Module R M]
+    (W : Submonoid R) (g : N →ₗ[R] N') [IsLocalizedModule W g]
+    {f : N →ₗ[R] M} (hf : Function.Injective f) {s : M} (F : Finset R)
+    (hF : ∀ r ∈ F, r • s ∈ LinearMap.range f) (hF' : ∀ t : M, (∀ r ∈ F, r • t = 0) → t = 0)
+    {a b : S} (h : IsWeaklyRegular N' [a, b])
+    (ha : a ∈ (((LinearMap.range f).colon {s}).map (algebraMap R S)).radical)
+    (hb : b ∈ (((LinearMap.range f).colon {s}).map (algebraMap R S)).radical) :
+    ∃ w ∈ W, w • s ∈ LinearMap.range f := by
+  obtain ⟨n, hn⟩ := ha
+  obtain ⟨m, hm⟩ := hb
+  -- There is `x : N'` which plays the role of `aⁿ s`: if `i s = f z`, then `aⁿ z = i x`.
+  obtain ⟨x, hx⟩ := Ideal.exists_forall_smul_eq_smul_of_mem_map
+    (u := fun k : {k : R × N // f k.2 = k.1 • s} ↦ g k.val.2)
+    (v := fun k ↦ algebraMap R S k.val.1) (fun r hr ↦ by
+      obtain ⟨y, hy⟩ := Submodule.mem_colon_singleton.1 hr
+      refine ⟨g y, fun ⟨⟨i, z⟩, hz⟩ ↦ ?_⟩
+      rw [algebraMap_smul, algebraMap_smul, ← map_smul, ← map_smul]
+      exact congrArg g (hf (by rw [map_smul, map_smul, hz, hy, smul_comm]))) hn
+  -- Hence `bᵐ x` is divisible by `aⁿ`, and so is `x`, since `bᵐ` is regular modulo `aⁿ`.
+  obtain ⟨y, hy⟩ := Ideal.exists_forall_smul_eq_smul_of_mem_map
+    (u := fun _ : Unit ↦ x) (v := fun _ ↦ a ^ n) (fun r hr ↦ by
+      obtain ⟨y, hy⟩ := Submodule.mem_colon_singleton.1 hr
+      exact ⟨g y, fun _ ↦ (hx ⟨(r, y), hy⟩).symm⟩) hm
+  obtain ⟨c, -, hc⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
+    (TauCeti.isSMulRegular_quotSMulTop_iff.1 (h.isSMulRegular_quotSMulTop_pow n m) x y (hy ()).symm)
+  -- So `c : N'` plays the role of `s`: if `i s = f z`, then `z = i c`. Write `w c = z`.
+  have hc' (i : R) (z : N) (hz : f z = i • s) : g z = i • c :=
+    ((isWeaklyRegular_cons_iff N' a [b]).1 h).1.pow n <|
+      (hx ⟨(i, z), hz⟩).trans (by rw [algebraMap_smul, ← hc, smul_comm])
+  obtain ⟨⟨z, w⟩, hz⟩ := IsLocalizedModule.surj W g c
+  -- One denominator `v` gives `v w (r s) = v r (f z)` for all `r ∈ F`, so `F` kills
+  -- `v (w s - f z)`.
+  choose e he using fun r : F ↦ hF r r.property
+  have : IsLocalizedModule W (LinearMap.piMap fun _ : F ↦ g) := .pi W fun _ ↦ g
+  obtain ⟨v, hv⟩ := (IsLocalizedModule.eq_iff_exists W (LinearMap.piMap fun _ : F ↦ g)
+    (x₁ := fun r ↦ w.val • e r) (x₂ := fun r ↦ r.val • z)).1 <| funext fun r ↦ by
+      simp only [LinearMap.coe_piMap, Pi.map_apply, map_smul]
+      rw [hc' r (e r) (he r), ← hz, Submonoid.smul_def, smul_comm]
+  refine ⟨v.val * w.val, mul_mem v.property w.property, v.val • z,
+    (sub_eq_zero.1 (hF' _ fun r hr ↦ ?_)).symm⟩
+  have hvr := congrArg f (congrFun hv ⟨r, hr⟩)
+  simp only [Pi.smul_apply, Submonoid.smul_def, map_smul, he] at hvr
+  linear_combination (norm := (rw [map_smul]; module)) hvr
+
+end Extension

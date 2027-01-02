@@ -57,6 +57,8 @@ morphisms.
 * `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_map_of_isCompact`: for quasi-coherent `M`
   and affine `U`, a section over a quasi-compact open `V ⊆ U` containing `X.basicOpen f` times a
   power of `f` extends to `U`; for `V = X.basicOpen f` this is `exists_pow_smul_eq_map`.
+* `AlgebraicGeometry.Scheme.Modules.exists_finset_smul_eq_map`: such a `V` is the union of the basic
+  opens of finitely many functions on `U` whose products with the section extend to `U`.
 * `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_map_of_finite` and
   `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_sub_eq_zero`: extensions of a section from
   basic opens on finitely many affine opens, and their comparison on a quasi-compact overlap.
@@ -414,6 +416,26 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_map_of_isComp
   refine ⟨m + n, f ^ m • y, ?_⟩
   rw [M.map_smul, map_pow]
   rwa [smul_sub, sub_eq_zero, smul_smul, ← pow_add] at hm
+
+open Scheme.Modules in
+/-- **Finitely many denominators of a section over a quasi-compact open.** For a quasi-coherent
+`𝒪_X`-module `M`, an affine open `U` and a section `x` of `M` over a quasi-compact open `V ⊆ U`,
+the open `V` is the union of the basic opens of finitely many functions `f ∈ Γ(X, U)` such that
+`f • x` is the restriction of a section over `U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_finset_smul_eq_map
+    [M.IsQuasicoherent] (hU : IsAffineOpen U) {V : X.Opens} (hV : IsCompact (V : Set X))
+    (hVU : V ≤ U) (x : Γ(M, V)) :
+    ∃ F : Finset Γ(X, U), F.sup (fun f ↦ X.basicOpen f) = V ∧ ∀ f ∈ F, ∃ y : Γ(M, U),
+      X.presheaf.map (homOfLE hVU).op f • x = M.presheaf.map (homOfLE hVU).op y := by
+  classical
+  obtain ⟨t, ht⟩ := hU.exists_finset_sup_basicOpen_eq hV hVU
+  choose n y hy using fun f : {f : Γ(X, U) // X.basicOpen f ≤ V} ↦
+    M.exists_pow_smul_eq_map_of_isCompact hU f.val hV f.property hVU x
+  refine ⟨t.image fun f ↦ f.val ^ (n f + 1), ?_, fun f hf ↦ ?_⟩
+  · rw [Finset.sup_image]
+    exact (Finset.sup_congr rfl fun f _ ↦ X.basicOpen_pow f.val (n f).succ_pos).trans ht
+  · obtain ⟨f, -, rfl⟩ := Finset.mem_image.1 hf
+    exact ⟨f.val • y f, by rw [M.map_smul, ← hy, smul_smul, map_pow, pow_succ']⟩
 
 open Scheme.Modules in
 /-- **Extending a section from basic opens of finitely many affine opens.** For a quasi-coherent
