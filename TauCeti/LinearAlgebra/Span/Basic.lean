@@ -65,7 +65,9 @@ generate the unit ideal (`RingHom.divSpanSingleton`). Evaluation at `x` then ide
 `Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a domain, the span of a
 vector of a torsion-free module is free (`Submodule.free_span_singleton`). Over a Dedekind-finite
 semiring, scaling a vector with trivial scalar stabilizer preserves its singleton span iff the
-scalar is a unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful `B`-algebra
+scalar is a unit (`Submodule.span_singleton_smul_eq_iff_isUnit`), and another vector generates the
+same cyclic submodule iff it is a unit multiple of it
+(`TauCeti.Submodule.span_singleton_eq_iff_exists_units`). In a faithful `B`-algebra
 `K`, scalar multiplication by `B` on a unit `w : Kˣ` is injective
 (`FaithfulSMul.smul_unit_injective`), and `algebraMap B K y ∈ B ∙ π` implies
 `y • w ∈ B ∙ (π * w)` (`Submodule.smul_mem_span_singleton_of_algebraMap_mem`). Over a field `F`,
@@ -196,6 +198,18 @@ theorem span_singleton_smul_eq_iff_isUnit {R M : Type*} [Semiring R] [IsDedekind
   refine ⟨fun h ↦ isUnit_iff_exists_inv'.mpr ?_, fun hc ↦ span_singleton_smul_eq hc v⟩
   obtain ⟨u, hu⟩ := mem_span_singleton.mp (h.symm ▸ mem_span_singleton_self v)
   exact ⟨u, hv (u * c) (by rwa [mul_smul])⟩
+
+/-- Over a directly finite semiring, if `v` has trivial scalar stabilizer
+(`∀ a : R, a • v = v → a = 1`), then `v` and `w` generate the same cyclic submodule if and only
+if `w` is a unit multiple of `v`. -/
+theorem _root_.TauCeti.Submodule.span_singleton_eq_iff_exists_units {R M : Type*} [Semiring R]
+    [IsDedekindFiniteMonoid R] [AddCommMonoid M] [Module R M] {v : M}
+    (hv : ∀ a : R, a • v = v → a = 1) (w : M) :
+    R ∙ v = R ∙ w ↔ ∃ c : Rˣ, c • v = w := by
+  refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ hc ▸ (span_singleton_group_smul_eq R c v).symm⟩
+  obtain ⟨a, ha⟩ := mem_span_singleton.mp (h.symm ▸ mem_span_singleton_self w)
+  have hu : IsUnit a := (span_singleton_smul_eq_iff_isUnit hv a).mp (ha ▸ h.symm)
+  exact ⟨hu.unit, ha⟩
 
 variable {K V : Type*} [DivisionSemiring K] [AddCommMonoid V] [Module K V]
 

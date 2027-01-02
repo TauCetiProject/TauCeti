@@ -90,7 +90,9 @@ theorem mk_algebraMap_comp_eq_mk_iff_of_span_range_eq_top {R K ι : Type*} [Comm
     have hmul (i : ι) : algebraMap R K (y i) = a * algebraMap R K (y' i) := by
       simpa using (congrFun ha i).symm
     -- The `2 × 2` minors of `y` and `y'` vanish in `K`, hence in `R`.
-    obtain ⟨u, hu⟩ := (TauCeti.forall_mul_eq_mul_iff_exists_units hy' hy).1 fun i j ↦
+    have hunim := TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hy
+    have hunim' := TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hy'
+    obtain ⟨u, hu⟩ := (hunim'.forall_mul_eq_mul_iff_exists_units hunim).1 fun i j ↦
       FaithfulSMul.algebraMap_injective R K <| by
         rw [map_mul, map_mul, hmul i, hmul j, mul_assoc, mul_assoc,
           Algebra.commutes (y' i) (algebraMap R K (y' j))]

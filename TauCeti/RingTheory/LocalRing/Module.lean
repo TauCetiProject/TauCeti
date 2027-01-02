@@ -26,6 +26,7 @@ import TauCeti.Algebra.Module.SpanRank
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
+import TauCeti.LinearAlgebra.Unimodular.Projective
 import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Jacobson.MulOpposite
@@ -525,13 +526,8 @@ is unimodular, that is some linear functional takes the value `1` at it, exactly
 outside `𝔪 • M`. Over a ring this is `Module.isUnimodular_iff_notMem_jacobson_smul_top`. -/
 theorem isUnimodular_iff_notMem_maximalIdeal_smul_top [Module.Projective R M] {m : M} :
     IsUnimodular R m ↔ m ∉ IsLocalRing.maximalIdeal R • (⊤ : Submodule R M) := by
-  refine ⟨fun hm ↦ hm.notMem_smul_top (IsLocalRing.maximalIdeal.isMaximal R).ne_top,
-    fun hm ↦ ?_⟩
-  rw [← forall_dual_apply_mem_iff, not_forall] at hm
-  -- `φ m` is a unit `u`; rescaling `φ` by `u⁻¹` gives the value `1`.
-  obtain ⟨φ, hφ⟩ := hm
-  obtain ⟨u, hu⟩ := IsLocalRing.notMem_maximalIdeal.mp hφ
-  exact isUnimodular_iff.2 ⟨(↑u⁻¹ : R) • φ, by simp [← hu]⟩
+  simp [TauCeti.Module.isUnimodular_iff_forall_isMaximal_notMem_smul_top,
+    IsLocalRing.isMaximal_iff]
 
 end Commutative
 

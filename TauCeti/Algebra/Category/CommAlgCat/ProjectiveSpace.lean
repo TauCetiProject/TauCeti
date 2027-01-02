@@ -137,7 +137,9 @@ theorem mk_eq_mk_iff_forall_mul_eq_mul {v w : ι → A} {hv : Ideal.span (Set.ra
   constructor
   · rintro ⟨u, rfl⟩ i j; simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul]; ring
   · intro h
-    obtain ⟨u, hu⟩ := (TauCeti.forall_mul_eq_mul_iff_exists_units hv hw).mp fun i j ↦ by
+    obtain ⟨u, hu⟩ :=
+      ((TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hv).forall_mul_eq_mul_iff_exists_units
+        (TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hw)).mp fun i j ↦ by
       rw [mul_comm (w i), h j i]
     exact ⟨u, funext fun i ↦ (hu i).symm⟩
 

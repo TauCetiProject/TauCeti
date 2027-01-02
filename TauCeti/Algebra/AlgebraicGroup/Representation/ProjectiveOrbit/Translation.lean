@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 public import TauCeti.RepresentationTheory.Dual
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Translation invariance of projective orbit images
@@ -356,7 +357,8 @@ theorem range_projectiveOrbitMap_eq_of_span_basePointsRepresentation_eq
       Set.range (projectiveOrbitMap (H := H) n hn) := by
   have hgm : Module.IsUnimodular R (basePointsRepresentation M g m) :=
     (isUnimodular_basePointsRepresentation_iff g m).mpr hm
-  obtain ⟨c, rfl⟩ := (hgm.span_singleton_eq_iff n).mp hspan
+  obtain ⟨c, rfl⟩ := (TauCeti.Submodule.span_singleton_eq_iff_exists_units
+    (fun a ha ↦ hgm.smul_left_injective (ha.trans (one_smul _ _).symm)) n).mp hspan
   rw [projectiveOrbitMap_units_smul _ c hgm, range_projectiveOrbitMap_basePointsRepresentation]
 
 end Scheme

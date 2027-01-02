@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ChartFibers
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.LocalFibers
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.LocalProperties.Basic
 
 /-!
@@ -24,7 +25,7 @@ Equality of scheme morphisms is local, so the chart criterion only gives unit
 proportionality locally. The local proportionality says that all `2 × 2` minors of the
 two coordinate families vanish, which is a condition on the value algebra itself; two
 coordinate families generating the unit ideal with vanishing minors are unit multiples of
-one another (`TauCeti.forall_mul_eq_mul_iff_exists_units`). The value algebra may be
+one another (`Module.IsUnimodular.forall_mul_eq_mul_iff_exists_units`). The value algebra may be
 nonreduced, and no field hypothesis is imposed on the base ring.
 
 ## Main declarations
@@ -59,14 +60,12 @@ theorem projectiveOrbitMap_SpecMap_eq_iff_exists_units_matrixCoefficient (m : M)
       ∃ c : Aˣ, ∀ φ : Module.Dual R M,
         h (matrixCoefficient (C := H) φ m) = c * g (matrixCoefficient (C := H) φ m) := by
   have hspan {B : Type u} [CommRing B] [Algebra R B] (q : H →ₐ[R] B) :
-      Ideal.span (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) = ⊤ := by
-    have himage : (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) =
-        (q : H →+* B) '' Set.range fun φ : Module.Dual R M ↦ matrixCoefficient (C := H) φ m := by
-      rw [← Set.range_comp]
-      rfl
-    rw [himage, ← Ideal.map_span, (span_matrixCoefficient_eq_top_iff_isUnimodular m).mpr hm,
-      Ideal.map_top]
-  rw [← forall_mul_eq_mul_iff_exists_units (hspan g) (hspan h)]
+      Ideal.span (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) = ⊤ :=
+    Ideal.span_range_comp_eq_top q ((span_matrixCoefficient_eq_top_iff_isUnimodular m).mpr hm)
+  have hunim (q : H →ₐ[R] A) :
+      Module.IsUnimodular A (fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) :=
+    TauCeti.Module.isUnimodular_pi_of_span_range_eq_top (hspan q)
+  rw [← (hunim g).forall_mul_eq_mul_iff_exists_units (hunim h)]
   constructor
   · intro heq φ ψ
     rw [← sub_eq_zero]
@@ -96,7 +95,7 @@ theorem projectiveOrbitMap_SpecMap_eq_iff_exists_units_matrixCoefficient (m : M)
     rw [map_sub, map_mul, map_mul, hφ, hψ]
     ring
   · intro hminor
-    obtain ⟨c, hc⟩ := (forall_mul_eq_mul_iff_exists_units (hspan g) (hspan h)).mp hminor
+    obtain ⟨c, hc⟩ := ((hunim g).forall_mul_eq_mul_iff_exists_units (hunim h)).mp hminor
     -- A global unit restricts to every member of the trivial cover.
     let 𝒰 : (Spec (.of A)).OpenCover := Scheme.coverOfIsIso (𝟙 (Spec (.of A)))
     refine (projectiveOrbitMap_SpecMap_eq_iff_exists_affineOpenCover_unit m hm g h).mpr

@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Algebra.Module.Submodule.Union
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.StableRange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
-import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.LinearAlgebra.Unimodular.Projective
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.StableRange.Semilocal
 
@@ -128,7 +128,7 @@ theorem exists_forall_of_vecCons_mem_unimodularFrames [Finite (MaximalSpectrum R
     (fun x ↦ Submodule.smul_top_le_comap_smul_top _ _) hN
   refine ⟨v, fun i ↦ ?_⟩
   obtain ⟨g, hg⟩ := TauCeti.Module.isUnimodular_pi_iff.1
-    (TauCeti.Module.isUnimodular_pi_iff_forall_notMem_smul_top.2 fun I hI h ↦
+    (TauCeti.Module.isUnimodular_iff_forall_isMaximal_notMem_smul_top.2 fun I hI h ↦
       hv (⟨I, hI⟩, i) (Submodule.mem_comap.2 h) : Module.IsUnimodular R (P i *ᵥ v))
   refine of_vecCons_mem_unimodularFrames (hB i) (f := g ᵥ* P i) ?_ ?_
   · simp [P, vecMul_vecMul, Matrix.sub_mul, Matrix.mul_assoc, hB i]

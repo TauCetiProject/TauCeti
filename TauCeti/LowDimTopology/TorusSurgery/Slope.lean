@@ -14,7 +14,6 @@ import TauCeti.Algebra.Module.Primitive.Pi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner.Conjugation
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # The meridian stabilizer and the slope of a torus surgery
@@ -124,7 +123,7 @@ theorem mem_meridianStabilizer_iff {B : GL (Fin 3) ℤ} :
   have hB : B • (ℤ ∙ meridianVec) = ℤ ∙ ((B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec) :=
     Submodule.smul_span_singleton B meridianVec
   rw [meridianStabilizer_def, MulAction.mem_stabilizer_iff, hB, eq_comm,
-    (isPrimitive_iff_isUnimodular.mp isPrimitive_meridianVec).span_singleton_eq_iff]
+    Submodule.span_singleton_eq_span_singleton]
   -- The units of `ℤ` are `1` and `-1`.
   constructor
   · rintro ⟨ε, h⟩

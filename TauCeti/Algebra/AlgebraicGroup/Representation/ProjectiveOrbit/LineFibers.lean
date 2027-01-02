@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.C
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.LinearAlgebra.Span.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -40,7 +41,7 @@ open WithConv
 namespace TauCeti.Comodule
 
 variable {R H M A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-  [AddCommMonoid M] [Module R M] [Comodule R H M] [Module.Free R M]
+  [AddCommMonoid M] [Module R M] [Comodule R H M] [Module.Projective R M]
   [CommSemiring A] [Algebra R A]
 
 /-- Equality of translated lines is equivalent to proportionality of all matrix coefficients
@@ -51,16 +52,15 @@ theorem span_pointsAction_eq_iff_exists_units_matrixCoefficient
       ∃ c : Aˣ, ∀ φ : Module.Dual R M,
         h.ofConv (matrixCoefficient (C := H) φ m) =
           c * g.ofConv (matrixCoefficient (C := H) φ m) := by
-  have hgm : Module.IsUnimodular A (pointsAction M g (1 ⊗ₜ[R] m)) := by
-    obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp (hm.one_tmul (S := A))
-    exact Module.isUnimodular_of_apply_eq_one
-      (f := f.comp (pointsAction M g).symm.toLinearMap) (by simpa using hf)
+  have hgm : Module.IsUnimodular A (pointsAction M g (1 ⊗ₜ[R] m)) :=
+    (hm.one_tmul (S := A)).map_linearEquiv (pointsAction M g)
   have heval (a : WithConv (H →ₐ[R] A)) (φ : Module.Dual R M) :
       Module.Dual.baseChange A φ (pointsAction M a (1 ⊗ₜ[R] m)) =
         a.ofConv (matrixCoefficient (C := H) φ m) := by
     rw [← LinearEquiv.coe_toLinearMap, pointsAction_toLinearMap]
     exact baseChange_endOfPoint_one_tmul a.ofConv φ m
-  rw [hgm.span_singleton_eq_iff]
+  rw [TauCeti.Submodule.span_singleton_eq_iff_exists_units
+    fun a ha ↦ hgm.smul_left_injective (ha.trans (one_smul _ _).symm)]
   constructor
   · rintro ⟨c, hc⟩
     refine ⟨c, fun φ ↦ ?_⟩
@@ -77,7 +77,7 @@ namespace TauCeti.HopfIdeal
 universe u v w x
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
-  {M : Type w} [AddCommGroup M] [Module R M] [Comodule R H M] [Module.Free R M]
+  {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R H M] [Module.Projective R M]
 
 /-- If a closed subgroup is the stabilizer of a unimodular line, equality of left cosets
 is detected by unit proportionality of the line generator's matrix coefficients. -/
