@@ -129,4 +129,26 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [Partia
   le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one_of_singleton_stratum
     i p hp hi (fun _ hji hij ↦ le_antisymm hji hij) hs
 
+omit p [IsNoetherian R p] [IsArtinian R p] [Simple (L i)] in
+/-- Outside the strictly lower labels, the only composition factor of the proper costandard at
+`i` is its socle `L i`, which occurs once. -/
+theorem jordanHolderMultiplicity_properCostandard_of_not_lt
+    (hL : ∀ k, Simple (L k)) (hd : ∀ i j, Nonempty (L i ≅ L j) → i = j)
+    [∀ j, Injective (E j)] [LT I] [DecidableEq I]
+    (hι : ∀ i, IsEssentialMono (ι i)) {i j : I} (hj : ¬ j < i)
+    [IsNoetherian R (properCostandard ι i)] [IsArtinian R (properCostandard ι i)] :
+    jordanHolderMultiplicity R (properCostandard ι i) (L j) = if j = i then 1 else 0 := by
+  have := hL i
+  have hE (k : I) : IsInjectiveEnvelope (ι k).hom :=
+    (isInjectiveEnvelope_iff_injective_and_isEssentialMono _).mpr ⟨inferInstance, hι k⟩
+  have hp : properCostandardSubmodule ι i ≠ ⊥ := by
+    intro h
+    have := (hι i).mono
+    have := Submodule.subsingleton_iff_eq_bot.mpr h
+    exact Simple.not_isZero (L i) (Limits.IsZero.of_mono (properCostandardSocle ι i)
+      (ModuleCat.isZero_of_subsingleton (properCostandard ι i)))
+  exact (le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_ite i _ hp
+    (hE i).isEssential_range (fun k _ ↦ hL k) (fun k _ ↦ hE k)
+    (fun k _ h ↦ (hd i k h).symm)).mp le_rfl j hj
+
 end TauCeti.StratifiedAlgebras
