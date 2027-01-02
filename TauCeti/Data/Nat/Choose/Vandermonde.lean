@@ -13,6 +13,7 @@ import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Vandermonde's identity for finitely many groups
@@ -48,6 +49,8 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
 * `Finset.sum_filter_antidiagonal_choose`: Vandermonde's identity summed over pairs in
   `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`, where
   `a + b = m + n`.
+* `Nat.sum_range_choose_mul_choose_add`: Vandermonde's identity as a sum over the column index,
+  `∑ₖ C(m, k) C(n, k + r) = C(m + n, m + r)`.
 * `Nat.choose_mul_choose_le_add_choose`,
   `Nat.choose_mul_choose_add_choose_mul_choose_le_add_choose`: one term, and two distinct terms,
   of Vandermonde's identity bound `C(m + n, i + j)` from below.
@@ -221,6 +224,17 @@ theorem sum_filter_antidiagonal_choose (m n a b : ℕ) (hab : a + b = m + n) :
 end Finset
 
 namespace Nat
+
+/-- **Vandermonde's identity** for two rows of Pascal's triangle, the second one shifted by `r`:
+`∑_{k ≤ m} C(m, k) C(n, k + r) = C(m + n, m + r)`. For `r = 0` it is the symmetric form
+`∑_{k ≤ m} C(m, k) C(n, k) = C(m + n, m)`, which for `m = n` is `Nat.sum_range_choose_sq`. -/
+theorem sum_range_choose_mul_choose_add (m n r : ℕ) :
+    ∑ k ∈ Finset.range (m + 1), m.choose k * n.choose (k + r) = (m + n).choose (m + r) := by
+  have h := Finset.sum_antidiagonal_choose_mul_pow m r n (1 : ℕ)
+  simp only [one_pow, mul_one, cast_id] at h
+  rw [add_choose_eq, h]
+  exact (Finset.eventually_constant_sum
+    (fun k hk ↦ by simp [choose_eq_zero_of_lt (succ_le_iff.1 hk)]) (by omega)).symm
 
 open Polynomial in
 /-- The alternating convolution `∑_{j ≤ n} (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for
