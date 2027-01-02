@@ -81,22 +81,17 @@ theorem prod_weylGroup_apply_eq_one (hH : reductiveCommHopfAlgProperty k H) {X :
   have := DiagonalizableGroup.free_additive_of_torus_quotient π hπ rfl hT.torus
   -- It suffices that every cocharacter `ψ` kills the product.
   suffices h : ∀ ψ : X →* Multiplicative ℤ, ψ (∏ w : BialgHom.weylGroup π hπ, w.val α) = 1 by
-    refine Additive.ofMul.injective ((Free.chooseBasis ℤ (Additive X)).ext_elem fun i ↦ ?_)
+    refine Additive.ofMul.injective ((forall_dual_apply_eq_zero_iff ℤ _).mp fun φ ↦ ?_)
     simpa using congrArg Multiplicative.toAdd
-      (h (AddMonoidHom.toMultiplicativeRight
-        ((Free.chooseBasis ℤ (Additive X)).coord i).toAddMonoidHom))
+      (h (AddMonoidHom.toMultiplicativeRight φ.toAddMonoidHom))
   intro ψ
   -- The sum of the Weyl orbit of `ψ` is Weyl invariant, so it is central and kills `α`.
-  let ψ' := ∏ w : BialgHom.weylGroup π hπ, ψ.comp w.val.toMonoidHom
-  have hψ' (w) (hw : w ∈ BialgHom.weylGroup π hπ) : ψ'.comp w.toMonoidHom = ψ' := by
-    refine MonoidHom.ext fun χ ↦ ?_
-    simp only [ψ', MonoidHom.comp_apply, prod_apply]
-    exact Fintype.prod_equiv (Equiv.mulRight ⟨w, hw⟩) _ _ fun _ ↦ rfl
-  have hc := hH.isCentralPoint_cocharacter_of_forall_comp_eq π hπ hT hψ'
+  have hc := hH.isCentralPoint_cocharacter_of_forall_comp_eq π hπ hT fun _ ↦
+    DiagonalizableGroup.prod_comp_toMonoidHom_comp_eq (BialgHom.weylGroup π hπ) ψ
   rw [← BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
     BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected] at hc
   rw [map_prod]
-  simpa [ψ', DiagonalizableGroup.pairing_def, ← toAdd_prod] using hc α hα
+  simpa [DiagonalizableGroup.pairing_def, ← toAdd_prod] using hc α hα
 
 variable [CharZero k]
 

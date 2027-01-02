@@ -81,16 +81,6 @@ theorem val_characterEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
   -- the inclusion functor and the bundling of the character group.
   rfl
 
-/-- Restriction of functions to the torus is the coordinate map of `T`, followed by the inverse of
-the coordinate isomorphism of `T`. -/
-private theorem mkQuotient_apply (x : H.obj) :
-    (CommHopfAlgCat.mkQuotient H.obj T.definingIdeal).hom x =
-      T.coordinateIso.inv.hom.hom (T.coordinateMap.hom x) := by
-  have hx := congrArg (fun f ↦ f.hom.hom x) <|
-    (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
-  simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-    CommHopfAlgCat.hom_comp, BialgHom.comp_apply] using hx
-
 /-- **Restricting a character over the ground field to a split maximal torus**: the character of the
 torus obtained from a character `χ` of `G` is that of `x` exactly when the coordinate map of the
 torus sends `χ` to the monomial of `x`. -/
@@ -102,7 +92,7 @@ theorem toMul_characterEquiv_eq_groupLikeBaseChange_iff {x : ULift.{u} (Fin r) �
   have hinj : Function.Injective T.coordinateIso.inv.hom.hom :=
     (ConcreteCategory.bijective_of_isIso T.coordinateIso.inv).1
   rw [← GroupLike.val_injective.eq_iff, val_characterEquiv, val_groupLikeBaseChange,
-    BialgHom.val_mapGroupLike, mkQuotient_apply]
+    BialgHom.val_mapGroupLike, mkQuotient_apply_eq_coordinateIso_inv]
   exact ((Module.FaithfullyFlat.tensorProduct_mk_injective _).comp hinj).eq_iff.trans eq_comm
 
 /-- The multiplicative form of `T.characterEquiv`, which relabels the characters. -/
@@ -147,7 +137,8 @@ private theorem characterRestriction_one_tmul
         exact T.val_characterEquiv m.toAdd
       rw [hm, TensorProduct.tmul_smul, ← hval]
       simp [Algebra.ofId_apply]
-  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, mkQuotient_apply]
+  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply,
+    mkQuotient_apply_eq_coordinateIso_inv]
 
 /-- **The absolute roots of a chosen split maximal torus are the nontrivial adjoint weights over the
 ground field.** -/

@@ -149,6 +149,16 @@ theorem mkQuotient_comp_coordinateIso_hom (T : SplitMaximalTorus R H r) :
       ObjectProperty.homMk T.coordinateMap :=
   ObjectProperty.hom_ext _ (CommHopfAlgCat.Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom _ _)
 
+/-- Restriction of functions to the closed subgroup of the chosen torus is the coordinate map of the
+torus, followed by the inverse of the coordinate isomorphism. -/
+theorem mkQuotient_apply_eq_coordinateIso_inv (T : SplitMaximalTorus R H r) (x : H) :
+    (CommHopfAlgCat.mkQuotient H T.definingIdeal).hom x =
+      T.coordinateIso.inv.hom.hom (T.coordinateMap.hom x) := by
+  have hx := congrArg (fun f ↦ f.hom.hom x) <|
+    (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    CommHopfAlgCat.hom_comp, BialgHom.comp_apply] using hx
+
 /-- The closed subgroup defined by the chosen torus is a split torus over the base ring. -/
 theorem splitTorus_quotient (T : SplitMaximalTorus R H r) :
     splitTorusCommHopfAlgProperty R

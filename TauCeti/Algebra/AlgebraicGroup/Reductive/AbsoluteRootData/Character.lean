@@ -198,7 +198,7 @@ theorem characterWeight_injective : Function.Injective D.characterWeight :=
 
 /-- **The weight of a character over the ground field is fixed by the Galois action and killed by
 every coroot**, in every characteristic. -/
-theorem characterWeight_mem (χ : Additive (GroupLike k H.obj)) :
+theorem characterWeight_mem_invariants_inf_corootKer (χ : Additive (GroupLike k H.obj)) :
     D.characterWeight χ ∈
       (D.rootDatum.weightRepresentation D.galoisAction).invariants ⊓ D.rootDatum.corootKer := by
   refine ⟨fun σ ↦ ?_, D.geometricCharacterWeight_mem_corootKer _⟩
@@ -213,7 +213,7 @@ theorem range_characterWeight [CharZero k] :
     LinearMap.range D.characterWeight =
       (D.rootDatum.weightRepresentation D.galoisAction).invariants ⊓ D.rootDatum.corootKer := by
   refine le_antisymm (LinearMap.range_le_iff_comap.mpr <| top_unique fun χ _ ↦
-    D.characterWeight_mem χ) fun x ⟨hfix, hx⟩ ↦ ?_
+    D.characterWeight_mem_invariants_inf_corootKer χ) fun x ⟨hfix, hx⟩ ↦ ?_
   obtain ⟨χ, rfl⟩ := D.range_geometricCharacterWeight.ge hx
   obtain ⟨g, hg⟩ := (CommHopfAlgCat.exists_groupLikeBaseChange_eq_iff χ.toMul).mpr fun σ ↦ by
     have h := hfix σ
