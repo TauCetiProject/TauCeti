@@ -150,24 +150,18 @@ private theorem unitaryFrameModelEquivReal_I_smul {x : X}
 (`TauCeti.OrthonormalFrameBundle.fiberEquiv_unitaryFrameModelEquiv`). It is complex linear because
 `p` carries `J₀` to `J`. -/
 def unitaryFrameModelEquiv {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) :
-    (Fin 2 → ℂ) ≃L[ℂ] (unitaryComplexStructure hJ hJ₂).Fiber x where
-  toFun := unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p
-  map_add' := map_add _
-  map_smul' := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).toLinearMap.map_smul_of_map_I_smul
+    (Fin 2 → ℂ) ≃L[ℂ] (unitaryComplexStructure hJ hJ₂).Fiber x :=
+  (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).complexOfMapISmul
     (unitaryFrameModelEquivReal_I_smul hJ hJ₂ hJ₀ e h₀ h₂ p)
-  invFun := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).symm
-  left_inv := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).symm_apply_apply
-  right_inv := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).apply_symm_apply
-  continuous_toFun := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).continuous
-  continuous_invFun := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).symm.continuous
 
 /-- The unitary frame `p` sends `z` to the vector `p (z₀ e₀ + z₁ e₂)` of `E`. -/
 @[simp]
 theorem fiberEquiv_unitaryFrameModelEquiv {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x)
     (z : Fin 2 → ℂ) :
     (unitaryComplexStructure hJ hJ₂).fiberEquiv x (unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p z) =
-      p.val.frame ((e.complexCoords 2).symm z) :=
-  fiberEquiv_unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p z
+      p.val.frame ((e.complexCoords 2).symm z) := by
+  rw [unitaryFrameModelEquiv, ContinuousLinearEquiv.complexOfMapISmul_apply,
+    fiberEquiv_unitaryFrameModelEquivReal]
 
 /-- **Equivariance of the complex coordinates.** The frame `p • g` sends `z` where `p` sends
 the unitary matrix of `g` applied to `z`. -/
