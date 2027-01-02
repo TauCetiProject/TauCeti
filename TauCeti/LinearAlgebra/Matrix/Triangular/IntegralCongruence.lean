@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.LinearAlgebra.Matrix.Integer
 import Mathlib.Order.Extension.Linear
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.LU
+import TauCeti.Order.WellFounded.Injective
 
 /-!
 # Rigidity of triangular factors of a symmetric matrix
@@ -47,36 +49,18 @@ symmetric, then each row of `M` is the multiple of the row of `N` by the diagona
 theorem eq_diagonal_mul_of_isSymm_transpose_mul {R : Type*} [CommRing R] [PartialOrder n]
     {N M : Matrix n n R} (hN : ∀ i j, ¬ j ≤ i → N i j = 0) (hN₁ : ∀ i, N i i = 1)
     (hM : ∀ i j, ¬ j ≤ i → M i j = 0) (h : (Nᵀ * M).IsSymm) : M = diagonal M.diag * N := by
-  have hdet : IsUnit N.det := by
-    simp [det_eq_prod_diag_of_apply_eq_zero_of_not_le hN, hN₁]
-  let := N.invertibleOfIsUnitDet hdet
+  -- LinearExtension and OrderDual keep the carrier. In the reversed extension
+  -- N and M are upper triangular, so the transposed first factor is lower triangular.
   let b : n → (LinearExtension n)ᵒᵈ := fun i ↦ OrderDual.toDual (toLinearExtension i)
   have tri {Y : Matrix n n R} (hY : ∀ i j, ¬ j ≤ i → Y i j = 0) : Y.BlockTriangular b :=
     fun i j hij ↦ hY i j fun hji ↦
       (toLinearExtension.monotone hji).not_gt (OrderDual.toDual_lt_toDual.mp hij)
-  -- The quotient `Z` is both triangular and symmetric, hence diagonal.
-  let Z := M * N⁻¹
-  have hZ : Z.BlockTriangular b :=
-    (tri hM).mul (blockTriangular_inv_of_blockTriangular (tri hN))
-  have hZN : Z * N = M := by simp [Z, Matrix.mul_assoc]
-  have hsymm : Zᵀ = Z := by
-    have h₁ : Nᵀ * (Z * N) = Nᵀ * (Zᵀ * N) := by
-      rw [hZN, ← Matrix.mul_assoc, ← transpose_mul, hZN, ← h.eq, transpose_mul, transpose_transpose]
-    have h₂ := congrArg (fun Y ↦ (N⁻¹)ᵀ * Y * N⁻¹) h₁
-    simpa [← Matrix.mul_assoc, ← transpose_mul] using h₂.symm
-  have hdiag : Z = diagonal Z.diag := by
-    ext i j
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    rw [diagonal_apply_ne _ hij]
-    have hb : b i ≠ b j := fun e ↦ hij (OrderDual.toDual.injective e)
-    obtain hlt | hlt := hb.lt_or_gt
-    · rw [← hsymm, transpose_apply, hZ hlt]
-    · exact hZ hlt
-  have hMZ : M.diag = Z.diag := by
-    ext i
-    rw [diag_apply, ← hZN, hdiag, diagonal_mul, hN₁, mul_one, diag_diagonal]
-  rw [hMZ, ← hdiag, hZN]
+  let : Fintype (LinearExtension n)ᵒᵈ := inferInstanceAs (Fintype n)
+  let : DecidableEq (LinearExtension n)ᵒᵈ := inferInstanceAs (DecidableEq n)
+  have hlu : IsLU (m := (LinearExtension n)ᵒᵈ) (Nᵀ * M) Nᵀ M :=
+    ⟨fun _ _ hij ↦ tri hN (OrderDual.toDual_lt_toDual.mp hij), hN₁, tri hM, rfl⟩
+  have he : M = diagonal M.diag * Nᵀᵀ := hlu.right_eq_diagonal_mul_transpose h
+  rwa [transpose_transpose] at he
 
 variable {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
 
@@ -170,15 +154,9 @@ theorem eq_of_transpose_mul_diagonal_mul_eq [PartialOrder n] {N N' : Matrix n n 
     rw [hrow, hN'₁, mul_one] at this
     exact (hσ k).1.ne_zero this
   have hσ₁ : σ = 1 := by
-    have hpow (m : ℕ) (k : n) : k ≤ (σ ^ m) k := by
-      induction m with
-      | zero => simp
-      | succ m ih => exact ih.trans (by rw [pow_succ', Equiv.Perm.mul_apply]; exact hle _)
-    ext k
-    refine le_antisymm ?_ (hle k)
-    have := hpow (orderOf σ - 1) (σ k)
-    rwa [← Equiv.Perm.mul_apply, ← pow_succ, Nat.sub_add_cancel (orderOf_pos σ),
-      pow_orderOf_eq_one] at this
+    have he : (σ : n → n) = id :=
+      Function.Injective.eq_id_of_le_id (α := nᵒᵈ) σ.injective hle
+    exact Equiv.ext fun i ↦ congrFun he i
   subst hσ₁
   have hX₁ : X = 1 := by
     ext i j

@@ -160,9 +160,12 @@ private theorem standardMatrix_eq [Fintype I] [DecidableEq I] (h : IsStandardlyS
       diagonal (standardMatrix D R).diag * (costandardMatrix D ι).map (Int.cast : ℤ → ℚ) := by
   refine eq_diagonal_mul_of_isSymm_transpose_mul (fun i j hij ↦ ?_) (fun i ↦ ?_)
     (fun i j hij ↦ ?_) ?_
-  · simp [costandardMatrix, jordanHolderMultiplicity_properCostandard_of_not_lt hι
+  · simp [costandardMatrix,
+      jordanHolderMultiplicity_properCostandard_of_not_lt D.simple D.distinct hι
       (fun h ↦ hij h.le), show j ≠ i from fun h ↦ hij h.le]
-  · simp [costandardMatrix, jordanHolderMultiplicity_properCostandard_of_not_lt hι (lt_irrefl i)]
+  · simp [costandardMatrix,
+      jordanHolderMultiplicity_properCostandard_of_not_lt D.simple D.distinct hι
+        (lt_irrefl i)]
   · have : jordanHolderMultiplicity A (standardQuotient D.P i) (D.L j) = 0 := by
       by_contra hne
       exact hij (le_of_jordanHolderMultiplicity_standardQuotient_ne_zero D i hne)
@@ -177,10 +180,10 @@ include hι in
 the composition factors of the proper costandard at `j`, all repeated by the multiplicity of the
 head `L j` in the standard. -/
 theorem IsStandardlyStratified.jordanHolderMultiplicity_standardQuotient_eq_mul [PartialOrder I]
-    [∀ j, IsNoetherian A (standardQuotient D.P j)] [∀ j, IsArtinian A (standardQuotient D.P j)]
-    [∀ j, IsNoetherian A (properCostandard ι j)] [∀ j, IsArtinian A (properCostandard ι j)]
     (h : IsStandardlyStratified D)
-    (hs : ∀ i j, Module.length R (D.P i ⟶ D.P j) = Module.length R (D.P j ⟶ D.P i)) (j k : I) :
+    (hs : ∀ i j, Module.length R (D.P i ⟶ D.P j) = Module.length R (D.P j ⟶ D.P i)) (j : I)
+    [IsNoetherian A (standardQuotient D.P j)] [IsArtinian A (standardQuotient D.P j)]
+    [IsNoetherian A (properCostandard ι j)] [IsArtinian A (properCostandard ι j)] (k : I) :
     jordanHolderMultiplicity A (standardQuotient D.P j) (D.L k) =
       jordanHolderMultiplicity A (standardQuotient D.P j) (D.L j) *
         jordanHolderMultiplicity A (properCostandard ι j) (D.L k) := by
@@ -188,6 +191,10 @@ theorem IsStandardlyStratified.jordanHolderMultiplicity_standardQuotient_eq_mul 
   have := IsArtinianRing.of_finite R A
   let := D.finite
   let := Fintype.ofFinite I
+  have hf (l : I) := isFiniteLength_iff_isNoetherian_isArtinian.mp
+    (isFiniteLength_properCostandard R ι l ((ModuleCat.isEssentialMono_iff _).mp (hι l)).2)
+  have := fun l ↦ (hf l).1
+  have := fun l ↦ (hf l).2
   have hj := weight_pos (D := D) R j
   have e := congrFun₂ (standardMatrix_eq R hι h hs) j k
   simp only [standardMatrix, costandardMatrix, diagonal_mul, diag_apply, of_apply, map_apply,
@@ -214,9 +221,12 @@ private theorem exists_factorization [PartialOrder I] [Fintype I] [DecidableEq I
   have := fun j ↦ (hf j).2
   refine ⟨costandardMatrix D ι, (standardMatrix D R).diag, fun i j hij ↦ ?_, fun i ↦ ?_,
     fun i ↦ ?_, ?_, fun s hN j ↦ ?_⟩
-  · simp [costandardMatrix, jordanHolderMultiplicity_properCostandard_of_not_lt hι
+  · simp [costandardMatrix,
+      jordanHolderMultiplicity_properCostandard_of_not_lt D.simple D.distinct hι
       (fun h ↦ hij h.le), show j ≠ i from fun h ↦ hij h.le]
-  · simp [costandardMatrix, jordanHolderMultiplicity_properCostandard_of_not_lt hι (lt_irrefl i)]
+  · simp [costandardMatrix,
+      jordanHolderMultiplicity_properCostandard_of_not_lt D.simple D.distinct hι
+        (lt_irrefl i)]
   · refine div_pos (Nat.cast_pos.mpr ?_) (weight_pos R i)
     rw [jordanHolderMultiplicity_standardQuotient D i le_rfl]
     exact Nat.succ_pos _

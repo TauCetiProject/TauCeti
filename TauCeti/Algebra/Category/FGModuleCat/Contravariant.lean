@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.FGModuleCat.CompositionFactors
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
-import Mathlib.Algebra.Category.FGModuleCat.Abelian
 import TauCeti.Algebra.Category.FGModuleCat.Essential
+import TauCeti.Algebra.Category.FGModuleCat.Quotient
 import TauCeti.Algebra.Category.FGModuleCat.Simple
+import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Module.ProjectiveCover.Reciprocity
 import TauCeti.CategoryTheory.Simple.Opposite
 
@@ -28,8 +28,8 @@ projective covers of `S` and `T` in the two directions.
 
 ## Main results
 
-* `TauCeti.jordanHolderMultiplicity_obj_op`: contravariant equivalences preserve Jordan–Hölder
-  multiplicities.
+* `CategoryTheory.Functor.jordanHolderMultiplicity_obj_op`: contravariant equivalences preserve
+  Jordan–Hölder multiplicities.
 * `TauCeti.IsProjectiveCover.length_linearMap_comm_of_contravariant`: symmetry of Hom lengths
   between projective covers of simple modules fixed by a contravariant autoequivalence.
 -/
@@ -46,7 +46,8 @@ variable {A : Type u} [Ring A] [IsArtinianRing A] {B : Type u'} [Ring B] [IsArti
 
 /-- A contravariant equivalence between categories of finitely generated modules over Artinian
 rings preserves Jordan–Hölder multiplicities. -/
-theorem jordanHolderMultiplicity_obj_op
+@[simp]
+theorem _root_.CategoryTheory.Functor.jordanHolderMultiplicity_obj_op
     (F : (FGModuleCat.{v} A)ᵒᵖ ⥤ FGModuleCat.{v'} B) [F.IsEquivalence]
     (X S : FGModuleCat.{v} A) :
     jordanHolderMultiplicity B (F.obj (op X)) (F.obj (op S)) = jordanHolderMultiplicity A X S := by
@@ -62,20 +63,13 @@ theorem jordanHolderMultiplicity_obj_op
       jordanHolderMultiplicity A M S) ?_ ?_ hX
   · intro M _ _ _ _
     have hM : Limits.IsZero (FGModuleCat.of A M) :=
-      Limits.IsZero.of_full_of_faithful_of_isZero (ModuleCat.isFG A).ι _
-        (ModuleCat.isZero_of_subsingleton (ModuleCat.of A M))
-    have := ModuleCat.subsingleton_of_isZero
-      ((ModuleCat.isFG B).ι.map_isZero (F.map_isZero hM.op))
-    have : Subsingleton (F.obj (op (FGModuleCat.of A M))) := this
+      FGModuleCat.isZero_iff_subsingleton.mpr inferInstance
+    have := FGModuleCat.isZero_iff_subsingleton.mp (F.map_isZero hM.op)
     rw [jordanHolderMultiplicity_eq_zero_of_subsingleton,
       jordanHolderMultiplicity_eq_zero_of_subsingleton]
   · intro M _ _ N _ _ ih _
-    let C : ShortComplex (FGModuleCat.{v} A) :=
-      .mk (FGModuleCat.ofHom N.subtype) (FGModuleCat.ofHom N.mkQ) (by ext; simp)
-    have hC : C.ShortExact := by
-      rw [← shortExact_map_isFG_ι_iff]
-      exact ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ N)
-        N.injective_subtype N.mkQ_surjective
+    let C := FGModuleCat.quotientShortComplex (FGModuleCat.of A M) N
+    have hC := FGModuleCat.shortExact_quotientShortComplex (FGModuleCat.of A M) N
     have hF := hC.op.map_of_exact F
     have quotient : jordanHolderMultiplicity B (F.obj (op C.X₃)) (F.obj (op S)) =
         jordanHolderMultiplicity A C.X₃ S := by
@@ -118,7 +112,7 @@ theorem IsProjectiveCover.length_linearMap_comm_of_contravariant (R : Type*) [Co
         (FGModuleCat.isEssentialMono_hom_iff _).mpr ((isEssentialMono_of_isIso b.inv).comp hqF)⟩
   have hm : jordanHolderMultiplicity A (F.obj (op Q)) S = jordanHolderMultiplicity A Q S :=
     (jordanHolderMultiplicity_congr (FGModuleCat.isoToLinearEquiv a).symm).trans
-      (jordanHolderMultiplicity_obj_op F Q S)
+      (F.jordanHolderMultiplicity_obj_op Q S)
   rw [hp.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end,
     hq.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end, ← hm]
   exact hp.jordanHolderMultiplicity_mul_length_end_eq R he

@@ -53,8 +53,8 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w
 
-variable (R : Type*) [CommRing R] [IsArtinianRing R] {A : Type u} [Ring A] [Algebra R A]
-  [Module.Finite R A] [Small.{v} A] {I : Type w} {D : LabelledCovers.{u, v} A I}
+variable (R : Type*) [CommRing R] {A : Type u} [Ring A] [Algebra R A]
+  [Small.{v} A] {I : Type w} {D : LabelledCovers.{u, v} A I}
   (F : (FGModuleCat.{v} A)ᵒᵖ ⥤ FGModuleCat.{v} A) [F.IsEquivalence]
   (hF : ∀ i, Nonempty (F.obj (op (FGModuleCat.of A (D.L i))) ≅ FGModuleCat.of A (D.L i)))
 
@@ -62,22 +62,25 @@ include R hF
 
 open scoped ModuleCat.Algebra in
 /-- A duality fixing the simples makes Hom lengths between the covering projectives symmetric. -/
-theorem length_hom_eq_of_duality (i j : I) :
+theorem length_hom_eq_of_duality [IsArtinianRing A] (i j : I) :
     Module.length R (D.P i ⟶ D.P j) = Module.length R (D.P j ⟶ D.P i) := by
-  have := IsArtinianRing.of_finite R A
   rw [(ModuleCat.homLinearEquiv (S := R) (M := D.P i) (N := D.P j)).length_eq,
     (ModuleCat.homLinearEquiv (S := R) (M := D.P j) (N := D.P i)).length_eq]
   exact IsProjectiveCover.length_linearMap_comm_of_contravariant R F
     (p := FGModuleCat.ofHom (D.projection i).hom) (q := FGModuleCat.ofHom (D.projection j).hom)
     (D.cover i) (D.cover j) (hF i).some (hF j).some
 
+variable [IsArtinianRing R] [Module.Finite R A]
+
 /-- **Duality rigidity for labelled standards.** If a contravariant autoequivalence of the
 finitely generated modules over an Artin algebra fixes every simple, then any two partial orders
 making the algebra standardly stratified have isomorphic standards at each label. -/
 theorem nonempty_iso_standardQuotient_of_duality (r s : PartialOrder I)
     (hr : letI := r; IsStandardlyStratified D) (hs : letI := s; IsStandardlyStratified D) (i : I) :
-    Nonempty ((letI := r; standardQuotient D.P i) ≅ (letI := s; standardQuotient D.P i)) :=
-  nonempty_iso_standardQuotient_of_length_hom_eq R r s hr hs (length_hom_eq_of_duality R F hF) i
+    Nonempty ((letI := r; standardQuotient D.P i) ≅ (letI := s; standardQuotient D.P i)) := by
+  have := IsArtinianRing.of_finite R A
+  exact nonempty_iso_standardQuotient_of_length_hom_eq R r s hr hs
+    (length_hom_eq_of_duality R F hF) i
 
 variable {E : I → ModuleCat.{v} A} {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
   (hι : ∀ i, IsEssentialMono (ι i)) (r s : PartialOrder I)
@@ -89,8 +92,9 @@ include hι hr hs
 an Artin algebra fixes every simple, then any two partial orders making the algebra standardly
 stratified have the same essential order. -/
 theorem essentialOrder_eq_of_duality :
-    essentialOrder (r := r) hι = essentialOrder (r := s) hι :=
-  essentialOrder_eq_of_length_hom_eq R hι r s hr hs (length_hom_eq_of_duality R F hF)
+    essentialOrder (r := r) hι = essentialOrder (r := s) hι := by
+  have := IsArtinianRing.of_finite R A
+  exact essentialOrder_eq_of_length_hom_eq R hι r s hr hs (length_hom_eq_of_duality R F hF)
 
 /-- **Duality rigidity for proper costandards.** Under a duality fixing the simples, any two
 partial orders making an Artin algebra standardly stratified have the same proper costandards, as

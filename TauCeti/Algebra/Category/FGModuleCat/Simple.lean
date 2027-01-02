@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Zero
 
 /-!
 # Simple finitely generated modules
@@ -33,17 +34,13 @@ theorem simple_iff_isSimpleModule {R : Type u} [Ring R] (X : FGModuleCat.{v} R) 
   · intro hX
     rw [isSimpleModule_iff_toSpanSingleton_surjective]
     refine ⟨not_subsingleton_iff_nontrivial.mp fun h ↦ Simple.not_isZero X
-      (Limits.IsZero.of_full_of_faithful_of_isZero F X
-        (ModuleCat.isZero_of_subsingleton X.obj)), fun x hx ↦ ?_⟩
-    -- The cyclic submodule of `x` is a nonzero finitely generated subobject.
+      (isZero_iff_subsingleton.mpr h), fun x hx ↦ ?_⟩
     let N := Submodule.span R {x}
-    let i : FGModuleCat.of R N ⟶ X := FGModuleCat.ofHom N.subtype
-    have : Mono i := F.mono_of_mono_map ((ModuleCat.mono_iff_injective _).mpr N.injective_subtype)
-    have hi : i ≠ 0 := fun h ↦ hx <| congrArg
-      (fun f : FGModuleCat.of R N ⟶ X ↦ f.hom.hom ⟨x, Submodule.mem_span_singleton_self x⟩) h
+    let i : FGModuleCat.of R N ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom N.subtype)
+    have : Mono i := (mono_iff_injective i).mpr N.injective_subtype
+    have hi : i ≠ 0 := mt (X.span_singleton_subtype_eq_zero_iff x).mp hx
     have := isIso_of_mono_of_ne_zero hi
-    have hN : Function.Surjective N.subtype :=
-      (ModuleCat.epi_iff_surjective (F.map i)).mp inferInstance
+    have hN : Function.Surjective N.subtype := (epi_iff_surjective i).mp inferInstance
     intro y
     obtain ⟨⟨z, hz⟩, rfl⟩ := hN y
     exact Submodule.mem_span_singleton.mp hz

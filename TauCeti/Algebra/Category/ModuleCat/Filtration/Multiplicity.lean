@@ -16,6 +16,10 @@ import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 Composition multiplicities add along a finite flag of a module of finite length. For a
 flag with factors in a labelled family `Θ` this gives
 `[X : S] = ∑ j, (X : Θ j) [Θ j : S]`, where `(X : Θ j)` counts the factors labelled `j`.
+
+The two multiplicity proofs adapt the finite-flag arguments in `FiniteFlag/HomMultiplicity.lean`,
+specifically `rank_hom_eq_sum_of_factors`, `FiniteFlag.IsLabeling.rank_hom_eq_sum` and
+`hasFiniteFlag.finrank_hom_eq_sum`.
 -/
 
 public section
