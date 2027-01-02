@@ -16,14 +16,14 @@ import TauCeti.Probability.Process.LocalProperty.Path
 /-!
 # Scalar tests for vector-valued local martingales
 
-Let `N` be an adapted process with càdlàg paths and values in a Banach space, whose images under a
-family of continuous linear functionals separating the points of the space are local martingales.
-This does not make `N` a local martingale without a bound on `N` itself, since each functional comes
-with its own localizing sequence. It does if the running supremum of the norm of `N` is locally
-integrable. Take a localizing sequence `τ n` for the supremum and the processes
-`stopIndicator (τ n) N`, which are stopped at `τ n` and set to zero where `τ n = ⊥`: all their
-images are dominated local martingales, hence martingales. The functionals may be linear over `ℝ`
-or `ℂ`.
+Fix a filtration on which the measure is σ-finite. Let `N` be an adapted process with càdlàg paths
+and values in a Banach space, whose images under a family of continuous linear functionals
+separating the points of the space are local martingales. This does not make `N` a local martingale
+without a bound on `N` itself, since each functional comes with its own localizing sequence. It does
+if the running supremum of the norm of `N` is locally integrable. Take a localizing sequence `τ n`
+for the supremum and the processes `stopIndicator (τ n) N`, which are stopped at `τ n` and set to
+zero where `τ n = ⊥`: all their images are dominated local martingales, hence martingales. The
+functionals may be linear over `ℝ` or `ℂ`.
 
 The counterpart for martingales is
 `MeasureTheory.StronglyAdapted.martingale_of_separating_tests`.
@@ -56,10 +56,11 @@ variable {ι Ω E 𝕜 : Type*} [RCLike 𝕜] [LinearOrder ι] [OrderBot ι] [To
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
   {N : ι → Ω → E}
 
-/-- **Scalar tests detect local martingales with locally integrable supremum.** Let `N` be a
-strongly adapted process with càdlàg paths and values in a Banach space, whose running supremum is
-locally integrable. If its images under all members of a family of continuous linear functionals
-separating the points are local martingales, then `N` is a local martingale. -/
+/-- **Scalar tests detect local martingales with locally integrable supremum.** For a filtration on
+which the measure is σ-finite, let `N` be a strongly adapted process with càdlàg paths and values in
+a Banach space, whose running supremum is locally integrable. If its images under all members of a
+family of continuous linear functionals separating the points are local martingales, then `N` is a
+local martingale. -/
 theorem isLocalMartingale_of_separating_tests (hN : StronglyAdapted 𝓕 N)
     (hNc : ∀ ω, IsCadlag (N · ω)) (hsup : HasLocallyIntegrableSup N 𝓕 P)
     {Y : Set (StrongDual 𝕜 E)} (hY : ∀ x : E, (∀ φ ∈ Y, φ x = 0) → x = 0)

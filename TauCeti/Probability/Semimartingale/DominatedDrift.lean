@@ -21,14 +21,14 @@ import TauCeti.Probability.Semimartingale.Stability
 /-!
 # Special semimartingales from a dominated drift in a Hilbert space
 
-Let `X` be a strongly adapted process with càdlàg paths and values in a Hilbert space `H`, whose
-coordinates `⟪h, X⟫`, `‖h‖ ≤ 1`, have compensators, the increments of which are almost surely
-bounded above by those of one process `B` of locally integrable variation. Then the compensators of
-the coordinates in a Hilbert basis of the closed span of the range of `X` are almost surely the
-coordinates of one `H`-valued process `A`, whose increments are almost surely bounded by those of
-`B`. If the running supremum of `X - X ⊥` is locally integrable, then `X - X ⊥ - A` is a local
-martingale, so `X` is a special semimartingale. The space `H` need not be separable, since the range
-of `X` is.
+Fix a complete filtration on which the measure is σ-finite. Let `X` be a strongly adapted process
+with càdlàg paths and values in a Hilbert space `H`, whose coordinates `⟪h, X⟫`, `‖h‖ ≤ 1`, have
+compensators, the increments of which are almost surely bounded above by those of one process `B` of
+locally integrable variation. Then the compensators of the coordinates in a Hilbert basis of the
+closed span of the range of `X` are almost surely the coordinates of one `H`-valued process `A`,
+whose increments are almost surely bounded by those of `B`. If the running supremum of `X - X ⊥` is
+locally integrable, then `X - X ⊥ - A` is a local martingale, so `X` is a special semimartingale.
+The space `H` need not be separable, since the range of `X` is.
 
 No bound on a sum over the basis is needed: the domination of the drift of every unit vector
 controls the norm of the drift.
@@ -94,11 +94,11 @@ private theorem ae_sum_mul_sub_le (hb : Orthonormal ℝ b)
   filter_upwards [hdom _ hv _ hsum] with ω hω s t hst
   simpa [mul_sub, Finset.sum_sub_distrib] using hω s t hst
 
-/-- **The drifts of the coordinates are dominated in `ℓ²`.** Let `b` be a countable orthonormal
-family and `c i` compensators of the coordinates `⟪b i, X⟫`. Suppose that the increments of every
-compensator of every coordinate `⟪h, X⟫`, `‖h‖ ≤ 1`, are almost surely bounded above by those of
-`B`. Then almost surely `‖∑ i ∈ J, (c i t - c i s) • b i‖ ≤ B t - B s` for all finite `J` and all
-`s ≤ t`. -/
+/-- **The drifts of the coordinates are dominated in `ℓ²`.** For a filtration on which the measure
+is σ-finite, let `b` be a countable orthonormal family and `c i` compensators of the coordinates
+`⟪b i, X⟫`. Suppose that the increments of every compensator of every coordinate `⟪h, X⟫`,
+`‖h‖ ≤ 1`, are almost surely bounded above by those of `B`. Then almost surely
+`‖∑ i ∈ J, (c i t - c i s) • b i‖ ≤ B t - B s` for all finite `J` and all `s ≤ t`. -/
 theorem ae_norm_sum_le_of_dominated_compensator [Countable w] (hb : Orthonormal ℝ b)
     (hc : ∀ i, IsPredictableCompensator (fun t ω ↦ ⟪b i, X t ω⟫_ℝ) (c i) 𝓕 P)
     (hdom : ∀ h : H, ‖h‖ ≤ 1 → ∀ C : ι → Ω → ℝ,
@@ -209,12 +209,13 @@ private theorem exists_isSemimartingaleDecomposition_of_separableSpace [Separabl
   filter_upwards [hB'B] with ω hω s t hst
   simpa only [hω] using hAB s t ω hst
 
-/-- Let `X` be a strongly adapted process with càdlàg paths in a Hilbert space, such that the
-running supremum of `X - X ⊥` is locally integrable, and let `B` be a process of locally integrable
-variation. Suppose that every coordinate `⟪h, X⟫`, `‖h‖ ≤ 1`, has a compensator, and that the
-increments of each of its compensators are almost surely bounded above by those of `B`. Then `X` has
-a semimartingale decomposition whose finite variation part has locally integrable variation and,
-almost surely, increments of norm at most those of `B`. -/
+/-- For a complete filtration on which the measure is σ-finite, let `X` be a strongly adapted
+process with càdlàg paths in a Hilbert space, such that the running supremum of `X - X ⊥` is locally
+integrable, and let `B` be a process of locally integrable variation. Suppose that every coordinate
+`⟪h, X⟫`, `‖h‖ ≤ 1`, has a compensator, and that the increments of each of its compensators are
+almost surely bounded above by those of `B`. Then `X` has a semimartingale decomposition whose
+finite variation part has locally integrable variation and, almost surely, increments of norm at
+most those of `B`. -/
 theorem exists_isSemimartingaleDecomposition_of_dominated_compensator (hX : StronglyAdapted 𝓕 X)
     (hXc : ∀ ω, IsCadlag (X · ω)) (hXsup : HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) 𝓕 P)
     (hBint : HasLocallyIntegrableVariation B 𝓕 P)
@@ -231,15 +232,17 @@ theorem exists_isSemimartingaleDecomposition_of_dominated_compensator (hX : Stro
     (Submodule.span ℝ (Set.range (Function.uncurry X))).topologicalClosure
   have hXK (t : ι) (ω : Ω) : X t ω ∈ K :=
     Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(t, ω), rfl⟩)
-  have hK : IsSeparable (K : Set H) :=
-    (hX.isStronglyProgressive_of_isRightContinuous
+  have hK : IsSeparable (K : Set H) := by
+    rw [Submodule.topologicalClosure_coe]
+    exact (hX.isStronglyProgressive_of_isRightContinuous
       fun ω ↦ (hXc ω).isRightContinuous).stronglyMeasurable_uncurry.isSeparable_range.span.closure
   have : SeparableSpace K := hK.separableSpace
   have : CompleteSpace K :=
     (Submodule.isClosed_topologicalClosure _).completeSpace_coe
   set Y : ι → Ω → K := fun t ω ↦ K.orthogonalProjectionOnto (X t ω)
-  have hY (t : ι) (ω : Ω) : (Y t ω : H) = X t ω :=
-    Submodule.starProjection_eq_self_iff.2 (hXK t ω)
+  have hY (t : ι) (ω : Ω) : (Y t ω : H) = X t ω := by
+    rw [Submodule.coe_orthogonalProjectionOnto_apply]
+    exact Submodule.starProjection_eq_self_iff.2 (hXK t ω)
   have hinner (h : K) : (fun t ω ↦ ⟪h, Y t ω⟫_ℝ) = fun t ω ↦ ⟪(h : H), X t ω⟫_ℝ := by
     ext t ω
     rw [Submodule.coe_inner, hY]
@@ -247,16 +250,19 @@ theorem exists_isSemimartingaleDecomposition_of_dominated_compensator (hX : Stro
     (X := Y) (B := B) (P := P) (𝓕 := 𝓕)
     (fun t ↦ K.orthogonalProjectionOnto.continuous.comp_stronglyMeasurable (hX t))
     (fun ω ↦ (hXc ω).continuous_comp K.orthogonalProjectionOnto.continuous)
-    (hXsup.of_eNorm_eq fun t ω ↦ congrArg₂ (fun x y : H ↦ ‖x - y‖ₑ) (hY t ω) (hY ⊥ ω))
-    hBint (fun h hh ↦ hinner h ▸ hcomp h hh) (fun h hh ↦ hinner h ▸ hdom h hh)
+    (hXsup.of_eNorm_eq fun t ω ↦ eNorm_eq_iff_norm_eq.2 <| by
+      simp only [Pi.sub_apply, ← Submodule.norm_coe, Submodule.coe_sub, hY])
+    hBint (fun h hh ↦ hinner h ▸ hcomp h ((Submodule.norm_coe h).trans_le hh))
+    (fun h hh ↦ hinner h ▸ hdom h ((Submodule.norm_coe h).trans_le hh))
   have h := hMA.continuousLinearMap_comp K.subtypeL
   simp only [Submodule.subtypeL_apply, hY] at h
-  exact ⟨_, _, h, hA.continuousLinearMap_comp K.subtypeL, hAB⟩
+  refine ⟨_, _, h, hA.continuousLinearMap_comp K.subtypeL, ?_⟩
+  simpa only [← Submodule.coe_sub, Submodule.norm_coe] using hAB
 
-/-- A strongly adapted process with càdlàg paths in a Hilbert space is a special
-semimartingale if the running supremum of `X - X ⊥` is locally integrable and the compensators of
-its coordinates `⟪h, X⟫`, `‖h‖ ≤ 1`, exist and have increments dominated by those of one process
-`B` of locally integrable variation. -/
+/-- For a complete filtration on which the measure is σ-finite, a strongly adapted process `X` with
+càdlàg paths in a Hilbert space is a special semimartingale if the running supremum of `X - X ⊥` is
+locally integrable and the compensators of its coordinates `⟪h, X⟫`, `‖h‖ ≤ 1`, exist and have
+increments dominated by those of one process `B` of locally integrable variation. -/
 theorem isSpecialSemimartingale_of_dominated_compensator (hX : StronglyAdapted 𝓕 X)
     (hXc : ∀ ω, IsCadlag (X · ω)) (hXsup : HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) 𝓕 P)
     (hBint : HasLocallyIntegrableVariation B 𝓕 P)

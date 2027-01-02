@@ -15,9 +15,10 @@ import TauCeti.Probability.Process.SupremumProcess
 /-!
 # Quasimartingales have locally integrable supremum
 
-Let `X` be a quasimartingale with càdlàg paths and let the level time `τ n` be the infimum of the
-times at which the norm of `X` exceeds `n`, equal to `⊤` if there is no such time. Then `‖X‖` is at
-most `n` strictly before `τ n`, and the value of `X` at `τ n`, cut off at `t`, is integrable
+Fix a right-continuous filtration and a measure σ-finite on the initial σ-algebra. Let `X` be a
+quasimartingale with càdlàg paths and let the level time `τ n` be the infimum of the times at which
+the norm of `X` exceeds `n`, equal to `⊤` if there is no such time. Then `‖X‖` is at most `n`
+strictly before `τ n`, and the value of `X` at `τ n`, cut off at `t`, is integrable
 (`MeasureTheory.StronglyAdapted.ae_iSup_eNorm_stoppedProcess_le_and_lintegral_le`). So the running
 supremum of `X` is locally integrable, although the size of the jump at the level time is not
 controlled by `n`.
@@ -67,11 +68,9 @@ theorem hasLocallyIntegrableSup (hX : IsQuasimartingale 𝓕 X P) (hXc : ∀ ω,
   -- The initial spanning sets of the measure make the deterministic level integrable.
   set A : ℕ → Set Ω := spanningSets (P.trim (𝓕.le ⊥))
   have hA (k : ℕ) : MeasurableSet[𝓕 ⊥] (A k) := measurableSet_spanningSets _ k
-  have hAfin (k : ℕ) : P (A k) < ∞ :=
-    (trim_measurableSet_eq (𝓕.le ⊥) (hA k)).symm.trans_lt (measure_spanningSets_lt_top _ k)
+  have hAfin (k : ℕ) : P (A k) < ∞ := measure_spanningSets_trim_lt_top (𝓕.le ⊥) P k
   refine hasLocallyIntegrableSup_iff.2 <| hτ.locally_of_indicator hA (monotone_spanningSets _)
-    (.of_forall fun ω ↦ (eventually_ge_atTop _).mono fun k hk ↦
-      monotone_spanningSets _ hk (mem_spanningSetsIndex _ ω)) fun n ↦ ?_
+    (.of_forall (eventually_mem_spanningSets _)) fun n ↦ ?_
   set τ : Ω → WithTop ι := fun ω ↦ Function.hittingAfter (fun t ↦ ‖X t ω‖) (Ioi (n : ℝ)) ⊥
   have hrc (ω : Ω) : IsRightContinuous (X · ω) := (hXc ω).isRightContinuous
   have hZ : StronglyAdapted 𝓕 (stopIndicator τ X) :=
