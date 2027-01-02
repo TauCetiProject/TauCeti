@@ -10,7 +10,6 @@ public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Martingale.ClassD
 import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Process.IntegrableSup.Localization
-import TauCeti.Probability.Process.SupremumProcess
 
 /-!
 # Local martingales have locally integrable supremum
@@ -77,20 +76,10 @@ private lemma submartingale_criterion {X : ι → Ω → ℝ} (hX : Submartingal
     StronglyAdapted 𝓕 X ∧ (∀ ω, IsRightContinuous (X · ω)) ∧
       (∀ᵐ ω ∂P, ∀ t, ⨆ s ≤ t, ‖X s ω‖ₑ < ⊤) ∧
       ∀ (τ : Ω → WithTop ι) (T : ι), IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
-        Integrable (stoppedValue X τ) P := by
-  have hbot (τ : Ω → WithTop ι) : ∀ᵐ ω ∂P, ((⊥ : ι) : WithTop ι) ≤ τ ω :=
-    ae_of_all _ fun _ ↦ bot_le
-  have hint (τ : Ω → WithTop ι) (T : ι) (hτ : IsStoppingTime 𝓕 τ) (hτT : ∀ ω, τ ω ≤ T) :
-      Integrable (stoppedValue X τ) P :=
-    hX.integrable_stoppedValue_of_ae_isRightContinuous (ae_of_all _ hc) hτ (hbot τ)
-      (ae_of_all _ hτT)
-  refine ⟨hX.stronglyAdapted, hc,
-    hX.stronglyAdapted.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le (ae_of_all _ hc) fun T ↦
-      ⟨(2 * (∫ ω, (X T ω)⁺ ∂P) - ∫ ω, X ⊥ ω ∂P).toNNReal, fun τ hτ hτT _ ↦ ?_⟩, hint⟩
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm (hint τ T hτ hτT), ENNReal.ofNNReal_toNNReal]
-  simp only [Real.norm_eq_abs]
-  exact ENNReal.ofReal_le_ofReal <| hX.integral_abs_stoppedValue_le_of_ae_isRightContinuous
-    (ae_of_all _ hc) hτ (hbot τ) (ae_of_all _ hτT)
+        Integrable (stoppedValue X τ) P :=
+  ⟨hX.stronglyAdapted, hc, hX.ae_biSup_eNorm_lt_top (ae_of_all _ hc), fun _ _ hτ hτT ↦
+    hX.integrable_stoppedValue_of_ae_isRightContinuous (ae_of_all _ hc) hτ (r := ⊥)
+      (ae_of_all _ fun _ ↦ bot_le) (ae_of_all _ hτT)⟩
 
 /-- A real submartingale with right-continuous paths has locally integrable supremum, for a
 σ-finite filtration. The paths need no left limits, and the filtration need be neither

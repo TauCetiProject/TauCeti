@@ -11,7 +11,9 @@ import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Debut
+import TauCeti.Probability.Process.HittingTime.Sampled
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.WithTop
 
@@ -325,28 +327,27 @@ theorem StronglyAdapted.mul_measure_exists_le_eNorm_le (hX : StronglyAdapted �
     (hC : ∀ τ : Ω → WithTop ι, IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) → (range τ).Finite →
       ∫⁻ ω, ‖stoppedValue X τ ω‖ₑ ∂P ≤ C) :
     l * P {ω | ∃ s ∈ F, l ≤ ‖X s ω‖ₑ} ≤ C := by
-  classical
-  set A : ι → Set Ω := fun s ↦ {ω | l ≤ ‖X s ω‖ₑ}
-  have hA (s : ι) : MeasurableSet[𝓕 s] (A s) := (hX s).eNorm measurableSet_Ici
+  have hY : Adapted 𝓕 fun t ω ↦ ‖X t ω‖ₑ := fun s ↦ (hX s).eNorm
   -- Stop at the first time in `F` at which the norm is at least `l`, and at `T` otherwise.
-  set τ : Ω → WithTop ι := fun ω ↦ min {s ∈ F | ω ∈ A s}.min (T : WithTop ι)
-  have hτ : IsStoppingTime 𝓕 τ := (F.isStoppingTime_min_filter fun s _ ↦ hA s).min_const T
+  set σ : Ω → WithTop ι := TauCeti.sampledHit (fun t ω ↦ ‖X t ω‖ₑ) (Ici l) F
+  set τ : Ω → WithTop ι := fun ω ↦ min (σ ω) T
+  have hτ : IsStoppingTime 𝓕 τ :=
+    (hY.isStoppingTime_sampledHit measurableSet_Ici F).min_const T
   have hτfin : (range τ).Finite :=
-    (F.powerset.finite_toSet.image fun G : Finset ι ↦ min G.min (T : WithTop ι)).subset <|
-      range_subset_iff.2 fun ω ↦ ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ F), rfl⟩
+    ((TauCeti.finite_range_sampledHit _ _ F).image (min · (T : WithTop ι))).subset
+      (range_comp (min · (T : WithTop ι)) σ).subset
   have hE : MeasurableSet {ω | ∃ s ∈ F, l ≤ ‖X s ω‖ₑ} := by
     simp only [← exists_prop, ofPred_exists]
-    exact F.measurableSet_biUnion fun s _ ↦ 𝓕.le s _ (hA s)
+    exact F.measurableSet_biUnion fun s _ ↦ 𝓕.le s _ (hY s measurableSet_Ici)
   refine le_trans ?_ (hC τ hτ (fun _ ↦ min_le_right _ _) hτfin)
   rw [← setLIntegral_const]
   refine (setLIntegral_mono' hE fun ω ⟨s, hs, hls⟩ ↦ ?_).trans (setLIntegral_le_lintegral _ _)
-  have hsA : s ∈ {s ∈ F | ω ∈ A s} := Finset.mem_filter.2 ⟨hs, hls⟩
-  obtain ⟨m, hm⟩ := Finset.min_of_mem hsA
-  have hmT : (m : WithTop ι) ≤ T :=
-    hm ▸ (Finset.min_le hsA).trans (WithTop.coe_le_coe.2 (hF s hs))
-  have hτm : τ ω = m := by simp only [τ, hm, min_eq_left hmT]
-  simp only [stoppedValue, hτm, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
-  exact (Finset.mem_filter.1 (Finset.mem_of_min hm)).2
+  have hσs : σ ω ≤ s := TauCeti.sampledHit_le_iff.2 ⟨s, hs, le_rfl, hls⟩
+  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hσs)
+  have hτm : τ ω = m :=
+    (min_eq_left (hσs.trans (WithTop.coe_le_coe.2 (hF s hs)))).trans hm.symm
+  rw [stoppedValue_of_eq hτm]
+  exact (TauCeti.sampledHit_eq_coe_iff.1 hm.symm).2.1
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
