@@ -55,6 +55,11 @@ within `s` at `x` with derivative `f'`, and `g ∘ f` has derivative `B` within 
 has derivative `D` within `f '' s` at `f x` whenever `D ∘L f' = B`
 (`HasFDerivWithinAt.hasFDerivWithinAt_image_of_comp`). This identifies derivatives along
 bi-Lipschitz parametrizations of rectifiable sets.
+
+A bound below for a derivative combined with a fixed linear map survives a change of coordinates:
+if `F` on `Y × E` has derivative `D` at `(x₀, e)` and `q ↦ (S (T q), D (q, 0))` is bounded below
+for an isomorphism `T : Y ≃ Y'`, then the slice `p ↦ F (T⁻¹ p, e)` has a derivative `Φ'` at `T x₀`
+with `(S, Φ')` bounded below (`HasFDerivAt.exists_antilipschitzWith_prod_comp_symm`).
 -/
 
 public section
@@ -292,3 +297,32 @@ theorem HasFDerivWithinAt.hasFDerivWithinAt_image_of_comp {G : Type*} [NormedAdd
     _ ≤ ε * ‖f u - f x‖ := by gcongr; linarith
 
 end Pointwise
+
+section Transport
+
+variable {𝕜 Y Y' E Y₀ Z : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup Y]
+  [NormedSpace 𝕜 Y] [NormedAddCommGroup Y'] [NormedSpace 𝕜 Y'] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup Y₀] [NormedSpace 𝕜 Y₀] [NormedAddCommGroup Z]
+  [NormedSpace 𝕜 Z]
+
+/-- **A derivative bounded below together with `S`, in new coordinates.** Let `F` on `Y × E` have
+derivative `D` at `(x₀, e)`, let `T : Y ≃ Y'` be an isomorphism, and let `S` be a linear map on `Y'`
+such that `q ↦ (S (T q), D (q, 0))` is bounded below. Then the slice `p ↦ F (T⁻¹ p, e)` has a
+derivative `Φ'` at `T x₀` such that `(S, Φ')` is bounded below. -/
+theorem HasFDerivAt.exists_antilipschitzWith_prod_comp_symm {F : Y × E → Z} {D : Y × E →L[𝕜] Z}
+    {x₀ : Y} {e : E} (hD : HasFDerivAt F D (x₀, e)) (T : Y ≃L[𝕜] Y') {S : Y' →L[𝕜] Y₀}
+    (hK : ∃ K, AntilipschitzWith K fun q : Y ↦ (S (T q), D (q, 0))) :
+    ∃ Φ' : Y' →L[𝕜] Z, HasFDerivAt (fun p ↦ F (T.symm p, e)) Φ' (T x₀) ∧
+      ∃ K, AntilipschitzWith K (S.prod Φ') := by
+  refine ⟨D ∘L .inl 𝕜 Y E ∘L (T.symm : Y' →L[𝕜] Y), ?_, ?_⟩
+  · have hg : HasFDerivAt (fun p ↦ (T.symm p, e)) (.inl 𝕜 Y E ∘L (T.symm : Y' →L[𝕜] Y)) (T x₀) :=
+      (T.symm.hasFDerivAt.prodMk (hasFDerivAt_const e _)).congr_fderiv (by ext <;> simp)
+    have hD' : HasFDerivAt F D (T.symm (T x₀), e) := by rwa [T.symm_apply_apply]
+    exact hD'.comp (T x₀) hg
+  · obtain ⟨K, hK⟩ := hK
+    have h : ⇑(S.prod (D ∘L .inl 𝕜 Y E ∘L (T.symm : Y' →L[𝕜] Y))) =
+        (fun q : Y ↦ (S (T q), D (q, 0))) ∘ T.symm :=
+      funext fun p ↦ by simp
+    exact ⟨_, h ▸ hK.comp T.symm.antilipschitzWith⟩
+
+end Transport

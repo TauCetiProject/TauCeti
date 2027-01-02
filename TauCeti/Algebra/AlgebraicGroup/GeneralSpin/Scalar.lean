@@ -274,11 +274,16 @@ theorem exists_toConv_comp_scalarMap_eq_of_le_one (hn : n ≤ 1)
   refine ⟨MultiplicativeGroup.pointsMulEquiv.symm c, (pointsMulEquiv b A).injective ?_⟩
   rw [pointsMulEquiv_toConv_comp_scalarMap, MulEquiv.apply_symm_apply, hc]
 
+/-- In rank at most one the coordinate morphism `O(GSpin(q)) ⟶ O(𝔾_m)` of the scalars is an
+isomorphism, for every quadratic form. -/
+theorem isIso_scalarMap_of_le_one (hn : n ≤ 1) : IsIso (scalarMap b) :=
+  CommHopfAlgCat.isIso_of_bijective_points _ fun _ _ _ ↦
+    ⟨toConv_comp_scalarMap_injective b, exists_toConv_comp_scalarMap_eq_of_le_one b hn⟩
+
 /-- **`GSpin(q) = 𝔾_m` in rank at most one**, for every quadratic form: the scalars
 `𝔾_m ⟶ GSpin(q)` are an isomorphism of group schemes. -/
 theorem isIso_scalar_of_le_one (hn : n ≤ 1) : IsIso (scalar b) := by
-  have : IsIso (scalarMap b) := CommHopfAlgCat.isIso_of_bijective_points _ fun _ _ _ ↦
-    ⟨toConv_comp_scalarMap_injective b, exists_toConv_comp_scalarMap_eq_of_le_one b hn⟩
+  have := isIso_scalarMap_of_le_one b hn
   rw [scalar_def]
   infer_instance
 

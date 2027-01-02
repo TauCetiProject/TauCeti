@@ -79,6 +79,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   is the iterated Fréchet derivative evaluated on the directions.
 * `TestFunction.lineDerivOp_comm` and `TestFunction.lineDeriv_lineDerivOp_comm`: directional
   derivatives of test functions commute.
+* `TestFunction.iteratedLineDerivOp_lineDerivOp_comm`: a directional derivative of a test function
+  commutes with an iterated one.
 * `TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv`: the classical directional derivative of
   `∂_{v} φ` in the direction `w` is `D²φ(x) v w`.
 * `TestFunction.lineDerivOp_left_add_lineDerivOp_left_add`: expands `∂_{v + w} (∂_{v + w} φ)`.
@@ -337,6 +339,14 @@ theorem lineDerivOp_comm (φ : 𝓓(Ω, F)) (v w : E) : ∂_{v} (∂_{w} φ) = �
   rw [lineDerivCLM_lineDerivCLM_apply φ le_top le_top,
     lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
   exact ((φ.contDiff.contDiffAt (x := x)).isSymmSndFDerivAt (by simp)).eq v w
+
+/-- **A directional derivative of a test function commutes with an iterated one.** -/
+theorem iteratedLineDerivOp_lineDerivOp_comm {n : ℕ} (φ : 𝓓(Ω, F)) (v : Fin n → E) (w : E) :
+    (∂^{v} (∂_{w} φ) : 𝓓(Ω, F)) = ∂_{w} (∂^{v} φ : 𝓓(Ω, F)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedLineDerivOp_succ_left, iteratedLineDerivOp_succ_left, ih, lineDerivOp_comm]
 
 /-- The classical directional derivative of `∂_{v} φ` in the direction `w` is that of `∂_{w} φ`
 in the direction `v`. -/

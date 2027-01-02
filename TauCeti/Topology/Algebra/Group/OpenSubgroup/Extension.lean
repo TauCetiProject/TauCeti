@@ -17,6 +17,10 @@ compact open level. Closedness of the subgroup is needed only in the reverse dir
 topological group with a compact open subgroup, every compact subgroup still has some compact open
 overgroup.
 
+For a homomorphism `j` to a profinite group that need not be inducing, a subgroup of the source is
+the preimage of an open subgroup as soon as it contains the preimage of a neighbourhood of `1`
+(`Subgroup.exists_openSubgroup_comap_eq_of_preimage_subset`).
+
 The construction uses the translation stabilizer from
 `TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact`. Thickening a compact subgroup on the
 right preserves its action on the left, so that the stabilizer contains the original subgroup.
@@ -25,7 +29,7 @@ right preserves its action on the left, so that the stabilizer contains the orig
 public section
 
 open Set TauCeti
-open scoped Pointwise
+open scoped Pointwise Topology
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
@@ -90,3 +94,24 @@ theorem Subgroup.exists_compactOpenSubgroup_comap_eq {H : Type*} [Group H] [Topo
   obtain ⟨V, hUV, hVO⟩ := (U.map f).exists_compactOpenSubgroup_between
     (hc.image hf.continuous) hO (image_subset_iff.mpr he.ge)
   exact ⟨V, le_antisymm ((preimage_mono hVO).trans he.le) (Subgroup.map_le_iff_le_comap.mp hUV)⟩
+
+omit [WeaklyLocallyCompactSpace G] in
+/-- Let `j` be a homomorphism to a compact nonarchimedean group, for example a profinite group. A
+subgroup of the source that contains the preimage of a neighbourhood of `1` is the preimage of an
+open subgroup. -/
+@[to_additive /-- Let `j` be a homomorphism to a compact nonarchimedean additive group, for example
+a profinite one. An additive subgroup of the source that contains the preimage of a neighbourhood of
+`0` is the preimage of an open additive subgroup. -/]
+theorem Subgroup.exists_openSubgroup_comap_eq_of_preimage_subset [CompactSpace G] {H : Type*}
+    [Group H] (U : Subgroup H) {j : H →* G} {V : Set G} (hV : V ∈ 𝓝 (1 : G))
+    (hVU : j ⁻¹' V ⊆ U) : ∃ V' : OpenSubgroup G, V'.toSubgroup.comap j = U := by
+  obtain ⟨O, hOV, hO, h1⟩ := mem_nhds_iff.mp hV
+  -- The closure of `j U` is compact and contained in the open set `j U * O`.
+  obtain ⟨V', hUV', hV'⟩ := (U.map j).topologicalClosure.exists_compactOpenSubgroup_between
+    (Subgroup.isClosed_topologicalClosure _).isCompact (hO.mul_left (s := U.map j))
+    ((subset_mul_left _ h1).trans (hO.closure_mul _).subset)
+  refine ⟨V'.toOpenSubgroup, le_antisymm (fun w hw ↦ ?_)
+    (Subgroup.map_le_iff_le_comap.mp ((U.map j).le_topologicalClosure.trans hUV'))⟩
+  obtain ⟨_, ⟨u, hu, rfl⟩, o, ho, h⟩ := hV' hw
+  have huw : u⁻¹ * w ∈ U := hVU (hOV (by simpa [← h] using ho))
+  simpa using mul_mem hu huw

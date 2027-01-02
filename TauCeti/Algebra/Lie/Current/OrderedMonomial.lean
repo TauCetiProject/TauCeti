@@ -47,6 +47,9 @@ the `I_n` and the `J_n`.
 
 * `TauCeti.CurrentAlgebra.orderedMonomial_mem_extensionOrderLeftIdeal`: a monomial containing a
   mode of order at least `n` lies in `J_n`.
+* `TauCeti.CurrentAlgebra.exists_mem_span_pbwMonomial_sub_mk_mem_orderLeftIdeal`: the ordered
+  monomials in any family which spans a complement of the currents of order at least `n` and `K`
+  span `U_a / I_n`.
 * `TauCeti.CurrentAlgebra.mk_linearCombination_orderedMonomial_mem_orderLeftIdeal_iff`,
   `TauCeti.CurrentAlgebra.exists_mem_orderedMonomialSpan_sub_mk_mem_orderLeftIdeal`: the monomials
   without modes of order at least `n` are linearly independent in `U_a / I_n` and span it.
@@ -175,11 +178,39 @@ theorem ι_ofProd_mem_orderedMonomialSpan {n : ℤ} {u : C} (hu : u ∈ truncSub
     simp [f, coe_ofProdLinearEquiv]
   suffices h : truncSubmodule R L n ≤ (orderedMonomialSpan Φ hΦ hΦs b).comap f by
     simpa [hf] using h hu
-  rw [truncSubmodule_eq_span_basis b, Submodule.span_le]
+  rw [truncSubmodule_eq_span b.span_eq.ge, Submodule.span_le]
   rintro _ ⟨x, rfl⟩
   rw [SetLike.mem_coe, Submodule.mem_comap, hf]
   simpa [basisMode] using orderedMonomial_mem_orderedMonomialSpan (Φ := Φ) (hΦ := hΦ)
     (hΦs := hΦs) (b := b) (Finsupp.single (toLex x.val) 1)
+
+/-- **Ordered monomials in a complement span the congruence quotients**, over every commutative
+ring. Let the members `v i` with `p i` of an ordered family `v` in `ĝ` span `ĝ` together with the
+currents of order at least `n` and `K`. Then every element of `U(ĝ) / (ι K - a)` is congruent modulo
+`I_n` to the image of a linear combination of the ordered monomials in these members. -/
+theorem exists_mem_span_pbwMonomial_sub_mk_mem_orderLeftIdeal {a : R} {κ : Type*} [LinearOrder κ]
+    {p : κ → Prop} {v : κ → E} (n : ℕ)
+    (hv : Submodule.span R (v '' {i | p i}) ⊔
+      (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) = ⊤)
+    (u : CentralQuotient R (centralElement c) a) :
+    ∃ w ∈ Submodule.span R ((fun α : κ →₀ ℕ ↦ pbwMonomial R E v (α.toMultiset.sort (· ≤ ·))) ''
+        {α | ∀ i ∈ α.support, p i}),
+      u - CentralQuotient.mk (centralElement c) a w ∈ orderLeftIdeal Φ hΦ hΦs a n := by
+  obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective _ a u
+  let J := (orderLeftIdeal Φ hΦ hΦs a n).comap
+    (CentralQuotient.mk (centralElement c) a : UE →+* _).toSemilinearMap
+  have hspan := (orderCharacter Φ hΦ hΦs a n).span_cyclicMk_pbwMonomial_eq_top hv J
+    (comap_mk_orderLeftIdeal_eq_span_range_ι_sub_algebraMap Φ hΦ hΦs a n)
+  obtain ⟨w, hw, h⟩ : cyclicMk J u ∈ (Submodule.span R
+      ((fun α : κ →₀ ℕ ↦ pbwMonomial R E v (α.toMultiset.sort (· ≤ ·))) ''
+        {α | ∀ i ∈ α.support, p i})).map ((cyclicMk J).restrictScalars R) := by
+    rw [Submodule.map_span, Set.image_image]
+    simp only [LinearMap.restrictScalars_apply]
+    exact hspan.ge Submodule.mem_top
+  refine ⟨w, hw, ?_⟩
+  rw [LinearMap.restrictScalars_apply] at h
+  have h' := (cyclicMk_eq_iff J).1 h.symm
+  rwa [Submodule.mem_comap, RingHom.coe_toSemilinearMap, RingHom.coe_coe, map_sub] at h'
 
 /-- **The ordered monomials span the congruence quotients**, over every commutative ring: every
 element of `U(ĝ) / (ι K - a)` is congruent modulo `I_n` to the image of a linear combination of
@@ -188,33 +219,21 @@ theorem exists_mem_orderedMonomialSpan_sub_mk_mem_orderLeftIdeal {a : R} (n : �
     (u : CentralQuotient R (centralElement c) a) :
     ∃ w ∈ orderedMonomialSpan Φ hΦ hΦs b,
       u - CentralQuotient.mk (centralElement c) a w ∈ orderLeftIdeal Φ hΦ hΦs a n := by
-  obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective _ a u
-  let J := (orderLeftIdeal Φ hΦ hΦs a n).comap
-    (CentralQuotient.mk (centralElement c) a : UE →+* _).toSemilinearMap
   -- The modes of order below `n` span a complement of the currents of order at least `n` and `K`.
   have hv : Submodule.span R (basisMode Φ hΦ hΦs b '' {x | (ofLex x).1 < n}) ⊔
       (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) = ⊤ := by
     rw [eq_top_iff,
       ← (isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs n).sup_eq_top]
     refine sup_le_sup_right ?_ _
-    rw [truncSubmodule_eq_span_basis b, Submodule.map_span_le]
+    rw [truncSubmodule_eq_span b.span_eq.ge, Submodule.map_span_le]
     rintro _ ⟨x, rfl⟩
     exact Submodule.subset_span
       ⟨toLex x.val, x.property, by simp [basisMode_def, coe_ofProdLinearEquiv]⟩
-  have hu : cyclicMk J u ∈ (orderedMonomialSpan Φ hΦ hΦs b).map
-      ((cyclicMk J).restrictScalars R) := by
-    have hspan : Submodule.span R ((fun α ↦ cyclicMk J (orderedMonomial Φ hΦ hΦs b α)) ''
-        {α | ∀ x ∈ α.support, (ofLex x).1 < n}) = ⊤ := by
-      simpa only [orderedMonomial_eq_pbwMonomial] using
-        (orderCharacter Φ hΦ hΦs a n).span_cyclicMk_pbwMonomial_eq_top hv J
-          (comap_mk_orderLeftIdeal_eq_span_range_ι_sub_algebraMap Φ hΦ hΦs a n)
-    rw [orderedMonomialSpan_def, Submodule.map_span, ← Set.range_comp]
-    simp only [Function.comp_def, LinearMap.restrictScalars_apply]
-    exact Submodule.span_mono (Set.image_subset_range _ _) (hspan.ge Submodule.mem_top)
-  obtain ⟨w, hw, h⟩ := hu
-  refine ⟨w, hw, ?_⟩
-  rw [← map_sub]
-  exact (cyclicMk_eq_iff J).1 h.symm
+  obtain ⟨w, hw, h⟩ := exists_mem_span_pbwMonomial_sub_mk_mem_orderLeftIdeal n hv u
+  refine ⟨w, ?_, h⟩
+  simp only [← orderedMonomial_eq_pbwMonomial] at hw
+  rw [orderedMonomialSpan_def]
+  exact Submodule.span_mono (Set.image_subset_range _ _) hw
 
 end Ring
 

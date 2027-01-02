@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
 public import TauCeti.Topology.VectorBundle.Projectivization.Splitting.Chern
+import TauCeti.Topology.VectorBundle.Subbundle.HermitianSum
 
 /-!
 # The first Chern class of the projective relation

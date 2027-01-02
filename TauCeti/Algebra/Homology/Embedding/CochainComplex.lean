@@ -36,6 +36,10 @@ differential.
 * `CochainComplex.isZero_X_of_notMem_Icc`: the terms vanish outside the bounding interval.
 * `CochainComplex.finite_setOf_not_isZero_X`: a strictly bounded complex has only finitely many
   nonzero terms.
+* `CochainComplex.isZero_or_isZero_of_notMem_Icc`,
+  `CochainComplex.finite_setOf_not_isZero_and_not_isZero`: for `P` strictly bounded above and `J`
+  strictly bounded below, only finitely many degrees `p` have both `P.X p` and `J.X (p + m)`
+  nonzero.
 * `CochainComplex.isZero_homology_of_notMem_Icc`: the cohomology vanishes outside the
   bounding interval.
 * `CochainComplex.isStrictlyLE_of_epi`: a strict upper bound passes along a morphism which is an
@@ -90,6 +94,26 @@ theorem finite_setOf_not_isZero_X (K : CochainComplex A ℤ) (a b : ℤ) [K.IsSt
   (Finset.Icc a b).finite_toSet.subset fun _ hn ↦ by
     by_contra h
     exact hn (K.isZero_X_of_notMem_Icc a b h)
+
+/-- When `P` lies in degrees `≤ b` and `J` in degrees `≥ a`, then for `p + m = q` the term `P.X p`
+or the term `J.X q` is zero unless `p` lies in the window `[a - m, b]`. -/
+theorem isZero_or_isZero_of_notMem_Icc (P J : CochainComplex A ℤ) (a b m : ℤ) [P.IsStrictlyLE b]
+    [J.IsStrictlyGE a] {p q : ℤ} (hpq : p + m = q) (hp : p ∉ Set.Icc (a - m) b) :
+    IsZero (P.X p) ∨ IsZero (J.X q) := by
+  rw [Set.mem_Icc, not_and_or, not_le, not_le] at hp
+  rcases hp with hp | hp
+  · exact .inr (J.isZero_of_isStrictlyGE a q (by lia))
+  · exact .inl (P.isZero_of_isStrictlyLE b p hp)
+
+/-- When `P` lies in degrees `≤ b` and `J` in degrees `≥ a`, only finitely many `p` have both
+`P.X p` and `J.X (p + m)` nonzero. -/
+theorem finite_setOf_not_isZero_and_not_isZero (P J : CochainComplex A ℤ) (a b m : ℤ)
+    [P.IsStrictlyLE b] [J.IsStrictlyGE a] :
+    {p : ℤ | ¬ IsZero (P.X p) ∧ ¬ IsZero (J.X (p + m))}.Finite :=
+  (Set.finite_Icc (a - m) b).subset fun p hp ↦ by
+    by_contra h
+    rcases P.isZero_or_isZero_of_notMem_Icc J a b m rfl h with h' | h'
+    exacts [hp.1 h', hp.2 h']
 
 /-- The homology of a cochain complex is zero outside any interval supplied by its cohomological
 bounds. -/

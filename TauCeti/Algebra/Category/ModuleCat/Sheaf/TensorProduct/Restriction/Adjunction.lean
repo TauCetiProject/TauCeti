@@ -140,6 +140,6 @@ theorem inv_pushforward_μ (M N : SheafOfModules.{u} (ringCatSheaf R)) :
             μ (pushforward ψ) _ _) :=
   have := adj.isIso_pushforward_μ φ ψ H₁ M N
   (pushforwardPushforwardAdj adj φ ψ H₁ H₂).inv_μ_eq_homEquiv_symm
-    (adj.pushforwardPushforwardAdj_counit_app_tensor φ ψ H₁ H₂) M N
+    (adj.pushforwardPushforwardAdj_counit_app_tensor φ ψ H₁ H₂ _ _)
 
 end CategoryTheory.Adjunction

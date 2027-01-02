@@ -41,7 +41,8 @@ both as functors on the homotopy category of `C`, and they are inverse equivalen
 A choice of a pushout square for each object does not determine the suspension of a homotopy class
 of edges, so the functor is not defined by such a choice. Instead, since `o` is terminal, the
 homotopy category of the cones `o ⟵ x ⟶ o` is equivalent to that of `C`, and since `o` is initial,
-so is that of the cocones `o ⟶ z ⟵ o` (`SSet.slice.rlp_π_descOne`, `SSet.coslice.rlp_π_descOne`).
+so is that of the cocones `o ⟶ z ⟵ o` (`SSet.slice.rlp_monomorphisms_π_of_forall_isTerminalVertex`,
+`SSet.coslice.rlp_monomorphisms_π_of_forall_isInitialVertex`).
 The suspension functor is the composite of these equivalences with
 `SSet.IsStable.sliceCosliceEquivalence`, which completes a cone to a pushout square.
 

@@ -457,6 +457,10 @@ variable {H : Subgroup G}
   change (H : Set G) * {(1 : G)} * H = (H : Set G)
   rw [Subgroup.subgroup_mul_singleton H.one_mem, coe_mul_coe]
 
+/-- The double coset of `g` is trivial exactly when `g` lies in the subgroup. -/
+@[simp] lemma mk_eq_one_iff {g : Δ} : mk H H g = 1 ↔ (g : G) ∈ H := by
+  rw [← mem_toSet_iff, toSet_one, SetLike.mem_coe]
+
 lemma rep_one_mem : (rep (1 : HeckeCoset Δ H H) : G) ∈ H := by
   simpa using rep_mem (1 : HeckeCoset Δ H H)
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.FieldIntersection
 import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation

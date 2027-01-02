@@ -259,7 +259,7 @@ private theorem isCurvedDGRightModule_freeCarrier :
     have hτ₂ (b : A) :
         op b • V.grading.koszulTwist 1 x.snd = -(p.negOnePow • (op b • x.snd)) := by
       have hsign : (p - 1).negOnePow = -p.negOnePow :=
-        Int.negOnePow_eq_neg_of_odd_sub ⟨-1, by omega⟩
+        (Int.negOnePow_eq_neg_iff ..).2 ⟨-1, by omega⟩
       rw [V.grading.koszulTwist_one_eq_negOnePow_smul hx.2, hsign, Units.neg_smul, smul_neg,
         smul_comm]
     refine FreeCarrier.ext ?_ ?_

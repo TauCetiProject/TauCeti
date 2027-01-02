@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
-# Kernel and range constraints for positive-semidefinite block matrices
+# Positive-semidefinite block matrices
 
 For a positive-semidefinite matrix `S` on a sum of two finite coordinate types, the kernel of
 each diagonal block is contained in the kernel of the off-diagonal block in the same column.
@@ -19,6 +19,10 @@ and Gaussian conditioning.
 
 The kernel and range statements use `Matrix.toEuclideanLin` and apply over both real and
 complex scalars. All statements include zero blocks and empty coordinate types.
+
+The block matrix `[[1, c • 1], [c • 1, 1]]`, the covariance of two standard vectors whose
+corresponding coordinates have correlation `c`, is positive semidefinite for every real `c` with
+`|c| ≤ 1` and every index type (`Matrix.posSemidef_fromBlocks_one_smul_one`).
 
 ## References
 
@@ -77,3 +81,26 @@ theorem range_toEuclideanLin_toBlocks₁₂_le [Fintype ι] [Fintype κ]
   exact h
 
 end Matrix.PosSemidef
+
+namespace Matrix
+
+/-- For a real `c` with `|c| ≤ 1`, the block matrix `[[1, c • 1], [c • 1, 1]]` is positive
+semidefinite. The index type may be infinite. -/
+theorem posSemidef_fromBlocks_one_smul_one {ι : Type*} [DecidableEq ι] {c : ℝ} (hc : |c| ≤ 1) :
+    (fromBlocks (1 : Matrix ι ι ℝ) (c • 1) (c • 1) (1 : Matrix ι ι ℝ)).PosSemidef := by
+  obtain ⟨h₁, h₂⟩ := abs_le.1 hc
+  -- The covariance `E` of two equal vectors, and its Schur product with signs, which is the
+  -- covariance of two opposite vectors.
+  let E : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
+    (1 : Matrix ι ι ℝ).submatrix (Sum.elim id id) (Sum.elim id id)
+  let d : ι ⊕ ι → ℝ := Sum.elim 1 (-1)
+  have hE : E.PosSemidef := PosSemidef.one.submatrix _
+  have h : fromBlocks (1 : Matrix ι ι ℝ) (c • 1) (c • 1) 1 =
+      ((1 + c) / 2) • E + ((1 - c) / 2) • (E ⊙ vecMulVec d d) := by
+    ext (i | i) (j | j) <;> by_cases hij : i = j <;>
+      simp [E, d, Matrix.one_apply, vecMulVec_apply, hij] <;> ring
+  rw [h]
+  exact (hE.smul (by linarith)).add
+    ((hE.hadamard (posSemidef_vecMulVec_self d)).smul (by linarith))
+
+end Matrix

@@ -129,7 +129,8 @@ theorem exists_balance {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ 
   refine ⟨fun l ↦ (a l : K) • x l, ?_, ?_, fun l ↦ ⟨?_, hne l, h₀ l⟩⟩
   · simp_rw [hu]
     exact hx.units_smul u
-  · refine (approxSpan_eq_span_image hLInf hLFin c hQ hx (fun l ↦ (hxB l).1)
+  · refine (approxSpan_eq_span_image c hQ.le
+      ((Submodule.finrank_le _).trans_eq (finrank_fintype_fun_eq_card K)) hx (fun l ↦ (hxB l).1)
       fun l ↦ (hxB l).2).trans (le_antisymm ?_ ?_) <;>
       refine Submodule.span_le.2 ?_ <;> rintro _ ⟨l, hl, rfl⟩
     · rw [← inv_smul_smul (u l) (x l), ← hu]

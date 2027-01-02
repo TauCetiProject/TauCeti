@@ -57,6 +57,8 @@ Kan–Quillen model structure and is not proved here.
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
   Evaluation `Fun(K, Z) ⟶ Z` is an isomorphism when `K` is terminal
   (`SSet.isIso_evalAt_of_isTerminal`), for instance when `K = Δ[0]`.
+* `SSet.Homotopy.curry_comp_evalAt_zero`, `SSet.Homotopy.curry_comp_evalAt_one`: the map to
+  `Fun(Δ[1], Z)` adjoint to a homotopy evaluates to the two ends of the homotopy.
 * `SSet.Homotopy.component_eq_ofEq_map_evalAt`: the component edge of a homotopy at a vertex is the
   evaluation at that vertex of the corresponding edge of the internal hom.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
@@ -135,6 +137,22 @@ variable {K} in
 lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
     curry f ≫ evalAt x Z = lift (const x) (𝟙 Y) ≫ f := by
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
+
+/-- The map `A ⟶ Fun(Δ[1], Z)` adjoint to a homotopy from `f` to `g`, followed by evaluation at
+the vertex `0`, is `f`. -/
+@[reassoc]
+lemma Homotopy.curry_comp_evalAt_zero {A Z : SSet.{u}} {f g : A ⟶ Z} (H : Homotopy f g) :
+    MonoidalClosed.curry ((β_ Δ[1] A).hom ≫ H.h) ≫ evalAt (yonedaEquiv (stdSimplex.δ 1)) Z = f := by
+  rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_one_eq_const, yonedaEquiv_const]
+  simpa only [ι₀] using H.h₀
+
+/-- The map `A ⟶ Fun(Δ[1], Z)` adjoint to a homotopy from `f` to `g`, followed by evaluation at
+the vertex `1`, is `g`. -/
+@[reassoc]
+lemma Homotopy.curry_comp_evalAt_one {A Z : SSet.{u}} {f g : A ⟶ Z} (H : Homotopy f g) :
+    MonoidalClosed.curry ((β_ Δ[1] A).hom ≫ H.h) ≫ evalAt (yonedaEquiv (stdSimplex.δ 0)) Z = g := by
+  rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
+  simpa only [ι₁] using H.h₁
 
 variable {K} in
 /-- Evaluating the curried form of `f : K ⊗ Y ⟶ Z` at a vertex `x` of `K` sends a simplex `y` of

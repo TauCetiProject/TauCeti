@@ -11,6 +11,7 @@ import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.Matrix.RationalVector
+import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.LevelThree
 
@@ -46,6 +47,8 @@ For modular units one additionally excludes integral parameters.
 
 * `TauCeti.ModularForm.siegelFunction_div_pow_smul_of_mem_Gamma`: `g_{a/N}^{12N / gcd(6, N)}`
   is invariant under `Γ(N)`.
+* `TauCeti.ModularForm.siegelFunction_div_pow_slash`: `γ ∈ SL₂(ℤ)` sends
+  `g_{a/N}^{12N / gcd(6, N)}` to `g_{a γ/N}^{12N / gcd(6, N)}`.
 * `TauCeti.ModularForm.siegelFunction_div_pow_eq_of_intCast_eq`: `g_{a/N}^{12N / gcd(6, N)}`
   depends only on `a` modulo `N`.
 * `TauCeti.ModularForm.siegelFunction_add_intCast_pow_twelve`: the exact phase of `g_r¹²` under
@@ -72,7 +75,7 @@ public section
 
 open Complex Matrix
 open UpperHalfPlane hiding I
-open scoped Real MatrixGroups
+open scoped Real MatrixGroups ModularForm
 
 namespace TauCeti.ModularForm
 
@@ -151,6 +154,17 @@ theorem siegelFunction_div_pow_smul_of_mem_Gamma {N : ℕ}
   rw [Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)]
   exact siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma a _
     ⟨_, (Nat.mul_div_gcd_eq_div_gcd_mul 6 N).trans (mul_comm _ _)⟩ hγ τ
+
+/-- `γ ∈ SL₂(ℤ)` sends `g_{a/N}^{12N / gcd(6, N)}` to `g_{a γ/N}^{12N / gcd(6, N)}`, since the
+multiplier of the transformation law is a twelfth root of unity. -/
+theorem siegelFunction_div_pow_slash {N : ℕ} (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
+    (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)] γ =
+      fun τ : ℍ ↦ siegelFunction (fun i ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) i : ℝ) / N) τ ^
+        (12 * N / Nat.gcd 6 N) := by
+  have hk := Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)
+  rw [SL_slash_zero]
+  funext τ
+  rw [hk, siegelFunction_pow_twelve_mul_smul, Matrix.vecMul_div_eq_intCast_vecMul_div]
 
 /-- **`g_{a/N}^{12N / gcd(6, N)}` depends only on `a` modulo `N`**: if the integral vectors `a`
 and `b` are congruent modulo `N`, then `g_{a/N}` and `g_{b/N}` differ by a root of unity killed

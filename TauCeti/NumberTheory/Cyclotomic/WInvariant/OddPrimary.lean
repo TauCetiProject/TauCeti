@@ -163,13 +163,10 @@ theorem natCard_primary_of_irreducible_cyclotomic
     rw [IsCyclotomicExtension.finrank E h1, Nat.totient_prime hp]
   obtain ⟨ζ, hζ⟩ :=
     IsCyclotomicExtension.exists_isPrimitiveRoot F E (Set.mem_singleton ℓ) hp.ne_zero
-  -- A primitive `ℓ ^ 2`-th root of unity has degree `ℓ (ℓ - 1) > [E : F]`, so `E` contains none.
-  rw [natCard_primary_of_odd hℓ E (a := 1) (by simpa using hζ) (fun ξ hξ ↦ ?_) hi, hE]
-  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {ℓ} F E
-  have hle : (ℓ ^ 2).totient ≤ Module.finrank F E := by
-    simpa only [Nat.lcm_self] using hξ.lcm_totient_le_finrank hξ (by simpa only [Nat.lcm_self])
-  rw [hE, Nat.totient_prime_pow_succ hp, pow_one] at hle
-  exact hle.not_gt (lt_mul_left (Nat.sub_pos_of_lt hp.one_lt) hp.one_lt)
+  have hmax := IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := ℓ) h (by
+    rw [Module.finrank_self, one_mul, Nat.totient_prime_pow_succ hp, pow_one, Nat.totient_prime hp]
+    exact lt_mul_left (Nat.sub_pos_of_lt hp.one_lt) hp.one_lt) E
+  rw [natCard_primary_of_odd hℓ E (a := 1) (by simpa using hζ) hmax hi, hE]
 
 /-- **The odd primary parts of `w_i(F)` for a number field `F`.** Let `ℓ` be an odd prime,
 `E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has order `ℓ ^ (a + v_ℓ(i))` if `[E : F]`

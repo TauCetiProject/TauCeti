@@ -42,6 +42,8 @@ of the heat semigroup in the composition formula for Riesz kernels.
   a lower integral.
 * `TauCeti.lintegral_Ioo_sub_rpow_mul_sub_rpow`: Euler's beta integral on an interval, as a lower
   integral.
+* `TauCeti.lintegral_Ioo_rpow_mul_one_sub_rpow_ne_top_iff`: on `(0, 1)` that lower integral is
+  finite exactly when both parameters are positive.
 * `TauCeti.lintegral_rpow_mul_rpow_mul_add`: the beta convolution of two powers.
 -/
 
@@ -110,6 +112,20 @@ theorem lintegral_Ioo_sub_rpow_mul_sub_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
     exact mul_nonneg (Real.rpow_nonneg (sub_pos.2 hs.1).le _)
       (Real.rpow_nonneg (sub_pos.2 hs.2).le _)
+
+/-- The lower integral `∫₀¹ t ^ (a - 1) (1 - t) ^ (b - 1) dt` is finite if and only if `0 < a` and
+`0 < b`. This is `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff` for the lower integral. -/
+theorem lintegral_Ioo_rpow_mul_one_sub_rpow_ne_top_iff {a b : ℝ} :
+    ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ (a - 1)) * ENNReal.ofReal ((1 - t) ^ (b - 1)) ≠ ⊤ ↔
+      0 < a ∧ 0 < b := by
+  have hnonneg : 0 ≤ᵐ[volume.restrict (Ioo (0 : ℝ) 1)]
+      fun t ↦ t ^ (a - 1) * (1 - t) ^ (b - 1) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact mul_nonneg (Real.rpow_nonneg ht.1.le _) (Real.rpow_nonneg (sub_pos.2 ht.2).le _)
+  rw [← integrableOn_rpow_mul_one_sub_rpow_iff, IntegrableOn,
+    ← lintegral_ofReal_ne_top_iff_integrable (by fun_prop) hnonneg]
+  refine not_congr (Eq.congr_left (setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_))
+  rw [ENNReal.ofReal_mul (Real.rpow_nonneg ht.1.le _)]
 
 /-- **The beta convolution of two powers**, as a lower integral: for `0 < a`, `0 < b` and a
 measurable `g : ℝ → ℝ≥0∞`,

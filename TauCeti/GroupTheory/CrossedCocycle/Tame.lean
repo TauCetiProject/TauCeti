@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.CrossedCocycle.Cyclic
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Presented
 import TauCeti.GroupTheory.PresentedGroup
+import TauCeti.GroupTheory.SpecificGroups.TameGroup
 
 /-!
 # Crossed cocycles on the discrete tame group
@@ -27,6 +28,11 @@ pairs `(x, y)` with `y * θ x = x ^ q * y`. If `H` is commutative, the relation 
 with no condition on `y`. For the inversion on the multiplicative group it says that
 `x ^ (q + 1) = 1`.
 
+Fargues and Scholze use the geometric Frobenius `σ = F⁻¹` instead of the arithmetic Frobenius `F`.
+The relation is then `σ⁻¹ * τ * σ = τ ^ q`. In terms of the values `x` at `τ` and `z` at `σ`, and of
+the action of `σ`, the crossed cocycles are the pairs with `x * τ z = z * σ (N x)`. If `τ` acts
+trivially, the condition is `x * z = z * (σ x) ^ q`.
+
 The proof uses the description of the crossed cocycles on a presented group,
 `TauCeti.CrossedCocycle.presentedGroupEquiv`.
 
@@ -36,6 +42,9 @@ The proof uses the description of the crossed cocycles on a presented group,
   arbitrary action.
 * `TauCeti.CrossedCocycle.tameEquiv`: the case where `τ` acts trivially.
 * `TauCeti.CrossedCocycle.tameEquivOfComm`: the case of a commutative coefficient group.
+* `TauCeti.CrossedCocycle.tameEquivTwistedNormGeometric` and
+  `TauCeti.CrossedCocycle.tameEquivGeometric`: the same for the values at `τ` and at the geometric
+  Frobenius.
 
 ## References
 
@@ -139,6 +148,83 @@ theorem tameEquiv_symm_apply_of_true
     (hα : α (.of false) = 1) (z : {z : H × H // z.2 * α (.of true) z.1 = z.1 ^ q * z.2}) :
     (tameEquiv hα).symm z (.of true) = z.val.2 :=
   (congrArg Prod.snd (coe_tameEquiv_apply hα _)).symm.trans (by rw [Equiv.apply_symm_apply])
+
+/-! ### The geometric Frobenius -/
+
+section GeometricFrobenius
+
+variable {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H}
+
+/-- **Crossed cocycles on the discrete tame group in terms of the geometric Frobenius.** Let
+`σ = F⁻¹` be the inverse of the Frobenius generator `F = PresentedGroup.of true`, so that
+`σ⁻¹ * τ * σ = τ ^ q` for the inertia generator `τ = PresentedGroup.of false`. The crossed cocycles
+are the pairs `(x, z)` of values at `τ` and `σ` with `x * α τ z = z * α σ (N x)`, where
+`N x = x * α τ x * ⋯ * (α τ) ^ (q - 1) x` is the twisted norm of length `q`. -/
+noncomputable def tameEquivTwistedNormGeometric :
+    CrossedCocycle α ≃ {p : H × H // p.1 * α (.of false) p.2 =
+      p.2 * α (.of true)⁻¹ ((α (.of false) : H →* H).twistedNorm q p.1)} :=
+  (tameEquivTwistedNorm (α := α)).trans <|
+    ((Equiv.refl H).prodCongr
+      ((Equiv.inv H).trans (α (.of true)).symm.toEquiv)).subtypeEquiv fun p ↦ by
+    have hα : α (.of true) * α (.of false) * (α (.of true))⁻¹ = α (.of false) ^ q := by
+      simpa using TameGroup.map_arithFrob_mul_map_τ_mul_inv
+        (α.comp (TameGroup.presentedGroupEquiv q).symm.toMonoidHom)
+    -- Apply `(α F)⁻¹` to the equation for the values at `τ` and `F`.
+    rw [← hα, ← (α (.of true)).symm.injective.eq_iff]
+    simp only [Equiv.prodCongr_apply, Prod.map, Equiv.refl_apply, Equiv.trans_apply,
+      Equiv.inv_apply, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, map_mul, map_inv,
+      MulAut.mul_apply, MulAut.inv_def, MulEquiv.symm_apply_apply]
+    rw [mul_inv_eq_iff_eq_mul, mul_assoc, eq_inv_mul_iff_mul_eq]
+
+@[simp]
+theorem coe_tameEquivTwistedNormGeometric_apply (c : CrossedCocycle α) :
+    (tameEquivTwistedNormGeometric c : H × H) = (c (.of false), c (.of true)⁻¹) := by
+  simp [tameEquivTwistedNormGeometric, apply_inv]
+
+@[simp]
+theorem tameEquivTwistedNormGeometric_symm_apply_of_false
+    (p : {p : H × H // p.1 * α (.of false) p.2 =
+      p.2 * α (.of true)⁻¹ ((α (.of false) : H →* H).twistedNorm q p.1)}) :
+    (tameEquivTwistedNormGeometric (α := α)).symm p (.of false) = p.val.1 := by
+  simp [tameEquivTwistedNormGeometric]
+
+/-- The value at the Frobenius generator `F` of the crossed cocycle with value `z` at `F⁻¹`. -/
+@[simp]
+theorem tameEquivTwistedNormGeometric_symm_apply_of_true
+    (p : {p : H × H // p.1 * α (.of false) p.2 =
+      p.2 * α (.of true)⁻¹ ((α (.of false) : H →* H).twistedNorm q p.1)}) :
+    (tameEquivTwistedNormGeometric (α := α)).symm p (.of true) = α (.of true) p.val.2⁻¹ := by
+  simp [tameEquivTwistedNormGeometric]
+
+/-- **Crossed cocycles in terms of the geometric Frobenius, with trivial action of inertia.** Let
+`σ = F⁻¹` be the inverse of the Frobenius generator `F = PresentedGroup.of true`. If
+`τ = PresentedGroup.of false` acts trivially, then the crossed cocycles are the pairs `(x, z)` of
+values at `τ` and `σ` with `x * z = z * (α σ x) ^ q`. -/
+noncomputable def tameEquivGeometric (hα : α (.of false) = 1) :
+    CrossedCocycle α ≃ {p : H × H // p.1 * p.2 = p.2 * α (.of true)⁻¹ p.1 ^ q} :=
+  (tameEquivTwistedNormGeometric (α := α)).trans <| Equiv.subtypeEquivRight fun p ↦ by
+    have hN := (α (.of false) : H →* H).twistedNorm_eq_pow_of_apply_eq_self (δ := p.1)
+      (by simp [hα]) q
+    rw [hN, hα, MulAut.one_apply, map_pow]
+
+@[simp]
+theorem coe_tameEquivGeometric_apply (hα : α (.of false) = 1) (c : CrossedCocycle α) :
+    (tameEquivGeometric hα c : H × H) = (c (.of false), c (.of true)⁻¹) := by
+  simp [tameEquivGeometric]
+
+@[simp]
+theorem tameEquivGeometric_symm_apply_of_false (hα : α (.of false) = 1)
+    (p : {p : H × H // p.1 * p.2 = p.2 * α (.of true)⁻¹ p.1 ^ q}) :
+    (tameEquivGeometric hα).symm p (.of false) = p.val.1 := by
+  simp [tameEquivGeometric]
+
+@[simp]
+theorem tameEquivGeometric_symm_apply_of_true (hα : α (.of false) = 1)
+    (p : {p : H × H // p.1 * p.2 = p.2 * α (.of true)⁻¹ p.1 ^ q}) :
+    (tameEquivGeometric hα).symm p (.of true) = α (.of true) p.val.2⁻¹ := by
+  simp [tameEquivGeometric]
+
+end GeometricFrobenius
 
 section Comm
 

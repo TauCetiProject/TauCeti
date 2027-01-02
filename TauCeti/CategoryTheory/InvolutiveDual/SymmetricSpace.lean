@@ -46,7 +46,10 @@ summands are totally isotropic.
 * `TauCeti.SymmetricSpace.Hom`: form-preserving maps, the morphisms of the category
   `TauCeti.SymmetricSpace.instCategory`; `TauCeti.SymmetricSpace.isoMk` builds isometries.
 * `TauCeti.SymmetricSpace.forget`: the underlying object, a faithful functor reflecting
-  isomorphisms.
+  isomorphisms. By `TauCeti.SymmetricSpace.natIsoMk` two functors to symmetric spaces are isomorphic
+  if their underlying functors are, by isometries.
+* `TauCeti.SymmetricSpace.map`: the functor on symmetric spaces induced by a functor that commutes
+  with the dualities.
 * `TauCeti.SymmetricSpace.instNeg`: the negative of a symmetric space, an involution.
 * `TauCeti.SymmetricSpace.orthogonalSum`: the orthogonal sum, with the form-preserving inclusions
   `TauCeti.SymmetricSpace.inl` and `TauCeti.SymmetricSpace.inr`, the functoriality
@@ -156,6 +159,55 @@ instance : (forget F η).ReflectsIsomorphisms where
   reflects f hf := by
     have : IsIso f.hom := hf
     exact (isoMk (asIso f.hom) f.hom_comp_form_comp_map).isIso_hom
+
+/-- Two functors to symmetric spaces are isomorphic if the underlying functors are, by isomorphisms
+that preserve the forms. -/
+@[expose, simps!]
+def natIsoMk {J : Type*} [Category* J] {H H' : J ⥤ SymmetricSpace F η}
+    (e : H ⋙ forget F η ≅ H' ⋙ forget F η)
+    (he : ∀ j, e.hom.app j ≫ (H'.obj j).form.hom ≫ F.map (e.hom.app j).op = (H.obj j).form.hom) :
+    H ≅ H' :=
+  NatIso.ofComponents (fun j ↦ isoMk (e.app j) (he j))
+    -- The functor `forget` and the components of `isoMk` are evaluated by definition.
+    fun f ↦ hom_ext (e.hom.naturality f)
+
+/-! ### Duality-preserving functors -/
+
+section Map
+
+variable {D : Type*} [Category* D] {F' : Dᵒᵖ ⥤ D} {η' : 𝟭 D ⟶ F'.rightOp ⋙ F'}
+
+/-- A functor `G` between categories with duality, with a comparison `κ : G F X ≅ F' G X` that is
+compatible with the double-dual maps, sends a symmetric space `(X, φ)` to `(G X, κ_X ∘ G(φ))`. -/
+@[expose, simps]
+def map (G : C ⥤ D) (κ : F ⋙ G ≅ G.op ⋙ F')
+    (hκ : ∀ X, G.map (η.app X) ≫ κ.hom.app (op (F.obj (op X))) =
+      η'.app (G.obj X) ≫ F'.map (κ.hom.app (op X)).op) :
+    SymmetricSpace F η ⥤ SymmetricSpace F' η' where
+  obj V :=
+    { carrier := G.obj V.carrier
+      form := G.mapIso V.form ≪≫ κ.app (op V.carrier)
+      app_comp_map_form := by
+        have h : G.map (F.map V.form.hom.op) ≫ κ.hom.app (op V.carrier) =
+            κ.hom.app (op (F.obj (op V.carrier))) ≫ F'.map (G.map V.form.hom).op := by
+          simpa only [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op] using
+            κ.hom.naturality V.form.hom.op
+        simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, op_comp]
+        rw [F'.map_comp, ← reassoc_of% hκ, ← h, ← G.map_comp_assoc,
+          V.app_comp_map_form] }
+  map {V W} f := homMk (V := ⟨G.obj V.carrier, _, _⟩) (W := ⟨G.obj W.carrier, _, _⟩)
+      (G.map f.hom) (by
+    have h : G.map (F.map f.hom.op) ≫ κ.hom.app (op V.carrier) =
+        κ.hom.app (op W.carrier) ≫ F'.map (G.map f.hom).op := by
+      simpa only [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op] using
+        κ.hom.naturality f.hom.op
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom]
+    rw [Category.assoc, ← h, ← G.map_comp_assoc, ← G.map_comp_assoc, Category.assoc,
+      f.hom_comp_form_comp_map])
+  map_id V := hom_ext (G.map_id V.carrier)
+  map_comp f g := hom_ext (G.map_comp f.hom g.hom)
+
+end Map
 
 /-! ### Negation -/
 

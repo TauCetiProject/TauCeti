@@ -9,14 +9,19 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Com
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Isogeny
 public import TauCeti.AlgebraicGeometry.Frobenius.Smooth
 public import TauCeti.AlgebraicGeometry.Frobenius.UniversalHomeomorphism
+public import TauCeti.AlgebraicGeometry.GroupScheme.Verschiebung
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.CategoryTheory.Preadditive.NSMul
 
 /-!
 # Frobenius and Verschiebung for elliptic curves over a scheme
 
 Over any scheme of characteristic `p`, relative Frobenius is an isogeny of degree `p`
-from an elliptic curve to its Frobenius twist. Its factorisation dual is Verschiebung.
-Both composites are multiplication by `p`, on their respective source curves.
+from an elliptic curve to its Frobenius twist. Verschiebung is the homomorphism in the other
+direction whose composite with it is multiplication by `p`; both composites are multiplication by
+`p`, on their respective source curves. Both maps are those of the commutative group scheme of the
+curve (`Scheme.relativeFrobeniusCommGrpHom`, `CommGrp.verschiebung`), transported to the
+canonical elliptic base change.
 These are scheme-theoretic identities, including over nonreduced bases.
 
 The target of Frobenius is the canonical elliptic base change, rather than just the
@@ -90,42 +95,58 @@ theorem finrank_relativeFrobenius (x : (E.baseChange (S.frobenius p hS)).carrier
 
 /-- Relative Frobenius is an isogeny of constant degree `p` over an arbitrary base. -/
 theorem isogenyOfDegree_relativeFrobenius :
-    GroupScheme.IsogenyOfDegree (E.relativeFrobenius p hS).hom p where
-  isIsogeny := (E.isIsogeny_relativeFrobenius p hS).isIsogeny
-  degree_eq s := by
-    rw [GroupScheme.degree_eq_finrank]
-    exact E.finrank_relativeFrobenius p hS _
+    GroupScheme.IsogenyOfDegree (E.relativeFrobenius p hS).hom p := by
+  have : SmoothOfRelativeDimension 1 E.toCommGrp.X.hom :=
+    inferInstanceAs (SmoothOfRelativeDimension 1 E.structureMap)
+  rw [relativeFrobenius_eq_relativeFrobeniusCommGrpHom_comp, CommGrp.comp_hom]
+  simpa using (E.toCommGrp.isogenyOfDegree_relativeFrobeniusCommGrpHom p hS 1).comp
+    GroupScheme.isogenyOfDegree_one_of_isIso
 
-/-- Verschiebung is the factorisation dual of relative Frobenius. It goes from the
-Frobenius-twisted elliptic curve back to the original elliptic curve. -/
+/-- Verschiebung, as a homomorphism from the canonical Frobenius-twisted elliptic curve back to the
+original elliptic curve. -/
 noncomputable def verschiebung :
     (E.baseChange (S.frobenius p hS)).toCommGrp ⟶ E.toCommGrp :=
-  GroupScheme.factorisationDual (E.relativeFrobenius p hS)
-    (E.isogenyOfDegree_relativeFrobenius p hS)
+  (E.baseChangeCommGrpIso (S.frobenius p hS)).hom ≫ E.toCommGrp.verschiebung p hS
+
+/-- Verschiebung is the comparison of the canonical elliptic base change with the Frobenius twist of
+the commutative group scheme of `E`, followed by the Verschiebung of that group scheme. -/
+theorem verschiebung_def :
+    E.verschiebung p hS = (E.baseChangeCommGrpIso (S.frobenius p hS)).hom ≫
+      E.toCommGrp.verschiebung p hS :=
+  (rfl)
 
 /-- Frobenius followed by Verschiebung is multiplication by `p` on the original curve. -/
 @[reassoc]
 theorem relativeFrobenius_verschiebung :
-    E.relativeFrobenius p hS ≫ E.verschiebung p hS = (p : End E.toCommGrp).asHom :=
-  GroupScheme.comp_factorisationDual _ _
+    E.relativeFrobenius p hS ≫ E.verschiebung p hS = (p : End E.toCommGrp).asHom := by
+  simp [relativeFrobenius, verschiebung, CommGrp.relativeFrobeniusCommGrpHom_comp_verschiebung]
 
 /-- Verschiebung followed by Frobenius is multiplication by `p` on the twisted curve. -/
 @[reassoc]
 theorem verschiebung_relativeFrobenius :
     E.verschiebung p hS ≫ E.relativeFrobenius p hS =
-      (p : End (E.baseChange (S.frobenius p hS)).toCommGrp).asHom :=
-  GroupScheme.factorisationDual_comp _ _
+      (p : End (E.baseChange (S.frobenius p hS)).toCommGrp).asHom := by
+  simp [relativeFrobenius, verschiebung,
+    CommGrp.verschiebung_comp_relativeFrobeniusCommGrpHom_assoc, End.natCast_asHom_comp]
 
 /-- Verschiebung is the unique homomorphism whose composite after Frobenius is `[p]`. -/
 theorem eq_verschiebung (g : (E.baseChange (S.frobenius p hS)).toCommGrp ⟶ E.toCommGrp)
     (hg : E.relativeFrobenius p hS ≫ g = (p : End E.toCommGrp).asHom) :
-    g = E.verschiebung p hS :=
-  GroupScheme.eq_factorisationDual _ _ g hg
+    g = E.verschiebung p hS := by
+  have := GroupScheme.commGrp_epi_of_flat_of_surjective (E.relativeFrobenius p hS)
+  rw [← cancel_epi (E.relativeFrobenius p hS), hg, relativeFrobenius_verschiebung]
+
+/-- Verschiebung is the factorisation dual of relative Frobenius. -/
+theorem verschiebung_eq_factorisationDual :
+    E.verschiebung p hS = GroupScheme.factorisationDual (E.relativeFrobenius p hS)
+      (E.isogenyOfDegree_relativeFrobenius p hS) :=
+  GroupScheme.eq_factorisationDual _ _ _ (E.relativeFrobenius_verschiebung p hS)
 
 /-- Verschiebung is an isogeny of constant degree `p`. -/
 theorem isogenyOfDegree_verschiebung :
-    GroupScheme.IsogenyOfDegree (E.verschiebung p hS).hom p :=
-  isogenyOfDegree_factorisationDual _ (E.isogenyOfDegree_relativeFrobenius p hS)
+    GroupScheme.IsogenyOfDegree (E.verschiebung p hS).hom p := by
+  rw [verschiebung_eq_factorisationDual]
+  exact isogenyOfDegree_factorisationDual _ (E.isogenyOfDegree_relativeFrobenius p hS)
 
 /-- Verschiebung is finite flat and surjective. -/
 instance isIsogeny_verschiebung : IsIsogeny (E.verschiebung p hS) :=

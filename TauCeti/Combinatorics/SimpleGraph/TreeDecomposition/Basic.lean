@@ -82,6 +82,12 @@ theorem exists_mem_bag (D : G.TreeDecomposition ι) (v : V) : ∃ i, v ∈ D.bag
   obtain ⟨i, hi⟩ := (D.connected_induce_setOf_mem_bag v).nonempty
   exact ⟨i, hi⟩
 
+/-- A graph with a tree decomposition over a finite tree has finitely many vertices: they all lie in
+the finitely many finite bags. -/
+theorem finite [Finite ι] (D : G.TreeDecomposition ι) : Finite V := by
+  refine Set.finite_univ_iff.1 ((Set.finite_iUnion fun i ↦ (D.bag i).finite_toSet).subset ?_)
+  exact fun v _ ↦ Set.mem_iUnion.2 (D.exists_mem_bag v)
+
 /-- **Every finite clique lies in a bag** of a tree decomposition. Finiteness matters only for
 infinite trees, where an infinite clique need not lie in a single bag. -/
 theorem exists_subset_bag_of_isClique (D : G.TreeDecomposition ι) {s : Finset V}

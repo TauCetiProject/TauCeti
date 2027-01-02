@@ -48,8 +48,9 @@ the family is a basis.
 * `RootPairing.Base.coinvariantBasis`: the Bernstein–Gelfand–Gelfand basis of the coinvariant
   algebra, indexed by the Weyl group.
 
-The graded count `dim (Sym(M*) ⧸ I)ₖ = #{w | ℓ(w) = k}` that this basis implies is not derived
-here.
+The graded count `dim (Sym(M*) ⧸ I)ₖ = #{w | ℓ(w) = k}` that this basis implies is
+`RootPairing.Base.finrank_quotientPiece_symmetricAlgebraHilbertIdeal_eq_natCard`, in
+`TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.DegreeLength`.
 
 ## References
 
