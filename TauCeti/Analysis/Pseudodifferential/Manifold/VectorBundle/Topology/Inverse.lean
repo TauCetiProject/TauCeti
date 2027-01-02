@@ -81,7 +81,7 @@ open scoped ContDiff Manifold Distributions
 namespace TauCeti.sectionClassicalPseudodifferentialOperators
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
@@ -96,7 +96,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 `n ≠ 0`, the elliptic operators `Γ(E) → Γ(F)` of order `m` that are bijective on smooth sections are
 open in the classical pseudodifferential operators of order `m`, for the topology of the coefficient
 and remainder seminorms of the local symbols. -/
-theorem isOpen_setOf_isSectionClassicalElliptic_and_bijective :
+theorem isOpen_setOf_isSectionClassicalElliptic_and_bijective [NeZero n] :
     IsOpen {P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) m | IsSectionClassicalElliptic m P.val ∧ Function.Bijective P.val} := by
   refine isOpen_iff_mem_nhds.2 fun P₀ ⟨hP₀, hb⟩ ↦ ?_
@@ -132,6 +132,8 @@ theorem isUnit_iff {P : Ψ 0} :
     rw [neg_zero] at hQ
     exact ⟨⟨P, ⟨_, hQ⟩, Subtype.ext (by rw [coe_mul_eq_comp, coe_one_eq_id, ← h₂]),
       Subtype.ext (by rw [coe_mul_eq_comp, coe_one_eq_id, ← h₁])⟩, rfl⟩
+
+variable [NeZero n]
 
 /-- **Inversion is continuous in order `0`.** On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, the
 algebra of classical pseudodifferential operators of order `0` on the sections of `E` has open

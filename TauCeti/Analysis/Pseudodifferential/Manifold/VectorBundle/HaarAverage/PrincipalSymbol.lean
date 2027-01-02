@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 /-!
 # The principal symbol of an average of operators between bundles
 
-Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, and `E`, `F` smooth
+Let `M` be a manifold modelled on `ℝⁿ`, not necessarily compact, and `E`, `F` smooth
 complex vector bundles of finite rank over `M`. Let `G` be a compact boundaryless manifold with a
 group structure, for instance a compact Lie group, acting on `M` by diffeomorphisms `ρ g` with
 `(g, x) ↦ (ρ g)⁻¹ x` smooth, and let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
@@ -326,7 +326,7 @@ end Expansion
 
 section Average
 
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
   [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]

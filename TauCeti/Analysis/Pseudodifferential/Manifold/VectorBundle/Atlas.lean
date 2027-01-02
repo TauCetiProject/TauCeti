@@ -283,7 +283,7 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_atlas_of_apply_eq_int
         LinearMap.smul_apply, LinearMap.id_apply, hfPg]
 
 /-- **Pseudodifferential operators between bundles, through one atlas and smooth kernels off the
-diagonal.** Let `M` be modelled on `ℝⁿ`, `n ≠ 0`, let `μ` be a measure on `M`, finite on compact
+diagonal.** Let `M` be modelled on `ℝⁿ`, let `μ` be a measure on `M`, finite on compact
 sets, with a smooth nonvanishing density in every chart of the maximal atlas, and let `eᵢ` be charts
 of the maximal atlas whose sources cover `M`, the source of each `eᵢ` lying in the base sets of
 trivializations `tᵢ` of `E` and `t'ᵢ` of `F`. An operator `P : Γ(E) → Γ(F)` is a classical
@@ -296,7 +296,7 @@ pseudodifferential operator of order `m` exactly when
 * for every `i` and all cutoffs `φ`, `ψ` in the target of `eᵢ`, the chart compression
   `u ↦ φ · t'ᵢ (P (tᵢ⁻¹ ((ψ u) ∘ eᵢ))) ∘ eᵢ⁻¹` of `P` is the quantization of a classical symbol of
   order `m` with values in `V →L[ℂ] W`. -/
-theorem mem_sectionClassicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral [NeZero n]
+theorem mem_sectionClassicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral
     [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →

@@ -17,8 +17,10 @@ import TauCeti.Analysis.Calculus.ApproximatesLinearOn.NearIdentity
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Average
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Pseudodifferential.Manifold.DimensionZero
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 import TauCeti.Geometry.Diffeomorphism.Action
+import TauCeti.Geometry.Diffeomorphism.Discrete
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
@@ -96,6 +98,11 @@ finitely many pieces `r P χ` between cutoffs in charts
 order `-∞`, and no measure on `M`, is needed. The average is properly supported, again by invariant
 compact sets, so the operators found over the compact sets patch to one on `M`
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_apply_eq`).
+
+The splitting uses charts containing two distant points, so it needs `n ≠ 0`. In dimension `0` the
+manifold `M` is discrete, and the integrand is continuous in `g` because `P` is a finite linear
+combination of values (`TauCeti.IsProperlySupported.continuous_apply_of_discreteTopology`). Every
+function on `M` is smooth and every properly supported operator is classical of every order.
 
 For a chart piece in a chart `e`, near each `g₀ ∈ G` the transition maps
 `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))` are the identity at `g = g₀`, so near the supports of the cutoffs
@@ -1137,12 +1144,62 @@ private theorem exists_isCompact_integral_pushforwardOperator_eq_zero (hP : IsPr
     rw [← hK₁ρ g, (ρ g).apply_symm_apply]
     exact hKK₁ hx
 
+/-! ### Dimension zero -/
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ E] [I.Boundaryless]
+  [ChartedSpace H G] [IsManifold I ∞ G] [T2Space G] in
+/-- **The weighted Haar average in dimension `0`.** On a manifold modelled on `ℝ⁰` every function is
+smooth, so the average of a properly supported operator is an operator on smooth functions. It is
+properly supported, hence classical of every order. -/
+private theorem exists_mem_classical_integral_of_dim_eq_zero (hn : n = 0)
+    (hP : IsProperlySupported P) (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2)
+    {c : G → M → ℂ} (hc : Continuous fun p : G × M ↦ c p.1 p.2)
+    {D : G → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hD : Continuous fun p : G × M ↦ D p.1 p.2) (m : ℝ) :
+    ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x,
+      Integrable (fun g ↦ c g x * (ρ g).pushforwardOperator P (D g * u) x) ν ∧
+        Q u x = ∫ g, c g x * (ρ g).pushforwardOperator P (D g * u) x ∂ν := by
+  have : DiscreteTopology M := by
+    subst hn
+    exact ChartedSpace.discreteTopology (CoordinateSpace 0) M
+  have hint (u x) : Integrable (fun g ↦ c g x * (ρ g).pushforwardOperator P (D g * u) x) ν := by
+    have hv (y : M) : Continuous fun g ↦ (ρ g).compRightComplexAlgEquiv (D g * u) y := by
+      have hy := continuous_apply_of_discreteTopology (fun z ↦ hρ.comp (.prodMk_left z)) y
+      simp only [compRightComplexAlgEquiv_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
+      exact (hD.comp (continuous_id.prodMk hy)).mul (u.contMDiff.continuous.comp hy)
+    simp only [pushforwardOperator_apply_apply]
+    exact ((hc.comp (.prodMk_left x)).mul (hP.continuous_apply_of_discreteTopology hv
+      (hρ.comp (.prodMk_left x)))).integrable_of_hasCompactSupport (.of_compactSpace _)
+  let T (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    ⟨fun x ↦ ∫ g, c g x * (ρ g).pushforwardOperator P (D g * u) x ∂ν,
+      contMDiff_of_discreteTopology⟩
+  have hT (u x) : T u x = ∫ g, c g x * (ρ g).pushforwardOperator P (D g * u) x ∂ν :=
+    congrFun (ContMDiffMap.coeFn_mk _ contMDiff_of_discreteTopology) x
+  let Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    { toFun := T
+      map_add' u v := by
+        ext x
+        simp only [ContMDiffMap.coe_add, Pi.add_apply, hT, mul_add, map_add]
+        exact integral_add (hint u x) (hint v x)
+      map_smul' a u := by
+        ext x
+        simp only [RingHom.id_apply, ContMDiffMap.complex_smul_apply, hT, mul_smul_comm, map_smul,
+          mul_left_comm _ a, integral_const_mul] }
+  refine ⟨Q, mem_classicalPseudodifferentialOperators_of_dim_eq_zero hn
+    (isProperlySupported_iff.2 fun K hK ↦ ?_) m, fun u x ↦ ⟨hint u x, hT u x⟩⟩
+  obtain ⟨K', hK', h₁, h₂⟩ :=
+    exists_isCompact_integral_pushforwardOperator_eq_zero ν hP hρ c D hK
+  exact ⟨K', hK', fun u hu ↦ closure_minimal (fun x hx ↦ by_contra fun h ↦
+    hx ((hT u x).trans (h₁ u hu x h))) hK'.isClosed, fun u hu x hx ↦ (hT u x).trans (h₂ u hu x hx)⟩
+
 /-! ### The Haar average is classical -/
 
 /-- **Weighted Haar averages of classical pseudodifferential operators are classical.** Let `M` be a
-manifold of positive dimension, not necessarily compact, and let a compact boundaryless manifold `G`
-act on `M` by diffeomorphisms `ρ g`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a
-compact Lie group acting smoothly. Let `c g x` and `D g x` be weights, smooth jointly in `g ∈ G` and
+manifold, not necessarily compact, and let a compact boundaryless manifold `G` act on `M` by
+diffeomorphisms `ρ g`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a compact Lie
+group acting smoothly. Let `c g x` and `D g x` be weights, smooth jointly in `g ∈ G` and
 `x ∈ M`. For every finite measure `ν` on `G` and every classical pseudodifferential operator `P` of
 order `m`, the weighted Haar average
 
@@ -1156,7 +1213,6 @@ The weights are what a fibrewise-linear action of `G` on vector bundles contribu
 operators `g ∘ P ∘ g⁻¹` between bundles are read in frames: there `c` and `D` are matrix
 coefficients of the actions on the fibres. -/
 theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator
-    [NeZero n]
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
       fun p : G × M ↦ (ρ p.1).symm p.2) {c : G → M → ℂ}
     (hc : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ c p.1 p.2)
@@ -1166,6 +1222,11 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pu
     ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x,
       Integrable (fun g ↦ c g x * (ρ g).pushforwardOperator P (D g * u) x) ν ∧
         Q u x = ∫ g, c g x * (ρ g).pushforwardOperator P (D g * u) x ∂ν := by
+  rcases eq_or_ne n 0 with hn | hn
+  · exact exists_mem_classical_integral_of_dim_eq_zero ν hn
+      (mem_classicalPseudodifferentialOperators_iff.1 hP).1 hρ.continuous hc.continuous
+      hD.continuous m
+  have : NeZero n := ⟨hn⟩
   obtain ⟨Q, hQ, hQeq⟩ := exists_mem_classicalPseudodifferentialOperators_forall_apply_eq
     (fun K hK ↦ exists_isCompact_integral_pushforwardOperator_eq_zero ν
       (mem_classicalPseudodifferentialOperators_iff.1 hP).1 hρ.continuous c D hK) fun K hK ↦ by
@@ -1177,16 +1238,15 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pu
   exact (hint u x rfl).1
 
 /-- **The Haar average of a classical pseudodifferential operator is classical.** Let `M` be a
-manifold of positive dimension, not necessarily compact, and let a compact boundaryless manifold `G`
-act on `M` by diffeomorphisms `ρ g`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a
-compact Lie group acting smoothly. For every finite measure `ν` on `G`, such as its normalized Haar
+manifold, not necessarily compact, and let a compact boundaryless manifold `G` act on `M` by
+diffeomorphisms `ρ g`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a compact Lie
+group acting smoothly. For every finite measure `ν` on `G`, such as its normalized Haar
 measure, and every classical pseudodifferential operator `P` of order `m`, the Haar average
 `u ↦ ∫ ((ρ g)_* P) u dν(g)`, whose integrand is integrable, is a classical pseudodifferential
 operator of order `m`. This is the case `c = D = 1` of
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator`.
 -/
 theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator
-    [NeZero n]
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
       fun p : G × M ↦ (ρ p.1).symm p.2)
     {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m) :
@@ -1401,7 +1461,6 @@ Haar average `Q` of `P` differs from `ν(G) P` by an operator of order `m - 1`. 
 measure `ν`, such as the normalized Haar measure, averaging thus turns `P` into an operator with
 the same principal symbol; when `P` is elliptic so is its average. -/
 theorem sub_smul_mem_classicalPseudodifferentialOperators_of_apply_eq_integral_pushforwardOperator
-    [NeZero n]
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
       fun p : G × M ↦ (ρ p.1).symm p.2)
     {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m)

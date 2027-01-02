@@ -14,12 +14,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 /-!
 # Normalizing an equivariant elliptic operator within the classical calculus
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, `μ` a finite measure on `M`
-with a smooth positive density, and `E`, `F` smooth complex vector bundles with smooth Hermitian
-metrics. Let a topological group `G` act on `M`, preserving `μ`, and on `E` and `F` by fibrewise
-linear isometries, with strongly continuous representations on `L²(E, μ)` and `L²(F, μ)`. Let
-`P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of real order
-`m ≥ 0`, with equivariant index `ind_G P` (`TauCeti.sectionChartSobolevEquivariantIndex`).
+Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
+density, and `E`, `F` smooth complex vector bundles with smooth Hermitian metrics. Let a topological
+group `G` act on `M`, preserving `μ`, and on `E` and `F` by fibrewise linear isometries, with
+strongly continuous representations on `L²(E, μ)` and `L²(F, μ)`. Let `P : Γ(E) → Γ(F)` be an
+equivariant elliptic classical pseudodifferential operator of real order `m ≥ 0`, with equivariant
+index `ind_G P` (`TauCeti.sectionChartSobolevEquivariantIndex`).
 
 Let `Q : Γ(E) → Γ(E)` be an equivariant elliptic operator of order `d > 0` whose realization `A` in
 `L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent, such as `1 + ∇*∇` for an
@@ -276,16 +276,15 @@ private theorem isPositive_and_injective_of_realization (x : M)
     (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe x) ξ hξ).1⟩
 
 include hQ hQe hQG hpos hker hE in
-/-- **Changing the order by powers of an invariant operator.** On a compact manifold of positive
-dimension, let `E` carry a smooth Hermitian metric, let `P : Γ(E) → Γ(F)` be an equivariant elliptic
-classical pseudodifferential operator of order `m ≥ 0`, and `Q : Γ(E) → Γ(E)` an equivariant
-elliptic operator of order `d > 0` whose realization `A` in `L²(E, μ)` is self-adjoint, strictly
-positive and has compact resolvent. Let `σ d = m` and `τ ≥ 0`. There is a classical
-pseudodifferential operator `N` of order `d τ` which is `P A^{-σ} A^τ` on smooth sections:
-`N u = P v` for the smooth section `v` with `v = A^{-σ} A^τ u` in `L²(E, μ)`. It is elliptic and
-equivariant, its principal symbol is `σ_m(P) σ_d(Q) ^ (τ - σ)`, and its equivariant index is that of
-`P`. -/
-theorem exists_sectionChartSobolevEquivariantIndex_comp_negPow_comp_posPow_eq [NeZero n]
+/-- **Changing the order by powers of an invariant operator.** On a compact manifold, let `E` carry
+a smooth Hermitian metric, let `P : Γ(E) → Γ(F)` be an equivariant elliptic classical
+pseudodifferential operator of order `m ≥ 0`, and `Q : Γ(E) → Γ(E)` an equivariant elliptic operator
+of order `d > 0` whose realization `A` in `L²(E, μ)` is self-adjoint, strictly positive and has
+compact resolvent. Let `σ d = m` and `τ ≥ 0`. There is a classical pseudodifferential operator `N`
+of order `d τ` which is `P A^{-σ} A^τ` on smooth sections: `N u = P v` for the smooth section `v`
+with `v = A^{-σ} A^τ u` in `L²(E, μ)`. It is elliptic and equivariant, its principal symbol is
+`σ_m(P) σ_d(Q) ^ (τ - σ)`, and its equivariant index is that of `P`. -/
+theorem exists_sectionChartSobolevEquivariantIndex_comp_negPow_comp_posPow_eq
     {σ : ℝ≥0} (hσ : σ * d = m) (τ : ℝ≥0) :
     ∃ (N : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
       (hN : N ∈ sectionClassicalPseudodifferentialOperators (d * τ))
@@ -354,16 +353,16 @@ variable (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
 
 include hQ hQe hQG hpos hker in
 /-- **The second normalization is elliptic and equivariant, and keeps the equivariant index.** On a
-compact manifold of positive dimension, let `E`, `F` carry smooth Hermitian metrics, let
-`P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of order `m ≥ 0`
-with `2 m` a positive natural number, and `P'` a formal adjoint of `P`. Let `Q : Γ(E) → Γ(E)` be an
-equivariant elliptic operator of order `d > 0` whose realization `A` in `L²(E, μ)` is self-adjoint,
-strictly positive and has compact resolvent, and let `τ ≥ 0`. There is a classical
-pseudodifferential operator `N` of order `d τ` which is `P (1 + P' P)^{-1/2} A^τ` on smooth
-sections: `N u = P v` for the smooth section `v` with `v = (1 + P' P)^{-1/2} A^τ u` in `L²(E, μ)`.
-It is elliptic and equivariant, its principal symbol is `U σ_d(Q) ^ τ`, with `U` the polar factor of
-`σ_m(P)`, and its equivariant index is that of `P`. -/
-theorem exists_sectionChartSobolevEquivariantIndex_comp_negPow_id_add_comp_comp_posPow_eq [NeZero n]
+compact manifold, let `E`, `F` carry smooth Hermitian metrics, let `P : Γ(E) → Γ(F)` be an
+equivariant elliptic classical pseudodifferential operator of order `m ≥ 0` with `2 m` a positive
+natural number, and `P'` a formal adjoint of `P`. Let `Q : Γ(E) → Γ(E)` be an equivariant elliptic
+operator of order `d > 0` whose realization `A` in `L²(E, μ)` is self-adjoint, strictly positive and
+has compact resolvent, and let `τ ≥ 0`. There is a classical pseudodifferential operator `N` of
+order `d τ` which is `P (1 + P' P)^{-1/2} A^τ` on smooth sections: `N u = P v` for the smooth
+section `v` with `v = (1 + P' P)^{-1/2} A^τ u` in `L²(E, μ)`. It is elliptic and equivariant, its
+principal symbol is `U σ_d(Q) ^ τ`, with `U` the polar factor of `σ_m(P)`, and its equivariant index
+is that of `P`. -/
+theorem exists_sectionChartSobolevEquivariantIndex_comp_negPow_id_add_comp_comp_posPow_eq
     {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) {l : ℕ}
     (hl : m + m = l + 1) (τ : ℝ≥0) :
@@ -421,18 +420,18 @@ theorem exists_sectionChartSobolevEquivariantIndex_comp_negPow_id_add_comp_comp_
   exact toLp_eq_of_realization hP hT hNA u
 
 include hQ hQe hQG hd hA h hpos hker hE hF in
-/-- **Normal form of an equivariant elliptic operator in every order.** On a compact manifold of
-positive dimension, let `E`, `F` carry smooth Hermitian metrics and let `P : Γ(E) → Γ(F)` be an
-equivariant elliptic classical pseudodifferential operator of real order `m ≥ 0`. Let
-`Q : Γ(E) → Γ(E)` be an equivariant elliptic operator of order `d > 0` whose realization `A` in
-`L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent, and whose principal symbol
-is a positive scalar `w(x, ξ)` at nonzero covectors, such as `1 + ∇*∇` for an invariant metric
-connection `∇`, with `w(x, ξ) = |ξ| ^ 2` and `d = 2`. For every real `r ≥ 0` there is an equivariant
-elliptic classical pseudodifferential operator `N` of order `r` with the equivariant index of `P`
-and with principal symbol `w ^ (r / d) U` at nonzero covectors, where `U` is the polar factor of
-`σ_m(P)`, a unitary. -/
+/-- **Normal form of an equivariant elliptic operator in every order.** On a compact manifold, let
+`E`, `F` carry smooth Hermitian metrics and let `P : Γ(E) → Γ(F)` be an equivariant elliptic
+classical pseudodifferential operator of real order `m ≥ 0`. Let `Q : Γ(E) → Γ(E)` be an equivariant
+elliptic operator of order `d > 0` whose realization `A` in `L²(E, μ)` is self-adjoint, strictly
+positive and has compact resolvent, and whose principal symbol is a positive scalar `w(x, ξ)` at
+nonzero covectors, such as `1 + ∇*∇` for an invariant metric connection `∇`, with
+`w(x, ξ) = |ξ| ^ 2` and `d = 2`. For every real `r ≥ 0` there is an equivariant elliptic classical
+pseudodifferential operator `N` of order `r` with the equivariant index of `P` and with principal
+symbol `w ^ (r / d) U` at nonzero covectors, where `U` is the polar factor of `σ_m(P)`, a unitary.
+-/
 theorem exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq
-    [NeZero n] {w : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    {w : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
     (hw : ∀ x ξ, ξ ≠ 0 → 0 < w x ξ)
     (hQw : ∀ x ξ, ξ ≠ 0 →
       sectionClassicalPrincipalSymbol d Q x ξ = ((w x ξ : ℝ) : ℂ) • LinearMap.id) {r : ℝ}

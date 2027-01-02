@@ -19,11 +19,11 @@ import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 /-!
 # The powers of an operator of Laplace type are classical pseudodifferential operators
 
-Let `D` be a real differential operator of order at most `2` on a compact manifold `M` of positive
-dimension modelled on `ℝⁿ`, whose geometric principal symbol is negative definite (an operator of
-Laplace type such as `1 - Δ`), `P` its complexification, and `A` the realization of `P` in
-`L²(M, μ)` with domain `H²(M)`, assumed self-adjoint, strictly positive and with compact resolvent.
-Its spectral powers map smooth functions to smooth functions
+Let `D` be a real differential operator of order at most `2` on a compact manifold `M` modelled on
+`ℝⁿ`, whose geometric principal symbol is negative definite (an operator of Laplace type such as
+`1 - Δ`), `P` its complexification, and `A` the realization of `P` in `L²(M, μ)` with domain
+`H²(M)`, assumed self-adjoint, strictly positive and with compact resolvent. Its spectral powers map
+smooth functions to smooth functions
 (`TauCeti.IsClassicalElliptic.exists_toLp_eq_posPow_chartSobolevRealization_toLp`,
 `TauCeti.IsClassicalElliptic.exists_toLp_eq_negPow_chartSobolevRealization_toLp`). This file shows
 that on smooth functions they are classical pseudodifferential operators of the expected orders:
@@ -253,7 +253,6 @@ include hpos hker in
 `H^{2 σ}(M)` into every `H^{2 s}(M)`, differs from every operator `T` that is `A^σ` on smooth
 functions by an operator of order `-∞`. -/
 private theorem sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators_of_posPow
-    [NeZero n]
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     {σ : ℝ≥0} {θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
@@ -310,7 +309,7 @@ private theorem sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperato
 include hpos hker in
 /-- The negative powers `A^{-σ}`, `0 < σ < 1`, of an operator of Laplace type are classical
 pseudodifferential operators of order `-2 σ` on smooth functions. -/
-private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one [NeZero n]
+private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) :
@@ -336,13 +335,13 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
 
 include hpos hker in
 /-- **The positive powers of an operator of Laplace type are classical pseudodifferential
-operators.** Let `D` be a real differential operator of order at most `2` on a compact manifold of
-positive dimension whose geometric principal symbol is negative definite, and suppose that the
-realization `A` of its complexification `P` in `L²(M, μ)` with domain `H²(M)` is self-adjoint,
-strictly positive and has compact resolvent. For every real `σ ≥ 0` there is a classical
-pseudodifferential operator `T` of order `2 σ` which is `A^σ` on smooth functions: every smooth
-`u` lies in the domain of `A^σ`, and `A^σ u = T u`. -/
-theorem exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevRealization [NeZero n]
+operators.** Let `D` be a real differential operator of order at most `2` on a compact manifold
+whose geometric principal symbol is negative definite, and suppose that the realization `A` of its
+complexification `P` in `L²(M, μ)` with domain `H²(M)` is self-adjoint, strictly positive and has
+compact resolvent. For every real `σ ≥ 0` there is a classical pseudodifferential operator `T` of
+order `2 σ` which is `A^σ` on smooth functions: every smooth `u` lies in the domain of `A^σ`, and
+`A^σ u = T u`. -/
+theorem exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevRealization
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     (σ : ℝ≥0) :
@@ -361,13 +360,12 @@ theorem exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevReali
 
 include hpos hker in
 /-- **The negative powers of an operator of Laplace type are classical pseudodifferential
-operators.** Let `D` be a real differential operator of order at most `2` on a compact manifold of
-positive dimension whose geometric principal symbol is negative definite, and suppose that the
-realization `A` of its complexification in `L²(M, μ)` with domain `H²(M)` is self-adjoint,
-strictly positive and has compact resolvent. For every real `σ ≥ 0` there is a classical
-pseudodifferential operator `T` of order `-2 σ` which is `A^{-σ}` on smooth functions:
-`A^{-σ} u = T u` for every smooth `u`. -/
-theorem exists_mem_classicalPseudodifferentialOperators_negPow_chartSobolevRealization [NeZero n]
+operators.** Let `D` be a real differential operator of order at most `2` on a compact manifold
+whose geometric principal symbol is negative definite, and suppose that the realization `A` of its
+complexification in `L²(M, μ)` with domain `H²(M)` is self-adjoint, strictly positive and has
+compact resolvent. For every real `σ ≥ 0` there is a classical pseudodifferential operator `T` of
+order `-2 σ` which is `A^{-σ}` on smooth functions: `A^{-σ} u = T u` for every smooth `u`. -/
+theorem exists_mem_classicalPseudodifferentialOperators_negPow_chartSobolevRealization
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     (σ : ℝ≥0) :
@@ -385,14 +383,14 @@ theorem exists_mem_classicalPseudodifferentialOperators_negPow_chartSobolevReali
 
 include hpos hker in
 /-- **The principal symbol of the positive powers of an operator of Laplace type.** Let `D` be a
-real differential operator of order at most `2` on a compact manifold of positive dimension whose
-geometric principal symbol is negative definite, and suppose that the realization `A` of its
-complexification `P` in `L²(M, μ)` with domain `H²(M)` is self-adjoint, strictly positive and has
-compact resolvent. Let `σ ≥ 0` and `T` an operator on smooth functions which is `A^σ` there, as in
+real differential operator of order at most `2` on a compact manifold whose geometric principal
+symbol is negative definite, and suppose that the realization `A` of its complexification `P` in
+`L²(M, μ)` with domain `H²(M)` is self-adjoint, strictly positive and has compact resolvent. Let
+`σ ≥ 0` and `T` an operator on smooth functions which is `A^σ` there, as in
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevRealization`. Then at
-every nonzero covector `ξ ∈ T*ₓM` the principal symbol of order `2 σ` of `T` is
-`(-σ(D)(ξ)) ^ σ`, the `σ`-th power of the principal symbol `σ_2(P)(x, ξ) = -σ(D)(ξ) > 0` of `P`. -/
-theorem classicalPrincipalSymbol_eq_rpow_of_posPow_chartSobolevRealization [NeZero n]
+every nonzero covector `ξ ∈ T*ₓM` the principal symbol of order `2 σ` of `T` is `(-σ(D)(ξ)) ^ σ`,
+the `σ`-th power of the principal symbol `σ_2(P)(x, ξ) = -σ(D)(ξ) > 0` of `P`. -/
+theorem classicalPrincipalSymbol_eq_rpow_of_posPow_chartSobolevRealization
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     {σ : ℝ≥0} {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
@@ -428,7 +426,7 @@ operator on smooth functions which is `A^{-σ}` there, as in
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_chartSobolevRealization`. Then at
 every nonzero covector `ξ ∈ T*ₓM` the principal symbol of order `-2 σ` of `T` is
 `(-σ(D)(ξ)) ^ (-σ)`. -/
-theorem classicalPrincipalSymbol_eq_rpow_neg_of_negPow_chartSobolevRealization [NeZero n]
+theorem classicalPrincipalSymbol_eq_rpow_neg_of_negPow_chartSobolevRealization
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     {σ : ℝ≥0} {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
@@ -474,7 +472,7 @@ the metric. If `σ(D)(ξ) = -c ‖ξ‖²` (`TauCeti.IsLaplaceType`), then an op
 functions which is `A^σ` there has principal symbol `c ^ σ ‖ξ‖ ^ (2 σ)` of order `2 σ` at every
 nonzero covector `ξ ∈ T*ₓM`. For instance, if `A` is the realization of `1 - Δ` for a Riemannian
 metric, then `A^σ` has principal symbol `‖ξ‖ ^ (2 σ)`. -/
-theorem IsLaplaceType.classicalPrincipalSymbol_eq_of_posPow_chartSobolevRealization [NeZero n]
+theorem IsLaplaceType.classicalPrincipalSymbol_eq_of_posPow_chartSobolevRealization
     (hL : IsLaplaceType D c) {σ : ℝ≥0}
     {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
@@ -495,7 +493,7 @@ include hpos hker in
 the metric. If `σ(D)(ξ) = -c ‖ξ‖²` (`TauCeti.IsLaplaceType`), then an operator `T` on smooth
 functions which is `A^{-σ}` there has principal symbol `c ^ (-σ) ‖ξ‖ ^ (-2 σ)` of order `-2 σ`
 at every nonzero covector `ξ ∈ T*ₓM`. -/
-theorem IsLaplaceType.classicalPrincipalSymbol_eq_of_negPow_chartSobolevRealization [NeZero n]
+theorem IsLaplaceType.classicalPrincipalSymbol_eq_of_negPow_chartSobolevRealization
     (hL : IsLaplaceType D c) {σ : ℝ≥0}
     {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}

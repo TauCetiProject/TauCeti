@@ -15,7 +15,7 @@ import TauCeti.Topology.VectorBundle.Dual
 /-!
 # Averaging classical pseudodifferential operators between bundles over a compact group
 
-Let `M` be a manifold of positive dimension modelled on `ℝⁿ`, not necessarily compact, `E` and `F`
+Let `M` be a manifold modelled on `ℝⁿ`, not necessarily compact, `E` and `F`
 smooth complex vector bundles of finite rank over `M`, and let a compact boundaryless manifold `G`
 with a group structure, for instance a compact Lie group, act on `M` by diffeomorphisms `ρ g`, with
 `(g, x) ↦ (ρ g)⁻¹ x` smooth on `G × M`. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
@@ -292,7 +292,7 @@ invariant compact set `K' ⊇ K`
 (`TauCeti.IsSectionProperlySupported.exists_isCompact_superset_forall_apply_symm_eq`), so they can
 be read in finitely many cut-off frames that are complete over `K'`. -/
 private theorem exists_mem_sectionClassicalPseudodifferentialOperators_of_isCompact
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
     [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
     [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]
@@ -404,7 +404,7 @@ private theorem exists_isCompact_forall_apply_eq_zero [T2Space M] [CompactSpace 
       hs).mono fun y hy ↦ hσ0 g s y hy) _ ((hK₁ρ g _).1 (by simpa using hKK₁ hx))
 
 /-- **The average of a classical pseudodifferential operator between bundles over a compact group is
-classical.** Let `M` be a manifold of positive dimension, not necessarily compact, `E` and `F`
+classical.** Let `M` be a manifold, not necessarily compact, `E` and `F`
 smooth complex vector bundles of finite rank over `M`, and let a compact boundaryless manifold `G`
 with a group structure act on `M` by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x` smooth. Let
 `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps that are smooth in
@@ -416,7 +416,7 @@ pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, the average
 For a smooth linear action of a compact Lie group on the bundles and its Haar measure, this is the
 Haar average `∫ g ∘ P ∘ g⁻¹ dν(g)`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
     [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
     [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]
@@ -463,7 +463,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_i
   exact ⟨Q, hQ, fun s x φ ↦ by simpa only [hQT] using hT x s x rfl φ⟩
 
 /-- **The average of a classical pseudodifferential operator between bundles is classical.** Let `M`
-be a manifold of positive dimension, not necessarily compact, and `G` a compact boundaryless
+be a manifold, not necessarily compact, and `G` a compact boundaryless
 manifold with a group structure acting on `M` by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x`
 smooth. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps that are
 smooth in trivializations jointly in `g` and the base point, and let `σ_g` move sections of `E` by
@@ -475,7 +475,7 @@ functional `φ` on `F_x`,
 
 then `Q` is a classical pseudodifferential operator of order `m`. -/
 theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
     [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
     [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]

@@ -74,7 +74,7 @@ open scoped ContDiff Manifold Topology TensorProduct TauCeti.Complexification
 
 namespace TauCeti
 
-variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
+variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]

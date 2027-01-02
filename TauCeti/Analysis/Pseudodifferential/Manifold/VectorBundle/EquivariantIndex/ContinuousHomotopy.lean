@@ -122,7 +122,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 section Invariance
 
-variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n]
+variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
   [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
@@ -213,7 +213,7 @@ include hα hαG hκF hκE hσ hκFΨ hσΦ hH hHh hHb hHG
 
 /-- **The equivariant index of operators positive relative to the ends of a continuous homotopy of
 invariant symbols** (Atiyah–Singer, (6.2), for a compact group). Let a compact Lie group `G` act on
-a compact manifold `M` of positive dimension, preserving `μ`, through diffeomorphisms `α g` with
+a compact manifold `M`, preserving `μ`, through diffeomorphisms `α g` with
 `(α g)⁻¹ x = g⁻¹ • x`, and on the Hermitian bundles `E`, `F` by fibrewise linear isometries `Φ`,
 `Ψ`, with strongly continuous representations on `L²(E, μ)` and `L²(F, μ)`. Read the actions
 through fibre maps `κF g x : F_{(α g)⁻¹ x} → F_x` and `κE g x : E_x → E_{(α g)⁻¹ x}` smooth in

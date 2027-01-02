@@ -24,6 +24,10 @@ most one other point (`Diffeomorph.stabilizer_eq_bot_iff_of_discreteTopology`). 
 of two points, evaluation is therefore a bijection `Diff(M) → M` with trivial fibre: the swap of
 the two points carries `x₀` to the other point, and only the identity fixes `x₀`
 (`Diffeomorph.stabilizer_eq_bot_of_natCard_eq_two`).
+
+For a family `ρ g` of diffeomorphisms of a discrete manifold, indexed by a topological space, the
+orbit maps `g ↦ ρ g x` are continuous as soon as the maps `g ↦ (ρ g)⁻¹ x` are
+(`Diffeomorph.continuous_apply_of_discreteTopology`): both are then locally constant.
 -/
 
 public section
@@ -74,6 +78,20 @@ theorem mulEquivPermOfDiscreteTopology_symm_apply (e : Equiv.Perm M) :
     (mulEquivPermOfDiscreteTopology I n M).symm e = ofDiscreteTopology I I n e :=
   (mulEquivPermOfDiscreteTopology I n M).symm_apply_eq.2 (by
     rw [mulEquivPermOfDiscreteTopology_apply, toEquiv_ofDiscreteTopology])
+
+omit [DiscreteTopology N] in
+/-- **Orbit maps into a discrete manifold.** If the maps `g ↦ (ρ g)⁻¹ y` are continuous for a family
+of diffeomorphisms `ρ g` with values in a discrete manifold, then so are the maps `g ↦ ρ g x`. Near
+`g₀` the point `(ρ g)⁻¹ (ρ g₀ x)` is equal to `x`, so `ρ g x = ρ g₀ x`. No group structure on the
+index space `G` is used. -/
+theorem continuous_apply_of_discreteTopology {G : Type*} [TopologicalSpace G]
+    {ρ : G → (M ≃ₘ^n⟮I, I'⟯ N)} (hρ : ∀ y, Continuous fun g ↦ (ρ g).symm y) (x : M) :
+    Continuous fun g ↦ ρ g x := by
+  refine continuous_iff_continuousAt.2 fun g₀ ↦
+    (continuousAt_const (y := ρ g₀ x)).congr ?_
+  filter_upwards [(hρ (ρ g₀ x)).continuousAt.preimage_mem_nhds
+    ((isOpen_discrete {x}).mem_nhds (by simp))] with g hg
+  exact (ρ g).toEquiv.symm_apply_eq.1 hg
 
 variable (I n) in
 /-- **Diffeomorphisms of a discrete manifold act transitively**: the transposition of `x` and `y`

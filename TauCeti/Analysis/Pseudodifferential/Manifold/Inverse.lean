@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 /-!
 # Inverses of elliptic operators on a compact manifold
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, and `P` an elliptic
+Let `M` be a compact manifold modelled on `ℝⁿ`, and `P` an elliptic
 classical pseudodifferential operator of order `m` on the complex-valued smooth functions of `M`
 (`TauCeti.IsClassicalElliptic`). This file shows that **every left inverse of `P` is a classical
 pseudodifferential operator of order `-m`**, with principal symbol `σ_m(P)⁻¹`
@@ -194,7 +194,7 @@ private theorem sub_smoothKernelOperator_apply_eq_sum [MeasurableSpace M] [Borel
   simp only [mul_assoc, mul_comm (f i x)]
 
 /-- **Matrices of operators of order `-∞` are invertible modulo finite rank.** On a compact manifold
-`M` of positive dimension with a finite measure `μ` having a smooth positive density, let `A k l`,
+`M` with a finite measure `μ` having a smooth positive density, let `A k l`,
 for `k` and `l` in a finite type `κ`, be operators of order `-∞`. There are operators `S k l` of
 order `-∞` and smooth functions `f k l i`, `g k l i` such that `(1 - A) (1 + S) = 1 - F (1 + S)`
 for the finite-rank operators `F k l v = ∑ᵢ (∫ g k l i v dμ) f k l i`: for every family `h` of
@@ -203,7 +203,7 @@ smooth functions, with `w = h + S h`,
 The kernels of the `A k l` are split by the Stone–Weierstrass theorem into finite sums of products
 plus small remainders, and the matrix of remainders is inverted by its Neumann series
 (`TauCeti.exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp`). -/
-theorem exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul [NeZero n] [MeasurableSpace M]
+theorem exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul [MeasurableSpace M]
     [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) {κ : Type*} [Fintype κ]
     {A : κ → κ → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
@@ -254,11 +254,11 @@ theorem exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul [NeZero n] [Measurab
 
 /-! ### Left inverses of elliptic operators -/
 
-/-- **Left inverses of elliptic operators are pseudodifferential.** On a compact manifold `M` of
-positive dimension, let `P` be an elliptic classical pseudodifferential operator of order `m`.
+/-- **Left inverses of elliptic operators are pseudodifferential.** On a compact manifold `M`,
+let `P` be an elliptic classical pseudodifferential operator of order `m`.
 Every left inverse `Q` of `P`, `Q ∘ P = 1`, is a classical pseudodifferential operator of order
 `-m`. No continuity of `Q` is assumed. -/
-theorem IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_id [NeZero n]
+theorem IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_id
     (hPe : IsClassicalElliptic m P) (hQP : Q ∘ₗ P = LinearMap.id) :
     Q ∈ classicalPseudodifferentialOperators (-m) := by
   -- A finite measure with a smooth positive density.
@@ -309,10 +309,10 @@ theorem IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_
           (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators 0
             (hS () ())))))
 
-/-- **The principal symbol of a left inverse.** On a compact manifold of positive dimension, a
+/-- **The principal symbol of a left inverse.** On a compact manifold, a
 left inverse `Q` of an elliptic operator `P` of order `m` has the principal symbol
 `σ_{-m}(Q)(x, ξ) = σ_m(P)(x, ξ)⁻¹` of order `-m`. At `ξ = 0` both sides vanish. -/
-theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_inv_of_comp_eq_id [NeZero n]
+theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_inv_of_comp_eq_id
     (hPe : IsClassicalElliptic m P) (hQP : Q ∘ₗ P = LinearMap.id) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol (-m) Q x ξ = (classicalPrincipalSymbol m P x ξ)⁻¹ := by
@@ -324,10 +324,10 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_inv_of_comp_eq_id [NeZer
   rw [← classicalPrincipalSymbol_comp hQ hP, neg_add_cancel, hQP,
     classicalPrincipalSymbol_id x hξ]
 
-/-- **Ellipticity is necessary.** On a compact manifold of positive dimension, let `P` be a
+/-- **Ellipticity is necessary.** On a compact manifold, let `P` be a
 classical pseudodifferential operator of order `m` with a left inverse `Q`. Then `Q` is a classical
 pseudodifferential operator of order `-m` exactly when `P` is elliptic. -/
-theorem mem_classicalPseudodifferentialOperators_neg_iff_isClassicalElliptic [NeZero n]
+theorem mem_classicalPseudodifferentialOperators_neg_iff_isClassicalElliptic
     (hP : P ∈ classicalPseudodifferentialOperators m) (hQP : Q ∘ₗ P = LinearMap.id) :
     Q ∈ classicalPseudodifferentialOperators (-m) ↔ IsClassicalElliptic m P := by
   refine ⟨fun hQ ↦ ?_, fun hPe ↦ hPe.mem_classicalPseudodifferentialOperators_of_comp_eq_id hQP⟩
@@ -335,11 +335,11 @@ theorem mem_classicalPseudodifferentialOperators_neg_iff_isClassicalElliptic [Ne
     (by simp [hQP])
   rwa [neg_neg] at h
 
-/-- **Integer powers of an invertible elliptic operator.** On a compact manifold of positive
-dimension, let `A` be an invertible operator on the smooth functions which is elliptic of order
+/-- **Integer powers of an invertible elliptic operator.** On a compact manifold,
+let `A` be an invertible operator on the smooth functions which is elliptic of order
 `m`. Then every integer power `A^k`, `k ∈ ℤ`, is a classical pseudodifferential operator of order
 `k m`; in particular `A⁻¹` has order `-m`. -/
-theorem IsClassicalElliptic.coe_zpow_mem_classicalPseudodifferentialOperators [NeZero n]
+theorem IsClassicalElliptic.coe_zpow_mem_classicalPseudodifferentialOperators
     {A : (Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)ˣ}
     (hAe : IsClassicalElliptic m (A : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯))
     (k : ℤ) :

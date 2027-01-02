@@ -15,12 +15,12 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
 /-!
 # The Green operator of a self-adjoint elliptic operator is pseudodifferential
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, `μ` a finite measure on `M`
-with a smooth positive density, `E` a smooth complex vector bundle over `M` with
-finite-dimensional model fibre and a smooth Hermitian metric, and `P : Γ(E) → Γ(E)` an elliptic
-classical pseudodifferential operator of order `m ≥ 0` whose realization `A` in `L²(E, μ)`, with
-domain `H^m(M; E)` (`TauCeti.sectionChartSobolevRealization`), is self-adjoint with compact
-resolvent. This holds when `P` is formally self-adjoint and `m > 0`
+Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
+density, `E` a smooth complex vector bundle over `M` with finite-dimensional model fibre and a
+smooth Hermitian metric, and `P : Γ(E) → Γ(E)` an elliptic classical pseudodifferential operator of
+order `m ≥ 0` whose realization `A` in `L²(E, μ)`, with domain `H^m(M; E)`
+(`TauCeti.sectionChartSobolevRealization`), is self-adjoint with compact resolvent. This holds when
+`P` is formally self-adjoint and `m > 0`
 (`TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`,
 `TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`); the
 Laplacian `Δ = d* d` on functions and the Hodge Laplacians of elliptic complexes are examples. The
@@ -171,16 +171,14 @@ theorem projection_mem_sectionSmoothingPseudodifferentialOperators :
   rw [ContMDiffSection.inner_toLp, ← hPP, LinearMap.mem_ker.1 hw]
   simp
 
-variable [NeZero n]
-
 /-- **The group inverse of a self-adjoint elliptic operator is pseudodifferential.** On a compact
-manifold of positive dimension with a finite measure `μ` having a smooth positive density, let
-`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m`, formally
-self-adjoint for `μ` and a smooth Hermitian metric, so that `Γ(E) = P Γ(E) ⊕ ker P`
+manifold with a finite measure `μ` having a smooth positive density, let `P : Γ(E) → Γ(E)` be an
+elliptic classical pseudodifferential operator of order `m`, formally self-adjoint for `μ` and a
+smooth Hermitian metric, so that `Γ(E) = P Γ(E) ⊕ ker P`
 (`TauCeti.IsSectionClassicalElliptic.isCompl_range_ker`). Its group inverse `G = P^#`
 (`LinearMap.groupInverse`), which vanishes on `ker P` and satisfies `P G = G P = 1 - Π`, is a
-classical pseudodifferential operator of order `-m`. No condition on the sign of `m` and no
-`L²` realization of `P` is needed. -/
+classical pseudodifferential operator of order `-m`. No condition on the sign of `m` and no `L²`
+realization of `P` is needed. -/
 theorem groupInverse_mem_sectionClassicalPseudodifferentialOperators :
     P.groupInverse h ∈ sectionClassicalPseudodifferentialOperators (-m) := by
   have hp (r : ℝ) :=
@@ -308,15 +306,13 @@ private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_add_comp_
   rw [A.greenOperator_apply_apply hA h x, hprojA, hGproj, hprojproj]
   simp [x, f]
 
-variable [NeZero n]
-
-/-- **The Green operator is pseudodifferential.** On a compact manifold of positive dimension, let
-`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m ≥ 0` on a bundle
-with a smooth Hermitian metric, whose realization `A` in `L²(E, μ)` is self-adjoint with compact
-resolvent, and let `G` be its Green operator, which inverts `A` on the orthogonal complement of its
-kernel and vanishes on the kernel. If `Q : Γ(E) → Γ(E)` agrees with `G` on smooth sections,
-`[Q u] = G [u]`, then `Q` is a classical pseudodifferential operator of order `-m`. Such a `Q`
-exists by `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_greenOperator`. -/
+/-- **The Green operator is pseudodifferential.** On a compact manifold, let `P : Γ(E) → Γ(E)` be an
+elliptic classical pseudodifferential operator of order `m ≥ 0` on a bundle with a smooth Hermitian
+metric, whose realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent, and let `G` be
+its Green operator, which inverts `A` on the orthogonal complement of its kernel and vanishes on the
+kernel. If `Q : Γ(E) → Γ(E)` agrees with `G` on smooth sections, `[Q u] = G [u]`, then `Q` is a
+classical pseudodifferential operator of order `-m`. Such a `Q` exists by
+`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_greenOperator`. -/
 theorem mem_sectionClassicalPseudodifferentialOperators_of_toLp_eq_greenOperator
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)

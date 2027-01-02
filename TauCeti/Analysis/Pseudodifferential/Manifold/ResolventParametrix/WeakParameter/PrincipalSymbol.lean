@@ -206,7 +206,7 @@ include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
 of order `-d σ` on smooth functions, with principal symbol `r ^ (-σ)` at every covector `ξ` where
 `σ_d(P)(x, ξ)` is the positive real number `r`. -/
 private theorem IsClassicalElliptic.exists_classicalPrincipalSymbol_eq_rpow_neg_of_lt_one
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
@@ -272,15 +272,15 @@ private theorem IsClassicalElliptic.exists_classicalPrincipalSymbol_eq_rpow_neg_
 include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
 /-- **The principal symbols of the negative powers of a positive elliptic operator with chart
 expansions.** Let `P` be an elliptic classical pseudodifferential operator of order `d > 0` on a
-compact manifold of positive dimension, whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is
-self-adjoint, strictly positive and has compact resolvent, and whose chart symbols `aᵢ` have
-expansions `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` for every `K ≥ 1` as in
+compact manifold, whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly
+positive and has compact resolvent, and whose chart symbols `aᵢ` have expansions
+`aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` for every `K ≥ 1` as in
 `TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. Let `ξ ∈ T*ₓM` be a
 covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real `σ ≥ 0`, an
 operator `T` on smooth functions which is `A^{-σ}` there has principal symbol `r ^ (-σ)` of order
 `-d σ` at `ξ`. -/
 private theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
@@ -304,15 +304,15 @@ private theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negP
 /-! ### Positive elliptic operators -/
 
 /-- **The principal symbols of the negative powers of a positive elliptic operator.** Let `P` be an
-elliptic classical pseudodifferential operator of order `d > 0` on a compact manifold of positive
-dimension, whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly
-positive and has compact resolvent. Then for every real `σ ≥ 0`, an operator `T` on smooth functions
-which is `A^{-σ}` there, as in
+elliptic classical pseudodifferential operator of order `d > 0` on a compact manifold, whose
+realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has
+compact resolvent. Then for every real `σ ≥ 0`, an operator `T` on smooth functions which is
+`A^{-σ}` there, as in
 `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow`, has principal
 symbol `σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ` at every nonzero covector `ξ ∈ T*ₓM`. There
 `σ_d(P)(x, ξ)` is a positive real number, so this is its real power. -/
 theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_neg_of_negPow
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
@@ -350,7 +350,7 @@ every real `σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there
 symbol `σ_d(P)(x, ξ) ^ σ` of order `d σ` at every nonzero covector `ξ ∈ T*ₓM`. There
 `σ_d(P)(x, ξ)` is a positive real number, so this is its real power. -/
 theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_of_posPow
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,

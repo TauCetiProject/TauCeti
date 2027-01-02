@@ -16,8 +16,8 @@ import TauCeti.Topology.VectorBundle.Dual
 /-!
 # Conjugates of a pseudodifferential operator by a compact group depend continuously on the group
 
-Let `M` be a `σ`-compact manifold of positive dimension, `E` and `F` smooth complex vector bundles
-of finite rank over `M`, and let a compact Lie group `G` act smoothly on `M`, `E` and `F`. An
+Let `M` be a `σ`-compact manifold, `E` and `F` smooth complex vector bundles of finite rank over
+`M`, and let a compact Lie group `G` act smoothly on `M`, `E` and `F`. An
 element `g ∈ G` moves a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` to its
 conjugate `g ∘ P ∘ g⁻¹`, which is a classical pseudodifferential operator of order `m`. This file
 proves that `g ↦ g ∘ P ∘ g⁻¹` is continuous for the topology of the classical pseudodifferential
@@ -142,10 +142,10 @@ private theorem continuous_conjugate_apply
     contMDiff_const (contMDiff_zero_iff.2 hv)
   exact (FiberBundle.totalSpaceMk_isInducing W F x).continuous_iff.2 h.continuous
 
-variable [NeZero n] [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G] [CompactSpace G]
+variable [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G] [CompactSpace G]
 
 include hρ hΦ hΨ hσ in
-/-- **Conjugation continuity.** Let `M` be a `σ`-compact manifold of positive dimension, `E` and `F`
+/-- **Conjugation continuity.** Let `M` be a `σ`-compact manifold, `E` and `F`
 smooth complex vector bundles of finite rank over `M`, and let a compact Lie group `G` act on `M` by
 diffeomorphisms `ρ g`, with fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}`, all smooth jointly in `g` and the point. Let `σ g s` be the section

@@ -107,7 +107,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 section Homotopy
 
-variable [CompactSpace M] [NeZero n]
+variable [CompactSpace M]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -124,7 +124,7 @@ variable [CompactSpace M] [NeZero n]
   {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
 
 /-- **Equivariant operators close to an invariant homotopy.** Let a compact Lie group `G` act on a
-compact manifold `M` of positive dimension through diffeomorphisms `α g` with
+compact manifold `M` through diffeomorphisms `α g` with
 `(α g)⁻¹ x = g⁻¹ • x`, and on the bundles `E`, `F` by fibrewise linear isometries `Φ`, `Ψ`, read
 through fibre maps `κF g x : F_{(α g)⁻¹ x} → F_x` and `κE g x : E_x → E_{(α g)⁻¹ x}` smooth in
 trivializations jointly in `g` and the point. Let `p ↦ H p`, `p ∈ [0, 1]`, be a continuous homotopy
@@ -337,7 +337,7 @@ private theorem exists_equivariant_nodes
     exacts [hPG, hRG, hQG _]
 
 /-- **Smooth homotopies of equivariant elliptic operators from continuous homotopies of invariant
-symbols.** Let a compact Lie group `G` act on a compact manifold `M` of positive dimension through
+symbols.** Let a compact Lie group `G` act on a compact manifold `M` through
 diffeomorphisms `α g` with `(α g)⁻¹ x = g⁻¹ • x`, and on the bundles `E`, `F` by fibrewise linear
 isometries `Φ`, `Ψ`, read through fibre maps `κF g x : F_{(α g)⁻¹ x} → F_x` and
 `κE g x : E_x → E_{(α g)⁻¹ x}` smooth in trivializations jointly in `g` and the point.

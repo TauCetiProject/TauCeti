@@ -34,8 +34,7 @@ so `f = Π f + P (P' (G f)) + Q' (Q (G f))` for every smooth section `f` of `F`:
 Hodge decomposition, with explicit components. If the kernel of `Δ` is everything, then `G = 0`
 (`LinearMap.groupInverse_eq_zero_iff`). This file proves three properties of `G`.
 
-* **`G` is pseudodifferential.** On a manifold of positive dimension, `G` is a classical
-  pseudodifferential operator of order `-2m`
+* **`G` is pseudodifferential.** It is a classical pseudodifferential operator of order `-2m`
   (`groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`), the case of the Laplacian of
   `TauCeti.IsSectionClassicalElliptic.groupInverse_mem_sectionClassicalPseudodifferentialOperators`,
@@ -236,11 +235,10 @@ namespace IsSectionClassicalElliptic
 
 omit [ContinuousFiberNorm V E] [ContinuousFiberNorm X G] in
 include hμ in
-/-- **The Green operator of an elliptic complex is pseudodifferential.** On a compact manifold of
-positive dimension, under the hypotheses of
-`TauCeti.IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker`, the Green operator
-`G = Δ^#` of the Laplacian `Δ = P P' + Q' Q` of order `2m` is a classical pseudodifferential
-operator of order `-2m`. Its principal symbol is `σ_{2m}(Δ)⁻¹`
+/-- **The Green operator of an elliptic complex is pseudodifferential.** On a compact manifold,
+under the hypotheses of `TauCeti.IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker`, the
+Green operator `G = Δ^#` of the Laplacian `Δ = P P' + Q' Q` of order `2m` is a classical
+pseudodifferential operator of order `-2m`. Its principal symbol is `σ_{2m}(Δ)⁻¹`
 (`sectionClassicalPrincipalSymbol_groupInverse_comp_eq_id_and_comp_eq_id` in the namespace
 `TauCeti.IsSectionClassicalElliptic`), and the harmonic projection `Π` has order `-∞`
 (`TauCeti.IsSectionClassicalElliptic.projection_mem_sectionSmoothingPseudodifferentialOperators`).
@@ -249,7 +247,7 @@ So in the smooth Hodge decomposition `f = Π f + P (P' (G f)) + Q' (Q (G f))`, c
 classical of order `0`, and `P' G`, which chooses the primitives of the sections in the range of
 `P`, classical of order `-m`. -/
 theorem groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators
-    [NeZero n] (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)

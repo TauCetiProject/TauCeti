@@ -13,12 +13,12 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Genera
 /-!
 # Elliptic estimates without lower-order term on the Besov and Hölder–Zygmund spaces
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, `E` and `F` smooth complex
-vector bundles over `M`, and `P : Γ(E) → Γ(F)` an elliptic classical pseudodifferential operator of
-order `m` (`TauCeti.IsSectionClassicalElliptic`). On the Besov spaces `B^s_{p,q}` the elliptic
-estimate bounds `u` by `P u` and a lower-order norm of `u`. The lower-order term cannot be dropped
-in general, since `P` may have a kernel. This file removes it on complements of the kernel, for
-every real `s` and all `1 ≤ p, q ≤ ∞`. The case `p = q = ∞` is that of the Hölder–Zygmund spaces.
+Let `M` be a compact manifold modelled on `ℝⁿ`, `E` and `F` smooth complex vector bundles over `M`,
+and `P : Γ(E) → Γ(F)` an elliptic classical pseudodifferential operator of order `m`
+(`TauCeti.IsSectionClassicalElliptic`). On the Besov spaces `B^s_{p,q}` the elliptic estimate bounds
+`u` by `P u` and a lower-order norm of `u`. The lower-order term cannot be dropped in general, since
+`P` may have a kernel. This file removes it on complements of the kernel, for every real `s` and all
+`1 ≤ p, q ≤ ∞`. The case `p = q = ∞` is that of the Hölder–Zygmund spaces.
 
 ## Main results
 
@@ -37,7 +37,7 @@ in `Γ(F)`. If `Q` is a formal adjoint of `P`, then `D` can be the kernel of `Q`
 * `exists_norm_le_mul_norm_besovSectionPseudodifferentialCLM_of_forall_eq_zero`: for the action of
   `P` on distributional sections of `E`, `‖u‖_{B^s_{p,q}} ≤ C ‖P u‖_{B^{s - m}_{p,q}}` for every `u`
   orthogonal to the smooth solutions of `P v = 0`, for a Riemannian metric on `M` and a Hermitian
-  metric on `E`.
+  metric on `E`, when `n ≠ 0`.
 
 ## The argument
 
@@ -90,7 +90,7 @@ open BundleTest SquareChartPartition
 
 section Dual
 
-variable [NeZero n] {ι κ : Type*} [Fintype ι] [Fintype κ]
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) W F)
   (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) V E)
   (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -100,10 +100,10 @@ variable [NeZero n] {ι κ : Type*} [Fintype ι] [Fintype κ]
 include hPe hD
 
 omit [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] in
-/-- **The elliptic estimate on the Besov spaces without lower-order term.** On a compact manifold of
-positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
-order `m`, and `D` a complement of its range in `Γ(F)`, for instance the kernel of a formal adjoint
-of `P`. For every real `s` and all `1 ≤ p, q ≤ ∞` there is `C > 0` with
+/-- **The elliptic estimate on the Besov spaces without lower-order term.** On a compact manifold,
+let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and `D` a
+complement of its range in `Γ(F)`, for instance the kernel of a formal adjoint of `P`. For every
+real `s` and all `1 ≤ p, q ≤ ∞` there is `C > 0` with
 `‖T‖_{B^s_{p,q}} ≤ C ‖T ∘ P‖_{B^{s - m}_{p,q}}` for every `T ∈ B^s_{p,q}` vanishing on `D`. For
 `p = q = ∞` this is the Schauder estimate in the Hölder–Zygmund norms. -/
 theorem exists_norm_le_mul_norm_besovSectionPseudodifferentialDualCLM_of_forall_mem_eq_zero :
@@ -127,10 +127,10 @@ theorem exists_norm_le_mul_norm_besovSectionPseudodifferentialDualCLM_of_forall_
   simpa only [hLT] using hLC (A.besovSectionPseudodifferentialDualCLM B φ s p q hP T)
 
 omit [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] in
-/-- **Unique solvability on the Besov spaces.** On a compact manifold of positive dimension, let
-`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and `D` a
-complement of its range in `Γ(F)`. If `S ∈ B^{s - m}_{p,q}` vanishes on the smooth solutions of
-`P v = 0`, there is exactly one `T ∈ B^s_{p,q}` with `T ∘ P = S` vanishing on `D`. -/
+/-- **Unique solvability on the Besov spaces.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an
+elliptic classical pseudodifferential operator of order `m`, and `D` a complement of its range in
+`Γ(F)`. If `S ∈ B^{s - m}_{p,q}` vanishes on the smooth solutions of `P v = 0`, there is exactly one
+`T ∈ B^s_{p,q}` with `T ∘ P = S` vanishing on `D`. -/
 theorem existsUnique_besovSectionPseudodifferentialDualCLM_eq
     {S : B.besovSpace φ (s - m) p q}
     (hS : ∀ v, P v = 0 → B.besovToDistribution φ (s - m) p q S

@@ -176,7 +176,7 @@ theorem mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv (hkl' : k + 1 
 
 section Family
 
-variable [NeZero n] (hkl' : k + 1 + (l + 1) = m)
+variable (hkl' : k + 1 + (l + 1) = m)
 
 /-- **The primitive selectors of a smooth family, as a form on `ℝ × M`.** For a smooth
 `(k + 1)`-form `η` on `ℝ × M`, representing the family of its slices `η_t`, the smooth `k`-form on

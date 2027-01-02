@@ -12,13 +12,13 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Resolven
 /-!
 # The second normalization of an elliptic operator is classical
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, `μ` a finite measure on `M`
-with a smooth positive density, `E`, `F` smooth complex vector bundles with smooth Hermitian
-metrics, `P : Γ(E) → Γ(F)` an elliptic classical pseudodifferential operator of order `m` with
-`2 m` a positive natural number, and `P' : Γ(F) → Γ(E)` a formal adjoint of `P`. Let
-`Q : Γ(E) → Γ(E)` be a classical operator of order `d > 0` with a Hermitian, positive definite
-principal symbol, whose realization `A` in `L²(E, μ)` is self-adjoint, strictly positive and has
-compact resolvent, such as `L = 1 + ∇*∇` for a metric connection `∇` (with `d = 2`).
+Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
+density, `E`, `F` smooth complex vector bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an
+elliptic classical pseudodifferential operator of order `m` with `2 m` a positive natural number,
+and `P' : Γ(F) → Γ(E)` a formal adjoint of `P`. Let `Q : Γ(E) → Γ(E)` be a classical operator of
+order `d > 0` with a Hermitian, positive definite principal symbol, whose realization `A` in
+`L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent, such as `L = 1 + ∇*∇` for a
+metric connection `∇` (with `d = 2`).
 
 Atiyah and Singer normalize `P` before forming the external product of two elliptic operators:
 they replace it by `P (1 + P' P) ^ (-1/2) A ^ σ`, typically `P (1 + P' P) ^ (-1/2) L ^ (1/2)`, of
@@ -121,16 +121,15 @@ local notation "𝒜" X:max hd:max => sectionChartSobolevRealization hμ hc Φ s
 namespace IsSectionClassicalElliptic
 
 include he het hφ in
-/-- **The negative powers of `1 + P' P` are classical.** On a compact manifold of positive
-dimension, let `E`, `F` be bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an elliptic
-classical pseudodifferential operator of order `m` with `2 m` a positive natural number, and
-`P' : Γ(F) → Γ(E)` a formal adjoint of `P`. Suppose that `M` has a finite atlas of charts `eᵢ`
-whose sources lie in the base sets of trivializations `tᵢ` of `E`, with cutoffs `φᵢ` whose readings
-on `M` add up to `1`. Then for every real `s ≥ 0` there is a classical pseudodifferential operator
-`T` of order `-2 m s` which is `(1 + P' P) ^ (-s)` on smooth sections, and its principal symbol is
-`(σ_m(P)† σ_m(P)) ^ (-s)`. For `s = 1/2`, `P T` is the normalization `P (1 + P' P) ^ (-1/2)` of
-order `0`. -/
-theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_id_add_comp [NeZero n]
+/-- **The negative powers of `1 + P' P` are classical.** On a compact manifold, let `E`, `F` be
+bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an elliptic classical pseudodifferential
+operator of order `m` with `2 m` a positive natural number, and `P' : Γ(F) → Γ(E)` a formal adjoint
+of `P`. Suppose that `M` has a finite atlas of charts `eᵢ` whose sources lie in the base sets of
+trivializations `tᵢ` of `E`, with cutoffs `φᵢ` whose readings on `M` add up to `1`. Then for every
+real `s ≥ 0` there is a classical pseudodifferential operator `T` of order `-2 m s` which is
+`(1 + P' P) ^ (-s)` on smooth sections, and its principal symbol is `(σ_m(P)† σ_m(P)) ^ (-s)`. For
+`s = 1/2`, `P T` is the normalization `P (1 + P' P) ^ (-1/2)` of order `0`. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_id_add_comp
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
@@ -186,14 +185,14 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_id_add_com
     he het hφ hR hRsym hRpos hm _ _ hRApos hRker hTA, hRσ]
 
 include he het hφ in
-/-- **The second normalization of an elliptic operator is classical.** On a compact manifold of
-positive dimension, let `E`, `F` be bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an
-elliptic classical pseudodifferential operator of order `m` with `2 m` a positive natural number,
-and `P' : Γ(F) → Γ(E)` a formal adjoint of `P`. Let `Q : Γ(E) → Γ(E)` be a classical operator of
-order `d > 0` with a Hermitian, positive definite principal symbol, whose realization `A` in
-`L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent, such as `1 + ∇*∇` for a
-metric connection `∇`. Suppose that `M` has a finite atlas of charts `eᵢ` whose sources lie in the
-base sets of trivializations `tᵢ` of `E`, with cutoffs `φᵢ` whose readings on `M` add up to `1`.
+/-- **The second normalization of an elliptic operator is classical.** On a compact manifold, let
+`E`, `F` be bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an elliptic classical
+pseudodifferential operator of order `m` with `2 m` a positive natural number, and
+`P' : Γ(F) → Γ(E)` a formal adjoint of `P`. Let `Q : Γ(E) → Γ(E)` be a classical operator of order
+`d > 0` with a Hermitian, positive definite principal symbol, whose realization `A` in `L²(E, μ)` is
+self-adjoint, strictly positive and has compact resolvent, such as `1 + ∇*∇` for a metric connection
+`∇`. Suppose that `M` has a finite atlas of charts `eᵢ` whose sources lie in the base sets of
+trivializations `tᵢ` of `E`, with cutoffs `φᵢ` whose readings on `M` add up to `1`.
 
 Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `N : Γ(E) → Γ(F)` of
 order `d σ` which is `P (1 + P' P) ^ (-1/2) A ^ σ` on smooth sections: every smooth section `u`
@@ -201,7 +200,6 @@ lies in the domain of `A ^ σ`, and `N u = P v` for the smooth section `v` with
 `v = (1 + P' P) ^ (-1/2) A ^ σ u` in `L²(E, μ)`. Its principal symbol is
 `σ_{d σ}(N)(x, ξ) = U(x, ξ) σ_d(Q)(x, ξ) ^ σ`, with `U` the polar factor of `σ_m(P)`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_comp_negPow_id_add_comp_comp_posPow
-    [NeZero n]
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
@@ -269,7 +267,6 @@ nonzero covectors, with `U` the polar factor of `σ_m(P)`, and this symbol is no
 `σ(N)† σ(N) = w ^ (2 σ)` and `σ(N) σ(N)† = w ^ (2 σ)`. For `w = |ξ| ^ 2` and `σ = 1/2` these are
 `σ(N)† σ(N) = σ(N) σ(N)† = |ξ| ^ 2`. -/
 theorem exists_sectionClassicalPrincipalSymbol_comp_negPow_id_add_comp_comp_posPow_eq_smul
-    [NeZero n]
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)

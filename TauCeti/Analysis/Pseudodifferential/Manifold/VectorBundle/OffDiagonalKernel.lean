@@ -62,6 +62,8 @@ Names without a prefix are in `TauCeti.sectionClassicalPseudodifferentialOperato
 * `instTopologicalSpace_eq_atlas_inf_offDiagonalKernel`: the same statement as an equality of
   topologies.
 
+The last three results are for `n ≠ 0`.
+
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1.
@@ -96,7 +98,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 section Kernel
 
 variable [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
-  [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
+  [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
   (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
   {ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
   (hψc : HasCompactSupport ψ)
@@ -141,7 +143,7 @@ private theorem hasCompactSupport_entryKernel (v : V) (ℓ : W →L[ℂ] ℂ)
   classicalPseudodifferentialOperators.hasCompactSupport_offDiagonalKernel ..
 
 omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
-private theorem continuous_entryKernel (v : V) (ℓ : W →L[ℂ] ℂ) :
+private theorem continuous_entryKernel [NeZero n] (v : V) (ℓ : W →L[ℂ] ℂ) :
     Continuous (entryKernel (m := m) (E := E) (F := F) hμ t hψ hψc t' hχ hχc hχψ v ℓ) :=
   (classicalPseudodifferentialOperators.continuous_offDiagonalKernel hμ ..).comp
     (continuous_entry ..)
@@ -246,7 +248,7 @@ private def evalL (v : V) (ℓ : W →L[ℂ] ℂ) : (V →L[ℂ] W) →L[ℝ] �
   (ℓ.comp (ContinuousLinearMap.apply ℂ W v)).restrictScalars ℝ
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [FiniteDimensional ℂ W] [NeZero n] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+  [FiniteDimensional ℂ W] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem clmApplyLinearMap_evalL_apply (v : V) (ℓ : W →L[ℂ] ℂ)
     (K : C^∞⟮𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n), M × M;
       𝓘(ℝ, V →L[ℂ] W), V →L[ℂ] W⟯) (z : M × M) :
@@ -386,8 +388,8 @@ theorem offDiagonalKernel_apply_of_forall_apply_eq_integral
     simpa only [mul_comm (h _), smul_eq_mul] using hE
 
 /-- **The off-diagonal kernels depend continuously on the operator** between the bundles, for the
-`C^∞` topology on smooth functions on `M × M` with values in `V →L[ℂ] W`. -/
-theorem continuous_offDiagonalKernel :
+`C^∞` topology on smooth functions on `M × M` with values in `V →L[ℂ] W`, when `n ≠ 0`. -/
+theorem continuous_offDiagonalKernel [NeZero n] :
     Continuous (offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ) := by
   refine (continuous_finsetSum Finset.univ fun i _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
     (ContMDiffMap.continuous_clmApplyLinearMap (.const ((ContinuousLinearMap.toSpanSingleton ℂ
@@ -440,7 +442,7 @@ variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (hF : ∀ i, (e i).source ⊆ (t' i).baseSet)
 
 variable [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
-  [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
+  [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
 
 include hμ in
 /-- If the off-diagonal kernels of a family of operators in the frames of a covering family of
@@ -495,6 +497,8 @@ private theorem continuous_smul_comp_smul_of_forall_continuous_offDiagonalKernel
   refine (continuous_finsetSum s fun i _ ↦ continuous_finsetSum s' fun j _ ↦ hterm i j).congr
     fun y ↦ Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ ?_
   simp [Finset.sum_smul, Finset.smul_sum]
+
+variable [NeZero n]
 
 /-- **Continuous families between bundles, through one atlas and the off-diagonal kernels.** Let
 `eᵢ` be charts of the maximal atlas whose sources cover `M`, the source of each `eᵢ` lying in the

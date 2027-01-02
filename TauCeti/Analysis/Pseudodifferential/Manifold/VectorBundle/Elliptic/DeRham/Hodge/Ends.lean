@@ -456,7 +456,7 @@ compact oriented Riemannian manifold of positive dimension `m`, the complexifica
 operator of smooth functions is a classical pseudodifferential operator of order `-2` on the
 sections of `ℂ ⊗ Λ⁰ T*M`. -/
 theorem complexifyLinearMap_greenOperatorZeroSection_mem_sectionClassicalPseudodifferentialOperators
-    [NeZero n] (hkl : 0 + (l + 1) = m) :
+    (hkl : 0 + (l + 1) = m) :
     complexifyLinearMap (greenOperatorZeroSection o hkl) ∈
       sectionClassicalPseudodifferentialOperators (-2) := by
   have hkl' : 0 + 1 + l = m := by omega
@@ -522,7 +522,7 @@ compact oriented Riemannian manifold of dimension `m = k + 1`, the complexificat
 operator of smooth top forms is a classical pseudodifferential operator of order `-2` on the
 sections of `ℂ ⊗ Λᵐ T*M`. -/
 theorem complexifyLinearMap_greenOperatorTopSection_mem_sectionClassicalPseudodifferentialOperators
-    [NeZero n] (hkl : k + 1 + 0 = m) :
+    (hkl : k + 1 + 0 = m) :
     complexifyLinearMap (greenOperatorTopSection o hkl) ∈
       sectionClassicalPseudodifferentialOperators (-2) := by
   rw [← groupInverse_complexifyLinearMap_hodgeLaplacianSection_top o hkl
@@ -566,7 +566,7 @@ pseudodifferential operator of order `-1`, from the sections of `ℂ ⊗ Λᵐ T
 `ℂ ⊗ Λᵏ T*M`. -/
 theorem
   complexifyLinearMap_primitiveSelectorTopSection_mem_sectionClassicalPseudodifferentialOperators
-    [NeZero n] (hkl : k + 1 + 0 = m) :
+    (hkl : k + 1 + 0 = m) :
     complexifyLinearMap (primitiveSelectorTopSection o hkl) ∈
       sectionClassicalPseudodifferentialOperators (-1) := by
   have hS := comp_mem_sectionClassicalPseudodifferentialOperators

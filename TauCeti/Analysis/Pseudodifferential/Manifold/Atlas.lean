@@ -259,7 +259,7 @@ theorem mem_classicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral [
 
 
 /-- **The classical pseudodifferential operators, through one atlas and smooth kernels off the
-diagonal.** Let `M` be modelled on `ℝⁿ`, `n ≠ 0`, let `μ` be a measure on `M`, finite on compact
+diagonal.** Let `M` be modelled on `ℝⁿ`, let `μ` be a measure on `M`, finite on compact
 sets, with a smooth nonvanishing density in every chart of the maximal atlas, and let `A` be a set
 of charts of the maximal atlas whose sources cover `M`. An operator `P` is a classical
 pseudodifferential operator of order `m` exactly when
@@ -269,7 +269,7 @@ pseudodifferential operator of order `m` exactly when
   operator `u ↦ ∫ K(·, y) u(y) dμ(y)` of a smooth compactly supported kernel `K` on `M × M`;
 * for every chart `e ∈ A` and all cutoffs `φ`, `ψ` in its target, the chart compression of `P` by
   `φ` and `ψ` is the quantization of a classical symbol of order `m`. -/
-theorem mem_classicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral [NeZero n]
+theorem mem_classicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral
     [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →

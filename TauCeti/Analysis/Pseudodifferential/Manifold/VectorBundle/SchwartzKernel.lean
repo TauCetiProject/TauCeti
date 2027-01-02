@@ -59,7 +59,7 @@ The kernel is singular only along the diagonal, in the following sense.
   disjoint supports (`ContinuousLinearMap.exists_sectionSchwartzKernel_eq_of_ne`), and
   `Q = f₁ P g₁` has order `-∞` by pseudolocality
   (`TauCeti.smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators`). On a compact
-  manifold of positive dimension, with a measure of smooth nonvanishing chart densities, the
+  manifold, with a measure of smooth nonvanishing chart densities, the
   operators of order `-∞` are the integral operators with smooth kernels
   (`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral`).
 * **Local operators.** For a local operator `P`, such as a differential operator or the
