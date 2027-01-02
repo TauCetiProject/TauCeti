@@ -44,6 +44,8 @@ of a compact connected Lie group `G` is open in its centralizer `C`, as both hav
   a covering map.
 * `Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore`: it is also a covering map if the
   normal core of `H` in `K` is open in `K`, for instance if `H` is open of finite index in `K`.
+  The proof uses `Subgroup.exists_isOpen_inv_mul_mem` and
+  `Subgroup.mk_mul_eq_mk_mul_iff_of_mem_normalCore`.
 * `Subgroup.eq_of_isOpen_subgroupOf_of_simplyConnectedSpace`: if moreover `G ⧸ H` is
   path-connected and `G ⧸ K` is simply connected, then `H = K`.
 
@@ -63,8 +65,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {H K 
 
 /-- For an open subgroup `N` of a subgroup `K` of `G` there is an open `V ∋ 1` in `G` such that
 `V⁻¹ V` meets `K` only inside `N`. -/
-@[to_additive]
-private theorem exists_isOpen_inv_mul_mem {N : Subgroup K} (hN : IsOpen (N : Set K)) :
+@[to_additive /-- For an open additive subgroup `N` of an additive subgroup `K` of `G` there is an
+open `V ∋ 0` in `G` such that `-V + V` meets `K` only inside `N`. -/]
+theorem exists_isOpen_inv_mul_mem {N : Subgroup K} (hN : IsOpen (N : Set K)) :
     ∃ V : Set G, IsOpen V ∧ 1 ∈ V ∧ ∀ v ∈ V, ∀ w ∈ V, ∀ hk : v⁻¹ * w ∈ K, (⟨_, hk⟩ : K) ∈ N := by
   have h1 := hN.mem_nhds N.one_mem
   rw [nhds_subtype_eq_comap] at h1
@@ -119,8 +122,9 @@ theorem isCoveringMap_quotientMapOfLE [CompactSpace (G ⧸ H)] (h : H ≤ K)
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- If `v⁻¹ w` lies in the normal core of `H` in `K`, then for `k, l ∈ K` the cosets `g v k H` and
 `g w l H` are equal exactly when `k H = l H`. -/
-@[to_additive]
-private theorem mk_mul_eq_mk_mul_iff_of_mem_normalCore (g : G) {v w : G} {hk : v⁻¹ * w ∈ K}
+@[to_additive /-- If `-v + w` lies in the normal core of `H` in `K`, then for `k, l ∈ K` the cosets
+`g + v + k + H` and `g + w + l + H` are equal exactly when `k + H = l + H`. -/]
+theorem mk_mul_eq_mk_mul_iff_of_mem_normalCore (g : G) {v w : G} {hk : v⁻¹ * w ∈ K}
     (hvw : (⟨_, hk⟩ : K) ∈ (H.subgroupOf K).normalCore) {k l : K} :
     ((g * v * k : G) : G ⧸ H) = (g * w * l : G) ↔ (k : K ⧸ H.subgroupOf K) = l := by
   have hn := normalCore_le _ ((H.subgroupOf K).normalCore_normal.conj_mem _ hvw k⁻¹)

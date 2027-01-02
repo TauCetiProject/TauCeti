@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The split component of an adelic group and the decomposition `G(𝔸) = G(𝔸)^1 × A_G(ℝ)^0`
@@ -280,7 +281,6 @@ variable (H) in
 theorem isConnected_splitComponent :
     IsConnected (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) := by
   let V := RealCharacterSpace K (H ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)
-  have : ContinuousSMul ℝ V := IsModuleTopology.toContinuousSMul ℝ V
   have : PathConnectedSpace V := IsTopologicalAddGroup.pathConnectedSpace
   rw [← range_splitCenterExp, MonoidHom.coe_range, ← Multiplicative.ofAdd.surjective.range_comp]
   exact isConnected_range (continuous_splitCenterExp.comp continuous_ofAdd)
@@ -295,7 +295,8 @@ theorem mem_map_harishChandra_splitComponent_iff {a : Multiplicative (RealCharac
   rw [← range_splitCenterExp, ← MonoidHom.range_comp]
   constructor
   · rintro ⟨b, rfl⟩
-    exact ⟨_, (congrArg Multiplicative.toAdd (harishChandra_splitCenterExp b)).symm⟩
+    rw [MonoidHom.comp_apply, harishChandra_splitCenterExp, toAdd_ofAdd]
+    exact LinearMap.mem_range_self _ _
   · rintro ⟨b, hb⟩
     exact ⟨.ofAdd ((Module.finrank ℚ K : ℝ)⁻¹ • b), by
       rw [MonoidHom.comp_apply, harishChandra_splitCenterExp, toAdd_ofAdd, smul_inv_smul₀ hd, hb,
@@ -309,8 +310,6 @@ the split centre `S` of `G` is injective. If `G` is connected reductive, the ima
 theorem isClosedEmbedding_harishChandra_splitComponent :
     IsClosedEmbedding fun a : splitComponent H ↦ harishChandra K H a := by
   let V := RealCharacterSpace K (H ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)
-  have : ContinuousSMul ℝ V := IsModuleTopology.toContinuousSMul ℝ V
-  have : ContinuousSMul ℝ (RealCharacterSpace K H) := IsModuleTopology.toContinuousSMul ℝ _
   have hd : (Module.finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
   -- In the parametrization by `a_S`, the restriction is an injective linear map.
   let L : V →ₗ[ℝ] RealCharacterSpace K H :=
@@ -319,10 +318,9 @@ theorem isClosedEmbedding_harishChandra_splitComponent :
     RealCharacterSpace.map_injective_of_forall_exists_pow
       (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
         H).exists_mapGroupLike_eq_pow
-  have : T2Space (RealCharacterSpace K H) := .of_injective_continuous
-    (f := fun a (χ : GroupLike K H) ↦ a χ) DFunLike.coe_injective
-      (continuous_pi RealCharacterSpace.continuous_apply)
-  have : T2Space V := .of_injective_continuous hLi (IsModuleTopology.continuous_of_linearMap L)
+  have : T2Space (RealCharacterSpace K H) :=
+    ModuleTopology.t2Space (Module.Free.chooseBasis ℝ (RealCharacterSpace K H))
+  have : T2Space V := ModuleTopology.t2Space (Module.Free.chooseBasis ℝ V)
   let p : V → splitComponent H := fun a ↦
     ⟨splitCenterExp H (.ofAdd a), range_splitCenterExp.le ⟨_, rfl⟩⟩
   have hp : Continuous p := (continuous_splitCenterExp.comp continuous_ofAdd).subtype_mk _

@@ -17,6 +17,7 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Algebra.Group.Strict
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Archimedean levels which are compact modulo the split component
@@ -313,34 +314,32 @@ theorem
 theorem inf_comap_normOne_sup_infiniteSplitComponent_of_compactSpace_quotient :
     Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H) ⊔ infiniteSplitComponent H = Kinf := by
   refine Subgroup.inf_sup_eq_of_subset_mul hA fun k hk ↦ ?_
-  have : ContinuousSMul ℝ (RealCharacterSpace K H) := IsModuleTopology.toContinuousSMul ℝ _
   -- The image `W = H_G(A_G(ℝ)^0)` is a closed subspace of `a_G`, so `H_G` induces a continuous
-  -- homomorphism from the compact group `K_∞ / A_G(ℝ)^0` to the vector space `a_G / W`. It is trivial.
+  -- homomorphism from the compact group `K_∞ / A_G(ℝ)^0` to the vector space `a_G / W`, which is
+  -- trivial.
   let W := LinearMap.range (RealCharacterSpace.map (k := K) (Bialgebra.Quotient.mkBialgHom
     (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal))
   have hW (x) : x ∈ (splitComponent H).map (harishChandra K H) ↔ x.toAdd ∈ W :=
     mem_map_harishChandra_splitComponent_iff
-  have : IsClosed (W : Set (RealCharacterSpace K H)) := by
-    convert (isClosedEmbedding_harishChandra_splitComponent H).isClosed_range.preimage
-      continuous_ofAdd using 1
-    ext a
-    simpa using (hW (.ofAdd a)).symm
+  have : IsClosed (W : Set (RealCharacterSpace K H)) := W.isClosed_of_isModuleTopology
   let χ : Kinf →* Multiplicative (RealCharacterSpace K H ⧸ W) :=
     (AddMonoidHom.toMultiplicative W.mkQ.toAddMonoidHom).comp
       (((harishChandra K H).comp (infiniteEmbed (𝓞 K) K H)).comp Kinf.subtype)
   have hχ_apply (x : Kinf) :
-      χ x = .ofAdd (W.mkQ (harishChandra K H (infiniteEmbed (𝓞 K) K H x)).toAdd) := rfl
+      χ x = .ofAdd (W.mkQ (harishChandra K H (infiniteEmbed (𝓞 K) K H x)).toAdd) := by
+    simp [χ]
   have hχ_eq (x : Kinf) : χ x = 1 ↔ harishChandra K H (infiniteEmbed (𝓞 K) K H x) ∈
       (splitComponent H).map (harishChandra K H) := by
     rw [hW, hχ_apply, ofAdd_eq_one, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  have hχ : Continuous χ := W.continuous_mkQ.comp
-    (((continuous_harishChandra K H).comp continuous_infiniteEmbed).comp continuous_subtypeVal)
+  have hχ : Continuous χ := (continuous_ofAdd.comp <| W.continuous_mkQ.comp <|
+    continuous_toAdd.comp <| ((continuous_harishChandra K H).comp continuous_infiniteEmbed).comp
+      continuous_subtypeVal).congr fun x ↦ (hχ_apply x).symm
   have hker : (infiniteSplitComponent H).subgroupOf Kinf ≤ χ.ker := fun a ha ↦
     (hχ_eq a).2 ⟨_, mem_infiniteSplitComponent_iff.1 (Subgroup.mem_subgroupOf.1 ha), rfl⟩
-  have hkA := (hχ_eq ⟨k, hk⟩).1 <| DFunLike.congr_fun
-    (MonoidHom.eq_one_of_continuous_of_compactSpace (QuotientGroup.lift _ χ hker)
-      (hχ.quotient_lift _)) ((⟨k, hk⟩ : Kinf) : Kinf ⧸ _)
-  obtain ⟨x, hx, hxk⟩ := hkA
+  have h1 : QuotientGroup.lift _ χ hker = 1 :=
+    MonoidHom.eq_one_of_continuous_of_compactSpace _ (hχ.quotient_lift _)
+  obtain ⟨x, hx, hxk⟩ := (hχ_eq ⟨k, hk⟩).1 <| by
+    rw [← QuotientGroup.lift_mk _ hker, h1, one_apply]
   refine Set.mem_mul.2 ⟨k * (infiniteProjection (𝓞 K) K H x)⁻¹, ?_, _,
     infiniteProjection_mem_infiniteSplitComponent hx, inv_mul_cancel_right _ _⟩
   rw [SetLike.mem_coe, Subgroup.mem_comap, ← ker_harishChandra, MonoidHom.mem_ker, map_mul, map_inv,
