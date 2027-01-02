@@ -17,8 +17,9 @@ language map commutes with relabelling the variables of a term, and a language m
 injective on function symbols acts injectively on terms. Constructor equations for
 `BoundedFormula.constantsVarsEquiv` describe abstraction of constants in finitary formulas, and
 defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
-`BoundedFormula.toFormula` commutes with negation and existential quantification, and the
-reindexing of bound variables by `BoundedFormula.liftAt` commutes with adding a bound variable.
+`BoundedFormula.toFormula` commutes with negation and existential quantification,
+`BoundedFormula.liftAt` distributes over the formula constructors, and the reindexing of bound
+variables by `BoundedFormula.liftAt` commutes with adding a bound variable.
 
 ## Main results
 
@@ -64,6 +65,11 @@ reindexing of bound variables by `BoundedFormula.liftAt` commutes with adding a 
 * `FirstOrder.Language.BoundedFormula.toFormula_not`,
   `FirstOrder.Language.BoundedFormula.toFormula_ex`: turning bound positions into free variables
   commutes with negation and existential quantification.
+* `FirstOrder.Language.BoundedFormula.liftAt_falsum`,
+  `FirstOrder.Language.BoundedFormula.liftAt_equal`,
+  `FirstOrder.Language.BoundedFormula.liftAt_rel`,
+  `FirstOrder.Language.BoundedFormula.liftAt_imp`,
+  `FirstOrder.Language.BoundedFormula.liftAt_all`: `BoundedFormula.liftAt` on each constructor.
 * `FirstOrder.Language.BoundedFormula.snoc_comp_liftAt_index`: the reindexing of bound variables
   by `BoundedFormula.liftAt` commutes with appending a new last bound variable, the step used
   under a quantifier when evaluating a lifted formula.
@@ -446,6 +452,32 @@ theorem toFormula_ex (φ : L.BoundedFormula α (n + 1)) :
         φ.toFormula).ex := by
   rw [BoundedFormula.ex, toFormula_not, toFormula, toFormula_not, relabel_not]
   rfl
+
+/-- Shifting the bound variables of `⊥` yields `⊥`. -/
+@[simp]
+theorem liftAt_falsum (n' m : ℕ) :
+    (falsum : L.BoundedFormula α n).liftAt n' m = falsum := (rfl)
+
+/-- Shifting the bound variables of an equation shifts both sides. -/
+@[simp]
+theorem liftAt_equal (n' m : ℕ) (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (equal t₁ t₂).liftAt n' m = equal (t₁.liftAt n' m) (t₂.liftAt n' m) := (rfl)
+
+/-- Shifting the bound variables of a relation atom shifts each argument term. -/
+@[simp]
+theorem liftAt_rel (n' m : ℕ) {l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    (rel R ts).liftAt n' m = rel R fun i => (ts i).liftAt n' m := (rfl)
+
+/-- Shifting the bound variables of an implication shifts both sides. -/
+@[simp]
+theorem liftAt_imp (n' m : ℕ) (φ ψ : L.BoundedFormula α n) :
+    (φ.imp ψ).liftAt n' m = (φ.liftAt n' m).imp (ψ.liftAt n' m) := (rfl)
+
+/-- Shifting the bound variables of a universal quantification shifts its body and casts the
+bound-variable count. -/
+@[simp]
+theorem liftAt_all (n' m : ℕ) (φ : L.BoundedFormula α (n + 1)) :
+    φ.all.liftAt n' m = ((φ.liftAt n' m).castLE (Nat.add_right_comm n 1 n').le).all := (rfl)
 
 /-- The reindexing of bound variables done by `BoundedFormula.liftAt n' m` under a quantifier:
 when `m ≤ k`, extending an assignment of the `k + n'` lifted bound variables by a value `x` for

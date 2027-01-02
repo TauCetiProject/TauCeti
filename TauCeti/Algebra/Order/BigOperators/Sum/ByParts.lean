@@ -24,6 +24,8 @@ Summation by parts (`Finset.sum_range_by_parts`) writes the difference of the tw
 as the last weight times the last partial-sum difference plus the successive decrements of `w`
 times the earlier partial-sum differences, and every one of these products is nonnegative.
 
+For weighted increments, the same identity gives a lower bound involving both boundary terms.
+
 No sign condition on `f` or `g` is needed. The typical use takes `g` constant: a bound
 `∑_{i < k} f i ≤ k • C` on all partial sums then gives `∑ w i • f i ≤ (∑ w i) • C` for every
 nonnegative antitone weight.
@@ -41,6 +43,7 @@ the weights `g` are nonnegative and antitone on `Icc (K + 1) m`.
 
 ## Main results
 
+* `TauCeti.smul_sub_smul_le_sum_sub_smul`: a lower bound for weighted increments.
 * `TauCeti.sum_range_smul_le_sum_range_smul`: the weighted comparison.
 * `TauCeti.sum_range_mul_le_sum_range_of_sum_le`: unit-bounded weights of total mass at most `k`
   against a nonnegative antitone sequence give at most the sum of its first `k` terms.
@@ -89,6 +92,22 @@ theorem sum_range_smul_le_sum_range_smul [AddCommGroup M] [Preorder M] [IsOrdere
   refine (sum_nonpos fun i hi ↦ ?_).trans (smul_nonneg hw0 (hD N le_rfl))
   rw [← neg_sub, neg_smul, neg_nonpos]
   exact smul_nonneg (sub_nonneg.2 (hw i (by grind))) (hD (i + 1) (by grind))
+
+omit [Preorder R] [IsOrderedAddMonoid R] in
+/-- If each partial value times the corresponding weight decrement is nonnegative,
+summation by parts bounds the weighted increments below by the difference of boundary terms. -/
+theorem smul_sub_smul_le_sum_sub_smul [AddCommGroup M] [Preorder M] [IsOrderedAddMonoid M]
+    [Module R M] {d : ℕ → R} {e : ℕ → M} {n : ℕ}
+    (h : ∀ k < n - 1, 0 ≤ d (k + 1) • (e k - e (k + 1))) :
+    d n • e (n - 1) - d 0 • e 0 ≤ ∑ k ∈ range n, (d (k + 1) - d k) • e k := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [Nat.add_sub_cancel, sum_range_succ, sub_smul, ← sub_le_iff_le_add,
+      sub_right_comm, sub_sub_cancel, ← sum_range_sub (fun k ↦ d k • e k) n]
+    refine sum_le_sum fun k hk ↦ ?_
+    rw [sub_smul, sub_le_sub_iff_right, ← sub_nonneg, ← smul_sub]
+    exact h k (mem_range.mp hk)
 
 variable [PosMulMono R]
 

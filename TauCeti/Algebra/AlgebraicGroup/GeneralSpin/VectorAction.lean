@@ -29,6 +29,8 @@ nondegenerate of even rank, `SO(q)` is the kernel of the Dickson invariant, and 
   `ρ : GSpin(q) ⟶ O(q)`.
 * `TauCeti.GeneralSpin.pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap`,
   `TauCeti.GeneralSpin.ι_mulVec_toConv_comp_vectorActionMap`: its description on points.
+* `TauCeti.GeneralSpin.exists_toConv_comp_vectorActionMap_eq_iff`: a point of `O(q)` lifts to
+  `GSpin(q)` exactly when it is conjugation by an element of the special Clifford group.
 * `TauCeti.GeneralSpin.det_toConv_comp_vectorActionMap_eq_one`: `ρ(g)` has determinant one.
 * `TauCeti.GeneralSpin.detKernelVectorAction`: the vector action as a morphism
   `GSpin(q) ⟶ ker(det)`.
@@ -119,6 +121,27 @@ theorem ι_mulVec_toConv_comp_vectorActionMap (v : Fin n → A) :
     Subgroup.coe_inclusion, involute_eq_of_mem_even
       (mem_specialCliffordGroup_iff.mp (pointsMulEquiv b A p).property).2]
 
+/-- **A point `x` of `O(q)` lifts to `GSpin(q)` exactly when it is conjugation by an element of the
+special Clifford group** of `q_A`. -/
+theorem exists_toConv_comp_vectorActionMap_eq_iff
+    (x : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q)
+      (CommAlgCat.of R A)) :
+    (∃ g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A),
+      toConv (g.ofConv.comp ((vectorActionMap b).hom :
+        QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] coordinateHopfAlgebra b)) = x) ↔
+      ∃ u ∈ specialCliffordGroup (baseChangeForm q A), ∀ v : Fin n → A,
+        ι (baseChangeForm q A) (((QuadraticOrthogonal.pointsMulEquiv R n q A x : GL (Fin n) A) :
+          Matrix (Fin n) (Fin n) A) *ᵥ v) = u * ι (baseChangeForm q A) v * ↑u⁻¹ := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨_, (pointsMulEquiv b A g).property, ι_mulVec_toConv_comp_vectorActionMap b g⟩
+  · rintro ⟨u, hu, h⟩
+    refine ⟨(pointsMulEquiv b A).symm ⟨u, hu⟩,
+      (QuadraticOrthogonal.pointsMulEquiv R n q A).injective (Subtype.ext (Units.ext ?_))⟩
+    refine Matrix.mulVec_injective (funext fun v ↦
+      ι_injective_of_projective (baseChangeForm q A) ?_)
+    rw [ι_mulVec_toConv_comp_vectorActionMap, h, MulEquiv.apply_symm_apply]
+
 /-- **The vector action of `GSpin(q)` has determinant one**, for every quadratic form. -/
 @[simp]
 theorem det_toConv_comp_vectorActionMap_eq_one :
@@ -191,6 +214,17 @@ theorem mkQuotient_comp_detKernelVectorActionMap :
       CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R n)
         (QuadraticOrthogonal.definingHopfIdeal R n q) ≫ vectorActionMap b :=
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+/-- In coordinates, the vector action to `ker(det)` followed by the inclusion `ker(det) ⊆ O(q)` is
+the vector action to `O(q)`. -/
+@[reassoc (attr := simp)]
+theorem quotientMapOfLe_comp_detKernelVectorActionMap :
+    CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R n)
+        (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R n q) ≫
+      detKernelVectorActionMap b = vectorActionMap b :=
+  CommHopfAlgCat.mkQuotient_hom_ext <| by
+    rw [CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc,
+      mkQuotient_comp_detKernelVectorActionMap]
 
 /-- **The vector action to `ker(det)` followed by the inclusion into `GLₙ`** is the vector action
 to `O(q)` followed by the inclusion into `GLₙ`. -/

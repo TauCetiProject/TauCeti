@@ -51,7 +51,9 @@ vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`
 of a linear map `f`, this says that finitely many vectors `vᵢ` of `S` make
 `(x, c) ↦ f x + ∑ cᵢ vᵢ` onto (`LinearMap.exists_surjective_coprod_fintypeLinearCombination`),
 the form in which transversality arguments enlarge an operator with finite cokernel by finitely
-many parameter directions.
+many parameter directions. If the vectors of `S` are values of a linear map `g`, then
+`p ⊔ span S = ⊤` gives `p ⊔ range g = ⊤` (`Submodule.sup_range_eq_top_of_sup_span_eq_top`); no
+finiteness is needed.
 
 If an `R`-submodule `P` of an `S`-module `M` equals the scalar restriction `Q.restrictScalars R`
 of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
@@ -111,6 +113,14 @@ theorem submoduleOf_lt_submoduleOf_iff (hA : A ≤ F) (hB : B ≤ F) :
     A.submoduleOf F < B.submoduleOf F ↔ A < B := by
   rw [lt_iff_le_not_ge, lt_iff_le_not_ge, submoduleOf_le_submoduleOf_iff hA,
     submoduleOf_le_submoduleOf_iff hB]
+
+/-- If `p` and the span of `S` together span `M`, and every vector of `S` is a value of the linear
+map `f`, then `p` and the range of `f` together span `M`. -/
+theorem sup_range_eq_top_of_sup_span_eq_top {N : Type*} [AddCommMonoid N] [Module R N]
+    {p : Submodule R M} {S : Set M} {f : N →ₗ[R] M} (hS : S ⊆ Set.range f)
+    (h : p ⊔ span R S = ⊤) : p ⊔ LinearMap.range f = ⊤ :=
+  top_le_iff.1 <| h.ge.trans <|
+    sup_le_sup_left (span_le.2 fun _ hx ↦ LinearMap.mem_range.2 (hS hx)) _
 
 end SubmoduleOf
 

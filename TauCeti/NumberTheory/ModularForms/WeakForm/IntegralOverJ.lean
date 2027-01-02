@@ -8,15 +8,20 @@ module
 public import Mathlib.Algebra.Polynomial.Bivariate
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import Mathlib.RingTheory.Polynomial.IsIntegral
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
-# Weak forms of weight zero are integral over `ℂ[j]`
+# Integrality of weak forms of weight zero over `ℂ[j]` and `ℤ[j]`
 
 A holomorphic function on the upper half-plane is a weak form of weight `0` on some finite-index
 subgroup of `SL₂(ℤ)` exactly when it is a root of a monic polynomial over `ℂ[j]`.
@@ -29,6 +34,21 @@ invariant under a subgroup of finite index, and it grows no faster at the cusps 
 coefficients (`TauCeti.exists_isWeakForm_of_evalEval_j_eq_zero`). No congruence subgroup enters:
 this is a way to produce weak forms on noncongruence subgroups.
 
+The same product gives the integral `q`-expansion principle in every level. If at every cusp the
+Laurent expansion of `f` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has
+coefficients integral over a ring `R`, then so do the expansions of the coefficients of
+`∏ (Y - g)`, first at period `N` and hence at period `1`. By the principle in level one
+(`TauCeti.ModularForm.exists_aeval_j_eq`) these coefficients are polynomials in `j` with such
+coefficients, so `f` is integral over `R` whenever `j` is, for instance over `ℤ[j]` when the
+coefficients are algebraic integers
+(`TauCeti.IsWeakForm.isIntegral_of_isIntegral_laurentQExpansion_coeff`). The same holds for the
+values: `f(τ)` is integral over `R` whenever `j(τ)` is
+(`TauCeti.IsWeakForm.isIntegral_apply_of_isIntegral_laurentQExpansion_coeff`), so at an imaginary
+quadratic point, where `j(τ)` is an algebraic integer, `f(τ)` is one too when the coefficients
+are. This is the integrality
+of values at CM points that congruences modulo primes above `p` there start from; the Siegel
+functions are one instance (`TauCeti.ModularForm.isIntegral_siegelFunction_div`).
+
 ## Main results
 
 * `TauCeti.IsWeakForm.exists_monic_map_aeval_j_eq_prod`: for a weak form `f` of weight `0`, the
@@ -38,6 +58,11 @@ this is a way to produce weak forms on noncongruence subgroups.
   finitely many holomorphic roots.
 * `TauCeti.exists_isWeakForm_of_evalEval_j_eq_zero`: a holomorphic root of a monic polynomial over
   `ℂ[j]` is a weak form of weight `0` on a finite-index subgroup.
+* `TauCeti.IsWeakForm.isIntegral_of_isIntegral_laurentQExpansion_coeff`: a weak form of weight
+  `0` whose Laurent expansions at all cusps have coefficients integral over `R` is integral over
+  `R` when `j` is, such as over `ℤ[j]` for algebraic integer coefficients.
+* `TauCeti.IsWeakForm.isIntegral_apply_of_isIntegral_laurentQExpansion_coeff`: its value at `τ`
+  is integral over `R` when `j(τ)` is.
 
 ## References
 
@@ -79,13 +104,8 @@ theorem IsWeakForm.exists_monic_map_aeval_j_eq_prod [Γ.FiniteIndex] (hf : IsWea
     obtain ⟨γ, rfl⟩ := hS.mp hg
     exact hW.mpr <| (hf.mono Γ.normalCore_le).slash_of_normal γ
   set Q : (ℍ → ℂ)[X] := ∏ g ∈ S, (X - C g) with hQ
-  have hQW (i : ℕ) : IsWeakForm Γ.normalCore 0 (Q.coeff i) := by
-    have hlift : Q ∈ liftsRing W.subtype := prod_mem fun g hg ↦
-      sub_mem ((lifts_iff_liftsRing _ _).mp (X_mem_lifts _))
-        ((lifts_iff_liftsRing _ _).mp (C_mem_lifts W.subtype ⟨g, hSW g hg⟩))
-    obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).mp ((lifts_iff_liftsRing _ _).mpr hlift) i
-    rw [← ha]
-    exact hW.mp a.property
+  have hQW (i : ℕ) : IsWeakForm Γ.normalCore 0 (Q.coeff i) :=
+    hW.mp (coeff_prod_X_sub_C_mem W (r := fun g ↦ g) hSW i)
   -- translation by `SL₂(ℤ)` permutes them, so the coefficients of `Q` have level one
   have hinv (γ : SL(2, ℤ)) (i : ℕ) : Q.coeff i ∣[(0 : ℤ)] γ = Q.coeff i := by
     let κ : (ℍ → ℂ) →+* (ℍ → ℂ) := RingHom.pi fun τ ↦ Pi.evalRingHom (fun _ ↦ ℂ) (γ • τ)
@@ -190,5 +210,115 @@ theorem exists_isWeakForm_of_evalEval_j_eq_zero {P : ℂ[X][Y]} (hP : P.Monic) (
   rw [coeff_map]
   exact Finset.single_le_sum (f := fun i ↦ ‖(P.coeff i).eval (j τ)‖) (fun _ _ ↦ norm_nonneg _)
     (Finset.mem_range.mpr (by rwa [hP.natDegree_map] at hi))
+
+/-! ### Integral `q`-expansions -/
+
+/-- The polynomial `∏ (Y - g)` over the translates `g` of a weak form `f` of weight `0` whose
+Laurent expansions at all cusps have coefficients in a subring `W` of `ℂ` is a polynomial over the
+ring of polynomials in `j` with coefficients in `W`. Its coefficients are weak forms of level one,
+whose Laurent expansions at the strict level of `Γ`, and hence at period `1`, are polynomial
+expressions in those of the translates. -/
+private theorem IsWeakForm.exists_mem_forall_coeff_prod_eq_aeval_j [Γ.FiniteIndex]
+    (hf : IsWeakForm Γ 0 f) (W : Subring ℂ)
+    (hcoeff : ∀ (g : SL(2, ℤ)) (n : ℤ),
+      (UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[(0 : ℤ)] g)).coeff n ∈ W) :
+    ∃ S : Finset (ℍ → ℂ), f ∈ S ∧ ∀ i, ∃ P : W[X],
+      (∏ g ∈ S, (X - C g)).coeff i = Polynomial.aeval j (P.map (algebraMap W ℂ)) := by
+  classical
+  obtain ⟨S, P, hS, -, -, hP⟩ := hf.exists_monic_map_aeval_j_eq_prod
+  set T := TauCeti.LaurentSeries.coeffSubring W
+  have hmer (g : ℍ → ℂ) (hg : g ∈ S) : MeromorphicAt (cuspFunction Γ.strictLevel g) 0 := by
+    obtain ⟨γ, rfl⟩ := (hS g).mp hg
+    exact hf.meromorphicAt_cuspFunction_slash γ
+  have hT (g : ℍ → ℂ) (hg : g ∈ S) : UpperHalfPlane.laurentQExpansion Γ.strictLevel g ∈ T := by
+    obtain ⟨γ, rfl⟩ := (hS g).mp hg
+    exact TauCeti.LaurentSeries.mem_coeffSubring.mpr (hcoeff γ)
+  refine ⟨S, (hS f).mpr ⟨1, SlashAction.slash_one _ _⟩, fun i ↦ ?_⟩
+  set F := (∏ g ∈ S, (X - C g)).coeff i with hFdef
+  have hlev : IsWeakForm ⊤ 0 F := by
+    rw [hFdef, ← hP, coeff_map]
+    exact isWeakForm_j.aeval _
+  have hper : Periodic (F ∘ ofComplex) 1 := by
+    exact_mod_cast hlev.periodic_of_strictLevel_dvd (n := 1) (by simp)
+  have hmer1 : MeromorphicAt (cuspFunction 1 F) 0 := hlev.meromorphicAt_cuspFunction hper
+  -- at the strict level of `Γ`, the expansion of `F` has coefficients in `W`
+  have hN : UpperHalfPlane.laurentQExpansion Γ.strictLevel F ∈ T := by
+    have hF : F = fun τ ↦ (∏ g ∈ S, (X - C (g τ))).coeff i := by
+      funext τ
+      rw [← Pi.evalRingHom_apply (fun _ : ℍ ↦ ℂ) τ F, ← coeff_map, Polynomial.map_prod]
+      simp
+    rw [hF, UpperHalfPlane.laurentQExpansion_coeff_prod_X_sub_C hmer]
+    exact coeff_prod_X_sub_C_mem T hT i
+  -- and so does its expansion at period `1`, of which it is a refinement
+  set d : ℕ+ := ⟨Γ.strictLevel, Γ.strictLevel_pos⟩
+  have hexp := UpperHalfPlane.laurentQExpansion_pnat_mul hper hmer1 d
+  rw [show ((d : ℕ) : ℝ) * 1 = Γ.strictLevel by simp [d]] at hexp
+  rw [hexp, TauCeti.LaurentSeries.expand_mem_coeffSubring_iff] at hN
+  obtain ⟨P', hP'⟩ := ModularForm.exists_aeval_j_eq (R := W)
+    hlev.mdifferentiable (fun γ τ ↦ by simpa using hlev.apply_smul (Subgroup.mem_top γ) τ)
+    hmer1 fun n _ ↦ ⟨⟨_, TauCeti.LaurentSeries.mem_coeffSubring.mp hN n⟩, rfl⟩
+  refine ⟨P', funext fun τ ↦ ?_⟩
+  rw [← hP', aeval_pi_apply₂, aeval_map_algebraMap]
+
+/-- The common form of the two integrality statements below: for a `ℂ`-algebra `A` and a
+`ℂ`-algebra map `ψ` out of the functions on the upper half-plane, such as the identity or
+evaluation at a point, if the expansion coefficients of `f` at all cusps become integral over `R`
+in `A` and `ψ j` is integral over `R`, so is `ψ f`. Indeed `ψ f` is a root of `∏ (Y - ψ g)` over
+the translates `g` of `f`, whose coefficients are the values under `ψ` of polynomials in `j` with
+such coefficients. -/
+private theorem IsWeakForm.isIntegral_map_of_isIntegral_laurentQExpansion_coeff [Γ.FiniteIndex]
+    {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra ℂ A] (hf : IsWeakForm Γ 0 f)
+    (hcoeff : ∀ (g : SL(2, ℤ)) (n : ℤ), IsIntegral R (algebraMap ℂ A
+      ((UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[(0 : ℤ)] g)).coeff n)))
+    (ψ : (ℍ → ℂ) →ₐ[ℂ] A) (hj : IsIntegral R (ψ j)) : IsIntegral R (ψ f) := by
+  classical
+  obtain ⟨S, hfS, hQj⟩ := hf.exists_mem_forall_coeff_prod_eq_aeval_j
+    ((integralClosure R A).toSubring.comap (algebraMap ℂ A)) fun g n ↦
+      Subring.mem_comap.mpr (Subalgebra.mem_toSubring.mpr ((mem_integralClosure_iff R A).mpr
+        (hcoeff g n)))
+  cases subsingleton_or_nontrivial A
+  · rw [Subsingleton.elim (ψ f) 0]
+    exact isIntegral_zero
+  have hQm : (∏ g ∈ S, (X - C g)).Monic := monic_prod_of_monic _ _ fun g _ ↦ monic_X_sub_C g
+  refine IsIntegral.of_aeval_monic_of_isIntegral_coeff
+    (p := (∏ g ∈ S, (X - C g)).map (ψ : (ℍ → ℂ) →+* A)) (hQm.map _) ?_ ?_ fun i ↦ ?_
+  · rw [hQm.natDegree_map, natDegree_prod_of_monic _ _ fun g _ ↦ monic_X_sub_C g]
+    simpa using Finset.card_ne_zero.mpr ⟨f, hfS⟩
+  · have h := eval₂_at_apply (p := ∏ g ∈ S, (X - C g)) (ψ : (ℍ → ℂ) →+* A) f
+    rw [RingHom.coe_coe] at h
+    rw [eval_map, h, eval_prod, Finset.prod_eq_zero hfS (by simp), map_zero]
+    exact isIntegral_zero
+  · obtain ⟨P, hP⟩ := hQj i
+    rw [coeff_map, hP, RingHom.coe_coe, ← aeval_algHom_apply]
+    exact hj.aeval fun k ↦ by
+      rw [coeff_map]
+      exact (mem_integralClosure_iff R A).mp (Subalgebra.mem_toSubring.mp
+        (Subring.mem_comap.mp (P.coeff k).property))
+
+/-- **The integral `q`-expansion principle for weak forms of weight zero.** Let `f` be a weak
+form of weight `0` on a finite-index subgroup `Γ`, such that at every cusp its Laurent expansion
+in `exp (2 π i τ / N)`, `N` the strict level of `Γ`, has coefficients integral over a coefficient
+ring `R`, as constant functions: for every `g ∈ SL₂(ℤ)` the expansion of `f ∣[0] g` does. If `j`
+is integral over `R`, so is `f`. Take `R = Algebra.adjoin ℤ {j}`, and algebraic integer
+coefficients, for integrality over `ℤ[j]`. -/
+theorem IsWeakForm.isIntegral_of_isIntegral_laurentQExpansion_coeff [Γ.FiniteIndex]
+    {R : Type*} [CommRing R] [Algebra R (ℍ → ℂ)] (hf : IsWeakForm Γ 0 f)
+    (hcoeff : ∀ (g : SL(2, ℤ)) (n : ℤ), IsIntegral R fun _ : ℍ ↦
+      (UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[(0 : ℤ)] g)).coeff n)
+    (hj : IsIntegral R j) : IsIntegral R f :=
+  hf.isIntegral_map_of_isIntegral_laurentQExpansion_coeff hcoeff (AlgHom.id ℂ (ℍ → ℂ)) hj
+
+/-- **Values of weak forms with integral `q`-expansions are integral over `ℤ[j(τ)]`.** Let `f` be
+a weak form of weight `0` on a finite-index subgroup `Γ` whose Laurent expansion at every cusp
+has coefficients integral over `R`. If `j(τ)` is integral over `R`, so is `f(τ)`. For algebraic
+integer coefficients and an imaginary quadratic point `τ`, where `j(τ)` is an algebraic integer
+(`TauCeti.ModularForm.isIntegral_j_of_quadratic`), `f(τ)` is an algebraic integer. -/
+theorem IsWeakForm.isIntegral_apply_of_isIntegral_laurentQExpansion_coeff [Γ.FiniteIndex]
+    {R : Type*} [CommRing R] [Algebra R ℂ] (hf : IsWeakForm Γ 0 f)
+    (hcoeff : ∀ (g : SL(2, ℤ)) (n : ℤ), IsIntegral R
+      ((UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[(0 : ℤ)] g)).coeff n))
+    {τ : ℍ} (hj : IsIntegral R (j τ)) : IsIntegral R (f τ) :=
+  hf.isIntegral_map_of_isIntegral_laurentQExpansion_coeff hcoeff
+    (Pi.evalAlgHom ℂ (fun _ : ℍ ↦ ℂ) τ) hj
 
 end TauCeti

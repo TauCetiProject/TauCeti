@@ -14,7 +14,7 @@ import Mathlib.Analysis.Normed.Group.Int
 import Mathlib.Data.Int.CardIntervalMod
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.ZMod.Units
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 
 /-!
 # Interval sums of induced Dirichlet characters

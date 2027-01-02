@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ein
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.LaplaceTransform.ParametricIntegral
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
@@ -84,48 +85,41 @@ private theorem re_add_mul_ofReal_pos {c s : ℂ} (hs : 0 < s.re) (hsc : 0 < (s 
     (hu : u ∈ Icc (0 : ℝ) 1) : 0 < (s + c * u).re := by
   simpa [mul_comm] using (convex_halfSpace_re_gt 0).add_smul_mem (x := s) (y := c) hs hsc hu
 
-/-- The inner integral over `t` of the double integral for the Laplace transform of
-`t ↦ Ein(ct)`. -/
-private theorem integral_exp_mul_one_sub_exp_div {c s : ℂ} (hs : 0 < s.re)
-    (hsc : 0 < (s + c).re) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) :
-    ∫ t in Ioi (0 : ℝ), cexp (-s * t) * ((1 - cexp (-(c * t * u))) / u) =
-      c / (s + c * u) / s := by
-  have hu0 : (u : ℂ) ≠ 0 := ofReal_ne_zero.2 hu.1.ne'
-  have hsu := re_add_mul_ofReal_pos hs hsc (Ioc_subset_Icc_self hu)
+/-- The Laplace transform of the integrand defining `Ein(ct)` at fixed nonzero `u`. -/
+private theorem hasLaplace_one_sub_exp_div {c s : ℂ} (hs : 0 < s.re)
+    {u : ℝ} (hu : u ≠ 0) (hsu : 0 < (s + c * u).re) :
+    HasLaplace (fun t : ℝ ↦ (1 - cexp (-(c * t * u))) / u) s (c / (s + c * u) / s) := by
+  have hu0 : (u : ℂ) ≠ 0 := ofReal_ne_zero.2 hu
   have h₂ := hasLaplace_cexp_mul (w := -(c * u)) (s := s)
     (by simp only [add_re] at hsu; rw [neg_re]; linarith)
   rw [sub_neg_eq_add] at h₂
-  calc _ = (u : ℂ)⁻¹ • (s⁻¹ - (s + c * u)⁻¹) := by
-        rw [← (((hasLaplace_one hs).sub h₂).const_smul (u : ℂ)⁻¹).integral_eq]
-        refine integral_congr_ae (.of_forall fun t ↦ ?_)
-        simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-        ring_nf
-    _ = _ := by
-        rw [smul_eq_mul, inv_sub_inv (ne_zero_of_re_pos hs) (ne_zero_of_re_pos hsu)]
-        field_simp
-        ring
+  have heq : (u : ℂ)⁻¹ • (s⁻¹ - (s + c * u)⁻¹) = c / (s + c * u) / s := by
+    rw [smul_eq_mul, inv_sub_inv (ne_zero_of_re_pos hs) (ne_zero_of_re_pos hsu)]
+    field_simp
+    ring
+  rw [← heq]
+  refine (((hasLaplace_one hs).sub h₂).const_smul (u : ℂ)⁻¹).congr_ae (.of_forall fun t ↦ ?_)
+  simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+  ring_nf
 
 /-- For `Re s > 0` and `Re (s + c) > 0`, the function `t ↦ Ein(ct)` has Laplace transform
 `(ln(s + c) − ln s)/s`. -/
 theorem hasLaplace_expIntegralEin_mul {c s : ℂ} (hs : 0 < s.re) (hsc : 0 < (s + c).re) :
     HasLaplace (fun t : ℝ ↦ expIntegralEin (c * t)) s ((log (s + c) - log s) / s) := by
-  have hF := integrable_exp_mul_one_sub_exp_div hs hsc
-  have hinner (t : ℝ) :
-      ∫ u in Ioc (0 : ℝ) 1, cexp (-s * t) * ((1 - cexp (-(c * t * u))) / u) =
-        cexp (-s * t) • expIntegralEin (c * t) := by
-    rw [expIntegralEin_def, smul_eq_mul, ← intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_of_le zero_le_one]
-  refine .intro (hF.integral_prod_left.congr (.of_forall hinner)) ?_
-  simp only [← hinner]
-  rw [integral_integral_swap hF,
-    setIntegral_congr_fun measurableSet_Ioc fun u hu ↦ integral_exp_mul_one_sub_exp_div hs hsc hu,
-    ← intervalIntegral.integral_of_le zero_le_one]
+  have hlap := hasLaplace_integral
+    (F := fun t u : ℝ ↦ (1 - cexp (-(c * t * u))) / u) (L := fun u ↦ c / (s + c * u) / s)
+    (s := s) (integrable_exp_mul_one_sub_exp_div hs hsc)
+    ((ae_restrict_mem measurableSet_Ioc).mono fun u hu ↦
+      hasLaplace_one_sub_exp_div hs hu.1.ne'
+        (re_add_mul_ofReal_pos hs hsc (Ioc_subset_Icc_self hu)))
+  simp_rw [expIntegralEin_def, intervalIntegral.integral_of_le zero_le_one]
+  rw [← intervalIntegral.integral_of_le zero_le_one (f := fun u : ℝ ↦ c / (s + c * u) / s)] at hlap
   have hre {u : ℝ} (hu : u ∈ uIcc (0 : ℝ) 1) : 0 < (s + c * u).re :=
     re_add_mul_ofReal_pos hs hsc (by rwa [uIcc_of_le zero_le_one] at hu)
   have h := integral_inv_linear_mul_eq_log_sub (u := 1) (z₀ := s) (d := c) (a₀ := 0) (b₀ := 1)
     fun u hu ↦ mem_slitPlane_iff.2 (.inl (by simpa only [one_mul, mul_comm c] using hre hu))
   simp only [mul_comm _ c, ← div_eq_mul_inv] at h
-  rw [intervalIntegral.integral_div, h]
-  simp
+  rw [intervalIntegral.integral_div, h] at hlap
+  simpa using hlap
 
 end TauCeti

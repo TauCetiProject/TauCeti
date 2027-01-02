@@ -6,17 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.FreeMonoid.Basic
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Geometry.Group.WordMetric
+public import TauCeti.Geometry.Group.WordMetric.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Order
-import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Data.Int.Interval
-import TauCeti.Geometry.Group.WordMetric.Basic
 
 /-!
 # Volume growth of a generating family
@@ -42,8 +40,6 @@ the entropy of a measure on `G` by its mean word length
 * `Group.Generators.growthExponent`: the volume growth exponent `inf_{n ≥ 1} log |B(n)| / n`.
 * `Group.Generators.growth_zero` and `Group.Generators.growth_mono`: `|B(0)| = 1`, and over a
   finite family `n ↦ |B(n)|` is monotone.
-* `Group.Generators.setOf_wordLength_le_eq_pow`: `B(n)` is the `n`-th power of the set consisting
-  of `1`, the generators and their inverses.
 * `Group.Generators.growth_add_le_mul`: `|B(m + n)| ≤ |B(m)| |B(n)|`.
 * `Group.Generators.tendsto_log_growth_div`: `log |B(n)| / n` tends to the growth exponent.
 * `Group.Generators.exists_log_growth_le_mul_add`: for every `ε > 0` there is `C` with
@@ -70,7 +66,6 @@ the entropy of a measure on `G` by its mean word length
 public section
 
 open Filter Topology
-open scoped Pointwise
 
 namespace Group.Generators
 
@@ -109,20 +104,6 @@ is needed: over an infinite family a ball may be infinite and then has the junk 
 theorem growth_mono [Finite ι] : Monotone P.growth := fun _ n hmn ↦
   Set.ncard_le_ncard (fun _ (hg : _ ≤ _) ↦ hg.trans hmn) (P.finite_setOf_wordLength_le n)
 
-/-- The ball of radius `m + n` is contained in the set of products of an element of the ball of
-radius `m` with an element of the ball of radius `n`. -/
-@[to_additive /-- The ball of radius `m + n` is contained in the set of sums of an element of the
-ball of radius `m` with an element of the ball of radius `n`. -/]
-theorem setOf_wordLength_le_add_subset_image2_mul (m n : ℕ) :
-    {g : G | P.wordLength g ≤ m + n} ⊆
-      Set.image2 (· * ·) {g : G | P.wordLength g ≤ m} {g : G | P.wordLength g ≤ n} := by
-  intro g hg
-  obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).1 hg
-  refine ⟨P.wordProd (l.take m), ?_, P.wordProd (l.drop m), ?_, ?_⟩
-  · exact (P.wordLength_le_iff _).2 ⟨l.take m, by simp, rfl⟩
-  · exact (P.wordLength_le_iff _).2 ⟨l.drop m, by simp; omega, rfl⟩
-  · simp only [← wordProd_append, List.take_append_drop]
-
 /-- **Submultiplicativity of the growth function**: `|B(m + n)| ≤ |B(m)| |B(n)|`. -/
 @[to_additive growth_add_le_mul /-- **Submultiplicativity of the growth function**:
 `|B(m + n)| ≤ |B(m)| |B(n)|`. -/]
@@ -136,34 +117,6 @@ theorem growth_add_le_mul (m n : ℕ) : P.growth (m + n) ≤ P.growth m * P.grow
       (hm.image2 _ hn)).trans (Set.ncard_image2_le hm hn)
   · rw [growth_def, Set.Infinite.ncard hfin]
     exact Nat.zero_le _
-
-/-- The ball of radius `n` is the `n`-th power of the set consisting of `1`, the generators and
-their inverses. -/
-@[to_additive /-- The ball of radius `n` is the `n`-fold sum of the set consisting of `0`, the
-generators and their negatives. -/]
-theorem setOf_wordLength_le_eq_pow (n : ℕ) :
-    {g : G | P.wordLength g ≤ n} = insert 1 (Set.range P.val ∪ (Set.range P.val)⁻¹) ^ n := by
-  refine Set.Subset.antisymm ?_ fun g hg ↦ ?_
-  · induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, ← Set.image2_mul]
-      refine (P.setOf_wordLength_le_add_subset_image2_mul n 1).trans
-        (Set.image2_subset ih fun g hg ↦ ?_)
-      obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).1 hg
-      match l with
-      | [] => simp
-      | [(i, true)] => simp [wordProd_singleton]
-      | [(i, false)] => simp [wordProd_singleton]
-      | _ :: _ :: _ => simp at hl
-  · refine (Set.le_nsmul_of_mem_pow P.wordLength_one P.wordLength_mul_le (δ := 1) ?_ n
-      hg).trans_eq (by simp)
-    rintro _ (rfl | ⟨i, rfl⟩ | hg)
-    · simp
-    · exact P.wordLength_val_le_one i
-    · obtain ⟨i, hi⟩ := Set.mem_inv.1 hg
-      rw [← P.wordLength_inv, ← hi]
-      exact P.wordLength_val_le_one i
 
 /-- The logarithm of the growth function is subadditive. -/
 @[to_additive /-- The logarithm of the growth function is subadditive. -/]
