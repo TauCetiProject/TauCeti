@@ -38,6 +38,8 @@ covariance. The dimension `d` may be `0`.
   finite, for `ν > 0` and `κ ≠ 0`.
 * `TauCeti.Probability.charFun_whittleMeasure`: its characteristic function is the Matérn
   covariance, for `ν, κ > 0`.
+* `TauCeti.Probability.integral_exp_mul_I_mul_rpow_eq_maternCorrelation`: the case `d = 1` as a
+  Fourier integral over `ℝ`, for `ν, κ > 0`.
 * `TauCeti.Probability.IsWhittleSpectral.charFun_eq`: if `τ² F` solves Whittle's equation, the
   characteristic function of `F` is the Matérn covariance with variance `σ² / τ²`.
 * `TauCeti.IsSecondOrderStationary.whittle_iff`: stationary solutions of Whittle's equation are
@@ -145,6 +147,36 @@ theorem charFun_whittleMeasure (hν : 0 < ν) (hκ : 0 < κ) (h : EuclideanSpace
   rw [withDensity_whittleDensity_eq_smul hν hκ, charFun_smul_measure,
     ENNReal.toReal_ofReal (whittleVariance_pos d hν hκ).le,
     charFun_maternSpectralMeasure hν (one_div_pos.2 hκ), Complex.ofReal_mul]
+
+/-- **The Whittle density on the line**: for `ν, κ > 0`, the Fourier integral of
+`(κ² + k²)^{-(ν + 1/2)}` over `ℝ` is `2π σ² φ_{ν,1/κ}(t)` with `σ² = whittleVariance 1 ν κ`. -/
+theorem integral_exp_mul_I_mul_rpow_eq_maternCorrelation (hν : 0 < ν) (hκ : 0 < κ) (t : ℝ) :
+    ∫ k : ℝ, Complex.exp ((k * t : ℝ) * Complex.I) * ((κ ^ 2 + k ^ 2) ^ (-(ν + 1 / 2)) : ℝ) =
+      ((2 * Real.pi * (whittleVariance 1 ν κ * maternCorrelation ν (1 / κ) t) : ℝ) : ℂ) := by
+  -- the coordinate of `ℝ^1` preserves the volume
+  let e : EuclideanSpace ℝ (Fin 1) ≃ᵐ ℝ :=
+    (MeasurableEquiv.toLp 2 (Fin 1 → ℝ)).symm.trans (MeasurableEquiv.funUnique (Fin 1) ℝ)
+  have he : MeasurePreserving e volume volume :=
+    (volume_preserving_funUnique (Fin 1) ℝ).comp
+      (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 1))
+  have hee (x : EuclideanSpace ℝ (Fin 1)) : e x = x 0 := by simp [e]
+  have h := charFun_whittleMeasure (d := 1) hν hκ (EuclideanSpace.single 0 t)
+  rw [charFun_apply, integral_withDensity_eq_integral_toReal_smul
+    (measurable_whittleDensity 1 ν κ).ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
+    PiLp.norm_single, Real.norm_eq_abs, maternCorrelation_abs] at h
+  rw [Complex.ofReal_mul, ← h, ← integral_const_mul, ← he.integral_comp']
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  have hx : ‖x‖ ^ 2 = x 0 ^ 2 := by simp [EuclideanSpace.norm_sq_eq]
+  have hd : whittleDensity 1 ν κ x =
+      (2 * Real.pi)⁻¹ * (κ ^ 2 + x 0 ^ 2) ^ (-(ν + 1 / 2)) := by
+    rw [whittleDensity_def, hx, Nat.cast_one, Real.rpow_neg_one]
+  have hi : inner ℝ x (EuclideanSpace.single 0 t) = x 0 * t := by
+    rw [EuclideanSpace.inner_single_right, conj_trivial, mul_comm]
+  have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  beta_reduce
+  rw [hee, ENNReal.toReal_ofReal (whittleDensity_nonneg 1 ν κ x), hd, hi, Complex.real_smul,
+    Complex.ofReal_mul (2 * Real.pi)⁻¹, Complex.ofReal_inv, ← mul_assoc, ← mul_assoc,
+    mul_inv_cancel₀ (by simp [hπ]), one_mul, mul_comm]
 
 /-- **Scaling the solution divides the variance**: for `ν, κ > 0`, if `τ² F`, the spectral measure
 of `τ x` for a stationary field `x` with spectral measure `F`, solves Whittle's equation in spectral
