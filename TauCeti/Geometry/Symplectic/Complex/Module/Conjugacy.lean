@@ -47,6 +47,8 @@ close to `i`.
   (`ContinuousLinearEquiv.symm_apply_one_ne_zero`).
 * `TauCeti.exists_euclideanSpace_bijective_coprod`: complex frames of a complement of a complex
   line `D (ℂ)`, for `D : ℂ → E` real-linear with `D 1 + A (D i) = 0`.
+* `TauCeti.exists_continuousLinearEquiv_prod_apply_zero_mk`: in real dimension `4`, complex
+  coordinates `P : ℂ × ℂ → E`, with `A P = P i`, whose second factor is such a line `D`.
 * `TauCeti.IsMaximalTotallyReal.exists_continuousLinearEquiv_pi_comp_eq_comp_I_smul_and_mem_iff`:
   for a maximal totally real subspace `L` of `A`, a frame `Φ : ℂⁿ → E` with `A Φ = Φ i` carrying
   the real vectors `ℝⁿ` onto `L`.
@@ -216,6 +218,40 @@ theorem exists_euclideanSpace_bijective_coprod {A : V →L[ℝ] V}
     simp [φ, hDα, Submodule.coe_prodEquivOfIsCompl']
   rw [hcoprod]
   exact Ψ.bijective.comp φ.bijective
+
+/-- **Complex coordinates extending a complex line.** On a real vector space `E` of dimension `4`
+with a complex structure `A`, a nonzero real-linear map `D : ℂ → E` satisfying the Cauchy–Riemann
+equation `D 1 + A (D i) = 0` is the restriction to the second factor of a real-linear isomorphism
+`P : ℂ × ℂ → E` which intertwines `i` with `A`. -/
+theorem exists_continuousLinearEquiv_prod_apply_zero_mk {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 4) {A : E →L[ℝ] E} (hA : ∀ v, A (A v) = -v)
+    {D : ℂ →L[ℝ] E} (h : D 1 + A (D I) = 0) (hD : D ≠ 0) :
+    ∃ P : (ℂ × ℂ) ≃L[ℝ] E, (∀ p, A (P p) = P (I • p)) ∧ ∀ b, P (0, b) = D b := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
+  obtain ⟨n, W, hW, hbij⟩ :=
+    exists_euclideanSpace_bijective_coprod (ContinuousLinearMap.ext hA) h hD
+  let e := LinearEquiv.ofBijective (D.coprod W : ℂ × EuclideanSpace ℂ (Fin n) →ₗ[ℝ] E) hbij
+  have he (p : ℂ × EuclideanSpace ℂ (Fin n)) : e p = D p.1 + W p.2 := by
+    rw [LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coprod_apply]
+  -- The complement has complex dimension `1`, so it is a copy of `ℂ`.
+  have hn : Module.finrank ℂ ℂ = Module.finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
+    have h4 := e.finrank_eq.trans hE
+    rw [Module.finrank_prod, finrank_real_of_complex, finrank_real_of_complex] at h4
+    rw [Module.finrank_self] at h4 ⊢
+    omega
+  let Θ : ℂ ≃L[ℂ] EuclideanSpace ℂ (Fin n) := ContinuousLinearEquiv.ofFinrankEq hn
+  let P := ((LinearEquiv.prodComm ℝ ℂ ℂ).trans
+    ((LinearEquiv.refl ℝ ℂ).prodCongr (Θ.toLinearEquiv.restrictScalars ℝ))).trans e
+  have hP (p : ℂ × ℂ) : P.toContinuousLinearEquiv p = D p.2 + W (Θ p.1) := by simp [P, he]
+  have hAD (b : ℂ) : A (D b) = D (I • b) := by
+    have hDI : D I = A (D 1) := by rw [eq_neg_of_add_eq_zero_left h, _root_.map_neg, hA, neg_neg]
+    have hDb (w : ℂ) : D w = w.re • D 1 + w.im • D I :=
+      LinearMap.apply_eq_re_smul_one_add_im_smul_I (D : ℂ →ₗ[ℝ] E) w
+    rw [hDb b, hDb (I • b)]
+    simp [hDI, hA, add_comm]
+  exact ⟨P.toContinuousLinearEquiv, fun p ↦ by
+    simp only [hP, map_add, hAD, hW, Prod.smul_fst, Prod.smul_snd, map_smul], fun b ↦ by simp [hP]⟩
 
 namespace IsMaximalTotallyReal
 

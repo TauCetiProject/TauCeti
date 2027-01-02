@@ -86,23 +86,15 @@ include hl in
 private theorem bigCell_mk (a d : Fˣ) (v : V) (x : F) :
     bigCell ρ l (ρ (GL2Borel.mk a d 0) v) x =
       η₁ d * η₂ a * bigCell ρ l v (((a⁻¹ * d : Fˣ) : F) * x) := by
-  have : GL2WeylElement F * upperRightHom x * GL2Borel.mk a d 0 =
-      GL2Borel.mk d a 0 * (GL2WeylElement F * upperRightHom ((a⁻¹ * d : Fˣ) * x)) :=
-    GeneralLinearGroup.ext fun i j ↦ by
-      fin_cases i <;> fin_cases j <;>
-        simp [Matrix.mul_apply, Fin.sum_univ_two, mul_comm x, ← mul_assoc]
-  rw [bigCell_apply, bigCell_apply, ← hl d a 0, ← mul_apply_eq_comp, ← map_mul, this, map_mul,
-    mul_apply_eq_comp]
+  rw [bigCell_apply, bigCell_apply, ← hl d a 0, ← mul_apply_eq_comp, ← map_mul,
+    GL2Borel.weyl_mul_upperRightHom_mul_mk, map_mul, mul_apply_eq_comp, zero_add, mul_comm x,
+    ← mul_assoc, Units.val_mul]
 
 include hl in
 private theorem bigCell_eq_mul (x : Fˣ) (v : V) :
     bigCell ρ l v x = η₁ (-x⁻¹) * η₂ x *
       l (ρ (GL2WeylElement F * upperRightHom ((x⁻¹ : Fˣ) : F) * GL2WeylElement F) v) := by
-  have : GL2WeylElement F * upperRightHom (x : F) = GL2Borel.mk (-x⁻¹) x 1 *
-      (GL2WeylElement F * upperRightHom ((x⁻¹ : Fˣ) : F) * GL2WeylElement F) :=
-    GeneralLinearGroup.ext fun i j ↦ by
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-  rw [← hl _ _ 1, ← mul_apply_eq_comp, ← map_mul, ← this, bigCell_apply]
+  rw [← hl _ _ 1, ← mul_apply_eq_comp, ← map_mul, ← GL2Borel.weyl_mul_upperRightHom, bigCell_apply]
 
 include hl in
 private theorem apply_eq_zero_of_bigCell {v : V} (hv : l v = 0) (h : bigCell ρ l v = 0)
@@ -254,7 +246,7 @@ no nonzero `v` has `l (g v) = 0` for all `g`. If `η₁ ≠ η₂` and `η₁ �
 irreducible. Both conditions are needed: for `η₁ = η₂` the smooth induction of the character of the
 Borel subgroup contains the line of `η₁ ∘ det`, and for `η₁ = η₂ |·|²` it has the line of
 `(η₁ |·|⁻¹) ∘ det` as a quotient. See
-`TauCeti.SmoothRep.isIrreducible_normalizedParabolicIndGL_fin_two_iff`. -/
+`TauCeti.isIrreducible_gl2SmoothPrincipalSeries_iff`. -/
 theorem isIrreducible_of_borelEigenfunctional [Nontrivial V] [IsSmooth ρ]
     (hinj : ∀ v, (∀ g, l (ρ g v) = 0) → v = 0) (h₁ : η₁ ≠ η₂)
     (h₂ : η₁ ≠ η₂ * (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ) ^ 2) :

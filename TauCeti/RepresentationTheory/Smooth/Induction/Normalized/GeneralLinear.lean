@@ -8,9 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Haar.LeviModulus
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
-import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 
 /-!
 # Normalized parabolic induction for the standard parabolic subgroups of `GL m F`
@@ -30,6 +28,8 @@ character of a smaller standard parabolic subgroup `Q ≤ P` is the product of t
 
 * `TauCeti.SmoothRep.normalizedParabolicIndGL A b r`: normalized parabolic induction from the Levi
   subgroup of `b` to `GL m F`.
+* `TauCeti.SmoothRep.normalizedParabolicIndGLMk`: the vector given by a smooth function with the
+  covariance under the parabolic subgroup.
 * `TauCeti.SmoothRep.normalizedParabolicIndLevi A h r`: for a ranking `b'` finer than `b`,
   normalized parabolic induction from the Levi subgroup of `b'` to that of `b`.
 * `TauCeti.SmoothRep.normalizedParabolicIndGLCompIso`: transitivity,
@@ -39,10 +39,6 @@ character of a smaller standard parabolic subgroup `Q ≤ P` is the product of t
 
 * `TauCeti.SmoothRep.normalizedParabolicIndGL_obj_apply_mul`: the covariance
   `f (p * g) = δ_P^{1/2}(p) • σ (φ p) (f g)`.
-* `TauCeti.SmoothRep.nontrivial_normalizedParabolicIndGL_obj`: the induction of a nonzero
-  representation is not zero.
-* `TauCeti.SmoothRep.normalizedParabolicIndGL_obj_ρ_scalar_apply`: a scalar matrix that acts on `σ`
-  by `c` acts on the induced representation by `c`.
 * `TauCeti.SmoothRep.preservesHomology_normalizedParabolicIndGL`: the functor is exact.
 
 ## References
@@ -99,34 +95,41 @@ theorem normalizedParabolicIndGL_obj_apply_mul (W : SmoothRep.{max v v' w} A (le
   rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply]
   exact twistedParabolicInd_obj_apply_mul.{u, max v v', max v v', w} _ _ W f p g
 
-/-- The normalized parabolic induction of a nonzero representation is not zero. -/
-instance nontrivial_normalizedParabolicIndGL_obj (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
-    [Nontrivial W.obj] : Nontrivial ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj :=
-  -- The inflated and twisted representation has the same space as `W`.
-  have : Nontrivial ((twist _ (Subgroup.isSmoothCharacter_modulusChar
-      (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
-      (one_lt_natCard_residueField (K := F) (R := ℕ))
-      (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)).obj
-        ((resFunctor A (continuousLeviProjection b F)).obj W)).obj :=
-    inferInstanceAs (Nontrivial W.obj)
-  nontrivial_indFunctor_obj.{u, max v v', w} _
-
-/-- **Normalized parabolic induction preserves central characters**: if the scalar matrix `z` acts
-on `σ` by `c`, then it acts on the normalized parabolic induction of `σ` by `c`. -/
-theorem normalizedParabolicIndGL_obj_ρ_scalar_apply
-    (W : SmoothRep.{max v v' w} A (leviSubgroup b F)) (z : Fˣ)
-    (hz : GeneralLinearGroup.scalar m z ∈ leviSubgroup b F) {c : A}
-    (hc : ∀ w, W.obj.ρ ⟨_, hz⟩ w = c • w)
+/-- A vector of a normalized parabolic induction is right invariant under an open subgroup. -/
+theorem isOpen_rightTranslationStabilizer_normalizedParabolicIndGL_obj
+    (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
     (f : ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj) :
-    ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj.ρ
-      (GeneralLinearGroup.scalar m z) f = c • f := by
-  refine indFunctor_obj_ext fun g ↦ (indFunctor_obj_ρ_apply_val_val _ _ f g).trans ?_
-  have hp := leviSubgroup_le_blockTriangularGroup hz
-  have hl : leviProjection b F ⟨_, hp⟩ = ⟨_, hz⟩ := leviProjection_inclusion ⟨_, hz⟩
-  have h := normalizedParabolicIndGL_obj_apply_mul.{u, v, v', w} r W f ⟨_, hp⟩ g
-  rw [Units.blockModulusChar_scalar, one_smul, hl] at h
-  rw [← GeneralLinearGroup.scalar_commute]
-  exact h.trans (hc _)
+    IsOpen (rightTranslationStabilizer f.val.val : Set (GL m F)) :=
+  isOpen_rightTranslationStabilizer_twistedParabolicInd_obj.{u, max v v', max v v', w} _ _ W f
+
+/-- **Construction of vectors of normalized parabolic induction.** A function `f : GL m F → σ` with
+`f (p * g) = δ_P^{1/2}(p) • σ (φ p) (f g)`, where `φ p` is the block diagonal part of `p`, which is
+right invariant under an open subgroup, is a vector of the normalized parabolic induction of `σ`. -/
+noncomputable def normalizedParabolicIndGLMk (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
+    (f : GL m F → W.obj) (hf : ∀ (p : blockTriangularGroup F b) (g : GL m F),
+      f (p * g) = blockModulusChar F b r p • W.obj.ρ (leviProjection b F p) (f g))
+    (hf' : IsOpen (rightTranslationStabilizer f : Set (GL m F))) :
+    ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj :=
+  twistedParabolicIndMk.{u, max v v', max v v', w} _ _ W f (fun p g ↦ by
+    rw [continuousLeviProjection_apply, ← Units.blockModulusChar_def]
+    exact hf p g) hf'
+
+/-- The function underlying `normalizedParabolicIndGLMk r W f hf hf'` is `f`. -/
+@[simp]
+theorem normalizedParabolicIndGLMk_val_val (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
+    (f : GL m F → W.obj) (hf : ∀ (p : blockTriangularGroup F b) (g : GL m F),
+      f (p * g) = blockModulusChar F b r p • W.obj.ρ (leviProjection b F p) (f g))
+    (hf' : IsOpen (rightTranslationStabilizer f : Set (GL m F))) :
+    (normalizedParabolicIndGLMk.{u, v, v', w} r W f hf hf').val.val = f :=
+  twistedParabolicIndMk_val_val.{u, max v v', max v v', w} ..
+
+/-- The group `GL m F` acts on a normalized parabolic induction by right translation. -/
+theorem normalizedParabolicIndGL_obj_ρ_apply_val_val
+    (W : SmoothRep.{max v v' w} A (leviSubgroup b F)) (g : GL m F)
+    (f : ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj) (x : GL m F) :
+    (((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj.ρ g f).val.val x =
+      f.val.val (x * g) :=
+  twistedParabolicInd_obj_ρ_apply_val_val.{u, max v v', max v v', w} _ _ W g f x
 
 /-- **Normalized parabolic induction for `GL m F` is exact**, over every commutative ring of
 coefficients with a chosen square root of `q`. -/

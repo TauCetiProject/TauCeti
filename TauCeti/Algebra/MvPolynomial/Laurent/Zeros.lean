@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.BKKNondegenerate
 public import TauCeti.Algebra.MvPolynomial.Laurent.Branch
+public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
 import TauCeti.FieldTheory.FunctionField.Specialization
 
 /-!
@@ -19,7 +19,7 @@ taking infinitely many values. In the coordinate ring this coordinate is transce
 over an algebraically closed field there is a branch along which it has a pole. The leading
 coefficients along the branch give a common torus zero of the initial forms for a nonzero
 weight. This proves finiteness under Bernstein's non-degeneracy condition, even for systems
-with fewer equations than variables.
+with fewer equations than variables, and so the number of zeros counted with multiplicity is finite.
 
 ## References
 
@@ -65,5 +65,11 @@ theorem IsBKKNondegenerate.finite_setOf_aeval_eq_zero (hf : IsBKKNondegenerate f
   obtain ⟨φ, hφ, hν⟩ := exists_branchWeight_ne_zero_of_infinite h
   obtain ⟨j, hj⟩ := isBKKNondegenerate_iff.mp hf _ hν (branchLeadingCoeff φ)
   exact hj (aeval_initialForm_eq_zero_of_apply_eq_zero φ (hφ j))
+
+/-- A BKK non-degenerate system in finitely many variables over an algebraically closed field has
+finitely many common zeros on the torus, counted with multiplicity. -/
+theorem IsBKKNondegenerate.torusRootCount_ne_top (hf : IsBKKNondegenerate f) :
+    torusRootCount f ≠ ⊤ :=
+  torusRootCount_ne_top_of_finite hf.finite_setOf_aeval_eq_zero
 
 end TauCeti.LaurentRing

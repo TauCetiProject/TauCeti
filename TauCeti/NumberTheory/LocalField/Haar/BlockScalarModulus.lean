@@ -30,7 +30,6 @@ exponents of representations of `GL m F` are inequalities on the negative cone i
 
 * `TauCeti.val_blockModulusChar_blockScalar`: `δ_P(a)` is the value of `TauCeti.blockModulusChar` at
   the block-scalar matrix of `a`.
-* `Units.blockModulusChar_scalar`: the modulus character is trivial on the scalar matrices.
 * `TauCeti.blockScalarModulus_eq_prod`: `δ_P(a) = ∏_{b i < b j} |a (b i)| / |a (b j)|`.
 * `TauCeti.blockScalarModulus_le_one`, `TauCeti.blockScalarModulus_lt_one`: the modulus on the
   negative cone.
@@ -142,15 +141,6 @@ theorem val_blockModulusChar_blockScalar {K : Type*} [DivisionSemiring K] {u : K
     (hu : (u : K) = Nat.card 𝓀[F]) (a : α → Fˣ) :
     (blockModulusChar F b u (blockScalar b a) : K) = blockScalarModulus F b a := by
   rw [val_blockModulusChar_eq_normalizedAbsoluteValue hu, blockScalarModulus_def]
-
-/-- The modulus character of a standard parabolic subgroup is trivial on the scalar matrices. -/
-@[simp]
-theorem _root_.Units.blockModulusChar_scalar {A : Type*} [Monoid A] (u : Aˣ) (z : Fˣ)
-    (hz : GeneralLinearGroup.scalar m z ∈ blockTriangularGroup F b) :
-    blockModulusChar F b u ⟨_, hz⟩ = 1 := by
-  have h : (⟨_, hz⟩ : blockTriangularGroup F b) = blockScalar b fun _ ↦ z :=
-    Subtype.ext (coe_blockScalar_const z).symm
-  simp [h, Units.blockModulusChar_apply, blockRadicalAdDet_blockScalar]
 
 /-- The modulus of a block-scalar matrix is the product of the absolute values of the ratios
 `a (b i) / a (b j)` over the entries `(i, j)` above the diagonal blocks. -/
