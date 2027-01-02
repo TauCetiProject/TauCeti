@@ -75,7 +75,8 @@ No symmetric functions are used.
   Interaction of Combinatorics and Representation Theory, MSJ Memoirs 11 (2001), 95--145,
   Theorem 1.4.4 and Corollary 2.5.3.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
-  Appendix 1, Theorems A1.3.1 and A1.3.3.
+  Appendix 1 (by S. Fomin), Theorems A1.3.1 and A1.3.3, and Lemma A1.3.7, p. 434, whose proof
+  contains the standardization of the highest-weight tableau.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The statements correspond to
@@ -88,6 +89,9 @@ No symmetric functions are used.
   target is standard and the Littlewood--Richardson tableaux are recognized by their
   standardizations; here the lattice condition is compared directly with that of the rectification,
   and the bijection with the standard tableaux rectifying to `P_ν` is proved separately.
+  `TauCeti.LRTableau.standardize_highestWeight` corresponds to
+  `EnumerativeCombinatorics.ofSkewSSYT_standardization_eq_rowFilling` in
+  `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/StraightLRTableau.lean`.
 -/
 
 public section
@@ -179,20 +183,12 @@ theorem LRTableau.standardize_highestWeight :
     (highestWeight ν).val.standardize =
       (SkewStandardYoungTableau.botEquiv ν).symm (StandardYoungTableau.rowSuperstandard ν) := by
   refine SkewSemistandardYoungTableau.standardize_eq_iff.mpr fun a b hab => ?_
-  have ha := (Finset.mem_sdiff.mp a.property).1
-  have hb := (Finset.mem_sdiff.mp b.property).1
-  rw [YoungDiagram.mem_cells] at ha hb
-  rw [Fin.lt_def, SkewStandardYoungTableau.botEquiv_symm_apply_val,
-    SkewStandardYoungTableau.botEquiv_symm_apply_val,
-    StandardYoungTableau.rowSuperstandard_apply_val,
+  have ha := (YoungDiagram.mem_cells _).mp (Finset.mem_sdiff.mp a.property).1
+  have hb := (YoungDiagram.mem_cells _).mp (Finset.mem_sdiff.mp b.property).1
+  simp only [Fin.lt_def, SkewStandardYoungTableau.botEquiv_symm_apply_val,
     StandardYoungTableau.rowSuperstandard_apply_val] at hab
-  simp only [highestWeight_apply, ha, hb, ↓reduceIte]
-  rcases lt_trichotomy a.val.1 b.val.1 with h | h | h
-  · exact .inl h
-  · refine .inr ⟨h, ?_⟩
-    simp only [YoungDiagram.readingIndex_def, h] at hab
-    omega
-  · exact absurd hab (YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt hb h).not_gt
+  simpa only [highestWeight_apply, ite_eq_left ha, ite_eq_left hb] using
+    (YoungDiagram.readingIndex_lt_readingIndex_iff ha hb).mp hab
 
 /-- **Row `i` of the highest-weight tableau of shape `ν` reads `ν_i` letters `i`.** -/
 @[simp]
@@ -339,7 +335,7 @@ theorem rectify_standardize_eq_iff_isLatticeWord {T : SkewSemistandardYoungTable
     rw [← knuthReadingWord_eq_map_labelRow hHW, robinsonSchensted_knuthReadingWord_fst]
     exact map_congr_left fun i _ => LRTableau.rowKnuthReadingWord_highestWeight i
   have hmap {x : List ℕ} (hx : x.Pairwise fun a b => labelRow ν a = labelRow ν b → a ≤ b) :
-      (robinsonSchensted x).1.map (map (labelRow ν)) =
+      (robinsonSchensted x).1.map (List.map (labelRow ν)) =
         (robinsonSchensted (x.map (labelRow ν))).1 := by
     rw [robinsonSchensted_map monotone_labelRow hx]
   rw [knuthEquiv_iff_robinsonSchensted_fst_eq] at h ⊢
@@ -388,7 +384,6 @@ namespace LRTableau
 
 /-- **The standardization of a Littlewood--Richardson tableau of content `ν` rectifies to the
 row-superstandard tableau** of shape `ν`. -/
-@[simp]
 theorem rectify_standardize (L : LRTableau inner outer ν) :
     L.val.standardize.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
       (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩ :=

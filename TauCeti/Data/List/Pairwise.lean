@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.List.Nodup
 public import Mathlib.Data.List.Perm.Basic
+public import Mathlib.Order.Monotone.Defs
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Pairwise relations and duplicate-free lists under local modifications
@@ -20,6 +22,11 @@ distinct, do not occur in the list, and the list is duplicate-free
 
 In a duplicate-free list, `[x, y]` is a sublist exactly when `x` stands before `y`
 (`List.Nodup.pair_sublist_getElem_iff`).
+
+A monotone map from a linear order is strictly monotone on the inversions of a list, the pairs of an
+entry and a smaller entry after it, exactly when the entries with the same image occur in weakly
+increasing order (`List.pairwise_gt_imp_map_gt_iff_pairwise_map_eq_imp_le`). The first condition is
+used by `List.KnuthEquiv.map`, the second by `TauCeti.robinsonSchensted_map`.
 
 For lists of signed letters, that is of pairs `(z, b)` with `b : Bool`: if both signed letters of
 `y` occur in a duplicate-free list, then `y` occurs nowhere else
@@ -69,6 +76,14 @@ theorem Nodup.pair_sublist_getElem_iff {l : List α} (hl : l.Nodup) {i j : ℕ} 
         hij (by rwa [hl.getElem_inj_iff.1 h₁, hl.getElem_inj_iff.1 h₂] at hkm)
     exact h.forall_sublist hs ⟨rfl, rfl⟩
   · simpa using map_getElem_sublist (l := l) (is := [⟨i, hi⟩, ⟨j, hj⟩]) (by simpa using hij)
+
+/-- A monotone map `f` from a linear order is strictly monotone on the inversions of a list
+exactly when the entries with the same image under `f` occur in weakly increasing order. -/
+theorem pairwise_gt_imp_map_gt_iff_pairwise_map_eq_imp_le [LinearOrder α] [PartialOrder β]
+    {f : α → β} (hf : Monotone f) {l : List α} :
+    (l.Pairwise fun a b => b < a → f b < f a) ↔ l.Pairwise fun a b => f a = f b → a ≤ b :=
+  Pairwise.iff fun _ _ => ⟨fun h he => not_lt.mp fun hba => (h hba).ne he.symm,
+    fun h hba => (hf.lt_iff_lt_of_eq_imp_le h).mpr hba⟩
 
 /-- Inserting two adjacent entries `a`, `b` into a list gives a list without repetitions exactly
 when `a ≠ b`, neither occurs in the list, and the list has no repetitions. -/

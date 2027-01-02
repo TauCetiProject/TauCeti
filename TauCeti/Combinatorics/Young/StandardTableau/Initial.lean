@@ -27,28 +27,11 @@ above it in the same column. -/
 theorem mem_initialDiagram_colSuperstandard_iff (b : ↥μ.cells) {c : ℕ × ℕ} :
     c ∈ (colSuperstandard μ).initialDiagram (colSuperstandard μ b) ↔
       c ∈ μ ∧ (c.2 < b.val.2 ∨ c.2 = b.val.2 ∧ c.1 < b.val.1) := by
-  rw [mem_initialDiagram_iff_exists_lt]
-  constructor
-  · rintro ⟨hc, hlt⟩
-    refine ⟨hc, ?_⟩
-    have hval := Fin.lt_def.mp hlt
-    simp only [colSuperstandard_apply_val] at hval
-    rcases lt_trichotomy c.2 b.val.2 with h | h | h
-    · exact Or.inl h
-    · right
-      refine ⟨h, ?_⟩
-      simp only [YoungDiagram.readingIndex_def, h, Prod.fst_swap, Prod.snd_swap] at hval
-      omega
-    · have hrev := YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt
-        (μ := μ.transpose) (c := b.val.swap) (d := c.swap) (by simp) h
-      omega
-  · rintro ⟨hc, h⟩
-    refine ⟨hc, Fin.lt_def.mpr ?_⟩
-    simp only [colSuperstandard_apply_val]
-    rcases h with h | ⟨hcol, hrow⟩
-    · exact YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt
-        (μ := μ.transpose) (by simpa using hc) h
-    · exact YoungDiagram.readingIndex_lt_readingIndex_of_snd_lt hcol hrow
+  rw [mem_initialDiagram_iff_exists_lt, ← exists_prop]
+  refine exists_congr fun hc => ?_
+  simp only [Fin.lt_def, colSuperstandard_apply_val]
+  rw [YoungDiagram.readingIndex_lt_readingIndex_iff (by simpa using hc) (by simp)]
+  simp only [Prod.fst_swap, Prod.snd_swap]
 
 /-- Row lengths of a column-reading prefix: complete earlier columns, and one extra cell
 in each row above the cutoff cell. -/
