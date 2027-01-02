@@ -71,9 +71,6 @@ Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Propos
   transported to `Gal(Kˢ/σ(L))`, is restriction.
 * `TauCeti.kummerTensorCor_kummerTensorBaseChange`: change of field followed by corestriction is
   multiplication by `[L : K]`.
-* `TauCeti.kummerTensorBaseChange_injective`: change of field
-  `H^q(G_K, μₙ^{⊗h}) → H^q(G_L, μₙ^{⊗h})` is injective for `h ≥ 1` when `L/K` is
-  separable and `[L : K]` is prime to `n`.
 * `TauCeti.resMap_kummerCupProduct_eq_res`: the transported cup product of the Kummer classes of
   elements of `K` is the restriction of their cup product over `K`.
 * `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
@@ -257,29 +254,12 @@ theorem resMap_kummerTensorBaseChange (h q : ℕ)
     _root_.ContinuousCohomology.resMap ψ (pairT h) q (kummerTensorBaseChange K L n h q x) =
       ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ q x := by
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := separableClosureAlgEquiv K L σ
-  rw [kummerTensorBaseChange_eq_resMap n h q τ, DiagonalTensorPower.resMap_def,
-    ContinuousCohomology.res_def]
-  -- the composite of the two compatible pairs is the inclusion of the subgroup, with the identity
-  -- of the coefficients
-  have hcomp := _root_.ContinuousCohomology.resMap_comp (absoluteGaloisGroupMap τ) ψ
-    (mapPair (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
-      (kummerCoeffBaseChange_smul n τ) h) (pairT h) q
-  refine ConcreteCategory.congr_hom (hcomp.symm.trans <|
-    ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun k ↦ ?_) _ _
-      (fun t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h ↦ ?_) q) x
-  · simp [τ, absoluteGaloisGroupMap_separableClosureAlgEquiv]
-  · have hcoeff : (kummerCoeffMapSymm K n L σ).comp (kummerCoeffBaseChange n τ) = .id _ :=
-      AddMonoidHom.ext fun y ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp [τ]
-    -- a composite of morphisms of topological representations evaluates as the composite of the
-    -- underlying maps; `TopRep.comp_apply` does not match through `TopRep.res`
-    change (pairT h).hom ((mapPair _ _ _ h).hom t) = t
-    rw [mapPair_hom_apply]
-    refine (ofDiscreteModulePair_hom_apply (R := ℤ) _
-      (kummerTensorCoeffMapSymm K n L σ h).toIntLinearMap _ _).trans ?_
-    refine (DFunLike.congr_fun (DiagonalTensorPower.map_comp (G := AbsoluteGaloisGroup K)
-      (H := AbsoluteGaloisGroup L) (J := AbsoluteGaloisGroup K)
-      (kummerCoeffMapSymm K n L σ) (kummerCoeffBaseChange n τ)) t).symm.trans ?_
-    rw [hcoeff, DiagonalTensorPower.map_id, AddMonoidHom.id_apply]
+  rw [kummerTensorBaseChange_eq_resMap n h q τ]
+  exact ContinuousMonoidHom.resMap_resMap_diagonalTensorPower_eq_res _ _
+    (kummerCoeffBaseChange_smul n τ) h ψ
+    (fun k ↦ by simp [τ, absoluteGaloisGroupMap_separableClosureAlgEquiv])
+    (kummerCoeffMapSymm K n L σ) (kummerCoeffMapSymm_smul K n L σ)
+    (fun y ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp [τ]) q x
 
 /-- **Transport of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`, the cup
 product `(a₁) ⌣ ⋯ ⌣ (a_h)` over `L` of the images in `L`, transported to `Gal(Kˢ/σ(L))`, is the
@@ -373,22 +353,6 @@ theorem kummerTensorCor_kummerTensorBaseChange {h q : ℕ}
     σ.fieldRange.fixingSubgroup
     (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
     (isOpen_fixingSubgroup_fieldRange K L σ) q x
-
-omit [FiniteDimensional K L] in
-/-- **Change of field is injective in degree prime to `n`**: if `L/K` is separable and `[L : K]` is
-prime to `n`, then `H^q(G_K, μₙ^{⊗h}) → H^q(G_L, μₙ^{⊗h})` is injective for `h ≥ 1` and every
-`q`. -/
-theorem kummerTensorBaseChange_injective [Algebra.IsSeparable K L] {h : ℕ} (hh : h ≠ 0) (q : ℕ)
-    (hL : n.Coprime (Module.finrank K L)) :
-    Function.Injective (kummerTensorBaseChange K L n h q) := by
-  -- `[L : K]` acts bijectively on a group killed by `n`, and it factors through the change of field
-  have hd := (nsmul_kummerTensor_bijective_of_coprime (K := K) hh q hL.symm).injective
-  -- an extension of infinite degree is only allowed for `n = 1`, where the source vanishes
-  obtain h0 | h0 := eq_or_ne (Module.finrank K L) 0
-  · exact fun x y _ ↦ hd (by simp only [h0, zero_smul])
-  have := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h0)
-  refine Function.Injective.of_comp (f := kummerTensorCor K n L IsSepClosed.lift h q) ?_
-  simpa only [Function.comp_def, kummerTensorCor_kummerTensorBaseChange] using hd
 
 /-- **Corestriction of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`,
 `cor_{L/K} ((a₁) ⌣ ⋯ ⌣ (a_h)) = [L : K] ((a₁) ⌣ ⋯ ⌣ (a_h))`, the cup product on the left being over

@@ -47,6 +47,8 @@ of the images (`TauCeti.resMap_kummerCupProduct`), and symbols generate `K_hᴹ(
   **the Galois symbol commutes with extension of the field**, on `K_hᴹ` and on `K_hᴹ/n`;
   `TauCeti.kummerTensorBaseChange_galoisSymbol_degreeTwoEquiv_symm` is the case of `K₂` in its
   presentation by symbols.
+* `TauCeti.galoisSymbol_degreeMap_of_comp_algebraMap_eq`: a class whose Galois symbol comes from `K`
+  keeps this property under homomorphisms of extensions of `K`.
 * `TauCeti.kummerTensorPow_galoisSymbol`, `TauCeti.kummerTensorPow_galoisSymbolMod`: **the Galois
   symbol commutes with change of level**.
 
@@ -153,6 +155,24 @@ theorem kummerTensorBaseChange_galoisSymbol (x : MilnorK.degree K h) :
   rw [kummerTensorBaseChange_eq_resMap n h h τ]
   exact resMap_galoisSymbol hn _ (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
     (kummerCoeffBaseChange_smul n τ) _ (resMap_kummerCoeffBaseChange_kummerMapCanonical τ hn) x
+
+variable {L} in
+/-- If the Galois symbol of `z ∈ K_hᴹ(L)` is the image of a class `y` over `K`, then the Galois
+symbol of the image of `z` under any homomorphism `L → M` of extensions of `K` is the image of `y`
+over `M`. -/
+theorem galoisSymbol_degreeMap_of_comp_algebraMap_eq {M : Type u} [Field M] [Algebra K M]
+    {y : continuousCohomology.{0, u, u} h (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))}
+    {z : MilnorK.degree L h} (f : L →+* M) (hf : f.comp (algebraMap K L) = algebraMap K M)
+    (hz : galoisSymbol (K := L) (n := n) (by simpa using hn.map (algebraMap K L)) h z =
+      kummerTensorBaseChange K L n h h y) :
+    galoisSymbol (K := M) (n := n) (by simpa using hn.map (algebraMap K M)) h
+        (MilnorK.degreeMap f h z) =
+      kummerTensorBaseChange K M n h h y := by
+  let := f.toAlgebra
+  have : IsScalarTower K L M := .of_algebraMap_eq' hf.symm
+  rw [← kummerTensorBaseChange_comp_apply K L M, ← hz, kummerTensorBaseChange_galoisSymbol,
+    RingHom.algebraMap_toAlgebra]
 
 /-- **The Galois symbol on `K_hᴹ/n` commutes with extension of the field.** -/
 @[simp]

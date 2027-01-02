@@ -84,6 +84,8 @@ which statements about absolute Galois groups transport between isomorphic field
   extend, on `E`, to one extension `M` of `L` lie in one double coset of the image of `G_L`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
   automorphisms fixing `F` pull back to automorphisms fixing `E`.
+* `AlgHom.absoluteGaloisGroupMap_injective`: the map `G_L → G_K` is injective when `L/K` is
+  algebraic, separable or not.
 * `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
   for `τ` the restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ`, the map along `τ` sends `σ` to the
   automorphism of `Kᵃˡᵍ` that is intertwined with `σ` by `φ`.
@@ -183,6 +185,27 @@ theorem _root_.IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap
 theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteGaloisGroup K} :
     absoluteGaloisGroupMap τ g = h ↔ ∀ x, g (τ x) = τ (h x) :=
   τ.restrictNormalHom_eq_iff
+
+/-- **The absolute Galois group of an algebraic extension embeds in that of the base**: for `L/K`
+algebraic, not necessarily separable, the map `G_L → G_K` along any `K`-embedding `Kˢ → Lˢ` is
+injective. The corresponding statement for Mathlib's map between the automorphism groups of
+algebraic closures is `TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra`. -/
+theorem _root_.AlgHom.absoluteGaloisGroupMap_injective [Algebra.IsAlgebraic K L]
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
+    Function.Injective (absoluteGaloisGroupMap τ) := by
+  -- `Lˢ` is an algebra over `Kˢ` through `τ`, so `algebraMap Kˢ Lˢ` is `τ` by definition
+  let := (τ : SeparableClosure K →+* SeparableClosure L).toAlgebra
+  have : IsScalarTower K (SeparableClosure K) (SeparableClosure L) :=
+    .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  have : Algebra.IsAlgebraic K (SeparableClosure L) := .trans K L _
+  -- `Lˢ` is algebraic over the separably closed field `Kˢ`, so it is purely inseparable over it and
+  -- has only one endomorphism over it; an automorphism with trivial image is such an endomorphism
+  have : Algebra.IsAlgebraic (SeparableClosure K) (SeparableClosure L) := .tower_top (K := K) _
+  refine (injective_iff_map_eq_one _).2 fun g hg ↦ ?_
+  let g' : SeparableClosure L →ₐ[SeparableClosure K] SeparableClosure L :=
+    { (g : SeparableClosure L →+* SeparableClosure L) with
+      commutes' := (absoluteGaloisGroupMap_eq_iff τ).1 hg }
+  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun (Subsingleton.elim g' (AlgHom.id _ _)) x
 
 /-- If `Lˢ` is an algebra over `Kˢ` through `τ`, then `absoluteGaloisGroupMap τ` is Mathlib's
 restriction map `Gal(Lˢ/L) → Gal(Kˢ/K)`. -/

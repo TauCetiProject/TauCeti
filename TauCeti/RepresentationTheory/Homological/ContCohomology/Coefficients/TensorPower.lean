@@ -68,6 +68,9 @@ replaced by its conjugate `(g⁻¹ φ g, f ∘ g)` by an element `g` of `G`.
   `M × M → N` is the image of the cup product with values in `M^{⊗2}`.
 * `TauCeti.DiagonalTensorPower.resMap_eq_id`, `TauCeti.DiagonalTensorPower.resMap_comp`:
   functoriality of `resMap` in the compatible pair.
+* `ContinuousMonoidHom.resMap_resMap_diagonalTensorPower_eq_res`: `resMap` followed by the map of
+  a partial inverse of the compatible pair, defined on a subgroup of `G`, is restriction to that
+  subgroup.
 * `TauCeti.DiagonalTensorPower.resMap_eq_of_conj`: conjugate compatible pairs induce the same map.
 * `TauCeti.DiagonalTensorPower.resMap_cup_mulTopPairing`,
   `TauCeti.DiagonalTensorPower.resMap_cup_snocTopPairing`,
@@ -337,6 +340,39 @@ theorem resMap_comp (ψ : J →ₜ* H) (g : N →+ P) (hg : ∀ (z : J) (y : N),
     (mapPair ψ g hg h).hom ((mapPair φ f hf h).hom t)
   rw [mapPair_hom_apply, mapPair_hom_apply, mapPair_hom_apply,
     DiagonalTensorPower.map_comp (H := H), AddMonoidHom.comp_apply]
+
+/-- **A compatible pair with a partial inverse is restriction to a subgroup.** Let `V` be a subgroup
+of `G` whose inclusion factors as `V → H → G` through `φ`, by `ψ : V →ₜ* H`, and let `g : N → M` be
+a left inverse of `f` that is semi-equivariant along `ψ`. Then the map of `(ψ, g)` carries the image
+of `x ∈ Hⁿ(G, M^{⊗h})` in `Hⁿ(H, N^{⊗h})` to the restriction of `x` to `V`. -/
+theorem _root_.ContinuousMonoidHom.resMap_resMap_diagonalTensorPower_eq_res {V : Subgroup G}
+    (ψ : V →ₜ* H) (hψ : ∀ v, φ (ψ v) = v) (g : N →+ M)
+    (hg : ∀ (v : V) (y : N), g (ψ v • y) = (v : G) • g y) (hgf : ∀ x, g (f x) = x) (n : ℕ)
+    (x : continuousCohomology n (ofDiscreteModule ℤ G (DiagonalTensorPower G M h))) :
+    _root_.ContinuousCohomology.resMap ψ
+        (ofDiscreteModulePair (R := ℤ) (H := V) (N := DiagonalTensorPower G M h) _
+          (map H G h g).toIntLinearMap
+          fun v t ↦ map_smul_of_equivariant (ψ := V.subtype) hg v t) n
+        (resMap φ f hf h n x) =
+      ContinuousCohomology.res V _ n x := by
+  let P := ofDiscreteModulePair (R := ℤ) (H := V) (N := DiagonalTensorPower G M h) (ψ : V →* H)
+    (map H G h g).toIntLinearMap fun v t ↦ map_smul_of_equivariant (ψ := V.subtype) hg v t
+  -- the composite of the two compatible pairs is the inclusion of `V`, with the identity of the
+  -- coefficients
+  have hcomp := _root_.ContinuousCohomology.resMap_comp φ ψ (mapPair φ f hf h) P n
+  have hP (t : DiagonalTensorPower G M h) : P.hom ((mapPair φ f hf h).hom t) = t := by
+    rw [mapPair_hom_apply]
+    refine (ofDiscreteModulePair_hom_apply (R := ℤ) _ _ _ _).trans ?_
+    refine (DFunLike.congr_fun (DiagonalTensorPower.map_comp (G := G) (H := H) (J := G) g f)
+      t).symm.trans ?_
+    rw [show g.comp f = .id M from AddMonoidHom.ext hgf, DiagonalTensorPower.map_id,
+      AddMonoidHom.id_apply]
+  rw [resMap_def, ContinuousCohomology.res_def]
+  -- a composite of morphisms of topological representations evaluates as the composite of the
+  -- underlying maps, so `hP` applies by definitional unfolding
+  exact ConcreteCategory.congr_hom (hcomp.symm.trans <| ContinuousCohomology.map_congr_of_hom_apply
+    (ψ := ContinuousMonoidHom.subgroupSubtype V) (ContinuousMonoidHom.ext hψ) _
+    (𝟙 (TopRep.res (V.subtype : V →* G) _)) (fun t ↦ hP t) n) x
 
 /-- **Conjugate compatible pairs induce the same map**: replacing `φ` by `y ↦ g⁻¹ * φ y * g` and
 `f` by `x ↦ f (g • x)`, for `g ∈ G`, does not change the map `Hⁿ(G, M^{⊗h}) → Hⁿ(H, N^{⊗h})`,

@@ -106,6 +106,8 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
 * `TauCeti.kummerCoeffPow_eq_kummerCoeffPow_iff`: two elements have the same image under the power
   map `μₙ → μₘ` exactly when their `n / m`-th powers agree.
+* `AlgHom.kummerCoeffBaseChange_bijective`: for `n ≠ 0`, transport along an embedding `Kˢ → Lˢ` is
+  an isomorphism `μₙ(Kˢ) → μₙ(Lˢ)`.
 * `TauCeti.kummerCoeffPow_surjective`: the power map `μₙ → μₘ` is surjective when
   `n ≠ 0`.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
@@ -908,6 +910,26 @@ theorem kummerCoeffBaseChange_compSeparableClosure {M : Type*} [Field M] [Algebr
       (kummerCoeffBaseChange n τ').comp (kummerCoeffBaseChange n τ) := by
   refine AddMonoidHom.ext fun x ↦ Additive.toMul.injective (Subtype.ext (Units.ext ?_))
   simp
+
+variable {n} in
+/-- **An extension of fields does not change the roots of unity of a separable closure**: for
+`n ≠ 0`, every `K`-embedding `Kˢ → Lˢ` restricts to an isomorphism `μₙ(Kˢ) → μₙ(Lˢ)`. The extension
+`L/K` is arbitrary, and `n` may be divisible by the characteristic. -/
+theorem _root_.AlgHom.kummerCoeffBaseChange_bijective [NeZero n]
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
+    Function.Bijective (kummerCoeffBaseChange n τ) := by
+  refine ⟨restrictRootsOfUnity_injective τ n τ.injective, fun y ↦ ?_⟩
+  -- a root of unity of `Lˢ` lies in the separably closed subfield `Kˢ`
+  let := (τ : SeparableClosure K →+* SeparableClosure L).toAlgebra
+  have hy := (mem_rootsOfUnity' n _).1 y.toMul.property
+  have hfin := isOfFinOrder_iff_pow_eq_one.2 ⟨n, NeZero.pos n, hy⟩
+  obtain ⟨z, hz⟩ := hfin.mem_range_algebraMap_of_isSepClosed (SeparableClosure K)
+  have hz' : τ z = ((y.toMul : (SeparableClosure L)ˣ) : SeparableClosure L) := by
+    rwa [RingHom.algebraMap_toAlgebra, RingHom.coe_coe] at hz
+  have hzn : z ^ n = 1 := τ.injective <|
+    (map_pow τ z n).trans <| (hz'.symm ▸ hy).trans (map_one τ).symm
+  exact ⟨.ofMul (rootsOfUnity.mkOfPowEq z hzn),
+    Additive.toMul.injective (Subtype.ext (Units.ext (by simpa using hz')))⟩
 
 variable {n} in
 /-- Base change of Kummer coefficients commutes with the power maps `μₙ → μₘ` for `m ∣ n`. -/
