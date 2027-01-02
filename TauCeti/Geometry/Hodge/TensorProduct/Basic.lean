@@ -31,6 +31,8 @@ lattice conjugation is the tensor product of the two lattice conjugations
   Hodge degree.
 * `TauCeti.Hodge.HodgeStructureOn.weilOperator_tensorProduct`: the Weil operator of the tensor
   product is the tensor product of the Weil operators.
+* `TauCeti.Hodge.HodgeStructureOn.map₂_comap_piece_le`: compatible rational pairings preserve
+  the sum of the Hodge degrees.
 * `TauCeti.Hodge.HodgeStructure.tensorProduct`: the tensor product of two integral pure Hodge
   structures, on the tensor product of their lattices.
 * `TauCeti.Hodge.HodgeStructure.tensorProduct_weilOperator`: the Weil operator of the integral
@@ -190,6 +192,61 @@ theorem weilOperator_tensorProduct (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
     congr 2
     ring
   simpa [sub_eq_zero] using hle hx
+
+/-! ### Rational classes under pairings
+
+The inverse-image description of Hodge classes follows the HodgeConjecture contributors'
+[Filtration](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean)
+and [PR #184](https://github.com/Paul-Lez/HodgeConjecture/pull/184).
+-/
+
+section RationalPairing
+
+variable {V₁ V₂ V₃ W₃ : Type*}
+variable [AddCommGroup V₁] [Module ℚ V₁] [AddCommGroup V₂] [Module ℚ V₂]
+  [AddCommGroup V₃] [Module ℚ V₃]
+variable [Module ℚ W₁] [IsScalarTower ℚ ℂ W₁]
+  [Module ℚ W₂] [IsScalarTower ℚ ℂ W₂]
+  [AddCommGroup W₃] [Module ℂ W₃] [Module ℚ W₃] [IsScalarTower ℚ ℂ W₃]
+variable {ω₃ : Conjugation W₃}
+  {m n : ℤ}
+
+/-- A rational pairing compatible with a complex Hodge pairing maps the product of the
+inverse-image degree subspaces into the inverse-image subspace of the sum degree. -/
+theorem map₂_comap_piece_le (H : HodgeStructureOn W₁ ω₁ m) (K : HodgeStructureOn W₂ ω₂ n)
+    (L : HodgeStructureOn W₃ ω₃ (m + n))
+    (i₁ : V₁ →ₗ[ℚ] W₁) (i₂ : V₂ →ₗ[ℚ] W₂) (i₃ : V₃ →ₗ[ℚ] W₃)
+    (f : V₁ →ₗ[ℚ] V₂ →ₗ[ℚ] V₃) (g : W₁ ⊗[ℂ] W₂ →ₗ[ℂ] W₃)
+    (hg : IsMorphism (H.tensorProduct K) L g)
+    (hcomm : ∀ x y, g (i₁ x ⊗ₜ[ℂ] i₂ y) = i₃ (f x y)) (p q : ℤ) :
+    Submodule.map₂ f (((H.piece p).restrictScalars ℚ).comap i₁)
+        (((K.piece q).restrictScalars ℚ).comap i₂) ≤
+      (((L.piece (p + q)).restrictScalars ℚ).comap i₃) := by
+  refine Submodule.map₂_le.mpr ?_
+  intro x hx y hy
+  change i₃ (f x y) ∈ L.piece (p + q)
+  rw [← hcomm x y]
+  exact hg.map_piece_le (p + q)
+    ⟨_, tmul_mem_tensorProduct H K (show i₁ x ∈ H.piece p from hx)
+      (show i₂ y ∈ K.piece q from hy), rfl⟩
+
+/-- In diagonal weights, the compatible rational pairing sends classes of types `(p,p)` and
+`(q,q)` to classes of type `(p+q,p+q)`. -/
+theorem pair_mem_comap_diagonal_piece
+    (p q : ℤ) (H : HodgeStructureOn W₁ ω₁ (p + p))
+    (K : HodgeStructureOn W₂ ω₂ (q + q))
+    (L : HodgeStructureOn W₃ ω₃ ((p + p) + (q + q)))
+    (i₁ : V₁ →ₗ[ℚ] W₁) (i₂ : V₂ →ₗ[ℚ] W₂) (i₃ : V₃ →ₗ[ℚ] W₃)
+    (f : V₁ →ₗ[ℚ] V₂ →ₗ[ℚ] V₃) (g : W₁ ⊗[ℂ] W₂ →ₗ[ℂ] W₃)
+    (hg : IsMorphism (H.tensorProduct K) L g)
+    (hcomm : ∀ x y, g (i₁ x ⊗ₜ[ℂ] i₂ y) = i₃ (f x y))
+    {x : V₁} {y : V₂} (hx : i₁ x ∈ H.piece p) (hy : i₂ y ∈ K.piece q) :
+    i₃ (f x y) ∈ L.piece (p + q) :=
+  map₂_comap_piece_le H K L i₁ i₂ i₃ f g hg hcomm p q
+    (Submodule.apply_mem_map₂ f (show x ∈ (((H.piece p).restrictScalars ℚ).comap i₁) from hx)
+      (show y ∈ (((K.piece q).restrictScalars ℚ).comap i₂) from hy))
+
+end RationalPairing
 
 end HodgeStructureOn
 
