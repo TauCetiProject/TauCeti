@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Kernel.WithDensity
 public import TauCeti.MeasureTheory.Measure.NatCast
+import TauCeti.MeasureTheory.Integral.Lebesgue.SetOfEqZero
+import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
 
 /-!
 # Measures weighted by a nonnegative function
@@ -17,8 +19,8 @@ and dividing by the total weight. The construction is totalized to the zero meas
 normalizing integral is zero or infinite.
 
 The main results compute its density, integrals, and iterated weightings. For an almost
-everywhere measurable weight `w` with positive finite total weight `Z`, the base measure is, in
-turn, the weighted measure with density `Z / w` plus its restriction to the zero set of `w`
+everywhere measurable weight `w` with finite total weight `Z`, the base measure is, in turn, the
+weighted measure with density `Z / w` plus its restriction to the zero set of `w`
 (`MeasureTheory.Measure.eq_restrict_add_withDensity_weighted`), and that restriction is the
 singular part (`MeasureTheory.Measure.singularPart_weighted_right`). With no condition on `Z`, the
 Radon–Nikodym derivative of the base measure with respect to the weighted measure is `Z / w`
@@ -138,81 +140,74 @@ theorem ae_weighted_ne_zero {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasu
   weighted_absolutelyContinuous_withDensity.ae_le <|
     (ae_withDensity_iff' hw.coe_nnreal_ennreal).2 (ae_of_all _ fun _ hx => by simpa using hx)
 
-/-- For an almost everywhere measurable weight, the restriction of the base measure to the zero set
-of the weight is mutually singular with the weighted measure. -/
-theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0}
-    (hw : AEMeasurable w μ) : μ.restrict {x | w x = 0} ⟂ₘ μ.weighted w := by
-  -- The restriction lives on the zero set of `w`, which the weighted measure does not charge.
-  refine .mk (s := {x | w x ≠ 0}) (t := {x | w x = 0}) ?_ ?_ fun x _ => em' (w x = 0)
-  · rw [restrict_apply₀' (nullMeasurableSet_eq_fun hw aemeasurable_const)]
-    exact measure_mono_null (fun x hx => hx.1 hx.2) measure_empty
-  · simpa using ae_iff.1 (ae_weighted_ne_zero hw)
+/-- The restriction of the base measure to the zero set of a weight is mutually singular with the
+weighted measure. The weight need not be measurable. -/
+theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0} :
+    μ.restrict {x | w x = 0} ⟂ₘ μ.weighted w := by
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) ∞ with htop | htop
+  · rw [weighted_eq_zero_of_lintegral_eq_top htop]
+    exact MutuallySingular.zero_right
+  -- The positivity set of a measurable minorant of `w` with the same integral separates them.
+  obtain ⟨g, hg, hgw, hint⟩ := exists_measurable_le_lintegral_eq μ fun x => (w x : ℝ≥0∞)
+  have hs : MeasurableSet (Function.support g) := measurableSet_support hg
+  refine .mk (s := Function.support g) (t := (Function.support g)ᶜ) ?_
+    (weighted_absolutelyContinuous_withDensity ?_) (Set.union_compl_self _).ge
+  · rw [restrict_apply hs]
+    refine measure_mono_null (fun x hx => hx.1 ?_) measure_empty
+    exact nonpos_iff_eq_zero.1 ((hgw x).trans_eq (by simp [show w x = 0 from hx.2]))
+  have hle : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≤ ∫⁻ x in Function.support g, (w x : ℝ≥0∞) ∂μ := by
+    rw [hint, ← setLIntegral_eq_of_support_subset subset_rfl]
+    exact lintegral_mono hgw
+  rw [withDensity_apply _ hs.compl, setLIntegral_compl hs (ne_top_of_le_ne_top htop
+    (setLIntegral_le_lintegral _ _)), tsub_eq_zero_of_le hle]
 
-/-- For an almost everywhere measurable weight with positive finite total weight `Z`, the base
-measure is its restriction to the zero set of the weight plus the weighted measure with density
-`Z / w`. -/
+/-- For an almost everywhere measurable weight with finite total weight `Z`, the base measure is its
+restriction to the zero set of the weight plus the weighted measure with density `Z / w`. A zero
+total weight is allowed: then the weighted measure is zero and `w = 0` almost everywhere. -/
 theorem eq_restrict_add_withDensity_weighted {μ : Measure α} {w : α → ℝ≥0}
-    (hw : AEMeasurable w μ) (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ 0)
-    (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
+    (hw : AEMeasurable w μ) (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     μ = μ.restrict {x | w x = 0} +
       (μ.weighted w).withDensity fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
-  -- Pass to a measurable representative `v` of `w`, which changes neither side.
-  obtain ⟨v, hv, hwv⟩ := hw
-  have hZ : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = ∫⁻ x, (v x : ℝ≥0∞) ∂μ := lintegral_congr_ae (hwv.fun_comp _)
-  rw [hZ] at h0 hfin ⊢
-  set Z := ∫⁻ y, (v y : ℝ≥0∞) ∂μ
-  have hdens : (fun x => Z / (w x : ℝ≥0∞)) =ᵐ[μ.weighted v] fun x => Z / v x := by
-    filter_upwards [weighted_absolutelyContinuous.ae_le hwv] with x hx
-    rw [hx]
-  have hzero : {x | w x = 0} =ᵐ[μ] {x | v x = 0} := hwv.preimage {0}
-  rw [restrict_congr_set hzero, weighted_congr hwv, withDensity_congr_ae hdens]
-  have hS : MeasurableSet {x | v x = 0} := measurableSet_eq_fun hv measurable_const
-  have hdiv : Measurable fun x => Z / v x := measurable_const.div hv.coe_nnreal_ennreal
-  -- Off the zero set of `v`, the density `Z / v` cancels the weight `v`.
-  have hprod : ((fun x => (v x : ℝ≥0∞)) * fun x => Z / v x) =
-      {x | v x = 0}ᶜ.indicator fun _ => Z := by
-    ext x
-    by_cases hx : v x = 0
-    · simp [hx]
-    · simp [hx, ENNReal.mul_div_cancel (ENNReal.coe_ne_zero.2 hx) ENNReal.coe_ne_top]
-  have hwd : (μ.weighted v).withDensity (fun x => Z / v x) = μ.restrict {x | v x = 0}ᶜ := by
-    calc (μ.weighted v).withDensity (fun x => Z / v x)
-        = Z⁻¹ • μ.withDensity ({x | v x = 0}ᶜ.indicator fun _ => Z) := by
-          rw [weighted_def, withDensity_smul_measure,
-            ← withDensity_mul _ hv.coe_nnreal_ennreal hdiv, hprod]
-      _ = μ.restrict {x | v x = 0}ᶜ := by
-          rw [withDensity_indicator hS.compl, withDensity_const, smul_smul,
-            ENNReal.inv_mul_cancel h0 hfin, one_smul]
-  rw [hwd, restrict_add_restrict_compl hS]
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
+  · have hres : μ.restrict {x | w x = 0} = μ := by
+      simpa using restrict_setOf_eq_zero_eq_self_of_lintegral_eq_zero hw.coe_nnreal_ennreal h0
+    rw [weighted_eq_zero_of_lintegral_eq_zero h0, withDensity_zero_left, add_zero, hres]
+  have hdiv : (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x) =
+      (∫⁻ y, (w y : ℝ≥0∞) ∂μ) • (fun x => (w x : ℝ≥0∞))⁻¹ :=
+    funext fun _ => div_eq_mul_inv _ _
+  rw [hdiv, withDensity_smul' _ _ hfin, weighted_def, withDensity_smul_measure, smul_smul,
+    ENNReal.mul_inv_cancel h0 hfin, one_smul]
+  simpa using (restrict_add_withDensity_withDensity_inv hw.coe_nnreal_ennreal (by simp)).symm
 
 /-- The Radon--Nikodym derivative of the base measure with respect to a weighted measure is the
 total weight divided by the weight, almost everywhere for the weighted measure. -/
 theorem rnDeriv_weighted_right (μ : Measure α) {w : α → ℝ≥0} (hw : AEMeasurable w μ) :
     μ.rnDeriv (μ.weighted w) =ᵐ[μ.weighted w] fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
-  -- For a zero or infinite total weight, the weighted measure is `0`.
+  -- For a zero total weight `Z`, the weighted measure is `0`.
   rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
   · rw [weighted_eq_zero_of_lintegral_eq_zero h0, ae_zero]
     exact Filter.eventually_bot
-  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) ∞ with hfin | hfin
-  · rw [weighted_eq_zero_of_lintegral_eq_top hfin, ae_zero]
-    exact Filter.eventually_bot
-  -- Otherwise, identify the density by uniqueness of the Lebesgue decomposition.
-  exact (eq_rnDeriv₀ (aemeasurable_const.div (hw.coe_nnreal_ennreal.mono_ac
-    weighted_absolutelyContinuous)) (restrict_mutuallySingular_weighted hw)
-    (eq_restrict_add_withDensity_weighted hw h0 hfin)).symm
+  -- Otherwise, the weighted measure has density `Z⁻¹ * w`, whose inverse is `Z / w`.
+  have hσ : SigmaFinite (μ.weighted w) := inferInstance
+  rw [weighted_eq_withDensity μ hw] at hσ ⊢
+  filter_upwards [rnDeriv_self_withDensity (hw.coe_nnreal_ennreal.const_mul _)] with x hx
+  rw [hx, Pi.inv_apply, ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl (ENNReal.inv_ne_top.2 h0)),
+    inv_inv, div_eq_mul_inv]
 
-/-- For an almost everywhere measurable weight with positive finite total weight, the singular
+/-- For an almost everywhere measurable weight with finite total weight, possibly zero, the singular
 part of the base measure with respect to the weighted measure is its restriction to the zero set
 of the weight. -/
 theorem singularPart_weighted_right {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasurable w μ)
-    (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ 0) (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
+    (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     μ.singularPart (μ.weighted w) = μ.restrict {x | w x = 0} := by
-  -- Replace the density `Z / w` by a measurable representative.
-  have hg : AEMeasurable (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x) (μ.weighted w) :=
-    aemeasurable_const.div (hw.coe_nnreal_ennreal.mono_ac weighted_absolutelyContinuous)
-  refine (eq_singularPart hg.measurable_mk (restrict_mutuallySingular_weighted hw) ?_).symm
-  rw [← withDensity_congr_ae hg.ae_eq_mk]
-  exact eq_restrict_add_withDensity_weighted hw h0 hfin
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
+  · have hres : μ.restrict {x | w x = 0} = μ := by
+      simpa using restrict_setOf_eq_zero_eq_self_of_lintegral_eq_zero hw.coe_nnreal_ennreal h0
+    rw [weighted_eq_zero_of_lintegral_eq_zero h0, singularPart_zero_right, hres]
+  rw [weighted_eq_withDensity μ hw, singularPart_self_withDensity
+    (hw.coe_nnreal_ennreal.const_mul _)
+    (ae_of_all _ fun _ => ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 h0) ENNReal.coe_ne_top)]
+  simp [hfin]
 
 /-- A weighted measure is zero exactly when the total weight is zero or infinite. -/
 theorem weighted_eq_zero_iff {μ : Measure α} {w : α → ℝ≥0} :
