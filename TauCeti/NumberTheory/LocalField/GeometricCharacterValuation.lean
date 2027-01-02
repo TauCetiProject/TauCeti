@@ -18,10 +18,19 @@ import TauCeti.Topology.Algebra.PointTopology.Group
 /-!
 # Valuation against all geometric characters
 
-If all geometric characters descend to a local extension, a rational point gives a Galois-fixed
-integral functional on its geometric characters. Evaluate a character over that field and take
-the normalized valuation, giving a uniformizer value +1. Fields of definition with the same
-ramification index give the same functional. They need not be nested or have the same degree.
+Let k be any field and let L be a nonarchimedean local subextension of its algebraic closure
+over which all geometric characters are defined. For a k-point, `geometricCharacterValuation`
+evaluates each character over L and takes the normalized valuation (a uniformizer has value +1).
+This integral functional is natural over a common field of definition. It vanishes on compact
+subgroups if the embedding of k into L is continuous.
+
+For a group of multiplicative type split over L, integral duality gives the functorial
+cocharacter `MultiplicativeTypeCommHopfAlgCat.valuationCocharacter`. It too vanishes on compact
+subgroups under the continuity hypothesis. This is the construction used for unramified tori.
+
+If k is a nonarchimedean local field, both constructions are Galois fixed and independent of
+the field of definition at fixed ramification index. The fields need not be nested or have
+the same degree.
 -/
 
 public noncomputable section
@@ -207,13 +216,6 @@ theorem cocharacterLatticeLinearEquivDual_valuationCocharacter
   simpa [valuationCocharacter] using
     MonoidHom.toAdd_intDualMulEquiv_apply_ofMul
       (geometricCharacterValuation (groupLikeScalarTowerHom_surjective hL) x) χ.toMul
-
-/-- Evaluate the valuation cocharacter against a geometric character. -/
-theorem characterCocharacterPairing_valuationCocharacter (x : WithConv (T.obj.obj →ₐ[k] k))
-    (χ : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
-    T.characterCocharacterPairing χ (T.valuationCocharacter hL x).toAdd =
-      (geometricCharacterValuation (groupLikeScalarTowerHom_surjective hL) x χ.toMul).toAdd := by
-  simp
 
 open CategoryTheory in
 /-- The valuation cocharacter commutes with a morphism of groups of multiplicative type

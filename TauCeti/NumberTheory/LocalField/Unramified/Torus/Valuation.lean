@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.GeometricCharacterValuation
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
-import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.RingHom.Basic
 
 /-!
@@ -71,7 +69,8 @@ theorem characterCocharacterPairing_valuationCocharacter_eq_iff
   let E := Classical.choice hT.nonempty_unramifiedSplittingField
   have : TauCeti.IsUnramified k E.field.val := E.field.isUnramified
   rw [hT.valuationCocharacter_eq E.split.span_groupLike_eq_top,
-    MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing_valuationCocharacter,
+    MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing_apply,
+    MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual_valuationCocharacter,
     Multiplicative.toAdd.injective.eq_iff, geometricCharacterValuation_eq_iff,
     TauCeti.IsUnramified.ramificationIndex_eq_one, pow_one]
 
@@ -99,12 +98,6 @@ theorem cocharacterGaloisRepresentation_valuationCocharacter (x : WithConv (T.ob
   unfold valuationCocharacter
   dsimp only
   rw [MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation_valuationCocharacter]
-
-/-- The valuation cocharacter is invariant under the absolute Galois group. -/
-theorem smul_valuationCocharacter (x : WithConv (T.obj.obj →ₐ[k] k))
-    (σ : Field.absoluteGaloisGroup k) :
-    σ • (hT.valuationCocharacter x).toAdd = (hT.valuationCocharacter x).toAdd := by
-  simp
 
 open scoped TauCeti.PointTopology in
 /-- Every compact subgroup is in the kernel. -/
