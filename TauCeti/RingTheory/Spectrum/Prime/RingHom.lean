@@ -10,7 +10,7 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
-# Contraction along surjections on prime spectra
+# Contraction on prime spectra
 
 `RingHom.primeSpectrumOrderIsoZeroLocusOfSurj_apply_coe` computes Mathlib's
 `Ideal.primeSpectrumOrderIsoZeroLocusOfSurj` as contraction.
@@ -28,6 +28,14 @@ the zero locus of an ideal exactly when the map kills the ideal.
 -/
 
 public section
+
+/-- Contraction preserves the generic point of a domain exactly for injective ring maps. -/
+theorem PrimeSpectrum.comap_bot_eq_bot_iff {R S : Type*} [CommRing R] [CommRing S]
+    [IsDomain R] [IsDomain S] (f : R →+* S) :
+    PrimeSpectrum.comap f ⊥ = ⊥ ↔ Function.Injective f := by
+  rw [PrimeSpectrum.ext_iff]
+  simp only [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, ← RingHom.ker_eq_comap_bot,
+    RingHom.injective_iff_ker_eq_bot]
 
 /-- For a surjective ring homomorphism `f` with kernel `I`, the order isomorphism onto the
 zero locus of `I` sends each prime to its contraction along `f`. -/
