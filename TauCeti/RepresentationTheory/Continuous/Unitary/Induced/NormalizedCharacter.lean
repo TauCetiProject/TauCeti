@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.ModularCharacter
+public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
 public import TauCeti.RepresentationTheory.Compact.RegularRepresentation.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Coinduced
 public import TauCeti.RepresentationTheory.Continuous.Invariants
@@ -61,6 +62,10 @@ vector `e_K` do not depend on `χ`. A continuous `(P ∩ K)`-invariant function 
 * `Subgroup.norm_normalizedInductionSphericalVector`,
   `Subgroup.normalizedInduction_apply_sphericalVector_of_mem`: `e_K` is a unit vector fixed
   by `K`.
+* `Subgroup.inner_normalizedInduction_sphericalVector`: the matrix coefficient
+  `⟪e_K, π(g) e_K⟫_ℂ = ∫_K F(k g) dk`, where `F(p k) = χ(p) δ_P(p)^{1/2}`.
+* `Subgroup.isSphericalFunction_inner_normalizedInduction`: this matrix coefficient is a spherical
+  function for `(G, K)`.
 -/
 
 public noncomputable section
@@ -427,6 +432,45 @@ theorem normalizedInduction_apply_sphericalVector_of_mem
   have h := extend_coe P K χ hχ hPK (invOne P K) (l * ⟨k, hk⟩)
   rw [coe_mul] at h
   rw [act_apply, h, invOne, one_apply, one_apply]
+
+/-- **The matrix coefficient of `π` at the spherical vector**: if `F(p k) = χ(p) δ_P(p)^{1/2}` for
+`p ∈ P` and `k ∈ K`, then `⟪e_K, π(g) e_K⟫_ℂ = ∫_K F(k g) dk` for all `g ∈ G`. -/
+theorem inner_normalizedInduction_sphericalVector (χ : ↥P →ₜ* Circle)
+    (hχ : ∀ p : ↥P, (p : G) ∈ K → χ p = 1) (hG : (modularCharacter : G →* ℝ≥0) = 1)
+    (hPK : (P : Set G) * (K : Set G) = univ) {F : G → ℂ}
+    (hF : ∀ (p : ↥P) (k : ↥K), F ((p : G) * k) = χ p * (√(modularCharacter p : ℝ) : ℂ)) (g : G) :
+    ⟪P.normalizedInductionSphericalVector K,
+      P.normalizedInduction K χ hχ hG hPK g (P.normalizedInductionSphericalVector K)⟫_ℂ =
+      ∫ k : ↥K, F ((k : G) * g) ∂haarProb ↥K := by
+  rw [normalizedInductionSphericalVector, normalizedInduction_invariantsToLp,
+    inner_invariantsToLp]
+  refine integral_congr_ae (.of_forall fun k ↦ ?_)
+  obtain ⟨p, l, h⟩ := exists_mul_eq_of_mul_eq_univ hPK ((k : G) * g)
+  simp only [act_apply, ← h, extend_mul, hF]
+  simp [invOne]
+
+/-- **The matrix coefficient of `π` at the spherical vector is a spherical function** for `(G, K)`,
+by Harish-Chandra's integral formula `Subgroup.isSphericalFunction_integral_mul`. -/
+theorem isSphericalFunction_inner_normalizedInduction (χ : ↥P →ₜ* Circle)
+    (hχ : ∀ p : ↥P, (p : G) ∈ K → χ p = 1) (hG : (modularCharacter : G →* ℝ≥0) = 1)
+    (hPK : (P : Set G) * (K : Set G) = univ) (ν : Measure ↥K) [IsProbabilityMeasure ν]
+    [ν.IsMulLeftInvariant] :
+    K.IsSphericalFunction ν fun g ↦ ⟪P.normalizedInductionSphericalVector K,
+      P.normalizedInduction K χ hχ hG hPK g (P.normalizedInductionSphericalVector K)⟫_ℂ := by
+  -- `F(p k) = χ(p) δ_P(p)^{1/2}` is the extension to `G` of the constant function `1` on `K`.
+  obtain ⟨F, hF_eq⟩ : ∃ F : G → ℂ, F = (extend P K χ hχ hPK (invOne P K)).val := ⟨_, rfl⟩
+  have hF (p : ↥P) (k : ↥K) : F ((p : G) * k) = χ p * (√(modularCharacter p : ℝ) : ℂ) := by
+    rw [hF_eq, extend_mul, invOne, one_apply, mul_one]
+  have hF_coe (p : ↥P) : F p = χ p * (√(modularCharacter p : ℝ) : ℂ) := by
+    simpa using hF p 1
+  simp only [P.inner_normalizedInduction_sphericalVector K χ hχ hG hPK hF]
+  rw [← eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure ↥K ν]
+  refine isSphericalFunction_integral_mul hPK ν (hF_eq ▸ continuous_extend P K χ hχ hPK _)
+    (by simpa using hF_coe 1) (fun g k hk ↦ ?_) fun p hp g ↦ ?_
+  · obtain ⟨p, l, rfl⟩ := exists_mul_eq_of_mul_eq_univ hPK g
+    rw [hF, mul_assoc, ← hF p (l * ⟨k, hk⟩), coe_mul]
+  · rw [hF_coe ⟨p, hp⟩, hF_eq]
+    exact extend_mul_left P K χ hχ hPK _ ⟨p, hp⟩ g
 
 end Representation
 

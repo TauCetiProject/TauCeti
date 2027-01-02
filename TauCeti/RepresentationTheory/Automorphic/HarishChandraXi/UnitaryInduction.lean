@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.HarishChandraXi.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced.NormalizedCharacter
-import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Harish-Chandra's `Ξ` function as a matrix coefficient
@@ -46,18 +45,10 @@ theorem inner_normalizedInduction_one_sphericalVector {G : Type*} [Group G] [Top
       P.normalizedInduction K 1 (fun _ _ ↦ rfl) hG hPK g
         (P.normalizedInductionSphericalVector K)⟫_ℂ =
       P.harishChandraXi K g := by
-  have hone (m : P.subgroupOf K) (k : ↥K) : (1 : C(↥K, ℂ)) ((m : ↥K) * k) = (1 : C(↥K, ℂ)) k := by
-    rw [one_apply, one_apply]
-  have he : P.normalizedInductionSphericalVector K =
-      ⟨ContinuousMap.toLp 2 (TauCeti.haarProb ↥K) ℂ 1,
-        P.toLp_mem_normalizedInductionSpace K 1 hone⟩ :=
-    Subtype.ext (P.coe_normalizedInductionSphericalVector K)
-  rw [Submodule.coe_inner, L2.inner_def, harishChandraXi_def, ← integral_complex_ofReal]
-  refine integral_congr_ae ?_
-  filter_upwards [P.coeFn_normalizedInduction_apply_toLp K 1 (fun _ _ ↦ rfl) hG hPK g 1 hone,
-    ContinuousMap.coeFn_toLp (p := 2) (TauCeti.haarProb ↥K) (𝕜 := ℂ) (1 : C(↥K, ℂ))] with k hπ h1
-  obtain ⟨p, l, h⟩ := exists_mul_eq_of_mul_eq_univ hPK ((k : G) * g)
-  rw [he, hπ p l h.symm, h1, ← h, P.harishChandraRho_mul K p l.property]
+  rw [harishChandraXi_def, ← integral_complex_ofReal]
+  refine P.inner_normalizedInduction_sphericalVector K 1 (fun _ _ ↦ rfl) hG hPK
+    (F := fun x ↦ (√(P.harishChandraRho K x) : ℂ)) (fun p k ↦ ?_) g
+  rw [P.harishChandraRho_mul K p k.property]
   simp
 
 end Subgroup
