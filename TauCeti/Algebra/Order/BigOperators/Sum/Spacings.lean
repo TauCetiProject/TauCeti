@@ -25,7 +25,14 @@ giving a total length of zero.
 More generally, in a linear order with a bottom element, let `φ` be a function of two points with
 `φ ⊥ ⊥ = 0`. The sum over the points `d` of a finite set `s` of the terms `φ (s.leftStep d) d`,
 where `s.leftStep d` is the previous point, is the sum of `φ` over the consecutive pairs of the
-increasing enumeration of `insert ⊥ s` (`Finset.sum_leftStep_eq_sum_range`).
+increasing enumeration of `insert ⊥ s` (`Finset.sum_leftStep_eq_sum_range`). The same holds for
+the partition of `[⊥, t]` cut out by `s`, whose points are those of `s` strictly before `t`,
+followed by `t` itself (`Finset.sum_insert_filter_leftStep_eq_sum_range`).
+
+If `φ` vanishes on the whole diagonal, the enumeration may repeat points
+(`Finset.sum_leftStep_eq_sum_range_of_monotoneOn`). In particular, stopping at `r ≤ t` a grid of the
+partition of `[⊥, t]` gives the sum along the partition of `[⊥, r]`
+(`Finset.sum_insert_filter_leftStep_eq_sum_range_min`).
 
 In an additive commutative group the increments of any function between the consecutive points of a
 finite set telescope in the same way. `Finset.sum_sub_leftStep` states this for the points strictly
@@ -73,7 +80,92 @@ theorem sum_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι] 
       rw [himg, sum_image (by rw [Nat.range_succ_eq_Iic, coe_Iic]; exact hu.injOn)]
     _ = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
       rw [sum_range_succ', hu0, leftStep_bot, hφ, add_zero]
-      exact sum_congr rfl fun i hi ↦ by rw [s.leftStep_eq_of_strictMonoOn hu hus (mem_range.1 hi)]
+      refine sum_congr rfl fun i hi ↦ ?_
+      have hin := mem_range.1 hi
+      rw [s.leftStep_eq_of_monotoneOn hu.monotoneOn hus hin (hu hin.le hin i.lt_succ_self)]
+
+/-- **Sums along a finite set stopped at `t`.** Let `u 0 < u 1 < ⋯ < u n` be the points of `⊥`, of
+`s` strictly below `t`, and `t`, and let `φ` be a function of two points with `φ ⊥ ⊥ = 0`. The
+sum of `φ` at the left step along `s` of `d` and at `d`, over the points `d` of the partition of
+`[⊥, t]` cut out by `s`, is the sum of `φ` over the consecutive points `u i` and `u (i + 1)`. -/
+theorem sum_insert_filter_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι]
+    [AddCommMonoid M] (s : Finset ι) (t : ι) {u : ℕ → ι} {n : ℕ} (hu : StrictMonoOn u (Set.Iic n))
+    (hus : u '' Set.Iic n = insert ⊥ ((insert t (s.filter (· < t)) : Finset ι) : Set ι))
+    {φ : ι → ι → M} (hφ : φ ⊥ ⊥ = 0) :
+    ∑ d ∈ insert t (s.filter (· < t)), φ (s.leftStep d) d =
+      ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
+  refine (sum_congr rfl fun d hd ↦ ?_).trans
+    ((insert t (s.filter (· < t))).sum_leftStep_eq_sum_range hu hus hφ)
+  rw [s.leftStep_insert_filter_lt]
+  obtain rfl | h := mem_insert.1 hd
+  exacts [le_rfl, (mem_filter.1 h).2.le]
+
+/-- Let `u 0 ≤ u 1 ≤ ⋯ ≤ u n` run through the points of `insert ⊥ s`, possibly with repetitions, and
+let `φ` be a function of two points vanishing on the diagonal. The sum over `d ∈ s` of `φ` at the
+left step of `d` and at `d` is the sum of `φ` over the consecutive points `u i` and `u (i + 1)`. -/
+theorem sum_leftStep_eq_sum_range_of_monotoneOn {ι M : Type*} [LinearOrder ι] [OrderBot ι]
+    [AddCommMonoid M] (s : Finset ι) {u : ℕ → ι} {n : ℕ} (hu : MonotoneOn u (Set.Iic n))
+    (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) {φ : ι → ι → M} (hφ : ∀ a, φ a a = 0) :
+    ∑ d ∈ s, φ (s.leftStep d) d = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
+  have hu0 : u 0 = ⊥ := by
+    obtain ⟨m, hm, h⟩ := hus.ge (Set.mem_insert ⊥ _)
+    exact le_bot_iff.1 ((hu n.zero_le hm m.zero_le).trans_eq h)
+  -- Only the strict steps of `u` and the points of `s` other than `⊥` contribute.
+  rw [← sum_erase s (a := ⊥) (by rw [leftStep_bot, hφ]),
+    ← sum_filter_of_ne (s := range n) (p := fun i ↦ u i < u (i + 1)) fun i hi h ↦
+      (hu (mem_range.1 hi).le (mem_range.1 hi) i.le_succ).lt_of_ne fun he ↦ h (he ▸ hφ _)]
+  refine (sum_bij (fun i _ ↦ u (i + 1)) (fun i hi ↦ ?_) (fun i hi j hj h ↦ ?_)
+    (fun d hd ↦ ?_) fun i hi ↦ ?_).symm
+  · obtain ⟨hin, hlt⟩ := mem_filter.1 hi
+    refine mem_erase.2 ⟨(bot_le.trans_lt hlt).ne', ?_⟩
+    exact (hus.le (Set.mem_image_of_mem u (mem_range.1 hin))).resolve_left
+      (bot_le.trans_lt hlt).ne'
+  · obtain ⟨hin, hilt⟩ := mem_filter.1 hi
+    obtain ⟨hjn, hjlt⟩ := mem_filter.1 hj
+    rw [mem_range] at hin hjn
+    rcases lt_trichotomy i j with hij | hij | hij
+    · exact absurd ((hu hin hjn.le hij).trans_lt hjlt) h.not_lt
+    · exact hij
+    · exact absurd ((hu hjn hin.le hij).trans_lt hilt) h.not_gt
+  · classical
+    obtain ⟨hd0, hds⟩ := mem_erase.1 hd
+    have hex : ∃ m, m ≤ n ∧ u m = d := hus.ge (Set.mem_insert_of_mem ⊥ (mem_coe.2 hds))
+    obtain ⟨hmn, hmd⟩ := Nat.find_spec hex
+    obtain ⟨i, hi⟩ := Nat.exists_eq_succ_of_ne_zero (n := Nat.find hex) fun h ↦
+      hd0 (hmd ▸ h ▸ hu0)
+    rw [hi] at hmn hmd
+    have hin : i ≤ n := i.le_succ.trans hmn
+    refine ⟨i, mem_filter.2 ⟨mem_range.2 hmn, ?_⟩, hmd⟩
+    exact (hu hin hmn i.le_succ).lt_of_ne fun he ↦
+      Nat.find_min hex (hi ▸ i.lt_succ_self) ⟨hin, he.trans hmd⟩
+  · obtain ⟨hin, hlt⟩ := mem_filter.1 hi
+    rw [s.leftStep_eq_of_monotoneOn hu hus (mem_range.1 hin) hlt]
+
+/-- **Stopping a grid.** Let `u 0 ≤ u 1 ≤ ⋯ ≤ u n` run through `⊥`, the points of `s` strictly
+below `t`, and `t`, let `r ≤ t`, and let `φ` be a function of two points vanishing on the diagonal.
+The sum of `φ` along the partition of `[⊥, r]` cut out by `s` is the sum of `φ` over the consecutive
+points `min (u i) r` and `min (u (i + 1)) r` of the grid stopped at `r`. -/
+theorem sum_insert_filter_leftStep_eq_sum_range_min {ι M : Type*} [LinearOrder ι] [OrderBot ι]
+    [AddCommMonoid M] (s : Finset ι) {r t : ι} (hrt : r ≤ t) {u : ℕ → ι} {n : ℕ}
+    (hu : MonotoneOn u (Set.Iic n))
+    (hus : u '' Set.Iic n = insert ⊥ ((insert t (s.filter (· < t)) : Finset ι) : Set ι))
+    {φ : ι → ι → M} (hφ : ∀ a, φ a a = 0) :
+    ∑ d ∈ insert r (s.filter (· < r)), φ (s.leftStep d) d =
+      ∑ i ∈ range n, φ (min (u i) r) (min (u (i + 1)) r) := by
+  have hstop : (insert t (s.filter (· < t))).image (min · r) = insert r (s.filter (· < r)) := by
+    ext d
+    simp only [mem_image, mem_insert, mem_filter]
+    grind
+  have himg : (fun i ↦ min (u i) r) '' Set.Iic n =
+      insert ⊥ ((insert r (s.filter (· < r)) : Finset ι) : Set ι) := by
+    rw [← Set.image_image (min · r), hus, Set.image_insert_eq, ← coe_image, hstop,
+      min_eq_left bot_le]
+  refine (sum_congr rfl fun d hd ↦ ?_).trans
+    ((insert r (s.filter (· < r))).sum_leftStep_eq_sum_range_of_monotoneOn
+      (hu.min monotoneOn_const) himg hφ)
+  rw [s.leftStep_insert_filter_lt]
+  obtain rfl | h := mem_insert.1 hd
+  exacts [le_rfl, (mem_filter.1 h).2.le]
 
 /-- **Telescoping along a finite set stopped at `t`.** The increments of `f` between each point of
 `s` strictly below `t` and its strict predecessor in `insert ⊥ s`, together with the last increment
