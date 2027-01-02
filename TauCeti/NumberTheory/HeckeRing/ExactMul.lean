@@ -117,19 +117,6 @@ theorem commute_single_of_isExactMul (hts : IsExactMul K (t : G) s)
   exact mul_single_single_of_exists_mulMap_eq_of_degree_eq_mul R _ _ _ ⟨p, hp⟩ hdeg
 
 open scoped Pointwise in
-/-- If the product of `K s K` and `K t K` is contained in `K u K`, then `[K s K] * [K t K]` is a
-multiple of `[K u K]`. -/
-private theorem single_mul_single_of_mul_subset_doubleCoset {u : Δ}
-    (h : doubleCoset (s : G) K K * doubleCoset (t : G) K K ⊆ doubleCoset (u : G) K K) :
-    single R (HeckeCoset.mk K K s) 1 * single R (HeckeCoset.mk K K t) 1 =
-      single R (HeckeCoset.mk K K u) (multiplicity K K K ((HeckeCoset.mk K K s).rep : G)
-        (HeckeCoset.mk K K t).rep (HeckeCoset.mk K K u).rep : R) := by
-  rw [mul_def]
-  refine mul_single_single_eq_single_of_mulMap_eq R _ _ _
-    (HeckeCoset.mulMap_eq_of_mul_subset_doubleCoset ?_)
-  simpa only [HeckeCoset.doubleCoset_rep_mk] using h
-
-open scoped Pointwise in
 /-- If the products of `K s K` and `K t K` in both orders are contained in `K s t K`, the basis
 elements `[K s K]` and `[K t K]` commute. Unlike in `commute_single_of_isExactMul`, the products
 need not be exact. -/
@@ -139,13 +126,15 @@ theorem commute_single_of_mul_subset_doubleCoset
     Commute (single R (HeckeCoset.mk K K s) 1) (single R (HeckeCoset.mk K K t) 1) := by
   -- Both products are multiples of `[K s t K]`, and the degree shows that the multiples agree.
   have h₁ := congrArg (LeftCosetModule.deg Δ K ℕ)
-    (single_mul_single_of_mul_subset_doubleCoset ℕ hst)
+    (mul_single_single_eq_single_of_mul_subset_doubleCoset ℕ hst)
   have h₂ := congrArg (LeftCosetModule.deg Δ K ℕ)
-    (single_mul_single_of_mul_subset_doubleCoset ℕ hts)
-  rw [map_mul, _root_.mul_comm, ← map_mul, h₂] at h₁
+    (mul_single_single_eq_single_of_mul_subset_doubleCoset ℕ hts)
+  rw [← mul_def, map_mul] at h₁ h₂
+  rw [_root_.mul_comm, h₂] at h₁
   simp only [LeftCosetModule.deg_single, smul_eq_mul, Nat.cast_id] at h₁
-  rw [Commute, SemiconjBy, single_mul_single_of_mul_subset_doubleCoset R hst,
-    single_mul_single_of_mul_subset_doubleCoset R hts,
+  rw [Commute, SemiconjBy, mul_def, mul_def,
+    mul_single_single_eq_single_of_mul_subset_doubleCoset R hst,
+    mul_single_single_eq_single_of_mul_subset_doubleCoset R hts,
     Nat.eq_of_mul_eq_mul_left (HeckeCoset.degree_pos _) h₁]
 
 end HeckeCosetModule
