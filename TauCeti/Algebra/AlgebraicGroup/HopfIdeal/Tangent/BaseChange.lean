@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -197,10 +198,6 @@ theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_iff (J : HopfIdeal R H)
     Derivation.tangentScalarExtensionEquiv x ∈ J.lieSubalgebra (B := B) ↔
       x ∈ ((J.lieSubalgebra (B := R)).toSubmodule.comap
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap).baseChange B := by
-  have : Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)) :=
-    Module.Finite.of_surjective (Bialgebra.cotangentSpaceMap
-      (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal))
-      (Bialgebra.cotangentSpaceMap_surjective Ideal.Quotient.mk_surjective)
   have hmap : (((J.lieSubalgebra (B := R)).toSubmodule.comap
       (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap).baseChange B).map
         (Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).toLinearMap =

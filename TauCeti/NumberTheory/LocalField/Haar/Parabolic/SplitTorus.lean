@@ -14,8 +14,9 @@ public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 Let `G` be an affine group over a nonarchimedean local field `K` with residue field of order `q` and
 normalized valuation `v`. Let `π : H →ₐc[K] K[X]` present a homomorphism `S = D(X) → G = Spec H`
 from a diagonalizable group, for instance a split torus, and let `P = P(λ)` and `N = U(λ)` be the
-dynamic subgroups of a cocharacter `λ` of `S`. For `s ∈ S(K)`, conjugation by `s` scales Haar
-measure on `N(K)` by
+dynamic subgroups of a cocharacter `λ` of `S`. Suppose that `N` is smooth. This holds if `G` is
+smooth, by the instance `BialgHom.smooth_quotient_unipotentDefiningHopfIdeal`. For `s ∈ S(K)`,
+conjugation by `s` scales Haar measure on `N(K)` by
 
 `δ_P(s) = ∏ a, |a(s)| ^ dim 𝔤_a = q ^ (∑ a, dim 𝔤_a * ⟨a, ν(s)⟩)`,
 
@@ -58,9 +59,9 @@ variable {K H : Type u} {X : Type w} [Field K] [ValuativeRel K] [TopologicalSpac
   (π : H →ₐc[K] MonoidAlgebra K X) (ψ : X →* Multiplicative ℤ)
   [Algebra.Smooth K (H ⧸ (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)]
 
-/-- **The modulus of a parabolic subgroup on a split torus.** Conjugation by the image in `G` of a
-rational point `s` of `D(X)` scales Haar measure on `U(λ)(K)` by `∏ χ, |χ(s)| ^ dim 𝔤_χ`, the
-product over the characters `χ` with `⟨χ, ψ⟩ > 0`. -/
+/-- **The modulus of a parabolic subgroup on a split torus.** For smooth `U(λ)`, conjugation by
+the image in `G` of a rational point `s` of `D(X)` scales Haar measure on `U(λ)(K)` by
+`∏ χ, |χ(s)| ^ dim 𝔤_χ`, the product over the characters `χ` with `⟨χ, ψ⟩ > 0`. -/
 theorem conjModulus_unipotent_mapDomain (s : WithConv (MonoidAlgebra K X →ₐ[K] K)) :
     (unipotent K (π.cocharacter ψ)).conjModulus
         (Subgroup.inclusion parabolic_le_normalizer_unipotent
@@ -70,11 +71,14 @@ theorem conjModulus_unipotent_mapDomain (s : WithConv (MonoidAlgebra K X →ₐ[
           Module.finrank K (Derivation.adjointWeightSpace π χ) := by
   let φ : X →* ℚ≥0 := ((normalizedAbsoluteValue K : K →* ℚ≥0).comp (Units.coeHom K)).comp
     (DiagonalizableGroup.charOfPoint s.ofConv)
+  have hφ (χ : X) :
+      φ χ = normalizedAbsoluteValue K (DiagonalizableGroup.charOfPoint s.ofConv χ : Kˣ) := by
+    simp [φ]
   have h := φ.map_finprod_mem' (s := {χ | 0 < DiagonalizableGroup.pairing χ ψ})
     (f := fun χ ↦ χ ^ Module.finrank K (Derivation.adjointWeightSpace π χ)) ?_
   · simp only [map_pow] at h
-    rw [conjModulus_unipotent, unipotentAdjointDet_mapDomain, unipotentDetWeight_eq_finprod]
-    exact h
+    simp only [hφ] at h
+    rw [conjModulus_unipotent, unipotentAdjointDet_mapDomain, unipotentDetWeight_eq_finprod, h]
   · refine (Derivation.finite_setOf_adjointWeightSpace_ne_bot π).subset fun χ hχ h ↦ hχ.2 ?_
     beta_reduce
     rw [h, finrank_bot, pow_zero]

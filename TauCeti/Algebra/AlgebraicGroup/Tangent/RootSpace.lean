@@ -63,6 +63,8 @@ which `Φ` is read off.
   of `f`, a sum of weight submodules over a predicate is a sum over the trivial weight and `f`.
 * `BialgHom.isCompl_adjointWeightSpace`: each weight submodule is a direct summand of the Lie
   algebra, hence finite projective.
+* `Derivation.finite_setOf_adjointWeightSpace_ne_bot`: only finitely many adjoint weight submodules
+  are nonzero.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
   finite.**
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
@@ -373,16 +375,19 @@ theorem adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights
   by_contra hbot
   exact h ⟨hα, hbot⟩
 
+/-- **Only finitely many adjoint weight submodules are nonzero**, the one of the trivial character
+included, because the Lie algebra is finitely generated. -/
+theorem finite_setOf_adjointWeightSpace_ne_bot (π : H →ₐc[R] MonoidAlgebra R M) :
+    {α | adjointWeightSpace π α ≠ ⊥}.Finite := by
+  simp only [adjointWeightSpace_eq_weightSpace]
+  exact DiagonalizableGroup.finite_setOf_weightSpace_ne_bot _ π.toCoalgHom
+
 /-- **The set of nontrivial adjoint weights is finite.** The Lie algebra is finitely generated, so
 only finitely many weight submodules are nonzero. -/
 theorem finite_nontrivialAdjointWeights (π : H →ₐc[R] MonoidAlgebra R M) :
     (nontrivialAdjointWeights π).Finite :=
-  letI : Comodule R H (Module.Dual R (Bialgebra.CotangentSpace R H)) :=
-    adjointComodule (R := R) (H := H)
-  Set.Finite.subset
-    (DiagonalizableGroup.finite_setOf_weightSpace_ne_bot
-      (Module.Dual R (Bialgebra.CotangentSpace R H)) π.toCoalgHom)
-    fun _ hα => hα.2
+  (finite_setOf_adjointWeightSpace_ne_bot π).subset fun _ hα ↦
+    (mem_nontrivialAdjointWeights.mp hα).2
 
 /-- **The Lie algebra is spanned by the trivial weight submodule together with the submodules
 indexed by the nontrivial adjoint weights.** -/

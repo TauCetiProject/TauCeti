@@ -40,11 +40,6 @@ namespace Derivation
 variable {k H X : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)] [CommGroup X] (π : H →ₐc[k] MonoidAlgebra k X)
 
-/-- Only finitely many adjoint weight spaces are nonzero. -/
-theorem finite_setOf_adjointWeightSpace_ne_bot : {χ | adjointWeightSpace π χ ≠ ⊥}.Finite :=
-  ((finite_nontrivialAdjointWeights π).insert 1).subset fun χ hχ ↦
-    (em (χ = 1)).imp id fun h ↦ mem_nontrivialAdjointWeights.mpr ⟨h, hχ⟩
-
 /-- **The determinant of the adjoint representation on a diagonalizable subgroup** is the product of
 the nontrivial weights `χ` of `D(X)` on the Lie algebra, each with multiplicity `dim 𝔤_χ`. -/
 theorem _root_.BialgHom.map_adjointDeterminant :

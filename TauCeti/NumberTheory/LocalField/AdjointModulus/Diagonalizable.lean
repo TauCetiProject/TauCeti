@@ -52,12 +52,15 @@ theorem adjointModulus_mapDomain_eq_finprod (π : H →ₐc[k] MonoidAlgebra k X
   let φ : X →* ℝ≥0 := (((NNRat.castHom ℝ≥0 : ℚ≥0 →* ℝ≥0).comp
     (normalizedAbsoluteValue E : E →* ℚ≥0)).comp (Units.coeHom E)).comp
       (DiagonalizableGroup.charOfPoint s.ofConv)
+  have hφ (χ : X) : φ χ =
+      (normalizedAbsoluteValue E (DiagonalizableGroup.charOfPoint s.ofConv χ : Eˣ) : ℝ≥0) := by
+    simp [φ]
   have h := φ.map_finprod_mem (fun χ ↦ χ ^ Module.finrank k (Derivation.adjointWeightSpace π χ))
     (Derivation.finite_nontrivialAdjointWeights π)
   simp only [map_pow] at h
+  simp only [hφ] at h
   rw [adjointModulus_eq_normalizedAbsoluteValue_adjointDeterminant, BialgHom.mapDomain_apply,
-    WithConv.ofConv_toConv, AlgHom.comp_apply]
-  refine Eq.trans ?_ h
-  simp [φ, BialgHom.map_adjointDeterminant]
+    WithConv.ofConv_toConv, AlgHom.comp_apply, ← h]
+  simp [BialgHom.map_adjointDeterminant]
 
 end TauCeti.LocalIntegration

@@ -9,9 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.AdjointDet
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Determinant
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
-import TauCeti.LinearAlgebra.Determinant.Projective.Semilinear
 
 /-!
 # The determinant weight of `Lie U(λ)` for a diagonalizable subgroup
@@ -63,16 +61,8 @@ universe u w
 namespace BialgHom
 
 variable {k H : Type u} {X : Type w} [Field k] [CommRing H] [HopfAlgebra k H]
-  [Module.Finite k (Bialgebra.CotangentSpace k H)]
-
-/-- The cotangent space at the identity of the dynamic unipotent subgroup is finite-dimensional if
-that of the ambient group is. -/
-instance finite_cotangentSpace_quotient_unipotentDefiningHopfIdeal
-    (l : H →ₐc[k] LaurentPolynomial k) :
-    Module.Finite k (Bialgebra.CotangentSpace k (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
-  .of_surjective _ l.unipotentDefiningHopfIdeal.quotientCotangentMap_surjective
-
-variable [CommGroup X] (π : H →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ)
+  [Module.Finite k (Bialgebra.CotangentSpace k H)] [CommGroup X]
+  (π : H →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ)
 
 attribute [local instance] Derivation.adjointComodule
 
@@ -200,16 +190,18 @@ theorem unipotentAdjointDet_mapDomain (t : WithConv (MonoidAlgebra k X →ₐ[k]
   let f := (π.cocharacter ψ).unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := k)
     ⟨π.mapDomain t, (π.cocharacter ψ).parabolic_le_stabilizer_unipotentDefiningHopfIdeal
       (levi_le_parabolic (π.mapDomain_mem_levi_cocharacter ψ t))⟩
+  have hdet : (Units.coeHom k).comp (DiagonalizableGroup.charOfPoint t.ofConv)
+      (DiagonalizableGroup.detWeight π.toCoalgHom D) =
+        (DiagonalizableGroup.charOfPoint t.ofConv (π.unipotentDetWeight ψ) : k) := by
+    rw [MonoidHom.comp_apply, Units.coeHom_apply, unipotentDetWeight]
   refine Units.ext ?_
   rw [unipotentAdjointDet_apply, HopfIdeal.val_stabilizerAdjointDet_apply,
-    LinearMap.projectiveDet_eq_det, ← LinearMap.det_conj f e.symm]
-  refine DiagonalizableGroup.det_eq_map_detWeight hD
-    ((Units.coeHom k).comp (DiagonalizableGroup.charOfPoint t.ofConv)) _ fun χ v hv ↦ ?_
+    LinearMap.projectiveDet_eq_det, ← LinearMap.det_conj f e.symm, ← hdet]
+  refine DiagonalizableGroup.det_eq_map_detWeight hD _ _ fun χ v hv ↦ ?_
   rw [← Derivation.adjointWeightSpace_eq_weightSpace] at hv
   refine e.injective (Subtype.ext ?_)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearEquiv.symm_symm,
-    HopfIdeal.coe_stabilizerAdjointRepresentation_apply, he, he]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    LinearEquiv.symm_symm, f, HopfIdeal.coe_stabilizerAdjointRepresentation_apply, he]
   have h := Derivation.cotangentLinearEquiv_basePointsRepresentation (π.mapDomain t)
     (v : Module.Dual k (Bialgebra.CotangentSpace k H))
   rw [Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace π t hv] at h
