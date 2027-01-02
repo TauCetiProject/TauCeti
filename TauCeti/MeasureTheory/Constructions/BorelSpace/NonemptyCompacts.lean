@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Topology.Algebra.NonemptyCompacts
 public import TauCeti.Topology.Sets.VietorisTopology
 
+public import TauCeti.Analysis.Normed.Affine.Vietoris
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -149,31 +150,51 @@ theorem Topology.IsClosedEmbedding.measurableEmbedding_nonemptyCompacts_map {X Y
 
 namespace TopologicalSpace.NonemptyCompacts
 
-section ClosedBall
+section Hit
 
-variable {X : Type*} [PseudoMetricSpace X]
+variable {X : Type*} [TopologicalSpace X]
 
-/-- The nonempty compact sets meeting the closed ball about `x` of radius `r`. -/
-def hitClosedBall (x : X) (r : ℝ) : Set (NonemptyCompacts X) :=
-  {K | ((K : Set X) ∩ Metric.closedBall x r).Nonempty}
+/-- The nonempty compact sets meeting a target set. -/
+def hit (F : Set X) : Set (NonemptyCompacts X) :=
+  {K | ((K : Set X) ∩ F).Nonempty}
 
-/-- Membership in the hitting set of a closed ball. -/
-@[simp] theorem mem_hitClosedBall {x : X} {r : ℝ} {K : NonemptyCompacts X} :
-    K ∈ hitClosedBall x r ↔ ((K : Set X) ∩ Metric.closedBall x r).Nonempty := Iff.rfl
+/-- The hitting set as a set of nonempty compact sets. -/
+theorem hit_def (F : Set X) :
+    hit F = {K : NonemptyCompacts X | ((K : Set X) ∩ F).Nonempty} := by rfl
 
-/-- Hitting a fixed closed ball is a Borel event. -/
-theorem measurableSet_hitClosedBall (x : X) (r : ℝ) : MeasurableSet (hitClosedBall x r) := by
+/-- Membership in a hitting set. -/
+@[simp] theorem mem_hit {F : Set X} {K : NonemptyCompacts X} :
+    K ∈ hit F ↔ ((K : Set X) ∩ F).Nonempty := Iff.rfl
+
+/-- Hitting a fixed closed set is a Borel event. -/
+theorem measurableSet_hit {F : Set X} (hF : IsClosed F) : MeasurableSet (hit F) := by
   have := TauCeti.borelSpace_nonemptyCompacts X
-  exact (isClosed_inter_nonempty_of_isClosed Metric.isClosed_closedBall).measurableSet
+  exact (isClosed_inter_nonempty_of_isClosed hF).measurableSet
 
-/-- Every nonempty compact set meets some closed ball of natural radius about `x`. -/
-theorem iUnion_hitClosedBall_nat (x : X) : ⋃ n : ℕ, hitClosedBall x n = univ := by
+/-- Every nonempty compact set meets some member of a cover. -/
+theorem iUnion_hit_eq_univ {ι : Sort*} {s : ι → Set X} (hs : ⋃ i, s i = univ) :
+    ⋃ i, hit (s i) = univ := by
   refine eq_univ_of_forall fun K ↦ mem_iUnion.2 ?_
   obtain ⟨y, hy⟩ := K.nonempty
-  obtain ⟨n, hn⟩ := exists_nat_ge (dist y x)
-  exact ⟨n, y, hy, Metric.mem_closedBall.2 hn⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (show y ∈ ⋃ i, s i by rw [hs]; trivial)
+  exact ⟨i, y, hy, hi⟩
 
-end ClosedBall
+end Hit
+
+/-- Every nonempty compact set meets a closed ball of natural radius about `x`. -/
+@[simp] theorem iUnion_hit_closedBall_nat {X : Type*} [PseudoMetricSpace X] (x : X) :
+    ⋃ n : ℕ, hit (Metric.closedBall x n) = univ :=
+  iUnion_hit_eq_univ (Metric.iUnion_closedBall_nat x)
+
+/-- Affine dimension is Borel measurable on nonempty compact sets in a finite-dimensional
+affine space over a complete nontrivially normed field. -/
+theorem measurable_finrank_vectorSpan (𝕜 : Type*) [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    {E P : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    [TopologicalSpace P] [AddTorsor E P] [IsTopologicalAddTorsor P] :
+    Measurable fun K : NonemptyCompacts P ↦ Module.finrank 𝕜 (vectorSpan 𝕜 (K : Set P)) := by
+  let : TopologicalSpace (Set P) := TopologicalSpace.vietoris P
+  have := TauCeti.borelSpace_nonemptyCompacts P
+  exact ((vietoris.lowerSemicontinuous_finrank_vectorSpan 𝕜).comp continuous_coe).measurable
 
 variable {E : Type*} [Add E] [TopologicalSpace E] [ContinuousAdd E]
 

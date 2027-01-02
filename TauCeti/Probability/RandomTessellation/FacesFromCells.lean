@@ -6,19 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomTessellation.Basic
-import TauCeti.Analysis.Normed.Affine.Vietoris
+public import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Geometry.Convex.Tessellation.Intersection
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.NonemptyCompacts
-import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.EncardRange
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
-import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Order.CompleteLattice.Finset
 import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.LocallyFinite
 import TauCeti.MeasureTheory.Measure.IntegerValued.Measurable
-import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.RandomClosedSet.Operations
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -55,8 +52,8 @@ functions in a measurable set is measurable.
 * `TauCeti.isRandomTessellation_iff_measurable_count_restrict`: a map into the face-to-face
   tessellations is a random tessellation exactly when the counting measure of its cells is
   measurable.
-* `TauCeti.map_pi_faceMeasure_eq_iff`: equality of joint face laws is equivalent to equality of
-  cell laws when the two cell measures have the same a.e. measurability status.
+* `TauCeti.identDistrib_pi_faceMeasure_iff`: joint face laws agree exactly when
+  cell laws agree, with a.e. measurability included on both sides.
 * `TauCeti.isStationaryTessellation_iff_map_shift_count_restrict`:
   stationarity is translation invariance of the law of the counting measure of the cells.
 
@@ -67,7 +64,7 @@ functions in a measurable set is measurable.
 
 public section
 
-open MeasureTheory Set TopologicalSpace Module
+open ProbabilityTheory MeasureTheory Set TopologicalSpace Module
 open scoped ENNReal
 
 namespace TauCeti
@@ -78,7 +75,7 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-open NonemptyCompacts (hitClosedBall measurableSet_hitClosedBall iUnion_hitClosedBall_nat)
+open NonemptyCompacts (hit measurableSet_hit iUnion_hit_closedBall_nat)
 
 variable [NormedSpace ℝ E]
 
@@ -116,14 +113,15 @@ private theorem toCloseds_image_inter_atomFaces {k : ℕ} {μ : Measure (Nonempt
     · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
       rintro _ ⟨n, hn, rfl⟩
       exact (he _).2 ⟨n, hK n hn⟩
-    · rw [hF', Finset.set_biInter_attach_image]
+    · rw [hF']
+      simp only [← Set.iInf_eq_iInter, Finset.iInf_attach_image]
       exact Set.iInter₂_congr fun n hn ↦ by simp [hK n hn]
   · rintro ⟨F, ⟨⟨hFk, s, hs, hsμ, hF⟩, hFA⟩, rfl⟩
     choose n hn using fun K (hK : K ∈ s) ↦ (he K).1 (hsμ K hK)
     refine ⟨⟨F, ⟨hFA, hFk⟩, rfl⟩, ⟨s.attach.image fun K ↦ n K.val K.property, hs.attach.image _⟩,
       Closeds.ext ?_⟩
     rw [NonemptyCompacts.coe_toCloseds, hF, Closeds.coe_finset_inf, Finset.inf_set_eq_iInter]
-    rw [Finset.set_biInter_attach_image]
+    simp only [← Set.iInf_eq_iInter, Finset.iInf_attach_image]
     exact Set.iInter₂_congr fun K hK ↦ by simp [hn K hK]
 
 /-- Integer-valued measures finite on the hitting sets of closed balls about the origin.
@@ -131,7 +129,8 @@ In infinite dimension we take the empty set of measures. Every cell counting mea
 tessellation belongs to this set. -/
 private def cellMeasures (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
     Set (Measure (NonemptyCompacts E)) :=
-  {μ | FiniteDimensional ℝ E ∧ μ.IsIntegerValued ∧ ∀ n : ℕ, μ (hitClosedBall (0 : E) n) ≠ ∞}
+  {μ | FiniteDimensional ℝ E ∧ μ.IsIntegerValued ∧
+    ∀ n : ℕ, μ (hit (Metric.closedBall (0 : E) n)) ≠ ∞}
 
 open Classical in
 /-- The counting measure of `atomFaces k μ` is a measurable function of `μ` in `cellMeasures E`. -/
@@ -146,12 +145,12 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
   have hM : MeasurableSet (cellMeasures E) := by
     simpa only [cellMeasures, hE, true_and] using
       Measure.measurableSet_setOf_isIntegerValued_and_ne_top
-        (fun n ↦ measurableSet_hitClosedBall (0 : E) n) (iUnion_hitClosedBall_nat _)
+        (fun _ ↦ measurableSet_hit Metric.isClosed_closedBall) (iUnion_hit_closedBall_nat (0 : E))
   have hm : Measurable fun μ : Measure (NonemptyCompacts E) ↦
       if μ ∈ cellMeasures E then μ else 0 := measurable_id.ite hM measurable_const
   have hmem (μ : Measure (NonemptyCompacts E)) :
       (if μ ∈ cellMeasures E then μ else 0).IsIntegerValued ∧
-        ∀ n : ℕ, (if μ ∈ cellMeasures E then μ else 0) (hitClosedBall (0 : E) n) ≠ ∞ := by
+        ∀ n : ℕ, (if μ ∈ cellMeasures E then μ else 0) (hit (Metric.closedBall (0 : E) n)) ≠ ∞ := by
     split_ifs with h
     exacts [h.2, ⟨by simp, by simp⟩]
   let : TopologicalSpace (Closeds E) := fellTopology E
@@ -161,8 +160,9 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
   have : PolishSpace (NonemptyCompacts E) :=
     polishSpace_of_weaklyLocallyCompactSpace (NonemptyCompacts E)
   obtain ⟨e, hem, he⟩ := hm.exists_occurrence_enumeration_of_cover (fun μ ↦ (hmem μ).1)
-    (fun n ↦ hitClosedBall (0 : E) n) (fun n ↦ measurableSet_hitClosedBall _ n)
-    (iUnion_hitClosedBall_nat _) fun μ ↦ (hmem μ).2
+    (fun n ↦ hit (Metric.closedBall (0 : E) n))
+    (fun _ ↦ measurableSet_hit Metric.isClosed_closedBall)
+    (iUnion_hit_closedBall_nat _) fun μ ↦ (hmem μ).2
   have he' (a) (K : NonemptyCompacts E) :
       (if a ∈ cellMeasures E then a else 0) {K} ≠ 0 ↔ ∃ n, e a n = some K := by
     rw [he a, sum_elim_dirac_apply_singleton_ne_zero_iff]
@@ -173,11 +173,8 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
     exact Finset.measurable_inf'' hs fun n _ ↦
       (Option.measurable_elim _ measurable_fell_toCloseds).comp (measurable_pi_iff.1 hem n)
   refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
-  let : TopologicalSpace (Set E) := TopologicalSpace.vietoris E
   have hdim : MeasurableSet {F : NonemptyCompacts E | finrank ℝ (vectorSpan ℝ (F : Set E)) = k} :=
-    ((vietoris.lowerSemicontinuous_finrank_vectorSpan ℝ).comp
-      NonemptyCompacts.continuous_coe).measurable
-      (measurableSet_singleton k)
+    NonemptyCompacts.measurable_finrank_vectorSpan ℝ (measurableSet_singleton k)
   have h (a) : Measure.count.restrict
       (atomFaces k (if a ∈ cellMeasures E then a else 0)) A = _ :=
     (Measure.restrict_count_apply_of_measurableSet _ hA).trans <| congrArg _ <|
@@ -199,15 +196,13 @@ private theorem exists_measurable_faceMeasure_eq_normed (E : Type*) [NormedAddCo
   have := hT.finiteDimensional
   have hTM : Measure.count.restrict T ∈ cellMeasures E := by
     refine ⟨this, Measure.isIntegerValued_count.restrict, fun n ↦ ?_⟩
-    rw [Measure.restrict_count_apply_of_measurableSet _ (measurableSet_hitClosedBall (0 : E) n)]
+    rw [Measure.restrict_count_apply_of_measurableSet _ (measurableSet_hit
+      Metric.isClosed_closedBall), NonemptyCompacts.hit_def]
     simpa [inter_def] using hT.finite_setOf_inter_nonempty (isCompact_closedBall 0 n)
   rw [ite_eq_left hTM, faceMeasure_def]
   congr 1
   ext F
-  have hatom (K : NonemptyCompacts E) : Measure.count.restrict T {K} ≠ 0 ↔ K ∈ T := by
-    rw [Measure.restrict_count_apply_of_measurableSet _ (measurableSet_singleton K)]
-    simp [Set.inter_singleton_eq_empty]
-  simp only [hT.mem_tessFaces_iff_exists_finset hT', atomFaces, hatom, mem_ofPred_eq]
+  simp [hT.mem_tessFaces_iff_exists_finset hT', atomFaces]
 
 end Normed
 
@@ -289,81 +284,60 @@ theorem isRandomTessellation_iff_measurable_count_restrict (hT : ∀ ω, IsTesse
     measurable_faceMeasure_of_measurable_count_restrict hT hT' h⟩⟩
   simpa only [(hT _).faceMeasure_finrank] using h.measurable_faceMeasure (finrank ℝ E)
 
-omit [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] in
-private theorem map_pi_faceMeasure_eq
-    (Φ : ℕ → Measure (NonemptyCompacts E) → Measure (NonemptyCompacts E))
-    (hΦ' : Measurable fun (μ : Measure (NonemptyCompacts E)) (k : ℕ) ↦ Φ k μ)
-    (h : ∀ k (T : Set (NonemptyCompacts E)), IsTessellation T → IsFaceToFace T →
-      faceMeasure k T = Φ k (Measure.count.restrict T))
-    {Z : Ω → Set (NonemptyCompacts E)}
-    (hZ : ∀ᵐ ω ∂P, IsTessellation (Z ω))
-    (hZ' : ∀ᵐ ω ∂P, IsFaceToFace (Z ω))
-    (hZm : AEMeasurable (fun ω ↦ Measure.count.restrict (Z ω)) P) :
-    P.map (fun ω k ↦ faceMeasure k (Z ω)) =
-      (P.map fun ω ↦ Measure.count.restrict (Z ω)).map fun μ k ↦ Φ k μ := by
-  rw [AEMeasurable.map_map_of_aemeasurable hΦ'.aemeasurable hZm]
-  refine Measure.map_congr ?_
-  filter_upwards [hZ, hZ'] with ω hω hω' using funext fun k ↦ h k _ hω hω'
+/-- The cell counting measure of a random tessellation is almost everywhere measurable. -/
+theorem IsRandomTessellation.aemeasurable_count_restrict (hX : IsRandomTessellation P X) :
+    AEMeasurable (fun ω ↦ Measure.count.restrict (X ω)) P :=
+  (aemeasurable_pi_faceMeasure_iff hX.ae_isTessellation hX.ae_isFaceToFace).1
+    hX.measurable_pi_faceMeasure.aemeasurable
 
-private theorem map_count_restrict_eq_eval {Z : Ω → Set (NonemptyCompacts E)}
-    (hZ : ∀ᵐ ω ∂P, IsTessellation (Z ω))
-    (hZ' : ∀ᵐ ω ∂P, IsFaceToFace (Z ω))
-    (hZm : AEMeasurable (fun ω ↦ Measure.count.restrict (Z ω)) P) :
-    P.map (fun ω ↦ Measure.count.restrict (Z ω)) =
-      (P.map fun ω k ↦ faceMeasure k (Z ω)).map fun μ ↦ μ (finrank ℝ E) := by
-  rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply _).aemeasurable
-    ((aemeasurable_pi_faceMeasure_iff hZ hZ').2 hZm)]
-  exact Measure.map_congr (hZ.mono fun _ hω ↦ hω.faceMeasure_finrank.symm)
-
-/-- Let `X` and `Y` be almost surely face-to-face tessellations whose cell counting measures are
-both almost everywhere measurable or both not. Then the joint laws of their face counting measures
-agree exactly when the laws of their cell counting measures agree. -/
-theorem map_pi_faceMeasure_eq_iff {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
+/-- Almost surely face-to-face tessellations have identically distributed joint face counting
+measures exactly when they have identically distributed cell counting measures. -/
+theorem identDistrib_pi_faceMeasure_iff {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
     {Y : Ω' → Set (NonemptyCompacts E)}
     (hT : ∀ᵐ ω ∂P, IsTessellation (X ω)) (hT' : ∀ᵐ ω ∂P, IsFaceToFace (X ω))
-    (hY : ∀ᵐ ω ∂P', IsTessellation (Y ω)) (hY' : ∀ᵐ ω ∂P', IsFaceToFace (Y ω))
-    (hXY : AEMeasurable (fun ω ↦ Measure.count.restrict (X ω)) P ↔
-      AEMeasurable (fun ω ↦ Measure.count.restrict (Y ω)) P') :
-    P.map (fun ω k ↦ faceMeasure k (X ω)) = P'.map (fun ω k ↦ faceMeasure k (Y ω)) ↔
-      P.map (fun ω ↦ Measure.count.restrict (X ω)) =
-        P'.map fun ω ↦ Measure.count.restrict (Y ω) := by
-  by_cases hYm : AEMeasurable (fun ω ↦ Measure.count.restrict (Y ω)) P'
-  swap
-  · have hXm := hXY.not.2 hYm
-    exact iff_of_true (Measure.map_eq_map_of_not_aemeasurable
-        ((aemeasurable_pi_faceMeasure_iff hT hT').not.2 hXm)
-        ((aemeasurable_pi_faceMeasure_iff hY hY').not.2 hYm))
-      (Measure.map_eq_map_of_not_aemeasurable hXm hYm)
-  have hXm := hXY.2 hYm
-  choose Φ hΦ h using exists_measurable_faceMeasure_eq E
-  have hΦ' : Measurable fun (μ : Measure (NonemptyCompacts E)) (k : ℕ) ↦ Φ k μ :=
-    .of_eval hΦ
-  refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-  · rw [map_count_restrict_eq_eval hT hT' hXm, map_count_restrict_eq_eval hY hY' hYm, hs]
-  · rw [map_pi_faceMeasure_eq Φ hΦ' h hT hT' hXm, map_pi_faceMeasure_eq Φ hΦ' h hY hY' hYm, hs]
+    (hY : ∀ᵐ ω ∂P', IsTessellation (Y ω)) (hY' : ∀ᵐ ω ∂P', IsFaceToFace (Y ω)) :
+    IdentDistrib (fun ω k ↦ faceMeasure k (X ω)) (fun ω k ↦ faceMeasure k (Y ω)) P P' ↔
+      IdentDistrib (fun ω ↦ Measure.count.restrict (X ω))
+        (fun ω ↦ Measure.count.restrict (Y ω)) P P' := by
+  constructor
+  · intro h
+    exact (h.comp (measurable_pi_apply (finrank ℝ E))).congr
+      (hT.mono fun _ hω ↦ hω.faceMeasure_finrank) (hY.mono fun _ hω ↦ hω.faceMeasure_finrank)
+  · intro h
+    choose Φ hΦ heq using exists_measurable_faceMeasure_eq E
+    have hm : Measurable fun (μ : Measure (NonemptyCompacts E)) (k : ℕ) ↦ Φ k μ :=
+      .of_eval hΦ
+    apply (h.comp hm).congr
+    · filter_upwards [hT, hT'] with ω ht ht' using funext fun k ↦ (heq k _ ht ht').symm
+    · filter_upwards [hY, hY'] with ω ht ht' using funext fun k ↦ (heq k _ ht ht').symm
 
-/-- **Stationarity is a property of the cells.** Let the sets of cells `X ω` be almost surely
-face-to-face tessellations. Then `X` is stationary exactly when the law of the counting measure of
-its cells is invariant under translations. When that counting measure is not almost everywhere
-measurable in `ω`, both sides hold, since `Measure.map` takes one default value on all such maps. -/
+/-- **Stationarity is a property of the cells.** For almost surely face-to-face tessellations
+with a.e. measurable cell counting measure, stationarity is invariance of the cell law under
+translation. For random tessellations use `IsRandomTessellation.aemeasurable_count_restrict`. -/
 theorem isStationaryTessellation_iff_map_shift_count_restrict
-    (hT : ∀ᵐ ω ∂P, IsTessellation (X ω)) (hT' : ∀ᵐ ω ∂P, IsFaceToFace (X ω)) :
+    (hT : ∀ᵐ ω ∂P, IsTessellation (X ω)) (hT' : ∀ᵐ ω ∂P, IsFaceToFace (X ω))
+    (hX : AEMeasurable (fun ω ↦ Measure.count.restrict (X ω)) P) :
     IsStationaryTessellation P X ↔ ∀ x : E,
-      P.map (fun ω ↦ (Measure.count.restrict (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K)) =
+      (P.map fun ω ↦ Measure.count.restrict (X ω)).map
+          (fun μ ↦ μ.map fun K ↦ NonemptyCompacts.shift (x, K)) =
         P.map fun ω ↦ Measure.count.restrict (X ω) := by
   refine isStationaryTessellation_iff.trans (forall_congr' fun x ↦ ?_)
   have hf : MeasurableEmbedding fun K : NonemptyCompacts E ↦ NonemptyCompacts.shift (x, K) := by
     simp_rw [NonemptyCompacts.shift_eq_map_constVAdd ℝ]
     exact (ContinuousAffineEquiv.constVAdd ℝ E x).toHomeomorph.isClosedEmbedding
       |>.measurableEmbedding_nonemptyCompacts_map
-  simp_rw [hf.map_restrict_count]
   have hTx : ∀ᵐ ω ∂P, IsTessellation ((fun K ↦ NonemptyCompacts.shift (x, K)) '' X ω) :=
     hT.mono fun _ hω ↦ hω.image_shift x
   have hTx' : ∀ᵐ ω ∂P, IsFaceToFace ((fun K ↦ NonemptyCompacts.shift (x, K)) '' X ω) :=
     hT'.mono fun _ hω ↦ hω.image_shift x
-  apply map_pi_faceMeasure_eq_iff hTx hTx' hT hT'
-  simp_rw [← hf.map_restrict_count]
-  exact aemeasurable_comp_iff_of_eq_comap (Measure.comap_map_eq_of_comap_eq hf.comap_eq).symm
+  have hm := Measure.measurable_map _ hf.measurable
+  rw [AEMeasurable.map_map_of_aemeasurable hm.aemeasurable hX]
+  have hx := hm.comp_aemeasurable hX
+  simp only [Function.comp_def, hf.map_restrict_count] at hx ⊢
+  have h := identDistrib_pi_faceMeasure_iff hTx hTx' hT hT'
+  exact ⟨fun heq ↦ (h.mp ⟨(aemeasurable_pi_faceMeasure_iff hTx hTx').2 hx,
+    (aemeasurable_pi_faceMeasure_iff hT hT').2 hX, heq⟩).map_eq,
+    fun heq ↦ (h.mpr ⟨hx, hX, heq⟩).map_eq⟩
 
 end Random
 

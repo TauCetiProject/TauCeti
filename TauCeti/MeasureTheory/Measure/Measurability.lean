@@ -122,23 +122,6 @@ theorem measurable_comap {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {
   refine measurable_of_measurable_coe _ fun A hA ↦ ?_
   simpa only [hf.comap_apply] using measurable_coe (hf.measurableSet_image.2 hA)
 
-/-- If the measurable space on `X` is induced by `f`, the measurable space on measures
-is induced by pushforward along `f`. -/
-theorem comap_map_eq_of_comap_eq {X Y : Type*} [mX : MeasurableSpace X] [mY : MeasurableSpace Y]
-    {f : X → Y} (hf : mY.comap f = mX) :
-    (inferInstance : MeasurableSpace (Measure Y)).comap (Measure.map f) =
-      (inferInstance : MeasurableSpace (Measure X)) := by
-  have hm : Measurable f := .of_comap_le hf.le
-  refine le_antisymm (measurable_map f hm).comap_le ?_
-  let m := (inferInstance : MeasurableSpace (Measure Y)).comap (Measure.map f)
-  suffices h : @Measurable (Measure X) (Measure X) m instMeasurableSpace id from
-    fun _ hs ↦ h hs
-  refine measurable_of_measurable_coe _ fun s hs ↦ ?_
-  rw [← hf] at hs
-  obtain ⟨t, ht, rfl⟩ := hs
-  simp only [id_eq, ← Measure.map_apply hm ht]
-  exact (measurable_coe ht).comp (comap_measurable _)
-
 /-- The measures of total mass `r` form a measurable set. -/
 theorem measurableSet_mass_eq {X : Type*} [MeasurableSpace X] (r : ℝ≥0∞) :
     MeasurableSet {μ : Measure X | μ Set.univ = r} :=
