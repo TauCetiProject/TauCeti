@@ -226,10 +226,8 @@ theorem isLagrangianPathActionCritical (hω : ω.IsNondegenerate) (hα : mextDer
     have hv : mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (0, 1) =
         ω.hamiltonianVectorField (H t) (w (0, t)) := by
       rw [← Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ w (a, b))
-          ((hw (0, t)).mdifferentiableAt two_ne_zero), hγw, hwγ t,
-        ← Manifold.curveVelocityWithin_univ]
-      exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt
-        (hchord t ht).hasMFDerivWithinAt uniqueDiffWithinAt_univ
+          ((hw (0, t)).mdifferentiableAt two_ne_zero), hγw, hwγ t]
+      exact Manifold.curveVelocity_eq_of_hasMFDerivAt (hchord t ht)
     rw [hv, sub_self]
     exact (ω.val (w (0, t))).map_coord_zero 0 rfl
 

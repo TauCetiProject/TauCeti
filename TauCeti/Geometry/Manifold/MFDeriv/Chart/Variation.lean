@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Slice
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -398,11 +399,10 @@ theorem sinChartVariation_zero (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).s
   chartVariation_of_mul_eq_zero hJ (by rw [Real.sin_zero, zero_mul])
 
 /-- Outside `J`, the variation field of the chart variation with amplitude `sin s` vanishes. -/
-theorem mfderiv_sinChartVariation_of_notMem {t : ℝ}
-    (hw : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (sinChartVariation I γ x₀ J φ e) (0, t))
-    (htJ : t ∉ J) :
+theorem mfderiv_sinChartVariation_of_notMem {t : ℝ} (htJ : t ∉ J) :
     mfderiv 𝓘(ℝ, ℝ × ℝ) I (sinChartVariation I γ x₀ J φ e) (0, t) (1, 0) = 0 :=
-  mfderiv_apply_one_zero_eq_zero_of_apply_eq hw fun s ↦ sinChartVariation_of_notMem htJ s
+  mfderiv_apply_mk_zero_eq_zero_of_apply_eq
+    (.of_forall fun s ↦ sinChartVariation_of_notMem htJ s)
 
 variable [I.Boundaryless]
 

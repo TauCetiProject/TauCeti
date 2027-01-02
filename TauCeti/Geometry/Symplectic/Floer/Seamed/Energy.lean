@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Flux
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.Action
+import TauCeti.Geometry.Manifold.MFDeriv.Slice
 import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Flux
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -394,8 +395,7 @@ theorem periodCharacter_torusClassHom_eq_zero_iff
   · intro h
     -- A map independent of `s` has `∂_s u = 0`, hence zero energy density.
     have hd (z : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) = 0 :=
-      Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq ((hu z).mdifferentiableAt (by simp))
-        fun s ↦ h s z.2
+      mfderiv_apply_mk_zero_eq_zero_of_apply_eq (.of_forall fun s ↦ h s z.2)
     have h0 (z : ℝ × ℝ) : σ.val (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] = 0 := by
       rw [hd z, map_zero]

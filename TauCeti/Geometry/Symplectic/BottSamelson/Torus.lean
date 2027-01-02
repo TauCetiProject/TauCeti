@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.BottSamelson.Restriction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.DiagonalCircle
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization.Unitary
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
@@ -370,11 +371,9 @@ theorem mfderiv_subtypeVal_torusVectorField (θ : Fin 3 → ℝ) (x : variety) :
     x.val.2.1 0).mdifferentiableAt (by simp)
   have hγ₃ := (contMDiff_projectiveDiagonalAction_apply θ
     x.val.2.2 0).mdifferentiableAt (by simp)
-  have h₂₃ := Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod (s := Set.univ) (t := 0)
-    hγ₂.mdifferentiableWithinAt hγ₃.mdifferentiableWithinAt
-  have h₁₂₃ := Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod (s := Set.univ) (t := 0)
-    hγ₁.mdifferentiableWithinAt (hγ₂.prodMk hγ₃).mdifferentiableWithinAt
-  simp only [Manifold.curveVelocityWithin_univ, ← projectiveDiagonalVectorField_def] at h₂₃ h₁₂₃
+  have h₂₃ := Manifold.tangentSpaceProdEquiv_curveVelocity (hγ₂.prodMk hγ₃)
+  have h₁₂₃ := Manifold.tangentSpaceProdEquiv_curveVelocity (hγ₁.prodMk (hγ₂.prodMk hγ₃))
+  simp only [Function.comp_def, ← projectiveDiagonalVectorField_def] at h₂₃ h₁₂₃
   rw [torusVectorField_def, ← h₁, subtypeVal_comp_circleExp_smul]
   have hP := Manifold.tangentSpaceProdEquiv_prodVectorField (projectiveDiagonalVectorField θ)
     (Manifold.prodVectorField (projectiveDiagonalVectorField (-θ))

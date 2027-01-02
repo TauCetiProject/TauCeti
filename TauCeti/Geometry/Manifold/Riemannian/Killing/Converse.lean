@@ -62,10 +62,9 @@ theorem eventually_norm_sq_curveVelocity_flowOf_eq
   filter_upwards [hflow, hdom] with t hn htd
   have hslice := contMDiffAt_flowOf_comp (n := 1) (by norm_num) hX₁
     contMDiffAt_const contMDiffAt_id htd
-  have hmap := curveVelocityWithin_map (s := univ)
-    (by simpa only [hγ₀] using hslice.mdifferentiableAt one_ne_zero)
-    uniqueDiffWithinAt_univ hγ.mdifferentiableWithinAt
-  simp only [curveVelocityWithin_univ, Function.comp_def, id_eq, hvel] at hmap
+  have hmap := curveVelocity_map
+    (by simpa only [hγ₀] using hslice.mdifferentiableAt one_ne_zero) hγ
+  simp only [Function.comp_def, id_eq, hvel] at hmap
   have hnorm : ‖curveVelocity I (fun q ↦ flowOf X t (γ q)) 0‖ =
         ‖mfderiv I I (flowOf X t) p u‖ := by
     have hFt : flowOf X t (γ 0) = flowOf X t p := by rw [hγ₀]

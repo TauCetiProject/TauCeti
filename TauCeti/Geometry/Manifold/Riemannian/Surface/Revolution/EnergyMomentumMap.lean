@@ -129,10 +129,8 @@ theorem geodesicEnergyMomentumMap_eq_of_isGeodesicCurveOn (hc : IsPreconnected s
   rw [geodesicEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff,
     ← geodesicEnergyMomentumMap_def, geodesicEnergyMomentumMap_zero, geodesicEnergyMomentumMap_one]
   refine ⟨?_, angularMomentum_eq hmetric hf hg hc hγ ha hb⟩
-  rw [← inner_curveVelocityWithin_self_eq_metric hmetric (hγ.mdifferentiableOn a ha)
-      (hγ.uniqueDiffOn a ha),
-    ← inner_curveVelocityWithin_self_eq_metric hmetric (hγ.mdifferentiableOn b hb)
-      (hγ.uniqueDiffOn b hb),
+  rw [← inner_curveVelocityWithin_self_eq_metric (hmetric _),
+    ← inner_curveVelocityWithin_self_eq_metric (hmetric _),
     hγ.inner_curveVelocityWithin_self_eq hc ha hb]
 
 end NativeMetric

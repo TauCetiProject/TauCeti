@@ -79,7 +79,7 @@ theorem norm_derivWithin_parametrization_eq {γ : ℝ → U} {s : Set ℝ} {t : 
       ‖curveVelocityWithin IP γ s t‖ := by
   rw [derivWithin_parametrization_subtype hf hg hγ hs,
     norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
-    inner_curveVelocityWithin_self_eq_metric hmetric hγ hs, metric_eq_inner_fderiv hf hg]
+    inner_curveVelocityWithin_self_eq_metric (hmetric _), metric_eq_inner_fderiv hf hg]
 
 /-- At unit native speed and nonnegative radius, the radius-angle quantity is the
 coordinate angular momentum. -/

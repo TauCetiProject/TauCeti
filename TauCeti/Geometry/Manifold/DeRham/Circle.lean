@@ -188,9 +188,8 @@ theorem circleAngularForm_apply_curveVelocity_circleExp (t : ℝ) :
         (Manifold.curveVelocity (𝓡 1) Circle.exp t) := by
     have hc : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) (Circle.exp t) :=
       (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
-    simpa only [Manifold.curveVelocityWithin_univ] using
-      Manifold.curveVelocityWithin_map (s := Set.univ) hc uniqueDiffWithinAt_univ
-        ((contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero).mdifferentiableWithinAt
+    exact Manifold.curveVelocity_map hc
+      ((contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero)
   rw [circleAngularForm_def, mpullback_apply]
   simp only [← hv]
   simp only [Manifold.curveVelocity_eq_deriv, Function.comp_def]

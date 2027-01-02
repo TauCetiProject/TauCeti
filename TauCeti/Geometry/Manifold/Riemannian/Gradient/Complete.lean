@@ -51,13 +51,8 @@ theorem isCompleteVectorField_mgradient_of_hessian_eq_zero
     contMDiffOn_univ.1 hgeo.isGeodesicCurveOn.contMDiffOn
   have hbase : γ 0 = x := hgeo.base_eq
   have hinit : curveVelocity I γ 0 = mgradient I f (γ 0) := by
-    have h := curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      (hgeo.hasMFDerivAt_zero (by simp)).hasMFDerivWithinAt uniqueDiffWithinAt_univ
-    -- `curveVelocityWithin` is the scalar tangent identification of the differential.
-    change curveVelocityWithin I γ univ 0 = mgradient I f x at h
-    rw [curveVelocityWithin_univ] at h
     rw [hbase]
-    exact h
+    exact curveVelocity_eq_of_hasMFDerivAt (hgeo.hasMFDerivAt_zero (by simp))
   have hvel (t : ℝ) : curveVelocity I γ t = mgradient I f (γ t) := by
     apply (isMetricCompatible_leviCivitaConnection (M := M) I).eq_of_alongCurve_eq_zero
       isPreconnected_univ (fun r _ ↦ hγ.mdifferentiable (by norm_num) r)

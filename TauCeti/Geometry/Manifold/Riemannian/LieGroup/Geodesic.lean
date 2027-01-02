@@ -81,9 +81,7 @@ theorem isGeodesicCurve_mulInvariantIntegralCurve (a : TangentSpace I (1 : G)) (
   have hvelocity : curveVelocity I (mulInvariantIntegralCurve a x) =
       fun t ↦ mulInvariantVectorField a (mulInvariantIntegralCurve a x t) := by
     funext t
-    rw [← curveVelocityWithin_univ]
-    exact curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      (hγ t).hasMFDerivWithinAt uniqueDiffWithinAt_univ
+    exact curveVelocity_eq_of_hasMFDerivAt (hγ t)
   refine isGeodesicCurve_iff.mpr ⟨(contMDiff_mulInvariantIntegralCurve a x).of_le (by simp), ?_⟩
   intro t
   rw [acceleration_def, hvelocity,
@@ -102,9 +100,8 @@ theorem isGeodesicCurveOnFrom_mulInvariantIntegralCurve
     (isGeodesicCurve_mulInvariantIntegralCurve hL had a x)
   zero_mem := mem_univ 0
   initial_eq := by
-    rw [curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      ((isMIntegralCurve_mulInvariantIntegralCurve a x 0).hasMFDerivWithinAt)
-      uniqueDiffWithinAt_univ, mulInvariantIntegralCurve_zero]
+    rw [curveVelocityWithin_univ, curveVelocity_eq_of_hasMFDerivAt
+      (isMIntegralCurve_mulInvariantIntegralCurve a x 0), mulInvariantIntegralCurve_zero]
 
 end Curves
 
