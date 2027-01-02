@@ -100,11 +100,12 @@ theorem hasIotaUnitaryCentralCharacter_iff_forall_exists : HasIotaUnitaryCentral
   | inr _ =>
     choose c hc1 hc using h
     have h0 (z : Z) : c z ≠ 0 := fun h0 ↦ by simpa [h0] using hc1 z
-    exact ⟨
+    let ω : Z →* Eˣ :=
       { toFun z := Units.mk0 (c z) (h0 z)
         map_one' := Units.ext (map_one_of_forall_apply_eq_smul (ρ.comp ζ) hc)
-        map_mul' z z' := Units.ext (map_mul_of_forall_apply_eq_smul (ρ.comp ζ) hc z z') },
-      hc, hc1⟩
+        map_mul' z z' := Units.ext (map_mul_of_forall_apply_eq_smul (ρ.comp ζ) hc z z') }
+    have hω (z : Z) : (ω z : E) = c z := by simp [ω]
+    exact ⟨ω, fun z v ↦ by rw [hω, hc], fun z ↦ by rw [hω, hc1]⟩
 
 /-- An `ι`-unitary central character passes to quotients. -/
 theorem HasIotaUnitaryCentralCharacter.of_surjective (h : HasIotaUnitaryCentralCharacter ι ρ ζ)

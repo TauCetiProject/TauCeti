@@ -74,7 +74,8 @@ theorem hasIotaUnitaryCentralCharacter_hamiltonSymPower_iff {n : ℕ} {s : ℂ} 
     have ht0 : t ≠ 0 := by
       rintro rfl
       exact z.val.ne_zero (by rw [← ht, map_zero])
-    have hz : Units.map (algebraMap ℝ ℍ[ℝ]) (Units.mk0 t ht0) = (z : ℍ[ℝ]ˣ) := Units.ext ht
+    have hz : Units.map (algebraMap ℝ ℍ[ℝ]) (Units.mk0 t ht0) = (z : ℍ[ℝ]ˣ) :=
+      Units.ext (by simpa using ht)
     exact ⟨realUnitsCharacter (n + 2 * s) n (Units.mk0 t ht0),
       by rw [RingHom.id_apply, hnorm, h, Real.rpow_zero], fun v ↦ by
         rw [Subgroup.subtype_apply, ← hz, hamiltonSymPower_map_algebraMap_apply]⟩

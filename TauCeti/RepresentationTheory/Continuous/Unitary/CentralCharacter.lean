@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Continuous.Char.Twist
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -150,8 +151,17 @@ theorem hasUnitaryCentralCharacter_iff_toRepresentation {G V : Type*} [Group G]
     π.HasUnitaryCentralCharacter Z ↔
       π.toRepresentation.HasIotaUnitaryCentralCharacter (RingHom.id ℂ) Z.subtype := by
   rw [Representation.hasIotaUnitaryCentralCharacter_iff]
-  refine ⟨fun ⟨ψ, hψ⟩ ↦ ⟨Unitary.toUnits.comp ψ, hψ, fun z ↦ CStarRing.norm_coe_unitary (ψ z)⟩,
-    fun ⟨ω, hω, hω1⟩ ↦ ⟨((Units.coeHom ℂ).comp ω).codRestrict (unitary ℂ) fun z ↦
-      TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 (hω1 z), hω⟩⟩
+  constructor
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨Unitary.toUnits.comp ψ, fun z v ↦ ?_, fun z ↦ ?_⟩
+    · rw [toRepresentation_apply, Subgroup.subtype_apply, MonoidHom.comp_apply,
+        Unitary.val_toUnits_apply, hψ]
+    · rw [MonoidHom.comp_apply, Unitary.val_toUnits_apply, RingHom.id_apply,
+        CStarRing.norm_coe_unitary]
+  · rintro ⟨ω, hω, hω1⟩
+    let ψ : Z →* unitary ℂ := ((Units.coeHom ℂ).comp ω).codRestrict (unitary ℂ) fun z ↦
+      TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 (by simpa using hω1 z)
+    have hψ (z : Z) : (ψ z : ℂ) = ω z := by simp [ψ, MonoidHom.codRestrict_apply]
+    exact ⟨ψ, fun z v ↦ by rw [hψ, ← hω, toRepresentation_apply, Subgroup.subtype_apply]⟩
 
 end ContRepresentation

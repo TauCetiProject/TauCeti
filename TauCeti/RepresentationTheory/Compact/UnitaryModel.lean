@@ -138,12 +138,15 @@ theorem exists_isUnitary_congr_of_compactSpace_quotient (Z : Subgroup G) [Compac
     ∃ e : V ≃L[𝕜] V, IsUnitary (ContinuousLinearEquiv.congr e π) := by
   let f : G →* (V →L[𝕜] V)ˣ := π.toMonoidHom.toHomUnits
   have hfπ (g : G) : (f g : V →L[𝕜] V) = π g := MonoidHom.coe_toHomUnits _ g
-  have hf : Continuous f := Units.isOpenEmbedding_val.isEmbedding.continuous_iff.2 hπ
+  have hf : Continuous f := Units.isOpenEmbedding_val.isEmbedding.continuous_iff.2 <| by
+    simpa only [Function.comp_def, hfπ] using hπ
   -- `S` is the compact group of scalars of absolute value one.
   let s : unitary 𝕜 →* (V →L[𝕜] V)ˣ :=
     (Units.map (algebraMap 𝕜 (V →L[𝕜] V)).toMonoidHom).comp Unitary.toUnits
-  have hs : Continuous s := Units.isOpenEmbedding_val.isEmbedding.continuous_iff.2
-    ((continuous_algebraMap 𝕜 (V →L[𝕜] V)).comp continuous_subtypeVal)
+  have hsc (c : unitary 𝕜) : (s c : V →L[𝕜] V) = algebraMap 𝕜 (V →L[𝕜] V) c := by simp [s]
+  have hs : Continuous s := Units.isOpenEmbedding_val.isEmbedding.continuous_iff.2 <| by
+    simpa only [Function.comp_def, hsc] using
+      (continuous_algebraMap 𝕜 (V →L[𝕜] V)).comp continuous_subtypeVal
   have hS : IsCompact (s.range : Set (V →L[𝕜] V)ˣ) := isCompact_range hs
   have : s.range.Normal := Subgroup.normal_of_le_center <| by
     rintro _ ⟨c, rfl⟩
@@ -152,7 +155,7 @@ theorem exists_isUnitary_congr_of_compactSpace_quotient (Z : Subgroup G) [Compac
   have hq (g z : G) (hz : z ∈ Z) : q (f (g * z)) = q (f g) := by
     obtain ⟨c, hc, hcz⟩ := h z hz
     have hz' : f z ∈ s.range := ⟨⟨c, TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 hc⟩,
-      Units.ext (by ext v; simp [hfπ, s, hcz])⟩
+      Units.ext (by ext v; simp [hfπ, hsc, hcz])⟩
     have hqz : q (f z) = 1 := (QuotientGroup.eq_one_iff _).2 hz'
     rw [map_mul, map_mul, hqz, mul_one]
   -- The image of `G` and the scalars in `S` generate a compact group `K`.
