@@ -24,7 +24,7 @@ integrator* (`ContinuousLinearMap.IsControlledIntegrator`) is a process with alm
 strongly measurable values, almost surely right-continuous paths and a control process. If the
 differences `Y n - Z` are controlled integrators, then this convergence implies that of `Y n` to `Z`
 uniformly on compacts in probability. If `Y n` and `Z` are controlled integrators, then the integral
-`∫ H dY` of a predictable real process `H` with `|H| ≤ 1` is continuous in the integrator.
+`∫ H dY` of a bounded predictable real process `H` is continuous in the integrator.
 
 The uniformity in `K` is recorded by the **Émery tail**
 `𝓕.emeryTail P X T ε = sup_K P (ε ≤ sup_{t ≤ T} ‖(∫ K dX)_t‖)`.
@@ -61,8 +61,11 @@ everywhere strongly measurable values and almost surely right-continuous paths.
   differences with almost everywhere strongly measurable values and almost surely right-continuous
   paths.
 * `MeasureTheory.Filtration.TendstoEmery.tendstoUcp_stochIntegral`, `stochIntegral_lsmul`: if `Y n`
-  and `Z` are controlled integrators, then the integral of a predictable real process `H` with
-  `|H| ≤ 1` is continuous in the integrator.
+  and `Z` are controlled integrators, then the integral of a bounded predictable real process `H` is
+  continuous in the integrator.
+* `MeasureTheory.Filtration.CauchyEmery.add`, `sub`, `neg`, `const_smul`,
+  `continuousLinearMap_comp`, `stoppedProcess`, `stochIntegral_lsmul`: operations which preserve the
+  Cauchy sequences.
 * `ContinuousLinearMap.IsControlProcess.tendstoEmery_stochIntegral`,
   `ContinuousLinearMap.tendstoEmery_stochIntegral_of_norm_le`: dominated and bounded convergence in
   the Émery topology for the integrals against a process with almost everywhere strongly measurable
@@ -138,10 +141,21 @@ theorem antitone_emeryTail : Antitone (𝓕.emeryTail P X T) := fun _ _ h ↦
   emeryTail_le_iff.2 fun _ hK hK1 ↦
     (measure_mono fun _ hω ↦ h.trans hω).trans (hK.measure_le_emeryTail hK1)
 
+/-- The Émery tail is monotone in the time. -/
+theorem monotone_emeryTail : Monotone fun T ↦ 𝓕.emeryTail P X T ε := fun _ _ h ↦
+  emeryTail_le_iff.2 fun K hK hK1 ↦ by
+    refine le_trans (measure_mono fun ω (hω : ε ≤ _) ↦ ?_) (hK.measure_le_emeryTail hK1)
+    exact hω.trans (biSup_mono fun _ ht ↦ ht.trans h)
+
 /-- The Émery tail of a process constant in time vanishes at every nonzero level. -/
 @[simp]
 theorem emeryTail_const (c : Ω → G) (hε : ε ≠ 0) : 𝓕.emeryTail P (fun _ ↦ c) T ε = 0 :=
   nonpos_iff_eq_zero.1 <| emeryTail_le_iff.2 fun K _ _ ↦ by simp [hε]
+
+/-- The Émery tail of the zero process vanishes at every nonzero level. -/
+@[simp]
+theorem emeryTail_zero (hε : ε ≠ 0) : 𝓕.emeryTail P (0 : ι → Ω → G) T ε = 0 :=
+  emeryTail_const 0 hε
 
 /-- The Émery tail only depends on the increments of the process from the time `⊥`, up to
 indistinguishability. -/
@@ -166,7 +180,7 @@ theorem emeryTail_eq_zero_of_not_exists_isControlProcess
     𝓕.emeryTail P X T ε = 0 :=
   nonpos_iff_eq_zero.1 <| (emeryTail_le_of_stochIntegral_eq_zero
     (stochIntegral_eq_zero_of_not_exists_isControlProcess h) (0 : ι → Ω → G)).trans_eq
-      (emeryTail_const 0 hε)
+      (emeryTail_zero hε)
 
 section Controlled
 
@@ -358,6 +372,46 @@ theorem emeryTail_stochIntegral_le (hX : ∀ t, AEStronglyMeasurable (X t) P)
   filter_upwards [h_assoc] with ω hω (h_le : ε ≤ _)
   exact h_le.trans (iSup₂_mono fun t _ ↦ by rw [hω t])
 
+/-- For controlled integrators `X` and `X'` and a predictable real process `H` with `|H| ≤ C`, the
+Émery tail of `∫ H dX - ∫ H dX'` at the level `ε` is at most the one of `X - X'` at the level
+`ε / max C 1`. -/
+private theorem emeryTail_stochIntegral_sub_le (hX : (lsmul ℝ ℝ).IsControlledIntegrator X 𝓕 P)
+    (hX' : (lsmul ℝ ℝ).IsControlledIntegrator X' 𝓕 P) {H : ι → Ω → ℝ}
+    (hH : IsStronglyPredictable 𝓕 H) {C : ℝ} (hH_le : ∀ t ω, |H t ω| ≤ C) (T : ι) (ε : ℝ≥0∞) :
+    𝓕.emeryTail P ((lsmul ℝ ℝ).stochIntegral H X 𝓕 P - (lsmul ℝ ℝ).stochIntegral H X' 𝓕 P) T ε ≤
+      𝓕.emeryTail P (X - X') T (ε / ‖max C 1‖ₑ) := by
+  have hc : (0 : ℝ) < max C 1 := lt_max_of_lt_right one_pos
+  -- rescale `H` to a process `K` with `|K| ≤ 1`
+  set K : ι → Ω → ℝ := (max C 1)⁻¹ • H with hK_def
+  have hHK : H = max C 1 • K := (smul_inv_smul₀ hc.ne' H).symm
+  have hK : IsStronglyPredictable 𝓕 K := hH.const_smul (max C 1)⁻¹
+  have hK1 (t : ι) (ω : Ω) : |K t ω| ≤ 1 := by
+    rw [hK_def, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hc,
+      inv_mul_le_one₀ hc]
+    exact (hH_le t ω).trans (le_max_left _ _)
+  have hK' (t : ι) (ω : Ω) : ‖K t ω‖ ≤ 1 := by simpa only [Real.norm_eq_abs] using hK1 t ω
+  have hXX' := hX.sub hX'
+  have h_int : (lsmul ℝ ℝ).stochIntegral H X 𝓕 P - (lsmul ℝ ℝ).stochIntegral H X' 𝓕 P ≡ᵐ[P]
+      max C 1 • (lsmul ℝ ℝ).stochIntegral K (X - X') 𝓕 P := by
+    have h_sub := (hX.isStochIntegrable hK hK').stochIntegral_sub_right hX.aestronglyMeasurable
+      hX.ae_isRightContinuous (hX'.isStochIntegrable hK hK') hX'.aestronglyMeasurable
+      hX'.ae_isRightContinuous
+    rw [hHK]
+    filter_upwards [h_sub,
+      stochIntegral_smul (B := lsmul ℝ ℝ) (𝓕 := 𝓕) hX.aestronglyMeasurable
+        hX.ae_isRightContinuous (max C 1) K,
+      stochIntegral_smul (B := lsmul ℝ ℝ) (𝓕 := 𝓕) hX'.aestronglyMeasurable
+        hX'.ae_isRightContinuous (max C 1) K] with ω h h₁ h₂ t
+    simp only [Pi.sub_apply, Pi.smul_apply, h t, h₁ t, h₂ t, smul_sub]
+  have h_ctrl := isControlledIntegrator_stochIntegral (B := lsmul ℝ ℝ) (𝓕 := 𝓕)
+    hXX'.aestronglyMeasurable hXX'.ae_isRightContinuous K
+  rw [Indistinguishable.emeryTail_congr
+    (X' := max C 1 • (lsmul ℝ ℝ).stochIntegral K (X - X') 𝓕 P)
+    (h_int.mono fun ω hω t ↦ by simp only [hω t, hω ⊥])]
+  exact (emeryTail_const_smul_le h_ctrl.aestronglyMeasurable h_ctrl.ae_isRightContinuous
+    (max C 1) T ε).trans
+      (emeryTail_stochIntegral_le hXX'.aestronglyMeasurable hXX'.ae_isRightContinuous hK hK1)
+
 /-- **The integrals against a controlled integrator are bounded in probability**, uniformly over
 the predictable integrands bounded by `1`. -/
 theorem exists_emeryTail_le (hX : ∀ t, AEStronglyMeasurable (X t) P)
@@ -404,10 +458,7 @@ structure CauchyEmery (𝓕 : Filtration ι mΩ) (P : Measure Ω) (Y : ℕ → �
 /-- A constant sequence of processes converges in the Émery topology. -/
 theorem tendstoEmery_const (Z : ι → Ω → G) : TendstoEmery 𝓕 P (fun _ ↦ Z) Z := by
   refine ⟨tendstoInMeasure_const _, fun T ε hε ↦ ?_⟩
-  have h_zero : 𝓕.emeryTail P (Z - Z) T ε = 0 := by
-    rw [sub_self]
-    exact emeryTail_const 0 hε.ne'
-  simp only [h_zero, tendsto_const_nhds]
+  simp only [sub_self, emeryTail_zero hε.ne', tendsto_const_nhds]
 
 namespace TendstoEmery
 
@@ -598,48 +649,57 @@ theorem of_stoppedProcess {𝓖 : Filtration ι mΩ} {σ : ℕ → Ω → WithTo
 
 variable {H : ι → Ω → ℝ}
 
-/-- **The integral is continuous in the integrator**, uniformly on compacts in probability: if `Y n`
-and `Z` are controlled integrators, `Y n → Z` in the Émery topology, and `H` is a predictable real
-process with `|H| ≤ 1`, then `∫ H dY n → ∫ H dZ` ucp. -/
-theorem tendstoUcp_stochIntegral (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) (hH : IsStronglyPredictable 𝓕 H)
-    (hH1 : ∀ t ω, |H t ω| ≤ 1) :
-    TendstoUcp P (fun n ↦ (lsmul ℝ ℝ).stochIntegral H (Y n) 𝓕 P)
-      ((lsmul ℝ ℝ).stochIntegral H Z 𝓕 P) :=
-  tendstoUcp_iff.2 fun T ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (h.tendsto_emeryTail T ε hε) (fun _ ↦ zero_le) fun n ↦
-      measure_le_iSup_eNorm_stochIntegral_sub_le_emeryTail (hY n) hZ hH hH1 T ε
-
 /-- **The integral is continuous in the integrator** for the Émery topology: if `Y n` and `Z` are
-controlled integrators, `Y n → Z` in the Émery topology, and `H` is a predictable real process with
-`|H| ≤ 1`, then `∫ H dY n → ∫ H dZ` in the Émery topology. -/
+controlled integrators, `Y n → Z` in the Émery topology, and `H` is a bounded predictable real
+process, then `∫ H dY n → ∫ H dZ` in the Émery topology. -/
 theorem stochIntegral_lsmul (h : TendstoEmery 𝓕 P Y Z)
     (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) (hH : IsStronglyPredictable 𝓕 H)
-    (hH1 : ∀ t ω, |H t ω| ≤ 1) :
+    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) (hH : IsStronglyPredictable 𝓕 H) {C : ℝ}
+    (hH_le : ∀ t ω, |H t ω| ≤ C) :
     TendstoEmery 𝓕 P (fun n ↦ (lsmul ℝ ℝ).stochIntegral H (Y n) 𝓕 P)
       ((lsmul ℝ ℝ).stochIntegral H Z 𝓕 P) := by
   refine ⟨by simpa only [stochIntegral_bot] using tendstoInMeasure_const _, fun T ε hε ↦ ?_⟩
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (h.tendsto_emeryTail T ε hε) (fun _ ↦ zero_le) fun n ↦ ?_
-  have hH' (t : ι) (ω : Ω) : ‖H t ω‖ ≤ 1 := by simpa only [Real.norm_eq_abs] using hH1 t ω
-  have hYZ := (hY n).sub hZ
-  have h_sub := ((hY n).isStochIntegrable hH hH').stochIntegral_sub_right
-    (hY n).aestronglyMeasurable (hY n).ae_isRightContinuous (hZ.isStochIntegrable hH hH')
-    hZ.aestronglyMeasurable hZ.ae_isRightContinuous
-  have h_eq : 𝓕.emeryTail P ((lsmul ℝ ℝ).stochIntegral H (Y n - Z) 𝓕 P) T ε =
-      𝓕.emeryTail P ((lsmul ℝ ℝ).stochIntegral H (Y n) 𝓕 P -
-        (lsmul ℝ ℝ).stochIntegral H Z 𝓕 P) T ε :=
-    Indistinguishable.emeryTail_congr <| h_sub.mono fun ω hω t ↦ by simp only [hω t, hω ⊥]
-  exact h_eq.ge.trans
-    (emeryTail_stochIntegral_le hYZ.aestronglyMeasurable hYZ.ae_isRightContinuous hH hH1)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (h.tendsto_emeryTail T _ (ENNReal.div_pos hε.ne' (eNorm_ne_top (x := max C 1))))
+    (fun _ ↦ zero_le) fun n ↦ emeryTail_stochIntegral_sub_le (hY n) hZ hH hH_le T ε
+
+/-- **The integral is continuous in the integrator**, uniformly on compacts in probability: if `Y n`
+and `Z` are controlled integrators, `Y n → Z` in the Émery topology, and `H` is a bounded
+predictable real process, then `∫ H dY n → ∫ H dZ` ucp. -/
+theorem tendstoUcp_stochIntegral (h : TendstoEmery 𝓕 P Y Z)
+    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
+    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) (hH : IsStronglyPredictable 𝓕 H) {C : ℝ}
+    (hH_le : ∀ t ω, |H t ω| ≤ C) :
+    TendstoUcp P (fun n ↦ (lsmul ℝ ℝ).stochIntegral H (Y n) 𝓕 P)
+      ((lsmul ℝ ℝ).stochIntegral H Z 𝓕 P) :=
+  (h.stochIntegral_lsmul hY hZ hH hH_le).tendstoUcp fun n ↦
+    (isControlledIntegrator_stochIntegral (hY n).aestronglyMeasurable
+      (hY n).ae_isRightContinuous H).sub
+        (isControlledIntegrator_stochIntegral hZ.aestronglyMeasurable hZ.ae_isRightContinuous H)
 
 end Controlled
 
 end TendstoEmery
 
 namespace CauchyEmery
+
+/-- The differences of the values at the time `⊥` of a Cauchy sequence converge to `0` in
+probability. -/
+private theorem tendstoInMeasure_bot_sub (h : CauchyEmery 𝓕 P Y) :
+    TendstoInMeasure P (fun p : ℕ × ℕ ↦ Y p.1 ⊥ - Y p.2 ⊥) atTop 0 := fun ε hε ↦ by
+  simpa only [Pi.sub_apply, Pi.zero_apply, eDist_eq_eNorm_sub, sub_zero] using
+    h.tendsto_measure_edist_bot ε hε
+
+/-- A sequence is Cauchy in the Émery topology if the differences of its values at the time `⊥`
+converge to `0` in probability and the Émery tails of its differences converge to `0`. -/
+private theorem of_tendstoInMeasure_bot_sub
+    (h_bot : TendstoInMeasure P (fun p : ℕ × ℕ ↦ Y p.1 ⊥ - Y p.2 ⊥) atTop 0)
+    (h_tail : ∀ (T : ι) (ε : ℝ≥0∞), 0 < ε →
+      Tendsto (fun p : ℕ × ℕ ↦ 𝓕.emeryTail P (Y p.1 - Y p.2) T ε) atTop (𝓝 0)) :
+    CauchyEmery 𝓕 P Y :=
+  ⟨fun ε hε ↦ by
+    simpa only [Pi.sub_apply, Pi.zero_apply, eDist_eq_eNorm_sub, sub_zero] using
+      h_bot ε hε, h_tail⟩
 
 /-- Every sequence of indices tending to infinity, in particular every subsequence, of a Cauchy
 sequence in the Émery topology is Cauchy. -/
@@ -695,6 +755,92 @@ theorem continuousLinearMap_comp (h : CauchyEmery 𝓕 P Y)
       (h.tendsto_emeryTail T _ (hL hε)) (fun _ ↦ zero_le) fun p ↦ ?_
     simpa only [Pi.sub_def, map_sub] using
       emeryTail_continuousLinearMap_comp_le (hY p.1 p.2) L T ε
+
+/-- Sums of Cauchy sequences in the Émery topology are Cauchy, if the differences `Y n - Y m` are
+controlled integrators and the differences `Y' n - Y' m` have almost everywhere strongly measurable
+values and almost surely right-continuous paths. -/
+protected theorem add (h : CauchyEmery 𝓕 P Y) (h' : CauchyEmery 𝓕 P Y')
+    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P)
+    (hY' : ∀ n m t, AEStronglyMeasurable ((Y' n - Y' m) t) P)
+    (hY'_rc : ∀ n m, ∀ᵐ ω ∂P, _root_.IsRightContinuous ((Y' n - Y' m) · ω)) :
+    CauchyEmery 𝓕 P (fun n ↦ Y n + Y' n) := by
+  refine of_tendstoInMeasure_bot_sub ?_ fun T ε hε ↦ ?_
+  · have h_sum := h.tendstoInMeasure_bot_sub.add h'.tendstoInMeasure_bot_sub
+    simp only [Pi.zero_apply, add_zero] at h_sum
+    simp only [Pi.add_apply, add_sub_add_comm]
+    exact h_sum
+  have hε₂ : 0 < ε / 2 := ENNReal.half_pos hε.ne'
+  have h_lim := (h.tendsto_emeryTail T _ hε₂).add (h'.tendsto_emeryTail T _ hε₂)
+  rw [add_zero] at h_lim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_lim (fun _ ↦ zero_le)
+    fun p ↦ ?_
+  simpa only [add_sub_add_comm, ENNReal.add_halves] using
+    emeryTail_add_le (hY p.1 p.2) (hY' p.1 p.2) (hY'_rc p.1 p.2) T (ε / 2) (ε / 2)
+
+/-- Multiples by a fixed real number of a Cauchy sequence in the Émery topology are Cauchy, if the
+differences `Y n - Y m` have almost everywhere strongly measurable values and almost surely
+right-continuous paths. -/
+protected theorem const_smul (h : CauchyEmery 𝓕 P Y)
+    (hY : ∀ n m t, AEStronglyMeasurable ((Y n - Y m) t) P)
+    (hY_rc : ∀ n m, ∀ᵐ ω ∂P, _root_.IsRightContinuous ((Y n - Y m) · ω)) (a : ℝ) :
+    CauchyEmery 𝓕 P (fun n ↦ a • Y n) := by
+  refine of_tendstoInMeasure_bot_sub ?_ fun T ε hε ↦ ?_
+  · simp only [Pi.smul_apply, ← smul_sub]
+    rw [← smul_zero (A := Ω → G) a]
+    exact h.tendstoInMeasure_bot_sub.uniformContinuous_comp (uniformContinuous_const_smul a)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (h.tendsto_emeryTail T _ (ENNReal.div_pos hε.ne' (eNorm_ne_top (x := a))))
+    (fun _ ↦ zero_le) fun p ↦ ?_
+  simpa only [smul_sub] using emeryTail_const_smul_le (hY p.1 p.2) (hY_rc p.1 p.2) a T ε
+
+/-- Opposites of a Cauchy sequence in the Émery topology are Cauchy, if the differences `Y n - Y m`
+have almost everywhere strongly measurable values and almost surely right-continuous paths. -/
+protected theorem neg (h : CauchyEmery 𝓕 P Y)
+    (hY : ∀ n m t, AEStronglyMeasurable ((Y n - Y m) t) P)
+    (hY_rc : ∀ n m, ∀ᵐ ω ∂P, _root_.IsRightContinuous ((Y n - Y m) · ω)) :
+    CauchyEmery 𝓕 P (fun n ↦ -Y n) := by
+  simpa only [neg_smul, one_smul] using h.const_smul hY hY_rc (-1)
+
+/-- Differences of Cauchy sequences in the Émery topology are Cauchy, if the differences
+`Y n - Y m` are controlled integrators and the differences `Y' n - Y' m` have almost everywhere
+strongly measurable values and almost surely right-continuous paths. -/
+protected theorem sub (h : CauchyEmery 𝓕 P Y) (h' : CauchyEmery 𝓕 P Y')
+    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P)
+    (hY' : ∀ n m t, AEStronglyMeasurable ((Y' n - Y' m) t) P)
+    (hY'_rc : ∀ n m, ∀ᵐ ω ∂P, _root_.IsRightContinuous ((Y' n - Y' m) · ω)) :
+    CauchyEmery 𝓕 P (fun n ↦ Y n - Y' n) := by
+  have h_neg (n m : ℕ) : -Y' n - -Y' m = -(Y' n - Y' m) := by rw [neg_sub_neg, neg_sub]
+  have h_meas (n m : ℕ) (t : ι) : AEStronglyMeasurable ((-Y' n - -Y' m) t) P := by
+    rw [h_neg]
+    exact (hY' n m t).neg
+  have h_rc (n m : ℕ) : ∀ᵐ ω ∂P, _root_.IsRightContinuous ((-Y' n - -Y' m) · ω) := by
+    rw [h_neg]
+    exact (hY'_rc n m).mono fun _ h ↦ h.neg
+  simpa only [sub_eq_add_neg] using h.add (h'.neg hY' hY'_rc) hY h_meas h_rc
+
+/-- Stopping at a stopping time preserves the Cauchy sequences in the Émery topology, if the
+differences `Y n - Y m` are controlled integrators. -/
+protected theorem stoppedProcess (h : CauchyEmery 𝓕 P Y)
+    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P) {𝓖 : Filtration ι mΩ}
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓖 τ) :
+    CauchyEmery 𝓕 P (fun n ↦ stoppedProcess (Y n) τ) := by
+  refine ⟨by simpa only [stoppedProcess_bot] using h.tendsto_measure_edist_bot, fun T ε hε ↦ ?_⟩
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (h.tendsto_emeryTail T ε hε) (fun _ ↦ zero_le) fun p ↦ ?_
+  rw [← stoppedProcess_sub]
+  exact emeryTail_stoppedProcess_le (hY p.1 p.2) hτ
+
+/-- **The integral preserves the Cauchy sequences in the Émery topology**: if the `Y n` are
+controlled integrators forming a Cauchy sequence in the Émery topology and `H` is a bounded
+predictable real process, then the integrals `∫ H dY n` form a Cauchy sequence. -/
+theorem stochIntegral_lsmul (h : CauchyEmery 𝓕 P Y)
+    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P) {H : ι → Ω → ℝ}
+    (hH : IsStronglyPredictable 𝓕 H) {C : ℝ} (hH_le : ∀ t ω, |H t ω| ≤ C) :
+    CauchyEmery 𝓕 P (fun n ↦ (lsmul ℝ ℝ).stochIntegral H (Y n) 𝓕 P) := by
+  refine ⟨fun ε hε ↦ by simp [stochIntegral_bot, hε.ne'], fun T ε hε ↦ ?_⟩
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (h.tendsto_emeryTail T _ (ENNReal.div_pos hε.ne' (eNorm_ne_top (x := max C 1))))
+    (fun _ ↦ zero_le) fun p ↦ emeryTail_stochIntegral_sub_le (hY p.1) (hY p.2) hH hH_le T ε
 
 /-- **The integrals along a Cauchy sequence are bounded in probability**, uniformly over the
 sequence and over the predictable integrands bounded by `1`. -/
