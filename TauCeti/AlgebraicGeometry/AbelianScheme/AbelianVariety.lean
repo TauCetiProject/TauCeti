@@ -272,6 +272,18 @@ lemma fieldEquivalence_functor : fieldEquivalence.functor = toAbelianVarietyFunc
 lemma fieldEquivalence_inverse : fieldEquivalence.inverse = ofAbelianVarietyFunctor (K := K) :=
   (rfl)
 
+/-- The functor from abelian varieties over `K` to abelian schemes over `Spec K` is an equivalence.
+In particular it is fully faithful. -/
+instance isEquivalence_ofAbelianVarietyFunctor :
+    (ofAbelianVarietyFunctor (K := K)).IsEquivalence :=
+  fieldEquivalence_inverse (K := K) ▸ inferInstance
+
+/-- The functor from abelian schemes over `Spec K` to abelian varieties over `K` is an equivalence.
+In particular it is fully faithful. -/
+instance isEquivalence_toAbelianVarietyFunctor :
+    (toAbelianVarietyFunctor (K := K)).IsEquivalence :=
+  fieldEquivalence_functor (K := K) ▸ inferInstance
+
 /-- `toAbelianVarietyHom` does not change the underlying morphism of schemes of a homomorphism. -/
 lemma toSchemeHom_toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     AbelianVariety.Hom.toSchemeHom (toAbelianVarietyHom f) = (toOverHom f).left :=

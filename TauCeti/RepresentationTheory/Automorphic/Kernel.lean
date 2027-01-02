@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Group.Integral
+public import TauCeti.MeasureTheory.Group.Convolution.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
@@ -24,7 +25,7 @@ holds jointly in the two variables, even when the quotient has infinite volume.
 When `Γ` is countable and its left action admits a fundamental domain, the kernel integral
 against a continuous function on the quotient unfolds to the right convolution integral on
 the group, using the quotient measure normalized by that domain. Inversion of the summation
-index gives the adjoint kernel.
+index gives the adjoint kernel. The kernel of a convolution is the composition of the kernels.
 
 ## References
 
@@ -34,6 +35,8 @@ index gives the adjoint kernel.
 public noncomputable section
 
 open Function MeasureTheory MulAction Set Topology
+
+open scoped Pointwise
 
 namespace Subgroup
 
@@ -158,6 +161,41 @@ theorem integral_mul_eq_integral_automorphicKernel {f : G → ℂ} (hf : Continu
       intro y _
       simp only [automorphicKernel_mk, F, orbitRel.Quotient.quotient_smul_eq, tsum_mul_right]
       simp only [Subgroup.smul_def, smul_eq_mul, mul_assoc]
+
+/-- **The kernel of a convolution** is the composition of the kernels: for continuous compactly
+supported `f₁` and `f₂`, `K_{f₁ ⋆ f₂}(x, z) = ∫ y, K_{f₁}(x, y) K_{f₂}(y, z)` over `Γ ∖ G`. -/
+theorem automorphicKernel_mconvolution {f₁ f₂ : G → ℂ} (hf₁ : Continuous f₁)
+    (hc₁ : HasCompactSupport f₁) (hf₂ : Continuous f₂) (hc₂ : HasCompactSupport f₂)
+    (x z : orbitRel.Quotient Γ G) :
+    Γ.automorphicKernel (f₁ ⋆ₘ[μ] f₂) x z =
+      ∫ y, Γ.automorphicKernel f₁ x y * Γ.automorphicKernel f₂ y z ∂ν := by
+  induction x using Quotient.inductionOn with | _ x
+  induction z using Quotient.inductionOn with | _ z
+  have hu : Continuous fun y ↦ Γ.automorphicKernel f₂ y ⟦z⟧ :=
+    (Γ.continuous_automorphicKernel hf₂ hc₂).comp (continuous_id.prodMk continuous_const)
+  rw [← Γ.integral_mul_eq_integral_automorphicKernel (μ := μ) ν hf₁ hc₁ hu x]
+  -- only finitely many `γ` contribute, uniformly in the variable of integration
+  have hK : IsCompact ({x} * (tsupport f₁ * tsupport f₂) * {z⁻¹}) :=
+    (isCompact_singleton.mul (hc₁.isCompact.mul hc₂.isCompact)).mul isCompact_singleton
+  have hs := Γ.finite_preimage_coe_of_isCompact hK
+  have h_zero (g : G) (γ : Γ) (hγ : γ ∉ hs.toFinset) :
+      f₁ g * f₂ (g⁻¹ * (x⁻¹ * γ * z)) = 0 := by
+    contrapose! hγ
+    refine hs.mem_toFinset.2 ⟨x * (g * (g⁻¹ * (x⁻¹ * γ * z))), mul_mem_mul rfl
+      (mul_mem_mul (subset_tsupport _ (left_ne_zero_of_mul hγ))
+        (subset_tsupport _ (right_ne_zero_of_mul hγ))), z⁻¹, rfl, by simp [mul_assoc]⟩
+  have h_int (γ : Γ) : Integrable (fun g ↦ f₁ g * f₂ (g⁻¹ * (x⁻¹ * γ * z))) μ :=
+    (hf₁.mul (by fun_prop)).integrable_of_hasCompactSupport hc₁.mul_right
+  calc Γ.automorphicKernel (f₁ ⋆ₘ[μ] f₂) ⟦x⟧ ⟦z⟧
+      = ∑ γ ∈ hs.toFinset, ∫ g, f₁ g * f₂ (g⁻¹ * (x⁻¹ * γ * z)) ∂μ := by
+        simp only [automorphicKernel_mk, mconvolution_def]
+        exact tsum_eq_sum fun γ hγ ↦ by simp only [h_zero _ γ hγ, integral_zero]
+    _ = ∫ g, ∑ γ ∈ hs.toFinset, f₁ g * f₂ (g⁻¹ * (x⁻¹ * γ * z)) ∂μ :=
+        (integral_finsetSum _ fun γ _ ↦ h_int γ).symm
+    _ = _ := integral_congr_ae (.of_forall fun g ↦ by
+        dsimp only
+        rw [← tsum_eq_sum (L := .unconditional Γ) (h_zero g), tsum_mul_left, automorphicKernel_mk]
+        simp only [mul_inv_rev, mul_assoc])
 
 end Integral
 
