@@ -20,8 +20,8 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 /-!
 # Systems of equations over fields of bounded transcendence degree
 
-Let `B` be a commutative `A`-algebra with a finite basis of `m` elements. A system of polynomial
-equations over `B` in `N` variables is a system over `A` of `m` times as many equations in `m N`
+Let `B` be a commutative `A`-algebra with a finite nonempty basis of `m` elements. A polynomial
+system over `B` in `N` variables is a system over `A` of `m` times as many equations in `m N`
 variables, of at most the same degrees. So if every system over `A` without constant terms, in more
 than `∑ (deg p_j) ^ n` variables, has a nonzero solution, then the same holds over `B`.
 
@@ -34,13 +34,12 @@ both cases.
 
 ## Main results
 
-* `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_basis`: the passage of the statement on systems
-  from `A` to an `A`-algebra with a finite basis.
+* `Module.Basis.exists_ne_zero_forall_eval_eq_zero_of_basis`: the passage of solvability
+  from `A` to an `A`-algebra with a finite nonempty basis.
 * `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic`: the same passage under base change
-  along an algebraic field extension.
-* `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_trdeg_le` and `TauCeti.isCi_of_trdeg_le`: the
-  system theorem and the `C_n` property for extensions of transcendence degree at most `n` over
-  an algebraically closed field.
+  to a nontrivial algebraic `K`-algebra.
+* `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_trdeg_le`: the system theorem for
+  extensions of transcendence degree at most `n` over an algebraically closed field.
 * `TauCeti.exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_trdeg_le`: finitely many
   polynomials `p_j` over `F ⊕ iF` without constant term, in more than `∑ (deg p_j) ^ n` variables,
   have a nonzero common zero.
@@ -60,11 +59,9 @@ public section
 
 open MvPolynomial
 
-namespace TauCeti
+namespace Module.Basis
 
-section Basis
-
-variable {ι κ μ A B : Type*} [CommRing A] [CommRing B] [Algebra A B] [Fintype μ] [Nonempty μ]
+variable {ι κ μ A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] [Fintype μ] [Nonempty μ]
 
 /-- Let `e` be a finite nonempty basis of the commutative `A`-algebra `B`. Suppose that finitely
 many polynomials `q_j` over `A` without constant term, in more than `∑ (deg q_j) ^ n` variables,
@@ -90,22 +87,26 @@ theorem exists_ne_zero_forall_eval_eq_zero_of_basis (e : Module.Basis μ A B) {n
           simp [Finset.mul_sum, mul_comm]
         _ < _ := Nat.mul_lt_mul_of_pos_right h Fintype.card_pos
   refine ⟨fun i ↦ ∑ k, z (i, k) • e k, fun hx ↦ hz (funext fun i ↦ ?_), fun j hj ↦ ?_⟩
-  · exact Fintype.linearIndependent_iff.mp e.linearIndependent _ (congrFun hx i.1) i.2
+  · refine Fintype.linearIndependent_iffₛ.mp e.linearIndependent (fun k ↦ z (i.1, k)) 0 ?_ i.2
+    simpa using congrFun hx i.1
   · rw [hq]
     exact Finset.sum_eq_zero fun k _ ↦ by
       rw [hz0 (j, k) (Finset.mem_product.mpr ⟨hj, Finset.mem_univ k⟩), zero_smul]
 
-end Basis
+end Module.Basis
+
+namespace TauCeti
 
 open Algebra.IsPushout
 
 variable {ι κ : Type*}
 
 /-- Solvability of systems without constant terms passes from a `K`-algebra `A` to its base
-change `B` along an algebraic field extension `F/K`. Only systems indexed by the original equations
-and variables paired with a finite basis index are needed over `A`. -/
+change `B` along a nontrivial algebraic `K`-algebra `F`. Only systems indexed by the original
+equations and variables paired with a finite nonempty basis index are needed over `A`. -/
 theorem exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic (K F A : Type*) {B : Type*}
-    [Field K] [Field F] [Algebra K F] [Algebra.IsAlgebraic K F] [CommRing A] [CommRing B]
+    [Field K] [CommRing F] [Nontrivial F] [Algebra K F] [Algebra.IsAlgebraic K F]
+    [CommRing A] [CommRing B]
     [Algebra K A] [Algebra K B] [Algebra F B] [Algebra A B] [IsScalarTower K A B]
     [IsScalarTower K F B] [Algebra.IsPushout K F A B] {n : ℕ} {S : Finset κ}
     (hA : ∀ (m : ℕ) [NeZero m] (q : κ × Fin m → MvPolynomial (ι × Fin m) A),
@@ -130,8 +131,9 @@ theorem exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic (K F A : Type*) {B : T
     mem_range_map_iff_coeffs_subset.mpr fun _ hc ↦ hT (Finset.mem_biUnion.mpr ⟨j, hj, hc⟩)
   have : NeZero (Module.finrank K E) := ⟨Module.finrank_pos.ne'⟩
   choose! q hq using hp
-  obtain ⟨z, hz, hz0⟩ := exists_ne_zero_forall_eval_eq_zero_of_basis
-    ((Module.finBasis K E).baseChange A) (S := S) (p := q) (hA _)
+  obtain ⟨z, hz, hz0⟩ :=
+    ((Module.finBasis K E).baseChange A).exists_ne_zero_forall_eval_eq_zero_of_basis
+    (S := S) (p := q) (hA _)
     (fun j hj ↦ hφ <| by rw [← constantCoeff_map, hq j hj, h0 j hj, map_zero])
     ((Finset.sum_congr rfl fun j hj ↦ by
       rw [← totalDegree_map_of_injective _ hφ, hq j hj]).trans_lt h)
@@ -156,8 +158,10 @@ private theorem exists_ne_zero_forall_eval_eq_zero_of_transcendenceBasis
   have hcard : Nat.card s ≤ n := by exact_mod_cast (Nat.cast_card (α := s)).trans_le hsn
   -- `F` is algebraic over the field `K` of rational functions in the elements of `s`.
   let := (aeval ((↑) : s → F) : MvPolynomial s R →ₐ[R] F).toAlgebra
-  have : FaithfulSMul (MvPolynomial s R) F :=
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr hs.1
+  have : FaithfulSMul (MvPolynomial s R) F := by
+    refine (faithfulSMul_iff_algebraMap_injective _ _).mpr fun x y hxy ↦ ?_
+    rw [AlgHom.algebraMap_toAlgebra_apply, AlgHom.algebraMap_toAlgebra_apply] at hxy
+    exact algebraicIndependent_iff_injective_aeval.mp hs.1 hxy
   let K := FractionRing (MvPolynomial s R)
   let : Algebra K F := FractionRing.liftAlgebra _ _
   have : Algebra.IsAlgebraic K F := IsFractionRing.comap_isAlgebraic_iff.mp <|
@@ -189,16 +193,6 @@ theorem exists_ne_zero_forall_eval_eq_zero_of_trdeg_le (hF : Algebra.trdeg k F �
   exact exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic K F K
     (fun _ _ _ ↦ exists_ne_zero_forall_eval_eq_zero_of_isLocalization k
       (le_refl (nonZeroDivisors (MvPolynomial s k)))) hT hdeg
-
-/-- **Tsen–Lang**: an extension of transcendence degree at most `n` over an algebraically
-closed field is `C_n`. -/
-theorem isCi_of_trdeg_le (hF : Algebra.trdeg k F ≤ n) : IsCi n F := by
-  refine isCi_iff.mpr fun N d f hd hf hN ↦ ?_
-  obtain ⟨x, hx, h⟩ := exists_ne_zero_forall_eval_eq_zero_of_trdeg_le k hF
-    (S := {()}) (p := fun _ ↦ f) (fun _ _ ↦ hf.constantCoeff_eq_zero hd.ne') (by
-      rw [Finset.sum_singleton, Nat.card_fin]
-      exact (Nat.pow_le_pow_left hf.totalDegree_le _).trans_lt hN)
-  exact ⟨x, hx, h () (Finset.mem_singleton_self _)⟩
 
 end AlgebraicallyClosed
 

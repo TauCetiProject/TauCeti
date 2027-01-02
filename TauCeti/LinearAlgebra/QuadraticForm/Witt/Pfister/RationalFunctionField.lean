@@ -64,9 +64,10 @@ and `F` the field of fractions of `R[X_σ]`. Every sum of squares in `F` is a su
 squares. -/
 theorem exists_eq_sum_sq_of_isFractionRing_of_isSumSq (hn : Nat.card σ ≤ n) {b : F}
     (hb : IsSumSq b) : ∃ v : Fin (2 ^ n) → F, b = ∑ i, v i ^ 2 := by
-  obtain ⟨v, hv⟩ :=
-    exists_sum_pfisterForm_mul_sq_eq_of_isFractionRing_of_isSumSq R σ hn (fun _ ↦ -1) hb
-  exact ⟨v, by simpa only [pfisterForm_neg_one, Units.val_one, one_mul] using hv.symm⟩
+  let : Algebra R F := .compHom F (algebraMap R (MvPolynomial σ R))
+  have : IsScalarTower R (MvPolynomial σ R) F := .of_algebraMap_eq' rfl
+  exact exists_eq_sum_sq_of_isSumSq_of_trdeg_le (R := R)
+    ((trdeg_eq_natCard_of_isFractionRing_mvPolynomial R σ).trans_le (Nat.cast_le.mpr hn)) hb
 
 end TauCeti
 
