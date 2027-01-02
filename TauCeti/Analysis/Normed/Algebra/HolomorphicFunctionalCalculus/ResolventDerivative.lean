@@ -69,11 +69,15 @@ theorem exists_hasFDerivAt_integral_smul_resolvent {E : Type*} [NormedRing E]
   let P : C(Cycle.trace Γ, E) := ⟨fun z => algebraMap ℂ E z, by fun_prop⟩
   let K : E →L[ℂ] C(Cycle.trace Γ, E) := ContinuousLinearMap.const ℂ _
   let Q (b : E) := P - K b
-  have hu (b : E) (h : Cycle.trace Γ ⊆ resolventSet ℂ b) : IsUnit (Q b) :=
-    (Q b).isUnit_iff_forall_isUnit.mpr fun z => h z.property
+  have hQ (b : E) (z : Cycle.trace Γ) : Q b z = algebraMap ℂ E z - b := by
+    simp [Q, P, K]
+  have hu (b : E) (h : Cycle.trace Γ ⊆ resolventSet ℂ b) : IsUnit (Q b) := by
+    refine (Q b).isUnit_iff_forall_isUnit.mpr fun z => ?_
+    rw [hQ]
+    exact spectrum.mem_resolventSet_iff.mp (h z.property)
   have he (b : E) (h : IsUnit (Q b)) (z : Cycle.trace Γ) :
-      Ring.inverse (Q b) z = resolvent b (z : ℂ) :=
-    ContinuousMap.ringInverse_apply h z
+      Ring.inverse (Q b) z = resolvent b (z : ℂ) := by
+    rw [ContinuousMap.ringInverse_apply h, hQ, resolvent]
   have h := hu a (Cycle.isIn_iff.mp ha)
   have hq : HasFDerivAt Q (-K) a := K.hasFDerivAt.const_sub P
   have hd := T.hasFDerivAt.comp a (hq.ringInverse h)

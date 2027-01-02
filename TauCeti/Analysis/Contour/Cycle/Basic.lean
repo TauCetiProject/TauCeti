@@ -572,10 +572,11 @@ theorem exists_continuousLinearMap_eq_integral_smul {E : Type*} [NormedAddCommGr
         rw [RingHom.id_apply, ← Cycle.integral_smul]
         exact Cycle.integral_congr fun z _ => by
           simp only [ContinuousMap.extendZero_smul, Pi.smul_apply, smul_comm (f z) c] }
+  have hT (G) : T G = Cycle.integral (fun z => f z • G.extendZero z) Γ := rfl
   let B : ℝ := ∑ γ ∈ FreeAddCommGroup.support Γ,
     |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t • f (γ t)‖
   have hb (G : C(Cycle.trace Γ, E)) : ‖T G‖ ≤ B * ‖G‖ := by
-    change ‖Cycle.integral (fun z ↦ f z • G.extendZero z) Γ‖ ≤ _
+    rw [hT]
     unfold B
     rw [integral_eq_sum_support, Finset.sum_mul]
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun γ hγ ↦ ?_)
@@ -585,7 +586,8 @@ theorem exists_continuousLinearMap_eq_integral_smul {E : Type*} [NormedAddCommGr
     simpa only [smul_assoc] using MeasureTheory.norm_integral_smul_le (hf γ hγ).def'
       (Filter.Eventually.of_forall fun t ↦ G.norm_extendZero_le (γ t))
   refine ⟨T.mkContinuous _ hb, fun g G hg => ?_⟩
-  exact Cycle.integral_congr (f := fun z => f z • G.extendZero z) fun z hz =>
+  rw [LinearMap.mkContinuous_apply, hT]
+  exact Cycle.integral_congr fun z hz =>
     congrArg (f z • ·) ((G.extendZero_of_mem hz).trans (hg ⟨z, hz⟩))
 
 /-- The winding number of a cycle, obtained by additively extending the generalized winding number

@@ -38,8 +38,10 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- For a cycle `Γ` surrounding the spectrum of `A`, the derivative in direction `H` is
-`(2πi)⁻¹ ∫Γ f(z) R(z) H R(z) dz`, where `R(z) = (z I - A)⁻¹`. -/
+/-- If `f` is holomorphic on an open neighbourhood `D` of the spectrum of `A`, there is a cycle
+`Γ` in `D` that avoids the spectrum, is null-homologous in `D` and winds once around each
+eigenvalue. For this cycle, the Fréchet derivative of `matrixFunction f` at `A` is
+`H ↦ (2πi)⁻¹ ∫Γ f(z) R(z) H R(z) dz`, where `R(z) = (z I - A)⁻¹`. -/
 theorem exists_hasFDerivAt_matrixFunction_integral (A : Matrix n n ℂ) {f : ℂ → ℂ} {D : Set ℂ}
     (hD : IsOpen D) (hf : DifferentiableOn ℂ f D) (hA : spectrum ℂ A ⊆ D) :
     ∃ (Γ : Cycle) (L : Matrix n n ℂ →L[ℂ] Matrix n n ℂ), Γ.IsIn (D \ spectrum ℂ A) ∧
