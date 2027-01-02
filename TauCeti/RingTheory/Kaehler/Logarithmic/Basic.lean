@@ -46,6 +46,9 @@ ordinary Kähler differentials as logarithmic differentials.
   derivation.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`: the map `Ω[S⁄R] → ω¹`.
 * `TauCeti.LogKaehlerDifferential.map`: the map induced by a map of prelog rings.
+* `TauCeti.LogKaehlerDifferential.mapBaseChange`, `TauCeti.LogKaehlerDifferential.changeBase`: the
+  maps `S ⊗[R] Ω[R⁄k] → ω¹_{(S, N)/k}` and `ω¹_{(S, N)/k} → ω¹_{(S, N)/R}` for a base change
+  `k → R`.
 
 ## Main results
 
@@ -59,6 +62,8 @@ ordinary Kähler differentials as logarithmic differentials.
   differentials, the map attached to `(d, dlog)` is the map attached to `d`.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferentialEquiv`: for a prelog structure with values
   in the units whose values on `T` are killed by `d`, `Ω[S⁄R] ≃ ω¹`.
+* `TauCeti.LogKaehlerDifferential.exact_mapBaseChange_changeBase`: the first fundamental exact
+  sequence `S ⊗[R] Ω[R⁄k] → ω¹_{(S, N)/k} → ω¹_{(S, N)/R} → 0`.
 
 ## References
 
@@ -71,7 +76,7 @@ public section
 
 noncomputable section
 
-open Finsupp
+open Finsupp TensorProduct
 
 namespace TauCeti
 
@@ -222,6 +227,18 @@ theorem logD_dlog : (logD R β T).dlog = dlog R β T :=
 theorem dlog_eq_smul_of_mul_eq_one {n : N} {c : S} (h : c * β n = 1) :
     dlog R β T (.ofMul n) = c • D R β T (β n) :=
   (logD R β T).dlog_eq_smul_of_mul_eq_one h
+
+/-- For the canonical prelog structure `S⁰ → S`, the logarithmic differential does not see signs:
+`dlog (-b) = dlog b`. -/
+theorem dlog_eq_dlog_of_eq_neg (T : Submonoid (nonZeroDivisors S)) {b c : nonZeroDivisors S}
+    (h : (c : S) = -b) :
+    dlog R (nonZeroDivisors S).subtype T (.ofMul c) =
+      dlog R (nonZeroDivisors S).subtype T (.ofMul b) := by
+  let v : nonZeroDivisors S := ⟨-1, isUnit_one.neg.mem_nonZeroDivisors⟩
+  have hv : dlog R (nonZeroDivisors S).subtype T (.ofMul v) = 0 := by
+    rw [dlog_eq_smul_of_mul_eq_one R _ T (c := -1) (by simp [v])]
+    simp [v]
+  rw [show c = v * b from Subtype.ext (by simp [v, h]), ofMul_mul, map_add, hv, zero_add]
 
 variable {R β T}
 
@@ -491,6 +508,85 @@ theorem map_map {R'' S'' N'' : Type*} [CommRing R''] [CommRing S''] [CommMonoid 
   exact congr($h ω)
 
 end Map
+
+section BaseChange
+
+/-! ### The first fundamental exact sequence -/
+
+variable (k R : Type*) {S N : Type*} [CommRing k] [CommRing R] [CommRing S] [CommMonoid N]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S] (β : N →* S) (T : Submonoid N)
+
+/-- The map `S ⊗[R] Ω¹_{R/k} → ω¹_{(S, N)/k}`, `s ⊗ d r ↦ s • d r`, from the differentials of the
+base ring to the logarithmic differentials. -/
+def mapBaseChange : S ⊗[R] Ω[R⁄k] →ₗ[S] LogKaehlerDifferential k β T :=
+  ofKaehlerDifferential k β T ∘ₗ KaehlerDifferential.mapBaseChange k R S
+
+/-- The map `ω¹_{(S, N)/k} → ω¹_{(S, N)/R}`, `d s ↦ d s`, `dlog n ↦ dlog n`, attached to a change of
+the base ring `k → R`. -/
+def changeBase : LogKaehlerDifferential k β T →ₗ[S] LogKaehlerDifferential R β T :=
+  map k R (.id N) (fun _ ↦ by simp) T.comap_id.ge
+
+variable {k R β T}
+
+@[simp]
+theorem changeBase_D (s : S) : changeBase k R β T (D k β T s) = D R β T s :=
+  map_D ..
+
+@[simp]
+theorem changeBase_dlog (n : Additive N) :
+    changeBase k R β T (dlog k β T n) = dlog R β T n :=
+  map_dlog ..
+
+@[simp]
+theorem changeBase_ofKaehlerDifferential (ω : Ω[S⁄k]) :
+    changeBase k R β T (ofKaehlerDifferential k β T ω) =
+      ofKaehlerDifferential R β T (KaehlerDifferential.map k R S S ω) :=
+  map_ofKaehlerDifferential ..
+
+/-- Every logarithmic differential over `R` comes from one over `k`. -/
+theorem changeBase_surjective : Function.Surjective (changeBase k R β T) := by
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← span_range_D_union_range_dlog, Submodule.span_le]
+  rintro _ (⟨s, rfl⟩ | ⟨n, rfl⟩)
+  · exact ⟨_, changeBase_D s⟩
+  · exact ⟨_, changeBase_dlog n⟩
+
+@[simp]
+theorem mapBaseChange_tmul (s : S) (ω : Ω[R⁄k]) :
+    mapBaseChange k R β T (s ⊗ₜ ω) =
+      s • ofKaehlerDifferential k β T (KaehlerDifferential.map k k R S ω) := by
+  simp [mapBaseChange]
+
+/-- Modulo the image of `S ⊗[R] Ω¹_{R/k}`, the universal logarithmic derivation over `k` is a
+logarithmic derivation over `R`. -/
+private def quotientLogDerivation :
+    LogDerivation R β T (LogKaehlerDifferential k β T ⧸ LinearMap.range (mapBaseChange k R β T)) :=
+  let q := (LinearMap.range (mapBaseChange k R β T)).mkQ
+  have hq (r : R) : q (D k β T (algebraMap R S r)) = 0 :=
+    (Submodule.Quotient.mk_eq_zero _).2 ⟨1 ⊗ₜ KaehlerDifferential.D k R r, by simp⟩
+  { toDerivation := Derivation.mk'
+      { toFun s := q (D k β T s)
+        map_add' := by simp
+        map_smul' r s := by simp [Algebra.smul_def, hq, Derivation.leibniz] } (by simp)
+    dlog := q.toAddMonoidHom.comp (dlog k β T)
+    apply_eq_smul_dlog n := by simp [D_apply_eq_smul_dlog]
+    dlog_of_mem ht := by simp [dlog_of_mem k β T ht] }
+
+/-- **The first fundamental exact sequence for logarithmic differentials.** For ring homomorphisms
+`k → R → S`, the kernel of `ω¹_{(S, N)/k} → ω¹_{(S, N)/R}` is the image of `S ⊗[R] Ω¹_{R/k}`. -/
+theorem exact_mapBaseChange_changeBase :
+    Function.Exact (mapBaseChange k R β T) (changeBase k R β T) := by
+  refine LinearMap.exact_iff.2 (le_antisymm (fun ω hω ↦ ?_) ?_)
+  · have h : quotientLogDerivation.liftLogKaehlerDifferential ∘ₗ changeBase k R β T =
+        (LinearMap.range (mapBaseChange k R β T)).mkQ :=
+      linearMap_ext (fun s ↦ by simp [quotientLogDerivation])
+        fun n ↦ by simp [quotientLogDerivation]
+    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, ← h, LinearMap.comp_apply,
+      LinearMap.mem_ker.1 hω, map_zero]
+  · rw [LinearMap.range_le_ker_iff]
+    ext r
+    simp
+
+end BaseChange
 
 end LogKaehlerDifferential
 

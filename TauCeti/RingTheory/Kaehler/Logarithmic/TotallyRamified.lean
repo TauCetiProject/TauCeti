@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.Kaehler.Logarithmic.DiscreteValuationRing
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 import TauCeti.RingTheory.Kaehler.Basic
 import TauCeti.RingTheory.Kaehler.DiscreteValuationRing
@@ -34,7 +35,7 @@ extension of the maximal ideal of `R`. It follows from the bound on the annihila
 `TauCeti.RingTheory.Kaehler.DiscreteValuationRing`.
 
 The case `R = W(k)` of the ring of Witt vectors of a field is in
-`TauCeti.RingTheory.WittVector.LogKaehlerDifferential`.
+`TauCeti.RingTheory.WittVector.LogKaehlerDifferential.Basic`.
 
 ## Main definitions
 
@@ -53,6 +54,9 @@ The case `R = W(k)` of the ring of Witt vectors of a field is in
   extension of the maximal ideal of `R`, for any local ring `R`.
 * `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_eq_span_iff`: it is `ϖ A`
   exactly when `e` is a unit in `A`.
+* `TauCeti.IsDiscreteValuationRing.torsionBy_logKaehlerDifferential`,
+  `TauCeti.IsDiscreteValuationRing.torsionOf_dlog_algebraMap`: the `ϖ`-torsion of `ω¹` is generated
+  by `dlog ϖ`, whose annihilator is `ϖ A` when the extension is separable.
 
 ## References
 
@@ -173,6 +177,82 @@ theorem annihilator_logKaehlerDifferential_eq_span_iff {ϖ : R} (hϖ : Irreducib
     (b := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩) hπ,
     Ideal.span_singleton_eq_span_singleton]
   exact associated_mul_aeval_derivative_minpoly_iff hres hπ hϖ
+
+section BaseUniformizer
+
+variable {ϖ : R} (hϖ : Irreducible ϖ) {c : nonZeroDivisors A} (hc : (c : A) = algebraMap R A ϖ)
+include hϖ hc
+
+/-- Write `π ^ e = v ϖ` with `v` a unit. Comparing logarithmic differentials, `dlog ϖ` is, up to a
+unit, the multiple `s • dlog π` with `π φ'(π) = ϖ s`. -/
+private theorem exists_isUnit_smul_dlog_eq {b : nonZeroDivisors A} (hb : Irreducible (b : A)) :
+    ∃ u s : A, IsUnit u ∧
+      (b : A) * aeval (b : A) (derivative (minpoly R (b : A))) = algebraMap R A ϖ * s ∧
+      u • dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul c) =
+        s • dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul b) := by
+  obtain ⟨θ, -, -, -, hu, hpow, h⟩ := exists_minpoly_eq_X_pow_add_C_mul hres hb hϖ
+  refine ⟨-aeval (b : A) θ, _, hu.neg, h, ?_⟩
+  obtain ⟨v, hvθ⟩ : ∃ v : nonZeroDivisors A, (v : A) = -aeval (b : A) θ :=
+    ⟨⟨_, hu.neg.mem_nonZeroDivisors⟩, rfl⟩
+  have hbc : b ^ (maximalIdeal A).ramificationIdx R = c * v :=
+    Subtype.ext (by simp [hvθ, hpow, hc])
+  have hlog := congrArg (fun x ↦ dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul x)) hbc
+  simp only [ofMul_pow, ofMul_mul, map_nsmul, map_add] at hlog
+  have hv := D_apply_eq_smul_dlog R (nonZeroDivisors A).subtype ⊥ v
+  have hb' := D_apply_eq_smul_dlog R (nonZeroDivisors A).subtype ⊥ b
+  simp only [Submonoid.coe_subtype] at hv hb'
+  -- `d (θ π) = θ' π • d π`, so `v • dlog v = -(θ' π * π) • dlog π` for `v = -θ π`
+  have hθ : (v : A) • dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul v) =
+      -((aeval (b : A) (derivative θ) * b) •
+        dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul b)) := by
+    rw [← hv, mul_smul, ← hb']
+    simp [hvθ, Derivation.map_aeval]
+  rw [← sub_eq_iff_eq_add] at hlog
+  rw [← hlog, smul_sub, ← Nat.cast_smul_eq_nsmul A, ← hvθ, hθ, hvθ]
+  module
+
+/-- **The `ϖ`-torsion of the logarithmic differentials.** Let `A` be finite over `R` with the
+residue field of `R`, and let `ϖ` be a uniformizer of `R`. Then the logarithmic differentials of `A`
+over `R` killed by `ϖ` are the multiples of `dlog ϖ`. -/
+theorem torsionBy_logKaehlerDifferential :
+    Submodule.torsionBy A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥)
+      (algebraMap R A ϖ) =
+      Submodule.span A {dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul c)} := by
+  have : FaithfulSMul R A := faithfulSMul_of_isIntegral
+  have hϖA : algebraMap R A ϖ ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R A).not.mpr hϖ.ne_zero
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
+  let b : nonZeroDivisors A := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩
+  obtain ⟨u, s, -, hs, h⟩ := exists_isUnit_smul_dlog_eq hres hϖ hc (b := b) hπ
+  refine le_antisymm (fun ω hω ↦ ?_) ?_
+  · obtain ⟨a, rfl⟩ := (logKaehlerDifferentialEquiv hres (b := b) hπ).symm.surjective ω
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+    rw [Submodule.mem_torsionBy_iff, ← map_smul, LinearEquiv.map_eq_zero_iff,
+      Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq_zero_iff_dvd,
+      hs, mul_dvd_mul_iff_left hϖA] at hω
+    obtain ⟨t, rfl⟩ := hω
+    rw [logKaehlerDifferentialEquiv_symm_mk, mul_comm, mul_smul, ← h, smul_smul]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  · rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_torsionBy_iff]
+    simpa [hc] using (D_apply_eq_smul_dlog R (nonZeroDivisors A).subtype ⊥ c).symm
+
+/-- Let `A` be finite over `R` with the residue field of `R`, and let `ϖ` be a uniformizer of `R`.
+If the logarithmic differentials of `A` over `R` have a nonzero annihilator, that is, if the
+extension of fraction fields is separable, then the annihilator of `dlog ϖ` is `ϖ A`. -/
+theorem torsionOf_dlog_algebraMap
+    (hA : Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) ≠ ⊥) :
+    Ideal.torsionOf A _ (dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul c)) =
+      Ideal.span {algebraMap R A ϖ} := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
+  let b : nonZeroDivisors A := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩
+  obtain ⟨u, s, hu, hs, h⟩ := exists_isUnit_smul_dlog_eq hres hϖ hc (b := b) hπ
+  rw [annihilator_logKaehlerDifferential hres (b := b) hπ, hs, Ne, Ideal.span_singleton_eq_bot,
+    mul_eq_zero, not_or] at hA
+  ext a
+  rw [Ideal.mem_torsionOf_iff, ← hu.smul_eq_zero, smul_comm, h, smul_smul,
+    ← logKaehlerDifferentialEquiv_symm_mk hres (b := b) hπ, LinearEquiv.map_eq_zero_iff,
+    Ideal.Quotient.eq_zero_iff_dvd, hs, mul_dvd_mul_iff_right hA.2, Ideal.mem_span_singleton]
+
+end BaseUniformizer
 
 end Finite
 
