@@ -26,9 +26,9 @@ connected geometric fibres, and these two properties pass from `G` to `Z(ψ)`. T
 reductive group scheme over `R` if `G` is smooth with connected geometric fibres. There is no
 restriction on the characteristics of the residue fields of `R`.
 
-Let `G` be smooth over a field `k`. Then the `k`-unipotent radical of the dynamic parabolic `P(ψ)`
-is the dynamic unipotent subgroup `U(ψ)`, and `Z(ψ)` is a complement of `U(ψ)` in `P(ψ)`. Here `G`
-need not be connected.
+Over a field `k`, suppose that the dynamic unipotent subgroup `U(ψ)` is smooth. This holds if `G` is
+smooth. Then `U(ψ)` is the `k`-unipotent radical of the dynamic parabolic `P(ψ)`, and `Z(ψ)` is a
+complement of `U(ψ)` in `P(ψ)`. Here `G` need not be connected.
 
 ## Main results
 
@@ -39,9 +39,9 @@ In the namespace `TauCeti.SplitMaximalTorus.RootGroups`:
 * `unipotentRadicalDefiningIdeal_quotient_leviDefiningHopfIdeal_eq_augmentation`:
   over a field, `Z(ψ)` has trivial unipotent radical.
 * `unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal`:
-  over a field, the unipotent radical of `P(ψ)` is `U(ψ)`.
+  over a field, the unipotent radical of `P(ψ)` is `U(ψ)` if `U(ψ)` is smooth.
 * `isComplement_unipotentRadicalDefiningIdeal_leviDefiningHopfIdeal_map_parabolic`:
-  over a field, `Z(ψ)` is a complement of the unipotent radical of `P(ψ)`.
+  over a field, `Z(ψ)` is a complement of the unipotent radical of `P(ψ)` if `U(ψ)` is smooth.
 
 ## References
 
@@ -112,10 +112,10 @@ theorem unipotentRadicalDefiningIdeal_quotient_leviDefiningHopfIdeal_eq_augmenta
   (D.levi ψ _ fun _ ↦ Iff.rfl).unipotentRadicalDefiningIdeal_eq_augmentation
 
 /-- **The unipotent radical of the dynamic parabolic `P(ψ)`** is the dynamic unipotent subgroup
-`U(ψ)`, for a cocharacter `ψ` of a split maximal torus with root groups in a smooth group over any
-field, if the roots with `⟨α_i, ψ⟩ = 0` form a reduced root datum. -/
+`U(ψ)`, for a cocharacter `ψ` of a split maximal torus with root groups over any field, if `U(ψ)` is
+smooth, for example because `G` is, and the roots with `⟨α_i, ψ⟩ = 0` form a reduced root datum. -/
 theorem unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal
-    [Algebra.Smooth k H] :
+    [Algebra.Smooth k (H ⧸ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)] :
     FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal (FiniteTypeCommHopfAlgCat.quotient
         (FiniteTypeCommHopfAlgCat.of k H)
         (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))) =
@@ -127,11 +127,11 @@ theorem unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal
       (D.unipotentRadicalDefiningIdeal_quotient_leviDefiningHopfIdeal_eq_augmentation ψ)
 
 /-- **The Levi decomposition of the dynamic parabolic `P(ψ)`**, for a cocharacter `ψ` of a split
-maximal torus with root groups in a smooth group over any field. If the roots with `⟨α_i, ψ⟩ = 0`
-form a reduced root datum, then the centralizer `Z(ψ)` is a complement of the unipotent radical of
-`P(ψ)`. -/
+maximal torus with root groups over any field. If `U(ψ)` is smooth, for example because `G` is, and
+the roots with `⟨α_i, ψ⟩ = 0` form a reduced root datum, then the centralizer `Z(ψ)` is a complement
+of the unipotent radical of `P(ψ)`. -/
 theorem isComplement_unipotentRadicalDefiningIdeal_leviDefiningHopfIdeal_map_parabolic
-    [Algebra.Smooth k H] :
+    [Algebra.Smooth k (H ⧸ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)] :
     (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal (FiniteTypeCommHopfAlgCat.quotient
         (FiniteTypeCommHopfAlgCat.of k H)
         (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)))).IsComplement
