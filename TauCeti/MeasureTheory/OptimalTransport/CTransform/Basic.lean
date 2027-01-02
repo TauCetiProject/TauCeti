@@ -11,7 +11,7 @@ public import Mathlib.Order.GaloisConnection.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Data.EReal.Operations
 public import TauCeti.Topology.Instances.EReal.Affine
-import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
+import TauCeti.Topology.MetricSpace.Equicontinuity
 import TauCeti.Data.Real.Supremum
 
 /-!
@@ -28,8 +28,9 @@ the compact attainment and lower-semicontinuity interface in
 `TauCeti.MeasureTheory.OptimalTransport.CTransform.Compact`, and the transform for an extended
 cost in `TauCeti.MeasureTheory.OptimalTransport.CTransform.Extended`. The elementary
 upper-semicontinuity result for infimal transforms, the Borel measurability it gives with no
-hypothesis on the opposite factor, and continuity results for real-valued transforms are
-included here.
+hypothesis on the opposite factor, and the uniform continuity of real conjugate potentials are
+included here. Continuity of the real infimal transform of an arbitrary real potential is a
+topological fact, `UniformEquicontinuous.uniformContinuous_iInf_sub` and `Continuous.iInf_sub`.
 
 Even for a finite real cost and a finite real potential the infimum defining the transform can
 be `-∞`, so the transform must have an extended-real codomain; and once the codomain is
@@ -45,7 +46,7 @@ extended-cost transform needs its own conventions; `TauCeti.cTransformExtended` 
 subtraction by additive residuation.
 
 Apart from the upper-semicontinuity, Borel measurability and closed-section results, and the
-continuity results for real-valued transforms, the two factors are bare types and the results are
+regularity of real conjugate potentials, the two factors are bare types and the results are
 order-theoretic identities about the transform. They are the algebraic and topological halves of
 the Kantorovich dual problem, to be combined with the integrability conditions that make the two
 marginal integrals of a dual pair meaningful.
@@ -73,10 +74,7 @@ marginal integrals of a dual pair meaningful.
 * `TauCeti.isCConcave_iff` — `c`-concavity is exactly being fixed by the double transform;
 * `TauCeti.upperSemicontinuous_cTransform` — an infimal transform of upper-semicontinuous
   sections is upper semicontinuous, and `TauCeti.measurable_cTransform_of_upperSemicontinuous` —
-  it is then Borel measurable, while `UniformEquicontinuous.iInf_sub` shows that a
-  real-valued infimal transform is uniformly continuous when the target-variable sections of the
-  cost are uniformly equicontinuous, and `Continuous.iInf_sub` that it is continuous when
-  the cost is continuous and the source is compact;
+  it is then Borel measurable;
 * `TauCeti.cTransform_add_const` — the transform turns an additive real constant into its
   negative, which is the normalisation freedom of the dual problem, and
   `TauCeti.cTransform_add_add`, `TauCeti.cSuperdifferential_add_add`,
@@ -343,41 +341,6 @@ theorem cTransformSymm_coe [Nonempty Y] (c : X × Y → ℝ) (ψ : Y → ℝ) (x
   simpa only [cTransformSymm_eq_cTransform] using
     cTransform_coe (fun p : Y × X ↦ c (p.2, p.1)) ψ x hbdd
 
-/-- The infimal `c`-transform of a real potential is uniformly continuous when the target-variable
-sections of the cost are uniformly equicontinuous.
-
-The infima are taken in `ℝ`, where an unbounded infimum takes the junk value `0`. The infima at two
-points where the sections are uniformly close are both bounded or both unbounded. -/
-theorem _root_.UniformEquicontinuous.iInf_sub [UniformSpace Y]
-    {c : X × Y → ℝ} {φ : X → ℝ} (hc : UniformEquicontinuous fun x y ↦ c (x, y)) :
-    UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
-  refine Metric.uniformity_basis_dist.tendsto_right_iff.2 fun ε hε ↦ ?_
-  filter_upwards [hc _ (Metric.dist_mem_uniformity (half_pos hε))] with p hp
-  rw [Real.dist_eq]
-  refine (Real.abs_iInf_sub_iInf_le_of_abs_le (half_pos hε).le fun x ↦ ?_).trans_lt
-    (half_lt_self hε)
-  rw [sub_sub_sub_cancel_right, ← Real.dist_eq]
-  exact (hp x).le
-
-/-- The infimal `c`-transform of a real potential is uniformly continuous when the cost is. -/
-theorem _root_.UniformContinuous.iInf_sub [UniformSpace X]
-    [UniformSpace Y] {c : X × Y → ℝ} {φ : X → ℝ} (hc : UniformContinuous c) :
-    UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) :=
-  UniformEquicontinuous.iInf_sub hc.uniformEquicontinuous_curry
-
-/-- The infimal `c`-transform of a real potential is continuous when the cost is continuous and the
-source is compact. -/
-theorem _root_.Continuous.iInf_sub [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y]
-    {c : X × Y → ℝ} {φ : X → ℝ} (hc : Continuous c) :
-    Continuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
-  -- The transform is uniformly continuous in the section `c (·, y)`, an element of `C(X, ℝ)`.
-  have h : UniformEquicontinuous fun (x : X) (f : C(X, ℝ)) ↦ f x :=
-    fun _ hU ↦ ContinuousMap.hasBasis_compactConvergenceUniformity_of_compact.mem_of_mem hU
-  have h' := (UniformEquicontinuous.iInf_sub (φ := φ) (c := fun z : X × C(X, ℝ) ↦ z.2 z.1)
-    h).continuous.comp' (ContinuousMap.curry ⟨fun z : Y × X ↦ c (z.2, z.1), by fun_prop⟩).continuous
-  simp only [ContinuousMap.curry_apply, ContinuousMap.coe_mk] at h'
-  exact h'
-
 /-- **Regularity of conjugate potentials.** Let `c` be a bounded uniformly continuous cost on a
 product of uniform spaces, and let `φ`, `ψ` be real potentials each of which is the real infimal
 transform of the other: `φ x = ⨅ y, (c (x, y) - ψ y)` and `ψ y = ⨅ x, (c (x, y) - φ x)`. Then both
@@ -403,14 +366,10 @@ theorem _root_.UniformContinuous.exists_boundedContinuousFunction_of_eq_iInf_sub
     exact (hc.comp uniformContinuous_swap).iInf_sub
   have hφd (x x' : X) : dist (φ x) (φ x') ≤ |M - m| := by
     rw [Real.dist_eq, hφ x, hφ x']
-    refine Real.abs_iInf_sub_iInf_le_of_abs_le (abs_nonneg _) fun y ↦ ?_
-    rw [sub_sub_sub_cancel_right]
-    exact hosc _ _
+    exact Real.abs_iInf_sub_sub_iInf_sub_le_of_abs_le (abs_nonneg _) (fun y ↦ hosc _ _) ψ
   have hψd (y y' : Y) : dist (ψ y) (ψ y') ≤ |M - m| := by
     rw [Real.dist_eq, hψ y, hψ y']
-    refine Real.abs_iInf_sub_iInf_le_of_abs_le (abs_nonneg _) fun x ↦ ?_
-    rw [sub_sub_sub_cancel_right]
-    exact hosc _ _
+    exact Real.abs_iInf_sub_sub_iInf_sub_le_of_abs_le (abs_nonneg _) (fun x ↦ hosc _ _) φ
   exact ⟨.mkOfBound ⟨φ, hφu.continuous⟩ _ hφd, .mkOfBound ⟨ψ, hψu.continuous⟩ _ hψd,
     by rw [BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk],
     by rw [BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk], hφu, hψu⟩
