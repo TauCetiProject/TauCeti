@@ -574,6 +574,17 @@ theorem LinearMap.map_mem_of_mem_baseChange {R S T M N : Type*} [CommSemiring R]
     Submodule.mem_comap]
   exact h x hx
 
+/-- A bilinear map `f` on `S ⊗[R] M` and `S ⊗[R] N` sends the base changes of submodules `p` and
+`p'` into a submodule `q` if `f (1 ⊗ₜ x) (1 ⊗ₜ y) ∈ q` for all `x ∈ p` and `y ∈ p'`. -/
+theorem LinearMap.map₂_mem_of_mem_baseChange {R S M N P : Type*} [CommSemiring R]
+    [CommSemiring S] [Algebra R S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module S P] (f : S ⊗[R] M →ₗ[S] S ⊗[R] N →ₗ[S] P) {p : Submodule R M}
+    {p' : Submodule R N} {q : Submodule S P} (h : ∀ x ∈ p, ∀ y ∈ p', f (1 ⊗ₜ x) (1 ⊗ₜ y) ∈ q)
+    {z : S ⊗[R] M} (hz : z ∈ p.baseChange S) {w : S ⊗[R] N} (hw : w ∈ p'.baseChange S) :
+    f z w ∈ q :=
+  LinearMap.map_mem_of_mem_baseChange (f z) (fun y hy ↦
+    LinearMap.map_mem_of_mem_baseChange (f.flip (1 ⊗ₜ y)) (fun x hx ↦ h x hx y hy) hz) hw
+
 /-- If `e : R ⊗[R] M → M'` sends `1 ⊗ x` to `f x`, it carries the base change of a submodule along
 the identity of `R` onto its image under `f`. -/
 theorem Submodule.map_baseChange_self {R M M' : Type*} [CommSemiring R] [AddCommMonoid M]

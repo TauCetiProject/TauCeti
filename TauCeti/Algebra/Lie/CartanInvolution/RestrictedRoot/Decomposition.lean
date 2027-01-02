@@ -42,6 +42,9 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   of an abelian subspace whose elements have diagonalizable `ad` span the Lie algebra.
 * `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: if the restricted root spaces span the
   Lie algebra, a subspace stable under `ad 𝔞` is the sum of its intersections with them.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_disjoint_restrictedRootSpace_zero`: if such a
+  subspace meets the centralizer of `𝔞` trivially, it is orthogonal to that centralizer for every
+  invariant bilinear form.
 * `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top`: the restricted root spaces of an
   abelian subspace of `𝔭` span `𝔤₀`;
   `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP` is the form
@@ -145,6 +148,25 @@ theorem Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top {K L : Type*} [Fie
   have h := inf_iSup_iInf_eigenspace (f := fun H : 𝔞 ↦ ad K L H) p
     (fun H x hx ↦ hp H H.property x hx) (fun (μ : Dual K 𝔞) H ↦ μ H)
   rw [← h, hspan, inf_top_eq]
+
+/-- **The centralizer of `𝔞` is orthogonal to a stable subspace without zero weight.** If the
+restricted root spaces of `𝔞` span the Lie algebra and the subspace `p` is stable under `ad 𝔞` and
+meets the centralizer `𝔤_0` of `𝔞` trivially, then `𝔤_0` is orthogonal to `p` for every invariant
+bilinear form. -/
+theorem LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_disjoint_restrictedRootSpace_zero
+    {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {𝔞 p : Submodule K L}
+    (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (hp : ∀ H ∈ 𝔞, ∀ x ∈ p, ⁅H, x⁆ ∈ p)
+    (h0 : Disjoint (𝔞.restrictedRootSpace 0) p)
+    {B : LinearMap.BilinForm K L} (hB : B.lieInvariant L) {x y : L}
+    (hx : x ∈ 𝔞.restrictedRootSpace 0) (hy : y ∈ p) : B x y = 0 := by
+  rw [← Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top hspan p hp] at hy
+  induction hy using Submodule.iSup_induction' with
+  | zero => exact map_zero _
+  | add _ _ _ _ hy hz => rw [map_add, hy, hz, add_zero]
+  | mem μ z hz =>
+    obtain rfl | hμ := eq_or_ne μ 0
+    · rw [Submodule.disjoint_def.1 h0 z hz.2 hz.1, map_zero]
+    · exact hB.apply_eq_zero_of_mem_restrictedRootSpace hx hz.2 (by rwa [zero_add])
 
 namespace LieEquiv.IsReductiveCartanInvolution
 

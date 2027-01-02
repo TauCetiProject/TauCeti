@@ -52,7 +52,8 @@ theorem it is enough that each element of `I` acts nilpotently.
 
 A representation with a nonzero trace form has a finite basis, because on a module with no finite
 basis every trace vanishes. This is what makes a Lie algebra with nondegenerate Killing form finite
-and free over the base ring.
+and free over the base ring. Over a Noetherian ring, a Lie algebra with a nondegenerate trace form
+is finite, because it acts faithfully on that representation.
 
 If two elements of `L` act diagonally in a common basis, their trace form is the sum of the products
 of the eigenvalues. For the Killing form this is the sum over a basis of weight vectors.
@@ -75,6 +76,8 @@ subalgebra `T` acts on `T` by the adjoint action, and `x ↦ tr (ad x | T)` is a
   a common basis is the sum of the products of the eigenvalues.
 * `TauCeti.exists_basis_of_traceForm_ne_zero`: a representation with a nonzero trace form has a
   finite basis.
+* `TauCeti.finite_of_nondegenerate_traceForm`: over a Noetherian ring, a Lie algebra with a
+  nondegenerate trace form is a finite module.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_eq_zero`: elements bracketing to zero, one of
   them acting nilpotently, are orthogonal for the trace form.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero`: in characteristic zero, the same
@@ -142,6 +145,23 @@ theorem exists_basis_of_traceForm_ne_zero {R L M : Type*} [CommRing R] [LieRing 
   by_contra hb
   exact h <| LinearMap.ext₂ fun x y ↦ by
     simp [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_exists_basis hb]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- Over a Noetherian ring, a Lie algebra with a representation whose trace form is nondegenerate is
+a finite module. -/
+theorem finite_of_nondegenerate_traceForm {R L M : Type*} [CommRing R] [IsNoetherianRing R]
+    [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+    (h : (traceForm R L M).Nondegenerate) : Module.Finite R L := by
+  cases subsingleton_or_nontrivial L
+  · infer_instance
+  obtain ⟨s, ⟨b⟩⟩ := exists_basis_of_traceForm_ne_zero h.ne_zero
+  have := Module.Finite.of_basis b
+  have := Module.Free.of_basis b
+  -- The Lie algebra acts faithfully.
+  refine .of_injective (toEnd R L M).toLinearMap <|
+    (injective_iff_map_eq_zero _).2 fun y hy ↦ h.1 y fun z ↦ ?_
+  rw [LieHom.coe_toLinearMap] at hy
+  rw [traceForm_apply_apply, hy, LinearMap.zero_comp, map_zero]
 
 /-- If the actions of `x` and `y` on a representation are both diagonal in a basis `b`, with
 eigenvalues `β k` and `γ k`, then the trace form of `x` and `y` is `∑ k, β k * γ k`. -/

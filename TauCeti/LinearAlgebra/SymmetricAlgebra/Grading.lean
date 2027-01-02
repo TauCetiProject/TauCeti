@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The grading of a symmetric algebra
@@ -34,6 +36,8 @@ a maximal ideal over a field.
   augmentation.
 * `irrelevant_eq_span_ι`: over a ring the images of any spanning family generate the
   irrelevant ideal.
+* `exists_forall_mem_of_forall_ι_mem_radical`: for a finite module, an ideal whose radical
+  contains all generators contains every homogeneous element of large degree.
 * `isRadical_toIdeal_irrelevant`: over a reduced base, the irrelevant ideal is radical.
 * `isPrime_toIdeal_irrelevant` and `isMaximal_toIdeal_irrelevant`: over a domain, respectively a
   field, the irrelevant ideal is prime, respectively maximal.
@@ -108,6 +112,26 @@ theorem irrelevant_eq_span_ι {S N κ : Type*}
     simpa only [q, η, AlgHom.comp_apply, ha', map_zero] using DFunLike.congr_fun hq a
   · rintro _ ⟨i, rfl⟩
     exact RingHom.mem_ker.mpr (_root_.SymmetricAlgebra.algebraMapInv_ι (v i))
+
+variable {R M} in
+/-- If every generator of the symmetric algebra of a finite module is nilpotent modulo an ideal,
+then the ideal contains all homogeneous elements of large degree. -/
+theorem exists_forall_mem_of_forall_ι_mem_radical [Module.Finite R M]
+    {I : Ideal (SymmetricAlgebra R M)}
+    (hI : ∀ x : M, _root_.SymmetricAlgebra.ι R M x ∈ I.radical) :
+    ∃ d, ∀ j, d ≤ j → ∀ p ∈ homogeneousSubmodule R M j, p ∈ I := by
+  obtain ⟨n, b, hb⟩ := Module.Finite.exists_fin (R := R) (M := M)
+  let J := Ideal.span (Set.range (_root_.SymmetricAlgebra.ι R M ∘ b))
+  obtain ⟨d, hd⟩ := Ideal.exists_pow_le_of_le_radical_of_fg (I := J) (J := I)
+    (Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ hI (b i)))
+    (Submodule.fg_span (Set.finite_range _))
+  refine ⟨d, fun j hj p hp ↦ hd (Ideal.pow_le_pow_right hj ?_)⟩
+  rw [homogeneousSubmodule_eq_span_of_span R M b hb] at hp
+  refine (Submodule.span_le (p := (J ^ j).restrictScalars R)).2 ?_ hp
+  rintro _ ⟨l, rfl, rfl⟩
+  simpa using Ideal.list_prod_mem_pow (I := J)
+    (l := l.map fun i ↦ _root_.SymmetricAlgebra.ι R M (b i))
+    (List.forall_mem_map.2 fun i _ ↦ Ideal.subset_span ⟨i, rfl⟩)
 
 variable {R M} in
 /-- An element is in the irrelevant ideal exactly when its augmentation is zero. -/
