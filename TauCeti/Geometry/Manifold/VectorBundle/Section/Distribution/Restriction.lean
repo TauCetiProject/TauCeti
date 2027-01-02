@@ -19,7 +19,8 @@ pullback of the ambient dual densities (`TauCeti.BundleTest.openDensityHomCLE`, 
 transport `TauCeti.BundleTest.mapCLE` of `TauCeti.DensityBundle.openHomEquiv`). Followed by native
 extension by zero this gives `TauCeti.BundleDistribution.testExtensionCLM`, and its
 compact-convergence transpose is restriction of native bundle distributions,
-`TauCeti.BundleDistribution.restrictCLM`.
+`TauCeti.BundleDistribution.restrictCLM`. The distributional sections may take values in any real
+topological vector space, for instance in `ℂ`.
 
 Restriction is compatible with point masses, smooth multipliers, nested opens
 (`TauCeti.BundleDistribution.restrictCLM_nested`, through the comparison
@@ -218,6 +219,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {A : Type} [AddCommGroup A] [Module ℝ A] [TopologicalSpace A] [IsTopologicalAddGroup A]
+  [ContinuousConstSMul ℝ A]
 
 /-- Extend intrinsic dual-density tests by zero after the native tangent-density comparison. -/
 def testExtensionCLM :
@@ -260,34 +263,44 @@ theorem testExtensionCLM_apply_of_notMem
 /-- Restriction of native bundle distributions, obtained by compact-convergence transpose
 of intrinsic dual-density test extension. -/
 def restrictCLM :
-    TauCeti.BundleDistribution I M F V →L[ℝ]
-      TauCeti.BundleDistribution I U F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) :=
+    TauCeti.BundleDistribution I M F V A →L[ℝ]
+      TauCeti.BundleDistribution I U F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) A :=
   ((openDensityHomCLE (I := I) (F := F) (V := V)
-    (U := U)).toContinuousLinearMap.precompCompactConvergenceCLM ℝ).comp
+    (U := U)).toContinuousLinearMap.precompCompactConvergenceCLM A).comp
       (restrictDualCLM (I := I) (F := F →L[ℝ] ℝ)
-        (V := ambientHomBundle (I := I) (V := V)) (W := ℝ) (U := U))
+        (V := ambientHomBundle (I := I) (V := V)) (W := A) (U := U))
 
 /-- Restriction is dual restriction precomposed with the intrinsic density comparison. -/
-theorem restrictCLM_apply_eq_restrictDualCLM (T : TauCeti.BundleDistribution I M F V)
+theorem restrictCLM_apply_eq_restrictDualCLM (T : TauCeti.BundleDistribution I M F V A)
     (s : TauCeti.BundleTest I (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U))) :
     restrictCLM (I := I) (F := F) (V := V) T s =
       restrictDualCLM (I := I) (F := F →L[ℝ] ℝ) (V := ambientHomBundle (I := I) (V := V))
-        (W := ℝ) (U := U) T (openDensityHomCLE (I := I) (F := F) (V := V) s) :=
+        (W := A) (U := U) T (openDensityHomCLE (I := I) (F := F) (V := V) s) :=
   ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _
 
 /-- Restriction pairs with an intrinsic test by pairing with its ambient extension. -/
 @[simp]
-theorem restrictCLM_apply (T : TauCeti.BundleDistribution I M F V)
+theorem restrictCLM_apply (T : TauCeti.BundleDistribution I M F V A)
     (s : TauCeti.BundleTest I (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U))) :
     restrictCLM (I := I) (F := F) (V := V) T s =
       T (testExtensionCLM (I := I) (F := F) (V := V) s) :=
   (restrictCLM_apply_eq_restrictDualCLM T s).trans
     ((restrictDualCLM_apply T _).trans (congrArg T (testExtensionCLM_apply s).symm))
 
+/-- Restriction commutes with every scalar multiplication on the values, for instance by complex
+numbers for complex-valued distributional sections. -/
+@[simp]
+theorem restrictCLM_smul {R : Type*} [Monoid R] [DistribMulAction R A] [SMulCommClass ℝ R A]
+    [ContinuousConstSMul R A] (a : R) (T : TauCeti.BundleDistribution I M F V A) :
+    restrictCLM (I := I) (F := F) (V := V) (U := U) (a • T) =
+      a • restrictCLM (I := I) (F := F) (V := V) (U := U) T :=
+  DFunLike.ext _ _ fun s ↦ by
+    rw [restrictCLM_apply, _root_.smul_apply, _root_.smul_apply, restrictCLM_apply]
+
 /-- A point mass inside the open subset restricts by transposing the native density map. -/
 @[simp]
 theorem restrictCLM_delta_of_mem (x : U)
-    (ℓ : ambientHomBundle (I := I) (V := V) (x : M) →L[ℝ] ℝ) :
+    (ℓ : ambientHomBundle (I := I) (V := V) (x : M) →L[ℝ] A) :
     restrictCLM (I := I) (F := F) (V := V) (U := U)
         (TauCeti.BundleTest.delta (I := I) (F := F →L[ℝ] ℝ) (x : M) ℓ) =
       TauCeti.BundleTest.delta (I := I) (F := F →L[ℝ] ℝ)
@@ -301,13 +314,13 @@ theorem restrictCLM_delta_of_mem (x : U)
   -- `Subtype.val *ᵖ ambientHomBundle`, which carries no bundle instances for `rw`, so
   -- `delta_apply` is instantiated on `pullbackAmbientHomBundle` explicitly.
   refine (delta_apply (I := I) (F := F →L[ℝ] ℝ)
-    (V := pullbackAmbientHomBundle (I := I) (V := V) (U := U)) (W := ℝ) x ℓ _).trans ?_
+    (V := pullbackAmbientHomBundle (I := I) (V := V) (U := U)) (W := A) x ℓ _).trans ?_
   exact congrArg ℓ (openDensityHomCLE_apply s x)
 
 /-- A point mass outside the open subset restricts to zero. -/
 @[simp]
 theorem restrictCLM_delta_of_notMem {x : M} (hx : x ∉ U)
-    (ℓ : ambientHomBundle (I := I) (V := V) x →L[ℝ] ℝ) :
+    (ℓ : ambientHomBundle (I := I) (V := V) x →L[ℝ] A) :
     restrictCLM (I := I) (F := F) (V := V) (U := U)
       (TauCeti.BundleTest.delta (I := I) (F := F →L[ℝ] ℝ) x ℓ) = 0 := by
   refine DFunLike.ext _ _ fun s ↦ ?_
@@ -329,7 +342,7 @@ theorem tsupport_testExtensionCLM
   exact openDensityHomCLE_apply_ne_zero_iff s x
 
 /-- Native distribution restriction commutes with smooth real multiplication. -/
-theorem restrictCLM_smulLeftDualCLM (f : C^∞⟮I, M; ℝ⟯) (T : TauCeti.BundleDistribution I M F V) :
+theorem restrictCLM_smulLeftDualCLM (f : C^∞⟮I, M; ℝ⟯) (T : TauCeti.BundleDistribution I M F V A) :
     restrictCLM (I := I) (F := F) (V := V) (U := U)
         (TauCeti.BundleTest.smulLeftDualCLM (I := I) (F := F →L[ℝ] ℝ)
           (V := ambientHomBundle (I := I) (V := V)) f T) =
@@ -649,17 +662,17 @@ def nestedComparisonCLM {D : Opens M} (h : U ≤ D) :
     let cD : C(D, M) := ⟨Subtype.val, continuous_subtypeVal⟩
     let N := Opens.comap cD U
     let cN : C(N, D) := ⟨Subtype.val, continuous_subtypeVal⟩
-    TauCeti.BundleDistribution I U F (cU *ᵖ V) →L[ℝ]
-      TauCeti.BundleDistribution I N F (cN *ᵖ (cD *ᵖ V)) := by
+    TauCeti.BundleDistribution I U F (cU *ᵖ V) A →L[ℝ]
+      TauCeti.BundleDistribution I N F (cN *ᵖ (cD *ᵖ V)) A := by
   intro _ cD N _
   exact (nestedTestCLE (I := I) (F := F) (V := V) h).toContinuousLinearMap
-    |>.precompCompactConvergenceCLM ℝ
+    |>.precompCompactConvergenceCLM A
 
 /-- The nested distribution comparison pairs against the actual double-pullback test map. -/
 @[simp]
 theorem nestedComparisonCLM_apply {D : Opens M} (h : U ≤ D)
     (T : TauCeti.BundleDistribution I U F
-      ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V))
+      ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) A)
     (s : TauCeti.BundleTest I (F →L[ℝ] ℝ)
       (openHomBundle (I := I)
         (V := (⟨Subtype.val, continuous_subtypeVal⟩ : C(D, M)) *ᵖ V)
@@ -671,7 +684,7 @@ theorem nestedComparisonCLM_apply {D : Opens M} (h : U ≤ D)
 /-- Direct intrinsic restriction agrees with successive independently instantiated intrinsic
 restrictions through the actual double-pullback comparison. -/
 theorem restrictCLM_nested {D : Opens M} (h : U ≤ D)
-    (T : TauCeti.BundleDistribution I M F V) :
+    (T : TauCeti.BundleDistribution I M F V A) :
     nestedComparisonCLM (I := I) (F := F) (V := V) h
       (restrictCLM (I := I) (F := F) (V := V) (U := U) T) =
     restrictCLM (I := I) (F := F) (M := D)
@@ -739,48 +752,34 @@ theorem univTestCLE_symm_apply
 /-- Restriction to the universal open subset is a compact-convergence equivalence. -/
 def univCLE :
     let c : C((⊤ : Opens M), M) := ⟨Subtype.val, continuous_subtypeVal⟩
-    TauCeti.BundleDistribution I M F V ≃L[ℝ]
-      TauCeti.BundleDistribution I (⊤ : Opens M) F (c *ᵖ V) := by
-  intro c
-  let e := univTestCLE (I := I) (F := F) (V := V)
-  refine ContinuousLinearEquiv.ofContinuousLinearMap
-    (e.toContinuousLinearMap.precompCompactConvergenceCLM ℝ)
-    (e.symm.toContinuousLinearMap.precompCompactConvergenceCLM ℝ) ?_ ?_
-  · refine ContinuousLinearMap.ext fun T ↦ DFunLike.ext _ _ fun s ↦ ?_
-    rw [ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_coe, e.symm_apply_apply, ContinuousLinearMap.id_apply]
-  · refine ContinuousLinearMap.ext fun T ↦ DFunLike.ext _ _ fun s ↦ ?_
-    rw [ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_coe, e.apply_symm_apply, ContinuousLinearMap.id_apply]
+    TauCeti.BundleDistribution I M F V A ≃L[ℝ]
+      TauCeti.BundleDistribution I (⊤ : Opens M) F (c *ᵖ V) A :=
+  (univTestCLE (I := I) (F := F) (V := V)).symm.compactConvergenceCLMCongr (.refl ℝ A)
 
 /-- Universal-open distribution restriction pairs against the intrinsic test comparison. -/
 @[simp]
-theorem univCLE_apply (T : TauCeti.BundleDistribution I M F V)
+theorem univCLE_apply (T : TauCeti.BundleDistribution I M F V A)
     (s : TauCeti.BundleTest I (F →L[ℝ] ℝ)
       (openHomBundle (I := I) (V := V) (U := ⊤))) :
     univCLE (I := I) (F := F) (V := V) T s =
-      T (univTestCLE (I := I) (F := F) (V := V) s) := by
-  exact ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _
+      T (univTestCLE (I := I) (F := F) (V := V) s) :=
+  ContinuousLinearEquiv.compactConvergenceCLMCongr_apply _ _ T s
 
 /-- The inverse universal-open comparison pairs against the inverse test comparison. -/
 @[simp]
 theorem univCLE_symm_apply
     (T : TauCeti.BundleDistribution I (⊤ : Opens M) F
-      ((⟨Subtype.val, continuous_subtypeVal⟩ : C((⊤ : Opens M), M)) *ᵖ V))
+      ((⟨Subtype.val, continuous_subtypeVal⟩ : C((⊤ : Opens M), M)) *ᵖ V) A)
     (s : TauCeti.BundleTest I (F →L[ℝ] ℝ) (ambientHomBundle (I := I) (V := V))) :
     (univCLE (I := I) (F := F) (V := V)).symm T s =
-      T ((univTestCLE (I := I) (F := F) (V := V)).symm s) := by
-  exact ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _
+      T ((univTestCLE (I := I) (F := F) (V := V)).symm s) :=
+  ContinuousLinearEquiv.compactConvergenceCLMCongr_symm_apply _ _ T s
 
 /-- The universal-open equivalence has the actual intrinsic restriction as its forward map. -/
 @[simp]
 theorem univCLE_toContinuousLinearMap :
     (univCLE (I := I) (F := F) (V := V)).toContinuousLinearMap =
-      restrictCLM (I := I) (F := F) (V := V) (U := ⊤) := by
+      restrictCLM (I := I) (F := F) (V := V) (U := ⊤) (A := A) := by
   apply ContinuousLinearMap.ext
   intro T
   refine DFunLike.ext _ _ fun s ↦ ?_

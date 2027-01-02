@@ -499,11 +499,13 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {A : Type} [AddCommGroup A] [Module ℝ A] [TopologicalSpace A] [IsTopologicalAddGroup A]
   {ι : Type*} {U : ι → Opens M}
 
 /-- **Locality of distributional sections.** Two distributional sections of `V` with the same
 restrictions to every member of an open cover of `M` are equal. -/
-theorem eq_of_forall_restrictCLM_eq (hU : ⨆ i, U i = ⊤) {T T' : BundleDistribution I M F V}
+theorem eq_of_forall_restrictCLM_eq [ContinuousConstSMul ℝ A] (hU : ⨆ i, U i = ⊤)
+    {T T' : BundleDistribution I M F V A}
     (h : ∀ i, restrictCLM (I := I) (F := F) (V := V) (U := U i) T =
       restrictCLM (I := I) (F := F) (V := V) (U := U i) T') :
     T = T' := by
@@ -516,18 +518,20 @@ theorem eq_of_forall_restrictCLM_eq (hU : ⨆ i, U i = ⊤) {T T' : BundleDistri
 
 /-- **Gluing of distributional sections.** Let the open sets `U i` cover `M`. Distributional
 sections `T i` of `V|_{U i}` that agree on dual-density tests of `U i` and of `U j` extending by
-zero to the same test of `M` are the restrictions of a unique distributional section of `V`. -/
-theorem existsUnique_restrictCLM_eq (hU : ⨆ i, U i = ⊤)
+zero to the same test of `M` are the restrictions of a unique distributional section of `V`. The
+values lie in a locally convex space `A`. -/
+theorem existsUnique_restrictCLM_eq [ContinuousSMul ℝ A] [LocallyConvexSpace ℝ A]
+    (hU : ⨆ i, U i = ⊤)
     {T : ∀ i,
-      BundleDistribution I (U i) F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M)) *ᵖ V)}
+      BundleDistribution I (U i) F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M)) *ᵖ V) A}
     (hT : ∀ i j (s : BundleTest I (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U i)))
       (s' : BundleTest I (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U j))),
       testExtensionCLM (I := I) (F := F) (V := V) s = testExtensionCLM s' → T i s = T j s') :
-    ∃! T₀ : BundleDistribution I M F V,
+    ∃! T₀ : BundleDistribution I M F V A,
       ∀ i, restrictCLM (I := I) (F := F) (V := V) (U := U i) T₀ = T i := by
   -- The functionals `T i` read on tests valued in the pulled-back ambient dual densities.
   let T' (i : ι) := (openDensityHomCLE (I := I) (F := F) (V := V)
-    (U := U i)).symm.toContinuousLinearMap.precompCompactConvergenceCLM ℝ (T i)
+    (U := U i)).symm.toContinuousLinearMap.precompCompactConvergenceCLM A (T i)
   have hT' (i : ι) (s) : T' i s = T i ((openDensityHomCLE (I := I) (F := F) (V := V)
       (U := U i)).symm s) :=
     ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _

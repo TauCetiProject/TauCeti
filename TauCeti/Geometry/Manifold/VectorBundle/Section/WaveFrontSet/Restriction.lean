@@ -26,7 +26,8 @@ submersion (`TauCeti.BundleDistribution.restrictCLM_eq_bundlePullback`), and tha
 `WF(T|_U) = WF(T) ∩ T*U`
 
 (`TauCeti.BundleDistribution.waveFrontSet_restrictCLM`), where covectors of `U` are read as
-covectors of `M` through `TauCeti.CotangentBundle.openInclusion`.
+covectors of `M` through `TauCeti.CotangentBundle.openInclusion`. The distributional sections take
+values in a field `𝕜` between `ℝ` and `ℂ`.
 
 For a scalar distribution `T`, the restriction is the pullback `ι^* T`, a functional on the tests of
 the trivial line bundle over `U`. It pairs a test with `T` after extension by zero
@@ -174,42 +175,52 @@ variable [I.Boundaryless] [T2Space M]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-- **The wave front set of a restriction.** A covector of `U` lies in `WF(T|_U)` exactly when,
 viewed on `M`, it lies in `WF(T)`. -/
 @[simp]
-theorem waveFrontSet_restrictCLM [LindelofSpace U] (T : BundleDistribution I M F V) :
+theorem waveFrontSet_restrictCLM (T : BundleDistribution I M F V 𝕜) :
     BundleTest.waveFrontSet I (restrictCLM (I := I) (F := F) (V := V) (U := U) T) =
       CotangentBundle.openInclusion U ⁻¹' BundleTest.waveFrontSet I T := by
-  refine Eq.trans ?_ (BundleTest.waveFrontSet_restrictDualCLM (U := U)
-    (V := DensityBundle.ambientHomBundle (I := I) (V := V)) T)
-  -- The comparison of the dual densities of `U` and of `M` is a smooth bundle isomorphism, so its
-  -- transpose does not change the wave front set.
-  refine Eq.trans ?_ (BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap
-    (I := I) (F₁ := F →L[ℝ] ℝ) (F₂ := F →L[ℝ] ℝ)
-    (V₁ := DensityBundle.openHomBundle (I := I) (V := V) (U := U))
-    (V₂ := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U))
-    (ϕ := fun x ↦ (DensityBundle.openHomEquiv (I := I) (V := V) x).toLinearEquiv.toLinearMap)
-    DensityBundle.contMDiff_openHomEquiv
-    (ψ := fun x ↦ (DensityBundle.openHomEquiv (I := I) (V := V) x).symm.toLinearEquiv.toLinearMap)
-    DensityBundle.contMDiff_openHomEquiv_symm
-    (fun x v ↦ (DensityBundle.openHomEquiv x).apply_symm_apply v) _)
-  refine congrArg _ (DFunLike.ext _ _ fun s ↦ ?_)
-  rw [restrictCLM_apply_eq_restrictDualCLM, BundleTest.localOperatorDualCLM_apply]
-  refine congrArg _ (BundleTest.ext fun x ↦ ?_)
-  rw [BundleTest.openDensityHomCLE_apply, BundleTest.localOperatorCLM_apply]
-  exact (ContMDiffSection.mapLinearMap_apply (𝕜 := ℝ) (I := I)
-    (F := F →L[ℝ] ℝ) (G := F →L[ℝ] ℝ)
-    (V := DensityBundle.openHomBundle (I := I) (V := V) (U := U))
-    (W := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U))
-    (fun x ↦ (DensityBundle.openHomEquiv (I := I) (V := V) x).toLinearEquiv.toLinearMap)
-    DensityBundle.contMDiff_openHomEquiv _ x).symm
+  rw [← BundleTest.waveFrontSet_restrictDualCLM (U := U)
+    (V := DensityBundle.ambientHomBundle (I := I) (V := V)) T]
+  -- `T|_U` is the restriction of the dual of `T`, precomposed with the comparison `ϕ` of the dual
+  -- densities of `U` and of `M`. This comparison is a smooth bundle isomorphism with inverse `ψ`,
+  -- so it does not change the wave front set.
+  let ϕ : ∀ x : U, DensityBundle.openHomBundle (I := I) (V := V) (U := U) x →ₗ[ℝ]
+      DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U) x := fun x ↦
+    (DensityBundle.openHomEquiv (I := I) (V := V) x).toLinearEquiv.toLinearMap
+  let ψ : ∀ x : U, DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U) x →ₗ[ℝ]
+      DensityBundle.openHomBundle (I := I) (V := V) (U := U) x := fun x ↦
+    (DensityBundle.openHomEquiv (I := I) (V := V) x).symm.toLinearEquiv.toLinearMap
+  have hT : restrictCLM (I := I) (F := F) (V := V) (U := U) T =
+      (BundleTest.mapCLM (I := I) (F := F →L[ℝ] ℝ) (G := F →L[ℝ] ℝ)
+        (V := DensityBundle.openHomBundle (I := I) (V := V) (U := U))
+        (W := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U)) ϕ
+        DensityBundle.contMDiff_openHomEquiv).precompCompactConvergenceCLM 𝕜
+        (BundleTest.restrictDualCLM (I := I) (F := F →L[ℝ] ℝ)
+          (V := DensityBundle.ambientHomBundle (I := I) (V := V)) (W := 𝕜) (U := U) T) := by
+    refine DFunLike.ext _ _ fun s ↦ ?_
+    rw [restrictCLM_apply_eq_restrictDualCLM,
+      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+    refine congrArg _ (BundleTest.ext fun x ↦ ?_)
+    rw [BundleTest.openDensityHomCLE_apply, BundleTest.mapCLM_apply]
+    -- `ϕ x` is `openHomEquiv x`, seen as a linear map into the fibre of the pullback bundle, which
+    -- is the fibre of `ambientHomBundle` at `x` only after unfolding `Bundle.Pullback`; this is why
+    -- `LinearEquiv.coe_toLinearMap` and `ContinuousLinearEquiv.coe_toLinearEquiv` do not rewrite.
+    rfl
+  -- As above, `ϕ x` and `ψ x` are `openHomEquiv x` and its inverse up to unfolding the pullback.
+  have hϕψ : ∀ x v, ϕ x (ψ x v) = v := fun x ↦
+    (DensityBundle.openHomEquiv (I := I) (V := V) x).apply_symm_apply
+  rw [hT, BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM _
+    DensityBundle.contMDiff_openHomEquiv_symm hϕψ]
 
 /-- The wave front set of a distributional section lies in `Γ` as soon as, for every member `U i` of
 an open cover, that of its restriction to `U i` lies in the part of `Γ` over `U i`. -/
 theorem waveFrontSet_subset_of_forall_waveFrontSet_restrictCLM_subset {ι : Type*}
-    {U : ι → Opens M} [∀ i, LindelofSpace (U i)] (hU : ⨆ i, U i = ⊤)
-    {T : BundleDistribution I M F V} {Γ : Set (CotangentBundle I M)}
+    {U : ι → Opens M} (hU : ⨆ i, U i = ⊤)
+    {T : BundleDistribution I M F V 𝕜} {Γ : Set (CotangentBundle I M)}
     (h : ∀ i, BundleTest.waveFrontSet I (restrictCLM (I := I) (F := F) (V := V) (U := U i) T) ⊆
       CotangentBundle.openInclusion (U i) ⁻¹' Γ) :
     BundleTest.waveFrontSet I T ⊆ Γ := by
@@ -223,8 +234,7 @@ theorem waveFrontSet_subset_of_forall_waveFrontSet_restrictCLM_subset {ι : Type
 the pullback of `T` along the inclusion exactly when, viewed on `M`, it lies in `WF(T)`. -/
 @[simp]
 theorem waveFrontSet_pullback_subtypeVal [MeasurableSpace E] [BorelSpace E]
-    {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ]
-    [IsScalarTower ℝ 𝕜 ℂ] {T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜}
+    {T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜}
     (h : ∀ p ∈ BundleTest.waveFrontSet I T, ∀ x : U,
       ContMDiffMap.subtypeVal (n := ∞) (I := I) U x = p.proj →
         p.snd ∘L mfderiv I I (ContMDiffMap.subtypeVal (n := ∞) (I := I) U) x ≠ 0) :
@@ -258,36 +268,14 @@ variable [I.Boundaryless] [T2Space M] [LindelofSpace M] [LindelofSpace U]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-
-/-- Contracting `T|_U` with the restriction to `U` of a smooth section `ε` of `V*` gives the
-restriction of the contraction `⟨T, ε⟩`, as the transpose of extension by zero. -/
-theorem mapCLM_restrictCLM_apply {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
-    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (T : BundleDistribution I M F V) (φ : DualDensityTest I U ℝ (Trivial U ℝ)) :
-    mapCLM (V := (ContinuousMap.ofClass (ContMDiffMap.subtypeVal (n := ∞) (I := I) U)) *ᵖ V)
-        (W := Trivial U ℝ) (Pullback.contMDiff_dual_comp (ContMDiffMap.subtypeVal U) hε)
-        (restrictCLM (I := I) (F := F) (V := V) T) φ =
-      mapCLM hε T (scalarTestExtensionCLM I U φ) := by
-  refine (mapCLM_apply _ _ φ).trans (Eq.trans ?_ (mapCLM_apply hε T _).symm)
-  refine (restrictCLM_apply T _).trans (congrArg T (BundleTest.ext fun x ↦ ?_))
-  by_cases hx : x ∈ U
-  · lift x to U using hx
-    refine (testExtensionCLM_apply_of_mem _ x).trans ((DensityBundle.openHomEquiv_apply x _).trans
-      ((BundleTest.precompCLM_apply _ φ x).trans ?_))
-    rw [BundleTest.precompCLM_apply, scalarTestExtensionCLM_apply_of_mem]
-    -- Both sides are `φ x ∘ ε x`, on the fibre `V x` and on that of the pullback of `V`.
-    rfl
-  · refine (testExtensionCLM_apply_of_notMem _ hx).trans ?_
-    rw [BundleTest.precompCLM_apply, scalarTestExtensionCLM_apply_of_notMem _ hx,
-      ContinuousLinearMap.zero_comp]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-- Contracting `T|_U` with the restriction to `U` of a smooth section `ε` of `V*` gives the
 pullback of the contraction `⟨T, ε⟩` along the inclusion. -/
 theorem mapCLM_restrictCLM [MeasurableSpace E] [BorelSpace E] {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (T : BundleDistribution I M F V) :
+    (T : BundleDistribution I M F V 𝕜) :
     mapCLM (V := (ContinuousMap.ofClass (ContMDiffMap.subtypeVal (n := ∞) (I := I) U)) *ᵖ V)
         (W := Trivial U ℝ) (Pullback.contMDiff_dual_comp (ContMDiffMap.subtypeVal U) hε)
         (restrictCLM (I := I) (F := F) (V := V) T) =
@@ -300,7 +288,7 @@ theorem mapCLM_restrictCLM [MeasurableSpace E] [BorelSpace E] {ε : ∀ x, V x �
 its pullback along the inclusion, which is a submersion. -/
 theorem restrictCLM_eq_bundlePullback [∀ x, IsTopologicalAddGroup (V x)]
     [∀ x, ContinuousSMul ℝ (V x)] [MeasurableSpace E] [BorelSpace E]
-    (T : BundleDistribution I M F V) :
+    (T : BundleDistribution I M F V 𝕜) :
     restrictCLM (I := I) (F := F) (V := V) (U := U) T =
       T.bundlePullback (ContMDiffMap.subtypeVal U) (BundleTest.comp_mfderiv_ne_zero_of_surjective
         fun x ↦ (bijective_mfderiv_subtype_val x).surjective) :=

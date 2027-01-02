@@ -47,6 +47,7 @@ isomorphism, then `T = (T ∘ ϕ) ∘ ψ`, so the transpose changes no invariant
 regularity (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`), and
 `T ∘ ϕ` has the same wave front set, `H^s` wave front set and singular support as `T`
 (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap`,
+`TauCeti.BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM`,
 `TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap`,
 `TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap`). For a bundle which is
 also a vector bundle over a normed field extension `𝕂` of `ℝ`, multiplication by a nonzero
@@ -261,6 +262,26 @@ theorem waveFrontSet_localOperatorDualCLM_mapLinearMap (T : BundleTest I F₂ V�
   ext p
   simp only [mem_waveFrontSet_iff,
     isMicrolocallySmoothAt_localOperatorDualCLM_mapLinearMap_iff hϕ hψ hϕψ]
+
+omit [I.Boundaryless] [LindelofSpace M] in
+include hψ hϕψ in
+/-- **Bundle maps with a smooth right inverse preserve wave front sets**, with the bundle map acting
+on tests by `TauCeti.BundleTest.mapCLM`: if the smooth bundle map `ϕ` has a smooth fibrewise right
+inverse, for instance if `ϕ` is a smooth bundle isomorphism, then `T ∘ ϕ` has the same wave front
+set as `T`. -/
+theorem waveFrontSet_precompCompactConvergenceCLM_mapCLM (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
+    waveFrontSet I ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) = waveFrontSet I T := by
+  -- `T = (T ∘ ϕ) ∘ ψ`, so each wave front set lies in the other.
+  have hT : T = (mapCLM ψ hψ).precompCompactConvergenceCLM 𝕜
+      ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) := by
+    refine DFunLike.ext _ _ fun s ↦ ?_
+    rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
+      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+    refine congrArg T (BundleTest.ext fun x ↦ ?_)
+    rw [mapCLM_apply, mapCLM_apply, hϕψ]
+  exact (waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset ϕ hϕ T).antisymm
+    ((congrArg (waveFrontSet I) hT).le.trans
+      (waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset ψ hψ _))
 
 section
 
