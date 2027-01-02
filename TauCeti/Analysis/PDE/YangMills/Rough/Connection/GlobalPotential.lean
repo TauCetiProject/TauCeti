@@ -17,8 +17,8 @@ on a ball, or on the whole space, is equivalent to the connection of a global po
 diffeomorphism onto a finite-dimensional vector space. This follows from the existence of global
 gauges (`ClosedSubgroup.RoughBundle.isEquivalent_trivial_of_chart`).
 
-The statements are qualitative: they give no bound for `A` in terms of the local potentials and the
-transition maps.
+The statements are qualitative. Bounds for `A` in terms of the local potentials are in
+`TauCeti.Analysis.PDE.YangMills.Rough.Connection.GlobalPotential.Bounds`.
 
 ## Main results
 

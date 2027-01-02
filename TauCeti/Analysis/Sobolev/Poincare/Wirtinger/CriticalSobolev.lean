@@ -89,6 +89,8 @@ median, and replacing the median by the mean costs a factor `2`
 
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_eNorm_gradient_of_convex`: the inequality on a
   bounded convex domain.
+* `TauCeti.W1p.eLpNorm_value_le_of_convex`: the resulting Sobolev inequality for `u` itself, without
+  subtraction of the mean.
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset`: the
   scale-invariant inequality on a ball inside the domain.
 * `TauCeti.W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le`: an
@@ -590,6 +592,53 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eNorm_gradient_of_convex (hpstar
         rw [← ENNReal.ofReal_mul (by norm_num)]
         congr 2
         ring
+
+/-- **The critical Sobolev inequality on a bounded convex domain.** In dimension `n`, let
+`1 ≤ p < n` with Sobolev conjugate `p⋆`, `1/p⋆ + 1/n = 1/p`. On a bounded convex open set `Ω`,
+every `u ∈ W^{1,p}(Ω)` satisfies
+
+`‖u‖_{L^{p⋆}(Ω)} ≤ (32 p⋆ μ(B(0, 1)) ^ (1 - 1/n) (diam Ω) ^ n / μ(Ω) + μ(Ω) ^ (-1/n)) ‖u‖`.
+
+This is the Sobolev–Poincaré inequality
+`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_eNorm_gradient_of_convex`, with the mean of `u`
+bounded by Hölder's inequality. -/
+theorem W1p.eLpNorm_value_le_of_convex (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (hconv : Convex ℝ (Omega : Set E))
+    (hb : Bornology.IsBounded (Omega : Set E)) (u : W1p mu Omega p) :
+    eLpNorm (W1p.value u) pstar (mu.restrict Omega) ≤
+      (ENNReal.ofReal (32 * pstar.toReal * mu.real (ball 0 1) ^ (1 - (finrank ℝ E : ℝ)⁻¹) *
+        diam (Omega : Set E) ^ finrank ℝ E / mu.real Omega) +
+          mu Omega ^ (-(finrank ℝ E : ℝ)⁻¹)) * ‖u‖ₑ := by
+  have hp : (1 : ℝ≥0∞) ≤ p := Fact.out
+  have hpstar1 : 1 ≤ pstar := one_le_of_inv_add_eq_inv hexp
+  have hp0 : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (one_pos.trans_le hp).ne'
+  set a := ⨍ y in (Omega : Set E), W1p.value u y ∂mu
+  -- The exponents of `μ Ω` in the bound for the mean.
+  have hexp' : -p.toReal⁻¹ + 1 / pstar.toReal = -(finrank ℝ E : ℝ)⁻¹ := by
+    have h := congrArg ENNReal.toReal hexp
+    rw [ENNReal.toReal_add (ne_top_of_le_ne_top hp0 (hexp ▸ le_self_add))
+      (ne_top_of_le_ne_top hp0 (hexp ▸ le_add_self)),
+      ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast] at h
+    rw [← h]
+    ring
+  have hconst : eLpNorm (fun _ : E => a) pstar (mu.restrict Omega) ≤
+      mu Omega ^ (-(finrank ℝ E : ℝ)⁻¹) * ‖u‖ₑ := by
+    rw [← hexp']
+    refine (eLpNorm_const_setAverage_le hp pstar).trans ?_
+    gcongr
+    exact (Lp.eNorm_def _).symm.trans_le (W1p.enorm_value_le u)
+  calc eLpNorm (W1p.value u) pstar (mu.restrict Omega)
+      = eLpNorm ((fun x => W1p.value u x - a) + fun _ => a) pstar (mu.restrict Omega) := by
+        congr 1
+        ext x
+        simp
+    _ ≤ _ := eLpNorm_add_le hpstar1
+    _ ≤ _ := by
+        rw [add_mul]
+        refine add_le_add ((W1p.eLpNorm_value_sub_setAverage_le_mul_eNorm_gradient_of_convex hpstar
+          hexp hconv hb u).trans ?_) hconst
+        gcongr
+        exact W1p.enorm_gradient_le u
 
 /-- **The Sobolev–Poincaré inequality on balls.** Let `1 ≤ p < n`, with Sobolev conjugate `p⋆`,
 `1/p⋆ + 1/n = 1/p`, where `n` is the dimension. If `u ∈ W^{1,p}(Ω)` and `B = B(c, R) ⊆ Ω`, then
