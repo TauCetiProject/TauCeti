@@ -62,8 +62,8 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
   `G`.
 * `BialgHom.ConjugatesBy.mapDomainBialgHom_comp`: if `q : X → X'` satisfies `q ∘ w = w' ∘ q` and `n`
   acts through `w` along `D(X) → G`, then it acts through `w'` along the composite
-  `D(X') → D(X) → G`. For an isomorphism `q` this relabels the characters. For a rational point of
-  a group and an injective `q` the converse is `BialgHom.conjugatesBy_mapDomainBialgHom_comp_iff`.
+  `D(X') → D(X) → G`. For an isomorphism `q` this relabels the characters. For an
+  injective `q` the converse also holds (`BialgHom.conjugatesBy_mapDomainBialgHom_comp_iff`).
 * `BialgHom.conjugatesBy_baseChangePointsMulEquiv_iff`: for a point with values in an `S`-algebra,
   the action can be tested after base change to `S`.
 * `BialgHom.conjugatesBy_iff_comp_pointConjugationAlgHom`,
@@ -215,6 +215,13 @@ theorem ConjugatesBy.mul {m : WithConv (H →ₐ[R] B)} {w' : X →* X} (hn : π
     rw [map_mul, mul_assoc, hm.mapValue_mul_mapDomain, ← mul_assoc, hn.mapValue_mul_mapDomain,
       mul_assoc, pointsMap_comp, MonoidHom.comp_apply]
 
+/-- The composite `D(X') → D(X) → G` maps a point of `D(X')` to the image in `G` of its image in
+`D(X)`. -/
+private theorem mapDomain_mapDomainBialgHom_comp {X' : Type*} [CommGroup X'] (q : X →* X')
+    (t : WithConv (MonoidAlgebra R X' →ₐ[R] A)) :
+    ((MonoidAlgebra.mapDomainBialgHom R q).comp π).mapDomain t = π.mapDomain (pointsMap q t) := by
+  rw [mapDomain_comp, MonoidHom.comp_apply, pointsMap]
+
 /-- Let `f : D(X') → G` be the composite of the map induced by `q : X → X'` with `D(X) → G`.
 If `n` acts through `w` along `D(X) → G` and `q ∘ w = w' ∘ q`, then `n f(t) = f(w'(t)) n`
 for all points `t` of `D(X')` over commutative `B`-algebras. -/
@@ -222,13 +229,35 @@ theorem ConjugatesBy.mapDomainBialgHom_comp {X' : Type*} [CommGroup X'] (h : π.
     (q : X →* X') {w' : X' →* X'} (hq : q.comp w = w'.comp q) :
     ((MonoidAlgebra.mapDomainBialgHom R q).comp π).ConjugatesBy n w' := by
   refine (conjugatesBy_iff _).mpr fun t ↦ ?_
-  have hπ (s : WithConv (MonoidAlgebra R X' →ₐ[R] MonoidAlgebra B X')) :
-      ((MonoidAlgebra.mapDomainBialgHom R q).comp π).mapDomain s =
-        π.mapDomain (pointsMap q s) := by
-    rw [mapDomain_comp, MonoidHom.comp_apply, pointsMap]
   have hqt : pointsMap w (pointsMap q t) = pointsMap q (pointsMap w' t) := by
     simpa only [pointsMap_comp, MonoidHom.comp_apply] using congrArg (pointsMap · t) hq
-  rw [hπ, hπ, h.mapValue_mul_mapDomain, hqt]
+  rw [mapDomain_mapDomainBialgHom_comp, mapDomain_mapDomainBialgHom_comp, h.mapValue_mul_mapDomain,
+    hqt]
+
+/-- **The action on a diagonalizable group can be tested on one which maps onto it.** Let
+`q : X → X'` be an injective homomorphism of character groups with `q ∘ w = w' ∘ q`. A point acts
+through `w` along `D(X) → G` exactly when it acts through `w'` along the composite
+`D(X') → D(X) → G`. -/
+theorem conjugatesBy_mapDomainBialgHom_comp_iff {X' : Type*} [CommGroup X'] {q : X →* X'}
+    (hq : Function.Injective q) {w' : X' →* X'} (h : q.comp w = w'.comp q) :
+    ((MonoidAlgebra.mapDomainBialgHom R q).comp π).ConjugatesBy n w' ↔ π.ConjugatesBy n w := by
+  refine ⟨fun hn ↦ conjugatesBy_iff_groupLikePoint.mpr ?_, fun hn ↦ hn.mapDomainBialgHom_comp q h⟩
+  let φ := (MonoidAlgebra.mapDomainAlgHom B B q).restrictScalars R
+  have hφ : Function.Injective φ := MonoidAlgebra.mapDomain_injective hq
+  have hcomp : φ.comp (IsScalarTower.toAlgHom R B (MonoidAlgebra B X)) =
+      IsScalarTower.toAlgHom R B (MonoidAlgebra B X') :=
+    AlgHom.ext fun b ↦ (MonoidAlgebra.mapDomainAlgHom B B q).commutes b
+  have hpt (f : X →* X) :
+      AlgHom.mapValue φ (groupLikePoint R B f) = groupLikePoint R B (q.comp f) := by
+    refine WithConv.ofConv_injective ?_
+    ext g
+    simp [φ]
+  have hn' := conjugatesBy_iff_groupLikePoint.mp hn
+  apply AlgHom.mapValue_injective hφ
+  rw [map_mul, map_mul, AlgHom.mapValue_mapValue, hcomp, ← mapDomain_mapValue_apply,
+    ← mapDomain_mapValue_apply, hpt, hpt, h]
+  simpa only [mapDomain_mapDomainBialgHom_comp, pointsMap_groupLikePoint, MonoidHom.id_comp,
+    MonoidHom.comp_id] using hn'
 
 section Comp
 
@@ -369,26 +398,6 @@ theorem conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom {g : WithConv (
       (MonoidAlgebra.domCongr R R w).toAlgHom.comp π.toAlgHom := by
   rw [conjugatesBy_iff_comp_pointConjugationAlgHom, MulEquiv.toMonoidHom_eq_coe,
     MonoidAlgebra.domCongr_toAlgHom]
-
-/-- **The action on a diagonalizable group can be tested on one which maps onto it.** Let
-`q : X → Y` be an injective homomorphism of character groups with `q ∘ w = w' ∘ q`. A rational
-point acts through `w` along `D(X) → G` exactly when it acts through `w'` along the composite
-`D(Y) → D(X) → G`. -/
-theorem conjugatesBy_mapDomainBialgHom_comp_iff {Y : Type*} [CommGroup Y]
-    {g : WithConv (H →ₐ[R] R)} {w : X →* X} {q : X →* Y} (hq : Function.Injective q) {w' : Y →* Y}
-    (h : q.comp w = w'.comp q) :
-    ((MonoidAlgebra.mapDomainBialgHom R q).comp π).ConjugatesBy g w' ↔ π.ConjugatesBy g w := by
-  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.mapDomainBialgHom_comp q h⟩
-  rw [conjugatesBy_iff_comp_pointConjugationAlgHom] at hg ⊢
-  have hqi : Function.Injective (MonoidAlgebra.mapDomainAlgHom R R q) :=
-    MonoidAlgebra.mapDomain_injective hq
-  refine (AlgHom.cancel_left hqi).mp ?_
-  -- The algebra map underlying `mapDomainBialgHom` is `mapDomainAlgHom` by definition.
-  have hq' : (MonoidAlgebra.mapDomainBialgHom R q).toAlgHom = MonoidAlgebra.mapDomainAlgHom R R q :=
-    rfl
-  rw [comp_toAlgHom, hq', ← AlgHom.comp_assoc, ← MonoidAlgebra.mapDomainAlgHom_comp, ← h,
-    MonoidAlgebra.mapDomainAlgHom_comp] at hg
-  simpa only [AlgHom.comp_assoc] using hg
 
 end PointConjugation
 

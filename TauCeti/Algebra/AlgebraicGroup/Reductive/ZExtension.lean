@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Exact
 public import TauCeti.Algebra.AlgebraicGroup.SimplyConnected.Derived
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Extension
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Induced.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
@@ -115,8 +116,13 @@ variable {f : G ⟶ Gt} (h : IsZExtension f)
 
 /-- The kernel `Z` of a z-extension `Gt → G`, as a torus. -/
 noncomputable def kernelTorus : TorusCommHopfAlgCat k :=
-  ⟨FiniteTypeCommHopfAlgCat.quotient Gt (CommHopfAlgCat.kernelHopfIdeal f.hom),
-    h.exists_isInduced_kernel.choose⟩
+  .ofKernel h.exists_isInduced_kernel.choose
+
+/-- The kernel of a z-extension is the kernel of the underlying homomorphism, as a torus. -/
+theorem kernelTorus_eq_ofKernel (hker : torusCommHopfAlgProperty k
+    (FiniteTypeCommHopfAlgCat.quotient Gt (CommHopfAlgCat.kernelHopfIdeal f.hom))) :
+    h.kernelTorus = .ofKernel hker :=
+  (rfl)
 
 /-- The coordinate Hopf algebra of the kernel of a z-extension is the quotient by the kernel Hopf
 ideal. -/

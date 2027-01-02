@@ -99,6 +99,8 @@ which `Φ` is read off.
   are among those of the whole group.
 * `BialgHom.map_dualCotangentMap_adjointWeightSpace_of_surjective`: a surjective differential maps
   each weight space onto the corresponding weight space.
+* `BialgHom.nontrivialAdjointWeights_comp_of_surjective_of_injOn`: if moreover it is injective on
+  the nontrivial weight spaces, then the nontrivial adjoint weights agree.
 * `BialgHom.adjointWeightSpaceEquivOfBijective`: a bijective differential identifies corresponding
   weight spaces over a commutative base ring.
 * `Derivation.map_dualCotangentMap_adjointWeightSpace` and `Derivation.adjointWeightSpaceEquiv`:
@@ -764,16 +766,25 @@ theorem _root_.BialgHom.nontrivialAdjointWeights_subset_comp_of_injOn (φ : H �
   exact ⟨hα, dualCotangentMap φ y, φ.dualCotangentMap_mem_adjointWeightSpace π α hy,
     fun h ↦ hy0 (hφ α hα hy (zero_mem _) (h.trans (map_zero _).symm))⟩
 
+/-- If the differential of a homomorphism is surjective, and injective on every nontrivial adjoint
+weight space, then the homomorphism preserves and reflects the nontrivial adjoint weights, indexed
+by the characters of the same diagonalizable group in its source. -/
+theorem _root_.BialgHom.nontrivialAdjointWeights_comp_of_surjective_of_injOn (φ : H →ₐc[R] L)
+    (hφ : Function.Surjective (dualCotangentMap φ)) (π : L →ₐc[R] MonoidAlgebra R M)
+    (hinj : ∀ α ≠ 1, Set.InjOn (dualCotangentMap φ) (adjointWeightSpace π α)) :
+    nontrivialAdjointWeights (π.comp φ) = nontrivialAdjointWeights π := by
+  refine subset_antisymm (fun α hα ↦ ?_) (φ.nontrivialAdjointWeights_subset_comp_of_injOn π hinj)
+  rw [mem_nontrivialAdjointWeights,
+    ← φ.map_dualCotangentMap_adjointWeightSpace_of_surjective hφ] at hα
+  exact mem_nontrivialAdjointWeights.mpr ⟨hα.1, fun h0 ↦ hα.2 (by rw [h0, Submodule.map_bot])⟩
+
 /-- A bijective differential preserves nontrivial adjoint weights, indexed by the characters
 of the same diagonalizable group in its source. -/
 theorem _root_.BialgHom.nontrivialAdjointWeights_comp_of_bijective (φ : H →ₐc[R] L)
     (hφ : Function.Bijective (dualCotangentMap φ)) (π : L →ₐc[R] MonoidAlgebra R M) :
-    nontrivialAdjointWeights (π.comp φ) = nontrivialAdjointWeights π := by
-  ext α
-  rw [mem_nontrivialAdjointWeights, mem_nontrivialAdjointWeights,
-    ← φ.map_dualCotangentMap_adjointWeightSpace_of_surjective hφ.surjective,
-    ← ofBijective_dualCotangentMap_toLinearMap φ hφ]
-  exact and_congr_right' (not_congr Submodule.map_eq_bot_iff)
+    nontrivialAdjointWeights (π.comp φ) = nontrivialAdjointWeights π :=
+  φ.nontrivialAdjointWeights_comp_of_surjective_of_injOn hφ.surjective π fun _ _ ↦
+    hφ.injective.injOn
 
 /-- A bijective differential restricts to a linear equivalence of corresponding adjoint
 weight spaces. -/

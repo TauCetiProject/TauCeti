@@ -7,23 +7,17 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Extension
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.Extension
 import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
-import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 
 /-!
-# Extensions by a torus and maximal tori
+# Maximal tori and quotients by a torus
 
-Let `1 → N → G → Q → 1` be a short exact sequence of affine groups of finite type over a field. If
-`N` and `Q` are tori, then so is `G`: as an extension of reductive groups it is reductive, and it is
-solvable.
-
-Let now `p : G → G'` be a faithfully flat homomorphism whose kernel is a torus. Then a closed
-subgroup of `G'` is a torus exactly when its inverse image in `G` is one, and the same holds for
-maximal tori. Every maximal torus of `G` is the inverse image of its image, because its product with
+Let `p : G → G'` be a faithfully flat homomorphism of affine groups of finite type over a field whose
+kernel is a torus. A closed subgroup of `G'` is a torus exactly when its inverse image in `G` is one
+(`TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_map_iff`), and the same holds for maximal
+tori, also after an extension of the base field. Every maximal torus of `G` is the inverse image of its image, because its product with
 the kernel is a torus. So the maximal tori of `G` and of `G'` correspond to each other. Neither `G`
 nor `G'` has to be smooth or connected.
 
@@ -33,10 +27,10 @@ subgroup cut out by `I` is cut out by `I.comap f`.
 
 ## Main results
 
-* `TauCeti.torusCommHopfAlgProperty.of_isShortExact`: an extension of a torus by a torus is a torus.
-* `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_map_iff`: a closed subgroup is a torus
-  exactly when its inverse image is.
-* `TauCeti.HopfIdeal.isMaximalTorus_map_iff`: the same for maximal tori.
+* `TauCeti.HopfIdeal.isMaximalTorus_map_iff`: a closed subgroup is a maximal torus exactly when its
+  inverse image is.
+* `TauCeti.HopfIdeal.isMaximalTorus_baseChange_map_iff`: the same after an extension of the base
+  field.
 * `TauCeti.HopfIdeal.IsMaximalTorus.map_comap`: a maximal torus is the inverse image of its image.
 
 ## References
@@ -54,22 +48,6 @@ universe u
 
 variable {k : Type u} [Field k]
 
-/-- **An extension of a torus by a torus is a torus.** -/
-theorem torusCommHopfAlgProperty.of_isShortExact {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
-    {p : Q.obj ⟶ G.obj} {i : G.obj ⟶ N.obj} (h : CommHopfAlgCat.IsShortExact p i)
-    (hQ : torusCommHopfAlgProperty k Q) (hN : torusCommHopfAlgProperty k N) :
-    torusCommHopfAlgProperty k G := by
-  have : Coalgebra.IsCocomm k Q.obj := hQ.isCocomm k _
-  have hK := (torusCommHopfAlgProperty k).prop_of_iso (Y := FiniteTypeCommHopfAlgCat.quotient G
-    (CommHopfAlgCat.kernelHopfIdeal p)) (ObjectProperty.isoMk _ h.kernelIso.symm) hN
-  have : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.kernelHopfIdeal p)) :=
-    hK.isCocomm k _
-  exact (reductiveCommHopfAlgProperty.of_isShortExact h hQ.reductive
-    hN.reductive).torus_of_geometricallySolvable <|
-      geometricallySolvablePointsCommHopfAlgProperty_of_kernel k p
-        (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _)
-        (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _)
-
 namespace HopfIdeal
 
 variable {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {f : H ⟶ K}
@@ -78,18 +56,6 @@ variable {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {f : H ⟶ K}
     (FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom)))
 
 include hf hker
-
-/-- Let `Spec K → Spec H` be faithfully flat with a torus as kernel. A closed subgroup of `Spec H`
-is a torus exactly when its inverse image in `Spec K` is a torus. -/
-theorem torusCommHopfAlgProperty_quotient_map_iff {J : HopfIdeal k H.obj} :
-    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K (J.map f.hom.hom)) ↔
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) := by
-  have h := CommHopfAlgCat.isShortExact_quotientMap f.hom hf J
-  refine ⟨fun hJ ↦ hJ.of_injective (ObjectProperty.homMk (CommHopfAlgCat.quotientMap J
-    (J.map f.hom.hom) f.hom le_rfl)) h.faithfullyFlat.injective, fun hJ ↦ ?_⟩
-  exact .of_isShortExact (Q := FiniteTypeCommHopfAlgCat.quotient H J)
-    (G := FiniteTypeCommHopfAlgCat.quotient K (J.map f.hom.hom))
-    (N := FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom)) h hJ hker
 
 /-- Let `Spec K → Spec H` be faithfully flat with a torus as kernel. **A maximal torus of `Spec K`
 is the inverse image of its image** in `Spec H`. -/
@@ -113,6 +79,26 @@ theorem isMaximalTorus_map_iff {J : HopfIdeal k H.obj} :
       rw [← map_le_map_iff_of_faithfullyFlat f.hom.hom hf]
       exact (map_le_iff.2 fun x hx ↦ mem_comap.1 hx).trans hLJ
     exact map_le_iff.2 fun x hx ↦ mem_comap.1 (h _ (hL.quotient_comap f) hle hx)
+
+/-- Let `Spec K → Spec H` be faithfully flat with a torus as kernel, and let `L` be an extension of
+the base field. A closed subgroup of `Spec H` becomes a maximal torus over `L` exactly when its
+inverse image in `Spec K` does. -/
+theorem isMaximalTorus_baseChange_map_iff (L : Type u) [Field L] [Algebra k L]
+    {J : HopfIdeal k H.obj} :
+    IsMaximalTorus L (FiniteTypeCommHopfAlgCat.baseChange (K := L) K).obj
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := L) (J.map f.hom.hom)) ↔
+      IsMaximalTorus L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := L) J) := by
+  have h := (CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom hf).baseChange L
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_map]
+  exact isMaximalTorus_map_iff
+    (H := FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
+    (K := FiniteTypeCommHopfAlgCat.baseChange (K := L) K)
+    (f := ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (K := L) f.hom)) h.faithfullyFlat
+    ((hker.baseChange L).quotient_kernelHopfIdeal
+      (G := FiniteTypeCommHopfAlgCat.baseChange (K := L) K)
+      (N := FiniteTypeCommHopfAlgCat.baseChange (K := L)
+        (FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom))) h)
 
 end HopfIdeal
 

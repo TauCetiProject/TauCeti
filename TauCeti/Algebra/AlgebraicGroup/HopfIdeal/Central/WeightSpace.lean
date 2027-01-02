@@ -123,13 +123,9 @@ theorem IsShortExact.nontrivialAdjointWeights_comp {Q G N : _root_.CommHopfAlgCa
     (h : IsShortExact p i) (hcentral : (kernelHopfIdeal p).IsCentral)
     (π : G →ₐc[k] MonoidAlgebra k X) :
     nontrivialAdjointWeights (π.comp p.hom) = nontrivialAdjointWeights π := by
-  refine subset_antisymm (fun α hα ↦ ?_)
-    (nontrivialAdjointWeights_subset_comp_of_isCentral_kernel p hcentral π)
-  have hp : Function.Surjective (dualCotangentMap p.hom) := by
-    rw [dualCotangentMap_eq_dualMap]
-    exact LinearMap.dualMap_surjective_of_injective h.cotangentSpaceMap_injective_of_smooth
-  rw [mem_nontrivialAdjointWeights,
-    ← p.hom.map_dualCotangentMap_adjointWeightSpace_of_surjective hp] at hα
-  exact mem_nontrivialAdjointWeights.mpr ⟨hα.1, fun h0 ↦ hα.2 (by rw [h0, Submodule.map_bot])⟩
+  refine p.hom.nontrivialAdjointWeights_comp_of_surjective_of_injOn ?_ π fun _ hα ↦
+    injOn_dualCotangentMap_adjointWeightSpace_of_isCentral_kernel p hcentral π hα
+  rw [dualCotangentMap_eq_dualMap]
+  exact LinearMap.dualMap_surjective_of_injective h.cotangentSpaceMap_injective_of_smooth
 
 end TauCeti.CommHopfAlgCat

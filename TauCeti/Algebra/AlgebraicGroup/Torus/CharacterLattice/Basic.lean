@@ -30,6 +30,9 @@ equivariant classification of non-split tori is not formalized here.
   finite-rank free.
 * `TauCeti.torusCommHopfAlgProperty.isPerfPair_dualEval`: the character lattice of a torus and its
   dual are in perfect duality.
+* `TauCeti.torusCommHopfAlgProperty.isReflexive_additiveCharacterGroup` and
+  `TauCeti.torusCommHopfAlgProperty.hasUniqueDiv_additiveCharacterGroup`: it is reflexive and has
+  unique division.
 * `TauCeti.TorusCommHopfAlgCat.isMulTorsionFree_characterGroup`: the characters of a torus over any
   extension of the base field form a torsion-free group.
 * `TauCeti.TorusCommHopfAlgCat.additiveCharacterGroup_module_free`: the character lattice of a torus
@@ -75,6 +78,22 @@ theorem torusCommHopfAlgProperty.isPerfPair_dualEval {k : Type u} [Field k]
   have := CommHopfAlgCat.free_additiveCharacterGroup T.obj (hT.geometricallyReduced k T)
     (hT.geometricallyConnected k T)
   inferInstance
+
+/-- The character lattice of a torus is reflexive. -/
+theorem torusCommHopfAlgProperty.isReflexive_additiveCharacterGroup {k : Type u} [Field k]
+    {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
+    Module.IsReflexive ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj) :=
+  have := CommHopfAlgCat.free_additiveCharacterGroup T.obj (hT.geometricallyReduced k T)
+    (hT.geometricallyConnected k T)
+  inferInstance
+
+/-- The character lattice of a torus has unique division by nonzero integers. -/
+theorem torusCommHopfAlgProperty.hasUniqueDiv_additiveCharacterGroup {k : Type u} [Field k]
+    {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
+    HasUniqueDiv (CommHopfAlgCat.additiveCharacterGroup T.obj) :=
+  have := CommHopfAlgCat.free_additiveCharacterGroup T.obj (hT.geometricallyReduced k T)
+    (hT.geometricallyConnected k T)
+  .of_isTorsionFree ℤ _
 
 /-- The geometric character lattice of a torus is a free `ℤ`-module. -/
 instance TorusCommHopfAlgCat.additiveCharacterGroup_module_free {k : Type u} [Field k]

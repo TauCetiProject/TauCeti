@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Sublattice
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Normal
 import TauCeti.Algebra.AlgebraicGroup.Reductive.TorusQuotient
 import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Homomorphism
-import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Exact
 import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
@@ -44,7 +44,8 @@ of `Tt`.
 
 ## Main definitions
 
-* `TauCeti.AbsoluteRootData.descend`: the absolute root datum of `G` given by one of `Gt`.
+* `TauCeti.AbsoluteRootData.descend`: the absolute root datum of `G` given by one of `Gt`, with its
+  morphism `TauCeti.AbsoluteRootData.descendHom` to that of `Gt`.
 * `TauCeti.AbsoluteRootData.torusExtensionHom`: the morphism of root data given by `Tt → T`.
 * `TauCeti.AbsoluteRootData.torusExtensionFundamentalGroupMap`: the map `π₁(Gt) → π₁(G)`.
 * `TauCeti.AbsoluteRootData.extensionKernelToFundamentalGroup`: the map `X_*(Z) → π₁(Gt)`.
@@ -112,20 +113,9 @@ over the algebraic closure. -/
 theorem isMaximalTorus_baseChange_of_map_eq :
     HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) J) := by
-  have h := CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom hf
-  have hT := D.isMaximalTorus_baseChange
-  rw [← hJ, CommHopfAlgCat.baseChangeHopfIdeal_map] at hT
-  refine (HopfIdeal.isMaximalTorus_map_iff
-    (H := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
-    (K := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) K)
-    (f := ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f.hom))
-    (h.baseChange (AlgebraicClosure k)).faithfullyFlat ?_).mp hT
-  exact (torusCommHopfAlgProperty _).prop_of_iso
-    (X := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k)
-      (FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom)))
-    (ObjectProperty.isoMk _ (h.baseChange (AlgebraicClosure k)).kernelIso.symm)
-    (hker.baseChange (AlgebraicClosure k))
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) J) :=
+  (HopfIdeal.isMaximalTorus_baseChange_map_iff hf hker (AlgebraicClosure k)).mp
+    (hJ ▸ D.isMaximalTorus_baseChange)
 
 /-- **The pullback of characters** along `Tt → T`, with values in the weights of `D`. Here `T` is
 the closed subgroup of `G` cut out by `J`, and `Tt` is the torus of `D`. -/
@@ -140,23 +130,6 @@ theorem characterEquiv_characterPullback (hJ : J.map f.hom.hom ≤ D.torus) (χ)
     D.characterEquiv (D.characterPullback hJ χ) =
       CommHopfAlgCat.additiveCharacterMap (CommHopfAlgCat.quotientMap J D.torus f.hom hJ) χ := by
   simp [characterPullback]
-
-include hf hker hJ in
-/-- The characters of a torus of `G` whose inverse image is a torus of `Gt` form a lattice. -/
-theorem hasUniqueDiv_and_isReflexive_character :
-    HasUniqueDiv (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj J)) ∧
-      Module.IsReflexive ℤ
-        (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj J)) := by
-  obtain ⟨_, ⟨φ⟩⟩ := exists_characterLattice_addEquiv_of_torus k
-    (FiniteTypeCommHopfAlgCat.quotient H J)
-    ((HopfIdeal.torusCommHopfAlgProperty_quotient_map_iff hf hker).mp (hJ ▸ D.isTorus))
-  have : Module.Free ℤ
-      (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj J)) :=
-    .of_equiv φ.toIntLinearEquiv.symm
-  have : Module.Finite ℤ
-      (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj J)) :=
-    .equiv φ.toIntLinearEquiv.symm
-  exact ⟨.of_isTorsionFree ℤ _, inferInstance⟩
 
 include hf in
 /-- The pullback of characters `X^*(T) → X` is injective, because `Tt → T` is surjective. -/
@@ -238,10 +211,9 @@ noncomputable def descend : AbsoluteRootData H ι
   have hT := D.isMaximalTorus_baseChange_of_map_eq hf hker hJ
   have hinj := D.characterPullback_injective hf hJ
   have hroot := fun i ↦ (D.exists_characterPullback_eq_root hf hker hJ i).choose_spec
-  have hlat := D.hasUniqueDiv_and_isReflexive_character hf hker hJ
   have := D.finite_index
-  have := hlat.1
-  have := hlat.2
+  have := hT.of_baseChange_of_isAlgebraic.torus.hasUniqueDiv_additiveCharacterGroup
+  have := hT.of_baseChange_of_isAlgebraic.torus.isReflexive_additiveCharacterGroup
   { reductive := by
       exact .of_isShortExact_of_torus
         (N := FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom))
@@ -288,29 +260,63 @@ theorem support_base_descend :
   have := D.finite_index
   (Base.support_mapOfPairingIn ..).trans (by ext; simp)
 
+/-- The morphism of root data from the descended absolute root datum to `D`. On weights it is the
+pullback of characters along `Tt → T`. -/
+noncomputable def descendHom : (D.descend hf hker hJ).rootDatum.Hom D.rootDatum :=
+  have hT := (D.isMaximalTorus_baseChange_of_map_eq hf hker hJ).of_baseChange_of_isAlgebraic.torus
+  have := hT.hasUniqueDiv_additiveCharacterGroup
+  have := hT.isReflexive_additiveCharacterGroup
+  have := D.finite_index
+  -- The root datum of `descend` is `comapWeight` by definition.
+  D.rootDatum.comapWeightHom _ (D.characterPullback_injective hf hJ) _
+    fun i ↦ (D.exists_characterPullback_eq_root hf hker hJ i).choose_spec
+
+/-- The components of `descendHom`, which are those of `RootPairing.comapWeightHom`. -/
+private theorem descendHom_spec :
+    (D.descendHom hf hker hJ).weightMap = D.characterPullback hJ.le ∧
+      (D.descendHom hf hker hJ).coweightMap =
+        (D.characterPullback hJ.le).dualMap ∘ₗ D.rootDatum.toLinearMap.flip ∧
+      (D.descendHom hf hker hJ).indexEquiv = .refl ι :=
+  have hT := (D.isMaximalTorus_baseChange_of_map_eq hf hker hJ).of_baseChange_of_isAlgebraic.torus
+  have := hT.hasUniqueDiv_additiveCharacterGroup
+  have := hT.isReflexive_additiveCharacterGroup
+  have := D.finite_index
+  ⟨comapWeightHom_weightMap .., comapWeightHom_coweightMap .., comapWeightHom_indexEquiv ..⟩
+
+/-- The morphism from the descended root datum to `D` is the pullback of characters on weights. -/
+@[simp]
+theorem descendHom_weightMap :
+    (D.descendHom hf hker hJ).weightMap = D.characterPullback hJ.le :=
+  (D.descendHom_spec hf hker hJ).1
+
+/-- The morphism from the descended root datum to `D` restricts coweights, as linear forms on the
+characters of `Tt`, to the characters of `T`. -/
+@[simp]
+theorem descendHom_coweightMap : (D.descendHom hf hker hJ).coweightMap =
+    (D.characterPullback hJ.le).dualMap ∘ₗ D.rootDatum.toLinearMap.flip :=
+  (D.descendHom_spec hf hker hJ).2.1
+
+/-- The descended root datum has the same index set as `D`. -/
+@[simp]
+theorem descendHom_indexEquiv : (D.descendHom hf hker hJ).indexEquiv = .refl ι :=
+  (D.descendHom_spec hf hker hJ).2.2
+
 /-- The roots of the descended absolute root datum pull back to those of `D`. -/
 @[simp]
 theorem characterPullback_root_descend (i : ι) :
     D.characterPullback hJ.le ((D.descend hf hker hJ).rootDatum.root i) =
-      D.rootDatum.root i :=
-  have hlat := D.hasUniqueDiv_and_isReflexive_character hf hker hJ
-  have := D.finite_index
-  have := hlat.1
-  have := hlat.2
-  (congrArg _ (comapWeight_root ..)).trans
-    (D.exists_characterPullback_eq_root hf hker hJ i).choose_spec
+      D.rootDatum.root i := by
+  simpa using (D.descendHom hf hker hJ).root_weightMap_apply _ _ i
 
 /-- The coroots of the descended absolute root datum are those of `D`, as linear forms on the
 characters of `Tt`, restricted to the characters of `T`. -/
 @[simp]
 theorem coroot_descend (i : ι) :
     (D.descend hf hker hJ).rootDatum.coroot i =
-      D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le :=
-  have hlat := D.hasUniqueDiv_and_isReflexive_character hf hker hJ
-  have := D.finite_index
-  have := hlat.1
-  have := hlat.2
-  comapWeight_coroot ..
+      D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le := by
+  have h := (D.descendHom hf hker hJ).coroot_coweightMap_apply _ _ i
+  rw [descendHom_indexEquiv, descendHom_coweightMap] at h
+  exact h.symm
 
 end Descent
 
@@ -335,26 +341,18 @@ theorem hom_hom_torusMap (h : D'.torus.map f.hom.hom ≤ D.torus) :
 
 include hf hker in
 /-- The pullback of characters is the weight map of a morphism of root data. -/
-theorem exists_hom_of_torus_map_eq :
+private theorem exists_hom_of_torus_map_eq :
     ∃ φ : D'.rootDatum.Hom D.rootDatum, ∀ x, D.characterEquiv (φ.weightMap x) =
       CommHopfAlgCat.additiveCharacterMap (CommHopfAlgCat.quotientMap D'.torus D.torus f.hom h.le)
         (D'.characterEquiv x) := by
-  have hinj := D.characterPullback_injective hf h
   let E := D.descend hf hker h
-  obtain ⟨φ, hφ⟩ : ∃ φ : E.rootDatum.Hom D.rootDatum, φ.weightMap = D.characterPullback h.le :=
-    have := D.finite_index
-    have hlat := D.hasUniqueDiv_and_isReflexive_character hf hker h
-    have := hlat.1
-    have := hlat.2
-    ⟨D.rootDatum.comapWeightHom _ hinj _
-      fun i ↦ (D.exists_characterPullback_eq_root hf hker h i).choose_spec,
-        comapWeightHom_weightMap ..⟩
   obtain ⟨g, hg⟩ := exists_characterMulEquiv_weightEquiv_eq (D := D') (D' := E) (e := .refl _)
     (u := .refl _) (HopfIdeal.isCharacterConjugation_self_iff.mpr (one_mem _))
-  refine ⟨φ.comp g.toHom, fun x ↦ ?_⟩
+  refine ⟨(D.descendHom hf hker h).comp g.toHom, fun x ↦ ?_⟩
   have hx : g.toHom.weightMap x = D'.characterEquiv x :=
-    Additive.toMul.injective ((D'.characterMulEquiv_eq_iff E).mp hg x)
-  rw [← characterEquiv_characterPullback, ← hφ, ← hx]
+    (LinearEquiv.congr_fun (D.characterEquiv_descend hf hker h) _).symm.trans <|
+      Additive.toMul.injective ((D'.characterMulEquiv_eq_iff E).mp hg x)
+  rw [← characterEquiv_characterPullback, ← hx]
   simp
 
 /-- **The morphism of root data of a quotient by a torus.** Let `Gt → G` be a faithfully flat
@@ -405,13 +403,8 @@ theorem torusExtensionHom_weightMap_torusGaloisAction_smul (σ : Field.absoluteG
     characterEquiv_torusGaloisAction_smul, CommHopfAlgCat.additiveCharacterMap_smul,
     characterEquiv_torusExtensionHom_weightMap]
 
-/-- The kernel `Z` of `Gt → G`, as a torus. -/
-@[expose]
-noncomputable def extensionKernel : TorusCommHopfAlgCat k :=
-  ⟨FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom), hker⟩
-
 /-- The coordinate map of the inclusion of the kernel `Z` of `Gt → G` into the torus `Tt` of `D`. -/
-noncomputable def extensionKernelι : D.torusObj ⟶ extensionKernel hker :=
+noncomputable def extensionKernelι : D.torusObj ⟶ .ofKernel hker :=
   ObjectProperty.homMk (ObjectProperty.homMk (CommHopfAlgCat.liftQuotient D.torus
     (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom))
     (CommHopfAlgCat.le_ker_mkQuotient_kernelHopfIdeal_of_le_map
@@ -487,6 +480,18 @@ noncomputable def torusExtensionFundamentalGroupMap :
     D.fundamentalGroup →ₗ[ℤ] D'.fundamentalGroup :=
   (D.torusExtensionHom hf hker D' h).fundamentalGroupMap
 
+/-- The map `π₁(Gt) → π₁(G)` is the one induced by the morphism of root data. -/
+theorem torusExtensionFundamentalGroupMap_eq : D.torusExtensionFundamentalGroupMap hf hker D' h =
+    (D.torusExtensionHom hf hker D' h).fundamentalGroupMap :=
+  (rfl)
+
+/-- The map `π₁(Gt) → π₁(G)` sends the class of a coweight to the class of its image. -/
+@[simp]
+theorem torusExtensionFundamentalGroupMap_mk (y : Y) :
+    D.torusExtensionFundamentalGroupMap hf hker D' h (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk ((D.torusExtensionHom hf hker D' h).coweightMap y) := by
+  rw [torusExtensionFundamentalGroupMap_eq, Hom.fundamentalGroupMap_mk]
+
 /-- The map `π₁(Gt) → π₁(G)` is induced by the map `X_*(Tt) → X_*(T)`. -/
 @[simp]
 theorem torusExtensionFundamentalGroupMap_cocharacterToFundamentalGroup (y) :
@@ -496,7 +501,7 @@ theorem torusExtensionFundamentalGroupMap_cocharacterToFundamentalGroup (y) :
   obtain ⟨y, rfl⟩ := D.cocharacterEquiv.surjective y
   rw [← cocharacterEquiv_torusExtensionHom_coweightMap hf hker,
     cocharacterToFundamentalGroup_cocharacterEquiv, cocharacterToFundamentalGroup_cocharacterEquiv,
-    torusExtensionFundamentalGroupMap, Hom.fundamentalGroupMap_mk]
+    torusExtensionFundamentalGroupMap_mk]
 
 /-- The map `π₁(Gt) → π₁(G)` is surjective. -/
 theorem torusExtensionFundamentalGroupMap_surjective :
@@ -517,7 +522,7 @@ theorem torusExtensionFundamentalGroupMap_fundamentalGroupRepresentation
 `Z`, regarded as a cocharacter of `Tt`. -/
 noncomputable def extensionKernelToFundamentalGroup :
     MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      (extensionKernel hker).toMultiplicativeTypeCommHopfAlgCat →ₗ[ℤ] D.fundamentalGroup :=
+      (TorusCommHopfAlgCat.ofKernel hker).toMultiplicativeTypeCommHopfAlgCat →ₗ[ℤ] D.fundamentalGroup :=
   D.cocharacterToFundamentalGroup ∘ₗ MultiplicativeTypeCommHopfAlgCat.cocharacterMap
     (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.extensionKernelι hf hker))
 
@@ -607,7 +612,7 @@ theorem exists_cocharacterMap_torusMap_eq (hz : IsZExtension f) (D : AbsoluteRoo
         (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.torusMap D' h.le)) x = y :=
   have ⟨hker, hind⟩ := hz.exists_isInduced_kernel
   TorusCommHopfAlgCat.IsInduced.exists_cocharacterMap_eq
-    (Z := AbsoluteRootData.extensionKernel hker) hind
+    (Z := TorusCommHopfAlgCat.ofKernel hker) hind
     (D.isShortExact_torusMap_extensionKernelι hz.faithfullyFlat hker D' h) S hy
 
 end IsZExtension

@@ -152,6 +152,19 @@ theorem fundamentalGroupMap_mk (y : N₂) :
     f.fundamentalGroupMap (Submodule.Quotient.mk y) = Submodule.Quotient.mk (f.coweightMap y) :=
   (rfl)
 
+/-- The identity morphism induces the identity on the algebraic fundamental group. -/
+@[simp]
+theorem fundamentalGroupMap_id : (Hom.id P).fundamentalGroupMap = LinearMap.id :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun _ ↦ by simp [Hom.id]
+
+/-- The map of algebraic fundamental groups induced by a composite is the composite of the induced
+maps, in the opposite order. -/
+@[simp]
+theorem fundamentalGroupMap_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup N₃] [Module R N₃] {S : RootPairing ι₃ R M₃ N₃} (g : Q.Hom S) (f : P.Hom Q) :
+    (g.comp f).fundamentalGroupMap = f.fundamentalGroupMap ∘ₗ g.fundamentalGroupMap :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun _ ↦ by simp [Hom.comp]
+
 /-- A morphism which is surjective on coweights is surjective on algebraic fundamental groups. -/
 theorem fundamentalGroupMap_surjective (hf : Function.Surjective f.coweightMap) :
     Function.Surjective f.fundamentalGroupMap := by
