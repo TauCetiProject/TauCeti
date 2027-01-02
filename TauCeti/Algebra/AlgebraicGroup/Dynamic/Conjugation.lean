@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
@@ -57,9 +56,6 @@ over a commutative base ring.
   for `ν` (`BialgHom.basePointsRepresentation_eq_cocharacterWeightProj_conjCocharacter`).
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff`: a unique rational point of `U(μ)`
   conjugates `μ` to `ν` exactly when `ν(T) μ(T)⁻¹` has no negative coefficients.
-* `BialgHom.conjCocharacter_eq_self_of_isCentralPoint` and
-  `BialgHom.isCentralPoint_conjCocharacter_iff`: conjugation fixes the central cocharacters, and a
-  conjugate of a cocharacter is central exactly when the cocharacter is.
 * `BialgHom.conjCocharacter_comp`: homomorphisms of groups are compatible with conjugation of
   cocharacters.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff_comp_of_surjective` and
@@ -520,30 +516,6 @@ theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomi
   (exists_subset_levi_conjCocharacter_tfae hS).out 1 3
 
 end Points
-
-section Central
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-
-/-- Conjugation fixes the central cocharacters. -/
-theorem conjCocharacter_eq_self_of_isCentralPoint {l : H →ₐc[R] LaurentPolynomial R}
-    (hl : HopfAlgebra.IsCentralPoint (toConv l.toAlgHom)) (g : WithConv (H →ₐ[R] R)) :
-    l.conjCocharacter g = l := by
-  ext h : 1
-  rw [conjCocharacter_apply]
-  exact DFunLike.congr_fun (hl.comp_pointConjugationAlgHom_eq_self g) h
-
-/-- A conjugate of a cocharacter is central exactly when the cocharacter is. -/
-@[simp]
-theorem isCentralPoint_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
-    (g : WithConv (H →ₐ[R] R)) :
-    HopfAlgebra.IsCentralPoint (toConv (l.conjCocharacter g).toAlgHom) ↔
-      HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
-  rw [← HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff
-    (HopfAlgebra.pointConjugationBialgEquiv g) (toConv l.toAlgHom), mapDomain_apply,
-    conjCocharacter, comp_toAlgHom, ofConv_toConv]
-
-end Central
 
 /-! ### The closed subgroup schemes -/
 

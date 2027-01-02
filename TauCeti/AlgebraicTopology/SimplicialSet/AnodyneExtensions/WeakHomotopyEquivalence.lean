@@ -43,6 +43,7 @@ public section
 universe u
 
 open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits MorphismProperty
+  Simplicial
 
 namespace SSet
 
@@ -66,6 +67,16 @@ lemma rlp_monomorphisms_pre_app (hi : anodyneExtensions i) (Z : SSet.{u}) [KanCo
     (monomorphisms SSet.{u}).rlp ((pre i).app Z) :=
   rlp_monomorphisms_pullbackObjObjπ hi
     (Functor.PullbackObjObj.ofIsTerminal internalHom i (terminal.from Z) terminalIsTerminal)
+
+/-- Evaluation `Fun(K, Z) ⟶ Z` at a vertex of `K` whose inclusion `v : Δ[0] ⟶ K` is an anodyne
+extension has, for a Kan complex `Z`, the right lifting property with respect to all
+monomorphisms. -/
+lemma rlp_monomorphisms_evalAt {K : SSet.{u}} {v : Δ[0] ⟶ K} (hv : anodyneExtensions v)
+    (Z : SSet.{u}) [KanComplex Z] :
+    (monomorphisms SSet.{u}).rlp (evalAt (yonedaEquiv v) Z) := by
+  -- Evaluation at `v` is restriction along `v` followed by the isomorphism `Fun(Δ[0], Z) ≅ Z`.
+  rw [← Category.id_comp v, yonedaEquiv_comp, ← pre_app_comp_evalAt]
+  exact comp_mem _ _ _ (rlp_monomorphisms_pre_app hv Z) (rlp_of_isIso _ _)
 
 /-- An anodyne extension is a weak homotopy equivalence. -/
 lemma anodyneExtensions.isWeakHomotopyEquivalence (hi : anodyneExtensions i) :

@@ -30,6 +30,8 @@ monoid by automorphisms can be moved from one argument of the multiplicity to th
   that of `b` in `c`.
 * `Prime.emultiplicity_prod_pow`: if `i ∈ s`, `f i` is prime and divides no other `f j` with
   `j ∈ s`, the multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i`.
+* `IsLeftRegular.emultiplicity_mul_self_left`: if `a` is left regular, the multiplicity of `a` in
+  `a * b` is one more than its multiplicity in `b`.
 * `TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd`: in any monoid, if not every power
   `z ^ n` divides both `x` and `y`, then `(x, y)` factors as `(z ^ n * γ₀, z ^ n * γ₁)` with
   `γ₀` and `γ₁` not both divisible by `z`.
@@ -79,6 +81,17 @@ theorem Prime.emultiplicity_prod_pow {ι : Type*} {s : Finset ι} {f : ι → α
   rw [emultiplicity_pow hp, emultiplicity_eq_zero.mpr (h j hj hji), mul_zero]
 
 end Prime
+
+/-- If `a` is left regular, its multiplicity in `a * b` is one more than its multiplicity in `b`. -/
+theorem IsLeftRegular.emultiplicity_mul_self_left {M : Type*} [Monoid M] {a : M}
+    (ha : IsLeftRegular a) (b : M) : emultiplicity a (a * b) = emultiplicity a b + 1 := by
+  refine ENat.eq_of_forall_natCast_le_iff fun k ↦ ?_
+  cases k with
+  | zero => simp
+  | succ k =>
+    have hdvd : a ^ (k + 1) ∣ a * b ↔ a ^ k ∣ b := by rw [pow_succ', ha.dvd_cancel_left]
+    rw [pow_dvd_iff_le_emultiplicity, pow_dvd_iff_le_emultiplicity] at hdvd
+    rw [hdvd, Nat.cast_add_one, ENat.add_le_add_iff_right ENat.one_ne_top]
 
 /-- If not every power `z ^ n` divides both `x` and `y` in a monoid `M`, then `(x, y)` factors
 as `(z ^ n * γ₀, z ^ n * γ₁)` with `γ₀` and `γ₁` not both divisible by `z`. -/

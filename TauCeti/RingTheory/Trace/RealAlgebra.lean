@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.RingTheory.Trace.Form
 import TauCeti.RingTheory.Trace.Idempotent
+import TauCeti.RingTheory.Trace.OrderedField
 
 /-!
 # Twisted trace forms of finite-dimensional algebras over a real closed field
@@ -251,15 +252,6 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul (h : A) :
   classical
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   have : Fintype (MaximalSpectrum A) := Fintype.ofFinite _
-  -- The negative index is the positive index of the form twisted by `-h`.
-  have hneg : sigNeg (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) =
-      sigPos (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A (-h)))) := by
-    rw [← sigPos_neg]
-    congr 1
-    ext x
-    simp
   have hcard : Nat.card {𝔪 : MaximalSpectrum A //
         -h ∉ 𝔪.asIdeal ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal (-h))} =
       Nat.card {𝔪 : MaximalSpectrum A //
@@ -281,7 +273,7 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul (h : A) :
   have h1 := card_le_sigPos_traceForm_compl₂_lmul (R := R) h
   have h2 := card_le_sigPos_traceForm_compl₂_lmul (R := R) (-h)
   have h3 := sigPos_add_sigNeg_traceForm_compl₂_lmul_le (R := R) h
-  rw [hcard, ← hneg] at h2
+  rw [hcard, ← sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg] at h2
   omega
 
 omit [Module.Finite R A] in

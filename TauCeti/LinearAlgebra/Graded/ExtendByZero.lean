@@ -23,6 +23,7 @@ module enters the signed-degree API.
 
 ## Main results
 
+* `TauCeti.Graded.extendByZero_mono`: the extension of an increasing family is increasing.
 * `TauCeti.Graded.isInternal_extendByZero_iff`: the extension of a family of submodules is an
   internal direct sum exactly when the family is.
 * `TauCeti.Graded.mul_mem_extendByZero`: if multiplication adds degrees in the `ℕ`-indexed
@@ -52,6 +53,16 @@ theorem extendByZero_natCast (𝒜 : ℕ → α) (n : ℕ) : extendByZero 𝒜 n
 /-- The extension by zero vanishes in negative degrees. -/
 theorem extendByZero_of_neg (𝒜 : ℕ → α) {d : ℤ} (hd : d < 0) : extendByZero 𝒜 d = ⊥ := by
   simp [extendByZero, not_le_of_gt hd]
+
+/-- The extension by zero of an increasing family is increasing. -/
+theorem extendByZero_mono {α : Type*} [Preorder α] [OrderBot α] {𝒜 : ℕ → α} (h𝒜 : Monotone 𝒜) :
+    Monotone (extendByZero 𝒜) := by
+  intro p q hpq
+  obtain hp | hp := lt_or_ge p 0
+  · exact (extendByZero_of_neg 𝒜 hp).trans_le bot_le
+  · lift p to ℕ using hp
+    lift q to ℕ using by omega
+    simpa using h𝒜 (by exact_mod_cast hpq)
 
 /-- **The extension by zero of a family is an internal direct sum exactly when the family is**:
 its pieces in nonnegative degrees are those of `𝒜`, and those in negative degrees vanish. -/

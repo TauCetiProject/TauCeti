@@ -51,6 +51,9 @@ the reflection of its negative in itself.
   `t.numRoots` vectors of norm `2`.
 * `TauCeti.IntegralLattice.representationNumber_typeARootLattice_two`: the type `Aₙ` lattice
   has exactly `n(n+1)` vectors of norm `2`.
+* `TauCeti.IntegralLattice.representationNumber_typeE₆RootLattice_two`,
+  `TauCeti.IntegralLattice.representationNumber_typeE₇RootLattice_two`: the type `E₆` and `E₇`
+  lattices have exactly `72` and `126` vectors of norm `2`.
 * `TauCeti.IntegralLattice.kissingNumber_typeARootLattice`: the type `Aₙ` lattice has kissing
   number `n(n+1)`, including rank zero.
 
@@ -223,5 +226,25 @@ theorem kissingNumber_typeARootLattice (n : ℕ) :
   rw [kissingNumber_eq_representationNumber (by simp [minimum_typeARootLattice n hn]),
     minimum_typeARootLattice n hn]
   exact representationNumber_typeARootLattice_two n
+
+/-- The type `E₆` root lattice has exactly `72` vectors of norm two. -/
+@[simp]
+theorem representationNumber_typeE₆RootLattice_two :
+    typeE₆RootLattice.representationNumber 2 = 72 := by
+  have h := DynkinType.E6.representationNumber_rootLattice_two DynkinType.isSimplyLaced_E6
+    DynkinType.valid_E6
+  -- As in type `A`, `erw` identifies the ambient carriers `Fin E6.rank → ℚ` and `Fin 6 → ℚ`.
+  erw [DynkinType.rootLattice_E6, DynkinType.numRoots_E6] at h
+  exact h
+
+/-- The type `E₇` root lattice has exactly `126` vectors of norm two. -/
+@[simp]
+theorem representationNumber_typeE₇RootLattice_two :
+    typeE₇RootLattice.representationNumber 2 = 126 := by
+  have h := DynkinType.E7.representationNumber_rootLattice_two DynkinType.isSimplyLaced_E7
+    DynkinType.valid_E7
+  -- As in type `A`, `erw` identifies the ambient carriers `Fin E7.rank → ℚ` and `Fin 7 → ℚ`.
+  erw [DynkinType.rootLattice_E7, DynkinType.numRoots_E7] at h
+  exact h
 
 end TauCeti.IntegralLattice

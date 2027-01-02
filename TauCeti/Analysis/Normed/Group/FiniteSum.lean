@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Normed.Group.Continuity
 import TauCeti.Algebra.BigOperators.Intervals
 
@@ -21,6 +23,10 @@ Let `Q` be an additive map between seminormed groups that does not increase norm
 `f i` is at most the sum of the `g i` plus `n C`, where `n` is the number of terms
 (`TauCeti.norm_sum_le_norm_sum_add_card_mul`). Typical contractions are orthogonal projections
 and their complements, which compare a sum with its component in a subspace.
+
+If the squared norms of a family of `N` terms sum to at most `C` times the squared norm of one of
+them, `x k`, then the Cauchy–Schwarz inequality for the other `N - 1` terms bounds the sum of the
+norms by `(1 + √((N - 1) (C - 1))) ‖x k‖` (`TauCeti.sum_norm_le_of_sum_norm_sq_le`).
 
 In a locally finite linear order, every sum over an interval `(a, b]` inside `[A, B]` is the
 difference of the sums over `(A, b]` and `(A, a]`, so its extended norm is at most twice the largest
@@ -59,6 +65,22 @@ theorem norm_sum_le_norm_sum_add_card_mul {ι E F 𝓕 : Type*} [SeminormedAddCo
         simp only [add_sub_cancel]
     _ ≤ ‖∑ i ∈ s, g i‖ + s.card * C :=
       (norm_add_le _ _).trans (add_le_add (hQ _) (norm_sum_le_of_le s h |>.trans_eq (by simp)))
+
+/-- If `∑ i ∈ s, ‖x i‖² ≤ C ‖x k‖²` for some `k ∈ s`, then
+`∑ i ∈ s, ‖x i‖ ≤ (1 + √((#s - 1) (C - 1))) ‖x k‖`. -/
+theorem sum_norm_le_of_sum_norm_sq_le {ι E : Type*} [SeminormedAddGroup E] {s : Finset ι}
+    {x : ι → E} {k : ι} (hk : k ∈ s) {C : ℝ} (h : ∑ i ∈ s, ‖x i‖ ^ 2 ≤ C * ‖x k‖ ^ 2) :
+    ∑ i ∈ s, ‖x i‖ ≤ (1 + √((s.card - 1) * (C - 1))) * ‖x k‖ := by
+  classical
+  rw [← Finset.add_sum_erase _ _ hk] at h ⊢
+  rw [add_mul, one_mul]
+  gcongr
+  rw [← Real.sqrt_sq (norm_nonneg (x k)), ← Real.sqrt_mul' _ (sq_nonneg _)]
+  refine Real.le_sqrt_of_sq_le (sq_sum_le_card_mul_sum_sq.trans ?_)
+  have hcard : ((s.erase k).card : ℝ) = s.card - 1 := by
+    rw [Finset.card_erase_of_mem hk, Nat.cast_pred (Finset.card_pos.mpr ⟨k, hk⟩)]
+  rw [← hcard, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg _)
 
 /-- In a locally finite linear order, every sum over an interval `(a, b]` inside `[A, B]` has
 extended norm at most twice the supremum of the extended norms of the sums over `(A, j]` with

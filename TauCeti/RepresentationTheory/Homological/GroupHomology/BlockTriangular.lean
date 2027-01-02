@@ -149,7 +149,7 @@ theorem isIso_map_GL2Borel_torusHom {R k : Type u} [CommRing R] [CommRing k] [Ha
     (Representation.ofDistribMulAction R Rˣ R).comp (MonoidHom.fst Rˣ Rˣ / MonoidHom.snd Rˣ Rˣ)
   rw [← GL2Borel.splitting_toMonoidHom]
   refine isIso_map_splitting ρ _ (fun g u ↦ ?_) (fun c ↦ ⟨(c, 1), ?_, fun u ↦ ?_⟩) V i
-  · simpa [ρ, Units.smul_def] using GL2Borel.unipotentHom_eq_conj g u
+  · simpa [ρ, Units.smul_def] using GL2Borel.unipotentHom_eq_conj (GL2Borel.torusHom g) u
   · simp [CommGroup.center_eq_top]
   · simp [ρ, Units.smul_def]
 

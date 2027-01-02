@@ -44,7 +44,8 @@ differ by the shift `(φ + v) a = φ a + a v` by a vector `v` of the coroot spac
 equipollent to `φ` form the reduced apartment. A valuation is *compatible* with a map `ν : T → N`
 if conjugation by `z ∈ T` lowers each `φ a` by `a (ν z)`; for the torus valuation map of a
 reductive group, normalized by `⟨χ, ν z⟩ = -ω (χ z)`, this is the compatibility with the
-valuation `ω` of the field, and it says that `z` acts on the apartment by the translation `ν z`.
+valuation `ω` of the field, and it says that `z` carries the valuation of each point `x` of the
+apartment to that of `ν z + x`.
 
 A valuation is *discrete* if each value set `Γ a` has finitely many elements in every closed
 bounded interval. The filtration `U (a, ·)` jumps exactly at the values of `φ a`

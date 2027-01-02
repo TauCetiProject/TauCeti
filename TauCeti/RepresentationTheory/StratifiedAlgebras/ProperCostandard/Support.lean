@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Basic
-public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
+public import TauCeti.Algebra.Module.ProjectiveCover.Support
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import Mathlib.CategoryTheory.Preadditive.Schur
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 import TauCeti.Algebra.Module.LinearMap.Defs
 
 /-!
-# Strict support of proper costandards
+# Support of proper costandards
 
 For any submodule, test maps out of that submodule that vanish on its intersection
 with the marked image. Such maps descend to the image in the ambient quotient,
@@ -21,9 +21,11 @@ where injectivity permits extension to the whole quotient.
 In particular the quotient by the distinguished image is left orthogonal
 to the envelopes outside the strict lower set.
 
-Maps from quotients of projective covers outside the strict lower set factor through
-the socle. The comparison inclusion and the resulting weak support bound are in
-`TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison`.
+For arbitrary marks, the proper costandard at `j` is supported on the weak lower
+set of `j` if the ambient modules outside it are injective and contain their
+labelled simples. For `¬ i < j` the same assumption at `i` alone makes every map
+from a quotient of the covering projective at `i` factor through the marked
+map at `j`, even when that mark is zero.
 
 ## References
 
@@ -150,27 +152,48 @@ open CategoryTheory.Limits
 variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} {i j : I}
 
-/-- The cokernel of the socle inclusion in a proper costandard has strict lower
-support, tested on an individual projective cover. -/
-theorem hom_cokernel_properCostandardSocle_eq_zero [LT I] [Injective (E i)]
-    (hi : IsEssentialMono (ι i)) (hij : ¬ i < j)
+variable (D) in
+/-- The quotient of a proper costandard by the marked image has strict lower
+support, tested on an individual projective cover. Any embedding of the excluded
+simple into its ambient injective suffices. -/
+theorem hom_cokernel_properCostandardSocle_eq_zero_of_mono [LT I] [Injective (E i)]
+    (u : D.L i ⟶ E i) [Mono u] (hij : ¬ i < j)
     (f : D.P i ⟶ cokernel (properCostandardSocle ι j)) : f = 0 := by
   by_contra hf
   obtain ⟨g, hg⟩ :=
-    ((D.cover i).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono hi).mp ⟨f, hf⟩
+    (D.cover i).isEssentialEpi.exists_ne_zero_of_mono u ⟨f, hf⟩
   apply hg
   apply (comp_eq_zero_iff_of_epi (cokernel.π (properCostandardSocle ι j))).mp
   exact properCostandard_hom_eq_zero ι j hij _ ((cokernel.condition_assoc _ _).trans zero_comp)
 
-/-- Every map from a quotient of the covering projective at a label outside
-the strict lower set factors through the marked simple of the target. -/
+/-- The proper costandard at `j` is supported on the labels at most `j` if, for every
+label `i` outside that set, `E i` is injective and contains a copy of `D.L i`.
+The marks are arbitrary. -/
+theorem supportedOn_properCostandard_of_mono [Preorder I] (j : I)
+    (hu : ∀ i, ¬ i ≤ j → ∃ u : D.L i ⟶ E i, Mono u)
+    (hE : ∀ i, ¬ i ≤ j → Injective (E i)) :
+    D.supportedOn {i | i ≤ j} (properCostandard ι j) := by
+  refine (D.supportedOn _).prop_X₂_of_exact (ShortComplex.exact_cokernel
+    (properCostandardSocle ι j)) ((D.supportedOn_simple_iff _ j).mpr le_rfl) ?_
+  refine (D.supportedOn_iff _ _).mpr fun i hi ↦ ?_
+  obtain ⟨u, hmono⟩ := hu i hi
+  have := hE i hi
+  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono D u (fun h ↦ hi h.le)
+
+/-- If `¬ i < j` and `E i` is injective and contains a copy of `D.L i`, every map from
+a quotient of the covering projective at `i` to the proper costandard at `j` factors
+through the marked map at `j`. The marks are arbitrary. -/
 theorem exists_comp_properCostandardSocle [LT I] [Injective (E i)]
-    (hi : IsEssentialMono (ι i)) [Mono (ι j)] (hij : ¬ i < j)
+    (u : D.L i ⟶ E i) [Mono u] (hij : ¬ i < j)
     {M : ModuleCat.{v} R} (π : D.P i ⟶ M) [Epi π] (f : M ⟶ properCostandard ι j) :
     ∃ a : M ⟶ D.L j, a ≫ properCostandardSocle ι j = f := by
   have hf : f ≫ cokernel.π (properCostandardSocle ι j) = 0 := by
     apply (comp_eq_zero_iff_of_epi π).mp
-    exact hom_cokernel_properCostandardSocle_eq_zero hi hij _
+    exact hom_cokernel_properCostandardSocle_eq_zero_of_mono D u hij _
+  by_cases h : properCostandardSocle ι j = 0
+  · have := cokernel.π_of_zero h
+    exact ⟨0, zero_comp.trans (zero_of_comp_mono _ hf).symm⟩
+  have := mono_of_ne_zero_from_simple h
   exact ⟨Abelian.monoLift _ _ hf, Abelian.monoLift_comp _ _ hf⟩
 
 end ProjectiveSupport

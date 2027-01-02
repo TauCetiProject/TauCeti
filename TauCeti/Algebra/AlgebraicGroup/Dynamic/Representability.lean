@@ -29,7 +29,9 @@ space, nor that the dynamic unipotent subgroup is the unipotent radical.
 
 A point lies in the dynamic parabolic exactly when it kills the coefficient ideal
 (`BialgHom.mem_parabolic_iff_toIdeal_le_ker`). So membership can be tested after an injective map of
-value algebras (`TauCeti.Cocharacter.mapValue_mem_parabolic_iff`).
+value algebras (`TauCeti.Cocharacter.mapValue_mem_parabolic_iff`). The extension over the origin of
+the conjugates of such a point is homogeneous
+(`TauCeti.Cocharacter.ofConv_extend_coeff_conjugationAlgHom`).
 
 A cocharacter factors through its own dynamic parabolic (`BialgHom.parabolicCocharacter`).
 Universal conjugation is natural in the group
@@ -83,6 +85,27 @@ theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
     (p.ofConv h).coeff n) heq
   simpa only [AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.comp_apply, conjugationAlgHom] using hc.symm
 
+/-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
+function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
+noncomputable def conjugationCoeff (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) : H →ₗ[R] H :=
+  LaurentPolynomial.lcoeff R j ∘ₗ (conjugationAlgHom l).toLinearMap
+
+/-- The linear map `conjugationCoeff l j` takes the `j`-th coefficient of universal
+conjugation. -/
+@[simp]
+theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) (h : H) :
+    conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
+  LaurentPolynomial.lcoeff_apply R j _
+
+/-- For a point `g` of the dynamic parabolic, the coefficients of the extension of `l(t) g l(t)⁻¹`
+over the origin are the values at `g` of the coefficients of universal conjugation. -/
+@[simp]
+theorem coeff_extend {l : H →ₐc[R] LaurentPolynomial R} (g : parabolic A l) (h : H) (n : ℕ) :
+    ((extend A l g).ofConv h).coeff n = g.val.ofConv (conjugationCoeff l n h) := by
+  rw [conjugationCoeff_apply, ← coeff_conjugate, ← ofPolyPoint_extend, ofPolyPoint_apply,
+    ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg,
+    LaurentPolynomial.coeff_toLaurent_natCast]
+
 end Semiring
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
@@ -126,18 +149,6 @@ theorem _root_.BialgHom.conjugationAlgHom_groupLike (l : H →ₐc[R] LaurentPol
   rw [conjugationAlgHom]
   simp
 
-/-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
-function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
-noncomputable def conjugationCoeff (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) : H →ₗ[R] H :=
-  LaurentPolynomial.lcoeff R j ∘ₗ (conjugationAlgHom l).toLinearMap
-
-/-- The linear map `conjugationCoeff l j` takes the `j`-th coefficient of universal
-conjugation. -/
-@[simp]
-theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) (h : H) :
-    conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
-  LaurentPolynomial.lcoeff_apply R j _
-
 /-- A function on the group is the sum of the coefficients of its universal conjugate, its
 components of the various weights for the conjugation action of the cocharacter. -/
 theorem sum_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R) (h : H) :
@@ -146,15 +157,6 @@ theorem sum_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R) (h : 
   rw [← LaurentPolynomial.laurentEval_one_eq_sum, conjugationAlgHom]
   simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.id_apply,
     AlgHom.restrictScalars_apply] using h1
-
-/-- For a point `g` of the dynamic parabolic, the coefficients of the extension of `l(t) g l(t)⁻¹`
-over the origin are the values at `g` of the coefficients of universal conjugation. -/
-@[simp]
-theorem coeff_extend {l : H →ₐc[R] LaurentPolynomial R} (g : parabolic A l) (h : H) (n : ℕ) :
-    ((extend A l g).ofConv h).coeff n = g.val.ofConv (conjugationCoeff l n h) := by
-  rw [conjugationCoeff_apply, ← coeff_conjugate, ← ofPolyPoint_extend, ofPolyPoint_apply,
-    ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg,
-    LaurentPolynomial.coeff_toLaurent_natCast]
 
 /-- **The coefficients of universal conjugation are weight vectors.** Conjugating the `n`-th
 coefficient of `h` produces only the monomial of degree `n`, whose coefficient is that same
@@ -165,6 +167,23 @@ theorem coeff_conjugationAlgHom_coeff (l : H →ₐc[R] LaurentPolynomial R) (h 
       if m = n then (conjugationAlgHom l h).coeff n else 0 := by
   have h' := coeff_coeff_conjugate_conjugate (l := l) (toConv (AlgHom.id R H)) h m n
   rwa [coeff_conjugate] at h'
+
+/-- For a point `g` of the dynamic parabolic, the extension of `l(t) g l(t)⁻¹` over the origin is
+homogeneous: it sends the `n`-th coefficient of universal conjugation to a monomial of degree
+`n`. -/
+theorem ofConv_extend_coeff_conjugationAlgHom {l : H →ₐc[R] LaurentPolynomial R}
+    (g : parabolic A l) (h : H) (n : ℤ) :
+    (extend A l g).ofConv ((conjugationAlgHom l h).coeff n) =
+      if 0 ≤ n then Polynomial.monomial n.toNat (g.val.ofConv ((conjugationAlgHom l h).coeff n))
+      else 0 := by
+  ext m
+  rw [coeff_extend, conjugationCoeff_apply, coeff_conjugationAlgHom_coeff]
+  split_ifs with h1 h2 h2
+  · subst h1
+    simp
+  · omega
+  · rw [Polynomial.coeff_monomial_of_ne _ (by omega), map_zero]
+  · simp
 
 /-- Conjugation by the generic point sends the `n`-th coefficient of universal conjugation to a
 monomial of degree `n`. -/
@@ -194,6 +213,16 @@ theorem _root_.BialgHom.ofConv_pointsHom_mul_mul_inv_coeff (l : H →ₐc[R] Lau
       g.ofConv ((conjugationAlgHom l h).coeff n) * ↑(u ^ n) := by
   rw [l.ofConv_pointsHom_mul_mul_inv_apply, conjugate_ofConv_coeff_conjugationAlgHom, map_mul,
     laurentEval_T, AlgHom.apply_laurentPolynomial_C_self]
+
+/-- Conjugation of a point `F` over `A[T;T⁻¹]` by the inverse of the generic point of `l` multiplies
+the value on the `n`-th coefficient of universal conjugation by `T⁻ⁿ`. -/
+theorem _root_.BialgHom.ofConv_inv_genericPoint_mul_mul_coeff (l : H →ₐc[R] LaurentPolynomial R)
+    (F : WithConv (H →ₐ[R] LaurentPolynomial A)) (h : H) (n : ℤ) :
+    ((genericPoint A l)⁻¹ * F * genericPoint A l).ofConv ((conjugationAlgHom l h).coeff n) =
+      F.ofConv ((conjugationAlgHom l h).coeff n) * LaurentPolynomial.T (-n) := by
+  have h := l.ofConv_pointsHom_mul_mul_inv_coeff (LaurentPolynomial.genericUnit A)⁻¹ F h n
+  rwa [map_inv, inv_inv, ← genericPoint_eq_pointsHom, inv_zpow',
+    LaurentPolynomial.genericUnit_zpow_val] at h
 
 /-- **Integrality of a conjugate by `l(u)`.** Let `φ : A → B` be injective. For `g ∈ G(B)` and
 `u ∈ Bˣ`, the point `l(u) g l(u)⁻¹` comes from `G(A)` exactly when `A` contains `cₙ(h)(g) uⁿ` for

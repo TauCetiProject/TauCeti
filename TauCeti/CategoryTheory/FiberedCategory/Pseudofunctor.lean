@@ -27,7 +27,7 @@ pseudofunctors of any two cleavages.
 The two invertible modifications follow the pattern of
 `TauCeti.EquivariantGroupoidLift.Hom.idTransportHomIso` and
 `TauCeti.EquivariantGroupoidLift.Hom.compTransportHomIso` in
-`TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport`.
+`TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport.Basic`.
 
 The converse direction is in Mathlib: for a pseudofunctor `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat`, the
 projection `Pseudofunctor.CoGrothendieck.forget F : ∫ᶜ F ⥤ 𝒮` is fibred, and its fibre over `S`

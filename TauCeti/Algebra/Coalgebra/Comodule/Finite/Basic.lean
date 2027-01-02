@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
+public import Mathlib.CategoryTheory.Retract
 public import TauCeti.Algebra.Coalgebra.Comodule.Zero
 
 /-!
@@ -23,8 +25,8 @@ this identification as a linear equivalence over a commutative semiring.
 ## Main definitions
 
 * `TauCeti.ComoduleCat.isFG`: the finite-generation object property on `ComoduleCat`.
-* `TauCeti.ComoduleCat.isFG_isClosedUnderIsomorphisms`: finite generation is invariant under
-  comodule isomorphisms.
+* `TauCeti.ComoduleCat.isFG_isStableUnderRetracts`: retracts of finitely generated comodules are
+  finitely generated, so the property is also invariant under isomorphisms.
 * `TauCeti.FGComoduleCat`: finitely generated right comodules as a full subcategory.
 * `TauCeti.FGComoduleCat.incl`: the inclusion into all comodules.
 * `TauCeti.FGComoduleCat.homLinearEquiv`: the linear identification with ambient morphisms.
@@ -44,6 +46,9 @@ this identification as a linear equivalence over a commutative semiring.
 * `TauCeti.FGComoduleCat.isZero_of_subsingleton`: comodules with one element are zero objects.
 * `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
 * `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
+* `TauCeti.FGComoduleCat.exact_map_of_retract`: a retract of a functor sends a sequence to an exact
+  one if the functor does.
+* `TauCeti.FGComoduleCat.exact_zero_iff_surjective`: surjectivity in terms of exactness.
 * `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`: the forgetful functor to semimodules sends a
   morphism to a split monomorphism exactly when the morphism has a linear retraction. Then the
   morphism stays injective after the tensor product with every module
@@ -80,14 +85,14 @@ theorem isFG_iff (M : ComoduleCat.{u, v, w} R C) :
     isFG (R := R) (C := C) M ↔ Module.Finite R M :=
   Iff.rfl
 
-/-- Finite generation of a comodule is preserved by comodule isomorphisms. -/
-noncomputable instance isFG_isClosedUnderIsomorphisms :
+/-- A retract of a finitely generated comodule is finitely generated. In particular, finite
+generation is preserved by isomorphisms of comodules. -/
+instance isFG_isStableUnderRetracts :
     (isFG (R := R) (C := C) :
-      ObjectProperty (ComoduleCat.{u, v, w} R C)).IsClosedUnderIsomorphisms where
-  of_iso {M N} e h := by
-    rw [isFG_iff] at h ⊢
-    let _ : Module.Finite R M := h
-    exact Module.Finite.equiv (isoToLinearEquiv (R := R) (C := C) e)
+      ObjectProperty (ComoduleCat.{u, v, w} R C)).IsStableUnderRetracts where
+  of_retract {M N} r hN := by
+    rw [isFG_iff] at hN ⊢
+    exact .of_surjective r.r.toLinearMap fun m ↦ ⟨r.i m, ConcreteCategory.congr_hom r.retract m⟩
 
 /-- The zero comodule is finitely generated. -/
 theorem finite_zero : Module.Finite R (zero R C : ComoduleCat.{u, v, w} R C) := by
@@ -310,6 +315,23 @@ theorem exact_comp_iff_of_injective {X Y Z W : FGComoduleCat.{u, v, w} R C} {f :
   rw [← exact_toLinearMap_iff, ← exact_toLinearMap_iff, toLinearMap_comp]
   exact Function.Injective.comp_exact_iff_exact (i := i.hom.toLinearMap) hi
 
+/-- If a functor `F` to finitely generated comodules sends a sequence to an exact one, then so does
+every retract of `F`, for instance every isomorphic functor. -/
+theorem exact_map_of_retract {𝒜 : Type*} [Category* 𝒜] {F G : 𝒜 ⥤ FGComoduleCat.{u, v, w} R C}
+    (ρ : Retract G F) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z} (h : Function.Exact (F.map f) (F.map g)) :
+    Function.Exact (G.map f) (G.map g) := by
+  have hi {X Y : 𝒜} (f : X ⟶ Y) (x : G.obj X) : ρ.i.app Y (G.map f x) = F.map f (ρ.i.app X x) :=
+    ConcreteCategory.congr_hom (ρ.i.naturality f) x
+  have hρ {X : 𝒜} (x : G.obj X) : ρ.r.app X (ρ.i.app X x) = x :=
+    ConcreteCategory.congr_hom (ρ.retract_app X) x
+  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+  · obtain ⟨x, hx⟩ := (h _).mp ((hi g y).symm.trans ((congrArg _ hy).trans (map_zero _)))
+    exact ⟨ρ.r.app X x, (ConcreteCategory.congr_hom (ρ.r.naturality f) x).symm.trans
+      ((congrArg (ρ.r.app Y) hx).trans (hρ y))⟩
+  · rintro ⟨x, rfl⟩
+    refine Function.LeftInverse.injective hρ ?_
+    rw [hi, hi, h.apply_apply_eq_zero, map_zero]
+
 /-- The forgetful functor to semimodules sends a morphism of finitely generated comodules to a split
 monomorphism exactly when the morphism has a linear retraction. The retraction need not be a
 morphism of comodules. -/
@@ -334,6 +356,13 @@ theorem rTensor_injective_of_isSplitMono_forget₂_map {M N : FGComoduleCat.{u, 
 @[simp]
 theorem zero_apply {M N : FGComoduleCat.{u, v, w} R C} (m : M) : (0 : M ⟶ N) m = 0 :=
   rfl
+
+/-- A morphism is surjective exactly when the sequence with a zero morphism after it is exact. So a
+functor which preserves zero morphisms and exact sequences preserves surjections. -/
+@[simp]
+theorem exact_zero_iff_surjective {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} :
+    Function.Exact f (0 : Y ⟶ Z) ↔ Function.Surjective f :=
+  forall_congr' fun y ↦ iff_true_left (FGComoduleCat.zero_apply y)
 
 /-- Addition of morphisms acts by pointwise addition. -/
 @[simp]

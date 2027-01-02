@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Perm.WreathProduct.ChangeTransversal
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.Pi.WreathProduct
+import TauCeti.LinearAlgebra.RootSystem.Pi.Automorphism
 
 /-!
 # Induced actions on root pairings
@@ -22,7 +23,7 @@ An element `g` permutes the copies by left translation, and
 This is the shape of the absolute root datum of a Weil restriction `Res_{K'/K} G'`. There `G` is the
 Galois group of `K`, the subgroup `U` is the Galois group of `K'`, and `G ⧸ U` is the set of
 embeddings of `K'` in a separable closure of `K`. The comparison with the root datum of the group
-`Res_{K'/K} G'` is not part of this file.
+`Res_{K'/K} G'` is `TauCeti.AbsoluteRootData.galoisAction_weilRestriction`.
 
 The dual of the induced action is the induced action of the dual, by the same formula on coweights.
 
@@ -36,6 +37,8 @@ The dual of the induced action is the induced action of the dual, by the same fo
   `RootPairing.autFlip_inducedAction_smul`: the action on weights, on roots and on coweights.
 * `RootPairing.Base.inducedAction_mem_basedAut_pi`: the induced action of an action that preserves
   a base preserves the base of copies.
+* `RootPairing.exists_weylGroup_mul_inducedAction_eq`: actions that agree up to the Weyl group
+  induce actions that agree up to the Weyl group.
 * `RootPairing.ker_inducedAction`: if the weight space of `P` is nontrivial, the kernel is the
   normal core of the kernel of `μ`.
 * `RootPairing.wreathPi_monomialChangeTransversal_mul_inducedAction`: the induced actions for two
@@ -104,6 +107,20 @@ theorem Base.inducedAction_mem_basedAut_pi {b : P.Base} (hμ : ∀ u, μ u ∈ b
     inducedAction μ s g ∈ (Base.pi fun _ : G ⧸ U ↦ b).basedAut := by
   rw [inducedAction_apply, Base.wreathPi_mem_basedAut_pi_iff]
   exact fun t ↦ by simpa only [WreathProduct.map_left] using hμ _
+
+variable {μ} in
+/-- If two actions of `U` on `P` agree up to the Weyl group of `P`, then the induced actions agree
+up to the Weyl group of the orthogonal sum. -/
+theorem exists_weylGroup_mul_inducedAction_eq {μ' : U →* P.Aut}
+    (h : ∀ u, ∃ w ∈ P.weylGroup, w * μ u = μ' u) (g : G) :
+    ∃ w ∈ (RootPairing.pi fun _ : G ⧸ U ↦ P).weylGroup,
+      w * inducedAction μ s g = inducedAction μ' s g := by
+  choose w hw hwμ using h
+  refine ⟨Equiv.piAut _ fun t ↦ w ((U.monomialHom s g).left t),
+    piAut_mem_weylGroup_iff.mpr fun t ↦ hw _,
+    Equiv.weightHom_injective _ (LinearEquiv.ext fun x ↦ funext fun t ↦ ?_)⟩
+  simp only [Equiv.weightHom_apply_eq_smul, mul_smul, Equiv.piAut_smul, inducedAction_smul_apply,
+    ← hwμ]
 
 /-- **The kernel of the induced action.** If the weight space of `P` is nontrivial, the kernel of
 the induced action is the normal core of the kernel of `μ`. -/

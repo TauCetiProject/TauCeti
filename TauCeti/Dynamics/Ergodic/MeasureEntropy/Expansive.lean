@@ -15,12 +15,13 @@ import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 /-!
 # Small generating partitions for expansive dynamics
 
-For expansive dynamics, a countable measurable label whose fibers have pairwise distances at
-most an expansivity constant generates the original σ-algebra exactly. The itinerary map is
-injective by expansiveness. The theorem `TauCeti.measurableSpace_eq_iSup_comap_of_separatesPoints`
-turns this separation into exact generation using Mathlib's `Measurable.measurableEmbedding`.
-The entropy formulas then follow from `TauCeti.measureEntropy_eq_partitionEntropyRate_of_generator`
-and `TauCeti.measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator`.
+For expansive dynamics on a standard Borel space, a countable measurable label whose fibers have
+pairwise distances at most an expansivity constant generates the original σ-algebra exactly. The
+itinerary map is injective by expansiveness. The theorem
+`TauCeti.measurableSpace_eq_iSup_comap_of_separatesPoints` turns this separation into exact
+generation using Mathlib's `Measurable.measurableEmbedding`. The entropy formulas then follow from
+`TauCeti.measureEntropy_eq_partitionEntropyRate_of_generator` and
+`TauCeti.measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator`.
 
 * `TauCeti.IsPositivelyExpansive.iSup_comap_iterate_eq`: generation by forward labels.
 * `TauCeti.IsExpansive.iSup_comap_zpow_eq`: generation by the labels at all integer times.
@@ -47,8 +48,9 @@ variable {X ι : Type*} [mX : MeasurableSpace X] [StandardBorelSpace X]
 
 variable [PseudoMetricSpace X] {δ : ℝ}
 
-/-- A measurable label in a countably separated space whose fibers have pairwise distances
-at most a positive expansivity constant is a one-sided generator of the full σ-algebra. -/
+/-- Let `T` be a measurable, positively expansive map of a standard Borel space. A measurable label
+in a countably separated space whose fibers have pairwise distances at most the constant of positive
+expansiveness is a one-sided generator of the full σ-algebra. -/
 theorem IsPositivelyExpansive.iSup_comap_iterate_eq [MeasurableSpace.CountablySeparated ι]
     {T : X → X}
     (h : IsPositivelyExpansive T δ) (hT : Measurable T) {ξ : X → ι} (hξ : Measurable ξ)
@@ -59,8 +61,9 @@ theorem IsPositivelyExpansive.iSup_comap_iterate_eq [MeasurableSpace.CountablySe
     (fun k ↦ hξ.comp (hT.iterate k))
     (fun _ _ hxy ↦ h.eq_of_forall_dist_le fun k ↦ hsmall _ _ (hxy k))
 
-/-- A measurable label in a countably separated space whose fibers have pairwise distances
-at most an expansivity constant is a two-sided generator of the full σ-algebra. -/
+/-- Let `e` be an expansive measurable equivalence of a standard Borel space. A measurable label in
+a countably separated space whose fibers have pairwise distances at most the expansivity constant is
+a two-sided generator of the full σ-algebra. -/
 theorem IsExpansive.iSup_comap_zpow_eq [MeasurableSpace.CountablySeparated ι] {e : X ≃ᵐ X}
     (h : IsExpansive e.toEquiv δ) {ξ : X → ι} (hξ : Measurable ξ)
     (hsmall : ∀ x y, ξ x = ξ y → dist x y ≤ δ) :
@@ -72,8 +75,9 @@ theorem IsExpansive.iSup_comap_zpow_eq [MeasurableSpace.CountablySeparated ι] {
 
 variable [MeasurableSingletonClass ι] {μ : Measure X} [IsProbabilityMeasure μ]
 
-/-- For a positively expansive map, a measurable countable label of finite entropy whose fibers
-have pairwise distances at most the expansivity constant computes Kolmogorov–Sinai entropy. -/
+/-- For a positively expansive map and an invariant probability measure, a measurable countable
+label of finite entropy whose fibers have pairwise distances at most the expansivity constant
+computes Kolmogorov–Sinai entropy. -/
 theorem IsPositivelyExpansive.measureEntropy_eq_partitionEntropyRate [Countable ι] {T : X → X}
     (h : IsPositivelyExpansive T δ) (hT : MeasurePreserving T μ μ) {ξ : X → ι}
     (hξ : Measurable ξ) (hH : countablePartitionEntropy μ ξ ≠ ∞)
@@ -83,8 +87,9 @@ theorem IsPositivelyExpansive.measureEntropy_eq_partitionEntropyRate [Countable 
     ⟨s, ?_, Filter.Eventually.of_forall fun _ ↦ Iff.rfl⟩
   rwa [h.iSup_comap_iterate_eq hT.measurable hξ hsmall]
 
-/-- For an expansive measurable equivalence, a measurable countable label of finite entropy
-whose fibers have pairwise distances at most the expansivity constant computes entropy. -/
+/-- For an expansive measurable equivalence and an invariant probability measure, a measurable
+countable label of finite entropy whose fibers have pairwise distances at most the expansivity
+constant computes entropy. -/
 theorem IsExpansive.measureEntropy_eq_partitionEntropyRate [Countable ι] {e : X ≃ᵐ X}
     (h : IsExpansive e.toEquiv δ) (he : MeasurePreserving e μ μ) {ξ : X → ι}
     (hξ : Measurable ξ) (hH : countablePartitionEntropy μ ξ ≠ ∞)
@@ -94,7 +99,8 @@ theorem IsExpansive.measureEntropy_eq_partitionEntropyRate [Countable ι] {e : X
     ⟨s, ?_, Filter.Eventually.of_forall fun _ ↦ Iff.rfl⟩
   rwa [h.iSup_comap_zpow_eq hξ hsmall]
 
-/-- A finite small-fiber label computes the entropy of a positively expansive map. -/
+/-- A measurable finite label whose fibers have pairwise distances at most the expansivity constant
+computes the entropy of a positively expansive map for an invariant probability measure. -/
 theorem IsPositivelyExpansive.measureEntropy_eq_partitionEntropyRate_of_finite
     [Finite ι] {T : X → X}
     (h : IsPositivelyExpansive T δ) (hT : MeasurePreserving T μ μ) {ξ : X → ι}
@@ -102,7 +108,8 @@ theorem IsPositivelyExpansive.measureEntropy_eq_partitionEntropyRate_of_finite
     measureEntropy μ T = partitionEntropyRate μ T ξ :=
   h.measureEntropy_eq_partitionEntropyRate hT hξ (countablePartitionEntropy_ne_top μ ξ) hsmall
 
-/-- A finite small-fiber label computes the entropy of an expansive measurable equivalence. -/
+/-- A measurable finite label whose fibers have pairwise distances at most the expansivity constant
+computes the entropy of an expansive measurable equivalence for an invariant probability measure. -/
 theorem IsExpansive.measureEntropy_eq_partitionEntropyRate_of_finite [Finite ι] {e : X ≃ᵐ X}
     (h : IsExpansive e.toEquiv δ) (he : MeasurePreserving e μ μ) {ξ : X → ι}
     (hξ : Measurable ξ) (hsmall : ∀ x y, ξ x = ξ y → dist x y ≤ δ) :
@@ -139,8 +146,8 @@ theorem IsPositivelyExpansive.natCast_mul_measureEntropy_le_countablePartitionEn
 /-- **Entropy bound from a label that is small for `n` steps.** For an expansive measurable
 equivalence `e` and an invariant probability `μ`, let `ξ` be a measurable countable label whose
 fibers stay within the expansivity constant during the times `0, …, n - 1`. Then
-`n * h_μ(e) ≤ H_μ(ξ)`: for `n > 0` the label generates for `e^n`, whose entropy is
-`n * h_μ(e)`. -/
+`n * h_μ(e) ≤ H_μ(ξ)`: for `n > 0` the label generates for `e^n`, whose entropy is `n * h_μ(e)`.
+For `n = 0` the left side is `0`, and the label need not generate. -/
 theorem IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy [Countable ι]
     {e : X ≃ᵐ X} (h : IsExpansive e.toEquiv δ) (he : MeasurePreserving e μ μ) {ξ : X → ι}
     (hξ : Measurable ξ) {n : ℕ}

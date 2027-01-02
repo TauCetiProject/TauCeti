@@ -48,6 +48,9 @@ design and transport API it follows.
 * `TauCeti.OrthogonalRelevantFrame.map`: transport of frames along isometric equivalences
   intertwining the embeddings.
 * `TauCeti.OrthogonalRelevantFrame.baseChange`: extension of scalars.
+* `TauCeti.OrthogonalRelevantFrame.extend`: the isometry `V → V'` extending an isometry
+  `j : W → V'` along `i` that carries the frame vectors to the vectors of a Bessel datum on `V'`
+  with the same value of `Q w` whose Bessel space contains `j W`.
 * `TauCeti.OrthogonalRelevantFrame.specialOrthogonalEmbedding`: when `W` is free of finite rank,
   the embedding `SO(W) → SO(V)` extending each element by the identity of the span of the frame
   vectors.
@@ -61,6 +64,11 @@ design and transport API it follows.
   forgets to a relevant pair.
 * `TauCeti.OrthogonalRelevantFrame.finrank_eq`: `dim V = dim W + 2ℓ + 1`.
 * `TauCeti.OrthogonalRelevantFrame.nondegenerate`: `Q_W` is regular when `Q` is.
+* `TauCeti.OrthogonalRelevantFrame.linearMap_ext`: linear maps out of `V` agreeing on `i W` and
+  on the frame vectors agree.
+* `TauCeti.OrthogonalRelevantFrame.range_extend`,
+  `TauCeti.OrthogonalRelevantFrame.extend_injective`: the image of the extension is spanned by
+  the vectors of the datum and `j W`, and the extension is injective when `j` is.
 * `TauCeti.OrthogonalRelevantFrame.range_specialOrthogonalEmbedding`: the image of `SO(W)` is the
   Bessel subgroup of the frame.
 * `TauCeti.OrthogonalRelevantFrame.specialOrthogonalEmbedding_map`: an isometry of framed pairs
@@ -300,6 +308,154 @@ theorem map_map (φ : QW.IsometryEquiv QW') (ψ : Q.IsometryEquiv Q')
     (f.map φ ψ hi).map φ' ψ' hi' =
       f.map (φ.trans φ') (ψ.trans ψ') fun u ↦ by simp [IsometryEquiv.trans_apply, hi, hi'] := by
   ext <;> simp [IsometryEquiv.trans_apply]
+
+/-! ### Extending isometries along frames -/
+
+section Extend
+
+/-- Linear maps out of the larger space of a frame agree as soon as they agree on the image of the
+smaller space and on the frame vectors `e±ᵢ` and `w`, since these span `V`. -/
+theorem linearMap_ext {N : Type*} [AddCommGroup N] [Module R N] {g g' : M →ₗ[R] N}
+    (he : ∀ k, g (f.e k) = g' (f.e k)) (hf : ∀ k, g (f.f k) = g' (f.f k)) (hw : g f.w = g' f.w)
+    (hi : ∀ u, g (i u) = g' (i u)) : g = g' := by
+  refine LinearMap.ext_on (s := Set.range f.e ∪ Set.range f.f ∪ {f.w} ∪ Set.range i) ?_ ?_
+  · refine top_unique (f.isCompl_span_range.sup_eq_top ▸
+      sup_le (Submodule.span_mono Set.subset_union_left) ?_)
+    rintro _ ⟨u, rfl⟩
+    exact Submodule.subset_span (Or.inr ⟨u, rfl⟩)
+  · rintro _ (((⟨k, rfl⟩ | ⟨k, rfl⟩) | rfl) | ⟨u, rfl⟩)
+    exacts [he k, hf k, hw, hi u]
+
+variable (D : OrthogonalBesselDatum Q' ℓ) (j : QW →qᵢ Q')
+
+/-- The linear map underlying `OrthogonalRelevantFrame.extend`: the coordinates of `x` along the
+frame vectors, `B(e₋ₖ, x)`, `B(eₖ, x)` and `B(w, x) / Q w`, become the coefficients of the vectors
+of `D`, and the component of `x` in `i W` is carried along `j ∘ i⁻¹`. -/
+private noncomputable def extendAux : M →ₗ[R] M' :=
+  ∑ k, (associated Q (f.f k)).smulRight (D.e k) + ∑ k, (associated Q (f.e k)).smulRight (D.f k) +
+    ((↑f.isUnit_apply_w.unit⁻¹ : R) • associated Q f.w).smulRight D.w +
+    j.toLinearMap ∘ₗ LinearMap.linearProjOfIsCompl _ i.toLinearMap f.injective
+      f.isCompl_span_range.symm
+
+private theorem extendAux_apply_of_mem_span {x : M}
+    (hx : x ∈ Submodule.span R (Set.range f.e ∪ Set.range f.f ∪ {f.w})) :
+    f.extendAux D j x = ∑ k, associated Q (f.f k) x • D.e k +
+      ∑ k, associated Q (f.e k) x • D.f k +
+        ((↑f.isUnit_apply_w.unit⁻¹ : R) * associated Q f.w x) • D.w := by
+  have h0 : LinearMap.linearProjOfIsCompl _ i.toLinearMap f.injective
+      f.isCompl_span_range.symm x = 0 :=
+    LinearMap.linearProjOfIsCompl_apply_right' _ _ _ _ _ hx
+  rw [extendAux]
+  simp only [LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply, h0, map_zero, add_zero]
+  simp
+
+private theorem extendAux_apply_e (k : Fin ℓ) : f.extendAux D j (f.e k) = D.e k := by
+  rw [f.extendAux_apply_of_mem_span D j
+    (Submodule.subset_span (Or.inl (Or.inl (Set.mem_range_self k))))]
+  simp [Finset.sum_ite_eq']
+
+private theorem extendAux_apply_f (k : Fin ℓ) : f.extendAux D j (f.f k) = D.f k := by
+  rw [f.extendAux_apply_of_mem_span D j
+    (Submodule.subset_span (Or.inl (Or.inr (Set.mem_range_self k))))]
+  simp
+
+private theorem extendAux_apply_w : f.extendAux D j f.w = D.w := by
+  rw [f.extendAux_apply_of_mem_span D j (Submodule.subset_span (Or.inr (Set.mem_singleton _)))]
+  simp [associated_eq_self_apply]
+
+private theorem extendAux_apply_apply (u : W) : f.extendAux D j (i u) = j u := by
+  have hp := LinearMap.linearProjOfIsCompl_apply_left _ i.toLinearMap f.injective
+    f.isCompl_span_range.symm u
+  rw [Isometry.coe_toLinearMap] at hp
+  rw [extendAux]
+  simp only [LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply, hp]
+  simp
+
+variable {D j}
+
+/-- **Extending an isometry along a frame.** Let `D` be a Bessel datum of index `ℓ` for `Q'` with
+`Q' w = Q w`, and `j : W → V'` an isometry whose image lies in the Bessel space of `D`. Then the
+linear map sending `i u` to `j u` and the frame vectors `e±ₖ`, `w` to the vectors `e±ₖ`, `w` of
+`D` is an isometry `V → V'`. -/
+noncomputable def extend (hj : LinearMap.range j.toLinearMap ≤ D.besselSpace)
+    (hw : Q' D.w = Q f.w) : Q →qᵢ Q' where
+  toLinearMap := f.extendAux D j
+  map_app' := by
+    -- The two bilinear forms agree on the spanning family of frame vectors and `i W`.
+    have hj' (u : W) : j u ∈ D.besselSpace := hj (LinearMap.mem_range_self _ u)
+    have hje (k : Fin ℓ) (u : W) : associated Q' (D.e k) (j u) = 0 :=
+      (D.mem_middleSpace_iff.mp (D.mem_besselSpace_iff.mp (hj' u)).1).1 k
+    have hjf (k : Fin ℓ) (u : W) : associated Q' (D.f k) (j u) = 0 :=
+      (D.mem_middleSpace_iff.mp (D.mem_besselSpace_iff.mp (hj' u)).1).2 k
+    have hjw (u : W) : associated Q' D.w (j u) = 0 := (D.mem_besselSpace_iff.mp (hj' u)).2
+    have hej (u : W) (k : Fin ℓ) : associated Q' (j u) (D.e k) = 0 := by
+      rw [QuadraticMap.associated_isSymm, hje]
+    have hfj (u : W) (k : Fin ℓ) : associated Q' (j u) (D.f k) = 0 := by
+      rw [QuadraticMap.associated_isSymm, hjf]
+    have hwj (u : W) : associated Q' (j u) D.w = 0 := by
+      rw [QuadraticMap.associated_isSymm, hjw]
+    have hB : (associated Q').compl₁₂ (f.extendAux D j) (f.extendAux D j) = associated Q := by
+      refine f.linearMap_ext ?_ ?_ ?_ ?_ <;> (try intro) <;>
+        refine f.linearMap_ext ?_ ?_ ?_ ?_ <;> (try intro) <;>
+        simp [extendAux_apply_e, extendAux_apply_f, extendAux_apply_w, extendAux_apply_apply,
+          associated_eq_self_apply, hw, hje, hjf, hjw, hej, hfj, hwj]
+    intro x
+    have hx := LinearMap.congr_fun₂ hB x x
+    rw [LinearMap.compl₁₂_apply, associated_eq_self_apply, associated_eq_self_apply] at hx
+    exact hx
+
+variable (hj : LinearMap.range j.toLinearMap ≤ D.besselSpace) (hw : Q' D.w = Q f.w)
+
+/-- The extension carries `i` to `j`. -/
+@[simp]
+theorem extend_apply_apply (u : W) : f.extend hj hw (i u) = j u :=
+  f.extendAux_apply_apply D j u
+
+@[simp]
+theorem extend_apply_e (k : Fin ℓ) : f.extend hj hw (f.e k) = D.e k :=
+  f.extendAux_apply_e D j k
+
+@[simp]
+theorem extend_apply_f (k : Fin ℓ) : f.extend hj hw (f.f k) = D.f k :=
+  f.extendAux_apply_f D j k
+
+@[simp]
+theorem extend_apply_w : f.extend hj hw f.w = D.w :=
+  f.extendAux_apply_w D j
+
+/-- The extension is the only linear map sending `i u` to `j u` and the frame vectors to the
+vectors of `D`. -/
+theorem toLinearMap_extend_eq {g : M →ₗ[R] M'} (he : ∀ k, g (f.e k) = D.e k)
+    (hf : ∀ k, g (f.f k) = D.f k) (hw' : g f.w = D.w) (hi : ∀ u, g (i u) = j u) :
+    (f.extend hj hw).toLinearMap = g :=
+  f.linearMap_ext (by simp [he]) (by simp [hf]) (by simp [hw']) (by simp [hi])
+
+/-- The image of the extension is spanned by the vectors of `D` and the image of `j`. -/
+theorem range_extend : LinearMap.range (f.extend hj hw).toLinearMap =
+    Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w}) ⊔ LinearMap.range j.toLinearMap := by
+  have hS : f.extend hj hw '' (Set.range f.e ∪ Set.range f.f ∪ {f.w}) =
+      Set.range D.e ∪ Set.range D.f ∪ {D.w} := by
+    simp [Set.image_union, ← Set.range_comp, Function.comp_def]
+  have hi : (f.extend hj hw).toLinearMap ∘ₗ i.toLinearMap = j.toLinearMap :=
+    LinearMap.ext fun u ↦ by simp
+  rw [LinearMap.range_eq_map, ← f.isCompl_span_range.sup_eq_top, Submodule.map_sup,
+    Submodule.map_span, ← LinearMap.range_comp, hi, Isometry.coe_toLinearMap, hS]
+
+/-- The extension is injective when `j` is. -/
+theorem extend_injective (hj' : Function.Injective j) : Function.Injective (f.extend hj hw) := by
+  refine (injective_iff_map_eq_zero (f.extend hj hw).toLinearMap).mpr fun x hx ↦ ?_
+  -- The coordinates of `x` along the frame vectors are those of `0` along the vectors of `D`, so
+  -- `x` lies in the Bessel space `i W`.
+  have hpair (y : M) : associated Q y x = 0 := by
+    rw [← (f.extend hj hw).associated_apply, ← Isometry.coe_toLinearMap, hx, map_zero]
+  have hx' : x ∈ f.besselSpace :=
+    f.mem_besselSpace_iff.mpr ⟨f.mem_middleSpace_iff.mpr ⟨fun _ ↦ hpair _, fun _ ↦ hpair _⟩,
+      hpair _⟩
+  obtain ⟨u, rfl⟩ := f.range_eq_besselSpace ▸ hx'
+  simp only [Isometry.coe_toLinearMap, extend_apply_apply] at hx
+  rw [hj' (hx.trans (map_zero j).symm), map_zero]
+
+end Extend
 
 /-! ### Extension of scalars -/
 

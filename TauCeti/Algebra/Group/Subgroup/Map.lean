@@ -601,7 +601,10 @@ theorem _root_.Subgroup.map_conj_map_conj (R : Subgroup G) (g h : G) :
 @[simp]
 theorem _root_.Subgroup.map_conj_inv_map_conj (R : Subgroup G) (g : G) :
     (R.map (MulAut.conj g : G →* G)).map (↑((MulAut.conj g)⁻¹ : MulAut G) : G →* G) = R := by
-  exact (MulAut.conj g).mapSubgroup.symm_apply_apply R
+  have h : (↑((MulAut.conj g)⁻¹ : MulAut G) : G →* G).comp (MulAut.conj g : G →* G) =
+      MonoidHom.id G :=
+    MonoidHom.ext fun x ↦ by simp [mul_assoc]
+  rw [Subgroup.map_map, h, Subgroup.map_id]
 
 /-- A subgroup `V` lies in the conjugate `gUg⁻¹` of `U` as soon as some map `κ : V → U` sends
 each `v` to `g⁻¹ v g`.

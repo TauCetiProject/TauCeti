@@ -23,15 +23,15 @@ it does not change whether the restriction is semisimple
 
 public section
 
-variable {k G K V : Type*} [CommSemiring k] [Monoid G] [Group K] [AddCommMonoid V] [Module k V]
+variable {k G K V : Type*} [Semiring k] [Monoid G] [Group K] [AddCommMonoid V] [Module k V]
 
 /-- The action of `c : K` is an equivalence from the restriction of `ρ` along `f : G →* K` to its
 restriction along the conjugate homomorphism `x ↦ c * f x * c⁻¹`. -/
 def Representation.compConjEquiv (ρ : Representation k K V) (f : G →* K) (c : K) :
     Representation.Equiv (ρ.comp f) (ρ.comp ((MulAut.conj c).toMonoidHom.comp f)) :=
-  .mk (LinearMap.GeneralLinearGroup.generalLinearEquiv k V (ρ.asGroupHom c)) fun x ↦ by
+  .mk (LinearMap.GeneralLinearGroup.generalLinearEquiv k V (ρ.toHomUnits c)) fun x ↦ by
     ext v
-    simp [Representation.asGroupHom_apply]
+    simp
 
 @[simp]
 theorem Representation.compConjEquiv_apply (ρ : Representation k K V) (f : G →* K) (c : K)

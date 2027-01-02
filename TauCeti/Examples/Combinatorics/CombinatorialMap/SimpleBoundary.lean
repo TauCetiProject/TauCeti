@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.CombinatorialMap.SimpleBoundary
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.ContourMap
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
-import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 
 /-!
@@ -24,7 +23,7 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
   exchanges the two darts at this vertex and fixes the other two darts.
 * Two disjoint triangles, one of whose four faces is the hole, satisfy the definition with `m = 3`
   and three inner vertices, but have `6` edges and not `2 m + 3 p - 3 = 12`: the count of edges
-  needs planarity.
+  needs Euler characteristic `2`, and here it is `4`.
 * A square split along a diagonal is a triangulation of the `4`-gon. Its mirror image with the same
   root has a triangle as root face; with the opposite root it is again a triangulation of the
   `4`-gon.
@@ -75,8 +74,10 @@ theorem isSimpleBoundaryTriangulation_monogon : monogon.IsSimpleBoundaryTriangul
 -- It has one inner vertex and one triangle.
 example : (monogon.boundaryVertices (monogon.faceOf 0))ᶜ.ncard = 1 ∧ monogon.faceCount = 2 := by
   have hE := monogon.two_mul_edgeCount
-  have hp := isSimpleBoundaryTriangulation_monogon.edgeCount_add_three isPlanar_monogon
-  have hF := isSimpleBoundaryTriangulation_monogon.faceCount_add_one isPlanar_monogon
+  have hp := isSimpleBoundaryTriangulation_monogon.edgeCount_add_three
+    isPlanar_monogon.eulerChar_eq_two
+  have hF := isSimpleBoundaryTriangulation_monogon.faceCount_add_one
+    isPlanar_monogon.eulerChar_eq_two
   rw [Nat.card_fin] at hE
   omega
 
@@ -117,8 +118,10 @@ theorem isSimpleBoundaryTriangulation_triangle : triangle.IsSimpleBoundaryTriang
 -- It has no inner vertex, and one face besides the hole.
 example : (triangle.boundaryVertices (triangle.faceOf 0))ᶜ.ncard = 0 ∧ triangle.faceCount = 2 := by
   have hE := triangle.two_mul_edgeCount
-  have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three isPlanar_triangle
-  have hF := isSimpleBoundaryTriangulation_triangle.faceCount_add_one isPlanar_triangle
+  have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three
+    isPlanar_triangle.eulerChar_eq_two
+  have hF := isSimpleBoundaryTriangulation_triangle.faceCount_add_one
+    isPlanar_triangle.eulerChar_eq_two
   rw [Nat.card_fin] at hE
   omega
 
@@ -183,7 +186,7 @@ example : (twoTriangles.boundaryVertices (twoTriangles.faceOf 0))ᶜ.ncard = 3 �
   simp only [Prod.mk.injEq] at h
   have hV := isSimpleBoundaryTriangulation_twoTriangles.vertexCount_eq
   refine ⟨by omega, fun hM ↦ ?_⟩
-  have := isSimpleBoundaryTriangulation_twoTriangles.edgeCount_add_three hM
+  have := isSimpleBoundaryTriangulation_twoTriangles.edgeCount_add_three hM.eulerChar_eq_two
   omega
 
 /-! ### A square split along a diagonal -/

@@ -112,7 +112,8 @@ theorem exists_isIotaPure (hI : I.IsNormal)
       IsIotaPure ι q β μ :=
   have : CharZero k := ι.charZero
   exists_isIotaPure_of_forall_le_parabolic_imp_eq_bot ι q
-    (fun _ ↦ h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hγ M
+    (Subgroup.isGIrreducible_iff.mpr fun _ ↦
+      h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hγ M
 
 /-- **Ellipticity implies `ι`-purity of weight zero.** Let `Γ` be elliptic in the normal subgroup
 `N` of finite index in `J`, with semisimple action on `Lie N`, and let only finitely many points of
@@ -189,7 +190,8 @@ theorem exists_isPure [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
     ∃ n, IsPure q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ) :=
   have : CharZero k := algebraRat.charZero k
   exists_isPure_of_forall_le_parabolic_imp_eq_bot hq
-    (fun _ ↦ h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hF ha₀ hb₀ hγ hΓF M
+    (Subgroup.isGIrreducible_iff.mpr fun _ ↦
+      h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hF ha₀ hb₀ hγ hΓF M
 
 /-- **Ellipticity implies purity of weight zero.** Let `q > 1`, and let `Γ` be elliptic in the
 normal subgroup `N` of finite index in `J`, with semisimple action on `Lie N`. Let only finitely

@@ -91,6 +91,14 @@ def projectiveZeroLocus (I : Ideal (MvPolynomial σ k)) : Set (ℙ k (σ → k))
     p ∈ projectiveZeroLocus I ↔ ∀ f ∈ I, ∀ v ∈ p.submodule, eval v f = 0 :=
   Iff.rfl
 
+/-- The representative of a projective zero of an ideal is an affine zero of that ideal. -/
+theorem rep_mem_zeroLocus_of_mem_projectiveZeroLocus {I : Ideal (MvPolynomial σ k)}
+    {p : ℙ k (σ → k)} (hp : p ∈ projectiveZeroLocus I) : p.rep ∈ zeroLocus k I := by
+  refine mem_zeroLocus_iff.mpr fun f hf ↦ ?_
+  rw [aeval_eq_eval]
+  exact mem_projectiveZeroLocus_iff.mp hp f hf p.rep
+    (by rw [Projectivization.submodule_eq]; exact Submodule.mem_span_singleton_self _)
+
 /-- Enlarging the ideal shrinks its projective zero set. -/
 theorem projectiveZeroLocus_anti_mono {I J : Ideal (MvPolynomial σ k)} (h : I ≤ J) :
     projectiveZeroLocus J ⊆ projectiveZeroLocus I :=
@@ -139,13 +147,10 @@ over every field and in every set of variables. -/
 theorem projectiveZeroLocus_eq_empty_of_pow_idealOfVars_le {I : Ideal (MvPolynomial σ k)} {r : ℕ}
     (hr : idealOfVars σ k ^ r ≤ I) : projectiveZeroLocus I = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun p hp ↦ ?_
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp p.rep_ne_zero
-  have hX : (X i : MvPolynomial σ k) ^ r ∈ I :=
-    hr (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range_self i)) r)
-  have h := mem_projectiveZeroLocus_iff.mp hp _ hX p.rep
-    (by rw [Projectivization.submodule_eq]; exact Submodule.mem_span_singleton_self _)
-  rw [map_pow, eval_X] at h
-  exact hi (eq_zero_of_pow_eq_zero h)
+  apply p.rep_ne_zero
+  exact Set.mem_singleton_iff.mp
+    (zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le (K := k) hr
+      (rep_mem_zeroLocus_of_mem_projectiveZeroLocus hp))
 
 /-- The unit ideal has no projective zeros. -/
 @[simp] theorem projectiveZeroLocus_top :

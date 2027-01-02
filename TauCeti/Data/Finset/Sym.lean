@@ -20,6 +20,9 @@ pairs of `s ∩ t` are those shared by `s` and `t` (`Finset.filter_sym2_not_isDi
 and `t` share a pair of distinct elements exactly when they share at least two elements
 (`Finset.disjoint_filter_sym2_not_isDiag_iff`).
 
+The pairs of `s` that contain a given element `a` of `s` are the pairs `s(a, b)`, one for each `b`
+in `s` (`Finset.filter_sym2_mem`).
+
 For a set `s` of vertices of a graph, the non-diagonal pairs of `s` are the possible edges inside
 `s`; these facts count the edges that two vertex sets share, for instance two triangles.
 -/
@@ -38,6 +41,18 @@ theorem sym2_inter (s t : Finset α) : (s ∩ t).sym2 = s.sym2 ∩ t.sym2 := by
   induction e using Sym2.ind with | _ a b =>
   simp only [mem_inter, mk_mem_sym2_iff]
   tauto
+
+/-- The unordered pairs from `s` that contain an element `a` of `s` are the pairs `s(a, b)` for `b`
+in `s`. -/
+theorem filter_sym2_mem {s : Finset α} {a : α} (ha : a ∈ s) :
+    {z ∈ s.sym2 | a ∈ z} = s.map (Sym2.mkEmbedding a) := by
+  ext z
+  simp only [mem_filter, mem_map, Sym2.mkEmbedding_apply]
+  constructor
+  · rintro ⟨hz, b, rfl⟩
+    exact ⟨b, (mk_mem_sym2_iff.1 hz).2, rfl⟩
+  · rintro ⟨b, hb, rfl⟩
+    exact ⟨mk_mem_sym2_iff.2 ⟨ha, hb⟩, Sym2.mem_mk_left a b⟩
 
 /-- A finset `s` has `C(#s, 2)` unordered pairs of distinct elements. -/
 theorem card_sym2_filter_not_isDiag (s : Finset α) :

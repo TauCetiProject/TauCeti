@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.EquivariantTransport
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Hom.TransportEquivariance
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
-public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
 
@@ -28,6 +28,10 @@ the pseudofunctors. This file states the result in terms of the categories `C p`
   equivariant;
 * for an isomorphism `g : p ≅ q`, `L.actionTransportEquivalence g : C p ≌ C q` is an equivalence
   with equivariant functor, inverse, unit and counit;
+* given isomorphisms of transport along two composable arrows with functors `F` and `G`, transport
+  along the composite is isomorphic to `F ⋙ G` (`actionTransportIsoComp`), and given one with the
+  functor of an equivalence `T`, transport along the inverse arrow is isomorphic to the inverse of
+  `T` (`actionTransportIsoInv`), equivariantly if the given isomorphisms are equivariant;
 * if the lift is scalar-linear, so are the functors;
 * a morphism of lifts gives equivariant isomorphisms `Hom.actionTransportIso` between their
   transport functors, compatible with identities and composition.
@@ -162,29 +166,129 @@ lemma actionTransportEquivalence_eq_transportEquivalence {p q : Γ} (g : p ≅ q
     L.actionTransportEquivalence g = L.transportEquivalence g :=
   rfl
 
+/-- The unit of transport along an isomorphism is the inverse of the isomorphism of transport along
+`g.hom ≫ g.inv = 𝟙 p` with the identity. -/
+lemma actionTransportEquivalence_unitIso {p q : Γ} (g : p ≅ q) :
+    (L.actionTransportEquivalence g).unitIso =
+      (L.actionTransportId p).symm ≪≫ (L.actionTransportComp g.hom g.inv (𝟙 p)).symm := by
+  rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
+  dsimp only [actionTransportEquivalence_eq_transportEquivalence]
+  exact L.transportEquivalence_unitIso g
+
 /-- The unit of transport along an isomorphism is equivariant. -/
 instance isLeftLinear_actionTransportEquivalence_unitIso_hom {p q : Γ} (g : p ≅ q) :
     NatTrans.IsLeftLinear (F₂ := L.actionTransport g.hom ⋙ L.actionTransport g.inv)
       (L.actionTransportEquivalence g).unitIso.hom (Discrete H) := by
-  have h : (L.actionTransportEquivalence g).unitIso =
-      (L.actionTransportId p).symm ≪≫ (L.actionTransportComp g.hom g.inv (𝟙 p)).symm := by
-    rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
-    dsimp only [actionTransportEquivalence_eq_transportEquivalence]
-    exact L.transportEquivalence_unitIso g
-  rw [h, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom]
+  rw [actionTransportEquivalence_unitIso, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom]
   infer_instance
+
+/-- The counit of transport along an isomorphism is the isomorphism of transport along
+`g.inv ≫ g.hom = 𝟙 q` with the identity. -/
+lemma actionTransportEquivalence_counitIso {p q : Γ} (g : p ≅ q) :
+    (L.actionTransportEquivalence g).counitIso =
+      L.actionTransportComp g.inv g.hom (𝟙 q) ≪≫ L.actionTransportId q := by
+  rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
+  dsimp only [actionTransportEquivalence_eq_transportEquivalence]
+  exact L.transportEquivalence_counitIso g
 
 /-- The counit of transport along an isomorphism is equivariant. -/
 instance isLeftLinear_actionTransportEquivalence_counitIso_hom {p q : Γ} (g : p ≅ q) :
     NatTrans.IsLeftLinear (F₁ := L.actionTransport g.inv ⋙ L.actionTransport g.hom)
       (L.actionTransportEquivalence g).counitIso.hom (Discrete H) := by
-  have h : (L.actionTransportEquivalence g).counitIso =
-      L.actionTransportComp g.inv g.hom (𝟙 q) ≪≫ L.actionTransportId q := by
-    rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
-    dsimp only [actionTransportEquivalence_eq_transportEquivalence]
-    exact L.transportEquivalence_counitIso g
-  rw [h, Iso.trans_hom]
+  rw [actionTransportEquivalence_counitIso, Iso.trans_hom]
   infer_instance
+
+/-! ### Transport along composites and inverses of arrows with known transport -/
+
+section KnownTransport
+
+variable {L}
+
+/-- If transport along `g : p ⟶ q` is isomorphic to `F` and transport along `h : q ⟶ r` to `G`, then
+transport along `g ≫ h = gh` is isomorphic to `F ⋙ G`. -/
+noncomputable def actionTransportIsoComp {p q r : Γ} {g : p ⟶ q} {h : q ⟶ r} {F : C p ⥤ C q}
+    {G : C q ⥤ C r} (i : L.actionTransport g ≅ F) (j : L.actionTransport h ≅ G) (gh : p ⟶ r)
+    (hgh : g ≫ h = gh := by cat_disch) : L.actionTransport gh ≅ F ⋙ G :=
+  (L.actionTransportComp g h gh hgh).symm ≪≫ Functor.isoWhiskerRight i _ ≪≫
+    Functor.isoWhiskerLeft F j
+
+@[reassoc (attr := simp)]
+lemma actionTransportComp_hom_app_comp_actionTransportIsoComp_hom_app {p q r : Γ} {g : p ⟶ q}
+    {h : q ⟶ r} {F : C p ⥤ C q} {G : C q ⥤ C r} (i : L.actionTransport g ≅ F)
+    (j : L.actionTransport h ≅ G) (gh : p ⟶ r) (hgh : g ≫ h = gh) (X : C p) :
+    (L.actionTransportComp g h gh hgh).hom.app X ≫ (actionTransportIsoComp i j gh hgh).hom.app X =
+      (L.actionTransport h).map (i.hom.app X) ≫ j.hom.app (F.obj X) := by
+  simp [actionTransportIsoComp]
+
+/-- The isomorphism for a composite is equivariant if those for the two arrows are. -/
+instance isLeftLinear_actionTransportIsoComp_hom {p q r : Γ} {g : p ⟶ q} {h : q ⟶ r}
+    {F : C p ⥤ C q} {G : C q ⥤ C r} [F.LaxLeftLinear (Discrete H)] [G.LaxLeftLinear (Discrete H)]
+    (i : L.actionTransport g ≅ F) (j : L.actionTransport h ≅ G) (gh : p ⟶ r) (hgh : g ≫ h = gh)
+    [NatTrans.IsLeftLinear i.hom (Discrete H)] [NatTrans.IsLeftLinear j.hom (Discrete H)] :
+    NatTrans.IsLeftLinear (actionTransportIsoComp i j gh hgh).hom (Discrete H) := by
+  rw [actionTransportIsoComp, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom]
+  infer_instance
+
+/-- If transport along an isomorphism `g` is isomorphic to the functor of an equivalence `T`, then
+transport along the inverse of `g` is isomorphic to the inverse of `T`. -/
+noncomputable def actionTransportIsoInv {p q : Γ} {g : p ⟶ q} [IsIso g] {T : C p ≌ C q}
+    (i : L.actionTransport g ≅ T.functor) : L.actionTransport (inv g) ≅ T.inverse :=
+  -- The functor and the inverse of `actionTransportEquivalence` are by definition the transports
+  -- along `g` and `inv g`.
+  conjugateIsoEquiv (L.actionTransportEquivalence (asIso g)).toAdjunction
+    T.toAdjunction i.symm
+
+/-- The isomorphism for the inverse arrow is the conjugate of the inverse of the given one. -/
+-- This holds by definition. The functors of `actionTransportEquivalence (asIso g)` are, also by
+-- definition, the transports along `g` and `inv g`.
+private lemma actionTransportIsoInv_hom {p q : Γ} {g : p ⟶ q} [IsIso g] {T : C p ≌ C q}
+    (i : L.actionTransport g ≅ T.functor) : (actionTransportIsoInv i).hom =
+      conjugateEquiv (L.actionTransportEquivalence (asIso g)).toAdjunction T.toAdjunction i.inv :=
+  rfl
+
+/-- The isomorphism for the inverse arrow is the one compatible with the counits: the isomorphisms
+for the inverse of `g` and for `g`, followed by the counit of `T`, compose to the isomorphism of
+transport along `inv g ≫ g = 𝟙 q` with the identity. -/
+@[reassoc]
+lemma map_actionTransportIsoInv_hom_app_comp_hom_app_comp_counit {p q : Γ} {g : p ⟶ q} [IsIso g]
+    {T : C p ≌ C q} (i : L.actionTransport g ≅ T.functor) (Y : C q) :
+    (L.actionTransport g).map ((actionTransportIsoInv i).hom.app Y) ≫
+        i.hom.app (T.inverse.obj Y) ≫ T.counitIso.hom.app Y =
+      (L.actionTransportComp (inv g) g (𝟙 q) (IsIso.inv_hom_id g)).hom.app Y ≫
+        (L.actionTransportId q).hom.app Y := by
+  let G := L.actionTransportEquivalence (asIso g)
+  have key (i' : G.functor ≅ T.functor) :
+      G.functor.map ((conjugateEquiv G.toAdjunction T.toAdjunction i'.inv).app Y) ≫
+        i'.hom.app (T.inverse.obj Y) ≫ T.counitIso.hom.app Y = G.counitIso.hom.app Y := by
+    simp
+  rw [L.actionTransportEquivalence_counitIso (asIso g), Iso.trans_hom, NatTrans.comp_app] at key
+  rw [actionTransportIsoInv_hom]
+  -- The functor of `G` is by definition transport along `g`, see
+  -- `actionTransportEquivalence_functor`.
+  exact key i
+
+/-- The isomorphism for the inverse arrow is equivariant if the one for the arrow is, for the
+equivariant structure `CategoryTheory.Equivalence.inverseLeftLinear` on the inverse. -/
+theorem isLeftLinear_actionTransportIsoInv_hom {p q : Γ} {g : p ⟶ q} [IsIso g] {T : C p ≌ C q}
+    [T.functor.LeftLinear (Discrete H)] (i : L.actionTransport g ≅ T.functor)
+    [hi : NatTrans.IsLeftLinear i.hom (Discrete H)] :
+    letI := T.inverseLeftLinear (Discrete H)
+    NatTrans.IsLeftLinear (actionTransportIsoInv i).hom (Discrete H) := by
+  let := T.inverseLeftLinear (Discrete H)
+  let G := L.actionTransportEquivalence (asIso g)
+  -- The functor and the inverse of `G` are by definition the transports along `g` and `inv g`.
+  let : G.functor.LeftLinear (Discrete H) := L.leftLinearActionTransport g
+  let : G.inverse.LeftLinear (Discrete H) := L.leftLinearActionTransport (inv g)
+  have : NatTrans.IsLeftLinear G.toAdjunction.counit (Discrete H) :=
+    L.isLeftLinear_actionTransportEquivalence_counitIso_hom (asIso g)
+  have : NatTrans.IsLeftLinear T.toAdjunction.unit (Discrete H) := T.isLeftLinear_unit (Discrete H)
+  have : NatTrans.IsLeftLinear (F₂ := G.functor) i.inv (Discrete H) :=
+    inferInstanceAs (NatTrans.IsLeftLinear (F₂ := L.actionTransport g) i.inv (Discrete H))
+  rw [actionTransportIsoInv_hom]
+  exact Adjunction.isLeftLinear_conjugateEquiv G.toAdjunction T.toAdjunction i.inv
+
+end KnownTransport
 
 namespace Hom
 

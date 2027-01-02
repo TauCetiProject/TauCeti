@@ -63,7 +63,6 @@ theorem continuousOn_exitTime_descentFlow :
   have h := Flow.continuousOn_exitTime_preimage_Icc (g := id) (a := 0) (b := 1) continuous_id
     (by simpa only [id_eq] using antitone_descentFlow)
     (by simpa only [id_eq] using fun _ ↦ descentFlow_lt)
-    (by simpa only [id_eq] using fun _ ↦ descentFlow_lt)
   rwa [preimage_id] at h
 
 /-- **Check.** The point `1/2` leaves `[0, 1]` at time `1/2`. -/

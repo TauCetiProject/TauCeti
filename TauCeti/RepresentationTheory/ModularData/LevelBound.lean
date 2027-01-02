@@ -9,11 +9,11 @@ public import Mathlib.Data.ZMod.Units
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Data.ZMod.Icc
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 import TauCeti.LinearAlgebra.Eigenspace.Finite
 import TauCeti.LinearAlgebra.End.FiniteOrder
@@ -175,18 +175,9 @@ private theorem exists_nodup_sq_of_not_dvd {p k : ℕ} (hp : p.Prime)
   refine ⟨1, one_pos, hk' 0 (by norm_num), List.range' 1 13, by simp, fun x hx ↦ ?_, ?_⟩
   · rw [List.mem_range'_1] at hx
     exact (Nat.coprime_of_lt_prime (by omega) (by omega) hp).symm
-  refine (List.nodup_map_iff_inj_on List.nodup_range').2 fun x hx y hy hxy ↦ ?_
-  rw [List.mem_range'_1] at hx hy
-  rw [pow_one] at hxy
-  rcases sq_eq_sq_iff_eq_or_eq_neg.1 hxy with h | h
-  · -- Both `x` and `y` are smaller than `p`.
-    have hx' : x < p := by omega
-    have hy' : y < p := by omega
-    simpa [Nat.mod_eq_of_lt hx', Nat.mod_eq_of_lt hy'] using congrArg ZMod.val h
-  · -- Otherwise `p ∣ x + y`, but `0 < x + y < p`.
-    have hxy' : p ∣ x + y :=
-      (ZMod.natCast_eq_zero_iff _ _).1 (by rw [Nat.cast_add, h, neg_add_cancel])
-    exact absurd (Nat.le_of_dvd (by omega) hxy') (by omega)
+  rw [pow_one]
+  exact (List.nodup_map_iff_inj_on List.nodup_range').2 fun x hx y hy ↦
+    ZMod.injOn_natCast_sq_Iic p (Set.mem_Iic.2 (by grind)) (Set.mem_Iic.2 (by grind))
 
 /-- **A uniform bound for the level** (Ng–Rowell–Wen, Section II.4). Let `ρ` be a representation
 of `SL₂(ℤ/n)` of dimension at most `12` over a field in which `n` is invertible (for instance any

@@ -55,6 +55,8 @@ This file provides `Lᵖ` completeness in that setting for every measure `μ`; t
   modulus.
 * `TauCeti.exists_tendsto_eLpNorm_of_tendsto_eLpNorm_bound` — the seminormed-group specialization
   for `eLpNorm (f n - g) p μ`.
+* `TauCeti.exists_tendsto_eLpNorm_sub_of_le_mul_add` — the case of differences bounded by
+  `C (e n + e m)` with `e n → 0`.
 * `TauCeti.ae_tendsto_of_tsum_eLpNorm_sub_ne_top` — summable `Lᵖ` distances to `g` give
   almost-everywhere convergence to `g`.
 * `TauCeti.eLpNorm_le_of_ae_tendsto_of_frequently_le` — if `Φ k → g` almost everywhere and
@@ -268,6 +270,26 @@ theorem exists_tendsto_eLpNorm_of_tendsto_eLpNorm_bound [SeminormedAddGroup E]
     simpa only [Pi.sub_apply, Pi.neg_apply, ← hedist, neg_neg] using hbound N n hn
   exact ⟨-h, hh.neg, hbound', tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hB
     (fun _ ↦ zero_le) fun n ↦ hbound' n n le_rfl⟩
+
+/-- **Completeness of the `Lᵖ` seminorm, for differences bounded by `C (eₙ + eₘ)`.** If
+`‖f n - f m‖_{Lᵖ} ≤ C (e n + e m)` with `e n → 0` and `C` finite, and infinitely many `f n` are a.e.
+strongly measurable, then `f n` converges in `Lᵖ` to a strongly measurable function. -/
+theorem exists_tendsto_eLpNorm_sub_of_le_mul_add [SeminormedAddGroup E] [IsTopologicalAddGroup E]
+    [CompleteSpace E] {f : ℕ → α → E} (hf : ∃ᶠ n in atTop, AEStronglyMeasurable (f n) μ)
+    {e : ℕ → ℝ≥0∞} (he : Tendsto e atTop (𝓝 0)) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (h : ∀ n m, eLpNorm (f n - f m) p μ ≤ C * (e n + e m)) :
+    ∃ g : α → E, StronglyMeasurable g ∧
+      Tendsto (fun n ↦ eLpNorm (f n - g) p μ) atTop (𝓝 0) := by
+  have hsup : Tendsto (fun N ↦ ⨆ n ≥ N, e n) atTop (𝓝 0) := by
+    have hanti : Antitone fun N ↦ ⨆ n ≥ N, e n := fun N M hNM ↦
+      biSup_mono fun n hn ↦ le_trans hNM hn
+    rw [← he.limsup_eq, limsup_eq_iInf_iSup_of_nat]
+    exact tendsto_atTop_iInf hanti
+  have hB : Tendsto (fun N ↦ C * ((⨆ n ≥ N, e n) + ⨆ n ≥ N, e n)) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (hsup.add hsup) (Or.inr hC)
+  obtain ⟨g, hg, -, hlim⟩ := exists_tendsto_eLpNorm_of_tendsto_eLpNorm_bound hf hB
+    fun N n m hn hm ↦ (h n m).trans (by gcongr <;> exact le_iSup₂ (f := fun n _ ↦ e n) _ ‹_›)
+  exact ⟨g, hg, hlim⟩
 
 /-- **Almost-everywhere convergence from summable `Lᵖ` distances.** For `1 ≤ p` (including
 `p = ∞`), if the `Lᵖ` distances from `f n` to `g` are summable, then `f n → g` almost everywhere.

@@ -31,6 +31,8 @@ rigid-analytic spaces over `K` to diamonds over `Spd K` is fully faithful.
   seminormal; `TauCeti.IsSeminormalRing.of_equiv` is the case of an isomorphism.
 * `TauCeti.isSeminormalRing_prod_iff`, `TauCeti.isSeminormalRing_pi_iff`: a binary product, and a
   product over any index type, is seminormal exactly when all its factors are.
+* `Subring.isSeminormalRing_of_forall_mem`: a subring of a seminormal ring is seminormal when it
+  contains each element whose square and cube it contains.
 * `RingHom.isSeminormalRing_eqLocus`: the equalizer of two ring maps from a seminormal
   ring to a reduced ring is seminormal.
 
@@ -133,18 +135,21 @@ theorem isSeminormalRing_pi_iff {ι : Type*} {R : ι → Type*} [∀ i, CommRing
 
 end TauCeti
 
-open TauCeti in
-/-- The equalizer of two ring maps from a seminormal ring to a reduced ring is seminormal. -/
-instance RingHom.isSeminormalRing_eqLocus {A B : Type*} [CommRing A] [Ring B]
-    [IsSeminormalRing A] [IsReduced B] (f g : A →+* B) : IsSeminormalRing (f.eqLocus g) where
-  toIsReduced := isReduced_of_injective (f.eqLocus g).subtype (f.eqLocus g).subtype_injective
+open TauCeti
+
+/-- A subring of a seminormal ring is seminormal when it contains each element whose square and cube
+it contains. -/
+theorem Subring.isSeminormalRing_of_forall_mem {A : Type*} [CommRing A] [IsSeminormalRing A]
+    {s : Subring A} (hs : ∀ z, z ^ 2 ∈ s → z ^ 3 ∈ s → z ∈ s) : IsSeminormalRing s where
+  toIsReduced := isReduced_of_injective s.subtype s.subtype_injective
   exists_eq_pow x y h := by
     obtain ⟨z, hx, hy⟩ := IsSeminormalRing.exists_eq_pow (x : A) (y : A) (by
       simpa only [Subring.coe_pow] using congrArg Subtype.val h)
-    have hz : z ∈ f.eqLocus g := RingHom.mem_eqLocus.mpr <|
-      eq_of_sq_eq_sq_of_pow_three_eq
-        (by rw [← map_pow, ← map_pow, ← hy]; exact RingHom.mem_eqLocus.mp y.property)
-        (by rw [← map_pow, ← map_pow, ← hx]; exact RingHom.mem_eqLocus.mp x.property)
-    let w : f.eqLocus g := ⟨z, hz⟩
-    exact ⟨w, Subtype.ext (hx.trans ((f.eqLocus g).coe_pow w 3).symm),
-      Subtype.ext (hy.trans ((f.eqLocus g).coe_pow w 2).symm)⟩
+    have hz : z ∈ s := hs z (hy ▸ y.property) (hx ▸ x.property)
+    exact ⟨⟨z, hz⟩, Subtype.ext (by simpa using hx), Subtype.ext (by simpa using hy)⟩
+
+/-- The equalizer of two ring maps from a seminormal ring to a reduced ring is seminormal. -/
+instance RingHom.isSeminormalRing_eqLocus {A B : Type*} [CommRing A] [Ring B]
+    [IsSeminormalRing A] [IsReduced B] (f g : A →+* B) : IsSeminormalRing (f.eqLocus g) :=
+  Subring.isSeminormalRing_of_forall_mem fun z h₂ h₃ ↦ eq_of_sq_eq_sq_of_pow_three_eq
+    (by simpa using RingHom.mem_eqLocus.1 h₂) (by simpa using RingHom.mem_eqLocus.1 h₃)

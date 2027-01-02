@@ -27,9 +27,10 @@ the upper interval are precisely the slice sizes.
 
 `TauCeti.isExponentialStructure_rPartition` gives Stanley's exponential
 structure on the `r`-partitions of `Fin n`. Its denominator is `n! ^ (r - 1)`, so the
-normalizing factor `n! M(n)` in the exponential formula is `n! ^ r`.
-`TauCeti.RPartition.parts_type_rPartition` computes the type of an `r`-partition in this
-structure: it consists of the sizes of the parts of any of its slice partitions.
+normalizing factor `n! M(n)` in the exponential formula is `n! ^ r`. The type of an `r`-partition
+consists of the block sizes of any one of its slice partitions
+(`TauCeti.RPartition.parts_type_rPartition`), so in that formula the weight of an `r`-partition is
+a product over its parts `B` of a function of the common size of the slices of `B`.
 
 ## References
 
@@ -42,8 +43,8 @@ structure: it consists of the sizes of the parts of any of its slice partitions.
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The counterparts of the exponential structure,
   denominator and type theorems are `EnumerativeCombinatorics.isExponentialStructure_rPartition`,
   `EnumerativeCombinatorics.denomSeq_rPartition` and
-  `EnumerativeCombinatorics.expType_rPartition`. Here the chain count uses
-  `TauCeti.RPartition.slicePartitionOrderIso` to map the chain above its least element
+  `EnumerativeCombinatorics.expType_rPartition`. Here the chain count and the type use
+  `TauCeti.RPartition.slicePartitionOrderIso` to map the `r`-partitions above a minimal one
   directly to partitions of `α`.
 * The proof of `TauCeti.isExponentialStructure_rPartition` follows
   `TauCeti.isExponentialStructure_finpartition`, using slice sizes in place of part sizes.
@@ -118,22 +119,23 @@ theorem ExponentialStructure.denom_rPartition (r n : ℕ) :
 
 namespace RPartition
 
-variable {r : ℕ} [NeZero r] {n : ℕ}
+variable {r n : ℕ} [NeZero r]
 
-/-- In the exponential structure of `r`-partitions, the type of an `r`-partition `π` consists of the
-sizes of the parts of any of its slice partitions, that is, the common sizes of the slices of the
-parts of `π`. -/
+/-- **The type of an `r`-partition** consists of the block sizes of any one of its slice partitions.
+By `TauCeti.RPartition.map_card_parts_slicePartition` these are the sizes of the `j`-th slices of
+its parts. -/
 theorem parts_type_rPartition (π : RPartition r (Fin n)) (j : Fin r) :
     ((isExponentialStructure_rPartition r).type π).parts =
       (π.slicePartition j).parts.val.map card := by
-  obtain ⟨e⟩ := π.nonempty_orderIso_Iic j
-  rw [← (isExponentialStructure_rPartition r).map_eq_type_parts_of_orderIso_Iic
-    (fun B => card_pos.2 (π.property.prodSlice_nonempty B.property j))
-    (by rw [sum_coe_sort π.val.parts fun B => #(B.prodSlice j), π.val.sum_card_prodSlice_parts j,
-      prodSlice_univ, card_univ, Fintype.card_fin]) e,
-    π.map_card_parts_slicePartition j j]
-  rw [univ_eq_attach, attach_val]
-  exact Multiset.attach_map_val' _ fun B : Finset (Fin r × Fin n) => #(B.prodSlice j)
+  obtain ⟨ρ, hρ, hρπ⟩ := (isExponentialStructure_rPartition r).exists_isMin_le π
+  rw [← (isExponentialStructure_rPartition r).map_card_parts_eq_type_parts hρπ
+    (slicePartitionOrderIso hρ j) (card_fin n), slicePartitionOrderIso_apply]
+
+/-- The type of an `r`-partition has as many parts as the `r`-partition. -/
+@[simp]
+theorem card_parts_type_rPartition (π : RPartition r (Fin n)) :
+    Multiset.card ((isExponentialStructure_rPartition r).type π).parts = #π.val.parts := by
+  rw [π.parts_type_rPartition 0, Multiset.card_map, card_val, card_parts_slicePartition]
 
 end RPartition
 

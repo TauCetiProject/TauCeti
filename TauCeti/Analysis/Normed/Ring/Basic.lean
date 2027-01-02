@@ -51,7 +51,9 @@ form `w₁ * w₂ = w₁`),
 the lower bound `1 - ‖q‖ ≤ ‖1 - qⁿ‖` for `‖q‖ ≤ 1` and `n ≠ 0`
 (`TauCeti.one_sub_norm_le_norm_one_sub_pow`),
 and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ ≤ 1` and `‖c‖ ≤ 1`
-(`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors.
+(`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors, and its
+relative form `‖u * v - p * q‖ ≤ 3 δ ‖p‖ ‖q‖` when `‖u - p‖ ≤ δ ‖p‖`, `‖v - q‖ ≤ δ ‖q‖` and
+`δ ≤ 1` (`TauCeti.norm_mul_sub_mul_le_of_norm_sub_le_mul`).
 
 Under a multiplicative norm, multiplication by an element of norm `1` maps each punctured ball
 about `0` to itself (`TauCeti.mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one`).
@@ -180,6 +182,21 @@ theorem eNorm_mul_sub_mul_le {R : Type*} [NonUnitalSeminormedRing R] {a b c d : 
   rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _)
     (norm_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (norm_mul_sub_mul_le hb hc)
+
+/-- If `u` and `v` are within relative error `δ ≤ 1` of `p` and `q`, `‖u - p‖ ≤ δ ‖p‖` and
+`‖v - q‖ ≤ δ ‖q‖`, then `u * v` is within `3 δ ‖p‖ ‖q‖` of `p * q`. -/
+theorem norm_mul_sub_mul_le_of_norm_sub_le_mul {R : Type*} [NonUnitalSeminormedRing R]
+    {u v p q : R} {δ : ℝ} (hδ : δ ≤ 1) (hu : ‖u - p‖ ≤ δ * ‖p‖) (hv : ‖v - q‖ ≤ δ * ‖q‖) :
+    ‖u * v - p * q‖ ≤ 3 * δ * (‖p‖ * ‖q‖) := by
+  have hv' : ‖v‖ ≤ 2 * ‖q‖ := by
+    linarith [norm_le_norm_add_norm_sub' v q, mul_le_of_le_one_left (norm_nonneg q) hδ]
+  have hp : 0 ≤ δ * ‖p‖ := (norm_nonneg _).trans hu
+  rw [← sub_add_sub_cancel (u * v) (p * v) (p * q), ← sub_mul, ← mul_sub]
+  calc ‖(u - p) * v + p * (v - q)‖ ≤ ‖u - p‖ * ‖v‖ + ‖p‖ * ‖v - q‖ :=
+        norm_add_le_of_le (norm_mul_le _ _) (norm_mul_le _ _)
+    _ ≤ δ * ‖p‖ * (2 * ‖q‖) + ‖p‖ * (δ * ‖q‖) := by
+        gcongr
+    _ = 3 * δ * (‖p‖ * ‖q‖) := by ring
 
 /-- For `‖q‖ < 1` also `‖qⁿ‖ < 1` for every `n ≠ 0`. -/
 theorem norm_pow_lt_one {R : Type*} [SeminormedRing R] {q : R} (hq : ‖q‖ < 1) {n : ℕ}

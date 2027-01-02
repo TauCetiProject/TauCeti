@@ -26,23 +26,16 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 Principal complex powers split across finite products of nonnegative reals (iterating
 `Complex.ofReal_mul_cpow`), and across products whose arguments add in the principal range.
 
-Taking the principal power `u ^ (r⁻¹ : ℝ)` of a nonzero `u` divides its argument by `r`, so
-raising the result back to the power `r` returns `u` — but only as long as the intermediate
-argument stays inside the principal range `(-π, π]`, which is where `Complex.cpow_mul` may be
-applied.  For a positive real exponent `r` that range is reached exactly on the sector
-`-(r * π) < arg u ≤ r * π`.
+For real `r > 0` and nonzero `u`, raising the principal power `u ^ (r⁻¹ : ℝ)` back to `r`
+recovers `u` on the sector `-(r * π) < arg u ≤ r * π` by `Complex.cpow_mul`.
+For `k > 0`, `z₀ ≠ 0` and `c ^ k = z₀`, the local root `z ↦ c * (z / z₀) ^ (k⁻¹ : ℂ)` is complex
+differentiable at `z₀` with value `c`, since `z / z₀` stays in the slit plane near `z₀`.
 
-Rescaling the principal `k`-th root, `z ↦ c * (z / z₀) ^ (k⁻¹ : ℂ)`, gives a `k`-th root
-function that is complex differentiable at a nonzero `z₀` and takes there any prescribed `k`-th
-root `c` of `z₀`, since `z / z₀` stays in the slit plane near `z₀`.
+For Taylor coefficients see `TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor`.
 
-The Taylor coefficients at zero of finite products of principal powers are computed in
-`TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor`.
-
-For a nonpositive real exponent `r`, the principal power `(t + x) ^ r` of a translate of `x` along
-the positive real axis is `O(t ^ r)` for `t > 0` when `x ∈ slitPlane ∪ {0}`, and bounded for
-`t ≥ 0` when `x ∈ slitPlane`; in the latter case it is `O((1 + t) ^ r)` for `t ≥ 0`, for a real
-exponent `r` of either sign. More generally, for `z ∈ slitPlane`, `t ≥ 0`,
+For `x ∈ slitPlane ∪ {0}` and `r ≤ 0`, the translate `(t + x) ^ r` is `O(t ^ r)` for `t > 0`.
+For `x ∈ slitPlane` it is also bounded on `t ≥ 0` and is `O((1 + t) ^ r)` for either sign of `r`.
+More generally, for `z ∈ slitPlane`, `t ≥ 0`,
 and any complex exponent `s` (with no sign restriction on `s.re`), `‖((t : ℂ) + w) ^ s‖` is bounded
 above by `C * (1 + t) ^ s.re` (with `C > 0`) locally uniformly in `w` near `z`, and
 `‖((t : ℂ) + z) ^ s‖` is bounded below by `c * (1 + t) ^ s.re` (with `c > 0`) at each fixed
@@ -111,6 +104,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(0, ∞)`, on `[0, ∞)`, and everywhere when `0 < s.re`.
 * `TauCeti.ofReal_cpow_mul_inv_mul_inv_cpow` -- for `a > 0` and `w` off the negative real axis,
   `a ^ s * (a⁻¹ * w⁻¹) ^ s = w ^ (-s)`.
+* `Complex.sq_div_two_cpow` -- principal powers of `z²/2` for `-π/2 < arg z ≤ π/2`.
 * `Complex.arg_cpow_nat_inv` -- the argument of the principal natural root.
 * `Complex.cpow_neg_mul_div_ofReal_cpow_add` -- cancel a principal power against a shifted
   power scaled by a nonnegative real, including at zero when the shift is nonzero.
@@ -743,6 +737,12 @@ theorem norm_natCast_add_two_cpow_neg_sub_sub_le {z : ℂ} (hz : 0 ≤ z.re) {k 
 end TauCeti
 
 namespace Complex
+
+/-- Principal powers of `z²/2` split for `-π/2 < arg z ≤ π/2`, including at zero. -/
+theorem sq_div_two_cpow {z : ℂ} (h₁ : -(Real.pi / 2) < arg z) (h₂ : arg z ≤ Real.pi / 2)
+    (s : ℂ) : (z ^ 2 / 2) ^ s = z ^ (2 * s) * 2 ^ (-s) := by
+  rw [cpow_ofNat_mul' (by linarith) (by linarith), cpow_neg, ← div_eq_mul_inv]
+  simpa only [ofReal_ofNat] using TauCeti.div_ofReal_cpow zero_le_two (z ^ 2) s
 
 /-- For a positive real scale `r`, multiplying `(rz)^s` by `r^{-2s}` gives `(z/r)^s`
 with principal powers, even on the branch cut. -/
