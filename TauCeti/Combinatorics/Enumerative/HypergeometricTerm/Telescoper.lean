@@ -35,7 +35,7 @@ Induction on the degree in `K` concludes.
   nonzero `k`-free annihilating operator with `I` shifts in `k` and `J` shifts in `n` yields a
   telescoper of order at most `I + J`.
 * `TauCeti.ProperHypergeometricTerm.exists_telescoper`: *Zeilberger's theorem*, in characteristic
-  zero every proper hypergeometric term has a telescoper.
+  zero every proper hypergeometric term has a telescoper, with an explicit bound for its order.
 
 ## References
 
@@ -239,17 +239,20 @@ theorem exists_telescoper_of_annihilator [CharZero K] (F : ProperHypergeometricT
     obtain ⟨J', hJ', h⟩ := ih I (by omega) (J + 1) c'' hc'' hL''
     exact ⟨J', by omega, h⟩
 
-/-- **Zeilberger's theorem.** In characteristic zero, every proper hypergeometric term `F` has a
+/-- **Zeilberger's theorem** (Petkovšek–Wilf–Zeilberger, Theorem 6.2.1, p. 107; Kauers–Paule,
+Theorem 5.1, p. 107). In characteristic zero, every proper hypergeometric term `F` has a
 telescoper: there are polynomials `a₀(n), …, a_J(n)`, not all zero, and a rational function `R`
 with `∑ⱼ aⱼ(n) ρ(j, 0) = R(n, k + 1) ρ(0, 1) - R(n, k)`, the quotient by `F(n, k)` of
-`∑ⱼ aⱼ(n) F(n + j, k) = G(n, k + 1) - G(n, k)` with `G = R F`. -/
+`∑ⱼ aⱼ(n) F(n + j, k) = G(n, k + 1) - G(n, k)` with `G = R F`. The order `J` is at most `I + J₀`
+with `I = 2 α + 1` and `J₀ = deg_k P + 2 β (2 α + 1)`, the bounds of Sister Celine's theorem, where
+`α` and `β` are the `n`- and `k`-weights of `F` and `P` is its polynomial factor. -/
 theorem exists_telescoper [CharZero K] (F : ProperHypergeometricTerm K) :
-    ∃ (J : ℕ) (a : Fin (J + 1) → Polynomial K), (∃ j, a j ≠ 0) ∧ ∃ R : RatFunc₂ K,
-      ∑ j, RatFunc₂.polyN (a j) * F.shiftRatio j 0 =
-        RatFunc₂.shift 0 1 R * F.shiftRatio 0 1 - R := by
+    ∃ J ≤ 2 * F.nWeight + 1 + (F.poly.degreeOf 1 + 2 * F.kWeight * (2 * F.nWeight + 1)),
+      ∃ a : Fin (J + 1) → Polynomial K, (∃ j, a j ≠ 0) ∧ ∃ R : RatFunc₂ K,
+        ∑ j, RatFunc₂.polyN (a j) * F.shiftRatio j 0 =
+          RatFunc₂.shift 0 1 R * F.shiftRatio 0 1 - R := by
   obtain ⟨c, hc, hL⟩ := F.exists_annihilator
-  obtain ⟨J, -, h⟩ := F.exists_telescoper_of_annihilator _ _ c hc hL
-  exact ⟨J, h⟩
+  exact F.exists_telescoper_of_annihilator _ _ c hc hL
 
 end ProperHypergeometricTerm
 

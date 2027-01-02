@@ -41,6 +41,8 @@ functor has a right Kan extension, given by precomposition with `L`.
   computes the value off a downward closed image.
 * `CategoryTheory.Functor.hasPointwiseLeftKanExtension_op_of_fullyFaithful` gives existence for
   a fully faithful functor with downward closed essential image.
+* `CategoryTheory.Functor.mono_lanAdjunction_op_counit_app_of_fullyFaithful` gives a monic
+  counit for such a functor when maps from the initial object are monomorphisms.
 * `CategoryTheory.Adjunction.hasLeftKanExtension` and
   `CategoryTheory.Adjunction.preservesFiniteLimits_lan`: left Kan extensions along a left adjoint
   exist and preserve finite limits, with the instances
@@ -128,6 +130,28 @@ lemma hasPointwiseLeftKanExtension_op_of_fullyFaithful [HasInitial A] (F : Cᵒ�
     have : HasColimitsOfShape (CostructuredArrow G.op d) A :=
       hasColimitsOfShape_of_equivalence (equivalenceOfIsEmpty (Discrete PEmpty.{1}) _)
     infer_instance
+
+variable [HasInitial A] [InitialMonoClass A]
+
+/-- For a fully faithful functor `G` with downward closed essential image, the counit of extension
+by zero of presheaves is a monomorphism: it is an isomorphism on the essential image of `G`, and its
+source is initial elsewhere. -/
+lemma mono_lanAdjunction_op_counit_app_of_fullyFaithful (F : Dᵒᵖ ⥤ A) :
+    let := hasPointwiseLeftKanExtension_op_of_fullyFaithful hG hclosed (A := A)
+    Mono ((G.op.lanAdjunction A).counit.app F) := by
+  intro hLan
+  have := hG.full
+  have := hG.faithful
+  have (d : Dᵒᵖ) : Mono (((G.op.lanAdjunction A).counit.app F).app d) := by
+    by_cases hd : G.essImage d.unop
+    · obtain ⟨c, ⟨e⟩⟩ := hd
+      have : IsIso (((G.op.lanAdjunction A).counit.app F).app (G.op.obj (op c))) :=
+        IsIso.of_isIso_fac_left (G.op.lanUnit_app_app_lanAdjunction_counit_app_app F (op c))
+      have := (NatTrans.isIso_app_iff_of_iso ((G.op.lanAdjunction A).counit.app F) e.op).2 this
+      exact inferInstance
+    · have h := G.op.isPointwiseLeftKanExtensionLeftKanExtensionUnit (G.op ⋙ F) d
+      exact (h.isInitialOfNotEssImage hclosed hd).mono_from _
+  exact NatTrans.mono_of_mono_app _
 
 end CategoryTheory.Functor
 

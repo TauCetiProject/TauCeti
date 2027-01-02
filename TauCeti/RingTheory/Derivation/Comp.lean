@@ -14,6 +14,11 @@ For an algebra map `f : A →ₐ[k] S`, a derivation of `S` with values in `M` i
 a derivation of `A` with values in `N` whenever a linear map `q : M →ₗ[k] N`
 intertwines the two actions along `f`. This includes evaluation at a point, where
 the action on the target factors through a homomorphism to the residue field.
+
+For a fixed algebra `A`, an `A`-linear map `g : M → N` pushes derivations with values in `M` forward
+to derivations with values in `N` (`LinearMap.compDer`). When `g` is injective, so is this map
+(`LinearMap.compDer_injective`), and a derivation with values in `N` lies in its image exactly when
+all its values lie in the range of `g` (`LinearMap.mem_range_compDer_iff`).
 -/
 
 public section
@@ -53,3 +58,32 @@ theorem derivationComp_apply (D : Derivation k S M) (a : A) :
   (rfl)
 
 end AlgHom
+
+namespace LinearMap
+
+variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
+  {g : M →ₗ[A] N}
+
+/-- Pushing derivations forward along an injective `A`-linear map is injective. -/
+theorem compDer_injective (hg : Function.Injective g) :
+    Function.Injective (g.compDer (R := R)) := fun _ _ h ↦
+  Derivation.ext fun a ↦ hg (by simpa using Derivation.congr_fun h a)
+
+/-- For an injective `A`-linear map `g : M → N`, a derivation with values in `N` is the pushforward
+of one with values in `M` exactly when all its values lie in the range of `g`. -/
+theorem mem_range_compDer_iff (hg : Function.Injective g) {d : Derivation R A N} :
+    d ∈ range (g.compDer (R := R)) ↔ ∀ a, d a ∈ range g := by
+  refine ⟨?_, fun hd ↦ ?_⟩
+  · rintro ⟨d, rfl⟩ a
+    exact ⟨d a, by simp⟩
+  · let T : A →ₗ[R] M := codRestrictOfInjective d.toLinearMap (g.restrictScalars R) hg hd
+    have hT (a : A) : g (T a) = d a :=
+      codRestrictOfInjective_comp_apply d.toLinearMap (g.restrictScalars R) hg hd a
+    refine ⟨⟨T, hg ?_, fun a b ↦ hg ?_⟩, Derivation.ext fun a ↦ ?_⟩
+    · rw [hT, map_zero, d.map_one_eq_zero]
+    · rw [hT, d.leibniz, map_add, map_smul, map_smul, hT, hT]
+    · simpa using hT a
+
+end LinearMap

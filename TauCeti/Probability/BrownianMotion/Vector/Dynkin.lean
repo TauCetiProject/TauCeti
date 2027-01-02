@@ -222,10 +222,8 @@ private theorem integral_comp_add_stoppedProcess_of_isRightContinuous [CompleteS
     .of_bound ((hf.continuous.comp (continuous_const_add x)).comp_stronglyMeasurable
       (hWp.stronglyMeasurable_stoppedProcess hτ t)).aestronglyMeasurable M₀
       (.of_forall fun _ ↦ h₀ _)
-  have hNi : Integrable (stoppedProcess N τ t) P := by
-    rw [stoppedProcess_eq_stoppedValue]
-    exact hN.integrable_stoppedValue (.of_forall hNc) ((isStoppingTime_const ℱ t).min hτ)
-      fun _ ↦ min_le_left _ _
+  have hNi : Integrable (stoppedProcess N τ t) P :=
+    hN.integrable_stoppedProcess (.of_forall hNc) hτ t
   have hN0 : ∫ ω, N ⊥ ω ∂P = f x := by
     rw [integral_congr_ae (g := fun _ ↦ f x)]
     · simp

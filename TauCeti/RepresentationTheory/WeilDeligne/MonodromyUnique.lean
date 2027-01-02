@@ -46,9 +46,9 @@ to be semisimple.
 
 public section
 
-namespace TauCeti.WeilDeligneParameter
-
 open Module
+
+namespace TauCeti.WeilDeligneParameter
 
 variable {E W V V' : Type*} [Field E] [Algebra ℚ E] [Group W] [TopologicalSpace W]
   [AddCommGroup V] [Module E V] [FiniteDimensional E V] [AddCommGroup V'] [Module E V']

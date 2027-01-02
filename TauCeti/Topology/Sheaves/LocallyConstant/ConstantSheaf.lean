@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Topology.Sheaves.LocallySurjective
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
+import TauCeti.CategoryTheory.Sites.LocallyConstant.Module
 
 /-!
 # The constant sheaf of a ring is the sheaf of locally constant functions
@@ -37,6 +39,8 @@ open `U` to the constant function `r` on `U`
 the image of `r` under the unit of `CategoryTheory.constantSheafAdj` to the constant function on
 `X`.
 
+We also describe morphisms of constant sheaves of modules locally.
+
 ## Main definitions
 
 * `TopCat.constToLocallyConstant X R`: the map from the constant presheaf with
@@ -52,6 +56,9 @@ the image of `r` under the unit of `CategoryTheory.constantSheafAdj` to the cons
 * `TopCat.constantSheafIsoLocallyConstant_hom_hom_app_constantSheafAdj_unit_app`:
   on global sections, the comparison sends the image of `r` under the unit of the constant sheaf
   adjunction to the constant function `r` on `X`.
+
+* `TopCat.Sheaf.exists_constantSheaf_map_app_eq`: a morphism of constant module sheaves with
+  finitely generated source is locally induced by a module homomorphism.
 
 ## References
 
@@ -214,3 +221,29 @@ theorem constantSheafIsoLocallyConstant_hom_hom_app_constantSheafAdj_unit_app
   rw [constantSheafAdj_unit_app, constantSheafIsoLocallyConstant_hom_hom_app_toSheafify_app]
 
 end TopCat
+
+namespace TopCat.Sheaf
+
+/-- A morphism of constant sheaves of modules with finitely generated source is, near each point,
+the constant morphism given by a homomorphism of modules. -/
+theorem exists_constantSheaf_map_app_eq {Λ : Type u} [Ring Λ] {X : TopCat.{u}}
+    {M N : ModuleCat.{u} Λ} [Module.Finite Λ M]
+    (f : (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj M ⟶
+      (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj N) (x : X) :
+    ∃ (φ : M ⟶ N) (W : Opens X), x ∈ W ∧ ∀ V ≤ W, f.hom.app (op V) =
+      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).map φ).hom.app (op V) := by
+  obtain ⟨R, hR, h⟩ := CategoryTheory.Sheaf.exists_mem_overPullback_map_eq_of_iso
+    f (Y := ⊤) (M := M) (N := N) (Iso.refl _) (Iso.refl _)
+  obtain ⟨W, i, hi, hxW⟩ := hR x (Opens.mem_top x)
+  obtain ⟨φ, hφ⟩ := h i hi
+  refine ⟨φ, W, hxW, fun V hV ↦ ?_⟩
+  have he := NatTrans.congr_app (congrArg InducedCategory.Hom.hom hφ)
+    (op (Over.mk (homOfLE hV)))
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    CategoryTheory.Sheaf.overIsoRestrict_hom_hom_app, Iso.refl_hom,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app] at he
+  -- Evaluating overPullback at Over.mk recovers the component at V by definition.
+  -- Both identity compositions in ModuleCat reduce definitionally.
+  exact he
+
+end TopCat.Sheaf

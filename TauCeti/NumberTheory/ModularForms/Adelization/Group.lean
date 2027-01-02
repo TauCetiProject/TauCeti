@@ -34,6 +34,7 @@ element of `GL₂(ℚ)^+` whose finite part lies in `J`.
 
 * `TauCeti.AdelicGL2.continuous_glEquiv`, `TauCeti.AdelicGL2.continuous_glEquiv_symm`: the
   isomorphism `glEquiv` is a homeomorphism.
+* `TauCeti.AdelicGL2.glEquiv_ofRat_mul_ofReal_mul_ofFinite`: the components of a product `γ g u`.
 * `TauCeti.AdelicGL2.exists_ofRat_mul_ofReal_mul_ofFinite_eq`: the decomposition.
 * `TauCeti.AdelicGL2.ofRat_mul_ofReal_mul_ofFinite_eq_iff`: when two products agree.
 -/
@@ -122,6 +123,14 @@ theorem glEquiv_ofFinite (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     glEquiv (ofFinite u) = (1, u) := by
   simp [ofFinite]
 
+/-- The components of the product `γ g u` are `γ g` in `GL₂(ℝ)` and `γ u` in `GL₂(𝔸_f)`. -/
+theorem glEquiv_ofRat_mul_ofReal_mul_ofFinite (γ : GL (Fin 2) ℚ) (g : GL (Fin 2) ℝ)
+    (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    glEquiv (ofRat γ * ofReal g * ofFinite u) =
+      (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g,
+        GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u) := by
+  simp only [map_mul, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk, mul_one]
+
 /-- The components of the scalar matrix of an idele are the scalar matrices of its components. -/
 @[simp]
 theorem glEquiv_scalar (z : (AdeleRing ℤ ℚ)ˣ) :
@@ -132,6 +141,13 @@ theorem glEquiv_scalar (z : (AdeleRing ℤ ℚ)ˣ) :
   by_cases hij : i = j
   · exact Prod.ext (by simp [hij]) (by simp [hij])
   · simp [Matrix.diagonal_apply_ne _ hij, Prod.zero_eq_mk]
+
+/-- The scalar matrix of a finite idele, as a matrix of finite part. -/
+@[simp]
+theorem ofFinite_scalar (z : (FiniteAdeleRing ℤ ℚ)ˣ) :
+    ofFinite (GeneralLinearGroup.scalar (Fin 2) z) =
+      GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.ofFiniteIdele ℤ ℚ z) :=
+  glEquiv.injective (by simp)
 
 /-- `GL₂(ℝ)` and `GL₂(𝔸_f)` commute in `GL₂(𝔸)`. -/
 theorem commute_ofReal_ofFinite (g : GL (Fin 2) ℝ) (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
@@ -158,9 +174,9 @@ theorem ofRat_mul_ofReal_mul_ofFinite_eq_iff {γ γ' : GL (Fin 2) ℚ} {g g' : G
     ofRat γ * ofReal g * ofFinite u = ofRat γ' * ofReal g' * ofFinite u' ↔
       g' = GeneralLinearGroup.map (algebraMap ℚ ℝ) (γ'⁻¹ * γ) * g ∧
         u' = GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (γ'⁻¹ * γ) * u := by
-  rw [← glEquiv.injective.eq_iff]
-  simp only [map_mul, map_inv, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk,
-    mul_one, one_mul, Prod.mk.injEq, mul_assoc, eq_inv_mul_iff_mul_eq]
+  rw [← glEquiv.injective.eq_iff, glEquiv_ofRat_mul_ofReal_mul_ofFinite,
+    glEquiv_ofRat_mul_ofReal_mul_ofFinite, Prod.mk.injEq]
+  simp only [map_mul, map_inv, mul_assoc, eq_inv_mul_iff_mul_eq]
   exact and_congr eq_comm eq_comm
 
 /-- For every `a ∈ GL₂(ℝ)` there is `δ ∈ GL₂(ℚ)` whose determinant has the sign of `det a`. -/

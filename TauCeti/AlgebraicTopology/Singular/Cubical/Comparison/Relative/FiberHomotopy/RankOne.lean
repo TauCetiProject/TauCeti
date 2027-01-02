@@ -92,16 +92,13 @@ private theorem pairMap_fst :
     (TopPair.ofSubsetProdLeftIso_hom_fst_apply (Y := TopCat.of B) S (TopCat.of F) z)).trans
       (congrArg (fun φ : C(F × B, Y) ↦ φ z) (fiberFirst_toFun e))
 
-/-- The map of pairs induces isomorphisms of relative homology: it is an isomorphism of pairs
-followed by the map of pairs of a fibre homotopy equivalence. -/
+/-- The map of pairs induces isomorphisms of relative homology, as its map of total spaces is a
+fibre homotopy equivalence. -/
 private theorem isIso_homologyMap_pairMap (k : Type u) [CommRing k] (n : ℕ) :
-    IsIso (homologyMap (TopPair.cubicalChainComplexMap k (pairMap e S)) n) := by
-  rw [pairMap, TopPair.cubicalChainComplexMap_comp, homologyMap_comp]
-  have : IsIso (homologyMap (TopPair.cubicalChainComplexMap k
-      ((fiberFirst e).preimagePairMap S)) n) := by
-    rw [← relativeCubicalChainHomotopyEquiv_hom]
-    infer_instance
-  infer_instance
+    IsIso (homologyMap (TopPair.cubicalChainComplexMap k (pairMap e S)) n) :=
+  isIso_homologyMap_cubicalChainComplexMap_of_fst_eq (q := TopCat.ofHom π) (fiberFirst e) S
+    (pairMap e S) (fun z ↦ (congrArg (fun φ : C(F × B, Y) ↦ φ z) (pairMap_fst e S)).trans
+      (congrArg (fun φ : C(F × B, Y) ↦ φ z) (fiberFirst_toFun e)).symm) k n
 
 /-- **The relative homology of a space fibre homotopy trivial over a pair of rank one**: if the
 relative homology of `(B, S)` is free of rank one on a class `μ` in degree `m` and zero in the other

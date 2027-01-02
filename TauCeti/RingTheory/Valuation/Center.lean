@@ -44,6 +44,9 @@ centre of `c • A` is `τ(P)`.
 * `ValuationSubring.IsCenteredAt.apply_algebraMap_lt_one_iff`,
   `ValuationSubring.IsCenteredAt.apply_algebraMap_eq_one_iff`: the values on `B` of a valuation
   whose valuation subring has centre `P`.
+* `Ideal.exists_valuationSubring_isCenteredAt`: every prime of `B` containing the kernel of
+  `B → L` is the centre of a valuation subring of `L`.
+* `ValuationSubring.isCenteredAt_top_iff`: the centre of `L` itself is the kernel of `B → L`.
 * `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
   subring is proper.
 * `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
@@ -57,6 +60,9 @@ centre of `c • A` is `τ(P)`.
   on a localization of `B` at a submonoid disjoint from `P`.
 * `ValuationSubring.IsCenteredAt.residueFieldMap`: the embedding `κ(P) → κ(A)` of the residue field
   at the centre into the residue field of `A`.
+* `RingHom.exists_valuationSubring_comp_algebraMap_residueField_eq`: a ring map `B → L` to a field
+  specializes along a valuation subring of `L` to `B → κ(P)`, for every prime `P` containing its
+  kernel, up to an extension of `κ(P)`.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
 * `ValuationSubring.IsCenteredAt.ringEquiv_smul`: for a ring automorphism `c` of `L` restricting
   to `τ` on `B`, the centre of `c • A` is `τ(P)`.
@@ -225,6 +231,25 @@ theorem isCenteredAt_centerIdeal (A : ValuationSubring L)
     A.IsCenteredAt (A.valuation.centerIdeal B hA) where
   algebraMap_mem b := (A.valuation_le_one_iff _).mp (hA b)
   algebraMap_mem_nonunits_iff b := by rw [mem_nonunits_iff, Valuation.mem_centerIdeal]
+
+/-- **Existence of a valuation subring with a given centre**: every prime ideal `P` of `B` that
+contains the kernel of `B → L` is the centre on `B` of some valuation subring of `L`. -/
+theorem _root_.Ideal.exists_valuationSubring_isCenteredAt (P : Ideal B) [P.IsPrime]
+    (hP : RingHom.ker (algebraMap B L) ≤ P) : ∃ A : ValuationSubring L, A.IsCenteredAt P :=
+  have ⟨A, hmem, hnon⟩ := (algebraMap B L).exists_valuationSubring_mem_and_mem_nonunits_iff P hP
+  ⟨A, hmem, hnon⟩
+
+/-- The field `L`, as a valuation subring of itself, is centred on `B` exactly at the kernel of
+`B → L`. In particular it is centred at `⊥` when `B` embeds in `L`. -/
+@[simp]
+theorem isCenteredAt_top_iff {P : Ideal B} :
+    (⊤ : ValuationSubring L).IsCenteredAt P ↔ P = RingHom.ker (algebraMap B L) := by
+  have hker (b : B) :
+      algebraMap B L b ∈ (⊤ : ValuationSubring L).nonunits ↔ b ∈ RingHom.ker (algebraMap B L) := by
+    simp [mem_nonunits_iff_or]
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun _ ↦ mem_top _, fun b ↦ by rw [hker, h]⟩⟩
+  ext b
+  rw [← h.algebraMap_mem_nonunits_iff, hker]
 
 namespace IsCenteredAt
 
@@ -410,6 +435,23 @@ theorem residueFieldMap_algebraMap [P.IsPrime] (h : A.IsCenteredAt P) (b : B) :
     h.residueFieldMap (algebraMap B P.ResidueField b) =
       IsLocalRing.residue A ⟨algebraMap B L b, h.algebraMap_mem b⟩ :=
   Ideal.ResidueField.lift_algebraMap _ _ _ _ _
+
+omit [Algebra B L] in
+/-- **Specialization along a valuation ring**: let `j : B →+* L` be a ring map to a field and
+`P` a prime of `B` containing its kernel. For some valuation subring `A` of `L`, the map `j` factors
+through a map `φ : B →+* A`, and `φ` followed by reduction to the residue field `κ(A)` factors
+through the residue field `κ(P)`. -/
+theorem _root_.RingHom.exists_valuationSubring_comp_algebraMap_residueField_eq (j : B →+* L)
+    (P : Ideal B) [P.IsPrime] (hP : RingHom.ker j ≤ P) :
+    ∃ (A : ValuationSubring L) (φ : B →+* A) (ψ : P.ResidueField →+* IsLocalRing.ResidueField A),
+      (algebraMap A L).comp φ = j ∧
+        ψ.comp (algebraMap B P.ResidueField) = (IsLocalRing.residue A).comp φ := by
+  let := j.toAlgebra
+  obtain ⟨A, h⟩ := P.exists_valuationSubring_isCenteredAt (L := L) hP
+  refine ⟨A, (algebraMap B L).codRestrict A h.algebraMap_mem, h.residueFieldMap,
+    RingHom.ext fun b ↦ ?_, RingHom.ext h.residueFieldMap_algebraMap⟩
+  rw [RingHom.comp_apply, ValuationSubring.algebraMap_apply, RingHom.codRestrict_apply,
+    RingHom.algebraMap_toAlgebra]
 
 section Action
 

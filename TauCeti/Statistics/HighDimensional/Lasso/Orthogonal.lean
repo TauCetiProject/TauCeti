@@ -14,8 +14,8 @@ public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
 
 A design `X : Matrix (Fin n) ι ℝ` is orthogonal when `XᵀX / n = I`. Then the lasso objective
 `‖y - Xβ‖² / (2n) + λ ‖β‖₁` is `‖y‖² / (2n) + ∑ⱼ (βⱼ² / 2 - zⱼ βⱼ + λ |βⱼ|)` with
-`z = Xᵀy / n`, a sum of strictly convex one-dimensional problems, each solved by soft
-thresholding `η_λ(zⱼ) = sign zⱼ (|zⱼ| - λ)₊`.
+`z = Xᵀy / n`. For `λ ≥ 0` this is a sum of strictly convex one-dimensional problems, each solved by
+soft thresholding `η_λ(zⱼ) = sign zⱼ (|zⱼ| - λ)₊`.
 
 ## Main results
 
@@ -23,8 +23,9 @@ thresholding `η_λ(zⱼ) = sign zⱼ (|zⱼ| - λ)₊`.
   lasso solution iff `β̂ⱼ = η_λ(⟪X_j, y⟫ / n)` for every `j`; in particular the lasso solution is
   unique.
 * `TauCeti.ridge_apply_of_orthogonal`: for an orthogonal design and every `λ`, the ridge
-  estimator `(XᵀX + λI)⁻¹Xᵀy` has coordinates `n zⱼ / (n + λ)`, so it shrinks every coordinate of
-  `z` by the same factor. At `λ = -n` both sides are `0`, the inverse of the singular matrix
+  estimator `(XᵀX + λI)⁻¹Xᵀy` has coordinates `n zⱼ / (n + λ)`, so it multiplies every coordinate of
+  `z` by the same factor, which is less than `1` for `λ > 0`. At `λ = -n` both sides are `0`, the
+  inverse of the singular matrix
   `XᵀX + λI = 0` being `0`.
 
 The proof of the first result reads the optimality conditions `TauCeti.isLassoSolution_iff`
@@ -88,8 +89,9 @@ theorem isLassoSolution_iff_softThreshold (hX : (n : ℝ)⁻¹ • (Xᵀ * X) = 
   rw [toEuclideanLin_transpose_sub_apply_div hX, eq_softThreshold_iff hlam]
 
 /-- **Ridge regression for an orthogonal design.** If `XᵀX / n = I`, the ridge estimator
-`(XᵀX + λI)⁻¹Xᵀy` has `j`-th coordinate `n / (n + λ) · ⟪X_j, y⟫ / n`, for every `λ`: it shrinks
-every coordinate of `z = Xᵀy / n` by the factor `n / (n + λ)`. At `λ = -n` both sides are `0`. -/
+`(XᵀX + λI)⁻¹Xᵀy` has `j`-th coordinate `n / (n + λ) · ⟪X_j, y⟫ / n`, for every `λ`: it multiplies
+every coordinate of `z = Xᵀy / n` by the factor `n / (n + λ)`, which shrinks the nonzero coordinates
+when `λ > 0`. At `λ = -n` both sides are `0`. -/
 theorem ridge_apply_of_orthogonal (hX : (n : ℝ)⁻¹ • (Xᵀ * X) = 1)
     (y : EuclideanSpace ℝ (Fin n)) (lam : ℝ) (j : ι) :
     Matrix.toEuclideanLin (Xᵀ * X + lam • 1)⁻¹ (Matrix.toEuclideanLin Xᵀ y) j =

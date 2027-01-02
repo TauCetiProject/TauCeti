@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Skeleton
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
+import TauCeti.Topology.CWComplex.Classical.PathComponent
 
 /-!
 # Connectivity of a CW pair from the dimensions of its cells
@@ -166,13 +167,6 @@ private theorem subsingleton_homotopyGroup_map_zero_of_isEmpty_cell {N : Type v}
   have hAC : {map (C := C) 0 default 0} ⊆ C :=
     hA ▸ (skeletonLT C ((n : ℕ∞) + 1)).subset_complex
   exact (surjective_homotopyGroupMap_skeletonLT hN hA hAC ⟨_, mem_singleton _⟩).subsingleton
-
-variable (C) in
-/-- **A CW complex with a single `0`-cell is path connected.** -/
-theorem pathConnectedSpace_of_unique_cell_zero : PathConnectedSpace C :=
-  (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) _).2
-    (subsingleton_homotopyGroup_map_zero_of_isEmpty_cell (n := 0) (fun _ _ _ ↦ by omega)
-      (by simp))
 
 /-- **A CW complex with a single `0`-cell and no cells in the dimensions `1, …, n` is
 `n`-connected** (Hatcher, Corollary 4.12): the homotopy group `πₖ(C, x)` is trivial at every point

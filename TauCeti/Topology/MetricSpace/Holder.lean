@@ -59,7 +59,9 @@ Postcomposition with an isometry keeps the constant and the exponent, and postco
 `K`-Lipschitz map keeps the exponent and multiplies the constant by `K`; precomposition with a
 `K`-Lipschitz map keeps the exponent `r` and multiplies the constant by `K ^ r`. A function bounded
 by `M` is Hölder of exponent zero with constant `2 M`. A function that is Hölder on the closure of a
-bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`.
+bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`,
+and a function that is Hölder on a bounded set stays within its constant times `(diam s) ^ r` of a
+constant.
 
 Finally, on a metric space the infimum defining Mathlib's extended Hölder seminorm `eHolderNorm r f`
 is attained, so the seminorm is the best constant in the Hölder inequality. Equivalently, it is the
@@ -112,6 +114,8 @@ real exponent on a set, stated with `dist` and a real constant, is continuous on
   small enough bound has an arbitrarily small `α`-Hölder constant.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
+* `TotallyBounded.exists_holderOnWith_of_dist_lt`: a function satisfying a `β`-Hölder bound
+  between nearby points of a totally bounded set is `γ`-Hölder on the set for every `γ ≤ β`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
   between points at distance less than `δ`, with values within distance `D` of each other, is
   Hölder with constant `K + D δ^(-r)`.
@@ -464,6 +468,18 @@ theorem HolderOnWith.norm_le_add_mul_diam_rpow {X Y : Type*} [PseudoMetricSpace 
   rw [dist_eq_norm] at hfxz
   nlinarith [norm_le_norm_add_norm_sub' (f x) (f z), hK z hz, C.coe_nonneg]
 
+/-- A function that is Hölder continuous with constant `C` and exponent `r` on a bounded set `s`
+stays within `C (diam s) ^ r` of a constant on `s`: of its value at any point of `s`, or of any
+vector if `s` is empty. -/
+theorem HolderOnWith.exists_forall_norm_sub_le {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} (hf : HolderOnWith C r f s)
+    (hs : Bornology.IsBounded s) : ∃ e : Y, ∀ x ∈ s, ‖f x - e‖ ≤ C * Metric.diam s ^ (r : ℝ) := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
+  · exact ⟨0, by simp⟩
+  · exact ⟨f y, fun x hx => by
+      rw [← dist_eq_norm]
+      exact hf.dist_le_of_le hx hy (Metric.dist_le_diam_of_mem hs hx hy)⟩
+
 /-- A bounded Lipschitz map is Hölder for every exponent at most one, without a bounded-domain
 assumption. The scale-one estimate uses the Lipschitz constant plus twice the value bound. -/
 theorem LipschitzOnWith.holderOnWith_of_norm_le {X F : Type*}
@@ -529,6 +545,29 @@ theorem LocallyLipschitzOn.exists_holderOnWith_of_isCompact {X Y : Type*}
     (fun x hx y hy _ ↦ by simpa using hL.dist_le_mul x hx y hy)
     (fun x hx y hy ↦ (hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)).trans
       (Real.le_coe_toNNReal D)) hα one_pos⟩
+
+/-- A function satisfying a `β`-Hölder bound between points of a totally bounded set `s` at
+distance less than `δ > 0` is `γ`-Hölder on all of `s` for every `γ ≤ β`: finitely many balls of
+radius `δ` cover `s`, so the values of the function on `s` are bounded. -/
+theorem TotallyBounded.exists_holderOnWith_of_dist_lt {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K δ β γ : ℝ≥0} {f : X → Y} {s : Set X} (hs : TotallyBounded s)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, dist x y < δ → dist (f x) (f y) ≤ K * dist x y ^ (β : ℝ))
+    (hγβ : γ ≤ β) (hδ : 0 < δ) :
+    ∃ C, HolderOnWith C γ f s := by
+  obtain ⟨t, hts, ht, hst⟩ := totallyBounded_iff_subset.1 hs _ (Metric.dist_mem_uniformity hδ)
+  -- Each value of `f` on `s` is within `K δ^β` of a value at one of the finitely many centres.
+  have hb : Bornology.IsBounded (f '' s) := by
+    refine ((Bornology.isBounded_biUnion ht).2 fun y _ ↦
+      Metric.isBounded_closedBall (x := f y) (r := K * (δ : ℝ) ^ (β : ℝ))).subset ?_
+    rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hst hx)
+    refine mem_iUnion₂.2 ⟨y, hy, Metric.mem_closedBall.2 ((hf x hx y (hts hy) hxy).trans ?_)⟩
+    gcongr
+    exact le_of_lt hxy
+  obtain ⟨D, hD⟩ := Metric.isBounded_iff.1 hb
+  exact ⟨_, HolderOnWith.of_le_of_dist_le (D := D.toNNReal) hf
+    (fun x hx y hy ↦ (hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)).trans
+      (Real.le_coe_toNNReal D)) hγβ hδ⟩
 
 /-- If `g` is `r`-Hölder with constant `C` on `t` and rescaling by `a` maps `s` into `t`, then
 `z ↦ g (a • z)` is `r`-Hölder on `s` with constant `C ‖a‖ ^ r`. -/

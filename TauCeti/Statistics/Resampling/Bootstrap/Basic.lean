@@ -28,9 +28,12 @@ over the index maps `k`, with no measurability hypothesis on `R`. When the value
 also has measurable singletons, integrals against the bootstrap law are the corresponding finite
 averages.
 
-Under the joint law `Pⁿ ⊗ₘ bootstrapKernel n m` of the sample and the resample, the conditional
-distribution of the resample given the sample is the resampling kernel, so bootstrap laws are
-conditional laws given the data.
+Under the joint law `Pⁿ ⊗ₘ bootstrapKernel n m` of the sample and the resample, for `n > 0`, a
+finite measure `P` and a nonempty standard Borel space `E`, the conditional distribution of the
+resample given the sample is the resampling kernel. This is a statement about the resample alone.
+For a statistic `R x y` with values in a nonempty standard Borel space, joint measurability of `R`
+in `(x, y)` is sufficient, though not necessary, to read `x ↦ bootstrapLaw n m R x` as the
+conditional law of the statistic given the sample; that consequence is not stated here.
 
 ## Main definitions
 
@@ -60,7 +63,7 @@ conditional laws given the data.
   singletons, integrals against it are the corresponding finite averages.
 * `TauCeti.bootstrapKernel_index_form`: the index form together with these formulas.
 * `TauCeti.condDistrib_snd_fst_bootstrap`: the conditional distribution of the resample given
-  the sample under `Pⁿ ⊗ₘ bootstrapKernel n m` is the resampling kernel.
+  the sample under `Pⁿ ⊗ₘ bootstrapKernel n m` is the resampling kernel, `Pⁿ`-almost everywhere.
 
 ## References
 
@@ -277,8 +280,8 @@ theorem bootstrapKernel_index_form [MeasurableSingletonClass Y] (n m : ℕ) (hn 
 
 end MeasurableSingletonClass
 
-/-- **The bootstrap law is a conditional law.** For a standard Borel space `E` and a finite
-measure `P` on `E`, under the joint law `Pⁿ ⊗ₘ bootstrapKernel n m` of the sample and the
+/-- **The resampling law is a conditional law.** For a nonempty standard Borel space `E` and a
+finite measure `P` on `E`, under the joint law `Pⁿ ⊗ₘ bootstrapKernel n m` of the sample and the
 resample, the conditional distribution of the resample given the sample is the resampling kernel,
 `Pⁿ`-almost everywhere. The Markov instance holds exactly for `n ≠ 0`
 (`isMarkovKernel_bootstrapKernel`). -/

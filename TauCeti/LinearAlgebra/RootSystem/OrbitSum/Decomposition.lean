@@ -95,7 +95,8 @@ noncomputable def componentCycleEquiv : G.pairing.Equiv F.pairing :=
 theorem weightMap_componentCycleEquiv_apply
     (x : LinearMap.fixedSubmodule (σ.componentReturn C).weightMap) :
     (F.componentCycleEquiv G hC).weightMap x = σ.componentCycleMap C x := by
-  rw [componentCycleEquiv, Equiv.weightMap_mk'_apply, Equiv.componentCycleLinearEquiv_apply]
+  rw [componentCycleEquiv, Equiv.weightMap_mk', LinearEquiv.coe_toLinearMap,
+    Equiv.componentCycleLinearEquiv_apply]
 
 /-- The inverse of the equivalence of a single component cycle is the projection to `C` on
 weights. -/
@@ -182,7 +183,7 @@ theorem exists_equiv_of_componentReturn_eq_one (h1 : σ.componentReturn C = 1) :
     rw [Equiv.indexEquiv_mk', hg, ← σ.componentCycleSum_orbitSum, h1, orbitSum_one]
   · rw [← Module.finrank_eq_card_finset_basis F.base.toWeightBasis,
       ← Module.finrank_eq_card_finset_basis ((b.componentBase C).map e).toWeightBasis]
-  · rw [Equiv.weightMap_mk'_apply, hf]
+  · rw [Equiv.weightMap_mk', LinearEquiv.coe_toLinearMap, hf]
 
 end SingleCycle
 
@@ -216,7 +217,8 @@ noncomputable def piComponentCycleEquiv : (RootPairing.pi fun k ↦ (G k).pairin
 theorem weightMap_piComponentCycleEquiv_apply
     (u : ∀ k, LinearMap.fixedSubmodule (σ.componentReturn (C k)).weightMap) :
     (F.piComponentCycleEquiv G hC).weightMap u = ∑ k, σ.componentCycleMap (C k) (u k) := by
-  rw [piComponentCycleEquiv, Equiv.weightMap_mk'_apply, Equiv.fixedSubmoduleEquivPi_symm_apply]
+  rw [piComponentCycleEquiv, Equiv.weightMap_mk', LinearEquiv.coe_toLinearMap,
+    Equiv.fixedSubmoduleEquivPi_symm_apply]
 
 /-- The inverse of the equivalence of the orthogonal sum with the fold projects a fixed weight to
 the chosen components. -/
@@ -224,10 +226,8 @@ the chosen components. -/
 theorem weightEquiv_piComponentCycleEquiv_symm_apply (x : LinearMap.fixedSubmodule σ.weightMap)
     (k : κ) :
     (F.piComponentCycleEquiv G hC).weightEquiv.symm x k = σ.componentCycleProj (C k) x := by
-  have h : (F.piComponentCycleEquiv G hC).weightEquiv = (σ.fixedSubmoduleEquivPi C hC).symm :=
-    LinearEquiv.ext fun u ↦ by
-      rw [Equiv.weightEquiv_apply, piComponentCycleEquiv, Equiv.weightMap_mk'_apply]
-  rw [h, LinearEquiv.symm_symm, Equiv.fixedSubmoduleEquivPi_apply]
+  rw [piComponentCycleEquiv, Equiv.weightEquiv_mk', LinearEquiv.symm_symm,
+    Equiv.fixedSubmoduleEquivPi_apply]
 
 /-- The weight map of the equivalence of the orthogonal sum with the fold cancels its inverse. -/
 @[simp↓]

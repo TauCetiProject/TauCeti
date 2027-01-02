@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MurnaghanNakayama
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
+import TauCeti.Combinatorics.Young.Covers
 
 /-!
 # Skew Schur functions
@@ -38,7 +39,10 @@ that `λ/ν` is a rim hook of `r` cells.
 Skewing by `h_1 = p_1` removes one corner of the outer diagram: `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)`.
 The largest label of a standard tableau of shape `λ/μ` sits at a corner of `λ` as well, and
 deleting it is the corner recursion for standard skew tableaux. Comparing the two recursions,
-`⟨s_(λ/μ), h_1ⁿ⟩` with `n = |λ| - |μ|` is the number of standard tableaux of shape `λ/μ`.
+`⟨s_(λ/μ), h_1ⁿ⟩` with `n = |λ| - |μ|` is the number of standard tableaux of shape `λ/μ`. For
+diagrams `μ` and `ν` of the same size, `⟨h_1^⊥ s_μ, h_1^⊥ s_ν⟩` counts the diagrams obtained by
+erasing a corner from each of `μ` and `ν`: it is the number of corners of `μ` when `μ = ν`, and
+otherwise `1` or `0`, according to whether `μ ⊓ ν` has one cell fewer than `μ`.
 
 The skew Schur function `s_(λ/μ)` is the generating function of the semistandard tableaux of the
 skew shape `λ/μ`: its specialization to `d` variables is the skew Schur polynomial
@@ -94,6 +98,9 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   `h_1^⊥ s_λ = ∑_c s_(λ - c)` over the corners `c` of `λ`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_one_apply_skewSchur`:
   `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)` over the corners `c` of `λ`.
+* `YoungDiagram.hallInner_skew_of_stableHsymm_one_self`,
+  `TauCeti.SymmetricFunction.hallInner_skew_of_stableHsymm_one_of_ne`: the pairings
+  `⟨h_1^⊥ s_μ, h_1^⊥ s_ν⟩` for diagrams `μ` and `ν` of the same size.
 * `TauCeti.SymmetricFunction.hallInner_skewSchur_of_stableHsymm_one_pow`: `⟨s_(λ/μ), h_1ⁿ⟩` is the
   number of standard tableaux of shape `λ/μ`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableSchur_shapePartition`: the adjoint
@@ -382,6 +389,59 @@ theorem skew_of_stableHsymm_one_apply_skewSchur (inner outer : YoungDiagram) :
   simp only [Module.End.mul_eq_comp, LinearMap.comp_apply] at hcomm
   simp only [skewSchur_def]
   rw [hcomm, skew_of_stableHsymm_one_apply_of_stableSchur, map_sum]
+
+open scoped Classical in
+/-- The pairing of `h_1^⊥ s_μ` and `h_1^⊥ s_ν` counts the pairs of corners of `μ` and `ν` whose
+erasures leave the same diagram. -/
+private theorem hallInner_skew_stableHsymm_one_eq_sum (μ ν : YoungDiagram) :
+    hallInner R
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ))))
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ ν.card (stableSchur R (shapePartition ν)))) =
+      ∑ c ∈ μ.corners, ∑ d ∈ ν.corners, if μ.erase c = ν.erase d then 1 else 0 := by
+  simp only [skew_of_stableHsymm_one_apply_of_stableSchur, map_sum, LinearMap.sum_apply,
+    hallInner_of_stableSchur_shapePartition]
+  exact Finset.sum_comm
+
+/-- **The square length of `h_1^⊥ s_μ` is the number of corners of `μ`**, as `h_1^⊥ s_μ` is the sum
+of the distinct Schur functions `s_(μ - c)` over the corners `c` of `μ`. -/
+theorem _root_.YoungDiagram.hallInner_skew_of_stableHsymm_one_self (μ : YoungDiagram) :
+    hallInner R
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ))))
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ)))) =
+      μ.corners.card := by
+  rw [hallInner_skew_stableHsymm_one_eq_sum, Finset.card_eq_sum_ones, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun c hc => ?_
+  simp [erase_inj (mem_corners.mp hc).mem, hc]
+
+/-- **The pairing of `h_1^⊥ s_μ` and `h_1^⊥ s_ν`** for distinct diagrams `μ` and `ν` with the same
+number of cells: it is `1` if `μ ⊓ ν` has one cell fewer than `μ`, and `0` otherwise, as a diagram
+obtained both from `μ` and from `ν` by erasing a corner is `μ ⊓ ν`. -/
+theorem hallInner_skew_of_stableHsymm_one_of_ne {μ ν : YoungDiagram} (hne : μ ≠ ν)
+    (hcard : μ.card = ν.card) :
+    hallInner R
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ))))
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ ν.card (stableSchur R (shapePartition ν)))) =
+      if (μ ⊓ ν).card + 1 = μ.card then 1 else 0 := by
+  classical
+  -- A diagram obtained by erasing a corner from each of `μ` and `ν` is covered by both.
+  have hinf {c d : ℕ × ℕ} (hc : c ∈ μ.corners) (hd : d ∈ ν.corners)
+      (h : μ.erase c = ν.erase d) : μ.erase c = μ ⊓ ν := by
+    have hcμ := (mem_corners.mp hc).erase_covBy
+    have hcν : μ.erase c ⋖ ν := h ▸ (mem_corners.mp hd).erase_covBy
+    exact (hcμ.wcovBy.inf_eq hcν.wcovBy hne).symm
+  rw [hallInner_skew_stableHsymm_one_eq_sum]
+  split_ifs with h
+  · obtain ⟨c, hc, hce⟩ := exists_isCorner_erase_eq_of_le inf_le_left h
+    obtain ⟨d, hd, hde⟩ := exists_isCorner_erase_eq_of_le inf_le_right (h.trans hcard)
+    rw [Finset.sum_eq_single_of_mem c (mem_corners.mpr hc) fun c' hc' hcc =>
+        Finset.sum_eq_zero fun d' hd' => ite_eq_right fun he => hcc
+          ((erase_inj hc.mem).mp (hce.trans (hinf hc' hd' he).symm)).symm,
+      Finset.sum_eq_single_of_mem d (mem_corners.mpr hd) fun d' _ hd' =>
+        ite_eq_right fun he => hd' ((erase_inj hd.mem).mp (hde.trans (hce.symm.trans he))).symm,
+      ite_eq_left (hce.trans hde.symm)]
+  · refine Finset.sum_eq_zero fun c hc => Finset.sum_eq_zero fun d hd =>
+      ite_eq_right fun he => h ?_
+    rw [← hinf hc hd he, (mem_corners.mp hc).card_erase]
 
 /-- **`⟨s_(λ/μ), h_1ⁿ⟩` counts the standard skew tableaux**: for `n = |λ| - |μ|` the pairing of the
 skew Schur function `s_(λ/μ)` with `h_1ⁿ` is the number of standard tableaux of shape `λ/μ`, both

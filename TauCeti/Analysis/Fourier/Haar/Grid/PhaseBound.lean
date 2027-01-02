@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Haar.Grid.Steinhaus
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Steinhaus
 import TauCeti.Analysis.Fourier.Haar.Grid.Shift
+import TauCeti.Data.Int.Bounds
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -80,13 +81,7 @@ theorem eLpNorm_steinhausMoment_randomHaarShiftGeneration_haarStep_le
     (hj : Function.Injective j) :
     eLpNorm (fun x ↦ ENNReal.ofReal (steinhausMoment p (fun i : Fin m ↦
       randomHaarShiftGeneration haarStep f r (j i) ω x))) q volume ≤ C * eLpNorm f q volume := by
-  obtain ⟨T, hT⟩ := (Set.finite_range j).bddAbove
-  let ℓ (i : Fin m) := (T - j i).toNat
-  have he (i : Fin m) : j i = T - ℓ i := by
-    have := hT (Set.mem_range_self i)
-    unfold ℓ
-    omega
-  have hℓ : Function.Injective ℓ := fun i k h ↦ hj (by rw [he i, he k, h])
+  obtain ⟨T, ℓ, hℓ, he⟩ := hj.exists_injective_eq_sub_natCast
   refine le_of_eq_of_le (congrArg (fun g ↦ eLpNorm g q volume) ?_)
     (eLpNorm_steinhausMoment_haarShiftGeneration_haarStep_le hp hq hC hf
       (L := (2 : ℝ) ^ T * r) (by positivity) (r * randomDyadicOffset ω T) hℓ)

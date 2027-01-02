@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.SnakeLemma
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.LinearMap.Range
+public import TauCeti.LinearAlgebra.LinearMap.RegularRestriction
 public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -56,7 +57,12 @@ different universes.
   `i₂` is (`Function.Exact.snakeδ_surjective`).
 * `Submodule.mapQConnecting`: the connecting map `ker (V ⧸ p → W ⧸ q) → q ⧸ f(p)` of a linear map
   `f : V → W` that carries `p` into `q`, given by `f` itself on representatives
-  (`Submodule.mapQConnecting_mk`), with its exactness on both sides.
+  (`Submodule.mapQConnecting_mk`), with its exactness on both sides. It is surjective exactly when
+  `q ≤ range f` (`Submodule.mapQConnecting_surjective_iff`).
+* `Submodule.mapQConnecting_comp_restrict_mapQ`: this connecting map is natural in the map of
+  pairs. If `f` is a restriction of `f'` and `f'` is regular relative to it, then an element of
+  `ker (V' ⧸ p' → W' ⧸ q')` comes from `ker (V ⧸ p → W ⧸ q)` exactly when its image under the
+  connecting map comes from `q ⧸ f(p)` (`Submodule.mem_range_restrict_mapQ_iff`).
 * `LinearMap.snakeδ_prodMap_eq_zero`: the connecting map of a direct sum, with split rows,
   vanishes.
 * `LinearMap.finiteDimensional_ker₂_of_finiteDimensional_ker₁₃` and
@@ -256,6 +262,79 @@ theorem exact_mapQConnecting_mapQ_subtype (h : p ≤ q.comap f) :
       (range_le_comap_range_of_comp_eq (subtype_comp_restrict h))) :=
   Exact.snakeδ_mapQ_range (exact_subtype_mkQ p) (exact_subtype_mkQ q) p.mkQ_surjective
     q.injective_subtype (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
+
+/-- The connecting map is surjective exactly when `q` lies in the range of `f`. -/
+theorem mapQConnecting_surjective_iff (h : p ≤ q.comap f) :
+    Surjective (mapQConnecting h) ↔ q ≤ range f := by
+  simp only [Surjective, ← Set.mem_range, ← (exact_mapQConnecting_mapQ_subtype h _).eq,
+    (Quotient.mk_surjective _).forall, mapQ_apply, Quotient.mk_eq_zero, Subtype.forall,
+    subtype_apply, IsMemLE.le_iff_mem_imp_mem]
+
+section Naturality
+
+variable {V' W' : Type*} [AddCommGroup V'] [Module R V'] [AddCommGroup W'] [Module R W']
+  {p' : Submodule R V'} {q' : Submodule R W'} {f' : V' →ₗ[R] W'} {u : V →ₗ[R] V'} {v : W →ₗ[R] W'}
+  (h : p ≤ q.comap f) (h' : p' ≤ q'.comap f') (hu : p ≤ p'.comap u) (hv : q ≤ q'.comap v)
+  (hf : v ∘ₗ f = f' ∘ₗ u)
+
+/-- **Naturality of the connecting map of a map of pairs.** Let `v ∘ f = f' ∘ u`, where `u` carries
+`p` into `p'` and `v` carries `q` into `q'`. Then the connecting maps of `f` and `f'` commute with
+the maps that `u` and `v` induce on the kernels and on the cokernels. -/
+theorem mapQConnecting_comp_restrict_mapQ :
+    mapQConnecting h' ∘ₗ (p.mapQ p' u hu).restrict (p := ker (p.mapQ q f h))
+        (q := ker (p'.mapQ q' f' h')) (fun _ ↦ mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf) =
+      (range (f.restrict h)).mapQ (range (f'.restrict h')) (v.restrict hv)
+        (range_restrict_le_comap_range_restrict_of_comp_eq h h' hu hv hf) ∘ₗ mapQConnecting h := by
+  refine LinearMap.ext fun ⟨y, hy⟩ ↦ ?_
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ y
+  have hmem : (Quotient.mk (u x) : V' ⧸ p') ∈ ker (p'.mapQ q' f' h') := by
+    rw [← mapQ_apply p p' u (h := hu)]
+    exact mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf hy
+  have hux : (p.mapQ p' u hu).restrict (p := ker (p.mapQ q f h)) (q := ker (p'.mapQ q' f' h'))
+      (fun _ ↦ mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf) ⟨Quotient.mk x, hy⟩ =
+        ⟨Quotient.mk (u x), hmem⟩ :=
+    Subtype.ext (by rw [LinearMap.coe_restrict_apply, mapQ_apply])
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hux, mapQConnecting_mk, mapQConnecting_mk,
+    mapQ_apply]
+  refine congrArg Quotient.mk (Subtype.ext ?_)
+  rw [LinearMap.coe_restrict_apply]
+  exact (LinearMap.congr_fun hf x).symm
+
+/-- **Descent of kernel classes along a regular restriction.** Let `v ∘ f = f' ∘ u`, where `u`
+carries `p` into `p'` and `v` carries `q` into `q'`. Suppose that `v` is injective and that `x`
+comes from `V` whenever `f' x` comes from `q`. Then an element of `ker (V' ⧸ p' → W' ⧸ q')` comes
+from `ker (V ⧸ p → W ⧸ q)` exactly when its image under the connecting map comes from
+`q ⧸ f(p)`. -/
+theorem mem_range_restrict_mapQ_iff (hv_inj : Injective v)
+    (hreg : ∀ x, f' x ∈ q.map v → x ∈ range u) {y : ker (p'.mapQ q' f' h')} :
+    y ∈ range ((p.mapQ p' u hu).restrict (p := ker (p.mapQ q f h))
+        (q := ker (p'.mapQ q' f' h')) (fun _ ↦ mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf)) ↔
+      mapQConnecting h' y ∈ range ((range (f.restrict h)).mapQ (range (f'.restrict h'))
+        (v.restrict hv) (range_restrict_le_comap_range_restrict_of_comp_eq h h' hu hv hf)) := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨mapQConnecting h y, by
+      rw [← LinearMap.comp_apply, ← mapQConnecting_comp_restrict_mapQ h h' hu hv hf,
+        LinearMap.comp_apply]⟩
+  · rintro ⟨w, hw⟩
+    obtain ⟨y, hy⟩ := y
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ y
+    obtain ⟨⟨w, hwq⟩, rfl⟩ := Quotient.mk_surjective _ w
+    rw [mapQConnecting_mk, mapQ_apply, eq_comm, Submodule.Quotient.eq] at hw
+    obtain ⟨⟨n, hn⟩, hnw⟩ := hw
+    -- `x - n` has the same class as `x`, and `f' (x - n) = v w`.
+    replace hnw : f' (x - n) = v w := by
+      rw [map_sub, sub_eq_iff_eq_add, ← sub_eq_iff_eq_add']
+      exact (congrArg Subtype.val hnw).symm
+    obtain ⟨m, hm⟩ := hreg (x - n) ⟨w, hwq, hnw.symm⟩
+    have hmw : f m = w := hv_inj <| by
+      rw [← hnw, ← hm, ← LinearMap.comp_apply, hf, LinearMap.comp_apply]
+    refine ⟨⟨Quotient.mk m, ?_⟩, Subtype.ext ?_⟩
+    · rwa [mem_ker, mapQ_apply, Quotient.mk_eq_zero, hmw]
+    · rw [LinearMap.coe_restrict_apply, mapQ_apply, hm, Submodule.Quotient.eq]
+      simpa using hn
+
+end Naturality
 
 end Submodule
 

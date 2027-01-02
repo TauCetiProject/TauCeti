@@ -94,6 +94,14 @@ theorem lintegral_occurrenceTimeMeasure (t : ℕ → ℝ≥0∞) (f : ℝ≥0 �
   refine tsum_congr fun n => ?_
   split_ifs <;> simp
 
+/-- A property holds almost everywhere for the measure of a time sequence exactly when it holds at
+every finite entry. No measurability of the property is needed. -/
+theorem ae_occurrenceTimeMeasure_iff {t : ℕ → ℝ≥0∞} {p : ℝ≥0 → Prop} :
+    (∀ᵐ x ∂occurrenceTimeMeasure t, p x) ↔ ∀ n, t n ≠ ∞ → p (t n).toNNReal := by
+  rw [occurrenceTimeMeasure_def, Measure.ae_sum_iff]
+  refine forall_congr' fun n ↦ ?_
+  split_ifs with hn <;> simp [hn]
+
 /-- Every sequence of occurrences gives an integer-valued measure, even with accumulation. -/
 @[simp]
 theorem isIntegerValued_occurrenceTimeMeasure (t : ℕ → ℝ≥0∞) :
@@ -205,6 +213,13 @@ theorem IsIntegerValued.eq_occurrenceTimeMeasure [IsLocallyFiniteMeasure μ]
   apply Measure.ext_of_Iic' μ _ (fun _ => (measure_Iic_lt_top (μ := μ)).ne)
   intro t
   rw [hμ.apply_Iic_eq_tsum_occurrenceTime, occurrenceTimeMeasure_Iic]
+
+/-- A locally finite counting measure is carried by its finite occurrence times. -/
+theorem IsIntegerValued.ae_exists_eq_occurrenceTime [IsLocallyFiniteMeasure μ]
+    (hμ : μ.IsIntegerValued) : ∀ᵐ s : ℝ≥0 ∂μ, ∃ n, (s : ℝ≥0∞) = μ.occurrenceTime n := by
+  conv_rhs => rw [hμ.eq_occurrenceTimeMeasure]
+  rw [ae_occurrenceTimeMeasure_iff]
+  exact fun n hn ↦ ⟨n, ENNReal.coe_toNNReal hn⟩
 
 /-- On locally finite counting measures, equality of ordered occurrence sequences is
 equivalent to equality of measures. The integrality assumption is essential. -/

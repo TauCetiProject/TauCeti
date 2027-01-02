@@ -43,6 +43,7 @@ lowest terms, and its junk values are exactly at its poles.
 
 * `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`, for every `τ`; for `0 < τ.im` this is the
   complementary quarter period `K′(τ)`.
+* `TauCeti.jacobiK_ne_zero`: `K(τ) ≠ 0` for `0 < τ.im`.
 
 * `TauCeti.jacobiSnTau_jacobiThetaThree_zero_sq_mul`,
   `TauCeti.jacobiCnTau_jacobiThetaThree_zero_sq_mul`,
@@ -61,7 +62,8 @@ lowest terms, and its junk values are exactly at its poles.
 * `TauCeti.hasDerivAt_jacobiGlaisherTau`: the quotient rule for `pq(·|τ) = θ_p/θ_q`.
 * `TauCeti.nevilleTheta_n_ne_zero_iff`: `θ_n(u|τ) ≠ 0 ↔ θ₄(u/θ₃²(0|τ)|τ) ≠ 0`, for every `τ`.
 * `TauCeti.nevilleTheta_eq_zero_iff_zeroOffset`: the zero set of each Neville theta, using
-  `TauCeti.JacobiLetter.zeroOffset` for its half-period offset.
+  `TauCeti.JacobiLetter.zeroOffset` for its half-period offset;
+  `TauCeti.countable_setOf_nevilleTheta_eq_zero`: it is countable.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
 * `TauCeti.meromorphic_jacobiGlaisherTau`: these two facts, and each `pq(·|τ)` is meromorphic.
 
@@ -179,6 +181,12 @@ period `K` of the complementary modulus `k′`. -/
 theorem jacobiK_neg_inv (τ : ℂ) : jacobiK (-1 / τ) = -I * τ * jacobiK τ := by
   rw [jacobiK_def, jacobiK_def, jacobiThetaThree_zero_neg_inv, mul_pow, one_div, cpow_ofNat_inv_pow]
   ring
+
+/-- The quarter period does not vanish: `K(τ) ≠ 0` for `0 < τ.im`, since `θ₃(0|τ) ≠ 0`. -/
+theorem jacobiK_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiK τ ≠ 0 := by
+  rw [jacobiK_def]
+  exact mul_ne_zero (div_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) two_ne_zero)
+    (pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ))
 
 /-! ### Values at the origin and holomorphy -/
 
@@ -409,6 +417,17 @@ theorem nevilleTheta_eq_zero_iff_zeroOffset {τ : ℂ} (hτ : 0 < τ.im) (p : Ja
       jacobiThetaThree_eq_zero_iff hτ]
   · simp [nevilleTheta_n, JacobiLetter.zeroOffset, jacobiThetaFour_zero_ne_zero hτ,
       jacobiThetaFour_eq_zero_iff hτ]
+
+/-- For `0 < τ.im`, each Neville theta has only countably many zeros. -/
+theorem countable_setOf_nevilleTheta_eq_zero {τ : ℂ} (hτ : 0 < τ.im) (p : JacobiLetter) :
+    {u | nevilleTheta p τ u = 0}.Countable := by
+  refine (Set.countable_range fun mn : ℤ × ℤ ↦ jacobiThetaThree 0 τ ^ 2 *
+    ((((mn.1 + p.zeroOffset.1 : ℝ) : ℂ) + ((mn.2 + p.zeroOffset.2 : ℝ) : ℂ) * τ) * π)).mono
+    fun u hu ↦ ?_
+  obtain ⟨m, n, h⟩ := (nevilleTheta_eq_zero_iff_zeroOffset hτ p u).1 hu
+  refine ⟨(m, n), ?_⟩
+  dsimp only
+  rw [← h, mul_div_cancel₀ _ (pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ))]
 
 /-- **Two different Neville thetas have no common zero**: the zeros of `θ_s, θ_c, θ_d, θ_n` are
 the four disjoint translates of the lattice `2Kℤ + 2iK′ℤ` by `0, K, K + iK′, iK′`. -/

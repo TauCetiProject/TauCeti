@@ -72,6 +72,8 @@ pass from chart balls to metric balls.
 ## Main results
 
 * `TauCeti.SeibergWitten.IsCurvatureDensity.mono`: the constants can be enlarged.
+* `TauCeti.SeibergWitten.IsCurvatureDensity.norm_le`: the comass of the two-form is at most
+  `A δ + K`.
 * `TauCeti.SeibergWitten.exists_forall_exists_chart_toReal_withDensity_closedBall_le`: the
   monotonicity inequality in uniform Darboux charts.
 * `TauCeti.SeibergWitten.exists_forall_withDensity_closedBall_le`: the quadratic upper bound.
@@ -153,6 +155,17 @@ theorem IsCurvatureDensity.mono {hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J
   abs_apply_le y u v := by
     have := h.nonneg y
     exact (h.abs_apply_le y u v).trans (by gcongr)
+
+/-- The comass of a closed two-form with curvature density `δ` is at most `A δ + K`. -/
+theorem IsCurvatureDensity.norm_le
+    {hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫}
+    {F : SmoothForm I M ℝ 2} {δ : M → ℝ} {κ A K : ℝ} (h : IsCurvatureDensity hJ F δ κ A K)
+    (hA : 0 ≤ A) (hK : 0 ≤ K) (y : M) : ‖F.val y‖ ≤ A * δ y + K := by
+  refine ContinuousAlternatingMap.opNorm_le_bound _
+    (add_nonneg (mul_nonneg hA (h.nonneg y)) hK) fun v ↦ ?_
+  have hv := h.abs_apply_le y (v 0) (v 1)
+  rw [Fin.prod_univ_two, ← mul_assoc, Real.norm_eq_abs]
+  rwa [show ![v 0, v 1] = v from FinVec.etaExpand_eq v] at hv
 
 /-- On a closed manifold the measure with a curvature density is finite. -/
 private theorem IsCurvatureDensity.measure_univ_ne_top [CompactSpace M]

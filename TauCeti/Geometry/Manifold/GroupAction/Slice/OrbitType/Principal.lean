@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Lie.Subgroup.DescendingChain
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Compact
+import TauCeti.LinearAlgebra.Submodule.Transversality
 
 /-!
 # Principal points of proper actions are open and dense
@@ -232,26 +233,9 @@ theorem _root_.ProperSMul.exists_mem_orbitTangent_mfderiv_smul_eq_add {x : M}
     (hx : x ∈ principalPoints G M) {k : G} (hk : k ∈ stabilizer G x) (v : TangentSpace I' x) :
     ∃ w ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x,
       mfderiv I' I' (fun y : M ↦ k • y) x v = v + w := by
-  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
   obtain ⟨V, hVc, hV⟩ := ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq I I' hx
-  obtain ⟨_, hw, u, hu, rfl⟩ :=
-    Submodule.mem_sup.mp (hVc.sup_eq_top.symm ▸ Submodule.mem_top : v ∈ _ ⊔ _)
-  obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).mp hw
-  -- As `k` fixes `x`, its tangent map at `x` sends `ξ_M(x)` to `(Ad_k ξ)_M(x)`.
-  have hd (g : G) (_ : g ∈ stabilizer G x) : MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := 1) g).mdifferentiableAt
-      one_ne_zero
-  have hξ : mfderiv I' I' (fun y : M ↦ k • y) x (InfinitesimalAction.fundamental I G I' M ξ x) =
-      (InfinitesimalAction.fundamental I G I' M (Lie.adjointContinuousLinearMap (I := I) k ξ) x :
-        E') := by
-    have h := tangentRepresentation_fundamentalVectorField hd ⟨k, hk⟩ ξ
-    rw [tangentRepresentation_apply] at h
-    simp only [InfinitesimalAction.fundamental_apply]
-    exact h
-  refine ⟨_, sub_mem (InfinitesimalAction.mem_orbitTangent _ x
-    (Lie.adjointContinuousLinearMap (I := I) k ξ)) hw, ?_⟩
-  refine (map_add _ _ _).trans ((congrArg₂ (fun a b : E' ↦ a + b) hξ (hV k hk u hu)).trans ?_)
-  have habel (a b c : E') : a + c = b + c + (a - b) := by abel
-  exact habel _ _ _
+  -- The tangent spaces at `x` and `k • x` are both the model space `E'`.
+  exact Submodule.exists_mem_apply_eq_add_of_isCompl (f := (mfderiv I' I' (fun y : M ↦ k • y) x :
+    E' →L[ℝ] E')) hVc (fun _ hw ↦ mfderiv_smul_mem_orbitTangent_fundamental hk hw) (hV k hk) v
 
 end TauCeti

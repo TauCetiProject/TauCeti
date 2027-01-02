@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Data.Finset.Inversions
+import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -26,6 +27,7 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
 * `Tuple.standardize_lt_standardize_iff`: `standardize i x < standardize i y` exactly when
   `(i x, x) < (i y, y)` in the lexicographic order.
 * `Tuple.inversions_standardize`: a word and its standardization have the same inversions.
+* `Tuple.pairwise_ofFn_standardize`: equal letters receive increasing ranks from left to right.
 * `Tuple.standardize_eq_iff`: a permutation `w` is the standardization of `i` exactly when
   `w x < w y` implies `(i x, x) < (i y, y)`.
 * `Tuple.standardize_eq_one_iff`: the standardization of `i` is the identity exactly when `i` is
@@ -37,6 +39,8 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
   weak inequalities between their letters agree at all pairs of positions `x < y`.
 * `Tuple.standardize_comp_of_strictMono`: a strictly monotone relabelling of the letters does not
   change the standardization.
+* `Tuple.standardize_comp_swap`: exchanging two adjacent entries of different values composes
+  the standardization with their transposition.
 * `Tuple.standardize_mul_standardize`: the product of the standardizations of `i` and `j` is the
   standardization of the word `x ↦ (i (standardize j x), j x)` in the lexicographic order.
 
@@ -101,6 +105,15 @@ theorem standardize_le_standardize_iff {i : Fin n → α} {x y : Fin n} (hxy : x
     standardize i x ≤ standardize i y ↔ i x ≤ i y := by
   rw [← not_lt, standardize_lt_standardize_iff, not_lt, Prod.Lex.toLex_le_toLex]
   simp [hxy, ← le_iff_lt_or_eq]
+
+/-- Among the letters of the standardization of `v`, those standing for equal letters of `v` occur
+in increasing order. The letter `k` of the standardization stands for `v (Tuple.sort v k)`, the
+`k`-th smallest letter of `v`, counting from `0`. -/
+theorem pairwise_ofFn_standardize (v : Fin n → α) :
+    (List.ofFn (standardize v)).Pairwise fun a b =>
+      (v ∘ sort v) a = (v ∘ sort v) b → a ≤ b := by
+  refine List.pairwise_ofFn.mpr fun x y hxy h => (standardize_le_standardize_iff hxy.le).mpr ?_
+  simpa [standardize_def] using h.le
 
 /-- Reading the word `w` in the order `ρ` and standardizing preserves the weak comparison of two
 positions whose reading positions are in weakly increasing order. -/
@@ -173,5 +186,12 @@ theorem standardize_mul_standardize (i : Fin n → α) (j : Fin n → β) :
   simp only [Equiv.Perm.mul_apply, standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex,
     toLex_inj, Prod.mk.injEq] at hxy ⊢
   tauto
+
+/-- Exchanging two adjacent entries of different values composes the standardization with their
+transposition. -/
+theorem standardize_comp_swap {v : Fin n → α} {i j : Fin n} (hij : (j : ℕ) = i + 1)
+    (hv : v i ≠ v j) :
+    standardize (v ∘ Equiv.swap i j) = standardize v * Equiv.swap i j := by
+  rw [standardize_def, sort_comp_swap hij hv, mul_inv_rev, Equiv.swap_inv, ← standardize_def]
 
 end Tuple

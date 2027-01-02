@@ -172,9 +172,9 @@ theorem sum_prod_ofEndsEdges_image_eq {F : Finset (Sym2 V)}
     (hF : (fromEdgeSet (F : Set (Sym2 V))).IsTree) (hd : ∀ p ∈ F, ¬p.IsDiag) :
     ∑ T : (ofEnds src tgt).SpanningTree with T.ofEndsEdges.image (fun e => s(src e, tgt e)) = F,
         ∏ e ∈ T.ofEndsEdges, w e =
-      ∏ p ∈ F, ∑ e with s(src e, tgt e) = p, w e := by
+      forestWeight (fun p => ∑ e with s(src e, tgt e) = p, w e) F := by
   classical
-  rw [prod_sum_filter_eq_sum_powerset_bijOn]
+  rw [forestWeight_def, prod_sum_filter_eq_sum_powerset_bijOn]
   refine sum_nbij SpanningTree.ofEndsEdges (fun T hT => ?_)
     SpanningTree.ofEndsEdges_injective.injOn (fun S hS => ?_) fun _ _ => rfl
   · rw [mem_filter_univ] at hT
@@ -196,7 +196,7 @@ the total weight of the parallel edges over it. Edges of `G` over which there is
 theorem sum_prod_ofEndsEdges {G : SimpleGraph V} [Fintype G.edgeSet]
     (hG : ∀ e, src e ≠ tgt e → G.Adj (src e) (tgt e)) :
     ∑ T : (ofEnds src tgt).SpanningTree, ∏ e ∈ T.ofEndsEdges, w e =
-      ∑ F ∈ G.spanningTrees, ∏ p ∈ F, ∑ e with s(src e, tgt e) = p, w e := by
+      ∑ F ∈ G.spanningTrees, forestWeight (fun p => ∑ e with s(src e, tgt e) = p, w e) F := by
   rw [← sum_fiberwise_of_maps_to (t := G.spanningTrees)
     (g := fun T => T.ofEndsEdges.image fun e => s(src e, tgt e)) fun T _ => ?_]
   · refine sum_congr rfl fun F hF => sum_prod_ofEndsEdges_image_eq w (mem_spanningTrees.1 hF).2
@@ -219,6 +219,7 @@ theorem card_spanningTree_ofEnds {G : SimpleGraph V} [Fintype G.edgeSet]
     Nat.card (ofEnds src tgt).SpanningTree =
       ∑ F ∈ G.spanningTrees, ∏ p ∈ F, #{e | s(src e, tgt e) = p} := by
   have := Fintype.ofFinite (ofEnds src tgt).SpanningTree
-  simpa using sum_prod_ofEndsEdges (src := src) (tgt := tgt) (fun _ => (1 : ℕ)) hG
+  simpa [forestWeight_def] using
+    sum_prod_ofEndsEdges (src := src) (tgt := tgt) (fun _ => (1 : ℕ)) hG
 
 end TauCeti.SerreGraph

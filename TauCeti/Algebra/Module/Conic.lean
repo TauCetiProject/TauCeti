@@ -33,6 +33,8 @@ written as the hypothesis `∀ x ∈ s, -x ∈ s` throughout, as Mathlib does.
   `0 < c`; over a linearly ordered semifield then `c • s = s` (`TauCeti.IsConic.smul_set_eq`).
 * `TauCeti.isInvariantBlock_iff_isConic`: over a linearly ordered ring, a set is invariant under
   all scalars exactly when it is conic, symmetric, and contains `0` if it is nonempty.
+* `TauCeti.IsConic.isInvariantBlock_union_neg`: over a linearly ordered ring, `s ∪ -s` is
+  invariant under all scalars when `s` is conic and contains `0`.
 * `TauCeti.IsConic.smul_mem_iff`, `TauCeti.IsConic.smul_mem_iff_of_ne_zero`: over a linearly
   ordered (semi)field, a positive, respectively nonzero, multiple of `x` lies in a conic,
   respectively symmetric conic, set exactly when `x` does.
@@ -227,6 +229,14 @@ theorem isInvariantBlock_iff_isConic :
     rcases eq_or_ne c 0 with rfl | hc
     · simpa using h0 ⟨x, hx⟩
     · exact hs.smul_mem_of_ne_zero hneg hc hx
+
+/-- The union of a conic set and its negation is invariant under all scalars, provided the set
+contains `0` as soon as it is nonempty. -/
+theorem IsConic.isInvariantBlock_union_neg (h : IsConic 𝕜 s) (h0 : s.Nonempty → (0 : M) ∈ s) :
+    MulAction.IsInvariantBlock 𝕜 (s ∪ -s) := by
+  refine isInvariantBlock_iff_isConic.2 ⟨h.union h.neg, fun x hx ↦ ?_, fun hne ↦ ?_⟩
+  · simpa [or_comm] using hx
+  · exact .inl (h0 (by simpa [union_nonempty] using hne))
 
 end LinearOrderedRing
 

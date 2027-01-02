@@ -199,8 +199,7 @@ theorem mul_completedDegreeElement_mem_completedExtendedOrderLeftIdeal {n : ℕ}
     (hw : w ∈ Î' n) : w * d̂ ∈ Î' n := by
   rw [mem_completedExtendedOrderLeftIdeal] at hw ⊢
   rw [extendedLimπ_mul, completedDegreeElement_def, limπ_toExtendedCompletedEnveloping,
-    ModuleTower.limSmul_quotientsπ
-      (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) (m := n)
+    ModuleTower.limSmul_quotientsπ _ (m := n)
       (fun _ hc' ↦ mul_ι_degreeElement_mem_extendedOrderLeftIdeal hc') (b := 0)
       (by rw [map_zero, hw]), zero_mul, map_zero]
 
@@ -322,9 +321,9 @@ theorem mem_completedExtendedOrderLeftIdeal_iff_forall_completedDegreeCoeff {n :
     LinearEquiv.map_eq_zero_iff, zero_apply]
 
 theorem ext_completedDegreeCoeff {w₁ w₂ : Û'} (h : ∀ j, coeff̂ j w₁ = coeff̂ j w₂) : w₁ = w₂ := by
-  rw [← sub_eq_zero]; refine ModuleTower.lim_ext _ fun n ↦ ?_
-  rw [map_zero, ← mem_completedExtendedOrderLeftIdeal,
-    mem_completedExtendedOrderLeftIdeal_iff_forall_completedDegreeCoeff]
+  refine ModuleTower.eq_of_forall_sub_mem_limLeftIdeal
+    (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) fun n ↦
+      mem_completedExtendedOrderLeftIdeal_iff_forall_completedDegreeCoeff.2 ?_
   intro j; rw [map_sub, h j, sub_self]; exact zero_mem _
 
 theorem continuous_completedDegreeCoeff (j : ℕ) : Continuous (coeff̂ j) :=

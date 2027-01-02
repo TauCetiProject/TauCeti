@@ -36,6 +36,8 @@ of `e_b` therefore maps the hyperplane orthogonal to `e_a` into the one orthogon
   `m = 2`, in the entries `x₁, x₂, x₃, x₄`.
 * `TauCeti.ConstantFormSimilitude.apply_rev_eq_zero_of_forall_apply_eq_zero`: if a similitude maps
   `e_a` to a multiple of `e_b`, then its row with index `b.rev` vanishes outside the column `a.rev`.
+* `TauCeti.ConstantFormSimilitude.apply_eq_zero_iff_inv_apply_rev_eq_zero`: the entry of a
+  similitude at `(b, a)` vanishes exactly when the entry of its inverse at `(a.rev, b.rev)` does.
 -/
 
 public section
@@ -91,5 +93,42 @@ theorem apply_rev_eq_zero_of_forall_apply_eq_zero {p : GL (Fin (m + m)) A × Aˣ
   rw [← hE] at he ⊢
   simpa using GSp.apply_swap_eq_zero_of_forall_apply_eq_zero (M := GSp.ofMatrix _ p.2 hJ)
     (a := a) (b := b) (fun k hk ↦ by simpa using hM _ (E.injective.ne hk)) (ne_of_apply_ne E he)
+
+/-- **Zero entries of a similitude and of its inverse.** For a similitude `(h, c)` of
+`Q = JAntidiag m`, the entry `h_{b a}` vanishes exactly when the entry of `h⁻¹` at
+`(a.rev, b.rev)` does: `Q hᵀ = c h⁻¹ Q`, and `Q` pairs `e_k` only with `e_(2m-1-k)`. -/
+theorem apply_eq_zero_iff_inv_apply_rev_eq_zero {p : GL (Fin (m + m)) A × Aˣ}
+    (hp : p ∈ pointsSubgroup R (m + m) (JAntidiag m R) A) {b a : Fin (m + m)} :
+    (p.1 : Matrix (Fin (m + m)) (Fin (m + m)) A) b a = 0 ↔
+      ((p.1⁻¹ : GL (Fin (m + m)) A) : Matrix (Fin (m + m)) (Fin (m + m)) A) a.rev b.rev = 0 := by
+  set h := (p.1 : Matrix (Fin (m + m)) (Fin (m + m)) A)
+  set g := ((p.1⁻¹ : GL (Fin (m + m)) A) : Matrix (Fin (m + m)) (Fin (m + m)) A)
+  rw [mem_pointsSubgroup_iff, JAntidiag_map] at hp
+  -- `Q hᵀ = c h⁻¹ Q`
+  have H : JAntidiag m A * hᵀ = (p.2 : A) • (g * JAntidiag m A) := by
+    calc JAntidiag m A * hᵀ = g * (h * JAntidiag m A * hᵀ) := by
+          rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel,
+            Units.val_one, Matrix.one_mul]
+      _ = _ := by rw [hp, Matrix.mul_smul]
+  -- at the entry `(a.rev, b)`, each side has a single nonzero term
+  have E := congrFun (congrFun H a.rev) b
+  rw [Matrix.mul_apply, Finset.sum_eq_single a (fun k _ hk ↦
+      mul_eq_zero_of_left (JAntidiag_apply_of_ne_rev A (by rwa [Fin.rev_rev])) _) (by simp),
+    Matrix.smul_apply, Matrix.mul_apply, Finset.sum_eq_single b.rev (fun k _ hk ↦
+      mul_eq_zero_of_right _ (JAntidiag_apply_of_ne_rev A (Fin.rev_ne_iff.mp (Ne.symm hk))))
+      (by simp), transpose_apply, smul_eq_mul] at E
+  have hq (j : Fin (m + m)) : JAntidiag m A j.rev j * JAntidiag m A j.rev j = 1 := by
+    simpa using JAntidiag_rev_mul_self A j.rev
+  constructor
+  · intro h0
+    have := congrArg (fun x ↦ ((p.2⁻¹ : Aˣ) : A) * x * JAntidiag m A b.rev b) E
+    simp only [h0, mul_zero, zero_mul] at this
+    rw [eq_comm, ← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul, mul_assoc,
+      hq b, mul_one] at this
+    exact this
+  · intro h0
+    have := congrArg (fun x ↦ JAntidiag m A a.rev a * x) E
+    simp only [h0, zero_mul, mul_zero] at this
+    rwa [← mul_assoc, hq a, one_mul] at this
 
 end TauCeti.ConstantFormSimilitude

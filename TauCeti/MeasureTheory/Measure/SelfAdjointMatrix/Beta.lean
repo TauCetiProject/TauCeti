@@ -47,8 +47,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module Set
-open _root_.Matrix (measurableSet_setOf_posDef_selfAdjoint
-  measurableSet_setOf_posDef_and_one_sub_selfAdjoint)
+open _root_.Matrix (measurableSet_setOf_posDef_selfAdjoint)
 open scoped ENNReal ComplexOrder Matrix MatrixOrder TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
@@ -115,15 +114,13 @@ variable (𝕜 m) in
 `0 < U < 1`, where `h = dimDivRank 𝕜 m` and `dU = coordVolume 𝕜 m`: an unnormalized matrix Beta
 law. -/
 def detBetaMeasure (a b : ℝ) : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
-  ((coordVolume 𝕜 m).restrict {U | (U : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧
-    (1 - U : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity fun U ↦
+  ((coordVolume 𝕜 m).restrict (coneInterval ⟨1, .one _⟩)).withDensity fun U ↦
       ENNReal.ofReal (RCLike.re (U : Matrix (Fin m) (Fin m) 𝕜).det ^ (a - dimDivRank 𝕜 m) *
         RCLike.re (1 - U : Matrix (Fin m) (Fin m) 𝕜).det ^ (b - dimDivRank 𝕜 m))
 
 /-- The defining formula of `detBetaMeasure`. -/
 theorem detBetaMeasure_def (a b : ℝ) : detBetaMeasure 𝕜 m a b =
-      ((coordVolume 𝕜 m).restrict {U | (U : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧
-        (1 - U : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity fun U ↦
+      ((coordVolume 𝕜 m).restrict (coneInterval ⟨1, .one _⟩)).withDensity fun U ↦
           ENNReal.ofReal (RCLike.re (U : Matrix (Fin m) (Fin m) 𝕜).det ^ (a - dimDivRank 𝕜 m) *
             RCLike.re (1 - U : Matrix (Fin m) (Fin m) 𝕜).det ^ (b - dimDivRank 𝕜 m)) :=
   (rfl)
@@ -138,8 +135,9 @@ theorem ae_posDef_and_one_sub_detBetaMeasure (a b : ℝ) :
     ∀ᵐ U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂detBetaMeasure 𝕜 m a b,
       (U : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧ (1 - U : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
   rw [detBetaMeasure_def]
-  exact (withDensity_absolutelyContinuous _ _).ae_le
-    (ae_restrict_mem measurableSet_setOf_posDef_and_one_sub_selfAdjoint)
+  apply (withDensity_absolutelyContinuous _ _).ae_le
+  filter_upwards [ae_restrict_mem (measurableSet_coneInterval ⟨1, .one _⟩)] with U hU
+  simpa only [mem_coneInterval, mem_posCone, Submodule.coe_sub] using hU
 
 @[fun_prop] private theorem measurable_coneDensity (a : ℝ) :
     Measurable (coneDensity a : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :=
@@ -154,8 +152,7 @@ private theorem lintegral_detExpMeasure (a θ : ℝ)
     ∫⁻ A, f A ∂detExpMeasure 𝕜 m a θ =
       ∫⁻ A, coneDensity a A * expTrace θ A * f A ∂coordVolume 𝕜 m := by
   have hmul (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-        (A : Matrix (Fin m) (Fin m) 𝕜).PosDef}.indicator (fun A ↦
+      (posCone 𝕜 (Fin m)).indicator (fun A ↦
           ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ (a - dimDivRank 𝕜 m) *
             Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace)))) A =
         coneDensity a A * expTrace θ A := by
@@ -164,7 +161,7 @@ private theorem lintegral_detExpMeasure (a θ : ℝ)
         ENNReal.ofReal_mul (Real.rpow_nonneg hA.posSemidef.re_det_nonneg _)]
     · simp [coneDensity, hA]
   rw [detExpMeasure_eq_withDensity_coordVolume,
-    ← withDensity_indicator measurableSet_setOf_posDef_selfAdjoint, funext hmul,
+    ← withDensity_indicator isOpen_posCone.measurableSet, funext hmul,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf]
   simp only [Pi.mul_apply]
 
@@ -173,8 +170,8 @@ private theorem lintegral_detBetaMeasure (a b : ℝ)
     ∫⁻ U, f U ∂detBetaMeasure 𝕜 m a b =
       ∫⁻ U, coneDensity a U * coneDensity b (oneCoe - U) * f U ∂coordVolume 𝕜 m := by
   rw [detBetaMeasure_def, ← withDensity_indicator
-    measurableSet_setOf_posDef_and_one_sub_selfAdjoint, lintegral_withDensity_eq_lintegral_mul _
-      (Measurable.indicator (by fun_prop) measurableSet_setOf_posDef_and_one_sub_selfAdjoint) hf]
+    (measurableSet_coneInterval ⟨1, .one _⟩), lintegral_withDensity_eq_lintegral_mul _
+      (Measurable.indicator (by fun_prop) (measurableSet_coneInterval ⟨1, .one _⟩)) hf]
   refine lintegral_congr fun U ↦ ?_
   rw [Pi.mul_apply]
   congr 1

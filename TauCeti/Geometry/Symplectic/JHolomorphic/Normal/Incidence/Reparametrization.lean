@@ -24,10 +24,9 @@ plane of the curve. So the identity of `X` induces isomorphisms `N_g x ≃ N_f (
 complex linear and depend smoothly on `x`: the complex normal bundle of `g` is the pullback of that
 of `f` (`TauCeti.SmoothEmbedding.contMDiff_normalCompEquiv`). Under these isomorphisms the normal
 operator of `g` is the normal operator of `f` pulled back along `φ`
-(`TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`), and the
-incidence sign is invariant under isomorphisms of complex normal bundles covering a biholomorphism
-and intertwining the normal operators
-(`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_of_bundleEquiv`).
+(`TauCeti.SmoothEmbedding.normalCompEquiv_normalCauchyRiemannOperator`), and the incidence sign is
+invariant under isomorphisms of complex normal bundles covering a biholomorphism and intertwining
+the normal operators (`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_of_bundleEquiv`).
 
 Two parametrizations of an embedded pseudoholomorphic image differ by such a `φ`, so the incidence
 sign is an invariant of the image and of the points of `X`; see
@@ -95,13 +94,8 @@ theorem normalIncidenceSign_of_comp_eq (hf : IsPseudoholomorphic (ofComplexManif
   refine normalIncidenceSign_eq_of_bundleEquiv hn hdim hdim hJ hJg hf hg hφ
     (contMDiff_normalCompEquiv G hn hn hdim hJ hJg h (m := ∞) (by simp) (by simp))
     (fun ν hν₁ hν y v ↦ ?_) x
-  -- The normal operator of `g` is that of `f` pulled back along `φ`, under the normal maps.
-  refine ((JN).fiberEquiv (φ y)).injective
-    ((fiberEquiv_normalCompEquiv hn hn hdim hJ hJg h y _).trans ?_)
-  exact normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right hn hn h (by simp) (by simp)
-    hdim (.of_forall hf.isPseudoholomorphicAt) (.of_forall hφ.isPseudoholomorphicAt) hJ hJg
-    ((hν₁ (φ y)).mdifferentiableAt one_ne_zero) ((hν y).mdifferentiableAt one_ne_zero)
-    (.of_forall fun z ↦
-      normalMap_fiberEquiv_normalCompEquiv_symm hn hn hdim hJ hJg h z (ν (φ z))) v
+  exact normalCompEquiv_normalCauchyRiemannOperator hn hn hdim hJ hJg h (by simp) (by simp)
+    (.of_forall hf.isPseudoholomorphicAt) (.of_forall hφ.isPseudoholomorphicAt)
+    ((hν₁ (φ y)).mdifferentiableAt one_ne_zero) ((hν y).mdifferentiableAt one_ne_zero) v
 
 end TauCeti.SmoothEmbedding

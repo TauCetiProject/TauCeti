@@ -320,7 +320,7 @@ theorem IsAutomorphic.periodic_smul_pt (hf : IsAutomorphic N χ f) (σ : SL(2, �
       Gamma_le_Gamma1 N ((Gamma_normal N).conj_mem _
         (by simpa using ModularGroup_T_pow_mem_Gamma (N : ℤ) N dvd_rfl) σ)
     have h : σ • pt (x + N) y = (σ * ModularGroup.T ^ (N : ℤ) * σ⁻¹) • σ • pt x y := by
-      rw [pt_add x _ hy, mul_smul, mul_smul, inv_smul_smul, modular_T_zpow_smul, Int.cast_natCast]
+      rw [pt_add x _ hy, Matrix.SpecialLinearGroup.conj_T_zpow_smul_smul, Int.cast_natCast]
     simp only [h, hf.apply_smul_of_mem_Gamma1 hmem]
   · simp only [pt, ofComplex_apply_eq_of_im_nonpos (w := (x + N : ℝ) + y * Complex.I)
       (w' := x + y * Complex.I) (by simpa using hy) (by simpa using hy)]
