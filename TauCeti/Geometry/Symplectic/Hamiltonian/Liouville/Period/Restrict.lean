@@ -8,25 +8,24 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Gluing
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
-import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
-# Restricting a regular Lagrangian torus fibration to an open subset of the base
+# Periods and sections of a regular Lagrangian torus fibration over an open subset of the base
 
 Let `σ` be a nondegenerate two-form on a boundaryless manifold `M` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
 Over an open subset `V` of the base, the restriction `π⁻¹(V) → V` of `π`, with the restriction of
 `σ` to the open set `π⁻¹(V)`, is again a regular Lagrangian torus fibration
-(`IsLagrangianTorusFibration.restrictPreimage`): it is a proper submersion, with the same
-Lagrangian fibres. This is a case of `isLagrangianTorusFibration_restrictPreimage` in
-`TauCeti.Geometry.Symplectic.Lagrangian.Fibration`. The fibrewise action of the cotangent spaces is
-the restriction of that of `π` (`IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`),
-since the inclusion of `π⁻¹(V)` is a symplectic map over the inclusion of `V`, whose differential is
-the identity; so the two fibrations have the same period lattices
+(`IsLagrangianTorusFibration.restrictPreimage`, in
+`TauCeti.Geometry.Symplectic.Lagrangian.Fibration`). This file compares the two fibrations. The
+fibrewise action of the cotangent spaces is the restriction of that of `π`
+(`IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`), since the inclusion of `π⁻¹(V)` is
+a symplectic map over the inclusion of `V`, whose differential is the identity; so the two
+fibrations have the same period lattices
 (`IsLagrangianTorusFibration.periodLattice_restrictPreimage`).
 
 Sections of `π` over `V` are sections of the restricted fibration
@@ -45,11 +44,9 @@ a fibration that need not have any global section.
 
 ## Main results
 
-* `IsLagrangianTorusFibration.restrictPreimage`: the restriction `π⁻¹(V) → V` is a regular
-  Lagrangian torus fibration.
 * `IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`,
-  `IsLagrangianTorusFibration.periodLattice_restrictPreimage`: it has the fibre action and the
-  period lattices of `π`.
+  `IsLagrangianTorusFibration.periodLattice_restrictPreimage`: the restriction `π⁻¹(V) → V` has the
+  fibre action and the period lattices of `π`.
 * `IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`: `π` has
   smooth Lagrangian sections over a neighbourhood of every point of the base.
 
@@ -80,18 +77,6 @@ variable {E H M F H' B : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] in
-/-- **Restriction to an open subset of the base.** Over an open set `V` of the smooth base of a
-regular Lagrangian torus fibration `π`, the restriction `π⁻¹(V) → V` of `π` is a regular Lagrangian
-torus fibration for the restriction of `σ` to the open set `π⁻¹(V)`. -/
-theorem restrictPreimage (V : Opens B) :
-    (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianTorusFibration J
-      (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) :=
-  hσ.isLagrangianTorusFibration_restrictPreimage h.contMDiff.continuous V
-    (fun x _ ↦ h.isSubmersion.isSubmersionOfComplement_complement.isSubmersionAt x)
-    (fun x _ ↦ h.isLagrangian_ker_mfderiv x) (h.isProperMap.restrictPreimage (V : Set B))
-    fun b _ ↦ h.isConnected_preimage_singleton b
 
 /-! ### Sections over an open subset of the base -/
 

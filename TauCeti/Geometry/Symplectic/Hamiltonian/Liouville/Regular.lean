@@ -73,7 +73,7 @@ theorem isLagrangianTorusFibration_restrictPreimage (h : σ.IsIntegrableSystem F
       𝓘(ℝ, ι → ℝ) (fun x : U.comap ⟨F, h.contMDiff.continuous⟩ ↦ (⟨F x, x.property⟩ : U)) :=
   have hFreg (x : M) (hx : F x ∈ U) : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x :=
     (hreg (F x) hx).isRegularPoint rfl
-  hσ.isLagrangianTorusFibration_restrictPreimage h.contMDiff.continuous U
+  hσ.isLagrangianTorusFibration_restrictPreimage U
     (fun x hx ↦ h.contMDiff.contMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv
       isOpen_univ (mem_univ x) (by simp) (isRegularPoint_iff.1 (hFreg x hx)))
     (fun x hx ↦ h.isLagrangian_ker_mfderiv hσ (hFreg x hx)) hprop hconn

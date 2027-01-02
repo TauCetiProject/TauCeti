@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive.Flow
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
+import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
@@ -80,12 +81,15 @@ back to `σ`, then `π₂ ∘ ψ` is a (regular torus) Lagrangian fibration of `
 one of `(M₂, σ₂)` (`IsLagrangianFibration.comp_diffeomorph`,
 `IsLagrangianTorusFibration.comp_diffeomorph`).
 
-Both notions restrict to open subsets, and the conditions are only needed there. A map `g : U → V`
-between open subsets of `M` and `B` which is the restriction of a map `π : M → B` is a Lagrangian
-fibration for the restricted form if `π` is a submersion with Lagrangian vertical spaces at the
-points of `U` (`isLagrangianFibration_of_subtypeVal_comp_eq`). The restriction `π⁻¹(V) → V` is a
-regular Lagrangian torus fibration if moreover it is proper and the fibres of `π` over `V` are
-connected (`isLagrangianTorusFibration_restrictPreimage`).
+Over a smooth base both notions restrict to open subsets, and it suffices that `π` satisfies the
+conditions there. Let `g : U → V` be a map between open subsets of `M` and `B` which is the
+restriction of a map `π : M → B`. If `π` is a submersion at the points of `U`, with a common
+complement, and has Lagrangian vertical spaces there, then `g` is a Lagrangian fibration for the
+restricted form (`isLagrangianFibration_of_subtypeVal_comp_eq`). If `π` has these properties at the
+points of `π⁻¹(V)`, then this set is open, and the restriction `π⁻¹(V) → V` is a regular Lagrangian
+torus fibration as soon as it is proper and the fibres of `π` over `V` are connected
+(`isLagrangianTorusFibration_restrictPreimage`). In particular a regular Lagrangian torus fibration
+restricts to one over every open subset of its base (`IsLagrangianTorusFibration.restrictPreimage`).
 
 These vertical Hamiltonian flows generate the fibrewise action of `T*B` from which the period
 lattice `Λ ⊆ T*B` of the fibration is built; for a regular Lagrangian torus fibration the action of
@@ -444,18 +448,20 @@ theorem isLagrangianFibration_of_subtypeVal_comp_eq {U : Opens M} {V : Opens B} 
     exact hL x x.property
 
 /-- **Regular Lagrangian torus fibrations over an open subset.** Let `σ` be a nondegenerate two-form
-on `M`, let `π : M → B` be a continuous map to a smooth manifold, and let `V` be an open subset of
-`B`. Suppose that at every point over `V` the map `π` is a smooth submersion, with the same
-complement `K`, and its vertical space is Lagrangian, that the restriction `π⁻¹(V) → V` of `π` is
-proper, and that the fibres of `π` over `V` are connected. Then this restriction is a regular
-Lagrangian torus fibration for the restriction of `σ` to `π⁻¹(V)`. -/
-theorem isLagrangianTorusFibration_restrictPreimage (hπ : Continuous π) (V : Opens B)
+on `M`, let `π : M → B` be a map to a smooth manifold, and let `V` be an open subset of `B`. Suppose
+that at every point over `V` the map `π` is a smooth submersion, with the same complement `K`, and
+its vertical space is Lagrangian, that the restriction `π⁻¹(V) → V` of `π` is proper, and that the
+fibres of `π` over `V` are connected. Then this restriction is a regular Lagrangian torus fibration
+for the restriction of `σ` to `π⁻¹(V)`, which is open because `π` is continuous at its points.
+Nothing is assumed of `π` outside `π⁻¹(V)`. -/
+theorem isLagrangianTorusFibration_restrictPreimage (V : Opens B)
     (hsub : ∀ x, π x ∈ V → Manifold.IsSubmersionAtOfComplement K I J ∞ π x)
     (hL : ∀ x, π x ∈ V → (hσ.symplecticFormAt x).IsLagrangian (mfderiv I J π x).ker)
     (hprop : IsProperMap ((V : Set B).restrictPreimage π))
     (hconn : ∀ b ∈ V, IsConnected (π ⁻¹' {b})) :
-    (hσ.mpullback_subtype_val (V.comap ⟨π, hπ⟩)).IsLagrangianTorusFibration J
-      (fun x : V.comap ⟨π, hπ⟩ ↦ (⟨π x, x.property⟩ : V)) where
+    (hσ.mpullback_subtype_val ⟨π ⁻¹' V, isOpen_iff_mem_nhds.2 fun x hx ↦
+      (hsub x hx).contMDiffAt.continuousAt.preimage_mem_nhds (V.isOpen.mem_nhds hx)⟩
+      ).IsLagrangianTorusFibration J (fun x ↦ (⟨π x, x.property⟩ : V)) where
   toIsLagrangianFibration := hσ.isLagrangianFibration_of_subtypeVal_comp_eq rfl hsub hL
   isProperMap := hprop
   isConnected_preimage_singleton b := by
@@ -463,6 +469,20 @@ theorem isLagrangianTorusFibration_restrictPreimage (hπ : Continuous π) (V : O
     have himage : Subtype.val '' ((V : Set B).restrictPreimage π ⁻¹' {b}) = π ⁻¹' {(b : B)} := by
       rw [image_val_preimage_restrictPreimage, image_singleton]
     exact Topology.IsInducing.subtypeVal.isConnected_image.1 (himage ▸ hconn b b.property)
+
+variable {hσ}
+
+/-- **Restriction to an open subset of the base.** Over an open set `V` of the smooth base of a
+regular Lagrangian torus fibration `π`, the restriction `π⁻¹(V) → V` of `π` is a regular Lagrangian
+torus fibration for the restriction of `σ` to the open set `π⁻¹(V)`. -/
+theorem IsLagrangianTorusFibration.restrictPreimage (h : hσ.IsLagrangianTorusFibration J π)
+    (V : Opens B) :
+    (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianTorusFibration J
+      (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) :=
+  hσ.isLagrangianTorusFibration_restrictPreimage V
+    (fun x _ ↦ h.isSubmersion.isSubmersionOfComplement_complement.isSubmersionAt x)
+    (fun x _ ↦ h.isLagrangian_ker_mfderiv x) (h.isProperMap.restrictPreimage (V : Set B))
+    fun b _ ↦ h.isConnected_preimage_singleton b
 
 end Restriction
 
