@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Olivine.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Homeomorph
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DenseRange
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Bases
 
 /-!
