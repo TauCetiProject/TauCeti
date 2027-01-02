@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.Topology.Algebra.GroupAction.CharacterAverage
+public import TauCeti.Topology.Algebra.MulAction.LeftToRight
 public import TauCeti.Topology.CategoryTheory.Groupoid.Bar.Orbit
 public import TauCeti.Topology.FiberBundle.MapFiber
 public import TauCeti.Topology.FiberBundle.Trivialization.HomeomorphComp
@@ -19,7 +20,11 @@ For a topological group `G`, the fibres `TauCeti.TopologicalBar.BundleFiber G` o
 projection `|N (Codiscrete G)| → |N (SingleObj G)|` carry the right action `p · g = g⁻¹ • p`, where
 `g⁻¹` acts by left translation of the homogeneous coordinates. With this convention the vertex `x`
 of the total space moves to `g⁻¹ * x`, so that `x ↦ x⁻¹` is right-equivariant, and the quotient
-`y⁻¹ * x` attached to an arrow `x → y` is unchanged.
+`y⁻¹ * x` attached to an arrow `x → y` is unchanged. The right action lives on the type copy
+`TauCeti.LeftToRightAction G |N (Codiscrete G)|` of the total space, because right translation of
+the homogeneous coordinates is already an action of `Gᵐᵒᵖ` on `|N (Codiscrete G)|`, and it need not
+preserve the fibres. The bar projection read on this copy is
+`TauCeti.TopologicalBar.rightProjection G`.
 
 Whenever the right-equivariant trivializations of the bar projection cover the base, they are the
 atlas of a principal `G`-bundle with contractible total space. If `G` is moreover compact
@@ -38,8 +43,8 @@ the charts cover the base.
 
 ## Main definitions
 
-* `TauCeti.TopologicalBar.rightMulAction`: the right action on the total space of the bar
-  projection.
+* `TauCeti.TopologicalBar.rightProjection`: the bar projection, read on the copy of its total space
+  that carries the right action.
 * `TauCeti.TopologicalBar.BundleFiber`: the fibres of the bar projection, with the right action.
 * `TauCeti.TopologicalBar.equivariantCharts`: the right-equivariant trivializations of the bar
   projection.
@@ -79,83 +84,56 @@ universe u
 
 namespace TauCeti.TopologicalBar
 
-/-! ### The right action on the total space -/
-
-section RightAction
-
-variable (G : Type u) [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
-
--- This action is not an instance: for a topological group, right translation of the homogeneous
--- coordinates is already an action of `Gᵐᵒᵖ` on the total space, and it need not preserve fibres.
-/-- The right action `p · g = g⁻¹ • p` of `G` on the total space of the bar projection, as an
-action of `Gᵐᵒᵖ`. It restricts to the fibres (`TauCeti.TopologicalBar.BundleFiber.instMulAction`).
--/
-@[instance_reducible]
-def rightMulAction : MulAction Gᵐᵒᵖ (thinClassifyingSpace (Codiscrete G)) :=
-  MulAction.compHom _ (MulEquiv.inv' G).symm.toMonoidHom
-
-variable {G}
-
-/-- The right action of `g` on the total space is left translation by `g⁻¹`. -/
-@[simp]
-theorem rightMulAction_smul (g : Gᵐᵒᵖ) (p : thinClassifyingSpace (Codiscrete G)) :
-    letI := rightMulAction G
-    g • p = g.unop⁻¹ • p :=
-  (rfl)
-
-end RightAction
-
 /-! ### The fibres and their right action -/
 
 section Fiber
 
 variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
+/-- The bar projection `|N (Codiscrete G)| → |N (SingleObj G)|`, read on the type copy
+`LeftToRightAction G |N (Codiscrete G)|` that carries the right action `p · g = g⁻¹ • p`. -/
+abbrev rightProjection : LeftToRightAction G (thinClassifyingSpace (Codiscrete G)) →
+    thinClassifyingSpace (SingleObj G) :=
+  realizationProjection G ∘ (LeftToRightAction.equiv G (thinClassifyingSpace (Codiscrete G))).symm
+
 /-- The fibres of the bar projection `|N (Codiscrete G)| → |N (SingleObj G)|`. -/
 abbrev BundleFiber : thinClassifyingSpace (SingleObj G) → Type u :=
-  MapFiber (realizationProjection G)
+  MapFiber (rightProjection G)
 
 variable {G}
-
-/-- The right action on the total space preserves the fibres of the bar projection. -/
-theorem realizationProjection_rightMulAction_smul (g : Gᵐᵒᵖ)
-    (p : thinClassifyingSpace (Codiscrete G)) :
-    letI := rightMulAction G
-    realizationProjection G (g • p) = realizationProjection G p := by
-  rw [rightMulAction_smul]
-  exact realizationProjection_smul _ p
 
 /-- The right action on the fibres of the bar projection, `p · g = g⁻¹ • p`. -/
 instance BundleFiber.instMulAction (b : thinClassifyingSpace (SingleObj G)) :
     MulAction Gᵐᵒᵖ (BundleFiber G b) :=
-  letI := rightMulAction G
-  MapFiber.mulAction realizationProjection_rightMulAction_smul b
+  MapFiber.mulAction (fun g p ↦ LeftToRightAction.comp_equiv_symm_op_smul_of_forall_smul_eq _
+    realizationProjection_smul g.unop p) b
 
--- Not a simp lemma: `simp` proves it from `MapFiber.coe_smul` and `rightMulAction_smul`.
-/-- The right action of `g` is left translation by `g⁻¹` of the homogeneous coordinates. -/
+-- Not tagged `simp`: the `simpNF` linter derives it from `MapFiber.coe_smul`. Plain `simp` does not
+-- find that derivation, so proofs pass this lemma explicitly.
+/-- The right action on a fibre is the right action on the total space, which is left translation
+by `g⁻¹` of the homogeneous coordinates (`TauCeti.LeftToRightAction.equiv_symm_smul`). -/
 theorem BundleFiber.coe_smul {b : thinClassifyingSpace (SingleObj G)} (g : Gᵐᵒᵖ)
-    (p : BundleFiber G b) : (g • p).val = g.unop⁻¹ • p.val :=
-  letI := rightMulAction G
-  (MapFiber.coe_smul realizationProjection_rightMulAction_smul g p).trans
-    (rightMulAction_smul g p.val)
+    (p : BundleFiber G b) : (g • p).val = g • p.val :=
+  MapFiber.coe_smul _ g p
 
 variable (G)
 
 /-- The total space of the bar bundle of a topological group is contractible. -/
 instance BundleFiber.instContractibleSpace :
     ContractibleSpace (TotalSpace G (BundleFiber G)) :=
-  (MapFiber.totalSpaceHomeomorph G (realizationProjection G)).contractibleSpace
+  ((MapFiber.totalSpaceHomeomorph G (rightProjection G)).trans
+    (LeftToRightAction.homeomorph G _).symm).contractibleSpace
 
 /-- The right-equivariant trivializations of the bar projection: those whose fibre coordinate
 turns the right action `p · g = g⁻¹ • p` into right multiplication. -/
-def equivariantCharts : Set (Trivialization G (realizationProjection G)) :=
-  {t | ∀ p, realizationProjection G p ∈ t.baseSet → ∀ g : G, (t (g⁻¹ • p)).2 = (t p).2 * g}
+def equivariantCharts : Set (Trivialization G (rightProjection G)) :=
+  {t | ∀ p, rightProjection G p ∈ t.baseSet → ∀ g : G, (t (op g • p)).2 = (t p).2 * g}
 
 variable {G}
 
-theorem mem_equivariantCharts_iff {t : Trivialization G (realizationProjection G)} :
+theorem mem_equivariantCharts_iff {t : Trivialization G (rightProjection G)} :
     t ∈ equivariantCharts G ↔
-      ∀ p, realizationProjection G p ∈ t.baseSet → ∀ g : G, (t (g⁻¹ • p)).2 = (t p).2 * g :=
+      ∀ p, rightProjection G p ∈ t.baseSet → ∀ g : G, (t (op g • p)).2 = (t p).2 * g :=
   Iff.rfl
 
 end Fiber
@@ -168,7 +146,7 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- The atlas of all right-equivariant trivializations of the bar projection. -/
 private def atlas (h : ∀ b, ∃ t ∈ equivariantCharts G, b ∈ t.baseSet) :
-    MapFiber.Atlas G (realizationProjection G) :=
+    MapFiber.Atlas G (rightProjection G) :=
   .ofSet (equivariantCharts G) h
 
 private theorem charts_atlas (h : ∀ b, ∃ t ∈ equivariantCharts G, b ∈ t.baseSet) :
@@ -196,10 +174,7 @@ theorem mem_trivializationAtlas_fiberBundle_iff
 theorem principalBundle_fiberBundle (h : ∀ b, ∃ t ∈ equivariantCharts G, b ∈ t.baseSet) :
     letI := fiberBundle h
     PrincipalBundle G (BundleFiber G) :=
-  letI := rightMulAction G
-  (atlas h).principalBundle realizationProjection_rightMulAction_smul fun t ht p hp g ↦
-    (congrArg (fun q ↦ (t q).2) (rightMulAction_smul (op g) p)).trans
-      (mem_equivariantCharts_iff.mp (charts_atlas h ▸ ht) p hp g)
+  (atlas h).principalBundle _ fun _ ht ↦ mem_equivariantCharts_iff.mp (charts_atlas h ▸ ht)
 
 /-- **The bar bundle of a compact Hausdorff group is numerable**: a partition of unity of its base
 is subordinate to the base sets of its preferred trivializations. -/
@@ -232,27 +207,35 @@ theorem exists_mem_equivariantCharts (e : T ≃ₜ* (ι → Circle))
   obtain ⟨φ, hb, hφ⟩ := exists_trivialization_of_forall_stabilizer_eq_bot e
     (X := thinClassifyingSpace (Codiscrete T))
     (fun p ↦ IsCancelSMul.stabilizer_eq_bot p) ((orbitHomeomorph T).symm b)
-  -- Transport the chart to the bar base, and invert its left-equivariant fibre coordinate.
-  let t : Trivialization T (realizationProjection T) :=
-    ((φ.homeomorphComp (orbitHomeomorph T)).compHomeomorphOfEq (.refl _)
-      (orbitHomeomorph_mk T)).transFiberHomeomorph (.inv T)
+  -- Transport the chart to the bar base and to the copy of the total space with the right action,
+  -- and invert its left-equivariant fibre coordinate.
+  let E := LeftToRightAction.homeomorph T (thinClassifyingSpace (Codiscrete T))
+  have hE (q) : E.symm q = (LeftToRightAction.equiv T _).symm q :=
+    congrFun LeftToRightAction.coe_homeomorph_symm q
+  have hproj (q) : orbitHomeomorph T (Quotient.mk _ (E.symm q)) = rightProjection T q :=
+    (orbitHomeomorph_mk T (E.symm q)).trans (congrArg (realizationProjection T) (hE q))
+  let t : Trivialization T (rightProjection T) :=
+    ((φ.homeomorphComp (orbitHomeomorph T)).compHomeomorphOfEq E.symm hproj).transFiberHomeomorph
+      (.inv T)
   have hbase : t.baseSet = (orbitHomeomorph T).symm ⁻¹' φ.baseSet :=
     (Trivialization.transFiberHomeomorph_baseSet _ _).trans <|
       (Trivialization.compHomeomorphOfEq_baseSet _ _ _).trans
         (Trivialization.homeomorphComp_baseSet φ _)
-  have ht (q : thinClassifyingSpace (Codiscrete T)) : (t q).2 = (φ q).2⁻¹ :=
+  have ht (q) : (t q).2 = (φ (E.symm q)).2⁻¹ :=
     (congrArg Prod.snd (Trivialization.transFiberHomeomorph_apply _ (.inv T) q)).trans <|
       (congrArg (Homeomorph.inv T) ((congrArg Prod.snd
-        (Trivialization.compHomeomorphOfEq_apply _ (.refl _) (orbitHomeomorph_mk T) q)).trans
+        (Trivialization.compHomeomorphOfEq_apply _ E.symm hproj q)).trans
           (congrArg Prod.snd
-            (Trivialization.homeomorphComp_apply φ (orbitHomeomorph T) q)))).trans
+            (Trivialization.homeomorphComp_apply φ (orbitHomeomorph T) (E.symm q))))).trans
         (congrFun Homeomorph.coe_inv _)
   refine ⟨t, fun p hp g ↦ ?_, hbase ▸ hb⟩
-  have hp' : p ∈ φ.source := by
-    rw [φ.mem_source, ← orbitHomeomorph_symm_realizationProjection]
+  have hp' : E.symm p ∈ φ.source := by
+    rw [φ.mem_source, ← orbitHomeomorph_symm_realizationProjection, hE]
     exact hbase.subset hp
-  have h := congrArg Prod.snd (hφ g⁻¹ p hp')
-  rw [ht, ht, h, mul_inv_rev, inv_inv]
+  have h := congrArg Prod.snd (hφ g⁻¹ (E.symm p) hp')
+  have hg : E.symm (op g • p) = g⁻¹ • E.symm p := by
+    rw [hE, hE, LeftToRightAction.equiv_symm_op_smul]
+  rw [ht, ht, hg, h, mul_inv_rev, inv_inv]
 
 /-- **The torus bar bundle.** For a torus `T`, the fibres of the bar projection form a fibre bundle
 over the thin classifying space of `T`, with model fibre `T`. Its atlas consists of all
@@ -294,20 +277,23 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 induced map of thin classifying spaces. It applies `f` to the homogeneous coordinates. -/
 def map (f : G →ₜ* H) {b : thinClassifyingSpace (SingleObj G)} (p : BundleFiber G b) :
     BundleFiber H (f.thinClassifyingSpaceMap b) :=
-  ⟨f.toContinuousMap.pairThinClassifyingSpaceMap p.val, by
-    have h := ConcreteCategory.congr_hom (realizationProjection_naturality G f) p.val
-    rw [TopCat.comp_app, TopCat.comp_app, p.property] at h
-    exact h.symm⟩
+  ⟨LeftToRightAction.equiv H _ (f.toContinuousMap.pairThinClassifyingSpaceMap
+      ((LeftToRightAction.equiv G _).symm p.val)), by
+    have h := ConcreteCategory.congr_hom (realizationProjection_naturality G f)
+      ((LeftToRightAction.equiv G _).symm p.val)
+    rw [TopCat.comp_app, TopCat.comp_app] at h
+    exact h.symm.trans (congrArg f.thinClassifyingSpaceMap p.property)⟩
 
 @[simp]
 theorem coe_map (f : G →ₜ* H) {b : thinClassifyingSpace (SingleObj G)} (p : BundleFiber G b) :
-    (map f p).val = f.toContinuousMap.pairThinClassifyingSpaceMap p.val := (rfl)
+    (map f p).val = LeftToRightAction.equiv H _ (f.toContinuousMap.pairThinClassifyingSpaceMap
+      ((LeftToRightAction.equiv G _).symm p.val)) := (rfl)
 
 /-- The map of fibres induced by `f` is equivariant along `f`. -/
 @[simp]
 theorem map_op_smul (f : G →ₜ* H) {b : thinClassifyingSpace (SingleObj G)} (g : G)
     (p : BundleFiber G b) : map f (op g • p) = op (f g) • map f p :=
-  Subtype.ext <| by simp
+  Subtype.ext <| by simp [coe_smul]
 
 /-- The map of total spaces of the bar bundles induced by a continuous homomorphism `f`: the map
 `BundleFiber.map f` on each fibre, over the induced map of thin classifying spaces. -/
@@ -332,12 +318,15 @@ theorem totalSpaceMap_mk_op_smul (f : G →ₜ* H) (b : thinClassifyingSpace (Si
 
 /-- The map of total spaces induced by `f` is continuous. -/
 theorem continuous_totalSpaceMap (f : G →ₜ* H) : Continuous (totalSpaceMap f) := by
-  rw [(MapFiber.totalSpaceHomeomorph H (realizationProjection H)).isInducing.continuous_iff]
-  exact (f.toContinuousMap.pairThinClassifyingSpaceMap.hom.continuous.comp
-    (MapFiber.totalSpaceHomeomorph G (realizationProjection G)).continuous).congr fun x ↦
-      (congrArg f.toContinuousMap.pairThinClassifyingSpaceMap
-        (MapFiber.totalSpaceHomeomorph_apply x)).trans
-          (MapFiber.totalSpaceHomeomorph_apply (F := H) (totalSpaceMap f x)).symm
+  rw [(MapFiber.totalSpaceHomeomorph H (rightProjection H)).isInducing.continuous_iff]
+  exact (LeftToRightAction.continuous_equiv.comp
+    (f.toContinuousMap.pairThinClassifyingSpaceMap.hom.continuous.comp
+      (LeftToRightAction.continuous_equiv_symm.comp
+        (MapFiber.totalSpaceHomeomorph G (rightProjection G)).continuous))).congr fun x ↦
+          (congrArg (fun q ↦ LeftToRightAction.equiv H _
+            (f.toContinuousMap.pairThinClassifyingSpaceMap ((LeftToRightAction.equiv G _).symm q)))
+              (MapFiber.totalSpaceHomeomorph_apply x)).trans
+                (MapFiber.totalSpaceHomeomorph_apply (F := H) (totalSpaceMap f x)).symm
 
 end BundleFiber
 
