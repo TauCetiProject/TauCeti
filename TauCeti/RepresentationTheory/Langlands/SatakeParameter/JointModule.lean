@@ -42,6 +42,8 @@ used: a matrix over `F_v` acts on `π` through the embedding of `GL_n(F_v)` in `
 * `TauCeti.GKModule.CommutingAction.IsIrreducibleAdmissibleSubquotientOf.satakeSystem_mem`:
   the Satake system of every irreducible admissible subquotient, in any universe, belongs to the
   set.
+* `TauCeti.GKModule.CommutingAction.IsSubquotientOf.satakeSystems_subset`: the Satake systems of a
+  subquotient are among those of the joint module.
 * `TauCeti.GKModule.CommutingAction.conj_satakeSystems`: the set does not depend on the choice of
   the local homomorphisms in their conjugacy classes.
 
@@ -155,8 +157,23 @@ theorem IsIrreducibleAdmissibleSubquotientOf.satakeSystem_mem
   exact ⟨U, hU, T, hT, he.isIrreducibleAdmissibleSubquotientOf_iff.2 h,
     he.satakeSystem_eq ι I Fr⟩
 
+variable (ι I Fr) in
+/-- **The Satake systems of a subquotient** of `A` are Satake systems of `A`. -/
+theorem IsSubquotientOf.satakeSystems_subset (h : B.IsSubquotientOf A) :
+    B.satakeSystems ι I Fr ⊆ A.satakeSystems ι I Fr := by
+  rintro _ ⟨U, hU, T, hT, hX, rfl⟩
+  exact IsIrreducibleAdmissibleSubquotientOf.satakeSystem_mem ι I Fr
+    ⟨hX.isIrreducible, hX.isAdmissible, hX.isSubquotientOf.trans h⟩
+
+variable (ι I Fr) in
+/-- Equivalent joint modules have the same Satake systems. -/
+theorem IsEquivalent.satakeSystems_eq (h : B.IsEquivalent A) :
+    B.satakeSystems ι I Fr = A.satakeSystems ι I Fr :=
+  (h.isSubquotientOf.satakeSystems_subset ι I Fr).antisymm
+    (h.symm.isSubquotientOf.satakeSystems_subset ι I Fr)
+
 /-- **Almost all places are unramified** for the Satake systems of a joint module. -/
-theorem eventually_nonempty_of_mem_satakeSystems
+theorem eventually_exists_nonempty_of_mem_satakeSystems
     {c : ∀ v, LocalClasses (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (ι v) (I v) ℂ}
     (hc : c ∈ A.satakeSystems ι I Fr) : ∀ᶠ v in cofinite, ∃ h, (c v h).Nonempty := by
   obtain ⟨U, hU, T, hT, h, rfl⟩ := hc

@@ -65,7 +65,7 @@ theorem isWeaklyFunctorial_id_satakeSystems :
     (LHom.id (1 : W →* Aut (coordinateHopfAlgebra ℂ n))).IsWeaklyFunctorial ι I
       (A.satakeSystems (fun v ↦ (ι v : Wl v →* W)) I Fr)
       (A.satakeSystems (fun v ↦ (ι v : Wl v →* W)) I Fr) :=
-  isWeaklyFunctorial_id_iff.2 fun _ hc ↦ eventually_nonempty_of_mem_satakeSystems hc
+  isWeaklyFunctorial_id_iff.2 fun _ hc ↦ eventually_exists_nonempty_of_mem_satakeSystems hc
 
 /-- **The images of the classes along a weakly functorial L-homomorphism are semisimple** at almost
 all places, if the target consists of the Satake systems of a joint module `B` of `GL_m`. The source

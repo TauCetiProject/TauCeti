@@ -65,8 +65,10 @@ all places.
   existence of weak lifts in the sense of `TauCeti.Langlands.LHom.IsWeakLift`.
 * `TauCeti.Langlands.LHom.glFunctorialityΓ_smul_iff`,
   `TauCeti.Langlands.LHom.glFunctorialityΓ_localEmbeddings_iff`,
-  `TauCeti.Langlands.LHom.glFunctorialityΓ_id` and `TauCeti.Langlands.LHom.GLFunctorialityΓ.comp`:
-  the formal properties for the Galois form.
+  `TauCeti.Langlands.LHom.glFunctorialityΓ_id`, `TauCeti.Langlands.LHom.GLFunctorialityΓ.comp`,
+  `TauCeti.Langlands.LHom.GLFunctorialityΓ.eventually_isSemisimple_mapConjClass` and
+  `TauCeti.Langlands.LHom.glFunctorialityΓ_iff_forall_exists_isWeakLift`: the same results for the
+  Galois form.
 
 ## References
 
@@ -264,6 +266,41 @@ theorem glFunctorialityΓ_id :
       hd hd j := by
   rw [glFunctorialityΓ_iff, id_comap]
   exact glFunctorialityW_id
+
+/-- **The image of a Satake class along a functorial L-homomorphism for the Galois form is
+semisimple** at almost all places. -/
+theorem GLFunctorialityΓ.eventually_isSemisimple_mapConjClass (h : φ.GLFunctorialityΓ hd hd' j)
+    {c : GLLocalClasses n j} (hc : c ∈ d.automorphicSatakeSystems hd j) :
+    ∀ᶠ v in cofinite, ∃ hσ hτ hφ, (c v hσ).Nonempty ∧
+      ∀ x ∈ c v hσ, ((atPlace hσ hτ (φ := φ.comap (globalWeilToAbsolute F)) hφ).mapConjClass
+        x).IsSemisimple :=
+  GLFunctorialityW.eventually_isSemisimple_mapConjClass (glFunctorialityΓ_iff.1 h) hc
+
+/-- **Functoriality for the Galois form is the existence of weak lifts** along `φ`, for the images
+in `Γ_F` of the arithmetic Frobenius elements of the local Weil groups, together with the condition
+that `φ` is unramified at almost all places. The automorphic representations are written as in
+`TauCeti.Langlands.LHom.glFunctorialityW_iff_forall_exists_isWeakLift`. -/
+theorem glFunctorialityΓ_iff_forall_exists_isWeakLift :
+    φ.GLFunctorialityΓ hd hd' j ↔
+      ∀ U (hU : (d.automorphicFormsAction hd).IsStable U) T
+        (hT : ((d.automorphicFormsAction hd).submodule U hU).IsStable T),
+        (((d.automorphicFormsAction hd).submodule U hU).quotient
+          T hT).IsIrreducibleAdmissibleSubquotientOf (d.automorphicFormsAction hd) →
+        ∃ U', ∃ (hU' : (d'.automorphicFormsAction hd').IsStable U'), ∃ T',
+          ∃ (hT' : ((d'.automorphicFormsAction hd').submodule U' hU').IsStable T'),
+          (((d'.automorphicFormsAction hd').submodule U' hU').quotient
+            T' hT').IsIrreducibleAdmissibleSubquotientOf (d'.automorphicFormsAction hd') ∧
+          (∀ᶠ v in cofinite, (weilDegree (v.adicCompletion F)).ker ≤
+            (φ.comap ((globalWeilToAbsolute F).comp (j v).localWeilMap)).cocycle.ker) ∧
+          φ.IsWeakLift
+            (fun v ↦ (globalWeilToAbsolute F).comp (j v).localWeilMap ''
+              {w | IsArithFrobeniusLift _ (weilToAbsolute _ w)})
+            (((d.automorphicFormsAction hd).submodule U hU).quotient T hT).matrixRepresentation
+            (((d'.automorphicFormsAction hd').submodule U' hU').quotient
+              T' hT').matrixRepresentation := by
+  rw [glFunctorialityΓ_iff, glFunctorialityW_iff_forall_exists_isWeakLift]
+  simp only [isWeakLift_comap_iff, Set.image_image, comap_comap,
+    ContinuousMonoidHom.comp_toFun]
 
 end Galois
 
