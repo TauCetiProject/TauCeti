@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 import TauCeti.Algebra.Lie.Presentation.Serre.FiniteType
 import TauCeti.Algebra.Lie.Solvable.Basic
+import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 
 /-!
@@ -61,6 +62,9 @@ simple coroots need not span, and to bijections of the nodes.
   generate the derived algebra.
 * `TauCeti.KacMoody.IsPinning.mem_map_rootSpace_iff`: the weight spaces of a pinned Lie algebra are
   the images of the root spaces of the presented algebra.
+* `TauCeti.KacMoody.IsPinning.center_toSubmodule_eq_map_cartanCenter`,
+  `TauCeti.KacMoody.IsPinning.finrank_center_add_card`: the centre of a pinned Lie algebra and its
+  dimension.
 * `TauCeti.KacMoody.IsPinning.eq_negative`: the lowering generators are determined by `φ` and the
   raising generators.
 * `TauCeti.KacMoody.IsPinning.equiv_ext`: an isomorphism out of a pinned Lie algebra is determined
@@ -231,6 +235,34 @@ end IsPinning
 variable [CharZero K]
 
 namespace IsPinning
+
+/-- **The centre of a pinned Lie algebra** is the image of the vectors of the Cartan space on which
+all simple roots vanish. -/
+theorem center_toSubmodule_eq_map_cartanCenter (h : IsPinning R φ E F) :
+    (center K L).toSubmodule = R.cartanCenter.map φ := by
+  refine le_antisymm (fun z hz ↦ ?_) ?_
+  · have hz (y : L) : ⁅y, z⁆ = 0 := (LieModule.mem_maxTrivSubmodule K _ _ z).1 hz y
+    have h0 := (h.mem_map_rootSpace_iff 0 (y := z)).2 fun x ↦ by simp [hz]
+    rw [rootSpace_zero_eq, cartanSubalgebra_toSubmodule] at h0
+    obtain ⟨_, ⟨x, rfl⟩, rfl⟩ := h0
+    refine ⟨x, (R.mem_cartanCenter_iff x).2 fun i ↦ ?_, (lift_cartanElement _ x).symm⟩
+    have hx := hz (E i)
+    rw [LieHom.coe_toLinearMap, lift_cartanElement, ← lie_skew, neg_eq_zero,
+      h.lie_cartan_positive] at hx
+    exact (smul_eq_zero.1 hx).resolve_right (h.positive_ne_zero i)
+  · rintro _ ⟨x, hx, rfl⟩
+    refine (LieModule.mem_maxTrivSubmodule K _ _ _).2 fun y ↦ ?_
+    obtain ⟨y, rfl⟩ := h.lift_surjective y
+    rw [← lift_cartanElement h.toSatisfiesRelations, ← LieHom.map_lie,
+      (LieModule.mem_maxTrivSubmodule K _ _ _).1 (cartanElement_mem_center R hx) y, map_zero]
+
+/-- **The dimension of the centre of a pinned Lie algebra** is the dimension of the Cartan space
+minus the number of simple roots. -/
+theorem finrank_center_add_card [Fintype I] [FiniteDimensional K H] (h : IsPinning R φ E F) :
+    Module.finrank K (center K L) + Fintype.card I = Module.finrank K H := by
+  rw [← R.finrank_cartanCenter_add_card,
+    (Submodule.equivMapOfInjective φ h.injective R.cartanCenter).finrank_eq,
+    ← h.center_toSubmodule_eq_map_cartanCenter, LieSubmodule.finrank_toSubmodule]
 
 /-- In a pinned Lie algebra, the vectors of weight `αᵢ` are the multiples of `E i`. -/
 theorem mem_span_positive_iff (h : IsPinning R φ E F) (i : I) {y : L} :

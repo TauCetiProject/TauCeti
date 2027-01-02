@@ -40,6 +40,11 @@ pinning, one verifies the Chevalley relations, the injectivity of `φ` and that 
 generate `L`. The Serre relations are then automatic, by
 `TauCeti.KacMoody.SatisfiesRelations.of_isNoetherian`.
 
+## Main definitions
+
+* `TauCeti.KacMoody.IsPinning.derivedSeriesEquiv`: the presentation of the derived algebra by
+  Serre's relations.
+
 ## Main results
 
 * `TauCeti.KacMoody.IsPinning.isFiniteCartan`: the matrix of a pinning of a finite-dimensional Lie
@@ -194,18 +199,31 @@ section FiniteType
 
 variable [Fintype I] [DecidableEq I]
 
+/-- **The derived algebra of a Lie algebra with a pinning of finite type is presented by Serre's
+relations**: the isomorphism which sends the generators `Hᵢ`, `Eᵢ`, `Fᵢ` to `φ (R.coroot i)`, `E i`
+and `F i`. -/
+noncomputable def derivedSeriesEquiv (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) :
+    A.ToLieAlgebra K ≃ₗ⁅K⁆ derivedSeries K L 1 :=
+  -- The ideal and its underlying Lie subalgebra have by definition the same Lie algebra structure.
+  (LieHom.equivRangeOfInjective _ (hA.serreLift_injective h.isSerreSystem fun i ↦
+    (map_ne_zero_iff φ h.injective).2 (R.coroot_linearIndependent.ne_zero i))).trans
+      (LieEquiv.ofEq _ (derivedSeries K L 1).toLieSubalgebra
+        (congrArg _ h.range_serreLift_eq_derivedSeries))
+
+/-- The isomorphism of the presented algebra with the derived algebra is the homomorphism given by
+the pinning. -/
+@[simp]
+theorem coe_derivedSeriesEquiv_apply (h : IsPinning R φ E F) (hA : A.IsFiniteCartan)
+    (x : A.ToLieAlgebra K) :
+    (h.derivedSeriesEquiv hA x : L) = serreLift h.isSerreSystem x :=
+  (rfl)
+
 /-- **A Lie algebra with a pinning of finite type is reductive**: its solvable radical is its
 centre. -/
 theorem hasCentralRadical (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) :
     HasCentralRadical K L := by
-  have hinj := hA.serreLift_injective h.isSerreSystem fun i ↦
-    (map_ne_zero_iff φ h.injective).2 (R.coroot_linearIndependent.ne_zero i)
   have := hA.isKilling_toLieAlgebra K
-  have hrange : IsKilling K (serreLift h.isSerreSystem).range :=
-    isKilling_of_equiv (LieHom.equivRangeOfInjective _ hinj)
-  rw [h.range_serreLift_eq_derivedSeries] at hrange
-  -- The ideal and its underlying Lie subalgebra have by definition the same Lie algebra structure.
-  have : IsKilling K (derivedSeries K L 1) := hrange
+  have : IsKilling K (derivedSeries K L 1) := isKilling_of_equiv (h.derivedSeriesEquiv hA)
   have : Module.Finite K (derivedSeries K L 1) := finite_of_isKilling
   exact hasCentralRadical_of_hasTrivialRadical_derivedSeries K L
 

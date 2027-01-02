@@ -276,13 +276,12 @@ theorem exists_rootGroups_isogeny [Finite ι] [Module.Finite ℤ X] (P : RootDat
   have : Module.Finite ℤ Y := .equiv P.flip.toPerfPair.symm
   have : Fintype P.Component := .ofFinite _
   obtain ⟨b⟩ := P.nonempty_base_int
+  have : Module.IsReflexive ℤ X := .of_isPerfPair P.toLinearMap
   have : Module.IsReflexive ℤ Y := .of_isPerfPair P.flip.toLinearMap
   let L := (∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × Dual ℤ P.flip.corootKer
   have hrank : finrank ℤ L = finrank ℤ X := by
-    have := b.finiteIndex_range_simplyConnectedProdTorusHom_weightMap
-    rw [← LinearMap.finrank_range_of_inj b.simplyConnectedProdTorusHom_weightMap_injective]
-    exact (AddSubgroup.finrank_eq_of_finiteIndex
-      (LinearMap.range b.simplyConnectedProdTorusHom.weightMap).toAddSubgroup).symm
+    rw [finrank_of_isPerfPair b.simplyConnectedProdTorus.toLinearMap,
+      b.finrank_simplyConnectedProdTorus, finrank_of_isPerfPair P.toLinearMap]
   let e := b.simplyConnectedProdTorus.equivMapDual b.sigmaComponentIndexEquiv.symm
     ((finBasisOfFinrankEq ℤ L hrank).reindex Equiv.ulift.symm).repr
   exact ⟨b.simplyConnectedProdTorusHopfAlgebra, inferInstance, _, _,
