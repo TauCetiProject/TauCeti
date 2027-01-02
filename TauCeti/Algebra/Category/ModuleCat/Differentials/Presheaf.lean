@@ -20,6 +20,9 @@ is transported along adjunctions, for instance to sheaves of modules through she
 
 ## Main declarations
 
+* `PresheafOfModulesOfCommRing.Derivation.toPresheafHom`: the underlying additive map of
+  presheaves of a relative derivation, characterized by `toPresheafHom_def` and compatible with
+  postcomposition by `postcomp_toPresheafHom`;
 * `PresheafOfModulesOfCommRing.Derivation.postcomp_comp`: postcomposing a derivation is
   functorial;
 * `PresheafOfModulesOfCommRing.Derivation.Universal.homEquiv`: for a universal derivation
@@ -39,6 +42,44 @@ universe v u v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
   {S : Cᵒᵖ ⥤ CommRingCat.{u}} {F : C ⥤ D} {R : Dᵒᵖ ⥤ CommRingCat.{u}}
   {φ : S ⟶ F.op ⋙ R} {M N P : PresheafOfModulesOfCommRing.{v} R}
+
+section
+
+variable {M : PresheafOfModulesOfCommRing.{u} R} (d : M.Derivation φ)
+
+/-- A relative derivation as an additive map of presheaves from the unit module. -/
+noncomputable def toPresheafHom :
+    (PresheafOfModulesOfCommRing.unit R).presheaf ⟶ M.presheaf where
+  app U := AddCommGrpCat.ofHom (d.d (X := U))
+  naturality _ _ i := by
+    ext a
+    exact d.d_map i a
+
+-- Not `simp`: `simp` rewrites the underlying presheaf on the left-hand side first.
+/-- On sections the additive map acts by the given derivation. -/
+lemma toPresheafHom_app (U : Dᵒᵖ) (a : R.obj U) :
+    d.toPresheafHom.app U a = d.d a :=
+  (rfl)
+
+/-- The action on sections uniquely determines the underlying additive map. -/
+lemma toPresheafHom_def (g : (PresheafOfModulesOfCommRing.unit R).presheaf ⟶ M.presheaf) :
+    d.toPresheafHom = g ↔ ∀ (U : Dᵒᵖ) (a : R.obj U), g.app U a = d.d a := by
+  constructor
+  · rintro rfl
+    exact d.toPresheafHom_app
+  · intro h
+    ext U a
+    exact (d.toPresheafHom_app U a).trans (h U a).symm
+
+/-- Postcomposition of derivations induces composition of additive presheaf maps. -/
+@[simp]
+lemma postcomp_toPresheafHom {N : PresheafOfModulesOfCommRing.{u} R} (f : M ⟶ N) :
+    (d.postcomp f).toPresheafHom =
+      d.toPresheafHom ≫ (PresheafOfModules.toPresheaf _).map f := by
+  ext U a
+  exact d.postcomp_d_apply f a
+
+end
 
 /-- Postcomposing a derivation with a composite of morphisms of presheaves of modules is
 postcomposing with each in turn. -/
