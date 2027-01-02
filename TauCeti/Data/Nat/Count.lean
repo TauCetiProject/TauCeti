@@ -12,7 +12,8 @@ import TauCeti.Data.Finset.Range
 # Counting the solutions of a predicate below a bound
 
 For a finite set `D` of natural numbers, `Nat.count (· ∈ D) i` is the number of elements of `D`
-below `i` (`Nat.count_mem_eq_card_filter_lt`).
+below `i` (`Nat.count_mem_eq_card_filter_lt`). For any predicate, the numbers below `n` that satisfy
+it and those that do not are together `n` in number (`Nat.count_not_add_count`).
 
 The natural numbers satisfying an antitone predicate `p` form an initial segment, so the numbers
 `k < n` satisfying `p` are exactly the numbers `k < Nat.count p n`: the numbers `k < n` satisfying
@@ -63,3 +64,9 @@ theorem Nat.count_mem_eq_card_filter_lt (D : Finset ℕ) (i : ℕ) :
   congr 1
   ext k
   simp [and_comm]
+
+/-- The numbers of `k < n` that do not satisfy `p` and of those that do add up to `n`. -/
+theorem Nat.count_not_add_count (p : ℕ → Prop) [DecidablePred p] (n : ℕ) :
+    Nat.count (fun k ↦ ¬p k) n + Nat.count p n = n := by
+  rw [count_eq_card_filter_range, count_eq_card_filter_range, Nat.add_comm,
+    Finset.card_filter_add_card_filter_not, Finset.card_range]
