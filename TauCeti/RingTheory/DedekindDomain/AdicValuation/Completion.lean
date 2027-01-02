@@ -753,7 +753,7 @@ private theorem finite_residueField_of_absNorm_eq_of_valued {N : ℕ}
   have hNne : N ≠ 0 := by
     rintro rfl
     rw [Nat.cast_zero, map_zero] at hval
-    exact WithZero.zero_ne_coe hval
+    exact WithZero.exp_ne_zero hval.symm
   exact Nat.finite_of_card_ne_zero
     (by rw [v.natCard_residueField_adicCompletionIntegers_eq_absNorm, habs]; exact hNne)
 
@@ -854,7 +854,7 @@ theorem sub_div_mem_adicCompletionIntegers_iff_residue {ϖ : v.adicCompletion K}
         IsLocalRing.residue (v.adicCompletionIntegers K) ⟨_, hx⟩ =
           IsLocalRing.residue (v.adicCompletionIntegers K) u := by
   have hϖne : ϖ ≠ 0 := fun h0 ↦ by
-    rw [h0, map_zero] at hϖ; exact WithZero.zero_ne_coe hϖ
+    rw [h0, map_zero] at hϖ; exact WithZero.exp_ne_zero hϖ.symm
   have hϖu_eq : ϖ * ((u : v.adicCompletion K) / ϖ) = u := mul_div_cancel₀ _ hϖne
   have hϖu : ϖ * ((u : v.adicCompletion K) / ϖ) ∈ v.adicCompletionIntegers K := by
     rw [hϖu_eq]; exact u.property

@@ -365,18 +365,6 @@ private theorem neighborMatrix_map_apply_eq_one_of_notMem (hπ : IsSplitSquarefr
     FiniteAdeleRing.mul_apply, hsc, zero_mul, add_zero, Matrix.one_apply]
   split_ifs <;> simp
 
-omit [IsCMField E] in
-private theorem projectPlaces_eq_zero_iff {ι : Type*} (S : Set (HeightOneSpectrum (𝓞 E)))
-    (x : ι → 𝔸ᶠ[E]) :
-    projectPlaces S x = 0 ↔ ∀ i, ∀ v ∈ S, x i v = 0 := by
-  classical
-  simp only [funext_iff, Pi.zero_apply, FiniteAdeleRing.ext_iff (K := E),
-    FiniteAdeleRing.zero_apply, projectPlaces_apply]
-  refine forall_congr' fun i ↦ ⟨fun h v hv ↦ by simpa [hv] using h v, fun h v ↦ ?_⟩
-  split_ifs with hv
-  · exact h v hv
-  · rfl
-
 /-- `awayLattice` agrees with `FiniteAdeleRing.awayRowLattice` for the row scalings `κ` away from
 `P ∪ conj P`. -/
 theorem awayLattice_eq_awayRowLattice (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
@@ -635,7 +623,7 @@ theorem neighborTranslation_mem_neighborLattice (hπ : IsSplitSquarefree P π)
   · rw [FiniteAdeleRing.mul_apply]
     by_cases hw : w.conjPlace ∈ P
     · refine mul_mem ?_ (mem_integralAdeles.1 (h_tr_int i) w)
-      rw [mem_adicCompletionIntegers, valued_star_apply]
+      rw [mem_adicCompletionIntegers, valued_star_apply, ← mem_adicCompletionIntegers]
       exact hκ i.1 _ hw
     · rw [FiniteAdeleRing.mul_apply,
         neighborTranslation_apply_eq_zero_of_conjPlace_notMem _ _ _ hw, mul_zero, mul_zero]

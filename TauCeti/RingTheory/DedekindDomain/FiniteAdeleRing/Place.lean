@@ -464,6 +464,14 @@ theorem projectPlaces_zero (S : Set (HeightOneSpectrum R)) :
   funext _
   exact mul_zero _
 
+/-- The projection of an adelic vector onto `S` vanishes exactly when every coordinate vanishes
+at every place in `S`. -/
+theorem projectPlaces_eq_zero_iff {S : Set (HeightOneSpectrum R)} {x : ι → FiniteAdeleRing R K} :
+    projectPlaces S x = 0 ↔ ∀ i, ∀ v ∈ S, x i v = 0 := by
+  classical
+  simp only [funext_iff, Pi.zero_apply, FiniteAdeleRing.ext_iff (K := K),
+    FiniteAdeleRing.zero_apply, projectPlaces_apply, ite_eq_right_iff]
+
 /-- Projection preserves subtraction. -/
 @[simp]
 theorem projectPlaces_sub (S : Set (HeightOneSpectrum R)) (x y : ι → FiniteAdeleRing R K) :

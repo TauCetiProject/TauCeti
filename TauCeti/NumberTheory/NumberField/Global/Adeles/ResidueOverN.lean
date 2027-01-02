@@ -144,7 +144,9 @@ theorem mul_residueOverN_mem_integralAdeles {a : 𝔸ᶠ[E]}
     · have hNne : Valued.v (N : w.adicCompletion E) ≠ 0 := (Valuation.ne_zero_iff _).2 hN
       rw [map_mul, map_div₀, ← mul_div_assoc, div_le_one₀ (pos_iff_ne_zero.2 hNne)]
       simpa only [mul_one] using
-        mul_le_mul' (ha w hw) (natCast_mem (w.adicCompletionIntegers E) (y ⟨w, hw⟩).val)
+        mul_le_mul' (ha w hw)
+          ((HeightOneSpectrum.mem_adicCompletionIntegers _ _ _).1
+            (natCast_mem (w.adicCompletionIntegers E) (y ⟨w, hw⟩).val))
   · rw [residueOverN_apply_of_notMem y hw, mul_zero]
     exact zero_mem _
 
