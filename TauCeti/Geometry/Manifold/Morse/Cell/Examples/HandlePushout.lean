@@ -58,7 +58,7 @@ without critical points (`TauCeti.exists_sublevelHomeomorph`), and is recorded b
 ## References
 
 * J. Milnor, *Morse Theory*, Annals of Mathematics Studies 51, Princeton University Press, 1963,
-  Theorem 3.2 and Remark 3.3.
+  Theorem 3.2 and the remark on handles in its proof (p. 17).
 -/
 
 public section
