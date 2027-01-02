@@ -78,46 +78,6 @@ open CompatibleCouple (mem_lebesgue_restrict_inter_iff)
 
 variable {V : Type*} [NormedAddCommGroup V] {U : Set (ℝ × ℝ)} {ρ τ : ℝ × ℝ → ℝ} {p : ℝ≥0∞}
 
-/-! ### The estimate of a Fredholm operator on `W^{1,2}` -/
-
-section Estimate
-
-variable [NormedSpace ℝ V] [CompleteSpace V]
-
-/-- The estimate of
-`TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue` for a first-order
-operator, in terms of weak jets. -/
-private theorem IsHeight.exists_eLpNorm_le_of_isFredholm [Fact (1 ≤ p)] (hpt : p ≠ ∞)
-    (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ) {M : ℝ × ℝ → V × V × V →L[ℝ] V}
-    (hM : MemLp M ∞ (areaMeasure U ρ))
-    (hF : IsFredholm ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL)) :
-    ∃ K ⊆ U, IsCompact K ∧ ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ h : ℝ × ℝ → V × V × V,
-      IsWeakJet hρ.isOpen ρ h → MemLp h p (areaMeasure U ρ) →
-        eLpNorm h p (areaMeasure U ρ) ≤ C * (eLpNorm (fun z ↦ M z (h z)) p (areaMeasure U ρ) +
-          eLpNorm (fun z ↦ (h z).1) p ((areaMeasure U ρ).restrict K)) := by
-  obtain ⟨K, hKU, hK, C, hC, hCb⟩ := hτ.exists_norm_le_mul_norm_add_norm_restrictValue hρ
-    hF.finite_ker hF.isClosed_range
-  refine ⟨K, hKU, hK, ENNReal.ofReal C, ENNReal.ofReal_ne_top, fun h hh hhp ↦ ?_⟩
-  let x : W1p V U ρ p := ⟨hhp.toLp h, hh.toLp_mem_W1p hρ hτ hpt hhp⟩
-  have hx := hhp.coeFn_toLp
-  have h₀ := ENNReal.ofReal_le_ofReal (hCb x)
-  rw [ENNReal.ofReal_mul hC.le, ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _), ofReal_norm,
-    ofReal_norm, ofReal_norm] at h₀
-  convert h₀ using 2
-  · exact (Lp.eNorm_toLp hhp).symm
-  · congr 1
-    · refine (eLpNorm_congr_ae ?_).trans (Lp.eNorm_def _).symm
-      filter_upwards [coeFn_jetOperator hM (hhp.toLp h), hx] with z h₁ h₂
-      rw [← h₂]
-      exact h₁.symm
-    · refine (eLpNorm_congr_ae ?_).trans (Lp.eNorm_def _).symm
-      filter_upwards [coeFn_restrictValue (V := V) (U := U) (ρ := ρ) (p := p) K (hhp.toLp h),
-        ae_restrict_of_ae hx] with z h₁ h₂
-      rw [← h₂]
-      exact h₁.symm
-
-end Estimate
-
 /-! ### The operator on `W^{1,2}` and on `W^{1,p}` -/
 
 section CauchyRiemann
@@ -211,7 +171,8 @@ private theorem IsCauchyRiemannField.isClosed_range_and_exists_interSnd_eq
         ∃ x₀, ((CompatibleCouple.lebesgue ℝ (V × V × V) (areaMeasure U ρ) 2 p).restrict
           (W1p V U ρ 2) (W1p V U ρ p)).interSnd x₀ = x := by
   obtain ⟨K, hKU, hK, C₂, hC₂, hE⟩ :=
-    hτ.exists_eLpNorm_le_of_isFredholm ENNReal.ofNat_ne_top hρ.isWeight hM.memLp hF
+    hτ.exists_eLpNorm_le_of_isClosed_range ENNReal.ofNat_ne_top hρ.isWeight hM.memLp hF.finite_ker
+      hF.isClosed_range
   exact ⟨hM.isClosed_range hρ hτ hp hpt hKU hK hC₂ hE,
     exists_interSnd_eq hρ.isWeight hM.memLp hτ hp hKU hK hC₂ hE⟩
 

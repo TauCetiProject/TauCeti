@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
+import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.MovingEnds.TotalEnergy
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
 import TauCeti.Topology.MetricSpace.Lebesgue
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -24,6 +27,12 @@ if Floer pairs of pants `u k` converge locally uniformly on `S` to a Floer pair 
 their energies converge to the energy of `v`, then `u k` tends to `v` uniformly on all of `S`,
 also along the ends
 (`TauCeti.SmoothTwoForm.eventually_forall_mem_of_tendsto_setIntegral_floerEnergyDensity`).
+
+For a closed two-form whose integral over spheres factors through their Hurewicz classes, the
+energy of a Floer pair of pants with contractible orbits is determined by its orbits and its class.
+So Floer pairs of pants with the orbits and the class of `u` which are near `u` in `C(S, M)` are
+near `u` uniformly on `S`
+(`TauCeti.SmoothTwoForm.IsFloerPairOfPants.eventually_nhds_forall_mem`).
 
 ## The proof
 
@@ -225,5 +234,110 @@ theorem eventually_forall_mem_of_tendsto_setIntegral_floerEnergyDensity {D : Set
   · exact hclose _ _ (hk₁ z hzR)
   · obtain ⟨q, ζ, hζ, rfl⟩ := mem_iUnion.1 hzR
     exact hclose _ _ (hk₂ q ζ ⟨(mem_Ioi.1 hζ.1).le, Ico_subset_Icc_self hζ.2⟩)
+
+
+end TauCeti.SmoothTwoForm
+
+namespace TauCeti.SmoothTwoForm
+
+open AlgebraicTopology HomotopyGroup
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [T2Space M] [CompactSpace M] {σ : SmoothTwoForm I M}
+  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
+  {Jq : Puncture → ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
+  {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+/-- Floer pairs of pants with the same orbits and the same class which converge pointwise have
+convergent energies. -/
+private theorem tendsto_setIntegral_floerEnergyDensity_of_productClass_eq
+    (hσ : σ.IsNondegenerate) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hσ.symplecticFormAt x).Tames (J z x))
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
+    (κ : ∀ q, OrbitCapClass a c (x q)) {v : ℕ → ℝ × ℝ → M}
+    (hv : ∀ k, IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) (v k))
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (hvu : ∀ k, (hv k).productClass κ = hu.productClass κ)
+    (hlim : ∀ z ∈ thricePuncturedSphereReal, Tendsto (fun k ↦ v k z) atTop (𝓝 (u z))) :
+    Tendsto (fun k ↦ ∫ z in thricePuncturedSphereReal, σ.floerEnergyDensity
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (v k) z) atTop
+      (𝓝 (∫ z in thricePuncturedSphereReal, σ.floerEnergyDensity
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z)) := by
+  have hE {w : ℝ × ℝ → M}
+      (hw : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) w) :=
+    hw.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action hσ ha hK hKH hH hHs hJ hJt
+      hJe κ
+  simp only [fun k ↦ hE (hv k), hE hu, hvu]
+  -- The data are the values at `0` of a constant family over the real line.
+  exact tendsto_const_nhds.sub <|
+    hσ.tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm (I' := 𝓘(ℝ))
+      (K := fun _ : ℝ ↦ K) (H := fun _ ↦ H) (A := {0}) (p := fun _ ↦ 0) (p₀ := 0)
+      (fun p z hz x w ↦ ((hK z hz x w).of_le (by simp)).comp ((p, z), x)
+        (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt) (fun _ _ ↦ hKH) (fun _ _ ↦ hH)
+      (fun _ _ q ↦ (hHs q).of_le (by simp)) (fun _ ↦ rfl) rfl tendsto_const_nhds
+      (fun k ↦ (hv k).contMDiffOn_one.continuousOn)
+      (ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet hlim)
+
+/-- **Floer pairs of pants with the same class near `u` are uniformly near `u`.** Let `σ` be a
+closed nondegenerate two-form on a closed manifold `M`, whose integral over spheres is `a` of their
+Hurewicz classes. Let `K` and `J` be smooth Floer data on the pair of pants, equal beyond the height
+`T₀` on every end `q` to `H_q(t) dt` and `J_q(t)`, with `J` tamed by `σ` and nondegenerate
+one-periodic orbits of the `H_q`. Let `u` be a Floer pair of pants with contractible orbits `x_q`,
+and `f` its restriction to `S`. For every neighbourhood `D` of the diagonal of `M`, all Floer pairs
+of pants `v` with the orbits `x_q` and the class of `u` whose restriction is near `f` in `C(S, M)`,
+that is, locally uniformly on `S`, satisfy `(u z, v z) ∈ D` for all `z ∈ S`. -/
+theorem IsFloerPairOfPants.eventually_nhds_forall_mem
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (hσ : σ.IsNondegenerate) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hσ.symplecticFormAt x).Tames (J z x))
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
+    (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
+    (κ : ∀ q, OrbitCapClass a c (x q)) {D : Set (M × M)} (hDo : IsOpen D)
+    (hdiag : ∀ y, (y, y) ∈ D) {f : C(thricePuncturedSphereReal, M)} (hf : ∀ z, f z = u z) :
+    ∀ᶠ g in 𝓝 f, ∀ (v : ℝ × ℝ → M)
+      (hv : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) v),
+      hv.productClass κ = hu.productClass κ → (∀ z : thricePuncturedSphereReal, g z = v z) →
+        ∀ z ∈ thricePuncturedSphereReal, (u z, v z) ∈ D := by
+  have : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace I M
+  have h := isOpen_thricePuncturedSphereReal.eventually_nhds_of_forall_seq
+    (P := fun v ↦ ∃ hv : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) v,
+      hv.productClass κ = hu.productClass κ)
+    (Q := fun v ↦ ∀ z ∈ thricePuncturedSphereReal, (u z, v z) ∈ D) (fun v hv hlim ↦
+      eventually_forall_mem_of_tendsto_setIntegral_floerEnergyDensity hσ hK hKH hH hHs hJ hJt hJe
+        (fun k ↦ (hv k).1) hu hlim (tendsto_setIntegral_floerEnergyDensity_of_productClass_eq hσ ha
+          hK hKH hH hHs hJ hJt hJe κ (fun k ↦ (hv k).1) hu (fun k ↦ (hv k).2) fun z hz ↦
+            (hlim z hz).comp (tendsto_id.prodMk tendsto_const_nhds)) hnd hDo hdiag) hf
+  exact h.mono fun g hg v hv hvu ↦ hg v ⟨hv, hvu⟩
 
 end TauCeti.SmoothTwoForm

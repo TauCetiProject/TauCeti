@@ -52,6 +52,8 @@ apply to all three ends.
   `TauCeti.Floer.forall_apply_of_forall_positiveEndChart_eq_endSign_mul`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
+* `TauCeti.Floer.tendsto_endChart_of_tendsto_positiveEndChart`: convergence along the ends of a
+  map, from the positive end charts to the end charts.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
   `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_zero`: the positive end chart avoids
   the center of the end, so on the ends `0` and `∞` it lands in `ℂ ∖ {0}`.
@@ -206,6 +208,24 @@ theorem tendstoUniformly_comp_positiveEndChart {α : Type*} [UniformSpace α] {u
     simp only [comp_apply, endSign_mul_endSign_mul]
   rw [funext hloop]
   exact h.comp _
+
+open Filter Topology in
+/-- **Convergence along the ends in the end charts.** If the loops of a map `u` along every end `q`,
+read in the positive end chart, converge to `t ↦ y_q(±t)`, with the sign of `q`, then in the end
+charts they converge to `y_q`: along the input ends as `s → ∞`, and along the output end as
+`s → -∞`. -/
+theorem tendsto_endChart_of_tendsto_positiveEndChart {M : Type*} [TopologicalSpace M]
+    {u : ℝ × ℝ → M} {y : Puncture → ℝ → M}
+    (h : ∀ q t, Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t) (𝓝 (y q (q.endSign * t)))) :
+    (∀ q ≠ .inf, ∀ t : ℝ, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 t) (𝓝 (y q t))) ∧
+      ∀ t : ℝ, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 t) (𝓝 (y .inf t)) := by
+  refine ⟨fun q hq t ↦ ?_, fun t ↦ ?_⟩
+  · have hq₁ : q.endSign = 1 := by cases q <;> simp_all
+    simpa only [positiveEndChart_of_endSign_eq_one hq₁, hq₁, one_mul] using h q t
+  · have h := (h .inf (-t)).comp
+      (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto t))
+    simp only [endSign_inf, neg_mul, one_mul, neg_neg] at h
+    exact h.congr fun z ↦ by simp [Prod.map, positiveEndChart_inf]
 
 /-- The positive end chart is `1`-periodic in the angular coordinate. -/
 theorem positiveEndChart_add_one (q : Puncture) (s t : ℝ) :

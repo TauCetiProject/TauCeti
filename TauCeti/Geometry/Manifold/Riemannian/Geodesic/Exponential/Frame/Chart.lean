@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion.Uniform
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
+import TauCeti.Topology.VectorBundle.Radius
 
 /-!
 # Exponential charts along a map
@@ -41,6 +42,8 @@ close to `x` that `(x, x')` lies in it, then `x' = exp_x (T y)` for a unique sma
   `TauCeti.Manifold.contMDiffOn_riemannianExpChart`: joint smoothness.
 * `IsCompact.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame`: the values of the charts on
   a small ball include a uniform neighbourhood of the centre.
+* `IsCompact.exists_pos_forall_mem_ball_riemannianExp_frame_mem`: the values of the charts on small
+  balls are uniformly near the centre.
 * `IsCompact.exists_pos_forall_injOn_riemannianExp_frame`: the uniform radius over a compact set of
   centres, for all frames with given bounds.
 
@@ -178,6 +181,43 @@ theorem IsCompact.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame
   calc a * ‖T.symm w‖ ≤ ‖T (T.symm w)‖ := hT _
     _ = ‖w‖ := by rw [T.apply_symm_apply]
     _ < a * ε := (mem_ball_zero_iff.1 hw).trans_le (min_le_left _ _)
+
+open TauCeti.Manifold in
+/-- **Exponential charts stay near their centres, uniformly.** Let `K` be a compact set in a
+boundaryless Riemannian manifold and `D` an open set in `M × M` containing the diagonal of `K`. For
+every `b` there is `ε > 0` such that, for every `x ∈ K` and every linear map `T : F → T_x M` with
+`‖T v‖ ≤ b ‖v‖`, the pair `(x, exp_x (T y))` lies in `D` for all `y` in the open ball of radius `ε`.
+This is the converse of `IsCompact.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame`. -/
+theorem IsCompact.exists_pos_forall_mem_ball_riemannianExp_frame_mem
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {K : Set M} (hK : IsCompact K) (b : ℝ) {D : Set (M × M)} (hD : IsOpen D)
+    (hKD : ∀ x ∈ K, (x, x) ∈ D) :
+    ∃ ε > 0, ∀ x ∈ K, ∀ T : F →L[ℝ] TangentSpace I x, (∀ v, ‖T v‖ ≤ b * ‖v‖) →
+      ∀ y ∈ Metric.ball 0 ε, (x, riemannianExp I M x (T y)) ∈ D := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  -- The vectors `v` at `x` with `(x, exp_x v) ∈ D` form a neighbourhood of the zero section.
+  have hcont : ContinuousOn (fun v : TangentBundle I M ↦ (v.proj, riemannianExp I M v.proj v.snd))
+      {v | v.snd ∈ expDomain I M v.proj} :=
+    (FiberBundle.continuous_proj E (TangentSpace I)).continuousOn.prodMk
+      contMDiffOn_riemannianExp_tangentBundle.continuousOn
+  obtain ⟨r, hr, h⟩ := hK.exists_pos_forall_norm_le_subset_bundle
+    (hcont.isOpen_inter_preimage isOpen_setOfPred_mem_expDomain hD) fun x hx ↦
+      ⟨zero_mem_expDomain x,
+        (congrArg (fun y ↦ (x, y) ∈ D) (riemannianExp_zero x)).mpr (hKD x hx)⟩
+  have hb : 0 < |b| + 1 := by positivity
+  refine ⟨r / (|b| + 1), div_pos hr hb, fun x hx T hT y hy ↦ (h x hx (T y) ?_).2⟩
+  calc ‖T y‖ ≤ b * ‖y‖ := hT y
+    _ ≤ (|b| + 1) * (r / (|b| + 1)) := by
+        gcongr
+        · linarith [le_abs_self b]
+        · exact (mem_ball_zero_iff.1 hy).le
+    _ = r := mul_div_cancel₀ _ hb.ne'
 
 open TauCeti.Manifold in
 /-- **A uniform radius for exponential charts in bounded frames.** Let `K` be a compact set in a

@@ -8,7 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.LoopLimit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.LoopLimit
 
 /-!
@@ -40,6 +44,8 @@ this is that the loops of `u` converge in `C¹` along the ends
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `isFloerPairOfPants_of_forall_tendsto`: a `C¹` solution of the Floer equation whose loops along
+  the ends converge in `C⁰` to contractible orbits has finite energy.
 * `IsFloerPairOfPants.hasLoopLimit`: the loops along the ends converge in `C¹`.
 * `IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action`: the energy
   identity.
@@ -123,6 +129,64 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
   {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+/-- **Solutions with contractible limit orbits are Floer pairs of pants.** Let `σ` be a closed
+nondegenerate two-form on a closed manifold `M`, whose integral over spheres is `a` of their
+Hurewicz classes. Let `K` and `J` be smooth Floer data on the pair of pants, equal beyond the height
+`T₀` on every end `q` to `H_q(t) dt` for smooth one-periodic Hamiltonians `H_q` and, in the positive
+end chart, to `J_q(t)`, with `J` tamed by `σ`. If `u` is a `C¹` solution of the Floer equation on
+`S` whose loops along the ends converge in `C⁰` to contractible one-periodic orbits `x_q` of the
+`H_q`, then `u` has finite energy, so it is a Floer pair of pants. -/
+theorem isFloerPairOfPants_of_forall_tendsto (hσ : σ.IsNondegenerate)
+    {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hσ.symplecticFormAt x).Tames (J z x))
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hfl : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (σ.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    (hlim : ∀ q t, Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t)
+      (𝓝 ((x q).val (q.endSign * t)))) :
+    IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u := by
+  have hus := hσ.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv
+    isOpen_thricePuncturedSphereReal hJ (fun z hz x ↦ hK z hz x 1)
+    (fun z hz x ↦ hK z hz x Complex.I) hu hfl
+  -- Along the ends `u` converges in `C¹`, as a Floer half-cylinder with convergent loops.
+  have hL (q : Puncture) : HasLoopLimit I (fun z ↦ u (endChart q (q.endSign * z.1, z.2)))
+      (x q).val := by
+    obtain ⟨hJq, hJqt, -⟩ := hσ.contDiffOn_and_tames_and_periodic_of_positiveEndChart hJ hJt hJe
+    obtain ⟨h₁, h₂, h₃⟩ := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart
+      (hKH q) (hH q) ((hHs q).of_le (by simp)) (hJe q) (by norm_num) hus hfl
+    obtain ⟨hx, hd⟩ :=
+      hσ.mem_periodicSolutions_and_tendsto_tangentBundle_mfderiv_atTop_of_floer_of_forall_tendsto
+        (contMDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
+        (fun α ↦ (hJq q α).of_le (by norm_num)) (hJqt q) h₁ h₂ (b := max T₀ 2 + 1)
+        (fun z hz ↦ h₃ z (by linarith)) (hlim q)
+    have h := hσ.hasLoopLimit_endSign_mul (hHs q) hx (h₁.of_le (by simp))
+      fun t ↦ hd t (0, q.endSign)
+    simpa only [endChart_eq_positiveEndChart, comp_apply, endSign_mul_endSign_mul] using h
+  obtain ⟨hin, hout⟩ := tendsto_endChart_of_tendsto_positiveEndChart (y := fun q ↦ (x q).val) hlim
+  have hcap (q : Puncture) := exists_isSmoothBasedCap_orbitLoop
+    (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) (x q)
+  exact ⟨hu, hfl, hσ.integrableOn_floerEnergyDensity_of_hasLoopLimit
+    (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp)) hus
+    (fun z hz ↦ σ.floerEnergyDensity_nonneg hσ (hJt z hz _) (hfl z hz))
+    (γ₀ := orbitLoop (x .zero)) (γ₁ := orbitLoop (x .one)) (γ := orbitLoop (x .inf))
+    (fun t ↦ by simpa using hin .zero (by decide) t) (fun t ↦ by simpa using hin .one (by decide) t)
+    (fun t ↦ by simpa using hout t) (by simpa [comp_def] using hL .zero)
+    (by simpa [comp_def] using hL .one) (by simpa using hL .inf) (ha _) (ha _) (ha _)
+    (hcap _) (hcap _) (hcap _), hlim⟩
 
 /-- **The energy identity of a Floer pair of pants at capped orbits.** Let `σ` be a closed
 nondegenerate two-form on a closed manifold `M`, whose integral over spheres is `a` of their

@@ -288,16 +288,6 @@ theorem isFloerPuncturedSphere_iff_isFloerPairOfPants {ω : SmoothTwoForm I M}
     (movingEndChart_some ![0, 1] ![1, -1] 0).symm.trans (movingEndChart_zero_one (some 0))
   have h₁ : realChart (fun z ↦ 1 + -1 * zero.cylindricalEndLift z) = positiveEndChart .one :=
     (movingEndChart_some ![0, 1] ![1, -1] 1).symm.trans (movingEndChart_zero_one (some 1))
-  -- The half-plane `s → -∞` of the output end is that of the positive end chart turned by `π`.
-  have hinf (t : ℝ) : Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (-t)) (𝓝 (x .inf t)) ↔
-      Tendsto (u ∘ positiveEndChart .inf) (atTop ×ˢ 𝓝 t) (𝓝 (x .inf t)) := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · exact (h.comp (tendsto_neg_atTop_atBot.prodMap (continuous_neg.tendsto t))).congr
-        fun ⟨s, t⟩ ↦ by simp [positiveEndChart_inf]
-    · have hn := continuous_neg.tendsto (-t)
-      rw [neg_neg] at hn
-      exact (h.comp (tendsto_neg_atBot_atTop.prodMap hn)).congr fun ⟨s, t⟩ ↦ by
-        simp [positiveEndChart_inf]
   constructor
   · rintro ⟨h1, h2, h3, h4, h5⟩
     rw [movingEndsDomain_zero_one] at h1 h2 h3
@@ -305,10 +295,16 @@ theorem isFloerPuncturedSphere_iff_isFloerPairOfPants {ω : SmoothTwoForm I M}
     cases q
     · exact h₀ ▸ h4 0 t
     · exact h₁ ▸ h4 1 t
-    · exact (hinf t).1 (by simpa using h5 (-t))
+    · -- The output end is read in the positive end chart after a turn by `π`.
+      have h := (h5 (-t)).comp (tendsto_neg_atTop_atBot.prodMap (continuous_neg.tendsto t))
+      rw [neg_neg] at h
+      exact h.congr fun ⟨s, t⟩ ↦ by simp [positiveEndChart_inf]
   · rintro ⟨h1, h2, h3, h4⟩
     rw [← movingEndsDomain_zero_one] at h1 h2 h3
-    refine ⟨h1, h2, h3, fun i t ↦ ?_, fun t ↦ by simpa using (hinf (-t)).2 (h4 .inf (-t))⟩
+    have hout := (tendsto_endChart_of_tendsto_positiveEndChart
+      (y := fun q t ↦ x q (q.endSign * t)) fun q t ↦ by
+        simpa only [endSign_mul_endSign_mul] using h4 q t).2
+    refine ⟨h1, h2, h3, fun i t ↦ ?_, by simpa using hout⟩
     fin_cases i
     exacts [h₀.symm ▸ h4 .zero t, h₁.symm ▸ h4 .one t]
 

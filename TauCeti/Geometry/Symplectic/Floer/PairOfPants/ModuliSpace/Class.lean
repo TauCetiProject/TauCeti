@@ -28,6 +28,8 @@ The Floer equation plays no role in this: the class is that of the underlying ma
 
 * `TauCeti.SmoothTwoForm.IsFloerPairOfPants.productClass`: the class of a Floer pair of pants
   relative to cap classes of its asymptotic orbits.
+* `TauCeti.SmoothTwoForm.floerPairOfPantsClassSpace`: the moduli space of Floer pairs of pants with
+  fixed orbits and class, a subspace of `C(S, M)`.
 
 ## Main results
 
@@ -38,6 +40,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsFloerPairOfPants.productClass_eq_pairOfPantsClass`: the class is that of the underlying map.
 * `IsFloerPairOfPants.productClass_eq_zero_iff`: when the class vanishes.
 * `IsFloerPairOfPants.productClass_congr`: the class depends only on the values of the map on `S`.
+* `iUnion_floerPairOfPantsClassSpace` and `pairwise_disjoint_floerPairOfPantsClassSpace`: the moduli
+  space of all classes is the disjoint union of those of the single classes.
 * `IsFloerPairOfPants.productClass_eq_productClass`: the comparison with
   `TauCeti.Floer.productClass`.
 * `IsFloerPairOfPants.productClass_update_zero`, `IsFloerPairOfPants.productClass_update_one` and
@@ -53,7 +57,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 public section
 
-open Filter Set Topology TauCeti.ThricePuncturedSphere AlgebraicTopology HomotopyGroup
+open Filter Function Set Topology TauCeti.ThricePuncturedSphere AlgebraicTopology HomotopyGroup
 open scoped Manifold
 
 /-! ### The class of a Floer pair of pants -/
@@ -78,19 +82,14 @@ theorem IsFloerPairOfPants.tendsto_input
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) {q : Puncture}
     (hq : q ≠ .inf) (t : unitInterval) :
     Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x q) t)) := by
-  have hq₁ : q.endSign = 1 := by cases q <;> simp_all
-  simpa only [positiveEndChart_of_endSign_eq_one hq₁, hq₁, one_mul, orbitLoop_apply] using
-    hu.tendsto q t
+  simpa only [orbitLoop_apply] using
+    (tendsto_endChart_of_tendsto_positiveEndChart hu.tendsto).1 q hq t
 
 /-- Along the output end, a Floer pair of pants converges to the loop of its orbit. -/
 theorem IsFloerPairOfPants.tendsto_output
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) (t : unitInterval) :
     Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x .inf) t)) := by
-  have h := (hu.tendsto .inf (-t)).comp
-    (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto (t : ℝ)))
-  simp only [endSign_inf, neg_mul, one_mul, neg_neg] at h
-  rw [orbitLoop_apply]
-  exact h.congr fun z ↦ by simp [Prod.map, positiveEndChart_inf]
+  simpa only [orbitLoop_apply] using (tendsto_endChart_of_tendsto_positiveEndChart hu.tendsto).2 t
 
 /-- **The class of a Floer pair of pants** relative to cap classes `κ_q` of its asymptotic orbits:
 the class `TauCeti.Floer.pairOfPantsClass` of the map, by which the cap class of `x_∞` glued from
@@ -137,6 +136,58 @@ theorem IsFloerPairOfPants.productClass_congr {u' : ℝ × ℝ → M}
     (h : EqOn u u' thricePuncturedSphereReal) (κ : ∀ q, OrbitCapClass a c (x q)) :
     hu.productClass κ = hu'.productClass κ :=
   pairOfPantsClass_congr _ _ _ κ _ _ _ h
+
+/-! ### The moduli space of a class -/
+
+section ClassSpace
+
+/-- The **moduli space of Floer pairs of pants of class `A`**: the continuous maps `S → M` which are
+Floer pairs of pants with contractible orbits `x_q`, and of class `A` relative to the cap classes
+`κ_q` of the orbits, with the topology of `C(S, M)`. -/
+def floerPairOfPantsClassSpace (σ : SmoothTwoForm I M) (K : ℂ → M → ℂ →L[ℝ] ℝ)
+    (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
+    (κ : ∀ q, OrbitCapClass a c (x q)) (A : SphericalPeriodGroup a c) :
+    Set C(thricePuncturedSphereReal, M) :=
+  {f | ∃ (u : ℝ × ℝ → M)
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
+    hu.productClass κ = A ∧ ∀ z, f z = u z}
+
+variable {κ : ∀ q, OrbitCapClass a c (x q)} {A : SphericalPeriodGroup a c}
+  {f : C(thricePuncturedSphereReal, M)}
+
+@[simp]
+theorem mem_floerPairOfPantsClassSpace : f ∈ floerPairOfPantsClassSpace σ K J κ A ↔
+    ∃ (u : ℝ × ℝ → M) (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
+      hu.productClass κ = A ∧ ∀ z, f z = u z :=
+  Iff.rfl
+
+/-- The restriction to `S` of a Floer pair of pants `u` lies in the moduli space of class `A`
+exactly when `u` has the class `A`. -/
+theorem mem_floerPairOfPantsClassSpace_iff_of_forall_apply_eq (h : ∀ z, f z = u z)
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) :
+    f ∈ floerPairOfPantsClassSpace σ K J κ A ↔ hu.productClass κ = A :=
+  ⟨fun ⟨_, hv, hvA, hfv⟩ ↦ (hu.productClass_congr hv (fun z hz ↦
+    (h ⟨z, hz⟩).symm.trans (hfv ⟨z, hz⟩)) κ).trans hvA, fun hA ↦ ⟨u, hu, hA, h⟩⟩
+
+variable (σ K J κ) in
+/-- The moduli spaces of different classes are disjoint. -/
+theorem pairwise_disjoint_floerPairOfPantsClassSpace :
+    Pairwise (Disjoint on floerPairOfPantsClassSpace σ K J κ) := fun _ _ hA ↦
+  disjoint_left.2 fun _ ⟨_, hu, huA, h⟩ hf ↦
+    hA (huA.symm.trans ((mem_floerPairOfPantsClassSpace_iff_of_forall_apply_eq h hu).1 hf))
+
+variable (σ K J κ) in
+/-- The moduli spaces of the different classes make up the moduli space of all Floer pairs of pants
+with the given orbits. -/
+theorem iUnion_floerPairOfPantsClassSpace : ⋃ A, floerPairOfPantsClassSpace σ K J κ A =
+    floerPairOfPantsSpace σ K J fun q t ↦ (x q).val (q.endSign * t) := by
+  ext f
+  simp only [mem_iUnion, mem_floerPairOfPantsClassSpace, mem_floerPairOfPantsSpace]
+  exact ⟨fun ⟨_, u, hu, _, h⟩ ↦ ⟨u, hu, h⟩, fun ⟨u, hu, h⟩ ↦ ⟨_, u, hu, rfl, h⟩⟩
+
+end ClassSpace
+
+/-! ### Recapping -/
 
 variable [PathConnectedSpace M]
 

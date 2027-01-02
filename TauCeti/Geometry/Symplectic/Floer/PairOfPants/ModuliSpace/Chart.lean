@@ -163,7 +163,7 @@ theorem exists_isFloerChart
   obtain ⟨r₀, hr₀, _, _, _, C, hC⟩ := hb
   obtain ⟨Φ, r, hΦ, h0⟩ :=
     exists_isFloerChart_of_forall_norm_iteratedFDeriv_le isWeight_cylindricalWeight
-      hσ.isNondegenerate hK hJ hχs hχJ.apply_I_smul ha₀ (fun z hz v ↦ (hχa z hz v).1)
+      hσ.isNondegenerate hK hJ hχs hχJ.apply_I_smul ha₀ hχa
       ⟨r₀, hr₀, C, fun z hz ↦ ⟨(hC z hz).1, (hC z hz).2.2⟩⟩
   refine ⟨Φ, r, hΦ, fun cov _ htor p _ hp hpt ↦ ?_⟩
   have h := hu.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index
