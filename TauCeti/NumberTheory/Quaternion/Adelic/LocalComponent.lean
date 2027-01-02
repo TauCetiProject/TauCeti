@@ -33,14 +33,16 @@ compact, and `π` splits at every place: as a representation of `D(𝔸)ˣ = D^{
 external tensor product of two irreducible unitary representations. The second factor is the local
 component of `π` at `v`.
 
-For every quaternion algebra `D`, any two irreducible unitary representations of `D_vˣ` that occur in
-the same irreducible unitary representation of `D(𝔸)ˣ` are unitarily equivalent. So the local
+For every quaternion algebra `D`, any two irreducible unitary representations of `D_vˣ` that occur
+in the same irreducible unitary representation of `D(𝔸)ˣ` are unitarily equivalent. So the local
 component is unique.
 
 At a finite place `v` where `D` is split, strong approximation restricts the local component: if it
-is finite-dimensional then `π` itself is one-dimensional, hence of the form `χ ∘ Nrd` for a Hecke
-character `χ` with `χ² = ω`. In other words, the local components of a constituent that is not
-one-dimensional are infinite-dimensional at all finite places where `D` is split.
+is finite-dimensional then `π` itself is one-dimensional. In other words, the local components of a
+constituent that is not one-dimensional are infinite-dimensional at all finite places where `D` is
+split. If the measure `ρ` is finite, then the one-dimensional constituents are of the form `χ ∘ Nrd`
+for a Hecke character `χ` with `χ² = ω`. This applies to every division algebra `D`, since the
+quotient is then compact.
 
 ## Main results
 
@@ -55,7 +57,7 @@ one-dimensional are infinite-dimensional at all finite places where `D` is split
 * `TauCeti.QuaternionAlgebra.finrank_eq_one_of_finiteDimensional_restrict_finitePlaceEmbedding`: a
   constituent with a finite-dimensional component at a split finite place is one-dimensional.
 * `TauCeti.QuaternionAlgebra.existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one`: the
-  one-dimensional constituents are the characters `χ ∘ Nrd` with `χ² = ω`.
+  one-dimensional constituents are the characters `χ ∘ Nrd` with `χ² = ω`, if `ρ` is finite.
 
 ## References
 
@@ -205,9 +207,9 @@ theorem finrank_eq_one_of_forall_apply_finitePlaceEmbedding_eq_self (hv : ¬IsRa
 /-- **Constituents with a finite-dimensional component at a split place.** Let `v` be a finite place
 of `F` that is unramified in `D`, and let `π` be an irreducible unitary representation of `D(𝔸)ˣ`
 that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`. If a finite-dimensional representation of `D_vˣ` has a
-nonzero intertwining map to the restriction of `π`, then `π` is one-dimensional. By
-`existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one`, it is then `χ ∘ Nrd` for a Hecke
-character `χ`. -/
+nonzero intertwining map to the restriction of `π`, then `π` is one-dimensional. If `ρ` is finite,
+it is then `χ ∘ Nrd` for a Hecke character `χ`, by
+`existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one`. -/
 theorem finrank_eq_one_of_finiteDimensional_restrict_finitePlaceEmbedding (hv : ¬IsRamifiedAt a b v)
     (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
     {T : π →ⁱL EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
@@ -264,7 +266,7 @@ private theorem range_eq_span_heckeCharacter_iff [IsFiniteMeasure ρ]
   exact (hmem x).2 fun g ↦ h g x
 
 omit [CompleteSpace V] [IsFiniteMeasureOnCompacts ρ] in
-/-- **The one-dimensional constituents are the characters `χ ∘ Nrd`.** A one-dimensional
+/-- **The one-dimensional constituents are the characters `χ ∘ Nrd`.** Let `ρ` be finite. A one-dimensional
 representation `π` of `D(𝔸)ˣ` that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` acts through `χ ∘ Nrd` for a
 unique Hecke character `χ` of `F` with `χ² = ω`. -/
 theorem existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one [IsFiniteMeasure ρ]

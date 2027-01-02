@@ -37,8 +37,8 @@ As `N` is normal, `F` is invariant under right translation by `N`.
 
 ## Main results
 
-* `TauCeti.IsEquivariantL2.rightTranslation_eq_self_iff`: an element `y` of `G` fixes the class of a
-  continuous function `F` exactly if `F (x * y) = F x` for all `x`.
+* `TauCeti.IsEquivariantL2.rightTranslation_eq_self_iff`: if `ρ` is not zero, an element `y`
+  of `G` fixes the class of a continuous function `F` exactly if `F (x * y) = F x` for all `x`.
 * `TauCeti.EquivariantL2.invariants_rightTranslation_restrict_le`: a vector fixed by `S` is fixed by
   `N`.
 
@@ -61,8 +61,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   [IsFiniteMeasureOnCompacts ρ]
   [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] {E : Type*} [NormedAddCommGroup E]
 
-/-- An element `y` of `G` fixes the class of a continuous function `F` in `L²(H \ G, ω; ρ)` exactly
-if `F (x * y) = F x` for all `x`. -/
+/-- If `ρ` is not zero, an element `y` of `G` fixes the class of a continuous function `F` in
+`L²(H \ G, ω; ρ)` exactly if `F (x * y) = F x` for all `x`. -/
 theorem _root_.TauCeti.IsEquivariantL2.rightTranslation_eq_self_iff {𝕜 : Type*} [RCLike 𝕜]
     [InnerProductSpace 𝕜 E] {ω : H →* unitary 𝕜} [NeZero ρ] {F : G → E}
     (hF : IsEquivariantL2 ω ρ F) (hc : Continuous F) {y : G} :
