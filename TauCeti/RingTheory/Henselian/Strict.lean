@@ -49,7 +49,8 @@ local algebra `S[X]/(g)` attached to a monic lift `g` of an irreducible separabl
 Tag 04GG).
 
 For `n` invertible in a strictly henselian local ring, every unit is an `n`-th power, and the ring
-contains a primitive `n`-th root of unity.
+contains a primitive `n`-th root of unity. For `n` in the maximal ideal and a unit `b`, the equation
+`a xⁿ + b x + c = 0` has a solution.
 
 The second half of the file establishes permanence properties (Stacks, Tag 04GH):
 * separably closed fields are strictly henselian (`TauCeti.Field.isSepClosed_residueField` together
@@ -84,6 +85,8 @@ The second half of the file establishes permanence properties (Stacks, Tag 04GH)
 * `TauCeti.IsStrictlyHenselianLocalRing.exists_pow_eq`,
   `TauCeti.IsStrictlyHenselianLocalRing.hasEnoughRootsOfUnity`: for `n` invertible, units are
   `n`-th powers, and there is a primitive `n`-th root of unity.
+* `TauCeti.IsStrictlyHenselianLocalRing.exists_root_C_mul_X_pow_add_C_mul_X_add_C`: for `n` in the
+  maximal ideal and a unit `b`, the polynomial `a Xⁿ + b X + c` has a root.
 * `RingHom.isStrictlyHenselianLocalRing_of_surjective`,
   `Ideal.isStrictlyHenselianLocalRing_quotient`,
   `TauCeti.IsStrictlyHenselianLocalRing.of_isIntegral`: permanence under quotients and integral
@@ -155,6 +158,32 @@ theorem exists_pow_eq {R : Type*} [CommRing R] [IsStrictlyHenselianLocalRing R] 
   have hx₀ : IsUnit x₀ :=
     (isUnit_map_iff (residue R) _).1 ((isUnit_pow_iff hn0).1 (hy ▸ hu.map _))
   exact (HenselianLocalRing.exists_pow_eq_of_residue_pow_eq hn hx₀ hy).imp fun _ h ↦ h.1
+
+/-- **Roots of `a xⁿ + b x + c`** in a strictly henselian local ring, where `b` is a unit and
+`n` lies in the maximal ideal: modulo the maximal ideal the polynomial is separable, and its roots
+there lift. For a separably closed field this is
+`IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C`. -/
+theorem exists_root_C_mul_X_pow_add_C_mul_X_add_C {R : Type*} [CommRing R]
+    [IsStrictlyHenselianLocalRing R] {n : ℕ} (a b c : R) (hn : (n : R) ∈ maximalIdeal R)
+    (hb : IsUnit b) : ∃ x : R, a * x ^ n + b * x + c = 0 := by
+  obtain rfl | hn₀ := eq_or_ne n 0
+  · obtain ⟨b, rfl⟩ := hb
+    exact ⟨-(b⁻¹ * (a + c)), by rw [mul_neg, Units.mul_inv_cancel_left]; ring⟩
+  have hn' : n ≠ 1 := by
+    rintro rfl
+    exact (mem_maximalIdeal _).mp hn (by simp)
+  have := isSepClosed_residueField (S := R)
+  obtain ⟨y, hy⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C (residue R a)
+    (residue R b) (residue R c) (by rwa [← map_natCast (residue R), residue_eq_zero_iff])
+    (by omega) (hb.map (residue R)).ne_zero
+  obtain ⟨x₀, rfl⟩ := residue_surjective y
+  have hder : IsUnit ((derivative (C a * X ^ n + C b * X + C c)).eval x₀) := by
+    refine (isUnit_map_iff (residue R) _).mp ?_
+    have hn₀ : (n : ResidueField R) = 0 := by rwa [← map_natCast (residue R), residue_eq_zero_iff]
+    simpa [derivative_X_pow, hn₀] using hb.map (residue R)
+  obtain ⟨x, hx, -⟩ := HenselianLocalRing.exists_isRoot (f := C a * X ^ n + C b * X + C c)
+    (a₀ := x₀) (by rw [← residue_eq_zero_iff]; simpa using hy) hder
+  exact ⟨x, by simpa using hx⟩
 
 /-- **A strictly henselian local ring contains the roots of unity of invertible order**: they lift
 uniquely from the separably closed residue field. -/

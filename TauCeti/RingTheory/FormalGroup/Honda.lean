@@ -23,10 +23,13 @@ at `Pi.single h 1`. Over a `ℚ`-algebra `K`, its logarithm (`TauCeti.hondaLog p
 Over any commutative ring `R`, `[p]_(H_h)(X) ≡ X^(p^h) (mod p R⟦X⟧)`. In characteristic `p`,
 `[p^k]_(H_h)(X) = X^(p^(k h))`, `X^(p^k)` defines the `k`-th iterated Frobenius endomorphism
 `TauCeti.hondaIterateFrobeniusEnd p h R k` (whose `h`-th iterate is `[p^k]`, and in particular
-`TauCeti.hondaFrobeniusEnd p h R` satisfies `S^h = [p]`), and over a field of characteristic `p`,
-`H_h` has height `h`, realizing every positive height (`FormalGroup.exists_height_eq`) and
-classifying height-`h` commutative formal group laws over separably closed fields
-(`FormalGroup.nonempty_formalGroupIso_hondaFormalGroup_iff`).
+`TauCeti.hondaFrobeniusEnd p h R` satisfies `S^h = [p]`), and `H_h` has exact height `h`
+(`TauCeti.hasExactHeight_hondaFormalGroup`). So over a field of characteristic `p` every positive
+height is realized (`FormalGroup.exists_height_eq`), and over a strictly henselian local ring of
+characteristic `p`, for instance a separably closed field, the commutative formal group laws of
+exact height `h` are those isomorphic to `H_h`
+(`FormalGroup.nonempty_formalGroupIso_hondaFormalGroup_iff_hasExactHeight`,
+`FormalGroup.nonempty_formalGroupIso_hondaFormalGroup_iff`).
 
 ## Main definitions and results
 
@@ -36,7 +39,9 @@ classifying height-`h` commutative formal group laws over separably closed field
   `TauCeti.nsmulSeries_pow_hondaFormalGroup_of_charP`
 * `TauCeti.hondaIterateFrobeniusEnd`, `TauCeti.hondaFrobeniusEnd`,
   `TauCeti.hondaIterateFrobeniusEnd_self`
-* `TauCeti.height_hondaFormalGroup`, `FormalGroup.exists_height_eq`,
+* `TauCeti.hasExactHeight_hondaFormalGroup`, `TauCeti.height_hondaFormalGroup`,
+  `FormalGroup.exists_height_eq`,
+  `FormalGroup.nonempty_formalGroupIso_hondaFormalGroup_iff_hasExactHeight`,
   `FormalGroup.nonempty_formalGroupIso_hondaFormalGroup_iff`
 
 ## References
@@ -331,13 +336,21 @@ theorem heightIdeal_hondaFormalGroup_of_lt {n : ℕ} (hhn : (h : ℕ) < n) :
     Ideal.eq_top_iff_one]
   exact Ideal.mem_sup_right (Ideal.subset_span ⟨h, hhn, by simp⟩)
 
+/-- **Exact height of Honda's formal group law.** Over any commutative ring `R` of characteristic
+`p`, `hondaFormalGroup p h R` has exact height `h`. -/
+theorem hasExactHeight_hondaFormalGroup [CharP R p] :
+    (hondaFormalGroup p h R).HasExactHeight p h where
+  heightIdeal_eq_bot := by
+    rw [heightIdeal_hondaFormalGroup_of_le p h h.pos le_rfl, CharP.cast_eq_zero,
+      Ideal.span_singleton_eq_bot]
+  heightIdeal_succ_eq_top := heightIdeal_hondaFormalGroup_of_lt p h (Nat.lt_succ_self _)
+
 /-- **Height of Honda's formal group law.** Over any field `K` of characteristic `p`,
 `hondaFormalGroup p h K` has height `h`. -/
 @[simp]
 theorem height_hondaFormalGroup {K : Type*} [Field K] [CharP K p] :
-    (hondaFormalGroup p h K).height p = (h : ℕ) := by
-  rw [hondaFormalGroup_def, height_hazewinkelIntegralFormalGroup_eq_natCast_iff]
-  exact ⟨fun i hi ↦ Pi.single_eq_of_ne hi.ne _, by simp⟩
+    (hondaFormalGroup p h K).height p = (h : ℕ) :=
+  (FormalGroup.hasExactHeight_iff_height_eq hp.out.ne_one).mp (hasExactHeight_hondaFormalGroup p h)
 
 end FormalGroup
 
@@ -358,6 +371,18 @@ theorem exists_height_eq {K : Type*} [Field K] (p : ℕ) [Fact p.Prime] [CharP K
     exact ⟨TauCeti.hondaFormalGroup p (m - 1).succPNat K, inferInstance,
       by rw [TauCeti.height_hondaFormalGroup, Nat.succPNat_coe]; congr; omega⟩
 
+/-- **Classification by Honda's formal group laws over strictly henselian local rings.** Over a
+strictly henselian local ring `R` of prime characteristic `p`, a commutative formal group law `F`
+has exact height `h : ℕ+` if and only if `F` is isomorphic to `TauCeti.hondaFormalGroup p h R`. -/
+theorem nonempty_formalGroupIso_hondaFormalGroup_iff_hasExactHeight {R : Type*} [CommRing R]
+    [TauCeti.IsStrictlyHenselianLocalRing R] {p : ℕ} [hp : Fact p.Prime] [CharP R p]
+    (F : FormalGroup R) [F.IsComm] (h : ℕ+) :
+    Nonempty (TauCeti.FormalGroupIso F (TauCeti.hondaFormalGroup p h R)) ↔
+      F.HasExactHeight p h :=
+  ⟨fun ⟨e⟩ ↦ e.hasExactHeight_iff.mpr (TauCeti.hasExactHeight_hondaFormalGroup p h),
+    fun hF ↦ (hF.nonempty_formalGroupIso_iff hp.out h.ne_zero).mpr
+      (TauCeti.hasExactHeight_hondaFormalGroup p h)⟩
+
 /-- **Classification by Honda's formal group laws.** Over a separably closed field `K` of prime
 characteristic `p`, a commutative formal group law `F` has finite height `h : ℕ+` if and only if
 `F` is isomorphic to `TauCeti.hondaFormalGroup p h K`. -/
@@ -365,6 +390,7 @@ theorem nonempty_formalGroupIso_hondaFormalGroup_iff {K : Type*} [Field K] [IsSe
     {p : ℕ} [Fact p.Prime] [CharP K p] (F : FormalGroup K) [F.IsComm] (h : ℕ+) :
     Nonempty (TauCeti.FormalGroupIso F (TauCeti.hondaFormalGroup p h K)) ↔
       F.height p = (h : ℕ) := by
-  rw [← height_eq_height_iff_nonempty_formalGroupIso (p := p), TauCeti.height_hondaFormalGroup]
+  rw [nonempty_formalGroupIso_hondaFormalGroup_iff_hasExactHeight,
+    hasExactHeight_iff_height_eq (Nat.Prime.ne_one Fact.out)]
 
 end FormalGroup
