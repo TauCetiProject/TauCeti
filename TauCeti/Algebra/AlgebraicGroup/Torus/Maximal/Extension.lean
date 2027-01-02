@@ -94,7 +94,7 @@ theorem isMaximalTorus_baseChange_map_iff (L : Type u) [Field L] [Algebra k L]
   exact isMaximalTorus_map_iff
     (H := FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
     (K := FiniteTypeCommHopfAlgCat.baseChange (K := L) K)
-    (f := ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (K := L) f.hom)) h.faithfullyFlat
+    (f := FiniteTypeCommHopfAlgCat.baseChangeMap (K := L) f) h.faithfullyFlat
     ((hker.baseChange L).quotient_kernelHopfIdeal
       (G := FiniteTypeCommHopfAlgCat.baseChange (K := L) K)
       (N := FiniteTypeCommHopfAlgCat.baseChange (K := L)

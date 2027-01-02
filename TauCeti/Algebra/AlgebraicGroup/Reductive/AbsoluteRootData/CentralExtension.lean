@@ -105,8 +105,8 @@ torus of `D`. -/
 private theorem split_of_map_eq : splitTorusCommHopfAlgProperty D.splittingField
     (FiniteTypeCommHopfAlgCat.baseChange (K := D.splittingField)
       (FiniteTypeCommHopfAlgCat.quotient H J)) :=
-  D.split.of_injective (ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (K := D.splittingField)
-      (CommHopfAlgCat.quotientMap J D.torus f.hom hJ.le)))
+  D.split.of_injective (FiniteTypeCommHopfAlgCat.baseChangeMap (K := D.splittingField)
+      (ObjectProperty.homMk (CommHopfAlgCat.quotientMap J D.torus f.hom hJ.le)))
     (CommHopfAlgCat.baseChangeMap_injective _
       (CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf hJ).faithfullyFlat.injective)
 

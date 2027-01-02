@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Subgroup
 public import Mathlib.CategoryTheory.EpiMono
 
 /-!
@@ -50,7 +51,7 @@ variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} (P : BorelPair H)
 /-- The chosen torus as an object of the category of tori. Keeping it as a definition
 lets instance search recover the torus from its geometric cocharacter lattice. -/
 @[expose] def torusObj : TorusCommHopfAlgCat k :=
-  ⟨FiniteTypeCommHopfAlgCat.quotient H P.torus, P.isMaximalTorus.torus⟩
+  .ofHopfIdeal P.isMaximalTorus.torus
 
 /-- A retraction from the Borel to its torus, in the contravariant description. -/
 abbrev TorusProjection :=
@@ -75,7 +76,7 @@ theorem torusProjection_torusInclusion (p : P.TorusProjection)
     (t : WithConv (P.torusObj.obj →ₐ[k] A)) :
     P.torusProjection A p (P.torusInclusion A t) = t := by
   unfold torusProjection torusInclusion
-  unfold torusObj at t ⊢
+  unfold torusObj TorusCommHopfAlgCat.ofHopfIdeal at t ⊢
   rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
     p.id, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
 
