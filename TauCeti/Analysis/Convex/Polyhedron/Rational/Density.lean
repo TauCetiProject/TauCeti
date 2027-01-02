@@ -75,8 +75,9 @@ theorem closure_inter_nsmulSaturation [AddCommGroup V] [Module ℝ V] [Topologic
   have hxf : f (x, 1) = x := by simp [f]
   rw [← hxf]
   have hxU : (x, (1 : ℝ)) ∈ U := by simp [U]
-  refine closure_mono ?_ (mem_closure_image hf (hU.inter_closure ⟨hxU, hxD⟩))
-  rintro _ ⟨⟨y, t⟩, ⟨ht, hyC, hyD⟩, rfl⟩
+  refine hf.continuousWithinAt.mem_closure (s := U ∩ (C ∩ D))
+    (hU.inter_closure ⟨hxU, hxD⟩) ?_
+  rintro ⟨y, t⟩ ⟨ht, hyC, hyD⟩
   exact ⟨(hc.mem_homogenization_pos_iff hs ht).1 hyC, inv_height_smul_mem_nsmulSaturation ht hyD⟩
 
 /-- Rational points in the relative interior of a rational polyhedron are dense in the

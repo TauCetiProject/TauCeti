@@ -8,16 +8,19 @@ module
 public import Mathlib.Analysis.Convex.Cone.Closure
 public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Algebra.Algebra.Rat
-import Mathlib.Topology.Instances.Rat
+import TauCeti.Basic.NNReal.NNRat
+import TauCeti.Topology.Instances.NNRat
 
 /-!
 # Rational and real cone hulls
 
-In a real topological vector space, taking a cone hull over the nonnegative rationals or the
-nonnegative reals gives the same topological closure.
+In a real topological vector space, the real cone hull is contained in the closure of the
+rational cone hull.
 -/
 
 public section
+
+open scoped NNReal
 
 namespace Set
 
@@ -29,6 +32,7 @@ variable {V : Type*} [AddCommMonoid V] [Module ℝ V] [Module ℚ V]
 theorem pointedConeHull_real_subset_closure_pointedConeHull_rat [TopologicalSpace V]
     [ContinuousAdd V] [ContinuousSMul ℝ V] (s : Set V) :
     (hull ℝ s : Set V) ⊆ closure (hull ℚ s : Set V) := by
+  let : Module NNRat V := inferInstanceAs (Module (Nonneg ℚ) V)
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
   let : ContinuousConstSMul ℚ V := ⟨fun q => by
     simpa only [← Rat.cast_smul_eq_qsmul ℝ] using
@@ -41,29 +45,18 @@ theorem pointedConeHull_real_subset_closure_pointedConeHull_rat [TopologicalSpac
       zero_mem' := K.zero_mem
       add_mem' := fun hx hy => K.add_mem hx hy
       smul_mem' := fun r x hx => by
+        have hc : Continuous (fun t : ℝ≥0 => (t : ℝ) • x) :=
+          Nonneg.continuous_val.smul continuous_const
+        have hm : MapsTo (fun t : ℝ≥0 => (t : ℝ) • x)
+            (range ((↑) : ℚ≥0 → ℝ≥0)) (K : Set V) := by
+          rintro _ ⟨q, rfl⟩
+          change ((q : ℝ≥0) : ℝ) • x ∈ (K : Set V)
+          rw [NNReal.coe_nnratCast, NNRat.cast_smul_eq_nnqsmul ℝ]
+          exact K.smul_mem q.coe_nonneg hx
         rw [← Nonneg.coe_smul]
-        rcases eq_or_lt_of_le r.val_nonneg with hr | hr
-        · rw [← hr, zero_smul]
-          exact K.zero_mem
-        have hclose : (r : ℝ) ∈ closure (Ioi 0 ∩ range ((↑) : ℚ → ℝ)) :=
-          Rat.isDenseEmbedding_coe_real.dense.open_subset_closure_inter isOpen_Ioi hr
-        have hc : Continuous (fun t : ℝ => t • x) := continuous_id.smul continuous_const
-        refine closure_minimal (s := (fun t : ℝ => t • x) '' _) ?_ hK
-          (mem_closure_image hc.continuousAt hclose)
-        rintro _ ⟨_, ⟨hq, ⟨q, rfl⟩⟩, rfl⟩
-        simpa only [Rat.cast_smul_eq_qsmul ℝ, SetLike.mem_coe] using
-          K.smul_mem (Rat.cast_nonneg.1 (le_of_lt hq)) hx }
+        exact hm.closure_left hc hK (NNRat.denseRange_cast_nnreal r) }
   have hL : hull ℝ s ≤ L := Submodule.span_le.2 fun _ hx =>
     subset_closure (subset_hull hx)
   exact hL
-
-/-- Rational conical combinations are real conical combinations. -/
-theorem pointedConeHull_rat_subset_pointedConeHull_real (s : Set V) :
-    (hull ℚ s : Set V) ⊆ (hull ℝ s : Set V) := by
-  let : Module NNRat V := inferInstanceAs (Module (Nonneg ℚ) V)
-  let : IsScalarTower NNRat (Nonneg ℝ) V := ⟨fun q r x => by
-    simpa only [← Nonneg.coe_smul (R := ℝ), Nonneg.coe_nnqsmul] using
-      (smul_assoc q (r : ℝ) x)⟩
-  exact Submodule.span_subset_span NNRat (Nonneg ℝ) s
 
 end Set

@@ -32,9 +32,12 @@ a positive natural multiple in the lattice. -/
 theorem IsLatticeRational.subset_closure_inter_nsmulSaturation (hC : IsLatticeRational i C) :
     (C : Set V) ⊆ closure ((C : Set V) ∩ (AddMonoidHom.mrange i).nsmulSaturation) := by
   let : Module ℚ V := Module.restrictScalars ℚ ℝ V
+  let : Module NNRat V := inferInstanceAs (Module (Nonneg ℚ) V)
+  let : IsScalarTower NNRat (Nonneg ℝ) V := IsScalarTower.nnrat (R := Nonneg ℝ) (M := V)
   obtain ⟨s, rfl⟩ := isLatticeRational_iff.1 hC
-  refine (Set.pointedConeHull_real_subset_closure_pointedConeHull_rat _).trans
-    (closure_mono fun x hx => ⟨Set.pointedConeHull_rat_subset_pointedConeHull_real _ hx, ?_⟩)
+  refine (Set.pointedConeHull_real_subset_closure_pointedConeHull_rat _).trans (closure_mono ?_)
+  intro x hx
+  refine ⟨Submodule.span_subset_span NNRat (Nonneg ℝ) (i '' (s : Set N)) hx, ?_⟩
   apply (PointedCone.mem_hull_rat_iff_mem_nsmulSaturation _).1
   have hsub : i '' (s : Set N) ⊆ (AddMonoidHom.mrange i : Set V) := by
     rintro _ ⟨a, _, rfl⟩
