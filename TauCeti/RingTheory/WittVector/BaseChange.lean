@@ -574,7 +574,8 @@ private theorem rTensor_injective_of_eq_map_of_isReduced {k : Type*} [Field k] [
     [Algebra k T]
     (hS : (p : S) = 0) (hf : Function.Injective f)
     {g : WittVector p S →ₗ[WittVector p k] WittVector p T} (hg : ∀ x, g x = map f x) (Q : Type*)
-    [AddCommGroup Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+    [AddCommMonoid Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+  let : AddCommGroup Q := Module.addCommMonoidToAddCommGroup (WittVector p k)
   rcases subsingleton_or_nontrivial S with _ | _
   · have : Subsingleton (WittVector p S ⊗[WittVector p k] Q) :=
       Module.subsingleton (WittVector p S) _
@@ -626,7 +627,7 @@ Let `f : S → T` be an injective map of algebras over a field `k`, with `S` per
 theorem rTensor_injective_of_eq_map {k : Type*} [Field k] [Algebra k S] [Algebra k T]
     (hS : (p : S) = 0) (hf : Function.Injective f)
     {g : WittVector p S →ₗ[WittVector p k] WittVector p T} (hg : ∀ x, g x = map f x) (Q : Type*)
-    [AddCommGroup Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+    [AddCommMonoid Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
   -- The map from `S` to the reduced quotient of `T` is still injective, because `S` is reduced.
   let π : T →+* T ⧸ nilradical T := Ideal.Quotient.mk _
   have : IsReduced (T ⧸ nilradical T) :=

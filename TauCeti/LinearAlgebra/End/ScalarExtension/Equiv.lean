@@ -7,19 +7,22 @@ module
 
 public import TauCeti.Algebra.Module.Equiv.AutCongr
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Conjugation and change of value algebra for automorphisms of a scalar extension
 
-Let `M` be a module over a commutative semiring `R` and `φ : A →ₐ[R] B` a homomorphism of
-commutative `R`-algebras, with the induced map `φ_M : A ⊗[R] M → B ⊗[R] M`. A `B`-linear
-automorphism `g'` of `B ⊗[R] M` *extends* an `A`-linear automorphism `g` of `A ⊗[R] M` when
-`g' ∘ φ_M = φ_M ∘ g`. The extension is unique, since `M` spans `B ⊗[R] M` over `B`
-(`LinearEquiv.eq_of_forall_apply_rTensor`). This file
-shows that extension is compatible with conjugation by the scalar extension of an equivalence of
-modules `M ≃ N`, and with the canonical equivalences `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` for `K`-algebras
-`A`. These facts identify functors of points given by automorphisms of scalar extensions.
+Let `M` be a module over a commutative semiring `R` and `φ : A →ₗ[R] B` a linear map of
+`R`-algebras, with the induced map `φ_M : A ⊗[R] M → B ⊗[R] M`. A `B`-linear automorphism `g'` of
+`B ⊗[R] M` *extends* an `A`-linear automorphism `g` of `A ⊗[R] M` when `g' ∘ φ_M = φ_M ∘ g`. If `φ`
+is a homomorphism of algebras, the extension is unique, since `M` spans `B ⊗[R] M` over `B`
+(`LinearEquiv.eq_of_forall_apply_rTensor`).
+
+This file shows that extension is compatible with conjugation by the scalar extension of an
+equivalence of modules `M ≃ N`, and with the canonical equivalences
+`A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` for `K`-algebras `A`. For homomorphisms `φ` of commutative algebras,
+these facts identify functors of points given by automorphisms of scalar extensions.
 
 ## Main results
 
@@ -33,47 +36,41 @@ open TensorProduct
 
 namespace LinearEquiv
 
-variable {R A B M N : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B] [AddCommMonoid M]
-  [Module R M] [AddCommMonoid N] [Module R N]
-
-variable [CommSemiring A] [Algebra R A]
+variable {R A B M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+  [Semiring B] [Algebra R B] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
 /-- **Extension commutes with conjugation by an equivalence of modules**: if `g'` extends `g` along
-`φ : A →ₐ[R] B`, then the conjugate of `g'` by the extension of `e : M ≃ N` to `B` extends the
+`φ : A →ₗ[R] B`, then the conjugate of `g'` by the extension of `e : M ≃ N` to `B` extends the
 conjugate of `g` by the extension of `e` to `A`. -/
-theorem autCongr_baseChange_apply_rTensor (e : M ≃ₗ[R] N) {φ : A →ₐ[R] B}
+theorem autCongr_baseChange_apply_rTensor (e : M ≃ₗ[R] N) {φ : A →ₗ[R] B}
     {g : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] M)} {g' : (B ⊗[R] M) ≃ₗ[B] (B ⊗[R] M)}
-    (h : ∀ x, g' (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (g x)) (y : A ⊗[R] N) :
-    autCongr (e.baseChange R B M N) g' (φ.toLinearMap.rTensor N y) =
-      φ.toLinearMap.rTensor N (autCongr (e.baseChange R A M N) g y) := by
-  have he (z : A ⊗[R] M) : e.baseChange R B M N (φ.toLinearMap.rTensor M z) =
-      φ.toLinearMap.rTensor N (e.baseChange R A M N z) := by
-    simpa only [← LinearEquiv.coe_baseChange, LinearEquiv.coe_toLinearMap] using
-      (LinearMap.rTensor_baseChange φ z e.toLinearMap).symm
+    (h : ∀ x, g' (φ.rTensor M x) = φ.rTensor M (g x)) (y : A ⊗[R] N) :
+    autCongr (e.baseChange R B M N) g' (φ.rTensor N y) =
+      φ.rTensor N (autCongr (e.baseChange R A M N) g y) := by
+  have he (z : A ⊗[R] M) : e.baseChange R B M N (φ.rTensor M z) =
+      φ.rTensor N (e.baseChange R A M N z) :=
+    LinearMap.lTensor_rTensor_comm φ e.toLinearMap z
   obtain ⟨x, rfl⟩ := (e.baseChange R A M N).surjective y
   rw [← he, autCongr_apply_apply, autCongr_apply_apply, symm_apply_apply, symm_apply_apply, h, he]
 
-/-- **Extension commutes with scalar extension in two steps**: for a homomorphism `φ : A →ₐ[K] B` of
-`K`-algebras, if `g'` on `B ⊗[R] M` extends `g` on `A ⊗[R] M`, then the automorphism of
-`B ⊗[K] (K ⊗[R] M)` corresponding to `g'` extends that of `A ⊗[K] (K ⊗[R] M)` corresponding to
-`g`. -/
+/-- **Extension commutes with scalar extension in two steps**: for a `K`-linear map
+`φ : A →ₗ[K] B` of `K`-algebras, if `g'` on `B ⊗[R] M` extends `g` on `A ⊗[R] M`, then the
+automorphism of `B ⊗[K] (K ⊗[R] M)` corresponding to `g'` extends that of `A ⊗[K] (K ⊗[R] M)`
+corresponding to `g`. -/
 theorem autCongr_cancelBaseChange_symm_apply_rTensor {K : Type*} [CommSemiring K] [Algebra R K]
-    [Algebra K A] [IsScalarTower R K A] [Algebra K B] [IsScalarTower R K B] {φ : A →ₐ[K] B}
+    [Algebra K A] [IsScalarTower R K A] [Algebra K B] [IsScalarTower R K B] {φ : A →ₗ[K] B}
     {g : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] M)} {g' : (B ⊗[R] M) ≃ₗ[B] (B ⊗[R] M)}
-    (h : ∀ x, g' ((φ.restrictScalars R).toLinearMap.rTensor M x) =
-      (φ.restrictScalars R).toLinearMap.rTensor M (g x)) (y : A ⊗[K] (K ⊗[R] M)) :
-    autCongr (AlgebraTensorModule.cancelBaseChange R K B B M).symm g'
-        (φ.toLinearMap.rTensor (K ⊗[R] M) y) =
-      φ.toLinearMap.rTensor (K ⊗[R] M)
+    (h : ∀ x, g' ((φ.restrictScalars R).rTensor M x) = (φ.restrictScalars R).rTensor M (g x))
+    (y : A ⊗[K] (K ⊗[R] M)) :
+    autCongr (AlgebraTensorModule.cancelBaseChange R K B B M).symm g' (φ.rTensor (K ⊗[R] M) y) =
+      φ.rTensor (K ⊗[R] M)
         (autCongr (AlgebraTensorModule.cancelBaseChange R K A A M).symm g y) := by
   have he (z : A ⊗[R] M) : (AlgebraTensorModule.cancelBaseChange R K B B M).symm
-      ((φ.restrictScalars R).toLinearMap.rTensor M z) =
-        φ.toLinearMap.rTensor (K ⊗[R] M)
-          ((AlgebraTensorModule.cancelBaseChange R K A A M).symm z) := by
+      ((φ.restrictScalars R).rTensor M z) =
+        φ.rTensor (K ⊗[R] M) ((AlgebraTensorModule.cancelBaseChange R K A A M).symm z) := by
     obtain ⟨y, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R K A A M).surjective z
-    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply,
-      AlgHom.toLinearMap_restrictScalars]
-    exact (AlgebraTensorModule.cancelBaseChange_rTensor A B φ.toLinearMap y).symm
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply]
+    exact (AlgebraTensorModule.cancelBaseChange_rTensor A B φ y).symm
   obtain ⟨x, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R K A A M).symm.surjective y
   rw [← he, autCongr_apply_apply, autCongr_apply_apply, symm_apply_apply, symm_apply_apply, h, he]
 

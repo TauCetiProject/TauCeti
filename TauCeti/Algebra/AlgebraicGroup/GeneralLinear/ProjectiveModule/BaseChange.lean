@@ -92,8 +92,9 @@ theorem baseChangePointsMulEquiv_mapValue_rTensor {B : Type*} [CommRing B] [Alge
       φ.toLinearMap.rTensor (K ⊗[R] V) (baseChangePointsMulEquiv R V K A p x) := by
   rw [baseChangePointsMulEquiv_apply, baseChangePointsMulEquiv_apply,
     AlgHom.baseChangePointsMulEquiv_symm_mapValue]
-  exact LinearEquiv.autCongr_cancelBaseChange_symm_apply_rTensor
-    (pointsMulEquiv_mapValue_rTensor (φ.restrictScalars R) _) x
+  refine LinearEquiv.autCongr_cancelBaseChange_symm_apply_rTensor (fun y ↦ ?_) x
+  rw [← AlgHom.toLinearMap_restrictScalars]
+  exact pointsMulEquiv_mapValue_rTensor (φ.restrictScalars R) _ y
 
 /-- Points of `GL(K ⊗[R] V)` and of the base change of `GL(V)` with the same automorphism still have
 the same automorphism after changing the value algebra. -/

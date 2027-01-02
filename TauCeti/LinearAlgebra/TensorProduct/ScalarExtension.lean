@@ -164,12 +164,8 @@ tensoring the underlying `R`-linear map of `f` with `P`. -/
 theorem cancelBaseChangeLeft_lTensor (f : N →ₗ[B] N') (z : (B ⊗[R] P) ⊗[B] N) :
     cancelBaseChangeLeft R B P N' (f.lTensor (B ⊗[R] P) z) =
       (f.restrictScalars R).lTensor P (cancelBaseChangeLeft R B P N z) := by
-  induction z with
-  | tmul y n =>
-    induction y with
-    | tmul b p => simp
-    | add x y hx hy => simp_all [add_tmul]
-  | add x y hx hy => simp_all
+  simp [cancelBaseChangeLeft, ← LinearMap.rTensor_comm, ← LinearMap.lTensor_comm,
+    AlgebraTensorModule.cancelBaseChange_rTensor B B]
 
 section BothCancellations
 
@@ -515,10 +511,8 @@ theorem _root_.Module.Flat.isTorsionFree_tensorProduct {R K N M : Type*} [CommSe
     Module.IsTorsionFree K (N ⊗[R] M) where
   isSMulRegular c hc := by
     have : SMulCommClass K R N := .symm R K N
-    have h : ⇑((DistribSMul.toLinearMap R N c).rTensor M) = (c • ·) := funext fun x ↦ by
-      induction x using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, smul_add, hx, hy]
-      | tmul n m => simp [smul_tmul']
+    have h : ⇑((DistribSMul.toLinearMap R N c).rTensor M) = (c • ·) :=
+      funext (TauCeti.tensorProductMap_toLinearMap_eq_smul c)
     rw [IsSMulRegular, ← h]
     exact Module.Flat.rTensor_preserves_injective_linearMap _ hc.isSMulRegular
 

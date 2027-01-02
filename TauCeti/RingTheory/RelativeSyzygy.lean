@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!

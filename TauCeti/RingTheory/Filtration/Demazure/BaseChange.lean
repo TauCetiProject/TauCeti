@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.RingTheory.Ideal.Over
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Filtration.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 

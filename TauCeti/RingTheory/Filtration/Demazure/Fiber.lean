@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Filtration.Demazure.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Demazure filtrations with first step defined over an algebra

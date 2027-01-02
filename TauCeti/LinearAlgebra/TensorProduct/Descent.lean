@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.TensorProduct.Intersection
 import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Pulling back tensor products of subspaces
@@ -32,11 +31,11 @@ namespace Submodule
 
 section ContractionMembership
 
-variable {K L M N : Type*} [CommRing K] [CommSemiring L] [Algebra K L]
-  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] [Module.Projective K N]
+variable {K L M N : Type*} [CommSemiring K] [CommSemiring L] [Algebra K L]
+  [AddCommMonoid M] [Module K M] [AddCommMonoid N] [Module K N] [Module.Projective K N]
 
-/-- If every contraction of a scalar-extended tensor by an extended ground-field functional
-lies in `P`, the original tensor lies in the tensor product with the pullback of `P`. -/
+/-- If every contraction of a scalar-extended tensor by an extended functional lies in `P`, the
+original tensor lies in the tensor product with the pullback of `P`. -/
 theorem tensor_mem_range_comap_rTensor_of_forall_tensorComponent_mem
     (P : Submodule L (L ⊗[K] M)) (z : M ⊗[K] N)
     (hz : ∀ φ : Module.Dual K N,
@@ -53,8 +52,8 @@ end ContractionMembership
 
 section TensorMembership
 
-variable {K L M N : Type*} [Field K] [CommRing L] [Algebra K L]
-  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+variable {K L M N : Type*} [Field K] [CommSemiring L] [Algebra K L]
+  [AddCommMonoid M] [Module K M] [AddCommMonoid N] [Module K N]
 
 /-- If a tensor over `K` lies in `P ⊗ Q` after extending scalars to a commutative `K`-algebra `L`,
 it lies in the tensor product of the pullbacks of `P` and `Q`. Neither subspace is assumed to
@@ -66,6 +65,8 @@ theorem tensor_mem_range_comap_of_baseChange
     z ∈ LinearMap.range (TensorProduct.map
       ((P.restrictScalars K).comap (TensorProduct.mk K L M 1)).subtype
       ((Q.restrictScalars K).comap (TensorProduct.mk K L N 1)).subtype) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup K
+  let : AddCommGroup N := Module.addCommMonoidToAddCommGroup K
   let P₀ := (P.restrictScalars K).comap (TensorProduct.mk K L M 1)
   let Q₀ := (Q.restrictScalars K).comap (TensorProduct.mk K L N 1)
   rw [range_map_subtype_subtype _ _
