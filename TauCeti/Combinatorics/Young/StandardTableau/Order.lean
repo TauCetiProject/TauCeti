@@ -182,6 +182,17 @@ theorem apply_lt_apply_of_mem (T : StandardYoungTableau μ) {i₁ j₁ i₂ j₂
 theorem strictMono_toTableau (T : StandardYoungTableau μ) : StrictMono T.toTableau :=
   fun _ _ h => T.apply_lt_apply_of_le h.le.1 h.le.2 h.ne
 
+/-- The cell labelled `0` in a standard Young tableau is `(0, 0)`. -/
+@[simp]
+theorem coe_toTableau_symm_mk_zero (T : StandardYoungTableau μ) (h : 0 < μ.card) :
+    (T.toTableau.symm ⟨0, h⟩ : ℕ × ℕ) = (0, 0) := by
+  obtain ⟨c, hc⟩ := T.toTableau.surjective ⟨0, h⟩
+  rw [← hc, Equiv.symm_apply_apply]
+  have h₀ : (0, 0) ∈ μ := μ.up_left_mem (Nat.zero_le _) (Nat.zero_le _) c.property
+  have hmin : IsMin c := T.strictMono_toTableau.isMin_of_apply (hc ▸ fun _ _ => Nat.zero_le _)
+  exact congrArg Subtype.val <| hmin.eq_of_ge (b := ⟨(0, 0), h₀⟩) <|
+    Prod.mk_le_mk.mpr ⟨Nat.zero_le _, Nat.zero_le _⟩
+
 /-- The diagram of the cells labelled strictly below `i` in a standard Young tableau. -/
 def initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card) : YoungDiagram :=
   μ.strictSublevel T.toTableau T.strictMono_toTableau.monotone i

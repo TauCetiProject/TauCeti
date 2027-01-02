@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.SkewTableau.KnuthReadingWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Rows
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Descent
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Restrict
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Standardize
 public import TauCeti.Data.List.Standardize
 
@@ -26,6 +27,10 @@ A label `k` is a descent of `T` exactly when the word has `k + 1` before `k`
 If the inner diagram is empty, then the word is the Knuth reading word of the list of rows
 `TauCeti.StandardYoungTableau.toRows` of the corresponding standard Young tableau
 (`TauCeti.SkewStandardYoungTableau.knuthReadingWord_toSemistandard_botEquiv_symm`).
+
+The word of the restriction `TauCeti.SkewStandardYoungTableau.restrict` of `T` to the labels in an
+interval consists of the letters in this interval, lowered like the labels
+(`TauCeti.SkewStandardYoungTableau.knuthReadingWord_toSemistandard_restrict`).
 
 Reading commutes with standardization: the Knuth reading word of the standardization of a
 semistandard skew tableau is the standardization `List.stdWord` of its Knuth reading word
@@ -78,6 +83,20 @@ theorem knuthReadingWord_toSemistandard_perm_range (T : SkewStandardYoungTableau
 theorem nodup_knuthReadingWord_toSemistandard (T : SkewStandardYoungTableau inner outer) :
     T.toSemistandard.knuthReadingWord.Nodup :=
   T.knuthReadingWord_toSemistandard_perm_range.nodup_iff.mpr nodup_range
+
+/-- **The Knuth reading word of a restriction** to the labels in `[k, l)` consists of the letters of
+the Knuth reading word in this interval, lowered by `k`. -/
+@[simp]
+theorem knuthReadingWord_toSemistandard_restrict (T : SkewStandardYoungTableau inner outer)
+    {μ ν : YoungDiagram} {k l : ℕ} (hkl : k ≤ l) (hμ : T.initialDiagram k = μ)
+    (hν : T.initialDiagram l = ν) :
+    (T.restrict hkl hμ hν).toSemistandard.knuthReadingWord =
+      (T.toSemistandard.knuthReadingWord.filter (· ∈ Set.Ico k l)).map (· - k) := by
+  rw [← SkewSemistandardYoungTableau.knuthReadingWord_restrict _ hkl
+      (T.initialDiagram_def k ▸ hμ) (T.initialDiagram_def l ▸ hν),
+    SkewSemistandardYoungTableau.knuthReadingWord_eq_map_skewReadingCells,
+    SkewSemistandardYoungTableau.knuthReadingWord_eq_map_skewReadingCells, map_map]
+  exact map_congr_left fun c _ => T.toSemistandard_restrict_apply hkl hμ hν c.1 c.2
 
 /-- The Knuth reading word of a standard skew tableau is its own standardization. -/
 @[simp]
