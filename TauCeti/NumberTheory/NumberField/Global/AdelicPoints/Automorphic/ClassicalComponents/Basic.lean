@@ -20,8 +20,9 @@ arithmetic groups `Γ_i = G(K) ∩ t i U (t i)⁻¹`. This file compares the aut
 
 The comparison needs a finite class set and polynomial reduction
 (`TauCeti.HasPolynomialReduction`): every adelic point has a translate by `G(K)` over some `t i`
-whose height is bounded by a power of the height of the point. For `G = GL_n` both hold at every
-open level, see the file `GeneralLinear.lean` in this directory.
+whose height is bounded by a power of the height of the point. Both hold at every open level for
+`G = GL_n`, see the file `GeneralLinear.lean` in this directory, and for reductive groups over `ℚ`,
+see the file `Reductive.lean`.
 
 ## Main definitions
 

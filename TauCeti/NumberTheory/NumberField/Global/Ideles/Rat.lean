@@ -29,6 +29,8 @@ character `ψ` of `Ô^×` extends in exactly one way to a character of `𝔸^×`
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.unitsMap_ratRealComponent_twoInf`: the real component of the idele
+  `2_∞` is `2`.
 * `NumberField.IdeleGroup.exists_rat_mul_real_mul_integralUnits_eq`: `𝔸^× = ℚ^× · ℝ_{>0} · Ô^×`.
 * `NumberField.IdeleGroup.eq_ratCharacter`: uniqueness of the extension.
 * `NumberField.IdeleGroup.ratCharacter_real_neg_one`: its value at `-1 ∈ ℝ^×` is its value at the
@@ -101,6 +103,17 @@ theorem ratEquiv_symm_neg_one_one :
   exact Prod.ext (Units.ext (by simp)) (Units.ext (by simp [unitEmbedding_apply]))
 
 end Components
+
+/-- The real component of the idele `2_∞` of `ℚ` is `2`. Powers simplify using `map_zpow`. -/
+@[simp]
+theorem _root_.TauCeti.GlobalNumberFields.unitsMap_ratRealComponent_twoInf :
+    Units.map (AdeleRing.ratRealComponent (R := 𝓞 ℚ) : AdeleRing (𝓞 ℚ) ℚ →* ℝ)
+      (TauCeti.GlobalNumberFields.twoInf ℚ) = Units.mk0 2 two_ne_zero := by
+  ext1
+  rw [Units.coe_map, MonoidHom.coe_ofClass, TauCeti.GlobalNumberFields.coe_twoInf,
+    AdeleRing.ratRealComponent_apply, ← InfiniteAdeleRing.ratContinuousAlgEquiv_apply,
+    Units.val_mk0]
+  exact map_ofNat InfiniteAdeleRing.ratContinuousAlgEquiv 2
 
 /-- **`𝔸^× = ℚ^× · ℝ_{>0} · Ô^×`** for `ℚ`. -/
 theorem exists_rat_mul_real_mul_integralUnits_eq (z : (AdeleRing ℤ ℚ)ˣ) :

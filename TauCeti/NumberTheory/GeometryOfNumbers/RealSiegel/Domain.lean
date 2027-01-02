@@ -50,6 +50,8 @@ matrices. Applied to an integral change of variables that reduces the form of th
 * `TauCeti.RealSiegel.exists_isCompact_iwasawa_factors`: for `g = v * a * k` in
   `Σₙ(u, t)` with `t > 0`, the factor `k` and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` stay in a
   compact subset of `GLₙ(ℝ)`.
+* `TauCeti.RealSiegel.exists_isCompact_diagonal_mul`: the elements of `Σₙ(u, t)` with `t > 0` are
+  positive diagonal matrices times elements of a fixed compact set.
 * `TauCeti.RealSiegel.exists_map_mul_mem_standardDomain`: every orbit of `GLₙ(ℤ)` meets
   `Σₙ(1 / 2, 1 / √2)`.
 * `TauCeti.RealSiegel.range_map_mul_standardDomain`: `GLₙ(ℝ) = GLₙ(ℤ) · Σₙ(u, t)`.
@@ -247,6 +249,29 @@ theorem exists_isCompact_iwasawa_factors (n : ℕ) (u : ℝ) (ht : 0 < t) (N : �
       exact le_max_left _ _
     · rw [huni.isUpperTriangular hij, abs_zero]
       exact zero_le_one.trans (le_max_left _ _)
+
+/-- On the Siegel domain `Σₙ(u, t)` every matrix is `x = a w` with `w` in a fixed compact set and
+`a` diagonal with positive entries, of product `|det x|`, such that `a j / a i` is bounded for
+`i ≤ j`. -/
+theorem exists_isCompact_diagonal_mul (n : ℕ) (u : ℝ) (ht : 0 < t) :
+    ∃ (W : Set (GL (Fin n) ℝ)) (M : ℝ), IsCompact W ∧ ∀ x ∈ standardDomain n u t,
+      ∃ (a : Fin n → ℝˣ), ∃ w ∈ W, x = GeneralLinearGroup.diagonal a * w ∧
+        |(x : Matrix (Fin n) (Fin n) ℝ).det| = ∏ i, (a i : ℝ) ∧ (∀ i, 0 < (a i : ℝ)) ∧
+          ∀ i j, i ≤ j → (a j : ℝ) / a i ≤ M := by
+  obtain ⟨S, hS, h⟩ := exists_isCompact_iwasawa_factors n u ht 1
+  refine ⟨S * S, max t⁻¹ 1 ^ n, hS.mul hS, fun x hx ↦ ?_⟩
+  obtain ⟨v, k, a, rfl, hv, ha, hk, hkS, hS'⟩ := h x hx
+  have hval : ((v * GeneralLinearGroup.diagonal a * k : GL (Fin n) ℝ) :
+      Matrix (Fin n) (Fin n) ℝ) = v * diagonal (fun i ↦ (a i : ℝ)) * k := by
+    simp [GeneralLinearGroup.coe_diagonal_apply]
+  have hat := ((mem_standardDomain_iff_of_eq hv ha hk hval).1 hx).2
+  refine ⟨a, _, Set.mul_mem_mul (hS' 1 le_rfl) hkS, by group, ?_, ha, fun i j hij ↦ ?_⟩
+  · have hdet : |(k : Matrix (Fin n) (Fin n) ℝ).det| = 1 :=
+      CStarRing.norm_of_mem_unitary (det_of_mem_unitary hk)
+    rw [hval, det_mul, det_mul, abs_mul, hdet, hv.det_eq_one, det_diagonal, one_mul, mul_one,
+      abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ (ha i).le)]
+  · rw [div_eq_inv_mul]
+    exact inv_mul_le_max_inv_pow_of_forall_covBy ht hat hij
 
 /-- **Every orbit of `GLₙ(ℤ)` on `GLₙ(ℝ)` meets the Siegel domain `Σₙ(1 / 2, 1 / √2)`.** The bound
 `1 / √2` is the one given by Lenstra–Lenstra–Lovász reduction; it is not the best possible. -/

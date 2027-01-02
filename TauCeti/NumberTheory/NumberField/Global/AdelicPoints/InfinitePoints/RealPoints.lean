@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.LieGroup
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestriction
 public import TauCeti.RingTheory.WeilRestriction.Smooth
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 
 /-!
@@ -39,6 +39,9 @@ place. If `G` is smooth, then the isomorphism is a diffeomorphism from the real 
 
 ## Main results
 
+* `TauCeti.AdelicPoints.map_ratRealComponent_onPoints`: for a closed immersion of an affine group
+  over `ℚ` into `GLₙ`, the real component of the matrix of an adelic point is the matrix of its real
+  component.
 * `TauCeti.Algebra.WeilRestriction.realPointsContinuousMulEquiv_apply_apply`: the value of the
   isomorphism at an infinite place;
   `TauCeti.Algebra.WeilRestriction.productMap_pointsMulEquiv_realPointsContinuousMulEquiv_symm`
@@ -118,6 +121,17 @@ theorem ratInfinitePointsContinuousMulEquiv_infiniteDiagonal (g : WithConv (H �
   rw [infiniteDiagonal_def, rationalToReal_def, ratInfinitePointsContinuousMulEquiv,
     ContinuousAlgEquiv.mapValueContinuousMulEquiv_apply]
   exact AlgHom.mapValue_mapValue_ofId _ g
+
+/-- The real component of the matrix of an adelic point over `ℚ` is the matrix of its real
+component. -/
+theorem map_ratRealComponent_onPoints {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ]
+    [IsFractionRing R ℚ] (e : GeneralLinear.ClosedImmersion ℚ H) (x : AdelicPoints R ℚ H) :
+    Matrix.GeneralLinearGroup.map AdeleRing.ratRealComponent (e.onPoints (AdeleRing R ℚ) x) =
+      e.onPoints ℝ (ratInfinitePointsContinuousMulEquiv H (infiniteProjection R ℚ H x)) := by
+  ext i j
+  rw [Matrix.GeneralLinearGroup.map_apply, e.onPoints_apply, e.onPoints_apply,
+    AdeleRing.ratRealComponent_apply, ratInfinitePointsContinuousMulEquiv_apply_apply,
+    infiniteProjection_apply_apply]
 
 end AdelicPoints
 
