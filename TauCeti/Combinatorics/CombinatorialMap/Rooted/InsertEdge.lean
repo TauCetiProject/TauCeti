@@ -112,9 +112,10 @@ theorem insertChord_inj {c c' : RootedClass P r} {k k' : ℕ} (hk : k ≤ c.root
   rw [rootFaceDegree_mk] at hk hk'
   rw [insertChord_mk, insertChord_mk, mk_eq_mk_iff] at h
   obtain ⟨τ, hr, hτ⟩ := h
+  rw [smul_eq_transport] at hτ
   -- The relabelling fixes both new darts, so it comes from a relabelling of the old darts.
   obtain ⟨ρ, -, hM, hρ, rfl⟩ := exists_sumCongr_eq_of_insertChord_transport_eq hk hk' hr hτ
-  exact ⟨mk_eq_mk_iff.2 ⟨ρ, hρ, hM⟩, rfl⟩
+  exact ⟨mk_eq_mk_iff.2 ⟨ρ, hρ, by simpa only [smul_eq_transport] using hM⟩, rfl⟩
 
 /-- Let `D` be finite. Every rooted class of maps on `D ⊕ Bool` whose root edge lies between two
 different faces, and in which a dart outside the root edge starts at the root vertex, is obtained by

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.LocalTopology.Ball
-import Mathlib.Logic.Equiv.Fintype
 
 /-!
 # The finite rooted map of a map with a root
@@ -27,6 +26,8 @@ The condition on `M` and `a` is `TauCeti.CombinatorialMap.IsConnectedAt`.
 
 * `TauCeti.RootedMap.ofMap_eq_ofMap_iff`: two maps with a root give the same finite rooted map iff
   there is an isomorphism between them that preserves the root.
+* `TauCeti.RootedMap.ofMap_eq_vertexMap_iff`, `TauCeti.RootedMap.exists_ofMap_some_eq_ofClass`: the
+  result is the vertex map if there is no root, and a rooted class if the root is a dart.
 * `TauCeti.RootedMap.exists_ofMap_eq`: every finite rooted map is obtained in this way.
 * `TauCeti.RootedMap.edgeCount_ofMap`, `TauCeti.RootedMap.rootFaceDegree_ofMap`,
   `TauCeti.RootedMap.isPlanar_ofMap_iff`, `TauCeti.RootedMap.vertexCount_ofMap`: the invariants.
@@ -78,14 +79,24 @@ theorem ofMap_some_eq_ofClass_iff {r : D} (h : M.IsConnectedAt (some r)) {n : �
     rw [isSubmapOn_transport_iff, symm_comp_self, preimage_univ]
     exact c.rep.isSubmapOn_univ
 
-/-- A connected map with a root does not give the vertex map. -/
-private theorem exists_ofMap_some_eq_ofClass {r : D} (h : M.IsConnectedAt (some r)) :
+/-- The finite rooted map of a connected map with a root dart is a rooted class, so that it is not
+the vertex map. -/
+theorem exists_ofMap_some_eq_ofClass {r : D} (h : M.IsConnectedAt (some r)) :
     ∃ (n : ℕ) (c : RootedClassOf n), ofMap M (some r) h = ofClass c := by
   have hM := isRootedSubmap_ofMap h
   rcases hb : ofMap M (some r) h with _ | @⟨n, c⟩
   · rw [hb, isRootedSubmap_vertexMap] at hM
     exact absurd (mem_univ r) (by simp [hM])
   · exact ⟨n, c, rfl⟩
+
+/-- A map with a root gives the vertex map iff there is no root, that is, iff the map has no
+dart. -/
+@[simp]
+theorem ofMap_eq_vertexMap_iff (h : M.IsConnectedAt a) : ofMap M a h = vertexMap ↔ a = none := by
+  rcases a with _ | r
+  · simp
+  · obtain ⟨n, c, hc⟩ := exists_ofMap_some_eq_ofClass h
+    simp [hc]
 
 /-- **Two maps with a root give the same finite rooted map iff they are isomorphic**, by an
 isomorphism that carries the root of the first to the root of the second. -/

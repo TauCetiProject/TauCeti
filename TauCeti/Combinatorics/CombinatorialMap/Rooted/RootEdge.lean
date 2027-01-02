@@ -267,8 +267,11 @@ theorem edgeCount_eq_one_iff {b : RootedMap} : b.edgeCount = 1 ↔
 
 /-- **The decomposition of planar rooted maps at the root edge.** The planar rooted maps with at
 least one edge correspond to the pairs of planar rooted maps, joined by the root edge, and to the
-planar rooted maps `b` with one of the `b.rootFaceDegree + 1` corners of the root face at which an
-inserted root edge can end. In the root face of the vertex map there is one such corner. -/
+planar rooted maps `b` with a number `k` between `0` and `b.rootFaceDegree`, the number of steps
+along the root face from the start of an inserted root edge to its end. The values `0` and
+`b.rootFaceDegree` both belong to the root corner, at the start and at the end of the walk around
+the root face; they give different maps, unless `b` is the vertex map, for which `k = 0` is the only
+value. -/
 noncomputable def rootEdgeEquiv :
     ({b : RootedMap // b.IsPlanar} × {b : RootedMap // b.IsPlanar}) ⊕
       (Σ b : {b : RootedMap // b.IsPlanar}, Fin (b.val.rootFaceDegree + 1)) ≃
@@ -280,13 +283,13 @@ noncomputable def rootEdgeEquiv :
       fun x ↦ ⟨insertRootEdge x.1 x.2, isPlanar_insertRootEdge_iff.2 x.1.property,
         insertRootEdge_ne_vertexMap _ _⟩) <| by
     constructor
-    · rintro (⟨⟨b, hb⟩, ⟨c, hc⟩⟩ | ⟨⟨b, hb⟩, k⟩) (⟨⟨b', hb'⟩, ⟨c', hc'⟩⟩ | ⟨⟨b', hb'⟩, k'⟩) h <;>
-        replace h := congrArg Subtype.val h
-      · obtain ⟨rfl, rfl⟩ := joinRootEdge_inj.1 h
-        rfl
-      · exact absurd h (joinRootEdge_ne_insertRootEdge _ _ _ _)
-      · exact absurd h.symm (joinRootEdge_ne_insertRootEdge _ _ _ _)
-      · obtain ⟨rfl, hk⟩ := (insertRootEdge_inj k.is_le k'.is_le).1 h
+    · refine Injective.sumElim ?_ ?_ fun x y h ↦
+        joinRootEdge_ne_insertRootEdge _ _ _ _ (congrArg Subtype.val h)
+      · intro x y h
+        obtain ⟨hb, hc⟩ := joinRootEdge_inj.1 (congrArg Subtype.val h)
+        exact Prod.ext (Subtype.ext hb) (Subtype.ext hc)
+      · rintro ⟨⟨b, hb⟩, k⟩ ⟨⟨b', hb'⟩, k'⟩ h
+        obtain ⟨rfl, hk⟩ := (insertRootEdge_inj k.is_le k'.is_le).1 (congrArg Subtype.val h)
         rw [Fin.ext hk]
     · rintro ⟨b, hb, h⟩
       obtain ⟨c, d, rfl⟩ | ⟨c, k, hk, rfl⟩ :=
@@ -300,8 +303,8 @@ noncomputable def rootEdgeEquiv :
 theorem coe_rootEdgeEquiv_inl (x : {b : RootedMap // b.IsPlanar} × {b : RootedMap // b.IsPlanar}) :
     (rootEdgeEquiv (.inl x) : RootedMap) = joinRootEdge x.1 x.2 := (rfl)
 
-/-- A planar rooted map with a corner of its root face corresponds to the insertion of the root
-edge that ends at this corner. -/
+/-- A planar rooted map `b` with a number `k` of steps along its root face, between `0` and
+`b.rootFaceDegree`, corresponds to the insertion of a root edge that ends after `k` steps. -/
 @[simp]
 theorem coe_rootEdgeEquiv_inr
     (x : Σ b : {b : RootedMap // b.IsPlanar}, Fin (b.val.rootFaceDegree + 1)) :
@@ -317,8 +320,9 @@ theorem rootEdgeEquiv_symm_joinRootEdge {b c : RootedMap}
   rw [symm_apply_eq]
   exact Subtype.ext (by simp)
 
-/-- The decomposition of an insertion consists of the map and of the corner at which the new edge
-ends, if `k` is at most the degree of the root face. -/
+/-- The decomposition of an insertion consists of the map and of the number `k` of steps along the
+root face after which the new edge ends, if `k` is at most the degree of the root face. -/
+@[simp]
 theorem rootEdgeEquiv_symm_insertRootEdge {b : RootedMap} {k : ℕ} (hk : k ≤ b.rootFaceDegree)
     (h : (insertRootEdge b k).IsPlanar ∧ insertRootEdge b k ≠ vertexMap) :
     rootEdgeEquiv.symm ⟨insertRootEdge b k, h⟩ =

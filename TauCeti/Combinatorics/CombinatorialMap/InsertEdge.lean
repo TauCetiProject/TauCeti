@@ -306,8 +306,9 @@ theorem exists_transport_eq_deleteEdge_insertEdge [Finite D] :
 variable {M} in
 /-- **Isomorphisms between maps with an inserted edge.** An isomorphism that preserves the new dart
 `inr true` preserves both new darts, and it is an isomorphism of the maps without the new edge that
-carries the places of the two ends to each other. Here the place of `inr true` is not `inr false`,
-which would give the same map as the place `inr true`. -/
+carries the places of the two ends to each other. The place of `inr true` is required to differ from
+`inr false`, which makes the two places unique, see
+`TauCeti.CombinatorialMap.insertEdge_inj`. -/
 theorem exists_sumCongr_eq_of_insertEdge_transport_eq {M' : CombinatorialMap D'}
     {a b : D ⊕ Bool} {a' b' : D' ⊕ Bool} (ha : a ≠ inr false) (ha' : a' ≠ inr false)
     {e : D ⊕ Bool ≃ D' ⊕ Bool} (he : e (inr true) = inr true)
@@ -880,6 +881,24 @@ theorem insertChordAt_α_inl (d : D) : (M.insertChordAt a k).α (inl d) = inl (M
 theorem insertChordAt_α_inr (i : Bool) : (M.insertChordAt a k).α (inr i) = inr !i := by
   cases a <;> simp [insertChordAt_none]
 
+/-- Away from the two new darts, the map with the chord at a root, or with the loop, is `M`. -/
+theorem isSubmapOn_insertChordAt :
+    (M.insertChordAt a k).IsSubmapOn {inr true, inr false}ᶜ M inl := by
+  cases a
+  · exact M.isSubmapOn_insertEdge _ _
+  · rw [insertChordAt_some, insertChord_def]
+    exact M.isSubmapOn_insertEdge _ _
+
+/-- For finitely many darts, deleting the edge inserted at a root gives back `M`, with its darts
+renamed by `d ↦ inl d`. -/
+theorem exists_transport_eq_deleteEdge_insertChordAt [Finite D] :
+    ∃ e : D ≃ ({inr true, (M.insertChordAt a k).α (inr true)}ᶜ : Set (D ⊕ Bool)),
+      (∀ d, (e d : D ⊕ Bool) = inl d) ∧
+        M.transport e = (M.insertChordAt a k).deleteEdge (inr true) := by
+  cases a
+  · exact M.exists_transport_eq_deleteEdge_insertEdge _ _
+  · exact M.exists_transport_eq_deleteEdge_insertChord _ k
+
 /-- Inserting a chord at a root is compatible with renaming the darts. -/
 theorem insertChordAt_transport (e : D ≃ D') :
     (M.transport e).insertChordAt (a.map e) k =
@@ -888,7 +907,10 @@ theorem insertChordAt_transport (e : D ≃ D') :
   · simpa [insertChordAt_none] using M.insertEdge_transport (inr true) (inr true) e
   · simpa using M.insertChord_transport e
 
-private theorem insertChordAt_none_σ_inr (i : Bool) :
+/-- Without a root, the rotation exchanges the two new darts, which form a loop at a vertex of their
+own. -/
+@[simp]
+theorem insertChordAt_none_σ_inr (i : Bool) :
     (M.insertChordAt none k).σ (inr i) = inr !i := by
   cases i <;> simp [insertChordAt_none, insertEdge_σ_inr_true, insertEdge_σ_inr_false]
 
@@ -899,7 +921,7 @@ theorem faceOf_insertChordAt_inr_true_ne :
   cases a
   · rw [Ne, faceOf_eq_faceOf_iff]
     intro h
-    simpa using h.eq_of_left (by simp [IsFixedPt, insertChordAt_none_σ_inr])
+    simpa using h.eq_of_left (by simp [IsFixedPt])
   · exact M.faceOf_insertChord_inr_true_ne _ k
 
 /-- The face of `inr true` consists of `inr true` and of the darts of the root face that are not cut
@@ -908,20 +930,19 @@ off. Without a root, its degree is `1`. -/
 theorem faceDegree_insertChordAt_inr_true :
     (M.insertChordAt a k).faceDegree (inr true) = a.elim 0 M.faceDegree - k + 1 := by
   cases a
-  · simp [faceDegree_def, minimalPeriod_eq_one_iff_isFixedPt, IsFixedPt, insertChordAt_none_σ_inr]
+  · simp [faceDegree_def, minimalPeriod_eq_one_iff_isFixedPt, IsFixedPt]
   · simp
 
-/-- For finitely many darts, the face of `inr false` consists of `inr false` and of the `k` darts
-that are cut off, if `k` is at most the degree of the root face. Without a root, `k = 0`. -/
-theorem faceDegree_insertChordAt_inr_false [Finite D] (hk : k ≤ a.elim 0 M.faceDegree) :
+/-- If the root face is finite, then the face of `inr false` consists of `inr false` and of the `k`
+darts that are cut off, for `k` at most the degree of the root face. Without a root, `k = 0`. -/
+theorem faceDegree_insertChordAt_inr_false (ha : ∀ r ∈ a, M.faceDegree r ≠ 0)
+    (hk : k ≤ a.elim 0 M.faceDegree) :
     (M.insertChordAt a k).faceDegree (inr false) = k + 1 := by
   cases a with
   | none =>
     obtain rfl : k = 0 := by simpa using hk
-    simp [faceDegree_def, minimalPeriod_eq_one_iff_isFixedPt, IsFixedPt, insertChordAt_none_σ_inr]
-  | some r =>
-    exact M.faceDegree_insertChord_inr_false
-      (M.faceDegree_pos_iff.2 (M.facePerm.injective.mem_periodicPts r)).ne' hk
+    simp [faceDegree_def, minimalPeriod_eq_one_iff_isFixedPt, IsFixedPt]
+  | some r => exact M.faceDegree_insertChord_inr_false (ha r rfl) hk
 
 /-- For finitely many darts, inserting a chord at a root adds one edge. -/
 @[simp]
@@ -950,15 +971,8 @@ theorem isPlanar_insertChordAt_iff [Finite D] (hM : M.IsConnectedAt a) :
     (M.insertChordAt a k).IsPlanar ↔ ∀ r ∈ a, M.IsPlanar := by
   rcases a with _ | r
   · have := isConnectedAt_none_iff.1 hM
-    have hχ := eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq
-      (M := M.insertChordAt none k) (r := inr true)
-      (by simp [insertChordAt_none_σ_inr]) (by simp [insertChordAt_none_σ_inr])
-    have : IsEmpty ({inr true, (M.insertChordAt none k).α (inr true)}ᶜ : Set (D ⊕ Bool)) := by
-      rw [isEmpty_coe_sort, compl_empty_iff, eq_univ_iff_forall]
-      rintro (d | _ | _)
-      · exact isEmptyElim d
-      all_goals simp
-    simpa [isPlanar_iff, hM.insertChordAt k] using hχ.symm
+    have hE : M.edgeCount = 0 := by simpa using M.two_mul_edgeCount
+    simpa using (hM.insertChordAt k).isPlanar_of_edgeCount_le_one (by simp [hE])
   · simp
 
 /-- An isomorphism between maps with a chord inserted at the root that preserves the new dart

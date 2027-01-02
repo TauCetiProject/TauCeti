@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.InsertEdge
 public import TauCeti.Combinatorics.CombinatorialMap.Sum
 import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Component
+import TauCeti.GroupTheory.Perm.Cycle.Invariant
 
 /-!
 # Joining two combinatorial maps by a bridge
@@ -20,9 +21,9 @@ meant for a map without darts, which then plays the role of the map with one ver
 So `a` and `b` are roots in the sense of `TauCeti.CombinatorialMap.IsConnectedAt`, which is the
 hypothesis under which the join is connected.
 
-For finitely many darts, both sides of the new edge lie in one face. Conversely, if the two sides of
-an edge of a finite planar map lie in one face, then the map is the join by this edge of two maps,
-each of which is connected or has no dart.
+If the face of `a` is finite, then both sides of the new edge lie in one face. Conversely, if the
+two sides of an edge of a finite planar map lie in one face, then the map is the join by this edge
+of two maps, each of which is connected or has no dart.
 
 ## Main definitions
 
@@ -36,7 +37,8 @@ each of which is connected or has no dart.
   `TauCeti.CombinatorialMap.isPlanar_joinEdge_iff`: the Euler characteristic and the planarity of
   the join.
 * `TauCeti.CombinatorialMap.exists_sumCongr_eq_of_joinEdge_transport_eq`: the join of two maps
-  that are connected with their roots determines these maps and roots, up to isomorphism.
+  that are connected with their roots, together with its dart `inr true`, determines the first and
+  the second map with their roots, up to isomorphisms that preserve the roots.
 * `TauCeti.CombinatorialMap.IsPlanar.exists_joinEdge_transport_eq`: an edge of a finite planar map
   whose two sides lie in one face is the edge of a join.
 
@@ -106,16 +108,14 @@ theorem isSubmapOn_joinEdge :
   rw [joinEdge_def]
   exact (M.sum N).isSubmapOn_insertEdge _ _
 
-/-- If `M` has finitely many darts, then both sides of the new edge lie in the same face. If both
-maps have infinite faces, then the two sides can lie in different faces. -/
-@[simp]
-theorem faceOf_joinEdge_inr_false_eq [Finite D] :
+/-- If the face of the root `a` is finite, or if there is no root `a`, then both sides of the new
+edge lie in the same face. If the faces of both roots are infinite, then the two sides lie in
+different faces. -/
+theorem faceOf_joinEdge_inr_false_eq_of_faceDegree_ne_zero (ha : ∀ r ∈ a, M.faceDegree r ≠ 0) :
     (M.joinEdge N a b).faceOf (inr false) = (M.joinEdge N a b).faceOf (inr true) := by
   rcases a with _ | r
   · simpa using (M.joinEdge N none b).faceOf_α_of_σ_eq (d := inr true) (by simp)
   let J := M.joinEdge N (some r) b
-  let p := minimalPeriod M.facePerm r
-  have hp : 0 < p := minimalPeriod_pos_of_mem_periodicPts (M.facePerm.injective.mem_periodicPts r)
   -- The walk along the face of `r` starts after `inr false` and ends before `inr true`.
   have hr : J.faceOf (inl (inl r)) = J.faceOf (inr false) := by
     simpa [J] using J.faceOf_σ_α (inr false)
@@ -125,21 +125,22 @@ theorem faceOf_joinEdge_inr_false_eq [Finite D] :
     have hb' (y : D) : inl (inl y) ≠ (b.elim (inr false) (inl ∘ inr) : (D ⊕ E) ⊕ Bool) := by
       cases b <;> simp
     simp [J, joinEdge_def, insertEdge_σ_inl, facePerm_apply, hb, hb']
-  have hn (n : ℕ) (h : n < p) :
-      J.faceOf (inl (inl (M.facePerm^[n] r))) = J.faceOf (inl (inl r)) := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      have hne : M.facePerm (M.facePerm^[n] r) ≠ r := by
-        rw [← iterate_succ_apply' M.facePerm]
-        exact not_isPeriodicPt_of_pos_of_lt_minimalPeriod n.succ_ne_zero h
-      rw [← ih (by omega), iterate_succ_apply', ← J.faceOf_σ_α (inl (inl (M.facePerm^[n] r))), hσ,
-        ite_eq_right hne]
-  have hlast : M.facePerm (M.facePerm^[p - 1] r) = r := by
-    rw [← iterate_succ_apply' M.facePerm, Nat.succ_eq_add_one, Nat.sub_add_cancel hp,
-      iterate_minimalPeriod]
-  rw [← hr, ← hn (p - 1) (by omega), ← J.faceOf_σ_α (inl (inl (M.facePerm^[p - 1] r))), hσ,
-    ite_eq_left hlast]
+  -- Only the last step, from `M.facePerm.symm r` to `r`, passes over `inr true`.
+  have hlast := hσ (M.facePerm.symm r)
+  rw [M.facePerm.apply_symm_apply, ite_eq_left rfl] at hlast
+  rw [← hr, ← hlast, J.faceOf_σ_α]
+  refine Perm.SameCycle.apply_eq_of_forall_ne_apply_eq (σ := M.facePerm)
+    (f := fun x ↦ J.faceOf (inl (inl x))) ?_ (M.faceDegree_pos_iff.1 (ha r rfl).bot_lt)
+    fun x hx ↦ ?_
+  · exact ⟨-1, by simp⟩
+  · rw [← J.faceOf_σ_α (inl (inl x)), hσ, ite_eq_right (by rwa [← M.facePerm.eq_symm_apply])]
+
+/-- If `M` has finitely many darts, then both sides of the new edge lie in the same face. -/
+@[simp]
+theorem faceOf_joinEdge_inr_false_eq [Finite D] :
+    (M.joinEdge N a b).faceOf (inr false) = (M.joinEdge N a b).faceOf (inr true) :=
+  M.faceOf_joinEdge_inr_false_eq_of_faceDegree_ne_zero N a b fun r _ ↦
+    (M.faceDegree_pos_iff.2 (M.facePerm.injective.mem_periodicPts r)).ne'
 
 section Finite
 
@@ -217,28 +218,16 @@ theorem IsConnectedAt.joinEdge (hM : M.IsConnectedAt a) (hN : N.IsConnectedAt b)
   · exact h₃
   · rfl
 
-omit [DecidableEq D] in
-/-- The Euler characteristic of a finite connected map is at most `2`, with equality iff the map is
-planar. For the map without darts, the value `2` of a single vertex is used instead. -/
-private theorem IsConnectedAt.eulerChar_add_le [Finite D] (hM : M.IsConnectedAt a) :
-    (M.eulerChar + if a.isNone then 2 else 0) ≤ 2 ∧
-      ((M.eulerChar + if a.isNone then 2 else 0) = 2 ↔ ∀ r ∈ a, M.IsPlanar) := by
-  rcases a with _ | r
-  · have := isConnectedAt_none_iff.1 hM
-    simp
-  · have hM := isConnectedAt_some_iff.1 hM
-    simpa [isPlanar_iff, hM] using hM.eulerChar_le_two
-
 /-- For finitely many darts, the join of two maps that are connected with their roots is planar iff
 each of them is planar or has no darts. -/
 theorem isPlanar_joinEdge_iff [Finite D] [Finite E] (hM : M.IsConnectedAt a)
     (hN : N.IsConnectedAt b) :
     (M.joinEdge N a b).IsPlanar ↔ (∀ r ∈ a, M.IsPlanar) ∧ ∀ s ∈ b, N.IsPlanar := by
   have h := M.eulerChar_joinEdge_add_two N a b
-  rw [isPlanar_iff, and_iff_right (hM.joinEdge hN), ← hM.eulerChar_add_le.2,
-    ← hN.eulerChar_add_le.2]
-  have := hM.eulerChar_add_le.1
-  have := hN.eulerChar_add_le.1
+  rw [isPlanar_iff, and_iff_right (hM.joinEdge hN), ← hM.eulerChar_add_eq_two_iff,
+    ← hN.eulerChar_add_eq_two_iff]
+  have := hM.eulerChar_add_le_two
+  have := hN.eulerChar_add_le_two
   omega
 
 /-- An isomorphism between joins that preserves the new dart `inr true` comes from isomorphisms
@@ -273,6 +262,16 @@ theorem exists_sumCongr_eq_of_joinEdge_transport_eq {M' : CombinatorialMap D'}
   · rcases a with _ | r <;> rcases a' with _ | r' <;> simp_all
   · rcases b with _ | r <;> rcases b' with _ | r' <;> simp_all
 
+omit [DecidableEq D] [DecidableEq D'] in
+/-- An isomorphism carries the components of a map to those of the transported map. -/
+private theorem componentOf_transport_apply_eq_iff (e : D ≃ D') {x y : D} :
+    (M.transport e).componentOf (e x) = (M.transport e).componentOf (e y) ↔
+      M.componentOf x = M.componentOf y := by
+  refine ⟨fun h ↦ ?_, (M.transport e).isSubmapOn_univ.comp_equiv e (by simp) (by simp)
+    |>.componentOf_eq⟩
+  simpa using (M.isSubmapOn_univ.comp_equiv (N' := M.transport e) e.symm (by simp) (by simp)
+    |>.componentOf_eq) h
+
 /-- Let an edge be inserted into a map `L`, with its ends before the darts `u` and `v`, or at new
 vertices if these are `none`. If every dart of `L` lies in the component of `u` or of `v`, and these
 components are different, then the new edge joins two maps that are connected with their roots. -/
@@ -294,11 +293,7 @@ private theorem exists_joinEdge_transport_eq_insertEdge (L : CombinatorialMap D)
   have hcomp {z z' : {d // p d} ⊕ {d // ¬ p d}}
       (h : L.componentOf (sumCompl p z) = L.componentOf (sumCompl p z')) :
       (M.sum N).componentOf z = (M.sum N).componentOf z' := by
-    rw [← hL] at h
-    simpa using apply_eq_of_componentOf_eq
-      (f := (M.sum N).componentOf ∘ (sumCompl p).symm)
-      (fun d ↦ by simpa using (M.sum N).componentOf_σ ((sumCompl p).symm d))
-      (fun d ↦ by simpa using (M.sum N).componentOf_α ((sumCompl p).symm d)) h
+    rwa [← hL, componentOf_transport_apply_eq_iff] at h
   obtain ⟨a, ha, rfl⟩ : ∃ a : Option {d // p d}, M.IsConnectedAt a ∧ a.map Subtype.val = u := by
     rcases u with _ | x
     · exact ⟨none, isConnectedAt_none_iff.2 ⟨fun d ↦ by simpa [hpu] using d.property⟩, rfl⟩
@@ -345,12 +340,7 @@ theorem IsPlanar.exists_joinEdge_transport_eq [Finite D] {X : CombinatorialMap (
   have hL {x y : D} : L.componentOf x = L.componentOf y ↔
       ((L.insertEdge u v).deleteEdge (inr true)).componentOf (e x) =
         ((L.insertEdge u v).deleteEdge (inr true)).componentOf (e y) := by
-    rw [← h]
-    refine ⟨apply_eq_of_componentOf_eq (f := (L.transport e).componentOf ∘ e) (fun d ↦ ?_)
-      fun d ↦ ?_, fun hxy ↦ ?_⟩
-    · simpa using (L.transport e).componentOf_σ (e d)
-    · simpa using (L.transport e).componentOf_α (e d)
-    · simpa using apply_eq_of_componentOf_eq (f := L.componentOf ∘ e.symm) (by simp) (by simp) hxy
+    rw [← h, componentOf_transport_apply_eq_iff]
   obtain ⟨u, rfl⟩ : ∃ u' : Option D, u = u'.elim (inr true) inl := by
     rcases u with x | _ | _
     exacts [⟨some x, rfl⟩, absurd rfl hu, ⟨none, rfl⟩]

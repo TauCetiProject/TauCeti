@@ -399,7 +399,7 @@ theorem eq_handleSlideDomain_of_alphaArcBoundary [Finite Point]
   have hconst (q : {q // H.alpha q = .inr C}) : G (.inr q) = G (.inl a) := by
     rw [← H.handleSlideAlphaNext_symm_inr_self a c, hcorner]
     refine Equiv.Perm.SameCycle.apply_eq_of_forall_ne_apply_eq (f := fun q => G (.inr q))
-      (H.sameCycle_circleNext C q c) fun q hq => ?_
+      (H.sameCycle_circleNext C q c) ((Equiv.injective _).mem_periodicPts _) fun q hq => ?_
     simpa [H.handleSlideAlphaNext_symm_inr_of_ne hq] using hcorner q
   have ha : G (.inl a) = E (.inl (H.alphaLeft a)) - E (.inl (H.alphaRight a)) := by
     simp [hG, H.handleSlideAlphaRight_inl_of_alphaCurve_ne h.alphaCurve_ne]

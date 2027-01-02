@@ -36,6 +36,9 @@ all its components are planar.
   component genera, including the empty sum for a map without darts.
 * `TauCeti.CombinatorialMap.totalGenus_eq_zero_iff`: it vanishes iff every component is planar.
 * `TauCeti.CombinatorialMap.isConnected_component`: a component is a connected map.
+* `TauCeti.CombinatorialMap.IsConnectedAt.eulerChar_add_le_two`,
+  `TauCeti.CombinatorialMap.IsConnectedAt.eulerChar_add_eq_two_iff`: the bound on the Euler
+  characteristic and the criterion for planarity for a map with an optional root.
 * `TauCeti.CombinatorialMap.vertexOf_component_eq_iff`,
   `TauCeti.CombinatorialMap.edgeOf_component_eq_iff`,
   `TauCeti.CombinatorialMap.faceOf_component_eq_iff`: two darts of a component lie in the same cell
@@ -158,6 +161,27 @@ theorem isConnectedAt_some_iff {r : D} : M.IsConnectedAt (some r) ↔ M.IsConnec
   simp only [isConnectedAt_iff, Option.mem_some_iff, exists_eq_left',
     isConnected_iff_componentOf_eq]
   exact ⟨fun h ↦ ⟨⟨r⟩, fun d d' ↦ (h d).trans (h d').symm⟩, fun h d ↦ h.2 d r⟩
+
+/-- On finitely many darts, the Euler characteristic of a map that is connected at `a` is at most
+`2`. If `a = none`, then the map has no dart, and the value `2` of a single vertex on the sphere is
+used instead of `0`. -/
+theorem IsConnectedAt.eulerChar_add_le_two [Finite D] {M : CombinatorialMap D} {a : Option D}
+    (hM : M.IsConnectedAt a) : (M.eulerChar + if a.isNone then 2 else 0) ≤ 2 := by
+  rcases a with _ | r
+  · have := isConnectedAt_none_iff.1 hM
+    simp
+  · simpa using (isConnectedAt_some_iff.1 hM).eulerChar_le_two
+
+/-- On finitely many darts, a map that is connected at `a` has the largest possible Euler
+characteristic `2` iff it is planar or `a = none`. If `a = none`, then the map has no dart, and the
+value `2` of a single vertex on the sphere is used instead of `0`. -/
+theorem IsConnectedAt.eulerChar_add_eq_two_iff [Finite D] {M : CombinatorialMap D} {a : Option D}
+    (hM : M.IsConnectedAt a) :
+    (M.eulerChar + if a.isNone then 2 else 0) = 2 ↔ ∀ r ∈ a, M.IsPlanar := by
+  rcases a with _ | r
+  · have := isConnectedAt_none_iff.1 hM
+    simp
+  · simp [isPlanar_iff, isConnectedAt_some_iff.1 hM]
 
 /-! ### The map on a component -/
 

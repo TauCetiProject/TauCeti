@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
-import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
 # The disjoint union of two combinatorial maps
@@ -26,14 +25,14 @@ into the disjoint union of two maps.
 ## Main statements
 
 * `TauCeti.CombinatorialMap.faceOf_sum_inl_eq_iff`, `TauCeti.CombinatorialMap.faceOf_sum_inl_ne_inr`
-  and the similar lemmas for vertices and components: the cells and components of the disjoint
-  union.
+  and the similar lemmas for vertices, edges and components: the cells and components of the
+  disjoint union.
 * `TauCeti.CombinatorialMap.eulerChar_sum`: the Euler characteristic is additive.
 * `TauCeti.CombinatorialMap.exists_sum_transport_sumCompl_eq`: an invariant set of darts splits a
   map.
 * `TauCeti.CombinatorialMap.exists_sumCongr_eq_of_sum_transport_eq`: an isomorphism between
-  disjoint unions of two maps that sends the darts of the first map to those of the first map is a
-  pair of isomorphisms. -/
+  disjoint unions of two maps that maps the darts of the first map onto those of the first map, and
+  hence also those of the second map onto those of the second map, is a pair of isomorphisms. -/
 
 open Equiv Function Set Sum
 
@@ -70,6 +69,14 @@ theorem sum_transport (e : D ≃ D') (f : E ≃ E') :
     (M.transport e).sum (N.transport f) = (M.sum N).transport (e.sumCongr f) := by
   ext (d | d) <;> simp
 
+/-- The darts of `M` carry the submap `M` of the disjoint union. -/
+theorem isSubmapOn_sum_inl : (M.sum N).IsSubmapOn (range inl) M inl :=
+  isSubmapOn_iff.2 ⟨inl_injective, rfl, fun d ↦ by simp [inducedMap_of_apply_mem]⟩
+
+/-- The darts of `N` carry the submap `N` of the disjoint union. -/
+theorem isSubmapOn_sum_inr : (M.sum N).IsSubmapOn (range inr) N inr :=
+  isSubmapOn_iff.2 ⟨inr_injective, rfl, fun d ↦ by simp [inducedMap_of_apply_mem]⟩
+
 /-! ### Cells and components -/
 
 /-- Two darts of `M` start at the same vertex of the disjoint union iff they do in `M`. -/
@@ -83,6 +90,18 @@ theorem vertexOf_sum_inl_eq_iff {d d' : D} :
 theorem vertexOf_sum_inr_eq_iff {d d' : E} :
     (M.sum N).vertexOf (inr d) = (M.sum N).vertexOf (inr d') ↔ N.vertexOf d = N.vertexOf d' := by
   simp [vertexOf_eq_vertexOf_iff]
+
+/-- Two darts of `M` lie on the same edge of the disjoint union iff they do in `M`. -/
+@[simp]
+theorem edgeOf_sum_inl_eq_iff {d d' : D} :
+    (M.sum N).edgeOf (inl d) = (M.sum N).edgeOf (inl d') ↔ M.edgeOf d = M.edgeOf d' := by
+  simp [edgeOf_eq_edgeOf_iff]
+
+/-- Two darts of `N` lie on the same edge of the disjoint union iff they do in `N`. -/
+@[simp]
+theorem edgeOf_sum_inr_eq_iff {d d' : E} :
+    (M.sum N).edgeOf (inr d) = (M.sum N).edgeOf (inr d') ↔ N.edgeOf d = N.edgeOf d' := by
+  simp [edgeOf_eq_edgeOf_iff]
 
 /-- Two darts of `M` lie in the same face of the disjoint union iff they do in `M`. -/
 @[simp]
@@ -116,42 +135,43 @@ theorem faceDegree_sum_inl (d : D) : (M.sum N).faceDegree (inl d) = M.faceDegree
 theorem faceDegree_sum_inr (d : E) : (M.sum N).faceDegree (inr d) = N.faceDegree d := by
   simp [faceDegree_def]
 
+/-- Darts in the same component of the disjoint union lie in the same component of the same map. -/
+private theorem map_componentOf_eq {x y : D ⊕ E}
+    (h : (M.sum N).componentOf x = (M.sum N).componentOf y) :
+    Sum.map M.componentOf N.componentOf x = Sum.map M.componentOf N.componentOf y :=
+  apply_eq_of_componentOf_eq (by rintro (d | d) <;> simp) (by rintro (d | d) <;> simp) h
+
 /-- Two darts of `M` lie in the same component of the disjoint union iff they do in `M`. -/
 @[simp]
 theorem componentOf_sum_inl_eq_iff {d d' : D} :
     (M.sum N).componentOf (inl d) = (M.sum N).componentOf (inl d') ↔
-      M.componentOf d = M.componentOf d' := by
-  refine ⟨fun h ↦ ?_, apply_eq_of_componentOf_eq (f := (M.sum N).componentOf ∘ inl) ?_ ?_⟩
-  · simpa using apply_eq_of_componentOf_eq
-      (f := Sum.elim (some ∘ M.componentOf) fun _ ↦ none) (by rintro (d | d) <;> simp)
-      (by rintro (d | d) <;> simp) h
-  · exact fun d ↦ by simpa using (M.sum N).componentOf_σ (inl d)
-  · exact fun d ↦ by simpa using (M.sum N).componentOf_α (inl d)
+      M.componentOf d = M.componentOf d' :=
+  ⟨fun h ↦ by simpa using M.map_componentOf_eq N h, (M.isSubmapOn_sum_inl N).componentOf_eq⟩
 
 /-- Two darts of `N` lie in the same component of the disjoint union iff they do in `N`. -/
 @[simp]
 theorem componentOf_sum_inr_eq_iff {d d' : E} :
     (M.sum N).componentOf (inr d) = (M.sum N).componentOf (inr d') ↔
-      N.componentOf d = N.componentOf d' := by
-  refine ⟨fun h ↦ ?_, apply_eq_of_componentOf_eq (f := (M.sum N).componentOf ∘ inr) ?_ ?_⟩
-  · simpa using apply_eq_of_componentOf_eq
-      (f := Sum.elim (fun _ ↦ none) (some ∘ N.componentOf)) (by rintro (d | d) <;> simp)
-      (by rintro (d | d) <;> simp) h
-  · exact fun d ↦ by simpa using (M.sum N).componentOf_σ (inr d)
-  · exact fun d ↦ by simpa using (M.sum N).componentOf_α (inr d)
+      N.componentOf d = N.componentOf d' :=
+  ⟨fun h ↦ by simpa using M.map_componentOf_eq N h, (M.isSubmapOn_sum_inr N).componentOf_eq⟩
 
 /-- A dart of `M` and a dart of `N` lie in different components of the disjoint union. -/
 @[simp]
 theorem componentOf_sum_inl_ne_inr (d : D) (d' : E) :
-    (M.sum N).componentOf (inl d) ≠ (M.sum N).componentOf (inr d') := fun h ↦ by
-  simpa using apply_eq_of_componentOf_eq (f := isLeft) (by rintro (d | d) <;> simp)
-    (by rintro (d | d) <;> simp) h
+    (M.sum N).componentOf (inl d) ≠ (M.sum N).componentOf (inr d') :=
+  fun h ↦ by simpa using M.map_componentOf_eq N h
 
 /-- A dart of `M` and a dart of `N` start at different vertices of the disjoint union. -/
 @[simp]
 theorem vertexOf_sum_inl_ne_inr (d : D) (d' : E) :
     (M.sum N).vertexOf (inl d) ≠ (M.sum N).vertexOf (inr d') :=
   fun h ↦ M.componentOf_sum_inl_ne_inr N d d' (componentOf_eq_of_vertexOf_eq _ h)
+
+/-- A dart of `M` and a dart of `N` lie on different edges of the disjoint union. -/
+@[simp]
+theorem edgeOf_sum_inl_ne_inr (d : D) (d' : E) :
+    (M.sum N).edgeOf (inl d) ≠ (M.sum N).edgeOf (inr d') :=
+  fun h ↦ M.componentOf_sum_inl_ne_inr N d d' (componentOf_eq_of_edgeOf_eq _ h)
 
 /-- A dart of `M` and a dart of `N` lie in different faces of the disjoint union. -/
 @[simp]
@@ -212,19 +232,11 @@ theorem exists_sum_transport_sumCompl_eq {p : D → Prop} [DecidablePred p]
 
 /-! ### Isomorphisms between disjoint unions -/
 
-/-- The darts of `M` carry the submap `M` of the disjoint union. -/
-theorem isSubmapOn_sum_inl : (M.sum N).IsSubmapOn (range inl) M inl :=
-  isSubmapOn_iff.2 ⟨inl_injective, rfl, fun d ↦ by simp [inducedMap_of_apply_mem]⟩
-
-/-- The darts of `N` carry the submap `N` of the disjoint union. -/
-theorem isSubmapOn_sum_inr : (M.sum N).IsSubmapOn (range inr) N inr :=
-  isSubmapOn_iff.2 ⟨inr_injective, rfl, fun d ↦ by simp [inducedMap_of_apply_mem]⟩
-
 variable {M N}
 
 /-- An isomorphism between disjoint unions of two maps that sends the darts of the first map to
-those of the first map consists of an isomorphism between the first maps and one between the second
-maps. -/
+those of the first map, and the darts of the second map to those of the second map, consists of an
+isomorphism between the first maps and one between the second maps. -/
 theorem exists_sumCongr_eq_of_sum_transport_eq {M' : CombinatorialMap D'}
     {N' : CombinatorialMap E'} {e : D ⊕ E ≃ D' ⊕ E'} (h : (M.sum N).transport e = M'.sum N')
     (he : ∀ x, (e x).isLeft = x.isLeft) :
