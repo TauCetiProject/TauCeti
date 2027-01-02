@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
+public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
@@ -20,12 +21,15 @@ Precomposition uses Mathlib's `MorphismProperty.pullbackLift_fst_snd`; postcompo
 `SSet.coslice.rlp_monomorphisms_lift` to compare the comma simplicial sets over corresponding
 vertices.
 
+An isomorphism is a trivial fibration. Hence lifting a map of simplicial sets to a universe where
+it already lives does not affect finality (`SSet.isFinal_uliftFunctor_map_iff`).
+
 See Lurie's *Higher Topos Theory*, Theorem 4.1.3.1, for the coslice criterion for finality.
 -/
 
 public section
 
-universe u
+universe v u
 
 open CategoryTheory Limits MorphismProperty Simplicial
 
@@ -82,5 +86,16 @@ grind_pattern isFinal_precomp_iff_of_rlp_monomorphisms =>
 
 grind_pattern isFinal_postcomp_iff_of_rlp_monomorphisms =>
   IsFinal (f ≫ p), (monomorphisms SSet.{u}).rlp p
+
+/-- Lifting a map to a universe where it already lives preserves and reflects finality. -/
+theorem isFinal_uliftFunctor_map_iff {K L : SSet.{max u v}} (f : K ⟶ L) :
+    IsFinal (uliftFunctor.{v, max u v}.map f) ↔ IsFinal f := by
+  have hK := rlp_of_isIso (monomorphisms SSet.{max u v}) (uliftFunctorTrivial.{u, v}.hom.app K)
+  have hL := rlp_of_isIso (monomorphisms SSet.{max u v}) (uliftFunctorTrivial.{u, v}.hom.app L)
+  have h : uliftFunctor.{v, max u v}.map f ≫ uliftFunctorTrivial.{u, v}.hom.app L =
+      uliftFunctorTrivial.{u, v}.hom.app K ≫ f :=
+    uliftFunctorTrivial.{u, v}.hom.naturality f
+  rw [← isFinal_postcomp_iff_of_rlp_monomorphisms hL, h,
+    isFinal_precomp_iff_of_rlp_monomorphisms hK]
 
 end SSet

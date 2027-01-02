@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Disjo
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing
 public import TauCeti.AlgebraicTopology.SimplexCategory.TopBotDuality
 public import TauCeti.AlgebraicTopology.SimplexCategory.CutDuality
-import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
+import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum.Basic
 
 /-!
 # Cut duality between endpoint gluing and disjoint ordinal sum

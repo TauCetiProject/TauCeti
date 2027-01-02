@@ -332,19 +332,16 @@ lemma δ_zero_comp_τ (n : ℕ) :
   rw [h1, h2]
   simp [SimplexCategory.δ, Fin.succAbove_last]
 
-/-- The relation on morphisms of `Λ_∞` whose quotient is Connes' cyclic category: two morphisms
-`[m] ⟶ [n]` are related when they differ by a translation of the target by a multiple of
-`n + 1`. -/
-def homRel : HomRel ParacyclicCategory := fun ⦃_ b⦄ f g ↦
-  ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1)
+/-- Congruence defining the r-cyclic category, translation by multiples of r periods. -/
+def coverRel (r : ℕ) : HomRel ParacyclicCategory := fun ⦃_ b⦄ f g ↦
+  ∃ k : ℤ, ∀ x, g x = f x + k * r * ((b.len : ℤ) + 1)
 
 @[simp]
-lemma homRel_iff {a b : ParacyclicCategory} (f g : a ⟶ b) :
-    homRel f g ↔ ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1) :=
+lemma coverRel_iff (r : ℕ) {a b : ParacyclicCategory} (f g : a ⟶ b) :
+    coverRel r f g ↔ ∃ k : ℤ, ∀ x, g x = f x + k * r * ((b.len : ℤ) + 1) :=
   Iff.rfl
 
-/-- Translation of the target by multiples of `n + 1` is a congruence on `Λ_∞`. -/
-instance : Congruence homRel where
+instance (r : ℕ) : Congruence (coverRel r) where
   equivalence :=
     { refl _ := ⟨0, by simp⟩
       symm := fun ⟨k, h⟩ ↦ ⟨-k, fun x ↦ by rw [h]; ring⟩
@@ -352,6 +349,21 @@ instance : Congruence homRel where
   comp_left _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by rw [comp_apply, comp_apply, h]⟩
   comp_right _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by
     rw [comp_apply, comp_apply, h, map_add_mul_len]⟩
+
+/-- The relation on morphisms of `Λ_∞` whose quotient is Connes' cyclic category: two morphisms
+`[m] ⟶ [n]` are related when they differ by a translation of the target by a multiple of
+`n + 1`. -/
+def homRel : HomRel ParacyclicCategory := coverRel 1
+
+lemma homRel_eq_coverRel : homRel = coverRel 1 := (rfl)
+
+@[simp]
+lemma homRel_iff {a b : ParacyclicCategory} (f g : a ⟶ b) :
+    homRel f g ↔ ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1) :=
+  by simp only [homRel, coverRel_iff, Nat.cast_one, mul_one]
+
+/-- Translation of the target by multiples of `n + 1` is a congruence on `Λ_∞`. -/
+instance : Congruence homRel := inferInstanceAs (Congruence (coverRel 1))
 
 end ParacyclicCategory
 
@@ -389,7 +401,7 @@ translation of the target by a multiple of `n + 1`. -/
 lemma toCyclic_map_eq_iff {a b : ParacyclicCategory} (f g : a ⟶ b) :
     toCyclic.map f = toCyclic.map g ↔
       ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1) :=
-  Quotient.functor_map_eq_iff homRel f g
+  (Quotient.functor_map_eq_iff homRel f g).trans (homRel_iff f g)
 
 end ParacyclicCategory
 
