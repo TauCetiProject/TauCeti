@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Mirror
 public import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.Group.Irreducible.Lemmas
-import Mathlib.Algebra.Polynomial.Mirror
 
 /-!
 # Reversing a polynomial twice
@@ -18,6 +18,10 @@ gives `0`. Over a semiring without zero divisors, reversal preserves divisibilit
 the reversal of `q` if and only if the reversal of `p` divides `q`, for `p` with nonzero constant
 coefficient. Such a `p` is irreducible if and only if its reversal is
 (`Polynomial.irreducible_reverse_iff_of_coeff_zero_ne_zero`).
+
+Mathlib's `Polynomial.mirror` is the variant of reversal that keeps the power of `X`. Over a
+semiring without zero divisors it is a multiplicative automorphism of the polynomials
+(`Polynomial.mirrorMulEquiv`).
 -/
 
 public section
@@ -53,19 +57,29 @@ theorem dvd_reverse_iff_of_coeff_zero_ne_zero {R : Type*} [Semiring R] [NoZeroDi
     exact (reverse_dvd_reverse h).mul_right _
   · simpa [hp] using reverse_dvd_reverse h
 
+/-- Over a semiring without zero divisors, `Polynomial.mirror` as a multiplicative automorphism. -/
+noncomputable def mirrorMulEquiv (R : Type*) [Semiring R] [NoZeroDivisors R] : R[X] ≃* R[X] where
+  toFun := mirror
+  invFun := mirror
+  left_inv := mirror_mirror
+  right_inv := mirror_mirror
+  map_mul' p q := mirror_mul_of_domain p q
+
+@[simp] theorem mirrorMulEquiv_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (p : R[X]) :
+    mirrorMulEquiv R p = p.mirror :=
+  (rfl)
+
+@[simp] theorem mirrorMulEquiv_symm (R : Type*) [Semiring R] [NoZeroDivisors R] :
+    (mirrorMulEquiv R).symm = mirrorMulEquiv R :=
+  (rfl)
+
 /-- Over a semiring without zero divisors, the reversal of a polynomial `p` with nonzero constant
 coefficient is irreducible if and only if `p` is. -/
 @[simp] theorem irreducible_reverse_iff_of_coeff_zero_ne_zero {R : Type*} [Semiring R]
     [NoZeroDivisors R] {p : R[X]} (hp : p.coeff 0 ≠ 0) :
     Irreducible p.reverse ↔ Irreducible p := by
-  let e : R[X] ≃* R[X] :=
-    { toFun := mirror
-      invFun := mirror
-      left_inv := mirror_mirror
-      right_inv := mirror_mirror
-      map_mul' := fun p q ↦ mirror_mul_of_domain p q }
-  have h : e p = p.reverse := by
-    simp [e, mirror, natTrailingDegree_eq_zero.2 (.inr hp)]
+  have h : mirrorMulEquiv R p = p.reverse := by
+    simp [mirror, natTrailingDegree_eq_zero.2 (.inr hp)]
   rw [← h, MulEquiv.irreducible_iff]
 
 end Polynomial

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Reverse
-import Mathlib.Algebra.Polynomial.Mirror
 import Mathlib.Algebra.Prime.Lemmas
+import TauCeti.Algebra.Polynomial.Reverse.Involution
 
 /-!
 # Relative primality of reversed polynomials
@@ -21,18 +21,13 @@ public section
 open Polynomial
 
 /-- Relatively prime polynomials have relatively prime reverses, even if one has zero
-constant term. Mathlib's `mirror_mirror` and `mirror_mul_of_domain` give a multiplicative
-involution that retains the powers of `X` discarded by reversal. This mirror argument
-generalises the field case in @jizhi-de-jichi's
-[PR #46711](https://github.com/TauCetiProject/TauCeti/pull/46711). -/
+constant term. The multiplicative involution `Polynomial.mirrorMulEquiv` retains the powers of `X`
+discarded by reversal. This mirror argument generalises the field case in
+@jizhi-de-jichi's [PR #46711](https://github.com/TauCetiProject/TauCeti/pull/46711). -/
 theorem IsRelPrime.reverse {R : Type*} [Semiring R] [NoZeroDivisors R] {p q : R[X]}
     (h : IsRelPrime p q) : IsRelPrime p.reverse q.reverse := by
-  let e : R[X] ≃* R[X] :=
-    { toEquiv := Function.Involutive.toPerm _ mirror_involutive
-      map_mul' := fun p q ↦ mirror_mul_of_domain p q }
   have hm : IsRelPrime p.mirror q.mirror := by
-    apply IsRelPrime.of_map e
-    simpa only [e, MulEquiv.coe_mk, Function.Involutive.toPerm, Equiv.coe_fn_mk,
-      mirror_mirror] using h
+    apply IsRelPrime.of_map (mirrorMulEquiv R)
+    simpa only [mirrorMulEquiv_apply, mirror_mirror] using h
   rw [mirror, mirror] at hm
   exact fun _ hp hq ↦ hm (dvd_mul_of_dvd_left hp _) (dvd_mul_of_dvd_left hq _)

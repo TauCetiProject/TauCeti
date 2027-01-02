@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Reverse
+import Mathlib.Algebra.Group.Irreducible.Lemmas
 import TauCeti.Algebra.Polynomial.Reverse.Involution
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.Algebra.Polynomial.Reverse.Involution
 For a polynomial with nonzero constant term, normalize its reversal to leading
 coefficient one. This is the change of polynomial parameter under inversion
 of the operator in a band representation. Normalized reversal respects products
-and powers, even when the constant coefficient vanishes.
+and powers, even when the constant coefficient vanishes. It preserves irreducibility
+when the constant coefficient is nonzero (`Polynomial.irreducible_monicReciprocal_iff`).
 -/
 
 public section
@@ -126,6 +128,13 @@ theorem reverse_monicReciprocal_dvd (h : f.coeff 0 ≠ 0) :
 theorem reverse_dvd_monicReciprocal (f : K[X]) : f.reverse ∣ f.monicReciprocal := by
   rw [monicReciprocal_def]
   exact dvd_mul_left _ _
+
+/-- A polynomial with nonzero constant term is irreducible exactly when its
+normalized reciprocal is irreducible. -/
+theorem irreducible_monicReciprocal_iff (h : f.coeff 0 ≠ 0) :
+    Irreducible f.monicReciprocal ↔ Irreducible f := by
+  rw [monicReciprocal_def, irreducible_isUnit_mul (isUnit_C.2 (inv_ne_zero h).isUnit),
+    irreducible_reverse_iff_of_coeff_zero_ne_zero h]
 
 /-- Normalized reversal is involutive on monic polynomials with nonzero constant term. -/
 @[simp] theorem Monic.monicReciprocal_monicReciprocal (hf : f.Monic) (h : f.coeff 0 ≠ 0) :

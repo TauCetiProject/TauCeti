@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Test
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterValue
 public import TauCeti.Topology.Algebra.Group.Conjugacy
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CompactMatrixCoefficients
 
 /-!
@@ -241,14 +242,10 @@ theorem traceDistributionMod_characterInvMod_eq_zero [CommRing A] [AddCommGroup 
     [σ.HasFiniteProjectiveInvariants] (hσ : ∀ (z : Subgroup.center G) w, σ z w = ω z • w)
     [Subsingleton (ρ.IntertwiningMap σ)] :
     σ.traceDistributionMod hσ hG (ρ.characterInvMod hρ) μ = 0 := by
-  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective A V
+  obtain ⟨n, v, l, h⟩ := exists_sum_dual_smul_eq (R := A) (M := V)
   rw [ρ.characterInvMod_eq_sum_matrixCoefficientInvMod hρ
-    (fun i ↦ ⟨LinearMap.proj i ∘ₗ g, by rw [ρ.smoothVectors_dual_eq_top]; trivial⟩)
-    (fun i ↦ f (Pi.single i 1)) fun w ↦ ?_]
-  · simp [traceDistributionMod_matrixCoefficientInvMod_eq_zero hρ hG μ hσ]
-  · conv_rhs => rw [← LinearMap.id_apply (R := A) w, ← hfg, LinearMap.comp_apply,
-      pi_eq_sum_univ' (g w)]
-    simp
+    (fun i ↦ ⟨l i, by rw [ρ.smoothVectors_dual_eq_top]; trivial⟩) v h]
+  simp [traceDistributionMod_matrixCoefficientInvMod_eq_zero hρ hG μ hσ]
 
 /-- **The trace of the character on its own representation.** Let the scalars be a field. If `ρ` is
 not zero and its endomorphisms are scalars, then the trace of the test function `g ↦ tr ρ(g⁻¹)` on
