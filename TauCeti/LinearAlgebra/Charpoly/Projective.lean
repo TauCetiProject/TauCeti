@@ -61,6 +61,8 @@ description:
   (`LinearMap.projectiveCharpolyRev_smul`), so the coefficient in degree `i` is multiplied by
   `c ^ i` (`LinearMap.coeff_projectiveCharpolyRev_smul`), and the polynomials for `c f` and `f`
   agree modulo `c - 1` (`LinearMap.C_sub_one_dvd_projectiveCharpolyRev_smul_sub`);
+* it is multiplicative on direct sums: the polynomial of `f.prodMap g` on `M × N` is the product of
+  those of `f` and `g` (`LinearMap.projectiveCharpolyRev_prodMap`);
 * its degree is at most any bound for the ranks of `M` at the points of `Spec R`
   (`LinearMap.natDegree_projectiveCharpolyRev_le`); on a free module its coefficient in degree
   `finrank R M` is `(-1) ^ finrank R M * det f`, so the degree is the rank exactly when
@@ -310,6 +312,21 @@ theorem C_sub_one_dvd_projectiveCharpolyRev_smul_sub (c : R) (f : Module.End R M
     C (c - 1) ∣ projectiveCharpolyRev (c • f) - projectiveCharpolyRev f := by
   rw [projectiveCharpolyRev_smul, ← C_sub_one_mul_X_mul_qDerivative, mul_assoc]
   exact dvd_mul_right _ _
+
+/-- The reversed characteristic polynomial of the direct sum `f.prodMap g` on `M × N` is the product
+of those of `f` on `M` and `g` on `N`. -/
+@[simp]
+theorem projectiveCharpolyRev_prodMap {N : Type*} [AddCommGroup N] [Module R N] [Module.Finite R N]
+    [Module.Projective R N] (f : Module.End R M) (g : Module.End R N) :
+    projectiveCharpolyRev (f.prodMap g) = projectiveCharpolyRev f * projectiveCharpolyRev g := by
+  obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  obtain ⟨n', π', σ', -, -, h'⟩ := Module.Finite.exists_comp_eq_id_of_projective R N
+  have hp : π.prodMap π' ∘ₗ σ.prodMap σ' = id := by rw [prodMap_comp, h, h', prodMap_id]
+  rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix
+      ((Pi.basisFun R (Fin n)).prod (Pi.basisFun R (Fin n'))) _ _ hp,
+    projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin n)) π σ h,
+    projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin n')) π' σ' h',
+    prodMap_comp, prodMap_comp, toMatrix_prodMap, Matrix.charpolyRev_fromBlocks_zero₂₁]
 
 /-- The transpose `f.dualMap` of `f` has the same reversed characteristic polynomial as `f`. -/
 @[simp]
