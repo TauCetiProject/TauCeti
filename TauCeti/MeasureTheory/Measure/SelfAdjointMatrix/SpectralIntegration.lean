@@ -27,7 +27,18 @@ Use `exists_lintegral_selfAdjoint_spectral` to integrate a nonnegative test agai
 volume, or `exists_volume_eq_smul_map_selfAdjointConj_diagonal` to express that volume as a
 pushforward. The ordered diagonal ranges over the strictly decreasing chamber, and its frame
 is integrated against Haar probability. For a conjugation-invariant test the Haar average equals
-the test on the diagonal, so only the ordered-eigenvalue integral remains.
+the test on the diagonal, so only the ordered-eigenvalue integral remains. The Haar average of a
+nonnegative test over the conjugates of a matrix is the same for all conjugates of this matrix
+(`lintegral_haarProb_selfAdjointConj_selfAdjointConj`).
+
+The volume is a special case of an s-finite measure `μ` that is invariant under conjugation.
+Averaging over the conjugations shows that `μ` is the image under `(d, U) ↦ U diag(d) U⋆` of the
+product of its ordered eigenvalue marginal and Haar probability
+(`map_prod_haarProb_eq_of_map_selfAdjointConj_eq`). Conversely every measure of this form is
+invariant (`MeasureTheory.Measure.map_selfAdjointConj_map_prod_haarProb`,
+`forall_map_selfAdjointConj_eq_iff`). No density and no assumption on the multiplicities of the
+eigenvalues is needed.
+
 The marginal formula `exists_lintegral_orderedEigenvalues_eq` gives this integral directly for
 tests of the ordered eigenvalues.
 
@@ -68,14 +79,17 @@ section Measure
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 
-private theorem lintegral_haarProb_conj_conj {f : Herm → ℝ≥0∞} (hf : Measurable f)
-    (V : Frames) (A : Herm) :
-    (∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointConj V A)) ∂haarProb Frames) =
-      ∫⁻ U : Frames, f (selfAdjointConj U A) ∂haarProb Frames := by
-  have hm : Measurable (fun U : Frames ↦ f (selfAdjointConj U A)) :=
+/-- The Haar average `∫⁻ f(U A U⋆) dU` of a nonnegative function over the conjugates of a
+self-adjoint matrix `A` does not change if `A` is replaced by a conjugate `V A V⋆`. -/
+theorem lintegral_haarProb_selfAdjointConj_selfAdjointConj {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {f : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) → ℝ≥0∞} (hf : Measurable f)
+    (V : unitaryGroup ι 𝕜) (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    (∫⁻ U, f (selfAdjointConj U (selfAdjointConj V A)) ∂haarProb (unitaryGroup ι 𝕜)) =
+      ∫⁻ U, f (selfAdjointConj U A) ∂haarProb (unitaryGroup ι 𝕜) := by
+  have hm : Measurable (fun U : unitaryGroup ι 𝕜 ↦ f (selfAdjointConj U A)) :=
     hf.comp (continuous_selfAdjointConj.comp (continuous_const.prodMk continuous_id)).measurable
   simpa only [selfAdjointConj_mul_apply] using
-    (measurePreserving_mul_right (haarProb Frames) V).lintegral_comp hm
+    (measurePreserving_mul_right (haarProb (unitaryGroup ι 𝕜)) V).lintegral_comp hm
 
 private theorem haarProb_spectralPatch_preimage {d₀ : Fin n → ℝ} (hd₀ : StrictAnti d₀)
     {B : Set Angles} (hJ : MeasurableSet (spectralMatrix 1 '' (chamber ×ˢ B)))
@@ -94,7 +108,8 @@ private theorem haarProb_spectralPatch_preimage {d₀ : Fin n → ℝ} (hd₀ : 
       (∫⁻ U : Frames, f (selfAdjointConj U M) ∂haarProb Frames) =
         haarProb Frames ((fun U : Frames ↦ selfAdjointConj U M) ⁻¹' J) := by
     simpa only [one_mul] using lintegral_indicator_const_comp (μ := haarProb Frames) (hm M) hJ 1
-  have h := lintegral_haarProb_conj_conj hf V (selfAdjointDiagonal (orderedEigenvalues A))
+  have h := lintegral_haarProb_selfAdjointConj_selfAdjointConj hf V
+    (selfAdjointDiagonal (orderedEigenvalues A))
   rw [← hV, hindicator, hindicator] at h
   refine h.trans ?_
   congr 1
@@ -209,28 +224,76 @@ theorem exists_lintegral_orderedEigenvalues_eq :
   apply (ENNReal.mul_right_inj hq.ne' hqfin).mp
   rw [mul_assoc q⁻¹, ENNReal.mul_inv_cancel_left hq.ne' hqfin, h]
 
-private theorem exists_lintegral_selfAdjoint_spectral_measurable :
-    ∃ c : ℝ≥0∞, c ∈ Ioo 0 ⊤ ∧ ∀ f : Herm → ℝ≥0∞, Measurable f →
-      (∫⁻ A, f A ∂volume) = c * ∫⁻ d in chamber,
-        ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) *
-          ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames := by
-  obtain ⟨c, hc, h⟩ := exists_lintegral_orderedEigenvalues_eq (n := n) (𝕜 := 𝕜)
-  refine ⟨c, hc, fun f hf ↦ ?_⟩
-  let G (A : Herm) (U : Frames) := f (selfAdjointConj U A)
-  let g (d : Fin n → ℝ) := ∫⁻ U : Frames, G (selfAdjointDiagonal d) U ∂haarProb Frames
-  have hg : Measurable g :=
-    Measurable.lintegral_prod_right (hf.comp measurable_selfAdjointConj_selfAdjointDiagonal)
-  calc
-    (∫⁻ A, f A ∂volume) = ∫⁻ A, ∫⁻ U, G A U ∂haarProb Frames ∂volume :=
-      lintegral_eq_lintegral_lintegral_of_measurePreserving
-        continuous_selfAdjointConj.measurable.aemeasurable
-        (.of_forall measurePreserving_selfAdjointConj_volume) hf.aemeasurable
-    _ = ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume := by
-      refine lintegral_congr fun A ↦ ?_
-      obtain ⟨V, hV⟩ := exists_selfAdjointConj_diagonal A
-      conv_lhs => rw [hV]
-      exact lintegral_haarProb_conj_conj hf V (selfAdjointDiagonal (orderedEigenvalues A))
-    _ = _ := h g hg
+/-- Integration against the law of `U diag(x) U⋆`, for a random real vector `x` and an independent
+Haar distributed matrix `U`. -/
+private theorem lintegral_map_prod_haarProb (ν : Measure (Fin n → ℝ)) {f : Herm → ℝ≥0∞}
+    (hf : AEMeasurable f ((ν.prod (haarProb Frames)).map
+      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1))) :
+    ∫⁻ A, f A ∂(ν.prod (haarProb Frames)).map
+        (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) =
+      ∫⁻ d, ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames ∂ν := by
+  have hΦ := measurable_selfAdjointConj_selfAdjointDiagonal (n := n) (𝕜 := 𝕜)
+  have hfΦ : AEMeasurable (fun p : (Fin n → ℝ) × Frames ↦
+      f (selfAdjointConj p.2 (selfAdjointDiagonal p.1))) (ν.prod (haarProb Frames)) :=
+    hf.comp_measurable hΦ
+  rw [lintegral_map' hf hΦ.aemeasurable, lintegral_prod _ hfΦ]
+
+/-- **An invariant measure in spectral coordinates.** An s-finite measure `μ` on self-adjoint
+matrices that is invariant under conjugation by almost every orthogonal, respectively unitary,
+matrix is the image under `(d, U) ↦ U diag(d) U⋆` of the product of the image of `μ` under the
+decreasing eigenvalue vector and Haar probability. If `μ` is a probability measure, this says that
+`μ` is the law of `U diag(λ) U⋆`, where `λ` is distributed as the decreasing eigenvalue vector and
+`U` is independent of `λ` and Haar distributed. -/
+theorem map_prod_haarProb_eq_of_map_selfAdjointConj_eq {μ : Measure Herm} [SFinite μ]
+    (hμ : ∀ᵐ U : Frames ∂haarProb Frames, μ.map (selfAdjointConj U) = μ) :
+    ((μ.map orderedEigenvalues).prod (haarProb Frames)).map
+      (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) = μ := by
+  have hL : Measurable (orderedEigenvalues : Herm → Fin n → ℝ) :=
+    continuous_orderedEigenvalues.measurable
+  have hconj : Measurable fun q : Herm × Frames ↦ selfAdjointConj q.2 q.1 :=
+    continuous_selfAdjointConj.measurable
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  have hfΦ : Measurable fun p : (Fin n → ℝ) × Frames ↦
+      f (selfAdjointConj p.2 (selfAdjointDiagonal p.1)) :=
+    hf.comp measurable_selfAdjointConj_selfAdjointDiagonal
+  rw [lintegral_map_prod_haarProb _ hf.aemeasurable, lintegral_map hfΦ.lintegral_prod_right' hL,
+    lintegral_eq_lintegral_lintegral_of_measurePreserving hconj.aemeasurable
+      (hμ.mono fun U hU ↦ ⟨(selfAdjointConj U).continuous.measurable, hU⟩) hf.aemeasurable]
+  refine lintegral_congr fun A ↦ ?_
+  -- Haar probability absorbs the unitary matrix that diagonalizes `A`.
+  obtain ⟨V, hV⟩ := exists_selfAdjointConj_diagonal A
+  conv_rhs => rw [hV]
+  exact (lintegral_haarProb_selfAdjointConj_selfAdjointConj hf V
+    (selfAdjointDiagonal (orderedEigenvalues A))).symm
+
+/-- The image under `(d, U) ↦ U diag(d) U⋆` of the product of any measure on the real vectors and
+Haar probability is invariant under conjugation. -/
+theorem _root_.MeasureTheory.Measure.map_selfAdjointConj_map_prod_haarProb
+    (ν : Measure (Fin n → ℝ)) (W : Frames) :
+    ((ν.prod (haarProb Frames)).map
+      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal (𝕜 := 𝕜) p.1)).map (selfAdjointConj W) =
+      (ν.prod (haarProb Frames)).map fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  have hW := (selfAdjointConj (𝕜 := 𝕜) W).continuous.measurable
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_map hf hW, lintegral_map_prod_haarProb ν hf.aemeasurable,
+    lintegral_map_prod_haarProb ν (f := fun A ↦ f (selfAdjointConj W A))
+      (hf.comp hW).aemeasurable]
+  refine lintegral_congr fun d ↦ ?_
+  simpa only [selfAdjointConj_mul_apply] using lintegral_mul_left_eq_self
+    (μ := haarProb Frames) (fun U ↦ f (selfAdjointConj U (selfAdjointDiagonal d))) W
+
+/-- **Characterization of the invariant measures.** An s-finite measure `μ` on self-adjoint matrices
+is invariant under conjugation exactly when it is the image under `(d, U) ↦ U diag(d) U⋆` of the
+product of the image of `μ` under the decreasing eigenvalue vector and Haar probability. If `μ` is a
+probability measure, this product is the joint law of a vector distributed as the eigenvalues and an
+independent Haar distributed matrix. -/
+theorem forall_map_selfAdjointConj_eq_iff {μ : Measure Herm} [SFinite μ] :
+    (∀ U : Frames, μ.map (selfAdjointConj U) = μ) ↔
+      ((μ.map orderedEigenvalues).prod (haarProb Frames)).map
+        (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) = μ := by
+  refine ⟨fun h ↦ map_prod_haarProb_eq_of_map_selfAdjointConj_eq (.of_forall h), fun h U ↦ ?_⟩
+  have := (μ.map orderedEigenvalues).map_selfAdjointConj_map_prod_haarProb (𝕜 := 𝕜) U
+  rwa [h] at this
 
 private theorem lintegral_map_spectral {f : Herm → ℝ≥0∞}
     (hf : AEMeasurable f
@@ -242,16 +305,13 @@ private theorem lintegral_map_spectral {f : Herm → ℝ≥0∞}
         (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1))) =
       ∫⁻ d in chamber, ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) *
         ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames := by
-  let ρ : Measure (Fin n → ℝ) := (volume.restrict chamber).withDensity fun d ↦
-    ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)
-  let F (p : (Fin n → ℝ) × Frames) := selfAdjointConj p.2 (selfAdjointDiagonal p.1)
-  have hF : Measurable F := measurable_selfAdjointConj_selfAdjointDiagonal
-  have htest : AEMeasurable (fun p ↦ f (F p)) (ρ.prod (haarProb Frames)) :=
-    hf.comp_quasiMeasurePreserving ⟨hF.aemeasurable, AbsolutelyContinuous.rfl⟩
-  rw [lintegral_map' hf hF.aemeasurable, lintegral_prod _ htest,
+  have htest : AEMeasurable (fun p : (Fin n → ℝ) × Frames ↦
+      f (selfAdjointConj p.2 (selfAdjointDiagonal p.1))) _ :=
+    hf.comp_measurable measurable_selfAdjointConj_selfAdjointDiagonal
+  rw [lintegral_map_prod_haarProb _ hf,
     lintegral_withDensity_eq_lintegral_mul₀' measurable_vandermonde_weight.aemeasurable
       htest.lintegral_prod_right']
-  rfl
+  simp only [Pi.mul_apply]
 
 /-- Frobenius volume on self-adjoint matrices is a positive finite multiple of the pushforward of
 the chamber's weighted Lebesgue measure times Haar probability on unitary frames. The weight is
@@ -262,10 +322,20 @@ theorem exists_volume_eq_smul_map_selfAdjointConj_diagonal :
       c • (((volume.restrict chamber).withDensity fun d ↦
         ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)).prod (haarProb Frames)).map
           (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) := by
-  obtain ⟨c, hc, h⟩ := exists_lintegral_selfAdjoint_spectral_measurable (n := n) (𝕜 := 𝕜)
-  refine ⟨c, hc, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
-  rw [lintegral_smul_measure, lintegral_map_spectral hf.aemeasurable, smul_eq_mul]
-  exact h f hf
+  obtain ⟨c, hc, h⟩ := exists_lintegral_orderedEigenvalues_eq (n := n) (𝕜 := 𝕜)
+  -- The image of the volume under the ordered eigenvalues.
+  have hL : (volume : Measure Herm).map orderedEigenvalues =
+      c • (volume.restrict chamber).withDensity fun d ↦
+        ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) := by
+    refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
+    rw [lintegral_map hg continuous_orderedEigenvalues.measurable, h g hg, lintegral_smul_measure,
+      smul_eq_mul, lintegral_withDensity_eq_lintegral_mul _ measurable_vandermonde_weight hg]
+    simp only [Pi.mul_apply]
+  refine ⟨c, hc, ?_⟩
+  rw [← Measure.map_smul _ measurable_selfAdjointConj_selfAdjointDiagonal.aemeasurable,
+    ← Measure.prod_smul_left, ← hL]
+  exact (map_prod_haarProb_eq_of_map_selfAdjointConj_eq
+    (.of_forall fun U ↦ (measurePreserving_selfAdjointConj_volume U).map_eq)).symm
 
 /-- For every Frobenius-almost-everywhere measurable nonnegative test, integrate over the
 strictly decreasing eigenvalues and average over Haar probability on the frames. The weight is

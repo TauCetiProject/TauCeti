@@ -57,6 +57,7 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `TauCeti.mem_unitaryTorus_iff`: the diagonal torus consists of the diagonal unitary matrices.
 * `TauCeti.comap_toUnits_upperTriangularGroup_eq_unitaryTorus`: the diagonal torus consists of the
   upper triangular unitary matrices.
+* `TauCeti.instCompactSpaceUnitaryTorus`: the diagonal torus is compact.
 * `TauCeti.centralizer_unitaryTorus`: the diagonal torus is its own centralizer.
 * `TauCeti.eq_unitaryTorus_of_isMulCommutative`: the diagonal torus is a maximal commutative
   subgroup of `U(n)`.
@@ -168,6 +169,11 @@ theorem comap_toUnits_upperTriangularGroup_eq_unitaryTorus (ι : Type*) [Fintype
     [LinearOrder ι] : (upperTriangularGroup ι ℂ).comap Unitary.toUnits = unitaryTorus ι := by
   ext U
   rw [mem_comap_toUnits_upperTriangularGroup_iff, mem_unitaryTorus_iff]
+
+/-- The diagonal torus of `U(n)` is compact, as the continuous image of a product of circles. -/
+instance instCompactSpaceUnitaryTorus : CompactSpace (unitaryTorus n) :=
+  isCompact_iff_compactSpace.1
+    (MonoidHom.coe_range (unitaryTorusHom n) ▸ isCompact_range continuous_unitaryTorusHom)
 
 /-- The diagonal torus of `U(n)` is commutative: diagonal matrices commute. -/
 instance : IsMulCommutative (unitaryTorus n) :=

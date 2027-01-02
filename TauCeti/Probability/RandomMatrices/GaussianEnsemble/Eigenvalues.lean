@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegratio
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
+import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SimpleSpectrum
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.RandomMatrix.Eigenvalues
@@ -49,6 +50,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
 * `TauCeti.Probability.gueMeasure_eq_map_prod_haarProb`,
   `TauCeti.Probability.goeMeasure_eq_map_prod_haarProb`: the GUE and GOE are the laws of
   `U diag(λ) U⋆` with independent ordered eigenvalues `λ` and Haar frames `U`.
+* `TauCeti.Probability.ae_strictAnti_orderedEigenvalues_gueMeasure`,
+  `TauCeti.Probability.ae_strictAnti_orderedEigenvalues_goeMeasure`: the eigenvalues are almost
+  surely distinct.
 * `TauCeti.Probability.map_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.map_orderedEigenvalues_goeMeasure`: the ordered eigenvalue laws.
 * `TauCeti.Probability.map_orderedEigenvalues_gueMeasure_eq_withDensity`: the ordered GUE
@@ -170,6 +174,12 @@ theorem gueMeasure_eq_map_prod_haarProb (n : ℕ) :
       ring_nf)
   simpa only [Complex.finrank_real_complex, Nat.cast_ofNat] using h
 
+/-- The eigenvalues of a GUE matrix are almost surely distinct. -/
+theorem ae_strictAnti_orderedEigenvalues_gueMeasure (n : ℕ) :
+    ∀ᵐ H ∂gueMeasure n, StrictAnti (orderedEigenvalues H) :=
+  Measure.ae_strictAnti_orderedEigenvalues (ν := volume) _
+    (gueMeasure_eq_withDensity_volume n ▸ withDensity_absolutelyContinuous _ _)
+
 /-- **Ordered eigenvalue law of the GUE** (Anderson–Guionnet–Zeitouni, Theorem 2.5.2). The
 decreasing eigenvalue vector of the GUE has `n!` times the Hermite ensemble at `β = 2` on the
 strictly decreasing chamber as its law: its density is
@@ -223,6 +233,12 @@ theorem goeMeasure_eq_map_prod_haarProb (n : ℕ) :
       simp only [norm_sq_eq_rclike_re_trace_sq, RCLike.re_to_real, finrank_self]
       ring_nf)
   simpa only [finrank_self, Nat.cast_one] using h
+
+/-- The eigenvalues of a GOE matrix are almost surely distinct. -/
+theorem ae_strictAnti_orderedEigenvalues_goeMeasure (n : ℕ) :
+    ∀ᵐ H ∂goeMeasure n, StrictAnti (orderedEigenvalues H) :=
+  Measure.ae_strictAnti_orderedEigenvalues (ν := volume) _
+    (goeMeasure_eq_withDensity_volume n ▸ withDensity_absolutelyContinuous _ _)
 
 /-- **Ordered eigenvalue law of the GOE** (Anderson–Guionnet–Zeitouni, Theorem 2.5.2). The
 decreasing eigenvalue vector of the GOE has `n!` times the Hermite ensemble at `β = 1` on the

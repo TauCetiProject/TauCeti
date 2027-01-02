@@ -59,7 +59,7 @@ theorem exists_map_conj_le_unitaryTorus {H : Subgroup (unitaryGroup n ℂ)}
 theorem isTorus_unitaryTorus : Lie.IsTorus (unitaryTorus n) := by
   have hset : (unitaryTorus n : Set (unitaryGroup n ℂ)) = Set.range (unitaryTorusHom n) :=
     Set.ext fun _ => mem_unitaryTorus_iff_exists_unitaryTorusHom
-  exact ⟨hset ▸ isCompact_range continuous_unitaryTorusHom,
+  exact ⟨isCompact_iff_compactSpace.2 instCompactSpaceUnitaryTorus,
     hset ▸ isConnected_range continuous_unitaryTorusHom, inferInstance⟩
 
 /-- The diagonal torus is a maximal torus of `U(n)`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Probability
@@ -37,6 +38,9 @@ The σ-algebra on `G ⧸ K` is the quotient σ-algebra. Joint measurability of t
 * `TauCeti.lintegral_quotientHaarProb_prod`, `TauCeti.integral_quotientHaarProb_prod`: integrals
   over a product `(G ⧸ K) × X` as iterated integrals over `G` and `X`.
 * `TauCeti.eq_quotientHaarProb`: uniqueness of the invariant probability measure.
+* `ProbabilityTheory.HasLaw.prodMk_mul_haarProb`: a random element of `G` with an invariantly
+  distributed coset becomes Haar distributed on multiplication by an independent Haar element
+  of `K`.
 
 ## References
 
@@ -195,6 +199,75 @@ theorem eq_quotientHaarProb (ρ : Measure (G ⧸ K)) [IsProbabilityMeasure ρ]
   rw [quotientHaarProb_def,
     ← eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure G (cosetUnfold K ρ)]
   exact (Measure.map_quotient_mk_orbitUnfold ρ).symm
+
+/-- The Markov kernel from `G ⧸ K` to `G` whose value at a coset is the normalized Haar measure of
+`K`, translated to this coset. -/
+private def cosetKernel : ProbabilityTheory.Kernel (G ⧸ K) G where
+  toFun x := (opHaarProb K).map (· • x.out)
+  -- The coset space `G ⧸ K` is by definition the orbit space of the action of `K.op` on `G`.
+  measurable' := Measure.measurable_map_smul_out (H := K.op) (ν := opHaarProb K)
+
+omit [CompactSpace G] in
+private theorem cosetKernel_apply (x : G ⧸ K) :
+    cosetKernel K x = (opHaarProb K).map (· • x.out) := (rfl)
+
+private instance isMarkovKernel_cosetKernel : ProbabilityTheory.IsMarkovKernel (cosetKernel K) := by
+  refine ⟨fun x ↦ ?_⟩
+  rw [cosetKernel_apply]
+  exact (Measure.isProbabilityMeasure_map_iff (measurable_smul_const x.out).aemeasurable).2
+    inferInstance
+
+omit [CompactSpace G] in
+/-- Integrating over the coset `gK` with the kernel is averaging over the translates `g k`. -/
+private theorem lintegral_cosetKernel_mk {f : G → ℝ≥0∞} (hf : Measurable f) (g : G) :
+    ∫⁻ y, f y ∂cosetKernel K g = ∫⁻ k : K, f (g * k) ∂haarProb K := by
+  rw [cosetKernel_apply, lintegral_map hf (measurable_smul_const _)]
+  -- The coset space `G ⧸ K` is by definition the orbit space of the action of `K.op` on `G`.
+  refine (lintegral_smul_out (H := K.op) f g).trans ?_
+  rw [opHaarProb, lintegral_map_equiv]
+  simp only [Subgroup.measurableEquivOp_smul]
+
+/-- **Randomizing a coset representative.** Let `X` and `g` be functions on a measure space `(Ω, P)`
+with values in a space `α` and in `G`. If the image of `P` under `(X, gK)` is the product of a
+measure `ν` with the normalized invariant measure of `G ⧸ K`, then the image of the product of `P`
+with the normalized Haar measure of `K` under `(ω, k) ↦ (X ω, g ω * k)` is the product of `ν` with
+the normalized Haar measure of `G`.
+
+If `P` is a probability measure, this says: if the coset `gK` is independent of `X` and has the
+invariant law, then for an independent Haar distributed element `k` of `K` the product `g k` is
+independent of `X` and Haar distributed on `G`. The representative `g` itself can have any
+dependence on `X` and need not be Haar distributed. -/
+theorem _root_.ProbabilityTheory.HasLaw.prodMk_mul_haarProb {Ω α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} {ν : Measure α} {X : Ω → α} {g : Ω → G}
+    (h : ProbabilityTheory.HasLaw (fun ω ↦ (X ω, (g ω : G ⧸ K))) (ν.prod (quotientHaarProb K)) P)
+    (hg : AEMeasurable g P) :
+    ProbabilityTheory.HasLaw (fun p : Ω × K ↦ (X p.1, g p.1 * p.2)) (ν.prod (haarProb G))
+      (P.prod (haarProb K)) := by
+  have hX : AEMeasurable X P := measurable_fst.comp_aemeasurable h.aemeasurable
+  have hm : AEMeasurable (fun p : Ω × K ↦ (X p.1, g p.1 * p.2)) (P.prod (haarProb K)) :=
+    hX.comp_fst.prodMk (hg.comp_fst.mul (measurable_subtypeVal.comp measurable_snd).aemeasurable)
+  refine ⟨hm, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
+  -- The average of `f` over the coset in the second variable.
+  let F (p : α × (G ⧸ K)) : ℝ≥0∞ := ∫⁻ y, f (p.1, y) ∂cosetKernel K p.2
+  have hF : Measurable F :=
+    Measurable.lintegral_kernel_prod_right' (κ := (cosetKernel K).comap Prod.snd measurable_snd)
+      (f := fun q : (α × (G ⧸ K)) × G ↦ f (q.1.1, q.2)) (by fun_prop)
+  have hFg (a : α) (g : G) : F (a, g) = ∫⁻ k : K, f (a, g * k) ∂haarProb K :=
+    lintegral_cosetKernel_mk K (f := fun y ↦ f (a, y)) (by fun_prop) g
+  calc ∫⁻ q, f q ∂(P.prod (haarProb K)).map (fun p ↦ (X p.1, g p.1 * p.2))
+      = ∫⁻ ω, F (X ω, g ω) ∂P := by
+        rw [lintegral_map' hf.aemeasurable hm,
+          lintegral_prod (fun p : Ω × K ↦ f (X p.1, g p.1 * p.2)) (hf.comp_aemeasurable hm)]
+        simp only [hFg]
+    _ = ∫⁻ p, F p ∂ν.prod (quotientHaarProb K) := by
+        rw [← h.map_eq, lintegral_map' hF.aemeasurable h.aemeasurable]
+    _ = ∫⁻ a, ∫⁻ x, F (a, x) ∂quotientHaarProb K ∂ν := lintegral_prod _ hF.aemeasurable
+    _ = ∫⁻ a, ∫⁻ g, f (a, g) ∂haarProb G ∂ν := by
+        refine lintegral_congr fun a ↦ ?_
+        rw [lintegral_haarProb_eq_lintegral_quotientHaarProb K (by fun_prop)]
+        refine lintegral_congr fun x ↦ ?_
+        rw [← hFg, QuotientGroup.out_eq']
+    _ = ∫⁻ q, f q ∂ν.prod (haarProb G) := (lintegral_prod _ hf.aemeasurable).symm
 
 end CompactSubgroup
 

@@ -50,6 +50,8 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
 
 ## Main results
 
+* `MeasureTheory.Measure.measurable_map_smul_out`: the image of `ν` on an orbit is a measurable
+  function of the orbit.
 * `MeasureTheory.Measure.lintegral_orbitUnfold`, `MeasureTheory.Measure.integral_orbitUnfold`:
   integrals for the unfolded measure as iterated integrals.
 * `MeasureTheory.Measure.lintegral_quotientMeasure_lintegral`,
@@ -307,8 +309,11 @@ theorem integral_quotientMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace
 
 variable [MeasurableMul H] [ν.IsMulRightInvariant] [SFinite ν] [MeasurableSMul₂ H X]
 
-@[to_additive]
-private theorem measurable_map_smul_out :
+/-- The image of `ν` under the orbit map `h ↦ h • x`, for the chosen representative `x` of an orbit,
+is a measurable function of the orbit. -/
+@[to_additive /-- The image of `ν` under the orbit map `h ↦ h +ᵥ x`, for the chosen representative
+`x` of an orbit, is a measurable function of the orbit. -/]
+theorem measurable_map_smul_out :
     Measurable fun q : orbitRel.Quotient H X ↦ ν.map (· • q.out) := by
   refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
   have h := (measurable_one.indicator hs : Measurable (s.indicator (1 : X → ℝ≥0∞)))
