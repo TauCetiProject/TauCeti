@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
-public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic

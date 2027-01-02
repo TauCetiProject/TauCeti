@@ -126,7 +126,8 @@ example : let M := ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)
 
 /-! ### Two disjoint edges -/
 
-private theorem not_reachable_twoEdges {d : Fin 4} (hd : 2 ≤ d) :
+/-- No path joins the vertex of the dart `0` to a vertex of the second edge. -/
+theorem not_reachable_twoEdges {d : Fin 4} (hd : 2 ≤ d) :
     ¬ twoEdges.graph.Reachable (twoEdges.vertexOf 0) (twoEdges.vertexOf d) := by
   rw [reachable_vertexOf_iff, MulAction.mem_orbit_iff]
   rintro ⟨⟨g, hg⟩, h⟩
