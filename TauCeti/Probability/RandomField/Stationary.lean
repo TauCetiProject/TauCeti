@@ -35,6 +35,9 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 
 ## Main results
 
+* `TauCeti.IsStrictlyStationary.identDistrib`: almost everywhere measurable coordinates of a
+  strictly stationary field are identically distributed.
+* `TauCeti.IsStrictlyStationary.comp`: `φ (Z t)` is strictly stationary for a measurable `φ`.
 * `TauCeti.isStrictlyStationary_iff_map_add`: under a finite measure, a field with an almost
   everywhere measurable path map is strictly stationary exactly when its path law is invariant
   under translation.
@@ -248,6 +251,31 @@ theorem stationaryCov_zero_nonneg : 0 ≤ stationaryCov Z P 0 := by
   exact integral_nonneg fun _ ↦ mul_self_nonneg _
 
 /-! ### Strict stationarity -/
+
+/-- Two almost everywhere measurable coordinates of a strictly stationary field are identically
+distributed. -/
+theorem IsStrictlyStationary.identDistrib (hZ : IsStrictlyStationary Z P) {s t : G}
+    (hs : AEMeasurable (Z s) P) (ht : AEMeasurable (Z t) P) : IdentDistrib (Z s) (Z t) P P := by
+  let i : ({s} : Finset G) := ⟨s, Finset.mem_singleton_self s⟩
+  -- The marginals on `{s}` and on its translate `{t}`.
+  have hlaw : IdentDistrib (fun ω (u : ({s} : Finset G)) ↦ Z (u : G) ω)
+      (fun ω (u : ({s} : Finset G)) ↦ Z ((u : G) + (t - s)) ω) P P :=
+    ⟨AEMeasurable.of_eval fun u ↦ by rwa [Finset.mem_singleton.1 u.property],
+      AEMeasurable.of_eval fun u ↦ by rwa [Finset.mem_singleton.1 u.property, add_sub_cancel],
+      (isStrictlyStationary_iff.1 hZ {s} (t - s)).symm⟩
+  simpa [i, Function.comp_def] using hlaw.comp (measurable_pi_apply i)
+
+/-- A measurable function `φ` applied to each coordinate of a strictly stationary field with
+almost everywhere measurable coordinates gives a strictly stationary field. -/
+theorem IsStrictlyStationary.comp (hZ : IsStrictlyStationary Z P)
+    (hm : ∀ t, AEMeasurable (Z t) P) {φ : ℝ → ℝ} (hφ : Measurable φ) :
+    IsStrictlyStationary (fun t ω ↦ φ (Z t ω)) P := by
+  refine isStrictlyStationary_iff.2 fun I h ↦ ?_
+  have hlaw : IdentDistrib (fun ω (t : I) ↦ Z ((t : G) + h) ω) (fun ω (t : I) ↦ Z (t : G) ω) P P :=
+    ⟨AEMeasurable.of_eval fun _ ↦ hm _, AEMeasurable.of_eval fun _ ↦ hm _,
+      isStrictlyStationary_iff.1 hZ I h⟩
+  exact (hlaw.comp (u := fun (f : I → ℝ) t ↦ φ (f t))
+    (Measurable.of_eval fun t ↦ hφ.comp (measurable_pi_apply t))).map_eq
 
 /-- Under a finite measure, a field with an almost everywhere measurable path map is strictly
 stationary if and only if every translation preserves its law on the product σ-algebra. -/
