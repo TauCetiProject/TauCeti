@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Relative
 public import TauCeti.RingTheory.DennisStein.Double
 
-import TauCeti.RingTheory.DennisStein.LiftChange
-
 /-!
 # The relative Dennis–Stein generator map through the double
 
@@ -69,16 +67,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {I : Ideal R}
 
-/-- The generator map `D(R ⊕ I, 0 ⊕ I) →+ K₂(R ⊕ I)` takes values in `K₂'(R, I)`. -/
-private theorem toAlgebraicK2_toDennisSteinGroup_mem_kerFst (hI : I ≤ Ring.jacobson R)
-    (x : RelativeDennisSteinGroup (RingHom.ker I.toTwoSided.doubleFst)) :
-    (DennisSteinGroup.toAlgebraicK2 _ (toDennisSteinGroup
-      (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)) x)).toMul ∈
-        idealAlgebraicK2.kerFst I.toTwoSided := by
-  rw [idealAlgebraicK2.mem_kerFst_iff, ← ofMul_eq_zero, DennisSteinGroup.map_toAlgebraicK2,
-    (DennisSteinGroup.exact_toDennisSteinGroup_map I.toTwoSided.doubleFst_surjective
-      _).apply_apply_eq_zero, map_zero]
-
 /-- For `I` in the Jacobson radical of `R`, the **generator map of the split pair**
 `(R ⊕ I, 0 ⊕ I)`: the homomorphism `D(R ⊕ I, 0 ⊕ I) →+ K₂'(R, I)`, written additively, that sends
 `⟨a, b⟩` to the Dennis–Stein symbol `⟨a, b⟩ ∈ K₂(R ⊕ I)`. -/
@@ -87,7 +75,10 @@ def toKerFst (hI : I ≤ Ring.jacobson R) :
       Additive (idealAlgebraicK2.kerFst I.toTwoSided) :=
   ((((DennisSteinGroup.toAlgebraicK2 _).comp (toDennisSteinGroup
     (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)))).toMultiplicativeLeft).codRestrict
-      _ fun x ↦ toAlgebraicK2_toDennisSteinGroup_mem_kerFst hI x.toAdd).toAdditiveRight
+      _ fun x ↦ by
+        rw [AddMonoidHom.toMultiplicativeLeft_apply_apply, AddMonoidHom.comp_apply,
+          idealAlgebraicK2.mem_kerFst_iff]
+        exact map_toAlgebraicK2_toDennisSteinGroup_eq_one_of_le_ker le_rfl _ _).toAdditiveRight
 
 /-- The generator map of the split pair `(R ⊕ I, 0 ⊕ I)` is the map `D(R ⊕ I, 0 ⊕ I) →+ D(R ⊕ I)`
 followed by the absolute generator map. -/
@@ -160,7 +151,7 @@ theorem ker_toIdealAlgebraicK2 (hI : I ≤ Ring.jacobson R) :
     have hx : toKerFst hI x ∈ (cross I).map (toKerFst hI) := by
       rw [map_toKerFst_cross, Additive.mem_toAddSubgroup, MonoidHom.mem_ker, ← ofMul_eq_zero,
         ← toIdealAlgebraicK2_ofDouble]
-      exact hy
+      exact AddMonoidHom.mem_ker.1 hy
     obtain ⟨c, hc, hcx⟩ := hx
     rw [SetLike.mem_coe, ← ker_ofDouble, AddMonoidHom.mem_ker] at hc
     exact ⟨x - c, by simp [hcx], by rw [map_sub, hc, sub_zero]⟩

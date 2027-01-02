@@ -246,10 +246,11 @@ private theorem liftSymbol_add_liftSymbol {r s t : R} (h : r ∈ I ∨ s ∈ I �
   rcases h with h | ⟨hs, ht⟩
   · simpa only [doubleSnd_doubleInr, doubleSnd_doubleDiag] using
       key (b := I.toTwoSided.doubleDiag s) (c := I.toTwoSided.doubleDiag t)
-        (.inl (doubleFst_doubleInr (Ideal.mem_toTwoSided.2 h)))
+        (.inl (RingHom.mem_ker.2 (doubleFst_doubleInr (Ideal.mem_toTwoSided.2 h))))
   · simpa only [doubleSnd_doubleInr, doubleSnd_doubleDiag] using
-      key (a := I.toTwoSided.doubleDiag r) (.inr ⟨doubleFst_doubleInr (Ideal.mem_toTwoSided.2 hs),
-        doubleFst_doubleInr (Ideal.mem_toTwoSided.2 ht)⟩)
+      key (a := I.toTwoSided.doubleDiag r)
+        (.inr ⟨RingHom.mem_ker.2 (doubleFst_doubleInr (Ideal.mem_toTwoSided.2 hs)),
+          RingHom.mem_ker.2 (doubleFst_doubleInr (Ideal.mem_toTwoSided.2 ht))⟩)
 
 private theorem liftSymbol_mul_right {r : R} (h : r ∈ I) (s t : R) :
     liftSymbol (I := I) r (s * t) = liftSymbol (r * s) t + liftSymbol (r * t) s := by

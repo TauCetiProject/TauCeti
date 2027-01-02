@@ -172,9 +172,11 @@ theorem doubleFst_doubleInr {v : R} (hv : v ∈ I) : I.doubleFst (doubleInr hv) 
 theorem doubleSnd_doubleInr {v : R} (hv : v ∈ I) : I.doubleSnd (doubleInr hv) = v :=
   (rfl)
 
+@[simp]
 theorem neg_doubleInl {v : R} (hv : v ∈ I) : -doubleInl hv = doubleInl (I.neg_mem hv) :=
   Subtype.ext (by ext <;> simp)
 
+@[simp]
 theorem neg_doubleInr {v : R} (hv : v ∈ I) : -doubleInr hv = doubleInr (I.neg_mem hv) :=
   Subtype.ext (by ext <;> simp)
 

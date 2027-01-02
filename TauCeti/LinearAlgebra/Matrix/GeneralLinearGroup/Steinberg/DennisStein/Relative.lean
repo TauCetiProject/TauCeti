@@ -65,6 +65,8 @@ asserts that it is an isomorphism; this file does not prove that.
   `TauCeti.idealAlgebraicK2.dennisSteinSymbol_mul_right`: the guarded relations D1–D3.
 * `TauCeti.RelativeDennisSteinGroup.toAlgebraicK2_comp_toIdealAlgebraicK2`: the relative generator
   map is compatible with the absolute one `D(R) →+ K₂(R)`.
+* `TauCeti.RelativeDennisSteinGroup.map_toAlgebraicK2_toDennisSteinGroup_eq_one_of_le_ker`: a ring
+  homomorphism `R → S` that kills `I` kills the image of `D(R, I)` in `K₂(R)`.
 * `TauCeti.RelativeDennisSteinGroup.map_toIdealAlgebraicK2`: the relative generator map is natural
   in morphisms of pairs.
 
@@ -177,7 +179,7 @@ theorem ker_ofKerFst_eq_closure_dennisSteinSymbol :
       (SteinbergGroup.toStableGL I.double).ker.subtype.comp (kerFst I).subtype
     have hφ : Function.Injective φ :=
       (Subgroup.subtype_injective _).comp (Subgroup.subtype_injective _)
-    rw [ker_ofKerFst] at hz
+    rw [ker_ofKerFst, Subgroup.mem_comap] at hz
     refine (Subgroup.mem_map_iff_mem hφ).1 ((IdealSteinbergGroup.cross_le_iff I).2 ?_ hz)
     intro i j k l hij hkl u v hu hv
     by_cases h : j = k ∧ l = i
@@ -565,6 +567,18 @@ theorem toAlgebraicK2_comp_toIdealAlgebraicK2 (hI : I ≤ Ring.jacobson R) :
   ext r s h
   simp [toIdealAlgebraicK2_symbol hI h, toDennisSteinGroup_symbol hI h,
     Ideal.isUnit_one_sub_mul_of_le_jacobson hI h]
+
+/-- For a ring homomorphism `f : R →+* S` killing `I`, the composite
+`D(R, I) →+ D(R) →+ K₂(R) → K₂(S)` is trivial. -/
+@[simp]
+theorem map_toAlgebraicK2_toDennisSteinGroup_eq_one_of_le_ker {S : Type*} [Ring S] {f : R →+* S}
+    (hf : I ≤ RingHom.ker f) (hI : I ≤ Ring.jacobson R) (x : RelativeDennisSteinGroup I) :
+    AlgebraicK2.map f (DennisSteinGroup.toAlgebraicK2 R (toDennisSteinGroup hI x)).toMul = 1 := by
+  have hf' : I.toTwoSided ≤ TwoSidedIdeal.ker f := fun r hr ↦
+    (TwoSidedIdeal.mem_ker f).2 (RingHom.mem_ker.1 (hf (Ideal.mem_toTwoSided.1 hr)))
+  rw [← AddMonoidHom.comp_apply, ← toAlgebraicK2_comp_toIdealAlgebraicK2, AddMonoidHom.comp_apply,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+    idealAlgebraicK2.map_toAlgebraicK2_eq_one_of_le_ker hf']
 
 /-- The relative generator maps are natural in morphisms of pairs. -/
 theorem map_toIdealAlgebraicK2 {S : Type*} [CommRing S] {J : Ideal S} (f : R →+* S)

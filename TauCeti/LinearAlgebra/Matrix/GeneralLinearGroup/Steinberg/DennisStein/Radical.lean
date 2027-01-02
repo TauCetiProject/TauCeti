@@ -529,18 +529,15 @@ theorem range_toAlgebraicK2_comp_toDennisSteinGroup {R S : Type*} [CommRing R] [
     {f : R →+* S} (hf : Function.Surjective f) (hker : RingHom.ker f ≤ Ring.jacobson R) :
     ((DennisSteinGroup.toAlgebraicK2 R).comp (toDennisSteinGroup hker)).range =
       (AlgebraicK2.map f).ker.toAddSubgroup := by
-  -- `S` is commutative, as the image of `f`.
-  let : CommRing S := { ‹Ring S› with mul_comm := hf.isMulCommutative.is_comm.comm }
   refine le_antisymm ?_ ?_
   · rintro _ ⟨x, rfl⟩
-    rw [Additive.mem_toAddSubgroup, MonoidHom.mem_ker, ← ofMul_eq_zero, AddMonoidHom.comp_apply,
-      DennisSteinGroup.map_toAlgebraicK2,
-      (DennisSteinGroup.exact_toDennisSteinGroup_map hf hker).apply_apply_eq_zero, map_zero]
+    rw [Additive.mem_toAddSubgroup, MonoidHom.mem_ker, AddMonoidHom.comp_apply,
+      map_toAlgebraicK2_toDennisSteinGroup_eq_one_of_le_ker le_rfl]
   · rw [AlgebraicK2.ker_map_eq_closure_dennisSteinSymbol hf hker, Subgroup.toAddSubgroup_closure,
       AddSubgroup.closure_le]
     rintro z ⟨r, s, hu, hs, hz⟩
     exact ⟨symbol _ r s, by
-      rw [AddMonoidHom.comp_apply, toDennisSteinGroup_symbol hker (.inr hs),
+      rw [AddMonoidHom.comp_apply, toDennisSteinGroup_symbol hker (.inr (RingHom.mem_ker.2 hs)),
         DennisSteinGroup.toAlgebraicK2_symbol hu, hz, ofMul_toMul]⟩
 
 universe u
@@ -553,8 +550,9 @@ theorem toKerFst_surjective (hI : I ≤ Ring.jacobson R) : Function.Surjective (
   have hJ := I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)
   intro y
   have hy : Additive.ofMul (y.toMul : AlgebraicK2 I.toTwoSided.double) ∈
-      (AlgebraicK2.map I.toTwoSided.doubleFst).ker.toAddSubgroup :=
-    idealAlgebraicK2.mem_kerFst_iff.1 y.toMul.property
+      (AlgebraicK2.map I.toTwoSided.doubleFst).ker.toAddSubgroup := by
+    rw [Additive.mem_toAddSubgroup, toMul_ofMul, MonoidHom.mem_ker]
+    exact idealAlgebraicK2.mem_kerFst_iff.1 y.toMul.property
   rw [← range_toAlgebraicK2_comp_toDennisSteinGroup I.toTwoSided.doubleFst_surjective hJ] at hy
   obtain ⟨x, hx⟩ := hy
   refine ⟨x, Additive.toMul.injective (Subtype.ext (Additive.ofMul.injective ?_))⟩
