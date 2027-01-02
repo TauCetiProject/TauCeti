@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 public import TauCeti.Algebra.Algebra.DividedDifference
 public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Continuous
+public import TauCeti.Algebra.Lie.Derivation.FirstOrder
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 import TauCeti.Algebra.Lie.AdjointAction.Basic
@@ -33,7 +35,8 @@ fixes. Two such pairs `(δ, b)` and `(δ', c)` have the bracket `⁅δ, δ'⁆` 
 (`IsInnerCorrection.add_center`). Conversely two corrections of `δ` differ by a central cocycle
 (`IsInnerCorrection.sub_mem_center`). If `H` is a group which fixes the center, this cocycle is a
 homomorphism to a commutative group, so the corrections agree on the commutator subgroup of `H`
-(`IsInnerCorrection.apply_eq_of_mem_commutator`). If `A` has a topology and `H` acts continuously,
+(`IsInnerCorrection.apply_eq_of_mem_commutator`), and they are equal if `H` is perfect
+(`IsInnerCorrection.unique`). If `A` has a topology and `H` acts continuously,
 the pairs are also closed under convergent series (`IsInnerCorrection.of_hasSum`), and a continuous
 derivation has a correction as soon as another one with the same outer class has
 (`IsInnerCorrection.exists_of_mkQ_eq`). They can be transported along isomorphisms of rings
@@ -48,6 +51,10 @@ and all differences `h • z - z` are divisible by `t`. If a derivation `δ` of 
 `δ` and `b` form such a pair. For actions by `R`-algebra automorphisms, `b h` is the divided
 difference `AlgHom.dividedDifference` at `z` of the action of `h`
 (`isInnerCorrection_dividedDifference`).
+
+Infinitesimal inner automorphisms correct every derivation (`isInnerCorrection_neg_smul_apply`): if
+`a h = 1 + e • ad (y h)` for a scalar `e` of square zero, with `y (g * h) = y g + y h`, the elements
+`-(e • δ (y h))` are a correction of `δ`.
 
 ## References
 
@@ -201,8 +208,7 @@ theorem sub_mem_center (hb : IsInnerCorrection a δ b) (hb' : IsInnerCorrection 
   simpa [sub_eq_zero] using (hb.conj_apply h y).symm.trans (hb'.conj_apply h y)
 
 /-- **Uniqueness of the correction on commutators.** If a group acts trivially on the center of
-`A`, two corrections of the same derivation agree on its commutator subgroup. In particular a
-derivation has at most one correction for a perfect group which fixes the center. -/
+`A`, two corrections of the same derivation agree on its commutator subgroup. -/
 theorem apply_eq_of_mem_commutator {G : Type*} [Group G] {a : G →* RingAut A} {b b' : G → A}
     (hb : IsInnerCorrection a δ b) (hb' : IsInnerCorrection a δ b')
     (hfix : ∀ g, ∀ z ∈ Subalgebra.center R A, a g z = z) {g : G} (hg : g ∈ commutator G) :
@@ -212,6 +218,13 @@ theorem apply_eq_of_mem_commutator {G : Type*} [Group G] {a : G →* RingAut A} 
     rw [← ofAdd_add, hb.apply_mul, hb'.apply_mul, add_sub_add_comm, ← map_sub,
       hfix g _ (hb.sub_mem_center hb' h)]
   exact sub_eq_zero.1 (Group.Abelianization.commutator_le_ker d hg)
+
+/-- **Uniqueness of the correction for perfect groups.** If a perfect group acts trivially on the
+center of `A`, a derivation of `A` has at most one correction. -/
+theorem unique {G : Type*} [Group G] [Group.IsPerfect G] {a : G →* RingAut A} {b b' : G → A}
+    (hb : IsInnerCorrection a δ b) (hb' : IsInnerCorrection a δ b')
+    (hfix : ∀ g, ∀ z ∈ Subalgebra.center R A, a g z = z) : b = b' :=
+  funext fun _ ↦ hb.apply_eq_of_mem_commutator hb' hfix Group.IsPerfect.mem_commutator
 
 end IsInnerCorrection
 
@@ -291,6 +304,30 @@ theorem isInnerCorrection_innerDerivation (a : H →* RingAut A) (c : A) :
     IsInnerCorrection a (innerDerivation R c) fun h ↦ a h c - c := by
   simpa using (isInnerCorrection_zero_right_iff (a := a) (δ := (0 : derivationLieAlgebra R A)).2
     (by simp)).add_innerDerivation c
+
+/-- **The correction of a derivation under infinitesimal inner automorphisms.** Let `H` act on `A`
+by the automorphisms `1 + e • ad (y h)`, with `y (g * h) = y g + y h`. For every derivation `δ`,
+conjugation by the action of `h` adds the inner derivation of `-(e • δ (y h))` to `δ`, since
+`[δ, ad y] = ad (δ y)`, and these elements form a cocycle. -/
+theorem isInnerCorrection_neg_smul_apply {e : R} (he : e * e = 0) {a : H →* RingAut A} {y : H → A}
+    (hy : ∀ h x, a h x = firstOrderAlgEquiv e he (innerDerivation R (y h)) x)
+    (hadd : ∀ g h, y (g * h) = y g + y h) (δ : derivationLieAlgebra R A) :
+    IsInnerCorrection a δ fun h ↦ -(e • (δ : Module.End R A) (y h)) := by
+  -- The identity `[δ, ad u] = ad (δ u)`, applied to `w`.
+  have hδ (u w : A) : (δ : Module.End R A) ⁅u, w⁆ =
+      ⁅(δ : Module.End R A) u, w⁆ + ⁅u, (δ : Module.End R A) w⁆ := by
+    have h := congrArg (fun D : derivationLieAlgebra R A ↦ (D : Module.End R A) w)
+      (lie_innerDerivation R δ u)
+    simpa only [LieSubalgebra.coe_bracket, LieHom.lie_apply, Module.End.lie_apply,
+      coe_innerDerivation, LieAlgebra.ad_apply, sub_eq_iff_eq_add] using h
+  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ ?_
+  · simp only [hy, firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply, map_add,
+      map_smul, hδ, neg_lie, smul_lie, lie_add, lie_smul, smul_add, smul_neg, smul_smul, he,
+      zero_smul]
+    abel
+  · simp only [hy, hadd, firstOrderAlgEquiv_apply, coe_innerDerivation, map_add, map_neg, map_smul,
+      smul_add, smul_smul, he, zero_smul]
+    abel
 
 /-- **Divided differences are an inner correction of the divided commutator.** Let `π : B → A` be a
 surjective ring homomorphism, equivariant for actions `a'` and `a` of `H`, and let `t : B` be

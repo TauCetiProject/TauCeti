@@ -43,7 +43,8 @@ makes compact subsets of it closed.
 * `TauCeti.isClopen_constructibleTopology_iff_isConstructible`: on a spectral space the clopen
   subsets of the constructible topology are exactly the constructible subsets.
 * `Topology.IsConstructible.exists_finset_iUnion_eq_univ`: a cover of a spectral space by
-  constructible subsets has a finite subcover.
+  constructible subsets has a finite subcover; `Topology.IsConstructible.nonempty_iInter` is the
+  dual statement on finite intersections.
 * `PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact`: `x` does not specialize to `y`
   if and only if some quasi-compact open subset contains `y` but not `x`.
 * `IsCompact.eq_sInter_of_stableUnderGeneralization`: in a prespectral space, a quasi-compact
@@ -226,6 +227,19 @@ theorem Topology.IsConstructible.exists_finset_iUnion_eq_univ [CompactSpace X]
     (@isCompact_univ X (constructibleTopology X) this) T
     (fun i ↦ (hT i).isClopen_constructibleTopology.2) h.ge
   exact ⟨t, univ_subset_iff.1 ht⟩
+
+/-- **The finite intersection property for constructible sets.** In a quasi-compact,
+quasi-separated, quasi-sober and prespectral space, for instance a spectral space, a family of
+constructible subsets has a common point if each of its finite subfamilies does. -/
+theorem Topology.IsConstructible.nonempty_iInter [CompactSpace X] [QuasiSeparatedSpace X]
+    [QuasiSober X] [PrespectralSpace X] {ι : Type*} {T : ι → Set X}
+    (hT : ∀ i, IsConstructible (T i)) (h : ∀ t : Finset ι, (⋂ i ∈ t, T i).Nonempty) :
+    (⋂ i, T i).Nonempty := by
+  by_contra hne
+  obtain ⟨t, ht⟩ := exists_finset_iUnion_eq_univ (fun i ↦ (hT i).compl)
+    (by rw [← compl_iInter, not_nonempty_iff_eq_empty.1 hne, compl_empty])
+  simp_rw [← compl_iInter] at ht
+  exact (h t).ne_empty (compl_univ_iff.1 ht)
 
 /-! ### Separation of the constructible topology -/
 

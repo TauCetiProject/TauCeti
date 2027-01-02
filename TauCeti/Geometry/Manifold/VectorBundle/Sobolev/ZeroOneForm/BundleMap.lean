@@ -103,10 +103,7 @@ theorem SectionChartData.IsCoeffMap.mapL_mem_zeroOneSobolevSections
   -- The `(0,1)`-part of `θ` also represents `w`, and it is a `(0,1)`-form at every point.
   have hθ' := fun i ↦ chartValueL_zeroOnePartSobolevL_ae_coord (hθ i)
   rw [coe_zeroOnePartSobolevL_eq_self_iff.2 hw] at hθ'
-  exact mem_zeroOneSobolevSections_of_comp μ p k L
-    (fun i ↦ (B'.tangentHom.ae_eq_sectionChartData_coord_iff μ).1 <|
-      hf.chartValueL_mapL_ae_coord
-        (fun i ↦ (B.tangentHom.ae_eq_sectionChartData_coord_iff μ).2 (hθ' i)) i)
+  exact mem_zeroOneSobolevSections_of_comp μ p k L (SobolevSection.Represents.mapL hf hθ')
     fun _ ↦ .of_forall fun _ ↦ isZeroOneForm_zeroOnePart _
 
 end

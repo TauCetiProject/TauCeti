@@ -11,9 +11,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
+import TauCeti.Geometry.Manifold.ContMDiff.Family
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Family
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.BrokenLimit
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
 
@@ -273,19 +274,6 @@ variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
     (hσ.isNondegenerate.symplecticFormAt x).Tames (J p z x))
   (hJe : ∀ p ∈ C, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  [CompactSpace M] [T2Space M] in
-include hK in
-/-- The perturbations of a family over the open set `O`, as a family over the manifold `O`. -/
-private theorem contMDiffAt_opens (p : (⟨O, hO⟩ : Opens P)) (z : ℝ × ℝ)
-    (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
-    ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun r : ((⟨O, hO⟩ : Opens P) × (ℝ × ℝ)) × M ↦
-        K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x) :=
-  ((hK p p.property z hz x v).of_le (by simp)).comp ((p, z), x)
-    (((contMDiff_subtypeVal.comp (contMDiff_fst.comp contMDiff_fst)).prodMk
-      (contMDiff_snd.comp contMDiff_fst)).prodMk contMDiff_snd).contMDiffAt
-
 omit [I.Boundaryless] [T2Space M] in
 include hσ hO hC hCO hK hKH hH hHs in
 /-- Along a subsequence of any sequence of maps `S → M` the integrated curvatures of a compact
@@ -301,12 +289,11 @@ private theorem exists_strictMono_tendsto_setIntegral_hamiltonianCurvature {p : 
         (fun z x ↦ K (p (φ k)) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (p (φ k)) (equivRealProdCLM.symm z) x Complex.I) z (u (φ k) z) := by
   obtain ⟨B, -, hB⟩ := hσ.isNondegenerate
-    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact
-      (N := (⟨O, hO⟩ : Opens P)) (H := fun _ ↦ H) (contMDiffAt_opens hO hK) (A := Subtype.val ⁻¹' C)
-      (IsInducing.subtypeVal.isCompact_preimage' hC (by simpa using hCO)) (fun p hp ↦ hKH p hp)
+    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_family
+      (H := fun _ ↦ H) hO hC hCO (fun p hp z hz x v ↦ (hK p hp z hz x v).of_le (by simp)) hKH
       (fun _ _ ↦ hH) (fun _ _ q ↦ (hHs q).of_le (by simp)) isCompact_univ
   obtain ⟨ρ, -, φ, hφ, hρ⟩ := (isCompact_Icc (a := -B) (b := B)).tendsto_subseq
-    fun k ↦ abs_le.1 (hB ⟨p k, hCO (hp k)⟩ (hp k) (u k) (mapsTo_univ _ _))
+    fun k ↦ abs_le.1 (hB (p k) (hp k) (u k) (mapsTo_univ _ _))
   obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 (hρ.eventually_const_lt (sub_lt_self ρ hη))
   exact ⟨fun k ↦ φ (k + k₀), hφ.comp (strictMono_id.add_const k₀), ρ,
     hρ.comp (tendsto_add_atTop_nat k₀), fun k ↦ hk₀ (k + k₀) (Nat.le_add_left _ _)⟩
@@ -327,7 +314,8 @@ private theorem tendsto_setIntegral_hamiltonianCurvature_off_finset {p : ℕ →
         (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) z (v z))) :=
   hσ.isNondegenerate.tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm
-    (N := (⟨O, hO⟩ : Opens P)) (H := fun _ ↦ H) (contMDiffAt_opens hO hK)
+    (N := (⟨O, hO⟩ : Opens P)) (H := fun _ ↦ H) (fun p z hz x v ↦
+      ((hK p p.property z hz x v).of_le (by simp)).contMDiffAt_prod_prod_opens)
     (A := Subtype.val ⁻¹' C) (fun p hp ↦ hKH p hp) (fun _ _ ↦ hH)
     (fun _ _ q ↦ (hHs q).of_le (by simp)) (p := fun n ↦ ⟨p n, hCO (hp n)⟩)
     (p₀ := ⟨p₀, hCO hp₀⟩) hp hp₀ (tendsto_subtype_rng.2 hpp₀) hu <| by

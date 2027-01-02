@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.Catenary
 public import TauCeti.RingTheory.UniversallyCatenary
-import TauCeti.Order.Hom.Set
 import TauCeti.RingTheory.CohenMacaulay.Flat
 import TauCeti.RingTheory.CohenMacaulay.Height
+import TauCeti.RingTheory.KrullDimension.Localization
 
 /-!
 # Cohen–Macaulay rings are catenary
@@ -38,8 +38,8 @@ form from this one needs localization of Cohen–Macaulay modules (Stacks, Tag 0
 
 ## Main results
 
-* `Module.IsCohenMacaulay.height_add_height_map_quotientMk`: if `R_q` is Cohen–Macaulay, then
-  `ht p + ht (q / p) = ht q` for every prime `p ⊆ q`.
+* `Module.IsCohenMacaulay.height_add_height_map_quotientMk`: if `R_q` is Noetherian and
+  Cohen–Macaulay, then `ht p + ht (q / p) = ht q` for every prime `p ⊆ q`.
 * `TauCeti.Excellence.isCatenary_of_forall_isCohenMacaulay`: a Noetherian ring whose localizations
   at all primes are Cohen–Macaulay is catenary.
 * `TauCeti.Excellence.length_eq_height_of_forall_isCohenMacaulay`: in such a ring, a saturated chain
@@ -63,28 +63,21 @@ open Ideal
 
 namespace Module.IsCohenMacaulay
 
-variable {R : Type u} [CommRing R] [IsNoetherianRing R]
+variable {R : Type u} [CommRing R]
 
-/-- **Additivity of heights.** For primes `p ⊆ q` of a Noetherian ring `R` such that `R_q` is
+/-- **Additivity of heights.** For primes `p ⊆ q` of a ring `R` such that `R_q` is Noetherian and
 Cohen–Macaulay, `ht p + ht (q / p) = ht q`, where `q / p` is the image of `q` in `R ⧸ p`. -/
 theorem height_add_height_map_quotientMk {p q : Ideal R} [p.IsPrime] [q.IsPrime]
+    [IsNoetherianRing (Localization.AtPrime q)]
     (h : IsCohenMacaulay (Localization.AtPrime q) (Localization.AtPrime q)) (hpq : p ≤ q) :
     p.height + (q.map (Ideal.Quotient.mk p)).height = q.height := by
   let A := Localization.AtPrime q
-  let Q : PrimeSpectrum R := ⟨q, ‹_›⟩
-  let P : Set.Iic Q := ⟨⟨p, ‹_›⟩, hpq⟩
-  let e := IsLocalization.AtPrime.primeSpectrumOrderIso A q
-  -- The prime `x = p R_q` of `R_q`, which lies over `p`.
-  let x := e.symm P
-  have hx : x.asIdeal.under R = p :=
-    congrArg (fun y : Set.Iic Q ↦ y.val.asIdeal) (e.apply_symm_apply P)
-  -- The primes of `R_q` containing `x` are the primes of `R` between `p` and `q`.
-  have hcoheight : ringKrullDim (A ⧸ x.asIdeal) = (q.map (Ideal.Quotient.mk p)).height := by
-    rw [← x.coheight_eq_ringKrullDim_quotient, ← Order.coheight_orderIso e, e.apply_symm_apply,
-      Order.coheight_eq_krullDim_Ici, Order.krullDim_eq_of_orderIso (.iciSubtypeIic P),
-      PrimeSpectrum.krullDim_Icc P.property]
-  have key := h.height_add_ringKrullDim_quotient x.asIdeal
-  rw [hcoheight, ← IsLocalization.height_under q.primeCompl, hx,
+  -- `P = p R_q` is a prime of `R_q` lying over `p`.
+  let P := p.map (algebraMap R A)
+  have : P.IsPrime := isPrime_map_of_isLocalizationAtPrime q hpq
+  have key := h.height_add_ringKrullDim_quotient P
+  rw [TauCeti.ringKrullDim_quotient_map_eq_height_map_quotientMk A hpq,
+    ← IsLocalization.height_under q.primeCompl, under_map_of_isLocalizationAtPrime q hpq,
     IsLocalization.AtPrime.ringKrullDim_eq_height q] at key
   exact_mod_cast key
 

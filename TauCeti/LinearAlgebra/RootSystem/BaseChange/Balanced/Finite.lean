@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
+import TauCeti.LinearAlgebra.BilinearMap.Saturation
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -21,6 +22,9 @@ forcing `Disjoint (P.rootSpan R) P.corootKer`.
 
 * `RootPairing.disjoint_rootSpan_corootKer`: for finitely many roots and a torsion-free additive
   weight group, the root span and the central kernel intersect trivially.
+* `RootPairing.eq_zero_of_mem_corootKer_of_forall_mem_corootKer_flip`: over a domain of
+  characteristic zero, a weight killed by every coroot is determined by its values on the coweights
+  killed by every root.
 * `RootPairing.finrank_add_finrank_corootKer_eq`: dimension formula
   `finrank K (Q.corootSpan K) + finrank K Q.corootKer = finrank K M` over any field.
 * `RootPairing.finrank_rootSpan_eq_finrank_corootSpan_of_charZero`: in characteristic zero with
@@ -112,6 +116,21 @@ theorem disjoint_rootSpan_corootKer [Finite ι] [HasUniqueDiv M] :
       exact weylGroup_smul_eq_self_of_mem_corootKer hx₂ w
   simp only [hfix, Finset.sum_const, Finset.card_univ] at hzero
   exact (nsmul_right_inj (M := M) Fintype.card_ne_zero).mp (by simpa only [nsmul_zero] using hzero)
+
+/-- **A weight killed by every coroot is determined by its values on the coweights killed by every
+root.** Over a field of characteristic zero this says that `P.corootKer` and `P.flip.corootKer` are
+in duality. -/
+theorem eq_zero_of_mem_corootKer_of_forall_mem_corootKer_flip [Finite ι] [IsDomain R] [CharZero R]
+    {x : M} (hx : x ∈ P.corootKer) (h : ∀ y ∈ P.flip.corootKer, P.toLinearMap x y = 0) :
+    x = 0 := by
+  have : IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have : HasUniqueDiv M := .of_isTorsionFree R M
+  -- a nonzero multiple of `x` lies in the root span
+  obtain ⟨m, hm, hmx⟩ := P.toLinearMap.exists_smul_mem_span_range_of_forall_eq_zero (v := P.root)
+    (LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective (x := x) fun y hy ↦
+      h y (by simpa [mem_corootKer] using hy)
+  exact (smul_eq_zero.mp (Submodule.disjoint_def.mp P.disjoint_rootSpan_corootKer _ hmx
+    (Submodule.smul_mem _ m hx))).resolve_left hm
 
 end Finite
 

@@ -27,6 +27,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
 * `MeasureTheory.Measure.llr_eq_log_real_div_real_singleton`: on a singleton of
   nonzero finite reference mass, the log-likelihood ratio is the logarithm of the quotient of
   the two real singleton masses.
+* `MeasureTheory.Measure.klDiv_map_of_leftInverse`: relative entropy between σ-finite measures is
+  invariant under a measurable map with a measurable left inverse.
 * `MeasureTheory.Measure.klDiv_map_measurableEquiv`: relative entropy between σ-finite measures
   is invariant under a measurable equivalence.
 * `MeasureTheory.Measure.klDiv_withDensity_ofReal_ne_top`: for a σ-finite measure `μ` and an
@@ -37,10 +39,14 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
   integral of `InformationTheory.klFun ∘ h`.
 * `MeasureTheory.Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le`: finite
   measures with `|μ A - ν A| ≤ δ ν A` for all measurable `A` have `klDiv μ ν ≤ δ² ν univ`.
+* `TauCeti.absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top`: if a combination of `klDiv μ ν`
+  and `klDiv μ ρ` with nonzero coefficients is finite, then `μ ≪ ν` and `μ ≪ ρ`.
 * `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.klDiv_ne_top_of_le_smul`: for finite measures with `μ ≤ c • ν`, the relative entropy
   `klDiv μ ν` is finite.
+* `TauCeti.klDiv_smul_right_eq_top_iff`: for a finite measure `μ` and `c ≠ 0, ∞`, the relative
+  entropy `klDiv μ (c • ν)` is infinite if and only if `klDiv μ ν` is.
 * `TauCeti.klDiv_inv_smul_ne_top`: for finite measures `μ ≪ ν` with `llr ν μ` integrable under
   `μ`, the relative entropy of `μ` from the scaled measure `(ν univ)⁻¹ • ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
@@ -67,26 +73,42 @@ theorem llr_eq_log_real_div_real_singleton (π R : Measure α) [π.HaveLebesgueD
   rw [llr, rnDeriv_eq_measure_singleton_div hR hRtop, ENNReal.toReal_div]
   rw [Measure.real, Measure.real]
 
-/-- Relative entropy between σ-finite measures is invariant under a measurable equivalence:
-the Radon–Nikodym derivative is transported along the equivalence. -/
-theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν]
-    (e : α ≃ᵐ β) : klDiv (μ.map e) (ν.map e) = klDiv μ ν := by
+/-- Relative entropy between σ-finite measures is invariant under a measurable map `f` with a
+measurable left inverse `g`: the density of `μ.map f` with respect to `ν.map f` is that of `μ` with
+respect to `ν`, composed with `g`. The range of `f` need not be measurable. -/
+theorem klDiv_map_of_leftInverse (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν]
+    {f : α → β} {g : β → α} (hf : Measurable f) (hg : Measurable g)
+    (hgf : Function.LeftInverse g f) : klDiv (μ.map f) (ν.map f) = klDiv μ ν := by
+  have hmap (ρ : Measure α) : (ρ.map f).map g = ρ := by rw [map_map hg hf, hgf.id, map_id]
   by_cases hac : μ ≪ ν
   swap
   · refine (klDiv_of_not_ac hac).symm ▸ klDiv_of_not_ac fun h ↦ hac ?_
-    simpa [Measure.map_map e.symm.measurable e.measurable] using h.map e.symm.measurable
-  have hllr : (fun x ↦ llr (μ.map e) (ν.map e) (e x)) =ᵐ[μ] llr μ ν :=
-    hac.ae_le <| by
-      filter_upwards [e.measurableEmbedding.rnDeriv_map μ ν] with x hx
-      simp [llr, hx]
-  have hint : Integrable (llr (μ.map e) (ν.map e)) (μ.map e) ↔ Integrable (llr μ ν) μ := by
-    rw [integrable_map_equiv]
+    simpa only [hmap] using h.map hg
+  have : SigmaFinite (ν.map f) := .of_map _ hg.aemeasurable (by rwa [hmap])
+  have hdens : Measurable fun y ↦ μ.rnDeriv ν (g y) := (measurable_rnDeriv μ ν).comp hg
+  have hwd : μ.map f = (ν.map f).withDensity fun y ↦ μ.rnDeriv ν (g y) := by
+    ext s hs
+    rw [map_apply hf hs, withDensity_apply _ hs, setLIntegral_map hs hdens hf]
+    simp only [hgf _, setLIntegral_rnDeriv hac]
+  have hllr : (fun x ↦ llr (μ.map f) (ν.map f) (f x)) =ᵐ[μ] llr μ ν := by
+    have hrn := rnDeriv_withDensity (ν.map f) hdens
+    rw [← hwd] at hrn
+    filter_upwards [hac.ae_le (ae_of_ae_map hf.aemeasurable hrn)] with x hx
+    simp only [llr, hx, hgf x]
+  have hmeas := (measurable_llr (μ.map f) (ν.map f)).aestronglyMeasurable (μ := μ.map f)
+  have hint : Integrable (llr (μ.map f) (ν.map f)) (μ.map f) ↔ Integrable (llr μ ν) μ := by
+    rw [integrable_map_measure hmeas hf.aemeasurable]
     exact integrable_congr hllr
   by_cases hi : Integrable (llr μ ν) μ
-  · rw [klDiv_of_ac_of_integrable (hac.map e.measurable) (hint.2 hi),
-      klDiv_of_ac_of_integrable hac hi, integral_map_equiv, integral_congr_ae hllr]
-    simp [measureReal_def, e.map_apply]
+  · rw [klDiv_of_ac_of_integrable (hac.map hf) (hint.2 hi), klDiv_of_ac_of_integrable hac hi,
+      integral_map hf.aemeasurable hmeas, integral_congr_ae hllr]
+    simp [measureReal_def, map_apply hf]
   · rw [klDiv_of_not_integrable hi, klDiv_of_not_integrable (mt hint.1 hi)]
+
+/-- Relative entropy between σ-finite measures is invariant under a measurable equivalence. -/
+theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν]
+    (e : α ≃ᵐ β) : klDiv (μ.map e) (ν.map e) = klDiv μ ν :=
+  klDiv_map_of_leftInverse μ ν e.measurable e.symm.measurable e.symm_apply_apply
 
 /-- For a σ-finite measure `μ` and an a.e. measurable real density `h` with `h log h` integrable,
 the relative entropy `klDiv (μ.withDensity (ENNReal.ofReal ∘ h)) μ` is finite. -/
@@ -163,6 +185,14 @@ open Real
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {g : α → ℝ}
 
+/-- If a combination of the relative entropies of `μ` with respect to `ν` and `ρ` with nonzero
+coefficients is finite, then `μ` is absolutely continuous with respect to both. -/
+theorem absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top {ρ : Measure α} {c d : ℝ≥0∞}
+    (hc : c ≠ 0) (hd : d ≠ 0) (h : c * klDiv μ ν + d * klDiv μ ρ ≠ ∞) : μ ≪ ν ∧ μ ≪ ρ := by
+  obtain ⟨h₁, h₂⟩ := ENNReal.add_ne_top.mp h
+  refine ⟨not_not.mp fun hac ↦ h₁ ?_, not_not.mp fun hac ↦ h₂ ?_⟩ <;>
+    rw [klDiv_of_not_ac hac, ENNReal.mul_top ‹_›]
+
 /-- For finite measures `μ ≪ ν`, an integrable upper bound on the log-likelihood ratio
 `llr μ ν` makes it integrable. Its negative part needs no hypothesis: `log t ≥ 1 - t⁻¹` bounds it
 below by `1 - dν/dμ`, which is `μ`-integrable since `ν` is finite. -/
@@ -182,6 +212,27 @@ theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : �
   have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
   klDiv_ne_top hac
     (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul h))
+
+/-- Multiplying the reference measure by a constant `c ≠ 0, ∞` does not change whether the relative
+entropy of a finite measure is infinite: the log-likelihood ratio changes by the constant `log c`.
+The reference measure `ν` is arbitrary. -/
+theorem klDiv_smul_right_eq_top_iff [IsFiniteMeasure μ] {c : ℝ≥0∞} (hc : c ≠ 0) (hc_top : c ≠ ∞) :
+    klDiv μ (c • ν) = ∞ ↔ klDiv μ ν = ∞ := by
+  have hac : μ ≪ c • ν ↔ μ ≪ ν :=
+    ⟨fun h ↦ h.trans Measure.smul_absolutelyContinuous, fun h ↦ h.smul_right hc⟩
+  rw [← not_iff_not, ← ne_eq, ← ne_eq, klDiv_ne_top_iff, klDiv_ne_top_iff, hac]
+  refine and_congr_right fun h ↦ ?_
+  lift c to ℝ≥0 using hc_top
+  have hc' : c ≠ 0 := by simpa using hc
+  by_cases hd : μ.HaveLebesgueDecomposition ν
+  · rw [integrable_congr (llr_smul_right h _ hc ENNReal.coe_ne_top)]
+    simpa only [sub_eq_add_neg] using integrable_add_const_iff
+  · -- Without a Lebesgue decomposition, both log-likelihood ratios are `0`.
+    have hd' : ¬ μ.HaveLebesgueDecomposition ((c : ℝ≥0∞) • ν) := fun _ ↦ hd <| by
+      simpa only [← ENNReal.smul_def, inv_smul_smul₀ hc'] using
+        Measure.haveLebesgueDecompositionSMulRight μ ((c : ℝ≥0∞) • ν) c⁻¹
+    simp only [llr_def, Measure.rnDeriv_of_not_haveLebesgueDecomposition hd,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition hd']
 
 /-- For finite measures `μ ≪ ν` with `llr ν μ` integrable under `μ`, the relative entropy of `μ`
 from the scaled measure `(ν univ)⁻¹ • ν` is finite. When `μ ≠ 0`, this scaled measure is the

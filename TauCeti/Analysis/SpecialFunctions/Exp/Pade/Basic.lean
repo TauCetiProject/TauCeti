@@ -31,9 +31,15 @@ vanishes to order at least `k + m + 1` at `0`.
 ## Main definitions
 
 * `TauCeti.padeNum k m`, `TauCeti.padeDen k m`: the polynomials `p_km` and `q_km`.
+* `TauCeti.padeRadius m`: the least modulus of a zero of the diagonal denominator,
+  or `∞` when there are no zeros.
 
 ## Main results
 
+* `TauCeti.le_padeRadius_iff`, `TauCeti.lt_padeRadius_iff`: lower bounds on the pole radius
+  in terms of the denominator roots.
+* `TauCeti.padeRadius_pos`, `TauCeti.padeRadius_zero`: the radius is positive and is
+  infinite at order zero.
 * `TauCeti.natDegree_padeNum`, `TauCeti.natDegree_padeDen`: the degrees.
 * `TauCeti.isBakerPade_exp_padeNum_padeDen`: `p_km / q_km` is the Baker approximant `[k/m]` of
   the formal exponential series, in the sense of `PowerSeries.IsBakerPade`.
@@ -166,6 +172,58 @@ theorem eval_zero_padeNum (k m : ℕ) : (padeNum k m).eval 0 = 1 := by
 /-- `q_km ≠ 0`. -/
 theorem padeDen_ne_zero (k m : ℕ) : padeDen k m ≠ 0 := fun h ↦ by
   simpa [h] using eval_zero_padeDen k m
+
+open scoped ENNReal NNReal
+
+/-- Least modulus of a pole of the diagonal Padé approximant, or `∞` if none exists. -/
+noncomputable def padeRadius (m : ℕ) : ℝ≥0∞ :=
+  ⨅ z ∈ (padeDen m m).roots, (‖z‖₊ : ℝ≥0∞)
+
+/-- The radius is the infimum over the roots of the denominator. -/
+theorem padeRadius_def (m : ℕ) :
+    padeRadius m = ⨅ z ∈ (padeDen m m).roots, (‖z‖₊ : ℝ≥0∞) := (rfl)
+
+/-- Each zero of the diagonal Padé denominator bounds the pole radius from above. -/
+theorem padeRadius_le_eNorm_of_eval_padeDen_eq_zero {m : ℕ} {z : ℂ}
+    (hz : (padeDen m m).eval z = 0) : padeRadius m ≤ ‖z‖ₑ := by
+  rw [padeRadius_def]
+  exact iInf₂_le z ((Polynomial.mem_roots (padeDen_ne_zero m m)).mpr hz)
+
+/-- An extended nonnegative real is a lower bound on the pole radius exactly when it
+bounds the modulus of every denominator root from below. -/
+theorem le_padeRadius_iff {m : ℕ} {r : ℝ≥0∞} :
+    r ≤ padeRadius m ↔ ∀ z : ℂ, (padeDen m m).eval z = 0 → r ≤ ‖z‖ₑ := by
+  refine ⟨fun h _ hz ↦ h.trans (padeRadius_le_eNorm_of_eval_padeDen_eq_zero hz), ?_⟩
+  intro h
+  rw [padeRadius_def]
+  exact le_iInf₂ fun z hz ↦ h z ((Polynomial.mem_roots (padeDen_ne_zero m m)).mp hz)
+
+/-- The order-zero denominator is constant and has no poles. -/
+@[simp]
+theorem padeRadius_zero : padeRadius 0 = ⊤ := by
+  apply top_unique
+  rw [le_padeRadius_iff]
+  intro z hz
+  simp [padeDen_def] at hz
+
+/-- A finite radius lies below the first pole exactly when the closed disk of that radius
+contains no denominator root. This includes the constant denominator. -/
+theorem lt_padeRadius_iff {m : ℕ} {r : ℝ≥0} :
+    (r : ℝ≥0∞) < padeRadius m ↔ ∀ z : ℂ, (padeDen m m).eval z = 0 → r < ‖z‖₊ := by
+  classical
+  rw [padeRadius_def]
+  simp_rw [← Multiset.mem_toFinset]
+  rw [← Finset.inf_eq_iInf, Finset.lt_inf_iff ENNReal.coe_lt_top]
+  simp only [Multiset.mem_toFinset, Polynomial.mem_roots (padeDen_ne_zero m m),
+    Polynomial.IsRoot.def, ENNReal.coe_lt_coe]
+
+/-- The first pole of a diagonal Padé approximant is a positive distance from zero. -/
+theorem padeRadius_pos (m : ℕ) : 0 < padeRadius m := by
+  rw [← ENNReal.coe_zero, lt_padeRadius_iff]
+  intro z hz
+  apply nnNorm_pos.mpr
+  rintro rfl
+  simp at hz
 
 /-- `q_km(z) = p_mk(-z)`. -/
 theorem padeDen_eq_padeNum_comp_neg_X (k m : ℕ) : padeDen k m = (padeNum m k).comp (-X) := by

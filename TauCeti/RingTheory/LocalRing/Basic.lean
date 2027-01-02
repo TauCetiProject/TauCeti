@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorization.Basic
 import TauCeti.Algebra.Group.Pow
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Basic facts about local rings
@@ -54,6 +55,7 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   two elements, every unit is congruent to `1` modulo the maximal ideal, and
   `IsLocalRing.two_mem_maximalIdeal_of_card_residueField_eq_two`: `2` lies in the maximal ideal,
   and `IsLocalRing.isUnit_three_of_card_residueField_eq_two`: `3` is a unit.
+* `RingHom.isUnit_natCast_card_sub_one`: `#F - 1` is a unit if `F` maps to the residue field.
 * `AlgHom.ker_isMaximal_residueField`: the kernel of an algebra map from a possibly
   noncommutative algebra to the residue field of a commutative local ring is a maximal ideal.
 * `IsLocalRing.residue_eq_of_map_eq`: elements with equal images under a ring homomorphism to a
@@ -89,6 +91,17 @@ theorem residue_eq_of_map_eq {R S : Type*} [CommRing R] [IsLocalRing R] [Ring S]
   exact fun hu ↦ (hu.map f).ne_zero (by rw [map_sub, h, sub_self])
 
 end IsLocalRing
+
+open IsLocalRing in
+/-- If a finite ring `F` admits a ring homomorphism to the residue field of a local ring,
+then `#F - 1` is a unit in the local ring. -/
+theorem RingHom.isUnit_natCast_card_sub_one {F R : Type*} [NonAssocRing F] [_root_.Finite F]
+    [CommRing R] [IsLocalRing R] (j : F →+* ResidueField R) :
+    IsUnit ((Nat.card F - 1 : ℕ) : R) := by
+  rw [← residue_ne_zero_iff_isUnit, map_natCast, ← map_natCast j,
+    TauCeti.natCast_natCard_sub_one_eq_neg_one, map_neg, map_one, neg_ne_zero]
+  exact one_ne_zero
+
 
 /-- An idempotent of a possibly noncommutative local ring is `0` or `1`. -/
 theorem IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing {R : Type*} [Ring R] [IsLocalRing R]

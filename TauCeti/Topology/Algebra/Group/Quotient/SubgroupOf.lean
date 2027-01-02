@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.MapComap
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The topology of the coset space of a subgroup inside the coset space of the group
@@ -36,8 +38,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 @[continuity, fun_prop]
 theorem continuous_quotientSubgroupOfToQuotient (K H : Subgroup G) :
     Continuous (quotientSubgroupOfToQuotient K H) := by
-  rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff, quotientSubgroupOfToQuotient_comp_mk]
-  exact QuotientGroup.continuous_mk.comp continuous_subtypeVal
+  rw [quotientSubgroupOfToQuotient_eq_mapComap]
+  exact TauCeti.QuotientGroup.continuous_mapComap H.continuous_subtype K
 
 /-- If `K ≤ H` and `H` is closed in `G`, then `H ⧸ K.subgroupOf H → G ⧸ K` is a closed
 embedding. -/
