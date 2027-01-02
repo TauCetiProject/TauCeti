@@ -58,14 +58,8 @@ theorem hallInner_skewSchur_skewSchur_eq_natCard_readingPerm_eq_inv
       Nat.card {PQ : SkewStandardYoungTableau inner outer ×
           SkewStandardYoungTableau inner' outer' //
         PQ.2.readingPerm h' = (PQ.1.readingPerm h)⁻¹} := by
-  by_cases hle : inner ≤ outer
-  · have hc : inner.card ≤ outer.card :=
-      Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr hle)
-    rw [hallInner_skewSchur_skewSchur (n := n) (by omega),
-      SkewStandardYoungTableau.natCard_readingPerm_eq_inv, Nat.cast_sum]
-    simp only [Nat.cast_mul]
-  · have : IsEmpty (SkewStandardYoungTableau inner outer) := ⟨fun T => hle T.le⟩
-    rw [skewSchur_eq_zero_of_not_le hle]
-    simp
+  rw [hallInner_skewSchur_skewSchur h, SkewStandardYoungTableau.natCard_readingPerm_eq_inv,
+    Nat.cast_sum]
+  simp only [Nat.cast_mul]
 
 end TauCeti.SymmetricFunction

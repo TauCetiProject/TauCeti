@@ -39,8 +39,12 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
 * `List.KnuthEquiv.map`: it is preserved by a strictly monotone relabelling of the letters.
 * `List.KnuthEquiv.stdWord`: it is preserved by standardization.
+* `List.KnuthEquiv.reverse_map_of_strictAnti`: it is preserved by a strictly decreasing relabelling
+  of the letters followed by reversal.
 * `List.KnuthEquiv.map_of_strictAnti`: for words without repeated letters, it is preserved by a
   strictly decreasing relabelling of the letters.
+* `List.Nodup.knuthEquiv_reverse_iff`: for words without repeated letters, it is preserved and
+  reflected by reversing both words.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
@@ -72,7 +76,10 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
   `EnumerativeCombinatorics.filter_eq_of_knuthEquiv` in
   `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/DescentSet.lean`, which says that Knuth
   equivalent words, for the relations with strict inequalities, have the same subword of letters
-  `k` and `k + 1`.
+  `k` and `k + 1`. `List.Nodup.knuthEquiv_reverse_iff` corresponds to
+  `EnumerativeCombinatorics.KnuthEquiv.reverse` in
+  `EnumerativeCombinatorics/YoungTableau/RowColumnInsertion.lean`, for a Knuth equivalence defined
+  by moves of three distinct letters.
 -/
 
 public section
@@ -143,6 +150,17 @@ theorem KnuthMove.perm (h : KnuthMove u v) : u.Perm v := by
 /-- **Knuth equivalent words have the same letters**, with multiplicity. -/
 theorem KnuthEquiv.perm (h : KnuthEquiv u v) : u.Perm v :=
   Relation.eqvGen_le (r' := Perm) (fun _ _ => KnuthMove.perm) _ _ h
+
+/-- An operation on words preserves Knuth equivalence of words without repeated letters if it sends
+words without repeated letters that are related by a Knuth relation to Knuth equivalent words. -/
+theorem KnuthEquiv.lift_of_nodup [Preorder β] (f : List α → List β)
+    (hf : ∀ u v, u.Nodup → KnuthMove u v → KnuthEquiv (f u) (f v)) (hu : u.Nodup)
+    (h : KnuthEquiv u v) : KnuthEquiv (f u) (f v) := by
+  induction h with
+  | refl => rfl
+  | symm u v h ih => exact (ih ((KnuthEquiv.perm h).nodup_iff.mpr hu)).symm
+  | trans u v w h _ ih ih' => exact (ih hu).trans (ih' ((KnuthEquiv.perm h).nodup_iff.mp hu))
+  | rel u v h => exact hf u v hu h
 
 /-- Knuth equivalence is preserved by putting the same word in front. -/
 theorem KnuthEquiv.append_left (p : List α) (h : KnuthEquiv u v) :
@@ -298,6 +316,39 @@ theorem KnuthEquiv.stdWord [LinearOrder α] {u v : List α} (h : KnuthEquiv u v)
     simpa only [append_assoc, cons_append, nil_append] using
       (KnuthMove.yxz P Q (hXY.mpr hxy) (hYZ.mpr hyz)).knuthEquiv
 
+/-- **Knuth equivalence is preserved by a strictly decreasing relabelling of the letters followed by
+reversal**: this exchanges the two Knuth relations. Words may have repeated letters. -/
+theorem KnuthEquiv.reverse_map_of_strictAnti [PartialOrder α] [Preorder β] {f : α → β}
+    (hf : StrictAnti f) {u v : List α} (h : KnuthEquiv u v) :
+    KnuthEquiv (u.map f).reverse (v.map f).reverse := by
+  refine h.lift (fun w => (w.map f).reverse) fun u v h => ?_
+  cases h with
+  | xzy u v hxy hyz =>
+    simpa using (KnuthMove.yxz (v.map f).reverse (u.map f).reverse (hf hyz)
+      (hf.antitone hxy)).knuthEquiv
+  | yxz u v hxy hyz =>
+    simpa using (KnuthMove.xzy (v.map f).reverse (u.map f).reverse (hf.antitone hyz)
+      (hf hxy)).knuthEquiv
+
+/-- **A word without repeated letters is Knuth equivalent to another word exactly when the reversed
+words are Knuth equivalent**: for three distinct letters, reversal exchanges the two Knuth
+relations. This fails for words with repeated letters: `0 1 0 ≡ 1 0 0`, but `0 1 0` and `0 0 1` are
+not Knuth equivalent. -/
+@[simp]
+theorem Nodup.knuthEquiv_reverse_iff [PartialOrder α] {u v : List α} (hu : u.Nodup) :
+    KnuthEquiv u.reverse v.reverse ↔ KnuthEquiv u v := by
+  have key {u v : List α} (hu : u.Nodup) (h : KnuthEquiv u v) :
+      KnuthEquiv u.reverse v.reverse := by
+    refine h.lift_of_nodup List.reverse (fun u v hu h => ?_) hu
+    cases h with
+    | @xzy u v x y z hxy hyz =>
+      have hne : x ≠ y := by rintro rfl; simp [nodup_append] at hu
+      simpa using (KnuthMove.yxz v.reverse u.reverse (hxy.lt_of_ne hne) hyz.le).knuthEquiv.symm
+    | @yxz u v x y z hxy hyz =>
+      have hne : y ≠ z := by rintro rfl; simp [nodup_append] at hu
+      simpa using (KnuthMove.xzy v.reverse u.reverse hxy.le (hyz.lt_of_ne hne)).knuthEquiv.symm
+  exact ⟨fun h => by simpa using key (nodup_reverse.mpr hu) h, key hu⟩
+
 /-- **Knuth equivalence of words without repeated letters is preserved by a strictly decreasing
 relabelling** of the letters: for three distinct letters, each of the two Knuth relations becomes
 itself with its two sides exchanged. This fails for words with repeated letters: `0 1 0 ≡ 1 0 0`,
@@ -305,20 +356,7 @@ but `1 0 1` and `0 1 1` are not Knuth equivalent. -/
 theorem KnuthEquiv.map_of_strictAnti [PartialOrder α] [Preorder β] {f : α → β}
     (hf : StrictAnti f) {u v : List α} (hu : u.Nodup) (h : KnuthEquiv u v) :
     KnuthEquiv (u.map f) (v.map f) := by
-  induction h with
-  | refl => rfl
-  | symm u v h ih => exact (ih ((KnuthEquiv.perm h).nodup_iff.mpr hu)).symm
-  | trans u v w h _ ih ih' => exact (ih hu).trans (ih' ((KnuthEquiv.perm h).nodup_iff.mp hu))
-  | rel u v h =>
-    cases h with
-    | @xzy u v x y z hxy hyz =>
-      have hne : x ≠ y := by rintro rfl; simp [nodup_append] at hu
-      simpa using (KnuthMove.xzy (u.map f) (v.map f) (hf hyz).le
-        (hf (hxy.lt_of_ne hne))).knuthEquiv.symm
-    | @yxz u v x y z hxy hyz =>
-      have hne : y ≠ z := by rintro rfl; simp [nodup_append] at hu
-      simpa using (KnuthMove.yxz (u.map f) (v.map f) (hf (hyz.lt_of_ne hne))
-        (hf hxy).le).knuthEquiv.symm
+  simpa using (hu.knuthEquiv_reverse_iff.mpr h).reverse_map_of_strictAnti hf
 
 end List
 

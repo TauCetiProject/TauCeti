@@ -23,6 +23,9 @@ classical equivalence between permutations and pairs of standard Young tableaux.
 tableau is decoded from its rows using `StandardYoungTableau.rowsEquiv`; the recording tableau is
 decoded from the recording lattice word using `StandardYoungTableau.latticeWordEquiv`.
 
+The Knuth class of a permutation consists of the permutations with the same insertion tableau
+(`Equiv.Perm.knuthEquiv_ofFn_rsk_symm_iff`).
+
 ## References
 
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 4.1.
@@ -235,5 +238,28 @@ theorem ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     YoungDiagram.ofPartition (TauCeti.rsk n σ).1 = (List.ofFn σ).wordShape :=
   YoungDiagram.equivListRowLens.injective <| Subtype.ext <|
     (rowLens_ofPartition_rsk_apply σ).trans (rowLens_wordShape _).symm
+
+/-- **The Knuth class of a permutation** consists of the permutations with the same insertion
+tableau: a permutation is Knuth equivalent to the one with the tableaux `P` and `Q` exactly when its
+tableaux are `P` and some tableau `Q'` of the same shape. -/
+theorem knuthEquiv_ofFn_rsk_symm_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} {μ : n.Partition}
+    {P Q : StandardYoungTableau (YoungDiagram.ofPartition μ)} :
+    KnuthEquiv (ofFn σ) (ofFn ((rsk n).symm ⟨μ, P, Q⟩)) ↔
+      ∃ Q', (rsk n).symm ⟨μ, P, Q'⟩ = σ := by
+  have hval {m : ℕ} : Function.Injective (map (map (Fin.val (n := m)))) :=
+    map_injective_iff.mpr (map_injective_iff.mpr Fin.val_injective)
+  obtain ⟨⟨ν, R, S⟩, rfl⟩ := (rsk n).symm.surjective σ
+  have hiff : KnuthEquiv (ofFn ((rsk n).symm ⟨ν, R, S⟩)) (ofFn ((rsk n).symm ⟨μ, P, Q⟩)) ↔
+      R.toRows.map (map Fin.val) = P.toRows.map (map Fin.val) := by
+    rw [knuthEquiv_iff_robinsonSchensted_fst_eq, ← hval.eq_iff, ← map_val_toRows_rsk_apply,
+      ← map_val_toRows_rsk_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  constructor
+  · intro h
+    obtain rfl : ν = μ := YoungDiagram.ofPartition_injective <| by
+      simpa only [← ofPartition_rsk_apply, Equiv.apply_symm_apply] using h.wordShape_eq
+    obtain rfl : R = P := StandardYoungTableau.toRows_injective <| hval <| hiff.mp h
+    exact ⟨S, rfl⟩
+  · rintro ⟨Q', h⟩
+    rw [hiff, congrArg (fun x => x.2.1.toRows.map (map Fin.val)) ((rsk n).symm.injective h)]
 
 end Equiv.Perm

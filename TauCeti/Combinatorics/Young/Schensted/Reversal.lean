@@ -13,7 +13,7 @@ import TauCeti.Combinatorics.Young.Schensted.Symmetry
 import TauCeti.Data.List.OfFn
 
 /-!
-# The insertion tableau of a reversed word
+# The tableaux of a reversed word
 
 Reading a word backwards exchanges row insertion of its letters with column insertion, and column
 insertion is dual row insertion into the list of columns. So for every word `w` the transpose of the
@@ -27,8 +27,7 @@ For a list of pairs whose bottom word has no repeated letters, dual RSK is ordin
 (`List.Nodup.dualRSK_eq_robinsonSchenstedKnuth`). So reversing a word without repeated letters
 transposes its insertion tableau (`List.Nodup.robinsonSchensted_reverse_fst`) and its shape
 (`List.Nodup.wordShape_reverse`). This can fail for words with repeated letters: `0 0` is its own
-reversal, and its insertion tableau is a row of two cells. It follows that reversing words without
-repeated letters preserves and reflects Knuth equivalence (`List.Nodup.knuthEquiv_reverse_iff`).
+reversal, and its insertion tableau is a row of two cells.
 
 The recording word of the reversal is not determined as directly, but for words without repeated
 letters it depends only on the recording word of the original
@@ -56,10 +55,7 @@ For a permutation `σ` of `Fin n`, the reversed word is that of `σ * Fin.revPer
   `EnumerativeCombinatorics.rskShape_eq_transpose_rskShape_mul_revPerm` in
   `EnumerativeCombinatorics/YoungTableau/RowColumnInsertion.lean`. The proofs there compare row and
   column insertion of distinct letters; here they go through dual RSK, for which the comparison
-  holds without this restriction. `List.Nodup.knuthEquiv_reverse_iff` corresponds to
-  `EnumerativeCombinatorics.KnuthEquiv.reverse` in the same file, which reverses each move of a
-  Knuth equivalence defined by moves of three distinct letters; here it follows from the insertion
-  tableaux.
+  holds without this restriction.
 -/
 
 public section
@@ -104,21 +100,10 @@ theorem Nodup.wordShape_reverse {w : List β} (hw : w.Nodup) :
     rw [rowLen_wordShape, YoungDiagram.rowLen_transpose, colLen_wordShape,
       hw.robinsonSchensted_reverse_fst]
 
-/-- **A word without repeated letters is Knuth equivalent to another word exactly when the reversed
-words are Knuth equivalent.** This fails for words with repeated letters: `0 1 0 ≡ 1 0 0`, but
-`0 1 0` and `0 0 1` are not Knuth equivalent. -/
-theorem Nodup.knuthEquiv_reverse_iff {v w : List β} (hv : v.Nodup) :
-    KnuthEquiv v.reverse w.reverse ↔ KnuthEquiv v w := by
-  have key {v w : List β} (hv : v.Nodup) (h : KnuthEquiv v w) :
-      KnuthEquiv v.reverse w.reverse := by
-    have hw : w.Nodup := h.perm.nodup_iff.mp hv
-    rw [knuthEquiv_iff_robinsonSchensted_fst_eq] at h ⊢
-    rw [hv.robinsonSchensted_reverse_fst, hw.robinsonSchensted_reverse_fst, h]
-  exact ⟨fun h => by simpa using key (nodup_reverse.mpr hv) h, key hv⟩
-
 /-- **Two words without repeated letters have the same recording word exactly when the reversed
 words do.** The two words need not have letters in the same linear order. This fails for words with
 repeated letters: `0 0` and `0 1` have the same recording word, but `0 0` and `1 0` do not. -/
+@[simp]
 theorem Nodup.robinsonSchensted_reverse_snd_eq_iff [LinearOrder α] {v : List α} {w : List β}
     (hv : v.Nodup) (hw : w.Nodup) :
     (robinsonSchensted v.reverse).2 = (robinsonSchensted w.reverse).2 ↔
@@ -126,8 +111,8 @@ theorem Nodup.robinsonSchensted_reverse_snd_eq_iff [LinearOrder α] {v : List α
   have key {v : List α} {w : List β} (hv : v.Nodup) (hw : w.Nodup)
       (h : (robinsonSchensted v).2 = (robinsonSchensted w).2) :
       (robinsonSchensted v.reverse).2 = (robinsonSchensted w.reverse).2 := by
-    obtain ⟨n, v, rfl⟩ : ∃ (n : ℕ) (f : Fin n → α), ofFn f = v := ⟨_, v.get, ofFn_get v⟩
-    obtain ⟨m, w, rfl⟩ : ∃ (m : ℕ) (f : Fin m → β), ofFn f = w := ⟨_, w.get, ofFn_get w⟩
+    obtain ⟨n, v, rfl⟩ : ∃ (n : ℕ) (f : Fin n → α), ofFn f = v := ⟨_, exists_ofFn_eq rfl⟩
+    obtain ⟨m, w, rfl⟩ : ∃ (m : ℕ) (f : Fin m → β), ofFn f = w := ⟨_, exists_ofFn_eq rfl⟩
     obtain rfl : n = m := by simpa using congrArg length h
     rw [nodup_ofFn] at hv hw
     have hrev : (Fin.rev : Fin n → Fin n) = ⇑(Fin.revPerm : Equiv.Perm (Fin n)) := by
