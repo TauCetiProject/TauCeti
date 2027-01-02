@@ -47,6 +47,15 @@ namespace CategoryTheory
 
 open Limits
 
+/-- In a discrete category the only outgoing arrow at an object is its identity. -/
+instance IsDiscrete.subsingleton_star {A : Type*} [Category* A] [IsDiscrete A] (X : A) :
+    Subsingleton (Σ Y, X ⟶ Y) where
+  allEq := by
+    rintro ⟨Y, f⟩ ⟨Z, g⟩
+    obtain rfl := IsDiscrete.eq_of_hom f
+    obtain rfl := IsDiscrete.eq_of_hom g
+    rw [Subsingleton.elim f g]
+
 /-- Taking the preimage of a natural transformation under the discrete-diagram equivalence
 recovers its components. -/
 lemma piEquivalenceFunctorDiscrete_homEquiv_symm_apply {J C : Type*} [Category* C]

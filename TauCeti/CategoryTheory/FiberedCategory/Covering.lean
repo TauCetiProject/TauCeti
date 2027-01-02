@@ -9,13 +9,8 @@ public import Mathlib.Combinatorics.Quiver.Covering
 public import Mathlib.CategoryTheory.FiberedCategory.HomLift
 public import Mathlib.CategoryTheory.Category.Pointed
 public import Mathlib.CategoryTheory.IsoCat
-public import Mathlib.CategoryTheory.Discrete.Basic
-public import Mathlib.CategoryTheory.Category.Cat.Op
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-import Mathlib.CategoryTheory.Adjunction.Limits
+public import TauCeti.CategoryTheory.Discrete.Basic
 import TauCeti.CategoryTheory.IsoCat
-import TauCeti.CategoryTheory.FiberedCategory.HomLift
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Strict
 
 /-!
 # Left and right covering functors
@@ -25,9 +20,25 @@ Uniqueness includes the other endpoint, even in a category with distinct isomorp
 objects. We therefore use the dependent sum of arrows out of a fixed object.
 Right coverings are defined by duality.
 
+## Main results
+
+* `isLeftCovering_iff` and `isRightCovering_iff` characterize coverings by unique
+  `IsHomLift` pairs. Both classes compose and cancel (`IsLeftCovering.of_comp`,
+  `IsRightCovering.of_comp`).
+* `isLeftCovering_iff_isDiscrete` characterizes coverings over discrete bases.
+* `isIso_iff_isLeftCovering_and_bijective_obj` characterizes strict isomorphisms.
+* The forgetful functor from pointed types is a left covering.
+
+Base change is proved in `Limits.Shapes.Pullback.Categorical.Strict.Covering`.
+
 ## References
 
-* Kerodon, §4.2.3, tags 01QH, 022L, 01QL, 01QM, 022M, 01QN.
+* Kerodon, §4.2.3, 01QH (definition), 022L (duality), 01QL (pointed types),
+  01QM (discreteness), 022M (isomorphisms), 01QN (base change).
+* The left covering condition is the star half of Mathlib's `Prefunctor.IsCovering`
+  (Antoine Labelle and Rémi Bottinelli, `Mathlib.Combinatorics.Quiver.Covering`).
+  Composition and cancellation follow `Prefunctor.IsCovering.comp` and
+  `Prefunctor.IsCovering.of_comp_right`.
 -/
 
 public section
@@ -40,17 +51,20 @@ variable {E C D : Type*} [Category* E] [Category* C] [Category* D] (U : E ⥤ C)
 
 /-- A left covering functor (discrete opfibration) uniquely lifts arrows out of each object. -/
 class IsLeftCovering : Prop where
-  /-- Both the target and the lift are unique. -/
-  bijective (X : E) : Function.Bijective (U.toPrefunctor.star X)
+  /-- The functor bijects arrows out of `X` with arrows out of `U.obj X`,
+  including their targets. -/
+  star_bijective (X : E) : Function.Bijective (U.toPrefunctor.star X)
 
 /-- A right covering functor (discrete fibration) uniquely lifts arrows into each object. -/
 class IsRightCovering : Prop where
-  /-- Passing to the opposite category exchanges source and target. -/
+  /-- The opposite functor is a left covering functor. -/
   op : U.op.IsLeftCovering
 
+/-- A right covering is precisely a left covering on opposite categories. -/
 theorem isRightCovering_iff_op : U.IsRightCovering ↔ U.op.IsLeftCovering :=
   ⟨fun h ↦ h.op, IsRightCovering.mk⟩
 
+/-- Equality in the star records exactly the lift of the specified outgoing arrow. -/
 theorem star_eq_iff_isHomLift {X Y : E} {Z : C} (f : U.obj X ⟶ Z) (φ : X ⟶ Y) :
     U.toPrefunctor.star X ⟨Y, φ⟩ = ⟨Z, f⟩ ↔ U.IsHomLift f φ := by
   constructor
@@ -63,6 +77,20 @@ theorem star_eq_iff_isHomLift {X Y : E} {Z : C} (f : U.obj X ⟶ Z) (φ : X ⟶ 
     rw [IsHomLift.eq_of_isHomLift U f φ]
     rfl
 
+/-- Equality in the costar records exactly the lift of the specified incoming arrow. -/
+theorem costar_eq_iff_isHomLift {X Y : E} {Z : C} (f : Z ⟶ U.obj Y) (φ : X ⟶ Y) :
+    U.toPrefunctor.costar Y ⟨X, φ⟩ = ⟨Z, f⟩ ↔ U.IsHomLift f φ := by
+  constructor
+  · intro h
+    obtain rfl : U.obj X = Z := congrArg Sigma.fst h
+    rw [← eq_of_heq (Sigma.mk.inj h).2]
+    exact inferInstanceAs (U.IsHomLift (U.map φ) φ)
+  · intro h
+    obtain rfl := IsHomLift.domain_eq U f φ
+    rw [IsHomLift.eq_of_isHomLift U f φ]
+    rfl
+
+/-- Left coverings give a unique target and lift for every arrow out of `U.obj X`. -/
 theorem isLeftCovering_iff :
     U.IsLeftCovering ↔ ∀ (X : E) {Z : C} (f : U.obj X ⟶ Z),
       ∃! arrow : Σ Y, X ⟶ Y, U.IsHomLift f arrow.2 := by
@@ -72,11 +100,50 @@ theorem isLeftCovering_iff :
     exact (Function.bijective_iff_existsUnique _).mp (h X) ⟨Z, f⟩
   · exact fun h ↦ ⟨fun X ↦ (Function.bijective_iff_existsUnique _).mpr fun ⟨_, f⟩ ↦ h X f⟩
 
+private def opStarEquivCostar {A : Type*} [Category* A] (Y : A) :
+    Quiver.Star (op Y) ≃ Quiver.Costar Y :=
+  ⟨fun a ↦ ⟨a.1.unop, a.2.unop⟩, fun a ↦ ⟨op a.1, a.2.op⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+/-- Right coverings induce bijections on arrows with a prescribed target. -/
+theorem isRightCovering_iff_bijective_costar :
+    U.IsRightCovering ↔ ∀ Y, Function.Bijective (U.toPrefunctor.costar Y) := by
+  -- Conjugate the opposite star map by reversing incoming arrows at both ends.
+  constructor
+  · intro h Y
+    exact (opStarEquivCostar (U.obj Y)).bijective.comp
+      ((h.op.star_bijective (op Y)).comp (opStarEquivCostar Y).symm.bijective)
+  · intro h
+    exact ⟨⟨fun Y ↦ (opStarEquivCostar (U.obj Y.unop)).symm.bijective.comp
+      ((h Y.unop).comp (opStarEquivCostar Y.unop).bijective)⟩⟩
+
+private def starEquivOpCostar {A : Type*} [Category* A] (X : A) :
+    Quiver.Star X ≃ Quiver.Costar (op X) :=
+    ⟨fun a ↦ ⟨op a.1, a.2.op⟩, fun a ↦ ⟨a.1.unop, a.2.unop⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+/-- A left covering becomes a right covering on passing to opposites, and conversely. -/
+theorem isLeftCovering_iff_op : U.IsLeftCovering ↔ U.op.IsRightCovering := by
+  rw [isRightCovering_iff_bijective_costar]
+  constructor
+  · intro h X
+    exact (starEquivOpCostar (U.obj X.unop)).bijective.comp
+      ((h.star_bijective X.unop).comp (starEquivOpCostar X.unop).symm.bijective)
+  · intro h
+    exact ⟨fun X ↦ (starEquivOpCostar (U.obj X)).symm.bijective.comp
+      ((h (op X)).comp (starEquivOpCostar X).bijective)⟩
+
+/-- Right coverings give a unique source and lift for every arrow into `U.obj Y`. -/
+theorem isRightCovering_iff :
+    U.IsRightCovering ↔ ∀ (Y : E) {Z : C} (f : Z ⟶ U.obj Y),
+      ∃! arrow : Σ X, X ⟶ Y, U.IsHomLift f arrow.2 := by
+  simp only [isRightCovering_iff_bijective_costar, ← costar_eq_iff_isHomLift]
+  exact ⟨fun h Y _ f ↦ (Function.bijective_iff_existsUnique _).mp (h Y) ⟨_, f⟩,
+    fun h Y ↦ (Function.bijective_iff_existsUnique _).mpr fun ⟨_, f⟩ ↦ h Y f⟩
+
 variable (V : C ⥤ D)
 
 instance [U.IsLeftCovering] [V.IsLeftCovering] : (U ⋙ V).IsLeftCovering where
-  bijective X := (IsLeftCovering.bijective (U := V) (U.obj X)).comp
-    (IsLeftCovering.bijective (U := U) X)
+  star_bijective X := (IsLeftCovering.star_bijective (U := V) (U.obj X)).comp
+    (IsLeftCovering.star_bijective (U := U) X)
 
 instance [U.IsRightCovering] [V.IsRightCovering] : (U ⋙ V).IsRightCovering where
   op := by
@@ -84,157 +151,92 @@ instance [U.IsRightCovering] [V.IsRightCovering] : (U ⋙ V).IsRightCovering whe
     have := IsRightCovering.op (U := V)
     exact inferInstanceAs (U.op ⋙ V.op).IsLeftCovering
 
+/-- If `V` and `U ⋙ V` are left coverings, then so is `U`. -/
 theorem IsLeftCovering.of_comp [V.IsLeftCovering] [(U ⋙ V).IsLeftCovering] :
     U.IsLeftCovering where
-  bijective X := (Function.Bijective.of_comp_iff'
-    (IsLeftCovering.bijective (U := V) (U.obj X)) (U.toPrefunctor.star X)).mp
-      (IsLeftCovering.bijective (U := U ⋙ V) X)
+  star_bijective X := (Function.Bijective.of_comp_iff'
+    (IsLeftCovering.star_bijective (U := V) (U.obj X)) (U.toPrefunctor.star X)).mp
+      (IsLeftCovering.star_bijective (U := U ⋙ V) X)
 
-theorem isIso_iff_isLeftCovering :
+/-- If `V` and `U ⋙ V` are right coverings, then so is `U`. -/
+theorem IsRightCovering.of_comp [V.IsRightCovering] [(U ⋙ V).IsRightCovering] :
+    U.IsRightCovering := by
+  have := IsRightCovering.op (U := V)
+  have : (U.op ⋙ V.op).IsLeftCovering := IsRightCovering.op (U := U ⋙ V)
+  exact ⟨IsLeftCovering.of_comp U.op V.op⟩
+
+private theorem star_eq_sigma_map (X : E) :
+    U.toPrefunctor.star X = Sigma.map U.obj (fun Y ↦ U.map (X := X) (Y := Y)) := rfl
+
+/-- Strict isomorphisms are exactly the left coverings bijective on objects. -/
+theorem isIso_iff_isLeftCovering_and_bijective_obj :
     U.IsIso ↔ U.IsLeftCovering ∧ Function.Bijective U.obj := by
   constructor
   · intro h
     refine ⟨⟨fun X ↦ ?_⟩, U.bijective_obj⟩
-    change Function.Bijective (Sigma.map U.obj (fun Y ↦ U.map (X := X) (Y := Y)))
+    rw [star_eq_sigma_map]
     exact ⟨U.bijective_obj.1.sigma_map fun _ ↦ U.map_injective,
       U.bijective_obj.2.sigma_map fun _ ↦ U.map_surjective⟩
   · rintro ⟨h, hb⟩
     refine ⟨⟨?_⟩, ⟨?_⟩, hb⟩
     · intro X Y
       have hinj : Function.Injective (Sigma.map U.obj (fun Y ↦ U.map (X := X) (Y := Y))) :=
-        (h.bijective X).1
+        by rw [← star_eq_sigma_map]; exact (h.star_bijective X).1
       exact hinj.of_sigma_map Y
     · intro X Y f
-      obtain ⟨⟨Z, g⟩, e⟩ := (h.bijective X).2 ⟨U.obj Y, f⟩
+      obtain ⟨⟨Z, g⟩, e⟩ := (h.star_bijective X).2 ⟨U.obj Y, f⟩
       obtain rfl := hb.1 (Sigma.mk.inj e).1
       exact ⟨g, eq_of_heq (Sigma.mk.inj e).2⟩
 
-theorem isIso_iff_isRightCovering :
+/-- Strict isomorphisms are exactly the right coverings bijective on objects. -/
+theorem isIso_iff_isRightCovering_and_bijective_obj :
     U.IsIso ↔ U.IsRightCovering ∧ Function.Bijective U.obj := by
   rw [isRightCovering_iff_op]
   have hb : Function.Bijective U.op.obj ↔ Function.Bijective U.obj :=
     ⟨fun h ↦ equivToOpposite.symm.bijective.comp (h.comp equivToOpposite.bijective),
       fun h ↦ equivToOpposite.bijective.comp (h.comp equivToOpposite.symm.bijective)⟩
-  rw [← hb, ← isIso_iff_isLeftCovering]
+  rw [← hb, ← isIso_iff_isLeftCovering_and_bijective_obj]
   exact ⟨fun _ ↦ U.asIsomorphism.op.isIso_functor,
     fun _ ↦ U.op.asIsomorphism.unop.isIso_functor⟩
 
-private theorem outgoing_eq {A : Type*} [Category* A] [IsDiscrete A] (X : A)
-    (a b : Σ Y, X ⟶ Y) : a = b := by
-  obtain ⟨Y, f⟩ := a
-  obtain ⟨Z, g⟩ := b
-  obtain rfl := IsDiscrete.eq_of_hom f
-  obtain rfl := IsDiscrete.eq_of_hom g
-  rw [Subsingleton.elim f g]
+instance [U.IsIso] : U.IsLeftCovering :=
+  (U.isIso_iff_isLeftCovering_and_bijective_obj.mp inferInstance).1
 
-/-- Over any discrete base, in particular the terminal category, only the total category matters. -/
+instance [U.IsIso] : U.IsRightCovering :=
+  (U.isIso_iff_isRightCovering_and_bijective_obj.mp inferInstance).1
+
+/-- A functor to a discrete category is a left covering iff its source is discrete. -/
 theorem isLeftCovering_iff_isDiscrete [IsDiscrete C] :
     U.IsLeftCovering ↔ IsDiscrete E := by
   constructor
   · intro h
     have eq (X : E) (a b : Σ Y, X ⟶ Y) : a = b :=
-      (h.bijective X).1 (outgoing_eq _ _ _)
+      (h.star_bijective X).1 (Subsingleton.elim _ _)
     exact ⟨fun X Y ↦ ⟨fun f g ↦ eq_of_heq (Sigma.mk.inj (eq X ⟨Y, f⟩ ⟨Y, g⟩)).2⟩,
       fun {X Y} f ↦ (Sigma.mk.inj (eq X ⟨X, 𝟙 X⟩ ⟨Y, f⟩)).1⟩
   · intro h
-    exact ⟨fun X ↦ ⟨fun _ _ _ ↦ outgoing_eq X _ _,
-      fun b ↦ ⟨⟨X, 𝟙 X⟩, outgoing_eq _ _ _⟩⟩⟩
+    exact ⟨fun X ↦ ⟨fun _ _ _ ↦ Subsingleton.elim _ _,
+      fun b ↦ ⟨⟨X, 𝟙 X⟩, Subsingleton.elim _ _⟩⟩⟩
 
+/-- A functor to a discrete category is a right covering iff its source is discrete. -/
 theorem isRightCovering_iff_isDiscrete [IsDiscrete C] :
     U.IsRightCovering ↔ IsDiscrete E := by
   rw [isRightCovering_iff_op, isLeftCovering_iff_isDiscrete]
   exact ⟨fun h ↦ ⟨fun X Y ↦ ⟨fun f g ↦ congrArg Quiver.Hom.unop (Subsingleton.elim f.op g.op)⟩,
     fun f ↦ congrArg unop (h.eq_of_hom f.op).symm⟩, fun _ ↦ inferInstance⟩
 
+/-- The forgetful functor from pointed types to types is a left covering. -/
 instance : (forget Pointed).IsLeftCovering where
-  bijective X := by
+  star_bijective X := by
     let lift (a : Σ Y, (forget Pointed).obj X ⟶ Y) : Σ Y, X ⟶ Y :=
       ⟨Pointed.of (a.2 X.point), ⟨fun x ↦ a.2 x, rfl⟩⟩
     apply Function.bijective_iff_has_inverse.mpr
     refine ⟨lift, ?_, fun _ ↦ rfl⟩
     rintro ⟨⟨Y, y⟩, ⟨f, hf⟩⟩
+    -- Reduce the pointed type projections so that the target point can be substituted.
     change X → Y at f
     change f X.point = y at hf
     subst y
     rfl
-
-theorem isRightCovering_iff :
-    U.IsRightCovering ↔ ∀ (Y : E) {Z : C} (f : Z ⟶ U.obj Y),
-      ∃! arrow : Σ X, X ⟶ Y, U.IsHomLift f arrow.2 := by
-  have dual (Y : E) {Z : C} (f : Z ⟶ U.obj Y) :
-      (∃! arrow : Σ X, op Y ⟶ X, U.op.IsHomLift f.op arrow.2) ↔
-      ∃! arrow : Σ X, X ⟶ Y, U.IsHomLift f arrow.2 := by
-    let e : (Σ X, op Y ⟶ X) ≃ (Σ X, X ⟶ Y) :=
-      ⟨fun a ↦ ⟨a.1.unop, a.2.unop⟩, fun a ↦ ⟨op a.1, a.2.op⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    apply e.existsUnique_congr
-    exact fun a ↦ IsHomLift.op_iff (p := U) f a.2.unop
-  rw [isRightCovering_iff_op, isLeftCovering_iff]
-  exact ⟨fun h Y _ f ↦ (dual Y f).mp (h _ _), fun h Y _ f ↦ (dual Y.unop f.unop).mpr (h _ _)⟩
-
-open TauCeti StrictCategoricalPullback
-
-private theorem leftCovering_snd (G : D ⥤ C) [U.IsLeftCovering] :
-    (π₂ U G).IsLeftCovering where
-  bijective X := by
-    have compatible {Y : StrictCategoricalPullback U G} (φ : X ⟶ Y) :
-        U.toPrefunctor.star X.fst ⟨Y.fst, φ.fst⟩ = ⟨G.obj Y.snd, eqToHom X.eq ≫ G.map φ.snd⟩ :=
-      (U.star_eq_iff_isHomLift _ _).mpr (IsHomLift.of_commsq _ _ _ rfl Y.eq (by simp))
-    constructor
-    · rintro ⟨⟨A, B, h⟩, φ⟩ ⟨⟨A', B', h'⟩, ψ⟩ e
-      change (⟨B, φ.snd⟩ : Σ Z, X.snd ⟶ Z) = ⟨B', ψ.snd⟩ at e
-      obtain rfl := (Sigma.mk.inj e).1
-      have hs := eq_of_heq (Sigma.mk.inj e).2
-      have hf := (IsLeftCovering.bijective (U := U) X.fst).1
-        ((compatible φ).trans (by rw [hs]; exact (compatible ψ).symm))
-      obtain rfl : A = A' := (Sigma.mk.inj hf).1
-      exact Sigma.ext rfl (heq_of_eq (hom_ext (eq_of_heq (Sigma.mk.inj hf).2) hs))
-    · rintro ⟨B, g⟩
-      obtain ⟨⟨A, f⟩, h⟩ := (U.isLeftCovering_iff.mp inferInstance X.fst
-        (eqToHom X.eq ≫ G.map g)).exists
-      have he := IsHomLift.codomain_eq U (eqToHom X.eq ≫ G.map g) f
-      refine ⟨⟨⟨A, B, he⟩, ⟨f, g, ?_⟩⟩, rfl⟩
-      simpa using (IsHomLift.commSq U (eqToHom X.eq ≫ G.map g) f).w
-
-section
-
-universe v u
-
-variable {A B S T : Cat.{v, u}} {top : A ⟶ B} {left : A ⟶ S} {right : B ⟶ T}
-  {bottom : S ⟶ T}
-
-/-- Left covering functors are stable under base change in the category of categories. -/
-theorem IsLeftCovering.of_isPullback (sq : IsPullback top left right bottom)
-    [right.toFunctor.IsLeftCovering] : left.toFunctor.IsLeftCovering := by
-  let F := right.toFunctor
-  let G := bottom.toFunctor
-  let comparison := lift top.toFunctor left.toFunctor (show top.toFunctor ⋙ F =
-    left.toFunctor ⋙ G from congrArg Cat.Hom.toFunctor sq.w)
-  let back := sq.lift (π₁ F G).toCatHom (π₂ F G).toCatHom
-    (Cat.ext π₁_comp_eq_π₂_comp)
-  have fst : back ≫ top = (π₁ F G).toCatHom := sq.lift_fst _ _ _
-  have snd : back ≫ left = (π₂ F G).toCatHom := sq.lift_snd _ _ _
-  let iso : IsoCat A (StrictCategoricalPullback F G) :=
-    { functor := comparison
-      inverse := back.toFunctor
-      unit_eq := by
-        suffices 𝟙 A = comparison.toCatHom ≫ back from congrArg Cat.Hom.toFunctor this
-        apply sq.hom_ext
-        · rw [Category.id_comp, Category.assoc, fst]
-          rfl
-        · rw [Category.id_comp, Category.assoc, snd]
-          rfl
-      counit_eq := functor_ext (congrArg Cat.Hom.toFunctor fst) (congrArg Cat.Hom.toFunctor snd) }
-  have := (iso.functor.isIso_iff_isLeftCovering.mp iso.isIso_functor).1
-  have := leftCovering_snd F G
-  exact inferInstanceAs (iso.functor ⋙ π₂ F G).IsLeftCovering
-
-/-- Right covering functors are stable under base change in the category of categories. -/
-theorem IsRightCovering.of_isPullback (sq : IsPullback top left right bottom)
-    [right.toFunctor.IsRightCovering] : left.toFunctor.IsRightCovering := by
-  have : (Cat.opEquivalence.functor.map right).toFunctor.IsLeftCovering :=
-    IsRightCovering.op (U := right.toFunctor)
-  exact ⟨IsLeftCovering.of_isPullback (sq.map Cat.opEquivalence.functor)⟩
-
-end
 
 end CategoryTheory.Functor
