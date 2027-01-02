@@ -81,6 +81,26 @@ theorem jumpPoly_of_neighbor_eq_some (u : M.CellPolynomials)
     M.jumpPoly i a u = u i - u j := by
   rw [jumpPoly_apply, h, Option.elim_some]
 
+/-- A global polynomial has zero jump on every facet exactly when it vanishes on
+the mesh boundary. The interior jumps vanish identically. -/
+theorem eqOn_jumpPoly_zero_iff {p : MvPolynomial (Fin d) ℝ} :
+    (∀ i a, Set.EqOn (polynomialEvalₗ (Fin d) (M.jumpPoly i a (fun _ ↦ p))) 0
+      ((M.cell i).faceOpposite a).closedInterior) ↔
+    Set.EqOn (polynomialEvalₗ (Fin d) p) 0 (frontier M.domain) := by
+  rw [M.eqOn_frontier_domain_iff]
+  constructor
+  · intro h i a ha
+    simpa only [M.jumpPoly_of_isBoundaryFacet _ ha] using h i a
+  · intro h i a
+    cases hn : M.neighbor i a with
+    | none =>
+      have ha := M.neighbor_eq_none_iff.mp hn
+      rw [M.jumpPoly_of_isBoundaryFacet _ ha]
+      exact h i a ha
+    | some j =>
+      rw [M.jumpPoly_of_neighbor_eq_some _ hn, sub_self, map_zero]
+      exact Set.eqOn_refl _ _
+
 /-- Average normal derivative across a facet in the outward direction of cell `i`.
 On the boundary this is the full interior normal derivative. -/
 def avgNormalDeriv (i : Fin M.numCells) (a : Fin (d + 1)) :

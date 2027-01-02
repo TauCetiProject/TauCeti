@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Gradient
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.NumericalAnalysis.Galerkin.Strang
 
@@ -102,6 +103,26 @@ theorem sipgErrorSq_eq_norm_sq_add (g : Lp 𝔼 2 (volume.restrict M.domainOpens
 theorem sipgErrorSq_zero_left (v : M.CellPolynomials) :
     M.sipgErrorSq 0 v = M.sipgNormSq v := by
   simp [sipgErrorSq, sipgNormSq_apply, brokenGradientForm_eq_sum_setIntegral, sq]
+
+variable {M} in
+open scoped Gradient in
+/-- For a polynomial with zero boundary values the squared SIPG error against any
+broken polynomial is the discrete energy quadratic form applied to their difference. -/
+theorem sipgErrorSq_eq_sipgNormSq_sub_of_eqOn_frontier {p : 𝒫}
+    (hp : Set.EqOn (polynomialEvalₗ (Fin d) p) 0 (frontier M.domain)) (v : M.CellPolynomials) :
+    M.sipgErrorSq (∇ (polynomialEvalₗ (Fin d) p)) v =
+      M.sipgNormSq ((fun _ ↦ p) - v) := by
+  rw [sipgErrorSq_def, sipgNormSq_apply, brokenGradientForm_eq_sum_setIntegral]
+  congr 1
+  · simp only [gradient_apply_eq_fderiv_apply_single, fderiv_polynomialEvalₗ_single,
+      Pi.sub_apply, map_sub, sq]
+  · rw [jumpForm_apply, jumpForm_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [Affine.Simplex.polynomialL2_apply, Affine.Simplex.polynomialL2_apply]
+    refine congrArg (_ * ·) (setIntegral_congr_fun
+      ((M.cell i).faceOpposite a).isCompact_closedInterior.measurableSet fun x hx ↦ ?_)
+    simp only [map_sub, Pi.sub_apply, M.eqOn_jumpPoly_zero_iff.mpr hp i a hx, Pi.zero_apply,
+      zero_sub, neg_mul_neg]
 
 theorem sipgErrorSq_nonneg (g : 𝔼 → 𝔼) (v : M.CellPolynomials) :
     0 ≤ M.sipgErrorSq g v := by
