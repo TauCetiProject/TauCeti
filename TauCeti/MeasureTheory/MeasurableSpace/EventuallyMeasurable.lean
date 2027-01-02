@@ -19,8 +19,8 @@ ambient null sets, even when the observations themselves are not ambient measura
 Passing to the sets measurable modulo the filter is a closure operator on sigma algebras
 (`Filter.eventuallyMeasurableClosureOperator`), and the closed sigma algebras are those that contain
 every set of the filter (`TauCeti.eventuallyMeasurableSpace_eq_self_iff`). It therefore commutes
-with the join of two sigma algebras (`TauCeti.eventuallyMeasurableSpace_sup`), so the comparison
-above persists when further observations are adjoined. One inclusion is Mathlib's
+with the join of two sigma algebras (`MeasurableSpace.eventuallyMeasurableSpace_sup`), so the
+comparison above persists when further observations are adjoined. One inclusion is Mathlib's
 `ClosureOperator.closure_sup_closure_le`. The other follows from the minimality of the closure,
 `ClosureOperator.closure_min`, since the join of two closed sigma algebras is closed.
 
@@ -94,8 +94,8 @@ theorem eventuallyMeasurableSpace_eq_self_iff {α : Type*} {m : MeasurableSpace 
 
 /-- Passing to the sets measurable modulo `l` twice is the same as passing to them once. -/
 @[simp]
-theorem eventuallyMeasurableSpace_idem {α : Type*} (m : MeasurableSpace α) (l : Filter α)
-    [CountableInterFilter l] :
+theorem _root_.MeasurableSpace.eventuallyMeasurableSpace_idem {α : Type*} (m : MeasurableSpace α)
+    (l : Filter α) [CountableInterFilter l] :
     eventuallyMeasurableSpace (eventuallyMeasurableSpace m l) l =
       eventuallyMeasurableSpace m l := by
   simpa only [Filter.eventuallyMeasurableClosureOperator_apply] using
@@ -116,8 +116,8 @@ theorem eventuallyMeasurableSpace_comap_congr {α β : Type*} [MeasurableSpace �
 
 /-- The sets measurable modulo `l` with respect to the join of two sigma algebras form the join of
 the sigma algebras of sets measurable modulo `l` with respect to each of them. -/
-theorem eventuallyMeasurableSpace_sup {α : Type*} (m₁ m₂ : MeasurableSpace α) (l : Filter α)
-    [CountableInterFilter l] :
+theorem _root_.MeasurableSpace.eventuallyMeasurableSpace_sup {α : Type*}
+    (m₁ m₂ : MeasurableSpace α) (l : Filter α) [CountableInterFilter l] :
     eventuallyMeasurableSpace (m₁ ⊔ m₂) l =
       eventuallyMeasurableSpace m₁ l ⊔ eventuallyMeasurableSpace m₂ l := by
   have hclosed : l.eventuallyMeasurableClosureOperator.IsClosed

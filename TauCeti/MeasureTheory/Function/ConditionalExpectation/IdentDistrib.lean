@@ -27,9 +27,10 @@ the pairs `(ξ j, M)` all have the same joint law. If one coordinate is σ-integ
 
 `𝔼(ξ j | σ(M)) = M` for every `j`
 
-(`TauCeti.isRelativeCondExp_sampleMean`). Indeed, every coordinate has the integral of `ξ j` over
-each event `{M ∈ B}` on which `ξ j` is integrable, and these integrals sum to the integral of
-`(card ι) • M`. No finiteness of the measure is needed, and `σ(M)` need not be σ-finite for it.
+(`Filter.EventuallyEq.isRelativeCondExp_sampleMean`). Indeed, every coordinate has the integral of
+`ξ j` over each event `{M ∈ B}` on which `ξ j` is integrable, and these integrals sum to the
+integral of `(card ι) • M`. No finiteness of the measure is needed, and `σ(M)` need not be σ-finite
+for it.
 The joint-law hypothesis holds for exchangeable families
 (`TauCeti.Probability.ExchangeableFamily.identDistrib_prod_sampleMean`).
 
@@ -39,9 +40,9 @@ The joint-law hypothesis holds for exchangeable families
   only on the joint law with `Y`.
 * `TauCeti.IsRelativeCondExp.of_identDistrib`: so do relative conditional expectations with
   respect to `m`.
-* `TauCeti.isRelativeCondExp_sampleMean`: if every coordinate has the same joint law with the
-  sample mean `M`, then `M` is a relative conditional expectation of every coordinate given
-  `σ(M)`.
+* `Filter.EventuallyEq.isRelativeCondExp_sampleMean`: if every coordinate has the same joint law
+  with the sample mean `M`, then `M` is a relative conditional expectation of every coordinate
+  given `σ(M)`.
 
 ## References
 
@@ -93,8 +94,9 @@ functions, let `M` be a measurable function almost everywhere equal to their mea
 `(ξ i₀, M)`. If `ξ i₀` is σ-integrable with respect to `σ(M)`, then every
 coordinate `ξ j` is σ-integrable with respect to `σ(M)` and `M` is a relative conditional
 expectation of `ξ j` given `σ(M)`. The measure is arbitrary. -/
-theorem isRelativeCondExp_sampleMean [NormedSpace ℝ E] {ι : Type*} [Fintype ι] {ξ : ι → Ω → E}
-    {M : Ω → E} {hm : mE.comap M ≤ m0} (hMξ : M =ᵐ[μ] (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
+theorem _root_.Filter.EventuallyEq.isRelativeCondExp_sampleMean [NormedSpace ℝ E] {ι : Type*}
+    [Fintype ι] {ξ : ι → Ω → E} {M : Ω → E} {hm : mE.comap M ≤ m0}
+    (hMξ : M =ᵐ[μ] (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
     (hlaw : ∀ j, IdentDistrib (fun ω ↦ (ξ j ω, M ω)) (fun ω ↦ (ξ i₀ ω, M ω)) μ μ)
     (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) (j : ι) :
     SigmaIntegrable (mE.comap M) (ξ j) μ ∧ IsRelativeCondExp hm μ (ξ j) M := by

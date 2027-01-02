@@ -14,9 +14,12 @@ import TauCeti.Probability.IdentDistrib.Basic
 /-!
 # The sample mean of an exchangeable family
 
-Let `ξ i`, `i ∈ ι`, be a finite exchangeable family of almost everywhere strongly measurable
-functions with values in a real normed space `E`, and let `M = (card ι)⁻¹ ∑ i, ξ i` be its sample
-mean. Swapping two coordinates `i` and `j` preserves the joint law of the family and fixes `M`, so
+Let `ξ i`, `i ∈ ι`, be a finite exchangeable family of almost everywhere measurable functions with
+values in a real normed space `E`, and let `M = (card ι)⁻¹ ∑ i, ξ i` be its sample mean. Suppose
+that one coordinate is almost everywhere strongly measurable; then all are, since they have the same
+law (`TauCeti.Probability.ExchangeableFamily.identDistrib_coord`).
+
+Swapping two coordinates `i` and `j` preserves the joint law of the family and fixes `M`, so
 `(ξ i, M)` and `(ξ j, M)` have the same law
 (`TauCeti.Probability.ExchangeableFamily.identDistrib_prod_sampleMean`). Consequently each
 coordinate conditions to the mean,
@@ -51,14 +54,18 @@ variable {Ω E ι : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [NormedA
   [NormedSpace ℝ E] [mE : MeasurableSpace E] [BorelSpace E] [Fintype ι] {ξ : ι → Ω → E}
 
 /-- **Every coordinate of an exchangeable family has the same joint law with the sample mean.**
-For a finite exchangeable family of almost everywhere strongly measurable functions with values in
-a real normed space, the pairs `(ξ i, M)` and `(ξ j, M)` are identically distributed, where
-`M = (card ι)⁻¹ ∑ k, ξ k`. The space need not be separable, and the measure is arbitrary. -/
+For a finite exchangeable family of almost everywhere measurable functions with values in a real
+normed space, one of which, `ξ i`, is almost everywhere strongly measurable, the pairs `(ξ i, M)`
+and `(ξ j, M)` are identically distributed for every `j`, where `M = (card ι)⁻¹ ∑ k, ξ k`. The space
+need not be separable, and the measure is arbitrary. -/
 theorem ExchangeableFamily.identDistrib_prod_sampleMean (h : ExchangeableFamily μ ξ)
-    (hξ : ∀ i, AEStronglyMeasurable (ξ i) μ) (i j : ι) :
+    (hξ : ∀ k, AEMeasurable (ξ k) μ) {i : ι} (hi : AEStronglyMeasurable (ξ i) μ) (j : ι) :
     IdentDistrib (fun ω ↦ (ξ i ω, (Fintype.card ι : ℝ)⁻¹ • ∑ k, ξ k ω))
       (fun ω ↦ (ξ j ω, (Fintype.card ι : ℝ)⁻¹ • ∑ k, ξ k ω)) μ μ := by
   classical
+  -- All coordinates have the law of `ξ i`, so they are almost everywhere strongly measurable.
+  replace hξ (k : ι) : AEStronglyMeasurable (ξ k) μ :=
+    (h.identDistrib_coord (hξ i) (hξ k)).aestronglyMeasurable_snd hi
   -- Replace the coordinates by strongly measurable representatives `η k`.
   obtain ⟨η, hη, hξη⟩ : ∃ η : ι → Ω → E, (∀ k, StronglyMeasurable (η k)) ∧ ∀ k, ξ k =ᵐ[μ] η k :=
     ⟨fun k ↦ (hξ k).mk (ξ k), fun k ↦ (hξ k).stronglyMeasurable_mk, fun k ↦ (hξ k).ae_eq_mk⟩
@@ -104,13 +111,13 @@ theorem ExchangeableFamily.identDistrib_prod_sampleMean (h : ExchangeableFamily 
       Equiv.sum_comp (Equiv.swap i j) fun k ↦ η k ω]
 
 /-- **In an exchangeable family each coordinate conditions to the sample mean.** Let `ξ` be a
-finite exchangeable family of almost everywhere strongly measurable functions with values in a real
-normed space, and let `M` be a measurable function almost everywhere equal to the sample mean
+finite exchangeable family of almost everywhere measurable functions with values in a real normed
+space, and let `M` be a measurable function almost everywhere equal to the sample mean
 `(card ι)⁻¹ ∑ k, ξ k`. If one coordinate `ξ i₀` is σ-integrable with respect to `σ(M)`, then every
 coordinate `ξ j` is σ-integrable with respect to `σ(M)` and `M` is a relative conditional
 expectation of `ξ j` given `σ(M)`. The measure is arbitrary. -/
 theorem ExchangeableFamily.isRelativeCondExp_sampleMean {M : Ω → E} {hm : mE.comap M ≤ mΩ}
-    (h : ExchangeableFamily μ ξ) (hξ : ∀ i, AEStronglyMeasurable (ξ i) μ)
+    (h : ExchangeableFamily μ ξ) (hξ : ∀ i, AEMeasurable (ξ i) μ)
     (hMξ : M =ᵐ[μ] (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
     (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) (j : ι) :
     SigmaIntegrable (mE.comap M) (ξ j) μ ∧ IsRelativeCondExp hm μ (ξ j) M := by
@@ -118,8 +125,9 @@ theorem ExchangeableFamily.isRelativeCondExp_sampleMean {M : Ω → E} {hm : mE.
       fun ω ↦ (ξ k ω, M ω) := by
     filter_upwards [hMξ] with ω hω
     simp only [hω, Pi.smul_apply, Finset.sum_apply]
-  exact TauCeti.isRelativeCondExp_sampleMean hMξ
-    (fun k ↦ (h.identDistrib_prod_sampleMean hξ k i₀).congr (hpair k) (hpair i₀)) hi₀ j
+  have hlaw (k : ι) := h.identDistrib_prod_sampleMean hξ hi₀.aestronglyMeasurable k
+  exact hMξ.isRelativeCondExp_sampleMean
+    (fun k ↦ (hlaw k).symm.congr (hpair k) (hpair i₀)) hi₀ j
 
 /-- **In an i.i.d. family each coordinate conditions to the sample mean.** Let `ξ` be a finite
 family of independent, identically distributed random variables with values in a real normed space,
@@ -134,7 +142,6 @@ theorem _root_.ProbabilityTheory.iIndepFun.isRelativeCondExp_sampleMean {M : Ω 
     (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) (j : ι) :
     SigmaIntegrable (mE.comap M) (ξ j) μ ∧ IsRelativeCondExp hm μ (ξ j) M :=
   (MixedIID.of_iIndepFun_identDistrib_at i₀ hind hident).exchangeableFamily
-    |>.isRelativeCondExp_sampleMean
-      (fun i ↦ (hident i).symm.aestronglyMeasurable_snd hi₀.aestronglyMeasurable) hMξ hi₀ j
+    |>.isRelativeCondExp_sampleMean (fun i ↦ (hident i).aemeasurable_fst) hMξ hi₀ j
 
 end TauCeti.Probability
