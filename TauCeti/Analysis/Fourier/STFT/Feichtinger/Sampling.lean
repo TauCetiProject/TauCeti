@@ -72,10 +72,10 @@ theorem exists_wienerAmalgamENorm_repr_comp_add_right_le (ι : Type*) [Fintype �
     (TimeFrequencyAnalysis.unitGaussian (EuclideanSpace ℝ ι))
   refine ⟨C, hC, ?_⟩
   intro E _ _ _ _ _ b x f
-  refine (wienerAmalgamENorm_le_iff _ (mul_nonneg hC (norm_nonneg _))).2 fun s t ↦ ?_
+  refine (wienerAmalgamENorm_le_ofReal_iff _ (mul_nonneg hC (norm_nonneg _))).2 fun s t ↦ ?_
   refine sum_norm_repr_le_of_unitGaussian f s _ fun z ↦ ?_
   refine le_trans (Finset.sum_le_sum fun k _ ↦ le_of_eq ?_)
-    ((wienerAmalgamENorm_le_iff _ hC).1 (h (b.repr (x - z))) s t)
+    ((wienerAmalgamENorm_le_ofReal_iff _ hC).1 (h (b.repr (x - z))) s t)
   have he (y : EuclideanSpace ℝ ι) :
       ‖b.repr.symm y + x - z‖ = ‖y + b.repr (x - z)‖ := by
     rw [add_sub_assoc, ← b.repr.norm_map (b.repr.symm y + (x - z)), map_add,
@@ -110,7 +110,7 @@ theorem exists_sum_norm_repr_sum_intCast_smul_add_le (ι : Type*) [Fintype ι] :
   refine ⟨C, hC, ?_⟩
   intro E _ _ _ _ _ b x f s
   simpa only [Pi.zero_apply, zero_add, ← b.sum_repr_symm, PiLp.toLp_apply] using
-    (wienerAmalgamENorm_le_iff _ (mul_nonneg hC (norm_nonneg f))).1
+    (wienerAmalgamENorm_le_ofReal_iff _ (mul_nonneg hC (norm_nonneg f))).1
       (h b x f) s
       (fun _ ↦ ⟨0, Set.left_mem_Icc.mpr zero_le_one⟩)
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Representative
 public import Mathlib.Analysis.Fourier.Convolution
-import TauCeti.MeasureTheory.Function.L1Space.RepresentableOperator
+import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 
 /-!
 # Products in Feichtinger's algebra
@@ -48,40 +48,27 @@ theorem integrable_smul_translate (a : A) (f : S₀) :
     Integrable fun x ↦ a x • shift (x, 0) f :=
   (L1.integrable_coeFn a).smul_of_top_left (memLp_translate f)
 
+private theorem ae_norm_translate_le (f : S₀) :
+    ∀ᵐ x : E, ‖(shift (x, 0)).toContinuousLinearMap f‖ ≤ 1 * ‖f‖ :=
+  .of_forall fun _ ↦ by rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.norm_map,
+    one_mul]
+
 /-- Convolution with an arbitrary integrable kernel acts continuously on Feichtinger's algebra. -/
 def convolutionL1 : A →L[ℂ] S₀ →L[ℂ] S₀ :=
-  (LinearMap.mkContinuous (𝕜 := ℂ)
-    { toFun := fun f : S₀ ↦ representableOperatorMap ℂ ((memLp_translate f).toLp _)
-      map_add' := by
-        intro f g
-        ext a : 1
-        simp only [add_apply, representableOperatorMap_toLp, map_add, smul_add,
-          integral_add (integrable_smul_translate a f) (integrable_smul_translate a g)]
-      map_smul' := by
-        intro c f
-        ext a : 1
-        simp only [RingHom.id_apply, smul_apply, representableOperatorMap_toLp, map_smul,
-          smul_comm _ c, integral_smul] }
-    1 fun f ↦ by
-      rw [one_mul]
-      refine (norm_representableOperatorMap_le _).trans
-        (Lp.norm_le_of_ae_bound_top (norm_nonneg _) ?_)
-      filter_upwards [(memLp_translate f).coeFn_toLp] with x hx
-      simp [hx]).flip
+  weightedStrongIntegralL1 (fun x ↦ (shift (x, 0)).toContinuousLinearMap) volume
+    integrable_smul_translate ⟨1, zero_le_one, ae_norm_translate_le⟩
 
 /-- Convolution integrates translates in the norm of Feichtinger's algebra. -/
 theorem convolutionL1_apply (a : A) (f : S₀) :
-    convolutionL1 a f = ∫ x, a x • shift (x, 0) f := by
-  rw [convolutionL1, ContinuousLinearMap.flip_apply, LinearMap.mkContinuous_apply]
-  exact representableOperatorMap_toLp (memLp_translate f) a
+    convolutionL1 a f = ∫ x, a x • shift (x, 0) f :=
+  weightedStrongIntegralL1_apply _ volume _ _ a f
 
 /-- Convolution increases the algebra norm by at most a factor of the kernel's L¹ norm. -/
 theorem norm_convolutionL1_le (a : A) (f : S₀) : ‖convolutionL1 a f‖ ≤ ‖a‖ * ‖f‖ := by
-  have h : ‖(convolutionL1 (E := E))‖ ≤ 1 := by
-    rw [convolutionL1, ContinuousLinearMap.opNorm_flip]
-    exact LinearMap.mkContinuous_norm_le _ zero_le_one _
   apply ContinuousLinearMap.le_of_opNorm_le
-  simpa only [one_mul] using ContinuousLinearMap.le_of_opNorm_le _ h a
+  rw [convolutionL1]
+  simpa only [one_mul] using norm_weightedStrongIntegralL1_apply_le _ volume
+    integrable_smul_translate zero_le_one ae_norm_translate_le a
 
 /-- On continuous representatives, convolution by an L¹ kernel agrees everywhere with
 ordinary convolution. -/

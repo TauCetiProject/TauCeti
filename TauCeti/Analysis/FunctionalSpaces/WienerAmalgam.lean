@@ -66,12 +66,11 @@ theorem wienerAmalgamENorm_add_le [TopologicalSpace F] [ESeminormedAddMonoid F]
 
 /-- The amalgam norm is bounded by `C` exactly when every finite sum of samples,
 with one sample taken independently in each cube, is bounded by `C`. -/
-theorem wienerAmalgamENorm_le_iff [SeminormedAddGroup F] (u : V → F) {C : ℝ} (hC : 0 ≤ C) :
-    wienerAmalgamENorm u ≤ ENNReal.ofReal C ↔
+theorem wienerAmalgamENorm_le_iff [ENorm F] (u : V → F) {C : ℝ≥0∞} :
+    wienerAmalgamENorm u ≤ C ↔
       ∀ (s : Finset (ι → ℤ)) (t : (ι → ℤ) → Q),
-        ∑ k ∈ s, ‖u (WithLp.toLp 2 fun i ↦ (t k).val i + k i)‖ ≤ C := by
-  let a (k : ι → ℤ) (x : Q) :=
-    ENNReal.ofReal ‖u (WithLp.toLp 2 fun i ↦ x.val i + k i)‖
+        ∑ k ∈ s, ‖u (WithLp.toLp 2 fun i ↦ (t k).val i + k i)‖ₑ ≤ C := by
+  let a (k : ι → ℤ) (x : Q) := ‖u (WithLp.toLp 2 fun i ↦ x.val i + k i)‖ₑ
   have he (k : ι → ℤ) : ⨆ x, a k x = ⨆ t : (ι → ℤ) → Q, a k (t k) :=
     (Function.Surjective.iSup_comp (f := fun t : (ι → ℤ) → Q ↦ t k)
       (fun x ↦ ⟨fun _ ↦ x, rfl⟩) (a k)).symm
@@ -83,14 +82,20 @@ theorem wienerAmalgamENorm_le_iff [SeminormedAddGroup F] (u : V → F) {C : ℝ}
     · exact ⟨by assumption, le_rfl⟩
     · exact ⟨le_rfl, le_of_not_ge (by assumption)⟩
   rw [wienerAmalgamENorm, tsum_eq_iSup_sum, iSup_le_iff]
-  simp only [← ofReal_norm]
   refine forall_congr' fun s ↦ ?_
   have hh : ∑ k ∈ s, ⨆ x, a k x = ⨆ t : (ι → ℤ) → Q, ∑ k ∈ s, a k (t k) := by
     simp_rw [he]
     exact ENNReal.finsetSum_iSup (f := fun k (t : (ι → ℤ) → Q) ↦ a k (t k)) hd
   rw [hh, iSup_le_iff]
-  refine forall_congr' fun t ↦ ?_
-  rw [← ENNReal.ofReal_le_ofReal_iff hC, ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ norm_nonneg _)]
+
+/-- For a nonnegative real bound, the finite-sample criterion may be stated with real sums. -/
+theorem wienerAmalgamENorm_le_ofReal_iff [SeminormedAddGroup F] (u : V → F) {C : ℝ}
+    (hC : 0 ≤ C) :
+    wienerAmalgamENorm u ≤ ENNReal.ofReal C ↔
+      ∀ (s : Finset (ι → ℤ)) (t : (ι → ℤ) → Q),
+        ∑ k ∈ s, ‖u (WithLp.toLp 2 fun i ↦ (t k).val i + k i)‖ ≤ C := by
+  simp only [wienerAmalgamENorm_le_iff, ← ofReal_norm,
+    ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _, ENNReal.ofReal_le_ofReal_iff hC]
 
 end TauCeti
 
@@ -115,7 +120,7 @@ theorem exists_wienerAmalgamENorm_comp_add_right_le (f : 𝓢(V, F)) :
   have hu₀ (ℓ) : 0 ≤ u ℓ := (norm_nonneg _).trans
     (hle ℓ 0 (mem_closedBall_zero_iff.mpr (by simpa using add_nonneg hR₀ hR₀)))
   refine ⟨∑' ℓ, u ℓ, tsum_nonneg hu₀, fun x ↦
-    (wienerAmalgamENorm_le_iff _ (tsum_nonneg hu₀)).2 fun s t ↦ ?_⟩
+    (wienerAmalgamENorm_le_ofReal_iff _ (tsum_nonneg hu₀)).2 fun s t ↦ ?_⟩
   let n : ι → ℤ := fun i ↦ ⌊x i⌋
   let r : ι → ℝ := fun i ↦ Int.fract (x i)
   have hr : r ∈ Q := ⟨fun i ↦ Int.fract_nonneg _, fun i ↦ (Int.fract_lt_one _).le⟩

@@ -97,10 +97,10 @@ def synthesis (g : FeichtingerAlgebra E) : M →L[ℂ] FeichtingerAlgebra E :=
 /-- Synthesis may be computed with any representative of the coefficient function. -/
 theorem synthesis_eq_integral (g : FeichtingerAlgebra E) (F : M) {a : E × E → ℂ}
     (ha : ⇑F =ᵐ[volume] a) : synthesis g F = ∫ z, a z • shift z g := by
-  rw [synthesis, representableOperatorMap_apply]
-  apply integral_congr_ae
-  filter_upwards [ha, (memLp_top_shift g).coeFn_toLp] with z hz hr
-  rw [hz, hr]
+  rw [synthesis, representableOperatorMap_toLp]
+  refine integral_congr_ae ?_
+  filter_upwards [ha] with z hz
+  rw [hz]
 
 /-- Synthesis integrates the coefficient function against the shifted window. -/
 theorem synthesis_apply (g : FeichtingerAlgebra E) (F : M) :
@@ -164,12 +164,9 @@ theorem inner_toL2_synthesis (g : FeichtingerAlgebra E) (F : M) (k : H) :
 
 /-- On `L¹ ∩ L²` synthesis in Feichtinger's algebra is the Hilbert adjoint of analysis. -/
 theorem toL2_synthesis_eq_adjoint_analysis (g : FeichtingerAlgebra E) {F : M} {G : K}
-    (hFG : ⇑F =ᵐ[volume] ⇑G) : (synthesis g F).toL2 = (analysis g.toL2).adjoint G := by
-  refine ext_inner_left ℂ fun k ↦ ?_
-  rw [inner_toL2_synthesis, inner_adjoint_analysis]
-  refine integral_congr_ae ?_
-  filter_upwards [hFG] with z hz
-  rw [hz]
+    (hFG : ⇑F =ᵐ[volume] ⇑G) : (synthesis g F).toL2 = (analysis g.toL2).adjoint G :=
+  (toL2_synthesis g F).trans
+    (integral_smul_shift_eq_adjoint_analysis g.toL2 (L1.integrable_coeFn F) hFG.symm)
 
 /-! ### Analysis into `L¹` -/
 
