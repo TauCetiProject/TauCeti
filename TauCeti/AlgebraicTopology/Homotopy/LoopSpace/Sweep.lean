@@ -31,11 +31,11 @@ with `z`, reindexed along `1 + q = q + 1` (`TauCeti.MoorePathFrom.sweepChain`,
 `TauCeti.MoorePathFrom.map_endpoint_cone_map_eq_sweepChain`). The cone puts the new coordinate
 first, as the cross product with a factor of dimension one on the left does, so no sign appears.
 
-So the suspension of the class of a cycle of loops pushed forward from `A` is the class of
-its swept cross product, a chain of `X` built from `A` and the interval alone
-(`TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_cubicalHomologySuspension`). This
-is how the suspension of the evaluated chain of a space of trajectories is compared with the
-fundamental class of the space the trajectories sweep out.
+So the suspension of the class of a cycle of loops of positive dimension pushed forward from `A` is
+the class of its swept cross product, a chain of `X` built from `A` and the interval alone
+(`TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_cubicalHomologySuspension`). This is how
+the suspension of the evaluated chain of a space of trajectories is compared with the fundamental
+class of the space the trajectories sweep out.
 
 ## Main definitions
 
@@ -50,14 +50,16 @@ fundamental class of the space the trajectories sweep out.
 * `TauCeti.MoorePathFrom.map_endpoint_cone_map_eq_sweepChain`: the end points of the cone on a
   pushed-forward chain are its swept cross product.
 * `TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_cubicalHomologySuspension`: the
-  swept cross product of a pushed-forward cycle of loops represents its suspension.
+  swept cross product of a pushed-forward cycle of loops of positive dimension represents its
+  suspension.
 
 ## References
 
 * J.-P. Serre, *Homologie singulière des espaces fibrés. Applications*, Ann. of Math. 54 (1951),
   Chapter IV.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (the path-loop fibration of the
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (DG local systems and Morse homology
+  with DG coefficients) and proof of Proposition 6.18, equation (61) (the path-loop fibration of the
   sphere).
 -/
 
