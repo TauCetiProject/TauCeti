@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
@@ -47,6 +48,17 @@ public section
 open Function Set
 
 namespace MeasureTheory
+
+open Complex in
+/-- Multiplication by the reciprocal of a positive shift preserves integrability on `(0, ∞)`. -/
+theorem IntegrableOn.inv_add_mul_Ioi {μ : Measure ℝ} {g : ℝ → ℂ}
+    (hg : IntegrableOn g (Ioi 0) μ) {r₀ : ℝ}
+    (hr₀ : 0 < r₀) : IntegrableOn (fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹ * g r) (Ioi 0) μ := by
+  refine Integrable.bdd_mul (c := r₀⁻¹) hg
+    (by fun_prop : Measurable fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹).aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_)
+  rw [← ofReal_add, norm_inv, norm_real, Real.norm_of_nonneg (by positivity)]
+  exact inv_anti₀ hr₀ (le_add_of_nonneg_left hr.le)
 
 /-- Weighting a zero extension is integrable exactly when the weighted function is
 integrable on the null-measurable set. The weight need not be measurable. -/

@@ -689,6 +689,10 @@ theorem exp_abs_im_div_four_le_norm_sin {z : ℂ} (hz : Real.log 2 / 2 ≤ |z.im
 theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by
   simpa [cosh_mul_I, norm_exp, Real.cosh_eq, add_comm] using norm_cosh_le (z * I)
 
+/-- A real shift of the cosine leaves its bound by the hyperbolic cosine unchanged. -/
+theorem norm_cos_ofReal_sub_le_cosh_im (c : ℂ) (x : ℝ) : ‖cos (x - c)‖ ≤ Real.cosh c.im := by
+  simpa using norm_cos_le_cosh_im (x - c)
+
 /-- The norm of the complex sine is at most `Real.cosh z.im`. -/
 theorem norm_sin_le_cosh_im (z : ℂ) : ‖sin z‖ ≤ Real.cosh z.im := by
   simpa [cos_pi_div_two_sub] using norm_cos_le_cosh_im (π / 2 - z)

@@ -61,10 +61,8 @@ theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
   -- Beyond `X`, `|J_ν(x)| ≤ C x^{−1/2}`.
   obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
   obtain ⟨X, hX⟩ := eventually_atTop.1 hC
-  -- On `(0, X)`, `J_ν(x) = x^ν E_ν(x²)` with the entire function `E_ν` bounded by `M`.
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
-    (differentiable_besselJEntire ν).continuous.continuousOn
-  refine ⟨max C (X ^ (ν.re + 1 / 2) * M), fun x hx ↦ ?_⟩
+  obtain ⟨M, hM0, hM⟩ := exists_norm_besselJ_le_mul_rpow ν X
+  refine ⟨max C (M * X ^ (ν.re + 1 / 2)), fun x hx ↦ ?_⟩
   rcases le_or_gt X x with hxX | hxX
   · refine le_max_of_le_left ?_
     have h := hX x hxX
@@ -75,15 +73,14 @@ theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
           rw [Real.sqrt_eq_rpow, mul_left_comm, ← Real.rpow_add hx]
           norm_num
   · refine le_max_of_le_right ?_
-    have hE : ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M := by
-      refine hM _ (mem_closedBall_zero_iff.2 ?_)
-      rw [norm_pow, norm_real, Real.norm_of_nonneg hx.le]
-      exact pow_le_pow_left₀ hx.le hxX.le 2
-    rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul, norm_cpow_eq_rpow_re_of_pos hx,
-      ← mul_assoc, Real.sqrt_eq_rpow, ← Real.rpow_add hx, add_comm (1 / 2 : ℝ)]
     have hp : 0 ≤ ν.re + 1 / 2 := by linarith
-    exact mul_le_mul (Real.rpow_le_rpow hx.le hxX.le hp) hE (norm_nonneg _)
-      (Real.rpow_nonneg (hx.le.trans hxX.le) _)
+    calc √x * ‖besselJ ν (x : ℂ)‖ ≤ √x * (M * x ^ ν.re) := by
+          gcongr
+          exact hM x hx hxX.le
+      _ = M * x ^ (ν.re + 1 / 2) := by
+          rw [Real.rpow_add hx, Real.sqrt_eq_rpow]
+          ring
+      _ ≤ _ := by gcongr
 
 /-- The kernel bound with a nonnegative constant: any bound for `x^{1/2} |J_ν(x)|` on `(0, ∞)` is
 already nonnegative, being at least `1^{1/2} |J_ν(1)|`. -/

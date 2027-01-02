@@ -69,6 +69,8 @@ modified-Bessel development in
 
 ## Main results
 
+* `Complex.exists_norm_besselJ_le_mul_rpow`: `|J_ν(x)| ≤ M x^{Re ν}` on `(0, X]`, for every `ν`.
+
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.besselJEntire_zero_right`,
   `Complex.differentiable_besselJEntire`,
@@ -219,6 +221,22 @@ theorem isBoundedUnder_besselJ_nhds_zero {ν : ℂ} (hν : 0 ≤ ν.re) :
   rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul]
   refine mul_le_mul ((norm_cpow_le_mul_exp _ _).trans ?_) hCz (norm_nonneg _) (by positivity)
   exact mul_le_of_le_one_left (by positivity) (Real.rpow_le_one (norm_nonneg _) hz1.le hν)
+
+/-- For every complex order `ν`, `|J_ν(x)|` is at most a constant times `x^{Re ν}` on every interval
+`(0, X]`. -/
+theorem exists_norm_besselJ_le_mul_rpow (ν : ℂ) (X : ℝ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ x : ℝ, 0 < x → x ≤ X → ‖besselJ ν (x : ℂ)‖ ≤ M * x ^ ν.re := by
+  -- `J_ν(x) = x^ν E_ν(x²)` with the entire function `E_ν`, bounded by `M` on compact sets.
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
+    (differentiable_besselJEntire ν).continuous.continuousOn
+  refine ⟨M, (norm_nonneg _).trans (hM 0 (Metric.mem_closedBall_self (sq_nonneg X))),
+    fun x hx hxX ↦ ?_⟩
+  have hE : ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M := by
+    refine hM _ (mem_closedBall_zero_iff.2 ?_)
+    rw [norm_pow, norm_real, Real.norm_of_nonneg hx.le]
+    exact pow_le_pow_left₀ hx.le hxX 2
+  rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul, norm_cpow_eq_rpow_re_of_pos hx, mul_comm]
+  gcongr
 
 /-- `J_ν(2 √x) = x^{ν/2} ₀𝐅₁(; ν + 1; -x)` for every complex order `ν` and every complex `x`, with
 the principal square root and principal powers: the principal square root halves the argument of

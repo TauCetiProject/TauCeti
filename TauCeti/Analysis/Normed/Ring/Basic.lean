@@ -164,13 +164,20 @@ theorem norm_mul_mul_le_of_norm_le_one (hp : ‖p‖ ≤ 1) (hq : ‖q‖ ≤ 1)
     ‖p * x * q‖ ≤ ‖x‖ :=
   (norm_mul_le_of_norm_le_one_right hq _).trans (norm_mul_le_of_norm_le_one_left hp x)
 
+/-- Bound the change in a product using independent bounds on the changes in each factor
+and on the two factors of the intermediate product `a' * b`. -/
+theorem norm_mul_sub_mul_le_of_le {A B δ ε : ℝ} {a b a' b' : R} (hb : ‖b‖ ≤ B)
+    (ha' : ‖a'‖ ≤ A) (ha : ‖a - a'‖ ≤ δ) (hb' : ‖b - b'‖ ≤ ε) :
+    ‖a * b - a' * b'‖ ≤ δ * B + A * ε := by
+  rw [← sub_add_sub_cancel (a * b) (a' * b) (a' * b'), ← sub_mul, ← mul_sub]
+  exact norm_add_le_of_le (norm_mul_le_of_le ha hb) (norm_mul_le_of_le ha' hb')
+
 /-- Changing both factors of a product costs at most the sum of the changes
 when the intermediate product has both factors in the closed unit ball. -/
 theorem norm_mul_sub_mul_le {a b c d : R} (hb : ‖b‖ ≤ 1) (hc : ‖c‖ ≤ 1) :
     ‖a * c - b * d‖ ≤ ‖a - b‖ + ‖c - d‖ := by
-  rw [← sub_add_sub_cancel (a * c) (b * c) (b * d), ← sub_mul, ← mul_sub]
-  exact norm_add_le_of_le (norm_mul_le_of_norm_le_one_right hc _)
-    (norm_mul_le_of_norm_le_one_left hb _)
+  simpa only [mul_one, one_mul] using
+    norm_mul_sub_mul_le_of_le (a := a) (b' := d) hc hb le_rfl le_rfl
 
 end NormLeOne
 

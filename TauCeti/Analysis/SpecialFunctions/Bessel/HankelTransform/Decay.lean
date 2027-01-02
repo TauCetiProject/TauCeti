@@ -66,18 +66,14 @@ is `O(k ^ ν.re)` near zero. -/
 theorem isBigO_hankelTransform_nhdsGT_zero (ν : ℂ) (hf : ContinuousOn f (tsupport f))
     (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
     hankelTransform ν f =O[𝓝[>] 0] fun k ↦ k ^ ν.re := by
-  have hE : Continuous (fun p : ℝ × ℝ ↦ besselJEntire ν ((↑(p.1 * p.2) : ℂ) ^ 2)) :=
-    (differentiable_besselJEntire ν).continuous.comp (by fun_prop)
-  obtain ⟨C, hC⟩ := (isCompact_Icc.prod hc.isCompact :
-    IsCompact (Icc (0 : ℝ) 1 ×ˢ tsupport f)).exists_bound_of_continuousOn hE.continuousOn
+  obtain ⟨R, hR⟩ := hc.isCompact.bddAbove
+  obtain ⟨C, _, hC⟩ := ν.exists_norm_besselJ_le_mul_rpow R
   refine hankelTransform_power_bound ν hf hc hs (C := C) ?_
   filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
     (gt_mem_nhds zero_lt_one)] with k (hk : 0 < k) (hk' : k < 1)
   refine ⟨hk, fun r hr ↦ ?_⟩
-  have hp := mul_pos hk (hs hr)
-  rw [← ofReal_mul, besselJ_eq_cpow_mul_besselJEntire, norm_mul,
-    norm_cpow_eq_rpow_re_of_pos hp, mul_comm C]
-  exact mul_le_mul_of_nonneg_left (hC (k, r) ⟨⟨hk.le, hk'.le⟩, hr⟩) (Real.rpow_nonneg hp.le _)
+  rw [← ofReal_mul]
+  exact hC _ (mul_pos hk (hs hr)) ((mul_le_of_le_one_left (hs hr).le hk'.le).trans (hR hr))
 
 private theorem hankelTransform_decay_base (ν : ℂ) (hf : ContinuousOn f (tsupport f))
     (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :

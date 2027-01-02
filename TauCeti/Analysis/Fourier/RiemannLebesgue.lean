@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 public import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
-# Riemann--Lebesgue for Fourier coefficients, sine modulation and along a vertical line
+# Riemann--Lebesgue for Fourier coefficients, sine and cosine modulation and along a vertical line
 
 The Fourier coefficients of any function on the circle `AddCircle T` tend to `0` as the frequency
 `n → ±∞`, that is, along the cofinite filter on `ℤ`. This is Mathlib's Riemann--Lebesgue lemma on
@@ -39,6 +41,12 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
   `ℤ^ι`.
 * `TauCeti.tendsto_intervalIntegral_exp_mul_I_smul_cocompact`: Fourier integrals over an oriented
   interval tend to `0` as the absolute value of the real frequency tends to infinity.
+* `MeasureTheory.Integrable.tendsto_integral_cos_mul_add_smul_atTop`: cosine-modulated integrals
+  tend to zero as the real frequency tends to positive infinity, also with a frequency-dependent
+  complex phase of bounded imaginary part.
+* `MeasureTheory.IntegrableOn.mul_cos_mul_add_sub_div` and
+  `MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_mul_cos_mul_add_sub_div`: absolute
+  convergence and decay for the shifted cosine kernel on the positive half-line.
 * `IntervalIntegrable.tendsto_integral_sin_mul_smul_atTop`: sine-modulated integrals over an
   oriented interval tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
@@ -269,3 +277,76 @@ theorem MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop {g : ℝ → ℝ
     simp only [id]
     field_simp
   simp only [Function.comp_apply, hT, smul_eq_mul, mul_comm (g _)]
+
+/-- **Riemann--Lebesgue for cosine modulation with a complex phase**: if `f` is integrable and the
+phases `β T` have imaginary parts bounded for large `T`, then `∫ cos (T u + β T) f(u) du` tends to
+`0` as `T → ∞`. The real parts of the phases are arbitrary. -/
+theorem MeasureTheory.Integrable.tendsto_integral_cos_mul_add_smul_atTop
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E}
+    (hf : Integrable f) {β : ℝ → ℂ} (hβ : IsBoundedUnder (· ≤ ·) atTop fun T ↦ |(β T).im|) :
+    Tendsto (fun T : ℝ ↦ ∫ u : ℝ, cos (T * u + β T) • f u) atTop (𝓝 0) := by
+  -- The two exponentials of the cosine are Fourier integrals at the frequencies `∓T / (2π)`.
+  have hF := Real.zero_at_infty_fourier f
+  have hT := tendsto_id.atTop_div_const Real.two_pi_pos
+  have hbdd {z : ℝ → ℂ} (hz : ∀ T, |(z T).re| = |(β T).im|) :
+      IsBoundedUnder (· ≤ ·) atTop fun T ↦ ‖exp (z T)‖ := by
+    obtain ⟨C, hC⟩ := hβ
+    refine ⟨Real.exp C, ?_⟩
+    rw [eventually_map] at hC ⊢
+    filter_upwards [hC] with T h
+    rw [norm_exp]
+    exact Real.exp_le_exp.2 ((le_abs_self _).trans ((hz T).trans_le h))
+  have h₁ := (hbdd (z := fun T ↦ β T * I) fun T ↦ by simp).smul_tendsto_zero
+    ((hF.mono_left atBot_le_cocompact).comp (tendsto_neg_atTop_atBot.comp hT))
+  have h₂ := (hbdd (z := fun T ↦ -β T * I) fun T ↦ by simp).smul_tendsto_zero
+    ((hF.mono_left atTop_le_cocompact).comp hT)
+  have h := (h₁.add h₂).const_smul (1 / 2 : ℂ)
+  rw [add_zero, smul_zero] at h
+  refine h.congr fun T ↦ ?_
+  have hint (c : ℂ) (w : ℝ) : Integrable fun u : ℝ ↦ c • exp (↑(-2 * π * u * w) * I) • f u :=
+    (hf.bdd_smul 1 (by fun_prop) (.of_forall fun u ↦ (norm_exp_ofReal_mul_I _).le)).fun_smul c
+  simp only [Function.comp_apply, id_eq, Real.fourier_real_eq_integral_exp_smul,
+    ← MeasureTheory.integral_smul]
+  rw [← integral_add (hint _ _) (hint _ _), ← MeasureTheory.integral_smul]
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  dsimp only
+  have h2π (w : ℝ) : -2 * π * u * (w / (2 * π)) = -(u * w) := by field_simp
+  rw [mul_neg, h2π, smul_smul, smul_smul, ← add_smul, smul_smul, ← exp_add, ← exp_add,
+    Complex.cos]
+  congr 1
+  push_cast
+  ring_nf
+
+namespace MeasureTheory.IntegrableOn
+
+/-- The shifted cosine kernel preserves integrability on the positive half-line. -/
+theorem mul_cos_mul_add_sub_div {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
+    (hr₀ : 0 < r₀) (c : ℂ) (K : ℝ) :
+    IntegrableOn (fun r : ℝ ↦ g r * (cos (K * (r + r₀) - c) / (r + r₀))) (Ioi 0) := by
+  have hcos (r : ℝ) : ‖cos (K * (r + r₀) - c)‖ ≤ Real.cosh c.im := by
+    simpa only [ofReal_mul, ofReal_add] using norm_cos_ofReal_sub_le_cosh_im c (K * (r + r₀))
+  refine (Integrable.bdd_mul (hg.inv_add_mul_Ioi hr₀)
+    (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall hcos)).congr (.of_forall fun r ↦ ?_)
+  dsimp only
+  ring
+
+/-- The integral against the shifted cosine kernel tends to zero as the frequency grows. -/
+theorem tendsto_setIntegral_Ioi_mul_cos_mul_add_sub_div {g : ℝ → ℂ}
+    (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ} (hr₀ : 0 < r₀) (c : ℂ) :
+    Tendsto (fun K : ℝ ↦ ∫ r in Ioi (0 : ℝ), g r * (cos (K * (r + r₀) - c) / (r + r₀))) atTop
+      (𝓝 0) := by
+  have hint := hg.inv_add_mul_Ioi hr₀
+  have hphase : IsBoundedUnder (· ≤ ·) atTop fun K : ℝ ↦ |((K : ℂ) * r₀ - c).im| :=
+    isBoundedUnder_of ⟨|c.im|, fun K ↦ by simp [← ofReal_mul]⟩
+  refine ((hint.integrable_indicator measurableSet_Ioi
+    ).tendsto_integral_cos_mul_add_smul_atTop hphase).congr fun K ↦ ?_
+  rw [← integral_indicator measurableSet_Ioi]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  dsimp only
+  rw [show (K : ℂ) * r + (K * r₀ - c) = K * (r + r₀) - c by ring]
+  by_cases hr : r ∈ Ioi (0 : ℝ)
+  · rw [indicator_of_mem hr, indicator_of_mem hr, smul_eq_mul]
+    ring
+  · rw [indicator_of_notMem hr, indicator_of_notMem hr, smul_zero]
+
+end MeasureTheory.IntegrableOn
