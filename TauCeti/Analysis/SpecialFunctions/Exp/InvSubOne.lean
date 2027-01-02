@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.MeanInequalities.LogMean
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -38,6 +39,7 @@ extends continuously to `ℝ`, and the extension is strictly decreasing.
 * `Real.hasSum_mul_exp_neg_nat_succ_mul`: `a / (exp t - 1) = ∑_{k ≥ 0} a * exp (-((k + 1) t))`
   for `t > 0`.
 * `Real.tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero`: `1 / t - g(t) → 1 / 2` as `t → 0`.
+  `Real.isBigO_one_div_sub_one_div_exp_sub_one_sub_half_nhdsNE_zero`: the error is `O(t)`.
 * `Real.strictAnti_update_one_div_sub_one_div_exp_sub_one`: extended by `1 / 2` at `t = 0`, the
   function `1 / t - g(t)` is strictly decreasing on `ℝ`, and
   `Real.strictAntiOn_one_div_sub_one_div_exp_sub_one`: it is strictly decreasing on `{0}ᶜ`.
@@ -108,6 +110,20 @@ theorem tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero :
   have h : Tendsto exp (𝓝[≠] 0) (𝓝[≠] 1) := by
     simpa using continuous_exp.continuousAt.tendsto_nhdsNE (x := 0) exp_injective
   simpa [Function.comp_def] using TauCeti.tendsto_inv_log_sub_inv_sub_one_nhdsNE_one.comp h
+
+/-- `1/u - 1/(e^u - 1) = 1/2 + O(u)` as `u → 0`, `u ≠ 0`. -/
+theorem isBigO_one_div_sub_one_div_exp_sub_one_sub_half_nhdsNE_zero :
+    (fun u => 1 / u - 1 / (exp u - 1) - 1 / 2) =O[𝓝[≠] 0] fun u => u := by
+  have hne : ∀ᶠ u : ℝ in 𝓝[≠] 0, u ≠ 0 := self_mem_nhdsWithin
+  have hd := (tendsto_exp_mul_sub_one_div 1).const_mul 2
+  simp only [one_mul] at hd
+  refine isBigO_of_div_tendsto_nhds (hne.mono fun _ h h0 => (h h0).elim) _
+    ((tendsto_two_mul_exp_sub_one_sub_mul_exp_add_one_div_pow_three.div hd
+      (by norm_num)).congr' ?_)
+  filter_upwards [hne] with u hu
+  simp only [Pi.div_apply]
+  field_simp [exp_sub_one_ne_zero hu]
+  ring
 
 /-- For `u ≠ 0` the function `1/u - 1/(e^u - 1)` has a negative derivative, namely
 `-1/u² + e^u/(e^u - 1)²`. -/

@@ -11,7 +11,8 @@ public import Mathlib.Analysis.Meromorphic.RCLike
 /-!
 # Identity principles for meromorphic functions
 
-Equality of punctured germs propagates through a preconnected set of meromorphicity.
+Equality of punctured germs propagates through a preconnected set of meromorphicity, and gives
+equality of the values at every point where both functions are continuous.
 In particular, a meromorphic function on `ℝ` or `ℂ` with a constant punctured germ is
 constant off a discrete set. For functions in meromorphic normal form this also determines the
 values, including the canonical value zero at poles. For arbitrary meromorphic representatives
@@ -47,6 +48,15 @@ theorem MeromorphicOn.eventuallyEq_of_isPreconnected
   exact meromorphicOrderAt_eq_top_iff.mp <|
     (hf.sub hg).meromorphicOrderAt_eq_top_of_isPreconnected hU hx hy
       (meromorphicOrderAt_eq_top_iff.mpr hfg)
+
+/-- Two functions meromorphic on a preconnected set `U` that agree on a punctured neighbourhood of a
+point of `U` have the same value at every point of `U` at which both are continuous. -/
+theorem MeromorphicOn.eq_of_isPreconnected
+    (hf : MeromorphicOn f U) (hg : MeromorphicOn g U) (hU : IsPreconnected U)
+    (hx : x ∈ U) (hy : y ∈ U) (hfg : f =ᶠ[𝓝[≠] x] g) (hfy : ContinuousAt f y)
+    (hgy : ContinuousAt g y) : f y = g y :=
+  ((hfy.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hgy).mp
+    (hf.eventuallyEq_of_isPreconnected hg hU hx hy hfg)).eq_of_nhds
 
 /-- For meromorphic normal forms, one punctured germ determines all values on a
 preconnected set. -/
