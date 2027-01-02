@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne.Basic
 
 /-!
 # Examples of the norm-one subgroup of adelic points
