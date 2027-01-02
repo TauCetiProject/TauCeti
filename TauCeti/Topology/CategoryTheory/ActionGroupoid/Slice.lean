@@ -64,11 +64,12 @@ It is topologically full because the arrows of any pullback carry the topology o
 product. It is topologically essentially surjective although the target of `G ⋉ M` is not a local
 homeomorphism: near a point `y = g • σ x`, a local inverse of the slice map at `(g, x)` writes every
 nearby `y'` as `g' • σ x'`, with `g'` and `x'` depending continuously on `y'`, and the arrow from
-`σ x'` to `y'` labelled `g'` is the required local choice. So the étale presentation of `M ⧸ G`
-does not depend on the slices: any two families of slices meeting every orbit give pullbacks with
-topological essential equivalences to the same groupoid `G ⋉ M`. A refinement of a family of slices,
-the pullback of its presentation along a local homeomorphism `φ : Y → X` such that every point
-`σ x` lies in the orbit of some `σ (φ z)` (for instance because every orbit meets the image of
+`σ x'` to `y'` labelled `g'` is the required local choice, continuous on a neighbourhood of `y`
+(`hasContinuousLocalLifts_inducedFunctor_of_isLocalHomeomorph_smul`). So the étale presentation of
+`M ⧸ G` does not depend on the slices: any two families of slices meeting every orbit give pullbacks
+with topological essential equivalences to the same groupoid `G ⋉ M`. A refinement of a family of
+slices, the pullback of its presentation along a local homeomorphism `φ : Y → X` such that every
+point `σ x` lies in the orbit of some `σ (φ z)` (for instance because every orbit meets the image of
 `σ ∘ φ`), is also a topological essential equivalence onto it (in the namespace
 `CategoryTheory.InducedCategory`,
 `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph`),
@@ -367,15 +368,14 @@ theorem exists_isCompact_forall_nonempty_hom_of_isOpenMap_smul
   obtain ⟨x, hx, hxy⟩ := hLs (Set.mem_univ (q y))
   exact ⟨x, hx, ActionCategory.nonempty_hom_inducedCategory_iff.2 ((hq x (σ y)).1 hxy)⟩
 
-/-- **The pullback along a slice is topologically essentially surjective onto `G ⋉ M`.** If the
-slice map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M` and every orbit meets the image
-of `σ`, then near every point `y` of `M` a point `x'` of `X` and an arrow of `G ⋉ M` from `σ x'` to
-the nearby point `y'` can be chosen continuously in `y'`, although the target of `G ⋉ M` is not a
-local homeomorphism. -/
-theorem isTopologicallyEssSurj_inducedFunctor_of_isLocalHomeomorph_smul
+/-- **Continuous local lifts along a slice.** If the slice map `(h, y) ↦ h • σ y` is a local
+homeomorphism `G × X → M` and every orbit meets the image of `σ`, then every point of `M` has a
+neighbourhood on which a point `x` of `X` and an arrow of `G ⋉ M` from `σ x` to `y` can be chosen
+continuously in `y`, although the target of `G ⋉ M` is not a local homeomorphism. -/
+theorem hasContinuousLocalLifts_inducedFunctor_of_isLocalHomeomorph_smul
     (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2)
     (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
-    (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).IsTopologicallyEssSurj := by
+    (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).HasContinuousLocalLifts := by
   refine ⟨fun y ↦ ?_⟩
   have hσ := TauCeti.MulAction.continuous_of_continuous_smul_slice hΦ.continuous
   have hb : Continuous fun y' : ActionCategory G M ↦ y'.back :=
@@ -388,17 +388,18 @@ theorem isTopologicallyEssSurj_inducedFunctor_of_isLocalHomeomorph_smul
     rw [← he] at this
     simpa only [hx] using this
   -- The local inverse of the slice map near `y`, read on objects of `G ⋉ M`.
-  have he' : ContinuousAt (fun y' : ActionCategory G M ↦ e.symm y'.back) y :=
-    (e.continuousAt_symm hy).comp hb.continuousAt
-  refine ⟨fun y' ↦ (e.symm y'.back).2,
+  have he' : ContinuousOn (fun y' : ActionCategory G M ↦ e.symm y'.back)
+      ((fun y' ↦ y'.back) ⁻¹' e.target) :=
+    e.continuousOn_symm.comp hb.continuousOn fun _ h ↦ h
+  refine ⟨(fun y' ↦ y'.back) ⁻¹' e.target, (e.open_target.preimage hb).mem_nhds hy,
+    fun y' ↦ (e.symm y'.back).2,
     fun y' ↦ (ActionCategory.totalEquiv G M).symm ((e.symm y'.back).1, σ (e.symm y'.back).2),
-    continuous_snd.continuousAt.comp he', ?_, ?_⟩
+    continuous_snd.comp_continuousOn he', ?_, fun y' hy' ↦ ?_⟩
   · simpa only [Function.comp_def, TauCeti.ActionGroupoid.arrowHomeomorph_symm_apply] using
-      (TauCeti.ActionGroupoid.arrowHomeomorph G M).symm.continuous.continuousAt.comp
-        ((continuous_fst.continuousAt.comp he').prodMk
-          (hσ.continuousAt.comp (continuous_snd.continuousAt.comp he')))
-  · filter_upwards [hb.continuousAt.preimage_mem_nhds (e.open_target.mem_nhds hy)] with y' hy'
-    have h : (e.symm y'.back).1 • σ (e.symm y'.back).2 = y'.back := by
+      (TauCeti.ActionGroupoid.arrowHomeomorph G M).symm.continuous.comp_continuousOn
+        ((continuous_fst.comp_continuousOn he').prodMk
+          (hσ.comp_continuousOn (continuous_snd.comp_continuousOn he')))
+  · have h : (e.symm y'.back).1 • σ (e.symm y'.back).2 = y'.back := by
       have h := e.right_inv (x := y'.back) hy'
       rw [← he] at h
       exact h
@@ -406,6 +407,17 @@ theorem isTopologicallyEssSurj_inducedFunctor_of_isLocalHomeomorph_smul
       ActionCategory.totalEquiv_symm_apply_right, h, true_and]
     -- `y'.back` is `(ActionCategory.objEquiv G M).symm y'` by definition.
     exact (ActionCategory.objEquiv G M).apply_symm_apply y'
+
+/-- **The pullback along a slice is topologically essentially surjective onto `G ⋉ M`.** If the
+slice map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M` and every orbit meets the image
+of `σ`, then near every point `y` of `M` a point `x'` of `X` and an arrow of `G ⋉ M` from `σ x'` to
+the nearby point `y'` can be chosen continuously in `y'`, although the target of `G ⋉ M` is not a
+local homeomorphism. -/
+theorem isTopologicallyEssSurj_inducedFunctor_of_isLocalHomeomorph_smul
+    (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2)
+    (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
+    (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).IsTopologicallyEssSurj :=
+  (hasContinuousLocalLifts_inducedFunctor_of_isLocalHomeomorph_smul hΦ hsurj).isTopologicallyEssSurj
 
 /-- **The pullback along a slice is essentially equivalent to the action groupoid.** If the slice
 map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M` and every orbit meets the image of

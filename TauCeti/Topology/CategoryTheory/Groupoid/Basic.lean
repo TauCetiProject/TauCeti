@@ -175,6 +175,32 @@ theorem _root_.Filter.Tendsto.totalComp {C : Type*} [Category C] [IsGroupoid C]
     (⟨(a, b), h₀⟩ : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})).comp
       ((tendsto_subtype_rng (f := fun x ↦ ⟨(u x, v x), h x⟩)).2 (hu.prodMk_nhds hv))
 
+section Mk
+
+variable {C : Type*} [Category C] [IsGroupoid C] [TopologicalSpace C]
+  [TopologicalSpace (Quiver.Total C)] [IsTopologicalGroupoid C] {X : Type*} [TopologicalSpace X]
+  {x y z : X → C} {s : Set X}
+
+/-- In a topological groupoid, composites `f p ≫ g p` of arrows depending continuously on `p ∈ s`
+depend continuously on `p ∈ s`. -/
+theorem _root_.ContinuousOn.totalMk_comp {f : ∀ p, x p ⟶ y p} {g : ∀ p, y p ⟶ z p}
+    (hf : ContinuousOn (fun p ↦ (⟨_, _, f p⟩ : Quiver.Total C)) s)
+    (hg : ContinuousOn (fun p ↦ (⟨_, _, g p⟩ : Quiver.Total C)) s) :
+    ContinuousOn (fun p ↦ (⟨_, _, f p ≫ g p⟩ : Quiver.Total C)) s := fun p hp ↦ by
+  have h := (hf p hp).totalComp (hg p hp) (fun _ ↦ rfl) rfl
+  simp only [Quiver.Total.mk_comp_mk] at h
+  exact h
+
+/-- In a topological groupoid, the inverses of isomorphisms depending continuously on `p ∈ s`
+depend continuously on `p ∈ s`. -/
+theorem _root_.ContinuousOn.totalMk_iso_inv {e : ∀ p, x p ≅ y p}
+    (he : ContinuousOn (fun p ↦ (⟨_, _, (e p).hom⟩ : Quiver.Total C)) s) :
+    ContinuousOn (fun p ↦ (⟨_, _, (e p).inv⟩ : Quiver.Total C)) s := by
+  simpa only [Function.comp_def, IsIso.Iso.inv_hom] using
+    IsTopologicalGroupoid.continuous_inverse.comp_continuousOn he
+
+end Mk
+
 /-- In a topological groupoid, if `u` and `v` are continuous at `x` and composable near `x`, the
 composite `u x' ≫ v x'`, defined by an arbitrary `w x'` where it does not make sense, is
 continuous at `x`. -/

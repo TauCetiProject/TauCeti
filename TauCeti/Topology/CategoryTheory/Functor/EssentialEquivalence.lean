@@ -31,6 +31,9 @@ submersion `(x, g) ↦ t g` defined on pairs of an object `x` and an arrow `g` o
 When the target map of `D` is a local homeomorphism, as for an étale groupoid, the continuous local
 choices exist as soon as `F` is essentially surjective and its object map is a local
 homeomorphism (`CategoryTheory.Functor.isTopologicallyEssSurj_of_isLocalHomeomorph`).
+In both cases the choices are continuous on a whole neighbourhood of `y`, and not only at `y`. This
+stronger condition is `CategoryTheory.Functor.HasContinuousLocalLifts`; it is what gluing the local
+choices by a partition of unity requires.
 Conversely, a topologically essentially surjective functor into a groupoid is essentially
 surjective (`CategoryTheory.Functor.IsTopologicallyEssSurj.essSurj`). When every object of `C`
 has a compact neighbourhood, the continuous local choices also reach compact sets from compact
@@ -82,6 +85,17 @@ structure IsTopologicallyEssSurj (F : C ⥤ D) : Prop where
   exists_local_section : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
     ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y'
 
+/-- A functor *has continuous local lifts of objects* when every object of the target has a
+neighbourhood `U` on which an object `c y` of the source and an arrow `α y : F (c y) ⟶ y`
+can be chosen continuously on all of `U`. This strengthens
+`CategoryTheory.Functor.IsTopologicallyEssSurj`, which asks for continuity at one point of `U`. For
+Lie groupoids both hold when `(x, g) ↦ t g` is a surjective submersion, by local sections. -/
+structure HasContinuousLocalLifts (F : C ⥤ D) : Prop where
+  /-- Local choices of a preimage object and of an arrow from its image, continuous on a
+  neighbourhood. -/
+  exists_continuousOn : ∀ y₀ : D, ∃ U ∈ 𝓝 y₀, ∃ (c : D → C) (α : D → Quiver.Total D),
+    ContinuousOn c U ∧ ContinuousOn α U ∧ ∀ y ∈ U, (α y).left = F.obj (c y) ∧ (α y).right = y
+
 /-- A functor is a *topological essential equivalence* when it is topologically full and
 topologically essentially surjective. Faithfulness, which Moerdijk and Mrčun also ask for, is not
 included. -/
@@ -89,14 +103,21 @@ structure IsTopologicalEssentialEquivalence (F : C ⥤ D) : Prop
     extends F.IsTopologicallyFull, F.IsTopologicallyEssSurj
 
 omit [TopologicalSpace (Quiver.Total C)] in
-/-- **Essential surjectivity along a local homeomorphism is topological.** Let `D` be a
-topological groupoid whose target map is a local homeomorphism, and `F : C ⥤ D` an essentially
-surjective functor whose object map is a local homeomorphism. Then `F` is topologically
-essentially surjective. -/
-theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
+/-- A functor with continuous local lifts of objects is topologically essentially surjective. -/
+theorem HasContinuousLocalLifts.isTopologicallyEssSurj {F : C ⥤ D}
+    (hF : F.HasContinuousLocalLifts) : F.IsTopologicallyEssSurj where
+  exists_local_section y₀ :=
+    let ⟨_, hU, c, α, hc, hα, h⟩ := hF.exists_continuousOn y₀
+    ⟨c, α, hc.continuousAt hU, hα.continuousAt hU, mem_of_superset hU h⟩
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- **Continuous local lifts along a local homeomorphism.** Let `D` be a topological groupoid
+whose target map is a local homeomorphism, and `F : C ⥤ D` an essentially surjective functor whose
+object map is a local homeomorphism. Then `F` has continuous local lifts of objects. -/
+theorem hasContinuousLocalLifts_of_isLocalHomeomorph [IsGroupoid D]
     [TauCeti.IsTopologicalGroupoid D]
     (ht : IsLocalHomeomorph (Quiver.Total.right : Quiver.Total D → D)) {F : C ⥤ D} [F.EssSurj]
-    (hFo : IsLocalHomeomorph F.obj) : F.IsTopologicallyEssSurj := by
+    (hFo : IsLocalHomeomorph F.obj) : F.HasContinuousLocalLifts := by
   refine ⟨fun y ↦ ?_⟩
   -- A local inverse `φ.symm` of the target through an arrow `F x ⟶ y` gives arrows into objects
   -- near `y`; their sources stay near `F x`, where a local inverse `ψ.symm` of `F.obj` lifts them.
@@ -106,8 +127,8 @@ theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
     have := φ.map_source hgφ
     rw [← hφ] at this
     exact this
-  have hτ : ContinuousAt (fun y' ↦ (φ.symm y').left) y :=
-    TauCeti.IsTopologicalGroupoid.continuous_source.continuousAt.comp (φ.continuousAt_symm hy)
+  have hτ : ContinuousOn (fun y' ↦ (φ.symm y').left) φ.target :=
+    TauCeti.IsTopologicalGroupoid.continuous_source.comp_continuousOn φ.continuousOn_symm
   have hτy : (φ.symm y).left ∈ ψ.target := by
     have := φ.left_inv hgφ
     rw [← hφ] at this
@@ -115,17 +136,27 @@ theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
     have := ψ.map_source hxψ
     rw [← hψ] at this
     exact this
-  refine ⟨fun y' ↦ ψ.symm (φ.symm y').left, φ.symm,
-    (ψ.continuousAt_symm hτy).comp (f := fun y' ↦ (φ.symm y').left) hτ,
-    φ.continuousAt_symm hy, ?_⟩
-  filter_upwards [hτ.preimage_mem_nhds (ψ.open_target.mem_nhds hτy),
-    φ.open_target.mem_nhds hy] with y' hy'ψ hy'φ
-  refine ⟨?_, ?_⟩
+  refine ⟨φ.target ∩ (fun y' ↦ (φ.symm y').left) ⁻¹' ψ.target,
+    (hτ.isOpen_inter_preimage φ.open_target ψ.open_target).mem_nhds ⟨hy, hτy⟩,
+    fun y' ↦ ψ.symm (φ.symm y').left, φ.symm,
+    ψ.continuousOn_symm.comp (hτ.mono Set.inter_subset_left) fun _ h ↦ h.2,
+    φ.continuousOn_symm.mono Set.inter_subset_left, fun y' h ↦ ⟨?_, ?_⟩⟩
   · rw [hψ]
-    exact (ψ.right_inv hy'ψ).symm
-  · have := φ.right_inv hy'φ
+    exact (ψ.right_inv h.2).symm
+  · have := φ.right_inv h.1
     rw [← hφ] at this
     exact this
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- **Essential surjectivity along a local homeomorphism is topological.** Let `D` be a
+topological groupoid whose target map is a local homeomorphism, and `F : C ⥤ D` an essentially
+surjective functor whose object map is a local homeomorphism. Then `F` is topologically
+essentially surjective. -/
+theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
+    [TauCeti.IsTopologicalGroupoid D]
+    (ht : IsLocalHomeomorph (Quiver.Total.right : Quiver.Total D → D)) {F : C ⥤ D} [F.EssSurj]
+    (hFo : IsLocalHomeomorph F.obj) : F.IsTopologicallyEssSurj :=
+  (hasContinuousLocalLifts_of_isLocalHomeomorph ht hFo).isTopologicallyEssSurj
 
 omit [TopologicalSpace (Quiver.Total C)] in
 /-- A topologically essentially surjective functor into a groupoid is essentially surjective: the
