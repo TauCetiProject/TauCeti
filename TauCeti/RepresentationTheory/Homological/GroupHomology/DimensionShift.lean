@@ -321,8 +321,8 @@ theorem iteratedδ_naturality {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.E
         (.down ℕ) p).hom.app D =
         (HomologicalComplex.cyclesMap Φ p ≫ ((D.sc p).mapCyclesIso (resFunctor f)).hom) ≫
           (resFunctor f).map (D.homologyπ p) := by
-    rw [HomologicalComplex.homologyπ_naturality_assoc, Category.assoc,
-      Functor.homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_hom_app]
+    rw [Functor.mapHomologicalComplexCompHomologyFunctorIso_hom_app, Category.assoc]
+    exact (resFunctor f).homologyπ_comp_homologyMap_comp_mapHomologyIso_hom (.down ℕ) p Φ
   rw [iteratedδ, iteratedδ, Category.assoc, Category.assoc, functor_map_comp_map, hp,
     ← map_comp_functor_map, cyclesδ_naturality_assoc f Φ h hC hD, ← Category.assoc,
     functor_map_comp_map, h0, ← map_comp_functor_map, Category.assoc]

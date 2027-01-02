@@ -65,13 +65,13 @@ variable (k : Type w) [Ring k] {R S : Type u} [CommRing R] [CommRing S] (f : R �
 `GL_n(R) → GL_n(S)`. -/
 def topFrameHomologyMap : topFrameHomology k R n ⟶
     Rep.res (GeneralLinearGroup.map f) (topFrameHomology k S n) :=
-  HomologicalComplex.homologyMap ((mapsTo_frameSystem f).chainComplexMap k) n ≫
+  HomologicalComplex.homologyMap (f.mapsTo_frameSystem.chainComplexMap k) n ≫
     ((Rep.resFunctor.{max w u} (k := k)
       (GeneralLinearGroup.map f)).mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _
 
 /-- The map on the top homology in terms of the chain map which applies `f` to the entries. -/
 theorem topFrameHomologyMap_def : topFrameHomologyMap k f n =
-    HomologicalComplex.homologyMap ((mapsTo_frameSystem f).chainComplexMap k) n ≫
+    HomologicalComplex.homologyMap (f.mapsTo_frameSystem.chainComplexMap k) n ≫
       ((Rep.resFunctor.{max w u} (k := k)
         (GeneralLinearGroup.map f)).mapHomologicalComplexCompHomologyFunctorIso
           (.down ℕ) n).hom.app _ :=
@@ -82,27 +82,26 @@ theorem topFrameHomologyMap_def : topFrameHomologyMap k f n =
 theorem topFrameHomologyMap_comp_topFrameHomologyι [Nontrivial R] [Nontrivial S] :
     topFrameHomologyMap k f n ≫
         (Rep.resFunctor (GeneralLinearGroup.map f)).map (topFrameHomologyι k S n) =
-      topFrameHomologyι k R n ≫ ((mapsTo_generalPositionSystem f).map n).toRepRes := by
+      topFrameHomologyι k R n ≫ (f.mapsTo_generalPositionSystem.map n).toRepRes := by
   let K := (frameSystem R (Fin n)).chainComplex k
   let L := (frameSystem S (Fin n)).chainComplex k
   let r := Rep.resFunctor.{max w u} (k := k) (GeneralLinearGroup.map (n := Fin n) f)
-  let Φ := (mapsTo_frameSystem (m := Fin n) f).chainComplexMap k
+  let Φ := (f.mapsTo_frameSystem (m := Fin n)).chainComplexMap k
   have h1 : K.homologyπ n ≫ topFrameHomologyMap k f n =
       HomologicalComplex.cyclesMap Φ n ≫ ((L.sc n).mapCyclesIso r).hom ≫ r.map (L.homologyπ n) := by
-    rw [topFrameHomologyMap, HomologicalComplex.homologyπ_naturality_assoc]
-    exact congrArg _
-      (r.homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_hom_app (.down ℕ) n L)
+    rw [topFrameHomologyMap, Functor.mapHomologicalComplexCompHomologyFunctorIso_hom_app]
+    exact r.homologyπ_comp_homologyMap_comp_mapHomologyIso_hom (.down ℕ) n Φ
   have h2 : r.map (L.homologyπ n) ≫ r.map (topFrameHomologyι k S n) =
       r.map (L.iCycles n) ≫ r.map (((frameSystem S (Fin n)).chainComplexXIso k n).hom) ≫
         r.map (ColumnSystem.inclusionHom k
           (frameSystem_carrier_subset_generalPositionSystem_carrier (R := S) (m := Fin n)) n) := by
     rw [← Functor.map_comp, homologyπ_comp_topFrameHomologyι, Functor.map_comp, Functor.map_comp]
   -- applying `f` to the entries commutes with regarding frames as vectors in general position
-  have h3 : ((mapsTo_frameSystem f).map n).toRepRes ≫ r.map (ColumnSystem.inclusionHom k
+  have h3 : (f.mapsTo_frameSystem.map n).toRepRes ≫ r.map (ColumnSystem.inclusionHom k
       (frameSystem_carrier_subset_generalPositionSystem_carrier (R := S) (m := Fin n)) n) =
         ColumnSystem.inclusionHom k
           (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n ≫
-            ((mapsTo_generalPositionSystem f).map n).toRepRes := by
+            (f.mapsTo_generalPositionSystem.map n).toRepRes := by
     refine Rep.ofMulAction_hom_ext fun A ↦ ?_
     simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
     rw [ColumnSystem.inclusionHom_hom_single, MulActionHom.coe_toRepRes_hom,
@@ -121,7 +120,7 @@ applying `f` to the entries. -/
 theorem topFrameHomologyι_topFrameHomologyMap [Nontrivial R] [Nontrivial S]
     (x : topFrameHomology k R n) :
     (topFrameHomologyι k S n).hom ((topFrameHomologyMap k f n).hom x) =
-      ((mapsTo_generalPositionSystem f).map n).toRepRes.hom ((topFrameHomologyι k R n).hom x) := by
+      (f.mapsTo_generalPositionSystem.map n).toRepRes.hom ((topFrameHomologyι k R n).hom x) := by
   have h := congr(($(topFrameHomologyMap_comp_topFrameHomologyι k f n)).hom x)
   rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
     Representation.IntertwiningMap.comp_apply] at h
@@ -134,7 +133,7 @@ theorem topFrameHomologyMap_topFrameBoundary_single
     (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) (r : k) :
     (topFrameHomologyMap k f n).hom ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)) =
       (topFrameBoundary k S n).hom
-        (MonoidAlgebra.single ((mapsTo_generalPositionSystem f).map (n + 1) A) r) := by
+        (MonoidAlgebra.single (f.mapsTo_generalPositionSystem.map (n + 1) A) r) := by
   cases subsingleton_or_nontrivial S
   · exact Subsingleton.elim (α := topFrameHomology k S n) _ _
   have := f.domain_nontrivial
@@ -168,7 +167,7 @@ theorem topFrameHomologyMap_comp_hom_apply {T : Type u} [CommRing T] (g : S →+
   repeat rw [topFrameHomologyι_topFrameHomologyMap]
   repeat rw [MulActionHom.coe_toRepRes_hom]
   rw [MonoidAlgebra.mapDomain_mapDomain,
-    (mapsTo_generalPositionSystem f).map_comp (mapsTo_generalPositionSystem g)]
+    f.mapsTo_generalPositionSystem.map_comp g.mapsTo_generalPositionSystem]
 
 end HomologyMap
 
@@ -207,7 +206,7 @@ theorem topFrameCoinvariantsMap_H0Iso_hom (k : Type u) [CommRing k]
 theorem topFrameCoinvariantsMap_topFrameClass (a : Fin n → Rˣ) :
     topFrameCoinvariantsMap k f n (topFrameClass k a) =
       topFrameClass k fun i ↦ Units.map (f : R →* S) (a i) := by
-  have hA : (mapsTo_generalPositionSystem f).map (n + 1) (standardGeneralPosition a) =
+  have hA : f.mapsTo_generalPositionSystem.map (n + 1) (standardGeneralPosition a) =
       standardGeneralPosition fun i ↦ Units.map (f : R →* S) (a i) := Subtype.ext <| by
     ext i j
     rw [ColumnSystem.MapsTo.coe_map_apply, coe_standardGeneralPosition,

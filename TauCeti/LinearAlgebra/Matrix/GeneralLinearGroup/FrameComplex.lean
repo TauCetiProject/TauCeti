@@ -92,7 +92,7 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
-* `TauCeti.mapsTo_frameSystem`: homomorphisms of commutative rings preserve unimodular frames.
+* `RingHom.mapsTo_frameSystem`: homomorphisms of commutative rings preserve unimodular frames.
 * `TauCeti.isZero_frameSystem_chainComplex_X_of_card_lt`: over a ring satisfying the
   rank condition, for instance a nontrivial commutative ring, the complex of frames of `Rᵐ` vanishes
   in the degrees above `card m`.
@@ -116,7 +116,7 @@ open CategoryTheory Limits Matrix
 
 namespace TauCeti
 
-universe u u' v v' v'' w
+universe u u' v w
 
 variable {R : Type u} [Ring R] {m : Type u'} [Fintype m] [DecidableEq m] {G : Type v} [Monoid G]
 
@@ -390,7 +390,7 @@ end Inclusion
 
 section Map
 
-variable {S : Type u} [Ring S] {H : Type v'} [Monoid H] {ψ : H →* GL m S}
+variable {S : Type*} [Ring S] {H : Type*} [Monoid H] {ψ : H →* GL m S}
 
 /-- A ring homomorphism `f : R →+* S` and a homomorphism `g : G →* H` of the acting groups are
 compatible with two column systems `F` over `R` and `F'` over `S` if applying `f` to the entries
@@ -399,14 +399,14 @@ structure MapsTo (F : ColumnSystem φ) (F' : ColumnSystem ψ) (f : R →+* S) (g
   /-- Applying `f` to the entries sends members to members. -/
   map_mem ⦃p : ℕ⦄ ⦃A : Matrix m (Fin p) R⦄ : A ∈ F.carrier p → A.map f ∈ F'.carrier p
   /-- Applying `f` to the entries sends the matrix by which `x` acts to that by which `g x` acts. -/
-  coe_apply_comp (x : G) : (ψ (g x) : Matrix m m S) = (φ x : Matrix m m R).map f
+  coe_apply_eq_map (x : G) : (ψ (g x) : Matrix m m S) = (φ x : Matrix m m R).map f
 
 variable {F} {F' : ColumnSystem ψ} {f : R →+* S} {g : G →* H} (h : MapsTo F F' f g)
 
 /-- The equivariant map on the members with `p` columns which applies `f` to the entries. -/
 def MapsTo.map (p : ℕ) : F.carrier p →ₑ[g] F'.carrier p where
   toFun A := ⟨(A : Matrix m (Fin p) R).map f, h.map_mem A.property⟩
-  map_smul' x A := Subtype.ext <| by simp [h.coe_apply_comp, Matrix.map_mul]
+  map_smul' x A := Subtype.ext <| by simp [h.coe_apply_eq_map, Matrix.map_mul]
 
 @[simp]
 theorem MapsTo.coe_map_apply {p : ℕ} (A : F.carrier p) :
@@ -414,12 +414,13 @@ theorem MapsTo.coe_map_apply {p : ℕ} (A : F.carrier p) :
   (rfl)
 
 /-- Applying the identity to the entries changes nothing. -/
+@[simp]
 theorem MapsTo.map_id {g : G →* G} (h : MapsTo F F (RingHom.id R) g) (p : ℕ) :
     ⇑(h.map p) = id :=
   funext fun A ↦ Subtype.ext <| by rw [h.coe_map_apply, RingHom.coe_id, Matrix.map_id, id]
 
 /-- Applying a composite to the entries is applying the two ring homomorphisms in turn. -/
-theorem MapsTo.map_comp {T : Type u} [Ring T] {K : Type v''} [Monoid K] {χ : K →* GL m T}
+theorem MapsTo.map_comp {T : Type*} [Ring T] {K : Type*} [Monoid K] {χ : K →* GL m T}
     {F'' : ColumnSystem χ} {f' : S →+* T} {g' : H →* K} {g'' : G →* K} (h' : MapsTo F' F'' f' g')
     (h'' : MapsTo F F'' (f'.comp f) g'') (p : ℕ) : ⇑(h''.map p) = h'.map p ∘ h.map p :=
   funext fun A ↦ Subtype.ext <| by
@@ -431,6 +432,11 @@ theorem MapsTo.map_comp {T : Type u} [Ring T] {K : Type v''} [Monoid K] {χ : K 
 theorem MapsTo.face_map {p : ℕ} (i : Fin (p + 1)) (A : F.carrier (p + 1)) :
     F'.face i (h.map (p + 1) A) = h.map p (F.face i A) :=
   Subtype.ext (by ext; simp)
+
+section ChainMap
+
+variable {S : Type u} [Ring S] {ψ : H →* GL m S} {F' : ColumnSystem ψ} {f : R →+* S}
+  (h : MapsTo F F' f g)
 
 /-- Applying `f` to the entries commutes with the differentials. -/
 @[reassoc]
@@ -482,6 +488,8 @@ theorem MapsTo.chainComplexMap_f_hom_single {p : ℕ} (A : F.carrier p) (r : k) 
   rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, MulActionHom.coe_toRepRes_hom,
     MonoidAlgebra.mapDomain_single]
   exact Rep.resMap_hom_apply ..
+
+end ChainMap
 
 end Map
 
@@ -739,12 +747,12 @@ theorem zero_mem_frameSystem_carrier_zero : 0 ∈ (frameSystem R m).carrier 0 :=
   exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩
 
 /-- A homomorphism of commutative rings sends unimodular frames to unimodular frames. -/
-theorem mapsTo_frameSystem {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
+theorem _root_.RingHom.mapsTo_frameSystem {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
     (frameSystem R m).MapsTo (frameSystem S m) f (GeneralLinearGroup.map f) where
   map_mem _ _ hA := by
     rw [frameSystem_carrier] at hA ⊢
     exact f.map_mem_unimodularFrames hA
-  coe_apply_comp _ := by ext; simp
+  coe_apply_eq_map _ := by ext; simp
 
 /-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, the
 augmented complex of frames of `Rᵐ` vanishes in the degrees above the rank `card m`, there being no

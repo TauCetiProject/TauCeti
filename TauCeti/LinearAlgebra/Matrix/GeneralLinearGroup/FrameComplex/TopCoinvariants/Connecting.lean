@@ -54,7 +54,7 @@ the symbol `{a, b}`, without a sign.
   `r ∈ k` and of `r [g]` to `r ⟨⟩` and to `r ⟨det g⟩`.
 * `TauCeti.topFrameδ_two_homologicalCommutator`: the value of `δ₂` on the class of
   `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]`.
-* `TauCeti.topFrameCoinvariantsOneEquiv_topFrameδ`,
+* `TauCeti.topFrameCoinvariantsOneEquiv_topFrameδ_H1π`,
   `TauCeti.coe_topFrameCoinvariantsToMilnorK_topFrameδ_homologicalCommutator`: for `k = ℤ` the
   value of `δ₁` corresponds to the determinant in `Rˣ`, and over a field for which tuples in general
   position have common extensions (`TauCeti.HasGeneralPositionVector`), for instance an infinite
@@ -178,6 +178,7 @@ theorem topFrameδ_map_eq_zero {H : Type u} [Group H] (f : H →* GL (Fin n) R)
 
 /-- **The connecting homomorphism `δₙ` vanishes on the image of `Hₙ(GL_m(R), k)`** for `m < n`,
 under the stabilization `g ↦ diag(g, 1)`. -/
+@[simp]
 theorem topFrameδ_map_stabilizeGL_eq_zero {m : ℕ} (h : m < n)
     (φ : Rep.trivial k (GL (Fin m) R) k ⟶
       Rep.res (stabilizeGL R h.le) (Rep.trivial k (GL (Fin n) R) k))
@@ -203,7 +204,7 @@ theorem topFrameCoinvariantsMap_topFrameδ
     topFrameCoinvariantsMap k f n (topFrameδ k R n x) =
       topFrameδ k S n
         (map (GeneralLinearGroup.map f) (𝟙 (Rep.trivial k (GL (Fin n) R) k)) n x) := by
-  let Φ := (mapsTo_frameSystem (m := Fin n) f).chainComplexMap k
+  let Φ := (f.mapsTo_frameSystem (m := Fin n)).chainComplexMap k
   have h0 : ((frameSystem R (Fin n)).chainComplexXZeroIso k
       (zero_mem_frameSystem_carrier_zero R (Fin n))).inv ≫ Φ.f 0 =
         𝟙 (Rep.trivial k (GL (Fin n) R) k) ≫ (Rep.resFunctor (GeneralLinearGroup.map f)).map
@@ -385,6 +386,7 @@ private theorem mapRange_d_standardUnimodularFrame (a b : Rˣ) {g g' : GL (Fin 2
 /-- **The connecting homomorphism `δ₂` on the torus.** For units `a`, `b` the class in
 `H₂(GL₂(R), k)` of `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]`, the product of the
 classes of `a` and `b`, is sent to `⟨a, b⟩ - ⟨1, b⟩ - ⟨a, 1⟩ + ⟨1, 1⟩`. -/
+@[simp]
 theorem topFrameδ_two_homologicalCommutator [IsSemilocalRing R] (a b : Rˣ)
     (h : Commute (GeneralLinearGroup.diagonal ![a, 1]) (GeneralLinearGroup.diagonal ![1, b])) :
     topFrameδ k R 2 (homologicalCommutator k h) =
@@ -435,7 +437,7 @@ section MilnorK
 
 /-- Under the identification of `S₁(R)` with the units of `R`, the homomorphism
 `δ₁ : H₁(GL₁(R), ℤ) → S₁(R)` sends the class of `r [g]` to `det g ^ r`, written additively. -/
-theorem topFrameCoinvariantsOneEquiv_topFrameδ {R : Type} [CommRing R] [IsSemilocalRing R]
+theorem topFrameCoinvariantsOneEquiv_topFrameδ_H1π {R : Type} [CommRing R] [IsSemilocalRing R]
     (g : GL (Fin 1) R) (r : ℤ) :
     topFrameCoinvariantsOneEquiv R
         (topFrameδ ℤ R 1 (H1π _ ((cycles₁IsoOfIsTrivial _).inv (Finsupp.single g r)))) =
