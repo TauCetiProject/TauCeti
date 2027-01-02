@@ -142,7 +142,7 @@ theorem exists_weylBesselEquiv
             ((prodSchurRep (N := fun _ : InfinitePlace E ↦ k) diagram detExp fun v ↦
               GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (g v)⁻¹)).val *ᵥ
                 x.coords)) := by
-  choose A A' hAA' hA'A hA using fun v ↦ (hB v).exists_conj_type_eq_schur
+  choose A A' hAA' hA'A hA using fun v ↦ (hB v).exists_mul_type_eq_schurRep_transpose_mul
   obtain ⟨M, -, hM⟩ := Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq
     (ρ := fun v (g : unitaryGroup (Fin k) ℂ) ↦
       LinearMap.toMatrix (EuclideanSpace.basisFun (S.besselSystem v).Index ℂ).toBasis

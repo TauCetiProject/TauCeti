@@ -80,7 +80,7 @@ structure HasSchurType {ϱ k : ℕ} {N : ℂ}
     [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)] : Prop where
   /-- After an invertible change of coordinates `A`, the representation `B.type` on the values is
   given by the transposed Schur matrix of `(diagram, detExp)` at `gᵀ = conj(g⁻¹)`. -/
-  exists_conj_type_eq_schur :
+  exists_mul_type_eq_schurRep_transpose_mul :
     ∃ (A : Matrix (BoundedSSYT k diagram) B.Index ℂ)
       (A' : Matrix B.Index (BoundedSSYT k diagram) ℂ),
       A * A' = 1 ∧
@@ -104,7 +104,7 @@ theorem card_index_eq {ϱ k : ℕ} {N : ℂ}
     [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)]
     (hB : HasSchurType B diagram detExp) :
     Fintype.card B.Index = Fintype.card (BoundedSSYT k diagram) := by
-  obtain ⟨A, A', hAA', hA'A, -⟩ := hB.exists_conj_type_eq_schur
+  obtain ⟨A, A', hAA', hA'A, -⟩ := hB.exists_mul_type_eq_schurRep_transpose_mul
   exact Matrix.square_of_invertible A' A hA'A hAA'
 
 end HasSchurType
@@ -139,7 +139,8 @@ structure IsDiscreteSeriesBessel {ϱ k : ℕ}
   hasSchurType : HasSchurType B diagram detExp
   /-- The full Bessel function is fixed by right convolution with
   `B.deg · conj (flenstedJensen ε l)` transported from `U(diag ε)` along `frameEquiv hp`. -/
-  integral_dsKernel_mul (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))
+  integral_conj_flenstedJensen_mul_full
+      (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))
       (i : B.Index) :
     ∫ z : unitaryGroupOf (Fock.signMatrix ε),
         (B.deg : ℂ) * conj (DiscreteSeries.flenstedJensen ε l
