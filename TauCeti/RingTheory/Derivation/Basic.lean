@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
@@ -89,6 +90,9 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.smul_pow_eq_sum_of_leibniz`: `(b • X) ^ n` as a combination of the `X ^ k`, for an
   operator `X` with the Leibniz rule along `D`.
 * `Derivation.iterate_smul_apply_eq_sum`: `(b • D)^[n]` as a combination of the `D^[k]`.
+* `TauCeti.eq_zero_of_sum_pow_smul_eq_zero`, `TauCeti.sum_pow_smul_eq_of_apply_eq_zero`:
+  determining the coefficients of an expansion in powers of a single coordinate `x` with
+  `D x = 1` under an additive operator satisfying the Leibniz rule for `D`.
 * `Derivation.iterate_smul_apply_eq_add_sum`: the split expansion of `(b • D)^[n]` for `2 ≤ n`.
 * `Derivation.smulIterCoeff_succ_one`: the coefficient of `D` in `(b • D)^[n + 1]`.
 * `Derivation.map_smulIterCoeff`: the coefficients are natural in the ring.
@@ -626,3 +630,70 @@ theorem _root_.LinearMap.compDer_apply (f : M →ₗ[A] N) (D : Derivation R A M
 end CompDer
 
 end Derivation
+
+namespace TauCeti
+
+section OneCoordinate
+
+open Finset
+
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid M]
+  [Module A M]
+  {D : Derivation R A A} {N : M →+ M} {x : A} {w : ℕ → M}
+
+private theorem apply_sum_pow_smul (hN : ∀ (a : A) m, N (a • m) = a • N m + D a • m) (hx : D x = 1)
+    (n : ℕ) (hw : ∀ k < n + 1, N (w k) = 0) :
+    N (∑ k ∈ range (n + 1), x ^ k • w k) =
+      ∑ k ∈ range n, x ^ k • (((k + 1 : ℕ) : A) • w (k + 1)) := by
+  rw [map_sum, sum_range_succ']
+  simp only [hN, pow_zero, add_zero, hw 0 (Nat.zero_lt_succ n), one_smul]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [hw (k + 1) (Nat.succ_lt_succ (mem_range.mp hk)), smul_zero, zero_add,
+    D.leibniz_pow, hx, smul_smul]
+  simp [mul_comm]
+
+private theorem eq_zero_succ_and_sum_eq_zero_term {n : ℕ}
+    (hn : ∀ k, 0 < k → k < n + 1 → IsSMulRegular M (k : A))
+    (hs : ∀ k < n, ((k + 1 : ℕ) : A) • w (k + 1) = 0) :
+    (∀ k < n, w (k + 1) = 0) ∧ ∑ k ∈ range (n + 1), x ^ k • w k = w 0 := by
+  have hs' (k : ℕ) (hk : k < n) : w (k + 1) = 0 :=
+    IsSMulRegular.right_eq_zero_of_smul (hn (k + 1) k.succ_pos (Nat.succ_lt_succ hk)) (hs k hk)
+  refine ⟨hs', ?_⟩
+  rw [sum_range_succ', sum_eq_zero fun k hk ↦ by rw [hs' k (mem_range.1 hk), smul_zero]]
+  simp
+
+/-- Let `N` be an additive operator on `M` satisfying the Leibniz rule for `D`, with `D x = 1`, and
+suppose the integers `0 < k < n` act injectively on `M`. If `∑ k < n, x ^ k • w k = 0` and
+`N (w k) = 0` for every `k < n`, then `w k = 0` for all `k < n`. -/
+theorem eq_zero_of_sum_pow_smul_eq_zero
+    (hN : ∀ (a : A) m, N (a • m) = a • N m + D a • m) (hx : D x = 1) {n : ℕ}
+    (hn : ∀ k, 0 < k → k < n → IsSMulRegular M (k : A)) (hw : ∀ k < n, N (w k) = 0)
+    (h : ∑ k ∈ range n, x ^ k • w k = 0) : ∀ k < n, w k = 0 := by
+  induction n generalizing w with
+  | zero => simp
+  | succ n ih =>
+    have h' := apply_sum_pow_smul hN hx n hw
+    rw [h, map_zero] at h'
+    have hs := ih (fun k h₀ h₁ ↦ hn k h₀ (h₁.trans n.lt_succ_self))
+      (fun k hk ↦ by simp [hN, hw (k + 1) (Nat.succ_lt_succ hk)]) h'.symm
+    obtain ⟨hs', hsum⟩ := eq_zero_succ_and_sum_eq_zero_term (x := x) hn hs
+    rintro (_ | k) hk
+    · exact hsum.symm.trans h
+    · exact hs' k (Nat.lt_of_succ_lt_succ hk)
+
+/-- Let `N` be an additive operator on `M` satisfying the Leibniz rule for `D`, with `D x = 1`, and
+suppose the integers `0 < k < n + 1` act injectively on `M`. If `N (∑ k < n + 1, x ^ k • w k) = 0`
+with `N (w k) = 0` for every `k < n + 1`, then `∑ k < n + 1, x ^ k • w k = w 0`. -/
+theorem sum_pow_smul_eq_of_apply_eq_zero
+    (hN : ∀ (a : A) m, N (a • m) = a • N m + D a • m) (hx : D x = 1) {n : ℕ}
+    (hn : ∀ k, 0 < k → k < n + 1 → IsSMulRegular M (k : A)) (hw : ∀ k < n + 1, N (w k) = 0)
+    (h : N (∑ k ∈ range (n + 1), x ^ k • w k) = 0) :
+    ∑ k ∈ range (n + 1), x ^ k • w k = w 0 := by
+  rw [apply_sum_pow_smul hN hx _ hw] at h
+  have hs := eq_zero_of_sum_pow_smul_eq_zero hN hx (fun k h₀ h₁ ↦ hn k h₀ (h₁.trans n.lt_succ_self))
+    (fun k hk ↦ by simp [hN, hw (k + 1) (Nat.succ_lt_succ hk)]) h
+  exact (eq_zero_succ_and_sum_eq_zero_term (x := x) hn hs).2
+
+end OneCoordinate
+
+end TauCeti

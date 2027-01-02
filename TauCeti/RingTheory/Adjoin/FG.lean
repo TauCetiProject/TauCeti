@@ -24,6 +24,8 @@ already uses finitely many indices drawn from `S`.
 
 ## Main results
 
+* `TauCeti.Algebra.exists_finset_subset_adjoin_image`: a finite set in an adjoin uses finitely
+  many indices from the given index set.
 * `TauCeti.Algebra.exists_finset_of_mem_adjoin_image`: membership in the subalgebra generated
   by an indexed family restricted to `S` uses finitely many indices from `S`.
 * `TauCeti.mem_adjoin_iff_exists_finset_subset`: `x ∈ Algebra.adjoin R s` if and only if
@@ -94,5 +96,20 @@ theorem exists_finset_of_mem_adjoin_image {R A ι : Type*}
   obtain ⟨t, ht, ha⟩ := TauCeti.mem_adjoin_iff_exists_finset_subset.mp ha
   obtain ⟨F, hF, rfl⟩ := Finset.subset_set_image_iff.mp ht
   exact ⟨F, hF, by simpa using ha⟩
+
+/-- A finite family of elements in an adjoin uses only finitely many indices. -/
+theorem exists_finset_subset_adjoin_image {R A ι : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] {x : ι → A} {S : Set ι} (g : Finset A)
+    (hg : (g : Set A) ⊆ Algebra.adjoin R (x '' S)) :
+    ∃ F : Finset ι, (F : Set ι) ⊆ S ∧ (g : Set A) ⊆ Algebra.adjoin R (x '' (F : Set ι)) := by
+  classical
+  choose! f hfS hf using fun a (ha : a ∈ g) ↦ exists_finset_of_mem_adjoin_image (hg ha)
+  refine ⟨g.biUnion f, ?_, ?_⟩
+  · intro j hj
+    obtain ⟨a, ha, hj⟩ := Finset.mem_biUnion.mp hj
+    exact hfS a ha hj
+  · intro a ha
+    exact Algebra.adjoin_mono (Set.image_mono (Finset.coe_subset.2
+      (Finset.subset_biUnion_of_mem f ha))) (hf a ha)
 
 end TauCeti.Algebra

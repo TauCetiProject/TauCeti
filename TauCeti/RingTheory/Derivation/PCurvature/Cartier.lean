@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Derivation.PCurvature.Flat
 public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.LinearAlgebra.End.KatzProjector
+import TauCeti.RingTheory.Connection.CartierDescent
 import TauCeti.RingTheory.Connection.Coordinates
 import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Group.Semiconj
@@ -27,6 +28,11 @@ The coordinate covariant derivatives commute and each is `p`-nilpotent. For each
 successive Taylor projections in its finitely many nonhorizontal directions express it as a
 linear combination of horizontal sections. This proves surjectivity of the Cartier comparison
 map in exact coordinates.
+
+If the coordinates `s_i` moreover generate the algebra over its Frobenius image, as for a polynomial
+ring, the comparison map is injective for every connection, without flatness or a condition on the
+`p`-curvature (`TauCeti.ModuleConnection.cartierComparison_injective`). The coordinate argument and
+the converse for the canonical connection are in `TauCeti.RingTheory.Connection.CartierDescent`.
 
 ## References
 
@@ -167,6 +173,21 @@ theorem IsFlat.cartierComparison_surjective (hc : c.IsFlat) (p : ℕ) [Fact p.Pr
     Function.Surjective (c.cartierComparison p) := by
   rw [← LinearMap.range_eq_top, range_cartierComparison]
   exact hc.span_horizontal_eq_top hs p hψ
+
+variable (c) in
+/-- The Cartier comparison map is injective when the coordinates generate the algebra over
+the Frobenius image and their differentials form a basis. -/
+theorem cartierComparison_injective (p : ℕ) [Fact p.Prime] [CharP A p]
+    (hgen : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤) :
+    Function.Injective (c.cartierComparison p) := by
+  rw [cartierComparison_def]
+  classical
+  exact liftBaseChange_injective_of_apply_eq_zero (b.dualDerivation_apply_of_kaehlerD_eq hs) hgen
+    (E := fun i ↦ (c.evalDerivation (b.dualDerivation i)).toAddMonoidHom)
+    (fun i a m ↦ c.evalDerivation_leibniz _ a m)
+    (c.horizontalSectionsOverFrobenius p).injective_subtype
+    fun i m ↦ c.evalDerivation_apply_eq_zero_of_apply_eq_zero _
+      (c.apply_horizontalSectionsOverFrobenius p m)
 
 end Coordinates
 
