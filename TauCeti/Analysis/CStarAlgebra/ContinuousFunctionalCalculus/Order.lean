@@ -44,6 +44,8 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
 * `CStarAlgebra.star_mul_self_mul_self_le`: `(a⋆a)² ≤ ‖a‖² • a⋆a` in a C⋆-algebra, unital or not.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
+* `Monotone.exists_eventually_norm_le`: a monotone net in a C⋆-algebra that is bounded above is
+  bounded in norm from some index on.
 -/
 
 public section
@@ -155,6 +157,19 @@ theorem CStarAlgebra.star_mul_self_mul_self_le {A : Type*} [NonUnitalCStarAlgebr
   rw [CStarRing.norm_self_mul_star, ← sq] at h
   simpa only [mul_assoc] using h
 
+open Filter in
+/-- A monotone net in a C⋆-algebra that is bounded above is bounded in norm from some index on. -/
+theorem Monotone.exists_eventually_norm_le {A ι : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [Preorder ι] {v : ι → A} (hv : Monotone v)
+    (hb : BddAbove (Set.range v)) : ∃ r, ∀ᶠ i in atTop, ‖v i‖ ≤ r := by
+  obtain _ | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
+  · exact ⟨0, .of_forall isEmptyElim⟩
+  -- The tail from `i₀` on is bounded above and below.
+  obtain ⟨r, hr⟩ := isBounded_iff_forall_norm_le.1 <|
+    CStarAlgebra.isBounded_of_bddAbove_of_bddBelow
+      (hb.mono (Set.image_subset_range v (Set.Ici i₀)))
+      ⟨v i₀, Set.forall_mem_image.2 fun _ hi ↦ hv hi⟩
+  exact ⟨r, (eventually_ge_atTop i₀).mono fun i hi ↦ hr _ (Set.mem_image_of_mem v hi)⟩
 
 namespace TauCeti.CStarAlgebra
 

@@ -12,7 +12,8 @@ public import TauCeti.Analysis.Normed.Module.Predual.ContinuousMap
 /-!
 # Preduals of W⋆-algebras
 
-A `WStarAlgebra` has a predual, as a closed subspace of its dual (`WStarAlgebra.exists_isPredual`).
+A C⋆-algebra is a `WStarAlgebra` exactly when it has a predual, as a closed subspace of its dual
+(`WStarAlgebra.exists_isPredual`, `Submodule.IsPredual.wStarAlgebra`).
 Hence, if `K` is compact Hausdorff and `C(K, ℂ)` is a W⋆-algebra, then `K` is extremally
 disconnected (`WStarAlgebra.extremallyDisconnected`), and `C([0, 1], ℂ)` is not a W⋆-algebra
 (`TauCeti.not_wStarAlgebra_continuousMap_unitInterval`).
@@ -30,6 +31,12 @@ theorem WStarAlgebra.exists_isPredual (M : Type*) [CStarAlgebra M] [WStarAlgebra
     ∃ P : Submodule ℂ (StrongDual ℂ M), P.IsPredual := by
   obtain ⟨X, _, _, _, ⟨e⟩⟩ := WStarAlgebra.exists_predual (M := M)
   exact ⟨_, (e.trans (starₗᵢ ℂ)).isPredual_topologicalClosure_range_functionalOfDual⟩
+
+/-- A C⋆-algebra with a predual, as a closed subspace of its dual, is a W⋆-algebra. -/
+theorem Submodule.IsPredual.wStarAlgebra {M : Type*} [CStarAlgebra M]
+    {P : Submodule ℂ (StrongDual ℂ M)} (hP : P.IsPredual) : WStarAlgebra M :=
+  ⟨⟨P, inferInstance, inferInstance, hP.isClosed.completeSpace_coe,
+    ⟨hP.linearIsometryEquiv.symm.trans (starₗᵢ ℂ)⟩⟩⟩
 
 /-- If `K` is compact Hausdorff and `C(K, ℂ)` is a W⋆-algebra, then `K` is extremally
 disconnected. -/
