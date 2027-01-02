@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.RingTheory.Flat.Basic
-import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import TauCeti.Algebra.Category.ModuleCat.ULift
 
 /-!
@@ -26,9 +24,8 @@ universe larger than that of `R`, such as the reduction to prime quotients in
 ## Main definitions
 
 * `TauCeti.ModuleCat.rTensorFunctor`: the functor `B ↦ B ⊗[R] P`.
-* `TauCeti.ModuleCat.rTensorFunctorMap`: the natural transformation induced by a linear map
-  `P → Q`.
-* `TauCeti.ModuleCat.rTensorFunctorIsoTensorRight`: in one universe it is Mathlib's functor.
+* `LinearMap.rTensorFunctorMap`: the natural transformation induced by a linear map `P → Q`.
+* `ModuleCat.rTensorFunctorIsoTensorRight`: in one universe it is Mathlib's functor.
 
 ## Main results
 
@@ -66,30 +63,13 @@ instance : (rTensorFunctor.{u, v, w} R P).Additive where
 instance : (rTensorFunctor.{u, v, w} R P).Linear R where
   map_smul _ r := ModuleCat.hom_ext (LinearMap.rTensor_smul P r _)
 
-/-- When `R`, `P` and the modules `B` lie in one universe, `B ↦ B ⊗[R] P` is Mathlib's functor of
-tensoring on the right in the monoidal category of `R`-modules. -/
-def rTensorFunctorIsoTensorRight (P : ModuleCat.{u} R) :
-    rTensorFunctor.{u, u, u} R P ≅ MonoidalCategory.tensorRight P :=
-  NatIso.ofComponents fun _ ↦ Iso.refl _
+variable {R P}
 
-variable {R P} {Q : Type w} [AddCommGroup Q] [Module R Q]
-
-/-- The comparison with Mathlib's functor is the identity on pure tensors. -/
-theorem rTensorFunctorIsoTensorRight_hom_app_tmul (P B : ModuleCat.{u} R) (b : B) (p : P) :
-    ((rTensorFunctorIsoTensorRight R P).hom.app B).hom (b ⊗ₜ p) = b ⊗ₜ[R] p :=
-  (rfl)
-
-/-- The natural transformation from `B ↦ B ⊗[R] P` to `B ↦ B ⊗[R] Q` induced by `d : P → Q`, when
-`P` and `Q` lie in one universe. -/
-def rTensorFunctorMap (d : P →ₗ[R] Q) :
-    rTensorFunctor.{u, v, w} R P ⟶ rTensorFunctor.{u, v, w} R Q where
-  app B := ModuleCat.ofHom (d.lTensor B)
-  naturality _ _ _ := ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
-
-@[simp]
-theorem rTensorFunctorMap_app_hom (d : P →ₗ[R] Q) (B : ModuleCat.{v} R) :
-    ((rTensorFunctorMap d).app B).hom = d.lTensor B :=
-  (rfl)
+/-- Two morphisms out of `B ⊗[R] P`, for a module `P` in any universe, are equal if they agree on
+pure tensors. -/
+theorem rTensorFunctor_hom_ext {B : ModuleCat.{v} R} {N : ModuleCat.{max v w} R}
+    {f g : (rTensorFunctor R P).obj B ⟶ N} (h : ∀ b p, f.hom (b ⊗ₜ p) = g.hom (b ⊗ₜ p)) : f = g :=
+  ModuleCat.hom_ext (TensorProduct.ext' h)
 
 /-- Tensoring with a flat module is left exact. -/
 instance preservesFiniteLimits_rTensorFunctor [Module.Flat R P] :
@@ -103,10 +83,6 @@ instance preservesFiniteLimits_rTensorFunctor [Module.Flat R P] :
       Module.Flat.rTensor_preserves_injective_linearMap _ hS.moduleCat_injective_f
 
 section Colimits
-
-private theorem rTensorFunctor_hom_ext {B : ModuleCat.{v} R} {N : ModuleCat.{max v w} R}
-    {f g : (rTensorFunctor R P).obj B ⟶ N} (h : ∀ b p, f.hom (b ⊗ₜ p) = g.hom (b ⊗ₜ p)) : f = g :=
-  ModuleCat.hom_ext (TensorProduct.ext' h)
 
 variable {J : Type v} [SmallCategory J] {K : J ⥤ ModuleCat.{v} R}
 
@@ -150,3 +126,54 @@ instance preservesColimitsOfSize_rTensorFunctor :
 end Colimits
 
 end TauCeti.ModuleCat
+
+open TauCeti.ModuleCat
+
+namespace ModuleCat
+
+variable {R : Type u} [CommRing R]
+
+/-- When `R`, `P` and the modules `B` lie in one universe, `B ↦ B ⊗[R] P` is Mathlib's functor of
+tensoring on the right in the monoidal category of `R`-modules. -/
+def rTensorFunctorIsoTensorRight (P : ModuleCat.{u} R) :
+    rTensorFunctor.{u, u, u} R P ≅ MonoidalCategory.tensorRight P :=
+  NatIso.ofComponents fun _ ↦ Iso.refl _
+
+/-! In the next two lemmas the value at `B` of Mathlib's functor is written
+`MonoidalCategory.tensorObj B P`, which is the form that `simp` gives it. -/
+
+/-- The comparison with Mathlib's functor is the identity on pure tensors. -/
+@[simp]
+theorem rTensorFunctorIsoTensorRight_hom_app_tmul (P B : ModuleCat.{u} R) (b : B) (p : P) :
+    (Hom.hom (B := MonoidalCategory.tensorObj B P) (P.rTensorFunctorIsoTensorRight.hom.app B) :
+      _ →ₗ[R] _) (b ⊗ₜ p) = b ⊗ₜ[R] p :=
+  (rfl)
+
+/-- The inverse of the comparison with Mathlib's functor is the identity on pure tensors. -/
+@[simp]
+theorem rTensorFunctorIsoTensorRight_inv_app_tmul (P B : ModuleCat.{u} R) (b : B) (p : P) :
+    (Hom.hom (A := MonoidalCategory.tensorObj B P) (P.rTensorFunctorIsoTensorRight.inv.app B) :
+      _ →ₗ[R] _) (b ⊗ₜ p) = b ⊗ₜ[R] p :=
+  (rfl)
+
+end ModuleCat
+
+namespace LinearMap
+
+variable {R : Type u} [CommRing R] {P Q : Type w} [AddCommGroup P] [Module R P] [AddCommGroup Q]
+  [Module R Q]
+
+/-- The natural transformation from `B ↦ B ⊗[R] P` to `B ↦ B ⊗[R] Q` induced by `d : P → Q`, when
+`P` and `Q` lie in one universe. -/
+@[expose]
+def rTensorFunctorMap (d : P →ₗ[R] Q) :
+    rTensorFunctor.{u, v, w} R P ⟶ rTensorFunctor.{u, v, w} R Q where
+  app B := ModuleCat.ofHom (d.lTensor B)
+  naturality _ _ _ := ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
+
+@[simp]
+theorem rTensorFunctorMap_app_hom (d : P →ₗ[R] Q) (B : ModuleCat.{v} R) :
+    (d.rTensorFunctorMap.app B).hom = d.lTensor B :=
+  (rfl)
+
+end LinearMap

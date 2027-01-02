@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
-public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Category.ModuleCat.RTensor
 public import TauCeti.LinearAlgebra.TensorProduct.KerLTensor
-import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
-import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -19,23 +16,25 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 Let `d : P → Q` be a linear map of modules over a commutative ring `R`. The functor
 `LinearMap.kerLTensorFunctor d` sends an `R`-module `B` to the kernel of `B ⊗ d : B ⊗ P → B ⊗ Q`.
-If `P` and `Q` are flat it is left exact, and it always commutes with filtered colimits. These are
-the properties of the functor of sections `B ↦ Γ(X, F ⊗ B)` of a flat quasi-coherent sheaf `F` on a
-quasi-compact separated scheme `X` over `R`, which is of this form for the two-term complex of
-sections of `F` over a finite affine cover and its overlaps.
+If `P` and `Q` are flat it is left exact, and it always commutes with filtered colimits. For
+instance, if `X` is a quasi-compact separated scheme over `R` and `F` is a quasi-coherent sheaf on
+`X` that is flat over `R`, then the functor of sections `B ↦ Γ(X, F ⊗ B)` has this form and these
+properties: take for `d` the first differential of the Čech complex of `F` for a finite affine cover
+of `X`, whose terms are flat `R`-modules and compute the sections of `F ⊗ B` after tensoring.
 
 Consequently a natural transformation from this functor to a functor preserving monomorphisms is
 monic on all modules once it is monic on the quotients of `R` by its prime ideals, when `R` is
 Noetherian: `CategoryTheory.NatTrans.mono_app_of_mono_primeQuotient`, in
 `TauCeti.Algebra.Category.ModuleCat.Devissage`, applies to it.
 
-The modules `P`, `Q` and `B` may lie in three different universes.
+The modules `P`, `Q` and `B` may lie in three different universes, except in the description of the
+functor as a kernel, `LinearMap.isLimitKerLTensorFork`, where `P` and `Q` lie in one universe.
 
 ## Main definitions
 
 * `LinearMap.kerLTensorFunctor`: the functor `B ↦ ker (B ⊗ d)`.
 * `LinearMap.isLimitKerLTensorFork`: it is the kernel, in the category of functors, of the natural
-  transformation `B ⊗ P → B ⊗ Q`.
+  transformation `B ⊗ P → B ⊗ Q`, for `P` and `Q` in one universe.
 * `LinearMap.tensorKerNatTrans`: the natural comparison map `B ⊗ ker d → ker (B ⊗ d)`.
 
 ## Main results
@@ -122,20 +121,12 @@ section FilteredColimits
 
 variable {J : Type v} [SmallCategory J] [IsFiltered J] {K : J ⥤ ModuleCat.{v} R}
 
-/-- The forgetful functor preserves filtered colimits indexed in a universe smaller than that of
-the modules. -/
-private theorem preservesColimitsOfShape_forget :
-    PreservesColimitsOfShape J (forget (ModuleCat.{max v w} R)) :=
-  have := preservesFilteredColimitsOfSize_shrink.{v, max v w, v, max v w}
-    (forget (ModuleCat.{max v w} R))
-  PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
-
 /-- An element of `ker (c ⊗ d)` for a filtered colimit `c` lies in `c ⊗ P`, hence comes from a
 stage; its image in `c ⊗ Q` vanishes, hence vanishes at a later stage. -/
 private def isColimitMapCoconeKerLTensorFunctor {c : Cocone K} (hc : IsColimit c) :
     IsColimit ((kerLTensorFunctor.{u, v} d).mapCocone c) := by
-  have := preservesColimitsOfShape_forget.{u, v, w₁} (R := R) (J := J)
-  have := preservesColimitsOfShape_forget.{u, v, w₂} (R := R) (J := J)
+  have := ModuleCat.forget_preservesColimitsOfShape.{w₁} R J
+  have := ModuleCat.forget_preservesColimitsOfShape.{w₂} R J
   have : Nonempty J := IsFiltered.nonempty
   have hP := isColimitOfPreserves (rTensorFunctor.{u, v, w₁} R P) hc
   have hQ := isColimitOfPreserves (rTensorFunctor.{u, v, w₂} R Q) hc
@@ -172,30 +163,21 @@ variable {P Q : Type w} [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R
 @[reassoc (attr := simp)]
 theorem kerLTensorFunctorι_comp_rTensorFunctorMap :
     kerLTensorFunctorι.{u, v} d ≫ rTensorFunctorMap d = 0 := by
-  ext B x
-  change ((rTensorFunctorMap d).app B).hom ((d.kerLTensorFunctorι.app B).hom x) = 0
-  rw [rTensorFunctorMap_app_hom, kerLTensorFunctorι_app_hom]
-  exact x.prop
+  ext B : 3
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, kerLTensorFunctorι_app_hom,
+    rTensorFunctorMap_app_hom, zero_app, ModuleCat.hom_zero]
+  -- `AlgebraTensorModule.lTensor R B d` has the same underlying linear map as `d.lTensor B`
+  exact comp_ker_subtype (AlgebraTensorModule.lTensor R B d)
 
 /-- **The functor `B ↦ ker (B ⊗ d)` is the kernel** of the natural transformation
-`B ⊗ P → B ⊗ Q`, in the category of functors from `R`-modules to `R`-modules. -/
+`B ⊗ P → B ⊗ Q`, in the category of functors from `R`-modules to `R`-modules. Here `P` and `Q` lie
+in one universe. -/
 def isLimitKerLTensorFork :
     IsLimit (KernelFork.ofι (kerLTensorFunctorι.{u, v} d)
       d.kerLTensorFunctorι_comp_rTensorFunctorMap) :=
-  KernelFork.IsLimit.ofι _ _
-    (fun {F} k hk ↦
-      { app B := ModuleCat.ofHom <| (k.app B).hom.codRestrict _ fun x ↦ by
-          have h : ((rTensorFunctorMap d).app B).hom ((k.app B).hom x) = 0 :=
-            congr($(NatTrans.congr_app hk B).hom x)
-          rwa [rTensorFunctorMap_app_hom] at h
-        naturality B B' u := by
-          ext x
-          exact Subtype.ext (congr($(k.naturality u).hom x).trans
-            (d.coe_kerLTensorMap u.hom ⟨(k.app B).hom x, _⟩).symm) })
-    (fun k hk ↦ by ext B x; rfl)
-    (fun k hk m hm ↦ by
-      ext B x
-      exact Subtype.ext congr($(NatTrans.congr_app hm B).hom x))
+  evaluationJointlyReflectsLimits _ fun B ↦
+    (isLimitMapConeForkEquiv' ((evaluation _ _).obj B) _).symm
+      (ModuleCat.kernelIsLimit (d.rTensorFunctorMap.app B))
 
 end Kernel
 
