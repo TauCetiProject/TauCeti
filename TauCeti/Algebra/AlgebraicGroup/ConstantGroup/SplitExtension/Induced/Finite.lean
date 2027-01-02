@@ -65,7 +65,9 @@ theorem exists_inducedFunctor_obj_surjective {R : Type u} [CommRing R] {C : Type
   refine ⟨adj.unit.app W w, ?_⟩
   -- The morphism which corresponds to `q` restricts to `q` along the unit.
   have hq' := (adj.homEquiv_unit ..).symm.trans ((adj.homEquiv W V).apply_symm_apply q)
-  exact congr($hq' w)
+  have hw := congr($hq' w)
+  rw [ConcreteCategory.comp_apply] at hw
+  exact (corestrict_map_apply f.toCoalgHom _ _).symm.trans hw
 
 variable {R : Type u} [CommRing R] {C D : Type u} [CommSemiring C] [HopfAlgebra R C]
   [Module.Flat R C] [CommSemiring D] [Bialgebra R D] {Γ : Type*} [Group Γ] [Finite Γ]

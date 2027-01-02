@@ -27,8 +27,8 @@ The names are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`.
 * `inducedCorestrictAdjunction`: induction is left adjoint to restriction.
 * `inducedCorestrictFGAdjunction`: the same for representations on finitely generated modules.
 
-In both cases the unit is `inducedSection`, and the counit is the trace `inducedDesc` of the
-identity.
+In both cases the unit is `TauCeti.Comodule.inducedSingle`, and the counit is the trace
+`inducedDesc` of the identity.
 
 ## References
 
@@ -70,7 +70,7 @@ noncomputable def inducedCorestrictAdjunction :
       homEquiv_naturality_right {_ V V'} φ ψ :=
         letI := Corestrict (M := V) f.toCoalgHom
         letI := Corestrict (M := V') f.toCoalgHom
-        -- Both sides are the restriction of `ψ ∘ φ` along `inducedSection`.
+        -- Both sides are the restriction of `ψ ∘ φ` along `inducedSingle`.
         (h.inducedDescEquiv_symm_apply _).trans <| (Comodule.Hom.ext fun _ ↦ rfl).trans <|
           congrArg (Comodule.Hom.comp (corestrictHom f.toCoalgHom ψ))
             (h.inducedDescEquiv_symm_apply φ).symm }
@@ -85,9 +85,12 @@ theorem inducedCorestrictAdjunction_homEquiv (M : ComoduleCat.{u, w, max v x} R 
 /-- The unit of `inducedCorestrictAdjunction` is the inclusion `M → Ind M`. -/
 @[simp]
 theorem inducedCorestrictAdjunction_unit_app (M : ComoduleCat.{u, w, max v x} R D) :
-    h.inducedCorestrictAdjunction.unit.app M = h.inducedSection M := by
+    h.inducedCorestrictAdjunction.unit.app M =
+      inducedSingle M h.isRightTransversal (map_one s) := by
   rw [← h.inducedCorestrictAdjunction.homEquiv_id M, inducedCorestrictAdjunction_homEquiv]
-  exact h.inducedDescEquiv_symm_apply (.id R C _)
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  refine (h.inducedDescEquiv_symm_apply (.id R C (induced f.toCoalgHom M))).trans ?_
+  rw [corestrictHom_id, Comodule.Hom.id_comp]
 
 /-- The counit of `inducedCorestrictAdjunction` is the trace of the identity. -/
 @[simp]
@@ -110,7 +113,8 @@ noncomputable def inducedCorestrictFGAdjunction :
 `M → Ind M`. -/
 @[simp]
 theorem inducedCorestrictFGAdjunction_unit_app_hom (M : FGComoduleCat.{u, w, max v x} R D) :
-    (h.inducedCorestrictFGAdjunction.unit.app M).hom = h.inducedSection M :=
+    (h.inducedCorestrictFGAdjunction.unit.app M).hom =
+      inducedSingle M h.isRightTransversal (map_one s) :=
   (Adjunction.fullSubcategory_unit_app_hom ..).trans (h.inducedCorestrictAdjunction_unit_app M.obj)
 
 /-- The comodule morphism underlying the counit of `inducedCorestrictFGAdjunction` is the trace of

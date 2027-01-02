@@ -56,8 +56,6 @@ equivalence and is compatible with identities, composition and inverses.
   module commutes with arbitrary products.
 * `TensorProduct.piRight_lTensor_apply_eq_lTensor_proj`: the components of an element of `N ⊗ N'`,
   for a finite product `N'`.
-* `TensorProduct.ext_lTensor_proj`, `TensorProduct.ext_rTensor_proj`: elements of `N ⊗ N'` and of
-  `N' ⊗ N`, for a finite product `N'`, are determined by their components.
 * `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
 * `TensorProduct.equivPiOfBijective`: an isomorphism `R ≃ ∀ i, M i`, `r ↦ (r • b i)ᵢ`, onto a
   finite product splits every `R`-module `N` as `∀ i, M i ⊗[R] N`, via `n ↦ (b i ⊗ n)ᵢ`.
@@ -289,24 +287,6 @@ theorem piRight_lTensor_apply_eq_lTensor_proj [Fintype ι] [DecidableEq ι]
     piRight R R N M (e.lTensor N t) i = (LinearMap.proj i ∘ₗ e.toLinearMap).lTensor N t := by
   rw [piRight_apply, piRightHom_apply_eq_lTensor_proj, LinearMap.lTensor_comp_apply,
     ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap]
-
-/-- If `e` identifies `N'` with a finite product, then the elements of `N ⊗ N'` are determined by
-their components. -/
-theorem ext_lTensor_proj [Finite ι] (e : N' ≃ₗ[R] ∀ i, M i) {t t' : N ⊗[R] N'}
-    (h : ∀ i, (LinearMap.proj i ∘ₗ e.toLinearMap).lTensor N t =
-      (LinearMap.proj i ∘ₗ e.toLinearMap).lTensor N t') : t = t' := by
-  classical
-  let := Fintype.ofFinite ι
-  refine (e.lTensor N ≪≫ₗ piRight R R N M).injective <| funext fun i ↦ ?_
-  simpa only [LinearEquiv.trans_apply, piRight_lTensor_apply_eq_lTensor_proj] using h i
-
-/-- If `e` identifies `N'` with a finite product, then the elements of `N' ⊗ N` are determined by
-their components. -/
-theorem ext_rTensor_proj [Finite ι] (e : N' ≃ₗ[R] ∀ i, M i) {t t' : N' ⊗[R] N}
-    (h : ∀ i, (LinearMap.proj i ∘ₗ e.toLinearMap).rTensor N t =
-      (LinearMap.proj i ∘ₗ e.toLinearMap).rTensor N t') : t = t' :=
-  (TensorProduct.comm R N' N).injective <| ext_lTensor_proj e fun i ↦ by
-    rw [LinearMap.lTensor_def, map_comm, map_comm, ← LinearMap.rTensor_def, h]
 
 /-- Composing `TensorProduct.piRight R S N M` with `(LinearMap.pi f).lTensor N` yields
 `LinearMap.pi fun i ↦ (f i).lTensor N`. -/

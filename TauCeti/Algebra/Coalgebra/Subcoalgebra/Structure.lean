@@ -179,7 +179,7 @@ theorem subtypeCoalgHomOfInjective_apply (x : D.toSubmodule) :
   (rfl)
 
 /-- The linear map underlying `subtypeCoalgHomOfInjective` is the inclusion of the submodule. -/
-@[simp]
+-- Not `simp`, since `simp` rewrites `CoalgHom.toLinearMap` to the coercion.
 theorem subtypeCoalgHomOfInjective_toLinearMap :
     letI := D.coalgebraOfInjective h₂ h₃
     (D.subtypeCoalgHomOfInjective h₂ h₃).toLinearMap = D.toSubmodule.subtype :=

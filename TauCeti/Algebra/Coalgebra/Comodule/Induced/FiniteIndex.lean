@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.RightTransversal
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Section
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Intertwining
@@ -44,6 +45,8 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
 ## Main definitions
 
 * `TauCeti.Comodule.inducedEquivPi`: the isomorphism `Ind M ≃ (ι → M)`, `F ↦ (F(s i))ᵢ`.
+* `TauCeti.Comodule.inducedSingle`: if `s i = 1`, the inclusion `M → Ind M` of the functions which
+  are `0` outside `H`, a morphism of representations of `H`.
 * `TauCeti.Comodule.inducedPiHom`: the morphism from the restriction of `Ind M` to `N` to the direct
   sum of the restrictions of `M` along the `θ i`.
 * `TauCeti.Comodule.inducedPointsEquiv`: induction becomes coinduction on points, if the spectrum of
@@ -169,13 +172,62 @@ theorem exact_inducedMap {M' M'' : Type*} [AddCommMonoid M'] [Module R M'] [Como
     (h : Function.Exact u v) :
     Function.Exact (inducedMap f.toCoalgHom u) (inducedMap f.toCoalgHom v) := by
   -- Induction applies a morphism to the values at the points `s i`.
-  rw [← Hom.coe_toLinearMap, ← Hom.coe_toLinearMap]
+  rw [← Hom.coe_toLinearMap, ← Hom.coe_toLinearMap] at h ⊢
   refine (Function.Exact.iff_of_ladder_linearEquiv (e₁ := inducedEquivPi M hs)
     (e₂ := inducedEquivPi M' hs) (e₃ := inducedEquivPi M'' hs)
     (g₁₂ := LinearMap.piMap fun _ ↦ u.toLinearMap) (g₂₃ := LinearMap.piMap fun _ ↦ v.toLinearMap)
     (LinearMap.ext fun F ↦ funext fun i ↦ (inducedEquivPi_inducedMap hs u F i).symm)
     (LinearMap.ext fun F ↦ funext fun i ↦ (inducedEquivPi_inducedMap hs v F i).symm)).mp
       (LinearMap.exact_piMap_iff.mpr fun _ ↦ h)
+
+section Single
+
+variable {i : ι} (hi : s i = 1)
+
+variable (M) in
+/-- **The inclusion `M → Ind M`.** Let `s i` be the identity. Then `m` is mapped to the induced
+function with value `m` at `s i` and value `0` at the other points `s j`. This is a morphism of
+representations of `H`, and a section of the evaluation `Ind M → M` at the identity. It is
+`TauCeti.Comodule.inducedSection` for the extension by zero of functions from `H` to `G`, so the
+lemmas on `inducedSection` apply, such as `inducedEval_inducedSection` and naturality
+`inducedMap_inducedSection`. -/
+noncomputable abbrev inducedSingle :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    Hom R D M (induced f.toCoalgHom M) :=
+  inducedSection (hs.rTensor_comp_comul_comp_extendByZero i)
+    (hs.lTensor_comp_comul_comp_extendByZero hi) (hs.counit_comp_extendByZero hi)
+
+/-- The function `inducedSingle M hs hi m` has the value `m` at `s i` and the value `0` at the other
+points `s j`. -/
+theorem inducedSingle_apply [DecidableEq ι] (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedSingle M hs hi m = (inducedEquivPi M hs).symm (Pi.single i m) := by
+  refine Subtype.ext <| hs.tensor_ext fun j ↦ ?_
+  rw [coe_inducedSection_apply, ← LinearMap.lTensor_comp_apply,
+    hs.restrictMulRight_comp_extendByZero, lTensor_restrictMulRight_inducedEquivPi_symm,
+    Pi.single_apply]
+  split_ifs <;> simp
+
+/-- The values of `inducedSingle M hs hi m` at the points `s j`. -/
+-- This takes precedence over `inducedEquivPi_apply`, which unfolds the values.
+@[simp high]
+theorem inducedEquivPi_inducedSingle [DecidableEq ι] (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M hs (inducedSingle M hs hi m) = Pi.single i m := by
+  rw [inducedSingle_apply, LinearEquiv.apply_symm_apply]
+
+/-- The inclusion `inducedSingle` followed by the evaluation at the point `s j`. -/
+-- This takes precedence over `inducedEval_apply`, which unfolds the evaluation.
+@[simp high]
+theorem inducedEval_basePointsRepresentation_inducedSingle [DecidableEq ι] (j : ι) (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEval f.toCoalgHom
+        (basePointsRepresentation (H := C) _ (s j) (inducedSingle M hs hi m)) =
+      if j = i then m else 0 := by
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  rw [← inducedEquivPi_eq_inducedEval hs, inducedEquivPi_inducedSingle, Pi.single_apply]
+
+end Single
 
 variable {X : Type*} [AddCommMonoid X] [Module R X]
 
