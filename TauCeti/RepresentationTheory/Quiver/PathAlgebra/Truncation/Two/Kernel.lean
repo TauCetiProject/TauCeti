@@ -57,7 +57,7 @@ private theorem op_vertexClass_mul_mem_span (j : Q) (z : algebra k Q 2)
       · rw [coe_shortPathTwoEquiv_inr] at ht
         dsimp only at ht
         subst t
-        exact ⟨⟨s, a⟩, arrowIndex_eq_shortPathTwoEquiv a⟩
+        exact ⟨⟨s, a⟩, a.arrowIndex_eq_shortPathTwoEquiv⟩
     · exact (hne (ite_eq_right ht)).elim
   have hle : Submodule.span k (basis '' incoming) ≤
       (Ideal.span (Set.range fun a : (i : Q) × (i ⟶ j) =>

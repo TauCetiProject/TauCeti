@@ -37,7 +37,7 @@ theorem vertexIndex_eq_shortPathTwoEquiv (i : Q) :
   Subtype.ext (coe_shortPathTwoEquiv_inl i).symm
 
 /-- At cutoff two the arrow indices form the second summand of the path decomposition. -/
-theorem arrowIndex_eq_shortPathTwoEquiv {i j : Q} (a : i ⟶ j) :
+theorem _root_.Quiver.Hom.arrowIndex_eq_shortPathTwoEquiv {i j : Q} (a : i ⟶ j) :
     arrowIndex₂ a = shortPathTwoEquiv (.inr ⟨i, j, a⟩) :=
   Subtype.ext (coe_shortPathTwoEquiv_inr ⟨i, j, a⟩).symm
 
@@ -55,7 +55,7 @@ theorem vertexClass_mul_of_subsingleton {i j : Q} (a : i ⟶ j)
   ext p
   simp only [repr_vertexClass_mul, map_add, map_smul,
     repr_vertexClass k 2 (Nat.zero_lt_succ 1), repr_arrowClass k 2 (Nat.lt_succ_self 1),
-    vertexIndex_eq_shortPathTwoEquiv, arrowIndex_eq_shortPathTwoEquiv]
+    vertexIndex_eq_shortPathTwoEquiv, a.arrowIndex_eq_shortPathTwoEquiv]
   obtain ⟨p, rfl⟩ := shortPathTwoEquiv.surjective p
   rcases p with s | ⟨s, t, e⟩
   · rw [coe_shortPathTwoEquiv_inl]
@@ -101,9 +101,9 @@ private theorem apply_eq_vertexCoeff_smul (j : Q) (f : algebra k Q 2 →ₗ[k] a
       · subst i
         simp
       · simp [vertexIndex_eq_shortPathTwoEquiv, hi, hv i hi]
-    · rw [← arrowIndex_eq_shortPathTwoEquiv,
+    · rw [← a.arrowIndex_eq_shortPathTwoEquiv,
         arrowIdealQuotientBasis_arrowIndex k 2 (Nat.lt_succ_self 1), ha]
-      simp [vertexIndex_eq_shortPathTwoEquiv, arrowIndex_eq_shortPathTwoEquiv]
+      simp [vertexIndex_eq_shortPathTwoEquiv, a.arrowIndex_eq_shortPathTwoEquiv]
   simpa only [LinearMap.smulRight_apply, Module.Basis.coord_apply] using LinearMap.congr_fun he z
 
 /-- Left multiplication by an arrow reads the coefficient of its source vertex. -/

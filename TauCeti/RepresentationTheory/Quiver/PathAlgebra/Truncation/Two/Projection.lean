@@ -36,6 +36,20 @@ local notation "q" => Limits.factorThruImage (arrowMap k 2 b)
 local notation "ι" => Limits.image.ι (arrowMap k 2 b)
 local notation "y" => GradedModuleCat.Hom.hom (q) (vertexGenerator k 2 j)
 
+/-- The arrow image of a projective element is its source vertex coefficient times the arrow. -/
+theorem unop_val_image_ι_factorThruImage_apply (x : rightProjective k 2 j) :
+    ((ι).hom ((q).hom x)).val.unop = C x.val.unop (vertexIndex₂ j) • arrowClass k 2 b := by
+  have h := LinearMap.congr_fun (congrArg Hom.hom (Limits.image.fac (arrowMap k 2 b))) x
+  simpa only [GradedModuleCat.hom_comp, LinearMap.comp_apply, unop_val_arrowMap_hom_apply,
+    arrowClass_mul] using congrArg (fun z : rightProjective k 2 l => z.val.unop) h
+
+/-- The image inclusion sends the image of the source projective generator to the arrow class. -/
+theorem unop_val_image_ι_factorThruImage_vertexGenerator :
+    ((ι).hom y).val.unop = arrowClass k 2 b := by
+  simpa only [unop_val_vertexGenerator, repr_vertexClass k 2 (Nat.zero_lt_succ 1),
+    Finsupp.single_eq_same, one_smul] using
+    unop_val_image_ι_factorThruImage_apply k b (vertexGenerator k 2 j)
+
 /-- In the augmentation kernel the incoming arrows span already over the base ring. -/
 theorem unop_val_val_mem_span_arrowClass (x : K) :
     x.val.val.unop ∈ Submodule.span k (Set.range fun a : (i : Q) × (i ⟶ l) =>
@@ -96,12 +110,11 @@ private theorem repr_mul_arrowIndex (x : K) (z : R) :
 
 private theorem smul_image_generator (r : Rᵐᵒᵖ) : r • y = C r.unop (vertexIndex₂ j) • y := by
   apply (mono_iff_injective ι).mp inferInstance
-  rw [map_smul, LinearMap.map_smul_of_tower, ← LinearMap.comp_apply, ← GradedModuleCat.hom_comp,
-    Limits.image.fac]
   apply Subtype.ext
   apply unop_injective
-  rw [Submodule.coe_smul, smul_eq_mul, unop_mul, Submodule.coe_smul_of_tower,
-    MulOpposite.unop_smul, unop_val_arrowMap_hom_vertexGenerator, arrowClass_mul]
+  simp only [map_smul, LinearMap.map_smul_of_tower, Submodule.coe_smul, smul_eq_mul, unop_mul,
+    Submodule.coe_smul_of_tower, MulOpposite.unop_smul]
+  rw [unop_val_image_ι_factorThruImage_vertexGenerator k b, arrowClass_mul]
 
 private def arrowProjection : K →ₗ[Rᵐᵒᵖ] (I).carrier where
   toFun x := C x.val.val.unop (arrowIndex₂ b) • y
@@ -152,13 +165,12 @@ theorem arrowImageι_π : arrowImageι k 2 b ≫ arrowImageπ k b = 𝟙 _ := by
     GradedModuleCat.hom_id, LinearMap.id_apply]
   obtain ⟨x, rfl⟩ := (epi_iff_surjective q).mp inferInstance t
   apply (mono_iff_injective ι).mp inferInstance
-  rw [LinearMap.map_smul_of_tower]
-  simp only [← LinearMap.comp_apply]
-  rw [← GradedModuleCat.hom_comp, Limits.image.fac]
   apply Subtype.ext
   apply unop_injective
-  rw [Submodule.coe_smul_of_tower, MulOpposite.unop_smul, unop_val_arrowMap_hom_vertexGenerator,
-    unop_val_arrowMap_hom_apply, arrowClass_mul, map_smul, smul_apply,
-    repr_arrowClass k 2 (Nat.lt_succ_self 1), Finsupp.single_eq_same, smul_eq_mul, mul_one]
+  simp only [LinearMap.map_smul_of_tower, Submodule.coe_smul_of_tower, MulOpposite.unop_smul]
+  rw [unop_val_image_ι_factorThruImage_vertexGenerator k b,
+    unop_val_image_ι_factorThruImage_apply k b x]
+  simp only [map_smul, smul_apply, repr_arrowClass k 2 (Nat.lt_succ_self 1),
+    Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 end TauCeti.PathAlgebra.Truncation.Two

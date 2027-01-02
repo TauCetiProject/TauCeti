@@ -112,14 +112,13 @@ private theorem image_ι_no_retraction [Nontrivial k] (r : P l ⟶ Limits.image 
       LinearMap.congr_fun (congrArg Hom.hom hf) (vertexGenerator k 2 j)
   obtain ⟨x, hx⟩ := (epi_iff_surjective q).mp inferInstance (r.hom (vertexGenerator k 2 l))
   rw [hb, map_smul, ← hx] at hr'
-  have h := congrArg (ι).hom hr'
-  rw [map_smul] at h
-  simp only [← LinearMap.comp_apply] at h
-  rw [← GradedModuleCat.hom_comp, Limits.image.fac] at h
-  have hz := congrArg (fun y : P l => y.val.unop) h
-  rw [unop_val_op_smul, unop_val_arrowMap_hom_vertexGenerator, unop_val_arrowMap_hom_apply,
-    arrowClass_mul, smul_mul_assoc, arrowClass_mul_arrowClass, smul_zero] at hz
-  exact arrowClass_ne_zero k 2 (Nat.lt_succ_self 1) b hz.symm
+  have hz := congrArg (fun y => ((ι).hom y).val.unop) hr'
+  simp only [map_smul] at hz
+  rw [unop_val_op_smul k (s := l) (arrowClass k 2 b) ((ι).hom ((q).hom x)),
+    unop_val_image_ι_factorThruImage_vertexGenerator k b,
+    unop_val_image_ι_factorThruImage_apply k b x] at hz
+  apply arrowClass_ne_zero k 2 (Nat.lt_succ_self 1) b
+  simpa only [smul_mul_assoc, arrowClass_mul_arrowClass, smul_zero] using hz.symm
 
 variable [HasExt.{w} (gradedRightModuleCat k Q 2)]
 
@@ -177,7 +176,7 @@ theorem arrowExtClass_comp_mapExactFunctor_ne_zero [Nontrivial k] :
   rw [map_zero, Functor.mapExtAddHom_apply]
   apply precomp_arrowExtClass_injective k b (((S i).shiftObj 1).shiftObj 1) 0
   rw [map_zero]
-  exact hz
+  simpa only [Ext.precomp, Ext.bilinearComp_apply_apply] using hz
 
 /-- Combining the internal shifts gives a nonzero degree-two extension from the target
 vertex augmentation module to the source vertex augmentation module shifted by two. -/

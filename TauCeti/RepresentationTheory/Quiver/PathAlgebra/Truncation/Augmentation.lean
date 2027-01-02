@@ -172,16 +172,16 @@ theorem arrowMap_comp_rightVertexAugmentation :
 
 local notation "ι" => Limits.image.ι (arrowMap k n b)
 
-private theorem image_ι_comp_rightVertexAugmentation :
-    ι ≫ rightVertexAugmentation k n l = 0 := by
-  rw [← cancel_epi (Limits.factorThruImage (arrowMap k n b)), ← Category.assoc, Limits.image.fac,
-    arrowMap_comp_rightVertexAugmentation, Limits.comp_zero]
+/-- The image inclusion of an incoming arrow followed by the target augmentation. -/
+abbrev arrowImageAugmentationSequence : ShortComplex (gradedRightModuleCat k Q n) :=
+  ShortComplex.mk ι (rightVertexAugmentation k n l)
+    (Limits.image_ι_comp_eq_zero (arrowMap_comp_rightVertexAugmentation k n b))
 
 /-- Include an arrow image into the full kernel of the target augmentation. -/
 def arrowImageι :
     Limits.image (arrowMap k n b) ⟶ kernelObj (rightVertexAugmentation k n l) :=
   (kernelIsLimit (rightVertexAugmentation k n l)).lift
-    (Limits.KernelFork.ofι ι (image_ι_comp_rightVertexAugmentation k n b))
+    (Limits.KernelFork.ofι ι (arrowImageAugmentationSequence k n b).zero)
 
 /-- The arrow summand includes in the target projective by the image inclusion. -/
 @[reassoc (attr := simp)]
@@ -190,7 +190,7 @@ theorem arrowImageι_kernelι :
   simpa only [arrowImageι, GradedModuleCat.kernelCone, Limits.KernelFork.ofι,
     Limits.Fork.ofι_π_app] using
     (kernelIsLimit (rightVertexAugmentation k n l)).fac
-      (Limits.KernelFork.ofι ι (image_ι_comp_rightVertexAugmentation k n b))
+      (Limits.KernelFork.ofι ι (arrowImageAugmentationSequence k n b).zero)
       Limits.WalkingParallelPair.zero
 
 variable [Subsingleton ((s : Q) × (s ⟶ l))]
@@ -204,12 +204,7 @@ theorem exact_image_ι_rightVertexAugmentation :
     (Limits.factorThruImage (arrowMap k n b))).mp inferInstance
   exact hp.comp_exact_iff_exact.mp h
 
-/-- Presentation of the target augmentation module by the image of its incoming arrow. -/
-abbrev arrowImageAugmentationSequence : ShortComplex (gradedRightModuleCat k Q n) :=
-  ShortComplex.mk ι (rightVertexAugmentation k n l)
-    (GradedModuleCat.hom_ext (exact_image_ι_rightVertexAugmentation k n b).linearMap_comp_eq_zero)
-
-/-- The target presentation is short exact. -/
+/-- The arrow image gives a short exact presentation when it is the only incoming arrow. -/
 theorem shortExact_arrowImageAugmentationSequence :
     (arrowImageAugmentationSequence k n b).ShortExact where
   exact := GradedModuleCat.exact_iff.2 (exact_image_ι_rightVertexAugmentation k n b)
