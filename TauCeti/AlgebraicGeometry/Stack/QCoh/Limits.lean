@@ -30,15 +30,15 @@ Let `X` be a stack in groupoids over schemes with a presentation `X ≃ [U/R]` b
 in algebraic spaces whose source `s : R ⟶ U` is flat, where `U` is a scheme. Its target `t : R ⟶ U`
 is then flat too, since inversion exchanges `s` and `t`. Then quasi-coherent modules on `X` have
 finite limits, and these are computed on `U`: evaluation at the object of `X(U)` given by `U ⟶ X`
-preserves them. In particular the kernel of a morphism has as value on `U` the kernel of the value
-on `U`. This applies to every algebraic stack and every smooth atlas, and to every morphism
-`x : U ⟶ X` from a scheme which is representable by algebraic spaces, flat, and through which every
-object of `X` factors fppf locally.
+preserves them. In particular the value on `U` of the equalizer of two morphisms is the equalizer of
+their values on `U`. This applies to every algebraic stack and every smooth atlas, and to every
+morphism `x : U ⟶ X` from a scheme which is representable by algebraic spaces, flat, and through
+which every object of `X` factors fppf locally.
 
-Evaluation at an object `x` of `X(T)` for which `T ⟶ X` is not flat need not preserve kernels. For
-example, on the stack of `Spec ℤ` the kernel of multiplication by `2` on the structure sheaf is
-zero, but the value of this morphism at `Spec 𝔽₂ ⟶ Spec ℤ` is the zero morphism of the structure
-sheaf of `Spec 𝔽₂`, whose kernel is not zero.
+Evaluation at an object `x` of `X(T)` for which `T ⟶ X` is not flat need not preserve equalizers.
+For example, on the stack of `Spec ℤ` the equalizer of the endomorphisms `0` and `2` of the
+structure sheaf is zero, but their values at `Spec 𝔽₂ ⟶ Spec ℤ` are equal, so the equalizer of these
+values is the structure sheaf of `Spec 𝔽₂`, which is not zero.
 
 Evaluation at `U ⟶ X` reflects isomorphisms for every presentation, flat or not.
 

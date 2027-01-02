@@ -22,8 +22,10 @@ is described by its components `cellApp` at the sections `r` of `Q`, or by the m
 when `r` is regarded as an arrow between given sections of `P`; `isoOfCells` builds an invertible
 modification from its components, and `comp_precomp_map_eq_iff` tests on components whether a
 modification `h ⟶ h'` is compatible with such modifications. For a fixed section `x`,
-`sectionEvaluation H x` is the functor `h ↦ objApp h x`; `precomp_comp_sectionEvaluation` describes
-it at images of sections, and `evaluationMapIso` at restrictions.
+`sectionEvaluation H x` is the functor `h ↦ objApp h x`, and `precomp_comp_sectionEvaluation`
+describes it at images of sections. At restrictions of sections it is described by the general
+`CategoryTheory.Pseudofunctor.StrongTrans.evaluationMapIso` of
+`TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation`.
 -/
 
 public noncomputable section
