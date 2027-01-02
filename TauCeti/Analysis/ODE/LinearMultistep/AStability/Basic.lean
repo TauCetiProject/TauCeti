@@ -35,6 +35,11 @@ with `ρ(z) = μ σ(z)` lies in the open unit disc. This is the form in which it
 particular methods. `TauCeti.LinearMultistepMethod.isAStable_iff` unfolds A-stability to
 membership of the region for each `μ` in the open left half-plane.
 
+In terms of the reciprocal `w = 1 / z` of a root, the two conditions of the region become one
+(`TauCeti.LinearMultistepMethod.mem_stabilityRegion_iff_forall_sum_ne_zero`): the polynomial
+`∑ j, (α j - μ β j) w ^ (k - j)` has no zero in the closed unit disc. The value at `w = 0` is the
+leading coefficient `α k - μ β k`.
+
 For `μ` in the region every solution of the recurrence `∑ j, (α j - μ β j) • y (n + j) = 0`
 decays; when `α k - μ β k ≠ 0` the converse holds, so membership then decides decay.
 
@@ -130,6 +135,40 @@ def stabilityRegion : Set ℂ :=
     μ ∈ m.stabilityRegion ↔ (m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k) ≠ 0 ∧
       ∀ z : ℂ, aeval z m.rho = μ * aeval z m.sigma → ‖z‖ < 1 := by
   simp only [stabilityRegion, Set.mem_ofPred_eq, IsRoot.def, eval_stabilityPolynomial, sub_eq_zero]
+
+/-- `μ` lies in the region of absolute stability exactly when the reciprocal stability polynomial
+`∑ j, (α j - μ β j) w ^ (k - j)` has no zero in the closed unit disc. Its value at `w = 0` is the
+leading coefficient `α k - μ β k`. -/
+theorem mem_stabilityRegion_iff_forall_sum_ne_zero {μ : ℂ} :
+    μ ∈ m.stabilityRegion ↔ ∀ w : ℂ, ‖w‖ ≤ 1 →
+      ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * w ^ (k - (j : ℕ)) ≠ 0 := by
+  have h₀ : ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * 0 ^ (k - (j : ℕ)) =
+      m.α (Fin.last k) - μ * m.β (Fin.last k) := by
+    rw [Fin.sum_univ_castSucc]
+    simp [Nat.sub_ne_zero_of_lt]
+  have hinv {z : ℂ} (hz : z ≠ 0) :
+      (m.stabilityPolynomial μ).eval z =
+        z ^ k * ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * z⁻¹ ^ (k - (j : ℕ)) := by
+    rw [eval_stabilityPolynomial, aeval_rho, aeval_sigma, mul_sum, mul_sum, ← sum_sub_distrib]
+    refine sum_congr rfl fun j _ ↦ ?_
+    have hj : z ^ k * z⁻¹ ^ (k - (j : ℕ)) = z ^ (j : ℕ) := by
+      rw [inv_pow, ← div_eq_mul_inv, div_eq_iff (pow_ne_zero _ hz), ← pow_add,
+        Nat.add_sub_cancel' j.is_le]
+    simp only [Complex.real_smul]
+    linear_combination -((m.α j : ℂ) - μ * m.β j) * hj
+  constructor
+  · rintro ⟨hk, hroot⟩ w hw hsum
+    rcases eq_or_ne w 0 with rfl | hw₀
+    · exact hk (h₀.symm.trans hsum)
+    · have hlt := hroot w⁻¹ (by rw [IsRoot.def, hinv (inv_ne_zero hw₀), inv_inv, hsum, mul_zero])
+      rw [norm_inv] at hlt
+      exact hlt.not_ge ((one_le_inv₀ (norm_pos_iff.2 hw₀)).2 hw)
+  · refine fun h ↦ ⟨h₀ ▸ h 0 (by simp), fun z hz ↦ ?_⟩
+    by_contra! hz₁
+    have hz₀ : z ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hz₁)
+    rw [IsRoot.def, hinv hz₀, mul_eq_zero] at hz
+    exact h z⁻¹ (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hz₁)
+      (hz.resolve_left (pow_ne_zero k hz₀))
 
 /-- A linear multistep method is A-stable when the open left half-plane `re μ < 0` lies in its
 region of absolute stability. -/
