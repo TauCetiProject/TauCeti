@@ -75,16 +75,25 @@ namespace TauCeti
 
 variable {Γ : Type*} [Group Γ]
 
+/-- For a symmetric set `S`, distinct vertices `x` and `y` are adjacent exactly when
+`x⁻¹ * y ∈ S`, even if `1 ∈ S`. -/
+@[to_additive /-- For a symmetric set `S`, distinct vertices `x` and `y` are adjacent exactly
+when `-x + y ∈ S`, even if `0 ∈ S`. -/]
+theorem mulCayley_adj_iff_ne_and_of_inv_eq {S : Set Γ} (hS : S⁻¹ = S) (x y : Γ) :
+    (mulCayley S).Adj x y ↔ x ≠ y ∧ x⁻¹ * y ∈ S := by
+  rw [mulCayley_adj]
+  have hinv : y⁻¹ * x ∈ S ↔ x⁻¹ * y ∈ S := by
+    rw [← Set.inv_mem_inv, hS, mul_inv_rev, inv_inv]
+  rw [hinv, or_self]
+
 /-- For a symmetric set `S` not containing `1`, two elements `x` and `y` are adjacent in the
 Cayley graph of `S` exactly when `x⁻¹ * y ∈ S`. -/
 @[to_additive /-- For a symmetric set `S` not containing `0`, two elements `x` and `y` are
 adjacent in the additive Cayley graph of `S` exactly when `-x + y ∈ S`. -/]
 theorem mulCayley_adj_iff_of_inv_eq {S : Set Γ} (hS : S⁻¹ = S) (h1 : (1 : Γ) ∉ S) (x y : Γ) :
     (mulCayley S).Adj x y ↔ x⁻¹ * y ∈ S := by
-  rw [mulCayley_adj]
-  have hinv : y⁻¹ * x ∈ S ↔ x⁻¹ * y ∈ S := by
-    rw [← Set.inv_mem_inv, hS, mul_inv_rev, inv_inv]
-  refine ⟨fun h ↦ h.2.elim id hinv.1, fun h ↦ ⟨?_, Or.inl h⟩⟩
+  rw [mulCayley_adj_iff_ne_and_of_inv_eq hS, and_iff_right_iff_imp]
+  intro h
   rintro rfl
   exact h1 (by simpa using h)
 

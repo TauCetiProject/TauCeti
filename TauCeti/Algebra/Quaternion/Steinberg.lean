@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuaternionBasis
-public import Mathlib.LinearAlgebra.Matrix.Notation
+public import TauCeti.Algebra.Quaternion.Splitting.NormEq
 
 import Mathlib.Tactic.FinCases
 
@@ -46,21 +45,11 @@ open scoped Quaternion
 
 variable {K : Type*} [CommRing K]
 
-/-- The matrices used in the standard proof of the Steinberg relation form a quaternion basis. -/
-private def steinbergBasis (a : K) :
-    _root_.QuaternionAlgebra.Basis (Matrix (Fin 2) (Fin 2) K) a 0 (1 - a) where
-  i := !![0, a; 1, 0]
-  j := !![1, -a; 1, -1]
-  k := !![a, -a; 1, -a]
-  i_mul_i := by simp [Matrix.one_fin_two]
-  j_mul_j := by simp [Matrix.one_fin_two, sub_eq_add_neg, add_comm]
-  i_mul_j := by simp
-  j_mul_i := by simp
-
 /-- The Steinberg matrix representation, defined for every parameter over a commutative ring. -/
 def steinbergToMatrix (a : K) :
     ℍ[K,a,1 - a] →ₐ[K] Matrix (Fin 2) (Fin 2) K :=
-  (steinbergBasis a).liftHom
+  _root_.QuaternionAlgebra.normEqToMatrix (u := a) (v := 1) (x := 1) (y := 1)
+    (by simp) (by simp)
 
 /-- The entrywise formula for the Steinberg matrix representation. -/
 theorem steinbergToMatrix_apply (a : K) (q : ℍ[K,a,1 - a]) :
@@ -69,8 +58,7 @@ theorem steinbergToMatrix_apply (a : K) (q : ℍ[K,a,1 - a]) :
         q.imI + q.imJ + q.imK, q.re - q.imJ - a * q.imK] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [steinbergToMatrix, steinbergBasis, _root_.QuaternionAlgebra.Basis.lift,
-      Algebra.algebraMap_eq_smul_one] <;> ring
+    simp [steinbergToMatrix, _root_.QuaternionAlgebra.normEqToMatrix_apply] <;> ring
 
 /-- The first quaternion generator maps to the standard Steinberg matrix. -/
 @[simp]

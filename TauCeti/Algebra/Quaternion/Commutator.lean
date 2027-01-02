@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Quaternion.NormForm
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.SpecialLinear
-import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.Algebra.Quaternion.Splitting.Criterion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 
