@@ -92,18 +92,13 @@ lemma isRestriction_iff :
   · obtain ⟨r, hr, -⟩ := h p.1 p.2 r' (congrArg Prod.fst hp) (congrArg Prod.snd hp)
     exact ⟨r, hr.1, Prod.ext hr.2.1 hr.2.2⟩
 
-/-- The square of `R ⟶ X × X` over `R' ⟶ X' × X'` given by a morphism of groupoid objects
-commutes. -/
-lemma commSq_homR_homX : CommSq F.homR (lift G.s G.t) (lift G'.s G'.t) (F.homX ⊗ₘ F.homX) :=
-  ⟨by
-    ext U r
-    · exact F.s_homR r
-    · exact F.t_homR r⟩
-
 /-- A morphism of groupoid objects which is an isomorphism on arrows is a restriction. -/
 lemma isRestriction_of_isIso [IsIso F.homR] : F.IsRestriction :=
   have := F.isIso_homX_of_isIso_homR
-  IsPullback.of_horiz_isIso F.commSq_homR_homX
+  IsPullback.of_horiz_isIso ⟨by
+    ext U r
+    · exact F.s_homR r
+    · exact F.t_homR r⟩
 
 /-- The identity is a restriction. -/
 lemma isRestriction_id (G : GroupoidObject.{w} C) : (Hom.id G).IsRestriction := by
@@ -156,9 +151,13 @@ lemma IsRestriction.isLocalEquivalence (hF : F.IsRestriction)
   exists_covering y := ⟨_, Presheaf.imageSieve_mem J F.homX y, fun _ _ ⟨x, hx⟩ ↦
     ⟨x, G'.e.app _ (F.homX.app _ x), G'.s_e _, (G'.t_e _).trans hx⟩⟩
 
-variable {F J} in
-/-- A morphism of groupoid objects which is an isomorphism on arrows is a local equivalence. -/
-lemma isLocalEquivalence_of_isIso [IsIso F.homR] : F.IsLocalEquivalence J :=
+/-- A morphism of groupoid objects which is bijective on the sections of the presheaves of arrows is
+a local equivalence for every topology. It is then also bijective on the sections of the presheaves
+of objects, by `TauCeti.CategoryTheory.GroupoidObject.Hom.isIso_homX_of_isIso_homR`. -/
+lemma isLocalEquivalence_of_bijective (hR : ∀ U, Function.Bijective (F.homR.app U)) :
+    F.IsLocalEquivalence J :=
+  have (U : Cᵒᵖ) : IsIso (F.homR.app U) := (isIso_iff_bijective _).2 (hR U)
+  have : IsIso F.homR := NatIso.isIso_of_isIso_app _
   have := F.isIso_homX_of_isIso_homR
   F.isRestriction_of_isIso.isLocalEquivalence
 

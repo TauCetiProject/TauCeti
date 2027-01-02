@@ -15,9 +15,6 @@ public import TauCeti.CategoryTheory.Sites.GroupoidObject
 This file constructs groupoid objects in presheaves of sets from simpler data.
 
 * The *discrete* groupoid object of a presheaf `P`, whose only arrows are the identities.
-* The *restriction* of a groupoid object along a functor `P : D ⥤ C`, whose sections over `U` are
-  the sections over `P U`. Its quotient stack is compared with the restriction of the quotient stack
-  in `TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Precomp`.
 * The *base change* of a groupoid object over `B`, that is one with a morphism `π : X ⟶ B` whose
   composites with the source and the target agree, along a morphism `f : B' ⟶ B`.
 * The groupoid object of an internal equivalence relation `R ⇉ X` in presheaves of sets, for
@@ -30,9 +27,6 @@ The restriction of a groupoid object along a morphism to its presheaf of objects
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject.discrete`
-* `TauCeti.CategoryTheory.GroupoidObject.precomp`, with
-  `TauCeti.CategoryTheory.GroupoidObject.precompFiberFunctor` identifying its groupoids of sections
-  over `U` with those of `G` over `P U`.
 * `TauCeti.CategoryTheory.GroupoidObject.baseChange`,
   `TauCeti.CategoryTheory.GroupoidObject.baseChangeHom`,
   `TauCeti.CategoryTheory.GroupoidObject.isPullback_baseChange_X`,
@@ -46,7 +40,7 @@ The restriction of a groupoid object along a morphism to its presheaf of objects
 
 public section
 
-universe w' w v u
+universe w v u
 
 open CategoryTheory Limits Opposite MonoidalCategory CartesianMonoidalCategory
 
@@ -76,71 +70,6 @@ def discrete (P : Cᵒᵖ ⥤ Type w) : GroupoidObject.{w} C where
   t_i _ _ := rfl
   c_i _ _ := rfl
   i_c _ _ := rfl
-
-section Precomp
-
-variable {D : Type*} [Category* D]
-
-/-- The **restriction** of a groupoid object `G = (X, R)` on `C` along a functor `P : D ⥤ C`: the
-groupoid object on `D` with presheaves of objects and of arrows `X ∘ P` and `R ∘ P`, so that its
-sections over `U` are the sections of `G` over `P U`, with the structure maps of `G`. -/
-@[expose, simps X R s t e i]
-def precomp (G : GroupoidObject.{w} C) (P : D ⥤ C) : GroupoidObject.{w} D where
-  X := P.op ⋙ G.X
-  R := P.op ⋙ G.R
-  s := Functor.whiskerLeft P.op G.s
-  t := Functor.whiskerLeft P.op G.t
-  e := Functor.whiskerLeft P.op G.e
-  i := Functor.whiskerLeft P.op G.i
-  c _ f g h := G.c f g h
-  map_c _ _ φ f g h := G.map_c (P.op.map φ) f g h
-  s_e _ x := G.s_e x
-  t_e _ x := G.t_e x
-  s_c _ f g h := G.s_c f g h
-  t_c _ f g h := G.t_c f g h
-  e_c _ f := G.e_c f
-  c_e _ f := G.c_e f
-  c_assoc _ f g k h₁ h₂ := G.c_assoc f g k h₁ h₂
-  s_i _ f := G.s_i f
-  t_i _ f := G.t_i f
-  c_i _ f := G.c_i f
-  i_c _ f := G.i_c f
-
-/-- Composites in the restriction of `G` along `P` are composites in `G`. -/
-@[simp]
-lemma precomp_c (G : GroupoidObject.{w} C) (P : D ⥤ C) {U : Dᵒᵖ} (f g : G.R.obj (P.op.obj U))
-    (h : G.t.app (P.op.obj U) f = G.s.app (P.op.obj U) g) : (G.precomp P).c f g h = G.c f g h :=
-  (rfl)
-
-variable (G : GroupoidObject.{w} C) (P : D ⥤ C)
-
-/-- The groupoid of sections of the restriction of `G` along `P` over `U` is the groupoid of
-sections of `G` over `P U`: this functor keeps the underlying sections of objects and arrows. -/
--- The body is exposed so that `simps` can generate its projection lemmas.
-@[expose, simps]
-def precompFiberFunctor (U : Dᵒᵖ) : Fiber.{w'} (G.precomp P) U ⥤ Fiber.{w'} G (P.op.obj U) where
-  obj x := ⟨x.as⟩
-  map φ := ⟨φ.arr, φ.s_arr, φ.t_arr⟩
-  map_id _ := rfl
-  map_comp _ _ := rfl
-
-/-- The functor `precompFiberFunctor` is fully faithful: arrows of `G.precomp P` over `U` are arrows
-of `G` over `P U`. -/
-def fullyFaithfulPrecompFiberFunctor (U : Dᵒᵖ) :
-    (precompFiberFunctor.{w'} G P U).FullyFaithful where
-  preimage φ := ⟨φ.arr, φ.s_arr, φ.t_arr⟩
-
-/-- The functor `precompFiberFunctor` is essentially surjective, in fact surjective on objects. -/
-instance essSurj_precompFiberFunctor (U : Dᵒᵖ) : (precompFiberFunctor.{w'} G P U).EssSurj :=
-  ⟨fun x ↦ ⟨⟨x.as⟩, ⟨Iso.refl _⟩⟩⟩
-
-/-- The functor `precompFiberFunctor` is an equivalence of groupoids. -/
-instance isEquivalence_precompFiberFunctor (U : Dᵒᵖ) :
-    (precompFiberFunctor.{w'} G P U).IsEquivalence where
-  faithful := (fullyFaithfulPrecompFiberFunctor G P U).faithful
-  full := (fullyFaithfulPrecompFiberFunctor G P U).full
-
-end Precomp
 
 section BaseChange
 
