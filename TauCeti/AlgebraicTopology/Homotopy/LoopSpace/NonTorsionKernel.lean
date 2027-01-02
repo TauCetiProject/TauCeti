@@ -26,14 +26,18 @@ homotopy groups provide a kernel class detecting the degree `d`):
 * some `π_{ℓ+3}(Q, x)` is annihilated by no power `d ^ m`, `m ≥ 1`.
 
 Each alternative forces `d ≠ 0` (`TauCeti.HomotopyGroupsDetectDegree.ne_zero`). Under the predicate
-the kernel of the inclusion contains a class `z` with `d • z ≠ 0`, by
-`HomotopyGroupsDetectDegree.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths`.
-The three cases are
-`TauCeti.exists_injective_singularHomology_basedConstContractibleMoorePaths_zero`
-(a copy of `ℤ` in degree zero), the Hurewicz isomorphism
-`TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` in degree `k + 1`, and
-`TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths` (Serre's Hurewicz
-theorem modulo the groups annihilated by a power of `d`).
+the reduced homology `H~_*(Ω²Q; ℤ)` contains a class `w` with `d • w ≠ 0`, by
+`HomotopyGroupsDetectDegree.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace`. The three
+cases are `TauCeti.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_zero` (a copy of `ℤ`
+in degree zero), `TauCeti.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_succ` (the
+Hurewicz isomorphism `TauCeti.doubleLoopSpaceReducedHomologyAddEquiv` in degree `k + 1`), and
+`TauCeti.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace` (Serre's Hurewicz theorem
+modulo the groups annihilated by a power of `d`). Since `H~_*(Ω²Q)` embeds in the kernel of the
+inclusion, the kernel contains such a class too, by
+`HomotopyGroupsDetectDegree.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths`;
+the first two cases on path spaces are
+`TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_zero` and
+`TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_succ`.
 
 Two special cases are the hypotheses of the source's Theorem A.
 
@@ -63,9 +67,12 @@ this file transfer to `ker i_{Q*}` as
 
 ## Main results
 
+* `HomotopyGroupsDetectDegree.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace` in the
+  namespace `TauCeti`: under the alternatives, the reduced integral homology of the double loop
+  space has a class not killed by `d`.
 * `HomotopyGroupsDetectDegree.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths`
-  in the namespace `TauCeti`: under the alternatives, the kernel of the inclusion of path spaces on
-  integral homology has a class not killed by `d`.
+  in the namespace `TauCeti`: the same, for the kernel of the inclusion of path spaces on integral
+  homology.
 * `TauCeti.homotopyGroupsDetectDegree_iff_not_isAspherical`: for `d = ±1` and path-connected `Q`
   the alternatives say that `Q` is not aspherical.
 * `TauCeti.HomotopyGroupsDetectDegree.of_not_isMulTorsion`: a non-torsion higher homotopy group
@@ -230,6 +237,44 @@ section Kernel
 
 variable {Q : Type} [TopologicalSpace Q] (x : Q) {d : ℤ}
 
+/-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, case `π₂(Q, x) ≠ 0`, in the reduced
+homology of `Ω²Q`.** If `π₂(Q, x)` is nontrivial and `d ≠ 0`, the reduced homology `H~₀(Ω²Q; ℤ)` has
+a class not killed by `d`: the image of `1` under a copy of `ℤ`. -/
+theorem exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_zero
+    [Nontrivial (π_ 2 Q x)] (hd : d ≠ 0) :
+    ∃ w : (reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) 0).obj
+      (TopCat.of (Ω (Ω Q x) (Path.refl x))), d • w ≠ 0 := by
+  obtain ⟨f, hf⟩ := exists_injective_doubleLoopSpaceReducedHomology₀ (R := ℤ) x
+  refine ⟨f 1, fun h ↦ hd (hf ?_)⟩
+  rw [map_zero, ← h, ← map_zsmul, smul_eq_mul, mul_one]
+
+/-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, case of a first nontrivial group
+`π_{k+3}(Q, x)` above `π₂`, in the reduced homology of `Ω²Q`.** If `π_{j+2}(Q, x)` vanishes for
+`j ≤ k` and `a ∈ π_{k+3}(Q, x)` has `a ^ d ≠ 1`, the class of `a` in
+`H~_{k+1}(Ω²Q; ℤ) ≅ π_{k+3}(Q, x)` is not killed by `d`. -/
+theorem exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_succ {k : ℕ}
+    (hk : ∀ j ≤ k, Subsingleton (π_ (j + 2) Q x)) (a : π_ (k + 3) Q x) (ha : a ^ d ≠ 1) :
+    ∃ w : (reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) (k + 1)).obj
+      (TopCat.of (Ω (Ω Q x) (Path.refl x))), d • w ≠ 0 := by
+  let e := doubleLoopSpaceReducedHomologyAddEquiv x k hk
+  refine ⟨e (Additive.ofMul a), fun h ↦ ha ?_⟩
+  rwa [← map_zsmul, ← ofMul_zpow, map_eq_zero_iff e e.injective, ofMul_eq_zero] at h
+
+/-- A class of `H~ᵢ(Ω²Q; ℤ)` not killed by `d` gives one in the kernel of the map induced on
+`Hᵢ(-; ℤ)` by the inclusion `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q`, through the embedding of the reduced
+homology of `Ω²Q` in that kernel. -/
+private theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_of_reduced
+    {i : ℕ} (w : (reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) i).obj
+      (TopCat.of (Ω (Ω Q x) (Path.refl x)))) (hw : d • w ≠ 0) :
+    ∃ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (ModuleCat.of ℤ ℤ)).obj
+        (TopCat.of (BasedConstContractibleMoorePaths Q x)),
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (ModuleCat.of ℤ ℤ)).map
+          (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom z = 0 ∧
+        d • z ≠ 0 := by
+  obtain ⟨f, hf, hf0⟩ :=
+    exists_injective_singularHomology_basedConstContractibleMoorePaths (R := ℤ) x i
+  exact ⟨f w, hf0 w, by rwa [← map_zsmul, map_ne_zero_iff f hf]⟩
+
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, case `π₂(Q, x) ≠ 0`, not killed by
 `d`.** If
 `π₂(Q, x)` is nontrivial and `d ≠ 0`, the kernel of the map induced on `H₀(-; ℤ)` by the inclusion
@@ -240,34 +285,58 @@ theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_ze
         (TopCat.of (BasedConstContractibleMoorePaths Q x)),
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom z = 0 ∧
-        d • z ≠ 0 := by
-  obtain ⟨f, hf, hf0⟩ := exists_injective_singularHomology_basedConstContractibleMoorePaths_zero
-    (R := ℤ) x
-  refine ⟨f 1, hf0 1, fun h ↦ hd (hf ?_)⟩
-  rw [map_zero, ← h, ← map_zsmul, smul_eq_mul, mul_one]
+        d • z ≠ 0 :=
+  have ⟨w, hw⟩ := exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_zero x hd
+  exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_of_reduced x w hw
 
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, case of a first nontrivial group
 `π_{k+3}(Q, x)` above `π₂`, not killed by `d`.** If
-`π_{j+2}(Q, x)` vanishes for `j ≤ k` and `a ∈ π_{k+3}(Q, x)` has `a ^ d ≠ 1`, the class of `a` in
-`H_{k+1}(P_{⋆→Q} 𝓛₀Q; ℤ) ≅ π_{k+3}(Q, x)` lies in the kernel of the map induced by the inclusion
-`P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` and is not killed by `d`. -/
+`π_{j+2}(Q, x)` vanishes for `j ≤ k` and `a ∈ π_{k+3}(Q, x)` has `a ^ d ≠ 1`, the kernel of the map
+induced on `H_{k+1}(-; ℤ)` by the inclusion `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` has a class not killed
+by `d`: the image of the class of `a` in `H~_{k+1}(Ω²Q; ℤ) ≅ π_{k+3}(Q, x)`. -/
 theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_succ {k : ℕ}
     (hk : ∀ j ≤ k, Subsingleton (π_ (j + 2) Q x)) (a : π_ (k + 3) Q x) (ha : a ^ d ≠ 1) :
     ∃ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (k + 1)).obj (ModuleCat.of ℤ ℤ)).obj
         (TopCat.of (BasedConstContractibleMoorePaths Q x)),
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) (k + 1)).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom z = 0 ∧
-        d • z ≠ 0 := by
-  let e := basedConstContractibleMoorePathsHomologyAddEquiv x k hk
-  refine ⟨e (Additive.ofMul a), ?_, fun h ↦ ha ?_⟩
-  · rw [singularHomologyMap_basedConstContractibleMoorePathsInclusion_succ_eq_zero]
-    exact (LinearMap.congr_fun ModuleCat.hom_zero _).trans (LinearMap.zero_apply _)
-  · -- `h` is stated on singular homology, `e` lands in the homology of the singular chains; the
-    -- two carriers agree by definition (`TauCeti.singularHomologyFunctor_obj_obj`).
-    have h' : e (d • Additive.ofMul a) = 0 := (map_zsmul e d _).trans h
-    rwa [← ofMul_zpow, map_eq_zero_iff e e.injective, ofMul_eq_zero] at h'
+        d • z ≠ 0 :=
+  have ⟨w, hw⟩ := exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_succ x hk a ha
+  exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_of_reduced x w hw
 
 namespace HomotopyGroupsDetectDegree
+
+/-- **The homological content of Proposition 5.11 of Barraud–Damian–Humilière–Oancea.** If the
+homotopy groups of `Q` at `x` detect `d`, then the reduced integral homology of the double loop
+space is not killed by `d`: in some degree `i` it has an element `w` with `d • w ≠ 0`. -/
+theorem exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace
+    (h : HomotopyGroupsDetectDegree Q x d) :
+    ∃ i, ∃ w : (reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) i).obj
+      (TopCat.of (Ω (Ω Q x) (Path.refl x))), d • w ≠ 0 := by
+  obtain h2 | h2 := subsingleton_or_nontrivial (π_ 2 Q x)
+  swap
+  -- A nontrivial `π₂(Q, x)` gives a copy of `ℤ` in degree zero.
+  · exact ⟨0, TauCeti.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_zero x h.ne_zero⟩
+  -- Otherwise `Ω²Q` is path connected, and the second or third alternative holds.
+  rcases h with ⟨-, h2'⟩ | ⟨k, hk, a, ha⟩ | ⟨ℓ, hℓ⟩
+  · exact absurd h2' (not_nontrivial_iff_subsingleton.2 h2)
+  · -- The first possibly nontrivial group above `π₂` is `π_{k+3}`, detected by Hurewicz.
+    refine ⟨k + 1,
+      TauCeti.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace_succ x
+        (fun j hj ↦ ?_) a ha⟩
+    cases j with
+    | zero => exact h2
+    | succ j => exact hk j (by omega)
+  · -- `π_{ℓ+3}` is annihilated by no power of `|d|`, so Hurewicz modulo that class applies.
+    obtain ⟨i, -, w, hw⟩ := TauCeti.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace x
+      d.natAbs (n := ℓ) fun hT ↦ not_forall_exists_zpow_pow_ne_one_of_isKilledBySomePower hT
+        (Int.natAbs_dvd.2 dvd_rfl) hℓ
+    refine ⟨i, w, fun h ↦ hw ?_⟩
+    -- `d` and `|d|` kill the same elements.
+    rcases Int.natAbs_eq d with hd | hd
+    · rwa [← hd]
+    · rw [hd] at h
+      simpa using h
 
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, on path spaces.** If the homotopy groups
 of `Q` at `x` detect `d`, then the kernel of the map induced on integral homology by the
@@ -280,31 +349,8 @@ theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom z = 0 ∧
         d • z ≠ 0 := by
-  obtain h2 | h2 := subsingleton_or_nontrivial (π_ 2 Q x)
-  swap
-  -- A nontrivial `π₂(Q, x)` gives the class in degree zero.
-  · exact ⟨0, TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_zero x
-      h.ne_zero⟩
-  -- Otherwise `Ω²Q` is path connected, and the second or third alternative holds.
-  rcases h with ⟨-, h2'⟩ | ⟨k, hk, a, ha⟩ | ⟨ℓ, hℓ⟩
-  · exact absurd h2' (not_nontrivial_iff_subsingleton.2 h2)
-  · -- The first possibly nontrivial group above `π₂` is `π_{k+3}`, detected by Hurewicz.
-    refine ⟨k + 1,
-      TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_succ x
-        (fun j hj ↦ ?_) a ha⟩
-    cases j with
-    | zero => exact h2
-    | succ j => exact hk j (by omega)
-  · -- `π_{ℓ+3}` is annihilated by no power of `|d|`, so Hurewicz modulo that class applies.
-    refine (TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths d.natAbs x
-      (n := ℓ) fun hT ↦ ?_).imp fun i ⟨_, z, hz, hdz⟩ ↦ ⟨z, hz, fun h ↦ hdz ?_⟩
-    · exact not_forall_exists_zpow_pow_ne_one_of_isKilledBySomePower hT
-        (Int.natAbs_dvd.2 dvd_rfl) hℓ
-    · -- `d` and `|d|` kill the same elements.
-      rcases Int.natAbs_eq d with hd | hd
-      · rwa [← hd]
-      · rw [hd] at h
-        simpa using h
+  obtain ⟨i, w, hw⟩ := h.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace
+  exact ⟨i, exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths_of_reduced x w hw⟩
 
 end HomotopyGroupsDetectDegree
 

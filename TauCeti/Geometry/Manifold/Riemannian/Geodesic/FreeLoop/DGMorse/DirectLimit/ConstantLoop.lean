@@ -5,49 +5,39 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Products
-public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ReducedHomology
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.CellSystem.ConstantLoop
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit.Fibration
-public import TauCeti.Topology.MappingSpace.Sphere.Moore.FreeLoop
-import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ModTwoVanishing
 
 /-!
-# The constant loops in the DG Morse homology of the free loop space
+# The constant loops in free-loop DG Morse homology along counts of continuation trajectories
 
 Let `M` be a closed connected Riemannian manifold, `x₀` a point of `M`, `⋆` the constant loop at
 `x₀`, and `𝓕 = C_*(Ω𝓛M)` the DG local system at `⋆` of the inclusion of `⋆` into the free loop space
 `𝓛M`. A DG Morse system `S` for the component `𝓛₀M` of `⋆`
 (`TauCeti.Manifold.FreeLoopDGMorseSystem`) computes the DG Morse homology `H_*(𝓛₀M; 𝓕)` as the
 direct limit of the DG Morse homologies of the finite approximations `W₀ → W₁ → ⋯` by closed broken
-geodesics. Such a system exists (`TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty`). This file
-identifies the map from the first of them with the map
+geodesics, along maps which count continuation trajectories. Such a system exists
+(`TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty`). The coefficients are in a ring whose only unit
+is `1`, such as `ZMod 2`.
 
-`i_* : H_*(M; i^* 𝓕) → H_*(𝓛₀M; 𝓕)`
+The approximation `W₀` is `M`, mapped to `𝓛₀M` by the constant loops `i`, and the map from it to the
+direct limit is
 
-of the constant loops `i : M → 𝓛₀M`, and computes its kernel.
+`i_* : H_*(M; i^* 𝓕) → H_*(𝓛₀M; 𝓕)`.
 
-* A closed broken geodesic with one vertex is constant. So `W₀` is all of `M`, and its map to `𝓛M`
-  is `i` (`TauCeti.Manifold.freeLoopRegionZeroHomeomorph`,
-  `TauCeti.Manifold.constMap_comp_freeLoopRegionZeroHomeomorph`). The datum `S.datum 0` is thus a DG
-  Morse datum on `M` which computes `H_*(M; i^* 𝓕)`, and `i_*` is `S.toHomology 0`.
-* By the fibration theorem `H_*(M; i^* 𝓕)` is the homology of the homotopy pullback of `i` and `⋆`,
-  which is the homology of the double loop space `Ω²M`. Also `H_*(𝓛₀M; 𝓕)` is the homology of a
-  point, and `i_*` is the map induced by `Ω²M → pt`.
-* So the kernel of `i_*` is the reduced homology of `Ω²M`. In degree zero it is free on the
-  nontrivial elements of `π₂(M, x₀)`. Over `ℤ/2` it is nonzero if `π₂(M, x₀)` is nontrivial or
-  squaring is not onto some `π_{ℓ+3}(M, x₀)`.
-
-This is the computation in the proof of Proposition 5.11 of Barraud, Damian, Humilière and Oancea,
-in the form of their definition of the DG Morse homology of `𝓛₀M` as a direct limit. For a Brown
-model of `𝓛₀M` instead of this direct limit, it is
-`TauCeti.IsAdaptedPseudoGradient.kernelHomologyMapDGMorseConstContractibleLoopIso`. As for DG Morse
-systems, the coefficients are in a ring whose only unit is `1`, such as `ZMod 2`.
+Over every commutative ring this map and its kernel, the reduced homology of the double loop space
+`Ω²M`, are computed in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.CellSystem.ConstantLoop` for the
+direct maps characterized by a lifting property. This file deduces the same statements for `S` from
+those for its cell system `S.toCellSystem`, which has the same DG Morse homology
+(`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`). The isomorphism
+`H_m(M; i^* 𝓕) ≅ H_m(Ω²M)` involves only the DG Morse datum of `W₀` and is
+`TauCeti.Manifold.FreeLoopDGMorseCellSystem.stageZeroHomologyIso` for `S.toCellSystem`.
 
 ## Main definitions
 
 In the namespace `TauCeti.Manifold.FreeLoopDGMorseSystem`:
 
-* `stageZeroHomologyIso`: `H_m(M; i^* 𝓕) ≅ H_m(Ω²M)`.
 * `kernelToHomologyZeroIso`: `ker i_* ≅ H~_m(Ω²M)`.
 * `kernelToHomologyZeroDegreeZeroLinearEquiv`: in degree zero,
   `ker i_* ≃ₗ[k] ({a : π₂(M, x₀) // a ≠ 1} →₀ k)`.
@@ -97,22 +87,12 @@ section Point
 
 variable {γ₀ : MooreFreeLoopSpace M} (S : FreeLoopDGMorseSystem hr k γ₀) (m : ℕ)
 
-/-- The DG Morse homology of the free loop space with coefficients in the DG local system of the
-inclusion of `γ₀` is the singular homology of a point, by the fibration theorem. -/
-private def pointSingularHomologyIso :
-    (S.homologyFunctor m).obj (fibrationLocalSystem k (.const Unit γ₀) γ₀) ≅
-      ((singularChains k).obj (TopCat.of Unit)).homology m :=
-  have := S.isIso_fibrationHomologyMap (p := .const Unit γ₀) m fun _ ↦ mem_pathComponent_self _
-  asIso (S.fibrationHomologyMap (.const Unit γ₀) m) ≪≫
-    (singularCubicalHomologyIso k (TopCat.of Unit) m).symm
-
 /-- **The DG Morse homology of the free loop space with coefficients in the chains on its based
 loops vanishes in positive degrees**: it is the homology of a point. -/
 theorem isZero_homologyFunctor_succ_obj_fibrationLocalSystem_const :
-    IsZero ((S.homologyFunctor (m + 1 : ℕ)).obj (fibrationLocalSystem k (.const Unit γ₀) γ₀)) := by
-  refine IsZero.of_iso ?_ (S.pointSingularHomologyIso (m + 1))
-  rw [← singularHomologyFunctor_obj_obj]
-  exact isZero_singularHomologyFunctor_of_contractibleSpace _ _ m.succ_ne_zero
+    IsZero ((S.homologyFunctor (m + 1 : ℕ)).obj (fibrationLocalSystem k (.const Unit γ₀) γ₀)) :=
+  (S.toCellSystem.isZero_homologyFunctor_succ_obj_fibrationLocalSystem_const m).of_iso
+    ((S.homologyFunctorIsoCellSystem _).app _)
 
 end Point
 
@@ -120,83 +100,9 @@ end Point
 
 variable [PathConnectedSpace M] {x₀ : M} (S : FreeLoopDGMorseSystem hr k (.const x₀)) (m : ℕ)
 
-/-- **From the homotopy pullback at the stage with one vertex to the double loop space.** The closed
-broken geodesics with one vertex are the constant loops, so a point of the homotopy pullback of the
-constant loop at `x₀` along them is a Moore path of free loops from this loop to a constant loop.
-The map reads it as a path of loops parametrized by the circle
-(`TauCeti.MooreFreeLoopSpace.constMapPullbackToBasedPaths`), which it sends to a double loop by
-`TauCeti.basedConstContractibleMoorePathsHomotopyEquiv`. -/
-def stageZeroPullbackMap :
-    C(MooreReplacementPullback (.const Unit (MooreFreeLoopSpace.const x₀))
-      (freeLoopRegionMap hr S.sqrt_two_mul_cutoff_lt 0
-        (pathComponent (MooreFreeLoopSpace.const x₀))),
-      Ω (Ω M x₀) (Path.refl x₀)) :=
-  ((basedConstContractibleMoorePathsHomotopyEquiv M x₀).toFun.comp
-    (MooreFreeLoopSpace.constMapPullbackToBasedPaths M x₀)).comp
-      (MooreReplacementPullback.squareMap (.id Unit) (.id (MooreFreeLoopSpace M))
-        (freeLoopRegionZeroHomeomorph hr S.sqrt_two_mul_cutoff_lt S.cutoff_pos
-          (MooreFreeLoopSpace.const_mem_pathComponent_const x₀)).toContinuousMap
-        (ContinuousMap.id_comp _).symm
-        (constMap_comp_freeLoopRegionZeroHomeomorph hr _ S.cutoff_pos
-          (MooreFreeLoopSpace.const_mem_pathComponent_const x₀)))
-
-/-- The map `stageZeroPullbackMap` replaces a tuple of one vertex by its vertex, then compares paths
-of Moore loops with paths of circle loops, and these with double loops. -/
-theorem stageZeroPullbackMap_apply
-    (y : MooreReplacementPullback (.const Unit (MooreFreeLoopSpace.const x₀))
-      (freeLoopRegionMap hr S.sqrt_two_mul_cutoff_lt 0
-        (pathComponent (MooreFreeLoopSpace.const x₀)))) :
-    S.stageZeroPullbackMap y = basedConstContractibleMoorePathsHomotopyEquiv M x₀
-      (MooreFreeLoopSpace.constMapPullbackToBasedPaths M x₀
-        (MooreReplacementPullback.squareMap (.id Unit) (.id (MooreFreeLoopSpace M))
-          (freeLoopRegionZeroHomeomorph hr S.sqrt_two_mul_cutoff_lt S.cutoff_pos
-            (MooreFreeLoopSpace.const_mem_pathComponent_const x₀)).toContinuousMap
-          (ContinuousMap.id_comp _).symm
-          (constMap_comp_freeLoopRegionZeroHomeomorph hr _ S.cutoff_pos
-            (MooreFreeLoopSpace.const_mem_pathComponent_const x₀)) y)) :=
-  (rfl)
-
-/-- The homotopy pullback of the constant loop at `x₀` along the closed broken geodesics with one
-vertex is weakly homotopy equivalent to the double loop space of `M`. -/
-theorem isWeakHomotopyEquivalence_stageZeroPullbackMap :
-    S.stageZeroPullbackMap.IsWeakHomotopyEquivalence :=
-  ((basedConstContractibleMoorePathsHomotopyEquiv M x₀).isWeakHomotopyEquivalence.comp
-    (MooreFreeLoopSpace.isWeakHomotopyEquivalence_constMapPullbackToBasedPaths M x₀)).comp
-      (MooreReplacementPullback.isWeakHomotopyEquivalence_squareMap .id .id
-        (Homeomorph.isWeakHomotopyEquivalence _) _ _)
-
-open scoped Classical in
-/-- **The DG Morse homology of the constant loops is the homology of the double loop space**,
-`H_m(M; i^* 𝓕) ≅ H_m(Ω²M)`. The left-hand side is the DG Morse homology of the finite approximation
-with one vertex, which is `M`, mapped to the free loops by the constant loops `i`. The coefficients
-`𝓕` are the chains on the based loops of the free loop space at the constant loop at `x₀`, as the DG
-local system of the inclusion of this loop. -/
-def stageZeroHomologyIso :
-    ((S.datum 0).complexFunctor.obj (fibrationLocalSystem k
-        (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀))).homology (-m) ≅
-      ((normalizedCubicalChainComplex k).obj (TopCat.of (Ω (Ω M x₀) (Path.refl x₀)))).homology m :=
-  have := S.isIso_homotopyPullbackHomologyMap (.const Unit (MooreFreeLoopSpace.const x₀)) m 0
-  have :=
-    S.isWeakHomotopyEquivalence_stageZeroPullbackMap.quasiIso_normalizedCubicalChainComplex_map k
-  asIso ((S.datum 0).latourCellChains.homotopyPullbackHomologyMap
-      (.const Unit (MooreFreeLoopSpace.const x₀)) m ≫
-    homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom S.stageZeroPullbackMap)) m)
-
-open scoped Classical in
-/-- The isomorphism `stageZeroHomologyIso` is the comparison of the DG Morse datum with the homotopy
-pullback along the constant loops, followed by the map to the double loop space. -/
-theorem stageZeroHomologyIso_hom :
-    (S.stageZeroHomologyIso m).hom =
-      (S.datum 0).latourCellChains.homotopyPullbackHomologyMap
-          (.const Unit (MooreFreeLoopSpace.const x₀)) m ≫
-        homologyMap ((normalizedCubicalChainComplex k).map
-          (TopCat.ofHom S.stageZeroPullbackMap)) m :=
-  (rfl)
-
-open DGMorseRegionDatum in
 open scoped Classical in
 /-- **The direct map of the constant loops is the map from the double loop space to a point.** Under
-the isomorphism `H_m(M; i^* 𝓕) ≅ H_m(Ω²M)` (`stageZeroHomologyIso`) and the fibration comparison
+the isomorphism `H_m(M; i^* 𝓕) ≅ H_m(Ω²M)` of the cell system and the fibration comparison
 `H_m(𝓛₀M; 𝓕) → H_m(pt)`, an isomorphism by `isIso_fibrationHomologyMap`, the map `i_*` from the
 finite approximation with one vertex to the DG Morse homology of the free loop space is the map
 induced by `Ω²M → pt`. -/
@@ -205,28 +111,12 @@ theorem toHomology_zero_app_comp_fibrationHomologyMap :
     (S.toHomology 0 m).app
           (fibrationLocalSystem k (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀)) ≫
         S.fibrationHomologyMap (.const Unit (MooreFreeLoopSpace.const x₀)) m =
-      (S.stageZeroHomologyIso m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ()))) m := by
-  rw [toHomology_app_fibrationHomologyMap,
-    ← CellChains.homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd,
-    stageZeroHomologyIso_hom, Category.assoc, ← homologyMap_comp, ← Functor.map_comp]
-  -- The two sides differ only in their map to `Unit`, and any two such maps are equal.
-  exact congrArg (fun f ↦ _ ≫ homologyMap ((normalizedCubicalChainComplex k).map f) m)
-    (TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _))
-
-open scoped Classical in
-/-- The direct map of the constant loops is the map from the double loop space to a point, in
-singular homology. -/
-private theorem toHomology_zero_app_comp_pointSingularHomologyIso_hom :
-    (S.toHomology 0 m).app
-        (fibrationLocalSystem k (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀)) ≫
-          (S.pointSingularHomologyIso m).hom =
-      (S.stageZeroHomologyIso m ≪≫ (singularCubicalHomologyIso k _ m).symm).hom ≫
-        homologyMap ((singularChains k).map
+      (S.toCellSystem.stageZeroHomologyIso m).hom ≫
+        homologyMap ((normalizedCubicalChainComplex k).map
           (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ()))) m := by
-  simp only [pointSingularHomologyIso, Iso.trans_hom, asIso_hom, Iso.symm_hom,
-    singularCubicalHomologyIso_inv, toHomology_zero_app_comp_fibrationHomologyMap_assoc,
-    Category.assoc, ← homologyMap_comp, NatTrans.naturality]
+  rw [← S.toCellSystem.toHomology_zero_app_comp_fibrationHomologyMap m,
+    ← homologyFunctorIsoCellSystem_hom_app_fibrationHomologyMap, ← Category.assoc,
+    ← NatTrans.comp_app, toHomology_comp_homologyFunctorIsoCellSystem_hom]
 
 open scoped Classical in
 /-- **The kernel of the direct map of the constant loops is the reduced homology of the double loop
@@ -238,33 +128,23 @@ def kernelToHomologyZeroIso :
         (fibrationLocalSystem k (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀))) ≅
       (reducedSingularHomologyFunctor (ModuleCat.of k k) m).obj
         (TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) :=
-  -- The map induced on singular homology is, by definition, the map induced on the homology of the
-  -- singular chains.
-  kernel.mapIso _ (((singularHomologyFunctor (ModuleCat.{0} k) m).obj (ModuleCat.of k k)).map
-      (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ())))
-      (S.stageZeroHomologyIso m ≪≫ (singularCubicalHomologyIso k _ m).symm)
-      (S.pointSingularHomologyIso m)
-      (S.toHomology_zero_app_comp_pointSingularHomologyIso_hom m) ≪≫
-    (limit.isLimit _).conePointUniqueUpToIso
-      (isLimitReducedSingularHomologyιOfContractibleSpace (ModuleCat.of k k) _ m)
+  S.kernelToHomologyIsoCellSystem 0 m _ ≪≫ S.toCellSystem.kernelToHomologyZeroIso m
 
 open scoped Classical in
-/-- The isomorphism `kernelToHomologyZeroIso` is the restriction of `stageZeroHomologyIso` to the
-kernel, read in singular homology. -/
+/-- The isomorphism `kernelToHomologyZeroIso` is the restriction to the kernel of the isomorphism
+`H_m(M; i^* 𝓕) ≅ H_m(Ω²M)` of the cell system, read in singular homology. -/
 @[reassoc]
 theorem kernelToHomologyZeroIso_hom_ι :
     (S.kernelToHomologyZeroIso m).hom ≫
         (reducedSingularHomologyι (ModuleCat.of k k) m).app
           (TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) =
-      kernel.ι _ ≫ (S.stageZeroHomologyIso m).hom ≫
+      kernel.ι _ ≫ (S.toCellSystem.stageZeroHomologyIso m).hom ≫
         (singularCubicalHomologyIso k (TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) m).inv := by
   rw [kernelToHomologyZeroIso, Iso.trans_hom, Category.assoc]
-  -- The middle object is a kernel for the singular homology functor in one factor and for the
-  -- singular chains in the other. They agree by definition only, so the steps are pasted as terms.
-  refine (whisker_eq _ ((limit.isLimit _).conePointUniqueUpToIso_hom_comp
-    (isLimitReducedSingularHomologyιOfContractibleSpace (ModuleCat.of k k) _ m)
-      WalkingParallelPair.zero)).trans ?_
-  exact kernel.lift_ι _ _ _
+  -- Singular homology is the homology of the singular chains by definition only, so the two steps
+  -- are pasted as terms.
+  exact (whisker_eq _ (S.toCellSystem.kernelToHomologyZeroIso_hom_ι m)).trans
+    (S.kernelToHomologyIsoCellSystem_hom_ι_assoc 0 m _ _)
 
 open scoped Classical in
 /-- **The kernel of `i_*` in degree zero is free on the nontrivial elements of `π₂(M, x₀)`**: it is
@@ -274,9 +154,8 @@ def kernelToHomologyZeroDegreeZeroLinearEquiv :
     ↑(kernel ((S.toHomology 0 0).app
       (fibrationLocalSystem k (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀)))) ≃ₗ[k]
         ({a : π_ 2 M x₀ // a ≠ 1} →₀ k) :=
-  (S.kernelToHomologyZeroIso 0 ≪≫
-    doubleLoopSpaceReducedHomology₀Iso (ModuleCat.of k k) x₀).toLinearEquiv.trans
-      (ModuleCat.coprodLinearEquivFinsupp (ModuleCat.of k k) _)
+  (S.kernelToHomologyIsoCellSystem 0 0 _).toLinearEquiv.trans
+    S.toCellSystem.kernelToHomologyZeroDegreeZeroLinearEquiv
 
 open scoped Classical in
 /-- The class of the kernel of `i_*` in degree zero given by the value `a` at the class of a
@@ -291,10 +170,9 @@ theorem kernelToHomologyZeroDegreeZeroLinearEquiv_symm_single
       (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) γ -
         singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of (Ω (Ω M x₀) (Path.refl x₀)))
           (Path.refl (Path.refl x₀))).hom a := by
-  rw [← ι_doubleLoopSpaceReducedHomology₀Iso_inv_ι (ModuleCat.of k k) x₀ γ h,
-    kernelToHomologyZeroDegreeZeroLinearEquiv, LinearEquiv.symm_trans_apply,
-    ModuleCat.coprodLinearEquivFinsupp_symm_single]
-  simp
+  rw [← S.toCellSystem.kernelToHomologyZeroDegreeZeroLinearEquiv_symm_single γ h a,
+    kernelToHomologyZeroDegreeZeroLinearEquiv]
+  simp [kernelToHomologyZeroIso]
 
 open scoped Classical in
 /-- **The constant loops kill a nonzero class** of DG Morse homology, over `ℤ/2`: if `π₂(M, x₀)` is
@@ -307,13 +185,8 @@ theorem exists_ne_zero_toHomology_zero_app_eq_zero_zmod_two
       ∃ ℓ : ℕ, ¬ Function.Surjective fun a : π_ (ℓ + 3) M x₀ ↦ a ^ 2) :
     ∃ m : ℕ, ∃ z, (S.toHomology 0 m).app (fibrationLocalSystem (ZMod 2)
       (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀)) z = 0 ∧ z ≠ 0 := by
-  obtain ⟨m, hm⟩ := exists_nontrivial_reducedSingularHomology_zmod_two_doubleLoopSpace x₀ hM
-  have := (S.kernelToHomologyZeroIso m).toLinearEquiv.toEquiv.nontrivial
-  obtain ⟨w, hw⟩ := exists_ne (0 : ↑(kernel ((S.toHomology 0 m).app (fibrationLocalSystem (ZMod 2)
-    (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀)))))
-  exact ⟨m, (kernel.ι ((S.toHomology 0 m).app _)).hom w,
-    ConcreteCategory.congr_hom (kernel.condition _) w,
-    (map_ne_zero_iff _ ((ModuleCat.mono_iff_injective (kernel.ι _)).1 inferInstance)).2 hw⟩
+  simpa only [toHomology_app_apply_eq_zero_iff_toCellSystem] using
+    S.toCellSystem.exists_ne_zero_toHomology_zero_app_eq_zero_zmod_two hM
 
 end FreeLoopDGMorseSystem
 

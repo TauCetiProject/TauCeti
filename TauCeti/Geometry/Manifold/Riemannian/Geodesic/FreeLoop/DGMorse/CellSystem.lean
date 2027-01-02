@@ -73,6 +73,9 @@ local system of a map `p` to `𝓛M`, the homology is identified with that of th
   Morse homologies of two systems.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.toCellSystem`: the cell system of a DG Morse system, over
   a ring whose only unit is `1`.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.kernelToHomologyIsoCellSystem`: the map from a finite
+  approximation to the DG Morse homology of the free loop space has the same kernel for a DG Morse
+  system and for its cell system.
 
 ## Main results
 
@@ -81,6 +84,9 @@ local system of a map `p` to `𝓛M`, the homology is identified with that of th
   ring.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`: comparison with the direct
   limit along counts of continuation trajectories.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_app_apply_eq_zero_iff_toCellSystem`: a class on
+  a finite approximation vanishes in the direct limit for a DG Morse system if and only if it does
+  for its cell system.
 
 ## References
 
@@ -93,7 +99,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Metric Set TauCeti.DGMorseRegionDatum.CellChains
+open Bundle CategoryTheory CategoryTheory.Limits Metric Set TauCeti.DGMorseRegionDatum.CellChains
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
@@ -215,6 +221,42 @@ theorem toHomology_comp_homologyFunctorIsoCellSystem_inv (n : ℕ) (p : ℤ) :
       S.toHomology n p := by
   rw [toHomology_eq_toDirectLimitFunctor]
   exact toDirectLimitHomology_comp_directSystemLimitIso_inv ..
+
+section Kernel
+
+variable (n : ℕ) (p : ℤ) (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k)
+
+open scoped Classical in
+/-- **The kernel of the map from a finite approximation** to the DG Morse homology of the free loop
+space is the same for a DG Morse system and for its cell system, for every DG local system. -/
+def kernelToHomologyIsoCellSystem :
+    kernel ((S.toHomology n p).app 𝓕) ≅ kernel ((S.toCellSystem.toHomology n p).app 𝓕) :=
+  kernel.mapIso _ _ (Iso.refl _) ((S.homologyFunctorIsoCellSystem p).app 𝓕) <| by
+    rw [Iso.app_hom, ← NatTrans.comp_app, toHomology_comp_homologyFunctorIsoCellSystem_hom,
+      Iso.refl_hom, Category.id_comp]
+
+open scoped Classical in
+/-- The identification `kernelToHomologyIsoCellSystem` is that of two submodules of the homology of
+the finite approximation. -/
+@[reassoc (attr := simp)]
+theorem kernelToHomologyIsoCellSystem_hom_ι :
+    (S.kernelToHomologyIsoCellSystem n p 𝓕).hom ≫ kernel.ι _ = kernel.ι _ := by
+  simp only [kernelToHomologyIsoCellSystem, kernel.mapIso_hom, kernel.lift_ι, Iso.refl_hom,
+    Category.comp_id]
+
+variable {n p 𝓕} in
+open scoped Classical in
+/-- A class on a finite approximation vanishes in the DG Morse homology of the free loop space for a
+DG Morse system if and only if it does for its cell system. -/
+theorem toHomology_app_apply_eq_zero_iff_toCellSystem
+    {z : ((S.datum n).complexFunctor.obj 𝓕).homology (-p)} :
+    (S.toHomology n p).app 𝓕 z = 0 ↔ (S.toCellSystem.toHomology n p).app 𝓕 z = 0 := by
+  rw [← toHomology_comp_homologyFunctorIsoCellSystem_hom, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
+  exact (map_eq_zero_iff _
+    ((S.homologyFunctorIsoCellSystem p).app 𝓕).toLinearEquiv.injective).symm
+
+end Kernel
 
 /-- **The DG Morse homology of a DG Morse system depends only on its cut-off**, over a ring whose
 only unit is `1`: two DG Morse systems with the same cut-off, and with arbitrary DG Morse data and
