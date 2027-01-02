@@ -126,7 +126,7 @@ private theorem forall_apply_facePerm_cvsOpening_iff (hQ : Q.IsQuadrangulation) 
       (Q.facePerm.injective.mem_periodicPts _) y.property
   have hd (y : {x // x ∈ openingDarts Q ℓ}) :
       nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α y) = some (Q.α (T.σ y)) :=
-    nextVisit_σ_α_eq_some_cvsOpening_σ Q ℓ hQ hσ hα y
+    nextVisit_σ_α_eq_some_α_cvsOpening_σ Q ℓ hQ hσ hα y
   constructor
   · intro hf y w d hy hyw hyd
     obtain rfl : (T.α ⟨y, hy⟩ : D) = w := Option.some.inj ((hw ⟨y, hy⟩).symm.trans hyw)

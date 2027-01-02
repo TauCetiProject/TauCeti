@@ -274,7 +274,7 @@ private theorem facePerm_cvsOpening_cases (x : {x // x ∈ openingDarts Q ℓ}) 
       nextVisit Q.σ (openingDarts Q ℓ)ᶜ x =
         some (Q.α ((Q.cvsOpening ℓ hQ hσ hα).facePerm x))) := by
   set T := Q.cvsOpening ℓ hQ hσ hα
-  have hnext := nextVisit_σ_α_eq_some_cvsOpening_σ Q ℓ hQ hσ hα (T.α x)
+  have hnext := nextVisit_σ_α_eq_some_α_cvsOpening_σ Q ℓ hQ hσ hα (T.α x)
   rw [← T.facePerm_apply] at hnext
   rcases cvsOpening_α_apply_cases Q ℓ hQ hσ hα x with ⟨hTα, h2, h3, hm⟩ | ⟨hTα, h1, h3, hm⟩ |
     ⟨hTα, h1, -, hm⟩
@@ -349,7 +349,7 @@ private theorem facePerm_closureMap_cvsOpening_false (x : {x // x ∈ openingDar
   have hmα := abs_cvsOpeningLabel_α_sub_le_one Q ℓ hQ hσ hα
   have hdesc (hx : Q.facePerm x ∉ openingDarts Q ℓ) :
       Q.α ((Q.cvsOpening ℓ hQ hσ hα).σ x) = Q.facePerm x :=
-    Option.some.inj <| (nextVisit_σ_α_eq_some_cvsOpening_σ Q ℓ hQ hσ hα x).symm.trans <|
+    Option.some.inj <| (nextVisit_σ_α_eq_some_α_cvsOpening_σ Q ℓ hQ hσ hα x).symm.trans <|
       nextVisit_σ_α_of_facePerm_notMem Q ℓ hx
   obtain ⟨hup, hTα, -⟩ | ⟨heq, hx, -⟩ | ⟨hdown, hx, -⟩ := facePerm_cvsOpening_cases hQ hσ hα x
   · rw [facePerm_closureMap_false_of_label_eq_add_one h hmσ hup, closureMapCvsOpeningEquiv_false,

@@ -56,7 +56,7 @@ of the opening are constant around its vertices and change by at most `1` along 
   according to the change of the label of the opening.
 * `TauCeti.CombinatorialMap.cvsOpening_α_apply_eq_iff`: the two darts of an edge of the opening are
   the two ascending darts of a face.
-* `TauCeti.CombinatorialMap.nextVisit_σ_α_eq_some_cvsOpening_σ`: the rotation of the opening in
+* `TauCeti.CombinatorialMap.nextVisit_σ_α_eq_some_α_cvsOpening_σ`: the rotation of the opening in
   terms of the next descending dart.
 * `TauCeti.CombinatorialMap.cvsOpening_transport`: the opening commutes with transport along a
   bijection of the darts.
@@ -445,7 +445,7 @@ theorem cvsOpening_α_apply_eq_iff (hQ : Q.IsQuadrangulation) (hσ : ∀ x, ℓ 
 
 /-- The first descending dart after `Q.α x` around the upper end of the ascending dart `x` is
 opposite to the image of `x` under the rotation of the opening. -/
-theorem nextVisit_σ_α_eq_some_cvsOpening_σ (hQ : Q.IsQuadrangulation) (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
+theorem nextVisit_σ_α_eq_some_α_cvsOpening_σ (hQ : Q.IsQuadrangulation) (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
     (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : {x // x ∈ openingDarts Q ℓ}) :
     nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α x) =
       some (Q.α ((Q.cvsOpening ℓ hQ hσ hα).σ x)) := by

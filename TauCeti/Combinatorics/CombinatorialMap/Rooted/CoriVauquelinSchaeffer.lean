@@ -93,8 +93,8 @@ private theorem exists_transport_eq_of_isLabelledTreeMap {D D' : Type*} [Finite 
     b = b' ∧ ∃ f : D ≃ D', f r = r' ∧ T.transport f = T' ∧ ∀ d, ℓ' (f d) = ℓ d := by
   -- The labels are the distances to the extra vertex, up to a constant.
   have hdist (p) : closureLabel ℓ' (g p) - ℓ' d₀' = closureLabel ℓ p - ℓ d₀ := by
-    have h₁ := hT.dist_closureMap_eq_closureLabel h hd₀ p
-    have h₂ := hT'.dist_closureMap_eq_closureLabel h' hd₀' (g p)
+    have h₁ := hT.dist_closureMap_eq_closureLabel_sub_add_one h hd₀ p
+    have h₂ := hT'.dist_closureMap_eq_closureLabel_sub_add_one h' hd₀' (g p)
     rw [← hv, ← hg, dist_graph_transport, symm_apply_apply, symm_apply_apply] at h₂
     omega
   have hr' : g (⟨r, mem_univ r⟩, !b) = (⟨r', mem_univ r'⟩, !b') := by
@@ -165,7 +165,7 @@ private theorem mk_closureMap_eq_mk_closureMap {x : LabelledTree n} {ε : Bool}
     -- Both arcs end at the extra vertex, at distance `0` from it.
     refine ((isConnected_closureMap_iff h).2
       hTℓ.isTree.isPlanar.isConnected).graph_connected.dist_eq_zero_iff.1 ?_
-    have := hTℓ.dist_closureMap_eq_closureLabel h hd₀' (⟨d₀, mem_univ _⟩, false)
+    have := hTℓ.dist_closureMap_eq_closureLabel_sub_add_one h hd₀' (⟨d₀, mem_univ _⟩, false)
     rw [closureLabel_false] at this
     dsimp only at this
     have := hd₀ d₀'

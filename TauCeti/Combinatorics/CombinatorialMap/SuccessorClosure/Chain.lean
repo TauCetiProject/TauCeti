@@ -46,15 +46,17 @@ bijection.
   corner is at distance at most `j` from the vertex of its `j`-th successor.
 * `TauCeti.CombinatorialMap.rootDist_closureMap_true_false_le`: the vertex of an active corner is at
   distance at most `ℓ d - ℓ d₀ + 1` from the extra vertex of its face.
-* `TauCeti.CombinatorialMap.IsUnitDrop.rootDist_closureMap_true_false`: the pointed-distance
-  identity under the unit-drop condition.
+* `TauCeti.CombinatorialMap.IsUnitDrop.rootDist_closureMap_true_false`,
+  `TauCeti.CombinatorialMap.IsUnitDrop.rootDist_closureMap_eq_toNat_closureLabel_sub_add_one`: the
+  pointed-distance identity under the unit-drop condition, for the departing ends and for all the
+  darts of the closed map.
 * `TauCeti.CombinatorialMap.IsUnitDrop.rootDist_closureMap_le_of_nextVisit_eq_some`: under the
   unit-drop condition, the first active corner after `d` with label `m - 1` is at distance at most
   `ℓ d - m + 1` from `d`.
 * `TauCeti.CombinatorialMap.IsUnitDrop.rootDist_closureMap_le_toNat_label_add_sub`: the contour
   bound.
 * `TauCeti.CombinatorialMap.IsLabelledTreeMap.dist_closureMap_true_false`,
-  `TauCeti.CombinatorialMap.IsLabelledTreeMap.dist_closureMap_eq_closureLabel`,
+  `TauCeti.CombinatorialMap.IsLabelledTreeMap.dist_closureMap_eq_closureLabel_sub_add_one`,
   `TauCeti.CombinatorialMap.IsLabelledTreeMap.dist_closureMap_le_label_add_sub`: the
   pointed-distance identity and the contour bound for labelled trees.
 * `TauCeti.CombinatorialMap.IsMobileMap.dist_closureMap_true_false`: the pointed-distance identity
@@ -179,6 +181,33 @@ theorem rootDist_closureMap_true_false (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ
   rw [closureLabel_true, closureLabel_false] at hlow
   exact (congrArg ((↑) : ℕ → ℕ∞) (by omega)).trans_le hlow
 
+/-- **The pointed-distance identity for all the darts.** Suppose that the unit-drop condition holds
+and that `ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active. Let `d₀` be an active corner of least
+label among the active corners of its face, so that the arc of `d₀` ends at the extra vertex of the
+face. Then a dart `p` of the closed map, departing or arriving end of the arc of a corner of this
+face, starts at distance exactly `closureLabel ℓ p - ℓ d₀ + 1` from the extra vertex. -/
+theorem rootDist_closureMap_eq_toNat_closureLabel_sub_add_one
+    (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ (T.σ d) = ℓ d) {p : A × Bool} {d₀ : A}
+    (hf : T.faceOf (p.1 : D) = T.faceOf d₀)
+    (hd₀ : ∀ x ∈ A, T.faceOf x = T.faceOf (d₀ : D) → ℓ d₀ ≤ ℓ x) :
+    (T.closureMap ℓ A h).rootDist p (d₀, false) = (closureLabel ℓ p - ℓ d₀ + 1).toNat := by
+  obtain ⟨d, _ | _⟩ := p
+  · cases hs : T.closureSucc ℓ A d with
+    | some j =>
+      rw [rootDist_congr _ (vertexOf_closureMap_false_of_closureSucc_eq_some h hs) rfl,
+        hT.rootDist_closureMap_true_false h hℓ ((faceOf_eq_of_closureSucc_eq_some hs).trans hf) hd₀,
+        closureLabel_false, label_eq_of_closureSucc_eq_some hs]
+    | none =>
+      -- The corners of the face without successor are those of least label, and their arcs all end
+      -- at the extra vertex.
+      have hnone {x : A} := hT.closureSucc_eq_none_iff_forall_le x.property
+        (T.facePerm.injective.mem_periodicPts x)
+      have hle := hnone.1 hs d₀ d₀.property hf.symm
+      rw [rootDist_congr _ ((vertexOf_closureMap_false_eq_iff_of_closureSucc_eq_none h hs
+        (hnone.2 hd₀)).2 hf) rfl, rootDist_self, closureLabel_false]
+      exact_mod_cast (by omega : 0 = (ℓ d - 1 - ℓ d₀ + 1).toNat)
+  · rw [hT.rootDist_closureMap_true_false h hℓ hf hd₀, closureLabel_true]
+
 omit [Finite D] in
 /-- For `m ≤ ℓ d`, the `(ℓ d - m + 1)`-st successor of an active corner `d` is the first active
 corner after `d` with label `m - 1`. -/
@@ -258,48 +287,30 @@ namespace IsLabelledTreeMap
 variable {r : D} (hT : T.IsLabelledTreeMap ℓ r) (h : Bijective (T.closureRotation ℓ univ))
 include hT
 
+/-- **Distances to the extra vertex from all the darts.** Close a labelled tree along all its
+corners, and let `d₀` be a corner of least label, so that its arc ends at the extra vertex `v*`.
+Then the dart `p` of the closed map starts at distance `closureLabel ℓ p - ℓ d₀ + 1` from `v*`. -/
+theorem dist_closureMap_eq_closureLabel_sub_add_one {d₀ : D} (hd₀ : ∀ d, ℓ d₀ ≤ ℓ d)
+    (p : ↥(univ : Set D) × Bool) :
+    ((T.closureMap ℓ univ h).graph.dist ((T.closureMap ℓ univ h).vertexOf p)
+      ((T.closureMap ℓ univ h).vertexOf (⟨d₀, mem_univ d₀⟩, false)) : ℤ) =
+        closureLabel ℓ p - ℓ d₀ + 1 := by
+  have hdrop := isUnitDrop_univ_of_abs_sub_le_one hT.apply_σ hT.abs_apply_α_sub_le_one
+  have hd := hdrop.rootDist_closureMap_eq_toNat_closureLabel_sub_add_one h
+    (fun x _ _ ↦ hT.apply_σ x) (p := p) (d₀ := ⟨d₀, mem_univ d₀⟩)
+    (faceOf_eq_of_faceCount_eq_one hT.isTree.faceCount_eq_one _ _) fun x _ _ ↦ hd₀ x
+  dsimp only at hd
+  rw [SimpleGraph.dist, ← rootDist_def, hd, ENat.toNat_natCast]
+  have := hd₀ p.1
+  obtain ⟨d, _ | _⟩ := p <;> simp at this ⊢ <;> omega
+
 /-- **The pointed-distance identity for labelled trees.** Close a labelled tree along all its
 corners, and let `d₀` be a corner of least label, so that its arc ends at the extra vertex `v*`.
 Then the vertex of a corner `d` is at distance `ℓ d - ℓ d₀ + 1` from `v*` in the closed map. -/
 theorem dist_closureMap_true_false {d₀ : D} (hd₀ : ∀ d, ℓ d₀ ≤ ℓ d) (d : D) :
     ((T.closureMap ℓ univ h).graph.dist ((T.closureMap ℓ univ h).vertexOf (⟨d, mem_univ d⟩, true))
       ((T.closureMap ℓ univ h).vertexOf (⟨d₀, mem_univ d₀⟩, false)) : ℤ) = ℓ d - ℓ d₀ + 1 := by
-  have hdrop := isUnitDrop_univ_of_abs_sub_le_one hT.apply_σ hT.abs_apply_α_sub_le_one
-  have hd := hdrop.rootDist_closureMap_true_false h (fun x _ _ ↦ hT.apply_σ x)
-    (d := ⟨d, mem_univ d⟩) (d₀ := ⟨d₀, mem_univ d₀⟩)
-    (faceOf_eq_of_faceCount_eq_one hT.isTree.faceCount_eq_one _ _) fun x _ _ ↦ hd₀ x
-  dsimp only at hd
-  rw [SimpleGraph.dist, ← rootDist_def, hd, ENat.toNat_natCast]
-  have := hd₀ d
-  omega
-
-/-- **Distances to the extra vertex from all the darts.** Close a labelled tree along all its
-corners, and let `d₀` be a corner of least label, so that its arc ends at the extra vertex `v*`.
-Then the dart `p` of the closed map starts at distance `closureLabel ℓ p - ℓ d₀ + 1` from `v*`. -/
-theorem dist_closureMap_eq_closureLabel {d₀ : D} (hd₀ : ∀ d, ℓ d₀ ≤ ℓ d)
-    (p : ↥(univ : Set D) × Bool) :
-    ((T.closureMap ℓ univ h).graph.dist ((T.closureMap ℓ univ h).vertexOf p)
-      ((T.closureMap ℓ univ h).vertexOf (⟨d₀, mem_univ d₀⟩, false)) : ℤ) =
-        closureLabel ℓ p - ℓ d₀ + 1 := by
-  obtain ⟨d, _ | _⟩ := p
-  · cases hs : T.closureSucc ℓ univ d with
-    | some j =>
-      rw [vertexOf_closureMap_false_of_closureSucc_eq_some h hs,
-        hT.dist_closureMap_true_false h hd₀, closureLabel_false, label_eq_of_closureSucc_eq_some hs]
-    | none =>
-      -- The corners without successor are those of least label, and their arcs end at one vertex.
-      have hface (x y : D) : T.faceOf x = T.faceOf y :=
-        faceOf_eq_of_faceCount_eq_one hT.isTree.faceCount_eq_one _ _
-      have hnone (x : D) : T.closureSucc ℓ univ x = none ↔ ∀ y, ℓ x ≤ ℓ y := by
-        rw [(isUnitDrop_univ_of_abs_sub_le_one hT.apply_σ
-          hT.abs_apply_α_sub_le_one).closureSucc_eq_none_iff_forall_le (mem_univ _)
-            (T.facePerm.injective.mem_periodicPts _)]
-        exact ⟨fun hx y ↦ hx y (mem_univ _) (hface _ _), fun hx y _ _ ↦ hx y⟩
-      rw [(vertexOf_closureMap_false_eq_iff_of_closureSucc_eq_none h (d' := ⟨d₀, mem_univ d₀⟩) hs
-        ((hnone d₀).2 hd₀)).2 (hface _ _), SimpleGraph.dist_self, closureLabel_false,
-        ((hnone d).1 hs d₀).antisymm (hd₀ d)]
-      simp
-  · rw [hT.dist_closureMap_true_false h hd₀, closureLabel_true]
+  rw [hT.dist_closureMap_eq_closureLabel_sub_add_one h hd₀, closureLabel_true]
 
 /-- **The contour bound for labelled trees.** Close a labelled tree along all its corners. Let `e`
 be a corner, `k` a number of steps along the contour, and `m` a lower bound for the labels of
