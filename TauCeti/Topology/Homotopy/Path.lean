@@ -397,19 +397,6 @@ theorem _root_.ContinuousMap.pathSymm_apply {Y : Type*} [TopologicalSpace Y] {x�
     (α : C(Y, Path x₀ x₁)) (y : Y) : α.pathSymm y = (α y).symm :=
   (rfl)
 
-/-- Reversing a continuous family of paths twice gives the original family. -/
-@[simp]
-theorem _root_.ContinuousMap.pathSymm_pathSymm {Y : Type*} [TopologicalSpace Y] {x₀ x₁ : X}
-    (α : C(Y, Path x₀ x₁)) : α.pathSymm.pathSymm = α := by
-  ext y
-  simp
-
-/-- Pointwise reversal preserves homotopy of continuous families of paths. -/
-theorem _root_.ContinuousMap.Homotopic.pathSymm {Y : Type*} [TopologicalSpace Y] {x₀ x₁ : X}
-    {α β : C(Y, Path x₀ x₁)} (h : α.Homotopic β) : α.pathSymm.Homotopic β.pathSymm := by
-  let r : C(Path x₀ x₁, Path x₁ x₀) := ⟨Path.symm, Path.continuous_symm⟩
-  convert (ContinuousMap.Homotopic.refl r).comp h using 1 <;> ext y <;> simp [r]
-
 /-- **A square with prescribed edges is a path homotopy.** A continuous map on `I × I` that
 restricts to `p` at `t = 0` and to `q` at `t = 1`, and is constant along each of the edges `s = 0`
 and `s = 1`, exhibits `p` and `q` as homotopic paths. -/
@@ -846,34 +833,6 @@ theorem evalAt_trans (F : Homotopy f₀ f₁) (G : Homotopy f₁ f₂) (x : X) :
     (F.trans G).evalAt x = (F.evalAt x).trans (G.evalAt x) := by
   ext t
   simp only [evalAt_apply, trans_apply, Path.trans_apply]
-
-/-- The paths traced by a homotopy vary continuously in the point and the time. -/
-theorem continuous_uncurry_evalAt (F : Homotopy f₀ f₁) : Continuous ↿F.evalAt :=
-  F.continuous.comp continuous_swap
-
-/-- Postcomposition maps each path traced by a homotopy. -/
-@[simp]
-theorem evalAt_refl_comp {Z : Type*} [TopologicalSpace Z] (F : Homotopy f₀ f₁)
-    (g : C(Y, Z)) (x : X) :
-    ((Homotopy.refl g).comp F).evalAt x = (F.evalAt x).map g.continuous := by
-  ext t
-  simp
-
-/-- Composing stationary homotopies gives the stationary homotopy of the composite. -/
-@[simp]
-theorem refl_comp_refl {Z : Type*} [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) :
-    (Homotopy.refl g).comp (.refl f) = .refl (g.comp f) := by
-  ext
-  simp
-
-/-- Postcomposition preserves concatenation of homotopies. -/
-theorem refl_comp_trans {Z : Type*} [TopologicalSpace Z] (F : Homotopy f₀ f₁)
-    (G : Homotopy f₁ f₂) (g : C(Y, Z)) :
-    (Homotopy.refl g).comp (F.trans G) =
-      ((Homotopy.refl g).comp F).trans ((Homotopy.refl g).comp G) := by
-  ext ⟨t, x⟩
-  rw [← evalAt_apply, ← evalAt_apply, evalAt_refl_comp, evalAt_trans, Path.map_trans,
-    evalAt_trans, evalAt_refl_comp, evalAt_refl_comp]
 
 /-- Evaluating the reversed pullback of a homotopy `F` along `g`, with its ends rewritten, at `z`
 and mapping it by `φ` traces the reverse of the evaluation of `F` at `g z` mapped by a map `ψ`

@@ -75,6 +75,7 @@ theorem Homotopic.transportAlong {l l' : Lift f k c₀} {H H' : c₀.Homotopy c�
 
 /-- Two classifier homotopies transport a fixed lift to the same class exactly when
 their images under `f` are homotopic relative to their ends. -/
+@[simp]
 theorem transportAlong_homotopic_transportAlong_iff (l : Lift f k c₀) (H G : c₀.Homotopy c₁) :
     (l.transportAlong H).Homotopic (l.transportAlong G) ↔
       ((Homotopy.refl f).comp H).Homotopic ((Homotopy.refl f).comp G) := by
@@ -118,8 +119,7 @@ theorem homotopic_transportAlong_transportAlong_symm (l : Lift f k c₀) (H : c�
     ((l.transportAlong H).transportAlong H.symm).Homotopic l := by
   refine (l.homotopic_transportAlong_trans H H.symm).symm.trans ?_
   refine ((Homotopic.refl l).transportAlong ?_).trans l.homotopic_transportAlong_refl
-  rw [Homotopy.homotopic_def]
-  exact (Homotopy.homotopic_def.mp (.trans_symm H)).comp_continuousMap f
+  exact (Homotopy.Homotopic.trans_symm H).refl_comp f
 
 /-- Transporting a lift along `H` and then back preserves its class. -/
 @[simp]

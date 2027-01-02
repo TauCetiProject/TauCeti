@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.Homotopic.Homotopy
 public import TauCeti.Topology.Homotopy.MappingPath.Fiber
+public import TauCeti.Topology.Homotopy.Tracks
 import TauCeti.Topology.Homotopy.Contractible
 
 /-!
