@@ -108,6 +108,15 @@ theorem characterCongr_characterEquiv_root (g : P.Equiv P') (i : ι) :
   rw [characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_apply,
     RootPairing.Hom.root_weightMap_apply]
 
+/-- For the map of weights of an equivalence of root data, `characterMap` is the isomorphism
+`characterCongr`. -/
+@[simp]
+theorem characterMap_weightMap_toHom (g : P.Equiv P') :
+    M.characterMap M' g.toHom.weightMap = M.characterCongr M' g := by
+  refine AddMonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
+  simp
+
 /-- The inverse isomorphism of character lattices is given by the inverse equivalence. -/
 @[simp]
 theorem characterCongr_symm (g : P.Equiv P') :
@@ -131,6 +140,19 @@ theorem characterCongr_trans (g : P.Equiv P') (g' : P'.Equiv P'') :
 theorem characterCongr_id : M.characterCongr M (RootPairing.Equiv.id P) = AddEquiv.refl _ :=
   ((M.eq_characterCongr_iff M).mpr fun x ↦ by simp).symm
 
+/-- The isomorphism of character lattices depends on the root models only through their
+identifications of the characters. The models can belong to tori over different base rings. -/
+theorem characterCongr_congr {S : Type u} [CommRing S] [ConnectedSpace (PrimeSpectrum S)]
+    {L L' : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S L] [Algebra.FiniteType S L']
+    [Module.Projective S (Bialgebra.CotangentSpace S L)]
+    [Module.Projective S (Bialgebra.CotangentSpace S L')]
+    {U : SplitMaximalTorus S L r} {U' : SplitMaximalTorus S L' r} {C : HopfIdeal S L}
+    {C' : HopfIdeal S L'} {N : U.RootModel C b} {N' : U'.RootModel C' b'}
+    {M : T.RootModel B b} {M' : T'.RootModel B' b'}
+    (h : N.characterEquiv = M.characterEquiv) (h' : N'.characterEquiv = M'.characterEquiv)
+    (g : P.Equiv P') : N.characterCongr N' g = M.characterCongr M' g := by
+  rw [characterCongr, characterCongr, h, h']
+
 /-- The isomorphism from a model to its transport along `g` is the identity of the character
 lattice. -/
 @[simp]
@@ -140,12 +162,11 @@ theorem characterCongr_map (g : P.Equiv P') (h : b.map g = b') :
     rw [map_characterEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
       AddEquiv.refl_apply]).symm
 
-/-- The homomorphism of tori given by an equivalence of root data on weights is the isomorphism
-given by `characterCongr`. -/
-theorem torusHom_weightEquiv (g : P.Equiv P') :
-    M.torusHom M' g.weightEquiv.toLinearMap =
-      (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom := by
-  rw [torusHom_linearEquiv, characterCongr]
+/-- The homomorphism of tori given by the map of weights of an equivalence of root data is the
+isomorphism given by `characterCongr`. -/
+theorem torusHom_weightMap_toHom (g : P.Equiv P') : M.torusHom M' g.toHom.weightMap =
+    (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom := by
+  rw [← RootPairing.Equiv.coe_weightEquiv, torusHom_linearEquiv, characterCongr]
 
 /-- In split coordinates, the point of a homomorphism `t` on the weights of `P'` restricts along
 `characterCongr` to the point of the composite of `t` with `g`. -/
@@ -155,7 +176,7 @@ theorem torusPointsMulEquiv_apply_characterCoordinateRingIso {R : Type*} [CommSe
     (M'.torusPointsMulEquiv t).ofConv
         ((SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom.hom f) =
       (M.torusPointsMulEquiv (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative)).ofConv f := by
-  rw [← torusHom_weightEquiv]
+  rw [characterCongr, ← torusHom_linearEquiv]
   exact M.torusPointsMulEquiv_apply_hom_torusHom M' g.weightEquiv.toLinearMap t f
 
 end CharacterCongr
@@ -221,14 +242,20 @@ theorem IsPinnedIso.hom_comp_coordinateMap (h : M.IsPinnedIso M' g e) :
         (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom :=
   Pinning.hom_comp_coordinateMap_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)
 
+/-- A pinned isomorphism over `g` restricts to the homomorphism of tori given by the morphism of
+root data underlying `g`. -/
+theorem IsPinnedIso.hom_comp_coordinateMap_torusHom (h : M.IsPinnedIso M' g e) :
+    e.hom ≫ p'.torus.coordinateMap =
+      p.torus.coordinateMap ≫ M.torusHom M' g.toHom.weightMap := by
+  rw [h.hom_comp_coordinateMap, torusHom_weightMap_toHom]
+
 /-- **A pinned automorphism over `δ` acts on the characters of the torus through `δ`.** -/
 theorem IsPinnedIso.coordinateMap_comp_hom {δ : P.Aut} {e : H ≅ H} (h : M.IsPinnedIso M δ e) :
     p.torus.coordinateMap.hom.comp e.hom.hom =
       (MonoidAlgebra.mapDomainBialgHom k (M.characterAut δ).toMonoidHom).comp
         p.torus.coordinateMap.hom := by
-  have h' := congrArg _root_.CommHopfAlgCat.Hom.hom h.hom_comp_coordinateMap
-  rw [← torusHom_weightEquiv, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
-    hom_torusHom] at h'
+  have h' := congrArg _root_.CommHopfAlgCat.Hom.hom h.hom_comp_coordinateMap_torusHom
+  rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, hom_torusHom] at h'
   refine h'.trans (congrArg (fun f ↦ (MonoidAlgebra.mapDomainBialgHom k f).comp _) ?_)
   ext x
   simp [RootPairing.Equiv.weightMap_apply_eq_smul]
@@ -240,7 +267,7 @@ theorem IsPinnedIso.mapDomain_torusPoints (h : M.IsPinnedIso M' g e) {R : Type*}
     BialgHom.mapDomain e.hom.hom (M'.torusPoints t) =
       M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative) :=
   M.mapDomain_torusPoints M' (p := g.weightEquiv.toLinearMap)
-    (by rw [h.hom_comp_coordinateMap, torusHom_weightEquiv]) t
+    (by rw [h.hom_comp_coordinateMap, torusHom_linearEquiv, characterCongr]) t
 
 /-- A pinned isomorphism preserves the Borel subgroups. -/
 theorem IsPinnedIso.hom_mem_borel_iff (h : M.IsPinnedIso M' g e) (f : H) :

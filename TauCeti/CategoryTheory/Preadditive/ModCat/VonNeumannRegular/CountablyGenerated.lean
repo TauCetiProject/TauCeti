@@ -79,9 +79,7 @@ theorem projective_toModCat_iSup_spanSingleton [EssentiallySmall.{v} C]
   let g : (∐ fun k ↦ (yoneda C).obj (Y (e.symm k))) ⟶ P :=
     Sigma.desc fun k ↦ yonedaHomEquiv.symm (x (e.symm k))
   have hg : range g = ⨆ k, spanSingleton (x k) := by
-    rw [range_sigma, ← e.symm.iSup_comp]
-    refine iSup_congr fun k ↦ ?_
-    rw [Sigma.ι_comp_desc, range_yoneda, AddEquiv.apply_symm_apply]
+    rw [range_sigmaDesc_yonedaHomEquiv_symm, ← e.symm.iSup_comp]
   exact hg ▸ projective_toModCat_range g
 
 end TauCeti.ModCat.Submodule

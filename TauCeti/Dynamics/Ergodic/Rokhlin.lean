@@ -34,18 +34,19 @@ combines two results.
   a finite measure this gives complete sections of arbitrarily small measure
   (`MeasureTheory.MeasurePreserving.exists_small_completeSection`).
 
-For an ergodic system almost every point visits every set of positive measure in backward time,
-which gives towers from any set of small positive measure without assumptions on `X`
-(`Ergodic.exists_rokhlinTower`).
+For an ergodic system with a finite measure and a measurable set of positive measure, almost every
+point visits the set in backward time, which gives towers from any set of small positive measure
+without assumptions on `X` (`Ergodic.exists_rokhlinTower`).
 
 ## Implementation notes
 
 The base of the tower over `A` is cut out of the Kakutani tower over `A`. A point `x` that has
 visited `A` in backward time has a *level*, the number `k` of steps since its last visit, so that
 `x ∈ disjointed (fun j ↦ T.symm^[j] ⁻¹' A) k`. The base consists of the points whose level is a
-multiple of `n` and which do not visit `A` at the times `1, …, n - 1`. Then `T^[i] '' B` consists
-of points whose level is `i` modulo `n`, so these sets are disjoint for `i < n`, and every point
-that does not visit `A` at the times `1, …, n - 1` lies in one of them.
+multiple of `n` and which do not visit `A` at the times `1, …, n - 1`. Then every point of
+`T^[i] '' B`, `i < n`, has level `i` modulo `n`, so these sets are disjoint. For `n ≥ 1`, every
+point that has visited `A` in backward time and does not visit `A` at the times `1, …, n - 1` lies
+in one of them.
 
 The small complete section is built without measure theory, following the marker lemma of
 Kechris and Miller. A countable separating family of
@@ -130,8 +131,8 @@ private theorem measurableSet_rokhlinBase (hA : MeasurableSet A) (n : ℕ) :
       .disjointed (fun j ↦ T.symm.measurable.iterate j hA) _).diff <|
     .biUnion (Finset.Ioo 0 n).countable_toSet fun i _ ↦ T.measurable.iterate i hA
 
-/-- The `i`-th level `T^[i] '' rokhlinBase T A n` of the tower, `i < n`, consists of points whose
-last backward visit to `A` happened `i` steps ago modulo `n`. -/
+/-- Every point of the `i`-th level `T^[i] '' rokhlinBase T A n` of the tower, `i < n`, had its last
+backward visit to `A` a number of steps ago that is `i` modulo `n`. -/
 private theorem image_rokhlinBase_subset {n i : ℕ} (hi : i < n) :
     T^[i] '' rokhlinBase T A n ⊆
       ⋃ q : ℕ, disjointed (fun j ↦ T.symm^[j] ⁻¹' A) (q * n + i) := by

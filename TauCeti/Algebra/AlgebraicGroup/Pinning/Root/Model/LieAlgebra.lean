@@ -301,7 +301,7 @@ theorem IsPinnedIso.dualCotangentMap_torusVector (h : M.IsPinnedIso M' g e) (v :
     Derivation.dualCotangentMap e.hom.hom (M'.torusVector v) =
       M.torusVector (v ∘ₗ g.weightEquiv.toLinearMap) :=
   M'.dualCotangentMap_torusVector M
-    (by rw [h.hom_comp_coordinateMap, torusHom_weightEquiv]) v
+    (by rw [RootPairing.Equiv.coe_weightEquiv, h.hom_comp_coordinateMap_torusHom]) v
 
 end CommRing
 
