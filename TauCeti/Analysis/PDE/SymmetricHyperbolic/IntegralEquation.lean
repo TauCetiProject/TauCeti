@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Calculus.FDeriv.PartialDerivatives
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Slab
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.Instances.Matrix
@@ -70,13 +71,9 @@ theorem LinearSystem.isClassicalSolution_of_eq_add_integral {S : LinearSystem n 
   have hd : DifferentiableAt ℝ (uncurry u) (t, x) :=
     (hC1.differentiableOn one_ne_zero (t, x) ⟨Ioo_subset_Icc_self ht, mem_univ _⟩).differentiableAt
       (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) univ_mem)
-  have hdx : DifferentiableAt ℝ (u t) x :=
-    hd.comp (f := fun y ↦ (t, y)) x ((differentiableAt_const _).prodMk differentiableAt_id)
-  have hfd (i : Fin n) : fderiv ℝ (u t) x (EuclideanSpace.single i 1) = w i t x := by
-    have hl : HasLineDerivAt ℝ (u t) (w i t x) x (EuclideanSpace.single i 1) := by
-      unfold HasLineDerivAt
-      exact hder t (Ioo_subset_Icc_self ht) x i
-    rw [← DifferentiableAt.lineDeriv_eq_fderiv hdx, hl.lineDeriv]
+  have hdx : DifferentiableAt ℝ (u t) x := hd.hasFDerivAt_slice_snd.differentiableAt
+  have hfd (i : Fin n) : fderiv ℝ (u t) x (EuclideanSpace.single i 1) = w i t x :=
+    (hasDerivAt_single_of_differentiableAt hdx i).unique (hder t (Ioo_subset_Icc_self ht) x i)
   rw [LinearSystem.apply_def, hA0 t ht x, one_mulVec, hdt.deriv]
   simp only [hfd, hG]
   abel
