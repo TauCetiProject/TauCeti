@@ -7,10 +7,12 @@ module
 
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Jordan.Peirce
+public import TauCeti.Algebra.Jordan.Quadratic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.Algebra.CharP.Invertible
 import TauCeti.Algebra.Group.Action.Basic
-import TauCeti.Algebra.Jordan.Spectral
+import TauCeti.Algebra.Jordan.FundamentalFormula
+import TauCeti.Algebra.Jordan.Spectral.Basic
 
 /-!
 # Primitive idempotents and their Peirce spaces
@@ -31,6 +33,11 @@ idempotents. By the spectral theorem every one of its elements is then a multipl
 Together, `TauCeti.Jordan.isPrimitiveIdempotent_iff_peirceSpace_one_eq_span` characterizes the
 primitive idempotents of such an algebra as the nonzero elements `c` with `J_1(c) = K c`. The
 ambient algebra need not have a unit.
+
+Hence two primitive idempotents `p` and `q` compress each other to multiples of themselves. The
+fundamental formula shows that the two multiples are the same: `P(p) q = t • p` and
+`P(q) p = t • q` for one scalar `t`, where `P` is the quadratic representation
+(`TauCeti.IsPrimitiveIdempotent.exists_quadratic_apply_eq_smul`).
 
 ## References
 
@@ -85,6 +92,40 @@ theorem IsPrimitiveIdempotent.peirceSpace_one_eq_span (K : Type*) [Field K] [IsR
       simpa only [NonUnitalSubalgebra.coe_smul, coe_one_peirceOneSubalgebra] using
         congrArg Subtype.val ht⟩
   · simpa only [mem_peirceSpace, one_smul] using hci.eq
+
+/-- Two primitive idempotents `p` and `q` compress each other to the same multiple:
+`P(p) q = t • p` and `P(q) p = t • q` for a single scalar `t`. -/
+theorem IsPrimitiveIdempotent.exists_quadratic_apply_eq_smul (K : Type*) [Field K]
+    [IsRealClosed K] {J : Type*} [NonUnitalNonAssocCommRing J] [Module K J] [SMulCommClass K J J]
+    [IsCommJordan J] [Module.Finite K J] [IsFormallyReal J] {p q : J}
+    (hp : IsPrimitiveIdempotent p) (hq : IsPrimitiveIdempotent q) :
+    ∃ t : K, quadratic K p q = t • p ∧ quadratic K q p = t • q := by
+  have := IsScalarTower.of_commMagma K J
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  have coord {x : J} (hx : IsPrimitiveIdempotent x) (y : J) : ∃ t : K, quadratic K x y = t • x := by
+    have h := peirceOne_mem_peirceSpace (R := K) hx.isIdempotentElem.eq y
+    rw [hx.peirceSpace_one_eq_span K, Submodule.mem_span_singleton] at h
+    obtain ⟨t, ht⟩ := h
+    exact ⟨t, by rw [ht, quadratic_apply, hx.isIdempotentElem.eq, peirceOne_apply]⟩
+  -- The fundamental formula for `P(P(x) y)`, evaluated at `x`.
+  have key {x y : J} (hx : IsPrimitiveIdempotent x) {a b : K} (ha : quadratic K x y = a • x)
+      (hb : quadratic K y x = b • y) : a * a = b * a := by
+    have hx' : quadratic K x x = x := by
+      rw [quadratic_apply, hx.isIdempotentElem.eq, hx.isIdempotentElem.eq, two_smul,
+        add_sub_cancel_left]
+    have h := LinearMap.congr_fun (fundamentalFormula K (isSMulRegular_two K J) x y) x
+    rw [ha, quadratic_smul, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      hx', hb, map_smul, ha, smul_smul, sq] at h
+    exact smul_left_injective K hx.ne_zero h
+  obtain ⟨a, ha⟩ := coord hp q
+  obtain ⟨b, hb⟩ := coord hq p
+  obtain rfl : a = b := by
+    by_cases h : a = 0
+    · have h' := key hq hb ha
+      rw [h, zero_mul, mul_self_eq_zero] at h'
+      exact h.trans h'.symm
+    · exact mul_right_cancel₀ h (key hp ha hb)
+  exact ⟨a, ha, hb⟩
 
 namespace Jordan
 

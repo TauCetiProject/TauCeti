@@ -47,6 +47,12 @@ derivative and at distance linear in its value at `x`
 
 For a map approximating the identity, every constant `c < 1` satisfies the smallness condition of
 the inverse function theorem (`TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm`).
+So a map approximating the identity with a constant `c < 1` on an open set is a local homeomorphism
+there, with `(1 - c)⁻¹`-Lipschitz inverse
+(`ApproximatesLinearOn.exists_openPartialHomeomorph_norm_symm_sub_le`). A map approximating a
+homothety `z • id` with a constant `c ‖z‖`, `c < 1`, maps a closed ball of radius `r` onto a set
+containing the closed ball of radius `(1 - c) ‖z‖ r` about the image of its centre
+(`ApproximatesLinearOn.surjOn_closedBall_of_smul_id`).
 
 Maps approximating a linear equivalence `L` on one ball with one constant below `‖L⁻¹‖⁻¹` have
 targets containing one common ball around any point near their values at the centre
@@ -348,6 +354,51 @@ theorem subsingleton_or_lt_inv_nnNorm_refl_symm {𝕜 E : Type*}
       ContinuousLinearMap.nnNorm_id, inv_one]
 
 end TauCeti
+
+namespace ApproximatesLinearOn
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [CompleteSpace E] {f : E → E} {s : Set E} {c : ℝ≥0}
+
+/-- **Perturbations of the identity are local homeomorphisms.** A map `f` which approximates the
+identity with a constant `c < 1` on an open set `s` is a local homeomorphism with source `s`, whose
+inverse is `(1 - c)⁻¹`-Lipschitz. -/
+theorem exists_openPartialHomeomorph_norm_symm_sub_le
+    (hf : ApproximatesLinearOn f (ContinuousLinearMap.id 𝕜 E) s c) (hc : c < 1) (hs : IsOpen s) :
+    ∃ H : OpenPartialHomeomorph E E, ⇑H = f ∧ H.source = s ∧
+      ∀ x ∈ H.target, ∀ y ∈ H.target, ‖H.symm x - H.symm y‖ ≤ (1 - (c : ℝ))⁻¹ * ‖x - y‖ := by
+  have hf' : ApproximatesLinearOn f (ContinuousLinearEquiv.refl 𝕜 E : E →L[𝕜] E) s c := by
+    rwa [ContinuousLinearEquiv.coe_refl]
+  set H := hf'.toOpenPartialHomeomorph f s (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm hc) hs
+  have hH : ⇑H = f := hf'.toOpenPartialHomeomorph_coe ..
+  have hHs : H.source = s := hf'.toOpenPartialHomeomorph_source ..
+  refine ⟨H, hH, hHs, fun x hx y hy ↦ ?_⟩
+  have h₁ := hf _ (hHs ▸ H.map_target hx) _ (hHs ▸ H.map_target hy)
+  rw [← hH, H.right_inv hx, H.right_inv hy, ContinuousLinearMap.id_apply] at h₁
+  have hc' : (0 : ℝ) < 1 - c := sub_pos.2 (mod_cast hc)
+  rw [le_inv_mul_iff₀ hc']
+  linarith [norm_le_norm_add_norm_sub (x - y) (H.symm x - H.symm y)]
+
+/-- **Perturbations of homotheties are onto balls.** If `f` approximates the homothety `z • id`
+with constant `c ‖z‖` on the closed ball `B(b, r)`, then the image of this ball under `f` contains
+the closed ball `B(f b, (1 - c) ‖z‖ r)`. -/
+theorem surjOn_closedBall_of_smul_id {z : 𝕜} {b : E} {r : ℝ} (hr : 0 ≤ r)
+    (hf : ApproximatesLinearOn f (z • ContinuousLinearMap.id 𝕜 E) (Metric.closedBall b r)
+      (c * ‖z‖₊)) :
+    SurjOn f (Metric.closedBall b r) (Metric.closedBall (f b) ((1 - c) * ‖z‖ * r)) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · intro y hy
+    rw [norm_zero, mul_zero, zero_mul, Metric.closedBall_zero, mem_singleton_iff] at hy
+    exact ⟨b, Metric.mem_closedBall_self hr, hy.symm⟩
+  have h := hf.surjOn_closedBall_of_nonlinearRightInverse
+    ⟨fun y ↦ z⁻¹ • y, ‖z‖₊⁻¹, fun y ↦ by simp [norm_smul],
+      fun y ↦ by simp [smul_smul, inv_mul_cancel₀ hz]⟩ hr subset_rfl
+  convert h using 2
+  push_cast
+  rw [inv_inv]
+  ring
+
+end ApproximatesLinearOn
 
 /-- **A map with a derivative within a convex set close to a linear map admitting a continuous
 linear left inverse is injective there.**

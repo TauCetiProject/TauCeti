@@ -27,7 +27,9 @@ the change of the degree (on the fibres), see `IsElementaryOfSign.fiberDegree_eq
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryOfSign_neg_symm_iff`: passing to the
   inverse changes the sign;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.IsElementaryOfSign.pullbackOpenHom`: stability
-  under base change.
+  under base change;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.IsElementaryOfSign.tensorOpenIso`: stability
+  under tensor products with line bundles.
 
 ## References
 
@@ -98,6 +100,16 @@ theorem IsElementaryOfSign.restrictOpenHom (he : IsElementaryOfSign γ μ e) (h 
     have := he.restrictOpenHom h
     rwa [← IsIso.Iso.inv_hom e, restrictOpenHom_inv, ← IsIso.inv_eq_inv.mpr w,
       IsIso.Iso.inv_hom] at this
+
+/-- The tensor product with a line bundle of an elementary modification of sign `μ` has sign `μ`. -/
+protected theorem IsElementaryOfSign.tensorOpenIso (he : IsElementaryOfSign γ μ e)
+    (L : InvertibleSheaf Z) :
+    IsElementaryOfSign γ μ (tensorOpenIso ((InvertibleSheaf.toFiniteLocallyFree Z).obj L) e) := by
+  obtain rfl | rfl := Int.units_eq_one_or μ
+  · rw [isElementaryOfSign_one_iff] at he ⊢
+    exact tensorOpenIso_hom _ e ▸ he.tensorOpenHom L
+  · rw [isElementaryOfSign_neg_one_iff] at he ⊢
+    exact tensorOpenIso_inv _ e ▸ he.tensorOpenHom L
 
 /-- **Base change of elementary modifications of either sign.** Let `γ : Y ⟶ Z` be an affine
 morphism and `π : Z ⟶ S` a morphism such that `Y` is flat over `S`, for instance a section of a

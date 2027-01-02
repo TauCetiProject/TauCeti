@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Dimension
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag.Basic
+import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Extensions
 
 /-!
 # Good filtration dimension
@@ -17,7 +18,8 @@ The good filtration dimension measures the length of a shortest coresolution
 by modules with finite proper costandard flags. It is the resolution dimension
 of the opposite module relative to the opposite flag class. Its definition and
 basic properties need only a relation `<` on labels and the family of maps
-used to define the proper costandards.
+used to define the proper costandards. When all proper costandards have finite
+length, so does every module of finite good filtration dimension.
 
 ## References
 
@@ -86,6 +88,22 @@ theorem goodFiltrationDimension_eq_top_iff :
       ¬ ((ExactStructure.abelian _).hasFiniteFlag
         (properCostandardObjects ι Set.univ)).op.hasFiniteResolution (op M) := by
   rw [goodFiltrationDimension_def, ObjectProperty.resolutionDimension_eq_top_iff]
+
+/-- If the proper costandards have finite length, so does every module of finite
+good filtration dimension. It embeds in the first term of a finite coresolution. -/
+theorem isFiniteLength_of_goodFiltrationDimension_lt_top
+    (hfin : ∀ i, IsFiniteLength R (properCostandard ι i))
+    (hM : goodFiltrationDimension ι M < ⊤) : IsFiniteLength R M := by
+  have hflag : (ExactStructure.abelian _).hasFiniteFlag
+      (properCostandardObjects ι Set.univ) ≤ ModuleCat.isFiniteLength R := by
+    apply ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions
+    rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+    exact fun i ↦ (ModuleCat.isFiniteLength_iff _).mpr (hfin i)
+  have h := ObjectProperty.hasFiniteResolution.monotone (ObjectProperty.op_monotone hflag)
+  rw [ObjectProperty.hasFiniteResolution.eq_of_isClosedUnderQuotients
+    (P := (ModuleCat.isFiniteLength R).op)] at h
+  rw [lt_top_iff_ne_top, ne_eq, goodFiltrationDimension_eq_top_iff, not_not] at hM
+  simpa using h (op M) hM
 
 /-- Good filtration dimension is invariant under isomorphism of the module. -/
 theorem goodFiltrationDimension_eq_of_iso (e : M ≅ N) :
