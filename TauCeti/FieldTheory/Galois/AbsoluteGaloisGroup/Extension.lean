@@ -58,6 +58,7 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv`: along the embedding
   `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` of `TauCeti.absoluteGaloisGroupMap` is the
   isomorphism onto `σ.fieldRange.fixingSubgroup` followed by the inclusion.
+  `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv_injective`: it is injective.
 * `AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup`: along every embedding `τ : Kˢ → Lˢ`
   with `τ ∘ σ` the inclusion of `L`, the image of `G_L → G_K` is `σ.fieldRange.fixingSubgroup`.
 * `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`: if a ring
@@ -422,6 +423,14 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
       (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
         (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
+
+/-- Along `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` is injective. -/
+theorem absoluteGaloisGroupMap_separableClosureAlgEquiv_injective :
+    Function.Injective (absoluteGaloisGroupMap
+      (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L)) :=
+  AlgHom.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top _ <|
+    top_unique fun x _ ↦ IntermediateField.subset_adjoin L _ <|
+      (separableClosureAlgEquiv K L σ).surjective x
 
 variable {K L} in
 /-- **The image of `G_L` in `G_K` is the fixing subgroup of `L`**: if the embedding `σ : L → Kˢ`

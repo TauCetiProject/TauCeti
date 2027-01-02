@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestrict
 public import TauCeti.RingTheory.MilnorK.Transfer.Norm
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
+import TauCeti.RepresentationTheory.Homological.ContCohomology.ClosedSubgroup
+import TauCeti.RepresentationTheory.Homological.ContCohomology.ContinuousMulEquiv
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.ProjectionFormula
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
@@ -71,6 +73,10 @@ Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Propos
   transported to `Gal(Kˢ/σ(L))`, is restriction.
 * `TauCeti.kummerTensorCor_kummerTensorBaseChange`: change of field followed by corestriction is
   multiplication by `[L : K]`.
+* `TauCeti.kummerTensorBaseChange_eq_zero_iff_res_eq_zero`: a class dies over `L` if and only if its
+  restriction to `Gal(Kˢ/σ(L))` is zero.
+* `TauCeti.exists_kummerTensorBaseChange_eq_zero`: every class of positive degree dies over a finite
+  subextension of `Kˢ / K`.
 * `TauCeti.kummerTensorBaseChange_injective`: change of field
   `H^q(G_K, μₙ^{⊗h}) → H^q(G_L, μₙ^{⊗h})` is injective for `h ≥ 1` when `L/K` is
   separable and `[L : K]` is prime to `n`.
@@ -280,6 +286,45 @@ theorem resMap_kummerTensorBaseChange (h q : ℕ)
       (H := AbsoluteGaloisGroup L) (J := AbsoluteGaloisGroup K)
       (kummerCoeffMapSymm K n L σ) (kummerCoeffBaseChange n τ)) t).symm.trans ?_
     rw [hcoeff, DiagonalTensorPower.map_id, AddMonoidHom.id_apply]
+
+/-- **A class dies over `L` if and only if its restriction to `Gal(Kˢ/σ(L))` is zero**, for
+`x ∈ H^q(G_K, μₙ^{⊗h})` and an arbitrary algebraic separable extension `L/K`, embedded by `σ`. -/
+theorem kummerTensorBaseChange_eq_zero_iff_res_eq_zero {h q : ℕ}
+    {x : continuousCohomology.{0, u, u} q (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))} :
+    kummerTensorBaseChange K L n h q x = 0 ↔
+      ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ q x =
+        0 := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+  · rw [← resMap_kummerTensorBaseChange, hx]
+    exact map_zero _
+  rw [kummerTensorBaseChange_eq_resMap n h q (separableClosureAlgEquiv K L σ),
+    DiagonalTensorPower.resMap_def]
+  refine ContinuousCohomology.resMap_hom_eq_zero _ _ q
+    ((ContinuousCohomology.resMap_eq_zero_iff_res_range_eq_zero
+      (absoluteGaloisGroupMap_separableClosureAlgEquiv_injective K L σ)).2 ?_)
+  rw [AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup _ (σ := σ) fun x ↦
+    (separableClosureAlgEquiv_apply K L σ _).trans
+      (separableClosureRingEquiv_symm_apply_eq_algebraMap K L σ x)]
+  exact hx
+
+omit L [Field L] [Algebra K L] σ in
+/-- **Classes of positive degree are split by finite separable extensions**: every class of
+`H^{q+1}(G_K, μₙ^{⊗h})` dies over some finite subextension of `Kˢ / K`. -/
+theorem exists_kummerTensorBaseChange_eq_zero {h q : ℕ}
+    (x : continuousCohomology.{0, u, u} (q + 1) (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))) :
+    ∃ L : IntermediateField K (SeparableClosure K), FiniteDimensional K L ∧
+      kummerTensorBaseChange K L n h (q + 1) x = 0 := by
+  obtain ⟨V, hV⟩ := ContinuousCohomology.exists_openSubgroup_res_eq_zero
+    (ofDiscreteModule_isSmoothDiscrete ℤ (AbsoluteGaloisGroup K) _) x
+  let L := IntermediateField.fixedField V.toSubgroup
+  have hL : L.fixingSubgroup = V.toSubgroup :=
+    (toSubgroup_eq_fixingSubgroup_of_fixedField_eq (U := V) rfl).symm
+  refine ⟨L, finiteDimensional_fixedField_toSubgroup V, ?_⟩
+  rw [kummerTensorBaseChange_eq_zero_iff_res_eq_zero K n L L.val, IntermediateField.fieldRange_val,
+    hL]
+  exact hV
 
 /-- **Transport of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`, the cup
 product `(a₁) ⌣ ⋯ ⌣ (a_h)` over `L` of the images in `L`, transported to `Gal(Kˢ/σ(L))`, is the
