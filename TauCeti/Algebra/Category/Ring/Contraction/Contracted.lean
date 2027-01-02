@@ -189,6 +189,8 @@ attribute [reassoc (attr := simp)] sec_contractionπ
 
 variable {F G : RingCat.{u} ⥤ A}
 
+-- The formulas for `sec` of the constructions below are not `simp` lemmas, because they would
+-- prevent `simp` from using `sec_contractionπ`.
 /-- At each ring, the map `sec` is a section of the projection. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
 theorem sec_app_contractionπ_app (d : ContractionData F) (R : RingCat.{u}) :
@@ -202,7 +204,6 @@ def ofIsZero (hF : F.IsLaurentAcyclic) (h : IsZero ((contraction A).obj F)) :
   sec := 0
   sec_contractionπ := h.eq_of_src _ _
 
-@[simp]
 theorem ofIsZero_sec (hF : F.IsLaurentAcyclic) (h : IsZero ((contraction A).obj F)) :
     (ofIsZero hF h).sec = 0 :=
   (rfl)
@@ -215,7 +216,6 @@ def ofRetract (d : ContractionData F) (h : Retract G F) : ContractionData G wher
     rw [Category.assoc, Category.assoc, ← contractionπ_naturality, d.sec_contractionπ_assoc,
       ← Functor.map_comp, h.retract, CategoryTheory.Functor.map_id]
 
-@[simp]
 theorem ofRetract_sec (d : ContractionData F) (h : Retract G F) : (d.ofRetract h).sec =
     (contraction A).map h.i ≫ d.sec ≫ Functor.whiskerLeft laurentPolynomialFunctor h.r :=
   (rfl)
@@ -230,7 +230,6 @@ def biprod (d : ContractionData F) (e : ContractionData G) : ContractionData (F 
       sec_contractionπ_assoc, ← Functor.map_comp, ← Functor.map_add, biprod.total,
       CategoryTheory.Functor.map_id]
 
-@[simp]
 theorem biprod_sec (d : ContractionData F) (e : ContractionData G) : (d.biprod e).sec =
     (contraction A).map biprod.fst ≫ d.sec ≫
         Functor.whiskerLeft laurentPolynomialFunctor biprod.inl +
@@ -250,7 +249,6 @@ def addMonoidAlgebraFunctorComp (d : ContractionData F) (M : Type) [AddMonoid M]
       ← Functor.whiskerLeft_comp_assoc, d.sec_contractionπ, Functor.whiskerLeft_id',
       Category.id_comp, Iso.hom_inv_id]
 
-@[simp]
 theorem addMonoidAlgebraFunctorComp_sec (d : ContractionData F) (M : Type) [AddMonoid M] :
     (d.addMonoidAlgebraFunctorComp M).sec = (contractionAddMonoidAlgebraIso F M).hom ≫
       Functor.whiskerLeft (addMonoidAlgebraFunctor M) d.sec ≫ (F.addMonoidAlgebraComm ℤ M).inv :=
@@ -260,7 +258,6 @@ theorem addMonoidAlgebraFunctorComp_sec (d : ContractionData F) (M : Type) [AddM
 def nilPart (d : ContractionData F) : ContractionData ((nilPart A).obj F) :=
   (d.addMonoidAlgebraFunctorComp ℕ).ofRetract ⟨nilPartι F, nilPartπ F, nilPartι_nilPartπ F⟩
 
-@[simp]
 theorem nilPart_sec (d : ContractionData F) : d.nilPart.sec =
     (TauCeti.contraction A).map (nilPartι F) ≫ (d.addMonoidAlgebraFunctorComp ℕ).sec ≫
       Functor.whiskerLeft laurentPolynomialFunctor (nilPartπ F) :=
@@ -270,7 +267,6 @@ theorem nilPart_sec (d : ContractionData F) : d.nilPart.sec =
 def contraction (d : ContractionData F) : ContractionData ((contraction A).obj F) :=
   (d.addMonoidAlgebraFunctorComp ℤ).ofRetract ⟨d.sec, contractionπ F, d.sec_contractionπ⟩
 
-@[simp]
 theorem contraction_sec (d : ContractionData F) : d.contraction.sec =
     (TauCeti.contraction A).map d.sec ≫ (d.addMonoidAlgebraFunctorComp ℤ).sec ≫
       Functor.whiskerLeft laurentPolynomialFunctor (contractionπ F) :=

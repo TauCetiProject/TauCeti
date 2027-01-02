@@ -254,8 +254,8 @@ theorem contractionAddMonoidAlgebraIso_hom_polynomialConstantCoeff :
     F.addMonoidAlgebraComm_hom_polynomialConstantCoeff_assoc,
     contractionπ_naturality]
 
-/-- The inverse exchange of variables for the contraction turns the map induced by evaluation at zero
-`F(R[X]) → F(R)` into evaluation at zero for `LF`. -/
+/-- The inverse exchange of variables for the contraction turns the map induced by evaluation at
+zero `F(R[X]) → F(R)` into evaluation at zero for `LF`. -/
 @[reassoc (attr := simp)]
 theorem contractionAddMonoidAlgebraIso_inv_map_polynomialConstantCoeff :
     (contractionAddMonoidAlgebraIso F ℕ).inv ≫ (contraction A).map F.polynomialConstantCoeff =

@@ -142,12 +142,16 @@ theorem commSq_toPolynomial_app (R : RingCat.{u}) : CommSq (F.toPolynomial.app R
 
 variable {F}
 
+/-- The map `F(R) → F(R[X])` is natural in `F`. At one ring, this is the naturality of `α`, by
+`toPolynomial_app`. -/
 @[reassoc (attr := simp)]
 theorem toPolynomial_naturality :
     F.toPolynomial ≫ whiskerLeft polynomialFunctor α = α ≫ G.toPolynomial := by
   ext R
   simp [toPolynomial_app]
 
+/-- Evaluation at zero `F(R[X]) → F(R)` is natural in `F`. At one ring, this is the naturality of
+`α`, by `polynomialConstantCoeff_app`. -/
 @[reassoc (attr := simp)]
 theorem polynomialConstantCoeff_naturality :
     whiskerLeft polynomialFunctor α ≫ G.polynomialConstantCoeff =
@@ -630,8 +634,8 @@ theorem contractionπ_app_eq_zero_iff (x : F.obj (laurentPolynomialFunctor.obj R
   · rintro ⟨a, b, rfl⟩
     simp
 
-/-- `LF(R)` is zero exactly when every element of `F(R[T;T⁻¹])` is a difference of elements that come
-from `F(R[X])` under the two charts. -/
+/-- `LF(R)` is zero exactly when every element of `F(R[T;T⁻¹])` is a difference of elements that
+come from `F(R[X])` under the two charts. -/
 theorem subsingleton_contraction_obj_iff : Subsingleton (((contraction _).obj F).obj R) ↔
     ∀ x : F.obj (laurentPolynomialFunctor.obj R), ∃ a b : F.obj (polynomialFunctor.obj R),
       F.polynomialToLaurent.app R a - F.polynomialToLaurentInv.app R b = x := by
