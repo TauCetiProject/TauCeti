@@ -49,7 +49,7 @@ total spaces.** Let `E` be a topological family over `B` with continuous project
 `f : B' → B` be a continuous surjection that is closed and has finite fibres. Then the canonical
 map `Pullback.lift f : TotalSpace F (f *ᵖ E) → TotalSpace F E` is a quotient map. -/
 theorem isQuotientMap_lift_of_isClosedMap {B B' F : Type*} {E : B → Type*}
-    [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace F]
+    [TopologicalSpace B] [TopologicalSpace B']
     [TopologicalSpace (TotalSpace F E)] {f : B' → B}
     (hclosed : IsClosedMap f) (hfin : ∀ b, (f ⁻¹' {b}).Finite)
     (hsurj : Function.Surjective f) (hπ : Continuous (π F E)) :
