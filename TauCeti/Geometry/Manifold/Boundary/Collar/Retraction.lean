@@ -166,33 +166,34 @@ variable {N : Type*}
 
 /-- The inward push of collar coordinates at time `s`: the depth `t` becomes `max t (s (1/2 - t))`,
 which is `t` at time `0` and from depth `1/2` on, and at least `1/4` at time `1`. -/
-private noncomputable def pushCoord (s : I) (p : N × Ico (0 : ℝ) 1) : N × Ico (0 : ℝ) 1 :=
+@[expose]
+noncomputable def pushCoord (s : I) (p : N × Ico (0 : ℝ) 1) : N × Ico (0 : ℝ) 1 :=
   (p.1, ⟨max p.2 (s * (1 / 2 - p.2)), le_max_of_le_left p.2.property.1, max_lt p.2.property.2 (by
     nlinarith [mul_nonneg s.property.1 p.2.property.1, s.property.2])⟩)
 
-private theorem continuous_pushCoord [TopologicalSpace N] :
+theorem continuous_pushCoord [TopologicalSpace N] :
     Continuous fun q : I × (N × Ico (0 : ℝ) 1) ↦ pushCoord q.1 q.2 := by
   unfold pushCoord
   fun_prop
 
-private theorem coe_pushCoord_snd (s : I) (p : N × Ico (0 : ℝ) 1) :
+theorem coe_pushCoord_snd (s : I) (p : N × Ico (0 : ℝ) 1) :
     ((pushCoord s p).2 : ℝ) = max (p.2 : ℝ) (s * (1 / 2 - (p.2 : ℝ))) :=
   rfl
 
-private theorem pushCoord_zero (p : N × Ico (0 : ℝ) 1) : pushCoord 0 p = p :=
+theorem pushCoord_zero (p : N × Ico (0 : ℝ) 1) : pushCoord 0 p = p :=
   Prod.ext rfl (Subtype.ext (by simp [coe_pushCoord_snd, p.2.property.1]))
 
-private theorem pushCoord_of_le (s : I) {p : N × Ico (0 : ℝ) 1} (hp : 1 / 2 ≤ (p.2 : ℝ)) :
+theorem pushCoord_of_le (s : I) {p : N × Ico (0 : ℝ) 1} (hp : 1 / 2 ≤ (p.2 : ℝ)) :
     pushCoord s p = p :=
   Prod.ext rfl (Subtype.ext (max_eq_left (by
     nlinarith [s.property.1, p.2.property.1])))
 
-private theorem le_pushCoord (s : I) (p : N × Ico (0 : ℝ) 1) :
+theorem le_pushCoord (s : I) (p : N × Ico (0 : ℝ) 1) :
     (p.2 : ℝ) ≤ (pushCoord s p).2 :=
   le_max_left _ _
 
 /-- At time `1` the push leaves depth `0`. -/
-private theorem pos_pushCoord_one (p : N × Ico (0 : ℝ) 1) : 0 < ((pushCoord 1 p).2 : ℝ) := by
+theorem pos_pushCoord_one (p : N × Ico (0 : ℝ) 1) : 0 < ((pushCoord 1 p).2 : ℝ) := by
   have h₁ := le_max_left (p.2 : ℝ) (1 * (1 / 2 - p.2))
   have h₂ := le_max_right (p.2 : ℝ) (1 * (1 / 2 - p.2))
   rw [coe_pushCoord_snd]
@@ -206,28 +207,31 @@ variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] {f : N → M}
 
 /-- The inward push of the whole space at time `s`: the push of collar coordinates on the image of
 the collar, extended by the identity. -/
-private noncomputable def push (c : N × Ico (0 : ℝ) 1 → M) (q : I × M) : M :=
+@[expose]
+noncomputable def push (c : N × Ico (0 : ℝ) 1 → M) (q : I × M) : M :=
   Function.extend c (fun p ↦ c (pushCoord q.1 p)) id q.2
 
 omit [TopologicalSpace M] [TopologicalSpace N] in
-private theorem push_of_notMem_range (s : I) {x : M} (hx : x ∉ range c) : push c (s, x) = x :=
+theorem push_of_notMem_range (s : I) {x : M} (hx : x ∉ range c) : push c (s, x) = x :=
   Function.extend_apply' _ _ _ fun ⟨p, hp⟩ ↦ hx ⟨p, hp⟩
 
 variable (hc : IsCollar f c)
 include hc
 
-private theorem push_apply (s : I) (p : N × Ico (0 : ℝ) 1) :
+/-- On the collar image the push acts by the coordinate push. -/
+theorem push_apply (s : I) (p : N × Ico (0 : ℝ) 1) :
     push c (s, c p) = c (pushCoord s p) :=
   hc.isOpenEmbedding.injective.extend_apply _ _ p
 
-private theorem push_zero (x : M) : push c (0, x) = x := by
+/-- At time zero the push is the identity. -/
+theorem push_zero (x : M) : push c (0, x) = x := by
   by_cases hx : x ∈ range c
   · obtain ⟨p, rfl⟩ := hx
     rw [hc.push_apply, pushCoord_zero]
   · exact push_of_notMem_range 0 hx
 
 /-- Outside the part `c(N × [0, 1/2])` of the collar, the push is the identity. -/
-private theorem push_of_notMem_image (s : I) {x : M}
+theorem push_of_notMem_image (s : I) {x : M}
     (hx : x ∉ c '' {p | (p.2 : ℝ) ≤ 1 / 2}) : push c (s, x) = x := by
   by_cases hxc : x ∈ range c
   · obtain ⟨p, rfl⟩ := hxc
@@ -235,11 +239,11 @@ private theorem push_of_notMem_image (s : I) {x : M}
   · exact push_of_notMem_range s hxc
 
 /-- A point outside the collar is not on the boundary `f(N)`. -/
-private theorem notMem_range_of_notMem_range_collar {x : M} (hx : x ∉ range c) : x ∉ range f :=
+theorem notMem_range_of_notMem_range_collar {x : M} (hx : x ∉ range c) : x ∉ range f :=
   fun h ↦ hx (hc.range_subset_range h)
 
 /-- The push never moves a point onto the boundary `f(N)`. -/
-private theorem push_notMem_range (s : I) {x : M} (hx : x ∉ range f) :
+theorem push_notMem_range (s : I) {x : M} (hx : x ∉ range f) :
     push c (s, x) ∉ range f := by
   by_cases hxc : x ∈ range c
   · obtain ⟨p, rfl⟩ := hxc
@@ -254,7 +258,7 @@ private theorem push_notMem_range (s : I) {x : M} (hx : x ∉ range f) :
     exact hc.notMem_range_of_notMem_range_collar hxc
 
 /-- At time `1` the push moves every point off the boundary `f(N)`. -/
-private theorem push_one_notMem_range (x : M) : push c (1, x) ∉ range f := by
+theorem push_one_notMem_range (x : M) : push c (1, x) ∉ range f := by
   by_cases hxc : x ∈ range c
   · obtain ⟨p, rfl⟩ := hxc
     rw [hc.push_apply]
@@ -265,15 +269,16 @@ private theorem push_one_notMem_range (x : M) : push c (1, x) ∉ range f := by
 /-! ### The weighted push -/
 
 /-- The inward push with a continuous, spatially varying amount. -/
-private noncomputable def weightedPush (ρ : C(M, I)) (q : I × M) : M :=
+@[expose]
+noncomputable def weightedPush (ρ : C(M, I)) (q : I × M) : M :=
   push c (q.1 * ρ q.2, q.2)
 
-private theorem weightedPush_zero (ρ : C(M, I)) (x : M) :
+theorem weightedPush_zero (ρ : C(M, I)) (x : M) :
     weightedPush (c := c) ρ (0, x) = x := by
   simp only [weightedPush, zero_mul, hc.push_zero]
 
 /-- At time one the weighted push leaves the collared set, provided the amount is one there. -/
-private theorem weightedPush_one_notMem_range (ρ : C(M, I)) (hρ₁ : EqOn ρ 1 (range f)) (x : M) :
+theorem weightedPush_one_notMem_range (ρ : C(M, I)) (hρ₁ : EqOn ρ 1 (range f)) (x : M) :
     weightedPush (c := c) ρ (1, x) ∉ range f := by
   by_cases hx : x ∈ range f
   · simp only [weightedPush, hρ₁ hx, one_mul]
@@ -285,7 +290,7 @@ collar.** The closed set `K` bounds the moved points and may also contain fixed 
 The push of collar coordinates extends by the identity along the open embedding
 (`Topology.IsOpenEmbedding.exists_continuousMap_extend_id`), and that extension is the weighted
 push: on the collar by `push_apply`, and off `K` because the push fixes those points. -/
-private theorem continuous_weightedPush (ρ : C(M, I)) {K : Set M} (hK : IsClosed K)
+theorem continuous_weightedPush (ρ : C(M, I)) {K : Set M} (hK : IsClosed K)
     (hKc : K ⊆ range c)
     (hfix : ∀ (s : I) (x : M), x ∉ K → weightedPush (c := c) ρ (s, x) = x) :
     Continuous (weightedPush (c := c) ρ) := by
@@ -310,7 +315,7 @@ private theorem continuous_weightedPush (ρ : C(M, I)) {K : Set M} (hK : IsClose
 
 /-- **The complement of the collared set is a weak deformation retract of the whole space**,
 along any weighted push that is continuous and equal to one on the collared set. -/
-private noncomputable def complHomotopyEquivOfPush (ρ : C(M, I)) {K : Set M} (hK : IsClosed K)
+noncomputable def complHomotopyEquivOfPush (ρ : C(M, I)) {K : Set M} (hK : IsClosed K)
     (hKc : K ⊆ range c)
     (hfix : ∀ (s : I) (x : M), x ∉ K → weightedPush (c := c) ρ (s, x) = x)
     (hρ₁ : EqOn ρ 1 (range f)) :
@@ -324,7 +329,7 @@ private noncomputable def complHomotopyEquivOfPush (ρ : C(M, I)) {K : Set M} (h
     (fun _ _ hx ↦ hc.push_notMem_range _ hx)).trans
       (Homeomorph.Set.univ M).toHomotopyEquiv
 
-private theorem coe_complHomotopyEquivOfPush (ρ : C(M, I)) {K : Set M} (hK : IsClosed K)
+theorem coe_complHomotopyEquivOfPush (ρ : C(M, I)) {K : Set M} (hK : IsClosed K)
     (hKc : K ⊆ range c)
     (hfix : ∀ (s : I) (x : M), x ∉ K → weightedPush (c := c) ρ (s, x) = x)
     (hρ₁ : EqOn ρ 1 (range f)) :
@@ -338,7 +343,7 @@ private theorem coe_complHomotopyEquivOfPush (ρ : C(M, I)) {K : Set M} (hK : Is
       (fun q : I × (univ : Set M) ↦ weightedPush (c := c) ρ (q.1, q.2)) _ _ _ _ _ x
 
 /-- The homotopy inverse of `complHomotopyEquivOfPush` is the weighted push at time one. -/
-private theorem coe_complHomotopyEquivOfPush_symm_apply (ρ : C(M, I)) {K : Set M}
+theorem coe_complHomotopyEquivOfPush_symm_apply (ρ : C(M, I)) {K : Set M}
     (hK : IsClosed K) (hKc : K ⊆ range c)
     (hfix : ∀ (s : I) (x : M), x ∉ K → weightedPush (c := c) ρ (s, x) = x)
     (hρ₁ : EqOn ρ 1 (range f)) (x : M) :
@@ -387,7 +392,7 @@ theorem coe_homotopyEquivOfRangeEq {P : Type*} [TopologicalSpace P] {ι : P → 
   exact funext fun x ↦ congrFun hc.coe_complHomotopyEquiv _
 
 /-- The homotopy inverse of the inclusion `M \ f(N) → M` is the push at time `1`. -/
-private theorem coe_complHomotopyEquiv_symm_eq_push (x : M) :
+theorem coe_complHomotopyEquiv_symm_eq_push (x : M) :
     (hc.complHomotopyEquiv.symm x : M) = push c (1, x) := by
   have h := hc.coe_complHomotopyEquivOfPush_symm_apply (ContinuousMap.const M 1)
     (hc.isCompact_image_le (by norm_num : (1 : ℝ) / 2 < 1)).isClosed (image_subset_range _ _)
@@ -433,7 +438,7 @@ variable [NormalSpace M]
 
 /-- Urysohn's lemma supplies a cutoff that is one on the closed collared set and supported
 inside the collar. -/
-private theorem exists_cutoff (hf : IsClosed (range f)) :
+theorem exists_cutoff (hf : IsClosed (range f)) :
     ∃ ρ : C(M, I), tsupport (fun x ↦ (ρ x : ℝ)) ⊆ range c ∧ EqOn ρ 1 (range f) := by
   classical
   obtain ⟨W, hWopen, hWsub, hWclosure⟩ := normal_exists_closure_subset hf
