@@ -36,6 +36,7 @@ polytabloids. The last statement holds over every commutative ring.
 
 ## Main definitions
 
+* `TauCeti.spechtGramMatrix`: the Gram matrix `G^μ` of the standard polytabloids.
 * `TauCeti.spechtFormRadical`: the radical of the form on `S^μ`, as a subrepresentation.
 * `TauCeti.jamesModule`: the quotient `D^μ` of `S^μ` by the radical of its form.
 * `TauCeti.jamesModuleForm`: the form on `D^μ`.
@@ -201,13 +202,26 @@ theorem nondegenerate_jamesModuleForm (μ : n.Partition) :
     (jamesModuleForm (R := R) μ).Nondegenerate :=
   (isInvariantForm_spechtModuleForm μ).nondegenerate_quotientForm _
 
+variable (R) in
+/-- **The Gram matrix `G^μ` of the standard polytabloids** of a Young diagram `μ` over `R`: the
+matrix of pairings `⟨e_U, e_V⟩` under the tabloid form, for standard tableaux `U` and `V`. -/
+noncomputable def spechtGramMatrix (μ : YoungDiagram) :
+    Matrix (StandardYoungTableau μ) (StandardYoungTableau μ) R :=
+  Matrix.of fun U V ↦ tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) U.toTableau)
+    (polytabloid (R := R) V.toTableau)
+
+/-- The entries of `TauCeti.spechtGramMatrix` are the pairings of the standard polytabloids. -/
+@[simp]
+theorem spechtGramMatrix_apply (μ : YoungDiagram) (U V : StandardYoungTableau μ) :
+    spechtGramMatrix R μ U V =
+      tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) U.toTableau)
+        (polytabloid (R := R) V.toTableau) :=
+  (rfl)
+
 /-- **The rank of `D^μ` is the rank of the Gram matrix** of the standard polytabloids, over every
 commutative ring. -/
 theorem finrank_jamesModule (μ : n.Partition) :
-    Module.finrank R (jamesModule (R := R) μ) =
-      (Matrix.of fun S T : StandardYoungTableau (ofPartition μ) ↦
-        tabloidForm (R := R) (shapePartition (ofPartition μ))
-          (polytabloid (R := R) S.toTableau) (polytabloid (R := R) T.toTableau)).rank := by
+    Module.finrank R (jamesModule (R := R) μ) = (spechtGramMatrix R (ofPartition μ)).rank := by
   -- The classes of the standard polytabloids span `D^μ`, and their Gram matrix for the
   -- nondegenerate form on `D^μ` is the Gram matrix of the standard polytabloids.
   let v (S : StandardYoungTableau (ofPartition μ)) : jamesModule (R := R) μ :=
@@ -220,7 +234,7 @@ theorem finrank_jamesModule (μ : n.Partition) :
   refine (LinearMap.BilinForm.rank_toMatrixAux_eq_finrank
     (nondegenerate_jamesModuleForm (R := R) μ).2 hv).symm.trans <|
       congrArg Matrix.rank <| Matrix.ext fun S T ↦ ?_
-  rw [LinearMap.BilinForm.toMatrixAux_apply, Matrix.of_apply]
+  rw [LinearMap.BilinForm.toMatrixAux_apply, spechtGramMatrix_apply]
   refine (jamesModuleForm_mk_mk μ (spechtModuleStandardBasis (R := R) μ S)
     (spechtModuleStandardBasis (R := R) μ T)).trans ?_
   rw [spechtModuleForm_apply]

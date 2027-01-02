@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
+import TauCeti.RepresentationTheory.OfMulAction.BaseChange
 
 /-!
 # Scalar extension of the augmentation representation
@@ -69,17 +70,9 @@ theorem augmentationScalarMap_action (g : G)
       (augmentationSubrepresentation S G X).toRepresentation g
         (augmentationScalarMap R S G X v) := by
   apply Subtype.ext
-  simp only [coe_augmentationScalarMap, Subrepresentation.toRepresentation_apply,
-    LinearMap.restrict_apply]
-  apply MonoidAlgebra.coeff_injective
-  have hcoeff (w : MonoidAlgebra R X) :
-      (monoidAlgebraScalarMap R S X w).coeff =
-        Finsupp.mapRange (algebraMap R S) (map_zero _) w.coeff := by
-    ext x
-    simp
-  simpa [Representation.ofMulAction_def, hcoeff] using
-    (Finsupp.mapDomain_mapRange (g • ·) (v : MonoidAlgebra R X).coeff
-      (algebraMap R S) (map_zero _) (map_add _)).symm
+  rw [coe_augmentationScalarMap, Subrepresentation.coe_toRepresentation_apply,
+    Subrepresentation.coe_toRepresentation_apply, coe_augmentationScalarMap]
+  exact monoidAlgebraScalarMap_ofMulAction S g _
 
 end ScalarMap
 
