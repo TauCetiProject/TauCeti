@@ -122,7 +122,8 @@ private theorem adjoin_adjoin_eq_top : k⟮x⟯⟮y⟯ = ⊤ :=
 
 private theorem isIntegral_adjoin_x : IsIntegral k⟮x⟯ y :=
   ⟨_, by simpa only [pow_one] using
-    monic_X_pow_add_C_mul_X_pow_add_C (n := 3) (k := 1) (by norm_num) _ _, h.aeval_cubic⟩
+    monic_X_pow_add_C_mul_X_pow_add_C (n := 3) (k := 1) (by norm_num) _ _,
+    (aeval_def y _).symm.trans h.aeval_cubic⟩
 
 private theorem finiteDimensional_adjoin_x : FiniteDimensional k⟮x⟯ F :=
   (PowerBasis.ofAdjoinSimpleEqTop h.isIntegral_adjoin_x h.adjoin_adjoin_eq_top).finite
