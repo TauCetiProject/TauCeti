@@ -184,3 +184,53 @@ theorem classifyingSpaceLocalSystemIsoOfRepresentation_inv_naturality {A A' : Re
     classifyingSpaceLocalSystemIsoOfRepresentation_hom_naturality, Iso.inv_hom_id_assoc]
 
 end TauCeti
+
+namespace MonoidHom
+
+open TauCeti
+
+variable {k : Type u} [CommRing k] {G H : Type u} [Group G] [Group H]
+  {A : Rep.{u} k G} {D : Rep.{u} k H}
+
+private theorem app_eq_fiberIso (D : Rep.{u} k H) {z : classifyingSpace H}
+    (hz : z = classifyingSpaceBasepoint H) :
+    (classifyingSpaceLocalSystemIsoOfRepresentation k D).app (FundamentalGroupoid.mk z) =
+      IsQuotientCoveringMap.associatedLocalSystemFiberIso
+        (E := TopCat.of (universalGSpace H))
+        (p := TopCat.ofHom ⟨classifyingSpaceProj H, continuous_classifyingSpaceProj H⟩)
+        (isQuotientCoveringMap_classifyingSpaceProj H) k D (x := FundamentalGroupoid.mk z)
+        ⟨universalGSpaceBasepoint H,
+          (classifyingSpaceProj_universalGSpaceBasepoint H).trans hz.symm⟩ := by
+  subst z
+  rw [classifyingSpaceLocalSystemIsoOfRepresentation_app_basepoint,
+    classifyingSpaceLocalSystemBasepointIso_def]
+
+/-- In the coordinates of the distinguished sheets the map of Milnor local systems over
+`Bφ` acts on the base fibre by `ξ`. -/
+@[reassoc]
+theorem classifyingSpaceLocalSystemIsoOfRepresentation_inv_app_mapOver
+    (φ : G →* H) (ξ : A ⟶ Rep.res φ D) :
+    (classifyingSpaceLocalSystemIsoOfRepresentation k A).inv.app
+        (FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) ≫
+      (φ.classifyingSpaceLocalSystemMapOver k ξ).app
+        (FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) =
+    ModuleCat.ofHom ξ.hom.toLinearMap ≫ (classifyingSpaceLocalSystemIsoOfRepresentation k D).inv.app
+      (FundamentalGroupoid.mk (φ.classifyingSpaceMap (classifyingSpaceBasepoint G))) := by
+  rw [← Iso.app_inv, ← Iso.app_inv, app_eq_fiberIso A rfl,
+    app_eq_fiberIso D φ.classifyingSpaceMap_basepoint]
+  apply (Iso.inv_comp_eq _).2
+  -- The fibre of the pullback is definitionally the fibre at the image point.
+  erw [← Category.assoc]
+  apply (Iso.eq_comp_inv _).2
+  exact IsQuotientCoveringMap.associatedLocalSystemMapOver_app_comp_fiberIso_hom
+    (E := TopCat.of (universalGSpace G))
+    (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+    (F := TopCat.of (universalGSpace H))
+    (q := TopCat.ofHom ⟨classifyingSpaceProj H, continuous_classifyingSpaceProj H⟩)
+    (isQuotientCoveringMap_classifyingSpaceProj G) k
+    (isQuotientCoveringMap_classifyingSpaceProj H) (TopCat.ofHom φ.universalGSpaceMap)
+    (fun g x ↦ φ.universalGSpaceMap_smul g x) (TopCat.ofHom φ.classifyingSpaceMap)
+    (ConcreteCategory.hom_ext _ _ fun x ↦ φ.classifyingSpaceMap_proj x) ξ
+    (x := FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) _ _ φ.universalGSpaceMap_basepoint
+
+end MonoidHom

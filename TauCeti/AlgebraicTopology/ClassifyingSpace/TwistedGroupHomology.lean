@@ -152,6 +152,22 @@ theorem ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk :
     ((ofRepresentationPullbackIso_hom_app_mk_apply (X := TopCat.of (classifyingSpace G))
       (Z := TopCat.of X) _ c hc _ _).trans (ofRepresentationIso_hom_app_apply _ _ _ a))
 
+/-- For the identity comparison of Milnor's model the map to the pulled-back system is
+the inverse of the monodromy identification, up to the identity pullback isomorphism. -/
+@[simp, reassoc]
+theorem _root_.Rep.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_id_comp :
+    (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem
+        (classifyingSpaceFundamentalGroupMulEquiv G) (c := ContinuousMap.id _)
+        (ContinuousMap.id_apply _) (fun a ↦ by rw [FundamentalGroup.mapOfEq_id]) A).hom ≫
+      (pullbackIdIso (TopCat.of (classifyingSpace G))).hom.app (classifyingSpaceLocalSystem k A) =
+    (classifyingSpaceLocalSystemIsoOfRepresentation k A).inv := by
+  refine Groupoid.natTrans_ext (FundamentalGroupoid.nonempty_hom
+    (X := TopCat.of (classifyingSpace G)) (FundamentalGroupoid.mk (classifyingSpaceBasepoint G))) ?_
+  rw [NatTrans.comp_app, pullbackIdIso_hom_app_app]
+  -- The identity pullback has the same fibre at the base point.
+  erw [Category.comp_id, ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk]
+  rfl
+
 section Naturality
 
 variable {A} {A' : Rep.{u} k G}
