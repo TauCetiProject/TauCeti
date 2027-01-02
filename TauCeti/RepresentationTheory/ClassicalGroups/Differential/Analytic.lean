@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Rational.Analytic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Differential
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Evaluation
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Geometry.Manifold.DerivationBundle
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Analytic
@@ -75,16 +76,21 @@ private theorem coordinateValue_one (f : O) :
 
 /-- Evaluation of regular functions as smooth functions pointed at the identity. -/
 private def coordinateValueHom : O →ₐ[ℂ] C^∞⟮I, GL (Fin n) ℂ; ℂ⟯⟨1⟩ where
-  toFun f := (⟨coordinateValue f, (smooth_coordinateValue f).of_le (by simp)⟩ :
-    C^∞⟮I, GL (Fin n) ℂ; ℂ⟯)
-  map_add' f h := DFunLike.ext _ _ fun g ↦ map_add (generalLinearToPoint n g).ofConv f h
-  map_zero' := DFunLike.ext _ _ fun g ↦ map_zero (generalLinearToPoint n g).ofConv
-  map_mul' f h := DFunLike.ext _ _ fun g ↦ map_mul (generalLinearToPoint n g).ofConv f h
-  map_one' := DFunLike.ext _ _ fun g ↦ map_one (generalLinearToPoint n g).ofConv
-  commutes' c := DFunLike.ext _ _ fun g ↦ (generalLinearToPoint n g).ofConv.commutes c
+  toRingHom := (ContMDiffMap.ringHomOfFamily
+    (fun g : GL (Fin n) ℂ ↦ (generalLinearToPoint n g).ofConv.toRingHom)
+    (fun f ↦ (smooth_coordinateValue f).of_le (by simp)) : O →+* C^∞⟮I, GL (Fin n) ℂ; ℂ⟯)
+  commutes' c := ContMDiffMap.ext fun g ↦
+    (ContMDiffMap.ringHomOfFamily_apply («I» := I) (J := 𝓘(ℂ)) (n := ∞)
+      (fun g : GL (Fin n) ℂ ↦ (generalLinearToPoint n g).ofConv.toRingHom)
+      (fun f ↦ (smooth_coordinateValue f).of_le (by simp)) (algebraMap ℂ O c) g).trans
+      ((generalLinearToPoint n g).ofConv.commutes c)
 
 private theorem coe_coordinateValueHom (f : O) :
-    ⇑(coordinateValueHom f) = coordinateValue f := rfl
+    ⇑(coordinateValueHom f) = coordinateValue f := by
+  funext g
+  exact ContMDiffMap.ringHomOfFamily_apply («I» := I) (J := 𝓘(ℂ)) (n := ∞)
+    (fun g : GL (Fin n) ℂ ↦ (generalLinearToPoint n g).ofConv.toRingHom)
+    (fun f ↦ (smooth_coordinateValue f).of_le (by simp)) f g
 
 private def analyticTangent (v : TangentSpace I (1 : GL (Fin n) ℂ)) :
     Derivation ℂ O (Bialgebra.CounitAlgebra ℂ O ℂ) :=
@@ -98,6 +104,7 @@ private theorem analyticTangent_apply (v : TangentSpace I (1 : GL (Fin n) ℂ)) 
       mvfderiv I (coordinateValue f) 1 v := by
   rw [analyticTangent, AlgHom.algEquivSelf_tangentAtCounit_apply, LinearMap.id_apply]
   -- The input of the point derivation uses the pointed smooth-map type synonym.
+  rw [← coe_coordinateValueHom f]
   exact tangentToPointDerivation_apply 1 v (coordinateValueHom f)
 
 private theorem tangentMatrix_analyticTangent (v : TangentSpace I (1 : GL (Fin n) ℂ)) :
