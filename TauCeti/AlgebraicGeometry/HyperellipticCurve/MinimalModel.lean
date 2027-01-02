@@ -10,8 +10,14 @@ public import TauCeti.AlgebraicGeometry.HyperellipticCurve.Smooth
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.WeierstrassCurve
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.Algebra.Polynomial.Lifts
+import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
+import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Integral and minimal models of hyperelliptic curves over a discrete valuation ring
@@ -19,7 +25,7 @@ import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 Let `R` be a discrete valuation ring with fraction field `K`. A Weierstrass model
 `y² + h(x) y = f(x)` of genus `g` over `K` is *integral* over `R` (`Model.IsIntegral`) when the
 coefficients of `f` and `h` lie in `R`. Every model over `K` (indeed over the fraction field of any
-valuation ring) is equivalent under `CoordChange K g` to an integral one, by scaling `y` alone
+commutative ring) is equivalent under `CoordChange K g` to an integral one, by scaling `y` alone
 (`Model.exists_isIntegral`). An integral model has integral discriminant, and a change of
 coordinates defined over `R` preserves both integrality and the discriminant valuation.
 
@@ -70,6 +76,25 @@ its quadratic shear removed integrally, and any valuation drop pulled back to a 
   51–79, §1.2.
 * T. Dokchitser, V. Dokchitser, C. Maistret, A. Morgan, *Arithmetic of hyperelliptic curves over
   local fields*, Math. Ann. 385 (2023), Definition 1.21 and Remark 1.22.
+
+## Provenance
+
+The minimal-model comparison lemmas and sufficient criteria follow Tau Ceti's elliptic
+minimal-model development:
+
+* `Model.valuation_Δ_eq_of_isMinimal_smul`,
+  `Model.isMinimal_of_valuation_Δ_eq_of_isMinimal_smul`,
+  `Model.isMinimal_of_valuation_Δ_gt`,
+  `Model.isMinimal_of_valuation_Δ_eq_one`, and
+  `Model.isMinimal_baseChange_of_not_pow_dvd_Δ` follow
+  `TauCeti/AlgebraicGeometry/EllipticCurve/MinimalModel/Basic.lean`; in particular,
+  `valuation_Δ_eq_of_isMinimal_smul` in that file was ported from FLT
+  (`https://github.com/ImperialCollegeLondon/FLT` @ `bc2fe8ff7396469a16c2a6d51d6117f5825d93a0`,
+  Apache-2.0, `FLT/Mathlib/AlgebraicGeometry/EllipticCurve/Reduction.lean`) by Kevin Buzzard.
+* `Model.associated_integralModel_Δ_of_isMinimal_smul` follows
+  `TauCeti/AlgebraicGeometry/EllipticCurve/MinimalModel/LocalDiscriminant.lean`.
+* `Model.exists_isMinimal` follows Mathlib's `WeierstrassCurve.exists_isMinimal` pattern via
+  `exists_maximalFor_of_wellFoundedGT`.
 -/
 
 public section
@@ -289,80 +314,39 @@ namespace Model
 
 section ExistsIntegral
 
-variable (R : Type*) [CommRing R] [IsDomain R] [ValuationRing R]
+variable (R : Type*) [CommRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {g : ℕ}
 
-/-- Scaling `y` by `a` multiplies `f` by `a⁻²` and `h` by `a⁻¹`, preserving the degree bounds. -/
-private theorem isIntegral_scaleY_of_val_le {W : Model K g} {a : K} (ha : a ≠ 0)
-    (h1 : 1 ≤ ValuationRing.valuation R K a)
-    (hf : ∀ i ∈ Finset.range (2 * g + 3),
-      ValuationRing.valuation R K (W.f.coeff i) ≤ ValuationRing.valuation R K a)
-    (hh : ∀ j ∈ Finset.range (g + 2),
-      ValuationRing.valuation R K (W.h.coeff j) ≤ ValuationRing.valuation R K a) :
-    ((⟨1, Units.mk0 a ha, 0, by simp⟩ : CoordChange K g) • W).IsIntegral R := by
-  let γ : CoordChange K g := ⟨1, Units.mk0 a ha, 0, by simp⟩
-  have hM : (γ.M : Matrix (Fin 2) (Fin 2) K) = 1 := rfl
-  have hsq : ValuationRing.valuation R K a ≤ ValuationRing.valuation R K a ^ 2 := by
-    simpa [sq] using mul_le_mul_of_nonneg_left h1 (zero_le (a := ValuationRing.valuation R K a))
-  refine ⟨fun i ↦ ?_, fun j ↦ ?_⟩
-  · rw [CoordChange.smul_f, hM, homogSubst_one _ W.natDegree_f_le]
-    have ht : γ.t = 0 := rfl
-    rw [ht]
-    simp only [zero_pow two_ne_zero, sub_zero, mul_zero, ← C_pow, coeff_C_mul,
-      Units.val_inv_eq_inv_val, Units.val_mk0]
-    by_cases hi : i < 2 * g + 3
-    · refine (ValuationRing.mem_integer_iff R K _).mp ((Valuation.mem_integer_iff _ _).mpr ?_)
-      simp only [map_mul, map_pow, map_inv₀]
-      rw [inv_pow]
-      exact inv_mul_le_one_of_le₀ ((hf i (Finset.mem_range.mpr hi)).trans hsq) zero_le
-    · rw [coeff_eq_zero_of_natDegree_lt (by linarith [W.natDegree_f_le]), mul_zero]
-      exact ⟨0, map_zero _⟩
-  · rw [CoordChange.smul_h, hM, homogSubst_one _ W.natDegree_h_le]
-    have ht : γ.t = 0 := rfl
-    rw [ht]
-    simp only [mul_zero, zero_add, coeff_C_mul, Units.val_inv_eq_inv_val, Units.val_mk0]
-    by_cases hj : j < g + 2
-    · refine (ValuationRing.mem_integer_iff R K _).mp ((Valuation.mem_integer_iff _ _).mpr ?_)
-      simp only [map_mul, map_inv₀]
-      exact inv_mul_le_one_of_le₀ (hh j (Finset.mem_range.mpr hj)) zero_le
-    · rw [coeff_eq_zero_of_natDegree_lt (by linarith [W.natDegree_h_le]), mul_zero]
-      exact ⟨0, map_zero _⟩
-
-/-- **Every model over the fraction field of a valuation ring is equivalent to an integral model**
+/-- **Every model over the fraction field of a commutative ring is equivalent to an integral model**
 by scaling `y` alone (`(1, u, 0)`). -/
 theorem exists_isIntegral (W : Model K g) :
     ∃ γ : CoordChange K g, (γ • W).IsIntegral R := by
-  classical
-  let coeffs : Finset K :=
-    (Finset.range (2 * g + 3)).image W.f.coeff ∪ (Finset.range (g + 2)).image W.h.coeff
-  have hne : coeffs.Nonempty := ⟨W.f.coeff 0, by
-    exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_range.mpr (by omega)))⟩
-  obtain ⟨a, _, ha_max⟩ :=
-    Finset.exists_max_image coeffs (ValuationRing.valuation R K) hne
-  by_cases ha1 : ValuationRing.valuation R K a ≤ 1
-  · refine ⟨1, ?_⟩
-    rw [one_smul]
-    refine ⟨fun i ↦ ?_, fun j ↦ ?_⟩
-    · by_cases hi : i < 2 * g + 3
-      · refine (ValuationRing.mem_integer_iff R K _).mp ((Valuation.mem_integer_iff _ _).mpr ?_)
-        refine (ha_max _ ?_).trans ha1
-        exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_range.mpr hi))
-      · rw [coeff_eq_zero_of_natDegree_lt (by have := W.natDegree_f_le; omega)]
-        exact ⟨0, map_zero _⟩
-    · by_cases hj : j < g + 2
-      · refine (ValuationRing.mem_integer_iff R K _).mp ((Valuation.mem_integer_iff _ _).mpr ?_)
-        refine (ha_max _ ?_).trans ha1
-        exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_range.mpr hj))
-      · rw [coeff_eq_zero_of_natDegree_lt (by have := W.natDegree_h_le; omega)]
-        exact ⟨0, map_zero _⟩
-  · have h1 : 1 ≤ ValuationRing.valuation R K a := le_of_not_ge ha1
-    have ha0 : a ≠ 0 := by rintro rfl; simp at ha1
-    refine ⟨⟨1, Units.mk0 a ha0, 0, by simp⟩,
-      isIntegral_scaleY_of_val_le R ha0 h1 ?_ ?_⟩
-    · intro i hi
-      exact ha_max _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hi))
-    · intro j hj
-      exact ha_max _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hj))
+  have : Nontrivial R := (algebraMap R K).domain_nontrivial
+  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R) W.coeffs
+  have hb0 : algebraMap R K b ≠ 0 :=
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors b.property
+  let γ : CoordChange K g := ⟨1, (Units.mk0 (algebraMap R K b) hb0)⁻¹, 0, by simp⟩
+  have hM : (γ.M : Matrix (Fin 2) (Fin 2) K) = 1 := rfl
+  have ht : γ.t = 0 := rfl
+  have he : ((γ.e⁻¹ : Kˣ) : K) = algebraMap R K b := by simp [γ]
+  refine ⟨γ, fun i ↦ ?_, fun j ↦ ?_⟩
+  · rw [CoordChange.smul_f, hM, homogSubst_one _ W.natDegree_f_le, ht]
+    simp only [zero_pow two_ne_zero, sub_zero, mul_zero, ← C_pow, coeff_C_mul, he]
+    by_cases hi : i < 2 * g + 3
+    · have hbi : IsLocalization.IsInteger R ((b : R) • W.f.coeff i) := by
+        simpa using hb (.inl ⟨i, hi⟩)
+      rw [sq, mul_assoc, ← Algebra.smul_def, ← Algebra.smul_def]
+      exact IsLocalization.isInteger_smul hbi
+    · rw [coeff_eq_zero_of_natDegree_lt (by linarith [W.natDegree_f_le]), mul_zero]
+      exact ⟨0, map_zero _⟩
+  · rw [CoordChange.smul_h, hM, homogSubst_one _ W.natDegree_h_le, ht]
+    simp only [mul_zero, zero_add, coeff_C_mul, Units.val_inv_eq_inv_val]
+    rw [show (γ.e : K)⁻¹ = algebraMap R K b by simpa using he]
+    by_cases hj : j < g + 2
+    · have := hb (.inr ⟨j, hj⟩)
+      rwa [Algebra.smul_def, coeffs_inr] at this
+    · rw [coeff_eq_zero_of_natDegree_lt (by linarith [W.natDegree_h_le]), mul_zero]
+      exact ⟨0, map_zero _⟩
 
 end ExistsIntegral
 
@@ -372,7 +356,7 @@ end Model
 
 section DVR
 
-open IsDiscreteValuationRing IsDedekindDomain.HeightOneSpectrum
+open _root_.IsDiscreteValuationRing IsDedekindDomain.HeightOneSpectrum
 open scoped WithZero
 
 variable (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -433,15 +417,10 @@ theorem isMinimal_iff_valuation_le (W : Model K g) :
     exact mul_le_of_le_one_left zero_le (valuation_le_one (maximalIdeal R) r)
   · rintro ⟨hW, hle⟩
     refine ⟨fun γ hγ ↦ ?_⟩
-    by_cases hΔ : W.Δ = 0
-    · refine ⟨0, ?_⟩
-      simp [CoordChange.Δ_smul, hΔ]
-    · have hdiv : valuation K (maximalIdeal R) ((γ • W).Δ / W.Δ) ≤ 1 := by
-        rw [map_div₀]
-        exact div_le_one_of_le₀ (hle γ hγ) zero_le
-      obtain ⟨r, hr⟩ := IsDiscreteValuationRing.exists_lift_of_le_one hdiv
-      refine ⟨r, ?_⟩
-      rw [hr, div_mul_cancel₀ _ hΔ]
+    have h :=
+      TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal (R := R) K
+    obtain ⟨r, hr⟩ := h.exists_eq_mul_of_le (hle γ hγ)
+    exact ⟨r, by rw [hr, mul_comm]⟩
 
 /-- Integral changes of coordinates preserve minimality. -/
 @[simp]
@@ -491,38 +470,20 @@ theorem isMinimal_of_valuation_Δ_eq_of_isMinimal_smul {W₁ W₂ : Model K g} [
 ring is equivalent under `CoordChange K g` to a minimal model. -/
 theorem exists_isMinimal (W : Model K g) :
     ∃ γ : CoordChange K g, (γ • W).IsMinimal R := by
-  by_cases hΔ : W.Δ = 0
-  · obtain ⟨γ, hγ⟩ := exists_isIntegral R W
-    refine ⟨γ, ⟨fun δ _ ↦ ⟨0, ?_⟩⟩⟩
-    simp [CoordChange.Δ_smul, hΔ]
-  · let P : ℕ → Prop := fun n ↦
-      ∃ (γ : CoordChange K g) (_ : (γ • W).IsIntegral R),
-        addVal R ((γ • W).integralModel R).Δ = n
-    have hne_of_int (γ : CoordChange K g) (hγ : (γ • W).IsIntegral R) :
-        ((γ • W).integralModel R).Δ ≠ 0 := fun h0 ↦ by
-      have hmap := congrArg (algebraMap R K) h0
-      rw [map_zero, map_integralModel_Δ R (γ • W), CoordChange.Δ_smul] at hmap
-      have hdet : ((γ.M : Matrix (Fin 2) (Fin 2) K).det) ≠ 0 :=
-        ((Matrix.isUnit_iff_isUnit_det _).mp γ.M.isUnit).ne_zero
-      exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ γ.e⁻¹.ne_zero) (pow_ne_zero _ hdet)) hΔ hmap
-    have hP : ∃ n, P n := by
-      obtain ⟨γ, hγ⟩ := exists_isIntegral R W
-      obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (addVal_eq_top_iff.not.mpr (hne_of_int γ hγ))
-      exact ⟨n, γ, hγ, hn.symm⟩
-    classical
-    obtain ⟨γ, hγ, hmin⟩ := Nat.find_spec hP
-    refine ⟨γ, (isMinimal_iff_valuation_le R (γ • W)).mpr ⟨hγ, fun δ hδ ↦ ?_⟩⟩
-    have hδ' : ((δ * γ) • W).IsIntegral R := by rwa [mul_smul]
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp
-      (addVal_eq_top_iff.not.mpr (hne_of_int (δ * γ) hδ'))
-    have hle : Nat.find hP ≤ m := Nat.find_min' hP ⟨δ * γ, hδ', hm.symm⟩
-    rw [← map_integralModel_Δ R (δ • (γ • W)), ← map_integralModel_Δ R (γ • W)]
-    rw [valuation_of_algebraMap, valuation_of_algebraMap,
-      intValuation_maximalIdeal, intValuation_maximalIdeal, hmin,
-      show addVal R ((δ • (γ • W)).integralModel R).Δ = m by simpa [mul_smul] using hm.symm]
-    simp only [ENat.recTopCoe_natCast, ← WithZero.exp_eq_coe_ofAdd, WithZero.inv_exp,
-      WithZero.exp_le_exp]
-    omega
+  classical
+  let val : CoordChange K g → {v : ℤᵐ⁰ // v ≤ 1} := fun γ ↦
+    if h : (γ • W).IsIntegral R then
+      ⟨valuation K (maximalIdeal R) (γ • W).Δ,
+        valuation_Δ_le_one_of_isIntegral R (γ • W)⟩
+    else ⟨⊥, bot_le⟩
+  obtain ⟨γ, hγ, hmax⟩ := exists_maximalFor_of_wellFoundedGT
+    (fun γ : CoordChange K g ↦ (γ • W).IsIntegral R) val (exists_isIntegral R W)
+  refine ⟨γ, (isMinimal_iff_valuation_le R (γ • W)).mpr ⟨hγ, fun δ hδ ↦ ?_⟩⟩
+  have hδ' : ((δ * γ) • W).IsIntegral R := by rwa [mul_smul]
+  have hle : val (δ * γ) ≤ val γ :=
+    (le_total (val γ) (val (δ * γ))).elim (hmax hδ') id
+  have hcoe := Subtype.coe_le_coe.mpr hle
+  simpa [val, hγ, hδ, mul_smul] using hcoe
 
 /-- **Sufficient criterion for minimality.** An integral model whose additive discriminant
 valuation is strictly less than `valuationStep g` is minimal, because every change of coordinates
@@ -539,22 +500,18 @@ theorem isMinimal_of_valuation_Δ_gt (W : Model K g) [hW : W.IsIntegral R]
   have hγ0 : (γ • W).Δ ≠ 0 :=
     ((CoordChange.isSmooth_smul_iff γ W).mpr inferInstance).isUnit.ne_zero
   have hW_lt : v.ord W.Δ < valuationStep g := by
-    rw [← WithZero.exp_log (v.ne_zero_iff.mpr hΔ0), WithZero.exp_lt_exp] at hΔ
-    rw [Valuation.ord_def]; omega
-  have hγ_nonneg : 0 ≤ v.ord (γ • W).Δ := by
-    have hle : v (γ • W).Δ ≤ 1 := valuation_Δ_le_one_of_isIntegral R (γ • W)
-    rw [← WithZero.exp_log (v.ne_zero_iff.mpr hγ0), ← WithZero.exp_zero, WithZero.exp_le_exp] at hle
-    rw [Valuation.ord_def]; omega
+    rw [v.valuation_eq_exp_neg_ord (v.ne_zero_iff.mpr hΔ0), WithZero.exp_lt_exp] at hΔ
+    omega
+  have hγ_nonneg : 0 ≤ v.ord (γ • W).Δ :=
+    v.mem_valuationSubring_iff_ord_nonneg.mp (valuation_Δ_le_one_of_isIntegral R (γ • W))
   have hord_le : v.ord W.Δ ≤ v.ord (γ • W).Δ := by
     obtain ⟨m, hm⟩ := valuationStep_dvd_ord_Δ_smul_sub v γ W
     by_contra hlt
     have hm_neg : m < 0 := by nlinarith
     have : v.ord (γ • W).Δ < 0 := by nlinarith
     omega
-  rw [← WithZero.exp_log (v.ne_zero_iff.mpr hγ0), ← WithZero.exp_log (v.ne_zero_iff.mpr hΔ0),
-    WithZero.exp_le_exp]
-  rw [Valuation.ord_def, Valuation.ord_def] at hord_le
-  omega
+  rw [← not_lt, ← v.ord_lt_ord_iff_valuation_gt (v.ne_zero_iff.mpr hγ0) (v.ne_zero_iff.mpr hΔ0)]
+  exact not_lt.mpr hord_le
 
 /-- An integral model whose discriminant is a unit at the place is minimal. -/
 theorem isMinimal_of_valuation_Δ_eq_one (W : Model K g) [W.IsIntegral R]
@@ -568,63 +525,33 @@ minimal over `R`. -/
 theorem isMinimal_baseChange_of_not_pow_dvd_Δ (W : Model R g) {ϖ : R} (hϖ : Irreducible ϖ)
     (h : ¬ ϖ ^ valuationStep g ∣ W.Δ) : (W.baseChange K).IsMinimal R := by
   refine isMinimal_of_valuation_Δ_gt R _ ?_
-  have hΔ : W.Δ ≠ 0 := fun h₀ ↦ h (h₀ ▸ dvd_zero _)
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 (addVal_eq_top_iff.not.2 hΔ)
-  have hlt : n < valuationStep g := by
-    by_contra h'
-    refine h (addVal_le_iff_dvd.1 ?_)
-    rw [addVal_pow, addVal_uniformizer hϖ, ← hn, nsmul_one]
-    exact_mod_cast not_lt.1 h'
-  rw [baseChange, map_Δ, valuation_of_algebraMap, intValuation_maximalIdeal, ← hn,
-    ENat.recTopCoe_natCast, ← WithZero.exp_eq_coe_ofAdd, WithZero.inv_exp, WithZero.exp_lt_exp]
-  omega
+  rw [baseChange, map_Δ, ← not_le,
+    TauCeti.IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff,
+    hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+  exact h
 
 /-! ### Comparison with Mathlib's `WeierstrassCurve.IsMinimal` at genus `1` -/
 
-/-- For a matrix `M ∈ GL₂(K)`, there is a matrix `N ∈ SL₂(R)` such that the `(1, 0)` entry of
+/-- For a matrix `M ∈ GL₂(K)`, there is a matrix `N ∈ GL₂(R)` such that the `(1, 0)` entry of
 `M * N` vanishes (moving the preimage of `∞` back to `∞` integrally). -/
 private theorem exists_sl2_mul_lowerLeft_eq_zero (M : GL (Fin 2) K) :
     ∃ N : GL (Fin 2) R,
       ((M * Matrix.GeneralLinearGroup.map (algebraMap R K) N : GL (Fin 2) K) :
         Matrix (Fin 2) (Fin 2) K) 1 0 = 0 := by
-  let c : K := (M : Matrix (Fin 2) (Fin 2) K) 1 0
-  let d : K := (M : Matrix (Fin 2) (Fin 2) K) 1 1
-  by_cases hc : c = 0
-  · exact ⟨1, by simpa [c] using hc⟩
-  · by_cases hle : valuation K (maximalIdeal R) d ≤ valuation K (maximalIdeal R) c
-    · obtain ⟨q, hq⟩ := IsDiscreteValuationRing.exists_lift_of_le_one
-        (by rw [map_div₀]; exact div_le_one_of_le₀ hle zero_le :
-          valuation K (maximalIdeal R) (d / c) ≤ 1)
-      let N : GL (Fin 2) R := Matrix.GeneralLinearGroup.mk'' !![-q, -1; 1, 0]
-        (by simp [Matrix.det_fin_two])
-      refine ⟨N, ?_⟩
-      simp only [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.val_map_apply,
-        Matrix.mul_apply, Fin.sum_univ_two, Matrix.map_apply]
-      rw [show (M : Matrix (Fin 2) (Fin 2) K) 1 0 = c from rfl,
-        show (M : Matrix (Fin 2) (Fin 2) K) 1 1 = d from rfl,
-        show (N : Matrix (Fin 2) (Fin 2) R) 0 0 = -q from rfl,
-        show (N : Matrix (Fin 2) (Fin 2) R) 1 0 = 1 from rfl,
-        map_neg, map_one, mul_neg, mul_one, hq]
-      field_simp [hc]
-      ring
-    · have hle' : valuation K (maximalIdeal R) c ≤ valuation K (maximalIdeal R) d :=
-        le_of_not_ge hle
-      have hd : d ≠ 0 := fun hd0 ↦ by rw [hd0, map_zero] at hle; exact hle zero_le
-      obtain ⟨q, hq⟩ := IsDiscreteValuationRing.exists_lift_of_le_one
-        (by rw [map_div₀]; exact div_le_one_of_le₀ hle' zero_le :
-          valuation K (maximalIdeal R) (c / d) ≤ 1)
-      let N : GL (Fin 2) R := Matrix.GeneralLinearGroup.mk'' !![1, 0; -q, 1]
-        (by simp [Matrix.det_fin_two])
-      refine ⟨N, ?_⟩
-      simp only [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.val_map_apply,
-        Matrix.mul_apply, Fin.sum_univ_two, Matrix.map_apply]
-      rw [show (M : Matrix (Fin 2) (Fin 2) K) 1 0 = c from rfl,
-        show (M : Matrix (Fin 2) (Fin 2) K) 1 1 = d from rfl,
-        show (N : Matrix (Fin 2) (Fin 2) R) 0 0 = 1 from rfl,
-        show (N : Matrix (Fin 2) (Fin 2) R) 1 0 = -q from rfl,
-        map_one, map_neg, mul_one, mul_neg, hq]
-      field_simp [hd]
-      ring
+  let O := (ValuationRing.valuation R K).valuationSubring
+  obtain ⟨k, hk⟩ := O.isValuationPair_toSubring.exists_mul_blockTriangular id M.val
+  let e : O.toSubring ≃+* R := (ValuationRing.equivInteger R K).symm
+  let N : GL (Fin 2) R := Matrix.GeneralLinearGroup.map e.toRingHom k
+  have hmap : Matrix.GeneralLinearGroup.map (algebraMap R K) N =
+      Matrix.GeneralLinearGroup.map O.toSubring.subtype k := by
+    ext i j
+    simp only [N, e, Matrix.GeneralLinearGroup.val_map_apply, Matrix.map_apply,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+    change algebraMap R K ((ValuationRing.equivInteger R K).symm (k i j)) = (k i j : K)
+    rw [← ValuationRing.coe_equivInteger_apply R K, RingEquiv.apply_symm_apply]
+  refine ⟨N, ?_⟩
+  rw [Matrix.GeneralLinearGroup.coe_mul, hmap]
+  exact hk (by decide : id (0 : Fin 2) < id (1 : Fin 2))
 
 /-- In genus `1`, a coordinate change with Möbius part `[[a, b], [0, 1]]` sending a Weierstrass
 curve to an integral model has its quadratic shear coefficient divisible by `e` in `R`. -/
@@ -677,9 +604,6 @@ private theorem coeff_three_smul_ofWeierstrass (E : WeierstrassCurve K) {a b t�
     compute_degree!
   have hlo : (C E.a₂ * (C a * X + C b) ^ 2 + C E.a₄ * (C a * X + C b) + C E.a₆).natDegree < 3 := by
     compute_degree!
-  have hcube : (C a * X + C b) ^ 3 =
-      C (a ^ 3) * X ^ 3 + C (3 * a ^ 2 * b) * X ^ 2 + C (3 * a * b ^ 2) * X + C (b ^ 3) := by
-    simp only [map_mul, map_pow, map_ofNat]; ring
   rw [show (ofWeierstrass E).f.comp (C a * X + C b) =
         (C a * X + C b) ^ 3 + C E.a₂ * (C a * X + C b) ^ 2 + C E.a₄ * (C a * X + C b) + C E.a₆ by
         simp [ofWeierstrass_f],
@@ -689,10 +613,10 @@ private theorem coeff_three_smul_ofWeierstrass (E : WeierstrassCurve K) {a b t�
       coeff_eq_zero_of_natDegree_lt hsub2, sub_zero, sub_zero,
       show (C a * X + C b) ^ 3 + C E.a₂ * (C a * X + C b) ^ 2 + C E.a₄ * (C a * X + C b) + C E.a₆ =
           (C a * X + C b) ^ 3 + (C E.a₂ * (C a * X + C b) ^ 2 + C E.a₄ * (C a * X + C b) + C E.a₆)
-        by ring, coeff_add, coeff_eq_zero_of_natDegree_lt hlo, add_zero, hcube]
-  simp only [coeff_add, coeff_C_mul, coeff_X_pow, coeff_C]
-  rw [coeff_X_of_ne_one (by decide : 3 ≠ 1)]
-  norm_num
+        by ring, coeff_add, coeff_eq_zero_of_natDegree_lt hlo, add_zero,
+      show (3 : ℕ) = 3 * 1 from rfl,
+      coeff_pow_of_natDegree_le (m := 3) natDegree_linear_le]
+  simp
 
 /-- Extract integrality of a polynomial coefficient from the rescaled coefficient
 `(w * c')⁻¹ ^ k * (p.coeff i * c' ^ i) ∈ R` when `v c' ≤ 1`, `v w = 1`, and `i ≤ k`. -/
@@ -755,16 +679,6 @@ private theorem isIntegral_of_diag_scale {E' : WeierstrassCurve K} {c' w : K} (h
   · exact IsDiscreteValuationRing.exists_lift_of_le_one
       (by simpa [coeff_C, coeff_X_pow] using hf_val 0 (by omega))
 
-/-- Over a discrete valuation ring `R`, the image of a uniformizer in `K` has order `1`. -/
-private theorem exists_ord_eq_one :
-    ∃ π : K, (valuation K (maximalIdeal R)).ord π = 1 := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  refine ⟨algebraMap R K π, ?_⟩
-  have hvπ : valuation K (maximalIdeal R) (algebraMap R K π) = WithZero.exp (-1 : ℤ) := by
-    rw [valuation_of_algebraMap, intValuation_maximalIdeal, addVal_uniformizer hπ,
-      ENat.recTopCoe_one, ← WithZero.exp_eq_coe_ofAdd, WithZero.inv_exp]; simp
-  simp [Valuation.ord_def, hvπ]
-
 /-- Algebraic factorization: for `c' = a / u²` and `w = e / (a * u)`, composing
 `([[c', 0], [0, 1]], w * c', 0)` with `ofVariableChange (u, b, t₁ / a, t₀)` recovers
 `([[a, b], [0, 1]], e, t₁ X + t₀)`. -/
@@ -811,39 +725,38 @@ private theorem exists_variableChange_factor_of_drop {a b t₀ t₁ : K} (ha : a
       ⟨Matrix.GeneralLinearGroup.mk'' !![a, b; 0, 1] (by simp [Matrix.det_fin_two, ha]),
         e, C t₁ * X + C t₀, by compute_degree!⟩ := by
   let v := valuation K (maximalIdeal R)
-  obtain ⟨π, hordπ⟩ := exists_ord_eq_one R (K := K)
-  have hπ0 : π ≠ 0 := fun h ↦ by simp [h] at hordπ
   let m : ℤ := v.ord (e : K) - v.ord a
   have hm_pos : 0 < m := by
-    rw [← WithZero.exp_log (v.ne_zero_iff.mpr e.ne_zero),
-      ← WithZero.exp_log (v.ne_zero_iff.mpr ha), WithZero.exp_lt_exp] at hlt
-    dsimp only [m]; rw [Valuation.ord_def, Valuation.ord_def]; omega
+    have hord_lt : v.ord a < v.ord (e : K) :=
+      (v.ord_lt_ord_iff_valuation_gt (v.ne_zero_iff.mpr ha) (v.ne_zero_iff.mpr e.ne_zero)).mpr hlt
+    omega
   have h3a_ge_2e : 2 * v.ord (e : K) ≤ 3 * v.ord a := by
-    rw [← WithZero.exp_log (v.ne_zero_iff.mpr ha), ← WithZero.exp_log (v.ne_zero_iff.mpr e.ne_zero),
+    rw [v.valuation_eq_exp_neg_ord (v.ne_zero_iff.mpr ha),
+      v.valuation_eq_exp_neg_ord (v.ne_zero_iff.mpr e.ne_zero),
       ← WithZero.exp_nsmul, ← WithZero.exp_nsmul, WithZero.exp_le_exp] at ha3_le_e2
     simp only [nsmul_eq_mul, Nat.cast_ofNat] at ha3_le_e2
-    rw [Valuation.ord_def, Valuation.ord_def]; omega
-  let u : Kˣ := Units.mk0 π hπ0 ^ m
-  have hu_ord : v.ord (u : K) = m := by
-    rw [Units.val_zpow_eq_zpow_val, Valuation.ord_zpow,
-      show (Units.mk0 π hπ0 : K) = π from rfl, hordπ, mul_one]
+    omega
+  obtain ⟨u₀, hu₀_ord⟩ := v.ord_surjective ((maximalIdeal R).valuation_surjective K) m
+  have hu₀_ne : u₀ ≠ 0 :=
+    v.ne_zero_iff.mp (v.valuation_ne_zero_of_ord_ne_zero (hu₀_ord ▸ hm_pos.ne'))
+  let u : Kˣ := Units.mk0 u₀ hu₀_ne
+  have hu_ord : v.ord (u : K) = m := hu₀_ord
   refine ⟨⟨u, b, t₁ / a, t₀⟩, a / (u : K) ^ 2, (e : K) / (a * (u : K)),
     div_ne_zero ha (pow_ne_zero 2 u.ne_zero), div_ne_zero e.ne_zero (mul_ne_zero ha u.ne_zero),
     ?_, ?_, ?_, diag_scale_mul_ofVariableChange ha e u⟩
-  · rw [← WithZero.exp_log (v.ne_zero_iff.mpr u.ne_zero), ← WithZero.exp_zero, WithZero.exp_lt_exp]
-    rw [Valuation.ord_def] at hu_ord; omega
-  · have : v.ord (a / (u : K) ^ 2) = v.ord a - 2 * m := by
+  · have := (v.ord_lt_ord_iff_valuation_gt (by simp : v (1 : K) ≠ 0)
+      (v.ne_zero_iff.mpr u.ne_zero)).mp (by rwa [v.ord_one, hu_ord])
+    simpa using this
+  · have hord_c' : v.ord (a / (u : K) ^ 2) = v.ord a - 2 * m := by
       rw [Valuation.ord_div _ ha (pow_ne_zero 2 u.ne_zero), Valuation.ord_pow, hu_ord]
       push_cast; ring
-    rw [← WithZero.exp_log (v.ne_zero_iff.mpr (div_ne_zero ha (pow_ne_zero 2 u.ne_zero))),
-      ← WithZero.exp_zero, WithZero.exp_le_exp]
-    rw [Valuation.ord_def] at this; omega
-  · have : v.ord ((e : K) / (a * (u : K))) = v.ord (e : K) - (v.ord a + m) := by
+    exact v.mem_valuationSubring_iff_ord_nonneg.mpr (by omega)
+  · have hord_w : v.ord ((e : K) / (a * (u : K))) = 0 := by
       rw [Valuation.ord_div _ e.ne_zero (mul_ne_zero ha u.ne_zero),
         Valuation.ord_mul _ (v.ne_zero_iff.mpr ha) (v.ne_zero_iff.mpr u.ne_zero), hu_ord]
-    rw [← WithZero.exp_log (v.ne_zero_iff.mpr (div_ne_zero e.ne_zero (mul_ne_zero ha u.ne_zero))),
-      ← WithZero.exp_zero, WithZero.exp_inj]
-    rw [Valuation.ord_def] at this; omega
+      omega
+    simpa using (v.ord_eq_iff_valuation_eq_exp_neg
+      (v.ne_zero_iff.mpr (div_ne_zero e.ne_zero (mul_ne_zero ha u.ne_zero)))).mp hord_w
 
 /-- In genus `1`, a coordinate change with `M = [[a, b], [0, 1]]` and `deg t ≤ 1` carrying
 `ofWeierstrass E` to an integral model cannot strictly decrease the discriminant valuation when
@@ -886,19 +799,9 @@ private theorem valuation_Δ_le_of_upperTriangular {E : WeierstrassCurve K}
       one_lt_inv_iff₀.mpr ⟨(v.ne_zero_iff.mpr vc.u.ne_zero).bot_lt, hv_u_lt⟩
     simpa using mul_lt_mul_of_pos_right (one_lt_pow₀ hinv_gt (by omega : 12 ≠ 0))
       (v.ne_zero_iff.mpr hΔ0).bot_lt
-  have hle_aux : WeierstrassCurve.valuation_Δ_aux R E ≤
-      WeierstrassCurve.valuation_Δ_aux R (vc • E) := by
-    rw [← Subtype.coe_le_coe, WeierstrassCurve.valuation_Δ_aux_eq_of_isIntegral R E,
-      WeierstrassCurve.valuation_Δ_aux_eq_of_isIntegral R (vc • E)]
-    exact hdrop.le
-  have hmax_aux : WeierstrassCurve.valuation_Δ_aux R (vc • E) ≤
-      WeierstrassCurve.valuation_Δ_aux R E := by
-    simpa only [one_smul] using hE.val_Δ_maximal.2 hvc_int (by simpa only [one_smul] using hle_aux)
-  have hmax : v (vc • E).Δ ≤ v E.Δ := by
-    have := Subtype.coe_le_coe.mpr hmax_aux
-    rwa [WeierstrassCurve.valuation_Δ_aux_eq_of_isIntegral R (vc • E),
-      WeierstrassCurve.valuation_Δ_aux_eq_of_isIntegral R E] at this
-  exact absurd hmax (not_le_of_gt hdrop)
+  have : WeierstrassCurve.IsIntegral R (vc • E) := hvc_int
+  exact absurd (WeierstrassCurve.valuation_Δ_le_of_isMinimal_smul R (W₁ := E) vc rfl)
+    (not_le_of_gt hdrop)
 
 /-- Normalize a genus-one coordinate change so that `M = [[a, b], [0, 1]]`, preserving
 integrality and the discriminant valuation. -/
@@ -1055,25 +958,22 @@ example (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- For `y² = x³ - x` over `ℤ`, the discriminant is `64`, so it is minimal at `5`. -/
 example (v : IsDedekindDomain.HeightOneSpectrum ℤ) (hv : v.asIdeal = Ideal.span {(5 : ℤ)}) :
-    ((ofWeierstrass (⟨0, 0, 0, -1, 0⟩ : WeierstrassCurve ℤ)).baseChange ℚ).IsMinimal
+    ((ofWeierstrass (TauCeti.CurveX3SubX.curve ℤ)).baseChange ℚ).IsMinimal
       (Localization.AtPrime v.asIdeal) := by
-  have hΔ : (ofWeierstrass (⟨0, 0, 0, -1, 0⟩ : WeierstrassCurve ℤ)).Δ = 64 := by
-    rw [Δ_ofWeierstrass]
-    simp [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
-      WeierstrassCurve.b₈]
   have hu : IsUnit (algebraMap ℤ (Localization.AtPrime v.asIdeal) 64) := by
     refine IsLocalization.map_units _ (⟨64, ?_⟩ : v.asIdeal.primeCompl)
     simp only [Ideal.mem_primeCompl_iff, hv, Ideal.mem_span_singleton]
     norm_num
-  have hmap : ((ofWeierstrass (⟨0, 0, 0, -1, 0⟩ : WeierstrassCurve ℤ)).baseChange ℚ) =
-      (((ofWeierstrass (⟨0, 0, 0, -1, 0⟩ : WeierstrassCurve ℤ)).baseChange
-        (Localization.AtPrime v.asIdeal)).baseChange ℚ) := by
-    ext : 1 <;> simp [baseChange, IsScalarTower.algebraMap_eq ℤ (Localization.AtPrime v.asIdeal) ℚ]
+  have hmap : ((ofWeierstrass (TauCeti.CurveX3SubX.curve ℤ)).baseChange ℚ) =
+      ((ofWeierstrass (TauCeti.CurveX3SubX.curve (Localization.AtPrime v.asIdeal))).baseChange
+        ℚ) := by
+    simp [baseChange, map_ofWeierstrass]
   rw [hmap]
   refine isMinimal_of_valuation_Δ_eq_one (Localization.AtPrime v.asIdeal) _ ?_
-  rw [baseChange, map_Δ, baseChange, map_Δ, hΔ]
+  rw [baseChange, map_Δ, Δ_ofWeierstrass, TauCeti.CurveX3SubX.Δ_curve,
+    ← map_ofNat (algebraMap ℤ (Localization.AtPrime v.asIdeal))]
   exact (IsDedekindDomain.HeightOneSpectrum.valuation_eq_one_iff_notMem _).mpr
-    (IsLocalRing.notMem_maximalIdeal.mpr hu)
+    (IsLocalRing.notMem_maximalIdeal.mpr (by simpa using hu))
 
 end Examples
 
