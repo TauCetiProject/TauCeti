@@ -46,7 +46,7 @@ this is how Levi subgroups of `J_b` are again groups of the form `J_t`.
   come from `J_b`.
 * `TauCeti.CommHopfAlgCat.mem_quotientPointsSubgroup_iff_of_twistedCentralizerImage_eq_smul`: the
   points of a closed subgroup of `J_b` with image `y M_L y⁻¹`.
-* `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`,
+* `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom`,
   `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv`:
   on points, `twistedCentralizerIsoQuotient` is conjugation by `y⁻¹` from `N` to the twisted
   centralizer of `t`, and its inverse is conjugation by `y`.
@@ -277,28 +277,29 @@ private theorem mapValue_quotientPointsMulEquiv {A B : Type u} [CommRing A] [Alg
 and let `t ∈ M(L)` be the element `y⁻¹ b σ(y)`. Then `N` is isomorphic over `K` to the
 `σ`-centralizer of `t` in `M`. The isomorphism is given by its coordinate map. So on points `.hom`
 induces the map `x ↦ y⁻¹ x y` from `N` to the twisted centralizer of `t`
-(`twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`), and `.inv` induces the map `m ↦ y m y⁻¹`
-in the opposite direction
+(`twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom`), and `.inv` induces the map
+`m ↦ y m y⁻¹` in the opposite direction
 (`twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv`). -/
 noncomputable def twistedCentralizerIsoQuotient :
     twistedCentralizer hσ t ≅ quotient (twistedCentralizer hσ b) I :=
   twistedCentralizerIsoOfPoints hσ t _ (fun A ↦ quotientPointsMulEquiv hσ b hI ht A)
     fun φ x ↦ mapValue_quotientPointsMulEquiv hσ b hI ht φ.hom x
 
-/-- On points, `(twistedCentralizerIsoQuotient hσ b hI ht).hom` is conjugation by `y⁻¹`: a point `x`
-of the closed subgroup of `J_b`, as an element of `G(A ⊗[K] L)`, is `y m y⁻¹` for its image `m` in
-the `σ`-centralizer of `t` in `M`. -/
-theorem twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient {A : Type u} [CommRing A]
+/-- On points, `(twistedCentralizerIsoQuotient hσ b hI ht).hom` is conjugation by `y⁻¹`: it sends a
+point `x` of the closed subgroup of `J_b` to the point `y⁻¹ x y` of the `σ`-centralizer of `t` in
+`M`. -/
+-- This formula and the next one are not `@[simp]`: `simp` first unfolds `BialgHom.mapDomain` in
+-- their left-hand sides.
+theorem twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom {A : Type u} [CommRing A]
     [Algebra K A] (x : WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A)) :
-    (twistedCentralizerPointsMulEquiv hσ b A
-        (BialgHom.mapDomain (mkQuotient (twistedCentralizer hσ b) I).hom x) :
-          WithConv (H →ₐ[K] A ⊗[K] L)) =
-      AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y *
-        BialgHom.mapDomain (mkQuotient (.of K H) M).hom
-          (twistedCentralizerPointsMulEquiv hσ t A (BialgHom.mapDomain
-            (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom x) :
-              WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) *
-        (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)⁻¹ := by
+    BialgHom.mapDomain (mkQuotient (.of K H) M).hom
+        (twistedCentralizerPointsMulEquiv hσ t A (BialgHom.mapDomain
+          (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom x) :
+            WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) =
+      (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)⁻¹ *
+        twistedCentralizerPointsMulEquiv hσ b A
+          (BialgHom.mapDomain (mkQuotient (twistedCentralizer hσ b) I).hom x) *
+        AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y := by
   have key : twistedCentralizerPointsMulEquiv hσ t A (BialgHom.mapDomain
       (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom x) =
         quotientPointsMulEquiv hσ b hI ht A x := by
@@ -307,7 +308,6 @@ theorem twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient {A : Type u} [Comm
       (fun A ↦ quotientPointsMulEquiv hσ b hI ht A)
       (fun φ x ↦ mapValue_quotientPointsMulEquiv hσ b hI ht φ.hom x) (CommAlgCat.of K A) x
   rw [key, mapDomain_quotientPointsMulEquiv]
-  group
 
 /-- On points, `(twistedCentralizerIsoQuotient hσ b hI ht).inv` is conjugation by `y`: it sends a
 point `m` of the `σ`-centralizer of `t` in `M` to the point `y m y⁻¹` of the closed subgroup of
@@ -323,10 +323,14 @@ theorem twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv {A : Type u}
           (twistedCentralizerPointsMulEquiv hσ t A m :
             WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) *
         (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)⁻¹ := by
-  rw [twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient hσ b hI ht, ← MonoidHom.comp_apply
-    (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom),
+  have h := twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom hσ b hI ht
+    (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).inv.hom m)
+  rw [← MonoidHom.comp_apply
+      (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom),
     ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, Iso.hom_inv_id,
-    hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
+    hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply] at h
+  rw [h]
+  group
 
 end
 

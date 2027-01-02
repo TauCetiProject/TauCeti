@@ -121,7 +121,7 @@ The theorem states only that an isomorphism exists. For such a `t`,
 `TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient` is an explicit one. Its effect on points is
 conjugation by `h`, by
 `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv` and
-`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`. -/
+`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom`. -/
 theorem exists_isBasic_and_nonempty_iso (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H))
     {I J : HopfIdeal E (sigmaCentralizer b)} {h : WithConv (H →ₐ[E] Breve E)}
     (hI : twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))
