@@ -44,23 +44,24 @@ theorem OnePoint.not_isPreconnected_compl_pair {L : Type*} [LinearOrder L] [Dens
     (x y : OnePoint L) (hxy : x ≠ y) : ¬ IsPreconnected {x, y}ᶜ := by
   have hinf (a : L) : ¬ IsPreconnected ({∞, (a : OnePoint L)}ᶜ : Set (OnePoint L)) := by
     have h : ({∞, (a : OnePoint L)}ᶜ : Set (OnePoint L)) = (↑) '' ({a}ᶜ : Set L) := by
-      rw [image_compl_eq_range_sdiff_image OnePoint.coe_injective, image_singleton,
-        ← OnePoint.compl_infty, insert_eq, compl_union, sdiff_eq]
+      ext z
+      induction z <;> simp
     rw [h, OnePoint.isOpenEmbedding_coe.isInducing.isPreconnected_image]
     exact fun ha ↦ ha.isMin_or_isMax.elim (not_isMin a) (not_isMax a)
   have hlt {a b : L} (hab : a < b) :
       ¬ IsPreconnected ({(a : OnePoint L), (b : OnePoint L)}ᶜ : Set (OnePoint L)) := by
-    have hsub : ({(a : OnePoint L), (b : OnePoint L)} : Set (OnePoint L)) ⊆ (↑) '' Icc a b := by
-      rw [← image_pair]
-      exact image_mono (pair_subset (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le))
     refine (toFinite _).isClosed.isOpen_compl.not_isPreconnected_iff.2
       ⟨(↑) '' Ioo a b, ((↑) '' Icc a b)ᶜ, OnePoint.isOpen_image_coe.2 isOpen_Ioo,
         OnePoint.isOpen_compl_image_coe.2 ⟨isClosed_Icc, isCompact_Icc⟩,
         (nonempty_Ioo.2 hab).image _, ⟨∞, OnePoint.infty_notMem_image_coe⟩,
         disjoint_compl_right_iff_subset.2 (image_mono Ioo_subset_Icc_self), ?_⟩
-    rw [← Icc_sdiff_both, image_sdiff OnePoint.coe_injective, image_pair, sdiff_eq, union_comm,
-      union_inter_distrib_left, compl_union_self, univ_inter,
-      union_eq_self_of_subset_left (compl_subset_compl.2 hsub)]
+    ext z
+    induction z with
+    | infty => simp
+    | coe z =>
+      simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, mem_union, mem_image,
+        OnePoint.coe_eq_coe, exists_eq_right, mem_Ioo, mem_Icc]
+      grind
   induction x with
   | infty =>
     induction y with

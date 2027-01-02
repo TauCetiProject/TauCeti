@@ -235,8 +235,8 @@ theorem LocallyFinite.t2Space_of_iUnion_eq_univ {X ι : Type*} [TopologicalSpace
     {s : ι → Set X} [∀ i, T2Space (s i)] (hs : LocallyFinite s) (hc : ∀ i, IsClosed (s i))
     (h : ⋃ i, s i = Set.univ) : T2Space X := by
   have hs' (i : ι) : Prod.map (↑) (↑) '' Set.diagonal (s i) = Function.diag '' s i := by
-    rw [← Set.range_diag, ← Set.range_comp]
-    exact (Set.range_comp Function.diag _).trans (congrArg _ Subtype.range_coe)
+    rw [← Set.range_diag, ← Set.range_comp, Function.map_comp_diag, ← Function.diag_comp,
+      Set.range_comp, Subtype.range_coe]
   have hd : Set.diagonal X = ⋃ i, Prod.map (↑) (↑) '' Set.diagonal (s i) := by
     simp_rw [hs', ← Set.image_iUnion, h, Set.image_univ, Set.range_diag]
   rw [t2_iff_isClosed_diagonal, hd]

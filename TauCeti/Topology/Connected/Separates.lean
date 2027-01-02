@@ -47,6 +47,9 @@ component is contained in the intersection of the clopen sets containing it, and
   union of two separated sets lies in the one that it meets.
 * `IsPreconnected.union_subset_of_compl_eq_union`: comparison of the sides of two sets that cut a
   preconnected space.
+* `IsPreconnected.compl_union_of_compl_eq_union`: if a preconnected set cuts a space into two
+  separated sets, and a subset of each of them has a preconnected complement, then the union of the
+  two subsets has a preconnected complement.
 * `TauCeti.not_isPreconnected_compl_iff_exists_separates`: the complement of a set is not
   preconnected if and only if the set separates some two points.
 * `Set.separates_iff_notMem_connectedComponentIn`: if the space of components of the complement of a
@@ -280,6 +283,40 @@ theorem IsPreconnected.union_subset_of_compl_eq_union [PreconnectedSpace X] {a b
     hba'.symm hab'.symm ?_ hne
   rw [union_comm b' a', ← h', subset_compl_comm, compl_union, h]
   exact fun x hx ↦ ⟨.inl (hc' hx), hba.notMem_of_mem_left (hc' hx) ∘ (subset_closure ·)⟩
+
+/-- Let the complement of a preconnected set `c` be the union of two sets `u` and `v`, neither of
+which meets the closure of the other. If two sets `s ⊆ u` and `t ⊆ v` have preconnected complements,
+then so does their union. -/
+theorem IsPreconnected.compl_union_of_compl_eq_union {t u v : Set X} (hc : IsPreconnected c)
+    (h : cᶜ = u ∪ v) (huv : Disjoint (closure u) v) (hvu : Disjoint u (closure v)) (hsu : s ⊆ u)
+    (htv : t ⊆ v) (hs : IsPreconnected sᶜ) (ht : IsPreconnected tᶜ) : IsPreconnected (s ∪ t)ᶜ := by
+  have key {a b r : Set X} (h : cᶜ = a ∪ b) (hab : Disjoint (closure a) b)
+      (hba : Disjoint a (closure b)) (hra : r ⊆ a) (hr : IsPreconnected rᶜ) :
+      IsPreconnected (c ∪ a \ r) := by
+    have hd := disjoint_left.1 (hab.mono_left subset_closure)
+    refine hr.union_of_sdiff_eq_union (a := b) hc ?_ ?_ (hba.symm.mono_right sdiff_subset)
+      (hab.symm.mono_right (closure_mono sdiff_subset))
+    · exact subset_compl_comm.1 (hra.trans (subset_union_left.trans h.ge))
+    · ext z
+      have := Set.ext_iff.1 h z
+      grind
+  have hst : (s ∪ t)ᶜ = (c ∪ u \ s) ∪ (c ∪ v \ t) := by
+    have hd := disjoint_left.1 (huv.mono_left subset_closure)
+    ext z
+    have := Set.ext_iff.1 h z
+    grind
+  obtain rfl | hcn := c.eq_empty_or_nonempty
+  · -- If `v ⊆ s`, then `t ⊆ s`. Otherwise `sᶜ` meets `v`, so it lies in `v`, and `u \ s` is empty.
+    by_cases hvs : v ⊆ s
+    · rwa [union_eq_self_of_subset_right (htv.trans hvs)]
+    · have hsub : sᶜ ⊆ v := hs.subset_left_of_subset_union_of_disjoint_closure hvu.symm huv.symm
+        (by rw [union_comm, ← h, compl_empty]; exact subset_univ _)
+        (inter_comm v sᶜ ▸ inter_compl_nonempty_iff.2 hvs)
+      have hus : u \ s = ∅ := eq_empty_of_forall_notMem fun z hz ↦
+        disjoint_left.1 (hvu.mono_right subset_closure) hz.1 (hsub hz.2)
+      simpa [hst, hus] using key (union_comm u v ▸ h) hvu.symm huv.symm htv ht
+  · exact hst ▸ (key h huv hvu hsu hs).union' (hcn.mono (subset_inter subset_union_left
+      subset_union_left)) (key (union_comm u v ▸ h) hvu.symm huv.symm htv ht)
 
 /-- Separation is invariant under homeomorphisms. -/
 @[simp]

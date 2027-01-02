@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Connected.Separates
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Connected.Clopen
 
 /-!
@@ -136,14 +137,6 @@ theorem _root_.IsPreconnected.exists_mem_isPreconnected_compl_singleton [Preconn
     fun {y z _} hyz hzw ↦ haa y z hyz (subset_closure hzw)
   obtain ⟨z, hz⟩ := han m
   exact (hab m).ge (.inl (haa m ⟨z, hau' m hz⟩ hz (subset_closure (hm ⟨z, hau' m hz⟩ hz)))) rfl
-
-/-- The complement of a set `t` in a subspace `D` is preconnected if and only if `D \ t` is
-preconnected as a subset of the whole space. In particular, a point `z` of `D` is a non-cut point of
-`D` if and only if `D \ {z}` is preconnected. -/
-@[simp low]
-theorem isPreconnected_compl_iff_isPreconnected_sdiff {D : Set X} {t : Set D} :
-    IsPreconnected tᶜ ↔ IsPreconnected (D \ (↑) '' t) := by
-  rw [← IsInducing.subtypeVal.isPreconnected_image, image_val_compl]
 
 /-- **Existence of non-cut points on one side, in a subspace.** Let `c` be a preconnected subset of
 a preconnected set `D`, and let `D \ c` be the union of two sets `u` and `v`, neither of which meets

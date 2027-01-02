@@ -40,10 +40,7 @@ theorem Pairwise.countable_of_disjoint_Icc {α ι : Type*} [LinearOrder α] [Den
 /-- Let `L 0` and `L 1` be linear orders. Consider on their product, here the space of dependent
 functions on `Fin 2`, the lexicographic order and a topology for which this order is closed, for
 instance the order topology. If this space is separable, and `L 1` has a nonempty open interval,
-then `L 0` is countable.
-
-The same argument for the order topology on `α ×ₗ β` is `Prod.Lex.countable_of_separableSpace` in
-TauCeti pull request #73212. -/
+then `L 0` is countable. -/
 theorem TauCeti.countable_of_separableSpace_piLex_fin_two {L : Fin 2 → Type*}
     [∀ i, LinearOrder (L i)] [TopologicalSpace (Πₗ i, L i)] [OrderClosedTopology (Πₗ i, L i)]
     [SeparableSpace (Πₗ i, L i)] {a b : L 1} (h : (Ioo a b).Nonempty) : Countable (L 0) := by
