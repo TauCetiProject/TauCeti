@@ -37,6 +37,32 @@ open scoped ENNReal unitInterval
 
 namespace TauCeti
 
+/-- If two probability laws on `[-1, 1]` induce observation laws of relative entropy at most
+`α`, every measurable estimator has worst-case mean squared error at least the squared
+half-difference of their means times `exp (-α) / 4`. -/
+theorem le_iSup_boundedMeanRisk_of_klDiv {Z : Type*} [MeasurableSpace Z]
+    (R : Measure ℝ → Measure Z) {est : Z → ℝ} (hest : Measurable est)
+    (P₀ P₁ : Measure ℝ) [IsProbabilityMeasure P₀] [IsProbabilityMeasure P₁]
+    [IsProbabilityMeasure (R P₀)] [IsProbabilityMeasure (R P₁)]
+    (h₀ : P₀ (Icc (-1 : ℝ) 1)ᶜ = 0) (h₁ : P₁ (Icc (-1 : ℝ) 1)ᶜ = 0)
+    {α : ℝ} (hα : 0 ≤ α) (hKL : klDiv (R P₀) (R P₁) ≤ ENNReal.ofReal α) :
+    ENNReal.ofReal ((((∫ x, x ∂P₀) - ∫ x, x ∂P₁) / 2) ^ 2 * (Real.exp (-α) / 4)) ≤
+      ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
+        ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(R P) := by
+  have hs : 2 * |((∫ x, x ∂P₀) - ∫ x, x ∂P₁) / 2| ≤ dist (∫ x, x ∂P₀) (∫ x, x ∂P₁) := by
+    simp [Real.dist_eq, abs_div, mul_div_cancel₀]
+  have hr (P : Measure ℝ) [IsProbabilityMeasure P] (hP : P (Icc (-1 : ℝ) 1)ᶜ = 0) :
+      ∫⁻ z, ENNReal.ofReal (dist (est z) (∫ x, x ∂P) ^ 2) ∂(R P) ≤
+      ⨆ (Q : Measure ℝ) (_ : IsProbabilityMeasure Q ∧ Q (Icc (-1 : ℝ) 1)ᶜ = 0),
+        ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂Q) ^ 2) ∂(R Q) := by
+    simp only [Real.dist_eq, sq_abs]
+    exact le_iSup₂_of_le P ⟨inferInstance, hP⟩ le_rfl
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_) ((max_lintegral_dist_sq_ge_of_klDiv _ _
+    hest (abs_nonneg _) hs hα hKL).trans (max_le (hr P₀ h₀) (hr P₁ h₁)))
+  rw [sq_abs]
+  gcongr
+  exact le_max_left _ _
+
 /-- Le Cam's two-point bound for a mechanism: if the laws of the release under the laws on `{0, 1}`
 with means `p` and `q` have relative entropy at most `α`, the largest risk over the laws on
 `[-1, 1]` is at least `((p - q) / 2)² exp (-α) / 4`. -/
@@ -47,22 +73,11 @@ theorem le_iSup_boundedMeanRisk_of_klDiv_le {n : ℕ} (M : Kernel (Fin n → ℝ
     ENNReal.ofReal (((p - q : ℝ) / 2) ^ 2 * (Real.exp (-α) / 4)) ≤
       ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
         ∫⁻ y, ENNReal.ofReal ((y - ∫ x, x ∂P) ^ 2) ∂(M ∘ₘ Measure.pi fun _ : Fin n ↦ P) := by
-  have hs : 2 * |(p - q : ℝ) / 2| ≤
-      dist (∫ x, x ∂Ber((1 : ℝ), 0, p)) (∫ x, x ∂Ber((1 : ℝ), 0, q)) := by
-    simp [integral_bernoulliMeasure, Real.dist_eq, abs_div, mul_div_cancel₀]
-  have hr (r : I) : ∫⁻ y, ENNReal.ofReal (dist (id y) (∫ x, x ∂Ber((1 : ℝ), 0, r)) ^ 2)
-        ∂(M ∘ₘ Measure.pi fun _ : Fin n ↦ Ber((1 : ℝ), 0, r)) ≤
-      ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
-        ∫⁻ y, ENNReal.ofReal ((y - ∫ x, x ∂P) ^ 2) ∂(M ∘ₘ Measure.pi fun _ : Fin n ↦ P) := by
-    simp only [Real.dist_eq, sq_abs, id_eq]
-    exact le_iSup₂_of_le (Ber((1 : ℝ), 0, r))
-      ⟨inferInstance, bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
-        (by norm_num) (by norm_num)⟩ le_rfl
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) ((max_lintegral_dist_sq_ge_of_klDiv _ _
-    measurable_id (abs_nonneg _) hs hα hKL).trans (max_le (hr p) (hr q)))
-  rw [sq_abs]
-  gcongr
-  exact le_max_left _ _
+  have hs (r : I) : Ber((1 : ℝ), 0, r) (Icc (-1 : ℝ) 1)ᶜ = 0 :=
+    bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl (by norm_num) (by norm_num)
+  simpa only [integral_bernoulliMeasure, smul_eq_mul, mul_one, mul_zero, add_zero, id_eq] using
+    le_iSup_boundedMeanRisk_of_klDiv (fun P ↦ M ∘ₘ Measure.pi fun _ : Fin n ↦ P)
+      measurable_id _ _ (hs p) (hs q) hα hKL
 
 /-- Every randomized estimator of the mean has worst-case mean squared error at least
 `1 / (432 n)` over laws on `[-1, 1]`. -/

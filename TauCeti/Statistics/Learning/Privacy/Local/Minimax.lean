@@ -19,7 +19,7 @@ import TauCeti.Probability.Distributions.Laplace.Mixture
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Statistics.Learning.Privacy.Local.Basic
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
-import TauCeti.Statistics.Minimax.LeCam
+import TauCeti.Statistics.Minimax.BoundedMean
 
 /-!
 # The local minimax rate of a private mean
@@ -184,25 +184,17 @@ private theorem ofReal_div_le_iSup_of_klDiv_le_one {n : ℕ} (Q : Fin n → Kern
     ENNReal.ofReal (δ ^ 2 / 12) ≤
       ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
         ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(Measure.pi fun i ↦ Q i ∘ₘ P) := by
-  -- the parameter is the mean, `2 r - 1`
-  have hs : 2 * |δ| ≤ dist (∫ x, x ∂Ber((1 : ℝ), -1, p)) (∫ x, x ∂Ber((1 : ℝ), -1, q)) := by
-    simp only [integral_bernoulliMeasure, smul_eq_mul, hp, hq, Real.dist_eq]
-    rw [← abs_of_pos (by norm_num : (0 : ℝ) < 2), ← abs_mul]
-    exact le_of_eq (congrArg abs (by ring))
-  have hr (r : I) : ∫⁻ z, ENNReal.ofReal (dist (est z) (∫ x, x ∂Ber((1 : ℝ), -1, r)) ^ 2)
-        ∂(Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, r)) ≤
-      ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
-        ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(Measure.pi fun i ↦ Q i ∘ₘ P) := by
-    simp only [Real.dist_eq, sq_abs]
-    exact le_iSup₂_of_le (Ber((1 : ℝ), -1, r))
-      ⟨inferInstance, bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
-        (by norm_num) (by norm_num)⟩ le_rfl
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) ((max_lintegral_dist_sq_ge_of_klDiv _ _ hest
-    (abs_nonneg _) hs zero_le_one hKL).trans (max_le (hr p) (hr q)))
-  rw [sq_abs]
-  -- `exp (-1) ≥ 1 / 3`
+  have hs (r : I) : Ber((1 : ℝ), -1, r) (Icc (-1 : ℝ) 1)ᶜ = 0 :=
+    bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl (by norm_num) (by norm_num)
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_)
+    (le_iSup_boundedMeanRisk_of_klDiv (fun P ↦ Measure.pi fun i ↦ Q i ∘ₘ P)
+      hest _ _ (hs p) (hs q) zero_le_one hKL)
+  have hmean : ((∫ x, x ∂Ber((1 : ℝ), -1, p)) - ∫ x, x ∂Ber((1 : ℝ), -1, q)) / 2 = δ := by
+    simp only [integral_bernoulliMeasure, smul_eq_mul, hp, hq]
+    ring
+  rw [hmean, div_eq_mul_one_div]
   have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
-  nlinarith [le_max_left (Real.exp (-1) / 4) ((1 - √(1 / 2)) / 2), sq_nonneg δ]
+  exact mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
 
 /-- **The lower bound for the local minimax risk of a private mean.** For every number `n` of
 individuals and every `ε`, the minimax mean squared error is at least
