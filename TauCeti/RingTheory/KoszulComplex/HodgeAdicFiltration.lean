@@ -98,11 +98,20 @@ section Colimit
 variable (hM : IsSMulRegular M h) (hDD' : ∀ i, D' i = h • D i)
 
 /-- The cocone from the sequence `F⁰ → F¹ → ⋯` of steps of the Hodge-adic filtration of `K_M(D)`,
-with maps multiplication by `h`, to the Koszul complex of the family `h D`. -/
+with maps multiplication by `h`, to the Koszul complex of the family `h D`. The body is
+exposed so that its point reduces to this Koszul complex, whose elements are cochains. -/
 @[expose, simps! pt] noncomputable def koszulHodgeAdicCocone :
     Cocone ((koszulCochainComplex D hD).hodgeAdicFiltrationSequence h) :=
   (hodgeAdicFiltrationCocone (isSMulRegular_koszulCochainComplex_X D hD hM)).extend
     (koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom
+
+/-- The maps of the cocone are those to `K_M(D)` with the differential `h d`, followed by the
+isomorphism of that complex with `K_M(h D)`. -/
+theorem koszulHodgeAdicCocone_ι_app (i : ℕ) :
+    (koszulHodgeAdicCocone hD hD' hM hDD').ι.app i =
+      hodgeAdicFiltrationRescale (isSMulRegular_koszulCochainComplex_X D hD hM) i ≫
+        (koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom :=
+  (rfl)
 
 /-- **The maps to the colimit in coefficients**: if the coefficient on `J` of a cochain in step `i`
 is `h ^ max (i - #J) 0 • m`, then that of its image is `h ^ max (#J - i) 0 • m`. -/
@@ -112,13 +121,17 @@ theorem koszulHodgeAdicCocone_ι_app_f_val {i : ℕ} {n : ℤ}
     Subtype.val (((koszulHodgeAdicCocone hD hD' hM hDD').ι.app i).f n ω) J =
       h ^ ((#J : ℤ) - i).toNat • m := by
   obtain ⟨ν, hν⟩ := mem_hodgeAdicSubmodule_iff.1 ω.property
-  have key : Subtype.val (((koszulHodgeAdicCocone hD hD' hM hDD').ι.app i).f n ω) =
+  have key : Subtype.val ((hodgeAdicFiltrationRescale
+      (isSMulRegular_koszulCochainComplex_X D hD hM) i ≫
+        (koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom).f n ω) =
       h ^ (n - i).toNat • Subtype.val ν :=
-    congrArg Subtype.val (hodgeAdicFiltrationRescale_f_apply_eq
-      (isSMulRegular_koszulCochainComplex_X D hD hM) hν)
+    (koszulCochainComplexSMulDifferentialIso_hom_f_apply_val hD hD' hDD' _).trans
+      (congrArg Subtype.val (hodgeAdicFiltrationRescale_f_apply_eq _ hν))
   have hνJ : h ^ (i - n).toNat • Subtype.val ν J = Subtype.val ω.val J :=
     congrFun (congrArg Subtype.val hν) J
-  rw [key, Pi.smul_apply]
+  rw [koszulHodgeAdicCocone_ι_app]
+  refine (congrFun key J).trans ?_
+  rw [Pi.smul_apply]
   by_cases hJ : (#J : ℤ) = n
   · rw [hJ] at hm ⊢
     rw [hM.pow _ (hm.trans hνJ.symm)]

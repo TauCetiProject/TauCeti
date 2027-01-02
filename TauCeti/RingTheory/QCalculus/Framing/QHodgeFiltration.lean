@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.KoszulComplex.HodgeAdicFiltration
-public import TauCeti.RingTheory.QCalculus.Framing.Modified.Koszul
+public import TauCeti.RingTheory.QCalculus.Framing.Koszul
 public import TauCeti.RingTheory.QCalculus.Framing.Rational
-public import TauCeti.RingTheory.QCalculus.Framing.Reduction
 
 /-!
 # The coordinate `q`-Hodge filtration of a framed algebra
@@ -29,16 +28,14 @@ proves three properties of it.
   `S⟦X⟧` with the Koszul complex of the derivations `∂_s` identifies the `q`-Hodge filtration with
   the combination of the Hodge and the `X`-adic filtration
   (`TauCeti.QFraming.ofDerivationsQHodgeFiltrationIso`).
-* **The `q`-Hodge complex.** The colimit of the steps `F⁰ → F¹ → ⋯` along multiplication by `q - 1`
-  is the Koszul complex of the operators `(q - 1) ∇_s`
-  (`TauCeti.QFraming.isColimitQHodgeCocone`).
+* **The `q`-Hodge complex before completion.** The colimit of the steps `F⁰ → F¹ → ⋯` along
+  multiplication by `q - 1` is the Koszul complex of the operators `(q - 1) ∇_s`
+  (`TauCeti.QFraming.isColimitQHodgeCocone`). The `q`-Hodge complex is its `(q - 1)`-completion,
+  which is not formed here.
 
 ## Main definitions
 
-* `TauCeti.QFraming.koszulComplex`: the framed `q`-de Rham complex.
 * `TauCeti.QFraming.qHodgeFiltration`: the coordinate `q`-Hodge filtration.
-* `TauCeti.QFraming.reducedKoszulComplex`: the Koszul complex of the reduced derivations, with the
-  reduction map `TauCeti.QFraming.toReducedKoszulComplex`.
 * `TauCeti.QFraming.qHodgeCocone`: the cocone of the maps from the steps of the filtration to the
   Koszul complex of the operators `(q - 1) ∇_s`.
 
@@ -63,10 +60,6 @@ section General
 variable {ι : Type w} [LinearOrder ι] {D : Type u} [CommRing D] {E : Type v} [CommRing E]
   [Algebra D E] {q : D} (F : QFraming ι E q)
 
-/-- The **framed `q`-de Rham complex**: the Koszul complex of the `q`-derivatives `∇_s` on `E`. -/
-abbrev koszulComplex : CochainComplex (ModuleCat.{max w v} D) ℤ :=
-  koszulCochainComplex F.qDeriv F.pairwise_commute_qDeriv
-
 /-- Step `i` of the **coordinate `q`-Hodge filtration**: the subcomplex of the framed `q`-de Rham
 complex of the cochains whose coefficient on every index set `J` is a multiple of
 `(q - 1) ^ max (i - #J) 0` (`TauCeti.mem_hodgeAdicSubmodule_koszulCochainComplex_iff`). It is an
@@ -75,7 +68,7 @@ abbrev qHodgeFiltration (i : ℤ) : CochainComplex (ModuleCat.{max w v} D) ℤ :
   F.koszulComplex.hodgeAdicFiltration (q - 1) i
 
 /-- The steps `i ≤ 0` of the `q`-Hodge filtration are the whole framed `q`-de Rham complex. -/
-theorem isIso_qHodgeFiltrationι {i : ℤ} (hi : i ≤ 0) :
+theorem isIso_hodgeAdicFiltrationι_koszulComplex {i : ℤ} (hi : i ≤ 0) :
     IsIso (F.koszulComplex.hodgeAdicFiltrationι (q - 1) i) :=
   have : F.koszulComplex.IsStrictlyGE 0 :=
     F.koszulComplex.isStrictlySupported_embeddingUpNat_iff_isStrictlyGE_zero.1 inferInstance
@@ -85,51 +78,13 @@ section Reduction
 
 variable {J : Ideal D} (hq : q - 1 ∈ J)
 
-variable (J) in
-/-- The Koszul complex of the reduced derivations `∂_s` of `E / JE`, for an ideal `J` of `D`
-containing `q - 1`. -/
-abbrev reducedKoszulComplex : CochainComplex (ModuleCat.{max w v} D) ℤ :=
-  koszulCochainComplex (fun s ↦ (F.reducedDeriv J hq s : Module.End D (E ⧸ J.map (algebraMap D E))))
-    (F.pairwise_commute_reducedDeriv hq)
-
-variable (J) in
-/-- The reduction of the framed `q`-de Rham complex modulo an ideal `J` of `D` containing
-`q - 1`. -/
-def toReducedKoszulComplex : F.koszulComplex ⟶ F.reducedKoszulComplex J hq :=
-  koszulCochainComplexMap (Ideal.Quotient.mkₐ D (J.map (algebraMap D E))).toLinearMap
-    fun s ↦ LinearMap.ext fun f ↦ (F.reducedDeriv_mk hq s f).symm
-
-/-- The reduction map reduces every coefficient. -/
-@[simp]
-theorem toReducedKoszulComplex_f_apply_val {n : ℤ} (ω : F.koszulComplex.X n) :
-    Subtype.val ((F.toReducedKoszulComplex J hq).f n ω) =
-      Ideal.Quotient.mk (J.map (algebraMap D E)) ∘ Subtype.val ω :=
-  koszulCochainComplexMap_f_apply_val _ _ n ω
-
-/-- `q - 1` acts as zero on the Koszul complex of the reduced derivations. -/
-theorem sub_one_smul_reducedKoszulComplex {n : ℤ} (ω : (F.reducedKoszulComplex J hq).X n) :
-    (q - 1) • ω = 0 :=
-  koszulCochainsInt_ext fun I _ ↦ by
-    have h : algebraMap D (E ⧸ J.map (algebraMap D E)) (q - 1) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_map_of_mem _ hq)
-    exact (Algebra.smul_def _ (Subtype.val ω I)).trans (by rw [h, zero_mul])
-
 /-- **The Hodge filtration in coordinates.** For the Koszul complex of the reduced derivations,
 the Hodge-adic filtration for `q - 1` is the Hodge filtration: step `i` vanishes in the degrees
 `n < i`, and it is everything in the degrees `n ≥ i` by
 `CochainComplex.isIso_hodgeAdicFiltrationι_f`. -/
 theorem isStrictlyGE_hodgeAdicFiltration_reducedKoszulComplex (i : ℤ) :
     ((F.reducedKoszulComplex J hq).hodgeAdicFiltration (q - 1) i).IsStrictlyGE i :=
-  isStrictlyGE_hodgeAdicFiltration fun _ _ ↦ F.sub_one_smul_reducedKoszulComplex hq
-
-/-- The kernel of the reduction modulo `q - 1` consists of the multiples of `q - 1`. -/
-theorem toReducedKoszulComplex_span_f_apply_eq_zero_iff {n : ℤ} {ω : F.koszulComplex.X n} :
-    (F.toReducedKoszulComplex _ (Ideal.mem_span_singleton_self (q - 1))).f n ω = 0 ↔
-      ∃ ν, (q - 1) • ν = ω :=
-  koszulCochainComplexMap_f_apply_eq_zero_iff fun f ↦ by
-    rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem,
-      Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
-    simp only [dvd_def, Algebra.smul_def, eq_comm]
+  isStrictlyGE_hodgeAdicFiltration fun _ _ ↦ F.sub_one_smul_reducedKoszulComplex_eq_zero hq
 
 /-- **The `q`-Hodge filtration modulo `q - 1`.** If `q - 1` is a nonzerodivisor on `E`,
 multiplication by `q - 1` and the reduction modulo `q - 1` form a short exact sequence from step
@@ -143,7 +98,7 @@ theorem shortExact_qHodgeFiltration (hE : IsSMulRegular E (q - 1)) (i : ℤ) :
       (hodgeAdicFiltrationSMul_comp_map_eq_zero _
         (fun _ ω ↦ F.toReducedKoszulComplex_span_f_apply_eq_zero_iff.2 ⟨ω, rfl⟩) _)).ShortExact :=
   shortExact_hodgeAdicFiltration _ (isSMulRegular_koszulCochainComplex_X _ _ hE)
-    (koszulCochainComplexMap_f_surjective _ _ Ideal.Quotient.mk_surjective)
+    (F.toReducedKoszulComplex_f_surjective _)
     (fun _ _ ↦ F.toReducedKoszulComplex_span_f_apply_eq_zero_iff) i
 
 end Reduction
@@ -158,9 +113,9 @@ abbrev qHodgeCocone : Cocone (F.koszulComplex.hodgeAdicFiltrationSequence (q - 1
   koszulHodgeAdicCocone F.pairwise_commute_qDeriv F.toModified.pairwise_commute_qDeriv hE
     F.toModified_qDeriv
 
-/-- **The coordinate `q`-Hodge complex.** The colimit of the `q`-Hodge filtration along
-multiplication by `q - 1` is the Koszul complex `F.toModified.koszulComplex` of the operators
-`(q - 1) ∇_s`, the modified `q`-derivatives. -/
+/-- **The coordinate `q`-Hodge complex before `(q - 1)`-completion.** The colimit of the `q`-Hodge
+filtration along multiplication by `q - 1` is the Koszul complex of the operators `(q - 1) ∇_s`,
+the modified `q`-derivatives of `F.toModified`. -/
 def isColimitQHodgeCocone : IsColimit (F.qHodgeCocone hE) :=
   isColimitKoszulHodgeAdicCocone ..
 
@@ -189,12 +144,6 @@ def ofDerivationsQHodgeFiltrationIso (i : ℤ) :
       (ofDerivations t d hd hself hne ht).qHodgeFiltration i :=
   hodgeAdicFiltrationMapIso X (ofDerivationsKoszulIso t d hd hself hne ht) i ≪≫
     eqToIso (by rw [qHodgeFiltration, add_sub_cancel_left])
-
-private theorem eqToHom_hodgeAdicFiltrationι {R : Type*} [CommRing R]
-    (K : CochainComplex (ModuleCat R) ℤ) {f g : R} (h : f = g) (i : ℤ) :
-    eqToHom (by rw [h]) ≫ K.hodgeAdicFiltrationι g i = K.hodgeAdicFiltrationι f i := by
-  subst h
-  simp
 
 /-- The comparison of the filtrations is the restriction of the comparison of the complexes. -/
 @[reassoc (attr := simp)]

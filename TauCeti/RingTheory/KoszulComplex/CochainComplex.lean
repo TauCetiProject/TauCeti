@@ -287,7 +287,9 @@ theorem koszulCochainComplexMap_f_surjective (f : M →ₗ[R] N) (hf : ∀ i, f 
   intro ω
   choose m hm using fun J ↦ hsurj (Subtype.val ω J)
   obtain ⟨ν, hν⟩ := exists_koszulCochainsInt_apply_eq (R := R) n m
-  exact ⟨ν, koszulCochainsInt_ext fun J hJ ↦ (congrArg f (hν J hJ)).trans (hm J)⟩
+  refine ⟨ν, koszulCochainsInt_ext fun J hJ ↦ ?_⟩
+  refine (congrFun (koszulCochainComplexMap_f_apply_val f hf n ν) J).trans ?_
+  rw [Function.comp_apply, hν J hJ, hm]
 
 /-- If the kernel of a linear map `f` of coefficients is `r M`, then the kernel of the induced map
 on a term of the Koszul complexes consists of the multiples of `r`. -/
@@ -297,7 +299,9 @@ theorem koszulCochainComplexMap_f_apply_eq_zero_iff {r : R} {f : M →ₗ[R] N}
     (koszulCochainComplexMap (hD' := hD') f hf).f n ω = 0 ↔ ∃ ν, r • ν = ω := by
   refine Iff.trans ?_ exists_smul_eq_koszulCochainsInt_iff.symm
   rw [← forall_congr' fun J ↦ hker (Subtype.val ω J)]
-  exact Subtype.ext_iff.trans funext_iff
+  refine Subtype.ext_iff.trans ?_
+  rw [koszulCochainComplexMap_f_apply_val]
+  exact funext_iff
 
 end Map
 

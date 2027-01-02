@@ -72,19 +72,22 @@ section Submodule
 variable (C : CochainComplex (ModuleCat.{v} R) ℤ) (f : R)
 
 /-- The term `f ^ max (i - n) 0 • Cⁿ` in degree `n` of step `i` of the Hodge-adic filtration. -/
-@[expose] def hodgeAdicSubmodule (i n : ℤ) : Submodule R (C.X n) :=
+def hodgeAdicSubmodule (i n : ℤ) : Submodule R (C.X n) :=
   f ^ (i - n).toNat • ⊤
+
+lemma hodgeAdicSubmodule_def (i n : ℤ) : C.hodgeAdicSubmodule f i n = f ^ (i - n).toNat • ⊤ :=
+  (rfl)
 
 variable {C f}
 
 @[simp]
 lemma mem_hodgeAdicSubmodule_iff {i n : ℤ} {x : C.X n} :
     x ∈ C.hodgeAdicSubmodule f i n ↔ ∃ y, f ^ (i - n).toNat • y = x := by
-  simp [hodgeAdicSubmodule]
+  simp [hodgeAdicSubmodule_def]
 
 /-- In the degrees `n ≥ i`, step `i` is everything. -/
 lemma hodgeAdicSubmodule_eq_top {i n : ℤ} (h : i ≤ n) : C.hodgeAdicSubmodule f i n = ⊤ := by
-  rw [hodgeAdicSubmodule, Int.toNat_of_nonpos (by lia), pow_zero, one_smul]
+  rw [hodgeAdicSubmodule_def, Int.toNat_of_nonpos (by lia), pow_zero, one_smul]
 
 /-- If `f` acts as zero on `Cⁿ`, step `i` vanishes in degree `n < i`. -/
 lemma hodgeAdicSubmodule_eq_bot {i n : ℤ} (hf : ∀ x : C.X n, f • x = 0) (h : n < i) :
@@ -96,13 +99,15 @@ lemma hodgeAdicSubmodule_eq_bot {i n : ℤ} (hf : ∀ x : C.X n, f • x = 0) (h
 variable (C f) in
 /-- The Hodge-adic filtration is decreasing. -/
 lemma hodgeAdicSubmodule_antitone (n : ℤ) : Antitone fun i ↦ C.hodgeAdicSubmodule f i n :=
-  fun _ _ h ↦ Submodule.pow_smul_antitone ⊤ (Int.toNat_le_toNat (by lia))
+  fun _ _ h ↦ by
+    simpa only [hodgeAdicSubmodule_def] using
+      Submodule.pow_smul_antitone ⊤ (Int.toNat_le_toNat (by lia))
 
 /-- Multiplication by `f` raises the Hodge-adic filtration by one. -/
 lemma smul_mem_hodgeAdicSubmodule {i j n : ℤ} (h : j ≤ i + 1) {x : C.X n}
     (hx : x ∈ C.hodgeAdicSubmodule f i n) : f • x ∈ C.hodgeAdicSubmodule f j n := by
   obtain ⟨y, rfl⟩ := mem_hodgeAdicSubmodule_iff.1 hx
-  rw [smul_smul, ← pow_succ']
+  rw [smul_smul, ← pow_succ', hodgeAdicSubmodule_def]
   exact Submodule.pow_smul_antitone ⊤ (by lia : (j - n).toNat ≤ (i - n).toNat + 1)
     (Submodule.smul_mem_pointwise_smul y _ ⊤ trivial)
 
@@ -111,7 +116,7 @@ lemma d_mem_hodgeAdicSubmodule {i m : ℤ} (n : ℤ) {x : C.X m} (hx : x ∈ C.h
     C.d m n x ∈ C.hodgeAdicSubmodule f i n := by
   by_cases hmn : m + 1 = n
   · obtain ⟨y, rfl⟩ := mem_hodgeAdicSubmodule_iff.1 hx
-    rw [map_smul]
+    rw [map_smul, hodgeAdicSubmodule_def]
     exact Submodule.pow_smul_antitone ⊤ (Int.toNat_le_toNat (by lia : i - n ≤ i - m))
       (Submodule.smul_mem_pointwise_smul _ _ ⊤ trivial)
   · simp [C.shape m n hmn]
@@ -219,6 +224,13 @@ lemma hodgeAdicFiltrationLE_ι {i j : ℤ} (h : j ≤ i) :
     C.hodgeAdicFiltrationLE f h ≫ C.hodgeAdicFiltrationι f j = C.hodgeAdicFiltrationι f i :=
   (rfl)
 
+/-- Rewriting the scalar of the filtration is compatible with the inclusions into `C`. -/
+@[reassoc (attr := simp)]
+lemma eqToHom_hodgeAdicFiltrationι {f g : R} (h : f = g) (i : ℤ) :
+    eqToHom (by rw [h]) ≫ C.hodgeAdicFiltrationι g i = C.hodgeAdicFiltrationι f i := by
+  subst h
+  simp
+
 @[simp]
 lemma hodgeAdicFiltrationLE_refl (i : ℤ) : C.hodgeAdicFiltrationLE f (le_refl i) = 𝟙 _ :=
   (rfl)
@@ -254,8 +266,8 @@ lemma hodgeAdicFiltrationSMul_ι {i j : ℤ} (h : j ≤ i + 1) :
 
 /-- Multiplication by `f` is compatible with the inclusions of the steps. -/
 @[reassoc]
-lemma hodgeAdicFiltrationSMul_comp_LE {i j i' j' : ℤ} (h : j ≤ i + 1) (hj : j' ≤ j) (hi : i' ≤ i)
-    (h' : j' ≤ i' + 1) :
+lemma hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationLE {i j i' j' : ℤ} (h : j ≤ i + 1)
+    (hj : j' ≤ j) (hi : i' ≤ i) (h' : j' ≤ i' + 1) :
     C.hodgeAdicFiltrationSMul f h ≫ C.hodgeAdicFiltrationLE f hj =
       C.hodgeAdicFiltrationLE f hi ≫ C.hodgeAdicFiltrationSMul f h' :=
   (rfl)
@@ -307,11 +319,11 @@ lemma hodgeAdicFiltrationLE_comp_map (φ : C ⟶ D) {i j : ℤ} (h : j ≤ i) :
 lemma hodgeAdicFiltrationSMul_comp_map (φ : C ⟶ D) {i j : ℤ} (h : j ≤ i + 1) :
     C.hodgeAdicFiltrationSMul f h ≫ hodgeAdicFiltrationMap f φ j =
       hodgeAdicFiltrationMap f φ i ≫ D.hodgeAdicFiltrationSMul f h := by
-  ext n x : 3
-  exact Subtype.ext (map_smul (φ.f n).hom f x.val)
+  simp [← cancel_mono (D.hodgeAdicFiltrationι f j)]
 
 /-- **The Hodge-adic filtration as a functor**, from cochain complexes of `R`-modules to decreasing
-sequences of such complexes. -/
+sequences of such complexes. The body is exposed because the types of the lemmas on its values
+reduce only if its objects do. -/
 @[expose, simps]
 noncomputable def hodgeAdicFiltrationFunctor :
     CochainComplex (ModuleCat.{v} R) ℤ ⥤ ℤᵒᵖ ⥤ CochainComplex (ModuleCat.{v} R) ℤ where
@@ -321,11 +333,20 @@ noncomputable def hodgeAdicFiltrationFunctor :
   map φ := { app i := hodgeAdicFiltrationMap f φ i.unop }
 
 /-- An isomorphism of cochain complexes induces an isomorphism of the steps of the filtration. -/
-@[expose, simps]
 noncomputable def hodgeAdicFiltrationMapIso (e : C ≅ D) (i : ℤ) :
     C.hodgeAdicFiltration f i ≅ D.hodgeAdicFiltration f i where
   hom := hodgeAdicFiltrationMap f e.hom i
   inv := hodgeAdicFiltrationMap f e.inv i
+
+@[simp]
+lemma hodgeAdicFiltrationMapIso_hom (e : C ≅ D) (i : ℤ) :
+    (hodgeAdicFiltrationMapIso f e i).hom = hodgeAdicFiltrationMap f e.hom i :=
+  (rfl)
+
+@[simp]
+lemma hodgeAdicFiltrationMapIso_inv (e : C ≅ D) (i : ℤ) :
+    (hodgeAdicFiltrationMapIso f e i).inv = hodgeAdicFiltrationMap f e.inv i :=
+  (rfl)
 
 end Map
 
@@ -339,7 +360,8 @@ zero. -/
 lemma hodgeAdicFiltrationSMul_comp_map_eq_zero (hφ : ∀ n (x : C.X n), φ.f n (f • x) = 0) {i j : ℤ}
     (h : j ≤ i + 1) : C.hodgeAdicFiltrationSMul f h ≫ hodgeAdicFiltrationMap f φ j = 0 := by
   ext n x : 3
-  exact Subtype.ext (hφ n x.val)
+  exact Subtype.ext ((hodgeAdicFiltrationMap_f_apply_val φ _).trans
+    ((congrArg (φ.f n) (hodgeAdicFiltrationSMul_f_apply_val h x)).trans (hφ n x.val)))
 
 /-- **The Hodge-adic filtration deforms the Hodge filtration.** Let `f` be a nonzerodivisor on the
 terms of `C`, and let `φ : C ⟶ D` be surjective in every degree with kernel `f C`. Then
@@ -353,21 +375,26 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
       (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) (le_refl (i + 1)))).ShortExact := by
   refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
     ModuleCat.shortComplex_shortExact _ (fun x ↦ ⟨fun hx ↦ ?_, ?_⟩)
-      (fun x y h ↦ Subtype.ext (hC n (congrArg Subtype.val h))) fun x ↦ ?_
+      (fun x y h ↦ Subtype.ext (hC n ?_)) fun x ↦ ?_
   · -- `x = f ^ k z` with `k = max (i + 1 - n) 0`, and `x = f y`.
-    obtain ⟨y, hy⟩ := (hker n x.val).1 (congrArg Subtype.val hx)
-    refine ⟨⟨y, ?_⟩, Subtype.ext hy⟩
+    obtain ⟨y, hy⟩ := (hker n x.val).1
+      ((hodgeAdicFiltrationMap_f_apply_val φ x).symm.trans (congrArg Subtype.val hx))
+    refine ⟨⟨y, ?_⟩, Subtype.ext ((hodgeAdicFiltrationSMul_f_apply_val le_rfl _).trans hy)⟩
     rcases le_or_gt n i with hn | hn
     · obtain ⟨z, hz⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
       rw [(by lia : (i + 1 - n).toNat = (i - n).toNat + 1), pow_succ', mul_smul, ← hy] at hz
       exact mem_hodgeAdicSubmodule_iff.2 ⟨z, hC n hz⟩
     · exact (hodgeAdicSubmodule_eq_top (C := C) hn.le).ge Submodule.mem_top
   · rintro ⟨y, rfl⟩
-    exact Subtype.ext ((hker n _).2 ⟨y.val, rfl⟩)
+    exact Subtype.ext ((hodgeAdicFiltrationMap_f_apply_val φ _).trans
+      ((hker n _).2 ⟨y.val, (hodgeAdicFiltrationSMul_f_apply_val le_rfl y).symm⟩))
+  · exact (hodgeAdicFiltrationSMul_f_apply_val le_rfl x).symm.trans
+      ((congrArg Subtype.val h).trans (hodgeAdicFiltrationSMul_f_apply_val le_rfl y))
   · obtain ⟨x, hx⟩ := x
     obtain ⟨y, rfl⟩ := mem_hodgeAdicSubmodule_iff.1 hx
     obtain ⟨y, rfl⟩ := hsurj n y
-    exact ⟨⟨_, mem_hodgeAdicSubmodule_iff.2 ⟨y, rfl⟩⟩, Subtype.ext (map_smul (φ.f n).hom _ y)⟩
+    exact ⟨⟨_, mem_hodgeAdicSubmodule_iff.2 ⟨y, rfl⟩⟩,
+      Subtype.ext ((hodgeAdicFiltrationMap_f_apply_val φ _).trans (map_smul (φ.f n).hom _ y))⟩
 
 /-- The short exact sequence `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ (C / f) ⟶ 0` for the reduction `C / f`. -/
 theorem shortExact_hodgeAdicFiltration_quotSMulTop (hC : ∀ n, IsSMulRegular (C.X n) f) (i : ℤ) :
