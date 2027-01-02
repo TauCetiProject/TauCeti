@@ -9,11 +9,10 @@ public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Contiguous
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Values
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation
+import TauCeti.Analysis.SpecialFunctions.Legendre.Recurrence
 import TauCeti.Analysis.SpecialFunctions.Legendre.Wronskian
 
 /-!
@@ -30,7 +29,7 @@ the reflection formula of `Γ` turns it into
 `ferrersP ν μ = cos((ν + μ)π/2) ferrersW₁ ν μ + sin((ν + μ)π/2) ferrersW₂ ν μ`.
 
 The value at `0` is Bailey's value of the Gauss function at `1/2`. The derivative at `0` is
-`(μ - ν - 1)` times the value at `0` for the degree `ν + 1`, by contiguous relations at `1/2`.
+`(μ - ν - 1)` times the value at `0` for the degree `ν + 1`, by `hasDerivAt_ferrersP`.
 
 ## Main results
 
@@ -75,18 +74,7 @@ theorem ferrersP_zero (ν μ : ℂ) :
 degree `ν + 1`. -/
 theorem deriv_ferrersP_zero_eq_mul_ferrersP_add_one (ν μ : ℂ) :
     deriv (ferrersP ν μ) 0 = (μ - ν - 1) * ferrersP (ν + 1) μ 0 := by
-  have hp := hasDerivAt_one_add_div_one_sub_cpow (μ / 2) (x := 0) (by simp) (by simp)
-  have hF := (hasDerivAt_regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ)
-    (z := (1 - 0) / 2) (one_sub_one_sub_div_two_mem_slitPlane_iff.2 (by simp))).comp (0 : ℂ)
-      (((hasDerivAt_id' (0 : ℂ)).const_sub 1).div_const 2)
-  have h := regularizedGaussHypergeometric_contiguous_a_add_one_b_sub_one
-    (ν + 1) (1 - (ν + 1)) (1 - μ) (1 / 2)
-  rw [show 1 - (ν + 1) = -ν by ring] at h
-  rw [funext (ferrersP_def ν μ), ferrersP_def, neg_add']
-  refine (hp.mul hF).deriv.trans ?_
-  simp only [Function.comp_apply, sub_zero, add_zero, div_one, one_cpow, one_mul, ne_eq,
-    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
-  linear_combination -h
+  simpa using (hasDerivAt_ferrersP ν μ (z := 0) (by simp) (by simp)).deriv
 
 /-- The derivative of the Ferrers function of the first kind at `0` (DLMF 14.5.2), for all
 `ν`, `μ`. -/

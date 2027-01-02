@@ -158,6 +158,13 @@ theorem pow_mul_inv_pow_sub_one {G₀ : Type*} [GroupWithZero G₀] (a : G₀) {
   · simp [hn]
   rw [← mul_pow_sub_one hn a, mul_assoc, inv_pow, mul_inv_cancel₀ (pow_ne_zero _ ha), mul_one]
 
+/-- Given `r * r = b * a` and `r * x = a * y`, cancel the nonzero factor `a` to express
+`r⁻¹ * x` as `y / b`. This also holds when `r = 0`. -/
+theorem inv_mul_eq_div_of_mul_self_eq_mul {G₀ : Type*} [CommGroupWithZero G₀]
+    {a b r x y : G₀} (ha : a ≠ 0) (hr : r * r = b * a) (h : r * x = a * y) :
+    r⁻¹ * x = y / b := by
+  rw [← div_self_mul_self' r, div_mul_eq_mul_div, h, hr, mul_comm a y, mul_div_mul_right _ _ ha]
+
 /-- In a group with zero, the product `t⁻¹ ^ (n * (n - 1)) * (t ^ p) ^ n` changes by the factor
 `t ^ (p - 2 * n)` from `n` to `n + 1`. For `t ≠ 0` the product is the power of `t` with exponent
 `n * p - n * (n - 1)`. -/

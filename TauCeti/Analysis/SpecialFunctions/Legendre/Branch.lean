@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.HalfShift
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -49,6 +51,16 @@ all of `U` for `((z + 1) / (z - 1))^s`, and on the right half-plane `0 < re z` f
   on `D`, respectively off `[-1, 1]` (in particular on `U`), the powers `((1 + z) / (1 - z))^s`
   and `((z + 1) / (z - 1))^s` have logarithmic derivative `2 s / (1 - z²)`; for `s = μ / 2` these
   are the prefactors of the Legendre functions of the first kind.
+* `Complex.one_sub_sq_cpow_half_mul_one_add_div_one_sub_cpow`,
+  `Complex.one_sub_sq_cpow_neg_half_mul_one_add_div_one_sub_cpow`:
+  off `[1, ∞)`, writing `q = (1 + z) / (1 - z)`, we have
+  `(1 - z²)^{1/2} q^{s+1/2} = (1 + z) q^s`, including at `z = -1`.
+  For `z ≠ -1` we also have `(1 - z²)^{-1/2} q^{s+1/2} = q^s / (1 - z)`.
+* `Complex.sub_one_cpow_half_mul_add_one_cpow_half_mul_add_one_div_sub_one_cpow`,
+  `Complex.sub_one_cpow_neg_half_mul_add_one_cpow_neg_half_mul_add_one_div_sub_one_cpow`:
+  on `U`, raising the exponent of `((z + 1) / (z - 1))^s` by `1 / 2` multiplies it by
+  `(z + 1) (z - 1)^{-1/2} (z + 1)^{-1/2}`, equivalently by
+  `(z - 1)^{1/2} (z + 1)^{1/2} / (z - 1)`.
 
 ## References
 
@@ -172,5 +184,62 @@ theorem differentiableOn_sub_one_cpow_mul_add_one_cpow (s : ℂ) :
   ((differentiableOn_id.sub (differentiableOn_const 1)).cpow_const fun _ hz => hz).mul
     ((differentiableOn_id.add (differentiableOn_const 1)).cpow_const
       fun _ hz => add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
+
+/-! ### Half-order shifts of the prefactors -/
+
+/-- Wherever `1 - z ∈ slitPlane`, that is off `[1, ∞)` (in particular on the doubly cut plane),
+raising the order of `((1 + z) / (1 - z))^s` by `1 / 2` and multiplying by `(1 - z²)^{1/2}`
+gives `(1 + z) ((1 + z) / (1 - z))^s`. -/
+theorem one_sub_sq_cpow_half_mul_one_add_div_one_sub_cpow {z : ℂ} (hz₁ : 1 - z ∈ slitPlane)
+    (s : ℂ) :
+    (1 - z ^ 2) ^ (2⁻¹ : ℂ) * ((1 + z) / (1 - z)) ^ (s + 2⁻¹) =
+      (1 + z) * ((1 + z) / (1 - z)) ^ s := by
+  have hm := slitPlane_ne_zero hz₁
+  by_cases hz₂ : 1 + z ∈ slitPlane
+  · rw [one_sub_sq_cpow hz₁ hz₂]
+    exact cpow_half_mul_cpow_half_mul_div_cpow_add_half hm
+      (one_add_div_one_sub_cpow hz₁ hz₂ _) s
+  -- On the remaining real ray the denominator is a positive real scaling factor.
+  obtain ⟨hre, him⟩ : (1 + z).re ≤ 0 ∧ (1 + z).im = 0 := by
+    simpa [mem_slitPlane_iff, not_or] using hz₂
+  simp only [add_re, one_re, add_im, one_im, zero_add] at hre him
+  have hd : 1 - z = ((1 - z.re : ℝ) : ℂ) := by apply Complex.ext <;> simp [him]
+  have hn : 0 ≤ 1 - z.re := by linarith
+  rw [show 1 - z ^ 2 = (1 - z) * (1 + z) by ring, hd, ofReal_mul_cpow hn]
+  apply cpow_half_mul_cpow_half_mul_div_cpow_add_half (hd ▸ hm)
+  rw [TauCeti.div_ofReal_cpow hn, div_eq_mul_inv, cpow_neg]
+
+/-- Off `[1, ∞)` with `z ≠ -1`, raising the order of `((1 + z) / (1 - z))^s` by `1 / 2` and
+multiplying by `(1 - z²)^{-1/2}` gives `((1 + z) / (1 - z))^s / (1 - z)`. -/
+theorem one_sub_sq_cpow_neg_half_mul_one_add_div_one_sub_cpow {z : ℂ}
+    (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ≠ 0) (s : ℂ) :
+    (1 - z ^ 2) ^ (-2⁻¹ : ℂ) * ((1 + z) / (1 - z)) ^ (s + 2⁻¹) =
+      ((1 + z) / (1 - z)) ^ s / (1 - z) := by
+  rw [cpow_neg]
+  refine TauCeti.inv_mul_eq_div_of_mul_self_eq_mul hz₂ ?_
+    (one_sub_sq_cpow_half_mul_one_add_div_one_sub_cpow hz₁ s)
+  rw [← sq, cpow_ofNat_inv_pow]
+  ring
+
+/-- On the cut plane `ℂ \ (-∞, 1]`, raising the order of `((z + 1) / (z - 1))^s` by `1 / 2` and
+multiplying by `(z - 1)^{1/2} (z + 1)^{1/2}` gives `(z + 1) ((z + 1) / (z - 1))^s`. -/
+theorem sub_one_cpow_half_mul_add_one_cpow_half_mul_add_one_div_sub_one_cpow {z : ℂ}
+    (hz : z - 1 ∈ slitPlane) (s : ℂ) :
+    (z - 1) ^ (2⁻¹ : ℂ) * (z + 1) ^ (2⁻¹ : ℂ) * ((z + 1) / (z - 1)) ^ (s + 2⁻¹) =
+      (z + 1) * ((z + 1) / (z - 1)) ^ s := by
+  have hm := slitPlane_ne_zero hz
+  exact cpow_half_mul_cpow_half_mul_div_cpow_add_half hm (add_one_div_sub_one_cpow hz _) s
+
+/-- On the cut plane `ℂ \ (-∞, 1]`, raising the order of `((z + 1) / (z - 1))^s` by `1 / 2` and
+multiplying by `(z - 1)^{-1/2} (z + 1)^{-1/2}` gives `((z + 1) / (z - 1))^s / (z - 1)`. -/
+theorem sub_one_cpow_neg_half_mul_add_one_cpow_neg_half_mul_add_one_div_sub_one_cpow {z : ℂ}
+    (hz : z - 1 ∈ slitPlane) (s : ℂ) :
+    (z - 1) ^ (-2⁻¹ : ℂ) * (z + 1) ^ (-2⁻¹ : ℂ) * ((z + 1) / (z - 1)) ^ (s + 2⁻¹) =
+      ((z + 1) / (z - 1)) ^ s / (z - 1) := by
+  rw [cpow_neg, cpow_neg, ← mul_inv]
+  refine TauCeti.inv_mul_eq_div_of_mul_self_eq_mul
+    (slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz))
+    ?_ (sub_one_cpow_half_mul_add_one_cpow_half_mul_add_one_div_sub_one_cpow hz s)
+  rw [mul_mul_mul_comm, ← sq, ← sq, cpow_ofNat_inv_pow, cpow_ofNat_inv_pow]
 
 end Complex
