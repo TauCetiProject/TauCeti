@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 public import TauCeti.InformationTheory.Coding.Krawtchouk.Basic
 import Mathlib.Algebra.Polynomial.Expand
 import TauCeti.Data.Nat.Choose.Bounds
@@ -17,7 +18,7 @@ import TauCeti.InformationTheory.Coding.Krawtchouk.Symmetry
 For binary words of length `N`, the Krawtchouk value `K_w(j) = krawtchouk 2 N w j` is the
 coefficient of `z^w` in `(1 + z)^(N - j) (1 - z)^j`, that is
 `K_w(j) = Σ_i (-1)^i C(j, i) C(N - j, w - i)`. It is the sum of the Walsh characters of weight `w`
-on the binary cube, evaluated at a point of weight `j` (`TauCeti.krawtchouk_hammingDist_eq_sum`).
+on the binary cube, evaluated at a point of weight `j` (`TauCeti.sum_powersetCard_prod_spin`).
 
 Substituting `-z` for `z` exchanges the two factors of the generating polynomial, so
 `K_w(N - j) = (-1)ʷ K_w(j)` (`TauCeti.krawtchouk_two_sub_right`). Combined with the symmetry
@@ -53,6 +54,17 @@ public section
 namespace TauCeti
 
 open Finset Polynomial
+
+/-- The sum of the products of `k` spins of a configuration `x` is the value of the binary
+Krawtchouk polynomial of degree `k` at the number of sites where `x` is `true`. -/
+theorem sum_powersetCard_prod_spin {ι : Type*} [Fintype ι] (k : ℕ) (x : ι → Bool) :
+    ∑ S ∈ univ.powersetCard k, ∏ i ∈ S, spin x i =
+      krawtchouk 2 (Fintype.card ι) k #{i | x i = true} := by
+  have hdist : hammingDist x (fun _ ↦ false) = #{i | x i = true} := by simp [hammingDist]
+  rw [← hdist, krawtchouk_hammingDist_eq_sum]
+  push_cast
+  refine sum_congr rfl fun S _ ↦ prod_congr rfl fun i _ ↦ ?_
+  cases hi : x i <;> norm_num [spin_def, hi]
 
 /-- **Reversal of the argument** of a binary Krawtchouk value: `K_w(N - j) = (-1)ʷ K_w(j)` for
 `j ≤ N`. -/

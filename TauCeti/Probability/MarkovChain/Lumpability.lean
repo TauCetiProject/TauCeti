@@ -47,8 +47,12 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
   `ProbabilityTheory.Kernel.IsLumping.isIrreducible`: on a countable target space with measurable
   singletons, a lumping along a measurable map `f` preserves invariance, reversibility, and (when
   `f` is surjective) irreducibility.
+* `ProbabilityTheory.Kernel.IsLumping.lazyKernel`: a lumping of `κ` along a measurable map is also
+  a lumping of the lazy versions.
 * `ProbabilityTheory.Kernel.IsLumping.dirichletForm_comp`: on finite spaces, a lumping of a finite
   kernel along `g` preserves the Dirichlet form of the functions `f ∘ g`.
+* `ProbabilityTheory.Kernel.IsLumping.transitionMatrix_mulVec_comp`: on finite spaces, one step of
+  the chain on a function of the blocks is one step of the lumped chain.
 * `ProbabilityTheory.Kernel.IsLumping.charpoly_dvd`: for a finite kernel lumped along a surjective
   map between finite spaces, the characteristic polynomial of the lumped transition matrix divides
   that of the original transition matrix.
@@ -161,6 +165,15 @@ theorem isStronglyLumpable_iff [Countable T] [MeasurableSingletonClass T]
       rw [hκ'_apply, hfac.extend_apply, Measure.map_apply hf (measurableSet_singleton t)]
     exact ⟨κ', inferInstance, fun ν _ ↦ hlump.map_markovChainLaw hf ν⟩
 
+/-- **Lumping commutes with laziness.** If `κ'` is a lumping of `κ` along a measurable map `f`,
+then the lazy version of `κ'` is a lumping of the lazy version of `κ` along `f`. -/
+theorem IsLumping.lazyKernel [MeasurableSingletonClass T] {κ : Kernel S S} {f : S → T}
+    {κ' : Kernel T T} (h : κ.IsLumping f κ') (hf : Measurable f) :
+    κ.lazyKernel.IsLumping f κ'.lazyKernel := fun x t ↦ by
+  rw [lazyKernel_apply, lazyKernel_apply, smul_apply, smul_apply, add_apply, add_apply, h x t,
+    Measure.dirac_apply' _ (hf (measurableSet_singleton t)),
+    Measure.dirac_apply' _ (measurableSet_singleton t), ← Set.indicator_comp_right, Pi.one_comp]
+
 end Basic
 
 section Inheritance
@@ -250,26 +263,33 @@ theorem IsLumping.transitionMatrix_mul_indicator {κ : Kernel S S} [IsFiniteKern
     simp
   rw [sum_measureReal_singleton, hfib, measureReal_def, measureReal_def, h x t]
 
+omit [DecidableEq T] in
+/-- **Functions of the blocks under a lumped chain.** For a finite kernel `κ` lumped along `f`, one
+step of `κ` on a function `g ∘ f` of the blocks is one step of the lumped kernel on `g`. So if `g`
+is an eigenfunction of `κ'` and `g ∘ f ≠ 0`, then `g ∘ f` is an eigenfunction of `κ` with the same
+eigenvalue. When `f` is surjective, `g ∘ f ≠ 0` holds for every `g ≠ 0`, and conversely `g` is an
+eigenfunction of `κ'` whenever `g ∘ f` is one of `κ`. -/
+theorem IsLumping.transitionMatrix_mulVec_comp {κ : Kernel S S} [IsFiniteKernel κ]
+    {f : S → T} {κ' : Kernel T T} (h : κ.IsLumping f κ') (g : T → ℝ) :
+    κ.transitionMatrix *ᵥ (g ∘ f) = (κ'.transitionMatrix *ᵥ g) ∘ f := by
+  classical
+  have hU (v : T → ℝ) : Matrix.of (fun x t ↦ if f x = t then (1 : ℝ) else 0) *ᵥ v = v ∘ f := by
+    ext x
+    simp [Matrix.mulVec, dotProduct]
+  rw [← hU, ← hU, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, h.transitionMatrix_mul_indicator]
+
 /-- **The spectrum of a lumped chain.** If a finite kernel `κ` on a finite state space lumps along
 a surjective map `f : S → T`, then the characteristic polynomial of the lumped transition matrix
 divides that of the original transition matrix. -/
 theorem IsLumping.charpoly_dvd [DecidableEq S] {κ : Kernel S S} [IsFiniteKernel κ]
     {f : S → T} {κ' : Kernel T T} (h : κ.IsLumping f κ') (hsurj : Function.Surjective f) :
     κ'.transitionMatrix.charpoly ∣ κ.transitionMatrix.charpoly := by
-  let U : Matrix S T ℝ := Matrix.of fun x t ↦ if f x = t then 1 else 0
-  have hU_mulVec (v : T → ℝ) (x : S) : U.mulVec v x = v (f x) := by
-    simp [U, Matrix.mulVec, dotProduct]
-  have hU_eq : U.mulVecLin = LinearMap.funLeft ℝ ℝ f := by
-    ext v x
-    simp [hU_mulVec]
-  have hU_inj : Function.Injective U.mulVecLin :=
-    hU_eq ▸ LinearMap.funLeft_injective_of_surjective ℝ ℝ f hsurj
-  have hcomp : U.mulVecLin.comp κ'.transitionMatrix.mulVecLin =
-      κ.transitionMatrix.mulVecLin.comp U.mulVecLin := by
-    rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, h.transitionMatrix_mul_indicator]
+  have hcomp : (LinearMap.funLeft ℝ ℝ f).comp κ'.transitionMatrix.mulVecLin =
+      κ.transitionMatrix.mulVecLin.comp (LinearMap.funLeft ℝ ℝ f) :=
+    LinearMap.ext fun g ↦ (h.transitionMatrix_mulVec_comp g).symm
   simpa only [Matrix.charpoly_mulVecLin] using
-    LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp
-      κ'.transitionMatrix.mulVecLin κ.transitionMatrix.mulVecLin U.mulVecLin hU_inj hcomp
+    LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ _
+      (LinearMap.funLeft_injective_of_surjective ℝ ℝ f hsurj) hcomp
 
 /-- **The eigenvalues of a lumped chain.** If a finite kernel `κ` on a finite state space lumps
 along a surjective map, then the characteristic roots of the lumped transition matrix in a domain
