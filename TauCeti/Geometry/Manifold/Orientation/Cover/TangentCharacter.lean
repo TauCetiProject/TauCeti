@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
 public import TauCeti.Geometry.Manifold.Topology
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 
 /-!
 # The orientation character of a manifold and orientation-reversing loops
@@ -27,6 +28,9 @@ are:
   if `M` is connected, non-orientability is equivalent to the existence of a fundamental group
   element with orientation character `-1`. This is the loop-existence input to the
   odd-dimensional orientation argument.
+* `exists_freeLoopOrientationCharacter_eq_neg_one_and_notMem_contractibleLoops`: on a connected
+  non-orientable manifold there is a free loop of orientation character `-1` which is not
+  contractible, that is, not freely homotopic to a constant loop.
 The invariance of the free-loop orientation character under free homotopy is
 `TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined`.
 
@@ -99,5 +103,37 @@ theorem not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
   exact (Int.units_ne_iff_eq_neg.mpr hg) h1
 
 /-! ### Nontriviality of the free homotopy class -/
+
+/-- On a connected non-orientable manifold there is a free loop with orientation character `-1`
+which is not contractible. -/
+theorem exists_freeLoopOrientationCharacter_eq_neg_one_and_notMem_contractibleLoops
+    [ConnectedSpace M] (h : ¬ TauCeti.Orientable I M) :
+    ∃ f : C(Circle, M),
+      TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
+        (fun x : M => TangentSpace I x)
+        (Fintype.card_fin (Module.finrank ℝ E)) f = -1 ∧
+      f ∉ TauCeti.contractibleLoops M := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty M)
+  obtain ⟨g, hg⟩ :=
+    (not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
+      (I := I) (M := M) x).mp h
+  let γ : Path x x := Quotient.out (FundamentalGroup.toPath g)
+  have hγ : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=
+    FundamentalGroup.fromPath_mk_out g
+  have hfchar : TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
+      (fun x : M => TangentSpace I x)
+      (Fintype.card_fin (Module.finrank ℝ E)) γ.toCircle = -1 := by
+    rw [TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_toCircle
+      (F := E) (E := fun x : M => TangentSpace I x)
+      (Fintype.card_fin (Module.finrank ℝ E)) γ]
+    rw [hγ]
+    exact hg
+  refine ⟨γ.toCircle, hfchar, fun hmem ↦ ?_⟩
+  obtain ⟨y, hjoin⟩ := TauCeti.mem_contractibleLoops_iff.mp hmem
+  have h := TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined
+    (F := E) (E := fun x : M => TangentSpace I x)
+    (Fintype.card_fin (Module.finrank ℝ E)) hjoin
+  rw [hfchar, TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_const] at h
+  exact neg_units_ne_self (1 : ℤˣ) h
 
 end TauCeti.Manifold.OrientationCover

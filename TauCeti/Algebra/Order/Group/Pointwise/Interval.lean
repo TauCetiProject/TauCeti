@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Pointwise sums, iterated sumsets, reciprocals and affine reparametrizations of intervals
@@ -31,6 +33,11 @@ form the closed interval between the reciprocals of its endpoints, in reverse or
 (`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
 For `c < 1` the fractional linear map `v ↦ v / (1 - c + c v)`, which fixes `0` and `1`, maps
 `(0, 1)` bijectively onto itself (`Set.bijOn_div_one_sub_add_mul_Ioo`).
+
+In a linearly ordered field, for `a < b` the normalization `t ↦ (t - a) / (b - a)` maps `[a, b]`
+onto `[0, 1]` and is monotone on `[a, b]` (`TauCeti.monotoneOn_sub_div_sub_Icc` and
+`TauCeti.image_sub_div_sub_Icc`), matching the normalized-position theorem
+`TauCeti.sub_div_sub_mem_Icc`.
 -/
 
 public section
@@ -167,3 +174,36 @@ theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeS
         ac_rfl⟩
 
 end Set
+
+namespace TauCeti
+
+open Set
+
+/-- The normalization `t ↦ (t - a) / (b - a)` is monotone on `[a, b]`. -/
+theorem monotoneOn_sub_div_sub_Icc {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (a b : K) :
+    MonotoneOn (fun t : K ↦ (t - a) / (b - a)) (Icc a b) := by
+  intro s hs t _ hst
+  have hba : 0 ≤ b - a := sub_nonneg.2 (hs.1.trans hs.2)
+  exact div_le_div_of_nonneg_right (sub_le_sub_right hst a) hba
+
+/-- The normalization `t ↦ (t - a) / (b - a)` maps `[a, b]` onto `[0, 1]` when `a < b`. -/
+theorem image_sub_div_sub_Icc {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (a b : K) (hab : a < b) :
+    (fun t : K ↦ (t - a) / (b - a)) '' Icc a b = Icc (0 : K) 1 := by
+  ext u
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    exact sub_div_sub_mem_Icc ht
+  · intro hu
+    have hba : 0 < b - a := sub_pos.2 hab
+    refine ⟨(b - a) * u + a, ⟨?_, ?_⟩, ?_⟩
+    · have : 0 ≤ (b - a) * u := mul_nonneg hba.le hu.1
+      linarith
+    · have : (b - a) * u ≤ b - a := by
+        simpa using mul_le_mul_of_nonneg_left hu.2 hba.le
+      linarith
+    · dsimp only
+      rw [add_sub_cancel_right, mul_div_cancel_left₀ u hba.ne']
+
+end TauCeti

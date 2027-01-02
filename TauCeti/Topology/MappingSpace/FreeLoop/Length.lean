@@ -9,11 +9,13 @@ public import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Topology.MetricSpace.Arclength.Basic
 public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
+public import TauCeti.Topology.MappingSpace.FreeLoop.PeriodicLift
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.PathComponent
 import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.Homotopy.Homotopic.With
+import Mathlib.Analysis.ConstantSpeed
 
 /-!
 # Loop length and Lipschitz representatives
@@ -27,6 +29,16 @@ arclength factorization through a `1`-Lipschitz map
 to the unit interval.
 The reparametrisation homotopy is converted to a homotopy through closed paths by
 `Path.Homotopic.homotopicWith`.
+
+The periodic-lift API from `TauCeti.Topology.MappingSpace.FreeLoop.PeriodicLift` identifies the
+length of a loop with the total variation of its periodic lift on `[0, 1]`
+(`TauCeti.freeLoopLength_eq_eVariationOn_loopLift`). It also records integer-shift and rotation
+invariance of the variation, the constant-speed formula on intervals of length at most `1`, the
+variation comparison along a free homotopy, and the transfer between the unit-interval and
+periodic-lift forms of the constant-speed hypothesis
+(`TauCeti.eVariationOn_loopLift_Icc_eq_comp_unitToCircle_iff`). Rotation preserves free-loop
+length, zero free-loop length forces a constant loop, and noncontractible loops have positive
+length.
 
 ## Main definitions
 
@@ -42,6 +54,18 @@ The reparametrisation homotopy is converted to a homotopy through closed paths b
   `circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩` is the total variation of that path.
 * `TauCeti.freeLoopLength_def`: the length of a free loop is the total variation of its
   unit-interval representative.
+* `TauCeti.freeLoopLength_eq_eVariationOn_loopLift`: the same length read on the periodic lift.
+* `TauCeti.eVariationOn_loopLift_Icc_eq_of_subinterval`: on any interval of length at most `1`,
+  the variation of the periodic lift is the constant-speed formula propagated from `[0, 1]`.
+* `TauCeti.eVariationOn_Icc_eq_edist_of_joined`: for a finite-length minimizer `γ` in its free
+  homotopy class, if replacing a subarc by an arc of distance-variation yields a freely homotopic
+  loop, that subarc has variation equal to the distance between its endpoints.
+* `TauCeti.freeLoopLength_rotateLoop`, `TauCeti.freeLoopLength_rotateLoop_le_of_joined`:
+  rotation preserves free-loop length and minimality in the free homotopy class.
+* `TauCeti.eq_const_of_freeLoopLength_eq_zero`,
+  `TauCeti.freeLoopLength_pos_of_notMem_contractibleLoops`: zero length forces a constant loop,
+  so a noncontractible loop has positive length.
+
 ## References
 
 * D. Burago, Y. Burago and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
@@ -248,5 +272,334 @@ theorem exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top {p :
   rwa [hLnn] at hle
 
 end Metric
+
+section PeriodicLiftAPI
+
+variable {M : Type*} [PseudoEMetricSpace M]
+
+/-- The free-loop length is the total variation of the periodic lift on `[0, 1]`. -/
+theorem freeLoopLength_eq_eVariationOn_loopLift (γ : C(Circle, M)) :
+    freeLoopLength γ = eVariationOn (loopLift γ) (Icc 0 1) := by
+  rw [TauCeti.freeLoopLength_def]
+  have hcomp : (γ.comp TauCeti.unitToCircle : unitInterval → M) =
+      loopLift γ ∘ Subtype.val := by
+    funext t
+    exact (loopLift_apply_unitInterval γ t).symm
+  rw [hcomp, TauCeti.eVariationOn_comp_subtypeVal_unitInterval]
+
+/-- On a subinterval `[a,b] ⊆ [0,1]`, the variation of the periodic lift is the variation of the
+closed unit-interval path. -/
+lemma eVariationOn_loopLift_Icc_of_mem (γ : C(Circle, M)) {a b : ℝ}
+    (ha : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1) :
+    eVariationOn (loopLift γ) (Icc a b) =
+      eVariationOn (γ.comp TauCeti.unitToCircle)
+        (Icc (⟨a, ha⟩ : unitInterval) (⟨b, hb⟩ : unitInterval)) := by
+  let aI : unitInterval := ⟨a, ha⟩
+  let bI : unitInterval := ⟨b, hb⟩
+  have h := eVariationOn.comp_eq_of_monotoneOn (f := loopLift γ) (t := Icc aI bI)
+    (φ := (Subtype.val : unitInterval → ℝ))
+    ((Subtype.val_monotone _).monotoneOn (Icc aI bI))
+  have himg : (Subtype.val : unitInterval → ℝ) '' Icc aI bI = Icc a b := by
+    simpa only [aI, bI] using Set.image_subtypeVal_Icc aI bI
+  rw [himg] at h
+  have hcomp : (loopLift γ ∘ Subtype.val : unitInterval → M) =
+      γ.comp TauCeti.unitToCircle := by
+    funext t
+    exact loopLift_apply_unitInterval γ t
+  rw [hcomp] at h
+  exact h.symm
+
+/-- The constant-speed hypothesis transfers between the unit-interval representative of a loop and
+its periodic lift on `[0, 1]`. -/
+lemma eVariationOn_loopLift_Icc_eq_comp_unitToCircle_iff {γ : C(Circle, M)} {L : ℝ} :
+    (∀ s t : unitInterval, s ≤ t →
+      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
+        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) ↔
+    (∀ s t : unitInterval, s ≤ t →
+      eVariationOn (γ.comp TauCeti.unitToCircle) (Icc s t) =
+        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) := by
+  constructor
+  · intro h s t hst
+    rw [← eVariationOn_loopLift_Icc_of_mem γ s.property t.property]
+    exact h s t hst
+  · intro h s t hst
+    rw [eVariationOn_loopLift_Icc_of_mem γ s.property t.property]
+    exact h s t hst
+
+/-- Shift invariance of the variation of the periodic lift under integer translations. -/
+lemma eVariationOn_loopLift_Icc_add_int (γ : C(Circle, M)) (n : ℤ) (a b : ℝ) :
+    eVariationOn (loopLift γ) (Icc (a + (n : ℝ)) (b + (n : ℝ))) =
+      eVariationOn (loopLift γ) (Icc a b) := by
+  simpa using (loopLift_periodic γ).eVariationOn_Icc_add_int_mul n a b
+
+/-- The variation of the periodic lift of a rotated loop is the variation of the original lift on
+the translated interval. -/
+lemma eVariationOn_loopLift_rotateLoop_Icc (γ : C(Circle, M)) (θ a b : ℝ) :
+    eVariationOn (loopLift (rotateLoop θ γ)) (Icc a b) =
+      eVariationOn (loopLift γ) (Icc (a + θ) (b + θ)) := by
+  have hfun : loopLift (rotateLoop θ γ) = fun u : ℝ ↦ loopLift γ (u + θ) := by
+    funext u
+    exact loopLift_rotateLoop θ γ u
+  rw [hfun]
+  have h := eVariationOn.comp_eq_of_monotoneOn (f := loopLift γ) (t := Icc a b)
+    (φ := fun u : ℝ ↦ u + θ) (by intro x _ y _ hxy; linarith)
+  have himg : (fun u : ℝ ↦ u + θ) '' Icc a b = Icc (a + θ) (b + θ) := by
+    simpa only using Set.image_add_const_Icc (a := θ) (b := a) (c := b)
+  rwa [himg] at h
+
+/-- The constant-speed hypothesis on `[0, 1]` is Mathlib's `HasConstantSpeedOnWith` for the
+nonnegative speed `l` representing `L`. -/
+private lemma hasConstantSpeedOnWith_loopLift_Icc_zero (γ : C(Circle, M)) {L : ℝ} {l : ℝ≥0}
+    (hl : (l : ℝ) = L)
+    (hvar : ∀ s t : unitInterval, s ≤ t →
+      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
+        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) :
+    HasConstantSpeedOnWith (loopLift γ) (Icc (0 : ℝ) 1) l := by
+  rw [hasConstantSpeedOnWith_iff_ordered]
+  intro x hx y hy hxy
+  rw [Set.Icc_inter_Icc, max_eq_right hx.1, min_eq_right hy.2]
+  rw [hl]
+  exact hvar ⟨x, hx⟩ ⟨y, hy⟩ hxy
+
+/-- Integer translation invariance of the variation transfers constant speed on `[0, 1]` to
+constant speed on every unit interval `[k, k + 1]`. -/
+private lemma hasConstantSpeedOnWith_loopLift_Icc_add_int (γ : C(Circle, M)) {l : ℝ≥0}
+    (hbase : HasConstantSpeedOnWith (loopLift γ) (Icc (0 : ℝ) 1) l) (k : ℤ) :
+    HasConstantSpeedOnWith (loopLift γ) (Icc (k : ℝ) ((k : ℝ) + 1)) l := by
+  rw [hasConstantSpeedOnWith_iff_ordered]
+  intro x hx y hy hxy
+  have hx' : x - (k : ℝ) ∈ Icc (0 : ℝ) 1 := by
+    constructor <;> linarith [hx.1, hx.2]
+  have hy' : y - (k : ℝ) ∈ Icc (0 : ℝ) 1 := by
+    constructor <;> linarith [hy.1, hy.2]
+  have hxy' : x - (k : ℝ) ≤ y - (k : ℝ) := by linarith
+  have h := (hasConstantSpeedOnWith_iff_ordered.mp hbase) hx' hy' hxy'
+  rw [Set.Icc_inter_Icc, max_eq_right hx'.1, min_eq_right hy'.2] at h
+  have hsub : Icc (k : ℝ) ((k : ℝ) + 1) ∩ Icc x y = Icc x y :=
+    Set.inter_eq_right.mpr (Set.Icc_subset_Icc hx.1 hy.2)
+  rw [hsub]
+  have hshift := eVariationOn_loopLift_Icc_add_int γ (-k) x y
+  have hx_eq : x + ((-k : ℤ) : ℝ) = x - (k : ℝ) := by push_cast; ring
+  have hy_eq : y + ((-k : ℤ) : ℝ) = y - (k : ℝ) := by push_cast; ring
+  rw [hx_eq, hy_eq] at hshift
+  rw [← hshift, h]
+  congr 1
+  ring
+
+/-- The variation of the periodic lift on an arbitrary interval of length at most `1` is
+determined by the constant-speed formula on subintervals of `[0, 1]`. -/
+lemma eVariationOn_loopLift_Icc_eq_of_subinterval (γ : C(Circle, M)) {L : ℝ} (hL : 0 ≤ L)
+    (hvar : ∀ s t : unitInterval, s ≤ t →
+      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
+        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ))))
+    {a b : ℝ} (hab : a ≤ b) (hba : b - a ≤ 1) :
+    eVariationOn (loopLift γ) (Icc a b) = ENNReal.ofReal (L * (b - a)) := by
+  let k : ℤ := ⌊a⌋
+  have hk_le : (k : ℝ) ≤ a := Int.floor_le a
+  have hk_lt : a < (k : ℝ) + 1 := Int.lt_floor_add_one a
+  let l : ℝ≥0 := ⟨L, hL⟩
+  have hl : (l : ℝ) = L := rfl
+  have hbase : HasConstantSpeedOnWith (loopLift γ) (Icc (0 : ℝ) 1) l :=
+    hasConstantSpeedOnWith_loopLift_Icc_zero γ hl hvar
+  have hI : HasConstantSpeedOnWith (loopLift γ) (Icc (k : ℝ) ((k : ℝ) + 2)) l := by
+    have hk := hasConstantSpeedOnWith_loopLift_Icc_add_int γ hbase k
+    have hk1 : HasConstantSpeedOnWith (loopLift γ)
+        (Icc ((k : ℝ) + 1) (((k : ℝ) + 1) + 1)) l := by
+      simpa only [Int.cast_add, Int.cast_one] using
+        hasConstantSpeedOnWith_loopLift_Icc_add_int γ hbase (k + 1)
+    have h := hk.Icc_Icc hk1
+    have h' : Icc (k : ℝ) (((k : ℝ) + 1) + 1) = Icc (k : ℝ) ((k : ℝ) + 2) := by
+      congr 1
+      ring
+    rwa [h'] at h
+  have ha_mem : a ∈ Icc (k : ℝ) ((k : ℝ) + 2) := by
+    constructor <;> linarith [hk_le, hk_lt]
+  have hb_mem : b ∈ Icc (k : ℝ) ((k : ℝ) + 2) := by
+    constructor <;> linarith [hk_le, hk_lt, hba]
+  have h := (hasConstantSpeedOnWith_iff_ordered.mp hI) ha_mem hb_mem hab
+  have hsub : Icc (k : ℝ) ((k : ℝ) + 2) ∩ Icc a b = Icc a b :=
+    Set.inter_eq_right.mpr (Set.Icc_subset_Icc (by linarith [hk_le]) (by linarith [hk_lt, hba]))
+  rw [hsub] at h
+  rwa [hl] at h
+
+/-- Rotating a loop preserves the constant-speed variation formula on subintervals of `[0, 1]`. -/
+lemma eVariationOn_loopLift_rotateLoop_Icc_eq_ofReal_mul_sub (γ : C(Circle, M)) (θ : ℝ) {L : ℝ}
+    (hL : 0 ≤ L)
+    (hvar : ∀ s t : unitInterval, s ≤ t →
+      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
+        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) :
+    ∀ s t : unitInterval, s ≤ t →
+      eVariationOn (loopLift (rotateLoop θ γ)) (Icc (s : ℝ) (t : ℝ)) =
+        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ))) := by
+  intro s t hst
+  have hstR : (s : ℝ) ≤ (t : ℝ) := hst
+  rw [eVariationOn_loopLift_rotateLoop_Icc]
+  have hgen := eVariationOn_loopLift_Icc_eq_of_subinterval γ hL hvar
+    (a := (s : ℝ) + θ) (b := (t : ℝ) + θ)
+    (by linarith [hstR])
+    (by
+      have hs0 : (0 : ℝ) ≤ s := s.property.1
+      have ht1 : (t : ℝ) ≤ 1 := t.property.2
+      linarith)
+  rw [hgen]
+  congr 1
+  ring_nf
+
+/-- Rotating the base parameter of a loop preserves its free-loop length. -/
+@[simp]
+theorem freeLoopLength_rotateLoop (θ : ℝ) (γ : C(Circle, M)) :
+    freeLoopLength (rotateLoop θ γ) = freeLoopLength γ := by
+  rw [freeLoopLength_eq_eVariationOn_loopLift, freeLoopLength_eq_eVariationOn_loopLift,
+    eVariationOn_loopLift_rotateLoop_Icc, zero_add, add_comm (1 : ℝ) θ]
+  exact (loopLift_periodic γ).eVariationOn_Icc_add θ
+
+/-- If the variation on every subinterval of `[0, 1]` is `L * (t - s)`, then the free-loop length
+is `L`. -/
+lemma freeLoopLength_eq_of_eVariationOn_Icc_eq {γ : C(Circle, M)} {L : ℝ}
+    (hvar : ∀ s t : unitInterval, s ≤ t →
+      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
+        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) :
+    freeLoopLength γ = ENNReal.ofReal L := by
+  rw [freeLoopLength_eq_eVariationOn_loopLift]
+  have h := hvar 0 1 (by simp)
+  simpa using h
+
+/-- If `γ` minimizes the free-loop length in its free homotopy class, then so does every
+rotation of `γ`. -/
+theorem freeLoopLength_rotateLoop_le_of_joined (θ : ℝ) {γ : C(Circle, M)}
+    (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ) :
+    ∀ δ : C(Circle, M), Joined (rotateLoop θ γ) δ →
+      freeLoopLength (rotateLoop θ γ) ≤ freeLoopLength δ := by
+  intro δ hδ
+  have hjoin : Joined γ δ := (joined_rotateLoop θ γ).trans hδ
+  have h := hmin δ hjoin
+  rwa [freeLoopLength_rotateLoop θ γ]
+
+end PeriodicLiftAPI
+
+section PeriodicLiftEMetric
+
+variable {M : Type*} [EMetricSpace M]
+
+/-- A free loop of zero length is constant. -/
+theorem eq_const_of_freeLoopLength_eq_zero {γ : C(Circle, M)}
+    (hzero : freeLoopLength γ = 0) :
+    γ = ContinuousMap.const Circle (γ 1) := by
+  rw [TauCeti.freeLoopLength_def] at hzero
+  have hval : ∀ s t : unitInterval,
+      γ (TauCeti.unitToCircle s) = γ (TauCeti.unitToCircle t) := by
+    intro s t
+    have h := (eVariationOn.eq_zero_iff (γ.comp TauCeti.unitToCircle)).1 hzero s (mem_univ s) t
+      (mem_univ t)
+    rw [edist_eq_zero] at h
+    exact h
+  apply ContinuousMap.ext_unitToCircle
+  intro t
+  rw [ContinuousMap.const_apply]
+  simpa [TauCeti.unitToCircle_one] using hval t 1
+
+/-- A noncontractible free loop has positive length. -/
+theorem freeLoopLength_pos_of_notMem_contractibleLoops {γ : C(Circle, M)}
+    (hnc : γ ∉ TauCeti.contractibleLoops M) : 0 < freeLoopLength γ := by
+  by_contra hle
+  have hzero : freeLoopLength γ = 0 := le_antisymm (not_lt.mp hle) zero_le
+  have heq : γ = ContinuousMap.const Circle (γ 1) := eq_const_of_freeLoopLength_eq_zero hzero
+  have hnc' : ContinuousMap.const Circle (γ 1) ∉ TauCeti.contractibleLoops M := by
+    rwa [heq] at hnc
+  exact hnc' (TauCeti.const_mem_contractibleLoops (γ 1))
+
+end PeriodicLiftEMetric
+
+section VariationComparison
+
+variable {M : Type*} [PseudoEMetricSpace M]
+
+/-- The piecewise replacement path has the same variation as the periodic lift on `[0, a]` and
+`[b, 1]`, and as `g` on `[a, b]`. -/
+private lemma eVariationOn_piecewise_eq {γ : C(Circle, M)} {g : ℝ → M} {a b : ℝ}
+    (hab : a < b)
+    (hg_a : g a = loopLift γ a) (hg_b : g b = loopLift γ b) :
+    eVariationOn (Set.piecewise (Icc a b) g (loopLift γ)) (Icc 0 a) =
+        eVariationOn (loopLift γ) (Icc 0 a) ∧
+      eVariationOn (Set.piecewise (Icc a b) g (loopLift γ)) (Icc b 1) =
+        eVariationOn (loopLift γ) (Icc b 1) ∧
+      eVariationOn (Set.piecewise (Icc a b) g (loopLift γ)) (Icc a b) =
+        eVariationOn g (Icc a b) := by
+  let δR : ℝ → M := Set.piecewise (Icc a b) g (loopLift γ)
+  have hleft : eVariationOn δR (Icc 0 a) = eVariationOn (loopLift γ) (Icc 0 a) := by
+    apply eVariationOn.congr
+    intro t ht
+    by_cases h : t ∈ Icc a b
+    · have hta : t = a := le_antisymm ht.2 h.1
+      rw [hta]
+      have hmem : a ∈ Icc a b := left_mem_Icc.2 hab.le
+      simp [δR, hmem, hg_a]
+    · simp [δR, h]
+  have hright : eVariationOn δR (Icc b 1) = eVariationOn (loopLift γ) (Icc b 1) := by
+    apply eVariationOn.congr
+    intro t ht
+    by_cases h : t ∈ Icc a b
+    · have htb : t = b := le_antisymm h.2 ht.1
+      rw [htb]
+      have hmem : b ∈ Icc a b := right_mem_Icc.2 hab.le
+      simp [δR, hmem, hg_b]
+    · simp [δR, h]
+  have hmid : eVariationOn δR (Icc a b) = eVariationOn g (Icc a b) := by
+    apply eVariationOn.congr
+    intro t ht
+    simp [δR, ht]
+  exact ⟨hleft, hright, hmid⟩
+
+/-- **Replacement of a subarc by an arc of distance-variation.** If `γ` is a finite-length
+minimizer in its free homotopy class, and replacing its subarc on `[a, b]` by an arc `g` of
+variation `edist (loopLift γ a) (loopLift γ b)` gives a loop freely homotopic to `γ`, then that
+subarc has variation equal to the distance between its endpoints. -/
+lemma eVariationOn_Icc_eq_edist_of_joined {γ δ : C(Circle, M)} {g : ℝ → M} {a b : ℝ}
+    (ha : 0 ≤ a) (hab : a < b) (hb : b ≤ 1)
+    (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ)
+    (hfin : freeLoopLength γ < ⊤)
+    (hg_a : g a = loopLift γ a) (hg_b : g b = loopLift γ b)
+    (hg_len : eVariationOn g (Icc a b) = edist (loopLift γ a) (loopLift γ b))
+    (hjoin : Joined γ δ)
+    (hδR_eq : EqOn (loopLift δ) (Set.piecewise (Icc a b) g (loopLift γ)) (Icc 0 1)) :
+    eVariationOn (loopLift γ) (Icc a b) = edist (loopLift γ a) (loopLift γ b) := by
+  let δR : ℝ → M := Set.piecewise (Icc a b) g (loopLift γ)
+  have hδR_eq' : EqOn (loopLift δ) δR (Icc 0 1) := hδR_eq
+  have hsplit : ∀ f : ℝ → M,
+      eVariationOn f (Icc (0 : ℝ) 1) =
+        eVariationOn f (Icc 0 a) + eVariationOn f (Icc a b) + eVariationOn f (Icc b 1) :=
+    fun f ↦ (eVariationOn.Icc_add_Icc_add_Icc (f := f) (a := (0 : ℝ)) (s := a) (t := b)
+      (b := 1) ha hab.le hb).symm
+  rcases eVariationOn_piecewise_eq hab hg_a hg_b with
+    ⟨hpiece_left, hpiece_right, hpiece_mid⟩
+  have hle : eVariationOn (loopLift γ) (Icc (0 : ℝ) 1) ≤
+      eVariationOn (loopLift δ) (Icc (0 : ℝ) 1) := by
+    have := hmin δ hjoin
+    rwa [freeLoopLength_eq_eVariationOn_loopLift γ,
+      freeLoopLength_eq_eVariationOn_loopLift δ] at this
+  have hle' : eVariationOn (loopLift γ) (Icc (0 : ℝ) 1) ≤
+      eVariationOn δR (Icc (0 : ℝ) 1) := by
+    rwa [eVariationOn.congr hδR_eq'] at hle
+  have hfin' : eVariationOn (loopLift γ) (Icc (0 : ℝ) 1) < ⊤ := by
+    simpa [freeLoopLength_eq_eVariationOn_loopLift γ] using hfin
+  rw [hsplit (loopLift γ), hsplit δR, hpiece_left, hpiece_right, hpiece_mid, hg_len] at hle'
+  have hAfin : eVariationOn (loopLift γ) (Icc 0 a) < ⊤ :=
+    lt_of_le_of_lt (eVariationOn.mono (loopLift γ)
+      (Icc_subset_Icc le_rfl (hab.le.trans hb))) hfin'
+  have hBfin : eVariationOn (loopLift γ) (Icc b 1) < ⊤ :=
+    lt_of_le_of_lt (eVariationOn.mono (loopLift γ)
+      (Icc_subset_Icc (ha.trans hab.le) le_rfl)) hfin'
+  have hAM : eVariationOn (loopLift γ) (Icc 0 a) +
+      eVariationOn (loopLift γ) (Icc a b) ≤
+      eVariationOn (loopLift γ) (Icc 0 a) + edist (loopLift γ a) (loopLift γ b) := by
+    apply (ENNReal.add_le_add_iff_right hBfin.ne).1
+    simpa only [add_assoc] using hle'
+  have hME : eVariationOn (loopLift γ) (Icc a b) ≤ edist (loopLift γ a) (loopLift γ b) :=
+    (ENNReal.add_le_add_iff_left hAfin.ne).1 hAM
+  have hEM : edist (loopLift γ a) (loopLift γ b) ≤ eVariationOn (loopLift γ) (Icc a b) :=
+    eVariationOn.edist_le (loopLift γ) (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le)
+  exact le_antisymm hME hEM
+
+end VariationComparison
 
 end TauCeti
