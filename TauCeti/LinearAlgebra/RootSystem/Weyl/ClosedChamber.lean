@@ -19,11 +19,14 @@ by the coreflections. A coweight `x₀` on which no root vanishes determines a c
 the coweights on which every root positive at `x₀` is nonnegative. This file proves that every
 `W`-orbit in `N` meets this chamber in exactly one point. The roots need not span the weight space.
 
-For a reduced root pairing with a base, the corresponding statement for the dominant chamber of the
-weight space is `TauCeti.existsUnique_mem_orbit_inter_dominantChamber`. For a finite group acting
-on a real vector space and containing reflections, orthogonal for an invariant form, in the walls of
-the chamber, it is `Representation.existsUnique_mem_closedChamber_orbitRel`, whose uniqueness proof
-is adapted here.
+For a finite crystallographic reduced root pairing with a base, over a linearly ordered domain, the
+corresponding statement for the dominant chamber of the weight space is
+`TauCeti.existsUnique_mem_orbit_inter_dominantChamber`. For a finite group acting linearly on a real
+vector space cut by finitely many hyperplanes, it is
+`Representation.existsUnique_mem_closedChamber_orbitRel`, whose uniqueness proof is adapted here.
+That theorem assumes that the group contains, for every hyperplane, a reflection in it that is
+orthogonal for a fixed positive definite form, and that only the identity fixes a point lying on
+none of the hyperplanes.
 
 ## Main results
 

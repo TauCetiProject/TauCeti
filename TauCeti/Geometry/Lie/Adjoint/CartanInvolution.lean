@@ -138,7 +138,7 @@ a connected Lie group, `θ` a Cartan involution of its Lie algebra, `𝔞` a max
 the `-1`-eigenspace of `θ`, and `H₀ ∈ 𝔞` a point on which no restricted root vanishes. If `ad X` is
 diagonalizable over `ℝ`, then `X` is conjugate under `Ad` to exactly one `Y ∈ 𝔞` on which every
 restricted root positive at `H₀` is nonnegative. -/
-theorem LieEquiv.IsCartanInvolution.existsUnique_nonneg_exists_Ad_apply_eq [ConnectedSpace G]
+theorem LieEquiv.IsCartanInvolution.existsUnique_nonneg_exists_Ad_apply_eq [PreconnectedSpace G]
     {θ : LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆ LeftInvariantDerivation I G}
     (hθ : θ.IsCartanInvolution) {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
     (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {H₀ : 𝔞} (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0)

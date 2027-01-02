@@ -18,7 +18,6 @@ import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Eigenspace.AdjointPair
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Adjoint
-import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -118,15 +117,8 @@ theorem exists_mem_adjointGroup_apply_mem_cartanP [FiniteDimensional ℝ L]
   set 𝔫 : Submodule ℝ L := ⨆ (c : ℝ) (_ : 0 < c), (ad ℝ L X).eigenspace c
   have h𝔫 {c : ℝ} (hc : 0 < c) : (ad ℝ L X).eigenspace c ≤ 𝔫 :=
     le_iSup₂_of_le (f := fun (c : ℝ) (_ : 0 < c) ↦ (ad ℝ L X).eigenspace c) c hc le_rfl
-  have hskew : (killingForm ℝ L).IsSkewAdjoint (ad ℝ L X) :=
-    (LieModule.traceForm_lieInvariant ℝ L L).isSkewAdjoint_toEnd X
-  have h𝔫𝔫 {v w : L} (hv : v ∈ 𝔫) (hw : w ∈ 𝔫) : killingForm ℝ L v w = 0 := by
-    refine LinearMap.mem_ker.mp
-      ((iSup₂_le fun d hd w hw ↦ ?_ : _ ≤ LinearMap.ker (killingForm ℝ L v)) hw)
-    rw [LinearMap.mem_ker, LieModule.traceForm_comm]
-    exact LinearMap.mem_ker.mp ((iSup₂_le fun c hc v hv ↦ LinearMap.mem_ker.mpr
-      (hskew.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (add_pos hd hc).ne') hw hv) :
-        _ ≤ LinearMap.ker (killingForm ℝ L w)) hv)
+  have hskew : (killingForm ℝ L).IsSkewAdjoint (ad ℝ L X) := by
+    simpa only [ad_eq_toEnd] using (LieModule.traceForm_lieInvariant ℝ L L).isSkewAdjoint_toEnd X
   -- Write `X = u + X'` with `u ∈ 𝔫` and `X'` orthogonal to `𝔫` for `B_θ`.
   obtain ⟨u, hu, X', hX', huX⟩ := Submodule.mem_sup.mp <|
     (LinearMap.BilinForm.isCompl_orthogonal_of_anisotropic (W := 𝔫)
@@ -152,7 +144,9 @@ theorem exists_mem_adjointGroup_apply_mem_cartanP [FiniteDimensional ℝ L]
     exact add_mem (End.apply_mem_iSup_pos_eigenspace hθX') h
   have h𝔭 : ⁅X', θ X'⁆ ∈ θ.cartanP := by
     rw [mem_cartanP, map_lie, hθ.involutive, lie_skew]
-  exact (hθ.killingForm_apply_self_eq_zero_iff_of_mem_cartanP h𝔭).mp (h𝔫𝔫 hmem hmem)
+  exact (hθ.killingForm_apply_self_eq_zero_iff_of_mem_cartanP h𝔭).mp <|
+    hskew.apply_eq_zero_of_mem_iSup_pos_eigenspace hmem
+      (End.iSup_pos_eigenspace_le_nonnegEigenspaces _ hmem)
 
 /-- **The hyperbolic elements are the conjugates of the elements of `𝔭`.** For a Cartan involution
 `θ`, `ad X` is diagonalizable over `ℝ` exactly when some element of the adjoint group carries `X`
