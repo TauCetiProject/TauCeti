@@ -111,9 +111,11 @@ theorem CubeBound.eLpNorm_sum_clm_apply_le_of_exchangeable
       exact (B i k).stronglyMeasurable
     exact (StronglyMeasurable.apply_continuousLinearMap (hBk.mono (F.le i)) x).aestronglyMeasurable
   have hBae := fun i k ↦ Filter.Eventually.of_forall (f := MeasureTheory.ae μ) (hB i k)
-  have hdlim := tendsto_eLpNorm_sum_clm_apply_sub hptop hBm hBae hlim
+  have hdlim := tendsto_eLpNorm_sum_clm_apply_sub hptop
+    (fun i ↦ .of_forall (hBm i)) (fun i ↦ .of_forall (hBae i)) hlim
     (fun i ↦ (lpDifferences_iff.mp hd i).2.1) (fun i ↦ hmem (.inl i))
-  have helim := tendsto_eLpNorm_sum_clm_apply_sub hptop hBm hBae hlim
+  have helim := tendsto_eLpNorm_sum_clm_apply_sub hptop
+    (fun i ↦ .of_forall (hBm i)) (fun i ↦ .of_forall (hBae i)) hlim
     (fun i ↦ (lpDifferences_iff.mp he i).2.1) (fun i ↦ hmem (.inr i))
   have hdt := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
     (hdlim.congr fun k ↦ eLpNorm_sub_comm _ _ _ _)
