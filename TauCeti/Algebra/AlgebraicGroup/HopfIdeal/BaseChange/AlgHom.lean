@@ -107,6 +107,7 @@ theorem mapScalarsHopfIdeal_eq_comapOfSurjective [alg : Algebra S S'] [IsScalarT
   have halg : alg = f.toRingHom.toAlgebra := Algebra.algebra_ext _ _ hf
   subst halg
   ext y
+  -- the two sides now agree by the definition of `mapScalarsHopfIdeal`
   rfl
 
 /-- If `S'` carries an `S`-algebra structure whose structure map is `f`, then the pullback of

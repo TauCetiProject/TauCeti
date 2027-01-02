@@ -117,10 +117,11 @@ theorem exists_linearMap_surjective_sub_id_of_residue_eq_pow {R O : Type*} [Comm
   set J := maximalIdeal O ^ (n + 1)
   let φJ : O ⧸ J →ₐ[R] O ⧸ J :=
     Ideal.quotientMapₐ J φ (maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1))
+  have hφJ (a : O) : φJ (Ideal.Quotient.mk J a) = Ideal.Quotient.mk J (φ a) := by simp [φJ]
   have hN (z : I.map (Ideal.Quotient.mk J)) : φJ z ∈ I.map (Ideal.Quotient.mk J) := by
     obtain ⟨a, ha, haz⟩ :=
       (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 z.property
-    rw [← haz]
+    rw [← haz, hφJ]
     exact Ideal.mem_map_of_mem _ (maximalIdeal_pow_le_comap_of_residue_eq_pow hφ n ha)
   -- `φJ` is a `φ`-semilinear endomorphism of the `O`-module `O / J`, which is killed by `J`
   let Ψ : O ⧸ J →ₛₗ[(φ : O →+* O)] O ⧸ J :=

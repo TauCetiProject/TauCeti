@@ -138,7 +138,11 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
   let φ := MaxUnramifiedCompletion.frobenius (v.adicCompletion K)
   let σ : L ≃ₐ[K] L := ι.restrictNormalHom (φ.restrictScalars K)
   have hσ : (φ.toAlgHom.restrictScalars K).comp ι = ι.comp σ :=
-    AlgHom.ext fun x ↦ (ι.restrictNormalHom_commutes (φ.restrictScalars K) x).symm
+    AlgHom.ext fun x ↦ by
+      have h := ι.restrictNormalHom_commutes (φ.restrictScalars K) x
+      rw [AlgEquiv.restrictScalars_apply] at h
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
+      exact h.symm
   have hR (r : (S : Set (HeightOneSpectrum (𝓞 K))).integer K) :
       algebraMap K (v.adicCompletion K) r ∈ 𝒪[v.adicCompletion K] := by
     rw [v.integer_eq_adicCompletionIntegers]

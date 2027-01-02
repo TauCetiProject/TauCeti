@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 public import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.LinearAlgebra.TensorProduct.FiniteExtension
 import TauCeti.RingTheory.TensorProduct.FieldOfDefinition
@@ -60,9 +61,9 @@ which is Galois.
   consists of the elements `h` with `1 ⊗ h` in the Galois-stable Hopf ideal.
 * `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff`: along such an extension, the
   base-changed Hopf ideals are exactly the Galois-stable ones, each descending uniquely.
-* `TauCeti.CommHopfAlgCat.exists_mapScalarsHopfIdeal_toAlgHom_eq_iff_exists_map_eq`: if
-  `S → S'` is pure, a Hopf ideal of `S' ⊗[k] H` descends to `S ⊗[k] H` as soon as its underlying
-  ideal does.
+* `TauCeti.CommHopfAlgCat.exists_mapScalarsHopfIdeal_eq_iff_exists_map_eq`: along a pure
+  homomorphism `S → S'` of `k`-algebras, a Hopf ideal of `S' ⊗[k] H` descends to `S ⊗[k] H` as soon
+  as its underlying ideal does.
 * `TauCeti.CommHopfAlgCat.exists_finiteDimensional_mapScalarsHopfIdeal_toAlgHom_eq`: a finitely
   generated Hopf ideal over an algebraic extension is defined over a finite subextension.
 * `TauCeti.CommHopfAlgCat.exists_mapScalarsHopfIdeal_toAlgHom_eq`: if a single automorphism of `Ω`
@@ -121,24 +122,28 @@ theorem exists_baseChangeHopfIdeal_eq_iff_exists_map_eq {k : Type u} {K : Type w
   refine ⟨J, HopfIdeal.ext fun y ↦ ?_⟩
   rw [← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal, hJ, hI₀, HopfIdeal.mem_toIdeal]
 
-/-- Let `S → S'` be pure, for instance an extension of fields. A Hopf ideal of `S' ⊗[k] H` is
-the base change of a Hopf ideal of `S ⊗[k] H` as soon as its underlying ideal is the extension of
-some ideal of `S ⊗[k] H`. -/
-theorem exists_mapScalarsHopfIdeal_toAlgHom_eq_iff_exists_map_eq {k : Type u} [CommRing k]
+/-- Let `f : S → S'` be a pure homomorphism of `k`-algebras, for instance an extension of fields. A
+Hopf ideal of `S' ⊗[k] H` is the base change along `f` of a Hopf ideal of `S ⊗[k] H` as soon as its
+underlying ideal is the extension of some ideal of `S ⊗[k] H`. -/
+theorem exists_mapScalarsHopfIdeal_eq_iff_exists_map_eq {k : Type u} [CommRing k]
     {H : _root_.CommHopfAlgCat.{v} k} {S : Type w} {S' : Type x} [CommRing S] [CommRing S']
-    [Algebra k S] [Algebra k S'] [Algebra S S'] [IsScalarTower k S S']
-    (hS : (algebraMap S S').IsPure) {I : HopfIdeal S' (S' ⊗[k] H)} :
-    (∃ J : HopfIdeal S (S ⊗[k] H), mapScalarsHopfIdeal (IsScalarTower.toAlgHom k S S') J = I) ↔
+    [Algebra k S] [Algebra k S'] {f : S →ₐ[k] S'} (hf : f.toRingHom.IsPure)
+    {I : HopfIdeal S' (S' ⊗[k] H)} :
+    (∃ J : HopfIdeal S (S ⊗[k] H), mapScalarsHopfIdeal f J = I) ↔
       ∃ 𝔞 : Ideal (S ⊗[k] H),
-        𝔞.map (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k S S') (AlgHom.id k H)) =
-          I.toIdeal := by
+        𝔞.map (Algebra.TensorProduct.map f (AlgHom.id k H)) = I.toIdeal := by
   refine ⟨fun ⟨J, hJ⟩ ↦ ⟨J.toIdeal, by rw [← hJ, mapScalarsHopfIdeal_toIdeal]⟩, fun ⟨𝔞, h𝔞⟩ ↦ ?_⟩
-  have hs (x : S) : algebraMap S S' x = IsScalarTower.toAlgHom k S S' x :=
-    (IsScalarTower.toAlgHom_apply k S S' x).symm
+  let _ : Algebra S S' := f.toRingHom.toAlgebra
+  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
+  have hf' : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
+  rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf
+  have h :=
+    TauCeti.Bialgebra.TensorProduct.comap_baseChangeTowerBialgEquiv_map_tensorProductMap k S H S' 𝔞
+  rw [hf'] at h
   refine (exists_congr fun J ↦ mapScalarsHopfIdeal_eq_iff_baseChangeHopfIdeal_eq _ hs).mpr
-    ((exists_baseChangeHopfIdeal_eq_iff_exists_map_eq (H := baseChange (K := S) H) hS).mpr ⟨𝔞, ?_⟩)
-  rw [HopfIdeal.comapOfSurjective_toIdeal, ← h𝔞,
-    TauCeti.Bialgebra.TensorProduct.comap_baseChangeTowerBialgEquiv_map_tensorProductMap]
+    ((exists_baseChangeHopfIdeal_eq_iff_exists_map_eq (H := baseChange (K := S) H) hf).mpr ⟨𝔞, ?_⟩)
+  rw [HopfIdeal.comapOfSurjective_toIdeal, ← h𝔞, h]
 
 end Pure
 
@@ -196,23 +201,6 @@ variable {k : Type u} {L : Type w} [Field k] [Field L] [Algebra k L]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 variable {H : _root_.CommHopfAlgCat.{v} k}
 
-/-- For a Hopf ideal `I` of `L ⊗[k] H` stable under the automorphisms of `L / k`, every
-coefficient `c` of an element of `I`, in a basis of `L`, satisfies `1 ⊗ c ∈ I`. -/
-private theorem one_tmul_equivFinsuppOfBasisLeft_mem {κ : Type*} [DecidableEq κ]
-    (b : Module.Basis κ k L) (I : HopfIdeal L (baseChange (K := L) H))
-    (hI : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ I, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I)
-    {z : L ⊗[k] H} (hz : z ∈ I) (j : κ) :
-    1 ⊗ₜ[k] TensorProduct.equivFinsuppOfBasisLeft b z j ∈ I := by
-  let W : Submodule L (L ⊗[k] H) := I.toIdeal.restrictScalars L
-  let p := (W.restrictScalars k).comap (TensorProduct.mk k L H 1)
-  have hz : z ∈ p.baseChange L := by
-    rw [W.baseChange_comap_eq_of_forall_map_mem hI]
-    exact HopfIdeal.mem_toIdeal.mpr hz
-  obtain ⟨y, rfl⟩ := hz
-  -- The coefficients of an element of `p.baseChange L` lie in `p`.
-  have hy := b.equivFinsuppOfBasisLeft_lTensor_apply p.subtype y j
-  exact HopfIdeal.mem_toIdeal.mp (hy ▸ (TensorProduct.equivFinsuppOfBasisLeft b y j).property)
-
 /-- **Descent of Hopf ideals.** Along a field extension `L / k` whose automorphism group has fixed
 field `k`, for instance a Galois extension, a Hopf ideal of `L ⊗[k] H` stable under the
 scalar-factor action of the automorphisms is the base change of its coefficient Hopf ideal in any
@@ -222,11 +210,13 @@ theorem _root_.Module.Basis.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_m
     (I : HopfIdeal L (baseChange (K := L) H))
     (hI : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ I, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I) :
     baseChangeHopfIdeal (K := L) (b.coefficientHopfIdeal I) = I := by
-  refine le_antisymm ?_ ((b.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal I _).mp le_rfl)
-  rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap,
-    b.coefficientHopfIdeal_toIdeal_le_iff]
-  intro z hz j
-  exact HopfIdeal.mem_toIdeal.mpr (one_tmul_equivFinsuppOfBasisLeft_mem b I hI hz j)
+  obtain ⟨J, rfl⟩ := (exists_baseChangeHopfIdeal_eq_iff_exists_map_eq
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure).mpr
+      ⟨_, I.toIdeal.map_comap_includeRight_eq_of_forall_smul_mem (L ≃ₐ[k] L) fun σ x hx ↦ by
+        rw [HopfIdeal.mem_toIdeal] at hx ⊢
+        rw [← ScalarAut.tensorProductMap_eq_smul]
+        exact hI σ x hx⟩
+  rw [b.coefficientHopfIdeal_baseChangeHopfIdeal]
 
 /-- Along a field extension `L / k` whose automorphism group has fixed field `k`, the Hopf ideal
 descended from a Hopf ideal `I` of `L ⊗[k] H` stable under the automorphisms consists of the
@@ -269,8 +259,10 @@ theorem exists_finiteDimensional_mapScalarsHopfIdeal_toAlgHom_eq {k : Type u} [F
     Set.exists_finiteDimensional_intermediateField_subset_range_rTensor _ s.finite_toSet
   rw [← AlgHom.coe_range_map_id_eq_range_rTensor] at hsL
   obtain ⟨𝔞, h𝔞⟩ := Ideal.descendsTo_iff_exists_map.mp (Ideal.descendsTo_span hsL)
-  exact ⟨L, hL, (exists_mapScalarsHopfIdeal_toAlgHom_eq_iff_exists_map_eq
-    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure).mpr ⟨𝔞, h𝔞.trans hs⟩⟩
+  have hL' : (IsScalarTower.toAlgHom k L Ω).toRingHom.IsPure := by
+    rw [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom]
+    exact (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
+  exact ⟨L, hL, (exists_mapScalarsHopfIdeal_eq_iff_exists_map_eq hL').mpr ⟨𝔞, h𝔞.trans hs⟩⟩
 
 end FiniteExtension
 

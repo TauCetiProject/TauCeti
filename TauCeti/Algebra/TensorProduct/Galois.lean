@@ -76,8 +76,8 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   contraction.
 * `Ideal.map_comap_includeRight_eq_of_forall_algEquiv_smul_mem`: the same for a single automorphism
   with fixed field `k`.
-* `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for a group and the tensor product with the
-  algebra as the left factor.
+* `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for a group and the tensor product
+  with the algebra as the left factor.
 * `Algebra.IsPushout.mem_range_algebraMap_iff_forall_apply_eq` and
   `Ideal.map_comap_algebraMap_eq_of_forall_apply_mem`: the descriptions of fixed elements and of
   stable ideals for any pushout `B` of `A` and `L` over `k`, in place of the tensor product.

@@ -34,6 +34,8 @@ free base change (in particular, with every field extension).
   a prescribed Hopf ideal, constructed by taking coefficients in a basis of the base algebra.
 * `Module.Basis.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal`: its adjunction with base
   change of Hopf ideals.
+* `Module.Basis.coefficientHopfIdeal_baseChangeHopfIdeal`: a Hopf ideal is the coefficient Hopf
+  ideal of its base change.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_commonKernelHopfIdeal`: when `K` is free over `k`,
   for instance a field extension, the two subgroups agree, so generation commutes with base change.
 * `TauCeti.CommHopfAlgCat.map_baseChangeHopfIdeal_commonKernelHopfIdeal_le` and
@@ -190,6 +192,15 @@ theorem _root_.Module.Basis.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal
     exact (b.mem_baseChangeHopfIdeal_iff J z).mpr (h z hz)
   · intro h z hz
     exact (b.mem_baseChangeHopfIdeal_iff J z).mp (h hz)
+
+/-- A Hopf ideal is the coefficient Hopf ideal of its base change. So if a Hopf ideal of `K ⊗[k] H`
+descends to `H`, then it descends to its coefficient Hopf ideal in any basis of `K`. -/
+@[simp]
+theorem _root_.Module.Basis.coefficientHopfIdeal_baseChangeHopfIdeal [Module.FaithfullyFlat k K]
+    (J : HopfIdeal k H) : b.coefficientHopfIdeal (baseChangeHopfIdeal (K := K) J) = J :=
+  le_antisymm ((b.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal _ _).mpr le_rfl)
+    ((baseChangeHopfIdeal_le_iff_of_faithfullyFlat _ _).mp
+      ((b.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal _ _).mp le_rfl))
 
 variable {ι : Type y} {N : ι → _root_.CommHopfAlgCat.{v} k}
 
