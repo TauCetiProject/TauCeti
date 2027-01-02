@@ -124,23 +124,22 @@ theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain 
   exact absNorm_le_absNorm_of_le (spanSingleton_ne_zero_iff.mpr hx₀)
     (spanSingleton_le_iff_mem.mpr hx)
 
-/-- **The cofactor ideal.** If `x` lies in the inverse of an ideal `I` of `R`, then `x I` is
-an ideal of `R` of absolute norm `|N(x)| * N(I)`. -/
+/-- **The cofactor ideal.** If `x` lies in the inverse of a fractional ideal `I`, then `x I`
+is an ideal of `R` of absolute norm `|N(x)| * N(I)`. -/
 theorem exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv {R K : Type*} [CommRing R]
     [IsDedekindDomain R] [Module.Finite ℤ R] [Field K] [Algebra R K]
-    [IsFractionRing R K] [Algebra ℚ K] {I : Ideal R} {x : K}
-    (hx : x ∈ (I : FractionalIdeal R⁰ K)⁻¹) :
+    [IsFractionRing R K] [Algebra ℚ K] {I : FractionalIdeal R⁰ K} {x : K}
+    (hx : x ∈ I⁻¹) :
     ∃ J : Ideal R, (J : FractionalIdeal R⁰ K) = spanSingleton R⁰ x * I ∧
-      (Ideal.absNorm J : ℚ) = |Algebra.norm ℚ x| * Ideal.absNorm I := by
+      (Ideal.absNorm J : ℚ) = |Algebra.norm ℚ x| * absNorm I := by
   have : Module.Finite ℚ K := TauCeti.IsFractionRing.finiteDimensional_of_finite ℤ R ℚ K
   have : CharZero K := algebraRat.charZero K
   have : CharZero R := (algebraMap R K).charZero
   have : Module.Free ℤ R := Module.free_of_finite_type_torsion_free'
-  have hle : spanSingleton R⁰ x * (I : FractionalIdeal R⁰ K) ≤ 1 :=
+  have hle : spanSingleton R⁰ x * I ≤ 1 :=
     spanSingleton_mul_le_iff.2 fun _ hy ↦ mul_mem_one_of_mem_inv hx hy
   obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 hle
-  exact ⟨J, hJ, by rw [← coeIdeal_absNorm (K := K), hJ, map_mul, absNorm_span_singleton,
-    coeIdeal_absNorm]⟩
+  exact ⟨J, hJ, by rw [← coeIdeal_absNorm (K := K), hJ, map_mul, absNorm_span_singleton]⟩
 
 section Factorization
 

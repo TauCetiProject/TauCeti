@@ -299,6 +299,7 @@ theorem exists_mem_unit_insert_and_ord_eq_neg_one_of_lt_absNorm {K : Type*} [Fie
   rw [Units.val_inv_eq_inv_val, HeightOneSpectrum.coe_unitOfPrime] at hav
   -- the ideal `a v` has norm at most `d_K`
   obtain ⟨J, hJ, hJN⟩ := FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv hav
+  rw [FractionalIdeal.coeIdeal_absNorm] at hJN
   have hJle : (Ideal.absNorm J : ℝ) ≤ convexBodySumSqConst K := by
     have hN := norm_le_of_mem_convexBodySumSq (fun _ ↦ one_ne_zero) haB
     rw [norm_eq_norm] at hN

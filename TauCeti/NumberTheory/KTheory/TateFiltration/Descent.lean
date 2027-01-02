@@ -34,7 +34,8 @@ contains the primes of norm less than that of `e m`, as
 
 ## Main results
 
-* `TauCeti.AlgebraicK2.iInf_ker_le_tateFiltration_image_Iio`: Tate's descent.
+* `TauCeti.AlgebraicK2.tateFiltration_setOf_lt_eq_iInf_ker`: Tate's descent, for a function from the
+  primes to `ℕ` with finite fibres.
 * `TauCeti.AlgebraicK2.tateFiltration_image_Iio_eq_iInf_ker`: the step at `S m₀` is the subgroup of
   the classes with trivial tame symbols outside `S m₀`.
 * `TauCeti.AlgebraicK2.map_symbolSubgroup_eq_iInf_ker`: the case `m₀ = 0`.
@@ -61,35 +62,76 @@ namespace TauCeti.AlgebraicK2
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {F : Type*} [Field F] [Algebra R F]
   [IsFractionRing R F] {e : ℕ → HeightOneSpectrum R}
 
-/-- **Tate's descent.** Let `e` enumerate the primes of `R`, and suppose that for `m ≥ m₀` the
-graded residue at `e m` is injective whenever `e m` is not one of the preceding primes. Then every
-class of `K₂(F)` with trivial tame symbol at all primes outside `S = {e 0, …, e (m₀ - 1)}` lies in
-the step of Tate's filtration at `S`. -/
-theorem iInf_ker_le_tateFiltration_image_Iio (he : Function.Surjective e) {m₀ : ℕ}
-    (h : ∀ m, m₀ ≤ m → ∀ hm : e m ∉ e '' Set.Iio m, Function.Injective (tateGradedResidue F hm)) :
-    ⨅ v ∉ e '' Set.Iio m₀, (v.valuation F).algebraicK2TameSymbolHom.ker ≤
-      tateFiltration F (e '' Set.Iio m₀) := by
-  intro x hx
-  simp only [Subgroup.mem_iInf, MonoidHom.mem_ker] at hx
-  obtain ⟨n, hn, hxn⟩ := exists_le_mem_tateFiltration_image_Iio he m₀ x
+/-- **Tate's descent.** Let `r` be a function from the primes of `R` to `ℕ` with finite fibres, and
+suppose that for every prime `v` with `m₀ ≤ r v` the graded residue at `v` is injective for all sets
+`S` that contain the primes `w` with `r w < r v`, but not `v` and no prime `w` with `r v < r w`.
+Then the step of Tate's filtration at the primes `w` with `r w < m₀` is the subgroup of the classes
+of `K₂(F)` with trivial tame symbol at all other primes. -/
+theorem tateFiltration_setOf_lt_eq_iInf_ker {r : HeightOneSpectrum R → ℕ}
+    (hr : ∀ n, {w | r w = n}.Finite) {m₀ : ℕ}
+    (h : ∀ (v : HeightOneSpectrum R) (S : Set (HeightOneSpectrum R)) (hv : v ∉ S), m₀ ≤ r v →
+      (∀ w, r w < r v → w ∈ S) → (∀ w ∈ S, r w ≤ r v) →
+      Function.Injective (tateGradedResidue F hv)) :
+    tateFiltration F {w | r w < m₀} =
+      ⨅ v ∉ {w | r w < m₀}, (v.valuation F).algebraicK2TameSymbolHom.ker := by
+  refine le_antisymm tateFiltration_le_iInf_ker fun x hx ↦ ?_
+  simp only [Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_ofPred_eq, not_lt] at hx
+  -- `x` lies in the step at the primes `w` with `r w < n`, for some `n ≥ m₀`
+  obtain ⟨S, hxS⟩ := exists_finset_mem_tateFiltration R x
+  obtain ⟨n, hn, hxn⟩ : ∃ n ≥ m₀, x ∈ tateFiltration F {w | r w < n} :=
+    ⟨max m₀ (S.sup r + 1), le_max_left _ _, tateFiltration_mono F
+      (fun w hw ↦ (Nat.lt_succ_of_le (Finset.le_sup hw)).trans_le (le_max_right _ _)) hxS⟩
   induction n, hn using Nat.le_induction with
   | base => exact hxn
-  | succ m hm ih =>
+  | succ n hn ih =>
     refine ih ?_
-    rw [← Order.succ_eq_add_one, Order.Iio_succ_eq_insert, Set.image_insert_eq] at hxn
-    by_cases hem : e m ∈ e '' Set.Iio m
-    · rwa [Set.insert_eq_of_mem hem] at hxn
-    · exact mem_tateFiltration_of_mem_insert hem (h m hm hem) hxn
-        (hx _ fun h ↦ hem (Set.image_mono (Set.Iio_subset_Iio hm) h))
+    -- remove the primes `w` with `r w = n` one at a time
+    have hfin := hr n
+    have hunion : {w | r w < n + 1} = {w | r w = n} ∪ {w | r w < n} := by
+      ext w
+      simp only [Set.mem_ofPred_eq, Set.mem_union]
+      lia
+    rw [hunion] at hxn
+    have hP : ∀ w ∈ {w | r w = n}, r w = n := fun _ hw ↦ hw
+    generalize {w | r w = n} = P at hfin hxn hP
+    induction P, hfin using Set.Finite.induction_on with
+    | empty => rwa [Set.empty_union] at hxn
+    | @insert v P hvP _ ihP =>
+      obtain ⟨hvn, hP⟩ := Set.forall_mem_insert.1 hP
+      rw [Set.insert_union] at hxn
+      have hv : v ∉ P ∪ {w | r w < n} := by simp [hvP, hvn]
+      refine ihP (mem_tateFiltration_of_mem_insert hv (h v _ hv (by lia)
+        (fun w hw ↦ .inr (hw.trans_eq hvn)) ?_) hxn (hx v (by lia))) hP
+      rintro w (hw | hw)
+      · rw [hP w hw, hvn]
+      · exact hvn ▸ hw.le
 
-/-- **The steps of Tate's filtration as tame kernels.** If the graded residues at the primes `e m`
-with `m ≥ m₀` are injective, then the step of Tate's filtration at `S = {e 0, …, e (m₀ - 1)}` is the
-subgroup of the classes of `K₂(F)` with trivial tame symbol at every prime outside `S`. -/
+/-- **The steps of Tate's filtration as tame kernels.** Let `e` enumerate the primes of `R`, and
+suppose that for `m ≥ m₀` the graded residue at `e m` is injective whenever `e m` is not one of the
+preceding primes. Then the step of Tate's filtration at `S = {e 0, …, e (m₀ - 1)}` is the subgroup
+of the classes of `K₂(F)` with trivial tame symbol at every prime outside `S`. -/
 theorem tateFiltration_image_Iio_eq_iInf_ker (he : Function.Surjective e) {m₀ : ℕ}
     (h : ∀ m, m₀ ≤ m → ∀ hm : e m ∉ e '' Set.Iio m, Function.Injective (tateGradedResidue F hm)) :
     tateFiltration F (e '' Set.Iio m₀) =
-      ⨅ v ∉ e '' Set.Iio m₀, (v.valuation F).algebraicK2TameSymbolHom.ker :=
-  le_antisymm tateFiltration_le_iInf_ker (iInf_ker_le_tateFiltration_image_Iio he h)
+      ⨅ v ∉ e '' Set.Iio m₀, (v.valuation F).algebraicK2TameSymbolHom.ker := by
+  classical
+  -- `r v` is the first index of `v`
+  let r (v : HeightOneSpectrum R) : ℕ := Nat.find (he v)
+  have her (v) : e (r v) = v := Nat.find_spec (he v)
+  have hS (m : ℕ) : e '' Set.Iio m = {w | r w < m} := by
+    ext w
+    simp [r, Nat.find_lt_iff, and_comm]
+  rw [hS]
+  refine tateFiltration_setOf_lt_eq_iInf_ker
+    (fun n ↦ (Set.finite_singleton (e n)).subset fun w hw ↦ hw ▸ (her w).symm)
+    fun v S hv hm hlt hle ↦ ?_
+  obtain rfl : S = e '' Set.Iio (r v) := by
+    rw [hS]
+    refine Set.Subset.antisymm (fun w hw ↦ (hle w hw).lt_of_ne fun hwv ↦ hv ?_) hlt
+    rwa [← her v, ← hwv, her]
+  have key := h (r v) hm
+  rw [her] at key
+  exact key hv
 
 /-- **The tame kernel is generated by the symbols of units of `R`** when all graded residues of
 Tate's filtration along an enumeration of the primes are injective. -/
@@ -114,46 +156,9 @@ theorem tateFiltration_absNorm_le_eq_iInf_ker [Ring.HasFiniteQuotients R] {B : �
     tateFiltration F {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ B} =
       ⨅ v ∉ {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ B},
         (v.valuation F).algebraicK2TameSymbolHom.ker := by
-  refine le_antisymm tateFiltration_le_iInf_ker fun x hx ↦ ?_
-  simp only [Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_ofPred_eq, not_le] at hx
-  -- `x` lies in the step at the primes of norm at most `n`, for some `n ≥ B`
-  obtain ⟨S, hxS⟩ := exists_finset_mem_tateFiltration R x
-  obtain ⟨n, hn, hxn⟩ : ∃ n ≥ B,
-      x ∈ tateFiltration F {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ n} :=
-    ⟨max B (S.sup fun w ↦ Ideal.absNorm w.asIdeal), le_max_left _ _, tateFiltration_mono F
-      (fun w hw ↦ (Finset.le_sup (f := fun w ↦ Ideal.absNorm w.asIdeal) hw).trans
-        (le_max_right _ _)) hxS⟩
-  induction n, hn using Nat.le_induction with
-  | base => exact hxn
-  | succ n hn ih =>
-    refine ih ?_
-    -- remove the primes of norm `n + 1` one at a time
-    have hfin : {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal = n + 1}.Finite :=
-      (Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le (n + 1)).subset
-        fun _ hw ↦ le_of_eq hw
-    have hunion : {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ n + 1} =
-        {w | Ideal.absNorm w.asIdeal = n + 1} ∪ {w | Ideal.absNorm w.asIdeal ≤ n} := by
-      ext w
-      simp only [Set.mem_ofPred_eq, Set.mem_union]
-      lia
-    rw [hunion] at hxn
-    have hP : ∀ w ∈ {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal = n + 1},
-      Ideal.absNorm w.asIdeal = n + 1 := fun _ hw ↦ hw
-    generalize {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal = n + 1} = P at hfin hxn hP
-    induction P, hfin using Set.Finite.induction_on with
-    | empty => rwa [Set.empty_union] at hxn
-    | @insert v P hvP _ ihP =>
-      obtain ⟨hvn, hP⟩ := Set.forall_mem_insert.1 hP
-      rw [Set.insert_union] at hxn
-      have hv : v ∉ P ∪ {w | Ideal.absNorm w.asIdeal ≤ n} := by simp [hvP, hvn]
-      refine ihP (mem_tateFiltration_of_mem_insert hv (h v _ hv (by lia) (fun w hw ↦ .inr ?_) ?_)
-        hxn (hx v (by lia))) hP
-      · simp only [Set.mem_ofPred_eq]
-        lia
-      · rintro w (hw | hw)
-        · rw [hP w hw, hvn]
-        · simp only [Set.mem_ofPred_eq] at hw
-          lia
+  simpa only [Nat.lt_succ_iff] using tateFiltration_setOf_lt_eq_iInf_ker (m₀ := B + 1)
+    (fun n ↦ (Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le n).subset
+      fun _ hw ↦ le_of_eq hw) h
 
 /-- **Surjectivity of the total tame symbol.** If all graded residues of Tate's filtration along an
 enumeration of the primes are surjective, then so is `K₂(F) → ⨁ 𝔭, (R ⧸ 𝔭)ˣ`. -/

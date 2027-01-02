@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.FractionalIdeal.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!

@@ -216,6 +216,7 @@ theorem div_mem_tateUnitSubgroup_of_mem_smallUnits_of_mem_inv (hv : v ∉ S)
     simpa only [Algebra.smul_def, FractionalIdeal.mem_coeToSubmodule] using
       sub_mem (Submodule.smul_mem _ x hb') (Submodule.smul_mem _ y ha')
   obtain ⟨J, hJ, hJN⟩ := FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv hmem
+  rw [FractionalIdeal.coeIdeal_absNorm] at hJN
   have hN := norm_mul_sub_mul_le_of_mem_convexBodySumSq (hne hξ) (hne hξ') hxt hyt hbt' hat'
   rw [hξ, hξ', mul_one, mul_one, ← map_mul, ← map_mul, ← map_sub, norm_eq_norm] at hN
   refine div_mem_tateUnitSubgroup_of_le_spanSingleton hS hπ hπv (J := J) ?_ ?_ ?_ ?_
