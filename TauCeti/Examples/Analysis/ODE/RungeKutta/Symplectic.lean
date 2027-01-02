@@ -103,7 +103,7 @@ theorem stdSymplecticForm_fderiv_step_oscillator {s : ℕ} (T : ButcherTableau s
 
 /-- The step of the explicit Euler method for the harmonic oscillator multiplies the area form by
 `1 + h ^ 2`: the condition on the coefficients cannot be dropped. -/
-theorem stdSymplecticForm_fderiv_explicitEuler_step (h t : ℝ) (y u v : ℝ × ℝ) :
+theorem stdSymplecticForm_fderiv_explicitEuler_step_oscillator (h t : ℝ) (y u v : ℝ × ℝ) :
     stdSymplecticForm
         (fderiv ℝ (fun x ↦ x + h • explicitEuler.increment (fun _ ↦
           (stdSymplecticForm (V := ℝ)).hamiltonianVectorField
@@ -116,7 +116,7 @@ theorem stdSymplecticForm_fderiv_explicitEuler_step (h t : ℝ) (y u v : ℝ × 
 
 /-- The step of the implicit Euler method for the harmonic oscillator divides the area form by
 `1 + h ^ 2`. -/
-theorem stdSymplecticForm_fderiv_implicitEuler_step (h t : ℝ) (y u v : ℝ × ℝ) :
+theorem stdSymplecticForm_fderiv_implicitEuler_step_oscillator (h t : ℝ) (y u v : ℝ × ℝ) :
     stdSymplecticForm
         (fderiv ℝ (fun x ↦ x + h • implicitEuler.increment (fun _ ↦
           (stdSymplecticForm (V := ℝ)).hamiltonianVectorField
@@ -130,7 +130,7 @@ theorem stdSymplecticForm_fderiv_implicitEuler_step (h t : ℝ) (y u v : ℝ × 
 /-- For the harmonic oscillator the step of the implicit midpoint method preserves the area form
 for every `h`. The bound `|h| L < 2` in `symplecticForm_fderiv_implicitMidpoint_step` is not needed
 for this system. -/
-theorem stdSymplecticForm_fderiv_implicitMidpoint_step (h t : ℝ) (y u v : ℝ × ℝ) :
+theorem stdSymplecticForm_fderiv_implicitMidpoint_step_oscillator (h t : ℝ) (y u v : ℝ × ℝ) :
     stdSymplecticForm
         (fderiv ℝ (fun x ↦ x + h • implicitMidpoint.increment (fun _ ↦
           (stdSymplecticForm (V := ℝ)).hamiltonianVectorField
@@ -144,7 +144,7 @@ theorem stdSymplecticForm_fderiv_implicitMidpoint_step (h t : ℝ) (y u v : ℝ 
 
 /-- For the harmonic oscillator the step of the two-stage Gauss method preserves the area form for
 every `h`. -/
-theorem stdSymplecticForm_fderiv_gaussLegendre_step (h t : ℝ) (y u v : ℝ × ℝ) :
+theorem stdSymplecticForm_fderiv_gaussLegendre_step_oscillator (h t : ℝ) (y u v : ℝ × ℝ) :
     stdSymplecticForm
         (fderiv ℝ (fun x ↦ x + h • gaussLegendre.increment (fun _ ↦
           (stdSymplecticForm (V := ℝ)).hamiltonianVectorField

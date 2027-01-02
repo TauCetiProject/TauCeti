@@ -127,7 +127,7 @@ theorem norm_stabilityFunction_implicitEuler_sq (h : ℝ) :
   simp [sq]
 
 /-- For the two-stage Gauss tableau `det (1 + i h A)` does not vanish. -/
-theorem det_one_sub_smul_gaussLegendre_ne_zero (h : ℝ) :
+theorem det_one_sub_mul_neg_I_smul_gaussLegendre_ne_zero (h : ℝ) :
     (1 - (h * -Complex.I) • gaussLegendre.A.map ((↑) : ℝ → ℂ)).det ≠ 0 := fun h0 ↦ by
   rw [det_one_sub_smul_gaussLegendre] at h0
   have him : h = 0 := by simpa [pow_two] using congrArg Complex.im h0

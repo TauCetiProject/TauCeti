@@ -151,7 +151,7 @@ theorem add_smul_increment_gaussLegendre_oscillator (t h : ℝ) (y : ℝ × ℝ)
           (1 + h ^ 2 / 12 + h ^ 4 / 144),
         (-(h * (1 - h ^ 2 / 12)) * y.1 + (1 - 5 * h ^ 2 / 12 + h ^ 4 / 144) * y.2) /
           (1 + h ^ 2 / 12 + h ^ 4 / 144)) := by
-  have hden := det_one_sub_smul_gaussLegendre_ne_zero h
+  have hden := det_one_sub_mul_neg_I_smul_gaussLegendre_ne_zero h
   rw [det_one_sub_smul_gaussLegendre] at hden
   have hR : gaussLegendre.stabilityFunction (h * -Complex.I) =
       ⟨(1 - 5 * h ^ 2 / 12 + h ^ 4 / 144) / (1 + h ^ 2 / 12 + h ^ 4 / 144),
