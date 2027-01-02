@@ -13,8 +13,10 @@ import TauCeti.MeasureTheory.MeasurableSpace.Uniformization
 /-!
 # Measurability under image measures
 
-For maps from standard Borel spaces, almost everywhere strong measurability and
-null-measurability of sets can both be checked after pulling back along the map.
+Let `p` be an almost everywhere measurable map from a standard Borel space to a space with
+measurable diagonal. If the image measure is s-finite, we can check almost everywhere strong
+measurability of functions and null-measurability of sets by pulling them back along `p`.
+This lets us change variables without checking measurability of the integrand.
 -/
 
 public section

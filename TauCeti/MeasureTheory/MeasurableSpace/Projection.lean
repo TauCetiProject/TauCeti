@@ -195,8 +195,9 @@ theorem Measure.map_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace
     _ ≤ μ t := measure_mono (Set.preimage_kernImage.l_u_le t)
     _ = μ (f ⁻¹' s) := measure_toMeasurable _
 
-/-- The mass of an arbitrary set `s` under the image of the restriction of `μ` to a
-null-measurable set `t`, if its image is s-finite and the space is standard Borel. -/
+/-- Let `t` be null-measurable for `μ` and let `f` map a standard Borel space to a space with
+measurable diagonal. If `f` is almost everywhere measurable for `μ.restrict t` and the image
+measure `(μ.restrict t).map f` is s-finite, then its mass on any set `s` is `μ (t ∩ f ⁻¹' s)`. -/
 theorem Measure.map_restrict_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace α]
     [StandardBorelSpace α] [MeasurableSpace β] [MeasurableEq β] (μ : Measure α)
     {f : α → β} {t : Set α} [SFinite ((μ.restrict t).map f)]

@@ -11,8 +11,10 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.StandardBorelMap
 /-!
 # Integration against the image of a measure on a standard Borel space
 
-Almost everywhere strong measurability descends along the map. Thus the change of variables
-formula extends to arbitrary integrands, since both integrals vanish when measurability fails.
+Let `p` be an almost everywhere measurable map from a standard Borel space to a space with
+measurable diagonal. If the image measure is s-finite, we can change variables along `p`
+without checking measurability of the integrand. Almost everywhere strong measurability
+descends along `p`, so both integrals vanish when this property fails.
 -/
 
 public section

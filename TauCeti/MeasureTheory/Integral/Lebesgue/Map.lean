@@ -23,7 +23,8 @@ over the source into an iterated integral.
 ## Main results
 
 * `MeasureTheory.lintegral_map_of_standardBorelSpace` gives the image measure formula for
-  almost everywhere measurable maps and arbitrary integrands.
+  arbitrary integrands when the map is almost everywhere measurable, the source is standard
+  Borel, the target has measurable diagonal and the image measure is s-finite.
 * `MeasureTheory.MeasurePreserving.lintegral_comp_of_standardBorel`: composing with a
   measure-preserving map from a standard Borel space preserves every lower integral when
   the target has measurable diagonal and its measure is s-finite.

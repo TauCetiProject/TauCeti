@@ -64,8 +64,10 @@ requiring the reference measure itself to be sigma-finite.
   weight through a map whose Jacobian identity is already known transports that weight to the image.
 * `MeasureTheory.Measure.map_withDensity_comp`: the image of a measure weighted by a pulled-back
   weight is the image measure weighted by that weight.
-* `MeasureTheory.Measure.map_withDensity_comp_of_standardBorelSpace` allows arbitrary weights
-  for s-finite measures on standard Borel spaces and targets with measurable diagonal.
+* `MeasureTheory.Measure.map_withDensity_comp_of_standardBorelSpace` shows that weighting by
+  `g ∘ p` before mapping by `p` amounts to weighting the image measure by `g`, for any weight
+  `g`. The map must be almost everywhere measurable from a standard Borel space to a space
+  with measurable diagonal, and the image measure must be s-finite.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
 * `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map sending `μ` to a
@@ -391,7 +393,7 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
     (μ.withDensity (g ∘ f)).map f = (μ.map f).withDensity g :=
   map_withDensity_eq_withDensity (jac := fun _ => 1) hf aemeasurable_const hg (by simp) (by simp)
 
-/-- **Densities under a map of standard Borel spaces.** For a measure `μ` on a standard Borel
+/-- **Densities under a map from a standard Borel space.** For a measure `μ` on a standard Borel
 space and an almost everywhere measurable map `p` with measurable diagonal in the target and
 s-finite image measure, the image under `p` of the measure with density `g ∘ p` with respect to
 `μ` has density `g` with respect to `μ.map p` for every function `g`. -/
