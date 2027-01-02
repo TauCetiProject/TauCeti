@@ -460,7 +460,7 @@ theorem exists_isCenteredDiscFamily_and_apply_eq {E : Type*} [NormedAddCommGroup
     hV.exists_forall_mem_and_norm_fderiv_sub_lt hξO hsrc one_pos one_pos
   let Φ : (ℂ × EuclideanSpace ℂ (Fin n)) ≃L[ℝ] E := .ofBijective _
     (LinearMap.ker_eq_bot.2 hbij.1) (LinearMap.range_eq_top.2 hbij.2)
-  have he0 : e.symm (u 0) = 0 := by rw [← hez, e.left_inv h0e]; rfl
+  have he0 : e.symm (u 0) = 0 := by rw [← hez, e.left_inv h0e, Prod.mk_zero_zero]
   refine ⟨_, _, ε', Φ ξ, hV'.transport (heC.of_le (by norm_num)) (heC'.of_le (by norm_num))
     (fun x hx v ↦ congr($(e.fderiv_comp_pullbackEnd J hx (hds x hx) (hdt x hx)) v))
     (fun q hq z hz ↦ (hmem q hq z hz).1) Φ, ⟨⟨hez 0 ▸ e.map_source h0e, mem_univ _⟩, ?_⟩, s, hs,

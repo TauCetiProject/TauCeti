@@ -141,9 +141,9 @@ theorem IsPseudoholomorphicOn.exists_isCenteredDiscFamily [I.Boundaryless] [Fini
       (c := (0 : ℂ)) (u 0) (z := z) (by simp) (by simpa using hhol) (by simpa [φ] using hz)
     rw [heq] at h
     exact h
-  have hd0 : fderiv ℝ (φ ∘ u) 0 ≠ 0 := fun h0 ↦ hu0 (ContinuousLinearMap.ext fun v ↦
+  have hd0 : fderiv ℝ (φ ∘ u) 0 ≠ 0 := fun h0 ↦ hu0 (ContinuousLinearMap.ext fun (v : ℂ) ↦
     (huc.fderiv_extChartAt_comp_apply_eq_zero_iff (mem_extChartAt_source (I := I) (u 0)) v).1
-      (by rw [h0]; rfl))
+      (by rw [h0, zero_apply]))
   obtain ⟨V, O, ε, ξ, hV, hξ, r, hr, hVu⟩ := exists_isCenteredDiscFamily_and_apply_eq
     (J := J.inChart (u 0)) (u := φ ∘ u)
     ((J.contDiffAt_inChart (u 0) (mem_extChartAt_target (u 0))).of_le (by simp))

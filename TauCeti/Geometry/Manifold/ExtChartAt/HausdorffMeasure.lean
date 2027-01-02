@@ -89,8 +89,7 @@ theorem exists_mem_nhds_hausdorffMeasure_extChartAt_image_inter_ne_top {E H Y : 
   -- The change of charts is `C¹` on the range of the model, hence Lipschitz near `φ y'` there.
   have hg : ContDiffWithinAt ℝ 1 (extChartAt I y'' ∘ φ.symm) (range I) (φ y') :=
     contDiffWithinAt_ext_coord_change y'' y
-      ⟨φ.map_source hy's, show φ.symm (φ y') ∈ (extChartAt I y'').source by
-        rwa [φ.left_inv hy's, extChartAt_source]⟩
+      (φ.mem_symm_trans_source hy's (by rwa [extChartAt_source]))
   obtain ⟨K, t, ht, hK⟩ := hg.exists_lipschitzOnWith I.convex_range
   have hf : Tendsto φ (𝓝 y') (𝓝[range I] (φ y')) :=
     tendsto_nhdsWithin_iff.2 ⟨continuousAt_extChartAt' hy's, .of_forall fun q ↦ by simp [φ]⟩

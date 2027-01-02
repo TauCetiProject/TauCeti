@@ -392,9 +392,17 @@ theorem isPseudoholomorphicAt_extChartAt_symm_comp_of_eventually_mem
   have hstd : (AlmostComplexStructure.ofComplexModule ℂ).constSmooth z w = Complex.I * w := by
     rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply,
       smul_eq_mul]
-  exact (congrArg (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z) ∘L fderiv ℝ v z)
-    hstd).trans ((congrArg (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z))
-      (hlin w)).trans (J.mfderivWithin_extChartAt_symm_inChart_apply y hz _))
+  have hw : fderiv ℝ v z (Complex.I * w) = J.inChart y (v z) (fderiv ℝ v z w) := hlin w
+  -- The goal is about the composite `D ∘L fderiv ℝ v z`, for `D` the derivative of `φ.symm`. Its
+  -- type mentions the tangent spaces of `ℂ` and `E'`, which are `ℂ` and `E'` only after unfolding
+  -- `TangentSpace`, so `rw` with `ContinuousLinearMap.comp_apply` fails. The `calc` block states
+  -- the goal with the composite applied, which is the same by definition.
+  calc mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z)
+        (fderiv ℝ v z ((AlmostComplexStructure.ofComplexModule ℂ).constSmooth z w))
+    _ = mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z)
+        (J.inChart y (v z) (fderiv ℝ v z w)) := by rw [hstd, hw]
+    _ = J (φ.symm (v z)) (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z)
+        (fderiv ℝ v z w)) := J.mfderivWithin_extChartAt_symm_inChart_apply y hz _
 
 /-- **A coordinate solution of the Cauchy–Riemann equation is pseudoholomorphic.** Let
 `v : ℂ → E'` be differentiable at `z`, with `v z` in the target of the extended chart at `y`. If
