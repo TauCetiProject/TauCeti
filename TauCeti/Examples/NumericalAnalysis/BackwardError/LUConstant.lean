@@ -221,10 +221,10 @@ theorem isRoundedLU : IsRoundedLU rounding unitRoundoff le_rfl matA matL matU :=
     · have hA : matU i j = matA i j ∧ rounding (matA i j) = matA i j := by
         fin_cases i <;> fin_cases j <;> simp_all [matA_def, matU_def]
       rw [hA.1]
-      exact isComputedResidual_of_mul_eq_zero hasRelativeError_rounding hA.2 fun p ↦
+      exact isComputedResidual_of_mul_eq_zero unitRoundoff_pos.le rounding_zero hA.2 fun p ↦
         matL_mul_matU_eq_zero (Fin.lt_def.2 p.isLt) (Fin.lt_def.2 (p.isLt.trans_le hij)) h
   · refine isComputedResidualQuotient_iff.2 ⟨matA i j,
-      isComputedResidual_of_mul_eq_zero hasRelativeError_rounding ?_
+      isComputedResidual_of_mul_eq_zero unitRoundoff_pos.le rounding_zero ?_
       fun p ↦ matL_mul_matU_eq_zero (Fin.lt_def.2 (p.isLt.trans hij)) (Fin.lt_def.2 p.isLt) ?_, ?_⟩
     · fin_cases i <;> fin_cases j <;> simp_all [matA_def]
     · rintro ⟨rfl, rfl⟩
@@ -246,7 +246,7 @@ theorem isRoundedUnitForwardSubstitution :
       fin_cases i <;> simp_all [vecB_def, vecY_def]
       norm_num [rounding_def]
     rw [hb.1]
-    refine isComputedResidual_of_mul_eq_zero hasRelativeError_rounding hb.2 fun p ↦ ?_
+    refine isComputedResidual_of_mul_eq_zero unitRoundoff_pos.le rounding_zero hb.2 fun p ↦ ?_
     fin_cases i <;> fin_cases p <;> simp_all [matL_def]
 
 /-- `x` is computed from `U x = y` by back substitution. -/
@@ -261,7 +261,8 @@ theorem isRoundedBackSubstitution :
     exact (hasRelativeError_iff_abs_sub_le (by norm_num [matU_def])).2
       (by norm_num [matU_def, vecX_def, unitRoundoff_def, abs_of_pos, abs_of_neg])
   · refine ⟨vecY i.rev,
-      isComputedResidual_of_mul_eq_zero hasRelativeError_rounding ?_ fun p ↦ ?_, ?_⟩
+      isComputedResidual_of_mul_eq_zero unitRoundoff_pos.le rounding_zero ?_
+        fun p ↦ ?_, ?_⟩
     · fin_cases i <;> simp_all [vecY_def]
       norm_num [rounding_def]
     · fin_cases i <;> fin_cases p <;> simp_all [matU_def]

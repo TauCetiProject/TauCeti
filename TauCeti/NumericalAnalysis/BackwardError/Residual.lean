@@ -116,14 +116,15 @@ theorem isComputedResidual_id {u : ℝ} (hu : 0 ≤ u) (c : ℝ) {k : ℕ} (a b 
   rw [roundedEval_id, leaves_leftComb, ← Fin.sum_univ_def, Fin.sum_univ_succ]
   simp [sub_eq_add_neg]
 
-/-- Under the standard model at every input, if rounding fixes `c` and every product vanishes,
-then `c` is a computed residual. -/
+/-- If rounding fixes `0` and `c` and every product vanishes, then `c` is a computed residual
+for every `0 ≤ u`. -/
 theorem isComputedResidual_of_mul_eq_zero {rnd : ℝ → ℝ} {u c : ℝ} {k : ℕ} {a b : Fin k → ℝ}
-    (hmodel : ∀ t, HasRelativeError u t (rnd t))
-    (hc : rnd c = c) (hab : ∀ p, a p * b p = 0) :
+    (hu : 0 ≤ u) (h0 : rnd 0 = 0) (hc : rnd c = c) (hab : ∀ p, a p * b p = 0) :
     IsComputedResidual rnd u c a b c := by
-  refine isComputedResidual_iff.2 ⟨leftComb k, by simp, fun _ ↦ hmodel _,
-    hasStableEvaluation_of_forall_hasRelativeError hmodel _ _, ?_⟩
+  refine isComputedResidual_iff.2 ⟨leftComb k, by simp, ?_, ?_⟩
+  · intro i
+    rw [hab, h0]
+    exact hasRelativeError_self hu
   induction k with
   | zero => simp
   | succ k ih =>
@@ -133,7 +134,7 @@ theorem isComputedResidual_of_mul_eq_zero {rnd : ℝ → ℝ} {u c : ℝ} {k : �
       ext p
       refine Fin.cases (by simp) (fun p ↦ ?_) p
       simp
-    simp [hterms, ← h, ← Fin.succ_last, hab, (hmodel 0).eq_zero, hc]
+    simp [hterms, h.1, ← h.2, ← Fin.succ_last, hab, h0, hc, hasRelativeError_self hu]
 
 /-- **Backward error of a residual.** If `k u < 1`, a computed residual `y` of
 `c - ∑_(i<k) aᵢ bᵢ`, with the additions in any order, satisfies
