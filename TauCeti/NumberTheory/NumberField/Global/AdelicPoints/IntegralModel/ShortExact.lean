@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
+import TauCeti.Algebra.AlgebraicGroup.Connected.SpreadingOut
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.AdicComplete
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.GenericFiber
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.SpreadingOut
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.SpreadingOut
+import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
+
+/-!
+# Integral points of quotients by smooth connected subgroups
+
+Let `R` be a Dedekind domain with fraction field `K`, for instance the ring of integers of a number
+field, and let `1 → G'' → G → G' → 1` be a short exact sequence of affine groups over `K` with `G''`
+smooth and connected. Choose integral models of `G` and `G'` away from sets `S` and `S'` of places.
+Then `G → G'` maps the integral points `G(𝒪_v)` *onto* `G'(𝒪_v)` for all places `v` with finite
+residue field outside `S`, `S'` and a finite set. On rational points `G(K) → G'(K)`
+need not be surjective, and neither need `G(K_v) → G'(K_v)` be, for a given `v`.
+
+Over the `T`-integers, for `T` large, the homomorphism extends to the models, the extension is a
+quotient map, and its kernel is smooth with connected fibres, since these properties hold on the
+generic fibre. Let `v ∉ T` have finite residue field. By Lang's theorem a point of `G'` over it
+lifts to `G`, and as the extension is smooth and `𝒪_v` is complete, so does a point over `𝒪_v`.
+
+## Main results
+
+* `TauCeti.CommHopfAlgCat.IsShortExact.mapDomain_surjective_adicCompletionIntegersSubalgebra`:
+  surjectivity on `𝒪_v`-points at a place `v ∉ S`, for a short exact sequence over the `S`-integers
+  with smooth kernel whose fibre at `v` is connected.
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_isShortExact_enlarge`: a homomorphism of
+  integral models that is a quotient map with smooth connected kernel on the generic fibre is one,
+  with smooth kernel and connected fibres of the kernel, after enlarging `S`.
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_map_localPoints_eq`: for integral models
+  of `G` and `G'`, the image of `G(𝒪_v)` is `G'(𝒪_v)` at almost all places with finite residue
+  field.
+
+## References
+
+* J. S. Milne, *Introduction to Shimura varieties*, Lemma 5.21(b), p. 61.
+* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Enseign. Math. (2) 58 (2012),
+  Theorem 3.4.
+-/
+
+public section
+
+open CategoryTheory IsDedekindDomain IsLocalRing TensorProduct
+
+namespace TauCeti
+
+universe u w
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
+  [IsFractionRing R K]
+
+/-- **Lifting integral points at a place of good reduction.** Let `1 → N → G → Q → 1` be a short
+exact sequence of affine group schemes over the `S`-integers, with `N` smooth, and let `v ∉ S` be a
+place with finite residue field. If the fibre of `N` over the residue field is connected, then
+`G(𝒪_v) → Q(𝒪_v)` is surjective. The algebra structure of `𝒪_v` over the `S`-integers is determined
+by its compatibility with `K_v`, and exists by
+`IsDedekindDomain.HeightOneSpectrum.isScalarTower_algebraIntegerAdicCompletionIntegers`. -/
+theorem CommHopfAlgCat.IsShortExact.mapDomain_surjective_adicCompletionIntegersSubalgebra
+    {S : Set (HeightOneSpectrum R)} {Q G N : CommHopfAlgCat.{u} (S.integer K)} {p : Q ⟶ G}
+    {i : G ⟶ N} (h : CommHopfAlgCat.IsShortExact p i) [Algebra.Smooth (S.integer K) N]
+    (v : HeightOneSpectrum R) (hv : v ∉ S) [Finite (ResidueField (v.adicCompletionIntegers K))]
+    [Algebra (S.integer K) (v.adicCompletionIntegers K)]
+    [IsScalarTower (S.integer K) (v.adicCompletionIntegers K) (v.adicCompletion K)]
+    (hN : geometricallyConnectedCommHopfAlgProperty (ResidueField (v.adicCompletionIntegers K))
+      (CommHopfAlgCat.baseChange (K := ResidueField (v.adicCompletionIntegers K)) N)) :
+    Function.Surjective
+      (BialgHom.mapDomain (A := v.adicCompletionIntegersSubalgebra K hv) p.hom) := by
+  intro x
+  let e : v.adicCompletionIntegersSubalgebra K hv ≃ₐ[S.integer K] v.adicCompletionIntegers K :=
+    .ofCommutes (v.adicCompletionIntegersSubalgebraEquiv K hv) fun x ↦
+      FaithfulSMul.algebraMap_injective (v.adicCompletionIntegers K) (v.adicCompletion K) <| by
+        rw [← IsScalarTower.algebraMap_apply]
+        simp
+  obtain ⟨y, hy⟩ := h.mapDomain_surjective_of_finite_residueField (v.adicCompletionIntegers K) hN
+    (e.mapValueMulEquiv x)
+  refine ⟨e.mapValueMulEquiv.symm y, ?_⟩
+  rw [AlgEquiv.mapValueMulEquiv_symm_apply, BialgHom.mapDomain_mapValue_apply, hy,
+    ← AlgEquiv.mapValueMulEquiv_symm_apply, MulEquiv.symm_apply_apply]
+
+namespace IntegralModel.SIntegerModel
+
+variable {H H' : Type u} [CommRing H] [HopfAlgebra K H] [CommRing H']
+  [HopfAlgebra K H'] {S S' : Set (HeightOneSpectrum R)}
+
+/-- **Quotient maps with smooth connected kernel spread out.** Let `M` and `N` be integral models of
+`G` and `G'` away from `S`, and let `F` be the coordinate map of a homomorphism `M → N` extending a
+quotient map `G → G'` with smooth connected kernel. For all `T` containing a suitable finite set of
+places, the base change of `M → N` to the `T`-integers is a quotient map whose kernel, with
+coordinate algebra `C'`, is smooth and has connected fibres. -/
+theorem exists_finset_forall_isShortExact_enlarge (M : SIntegerModel R K H S)
+    (N : SIntegerModel R K H' S) {φ : H' →ₐc[K] H} {F : N.coord ⟶ M.coord}
+    (hF : ∀ a, M.genericFiberEquiv (1 ⊗ₜ F.hom a) = φ (N.genericFiberEquiv (1 ⊗ₜ a)))
+    {C : CommHopfAlgCat.{u} K} {i : CommHopfAlgCat.of K H ⟶ C}
+    (h : CommHopfAlgCat.IsShortExact (CommHopfAlgCat.ofHom φ) i) [Algebra.Smooth K C]
+    (hC : geometricallyConnectedCommHopfAlgProperty K C) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
+      ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
+        ∃ (C' : CommHopfAlgCat.{u} (T.integer K)) (i' : (M.enlarge T).coord ⟶ C'),
+          CommHopfAlgCat.IsShortExact (CommHopfAlgCat.baseChangeMap (K := T.integer K) F) i' ∧
+          Algebra.Smooth (T.integer K) C' ∧
+          ∀ (k : Type w) [Field k] [Algebra (T.integer K) k],
+            geometricallyConnectedCommHopfAlgProperty k
+              (CommHopfAlgCat.baseChange (K := k) C') := by
+  let N₀ := CommHopfAlgCat.quotient M.coord (CommHopfAlgCat.kernelHopfIdeal F)
+  let q : M.coord ⟶ N₀ := CommHopfAlgCat.mkQuotient M.coord (CommHopfAlgCat.kernelHopfIdeal F)
+  have hq := CommHopfAlgCat.mkQuotient_surjective M.coord (CommHopfAlgCat.kernelHopfIdeal F)
+  have hker := CommHopfAlgCat.mkQuotient_ker M.coord (CommHopfAlgCat.kernelHopfIdeal F)
+  let eM : CommHopfAlgCat.baseChange (K := K) M.coord ≅ .of K H :=
+    CommHopfAlgCat.isoMk M.genericFiberEquiv
+  let eN : CommHopfAlgCat.baseChange (K := K) N.coord ≅ .of K H' :=
+    CommHopfAlgCat.isoMk N.genericFiberEquiv
+  have hFK : CommHopfAlgCat.baseChangeMap (K := K) F =
+      eN.hom ≫ CommHopfAlgCat.ofHom φ ≫ eM.inv := by
+    rw [← Category.assoc, Iso.eq_comp_inv]
+    exact CommHopfAlgCat.hom_ext (BialgHom.ext
+      (M.genericFiberEquiv.apply_map_id_eq_of_forall_one_tmul N.genericFiberEquiv hF))
+  have hK : CommHopfAlgCat.IsShortExact (CommHopfAlgCat.baseChangeMap (K := K) F) (eM.hom ≫ i) := by
+    rw [hFK]
+    simpa using h.of_iso eN.symm eM.symm (Iso.refl C)
+  have hK' := CommHopfAlgCat.isShortExact_baseChangeMap_of_faithfullyFlat hq hker hK.faithfullyFlat
+  let eC : C ≅ CommHopfAlgCat.baseChange (K := K) N₀ := hK.kernelIso.symm ≪≫ hK'.kernelIso
+  have : Algebra.Smooth K (K ⊗[S.integer K] N₀) := .of_equiv (CommHopfAlgCat.ofIso eC).toAlgEquiv
+  have hN₀ := (geometricallyConnectedCommHopfAlgProperty K).prop_of_iso eC hC
+  have : Algebra.FiniteType (S.integer K) N₀ := .of_surjective q.hom.toAlgHom hq
+  obtain ⟨a, ha, hsh⟩ := CommHopfAlgCat.exists_ne_zero_forall_isShortExact_baseChangeMap.{u} K
+    hq hker hK.faithfullyFlat
+  obtain ⟨b, hb, hconn⟩ := hN₀.exists_ne_zero_forall_baseChange.{u, u, w}
+  obtain ⟨S₀, hS₀⟩ := exists_finset_forall_isUnit_algebraMap_integer (R := R) (K := K)
+    (mul_ne_zero ha hb)
+  refine ⟨S₀, fun T hT _ _ ↦ ?_⟩
+  have hu := hS₀ T hT
+  rw [map_mul, IsUnit.mul_iff] at hu
+  obtain ⟨h₁, h₂⟩ := hsh (T.integer K) hu.1
+  refine ⟨_, _, h₁, h₂, fun k _ _ ↦ ?_⟩
+  let : Algebra (S.integer K) k := ((algebraMap (T.integer K) k).comp (algebraMap _ _)).toAlgebra
+  have : IsScalarTower (S.integer K) (T.integer K) k := .of_algebraMap_eq fun _ ↦ rfl
+  refine (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
+    (CommHopfAlgCat.baseChangeTowerIso (E := T.integer K) (S.integer K) k N₀).symm (hconn k ?_)
+  rw [IsScalarTower.algebraMap_apply (S.integer K) (T.integer K) k]
+  exact (hu.2.map _).ne_zero
+
+/-- **Integral points of a quotient by a smooth connected subgroup.** Let `G → G'` be a quotient map
+of affine groups over `K` with smooth connected kernel, and let `M` and `N` be integral models of
+`G` and `G'`. Then `G → G'` maps the integral points `M(𝒪_v)` onto `N(𝒪_v)` at all places `v` with
+finite residue field outside `S`, `S'` and a finite set. -/
+theorem exists_finset_forall_map_localPoints_eq
+    (M : SIntegerModel R K H S) (N : SIntegerModel R K H' S') {φ : H' →ₐc[K] H}
+    {C : CommHopfAlgCat.{u} K} {i : CommHopfAlgCat.of K H ⟶ C}
+    (h : CommHopfAlgCat.IsShortExact (CommHopfAlgCat.ofHom φ) i) [Algebra.Smooth K C]
+    (hC : geometricallyConnectedCommHopfAlgProperty K C) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ (hv : v ∉ S) (hv' : v ∉ S')
+      [Finite (ResidueField (v.adicCompletionIntegers K))],
+      (M.localPoints v hv).map (BialgHom.mapDomain φ) = N.localPoints v hv' := by
+  classical
+  obtain ⟨S₁, M', N', F, hF, hM, hN⟩ := M.exists_finset_exists_bialgHom_forall_localPoints_eq N φ
+  let T₁ : Set (HeightOneSpectrum R) := S₁ ∪ (S ∪ S')
+  obtain ⟨S₂, h₂⟩ := M'.exists_finset_forall_isShortExact_enlarge N'
+    (F := CommHopfAlgCat.ofHom F) hF h hC
+  refine ⟨S₁ ∪ S₂, fun v hv₀ hv hv' _ ↦ ?_⟩
+  rw [Finset.notMem_union] at hv₀
+  let T : Set (HeightOneSpectrum R) := S₂ ∪ T₁
+  have hv₁ : v ∉ T₁ := by simp [T₁, hv₀.1, hv, hv']
+  have hvT : v ∉ T := by simp [T, hv₀.2, hv₁]
+  have hT : T₁ ⊆ T := Set.subset_union_right
+  let := (Subalgebra.inclusion (Set.integer_mono K hT)).toAlgebra
+  have : IsScalarTower (T₁.integer K) (T.integer K) K :=
+    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hT) K
+  obtain ⟨C', i', hi', _, hC'⟩ := h₂ T Set.subset_union_left
+  let := v.algebraIntegerAdicCompletionIntegers K hvT
+  have := v.isScalarTower_algebraIntegerAdicCompletionIntegers K hvT
+  rw [← hM v hv₁ hv, ← hN v hv₁ hv', ← M'.localPoints_enlarge T v hvT hv₁,
+    ← N'.localPoints_enlarge T v hvT hv₁]
+  exact map_localPoints_eq_of_surjective _ _
+    (M'.enlarge_genericFiberEquiv_one_tmul_baseChangeMap T N' hF) v hvT
+    (hi'.mapDomain_surjective_adicCompletionIntegersSubalgebra v hvT (hC' _))
+
+end IntegralModel.SIntegerModel
+
+end TauCeti
