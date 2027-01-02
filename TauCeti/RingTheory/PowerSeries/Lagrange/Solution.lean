@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -33,6 +34,8 @@ Lagrange inversion formula and its second form for it.
   of `f ↦ X φ(f)` from `0`.
 * `PowerSeries.HasSubst.lagrangeSolution`: the solution can be substituted into any power series.
 * `PowerSeries.map_lagrangeSolution`: compatibility with ring homomorphisms.
+* `PowerSeries.coeff_lagrangeSolution_nonneg`: over an ordered ring, the solution has nonnegative
+  coefficients if `φ` has.
 * `PowerSeries.lagrangeSolution_eq_substInvOfIsUnit`: if `φ ψ = 1`, the solution is the
   compositional inverse of `X ψ`.
 * `PowerSeries.natCast_mul_coeff_subst_lagrangeSolution`: **the Lagrange inversion formula**
@@ -205,6 +208,29 @@ theorem natCast_mul_coeff_lagrangeSolution_pow (φ : R⟦X⟧) {k n : ℕ} (hkn 
   have hindex : n - 1 - (k - 1) = n - k := by omega
   rw [subst_pow hS, subst_X hS] at h
   simp [h, mul_assoc, coeff_X_pow_mul', Nat.sub_le_sub_right hkn, hindex]
+
+/-- **Nonnegativity of the solution.** Over an ordered ring, if the coefficients of `φ` below
+degree `n` are nonnegative, then so is the coefficient of `Xⁿ` in the solution of `f = X φ(f)`. -/
+theorem coeff_lagrangeSolution_nonneg [PartialOrder R] [IsOrderedRing R] {φ : R⟦X⟧} (n : ℕ)
+    (h : ∀ i < n, 0 ≤ coeff i φ) : 0 ≤ coeff n (lagrangeSolution φ) := by
+  -- every iterate of `f ↦ X φ(f)` from `0` has nonnegative coefficients up to degree `n`
+  have key : ∀ k, ∀ m ≤ n, 0 ≤ coeff m ((fun f : R⟦X⟧ ↦ X * φ.subst f)^[k] 0) := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      intro m hm
+      rw [Function.iterate_succ_apply']
+      rcases m with _ | m
+      · simp
+      rw [coeff_succ_X_mul,
+        coeff_subst_eq_sum_range_of_lt _ (constantCoeff_iterate φ k) (Nat.lt_succ_self m)]
+      refine Finset.sum_nonneg fun j hj ↦ ?_
+      rw [smul_eq_mul]
+      exact mul_nonneg (h j (by have := Finset.mem_range.1 hj; omega))
+        (coeff_pow_nonneg j m fun i hi ↦ ih i (by omega))
+  rw [coeff_lagrangeSolution]
+  exact key (n + 1) n le_rfl
 
 /-- **The second form** (Gessel, (2.1.4)), over a commutative ring:
 `[Xⁿ] H(f) / (1 - X φ'(f)) = [Xⁿ] H φⁿ` for every `n`. The series `1 - X φ'(f)` has constant
