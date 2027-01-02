@@ -379,19 +379,14 @@ theorem exists_eigenvalue_eq_of_subset_of_ae_re_apply_self_eq_zero {W' : Set S}
     memLp_eigenfunction := fun k ↦
       (F.memLp_eigenfunction k).mono_measure (Measure.restrict_mono_set _ hW')
     orthonormal := fun i j hi hj ↦ by
-      -- the integrand vanishes outside `A`, and `W'` and `W` agree in `A` up to a null set
-      let A := {x | F.eigenfunction i x ≠ 0}
-      have hA : MeasurableSet A := (F.measurable_eigenfunction i (measurableSet_singleton 0)).compl
-      have hset : (A ∩ W' : Set S) =ᵐ[μ] (A ∩ W : Set S) := by
-        refine Filter.eventuallyEqSet_iff.2 ((hφ i hi).mono fun x hx ↦
-          and_congr_right fun (hxA : F.eigenfunction i x ≠ 0) ↦ ?_)
-        exact ⟨fun h ↦ hW' h, fun h ↦ by_contra fun h' ↦ hxA (hx ⟨h, h'⟩)⟩
-      have hint (U : Set S) : ∫ x in U, conj (F.eigenfunction i x) * F.eigenfunction j x ∂μ =
-          ∫ x in A ∩ U, conj (F.eigenfunction i x) * F.eigenfunction j x ∂μ := by
-        rw [← Measure.restrict_restrict hA]
-        exact (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-          simp [not_not.1 hx]).symm
-      rw [← F.orthonormal i j hi hj, hint W', hint W, Measure.restrict_congr_set hset]
+      rw [← F.orthonormal i j hi hj]
+      symm
+      refine setIntegral_eq_of_subset_of_ae_sdiff_eq_zero_aux hW' ?_ ?_
+        ((F.memLp_eigenfunction i).star.integrable_mul (F.memLp_eigenfunction j))
+      · filter_upwards [hφ i hi] with x hx hxW
+        simp [hx hxW]
+      · exact (F.measurable_eigenfunction i).stronglyMeasurable.star.mul
+          (F.measurable_eigenfunction j).stronglyMeasurable
     carrier := F.carrier ∩ W'
     carrier_subset := Set.inter_subset_right
     measure_diff_carrier := measure_mono_null (t := W \ F.carrier)

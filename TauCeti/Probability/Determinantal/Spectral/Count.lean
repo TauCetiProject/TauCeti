@@ -169,26 +169,13 @@ theorem eigenvalue_le_one (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
 theorem lintegral_count_eq_tsum (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
     (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) :
     ∫⁻ ω, (((N ω).count W).toNat : ℝ≥0∞) ∂P = ∑' k, ENNReal.ofReal (F.eigenvalue k) := by
-  obtain ⟨W', _, hm, hc, hσ, ⟨F', he⟩, ha⟩ := h.exists_subset_sigmaFinite hW hWc F
-  have heq : (fun ω ↦ (((N ω).count W).toNat : ℝ≥0∞)) =ᵐ[P]
-      fun ω ↦ (((N ω).count W').toNat : ℝ≥0∞) := ha.mono fun ω hω ↦ by simp only [hω]
-  rw [lintegral_congr_ae heq, ← he]
-  have hWW : (μ.restrict W').restrict W' = μ.restrict W' :=
-    Measure.restrict_restrict_of_subset subset_rfl
-  have := (h.restrict hm).lintegral_count hm hc
-  simp only [PointMeasure.count_restrict_self, hWW] at this
-  simp_rw [(N _).natCast_toNat_count hc, this, F'.lintegral_re_apply_self hm]
+  simp_rw [(N _).natCast_toNat_count hWc, h.lintegral_count hW hWc, F.lintegral_re_apply_self hW]
 
 /-- The expected real-valued count is the sum of the eigenvalues of the spectral form. -/
 theorem integral_count_eq_tsum (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
     (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) :
     ∫ ω, (((N ω).count W).toNat : ℝ) ∂P = ∑' k, F.eigenvalue k := by
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
-    ((PointMeasure.measurable_comp_toNat_count hW (Nat.cast : ℕ → ℝ)).comp
-      h.measurable).aestronglyMeasurable]
-  simp only [ENNReal.ofReal_natCast, h.lintegral_count_eq_tsum hW hWc F,
-    ← ENNReal.ofReal_tsum_of_nonneg F.eigenvalue_nonneg F.summable_eigenvalue,
-    ENNReal.toReal_ofReal (tsum_nonneg F.eigenvalue_nonneg)]
+  rw [h.integral_count hW hWc, F.setIntegral_re_apply_self hW]
 
 /-- **The variance of the count of a window with a spectral form** is `∑ₖ λₖ (1 - λₖ)`. -/
 theorem variance_count_eq_tsum (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)

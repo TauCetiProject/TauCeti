@@ -30,7 +30,7 @@ are required to be almost everywhere nonnegative and enter the integral through 
 
 The first consequences read off single cases of the definition. With no indices, `P` is a
 probability measure. With one index, the diagonal `K x x` has nonnegative real part almost
-everywhere, and for σ-finite `μ` the expected count of a bounded window is the integral of the
+everywhere, and the expected count of a bounded window is the integral of the
 diagonal over it. If moreover `S` is a σ-compact R₁ space whose open sets are measurable, then the
 intensity is `K x x μ(dx)`, the mean of a linear statistic `∫ f dN` is `∫ f(x) K x x dμ` (Campbell's
 formula), and by Markov's inequality a window, bounded or not, holds a point with probability at
@@ -167,7 +167,7 @@ theorem ae_re_apply_self_nonneg (h : IsDeterminantal P N K μ) :
 
 /-- **The expected count of a bounded window** is the integral of the diagonal of the kernel over
 it: the intensity of a determinantal point process is `K x x μ(dx)` on bounded windows. -/
-theorem lintegral_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) {B : Set S}
+theorem lintegral_count (h : IsDeterminantal P N K μ) {B : Set S}
     (hB : MeasurableSet B) (hBc : IsCompact (closure B)) :
     ∫⁻ ω, ((N ω).count B : ℝ≥0∞) ∂P = ∫⁻ x in B, ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
   have h1 := h.lintegral_factorialCountMoment (m := 1) (n := 1) (fun _ ↦ B) id (fun _ ↦ hB)
@@ -179,7 +179,7 @@ theorem lintegral_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) {B : Set
 
 /-- **The mean count of a bounded window**, in real form: `𝔼 N(B) = ∫_B K x x dμ` as Bochner
 integrals. No integrability is assumed: when the mean is infinite, both sides are `0`. -/
-theorem integral_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) {B : Set S}
+theorem integral_count (h : IsDeterminantal P N K μ) {B : Set S}
     (hB : MeasurableSet B) (hBc : IsCompact (closure B)) :
     ∫ ω, (((N ω).count B).toNat : ℝ) ∂P = ∫ x in B, RCLike.re (K x x) ∂μ := by
   have hd : Measurable fun x ↦ RCLike.re (K x x) := measurable_re_apply_self h.measurable_kernel
@@ -192,9 +192,9 @@ theorem integral_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) {B : Set 
 
 /-- **The intensity of a determinantal point process is `K x x μ(dx)`**: its intensity measure,
 the mean count `A ↦ 𝔼 N(A)`, has density `x ↦ K x x` with respect to `μ`, through its real
-part. Here `μ` is σ-finite and `S` is a σ-compact R₁ space whose open sets are measurable. No
+part. Here `S` is a σ-compact R₁ space whose open sets are measurable. No
 integrability of the diagonal is needed: both sides may be infinite. -/
-theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+theorem intensity_eq_withDensity [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) :
     Measure.intensity P (fun ω ↦ (N ω : Measure S)) =
       μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x)) := by
@@ -215,8 +215,8 @@ theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
 
 /-- **A window holds a point with probability at most its mean count**: for every measurable
 window `B`, bounded or not, `P(N(B) ≠ 0) ≤ ∫_B K x x dμ`, by Markov's inequality for the
-count. Here `μ` is σ-finite and `S` is a σ-compact R₁ space whose open sets are measurable. -/
-theorem measure_count_ne_zero_le [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+count. Here `S` is a σ-compact R₁ space whose open sets are measurable. -/
+theorem measure_count_ne_zero_le [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {B : Set S} (hB : MeasurableSet B) :
     P {ω | (N ω).count B ≠ 0} ≤ ∫⁻ x in B, ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
   have hN : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
@@ -227,9 +227,9 @@ theorem measure_count_ne_zero_le [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
   exact_mod_cast Order.one_le_iff_ne_zero.2 hω
 
 /-- A determinantal point process almost surely has no point in a given null set of the reference
-measure. The set need not be measurable. Here `μ` is σ-finite and `S` is a σ-compact R₁ space whose
+measure. The set need not be measurable. Here `S` is a σ-compact R₁ space whose
 open sets are measurable. -/
-theorem ae_count_eq_zero [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+theorem ae_count_eq_zero [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {B : Set S} (hB : μ B = 0) :
     ∀ᵐ ω ∂P, (N ω).count B = 0 := by
   have h0 : P {ω | (N ω).count (toMeasurable μ B) ≠ 0} = 0 :=
@@ -239,9 +239,9 @@ theorem ae_count_eq_zero [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
   exact nonpos_iff_eq_zero.1 (((N ω).count_mono (subset_toMeasurable μ B)).trans_eq hω)
 
 /-- **The mean of a linear statistic** (Campbell's formula): for measurable `f ≥ 0`,
-`𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. Here `μ` is
-σ-finite and `S` is a σ-compact R₁ space whose open sets are measurable. -/
-theorem lintegral_lintegral_eq_lintegral_mul [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+`𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. Here
+`S` is a σ-compact R₁ space whose open sets are measurable. -/
+theorem lintegral_lintegral_eq_lintegral_mul [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {f : S → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, ∫⁻ x, f x ∂(N ω : Measure S) ∂P =
       ∫⁻ x, f x * ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
@@ -282,18 +282,14 @@ vanishes almost everywhere. The measure `μ` need not be σ-finite. -/
 theorem ae_count_eq_zero_of_ae_re_apply_self_eq_zero (h : IsDeterminantal P N K μ)
     {W : Set S} (hW : MeasurableSet W) (hWc : IsCompact (closure W))
     (h0 : ∀ᵐ x ∂μ, x ∈ W → RCLike.re (K x x) = 0) : ∀ᵐ ω ∂P, (N ω).count W = 0 := by
-  have hint := h.lintegral_descFactorial_count hW hWc 1
-  have hm : Measurable fun ω ↦ (((N ω).count W).toNat.descFactorial 1 : ℝ≥0∞) :=
-    (PointMeasure.measurable_comp_toNat_count hW
-      fun n ↦ (n.descFactorial 1 : ℝ≥0∞)).comp h.measurable
-  have hdet : ∀ᵐ x ∂Measure.pi fun _ : Fin 1 ↦ μ, x ∈ univ.pi (fun _ : Fin 1 ↦ W) →
-      ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) = 0 := by
-    filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin 1 ↦ μ) fun _ ↦ h0] with x hx hxW
-    simp [Matrix.det_unique, hx 0 (hxW 0 (mem_univ _))]
-  rw [setLIntegral_congr_fun_ae (.univ_pi fun _ ↦ hW) hdet, lintegral_zero,
-    lintegral_eq_zero_iff hm] at hint
-  filter_upwards [hint] with ω hω
-  simpa [((N ω).count_lt_top hWc).ne] using hω
+  have hint := h.lintegral_count hW hWc
+  have hz : ∀ᵐ x ∂μ, x ∈ W → ENNReal.ofReal (RCLike.re (K x x)) = 0 :=
+    h0.mono fun x hx hxW ↦ by simp [hx hxW]
+  have hm : Measurable fun ω ↦ ((N ω).count W : ℝ≥0∞) :=
+    (Measurable.of_discrete (f := ENat.toENNReal)).comp ((PointMeasure.measurable_count hW).comp
+      h.measurable)
+  rw [setLIntegral_congr_fun_ae hW hz, lintegral_zero, lintegral_eq_zero_iff hm] at hint
+  exact hint.mono fun _ hω ↦ ENat.toENNReal_eq_zero.mp hω
 
 /-- **Domination of the factorial moments of one count** by those of a Poisson count: for an
 almost everywhere positive semidefinite kernel, `𝔼 N(W)^{(n)} ≤ (∫_W K x x dμ)ⁿ`. -/
