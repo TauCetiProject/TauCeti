@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap.Basic
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.Topology
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Basic
 
 /-!
@@ -25,6 +26,8 @@ identity `D_{A' + iθ} = D_{A'} + (i / 2) c(θ♯)`, which extends from smooth s
 
 * `TauCeti.SpinCStructure.sobolevMonopoleMap_ofContMDiffSection`: the value at smooth data.
 * `TauCeti.SpinCStructure.sobolevMonopoleMap_ofContMDiffSection_eq_zero_iff`: the smooth zeros.
+* `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff`:
+  the solutions are the zeros of the Seiberg–Witten map in `H^r` coordinates.
 * `TauCeti.SpinCStructure.sobolevMonopoleMap_add_mpullback_proj_mapCoeff`: the change of the base
   connection.
 
@@ -167,6 +170,28 @@ theorem sobolevMonopoleMap_ofContMDiffSection_eq_zero_iff
     Prod.mk_eq_zero, Prod.ext_iff]
   exact and_congr (map_eq_zero_iff _ (P₃.ofContMDiffSection_injective t))
     (map_eq_zero_iff _ (P₄.ofContMDiffSection_injective t))
+
+/-- **Solutions are the zeros of the Seiberg–Witten map in Sobolev coordinates**: a smooth
+configuration solves the equations with perturbation `η` exactly when the Seiberg–Witten map on
+Sobolev spaces vanishes at its `H^r` coordinates and at the class of `η⁺`. -/
+theorem MonopoleConfiguration.sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff
+    (A₀ : s.DetConnection 𝓘(ℝ, EX)) (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, EX))
+    {η : SmoothForm 𝓘(ℝ, EX) X ℝ 2} :
+    sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov A₀.isConnectionForm hε P₂ P₄
+      (sobolevCoordinates P₁ P₂ r A₀ c, P₃.ofContMDiffSection t
+        (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) = 0 ↔
+      c.IsSolution hs hcov η := by
+  subst hε
+  have hA := coe_eq_add_mpullback_relativeOneForm (A₀ := A₀) (A := c.connection)
+  have h : sobolevCoordinates P₁ P₂ r A₀ c = (P₁.ofContMDiffSection r
+      (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ c.connection)),
+      P₂.ofContMDiffSection r c.spinor) :=
+    Prod.ext (sobolevCoordinates_fst ..) (sobolevCoordinates_snd ..)
+  rw [h, sobolevMonopoleMap_ofContMDiffSection_eq_zero_iff hs P₁ P₃ hr ht cov hcov
+    A₀.isConnectionForm (relativeOneForm A₀ c.connection) (hA ▸ c.connection.isConnectionForm) rfl
+    P₂ P₄ c.spinor _, isSolution_def]
+  congr! 2
+  exact hA.symm
 
 /-- **Change of the base connection in the Seiberg–Witten map**: the map on Sobolev spaces with base
 connection `A' + i θ` is the map with base connection `A'`, precomposed with the translation

@@ -14,9 +14,10 @@ import TauCeti.Examples.Analysis.SpecialFunctions.IncompleteBeta.Neighbours
 * At the slope `(1/3, 1/3)` the sine weights are uniform up to a factor, `|ξ| = |1 − ξ| = 1`, and
   the comparison reduces to signs: `G(0, −2) = −K_ξ(v₂; v₁)` and `G(0, 0) = −K_ξ(v₁; v₂)` for
   `v₁ = (0, 0)`, `v₂ = (0, 1)`. The two-point determinant of either kernel is `2/9 − √3/(6π)`.
-* At a general slope the factor is not a sign: the ratios `w₁ G_w(0, −2) / K_ξ((0, 1); (0, 0))`,
-  `w₁ G_w(−2, −1) / K_ξ((2, 0); (0, 0))` and `w₁ G_w(−1, −2) / K_ξ((1, 1); (0, 0))` are
-  `−1/|1 − ξ|`, `|ξ|²` and `|ξ|/|1 − ξ|`.
+* At a general slope `(s, t)`, with `s, t > 0` and `s + t < 1`, the factor is not a sign:
+  `w₁ G_w(0, −2)`, `w₁ G_w(−2, −1)` and `w₁ G_w(−1, −2)` are the products of `K_ξ((0, 1); (0, 0))`,
+  `K_ξ((2, 0); (0, 0))` and `K_ξ((1, 1); (0, 0))` with the factors `−1/|1 − ξ|`, `|ξ|²` and
+  `|ξ|/|1 − ξ|`. The kernel entries can vanish, as the second does for `s = 1/2`.
 -/
 
 public section
@@ -74,7 +75,8 @@ section Factors
 
 variable {s t : ℝ}
 
-/-- `w₁ G_w(0, −2) = −|1 − ξ|⁻¹ K_ξ((0, 1); (0, 0))` for the sine weights. -/
+/-- `w₁ G_w(0, −2) = −|1 − ξ|⁻¹ K_ξ((0, 1); (0, 0))` for the sine weights of a slope `(s, t)` with
+`s, t > 0` and `s + t < 1`. -/
 theorem sin_mul_lozengeKernel_zero_neg_two (hs : 0 < s) (ht : 0 < t) (hst : s + t < 1) :
     (Real.sin (π * s) : ℂ) * lozengeKernel (Real.sin (π * s)) (Real.sin (π * t))
         (Real.sin (π * (1 - s - t))) (0, -2) =
@@ -82,14 +84,16 @@ theorem sin_mul_lozengeKernel_zero_neg_two (hs : 0 < s) (ht : 0 < t) (hst : s + 
         incompleteBetaKernel (complexSlope s t) (0, 1) (0, 0) := by
   simpa using sin_mul_lozengeKernel_eq_mul_incompleteBetaKernel hs ht hst (0, 0) (0, 1)
 
-/-- `w₁ G_w(−2, −1) = |ξ|² K_ξ((2, 0); (0, 0))` for the sine weights. -/
+/-- `w₁ G_w(−2, −1) = |ξ|² K_ξ((2, 0); (0, 0))` for the sine weights of a slope `(s, t)` with
+`s, t > 0` and `s + t < 1`. -/
 theorem sin_mul_lozengeKernel_neg_two_neg_one (hs : 0 < s) (ht : 0 < t) (hst : s + t < 1) :
     (Real.sin (π * s) : ℂ) * lozengeKernel (Real.sin (π * s)) (Real.sin (π * t))
         (Real.sin (π * (1 - s - t))) (-2, -1) =
       (‖complexSlope s t‖ : ℂ) ^ 2 * incompleteBetaKernel (complexSlope s t) (2, 0) (0, 0) := by
   simpa [zpow_ofNat] using sin_mul_lozengeKernel_eq_mul_incompleteBetaKernel hs ht hst (0, 0) (2, 0)
 
-/-- `w₁ G_w(−1, −2) = (|ξ| / |1 − ξ|) K_ξ((1, 1); (0, 0))` for the sine weights. -/
+/-- `w₁ G_w(−1, −2) = (|ξ| / |1 − ξ|) K_ξ((1, 1); (0, 0))` for the sine weights of a slope `(s, t)`
+with `s, t > 0` and `s + t < 1`. -/
 theorem sin_mul_lozengeKernel_neg_one_neg_two (hs : 0 < s) (ht : 0 < t) (hst : s + t < 1) :
     (Real.sin (π * s) : ℂ) * lozengeKernel (Real.sin (π * s)) (Real.sin (π * t))
         (Real.sin (π * (1 - s - t))) (-1, -2) =

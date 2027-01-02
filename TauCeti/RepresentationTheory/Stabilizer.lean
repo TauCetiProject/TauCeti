@@ -104,6 +104,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.mem_invariants_comp_subtype_iff`,
   `Representation.invariants_comp_subtype_antitone`, `Representation.map_invariants_comp_subtype`:
   invariants of subgroups, their monotonicity, and their transport under conjugation.
+* `Representation.conj_apply_mem_invariants_comp_subtype`: conjugating an operator with image in the
+  invariants of `H` by `ρ g` gives one with image in the invariants of `g H g⁻¹`.
 * `Representation.invariantsConjLinearEquiv` restricts the action of `g` to an equivalence
   from the `U`-invariants to the `gUg⁻¹`-invariants. The forward and inverse actions on
   vectors are `ρ g` and `ρ g⁻¹`, as given by `Representation.invariantsConjLinearEquiv_apply`
@@ -465,6 +467,14 @@ theorem map_invariants_comp_subtype (g : G) (H : Subgroup G) :
     intro h hh
     exact Subgroup.mem_map.2 ⟨g * h * g⁻¹, hw (Subgroup.mem_map.2 ⟨h, hh, rfl⟩), by
       simp [mul_assoc]⟩
+
+/-- If an operator `T` has image in the invariants of a subgroup `H`, then its conjugate
+`ρ g ∘ T ∘ ρ g⁻¹` has image in the invariants of `g H g⁻¹`. -/
+theorem conj_apply_mem_invariants_comp_subtype {H : Subgroup G} {T : Module.End A V}
+    (hT : ∀ v, T v ∈ invariants (ρ.comp H.subtype)) (g : G) (v : V) :
+    (ρ g ∘ₗ T ∘ₗ ρ g⁻¹) v ∈ invariants (ρ.comp (H.map (MulAut.conj g)).subtype) := by
+  rw [← map_invariants_comp_subtype]
+  exact Submodule.mem_map_of_mem (hT (ρ g⁻¹ v))
 
 /-- The action of `g` on a representation `ρ` identifies the `U`-invariants with the
 `gUg⁻¹`-invariants, with inverse induced by the action of `g⁻¹`. -/

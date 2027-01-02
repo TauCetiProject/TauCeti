@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
@@ -42,6 +43,10 @@ Now let `ρ` be smooth, and let `K` be compact and open, of pro-order invertible
   all large `n` this is the range of `T_{b aⁿ}` for all these `b` at once. If `b` is also strictly
   positive and `T_b` is stable, then `T_a` and `T_b` have the same stable range.
 
+If `T_a` is invertible on `V^K`, then the stable range is `V^K` and `pr` maps `V^K` isomorphically
+onto `W^{K_M}`. This holds for all smooth `ρ` at once if the indicator of `K φ(a) K` is invertible
+in the Hecke algebra of `(G, K)` over `A`.
+
 If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is stable
 (`Representation.IsAdmissible.isStable_invariants`), so the stability hypothesis always holds.
 
@@ -55,14 +60,20 @@ If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is s
 * `Representation.IntertwiningMap.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow`: the
   decomposition of `V^K`.
 * `Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq`: Jacquet's lemma.
+* `Representation.IntertwiningMap.invariantsComap_domRestrict_stableRange_bijective`: `pr` maps the
+  stable range of `T_a` bijectively onto `W^{K_M}`.
 * `Representation.IntertwiningMap.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply`: the
   operators `T_b` on canonical lifts.
 * `Representation.IntertwiningMap.iInf_range_invariantsDoubleCosetOperator_pow_eq_of_commute`:
   independence of the stable range.
 * `Representation.IntertwiningMap.eventually_range_invariantsDoubleCosetOperator_mul_pow_eq`: the
   stable range is the range of a single operator.
-* `Representation.IsAdmissible.of_surjective_of_coinvariantsKer_le`: a criterion for the
-  Jacquet module of an admissible representation to be admissible.
+* `Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit` and
+  `Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit_indicatorDoubleCoset`:
+  bijectivity of `V^K → W^{K_M}` if `T_a` or `1_{K a K}` is invertible.
+* `Representation.IsAdmissible.of_surjective_of_coinvariantsKer_le` and
+  `Representation.IsAdmissible.of_surjective_of_forall_exists_hasIwahoriFactorization`: criteria for
+  the Jacquet module of an admissible representation to be admissible.
 
 ## References
 
@@ -70,6 +81,8 @@ If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is s
   groups* (unpublished notes, 1995), §3.3 and §4.1.
 * J. Bernstein, *Second adjointness for representations of reductive `p`-adic groups* (1987),
   §5.1–5.3.
+* C. J. Bushnell and P. C. Kutzko, *Smooth representations of reductive `p`-adic groups: structure
+  theory via types*, Proc. London Math. Soc. (3) **77** (1998), §7.
 -/
 
 public section
@@ -106,10 +119,9 @@ theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjec
     (hT : ∃ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ (n + 1)) =
       LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n)) :
     Function.Surjective (pr.invariantsComap K) :=
-  pr.invariantsComap_surjective_of_eq_smul hsurj hN hK (fun c hc ↦
-      let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
-      ⟨n, hn.2, h⟩)
-    haK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
+  pr.invariantsComap_surjective_of_eq_smul hsurj hN hK
+    (Subgroup.exists_mem_eq_mul (L := (K ⊓ N' : Subgroup G)) hf.exists_eq_mul) haK
+    (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
     (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
       (K.isOpen_conjAct_smul_subgroupOf hKo _))
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
@@ -181,16 +193,16 @@ variable (hsurj : Function.Surjective pr)
   (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
   (hT : (ρ.invariantsDoubleCosetOperator K (φ a)).IsStable)
 
-/-- **The canonical lifting.** Let `ρ` be smooth, let `pr : V → W` be a surjective intertwining map
-with kernel `V(N)`, let the compact open subgroup `K`, of pro-order invertible in `A`, have an
-Iwahori factorization, and let `a` be a strictly positive element with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` such
-that `[K a K]` is stable on `V^K`. Then `pr` maps the stable range of `[K a K]` isomorphically onto
-the vectors of `W` fixed by `φ⁻¹(K)`. -/
-noncomputable def stableRangeEquiv :
-    (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
-      Submodule A (invariants (ρ.comp K.subtype))) ≃ₗ[A]
-      invariants (J.comp (K.comap φ).subtype) :=
-  .ofBijective _ <| pr.invariantsComap_domRestrict_bijective_of_isStable hsurj hker hK
+include hsurj hker hK hKo hf ha haK hT in
+/-- Let `ρ` be smooth, let `pr : V → W` be a surjective intertwining map with kernel `V(N)`, let the
+compact open subgroup `K`, of pro-order invertible in `A`, have an Iwahori factorization, and let
+`a` be a strictly positive element with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` such that `[K a K]` is stable on
+`V^K`. Then `pr` maps the stable range of `[K a K]` bijectively onto the vectors of `W` fixed by
+`φ⁻¹(K)`. -/
+theorem invariantsComap_domRestrict_stableRange_bijective :
+    Function.Bijective ((pr.invariantsComap K).domRestrict
+      (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n))) :=
+  pr.invariantsComap_domRestrict_bijective_of_isStable hsurj hker hK
     hf.exists_eq_mul (fun _ h ↦ h.1) haK
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
@@ -198,6 +210,17 @@ noncomputable def stableRangeEquiv :
     (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
       (K.isOpen_conjAct_smul_subgroupOf hKo _))
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
+
+/-- **The canonical lifting.** Under the hypotheses of
+`Representation.IntertwiningMap.invariantsComap_domRestrict_stableRange_bijective`, this is the
+isomorphism of the stable range of `[K a K]` with the vectors of `W` fixed by `φ⁻¹(K)` that is given
+by `pr`. Its inverse is the canonical lifting. -/
+noncomputable def stableRangeEquiv :
+    (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
+      Submodule A (invariants (ρ.comp K.subtype))) ≃ₗ[A]
+      invariants (J.comp (K.comap φ).subtype) :=
+  .ofBijective _ <|
+    pr.invariantsComap_domRestrict_stableRange_bijective hsurj hker hK hKo hf ha haK hT
 
 @[simp]
 theorem stableRangeEquiv_apply (v : (⨅ n, LinearMap.range
@@ -327,6 +350,49 @@ theorem eventually_range_invariantsDoubleCosetOperator_mul_pow_eq :
 
 end Stable
 
+/-! ### Invertible double coset operators -/
+
+section Unit
+
+variable (hsurj : Function.Surjective pr)
+  (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
+  (hK : TauCeti.HasUnitProOrder A K) (hKo : IsOpen (K : Set G))
+  (hf : K.HasIwahoriFactorization N N' φ) (ha : K.IsStrictlyPositive N N' φ a)
+  (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+
+include hsurj hker hK hKo hf ha haK
+
+/-- **Bijectivity for an invertible operator.** Let `ρ` be smooth, let `pr : V → W` be a surjective
+intertwining map with kernel `V(N)`, let the compact open subgroup `K`, of pro-order invertible in
+`A`, have an Iwahori factorization, and let `a` be a strictly positive element with
+`a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`. If `[K a K]` is invertible on `V^K`, then `pr` maps `V^K` isomorphically
+onto the vectors of `W` fixed by `φ⁻¹(K)`. -/
+theorem invariantsComap_bijective_of_isUnit
+    (hT : IsUnit (ρ.invariantsDoubleCosetOperator K (φ a))) :
+    Function.Bijective (pr.invariantsComap K) := by
+  have htop (n : ℕ) : LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) = ⊤ :=
+    LinearMap.range_eq_top.2 ((Module.End.isUnit_iff _).1 (hT.pow n)).surjective
+  have hcompl := pr.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow hker hK hKo hf
+    ha.mem_positiveSubmonoid ha.exists_pow_mul_mul_inv_mem haK (Module.End.isStable_of_isUnit hT)
+  rw [iInf_congr htop, iInf_const] at hcompl
+  exact ⟨LinearMap.ker_eq_bot.1 (disjoint_top.1 hcompl.disjoint),
+    pr.invariantsComap_surjective_of_range_pow_succ_eq hsurj hker.ge hK hKo hf
+      ha.mem_positiveSubmonoid ha.exists_inv_pow_mul_mul_mem haK ⟨0, by rw [htop, htop]⟩⟩
+
+/-- **Bijectivity for an invertible element of the Hecke algebra.** Under the hypotheses of
+`Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit` on `ρ`, `pr`, `K` and `a`, if
+the indicator of `K φ(a) K` is invertible in the Hecke algebra of `(G, K)` over `A`, then `pr` maps
+`V^K` isomorphically onto the vectors of `W` fixed by `φ⁻¹(K)`. This condition on `a` does not
+involve `ρ`. The index is finite by `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact`. -/
+theorem invariantsComap_bijective_of_isUnit_indicatorDoubleCoset
+    [(ConjAct.toConjAct (φ a) • K).IsFiniteRelIndex K]
+    (hT : IsUnit (Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset K A (φ a))) :
+    Function.Bijective (pr.invariantsComap K) :=
+  pr.invariantsComap_bijective_of_isUnit hsurj hker hK hKo hf ha haK
+    (ρ.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorDoubleCoset hT)
+
+end Unit
+
 end IntertwiningMap
 
 /-! ### Admissible representations -/
@@ -335,7 +401,7 @@ end IntertwiningMap
 representation of `G`, let `φ : M → G` be a continuous homomorphism, and let `pr : V → W` be a
 surjective intertwining map that kills the vectors `n v - v` with `n ∈ N`. Suppose that every
 compact open subgroup of `M` contains `φ⁻¹(K)` for some compact open subgroup `K` of `G`, of
-pro-order invertible in `A`, that factors as `N φ(φ⁻¹(K)) L` for a set `L`, where for some `a` in
+pro-order invertible in `A`, such that `K ⊆ N φ(φ⁻¹(K)) L` for a set `L`, where for some `a` in
 `M` the element `a⁻¹` conjugates `φ⁻¹(K)` into itself and `L` into `K`, and the powers of `φ(a)⁻¹`
 conjugate `L` into every neighbourhood of `1`. Then `W` is an admissible representation of `M`. For
 an Iwahori factorization `L` is `K ∩ N'`, and `a` is positive. -/
@@ -363,5 +429,35 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_le [IsArtinianRing A] [Top
   · have : Module.Finite A (invariants (ρ.comp K.subtype)) :=
       IsAdmissible.finite_invariants (ρ := ρ) ⟨K, hKo⟩ hKc
     exact isNoetherian_of_surjective _ (LinearMap.range_eq_top.2 hKs)
+
+/-- **Admissibility of the Jacquet module from Iwahori factorizations.** Let `A` be artinian, let
+the compact open subgroups of `G` of pro-order invertible in `A` form a neighbourhood basis of `1`,
+let `ρ` be an admissible representation of `G`, and let the topology of `M` be induced by
+`φ : M → G`. Suppose that every neighbourhood of `1` in `G` contains a compact open subgroup `K`
+with an Iwahori factorization, for which some `a` in `M` with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` is strictly
+positive. If `pr : V → W` is a surjective intertwining map that kills the vectors `n v - v` with
+`n ∈ N`, then `W` is an admissible representation of `M`. -/
+theorem IsAdmissible.of_surjective_of_forall_exists_hasIwahoriFactorization [IsArtinianRing A]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {ρ : Representation A G V} [IsAdmissible ρ]
+    [TopologicalSpace M] {J : Representation A M W}
+    (hA : TauCeti.HasCofinalUnitProOrder A G) (hφ : IsInducing φ)
+    (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
+    (h : ∀ s ∈ 𝓝 (1 : G), ∃ (K : Subgroup G) (a : M), (K : Set G) ⊆ s ∧ IsCompact (K : Set G) ∧
+      IsOpen (K : Set G) ∧ K.HasIwahoriFactorization N N' φ ∧ K.IsStrictlyPositive N N' φ a ∧
+      ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) :
+    IsAdmissible J := by
+  have : SeparatelyContinuousMul M := hφ.separatelyContinuousMul φ
+  refine IsAdmissible.of_surjective_of_coinvariantsKer_le hφ.continuous pr hsurj hN fun U _ ↦ ?_
+  have hU : (U : Set M) ∈ 𝓝 1 := U.isOpen.mem_nhds U.one_mem
+  rw [hφ.nhds_eq_comap, map_one] at hU
+  obtain ⟨s, hs, hsU⟩ := hU
+  obtain ⟨K₀, hK₀c, hK₀, hK₀s⟩ := hA.exists_openSubgroup_subset hs
+  obtain ⟨K, a, hKK₀, hKc, hKo, hf, ha, haK⟩ := h K₀ (K₀.isOpen.mem_nhds K₀.one_mem)
+  exact ⟨K, K ⊓ N', a, hKc, hKo, hK₀.mono_openSubgroup (H := ⟨K, hKo⟩) hK₀c hKK₀, fun c hc ↦
+    let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
+    ⟨n, hn.2, h⟩, haK,
+    fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2 l hl).1,
+    ha.exists_inv_pow_mul_mul_mem, fun x hx ↦ hsU (hK₀s (hKK₀ hx))⟩
 
 end Representation

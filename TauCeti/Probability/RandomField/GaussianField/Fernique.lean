@@ -37,7 +37,7 @@ integral is finite.
 ## Main results
 
 * `ProbabilityTheory.IsGaussianProcess.entropyIntegral_le_mul_iSup_ofReal_integral_sup'`: the
-  explicit bound `∫_0^∞ H(ε)^{1/2} dε ≤ 1557504 · sup_F E max_F f`, the supremum over finite
+  explicit bound `∫_0^∞ H(ε)^{1/2} dε ≤ 2304 · sup_F E max_F f`, the supremum over finite
   nonempty `F ⊆ G`.
 * `ProbabilityTheory.IsGaussianProcess.entropyIntegral_lt_top_of_iSup_ofReal_integral_sup'_ne_top`:
   for a second-order stationary Gaussian field, centred or not, bounded expected finite maxima
@@ -52,19 +52,19 @@ The bound uses Talagrand's growth lemma
 measures of the classical proof. Let `ψ(ρ)` be the largest expected maximum over a finite set
 within canonical distance `ρ` of `0`. By stationarity the same bound holds around every point,
 and every finite set has translates around every point with the same expected maximum. Put
-`r n = R qⁿ` with `q = 1 / 1248` and `R` above the diameter, and let `m n` be the largest number
+`r n = R qⁿ` with `q = 1 / 48` and `R` above the diameter, and let `m n` be the largest number
 of points of a ball of radius `r n` that are pairwise farther apart than `r (n + 1)`, which is
 finite by Sudakov's minoration. Then
 
 * a maximal such set in each ball of a minimal cover gives `N(r (n + 1)) ≤ N(r n) m n`
   (`TauCeti.canonicalCoveringNumber_le_mul`), hence
   `H(r (n + 2))^{1/2} ≤ H(r (n + 1))^{1/2} + (log m (n + 1))^{1/2}`;
-* the growth lemma, applied to the translates of a set within `r (n + 1) / 624 = 2 r (n + 2)` of
+* the growth lemma, applied to the translates of a set within `r (n + 1) / 24 = 2 r (n + 2)` of
   `0` around the points of a largest such set, gives
-  `r (n + 1) (log m n)^{1/2} / 312 + ψ(2 r (n + 2)) ≤ ψ(2 r n)`.
+  `r (n + 1) (log m n)^{1/2} / 12 + ψ(2 r (n + 2)) ≤ ψ(2 r n)`.
 
 Summing the second inequality along the even and the odd `n` bounds
-`∑ r (n + 1) (log m n)^{1/2}` by `624 sup_F E max_F f`. The entropy integral is at most
+`∑ r (n + 1) (log m n)^{1/2}` by `24 sup_F E max_F f`. The entropy integral is at most
 `∑ r n H(r (n + 1))^{1/2}`, and the first inequality bounds this sum by twice
 `∑ r n (log m n)^{1/2}` (`TauCeti.entropyIntegral_le_two_mul_tsum`).
 
@@ -138,17 +138,17 @@ private lemma ofReal_integral_sup'_le_ballSup (hf : IsGaussianProcess f P)
 
 /-- **One step of the growth argument.** If `C` is a finite nonempty set within canonical
 distance `R` of a point, whose points are pairwise at canonical distance at least `a`, and
-`0 ≤ ρ ≤ a / 624`, then `a √(log |C|) / 312 + ψ(ρ) ≤ ψ(R + ρ)`. -/
+`0 ≤ ρ ≤ a / 24`, then `a √(log |C|) / 12 + ψ(ρ) ≤ ψ(R + ρ)`. -/
 private lemma ofReal_add_ballSup_le (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
     (hstat : IsSecondOrderStationary f P) {t : G} {C : Finset G} (hC : C.Nonempty) {R a ρ : ℝ}
     (hCR : ∀ c ∈ C, canonicalDist f P c t ≤ R)
     (hsep : ∀ s ∈ C, ∀ u ∈ C, s ≠ u → a ≤ canonicalDist f P s u) (hρ : 0 ≤ ρ)
-    (hρa : ρ ≤ a / 624) :
-    ENNReal.ofReal (a * √(Real.log C.card) / 312) + ballSup f P ρ ≤ ballSup f P (R + ρ) := by
+    (hρa : ρ ≤ a / 24) :
+    ENNReal.ofReal (a * √(Real.log C.card) / 12) + ballSup f P ρ ≤ ballSup f P (R + ρ) := by
   classical
   have := hf.isProbabilityMeasure
   have ha : 0 ≤ a := by linarith
-  set x := ENNReal.ofReal (a * √(Real.log C.card) / 312)
+  set x := ENNReal.ofReal (a * √(Real.log C.card) / 12)
   -- The growth lemma for the translates `F + c`, `c ∈ C`, of a set `F` within `ρ` of `0`.
   have key (F : Finset G) (hF : F.Nonempty) (hFρ : ∀ s ∈ F, canonicalDist f P s 0 ≤ ρ) :
       x + ENNReal.ofReal (∫ ω, F.sup' hF (fun s ↦ f s ω) ∂P) ≤ ballSup f P (R + ρ) := by
@@ -187,23 +187,26 @@ private lemma ofReal_add_ballSup_le (hf : IsGaussianProcess f P) (h0 : ∀ t, P[
           ENNReal.le_sub_of_add_le_left ENNReal.ofReal_ne_top (key F hF hFρ)
     _ = ballSup f P (R + ρ) := add_tsub_cancel_of_le hxle
 
-/-- **The growth step along the scales.** Let `r (n + 1) = r n / 1248` with `r n > 0`, and let
+/-- **The growth step along the scales.** Let `r (n + 1) = r n / 48`, and let
 `C n` be a finite nonempty set within canonical distance `r n` of a point, whose points are
-pairwise farther apart than `r (n + 1)`. Then `∑ r (n + 1) √(log |C n|) / 312` is at most twice
+pairwise farther apart than `r (n + 1)`. Then `∑ r (n + 1) √(log |C n|) / 12` is at most twice
 the supremum of the expected maxima over finite sets. -/
 private lemma tsum_ofReal_le_two_mul_iSup (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
-    (hstat : IsSecondOrderStationary f P) {r : ℕ → ℝ} (hr : ∀ n, 0 < r n)
-    (hrsucc : ∀ n, r (n + 1) = r n / 1248) {t : ℕ → G} {C : ℕ → Finset G}
+    (hstat : IsSecondOrderStationary f P) {r : ℕ → ℝ}
+    (hrsucc : ∀ n, r (n + 1) = r n / 48) {t : ℕ → G} {C : ℕ → Finset G}
     (hC : ∀ n, (C n).Nonempty) (hCR : ∀ n, ∀ c ∈ C n, canonicalDist f P c (t n) ≤ r n)
     (hCsep : ∀ n, ∀ s ∈ C n, ∀ u ∈ C n, s ≠ u → r (n + 1) < canonicalDist f P s u) :
-    ∑' n, ENNReal.ofReal (r (n + 1) * √(Real.log (C n).card) / 312) ≤ 2 *
+    ∑' n, ENNReal.ofReal (r (n + 1) * √(Real.log (C n).card) / 12) ≤ 2 *
       ⨆ (F : Finset G) (hF : F.Nonempty), ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) := by
-  -- With `ψ` as in `ballSup`, `r (n + 1) √(log |C n|) / 312 + ψ(2 r (n + 2)) ≤ ψ(2 r n)`.
+  have hr (n : ℕ) : 0 ≤ r n :=
+    have ⟨c, hc⟩ := hC n
+    (canonicalDist_nonneg ..).trans (hCR n c hc)
+  -- With `ψ` as in `ballSup`, `r (n + 1) √(log |C n|) / 12 + ψ(2 r (n + 2)) ≤ ψ(2 r n)`.
   refine (ENNReal.tsum_le_add_of_add_le (u := fun n ↦ ballSup f P (2 * r n)) fun n ↦ ?_).trans
     ((add_le_add (ballSup_le _) (ballSup_le _)).trans_eq (two_mul _).symm)
   have h := ofReal_add_ballSup_le hf h0 hstat (hC n) (hCR n)
     (fun s hs u hu hsu ↦ (hCsep n s hs u hu hsu).le) (ρ := 2 * r (n + 2))
-    (mul_nonneg zero_le_two (hr _).le) (by rw [hrsucc (n + 1)]; linarith)
+    (mul_nonneg zero_le_two (hr _)) (by rw [hrsucc (n + 1)]; linarith)
   refine h.trans (ballSup_mono ?_)
   have := hrsucc n
   have := hrsucc (n + 1)
@@ -213,11 +216,11 @@ private lemma tsum_ofReal_le_two_mul_iSup (hf : IsGaussianProcess f P) (h0 : ∀
 
 /-- **Fernique's bound.** For a centred, second-order stationary Gaussian field on an additive
 commutative group, the entropy integral `∫_0^∞ H(ε)^{1/2} dε` of the canonical pseudometric is at
-most `1557504` times the supremum of the expected maxima `E max_F f` over finite nonempty
+most `2304` times the supremum of the expected maxima `E max_F f` over finite nonempty
 `F ⊆ G`. -/
 theorem entropyIntegral_le_mul_iSup_ofReal_integral_sup' (hf : IsGaussianProcess f P)
     (h0 : ∀ t, P[f t] = 0) (hstat : IsSecondOrderStationary f P) :
-    entropyIntegral f P ⊤ ≤ 1557504 *
+    entropyIntegral f P ⊤ ≤ 2304 *
       ⨆ (F : Finset G) (hF : F.Nonempty), ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) := by
   classical
   have := hf.isProbabilityMeasure
@@ -231,42 +234,43 @@ theorem entropyIntegral_le_mul_iSup_ofReal_integral_sup' (hf : IsGaussianProcess
     (ENNReal.ofReal_le_iff_le_toReal hS).mp
       (le_iSup₂ (κ := fun F : Finset G ↦ F.Nonempty) (f := fun F hF ↦
         ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P)) F hF)
-  -- The scales `r n = R qⁿ` with `q = 1 / 1248`, starting from `R` above the diameter.
-  set q : ℝ := 1248⁻¹
-  set R : ℝ := 156 * s / √(Real.log 2) + 1
+  -- The scales `r n = R qⁿ` with `q = 1 / 48`, starting from `R` above the diameter.
+  set q : ℝ := 48⁻¹
+  set R : ℝ := 6 * s / √(Real.log 2) + 1
   set r : ℕ → ℝ := fun n ↦ R * q ^ n
   have hr (n : ℕ) : 0 < r n := by positivity
-  have hrsucc (n : ℕ) : r (n + 1) = r n / 1248 := by
+  have hrsucc (n : ℕ) : r (n + 1) = r n / 48 := by
     simp only [r, q, pow_succ]
     ring
   have hD : canonicalDiam f P ≤ ENNReal.ofReal R := canonicalDiam_le_iff.mpr fun x y ↦
-    ENNReal.ofReal_le_ofReal <| (canonicalDist_le_of_integral_max_le hf h0 (by
+    ENNReal.ofReal_le_ofReal <| (canonicalDist_le_of_integral_max_le hf (h0 x) (h0 y) (by
       simpa only [sup'_insert (H := singleton_nonempty y), sup'_singleton] using
         hES {x, y} (insert_nonempty _ _))).trans
       (le_add_of_nonneg_right zero_le_one)
   -- `m n`: the largest number of points of a ball of radius `r n` pairwise farther apart than
   -- `r (n + 1)`, finite by Sudakov's minoration. It controls the covering numbers.
   choose m hm1 hmax hmle using fun n ↦ exists_card_eq_max_separated (f := f) (P := P) (hr n).le
-    fun t C _ hsep ↦ card_le_of_integral_sup'_le hf h0 (hr (n + 1)) (hES C) hsep
+    fun t C _ hsep ↦ card_le_of_integral_sup'_le hf (fun t _ ↦ h0 t) (hr (n + 1)) (hES C)
+      hsep
   have hJ := entropyIntegral_le_two_mul_tsum (f := f) (P := P) (by norm_num) hD
     fun n ↦ canonicalCoveringNumber_le_mul (hr _).le (hr _).le (hmle n)
   -- The growth step along the largest separated sets telescopes to `∑ x n ≤ 2 S`.
-  set x : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (r (n + 1) * √(Real.log (m n)) / 312)
+  set x : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (r (n + 1) * √(Real.log (m n)) / 12)
   choose t C hCR hCsep hCcard using hmax
   have hsumx : ∑' n, x n ≤ 2 * S := by
-    simpa only [hCcard] using tsum_ofReal_le_two_mul_iSup hf h0 hstat hr hrsucc
+    simpa only [hCcard] using tsum_ofReal_le_two_mul_iSup hf h0 hstat hrsucc
       (fun n ↦ card_pos.mp ((hCcard n).symm ▸ hm1 n)) hCR hCsep
-  -- `r n √(log m n) = 1248 · 312 · x n`.
-  have hry (n : ℕ) : ENNReal.ofReal (r n) * ENNReal.ofReal √(Real.log (m n)) = 389376 * x n := by
+  -- `r n √(log m n) = 48 · 12 · x n`.
+  have hry (n : ℕ) : ENNReal.ofReal (r n) * ENNReal.ofReal √(Real.log (m n)) = 576 * x n := by
     rw [← ENNReal.ofReal_mul (hr n).le, ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by norm_num),
       hrsucc]
     congr 1
     ring
   calc entropyIntegral f P ⊤
       ≤ 2 * ∑' n, ENNReal.ofReal (r n) * ENNReal.ofReal √(Real.log (m n)) := hJ
-    _ = 2 * (389376 * ∑' n, x n) := by simp_rw [hry, ENNReal.tsum_mul_left]
-    _ ≤ 2 * (389376 * (2 * S)) := by gcongr
-    _ = 1557504 * S := by ring
+    _ = 2 * (576 * ∑' n, x n) := by simp_rw [hry, ENNReal.tsum_mul_left]
+    _ ≤ 2 * (576 * (2 * S)) := by gcongr
+    _ = 2304 * S := by ring
 
 /-- **Fernique's theorem**, finiteness form: a second-order stationary Gaussian field on an additive
 commutative group whose expected maxima over finite sets are bounded has a finite entropy

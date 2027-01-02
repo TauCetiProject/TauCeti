@@ -38,6 +38,9 @@ values there.
 Near `0`, the product `‖x‖ * R` is eventually less than any positive bound. Eventual bounds
 `‖g i‖ < r` for every `r > s` pass to `f` along a filter on which `‖f i - g i‖ → 0`.
 If `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`, then `f a b → ξ b` for every `b`.
+A continuous map with approximate left inverses on a dense set is bounded below when the
+approximate inverses have a common norm bound
+(`Continuous.norm_le_mul_norm_of_tendsto_leftInverse`).
 
 A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. A point `x = n • y` has `‖x‖ / n ≤ ‖y‖`.
 
@@ -134,6 +137,19 @@ public section
 
 open Metric Filter
 open scoped ENNReal NNReal Topology
+
+/-- **A lower bound from approximate left inverses.** Let `T` be continuous and let `R t` be a
+family of maps in the other direction with `R t (T x) → x` along a filter, for every `x` in the
+dense range of `f`. If the bound `‖R t y‖ ≤ K ‖y‖` for every `y` holds frequently along the filter,
+then `‖x‖ ≤ K ‖T x‖` for every `x`. -/
+theorem Continuous.norm_le_mul_norm_of_tendsto_leftInverse {E F α β : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {T : E → F} (hT : Continuous T)
+    {f : α → E} (hf : DenseRange f) {l : Filter β} {R : β → F → E}
+    (hR : ∀ a, Tendsto (fun t ↦ R t (T (f a))) l (𝓝 (f a)))
+    {K : ℝ} (hK : ∃ᶠ t in l, ∀ y, ‖R t y‖ ≤ K * ‖y‖) (x : E) :
+    ‖x‖ ≤ K * ‖T x‖ :=
+  hf.induction_on x (isClosed_le continuous_norm (hT.norm.const_mul K)) fun a ↦
+    le_of_tendsto_of_frequently (hR a).norm (hK.mono fun _ ht ↦ ht (T (f a)))
 
 namespace TauCeti
 

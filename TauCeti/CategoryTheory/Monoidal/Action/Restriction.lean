@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.End
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
+import TauCeti.CategoryTheory.Monoidal.Action.Basic
 
 /-!
 # Restriction of an action along a monoidal functor
@@ -21,7 +22,8 @@ A functor that is linear for `C` is linear for `B`, with the same lineators.
 ## Main definitions
 
 * `CategoryTheory.Functor.restrictMonoidalLeftAction`: the restricted action, with formulas for its
-  action on objects and morphisms, associator and unitor.
+  action on objects and morphisms, associator and unitor. Restriction is compatible with composition
+  (`CategoryTheory.Functor.restrictMonoidalLeftAction_comp`).
 * `CategoryTheory.Functor.restrictLeftLinear`: a left-linear functor for `C` as a left-linear
   functor for `B`, with the versions `restrictLaxLeftLinear` and `restrictOplaxLeftLinear`.
 -/
@@ -109,6 +111,28 @@ theorem restrictMonoidalLeftAction_actionUnitIso_inv (X : D) :
   simp only [actionOfMonoidalFunctorToEndofunctorMop_actionUnitIso_inv, LaxMonoidal.comp_ε]
   -- The component of the unmopped composite is the composite of the components.
   rfl
+
+/-- Restricting an action of `C` along `G ⋙ K` is restricting it along `K` and then along `G`. -/
+theorem restrictMonoidalLeftAction_comp {C' : Type*} [Category* C'] [MonoidalCategory C']
+    (K : C ⥤ C') [K.Monoidal] (E : Type*) [Category* E] [MonoidalLeftAction C' E] :
+    (G ⋙ K).restrictMonoidalLeftAction E =
+      letI := K.restrictMonoidalLeftAction E
+      G.restrictMonoidalLeftAction E := by
+  let := K.restrictMonoidalLeftAction E
+  -- The actions on objects and on morphisms are the same by definition.
+  refine MonoidalLeftAction.ext_toMonoidalLeftActionStruct (fun b b' X ↦ ?_) (fun X ↦ ?_) rfl
+  · refine ((G ⋙ K).restrictMonoidalLeftAction_actionAssocIso_hom b b' X).trans
+      (.trans ?_ (G.restrictMonoidalLeftAction_actionAssocIso_hom b b' X).symm)
+    rw [restrictMonoidalLeftAction_actionAssocIso_hom, OplaxMonoidal.comp_δ, comp_actionHomLeft,
+      Category.assoc]
+    -- A morphism `f` acts through `K` as `K.map f`, by `restrictMonoidalLeftAction_actionHomLeft`.
+    rfl
+  · refine ((G ⋙ K).restrictMonoidalLeftAction_actionUnitIso_hom X).trans
+      (.trans ?_ (G.restrictMonoidalLeftAction_actionUnitIso_hom X).symm)
+    rw [restrictMonoidalLeftAction_actionUnitIso_hom, OplaxMonoidal.comp_η, comp_actionHomLeft,
+      Category.assoc]
+    -- A morphism `f` acts through `K` as `K.map f`, by `restrictMonoidalLeftAction_actionHomLeft`.
+    rfl
 
 end Action
 

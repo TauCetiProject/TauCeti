@@ -98,6 +98,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   large natural-valued level of the variables.
 * `MvPolynomial.derivation_apply_eq_sum_vars`: every derivation `D` on `MvPolynomial σ R` satisfies
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
+* `MvPolynomial.derivation_eq_sum_smul_pderiv`: for finitely many variables, a derivation `D` of
+  `MvPolynomial σ R` is the combination `∑ i, D (X i) • pderiv i` of the partial derivatives.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.X_pow_succ_mul_pderiv_monomial`: `Xᵢ ^ (k + 1) ∂/∂Xᵢ (r X^m) = mᵢ r X^(m + k eᵢ)`.
@@ -326,6 +328,13 @@ theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Modu
     [Module (MvPolynomial σ R) M] (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
     D p = ∑ i, pderiv i p • D (X i) := by
   simpa [aeval_X_left_apply] using D.map_aeval_eq_sum X p
+
+/-- For finitely many variables, every derivation of a polynomial ring is the combination
+`∑ i, D (X i) • pderiv i` of the partial derivatives. -/
+theorem derivation_eq_sum_smul_pderiv [Fintype σ]
+    (D : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) : D = ∑ i, D (X i) • pderiv i :=
+  Derivation.ext fun p ↦ by
+    simp [derivation_apply_eq_sum D p, ← Derivation.coeFn_coe, mul_comm]
 
 /-- The Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial `∏ₖ Xₖ ^ βₖ` by its degree `βⱼ` in
 `Xⱼ`. -/

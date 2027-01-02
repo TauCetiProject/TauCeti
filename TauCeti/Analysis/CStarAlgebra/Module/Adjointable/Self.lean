@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
@@ -276,20 +276,15 @@ variable (A) in
 operators on its right self-module. -/
 noncomputable def compactOperatorMulOppositeStarAlgEquiv :
     A ≃⋆ₐ[ℂ] compactOperatorIdeal Aᵐᵒᵖ A :=
-  (StarAlgEquiv.ofBijective
-    ((mulLeftStarHom A).codRestrict (compactOperatorIdeal Aᵐᵒᵖ A).toNonUnitalStarSubalgebra
-      fun a ↦ (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mpr <|
-        mem_compactOperatorIdeal.mpr (mulLeft_mem_compactOperator a))
-    ⟨fun _ _ h ↦ mulLeft_injective (congrArg Subtype.val h), fun T ↦ by
-      obtain ⟨a, ha⟩ := mem_compactOperator_mulOpposite_iff.mp <| mem_compactOperatorIdeal.mp <|
-        (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mp T.property
-      exact ⟨a, Subtype.ext ha⟩⟩).trans
-    (compactOperatorIdeal Aᵐᵒᵖ A).toNonUnitalStarSubalgebraEquiv.symm
+  (compactOperatorIdeal Aᵐᵒᵖ A).equivOfInjective (mulLeftStarHom A)
+    isometry_mulLeftStarHom.injective fun T => by
+      rw [mem_compactOperatorIdeal, mem_compactOperator_mulOpposite_iff]
+      simp only [mulLeftStarHom_apply]
 
 @[simp]
 theorem coe_compactOperatorMulOppositeStarAlgEquiv_apply (a : A) :
     (compactOperatorMulOppositeStarAlgEquiv A a : AdjointableMap Aᵐᵒᵖ A A) = mulLeft A a :=
-  TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_symm_apply _ _
+  (TwoSidedIdeal.coe_equivOfInjective_apply ..).trans (mulLeftStarHom_apply a)
 
 /-- The inverse of `compactOperatorMulOppositeStarAlgEquiv` sends `θ_{a,b}` to `a * star b`. -/
 @[simp]

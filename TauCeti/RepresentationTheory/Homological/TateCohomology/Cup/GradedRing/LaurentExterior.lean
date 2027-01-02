@@ -36,6 +36,8 @@ is computed in `TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Grad
 
 ## Main results
 
+* `TauCeti.TateCohomology.TateRing.of_zmodMonomial_mul_of_zmodMonomial`: the product of two
+  monomials, one of even degree, in the Tate cohomology ring.
 * `TauCeti.TateCohomology.coeff_fst_zmodTateRingEquiv`,
   `TauCeti.TateCohomology.coeff_snd_zmodTateRingEquiv`: its coefficients.
 * `TauCeti.TateCohomology.zmodTateRingEquiv_zmodPeriodicityClassInv`,
@@ -62,6 +64,14 @@ namespace TauCeti.TateCohomology
 
 variable {G : Type} [CommGroup G] [Fintype G] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) {n : ℕ}
   (hn : n ∣ Nat.card G)
+
+/-- **The product of two monomials, one of even degree**, in the Tate cohomology ring is the
+monomial of the sum of the degrees. -/
+theorem TateRing.of_zmodMonomial_mul_of_zmodMonomial {p q r : ℤ} (hpq : Even p ∨ Even q)
+    (h : p + q = r) :
+    TateRing.of p (zmodMonomial hg hn p) * TateRing.of q (zmodMonomial hg hn q) =
+      TateRing.of r (zmodMonomial hg hn r) := by
+  rw [← TateRing.of_cupMul h, cupMul_zmodMonomial hg hn hpq]
 
 /-- The component of the isomorphism `TauCeti.TateCohomology.zmodTateRingEquiv` in degree `r`: the
 class with coefficient `a` goes to `a t ^ m` if `r = -2m` and to `a t ^ m e` if `r = -2m - 1`. -/

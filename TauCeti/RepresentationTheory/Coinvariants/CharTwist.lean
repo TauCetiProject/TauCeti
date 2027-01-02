@@ -21,6 +21,8 @@ which `G` acts through `χ`.
 
 * `Representation.coinvariantsKer_charTwist_inv_le_iff`: the coinvariant kernel of the twist by
   `χ⁻¹` lies in `B` if and only if `B` contains every `ρ g v - χ(g) v`.
+* `Representation.coinvariantsKer_charTwist_inv_eq_span`: it is the span of the elements
+  `ρ g v - χ(g) v`.
 * `Representation.coinvariantsKer_charTwist_inv_eq_iSup_range`: it is the sum of the ranges of the
   operators `ρ g - χ(g)`.
 * `Representation.coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul` and
@@ -50,6 +52,15 @@ theorem coinvariantsKer_charTwist_inv_le_iff {B : Submodule k V} :
 theorem apply_sub_smul_mem_coinvariantsKer_charTwist_inv (g : G) (v : V) :
     ρ g v - (χ g : k) • v ∈ Coinvariants.ker (charTwist χ⁻¹ ρ) :=
   coinvariantsKer_charTwist_inv_le_iff.1 le_rfl g v
+
+variable (ρ χ) in
+/-- The coinvariant kernel of the twist of `ρ` by `χ⁻¹` is the span of the elements
+`ρ g v - χ(g) v`. -/
+theorem coinvariantsKer_charTwist_inv_eq_span :
+    Coinvariants.ker (charTwist χ⁻¹ ρ) =
+      Submodule.span k (Set.range fun p : G × V ↦ ρ p.1 p.2 - (χ p.1 : k) • p.2) :=
+  eq_of_forall_ge_iff fun B ↦ by
+    simp [coinvariantsKer_charTwist_inv_le_iff, Submodule.span_le, Set.range_subset_iff]
 
 variable (ρ χ) in
 /-- The coinvariant kernel of the twist of `ρ` by `χ⁻¹` is the sum of the ranges of the operators

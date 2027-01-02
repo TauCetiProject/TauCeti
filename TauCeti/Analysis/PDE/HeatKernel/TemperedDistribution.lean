@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 
 /-!
 # The heat semigroup on tempered distributions
@@ -43,6 +44,8 @@ Working on `𝓢'` lets the heat semigroup act on spaces of distributions, such 
 * `TemperedDistribution.heatSemigroup_zero`,
   `TemperedDistribution.heatSemigroup_heatSemigroup_apply`:
   `e^{0Δ} = 1` and `e^{tΔ} e^{sΔ} = e^{(s+t)Δ}`.
+* `TemperedDistribution.fourierMultiplierCLM_heatSemigroup_comm`: every Fourier multiplier commutes
+  with `e^{tΔ}`.
 * `TemperedDistribution.exists_heatSemigroup_eq_and_ae_eq_convolution`: for `t > 0`, `e^{tΔ}` is
   convolution with the heat kernel on every `Lᵖ`, `1 ≤ p ≤ ∞`.
 * `TemperedDistribution.heatSemigroup_toTemperedDistribution`: agreement with the heat semigroup on
@@ -120,6 +123,15 @@ theorem heatSemigroup_compL_heatSemigroup (s t : ℝ≥0) :
     heatSemigroup E F t ∘L heatSemigroup E F s = heatSemigroup E F (s + t) := by
   ext1 u
   exact heatSemigroup_heatSemigroup_apply s t u
+
+/-- **Fourier multipliers commute with the heat semigroup**, `m(D) e^{tΔ} u = e^{tΔ} m(D) u`, for
+every symbol `m`. Without temperate growth of `m` both sides are `0`, since `m(D)` is then the junk
+value `0` (`TemperedDistribution.fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth`). -/
+theorem fourierMultiplierCLM_heatSemigroup_comm (m : E → ℂ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F m (heatSemigroup E F t u) =
+      heatSemigroup E F t (fourierMultiplierCLM F m u) := by
+  rw [heatSemigroup_eq_fourierMultiplierCLM]
+  exact fourierMultiplierCLM_fourierMultiplierCLM_comm m _ u
 
 /-- At a positive time the heat semigroup is the Fourier multiplier with the Schwartz symbol
 `SchwartzMap.gaussian` at `b = 4π² t`. -/

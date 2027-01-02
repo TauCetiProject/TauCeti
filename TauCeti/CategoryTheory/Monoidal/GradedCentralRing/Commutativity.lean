@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Epsilon
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 /-!
 # The graded central ring is commutative up to a sign
@@ -46,6 +47,7 @@ The two agree when the sign is `1` or `-1`, but not in general:
 * `TauCeti.GradedCentralRing.coe_braidingSign_self`: the sign of a degree with itself is the scalar
   of the self-braiding;
 * `TauCeti.GradedCentralRing.of_mul_of_eq_sign_mul`: homogeneous elements commute up to the sign;
+* `TauCeti.GradedCentralRing.isTwoSided_toIdeal`: homogeneous left ideals are two-sided;
 * `TauCeti.GradedCentralRing.isEpsilonCommutative_grading`: the graded central ring is
   `ε`-commutative, and `TauCeti.GradedCentralRing.isEpsilonCommutative_grading_int` for `M = ℤ`.
 
@@ -285,6 +287,18 @@ theorem of_mul_of_eq_sign_mul [DecidableEq M] {m n : M} (f : 𝟙_ C ⟶ φ.obj 
     of φ m f * of φ n g = scalarRingHom φ (braidingSign φ m n) * (of φ n g * of φ m f) := by
   rw [of_mul_of' φ rfl f g, of_mul_of' φ (add_comm n m) g f, scalarRingHom_mul_of,
     homMul_eq_braidingSign_comp φ rfl (add_comm n m)]
+
+/-- For a monoidal family of invertible objects in a braided category, indexed by an additive
+commutative monoid, every homogeneous left ideal of the graded central ring is two-sided. The
+braiding need not be symmetric. -/
+instance isTwoSided_toIdeal [DecidableEq M] (I : HomogeneousIdeal (grading φ)) :
+    I.toIdeal.IsTwoSided := by
+  refine I.isHomogeneous.isTwoSided_of_forall_homogeneous ?_
+  rintro x y ⟨m, hx⟩ ⟨n, hy⟩ hxI
+  obtain ⟨f, rfl⟩ := DirectSum.mem_summand.1 hx
+  obtain ⟨g, rfl⟩ := DirectSum.mem_summand.1 hy
+  rw [of_mul_of_eq_sign_mul φ f g]
+  exact I.toIdeal.mul_mem_left _ (I.toIdeal.mul_mem_left _ hxI)
 
 end Braided
 

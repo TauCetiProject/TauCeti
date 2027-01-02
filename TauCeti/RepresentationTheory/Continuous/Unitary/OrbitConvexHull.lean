@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Topology
+public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 
@@ -24,6 +25,11 @@ then `ρ` has a nonzero invariant vector: the real-part bound passes from the or
 convex hull, so the minimal element is not `0`. This is how a positive-definite function which is
 uniformly close to `1` on a subgroup produces vectors fixed by that subgroup.
 
+The invariant vector in `C` is unique, and it is the orthogonal projection of `ξ` onto
+`ρ.invariants`: pairing with an invariant vector is constant on the orbit, hence on `C`, so `ξ - η`
+is orthogonal to the invariants for every `η ∈ C`. In particular, if every `ρ g` moves `ξ` by at
+most `ε`, then `C` lies in the closed ball of radius `ε` around `ξ`, and so does the projection.
+
 ## Main statements
 
 * `ContRepresentation.IsUnitary.exists_mem_closedConvexHull_mem_invariants`: the closed convex
@@ -31,6 +37,19 @@ uniformly close to `1` on a subgroup produces vectors fixed by that subgroup.
 * `ContRepresentation.IsUnitary.exists_ne_zero_mem_invariants_of_le_re_inner`: a vector whose
   coefficients have real part bounded below by a positive constant yields a nonzero invariant
   vector.
+* `ContRepresentation.IsUnitary.starProjection_invariants_eq_of_mem_closedConvexHull`: an invariant
+  vector in the closed convex hull of the orbit of `v` is the orthogonal projection of `v` onto the
+  invariants.
+* `ContRepresentation.IsUnitary.starProjection_invariants_mem_closedConvexHull`: the orthogonal
+  projection of `v` onto the invariants lies in the closed convex hull of the orbit of `v`.
+* `ContRepresentation.IsUnitary.norm_starProjection_invariants_sub_le`: if every `ρ g` moves `v`
+  by at most `ε`, then so does the orthogonal projection onto the invariants.
+
+## References
+
+* The bound `norm_starProjection_invariants_sub_le` is adapted from the density argument for smooth
+  vectors in S. Pease, `GSpinGGP` (<https://github.com/SamPease/GSpinGGP>),
+  `GSpinGGP/Foundations/DenseSmoothVectors.lean`.
 -/
 
 public section
@@ -38,6 +57,8 @@ public section
 open scoped InnerProductSpace
 
 namespace ContRepresentation.IsUnitary
+
+section MinimalVector
 
 variable {𝕜 G H : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] [CompleteSpace H] {ρ : ContRepresentation 𝕜 G H}
@@ -89,5 +110,63 @@ theorem exists_ne_zero_mem_invariants_of_le_re_inner (hρ : ρ.IsUnitary) {ξ : 
   have := hsub hηC
   simp only [Set.mem_preimage, Set.mem_Ici, hf, h0, inner_zero_right, map_zero] at this
   linarith
+
+end MinimalVector
+
+section Projection
+
+variable {𝕜 G H : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  {ρ : ContRepresentation 𝕜 G H}
+
+/-- **Uniqueness of the invariant vector in the closed convex hull of an orbit.** For a unitary
+representation `ρ`, an invariant vector in the closed convex hull of the orbit `{ρ g v}` is the
+orthogonal projection of `v` onto `ρ.invariants`. -/
+theorem starProjection_invariants_eq_of_mem_closedConvexHull [Module ℝ H] [IsScalarTower ℝ 𝕜 H]
+    [ρ.invariants.HasOrthogonalProjection] (hρ : ρ.IsUnitary) {v η : H} (hη : η ∈ ρ.invariants)
+    (hηC : η ∈ closedConvexHull ℝ (Set.range fun g ↦ ρ g v)) :
+    ρ.invariants.starProjection v = η := by
+  refine Submodule.eq_starProjection_of_mem_orthogonal hη ?_
+  refine (Submodule.mem_orthogonal _ _).2 fun w hw ↦ ?_
+  -- The functional `⟪w, ·⟫` is constant on the orbit, hence on its closed convex hull.
+  let f : H →L[𝕜] 𝕜 := innerSL 𝕜 w
+  have hsub : closedConvexHull ℝ (Set.range fun g ↦ ρ g v) ⊆ f ⁻¹' {f v} := by
+    refine closedConvexHull_min ?_
+      ((convex_singleton _).linear_preimage (f.toLinearMap.restrictScalars ℝ))
+      (isClosed_singleton.preimage f.continuous)
+    rintro _ ⟨g, rfl⟩
+    exact hρ.inner_apply_of_mem_invariants hw g v
+  have hηf : ⟪w, η⟫_𝕜 = ⟪w, v⟫_𝕜 := hsub hηC
+  rw [inner_sub_right, hηf, sub_self]
+
+variable [CompleteSpace H]
+
+/-- **Mean ergodic characterization of the invariant projector.** For a unitary representation `ρ`
+of a monoid on a Hilbert space, the orthogonal projection of `v` onto `ρ.invariants` lies in the
+closed convex hull of the orbit `{ρ g v}`. -/
+theorem starProjection_invariants_mem_closedConvexHull [Module ℝ H] [IsScalarTower ℝ 𝕜 H]
+    (hρ : ρ.IsUnitary) (v : H) :
+    ρ.invariants.starProjection v ∈ closedConvexHull ℝ (Set.range fun g ↦ ρ g v) := by
+  let : NormedSpace ℝ H :=
+    { norm_smul_le r x := by
+        rw [← algebraMap_smul 𝕜 r x, norm_smul, RCLike.algebraMap_eq_ofReal,
+          RCLike.norm_ofReal, Real.norm_eq_abs] }
+  obtain ⟨η, hηC, hη⟩ := hρ.exists_mem_closedConvexHull_mem_invariants v
+  rwa [hρ.starProjection_invariants_eq_of_mem_closedConvexHull hη hηC]
+
+/-- If every operator `ρ g` of a unitary monoid representation moves `v` by at most `ε`, then the
+orthogonal projection of `v` onto `ρ.invariants` lies within `ε` of `v`. -/
+theorem norm_starProjection_invariants_sub_le (hρ : ρ.IsUnitary) (v : H) {ε : ℝ}
+    (hε : ∀ g, ‖ρ g v - v‖ ≤ ε) :
+    ‖ρ.invariants.starProjection v - v‖ ≤ ε := by
+  let : NormedSpace ℝ H := NormedSpace.restrictScalars ℝ 𝕜 H
+  have : IsScalarTower ℝ 𝕜 H := IsScalarTower.restrictScalars ℝ 𝕜 H
+  have hball : closedConvexHull ℝ (Set.range fun g ↦ ρ g v) ⊆ Metric.closedBall v ε := by
+    refine closedConvexHull_min ?_ (convex_closedBall v ε) Metric.isClosed_closedBall
+    rintro _ ⟨g, rfl⟩
+    simpa [Metric.mem_closedBall, dist_eq_norm] using hε g
+  simpa [Metric.mem_closedBall, dist_eq_norm] using
+    hball (hρ.starProjection_invariants_mem_closedConvexHull v)
+
+end Projection
 
 end ContRepresentation.IsUnitary

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Submonoid.Membership
+public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Set.Pairwise.Basic
 
 /-!
 # Integral homomorphisms of commutative monoids
@@ -25,6 +27,10 @@ also shows that the monoid algebra map of an injective integral homomorphism is 
 * `MonoidHom.isIntegral_id`, `MonoidHom.IsIntegral.comp`: identities are integral and integral
   homomorphisms compose.
 * `MonoidHom.isIntegral_of_group`: every homomorphism out of a group is integral.
+* `MonoidHom.IsIntegral.exists_finite_pairwiseDisjoint_cover` and
+  `AddMonoidHom.IsIntegral.exists_finite_pairwiseDisjoint_cover`: for an integral homomorphism,
+  finitely many pairwise disjoint translates of the image cover any given finite subset of the
+  target. This cover is used to prove flatness of the induced map of monoid algebras.
 * `AddMonoidHom.isIntegral_of_nat`: every homomorphism from `ℕ` to a cancellative monoid is
   integral.
 * `AddMonoidHom.not_isIntegral_subtype_closure_two_three`: the inclusion of the numerical
@@ -84,6 +90,48 @@ theorem isIntegral_of_group {G : Type*} [CommGroup G] (f : G →* N) : f.IsInteg
   refine ⟨a₁⁻¹, a₂⁻¹, f a₁ * b₁, ?_, ?_, by simp⟩
   · simp [← mul_assoc, ← map_mul]
   · simp [h, ← mul_assoc, ← map_mul]
+
+/-- For an integral homomorphism, every finite subset of the target is covered by finitely many
+pairwise disjoint translates of the image. This is the finite analogue of choosing coset
+representatives for a subgroup. -/
+@[to_additive /-- For an integral additive homomorphism, every finite subset of the target is
+covered by finitely many pairwise disjoint translates of the image. -/]
+theorem IsIntegral.exists_finite_pairwiseDisjoint_cover {f : M →* N} (hf : f.IsIntegral)
+    {s : Set N} (hs : s.Finite) :
+    ∃ t : Set N, t.Finite ∧ t.PairwiseDisjoint (fun y ↦ Set.range fun a ↦ f a * y) ∧
+      ∀ x ∈ s, ∃ y ∈ t, ∃ a, f a * y = x := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact ⟨∅, Set.finite_empty, Set.pairwiseDisjoint_empty, by simp⟩
+  | @insert x s _ _ ih =>
+    obtain ⟨t, ht, hd, hcov⟩ := ih
+    by_cases h : ∃ y ∈ t, ∃ a b, f a * x = f b * y
+    · -- Replace the intersecting translates by one containing both.
+      obtain ⟨y, hy, a, b, hab⟩ := h
+      obtain ⟨c, d, z, rfl, hyz, -⟩ := hf hab
+      refine ⟨insert z (t \ {y}), ht.sdiff.insert _, ?_, ?_⟩
+      · refine (hd.subset Set.sdiff_subset).insert fun w hw _ ↦ ?_
+        refine Set.disjoint_left.mpr ?_
+        rintro _ ⟨u, rfl⟩ ⟨v, hv⟩
+        refine Set.disjoint_left.mp (hd hw.1 hy hw.2) ⟨d * v, rfl⟩ ?_
+        refine ⟨u, ?_⟩
+        dsimp only at hv ⊢
+        rw [map_mul, mul_assoc, hv, hyz, mul_left_comm]
+      · intro w hw
+        rcases hw with rfl | hw
+        · exact ⟨z, Set.mem_insert _ _, c, rfl⟩
+        obtain ⟨u, hu, v, rfl⟩ := hcov w hw
+        by_cases huy : u = y
+        · exact ⟨z, Set.mem_insert _ _, v * d, by rw [map_mul, mul_assoc, huy, hyz]⟩
+        · exact ⟨u, Set.mem_insert_of_mem _ ⟨hu, huy⟩, v, rfl⟩
+    · refine ⟨insert x t, ht.insert _, hd.insert fun y hy _ ↦ ?_, ?_⟩
+      · refine Set.disjoint_left.mpr ?_
+        rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
+        exact h ⟨y, hy, a, b, hb.symm⟩
+      · intro w hw
+        rcases hw with rfl | hw
+        · exact ⟨w, Set.mem_insert _ _, 1, by simp⟩
+        obtain ⟨y, hy, ha⟩ := hcov w hw
+        exact ⟨y, Set.mem_insert_of_mem _ hy, ha⟩
 
 end MonoidHom
 

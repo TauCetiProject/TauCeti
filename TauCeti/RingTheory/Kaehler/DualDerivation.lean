@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # Derivations dual to a basis of Kähler differentials
@@ -24,13 +25,22 @@ differentials `b i = ds_i`, the `∂_i` are the partial derivatives in the coord
 `∂_i s_j = δ_ij`, they commute pairwise, and every derivation `D` of `A` is the finite
 combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in number.
 
+If `Ω[A⁄R]` is only finite and projective, there are still finitely many `f_i` in `A` and
+derivations `X_i` of `A` with `D = ∑ i, D (f_i) • X_i` for every `D`, but the `f_i` are no longer
+coordinates.
+
 ## Main declarations
 
 * `Derivation.ext_of_span_kaehlerD_eq_top`: derivations agreeing on a family whose differentials
   span `Ω[A⁄R]` are equal.
+* `KaehlerDifferential.exists_forall_D_eq_sum_smul`: if `Ω[A⁄R]` is finite and projective,
+  the universal derivation is `d a = ∑ i, X_i a • d f_i` for finitely many fixed `f_i` and `X_i`.
+* `Derivation.apply_eq_sum_smul_of_forall_D_eq_sum_smul`,
+  `Derivation.sum_lie_smul_eq_of_forall_D_eq_sum_smul`: the same formula for every derivation.
 * `Module.Basis.dualDerivation`: the derivation dual to an element of a basis of `Ω[A⁄R]`.
 * `Module.Basis.liftKaehlerDifferential_dualDerivation`: the linear form on `Ω[A⁄R]` that
   `b.dualDerivation i` induces is the `i`-th coordinate.
+* `Module.Basis.kaehlerD_eq_zero_iff_dualDerivation`: `da = 0` iff every dual derivation kills `a`.
 * `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
   differentials.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
@@ -64,7 +74,38 @@ theorem ext_of_span_kaehlerD_eq_top {M : Type*} [AddCommGroup M] [Module A M] [M
     rw [liftKaehlerDifferential_comp_D, liftKaehlerDifferential_comp_D, h ha]
   rw [← D₁.liftKaehlerDifferential_comp, ← D₂.liftKaehlerDifferential_comp, hlift]
 
+/-- A formula `d a = ∑ᵢ Xᵢ a • d fᵢ` for the universal derivation holds for every derivation `δ` of
+`A` into an `A`-module. -/
+theorem apply_eq_sum_smul_of_forall_D_eq_sum_smul {M : Type*} [AddCommGroup M] [Module A M]
+    [Module R M] [IsScalarTower R A M] {ι : Type*} [Fintype ι] {f : ι → A}
+    {X : ι → Derivation R A A}
+    (h : ∀ a, KaehlerDifferential.D R A a = ∑ i, X i a • KaehlerDifferential.D R A (f i))
+    (δ : Derivation R A M) (a : A) : δ a = ∑ i, X i a • δ (f i) := by
+  simpa using congrArg δ.liftKaehlerDifferential (h a)
+
+/-- A formula `d a = ∑ᵢ Xᵢ a • d fᵢ` for the universal derivation exhibits every derivation `δ` of
+`A` into itself as the combination of the `Xᵢ` with coefficients `⁅δ, fᵢ⁆ = δ fᵢ`. -/
+theorem sum_lie_smul_eq_of_forall_D_eq_sum_smul {ι : Type*} [Fintype ι] {f : ι → A}
+    {X : ι → Derivation R A A}
+    (h : ∀ a, KaehlerDifferential.D R A a = ∑ i, X i a • KaehlerDifferential.D R A (f i))
+    (δ : Derivation R A A) : ∑ i, ⁅δ, f i⁆ • X i = δ := by
+  ext a
+  simp [δ.apply_eq_sum_smul_of_forall_D_eq_sum_smul h a, mul_comm]
+
 end Derivation
+
+/-- If `Ω[A⁄R]` is finite and projective, for instance if `A` is a smooth `R`-algebra, there are
+finitely many elements `fᵢ` of `A` and derivations `Xᵢ` of `A` into itself such that
+`d a = ∑ᵢ Xᵢ a • d fᵢ` in `Ω[A⁄R]` for every `a`. By the universal property the same formula holds
+for every derivation of `A`, see `Derivation.apply_eq_sum_smul_of_forall_D_eq_sum_smul`. -/
+theorem KaehlerDifferential.exists_forall_D_eq_sum_smul (R A : Type*) [CommRing R]
+    [CommRing A] [Algebra R A] [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] :
+    ∃ (n : ℕ) (f : Fin n → A) (X : Fin n → Derivation R A A),
+      ∀ a, KaehlerDifferential.D R A a = ∑ i, X i a • KaehlerDifferential.D R A (f i) := by
+  obtain ⟨n, b, φ, hb, h⟩ := TauCeti.exists_sum_dual_smul_eq_of_span_eq_top
+    (KaehlerDifferential.span_range_derivation R A)
+  choose f hf using hb
+  exact ⟨n, f, fun i ↦ (φ i).compDer (KaehlerDifferential.D R A), fun a ↦ by simp [hf, h]⟩
 
 namespace Module.Basis
 
@@ -87,6 +128,12 @@ coordinate. -/
 theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) :
     (b.dualDerivation i).liftKaehlerDifferential = b.coord i :=
   Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+
+/-- The universal differential of `a` vanishes if and only if every derivation dual to a basis
+of `Ω[A⁄R]` kills `a`. -/
+theorem kaehlerD_eq_zero_iff_dualDerivation (b : Basis ι A Ω[A⁄R]) (a : A) :
+    KaehlerDifferential.D R A a = 0 ↔ ∀ i, b.dualDerivation i a = 0 := by
+  simp [b.ext_elem_iff]
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 
@@ -150,9 +197,8 @@ theorem pairwise_commute_dualDerivation (hs : ∀ i, KaehlerDifferential.D R A (
 every derivation `D` of `A` into an `A`-module satisfies `D a = ∑ i, ∂_i a • D (s i)`. -/
 theorem sum_dualDerivation_smul [Fintype ι] {M : Type*} [AddCommGroup M] [Module A M]
     [Module R M] [IsScalarTower R A M] (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i)
-    (D : Derivation R A M) (a : A) : ∑ i, b.dualDerivation i a • D (s i) = D a := by
-  have h := congrArg D.liftKaehlerDifferential (b.sum_repr (KaehlerDifferential.D R A a))
-  simpa [map_sum, ← hs] using h
+    (D : Derivation R A M) (a : A) : ∑ i, b.dualDerivation i a • D (s i) = D a :=
+  (D.apply_eq_sum_smul_of_forall_D_eq_sum_smul (fun a ↦ by simp [hs, b.sum_repr]) a).symm
 
 /-- If `b` is a finite basis `ds_i` of exact differentials, the combination `∑ i, c i • ∂_i` of
 the dual derivations takes the value `c j` at `s_j`. -/

@@ -18,7 +18,8 @@ von Neumann algebra `M`, as needed for canonical traces such as `TauCeti.groupVo
 This file defines `VonNeumannAlgebra.IsNormalFunctional` (continuity along monotone nets converging
 in the strong operator topology `PointwiseConvergenceCLM`) and the matrix-coefficient functional
 `VonNeumannAlgebra.innerLinearMap` (`x ↦ ⟪ξ, x η⟫_ℂ`), proving every matrix-coefficient functional
-is normal (`VonNeumannAlgebra.isNormalFunctional_innerLinearMap`).
+is normal (`VonNeumannAlgebra.isNormalFunctional_innerLinearMap`). Vector functionals detect
+nonzero positive elements (`VonNeumannAlgebra.exists_innerLinearMap_re_pos`).
 
 ## References
 
@@ -81,6 +82,18 @@ noncomputable def innerLinearMap (M : VonNeumannAlgebra H) (ξ η : H) :
 theorem innerLinearMap_apply (M : VonNeumannAlgebra H) (ξ η : H) (x : M.toStarSubalgebra) :
     M.innerLinearMap ξ η x = ⟪ξ, (x : H →L[ℂ] H) η⟫_ℂ :=
   (rfl)
+
+open scoped ComplexOrder in
+/-- Vector functionals detect nonzero positive elements of a concrete von Neumann algebra. -/
+theorem exists_innerLinearMap_re_pos {M : VonNeumannAlgebra H} {t : M.toStarSubalgebra}
+    (ht : 0 < t) : ∃ ξ, 0 < (M.innerLinearMap ξ ξ t).re := by
+  have hpos : (t : H →L[ℂ] H).IsPositive := ContinuousLinearMap.nonneg_iff_isPositive.mp ht.le
+  obtain ⟨ξ, hξ⟩ := hpos.toLinearMap.ne_zero_iff.mp fun h ↦
+    ht.ne' (Subtype.ext (ContinuousLinearMap.coe_injective h))
+  rw [ContinuousLinearMap.coe_coe, hpos.isSymmetric.apply_clm] at hξ
+  refine ⟨ξ, ?_⟩
+  rw [innerLinearMap_apply]
+  exact (Complex.pos_iff.mp hξ).1
 
 /-- Evaluating `M.innerLinearMap ξ η` on `star x * y` moves `star x` to the left slot of the inner
 product. -/

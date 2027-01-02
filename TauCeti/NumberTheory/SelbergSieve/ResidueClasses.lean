@@ -14,7 +14,7 @@ import TauCeti.Data.Nat.Periodic.Card
 import TauCeti.Data.Nat.Squarefree
 import TauCeti.Data.ZMod.Count
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.SelbergSieve.Legendre
 
 /-!

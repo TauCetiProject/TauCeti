@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
@@ -42,6 +43,8 @@ groups of multiplicative type and non-split tori.
   is compatible with a scalar tower `R → k → K`.
 * `BialgHom.monoidAlgebraBaseChange`: the base change `K ⊗[k] C → K[G]` of a bialgebra morphism
   `C → k[G]`.
+* `BialgHom.monoidAlgebraBaseChange_comp` and
+  `BialgHom.monoidAlgebraBaseChange_mapDomainBialgHom_comp`: it is natural in `C` and in `G`.
 * `BialgHom.monoidAlgebraBaseChange_injective`, `BialgHom.exists_monoidAlgebraBaseChange_eq_iff`:
   for injective `k → K`, a bialgebra morphism `K ⊗[k] C → K[G]` is the base change of at most one
   morphism `C → k[G]`, and of one exactly when it maps `C` to elements with coefficients in `k`.
@@ -164,6 +167,15 @@ theorem monoidAlgebraBaseChange_comp {C' : Type*} [Semiring C'] [Bialgebra k C']
     (f.comp g).monoidAlgebraBaseChange K =
       (f.monoidAlgebraBaseChange K).comp (Bialgebra.TensorProduct.map (.id K K) g) :=
   coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun s c ↦ by simp)
+
+/-- Base change is natural in the monoid: it is compatible with the morphism `k[G] → k[G']` that a
+homomorphism `u : G → G'` induces. -/
+theorem monoidAlgebraBaseChange_mapDomainBialgHom_comp {G' : Type*} [CommMonoid G'] (u : G →* G') :
+    ((MonoidAlgebra.mapDomainBialgHom k u).comp f).monoidAlgebraBaseChange K =
+      (MonoidAlgebra.mapDomainBialgHom K u).comp (f.monoidAlgebraBaseChange K) := by
+  rw [monoidAlgebraBaseChange_def, monoidAlgebraBaseChange_def,
+    TauCeti.Bialgebra.TensorProduct.map_id_comp, ← comp_assoc, ← comp_assoc,
+    MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv]
 
 variable (k C G) in
 /-- The base change of the trivial morphism `C → k → k[G]` is the trivial morphism. -/

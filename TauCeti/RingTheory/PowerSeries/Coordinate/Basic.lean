@@ -271,6 +271,10 @@ theorem substAlgEquiv_apply (φ : FormalCoordinate R) (f : R⟦X⟧) :
 theorem substAlgEquiv_X (φ : FormalCoordinate R) : φ.substAlgEquiv X = φ.toPowerSeries := by
   simp
 
+/-- Substitution automorphisms fix the constants. -/
+theorem substAlgEquiv_C (φ : FormalCoordinate R) (r : R) : φ.substAlgEquiv (C r) = C r := by
+  simpa [PowerSeries.algebraMap_apply] using φ.substAlgEquiv.commutes r
+
 @[simp]
 theorem substAlgEquiv_symm (φ : FormalCoordinate R) : φ.substAlgEquiv.symm = φ⁻¹.substAlgEquiv :=
   AlgEquiv.ext fun f ↦ by simp [substAlgEquiv, coe_substAlgHom]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
+public import TauCeti.Analysis.PDE.HalfSpaceDomain
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 
 /-!

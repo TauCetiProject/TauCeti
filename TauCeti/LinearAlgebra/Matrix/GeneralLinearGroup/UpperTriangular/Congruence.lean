@@ -21,6 +21,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -65,6 +66,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   under any ring homomorphism `f` is `B(J.comap f)`.
 * `TauCeti.map_upperTriangularCongruenceSubgroup_comap`: a surjective local homomorphism `f` maps
   `B(J.comap f)` onto `B(J)`.
+* `TauCeti.det_sub_one_mem_of_mem_upperUnitriangularCongruenceSubgroup`: the elements of `U(I)` have
+  determinant congruent to `1` modulo `I`.
 * `TauCeti.isPGroup_map_upperUnitriangularCongruenceSubgroup`: if `R ⧸ I` has prime
   characteristic `p`, the reduction of `U(I)` modulo `I` is a `p`-group.
 * `TauCeti.map_mem_upperUnitriangularCongruenceSubgroup`: a ring homomorphism `f` with
@@ -195,6 +198,15 @@ theorem mem_upperUnitriangularCongruenceSubgroup_iff {g : GL m R} :
 theorem upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup :
     upperUnitriangularCongruenceSubgroup m I ≤ upperTriangularCongruenceSubgroup m I :=
   Subgroup.comap_mono UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
+
+/-- The determinant of a matrix which is upper unitriangular modulo `I` is congruent to `1`
+modulo `I`. -/
+theorem det_sub_one_mem_of_mem_upperUnitriangularCongruenceSubgroup {g : GL m R}
+    (hg : g ∈ upperUnitriangularCongruenceSubgroup m I) : (g : Matrix m m R).det - 1 ∈ I := by
+  have h := UpperUnitriangularGroup.mem_iff.mp (map_mem_upperUnitriangularGroup_iff.mpr hg)
+  rw [← Ideal.Quotient.mk_eq_one_iff_sub_mem, ← GeneralLinearGroup.val_det_apply,
+    ← GeneralLinearGroup.val_det_map, GeneralLinearGroup.val_det_apply]
+  exact h.det_eq_one
 
 /-- If `R ⧸ I` has prime characteristic `p`, the reduction modulo `I` of the upper-unitriangular
 congruence subgroup `U(I) ≤ GL_m(R)` is a `p`-group. -/
@@ -636,6 +648,14 @@ theorem scalar_mem_upperTriangularCongruenceSubgroup (u : Rˣ) :
     GeneralLinearGroup.scalar m u ∈ upperTriangularCongruenceSubgroup m I := by
   rw [← diagGL_const]
   exact diagGL_mem_upperTriangularCongruenceSubgroup _
+
+variable (m I) in
+/-- The upper-triangular congruence subgroup contains the centre of `GL_m(R)`. -/
+theorem center_le_upperTriangularCongruenceSubgroup :
+    Subgroup.center (GL m R) ≤ upperTriangularCongruenceSubgroup m I := by
+  rw [GeneralLinearGroup.center_eq_range_scalar]
+  rintro _ ⟨u, rfl⟩
+  exact scalar_mem_upperTriangularCongruenceSubgroup u
 
 /-- The diagonal of a scalar matrix modulo `I` is constant at the reduced unit. -/
 @[simp]

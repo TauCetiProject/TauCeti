@@ -146,6 +146,9 @@ built.
   at least the number of points of a finite `σ⁻¹(Z)`, and is zero exactly when `σ` misses `Z`.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_pos_of_finite`: a `J`-holomorphic disc meeting
   `Z` in a finite set has positive local charge at each point of `σ⁻¹(Z)`.
+* `TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_lt_charge`: for a `J`-holomorphic disc
+  meeting `Z` in a finite set, the integer of its restriction to a round disc `B(c, r)` which leaves
+  out a point of `σ⁻¹(Z)` is smaller than `I(σ)`.
 * `TauCeti.PositiveCohomologyAssignment.card_le_charge_of_disjoint_ball`: for a `J`-holomorphic
   disc, `I(σ)` is at least the number of discs in a finite disjoint family of round discs that
   contains `σ⁻¹(Z)` and each member of which meets it.
@@ -657,6 +660,22 @@ theorem card_le_charge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ 
     (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) : (s.card : ℤ) ≤ A.charge σ h := by
   rw [A.charge_eq_sum_localCharge h s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   exact Finset.sum_le_sum fun z hz ↦ A.localCharge_pos_of_finite s hs u hu hhol ((hs z).2 hz)
+
+/-- **The charge drops when points of the support are left out.** If a `J`-holomorphic disc `σ`
+meets `Z` in a finite set, with a point lying outside the round subdisc `B(c, r)`, then the integer
+of the restriction of `σ` to `B(c, r)` is smaller than that of `σ`. -/
+theorem charge_comp_subdisc_lt_charge {σ : C(𝔻, Y)} (hσ : (σ ⁻¹' Z).Finite) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) {c : ℂ} {r : ℝ} (hc : ‖c‖ + r ≤ 1) (hr : 0 < r)
+    (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z)) {z : 𝔻} (hz : σ z ∈ Z)
+    (hzr : (z : ℂ) ∉ ball c r) : A.charge _ h' < A.charge σ hσ.isCompact := by
+  classical
+  have hs (z : 𝔻) : σ z ∈ Z ↔ z ∈ hσ.toFinset := by simp
+  rw [A.charge_comp_subdisc_eq_sum_localCharge _ hs hc hr h', A.charge_eq_sum_localCharge _ _ hs]
+  refine Finset.sum_lt_sum_of_subset (Finset.filter_subset _ _) ((hs z).1 hz)
+    (fun h ↦ hzr (Finset.mem_filter.1 h).2) (A.localCharge_pos_of_finite _ hs u hu hhol hz)
+    fun w hw _ ↦ (A.localCharge_pos_of_finite _ hs u hu hhol ((hs w).2 hw)).le
 
 /-- The integer of a `J`-holomorphic disc vanishes exactly when the disc misses `Z`. -/
 theorem charge_eq_zero_iff {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)

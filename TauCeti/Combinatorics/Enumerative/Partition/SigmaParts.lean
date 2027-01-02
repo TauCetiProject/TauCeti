@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Multiset.Fintype
-import Mathlib.Basic.Finite.Sigma
 import Mathlib.Data.Set.Finite.Range
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Finite.Sigma
 
 /-!
 # The parts of a family of partitions
@@ -52,11 +52,7 @@ theorem finite_sigma_parts_iff :
   · intro h
     exact (Set.finite_range (Sigma.fst : (Σ a, (Φ a).2.parts) → α)).subset fun a ha ↦
       (hne a).1 ha |>.elim fun m ↦ ⟨⟨a, m⟩, rfl⟩
-  · intro h
-    have : Finite {a | (Φ a).1 ≠ 0} := h
-    exact Finite.of_surjective
-      (fun x : Σ a : {a | (Φ a).1 ≠ 0}, (Φ a.val).2.parts ↦ (⟨x.1, x.2⟩ : Σ a, (Φ a).2.parts))
-      fun ⟨a, m⟩ ↦ ⟨⟨⟨a, (hne a).2 ⟨m⟩⟩, m⟩, rfl⟩
+  · exact fun h ↦ h.finite_sigma_of_forall_mem fun a m ↦ (hne a).2 ⟨m⟩
 
 /-- For a family of partitions `Φ` with finitely many parts altogether, the sum of all parts, each
 part of `Φ a` multiplied by the weight `w a`, is the sum of the sizes of the partitions `Φ a`

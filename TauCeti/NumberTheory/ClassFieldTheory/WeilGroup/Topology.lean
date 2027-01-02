@@ -59,7 +59,8 @@ topologies; the description used here needs no choice.
   injection with dense image.
 * `TauCeti.ClassFieldTheory.continuousWeilDegree`: the degree as a continuous homomorphism.
 * `TauCeti.ClassFieldTheory.continuous_weilDegree`: the degree `W_K → ℤ` is continuous, so the exact
-  sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
+  sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups. The same holds for the geometric
+  degree (`continuous_weilGeometricDegree`).
 * `TauCeti.ClassFieldTheory.exists_normal_isOpen_le_ker_weilDegree`: the open normal subgroups of
   `W_K` that lie in inertia form a basis of neighbourhoods of `1`.
 * `TauCeti.ClassFieldTheory.exists_normal_isOpen_forall_wildInertiaToWeil`: they can be chosen so
@@ -147,6 +148,11 @@ theorem coe_continuousWeilDegree :
 theorem continuousWeilDegree_apply (w : WeilGroup K) :
     continuousWeilDegree K w = weilDegree K w :=
   (rfl)
+
+/-- The geometric degree is continuous for the discrete topology on `ℤ`. -/
+@[fun_prop]
+theorem continuous_weilGeometricDegree : Continuous (weilGeometricDegree K) :=
+  (continuous_weilDegree K).inv.congr fun w ↦ (weilGeometricDegree_apply w).symm
 
 /-- **The inclusion `W_K → G_K` has dense image**, since `W_K` is dense in `G_K`. -/
 theorem denseRange_weilToAbsolute : DenseRange (weilToAbsolute K) := by

@@ -33,7 +33,8 @@ See Rieffel and van Daele, *A bounded operator approach to Tomita–Takesaki the
 The square root is positively homogeneous, `√(c • a) = √c • √a` for real `c ≥ 0`
 (`CFC.sqrt_smul`); here nonnegative elements are closed under nonnegative real scalars because
 `c • a` is computed by the functional calculus of `a` (`CFC.smul_nonneg`), with no `StarModule`
-hypothesis.
+hypothesis. The same homogeneity holds for the real functional calculus `cfc Real.sqrt`, in an
+algebra with no order (`cfc_sqrt_smul`).
 
 In a non-unital algebra with a continuous functional calculus, the square root is self-adjoint
 (`CFC.star_sqrt`) and is preserved, on nonnegative elements, by homomorphisms of star rings
@@ -56,6 +57,7 @@ bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r •
   `T ≥ 0` satisfies `T² = R (c - R)`, then `T = cfc (fun x ↦ √(x * (c - x))) R`.
 * `CFC.smul_nonneg`: `0 ≤ c • a` for real `c ≥ 0` and `0 ≤ a`.
 * `CFC.sqrt_smul`: `√(c • a) = √c • √a` for real `c ≥ 0`.
+* `cfc_sqrt_smul`: `cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a` for real `c ≥ 0`.
 * `CFC.star_sqrt`: the square root is self-adjoint.
 * `CFC.map_sqrt`: homomorphisms of star rings preserve square roots of nonnegative elements.
 * `CFC.unop_sqrt`, `CFC.op_sqrt`: the square root may be computed in `A` or in `Aᵐᵒᵖ`.
@@ -116,6 +118,22 @@ theorem Commute.cfcSqrt_one_sub_mul_self {x b : A} (h : Commute x b) :
   (h.mul_left h).cfcSqrt_one_sub
 
 end Commute
+
+/-- The real continuous functional calculus of the square root is positively homogeneous:
+`cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a` for every real `c ≥ 0`. No hypothesis on `a` is
+needed: for `c > 0`, the element `c • a` is self-adjoint exactly when `a` is, and otherwise both
+sides are `0`. Unlike `CFC.sqrt_smul`, this needs no order on `A`. -/
+theorem cfc_sqrt_smul {A : Type*} [Ring A] [StarRing A] [TopologicalSpace A] [T2Space A]
+    [Algebra ℝ A] [StarModule ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] {c : ℝ}
+    (hc : 0 ≤ c) (a : A) : cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  by_cases ha : IsSelfAdjoint a
+  · rw [← cfc_comp_const_mul c Real.sqrt a, ← cfc_const_mul √c Real.sqrt a]
+    exact cfc_congr fun x _ ↦ Real.sqrt_mul hc.le x
+  · have hca : ¬ IsSelfAdjoint (c • a) := fun h ↦ ha <| by
+      simpa [inv_smul_smul₀ hc.ne'] using (IsSelfAdjoint.all c⁻¹).smul h
+    rw [cfc_apply_of_not_predicate a ha, cfc_apply_of_not_predicate _ hca, smul_zero]
 
 namespace CFC
 

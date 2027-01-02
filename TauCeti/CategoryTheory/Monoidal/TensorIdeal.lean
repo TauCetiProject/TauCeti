@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Opposite
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
@@ -25,8 +26,12 @@ in `P₁` and `X₂` in `P₂`, is the smallest class `Q` closed under isomorphi
 
 ## Main declarations
 
+* `CategoryTheory.ObjectProperty.tensorLE_inverseImage_unmopFunctor`: `TensorLE` in the monoidal
+  opposite;
 * `CategoryTheory.ObjectProperty.prop_tensor_right`: absorption on the right in a braided category;
 * `CategoryTheory.ObjectProperty.eq_top_iff_prop_unit`: the criterion for the whole category;
+* `CategoryTheory.ObjectProperty.prop_tensorPow_succ`: a class closed under tensor products contains
+  the positive tensor powers of its objects;
 * `CategoryTheory.ObjectProperty.prop_tensorPow`: closure under nonzero tensor powers;
 * `CategoryTheory.ObjectProperty.prop_tensorPow_iff_of_prop_tensor_tensor` and
   `CategoryTheory.ObjectProperty.prop_iff_exists_prop_tensorPow`: detection of an object by its
@@ -52,6 +57,13 @@ universe w
 
 variable {C : Type*} [Category* C] [MonoidalCategory C]
 
+/-- In the monoidal opposite the tensor products of two classes are taken in the other order. -/
+instance tensorLE_inverseImage_unmopFunctor (P₁ P₂ Q : ObjectProperty C) [TensorLE P₁ P₂ Q] :
+    TensorLE (P₂.inverseImage (unmopFunctor C)) (P₁.inverseImage (unmopFunctor C))
+      (Q.inverseImage (unmopFunctor C)) :=
+  -- `unmop (X ⊗ Y)` unfolds to `unmop Y ⊗ unmop X`.
+  ⟨fun _ _ h₂ h₁ ↦ prop_tensor (P₁ := P₁) (P₂ := P₂) h₁ h₂⟩
+
 /-- In a braided category, if left tensoring by arbitrary objects carries `P` into `Q`, then so
 does right tensoring by arbitrary objects. -/
 lemma prop_tensor_right [BraidedCategory C] {P Q : ObjectProperty C} [Q.IsClosedUnderIsomorphisms]
@@ -64,13 +76,22 @@ lemma eq_top_iff_prop_unit (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
     [TensorLE (⊤ : ObjectProperty C) P P] : P = ⊤ ↔ P (𝟙_ C) :=
   ⟨fun h ↦ h ▸ trivial, P.eq_top_of_prop_unit⟩
 
+/-- A class closed under isomorphisms and tensor products contains the positive tensor powers of
+its objects. -/
+lemma prop_tensorPow_succ (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms] [TensorLE P P P]
+    {X : C} (hX : P X) (n : ℕ) : P (tensorPow X (n + 1)) := by
+  induction n with
+  | zero => exact P.prop_of_iso (ρ_ X).symm hX
+  | succ n ih => exact prop_tensor hX ih
+
 /-- A class closed under isomorphisms and arbitrary left tensoring contains the `n`-th tensor power
 of each of its objects, for `n ≠ 0`. -/
 lemma prop_tensorPow (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
     [TensorLE (⊤ : ObjectProperty C) P P] {X : C} (hX : P X) {n : ℕ} (hn : n ≠ 0) :
     P (tensorPow X n) := by
+  have : TensorLE P P P := ⟨fun _ _ _ h ↦ prop_tensor (P₁ := ⊤) trivial h⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  exact P.prop_of_iso (tensorPowSuccIso X n) (prop_tensor_of_tensorLE_top _ hX)
+  exact P.prop_tensorPow_succ hX n
 
 /-- Let `P` be closed under isomorphisms and arbitrary left tensoring, and suppose that `P` contains
 `X ⊗ Z` as soon as it contains `(X ⊗ Z) ⊗ Z`. For `n ≠ 0`, `P` contains the `n`-th tensor power of

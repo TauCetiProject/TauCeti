@@ -349,7 +349,7 @@ theorem isSemisimple_baseChange_iff [PerfectField k] {x : LGroup σ k} :
   rw [baseChange_apply, isSemisimple_baseChangeMulEquiv_iff,
     isSemisimple_mapValue_iff_isSemisimplePoint, isSemisimplePoint_iff_semisimplePart_eq_self,
     Point.semisimplePart_mapValue] at hx
-  exact (isSemisimple_iff_semisimplePart_eq_self x).mpr
+  exact (isSemisimple_iff_semisimplePart_toFiniteForm_eq x).mpr
     (AlgHom.mapValue_injective (algebraMap k K).injective hx)
 
 end Field

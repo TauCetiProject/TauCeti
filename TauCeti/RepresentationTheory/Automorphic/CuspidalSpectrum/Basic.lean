@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.LocallyIntegrable
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -49,7 +48,9 @@ Some hypothesis such as `ν ≠ 0` is needed: for `ν = 0` a class does not dete
 ## Main results
 
 * `Subgroup.mem_cuspidalLp_iff_of_continuous`: a class represented by a continuous function on `𝒢`
-  is cuspidal exactly when the constant terms of that function vanish identically.
+  is cuspidal exactly when the constant terms of that function vanish identically, and
+  `Subgroup.mem_cuspidalLp_iff_of_ae_eq_out`: the same for a class that is represented on `Γ \ 𝒢` by
+  a continuous left `Γ`-invariant function.
 * `Subgroup.isClosed_cuspidalLp`: the cuspidal subspace is closed.
 * `Subgroup.lpRightTranslation_mem_cuspidalLp`: it is stable under right translation.
 * `Subgroup.cuspidalLp_le_of_conj`: it depends only on the `Γ`-conjugacy classes of the subgroups
@@ -201,6 +202,13 @@ theorem mem_cuspidalLp_iff_of_continuous (μ : Measure 𝒢) [μ.IsHaarMeasure] 
   exact (Γ.continuous_constantTerm (N i) hf fun γ hγ ↦ congrFun (hinv γ hγ.1)).ae_eq_iff_eq μ
     continuous_zero
 
+/-- If the class `u` is represented on `Γ \ 𝒢` by a continuous left `Γ`-invariant function `f`, then
+`u` is cuspidal exactly when all constant terms of `f` vanish identically. -/
+theorem mem_cuspidalLp_iff_of_ae_eq_out {u : Lp V p ν} {f : 𝒢 → V} (hf : Continuous f)
+    (hinv : ∀ (γ : Γ) (g : 𝒢), f (γ * g) = f g) (hu : u =ᵐ[ν] fun q ↦ f q.out) :
+    u ∈ Γ.cuspidalLp V p ν N 𝕜 ↔ ∀ i, Γ.constantTerm (N i) f = 0 :=
+  Γ.mem_cuspidalLp_iff_of_continuous haar hf (Γ.comp_mk_ae_eq_of_ae_eq_out haar hinv hu)
+
 variable (N) in
 /-- The cuspidal subspace is closed in `Lᵖ(Γ \ 𝒢)`. -/
 theorem isClosed_cuspidalLp : IsClosed (Γ.cuspidalLp V p ν N 𝕜 : Set (Lp V p ν)) := by
@@ -271,12 +279,7 @@ theorem coe_cuspidalLpRightTranslation_apply (y : 𝒢) (u : Γ.cuspidalLp V p �
 /-- Right translation on the cuspidal subspace is strongly continuous for `p < ∞`. -/
 theorem continuous_cuspidalLpRightTranslation_apply (hp : p ≠ ∞) (u : Γ.cuspidalLp V p ν N 𝕜) :
     Continuous fun y ↦ Γ.cuspidalLpRightTranslation V p ν N 𝕜 y u :=
-  have : LocallyCompactSpace (orbitRel.Quotient Γ 𝒢) :=
-    isOpenQuotientMap_quotientMk.locallyCompactSpace
-  have : SecondCountableTopology (orbitRel.Quotient Γ 𝒢) :=
-    ContinuousConstSMul.secondCountableTopology
-  ContRepresentation.continuous_subrepresentation_apply
-    (continuous_lpRightTranslation_apply hp) u
+  continuous_subrepresentation_lpRightTranslation_apply hp _ u
 
 /-- Right translation on the cuspidal subspace of `L²(Γ \ 𝒢)` is unitary. -/
 theorem isUnitary_cuspidalLpRightTranslation {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]

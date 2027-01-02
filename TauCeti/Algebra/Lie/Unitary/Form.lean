@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Unitary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -32,6 +34,8 @@ For a Hermitian involution `J` (that is, `Jᴴ = J` and `J * J = 1`), the map
 
 ## Main results
 
+* `Matrix.unitaryGroupOf.innerAut_mem_unitaryLieAlgebraOf`: conjugation by `U(J)` preserves
+  `𝔲(J)`.
 * `Matrix.unitaryLieAlgebraOf_one`: `𝔲(1)` is the compact unitary Lie algebra.
 * `Matrix.mem_unitaryLieAlgebraOf_iff'`: for `J * J = 1`, membership as `J * Xᴴ * J = -X`.
 * `Matrix.mul_mem_skewAdjoint_iff_mem_unitaryLieAlgebraOf`: for Hermitian `J`, `X ∈ 𝔲(J)`
@@ -260,3 +264,33 @@ theorem coe_unitaryLiePart_neg_I_smul_lie (hJ : Jᴴ = J) (hJJ : J * J = 1)
     (-(⁅Y₁, Z₁⁆ - ⁅Y₂, Z₂⁆)).property
 
 end TauCeti
+
+namespace Matrix
+
+/-- Conjugation by the unitary group of a complex Gram matrix `J` preserves the unitary Lie
+algebra `𝔲(J)`. -/
+theorem unitaryGroupOf.innerAut_mem_unitaryLieAlgebraOf {n : Type*} [Fintype n] [DecidableEq n]
+    {J : Matrix n n ℂ} (g : Matrix.unitaryGroupOf J) {X : Matrix n n ℂ}
+    (hX : X ∈ Matrix.unitaryLieAlgebraOf J) :
+    GeneralLinearGroup.innerAut (g : GL n ℂ) X ∈ Matrix.unitaryLieAlgebraOf J := by
+  let G : Matrix n n ℂ := ((g : GL n ℂ) : Matrix n n ℂ)
+  let H : Matrix n n ℂ := (((g : GL n ℂ)⁻¹ : GL n ℂ) : Matrix n n ℂ)
+  have h1 : Gᴴ * J = J * H := by
+    simpa only [star_eq_conjTranspose] using
+      (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property).symm
+  have h2 : Hᴴ * J = J * G := by
+    simpa only [star_eq_conjTranspose, inv_inv] using
+      (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf
+        ((Matrix.unitaryGroupOf J).inv_mem g.property)).symm
+  rw [GeneralLinearGroup.innerAut_apply, Matrix.mem_unitaryLieAlgebraOf_iff]
+  -- Express the goal through the abbreviations `G` and `H` for `g` and its inverse.
+  change (G * X * H)ᴴ * J = -(J * (G * X * H))
+  calc (G * X * H)ᴴ * J = Hᴴ * Xᴴ * (Gᴴ * J) := by
+        simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = Hᴴ * (Xᴴ * J) * H := by rw [h1]; simp only [Matrix.mul_assoc]
+    _ = -(Hᴴ * J * X * H) := by
+        rw [Matrix.mem_unitaryLieAlgebraOf_iff.mp hX]
+        simp only [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
+    _ = -(J * (G * X * H)) := by rw [h2]; simp only [Matrix.mul_assoc]
+
+end Matrix

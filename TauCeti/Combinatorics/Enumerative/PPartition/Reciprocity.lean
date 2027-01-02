@@ -8,18 +8,18 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.InvVars
 public import TauCeti.Combinatorics.Enumerative.PPartition.ComplLabel
 public import TauCeti.Combinatorics.Enumerative.PPartition.MvGeneratingFunction
-import TauCeti.RingTheory.MvPowerSeries.RationalValue
+public import TauCeti.RingTheory.MvPowerSeries.RationalValue
 
 /-!
 # Reciprocity for the generating function of P-partitions
 
 Let `P` be a finite poset with `p` elements and `γ : P → L` an injective labelling. The generating
 function `F_(P,γ) = ∑_f ∏_t x_t^(f t)` of the `(P, γ)`-partitions
-(`TauCeti.pPartitionMvGenFun`) is a rational function: Stanley's theorem writes it as the sum over
-the linear extensions `w` of `P` of the fractions `N_w / D_w`. This file takes that sum in the field
-of rational functions, `TauCeti.pPartitionRatFun R γ`, and shows that it is the value of the series:
-`TauCeti.pPartitionRatFun R γ = A / B` exactly when `F_(P,γ) B = A` as power series, for polynomials
-`A` and `B ≠ 0` (`TauCeti.pPartitionRatFun_eq_div_iff`).
+(`TauCeti.pPartitionMvGenFun`) is a rational power series
+(`TauCeti.isRational_pPartitionMvGenFun`): Stanley's theorem writes it as the sum over the linear
+extensions `w` of `P` of the fractions `N_w / D_w`. This file takes that sum in the field of
+rational functions, `TauCeti.pPartitionRatFun R γ`, and shows that it is the value
+`MvPowerSeries.IsRational.frac` of the series (`TauCeti.frac_pPartitionMvGenFun`).
 
 **Stanley's reciprocity theorem** compares `γ` with the labelling `γ'` obtained by reversing the
 order of the labels, which exchanges the weak and the strict inequalities in the definition of a
@@ -47,8 +47,10 @@ the theorem in that form.
 
 ## Main results
 
-* `TauCeti.exists_pPartitionRatFun_eq_div`, `TauCeti.pPartitionRatFun_eq_div_iff`: it is the value
-  of the power series `TauCeti.pPartitionMvGenFun R γ`.
+* `TauCeti.frac_pPartitionConeMvGenFun`: the value of the generating function of the cone of `w` is
+  `N_w / D_w`.
+* `TauCeti.frac_pPartitionMvGenFun`: for an injective labelling, `TauCeti.pPartitionRatFun R γ` is
+  the value of the power series `TauCeti.pPartitionMvGenFun R γ`.
 * `TauCeti.pPartitionRatFun_congr_label`: it depends on `γ` only through the covering pairs that `γ`
   labels decreasingly.
 * `TauCeti.invVars_pPartitionConeNum_div_pPartitionConeDenom`: reciprocity for one cone.
@@ -75,6 +77,15 @@ variable {P L : Type*} {n : ℕ}
 section Cone
 
 variable (R : Type*) [CommRing R] [IsDomain R]
+
+/-- The value of the generating function of a cone is the rational function `N_w / D_w`. -/
+@[simp]
+theorem frac_pPartitionConeMvGenFun [LinearOrder L] {γ : P → L} {w : Fin n ≃ P}
+    (h : MvPowerSeries.IsRational (pPartitionConeMvGenFun R γ w)) :
+    h.frac = algebraMap (MvPolynomial P R) _ (pPartitionConeNum R γ w) /
+      algebraMap (MvPolynomial P R) _ (pPartitionConeDenom R w) := by
+  rw [h.frac_eq_div_iff (pPartitionConeDenom_ne_zero R w), mul_comm,
+    pPartitionConeMvGenFun_mul_pPartitionConeDenom]
 
 /-- Inverting the variables inverts the monomials `s_i`. -/
 @[simp]
@@ -137,7 +148,7 @@ open Classical in
 /-- The **generating function of the P-partitions as a rational function**: the sum `∑_w N_w / D_w`
 over the linear extensions `w` of a finite poset `P` labelled by `γ`, in the field of rational
 functions in variables indexed by `P`. For an injective labelling it is the value of the power
-series `TauCeti.pPartitionMvGenFun R γ` (`TauCeti.pPartitionRatFun_eq_div_iff`). -/
+series `TauCeti.pPartitionMvGenFun R γ` (`TauCeti.frac_pPartitionMvGenFun`). -/
 noncomputable def pPartitionRatFun [LT L] [DecidableLT L] (γ : P → L) :
     FractionRing (MvPolynomial P R) :=
   ∑ w : LinExt P (Fintype.card P),
@@ -165,40 +176,17 @@ theorem pPartitionRatFun_complLabel :
   simp only [pPartitionRatFun_def, pPartitionConeNum_def,
     descentSet_complLabel_comp_eq_toDual_comp, Function.comp_assoc]
 
-/-- **The generating function of the P-partitions is rational**, for an injective labelling: there
-are polynomials `A` and `B` with `F_(P,γ) B = A` as power series and `B` of constant coefficient
-`1`, and `pPartitionRatFun R γ` is the quotient `A / B`. -/
-theorem exists_pPartitionRatFun_eq_div (hγ : Injective γ) :
-    ∃ A B : MvPolynomial P R, MvPolynomial.constantCoeff B = 1 ∧
-      pPartitionMvGenFun R γ * (B : MvPowerSeries P R) = A ∧
-      pPartitionRatFun R γ = algebraMap _ _ A / algebraMap _ _ B := by
+/-- **`pPartitionRatFun R γ` is the value of the generating function of the P-partitions** as a
+rational function, for an injective labelling. -/
+@[simp]
+theorem frac_pPartitionMvGenFun (hγ : Injective γ)
+    (h : MvPowerSeries.IsRational (pPartitionMvGenFun R γ)) : h.frac = pPartitionRatFun R γ := by
   classical
-  refine ⟨∑ w : LinExt P (Fintype.card P), pPartitionConeNum R γ w.val *
-      ∏ w' ∈ univ.erase w, pPartitionConeDenom R w'.val,
-    ∏ w : LinExt P (Fintype.card P), pPartitionConeDenom R w.val, by simp [map_prod], ?_, ?_⟩
-  · simpa only [← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum, map_mul, map_prod] using
-      pPartitionMvGenFun_mul_prod_pPartitionConeDenom R hγ rfl
-  · have hD (w : LinExt P (Fintype.card P)) :=
-      (map_ne_zero_iff _ (IsFractionRing.injective (MvPolynomial P R)
-        (FractionRing (MvPolynomial P R)))).mpr (pPartitionConeDenom_ne_zero R w.val)
-    simp only [map_sum, map_mul, map_prod]
-    rw [eq_div_iff (prod_ne_zero_iff.mpr fun w _ => hD w), pPartitionRatFun_def, sum_mul]
-    refine sum_congr rfl fun w _ => ?_
-    -- split the factor `D_w` off the common denominator and cancel it
-    rw [← mul_prod_erase univ (fun w' : LinExt P (Fintype.card P) =>
-      algebraMap _ (FractionRing (MvPolynomial P R)) (pPartitionConeDenom R w'.val)) (mem_univ w)]
-    field_simp [hD w]
-
-/-- **`pPartitionRatFun R γ` is the value of the generating function of the P-partitions**, for an
-injective labelling: for polynomials `A` and `B ≠ 0`, it is the quotient `A / B` if and only if
-`F_(P,γ) B = A` as power series. -/
-theorem pPartitionRatFun_eq_div_iff (hγ : Injective γ) {A B : MvPolynomial P R} (hB : B ≠ 0) :
-    pPartitionRatFun R γ = algebraMap _ _ A / algebraMap _ _ B ↔
-      pPartitionMvGenFun R γ * (B : MvPowerSeries P R) = A := by
-  obtain ⟨N, D, hD, hF, h⟩ := exists_pPartitionRatFun_eq_div R hγ
-  have hD0 : D ≠ 0 := fun h => by simp [h] at hD
-  rw [h]
-  exact eq_comm.trans (MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div _ hF hD0 hB).symm
+  have hF := pPartitionMvGenFun_eq_sum_pPartitionConeMvGenFun R hγ rfl
+  have hw (w : LinExt P (Fintype.card P)) := isRational_pPartitionConeMvGenFun R γ w.val
+  rw [pPartitionRatFun_def, (h.frac_inj (.sum fun w _ => hw w)).2 hF,
+    MvPowerSeries.IsRational.frac_sum fun w _ => hw w, sum_attach univ fun w => (hw w).frac]
+  simp only [frac_pPartitionConeMvGenFun]
 
 /-- **The rational function depends on the labelling only through its descents along covering
 pairs**: if two injective labellings label the same covering pairs `s ⋖ t` decreasingly, then they
@@ -208,9 +196,9 @@ theorem pPartitionRatFun_congr_label {L' : Type*} [LinearOrder L'] {γ' : P → 
     pPartitionRatFun R γ = pPartitionRatFun R γ' := by
   classical
   let _ : LocallyFiniteOrder P := Fintype.toLocallyFiniteOrder
-  obtain ⟨A, B, hB, hF, hR⟩ := exists_pPartitionRatFun_eq_div R hγ'
-  have hB0 : B ≠ 0 := fun h => by simp [h] at hB
-  rw [hR, pPartitionRatFun_eq_div_iff R hγ hB0, pPartitionMvGenFun_congr_label R h, hF]
+  rw [← frac_pPartitionMvGenFun R hγ (isRational_pPartitionMvGenFun R γ),
+    ← frac_pPartitionMvGenFun R hγ' (isRational_pPartitionMvGenFun R γ'),
+    MvPowerSeries.IsRational.frac_inj, pPartitionMvGenFun_congr_label R h]
 
 /-- **Stanley's reciprocity theorem for P-partitions** [Stanley, Theorem 3.15.10]: for an injective
 labelling `γ` of a poset with `p` elements, `F_(P,γ)(1/x) = (-1)^p x_P F_(P,γ')(x)`, where `γ'` is

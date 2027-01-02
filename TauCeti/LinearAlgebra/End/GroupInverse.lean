@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # The group inverse of a linear map whose range and kernel are complementary
@@ -55,6 +56,8 @@ in `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`.
   of `f`; in particular `f^# = 0` exactly when `f = 0` (`LinearMap.groupInverse_eq_zero_iff`).
 * `LinearMap.projection_comp_of_comp_eq`, `LinearMap.groupInverse_comp_of_comp_eq`: a linear map
   intertwining two such endomorphisms intertwines their kernel projections and group inverses.
+* `LinearMap.isCompl_range_ker_of_comp_eq`: a linear equivalence intertwining `f` with `f'`
+  carries the splitting `range f ⊕ ker f` to that of `f'`.
 
 ## References
 
@@ -238,6 +241,18 @@ theorem groupInverse_comp_of_comp_eq {f' : N →ₗ[R] N} (h' : IsCompl (range f
     exact mem_range_self f' _
   · rw [← comp_apply f', hT, comp_apply, apply_groupInverse_apply, map_sub, ← comp_apply T,
       ← projection_comp_of_comp_eq h h' hT, comp_apply]
+
+omit h in
+/-- **Transporting the splitting.** If a linear equivalence `e : M ≃ N` carries `f` to `f'`, that
+is `f' ∘ e = e ∘ f`, and the range and the kernel of `f` are complementary, then so are those of
+`f'`. Then `LinearMap.groupInverse_comp_of_comp_eq` and `LinearMap.projection_comp_of_comp_eq`
+transport the group inverse and the kernel projection along `e`. -/
+theorem isCompl_range_ker_of_comp_eq (h : IsCompl (range f) (ker f)) {f' : N →ₗ[R] N}
+    (e : M ≃ₗ[R] N) (he : f' ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ f) :
+    IsCompl (range f') (ker f') := by
+  rw [← LinearEquiv.map_range_of_intertwine e e f f' (LinearMap.congr_fun he),
+    ← LinearEquiv.map_ker_of_intertwine e e f f' (LinearMap.congr_fun he)]
+  exact Submodule.isCompl_map e h
 
 /-! ### Recognizing the group inverse -/
 

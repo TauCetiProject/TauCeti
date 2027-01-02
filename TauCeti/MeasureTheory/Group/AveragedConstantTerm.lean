@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 
 /-!
 # Averaged constant terms and orbital integrals
@@ -37,8 +39,12 @@ implies `F = 0`.
   in Iwasawa coordinates.
 * `MeasureTheory.Measure.integral_orbitalMeasure_eq_smul_averagedConstantTerm`: the orbital integral
   as a multiple of the averaged constant term.
+* `MeasureTheory.Measure.integrable_comp_mul_mul_of_isProperMap`: convergence of the integrals
+  `∫_N f(x n y) dn` for a continuous function `f` that is compactly supported modulo `Z`.
 * `MeasureTheory.Measure.IsStronglyCuspidal.averagedConstantTerm_eq_zero`: the averaged constant
   term of a strongly cuspidal function is zero.
+* `MeasureTheory.Measure.IsStronglyCuspidal.integral_quotient_eq_zero`: a strongly cuspidal function
+  is orthogonal, modulo a normal subgroup, to the left `N`-invariant functions.
 
 ## References
 
@@ -202,6 +208,21 @@ theorem isStronglyCuspidal_iff :
     lam.IsStronglyCuspidal f ↔ ∀ x y : G, ∫ n : N, f (x * n * y) ∂lam = 0 :=
   Iff.rfl
 
+omit [NormedSpace ℝ E] in
+/-- **Convergence of the integrals over `N`.** Let `Z` be a normal subgroup of `G`, for instance the
+centre, such that `N` maps properly to `G ⧸ Z`. If a continuous function `f` on `G` is supported
+over a compact subset of `G ⧸ Z`, then `n ↦ f(x n y)` is integrable on `N` for all `x, y ∈ G`. -/
+theorem integrable_comp_mul_mul_of_isProperMap [TopologicalSpace G] [IsTopologicalGroup G]
+    [BorelSpace G] [IsFiniteMeasureOnCompacts lam] {Z : Subgroup G} [Z.Normal]
+    (hN : IsProperMap fun n : N ↦ ((n : G) : G ⧸ Z)) (hf : Continuous f) {S : Set (G ⧸ Z)}
+    (hS : IsCompact S) (hfS : ∀ g ∈ support f, (g : G ⧸ Z) ∈ S) (x y : G) :
+    Integrable (fun n : N ↦ f (x * n * y)) lam := by
+  refine (hf.comp (by fun_prop : Continuous fun n : N ↦ x * n * y)).integrable_of_hasCompactSupport
+    (.of_support_subset_isCompact (hN.isCompact_preimage
+      (((Homeomorph.mulLeft (x : G ⧸ Z)).trans (.mulRight (y : G ⧸ Z))).isCompact_preimage.2 hS))
+      fun n hn ↦ ?_)
+  simpa using hfS _ hn
+
 namespace IsStronglyCuspidal
 
 theorem integral_eq_zero (hf : lam.IsStronglyCuspidal f) (x y : G) :
@@ -237,6 +258,44 @@ theorem averagedConstantTerm_eq_zero (hf : lam.IsStronglyCuspidal f) (κ : Measu
     lam.averagedConstantTerm κ f = 0 := by
   ext a
   simp [averagedConstantTerm_def, ← mul_assoc, hf.integral_eq_zero]
+
+/-- **Orthogonality modulo a normal subgroup.** Let `Z` be a closed normal subgroup of `G`, for
+instance the centre, such that `N` maps properly to `G ⧸ Z`. Let `f` be strongly cuspidal along `N`
+and `φ` left invariant under `N`, and suppose that `f φ` is the pullback of a function `F` on
+`G ⧸ Z`. Then `∫_{G ⧸ Z} F = 0`. Neither `f` nor `φ` need be invariant under `Z`. -/
+theorem integral_quotient_eq_zero [TopologicalSpace G] [IsTopologicalGroup G]
+    [LocallyCompactSpace G] [SecondCountableTopology G] [BorelSpace G] {Z : Subgroup G} [Z.Normal]
+    [IsClosed (Z : Set G)] [MeasurableSpace (G ⧸ Z)] [BorelSpace (G ⧸ Z)] [lam.IsHaarMeasure]
+    {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] {f : G → 𝕜} (hf : lam.IsStronglyCuspidal f)
+    (hN : IsProperMap fun n : N ↦ ((n : G) : G ⧸ Z)) (μ : Measure (G ⧸ Z)) [μ.IsHaarMeasure]
+    {φ : G → E} (hφ : ∀ (n : N) (g : G), φ (n * g) = φ g) {F : G ⧸ Z → E}
+    (hF : ∀ g : G, F g = f g • φ g) : ∫ x, F x ∂μ = 0 := by
+  by_cases hE : CompleteSpace E; swap
+  · exact integral_of_not_completeSpace hE
+  -- The image of `N` in `G ⧸ Z` is a closed subgroup, and the image of `dn` is its Haar measure.
+  let q : N →* N.map (QuotientGroup.mk' Z) := (QuotientGroup.mk' Z).subgroupMap N
+  have hq : IsProperMap q := isProperMap_of_comp_of_inj
+    ((QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _) continuous_subtypeVal hN
+    Subtype.val_injective
+  have hcl : IsClosed (N.map (QuotientGroup.mk' Z) : Set (G ⧸ Z)) := by
+    convert hN.isClosedMap.isClosed_range
+    ext x
+    simp
+  have : LocallyCompactSpace (N.map (QuotientGroup.mk' Z)) := hcl.locallyCompactSpace
+  have : (lam.map q).IsHaarMeasure :=
+    isHaarMeasure_map lam q hq.continuous ((QuotientGroup.mk' Z).subgroupMap_surjective N)
+      (isProperMap_iff_tendsto_cocompact.1 hq).2
+  have := Subgroup.hasOrbitCutoff_of_isClosed (G := G ⧸ Z) (lam.map q).inv
+  refine integral_eq_zero_of_forall_integral_smul_eq_zero (ν := lam.map q) fun x ↦ ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  by_cases hi : AEStronglyMeasurable (fun h : N.map (QuotientGroup.mk' Z) ↦ F (h • (g : G ⧸ Z)))
+    (lam.map q); swap
+  · exact integral_non_aestronglyMeasurable hi
+  have h (n : N) : F (q n • (g : G ⧸ Z)) = f (1 * n * g) • φ g := by
+    rw [← hφ n g, one_mul, ← hF]
+    simp [q, Subgroup.smul_def]
+  rw [integral_map hq.continuous.aemeasurable hi]
+  simp_rw [h, integral_smul_const, hf.integral_eq_zero, zero_smul]
 
 end IsStronglyCuspidal
 

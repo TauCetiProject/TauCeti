@@ -9,12 +9,11 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.RamificationInertia.TamelyRamifiedAlong
 import Mathlib.RingTheory.Etale.Locus
-import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.AlgebraicGeometry.FiniteEtale.BranchPurity
 import TauCeti.AlgebraicGeometry.FiniteEtale.Purity
 import TauCeti.RingTheory.Etale.Locus
-import TauCeti.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.Flat.TorsionFree.Unramified
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Integral
@@ -93,28 +92,6 @@ private theorem under_under_eq_under_under
     (q.under S).under R = (q.under (Localization.AtPrime p)).under R := by
   simp only [Ideal.under_under]
 
-/-- If `a` is a nonzerodivisor on a finite `R`-algebra `S` with `S[1/a]` formally étale over `R`,
-then `S_p` is torsion free over `R_p`: it embeds in `S_p[1/a]`, which is étale, hence flat, over
-`R_p`. -/
-private theorem isTorsionFree_localization [IsNoetherianRing R] [Module.Finite R S]
-    [Algebra.FormallyEtale R (Localization.Away (algebraMap R S a))]
-    (haS : algebraMap R S a ∈ nonZeroDivisors S) :
-    Module.IsTorsionFree (Localization.AtPrime p)
-      (Localization (Algebra.algebraMapSubmonoid S p.primeCompl)) := by
-  let Rp := Localization.AtPrime p
-  let Sp := Localization (Algebra.algebraMapSubmonoid S p.primeCompl)
-  let f := algebraMap S Sp (algebraMap R S a)
-  have : Algebra.FinitePresentation Rp Sp :=
-    Algebra.FinitePresentation.of_finiteType.mp inferInstance
-  have : Algebra.Etale Rp (Localization.Away f) :=
-    Algebra.basicOpen_subset_etaleLocus_iff_etale.mp fun q hq ↦ Algebra.mem_etaleLocus_iff.mpr <|
-      (Algebra.isEtaleAt_localization_iff (S := S) p.primeCompl q.asIdeal).mpr
-        (Algebra.isEtaleAt_of_formallyEtale_away_of_notMem _
-          (mt Ideal.mem_comap.mp ((PrimeSpectrum.mem_basicOpen _ _).mp hq)))
-  have hf : f ∈ nonZeroDivisors Sp :=
-    IsLocalization.nonZeroDivisors_le_comap (Algebra.algebraMapSubmonoid S p.primeCompl) Sp haS
-  exact .of_flat_localization (Submonoid.powers_le.mpr hf)
-
 /-- If `S` is integral over `R` and its local rings at the primes containing `a` are normal
 domains, then so are the local rings of `S_p` at its maximal ideals, for a prime `p` containing
 `a`: these lie over the closed point of `Spec R_p`, so they come from primes of `S` containing
@@ -143,9 +120,9 @@ private theorem isDomain_and_isIntegrallyClosed_localization [Algebra.IsIntegral
 over `R_p` at every prime of height one. If `a` is invertible there, `S` is étale there.
 Otherwise the primes below in `S` and in `R` have height one, by going down along `R_p → S_p`, so
 they are minimal over `a`, and `S` is unramified there by hypothesis. -/
-private theorem isUnramifiedAt_localization [IsNoetherianRing R] [Module.Finite R S]
+private theorem isUnramifiedAt_localization [Module.Finite R S]
     [IsRegularLocalRing (Localization.AtPrime p)]
-    [Algebra.FormallyEtale R (Localization.Away (algebraMap R S a))]
+    [Algebra.Etale R (Localization.Away (algebraMap R S a))]
     (ha : a ∈ nonZeroDivisors R) (haS : algebraMap R S a ∈ nonZeroDivisors S)
     (h : IsUnramifiedAlong R S a)
     (q : Ideal (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))) [q.IsPrime]
@@ -155,7 +132,9 @@ private theorem isUnramifiedAt_localization [IsNoetherianRing R] [Module.Finite 
   swap
   · have := Algebra.isEtaleAt_of_formallyEtale_away_of_notMem (R := R) _ haq
     infer_instance
-  have := isTorsionFree_localization p haS
+  have := Module.IsTorsionFree.of_flat_of_formallyUnramified (R := R)
+    (IsLocalization.injective (Localization.Away (algebraMap R S a)) (Submonoid.powers_le.mpr haS))
+    (Localization.AtPrime p) (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
   have hQ : (q.under S).height = 1 :=
     (IsLocalization.height_under (Algebra.algebraMapSubmonoid S p.primeCompl) q).trans hq
   have hP : ((q.under S).under R).height = 1 := by
@@ -185,6 +164,9 @@ private theorem etale_localization (h : IsUnramifiedAlong R S a) (p : Ideal R) [
       (Localization (Algebra.algebraMapSubmonoid S p.primeCompl)) := by
   have : IsRegularLocalRing (Localization.AtPrime p) :=
     TauCeti.IsRegularLocalRing.localization_of_isRegularRing_quotient ha p hap
+  have : Algebra.FinitePresentation R S :=
+    Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  have : Algebra.Etale R (Localization.Away (algebraMap R S a)) := {}
   -- `R_p` has positive dimension, since `p` contains the nonzerodivisor `a`.
   have hdim : 1 ≤ ringKrullDim (Localization.AtPrime p) := by
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height p]
@@ -193,7 +175,9 @@ private theorem etale_localization (h : IsUnramifiedAlong R S a) (p : Ideal R) [
         (Ideal.height_mono ((Ideal.span_singleton_le_iff_mem _).mpr hap))
   have hRp : ¬IsField (Localization.AtPrime p) :=
     fun h ↦ by norm_num [ringKrullDim_eq_zero_of_isField h] at hdim
-  have := isTorsionFree_localization p haS
+  have := Module.IsTorsionFree.of_flat_of_formallyUnramified (R := R)
+    (IsLocalization.injective (Localization.Away (algebraMap R S a)) (Submonoid.powers_le.mpr haS))
+    (Localization.AtPrime p) (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
   -- Purity holds for the regular local rings of `R_p` of dimension at least two.
   have hpurity (𝔮 : Ideal (Localization.AtPrime p)) [𝔮.IsPrime] (h𝔮 : 2 ≤ 𝔮.height) :
       IsLocalRing.PurityHolds (Localization.AtPrime 𝔮) :=
@@ -231,7 +215,8 @@ theorem etale_of_isUnramifiedAlong (h : IsUnramifiedAlong R S a) : Algebra.Etale
       IsLocalization.under_map_of_isPrime_disjoint _ _ ‹_› hd⟩
   have : Algebra.IsEtaleAt (Localization.AtPrime p) q :=
     Algebra.FormallyEtale.comp _ Sp (Localization.AtPrime q)
-  exact (Algebra.isEtaleAt_localization_iff p.primeCompl q).mp this
+  exact (Algebra.isEtaleAt_localization_iff R
+    (Algebra.algebraMapSubmonoid S p.primeCompl) q).mp this
 
 /-- **Étaleness across a regular divisor.** Let `R` be a Noetherian ring and `a` a nonzerodivisor
 of `R` with `R ⧸ (a)` regular. Let `S` be a finite `R`-algebra on which `a` is a nonzerodivisor,

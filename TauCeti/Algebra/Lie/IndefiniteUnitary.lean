@@ -17,6 +17,7 @@ import TauCeti.Algebra.Lie.GeneralLinear.Killing
 import TauCeti.Algebra.Lie.Killing.Subalgebra
 import TauCeti.LinearAlgebra.Trace.Complex
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # The indefinite unitary Lie algebras `𝔲(p, q)` and `𝔰𝔲(p, q)`
@@ -62,6 +63,8 @@ is nondegenerate, and `𝔰𝔲(p, q)` is semisimple.
 
 ## Main results
 
+* `TauCeti.exists_eq_add_smul_one_of_mem_indefiniteUnitaryLieAlgebra`: `𝔲(p, q)` is the sum of
+  `𝔰𝔲(p, q)` and the purely imaginary scalar matrices.
 * `TauCeti.apply_eq_zero_of_mem_indefiniteUnitaryLieAlgebra_of_isHermitian`: a Hermitian element of
   `𝔲(p, q)` vanishes on the two diagonal blocks.
 * `TauCeti.killingForm_indefiniteUnitaryLieAlgebra_apply`: the Killing form of `𝔲(p, q)`.
@@ -179,6 +182,34 @@ theorem conjTranspose_mem_specialIndefiniteUnitaryLieAlgebra {X : Matrix (p ⊕ 
     (hX : X ∈ specialIndefiniteUnitaryLieAlgebra p q) :
     Xᴴ ∈ specialIndefiniteUnitaryLieAlgebra p q :=
   ⟨conjTranspose_mem_indefiniteUnitaryLieAlgebra hX.1, by rw [trace_conjTranspose, hX.2, star_zero]⟩
+
+/-- Every element of `𝔲(p, q)` is an element of `𝔰𝔲(p, q)` plus a purely imaginary scalar
+multiple of the identity. -/
+theorem exists_eq_add_smul_one_of_mem_indefiniteUnitaryLieAlgebra
+    {L : Matrix (p ⊕ q) (p ⊕ q) ℂ} (hL : L ∈ indefiniteUnitaryLieAlgebra p q) :
+    ∃ (X : specialIndefiniteUnitaryLieAlgebra p q) (c : ℂ), star c = -c ∧
+      L = (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) + c • (1 : Matrix (p ⊕ q) (p ⊕ q) ℂ) := by
+  rcases isEmpty_or_nonempty (p ⊕ q) with hn | hn
+  · exact ⟨0, 0, by simp, Subsingleton.elim _ _⟩
+  have hcard : (Fintype.card (p ⊕ q) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  let c : ℂ := (Fintype.card (p ⊕ q) : ℂ)⁻¹ * L.trace
+  let S : Matrix (p ⊕ q) (p ⊕ q) ℂ := c • 1
+  have htr : star L.trace = -L.trace := by
+    have h := mem_indefiniteUnitaryLieAlgebra_iff'.mp hL
+    have := congrArg Matrix.trace h
+    rw [trace_mul_conjTranspose_mul (indefiniteDiagonal_mul_indefiniteDiagonal (p := p) (q := q)) _,
+      trace_neg] at this
+    exact this
+  have hc : star c = -c := by
+    simp [c, htr]
+  have hS : S ∈ indefiniteUnitaryLieAlgebra p q := by
+    rw [mem_indefiniteUnitaryLieAlgebra_iff]
+    simp [S, hc]
+  have hXmem : L - S ∈ specialIndefiniteUnitaryLieAlgebra p q := by
+    refine mem_specialIndefiniteUnitaryLieAlgebra_iff.mpr ⟨sub_mem hL hS, ?_⟩
+    simp only [S, c, trace_sub, trace_smul, trace_one, smul_eq_mul]
+    rw [mul_right_comm, inv_mul_cancel₀ hcard, one_mul, sub_self]
+  exact ⟨⟨L - S, hXmem⟩, c, hc, (sub_add_cancel L S).symm⟩
 
 /-! ### The Killing forms -/
 

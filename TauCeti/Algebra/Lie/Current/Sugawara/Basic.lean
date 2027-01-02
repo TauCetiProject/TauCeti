@@ -106,6 +106,8 @@ central characters on the Sugawara modes.
   Segal--Sugawara modes are central.
 * `TauCeti.CurrentAlgebra.limπ_sugawaraMode`, `TauCeti.CurrentAlgebra.limSmul_sugawaraMode`:
   finite-window formulas for the coordinates and smooth-module action of `Sₙ`.
+* `TauCeti.CurrentAlgebra.limSmul_sugawaraMode_zero_of_forall_smul_eq_zero`: on a vector killed by
+  the currents of positive order, `S₀` acts as a sum of products of constant currents.
 * `TauCeti.CurrentAlgebra.sugawaraMode_eq_inv_smul_sum_dualBasis`: expansion of `Sₙ` along the
   `B`-dual basis when `κ_L = d • B`.
 * `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv_sugawaraMode`,
@@ -351,6 +353,22 @@ theorem limSmul_sugawaraMode {M : ModuleCat UK}
         normalOrderedSummand Φ hΦ hΦs a 0 n m (b i) (killingDualBasis b i) • v := by
   rw [ModuleTower.limSmul_eq_smul hM _ hv (limπ_sugawaraMode b n N).symm]
   simp only [Finset.sum_smul]
+
+/-- **`S₀` on a vector killed by the currents of positive order** is the sum `∑ᵢ (b^i ⊗ 1)(bᵢ ⊗ 1)`
+of products of constant currents, for a basis `b` and its Killing dual basis `b^i`. This applies to
+the highest weight vectors of all smooth modules, such as the generators of Verma modules. -/
+theorem limSmul_sugawaraMode_zero_of_forall_smul_eq_zero {M : ModuleCat UK}
+    (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) M)
+    {ι : Type*} [DecidableEq ι] [Fintype ι] (b : Module.Basis ι K L) {v : M}
+    (hv : ∀ c ∈ orderLeftIdeal Φ hΦ hΦs a 1, c • v = 0) :
+    ModuleTower.limSmul hM (sugawaraMode Φ hΦ hΦs a 0) v =
+      ∑ i, envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a (1 ⊗ₜ killingDualBasis b i) •
+        envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a (1 ⊗ₜ b i) • v := by
+  rw [limSmul_sugawaraMode hM b 0 (N := 1) hv]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [show Finset.Ico (min ((0 : ℤ) + 1 - (1 : ℕ)) 0) (1 : ℕ) = {0} by decide,
+    Finset.sum_singleton, normalOrderedSummand_of_le le_rfl, sub_zero, HahnSeries.single_zero_one,
+    mul_smul]
 
 /-- **Expansion of the Segal--Sugawara modes along a rescaled bilinear form.** If `κ_L = d • B` for
 a nondegenerate form `B` and `d ≠ 0`, then `Sₙ = d⁻¹ • ∑ᵢ :bᵢ b^i:_n`, where `b^i` is the basis

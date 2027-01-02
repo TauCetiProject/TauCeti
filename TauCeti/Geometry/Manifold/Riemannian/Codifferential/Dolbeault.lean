@@ -95,7 +95,9 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 * `delBarCodifferential_eq_sum_typeProjection`, `delCodifferential_eq_sum_typeProjection`:
   `∂bar*β = ∑ (d*(β^{p,q+1}))^{p,q}` and `∂*β = ∑ (d*(β^{p+1,q}))^{p,q}`, for `J` skew-adjoint.
 * `typeProjection_delBarCodifferential`, `typeProjection_delCodifferential`: `∂bar*` and `∂*`
-  intertwine the type projections.
+  intertwine the type projections; in particular `∂bar*` kills the forms of type `(p, 0)`
+  (`delBarCodifferential_typeProjection_zero_right_eq_zero`) and `∂*` those of type `(0, q)`
+  (`delCodifferential_typeProjection_zero_left_eq_zero`).
 * `delBarCodifferential_delBarCodifferential_of_nijenhuis_eq_zero`,
   `delCodifferential_delCodifferential_of_nijenhuis_eq_zero`: `∂bar* ∂bar* = 0` and `∂* ∂* = 0`
   on a complex manifold.
@@ -509,6 +511,19 @@ theorem typeProjection_delBarCodifferential (o : Manifold.Orientation I M (Fin (
   · rw [J.typeProjection_eq_zero hpq, J.typeProjection_eq_zero (by omega)]
     simp
 
+/-- `∂bar*` kills the component of type `(p, 0)` of a form, as it lowers the antiholomorphic
+degree: the counterpart of
+`TauCeti.SmoothAlmostComplexStructure.typeProjection_zero_right_delBar_eq_zero`. -/
+@[simp]
+theorem delBarCodifferential_typeProjection_zero_right_eq_zero
+    (o : Manifold.Orientation I M (Fin (2 * n))) (hkl : k + 1 + l = 2 * n)
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (p : ℕ)
+    (β : SmoothForm I M ℂ (k + 1)) :
+    J.delBarCodifferential o hkl (J.typeProjection p 0 β) = 0 := by
+  rw [← J.sum_typeProjection (J.delBarCodifferential o hkl (J.typeProjection p 0 β))]
+  refine Finset.sum_eq_zero fun pq _ ↦ ?_
+  simp [J.typeProjection_delBarCodifferential o hkl hJ]
+
 /-- **`∂*` intertwines the type projections**: the type-`(p,q)` component of `∂*β` is `∂*` of the
 type-`(p + 1, q)` component of `β`, in real dimension `2 n` and for a smooth almost complex
 structure `J` that is skew-adjoint for the metric at every point. -/
@@ -525,6 +540,18 @@ theorem typeProjection_delCodifferential (o : Manifold.Orientation I M (Fin (2 *
     J.typeProjection_delBarCodifferential o hkl hJ,
     ← J.mapCoeff_typeProjection_of_map_smul_conj hconj, ← mapCoeff_conj_delCodifferential,
     mapCoeff_conj_mapCoeff_conj]
+
+/-- `∂*` kills the component of type `(0, q)` of a form, as it lowers the holomorphic degree: the
+counterpart of `TauCeti.SmoothAlmostComplexStructure.typeProjection_zero_left_del_eq_zero`. -/
+@[simp]
+theorem delCodifferential_typeProjection_zero_left_eq_zero
+    (o : Manifold.Orientation I M (Fin (2 * n))) (hkl : k + 1 + l = 2 * n)
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (q : ℕ)
+    (β : SmoothForm I M ℂ (k + 1)) :
+    J.delCodifferential o hkl (J.typeProjection 0 q β) = 0 := by
+  rw [← J.sum_typeProjection (J.delCodifferential o hkl (J.typeProjection 0 q β))]
+  refine Finset.sum_eq_zero fun pq _ ↦ ?_
+  simp [J.typeProjection_delCodifferential o hkl hJ]
 
 /-! ### Harmonic forms of each type -/
 

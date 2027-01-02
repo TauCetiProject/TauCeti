@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of bialgebras
@@ -37,6 +38,8 @@ Galois extension be recognised over an algebraic closure.
   original algebra.
 * `AlgHom.counitAlgHom_comp_baseChange_iff`: test preservation of the counit on the original
   algebra.
+* `BialgHom.ext_one_tmul`: a bialgebra morphism out of a scalar extension is determined by its
+  restriction to the original bialgebra.
 * `BialgHom.coe_tensorProduct_map_id`: the scalar extension of a bialgebra morphism is
   that of the underlying linear map.
 * `BialgEquiv.baseChange`: the base change `A ⊗[R] H ≃ₐc[A] A ⊗[R] G` of a bialgebra equivalence
@@ -126,6 +129,12 @@ theorem _root_.AlgHom.counitAlgHom_comp_baseChange_iff (F : T ⊗[R] H →ₐ[T]
         (Algebra.ofId R T).comp (Bialgebra.counitAlgHom R H) := by
   rw [← (AlgHom.liftEquiv R T H T).symm.injective.eq_iff, AlgHom.ext_iff, AlgHom.ext_iff]
   simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Two morphisms of bialgebras out of a scalar extension `T ⊗[R] H` are equal if they agree on the
+elements `1 ⊗ h`. -/
+theorem _root_.BialgHom.ext_one_tmul {B : Type*} [Semiring B] [_root_.Bialgebra T B]
+    {f f' : T ⊗[R] H →ₐc[T] B} (h : ∀ x : H, f (1 ⊗ₜ x) = f' (1 ⊗ₜ x)) : f = f' :=
+  BialgHom.coe_toAlgHom_injective <| AlgHom.toLinearMap_injective <| LinearMap.ext_one_tmul h
 
 end ScalarExtension
 
@@ -267,62 +276,41 @@ variable [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring K]
 variable [Algebra k K] [Algebra L K] [IsScalarTower k L K]
 variable [Semiring H] [_root_.Bialgebra k H]
 
-private theorem baseChangeTowerAlgEquiv_counit_comp :
-    (Bialgebra.counitAlgHom K (K ⊗[k] H)).comp
-        (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k L H K).toAlgHom =
-      Bialgebra.counitAlgHom K (K ⊗[L] (L ⊗[k] H)) := by
-  apply Algebra.TensorProduct.ext'
-  intro s z
-  induction z using _root_.TensorProduct.inductionOn with
-  | add x y hx hy =>
-      simpa only [_root_.TensorProduct.tmul_add, map_add] using congrArg₂ (· + ·) hx hy
-  | tmul l h =>
-      simp [Algebra.smul_def, IsScalarTower.algebraMap_apply k L K, mul_comm, mul_assoc]
-
-private theorem baseChangeTowerAlgEquiv_map_comp_comul :
-    (Algebra.TensorProduct.map
-        (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k L H K).toAlgHom
-        (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k L H K).toAlgHom).comp
-      (Bialgebra.comulAlgHom K (K ⊗[L] (L ⊗[k] H))) =
-    (Bialgebra.comulAlgHom K (K ⊗[k] H)).comp
-      (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k L H K).toAlgHom := by
-  apply Algebra.TensorProduct.ext'
-  intro s z
-  induction z using _root_.TensorProduct.inductionOn with
-  | add x y hx hy =>
-      simpa only [_root_.TensorProduct.tmul_add, map_add] using congrArg₂ (· + ·) hx hy
-  | tmul l h =>
-      simp only [AlgHom.coe_comp, Function.comp_apply, Bialgebra.comulAlgHom_apply,
-        AlgEquiv.coe_toAlgHom,
-        TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_tmul,
-        TauCeti.Coalgebra.baseChange_comul_tmul]
-      simpa only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-        AlgEquiv.coe_toAlgHom, TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_tmul,
-        ← AlgEquiv.coe_toLinearEquiv,
-        TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv] using
-        DFunLike.congr_fun
-          (TauCeti.Algebra.TensorProduct.map_baseChangeTowerAlgEquiv_comp_baseChangeTensorAlgEquiv
-            k L H H K)
-          (s ⊗ₜ[L] (l ⊗ₜ[k] Coalgebra.comul (R := k) h))
+/-- The tower comparisons of coalgebras and of algebras are the same map. -/
+private theorem _root_.TensorProduct.cancelBaseChange_apply_eq_baseChangeTowerAlgEquiv
+    (x : K ⊗[L] (L ⊗[k] H)) :
+    Coalgebra.TensorProduct.cancelBaseChange k L K K H x =
+      TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k L H K x :=
+  LinearEquiv.congr_fun ((Coalgebra.TensorProduct.cancelBaseChange_toLinearEquiv k L K K H).trans
+    (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_toLinearEquiv k L H K).symm) x
 
 /-- **Base change of bialgebras composes in stages.** For a tower `k → L → K`, extending a
 `k`-bialgebra `H` to `L` and then to `K` is extending it to `K` in one step.
 
 The underlying algebra equivalence is
-`TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv`; the content added here is that it
-respects the counit and the comultiplication. -/
+`TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv`, and the underlying coalgebra equivalence is
+`Coalgebra.TensorProduct.cancelBaseChange`. -/
 noncomputable def baseChangeTowerBialgEquiv :
     K ⊗[L] (L ⊗[k] H) ≃ₐc[K] K ⊗[k] H :=
-  BialgEquiv.ofAlgEquiv (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k L H K)
-    (baseChangeTowerAlgEquiv_counit_comp k L H K)
-    (baseChangeTowerAlgEquiv_map_comp_comul k L H K)
+  { Coalgebra.TensorProduct.cancelBaseChange k L K K H with
+    map_mul' x y := by
+      have h := _root_.TensorProduct.cancelBaseChange_apply_eq_baseChangeTowerAlgEquiv k L H K
+      exact (h _).trans ((map_mul _ x y).trans (congrArg₂ _ (h x) (h y)).symm) }
+
+-- This is not `@[simp]`: the `simp` lemmas on values are stated for the equivalence of bialgebras.
+/-- The coalgebra equivalence underlying the scalar-extension tower comparison. -/
+theorem baseChangeTowerBialgEquiv_toCoalgEquiv :
+    (baseChangeTowerBialgEquiv k L H K).toCoalgEquiv =
+      Coalgebra.TensorProduct.cancelBaseChange k L K K H :=
+  (rfl)
 
 /-- The algebra equivalence underlying the scalar-extension tower comparison. -/
 @[simp]
 theorem baseChangeTowerBialgEquiv_toAlgEquiv :
     (baseChangeTowerBialgEquiv k L H K).toAlgEquiv =
       TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k L H K :=
-  (rfl)
+  -- By definition, the map of the left-hand side is `Coalgebra.TensorProduct.cancelBaseChange`.
+  AlgEquiv.ext (_root_.TensorProduct.cancelBaseChange_apply_eq_baseChangeTowerAlgEquiv k L H K)
 
 /-- On a nested pure tensor, the tower comparison absorbs the intermediate scalar. -/
 @[simp]

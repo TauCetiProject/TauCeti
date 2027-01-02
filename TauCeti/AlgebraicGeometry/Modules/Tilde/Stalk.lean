@@ -24,6 +24,8 @@ vanishes.
 * `AlgebraicGeometry.tilde.toStalk_apply`: `M → (M~)_x` sends `m` to the germ of the section `m`.
 * `AlgebraicGeometry.tilde.isBaseChange_toStalk`: `M → (M~)_x` is a base change along
   `R → 𝒪_{Spec R, x}`.
+* `ModuleCat.flat_tilde_stalk`: the stalk of the sheaf of a flat module is flat over
+  the local ring.
 * `AlgebraicGeometry.tilde.subsingleton_stalk_iff`: `(M~)_x = 0` if and only if every element of `M`
   is killed by some `a ∉ x`.
 * `AlgebraicGeometry.tilde.subsingleton_stalk_of_primaryComponent_eq_top`: if every element of `M`
@@ -78,6 +80,19 @@ theorem isBaseChange_toStalk :
     StructureSheaf.IsLocalization.to_stalk R x
   (isLocalizedModule_iff_isBaseChange x.asIdeal.primeCompl _ (tilde.toStalk M x).hom).mp
     inferInstance
+
+/-- The stalk of the sheaf associated with a flat module is flat over the local ring. -/
+theorem _root_.ModuleCat.flat_tilde_stalk [Module.Flat R M] (x : Spec R) :
+    Module.Flat ((Spec R).presheaf.stalk x) ((tilde M).presheaf.stalk x) :=
+  -- Points of `Spec R` are definitionally points of `PrimeSpectrum.Top R`, so the stalk rings,
+  -- stalk modules and scalar actions at `x` and `p` agree by definition.
+  let p : PrimeSpectrum.Top R := x
+  letI : Algebra R ((Spec R).presheaf.stalk p) := StructureSheaf.stalkAlgebra R p
+  -- Instance search finds the `R`-action on the stalk at the prime `p`, but fails at the
+  -- scheme point `x`. Fix it here for the scalar tower and `Module.Flat.isBaseChange`.
+  letI : Module R ((tilde M).presheaf.stalk p) := inferInstance
+  haveI := isScalarTower_stalk M p
+  Module.Flat.isBaseChange R ((Spec R).presheaf.stalk p) M _ (isBaseChange_toStalk M p)
 
 /-- The stalk of `M~` at a prime `x` vanishes if and only if every element of `M` is killed by some
 `a ∉ x`. -/
