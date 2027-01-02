@@ -45,37 +45,6 @@ variable [Finite Q]
 
 local notation "C" => Module.Basis.repr (arrowIdealQuotientBasis k Q 2)
 
-/-- At a vertex with one incoming arrow, left multiplication keeps its vertex and arrow terms. -/
-theorem vertexClass_mul_of_subsingleton {i j : Q} (a : i ⟶ j)
-    [Subsingleton ((s : Q) × (s ⟶ j))] (z : algebra k Q 2) :
-    vertexClass k 2 j * z =
-      C z (vertexIndex₂ j) • vertexClass k 2 j + C z (arrowIndex₂ a) • arrowClass k 2 a := by
-  classical
-  apply (C).injective
-  ext p
-  simp only [repr_vertexClass_mul, map_add, map_smul,
-    repr_vertexClass k 2 (Nat.zero_lt_succ 1), repr_arrowClass k 2 (Nat.lt_succ_self 1),
-    vertexIndex_eq_shortPathTwoEquiv, a.arrowIndex_eq_shortPathTwoEquiv]
-  obtain ⟨p, rfl⟩ := shortPathTwoEquiv.surjective p
-  rcases p with s | ⟨s, t, e⟩
-  · rw [coe_shortPathTwoEquiv_inl]
-    by_cases h : s = j <;> simp [h]
-  · rw [coe_shortPathTwoEquiv_inr]
-    by_cases h : t = j
-    · subst t
-      have he : shortPathTwoEquiv (.inr ⟨s, j, e⟩) = shortPathTwoEquiv (.inr ⟨i, j, a⟩) :=
-        congrArg (fun b : (r : Q) × (r ⟶ j) => shortPathTwoEquiv (.inr ⟨b.1, j, b.2⟩))
-          (Subsingleton.elim ⟨s, e⟩ ⟨i, a⟩)
-      rw [ite_eq_left (Eq.refl j), he]
-      simp
-    · have hne : shortPathTwoEquiv (.inr ⟨s, t, e⟩) ≠
-          shortPathTwoEquiv (.inr ⟨i, j, a⟩) := by
-        intro he
-        exact h (congrArg (fun b : Σ r u : Q, r ⟶ u => b.2.1)
-          (Sum.inr.inj (shortPathTwoEquiv.injective he)))
-      rw [ite_eq_right h]
-      simp [Finsupp.single_eq_of_ne hne]
-
 /-- Products of two arrow classes vanish modulo the square of the arrow ideal. -/
 @[simp] theorem arrowClass_mul_arrowClass {i j s t : Q} (b : s ⟶ t) (a : i ⟶ j) :
     arrowClass k 2 b * arrowClass k 2 a = 0 := by
