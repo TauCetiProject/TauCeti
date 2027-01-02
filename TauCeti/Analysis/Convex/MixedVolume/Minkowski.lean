@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Convex.SupportFunction
 public import TauCeti.LinearAlgebra.Matrix.Determinant.MixedDiscriminant
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.SupportFunction
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Hessian
 import TauCeti.Analysis.Convex.MongeAmpere.SupportFunction
 
 /-!

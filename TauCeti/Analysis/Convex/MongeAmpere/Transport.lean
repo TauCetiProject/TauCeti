@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 public import Mathlib.Probability.HasLaw
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.GradientCluster
 import TauCeti.MeasureTheory.Measure.WithDensity
 

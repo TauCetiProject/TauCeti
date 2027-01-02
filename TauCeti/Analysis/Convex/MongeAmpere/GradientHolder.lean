@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Engulfing
 public import TauCeti.Analysis.Convex.TangentGrowth
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Convex.MongeAmpere.StrictConvexity
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

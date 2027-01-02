@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Engulfing
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.Convex.MongeAmpere.Decomposition
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.Section
 import TauCeti.Analysis.Convex.MongeAmpere.Vitali

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.MeanInequalities
@@ -43,6 +44,8 @@ such a relative separation there is no uniform improvement.
   `(s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q)` for `1 ≤ q`, `0 ≤ s` and `0 ≤ t`, in `ℝ`.
 * `Real.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow`: the bound
   `(s + t) ^ q ≤ 2 ^ (max q 1 - 1) * (s ^ q + t ^ q)`, valid for every `0 ≤ q`.
+* `Real.rpow_add_rpow_le_mul_rpow_add`: for `0 ≤ q ≤ 1` the reverse power mean inequality
+  `s ^ q + t ^ q ≤ 2 ^ (1 - q) * (s + t) ^ q`.
 * `Real.rpow_le_mul_rpow_add_rpow_of_le_add`: hence
   `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)` whenever `0 ≤ u ≤ a x + b y`, for
   nonnegative `a`, `b`, `x` and `y`.
@@ -87,6 +90,19 @@ theorem rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow {q s t : ℝ} (hs : 0
     exact rpow_add_le_mul_rpow_add_rpow hs ht h
   · rw [max_eq_right h, sub_self, rpow_zero, one_mul]
     exact rpow_add_le_add_rpow hs ht hq h
+
+/-- **The power mean inequality for an exponent at most one.** For `0 ≤ q ≤ 1`, `0 ≤ s` and `0 ≤ t`,
+`s ^ q + t ^ q ≤ 2 ^ (1 - q) * (s + t) ^ q`, with equality for `s = t`. This is the concavity of
+`t ↦ t ^ q` at the midpoint, and complements Mathlib's `Real.rpow_add_le_add_rpow`. -/
+theorem rpow_add_rpow_le_mul_rpow_add {q s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hq : 0 ≤ q)
+    (hq1 : q ≤ 1) : s ^ q + t ^ q ≤ 2 ^ (1 - q) * (s + t) ^ q := by
+  have h := (concaveOn_rpow hq hq1).2 (Set.mem_Ici.2 hs) (Set.mem_Ici.2 ht)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  simp only [smul_eq_mul] at h
+  rw [← mul_add, ← mul_add, mul_rpow (by norm_num) (add_nonneg hs ht),
+    div_rpow zero_le_one zero_le_two, one_rpow] at h
+  rw [rpow_sub two_pos, rpow_one, div_mul_eq_mul_div, mul_div_assoc]
+  linarith [h, one_div_mul_eq_div (2 ^ q : ℝ) ((s + t) ^ q)]
 
 /-- **The power mean inequality below a weighted sum.** For `1 ≤ q`, nonnegative `a`, `b`, `x`
 and `y`, and `0 ≤ u ≤ a x + b y`, `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)`. -/

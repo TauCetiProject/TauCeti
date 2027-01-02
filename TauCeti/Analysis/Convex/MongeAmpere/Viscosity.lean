@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Comparison
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Convex.Hessian
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.Normed.Operator.Determinant
 import Mathlib.Analysis.InnerProductSpace.Calculus
