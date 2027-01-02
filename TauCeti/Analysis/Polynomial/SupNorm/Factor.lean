@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Polynomial.MahlerMeasure
 public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.Data.Nat.Choose.Central
+import Mathlib.NumberTheory.MahlerMeasure
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -20,7 +21,9 @@ Over `ℤ`, every nonzero factor has coefficient sup norm at least `1`, so any d
 nonzero integer polynomial `q` has sup norm at most `2 ^ q.natDegree * q.supNorm`
 (`Polynomial.supNorm_le_two_pow_mul_supNorm_of_dvd`). The Landau–Mignotte bound
 (`Polynomial.abs_coeff_le_two_pow_mul_sqrt_sum_sq_of_dvd`) bounds each coefficient using
-the Euclidean norm of the coefficients of `q`. Together with the reverse bound in
+the Euclidean norm of the coefficients of `q`, and its form for the Euclidean norm
+(`Polynomial.sum_coeff_sq_le_centralBinom_mul_sum_coeff_sq_of_dvd`) bounds the sum of the
+squares of all coefficients of the divisor. Together with the reverse bound in
 `SupNorm.Basic`, this controls coefficient heights under factorization. Zero factors and
 empty products are included.
 
@@ -34,6 +37,9 @@ polynomials over `ℤ`, `ℚ`, or `ℝ`.
 * Xiaorun Wu, *Diophantine geometry, week 08: arithmetic heights* (2023), Lemmas 3.5–3.6.
 * Lukas Pottmeyer, *Diophantine Approximation* (2022), Lemma 3.2.10.
 * Y. Bugeaud, *Approximation by Algebraic Numbers*, Cambridge University Press (2004), Lemma A.3.
+* A. K. Lenstra, H. W. Lenstra, Jr., L. Lovász, *Factoring polynomials with rational
+  coefficients*, Math. Ann. 261 (1982), 515–534, the proof of (2.13), for the Euclidean
+  norm of a divisor.
 -/
 
 public section
@@ -136,6 +142,33 @@ theorem abs_coeff_le_two_pow_mul_sqrt_sum_sq_of_dvd {f g : ℤ[X]} (hgf : g ∣ 
   refine (g.le_supNorm i).trans ((supNorm_le_two_pow_mul_supNorm_of_dvd hgf hf).trans ?_)
   gcongr
   exact Real.le_sqrt_of_sq_le (sq_supNorm_le_sum_sq_norm_coeff f)
+
+/-- **The Landau–Mignotte bound for the Euclidean norm of a divisor.** For a divisor `g` of degree
+`d` of a nonzero integer polynomial `f`, `‖g‖² ≤ (2d choose d) ‖f‖²`, where `‖f‖² = ∑ᵢ fᵢ²`. -/
+theorem sum_coeff_sq_le_centralBinom_mul_sum_coeff_sq_of_dvd {f g : ℤ[X]} (hgf : g ∣ f)
+    (hf : f ≠ 0) :
+    ∑ i ∈ g.support, g.coeff i ^ 2 ≤
+      g.natDegree.centralBinom * ∑ i ∈ f.support, f.coeff i ^ 2 := by
+  obtain ⟨q, rfl⟩ := hgf
+  have hinj : Function.Injective (Int.castRingHom ℂ) := RingHom.injective_int _
+  have hnorm (p : ℤ[X]) : ∑ i ∈ (p.map (Int.castRingHom ℂ)).support,
+      ‖(p.map (Int.castRingHom ℂ)).coeff i‖ ^ 2 = ((∑ i ∈ p.support, p.coeff i ^ 2 : ℤ) : ℝ) := by
+    simp [support_map_of_injective _ hinj]
+  -- The cofactor `q` has Mahler measure at least `1`, so `M(g) ≤ M(g q)`.
+  have hM : (g.map (Int.castRingHom ℂ)).mahlerMeasure ≤
+      ((g * q).map (Int.castRingHom ℂ)).mahlerMeasure := by
+    rw [Polynomial.map_mul, mahlerMeasure_mul]
+    exact le_mul_of_one_le_right (mahlerMeasure_nonneg _)
+      (one_le_mahlerMeasure_of_ne_zero (right_ne_zero_of_mul hf))
+  -- Landau's inequality bounds the Mahler measure of `g q` by its Euclidean norm.
+  have hL := (Real.le_sqrt (mahlerMeasure_nonneg _) (by positivity)).1
+    (mahlerMeasure_le_sqrt_sum_sq_norm_coeff ((g * q).map (Int.castRingHom ℂ)))
+  have h := sum_sq_norm_coeff_le_centralBinom_mul_sq_mahlerMeasure (g.map (Int.castRingHom ℂ))
+  rw [hnorm, natDegree_map_eq_of_injective hinj] at h
+  rw [hnorm] at hL
+  have hsum := h.trans (mul_le_mul_of_nonneg_left
+    ((pow_le_pow_left₀ (mahlerMeasure_nonneg _) hM 2).trans hL) (Nat.cast_nonneg _))
+  exact_mod_cast hsum
 
 /- The exponential factor `2 ^ d` in Gelfond's bound cannot be replaced by `1`: the product
 `(2 X + 1) (X - 2) = 2 X ^ 2 - 3 X - 2` has sup norm `3`, while its factors both have sup norm `2`
