@@ -47,8 +47,12 @@ the products of two reflections.
 ## Main declarations
 
 * `TauCeti.reflectionMatrix`: the matrix of a reflection, with its normalizing scalar as data.
-* `TauCeti.exists_mem_orthogonalGroup_mulVec_eq_smul_single`: Householder reflections carry a
-  vector over a linearly ordered field to a multiple of a basis vector of the same length.
+* `TauCeti.reflectionMatrix_two_div_dotProduct_mul_self`,
+  `TauCeti.reflectionMatrix_two_div_dotProduct_mem_orthogonalGroup`, and
+  `TauCeti.reflectionMatrix_sub_mulVec`: the explicit Householder reflection matrix carrying a
+  vector `c` to any equal-length vector `w`, with
+  `TauCeti.exists_mem_orthogonalGroup_mulVec_eq_smul_single` specializing to a multiple of a basis
+  vector.
 * `TauCeti.reflectionPair`: the product of two reflections, as a special orthogonal matrix.
 * `TauCeti.toMatrix'_reflection`: `reflectionMatrix` is the coordinate matrix of the reflection
   of the standard quadratic form.
@@ -186,30 +190,55 @@ theorem reflectionMatrix_add_mulVec_reflectionMatrix_mulVec {K : Type*} [Field K
   module
 
 variable [Fintype n] in
+/-- Over any field, `reflectionMatrix v (2 / (v ⬝ᵥ v))` is an involution: when `v ⬝ᵥ v = 0`, the
+division-by-zero convention `2 / 0 = 0` reduces it to the identity matrix. -/
+theorem reflectionMatrix_two_div_dotProduct_mul_self {K : Type*} [Field K] (v : n → K) :
+    reflectionMatrix v (2 / (v ⬝ᵥ v)) * reflectionMatrix v (2 / (v ⬝ᵥ v)) = 1 := by
+  rcases eq_or_ne (v ⬝ᵥ v) 0 with hv | hv
+  · simp [hv, reflectionMatrix]
+  · exact reflectionMatrix_mul_self (div_mul_cancel₀ 2 hv)
+
+variable [Fintype n] in
+/-- Over any field, `reflectionMatrix v (2 / (v ⬝ᵥ v))` is orthogonal. -/
+theorem reflectionMatrix_two_div_dotProduct_mem_orthogonalGroup {K : Type*} [Field K]
+    (v : n → K) :
+    reflectionMatrix v (2 / (v ⬝ᵥ v)) ∈ Matrix.orthogonalGroup n K := by
+  rw [Matrix.mem_orthogonalGroup_iff, transpose_reflectionMatrix]
+  exact reflectionMatrix_two_div_dotProduct_mul_self v
+
+variable [Fintype n] in
+/-- **Explicit Householder reflection.** Over a linearly ordered field, if `c` and `w` have the
+same squared length `c ⬝ᵥ c = w ⬝ᵥ w`, then
+`reflectionMatrix (c - w) (2 / ((c - w) ⬝ᵥ (c - w)))` carries `c` to `w` (reducing to the
+identity when `c = w`). -/
+theorem reflectionMatrix_sub_mulVec {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {c w : n → K} (h : c ⬝ᵥ c = w ⬝ᵥ w) :
+    reflectionMatrix (c - w) (2 / ((c - w) ⬝ᵥ (c - w))) *ᵥ c = w := by
+  set d := c - w
+  rcases eq_or_ne d 0 with hd | hd
+  · simp [hd, reflectionMatrix, sub_eq_zero.1 hd]
+  -- `d ⬝ᵥ d = 2 (d ⬝ᵥ c)`, since `c` and `w` have the same squared length.
+  have hdd : d ⬝ᵥ d = 2 * (d ⬝ᵥ c) := by
+    simp only [d, sub_dotProduct, dotProduct_sub, dotProduct_comm c w]
+    linear_combination -h
+  have hd₀ : d ⬝ᵥ d ≠ 0 := fun h0 ↦ hd (dotProduct_self_eq_zero.1 h0)
+  have hdc : d ⬝ᵥ c ≠ 0 := fun h0 ↦ hd₀ (by rw [hdd, h0, mul_zero])
+  have htc : 2 / (d ⬝ᵥ d) * (d ⬝ᵥ c) = 1 := by
+    rw [hdd]
+    field_simp
+  rw [reflectionMatrix_mulVec, htc, one_smul, sub_sub_cancel]
+
+variable [Fintype n] in
 /-- **Householder reflections.** Over a linearly ordered field, if `s * s = c ⬝ᵥ c` then some
 orthogonal matrix, a reflection or the identity, carries `c` to `s` times the basis vector at
 `i₀`. -/
 theorem exists_mem_orthogonalGroup_mulVec_eq_smul_single {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {c : n → K} {s : K} (hs : s * s = c ⬝ᵥ c) (i₀ : n) :
     ∃ A ∈ Matrix.orthogonalGroup n K, A *ᵥ c = s • Pi.single i₀ 1 := by
-  -- The reflection in `d = c - s e`, which is the identity's job when `d = 0`.
-  set d := c - s • Pi.single i₀ (1 : K)
-  rcases eq_or_ne d 0 with hd | hd
-  · exact ⟨1, one_mem _, by rw [one_mulVec, ← sub_eq_zero]; exact hd⟩
-  -- `d ⬝ᵥ d = 2 (d ⬝ᵥ c)`, since `c` and `s e` have the same squared length.
-  have hdd : d ⬝ᵥ d = 2 * (d ⬝ᵥ c) := by
-    simp only [d, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul,
-      single_dotProduct, dotProduct_single, smul_eq_mul, Pi.sub_apply, Pi.smul_apply,
-      Pi.single_eq_same, dotProduct_comm c]
-    linear_combination hs
-  have hd₀ : d ⬝ᵥ d ≠ 0 := fun h ↦ hd (dotProduct_self_eq_zero.1 h)
-  have ht : 2 / (d ⬝ᵥ d) * (d ⬝ᵥ d) = 2 := div_mul_cancel₀ 2 hd₀
-  refine ⟨reflectionMatrix d (2 / (d ⬝ᵥ d)), reflectionMatrix_mem_orthogonalGroup ht, ?_⟩
-  have hdc : d ⬝ᵥ c ≠ 0 := fun h ↦ hd₀ (by rw [hdd, h, mul_zero])
-  have htc : 2 / (d ⬝ᵥ d) * (d ⬝ᵥ c) = 1 := by
-    rw [hdd]
-    field_simp
-  rw [reflectionMatrix_mulVec, htc, one_smul, sub_sub_cancel]
+  have hw : c ⬝ᵥ c = (s • Pi.single i₀ (1 : K)) ⬝ᵥ (s • Pi.single i₀ 1) := by
+    simpa [smul_dotProduct, dotProduct_smul] using hs.symm
+  exact ⟨_, reflectionMatrix_two_div_dotProduct_mem_orthogonalGroup _,
+    reflectionMatrix_sub_mulVec hw⟩
 
 /-! ### Products of two reflections -/
 
