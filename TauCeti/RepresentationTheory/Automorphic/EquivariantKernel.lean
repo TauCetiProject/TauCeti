@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.RepresentationTheory.Automorphic.Kernel
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Kernels on `H \ G` with a character
@@ -83,9 +83,6 @@ theorem equivariantKernel_def (x y : G) :
     H.equivariantKernel ω η f x y = ∫ h : H, (ω h : 𝕜) * f (x⁻¹ * h * y) ∂η :=
   (rfl)
 
-private theorem conj_coe_mul_coe (z : unitary 𝕜) : conj (z : 𝕜) * z = 1 := by
-  rw [starRingEnd_apply, Unitary.coe_star_mul_self]
-
 /-- If `η` is left invariant, then the kernel transforms under `ω` in the first variable. -/
 theorem equivariantKernel_smul_left [MeasurableMul H] [η.IsMulLeftInvariant] (h : H) (x y : G) :
     H.equivariantKernel ω η f (h • x) y = ω h * H.equivariantKernel ω η f x y := by
@@ -101,8 +98,9 @@ theorem equivariantKernel_smul_right [MeasurableMul H] [η.IsMulRightInvariant] 
   rw [equivariantKernel_def, equivariantKernel_def, ← integral_const_mul,
     ← integral_mul_right_eq_self (fun k : H ↦ conj (ω h : 𝕜) * _) h]
   refine integral_congr_ae (.of_forall fun k ↦ ?_)
+  have hω : conj (ω h : 𝕜) * ω h = 1 := by rw [starRingEnd_apply, Unitary.coe_star_mul_self]
   simp only [Subgroup.smul_def, smul_eq_mul, map_mul, Submonoid.coe_mul, coe_mul, mul_assoc]
-  linear_combination -(ω k * f (x⁻¹ * (k * (h * y)))) * conj_coe_mul_coe (ω h)
+  linear_combination -(ω k * f (x⁻¹ * (k * (h * y)))) * hω
 
 /-- If `η` is right invariant and `u` transforms under `ω`, then `y ↦ K_f (x, y) • u y` is invariant
 under `H`. -/
@@ -110,15 +108,16 @@ theorem equivariantKernel_smul_right_smul [MeasurableMul H] [η.IsMulRightInvari
     [AddCommMonoid E] [Module 𝕜 E] {u : G → E} (hu : ∀ (h : H) y, u (h • y) = (ω h : 𝕜) • u y)
     (h : H) (x y : G) :
     H.equivariantKernel ω η f x (h • y) • u (h • y) = H.equivariantKernel ω η f x y • u y := by
-  rw [equivariantKernel_smul_right, hu, smul_smul, mul_right_comm, conj_coe_mul_coe, one_mul]
+  rw [equivariantKernel_smul_right, hu, smul_smul, mul_right_comm, starRingEnd_apply,
+    Unitary.coe_star_mul_self, one_mul]
 
 /-- If `η` is left and right invariant, then the kernel is invariant under the action of `H` on both
 variables. In particular its restriction to the diagonal is invariant under `H`. -/
 theorem equivariantKernel_smul_smul [MeasurableMul H] [η.IsMulLeftInvariant]
     [η.IsMulRightInvariant] (h : H) (x y : G) :
     H.equivariantKernel ω η f (h • x) (h • y) = H.equivariantKernel ω η f x y := by
-  rw [equivariantKernel_smul_left, equivariantKernel_smul_right, ← mul_assoc, mul_comm (ω h : 𝕜),
-    conj_coe_mul_coe, one_mul]
+  rw [equivariantKernel_smul_left, equivariantKernel_smul_right, ← mul_assoc, starRingEnd_apply,
+    ← Unitary.coe_star, Unitary.coe_mul_star_self, one_mul]
 
 /-- If `η` is invariant under inversion, then the kernel of `g ↦ conj (f g⁻¹)` is the conjugate
 transpose of the kernel of `f`. -/
@@ -169,19 +168,17 @@ theorem exists_norm_equivariantKernel_le [LocallyCompactSpace G]
     [CompactSpace (orbitRel.Quotient H G)] [IsFiniteMeasureOnCompacts η] [η.IsMulLeftInvariant]
     [η.IsMulRightInvariant] (hω : Continuous ω) (hf : Continuous f) (hc : HasCompactSupport f) :
     ∃ C : ℝ, ∀ x y, ‖H.equivariantKernel ω η f x y‖ ≤ C := by
-  have hq := isOpenQuotientMap_quotientMk (Γ := H) (T := G)
-  obtain ⟨L, hL, hcov⟩ := hq.isOpenMap.exists_isCompact_subset_image isCompact_univ
-    ((subset_univ _).trans hq.surjective.range_eq.ge)
+  obtain ⟨L, hL, hcov⟩ :=
+    (TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact (G := H) (X := G)).1 ‹_›
   obtain ⟨C, hC⟩ := (hL.prod hL).exists_bound_of_continuousOn
     (continuous_equivariantKernel (η := η) hω hf hc).continuousOn
   refine ⟨C, fun x y ↦ ?_⟩
-  obtain ⟨x', hx', hx⟩ := hcov (mem_univ (Quotient.mk (orbitRel H G) x))
-  obtain ⟨y', hy', hy⟩ := hcov (mem_univ (Quotient.mk (orbitRel H G) y))
-  obtain ⟨h, rfl : h • x' = x⟩ := Quotient.exact hx.symm
-  obtain ⟨k, rfl : k • y' = y⟩ := Quotient.exact hy.symm
-  rw [equivariantKernel_smul_left, equivariantKernel_smul_right, norm_mul, norm_mul,
-    RCLike.norm_conj, CStarRing.norm_coe_unitary, CStarRing.norm_coe_unitary, one_mul, one_mul]
-  exact hC (x', y') ⟨hx', hy'⟩
+  obtain ⟨h, hx⟩ := hcov x
+  obtain ⟨k, hy⟩ := hcov y
+  have hxy := hC (h • x, k • y) ⟨hx, hy⟩
+  rwa [uncurry_apply_pair, equivariantKernel_smul_left, equivariantKernel_smul_right, norm_mul,
+    norm_mul, RCLike.norm_conj, CStarRing.norm_coe_unitary, CStarRing.norm_coe_unitary, one_mul,
+    one_mul] at hxy
 
 end Topology
 
