@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 import Mathlib.Algebra.Group.End
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Polynomial.Laurent.Scale
 
 /-!
 # The dynamic parabolic, unipotent and Levi subgroups of a cocharacter
@@ -69,11 +70,12 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * `TauCeti.Cocharacter.unipotent_sup_levi`, `TauCeti.Cocharacter.unipotent_inf_levi`,
   `TauCeti.Cocharacter.conj_mem_unipotent` and
   `TauCeti.Cocharacter.eq_of_unipotent_mul_levi_eq`: the Levi decomposition.
-* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent`: `P(l)(A)` normalizes `U(l)(A)`,
+* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent` and
+  `TauCeti.Cocharacter.normal_unipotent_subgroupOf_parabolic`: `P(l)(A)` normalizes `U(l)(A)`,
   and so does `Z(l)(A)` (`BialgHom.range_subtype_levi_le_normalizer_unipotent`).
 * `TauCeti.Cocharacter.parabolic_le_comap`, `TauCeti.Cocharacter.levi_le_comap` and
   `TauCeti.Cocharacter.unipotent_le_comap`: the three subgroups are subgroup functors.
-
+* `BialgHom.pointsHom_mem_center_levi`: the values of a cocharacter are central in `Z(l)(A)`.
 * `BialgHom.conj_genericPoint_mem_levi_iff`: a point of `P(l)` conjugates the generic point
   `l(T)` into `Z(l)` exactly when it lies in `Z(l)`.
 
@@ -256,6 +258,13 @@ theorem toConv_aeval_one_comp_extend (g : parabolic A l) :
     toConv (((Polynomial.aeval (1 : A)).restrictScalars R).comp (extend A l g).ofConv) =
       g.val := by
   simpa using toConv_aeval_unit_comp_extend g 1
+
+/-- Evaluating the extending conjugation family at zero gives the limit. -/
+@[simp]
+theorem toConv_aeval_zero_comp_extend (g : parabolic A l) :
+    toConv (((Polynomial.aeval (0 : A)).restrictScalars R).comp (extend A l g).ofConv) =
+      limit A l g := by
+  rw [limit_apply, evalZeroPoint_apply]
 
 /-! ### The Levi and unipotent parts -/
 
@@ -494,22 +503,6 @@ private theorem prodSubst_apply (p : LaurentPolynomial A) :
     prodSubst R A p = LaurentPolynomial.comulRingHom A p :=
   rfl
 
-variable (R A) in
-/-- The substitution `X ↦ T · X`, as an `R`-algebra homomorphism `A[X] → A[X][T;T⁻¹]`. -/
-private noncomputable def scaleSubst :
-    Polynomial A →ₐ[R] LaurentPolynomial (Polynomial A) :=
-  (Polynomial.aeval (R := A)
-    (LaurentPolynomial.C (Polynomial.X : Polynomial A) * LaurentPolynomial.T 1)).restrictScalars R
-
-private theorem scaleSubst_C (a : A) :
-    scaleSubst R A (Polynomial.C a) = LaurentPolynomial.C (Polynomial.C a) := by
-  simp [scaleSubst]
-
-private theorem scaleSubst_X :
-    scaleSubst R A Polynomial.X =
-      LaurentPolynomial.C (Polynomial.X : Polynomial A) * LaurentPolynomial.T 1 := by
-  simp [scaleSubst]
-
 private theorem map_prodSubst_genericUnit :
     Units.map (prodSubst R A).toMonoidHom (LaurentPolynomial.genericUnit A) =
       LaurentPolynomial.genericUnit (LaurentPolynomial A) *
@@ -527,17 +520,20 @@ private theorem prodSubst_comp_const :
 
 private theorem prodSubst_comp_toLaurent :
     (prodSubst R A).comp (Polynomial.toLaurentAlg.restrictScalars R) =
-      (AddMonoidAlgebra.mapAlgHom ℤ
-        (Polynomial.toLaurentAlg.restrictScalars R)).comp (scaleSubst R A) := by
-  ext a <;>
-    simp [prodSubst_apply, scaleSubst_C, scaleSubst_X]
+      (AddMonoidAlgebra.mapAlgHom ℤ (Polynomial.toLaurentAlg.restrictScalars R)).comp
+        ((Polynomial.scaleAlgHom A).restrictScalars R) :=
+  AlgHom.ext fun p => by
+    ext n : 1
+    simp only [AlgHom.comp_apply, prodSubst_apply, AlgHom.restrictScalars_apply,
+      Polynomial.toLaurentAlg_apply, ← Polynomial.mapRingHom_toLaurent_scaleAlgHom,
+      AddMonoidAlgebra.coeff_mapAlgHom, AddMonoidAlgebra.coeff_mapRingHom]
 
-private theorem mapAlgHom_evalZero_comp_scaleSubst :
+private theorem mapAlgHom_evalZero_comp_scaleAlgHom :
     (AddMonoidAlgebra.mapAlgHom ℤ ((Polynomial.aeval (0 : A)).restrictScalars R)).comp
-        (scaleSubst R A) =
+        ((Polynomial.scaleAlgHom A).restrictScalars R) =
       (IsScalarTower.toAlgHom R A (LaurentPolynomial A)).comp
         ((Polynomial.aeval (0 : A)).restrictScalars R) := by
-  ext a <;> simp [scaleSubst_C, scaleSubst_X]
+  ext a <;> simp
 
 /-- **The cocycle identity for generic conjugation**: conjugating by `l(T)` and then by `l(T')`
 is conjugating by `l(T · T')`. -/
@@ -579,7 +575,7 @@ theorem limit_mem_levi (g : parabolic A l) : limit A l g ∈ levi A l := by
     rw [AlgHom.mapValue_apply, ← ofPolyPoint_apply, ofPolyPoint_extend]
   -- The generic identity `l(T) · F(X) · l(T)⁻¹ = F(T · X)` over `A[X][T;T⁻¹]`.
   have key : conjugate (Polynomial A) l (extend A l g) =
-      AlgHom.mapValue (scaleSubst R A) (extend A l g) := by
+      AlgHom.mapValue ((Polynomial.scaleAlgHom A).restrictScalars R) (extend A l g) := by
     have hinj : Function.Injective (AddMonoidAlgebra.mapAlgHom ℤ
         (Polynomial.toLaurentAlg.restrictScalars R : Polynomial A →ₐ[R] LaurentPolynomial A)) :=
       AddMonoidAlgebra.map_injective _ Polynomial.toLaurent_injective
@@ -591,7 +587,7 @@ theorem limit_mem_levi (g : parabolic A l) : limit A l g ∈ levi A l := by
       rw [mapValue_conjugate_mapAlgHom, hF]
     have hr : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ
           (Polynomial.toLaurentAlg.restrictScalars R))
-          (AlgHom.mapValue (scaleSubst R A) (extend A l g)) =
+          (AlgHom.mapValue ((Polynomial.scaleAlgHom A).restrictScalars R) (extend A l g)) =
         AlgHom.mapValue (prodSubst R A) (conjugate A l (g : WithConv (H →ₐ[R] A))) := by
       rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, ← prodSubst_comp_toLaurent,
         AlgHom.mapValue_comp, MonoidHom.comp_apply, hF]
@@ -601,7 +597,7 @@ theorem limit_mem_levi (g : parabolic A l) : limit A l g ∈ levi A l := by
   rw [mem_levi_iff, limit_apply]
   simp only [evalZeroPoint_apply, constPoint_apply, ← AlgHom.mapValue_apply]
   rw [← mapValue_conjugate_mapAlgHom, key,
-    ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, mapAlgHom_evalZero_comp_scaleSubst,
+    ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, mapAlgHom_evalZero_comp_scaleAlgHom,
     AlgHom.mapValue_comp, MonoidHom.comp_apply]
 
 end LeviRetraction

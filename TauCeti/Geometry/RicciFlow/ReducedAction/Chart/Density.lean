@@ -205,6 +205,33 @@ theorem regularizedReducedActionDensity_eq_regularizedReducedActionChartDensity
     simp only [hzero, deriv_zero_of_not_differentiableAt hdk, map_zero, zero_div,
       zero_add, he]
 
+variable (g T) in
+/-- Jointly `C^n` chart coefficients and position-velocity data give a `C^n` regularized
+action density when the velocity is the derivative of the position in the chart. -/
+theorem contDiffOn_regularizedReducedActionDensity_of_chart (x : M)
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : ℕ∞ω} {Γ : P → ℝ → M} {β : P → ℝ → E × E} {W : Set P} {J : Set ℝ}
+    (hJ : IsOpen J)
+    {U : Set (ℝ × E)} (hG : ContDiffOn ℝ n (squareTimeChartMetric g T x) U)
+    (hR : ContDiffOn ℝ n (squareTimeChartScalar g T x) U)
+    (hβ : ContDiffOn ℝ n (fun z : P × ℝ ↦ β z.1 z.2) (W ×ˢ J))
+    (hphase : ∀ Z ∈ W, ∀ s ∈ J, Γ Z s = (extChartAt I x).symm (β Z s).1 ∧
+      (β Z s).1 ∈ (extChartAt I x).target ∧ (s, (β Z s).1) ∈ U ∧
+      HasDerivAt (fun r ↦ (β Z r).1) (β Z s).2 s) :
+    ContDiffOn ℝ n (fun z : P × ℝ ↦ regularizedReducedActionDensity g T (Γ z.1) z.2)
+      (W ×ˢ J) := by
+  have hcomp : ContDiffOn ℝ n (fun z : P × ℝ ↦ (z.2, β z.1 z.2)) (W ×ˢ J) :=
+    contDiffOn_snd.prodMk hβ
+  refine ((contDiffOn_regularizedReducedActionChartDensity x hG hR).comp hcomp
+    (fun z hz ↦ (hphase z.1 hz.1 z.2 hz.2).2.2.1)).congr ?_
+  intro z hz
+  have hcoord := (hphase _ hz.1 _ hz.2).2.2.2
+  have hN := hJ.mem_nhds hz.2
+  rw [regularizedReducedActionDensity_eq_regularizedReducedActionChartDensity
+    (mem_of_superset hN fun r hr ↦ (hphase _ hz.1 r hr).2.1)
+    (mem_of_superset hN fun r hr ↦ (hphase _ hz.1 r hr).1), hcoord.deriv]
+  rfl
+
 /-- A quadratic lower bound for the chart density along a curve makes the squared
 coordinate velocity interval integrable whenever the action density is. -/
 theorem intervalIntegrable_norm_deriv_sq_of_chart

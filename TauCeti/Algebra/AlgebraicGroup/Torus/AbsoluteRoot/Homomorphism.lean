@@ -80,8 +80,11 @@ theorem characterRestriction_comp_baseChangeMap :
           (hJ.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top) := by
   rw [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike, CommHopfAlgCat.hom_baseChangeMap,
     CommHopfAlgCat.hom_baseChangeMap]
-  refine BialgHom.characterRestriction_comp_map _ _ _ ?_
-  rw [← _root_.CommHopfAlgCat.hom_comp, ← _root_.CommHopfAlgCat.hom_comp,
+  refine BialgHom.characterRestriction_comp _ _ _ ?_
+  rw [← CommHopfAlgCat.hom_baseChangeMap, ← CommHopfAlgCat.hom_baseChangeMap,
+    ← CommHopfAlgCat.hom_baseChangeMap, ← CommHopfAlgCat.hom_baseChangeMap,
+    ← _root_.CommHopfAlgCat.hom_comp, ← _root_.CommHopfAlgCat.hom_comp,
+    ← CommHopfAlgCat.baseChangeMap_comp, ← CommHopfAlgCat.baseChangeMap_comp,
     CommHopfAlgCat.mkQuotient_comp_quotientMap]
 
 include hinj in

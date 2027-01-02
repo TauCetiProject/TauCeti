@@ -24,7 +24,9 @@ of `Z` for the action of the global points on the underlying space of `G` by lef
 When the underlying space of `G` is Noetherian and `Z` is closed, a global point stabilizes `Z` as
 soon as its left translation carries `Z` into itself
 (`TauCeti.GroupScheme.mem_translationStabilizer_iff_mapsTo`): the images of `Z` under the powers
-of the translation form a decreasing sequence of closed sets.
+of the translation form a decreasing sequence of closed sets. If `G` is locally of finite type over
+an algebraically closed field, it is enough to test the translates of rational points
+(`TauCeti.GroupScheme.mem_translationStabilizer_iff_forall_pointValue`).
 
 Over a field, if a rational point `x` lies in a closed set `Z`, then the whole Zariski closure of
 the underlying points of the stabilizer of `Z` is carried into `Z` by right multiplication by `x`
@@ -50,6 +52,8 @@ among the rational points
 * `TauCeti.GroupScheme.translationStabilizer`: the translation stabilizer of a set of points.
 * `TauCeti.GroupScheme.mem_translationStabilizer_iff_mapsTo`: for closed sets in a Noetherian
   group scheme, stabilizing is carrying into itself.
+* `TauCeti.GroupScheme.mem_translationStabilizer_iff_forall_pointValue`: over an algebraically
+  closed field, stabilizing a closed set can be tested on rational points.
 * `TauCeti.GroupScheme.closure_pointValue_translationStabilizer_subset`: the closure of the
   stabilizer of a closed set `Z` moves rational points of `Z` inside `Z`.
 * `TauCeti.GroupScheme.isFinite_transporterIdeal_subschemeι_comp_of_finite`: for a group scheme
@@ -138,6 +142,29 @@ end Field
 section AlgClosed
 
 variable {K : Type u} [Field K] [IsAlgClosed K] {G : Over (Spec (.of K))} [GrpObj G]
+
+/-- On a group scheme locally of finite type over an algebraically closed field, a rational point
+`x` stabilizes a closed set `Z` exactly when `x * y` lies in `Z` for the same rational points `y`
+as `y` itself. -/
+theorem mem_translationStabilizer_iff_forall_pointValue [LocallyOfFiniteType G.hom]
+    {Z : Set G.left} (hZ : IsClosed Z) {x : 𝟙_ (Over (Spec (.of K))) ⟶ G} :
+    x ∈ translationStabilizer Z ↔ ∀ y : 𝟙_ (Over (Spec (.of K))) ⟶ G,
+      Over.pointValue (x * y) ∈ Z ↔ Over.pointValue y ∈ Z := by
+  have : JacobsonSpace G.left := LocallyOfFiniteType.jacobsonSpace G.hom
+  rw [mem_translationStabilizer_iff]
+  refine ⟨fun h y ↦ ?_, fun h ↦ ?_⟩
+  · rw [Over.pointValue_mul, ← Set.mem_preimage, h]
+  -- Both sides are closed, so they are the closures of their sets of closed points.
+  have hcl {T : Set G.left} (hT : IsClosed T) : closure (T ∩ closedPoints G.left) = T :=
+    (JacobsonSpace.closure_inter_closedPoints_eq_closure hT.isLocallyClosed).trans hT.closure_eq
+  refine (hcl (hZ.preimage (MonObj.mulLeft x).left.continuous)).symm.trans
+    (Eq.trans (congrArg closure ?_) (hcl hZ))
+  ext p
+  refine and_congr_left fun hp ↦ ?_
+  have hpy : Over.pointValue (RationalPoint.pointOfClosedPoint p hp) = p :=
+    RationalPoint.pointOfClosedPoint_apply p hp _
+  have := h (RationalPoint.pointOfClosedPoint p hp)
+  rwa [Over.pointValue_mul, hpy] at this
 
 /-- **Finite transporters.** Let `D` be a closed subscheme of a group scheme of finite type over
 an algebraically closed field whose support has finite translation stabilizer. Then the closed

@@ -9,6 +9,8 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.MonoidAlgebra.Conjugation
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Jacobson
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
@@ -17,7 +19,7 @@ import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
 
 /-!
-# Covering of blocks of a normal subgroup
+# Covering and stabilizers of blocks of a normal subgroup
 
 Let `N` be a normal subgroup of a group `G` and `R` a commutative ring. The group `G` acts by
 conjugation on `R[N]`, hence permutes the block idempotents of `R[N]`. The sum of the block
@@ -37,10 +39,17 @@ For a finite normal subgroup `N`:
   subrepresentation lies in a `G`-conjugate of `b`. In particular this holds for `V` irreducible,
   both in characteristic zero and in characteristic `p`, since `R` only maps to the field.
 
+The stabilizer of `b` consists of the elements of `G` that commute with its idempotent in `R[G]`.
+Covering and the stabilizer are the two conditions that select the blocks on either side of the
+Fong–Reynolds correspondence. Both can be checked after extending coefficients, or after reducing
+modulo an ideal in the Jacobson radical. In particular they agree for blocks over a local ring and
+their images over its residue field.
+
 ## Main definitions
 
 * `TauCeti.blockOrbitSum b`: the sum of the `G`-orbit of `b`, as an element of the centre of `R[G]`.
 * `TauCeti.BlockCovers B b`: the block `B` of `R[G]` covers the block `b` of `R[N]`.
+* `TauCeti.blockStabilizer b`: the stabilizer of `b` in `G` under conjugation.
 
 ## Main results
 
@@ -59,11 +68,23 @@ For a finite normal subgroup `N`:
   `TauCeti.blockCovers_principalBlockIdempotent_iff_mul_groupAlgebraSubgroupAverage`: the blocks
   covering the principal block of `k[N]` are those below its idempotent, which is
   `|N|⁻¹ ∑_{n ∈ N} n` if `|N|` is nonzero in `k`.
+* `TauCeti.blockCovers_centerMapRingHom_iff`,
+  `TauCeti.blockCovers_centerMapRingHom_iff_of_ker_le_jacobson`: covering is preserved and reflected
+  by injective changes of coefficients, and by those whose kernel lies in the Jacobson radical.
+* `TauCeti.centerMapRingHom_mul_mapDomain_eq_zero_iff`,
+  `TauCeti.centerMapRingHom_mul_mapDomain_eq_zero_iff_of_ker_le_jacobson`: the same for the
+  condition `B b ≠ 0`, along any homomorphism of monoids.
+* `TauCeti.blockStabilizer_centerMapRingHom`,
+  `TauCeti.blockStabilizer_centerMapRingHom_of_ker_le_jacobson`: these changes of coefficients
+  preserve the stabilizer.
+* `TauCeti.IsBlockIdempotent.mul_of_mul_ne_zero_iff_mem_blockStabilizer`: `b g b ≠ 0` if and only if
+  `g` stabilizes `b`.
 
 ## References
 
 * J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
   Definition 7.3 and Problem 7.4, p. 44, and Theorem 7.7, p. 45.
+* B. Sambale, *Blocks of Finite Groups and Their Invariants*, Definition 1.16 and Theorem 1.19.
 -/
 
 public section
@@ -159,6 +180,17 @@ theorem blockCovers_conjCenter_iff {B : Subalgebra.center R R[G]} {b : Subalgebr
     (g : G) : BlockCovers B (conjCenter R R N g b) ↔ BlockCovers B b := by
   rw [blockCovers_iff, blockCovers_iff, blockOrbitSum_conjCenter]
 
+/-- Whether the product of a central element `B` of `R[G]` with a central element `b` of `R[N]`
+vanishes depends only on the conjugacy orbit of `b`. -/
+theorem mul_mapDomain_conjCenter_eq_zero_iff {B : Subalgebra.center R R[G]}
+    {b : Subalgebra.center R R[N]} (g : G) :
+    (B : R[G]) * mapDomain N.subtype (conjCenter R R N g b : R[N]) = 0 ↔
+      (B : R[G]) * mapDomain N.subtype (b : R[N]) = 0 := by
+  have hu := (Group.isUnit g).map (of R G)
+  have hcomm : Commute (of R G g) (B : R[G]) := Subalgebra.mem_center_iff.mp B.property _
+  rw [← hu.mul_left_eq_zero, mul_assoc, coe_conjCenter, ← of_mul_mapDomain_subtype R,
+    ← hcomm.left_comm, hu.mul_right_eq_zero]
+
 end Conj
 
 section Ring
@@ -246,16 +278,6 @@ theorem IsBlockIdempotent.blockCovers_iff_mul_ne_zero (hB : IsBlockIdempotent B)
     BlockCovers B b ↔ (B : R[G]) * mapDomain N.subtype (b : R[N]) ≠ 0 := by
   constructor
   · intro h h0
-    -- Conjugating `B b = 0` gives `B c = 0` for every conjugate `c` of `b`.
-    have hconj (g : G) :
-        (B : R[G]) * mapDomain N.subtype (MonoidAlgebra.conjCenter R R N g b : R[N]) = 0 := by
-      refine ((Group.isUnit g).map (of R G)).mul_left_eq_zero.1 ?_
-      calc (B : R[G]) * mapDomain N.subtype (MonoidAlgebra.conjCenter R R N g b : R[N]) * of R G g
-          = B * of R G g * mapDomain N.subtype (b : R[N]) := by
-            rw [mul_assoc, coe_conjCenter, ← of_mul_mapDomain_subtype, mul_assoc]
-        _ = of R G g * (B * mapDomain N.subtype (b : R[N])) := by
-            rw [← Subalgebra.mem_center_iff.1 B.property, mul_assoc]
-        _ = 0 := by rw [h0, mul_zero]
     let φ : Subalgebra.center R R[N] →+ R[G] := (AddMonoidHom.mulLeft (B : R[G])).comp
       ((mapDomainRingHom R N.subtype : R[N] →+ R[G]).comp
         ((Subalgebra.center R R[N]).val : Subalgebra.center R R[N] →+ R[N]))
@@ -263,7 +285,9 @@ theorem IsBlockIdempotent.blockCovers_iff_mul_ne_zero (hB : IsBlockIdempotent B)
         φ c = (B : R[G]) * mapDomain N.subtype (c : R[N]) := by simp [φ]
     refine hB.ne_zero ((blockCovers_iff.1 h).symm.trans (Subtype.ext ?_))
     rw [Subalgebra.coe_mul, coe_blockOrbitSum, ← hφ, ZeroMemClass.coe_zero]
-    exact map_finsum_orbit_eq_zero φ fun g ↦ (hφ _).trans (hconj g)
+    -- Conjugating `B b = 0` gives `B c = 0` for every conjugate `c` of `b`.
+    exact map_finsum_orbit_eq_zero φ fun g ↦
+      (hφ _).trans ((mul_mapDomain_conjCenter_eq_zero_iff g).2 h0)
   · intro h
     refine (hB.mul_eq_zero_or_eq_of_commute hb.isIdempotentElem_blockOrbitSum
       (Commute.all _ _)).resolve_left fun h0 ↦ h ?_
@@ -281,6 +305,124 @@ theorem BlockCovers.exists_conjCenter_eq (hB : IsBlockIdempotent B) (hb : IsBloc
     hb.blockOrbitSum_mul_mapDomain_eq_zero hb' hne, mul_zero]
 
 end Finite
+
+section Coefficients
+
+/-- A coefficient map with trivial kernel preserves and reflects the vanishing of the product of two
+central elements along a homomorphism of monoids. -/
+theorem centerMapRingHom_mul_mapDomain_eq_zero_iff {R S G H : Type*} [CommSemiring R]
+    [CommSemiring S] [Monoid G] [Monoid H] {φ : R →+* S} (hφ : RingHom.ker φ = ⊥) {f : H →* G}
+    {B : Subalgebra.center R R[G]} {b : Subalgebra.center R R[H]} :
+    (centerMapRingHom G φ B : S[G]) * mapDomain f (centerMapRingHom H φ b : S[H]) = 0 ↔
+      (B : R[G]) * mapDomain f (b : R[H]) = 0 := by
+  simp only [coe_centerMapRingHom, ← mapRingHom_mapDomain, ← map_mul]
+  rw [← RingHom.mem_ker, ker_mapRingHom, hφ, Ideal.map_bot, Ideal.mem_bot]
+
+/-- The vanishing of the product of two central idempotents along a homomorphism of monoids can be
+read modulo any ideal in the Jacobson radical. This includes reduction of lifted blocks to the
+residue field of a local ring. -/
+theorem centerMapRingHom_mul_mapDomain_eq_zero_iff_of_ker_le_jacobson
+    {R S G H : Type*} [CommRing R] [CommSemiring S] [Monoid G] [Monoid H]
+    {φ : R →+* S} (hφ : RingHom.ker φ ≤ Ring.jacobson R)
+    {f : H →* G} {B : Subalgebra.center R R[G]} {b : Subalgebra.center R R[H]}
+    (hB : IsIdempotentElem B) (hb : IsIdempotentElem b) :
+    (centerMapRingHom G φ B : S[G]) * mapDomain f (centerMapRingHom H φ b : S[H]) = 0 ↔
+      (B : R[G]) * mapDomain f (b : R[H]) = 0 := by
+  simp only [coe_centerMapRingHom, ← mapRingHom_mapDomain, ← map_mul]
+  have he : IsIdempotentElem ((B : R[G]) * mapDomain f (b : R[H])) := by
+    rw [← mapDomainRingHom_apply]
+    exact IsIdempotentElem.mul_of_commute (Subalgebra.mem_center_iff.mp B.property _).symm
+      (hB.map (Subalgebra.center R R[G]).val)
+      ((hb.map (Subalgebra.center R R[H]).val).map _)
+  exact he.mapRingHom_eq_zero_iff_of_ker_le_jacobson hφ
+
+section Semiring
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] {φ : R →+* S}
+  {B : Subalgebra.center R R[G]} {b : Subalgebra.center R R[N]}
+
+/-- Conjugation on the centre commutes with changes of coefficients. -/
+theorem centerMapRingHom_conjCenter (φ : R →+* S) (g : G) (b : Subalgebra.center R R[N]) :
+    centerMapRingHom N φ (conjCenter R R N g b) = conjCenter S S N g (centerMapRingHom N φ b) :=
+  Subtype.ext <| by
+    simp only [coe_centerMapRingHom, coe_conjCenter, conjNormalAlgAut_apply, mapRingHom_domCongr]
+
+/-- A change of coefficients that separates the conjugates of `b` commutes with the orbit sum. -/
+private theorem centerMapRingHom_blockOrbitSum_of_injOn
+    (h : Set.InjOn (centerMapRingHom N φ) (Set.range fun g : G ↦ conjCenter R R N g b)) :
+    centerMapRingHom G φ (blockOrbitSum b) = blockOrbitSum (centerMapRingHom N φ b) := by
+  have hr : (Set.range fun g : G ↦ conjCenter S S N g (centerMapRingHom N φ b)) =
+      centerMapRingHom N φ '' Set.range fun g : G ↦ conjCenter R R N g b := by
+    simp_rw [← Set.range_comp, Function.comp_def, centerMapRingHom_conjCenter]
+  refine Subtype.ext ?_
+  rw [coe_centerMapRingHom, coe_blockOrbitSum, coe_blockOrbitSum, mapRingHom_mapDomain,
+    ← coe_centerMapRingHom, hr, finsum_mem_image h]
+  congr 2
+  obtain hs | hs := (Set.range fun g : G ↦ conjCenter R R N g b).finite_or_infinite
+  · exact AddMonoidHom.map_finsum_mem _
+      (centerMapRingHom N φ : Subalgebra.center R R[N] →+ Subalgebra.center S S[N]) hs
+  · -- At most one conjugate maps to zero, so both sums have infinite support, hence are zero.
+    have hz : ((Set.range fun g : G ↦ conjCenter R R N g b) ∩
+        {c | centerMapRingHom N φ c = 0}).Finite :=
+      Set.Subsingleton.finite fun x hx y hy ↦ h hx.1 hy.1 (hx.2.trans hy.2.symm)
+    have hi := hs.sdiff hz
+    rw [finsum_mem_eq_zero_of_infinite, finsum_mem_eq_zero_of_infinite, map_zero]
+    · refine hi.mono ?_
+      exact fun c hc ↦ ⟨hc.1, fun h0 ↦ hc.2 ⟨hc.1, h0⟩⟩
+    · refine hi.mono ?_
+      exact fun c hc ↦ ⟨hc.1, fun h0 ↦ hc.2 ⟨hc.1, (congrArg _ h0).trans (map_zero _)⟩⟩
+
+/-- Injective changes of coefficients commute with the orbit sum. -/
+theorem centerMapRingHom_blockOrbitSum (hφ : Function.Injective φ)
+    (b : Subalgebra.center R R[N]) :
+    centerMapRingHom G φ (blockOrbitSum b) = blockOrbitSum (centerMapRingHom N φ b) :=
+  centerMapRingHom_blockOrbitSum_of_injOn (centerMapRingHom_injective _ hφ).injOn
+
+/-- **Injective changes of coefficients preserve and reflect covering**, even for central elements
+which split into several blocks after extension. -/
+theorem blockCovers_centerMapRingHom_iff (hφ : Function.Injective φ) :
+    BlockCovers (centerMapRingHom G φ B) (centerMapRingHom N φ b) ↔ BlockCovers B b := by
+  rw [blockCovers_iff, blockCovers_iff, ← centerMapRingHom_blockOrbitSum hφ, ← map_mul,
+    (centerMapRingHom_injective _ hφ).eq_iff]
+
+end Semiring
+
+section Ring
+
+variable {R S : Type*} [CommRing R] [CommSemiring S] {φ : R →+* S}
+  {B : Subalgebra.center R R[G]} {b : Subalgebra.center R R[N]}
+
+/-- A change of coefficients with kernel in the Jacobson radical is injective on central
+idempotents. -/
+private theorem centerMapRingHom_inj_of_ker_le_jacobson {M : Type*} [Monoid M]
+    (hφ : RingHom.ker φ ≤ Ring.jacobson R) {x y : Subalgebra.center R R[M]}
+    (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) :
+    centerMapRingHom M φ x = centerMapRingHom M φ y ↔ x = y := by
+  rw [Subtype.ext_iff, coe_centerMapRingHom, coe_centerMapRingHom, Subtype.ext_iff (a1 := x)]
+  exact (hx.map (Subalgebra.center R R[M]).val).mapRingHom_inj_of_commute hφ
+    (hy.map (Subalgebra.center R R[M]).val) (Subalgebra.mem_center_iff.mp y.property _)
+
+/-- Changes of coefficients with kernel in the Jacobson radical commute with the orbit sum of a
+central idempotent. -/
+theorem centerMapRingHom_blockOrbitSum_of_ker_le_jacobson (hφ : RingHom.ker φ ≤ Ring.jacobson R)
+    (hb : IsIdempotentElem b) :
+    centerMapRingHom G φ (blockOrbitSum b) = blockOrbitSum (centerMapRingHom N φ b) := by
+  refine centerMapRingHom_blockOrbitSum_of_injOn ?_
+  rintro - ⟨g, rfl⟩ - ⟨h, rfl⟩ hgh
+  exact (centerMapRingHom_inj_of_ker_le_jacobson hφ (hb.map _) (hb.map _)).1 hgh
+
+/-- **Covering can be read modulo any ideal in the Jacobson radical.** This includes reduction of
+lifted blocks to the residue field of a local ring. -/
+theorem blockCovers_centerMapRingHom_iff_of_ker_le_jacobson [Finite N]
+    (hφ : RingHom.ker φ ≤ Ring.jacobson R) (hB : IsIdempotentElem B) (hb : IsBlockIdempotent b) :
+    BlockCovers (centerMapRingHom G φ B) (centerMapRingHom N φ b) ↔ BlockCovers B b := by
+  rw [blockCovers_iff, blockCovers_iff,
+    ← centerMapRingHom_blockOrbitSum_of_ker_le_jacobson hφ hb.isIdempotentElem, ← map_mul,
+    centerMapRingHom_inj_of_ker_le_jacobson hφ (hB.mul hb.isIdempotentElem_blockOrbitSum) hB]
+
+end Ring
+
+end Coefficients
 
 section Existence
 
@@ -476,5 +618,111 @@ theorem blockCovers_principalBlockIdempotent_iff_mul_groupAlgebraSubgroupAverage
   rw [blockCovers_principalBlockIdempotent_iff, mapDomain_subtype_principalBlockIdempotent hk]
 
 end Principal
+
+section Stabilizer
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] {b : Subalgebra.center R R[N]} {g : G}
+
+/-- The stabilizer in the ambient group of a central element of the normal subgroup algebra under
+conjugation. -/
+noncomputable def blockStabilizer (b : Subalgebra.center R R[N]) : Subgroup G :=
+  (MulAction.stabilizer (R[N] ≃ₐ[R] R[N]) (b : R[N])).comap (conjNormalAlgAut R R N)
+
+/-- The block stabilizer is the preimage of the stabilizer under algebra automorphisms. -/
+theorem blockStabilizer_def :
+    blockStabilizer b =
+      (MulAction.stabilizer (R[N] ≃ₐ[R] R[N]) (b : R[N])).comap (conjNormalAlgAut R R N) :=
+  (rfl)
+
+/-- Membership in the stabilizer means that conjugation fixes the central element. -/
+@[simp]
+theorem mem_blockStabilizer_iff :
+    g ∈ blockStabilizer b ↔ conjNormalAlgAut R R N g (b : R[N]) = b := by
+  rw [blockStabilizer_def, Subgroup.mem_comap, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
+
+/-- Membership in the stabilizer, read in the centre of the normal subgroup algebra. -/
+theorem mem_blockStabilizer_iff_conjCenter_eq :
+    g ∈ blockStabilizer b ↔ conjCenter R R N g b = b := by
+  rw [mem_blockStabilizer_iff, ← coe_conjCenter, ← Subtype.ext_iff]
+
+@[simp]
+theorem blockStabilizer_zero : blockStabilizer (0 : Subalgebra.center R R[N]) = ⊤ := by
+  ext
+  simp
+
+@[simp]
+theorem blockStabilizer_one : blockStabilizer (1 : Subalgebra.center R R[N]) = ⊤ := by
+  ext
+  simp
+
+/-- Conjugating a subgroup block conjugates its stabilizer in the ambient group. -/
+theorem blockStabilizer_conjCenter (g : G) (b : Subalgebra.center R R[N]) :
+    blockStabilizer (conjCenter R R N g b) =
+      (blockStabilizer b).map (MulAut.conj g).toMonoidHom := by
+  let := MulAction.compHom R[N] (conjNormalAlgAut R R N)
+  rw [blockStabilizer_def, coe_conjCenter, blockStabilizer_def]
+  have hs (x : R[N]) : MulAction.stabilizer G x =
+      (MulAction.stabilizer (R[N] ≃ₐ[R] R[N]) x).comap (conjNormalAlgAut R R N) := by
+    ext
+    simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MulAction.compHom_smul_def]
+  simpa only [hs, MulAction.compHom_smul_def, AlgEquiv.smul_def] using
+    MulAction.stabilizer_smul_eq_stabilizer_map_conj g (b : R[N])
+
+/-- The stabilizer is detected by commutation inside the ambient group algebra. -/
+theorem mem_blockStabilizer_iff_commute :
+    g ∈ blockStabilizer b ↔ Commute (of R G g) (mapDomain N.subtype (b : R[N])) := by
+  rw [mem_blockStabilizer_iff, commute_iff_eq, of_mul_mapDomain_subtype R,
+    (Group.isUnit g).map (of R G) |>.mul_left_inj, (mapDomain_injective N.subtype_injective).eq_iff]
+
+/-- The normal subgroup stabilizes each of its blocks. -/
+theorem le_blockStabilizer (b : Subalgebra.center R R[N]) : N ≤ blockStabilizer b := fun _ hg ↦
+  mem_blockStabilizer_iff_conjCenter_eq.2 (conjCenter_of_mem hg b)
+
+/-- Extending coefficients preserves the full stabilizer, even for a central element which splits
+into several blocks after extension. -/
+theorem blockStabilizer_centerMapRingHom {φ : R →+* S} (hφ : Function.Injective φ)
+    (b : Subalgebra.center R R[N]) :
+    blockStabilizer (centerMapRingHom N φ b) = blockStabilizer b := by
+  ext g
+  rw [mem_blockStabilizer_iff_conjCenter_eq, mem_blockStabilizer_iff_conjCenter_eq,
+    ← centerMapRingHom_conjCenter, (centerMapRingHom_injective _ hφ).eq_iff]
+
+end Stabilizer
+
+section StabilizerRing
+
+variable {R : Type*} [CommRing R] {b : Subalgebra.center R R[N]} {g : G}
+
+/-- Reduction modulo an ideal in the Jacobson radical preserves the stabilizer of every central
+idempotent of the normal subgroup algebra. -/
+theorem blockStabilizer_centerMapRingHom_of_ker_le_jacobson {S : Type*} [CommSemiring S]
+    {φ : R →+* S} (hφ : RingHom.ker φ ≤ Ring.jacobson R) (hb : IsIdempotentElem b) :
+    blockStabilizer (centerMapRingHom N φ b) = blockStabilizer b := by
+  ext g
+  rw [mem_blockStabilizer_iff_conjCenter_eq, mem_blockStabilizer_iff_conjCenter_eq,
+    ← centerMapRingHom_conjCenter, centerMapRingHom_inj_of_ker_le_jacobson hφ (hb.map _) hb]
+
+/-- A subgroup block has nonzero product with its conjugate exactly at the elements of its
+stabilizer. -/
+theorem IsBlockIdempotent.mul_conjNormalAlgAut_ne_zero_iff (hb : IsBlockIdempotent b) :
+    (b : R[N]) * conjNormalAlgAut R R N g (b : R[N]) ≠ 0 ↔ g ∈ blockStabilizer b := by
+  rw [mem_blockStabilizer_iff_conjCenter_eq, ← coe_conjCenter, ← Subalgebra.coe_mul, Ne,
+    Subalgebra.coe_eq_zero]
+  refine ⟨fun h ↦ (hb.eq_of_commute_of_mul_ne_zero (hb.conjCenter g) (Commute.all _ _) h).symm,
+    fun h ↦ ?_⟩
+  rw [h, hb.isIdempotentElem.eq]
+  exact hb.ne_zero
+
+/-- The corner cut out by a subgroup block kills exactly the group elements outside its stabilizer.
+This is the support calculation for Fong–Reynolds induction. -/
+theorem IsBlockIdempotent.mul_of_mul_ne_zero_iff_mem_blockStabilizer (hb : IsBlockIdempotent b) :
+    mapDomain N.subtype (b : R[N]) * of R G g * mapDomain N.subtype (b : R[N]) ≠ 0 ↔
+      g ∈ blockStabilizer b := by
+  rw [mul_assoc, of_mul_mapDomain_subtype R, ← mul_assoc, ← mapDomain_mul,
+    ← hb.mul_conjNormalAlgAut_ne_zero_iff, ← mapDomainRingHom_apply]
+  exact ((Group.isUnit g).map (of R G)).mul_left_eq_zero.not.trans
+    (map_ne_zero_iff (mapDomainRingHom R N.subtype) (mapDomain_injective N.subtype_injective))
+
+end StabilizerRing
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
-import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.MapQ
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
@@ -175,10 +175,8 @@ theorem fundamentalGroupMap_surjective (hf : Function.Surjective f.coweightMap) 
 coweight map. -/
 theorem ker_fundamentalGroupMap :
     LinearMap.ker f.fundamentalGroupMap =
-      (LinearMap.ker f.coweightMap).map (Q.corootSpan R).mkQ := by
-  rw [fundamentalGroupMap, Submodule.ker_mapQ, ← f.map_coweightMap_corootSpan R,
-    LinearMap.restrictScalars_self, Submodule.comap_map_eq, Submodule.map_sup,
-    Submodule.mkQ_map_self, bot_sup_eq]
+      (LinearMap.ker f.coweightMap).map (Q.corootSpan R).mkQ :=
+  Submodule.ker_mapQ_of_map_eq (by simpa using f.map_coweightMap_corootSpan R)
 
 /-- For finitely many roots and torsion-free coweights, no nonzero combination of coroots is in the
 kernel of the coweight map of a morphism. -/
