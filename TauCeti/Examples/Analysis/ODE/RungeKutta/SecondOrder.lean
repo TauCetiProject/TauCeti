@@ -17,12 +17,12 @@ solution through `y 0 = 0` is `y = t³ / 3`. The field does not depend on the st
 the derivative `y' r = r²` is `2 b`-Lipschitz on `[0, b]`, and its derivative `y₂ r = 2 r` is
 `2`-Lipschitz, so `M₂ = 2 b` and `M₃ = 2`.
 
-* The defect of Heun's method is `-h³ / 6`, of absolute value `M₃ h³ / 12`.
+* The defect of Heun's method is `-h³ / 6`, of absolute value `M₃ |h|³ / 12`.
 * The defect of the explicit midpoint method is `h³ / 12`, which is `M₃ h³ / 24`.
 
-Both defect bounds are therefore attained, and exchanging the constants `1/12` and `1/24` would
-make the bound for Heun's method false. The global errors of both methods for this equation are in
-`TauCeti.Examples.Analysis.ODE.RungeKutta.ErrorBounds`.
+Both defect bounds are therefore attained for every step `h ≥ 0`, and exchanging the constants
+`1/12` and `1/24` would make the bound for Heun's method false. The global errors of both methods
+for this equation are in `TauCeti.Examples.Analysis.ODE.RungeKutta.ErrorBounds`.
 -/
 
 public section
@@ -36,6 +36,7 @@ open scoped NNReal
 def sqField (r _ : ℝ) : ℝ := r ^ 2
 
 /-- The value of `sqField` is the square of the time. -/
+@[simp]
 theorem sqField_apply (r u : ℝ) : sqField r u = r ^ 2 := (rfl)
 
 /-- The field `sqField` does not depend on the state. -/
@@ -84,7 +85,7 @@ theorem explicitMidpoint_defect_sqField (t h : ℝ) :
   ring
 
 /-- The bound of `TauCeti.ButcherTableau.heun_defect_le` on `[0, b]`, with `L = 0`, `M₂ = 2 b` and
-`M₃ = 2`, is `h³ / 6`, and it is attained at every time. -/
+`M₃ = 2`, is `h³ / 6`, and it is attained for every step `h ≥ 0` inside `[0, b]`. -/
 example {b : ℝ≥0} {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (hth : t + h ≤ b) :
     ‖oneStepDefect (heun.increment sqField) (fun r ↦ r ^ 3 / 3) t h‖ =
       ((2 : ℝ≥0) / 12 + (0 : ℝ≥0) * (2 * b : ℝ≥0) / 4) * h ^ 3 := by
@@ -96,7 +97,7 @@ example {b : ℝ≥0} {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (hth : t + h ≤
   linarith
 
 /-- The bound of `TauCeti.ButcherTableau.explicitMidpoint_defect_le` on `[0, b]`, with `L = 0`,
-`M₂ = 2 b` and `M₃ = 2`, is `h³ / 12`, and it is attained at every time. -/
+`M₂ = 2 b` and `M₃ = 2`, is `h³ / 12`, and it is attained for every step `h ≥ 0` inside `[0, b]`. -/
 example {b : ℝ≥0} {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (hth : t + h ≤ b) :
     ‖oneStepDefect (explicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) t h‖ =
       ((2 : ℝ≥0) / 24 + (0 : ℝ≥0) * (2 * b : ℝ≥0) / 8) * h ^ 3 := by

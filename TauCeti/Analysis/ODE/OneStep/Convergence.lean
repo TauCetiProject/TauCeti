@@ -26,6 +26,8 @@ through the defect alone. For `p ≥ 1` and `y₀ = y t₀` the bound therefore 
 ## Main results
 
 * `TauCeti.norm_sub_oneStepSeq_le`: the convergence theorem on meshes with variable steps.
+* `TauCeti.norm_sub_oneStepSeq_eq_gronwallBound`: this bound is an equality on uniform meshes if the
+  increment function does not depend on the state and the defect is `s ^ (p + 1) • v`.
 * `TauCeti.norm_sub_le_gronwallBound_of_perturbed_oneStep_of_defect_le`: the same bound for a
   numerical solution perturbed by at most `ε` in each step, with `n ε` added to the initial
   error.
@@ -107,6 +109,21 @@ theorem norm_sub_oneStepSeq_le {Φ : ℝ → E → ℝ → E} {y : ℝ → E} {t
       gronwallBound ‖y t₀ - y₀‖ L (C * hmax ^ p) (meshNode t₀ h n - t₀) := by
   simpa using norm_sub_le_gronwallBound_of_perturbed_oneStep_of_defect_le (ε := 0)
     (Y := oneStepSeq Φ t₀ h y₀) (r := 0) hh hb hΦ hdef (fun n _ ↦ by simp) (fun n _ ↦ by simp) hn
+
+/-- **The bound of the convergence theorem is attained.** If the increment function does not depend
+on the state and the defect of `y` is `s ^ (p + 1) • v` at every time, then on the uniform mesh with
+step `η ≥ 0` the error of the numerical solution started at `y t₀` equals the bound of
+`TauCeti.norm_sub_oneStepSeq_le` with `L = 0` and `C = ‖v‖`. -/
+theorem norm_sub_oneStepSeq_eq_gronwallBound {Φ : ℝ → E → ℝ → E} {y : ℝ → E} {p : ℕ} {v : E}
+    (hΦ : ∀ t u w s, Φ t u s = Φ t w s) (hdef : ∀ t s, oneStepDefect Φ y t s = s ^ (p + 1) • v)
+    (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
+    ‖y (meshNode t₀ (fun _ ↦ η) n) - oneStepSeq Φ t₀ (fun _ ↦ η) (y t₀) n‖ =
+      gronwallBound 0 0 (‖v‖ * η ^ p) (meshNode t₀ (fun _ ↦ η) n - t₀) := by
+  rw [sub_oneStepSeq_eq_add_sum_oneStepDefect hΦ]
+  simp only [hdef, sub_self, zero_add, sum_const, card_range, gronwallBound_K0, meshNode_const,
+    add_sub_cancel_left]
+  rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, norm_smul, Real.norm_of_nonneg (by positivity)]
+  ring
 
 /-- **The convergence theorem on uniform meshes.** Let `t₀ ≤ b`, `N ≥ 1` and
 `η = (b - t₀) / N`. If `u ↦ Φ (t₀ + k η) u η` is `L`-Lipschitz for `k < N` and the defect of `y`

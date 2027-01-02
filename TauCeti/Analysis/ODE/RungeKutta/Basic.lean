@@ -371,8 +371,9 @@ theorem stages_of_forall_eq (hf : ∀ r u v, f r u = f r v) :
   stages_eq_of_isStage ((isStage_iff_of_forall_eq hf).2 rfl) fun _ ↦ (isStage_iff_of_forall_eq hf).1
 
 /-- **Runge–Kutta methods as quadrature rules.** If the field does not depend on the state, the
-increment is the quadrature sum `∑ i, b i • f (t + c i h)` for the integral of the field over the
-step; the matrix of the tableau plays no role. -/
+increment is the normalized quadrature sum `∑ i, b i • f (t + c i h)`, and `h` times the increment
+approximates the integral of the field over the step from `t` to `t + h`. The matrix of the tableau
+plays no role. -/
 theorem increment_of_forall_eq (hf : ∀ r u v, f r u = f r v) :
     T.increment f t y h = ∑ i, T.b i • f (t + T.c i * h) y := by
   rw [increment_def, stages_of_forall_eq hf]

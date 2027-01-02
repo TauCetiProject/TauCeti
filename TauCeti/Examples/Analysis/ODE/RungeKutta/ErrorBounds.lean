@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
@@ -24,14 +23,15 @@ equations with a known solution.
 
 For a field that does not depend on the state the Lipschitz constant is `L = 0`, and the global
 error is the initial error plus the sum of the defects along the mesh. If the defect is
-`s ^ (p + 1) • v` at every time, the convergence theorem `TauCeti.norm_sub_oneStepSeq_le` is an
-equality on uniform meshes (`norm_sub_oneStepSeq_eq_gronwallBound`). Two equations of this kind show
-that the factors `1 / 2` of `M₂` and `1 / 12`, `1 / 24` of `M₃` in the six bounds cannot be
-improved.
+`s ^ (p + 1) • v` at every time and the initial value is exact, the convergence theorem
+`TauCeti.norm_sub_oneStepSeq_le` is an equality on uniform meshes with nonnegative steps
+(`TauCeti.norm_sub_oneStepSeq_eq_gronwallBound`). Two equations of this kind show that the factors
+`1 / 2` of `M₂` and `1 / 12`, `1 / 24` of `M₃` in the six bounds cannot be improved.
 
 * For `y' = t` and `y = t² / 2` the velocity is `1`-Lipschitz, so `M₂ = 1`. The defects of the
-  explicit and implicit Euler methods are `h² / 2` and `-h² / 2`, so the global errors on a mesh
-  with steps `h k` are `± ∑ h k ² / 2`, of absolute value `η (t_n - t₀) / 2` for constant steps `η`.
+  explicit and implicit Euler methods are `h² / 2` and `-h² / 2`, so the global errors from the
+  exact initial value on a mesh with steps `h k` are `± ∑ h k ² / 2`, of absolute value
+  `η (t_n - t₀) / 2` for constant steps `η ≥ 0`.
 * For `y' = t²` and `y = t³ / 3` the acceleration `2 t` is `2`-Lipschitz, so `M₃ = 2`. The defects
   are `-h³ / 6` for Heun's method and the trapezoidal rule, and `h³ / 12` for the two midpoint
   methods.
@@ -39,7 +39,9 @@ improved.
 Two equations with `L = 1` follow.
 
 * On the rotation field `f t u = I u` of `ℂ` a solution and all its derivatives have constant norm,
-  so `M₂ = M₃ = ‖u‖`, and the six defect bounds become explicit multiples of `‖u‖`.
+  so `M₂ = M₃ = ‖u‖`, and for steps `h ≥ 0` (below `1` for the implicit Euler method, below `2` for
+  the implicit midpoint method and the trapezoidal rule) the six defect bounds become explicit
+  multiples of `‖u‖`.
 * For `y' = arctan y` the velocity is `π / 2`-Lipschitz, because `|arctan| ≤ π / 2`, so the error of
   the explicit Euler method is bounded without any knowledge of the solution.
 
@@ -57,22 +59,7 @@ open Finset (range)
 open TauCeti TauCeti.ButcherTableau TauCeti.Examples.SecondOrder Set
 open scoped NNReal
 
-/-! ### The convergence theorem is an equality -/
-
-/-- **The bound of the convergence theorem is attained.** If the increment function does not depend
-on the state and the defect of `y` is `s ^ (p + 1) • v` at every time, then on the uniform mesh with
-step `η ≥ 0` the error of the numerical solution from `y t₀` equals the bound of
-`TauCeti.norm_sub_oneStepSeq_le` with `L = 0` and `C = ‖v‖`. -/
-theorem norm_sub_oneStepSeq_eq_gronwallBound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {Φ : ℝ → E → ℝ → E} {y : ℝ → E} {p : ℕ} {v : E} (hΦ : ∀ t u w s, Φ t u s = Φ t w s)
-    (hdef : ∀ t s, oneStepDefect Φ y t s = s ^ (p + 1) • v) (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
-    ‖y (meshNode t₀ (fun _ ↦ η) n) - oneStepSeq Φ t₀ (fun _ ↦ η) (y t₀) n‖ =
-      gronwallBound ‖y t₀ - y t₀‖ (0 : ℝ≥0) (‖v‖ * η ^ p) (meshNode t₀ (fun _ ↦ η) n - t₀) := by
-  rw [sub_oneStepSeq_eq_add_sum_oneStepDefect hΦ]
-  simp only [hdef, sub_self, zero_add, Finset.sum_const, Finset.card_range, norm_zero,
-    NNReal.coe_zero, gronwallBound_K0, meshNode_const, add_sub_cancel_left]
-  rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, norm_smul, Real.norm_of_nonneg (by positivity)]
-  ring
+/-! ### Global errors for fields that do not depend on the state -/
 
 /-- For a scalar field that does not depend on the state and a defect `d r` that does not depend on
 the time, the global error of a Runge–Kutta method from the exact initial value is `∑ d (h k)`. -/
@@ -83,9 +70,9 @@ private theorem sub_oneStepSeq_increment_eq_sum {s : ℕ} {T : ButcherTableau s}
   rw [sub_oneStepSeq_eq_add_sum_oneStepDefect (increment_eq_increment_of_forall_eq hf)]
   simp only [hdef, sub_self, zero_add]
 
-/-- The equality of `norm_sub_oneStepSeq_eq_gronwallBound` for a Runge–Kutta method and a scalar
-field that does not depend on the state, with the rate `K` and the constant `ε` of the bound in the
-form in which an error theorem gives them. -/
+/-- The equality of `TauCeti.norm_sub_oneStepSeq_eq_gronwallBound` for a Runge–Kutta method and a
+scalar field that does not depend on the state, with the rate `K` and the constant `ε` of the bound
+in the form in which an error theorem gives them. -/
 private theorem norm_sub_increment_eq_gronwallBound {s : ℕ} {T : ButcherTableau s}
     {f : ℝ → ℝ → ℝ} {y : ℝ → ℝ} {p : ℕ} {c K ε η : ℝ} (hf : ∀ r u v, f r u = f r v)
     (hdef : ∀ t r, oneStepDefect (T.increment f) y t r = c * r ^ (p + 1)) (hK : K = 0)
@@ -93,6 +80,7 @@ private theorem norm_sub_increment_eq_gronwallBound {s : ℕ} {T : ButcherTablea
     ‖y (meshNode t₀ (fun _ ↦ η) n) - oneStepSeq (T.increment f) t₀ (fun _ ↦ η) (y t₀) n‖ =
       gronwallBound ‖y t₀ - y t₀‖ K ε (meshNode t₀ (fun _ ↦ η) n - t₀) := by
   subst hK hε
+  rw [sub_self, norm_zero]
   exact norm_sub_oneStepSeq_eq_gronwallBound (v := c)
     (increment_eq_increment_of_forall_eq hf)
     (fun t r ↦ by rw [hdef, smul_eq_mul, mul_comm]) t₀ hη n
@@ -101,6 +89,10 @@ private theorem norm_sub_increment_eq_gronwallBound {s : ℕ} {T : ButcherTablea
 
 /-- The field `f r u = r` on `ℝ`, independent of the state. -/
 def timeField (r _ : ℝ) : ℝ := r
+
+/-- The value of `timeField` is the time. -/
+@[simp]
+theorem timeField_apply (r u : ℝ) : timeField r u = r := (rfl)
 
 /-- The curve `t ↦ t² / 2` solves `y' = t` on every set. -/
 theorem isIntegralCurveOn_sq_div_two (s : Set ℝ) :
@@ -130,7 +122,7 @@ theorem implicitEuler_defect_timeField (t h : ℝ) :
   ring
 
 /-- The bound of `TauCeti.implicitEuler_defect_le`, with `L = 0` and `M₂ = 1`, is attained for
-`y' = t`. -/
+`y' = t` and every step `h ≥ 0`. -/
 example {t h : ℝ} (hh : 0 ≤ h) :
     ‖oneStepDefect (implicitEuler.increment timeField) (fun r ↦ r ^ 2 / 2) t h‖ =
       (1 : ℝ≥0) * h ^ 2 / (2 * (1 - h * (0 : ℝ≥0))) := by
@@ -140,7 +132,8 @@ example {t h : ℝ} (hh : 0 ≤ h) :
   simp
 
 /-- The midpoint interpolation residual of `t ↦ t² / 2` is `-h² / 8`, so the bound of
-`TauCeti.norm_sub_half_smul_add_le_of_lipschitzOnWith` is attained with `M = 1`. -/
+`TauCeti.norm_sub_half_smul_add_le_of_lipschitzOnWith` is attained with `M = 1` for every
+step `h ≥ 0`. -/
 example {t h : ℝ} (hh : 0 ≤ h) :
     ‖(t + h / 2) ^ 2 / 2 - (1 / 2 : ℝ) • (t ^ 2 / 2 + (t + h) ^ 2 / 2)‖ =
       (1 : ℝ≥0) * h ^ 2 / 8 := by
@@ -159,9 +152,9 @@ theorem explicitEuler_error_timeField (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
   sub_oneStepSeq_increment_eq_sum (y := fun r ↦ r ^ 2 / 2) (fun _ _ _ ↦ rfl)
     explicitEuler_defect_timeField t₀ h n
 
-/-- **The global error bound of the explicit Euler method is attained** for `y' = t` on every
-uniform mesh. The right side is the bound of `TauCeti.explicitEuler_error_le` with `L = 0` and
-`M = 1`, which is `η (t_n - t₀) / 2`. -/
+/-- **The global error bound of the explicit Euler method is attained** for `y' = t` from the
+exact initial value on every uniform mesh with step `η ≥ 0`. The right side is the bound of
+`TauCeti.explicitEuler_error_le` with `L = 0` and `M = 1`, which is `η (t_n - t₀) / 2`. -/
 example (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
     ‖meshNode t₀ (fun _ ↦ η) n ^ 2 / 2 -
         oneStepSeq (explicitEuler.increment timeField) t₀ (fun _ ↦ η) (t₀ ^ 2 / 2) n‖ =
@@ -182,9 +175,9 @@ theorem implicitEuler_error_timeField (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
   exact sub_oneStepSeq_increment_eq_sum (y := fun r ↦ r ^ 2 / 2) (fun _ _ _ ↦ rfl)
     implicitEuler_defect_timeField t₀ h n
 
-/-- **The global error bound of the implicit Euler method is attained** for `y' = t` on every
-uniform mesh. The right side is the bound of `TauCeti.implicitEuler_error_le` with `L = 0` and
-`M₂ = 1`, which is `η (t_n - t₀) / 2`. -/
+/-- **The global error bound of the implicit Euler method is attained** for `y' = t` from the
+exact initial value on every uniform mesh with step `η ≥ 0`. The right side is the bound of
+`TauCeti.implicitEuler_error_le` with `L = 0` and `M₂ = 1`, which is `η (t_n - t₀) / 2`. -/
 example (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
     ‖meshNode t₀ (fun _ ↦ η) n ^ 2 / 2 -
         oneStepSeq (implicitEuler.increment timeField) t₀ (fun _ ↦ η) (t₀ ^ 2 / 2) n‖ =
@@ -203,7 +196,7 @@ every time. -/
 theorem implicitMidpoint_defect_sqField (t h : ℝ) :
     oneStepDefect (implicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) t h = h ^ 3 / 12 := by
   rw [oneStepDefect_def, increment_of_forall_eq sqField_eq_sqField]
-  simp [sqField_apply]
+  simp
   ring
 
 /-- The defect of the trapezoidal rule for `y' = t²` along `t ↦ t³ / 3` is `-h³ / 6` at every
@@ -211,11 +204,11 @@ time. -/
 theorem trapezoid_defect_sqField (t h : ℝ) :
     oneStepDefect (trapezoid.increment sqField) (fun r ↦ r ^ 3 / 3) t h = -(h ^ 3 / 6) := by
   rw [oneStepDefect_def, increment_of_forall_eq sqField_eq_sqField]
-  simp [sqField_apply, Fin.sum_univ_two]
+  simp [Fin.sum_univ_two]
   ring
 
 /-- The bound of `TauCeti.implicitMidpoint_defect_le` on `[0, b]`, with `L = 0`, `M₂ = 2 b` and
-`M₃ = 2`, is attained for `y' = t²`. -/
+`M₃ = 2`, is attained for `y' = t²` and every step `h ≥ 0` inside `[0, b]`. -/
 example {b : ℝ≥0} {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (hth : t + h ≤ b) :
     ‖oneStepDefect (implicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) t h‖ =
       ((2 : ℝ≥0) / 24 + (0 : ℝ≥0) * (2 * b : ℝ≥0) / 8) * h ^ 3 / (1 - h * (0 : ℝ≥0) / 2) := by
@@ -227,7 +220,7 @@ example {b : ℝ≥0} {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (hth : t + h ≤
   linarith
 
 /-- The bound of `TauCeti.trapezoid_defect_le`, with `L = 0` and `M₃ = 2`, is attained for
-`y' = t²`. -/
+`y' = t²` and every step `h ≥ 0`. -/
 example {t h : ℝ} (hh : 0 ≤ h) :
     ‖oneStepDefect (trapezoid.increment sqField) (fun r ↦ r ^ 3 / 3) t h‖ =
       (2 : ℝ≥0) * h ^ 3 / (12 * (1 - h * (0 : ℝ≥0) / 2)) := by
@@ -247,9 +240,10 @@ theorem heun_error_sqField (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
   exact sub_oneStepSeq_increment_eq_sum (y := fun r ↦ r ^ 3 / 3) sqField_eq_sqField
     heun_defect_sqField t₀ h n
 
-/-- **The global error bound of Heun's method is attained** for `y' = t²` on every uniform mesh of
-`[0, b]`. The right side is the bound of `TauCeti.ButcherTableau.heun_error_le` with `L = 0`,
-`M₂ = 2 b` and `M₃ = 2`, which is `η² t_n / 6`. -/
+/-- **The global error bound of Heun's method is attained** for `y' = t²` from the exact initial
+value on every uniform mesh of `[0, b]` with step `η ≥ 0`. The right side is the bound of
+`TauCeti.ButcherTableau.heun_error_le` with `L = 0`, `M₂ = 2 b` and `M₃ = 2`, which is
+`η² t_n / 6`. -/
 example {b : ℝ≥0} {η : ℝ} (hη : 0 ≤ η) {n : ℕ} (hb : meshNode 0 (fun _ ↦ η) n ≤ b) :
     ‖meshNode 0 (fun _ ↦ η) n ^ 3 / 3 -
         oneStepSeq (heun.increment sqField) 0 (fun _ ↦ η) (0 ^ 3 / 3) n‖ =
@@ -271,10 +265,10 @@ theorem explicitMidpoint_error_sqField (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) 
   sub_oneStepSeq_increment_eq_sum (y := fun r ↦ r ^ 3 / 3) sqField_eq_sqField
     explicitMidpoint_defect_sqField t₀ h n
 
-/-- **The global error bound of the explicit midpoint method is attained** for `y' = t²` on every
-uniform mesh of `[0, b]`. The right side is the bound of
-`TauCeti.ButcherTableau.explicitMidpoint_error_le` with `L = 0`, `M₂ = 2 b` and `M₃ = 2`, which is
-`η² t_n / 12`. -/
+/-- **The global error bound of the explicit midpoint method is attained** for `y' = t²` from the
+exact initial value on every uniform mesh of `[0, b]` with step `η ≥ 0`. The right side is the bound
+of `TauCeti.ButcherTableau.explicitMidpoint_error_le` with `L = 0`, `M₂ = 2 b` and `M₃ = 2`, which
+is `η² t_n / 12`. -/
 example {b : ℝ≥0} {η : ℝ} (hη : 0 ≤ η) {n : ℕ} (hb : meshNode 0 (fun _ ↦ η) n ≤ b) :
     ‖meshNode 0 (fun _ ↦ η) n ^ 3 / 3 -
         oneStepSeq (explicitMidpoint.increment sqField) 0 (fun _ ↦ η) (0 ^ 3 / 3) n‖ =
@@ -296,9 +290,10 @@ theorem implicitMidpoint_error_sqField (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) 
   sub_oneStepSeq_increment_eq_sum (y := fun r ↦ r ^ 3 / 3) sqField_eq_sqField
     implicitMidpoint_defect_sqField t₀ h n
 
-/-- **The global error bound of the implicit midpoint method is attained** for `y' = t²` on every
-uniform mesh of `[0, b]`. The right side is the bound of `TauCeti.implicitMidpoint_error_le` with
-`L = 0`, `M₂ = 2 b` and `M₃ = 2`, which is `η² t_n / 12`. -/
+/-- **The global error bound of the implicit midpoint method is attained** for `y' = t²` from the
+exact initial value on every uniform mesh of `[0, b]` with step `η ≥ 0`. The right side is the bound
+of `TauCeti.implicitMidpoint_error_le` with `L = 0`, `M₂ = 2 b` and `M₃ = 2`, which is
+`η² t_n / 12`. -/
 example {b : ℝ≥0} {η : ℝ} (hη : 0 ≤ η) {n : ℕ} (hb : meshNode 0 (fun _ ↦ η) n ≤ b) :
     ‖meshNode 0 (fun _ ↦ η) n ^ 3 / 3 -
         oneStepSeq (implicitMidpoint.increment sqField) 0 (fun _ ↦ η) (0 ^ 3 / 3) n‖ =
@@ -321,9 +316,9 @@ theorem trapezoid_error_sqField (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
   exact sub_oneStepSeq_increment_eq_sum (y := fun r ↦ r ^ 3 / 3) sqField_eq_sqField
     trapezoid_defect_sqField t₀ h n
 
-/-- **The global error bound of the trapezoidal rule is attained** for `y' = t²` on every uniform
-mesh. The right side is the bound of `TauCeti.trapezoid_error_le` with `L = 0` and `M₃ = 2`, which
-is `η² (t_n - t₀) / 6`. -/
+/-- **The global error bound of the trapezoidal rule is attained** for `y' = t²` from the exact
+initial value on every uniform mesh with step `η ≥ 0`. The right side is the bound of
+`TauCeti.trapezoid_error_le` with `L = 0` and `M₃ = 2`, which is `η² (t_n - t₀) / 6`. -/
 example (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
     ‖meshNode t₀ (fun _ ↦ η) n ^ 3 / 3 -
         oneStepSeq (trapezoid.increment sqField) t₀ (fun _ ↦ η) (t₀ ^ 3 / 3) n‖ =
@@ -346,8 +341,20 @@ open Complex
 variable `u = p + i q`. -/
 def rotationField (_ : ℝ) (u : ℂ) : ℂ := I * u
 
+/-- The value of `rotationField` is `I` times the state. -/
+@[simp]
+theorem rotationField_apply (r : ℝ) (u : ℂ) : rotationField r u = I * u := (rfl)
+
 /-- The solution `t ↦ exp (i t) u` of the rotation field through `u` at the time `0`. -/
 noncomputable def rotationCurve (u : ℂ) (t : ℝ) : ℂ := exp (t * I) * u
+
+/-- The value of `rotationCurve u` at the time `t` is `exp (i t) u`. -/
+theorem rotationCurve_apply (u : ℂ) (t : ℝ) : rotationCurve u t = exp (t * I) * u := (rfl)
+
+/-- The curve `rotationCurve u` starts at `u`. -/
+@[simp]
+theorem rotationCurve_zero (u : ℂ) : rotationCurve u 0 = u := by
+  simp [rotationCurve_apply]
 
 /-- The rotation field is `1`-Lipschitz in the state. -/
 theorem lipschitzWith_rotationField (r : ℝ) : LipschitzWith 1 (rotationField r) :=
@@ -366,6 +373,7 @@ theorem rotationField_rotationCurve (u : ℂ) (r : ℝ) :
   mul_left_comm _ _ _
 
 /-- A solution of the rotation field has constant norm. -/
+@[simp]
 theorem norm_rotationCurve (u : ℂ) (r : ℝ) : ‖rotationCurve u r‖ = ‖u‖ := by
   rw [rotationCurve, norm_mul, norm_exp_ofReal_mul_I, one_mul]
 
@@ -398,7 +406,8 @@ theorem lipschitzWith_rotationCurve_I_mul_I_mul (u : ℂ) :
 
 variable {t h : ℝ} (u : ℂ)
 
-/-- The explicit Euler method on the rotation field has a defect of at most `‖u‖ h² / 2`. -/
+/-- The explicit Euler method on the rotation field has a defect of at most `‖u‖ h² / 2`, for steps
+of either sign. -/
 theorem norm_explicitEuler_defect_rotationField_le :
     ‖oneStepDefect (explicitEuler.increment rotationField) (rotationCurve u) t h‖ ≤
       ‖u‖ * h ^ 2 / 2 :=
@@ -408,7 +417,7 @@ theorem norm_explicitEuler_defect_rotationField_le :
     (by rw [coe_nnNorm]; ring)
 
 /-- The implicit Euler method on the rotation field has a defect of at most
-`‖u‖ h² / (2 (1 - h))`, for steps below `1`. -/
+`‖u‖ h² / (2 (1 - h))`, for steps `0 ≤ h < 1`. -/
 theorem norm_implicitEuler_defect_rotationField_le (hh : 0 ≤ h) (h1 : h < 1) :
     ‖oneStepDefect (implicitEuler.increment rotationField) (rotationCurve u) t h‖ ≤
       ‖u‖ * h ^ 2 / (2 * (1 - h)) := by
@@ -416,7 +425,8 @@ theorem norm_implicitEuler_defect_rotationField_le (hh : 0 ≤ h) (h1 : h < 1) :
     lipschitzWith_rotationField (lipschitzWith_rotationField_rotationCurve u).lipschitzOnWith le_rfl
     hh le_rfl (by simpa using h1)
 
-/-- The explicit midpoint method on the rotation field has a defect of at most `‖u‖ h³ / 6`. -/
+/-- The explicit midpoint method on the rotation field has a defect of at most `‖u‖ h³ / 6`, for
+steps `h ≥ 0`. -/
 theorem norm_explicitMidpoint_defect_rotationField_le (hh : 0 ≤ h) :
     ‖oneStepDefect (explicitMidpoint.increment rotationField) (rotationCurve u) t h‖ ≤
       ‖u‖ * h ^ 3 / 6 :=
@@ -427,7 +437,7 @@ theorem norm_explicitMidpoint_defect_rotationField_le (hh : 0 ≤ h) :
     (lipschitzWith_rotationCurve_I_mul_I_mul u).lipschitzOnWith le_rfl hh le_rfl).trans_eq
     (by rw [coe_nnNorm, NNReal.coe_one]; ring)
 
-/-- Heun's method on the rotation field has a defect of at most `‖u‖ h³ / 3`. -/
+/-- Heun's method on the rotation field has a defect of at most `‖u‖ h³ / 3`, for steps `h ≥ 0`. -/
 theorem norm_heun_defect_rotationField_le (hh : 0 ≤ h) :
     ‖oneStepDefect (heun.increment rotationField) (rotationCurve u) t h‖ ≤ ‖u‖ * h ^ 3 / 3 :=
   (heun_defect_le (isIntegralCurveOn_rotationCurve u (Icc t (t + h)))
@@ -438,7 +448,7 @@ theorem norm_heun_defect_rotationField_le (hh : 0 ≤ h) :
     (by rw [coe_nnNorm, NNReal.coe_one]; ring)
 
 /-- The implicit midpoint method on the rotation field has a defect of at most
-`‖u‖ h³ / (6 (1 - h / 2))`, for steps below `2`. -/
+`‖u‖ h³ / (6 (1 - h / 2))`, for steps `0 ≤ h < 2`. -/
 theorem norm_implicitMidpoint_defect_rotationField_le (hh : 0 ≤ h) (h2 : h < 2) :
     ‖oneStepDefect (implicitMidpoint.increment rotationField) (rotationCurve u) t h‖ ≤
       ‖u‖ * h ^ 3 / (6 * (1 - h / 2)) :=
@@ -449,7 +459,7 @@ theorem norm_implicitMidpoint_defect_rotationField_le (hh : 0 ≤ h) (h2 : h < 2
     (by simpa using h2)).trans_eq (by rw [coe_nnNorm, NNReal.coe_one, mul_one, ← div_div]; ring)
 
 /-- The trapezoidal rule on the rotation field has a defect of at most
-`‖u‖ h³ / (12 (1 - h / 2))`, for steps below `2`. -/
+`‖u‖ h³ / (12 (1 - h / 2))`, for steps `0 ≤ h < 2`. -/
 theorem norm_trapezoid_defect_rotationField_le (hh : 0 ≤ h) (h2 : h < 2) :
     ‖oneStepDefect (trapezoid.increment rotationField) (rotationCurve u) t h‖ ≤
       ‖u‖ * h ^ 3 / (12 * (1 - h / 2)) := by
@@ -462,7 +472,7 @@ end Rotation
 /-! ### The equation `y' = arctan y` -/
 
 /-- **Süli's example.** For a solution of `y' = arctan y` on `[a, b]` and steps in `[0, hmax]`, the
-explicit Euler error at the node `t_n` is at most
+explicit Euler error at a node `t_n ≤ b` is at most
 `exp (t_n - a) |y a - y₀| + (π / 4) hmax (exp (t_n - a) - 1)`. The bound uses no information on the
 solution except its initial value. -/
 theorem explicitEuler_error_arctan_le {y : ℝ → ℝ} {a b : ℝ}
