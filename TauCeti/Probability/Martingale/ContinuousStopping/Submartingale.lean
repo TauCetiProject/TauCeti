@@ -20,6 +20,7 @@ import TauCeti.Probability.Martingale.CountableStopping.Submartingale
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.SupremumProcess
 
 /-!
 # Optional sampling for right-continuous submartingales
@@ -39,6 +40,8 @@ For a σ-finite filtration:
 * `MeasureTheory.Submartingale.integrable_stoppedValue_of_ae_isRightContinuous` and
   `MeasureTheory.Submartingale.integral_abs_stoppedValue_le_of_ae_isRightContinuous`: if `r ≤ τ ≤ t`
   almost surely, then `X_τ` is integrable and `E|X_τ| ≤ 2 E[X_t⁺] - E[X_r]`.
+* `MeasureTheory.Submartingale.ae_biSup_eNorm_lt_top`: on an index with a least element, almost
+  every path has a finite running supremum `⨆ s ≤ t, |X s|` at every time.
 
 For a finite measure:
 
@@ -150,6 +153,23 @@ theorem integral_abs_stoppedValue_le_of_ae_isRightContinuous (hX : Submartingale
     (hr : ∀ᵐ ω ∂μ, r ≤ τ ω) (hb : ∀ᵐ ω ∂μ, τ ω ≤ t) :
     ∫ ω, |stoppedValue X τ ω| ∂μ ≤ 2 * ∫ ω, (X t ω)⁺ ∂μ - ∫ ω, X r ω ∂μ :=
   (hX.integrable_stoppedValue_and_integral_abs_le hcont hτ hr hb).2
+
+omit [Nonempty ι] in
+/-- Almost every path of a real submartingale with almost surely right-continuous paths, on an index
+with a least element, has a finite running supremum `⨆ s ≤ t, ‖X s ω‖ₑ` at every time. The paths
+need no left limits, and the filtration need be neither right-continuous nor complete. -/
+theorem ae_biSup_eNorm_lt_top [OrderBot ι] (hX : Submartingale X ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) :
+    ∀ᵐ ω ∂μ, ∀ t, ⨆ s ≤ t, ‖X s ω‖ₑ < ∞ := by
+  refine hX.stronglyAdapted.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le hcont fun T ↦
+    ⟨(2 * (∫ ω, (X T ω)⁺ ∂μ) - ∫ ω, X ⊥ ω ∂μ).toNNReal, fun τ hτ hτT _ ↦ ?_⟩
+  have hbot : ∀ᵐ ω ∂μ, ((⊥ : ι) : WithTop ι) ≤ τ ω := .of_forall fun _ ↦ bot_le
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm
+    (hX.integrable_stoppedValue_of_ae_isRightContinuous hcont hτ hbot (.of_forall hτT)),
+    ENNReal.ofNNReal_toNNReal]
+  simp only [Real.norm_eq_abs]
+  exact ENNReal.ofReal_le_ofReal <|
+    hX.integral_abs_stoppedValue_le_of_ae_isRightContinuous hcont hτ hbot (.of_forall hτT)
 
 end Integrability
 
