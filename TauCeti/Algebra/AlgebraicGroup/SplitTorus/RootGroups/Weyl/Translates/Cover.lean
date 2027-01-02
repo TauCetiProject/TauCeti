@@ -26,7 +26,7 @@ The cover is an instance of `TauCeti.AlgebraicGeometry.leftTranslationOpenCover`
 the Weyl group, and its members are the morphisms `(v, z, u) ↦ n_w v z u`. It is a cover of the
 scheme: a point of `G` over a general ring need not lie in one member, while a point over a local
 ring does
-(`TauCeti.SplitMaximalTorus.RootGroups.exists_mapValue_mul_mul_mul_eq_of_isLocalRing`).
+(`TauCeti.SplitMaximalTorus.RootGroups.exists_mul_mul_mul_eq_of_isLocalRing`).
 
 The construction follows that of `TauCeti.DynkinType.ChevalleyDatum.bigCellOpenCover` for the group
 scheme of a Chevalley datum, including the passage from points over fields to points of the scheme
@@ -34,7 +34,7 @@ in `TauCeti.DynkinType.ChevalleyDatum.exists_mem_range_blockBigCellι_leftTransl
 difference is the argument for points: there the big cell is a locus where minors are units, and the
 cover comes from `TauCeti.DynkinType.ChevalleyDatum.exists_inv_mul_mem_range_bigCellMul` over local
 rings. Here the cell is that of a cocharacter, and the cover comes from
-`TauCeti.SplitMaximalTorus.RootGroups.exists_mapValue_mul_mul_eq_of_isAlgClosed` over algebraically
+`TauCeti.SplitMaximalTorus.RootGroups.exists_mul_mul_eq_of_isAlgClosed` over algebraically
 closed fields, which is proved with dynamic subgroups.
 
 ## Main declarations
@@ -88,7 +88,8 @@ theorem exists_mem_range_specMap_tripleBigCellCoordinateMap_leftTranslation
         (rep w).toGroupSection).hom.left) := by
   obtain ⟨E, _, _, _, y, hy⟩ := Spec.exists_forall_specMap_apply_eq R x
   have := hconn E
-  obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mapValue_mul_mul_eq_of_isAlgClosed E hrep ψ (toConv y)
+  obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mul_mul_eq_of_isAlgClosed
+    (fun w ↦ by simpa only [map_inv] using (hrep w).mapValue (Algebra.ofId R E)) ψ (toConv y)
   rw [BialgHom.cocharacter_inv] at hp
   obtain ⟨v, hv, z, hz, u, hu, hvzu⟩ :=
     exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic hp hq
