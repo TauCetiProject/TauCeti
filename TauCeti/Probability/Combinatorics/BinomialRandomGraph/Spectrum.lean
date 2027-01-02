@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
 import TauCeti.Analysis.Matrix.SpectralMeasure.Scaling
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ConstantShift
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
@@ -119,13 +120,6 @@ private theorem iIndepFun_edgeArray (c : ℝ) : iIndepFun (edgeArray c) G(ℕ, p
     (fun _ b ↦ (if b then 1 else 0 : ℂ) - c) fun _ ↦ .of_discrete
 
 open scoped Classical in
-/-- A Bernoulli variable shifted by its mean has moments of all orders. -/
-private theorem memLp_bernoulli (q : ℝ≥0∞) :
-    MemLp (fun b : Prop ↦ (if b then 1 else 0 : ℂ) - (p : ℝ)) q Ber(True, False, p) :=
-  .of_bound Measurable.of_discrete.aestronglyMeasurable (1 + ‖((p : ℝ) : ℂ)‖)
-    (.of_forall fun b ↦ (norm_sub_le _ _).trans (by split_ifs <;> simp))
-
-open scoped Classical in
 /-- A Bernoulli variable shifted by its mean is centred. -/
 private theorem integral_bernoulli :
     ∫ b, ((if b then 1 else 0 : ℂ) - (p : ℝ)) ∂Ber(True, False, p) = 0 := by
@@ -147,12 +141,6 @@ private theorem integral_norm_sq_bernoulli :
 
 /-! ### Almost sure limits along the windows -/
 
-/-- The normalizing factors `1 / √(n + 1)` tend to `0`. -/
-private theorem tendsto_inv_sqrt_add_one :
-    Tendsto (fun n : ℕ ↦ (Real.sqrt (n + 1 : ℕ))⁻¹) atTop (𝓝 0) :=
-  tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp
-    (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
-
 open scoped Classical in
 /-- Almost surely the centred adjacency matrices of the windows, divided by `√n`, have operator
 norms tending to `2 * √(p * (1 - p))`. -/
@@ -162,7 +150,7 @@ private theorem ae_tendsto_l2_opNorm_centred :
       (𝓝 (2 * Real.sqrt (p * (1 - p)))) := by
   have hv : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg (nonneg p) (one_sub_nonneg p)
   have hlim := (iIndepFun_edgeArray p p).ae_tendsto_eigenvalues₀_zero_and_card_sub_one_wignerMatrix
-    (η := fun _ _ ↦ 0) (identDistrib_edgeArray p p) (memLp_bernoulli p 4) (integral_bernoulli p)
+    (η := fun _ _ ↦ 0) (identDistrib_edgeArray p p) MemLp.of_discrete (integral_bernoulli p)
     (integral_norm_sq_bernoulli p) (fun _ ↦ .refl aemeasurable_const) (memLp_const 0)
   filter_upwards [hlim] with G ⟨hmax, hmin⟩
   have h := hmax.abs.max hmin.abs
@@ -180,11 +168,12 @@ private theorem ae_eventually_l2_opNorm_sub_const_lt :
       (Real.sqrt (n + 1 : ℕ))⁻¹ *
         ‖(G.restrictFin (n + 1)).adjMatrix ℝ - of fun _ _ ↦ (p : ℝ)‖ < r := by
   filter_upwards [ae_tendsto_l2_opNorm_centred p] with G hG r hr
-  have h := hG.add (tendsto_inv_sqrt_add_one.mul_const ‖(p : ℝ)‖)
+  have h := hG.add
+    (tendsto_sqrt_natCast_add_one_atTop.inv_tendsto_atTop.mul_const ‖(p : ℝ)‖)
   rw [zero_mul, add_zero] at h
   filter_upwards [h.eventually_lt_const hr] with n hn
   refine lt_of_le_of_lt ?_ hn
-  rw [← mul_add]
+  rw [Pi.inv_apply, ← mul_add]
   gcongr
   calc ‖(G.restrictFin (n + 1)).adjMatrix ℝ - of fun _ _ ↦ (p : ℝ)‖
       = ‖((G.restrictFin (n + 1)).adjMatrix ℝ - (of fun _ _ ↦ (p : ℝ)) + (p : ℝ) • 1) -
@@ -198,7 +187,8 @@ theorem ae_tendsto_largestEigenvalue_restrictFin_div :
     ∀ᵐ G ∂G(ℕ, p), Tendsto (fun n : ℕ ↦
       (G.restrictFin (n + 1)).largestEigenvalue / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 (p : ℝ)) := by
   filter_upwards [ae_eventually_l2_opNorm_sub_const_lt p] with G hG
-  have hzero := tendsto_inv_sqrt_add_one.mul_const (2 * Real.sqrt (p * (1 - p)) + 1)
+  have hzero := tendsto_sqrt_natCast_add_one_atTop.inv_tendsto_atTop.mul_const
+    (2 * Real.sqrt (p * (1 - p)) + 1)
   rw [zero_mul] at hzero
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun n ↦ norm_nonneg _)
     ?_ hzero)
@@ -216,7 +206,7 @@ theorem ae_tendsto_largestEigenvalue_restrictFin_div :
     _ = (Real.sqrt (n + 1 : ℕ))⁻¹ * ((Real.sqrt (n + 1 : ℕ))⁻¹ *
           ‖(G.restrictFin (n + 1)).adjMatrix ℝ - of fun _ _ ↦ (p : ℝ)‖) := by
         rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hpos.le]
-    _ ≤ _ := by gcongr
+    _ ≤ _ := by rw [Pi.inv_apply]; gcongr
 
 open scoped Classical in
 /-- **The semicircle law for the random graph.** Almost surely the empirical spectral measures of
@@ -231,7 +221,7 @@ theorem ae_tendsto_spectralMeasure_adjMatrix_restrictFin :
   have hid := identDistrib_edgeArray p p
   let e₀ : StrictUpper := ⟨(0, 1), Nat.zero_lt_one⟩
   have hcentred := ae_tendsto_spectralMeasure_wignerMatrix_zero_of_memLp (iIndepFun_edgeArray p p)
-    (fun ij ↦ (hid ij).trans (hid e₀).symm) ((hid e₀).symm.memLp_snd (memLp_bernoulli p 2))
+    (fun ij ↦ (hid ij).trans (hid e₀).symm) ((hid e₀).symm.memLp_snd MemLp.of_discrete)
     ((hid e₀).integral_eq.trans (integral_bernoulli p)) _
     (((hid e₀).comp (measurable_norm.pow_const 2)).integral_eq.trans
       (integral_norm_sq_bernoulli p))

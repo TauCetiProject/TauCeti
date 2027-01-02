@@ -31,35 +31,32 @@ of a graph of edge density about `c` from the rest of its spectrum.
 public section
 
 open Matrix
+open TauCeti (posSemidef_const_of_nonneg)
 open scoped Matrix.Norms.L2Operator MatrixOrder
 
 namespace SimpleGraph
-
-/-- A matrix with all entries equal to a nonnegative constant is positive semidefinite. -/
-private theorem posSemidef_const {V : Type*} {c : ℝ} (hc : 0 ≤ c) :
-    (of fun _ _ ↦ c : Matrix V V ℝ).PosSemidef :=
-  TauCeti.posSemidef_const_of_nonneg hc
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- After the first one, the sorted eigenvalues of a nonnegative constant matrix vanish. -/
 private theorem eigenvalues₀_const_of_ne_zero {c : ℝ} (hc : 0 ≤ c) {i : Fin (Fintype.card V)}
-    (hi : (i : ℕ) ≠ 0) : (posSemidef_const (V := V) hc).isHermitian.eigenvalues₀ i = 0 := by
-  refine (posSemidef_const hc).eigenvalues₀_eq_zero_of_rank_le (d := 1) ?_ i
+    (hi : (i : ℕ) ≠ 0) :
+    (posSemidef_const_of_nonneg (α := V) hc).isHermitian.eigenvalues₀ i = 0 := by
+  refine (posSemidef_const_of_nonneg hc).eigenvalues₀_eq_zero_of_rank_le (d := 1) ?_ i
     (Nat.one_le_iff_ne_zero.2 hi)
-  have h : (of fun _ _ ↦ c : Matrix V V ℝ) = vecMulVec (fun _ ↦ c) fun _ ↦ 1 := by
+  have h : (fun _ _ ↦ c : Matrix V V ℝ) = vecMulVec (fun _ ↦ c) fun _ ↦ 1 := by
     ext i j
     simp [vecMulVec_apply]
   exact h ▸ rank_vecMulVec_le _ _
 
 /-- The largest eigenvalue of a nonnegative constant matrix is its trace. -/
 private theorem eigenvalues₀_const_zero [Nonempty V] {c : ℝ} (hc : 0 ≤ c) :
-    (posSemidef_const (V := V) hc).isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ =
+    (posSemidef_const_of_nonneg (α := V) hc).isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ =
       c * Fintype.card V := by
-  have h := (posSemidef_const (V := V) hc).isHermitian.sum_eigenvalues₀_eq_re_trace
+  have h := (posSemidef_const_of_nonneg (α := V) hc).isHermitian.sum_eigenvalues₀_eq_re_trace
   rw [Finset.sum_eq_single_of_mem ⟨0, Fintype.card_pos⟩ (Finset.mem_univ _) fun i _ hi ↦
     eigenvalues₀_const_of_ne_zero hc fun h0 ↦ hi (Fin.ext h0)] at h
-  simpa [trace, mul_comm] using h
+  simpa [trace, Matrix.diag, mul_comm] using h
 
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
@@ -77,15 +74,14 @@ theorem nontrivialSpectralRadius_le_l2_opNorm_sub_const (c : ℝ) :
   refine (G.nontrivialSpectralRadius_le_iff (norm_nonneg _)).2 fun i hi ↦ ?_
   rcases le_total 0 c with hc | hc
   · have h := (G.isHermitian_adjMatrix ℝ).abs_eigenvalues₀_sub_le_norm
-      (posSemidef_const hc).isHermitian i
+      (posSemidef_const_of_nonneg hc).isHermitian i
     rwa [eigenvalues₀_const_of_ne_zero hc hi, sub_zero, ← G.adjEigenvalues_def] at h
   -- For `c ≤ 0` the shift is positive semidefinite, so it can only raise the largest eigenvalue.
   have : Nonempty V := Fintype.card_pos_iff.1 i.pos
   have hshift : G.adjMatrix ℝ ≤ G.adjMatrix ℝ - of fun _ _ ↦ c := by
     rw [Matrix.le_iff]
-    convert posSemidef_const (V := V) (neg_nonneg.2 hc) using 1
-    ext i j
-    simp
+    rw [sub_right_comm, sub_self, zero_sub]
+    exact posSemidef_const_of_nonneg (α := V) (neg_nonneg.2 hc)
   have hB := (G.isHermitian_adjMatrix ℝ).sub
     (IsHermitian.ext fun _ _ ↦ by simp : (of fun _ _ ↦ c : Matrix V V ℝ).IsHermitian)
   calc |G.adjEigenvalues i| ≤ G.largestEigenvalue := G.abs_adjEigenvalues_le i
