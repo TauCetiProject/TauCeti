@@ -37,6 +37,8 @@ Banach space, `ι` an index type and `1 ≤ p, q, r ≤ ∞`. This file determin
   nonzero `X` and an infinite `ι`, with `𝟙_{B(0, 1)}` modulated by `N` well-separated
   frequencies: the `Lᵖ` norm grows like `N ^ (1 / r)`, while the `L^q` norm of the Fourier
   transform grows like `N ^ (1 / q)`.
+* `TauCeti.FourierBound.le_and_le_of_lp`: for a nonzero `V`, a nonzero `X` and an infinite `ι`, a
+  Fourier bound for `ℓʳ(ι; X)` at `(p, q)` therefore forces `p ≤ r ≤ q`.
 * `TauCeti.FourierBound.exists_fourierBound_lp_iff`: for a nonzero `V`, if a nonzero `X` has a
   Fourier bound at the exponents `(p, q)` and `ι` is countably infinite, then
   `ℓʳ(ι; X)` has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`.
@@ -534,6 +536,14 @@ theorem not_fourierBound_lp_of_gt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
         exact hFp N
     _ = _ := by ring
 
+/-- **A Fourier bound for `ℓʳ` forces `p ≤ r ≤ q`.** Let `X` be a nonzero Banach space, `V` a
+nonzero space and `ι` an infinite index type, possibly uncountable. If `ℓʳ(ι; X)` has a Fourier
+bound at `(p, q)`, then `p ≤ r` and `r ≤ q`. -/
+theorem FourierBound.le_and_le_of_lp [Nontrivial X] [Nontrivial V] [Infinite ι]
+    (h : FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q A) : p ≤ r ∧ r ≤ q :=
+  ⟨not_lt.1 fun hrp ↦ not_fourierBound_lp_of_lt hrp h,
+    not_lt.1 fun hqr ↦ not_fourierBound_lp_of_gt hqr h⟩
+
 end Necessity
 
 /-! ### Fourier type of `ℓʳ` -/
@@ -544,8 +554,7 @@ Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
 theorem FourierBound.exists_fourierBound_lp_iff [Nontrivial X] [Nontrivial V] [Countable ι]
     [Infinite ι] (h : FourierBound X V p q A) :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q B) ↔ p ≤ r ∧ r ≤ q := by
-  refine ⟨fun ⟨B, hB⟩ ↦ ⟨not_lt.1 fun hrp ↦ not_fourierBound_lp_of_lt hrp hB,
-    not_lt.1 fun hqr ↦ not_fourierBound_lp_of_gt hqr hB⟩, fun ⟨hpr, hrq⟩ ↦ ?_⟩
+  refine ⟨fun ⟨_, hB⟩ ↦ hB.le_and_le_of_lp, fun ⟨hpr, hrq⟩ ↦ ?_⟩
   rcases eq_or_ne q ∞ with rfl | hq
   · -- At `q = ∞` the exponent `p` is `1`, where every Banach space has the Fourier bound `1`.
     obtain rfl : p = 1 := by simpa using h.inv_add_inv_eq_one
@@ -558,8 +567,7 @@ conjugate and `p ≤ r ≤ q`. -/
 theorem exists_fourierBound_lp_complex_iff [Nontrivial V] [Countable ι] [Infinite ι] :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ ℂ) r) V p q B) ↔
       p⁻¹ + q⁻¹ = 1 ∧ p ≤ r ∧ r ≤ q := by
-  refine ⟨fun ⟨B, hB⟩ ↦ ⟨hB.inv_add_inv_eq_one, not_lt.1 fun hrp ↦ not_fourierBound_lp_of_lt hrp hB,
-    not_lt.1 fun hqr ↦ not_fourierBound_lp_of_gt hqr hB⟩, fun ⟨hpq, hpr, hrq⟩ ↦ ?_⟩
+  refine ⟨fun ⟨_, hB⟩ ↦ ⟨hB.inv_add_inv_eq_one, hB.le_and_le_of_lp⟩, fun ⟨hpq, hpr, hrq⟩ ↦ ?_⟩
   have : p.HolderConjugate q := ENNReal.holderConjugate_iff.2 hpq
   -- Conjugate exponents with `p ≤ q` satisfy `p ≤ 2`.
   have hp₂ : p ≤ 2 := not_lt.1 fun hp ↦

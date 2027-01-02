@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.MeasureTheory.Integral.RieszThorin
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.SpecialFunctions.Pow.Real

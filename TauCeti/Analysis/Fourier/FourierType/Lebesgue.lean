@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import TauCeti.Analysis.Fourier.FourierType.SequenceSpace
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
 import TauCeti.MeasureTheory.Function.Lp.Linfty.DisjointIndicator
@@ -51,8 +52,10 @@ space has no Fourier bound at `(p, q)` on a nonzero space `V` (`TauCeti.not_four
 and Fourier bounds pass to subspaces (`TauCeti.FourierBound.of_linearIsometry`). The same holds for
 the endpoint `TauCeti.linftySigma` of classes with σ-finite support, whose disjoint sets can be
 chosen inside a single σ-finite support. An infinite-dimensional scalar `L∞` therefore has a Fourier
-bound at `(p, q)` exactly when `p = 1` and `q = ∞` (`TauCeti.exists_fourierBound_Lp_iff` at `r = ∞`,
-`TauCeti.exists_fourierBound_linftySigma_iff`). Without infinite dimension this fails: for a Dirac
+bound at `(p, q)` exactly when `p = 1` and `q = ∞` (`TauCeti.exists_fourierBound_Lp_iff` at
+`r = ∞`). If the scalar space of classes with σ-finite support is infinite-dimensional, the same
+holds for the space of such classes with values in any nonzero complex Banach space
+(`TauCeti.exists_fourierBound_linftySigma_iff`). Without infinite dimension this fails: for a Dirac
 measure, `L∞(μ)` is a copy of `ℂ`, which has Fourier type `p` for every `p ≤ 2`.
 
 ## References
@@ -149,14 +152,15 @@ theorem exists_fourierBound_Lp_iff [Nontrivial V] (hdim : ¬ FiniteDimensional �
   · exact not_fourierBound_Lp_top hp hqr.ne hdim h
   · exact not_fourierBound_Lp_of_gt hdim hp hr hqr h
 
-/-- **Fourier type of an infinite-dimensional `L∞` with σ-finite support.** On a nonzero space `V`,
-if the scalar space `TauCeti.linftySigma ℂ ℂ μ` is infinite-dimensional, it has a Fourier bound at
-`(p, q)` if and only if `p = 1` and `q = ∞`. -/
+/-- **Fourier type of an infinite-dimensional `L∞` with σ-finite support.** If the scalar space
+`TauCeti.linftySigma ℂ ℂ μ` is infinite-dimensional, then for a nonzero complex Banach space `X` and
+a nonzero space `V`, the space `TauCeti.linftySigma ℂ X μ` has a Fourier bound at `(p, q)` if and
+only if `p = 1` and `q = ∞`. -/
 theorem exists_fourierBound_linftySigma_iff [Nontrivial V]
     (h : ¬ FiniteDimensional ℂ (linftySigma ℂ ℂ μ)) :
-    (∃ A, FourierBound (linftySigma ℂ ℂ μ) V p q A) ↔ p = 1 ∧ q = ∞ :=
-  have : Nontrivial (linftySigma ℂ ℂ μ) :=
-    not_subsingleton_iff_nontrivial.1 fun _ ↦ h inferInstance
+    (∃ A, FourierBound (linftySigma ℂ X μ) V p q A) ↔ p = 1 ∧ q = ∞ :=
+  let ⟨J⟩ := exists_linearIsometry_lp_top_linftySigma_of_not_finiteDimensional (ι := ℕ) (E := X) h
+  have : Nontrivial (linftySigma ℂ X μ) := J.injective.nontrivial
   exists_fourierBound_iff_eq_one_and_eq_top_of_forall_not_fourierBound fun _ hp hq ↦
     not_fourierBound_linftySigma hp hq h
 
