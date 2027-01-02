@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.PathModel
-public import TauCeti.QuantumGroups.QuantumInteger.Order
-public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.StdBasis
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.TemperleyLieb.Dimension
-import TauCeti.Algebra.TemperleyLieb.TypeA
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
 
 /-!
@@ -43,9 +40,7 @@ When the path graph has at least `n + 1` vertices, the walks from `0` with `n` s
 step past the top vertex, so it never restricts them. Their endpoint multiplicities are ballot
 numbers, and the pairs of walks with a common endpoint number `catalan n`. So the image has
 dimension at least `catalan n`, and the Catalan bound on the Temperley–Lieb algebra makes the path
-representation injective. With positive weights
-`√[t + 1]`, this shows that the trace radical of every Markov trace on `n` strands vanishes whenever
-the quantum integers `[1], …, [n + 1]` are positive, in particular for `δ ≥ 2`.
+representation injective.
 
 ## Main results
 
@@ -53,10 +48,6 @@ the quantum integers `[1], …, [n + 1]` are positive, in particular for `δ ≥
   walks in the path graph is the path algebra.
 * `TauCeti.TemperleyLieb.walkRep_pathGraph_injective`: on a path graph with at least `n + 1`
   vertices, the path representation on walks with `n` steps is injective.
-* `TauCeti.TemperleyLieb.IsMarkovTrace.traceRadical_eq_bot_of_qInt_pos`,
-  `TauCeti.TemperleyLieb.IsMarkovTrace.traceRadical_eq_bot_of_two_le`: the trace radical of a
-  Markov trace vanishes on `n` strands when `[1], …, [n + 1]` are positive, and on every number of
-  strands when `δ ≥ 2`.
 
 ## References
 
@@ -397,36 +388,5 @@ theorem walkRep_pathGraph_injective {K : Type*} [Field K] {δ : K} {n N : ℕ} (
       card_isWalkFrom_eq_adjMatrix_pow_apply, adjMatrix_pow_apply_eq_card_walk, Nat.cast_id]
   exact injective_of_catalan_le_finrank_range (walkRep _ 0 hr hδ).toLinearMap
     (hcard ▸ hb.fintype_card_le_finrank)
-
-section Radical
-
-open scoped ComplexOrder
-
-variable {δ : ℝ} {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ}
-
-/-- **The trace radical vanishes when the quantum integers are positive.** If `[1], …, [n + 1]`
-are positive at `δ : ℝ`, the trace radical of every Markov trace on `n` strands is zero, so the
-Temperley–Lieb algebra on `n` strands embeds in the path algebra of the path graph with `n + 1`
-vertices. -/
-theorem IsMarkovTrace.traceRadical_eq_bot_of_qInt_pos (htr : IsMarkovTrace ℂ (δ : ℂ) tr) {n : ℕ}
-    (hq : ∀ j ∈ Finset.Icc 1 (n + 1), 0 < qInt ℝ δ j) :
-    (tr n).traceRadical (htr.map_mul_comm n) = ⊥ := by
-  have hpos (t : Fin (n + 1)) : 0 < qInt ℝ δ (t + 1) :=
-    hq (t + 1) (Finset.mem_Icc.2 ⟨by omega, by omega⟩)
-  have hr (t : Fin (n + 1)) : ((√(qInt ℝ δ (t + 1)) : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (hpos t)).ne'
-  have hδ := (isPathEigenvectorUpTo_pathGraph_sqrt_qInt le_rfl (fun t ↦ (hpos t).le)).map
-    Complex.ofRealHom
-  rw [← htr.ker_walkRep hr (fun t ↦ Complex.conj_ofReal _) hδ]
-  exact (RingHom.injective_iff_ker_eq_bot _).1 (walkRep_pathGraph_injective le_rfl hr hδ)
-
-/-- **The trace radical vanishes for `δ ≥ 2`.** For `δ ≥ 2`, the trace radical of every Markov
-trace is zero on every number of strands. -/
-theorem IsMarkovTrace.traceRadical_eq_bot_of_two_le (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : 2 ≤ δ) (n : ℕ) : (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
-  htr.traceRadical_eq_bot_of_qInt_pos fun _ hj ↦
-    qInt_pos_of_two_le hδ (Finset.mem_Icc.1 hj).1
-
-end Radical
 
 end TauCeti.TemperleyLieb
