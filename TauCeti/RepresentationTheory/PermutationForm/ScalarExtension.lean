@@ -9,13 +9,16 @@ public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 public import TauCeti.RepresentationTheory.PermutationForm
 
 /-!
-# The permutation form and a change of coefficients
+# The permutation representation, its form and a change of coefficients
 
-The permutation form on `R[X]`, for which the standard basis is orthonormal, commutes with the
-extension of coefficients `R[X] → S[X]` along an algebra `R → S`.
+The extension of coefficients `R[X] → S[X]` along an algebra `R → S` commutes with the permutation
+action of a monoid on `X`, and the permutation form on `R[X]`, for which the standard basis is
+orthonormal, is carried to the permutation form on `S[X]`.
 
 ## Main results
 
+* `TauCeti.monoidAlgebraScalarMap_ofMulAction`: extending coefficients commutes with the
+  permutation action.
 * `TauCeti.permutationForm_monoidAlgebraScalarMap`: the permutation form of two vectors with
   extended coefficients is the image of the permutation form of the original vectors.
 -/
@@ -23,6 +26,18 @@ extension of coefficients `R[X] → S[X]` along an algebra `R → S`.
 public section
 
 namespace TauCeti
+
+/-- Extending coefficients along `R → S` commutes with the permutation action of a monoid on `X`. -/
+@[simp]
+theorem monoidAlgebraScalarMap_ofMulAction {R : Type*} (S : Type*) [CommSemiring R]
+    [CommSemiring S] [Algebra R S] {G X : Type*} [Monoid G] [MulAction G X] (g : G)
+    (v : MonoidAlgebra R X) :
+    monoidAlgebraScalarMap R S X (Representation.ofMulAction R G X g v) =
+      Representation.ofMulAction S G X g (monoidAlgebraScalarMap R S X v) := by
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | single x a => simp
 
 /-- The permutation form commutes with a change of coefficients. -/
 @[simp]
