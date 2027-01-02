@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.RingTheory.Connection.Basic
+public import TauCeti.RingTheory.Connection.Flat
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -39,11 +38,17 @@ is flat or the relevant submodule is a direct summand
 * `TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_ker`,
   `TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_ker_of_flat`: `ker f` is a
   horizontal submodule.
+* `TauCeti.ModuleConnection.coe_contract_restrict`,
+  `TauCeti.ModuleConnection.coe_evalDerivation_restrict`,
+  `TauCeti.ModuleConnection.IsFlat.restrict`: contraction, covariant derivative, and flatness on a
+  horizontal submodule.
 * `TauCeti.ModuleConnection.IsHorizontal.rTensor_subtype_kerConnection`,
   `TauCeti.ModuleConnection.IsHorizontal.isHorizontal_subtype_kerConnection`,
   `TauCeti.ModuleConnection.IsHorizontal.eq_kerConnection_iff`,
-  `TauCeti.ModuleConnection.IsHorizontal.codRestrict_kerConnection`: characteristic API and
-  universal property for `kerConnection`.
+  `TauCeti.ModuleConnection.IsHorizontal.codRestrict_kerConnection`,
+  `TauCeti.ModuleConnection.IsHorizontal.coe_evalDerivation_kerConnection`,
+  `TauCeti.ModuleConnection.IsFlat.kerConnection`: characteristic API, universal property,
+  covariant derivative, and flatness for `kerConnection`.
 
 The image of a horizontal map is stable by
 `TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_range`. When the tensor
@@ -128,6 +133,15 @@ theorem IsHorizontal.rangeRestrict {cN : ModuleConnection d N} {f : M →ₗ[A] 
       fun _ hn ↦ hf.apply_mem_range_rTensor_range hn) f.rangeRestrict :=
   hf.codRestrict hi (fun _ hn ↦ hf.apply_mem_range_rTensor_range hn) (LinearMap.mem_range_self f)
 
+/-- Contraction of `c.restrict P hP h` agrees with contraction of `c` on `P`. -/
+@[simp]
+theorem coe_contract_restrict [Module R M] [IsScalarTower R A M]
+    (c : ModuleConnection d M) (P : Submodule A M)
+    (hP : Function.Injective (P.subtype.rTensor Ω))
+    (h : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω)) (φ : Ω →ₗ[A] A) (m : P) :
+    ((c.restrict P hP h).contract φ m : M) = c.contract φ m :=
+  ((isHorizontal_subtype_restrict hP h).contract φ m).symm
+
 end Restrict
 
 section Ker
@@ -200,6 +214,75 @@ theorem IsHorizontal.codRestrict_kerConnection {cN : ModuleConnection d N}
     cL.IsHorizontal (hf.kerConnection hr hk) (g.codRestrict (LinearMap.ker f) hfg) :=
   hg.codRestrict hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) hfg
 
+/-- Contraction of `hf.kerConnection hr hk` agrees with contraction of `c` on `ker f`. -/
+@[simp]
+theorem IsHorizontal.coe_contract_kerConnection [Module R M] [IsScalarTower R A M]
+    {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω))
+    (φ : Ω →ₗ[A] A) (m : LinearMap.ker f) :
+    ((hf.kerConnection hr hk).contract φ m : M) = c.contract φ m :=
+  ((hf.isHorizontal_subtype_kerConnection hr hk).contract φ m).symm
+
 end Ker
+
+section EvalRestrict
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+
+/-- Covariant derivative of `c.restrict P hP h` agrees with `c.evalDerivation` on `P`. -/
+@[simp]
+theorem coe_evalDerivation_restrict (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (P : Submodule A M) (hP : Function.Injective (P.subtype.rTensor Ω[A⁄R]))
+    (h : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω[A⁄R]))
+    (D : Derivation R A A) (m : P) :
+    ((c.restrict P hP h).evalDerivation D m : M) = c.evalDerivation D m :=
+  ((isHorizontal_subtype_restrict hP h).evalDerivation D m).symm
+
+end EvalRestrict
+
+section Eval
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+
+/-- A horizontal submodule of a flat connection is flat. -/
+theorem IsFlat.restrict {c : ModuleConnection (KaehlerDifferential.D R A) M} (hc : c.IsFlat)
+    (P : Submodule A M) (hP : Function.Injective (P.subtype.rTensor Ω[A⁄R]))
+    (h : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω[A⁄R])) :
+    (c.restrict P hP h).IsFlat :=
+  (isHorizontal_subtype_restrict hP h).isFlat_of_injective Subtype.val_injective hc
+
+section KerEval
+
+variable {N : Type*} [AddCommGroup N] [Module A N]
+
+/-- Covariant derivative of `hf.kerConnection hr hk` agrees with `c.evalDerivation` on
+`ker f`. -/
+@[simp]
+theorem IsHorizontal.coe_evalDerivation_kerConnection
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {cN : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f)
+    (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω[A⁄R]))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω[A⁄R]))
+    (D : Derivation R A A) (m : LinearMap.ker f) :
+    ((hf.kerConnection hr hk).evalDerivation D m : M) = c.evalDerivation D m :=
+  coe_evalDerivation_restrict c (LinearMap.ker f) hk
+    (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) D m
+
+/-- The kernel connection of a horizontal map out of a flat connection is flat. -/
+theorem IsFlat.kerConnection {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    (hc : c.IsFlat) {cN : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f)
+    (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω[A⁄R]))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω[A⁄R])) :
+    (hf.kerConnection hr hk).IsFlat :=
+  hc.restrict (LinearMap.ker f) hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr)
+
+end KerEval
+
+end Eval
 
 end TauCeti.ModuleConnection
