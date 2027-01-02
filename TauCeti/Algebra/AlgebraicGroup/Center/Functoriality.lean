@@ -15,9 +15,7 @@ A schematically dominant homomorphism of affine groups over a field carries the 
 into the target center. This gives a restricted homomorphism of the represented centers,
 compatible with identity and composition. The corresponding statement for central points is
 `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`. Dominance is essential: an arbitrary
-subgroup's center need not be central in the ambient group. Conversely, a point of a closed subgroup
-that is central in the ambient group is central in the subgroup
-(`TauCeti.HopfAlgebra.isCentralPoint_of_mapDomain_of_surjective`).
+subgroup's center need not be central in the ambient group.
 
 Consequently, a dominant homomorphism with central kernel and centerless target has kernel
 equal to the full scheme-theoretic source center. In particular, a central isogeny onto an
@@ -43,18 +41,6 @@ public section
 open _root_.CommHopfAlgCat
 
 open CategoryTheory WithConv
-
-/-- **Closed immersions reflect central points.** Let `f` be the surjective coordinate map of a
-closed immersion `G → G'` of affine monoids over a commutative ring. A point of `G` whose image in
-`G'` is central is central in `G`. -/
-theorem TauCeti.HopfAlgebra.isCentralPoint_of_mapDomain_of_surjective {R H K A : Type*} [CommRing R]
-    [Ring H] [Bialgebra R H] [Ring K] [Bialgebra R K] [CommRing A] [Algebra R A]
-    {g : WithConv (K →ₐ[R] A)} {f : H →ₐc[R] K} (hf : Function.Surjective f)
-    (hg : IsCentralPoint (BialgHom.mapDomain f g)) : IsCentralPoint g :=
-  (isCentralPoint_def g).mpr fun _ _ _ φ h ↦
-    .of_map (BialgHom.mapDomain_injective_of_surjective f hf) <| by
-      rw [BialgHom.mapDomain_mapValue_apply]
-      exact hg.commute_mapValue φ (BialgHom.mapDomain f h)
 
 namespace TauCeti.CommHopfAlgCat
 

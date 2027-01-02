@@ -402,7 +402,7 @@ theorem coe_twistedCentralizerRationalPointsMulEquiv
 /-- The rational point of `J_b` that corresponds to an element `g ∈ G(L)` with `g b = b σ(g)` has
 the value `g` in `G(K ⊗[K] L)`, through the right tensor factor. -/
 @[simp]
-theorem coe_twistedCentralizerRationalPointsMulEquiv_symm_apply
+theorem twistedCentralizerPointsMulEquiv_twistedCentralizerRationalPointsMulEquiv_symm
     (g : AlgHom.twistedCentralizer σ b) :
     (twistedCentralizerPointsMulEquiv hσ b K
         ((twistedCentralizerRationalPointsMulEquiv hσ b).symm g) : WithConv (H →ₐ[K] K ⊗[K] L)) =
@@ -431,14 +431,15 @@ theorem coe_twistedCentralizerRationalPointsMulEquivFixedSubgroup
 
 /-- The rational point of `J_b` that corresponds to a fixed point `g ∈ G(L)` of `g ↦ b σ(g) b⁻¹` has
 the value `g` in `G(K ⊗[K] L)`, through the right tensor factor. -/
-theorem coe_twistedCentralizerRationalPointsMulEquivFixedSubgroup_symm_apply
+theorem twistedCentralizerPointsMulEquiv_twistedCentralizerRationalPointsMulEquivFixedSubgroup_symm
     (g : fixedSubgroup ((MulAut.conj b).toMonoidHom.comp (AlgHom.mapValue (H := H) σ))) :
     (twistedCentralizerPointsMulEquiv hσ b K
         ((twistedCentralizerRationalPointsMulEquivFixedSubgroup hσ b).symm g) :
           WithConv (H →ₐ[K] K ⊗[K] L)) =
       AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] K ⊗[K] L) g := by
   rw [twistedCentralizerRationalPointsMulEquivFixedSubgroup, MulEquiv.symm_trans_apply,
-    coe_twistedCentralizerRationalPointsMulEquiv_symm_apply, MulEquiv.subgroupCongr_symm_apply]
+    twistedCentralizerPointsMulEquiv_twistedCentralizerRationalPointsMulEquiv_symm,
+    MulEquiv.subgroupCongr_symm_apply]
 
 end Representability
 

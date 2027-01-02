@@ -46,8 +46,8 @@ this is how Levi subgroups of `J_b` are again groups of the form `J_t`.
   come from `J_b`.
 * `TauCeti.CommHopfAlgCat.mem_quotientPointsSubgroup_iff_of_twistedCentralizerImage_eq_smul`: the
   points of a closed subgroup of `J_b` with image `y M_L y⁻¹`.
-* `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom`,
-  `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv`:
+* `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_hom`,
+  `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_inv`:
   on points, `twistedCentralizerIsoQuotient` is conjugation by `y⁻¹` from `N` to the twisted
   centralizer of `t`, and its inverse is conjugation by `y`.
 
@@ -277,9 +277,9 @@ private theorem mapValue_quotientPointsMulEquiv {A B : Type u} [CommRing A] [Alg
 and let `t ∈ M(L)` be the element `y⁻¹ b σ(y)`. Then `N` is isomorphic over `K` to the
 `σ`-centralizer of `t` in `M`. The isomorphism is given by its coordinate map. So on points `.hom`
 induces the map `x ↦ y⁻¹ x y` from `N` to the twisted centralizer of `t`
-(`twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom`), and `.inv` induces the map
-`m ↦ y m y⁻¹` in the opposite direction
-(`twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv`). -/
+(`twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_hom`), and `.inv` induces the
+map `m ↦ y m y⁻¹` in the opposite direction
+(`twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_inv`). -/
 noncomputable def twistedCentralizerIsoQuotient :
     twistedCentralizer hσ t ≅ quotient (twistedCentralizer hσ b) I :=
   twistedCentralizerIsoOfPoints hσ t _ (fun A ↦ quotientPointsMulEquiv hσ b hI ht A)
@@ -290,8 +290,9 @@ point `x` of the closed subgroup of `J_b` to the point `y⁻¹ x y` of the `σ`-
 `M`. -/
 -- This formula and the next one are not `@[simp]`: `simp` first unfolds `BialgHom.mapDomain` in
 -- their left-hand sides.
-theorem twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom {A : Type u} [CommRing A]
-    [Algebra K A] (x : WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A)) :
+theorem twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_hom
+    {A : Type u} [CommRing A] [Algebra K A]
+    (x : WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A)) :
     BialgHom.mapDomain (mkQuotient (.of K H) M).hom
         (twistedCentralizerPointsMulEquiv hσ t A (BialgHom.mapDomain
           (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom x) :
@@ -312,8 +313,9 @@ theorem twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom {A : Type u} 
 /-- On points, `(twistedCentralizerIsoQuotient hσ b hI ht).inv` is conjugation by `y`: it sends a
 point `m` of the `σ`-centralizer of `t` in `M` to the point `y m y⁻¹` of the closed subgroup of
 `J_b`. -/
-theorem twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv {A : Type u}
-    [CommRing A] [Algebra K A] (m : WithConv (twistedCentralizer hσ t →ₐ[K] A)) :
+theorem twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_inv
+    {A : Type u} [CommRing A] [Algebra K A]
+    (m : WithConv (twistedCentralizer hσ t →ₐ[K] A)) :
     (twistedCentralizerPointsMulEquiv hσ b A
         (BialgHom.mapDomain (mkQuotient (twistedCentralizer hσ b) I).hom
           (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).inv.hom m)) :
@@ -323,7 +325,7 @@ theorem twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv {A : Type u}
           (twistedCentralizerPointsMulEquiv hσ t A m :
             WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) *
         (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)⁻¹ := by
-  have h := twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom hσ b hI ht
+  have h := twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_hom hσ b hI ht
     (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).inv.hom m)
   rw [← MonoidHom.comp_apply
       (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom),

@@ -31,8 +31,10 @@ let `M = Z(λ)` be its Levi subgroup. This file compares the pairs `(P', M')` of
 * the class of `b_M` in `B(M)` determines `(P', M')` up to conjugation by `J_b(E)`, and every class
   in `B(M)` that maps to the class of `b` arises in this way.
 
-The pairs are defined by their images over `Breve E`. That every parabolic subgroup of `J_b` with a
-Levi subgroup is of this form for some `λ` is not proved here.
+The pairs are defined by their images over `Breve E`. If `G` is reductive and quasi-split, every
+parabolic subgroup of `J_b` with a Levi subgroup is expected to be of this form for some `λ`; this
+is not proved here. It fails in general, for instance if `G` is the group of units of a quaternion
+division algebra and `J_b` is isomorphic to `GL_2`.
 
 ## Main definitions
 
@@ -44,8 +46,8 @@ Levi subgroup is of this form for some `λ` is not proved here.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.exists_isBasic_and_nonempty_iso`: the element `b_M` is basic, and
-  its `σ`-centralizer in `M` is isomorphic to `M'`.
+* `TauCeti.MaxUnramifiedCompletion.exists_isBasic_and_nonempty_sigmaCentralizer_iso_quotient`: the
+  element `b_M` is basic, and its `σ`-centralizer in `M` is isomorphic to `M'`.
 * `TauCeti.MaxUnramifiedCompletion.exists_sigmaCentralizerLeviPairs_of_eq`: for `t ∈ M(Breve E)`
   with `t = h⁻¹ b σ(h)` there is a pair that is `(h P h⁻¹, h M h⁻¹)` over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.coe_sigmaCentralizerLeviPairsEquiv_mk`,
@@ -120,9 +122,10 @@ in `M(Breve E)`, it is basic in `M`, and the `σ`-centralizer of `t` in `M` is i
 The theorem states only that an isomorphism exists. For such a `t`,
 `TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient` is an explicit one. Its effect on points is
 conjugation by `h`, by
-`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv` and
-`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_hom`. -/
-theorem exists_isBasic_and_nonempty_iso (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H))
+`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_inv`
+and `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_twistedCentralizerIsoQuotient_hom`. -/
+theorem exists_isBasic_and_nonempty_sigmaCentralizer_iso_quotient
+    (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H))
     {I J : HopfIdeal E (sigmaCentralizer b)} {h : WithConv (H →ₐ[E] Breve E)}
     (hI : twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))
       (fun _ ↦ frobenius_eq_self_iff.1) b I =
@@ -135,7 +138,8 @@ theorem exists_isBasic_and_nonempty_iso (hb : KottwitzSet.IsBasic (.mk _ b : Kot
           h⁻¹ * b * mapValue (frobenius E : Breve E →ₐ[E] Breve E) h ∧
         KottwitzSet.IsBasic (.mk _ t : KottwitzSet E _) ∧
         Nonempty (sigmaCentralizer t ≅ quotient (sigmaCentralizer b) J) := by
-  obtain ⟨t, ht⟩ := exists_mapDomain_mkQuotient_eq (σ := frobenius E) _ b
+  obtain ⟨t, ht⟩ := exists_mapDomain_mkQuotient_eq_of_twistedCentralizerImage_eq_smul
+    (σ := frobenius E) _ b
     (hl.quotientPointsSubgroup_leviDefiningHopfIdeal_eq_stabilizer hH).ge hI hJ
   refine ⟨t, ht, .of_mapDomain_of_surjective (mkQuotient_surjective (.of E H) _) ?_,
     ⟨twistedCentralizerIsoQuotient _ b hJ ht⟩⟩

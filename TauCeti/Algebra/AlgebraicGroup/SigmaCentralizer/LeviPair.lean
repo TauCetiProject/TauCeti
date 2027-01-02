@@ -36,7 +36,8 @@ the general classification `TauCeti.MulActionHom.fixedPointsFiberEquiv` of orbit
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.exists_mapDomain_mkQuotient_eq`: the element `y⁻¹ b σ(y)` lies in `M(L)`.
+* `TauCeti.CommHopfAlgCat.exists_mapDomain_mkQuotient_eq_of_twistedCentralizerImage_eq_smul`: the
+  element `y⁻¹ b σ(y)` lies in `M(L)`.
 * `TauCeti.CommHopfAlgCat.exists_twistedCentralizerPairs_of_eq`: for `t ∈ M(L)` with
   `t = y⁻¹ b σ(y)` there is a pair with the images `y P_L y⁻¹` and `y M_L y⁻¹`.
 * `TauCeti.CommHopfAlgCat.coe_twistedCentralizerPairsEquiv_mk`,
@@ -166,7 +167,7 @@ variable {P M}
 /-- **The element `b_M` of a pair of closed subgroups.** If closed subgroups of `J_b` have the
 images `y P_L y⁻¹` and `y M_L y⁻¹` in `G_L`, then `y⁻¹ b σ(y)` lies in `M(L)`. Here `M(L)` is
 assumed to contain the points of `G(L)` that normalize `P_L` and `M_L`. -/
-theorem exists_mapDomain_mkQuotient_eq
+theorem exists_mapDomain_mkQuotient_eq_of_twistedCentralizerImage_eq_smul
     (hstab : MulAction.stabilizer (WithConv (H →ₐ[K] L))
       (baseChangeHopfIdeal (K := L) (H := .of K H) P,
         baseChangeHopfIdeal (K := L) (H := .of K H) M) ≤

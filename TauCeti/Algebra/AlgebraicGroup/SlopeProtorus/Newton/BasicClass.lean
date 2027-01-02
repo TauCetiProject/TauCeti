@@ -19,7 +19,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
@@ -175,7 +174,8 @@ theorem IsBasic.mapDomain {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
 
 /-- **Basic classes can be tested on a larger group.** Let `f` be the surjective coordinate map of a
 closed immersion `G → G'`. If the image in `B(G')` of a class in `B(G)` is basic, then the class is
-basic. The converse fails, for instance for a maximal torus of `GL_2`. -/
+basic. The converse fails, for instance for the class of `diag(π, 1)` in the diagonal torus of
+`GL_2`, where `π` is a uniformizer of `E`. -/
 theorem IsBasic.of_mapDomain_of_surjective {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
     [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H]
     [CommRing H'] [HopfAlgebra E H'] {f : H' →ₐc[E] H} (hf : Function.Surjective f)
