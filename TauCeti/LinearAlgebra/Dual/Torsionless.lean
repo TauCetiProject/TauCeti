@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Torsionless modules: finiteness and half-spaces
@@ -30,9 +31,9 @@ module. Hence the saturation of `P` is finitely generated
 (`Submodule.FG.saturation_nonZeroDivisors`), and over a Noetherian domain a torsionless module of
 finite rank is finitely generated (`Module.Finite.of_injective_dual_eval`).
 
-Over a linearly ordered commutative ring, two nonzero vectors `x` and `y` of a torsionless module lie
-in an open half-space exactly when they are not opposite, that is, no combination `a x + b y` with
-`a, b > 0` is zero (`Module.exists_dual_pos_and_pos_iff`).
+Over a linearly ordered commutative ring, two nonzero vectors `x` and `y` of a torsionless module
+lie in an open half-space exactly when they are not opposite, that is, no combination `a x + b y`
+with `a, b > 0` is zero (`Module.exists_dual_pos_and_pos_iff`).
 
 ## References
 
@@ -97,10 +98,7 @@ theorem Module.exists_dual_pos_and_pos_iff (hM : Function.Injective (Dual.eval R
     rw [map_add, map_smul, map_smul, map_zero, smul_eq_mul, smul_eq_mul] at h₀
     exact (add_pos (mul_pos ha hfx) (mul_pos hb hfy)).ne' h₀
   have hsep {z : M} (hz : z ≠ 0) : ∃ f : Dual R M, 0 < f z := by
-    obtain ⟨f, hf⟩ : ∃ f : Dual R M, f z ≠ 0 := by
-      by_contra! hf
-      exact hz (hM (LinearMap.ext fun f ↦ by rw [Dual.eval_apply, hf, map_zero,
-        LinearMap.zero_apply]))
+    obtain ⟨f, hf⟩ := TauCeti.Module.Dual.injective_eval_iff.mp hM z hz
     obtain hf | hf := hf.lt_or_gt
     · exact ⟨-f, by simpa using hf⟩
     · exact ⟨f, hf⟩

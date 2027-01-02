@@ -238,15 +238,15 @@ private theorem exists_forall_pairing_pos
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
-/-- **The commutator formula for two roots which are not opposite**, over a nonzero ring. If the
+/-- **The commutator formula for two roots on which some cocharacter is positive.** If the
 sequence `e` of distinct roots contains all roots of the form `m α_i + n α_j` with `m, n ≥ 1`, then
 the commutator of the universal elements is an ordered product over `e`. The coordinate at `α_{e k}`
 is a linear combination of the monomials `X_0 ^ m X_1 ^ n` with `m, n ≥ 1` and
 `α_{e k} = m α_i + n α_j`. -/
-private theorem exists_rootProd_eq_commutatorElement_rootPoints_X [Nontrivial R]
+private theorem exists_rootProd_eq_commutatorElement_rootPoints_X
     {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
-    (hψ : ∀ m n : ℕ, m ≠ 0 ∨ n ≠ 0 →
-      0 < DiagonalizableGroup.pairing (.ofAdd (m • P.root i + n • P.root j)) ψ)
+    (hi : 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ)
+    (hj : 0 < DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ)
     (he : Function.Injective e)
     (hpos : ∀ k, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ)
     (hmem : ∀ k (m n : ℕ), m ≠ 0 → n ≠ 0 → P.root k = m • P.root i + n • P.root j →
@@ -256,6 +256,10 @@ private theorem exists_rootProd_eq_commutatorElement_rootPoints_X [Nontrivial R]
         D.rootPoints j (.ofAdd (X 1 : MvPolynomial (Fin 2) R))⁆ ∧
       ∀ k s, (a k).coeff s ≠ 0 →
         s 0 ≠ 0 ∧ s 1 ≠ 0 ∧ P.root (e k) = s 0 • P.root i + s 1 • P.root j := by
+  obtain _ | _ := subsingleton_or_nontrivial R
+  · -- Over the zero ring the group of points is trivial.
+    exact ⟨0, ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _),
+      fun _ _ hs ↦ absurd (Subsingleton.elim _ _) hs⟩
   have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
     D.nontrivialAdjointWeights_eq_range_root.ge
   -- Extend `e` to a list of all roots which are positive on `ψ`.
@@ -280,8 +284,7 @@ private theorem exists_rootProd_eq_commutatorElement_rootPoints_X [Nontrivial R]
       fun _ ↦ x
   obtain ⟨a, ha⟩ := (D.mem_unipotent_iff_exists_rootProd hbij).mp <|
     Subgroup.commutator_le_self _ <| Subgroup.commutator_mem_commutator
-      (hU i (by simpa [S] using hψ 1 0 (by simp)) (X 0))
-      (hU j (by simpa [S] using hψ 0 1 (by simp)) (X 1))
+      (hU i hi (X 0)) (hU j hj (X 1))
   have key {k s} (hs : (a k).coeff s ≠ 0) :=
     And.intro (D.apply_ne_zero_of_coeff_ne_zero hinj hpos' ha hs)
       (D.root_eq_of_coeff_ne_zero hinj hpos' ha hs)
@@ -319,10 +322,6 @@ theorem existsUnique_commutatorElement_rootPoints_X_eq
       ⁅D.rootPoints i (.ofAdd (X 0 : MvPolynomial (Fin 2) R)),
         D.rootPoints j (.ofAdd (X 1 : MvPolynomial (Fin 2) R))⁆ =
         D.rootProd e fun k ↦ c k • (X 0 ^ m k * X 1 ^ n k) := by
-  obtain _ | _ := subsingleton_or_nontrivial R
-  · -- Over the zero ring the group of points is trivial.
-    exact ⟨0, ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _),
-      fun _ _ ↦ Subsingleton.elim _ _⟩
   -- The coefficients in `ℕ` of a combination of `α_i` and `α_j` are determined.
   have hli' {m n m' n' : ℕ} (h : m • P.root i + n • P.root j = m' • P.root i + n' • P.root j) :
       m = m' ∧ n = n' := (hli.restrict_scalars' ℕ).eq_of_pair h
@@ -332,7 +331,8 @@ theorem existsUnique_commutatorElement_rootPoints_X_eq
     rw [hroot]
     refine hψ _ _ (not_and_or.mp fun h ↦ P.ne_zero (e k) ?_)
     rw [hroot, h.1, h.2, zero_smul, zero_smul, add_zero]
-  obtain ⟨a, ha, hcoeff⟩ := D.exists_rootProd_eq_commutatorElement_rootPoints_X hψ he hpos hmem
+  obtain ⟨a, ha, hcoeff⟩ := D.exists_rootProd_eq_commutatorElement_rootPoints_X
+    (by simpa using hψ 1 0 (by simp)) (by simpa using hψ 0 1 (by simp)) he hpos hmem
   let s (k : Fin N) : Fin 2 →₀ ℕ := Finsupp.single 0 (m k) + Finsupp.single 1 (n k)
   -- The exponents are determined by the root, so every coordinate is a multiple of one monomial.
   have hak (k) : a k = (a k).coeff (s k) • (X 0 ^ m k * X 1 ^ n k) := by
@@ -391,7 +391,8 @@ theorem commutatorElement_rootPoints_mem
   have hpos (k : Fin N) : 0 < DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ := by
     obtain ⟨m, n, hm, -, h⟩ := heS.subset (Set.mem_range_self k)
     exact h ▸ hψ m n (.inl hm)
-  obtain ⟨p, hp, hcoeff⟩ := D.exists_rootProd_eq_commutatorElement_rootPoints_X hψ he hpos
+  obtain ⟨p, hp, hcoeff⟩ := D.exists_rootProd_eq_commutatorElement_rootPoints_X
+    (by simpa using hψ 1 0 (by simp)) (by simpa using hψ 0 1 (by simp)) he hpos
     fun k m n hm hn h ↦ heS.superset ⟨m, n, hm, hn, h⟩
   rw [D.commutatorElement_rootPoints_eq_of_X hp.symm, rootProd_def]
   refine Subgroup.list_prod_mem _ <| List.forall_mem_ofFn_iff.mpr fun k ↦ ?_
