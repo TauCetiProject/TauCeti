@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
+import TauCeti.MeasureTheory.Integral.Prod.Nonneg
 import TauCeti.MeasureTheory.Integral.Tanh
 import TauCeti.Probability.Distributions.Gaussian.LatalaGuerra
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -44,6 +45,9 @@ counts the solutions. No moment of `κ` is assumed, and `β` may have either sig
   is the point mass at `0`, also `0`.
 * `TauCeti.SherringtonKirkpatrick.rsOverlap_pos_iff`: `rsOverlap β κ` is positive exactly when
   `|β| > 1` or `κ` is not the point mass at `0`.
+* `TauCeti.SherringtonKirkpatrick.self_lt_rsMap_iff`,
+  `TauCeti.SherringtonKirkpatrick.rsMap_lt_self_iff`: `rsMap β κ q` is larger than `q` below
+  `rsOverlap β κ`, except at `0` without field, and smaller above it.
 * `TauCeti.SherringtonKirkpatrick.existsUnique_rsOverlap`: there is exactly one solution if
   `|β| ≤ 1` or `κ` is not the point mass at `0`.
 * `TauCeti.SherringtonKirkpatrick.setOf_rsMap_dirac_zero_eq_self`: without field, the solutions are
@@ -110,17 +114,10 @@ theorem rsMap_nonneg (β : ℝ) (κ : Measure ℝ) (q : ℝ) : 0 ≤ rsMap β κ
 /-- `rsMap` as one integral over the pair of the field and the Gaussian variable. -/
 theorem rsMap_eq_integral_prod (β : ℝ) (κ : Measure ℝ) (q : ℝ) :
     rsMap β κ q = ∫ p, tanh (β * p.2 * √q + p.1) ^ 2 ∂κ.prod (gaussianReal 0 1) := by
-  -- The integrand is nonnegative, so Tonelli's theorem applies, and `κ` need not be s-finite.
-  have hmeas : Measurable fun p : ℝ × ℝ ↦ tanh (β * p.2 * √q + p.1) ^ 2 :=
+  have hm : Measurable fun p : ℝ × ℝ ↦ tanh (β * p.2 * √q + p.1) ^ 2 :=
     (continuous_tanh.measurable.comp (by fun_prop)).pow_const 2
-  rw [rsMap_def, integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _)
-    hmeas.aestronglyMeasurable, lintegral_prod _ hmeas.ennreal_ofReal.aemeasurable,
-    integral_eq_lintegral_of_nonneg_ae
-      (.of_forall fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _)
-      hmeas.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable]
-  refine congrArg ENNReal.toReal (lintegral_congr fun h ↦ ?_)
-  exact ofReal_integral_eq_lintegral_ofReal (AEMeasurable.integrable_tanh_pow (by fun_prop) 2)
-    (.of_forall fun _ ↦ sq_nonneg _)
+  rw [rsMap_def, integral_prod_of_nonneg hm.aestronglyMeasurable (.of_forall fun _ ↦ sq_nonneg _)
+    (.of_forall fun _ ↦ AEMeasurable.integrable_tanh_pow (by fun_prop) 2)]
 
 theorem rsMap_lt_one (β : ℝ) (κ : Measure ℝ) [IsProbabilityMeasure κ] (q : ℝ) :
     rsMap β κ q < 1 := by
@@ -229,6 +226,39 @@ theorem rsMap_eq_self_iff : rsMap β κ q = q ↔ q = rsOverlap β κ ∨ κ = .
     · exact rsMap_rsOverlap β κ
     · exact rsMap_zero_eq_zero_iff.2 hκ
 
+/-- `rsMap` lies strictly above the identity exactly below the replica-symmetric overlap, except at
+`0` when there is no external field. -/
+theorem self_lt_rsMap_iff :
+    q < rsMap β κ q ↔ q < rsOverlap β κ ∧ (q = 0 → κ ≠ .dirac 0) := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hlt, h₀⟩ ↦ ?_⟩
+  · by_contra! hle
+    obtain ⟨q', hq', hfix⟩ := exists_mem_Icc_isFixedPt (continuous_rsMap β κ).continuousOn
+      (h.trans (rsMap_lt_one β κ q)).le h.le (rsMap_lt_one β κ 1).le
+    obtain rfl : q = q' := hq'.1.antisymm ((le_rsOverlap hfix.eq).trans hle)
+    exact h.ne' hfix.eq
+  · rintro rfl hκ
+    exact h.ne' (rsMap_zero_eq_zero_iff.2 hκ)
+  · rcases lt_trichotomy q 0 with hq | rfl | hq
+    · exact hq.trans_le (rsMap_nonneg β κ q)
+    · exact (rsMap_nonneg β κ 0).lt_of_ne' (rsMap_zero_eq_zero_iff.not.2 (h₀ rfl))
+    · have h : β ≠ 0 ∨ κ ≠ .dirac 0 := by
+        by_contra! h
+        obtain ⟨rfl, rfl⟩ := h
+        exact (hq.trans hlt).ne' (by rw [← rsMap_rsOverlap, rsMap_zero_left]; simp)
+      have := strictAntiOn_rsMap_div h hq (hq.trans hlt) hlt
+      simpa only [rsMap_rsOverlap, div_self (hq.trans hlt).ne', one_lt_div hq] using this
+
+/-- `rsMap` lies strictly below the identity exactly above the replica-symmetric overlap. -/
+theorem rsMap_lt_self_iff : rsMap β κ q < q ↔ rsOverlap β κ < q := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · by_contra! hle
+    rcases hle.eq_or_lt with rfl | hlt
+    · exact h.ne (rsMap_rsOverlap β κ)
+    · exact h.not_gt (self_lt_rsMap_iff.2 ⟨hlt, fun hq ↦
+        absurd (rsMap_nonneg β κ q) (h.trans_eq hq).not_ge⟩)
+  · exact (le_of_not_gt fun h' ↦ h.not_gt (self_lt_rsMap_iff.1 h').1).lt_of_ne
+      fun hfix ↦ h.not_ge (le_rsOverlap hfix)
+
 end IsProbabilityMeasure
 
 /-- Without field and for `|β| ≤ 1`, `rsMap` lies strictly below the identity on `(0, ∞)`. -/
@@ -290,9 +320,7 @@ theorem rsOverlap_pos_iff [IsProbabilityMeasure κ] :
   · by_cases hκ : κ = .dirac 0
     · subst hκ
       obtain ⟨q, hq, hlt⟩ := exists_lt_rsMap_dirac_zero (h.resolve_left (· rfl))
-      obtain ⟨q', hq', hfix⟩ := exists_mem_Icc_isFixedPt (continuous_rsMap β _).continuousOn hq.2.le
-        hlt.le (rsMap_lt_one β _ 1).le
-      exact (hq.1.trans_le hq'.1).trans_le (le_rsOverlap hfix.eq)
+      exact hq.1.trans (self_lt_rsMap_iff.1 hlt).1
     · refine (rsOverlap_mem_Ico β κ).1.lt_of_ne fun h₀ ↦ hκ ?_
       rw [← rsMap_zero_eq_zero_iff (β := β), h₀, rsMap_rsOverlap]
 
