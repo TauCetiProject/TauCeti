@@ -23,7 +23,8 @@ A bound on the derivative controls the pointwise operator on covectors. A bound 
 pushforward measure controls precomposition. Together they give `TauCeti.pullbackFormL`
 via `MeasureTheory.Lp.exists_weightedComp`. We also prove convergence for uniformly
 Lipschitz approximations whose derivatives converge almost everywhere. For a bi-Lipschitz
-chart, pullback by the inverse cancels pullback on all Lᵖ classes.
+chart, pullback by the inverse cancels pullback on all Lᵖ classes. This gives the
+continuous linear equivalence `OpenPartialHomeomorph.lpFormEquiv`.
 -/
 
 public section
@@ -220,5 +221,54 @@ theorem pullbackFormL_symm_pullbackFormL {E : Type*} [NormedAddCommGroup E]
   simp only [ofCovector_pullbackForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     Function.comp_def, e.right_inv hx, e.fderiv_apply_fderiv_symm_apply hx hd (hd' hx)]
   rfl
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (e : OpenPartialHomeomorph E E)
+  {K L : ℝ≥0} (he : LipschitzOnWith K e e.source) (hi : LipschitzOnWith L e.symm e.target)
+  (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
+
+/-- Pullback on the ambient Lᵖ spaces of forms by a bi-Lipschitz chart. -/
+def lpFormEquiv :
+    Lp (Covector E k) p (volume.restrict e.target) ≃L[ℝ]
+      Lp (Covector E k) p (volume.restrict e.source) :=
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    (pullbackFormL (e.continuousOn.aemeasurable e.open_source.measurableSet)
+      (by finiteness) (e.map_restrict_volume_le_smul hi) (he.ae_norm_fderiv_le ℝ e.open_source))
+    (pullbackFormL (e.symm.continuousOn.aemeasurable e.open_target.measurableSet)
+      (by finiteness) (e.symm.map_restrict_volume_le_smul he)
+      (hi.ae_norm_fderiv_le ℝ e.open_target))
+    (ContinuousLinearMap.ext (e.symm.pullbackFormL_symm_pullbackFormL hi he))
+    (ContinuousLinearMap.ext (e.pullbackFormL_symm_pullbackFormL he hi))
+
+/-- The inverse equivalence is pullback by the inverse chart. -/
+@[simp]
+theorem lpFormEquiv_symm : (e.lpFormEquiv he hi p k).symm = e.symm.lpFormEquiv hi he p k := by
+  unfold lpFormEquiv
+  exact ContinuousLinearEquiv.symm_ofContinuousLinearMap _ _ _ _
+
+/-- The equivalence acts by the bounded Lᵖ pullback. -/
+theorem lpFormEquiv_apply (v : Lp (Covector E k) p (volume.restrict e.target)) :
+    e.lpFormEquiv he hi p k v =
+      pullbackFormL (e.continuousOn.aemeasurable e.open_source.measurableSet)
+        (by finiteness) (e.map_restrict_volume_le_smul hi) (he.ae_norm_fderiv_le ℝ e.open_source)
+        v := by
+  unfold lpFormEquiv
+  exact congrFun (ContinuousLinearEquiv.coe_ofContinuousLinearMap _ _ _ _) v
+
+variable {p k}
+
+/-- Pullbacks along a chart and then its inverse cancel on Lᵖ forms. -/
+@[simp↓]
+theorem lpFormEquiv_symm_lpFormEquiv (v : Lp (Covector E k) p (volume.restrict e.target)) :
+    e.symm.lpFormEquiv hi he p k (e.lpFormEquiv he hi p k v) = v := by
+  rw [← lpFormEquiv_symm]
+  exact (e.lpFormEquiv he hi p k).symm_apply_apply v
+
+/-- Pullbacks along the inverse chart and then the chart cancel on Lᵖ forms. -/
+@[simp↓]
+theorem lpFormEquiv_lpFormEquiv_symm (v : Lp (Covector E k) p (volume.restrict e.source)) :
+    e.lpFormEquiv he hi p k (e.symm.lpFormEquiv hi he p k v) = v := by
+  rw [← lpFormEquiv_symm]
+  exact (e.lpFormEquiv he hi p k).apply_symm_apply v
 
 end OpenPartialHomeomorph
