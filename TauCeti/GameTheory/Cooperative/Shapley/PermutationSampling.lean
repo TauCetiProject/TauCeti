@@ -100,6 +100,13 @@ theorem permutationEstimator_smul (c : ℝ) (v : Finset ι → ℝ) {m : ℕ}
   simp only [permutationEstimator_def, marginalVector_smul, Pi.smul_apply, smul_eq_mul,
     ← mul_sum, mul_div_assoc]
 
+/-- The estimator preserves negation of worth functions. -/
+@[simp]
+theorem permutationEstimator_neg (v : Finset ι → ℝ) {m : ℕ}
+    (s : Fin m → ι ≃ Fin (Fintype.card ι)) :
+    permutationEstimator (-v) s = -permutationEstimator v s := by
+  simpa only [neg_one_smul] using permutationEstimator_smul (-1) v s
+
 /-- For `0 < m`, the sum of the permutation-sampling estimator over all
 `(Fintype.card ι)! ^ m` samples of `m` orders is `(Fintype.card ι)! ^ m` times the Shapley
 value. -/
