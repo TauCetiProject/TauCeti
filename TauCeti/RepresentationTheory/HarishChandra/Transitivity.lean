@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.HarishChandra.Basic
 import Mathlib.CategoryTheory.Adjunction.CompositionIso
 import TauCeti.RepresentationTheory.FiniteIndex
 import TauCeti.RepresentationTheory.Induction.Transitivity
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Transitivity of Harish-Chandra induction and restriction
@@ -80,12 +81,11 @@ include H in
 private theorem mem_invariants_ker_left (N : Rep.{max w u v v'} k G) {v : N}
     (hv : v ∈ Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
     v ∈ Representation.invariants ((res Q.subtype N).ρ.comp πQ.ker.subtype) := by
-  rintro ⟨q, hq⟩
-  have hqS : πQ q ∈ S := by rw [πQ.mem_ker.1 hq]; exact S.one_mem
-  have hqP : (q : G) ∈ P := (H.coe_mem_iff q).2 hqS
-  refine hv ⟨⟨q, hqP⟩, π.mem_ker.2 ?_⟩
-  rw [H.apply_mk q hqP hqS, ← map_one πS]
-  exact congrArg πS (Subtype.ext hq)
+  have hle : πQ.ker.map Q.subtype ≤ π.ker.map P.subtype := by
+    rw [H.map_ker_eq]
+    exact Subgroup.map_mono (πQ.ker_le_comap _)
+  rw [res_obj_ρ, Representation.invariants_comp_comp_subtype] at hv ⊢
+  exact Representation.invariants_comp_subtype_antitone hle hv
 
 include H in
 /-- For a vector `v` fixed by the kernel of `πQ`, being fixed by the kernel of `π` is the same as
@@ -95,16 +95,19 @@ private theorem mem_invariants_ker_iff (N : Rep.{max w u v v'} k G)
     (v : N) ∈ Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype) ↔
       v ∈ Representation.invariants ((res S.subtype
         ((harishChandraRes.{max w v'} k Q πQ hQ).obj N)).ρ.comp πS.ker.subtype) := by
-  constructor
-  · rintro hv ⟨⟨m, hm⟩, hmS⟩
-    obtain ⟨q, rfl⟩ := hQ m
-    have hqP : (q : G) ∈ P := (H.coe_mem_iff q).2 hm
-    exact Subtype.ext <| (coe_kerInvariants_ρ_apply πQ hQ (res Q.subtype N) q v).trans <|
-      hv ⟨⟨q, hqP⟩, π.mem_ker.2 ((H.apply_mk q hqP hm).trans hmS)⟩
-  · rintro hv ⟨⟨x, hxP⟩, hx⟩
-    have hxS : πQ ⟨x, H.le hxP⟩ ∈ S := (H.coe_mem_iff ⟨x, H.le hxP⟩).1 hxP
-    exact (coe_kerInvariants_ρ_apply πQ hQ (res Q.subtype N) ⟨x, H.le hxP⟩ v).symm.trans <|
-      congrArg Subtype.val (hv ⟨⟨_, hxS⟩, πS.mem_ker.2 ((H.apply_mk _ hxP hxS).symm.trans hx)⟩)
+  have hker : π.ker.map H.toIntermediate = πS.ker := by
+    have h : π.ker = πS.ker.comap H.toIntermediate := by
+      rw [MonoidHom.comap_ker, H.comp_toIntermediate]
+    rw [h, Subgroup.map_comap_eq_self_of_surjective
+      (H.toIntermediate_isSubquotientComp.surjective hQ Function.surjective_id)]
+  -- The element `p` of `P` acts on `v`, through its image in `S`, as it does on `N`.
+  have hρ (p : P) : Subtype.val (((harishChandraRes.{max w v'} k Q πQ hQ).obj N).ρ
+      (H.toIntermediate p) v) = N.ρ p v :=
+    (congrArg (fun m => Subtype.val (((harishChandraRes.{max w v'} k Q πQ hQ).obj N).ρ m v))
+      (H.coe_toIntermediate_apply p)).trans
+        (coe_kerInvariants_ρ_apply πQ hQ (res Q.subtype N) (Subgroup.inclusion H.le p) v)
+  rw [← hker, ← Representation.invariants_comp_comp_subtype]
+  exact forall_congr' fun p => (Eq.congr_left (hρ p).symm).trans Subtype.ext_iff.symm
 
 /-- The `ker πS`-invariants of the `ker πQ`-invariants of `N` are the `ker π`-invariants of `N`,
 as representations of `L`. -/
@@ -313,29 +316,59 @@ theorem harishChandraIndResAdjunction_homEquiv_comp_harishChandraResCompIso_hom_
   have h := harishChandraIndCompIso_hom_app_hom_apply_mk_mk.{w} k H hQ A 1 1 a
   rwa [map_one, Subgroup.coe_one, one_mul] at h
 
+/-- The projection of `R^G_{L⊂P}(A)` onto the summand of the trivial coset is the composite of the
+two projections. -/
+private theorem retract_harishChandraIndCompIso (A : Rep.{max w u v v'} k L)
+    (x : ind Q.subtype (res πQ (ind S.subtype (res πS A)))) :
+    Representation.IndV.retract P.subtype_injective (res π A).ρ
+        (((harishChandraIndCompIso.{w} k H hQ).hom.app A).hom x) =
+      Representation.IndV.retract S.subtype_injective (res πS A).ρ
+        (Representation.IndV.retract Q.subtype_injective
+          (res πQ (ind S.subtype (res πS A))).ρ x) := by
+  let rP := Representation.IndV.retract P.subtype_injective (res π A).ρ
+  let rS := Representation.IndV.retract S.subtype_injective (res πS A).ρ
+  let rQ := Representation.IndV.retract Q.subtype_injective (res πQ (ind S.subtype (res πS A))).ρ
+  refine LinearMap.congr_fun
+    (f := rP ∘ₗ ((harishChandraIndCompIso.{w} k H hQ).hom.app A).hom.toLinearMap)
+    (g := rS ∘ₗ rQ) ?_ x
+  refine Representation.IndV.hom_ext _ _ fun g => Representation.IndV.hom_ext _ _ fun m =>
+    LinearMap.ext fun a => ?_
+  obtain ⟨q, rfl⟩ := hQ m
+  refine (congrArg rP (harishChandraIndCompIso_hom_app_hom_apply_mk_mk.{w} k H hQ A g q a)).trans ?_
+  by_cases hg : g ∈ Q
+  · have hQg := Representation.IndV.retract_mk Q.subtype_injective
+      (res πQ (ind S.subtype (res πS A))).ρ ⟨g, hg⟩
+      (Representation.IndV.mk S.subtype (res πS A).ρ (πQ q) a)
+    have hSg := (Representation.ind_mk S.subtype (res πS A).ρ (πQ ⟨g, hg⟩⁻¹) (πQ q) a).trans
+      (congrArg (fun m => Representation.IndV.mk S.subtype (res πS A).ρ m a)
+        (by simp : πQ q * (πQ ⟨g, hg⟩⁻¹)⁻¹ = πQ (q * ⟨g, hg⟩)))
+    refine Eq.trans ?_ (congrArg rS (hQg.trans hSg)).symm
+    by_cases hS' : πQ (q * ⟨g, hg⟩) ∈ S
+    · have hP : (q : G) * g ∈ P := (H.coe_mem_iff (q * ⟨g, hg⟩)).2 hS'
+      refine (Representation.IndV.retract_mk P.subtype_injective (res π A).ρ ⟨_, hP⟩ a).trans
+        (Eq.trans ?_ (Representation.IndV.retract_mk S.subtype_injective (res πS A).ρ
+          ⟨_, hS'⟩ a).symm)
+      refine congrArg (fun l => A.ρ l a) ?_
+      exact (map_inv π _).trans <|
+        (congrArg (·⁻¹) (H.apply_mk (q * ⟨g, hg⟩) hP hS')).trans (map_inv πS _).symm
+    · have hP : (q : G) * g ∉ P := mt (H.coe_mem_iff (q * ⟨g, hg⟩)).1 hS'
+      exact (Representation.IndV.retract_mk_of_notMem_range P.subtype_injective (res π A).ρ
+        (by rwa [P.range_subtype]) a).trans
+          (Representation.IndV.retract_mk_of_notMem_range S.subtype_injective (res πS A).ρ
+            (by rwa [S.range_subtype]) a).symm
+  · have hP : (q : G) * g ∉ P := fun h =>
+      hg ((Subgroup.mul_mem_cancel_left Q q.property).1 (H.le h))
+    refine (Representation.IndV.retract_mk_of_notMem_range P.subtype_injective (res π A).ρ
+      (by rwa [P.range_subtype]) a).trans (Eq.trans ?_ (congrArg rS
+        (Representation.IndV.retract_mk_of_notMem_range Q.subtype_injective
+          (res πQ (ind S.subtype (res πS A))).ρ (by rwa [Q.range_subtype]) _)).symm)
+    exact (map_zero rS).symm
+
 section Finite
 
 variable [Q.FiniteIndex] [DecidableRel (QuotientGroup.rightRel Q)]
   [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)]
   [P.FiniteIndex] [DecidableRel (QuotientGroup.rightRel P)]
-
-/-- The projection of an induced representation onto the summand of the trivial coset. -/
-private noncomputable def indEvalOne {K : Type*} [Group K] {T : Subgroup K}
-    [DecidableRel (QuotientGroup.rightRel T)] (B : Rep.{t} k T) : ind T.subtype B →ₗ[k] B :=
-  LinearMap.proj 1 ∘ₗ Submodule.subtype _ ∘ₗ indToCoind B
-
-/-- The projection `Rep.indEvalOne` on a generator with group coordinate in the subgroup. -/
-private theorem indEvalOne_mk_of_mem {K : Type*} [Group K] {T : Subgroup K}
-    [DecidableRel (QuotientGroup.rightRel T)] (B : Rep.{t} k T) (x : T) (b : B) :
-    indEvalOne k B (Representation.IndV.mk T.subtype B.ρ x b) = B.ρ x⁻¹ b :=
-  (congrFun (TauCeti.indToCoind_mk (x : K) b) 1).trans (TauCeti.indToCoindAux_one_of_mem x b)
-
-/-- The projection `Rep.indEvalOne` vanishes on generators with group coordinate outside the
-subgroup. -/
-private theorem indEvalOne_mk_of_notMem {K : Type*} [Group K] {T : Subgroup K}
-    [DecidableRel (QuotientGroup.rightRel T)] (B : Rep.{t} k T) {x : K} (hx : x ∉ T) (b : B) :
-    indEvalOne k B (Representation.IndV.mk T.subtype B.ρ x b) = 0 :=
-  (congrFun (TauCeti.indToCoind_mk x b) 1).trans (TauCeti.indToCoindAux_one_of_notMem hx b)
 
 omit [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)] [Q.FiniteIndex]
   [DecidableRel (QuotientGroup.rightRel Q)] in
@@ -347,51 +380,14 @@ private theorem harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply [Fin
     {N : Rep.{max t u v} k G} (f : N ⟶ (harishChandraInd.{t} k P π).obj A)
     (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
     (((harishChandraResIndAdjunction.{t} k P π hπ).homEquiv N A).symm f).hom v =
-      indEvalOne k (res π A) (f.hom (v : N)) := by
+      Representation.IndV.retract P.subtype_injective (res π A).ρ (f.hom (v : N)) := by
   rw [harishChandraResIndAdjunction_homEquiv_symm_apply]
   refine (kerInvariantsResHomEquiv_symm_apply_hom_apply π hπ
     (((resIndAdjunction.{t} k P).homEquiv N (res π A)).symm f) v).trans ?_
-  -- The restriction--coinduction bijection evaluates a function at `1`, which is how `indEvalOne`
-  -- is defined.
+  -- The restriction--coinduction bijection evaluates a function at `1`.
+  refine Eq.trans ?_ (coe_indToCoind_apply_one (res π A) (f.hom (v : N)))
   exact congrArg (fun φ => φ.hom (v : N))
     (resIndAdjunction_homEquiv_symm_apply.{t} (res π A) (B := N) f)
-
-omit [Q.FiniteIndex] [S.FiniteIndex] [P.FiniteIndex] in
-/-- The projection of `R^G_{L⊂P}(A)` onto the summand of the trivial coset is the composite of the
-two projections. -/
-private theorem indEvalOne_harishChandraIndCompIso (A : Rep.{max w u v v'} k L)
-    (x : ind Q.subtype (res πQ (ind S.subtype (res πS A)))) :
-    indEvalOne k (res π A) (((harishChandraIndCompIso.{w} k H hQ).hom.app A).hom x) =
-      indEvalOne k (res πS A) (indEvalOne k (res πQ (ind S.subtype (res πS A))) x) := by
-  refine LinearMap.congr_fun (f := indEvalOne k (res π A) ∘ₗ
-    ((harishChandraIndCompIso.{w} k H hQ).hom.app A).hom.toLinearMap)
-    (g := indEvalOne k (res πS A) ∘ₗ indEvalOne k (res πQ (ind S.subtype (res πS A)))) ?_ x
-  refine Representation.IndV.hom_ext _ _ fun g => Representation.IndV.hom_ext _ _ fun m =>
-    LinearMap.ext fun a => ?_
-  obtain ⟨q, rfl⟩ := hQ m
-  refine (congrArg (indEvalOne k (res π A))
-    (harishChandraIndCompIso_hom_app_hom_apply_mk_mk.{w} k H hQ A g q a)).trans ?_
-  by_cases hg : g ∈ Q
-  · have hQg := indEvalOne_mk_of_mem k (res πQ (ind S.subtype (res πS A))) ⟨g, hg⟩
-      (Representation.IndV.mk S.subtype (res πS A).ρ (πQ q) a)
-    have hSg := (Representation.ind_mk S.subtype (res πS A).ρ (πQ ⟨g, hg⟩⁻¹) (πQ q) a).trans
-      (congrArg (fun m => Representation.IndV.mk S.subtype (res πS A).ρ m a)
-        (by simp : πQ q * (πQ ⟨g, hg⟩⁻¹)⁻¹ = πQ (q * ⟨g, hg⟩)))
-    refine Eq.trans ?_ (congrArg (indEvalOne k (res πS A)) (hQg.trans hSg)).symm
-    by_cases hS' : πQ (q * ⟨g, hg⟩) ∈ S
-    · have hP : (q : G) * g ∈ P := (H.coe_mem_iff (q * ⟨g, hg⟩)).2 hS'
-      refine (indEvalOne_mk_of_mem k (res π A) ⟨_, hP⟩ a).trans
-        (Eq.trans ?_ (indEvalOne_mk_of_mem k (res πS A) ⟨_, hS'⟩ a).symm)
-      refine congrArg (fun l => A.ρ l a) ?_
-      exact (map_inv π _).trans <|
-        (congrArg (·⁻¹) (H.apply_mk (q * ⟨g, hg⟩) hP hS')).trans (map_inv πS _).symm
-    · have hP : (q : G) * g ∉ P := mt (H.coe_mem_iff (q * ⟨g, hg⟩)).1 hS'
-      exact (indEvalOne_mk_of_notMem k (res π A) hP a).trans
-        (indEvalOne_mk_of_notMem k (res πS A) hS' a).symm
-  · refine (indEvalOne_mk_of_notMem k (res π A) (fun h => hg ?_) a).trans
-      (congrArg (indEvalOne k (res πS A)) (indEvalOne_mk_of_notMem k
-        (res πQ (ind S.subtype (res πS A))) hg _) |>.trans (map_zero _)).symm
-    exact (Subgroup.mul_mem_cancel_left Q q.property).1 (H.le h)
 
 variable [Fintype πQ.ker] [Invertible (Fintype.card πQ.ker : k)]
   [Fintype πS.ker] [Invertible (Fintype.card πS.ker : k)]
@@ -416,10 +412,10 @@ theorem harishChandraResIndAdjunction_homEquiv_symm_comp_harishChandraIndCompIso
   let y := ((harishChandraResCompIso.{w} k H hQ hS).inv.app N).hom v
   refine (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v'} k
     (H.surjective hQ hS) (f ≫ (harishChandraIndCompIso.{w} k H hQ).hom.app A) v).trans ?_
-  refine (indEvalOne_harishChandraIndCompIso.{w} k H hQ A (f.hom (v : N))).trans ?_
+  refine (retract_harishChandraIndCompIso.{w} k H hQ A (f.hom (v : N))).trans ?_
   refine Eq.trans ?_ (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v} k hS
     (((harishChandraResIndAdjunction.{max w v'} k Q πQ hQ).homEquiv N _).symm f) y).symm
-  exact congrArg (indEvalOne k (res πS A))
+  exact congrArg (Representation.IndV.retract S.subtype_injective (res πS A).ρ)
     (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v'} k hQ f y.val).symm
 
 end Finite
