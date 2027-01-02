@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Body.IsotropicPosition
+import TauCeti.MeasureTheory.Measure.Haar.Cube
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Uniform.Pi
 
@@ -34,14 +35,9 @@ theorem isInIsotropicPosition_cube :
   have hν : IsProbabilityMeasure ν := Probability.isProbabilityMeasure_uniformMeasure (by norm_num)
   have hmeas : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) := by fun_prop
   have hvol : volume {x : EuclideanSpace ℝ ι | ∀ i, x i ∈ Set.Icc (-(1 / 2) : ℝ) (1 / 2)} = 1 := by
-    have hpre : WithLp.toLp 2 ⁻¹'
-        {x : EuclideanSpace ℝ ι | ∀ i, x i ∈ Set.Icc (-(1 / 2) : ℝ) (1 / 2)} =
-          Set.univ.pi fun _ ↦ Set.Icc (-(1 / 2)) (1 / 2) := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_univ_pi]
-    rw [← (PiLp.volume_preserving_toLp ι).measure_preimage_emb
-      (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding, hpre, volume_pi_pi]
-    norm_num
+    simpa [abs_le] using
+      (EuclideanSpace.basisFun ι ℝ).volume_setOf_forall_abs_inner_sub_le 0 (r := 1 / 2)
+        (by norm_num)
   refine ⟨hvol, by positivity, ?_⟩
   -- The cube has volume `1`, so restricting to it is conditioning on it.
   have hcond := measure_smul_cond (hvol.trans_ne ENNReal.one_ne_top)

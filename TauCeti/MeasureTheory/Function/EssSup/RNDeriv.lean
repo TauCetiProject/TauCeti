@@ -37,7 +37,8 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 namespace MeasureTheory.Measure.AbsolutelyContinuous
 
 /-- An absolutely continuous measure is dominated by the reference measure times the essential
-supremum of its density. -/
+supremum of its density. If the reference measure is σ-finite, this is the least domination
+constant: see `MeasureTheory.Measure.eLpNorm_rnDeriv_top_le_iff`. -/
 theorem le_essSup_rnDeriv_smul {μ ν : Measure α} [μ.HaveLebesgueDecomposition ν] (h : μ ≪ ν) :
     μ ≤ essSup (μ.rnDeriv ν) ν • ν :=
   calc μ = ν.withDensity (μ.rnDeriv ν) := (withDensity_rnDeriv_eq μ ν h).symm
