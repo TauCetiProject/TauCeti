@@ -47,7 +47,16 @@ of the change of `f`, moves by at most four times that norm.
 Between pseudometric spaces, with compact domain, the continuous maps which have two points at
 distance at most `δ` with images at distance at least `η` form a closed set.
 
+Two convergence criteria compare a family of continuous maps pointwise with other convergent
+families: one in the supremum norm on compact spaces, and one in the compact-open topology on an
+arbitrary space, for values obtained from a single function at times which tend to its limit filter
+uniformly.
+
 ## Main results
+
+* `ContinuousMap.tendsto_zero_of_forall_apply_eq_or` and
+  `ContinuousMap.tendsto_const_of_forall_apply_eq_comp`: convergence of a family whose values are
+  values of families with known limits.
 
 * `ContinuousMap.convex_uniformlyPositive`: the uniformly positive functions form a convex set.
 * `ContinuousMap.isOpen_uniformlyPositive`: for a linear order `𝕜` with a zero whose lower rays
@@ -83,7 +92,40 @@ distance at most `δ` with images at distance at least `η` form a closed set.
 
 public section
 
+open Filter Topology
+
 open Metric
+
+namespace ContinuousMap
+
+variable {ι α X Y Z E : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+/-- A family in `C(X, E)` whose value at each point is a value of one of two families tending to
+`0`, tends to `0`. -/
+theorem tendsto_zero_of_forall_apply_eq_or [CompactSpace X] [CompactSpace Y] [CompactSpace Z]
+    [SeminormedAddCommGroup E] {l : Filter ι}
+    {F : ι → C(X, E)} {G : ι → C(Y, E)} {H : ι → C(Z, E)}
+    (h : ∀ x, (∃ y, ∀ i, F i x = G i y) ∨ ∃ z, ∀ i, F i x = H i z)
+    (hG : Tendsto G l (𝓝 0)) (hH : Tendsto H l (𝓝 0)) : Tendsto F l (𝓝 0) := by
+  refine squeeze_zero_norm (a := fun i ↦ ‖G i‖ + ‖H i‖) (fun i ↦ ?_)
+    (by simpa using hG.norm.add hH.norm)
+  refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
+  rcases h x with ⟨y, hy⟩ | ⟨z, hz⟩
+  · rw [hy]
+    exact ((G i).norm_coe_le_norm y).trans (le_add_of_nonneg_right (norm_nonneg _))
+  · rw [hz]
+    exact ((H i).norm_coe_le_norm z).trans (le_add_of_nonneg_left (norm_nonneg _))
+
+/-- A family in `C(X, E)` obtained from a function `d` with limit `c` by evaluating at points
+`τ i x` which tend to the limit filter uniformly in `x`, tends to the constant `c`. -/
+theorem tendsto_const_of_forall_apply_eq_comp [UniformSpace E] {m : Filter ι} {l : Filter α}
+    {d : α → E} {c : E} {τ : ι → X → α} (hτ : Tendsto (Function.uncurry τ) (m ×ˢ ⊤) l)
+    {F : ι → C(X, E)} (hF : ∀ i x, F i x = d (τ i x)) (hd : Tendsto d l (𝓝 c)) :
+    Tendsto F m (𝓝 (const X c)) :=
+  tendsto_of_tendstoLocallyUniformly
+    (tendsto_prod_top_iff.1 ((hd.comp hτ).congr fun p ↦ (hF p.1 p.2).symm)).tendstoLocallyUniformly
+
+end ContinuousMap
 
 variable {X : Type*} [TopologicalSpace X]
 

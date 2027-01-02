@@ -30,7 +30,9 @@ On a linear order with compact closed intervals, a function continuous on `[a, �
 `+∞` is bounded on `[a, ∞)` (`ContinuousOn.exists_forall_ge_norm_le_of_tendsto`), and a continuous
 function with limits (or eventually constant) at `±∞` is globally bounded
 (`Continuous.exists_forall_norm_le_of_tendsto`,
-`Continuous.exists_forall_norm_le_of_eventually_eq`).
+`Continuous.exists_forall_norm_le_of_eventually_eq`). Eventual boundedness at `+∞`
+is enough on `[a, ∞)` (`ContinuousOn.exists_forall_ge_norm_le_of_eventually_le`), and on an order
+with a least element (`Continuous.exists_forall_norm_le_of_eventually_le`).
 
 Along the filter `cobounded E` of complements of bounded sets, an eventual property is one that
 holds beyond some radius, `R ≤ ‖x‖` (`Filter.hasBasis_cobounded_norm`). This file records two
@@ -116,18 +118,35 @@ theorem norm_le_of_tendsto_coe_Iio_atTop' {X E : Type*} [LinearOrder X] [Seminor
     fun x hx ↦ mem_closedBall_one_iff.2 (hC x hx)
 
 /-- A function on a linear order with compact closed intervals into a seminormed group, continuous
+on `[a, ∞)` and eventually bounded at `+∞`, is bounded on `[a, ∞)`. -/
+theorem _root_.ContinuousOn.exists_forall_ge_norm_le_of_eventually_le {α F : Type*}
+    [TopologicalSpace α] [LinearOrder α] [CompactIccSpace α] [SeminormedAddGroup F] {A : α → F}
+    {a : α} {M : ℝ} (hA : ContinuousOn A (Set.Ici a)) (h : ∀ᶠ s in atTop, ‖A s‖ ≤ M) :
+    ∃ C, ∀ s, a ≤ s → ‖A s‖ ≤ C := by
+  have : Nonempty α := ⟨a⟩
+  obtain ⟨T, hT⟩ := eventually_atTop.1 h
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hA.mono Set.Icc_subset_Ici_self)
+  refine ⟨max C M, fun s hs ↦ ?_⟩
+  rcases le_total s T with hsT | hsT
+  · exact (hC s ⟨hs, hsT⟩).trans (le_max_left _ _)
+  · exact (hT s hsT).trans (le_max_right _ _)
+
+/-- A function on a linear order with compact closed intervals into a seminormed group, continuous
 on `[a, ∞)` and with a limit at `+∞`, is bounded on `[a, ∞)`. -/
 theorem _root_.ContinuousOn.exists_forall_ge_norm_le_of_tendsto {α F : Type*} [TopologicalSpace α]
     [LinearOrder α] [CompactIccSpace α] [SeminormedAddGroup F] {A : α → F} {a : α} {L : F}
     (hA : ContinuousOn A (Set.Ici a)) (htop : Tendsto A atTop (𝓝 L)) :
-    ∃ M, ∀ s, a ≤ s → ‖A s‖ ≤ M := by
-  have : Nonempty α := ⟨a⟩
-  obtain ⟨T, hT⟩ := eventually_atTop.1 (htop.norm.eventually (gt_mem_nhds (lt_add_one ‖L‖)))
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hA.mono Set.Icc_subset_Ici_self)
-  refine ⟨max C (‖L‖ + 1), fun s hs ↦ ?_⟩
-  rcases le_total s T with hsT | hsT
-  · exact (hC s ⟨hs, hsT⟩).trans (le_max_left _ _)
-  · exact (hT s hsT).le.trans (le_max_right _ _)
+    ∃ M, ∀ s, a ≤ s → ‖A s‖ ≤ M :=
+  hA.exists_forall_ge_norm_le_of_eventually_le
+    ((htop.norm.eventually (gt_mem_nhds (lt_add_one ‖L‖))).mono fun _ h ↦ h.le)
+
+/-- A continuous function on a linear order with a least element and compact closed intervals into
+a seminormed group, which is eventually bounded at `+∞`, is bounded. -/
+theorem _root_.Continuous.exists_forall_norm_le_of_eventually_le {α F : Type*} [TopologicalSpace α]
+    [LinearOrder α] [OrderBot α] [CompactIccSpace α] [SeminormedAddGroup F] {f : α → F}
+    (hf : Continuous f) {M : ℝ} (h : ∀ᶠ t in atTop, ‖f t‖ ≤ M) : ∃ C, ∀ t, ‖f t‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (hf.continuousOn (s := Set.Ici ⊥)).exists_forall_ge_norm_le_of_eventually_le h
+  exact ⟨C, fun t ↦ hC t bot_le⟩
 
 /-- A continuous function on a linear order with compact closed intervals into a seminormed group
 that has limits at `±∞` is bounded. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import Mathlib.Topology.ContinuousMap.Bounded.Star
 
 /-!
 # Composing bounded continuous functions with maps continuous on a set
@@ -24,6 +25,9 @@ a part of `X`, and its derivatives are studied in
 ## Main definitions
 
 * `BoundedContinuousFunction.compLeft`: the composite of a map with a bounded continuous function.
+
+For a Lipschitz non-unital `⋆`-algebra homomorphism `g`, composing on the left is a `⋆`-algebra
+homomorphism, `NonUnitalStarAlgHom.compLeftContinuousBounded`.
 
 ## Main results
 
@@ -71,3 +75,28 @@ theorem compLeft_apply_of_isCompact {c : X → Y} {K : Set X} (hK : IsCompact K)
   compLeft_apply_of_continuousOn hc hC hf t
 
 end BoundedContinuousFunction
+
+namespace NonUnitalStarAlgHom
+
+variable (X : Type*) [TopologicalSpace X] {𝕜 β γ : Type*} [NormedField 𝕜]
+  [NonUnitalSeminormedRing β] [NormedSpace 𝕜 β] [StarRing β] [NormedStarGroup β]
+  [NonUnitalSeminormedRing γ] [NormedSpace 𝕜 γ] [StarRing γ] [NormedStarGroup γ]
+
+/-- Composition on the left by a Lipschitz non-unital `⋆`-algebra homomorphism, as a non-unital
+`⋆`-algebra homomorphism of bounded continuous functions. The non-unital `⋆` analogue of
+`AlgHom.compLeftContinuousBounded`. -/
+protected def compLeftContinuousBounded (g : β →⋆ₙₐ[𝕜] γ) {C : NNReal} (hg : LipschitzWith C g) :
+    BoundedContinuousFunction X β →⋆ₙₐ[𝕜] BoundedContinuousFunction X γ where
+  toFun f := f.comp g hg
+  map_smul' r f := BoundedContinuousFunction.ext fun x ↦ map_smul g r (f x)
+  map_zero' := BoundedContinuousFunction.ext fun _ ↦ map_zero g
+  map_add' f₁ f₂ := BoundedContinuousFunction.ext fun x ↦ map_add g (f₁ x) (f₂ x)
+  map_mul' f₁ f₂ := BoundedContinuousFunction.ext fun x ↦ map_mul g (f₁ x) (f₂ x)
+  map_star' f := BoundedContinuousFunction.ext fun x ↦ map_star g (f x)
+
+@[simp]
+theorem compLeftContinuousBounded_apply (g : β →⋆ₙₐ[𝕜] γ) {C : NNReal} (hg : LipschitzWith C g)
+    (f : BoundedContinuousFunction X β) (x : X) :
+    g.compLeftContinuousBounded X hg f x = g (f x) := (rfl)
+
+end NonUnitalStarAlgHom
