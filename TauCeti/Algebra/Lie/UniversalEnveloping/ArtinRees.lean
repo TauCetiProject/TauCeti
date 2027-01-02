@@ -138,7 +138,8 @@ private theorem adjoin_reesLieSubalgebra :
     have h : (⊤ : Subalgebra R U) ≤ S.comap CAlgHom := by
       rw [← UniversalEnvelopingAlgebra.adjoin_range_ι R L, Algebra.adjoin_le_iff]
       rintro _ ⟨x, rfl⟩
-      exact hmono (n := 0) (by simp)
+      rw [SetLike.mem_coe, Subalgebra.mem_comap, CAlgHom_apply, ← monomial_zero_left]
+      exact hmono (by simp)
     exact h Algebra.mem_top
   -- The elements `u` with `u X` in `S` form an ideal, which contains `I`.
   have hJ : I.envelopingIdeal ≤
@@ -149,7 +150,8 @@ private theorem adjoin_reesLieSubalgebra :
     envelopingIdeal_le_iff.2 fun x hx ↦ hmono (by simpa using hx)
   have hpow (n : ℕ) (u : U) (hu : u ∈ I.envelopingIdeal ^ n) : monomial n u ∈ S := by
     obtain rfl | hn := eq_or_ne n 0
-    · exact hC u
+    · rw [monomial_zero_left]
+      exact hC u
     have hle : Algebra.adjoin R ((I.envelopingIdeal.restrictScalars R).map
         ((monomial 1).restrictScalars R) : Set U[X]) ≤ S :=
       Algebra.adjoin_le <| by

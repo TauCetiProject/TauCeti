@@ -55,8 +55,10 @@ def lowerCentralFiltration : LieFiltration ℕ R L where
         (hy : y ∈ ((LieFiltration.lowerCentral R I).map I.incl).layer (k + 1)) :
         ⁅x, y⁆ ∈ ((LieFiltration.lowerCentral R I).map I.incl).layer (k + 1) := by
       rw [LieFiltration.map_layer, LieFiltration.lowerCentral_layer_eq_toSubmodule,
-        ← coe_lcs_eq] at hy ⊢
-      exact ((I.lcs I k).map (LieSubmodule.incl I)).lie_mem hy
+        Nat.add_sub_cancel, ← coe_lcs_eq] at hy ⊢
+      obtain ⟨z, hz, rfl⟩ := hy
+      refine ⟨⁅x, z⁆, (I.lcs I k).lie_mem hz, ?_⟩
+      rw [LieHom.coe_toLinearMap, incl_apply, incl_apply, LieSubmodule.coe_bracket]
     cases i with
     | zero =>
       rw [zero_add]

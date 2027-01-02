@@ -133,7 +133,8 @@ theorem isNilpotent_iff_exists_lcs_eq_bot (I : LieIdeal R L) :
     have hk' : I.lcs ↥I k = ⊥ := (lcs_eq_bot_iff I ↥I k).2 hk
     exact ⟨k + 1, le_bot_iff.1 (by simpa [hk'] using lcs_succ_le_map_lcs I k)⟩
   · rintro ⟨k, hk⟩
-    -- As a Lie algebra, `↥I` is the subalgebra `(I : LieSubalgebra R L)`, with the same action on `L`.
+    -- As a Lie algebra, `↥I` is the subalgebra `(I : LieSubalgebra R L)`, with the same action on
+    -- `L`.
     have : LieModule.IsNilpotent (I : LieSubalgebra R L) L :=
       (LieModule.isNilpotent_iff R (↥I) L).2 ⟨k, (lcs_eq_bot_iff I L k).1 hk⟩
     exact (I : LieSubalgebra R L).lieRing_isNilpotent_of_lieModule_isNilpotent

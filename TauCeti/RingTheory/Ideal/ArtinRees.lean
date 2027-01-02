@@ -277,7 +277,8 @@ universe u v
 namespace Ideal
 
 /-- The filtration which the powers of a left ideal `I` induce on a submodule `N` is compatible with
-multiplication by powers of `I`. This is the inclusion in the Artin–Rees lemma which always holds. -/
+multiplication by powers of `I`. This is the inclusion in the Artin–Rees lemma which always
+holds. -/
 theorem pow_smul_pow_smul_top_inf_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (I : Ideal R) (N : Submodule R M) (a b : ℕ) :
     I ^ a • (I ^ b • ⊤ ⊓ N) ≤ I ^ (a + b) • ⊤ ⊓ N := by
