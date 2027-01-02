@@ -10,6 +10,8 @@ public import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Limi
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.Process.ContinuousAE
 
 /-!
 # Adapted weighted covariation sums of vector Brownian motion
@@ -320,6 +322,65 @@ theorem tendstoInMeasure_sum_mul_sub_mul_sub (hB : IsFilteredPreBrownianVector �
       (Pi.single ⟨j, by simp⟩ 1) hH hcont hHi hM ht ha hb hmesh hlim
   simpa only [sum_single_mul, sum_single_mul_single, Subtype.mk.injEq, ite_mul, one_mul,
     zero_mul] using h
+
+/-- **Weighted covariation of Brownian coordinates, without moment bounds.** For a vector
+pre-Brownian motion `B` relative to `ℱ`, with any index type, and an adapted weight `H` with almost
+surely continuous paths, the left-weighted sums
+`∑ₘ H(tₘ) (B i (tₘ₊₁) - B i (tₘ)) (B j (tₘ₊₁) - B j (tₘ))` converge in probability to `∫ₐᵇ H`
+if `i = j` and to `0` if `i ≠ j`, along vanishing-mesh deterministic grids from `a` to `b`. Unlike
+`TauCeti.Probability.IsFilteredPreBrownianVector.tendstoInMeasure_sum_mul_sub_mul_sub`, no moment
+of the weight is assumed: on the events where `|H|` stays below `R` up to the horizon, the weight
+agrees with its truncation at level `R`, and these events exhaust almost every path. This covers
+weights `g (X s)` for a continuous function `g` of an adapted process `X` with continuous paths,
+such as the second derivatives in Itô's formula for a function of several Brownian
+coordinates. -/
+theorem tendstoInMeasure_sum_mul_sub_mul_sub_of_continuous
+    (hB : IsFilteredPreBrownianVector ℱ B P) (i j : ι) {H : ℝ≥0 → Ω → ℝ}
+    (hH : ∀ r, Measurable[ℱ r] (H r)) (hcont : ∀ᵐ ω ∂P, Continuous (H · ω)) {a b : ℝ≥0}
+    (ht : ∀ k, MonotoneOn (t k) (Iic (n k)))
+    (ha : ∀ k, t k 0 = a) (hb : ∀ k, t k (n k) = b)
+    (hmesh : ∀ k m, m < n k → (t k (m + 1) : ℝ) - t k m ≤ δ k)
+    (hlim : Tendsto δ l (𝓝 0)) :
+    TendstoInMeasure P (fun k ω ↦ ∑ m ∈ range (n k), H (t k m) ω *
+      ((B i (t k (m + 1)) ω - B i (t k m) ω) * (B j (t k (m + 1)) ω - B j (t k m) ω))) l
+      (fun ω ↦ if i = j then ∫ r in (a : ℝ)..b, H r.toNNReal ω else 0) := by
+  have := hB.toIsPreBrownianVector.isProbabilityMeasure
+  -- The truncation of the weight at level `R`.
+  let HR (R : ℕ) (r : ℝ≥0) (ω : Ω) : ℝ := max (-(R : ℝ)) (min R (H r ω))
+  have hclamp (R : ℕ) : Continuous fun x : ℝ ↦ max (-(R : ℝ)) (min R x) :=
+    continuous_const.max (continuous_const.min continuous_id)
+  have hHR_le (R : ℕ) (r : ℝ≥0) (ω : Ω) : ‖HR R r ω‖ ≤ R := by
+    rw [Real.norm_eq_abs, abs_le]
+    exact ⟨le_max_left _ _, max_le (by linarith [(R.cast_nonneg : (0 : ℝ) ≤ R)])
+      (min_le_left _ _)⟩
+  have hHR_eq (R : ℕ) {r : ℝ≥0} {ω : Ω} (h : |H r ω| ≤ R) : HR R r ω = H r ω := by
+    simp only [HR, min_eq_right (abs_le.1 h).2, max_eq_right (abs_le.1 h).1]
+  have hHRm (R : ℕ) (r : ℝ≥0) : Measurable[ℱ r] (HR R r) := (hclamp R).measurable.comp (hH r)
+  -- The bounded weights satisfy the hypotheses of the moment version.
+  have hbdd (R : ℕ) := hB.tendstoInMeasure_sum_mul_sub_mul_sub i j (H := HR R) (M := (R : ℝ) ^ 2)
+    (fun r _ ↦ hHRm R r) (hcont.mono fun ω hω ↦ ((hclamp R).comp hω).continuousOn)
+    (fun r _ ↦ MemLp.of_bound ((hHRm R r).mono (ℱ.le r) le_rfl).aestronglyMeasurable R
+      (ae_of_all _ fun ω ↦ hHR_le R r ω))
+    (fun r _ ↦ by
+      simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
+        TauCeti.integral_norm_sq_le_of_ae_bound (ae_of_all P fun ω ↦ hHR_le R r ω))
+    ht ha hb hmesh hlim
+  have hmem (k : κ) (m : ℕ) (hm : m < n k) : t k m ∈ Iic (max a b) := by
+    have : t k m ≤ b := by simpa [hb k] using ht k hm.le self_mem_Iic hm.le
+    exact this.trans (le_max_right a b)
+  refine tendstoInMeasure_of_eqOn_of_tendsto_measure_compl (L := atTop) hbdd
+    (A := fun R : ℕ ↦ {ω | Continuous (H · ω) ∧ ∀ s ∈ Iic (max a b), |H s ω| ≤ R})
+    (fun R k ω hω ↦ sum_congr rfl fun m hm ↦ by
+      rw [hHR_eq R (hω.2 _ (hmem k m (mem_range.1 hm)))])
+    (fun R ω hω ↦ ?_)
+    (TauCeti.tendsto_measure_compl_setOf_continuous_and_abs_le
+      (fun r ↦ (hH r).mono (ℱ.le r) le_rfl) hcont (max a b))
+  split_ifs
+  · refine intervalIntegral.integral_congr fun r hr ↦ (hHR_eq R (hω.2 _ ?_)).symm
+    rw [mem_Iic, Real.toNNReal_le_iff_le_coe, NNReal.coe_max]
+    exact (Set.mem_uIcc.1 hr).elim (fun h ↦ h.2.trans (le_max_right _ _))
+      fun h ↦ h.2.trans (le_max_left _ _)
+  · rfl
 
 end IsFilteredPreBrownianVector
 
