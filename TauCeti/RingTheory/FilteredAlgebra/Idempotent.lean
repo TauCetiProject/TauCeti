@@ -35,6 +35,8 @@ element of `cAd` can be chosen in `cAd`.
 
 ## Main results
 
+* `Ideal.isCompleteFiltration_algFiltration_of_isNilpotent`: the filtration by the powers of a
+  nilpotent two-sided ideal is complete and separated.
 * `TauCeti.AlgFiltration.ideal_le_jacobson`: `Fᵐ` lies in the Jacobson radical for `m ≠ 0`.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem_of_mul_eq`: lifting of an element
   idempotent modulo `Fᵐ` to an idempotent, inside a given corner.
@@ -49,6 +51,13 @@ element of `cAd` can be chosen in `cAd`.
 -/
 
 public section
+
+/-- The filtration by the powers of a nilpotent two-sided ideal is complete and separated. -/
+theorem Ideal.isCompleteFiltration_algFiltration_of_isNilpotent {A : Type*} [Ring A] {I : Ideal A}
+    [I.IsTwoSided] (hI : IsNilpotent I) :
+    TauCeti.IsCompleteFiltration I.algFiltration.ideal := by
+  obtain ⟨N, hN⟩ := hI
+  exact .of_eq_bot I.algFiltration.antitone (N := N) (by simpa using hN)
 
 namespace TauCeti.AlgFiltration
 

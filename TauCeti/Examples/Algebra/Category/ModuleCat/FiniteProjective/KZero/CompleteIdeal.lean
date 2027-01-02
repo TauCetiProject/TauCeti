@@ -14,7 +14,6 @@ import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Jacobson
-import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.FilteredAlgebra.Idempotent
 import TauCeti.RingTheory.PowerSeries.Ideal
 

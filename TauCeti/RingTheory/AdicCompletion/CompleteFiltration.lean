@@ -26,8 +26,6 @@ invertibility of `1 + T` for `T` raising the filtration
 * `Ideal.isCompleteFiltration_algFiltration_map`: for an `I`-adically complete algebra `A`, not
   necessarily commutative, the filtration by the powers of the extended ideal `I A` is complete and
   separated.
-* `Ideal.isCompleteFiltration_algFiltration_of_isNilpotent`: the filtration by the powers of a
-  nilpotent two-sided ideal is complete and separated.
 * `AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top`: `x ↦ x - T x` is bijective on a complete
   module when the additive map `T` raises the adic filtration.
 * `RingHom.bijective_id_sub_mul_of_mem`: over an `I`-adically complete ring, `x ↦ x - b φ(x)` is
@@ -101,12 +99,5 @@ theorem isCompleteFiltration_algFiltration_map {R A : Type*} [CommRing R] [Ring 
     antitone := (I.map (algebraMap R A)).algFiltration.antitone
     eq_zero_of_forall_mem x hx := h.eq_zero_of_forall_mem x fun n ↦ hmem.1 (hx n)
     exists_limit x hx := by simpa only [hmem] using h.exists_limit x fun n ↦ hmem.1 (hx n) }
-
-/-- The filtration by the powers of a nilpotent two-sided ideal is complete and separated. -/
-theorem isCompleteFiltration_algFiltration_of_isNilpotent {A : Type*} [Ring A] {I : Ideal A}
-    [I.IsTwoSided] (hI : IsNilpotent I) :
-    TauCeti.IsCompleteFiltration I.algFiltration.ideal := by
-  obtain ⟨N, hN⟩ := hI
-  exact .of_eq_bot I.algFiltration.antitone (N := N) (by simpa using hN)
 
 end Ideal
