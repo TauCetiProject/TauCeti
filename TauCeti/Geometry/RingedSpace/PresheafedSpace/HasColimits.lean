@@ -32,8 +32,17 @@ equalizers. Hence, when `C` has equalizers, a functor `C ⥤ D` that preserves t
 that forgets the topology of a topological ring, carries coequalizers of presheafed spaces with
 values in `C` to coequalizers of presheafed spaces with values in `D`.
 
+For a general diagram `G` of shape `J` with values in a concrete category `C`, the same description
+can be given by elements: the sections of a colimit of `G` over `U` are the families of sections of
+the `G j` over the preimages of `U` that are compatible with the morphisms of `G`. This holds if `C`
+has limits of shape `Jᵒᵖ` and its forgetful functor preserves them. The property
+`AlgebraicGeometry.PresheafedSpace.IsSectionwiseLimit` states it for any family of compatible
+morphisms `G j ⟶ P`, because the sections of `P` can be known before `P` is known as a colimit.
+
 ## Main definitions
 
+* `AlgebraicGeometry.PresheafedSpace.IsSectionwiseLimit`: for a family of compatible morphisms
+  `G j ⟶ P`, the sections of `P` are the compatible families of sections of the `G j`.
 * `AlgebraicGeometry.PresheafedSpace.isLimitSectionsForkOfIsColimitCofork`: the sections of a
   coequalizer of presheafed spaces are an equalizer.
 * `AlgebraicGeometry.PresheafedSpace.isColimitCoforkOfIsLimitSectionsFork`: a cofork which is a
@@ -50,6 +59,11 @@ values in `C` to coequalizers of presheafed spaces with values in `D`.
   coequalizer of presheafed spaces is a monomorphism on sections.
 * `AlgebraicGeometry.PresheafedSpace.isSheaf_of_isColimit`: the structure presheaf of a colimit of
   presheafed spaces whose structure presheaves are sheaves is a sheaf.
+* `AlgebraicGeometry.PresheafedSpace.colimit_section_ext`,
+  `AlgebraicGeometry.PresheafedSpace.exists_colimit_section_eq`: uniqueness and existence of a
+  section of a colimit with given images in the diagram, under the hypotheses on `C` above.
+* `CategoryTheory.Limits.IsColimit.isSectionwiseLimit`: the legs of a colimit cocone form a
+  sectionwise limit, under the hypotheses on `C` above.
 -/
 
 public section
@@ -232,5 +246,108 @@ noncomputable def isColimitCoforkMapPresheaf :
     exact Fork.ext (Iso.refl _) ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 end Coequalizer
+
+/-! ### Sections of a colimit, by elements -/
+
+section Concrete
+
+universe r t
+
+variable {C : Type u} [Category.{v} C] {FC : C → C → Type*} {CC : C → Type r}
+  [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory.{r} C FC]
+  {J : Type w} [Category.{w'} J]
+
+/-- The morphisms `p j : G.obj j ⟶ P` are compatible with the diagram `G`, and the sections of `P`
+over each open are the compatible families of sections over its inverse images. -/
+structure IsSectionwiseLimit {G : J ⥤ PresheafedSpace.{v, u, t} C} {P : PresheafedSpace.{v, u, t} C}
+    (p : ∀ j, G.obj j ⟶ P) : Prop where
+  /-- The morphisms are compatible with the diagram. -/
+  w : ∀ {i j : J} (f : i ⟶ j), G.map f ≫ p j = p i
+  /-- Sections are determined by their images in the diagram. -/
+  ext : ∀ {U : Opens P} {s t : ToType (P.presheaf.obj (op U))},
+    (∀ j, (p j).c.app (op U) s = (p j).c.app (op U) t) → s = t
+  /-- Compatible families of sections come from a section. -/
+  exists_eq : ∀ {U : Opens P}
+    (t : ∀ j, ToType ((G.obj j).presheaf.obj (op ((Opens.map (p j).base).obj U)))),
+    (∀ {i j : J} (f : i ⟶ j) (h : (Opens.map (p i).base).obj U ≤
+        (Opens.map (G.map f).base).obj ((Opens.map (p j).base).obj U)),
+      (G.map f).appLE _ _ h (t j) = t i) →
+    ∃ s, ∀ j, (p j).c.app (op U) s = t j
+
+/-- A sectionwise limit stays one after composition with an isomorphism `P ≅ Q`. -/
+theorem IsSectionwiseLimit.comp_iso {G : J ⥤ PresheafedSpace.{v, u, t} C}
+    {P Q : PresheafedSpace.{v, u, t} C} {p : ∀ j, G.obj j ⟶ P} (h : IsSectionwiseLimit p)
+    (e : P ≅ Q) : IsSectionwiseLimit fun j ↦ p j ≫ e.hom := by
+  have happ (j : J) (U : Opens Q) (s : ToType (Q.presheaf.obj (op U))) :
+      (p j ≫ e.hom).c.app (op U) s =
+        (p j).c.app (op ((Opens.map e.hom.base).obj U)) (e.hom.c.app (op U) s) := by
+    rw [comp_c_app]
+    exact ConcreteCategory.comp_apply _ _ _
+  have hbij (U : Opens Q) : Function.Bijective (e.hom.c.app (op U)) :=
+    ConcreteCategory.bijective_of_isIso _
+  refine ⟨fun f ↦ by rw [← Category.assoc, h.w], fun {U s s'} hs ↦ (hbij U).1 (h.ext fun j ↦ ?_),
+    fun {U} x hx ↦ ?_⟩
+  · rw [← happ, ← happ, hs]
+  · obtain ⟨y, hy⟩ := h.exists_eq (U := (Opens.map e.hom.base).obj U) x hx
+    obtain ⟨s, rfl⟩ := (hbij U).2 y
+    exact ⟨s, fun j ↦ (happ j U s).trans (hy j)⟩
+
+variable [HasColimitsOfShape J TopCat.{v}] [HasLimitsOfShape Jᵒᵖ C]
+  [PreservesLimitsOfShape Jᵒᵖ (CategoryTheory.forget C)] {G : J ⥤ PresheafedSpace.{v, u, v} C}
+
+/-- Two sections of a colimit of presheafed spaces are equal if they have the same image in each
+object of the diagram. -/
+theorem colimit_section_ext {U : Opens (Limits.colimit G : PresheafedSpace.{v, u, v} C)}
+    {s t : ToType ((Limits.colimit G).presheaf.obj (op U))}
+    (h : ∀ j, (colimit.ι G j).c.app (op U) s = (colimit.ι G j).c.app (op U) t) : s = t := by
+  apply (ConcreteCategory.bijective_of_isIso
+    (colimitPresheafObjIsoComponentwiseLimit G U).hom).1
+  refine Concrete.limit_ext _ _ _ fun j ↦ ?_
+  have e := ConcreteCategory.congr_hom
+    (colimitPresheafObjIsoComponentwiseLimit_hom_π G U j.unop)
+  simp only [ConcreteCategory.comp_apply] at e
+  exact (e s).trans ((h j.unop).trans (e t).symm)
+
+/-- A family of sections over the preimages of `U` that is compatible with the diagram comes from a
+section of the colimit over `U`. -/
+theorem exists_colimit_section_eq {U : Opens (Limits.colimit G : PresheafedSpace.{v, u, v} C)}
+    (t : ∀ j, ToType ((G.obj j).presheaf.obj (op ((Opens.map (colimit.ι G j).base).obj U))))
+    (ht : ∀ {i j : J} (f : i ⟶ j) (h : (Opens.map (colimit.ι G i).base).obj U ≤
+        (Opens.map (G.map f).base).obj ((Opens.map (colimit.ι G j).base).obj U)),
+      (G.map f).appLE _ _ h (t j) = t i) :
+    ∃ s, ∀ j, (colimit.ι G j).c.app (op U) s = t j := by
+  let D := componentwiseDiagram G U
+  have hD {i j : Jᵒᵖ} (f : i ⟶ j) (h : (Opens.map (colimit.ι G j.unop).base).obj U ≤
+      (Opens.map (G.map f.unop).base).obj ((Opens.map (colimit.ι G i.unop).base).obj U)) :
+      D.map f = (G.map f.unop).appLE _ _ h := by
+    rw [componentwiseDiagram_map, Hom.appLE_def]
+    exact congrArg (fun k ↦ _ ≫ (G.obj j.unop).presheaf.map k) (Subsingleton.elim _ _)
+  let x : (D ⋙ CategoryTheory.forget C).sections :=
+    ⟨fun j ↦ t j.unop, fun {i j} f ↦
+      have h := map_base_obj_le_map_base_obj_of_comp_eq
+        ((Category.id_comp _).trans (colimit.w G f.unop).symm) U
+      (ConcreteCategory.congr_hom (hD f h) _).trans (ht f.unop h)⟩
+  let hL := isLimitOfPreserves (CategoryTheory.forget C) (limit.isLimit D)
+  let y : ToType (limit D) := (Types.isLimitEquivSections hL).symm x
+  have hy (j : J) : limit.π D (op j) y = t j :=
+    Types.isLimitEquivSections_symm_apply hL x (op j)
+  refine ⟨(colimitPresheafObjIsoComponentwiseLimit G U).inv y, fun j ↦ ?_⟩
+  have e := ConcreteCategory.congr_hom (colimitPresheafObjIsoComponentwiseLimit_inv_ι_app G U j) y
+  rw [ConcreteCategory.comp_apply] at e
+  exact e.trans (hy j)
+
+/-- **Sections of a colimit are compatible families of sections**: if `C` has limits of shape `Jᵒᵖ`
+and its forgetful functor preserves them, the legs of every colimit cocone of a diagram of shape `J`
+of presheafed spaces form a sectionwise limit. -/
+theorem _root_.CategoryTheory.Limits.IsColimit.isSectionwiseLimit {c : Cocone G}
+    (hc : IsColimit c) : IsSectionwiseLimit (G := G) (P := c.pt) c.ι.app := by
+  have h : IsSectionwiseLimit (G := G) (colimit.ι G) :=
+    ⟨colimit.w G, colimit_section_ext, exists_colimit_section_eq⟩
+  have he : (fun j ↦ colimit.ι G j ≫ ((colimit.isColimit G).coconePointUniqueUpToIso hc).hom) =
+      c.ι.app :=
+    funext ((colimit.isColimit G).comp_coconePointUniqueUpToIso_hom hc)
+  exact he ▸ h.comp_iso _
+
+end Concrete
 
 end AlgebraicGeometry.PresheafedSpace
