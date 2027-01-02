@@ -144,15 +144,12 @@ theorem isCompactOperator_relativeHodgeInclusion_source_iff_target (hkl : k + 1 
     isCompactOperator_relativeHodgeInclusion_iff_compactProperty]
   exact e.compactProperty_weakExtDerivPMap₀_iff he hi k
 
-variable (o : Orientation ℝ (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1)))
-  {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-
 /-- **Reduction of Picard compactness to the cube.** For a bounded Lipschitz domain,
 it suffices to prove compactness of the relative inclusion on the open unit cube in
 the same dimension and degree. Only intermediate degrees require a cube estimate. -/
-theorem isCompactOperator_relativeHodgeInclusion_of_cube (hkl : k + l = n + 1)
-    (hΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
-    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+theorem isCompactOperator_relativeHodgeInclusion_of_cube (hkl : k + l = n)
+    (hΩ : (Ω : Set (EuclideanSpace ℝ (Fin n))).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin n))))
     (hQ : 0 < k → 0 < l → IsCompactOperator (o.relativeHodgeInclusion (boxDomain 0 1) hkl)) :
     IsCompactOperator (o.relativeHodgeInclusion Ω hkl) := by
   cases k with
@@ -163,10 +160,11 @@ theorem isCompactOperator_relativeHodgeInclusion_of_cube (hkl : k + l = n + 1)
   | succ k =>
     cases l with
     | zero =>
-      rw [Nat.add_zero, Nat.succ.injEq] at hkl
-      subst k
+      rw [Nat.add_zero] at hkl
+      subst n
       exact o.isCompactOperator_relativeHodgeInclusion_top hΩ hb
     | succ l =>
+      obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨k + 1 + l, hkl.symm⟩
       rcases (frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))).eq_empty_or_nonempty with
         hf | hf
       · apply o.isCompactOperator_relativeHodgeInclusion_of_cover hkl hb (fun _ : Empty ↦ ⊥)
