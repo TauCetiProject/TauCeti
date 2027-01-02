@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 import TauCeti.Algebra.Order.Ring.MulGrowth
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Conjugation contracts a unipotent radical on a Siegel domain
@@ -42,29 +41,6 @@ namespace TauCeti
 namespace RealSiegel
 
 variable {n : ℕ} {t : ℝ}
-
-/-- On the Siegel domain `Σₙ(u, t)` every matrix is `x = a w` with `w` in a fixed compact set and
-`a` diagonal with positive entries, of product `|det x|`, such that `a j / a i` is bounded for
-`i ≤ j`. -/
-private theorem exists_isCompact_diagonal_mul (n : ℕ) (u : ℝ) (ht : 0 < t) :
-    ∃ (W : Set (GL (Fin n) ℝ)) (M : ℝ), IsCompact W ∧ ∀ x ∈ standardDomain n u t,
-      ∃ (a : Fin n → ℝˣ), ∃ w ∈ W, x = GeneralLinearGroup.diagonal a * w ∧
-        |(x : Matrix (Fin n) (Fin n) ℝ).det| = ∏ i, (a i : ℝ) ∧ (∀ i, 0 < (a i : ℝ)) ∧
-          ∀ i j, i ≤ j → (a j : ℝ) / a i ≤ M := by
-  obtain ⟨S, hS, h⟩ := exists_isCompact_iwasawa_factors n u ht 1
-  refine ⟨S * S, max t⁻¹ 1 ^ n, hS.mul hS, fun x hx ↦ ?_⟩
-  obtain ⟨v, k, a, rfl, hv, ha, hk, hkS, hS'⟩ := h x hx
-  have hval : ((v * GeneralLinearGroup.diagonal a * k : GL (Fin n) ℝ) :
-      Matrix (Fin n) (Fin n) ℝ) = v * diagonal (fun i ↦ (a i : ℝ)) * k := by
-    simp [GeneralLinearGroup.coe_diagonal_apply]
-  have hat := ((mem_standardDomain_iff_of_eq hv ha hk hval).1 hx).2
-  refine ⟨a, _, mul_mem_mul (hS' 1 le_rfl) hkS, by group, ?_, ha, fun i j hij ↦ ?_⟩
-  · have hdet : |(k : Matrix (Fin n) (Fin n) ℝ).det| = 1 :=
-      CStarRing.norm_of_mem_unitary (det_of_mem_unitary hk)
-    rw [hval, det_mul, det_mul, abs_mul, hdet, hv.det_eq_one, det_diagonal, one_mul, mul_one,
-      abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ (ha i).le)]
-  · rw [div_eq_inv_mul]
-    exact inv_mul_le_max_inv_pow_of_forall_covBy ht hat hij
 
 /-- The norms of `a w` and its inverse, for a diagonal matrix `a` with bounded entries. -/
 private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin n) ℝ} {A c₁ c₂ : ℝ}

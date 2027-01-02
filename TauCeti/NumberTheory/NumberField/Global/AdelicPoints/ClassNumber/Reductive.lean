@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.ClosedOrbit
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.GeneralLinear
+import TauCeti.Topology.Algebra.Group.FiniteType
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Reduction theory and class number for reductive subgroups of `GLₙ`
@@ -31,8 +34,9 @@ reductive (`TauCeti.linearlyReductiveCommHopfAlgProperty_iff_reductive_identityC
 results are stated for linearly reductive groups. They apply for instance to orthogonal groups,
 which are not connected.
 
-By a theorem of Mostow, a conjugating matrix `a` exists for every reductive subgroup of `GLₙ`. This
-is a hypothesis here.
+By a theorem of Mostow, a conjugating matrix `a` exists for every reductive subgroup of `GLₙ`, see
+`TauCeti.GeneralLinear.ClosedImmersion.exists_forall_star_mem_map_conj_range_onPoints`. The first
+theorem holds for every such `a`. The other two do not mention `a` or the closed immersion.
 
 ## Main results
 
@@ -62,6 +66,8 @@ namespace TauCeti.AdelicPoints
 universe v
 
 variable {H : Type v} [CommRing H] [HopfAlgebra ℚ H]
+
+section RealForm
 
 variable {e : GeneralLinear.ClosedImmersion ℚ H} {a : GL (Fin e.dim) ℝ}
   (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℚ H)
@@ -93,23 +99,48 @@ theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ_of_isLine
   exact ⟨C, hC, h, finite_setOf_diagonal_smul_preimage_adelicDomain_inter_nonempty e hC u ht₀ a,
     isCompact_closure_finiteProjection_image_preimage_adelicDomain e hC _⟩
 
+end RealForm
+
+/-! ### Compact sets of representatives and the class number -/
+
+section ClassNumber
+
+variable [Algebra.FiniteType ℚ H] (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℚ H)
+  (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
+  [Algebra.IsIntegral ℤ R]
+
+include hH
+
 /-- **A compact set of representatives for the finite adelic points of a reductive group.** Let `G`
-be a linearly reductive group over `ℚ` with a closed immersion into `GLₙ`, and suppose that
-`a G(ℝ) a⁻¹` is stable under transposition for some `a` in `GLₙ(ℝ)`. Then `G(𝔸_f) = G(ℚ) K` for a
-compact set `K`. -/
+be a linearly reductive group over `ℚ`, for instance a connected reductive group. Then
+`G(𝔸_f) = G(ℚ) K` for a compact set `K`. The finite adeles are formed with a ring of integers `R`
+of `ℚ`, which is `ℤ` or the ring `𝓞 ℚ`. -/
 theorem exists_isCompact_range_finiteDiagonal_mul_eq_univ_of_isLinearlyReductive :
-    ∃ K : Set (FiniteAdelicPoints ℤ ℚ H), IsCompact K ∧
-      ((finiteDiagonal ℤ ℚ H).range : Set (FiniteAdelicPoints ℤ ℚ H)) * K = univ := by
+    ∃ K : Set (FiniteAdelicPoints R ℚ H), IsCompact K ∧
+      ((finiteDiagonal R ℚ H).range : Set (FiniteAdelicPoints R ℚ H)) * K = univ := by
+  obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion ℚ H))
   obtain ⟨m, φ, w, hG, hw⟩ := e.exists_mem_range_onPoints_iff_and_isClosed_range hH
-  exact exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha
+  obtain ⟨a, ha⟩ := e.exists_forall_star_mem_map_conj_range_onPoints hH
+  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha
+  let E := finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ H R
+  refine ⟨E '' K, hK.image E.continuous, eq_univ_of_forall fun x ↦ ?_⟩
+  obtain ⟨_, ⟨γ, rfl⟩, y, hy, hγy⟩ := mem_mul.1 (h.ge (mem_univ (E.symm x)))
+  refine mem_mul.2 ⟨_, ⟨γ, rfl⟩, _, mem_image_of_mem _ hy, ?_⟩
+  rw [← finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal (R := ℤ), ← map_mul, hγy,
+    ContinuousMulEquiv.apply_symm_apply]
+
+variable {R}
 
 /-- **Finiteness of the class number of a reductive group over `ℚ`.** Let `G` be a linearly
-reductive group over `ℚ` with a closed immersion into `GLₙ`, and suppose that `a G(ℝ) a⁻¹` is stable
-under transposition for some `a` in `GLₙ(ℝ)`. Then `G(ℚ)\G(𝔸_f)/U` is finite for every open subgroup
-`U` of `G(𝔸_f)`. -/
-theorem finite_classSet_of_isLinearlyReductive {U : Subgroup (FiniteAdelicPoints ℤ ℚ H)}
-    (hU : IsOpen (U : Set (FiniteAdelicPoints ℤ ℚ H))) : Finite (ClassSet U) := by
-  obtain ⟨m, φ, w, hG, hw⟩ := e.exists_mem_range_onPoints_iff_and_isClosed_range hH
-  exact finite_classSet_of_isClosed_orbit hG hw ha hU
+reductive group over `ℚ`, for instance a connected reductive group. Then `G(ℚ)\G(𝔸_f)/U` is finite
+for every open subgroup `U` of `G(𝔸_f)`. The finite adeles are formed with a ring of integers `R`
+of `ℚ`, which is `ℤ` or the ring `𝓞 ℚ`. -/
+theorem finite_classSet_of_isLinearlyReductive {U : Subgroup (FiniteAdelicPoints R ℚ H)}
+    (hU : IsOpen (U : Set (FiniteAdelicPoints R ℚ H))) : Finite (ClassSet U) := by
+  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ_of_isLinearlyReductive hH R
+  have := QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hK h
+  exact Subgroup.finite_doubleCoset_of_compactSpace_quotient _ U hU
+
+end ClassNumber
 
 end TauCeti.AdelicPoints
