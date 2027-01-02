@@ -7,7 +7,7 @@ module
 
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Network.Eulerian.Basic
-public import TauCeti.Data.List.Rotate
+public import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # Changing the first arrow of an Eulerian circuit

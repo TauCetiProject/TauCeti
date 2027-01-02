@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.ModulesAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
-public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # Line bundles act on vector bundles by tensoring
@@ -20,9 +19,10 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
 
 ## Main declarations
 
-* The instances `MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X)` and
-  `(isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X)`. The second provides the action
-  on `FixedRank X r`.
+* The instances `(isFiniteLocallyFree X).IsStableUnderLeftAction (InvertibleSheaf X)` and
+  `(isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X)`. The stability of
+  `isFiniteLocallyFree X` provides the action on `FiniteLocallyFreeSheaf X`, and that of
+  `isConstantRank X r` the action on `FixedRank X r`.
 * `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`: the action commutes with pullback,
   compatibly with tensor products and the unit
   (`FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_tensor`,
@@ -32,6 +32,8 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
   (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`).
 * `InvertibleSheaf.tensorPullbackIsoOfEq`: for a morphism `g : P ⟶ Q` over `X`, the tensor product
   of an isomorphism `g^* A ≅ B` with a line bundle on `X`.
+* `InvertibleSheaf.pullbackFiniteLocallyFreeLeftLinear`: for such a `g`, pullback of finite locally
+  free sheaves along `g` is left-linear for the action of line bundles on `X`.
 * `InvertibleSheaf.pullbackTensorIsoOfCommSq`: for a commutative square `g ≫ q = q' ≫ v`, the
   isomorphism `g^* (q^* L ⊗ A) ≅ q'^* v^* L ⊗ g^* A`.
 -/
@@ -53,9 +55,13 @@ variable {X Y : Scheme.{u}}
 
 namespace FiniteLocallyFreeSheaf
 
-/-- Line bundles act on finite locally free sheaves by tensoring: `L ⊙ₗ E = L ⊗ E`. -/
-instance : MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X) :=
-  (InvertibleSheaf.toFiniteLocallyFree X).restrictMonoidalLeftAction _
+/-- Tensoring with a line bundle preserves finite locally free sheaves. Hence line bundles act on
+them by tensoring: `L ⊙ₗ E = L ⊗ E`. -/
+instance : (Scheme.Modules.isFiniteLocallyFree X).IsStableUnderLeftAction (InvertibleSheaf X) where
+  prop_actionObj L E hE :=
+    -- The module underlying the tensor product of finite locally free sheaves is `L.obj ⊗ E`, by
+    -- definition. So is the value of the action on modules (`InvertibleSheaf.actionObj_modules`).
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L ⊗ (⟨E, hE⟩ : FiniteLocallyFreeSheaf X)).property
 
 /-- A line bundle `L` acts on a finite locally free sheaf `E` by `L ⊗ E`. -/
 theorem actionObj_eq (L : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
@@ -76,19 +82,15 @@ theorem actionHomRight_eq (L : InvertibleSheaf X) {E F : FiniteLocallyFreeSheaf 
 theorem actionAssocIso_eq (L M : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
     αₗ L M E = α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
       ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E := by
-  refine Iso.ext ((Functor.restrictMonoidalLeftAction_actionAssocIso_hom
-    (InvertibleSheaf.toFiniteLocallyFree X) L M E).trans ?_)
-  rw [InvertibleSheaf.toFiniteLocallyFree_δ, id_actionHomLeft]
-  -- The associator of the tensor product acting on itself is `α_`, by definition.
-  exact Category.id_comp _
+  ext
+  -- The associators of the two full subcategories are those of `X.Modules`, by definition.
+  rfl
 
 /-- The unit isomorphism of the action is the left unitor of the tensor product. -/
 theorem actionUnitIso_eq (E : FiniteLocallyFreeSheaf X) : λₗ[InvertibleSheaf X] E = λ_ E := by
-  refine Iso.ext ((Functor.restrictMonoidalLeftAction_actionUnitIso_hom
-    (InvertibleSheaf.toFiniteLocallyFree X) E).trans ?_)
-  rw [InvertibleSheaf.toFiniteLocallyFree_η, id_actionHomLeft]
-  -- The unitor of the tensor product acting on itself is `λ_`, by definition.
-  exact Category.id_comp _
+  ext
+  -- The unitors of the two full subcategories are those of `X.Modules`, by definition.
+  rfl
 
 /-- The pullback of `L ⊗ E` is the tensor product of the pullbacks, for a line bundle `L` and a
 finite locally free sheaf `E`. On the right the pullback of `L` is taken as a line bundle. -/
@@ -346,6 +348,86 @@ theorem tensorPullbackIsoOfEq_unit :
         φ.hom := by
   simp only [tensorPullbackIsoOfEq_hom]
   exact Functor.tensorObjHom_id_app_unit (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom φ.hom
+
+/-- Tensoring `φ` with `L` is tensoring the identity with `L`, followed by `L_P ◁ φ`. -/
+theorem tensorPullbackIsoOfEq_refl_hom_comp_whiskerLeft (L : InvertibleSheaf X) :
+    (tensorPullbackIsoOfEq w L (Iso.refl ((FiniteLocallyFreeSheaf.pullback g).obj A))).hom ≫
+        (pullbackToFiniteLocallyFree p).obj L ◁ φ.hom = (tensorPullbackIsoOfEq w L φ).hom := by
+  simpa using tensorPullbackIsoOfEq_hom_naturality_right w (Iso.refl _) φ L (𝟙 A) φ.hom (by simp)
+
+/-- The action of line bundles on finite locally free sheaves is the one by tensoring with the
+underlying finite locally free sheaves. -/
+private theorem action_eq_restrictMonoidalLeftAction (Q : Scheme.{u}) :
+    (inferInstance : MonoidalLeftAction (InvertibleSheaf Q) (FiniteLocallyFreeSheaf Q)) =
+      (toFiniteLocallyFree Q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) := by
+  let G := toFiniteLocallyFree Q
+  -- The actions on objects and on morphisms are the same by definition.
+  refine MonoidalLeftAction.ext_toMonoidalLeftActionStruct (fun L L' A ↦ ?_) (fun A ↦ ?_) rfl
+  · refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' A).symm
+    rw [toFiniteLocallyFree_δ, id_actionHomLeft]
+    -- The associator of the tensor product acting on itself is `α_`, by definition.
+    exact congr(($(FiniteLocallyFreeSheaf.actionAssocIso_eq L L' A)).hom).trans
+      (Category.id_comp _).symm
+  · refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G A).symm
+    rw [toFiniteLocallyFree_η, id_actionHomLeft]
+    -- As above, for the unitor `λ_`.
+    exact congr(($(FiniteLocallyFreeSheaf.actionUnitIso_eq A)).hom).trans
+      (Category.id_comp _).symm
+
+/-- The action of line bundles on `X` through their pullbacks to `Q` is the one by tensoring with
+the finite locally free sheaves underlying these pullbacks. -/
+private theorem restrictMonoidalLeftAction_finiteLocallyFree (q : Q ⟶ X) :
+    (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) =
+      (pullbackToFiniteLocallyFree q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) := by
+  rw [Functor.restrictMonoidalLeftAction_comp, ← action_eq_restrictMonoidalLeftAction]
+
+/-- For a morphism `g : P ⟶ Q` over `X`, pullback of finite locally free sheaves along `g` is
+left-linear for the actions of line bundles on `X` through their pullbacks to `Q` and to `P`. -/
+@[instance_reducible]
+def pullbackFiniteLocallyFreeLeftLinear :
+    letI := (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q)
+    letI := (pullback p).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf P)
+    (FiniteLocallyFreeSheaf.pullback g).LeftLinear (InvertibleSheaf X) :=
+  letI := (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q)
+  letI := (pullback p).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf P)
+  Functor.leftLinearOfCompIso _ (pullbackToFiniteLocallyFreeCompIsoOfEq w)
+    (restrictMonoidalLeftAction_finiteLocallyFree q)
+    (restrictMonoidalLeftAction_finiteLocallyFree p)
+
+/-! The next two lemmas are not `simp` lemmas, because `pullbackFiniteLocallyFreeLeftLinear` and the
+actions in their statements are not global instances. -/
+
+/-- The lineators `δₗ` of `pullbackFiniteLocallyFreeLeftLinear` are the comparisons
+`tensorPullbackIsoOfEq` for the identity of `g^* A`. -/
+theorem pullbackFiniteLocallyFreeLeftLinear_δₗ (L : InvertibleSheaf X)
+    (A : FiniteLocallyFreeSheaf Q) :
+    letI := (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q)
+    letI := (pullback p).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf P)
+    letI := pullbackFiniteLocallyFreeLeftLinear w
+    Functor.OplaxLeftLinear.δₗ (FiniteLocallyFreeSheaf.pullback g) L A =
+      (tensorPullbackIsoOfEq w L (Iso.refl _)).hom :=
+  letI := (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q)
+  letI := (pullback p).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf P)
+  -- The `eqToHom` in the general lemma are identities, by definition.
+  (Functor.leftLinearOfCompIso_δₗ _ _ (restrictMonoidalLeftAction_finiteLocallyFree q)
+    (restrictMonoidalLeftAction_finiteLocallyFree p) L A).trans
+      ((Category.id_comp _).trans (Category.comp_id _))
+
+/-- The lineators `μₗ` of `pullbackFiniteLocallyFreeLeftLinear` are the inverses of the comparisons
+`tensorPullbackIsoOfEq` for the identity of `g^* A`. -/
+theorem pullbackFiniteLocallyFreeLeftLinear_μₗ (L : InvertibleSheaf X)
+    (A : FiniteLocallyFreeSheaf Q) :
+    letI := (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q)
+    letI := (pullback p).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf P)
+    letI := pullbackFiniteLocallyFreeLeftLinear w
+    Functor.LaxLeftLinear.μₗ (FiniteLocallyFreeSheaf.pullback g) L A =
+      (tensorPullbackIsoOfEq w L (Iso.refl _)).inv :=
+  letI := (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q)
+  letI := (pullback p).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf P)
+  -- The `eqToHom` in the general lemma are identities, by definition.
+  (Functor.leftLinearOfCompIso_μₗ _ _ (restrictMonoidalLeftAction_finiteLocallyFree q)
+    (restrictMonoidalLeftAction_finiteLocallyFree p) L A).trans
+      ((Category.id_comp _).trans (Category.comp_id _))
 
 /-- For a finite locally free sheaf `V` on `X`, tensoring the canonical isomorphism `g^* V_Q ≅ V_P`
 with `L` gives the canonical isomorphism `g^* (L ⊗ V)_Q ≅ (L ⊗ V)_P`, up to the tensor comparisons

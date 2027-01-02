@@ -27,7 +27,8 @@ commutative ring.
 
 Over every commutative ring the actual torus is injective on points
 (`ChevalleyDatum.torusPoints_injective`), because the coordinate weights span the character
-lattice.
+lattice. The simple roots separate the cocharacters of the torus
+(`ChevalleyDatum.eq_zero_of_forall_dotProduct_coordinateRoot_eq_zero`).
 
 The simple roots are linearly independent, so a group of characters of the actual torus containing
 them has finite index
@@ -114,6 +115,15 @@ theorem linearIndependent_coordinateRoot_simpleIndex :
         (fun i => ⟨t.simpleIndex ht i, by
           rw [← support_rationalBase]; exact simpleIndex_mem_support i⟩)
         (fun i j h => t.simpleIndex_injective ht (congrArg Subtype.val h)))
+
+/-- A cocharacter is zero if its pairing with every simple root is zero. -/
+theorem eq_zero_of_forall_dotProduct_coordinateRoot_eq_zero {l : Fin t.rank → ℤ}
+    (hl : ∀ i, dotProduct l (D.coordinateRoot (t.simpleIndex ht i)) = 0) : l = 0 := by
+  have hinj := Matrix.mulVec_injective_iff.mpr <| Matrix.linearIndependent_col_iff_row.mpr <|
+    (D.linearIndependent_coordinateRoot_simpleIndex :
+      LinearIndependent ℤ (Matrix.of fun i ↦ D.coordinateRoot (t.simpleIndex ht i)).row)
+  refine hinj ((funext fun i ↦ ?_).trans (Matrix.mulVec_zero _).symm)
+  simpa [Matrix.mulVec, dotProduct_comm] using hl i
 
 /-- A group of characters of the torus of a Chevalley datum that contains the simple roots has
 finite index in the character group. -/

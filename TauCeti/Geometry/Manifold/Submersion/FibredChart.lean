@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -21,7 +23,9 @@ the normal-form charts extend to partial diffeomorphisms onto open subsets of th
 composing the chart of `P` with `L` gives partial diffeomorphisms `Φ` of `P` onto an open subset of
 `F × K` and `ψ` of `B` onto an open subset of `F` in which `f` is the first projection:
 `ψ (f y) = (Φ y).1` on the source of `Φ`
-(`Manifold.IsSubmersionAtOfComplement.exists_partialDiffeomorph_fst`).
+(`Manifold.IsSubmersionAtOfComplement.exists_partialDiffeomorph_fst`). When `B` is the normed space
+`F` itself, no chart of the target is needed: `f y = (Φ y).1`
+(`Manifold.IsSubmersionAtOfComplement.exists_partialDiffeomorph_fst_eq`).
 
 These *fibred charts* are the coordinates in which structures on a submersion, such as an
 Ehresmann connection, take their local product form.
@@ -68,6 +72,32 @@ theorem exists_partialDiffeomorph_fst (h : IsSubmersionAtOfComplement K I J n f 
   · rw [hsource] at hy
     simpa [φ, ψ, L, PartialDiffeomorph.coe_trans, ContinuousLinearEquiv.coe_toPartialDiffeomorph,
       OpenPartialHomeomorph.extend_coe, projection_apply] using h.codChart_extend_apply hy
+
+/-- **Submersions to a normed space are the first coordinate of a chart.** A `C^n` submersion
+`f : P → F` at `x` into a normed space, with complement `K`, is the first component of a `C^n`
+partial diffeomorphism `Φ` of `P` onto an open subset of `F × K` whose source contains `x`:
+`(Φ y).1 = f y` on it. -/
+theorem exists_partialDiffeomorph_fst_eq {f : P → F}
+    (h : IsSubmersionAtOfComplement K I 𝓘(𝕜, F) n f x) :
+    ∃ Φ : PartialDiffeomorph I 𝓘(𝕜, F × K) P (F × K) n,
+      x ∈ Φ.source ∧ ∀ y ∈ Φ.source, (Φ y).1 = f y := by
+  obtain ⟨Φ, ψ, hx, hmaps, hψ⟩ := h.exists_partialDiffeomorph_fst
+  -- Undo the partial diffeomorphism `ψ` of the target in the first coordinate: `Ψ = ψ⁻¹ × id`,
+  -- read through the identification `A` of the model `𝓘(𝕜, F × K)` with the product model.
+  let A : PartialDiffeomorph 𝓘(𝕜, F × K) (𝓘(𝕜, F).prod 𝓘(𝕜, K)) (F × K) (F × K) n :=
+    (ContinuousLinearEquiv.refl 𝕜 (F × K)).toPartialDiffeomorphProd
+  let Ψ := (A.trans (ψ.symm.prod (Diffeomorph.refl 𝓘(𝕜, K) K n).toPartialDiffeomorph)).trans A.symm
+  have hΨ (z : F × K) : Ψ z = (ψ.symm z.1, z.2) := by
+    simp [Ψ, A]
+  have hΨs : Ψ.source = ψ.target ×ˢ univ := by
+    ext z
+    simp [Ψ, A]
+  refine ⟨Φ.trans Ψ, ?_, fun y hy ↦ ?_⟩
+  · rw [PartialDiffeomorph.trans_source, hΨs, mem_inter_iff, mem_preimage, mem_prod]
+    exact ⟨hx, hψ x hx ▸ ψ.map_source (hmaps hx), mem_univ _⟩
+  · rw [PartialDiffeomorph.trans_source] at hy
+    rw [PartialDiffeomorph.coe_trans, comp_apply, hΨ, ← hψ y hy.1]
+    exact ψ.left_inv (hmaps hy.1)
 
 end Manifold.IsSubmersionAtOfComplement
 

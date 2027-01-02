@@ -207,6 +207,14 @@ theorem range_orbitRelQuotientStabilizerMap (a : A) :
       exact ⟨Quotient.mk'' (g⁻¹ • e),
         (TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk _ _).trans (mk_smul_right g e a).symm⟩
 
+/-- The image of `G_a\E`, where `G_a` is the stabilizer of `a`, consists of the classes `[e, a]`
+for `e` in `E`. -/
+theorem range_orbitRelQuotientStabilizerMap_eq_range_mk (a : A) :
+    Set.range (TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a) =
+      Set.range fun e : E ↦ mk G e a := by
+  rw [← Quotient.mk_surjective.range_comp]
+  exact congrArg Set.range (funext (TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk a))
+
 section Stabilizer
 
 variable [TopologicalSpace E] [TopologicalSpace A] [DiscreteTopology A] [ContinuousConstSMul G E]

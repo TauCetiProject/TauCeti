@@ -9,8 +9,10 @@ public import TauCeti.Algebra.OreExtension.Derivation
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Order.Filter.AtTopBot.Group
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # Modes of differential polynomials
@@ -35,8 +37,12 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
 * `TauCeti.DifferentialPolynomial.universalValue`: the value at the universal tuple, a homomorphism
   of differential algebras.
 * `TauCeti.DifferentialPolynomial.mode m`: the `m`-th mode, a `k`-linear map to `A`.
+* `TauCeti.DifferentialPolynomial.modeNegOneEquiv`: over a `ℚ`-algebra, the isomorphism
+  `P ↦ P[-1]` from the differential polynomials to the functions on tuples of power series.
 * `TauCeti.DifferentialPolynomial.universalOperator`: the evaluation of the coefficients of a
   differential operator at the universal tuple.
+* `TauCeti.DifferentialPolynomial.universalBidifferential x y`: the value at `x` and `y` of a
+  bidifferential operator, with coefficients evaluated at the universal tuple.
 
 ## Main results
 
@@ -47,10 +53,24 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
 * `TauCeti.DifferentialPolynomial.mode_deriv`: the translation rule `(∂P)[m] = -m P[m - 1]`.
 * `TauCeti.DifferentialPolynomial.hasSum_mode_mul`: the modes of a product are convergent sums
   `(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`.
+* `TauCeti.DifferentialPolynomial.map_mode`: a homomorphism of differential rings and a
+  continuous homomorphism of coordinate algebras which correspond on the modes of the constants and
+  of the indeterminates correspond on all modes.
+* `TauCeti.DifferentialPolynomial.mode_neg_one_injective`,
+  `TauCeti.DifferentialPolynomial.universalValue_injective`: a differential polynomial is determined
+  by its mode of degree `-1`, and so by its value at the universal tuple, if `k` is torsion-free as
+  an abelian group.
+* `TauCeti.DifferentialPolynomial.lift_ofPowerSeries`: the value of a differential polynomial at a
+  tuple of power series is a power series.
 * `TauCeti.DifferentialPolynomial.mode_mem_regularIdeal`: the modes `P[m]` with `m ≥ 0` vanish at
   tuples of power series.
 * `TauCeti.DifferentialPolynomial.coeff_universalOperator_smul_single`: the values of a differential
   operator at the monomials, in terms of modes.
+* `TauCeti.DifferentialPolynomial.finsupp_ext_of_coeff_universalBidifferential`,
+  `TauCeti.DifferentialPolynomial.operatorRing_ext_of_coeff_universalOperator`: a bidifferential
+  operator is determined by the constant coefficients of its values at finitely many pairs of
+  monomials, and a differential operator by those at finitely many monomials, if `k` is torsion-free
+  as an abelian group.
 
 ## References
 
@@ -68,7 +88,8 @@ open scoped LaurentSeries
 namespace TauCeti.DifferentialPolynomial
 
 open LaurentCoordinateAlgebra
-open CompletedLaurentSeries (coeff derivative ofLaurentSeries universalTuple)
+open CompletedLaurentSeries (coeff derivative iterate_derivative_ofLaurentSeries_single
+  ofLaurentSeries universalTuple)
 
 variable {k ι : Type*} [CommRing k]
 
@@ -160,6 +181,29 @@ theorem tendsto_mode_atTop (P : DifferentialPolynomial k ι) :
     (tendsto_atBot_add_const_left atTop (-1) tendsto_neg_atTop_atBot).congr fun _ ↦
       (sub_eq_add_neg ..).symm
 
+/-- **Modes are natural.** Let `φ` be a homomorphism of differential rings between differential
+polynomials, and `Φ` a continuous homomorphism between the rings of functions on tuples of Laurent
+series. If `Φ` sends the modes of the constants and of the indeterminates `yᵢ` to those of their
+images under `φ`, then it sends the modes of every `P` to those of `φ P`. The rings of constants may
+differ. The hypothesis `hC` on the constants holds if `φ` and `Φ` are homomorphisms of algebras. -/
+theorem map_mode {K κ F G : Type*} [CommRing K]
+    [FunLike F (DifferentialPolynomial k ι) (DifferentialPolynomial K κ)]
+    [RingHomClass F (DifferentialPolynomial k ι) (DifferentialPolynomial K κ)] {φ : F}
+    (hφ : ∀ P, φ (deriv k ι P) = deriv K κ (φ P))
+    [FunLike G (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)]
+    [RingHomClass G (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)] {Φ : G}
+    (hΦ : Continuous Φ) (hC : ∀ r m, Φ (mode m (C r)) = mode m (φ (C r)))
+    (h : ∀ i m, Φ (coord i (-1 - m)) = mode m (φ (X (i, 0)))) (m : ℤ)
+    (P : DifferentialPolynomial k ι) : Φ (mode m P) = mode m (φ P) := by
+  induction P using induction_on_deriv generalizing m with
+  | C r => exact hC r m
+  | X i => rw [mode_X_zero, h]
+  | add P Q hP hQ => simp [hP, hQ]
+  | mul P Q hP hQ =>
+    refine ((hasSum_mode_mul m P Q).map Φ hΦ).unique ?_
+    simpa [Function.comp_def, hP, hQ] using hasSum_mode_mul m (φ P) (φ Q)
+  | deriv P hP => simp [hφ, hP]
+
 /-! ### The values of the modes -/
 
 section Eval
@@ -188,17 +232,143 @@ theorem eval_mode (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N) (m : ℤ)
       (lift (relativeLaurentSeriesDerivation k R) q P).coeff (-1 - m) := by
   rw [← mapCoeff_eval_universalValue q hq, CompletedLaurentSeries.coeff_mapCoeff, mode_apply]
 
+/-- **The value of a differential polynomial at a tuple of power series is a power series**: the
+evaluation is compatible with the inclusion of the power series in the Laurent series. -/
+theorem lift_ofPowerSeries (q : ι → PowerSeries R) (P : DifferentialPolynomial k ι) :
+    lift (relativeLaurentSeriesDerivation k R) (fun i ↦ (q i : R⸨X⸩)) P =
+      (lift (PowerSeries.derivative.restrictScalars k) q P : R⸨X⸩) := by
+  simpa only [HahnSeries.coe_ofPowerSeriesAlg] using
+    (map_lift (D := PowerSeries.derivative.restrictScalars k) q (HahnSeries.ofPowerSeriesAlg ℤ k)
+      (fun f ↦ (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k _ f).symm) P).symm
+
+variable (k ι) in
+/-- **A differential polynomial is determined by its mode of degree `-1`**, the constant coefficient
+of its value at the universal tuple. The abelian group `k` has to be torsion-free: in characteristic
+`p` the `p`-th derivative of an indeterminate has the value zero. -/
+theorem mode_neg_one_injective [HasUniqueDiv k] :
+    Function.Injective (mode (k := k) (ι := ι) (-1)) := by
+  refine (injective_iff_map_eq_zero _).2 fun P hP ↦ ?_
+  -- At the tuple `qᵢ = ∑ₙ y_(i,n) tⁿ`, the constant term of the `n`-th derivative is `n! y_(i,n)`.
+  let q (i : ι) : PowerSeries (MvPolynomial (ι × ℕ) k) := .mk fun n ↦ X (i, n)
+  have hq : (PowerSeries.constantCoeff.comp
+      (lift (PowerSeries.derivative.restrictScalars k) q).toRingHom) =
+        (rescale fun p : ι × ℕ ↦ (p.2.factorial : k)).toRingHom := by
+    refine MvPolynomial.ringHom_ext (fun r ↦ ?_) fun p ↦ ?_
+    · simp [MvPolynomial.algHom_C, IsScalarTower.algebraMap_apply k (MvPolynomial (ι × ℕ) k)
+        (PowerSeries (MvPolynomial (ι × ℕ) k))]
+    · simp [q, Derivation.coe_restrictScalars, PowerSeries.constantCoeff_iterate_derivative]
+  -- This constant term is the value of the mode of degree `-1`, so it vanishes for `P`.
+  have h0 :
+      PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars k) q P) = 0 := by
+    have h := eval_mode (k := k) (fun i ↦ (q i : (MvPolynomial (ι × ℕ) k)⸨X⸩))
+      ⟨0, isPoleBound_zero_iff.2 fun i ↦ ⟨q i, rfl⟩⟩ (-1) P
+    rw [hP, map_zero, lift_ofPowerSeries, sub_self] at h
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply,
+      ← HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ)]
+    exact_mod_cast h.symm
+  have h : rescale (fun p : ι × ℕ ↦ (p.2.factorial : k)) P = 0 := by
+    simpa [h0] using congr($hq P).symm
+  -- So every coefficient of `P` vanishes after multiplication by a product of factorials.
+  ext m
+  replace h := congrArg (·.coeff m) h
+  have hm : (m.prod fun p r ↦ (p.2.factorial : k) ^ r) =
+      ((m.prod fun p r ↦ p.2.factorial ^ r : ℕ) : k) := by simp [Finsupp.prod]
+  simp only [coeff_rescale, hm, ← nsmul_eq_mul] at h
+  exact (nsmul_eq_zero_iff_right <| Finset.prod_ne_zero_iff.2 fun _ _ ↦
+    pow_ne_zero _ (Nat.factorial_ne_zero _)).1 h
+
+variable (k ι) in
+/-- **A differential polynomial is determined by its value at the universal tuple**, if the abelian
+group `k` is torsion-free. By `TauCeti.DifferentialPolynomial.mode_neg_one_injective` the constant
+coefficient of the value suffices. -/
+theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universalValue k ι) :=
+  fun P Q h ↦ mode_neg_one_injective k ι (by rw [mode_apply, mode_apply, h])
+
 /-- **The modes of nonnegative degree vanish at tuples of power series.** -/
 theorem mode_mem_regularIdeal {m : ℤ} (hm : 0 ≤ m) (P : DifferentialPolynomial k ι) :
     mode m P ∈ regularIdeal ι k := by
   -- The generic tuple of the stage `0` consists of power series, so the value of `P` is one too.
   choose q hq using isPoleBound_zero_iff.1 (isPoleBound_genericTuple ι k 0)
-  have h := map_lift (D := PowerSeries.derivative.restrictScalars k) q
-    (HahnSeries.ofPowerSeriesAlg ℤ k)
-    (fun f ↦ (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k _ f).symm) P
-  simp only [HahnSeries.coe_ofPowerSeriesAlg, hq] at h
-  rw [mem_regularIdeal_iff, ← eval_genericTuple, eval_mode, ← h]
+  rw [mem_regularIdeal_iff, ← eval_genericTuple, eval_mode, ← funext hq, lift_ofPowerSeries]
   exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.1 ⟨_, rfl⟩ _ (by omega)
+
+/-! ### The modes of index `-1` at tuples of power series -/
+
+variable (k ι) in
+/-- **The modes `P[-1]` at tuples of power series**, as elements of the stage `0` of the algebra of
+functions. Since `P[-1]` sends a tuple `q` of power series to the constant coefficient of `P(q)`,
+this is a homomorphism of algebras. -/
+def modeNegOneHom : DifferentialPolynomial k ι →ₐ[k] Stage ι k 0 :=
+  AlgHom.ofLinearMap ((proj (ι := ι) (k := k) 0).toLinearMap ∘ₗ mode (-1)) (by simp) fun P Q ↦ by
+    -- The generic tuple of the stage `0` consists of power series, so the value of `P` is one too.
+    choose q hq using isPoleBound_zero_iff.1 (isPoleBound_genericTuple ι k 0)
+    have h (P : DifferentialPolynomial k ι) : proj 0 (mode (-1) P) =
+        PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars k) q P) := by
+      rw [← eval_genericTuple, eval_mode, ← funext hq, lift_ofPowerSeries, sub_self]
+      simpa using HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ)
+        (lift (PowerSeries.derivative.restrictScalars k) q P) 0
+    simp [h]
+
+@[simp]
+theorem modeNegOneHom_apply (P : DifferentialPolynomial k ι) :
+    modeNegOneHom k ι P = proj 0 (mode (-1) P) :=
+  (rfl)
+
+/-- The mode of index `-1` of `yᵢ⁽ⁿ⁾` is `n! q_(i,n)`. -/
+theorem modeNegOneHom_X (p : ι × ℕ) :
+    modeNegOneHom k ι (X p) = (p.2.factorial : k) • X ⟨(p.1, p.2), by simp⟩ := by
+  have hp : ((-1) ^ p.2 * (descPochhammer ℤ p.2).eval (-1) : ℤ) = p.2.factorial := by
+    rw [← ascPochhammer_eval_neg_eq_descPochhammer, neg_neg, ascPochhammer_eval_one]
+  rw [modeNegOneHom_apply, mode_X, hp, map_zsmul, sub_self, zero_add,
+    proj_coord_of_le _ (by simp), natCast_zsmul, Nat.cast_smul_eq_nsmul]
+
+section Rat
+
+variable [Algebra ℚ k]
+
+variable (k ι) in
+/-- **Functions on tuples of power series are differential polynomials at `t = 0`.** Over a
+`ℚ`-algebra, every polynomial in the coefficients `q_(i,j)`, `j ≥ 0`, of a tuple `q` of power series
+is the constant coefficient `P[-1](q)` of `P(q)`, for exactly one differential polynomial `P`. -/
+def modeNegOneEquiv : DifferentialPolynomial k ι ≃ₐ[k] Stage ι k 0 :=
+  (rescaleEquiv fun p ↦ (IsUnit.natCast_factorial_of_algebra ℚ p.2).unit).trans <|
+    renameEquiv k
+      { toFun p := ⟨(p.1, p.2), by simp⟩
+        invFun p := (p.val.1, p.val.2.toNat)
+        left_inv p := by simp
+        right_inv p := Subtype.ext <| Prod.ext rfl <|
+          Int.toNat_of_nonneg (by simpa using p.property) }
+
+/-- The homomorphism underlying the isomorphism is
+`TauCeti.DifferentialPolynomial.modeNegOneHom`. -/
+theorem coe_modeNegOneEquiv :
+    (modeNegOneEquiv k ι : DifferentialPolynomial k ι →ₐ[k] Stage ι k 0) = modeNegOneHom k ι :=
+  algHom_ext fun p ↦ by
+    rw [modeNegOneHom_X]
+    simp [modeNegOneEquiv, smul_eq_C_mul, -map_natCast]
+
+@[simp]
+theorem modeNegOneEquiv_apply (P : DifferentialPolynomial k ι) :
+    modeNegOneEquiv k ι P = proj 0 (mode (-1) P) :=
+  DFunLike.congr_fun coe_modeNegOneEquiv P
+
+@[simp]
+theorem modeNegOneEquiv_symm_proj_mode (P : DifferentialPolynomial k ι) :
+    (modeNegOneEquiv k ι).symm (proj 0 (mode (-1) P)) = P := by
+  rw [← modeNegOneEquiv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The function `q ↦ q_(i,n)` is the value at `t = 0` of `yᵢ⁽ⁿ⁾ / n!`. -/
+@[simp]
+theorem modeNegOneEquiv_symm_X (p : StageIndex ι 0) :
+    (modeNegOneEquiv k ι).symm (X p) =
+      algebraMap ℚ k (p.val.2.toNat.factorial : ℚ)⁻¹ • X (p.val.1, p.val.2.toNat) := by
+  have hp : ((p.val.2.toNat : ℤ)) = p.val.2 := Int.toNat_of_nonneg (by simpa using p.property)
+  rw [AlgEquiv.symm_apply_eq, map_smul, modeNegOneEquiv_apply, ← modeNegOneHom_apply,
+    modeNegOneHom_X, smul_smul, ← map_natCast (algebraMap ℚ k), ← map_mul,
+    inv_mul_cancel₀ (mod_cast Nat.factorial_ne_zero _), map_one, one_smul]
+  exact congrArg X (Subtype.ext (Prod.ext rfl hp.symm))
+
+end Rat
 
 end Eval
 
@@ -239,6 +409,14 @@ theorem coeff_universalOperator (P : (deriv k ι).OperatorRing) (r : ℕ) :
       universalValue k ι (OreExtension.coeff P r) :=
   OreExtension.coeff_mapAlgHom ..
 
+/-- The value at the universal tuple of a multiple of a differential operator by a differential
+polynomial: both factors are evaluated. -/
+@[simp]
+theorem universalOperator_polynomial_smul (a : DifferentialPolynomial k ι)
+    (P : (deriv k ι).OperatorRing) :
+    universalOperator k ι (a • P) = universalValue k ι a • universalOperator k ι P :=
+  OreExtension.mapAlgHom_smul ..
+
 /-- **The value of the operator `P (d/dt)ʳ` at a monomial `c tᵐ`**: the coefficient of `tʲ` in
 `P(q) (d/dt)ʳ (c tᵐ)` is `m (m - 1) ⋯ (m - r + 1) c` times the coefficient of `t^(j-m+r)` in
 `P(q)`. -/
@@ -261,5 +439,134 @@ theorem coeff_universalOperator_smul_single (P : (deriv k ι).OperatorRing) (m n
   rw [coeff_universalOperator_monomial_smul_single, mode_apply]
   congr 4
   ring
+
+/-- The value of the operator `∑ pᵣ Xʳ` acts on completed Laurent series by
+`x ↦ ∑ pᵣ(q) (d/dt)ʳ x`. -/
+theorem universalOperator_smul_eq_sum (P : (deriv k ι).OperatorRing)
+    (x : CompletedLaurentSeries ι k) :
+    universalOperator k ι P • x =
+      P.toFinsupp.sum fun r a ↦ universalValue k ι a * (derivative ι k)^[r] x := by
+  let φ : DifferentialPolynomial k ι →+* CompletedLaurentSeries ι k := universalValue k ι
+  have hφ (Q) : φ (deriv k ι Q) = (derivative ι k).restrictScalars k (φ Q) := by
+    simp [φ]
+  have h : universalOperator k ι P = Derivation.OperatorRing.map φ hφ P :=
+    OreExtension.ext fun r ↦ (coeff_universalOperator P r).trans
+      (Derivation.OperatorRing.coeff_map φ hφ P r).symm
+  simpa only [h, φ, RingHom.coe_coe, Derivation.coe_restrictScalars] using
+    Derivation.OperatorRing.map_smul_eq_sum φ hφ P x
+
+/-- **The values of a differential operator at the monomials are natural.** If a homomorphism `Φ`
+sends the modes of the coefficients `pᵣ` of an operator `P` to those of `φ pᵣ`, then it sends the
+coefficients of the values of `P` to those of the image of `P` under `φ`. The rings of constants may
+differ, and `Φ` only has to be additive. -/
+theorem map_coeff_universalOperator_smul_single {K κ F : Type*} [CommRing K]
+    {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    (hφ : ∀ P, φ (deriv k ι P) = deriv K κ (φ P))
+    [FunLike F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)]
+    [AddMonoidHomClass F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)] {Φ : F}
+    {P : (deriv k ι).OperatorRing} (hΦ : ∀ m r, Φ (mode m (OreExtension.coeff P r)) =
+      mode m (φ (OreExtension.coeff P r))) (m n : ℤ) :
+    Φ (coeff n (universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single m 1))) =
+      coeff n (universalOperator K κ (Derivation.OperatorRing.map φ hφ P) •
+        ofLaurentSeries κ K (HahnSeries.single m 1)) := by
+  obtain ⟨n, rfl⟩ : ∃ n', n = -1 - n' := ⟨-1 - n, (sub_sub_cancel _ _).symm⟩
+  simp only [coeff_universalOperator_smul_single, Derivation.OperatorRing.toFinsupp_map, map_sum,
+    map_zsmul, one_smul, OreExtension.coeff_def]
+  refine .trans (Finset.sum_congr rfl fun r _ ↦ ?_) (Finsupp.sum_mapRange_index (f := φ)
+    (hf := map_zero φ) (g := P.toFinsupp)
+    (h := fun r a ↦ (descPochhammer ℤ r).eval m • mode (m + n - r) a) (by simp)).symm
+  rw [← OreExtension.coeff_def, hΦ]
+
+/-! ### Bidifferential operators at the universal tuple -/
+
+/-- **The value of a bidifferential operator at the universal tuple.** A finitely supported family
+of differential polynomials `p_(r,s)` stands for the polynomial `∑ p_(r,s) λʳ μˢ` in two variables,
+or for the bidifferential operator `(x, y) ↦ ∑ p_(r,s) x⁽ʳ⁾ y⁽ˢ⁾`. Its value at two completed
+Laurent series `x` and `y` is `∑ p_(r,s)(q) x⁽ʳ⁾ y⁽ˢ⁾`, where `q` is the universal tuple. -/
+def universalBidifferential (x y : CompletedLaurentSeries ι k) :
+    (ℕ × ℕ →₀ DifferentialPolynomial k ι) →ₗ[k] CompletedLaurentSeries ι k :=
+  Finsupp.lsum k fun p ↦
+    LinearMap.mulRight k ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y) ∘ₗ
+      (universalValue k ι).toLinearMap
+
+/-- The value of a bidifferential operator as a sum over its coefficients. -/
+theorem universalBidifferential_apply (x y : CompletedLaurentSeries ι k)
+    (Z : ℕ × ℕ →₀ DifferentialPolynomial k ι) :
+    universalBidifferential x y Z = Z.sum fun p a ↦
+      universalValue k ι a * ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y) :=
+  (rfl)
+
+/-- The value of the bidifferential operator `(x, y) ↦ a x⁽ʳ⁾ y⁽ˢ⁾`. -/
+@[simp]
+theorem universalBidifferential_single (x y : CompletedLaurentSeries ι k) (p : ℕ × ℕ)
+    (a : DifferentialPolynomial k ι) :
+    universalBidifferential x y (.single p a) =
+      universalValue k ι a * ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y) := by
+  simp [universalBidifferential_apply]
+
+/-- **A bidifferential operator is determined by its values at the pairs of monomials** `tᵐ` and
+`tⁿ` at the universal tuple. It suffices to compare the constant coefficients of the values, for the
+pairs `(m, n)` of orders in `x` and `y` of the terms of the difference. As in
+`TauCeti.DifferentialPolynomial.mode_neg_one_injective`, the abelian group `k` has to be
+torsion-free. -/
+theorem finsupp_ext_of_coeff_universalBidifferential [HasUniqueDiv k]
+    {Z W : ℕ × ℕ →₀ DifferentialPolynomial k ι}
+    (h : ∀ p ∈ (Z - W).support,
+      coeff 0 (universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (p.1 : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single (p.2 : ℤ) 1)) Z) =
+        coeff 0 (universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (p.1 : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single (p.2 : ℤ) 1)) W)) : Z = W := by
+  rw [← sub_eq_zero]
+  by_contra hne
+  -- For a minimal pair `p` of orders, only the term of order `p` contributes at `p`: the
+  -- derivatives of a monomial `tᵐ` of order greater than `m` vanish.
+  obtain ⟨p, hp⟩ := (Z - W).support.exists_minimal (Finsupp.support_nonempty_iff.2 hne)
+  have hD (r : ℕ) : (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single (r : ℤ) 1)) =
+      r.factorial • 1 := by
+    simp [iterate_derivative_ofLaurentSeries_single, descPochhammer_eval_eq_descFactorial,
+      Nat.descFactorial_self]
+  have hD' {m r : ℕ} (hmr : m < r) :
+      (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1)) = 0 := by
+    simp [iterate_derivative_ofLaurentSeries_single, descPochhammer_eval_eq_descFactorial,
+      Nat.descFactorial_eq_zero_iff_lt.2 hmr]
+  have h0 := sub_eq_zero.2 (h p hp.1)
+  rw [← map_sub, ← map_sub, universalBidifferential_apply, Finsupp.sum,
+    Finset.sum_eq_single_of_mem p hp.1 fun q hq hqp ↦ ?_] at h0
+  · have hn : (p.1.factorial * p.2.factorial) • (Z - W) p = 0 := mode_neg_one_injective k ι <| by
+      rw [map_zero, ← h0, mode_apply, hD, hD, sub_self, map_nsmul, smul_mul_smul_comm, one_mul,
+        mul_smul_comm, mul_one]
+    have : HasUniqueDiv (DifferentialPolynomial k ι) := .of_isTorsionFree ℕ _
+    exact Finsupp.mem_support_iff.1 hp.1 <| (nsmul_eq_zero_iff_right <|
+      mul_ne_zero (Nat.factorial_ne_zero _) (Nat.factorial_ne_zero _)).1 hn
+  · rcases not_and_or.1 fun hle : q.1 ≤ p.1 ∧ q.2 ≤ p.2 ↦ hqp (hp.eq_of_le hq hle) with hlt | hlt
+    · rw [hD' (not_le.1 hlt), zero_mul, mul_zero]
+    · rw [hD' (not_le.1 hlt), mul_zero, mul_zero]
+
+/-- **A differential operator is determined by its values at the monomials** at the universal tuple:
+two operators are equal if their values at `tᵐ` have the same constant coefficient for the orders
+`m` of the terms of their difference. As in
+`TauCeti.DifferentialPolynomial.mode_neg_one_injective`, the abelian group `k` has to be
+torsion-free. -/
+theorem operatorRing_ext_of_coeff_universalOperator [HasUniqueDiv k]
+    {P Q : (deriv k ι).OperatorRing}
+    (h : ∀ m ∈ (P - Q).toFinsupp.support,
+      coeff 0 (universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1)) =
+        coeff 0 (universalOperator k ι Q • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))) :
+    P = Q := by
+  -- A differential operator is a bidifferential operator of order zero in the second variable.
+  let j : ℕ ↪ ℕ × ℕ := .sectL ℕ 0
+  have hj (R : (deriv k ι).OperatorRing) (m : ℕ) :
+      universalBidifferential (ofLaurentSeries ι k (HahnSeries.single ((j m).1 : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single ((j m).2 : ℤ) 1)) (R.toFinsupp.embDomain j) =
+        universalOperator k ι R • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1) := by
+    simp [universalBidifferential_apply, universalOperator_smul_eq_sum, Finsupp.sum_embDomain, j]
+  refine OreExtension.toFinsupp_injective <| Finsupp.embDomain_injective j <|
+    finsupp_ext_of_coeff_universalBidifferential fun p hp ↦ ?_
+  have hsub :
+      P.toFinsupp.embDomain j - Q.toFinsupp.embDomain j = (P - Q).toFinsupp.embDomain j := by
+    rw [sub_eq_iff_eq_add, ← Finsupp.embDomain_add, ← OreExtension.toFinsupp_add, sub_add_cancel]
+  rw [hsub, Finsupp.support_embDomain, Finset.mem_map] at hp
+  obtain ⟨m, hm, rfl⟩ := hp
+  rw [hj, hj, h m hm]
 
 end TauCeti.DifferentialPolynomial

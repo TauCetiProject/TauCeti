@@ -283,8 +283,7 @@ theorem conjStabilizerQuotientMulEquiv_symm_mk (hstar : ∀ g ∈ G, star g ∈ 
     QuotientGroup.map_mk]
 
 /-- **Under the component condition, `N_G(𝔞) / (P ∩ N_G(𝔞))` is the Weyl group `W(Σ)` of the
-restricted roots**: for a closed subgroup `G` of `GL m ℝ` stable under transposition and
-containing the line `t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G`, satisfying
+restricted roots**: for a closed subgroup `G` of `GL m ℝ` stable under transposition and satisfying
 `Subgroup.LinearComponentCondition`, the composite of
 `Subgroup.IsMaximalAbelianSymmetric.conjStabilizerQuotientMulEquiv` with the action of
 `N_K(𝔞) / M` on `𝔞` is an isomorphism onto `G.restrictedWeylGroup 𝔞`. The class of `n` acts by
@@ -292,30 +291,28 @@ containing the line `t ↦ exp (t x)` through every symmetric `x` with `exp x �
 (`Subgroup.IsMaximalAbelianSymmetric.coe_conjStabilizerQuotientMulEquivRestrictedWeylGroup_apply`).
 -/
 def conjStabilizerQuotientMulEquivRestrictedWeylGroup (hG : IsClosed (G : Set (GL m ℝ)))
-    (hstar : ∀ g ∈ G, star g ∈ G)
-    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
-      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) (hH₀ : H₀ ∈ 𝔞) (hc : G.LinearComponentCondition 𝔞) :
-    haveI := h𝔞.normal_minimalParabolic_subgroupOf hstar hexp hH₀
+    (hstar : ∀ g ∈ G, star g ∈ G) (hH₀ : H₀ ∈ 𝔞) (hc : G.LinearComponentCondition 𝔞) :
+    haveI := h𝔞.normal_minimalParabolic_subgroupOf hstar (hc.expUnit_smul_mem hG hstar) hH₀
     ↥(G ⊓ 𝔞.conjStabilizer) ⧸ (G.minimalParabolic 𝔞 H₀).subgroupOf (G ⊓ 𝔞.conjStabilizer) ≃*
       G.restrictedWeylGroup 𝔞 :=
-  haveI := h𝔞.normal_minimalParabolic_subgroupOf hstar hexp hH₀
-  (h𝔞.conjStabilizerQuotientMulEquiv hstar hexp hH₀).trans
+  haveI := h𝔞.normal_minimalParabolic_subgroupOf hstar (hc.expUnit_smul_mem hG hstar) hH₀
+  (h𝔞.conjStabilizerQuotientMulEquiv hstar (hc.expUnit_smul_mem hG hstar) hH₀).trans
     ((QuotientGroup.quotientMulEquivOfEq (ker_orthogonalNormalizerToLinearEquiv G 𝔞).symm).trans
       ((QuotientGroup.quotientKerEquivRange _).trans
-        (MulEquiv.subgroupCongr ((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hc))))
+        (MulEquiv.subgroupCongr ((h𝔞.linearComponentCondition_iff_range_eq hG hstar
+          (hc.expUnit_smul_mem hG hstar)).1 hc))))
 
 /-- The isomorphism `N_G(𝔞) / (P ∩ N_G(𝔞)) ≃* W(Σ)` sends the class of `n` to the automorphism
 `H ↦ n * H * n⁻¹` of `𝔞`. -/
 @[simp]
 theorem coe_conjStabilizerQuotientMulEquivRestrictedWeylGroup_apply
-    (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G, star g ∈ G)
-    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
-      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) (hH₀ : H₀ ∈ 𝔞) (hc : G.LinearComponentCondition 𝔞)
-    (n : ↥(G ⊓ 𝔞.conjStabilizer)) (H : 𝔞) :
-    haveI := h𝔞.normal_minimalParabolic_subgroupOf hstar hexp hH₀
-    ((h𝔞.conjStabilizerQuotientMulEquivRestrictedWeylGroup hG hstar hexp hH₀ hc
+    (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G, star g ∈ G) (hH₀ : H₀ ∈ 𝔞)
+    (hc : G.LinearComponentCondition 𝔞) (n : ↥(G ⊓ 𝔞.conjStabilizer)) (H : 𝔞) :
+    haveI := h𝔞.normal_minimalParabolic_subgroupOf hstar (hc.expUnit_smul_mem hG hstar) hH₀
+    ((h𝔞.conjStabilizerQuotientMulEquivRestrictedWeylGroup hG hstar hH₀ hc
         (QuotientGroup.mk n) : 𝔞 ≃ₗ[ℝ] 𝔞) H : Matrix m m ℝ) =
       ((n : GL m ℝ) : Matrix m m ℝ) * H * (((n : GL m ℝ)⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
+  have hexp := hc.expUnit_smul_mem hG hstar
   have := h𝔞.normal_minimalParabolic_subgroupOf hstar hexp hH₀
   -- Replace `n = k * exp H₁` by its factor `k ∈ N_K(𝔞)`, which acts on `𝔞` in the same way.
   obtain ⟨k, hk, H₁, hH₁, hkn, hmk⟩ := h𝔞.exists_mk_inclusion_eq_mk hstar hexp H₀ n
