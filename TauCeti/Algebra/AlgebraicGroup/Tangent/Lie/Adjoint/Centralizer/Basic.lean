@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
+import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 
 /-!
 # The centralizer of a Lie algebra element
@@ -242,20 +242,12 @@ theorem adjointRepresentation_mapDomain_eq_self_of_forall_lie_eq_zero {k : Type 
     Derivation.adjointRepresentation k H k (BialgHom.mapDomain f.hom g) d = d := by
   let _ := Derivation.adjointComodule (R := k) (H := H)
   obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).surjective d
-  -- The homomorphism factors through the centralizer of `d`, by the criterion on Lie algebras.
-  obtain ⟨f', rfl⟩ := (HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le hK
-    (centralizerHopfIdeal H x) f).mpr <| by
-      intro z hz
-      obtain ⟨y, rfl⟩ := (LieHom.mem_range _ _).mp hz
-      rw [mem_lieSubalgebra_centralizerHopfIdeal_iff, derivationCompLieHom_apply,
-        Derivation.cotangentDualLieEquiv_apply]
-      exact hd y
-  rw [← Derivation.cotangentLinearEquiv_basePointsRepresentation]
-  refine congrArg _ ((mem_quotientPointsSubgroup_centralizerHopfIdeal_iff_basePointsRepresentation
-    x _).mp ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun y hy ↦ ?_))
-  have hy' := (CommHopfAlgCat.mkQuotient_eq_zero_iff H (centralizerHopfIdeal H x) y).mpr hy
-  rw [BialgHom.mapDomain_apply_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hy', map_zero,
-    map_zero]
+  rw [← Derivation.cotangentLinearEquiv_basePointsRepresentation,
+    Comodule.basePointsRepresentation_mapDomain_eq_self_of_forall_differential_eq_zero hK f.hom
+      fun y ↦ ?_]
+  rw [Derivation.differential_adjointComodule,
+    ← (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm_apply_apply x, ← LieEquiv.map_lie,
+    Derivation.cotangentDualLieEquiv_apply, ← lie_skew, hd, neg_zero, map_zero]
 
 end Connected
 

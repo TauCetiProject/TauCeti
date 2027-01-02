@@ -79,7 +79,7 @@ theorem reflection_mem_weylGroup_of_reductive (h : T.HasRootDatum P)
     MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
         (RootPairing.Equiv.reflection P i) ∈
       BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
-  (isCoroot_coroot'_iff i).mp (h.isCoroot hH i)
+  (BialgHom.isCoroot_coroot'_iff (X := ULift.{u} (Fin r) →₀ ℤ) _ i).mp (h.isCoroot hH i)
 
 /-- **The root datum of a split reductive group is reduced**, in characteristic zero: the
 only roots proportional to a root `α` are `α` and `-α`. -/
@@ -196,7 +196,7 @@ theorem hasRootDatum_iff_of_reductive
   · exact ⟨(LinearEquiv.ofFinrankEq _ _ ((finrank_self k).trans
       (T.finrank_adjointWeightSpace_eq_one hH (h ▸ Set.mem_range_self i)).symm))⟩
   · obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy _ _).mp
-      ((isCoroot_coroot'_iff i).mp (hc i))
+      ((BialgHom.isCoroot_coroot'_iff (X := ULift.{u} (Fin r) →₀ ℤ) T.surjective i).mp (hc i))
     exact ⟨_, hg.mapValue (Algebra.ofId k K)⟩
 
 end TauCeti.SplitMaximalTorus

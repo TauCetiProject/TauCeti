@@ -62,7 +62,7 @@ theorem existsUnique_isCoroot
   obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH
     (fun h ↦ hα₁ (ofAdd_eq_one.mpr h)) hx hx₀
   obtain ⟨β, hβ, -⟩ := T.exists_isCoroot_of_isSl2Triple t hx hy
-  exact ⟨β, hβ, fun β' hβ' ↦ hβ'.unique hβ⟩
+  exact ⟨β, hβ, fun β' hβ' ↦ hβ'.unique hβ T.surjective⟩
 
 /-- **The homomorphism `SL₂ → G` of a root of a reductive group**, over a field of characteristic
 zero. Let `β` be the coroot of a root `α` of a split maximal torus `T`. There is a homomorphism
@@ -91,7 +91,7 @@ theorem IsCoroot.exists_hom_specialLinear
   obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hα₂
   obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hβ.ne_zero hx hx₀
   obtain ⟨β', hβ', -, hc⟩ := T.exists_isCoroot_of_isSl2Triple t hx hy
-  obtain rfl := hβ.unique hβ'
+  obtain rfl := hβ.unique hβ' T.surjective
   obtain ⟨φ, hφ⟩ := T.exists_mkQuotient_comp_eq_sl2CoordinateMap t hx hy
   refine ⟨φ, ?_⟩
   simp only [hφ]

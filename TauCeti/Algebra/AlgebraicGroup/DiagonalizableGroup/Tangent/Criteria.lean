@@ -8,12 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Tangent vectors of a torus determine homomorphisms, conjugations and cocharacters
@@ -67,26 +65,12 @@ theorem tangentVector_left_inj [Bialgebra R H] [Module.IsTorsionFree R H]
     {π π' : H →ₐc[R] MonoidAlgebra R (Multiplicative X)} :
     tangentVector π = tangentVector π' ↔ π = π' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  -- The additive maps `X → R` separate the characters. So the weight spaces of `D(X)` on the
-  -- functions on `G` are the joint eigenspaces of the differentiated action, and these weight
-  -- spaces determine the homomorphism.
-  have hinj : Function.Injective fun (x : Multiplicative X) (c : X →ₗ[ℤ] R) ↦ c x.toAdd := by
-    refine fun x y h ↦ Multiplicative.toAdd.injective (sub_eq_zero.mp
-      ((Module.forall_dual_apply_eq_zero_iff ℤ _).mp fun β ↦ ?_))
-    simpa [sub_eq_zero] using congrFun h (Algebra.linearMap ℤ R ∘ₗ β)
-  have key (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)) (x : Multiplicative X) :
-      weightSpace H π.toCoalgHom x =
-        ⨅ c : X →ₗ[ℤ] R, (Comodule.differential (R := R) (H := H) (M := H)
-          (Derivation.cotangentLinearEquiv (B := R) (tangentVector π c))).eigenspace
-            (c x.toAdd) := by
-    classical
-    refine (iInf_eigenspace_eq_of_iSup_eq_top _ (fun y ↦ le_iInf fun c ↦ ?_)
-      (isInternal_weightSpace H π.toCoalgHom).submodule_iSup_eq_top hinj x).symm
-    have hy := weightSpace_le_eigenspace_differential H π ((tangentLinearEquiv R X R).symm c) y
-    rwa [← cotangentLinearEquiv_tangentVector, ← ofAdd_toAdd y,
-      algEquivSelf_tangentLinearEquiv_symm_single] at hy
+  -- The weight spaces of `D(X)` on the functions on `G` are the joint eigenspaces of the tangent
+  -- vectors, and these weight spaces determine the homomorphism.
   have hπ : π.toCoalgHom = π'.toCoalgHom :=
-    eq_of_forall_weightSpace_self_eq fun x ↦ by rw [key, key, h]
+    eq_of_forall_weightSpace_self_eq fun x ↦ by
+      rw [← ofAdd_toAdd x, weightSpace_eq_iInf_eigenspace_differential,
+        weightSpace_eq_iInf_eigenspace_differential, h]
   exact BialgHom.ext fun x ↦ DFunLike.congr_fun hπ x
 
 attribute [local instance] Derivation.adjointComodule in

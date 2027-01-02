@@ -23,7 +23,10 @@ dimensional.
 The morphism criterion follows by applying the Lie-stable subspace criterion to the graph
 of the linear map. Applying it to a map from the trivial representation gives the fixed
 vector criterion. In particular this allows infinitesimal invariants, such as the center
-of the tangent Lie algebra, to be recognized as rational invariants.
+of the tangent Lie algebra, to be recognized as rational invariants. For a homomorphism `G' → G`
+from a connected group, a vector of a representation of `G` that is killed by the image of the Lie
+algebra of `G'` is fixed by the image of `G'`
+(`TauCeti.Comodule.basePointsRepresentation_mapDomain_eq_self_of_forall_differential_eq_zero`).
 
 The graph argument uses
 `Submodule.coact_mem_range_of_forall_differential_mem_of_geometricallyConnected`.
@@ -130,6 +133,22 @@ theorem coact_eq_tmul_one_iff_forall_differential_eq_zero_of_geometricallyConnec
     rw [differential_eq_zero_of_coact_eq_tmul_one (trivial_coact_apply a) d, map_zero]
     simp [f, hv]
   simpa [f] using (LinearMap.congr_fun hf 1).symm
+
+/-- **A vector killed by the image of the Lie algebra of a connected group is fixed by the image of
+the group.** Let `G' → G` be a homomorphism of affine groups over a field of characteristic zero,
+with `G'` geometrically connected and of finite type. If every tangent vector of `G'` kills a vector
+`v` of a representation of `G`, then the image in `G` of every rational point of `G'` fixes `v`. -/
+theorem basePointsRepresentation_mapDomain_eq_self_of_forall_differential_eq_zero
+    (hH : geometricallyConnectedCommHopfAlgProperty k H) {L : Type*} [CommRing L]
+    [HopfAlgebra k L] (f : L →ₐc[k] H) {V : Type w} [AddCommGroup V] [Module k V] [Comodule k L V]
+    {v : V} (hv : ∀ d : Derivation k H (Bialgebra.CounitAlgebra k H k),
+      differential (R := k) (H := L) (derivationComp f d) v = 0) (g : WithConv (H →ₐ[k] k)) :
+    basePointsRepresentation (H := L) V (BialgHom.mapDomain f g) v = v := by
+  let _ : Comodule k H V := Corestrict f.toCoalgHom
+  have h := (coact_eq_tmul_one_iff_forall_differential_eq_zero_of_geometricallyConnected hH v).mpr
+    fun d ↦ by rw [differential_corestrict, hv]
+  rw [← basePointsRepresentation_corestrict, basePointsRepresentation_apply,
+    endOfPoint_tmul_of_coact_eq_tmul_one h, TensorProduct.lid_tmul, one_smul]
 
 end GeometricallyConnected
 

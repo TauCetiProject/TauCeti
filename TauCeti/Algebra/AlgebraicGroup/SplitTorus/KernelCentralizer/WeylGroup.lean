@@ -251,7 +251,7 @@ theorem IsCoroot.reflection_mem_centralizerKerWeylGroup {T : SplitMaximalTorus R
     (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h.apply_self) ∈
       T.centralizerKerWeylGroup α := by
   obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mp
-    h.reflection_mem_weylGroup
+    (h.reflection_mem_weylGroup T.surjective)
   refine (T.mem_centralizerKerWeylGroup_iff α _).mpr ⟨g, ?_, hg⟩
   have hinv : BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective g⁻¹ =
       (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h.apply_self) := by

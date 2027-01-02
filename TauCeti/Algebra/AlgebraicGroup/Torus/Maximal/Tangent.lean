@@ -15,8 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 # Tangent vectors of a maximal torus
 
 The Lie algebra of a split maximal torus `T` of an affine group `G` is the image of the differential
-of the inclusion of `T`, and it is abelian. It commutes with the tangent vectors that are fixed by
-the adjoint action of `T`. This holds over every commutative ring.
+of the inclusion of `T`, and it is abelian. This holds over every commutative ring. If the cotangent
+space of `G` at the identity is projective, then `Lie T` also commutes with the tangent vectors that
+are fixed by the adjoint action of `T`.
 
 Over a field of characteristic zero, semisimple tangent vectors that commute with `Lie T` lie in
 `Lie T`; see `TauCeti.HopfIdeal.IsMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential`.
@@ -67,7 +68,8 @@ theorem lie_eq_zero_of_mem_lieSubalgebra_definingIdeal {R : Type u} [CommRing R]
   rw [← LieHom.map_lie, trivial_lie_zero, map_zero]
 
 /-- The Lie algebra of a split maximal torus `T` commutes with the tangent vectors of weight `1`,
-that is, with those fixed by the adjoint action of `T`. -/
+that is, with those fixed by the adjoint action of `T`, if the cotangent space of the group at the
+identity is projective. -/
 theorem lie_eq_zero_of_mem_adjointWeightSpace_one {R : Type u} [CommRing R]
     {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ} (T : SplitMaximalTorus R H r)

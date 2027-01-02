@@ -79,12 +79,10 @@ theorem mem_range_tangentVector_of_isSl2Triple (T : SplitMaximalTorus k H r)
     (fun d hd ↦ T.lie_eq_zero_of_mem_adjointWeightSpace_one hd hh) ?_
   -- `h` is the tangent vector of the cocharacter of the triple, so it acts semisimply.
   have t' := t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
-  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ
-  have he : (e.symm.toBialgHom.comp e.toBialgHom).comp t'.cocharacter = t'.cocharacter :=
-    by rw [BialgEquiv.symm_comp, BialgHom.id_comp]
-  rw [← Derivation.cotangentDualLieEquiv_apply, ← t'.derivationComp_cocharacter_unit, ← he,
-    BialgHom.comp_assoc, derivationComp_comp, LinearMap.comp_apply]
-  exact DiagonalizableGroup.isSemisimple_differential V (e.toBialgHom.comp t'.cocharacter) _
+  rw [← Derivation.cotangentDualLieEquiv_apply, ← t'.derivationComp_cocharacter_unit]
+  exact isSemisimple_of_iSup_eigenspace_eq_top <|
+    DiagonalizableGroup.iSup_eigenspace_differential_eq_top_of_equiv V
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).symm t'.cocharacter _
 
 /-- **The coroot of an `sl₂`-triple of root vectors.** Let `(h, x, y)` be an `sl₂`-triple in the Lie
 algebra of an affine group such that `x` has weight `α` and `y` has weight `-α` for a split maximal
@@ -121,7 +119,7 @@ theorem IsCoroot.eq_tangentVector_of_isSl2Triple {T : SplitMaximalTorus k H r}
     h = BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
       (Algebra.linearMap ℤ k ∘ₗ β) := by
   obtain ⟨β', hβ', rfl, -⟩ := T.exists_isCoroot_of_isSl2Triple t hx hy
-  rw [hβ.unique hβ']
+  rw [hβ.unique hβ' T.surjective]
 
 /-- **The homomorphism `SL₂ → G` of an `sl₂`-triple of weight vectors** of weights `0`, `α` and `-α`
 for a split maximal torus takes values in the centralizer `Z_G(ker α)`. -/
