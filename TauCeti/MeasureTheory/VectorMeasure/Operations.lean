@@ -21,6 +21,8 @@ range is regarded as a measure in a separable space.
 ## Main declarations
 
 * `MeasureTheory.VectorMeasure.mapRangeL_apply`: `mapRangeL f v s = f (v s)`.
+* `MeasureTheory.VectorMeasure.mapRangeL_eq_mapRange`: `mapRangeL f` is `mapRange` along the
+  additive map underlying `f`.
 * `MeasureTheory.VectorMeasure.restrict_idem`: `(v.restrict s).restrict s = v.restrict s`.
 * `MeasureTheory.VectorMeasure.restrict_mapRange`: restricting commutes with applying a continuous
   additive map to the values.
@@ -100,6 +102,11 @@ variable {α M N R : Type*} [MeasurableSpace α] [Semiring R]
 @[simp]
 theorem mapRangeL_apply (f : M →L[R] N) (v : VectorMeasure α M) (s : Set α) :
     mapRangeL f v s = f (v s) :=
+  rfl
+
+/-- `mapRangeL f` is `mapRange` along the additive map underlying `f`. -/
+theorem mapRangeL_eq_mapRange (f : M →L[R] N) (v : VectorMeasure α M) :
+    mapRangeL f v = v.mapRange (f : M →+ N) f.continuous :=
   rfl
 
 end

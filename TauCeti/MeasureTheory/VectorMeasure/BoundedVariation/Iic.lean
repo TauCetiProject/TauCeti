@@ -249,7 +249,8 @@ theorem BoundedVariationOn.stieltjesMeasureIic_continuousLinearMap_comp {𝕜 F'
   have hLf : BoundedVariationOn (fun s ↦ L (f (min s t))) univ :=
     L.lipschitzWith.comp_boundedVariationOn hf
   rw [stieltjesMeasureIic_of_boundedVariationOn hf,
-    stieltjesMeasureIic_of_boundedVariationOn (f := fun s ↦ L (f s)) hLf]
+    stieltjesMeasureIic_of_boundedVariationOn (f := fun s ↦ L (f s)) hLf,
+    mapRangeL_eq_mapRange]
   exact hf.stieltjesMeasure_addMonoidHom_comp (L : F →+ F') L.continuous hLf
 
 namespace LocallyBoundedVariationOn
