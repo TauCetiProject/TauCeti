@@ -220,6 +220,23 @@ theorem meromorphicOrderAt_continuedL (hm : Meromorphic d.completed) (s : ℂ) :
       (d.conductor_cpow_ne_zero _),
     zero_add, d.meromorphicOrderAt_invGammaFactor, sub_eq_add_neg]
 
+/-- At points where both archimedean factors are nonzero, the functional equation
+reflects the meromorphic order of the continued function to that of the dual.
+This also holds for a nonmeromorphic completion, when both continuations vanish identically. -/
+theorem HasFunctionalEquation.meromorphicOrderAt_continuedL_one_sub
+    (hfe : d.HasFunctionalEquation) {s : ℂ} (hγ : d.gammaFactor (1 - s) ≠ 0)
+    (hγ' : d.dual.gammaFactor s ≠ 0) :
+    meromorphicOrderAt d.continuedL (1 - s) = meromorphicOrderAt d.dual.continuedL s := by
+  by_cases hm : Meromorphic d.completed
+  · have hm' : Meromorphic d.dual.completed := by
+      rwa [dual_completed, meromorphic_conj_conj_iff]
+    rw [meromorphicOrderAt_continuedL hm, meromorphicOrderAt_continuedL hm',
+      hfe.meromorphicOrderAt_completed_one_sub,
+      (d.meromorphicOrderAt_gammaFactor_eq_zero_iff _).mpr hγ,
+      (d.dual.meromorphicOrderAt_gammaFactor_eq_zero_iff _).mpr hγ']
+  · rw [continuedL_dual, meromorphicOrderAt_conj_conj, continuedL_of_not_meromorphic hm]
+    simp
+
 /-- The chosen representative is analytic at every point of nonnegative order. -/
 theorem analyticAt_continuedL {s : ℂ}
     (hs : 0 ≤ meromorphicOrderAt d.continuedL s) : AnalyticAt ℂ d.continuedL s := by

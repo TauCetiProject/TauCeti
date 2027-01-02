@@ -673,6 +673,15 @@ theorem dedekindZetaC_eventuallyEq_invDedekindZetaCompletionFactor_mul (s : ℂ)
   exact (meromorphic_invDedekindZetaCompletionFactor_mul K).meromorphicOn
     |>.toMeromorphicNFOn_eq_self_on_nhdsNE (mem_univ s)
 
+/-- Away from the simple pole, positive order is exactly vanishing of the continued function.
+The pole must be excluded from the value test. -/
+@[simp]
+theorem meromorphicOrderAt_dedekindZetaC_pos_iff {s : ℂ} :
+    0 < meromorphicOrderAt (dedekindZetaC K) s ↔ dedekindZetaC K s = 0 ∧ s ≠ 1 := by
+  by_cases hs : s = 1
+  · simp [hs, meromorphicOrderAt_dedekindZetaC_one]
+  rw [(analyticAt_dedekindZetaC K hs).meromorphicOrderAt_pos_iff_eq_zero, and_iff_left hs]
+
 end Continued
 
 end TauCeti.LFunctions

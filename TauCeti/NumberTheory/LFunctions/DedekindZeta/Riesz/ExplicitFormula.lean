@@ -91,11 +91,6 @@ private theorem logDeriv_clearedCompletion {s : ℂ} (h₀ : s ≠ 0) (h₁ : s 
     logDeriv_id', one_div, hsub, hpow]
   ring
 
-private theorem dedekindGamma_ne_zero {s : ℂ} (hs : 0 < s.re) : dedekindGamma K s ≠ 0 := by
-  rw [dedekindGamma, dedekindZetaData_gammaFactor]
-  exact mul_ne_zero (pow_ne_zero _ (Gammaℝ_ne_zero_of_re_pos hs))
-    (pow_ne_zero _ (Gammaℂ_ne_zero_of_re_pos hs))
-
 private theorem logDeriv_clearedCompletion_zero :
     logDeriv (clearedCompletion K) 0 = logDerivFinitePart (dedekindZetaC K) 0 +
       logDerivFinitePart (dedekindGamma K) 0 + log ((|discr K| : ℤ) : ℂ) / 2 - 1 := by
@@ -132,7 +127,7 @@ private theorem logDeriv_clearedCompletion_zero :
 private theorem logDeriv_clearedCompletion_one :
     logDeriv (clearedCompletion K) 1 = (eulerKroneckerConstant K : ℂ) +
       logDeriv (dedekindGamma K) 1 + log ((|discr K| : ℤ) : ℂ) / 2 + 1 := by
-  have hγ := dedekindGamma_ne_zero K (s := 1) (by norm_num)
+  have hγ := dedekindZetaData_gammaFactor_ne_zero K (s := 1) (by norm_num)
   have hG := (dedekindZetaData K).analyticAt_gammaFactor hγ
   have hF := analyticAt_logDeriv_dedekindZetaPoleRemoved_one K
   have hd := differentiable_toMeromorphicNFOn_mul_completedDedekindZeta K
@@ -227,7 +222,7 @@ theorem integrableOn_and_integral_dedekindZetaRieszZeroSide_mul_cpow {s : ℂ} (
   have hGeq := mul_integral_dedekindZetaRieszGammaCorrection K (by linarith : -1 < s.re) hs₀
   have hn := dedekindZetaC_ne_zero_of_one_le_re K hs.le hs₁
   have hXeq := logDeriv_clearedCompletion K hs₀ hs₁
-    (dedekindGamma_ne_zero K (zero_lt_one.trans hs)) hn
+    (dedekindZetaData_gammaFactor_ne_zero K (zero_lt_one.trans hs)) hn
   rw [logDeriv_clearedCompletion_zero K, logDeriv_clearedCompletion_one K, hXeq] at hZeq
   rw [((meromorphic_dedekindZetaC K).rieszRemainderMellin_eq_and_analyticAt hs₀ hs₁
     (analyticAt_dedekindZetaC K hs₁) hn).1, logDerivFinitePart_dedekindZetaC_one,

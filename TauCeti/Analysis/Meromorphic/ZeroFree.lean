@@ -106,6 +106,27 @@ theorem zeroFreeRightOf_iff :
     ZeroFreeRightOf σ f ↔ ∀ s : ℂ, σ < s.re → meromorphicOrderAt f s ≤ 0 :=
   Iff.rfl
 
+/-- If zeros in the open strip occur at reflected real parts and there are no zeros on
+`1 ≤ re s`, a zero-free right half-plane with nonnegative threshold is equivalent to
+confinement to the symmetric closed strip. Only positive orders matter, so poles are allowed.
+The reflected zero need not have the same imaginary part or multiplicity. -/
+theorem zeroFreeRightOf_iff_of_reflection (hσ : 0 ≤ σ)
+    (hreflect : ∀ s : ℂ, s.re ∈ Set.Ioo (0 : ℝ) 1 → 0 < meromorphicOrderAt f s →
+      ∃ w : ℂ, w.re = 1 - s.re ∧ 0 < meromorphicOrderAt f w)
+    (hright : ∀ s : ℂ, 1 ≤ s.re → meromorphicOrderAt f s ≤ 0) :
+    ZeroFreeRightOf σ f ↔ ∀ s : ℂ, s.re ∈ Set.Ioo (0 : ℝ) 1 → 0 < meromorphicOrderAt f s →
+      1 - σ ≤ s.re ∧ s.re ≤ σ := by
+  constructor
+  · intro h s hs hpos
+    have hle (w : ℂ) (hw : 0 < meromorphicOrderAt f w) : w.re ≤ σ :=
+      le_of_not_gt fun hσw ↦ (h w hσw).not_gt hw
+    obtain ⟨w, hw, hwpos⟩ := hreflect s hs hpos
+    exact ⟨sub_le_comm.mp (hw ▸ hle w hwpos), hle s hpos⟩
+  · intro h s hs
+    refine le_of_not_gt fun hpos ↦ ?_
+    have hu : s.re < 1 := lt_of_not_ge fun h₁ ↦ (hright s h₁).not_gt hpos
+    exact hs.not_ge (h s ⟨hσ.trans_lt hs, hu⟩ hpos).2
+
 /-- A function zero-free right of `σ` is zero-free right of every `σ' ≥ σ`. -/
 theorem ZeroFreeRightOf.mono (h : ZeroFreeRightOf σ f) (hσ : σ ≤ σ') : ZeroFreeRightOf σ' f :=
   fun s hs => h s (hσ.trans_lt hs)

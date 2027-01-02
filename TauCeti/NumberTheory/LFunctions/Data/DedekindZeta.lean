@@ -81,6 +81,13 @@ noncomputable def dedekindZetaData : AnalyticLFunctionData where
       Gammaℝ s ^ nrRealPlaces K * Gammaℂ s ^ nrComplexPlaces K := by
   simp [AnalyticLFunctionData.gammaFactor_def]
 
+/-- None of the archimedean factors vanishes in the open right half-plane. -/
+theorem dedekindZetaData_gammaFactor_ne_zero {s : ℂ} (hs : 0 < s.re) :
+    (dedekindZetaData K).gammaFactor s ≠ 0 := by
+  rw [dedekindZetaData_gammaFactor]
+  exact mul_ne_zero (pow_ne_zero _ (Gammaℝ_ne_zero_of_re_pos hs))
+    (pow_ne_zero _ (Gammaℂ_ne_zero_of_re_pos hs))
+
 /-- The Dedekind zeta coefficients have average absolute coefficient growth. -/
 theorem dedekindZetaData_hasAverageCoefficientGrowth :
     (dedekindZetaData K).HasAverageCoefficientGrowth := by
@@ -147,5 +154,25 @@ continuation, with the same normal-form value at the pole. -/
   rw [(dedekindZetaData_hasDirichletAgreement K).continuedL_eq_meromorphicContinuation hNF,
     funext (dedekindZetaData_coeff K), ← funext (dedekindZeta_eq_LSeries_dedekindZetaCoeff K),
     dedekindZetaC_def]
+
+/-- Reflection across the center of the critical strip preserves multiplicities.
+This is the self-dual specialization of reflection for the continued function. -/
+@[simp]
+theorem meromorphicOrderAt_dedekindZetaC_one_sub {s : ℂ} (hs0 : 0 < s.re) (hs1 : s.re < 1) :
+    meromorphicOrderAt (dedekindZetaC K) (1 - s) = meromorphicOrderAt (dedekindZetaC K) s := by
+  simpa only [dedekindZetaData_dual, dedekindZetaData_continuedL] using
+    (dedekindZetaData_hasFunctionalEquation K).meromorphicOrderAt_continuedL_one_sub
+      (dedekindZetaData_gammaFactor_ne_zero K (s := 1 - s) (by simpa using hs1))
+      (by rw [dedekindZetaData_dual]; exact dedekindZetaData_gammaFactor_ne_zero K hs0)
+
+/-- Reflection across the center of the strip preserves vanishing of Dedekind zeta. -/
+@[simp]
+theorem dedekindZetaC_one_sub_eq_zero_iff {s : ℂ} (hs0 : 0 < s.re) (hs1 : s.re < 1) :
+    dedekindZetaC K (1 - s) = 0 ↔ dedekindZetaC K s = 0 := by
+  have h0 : 1 - s ≠ 1 := by simpa using ne_zero_of_re_pos hs0
+  have h1 : s ≠ 1 := fun h ↦ by simp [h] at hs1
+  rw [← (meromorphicOrderAt_dedekindZetaC_pos_iff K).trans (and_iff_left h0),
+    meromorphicOrderAt_dedekindZetaC_one_sub K hs0 hs1, meromorphicOrderAt_dedekindZetaC_pos_iff,
+    and_iff_left h1]
 
 end TauCeti.LFunctions
