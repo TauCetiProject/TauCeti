@@ -22,7 +22,7 @@ diffeomorphism onto its image, `u ∘ φ` has the same Sobolev regularity as `u`
 that `u` does not take, so constraints on the values of `u` are kept.
 
 There is a one-sided version: for `b < b'` and every `q`, such a function is the identity on
-`(-∞, b]` and maps `(-∞, q]` into `(-∞, b')`.
+`(-∞, b]`, maps `(-∞, q]` into `(-∞, b')`, and satisfies `φ t ≤ t`.
 
 ## Main results
 
@@ -38,11 +38,11 @@ open scoped ContDiff
 namespace TauCeti
 
 /-- **Smooth compression of a half-line.** For `b < b'` and all `q` there is a smooth `φ : ℝ → ℝ`
-with positive derivative which is the identity on `(-∞, b]` and maps `(-∞, q]` into
+with positive derivative and `φ t ≤ t` which is the identity on `(-∞, b]` and maps `(-∞, q]` into
 `(-∞, b')`. -/
 theorem exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio {b b' : ℝ} (hb : b < b') (q : ℝ) :
-    ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ (∀ t, 0 < deriv φ t) ∧ (∀ t ∈ Iic b, φ t = t) ∧
-      MapsTo φ (Iic q) (Iio b') := by
+    ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ (∀ t, 0 < deriv φ t) ∧ (∀ t, φ t ≤ t) ∧
+      (∀ t ∈ Iic b, φ t = t) ∧ MapsTo φ (Iic q) (Iio b') := by
   -- Take `φ = (1 - ε) c + ε id` with `c ≤ m = (b + b') / 2` a truncation of the identity.
   let m := (b + b') / 2
   have hm : 0 < b' - m := by simp only [m]; linarith
@@ -59,10 +59,12 @@ theorem exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio {b b' : ℝ} (hb : b < b')
       ((hasDerivAt_id t).const_mul ε)).congr_deriv (by rw [mul_one])
   refine ⟨fun t => (1 - ε) * concaveTruncation b b' t + ε * t,
     (contDiff_const.mul (contDiff_concaveTruncation b b')).add
-    (contDiff_const.mul contDiff_id), fun t => ?_, fun t ht => ?_, fun t ht => ?_⟩
+    (contDiff_const.mul contDiff_id), fun t => ?_, fun t => ?_, fun t ht => ?_, fun t ht => ?_⟩
   · rw [(hderiv t).deriv]
     exact add_pos_of_nonneg_of_pos
       (mul_nonneg (sub_nonneg.2 hε1) (deriv_concaveTruncation_nonneg b b' t)) hε
+  · beta_reduce
+    nlinarith [mul_le_mul_of_nonneg_left (concaveTruncation_le_self hb.le t) (sub_nonneg.2 hε1)]
   · beta_reduce
     rw [concaveTruncation_of_le_left hb.le ht]
     ring
@@ -85,8 +87,8 @@ theorem exists_contDiff_deriv_pos_eqOn_Icc_mapsTo_Ioo {a' a b b' : ℝ} (ha : a'
     ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ (∀ t, 0 < deriv φ t) ∧ (∀ t ∈ Icc a b, φ t = t) ∧
       MapsTo φ (Icc p q) (Ioo a' b') := by
   -- Compress from the right by `φ`, then from the left by `t ↦ -ψ (-t)`.
-  obtain ⟨φ, hφ, hφ', hφb, hφq⟩ := exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio hb q
-  obtain ⟨ψ, hψ, hψ', hψa, hψp⟩ :=
+  obtain ⟨φ, hφ, hφ', -, hφb, hφq⟩ := exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio hb q
+  obtain ⟨ψ, hψ, hψ', -, hψa, hψp⟩ :=
     exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio (neg_lt_neg ha) (-min p b)
   have hφm := strictMono_of_deriv_pos hφ'
   have hψm := strictMono_of_deriv_pos hψ'
