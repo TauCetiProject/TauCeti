@@ -31,9 +31,11 @@ function that is not interval-integrable
 lift of an absolutely convergent Fourier series (`TauCeti.fourierCoeffOn_tsum_fourier_smul`),
 writes the coefficients with
 the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
-(`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
-(`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
-(`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
+(`TauCeti.fourierCoeffOn_eq_integral_exp`), writes those of `t ↦ exp (-μt) f t` as integrals
+(`TauCeti.fourierCoeffOn_cexp_smul_eq_integral`, and
+`TauCeti.fourierCoeffOn_cexp_mul_eq_integral` for complex-valued `f` on `[0, T]`), bounds them by
+the mean of `‖g‖` on `[a, b]` (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost
+everywhere bound on `(a, b]` (`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
 (`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
 Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
 Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
@@ -136,6 +138,28 @@ theorem fourierCoeffOn_eq_integral_exp (hab : a < b) (g : ℝ → E) (n : ℤ) :
   rw [AddCircle.fourier_coe_apply, Int.cast_neg]
   push_cast
   ring_nf
+
+/-- The Fourier coefficients on `[a, b]` of `t ↦ exp (-μt) • f t` as integrals: the `n`-th one is
+`(b - a)⁻¹ ∫ t in a..b, exp (-(μ + 2πin/(b - a))t) • f t`. -/
+theorem fourierCoeffOn_cexp_smul_eq_integral (hab : a < b) (μ : ℂ) (f : ℝ → E) (n : ℤ) :
+    AddCircle.fourierCoeffOn hab (fun t : ℝ ↦ Complex.exp (-(μ * t)) • f t) n =
+      (b - a)⁻¹ • ∫ t in a..b,
+        Complex.exp (-((μ + n * (2 * Real.pi * Complex.I / (b - a))) * t)) • f t := by
+  rw [fourierCoeffOn_eq_integral_exp]
+  refine congrArg _ (intervalIntegral.integral_congr fun t _ ↦ ?_)
+  simp only [smul_smul, ← Complex.exp_add]
+  congr 2
+  ring
+
+/-- The Fourier coefficients on `[0, T]`, for `T > 0`, of `t ↦ exp (-μt) * f t` as integrals, for
+complex-valued `f`: the `n`-th one is `T⁻¹ ∫ t in 0..T, exp (-(μ + 2πin/T)t) * f t`. This is
+`TauCeti.fourierCoeffOn_cexp_smul_eq_integral` on `[0, T]`. -/
+theorem fourierCoeffOn_cexp_mul_eq_integral {T : ℝ} (hT : 0 < T) (μ : ℂ) (f : ℝ → ℂ) (n : ℤ) :
+    AddCircle.fourierCoeffOn hT (fun t : ℝ ↦ Complex.exp (-(μ * t)) * f t) n =
+      (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T,
+        Complex.exp (-((μ + n * (2 * Real.pi * Complex.I / T)) * t)) * f t := by
+  simpa only [smul_eq_mul, sub_zero, Complex.ofReal_zero, Complex.real_smul, Complex.ofReal_inv]
+    using fourierCoeffOn_cexp_smul_eq_integral hT μ f n
 
 /-- **The `L¹` bound for Fourier coefficients on an interval**: the coefficients of `g` on
 `[a, b]` are bounded by the mean `(b - a)⁻¹ ∫_a^b ‖g‖` of its norm. No integrability is needed:
