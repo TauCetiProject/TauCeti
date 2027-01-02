@@ -15,8 +15,9 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 
 Let `P` be a subgroup of the fundamental group of a space `X` at `x`. A map `f : X → Y` is a **plus
 construction** of `X` relative to `P` (`ContinuousMap.IsPlusConstruction`) if it is acyclic and the
-kernel of `π₁(X, x) → π₁(Y, f x)` is `P`. This is a property of a given map: this file does not
-construct such a map for given `X` and `P`.
+kernel of `π₁(X, x) → π₁(Y, f x)` is `P`. This is a property of a given map. For a space
+`X` of CW type such a map exists for every perfect normal `P`, see
+`TauCeti.exists_isPlusConstruction` in `TauCeti.AlgebraicTopology.PlusConstruction.Acyclic`.
 
 The kernel of an acyclic map on fundamental groups is perfect, so a plus construction relative to
 `P` can exist only if `P` is perfect and normal. Acyclic maps are surjective on fundamental
@@ -62,6 +63,9 @@ are functorial up to homotopy.
   `ContinuousMap.IsPlusConstruction.homotopic_lift`: **the universal property**.
 * `ContinuousMap.IsPlusConstruction.isWeakHomotopyEquivalence_lift_iff`: the induced map `Y → Z` is
   a weak homotopy equivalence exactly when `X → Z` is a plus construction relative to `P`.
+* `ContinuousMap.IsPlusConstruction.contractibleSpace_iff`: the target of a plus construction
+  relative to the whole fundamental group, if it has CW type, is contractible exactly when the
+  source is acyclic.
 * `ContinuousMap.IsPlusConstruction.map_id_homotopic`,
   `ContinuousMap.IsPlusConstruction.map_comp_map_homotopic`: functoriality up to homotopy.
 
@@ -208,6 +212,20 @@ theorem isPlusConstruction_top_iff [ContractibleSpace Y] :
     f.IsPlusConstruction x ⊤ ↔ IsAcyclicSpace X := by
   rw [isPlusConstruction_iff, isAcyclicMap_iff_isAcyclicSpace, and_iff_left_iff_imp]
   exact fun _ ↦ MonoidHom.ker_eq_top_iff.2 (MonoidHom.ext fun _ ↦ Subsingleton.elim _ _)
+
+/-- **The target of a plus construction relative to the whole fundamental group is contractible
+exactly when the source is acyclic**, for a target of CW type. -/
+theorem IsPlusConstruction.contractibleSpace_iff [CWType Y] (h : f.IsPlusConstruction x ⊤) :
+    ContractibleSpace Y ↔ IsAcyclicSpace X := by
+  refine ⟨fun _ ↦ isPlusConstruction_top_iff.1 h, fun _ ↦ ?_⟩
+  have := h.isAcyclicMap.pathConnectedSpace_iff.1 inferInstance
+  let c : C(Y, PUnit.{u + 1}) := ContinuousMap.const Y PUnit.unit
+  -- Since `f` and the map from `X` to a point are both plus constructions relative to `⊤`, the map
+  -- from `Y` to a point is one relative to `⊥`.
+  have hc : c.IsPlusConstruction (f x) ⊥ := by
+    rw [← h.isAcyclicMap.isPlusConstruction_precomp_iff, MonoidHom.comap_bot, h.ker_eq]
+    exact isPlusConstruction_top_iff.2 ‹_›
+  exact (isPlusConstruction_bot_iff.1 hc).homotopyEquiv.contractibleSpace
 
 /-! ### The universal property -/
 
