@@ -10,6 +10,7 @@ public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 public import Mathlib.Topology.IsLocalHomeomorph
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Homotopy.Covering
 
@@ -68,11 +69,9 @@ private theorem exists_isOpen_inv_mul_mem {N : Subgroup K} (hN : IsOpen (N : Set
   have h1 := hN.mem_nhds N.one_mem
   rw [nhds_subtype_eq_comap] at h1
   obtain ⟨U, hU, hUN⟩ := h1
-  have hc : Filter.Tendsto (fun p : G × G ↦ p.1⁻¹ * p.2) (𝓝 (1, 1)) (𝓝 1) :=
-    (continuous_fst.inv.mul continuous_snd).tendsto' _ _ (by simp)
-  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 (hc hU)
-  obtain ⟨V, hV, hVo, hV1⟩ := mem_nhds_iff.1 (Filter.inter_mem hA hB)
-  exact ⟨V, hVo, hV1, fun v hv w hw _ ↦ hUN (hAB (Set.mk_mem_prod (hV hv).1 (hV hw).2))⟩
+  obtain ⟨V, hVo, hV1, hVi, hVV⟩ := TauCeti.exists_open_nhds_one_inv_eq_mul_subset hU
+  exact ⟨V, hVo, hV1, fun v hv w hw _ ↦
+    hUN (hVV (Set.mul_mem_mul (hVi ▸ Set.inv_mem_inv.2 hv) hw))⟩
 
 /-- **The projection to the coset space of a larger subgroup is a local homeomorphism** when the
 smaller subgroup is open in the larger one: for `H ≤ K` with `H` open in `K`, the projection

@@ -76,7 +76,7 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
 * `TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`: `G(K)` acts properly
   discontinuously on `G(𝔸_K)/K_∞U`. This passes to smaller levels
   (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_of_le`) and to the levels
-  between `U` and its closure and between `K_∞` and its closure
+  in the closures of `U` and `K_∞`
   (`properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure`, in the same
   namespace).
 * `properlyDiscontinuousSMul_quotient_levelSubgroup_of_isProperMap_harishChandra` (in the namespace
@@ -126,22 +126,22 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le (hU : U' ≤ U) (
       (by simpa using Subgroup.continuous_quotientMapOfLE (levelSubgroup_mono hU hK))
 
 /-- If the rational points act properly discontinuously on `G(𝔸_K)/K_∞'U'`, then they do so on
-`G(𝔸_K)/K_∞U` for all levels `U` between `U'` and its closure and `K_∞` between `K_∞'` and its
-closure. -/
-theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure (hU : U' ≤ U)
-    (hU' : U ≤ U'.topologicalClosure) (hK : Kinf' ≤ Kinf) (hK' : Kinf ≤ Kinf'.topologicalClosure)
+`G(𝔸_K)/K_∞U` for all levels `U` in the closure of `U'` and `K_∞` in the closure of `K_∞'`. -/
+theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure
+    (hU : U ≤ U'.topologicalClosure) (hK : Kinf ≤ Kinf'.topologicalClosure)
     [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
       (AdelicPoints R K H ⧸ levelSubgroup U' Kinf')] :
     ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
       (AdelicPoints R K H ⧸ levelSubgroup U Kinf) := by
-  have hle := levelSubgroup_mono hU hK
-  -- `K_∞U` lies in the closure of `K_∞'U'`, so the projection of coset spaces is proper.
+  have hle := levelSubgroup_mono (R := R) U'.le_topologicalClosure Kinf'.le_topologicalClosure
+  -- The projection to the coset space of the closure of `K_∞'U'` is proper.
   have := Subgroup.compactSpace_quotient_subgroupOf_of_le_topologicalClosure hle
-    ((levelSubgroup_mono hU' hK').trans topologicalClosure_levelSubgroup.ge)
+    topologicalClosure_levelSubgroup.ge
   have hp := Subgroup.isProperMap_quotientMapOfLE hle
   rw [← Subgroup.coe_quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))] at hp
-  refine hp.properlyDiscontinuousSMul_of_surjective ?_ (map_smul _)
-  simpa using Subgroup.quotientMapOfLE_surjective hle
+  have := hp.properlyDiscontinuousSMul_of_surjective
+    (by simpa using Subgroup.quotientMapOfLE_surjective hle) (map_smul _)
+  exact properlyDiscontinuousSMul_quotient_levelSubgroup_of_le hU hK
 
 /-- If `G(𝔸_K)` is locally compact, `U` and `K_∞` are closed and `G(K)` acts properly
 discontinuously on `G(𝔸_K)/K_∞U`, then the level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is

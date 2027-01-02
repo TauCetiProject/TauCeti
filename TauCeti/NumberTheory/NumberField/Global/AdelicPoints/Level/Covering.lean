@@ -441,8 +441,8 @@ theorem isQuotientCoveringMap_quotientMk_levelSubgroup_of_properlyDiscontinuousS
     IsQuotientCoveringMap (Quotient.mk (orbitRel (WithConv (H →ₐ[K] K))
       (AdelicPoints R K H ⧸ levelSubgroup U Kinf))) (WithConv (H →ₐ[K] K)) := by
   -- The coset space for the closure of `K_∞` is Hausdorff, and disjoint translates pull back.
-  have := properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure (le_refl U)
-    U.le_topologicalClosure Kinf.le_topologicalClosure le_rfl
+  have := properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure
+    U.le_topologicalClosure (le_refl Kinf.topologicalClosure)
   have := isCancelSMul_quotient_levelSubgroup_of_properlyDiscontinuousSMul
     (Kinf := Kinf.topologicalClosure) htf
   have : IsClosed (levelSubgroup U Kinf.topologicalClosure : Set (AdelicPoints R K H)) :=
@@ -589,10 +589,11 @@ theorem isCancelSMul_quotientSubgroupOf (htf : ∀ x, IsMulTorsionFree (levelAri
   exact isCancelSMul_quotientSubgroupOf_of_isCancelSMul h
 
 /-- **Level maps are principal coverings at normal levels.** In the situation of
-`TauCeti.AdelicPoints.LevelQuotient.isFiniteCover_levelMap`, for instance for `U` neat, let `U'` be
-normal in `U`. Then `X_{U'} → X_U` is a principal covering for the group `U/U'`: the group acts
-freely and by homeomorphisms on `X_{U'}`, simply transitively on each fibre, and every point of
-`X_{U'}` has a neighbourhood which is disjoint from its translates. -/
+`TauCeti.AdelicPoints.LevelQuotient.isFiniteCover_levelMap` with the same archimedean level `K_∞' =
+K_∞`, for instance for `U` neat, let `U'` be normal in `U`. Then `X_{U'} → X_U` is a principal
+covering for the group `U/U'`: the group acts freely and by homeomorphisms on `X_{U'}`, simply
+transitively on each fibre, and every point of `X_{U'}` has a neighbourhood which is disjoint from
+its translates. -/
 theorem isQuotientCoveringMap_levelMap (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
     (h : U' ≤ U) [(U'.subgroupOf U).Normal]
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
