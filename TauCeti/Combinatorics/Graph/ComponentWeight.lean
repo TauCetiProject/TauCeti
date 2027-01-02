@@ -81,14 +81,11 @@ theorem componentsWeighAtMost_empty : G.ComponentsWeighAtMost w ∅ a ↔
 /-- Only the edges of `F` that are not loops matter for the components of `G - F`. -/
 theorem componentsWeighAtMost_congr (h : ∀ e x, G.IsNonloopAt e x → (e ∈ F ↔ e ∈ F')) :
     G.ComponentsWeighAtMost w F a ↔ G.ComponentsWeighAtMost w F' a := by
-  have hadj : (G.deleteEdges F).toSimpleGraph = (G.deleteEdges F').toSimpleGraph := by
-    ext x y
-    simp only [toSimpleGraph_adj]
-    refine and_congr_right fun hne ↦ exists_congr fun e ↦ ?_
-    rw [deleteEdges_isLink, deleteEdges_isLink]
-    exact and_congr_right fun he ↦ not_congr (h e x ⟨y, fun h ↦ hne (Subtype.ext h.symm), he⟩)
-  rw [componentsWeighAtMost_def, componentsWeighAtMost_def, hadj]
-  exact .rfl
+  refine forall_connectedComponent_finsum_le_congr
+    ((G.vertexSet_deleteEdges F).trans (G.vertexSet_deleteEdges F').symm) fun x y hne ↦
+      exists_congr fun e ↦ ?_
+  rw [deleteEdges_isLink, deleteEdges_isLink]
+  exact and_congr_right fun he ↦ not_congr (h e x ⟨y, hne.symm, he⟩)
 
 /-- Deleting edges outside the actual edge set has no effect on the components. -/
 @[simp]

@@ -31,6 +31,8 @@ underlying `G`.
 
 * `Graph.flapsWeighAtMost_iff`: the components of `G - X` have weight at most `a` if and only if the
   flaps of `X` in the simple graph underlying `G` do.
+* `Graph.forall_connectedComponent_finsum_le_congr`: a bound on the weights of the components
+  depends only on the vertices and on which distinct vertices are adjacent.
 * `Graph.forall_connectedComponent_finsum_le_of_adj`: for nonnegative weights, finitely many of them
   nonzero, a bound on the weights of the components persists when vertices and adjacencies are
   removed.
@@ -123,6 +125,22 @@ the components. -/
 theorem flapsWeighAtMost_const_mul_iff (hc : 0 < c) :
     G.FlapsWeighAtMost (fun v ↦ c * w v) X (c * a) ↔ G.FlapsWeighAtMost w X a := by
   simp only [flapsWeighAtMost_def, ← mul_finsum_mem, mul_le_mul_iff_right₀ hc]
+
+/-- For graphs with the same vertices and the same pairs of distinct adjacent vertices, a bound on
+the weights of the components of one is also one for the components of the other. -/
+theorem forall_connectedComponent_finsum_le_congr (hV : V(G) = V(H))
+    (hadj : ∀ x y, x ≠ y → (G.Adj x y ↔ H.Adj x y)) :
+    (∀ C : G.toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a) ↔
+      ∀ C : H.toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a := by
+  -- Once the vertex sets are the same variable, the two simple graphs have the same type.
+  obtain ⟨VG, _, _, _, _, _, _⟩ := G
+  obtain ⟨VH, _, _, _, _, _, _⟩ := H
+  obtain rfl : VG = VH := hV
+  refine iff_of_eq (congrArg (fun K : SimpleGraph VG ↦
+    ∀ C : K.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a) ?_)
+  ext x y
+  simp only [toSimpleGraph_adj]
+  exact and_congr_right fun hne ↦ hadj x y (Subtype.coe_ne_coe.mpr hne)
 
 /-- Suppose that the vertices of `H` are vertices of `G` and that distinct adjacent vertices of `H`
 are adjacent in `G`. For nonnegative weights on `G`, finitely many of them nonzero, a bound on the
