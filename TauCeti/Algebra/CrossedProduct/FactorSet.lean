@@ -30,6 +30,8 @@ evaluation at an element `λ : Λ` that is fixed by the Galois group over `K`.
 
 ## Main results
 
+* `TauCeti.TwoCocycle.ofFactorSet_mul` and `TauCeti.TwoCocycle.ofFactorSet_trivial`: the
+  construction respects products and sends the trivial factor set to the trivial cocycle.
 * `TauCeti.TwoCocycle.cohomologyClass_ofFactorSet`: its class is the image of the class of `α`.
 * `TauCeti.TwoCocycle.cohomologous_ofFactorSet`: factor sets with the same class give cohomologous
   cocycles.
@@ -66,6 +68,20 @@ theorem ofFactorSet_toFun (α : FactorSet G M) (q : (L ≃ₐ[K] L) →* G) (f :
     (hf : ∀ σ m, f (q σ • m) = σ • f m) (σ τ : L ≃ₐ[K] L) :
     (ofFactorSet α q f hf).toFun σ τ = f (α (q σ, q τ)) :=
   (rfl)
+
+/-- The cocycle of a product of factor sets is the product of their cocycles. -/
+@[simp]
+theorem ofFactorSet_mul (α β : FactorSet G M) (q : (L ≃ₐ[K] L) →* G) (f : M →* Lˣ)
+    (hf : ∀ σ m, f (q σ • m) = σ • f m) :
+    ofFactorSet (α * β) q f hf = ofFactorSet α q f hf * ofFactorSet β q f hf :=
+  TwoCocycle.ext (funext₂ fun σ τ ↦ by simp)
+
+/-- The cocycle of the trivial factor set is the trivial cocycle. -/
+@[simp]
+theorem ofFactorSet_trivial (q : (L ≃ₐ[K] L) →* G) (f : M →* Lˣ)
+    (hf : ∀ σ m, f (q σ • m) = σ • f m) :
+    ofFactorSet (FactorSet.trivial G M) q f hf = 1 :=
+  TwoCocycle.ext (funext₂ fun σ τ ↦ by simp)
 
 end Basic
 
