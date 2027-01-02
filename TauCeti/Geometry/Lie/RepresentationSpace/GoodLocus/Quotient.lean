@@ -20,15 +20,16 @@ import TauCeti.Topology.Algebra.ProperAction.SubMulAction
 # The smooth moduli space of good representations of a surface group
 
 Let `Γ` be the fundamental group of the closed orientable surface of genus `g`, and let `G` be a
-compact connected Lie group with Lie algebra `𝔤`, whose centre is `𝔷`. The good locus of
+compact Lie group, connected or not, with Lie algebra `𝔤`. Let `𝔤^G` be the space of the vectors
+fixed by the adjoint action, which is the centre of `𝔤` if `G` is connected. The good locus of
 `Hom(Γ, G)`, the set of the representations whose stabilizer under conjugation is the centre
-`Z(G)`, is a smooth manifold of dimension `(2g - 1) dim 𝔤 + dim 𝔷`
+`Z(G)`, is a smooth manifold of dimension `(2g - 1) dim 𝔤 + dim 𝔤^G`
 (`TauCeti.Lie.homGoodLocusChartedSpace`). This file proves that its quotient by conjugation
 (`TauCeti.Lie.homGoodModuli`) is a smooth manifold (`TauCeti.Lie.homGoodModuliChartedSpace`), and
 that the projection to the quotient is a submersion. For `g ≠ 0` and a nonempty good locus its
 dimension is
 
-`(2g - 2) dim 𝔤 + 2 dim 𝔷`
+`(2g - 2) dim 𝔤 + 2 dim 𝔤^G`
 
 (`TauCeti.Lie.finrank_homGoodModuliModelSpace`). The tangent space of the quotient at the class of
 `ρ` is the first cohomology `H¹(Γ; 𝔤_Ad ρ)` (`TauCeti.Lie.homGoodModuliTangentEquiv`), and the
@@ -42,8 +43,8 @@ the charts are given by the quotient manifold theorem for actions with a single 
 (`TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conjAct`), so the tangent space of the
 orbit of `ρ` corresponds to the space of coboundaries.
 
-The quotient is an open subset of the space `Hom(Γ, G) / G` of all conjugacy classes
-(`TauCeti.Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus`).
+The quotient is an open subset of the space `Hom(Γ, G) / G` of all conjugacy classes, for every
+finitely generated group `Γ` (`TauCeti.Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus`).
 
 ## Main definitions
 
@@ -53,6 +54,8 @@ The quotient is an open subset of the space `Hom(Γ, G) / G` of all conjugacy cl
 
 ## Main results
 
+* `TauCeti.Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus`: the quotient is open in the space of
+  all conjugacy classes.
 * `TauCeti.Lie.isManifold_homGoodModuli`: the quotient is a smooth manifold.
 * `TauCeti.Lie.isSubmersion_homGoodModuli_mk`: the projection is a submersion.
 * `TauCeti.Lie.finrank_homGoodModuliModelSpace`: the dimension of the quotient, for `g ≠ 0` and a
@@ -94,30 +97,31 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 section Surface
 
 variable {g : ℕ} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} [I.Boundaryless]
-  [PreconnectedSpace G] [CompactSpace G]
+  [CompactSpace G]
   (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
   (hB' : B.Nondegenerate) (e : Orientable g 0 ≃* Γ)
 
-include hB hB' e in
+variable (I G Γ) in
+include I in
 /-- **The moduli space of good representations is open in the space of all conjugacy classes** of
-representations of a closed surface group. -/
-theorem isOpenEmbedding_toConjugacyClass_homGoodLocus :
+representations of a finitely generated group in a compact Lie group. -/
+theorem isOpenEmbedding_toConjugacyClass_homGoodLocus [Group.FG Γ] :
     IsOpenEmbedding (homGoodLocus G Γ).toConjugacyClass :=
   have : ContinuousMul G := continuousMul_of_contMDiffMul I ∞
-  SubMulAction.isOpenEmbedding_toConjugacyClass (isOpen_homGoodLocus hB hB' e)
+  SubMulAction.isOpenEmbedding_toConjugacyClass (isOpen_homGoodLocus I G Γ)
 
 variable (I G Γ g) in
 /-- The model space of the moduli space of good representations, a Euclidean space of dimension
-`(2g - 2) dim 𝔤 + 2 dim 𝔷` when the good locus is nonempty and `g ≠ 0`
+`(2g - 2) dim 𝔤 + 2 dim 𝔤^G` when the good locus is nonempty and `g ≠ 0`
 (`TauCeti.Lie.finrank_homGoodModuliModelSpace`). -/
 abbrev homGoodModuliModelSpace : Type _ :=
   ProperSMul.QuotientModelSpace (Subgroup.QuotientModelSpace I
-    (toPermHom (ConjAct G) (homGoodLocus G Γ)).ker) (Fin (homRegularLocusDim I G g) → ℝ)
+    (toPermHom (ConjAct G) (homGoodLocus G Γ)).ker) (Fin (homGoodLocusDim I G g) → ℝ)
 
-local notation "𝓚" => 𝓘(ℝ, Fin (homRegularLocusDim I G g) → ℝ)
+local notation "𝓚" => 𝓘(ℝ, Fin (homGoodLocusDim I G g) → ℝ)
 
 /-- **The smooth atlas of the moduli space of good representations** of a closed surface group in a
-compact connected Lie group. On the good locus all stabilizers are equal to the centre, so the
+compact Lie group. On the good locus all stabilizers are equal to the centre, so the
 quotient manifold theorem for actions with a single stabilizer applies. The atlas is not a global
 instance. -/
 @[instance_reducible]
@@ -173,34 +177,30 @@ theorem ker_mfderiv_homGoodModuli_mk (ρ : homGoodLocus G Γ) :
   ProperSMul.ker_mfderiv_orbitRelQuotientMkOfStabilizerEq
     stabilizer_conjAct_homGoodLocus_eq_ker ρ
 
-include hB hB' e in
+omit [CompactSpace G] in
 /-- **The dimension of the moduli space of good representations** in genus `g ≠ 0` is
-`(2g - 2) dim 𝔤 + 2 dim 𝔷`. The dimension of the good locus is `(2g - 1) dim 𝔤 + dim 𝔷`, and the
-orbits have the dimension `dim 𝔤 - dim 𝔷` of `G / Z(G)`. -/
+`(2g - 2) dim 𝔤 + 2 dim 𝔤^G`, where `𝔤^G` is the space of the vectors fixed by the adjoint action,
+which is the centre of `𝔤` if `G` is connected
+(`TauCeti.Lie.invariants_adjointRepresentation_eq_center`). The dimension of the good locus is
+`(2g - 1) dim 𝔤 + dim 𝔤^G`, and the orbits have the dimension `dim 𝔤 - dim 𝔤^G` of `G / Z(G)`. -/
 theorem finrank_homGoodModuliModelSpace [Nonempty (homGoodLocus G Γ)] (hg : g ≠ 0) :
-    finrank ℝ (homGoodModuliModelSpace I G Γ g) = (2 * g - 2) * finrank ℝ E +
-      2 * finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) := by
-  let := homGoodLocusChartedSpace hB hB' e
-  have := isManifold_homGoodLocus hB hB' e
-  have := contMDiffSMul_conjAct_homGoodLocus hB hB' e
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space G := I.t2Space_of_lieGroup ∞
+    finrank ℝ (homGoodModuliModelSpace I G Γ g) =
+      (2 * g - 2) * finrank ℝ E + 2 * finrank ℝ (adjointRepresentation ℝ I G).invariants := by
   have : T2Space (ConjAct G) := I.t2Space_of_lieGroup ∞
+  -- The kernel of the action is the centre, whose Lie algebra has the dimension of `𝔤^G`.
   have hK : finrank ℝ (lieSubalgebraOfSubgroup (I := I)
       (toPermHom (ConjAct G) (homGoodLocus G Γ)).ker).toSubmodule =
-      finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) := by
-    -- `ConjAct G` has the topology of `G`.
-    have : PreconnectedSpace (ConjAct G) := inferInstanceAs (PreconnectedSpace G)
-    rw [ker_toPermHom_conjAct_homGoodLocus_eq_center, lieSubalgebraOfSubgroup_center]
-    exact finrank_center_conjAct
-  have h : finrank ℝ (homGoodModuliModelSpace I G Γ g) + finrank ℝ E = homRegularLocusDim I G g +
-      finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) :=
-    (ProperSMul.finrank_quotientModelSpace_add_finrank_eq_add_of_stabilizer_eq (I := I) 𝓚
-      (G := ConjAct G) (M := homGoodLocus G Γ) stabilizer_conjAct_homGoodLocus_eq_ker).trans
-        (congrArg₂ (· + ·) (finrank_fin_fun ℝ) hK)
-  have hd := homRegularLocusDim_add_finrank (I := I) (G := G) hg
+      finrank ℝ (adjointRepresentation ℝ I G).invariants := by
+    rw [ker_toPermHom_conjAct_homGoodLocus_eq_center,
+      finrank_lieSubalgebraOfSubgroup_center (I := I) (G := ConjAct G),
+      finrank_invariants_adjointRepresentation_conjAct]
+  have hle : finrank ℝ (adjointRepresentation ℝ I G).invariants ≤ finrank ℝ E :=
+    Submodule.finrank_le _
+  have hd := homGoodLocusDim_add_finrank (I := I) (G := G) hg
   have hs : (2 * g - 2) * finrank ℝ E + 2 * finrank ℝ E = 2 * g * finrank ℝ E := by
     rw [← add_mul, Nat.sub_add_cancel (by omega)]
+  rw [ProperSMul.finrank_quotientModelSpace, ProperSMul.finrank_quotientModelSpace, finrank_fin_fun,
+    hK]
   omega
 
 end Surface
@@ -210,11 +210,11 @@ end Surface
 section Coboundary
 
 variable {g : ℕ} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} [I.Boundaryless]
-  [PreconnectedSpace G] [CompactSpace G]
+  [CompactSpace G]
   (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
   (hB' : B.Nondegenerate) {Γ : Type} [Group Γ] (e : Orientable g 0 ≃* Γ) (ρ : homGoodLocus G Γ)
 
-local notation "𝓚" => 𝓘(ℝ, Fin (homRegularLocusDim I G g) → ℝ)
+local notation "𝓚" => 𝓘(ℝ, Fin (homGoodLocusDim I G g) → ℝ)
 
 /-- **The cocycle of an infinitesimal conjugation**: the fundamental vector field at `ρ` of a vector
 `X` of the Lie algebra, which is the derivative of `k ↦ k ρ k⁻¹`, corresponds to the cocycle
@@ -233,7 +233,7 @@ theorem homGoodLocusTangentEquiv_fundamentalVectorField_apply
     ((contMDiff_eval_homGoodLocus hB hB' e γ).mdifferentiableAt (by simp))
     (ContMDiffSMul.mdifferentiableAt_smul_const (I := I) (I' := 𝓚) (n := ∞) (by simp) ρ 1) X
   -- One derivative of the evaluation at `γ` is taken at `ρ`, the other at `1 • ρ`.
-  let F (σ : homGoodLocus G Γ) (v : Fin (homRegularLocusDim I G g) → ℝ) : GroupLieAlgebra I G :=
+  let F (σ : homGoodLocus G Γ) (v : Fin (homGoodLocusDim I G g) → ℝ) : GroupLieAlgebra I G :=
     (mulRightInvariantVectorFieldEquiv I (σ.val γ)).symm
       (mfderiv 𝓚 I (fun σ : homGoodLocus G Γ ↦ σ.val γ) σ v)
   have hF (v) : F ρ v = F ((1 : ConjAct G) • ρ) v := by rw [one_smul]
@@ -297,11 +297,11 @@ section Tangent
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {I : ModelWithCorners ℝ E H} [LieGroup I ∞ G]
   {g : ℕ} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} [I.Boundaryless]
-  [PreconnectedSpace G] [CompactSpace G]
+  [CompactSpace G]
   (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
   (hB' : B.Nondegenerate) {Γ : Type} [Group Γ] (e : Orientable g 0 ≃* Γ) (ρ : homGoodLocus G Γ)
 
-local notation "𝓚" => 𝓘(ℝ, Fin (homRegularLocusDim I G g) → ℝ)
+local notation "𝓚" => 𝓘(ℝ, Fin (homGoodLocusDim I G g) → ℝ)
 
 /-- The kernel of the derivative of the projection to the moduli space corresponds to the kernel of
 the projection from cocycles to cohomology classes. -/

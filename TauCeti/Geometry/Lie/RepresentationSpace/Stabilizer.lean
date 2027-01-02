@@ -9,12 +9,10 @@ public import TauCeti.Geometry.Lie.RepresentationSpace.RegularLocus
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.Topology.Algebra.PointwiseTopology.ConjugacyClass
-import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
 import TauCeti.GroupTheory.GroupAction.ConjAct.HomCentralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct.HomStabilizer
-import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -95,13 +93,8 @@ theorem mem_homRegularLocus_iff_lieSubalgebraOfSubgroup_centralizer_le [T2Space 
   have hmem (X : LeftInvariantDerivation I G) :
       X ∈ lieSubalgebraOfSubgroup (I := I) (Subgroup.centralizer (range ρ)) ↔
         e X ∈ Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) := by
-    rw [← MonoidHom.subtype_comp_rangeRestrict ρ, ← MonoidHom.comp_assoc,
-      Representation.invariants_comp_of_surjective _ _ ρ.rangeRestrict_surjective,
-      mem_invariants_adjointRepresentation_comp_subtype_iff,
-      mem_lieSubalgebraOfSubgroup (Set.isClosed_centralizer _),
-      MonoidHom.subtype_comp_rangeRestrict, MonoidHom.coe_range]
-    exact forall_congr' fun t ↦ by
-      rw [lieExp_eq_mulInvariantExp, map_smul, leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
+    rw [← LieSubalgebra.mem_toSubmodule, lieSubalgebraOfSubgroup_centralizer_range_eq_comap,
+      Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
   rw [mem_homRegularLocus_iff]
   refine ⟨fun h X hX ↦ ?_, fun h Y hY ↦ ?_⟩
   · exact (LieEquiv.apply_mem_center_iff e).1 (h ((hmem X).1 hX))

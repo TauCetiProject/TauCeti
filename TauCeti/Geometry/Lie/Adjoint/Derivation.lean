@@ -31,6 +31,8 @@ automatically an interior point.
 * `TauCeti.Lie.leftInvariantDerivationLinearIsometryEquivModelVectorSpace_Ad`: the canonical
   derivation–model equivalence intertwines `Ad` and `tangentAd`.
 
+* `TauCeti.Lie.Ad_apply_eq_self_iff`: the fixed vectors of the two adjoint actions correspond.
+
 * `TauCeti.Lie.leftInvariantDerivationLieEquivGroupLieAlgebra_symm_mfderiv_conjDiffeomorph`:
   the inverse tangent identification intertwines the adjoint actions.
 
@@ -86,6 +88,18 @@ theorem leftInvariantDerivationLieEquivGroupLieAlgebra_Ad
           (I := I) (G := G)
           (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D) := by
   rw [Ad_apply, LieEquiv.apply_symm_apply]
+
+/-- The derivation adjoint action of `g` fixes `D` exactly when the tangent adjoint action of `g`
+fixes the value of `D` at the identity. -/
+theorem Ad_apply_eq_self_iff {g : G} {D : LeftInvariantDerivation I G} :
+    Ad (I := I) g D = D ↔
+      adjointContinuousLinearMap (I := I) g
+          (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D) =
+        leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D := by
+  rw [← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad]
+  exact (LieEquiv.injective _).eq_iff.symm
 
 /-- The inverse tangent identification intertwines the tangent and derivation adjoint actions. -/
 @[simp high]
