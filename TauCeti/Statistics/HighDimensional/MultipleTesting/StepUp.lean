@@ -31,6 +31,8 @@ Benjamini–Hochberg procedure (`TauCeti.benjaminiHochbergCount`).
 * `TauCeti.le_stepUpCount`, `TauCeti.stepUpCount_le_iff`: lower bounds from a qualifying `k`, and
   upper bounds from the failure of every larger `j`.
 * `TauCeti.stepUpCount_antitone`: the count is antitone in the p-values.
+* `TauCeti.stepUpCount_div_const`, `TauCeti.stepUpRejections_div_const`: dividing `β` by a constant
+  is the same as dividing the level.
 * `TauCeti.card_filter_eq_stepUpCount`, `TauCeti.card_stepUpRejections`: for nondecreasing `β` and
   `α ≥ 0`, exactly `K` p-values are at most `α β(K) / m`, so the procedure rejects exactly `K`
   hypotheses.
@@ -161,6 +163,17 @@ theorem stepUpCount_monotone_level {β : ℕ → ℝ} (hβ : ∀ k, 0 ≤ β k) 
   refine Nat.findGreatest_mono_left (fun k hk ↦
     hk.trans (card_le_card (monotone_filter_right _ fun i _ hi ↦ hi.trans ?_))) m
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hα (hβ _)) (Nat.cast_nonneg _)
+
+/-- Dividing `β` by a constant has the same effect on the step-up count as dividing the level. -/
+theorem stepUpCount_div_const (β : ℕ → ℝ) (c α : ℝ) (x : Fin m → ℝ) :
+    stepUpCount (fun k ↦ β k / c) α x = stepUpCount β (α / c) x := by
+  simp only [stepUpCount_def, mul_div_assoc', div_mul_eq_mul_div]
+
+/-- Dividing `β` by a constant has the same effect on the step-up procedure as dividing the
+level. -/
+theorem stepUpRejections_div_const (β : ℕ → ℝ) (c α : ℝ) (x : Fin m → ℝ) :
+    stepUpRejections (fun k ↦ β k / c) α x = stepUpRejections β (α / c) x := by
+  simp only [stepUpRejections_def, stepUpCount_div_const, mul_div_assoc', div_mul_eq_mul_div]
 
 /-- For nondecreasing `β` and `α ≥ 0`, exactly `K` p-values are at most `α β(K) / m`, where `K` is
 the step-up count. -/

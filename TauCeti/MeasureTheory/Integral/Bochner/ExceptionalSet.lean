@@ -18,6 +18,10 @@ proved on a measurable hull of `E`.
 
 For an arbitrary measure `μ`, the integral of the bounding function `x + y 1_R` itself is at most
 `x μ(univ) + y μ(R)` in `ℝ≥0∞` (`TauCeti.ofReal_integral_const_add_indicator_le`).
+
+A real function that is at most a finite sum `∑ c i 1_{S i}` almost everywhere, with `c i ≥ 0` and
+sets `S i` of finite measure, has integral at most `∑ c i μ(S i)`
+(`TauCeti.integral_le_sum_mul_measureReal`). Neither the function nor the sets need be measurable.
 -/
 
 public section
@@ -67,5 +71,30 @@ theorem ofReal_integral_const_add_indicator_le {Ω : Type*} {_ : MeasurableSpace
         rw [lintegral_add_left measurable_const, lintegral_const]
         gcongr
         exact lintegral_indicator_const_le R _
+
+/-- If `f ≤ ∑ i ∈ s, c i 1_{S i}` almost everywhere, with `c i ≥ 0` and sets `S i` of finite
+measure, then `∫ f ≤ ∑ i ∈ s, c i μ(S i)`. Neither `f` nor the sets `S i` need be measurable. -/
+theorem integral_le_sum_mul_measureReal {ι Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
+    {s : Finset ι} {c : ι → ℝ} {S : ι → Set Ω} {f : Ω → ℝ} (hc : ∀ i ∈ s, 0 ≤ c i)
+    (hS : ∀ i ∈ s, μ (S i) ≠ ∞) (hf : ∀ᵐ ω ∂μ, f ω ≤ ∑ i ∈ s, (S i).indicator (fun _ ↦ c i) ω) :
+    ∫ ω, f ω ∂μ ≤ ∑ i ∈ s, c i * μ.real (S i) := by
+  by_cases hfi : Integrable f μ
+  swap
+  · rw [integral_undef hfi]
+    exact Finset.sum_nonneg fun i hi ↦ mul_nonneg (hc i hi) measureReal_nonneg
+  -- Replace each `S i` by a measurable hull, which has the same measure.
+  have hint : ∀ i ∈ s, Integrable ((toMeasurable μ (S i)).indicator fun _ ↦ c i) μ := fun i hi ↦
+    (integrable_indicator_iff (measurableSet_toMeasurable _ _)).2
+      (integrableOn_const (by simpa using hS i hi))
+  calc ∫ ω, f ω ∂μ
+    _ ≤ ∫ ω, ∑ i ∈ s, (toMeasurable μ (S i)).indicator (fun _ ↦ c i) ω ∂μ := by
+        refine integral_mono_ae hfi (integrable_finsetSum _ hint) (hf.mono fun ω hω ↦ hω.trans ?_)
+        exact Finset.sum_le_sum fun i hi ↦
+          indicator_le_indicator_of_subset (subset_toMeasurable μ (S i)) (fun _ ↦ hc i hi) ω
+    _ = ∑ i ∈ s, c i * μ.real (S i) := by
+        rw [integral_finsetSum _ hint]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [integral_indicator_const _ (measurableSet_toMeasurable _ _), measureReal_def,
+          measure_toMeasurable, ← measureReal_def, smul_eq_mul, mul_comm]
 
 end TauCeti
