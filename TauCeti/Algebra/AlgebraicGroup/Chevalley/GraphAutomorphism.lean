@@ -25,7 +25,8 @@ particular the `r`-th power of the graph–Frobenius map `γ_σ ∘ Frob_{p ^ k}
 (`chevalleyGraphAut_comp_frobenius_pow`). The graph–field maps, and in particular the
 graph–Frobenius maps, are natural in the value ring (`map_chevalleyGraphAut_comp_map`,
 `map_comp_chevalleyGraphAut_comp_frobenius`), so they carry fixed points to fixed points
-(`map_fixedSubgroup_chevalleyGraphAut_comp_map_le`).
+(`map_fixedSubgroup_chevalleyGraphAut_comp_map_le`), and along an injective map of value rings onto
+the fixed points in its image (`map_fixedSubgroup_chevalleyGraphAut_comp_map_of_injective`).
 
 `chevalleyGraphAut` uses the independently constructed full-weight lattice symmetry
 `scToralDiagramAutPoints`. The proved equality
@@ -419,6 +420,26 @@ theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_le (hσ : σ ∈ t.diagramS
         (((t.scChevalleyDatum ht).pointsPresentation B).map
           ((t.scChevalleyDatum ht).pointsPresentation B) ψ)) :=
   map_fixedSubgroup_le _ (MonoidHom.ext (t.map_chevalleyGraphAut_comp_map ht hσ h))
+
+/-- An injective homomorphism `f` of value rings that intertwines the endomorphisms `φ` and `ψ`
+identifies the points fixed by `γ_σ ∘ G(φ)` with the points in the image of `f` fixed by
+`γ_σ ∘ G(ψ)`. -/
+theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_of_injective (hσ : σ ∈ t.diagramSymmetry)
+    {A : Type v} {B : Type v'} [CommRing A] [CommRing B] {f : A →+* B} {φ : A →+* A} {ψ : B →+* B}
+    (h : ∀ x, ψ (f x) = f (φ x)) (hf : Function.Injective f) :
+    (fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ))).map
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) f) =
+      (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) f).range ⊓
+        fixedSubgroup ((t.chevalleyGraphAut ht hσ B).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation B).map
+            ((t.scChevalleyDatum ht).pointsPresentation B) ψ)) :=
+  MonoidHom.map_fixedSubgroup_of_injective _
+    (MonoidHom.ext (t.map_chevalleyGraphAut_comp_map ht hσ h))
+    (GeneralLinear.IntegralPointsPresentation.map_injective _ _ hf)
 
 /-- **An iterate of a graph–field map is a field map.** If `σ ^ n = 1`, the `n`-th iterate of
 `γ_σ ∘ G(φ)`, for an endomorphism `φ` of the value ring, is `G(φ ^ n)`, because the two factors

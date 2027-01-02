@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.FixedPoints
 
 /-!
 # Matrix points of a Chevalley group as points of its base change
@@ -30,6 +31,9 @@ values of the base changes of the root subgroups `𝔾ₐ → G_D`.
   are values of the base changes of the root subgroups.
 * `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsMulEquiv_mem_quotientPointsSubgroup_iff`: the
   points of the base change of a closed subgroup scheme of `G_D`.
+* `TauCeti.DynkinType.ChevalleyDatum.mem_range_map_iff_forall_baseChangePointsMulEquiv`: a matrix
+  point comes from a subring exactly when the coordinate functions of `G_D` take values in the
+  subring at the corresponding point.
 -/
 
 public section
@@ -128,5 +132,18 @@ theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_iff
         CommHopfAlgCat.quotientPointsSubgroup D.coordinateHopfAlgebra J (CommAlgCat.of ℤ B) := by
   rw [baseChangePointsMulEquiv, MulEquiv.trans_apply]
   exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem J _).symm
+
+variable (K) in
+/-- **Integral points.** Let `f : A → B` be an injective ring homomorphism to a `K`-algebra. A
+matrix point over `B` comes from a point over `A` exactly when the coordinate functions of the
+integral group scheme `G_D` take values in the image of `f` at the corresponding point of the base
+change of `G_D` to `K`. -/
+theorem mem_range_map_iff_forall_baseChangePointsMulEquiv {A : Type*} [CommRing A] {f : A →+* B}
+    (hf : Function.Injective f) {g : D.points B} :
+    g ∈ ((D.pointsPresentation A).map (D.pointsPresentation B) f).range ↔
+      ∀ h : D.coordinateHopfAlgebra,
+        (D.baseChangePointsMulEquiv K B g).ofConv (1 ⊗ₜ h) ∈ f.range := by
+  rw [GeneralLinear.IntegralPointsPresentation.mem_range_map_iff_forall_mulEquiv_symm _ _ hf]
+  exact forall_congr' fun h ↦ by rw [baseChangePointsMulEquiv_apply_tmul, one_smul]
 
 end TauCeti.DynkinType.ChevalleyDatum

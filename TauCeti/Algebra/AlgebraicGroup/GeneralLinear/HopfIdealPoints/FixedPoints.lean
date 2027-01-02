@@ -30,6 +30,8 @@ All in the namespace `TauCeti.GeneralLinear.IntegralPointsPresentation`.
 
 * `mem_range_map_iff`: along an injective map of value rings, a presented point comes from the
   smaller ring exactly when its matrix does.
+* `mem_range_map_iff_forall_mulEquiv_symm`: this is so exactly when the coordinate functions take
+  values in the smaller ring at the point.
 * `mem_fixedSubgroup_map_iff`: a point is fixed by a coefficient endomorphism exactly when its
   entries are.
 * `fixedSubgroup_map_le_range_map`: every point fixed by a coefficient endomorphism comes from a
@@ -66,6 +68,20 @@ theorem mem_range_map_iff {f : B →+* A} (hinj : Function.Injective f) {x : P.v
   · obtain ⟨g, hg⟩ := hx
     exact ⟨⟨g, (Q.map_mem_iff_of_injective P hinj).mp (hg ▸ x.property)⟩,
       Subtype.ext ((Q.coe_map P f _).trans hg)⟩
+
+/-- **Integrality of a presented point, on coordinate functions.** Along an injective homomorphism
+`f : B →+* A`, a presented point over `A` is the image of a presented point over `B` exactly when
+all coordinate functions take values in the range of `f` at the point. -/
+theorem mem_range_map_iff_forall_mulEquiv_symm {f : B →+* A} (hinj : Function.Injective f)
+    {x : P.val} :
+    x ∈ (Q.map P f).range ↔
+      ∀ h, ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm x).ofConv h ∈ f.range := by
+  have hf : f.toIntAlgHom.toRingHom = f := RingHom.ext f.toIntAlgHom_apply
+  have h := Q.range_map P f.toIntAlgHom
+  rw [hf] at h
+  rw [h, Subgroup.mem_map_equiv, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    AlgHom.mem_mrange_mapValue_iff (φ := f.toIntAlgHom) hinj]
+  simp only [AlgHom.mem_range, RingHom.mem_range, RingHom.toIntAlgHom_apply]
 
 /-- A presented point is fixed by the endomorphism induced by a ring endomorphism `τ` of the
 value ring exactly when each of its matrix entries is fixed by `τ`. -/

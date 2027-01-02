@@ -308,4 +308,22 @@ theorem fixedSubgroupCongr_symm (ψ : G ≃* G')
       fixedSubgroupCongr ψ.symm (ψ.symm_comp_eq_comp_symm_iff.2 hψ) :=
   Subgroup.congrOfMapEq_symm _ _
 
+/-- Let `ψ : G ≃* G'` intertwine `F` and `F'`, and let `Φ` identify a group `P` with the fixed
+points of `F'`. If `Φ` carries the subgroup `U` of `P` onto the fixed points in `V`, then the
+induced identification of `P` with the fixed points of `F` carries `U` onto the fixed points in the
+preimage of `V`. -/
+theorem map_trans_fixedSubgroupCongr_symm_eq {P : Type*} [Group P] (ψ : G ≃* G')
+    (hψ : (ψ : G →* G').comp F = F'.comp (ψ : G →* G')) (Φ : P ≃* fixedSubgroup F')
+    {U : Subgroup P} {V : Subgroup G'}
+    (hU : U.map ((fixedSubgroup F').subtype.comp Φ.toMonoidHom) = fixedSubgroup F' ⊓ V) :
+    U.map ((fixedSubgroup F).subtype.comp (Φ.trans (fixedSubgroupCongr ψ hψ).symm).toMonoidHom) =
+      fixedSubgroup F ⊓ V.comap (ψ : G →* G') := by
+  refine Subgroup.map_injective (f := (ψ : G →* G')) ψ.injective ?_
+  have h : (ψ : G →* G').comp ((fixedSubgroup F).subtype.comp
+      (Φ.trans (fixedSubgroupCongr ψ hψ).symm).toMonoidHom) =
+        (fixedSubgroup F').subtype.comp Φ.toMonoidHom := MonoidHom.ext fun x ↦
+    (congrArg ψ (coe_fixedSubgroupCongr_symm_apply ψ hψ (Φ x))).trans (ψ.apply_symm_apply _)
+  rw [Subgroup.map_map, h, hU, Subgroup.map_inf _ _ _ ψ.injective, map_fixedSubgroup_eq ψ hψ,
+    Subgroup.map_comap_eq_self_of_surjective ψ.surjective]
+
 end TauCeti
