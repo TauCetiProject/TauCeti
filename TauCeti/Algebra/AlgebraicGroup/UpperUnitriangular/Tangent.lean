@@ -35,6 +35,10 @@ parts of its equations.
 * `TauCeti.UpperUnitriangular.tangentMatrix_derivationComp_coordinateMap`: the differential of
   the inclusion `Uₙ → GLₙ` sends a tangent vector to the strictly upper-triangular matrix of its
   coordinates.
+* `TauCeti.UpperUnitriangular.leftInvariantDerivation_X`: the left-invariant vector field of a
+  tangent vector is right multiplication of the generic matrix by the matrix of its coordinates.
+* `TauCeti.UpperUnitriangular.instModuleProjectiveCotangentSpaceCoordinateHopfAlgebra`: the
+  cotangent space of `U_m` at the identity is projective.
 
 ## References
 
@@ -45,7 +49,7 @@ public section
 
 namespace TauCeti.UpperUnitriangular
 
-open TrivSqZeroExt WithConv
+open _root_.TrivSqZeroExt WithConv
 
 universe u v w
 
@@ -157,6 +161,44 @@ theorem tangentCoordinates_tangentCoordinatesEquiv_symm (x : Index m → A) :
     tangentCoordinates R m ((tangentCoordinatesEquiv R m).symm x) = x := by
   rw [← tangentCoordinatesEquiv_apply, LinearEquiv.apply_symm_apply]
 
+variable {R m} in
+/-- The value of a tangent vector to `U_m` on an entry of the generic matrix is its coordinate
+above the diagonal, and zero elsewhere. -/
+theorem algEquivSelf_apply_genericMatrix
+    (d : Derivation R (coordinateHopfAlgebra R m)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R m) A)) (i j : m) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (coordinateHopfAlgebra R m) A
+        (d (coordinateHopfAlgebraAlgEquiv R m (genericMatrix R m i j))) =
+      if h : i < j then tangentCoordinates R m d ⟨(i, j), h⟩ else 0 := by
+  split_ifs with h
+  · rw [genericMatrix_apply_of_lt R m h, tangentCoordinates_apply]
+  · rcases (not_lt.mp h).eq_or_lt with rfl | hji
+    · rw [genericMatrix_apply_diag, map_one, Derivation.map_one_eq_zero, map_zero]
+    · rw [genericMatrix_apply_eq_zero_of_gt R m hji, map_zero, map_zero, map_zero]
+
+variable {R m} in
+/-- **The left-invariant vector field of a tangent vector to `U_m` is right multiplication by its
+matrix** on the generic matrix `x`: `D x_ij = ∑_{k < j} x_ik d_kj`, where `d_kj` are the coordinates
+of the tangent vector. -/
+theorem leftInvariantDerivation_X
+    (d : Derivation R (coordinateHopfAlgebra R m)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R m) R)) (ij : Index m) :
+    Bialgebra.leftInvariantDerivation d
+        (coordinateHopfAlgebraAlgEquiv R m (MvPolynomial.X ij)) =
+      ∑ k, (if h : k < ij.val.2 then tangentCoordinates R m d ⟨(k, ij.val.2), h⟩ else 0) •
+        coordinateHopfAlgebraAlgEquiv R m (genericMatrix R m ij.val.1 k) := by
+  simp only [Bialgebra.leftInvariantDerivation_apply, coordinateHopfAlgebra_comul_X, map_sum,
+    LinearMap.tensorComponent_tmul, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    Derivation.coeFn_coe, algEquivSelf_apply_genericMatrix]
+
+/-- The cotangent space of `U_m` at the identity is projective, because its coordinate ring is a
+polynomial ring. -/
+instance instModuleProjectiveCotangentSpaceCoordinateHopfAlgebra :
+    Module.Projective R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R m)) :=
+  have : Algebra.FormallySmooth R (coordinateHopfAlgebra R m) :=
+    .of_equiv (coordinateHopfAlgebraAlgEquiv R m)
+  inferInstance
+
 /-- **The differential of the inclusion `Uₙ → GLₙ` sends a tangent vector to the strictly
 upper-triangular matrix of its coordinates.** -/
 theorem tangentMatrix_derivationComp_coordinateMap (n : ℕ)
@@ -164,13 +206,8 @@ theorem tangentMatrix_derivationComp_coordinateMap (n : ℕ)
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R (Fin n)) A)) (i j : Fin n) :
     GeneralLinear.tangentMatrix n (derivationComp (B := A) (coordinateMap R n).hom d) i j =
       if h : i < j then tangentCoordinates R (Fin n) d ⟨(i, j), h⟩ else 0 := by
-  rw [GeneralLinear.tangentMatrix_apply, algEquivSelf_derivationComp_apply]
-  rw [BialgHom.coe_toAlgHom, coordinateMap_genericMatrix_apply]
-  split_ifs with h
-  · rw [genericMatrix_apply_of_lt R (Fin n) h, tangentCoordinates_apply]
-  · rcases (not_lt.mp h).eq_or_lt with rfl | hji
-    · rw [genericMatrix_apply_diag, map_one, Derivation.map_one_eq_zero, map_zero]
-    · rw [genericMatrix_apply_eq_zero_of_gt R (Fin n) hji, map_zero, map_zero, map_zero]
+  rw [GeneralLinear.tangentMatrix_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
+    coordinateMap_genericMatrix_apply, algEquivSelf_apply_genericMatrix]
 
 variable {R} in
 /-- The differential of the inclusion `Uₙ → GLₙ` sends the tangent vector whose coordinates are

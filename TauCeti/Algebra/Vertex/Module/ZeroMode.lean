@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
 public import TauCeti.Algebra.Vertex.Module.Hom
+public import TauCeti.Algebra.Vertex.Module.Pullback
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Vertex.Module.Identities
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -18,7 +19,9 @@ For a vertex operator algebra `V` and a weak `V`-module `M`, the zero mode of a 
 state `u ∈ V_d` is `o(u) = u₍d - 1₎`, extended linearly along the grading. For every `n ∈ ℕ`,
 `Ω_n(M) = {w ∈ M | u₍d + n + p₎ w = 0 for all u ∈ V_d and p ∈ ℕ}` is stable under all zero
 modes and preserved by weak-module morphisms. The vacuum has zero mode equal to the identity,
-and the zero modes of `T u` and `L(0) u` sum to zero.
+and the zero modes of `T u` and `L(0) u` sum to zero. Pulling a module back along a morphism `f` of
+the underlying vertex algebras that preserves weights, but need not preserve the conformal vectors,
+replaces `o(u)` by `o(f u)` and can only enlarge each `Ω_n`.
 
 No grading, positivity or finiteness of `M` and no sign condition on the weights of `V` is used.
 The action of Zhu's algebra on `Ω₀(M)` is developed in `TauCeti.Algebra.Vertex.Zhu.ZeroMode`.
@@ -32,6 +35,9 @@ The action of Zhu's algebra on `Ω₀(M)` is developed in `TauCeti.Algebra.Verte
   vanishing for every integer mode index at least the weight plus the level.
 * `TauCeti.FormalVertexAxioms.WeakModule.zeroMode_apply_mem_omegaSpace`: stability under zero modes.
 * `TauCeti.FormalVertexAxioms.WeakModule.Hom.map_mem_omegaSpace`: preservation of every level space.
+* `TauCeti.FormalVertexAxioms.WeakModule.zeroMode_pullback` and
+  `TauCeti.FormalVertexAxioms.WeakModule.omegaSpace_le_omegaSpace_pullback`: change of vertex
+  operator algebra.
 
 ## References
 
@@ -156,5 +162,30 @@ theorem Hom.map_zeroMode_apply (f : Hom B C) (u : V) (x : M) :
 theorem Hom.map_mem_omegaSpace (f : Hom B C) {n : ℕ} {w : M} (hw : w ∈ B.omegaSpace n) :
     f w ∈ C.omegaSpace n := fun d u hu p ↦ by
   rw [← f.map_ncoeff_field_apply, hw d u hu p, map_zero]
+
+/-! ### Change of vertex operator algebra -/
+
+section Pullback
+
+variable {W : Type*} [AddCommGroup W] [Module K W] {A' : VertexOperatorAlgebraAxioms K W}
+  (E : A'.WeakModule M) (f : A.Hom A'.toFormalVertexAxioms)
+
+/-- Along a morphism `f` sending each weight space `V_d` into `W_d`, the zero modes of the
+pulled-back module are those of the images: `o(u) = o(f u)`. -/
+theorem zeroMode_pullback (hf : ∀ d u, u ∈ A.grading d → f u ∈ A'.grading d) (u : V) :
+    (E.pullback f).zeroMode u = E.zeroMode (f u) := by
+  have h : (E.pullback f).zeroMode = E.zeroMode ∘ₗ (f : V →ₗ[K] W) := by
+    refine Submodule.hom_ext_of_iSup_eq_top A.isInternal_grading.submodule_iSup_eq_top ?_
+    intro d v hv
+    simp [zeroMode_of_mem _ hv, E.zeroMode_of_mem (hf d v hv)]
+  exact LinearMap.congr_fun h u
+
+/-- Along a morphism `f` sending each weight space `V_d` into `W_d`, the level space `Ω_n` of a
+`W`-module lies in `Ω_n` of its pullback to `V`. -/
+theorem omegaSpace_le_omegaSpace_pullback (hf : ∀ d u, u ∈ A.grading d → f u ∈ A'.grading d)
+    (n : ℕ) : E.omegaSpace n ≤ (E.pullback f).omegaSpace n :=
+  fun w hw d u hu p ↦ by simpa using hw d (f u) (hf d u hu) p
+
+end Pullback
 
 end TauCeti.FormalVertexAxioms.WeakModule

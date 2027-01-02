@@ -103,6 +103,12 @@ theorem doubleCoset_subset_twistedCell (hJ : J ≤ J.map σ) :
   obtain ⟨c, hc, rfl⟩ := hJ hb
   exact mem_twistedCell_iff.mpr ⟨a, ha, c, hc, rfl⟩
 
+/-- If `σ(J) ≤ J`, then the twisted cell of `J` is contained in the double coset `J w J`. -/
+theorem twistedCell_subset_doubleCoset (hJ : J.map σ ≤ J) :
+    twistedCell σ J w ⊆ DoubleCoset.doubleCoset w J J := fun x hx ↦ by
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_twistedCell_iff.mp hx
+  exact DoubleCoset.mem_doubleCoset.mpr ⟨a, ha, σ b, hJ (mem_map_of_mem σ hb), rfl⟩
+
 variable (σ J w) in
 /-- The element `w` lies in its twisted cell. -/
 @[simp]

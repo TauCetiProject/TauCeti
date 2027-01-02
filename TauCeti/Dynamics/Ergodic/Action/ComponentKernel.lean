@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import TauCeti.Probability.Kernel.Invariant
-import TauCeti.MeasureTheory.Group.TranslationStabilizer
+import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!

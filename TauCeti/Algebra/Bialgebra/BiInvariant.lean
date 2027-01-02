@@ -29,6 +29,9 @@ invariant under the right translations, the left translations, and both translat
 * `AlgHom.convMul_apply_of_mem_rightInvariants`, `AlgHom.convMul_apply_of_mem_leftInvariants` and
   `AlgHom.convMul_convMul_apply_of_mem_biInvariants`: at points, `c (g * b) = c g`,
   `c (a * g) = c g` and `c (a * g * b) = c g` for `a` and `b` in the image of `K`.
+* `AlgHom.mem_rightInvariants_iff_convMul_includeLeft_includeRight` and
+  `AlgHom.mem_leftInvariants_iff_convMul_includeLeft_includeRight`: right and left invariance can be
+  checked at one pair of points, with values in `C ⊗[R] D` and in `D ⊗[R] C`.
 -/
 
 public section
@@ -134,6 +137,26 @@ theorem convMul_convMul_apply_of_mem_biInvariants (hc : c ∈ f.biInvariants) (a
   rw [biInvariants_eq_inf, Algebra.mem_inf] at hc
   exact (convMul_apply_of_mem_rightInvariants hc.1 (toConv (a.comp f) * toConv g).ofConv b).trans
     (convMul_apply_of_mem_leftInvariants hc.2 a g)
+
+/-- **Right invariance at the universal points.** An element `c` is right invariant along `f`
+exactly when it has the same value at `g * b` and at `g`, for the points `g = includeLeft` and
+`b = includeRight ∘ f` with values in `C ⊗[R] D`. -/
+theorem mem_rightInvariants_iff_convMul_includeLeft_includeRight {R C D : Type*} [CommSemiring R]
+    [CommSemiring C] [Bialgebra R C] [CommSemiring D] [Algebra R D] {f : C →ₐ[R] D} {c : C} :
+    c ∈ f.rightInvariants ↔ (toConv (Algebra.TensorProduct.includeLeft : C →ₐ[R] C ⊗[R] D) *
+      toConv (Algebra.TensorProduct.includeRight.comp f)).ofConv c = c ⊗ₜ[R] 1 := by
+  rw [convMul_toConv_comp_apply, Algebra.TensorProduct.lift_includeLeft_includeRight, id_apply,
+    ← mem_rightInvariants]
+
+/-- **Left invariance at the universal points.** An element `c` is left invariant along `f` exactly
+when it has the same value at `a * g` and at `g`, for the points `a = includeLeft ∘ f` and
+`g = includeRight` with values in `D ⊗[R] C`. -/
+theorem mem_leftInvariants_iff_convMul_includeLeft_includeRight {R C D : Type*} [CommSemiring R]
+    [CommSemiring C] [Bialgebra R C] [CommSemiring D] [Algebra R D] {f : C →ₐ[R] D} {c : C} :
+    c ∈ f.leftInvariants ↔ (toConv (Algebra.TensorProduct.includeLeft.comp f) *
+      toConv (Algebra.TensorProduct.includeRight : C →ₐ[R] D ⊗[R] C)).ofConv c = 1 ⊗ₜ[R] c := by
+  rw [toConv_comp_convMul_apply, Algebra.TensorProduct.lift_includeLeft_includeRight, id_apply,
+    ← mem_leftInvariants]
 
 end Points
 

@@ -66,6 +66,10 @@ provided each element of its image lifts through `red`. The resulting representa
 * `Representation.weightSpace_le_comap`: `ρ.weightSpace c` is `G`-stable.
 * `Representation.weightSpace_prod`, `Representation.mem_weightSpace_directSum`: the weight space
   of a product or a direct sum is computed componentwise.
+* `Representation.IntertwiningMap.apply_mem_weightSpace_iff`,
+  `Representation.IntertwiningMap.map_weightSpace`: an injective intertwining map preserves and
+  reflects weight vectors, so the image of a weight space consists of the weight vectors in the
+  range.
 * `Representation.Equiv.apply_mem_weightSpace_iff`: an equivalence of representations preserves
   and reflects weight vectors; `Representation.weightSpace_eq_bot_iff_of_equiv`: equivalent
   representations have nonzero weight vectors of the same weights.
@@ -179,16 +183,30 @@ theorem mem_weightSpace_directSum {ι : Type*} {W : ι → Type*} [∀ i, AddCom
     DirectSum.smul_apply]
   exact forall_comm
 
+/-- An injective intertwining map carries a vector on which `G` acts through `c` to a vector on
+which `G` acts through `c`, and only such vectors. -/
+theorem IntertwiningMap.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) {c : G →* k} {v : V} :
+    f v ∈ σ.weightSpace c ↔ v ∈ ρ.weightSpace c := by
+  simp only [mem_weightSpace]
+  exact forall_congr' fun g ↦ by rw [← f.isIntertwining, ← map_smul, hf.eq_iff]
+
+/-- The image under an injective intertwining map of the subspace on which `G` acts through `c`
+consists of the vectors in the range on which `G` acts through `c`. -/
+theorem IntertwiningMap.map_weightSpace {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) (c : G →* k) :
+    (ρ.weightSpace c).map f.toLinearMap = LinearMap.range f.toLinearMap ⊓ σ.weightSpace c := by
+  rw [← Submodule.map_comap_eq]
+  exact congrArg _ (Submodule.ext fun _ ↦ (f.apply_mem_weightSpace_iff hf).symm)
+
 /-- An equivalence of representations carries a vector on which `G` acts through `c` to a vector
 on which `G` acts through `c`, and only such vectors. -/
 theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k W]
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) {c : G →* k} {v : V} :
-    e v ∈ σ.weightSpace c ↔ v ∈ ρ.weightSpace c := by
-  simp only [mem_weightSpace]
-  refine forall_congr' fun g ↦ ?_
-  have h : σ g (e v) = e (ρ g v) :=
-    (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v).symm
-  rw [h, ← map_smul, (EquivLike.injective e).eq_iff]
+    e v ∈ σ.weightSpace c ↔ v ∈ ρ.weightSpace c :=
+  e.toIntertwiningMap.apply_mem_weightSpace_iff (EquivLike.injective e)
 
 /-- Equivalent representations have a nonzero vector on which `G` acts through `c` together. -/
 theorem weightSpace_eq_bot_iff_of_equiv {W : Type*} [AddCommMonoid W] [Module k W]

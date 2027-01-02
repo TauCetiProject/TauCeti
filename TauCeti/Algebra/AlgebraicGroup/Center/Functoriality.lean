@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Centers under dominant affine-group homomorphisms
@@ -26,6 +29,10 @@ Over any commutative ring, a composite `G → H → L` of homomorphisms with cen
 kernel as soon as the points of `G` with central image in `H` are central
 (`isCentral_kernelHopfIdeal_comp`). Here the coordinate algebras of `G` and `H` are assumed
 projective, so that their centers are represented.
+
+The center is a characteristic subgroup. In particular the center of a normal closed subgroup `N`
+of `G` is normal in `G` (`TauCeti.HopfIdeal.IsNormal.comapOfSurjective_centerDefiningIdeal`), again
+over any commutative ring, provided that the coordinate algebra of `N` is projective.
 
 The conjugation-defect argument follows the normal-image proof in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image`, using triviality of the action rather
@@ -143,3 +150,33 @@ theorem isCentral_kernelHopfIdeal_comp {R : Type u} [CommRing R]
   exact hg.trans (HopfIdeal.map_mono _ ((centerDefiningIdeal_le_iff _ _).mpr hf))
 
 end TauCeti.CommHopfAlgCat
+
+namespace TauCeti.HopfIdeal
+
+universe u v
+
+open TauCeti.CommHopfAlgCat
+
+/-- **The center of a normal subgroup is normal.** Let `N` be a normal closed subgroup of the affine
+group `G`, cut out by `I`, with projective coordinate algebra. Then the center of `N`, as a closed
+subgroup of `G`, is normal in `G`. -/
+theorem IsNormal.comapOfSurjective_centerDefiningIdeal {R : Type u} [CommRing R]
+    {H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H} (hI : I.IsNormal)
+    [Module.Projective R (quotient H I)] :
+    ((centerDefiningIdeal (quotient H I)).comapOfSurjective (mkQuotient H I).hom
+      (mkQuotient_surjective H I)).IsNormal := by
+  have hmem := (mkQuotient H I).hom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
+    (mkQuotient_surjective H I) (centerDefiningIdeal (quotient H I))
+  refine (isNormal_iff_quotientPointsSubgroup_normal H _).mpr fun A ↦ ⟨fun n hn g ↦ ?_⟩
+  -- A point of the center of `N` is a point `m` of `N`, and it is central there.
+  obtain ⟨m, rfl⟩ := (H.range_mapDomain_mkQuotient I).ge
+    (quotientPointsSubgroup_le_of_le H (le_comapOfSurjective_mkQuotient _) A hn)
+  have hm := (mem_centerPointsSubgroup_iff _ A m).mp ((hmem A m).mp hn)
+  -- So its conjugate by `g`, a point of `N`, is central in `N`.
+  have hconj : BialgHom.mapDomain (mkQuotient H I).hom (hI.conjPoints A g m) =
+      g * BialgHom.mapDomain (mkQuotient H I).hom m * g⁻¹ := by
+    rw [hom_mkQuotient, hI.mapDomain_conjPoints]
+  exact hconj ▸ (hmem A _).mpr
+    ((mem_centerPointsSubgroup_iff _ A _).mpr (hI.isCentralPoint_conjPoints g hm))
+
+end TauCeti.HopfIdeal

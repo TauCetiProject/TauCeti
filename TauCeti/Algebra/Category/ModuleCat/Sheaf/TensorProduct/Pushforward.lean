@@ -497,6 +497,7 @@ lemma pullback_comp_η :
   have h := Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv
     ((pullbackPushforwardAdjunction φ).comp (pullbackPushforwardAdjunction ψ))
     (pullbackPushforwardAdjunction _) (conjugateEquiv_pullbackComp_inv φ ψ)
+    NatTrans.IsMonoidal.unit
   rw [Functor.OplaxMonoidal.comp_η] at h
   exact h.symm
 
@@ -515,6 +516,7 @@ lemma pullback_comp_δ (M N : SheafOfModules.{u} (ringCatSheaf S)) :
   have h := Adjunction.app_tensor_comp_δ_of_conjugateEquiv
     ((pullbackPushforwardAdjunction φ).comp (pullbackPushforwardAdjunction ψ))
     (pullbackPushforwardAdjunction _) (conjugateEquiv_pullbackComp_inv φ ψ) M N
+    (NatTrans.IsMonoidal.tensor _ _)
   rw [Functor.OplaxMonoidal.comp_δ] at h
   simpa using ((Iso.comp_inv_eq ((pullbackComp φ ψ).app M ⊗ᵢ
     (pullbackComp φ ψ).app N)).mp h.symm)
