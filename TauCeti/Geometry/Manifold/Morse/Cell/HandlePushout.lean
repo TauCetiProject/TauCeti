@@ -93,7 +93,8 @@ equivalence relative to the lower sublevel.
 ## References
 
 * J. Milnor, *Morse Theory*, Annals of Mathematics Studies 51, Princeton University Press, 1963,
-  Theorem 3.2 and Remark 3.3.
+  Theorem 3.2, the remark on handles in its proof (p. 17), and Remark 3.3 (several critical points
+  on one level, for cells).
 * L. Nicolaescu, *An Invitation to Morse Theory*, 2nd ed., Universitext, Springer, 2011,
   Theorem 2.2.3 and Remark 2.2.5 (the handle attachment as a pushout of the attaching regions).
 -/
@@ -249,11 +250,12 @@ private theorem isPushout_of_handles [Finite ι] [T2Space M] (hfc : Continuous f
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
 
-/-- **Handle attachment in disjoint Morse charts, as a pushout** (Milnor, Remark 3.3). Let `f` be
-smooth, and let `ψ i` be charts of `M` with pairwise disjoint sources, each containing the closed
-ball of radius `√(2ε)` about `0` in its target, in which
-`f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²` with `k i ≤ n`. Suppose the band `f⁻¹[c - ε, c + ε]`
-is compact and its critical points lie in the chart sources. Write `M_a = {f ≤ a}`.
+/-- **Handle attachment in disjoint Morse charts, as a pushout** (Milnor, remark in the proof of
+Theorem 3.2, for one critical point). Let `0 < ε`, let `f` be smooth, and let `ψ i` be charts of `M`
+with pairwise disjoint sources, each containing the closed ball of radius `√(2ε)` about `0` in its
+target, in which `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²` with `k i ≤ n`. Suppose the band
+`f⁻¹[c - ε, c + ε]` is compact and its critical points lie in the chart sources. Write
+`M_a = {f ≤ a}`.
 
 Then `M_{c+ε}` is obtained from `M_{c-ε}` by attaching one handle `𝔻 (k i) × 𝔻 (n - k i)` for each
 chart: there are attaching maps `α i : ∂𝔻 (k i) × 𝔻 (n - k i) → M_{c-ε}`, maps
@@ -315,17 +317,17 @@ theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(�
     TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down, R, LinearIsometryEquiv.symm_symm,
     EuclideanSpace.sumComplEquivProd_symm_finCastLEEquiv]
 
-/-- **Milnor's handle attachment theorem, as a pushout** (Milnor, Remark 3.3). Let `f` be a Morse
-function on a Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for
-some `0 < δ`, and write `M_a = {f ≤ a}` and `λ p` for the Morse index of `f` at a critical point
-`p`. Then for some width `0 < ε ≤ δ`, the sublevel `M_{c+ε}` is obtained from `M_{c-ε}` by
-attaching one handle `𝔻 (λ p) × 𝔻 (m - λ p)` at each critical point `p` on the level `f⁻¹(c)`: there
-are attaching maps `α p : ∂𝔻 (λ p) × 𝔻 (m - λ p) → M_{c-ε}`, maps
-`χ p : 𝔻 (λ p) × 𝔻 (m - λ p) → M_{c+ε}` and `j : M_{c-ε} → M_{c+ε}` forming a pushout square in
-`TopCat`. The attaching maps are closed embeddings with pairwise disjoint images in the level
-`f⁻¹(c - ε)`, and the level `f⁻¹(c + ε)` consists of the images of the tops
-`𝔻 (λ p) × ∂𝔻 (m - λ p)` of the handles and of the points of `f⁻¹(c - ε)` off the attaching
-regions. Indices `0` and `m` are included. -/
+/-- **Milnor's handle attachment theorem, as a pushout** (Milnor, remark in the proof of Theorem
+3.2, for one critical point). Let `f` be a Morse function on a Hausdorff manifold of dimension `m`
+whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`, and write `M_a = {f ≤ a}` and `λ p` for
+the Morse index of `f` at a critical point `p`. Then for some width `0 < ε ≤ δ`, the sublevel
+`M_{c+ε}` is obtained from `M_{c-ε}` by attaching one handle `𝔻 (λ p) × 𝔻 (m - λ p)` at each
+critical point `p` on the level `f⁻¹(c)`: there are attaching maps
+`α p : ∂𝔻 (λ p) × 𝔻 (m - λ p) → M_{c-ε}`, maps `χ p : 𝔻 (λ p) × 𝔻 (m - λ p) → M_{c+ε}` and
+`j : M_{c-ε} → M_{c+ε}` forming a pushout square in `TopCat`. The attaching maps are closed
+embeddings with pairwise disjoint images in the level `f⁻¹(c - ε)`, and the level `f⁻¹(c + ε)`
+consists of the images of the tops `𝔻 (λ p) × ∂𝔻 (m - λ p)` of the handles and of the points of
+`f⁻¹(c - ε)` off the attaching regions. Indices `0` and `m` are included. -/
 theorem IsMorse.exists_isPushout_sublevel_handles (hf : IsMorse I f) {δ : ℝ} (hδ : 0 < δ)
     (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
     ∃ ε, 0 < ε ∧ ε ≤ δ ∧
@@ -354,15 +356,16 @@ theorem IsMorse.exists_isPushout_sublevel_handles (hf : IsMorse I f) {δ : ℝ} 
       (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband hcrit
   exact ⟨ε, hε, hεδ, α, χ, j, hP, hemb, hdisj, hlev, htop, hbot⟩
 
-/-- **Milnor's handle attachment theorem, as a homeomorphism with a pushout** (Milnor, Theorem 3.2
-and Remark 3.3; Nicolaescu, Theorem 2.2.3 and Remark 2.2.5). Let `f` be a Morse function on a
-Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`,
-and write `M_a = {f ≤ a}` and `λ p` for the Morse index of `f` at a critical point `p`. Then for
-some width `0 < ε ≤ δ` there is a closed embedding `φ` of the disjoint union, over the critical
-points `p` on the level `f⁻¹(c)`, of the attaching regions `∂𝔻 (λ p) × 𝔻 (m - λ p)` into
-`M_{c-ε}`, with image in the level `f⁻¹(c - ε)`, such that `M_{c+ε}` is homeomorphic to the
-pushout in `TopCat` of `φ` and of the inclusion `TauCeti.TopCat.attachingRegionIncl` of the
-attaching regions into the handles `𝔻 (λ p) × 𝔻 (m - λ p)`. Indices `0` and `m` are included. -/
+/-- **Milnor's handle attachment theorem, as a homeomorphism with a pushout** (Milnor, remark in the
+proof of Theorem 3.2, for one critical point; Nicolaescu, Theorem 2.2.3 and Remark 2.2.5). Let `f`
+be a Morse function on a Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is
+compact, for some `0 < δ`, and write `M_a = {f ≤ a}` and `λ p` for the Morse index of `f` at a
+critical point `p`. Then for some width `0 < ε ≤ δ` there is a closed embedding `φ` of the disjoint
+union, over the critical points `p` on the level `f⁻¹(c)`, of the attaching regions
+`∂𝔻 (λ p) × 𝔻 (m - λ p)` into `M_{c-ε}`, with image in the level `f⁻¹(c - ε)`, such that `M_{c+ε}`
+is homeomorphic to the pushout in `TopCat` of `φ` and of the inclusion
+`TauCeti.TopCat.attachingRegionIncl` of the attaching regions into the handles
+`𝔻 (λ p) × 𝔻 (m - λ p)`. Indices `0` and `m` are included. -/
 theorem IsMorse.exists_homeomorph_pushout_handles (hf : IsMorse I f) {δ : ℝ} (hδ : 0 < δ)
     (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
     ∃ ε, 0 < ε ∧ ε ≤ δ ∧
@@ -390,14 +393,14 @@ theorem IsMorse.exists_homeomorph_pushout_handles (hf : IsMorse I f) {δ : ℝ} 
     ContinuousMap.isClosedEmbedding_sigma hemb hdisj (locallyFinite_of_finite _),
     fun ⟨p, s⟩ ↦ hlev p s, ⟨TopCat.homeoOfIso hP'.isoPushout⟩⟩
 
-/-- **Milnor's handle attachment theorem at a level with one critical point** (Milnor, Theorem 3.2).
-If the only critical point of the Morse function `f` on the level `f⁻¹(c)` is `p`, of index `k` and
-coindex `l = m - k`, then the coproducts of `TauCeti.IsMorse.exists_isPushout_sublevel_handles`
-have the single summand `p`: for some width `0 < ε ≤ δ`, the sublevel `M_{c+ε}` is the pushout of
-`M_{c-ε}` and the one handle `𝔻 k × 𝔻 l` along a closed embedding
-`α : ∂𝔻 k × 𝔻 l → M_{c-ε}` into the level `f⁻¹(c - ε)`. The level `f⁻¹(c + ε)` consists of the
-image of the top `𝔻 k × ∂𝔻 l` of the handle and of the points of `f⁻¹(c - ε)` off the attaching
-region. -/
+/-- **Milnor's handle attachment theorem at a level with one critical point** (Milnor, remark in the
+proof of Theorem 3.2). If the only critical point of the Morse function `f` on the level `f⁻¹(c)` is
+`p`, of index `k` and coindex `l = m - k`, then the coproducts of
+`TauCeti.IsMorse.exists_isPushout_sublevel_handles` have the single summand `p`: for some width
+`0 < ε ≤ δ`, the sublevel `M_{c+ε}` is the pushout of `M_{c-ε}` and the one handle `𝔻 k × 𝔻 l` along
+a closed embedding `α : ∂𝔻 k × 𝔻 l → M_{c-ε}` into the level `f⁻¹(c - ε)`. The level `f⁻¹(c + ε)`
+consists of the image of the top `𝔻 k × ∂𝔻 l` of the handle and of the points of `f⁻¹(c - ε)` off
+the attaching region. -/
 theorem IsMorse.exists_isPushout_sublevel_handle (hf : IsMorse I f) {δ : ℝ} (hδ : 0 < δ)
     (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) {p : M}
     (hp : criticalPoints I f ∩ f ⁻¹' {c} = {p}) {k l : ℕ} (hk : manifoldMorseIndex I f p = k)
@@ -424,14 +427,14 @@ theorem IsMorse.exists_isPushout_sublevel_handle (hf : IsMorse I f) {δ : ℝ} (
     fun x hx ↦ hj x fun q ↦ Subsingleton.elim q default ▸ hx⟩
   all_goals rw [← Iso.inv_comp_eq]; simp
 
-/-- **Handles of index `0` add components** (Milnor, Theorem 3.2). Let `f` be a Morse function on
-a Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`,
-and suppose that every critical point of `f` on the level `f⁻¹(c)` has index `0`, as at a level of
-local minima. The handle `𝔻 0 × 𝔻 m` at such a point has the empty attaching region `∂𝔻 0 × 𝔻 m`,
-so the handle attachment of `TauCeti.IsMorse.exists_isPushout_sublevel_handles` glues nothing: for
-some width `0 < ε ≤ δ`, the sublevel `{f ≤ c + ε}` is homeomorphic to the disjoint union of
-`{f ≤ c - ε}` and one disc `𝔻 m` for each critical point on the level. Each disc is a new connected
-component of the sublevel. -/
+/-- **Handles of index `0` add components** (Milnor, remark in the proof of Theorem 3.2, for one
+critical point). Let `f` be a Morse function on a Hausdorff manifold of dimension `m` whose band
+`f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`, and suppose that every critical point of `f` on
+the level `f⁻¹(c)` has index `0`, as at a level of local minima. The handle `𝔻 0 × 𝔻 m` at such a
+point has the empty attaching region `∂𝔻 0 × 𝔻 m`, so the handle attachment of
+`TauCeti.IsMorse.exists_isPushout_sublevel_handles` glues nothing: for some width `0 < ε ≤ δ`, the
+sublevel `{f ≤ c + ε}` is homeomorphic to the disjoint union of `{f ≤ c - ε}` and one disc `𝔻 m` for
+each critical point on the level. Each disc is a new connected component of the sublevel. -/
 theorem IsMorse.exists_homeomorph_sublevel_sum_of_manifoldMorseIndex_eq_zero (hf : IsMorse I f)
     {δ : ℝ} (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
     (h0 : ∀ p ∈ criticalPoints I f ∩ f ⁻¹' {c}, manifoldMorseIndex I f p = 0) :
