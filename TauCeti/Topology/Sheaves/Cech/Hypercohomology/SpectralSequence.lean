@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Limits.Lattice
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Concentrated
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.FirstPage
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.QuasiIso
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Algebra.Category.ModuleCat.AB
 
@@ -45,8 +44,10 @@ cohomology `H^t(X; P^s)` for the internal degree `s = -q-1` and the Čech degree
 the colimit is the Čech hypercohomology of the graded piece of the filtration at `q`
 (`TauCeti.CategoryTheory.cechTotalSpectralSequenceFirstPageXIso`), which is `P^s` placed in degree
 `s`, and whose Čech hypercohomology is therefore the Čech cohomology of `P^s` shifted by `s`
-(`TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero`). Below the internal degree, the
-first page vanishes (`TauCeti.Topology.isZero_cechHypercohomologySpectralSequence_page_two_X`).
+(`TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero`). When the total
+degree is below the internal degree, all pages vanish, and for `P` bounded below the spectral
+sequence converges strongly to the Čech hypercohomology of `P`; both are proved in
+`TauCeti.Topology.Sheaves.Cech.Hypercohomology.Convergence`.
 Under the same exactness assumptions, the first differential from `(p, q + 1)` to `(p + 2, q)`
 is the connecting map of the long exact Čech hypercohomology sequence of the graded pieces
 `σ^{≥ -q-1} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q-1} P`
@@ -143,16 +144,6 @@ lemma cechHypercohomologySpectralSequenceFirstPageXIso_hom (t : ℕ) (ht : -(q +
           ht).hom ≫
         (cechCohomology (TopCat.of X) A t).map (cokernelPresheafStupidFiltrationEvalIso P q).hom :=
   (rfl)
-
-/-- The first page of the internal-degree spectral sequence of Čech hypercohomology vanishes at
-`(p, q)` when the total degree `p + q` is below the internal degree `-q-1`: there is no Čech
-cohomology in negative degrees. -/
-lemma isZero_cechHypercohomologySpectralSequence_page_two_X (h : p + q < -(q + 1)) :
-    IsZero (((cechHypercohomologySpectralSequence X A P).page 2).X (p, q)) :=
-  (isZero_cechHypercohomology_obj_of_lt PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) _
-    (-(q + 1)) (fun _ _ hi ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q _ hi.ne)
-    (p + q) h).of_iso (cechTotalSpectralSequenceFirstPageXIso (presheafStupidFiltration P)
-      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) p q (p + q) rfl)
 
 /-- Over a ring, the first page of the internal-degree spectral sequence is identified for every
 presheaf of complexes of modules: products and coproducts of modules are exact. -/

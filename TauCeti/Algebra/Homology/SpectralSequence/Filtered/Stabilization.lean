@@ -23,7 +23,8 @@ isomorphic to the limit object `E^{p+q}(⊥ ≤ q ≤ q + 1 ≤ ⊤)` as soon as
 ## Main results
 
 * `CochainComplex.spectralObjectHBotIso`: `H^m(⊥ ≤ a)` is the cohomology of the object at `a`
-  when the object at `⊥` is zero, for instance the piece at `a` of a filtration.
+  when the object at `⊥` is zero, for instance the piece at `a` of a filtration. It is natural in
+  `a` (`CochainComplex.spectralObject_H_map_comp_spectralObjectHBotIso_hom`).
 * `CochainComplex.isZero_spectralObject_H_bot`, `CochainComplex.isZero_spectralObject_H_top`: the
   vanishing of `H^m(⊥ ≤ a)` and `H^m(b ≤ ⊤)` for the spectral object of a filtration, from the
   vanishing of `H^m(F_a)` and `H^m(K / F_b)`;
@@ -71,6 +72,22 @@ lemma spectralObjectHBotIso_hom (a : EInt) (m : ℤ) :
       HomologicalComplex.homologyMap ((cokernelIsoOfEq (hF.eq_of_src _ _)).hom ≫
         cokernelZeroIsoTarget.hom) m :=
   (rfl)
+
+/-- Through `spectralObjectHBotIso`, the map `H^m(⊥ ≤ a) ⟶ H^m(⊥ ≤ b)` of the spectral object is
+the map in cohomology of `F.obj a ⟶ F.obj b`. -/
+@[reassoc]
+lemma spectralObject_H_map_comp_spectralObjectHBotIso_hom {a b : EInt} (f : a ⟶ b) (m : ℤ) :
+    ((spectralObject F).H m).map (twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ a)) f
+        (homOfLE bot_le) (Subsingleton.elim _ _)) ≫ (spectralObjectHBotIso F hF b m).hom =
+      (spectralObjectHBotIso F hF a m).hom ≫ HomologicalComplex.homologyMap (F.map f) m := by
+  have := mono_of_source_iso_zero (F.map (homOfLE (bot_le : (⊥ : EInt) ≤ a))) hF.isoZero
+  have := mono_of_source_iso_zero (F.map (homOfLE (bot_le : (⊥ : EInt) ≤ b))) hF.isoZero
+  rw [spectralObjectHBotIso_hom, spectralObjectHBotIso_hom, ← Category.assoc,
+    spectralObject_H_map_comp_spectralObjectHIsoCokernel_hom, Category.assoc, Category.assoc,
+    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+  congr 2
+  rw [← cancel_epi (cokernel.π _)]
+  simp
 
 end HBot
 

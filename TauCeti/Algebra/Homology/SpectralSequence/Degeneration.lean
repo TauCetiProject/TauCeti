@@ -57,7 +57,8 @@ For a homological spectral sequence, whose differentials on the page `r` go from
   `CategoryTheory.SpectralSequence.page_d_eq_zero_of_forall_isZero`: the differentials at a
   position whose neighbours vanish are zero on a later page, or on all later pages.
 * `CategoryTheory.SpectralSequence.stabilisesAt_of_forall_isZero`: an object whose neighbours
-  vanish stabilises from page `r`.
+  vanish stabilises from page `r`; `CategoryTheory.SpectralSequence.stabilisesAt_of_isZero`: so
+  does an object which itself vanishes on page `r`.
 * `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT`: an object whose neighbours
   vanish up to a given page survives unchanged up to that page, with
   `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_self` and
@@ -243,6 +244,13 @@ lemma stabilisesAt_of_forall_isZero {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
   (E.stabilisesAt_iff_forall_d_eq_zero pq r hr).mpr fun s hrs _pq' ↦
     ⟨E.page_d_eq_zero_of_forall_isZero hr h s hrs (Or.inl rfl),
      E.page_d_eq_zero_of_forall_isZero hr h s hrs (Or.inr rfl)⟩
+
+/-- **Stabilisation at a zero object.** A spectral sequence stabilises at a position from any page
+on which the object there vanishes. -/
+lemma stabilisesAt_of_isZero {r : ℤ} (hr : r₀ ≤ r) {pq : κ} (h : IsZero ((E.page r).X pq)) :
+    E.StabilisesAt pq r hr :=
+  (E.stabilisesAt_iff_forall_d_eq_zero pq r hr).mpr fun s hrs _pq' ↦
+    ⟨E.page_d_eq_zero_of_le hr (Or.inl h) s hrs, E.page_d_eq_zero_of_le hr (Or.inr h) s hrs⟩
 
 section Cohomological
 
