@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Filtration
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import Mathlib.RingTheory.AdicCompletion.RingHom
 import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 
@@ -43,8 +44,15 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_mono`, `congruenceSubgroup_top`,
   `congruenceSubgroup_bot`, `congruenceSubgroup_inf` and `congruenceSubgroup_iInf`: the level map
   `I ↦ G(R)_I` is monotone and preserves the top element, the bottom element and infima.
-* `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_pow_eq_bot`: over a noetherian local ring, the
-  congruence subgroups of the levels `I ^ n` for a proper ideal `I` intersect trivially.
+* `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_pow_eq_bot`: over an `I`-adically separated ring, for
+  instance a noetherian local ring with a proper ideal `I`, the congruence subgroups of the levels
+  `I ^ n` intersect trivially.
+* `TauCeti.HopfAlgebra.existsUnique_forall_mul_inv_mem_congruenceSubgroup`: over an `I`-adically
+  complete ring, a sequence of points whose successive quotients lie in the congruence subgroups of
+  the levels `I ^ N` has a unique limit.
+* `TauCeti.HopfAlgebra.exists_forall_prod_inv_mul_mem_congruenceSubgroup`: over an `I`-adically
+  complete ring, the infinite product `u_0 u_1 ⋯` exists if `u_n` lies in the congruence subgroup of
+  level `I ^ (n + 1)`.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_le_comap_mapDomain` and
   `congruenceSubgroup_le_comap_mapValue`: homomorphisms of groups and compatible maps of coefficient
   rings preserve congruence subgroups.
@@ -202,14 +210,76 @@ theorem congruenceSubgroup_iInf {ι : Sort*} (I : ι → Ideal R) :
   exact forall_comm
 
 variable (k H) in
-/-- **Krull intersection for congruence subgroups.** Over a noetherian local ring `R`, the
-congruence subgroups of the levels `I ^ n` of a proper ideal `I` intersect in the identity. For
-the valuation ring `O` of a nonarchimedean local field and its maximal ideal, this is
-`⋂ₙ 𝒢(O)ₙ = 1`. -/
-theorem iInf_congruenceSubgroup_pow_eq_bot [IsNoetherianRing R] [IsLocalRing R] {I : Ideal R}
-    (hI : I ≠ ⊤) : ⨅ n : ℕ, congruenceSubgroup k H (I ^ n) = ⊥ := by
-  rw [← congruenceSubgroup_iInf, Ideal.iInf_pow_eq_bot_of_isLocalRing I hI,
-    congruenceSubgroup_bot]
+/-- **Krull intersection for congruence subgroups.** If `R` is `I`-adically separated, then the
+congruence subgroups of the levels `I ^ n` intersect in the identity. This applies to a proper ideal
+`I` of a noetherian local ring, by `IsHausdorff.of_isLocalRing`. For the valuation ring `O` of a
+nonarchimedean local field and its maximal ideal, it is `⋂ₙ 𝒢(O)ₙ = 1`. -/
+theorem iInf_congruenceSubgroup_pow_eq_bot {I : Ideal R} [hI : IsHausdorff I R] :
+    ⨅ n : ℕ, congruenceSubgroup k H (I ^ n) = ⊥ := by
+  have h : ⨅ n : ℕ, I ^ n = ⊥ := by simpa using hI.iInf_pow_smul
+  rw [← congruenceSubgroup_iInf, h, congruenceSubgroup_bot]
+
+/-- **Convergence of sequences of points.** Let `R` be `I`-adically complete, and let `g 0, g 1, …`
+be points of `G(R)` such that `g (N + 1)` and `g N` differ by an element of the congruence subgroup
+of level `I ^ N`. Then exactly one point of `G(R)` differs from every `g N` by an element of the
+congruence subgroup of level `I ^ N`. For `g N` the partial products `u_N ⋯ u_1` with `u_(N + 1)` in
+the congruence subgroup of level `I ^ N`, this is the infinite product `⋯ u_2 u_1`. -/
+theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {I : Ideal R} [IsAdicComplete I R]
+    {g : ℕ → WithConv (H →ₐ[k] R)}
+    (hg : ∀ N, g (N + 1) * (g N)⁻¹ ∈ congruenceSubgroup k H (I ^ N)) :
+    ∃! p : WithConv (H →ₐ[k] R), ∀ N, p * (g N)⁻¹ ∈ congruenceSubgroup k H (I ^ N) := by
+  let F (N : ℕ) := AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k (I ^ N))
+  have hF {N : ℕ} {a b : WithConv (H →ₐ[k] R)} :
+      a * b⁻¹ ∈ congruenceSubgroup k H (I ^ N) ↔ F N a = F N b := by
+    rw [mem_congruenceSubgroup_iff_mapValue_eq_one, map_mul, map_inv, mul_inv_eq_one]
+  have hgF {M N : ℕ} (h : M ≤ N) : F M (g N) = F M (g M) := by
+    induction N, h using Nat.le_induction with
+    | base => rfl
+    | succ N hMN ih =>
+      exact (hF.1 (congruenceSubgroup_mono k H R (Ideal.pow_le_pow_right hMN) (hg N))).trans ih
+  have hcompat {M N : ℕ} (h : M ≤ N) :
+      (Ideal.Quotient.factorPow I h).comp ((F N (g N)).ofConv : H →+* R ⧸ I ^ N) =
+        ((F M (g M)).ofConv : H →+* R ⧸ I ^ M) := by
+    rw [← hgF h]
+    ext a
+    simp [F]
+  have hFa (N : ℕ) (p : WithConv (H →ₐ[k] R)) (a : H) :
+      (F N p).ofConv a = Ideal.Quotient.mk (I ^ N) (p.ofConv a) := by
+    simp [F]
+  let l : H →+* R :=
+    IsAdicComplete.liftRingHom I (fun N ↦ ((F N (g N)).ofConv : H →+* R ⧸ I ^ N)) hcompat
+  have hl (N : ℕ) (a : H) : Ideal.Quotient.mk (I ^ N) (l a) = (F N (g N)).ofConv a :=
+    IsAdicComplete.mk_liftRingHom I _ hcompat N a
+  -- `l` is a homomorphism of `k`-algebras, because it is one modulo every power of `I`
+  have hlk (c : k) : l (algebraMap k H c) = algebraMap k R c :=
+    congrFun (IsHausdorff.funext' I (f := fun c ↦ l (algebraMap k H c)) fun N c ↦ by
+      rw [hl, AlgHom.commutes, Ideal.Quotient.mk_algebraMap]) c
+  let p₀ : H →ₐ[k] R := { l with commutes' := hlk }
+  -- the underlying ring homomorphism of `p₀` is `l` by definition
+  have hp₀ (a : H) : p₀ a = l a := rfl
+  simp only [hF]
+  refine ⟨toConv p₀, fun N ↦ ?_, fun p hp ↦ ?_⟩
+  · refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
+    rw [hFa, ofConv_toConv, hp₀, hl]
+  · refine ofConv_injective (DFunLike.coe_injective (IsHausdorff.funext' I fun N a ↦ ?_))
+    rw [ofConv_toConv, ← hFa, hp N, hp₀, hl]
+
+/-- **Convergence of infinite products of points.** Let `R` be `I`-adically complete, and let `u n`
+be a point of the congruence subgroup of `G(R)` of level `I ^ (n + 1)`, for every `n`. Then there is
+a point of `G(R)` which agrees with every partial product `u 0 * ⋯ * u (n - 1)` up to right
+multiplication by an element of the congruence subgroup of level `I ^ (n + 1)`. -/
+theorem exists_forall_prod_inv_mul_mem_congruenceSubgroup {I : Ideal R} [IsAdicComplete I R]
+    {u : ℕ → WithConv (H →ₐ[k] R)} (hu : ∀ n, u n ∈ congruenceSubgroup k H (I ^ (n + 1))) :
+    ∃ x, ∀ n, ((List.range n).map u).prod⁻¹ * x ∈ congruenceSubgroup k H (I ^ (n + 1)) := by
+  have hP (n : ℕ) : ((List.range (n + 1)).map u).prod * ((List.range n).map u).prod⁻¹ ∈
+      congruenceSubgroup k H (I ^ (n + 1)) := by
+    rw [List.prod_range_succ]
+    exact (congruenceSubgroup_normal _).conj_mem _ (hu n) _
+  obtain ⟨x, hx, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
+    (g := fun n ↦ ((List.range n).map u).prod) fun n ↦
+      congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right n.le_succ) (hP n)
+  exact ⟨x, fun n ↦ (congruenceSubgroup_normal _).mem_comm
+    (by simpa [mul_assoc] using mul_mem (hx (n + 1)) (hP n))⟩
 
 /-- A homomorphism of affine groups preserves congruence subgroups: pre-composition with a
 bialgebra map `φ : H₁ →ₐc[k] H₂` carries the congruence subgroup of `H₂` of level `I` into that

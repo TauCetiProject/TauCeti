@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.WeightedDiagram
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.Basic
-import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Jet
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Congruence
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
@@ -213,9 +212,10 @@ theorem exists_mem_congruenceSubgroup_map_pointGauge_eq [Algebra ℚ R] {Q : Typ
   obtain ⟨p, hp⟩ : ∃ p : ∀ n, {p // P n p}, ∀ n, p (n + 1) = F n (p n) :=
     ⟨fun n ↦ Nat.rec ⟨1, h0⟩ F n, fun _ ↦ rfl⟩
   obtain ⟨g, hg, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
-    (g := fun n ↦ (p n : WithConv (H →ₐ[k] R⟦X⟧))) fun n ↦ by
-      rw [hp]
+    (I := Ideal.span {(X : R⟦X⟧)}) (g := fun n ↦ (p n : WithConv (H →ₐ[k] R⟦X⟧))) fun n ↦ by
+      rw [hp, Ideal.span_singleton_pow]
       exact hF n (p n)
+  simp only [Ideal.span_singleton_pow] at hg
   refine ⟨g, ?_, map_pointGauge_eq_of_forall_mul_inv_mem φ ⟨u, hX⟩ hg fun n ↦ (p n).property.2⟩
   have h1 := mul_mem (hg 1) (by simpa using (p 1).property.1)
   rwa [inv_mul_cancel_right, pow_one] at h1

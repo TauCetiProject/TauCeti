@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
@@ -55,9 +55,9 @@ injective (`RingHom.injective_of_surjective_of_isNoetherianRing`), so `T_K = T'`
   ring is maximal on a geometric fiber if its points there are a maximal commutative subgroup.
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le`: a closed subgroup which becomes
   a maximal torus over an extension field also does so inside every closed subgroup containing it.
-* `TauCeti.HopfIdeal.IsMaximalTorus.mapBaseChangeHopfIdeal`: maximal tori are transported along
-  isomorphisms of extension fields, in particular along automorphisms. See also
-  `TauCeti.HopfIdeal.isMaximalTorus_mapBaseChangeHopfIdeal_iff`.
+* `TauCeti.HopfIdeal.IsMaximalTorus.mapScalarsHopfIdeal_algEquiv`: maximal tori are transported
+  along isomorphisms of extension fields, in particular along automorphisms. See also
+  `TauCeti.HopfIdeal.isMaximalTorus_mapScalarsHopfIdeal_algEquiv_iff`.
 
 ## References
 
@@ -239,33 +239,35 @@ theorem isMaximalTorus_baseChangeHopfIdeal_map_of_le {R K : Type u} [CommRing R]
 /-- **Transport of maximal tori along an isomorphism of extension fields.** Let `e : K ≃ₐ[R] L` be
 an `R`-algebra isomorphism of fields, for instance an automorphism of an algebraic closure of a
 field `R`. The transport along `e` of a maximal torus of `G_K` is a maximal torus of `G_L`. -/
-theorem IsMaximalTorus.mapBaseChangeHopfIdeal {R K L : Type u} [CommRing R] [Field K] [Field L]
-    [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : _root_.CommHopfAlgCat.{u} R}
+theorem IsMaximalTorus.mapScalarsHopfIdeal_algEquiv {R K L : Type u} [CommRing R] [Field K]
+    [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : _root_.CommHopfAlgCat.{u} R}
     [Algebra.FiniteType R H] {I : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)}
     (hI : IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H) I) :
     IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
-      (CommHopfAlgCat.mapBaseChangeHopfIdeal e I) := by
+      (CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[R] L) I) := by
   let G : FiniteTypeCommHopfAlgCat.{u, u} R := FiniteTypeCommHopfAlgCat.of R H
   refine (isMaximalTorus_iff _ _ _).mpr
-    ⟨torusCommHopfAlgProperty.quotient_mapBaseChangeHopfIdeal (H := G) e hI.torus,
+    ⟨torusCommHopfAlgProperty.quotient_mapScalarsHopfIdeal (H := G) (e : K →ₐ[R] L) hI.torus,
       fun J hJ hJI ↦ ?_⟩
   -- A torus containing the transport of `I` comes from a torus containing `I`.
   have h := ((isMaximalTorus_iff _ _ _).mp hI).2 _
-    (torusCommHopfAlgProperty.quotient_mapBaseChangeHopfIdeal (H := G) e.symm hJ) (by
-      simpa using CommHopfAlgCat.mapBaseChangeHopfIdeal_mono e.symm hJI)
-  simpa using CommHopfAlgCat.mapBaseChangeHopfIdeal_mono e h
+    (torusCommHopfAlgProperty.quotient_mapScalarsHopfIdeal (H := G) (e.symm : L →ₐ[R] K) hJ) (by
+      simpa using CommHopfAlgCat.mapScalarsHopfIdeal_mono (e.symm : L →ₐ[R] K) hJI)
+  simpa using CommHopfAlgCat.mapScalarsHopfIdeal_mono (e : K →ₐ[R] L) h
 
 /-- Transport along an isomorphism of extension fields preserves and reflects maximal tori.
 
 This is not a `simp` lemma: `isMaximalTorus_iff` unfolds `IsMaximalTorus` on the left-hand
 side, so the statement is never in `simp`-normal form. -/
-theorem isMaximalTorus_mapBaseChangeHopfIdeal_iff {R K L : Type u} [CommRing R] [Field K] [Field L]
-    [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : _root_.CommHopfAlgCat.{u} R}
+theorem isMaximalTorus_mapScalarsHopfIdeal_algEquiv_iff {R K L : Type u} [CommRing R]
+    [Field K] [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L)
+    {H : _root_.CommHopfAlgCat.{u} R}
     [Algebra.FiniteType R H] {I : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)} :
     IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
-        (CommHopfAlgCat.mapBaseChangeHopfIdeal e I) ↔
+        (CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[R] L) I) ↔
       IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H) I :=
-  ⟨fun h ↦ by simpa using h.mapBaseChangeHopfIdeal e.symm, fun h ↦ h.mapBaseChangeHopfIdeal e⟩
+  ⟨fun h ↦ by simpa using h.mapScalarsHopfIdeal_algEquiv e.symm,
+    fun h ↦ h.mapScalarsHopfIdeal_algEquiv e⟩
 
 end HopfIdeal
 

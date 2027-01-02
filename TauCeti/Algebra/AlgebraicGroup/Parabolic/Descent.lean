@@ -114,11 +114,11 @@ theorem IsBorelOver.existsUnique_le_and_exists_conjugate_eq_baseChangeHopfIdeal
   obtain ⟨Q, ⟨hQB, g, rfl⟩, huniq⟩ := hB.existsUnique_le_baseChangeHopfIdeal hC hPC
   -- `σ(Q)` contains `σ(B_L) = B_L` and is conjugate to `P`, so it is equal to `Q`.
   have hσ : ∀ σ : L ≃ₐ[k] L,
-      CommHopfAlgCat.mapBaseChangeHopfIdeal σ (P.conjugate g) = P.conjugate g := by
+      CommHopfAlgCat.mapScalarsHopfIdeal (σ : L →ₐ[k] L) (P.conjugate g) = P.conjugate g := by
     intro σ
     refine huniq _ ⟨?_, ?_⟩
-    · simpa only [CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal] using
-        CommHopfAlgCat.mapBaseChangeHopfIdeal_mono σ hQB
+    · simpa only [CommHopfAlgCat.mapScalarsHopfIdeal_baseChangeHopfIdeal] using
+        CommHopfAlgCat.mapScalarsHopfIdeal_mono (σ : L →ₐ[k] L) hQB
     · exact mem_orbit_iff_exists_conjugate_eq.mp
         (hasGaloisStableConjugacyClass_iff_forall_mem_orbit.mp hP σ _
           (mem_orbit_iff_exists_conjugate_eq.mpr ⟨g, rfl⟩))

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 import Mathlib.FieldTheory.IsSepClosed
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
@@ -45,7 +46,7 @@ reductivity and of semisimplicity under field extension.
   of the member over the ground field.
 * `TauCeti.FiniteTypeCommHopfAlgCat.IsRadicalFamily.baseChangeHopfIdeal_eq_of_surjective`: a
   radical family commutes with surjective field maps.
-* `TauCeti.FiniteTypeCommHopfAlgCat.IsRadicalFamily.mapBaseChangeHopfIdeal_eq`: algebra
+* `TauCeti.FiniteTypeCommHopfAlgCat.IsRadicalFamily.mapScalarsHopfIdeal_algEquiv_eq`: algebra
   equivalences of extension fields preserve a radical family.
 * `TauCeti.FiniteTypeCommHopfAlgCat.IsRadicalFamily.baseChangeHopfIdeal_eq_of_isInvariant`: a
   radical family commutes with field extensions whose automorphism group has fixed field the
@@ -130,14 +131,14 @@ theorem baseChangeHopfIdeal_eq_of_surjective (hR : IsRadicalFamily R)
 
 /-- A `k`-algebra equivalence between extension fields transports the member of a radical family
 over the source field to the member over the target field. -/
-theorem mapBaseChangeHopfIdeal_eq (hR : IsRadicalFamily R) (e : K ≃ₐ[k] E)
+theorem mapScalarsHopfIdeal_algEquiv_eq (hR : IsRadicalFamily R) (e : K ≃ₐ[k] E)
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    CommHopfAlgCat.mapBaseChangeHopfIdeal e (R K (baseChange (K := K) H)) =
+    CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[k] E) (R K (baseChange (K := K) H)) =
       R E (baseChange (K := E) H) := by
-  let _ : Algebra K E := e.toRingHom.toAlgebra
-  have _ : IsScalarTower k K E :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e (fun _ ↦ rfl),
+  let _ : Algebra K E := (e : K →ₐ[k] E).toRingHom.toAlgebra
+  have _ : IsScalarTower k K E := .of_algHom (e : K →ₐ[k] E)
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso (e : K →ₐ[k] E)
+      (e : K →ₐ[k] E).algebraMap_toAlgebra_apply,
     hR.baseChangeHopfIdeal_eq_of_surjective _ e.surjective]
   exact hR.comapOfSurjective_eq (baseChangeTowerIso (E := K) k E H).symm
 
@@ -149,7 +150,7 @@ theorem baseChangeHopfIdeal_eq_of_isInvariant (hR : IsRadicalFamily R)
     CommHopfAlgCat.baseChangeHopfIdeal (K := K) (R k H) = R K (baseChange (K := K) H) :=
   (hR.exists_baseChangeHopfIdeal_eq_iff H).mp
     ((CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff (H := H.obj)
-      (R K (baseChange (K := K) H))).mpr fun σ ↦ hR.mapBaseChangeHopfIdeal_eq σ H).exists
+      (R K (baseChange (K := K) H))).mpr fun σ ↦ hR.mapScalarsHopfIdeal_algEquiv_eq σ H).exists
 
 /-- A radical family that commutes with a field extension `Ω / k` commutes with every intermediate
 extension `K / k`. -/

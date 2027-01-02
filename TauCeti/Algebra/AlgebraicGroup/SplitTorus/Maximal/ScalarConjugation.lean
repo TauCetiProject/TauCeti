@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Algebra.Hom
@@ -190,11 +190,12 @@ theorem scalarConj_reindex (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} 
 /-- **The closed subgroup of the conjugate torus** is the conjugate closed subgroup. -/
 @[simp]
 theorem definingIdeal_scalarConj :
-    (T.scalarConj σ).definingIdeal = CommHopfAlgCat.mapBaseChangeHopfIdeal σ T.definingIdeal := by
+    (T.scalarConj σ).definingIdeal =
+      CommHopfAlgCat.mapScalarsHopfIdeal (σ : L →ₐ[k] L) T.definingIdeal := by
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   rw [scalarConj_eq_comapOfIso_baseChange, definingIdeal_comapOfIso, definingIdeal_baseChange,
-    CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso σ
+    CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso (σ : L →ₐ[k] L)
       (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply]
   simp only [Iso.symm_hom]
 
@@ -240,7 +241,7 @@ variable {σ T} in
 closed subgroup**, if `L` has connected prime spectrum, for instance if `L` is a field. -/
 theorem exists_scalarConj_eq_reindex_iff [ConnectedSpace (PrimeSpectrum L)] :
     (∃ φ, T.scalarConj σ = T.reindex φ) ↔
-      CommHopfAlgCat.mapBaseChangeHopfIdeal σ T.definingIdeal = T.definingIdeal := by
+      CommHopfAlgCat.mapScalarsHopfIdeal (σ : L →ₐ[k] L) T.definingIdeal = T.definingIdeal := by
   rw [← definingIdeal_scalarConj, eq_comm, definingIdeal_eq_iff_exists_reindex_eq]
   simp only [eq_comm]
 
@@ -253,7 +254,7 @@ theorem exists_scalarConj_eq_reindex [ConnectedSpace (PrimeSpectrum L)] {I : Hop
     (hT : T.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := L) I) :
     ∃ φ, T.scalarConj σ = T.reindex φ :=
   exists_scalarConj_eq_reindex_iff.mpr <| by
-    rw [hT, CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal]
+    rw [hT, CommHopfAlgCat.mapScalarsHopfIdeal_baseChangeHopfIdeal]
 
 variable {σ T} in
 /-- If the conjugate of a torus by `σ` is its reparametrization by `φ`, then the restriction of

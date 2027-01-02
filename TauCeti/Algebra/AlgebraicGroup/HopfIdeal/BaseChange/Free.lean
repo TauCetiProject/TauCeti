@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.TensorProduct.Ideal
 
 /-!
 # Free base change and common-kernel Hopf ideals
@@ -33,6 +34,8 @@ free base change (in particular, with every field extension).
   a prescribed Hopf ideal, constructed by taking coefficients in a basis of the base algebra.
 * `Module.Basis.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal`: its adjunction with base
   change of Hopf ideals.
+* `Module.Basis.coefficientHopfIdeal_baseChangeHopfIdeal`: a Hopf ideal is the coefficient Hopf
+  ideal of its base change.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_commonKernelHopfIdeal`: when `K` is free over `k`,
   for instance a field extension, the two subgroups agree, so generation commutes with base change.
 * `TauCeti.CommHopfAlgCat.map_baseChangeHopfIdeal_commonKernelHopfIdeal_le` and
@@ -94,41 +97,6 @@ ideal of `H`, which gives the reverse of `baseChangeHopfIdeal_commonKernelHopfId
 
 variable {κ : Type*} [DecidableEq κ] (b : Module.Basis κ k K)
 
-/-- An element of `K ⊗[k] A` vanishes modulo an ideal `𝔞` exactly when all its coefficients in a
-basis of `K` lie in `𝔞`. -/
-private theorem map_mkₐ_eq_zero_iff {A : Type*} [CommRing A] [Algebra k A] (𝔞 : Ideal A)
-    (y : K ⊗[k] A) :
-    Algebra.TensorProduct.map (AlgHom.id K K) (Ideal.Quotient.mkₐ k 𝔞) y = 0 ↔
-      ∀ j, equivFinsuppOfBasisLeft b y j ∈ 𝔞 := by
-  simp [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
-    b.lTensor_eq_zero_iff_forall_equivFinsuppOfBasisLeft, Ideal.Quotient.eq_zero_iff_mem]
-
-variable (H) in
-/-- The comparison `(K ⊗[k] H) ⊗[K] (K ⊗[k] H) → K ⊗[k] (H ⊗[k] H)` of the two ways of
-base-changing the tensor square. -/
-private noncomputable def tensorSquareBaseChangeHom :
-    (K ⊗[k] H) ⊗[K] (K ⊗[k] H) →ₐ[K] K ⊗[k] (H ⊗[k] H) :=
-  Algebra.TensorProduct.lift
-    (Algebra.TensorProduct.map (AlgHom.id K K)
-      (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := H) (B := H)))
-    (Algebra.TensorProduct.map (AlgHom.id K K)
-      (Algebra.TensorProduct.includeRight (R := k) (A := H) (B := H)))
-    fun _ _ ↦ Commute.all _ _
-
-/-- The comparison map carries the comultiplication of `K ⊗[k] H` to the scalar extension of
-the comultiplication of `H`. -/
-private theorem tensorSquareBaseChangeHom_comul (y : K ⊗[k] H) :
-    tensorSquareBaseChangeHom H (Coalgebra.comul (R := K) y) =
-      Algebra.TensorProduct.map (AlgHom.id K K) (Bialgebra.comulAlgHom k H) y := by
-  induction y using TensorProduct.inductionOn with
-  | tmul s h =>
-    rw [TensorProduct.comul_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      Bialgebra.comulAlgHom_apply, CommSemiring.comul_apply]
-    induction Coalgebra.comul (R := k) h using TensorProduct.inductionOn with
-    | tmul h₁ h₂ => simp [tensorSquareBaseChangeHom]
-    | add w w' hw hw' => simp only [tmul_add, map_add, hw, hw']
-  | add y z hy hz => simp only [map_add, hy, hz]
-
 /-- Taking a coefficient commutes with the counit. -/
 private theorem counit_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
     Coalgebra.counit (R := k) (equivFinsuppOfBasisLeft b y j) =
@@ -167,35 +135,14 @@ private theorem comul_mem_of_mem_coefficientSet (I : HopfIdeal K (baseChange (K 
       Ideal.leftTensorIdeal (R := k) (B := H) (Ideal.span (coefficientSet b I)) ⊔
         Ideal.rightTensorIdeal (R := k) (A := H) (Ideal.span (coefficientSet b I)) := by
   obtain ⟨y, hy, j, rfl⟩ := hx
-  have hle : Ideal.leftTensorIdeal (R := K) (B := K ⊗[k] H) I.toIdeal ⊔
-        Ideal.rightTensorIdeal (R := K) (A := K ⊗[k] H) I.toIdeal ≤
-      Ideal.comap (RingHomClass.toRingHom (tensorSquareBaseChangeHom H)) (RingHom.ker
-        (RingHomClass.toRingHom <| Algebra.TensorProduct.map (AlgHom.id K K) (Ideal.Quotient.mkₐ k
-          (Ideal.leftTensorIdeal (R := k) (B := H) (Ideal.span (coefficientSet b I)) ⊔
-            Ideal.rightTensorIdeal (R := k) (A := H)
-              (Ideal.span (coefficientSet b I)))))) := by
-    refine sup_le ((Ideal.leftTensorIdeal_le_iff _ _).2 fun a ha ↦ ?_)
-      ((Ideal.rightTensorIdeal_le_iff _ _).2 fun a ha ↦ ?_) <;>
-      rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
-        map_mkₐ_eq_zero_iff b] <;> intro i
-    · rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Algebra.TensorProduct.includeLeft_apply,
-        tensorSquareBaseChangeHom, Algebra.TensorProduct.lift_tmul, map_one, mul_one,
-        AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
-        Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, AlgHom.toLinearMap_apply]
-      exact Ideal.mem_sup_left (Ideal.includeLeft_mem_leftTensorIdeal k H
-        (Ideal.subset_span (s := coefficientSet b I) ⟨a, HopfIdeal.mem_toIdeal.mp ha, i, rfl⟩))
-    · rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Algebra.TensorProduct.includeRight_apply,
-        tensorSquareBaseChangeHom, Algebra.TensorProduct.lift_tmul, map_one, one_mul,
-        AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
-        Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, AlgHom.toLinearMap_apply]
-      exact Ideal.mem_sup_right (Ideal.includeRight_mem_rightTensorIdeal k H
-        (Ideal.subset_span (s := coefficientSet b I) ⟨a, HopfIdeal.mem_toIdeal.mp ha, i, rfl⟩))
-  have hcomul := hle (I.comul_mem hy)
-  rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
-        map_mkₐ_eq_zero_iff b] at hcomul
-  simpa only [tensorSquareBaseChangeHom_comul, AlgHom.coe_tensorProduct_map_id,
-    LinearMap.baseChange_eq_lTensor, Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply,
-    AlgHom.toLinearMap_apply, Bialgebra.comulAlgHom_apply] using hcomul j
+  have hle : I.toIdeal ≤ (Ideal.span (coefficientSet b I)).map
+      (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) := fun z hz ↦
+    (b.mem_map_includeRight_iff _ z).mpr fun i ↦
+      Ideal.subset_span ⟨z, HopfIdeal.mem_toIdeal.mp hz, i, rfl⟩
+  have hcomul := (b.mem_map_includeRight_iff _ _).mp (map_comul_mem_map_includeRight hle hy) j
+  simpa only [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
+    Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, AlgHom.toLinearMap_apply,
+    Bialgebra.comulAlgHom_apply] using hcomul
 
 /-- The smallest Hopf ideal over the original base whose scalar extension contains `I`.
 It is generated by the coefficients of elements of `I` in the basis `b`. -/
@@ -245,6 +192,15 @@ theorem _root_.Module.Basis.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal
     exact (b.mem_baseChangeHopfIdeal_iff J z).mpr (h z hz)
   · intro h z hz
     exact (b.mem_baseChangeHopfIdeal_iff J z).mp (h hz)
+
+/-- A Hopf ideal is the coefficient Hopf ideal of its base change. So if a Hopf ideal of `K ⊗[k] H`
+descends to `H`, then it descends to its coefficient Hopf ideal in any basis of `K`. -/
+@[simp]
+theorem _root_.Module.Basis.coefficientHopfIdeal_baseChangeHopfIdeal [Module.FaithfullyFlat k K]
+    (J : HopfIdeal k H) : b.coefficientHopfIdeal (baseChangeHopfIdeal (K := K) J) = J :=
+  le_antisymm ((b.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal _ _).mpr le_rfl)
+    ((baseChangeHopfIdeal_le_iff_of_faithfullyFlat _ _).mp
+      ((b.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal _ _).mp le_rfl))
 
 variable {ι : Type y} {N : ι → _root_.CommHopfAlgCat.{v} k}
 
