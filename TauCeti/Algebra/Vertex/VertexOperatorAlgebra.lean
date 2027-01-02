@@ -133,6 +133,21 @@ theorem grading_eq_eigenspace_L_zero (d : ℤ) :
     (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (A.L_zero_apply hv))
     A.isInternal_grading.submodule_iSup_eq_top Int.cast_injective d).symm
 
+/-- The `j`-th power of `L(1)` lowers the native grading by `j`. -/
+theorem L_one_pow_isHomogeneous (j : ℕ) :
+    (A.L 1 ^ j).IsHomogeneous A.grading A.grading (-(j : ℤ)) := by
+  rw [A.L_def]
+  norm_num only [Int.reduceAdd]
+  simpa [nsmul_eq_mul] using
+    ((A.hasWeight_field A.conformalVector_mem_grading_two).isHomogeneous 2).pow j
+
+/-- If `N` is a grading lower bound, all iterates with `j > d - N` vanish on a state of weight
+`d`. This is a uniform sufficient bound, not necessarily the first vanishing iterate. -/
+theorem L_one_pow_eq_zero_of_lower_bound {N d : ℤ}
+    (hN : ∀ e : ℤ, e < N → A.grading e = ⊥) {v : V} (hv : v ∈ A.grading d)
+    (j : ℕ) (hj : d - N < (j : ℤ)) : (A.L 1 ^ j) v = 0 :=
+  (A.L_one_pow_isHomogeneous j).apply_eq_zero_of_eq_bot (hN _ (by omega)) hv
+
 /-- A linear map sends every state into a submodule `p` once it sends every homogeneous state
 into `p`. -/
 theorem apply_mem_of_forall_mem_grading {W : Type*} [AddCommMonoid W] [Module K W]
