@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OrderedProduct
+import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OpenCell.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Commutator
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.MvPolynomial
+import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.LinearAlgebra.RootSystem.Finite.LinearIndependent
 
 /-!
@@ -88,10 +90,15 @@ theorem commutatorElement_rootPoints_eq_of_X {m n : Fin N → ℕ} {c : Fin N �
     Matrix.cons_val_zero, Matrix.cons_val_one, Function.comp_def, map_smul, map_mul, map_pow]
     using this
 
-/-- **The constants of the terms `x_k(a b)` are structure constants of the Lie algebra.** If the
-commutator formula holds with constants `c_k` and positive exponents, then `⁅X_i, X_j⁆` is the sum
-of the vectors `c_k X_k` over the factors with both exponents `1`. If `α_i` and `α_j` are linearly
-independent, this is the factor with `α_k = α_i + α_j`, if this is a root. -/
+/-- **The commutator formula determines the Lie bracket of the root vectors.** If the commutator
+formula holds for a sequence `e` of roots with constants `c_k` and positive exponents `m_k`, `n_k`,
+then `⁅X_i, X_j⁆` is the sum of the vectors `c_k X_{e k}` over the factors with `m_k = n_k = 1`.
+
+The sequence may repeat a root, and the exponents need not be related to the roots, so in general
+the single constants are not structure constants. If `e` is injective and
+`α_{e k} = m_k α_i + n_k α_j` for all `k`, as in `existsUnique_commutatorElement_rootPoints_X_eq`,
+then at most one factor has `m_k = n_k = 1`. Its root is `α_i + α_j`, and its constant is the
+structure constant: `⁅X_i, X_j⁆ = c_k X_{e k}`. If there is no such factor, the bracket is zero. -/
 theorem lie_rootVector_eq_sum {m n : Fin N → ℕ} {c : Fin N → R} (hm : ∀ k, m k ≠ 0)
     (hn : ∀ k, n k ≠ 0)
     (h : ⁅D.rootPoints i (.ofAdd (X 0 : MvPolynomial (Fin 2) R)),
@@ -108,30 +115,25 @@ theorem lie_rootVector_eq_sum {m n : Fin N → ℕ} {c : Fin N → R} (hm : ∀ 
   refine (Derivation.eq_lie_iff_commutatorElement_dualNumberPoint.mpr ?_).symm
   simp only [← hv₁, mapValue_rootPoints]
   rw [D.commutatorElement_rootPoints_eq_of_X h]
-  clear h
-  induction N with
-  | zero =>
-    rw [Fin.sum_univ_zero, Derivation.dualNumberPoint_zero, map_one, rootProd_def, List.ofFn_zero,
-      List.prod_nil]
-  | succ N ih =>
-    rw [Fin.sum_univ_succ, Derivation.dualNumberPoint_add, map_mul, rootProd_succ,
-      ih (fun k ↦ hm k.succ) fun k ↦ hn k.succ]
-    congr 1
-    split_ifs with h₁
-    · rw [← hv, mapValue_rootPoints, h₁.1, h₁.2, pow_one, pow_one]
-      congr 2
-      ext <;> simp
-    · -- One of the exponents is at least `2`, and both infinitesimals have square zero.
-      have hmn : 2 ≤ m 0 ∨ 2 ≤ n 0 := by
-        have := hm 0
-        have := hn 0
-        lia
-      rw [Derivation.dualNumberPoint_zero, map_one]
-      obtain hm | hn := hmn
-      · rw [pow_eq_zero_of_le hm (by rw [← map_pow, sq, inr_mul_inr, map_zero]), zero_mul,
-          smul_zero, ofAdd_zero, map_one]
-      · rw [pow_eq_zero_of_le hn (by rw [← map_pow, sq, inr_mul_inr, map_zero]), mul_zero,
-          smul_zero, ofAdd_zero, map_one]
+  rw [← List.sum_ofFn, List.dualNumberPoint_sum, map_list_prod, List.map_ofFn, List.map_ofFn,
+    rootProd_def]
+  refine congrArg (fun f ↦ (List.ofFn f).prod) (funext fun k ↦ ?_)
+  rw [Function.comp_apply, Function.comp_apply]
+  split_ifs with h₁
+  · rw [← hv, mapValue_rootPoints, h₁.1, h₁.2, pow_one, pow_one]
+    congr 2
+    ext <;> simp
+  · -- One of the exponents is at least `2`, and both infinitesimals have square zero.
+    have hmn : 2 ≤ m k ∨ 2 ≤ n k := by
+      have := hm k
+      have := hn k
+      lia
+    rw [Derivation.dualNumberPoint_zero, map_one]
+    obtain hm | hn := hmn
+    · rw [pow_eq_zero_of_le hm (by rw [← map_pow, sq, inr_mul_inr, map_zero]), zero_mul,
+        smul_zero, ofAdd_zero, map_one]
+    · rw [pow_eq_zero_of_le hn (by rw [← map_pow, sq, inr_mul_inr, map_zero]), mul_zero,
+        smul_zero, ofAdd_zero, map_one]
 
 section Coordinates
 
@@ -156,18 +158,14 @@ private theorem root_eq_of_coeff_ne_zero (he : Function.Injective e)
       MulAut.conj (T.coordinateMap.hom.mapDomain t)
           (AlgHom.mapValue φ (D.rootPoints i' (.ofAdd (X q)))) =
         AlgHom.mapValue (mvPolynomialWeightCoact w) (D.rootPoints i' (.ofAdd (X q))) := by
-    rw [MulAut.conj_apply, mapValue_rootPoints, mapValue_rootPoints, mapDomain_mul_rootPoints,
-      mvPolynomialWeightCoact_X, h, ofConv_toConv, Algebra.TensorProduct.includeRight_apply,
-      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-      mul_one]
-    exact mul_inv_cancel_right (D.rootPoints i' _) (T.coordinateMap.hom.mapDomain t)
+    simp only [mapValue_rootPoints, mvPolynomialWeightCoact_X, h]
+    rw [MulAut.conj_apply, mul_inv_eq_iff_eq_mul, mapDomain_mul_rootPoints]
+    simp [φ, t]
   have hp : MulAut.conj (T.coordinateMap.hom.mapDomain t) (AlgHom.mapValue φ (D.rootProd e a)) =
       AlgHom.mapValue (mvPolynomialWeightCoact w) (D.rootProd e a) := by
-    rw [ha, map_commutatorElement, map_commutatorElement, map_commutatorElement, hX 0 i rfl,
-      hX 1 j rfl]
-  rw [MulAut.conj_apply, mapValue_rootProd, mapValue_rootProd, mapDomain_mul_rootProd] at hp
-  replace hp := (mul_inv_cancel_right (D.rootProd e _) (T.coordinateMap.hom.mapDomain t)).symm.trans
-    hp
+    simp only [ha, map_commutatorElement, hX 0 i rfl, hX 1 j rfl]
+  simp only [mapValue_rootProd] at hp
+  rw [MulAut.conj_apply, mul_inv_eq_iff_eq_mul.mpr (D.mapDomain_mul_rootProd e t _)] at hp
   have hk := congrFun (D.rootProd_injective he hpos hp) k
   have hw := (mvPolynomialWeightCoact_eq_tmul_single_iff w (p := a k)
     (g := .ofAdd (P.root (e k)))).mp (by simpa [φ, t] using hk.symm) hs
@@ -188,29 +186,18 @@ private theorem eq_zero_or_exists_eq_smul (hli : LinearIndependent ℤ ![P.root 
   obtain ⟨s, hs⟩ := ne_zero_iff.mp h₀
   have hsk := D.root_eq_of_coeff_ne_zero he hpos ha hs
   have hak : a k = (a k).coeff s • (X 0 ^ s 0 * X 1 ^ s 1) := by
-    have hX : (X 0 ^ s 0 * X 1 ^ s 1 : MvPolynomial (Fin 2) R) = monomial s 1 := by
-      rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
-        Fin.prod_univ_two]
-    classical
-    ext s'
-    rw [hX, smul_monomial, smul_eq_mul, mul_one, coeff_monomial]
-    split_ifs with h
-    · rw [h]
-    · by_contra hs'
-      obtain ⟨h0, h1⟩ := LinearIndependent.pair_iff.mp hli ((s 0 : ℤ) - s' 0) (s 1 - s' 1) (by
-        have := hsk.symm.trans (D.root_eq_of_coeff_ne_zero he hpos ha hs')
-        simp only [sub_smul, natCast_zsmul]
-        rw [← sub_eq_zero] at this
-        rw [← this]
-        abel)
-      exact h (Finsupp.ext (Fin.forall_fin_two.mpr ⟨by lia, by lia⟩))
+    rw [smul_eq_C_mul, ← mul_assoc, ← monomial_fin_two]
+    refine eq_monomial_of_support_subset_singleton fun s' hs' ↦ ?_
+    obtain ⟨h0, h1⟩ := (hli.restrict_scalars' ℕ).eq_of_pair
+      ((D.root_eq_of_coeff_ne_zero he hpos ha (mem_support_iff.mp hs')).symm.trans hsk)
+    exact Finsupp.ext (Fin.forall_fin_two.mpr ⟨h0, h1⟩)
   -- The commutator is trivial if one of the two elements is.
   have hz (x y : MvPolynomial (Fin 2) R) (hxy : x = 0 ∨ y = 0) :
       (a k).coeff s • (x ^ s 0 * y ^ s 1) = 0 := by
     have h := congrArg (AlgHom.mapValue (aeval ![x, y])) ha
     have h₁ : D.rootProd e (aeval ![x, y] ∘ a) = D.rootProd e 0 := by
-      rw [rootProd_zero, ← mapValue_rootProd, h, map_commutatorElement, mapValue_rootPoints,
-        mapValue_rootPoints, aeval_X, aeval_X]
+      rw [rootProd_zero, ← mapValue_rootProd, h]
+      simp only [map_commutatorElement, mapValue_rootPoints, aeval_X]
       obtain rfl | rfl := hxy <;> simp
     have h₂ := congrFun (D.rootProd_injective he hpos h₁) k
     rw [Function.comp_apply, hak] at h₂
@@ -268,9 +255,8 @@ private theorem exists_commutatorElement_rootPoints_X_eq [Nontrivial R]
     obtain h | ⟨m', n', c, -, -, hk, h⟩ := key (Fin.castAdd M k)
     · exact ⟨0, by rw [h, zero_smul]⟩
     · rw [Fin.append_left, hroot] at hk
-      obtain ⟨hm, hn⟩ := hli.eq_of_pair (s := m k) (t := n k) (s' := m') (t' := n')
-        (by simpa only [natCast_zsmul] using hk)
-      exact ⟨c, by rw [h, Nat.cast_injective hm, Nat.cast_injective hn]⟩
+      obtain ⟨hm, hn⟩ := (hli.restrict_scalars' ℕ).eq_of_pair hk
+      exact ⟨c, by rw [h, hm, hn]⟩
   choose c hc using hc
   refine ⟨c, ha.symm.trans ?_⟩
   have ha' : a = Fin.append (fun k ↦ c k • (X 0 ^ m k * X 1 ^ n k)) 0 := by
@@ -321,12 +307,8 @@ theorem existsUnique_commutatorElement_rootPoints_X_eq
     (by rwa [hψ]) (by rwa [hψ]) hpos
   refine ⟨c, hc, fun c' hc' ↦ funext fun k ↦ ?_⟩
   have h := congrFun (D.rootProd_injective he hpos (hc'.symm.trans hc)) k
-  rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, smul_monomial, smul_monomial,
-    one_mul, smul_eq_mul, smul_eq_mul, mul_one, mul_one] at h
   have h' := congrArg (·.coeff (Finsupp.single 0 (m k) + Finsupp.single 1 (n k))) h
-  classical
-  beta_reduce at h'
-  rwa [coeff_monomial, coeff_monomial, ite_eq_left rfl, ite_eq_left rfl] at h'
+  simpa using h'
 
 /-- **The Chevalley commutator formula.** Let `α_i` and `α_j` be linearly independent roots, and let
 `e` list all roots of the form `α_{e k} = m_k α_i + n_k α_j` with `m_k, n_k ≥ 1`, each once and in
@@ -393,13 +375,14 @@ theorem commutator_map_rootPoints_le (hli : LinearIndependent ℤ ![P.root i, P.
         (M ^ q.2.1 * N ^ q.2.2).toAddSubgroup.toSubgroup.map (D.rootPoints q.1) := by
   rw [Subgroup.commutator_le]
   rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-  replace ha : a.toAdd ∈ M := ha
-  replace hb : b.toAdd ∈ N := hb
-  refine D.commutatorElement_rootPoints_mem (a := a.toAdd) (b := b.toAdd) hli
-    fun k m n hm hn h c ↦ ?_
+  simp only [SetLike.mem_coe, Multiplicative.mem_toSubgroup, Submodule.mem_toAddSubgroup] at ha hb
+  rw [← ofAdd_toAdd a, ← ofAdd_toAdd b]
+  refine D.commutatorElement_rootPoints_mem hli fun k m n hm hn h c ↦ ?_
   refine Subgroup.mem_iSup_of_mem (k, m, n) (Subgroup.mem_iSup_of_mem ⟨hm, hn, h⟩ ?_)
-  exact Subgroup.mem_map_of_mem _ (Submodule.smul_mem _ c
-    (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ ha m) (Submodule.pow_mem_pow _ hb n)))
+  refine Subgroup.mem_map_of_mem _ ?_
+  simp only [Multiplicative.mem_toSubgroup, Submodule.mem_toAddSubgroup, toAdd_ofAdd]
+  exact Submodule.smul_mem _ c
+    (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ ha m) (Submodule.pow_mem_pow _ hb n))
 
 /-- **Commutators of root groups.** The commutator of `x_i(A)` and `x_j(A)` lies in the subgroup
 generated by the root groups `x_k(A)` with `α_k = m α_i + n α_j` for some `m, n ≥ 1`. -/
@@ -409,8 +392,8 @@ theorem commutator_range_rootPoints_le (hli : LinearIndependent ℤ ![P.root i, 
         (D.rootPoints k).range := by
   rw [Subgroup.commutator_le]
   rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
-  exact D.commutatorElement_rootPoints_mem (a := a.toAdd) (b := b.toAdd) hli
-    fun k m n hm hn h c ↦ Subgroup.mem_iSup_of_mem k
-      (Subgroup.mem_iSup_of_mem ⟨m, n, hm, hn, h⟩ ⟨_, rfl⟩)
+  rw [← ofAdd_toAdd a, ← ofAdd_toAdd b]
+  exact D.commutatorElement_rootPoints_mem hli fun k m n hm hn h c ↦
+    Subgroup.mem_iSup_of_mem k (Subgroup.mem_iSup_of_mem ⟨m, n, hm, hn, h⟩ ⟨_, rfl⟩)
 
 end TauCeti.SplitMaximalTorus.RootGroups
