@@ -24,8 +24,9 @@ At points where `f` is not differentiable, `mfderiv` is zero. For `n ≠ 0`, the
 gives `ContMDiffMap.covectorPullback_comp`. If every covector of a set `Γ`
 over the image of `g ∘ f` pulls back nontrivially, then every covector of `g.covectorPullback Γ`
 over the image of `f` pulls back nontrivially along `f`
-(`ContMDiffMap.comp_mfderiv_ne_zero_of_comp`). Precomposing with a map whose differential is
-surjective preserves nonvanishing of pullbacks
+(`ContMDiffMap.comp_mfderiv_ne_zero_of_comp`). Nonzero covectors pull back nontrivially along a
+map whose differential is surjective (`ContMDiffMap.comp_mfderiv_ne_zero_of_surjective`), and
+precomposing with such a map preserves nonvanishing of pullbacks
 (`ContMDiffMap.comp_mfderiv_comp_ne_zero_of_surjective`).
 -/
 
@@ -108,6 +109,13 @@ theorem covectorPullback_id (Γ : Set (CotangentBundle J Y)) :
   congr 1
   ext ⟨p, q⟩
   rw [SetRel.mem_id, Set.mem_ofPred_eq, uncurry_apply_pair, cotangentRel_id_iff]
+
+/-- Nonzero covectors pull back nontrivially along a map whose differential is surjective
+everywhere, for instance the identity. -/
+theorem comp_mfderiv_ne_zero_of_surjective (hf : ∀ x, Surjective (mfderiv I J f x))
+    {Γ : Set (CotangentBundle J Y)} (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0) :
+    ∀ p ∈ Γ, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 :=
+  fun p hp x _ ↦ (hf x).clm_comp_ne_zero (hΓ0 p hp)
 
 /-- **Pulling covectors back is functorial**: pulling back along `g ∘ f` is pulling back along `g`
 and then along `f`, since `η ∘ D (g ∘ f)(x) = (η ∘ D g(f x)) ∘ D f(x)`. -/
