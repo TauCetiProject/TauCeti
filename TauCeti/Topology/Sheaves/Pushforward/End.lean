@@ -76,7 +76,8 @@ theorem Presheaf.pushforwardEnd_app {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pus
 theorem Presheaf.pushforwardEnd_id (w : 𝟙 X ≫ q = 𝟙 X ≫ q) (F : X.Presheaf C) :
     pushforwardEnd w (Presheaf.Pushforward.id F).inv = 𝟙 _ := by
   ext U
-  -- the components of `Pushforward.id` are identities, and so are restrictions from an open to itself
+  -- the components of `Pushforward.id` are identities, and so is the restriction from an open to
+  -- itself
   exact (pushforwardEnd_app w _ U).trans ((Category.id_comp _).trans (F.map_eq_id _))
 
 /-- The endomorphism of `q_* F` given by the composite `F ⟶ ψ_* F ⟶ ψ_* φ_* F = (φ ≫ ψ)_* F` of

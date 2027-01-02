@@ -17,11 +17,11 @@ import TauCeti.LinearAlgebra.Exact
 Let `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` be a short exact sequence of sheaves of modules over a commutative ring
 `R` on a site. The cohomology `Hⁿ(X, Fᵢ)` of the underlying abelian sheaves over an object `X` is an
 `R`-module (`CategoryTheory.Sheaf.cohomologyModule`). This file shows that the connecting maps of
-the long exact sequence are `R`-linear, natural and compatible with restriction, and describes the two lowest cohomology modules
-of `F₁` by sections of `F₂` and `F₃`: `H⁰(X, F₁)` is the kernel of `F₂(X) → F₃(X)`, and the cokernel
-of this map embeds in `H¹(X, F₁)`, with equality if the map `H¹(X, F₁) → H¹(X, F₂)` is zero, for
-instance if `H¹(X, F₂) = 0`. The statement in degree zero only needs that `F₁` is the kernel of
-`F₂ ⟶ F₃`.
+the long exact sequence are `R`-linear, natural and compatible with restriction, and describes the
+two lowest cohomology modules of `F₁` by sections of `F₂` and `F₃`: `H⁰(X, F₁)` is the kernel of
+`F₂(X) → F₃(X)`, and the cokernel of this map embeds in `H¹(X, F₁)`, with equality if the map `H¹(X,
+F₁) → H¹(X, F₂)` is zero, for instance if `H¹(X, F₂) = 0`. The statement in degree zero only needs
+that `F₁` is the kernel of `F₂ ⟶ F₃`.
 
 The other statements assume that the underlying sequence of abelian sheaves is short exact. So they
 need no sheafification of `R`-modules, and the ring and the objects of the site may lie in any

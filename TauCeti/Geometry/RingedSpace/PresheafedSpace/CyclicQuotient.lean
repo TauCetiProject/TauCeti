@@ -100,7 +100,8 @@ include hq
 `X` by `φ`, the sections of `𝒪_Z` are the equalizer of the identity and `φ` on the sections of
 `𝒪_X` over the preimage of `U`. -/
 noncomputable def isLimitInvariantSectionsFork (U : Opens Z) :
-    IsLimit (Fork.ofι (f := 𝟙 _) (g := φ.appLE _ _ (Opens.map_obj_le_of_comp_eq (congrArg Hom.base w) U))
+    IsLimit (Fork.ofι (f := 𝟙 _)
+      (g := φ.appLE _ _ (Opens.map_obj_le_of_comp_eq (congrArg Hom.base w) U))
       (q.c.app (op U)) ((Category.comp_id _).trans (c_app_comp_appLE_of_comp_eq w U).symm)) :=
   have h : (𝟙 X : X ⟶ X).appLE _ _ le_rfl = 𝟙 (X.presheaf.obj (op ((Opens.map q.base).obj U))) :=
     (Hom.appLE_eq_app _ _).trans ((id_c_app _ _).trans (X.presheaf.map_id _))

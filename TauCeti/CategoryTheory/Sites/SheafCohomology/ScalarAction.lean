@@ -173,8 +173,8 @@ lemma cohomologyRestrictLinear_comp (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) {X
     cohomologyRestrictLinear.{u, v, w, w'} F n (i ≫ j) =
       (cohomologyRestrictLinear F n i).comp (cohomologyRestrictLinear F n j) := by
   ext x
-  rw [LinearMap.comp_apply, cohomologyRestrictLinear_apply, op_comp, CategoryTheory.Functor.map_comp,
-    cohomologyRestrictLinear_apply, cohomologyRestrictLinear_apply]
+  rw [LinearMap.comp_apply, cohomologyRestrictLinear_apply, op_comp,
+    CategoryTheory.Functor.map_comp, cohomologyRestrictLinear_apply, cohomologyRestrictLinear_apply]
   exact ConcreteCategory.comp_apply _ _ x
 
 /-- The maps induced by a morphism of coefficient sheaves commute with restriction. -/

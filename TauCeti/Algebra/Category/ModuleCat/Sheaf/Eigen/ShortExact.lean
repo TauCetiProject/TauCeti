@@ -18,8 +18,9 @@ import TauCeti.CategoryTheory.Sites.LocallyBijective
 Let `φ` be an endomorphism of a sheaf of commutative rings `B` on a site, let `ι : A ⟶ B` be a
 morphism with `ι ≫ φ = ι`, and let `c` be a unit of the global sections of `A`. The eigensheaf for
 `c`, the sheaf of `A`-modules of sections `s` of `B` with `φ s = c * s`, is the kernel of the
-`A`-linear endomorphism `φ - c` of `B`, also if `c` is not a unit, and hence of `c⁻¹ φ - 1`. If `c` has local eigenunits and `φ - 1` is an
-epimorphism, then so is `c⁻¹ φ - 1`: for a unit `u` with `φ u = c * u`,
+`A`-linear endomorphism `φ - c` of `B`, also if `c` is not a unit, and hence of `c⁻¹ φ - 1`. If `c`
+has local eigenunits and `φ - 1` is an epimorphism, then so is `c⁻¹ φ - 1`: for a unit `u` with `φ u
+= c * u`,
 
 ```text
 (c⁻¹ φ - 1) (u * s) = u * (φ s - s).

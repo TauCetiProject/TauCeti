@@ -192,8 +192,8 @@ theorem exists_mul_eq (hu : IsEigensection ι φ hT a t) (hunit : IsUnit t)
 
 end IsEigensection
 
-/-- If a unit `a` of the global sections of `A` induces the unit `v` of the sections of `B` over `U`,
-then `aⁿ` induces `vⁿ`, for every integer `n`. -/
+/-- If a unit `a` of the global sections of `A` induces the unit `v` of the sections of `B` over
+`U`, then `aⁿ` induces `vⁿ`, for every integer `n`. -/
 theorem hom_app_map_from_zpow (ι : A ⟶ B) (hT : IsTerminal T) {a : (A.obj.obj (op T))ˣ}
     {v : (B.obj.obj U)ˣ}
     (hv : (v : B.obj.obj U) = ι.hom.app U (A.obj.map (hT.from U.unop).op a)) (n : ℤ) :

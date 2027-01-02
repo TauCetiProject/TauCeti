@@ -32,10 +32,10 @@ this is `SheafOfModules.restrictToConstantsFunctor`.
 * `TauCeti.SheafOfModules.restrictToGlobalScalars_smul`: the action of `k` on sections.
 * `TauCeti.SheafOfModules.restrictToGlobalScalars_comp_sheafCompose_forget₂`: the underlying sheaf
   of abelian groups does not change.
-* `TauCeti.SheafOfModules.shortExact_map_restrictToGlobalScalars_map_forget₂_iff`: short exactness of
-  the underlying sequence of abelian sheaves does not change.
-* `TauCeti.SheafOfModules.preservesFiniteLimits_restrictToGlobalScalars`: the functor preserves finite
-  limits.
+* `TauCeti.SheafOfModules.shortExact_map_restrictToGlobalScalars_map_forget₂_iff`: short exactness
+  of the underlying sequence of abelian sheaves does not change.
+* `TauCeti.SheafOfModules.preservesFiniteLimits_restrictToGlobalScalars`: the functor preserves
+  finite limits.
 -/
 
 public section
