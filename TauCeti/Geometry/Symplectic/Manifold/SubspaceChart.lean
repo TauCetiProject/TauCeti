@@ -22,13 +22,13 @@ dimension. The pullback of `Ω`, as a constant two-form, along a smooth map `ψ`
 of a finite-dimensional space is closed. If it is nondegenerate at a point, then it is symplectic
 near that point.
 
-This applies to submanifolds `S` of `X` that are straightened by a local diffeomorphism `φ` of `X`,
-`S = φ⁻¹(ℋ)` for a finite-dimensional subspace `ℋ`, such as the finite-dimensional models of the
-solutions of an elliptic equation. If `φ` is tangent to the identity at `0` and `Ω` is nondegenerate
-on `ℋ`, then `S` is symplectic near `0`, with a chart by an open subset of `ℋ`. If the derivative of
-a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`, then `T`
-restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not be nondegenerate on
-`X` in any sense.
+This applies to submanifolds `S` of `X` that a local diffeomorphism `φ` of `X` straightens onto a
+finite-dimensional subspace `ℋ` on its source, `S ∩ source φ = φ⁻¹(ℋ) ∩ source φ`, such as the
+finite-dimensional models of the solutions of an elliptic equation. If `φ` is tangent to the
+identity at `0` and `Ω` is nondegenerate on `ℋ`, then `S` is symplectic near `0`, with a chart by an
+open subset of `ℋ`. If the derivative of a function `m` on `X` is `Ω(T a, ·)` for a vector field `T`
+that is tangent to `S`, then `T` restricts to the Hamiltonian vector field of `m` on `S`, although
+`Ω` need not be nondegenerate on `X` in any sense.
 
 ## Main definitions
 
@@ -137,12 +137,14 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (ℋ : Submodule
 
 /-- **Existence of symplectic charts.** Let `φ` be a smooth local homeomorphism of `X`, tangent to
 the identity at `0`, and let the continuous alternating form `Ω` be nondegenerate on the
-finite-dimensional subspace `ℋ`. Then `φ⁻¹(ℋ)` has a symplectic chart at `0` by `ℋ`. -/
+finite-dimensional subspace `ℋ`. If `φ` straightens the subset `S` onto `ℋ` on its source, then `S`
+has a symplectic chart at `0` by `ℋ`. -/
 theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X →L[ℝ] X →L[ℝ] ℝ}
+    {S : Set X} (hS : ∀ a ∈ φ.source, a ∈ S ↔ φ a ∈ ℋ)
     (hΩ : ∀ a, Ω a a = 0) (hnd : ∀ v : ℋ, (∀ w : ℋ, Ω v w = 0) → v = 0) (h0 : 0 ∈ φ.source)
     (hφ0 : φ 0 = 0) (hφ' : HasFDerivAt φ (.id ℝ X) 0) (hφ : ContDiffOn ℝ ∞ φ φ.source)
     (hφs : ContDiffOn ℝ ∞ φ.symm φ.target) :
-    Nonempty (SymplecticSubspaceChart Ω ℋ (φ ⁻¹' ℋ)) := by
+    Nonempty (SymplecticSubspaceChart Ω ℋ S) := by
   have hψ0 : φ.symm 0 = 0 := by simpa [hφ0] using φ.left_inv h0
   have hW : IsOpen (ℋ.subtypeL ⁻¹' φ.target) := φ.open_target.preimage ℋ.subtypeL.continuous
   have hψ : ContDiffOn ℝ ∞ (φ.symm ∘ ℋ.subtypeL) (ℋ.subtypeL ⁻¹' φ.target) :=
@@ -160,12 +162,6 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
         fderiv ℝ (φ.symm ∘ ℋ.subtypeL) y v :=
     Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv _ y v
   have hUt (y : ℋ) (hy : y ∈ (U : Set ℋ)) : (y : X) ∈ φ.target := hUW hy
-  obtain ⟨N, hN, hrange⟩ :=
-    φ.exists_isOpen_range_symm_comp_val_comp_val_eq (S := ℋ) U.isOpen hUt
-  have hN0 : N ∈ 𝓝 (0 : X) := by
-    refine hN.mem_nhds ?_
-    have h : (φ.symm ∘ ℋ.subtypeL) ((⟨0, hU0⟩ : U) : ℋ) ∈ N ∩ φ ⁻¹' ℋ := hrange ▸ ⟨⟨0, hU0⟩, rfl⟩
-    simpa [hψ0] using h.1
   exact ⟨{
     source := U
     zero_mem_source := hU0
@@ -173,7 +169,12 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
     form := SmoothForm.mpullback _ hj (SmoothTwoForm.const Ω)
     contMDiff_toFun := hj
     isEmbedding_toFun := φ.isEmbedding_symm_comp_val_comp_val (S := ℋ) hUt
-    exists_range_eq := ⟨N, hN0, hrange⟩
+    exists_range_eq := by
+      have hT : φ.IsImage S ℋ := fun a ha ↦ (hS a ha).symm
+      obtain ⟨N, hN, hrange⟩ :=
+        hT.exists_isOpen_range_symm_comp_val_comp_val_eq U.isOpen hUt
+      have h : (φ.symm ∘ ℋ.subtypeL) ((⟨0, hU0⟩ : U) : ℋ) ∈ N ∩ S := hrange ▸ ⟨⟨0, hU0⟩, rfl⟩
+      exact ⟨N, hN.mem_nhds (by simpa [hψ0] using h.1), hrange⟩
     map_zero' := by simp [hψ0]
     mfderiv_zero_apply := fun v ↦ (hmf _ v).trans (by
       rw [hψ'.fderiv, Submodule.subtypeL_apply])
@@ -181,10 +182,14 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
     eval₂_form := fun y v w ↦ by rw [SmoothTwoForm.eval₂_mpullback_const hΩ, hmf, hmf]
     exists_mfderiv_eq := fun y c v hc hc0 hcS ↦ by
       have hy : ((y : ℋ) : X) ∈ φ.target := hUW y.property
+      -- Near `t = 0` the curve is in the source of `φ`, where `S` and `φ⁻¹(ℋ)` agree.
+      have hev : ∀ᶠ t in 𝓝 (0 : ℝ), φ (c t) ∈ ℋ :=
+        (hc.continuousAt.eventually_mem (φ.open_source.mem_nhds
+          (hc0 ▸ φ.map_target hy : c 0 ∈ φ.source))).mono fun t ht ↦ (hS _ ht).1 (hcS t)
       obtain ⟨w, hw⟩ := φ.exists_fderiv_symm_comp_subtypeL_apply_eq ℋ
         ℋ.isClosed_of_finiteDimensional hy
         ((hφ.contDiffAt (φ.open_source.mem_nhds (φ.map_target hy))).differentiableAt (by simp))
-        ((hφs.contDiffAt (φ.open_target.mem_nhds hy)).differentiableAt (by simp)) hc hc0 hcS
+        ((hφs.contDiffAt (φ.open_target.mem_nhds hy)).differentiableAt (by simp)) hc hc0 hev
       exact ⟨w, (hmf y w).trans hw⟩ }⟩
 
 end Slice
