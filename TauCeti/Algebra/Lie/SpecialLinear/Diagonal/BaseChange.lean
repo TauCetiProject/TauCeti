@@ -51,6 +51,12 @@ noncomputable def slDiagonalEntries :
     (baseChangeEquiv R B (Fin (m + 1))).toLieHom.toLinearMap ∘ₗ
       (specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B
 
+/-- The diagonal entries of `u ∈ B ⊗ H` are those of its matrix over `B`. -/
+theorem slDiagonalEntries_eq_diag (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    slDiagonalEntries R B m u = (baseChangeEquiv R B (Fin (m + 1))
+      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val.diag := by
+  simp [slDiagonalEntries]
+
 /-- The matrix of `u ∈ B ⊗ H` is the diagonal matrix of its diagonal entries. -/
 @[simp]
 theorem coe_baseChangeEquiv_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCartan m R) :
@@ -66,7 +72,7 @@ theorem coe_baseChangeEquiv_baseChange_incl (u : B ⊗[R] specialLinearDiagonalC
     | tmul b x =>
       intro i j hij
       simp [(mem_specialLinearDiagonalCartan_iff m R _).1 x.property hij]
-  exact hu.diagonal_diag.symm
+  rw [slDiagonalEntries_eq_diag, hu.diagonal_diag]
 
 /-- The diagonal entries of `b ⊗ x` are the products `b xᵢᵢ`. -/
 @[simp]

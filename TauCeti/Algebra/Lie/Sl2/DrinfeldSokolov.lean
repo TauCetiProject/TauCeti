@@ -109,6 +109,7 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   related by exactly one such transformation.
 * `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
   algebra.
+* `IsSl2Triple.baseChange_normalForm`: naturality in the Lie algebra.
 * `IsSl2Triple.sliceConnection_normalFormCoordinates`, `IsSl2Triple.normalFormCoordinates_expGauge`
   and `IsSl2Triple.normalFormCoordinates_map`: the coordinates of a connection `δ + a`, where
   `a - f` has nonnegative weight, determine the normal form, are invariant under the gauge
@@ -636,6 +637,48 @@ theorem map_normalForm (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
     ExtendScalars.map g LieHom.id (t.normalForm δ a) =
       t.normalForm δ' (ExtendScalars.map g LieHom.id a) := by
   rw [t.map_normalForm_eq_expGauge g hg, t.map_normalFormGauge g hg ha, normalForm_def]
+
+/-- **Naturality of the normal form in the Lie algebra.** Let `φ : 𝔤 → 𝔤'` be a homomorphism of Lie
+algebras which carries the `sl₂` triple `(h, e, f)` to the `sl₂` triple `(h', e', f')`. It carries
+the normal form of a connection `δ + a`, where `a - f` has nonnegative weight, to the normal form of
+the image. -/
+theorem baseChange_normalForm {𝔤' : Type*} [LieRing 𝔤'] [LieAlgebra K 𝔤'] [FiniteDimensional K 𝔤']
+    (t : IsSl2Triple h e f) {h' e' f' : 𝔤'} (t' : IsSl2Triple h' e' f') (φ : 𝔤 →ₗ⁅K⁆ 𝔤')
+    (hφe : φ e = e') (hφf : φ f = f') {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    (φ : 𝔤 →ₗ[K] 𝔤').baseChange B (t.normalForm δ a) =
+      t'.normalForm δ ((φ : 𝔤 →ₗ[K] 𝔤').baseChange B a) := by
+  have hφh : φ h = h' := by rw [← t.lie_e_f, LieHom.map_lie, hφe, hφf, t'.lie_e_f]
+  subst hφh hφe hφf
+  rw [← LieHom.coe_baseChange, LieHom.coe_toLinearMap]
+  -- The extension of `φ` to `B ⊗ 𝔤`, regarded as a homomorphism over `K`.
+  have hφ (x : B ⊗[K] 𝔤) : ExtendScalars.map (AlgHom.id K B) φ x = φ.baseChange B x := by
+    rw [LieHom.extendScalars_map_algHomId_eq_baseChange, ← LieHom.coe_baseChange,
+      LieHom.coe_toLinearMap]
+  have hmem {p : Submodule K 𝔤} {q : Submodule K 𝔤'} (hpq : p ≤ q.comap (φ : 𝔤 →ₗ[K] 𝔤'))
+      {x : B ⊗[K] 𝔤} (hx : x ∈ p.baseChange B) : φ.baseChange B x ∈ q.baseChange B :=
+    hφ x ▸ ExtendScalars.map_mem_baseChange (AlgHom.id K B) hpq hx
+  have hlayer (i : ℤ) : (LieFiltration.ofEigenspaceAd K h).layer i ≤
+      ((LieFiltration.ofEigenspaceAd K (φ h)).layer i).comap (φ : 𝔤 →ₗ[K] 𝔤') :=
+    LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun l hl y hy ↦
+      LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ hl <| Module.End.mem_eigenspace_iff.2 <|
+        by simpa using congrArg φ (Module.End.mem_eigenspace_iff.1 hy)
+  have hker : (ad K 𝔤 e).ker ≤ (ad K 𝔤' (φ e)).ker.comap (φ : 𝔤 →ₗ[K] 𝔤') := fun y hy ↦ by
+    simpa using congrArg φ (LinearMap.mem_ker.1 hy)
+  have hsub (b : B ⊗[K] 𝔤) : φ.baseChange B (b - 1 ⊗ₜ f) = φ.baseChange B b - 1 ⊗ₜ φ f := by
+    rw [map_sub, LieHom.baseChange_tmul]
+  have hx := t.normalFormGauge_mem_layer_two δ a
+  have hx' := hmem (hlayer 2) hx
+  have hexp := LieHom.map_expGauge (ExtendScalars.map (AlgHom.id K B) φ)
+    (D := Lie.Derivation.ofDerivation 𝔤 δ) (D' := Lie.Derivation.ofDerivation 𝔤' δ)
+    (by simp only [hφ, Lie.Derivation.ofDerivation_apply, LieHom.baseChange_rTensor])
+    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two hx)
+    (hφ _ ▸ t'.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two hx') a
+  simp only [hφ] at hexp
+  have hself := t'.normalForm_eq_self_of_sub_mem_ker_ad_e δ
+    (hsub _ ▸ hmem hker (t.normalForm_sub_mem_ker_ad_e δ ha))
+  rw [← hself, t.normalForm_def, hexp,
+    t'.normalForm_expGauge δ (hsub _ ▸ hmem (hlayer 0) ha) hx']
 
 /-! ### Coordinates of the normal form -/
 

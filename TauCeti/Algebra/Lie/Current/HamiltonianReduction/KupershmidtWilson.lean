@@ -182,9 +182,9 @@ serves to identify functions on connections with the elements of the coordinate 
 def kupershmidtWilsonHom :
     LaurentCoordinateAlgebra (Fin m) K →ₐ[K] LaurentCoordinateAlgebra μ K :=
   pullback (fun N ↦
-      (relativeLaurentSeriesDerivation K _).slFactorCoeff (genericConnection a hκb N))
+      (relativeLaurentSeriesDerivation K _).slProdCoeff (genericConnection a hκb N))
     (fun _ ↦ exists_isPoleBound _) fun N i ↦ by
-      rw [← HahnSeries.mapAlgHom_apply, ← Derivation.slFactorCoeff_map _
+      rw [← HahnSeries.mapAlgHom_apply, ← Derivation.slProdCoeff_map _
         (relativeLaurentSeriesDerivation_mapAlgHom _),
         map_genericConnection hκb _ (A := genericConnection a hκb N)]
       simp [connectionCoordinates_genericConnection]
@@ -200,10 +200,10 @@ theorem continuous_kupershmidtWilsonHom : Continuous (kupershmidtWilsonHom a hκ
 theorem evalConnection_kupershmidtWilsonHom (A : S⸨X⸩ ⊗[K] specialLinearDiagonalCartan m K)
     (u : LaurentCoordinateAlgebra (Fin m) K) :
     evalConnection a κ A (kupershmidtWilsonHom a hκb u) =
-      eval ((relativeLaurentSeriesDerivation K S).slFactorCoeff A) (exists_isPoleBound _) u := by
+      eval ((relativeLaurentSeriesDerivation K S).slProdCoeff A) (exists_isPoleBound _) u := by
   obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates a κ A
   rw [evalConnection_eq_eval a κ rfl ⟨N, hN⟩, kupershmidtWilsonHom, eval_pullback _ _ _ _ hN]
-  simp only [← HahnSeries.mapAlgHom_apply, ← Derivation.slFactorCoeff_map _
+  simp only [← HahnSeries.mapAlgHom_apply, ← Derivation.slProdCoeff_map _
     (relativeLaurentSeriesDerivation_mapAlgHom _),
     map_genericConnection hκb _ (map_stageEval_genericTuple hN)]
 

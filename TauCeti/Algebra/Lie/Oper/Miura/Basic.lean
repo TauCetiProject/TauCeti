@@ -64,6 +64,7 @@ solutions of the KdV equation.
 
 * `IsSl2Triple.miura_mem_ker_ad_e` and `IsSl2Triple.map_miura`: on the elements of nonnegative
   weight its values are canonical representatives, and it is natural in the differential algebra.
+* `IsSl2Triple.baseChange_miura`: it is natural in the Lie algebra.
 * `IsSl2Triple.miura_eq_sum_normalFormCoordinates`: its values in the coordinates of a basis of
   `ker (ad e)`.
 * `IsSl2Triple.miura_eq_miura_iff_existsUnique`: for `u` of nonnegative weight, `u` and `u'` have
@@ -163,6 +164,19 @@ theorem map_miura {δ} {B' : Type*} [CommRing B'] [Algebra K B'] {δ' : Derivati
   simp only [miura_def, map_sub, t.map_normalForm g hg (a := 1 ⊗ₜ f + u)
     (by rwa [add_sub_cancel_left]), map_add, ExtendScalars.map_apply_tmul, map_one,
     LieHom.id_apply]
+
+/-- **Naturality in the Lie algebra.** Let `u` have nonnegative weight. A homomorphism `φ : 𝔤 → 𝔤'`
+of Lie algebras which carries `(h, e, f)` to the `sl₂` triple `(h', e', f')` carries the Miura
+transform of `u` to the Miura transform of the image of `u`. -/
+theorem baseChange_miura {𝔤' : Type*} [LieRing 𝔤'] [LieAlgebra K 𝔤'] [FiniteDimensional K 𝔤']
+    {h' e' f' : 𝔤'} (t' : IsSl2Triple h' e' f') (φ : 𝔤 →ₗ⁅K⁆ 𝔤')
+    (hφe : φ e = e') (hφf : φ f = f') {u : B ⊗[K] 𝔤}
+    (hu : u ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    (φ : 𝔤 →ₗ[K] 𝔤').baseChange B (t.miura δ u) =
+      t'.miura δ ((φ : 𝔤 →ₗ[K] 𝔤').baseChange B u) := by
+  simp only [miura_def, map_sub, t.baseChange_normalForm t' φ hφe hφf
+    (a := 1 ⊗ₜ f + u) (by rwa [add_sub_cancel_left]), map_add, LinearMap.baseChange_tmul,
+    LieHom.coe_toLinearMap, hφf]
 
 /-- **The Miura transform in coordinates.** For a family `a` of nonnegative weight, the coordinates
 of the Miura transform of `∑ j, y j ⊗ a j` in a basis `p` of `ker (ad e)` are the coordinates of the

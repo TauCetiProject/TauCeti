@@ -43,9 +43,11 @@ compares it with the Drinfeld–Sokolov normal form.
 ## Main definitions
 
 * `Derivation.slScalarOperator`: the scalar operator of a connection for `sl (Fin (m + 1))`.
-* `Derivation.slFactorCoeff`: the coefficients of `(X + u₀) (X + u₁) ⋯ (X + uₘ)`.
+* `Derivation.slProdCoeff`: the coefficients of `(X + u₀) (X + u₁) ⋯ (X + uₘ)`.
 * `IsSl2Triple.slScalarOperatorEquiv`: the bijection between the Drinfeld–Sokolov coordinates and
-  the coefficients of the scalar operator.
+  the coefficients of the scalar operator. The operator of the oper with the coordinates
+  `(t.slScalarOperatorEquiv hf δ p).symm l` is
+  `IsSl2Triple.slScalarOperator_slScalarOperatorEquiv_symm`.
 
 ## Main results
 
@@ -190,12 +192,12 @@ variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] (δ : Derivation 
 
 /-- The coefficients of `1, X, …, X ^ (m - 1)` in the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)` of
 operators of order one, for the diagonal entries `u₀, …, uₘ` of an element `u` of `B ⊗ H`. -/
-noncomputable def slFactorCoeff (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin m) : B :=
+noncomputable def slProdCoeff (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin m) : B :=
   coeff (List.ofFn fun k ↦ (X + C (slDiagonalEntries R B m u k) : δ.OperatorRing)).prod i
 
-/-- The value of `Derivation.slFactorCoeff` as a coefficient of a product of operators. -/
-theorem slFactorCoeff_def (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin m) :
-    δ.slFactorCoeff u i =
+/-- The value of `Derivation.slProdCoeff` as a coefficient of a product of operators. -/
+theorem slProdCoeff_def (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin m) :
+    δ.slProdCoeff u i =
       coeff (List.ofFn fun k ↦ (X + C (slDiagonalEntries R B m u k) : δ.OperatorRing)).prod i :=
   (rfl)
 
@@ -209,22 +211,22 @@ theorem slScalarOperator_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCart
     δ.scalarOperator_eq_prod_of_isLowerTriangular (blockTriangular_diagonal _)]
   simp only [diagonal_apply_eq]
 
-/-- **The coefficients `Derivation.slFactorCoeff` determine the product**: the product
+/-- **The coefficients `Derivation.slProdCoeff` determine the product**: the product
 `(X + u₀) (X + u₁) ⋯ (X + uₘ)` is monic of order `m + 1` and has no term of order `m`. -/
 theorem prod_X_add_C_slDiagonalEntries_eq (u : B ⊗[R] specialLinearDiagonalCartan m R) :
     (List.ofFn fun i ↦ (X + C (slDiagonalEntries R B m u i) : δ.OperatorRing)).prod =
-      X ^ (m + 1) + ∑ i : Fin m, C (δ.slFactorCoeff u i) * X ^ (i : ℕ) := by
-  simp only [slFactorCoeff_def, ← slScalarOperator_baseChange_incl]
+      X ^ (m + 1) + ∑ i : Fin m, C (δ.slProdCoeff u i) * X ^ (i : ℕ) := by
+  simp only [slProdCoeff_def, ← slScalarOperator_baseChange_incl]
   exact δ.slScalarOperator_eq_X_pow_add_sum _
 
 variable {B' : Type*} [CommRing B'] [Algebra R B'] {δ} {δ' : Derivation R B' B'}
 
 /-- The coefficients of the product are natural in the differential algebra. -/
-theorem slFactorCoeff_map (g : B →ₐ[R] B') (hg : ∀ b, δ' (g b) = g (δ b))
+theorem slProdCoeff_map (g : B →ₐ[R] B') (hg : ∀ b, δ' (g b) = g (δ b))
     (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin m) :
-    δ'.slFactorCoeff (ExtendScalars.map g LieHom.id u) i = g (δ.slFactorCoeff u i) := by
+    δ'.slProdCoeff (ExtendScalars.map g LieHom.id u) i = g (δ.slProdCoeff u i) := by
   have h (b : B) : (g : B →+* B') (δ b) = δ' ((g : B →+* B') b) := by simpa using (hg b).symm
-  rw [slFactorCoeff_def, slFactorCoeff_def, ← RingHom.coe_coe g, ← OperatorRing.coeff_map _ h,
+  rw [slProdCoeff_def, slProdCoeff_def, ← RingHom.coe_coe g, ← OperatorRing.coeff_map _ h,
     map_list_prod, List.map_ofFn]
   simp [Function.comp_def]
 
@@ -331,6 +333,7 @@ theorem slScalarOperator_one_tmul_f_add_baseChange_incl :
 
 /-- **The Kupershmidt–Wilson factorization.** For `u ∈ B ⊗ H` with diagonal entries `u₀, …, uₘ`, the
 scalar operator of the Miura transform of `u` is the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
+@[simp]
 theorem slScalarOperator_miura_eq_prod :
     δ.slScalarOperator (1 ⊗ₜ f +
         t.miura δ ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u)) =
@@ -350,17 +353,41 @@ theorem miura_eq_iff_slScalarOperator_eq_prod {q : B ⊗[K] sl (Fin (m + 1)) K}
   exact ((t.bijOn_slScalarOperator hf δ).injOn.eq_iff hq (t.miura_mem_ker_ad_e δ
     (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ u))).symm
 
+omit hf in
 /-- **The fibres of the Miura transformation are the factorizations of one operator**: two elements
 of `B ⊗ H` have the same Miura transform exactly when their products of operators of order one
-agree. -/
+agree. This holds for every `sl₂` triple `(2ρ^∨, e, f)`, also if the entries of `f` on the
+subdiagonal are not `1`. -/
 theorem miura_eq_miura_iff_prod_eq :
     t.miura δ ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u) =
         t.miura δ ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u') ↔
       (List.ofFn fun i ↦ (X + C (slDiagonalEntries K B m u i) : δ.OperatorRing)).prod =
         (List.ofFn fun i ↦ (X + C (slDiagonalEntries K B m u' i) : δ.OperatorRing)).prod := by
-  rw [t.miura_eq_iff_slScalarOperator_eq_prod hf δ u (t.miura_mem_ker_ad_e δ
-    (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ u')),
-    t.slScalarOperator_miura_eq_prod hf, eq_comm]
+  -- An automorphism `φ` which fixes `H` reduces this to the case that `f` has ones on the
+  -- subdiagonal.
+  obtain ⟨φ, hφ, hφf⟩ := t.exists_lieEquiv_isUnitUpperHessenberg
+  have t' := t.mapLieEquiv φ
+  rw [hφ] at t'
+  have hinj : Function.Injective
+      ((φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ sl (Fin (m + 1)) K).toLinearMap.baseChange B) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ φ.injective
+  have hfix (v : B ⊗[K] specialLinearDiagonalCartan m K) :
+      (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ _).toLinearMap.baseChange B
+        ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B v) =
+          (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B v := by
+    induction v with
+    | add v w hv hw => simp only [map_add, hv, hw]
+    | tmul b x => simp [hφ]
+  have hmiura (v : B ⊗[K] specialLinearDiagonalCartan m K) :=
+    t.baseChange_miura δ t' φ rfl rfl
+      (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ v)
+  simp only [hfix] at hmiura
+  rw [← t'.slScalarOperator_miura_eq_prod hφf, ← t'.miura_eq_iff_slScalarOperator_eq_prod hφf δ u'
+    (t'.miura_mem_ker_ad_e δ
+      (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ u)),
+    ← hmiura, ← hmiura, eq_comm]
+  exact hinj.eq_iff.symm
 
 end Miura
 
@@ -413,6 +440,23 @@ theorem slScalarOperatorEquiv_apply (q : ν → B) (i : Fin m) :
       coeff (δ.slScalarOperator (sliceConnection f (fun j ↦ (p j : sl (Fin (m + 1)) K)) q)) i :=
   (rfl)
 
+/-- The scalar operator of the oper with the coordinates `(t.slScalarOperatorEquiv hf δ p).symm l`
+has the coefficients `l`. -/
+@[simp]
+theorem coeff_slScalarOperator_slScalarOperatorEquiv_symm (l : Fin m → B) (i : Fin m) :
+    coeff (δ.slScalarOperator (sliceConnection f (fun j ↦ (p j : sl (Fin (m + 1)) K))
+      ((t.slScalarOperatorEquiv hf δ p).symm l))) i = l i := by
+  rw [← t.slScalarOperatorEquiv_apply hf, Equiv.apply_symm_apply]
+
+/-- The scalar operator of the oper with the coordinates `(t.slScalarOperatorEquiv hf δ p).symm l`
+is `X ^ (m + 1) + ∑ i, lᵢ X ^ i`. -/
+theorem slScalarOperator_slScalarOperatorEquiv_symm (l : Fin m → B) :
+    δ.slScalarOperator (sliceConnection f (fun j ↦ (p j : sl (Fin (m + 1)) K))
+      ((t.slScalarOperatorEquiv hf δ p).symm l)) =
+        X ^ (m + 1) + ∑ i : Fin m, C (l i) * X ^ (i : ℕ) := by
+  rw [δ.slScalarOperator_eq_X_pow_add_sum]
+  simp only [coeff_slScalarOperator_slScalarOperatorEquiv_symm]
+
 /-- The coefficients of the scalar operator at the Drinfeld–Sokolov coordinates of a connection
 `δ + a` are those of the scalar operator of `δ + a`, if the matrix of `a` is unit upper
 Hessenberg. -/
@@ -432,13 +476,13 @@ theorem slScalarOperatorEquiv_normalFormCoordinates_baseChange_incl
     (u : B ⊗[K] specialLinearDiagonalCartan m K) :
     t.slScalarOperatorEquiv hf δ p (t.normalFormCoordinates δ p
         (1 ⊗ₜ f + (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u)) =
-      δ.slFactorCoeff u := by
+      δ.slProdCoeff u := by
   ext i
   rw [t.slScalarOperatorEquiv_normalFormCoordinates hf δ p
       ((isUnitUpperHessenberg_iff_sub_mem_layer_zero hf).2 (by
         rw [add_sub_cancel_left]
         exact baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ u)),
-    t.slScalarOperator_one_tmul_f_add_baseChange_incl, δ.slFactorCoeff_def]
+    t.slScalarOperator_one_tmul_f_add_baseChange_incl, δ.slProdCoeff_def]
 
 variable {B' : Type*} [CommRing B'] [Algebra K B'] {δ} {δ' : Derivation K B' B'}
 
