@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
-import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.Index.Basic
 
@@ -29,8 +28,6 @@ stabilizer is infinite, for instance when `N` is a central subgroup fixing every
 
 * `Subgroup.relIndexStabilizerOnOrbit_dvd_orbitRelQuotientMap`: the order modulo `N` at an orbit
   divides the order at its image under an equivariant map.
-* `Subgroup.inf_stabilizer_quotientGroup_mk_of_le_center`: a subgroup acting through the centre of a
-  group meets the stabilizers of all the points of a coset space in the same subgroup.
 -/
 
 public section
@@ -89,18 +86,5 @@ theorem relIndexStabilizerOnOrbit_dvd_orbitRelQuotientMap {Y : Type*} [MulAction
   induction q using Quotient.inductionOn with | h x => ?_
   rw [MulActionHom.orbitRelQuotientMap_mk, relIndexStabilizerOnOrbit_mk]
   exact relIndex_dvd_of_le_right (p.stabilizer_le_of_apply_eq rfl)
-
-/-- **Subgroups acting through the centre meet all coset stabilizers alike.** Let `Γ` act on `G ⧸ U`
-through `φ : Γ →* G`, and let `φ` send `N ≤ Γ` into the centre of `G`. Then `N` meets the stabilizer
-of every coset `g U` in the same subgroup `N ∩ φ⁻¹(U)`. -/
-theorem inf_stabilizer_quotientGroup_mk_of_le_center {Γ : Type*} [Group Γ] (φ : Γ →* G)
-    {U : Subgroup G} [MulAction Γ (G ⧸ U)]
-    (hφ : ∀ (γ : Γ) (g : G), γ • (g : G ⧸ U) = ((φ γ * g : G) : G ⧸ U)) {N : Subgroup Γ}
-    (hN : N ≤ (center G).comap φ) (g : G) :
-    N ⊓ stabilizer Γ (g : G ⧸ U) = N ⊓ U.comap φ := by
-  ext γ
-  rw [mem_inf, mem_inf, mem_stabilizer_iff, hφ, eq_comm, QuotientGroup.eq, mem_comap]
-  refine and_congr_right fun hγ ↦ ?_
-  rw [← mem_center_iff.1 (hN hγ) g, inv_mul_cancel_left]
 
 end Subgroup

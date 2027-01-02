@@ -199,6 +199,13 @@ instance normal_centerPointsSubgroup (H : _root_.CommHopfAlgCat.{v} k) [Module.P
     (A : CommAlgCat.{w} k) : (centerPointsSubgroup H A).Normal :=
   Subgroup.normal_of_le_center (centerPointsSubgroup_le_center H A)
 
+/-- The form of `normal_centerPointsSubgroup` for points written as `WithConv (H →ₐ[k] A)`, where
+instance search does not find the general one. -/
+instance normal_centerPointsSubgroup_withConv (H : _root_.CommHopfAlgCat.{v} k)
+    [Module.Projective k H] (A : Type w) [CommRing A] [Algebra k A] :
+    (centerPointsSubgroup H (CommAlgCat.of k A) : Subgroup (WithConv (H →ₐ[k] A))).Normal :=
+  normal_centerPointsSubgroup H (CommAlgCat.of k A)
+
 section Scheme
 
 open AlgebraicGeometry

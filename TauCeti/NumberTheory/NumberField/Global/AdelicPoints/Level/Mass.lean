@@ -154,7 +154,7 @@ private theorem inf_stabilizer_mk {N : Subgroup (WithConv (H →ₐ[K] K))}
     (L : Subgroup (AdelicPoints R K H)) (x : AdelicPoints R K H) :
     N ⊓ stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ L) =
       N ⊓ L.comap (diagonal R K H) :=
-  Subgroup.inf_stabilizer_quotientGroup_mk_of_le_center _ (rational_smul_quotientGroup_mk L) hN x
+  inf_stabilizer_quotientGroup_mk_of_le_center _ (rational_smul_quotientGroup_mk L) hN x
 
 /-- If `N` is central in `G(𝔸_K)`, then `relIndexStabilizer N` is the order of the quotient group
 `A_x / (N ∩ K_∞U)`. -/
@@ -288,14 +288,6 @@ end LevelQuotient
 end General
 
 namespace LevelQuotient
-
-/-- The rational points `Z(K)` of the centre form a normal subgroup of `G(K)`. This is
-`TauCeti.CommHopfAlgCat.normal_centerPointsSubgroup`, which instance search does not find when the
-points are written as `WithConv (H →ₐ[K] K)`. -/
-instance normal_centerPointsSubgroup_rational {K : Type*} [Field K]
-    (H : _root_.CommHopfAlgCat.{u} K) :
-    (centerPointsSubgroup H (CommAlgCat.of K K) : Subgroup (WithConv (H →ₐ[K] K))).Normal :=
-  normal_centerPointsSubgroup H (CommAlgCat.of K K)
 
 /-- **The mass of a fibre of a level map, modulo the centre.** Let `Z` be the centre of `G` and let
 `U' ≤ U` be levels with `[U : U']` finite. For a point `q = [x]` let `Γ_q` be the quotient of the
