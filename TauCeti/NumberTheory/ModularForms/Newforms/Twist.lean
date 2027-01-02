@@ -29,15 +29,15 @@ and its first coefficient is `ψ(1) a₁(f) = 1`. So the twist is a nonzero good
 level `L`, and the existence of the newform associated with an eigenform gives a newform `g`
 of some level dividing `L`, with nebentypus inducing `χψ²`, such that
 
-`a_p(g) = ψ(p) a_p(f)` at every prime `p ∤ L`.
+`a_n(g) = ψ(n) a_n(f)` at every index `n` coprime to `L`.
 
 This `g` is the *primitive associate* of `f ⊗ ψ`. By strong multiplicity one across levels
 (`HeckeRing.GL2.Newform.level_eq_and_coe_eq_of_comp_unitsMap_eq`) it is unique, together with its
 level, and it does not depend on `L`. This file names it `primitiveTwist f ψ`, the **primitive
 twist** of `f` by `ψ`, of level `primitiveTwistLevel f ψ`, and characterizes it: its level
 divides every admissible `L`, in particular the level of Atkin–Li `lcm(N, M · cond(χψ), M²)`,
-its nebentypus read at `L` is `χψ²`, its coefficients at the primes `p ∤ N M` are
-`ψ(p) a_p(f)`, and every newform with these properties is it. Since
+its nebentypus read at `L` is `χψ²`, its coefficients at indices `n` coprime to `N M` are
+`ψ(n) a_n(f)`, and every newform with these properties is it. Since
 different levels are different types, newforms of possibly different levels are compared as
 functions on the upper half-plane; at a fixed level this is equality of newforms
 (`HeckeRing.GL2.Newform.ext`).
@@ -61,9 +61,9 @@ twist. Likewise the twist of `f_ρ` by `ψ` is the conjugate of the twist of `f`
 
 ## Main results
 
-* `HeckeRing.GL2.Newform.exists_newform_qExpansion_coeff_prime_eq_twist`: the existence of the
-  primitive associate of `f ⊗ ψ`, with its nebentypus and its coefficients at the primes
-  `p ∤ L`.
+* `HeckeRing.GL2.Newform.exists_newform_qExpansion_coeff_eq_twist`: the existence of the
+  primitive associate of `f ⊗ ψ`, with its nebentypus and its coefficients at all indices
+  coprime to `L`.
 * `HeckeRing.GL2.Newform.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist`: its uniqueness,
   with its level, against agreement at all but finitely many primes `p ∤ L`.
 * `HeckeRing.GL2.Newform.primitiveTwistLevel_dvd`,
@@ -146,51 +146,51 @@ private theorem exists_eigenformAwayFromLevel_twist [NeZero L] (f : Newform N k)
     rw [EigenformAwayFromLevel.ofForallPrime_toCuspForm]
     exact h₁
 
--- Keep the direct twist alongside its primitive associate to compare good eigenvalues.
-private theorem exists_newform_and_eigenform_twist [NeZero L] (f : Newform N k)
+-- Compare the two eigensystems while the common auxiliary level is positive.
+private theorem exists_newform_qExpansion_coeff_eq_twist_pnat [NeZero L] (f : Newform N k)
     (ψ : DirichletCharacter ℂ M) (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom f.χ) ψ).conductor ∣ L) :
     ∃ (R : ℕ) (_ : NeZero R) (hR : R ∣ L) (g : Newform R k),
       g.χ.comp (unitsMap hR) = f.χ.comp (unitsMap hNL) *
         (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2 ∧
-      (∀ p : ℕ, p.Prime → p.Coprime L →
-        (qExpansion 1 g.toCuspForm).coeff p = ψ p * (qExpansion 1 f.toCuspForm).coeff p) ∧
-      ∃ F : EigenformAwayFromLevel L k, F.χ = g.χ.comp (unitsMap hR) ∧
-        ∀ (n : ℕ+) (hn : Nat.Coprime (n : ℕ) L),
-          F.eigenvalue n hn = ψ n * (qExpansion 1 f.toCuspForm).coeff n := by
+      ∀ n : ℕ+, (n : ℕ).Coprime L →
+        (qExpansion 1 g.toCuspForm).coeff n = ψ n * (qExpansion 1 f.toCuspForm).coeff n := by
   obtain ⟨F, hχ, hF⟩ := f.exists_eigenformAwayFromLevel_twist ψ hNL hML hcL
   obtain ⟨R, _, hR, g, hgχ, hg⟩ :=
     Newform.exists_newform_comp_unitsMap_eq_and_eigenvalue_eq_of_forall_heckeTCuspNat_eq_smul
       F.mem_charSpace F.ne_zero (fun _ hp hpL ↦ F.heckeTCuspNat_eq_eigenvalue_smul hp hpL)
-  refine ⟨R, inferInstance, hR, g, hgχ.trans hχ, ?_, F, hgχ.symm, hF⟩
-  intro p hp hpL
-  exact (g.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ (hpL.coprime_dvd_right hR)).trans
-    ((hg p hp hpL).trans (hF ⟨p, hp.pos⟩ hpL))
+  refine ⟨R, inferInstance, hR, g, hgχ.trans hχ, fun n hn ↦ ?_⟩
+  have hnR := hn.coprime_dvd_right hR
+  exact (g.qExpansion_coeff_eq_eigenvalue n hnR).trans
+    ((g.toEigenformAwayFromLevel.eigenvalue_eq_of_comp_unitsMap_eq_of_forall_prime F hR hgχ hg
+      n hnR hn).trans (hF n hn))
 
 /-- **The primitive associate of a twisted newform.** Let `f` be a newform of level `N` and
 nebentypus `χ`, `ψ` a Dirichlet character modulo `M`, and `L` a level divisible by `N`,
 `M · cond(χψ)` and `M²`, with `cond(χψ)` the conductor of the product of `χ` and `ψ` at the
 common modulus (a level of Atkin–Li; any common multiple of `N M` and `M²` is one). Then there is
 a newform `g` of some level `R ∣ L`, whose nebentypus read at level `L` is `χψ²`, with
-`a_p(g) = ψ(p) a_p(f)` at every prime `p ∤ L`. At `L = 0` no prime is coprime to `L`, and `f`
-itself is such a `g`. -/
-theorem exists_newform_qExpansion_coeff_prime_eq_twist (f : Newform N k)
+`a_n(g) = ψ(n) a_n(f)` at every index `n` coprime to `L`. At `L = 0` only `1` is
+coprime to `L`, and `f` itself is such a `g`. -/
+theorem exists_newform_qExpansion_coeff_eq_twist (f : Newform N k)
     (ψ : DirichletCharacter ℂ M) (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom f.χ) ψ).conductor ∣ L) :
     ∃ (R : ℕ) (_ : NeZero R) (hR : R ∣ L) (g : Newform R k),
       g.χ.comp (unitsMap hR) = f.χ.comp (unitsMap hNL) *
         (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2 ∧
-      ∀ p : ℕ, p.Prime → p.Coprime L →
-        (qExpansion 1 g.toCuspForm).coeff p = ψ p * (qExpansion 1 f.toCuspForm).coeff p := by
+      ∀ n : ℕ, n.Coprime L →
+        (qExpansion 1 g.toCuspForm).coeff n = ψ n * (qExpansion 1 f.toCuspForm).coeff n := by
   obtain rfl | _ := eq_zero_or_neZero L
-  · -- `ψ² = 1` on `(ZMod 0)ˣ`, which is `ℤˣ` by definition, and no prime is coprime to `0`
-    have hsq (u : (ZMod 0)ˣ) : u ^ 2 = 1 := Int.units_sq u
-    refine ⟨N, inferInstance, hNL, f, ?_, fun p hp hpL ↦ absurd
-      ((Nat.coprime_zero_right p).mp hpL) hp.ne_one⟩
-    ext u
-    simp [← map_pow, hsq]
-  obtain ⟨R, _, hR, g, hgχ, hg, _⟩ := f.exists_newform_and_eigenform_twist ψ hNL hML hcL
-  exact ⟨R, inferInstance, hR, g, hgχ, hg⟩
+  · have hsq (u : (ZMod 0)ˣ) : u ^ 2 = 1 := Int.units_sq u
+    refine ⟨N, inferInstance, hNL, f, ?_, fun n hn ↦ ?_⟩
+    · ext u
+      simp [← map_pow, hsq]
+    · simp [(Nat.coprime_zero_right n).mp hn]
+  obtain ⟨R, _, hR, g, hgχ, hg⟩ := f.exists_newform_qExpansion_coeff_eq_twist_pnat ψ hNL hML hcL
+  refine ⟨R, inferInstance, hR, g, hgχ, fun n hn ↦ ?_⟩
+  obtain rfl | hn₀ := n.eq_zero_or_pos
+  · simp
+  exact hg ⟨n, hn₀⟩ hn
 
 /-! ### The primitive twist -/
 
@@ -208,12 +208,9 @@ private theorem exists_primitiveTwist [NeZero M] (f : Newform N k) (ψ : Dirichl
     ∃ (R : ℕ) (_ : NeZero R) (hR : R ∣ N * M * M) (g : Newform R k),
       g.χ.comp (unitsMap hR) = f.χ.comp (unitsMap (dvd_mul_mul_self N M)) *
         (ψ.toUnitHom.comp (unitsMap (dvd_mul_mul_self' N M))) ^ 2 ∧
-      (∀ p : ℕ, p.Prime → p.Coprime (N * M * M) →
-        (qExpansion 1 g.toCuspForm).coeff p = ψ p * (qExpansion 1 f.toCuspForm).coeff p) ∧
-      ∃ F : EigenformAwayFromLevel (N * M * M) k, F.χ = g.χ.comp (unitsMap hR) ∧
-        ∀ (n : ℕ+) (hn : Nat.Coprime (n : ℕ) (N * M * M)),
-          F.eigenvalue n hn = ψ n * (qExpansion 1 f.toCuspForm).coeff n :=
-  f.exists_newform_and_eigenform_twist ψ (dvd_mul_mul_self N M)
+      ∀ n : ℕ+, (n : ℕ).Coprime (N * M * M) →
+        (qExpansion 1 g.toCuspForm).coeff n = ψ n * (qExpansion 1 f.toCuspForm).coeff n :=
+  f.exists_newform_qExpansion_coeff_eq_twist_pnat ψ (dvd_mul_mul_self N M)
     (Dvd.intro_left N (mul_assoc N M M).symm) (DirichletCharacter.mul_conductor_mul_dvd _ ψ)
 
 /-- **The level of the primitive twist** `f ⊗ ψ` of a newform `f` by a Dirichlet character `ψ`:
@@ -236,7 +233,7 @@ private theorem primitiveTwistLevel_dvd_mul_mul [NeZero M] (f : Newform N k)
 the primitive associate of the twisted cusp form `f ⊗ ψ = ∑ ψ(n) aₙ(f) qⁿ`, that is, the newform
 whose eigenvalues at the primes `p ∤ N M` are `ψ(p) a_p(f)` and whose nebentypus induces `χψ²`.
 Its level is `primitiveTwistLevel f ψ`. Such a newform exists
-(`exists_newform_qExpansion_coeff_prime_eq_twist`), and by strong multiplicity one across levels
+(`exists_newform_qExpansion_coeff_eq_twist`), and by strong multiplicity one across levels
 it is unique, together with its level
 (`level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist`). -/
 noncomputable def primitiveTwist [NeZero M] (f : Newform N k) (ψ : DirichletCharacter ℂ M) :
@@ -256,7 +253,7 @@ theorem qExpansion_coeff_primitiveTwist [NeZero M] (f : Newform N k) (ψ : Diric
     {p : ℕ} (hp : p.Prime) (hpN : p.Coprime N) (hpM : p.Coprime M) :
     (qExpansion 1 (f.primitiveTwist ψ).toCuspForm).coeff p =
       ψ p * (qExpansion 1 f.toCuspForm).coeff p :=
-  (f.exists_primitiveTwist ψ).choose_spec.choose_spec.choose_spec.choose_spec.2.1 p hp
+  (f.exists_primitiveTwist ψ).choose_spec.choose_spec.choose_spec.choose_spec.2 ⟨p, hp.pos⟩
     ((hpN.mul_right hpM).mul_right hpM)
 
 omit [NeZero N] in
@@ -313,9 +310,9 @@ theorem primitiveTwistLevel_dvd [NeZero M] {L : ℕ} (f : Newform N k) (ψ : Dir
   rcases eq_or_ne L 0 with rfl | hL
   · exact dvd_zero _
   have : NeZero L := ⟨hL⟩
-  obtain ⟨R, _, hR, g, hgχ, hg⟩ := f.exists_newform_qExpansion_coeff_prime_eq_twist ψ hNL hML hcL
+  obtain ⟨R, _, hR, g, hgχ, hg⟩ := f.exists_newform_qExpansion_coeff_eq_twist ψ hNL hML hcL
   obtain ⟨rfl, -⟩ := f.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist ψ g hR hNL
-    (dvd_of_mul_left_dvd hML) hgχ (S := ∅) fun p hp hpL _ ↦ hg p hp hpL
+    (dvd_of_mul_left_dvd hML) hgχ (S := ∅) fun p _ hpL _ ↦ hg p hpL
   exact hR
 
 /-- **The level of Atkin–Li.** The primitive twist of a newform of level `N` and nebentypus `χ`
@@ -369,20 +366,9 @@ theorem qExpansion_coeff_primitiveTwist_of_coprime [NeZero M] (f : Newform N k)
       (qExpansion 1 f.toCuspForm).coeff n * ψ n := by
   obtain rfl | hn₀ := n.eq_zero_or_pos
   · simp
-  obtain ⟨F, hχ, hF⟩ :=
-    (f.exists_primitiveTwist ψ).choose_spec.choose_spec.choose_spec.choose_spec.2.2
-  have hR := f.primitiveTwistLevel_dvd_mul_mul ψ
-  have hnL := hn.mul_right (Nat.coprime_mul_iff_right.mp hn).2
   rw [mul_comm]
-  refine ((f.primitiveTwist ψ).qExpansion_coeff_eq_eigenvalue ⟨n, hn₀⟩
-    (hnL.coprime_dvd_right hR)).trans (Eq.trans ?_ (hF ⟨n, hn₀⟩ hnL))
-  apply EigenformAwayFromLevel.eigenvalue_eq_of_comp_unitsMap_eq_of_forall_prime _ F hR hχ.symm
-  intro p hp hpL
-  refine Eq.trans ?_ (hF ⟨p, hp.pos⟩ hpL).symm
-  exact ((f.primitiveTwist ψ).qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩
-    (hpL.coprime_dvd_right hR)).symm.trans (f.qExpansion_coeff_primitiveTwist ψ hp
-      (hpL.coprime_dvd_right (dvd_mul_mul_self N M))
-      (hpL.coprime_dvd_right (dvd_mul_mul_self' N M)))
+  exact (f.exists_primitiveTwist ψ).choose_spec.choose_spec.choose_spec.choose_spec.2 ⟨n, hn₀⟩
+    (hn.mul_right (Nat.coprime_mul_iff_right.mp hn).2)
 
 private theorem level_eq_and_coe_eq_primitiveTwist_one [NeZero M] (f : Newform N k) :
     N = f.primitiveTwistLevel (1 : DirichletCharacter ℂ M) ∧
