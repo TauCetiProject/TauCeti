@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Quaternion
 public import TauCeti.RingTheory.SimpleModule.EndOpposite
 import Mathlib.RingTheory.SimpleModule.Rank
-import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Algebra.Quaternion.Finrank
 
 /-!
 # Simple left modules over quaternion algebras
@@ -16,9 +16,8 @@ import TauCeti.LinearAlgebra.Complex.Finrank
 Let a quaternion algebra over a commutative ring have cancellation away from zero.
 A nonzero vector identifies a simple torsion-free left module with the regular module.
 Conjugation converts the opposite algebra of right multiplications into the quaternion
-algebra itself. Over the reals, a complex vector space that is real-linearly isomorphic to a left
-Hamilton module has twice its dimension. So a simple left Hamilton module has complex dimension two
-for any compatible complex action.
+algebra itself. Over the reals, a simple left Hamilton module has complex dimension two for any
+compatible complex action.
 -/
 
 noncomputable section
@@ -26,16 +25,6 @@ noncomputable section
 public section
 
 open Quaternion
-
-/-- A complex vector space that is real-linearly isomorphic to a Hamilton module has twice its
-dimension. If the dimensions are infinite, both sides are zero. -/
-theorem LinearEquiv.finrank_complex_eq_two_mul_finrank_quaternion {V W : Type*} [AddCommGroup V]
-    [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V] [AddCommGroup W] [Module ℝ W] [Module ℍ W]
-    [IsScalarTower ℝ ℍ W] (e : V ≃ₗ[ℝ] W) :
-    Module.finrank ℂ V = 2 * Module.finrank ℍ W := by
-  have h := TauCeti.finrank_real_eq_two_mul_finrank_complex (V := V)
-  rw [e.finrank_eq, ← Module.finrank_mul_finrank ℝ ℍ W, Quaternion.finrank_eq_four] at h
-  omega
 
 namespace IsSimpleModule
 

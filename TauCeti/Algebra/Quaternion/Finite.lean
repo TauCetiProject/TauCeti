@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.ModuleEquivalence.Basic
-import TauCeti.Algebra.Quaternion.SimpleModule
+import TauCeti.Algebra.Quaternion.Finrank
 
 /-!
 # Finite Hamilton modules and quaternionic spaces
