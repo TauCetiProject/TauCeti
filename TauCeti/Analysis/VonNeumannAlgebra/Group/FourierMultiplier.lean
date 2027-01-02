@@ -37,6 +37,9 @@ the group to that of its von Neumann algebra.
 * `TauCeti.isNormalFunctional_comp_groupVonNeumannFourierMultiplier`: it is normal.
 * `TauCeti.gnsMap_groupVonNeumannFourierMultiplier`: its `L²` implementer is the diagonal operator
   with entries `φ`, so it is compact exactly when `φ` vanishes at infinity.
+* `TauCeti.tendsto_toGNS_groupVonNeumannFourierMultiplier`: multipliers of positive-definite
+  functions converging pointwise to `1` converge to the identity pointwise on `L(Γ)` in the `L²`
+  norm of the trace.
 * `TauCeti.isHaagerupApproximant_groupVonNeumannFourierMultiplier`: for `φ(1) ≤ 1` and `φ`
   vanishing at infinity, it is a Haagerup approximant.
 
@@ -243,6 +246,31 @@ theorem isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff :
       Tendsto φ cofinite (𝓝 0) := by
   rw [gnsMap_groupVonNeumannFourierMultiplier, HilbertBasis.isCompactOperator_diagonal_iff,
     lp.coe_mk]
+
+/-- **Fourier multipliers approximating the identity.** If positive-definite functions `φᵢ`
+converge pointwise to `1`, then for every `a ∈ L(Γ)` the classes of `m_{φᵢ} a` converge to the
+class of `a` in the GNS space `L²(L(Γ), τ)` of the canonical trace. -/
+theorem tendsto_toGNS_groupVonNeumannFourierMultiplier {ι : Type*} {l : Filter ι}
+    {φ : ι → Γ → ℂ} (hφ : ∀ i, (Matrix.of fun g h : Γ ↦ φ i (g⁻¹ * h)).PosSemidef)
+    (hlim : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1))
+    (a : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
+    Tendsto (fun i ↦ (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS
+        (groupVonNeumannFourierMultiplier (hφ i) a)) l
+      (𝓝 ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS a)) := by
+  simp_rw [PositiveLinearMap.toGNS_apply, coe_toPreGNS_groupVonNeumannFourierMultiplier]
+  -- The symbols are bounded by their values at `1`, which converge to `1`.
+  have hbdd : ∀ᶠ i in l, ‖(⟨φ i, (hφ i).memℓp_infty⟩ : ℓ^∞(Γ, ℂ))‖ ≤ 2 := by
+    filter_upwards [((Complex.continuous_re.tendsto _).comp (hlim 1)).eventually
+      (gt_mem_nhds (show (1 : ℂ).re < 2 by norm_num))] with i hi
+    refine lp.norm_le_of_forall_le zero_le_two fun g ↦ ?_
+    rw [lp.coe_mk]
+    refine ((hφ i).norm_apply_le_re_apply_one g).trans ?_
+    rw [RCLike.re_to_complex]
+    exact hi.le
+  simpa using (groupVonNeumannGNSHilbertBasis Γ).tendsto_diagonal_apply (m₀ := 1) hbdd
+    (fun g ↦ by simpa using hlim g)
+    ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS a :
+      (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS)
 
 variable {hφ}
 
