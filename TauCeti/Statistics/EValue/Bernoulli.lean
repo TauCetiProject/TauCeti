@@ -182,8 +182,11 @@ theorem isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar {S : Set (Measur
     (h0 : q = 0 → p = 0) (h1 : q = 1 → p = 1) :
     IsGreatest ((fun X ↦ erealIntegral Ber(true, false, p) fun b ↦ ENNReal.log (X b)) ''
       {X | IsEVar X S}) (klBin p q : ℝ) := by
+  have hinv := lintegral_div_bernoulliLikelihoodRatio_le p q 1
+  simp only [Pi.one_apply, one_div, lintegral_one, measure_univ] at hinv
   rw [← erealIntegral_log_bernoulliLikelihoodRatio h0 h1]
-  refine isGreatest_erealIntegral_log (fun Y hY ↦ hY.measurable.aemeasurable) hS fun Y hY ↦ ?_
+  refine isGreatest_erealIntegral_log (fun Y hY ↦ hY.measurable.aemeasurable)
+    (ne_top_of_le_ne_top ENNReal.one_ne_top hinv) hS fun Y hY ↦ ?_
   rw [measure_univ]
   exact (lintegral_div_bernoulliLikelihoodRatio_le p q Y).trans (mem_effectiveSet_iff.1 hq Y hY)
 

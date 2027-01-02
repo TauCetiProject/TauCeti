@@ -14,11 +14,12 @@ public import TauCeti.Statistics.EValue.Utility.Maximal
 
 Let `S` be a set of measures, the null hypothesis, and let `P` be a probability measure, the
 alternative. The maximal expected logarithm of an e-variable for `S` under `P` is at most the
-Kullback–Leibler integral `∫ log (dP/dμ) dP`, for every measure `μ` in the effective null of `S`,
-which is the set of the measures under which all e-variables for `S` have integral at most `1`. This
-bounds the growth rate of the evidence against `S` by a divergence, and one measure `μ` for which
-the bound is attained by an e-variable certifies that this e-variable is optimal. Nothing is assumed
-about `S`; if its measures have mass at most `1`, the bound is attained by some `μ`, by
+Kullback–Leibler integral `∫ log (dP/dμ) dP`, for every σ-finite measure `μ` in the effective null
+of `S`, which is the set of the measures under which all e-variables for `S` have integral at most
+`1`. This bounds the growth rate of the evidence against `S` by a divergence, and one measure `μ`
+for which the bound is attained by an e-variable certifies that this e-variable is optimal. Nothing
+is assumed about `S`. If its measures have mass at most `1`, so do those of the effective null,
+which are then finite, and the bound is attained by some `μ`, by
 `MeasureTheory.Measure.isLeast_klIntegral_maxEVarUtility_log`.
 
 For a null with one finite measure `μ`, the bound for `μ` itself is an equality. In particular the
@@ -31,24 +32,25 @@ has the mass of `P` if `μ` is a probability measure.
 The Kullback–Leibler integral `MeasureTheory.Measure.klIntegral` has no correction for the masses,
 unlike `InformationTheory.klDiv`. The difference matters here, because the effective null contains
 measures of mass less than `1`. The conditional law `Q[|A]` as an alternative to the null `{Q}`
-shows this. The maximal expected logarithm is the least Kullback–Leibler integral from `Q[|A]` to
-the effective null, attained at the restriction of `Q` to `A`, and it is `-log Q(A)` if
-`0 < Q(A) < ∞`. If `0 < Q(A) < 1`, the divergence `klDiv` from `Q[|A]` to this restriction is
-strictly smaller, so weak duality fails for `klDiv`.
+shows this. For σ-finite `Q`, the maximal expected logarithm is the least Kullback–Leibler integral
+from `Q[|A]` to the effective null, attained at the restriction of `Q` to `A`. For arbitrary `Q`, it
+is `-log Q(A)` if `0 < Q(A) < ∞`. If `0 < Q(A) < 1`, the divergence `klDiv` from `Q[|A]` to this
+restriction is strictly smaller, so weak duality fails for `klDiv`.
 
 ## Main statements
 
 * `MeasureTheory.Measure.maxEVarUtility_log_le_klIntegral`: weak duality. The maximal expected
-  logarithm is at most the Kullback–Leibler integral to each measure of the effective null. The
-  version for a finite alternative is `MeasureTheory.Measure.maxEVarUtility_log_le_klIntegral_smul`.
+  logarithm is at most the Kullback–Leibler integral to each σ-finite measure of the effective null.
+  The version for a finite alternative is
+  `MeasureTheory.Measure.maxEVarUtility_log_le_klIntegral_smul`.
 * `MeasureTheory.Measure.maxEVarUtility_log_singleton`: for a null with one finite measure, the
   maximal expected logarithm is the Kullback–Leibler integral to this measure. The version for a
   finite alternative is `MeasureTheory.Measure.maxEVarUtility_log_singleton_eq_klIntegral_smul`.
 * `MeasureTheory.Measure.maxEVarUtility_log_singleton_eq_klDiv`: for two probability measures, it is
   the Kullback–Leibler divergence.
 * `MeasureTheory.Measure.maxEVarUtility_log_cond`, `MeasureTheory.Measure.isLeast_klIntegral_cond`:
-  the value `-log Q(A)`, if `0 < Q(A) < ∞`, and strong duality, for the null `{Q}` and the
-  alternative `Q[|A]`.
+  for the null `{Q}` and the alternative `Q[|A]`, the value `-log Q(A)`, if `0 < Q(A) < ∞`, and
+  strong duality, if `Q` is σ-finite.
 * `MeasureTheory.Measure.klDiv_cond_restrict_lt_maxEVarUtility`: weak duality fails for `klDiv` if
   `0 < Q(A) < 1`.
 
@@ -78,10 +80,13 @@ variable {𝓧 : Type*} {m𝓧 : MeasurableSpace 𝓧} {P μ : Measure 𝓧} {S 
 /-! ### Weak duality -/
 
 /-- **Weak duality** for a finite alternative `P`: the maximal expected logarithm of an e-variable
-for `S` is at most the Kullback–Leibler integral from `P` to `P(𝓧) • μ`, for every measure `μ` of
-the effective null of `S`. -/
-theorem maxEVarUtility_log_le_klIntegral_smul [IsFiniteMeasure P] (hμ : μ ∈ effectiveSet S) :
-    maxEVarUtility P S .log ≤ klIntegral P (P univ • μ) := by
+for `S` is at most the Kullback–Leibler integral from `P` to `P(𝓧) • μ`, for every σ-finite measure
+`μ` of the effective null of `S`. -/
+theorem maxEVarUtility_log_le_klIntegral_smul [IsFiniteMeasure P] [SigmaFinite μ]
+    (hμ : μ ∈ effectiveSet S) : maxEVarUtility P S .log ≤ klIntegral P (P univ • μ) := by
+  have : SigmaFinite (P univ • μ) := by
+    rw [← ENNReal.coe_toNNReal (measure_ne_top P univ), ← ENNReal.smul_def]
+    infer_instance
   refine maxEVarUtility_le_iff.2 fun X hX ↦ ?_
   simp only [EVarUtility.log_apply]
   refine erealIntegral_log_le_klIntegral hX.measurable.aemeasurable ?_
@@ -90,8 +95,8 @@ theorem maxEVarUtility_log_le_klIntegral_smul [IsFiniteMeasure P] (hμ : μ ∈ 
 
 /-- **Weak duality.** For a probability measure `P`, or the zero measure, the maximal expected
 logarithm of an e-variable for `S` is at most the Kullback–Leibler integral from `P` to every
-measure of the effective null of `S`. -/
-theorem maxEVarUtility_log_le_klIntegral [IsZeroOrProbabilityMeasure P]
+σ-finite measure of the effective null of `S`. -/
+theorem maxEVarUtility_log_le_klIntegral [IsZeroOrProbabilityMeasure P] [SigmaFinite μ]
     (hμ : μ ∈ effectiveSet S) : maxEVarUtility P S .log ≤ klIntegral P μ := by
   rcases eq_zero_or_isProbabilityMeasure P with rfl | _
   · simp
@@ -140,6 +145,7 @@ expected logarithm of an e-variable is `-log Q(A)`. It is attained by the e-vari
 the measurable hull `toMeasurable Q A` and `0` elsewhere. -/
 theorem maxEVarUtility_log_cond (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 0) (hA_top : Q A ≠ ∞) :
     Q[|A].maxEVarUtility {Q} .log = -ENNReal.log (Q A) := by
+  have := isFiniteMeasure_restrict.2 hA_top
   refine ((maxEVarUtility_log_le_klIntegral
     (restrict_mem_effectiveSet (subset_effectiveSet rfl) A)).trans_eq
       (Q.klIntegral_cond_restrict hA hA_top)).antisymm ?_
@@ -157,14 +163,17 @@ theorem maxEVarUtility_log_cond (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 
   · filter_upwards [h_ae] with x hx
     simp [hx, ENNReal.log_inv]
 
-/-- Strong duality for the null `{Q}` and the conditional law of an event `A`: the least
-Kullback–Leibler integral to the effective null is the maximal expected logarithm. It is attained at
-the restriction of `Q` to `A`, which has mass `Q(A)`. If `Q(A)` is `0` or `∞`, then `Q[|A]` is the
-zero measure and both sides are `0`. -/
-theorem isLeast_klIntegral_cond (Q : Measure 𝓧) (A : Set 𝓧) :
+/-- Strong duality for the null `{Q}`, with `Q` σ-finite, and the conditional law of an event `A`:
+the least Kullback–Leibler integral to the effective null is the maximal expected logarithm. It is
+attained at the restriction of `Q` to `A`, which has mass `Q(A)`. If `Q(A)` is `0` or `∞`, then
+`Q[|A]` is the zero measure and both sides are `0`. -/
+theorem isLeast_klIntegral_cond (Q : Measure 𝓧) [SigmaFinite Q] (A : Set 𝓧) :
     IsLeast (Q[|A].klIntegral '' effectiveSet {Q}) (Q[|A].maxEVarUtility {Q} .log) := by
   refine ⟨⟨_, restrict_mem_effectiveSet (subset_effectiveSet rfl) A, ?_⟩,
-    forall_mem_image.2 fun _ hμ ↦ maxEVarUtility_log_le_klIntegral hμ⟩
+    forall_mem_image.2 fun μ hμ ↦ ?_⟩
+  swap
+  · have : SigmaFinite μ := sigmaFinite_of_le Q (by simpa using hμ)
+    exact maxEVarUtility_log_le_klIntegral hμ
   by_cases h : Q[|A] = 0
   · simp [h]
   obtain ⟨hA_top, hA⟩ : Q A ≠ ∞ ∧ Q A ≠ 0 := by simpa [ProbabilityTheory.cond_eq_zero] using h

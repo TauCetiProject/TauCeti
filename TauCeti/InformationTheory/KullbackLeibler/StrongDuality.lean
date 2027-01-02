@@ -32,8 +32,8 @@ favorable.
 
 In `TauCeti.InformationTheory.KullbackLeibler.Integral` the same equality is proved without the
 convexity of `𝓔`, but under the assumption that some `X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every
-`Y ∈ 𝓔`. There too, the elements of `𝓔` are almost everywhere measurable, but instead of `1 ∈ 𝓔` it
-is enough that the expected logarithm of `X` is not `-∞`. Here such an `X` is not assumed to exist.
+`Y ∈ 𝓔`. There too, the elements of `𝓔` are almost everywhere measurable and `1 ∈ 𝓔`. Here such an
+`X` is not assumed to exist.
 
 ## Main results
 
@@ -160,6 +160,8 @@ theorem Convex.isLeast_klIntegral_iSup_erealIntegral_log [IsFiniteMeasure P]
   set V := ⨆ Y ∈ 𝓔, erealIntegral P fun x ↦ ENNReal.log (Y x)
   have h_weak : ∀ μ ∈ {μ : Measure 𝓧 | ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ}, V ≤ P.klIntegral μ := by
     intro μ hμ
+    have : IsFiniteMeasure μ :=
+      ⟨(by simpa using hμ 1 h_one : μ univ ≤ P univ).trans_lt (measure_lt_top P univ)⟩
     exact iSup₂_le fun Y hY ↦ Measure.erealIntegral_log_le_klIntegral (h_meas Y hY) (hμ Y hY)
   refine ⟨?_, forall_mem_image.2 h_weak⟩
   suffices ∃ μ ∈ {μ : Measure 𝓧 | ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ}, P.klIntegral μ ≤ V from
@@ -192,8 +194,8 @@ theorem Convex.isLeast_klIntegral_iSup_erealIntegral_log [IsFiniteMeasure P]
     TauCeti.lintegral_div_le_of_tendsto h𝓔 h_meas hV (fun n ↦ (hX n).1) hY (fun n ↦ (hX n).2) hlim
   refine ⟨P.withDensity fun x ↦ (Z x)⁻¹, fun Y hY ↦
     (lintegral_withDensity_inv_le_lintegral_div hZ.aemeasurable Y).trans (hZ_le Y hY), ?_⟩
-  rw [Measure.klIntegral_withDensity_inv hZ.aemeasurable (erealIntegral_log_ne_bot
-    (ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using hZ_le 1 h_one)))]
+  rw [Measure.klIntegral_withDensity_inv hZ.aemeasurable
+    (ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using hZ_le 1 h_one))]
   exact h𝓔.erealIntegral_log_le_of_tendsto h_meas hV h_one (by simp) (fun n ↦ (hX n).1)
     hlim
 
