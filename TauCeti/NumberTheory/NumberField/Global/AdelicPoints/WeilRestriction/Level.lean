@@ -74,6 +74,14 @@ def localLevel : Subgroup (LocalPoints (𝓞 F) F (WeilRestriction F E H) v) :=
   (Subgroup.pi Set.univ fun w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal} ↦
     U w.val).comap (localPointsContinuousMulEquiv F E H v).toMulEquiv.toMonoidHom
 
+/-- `localLevel F U v` is the preimage of `∏_{w ∣ v} U w` under
+`(Res_{E/F} G)(F_v) ≃ ∏_{w ∣ v} G(E_w)`. -/
+theorem comap_pi_eq_localLevel :
+    (Subgroup.pi Set.univ fun w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal} ↦
+      U w.val).comap (localPointsContinuousMulEquiv F E H v).toMulEquiv.toMonoidHom =
+      localLevel F U v :=
+  (rfl)
+
 /-- A point of `(Res_{E/F} G)(F_v)` is in `localLevel F U v` when its component at every `w ∣ v` is
 in `U w`. -/
 @[simp]
