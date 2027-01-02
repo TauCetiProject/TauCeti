@@ -216,10 +216,6 @@ namespace Hom
 variable {F G : QuadraticFunctor.{w} J S} (α : F.Hom G) {X P : S.FullSubcategory} {m : ℕ}
   {s : P.obj →ₗ[R] (Fin m → X.obj)} {r : (Fin m → X.obj) →ₗ[R] P.obj}
 
-private theorem app_map (u : P ⟶ X) (x : F.functor.obj (op X)) :
-    α.hom.app (op P) (F.functor.map u.op x) = G.functor.map u.op (α.hom.app (op X) x) :=
-  NatTrans.naturality_apply α.hom u.op x
-
 /-- A morphism of quadratic functors which is injective at a module `X` is injective at every
 retract of a finite power of `X`. -/
 theorem app_injective_of_comp_eq_id (hrs : r ∘ₗ s = .id)
@@ -237,7 +233,7 @@ theorem app_injective_of_comp_eq_id (hrs : r ∘ₗ s = .id)
     obtain ⟨u, v, rfl⟩ := hw
     have hu : F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op x =
         F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op y :=
-      hα <| by rw [app_map, app_map, hxy]
+      hα <| by rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hxy]
     rw [map_endHom_comp_apply, map_endHom_comp_apply, hu]
   | zero => exact (F.str.map_zero_apply x).trans (F.str.map_zero_apply y).symm
   | add w w' _ _ hw hw' =>
@@ -258,7 +254,7 @@ theorem app_surjective_of_comp_eq_id (hrs : r ∘ₗ s = .id)
     obtain ⟨u, v, rfl⟩ := hw
     obtain ⟨x, hx⟩ := hα (G.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op y)
     exact ⟨F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom v) : P ⟶ X).op x, by
-      rw [app_map, hx, map_endHom_comp_apply]⟩
+      rw [NatTrans.naturality_apply, hx, map_endHom_comp_apply]⟩
   | zero => exact ⟨0, (map_zero _).trans (G.str.map_zero_apply y).symm⟩
   | add w w' _ _ hw hw' =>
     obtain ⟨x, hx⟩ := hw

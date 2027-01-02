@@ -411,6 +411,20 @@ theorem pairingSelfEquiv_symm_apply (φ : R →ₗ[R] J.FormDual R) :
     J.pairingSelfEquiv.symm φ = φ 1 1 :=
   (rfl)
 
+variable {J} in
+/-- A pairing of `R` with itself is determined by its value at `(1, 1)`. -/
+theorem pairing_self_apply (φ : R →ₗ[R] J.FormDual R) (r s : R) :
+    φ r s = s • J.secondAction r (φ 1 1) := by
+  rw [← pairingSelfEquiv_symm_apply, ← pairingSelfEquiv_apply, AddEquiv.apply_symm_apply]
+
+/-- The pullback of a pairing `φ` along the maps `r ↦ r • v` and `r ↦ r • w` from `R` is the pairing
+of `R` with itself given by `φ (v, w)`. -/
+@[simp]
+theorem formDualMap_toSpanSingleton_comp_comp_toSpanSingleton (φ : P →ₗ[R] J.FormDual Q) (v : P)
+    (w : Q) : J.formDualMap (LinearMap.toSpanSingleton R Q w) ∘ₗ φ ∘ₗ
+      LinearMap.toSpanSingleton R P v = J.pairingSelfEquiv (φ v w) :=
+  LinearMap.ext_ring (FormDual.ext fun r ↦ by simp)
+
 /-- The transpose of the pairing of `R` with itself given by `m` is the one given by `J m`. -/
 @[simp]
 theorem formTranspose_pairingSelfEquiv (m : M) :

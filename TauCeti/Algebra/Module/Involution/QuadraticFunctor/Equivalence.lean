@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition
 public import TauCeti.Algebra.Module.Involution.QuadraticFunctor.FormParameter
 public import TauCeti.Algebra.Module.Involution.QuadraticFunctor.HermitianForm
-import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition
 
 /-!
 # Form parameters are quadratic functors on finitely generated projective modules
@@ -134,42 +134,95 @@ theorem isIso_toHermitianFormFunctor (hS : S ≤ finiteProjectiveModules R)
       (HermitianForm.selfEquiv_apply _).trans (F.str.toHermitianForm_self_apply_one hR x)
   exact (congrArg Function.Bijective (funext h)).mpr (AddEquiv.bijective _)
 
+/-! ### Evaluation of hermitian forms at `1`
+
+The following lemmas compute the values at `1` of the operations of the form parameter on the
+hermitian forms on `R`. They are stated for `Λ.HermitianForm R`. The value of the functor at `R` is
+the type of hermitian forms on `ModuleCat.of R R`, which is equal to it by definition, but whose
+module structure is not syntactically that of `R`. So `simp` and `rw` cannot pass from the one to
+the other, and each proof first states the operation as an equation between hermitian forms on
+`R`. -/
+
+section selfEquiv
+
+variable {Q : Type w} [AddCommGroup Q] (Λ : J.FormParameter Q)
+
+private theorem selfEquiv_formParameter_action (r : R) (h : Λ.HermitianForm R) :
+    HermitianForm.selfEquiv Λ (((Λ.hermitianFormFunctor S).str.formParameter hR).action r h) =
+      Λ.action r (HermitianForm.selfEquiv Λ h) := by
+  have e : ((Λ.hermitianFormFunctor S).str.formParameter hR).action r h =
+      HermitianForm.comap (LinearMap.toSpanSingleton R R r) h :=
+    (Λ.hermitianFormFunctor S).str.formParameter_action_apply hR r h
+  rw [e]
+  simp [← HermitianForm.apply_smul]
+
+private theorem selfEquiv_formParameter_transfer (m : M) :
+    HermitianForm.selfEquiv Λ (((Λ.hermitianFormFunctor S).str.formParameter hR).transfer m) =
+      Λ.transfer m := by
+  have e : ((Λ.hermitianFormFunctor S).str.formParameter hR).transfer m =
+      HermitianForm.ofPairing Λ (J.pairingSelfEquiv m) :=
+    (Λ.hermitianFormFunctor S).str.formParameter_transfer_apply hR m
+  rw [e]
+  simp
+
+private theorem restriction_selfEquiv (h : Λ.HermitianForm R) :
+    Λ.restriction (HermitianForm.selfEquiv Λ h) =
+      ((Λ.hermitianFormFunctor S).str.formParameter hR).restriction h := by
+  have e : ((Λ.hermitianFormFunctor S).str.formParameter hR).restriction h =
+      J.pairingSelfEquiv.symm (HermitianForm.pairingHom Λ R h) :=
+    (Λ.hermitianFormFunctor S).str.formParameter_restriction_apply hR h
+  rw [e]
+  simp
+
 /-- The value at `1`, as a morphism to `Λ` from the form parameter on the hermitian forms on `R`
 with values in `Λ`. -/
-def hermitianFormFunctorEvalSelf {Q : Type w} [AddCommGroup Q] (Λ : J.FormParameter Q) :
-    ((Λ.hermitianFormFunctor S).str.formParameter hR).Hom Λ where
-  toFun h := HermitianForm.toFun (P := R) h 1
-  map_zero' := HermitianForm.zero_apply _
-  map_add' h h' := HermitianForm.add_apply (P := R) h h' 1
-  map_action' r h := by
-    have hr : LinearMap.toSpanSingleton R R r 1 = r • (1 : R) := by simp
-    refine (congrArg (fun x ↦ HermitianForm.toFun (P := R) x 1)
-      (QuadraticStructure.formParameter_action_apply hR _ r h)).trans ?_
-    exact (HermitianForm.comap_apply _ _ _).trans
-      ((congrArg h.toFun hr).trans (HermitianForm.apply_smul (P := R) h r 1))
-  map_transfer' m := by
-    refine (congrArg (fun x ↦ HermitianForm.toFun (P := R) x 1)
-      (QuadraticStructure.formParameter_transfer_apply hR _ m)).trans ?_
-    refine (HermitianForm.ofPairing_apply (P := R) _ _).trans (congrArg Λ.transfer ?_)
-    rw [pairingSelfEquiv_apply, map_one, one_smul, one_apply_eq_self]
-  restriction_map' h := by
-    refine (HermitianForm.restriction_apply (P := R) h 1).trans (Eq.symm ?_)
-    refine (QuadraticStructure.formParameter_restriction_apply hR _ h).trans ?_
-    exact (J.pairingSelfEquiv_symm_apply _).trans
-      (congrArg (fun φ : R →ₗ[R] J.FormDual R ↦ φ 1 1) (HermitianForm.pairingHom_apply (P := R) h))
+def hermitianFormFunctorEvalSelf : ((Λ.hermitianFormFunctor S).str.formParameter hR).Hom Λ where
+  toAddMonoidHom := (HermitianForm.selfEquiv Λ).toAddMonoidHom
+  map_action' := selfEquiv_formParameter_action hR Λ
+  map_transfer' := selfEquiv_formParameter_transfer hR Λ
+  restriction_map' := restriction_selfEquiv hR Λ
 
 @[simp]
-theorem hermitianFormFunctorEvalSelf_apply {Q : Type w} [AddCommGroup Q] (Λ : J.FormParameter Q)
-    (h : Λ.HermitianForm R) : hermitianFormFunctorEvalSelf hR (S := S) Λ h = h 1 :=
-  (rfl)
+theorem hermitianFormFunctorEvalSelf_apply (h : Λ.HermitianForm R) :
+    hermitianFormFunctorEvalSelf hR (S := S) Λ h = h 1 :=
+  HermitianForm.selfEquiv_apply h
 
 /-- A hermitian form on `R` is determined by its value at `1`, which is arbitrary. -/
-theorem hermitianFormFunctorEvalSelf_bijective {Q : Type w} [AddCommGroup Q]
-    (Λ : J.FormParameter Q) :
-    Function.Bijective (hermitianFormFunctorEvalSelf hR (S := S) Λ) := by
-  have h : ⇑(hermitianFormFunctorEvalSelf hR (S := S) Λ) = HermitianForm.selfEquiv Λ :=
-    funext fun h ↦ (HermitianForm.selfEquiv_apply h).symm
-  exact h ▸ (HermitianForm.selfEquiv Λ).bijective
+theorem hermitianFormFunctorEvalSelf_bijective :
+    Function.Bijective (hermitianFormFunctorEvalSelf hR (S := S) Λ) :=
+  (HermitianForm.selfEquiv Λ).bijective
+
+private theorem hermitianFormFunctorEvalSelf_formParameter_map {Λ Λ' : FormParameterCat.{w} J}
+    (f : Λ ⟶ Λ') (h : Λ.formParameter.HermitianForm R) :
+    hermitianFormFunctorEvalSelf hR Λ'.formParameter
+        (((ofFormParameterCat S).map f).formParameter hR h) =
+      f.hom (hermitianFormFunctorEvalSelf hR (S := S) Λ.formParameter h) := by
+  have e : ((ofFormParameterCat S).map f).formParameter hR h = HermitianForm.map f.hom h :=
+    Hom.formParameter_apply hR ((ofFormParameterCat S).map f) h
+  rw [e]
+  simp
+
+/-- The value at `1` is natural in the form parameter. -/
+private theorem hermitianFormFunctorEvalSelf_comp_formParameter {Λ Λ' : FormParameterCat.{w} J}
+    (f : Λ ⟶ Λ') :
+    (hermitianFormFunctorEvalSelf hR Λ'.formParameter).comp
+        (((ofFormParameterCat S).map f).formParameter hR) =
+      f.hom.comp (hermitianFormFunctorEvalSelf hR Λ.formParameter) :=
+  FormParameter.Hom.ext fun h ↦ (FormParameter.Hom.comp_apply _ _ h).trans <|
+    (hermitianFormFunctorEvalSelf_formParameter_map hR f h).trans
+      (FormParameter.Hom.comp_apply _ _ h).symm
+
+/-- The hermitian form on `R` of an element of `F(R)` has this element as its value at `1`. -/
+private theorem hermitianFormFunctorEvalSelf_comp_toHermitianFormFunctor
+    (F : QuadraticFunctor.{max u v w} J S) :
+    (hermitianFormFunctorEvalSelf hR (F.str.formParameter hR)).comp
+        ((toHermitianFormFunctor.{w} hR F).formParameter hR) = .id (F.str.formParameter hR) := by
+  ext x
+  simpa using F.str.toHermitianForm_self_apply_one hR x
+
+end selfEquiv
+
+/-! ### The equivalence -/
 
 /-- **Form parameters are quadratic functors.** On a class of finitely generated projective modules
 which contains `R`, the quadratic functors with cross-effect the pairings with values in `J` are
@@ -189,20 +242,12 @@ noncomputable def equivalenceFormParameterCat (hS : S ≤ finiteProjectiveModule
     (fun Λ ↦ @asIso _ _ _ _
       (FormParameterCat.ofHom (hermitianFormFunctorEvalSelf hR (S := S) Λ.formParameter))
       ((ConcreteCategory.isIso_iff_bijective _).2
-        (hermitianFormFunctorEvalSelf_bijective hR Λ.formParameter))) fun {Λ Λ'} f ↦ by
-          ext h
-          refine (ConcreteCategory.comp_apply _ _ h).trans
-            (Eq.trans ?_ (ConcreteCategory.comp_apply _ _ h).symm)
-          exact (congrArg (fun x ↦ HermitianForm.toFun (P := R) x 1)
-            (Hom.formParameter_apply hR ((ofFormParameterCat S).map f) h)).trans
-              (HermitianForm.map_apply f.hom h 1)
+        (hermitianFormFunctorEvalSelf_bijective hR Λ.formParameter))) fun f ↦ by
+          exact congrArg FormParameterCat.ofHom
+            (hermitianFormFunctorEvalSelf_comp_formParameter hR f)
   functor_unitIso_comp F := by
-    ext x
-    refine (ConcreteCategory.comp_apply _ _ x).trans
-      (Eq.trans ?_ (ConcreteCategory.id_apply x).symm)
-    exact (congrArg (fun y ↦ HermitianForm.toFun (P := R) y 1)
-      (Hom.formParameter_apply hR (toHermitianFormFunctor.{w} hR F) x)).trans
-        (F.str.toHermitianForm_self_apply_one hR x)
+    exact congrArg FormParameterCat.ofHom
+      (hermitianFormFunctorEvalSelf_comp_toHermitianFormFunctor hR F)
 
 section equivalenceFormParameterCat
 

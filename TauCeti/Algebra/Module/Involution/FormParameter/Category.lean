@@ -20,7 +20,6 @@ bijective, by `CategoryTheory.ConcreteCategory.isIso_iff_bijective`.
 ## Main definitions
 
 * `TauCeti.ModuleWithInvolution.FormParameterCat`: the category of form parameters.
-* `TauCeti.ModuleWithInvolution.FormParameter.Hom.inverse`: the inverse of a bijective morphism.
 -/
 
 public section
@@ -32,31 +31,6 @@ open CategoryTheory
 namespace TauCeti.ModuleWithInvolution
 
 variable {R : Type u} {M : Type v} [Semiring R] [AddCommMonoid M] [Module R M]
-
-namespace FormParameter.Hom
-
-variable {J : ModuleWithInvolution R M} {Q Q' : Type*} [AddCommMonoid Q] [AddCommMonoid Q']
-  {Λ : J.FormParameter Q} {Λ' : J.FormParameter Q'} (f : Λ.Hom Λ') (hf : Function.Bijective f)
-
-private theorem apply_ofBijective_symm (x : Q') : f ((AddEquiv.ofBijective f hf).symm x) = x :=
-  (AddEquiv.ofBijective f hf).apply_symm_apply x
-
-/-- The inverse of a bijective morphism of form parameters. -/
-noncomputable def inverse : Λ'.Hom Λ where
-  toAddMonoidHom := (AddEquiv.ofBijective f hf).symm.toAddMonoidHom
-  map_action' r x := hf.injective <| by simp [apply_ofBijective_symm]
-  map_transfer' m := hf.injective <| by simp [apply_ofBijective_symm]
-  restriction_map' x := by simp [← f.restriction_map, apply_ofBijective_symm]
-
-@[simp]
-theorem apply_inverse_apply (x : Q') : f (f.inverse hf x) = x :=
-  apply_ofBijective_symm f hf x
-
-@[simp]
-theorem inverse_apply_apply (x : Q) : f.inverse hf (f x) = x :=
-  hf.injective <| f.apply_inverse_apply hf _
-
-end FormParameter.Hom
 
 /-- The category of form parameters for a module with involution `J`, on abelian groups. -/
 structure FormParameterCat (J : ModuleWithInvolution R M) where

@@ -90,8 +90,8 @@ private theorem formDualMap_vectorHom_comp_comp {P : S.FullSubcategory}
     (φ : P.obj →ₗ[R] J.FormDual P.obj) (v w : P.obj) :
     J.formDualMap (vectorHom hR w).hom.hom ∘ₗ φ ∘ₗ (vectorHom hR v).hom.hom =
       J.pairingSelfEquiv (φ v w) := by
-  refine LinearMap.ext_ring (FormDual.ext fun r ↦ ?_)
-  simp
+  rw [vectorHom_hom_hom, vectorHom_hom_hom]
+  exact J.formDualMap_toSpanSingleton_comp_comp_toSpanSingleton φ v w
 
 namespace QuadraticStructure
 
@@ -140,10 +140,6 @@ private theorem map_vectorHom_add_apply {P : S.FullSubcategory} (v w : P.obj) (x
         q.transferSelf hR (J.pairingSelfEquiv (q.restriction P x v w)) := by
   rw [vectorHom_add, q.map_add_apply, formDualMap_vectorHom_comp_comp, transferSelf]
 
-private theorem apply_self (φ : R →ₗ[R] J.FormDual R) (r s : R) :
-    φ r s = s • J.secondAction r (φ 1 1) := by
-  rw [← pairingSelfEquiv_symm_apply, ← pairingSelfEquiv_apply, AddEquiv.apply_symm_apply]
-
 /-- **The form parameter of a quadratic functor** `F`, on the abelian group `F(R)`. A scalar `r`
 acts through the endomorphism `s ↦ s * r` of `R`. The transfer and the restriction are those of `F`
 at `R`, where the pairings of `R` with itself are identified with `M` by the value at `(1, 1)`. -/
@@ -179,12 +175,12 @@ def formParameter : J.FormParameter (F.obj (op ⟨ModuleCat.of R R, hR⟩)) wher
     simp [diagonalAction_apply]
   restriction_action r x := by
     refine (congrArg J.pairingSelfEquiv.symm (q.restrictionSelf_map hR r x)).trans ?_
-    simp [diagonalAction_apply, ← apply_self]
+    simp [diagonalAction_apply, ← pairing_self_apply]
   action_add_apply r s x := by
     rw [add_comm r]
     refine (q.map_vectorHom_add_apply hR (P := ⟨ModuleCat.of R R, hR⟩) s r x).trans ?_
     refine congrArg₂ _ (add_comm _ _) (congrArg (q.transferSelf hR ∘ J.pairingSelfEquiv) ?_)
-    exact (apply_self (q.restrictionSelf hR x) s r).trans (by simp)
+    exact (pairing_self_apply (q.restrictionSelf hR x) s r).trans (by simp)
 
 @[simp]
 theorem formParameter_action_apply (r : R) (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) :

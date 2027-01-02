@@ -119,9 +119,32 @@ def ofFormParameterCat (S : ObjectProperty (ModuleCat.{t} R)) :
     ext P h
     exact DFunLike.congr_fun (HermitianForm.map_comp g.hom f.hom) h
 
+-- This is not a `simp` lemma. Rewriting the object inside the type of a morphism or of an element
+-- leaves terms to which neither `hermitianFormFunctor_map_apply` nor
+-- `ofFormParameterCat_map_hom_app_apply` applies. The three lemmas after it are for `simp`.
 theorem ofFormParameterCat_obj (S : ObjectProperty (ModuleCat.{t} R)) (Λ : FormParameterCat.{w} J) :
     (ofFormParameterCat S).obj Λ = Λ.formParameter.hermitianFormFunctor S :=
   rfl
+
+@[simp]
+theorem ofFormParameterCat_obj_functor_map_apply (S : ObjectProperty (ModuleCat.{t} R))
+    (Λ : FormParameterCat.{w} J) {P P' : S.FullSubcategory} (u : P ⟶ P')
+    (h : Λ.formParameter.HermitianForm P'.obj) :
+    ((ofFormParameterCat S).obj Λ).functor.map u.op h = HermitianForm.comap u.hom.hom h :=
+  hermitianFormFunctor_map_apply Λ.formParameter S u h
+
+@[simp]
+theorem ofFormParameterCat_obj_str_transfer (S : ObjectProperty (ModuleCat.{t} R))
+    (Λ : FormParameterCat.{w} J) (P : S.FullSubcategory) :
+    ((ofFormParameterCat S).obj Λ).str.transfer P = HermitianForm.ofPairing Λ.formParameter :=
+  hermitianFormFunctor_str_transfer Λ.formParameter S P
+
+@[simp]
+theorem ofFormParameterCat_obj_str_restriction (S : ObjectProperty (ModuleCat.{t} R))
+    (Λ : FormParameterCat.{w} J) (P : S.FullSubcategory) :
+    ((ofFormParameterCat S).obj Λ).str.restriction P =
+      HermitianForm.pairingHom Λ.formParameter P.obj :=
+  hermitianFormFunctor_str_restriction Λ.formParameter S P
 
 @[simp]
 theorem ofFormParameterCat_map_hom_app_apply (S : ObjectProperty (ModuleCat.{t} R))
