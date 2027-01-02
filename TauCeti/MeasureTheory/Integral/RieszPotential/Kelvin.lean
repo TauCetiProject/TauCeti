@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Tempered
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Inversion
 public import TauCeti.Geometry.Euclidean.Inversion
 
@@ -19,6 +19,11 @@ under the inversion of `‖x - x₀‖ ^ (α - n) ν(dx)`, where `n` is the dime
 and `x ≠ x₀`, its Riesz potential at `x*` is `‖x - x₀‖ ^ (n - α)` times the potential of `ν` at
 `x`.
 
+The transform exchanges the behaviour of `ν` at infinity with that of its transform at `x₀`. So for
+a locally finite `ν` with `ν {x₀} = 0`, the transform is locally finite if and only if `ν` is
+`α`-tempered, and it is then `α`-tempered as well: the locally finite `α`-tempered measures which do
+not charge `x₀` are stable under the transform.
+
 ## Main declarations
 
 * `Real.rieszKelvin`: the Kelvin transform of a measure.
@@ -28,6 +33,10 @@ and `x ≠ x₀`, its Riesz potential at `x*` is `‖x - x₀‖ ^ (n - α)` tim
 * `Real.rieszKelvin_apply`: evaluation on a measurable set.
 * `Real.rieszKelvin_apply_univ`, `Real.rieszKelvin_apply_singleton`, and
   `Real.rieszKelvin_rieszKelvin`: total mass, centre mass, and involutivity.
+* `Real.rieszKelvin_apply_ball`: the mass of a ball about the centre.
+* `Real.isLocallyFiniteMeasure_rieszKelvin_iff`: the transform is locally finite if and only if
+  the measure is `α`-tempered.
+* `TauCeti.IsRieszTempered.rieszKelvin`: the transform of an `α`-tempered measure is `α`-tempered.
 
 ## References
 
@@ -165,4 +174,52 @@ theorem rieszKelvin_rieszKelvin (α : ℝ) (x₀ : E) (ν : Measure E) (hν : ν
   · simp [ENNReal.rpow_eq_zero_iff, ha0, eNorm_ne_top]
   · exact ENNReal.rpow_ne_top_of_ne_zero ha0 eNorm_ne_top
 
+/-- **The mass of a ball about the centre** under the Kelvin transform is the integral of the kernel
+outside the inverse ball: if `ν {x₀} = 0` and `R > 0`, then
+`ν* (B(x₀, R)) = ∫_{‖x - x₀‖ > R⁻¹} ‖x - x₀‖ ^ (α - n) dν(x)`. -/
+theorem rieszKelvin_apply_ball (α : ℝ) {x₀ : E} {ν : Measure E} (hν : ν {x₀} = 0) {R : ℝ}
+    (hR : 0 < R) :
+    rieszKelvin α x₀ ν (Metric.ball x₀ R) =
+      ∫⁻ x in {x | R⁻¹ < ‖x - x₀‖}, ‖x - x₀‖ₑ ^ (α - Module.finrank ℝ E) ∂ν := by
+  have hy : ∀ᵐ y ∂ν, y ≠ x₀ := by simpa [ae_iff] using hν
+  rw [rieszKelvin_apply α x₀ ν Metric.isOpen_ball.measurableSet]
+  refine setLIntegral_congr (Filter.eventuallyEqSet_iff.2 (hy.mono fun x hx ↦ ?_))
+  have hx' : 0 < dist x x₀ := dist_pos.2 hx
+  simpa [EuclideanGeometry.dist_inversion_center, ← dist_eq_norm] using inv_lt_comm₀ hx' hR
+
+/-- **Local finiteness of the Kelvin transform** (Landkof, (4.5.2), p. 261). If `ν` is locally
+finite and does not charge the centre, then its Kelvin transform of order `α` is locally finite if
+and only if `ν` is `α`-tempered. -/
+theorem isLocallyFiniteMeasure_rieszKelvin_iff [ProperSpace E] (α : ℝ) {x₀ : E} {ν : Measure E}
+    [IsLocallyFiniteMeasure ν] (hν : ν {x₀} = 0) :
+    IsLocallyFiniteMeasure (rieszKelvin α x₀ ν) ↔ IsRieszTempered α ν := by
+  constructor <;> intro h
+  · rw [isRieszTempered_iff_setLIntegral_eNorm_sub_rpow_lt_top x₀ (inv_pos.2 one_pos),
+      ← rieszKelvin_apply_ball α hν one_pos]
+    exact measure_ball_lt_top
+  · refine ⟨fun z ↦ ?_⟩
+    have hR : 0 < dist z x₀ + 1 := by positivity
+    refine ⟨Metric.ball x₀ (dist z x₀ + 1), Metric.isOpen_ball.mem_nhds (by simp), ?_⟩
+    rw [rieszKelvin_apply_ball α hν hR]
+    exact (isRieszTempered_iff_setLIntegral_eNorm_sub_rpow_lt_top x₀ (inv_pos.2 hR)).1 h
+
 end Real
+
+namespace TauCeti
+
+open MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [ProperSpace E]
+  [MeasurableSpace E] [BorelSpace E] {α : ℝ} {x₀ : E} {ν : Measure E}
+
+/-- **The Kelvin transform preserves temperedness** (Landkof, Chapter IV, §5, p. 261). If `ν` is
+locally finite, `α`-tempered and does not charge the centre, then its Kelvin transform of order `α`
+is `α`-tempered. -/
+theorem IsRieszTempered.rieszKelvin [IsLocallyFiniteMeasure ν] (h : IsRieszTempered α ν)
+    (hν : ν {x₀} = 0) : IsRieszTempered α (Real.rieszKelvin α x₀ ν) := by
+  have := (Real.isLocallyFiniteMeasure_rieszKelvin_iff α hν).2 h
+  rw [← Real.isLocallyFiniteMeasure_rieszKelvin_iff α (Real.rieszKelvin_apply_singleton α x₀ ν hν),
+    Real.rieszKelvin_rieszKelvin α x₀ ν hν]
+  infer_instance
+
+end TauCeti
