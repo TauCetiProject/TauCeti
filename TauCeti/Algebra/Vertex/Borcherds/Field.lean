@@ -32,10 +32,17 @@ modes `A₍ₘ₎`: if `A` and `B` are local of order `N`, then
 for every field `C`, local to `A` and `B` or not. Here the terms in which a mode of `C` stands
 between modes of `A` and `B` cancel, and the rest is Vandermonde's identity.
 
+Multiplying the left factor by a power of `z` needs no locality:
+`(zᵐ A)₍ₙ₎ B = ∑_{i + j = m} (m choose i) zʲ (A₍ₙ₊ᵢ₎ B)` for `m : ℕ` and any two fields. This is the
+Borcherds identity for `m : ℕ`, whose right side is a mode of `(zᵐ A)₍ₙ₎ B`, and it follows from
+the Pascal recurrence in `m` alone.
+
 ## Main results
 
 * `VertexOperator.IsLocalOfOrder.borcherds_finsum`: the field-level Borcherds identity in
   `finsum` form over any commutative ring.
+* `VertexOperator.nthProduct_single_one_smul_left`, `VertexOperator.nthProduct_single_smul_left`:
+  the products `(z A)₍ₙ₎ B` and `(zᵐ A)₍ₙ₎ B`, for any two fields.
 * `VertexOperator.IsLocalOfOrder.nthProduct_nthProduct_sub`: the commutator formula for the
   operators `C ↦ A₍ₘ₎ C` on fields.
 
@@ -50,7 +57,7 @@ public section
 
 noncomputable section
 
-open scoped VertexOperator
+open scoped LaurentSeries VertexOperator
 open Finset
 
 namespace VertexOperator
@@ -175,6 +182,52 @@ private theorem borcherdsRHS_add_one (A B : VertexOperator R V) (v : V) (m n r :
   simp only [borcherdsRHSWeighted₁, borcherdsRHSWeighted₂]
   rw [h₁, h₂]
   abel
+
+/-- The right side of the Borcherds identity is a mode of the product of `zᵐ A(z)` with `B`. -/
+private theorem borcherdsRHS_eq_ncoeff_nthProduct_single_smul (A B : VertexOperator R V) (v : V)
+    (m n r : ℤ) :
+    borcherdsRHS A B v m n r =
+      ((nthProduct n ((HahnSeries.single m 1 : R⸨X⸩) • A) B)[[r]]) v := by
+  rw [ncoeff_nthProduct_apply_eq_finsum, borcherdsRHS]
+  refine finsum_congr fun i ↦ ?_
+  simp only [borcherdsRHSTerm₁, borcherdsRHSTerm₂, ncoeff_single_smul, one_smul]
+  rw [show n - (i : ℤ) + m = m + n - i by ring, show (i : ℤ) + m = m + i by ring]
+
+/-- **Multiplying the left factor by `z`**: `(z A)₍ₙ₎ B = z (A₍ₙ₎ B) + A₍ₙ₊₁₎ B`, for any two
+fields, local or not. -/
+theorem nthProduct_single_one_smul_left (n : ℤ) (A B : VertexOperator R V) :
+    nthProduct n ((HahnSeries.single 1 1 : R⸨X⸩) • A) B =
+      (HahnSeries.single 1 1 : R⸨X⸩) • nthProduct n A B + nthProduct (n + 1) A B := by
+  refine ext_ncoeff fun r ↦ LinearMap.ext fun v ↦ ?_
+  have h := borcherdsRHS_add_one A B v 0 n r
+  rw [zero_add, borcherdsRHS_eq_ncoeff_nthProduct_single_smul,
+    borcherdsRHS_eq_ncoeff_nthProduct_single_smul, borcherdsRHS_eq_ncoeff_nthProduct_single_smul,
+    HahnSeries.single_zero_one, one_smul] at h
+  rw [h, map_add, Pi.add_apply, LinearMap.add_apply, ncoeff_single_smul, one_smul]
+
+/-- **Multiplying the left factor by `zᵐ`**:
+`(zᵐ A)₍ₙ₎ B = ∑_{i + j = m} (m choose i) zʲ (A₍ₙ₊ᵢ₎ B)`, the expansion of
+`zᵐ = ((z - w) + w)ᵐ` in the residue defining the product. It holds for any two fields, local or
+not; it is the Borcherds identity for `m : ℕ`, in which the right side is a mode of
+`(zᵐ A)₍ₙ₎ B`. -/
+theorem nthProduct_single_smul_left (m : ℕ) (n : ℤ) (A B : VertexOperator R V) :
+    nthProduct n ((HahnSeries.single (m : ℤ) 1 : R⸨X⸩) • A) B =
+      ∑ ij ∈ antidiagonal m, m.choose ij.1 •
+        (HahnSeries.single (ij.2 : ℤ) 1 : R⸨X⸩) • nthProduct (n + ij.1) A B := by
+  induction m generalizing n with
+  | zero => simp
+  | succ m ih =>
+    have hz : (HahnSeries.single ((m + 1 : ℕ) : ℤ) 1 : R⸨X⸩) • A =
+        (HahnSeries.single 1 1 : R⸨X⸩) • (HahnSeries.single (m : ℤ) 1 : R⸨X⸩) • A := by
+      rw [smul_smul, HahnSeries.single_mul_single, one_mul, Nat.cast_succ, add_comm]
+    rw [hz, nthProduct_single_one_smul_left, ih, ih, Finset.sum_antidiagonal_choose_succ_nsmul
+      (fun i j ↦ (HahnSeries.single (j : ℤ) 1 : R⸨X⸩) • nthProduct (n + i) A B), smul_sum]
+    congr 1
+    · refine sum_congr rfl fun ij _ ↦ ?_
+      rw [smul_comm, smul_smul, HahnSeries.single_mul_single, one_mul, Nat.cast_succ, add_comm]
+    · refine sum_congr rfl fun ij hij ↦ ?_
+      rw [Nat.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm, Nat.cast_succ, add_assoc,
+        add_comm 1]
 
 private theorem borcherds_eq_of_zero {A B : VertexOperator R V} {N : ℕ}
     (h : A.IsLocalOfOrder B N) {v : V}
