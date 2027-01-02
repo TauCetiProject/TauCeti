@@ -32,6 +32,7 @@ is closed. For a compact group `G` all orbits are closed, so the notions agree.
 * `TauCeti.mem_homGoodLocus_iff_stabilizer_eq`: `ρ` is in the good locus exactly when its
   stabilizer is the centre.
 * `TauCeti.comp_mem_homGoodLocus_iff`: the good locus depends only on the image.
+* `TauCeti.mem_homGoodLocus_iff_of_closure_eq_top`: membership in terms of the values at generators.
 * `TauCeti.homGoodLocus_eq_top`: for commutative `G` every homomorphism is in the good locus.
 * `TauCeti.stabilizer_conjAct_homGoodLocus_eq_center`,
   `TauCeti.ker_toPermHom_conjAct_homGoodLocus_eq_center`: on the good locus every stabilizer is the
@@ -84,6 +85,15 @@ preserves and reflects membership. -/
 theorem comp_mem_homGoodLocus_iff {Γ' : Type*} [Monoid Γ'] {α : Γ' →* Γ} (hα : Surjective α) :
     ρ.comp α ∈ homGoodLocus G Γ' ↔ ρ ∈ homGoodLocus G Γ := by
   rw [mem_homGoodLocus_iff, mem_homGoodLocus_iff, MonoidHom.coe_comp, hα.range_comp]
+
+/-- **Goodness may be tested on generators**: if the elements `s i` generate `Γ`, then `ρ` is in the
+good locus exactly when every element commuting with all `ρ (s i)` is central. -/
+theorem mem_homGoodLocus_iff_of_closure_eq_top {Γ ι : Type*} [Group Γ] {ρ : Γ →* G} {s : ι → Γ}
+    (hs : Subgroup.closure (Set.range s) = ⊤) :
+    ρ ∈ homGoodLocus G Γ ↔
+      Subgroup.centralizer (Set.range fun i ↦ ρ (s i)) ≤ Subgroup.center G := by
+  rw [mem_homGoodLocus_iff, ← MonoidHom.coe_range, MonoidHom.range_eq_map, ← hs,
+    MonoidHom.map_closure, Subgroup.centralizer_closure, ← Set.range_comp, Function.comp_def]
 
 variable (G Γ) in
 /-- **For a commutative target every homomorphism is in the good locus.** -/
