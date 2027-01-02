@@ -49,6 +49,12 @@ theorem coe_expNeg_coe_eq_ofReal (t : ℝ≥0) :
     (expNeg (t : ℝ≥0∞) : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-t)) := by
   rw [expNeg_coe, ofNNReal_toNNReal]
 
+/-- For finite `x`, the extended negative exponential agrees with the real one at `x.toReal`. -/
+theorem coe_expNeg_eq_ofReal {x : ℝ≥0∞} (hx : x ≠ ∞) :
+    (expNeg x : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-x.toReal)) := by
+  lift x to ℝ≥0 using hx
+  simpa only [ENNReal.coe_toReal] using coe_expNeg_coe_eq_ofReal x
+
 /-- At a nonnegative real argument, the negative exponential agrees with the real formula. -/
 theorem coe_expNeg_ofReal {x : ℝ} (hx : 0 ≤ x) :
     (expNeg (ENNReal.ofReal x) : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-x)) := by
