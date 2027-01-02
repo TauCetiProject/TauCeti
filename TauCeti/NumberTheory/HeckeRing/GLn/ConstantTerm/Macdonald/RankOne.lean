@@ -106,12 +106,6 @@ local notation "𝐃(" μ ")" => GeneralLinearGroup.diagonal fun l ↦ π ^ (μ 
 /-- The permutation matrix of the transposition of `i` and `j`. -/
 local notation "𝐬" => permutationGL (k := K) (Equiv.swap i j)
 
-/-- Moving the permutation matrix past a diagonal matrix. -/
-private theorem permutationGL_swap_mul_diagonal (μ : m → ℤ) :
-    𝐬 * 𝐃(μ) = 𝐃(μ ∘ Equiv.swap i j) * 𝐬 := by
-  rw [permutationGL_mul_diagGL]
-  simp
-
 variable {Ψ : GL m K → V}
 
 omit [IsDomain R] [IsDiscreteValuationRing R] in
@@ -125,7 +119,8 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_of_dvd (hπ : alge
   have hc : algebraMap R K (ϖ ^ d * c) = ((π ^ (d : ℤ) : Kˣ) : K) * algebraMap R K c := by simp [hπ]
   rw [mul_assoc, hc, transvectionUnit_zpow_mul_algebraMap_mul_diagGL_zpow hπ hij μ (d := e)
     (by omega), ← mul_assoc, hK _ _ (transvectionUnit_algebraMap_mem_integralGL hij _),
-    permutationGL_swap_mul_diagonal, hK _ _ (permutationGL_mem_integralGL _)]
+    permutationGL_mul_diagGL, hK _ _ (permutationGL_mem_integralGL _)]
+  simp only [Equiv.swap_inv, Function.comp_apply]
 
 omit [IsDomain R] [IsDiscreteValuationRing R] in
 /-- The value at `s u(c) ϖ ^ μ` if `c` has valuation `k ≤ μ_i - μ_j`. -/
@@ -278,7 +273,8 @@ private theorem apply_transvectionUnit_symm_mul_diagonal
     Ψ (transvectionUnit hij.symm x * 𝐃(μ)) =
       Ψ (𝐬 * transvectionUnit hij x * 𝐃(μ ∘ Equiv.swap i j)) := by
   rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij, mul_assoc,
-    permutationGL_swap_mul_diagonal, ← mul_assoc, hK _ _ (permutationGL_mem_integralGL _)]
+    permutationGL_mul_diagGL, ← mul_assoc, hK _ _ (permutationGL_mem_integralGL _)]
+  simp only [Equiv.swap_inv, Function.comp_apply]
 
 section Opposite
 

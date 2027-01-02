@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.HeckeFunction
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.Average
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Summation
+import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Alternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Triangular
@@ -370,10 +371,8 @@ theorem constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood {A : 
   let v : Bˣ := (IsLocalization.Away.algebraMap_isUnit q).unit
   have hv : (v : B) = Nat.card (ResidueField R) := by simp [v, q]
   let f : B →+* ℚ := IsLocalization.Away.lift q (g := Int.castRingHom ℚ) (by simpa using hq)
-  have hM : Submonoid.powers q ≤ nonZeroDivisors ℤ :=
-    powers_le_nonZeroDivisors_of_noZeroDivisors (by exact_mod_cast hq)
-  have hf : Function.Injective f := (IsLocalization.lift_injective_iff _).2 fun a b ↦
-    (IsLocalization.injective B hM).eq_iff.trans Int.cast_injective.eq_iff.symm
+  have hf : Function.Injective f :=
+    IsLocalization.lift_injective_of_injective _ Int.cast_injective
   have hB : constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) B
         (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ))) (fun i ↦ a i) =
       ((v ^ (∑ p : Fin n × Fin n with p.1 < p.2, ((a p.1 : ℤ) - lam p.2)) : Bˣ) : B) *

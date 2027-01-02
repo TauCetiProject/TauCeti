@@ -36,12 +36,12 @@ set of these cosets through a `p`-group, so that the orders which have to be can
 the permutation matrix of the transposition of `i` and `j`. By the relation, which is used in the
 form of `HeckeRing.GLn.exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq`,
 the translate of `Ψ` by `s` has the same sums over `I₁` as `Ψ`. If `x` is fixed by the transvections
-at `(i, j)`, it follows that `A (s x) = A x`. For a permutation matrix `w` and the coset `x₀` of
-`ϖ ^ λ`, which is fixed by the lower triangular matrices over `R`, this applies to `w x₀` or to
-`s w x₀`. So `A (w x₀) = A x₀` for all `w`, and the decomposition of `GL_n(R)` into the sets
-`I₁ w B⁻`, with `B⁻` the lower triangular matrices, shows that `A` is constant. Finally `Ψ` is
-constant on `I₁ x₀`, by the factorization of the elements of `I₁` into an upper unitriangular and a
-lower triangular matrix.
+at `(i, j)`, it follows that `A (s x) = A x`. The coset `x₀` of `ϖ ^ λ` is fixed by the lower
+triangular matrices over `R`, so for a permutation `τ` with `τ j < τ i` this applies to `τ⁻¹ x₀`. By
+sorting with adjacent transpositions, `A (w x₀) = A x₀` for every permutation matrix `w`, and the
+decomposition of `GL_n(R)` into the sets `I₁ w B⁻`, with `B⁻` the lower triangular matrices, shows
+that `A` is constant. Finally `Ψ` is constant on `I₁ x₀`, by the factorization of the elements of
+`I₁` into an upper unitriangular and a lower triangular matrix.
 
 ## Main results
 

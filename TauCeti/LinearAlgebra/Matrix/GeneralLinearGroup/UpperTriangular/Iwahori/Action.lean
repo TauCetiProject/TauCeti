@@ -148,39 +148,24 @@ theorem actionSum_iwahoriOne_smul_eq
     (hx₀ : ∀ l : GL (Fin n) R, (l : Matrix (Fin n) (Fin n) R).IsLowerTriangular → l • x₀ = x₀)
     (g : GL (Fin n) R) :
     (iwahoriOne (Fin n) R).actionSum f (g • x₀) = (iwahoriOne (Fin n) R).actionSum f x₀ := by
-  -- the transvection at `(a, b)` fixes `σ x₀` if `σ⁻¹ b < σ⁻¹ a`
-  have hfix (σ : Equiv.Perm (Fin n)) {a b : Fin n} (hab : a ≠ b) (h : σ.symm b < σ.symm a) (c : R) :
-      transvectionUnit hab c • permutationGL (k := R) σ • x₀ = permutationGL (k := R) σ • x₀ := by
-    rw [← mul_smul, transvectionUnit_mul_permutationGL, mul_smul, hx₀]
-    refine isLowerTriangular_iff.2 fun k l hkl ↦ ?_
-    rw [coe_transvectionUnit_apply_of_ne _ hkl.ne, ite_eq_right]
-    rintro ⟨rfl, rfl⟩
-    exact h.not_gt hkl
-  have hf {i j : Fin n} (hij : i ⋖ j) (c : R) (x : X) :
-      f (transvectionUnit hij.1.ne c • x) = f x :=
-    hfu _ (transvectionUnit_mem_upperUnitriangularGroup hij.1 c) x
-  have hstep (τ : Equiv.Perm (Fin n)) {i j : Fin n} (hij : i ⋖ j) :
+  -- if `τ` inverts `i ⋖ j`, then the transvections at `(i, j)` fix `τ⁻¹ x₀`
+  have hstep (τ : Equiv.Perm (Fin n)) {i j : Fin n} (hij : i ⋖ j) (h : τ j < τ i) :
       (iwahoriOne (Fin n) R).actionSum f (permutationGL (k := R) (τ * Equiv.swap i j)⁻¹ • x₀) =
         (iwahoriOne (Fin n) R).actionSum f (permutationGL (k := R) τ⁻¹ • x₀) := by
     rw [_root_.mul_inv_rev, Equiv.swap_inv, map_mul, mul_smul]
-    rcases (τ.injective.ne hij.1.ne).lt_or_gt with h | h
-    · -- here the transvections at `(i, j)` fix `s τ⁻¹ x₀`
-      have key := actionSum_iwahoriOne_permutationGL_swap_smul hij (hf hij)
-        (x := permutationGL (k := R) (Equiv.swap i j) • permutationGL (k := R) τ⁻¹ • x₀)
-        (fun c ↦ ?_) (hswap i j hij _)
-      · rw [← mul_smul, permutationGL_swap_mul_self, one_smul] at key
-        exact key.symm
-      · rw [← mul_smul (permutationGL _), ← map_mul]
-        exact hfix _ _ (by simpa [← Equiv.Perm.inv_def] using h) c
-    · exact actionSum_iwahoriOne_permutationGL_swap_smul hij (hf hij)
-        (fun c ↦ hfix _ _ (by simpa [← Equiv.Perm.inv_def] using h) c) (hswap i j hij _)
+    refine actionSum_iwahoriOne_permutationGL_swap_smul hij
+      (fun c ↦ hfu _ (transvectionUnit_mem_upperUnitriangularGroup hij.1 c)) (fun c ↦ ?_)
+        (hswap i j hij _)
+    rw [← mul_smul, transvectionUnit_mul_permutationGL_inv, mul_smul, hx₀]
+    rw [coe_transvectionUnit]
+    exact blockTriangular_transvection' (b := id) h.le c
   have hperm (σ : Equiv.Perm (Fin n)) : (iwahoriOne (Fin n) R).actionSum f
       (permutationGL (k := R) σ • x₀) = (iwahoriOne (Fin n) R).actionSum f x₀ := by
     obtain ⟨τ, hτ, hmono⟩ := exists_strictMono_of_covBy_swap (f := id) Function.injective_id
       (fun τ : Equiv.Perm (Fin n) ↦ (iwahoriOne (Fin n) R).actionSum f
         (permutationGL (k := R) τ⁻¹ • x₀) =
           (iwahoriOne (Fin n) R).actionSum f (permutationGL (k := R) σ • x₀))
-      ⟨σ⁻¹, by rw [inv_inv]⟩ fun τ i j hij _ hτ ↦ (hstep τ hij).trans hτ
+      ⟨σ⁻¹, by rw [inv_inv]⟩ fun τ i j hij h hτ ↦ (hstep τ hij h).trans hτ
     have hτ₁ : τ = 1 := τ.eq_one_of_monotone hmono.monotone
     rw [← hτ, hτ₁, inv_one, map_one, one_smul]
   -- write `g w₀ = h σ b` with `b` upper triangular, for the longest permutation `w₀`
