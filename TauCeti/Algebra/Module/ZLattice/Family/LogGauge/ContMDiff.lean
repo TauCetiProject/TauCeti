@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.Basic
 public import TauCeti.Analysis.Complex.RootsOfUnity.Manifold
 public import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Geometry.Manifold.Algebra.Structures
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.Analysis.Complex.BranchLogRoot
 
 /-!
 # Regularity of the upstairs logarithmic gauge
@@ -195,8 +195,9 @@ theorem contMDiffAt_torusFamilyLogGauge (l : Λ)
     (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (z₀, e₀)).contMDiffAt_comp_iff le_rfl]
   -- A branch centred at `z₀` is holomorphic even if `z₀` lies on the principal branch cut.
   have hLc : ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) 𝓘(ℂ) n
-      (fun p : rootsOfUnityBall m r × E ↦ log (z₀ : ℂ) + log (p.1 / z₀)) (z₀, e₀) :=
-    (contDiffAt_log_add_log_div hz₀).contMDiffAt.comp_of_eq
+      (fun p : rootsOfUnityBall m r × E ↦ logBranch (log z₀) p.1) (z₀, e₀) :=
+    (analyticAt_logBranch (a := log z₀) (v := (z₀ : ℂ))
+      (by simp [exp_log hz₀, hz₀])).contDiffAt.contMDiffAt.comp_of_eq
       (rootsOfUnityBall.contMDiff_val.comp contMDiff_fst).contMDiffAt rfl
   have hpow : ContMDiff 𝓘(ℂ) 𝓘(ℂ) n (rootsOfUnityBall.powMap m r) :=
     rootsOfUnityBall.contMDiff_powMap
@@ -210,6 +211,6 @@ theorem contMDiffAt_torusFamilyLogGauge (l : Λ)
     isOpen_ne_fun (continuous_subtypeVal.comp continuous_fst) continuous_const
   filter_upwards [hopen.mem_nhds hz₀] with p hp
   simpa [Function.comp_def, powPullbackPeriod_apply] using
-    (torusFamilyLogGauge_mk_of_exp_eq P l (exp_log_add_log_div hz₀ hp) p.2)
+    (torusFamilyLogGauge_mk_of_exp_eq P l (exp_logBranch (log z₀) hp) p.2)
 
 end TauCeti

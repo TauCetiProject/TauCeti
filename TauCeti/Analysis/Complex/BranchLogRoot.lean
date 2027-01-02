@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.BranchLogRoot
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.CoveringMap
@@ -82,6 +83,16 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
 
 ## Main statements
 
+* `Complex.logBranch` — the public logarithm branch based at a prescribed exponential lift,
+  with analyticity on the rotated slit plane and a normalized inverse on the centred strip.
+  `Complex.logBranch_zero` recovers the principal logarithm, `Complex.logBranch_log_eventuallyEq`
+  identifies the branch based at `log z` with it near any slit-plane point `z`,
+  `Complex.logBranch_log_eq_log_of_im_nonneg` and `Complex.logBranch_log_eq_log_add_of_im_neg`
+  compare the two at a point of the negative real axis, where the principal logarithm jumps, and
+  `Complex.continuousAt_logBranch_prod` gives joint continuity on the rotated slit plane.
+  `Complex.eventuallyEq_logBranch_comp` identifies any continuous branch of `log ∘ g` with
+  `logBranch (L z₀) ∘ g` near `z₀`.
+
 * `TauCeti.exists_differentiableOn_eqOn_exp_comp` — a holomorphic branch of `log ∘ g`.
 * `IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_comp` — on a simply connected,
   locally path connected set that need not be open, a branch of `log ∘ g` continuous on the set
@@ -120,49 +131,131 @@ is connected, so the branches agree on all of it and glue.
 
 public section
 
+namespace Complex
+
+/-- The logarithm branch based at `a`, taking the value `a` at `exp a`. -/
+noncomputable def logBranch (a v : ℂ) : ℂ := a + log (v / exp a)
+
+/-- The pointwise formula for the based logarithm branch. -/
+theorem logBranch_def (a v : ℂ) : logBranch a v = a + log (v / exp a) := (rfl)
+
+/-- The branch based at zero is the principal logarithm. -/
+@[simp] theorem logBranch_zero : logBranch 0 = log := by
+  funext v
+  simp [logBranch_def]
+
+/-- The based logarithm is jointly continuous where the rotated argument is in the slit plane. -/
+theorem continuousAt_logBranch_prod {a v : ℂ} (h : v / exp a ∈ slitPlane) :
+    ContinuousAt (fun p : ℂ × ℂ ↦ logBranch p.1 p.2) (a, v) := by
+  have hquot : ContinuousAt (fun p : ℂ × ℂ ↦ p.2 / exp p.1) (a, v) :=
+    (continuous_snd.div (continuous_exp.comp continuous_fst) fun p ↦ exp_ne_zero p.1).continuousAt
+  exact continuous_fst.continuousAt.add (hquot.clog h)
+
+/-- The based branch is analytic wherever its rotated argument misses the branch cut. -/
+theorem analyticAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) :
+    AnalyticAt ℂ (logBranch a) v :=
+  analyticAt_const.add (analyticAt_id.div_const.clog h)
+
+/-- The based branch is differentiable wherever its rotated argument misses the branch cut. -/
+theorem differentiableAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) :
+    DifferentiableAt ℂ (logBranch a) v := (analyticAt_logBranch h).differentiableAt
+
+/-- A based branch exponentiates to its nonzero argument. -/
+theorem exp_logBranch (a : ℂ) {v : ℂ} (hv : v ≠ 0) : exp (logBranch a v) = v := by
+  rw [logBranch_def, exp_add, exp_log (div_ne_zero hv (exp_ne_zero a)),
+    mul_div_cancel₀ _ (exp_ne_zero a)]
+
+/-- The based branch takes its prescribed value at its base point. -/
+@[simp] theorem logBranch_exp_self (a : ℂ) : logBranch a (exp a) = a := by
+  simp [logBranch_def, exp_ne_zero]
+
+/-- The based branch inverts the exponential on the strip centred at its prescribed value. -/
+theorem logBranch_exp {a w : ℂ} (h₁ : -Real.pi < (w - a).im) (h₂ : (w - a).im ≤ Real.pi) :
+    logBranch a (exp w) = w := by
+  rw [logBranch_def, ← exp_sub, log_exp h₁ h₂]
+  ring
+
+/-- Translating the centre by any real number leaves the based branch unchanged off zero. -/
+theorem logBranch_ofReal_add (x : ℝ) (a : ℂ) {v : ℂ} (hv : v ≠ 0) :
+    logBranch ((x : ℂ) + a) v = logBranch a v := by
+  have hx : (Real.exp x : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos x).ne'
+  have hrel : v / exp a = (Real.exp x : ℂ) * (v / exp ((x : ℂ) + a)) := by
+    rw [exp_add, ← ofReal_exp]
+    field_simp [hx, exp_ne_zero a]
+  rw [logBranch_def, logBranch_def, hrel, log_ofReal_mul (Real.exp_pos x)
+    (div_ne_zero hv (exp_ne_zero _)), Real.log_exp]
+  ring
+
+/-- Near a point where a branch `L` of `log ∘ g` is continuous, `L` coincides with the branch of
+the logarithm based at `L z₀`, composed with `g`: continuity confines `L z - L z₀` to the strip on
+which that branch inverts `Complex.exp`. Only continuity at `z₀` and the germ of `exp ∘ L` there
+are used. -/
+theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {L g : X → ℂ} {z₀ : X}
+    (hL : ContinuousAt L z₀) (hEq : Complex.exp ∘ L =ᶠ[nhds z₀] g) :
+    L =ᶠ[nhds z₀] logBranch (L z₀) ∘ g := by
+  set w₀ : ℂ := L z₀ with hw₀
+  -- Continuity confines `L z - w₀` to the strip where the branch based at `w₀` inverts `exp`.
+  have hstrip : ∀ᶠ z in nhds z₀, |(L z - w₀).im| < Real.pi := by
+    have hcont : ContinuousAt (fun z => |(L z - w₀).im|) z₀ :=
+      (continuous_abs.comp Complex.continuous_im).continuousAt.comp
+        (hL.sub continuousAt_const)
+    exact hcont (Iio_mem_nhds (by simp [hw₀, Real.pi_pos]))
+  filter_upwards [hstrip, hEq] with z hz hgz
+  simp only [Function.comp_apply] at hgz ⊢
+  rw [← hgz]
+  exact (logBranch_exp (abs_lt.mp hz).1 (abs_lt.mp hz).2.le).symm
+
+/-- Near a slit-plane point `z`, the branch based at `log z` is the principal logarithm. -/
+theorem logBranch_log_eventuallyEq {z : ℂ} (h : z ∈ slitPlane) :
+    logBranch (log z) =ᶠ[nhds z] log :=
+  (eventuallyEq_logBranch_comp (g := id) (continuousAt_clog h)
+    ((isOpen_slitPlane.eventually_mem h).mono fun _ hw ↦ exp_log (slitPlane_ne_zero hw))).symm
+
+/-- Near a point `x` of the negative real axis, the branch based at `log x` is the principal
+logarithm on the closed upper half-plane: the principal argument of a point with nonnegative
+imaginary part stays within `π` of the argument `π` of `x`. -/
+theorem logBranch_log_eq_log_of_im_nonneg {x q : ℂ} (hx : x.re < 0) (hx' : x.im = 0)
+    (hq : q.re < 0) (hq' : 0 ≤ q.im) : logBranch (log x) q = log q := by
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    simp at hq
+  have hxarg : arg x = Real.pi := arg_eq_pi_iff.mpr ⟨hx, hx'⟩
+  have harg : 0 < arg q := lt_of_le_of_ne (arg_nonneg_iff.mpr hq') fun h ↦
+    (arg_eq_zero_iff.mp h.symm).1.not_gt hq
+  have h := logBranch_exp (a := log x) (w := log q)
+    (by simp only [sub_im, log_im, hxarg]; linarith)
+    (by simp only [sub_im, log_im, hxarg]; linarith [arg_le_pi q])
+  rwa [exp_log hq0] at h
+
+/-- Near a point `x` of the negative real axis, the branch based at `log x` exceeds the principal
+logarithm by `2πi` on the open lower half-plane, where the principal argument has jumped across
+the cut. -/
+theorem logBranch_log_eq_log_add_of_im_neg {x q : ℂ} (hx : x.re < 0) (hx' : x.im = 0)
+    (hq : q.im < 0) : logBranch (log x) q = log q + 2 * Real.pi * I := by
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    simp at hq
+  have hxarg : arg x = Real.pi := arg_eq_pi_iff.mpr ⟨hx, hx'⟩
+  have harg : arg q < 0 := arg_neg_iff.mpr hq
+  have him : (log q + 2 * Real.pi * I - log x).im = arg q + Real.pi := by
+    have h2 : (2 * (Real.pi : ℂ) * I).im = 2 * Real.pi := by simp
+    rw [sub_im, add_im, h2, log_im, log_im, hxarg]
+    ring
+  have h := logBranch_exp (a := log x) (w := log q + 2 * Real.pi * I)
+    (by rw [him]; linarith [neg_pi_lt_arg q]) (by rw [him]; linarith)
+  rwa [exp_add, exp_log hq0, exp_two_pi_mul_I, mul_one] at h
+
+/-- Changing the prescribed logarithm by an integral period translates the whole branch. -/
+theorem logBranch_add_int_mul_two_pi_mul_I (a v : ℂ) (n : ℤ) :
+    logBranch (a + n * (2 * Real.pi * I)) v = logBranch a v + n * (2 * Real.pi * I) := by
+  rw [logBranch_def, exp_add, exp_int_mul_two_pi_mul_I, mul_one, logBranch_def]
+  ring
+
+end Complex
+
 namespace TauCeti
 
 open Complex Set
-
-/-- The branch of the logarithm **based at `a`**: the translate of Mathlib's principal branch that
-takes the value `a` at the point `Complex.exp a`, its branch cut rotated away from there. -/
-private noncomputable def logBranch (a v : ℂ) : ℂ := a + Complex.log (v / Complex.exp a)
-
-/-- The branch based at `a` is complex differentiable wherever the translated point misses the
-branch cut. -/
-private theorem differentiableAt_logBranch {a v : ℂ} (h : v / Complex.exp a ∈ Complex.slitPlane) :
-    DifferentiableAt ℂ (logBranch a) v :=
-  ((differentiableAt_id.div_const _).clog h).const_add _
-
-/-- **The branch based at `a` inverts `Complex.exp`** on the strip of height `2 π` centred at `a`,
-because `Complex.log_exp` inverts it on `-π < im ≤ π`. -/
-private theorem logBranch_exp {a w : ℂ} (h₁ : -Real.pi < (w - a).im) (h₂ : (w - a).im ≤ Real.pi) :
-    logBranch a (Complex.exp w) = w := by
-  rw [logBranch, ← Complex.exp_sub, Complex.log_exp h₁ h₂]
-  ring
-
-/-- Near any point of an open set, a continuous branch `L` of `log ∘ g` coincides with the
-branch of the logarithm based at `L z₀`, composed with `g`: continuity confines `L z - L z₀` to
-the strip on which that branch inverts `Complex.exp`. -/
-private theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U : Set X}
-    (hU : IsOpen U) {L g : X → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
-    {z₀ : X} (hz₀ : z₀ ∈ U) :
-    L =ᶠ[nhds z₀] logBranch (L z₀) ∘ g := by
-  set w₀ : ℂ := L z₀ with hw₀
-  -- `L` is continuous at `z₀` in the ambient sense, `U` being open.
-  have hLat : ContinuousAt L z₀ := (hL.continuousAt (hU.mem_nhds hz₀))
-  -- Continuity confines `L z - w₀` to the strip where the branch based at `w₀` inverts `exp`.
-  have hstrip : ∀ᶠ z in nhds z₀, |(L z - w₀).im| < Real.pi := by
-    have hcont : ContinuousAt (fun z => |(L z - w₀).im|) z₀ := by
-      exact (continuous_abs.comp Complex.continuous_im).continuousAt.comp
-        (hLat.sub continuousAt_const)
-    have hz : |(L z₀ - w₀).im| < Real.pi := by
-      simp [hw₀, Real.pi_pos]
-    exact hcont (Iio_mem_nhds hz)
-  filter_upwards [hstrip, hU.mem_nhds hz₀] with z hz hzU
-  have hgz : g z = Complex.exp (L z) := (hEq hzU).symm
-  simp only [Function.comp_apply, hgz]
-  exact (logBranch_exp (by linarith [abs_lt.mp hz |>.1]) (le_of_lt (abs_lt.mp hz).2)).symm
 
 /-- The value of `g` at `z₀`, translated by the branch based at `L z₀`, is `1`, which lies in the
 slit plane. -/
@@ -181,7 +274,8 @@ theorem differentiableAt_of_continuousOn_exp_comp {E : Type*} [NormedAddCommGrou
     DifferentiableAt ℂ L z₀ :=
   ((differentiableAt_logBranch (div_exp_mem_slitPlane hEq hz₀)).comp z₀
     ((hg z₀ hz₀).differentiableAt (hU.mem_nhds hz₀))).congr_of_eventuallyEq
-    (eventuallyEq_logBranch_comp hU hL hEq hz₀)
+    (eventuallyEq_logBranch_comp (hL.continuousAt (hU.mem_nhds hz₀))
+      (hEq.eventuallyEq_of_mem (hU.mem_nhds hz₀)))
 
 /-- **A holomorphic branch of `log ∘ g` on a simply connected domain.** If `g` is holomorphic and
 nowhere zero on a simply connected open `U ⊆ ℂ`, there is a holomorphic `f` on `U` with
@@ -238,10 +332,10 @@ theorem exists_contDiffOn_eqOn_exp_comp {E : Type*} [NormedAddCommGroup E] [Norm
     Complex.exists_continuousOn_eqOn_exp_comp hUc hUo hg.continuousOn hU₀
   refine ⟨L, fun z hz => ?_, hLeq⟩
   have hbranch : ContDiffAt ℂ n (logBranch (L z)) (g z) :=
-    contDiffAt_const.add ((Complex.contDiffAt_log (div_exp_mem_slitPlane hLeq hz)).comp (g z)
-      (contDiffAt_id.div_const _))
+    (analyticAt_logBranch (div_exp_mem_slitPlane hLeq hz)).contDiffAt
   exact (((hbranch.restrict_scalars ℝ).comp z ((hg z hz).contDiffAt (hUo.mem_nhds hz)))
-    |>.congr_of_eventuallyEq (eventuallyEq_logBranch_comp hUo hLc hLeq hz)).contDiffWithinAt
+    |>.congr_of_eventuallyEq (eventuallyEq_logBranch_comp (hLc.continuousAt (hUo.mem_nhds hz))
+      (hLeq.eventuallyEq_of_mem (hUo.mem_nhds hz)))).contDiffWithinAt
 
 /-- **A smooth phase of a smooth unimodular map on the plane.** A real `Cⁿ` map `h : ℂ → ℂ` with
 `‖h z‖ = 1` everywhere is `exp (f z * I)` for a real `Cⁿ` function `f : ℂ → ℝ`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.Regluing
 import Mathlib.Geometry.Manifold.Algebra.Structures
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.Analysis.Complex.BranchLogRoot
 
 /-!
 # Changing the lattice vector of a logarithmic gauge
@@ -245,8 +245,9 @@ theorem contMDiffAt_torusFamilyLogTwist (μ : Λ)
   rw [← (hq (t₀, e₀)).contMDiffAt_comp_iff le_rfl]
   -- A branch centred at `t₀` is holomorphic even if `t₀` lies on the principal branch cut.
   have hLc : ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) 𝓘(ℂ) n
-      (fun p : Metric.ball (0 : ℂ) s × E ↦ log (t₀ : ℂ) + log (p.1 / t₀)) (t₀, e₀) :=
-    (contDiffAt_log_add_log_div ht₀).contMDiffAt.comp_of_eq
+      (fun p : Metric.ball (0 : ℂ) s × E ↦ logBranch (log t₀) p.1) (t₀, e₀) :=
+    (analyticAt_logBranch (a := log t₀) (v := (t₀ : ℂ))
+      (by simp [exp_log ht₀, ht₀])).contDiffAt.contMDiffAt.comp_of_eq
       (contMDiff_subtypeVal_ball.comp contMDiff_fst).contMDiffAt rfl
   have hs := hq.contMDiff.contMDiffAt.comp (t₀, e₀)
     (contMDiffAt_fst.prodMk
@@ -256,7 +257,7 @@ theorem contMDiffAt_torusFamilyLogTwist (μ : Λ)
   have hopen : IsOpen {p : Metric.ball (0 : ℂ) s × E | (p.1 : ℂ) ≠ 0} :=
     isOpen_ne_fun (continuous_subtypeVal.comp continuous_fst) continuous_const
   filter_upwards [hopen.mem_nhds ht₀] with p hp
-  exact torusFamilyLogTwist_mk_of_exp_eq P μ (exp_log_add_log_div ht₀ hp) p.2
+  exact torusFamilyLogTwist_mk_of_exp_eq P μ (exp_logBranch (log t₀) hp) p.2
 
 /-- The logarithmic twist as an equivalence of the punctured family `Y* = {t ≠ 0}`. -/
 private noncomputable def torusFamilyLogTwistPunctured (μ : Λ) :

@@ -64,7 +64,10 @@ theorem exists_isAnalyticContinuationAlong_exp_smul_apply_circleMap
       f 0 ρ = a ∧ f 1 ρ = NormedSpace.exp (-(2 * Real.pi * Complex.I) • A) a := by
   let Φ : ℂ → E := fun w ↦ NormedSpace.exp ((w - Complex.log (ρ : ℂ)) • (-A)) a
   obtain ⟨L, hL, hL0, hL1, hExp⟩ :=
-    exists_isAnalyticContinuationAlong_log_circleMap hρ
+    exists_isAnalyticContinuationAlong_log_circleMap hρ 1
+  simp only [Int.cast_one, mul_one] at hL hL1
+  have hExp' (t : I) : (Complex.exp ∘ L t) =ᶠ[𝓝 (circleMap 0 ρ (2 * Real.pi * t))] id :=
+    (eventually_ne_nhds (circleMap_ne_center hρ.ne')).mono fun z hz ↦ hExp t z hz
   have hDiff : Differentiable ℂ Φ := by
     intro w
     exact (((-A).hasDerivAt_exp_smul_apply (w - Complex.log (ρ : ℂ)) a).comp_sub_const w
@@ -74,7 +77,7 @@ theorem exists_isAnalyticContinuationAlong_exp_smul_apply_circleMap
     ?_, ?_, ?_, ?_⟩
   · intro t
     filter_upwards [(hL.analyticAt t (mem_univ _)).eventually_analyticAt,
-      (hExp t).eventuallyEq_nhds] with z hzL hzExp
+      (hExp' t).eventuallyEq_nhds] with z hzL hzExp
     exact hasDerivAt_logarithmicHorizontal A a _ hzL.continuousAt hzExp
   · simp [Φ, hL0]
   · simp [Φ, hL0]

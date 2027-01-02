@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.BaseChange.Basic
 public import TauCeti.Algebra.Module.ZLattice.Family.CyclicQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.Gauge
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
@@ -614,7 +614,7 @@ theorem isOpenQuotientMap_logTranslationQuotient_mk :
 
 include hcont in
 /-- The logarithmic gauge is continuous on the punctured part of the cyclic quotient. Near a
-point over `z₀ ≠ 0` it is computed with the continuous branch `log z₀ + log (z / z₀)`. -/
+point over `z₀ ≠ 0` it is computed with the continuous branch `logBranch (log z₀)`. -/
 private theorem continuousAt_torusFamilyLogGauge_out
     {q₀ : letI := periodAddAction (powPullbackPeriod m r P)
       letI := logTranslationMulAction P l
@@ -640,15 +640,15 @@ private theorem continuousAt_torusFamilyLogGauge_out
     apply hq₀
     rw [torusFamilyCyclicQuotientProjection_mk, torusFamilyProjection_mk, h,
       zero_pow (NeZero.ne m)]
-  -- Near `z₀`, use the continuous branch `L z = log z₀ + log (z / z₀)` of the logarithm.
-  let L : ℂ → ℂ := fun z ↦ log z₀ + log (z / z₀)
+  let L : ℂ → ℂ := logBranch (log z₀)
   have hopen : IsOpen {p : rootsOfUnityBall m r × E | (p.1 : ℂ) ≠ 0} :=
     isOpen_ne_fun (continuous_subtypeVal.comp continuous_fst) continuous_const
   refine ContinuousAt.congr_of_eventuallyEq (f := fun p ↦ Quotient.mk _
       (rootsOfUnityBall.powMap m r p.1,
         p.2 - (L p.1 / (2 * π * I)) • P (rootsOfUnityBall.powMap m r p.1) l)) ?_ ?_
   · have hLc : ContinuousAt (fun p : rootsOfUnityBall m r × E ↦ L p.1) (z₀, e₀) :=
-      (contDiffAt_log_add_log_div (n := 0) hz₀).continuousAt.comp_of_eq
+      (analyticAt_logBranch (a := log z₀) (v := (z₀ : ℂ))
+        (by simp [exp_log hz₀, hz₀])).continuousAt.comp_of_eq
         (continuous_subtypeVal.comp continuous_fst).continuousAt rfl
     have hpow := rootsOfUnityBall.continuous_powMap (m := m) (r := r)
     exact continuous_quotient_mk'.continuousAt.comp ((hpow.comp continuous_fst).continuousAt.prodMk
@@ -657,7 +657,7 @@ private theorem continuousAt_torusFamilyLogGauge_out
   · filter_upwards [hopen.mem_nhds hz₀] with p hp
     obtain ⟨z, e⟩ := p
     rw [Function.comp_apply, torusFamilyLogGauge_out (by rwa [torusFamilyProjection_mk]),
-      torusFamilyLogGauge_mk_of_exp_eq P l (exp_log_add_log_div hz₀ hp)]
+      torusFamilyLogGauge_mk_of_exp_eq P l (exp_logBranch (log z₀) hp)]
 
 include hcont in
 /-- The inverse of the logarithmic gauge is continuous on the punctured family. -/
