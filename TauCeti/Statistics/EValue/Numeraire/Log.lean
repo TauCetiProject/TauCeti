@@ -56,7 +56,7 @@ are infinite on the same set. On its complement `T` they are bounded by `2 ^ (k 
 element `W` of the set of functions, so `4 ^ (-k) * X k` tends to `0`. The sum of the first-order
 conditions of `X j` and `X k`, each one tested against the other function, bounds the integral over
 `T` of a squared distance between them by a quantity which tends to `0`, since
-`X j / X k + X k / X j ≥ 2` with equality only if they are equal. So the sequence is again Cauchy in
+`X j / X k + X k / X j ≥ 2` with equality only if they are equal. So the sequence is Cauchy in
 measure, and the first-order condition passes to the limit by Fatou's lemma. This replaces the
 extraction of convergent convex combinations (Komlós' lemma) used in the literature.
 

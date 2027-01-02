@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.Analysis.Convex.CountableDomination
 import TauCeti.MeasureTheory.Order.EssentialSupremum
 
 /-!
 # Convex sets of functions closed under lower limits
 
 Let `𝓔` be a convex set of functions with values in `[0, ∞]` which is closed under the pointwise
-lower limit of sequences. The midpoint of two functions is infinite wherever one of them is, so for
-every sequence in `𝓔` there is an element of `𝓔` which is infinite wherever a term of the sequence
-is. If moreover `𝓔` is nonempty and its elements are almost everywhere measurable for an s-finite
-measure, then, up to a null set, there is a largest set on which an element of `𝓔` is infinite.
+lower limit of sequences. Every sequence in `𝓔` is dominated, term by term up to finite constants,
+by one element of `𝓔`, so there is an element of `𝓔` which is infinite wherever a term of the
+sequence is. If moreover `𝓔` is nonempty and its elements are almost everywhere measurable for an
+s-finite measure, then, up to a null set, there is a largest set on which an element of `𝓔` is
+infinite.
 
 ## Main results
 
@@ -47,22 +49,8 @@ theorem exists_forall_eq_top_of_liminf_mem (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_liminf : ∀ X : ℕ → 𝓧 → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
     {X : ℕ → 𝓧 → ℝ≥0∞} (hX : ∀ n, X n ∈ 𝓔) :
     ∃ Z ∈ 𝓔, ∀ n ω, X n ω = ∞ → Z ω = ∞ := by
-  -- iterated midpoints of `X 0, …, X n` are infinite wherever one of these functions is
-  have h (n : ℕ) : ∃ W ∈ 𝓔, ∀ k ≤ n, ∀ ω, X k ω = ∞ → W ω = ∞ := by
-    induction n with
-    | zero => exact ⟨X 0, hX 0, fun k hk ω hω ↦ by rwa [Nat.le_zero.1 hk] at hω⟩
-    | succ n ih =>
-      obtain ⟨W, hW, hW_top⟩ := ih
-      refine ⟨(2⁻¹ : ℝ≥0∞) • W + (2⁻¹ : ℝ≥0∞) • X (n + 1), h𝓔 hW (hX _) zero_le
-        zero_le ENNReal.inv_two_add_inv_two, fun k hk ω hω ↦ ?_⟩
-      obtain hk | rfl := Nat.le_succ_iff.1 hk
-      · simp [hW_top k hk ω hω, ENNReal.mul_top]
-      · simp [hω, ENNReal.mul_top]
-  choose W hW hW_top using h
-  refine ⟨_, h_liminf W hW, fun n ω hω ↦ ?_⟩
-  have h_ev : (W · ω) =ᶠ[atTop] fun _ ↦ ∞ :=
-    (eventually_ge_atTop n).mono fun m hm ↦ hW_top m n hm ω hω
-  rw [liminf_congr h_ev, liminf_const]
+  obtain ⟨W, hW, hXW⟩ := h𝓔.exists_forall_le_two_pow_mul_of_liminf_mem h_liminf hX
+  exact ⟨W, hW, fun n ω hω ↦ by simpa [hω, ENNReal.mul_eq_top] using hXW n ω⟩
 
 /-- For an s-finite measure `P`, a nonempty convex set of `P`-almost everywhere measurable functions
 which is closed under the lower limit of sequences has an element `Z` which is infinite wherever
