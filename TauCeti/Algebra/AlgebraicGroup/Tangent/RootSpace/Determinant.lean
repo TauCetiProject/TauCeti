@@ -60,7 +60,7 @@ theorem _root_.BialgHom.map_adjointDeterminant :
   by_cases h₁ : χ = 1
   · simp [h₁]
   by_cases hχ : adjointWeightSpace π χ = ⊥
-  · rw [hχ, finrank_bot, pow_zero, finprod_one]
+  · simp [Submodule.finrank_eq_zero.mpr hχ]
   · simp [mem_nontrivialAdjointWeights, h₁, hχ]
 
 end Derivation

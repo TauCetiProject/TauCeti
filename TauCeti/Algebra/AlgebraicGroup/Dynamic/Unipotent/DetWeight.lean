@@ -91,10 +91,8 @@ theorem unipotentDetWeight_eq_prod {s : Finset X}
       ∏ χ ∈ s, χ ^ Module.finrank k (Derivation.adjointWeightSpace π χ) := by
   rw [unipotentDetWeight_eq_finprod]
   refine finprod_mem_eq_prod_of_subset _ (fun χ hχ ↦ h₁ χ ?_ hχ.1) h₂
-  refine Derivation.mem_nontrivialAdjointWeights.mpr
-    ⟨fun h ↦ hχ.2 (by simp [h]), fun h ↦ hχ.2 ?_⟩
-  beta_reduce
-  rw [h, finrank_bot, pow_zero]
+  exact Derivation.mem_nontrivialAdjointWeights.mpr ⟨fun h ↦ hχ.2 (by simp [h]),
+    Derivation.mulSupport_pow_finrank_adjointWeightSpace_subset π (fun χ ↦ χ) hχ.2⟩
 
 /-- `2ρ_P` is trivial if no weight pairs positively with `ψ`. -/
 theorem unipotentDetWeight_eq_one
@@ -123,7 +121,8 @@ theorem pairing_unipotentDetWeight (μ : X →* Multiplicative ℤ) :
     DiagonalizableGroup.pairing_prod_left,
     finsum_mem_eq_sum_of_subset (t := hs.toFinset) _ _ (by simp)]
   · simp only [← zpow_natCast, DiagonalizableGroup.pairing_zpow_left]
-  · exact fun χ hχ ↦ hs.mem_toFinset.mpr ⟨hχ.1, fun h ↦ hχ.2 (by beta_reduce; rw [h]; simp)⟩
+  · exact fun χ hχ ↦ hs.mem_toFinset.mpr ⟨hχ.1, fun h ↦ hχ.2 (by
+      simp [Submodule.finrank_eq_zero.mpr h])⟩
 
 /-- **Automorphisms of the character group that preserve the multiplicities** carry the character
 `2ρ_P` for `ψ ∘ w` to the one for `ψ`. -/

@@ -69,19 +69,11 @@ theorem conjModulus_unipotent_mapDomain (s : WithConv (MonoidAlgebra K X →ₐ[
       ∏ᶠ χ ∈ {χ | 0 < DiagonalizableGroup.pairing χ ψ},
         normalizedAbsoluteValue K (DiagonalizableGroup.charOfPoint s.ofConv χ : Kˣ) ^
           Module.finrank K (Derivation.adjointWeightSpace π χ) := by
-  let φ : X →* ℚ≥0 := ((normalizedAbsoluteValue K : K →* ℚ≥0).comp (Units.coeHom K)).comp
-    (DiagonalizableGroup.charOfPoint s.ofConv)
-  have hφ (χ : X) :
-      φ χ = normalizedAbsoluteValue K (DiagonalizableGroup.charOfPoint s.ofConv χ : Kˣ) := by
-    simp [φ]
-  have h := φ.map_finprod_mem' (s := {χ | 0 < DiagonalizableGroup.pairing χ ψ})
-    (f := fun χ ↦ χ ^ Module.finrank K (Derivation.adjointWeightSpace π χ)) ?_
-  · simp only [map_pow] at h
-    simp only [hφ] at h
-    rw [conjModulus_unipotent, unipotentAdjointDet_mapDomain, unipotentDetWeight_eq_finprod, h]
-  · refine (Derivation.finite_setOf_adjointWeightSpace_ne_bot π).subset fun χ hχ h ↦ hχ.2 ?_
-    beta_reduce
-    rw [h, finrank_bot, pow_zero]
+  rw [conjModulus_unipotent, unipotentAdjointDet_mapDomain, unipotentDetWeight_eq_finprod]
+  simpa using Derivation.map_finprod_mem_pow_finrank_adjointWeightSpace π
+    ((normalizedAbsoluteValue K : K →* ℚ≥0).comp
+      ((Units.coeHom K).comp (DiagonalizableGroup.charOfPoint s.ofConv)))
+    {χ | 0 < DiagonalizableGroup.pairing χ ψ}
 
 variable {A : Type*} [Monoid A]
 
