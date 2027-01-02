@@ -27,7 +27,6 @@ section, with `M` acting through `χ`, the image of `e` acts as `e`.
 
 ## Main results
 
-* `GroupExtension.Section.toCrossedProduct_inl_mul`: its value on `m * s g`.
 * `GroupExtension.Section.toCrossedProduct_inl`, `GroupExtension.Section.toCrossedProduct_section`:
   its values on the kernel and on the section.
 * `GroupExtension.Section.toCrossedProduct_mul_inc`: its commutation with the coefficients.
@@ -75,12 +74,6 @@ theorem toCrossedProduct_section (g : G) :
     s.toCrossedProduct hs χ c hconj hfactor (s g) = CrossedSystem.Algebra.basis c g := by
   simp [toCrossedProduct]
 
-/-- The value of `toCrossedProduct` on the normal form `m * s g`. -/
-theorem toCrossedProduct_inl_mul (m : M) (g : G) :
-    s.toCrossedProduct hs χ c hconj hfactor (S.inl m * s g) =
-      CrossedSystem.Algebra.inc c (χ m : D) * CrossedSystem.Algebra.basis c g := by
-  rw [map_mul, toCrossedProduct_inl, toCrossedProduct_section]
-
 /-- The image of `e` commutes with the coefficients up to the automorphism `ψ e`. -/
 theorem toCrossedProduct_mul_inc (ψ : E →* (D ≃ₐ[k] D))
     (haction : ∀ g d, c.action g d = ψ (s g) d)
@@ -90,9 +83,9 @@ theorem toCrossedProduct_mul_inc (ψ : E →* (D ≃ₐ[k] D))
   obtain ⟨m, hm⟩ := s.exists_eq_inl_mul_section e
   generalize S.rightHom e = g at hm
   subst hm
-  rw [toCrossedProduct_inl_mul, mul_assoc, CrossedSystem.Algebra.basis_mul_inc,
-    haction, map_mul ψ, AlgEquiv.mul_apply, ← mul_assoc, ← mul_assoc, ← map_mul,
-    ← map_mul, hinl]
+  rw [map_mul, toCrossedProduct_inl, toCrossedProduct_section, mul_assoc,
+    CrossedSystem.Algebra.basis_mul_inc, haction, map_mul ψ, AlgEquiv.mul_apply]
+  simp only [← mul_assoc, ← map_mul (CrossedSystem.Algebra.inc c), hinl]
 
 variable {V : Type*} [AddCommMonoid V] [Module k V] [Module D V] [IsScalarTower k D V]
   [MulAction E V] (t : CrossedSystem.SemilinearAction c V)
@@ -105,7 +98,7 @@ theorem toAlgHom_toCrossedProduct (ht : ∀ g v, t.operator g v = s g • v)
   obtain ⟨m, hm⟩ := s.exists_eq_inl_mul_section e
   generalize S.rightHom e = g at hm
   subst hm
-  rw [toCrossedProduct_inl_mul, ← CrossedSystem.Algebra.smul_def,
+  rw [map_mul, toCrossedProduct_inl, toCrossedProduct_section, ← CrossedSystem.Algebra.smul_def,
     CrossedSystem.SemilinearAction.toAlgHom_smul_basis, ht, mul_smul, hker]
 
 end GroupExtension.Section
