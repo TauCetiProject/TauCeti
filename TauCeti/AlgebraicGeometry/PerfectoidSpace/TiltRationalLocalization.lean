@@ -38,8 +38,8 @@ Under the hypotheses of `ratLocTiltEquiv`:
 * `TauCeti.PerfectoidSpace.ratLocTiltEquiv_map_algebraMap`,
   `TauCeti.PerfectoidSpace.ratLocTiltEquiv_symm_algebraMap`: it and its inverse are compatible with
   the maps from `B♭`.
-* `TauCeti.PerfectoidSpace.eq_ratLocTiltEquiv`: it is the only ring isomorphism with these two
-  properties.
+* `TauCeti.PerfectoidSpace.eq_ratLocTiltEquiv`: it is the only continuous ring
+  homomorphism that is compatible with the maps from `B♭`.
 
 ## References
 
@@ -71,8 +71,7 @@ private theorem exists_rationalSubset_image_coeff_zero_eq (P : Pair B) {T : Fins
       rationalSubset (P.tilt (p := p)).plus U s' = rationalSubset (P.tilt (p := p)).plus T' s' ∧
       rationalSubset P.plus T s = rationalSubset P.plus (U.image (uniformTilt.coeff p B 0))
         (uniformTilt.coeff p B 0 s') := by
-  obtain ⟨m, hm⟩ := P₁.exists_forall_mem_idealImage_vle
-    (P.tilt (p := p)).isRingOfIntegralElements.isOpen T' s' _ hden'
+  obtain ⟨m, hm⟩ := P₁.exists_forall_mem_idealImage_vle (P.tilt (p := p)).plus T' s' _ hden'
   -- a power of a pseudouniformizer is a unit in `Iᵐ`
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
   obtain ⟨k, hk⟩ := (hϖ.isTopologicallyNilpotent.eventually_mem
@@ -92,27 +91,6 @@ variable (P : Pair B) (P₀ : PairOfDefinition B) (T : Finset B) (s : B)
   [Fact (IsTopologicallyNilpotent (p : ratLoc P₀ T s hden))]
   (P₁ : PairOfDefinition (uniformTilt p B)) (T' : Finset (uniformTilt p B)) (s' : uniformTilt p B)
   (hden' : P₁.HasDenominatorPower T' s' (Localization.Away s'))
-
-omit [IsTateRing (uniformTilt p B)] in
-/-- Two topological ring isomorphisms from the tilt of `B⟨T / s⟩` to `B♭⟨T' / s'⟩` over `B♭` are
-equal. -/
-private theorem ringEquiv_uniformTilt_ratLoc_ext
-    {e e' : uniformTilt p (ratLoc P₀ T s hden) ≃+* ratLoc P₁ T' s' hden'} (he : IsHomeomorph e)
-    (he' : IsHomeomorph e')
-    (hc : ∀ x, e (uniformTilt.map (algebraMap B _)
-      (continuous_algebraMap_ratLoc P₀ T s hden) x) = algebraMap _ _ x)
-    (hc' : ∀ x, e' (uniformTilt.map (algebraMap B _)
-      (continuous_algebraMap_ratLoc P₀ T s hden) x) = algebraMap _ _ x) : e = e' := by
-  -- the inverse maps are continuous and agree on `B♭`
-  have ha (x : uniformTilt p B) : (P₁.toCompletionLoc T' s' _ hden' x : ratLoc P₁ T' s' hden') =
-      algebraMap _ _ x := (DFunLike.congr_fun (algebraMap_ratLoc P₁ T' s' hden') x).symm
-  have hsymm := P₁.completion_locTopology_ringHom_ext_of_continuous T' s' _ hden'
-    (e.symm : ratLoc P₁ T' s' hden' →+* uniformTilt p (ratLoc P₀ T s hden)) e'.symm
-    (e.toEquiv.continuous_symm_iff.mpr he.isOpenMap)
-    (e'.toEquiv.continuous_symm_iff.mpr he'.isOpenMap) (RingHom.ext fun x ↦
-      ((e.symm_apply_eq).mpr ((ha x).trans (hc x).symm)).trans
-        ((e'.symm_apply_eq).mpr ((ha x).trans (hc' x).symm)).symm)
-  exact RingEquiv.symm_bijective.injective (RingEquiv.ext fun y ↦ DFunLike.congr_fun hsymm y)
 
 variable [IsPerfectoidTateRing p B]
 
@@ -201,15 +179,24 @@ theorem ratLocTiltEquiv_symm_algebraMap (x : uniformTilt p B) :
   (RingEquiv.symm_apply_eq _).mpr
     (ratLocTiltEquiv_map_algebraMap P P₀ T s hden P₁ T' s' hden' h x).symm
 
-/-- A ring isomorphism from the tilt of `B⟨T / s⟩` to `B♭⟨T' / s'⟩` which is a homeomorphism and is
-compatible with the maps from `B♭` is `ratLocTiltEquiv`. -/
-theorem eq_ratLocTiltEquiv {e : uniformTilt p (ratLoc P₀ T s hden) ≃+* ratLoc P₁ T' s' hden'}
-    (he : IsHomeomorph e)
+/-- A continuous ring homomorphism from the tilt of `B⟨T / s⟩` to `B♭⟨T' / s'⟩` which is compatible
+with the maps from `B♭` is `ratLocTiltEquiv`. -/
+theorem eq_ratLocTiltEquiv {e : uniformTilt p (ratLoc P₀ T s hden) →+* ratLoc P₁ T' s' hden'}
+    (he : Continuous e)
     (hc : ∀ x, e (uniformTilt.map (algebraMap B _)
       (continuous_algebraMap_ratLoc P₀ T s hden) x) = algebraMap _ _ x) :
-    e = ratLocTiltEquiv P P₀ T s hden P₁ T' s' hden' h :=
-  ringEquiv_uniformTilt_ratLoc_ext P₀ T s hden P₁ T' s' hden' he
-    (isHomeomorph_ratLocTiltEquiv P P₀ T s hden P₁ T' s' hden' h) hc
-    (ratLocTiltEquiv_map_algebraMap P P₀ T s hden P₁ T' s' hden' h)
+    e = ratLocTiltEquiv P P₀ T s hden P₁ T' s' hden' h := by
+  let E := ratLocTiltEquiv P P₀ T s hden P₁ T' s' hden' h
+  have hE : Continuous E.symm := E.toEquiv.continuous_symm_iff.mpr
+    (isHomeomorph_ratLocTiltEquiv P P₀ T s hden P₁ T' s' hden' h).isOpenMap
+  -- `e ∘ E⁻¹` is a continuous endomorphism of `B♭⟨T' / s'⟩` over `B♭`
+  have hid : e.comp (E.symm : ratLoc P₁ T' s' hden' →+* _) = RingHom.id _ :=
+    P₁.completion_locTopology_ringHom_ext_of_continuous T' s' _ hden' _ _ (he.comp hE)
+      continuous_id (RingHom.ext fun x ↦ by
+        have hx := DFunLike.congr_fun (algebraMap_ratLoc P₁ T' s' hden') x
+        refine (congrArg (fun y ↦ e (E.symm y)) hx.symm).trans (Eq.trans ?_ hx)
+        rw [ratLocTiltEquiv_symm_algebraMap, hc])
+  refine RingHom.ext fun y ↦ ?_
+  simpa [E] using DFunLike.congr_fun hid (E y)
 
 end TauCeti.PerfectoidSpace

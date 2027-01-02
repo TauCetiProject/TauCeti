@@ -89,7 +89,7 @@ theorem _root_.TauCeti.Huber.PairOfDefinition.isRationalLocalization_toCompletio
   have := P.isTopologicalRing_locUniformSpace T s L hden
   have := P.isHuberRing_completion_locTopology T s L hden
   refine ⟨P.val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower
-      X.obj.pair.plus hP T s L hden,
+      X.obj.pair.plus T s L hden,
     P.spaComap_toCompletionLocHom_mem_rationalSubset X.obj.pair hP T s L hden, fun Z f hf ↦ ?_⟩
   obtain ⟨g, hg, hg'⟩ := P.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset
     X.obj.pair hP T s L hden f.hom.hom hf

@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Homeomorph
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
-import TauCeti.RingTheory.Huber.LocalizationTopology.UniversalProperty
-import TauCeti.RingTheory.Huber.LocalizationTopology.Valuation
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -35,9 +33,9 @@ its preimage in `Spa(S, S⁺)`, so the presentation in `A` is one of a rational 
 member of the rational family `spaRationalFamily`. To obtain Proposition 8.2(2) in full, one must
 still pass from `A(T/s)` to the completed localization `A⟨T/s⟩`.
 
-Separately, suppose the ring of definition of a pair of definition lies in `A⁺` and the
-denominator power condition holds for `T/s`. Then `R(T/s)` belongs to the rational family
-of `Spa(A, A⁺)` without assuming that `T` spans an open ideal.
+Separately, suppose that a pair of definition of `A` satisfies the denominator power condition for
+`T/s`. Then `R(T/s)` belongs to the rational family of `Spa(A, A⁺)` without assuming that `T` spans
+an open ideal. Here `A⁺` is an arbitrary subring of `A`.
 
 ## Main results
 
@@ -49,12 +47,11 @@ of `Spa(A, A⁺)` without assuming that `T` spans an open ideal.
   member of the rational family of `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_spaLocalizationHomeomorph_preimage_eq`:
   the same statement through the localization homeomorphism.
-* `TauCeti.Huber.PairOfDefinition.exists_forall_mem_idealImage_vle`: if `A⁺` is open and the
-  denominator power condition holds, then the elements of some `Iᵐ` are bounded by `s` on `R(T/s)`.
-* Under the two hypotheses above,
-  `TauCeti.Huber.PairOfDefinition.
-  val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower`
-  gives membership in the rational family.
+* `TauCeti.Huber.PairOfDefinition.exists_forall_mem_idealImage_vle`: if the denominator power
+  condition holds for `T/s`, then the elements of some `Iᵐ` are bounded by `s` on `R(T/s)`.
+* `TauCeti.Huber.PairOfDefinition.
+  val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower`: if the denominator
+  power condition holds for `T/s`, then `R(T/s)` belongs to the rational family.
 
 ## References
 
@@ -68,56 +65,46 @@ public section
 
 namespace TauCeti.Huber.PairOfDefinition
 
-open TauCeti.ValuationSpectrum
+open TauCeti.Localization TauCeti.ValuationSpectrum
 
-/-- If `A⁺` is open and `P` satisfies the denominator power condition for `T/s`, then there is a
-power `Iᵐ` of the ideal of definition whose elements are bounded by `s` at each point of
-`R(T/s)`. -/
+/-- If `P` satisfies the denominator power condition for `T/s`, then there is a power `Iᵐ` of the
+ideal of definition whose elements are bounded by `s` at each point of `R(T/s)`. -/
 theorem exists_forall_mem_idealImage_vle {A : Type*} [CommRing A] [TopologicalSpace A]
-    (P : PairOfDefinition A) {Aplus : Subring A} (hA : IsOpen (Aplus : Set A)) (T : Finset A)
-    (s : A) (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.Away s L]
-    (hden : P.HasDenominatorPower T s L) :
+    (P : PairOfDefinition A) (Aplus : Subring A) (T : Finset A) (s : A) (L : Type*) [CommRing L]
+    [Algebra A L] [IsLocalization.Away s L] (hden : P.HasDenominatorPower T s L) :
     ∃ m : ℕ, ∀ a ∈ P.idealImage m, ∀ v ∈ rationalSubset Aplus T s, v.toValuativeRel.vle a s := by
   obtain ⟨N, hN⟩ := (P.hasDenominatorPower_iff T s L).mp hden
-  obtain ⟨m, -, hm⟩ := P.hasBasis_nhds_zero.mem_iff.mp (hA.mem_nhds Aplus.zero_mem)
-  refine ⟨N + m, fun a ha v hv ↦ ?_⟩
+  refine ⟨1 + N, fun a ha v hv ↦ ?_⟩
   obtain ⟨y, hy, rfl⟩ := (P.mem_idealImage _).mp ha
+  obtain ⟨hspa, hT, -⟩ := (mem_rationalSubset_iff Aplus T s v).mp hv
   have hs := valuation_ne_zero_of_mem_rationalSubset hv
   let w := v.valuation.extendToLocalization (Valuation.powers_le_supp_primeCompl hs) L
-  -- `w (x * c) ≤ 1` for `x ∈ A₀[T/s]` and `c ∈ Iᵐ`, as it holds for the products `x` of fractions
-  have hw {x : L} (hx : x ∈ locSubring P T s L) :=
-    P.map_mul_algebraMap_mem_of_mem_locSubring T s L (AddMonoidHom.id L)
-      w.integer.toAddSubgroup (m := m) (fun μ hμ c hc ↦ by
-        refine w.integer.mul_mem (x := μ) ?_ ?_
-        · refine (Submonoid.closure_le (S := w.integer.toSubmonoid)).mpr ?_ hμ
-          rintro _ ⟨t, rfl⟩
-          exact Valuation.extendToLocalization_divBy_le_one L hs ((valuation_le_iff v _ s).mpr
-            (((mem_rationalSubset_iff Aplus T s v).mp hv).2.1 _ t.property))
-        · rw [Valuation.mem_integer_iff, Valuation.extendToLocalization_apply_map_apply]
-          exact valuation_le_one_of_mem_spa (rationalSubset_subset_spa Aplus T s hv)
-            (hm ((P.mem_idealImage m).mpr ⟨c, hc, rfl⟩))) hx
-  rw [← valuation_le_iff]
-  rw [pow_add] at hy
-  refine Submodule.mul_induction_on hy (fun b hb c hc ↦ ?_) fun b c hb hc ↦ ?_
-  · have h : w (Localization.divBy (b : A) s * algebraMap A L (c : A)) ≤ 1 := hw (hN b hb) c hc
-    rwa [map_mul, Valuation.extendToLocalization_divBy _ hs,
-      Valuation.extendToLocalization_apply_map_apply, mul_right_comm, ← map_mul,
-      mul_inv_le_iff₀ (pos_of_ne_zero hs), one_mul] at h
-  · exact (v.valuation.map_add _ _).trans (max_le hb hc)
+  -- `y / s` lies in `𝒪[T/s]` for the valuation ring `𝒪` of `v`, as `v < 1` on `I`
+  have hmem := P.locIdealImage_one_le_adjoin_plus v.valuation.integer
+    (fun j hj ↦ (Valuation.mem_integer_iff _ _).mpr (((valuation_lt_iff v _ 1).mpr
+      (not_vle_one_of_isContinuous_of_mem_idealOfDefinition P ((mem_spa_iff Aplus v).mp hspa).1
+        hj)).le.trans_eq (map_one _))) T s L
+    (P.invSelf_mul_mem_locIdealImage T s L hN (P.algebraMap_mem_locIdealImage T s L hy))
+  rw [Subring.mem_toAddSubgroup, Subalgebra.mem_toSubring, invSelf_mul_algebraMap] at hmem
+  have h : w (divBy (y : A) s) ≤ 1 :=
+    le_one_of_mem_adjoin_plus L T s v.valuation.integer
+      (fun b hb ↦ (Valuation.extendToLocalization_apply_map_apply ..).trans_le
+        ((Valuation.mem_integer_iff _ _).mp hb))
+      (fun t ht ↦ Valuation.extendToLocalization_divBy_le_one L hs
+        ((valuation_le_iff v t s).mpr (hT t ht))) hmem
+  rwa [Valuation.extendToLocalization_divBy _ hs, mul_inv_le_iff₀ (pos_of_ne_zero hs), one_mul,
+    valuation_le_iff] at h
 
 open scoped Classical in
-/-- The preimage of `R(T/s)` belongs to the rational family of `Spa(A, A⁺)` if the ring
-of definition of `P` lies in `A⁺` and `P` satisfies the denominator power condition. -/
+/-- The preimage of `R(T/s)` belongs to the rational family of `Spa(A, A⁺)` if `P` satisfies the
+denominator power condition. -/
 theorem val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower
     {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-    (P : PairOfDefinition A) (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus)
-    (T : Finset A) (s : A) (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.Away s L]
-    (hden : P.HasDenominatorPower T s L) :
+    (P : PairOfDefinition A) (Aplus : Subring A) (T : Finset A) (s : A) (L : Type*) [CommRing L]
+    [Algebra A L] [IsLocalization.Away s L] (hden : P.HasDenominatorPower T s L) :
     Subtype.val ⁻¹' rationalSubset Aplus T s ∈ spaRationalFamily Aplus := by
   have _ : IsHuberRing A := ⟨⟨P⟩⟩
-  obtain ⟨N, hN⟩ := P.exists_forall_mem_idealImage_vle
-    (AddSubgroup.isOpen_mono (H₁ := P.ringOfDefinition.toAddSubgroup) (H₂ := Aplus.toAddSubgroup) hP
-      P.isOpen_ringOfDefinition) T s L hden
+  obtain ⟨N, hN⟩ := P.exists_forall_mem_idealImage_vle Aplus T s L hden
   obtain ⟨F, hF, hopen⟩ := Huber.exists_finset_subset_isOpen_span
     ((P.isOpen_idealImage N).mem_nhds (P.idealImage N).zero_mem)
   refine mem_spaRationalFamily_iff.mpr ⟨T ∪ F, s, ?_, ?_⟩

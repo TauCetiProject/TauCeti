@@ -492,8 +492,7 @@ theorem image_spaComap_toRationalHenselizationHom_mem_spaRationalFamily
   rw [← hVW, Set.image_preimage_eq_inter_range, range_spaComap_toRationalHenselizationHom P U T s S
     hden hP]
   exact inter_mem_spaRationalFamily hW
-    (val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower P U.plus hP T s S
-      hden)
+    (val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower P U.plus T s S hden)
 
 /-- **`Spa(h) : Spa G_A(R(T/s)) ≃ₜ R(T/s)` matches rational subsets**: a subset of
 `Spa G_A(R(T/s))` is rational exactly when its image in `Spa (A, A⁺)` is. -/
