@@ -406,6 +406,19 @@ section Values
 
 variable {T ℓ A}
 
+/-- If a permutation `φ` leads from a point `y` of `S` to `x = φⁿ y`, `n > 0`, without visiting `S`
+strictly in between, then the first return of `φ⁻¹` from `x` to `S` is `y`. -/
+private theorem inducedMap_symm_eq_of_iterate_eq {X : Type*} {φ : Perm X} {S : Set X} {x y : X}
+    {n : ℕ} (hn : 0 < n) (hyx : φ^[n] y = x) (hy : y ∈ S)
+    (hno : ∀ k, 0 < k → k < n → φ^[k] y ∉ S) : inducedMap φ.symm S x = y := by
+  have hback {i : ℕ} (hi : i ≤ n) : φ.symm^[i] x = φ^[n - i] y := by
+    rw [← hyx, φ.leftInverse_symm.iterate_iterate_of_le hi]
+  have hxy : φ.symm^[n] x = y := by simpa using hback le_rfl
+  rw [← hxy]
+  refine inducedMap_eq_iterate_of_first_return hn (hxy ▸ hy) fun i hi hin ↦ ?_
+  rw [hback hin.le]
+  exact hno _ (by omega) (by omega)
+
 /-- Let `y` be an active corner with successor `j`, and let `x = φⁿ y`, `n > 0`, be `j` or another
 active corner with successor `j`. If there is no such corner strictly between `y` and `x`, then the
 closure target of `x` is the arriving end `(y, false)`. -/
@@ -413,15 +426,9 @@ theorem closureTarget_of_closureSucc_eq_some {j : D} (hj : j ∈ A) {x : T.closu
     {y : A} {n : ℕ} (hn : 0 < n) (hyx : T.facePerm^[n] y = x) (hy : T.closureSucc ℓ A y = some j)
     (hno : ∀ k, 0 < k → k < n → T.facePerm^[k] y ∉ T.closureCornerSet ℓ A j) :
     T.closureTarget ℓ A j hj x = (y, false) := by
-  have hback {i : ℕ} (hi : i ≤ n) : T.facePerm.symm^[i] x = T.facePerm^[n - i] y := by
-    rw [← hyx, T.facePerm.leftInverse_symm.iterate_iterate_of_le hi]
-  have hxy : T.facePerm.symm^[n] x = y := by simpa using hback le_rfl
-  have hret : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x = y := by
-    rw [← hxy]
-    refine inducedMap_eq_iterate_of_first_return hn
-      (hxy ▸ T.mem_closureCornerSet_of_closureSucc ℓ A y.property hy) fun i hi hin ↦ ?_
-    rw [hback hin.le]
-    exact hno _ (by omega) (by omega)
+  have hret : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x = y :=
+    inducedMap_symm_eq_of_iterate_eq hn hyx
+      (T.mem_closureCornerSet_of_closureSucc ℓ A y.property hy) hno
   have hne : (y : D) ≠ j := fun h ↦ closureSucc_ne_some_self (hy.trans (by rw [h]))
   rw [closureTarget_of_ne T ℓ A _ _ (hret.trans_ne hne)]
   exact Prod.ext (Subtype.ext hret) rfl
@@ -446,16 +453,9 @@ theorem closureRotation_false_of_iterate_facePerm_eq {x y : A} {n : ℕ} (hn : 0
       rw [hkj, label_eq_of_closureSucc_eq_some hx]
     · exact (hno k hk hkn hkA).2 (hkj.trans hx.symm)
   | none =>
-    have hback {i : ℕ} (hi : i ≤ n) : T.facePerm.symm^[i] x = T.facePerm^[n - i] y := by
-      rw [← hyx, T.facePerm.leftInverse_symm.iterate_iterate_of_le hi]
-    have hy : T.facePerm.symm^[n] x = y := by simpa using hback le_rfl
-    have hret : inducedMap T.facePerm.symm {d | d ∈ A ∧ T.closureSucc ℓ A d = none} x = y := by
-      rw [← hy]
-      refine inducedMap_eq_iterate_of_first_return hn (hy ▸ ⟨y.property, hs.trans hx⟩)
-        fun i hi hin ↦ ?_
-      rw [hback hin.le]
-      exact fun ⟨hkA, hknone⟩ ↦
-        (hno _ (by omega) (by omega) hkA).2 (hknone.trans hx.symm)
+    have hret : inducedMap T.facePerm.symm {d | d ∈ A ∧ T.closureSucc ℓ A d = none} x = y :=
+      inducedMap_symm_eq_of_iterate_eq hn hyx ⟨y.property, hs.trans hx⟩
+        fun k hk hkn ⟨hkA, hknone⟩ ↦ (hno k hk hkn hkA).2 (hknone.trans hx.symm)
     rw [closureRotation_false_of_closureSucc_eq_none T ℓ A hx]
     exact Prod.ext (Subtype.ext hret) rfl
 

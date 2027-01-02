@@ -110,7 +110,7 @@ theorem isUnitDrop_setOf_color_iff (T : CombinatorialMap D) {c : D → Bool} {�
   · rw [← (hnext hb).2]
     exact h _ (hnext hb).1 _ (T.nextVisit_facePerm_of_color hσ hα (hnext hb).1)
   · rw [T.nextVisit_facePerm_of_color hσ hα hd, Option.some.injEq] at hd'
-    have hb : c (T.α d) = false := by simpa [show c d = true from hd] using hα d
+    have hb : c (T.α d) = false := by simpa [Set.mem_ofPred.1 hd] using hα d
     have := (hnext hb).2
     rw [T.α_α] at this
     rw [← hd', this]

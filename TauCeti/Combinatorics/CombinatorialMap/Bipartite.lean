@@ -14,6 +14,7 @@ import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.Bool
 import TauCeti.LinearAlgebra.FixedSubmodule.CycleSum
+import TauCeti.Logic.Equiv.Prod
 
 /-!
 # Bipartite maps and quadrangulations
@@ -50,7 +51,8 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
   `TauCeti.CombinatorialMap.ncard_image_vertexOf_add_ncard_image_vertexOf`,
   `TauCeti.CombinatorialMap.ncard_setOf_color_eq_edgeCount`: for a two-colouring of the vertices,
   every face has a dart of colour `true`, the numbers of vertices of the two colours add up to the
-  number of vertices, and the number of darts of colour `true` is the number of edges.
+  number of vertices if there are finitely many vertices, and the number of darts of colour `true`
+  is the number of edges.
 * `TauCeti.CombinatorialMap.IsPlanar.isBipartite_of_isQuadrangulation`,
   `TauCeti.CombinatorialMap.IsQuadrangulation.edgeCount_eq`,
   `TauCeti.CombinatorialMap.IsPlanar.vertexCount_eq_of_isQuadrangulation`: a planar quadrangulation
@@ -181,9 +183,9 @@ theorem image_faceOf_setOf_color (M : CombinatorialMap D) {c : D → Bool}
     | false =>
       exact ⟨M.facePerm d, (color_facePerm M hσ hα d).trans (by simp [hd]), M.faceOf_facePerm d⟩
 
-/-- If a colouring of the darts of a map on finitely many darts is constant around each vertex, then
-the numbers of vertices of the two colours add up to the number of vertices. -/
-theorem ncard_image_vertexOf_add_ncard_image_vertexOf [Finite D] (M : CombinatorialMap D)
+/-- If a colouring of the darts of a map with finitely many vertices is constant around each vertex,
+then the numbers of vertices of the two colours add up to the number of vertices. -/
+theorem ncard_image_vertexOf_add_ncard_image_vertexOf (M : CombinatorialMap D) [Finite M.Vertex]
     {c : D → Bool} (hσ : ∀ d, c (M.σ d) = c d) :
     (M.vertexOf '' {d | c d = true}).ncard + (M.vertexOf '' {d | c d = false}).ncard =
       M.vertexCount := by
@@ -200,15 +202,11 @@ colour `true`, since every edge has one such dart. If there are infinitely many 
 numbers are `0`. -/
 theorem ncard_setOf_color_eq_edgeCount (M : CombinatorialMap D) {c : D → Bool}
     (hα : ∀ d, c (M.α d) ≠ c d) : {d | c d = true}.ncard = M.edgeCount := by
-  rw [← natCard_edge, ← Nat.card_coe_set_eq]
-  refine Nat.card_eq_of_bijective (fun d ↦ M.edgeOf d) ⟨fun d d' hdd' ↦ ?_, fun e ↦ ?_⟩
-  · obtain hd | hd := M.edgeOf_eq_edgeOf_iff.1 hdd'
-    · exact Subtype.ext hd.symm
-    · exact absurd ((hd ▸ d'.property).trans d.property.symm) (hα d)
-  · obtain ⟨d, rfl⟩ := M.edgeOf_surjective e
-    cases hd : c d with
-    | true => exact ⟨⟨d, hd⟩, rfl⟩
-    | false => exact ⟨⟨M.α d, by simpa [hd] using hα d⟩, M.edgeOf_α d⟩
+  have hcard := Nat.card_congr (M.α_involutive.prodBoolEquiv hα)
+  rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool,
+    ← M.two_mul_edgeCount] at hcard
+  rw [← Nat.card_coe_set_eq, Set.coe_ofPred]
+  omega
 
 /-- **The faces of a bipartite map have even degree.** The map need not be planar or finite; an
 infinite face has degree `0`. -/

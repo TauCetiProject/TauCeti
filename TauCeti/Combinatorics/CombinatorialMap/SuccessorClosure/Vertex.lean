@@ -45,10 +45,12 @@ need the stability of `A` either.
 * `TauCeti.CombinatorialMap.vertexCount_closureMap`: the number of vertices of the closed map.
 * `TauCeti.CombinatorialMap.exists_reachable_closureMap_false`: the chain of successors of a corner
   joins its vertex to the extra vertex of its face.
+* `TauCeti.CombinatorialMap.isConnected_of_isConnected_closureMap`: if every edge of `T` has an end
+  at an active corner and the closed map is connected, then so is `T`.
 * `TauCeti.CombinatorialMap.isConnected_closureMap_iff_of_forall_mem_or_mem`,
-  `TauCeti.CombinatorialMap.isConnected_closureMap_iff`: when every edge of `T` has an end at an
-  active corner, and in particular when all corners are active, the closed map is connected iff `T`
-  is.
+  `TauCeti.CombinatorialMap.isConnected_closureMap_iff`: when `A` is stable under the rotation and
+  every edge of `T` has an end at an active corner, and in particular when all corners are active,
+  the closed map is connected iff `T` is.
 
 ## References
 
@@ -350,10 +352,12 @@ theorem reachable_closureMap_true_of_faceOf_eq {d d' : A} (hd : T.faceOf (d : D)
 
 omit [Finite D] in
 /-- If every edge of `T` has an end at an active corner and the closed map is connected, then so is
-`T`: the darts `(d, true)` and `(d, false)` at a vertex of the closed map come from darts `d` in one
-component of `T`. -/
-private theorem isConnected_of_isConnected_closureMap (hE : ∀ d, d ∈ A ∨ T.α d ∈ A)
+`T`. Here `T` can have infinitely many darts, and the set of active corners need not be stable under
+the rotation of `T`. -/
+theorem isConnected_of_isConnected_closureMap (hE : ∀ d, d ∈ A ∨ T.α d ∈ A)
     (hc : (T.closureMap ℓ A h).IsConnected) : T.IsConnected := by
+  -- The darts `(d, true)` and `(d, false)` at a vertex of the closed map come from darts `d` in one
+  -- component of `T`.
   rw [isConnected_iff_forall_invariant] at hc ⊢
   refine ⟨hc.1.map fun x ↦ x.1, fun p hpσ hpα d d' ↦ ?_⟩
   have hφ (x : D) : p (T.facePerm.symm x) = p x := by

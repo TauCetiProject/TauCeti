@@ -91,7 +91,8 @@ example (h : Bijective (cherry.closureRotation ![0, -1, 0, -1] univ)) :
   have h₁ := facePerm_closureMap_false_of_label_eq_add_one h hσ hup
   have h₂ := facePerm_closureMap_false_of_label_le h hσ hα (d := 0) (by
     rw [cherry_α]; decide)
-  obtain ⟨j, hj, h₃, h₄⟩ := exists_facePerm_closureMap_true_of_label_eq_add_one h hσ hα hup
+  obtain ⟨j, hj, h₃, h₄⟩ := exists_facePerm_closureMap_true_of_label_eq_add_one h hσ hα
+    (cherry.facePerm.injective.mem_periodicPts 1) hup
   -- The successor of the root corner `2` is the next corner.
   have hs : cherry.closureSucc ![0, -1, 0, -1] univ 2 = some 3 := by
     rw [← hφ2]

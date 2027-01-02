@@ -12,42 +12,46 @@ import TauCeti.Dynamics.Ergodic.InducedMap.Perm
 /-!
 # The faces of the closure of labelled corners
 
-Let `T` be a combinatorial map on finitely many darts with face permutation `φ`, with an integer
-label on every dart and a set `A` of active darts, and suppose that the unit-drop condition
+Let `T` be a combinatorial map with face permutation `φ`, with an integer label on every dart and a
+set `A` of active darts that lie in finite faces, and suppose that the unit-drop condition
 `TauCeti.CombinatorialMap.IsUnitDrop` holds: along a face, the label goes down by at most `1` from
 an active corner to the next one. The closed map `TauCeti.CombinatorialMap.closureMap` has one edge
 for every active corner `d`, with the ends `(d, true)` at the corner `d` and `(d, false)` at the
 successor of `d`, or at an extra vertex if `d` has no successor. This file describes the boundaries
-of its faces. Some of the statements only need that the faces of the active corners are finite.
+of its faces. The statements on the degrees of the faces also suppose that `A` is finite.
 
-Every face contains an arriving end (`TauCeti.CombinatorialMap.exists_faceOf_closureMap_false_eq`),
-so a face is described by the arriving ends on its boundary, in their cyclic order. Let `d` and
-`σ d` be active corners, and let `y` be the active corner that comes just before `σ d` along its
-face in `T`. Then the next arriving end after `(d, false)` is `(y, false)`. The darts between them
-are the departing ends at the corner `σ d`, at its successor, at the successor of this one, and so
-on, down to the label of `y`. There are none when the label of `y` is greater than that of `σ d`.
+If `A` is finite, then every face contains an arriving end
+(`TauCeti.CombinatorialMap.exists_faceOf_closureMap_false_eq`), so a face is described by the
+arriving ends on its boundary, in their cyclic order. Let `d` and `σ d` be active corners, and let
+`y` be the active corner that comes just before `σ d` along its face in `T`. Then the next arriving
+end after `(d, false)` is `(y, false)`. The darts between them are the departing ends at the corner
+`σ d`, at its successor, at the successor of this one, and so on, down to the label of `y`. There
+are none when the label of `y` is greater than that of `σ d`.
 
-So if `g` is a permutation of the active corners that sends every `d` to this `y`, then the faces of
-the closed map are the cycles of `g`. When the labels are constant around the vertices, a face has
-as many departing ends as arriving ends, because the labels go up by `1` after an arriving end and
-down by `1` after a departing end. So the degree of a face is twice the length of the cycle of `g`.
+So if `A` is finite and `g` is a permutation of the active corners that sends every `d` to this `y`,
+then the faces of the closed map are the cycles of `g`. When the labels are constant around the
+vertices, a face has as many departing ends as arriving ends, because the labels go up by `1` after
+an arriving end and down by `1` after a departing end. So the degree of a face is twice the length
+of the cycle of `g`.
 
-When all corners are active, `g` is the edge involution of `T`, and the faces of the closed map are
-quadrangles, one for each edge of `T`. When the white corners of a map with coloured vertices are
-active, the cycles of `g` are the black vertices.
+When all corners are active, `g` is the edge involution of `T`, so the closed map has one face for
+each edge of `T`, and these faces are quadrangles if the labels are constant around the vertices of
+`T`. When the white corners of a map with coloured vertices are active, the cycles of `g` are the
+black vertices.
 
 ## Main statements
 
 * `TauCeti.CombinatorialMap.IsUnitDrop.exists_facePerm_closureMap_true`: the dart after a departing
-  end on the boundary of a face of the closed map, when it is again a departing end.
+  end on the boundary of a face of the closed map, when it is again a departing end, with the bound
+  on the labels that is needed to apply the statement again.
 * `TauCeti.CombinatorialMap.IsUnitDrop.nextVisit_facePerm_closureMap_false`: the next arriving end
   on the boundary of a face of the closed map.
 * `TauCeti.CombinatorialMap.IsUnitDrop.faceOf_closureMap_false_eq_iff_sameCycle`: two arriving ends
   lie in the same face iff their corners lie in the same cycle of `g`.
-* `TauCeti.CombinatorialMap.IsUnitDrop.faceDegree_closureMap`: the degree of a face is twice its
-  number of arriving ends.
-* `TauCeti.CombinatorialMap.IsUnitDrop.faceDegree_closureMap_false`: the degree of a face is twice
-  the length of a cycle of `g`.
+* `TauCeti.CombinatorialMap.IsUnitDrop.faceDegree_closureMap`: if the labels are constant around the
+  vertices, then the degree of a face is twice its number of arriving ends.
+* `TauCeti.CombinatorialMap.IsUnitDrop.faceDegree_closureMap_false`: if the labels are constant
+  around the vertices, then the degree of a face is twice the length of a cycle of `g`.
 
 ## References
 
@@ -75,13 +79,17 @@ include hT
 /-- Let `y` and `z = φⁿ y`, `n > 0`, be active corners on a finite face such that the label of `y`
 is smaller than that of `z`, and the labels of the active corners strictly between them are greater
 than that of `z`. Then `z` has a successor `j`, and the boundary of a face of the closed map leads
-from `(z, true)` to `(j, true)`. -/
+from `(z, true)` to `(j, true)`. Moreover `j = φᵐ y` for some `m > n`, and the labels of the active
+corners strictly between `y` and `j` are greater than that of `j`, so the statement can be applied
+again to `y` and `j` if the label of `y` is smaller than that of `j`. -/
 theorem exists_facePerm_closureMap_true {y z : A} {n : ℕ}
     (hyφ : (y : D) ∈ periodicPts T.facePerm) (hn : 0 < n) (hyz : T.facePerm^[n] y = z)
     (hℓ : ℓ y < ℓ z)
     (hlt : ∀ k, 0 < k → k < n → T.facePerm^[k] y ∈ A → ℓ z < ℓ (T.facePerm^[k] y)) :
     ∃ j : A, T.closureSucc ℓ A z = some (j : D) ∧
-      (T.closureMap ℓ A h).facePerm (z, true) = (j, true) := by
+      (T.closureMap ℓ A h).facePerm (z, true) = (j, true) ∧
+      ∃ m, n < m ∧ T.facePerm^[m] y = j ∧
+        ∀ k, 0 < k → k < m → T.facePerm^[k] y ∈ A → ℓ j < ℓ (T.facePerm^[k] y) := by
   have hzφ : (z : D) ∈ periodicPts T.facePerm :=
     hyz ▸ (bijOn_periodicPts (f := T.facePerm)).mapsTo.iterate n hyφ
   have hf : T.faceOf (y : D) = T.faceOf z := by rw [← hyz, faceOf_iterate_facePerm]
@@ -90,13 +98,27 @@ theorem exists_facePerm_closureMap_true {y z : A} {n : ℕ}
       (hT.closureSucc_eq_none_iff_forall_le z.property hzφ).1 hnone y y.property hf
   have hjA := mem_of_closureSucc_eq_some hj
   have hℓj := label_eq_of_closureSucc_eq_some hj
-  refine ⟨⟨j, hjA⟩, hj, ?_⟩
-  rw [facePerm_closureMap_apply, Bool.not_true,
-    closureRotation_false_of_closureSucc_eq_some T ℓ A hj]
-  refine hT.closureTarget_of_iterate_facePerm_eq hjA (fun _ ↦ hzφ) hn hyz y.property
-    (by omega) fun k hk hkn hkA ↦ ?_
-  have := hlt k hk hkn hkA
-  omega
+  refine ⟨⟨j, hjA⟩, hj, ?_, ?_⟩
+  · rw [facePerm_closureMap_apply, Bool.not_true,
+      closureRotation_false_of_closureSucc_eq_some T ℓ A hj]
+    refine hT.closureTarget_of_iterate_facePerm_eq hjA (fun _ ↦ hzφ) hn hyz y.property
+      (by omega) fun k hk hkn hkA ↦ ?_
+    have := hlt k hk hkn hkA
+    omega
+  -- By the unit-drop condition, `j` is the first active corner after `z` with a smaller label.
+  obtain ⟨t, ht, htj, -, hfirst⟩ :=
+    nextVisit_eq_some_iff.1 ((hT.closureSucc_eq_nextVisit_lt z.property).symm.trans hj)
+  refine ⟨t + n, by omega, by rw [iterate_add_apply, hyz, htj], fun k hk hkt hkA ↦ ?_⟩
+  simp only
+  obtain hkn | rfl | hkn := lt_trichotomy k n
+  · have := hlt k hk hkn hkA
+    omega
+  · rw [hyz]
+    omega
+  · by_contra! hle
+    have hk' : T.facePerm^[k - n] z = T.facePerm^[k] y := by
+      rw [← hyz, ← iterate_add_apply, Nat.sub_add_cancel hkn.le]
+    exact hfirst (k - n) (by omega) (by omega) (hk'.symm ▸ ⟨hkA, by omega⟩)
 
 /-- Let `y` and `z = φⁿ y`, `n > 0`, be active corners on a finite face such that the label of `y`
 is at most that of `z`, and the labels of the active corners strictly between them are greater than
@@ -117,27 +139,15 @@ private theorem nextVisit_facePerm_closureMap_true {y z : A} {n : ℕ}
     rw [← hstep]
     exact nextVisit_of_apply_mem (by simp [hstep])
   | succ m ih =>
-    obtain ⟨j, hj, hstep⟩ := hT.exists_facePerm_closureMap_true h hyφ hn hyz (by omega) hlt
+    obtain ⟨j, hj, hstep, t, ht, hyj, hltj⟩ :=
+      hT.exists_facePerm_closureMap_true h hyφ hn hyz (by omega) hlt
     have hℓj := label_eq_of_closureSucc_eq_some hj
-    -- By the unit-drop condition, `j` is the first active corner after `z` with a smaller label.
-    obtain ⟨t, ht, htj, -, hfirst⟩ :=
-      nextVisit_eq_some_iff.1 ((hT.closureSucc_eq_nextVisit_lt z.property).symm.trans hj)
     have hnext := nextVisit_iterate (T := (T.closureMap ℓ A h).facePerm)
       (A := {p | p.2 = false}) (x := (z, true)) (n := 1) fun i hi hi1 ↦ by
         rw [Nat.le_antisymm hi1 hi, iterate_one, hstep]
         simp
     rw [← hnext, iterate_one, hstep]
-    refine ih (n := t + n) (by omega) (by rw [iterate_add_apply, hyz, htj]) (by omega)
-      (fun k hk hkt hkA ↦ ?_) (by push_cast at hm; omega)
-    obtain hkn | rfl | hkn := lt_trichotomy k n
-    · have := hlt k hk hkn hkA
-      omega
-    · rw [hyz]
-      omega
-    · by_contra! hle
-      have hk' : T.facePerm^[k - n] z = T.facePerm^[k] y := by
-        rw [← hyz, ← iterate_add_apply, Nat.sub_add_cancel hkn.le]
-      exact hfirst (k - n) (by omega) (by omega) (hk'.symm ▸ ⟨hkA, by omega⟩)
+    exact ih (by omega) hyj (by omega) hltj (by push_cast at hm; omega)
 
 /-- **The next arriving end on a face.** Suppose that the unit-drop condition holds. Let `d` be an
 active corner such that `σ d` is active, and let `y` be the active corner that comes just before
@@ -197,11 +207,13 @@ theorem faceOf_closureMap_false_eq_iff_sameCycle (hφ : A ⊆ periodicPts T.face
 
 /-! ### The degrees of the faces -/
 
-/-- **The degree of a face of the closed map** is twice its number of arriving ends, if `T` has
-finitely many darts, the unit-drop condition holds and `ℓ (σ d) = ℓ d` whenever `d` and `σ d` are
-active. So a face has as many departing ends as arriving ends. -/
-theorem faceDegree_closureMap [Finite D] (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ (T.σ d) = ℓ d)
-    (p : A × Bool) : (T.closureMap ℓ A h).faceDegree p =
+/-- **The degree of a face of the closed map** is twice its number of arriving ends, if there are
+finitely many active corners, their faces are finite, the unit-drop condition holds and
+`ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active. So a face has as many departing ends as arriving
+ends. -/
+theorem faceDegree_closureMap [Finite A] (hφ : A ⊆ periodicPts T.facePerm)
+    (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ (T.σ d) = ℓ d) (p : A × Bool) :
+    (T.closureMap ℓ A h).faceDegree p =
       2 * {d : A | (T.closureMap ℓ A h).faceOf (d, false) =
         (T.closureMap ℓ A h).faceOf p}.ncard := by
   classical
@@ -217,32 +229,34 @@ theorem faceDegree_closureMap [Finite D] (hℓ : ∀ d ∈ A, T.σ d ∈ A → �
   have hsum : ∑ q with Q.faceOf q = Q.faceOf p, closureLabel ℓ (Q.α q) =
       ∑ q with Q.faceOf q = Q.faceOf p, closureLabel ℓ q :=
     Finset.sum_equiv Q.facePerm (by simp) fun q _ ↦ by
-      rw [facePerm_apply, closureMap_σ_apply, hT.closureLabel_closureRotation
-        (fun d _ ↦ T.facePerm.injective.mem_periodicPts d) hℓ]
+      rw [facePerm_apply, closureMap_σ_apply, hT.closureLabel_closureRotation hφ hℓ]
   rw [hF, Finset.sum_union hdisj, Finset.sum_union hdisj] at hsum
   have hcard : (S true).card = (S false).card := by
     simp [Q, Finset.sum_sub_distrib] at hsum
     omega
-  have hS : {d : A | Q.faceOf (d, false) = Q.faceOf p} = S false := by simp [S]
-  have hQ : Q.faceOf ⁻¹' {Q.faceOf p} =
-      (Finset.univ.filter fun q ↦ Q.faceOf q = Q.faceOf p : Finset (A × Bool)) := by
+  have hS : {d : A | Q.faceOf (d, false) = Q.faceOf p}.ncard = (S false).card := by
+    rw [← ncard_coe_finset]
+    simp [S]
+  have hQ : Q.faceDegree p = (Finset.univ.filter fun q ↦ Q.faceOf q = Q.faceOf p).card := by
+    rw [← Q.ncard_preimage_faceOf, ← ncard_coe_finset]
+    congr 1
     ext
     simp
-  rw [hS, ncard_coe_finset, ← Q.ncard_preimage_faceOf, hQ, ncard_coe_finset, hF,
-    Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map, hcard, two_mul]
+  rw [hS, hQ]
+  simp only [hF, Finset.card_union_of_disjoint hdisj, Finset.card_map, hcard, two_mul]
 
-/-- Suppose that `T` has finitely many darts, that the unit-drop condition holds and that
-`ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active. Let `g` be a permutation of the active corners
-such that the next active corner after `g d` along its face in `T` is `σ d`. Then the degree of the
-face of the arriving end `(d, false)` in the closed map is twice the length of the cycle of `d`
-under `g`. -/
-theorem faceDegree_closureMap_false [Finite D] (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ (T.σ d) = ℓ d)
+/-- Suppose that there are finitely many active corners, that their faces are finite, that the
+unit-drop condition holds and that `ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active. Let `g` be a
+permutation of the active corners such that the next active corner after `g d` along its face in `T`
+is `σ d`. Then the degree of the face of the arriving end `(d, false)` in the closed map is twice
+the length of the cycle of `d` under `g`. -/
+theorem faceDegree_closureMap_false [Finite A] (hφ : A ⊆ periodicPts T.facePerm)
+    (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ (T.σ d) = ℓ d)
     {g : Perm A} (hg : ∀ d : A, nextVisit T.facePerm A (g d) = some (T.σ d)) (d : A) :
     (T.closureMap ℓ A h).faceDegree (d, false) = 2 * minimalPeriod g d := by
-  rw [hT.faceDegree_closureMap h hℓ, ← Perm.ncard_setOf_sameCycle]
+  rw [hT.faceDegree_closureMap h hφ hℓ, ← Perm.ncard_setOf_sameCycle]
   congr 3 with d'
-  rw [hT.faceOf_closureMap_false_eq_iff_sameCycle h
-    (fun d _ ↦ T.facePerm.injective.mem_periodicPts d) hg, Perm.sameCycle_comm]
+  rw [hT.faceOf_closureMap_false_eq_iff_sameCycle h hφ hg, Perm.sameCycle_comm]
 
 end IsUnitDrop
 

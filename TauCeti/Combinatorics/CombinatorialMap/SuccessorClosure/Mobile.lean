@@ -119,17 +119,19 @@ private theorem nextVisit_subtypePerm (d : {d | c d = true}) :
 variable (hT : T.IsUnitDrop ℓ {d | c d = true})
 include hT
 
+omit [Finite D] in
 /-- **Two arriving ends in one face.** Let the vertices of `T` be coloured so that every edge joins
-two colours, and suppose that the unit-drop condition holds for the white corners. Then the arriving
-ends of two white corners `d` and `d'` lie in the same face of the closed map iff the edges of `d`
-and `d'` end at the same black vertex of `T`. -/
-theorem faceOf_closureMap_false_eq_iff_of_color {d d' : {d | c d = true}} :
+two colours, and suppose that the faces of the white corners are finite and that the unit-drop
+condition holds for the white corners. Then the arriving ends of two white corners `d` and `d'` lie
+in the same face of the closed map iff the edges of `d` and `d'` end at the same black vertex of
+`T`. -/
+theorem faceOf_closureMap_false_eq_iff_of_color (hφ : {d | c d = true} ⊆ periodicPts T.facePerm)
+    {d d' : {d | c d = true}} :
     (T.closureMap ℓ _ h).faceOf (d, false) = (T.closureMap ℓ _ h).faceOf (d', false) ↔
       T.vertexOf (T.α d) = T.vertexOf (T.α d') := by
   have hconj := Perm.sameCycle_conj (f := T.σ⁻¹) (g := T.α) (x := (d : D)) (y := d')
   rw [T.α_inv] at hconj
-  rw [hT.faceOf_closureMap_false_eq_iff_sameCycle h
-    (fun d _ ↦ T.facePerm.injective.mem_periodicPts d) (nextVisit_subtypePerm hσ hα),
+  rw [hT.faceOf_closureMap_false_eq_iff_sameCycle h hφ (nextVisit_subtypePerm hσ hα),
     Perm.sameCycle_subtypePerm, hconj, Perm.sameCycle_inv, vertexOf_eq_vertexOf_iff]
 
 /-- **The degrees of the faces.** Let the vertices of `T` be coloured so that every edge joins two
@@ -142,7 +144,8 @@ theorem faceDegree_closureMap_false_of_color (hℓ : ∀ d, c d = true → ℓ (
   have hsemi : Semiconj (fun d : {d | c d = true} ↦ T.α d)
       ((T.α * T.σ⁻¹ * T.α).subtypePerm (color_α_mul_σ_inv_mul_α hσ hα)) T.σ.symm := fun d ↦ by
     simp
-  rw [hT.faceDegree_closureMap_false h (fun d hd _ ↦ hℓ d hd) (nextVisit_subtypePerm hσ hα),
+  rw [hT.faceDegree_closureMap_false h (fun d _ ↦ T.facePerm.injective.mem_periodicPts d)
+      (fun d hd _ ↦ hℓ d hd) (nextVisit_subtypePerm hσ hα),
     ← hsemi.minimalPeriod_eq_of_injective (T.α.injective.comp Subtype.val_injective),
     Perm.minimalPeriod_symm, vertexDegree_def]
 
@@ -158,19 +161,23 @@ noncomputable def bdgFaceEquiv :
   .ofBijective (fun v ↦ faceOf _ (⟨T.α v.property.choose, hb v⟩, false)) <| by
     refine ⟨fun v v' hvv' ↦ Subtype.ext ?_, fun f ↦ ?_⟩
     · rw [← v.property.choose_spec.2, ← v'.property.choose_spec.2]
-      simpa using (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT).1 hvv'
+      simpa using (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT
+        fun d _ ↦ T.facePerm.injective.mem_periodicPts d).1 hvv'
     · obtain ⟨d, rfl⟩ := exists_faceOf_closureMap_false_eq h f
-      have hd : c (T.α d) = false := by simpa [show c d = true from d.property] using hα d
+      have hd : c (T.α d) = false := by simpa [mem_ofPred.1 d.property] using hα d
       refine ⟨⟨_, mem_image_of_mem _ (mem_ofPred.2 hd)⟩,
-        (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT).2 ?_⟩
+        (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT
+          fun d _ ↦ T.facePerm.injective.mem_periodicPts d).2 ?_⟩
       simpa using (mem_image_of_mem T.vertexOf (mem_ofPred.2 hd)).choose_spec.2
 
 /-- Under `bdgFaceEquiv`, the vertex of a black dart `b` corresponds to the face of
 `(α b, false)`. -/
+@[simp]
 theorem bdgFaceEquiv_vertexOf {b : D} (hb : c b = false) :
     bdgFaceEquiv h hσ hα hT ⟨T.vertexOf b, mem_image_of_mem _ (mem_ofPred.2 hb)⟩ =
       (T.closureMap ℓ _ h).faceOf (⟨T.α b, by simpa [hb] using hα b⟩, false) :=
-  (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT).2 <| by
+  (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT
+    fun d _ ↦ T.facePerm.injective.mem_periodicPts d).2 <| by
     simpa using (mem_image_of_mem T.vertexOf (mem_ofPred.2 hb)).choose_spec.2
 
 /-- Under `bdgFaceEquiv`, the black vertex at which the edge of a white corner `d` ends corresponds
@@ -180,7 +187,8 @@ theorem bdgFaceEquiv_vertexOf_α (d : {d | c d = true})
     (hd : T.vertexOf (T.α d) ∈ T.vertexOf '' {d | c d = false}) :
     bdgFaceEquiv h hσ hα hT ⟨T.vertexOf (T.α d), hd⟩ =
       (T.closureMap ℓ _ h).faceOf (d, false) :=
-  (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT).2 (by simpa using hd.choose_spec.2)
+  (faceOf_closureMap_false_eq_iff_of_color h hσ hα hT
+    fun d _ ↦ T.facePerm.injective.mem_periodicPts d).2 (by simpa using hd.choose_spec.2)
 
 /-- Under `bdgFaceEquiv`, the face of the arriving end `(d, false)` corresponds to the black vertex
 at which the edge of the white corner `d` ends. -/
@@ -188,7 +196,7 @@ at which the edge of the white corner `d` ends. -/
 theorem coe_bdgFaceEquiv_symm_faceOf_false (d : {d | c d = true}) :
     ((bdgFaceEquiv h hσ hα hT).symm ((T.closureMap ℓ _ h).faceOf (d, false)) : T.Vertex) =
       T.vertexOf (T.α d) := by
-  have hd : c (T.α d) = false := by simpa [show c d = true from d.property] using hα d
+  have hd : c (T.α d) = false := by simpa [mem_ofPred.1 d.property] using hα d
   rw [← bdgFaceEquiv_vertexOf_α h hσ hα hT d (mem_image_of_mem _ hd), symm_apply_apply]
 
 /-- **The degree of the face of a black vertex.** Let the vertices of `T` be coloured so that every
