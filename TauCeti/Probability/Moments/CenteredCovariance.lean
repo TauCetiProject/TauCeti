@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.Probability.Moments.Covariance.Operator
 
@@ -40,6 +41,8 @@ The covariance identity, positivity, compactness, diagonal sum and trace norm ne
 
 * `TauCeti.inner_centeredCovariance`: the covariance identity, and positivity
   (`TauCeti.isPositive_centeredCovariance`).
+* `MeasureTheory.MemLp.inner_centeredCovariance_eq_covariance`: `⟪C x, y⟫` is the covariance of
+  `⟪x, X⟫` and `⟪y, X⟫`.
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
   centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`;
   `TauCeti.inner_centeredCovariance_id_eq_covarianceBilin` is the case of the identity on `H`.
@@ -103,17 +106,24 @@ theorem centeredCovariance_map {Ω' : Type*} [MeasurableSpace Ω'] {Y : Ω → �
 
 variable [TopologicalSpace.SeparableSpace H]
 
+omit [TopologicalSpace.SeparableSpace H] in
 /-- The centered covariance operator vanishes for an almost everywhere measurable random
 element with infinite second moment. -/
 theorem centeredCovariance_of_not_memLp {X : Ω → H}
     (hm : AEMeasurable X μ) (hX : ¬ MemLp X 2 μ) : centeredCovariance μ X = 0 := by
-  rw [centeredCovariance_def]
-  refine covarianceOperator_of_not_memLp fun h ↦ hX ?_
+  set m := ∫ ω, X ω ∂μ with hm'
+  rw [centeredCovariance_def, ← hm']
+  refine covarianceOperator_of_not_memLp fun h2 ↦ hX ?_
+  have hY : AEMeasurable (fun ω ↦ X ω - m) μ :=
+    (continuous_sub_right m).measurable.comp_aemeasurable hm
+  have hY2 : MemLp (fun ω ↦ X ω - m) 2 μ := (memLp_map_measure_iff h2.aestronglyMeasurable hY).1 h2
+  have hXm : AEStronglyMeasurable X μ := by
+    simpa using hY2.aestronglyMeasurable.add_const m
+  have hid := hXm.aestronglyMeasurable_id_map
   -- Mathlib's uncentering lemma, applied to the law of `X`.
-  refine (memLp_map_measure_iff aestronglyMeasurable_id hm).1 (memLp_id_of_self_sub_integral ?_)
-  rw [integral_map hm (f := fun y ↦ y) aestronglyMeasurable_id]
-  exact (memLp_map_measure_iff (by fun_prop) hm).2
-    ((memLp_map_measure_iff aestronglyMeasurable_id (hm.sub_const _)).1 h)
+  refine (memLp_map_measure_iff hid hm).1 (memLp_id_of_self_sub_integral ?_)
+  rw [integral_map hm (f := fun y ↦ y) hid, ← hm']
+  exact (memLp_map_measure_iff (hid.sub aestronglyMeasurable_const) hm).2 hY2
 
 omit [TopologicalSpace.SeparableSpace H] in
 /-- The diagonal of the centered covariance operator sums to `E ‖X - m‖²` in every Hilbert
@@ -156,11 +166,11 @@ theorem centeredCovariance_trace (X : Ω → H) (hX : AEStronglyMeasurable X μ)
 
 variable [IsFiniteMeasure μ]
 
+omit [TopologicalSpace.SeparableSpace H] [CompleteSpace H] in
 /-- The law of the centered random element `X - E X` has a finite second moment. -/
 theorem memLp_id_map_sub_integral {X : Ω → H} (hX : MemLp X 2 μ) :
     MemLp id 2 (μ.map fun ω ↦ X ω - ∫ ω', X ω' ∂μ) :=
-  (memLp_map_measure_iff aestronglyMeasurable_id
-    hX.sub_integral.aestronglyMeasurable.aemeasurable).2 hX.sub_integral
+  hX.sub_integral.id_map
 
 omit [TopologicalSpace.SeparableSpace H] in
 /-- **The covariance identity**: `⟪C x, y⟫` is the mixed second moment
@@ -179,6 +189,16 @@ theorem inner_centeredCovariance (X : Ω → H) (hX : MemLp X 2 μ) :
       ∫ ω, ⟪X ω - ∫ ω', X ω' ∂μ, x⟫ * ⟪X ω - ∫ ω', X ω' ∂μ, y⟫ ∂μ) ∧
     (centeredCovariance μ X).IsPositive :=
   ⟨inner_centeredCovariance_apply μ hX, isPositive_centeredCovariance μ X⟩
+
+omit [TopologicalSpace.SeparableSpace H] in
+/-- **The covariance operator and covariances.** For a random element `X` with a finite second
+moment, `⟪C x, y⟫` is the covariance of `⟪x, X⟫` and `⟪y, X⟫`. -/
+theorem _root_.MeasureTheory.MemLp.inner_centeredCovariance_eq_covariance {μ : Measure Ω}
+    [IsFiniteMeasure μ] {X : Ω → H} (hX : MemLp X 2 μ) (x y : H) :
+    ⟪centeredCovariance μ X x, y⟫ = cov[fun ω ↦ ⟪x, X ω⟫, fun ω ↦ ⟪y, X ω⟫; μ] := by
+  rw [inner_centeredCovariance_apply μ hX, covariance]
+  simp_rw [real_inner_comm x, real_inner_comm y, inner_sub_right,
+    integral_inner (hX.integrable one_le_two)]
 
 /-- The bilinear form of the centered covariance operator is Mathlib's centered covariance form
 `ProbabilityTheory.covarianceBilin` of the law of `X`. Both vanish when the second moment of `X` is
@@ -287,6 +307,7 @@ theorem centeredCovariance_const (c : H) : centeredCovariance μ (fun _ ↦ c) =
   rw [centeredCovariance_apply μ (memLp_const c)]
   simp
 
+omit [TopologicalSpace.SeparableSpace H] [IsFiniteMeasure μ] in
 /-- The centered covariance operator is invariant under translation by a constant. -/
 @[simp]
 theorem centeredCovariance_add_const (X : Ω → H) (c : H) :
