@@ -6,6 +6,7 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.RingTheory.Filtration
+public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 
 import Mathlib.RingTheory.Finiteness.Small
@@ -68,6 +69,8 @@ Lemma 3.27).
   form used to compare natural topologies of finite modules over Huber rings.
 * `Ideal.exists_inf_pow_add_le_pow_smul`: one shift `k` gives `J ⊓ I ^ (n + k) ≤ I ^ n • J` for
   ideals `I` and `J` and all `n`, so the `I`-adic topology of `R` induces that of `J`.
+* `Ideal.eventually_inf_saturation_le`: the saturation of `I` by `K` meets sufficiently high
+  powers of `K` only in `I`.
 * `Ideal.exists_mem_pow_smul_top_of_range_le`: there is a shift `k` such that a linear map between
   finite modules with values in `I ^ (n + k) N` lies in `I ^ n • Hom(M, N)`.
 * `Ideal.exists_mkQ_comp_eq_factorPow_comp`: there is a shift `k` such that the reduction modulo
@@ -180,6 +183,25 @@ theorem exists_inf_pow_add_le_pow_smul [IsNoetherianRing R] (I J : Ideal R) :
   rw [smul_eq_mul, Ideal.mul_top] at h
   rw [inf_comm, h]
   exact Submodule.smul_mono le_rfl inf_le_right
+
+open Filter in
+/-- In a noetherian ring the intersection of the saturation of `I` by `K` with `K ^ n` is
+contained in `I` for all sufficiently large `n`. -/
+theorem eventually_inf_saturation_le [IsNoetherianRing R] (I K : Ideal R) :
+    ∀ᶠ n : ℕ in atTop, (⨆ m : ℕ, I.colon (↑(K ^ m) : Set R)) ⊓ K ^ n ≤ I := by
+  let F : ℕ →o Ideal R :=
+    ⟨fun m ↦ I.colon (↑(K ^ m) : Set R), fun _ _ h ↦
+      Submodule.colon_mono le_rfl (Ideal.pow_le_pow_right h)⟩
+  let J := iSup F
+  obtain ⟨t, ht⟩ := (IsNoetherian.noetherian J).stabilizes_of_iSup_eq F rfl
+  have hkill : K ^ t • J ≤ I := by
+    rw [Ideal.smul_eq_mul, mul_comm, Ideal.mul_le]
+    intro a ha b hb
+    rw [ht] at ha
+    exact Submodule.mem_colon.mp ha b hb
+  obtain ⟨k, hk⟩ := K.exists_inf_pow_add_le_pow_smul J
+  filter_upwards [eventually_ge_atTop (t + k)] with n hn
+  exact (inf_le_inf_left J (Ideal.pow_le_pow_right hn)).trans ((hk t).trans hkill)
 
 section Hom
 
