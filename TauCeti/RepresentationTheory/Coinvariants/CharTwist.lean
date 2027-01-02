@@ -133,11 +133,9 @@ theorem apply_mem_coinvariantsKer_charTwist_inv_iff {θ θ' : N →* kˣ} {g : G
   have key {θ θ' : N →* kˣ} {g : G} (h : ∀ n, θ' n = θ (MulAut.conjNormal g n)) :
       Coinvariants.ker (charTwist θ'⁻¹ (ρ.comp N.subtype)) ≤
         (Coinvariants.ker (charTwist θ⁻¹ (ρ.comp N.subtype))).comap (ρ g) := by
-    refine coinvariantsKer_charTwist_inv_le_iff.2 fun n v ↦ ?_
-    have := apply_sub_smul_mem_coinvariantsKer_charTwist_inv (ρ := ρ.comp N.subtype) (χ := θ)
-      (MulAut.conjNormal g n) (ρ g v)
-    rw [← h] at this
-    simpa [← mul_apply_eq_comp, ← map_mul] using this
+    refine Submodule.map_le_iff_le_comap.1 <| coinvariantsKer_map_le (k := k) (K := k) _
+      (MulAut.conjNormal g) (ρ g) fun n v ↦ ?_
+    simp [h, ← mul_apply_eq_comp, ← map_mul]
   refine ⟨fun hv ↦ ?_, fun hv ↦ key h hv⟩
   have := key (θ := θ') (θ' := θ) (g := g⁻¹) (fun n ↦ by rw [h, map_inv, MulAut.apply_inv_self]) hv
   simpa using this

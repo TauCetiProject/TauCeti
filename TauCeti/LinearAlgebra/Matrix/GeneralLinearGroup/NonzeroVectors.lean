@@ -26,7 +26,8 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
 -- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
--- Non-public: transposition into the opposite ring, inside the row completion proof.
+-- Non-public: transposition into the opposite ring, inside the
+-- transitivity proof for rows.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Opposite
 
 /-!
@@ -132,29 +133,26 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
   rw [Units.smul_def, Matrix.smul_eq_mulVec, ← matrixLinearEquivOp_apply,
     MulEquiv.apply_symm_apply, hfv]
 
+/-- **Invertible matrices act transitively on the nonzero rows** over a division ring: any nonzero
+row `v` is carried to any other by right multiplication by some element of `GL n D`. -/
+theorem exists_vecMul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) :
+    ∃ g : GL n D, v ᵥ* (g : Matrix n n D) = w := by
+  -- Over `Dᵐᵒᵖ` some `h` carries the column `v` to the column `w`; transpose it back to `D`.
+  have hop {u : n → D} (hu : u ≠ 0) : MulOpposite.op ∘ u ≠ 0 := fun h ↦
+    hu (funext fun j ↦ MulOpposite.op_injective (congrFun h j))
+  obtain ⟨h, hh⟩ := exists_smul_eq_of_ne_zero (hop hv) (hop hw)
+  obtain ⟨g, hg⟩ := GeneralLinearGroup.transposeOpEquiv.surjective (MulOpposite.op h)
+  obtain rfl : (GeneralLinearGroup.transposeOpEquiv g).unop = h := congrArg MulOpposite.unop hg
+  refine ⟨g, funext fun j ↦ MulOpposite.op_injective ?_⟩
+  simpa [Units.smul_def, mulVec, vecMul, dotProduct] using congrFun hh j
+
 /-- **Completing a nonzero row to an invertible matrix** over a division ring: any nonzero vector
 of `n → D` is the row `i` of some element of `GL n D`. -/
 theorem exists_row_eq_of_ne_zero {v : n → D} (hv : v ≠ 0) (i : n) :
     ∃ g : GL n D, (g : Matrix n n D).row i = v := by
-  -- Over `Dᵐᵒᵖ` some `h` has `v` as its column `i`; transpose it back to `D`.
-  have hv' : MulOpposite.op ∘ v ≠ 0 := fun h ↦
-    hv (funext fun j ↦ MulOpposite.op_injective (congrFun h j))
-  obtain ⟨h, hh⟩ := exists_smul_eq_of_ne_zero
-    (Pi.single_ne_zero_iff.mpr one_ne_zero : (Pi.single i 1 : n → Dᵐᵒᵖ) ≠ 0) hv'
-  obtain ⟨g, hg⟩ := GeneralLinearGroup.transposeOpEquiv.surjective (MulOpposite.op h)
-  obtain rfl : (GeneralLinearGroup.transposeOpEquiv g).unop = h := congrArg MulOpposite.unop hg
-  refine ⟨g, funext fun j ↦ MulOpposite.op_injective ?_⟩
-  simpa [Units.smul_def] using congrFun hh j
-
-/-- **Invertible matrices act transitively on the nonzero rows** over a division ring. -/
-theorem exists_vecMul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) :
-    ∃ g : GL n D, v ᵥ* (g : Matrix n n D) = w := by
-  obtain ⟨i, -⟩ := Function.ne_iff.1 hv
-  obtain ⟨g, rfl⟩ := exists_row_eq_of_ne_zero hv i
-  obtain ⟨g', rfl⟩ := exists_row_eq_of_ne_zero hw i
-  refine ⟨g⁻¹ * g', ?_⟩
-  rw [← single_one_vecMul, ← single_one_vecMul, vecMul_vecMul, ← Units.val_mul,
-    mul_inv_cancel_left]
+  obtain ⟨g, hg⟩ := exists_vecMul_eq_of_ne_zero
+    (Pi.single_ne_zero_iff.mpr one_ne_zero : (Pi.single i 1 : n → D) ≠ 0) hv
+  exact ⟨g, by rw [← hg, single_one_vecMul]⟩
 
 /-- **Completing a nonzero pair to an invertible `2 × 2` matrix** over a division ring: a pair
 `(x, y)` that is not `(0, 0)` is the row `i` of some element of `GL (Fin 2) D`. This is

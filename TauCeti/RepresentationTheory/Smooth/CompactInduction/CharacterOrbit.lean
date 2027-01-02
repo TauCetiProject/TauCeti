@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
-import TauCeti.RepresentationTheory.Coinvariants.Restriction
 
 /-!
 # Representations over an open orbit of characters are compactly induced
@@ -126,20 +127,19 @@ theorem apply_mem_coinvariantsKer_iff (h : IsOpenCharacterOrbit L ψ θ e H q)
 private theorem exists_isOpenEmbedding [IsTopologicalGroup G]
     (h : IsOpenCharacterOrbit L ψ θ e H q) :
     ∃ r : G ⧸ H → Y, IsOpenEmbedding r ∧ ∀ g : G, r (g⁻¹ : G) = q g := by
-  let r : G ⧸ H → Y := Quotient.lift (fun g ↦ q g⁻¹) fun a b hab ↦
-    (h.orbit_eq_iff _ _).2 (by simpa using QuotientGroup.leftRel_apply.1 hab)
-  have hr (g : G) : r (g⁻¹ : G) = q g := congrArg q (inv_inv g)
-  have hq : r ∘ (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) = q := funext hr
-  have hmk := QuotientGroup.isOpenQuotientMap_mk_inv (K := H)
-  refine ⟨r, .of_continuous_injective_isOpenMap ?_ ?_ ?_, hr⟩
-  · rw [hmk.isQuotientMap.continuous_iff, hq]
-    exact h.continuous_orbit
-  · intro a b hab
-    obtain ⟨a, rfl⟩ := hmk.surjective a
-    obtain ⟨b, rfl⟩ := hmk.surjective b
-    simp only [hr, h.orbit_eq_iff] at hab
-    exact QuotientGroup.mk_inv_eq_mk_inv_iff.2 hab
-  · exact (hq ▸ h.isOpenMap_orbit).of_comp hmk.continuous hmk.surjective
+  -- `G ⧸ H` is the quotient of `G` by the kernel of the continuous open map `g ↦ q g⁻¹`.
+  have hker : QuotientGroup.leftRel H = Setoid.ker fun g ↦ q g⁻¹ := Setoid.ext fun a b ↦ by
+    rw [QuotientGroup.leftRel_apply, Setoid.ker_def, h.orbit_eq_iff, inv_inv]
+  have ho : IsOpenMap fun g ↦ q g⁻¹ := h.isOpenMap_orbit.comp (Homeomorph.inv G).isOpenMap
+  have hs := ho.isStrictMap (h.continuous_orbit.comp continuous_inv)
+  suffices ∀ s : Setoid G, s = Setoid.ker (fun g ↦ q g⁻¹) →
+      ∃ r : Quotient s → Y, IsOpenEmbedding r ∧ ∀ g : G, r (Quotient.mk s g⁻¹) = q g from
+    this _ hker
+  rintro _ rfl
+  refine ⟨Setoid.kerLift _, ⟨isStrictMap_iff_isEmbedding_kerLift.1 hs, ?_⟩, fun g ↦ ?_⟩
+  · rw [Setoid.range_kerLift_eq_range]
+    exact ho.isOpen_range
+  · rw [Setoid.kerLift_mk, inv_inv]
 
 variable (h : IsOpenCharacterOrbit L ψ θ e H q) (ρ : Representation A G V)
 
@@ -300,8 +300,9 @@ omit [IsTopologicalAddGroup X] in
 private noncomputable def kerToCompactInduction :
     (ρ.toCoinvariantsKer N).IntertwiningMap
       (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation :=
-  ((h.toCoind ρ).comp (ρ.toCoinvariantsKerSubtype N)).codRestrict _ fun v ↦ by
-    rw [IntertwiningMap.comp_apply, toCoinvariantsKerSubtype_apply]
+  ((h.toCoind ρ).comp
+    (Rep.subtype (Rep.of ρ) _ (Coinvariants.le_comap_ker ρ N)).hom).codRestrict _ fun v ↦ by
+    rw [IntertwiningMap.comp_apply, Rep.subtype_hom_toFun]
     exact h.toCoind_apply_mem_compactInduction ρ hL.hasCharacterReflexiveSubgroups
       hL.setOf_apply_eq_one_mem_nhds hL.isUnit_sub_one
       ((h.mem_coinvariantsKer_iff ρ hq).1 v.property)
@@ -310,7 +311,7 @@ omit [IsTopologicalAddGroup X] in
 private theorem coe_kerToCompactInduction_apply (v : Coinvariants.ker (ρ.comp N.subtype)) :
     (h.kerToCompactInduction ρ hL hq v).val = h.toCoind ρ v :=
   (IntertwiningMap.codRestrict_apply_coe _ _ _ v).trans <| by
-    rw [IntertwiningMap.comp_apply, toCoinvariantsKerSubtype_apply]
+    rw [IntertwiningMap.comp_apply, Rep.subtype_hom_toFun]
 
 private theorem kerToCompactInduction_bijective :
     Bijective (h.kerToCompactInduction ρ hL hq) := by
@@ -347,7 +348,7 @@ induction `c-Ind_H^G V_{N,θ}` into `V`. It sends a function `f` to the vector `
 noncomputable def compactInductionInclusion :
     IntertwiningMap
       (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation ρ :=
-  (ρ.toCoinvariantsKerSubtype N).comp
+  (Rep.subtype (Rep.of ρ) _ (Coinvariants.le_comap_ker ρ N)).hom.comp
     (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toIntertwiningMap
 
 /-- The embedding of the compact induction sends the function `g ↦ [ρ g v]` back to `v`. -/
@@ -357,8 +358,7 @@ theorem compactInductionInclusion_coinvariantsKerEquivCompactInduction
     h.compactInductionInclusion ρ hL hq
       (h.coinvariantsKerEquivCompactInduction ρ hL hq v) = v := by
   rw [compactInductionInclusion, IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap,
-    (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm_apply_apply,
-    toCoinvariantsKerSubtype_apply]
+    (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm_apply_apply, Rep.subtype_hom_toFun]
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
@@ -383,7 +383,9 @@ theorem exact_compactInductionInclusion_toCoinvariantsMkQ :
   have hcomp : ⇑(h.compactInductionInclusion ρ hL hq) =
       (Coinvariants.ker (ρ.comp N.subtype)).subtype ∘ₗ
         (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toLinearEquiv.toLinearMap :=
-    funext fun f ↦ by simp [compactInductionInclusion]
+    funext fun f ↦ by
+      rw [compactInductionInclusion, IntertwiningMap.comp_apply, Rep.subtype_hom_toFun]
+      simp
   rw [hcomp]
   -- The quotient map to the coinvariants is `Submodule.mkQ` of its kernel by definition.
   exact LinearEquiv.precomp_exact_iff_exact.2 (exact_subtype_mkQ _)
