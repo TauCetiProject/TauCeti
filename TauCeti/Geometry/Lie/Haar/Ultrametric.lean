@@ -183,6 +183,19 @@ theorem exists_smul_image_extChartAt_symm_closedBall :
 
 end Translation
 
+omit [IsUltrametricDist E] [LieGroup I ω G] in
+/-- A linear map of the model space that agrees with the differential of a continuous automorphism
+`φ` at `1` is the derivative of `φ` at `1` as a map of manifolds. -/
+private theorem hasMFDerivAt_of_forall_eq_groupLieAlgebraMap (φ : G ≃ₜ* G)
+    (hφ : ContMDiffAt I I ω φ 1) (D : E →L[𝕜] E)
+    (hD : ∀ v : E, D v = (φ : G →* G).groupLieAlgebraMap I I v) : HasMFDerivAt I I φ 1 D := by
+  have h : MDifferentiableAt I I (φ : G →* G) 1 := by
+    simpa only [MonoidHom.coe_ofClass] using hφ.mdifferentiableAt (by simp)
+  -- the tangent spaces of `G` at `1` and `φ 1` are the model space `E` by definition
+  have h' : HasMFDerivAt I I (φ : G →* G) 1 D :=
+    (MonoidHom.hasMFDerivAt_one h).congr_mfderiv (ContinuousLinearMap.ext fun v ↦ (hD v).symm)
+  simpa only [MonoidHom.coe_ofClass] using h'
+
 section Haar
 
 variable [ProperSpace E] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace G] [BorelSpace G]
@@ -359,9 +372,7 @@ theorem mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq (φ : G ≃ₜ* G) (hφ : C
   let μ : Measure G := haar
   obtain ⟨V, -, hV, hVc, -, -, h⟩ :=
     exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul μ hφ (map_one φ) A
-      ((MonoidHom.hasMFDerivAt_one (φ := (φ : G →* G))
-        (hφ.mdifferentiableAt (by simp))).congr_mfderiv
-        (ContinuousLinearMap.ext fun v ↦ (hA v).symm)) univ_mem
+      (hasMFDerivAt_of_forall_eq_groupLieAlgebraMap φ hφ A hA) univ_mem
   rw [measure_image_eq_mulEquivHaarChar_mul μ φ V] at h
   exact_mod_cast (ENNReal.mul_left_inj (measure_pos_of_mem_nhds μ hV).ne' hVc.measure_lt_top.ne).1 h
 
@@ -375,9 +386,7 @@ theorem mulEquivHaarChar_mul_measure_closedBall_le (ν : Measure E) [ν.IsAddHaa
     mulEquivHaarChar φ * ν (closedBall 0 1) ≤ ν (D '' closedBall 0 1) := by
   obtain ⟨hfe, hstrict, C, hC0, hCtop, t₀, ht₀, -, hC⟩ :=
     hasStrictFDerivAt_and_exists_measure_image_eq_mul haar ν hφ (map_one φ)
-      ((MonoidHom.hasMFDerivAt_one (φ := (φ : G →* G))
-        (hφ.mdifferentiableAt (by simp))).congr_mfderiv
-        (ContinuousLinearMap.ext fun v ↦ (hD v).symm))
+      (hasMFDerivAt_of_forall_eq_groupLieAlgebraMap φ hφ D hD)
   set x := extChartAt I (1 : G) 1
   set f : E → E := fun b ↦ extChartAt I (1 : G) (φ ((extChartAt I (1 : G)).symm b))
   have hν (t : ℝ) (ht : t ≤ t₀) :

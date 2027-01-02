@@ -74,8 +74,8 @@ know it near `1`, where its differential is `1 - Ad(m⁻¹)`; see
 
 public section
 
-open Filter MeasureTheory Measure MonoidHom TauCeti TauCeti.Cocharacter TauCeti.PointTopology
-  Topology ValuativeRel
+open Filter MeasureTheory Measure MonoidHom TauCeti TauCeti.Cocharacter TauCeti.HopfIdeal
+  TauCeti.PointTopology Topology ValuativeRel
 open scoped ENNReal NNReal
 
 namespace BialgHom
@@ -113,7 +113,7 @@ theorem isMulRightInvariant_unipotent [LocallyCompactSpace (unipotent K l)]
     [MeasurableSpace (unipotent K l)] [BorelSpace (unipotent K l)]
     (μ : Measure (unipotent K l)) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := by
   obtain ⟨D, hD, -⟩ := exists_contracting_automorphism l
-  exact isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) hD
+  exact isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) (by simpa using hD)
 
 variable {m : parabolic K l}
 
@@ -165,9 +165,9 @@ theorem exists_homeomorph_unipotent_inv_mul_mul_eq :
       ∀ n : unipotent K l, (n : WithConv (H →ₐ[K] K))⁻¹ * m * n = m * e n := by
   obtain ⟨D, hD, hmD⟩ := exists_contracting_automorphism l
   rw [unipotentAdjointRepresentation_eq] at hdet
-  have h := l.unipotentDefiningHopfIdeal.isHomeomorph_commutatorMap_normalizerConj
+  have h := isHomeomorph_commutatorMap_normalizerConj_of_tendsto_iterate _
     (quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := K) l).symm _ _ hdet
-    (D := D.toMulEquiv) hD (hmD m⁻¹ (inv_mem hm))
+    (D := D.toMulEquiv) (by simpa using hD) (by simpa using hmD m⁻¹ (by simpa using hm))
   refine ⟨((Homeomorph.inv _).trans h.homeomorph).trans (Homeomorph.inv _), fun n ↦ ?_⟩
   simpa only [Homeomorph.trans_apply, Homeomorph.coe_inv, IsHomeomorph.homeomorph_apply] using
     inv_mul_mul_eq_mul_commutatorMap m n
@@ -185,9 +185,9 @@ theorem map_eq_inv_smul_of_unipotent_inv_mul_mul_eq {e : unipotent K l → unipo
   obtain ⟨D, hD, hmD⟩ := exists_contracting_automorphism l
   have hN := (quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := K) l).symm
   rw [unipotentAdjointRepresentation_eq] at hdet ⊢
-  have hmD' := hmD m⁻¹ (inv_mem hm)
-  have hc := (l.unipotentDefiningHopfIdeal.isHomeomorph_commutatorMap_normalizerConj hN _ _ hdet
-    (D := D.toMulEquiv) hD hmD').continuous.measurable
+  have hmD' := hmD m⁻¹ (by simpa using hm)
+  have hc := (isHomeomorph_commutatorMap_normalizerConj_of_tendsto_iterate _ hN _ _ hdet
+    (D := D.toMulEquiv) (by simpa using hD) (by simpa using hmD')).continuous.measurable
   have : μ.IsMulRightInvariant := isMulRightInvariant_unipotent μ
   have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
   let i := (Homeomorph.inv (unipotent K l)).toMeasurableEquiv
@@ -197,8 +197,8 @@ theorem map_eq_inv_smul_of_unipotent_inv_mul_mul_eq {e : unipotent K l → unipo
     exact funext fun n ↦ (Homeomorph.symm_apply_eq _).2 (by simp)
   have hμ : μ.map i.symm = μ := by rw [hi', map_inv_eq_self]
   have h := map_conj_eq_smul_of_map_eq_smul i hc.aemeasurable
-    (by rw [hμ, l.unipotentDefiningHopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul hN _ _
-      hdet hD hmD' μ])
+    (by rw [hμ, map_commutatorMap_normalizerConj_eq_inv_smul_of_tendsto_iterate _ hN _ _ hdet hD
+      hmD' μ])
   rwa [hi, hi', ← eq_inv_commutatorMap_inv he] at h
 
 /-- **The elements of `m U(λ)(K)` are the `U(λ)(K)`-conjugates of `m`.** Let `m ∈ Z(λ)(K)` with

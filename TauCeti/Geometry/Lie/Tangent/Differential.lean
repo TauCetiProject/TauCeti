@@ -168,7 +168,7 @@ theorem hasMFDerivAt_commutatorMap_one [LieGroup I 1 G] {φ : G →* G}
   have hφinv := (hinv (φ 1) (map_one φ)).comp 1 (hasMFDerivAt_one hφ)
   have h := (hmul (_root_.id 1, (φ 1)⁻¹) (by simp)).comp (f := fun g : G ↦ (_root_.id g, (φ g)⁻¹)) 1
     ((hasMFDerivAt_id (I := I) (1 : G)).prodMk hφinv)
-  refine (h.congr_of_eventuallyEq (.of_forall fun g ↦ div_eq_mul_inv g (φ g))).congr_mfderiv
+  refine (h.congr_of_eventuallyEq (.of_forall fun g ↦ by simp [div_eq_mul_inv])).congr_mfderiv
     (ContinuousLinearMap.ext fun v ↦ ?_)
   -- `exact` rather than `rw`: the terms live in tangent spaces at different points,
   -- which agree with `GroupLieAlgebra I G` only by definition.

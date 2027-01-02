@@ -64,7 +64,8 @@ private theorem exists_measure_image_commutatorMap_eq_mul [MeasurableSpace G] [B
         (1 - (φ.groupLieAlgebraMap I I : GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G))) :
           ℝ≥0) : ℝ≥0∞) * μ V := by
   have : LieGroup I 1 G := LieGroup.of_le (n := ω) le_top
-  have hf : ContMDiffAt I I ω (commutatorMap φ) 1 := contMDiffAt_id.div hφ
+  have hf : ContMDiffAt I I ω (commutatorMap φ) 1 :=
+    (contMDiffAt_id.div hφ).congr_of_eventuallyEq (.of_forall fun g ↦ by simp)
   rw [Module.End.one_eq_id, ← ContinuousLinearMap.coe_id, ← ContinuousLinearMap.toLinearMap_sub]
     at hdet ⊢
   exact exists_isCompact_measure_image_eq_normalizedAbsoluteValue_det_mul μ hf (by simp)
@@ -106,16 +107,19 @@ theorem map_commutatorMap_eq_inv_smul_of_tendsto_iterate {D : G ≃ₜ* G}
       (1 - (φ.groupLieAlgebraMap I I : GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G))) :
         ℝ≥0) : ℝ≥0∞)⁻¹ • μ := by
   have := topologicalGroup_of_lieGroup I ω (G := G)
-  have : μ.IsMulRightInvariant := isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) hD
+  have : μ.IsMulRightInvariant :=
+    isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) (by simpa using hD)
   -- the contraction makes `G` second countable, so that `μ` is regular
-  have : SigmaCompactSpace G := D.symm.toHomeomorph.sigmaCompactSpace_of_tendsto_iterate_symm hD
+  have : SigmaCompactSpace G :=
+    D.symm.toHomeomorph.sigmaCompactSpace_of_tendsto_iterate_symm (x := 1) (by simpa using hD)
   have := FiniteDimensional.of_locallyCompact_manifold G I
   have := FiniteDimensional.proper K E
   have : SecondCountableTopology H := I.isClosedEmbedding.isEmbedding.secondCountableTopology
   have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
   obtain ⟨V, -, hV, hVc, -, -, h⟩ := exists_measure_image_commutatorMap_eq_mul μ hφ hdet univ_mem
   exact map_commutatorMap_eq_inv_smul μ
-    (isHomeomorph_commutatorMap_of_tendsto_iterate hφ hdet (D := D.toMulEquiv) hD hφD)
+    (isHomeomorph_commutatorMap_of_tendsto_iterate hφ hdet (D := D.toMulEquiv)
+      (by simpa using hD) (by simpa using hφD))
     (measure_pos_of_mem_nhds μ hV).ne' hVc.measure_lt_top.ne h
 
 end

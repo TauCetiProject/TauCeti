@@ -37,12 +37,13 @@ and the factor is `|det (1 - Ad(m) | Lie N)|`.
 
 ## Main results
 
-* `BialgHom.isHomeomorph_commutatorMap_mapDomain`: the commutator map is a homeomorphism.
-* `BialgHom.map_commutatorMap_mapDomain_eq_inv_smul`: it multiplies Haar measure by
-  `|det (1 - dφ)|`.
-* `TauCeti.HopfIdeal.isHomeomorph_commutatorMap_normalizerConj`,
-  `TauCeti.HopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul`: the same for conjugation
-  on a closed subgroup.
+* `BialgHom.isHomeomorph_commutatorMap_mapDomain_of_tendsto_iterate`: the commutator map is a
+  homeomorphism.
+* `BialgHom.map_commutatorMap_mapDomain_eq_inv_smul_of_tendsto_iterate`: it multiplies Haar measure
+  by `|det (1 - dφ)|`.
+* `TauCeti.HopfIdeal.isHomeomorph_commutatorMap_normalizerConj_of_tendsto_iterate`,
+  `TauCeti.HopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul_of_tendsto_iterate`: the same
+  for conjugation on a closed subgroup.
 
 ## References
 
@@ -67,8 +68,8 @@ private theorem isHomeomorph_and_map_commutatorMap_mapDomain_of_normed [Nontrivi
     (hφD : Function.Commute (mapDomain (A := K) φ) D)
     (hdet : LinearMap.det (1 - Derivation.dualCotangentMap φ) ≠ 0) :
     IsHomeomorph (commutatorMap (mapDomain (A := K) φ)) ∧
-      ∀ (_ : Continuous D) (_ : Continuous D.symm) (_ : MeasurableSpace (WithConv (H →ₐ[K] K)))
-        (_ : BorelSpace (WithConv (H →ₐ[K] K)))
+      ∀ (D' : WithConv (H →ₐ[K] K) ≃ₜ* WithConv (H →ₐ[K] K)) (_ : ⇑D' = D)
+        (_ : MeasurableSpace (WithConv (H →ₐ[K] K))) (_ : BorelSpace (WithConv (H →ₐ[K] K)))
         (μ : Measure (WithConv (H →ₐ[K] K))) (_ : μ.IsHaarMeasure),
         μ.map (commutatorMap (mapDomain (A := K) φ)) =
           ((normalizedAbsoluteValue K (LinearMap.det (1 - Derivation.dualCotangentMap φ)) :
@@ -83,8 +84,8 @@ private theorem isHomeomorph_and_map_commutatorMap_mapDomain_of_normed [Nontrivi
       simpa using groupLieAlgebraEquiv_groupLieAlgebraMap φ v
   rw [← hconj] at hdet ⊢
   exact ⟨Lie.isHomeomorph_commutatorMap_of_tendsto_iterate hφ.contMDiffAt hdet hD hφD,
-    fun hDc hDc' _ _ μ _ ↦ Lie.map_commutatorMap_eq_inv_smul_of_tendsto_iterate hφ.contMDiffAt hdet
-      (D := { D with continuous_toFun := hDc, continuous_invFun := hDc' }) hD hφD μ⟩
+    fun D' hD' _ _ μ _ ↦ Lie.map_commutatorMap_eq_inv_smul_of_tendsto_iterate hφ.contMDiffAt hdet
+      (D := D') (by simpa only [hD'] using hD) (by simpa only [hD'] using hφD) μ⟩
 
 variable [Field K] [ValuativeRel K] [HopfAlgebra K H] [Algebra.Smooth K H]
 
@@ -98,8 +99,8 @@ private theorem isHomeomorph_and_map_commutatorMap_mapDomain {t₀ t : Topologic
     (hφD : Function.Commute (mapDomain (A := K) φ) D)
     (hdet : LinearMap.det (1 - Derivation.dualCotangentMap φ) ≠ 0) :
     IsHomeomorph (commutatorMap (mapDomain (A := K) φ)) ∧
-      ∀ (_ : Continuous D) (_ : Continuous D.symm) (_ : MeasurableSpace (WithConv (H →ₐ[K] K)))
-        (_ : BorelSpace (WithConv (H →ₐ[K] K)))
+      ∀ (D' : WithConv (H →ₐ[K] K) ≃ₜ* WithConv (H →ₐ[K] K)) (_ : ⇑D' = D)
+        (_ : MeasurableSpace (WithConv (H →ₐ[K] K))) (_ : BorelSpace (WithConv (H →ₐ[K] K)))
         (μ : Measure (WithConv (H →ₐ[K] K))) (_ : μ.IsHaarMeasure),
         μ.map (commutatorMap (mapDomain (A := K) φ)) =
           ((normalizedAbsoluteValue K (LinearMap.det (1 - Derivation.dualCotangentMap φ)) :
@@ -120,7 +121,8 @@ points** if `det (1 - dφ) ≠ 0`. Here `H` is a smooth Hopf algebra over a nona
 `K`, `dφ` is the differential at the identity of an endomorphism `φ` of `H`, and the iterates of an
 automorphism of the group of points commuting with that induced by `φ` contract every point
 to `1`. -/
-theorem isHomeomorph_commutatorMap_mapDomain {D : WithConv (H →ₐ[K] K) ≃* WithConv (H →ₐ[K] K)}
+theorem isHomeomorph_commutatorMap_mapDomain_of_tendsto_iterate
+    {D : WithConv (H →ₐ[K] K) ≃* WithConv (H →ₐ[K] K)}
     (hD : ∀ x, Tendsto (fun n : ℕ ↦ D^[n] x) atTop (𝓝 1))
     (hφD : Function.Commute (mapDomain (A := K) φ) D) :
     IsHomeomorph (commutatorMap (mapDomain (A := K) φ)) :=
@@ -128,10 +130,11 @@ theorem isHomeomorph_commutatorMap_mapDomain {D : WithConv (H →ₐ[K] K) ≃* 
     (normalizedNormedField_topology_eq K).symm hD hφD hdet).1
 
 /-- **The commutator map of an endomorphism of a contracted algebraic group scales Haar measure by
-`|det (1 - dφ)|`**: in the situation of `BialgHom.isHomeomorph_commutatorMap_mapDomain`, and if the
-contracting automorphism and its inverse are continuous, the image of a Haar measure `μ` under
-`x ↦ x / φ* x` is `|det (1 - dφ)|⁻¹ • μ`. -/
-theorem map_commutatorMap_mapDomain_eq_inv_smul
+`|det (1 - dφ)|`**: in the situation of
+`BialgHom.isHomeomorph_commutatorMap_mapDomain_of_tendsto_iterate`, and if the contracting
+automorphism and its inverse are continuous, the image of a Haar measure `μ` under `x ↦ x / φ* x`
+is `|det (1 - dφ)|⁻¹ • μ`. -/
+theorem map_commutatorMap_mapDomain_eq_inv_smul_of_tendsto_iterate
     {D : WithConv (H →ₐ[K] K) ≃ₜ* WithConv (H →ₐ[K] K)}
     (hD : ∀ x, Tendsto (fun n : ℕ ↦ D^[n] x) atTop (𝓝 1))
     (hφD : Function.Commute (mapDomain (A := K) φ) D) [MeasurableSpace (WithConv (H →ₐ[K] K))]
@@ -140,8 +143,8 @@ theorem map_commutatorMap_mapDomain_eq_inv_smul
       ((normalizedAbsoluteValue K (LinearMap.det (1 - Derivation.dualCotangentMap φ)) :
         ℝ≥0) : ℝ≥0∞)⁻¹ • μ :=
   (isHomeomorph_and_map_commutatorMap_mapDomain inferInstance
-    (normalizedNormedField_topology_eq K).symm (D := D.toMulEquiv) hD hφD hdet).2
-      (map_continuous D) (map_continuous D.symm) _ ‹_› μ ‹_›
+    (normalizedNormedField_topology_eq K).symm (D := D.toMulEquiv) (by simpa using hD)
+      (by simpa using hφD) hdet).2 D (by simp) _ ‹_› μ ‹_›
 
 end BialgHom
 
@@ -162,7 +165,7 @@ private theorem isHomeomorph_and_map_commutatorMap_normalizerConj {D : N ≃* N}
     (hD : ∀ x, Tendsto (fun n : ℕ ↦ D^[n] x) atTop (𝓝 1))
     (hmD : Function.Commute (N.normalizerConj m) D) :
     IsHomeomorph (commutatorMap (N.normalizerConj m)) ∧
-      ∀ (_ : Continuous D) (_ : Continuous D.symm) (_ : MeasurableSpace N) (_ : BorelSpace N)
+      ∀ (D₁ : N ≃ₜ* N) (_ : ⇑D₁ = D) (_ : MeasurableSpace N) (_ : BorelSpace N)
         (μ : Measure N) (_ : μ.IsHaarMeasure),
         μ.map (commutatorMap (N.normalizerConj m)) =
           ((normalizedAbsoluteValue K (LinearMap.det
@@ -189,7 +192,7 @@ private theorem isHomeomorph_and_map_commutatorMap_normalizerConj {D : N ≃* N}
       I.quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap ⟨m, hm⟩ x)
   -- carry the contracting automorphism over to the points of the coordinate ring of `N`
   let D' := (e.toMulEquiv.trans D).trans e.symm.toMulEquiv
-  have hD'D : Function.Semiconj e D' D := fun x ↦ e.apply_symm_apply _
+  have hD'D : Function.Semiconj e D' D := fun x ↦ by simp [D']
   have hD' (x) : Tendsto (fun n : ℕ ↦ D'^[n] x) atTop (𝓝 1) := by
     have h := (map_continuous e.symm).tendsto' 1 1 (map_one e.symm) |>.comp (hD (e x))
     exact h.congr fun n ↦ e.symm_apply_eq.2 ((hD'D.iterate_right n).eq x).symm
@@ -197,21 +200,23 @@ private theorem isHomeomorph_and_map_commutatorMap_normalizerConj {D : N ≃* N}
     rw [he, hD'D.eq, hD'D.eq, he, hmD.eq]
   have hc : commutatorMap (Subgroup.normalizerConj _ m) =
       ⇑e ∘ commutatorMap (BialgHom.mapDomain (A := K) φ) ∘ ⇑e.symm := funext fun x ↦ by
-    simpa using (semiconj_commutatorMap e.toMulEquiv he (e.symm x)).symm
+    simpa using (semiconj_commutatorMap e he (e.symm x)).symm
   rw [← hdet'] at hdet ⊢
-  have hhomeo := BialgHom.isHomeomorph_commutatorMap_mapDomain hdet hD' hφD'
-  refine ⟨hc ▸ e.toHomeomorph.isHomeomorph.comp
-    (hhomeo.comp e.symm.toHomeomorph.isHomeomorph), fun hDc hDc' _ _ μ _ ↦ ?_⟩
+  have hhomeo := BialgHom.isHomeomorph_commutatorMap_mapDomain_of_tendsto_iterate hdet hD' hφD'
+  have he₁ : ⇑e.toHomeomorph = e := by simp
+  have he₂ : ⇑e.toHomeomorph.symm = e.symm := by simp
+  rw [hc, ← he₁, ← he₂]
+  refine ⟨e.toHomeomorph.isHomeomorph.comp (hhomeo.comp e.toHomeomorph.symm.isHomeomorph),
+    fun D₁ hD₁ _ _ μ _ ↦ ?_⟩
   borelize (WithConv (H ⧸ I.toIdeal →ₐ[K] K))
   have : (μ.map e.symm).IsHaarMeasure := e.symm.isHaarMeasure_map μ
-  let D'' : WithConv (H ⧸ I.toIdeal →ₐ[K] K) ≃ₜ* WithConv (H ⧸ I.toIdeal →ₐ[K] K) :=
-    { D' with
-      continuous_toFun := (map_continuous e.symm).comp (hDc.comp (map_continuous e))
-      continuous_invFun := (map_continuous e.symm).comp (hDc'.comp (map_continuous e)) }
-  have h := BialgHom.map_commutatorMap_mapDomain_eq_inv_smul hdet (D := D'') hD' hφD' (μ.map e.symm)
-  rw [hc]
-  exact map_conj_eq_smul_of_map_eq_smul e.toHomeomorph.toMeasurableEquiv
-    hhomeo.continuous.measurable.aemeasurable h
+  have hD'' : ⇑((e.trans D₁).trans e.symm) = D' := funext fun x ↦ by simp [D', hD₁]
+  have h := BialgHom.map_commutatorMap_mapDomain_eq_inv_smul_of_tendsto_iterate hdet
+    (D := (e.trans D₁).trans e.symm) (by simpa only [hD''] using hD')
+    (by simpa only [hD''] using hφD') (μ.map e.symm)
+  rw [← he₂, ← Homeomorph.toMeasurableEquiv_symm_coe] at h
+  rw [← Homeomorph.toMeasurableEquiv_symm_coe, ← Homeomorph.toMeasurableEquiv_coe]
+  exact map_conj_eq_smul_of_map_eq_smul _ hhomeo.continuous.measurable.aemeasurable h
 
 /-- **The commutator map of conjugation on a contracted closed subgroup is a homeomorphism.** Let
 `N` be the group of rational points of a smooth closed subgroup of `Spec H` over a nonarchimedean
@@ -219,7 +224,7 @@ local field, cut out by the Hopf ideal `I`, and let `m` be a rational point that
 closed subgroup, with `det (1 - Ad(m) | Lie N) ≠ 0`. If the iterates of an automorphism of `N`
 commuting with conjugation by `m` contract every element to `1`, then `n ↦ n m n⁻¹ m⁻¹` is a
 homeomorphism of `N`. -/
-theorem isHomeomorph_commutatorMap_normalizerConj {D : N ≃* N}
+theorem isHomeomorph_commutatorMap_normalizerConj_of_tendsto_iterate {D : N ≃* N}
     (hD : ∀ x, Tendsto (fun n : ℕ ↦ D^[n] x) atTop (𝓝 1))
     (hmD : Function.Commute (N.normalizerConj m) D) :
     IsHomeomorph (commutatorMap (N.normalizerConj m)) :=
@@ -227,10 +232,10 @@ theorem isHomeomorph_commutatorMap_normalizerConj {D : N ≃* N}
 
 /-- **The commutator map of conjugation on a contracted closed subgroup scales Haar measure by
 `|det (1 - Ad(m) | Lie N)|`**: in the situation of
-`TauCeti.HopfIdeal.isHomeomorph_commutatorMap_normalizerConj`, and if the contracting automorphism
-and its inverse are continuous, the image of a Haar measure `μ` on `N` under `n ↦ n m n⁻¹ m⁻¹` is
-`|det (1 - Ad(m) | Lie N)|⁻¹ • μ`. -/
-theorem map_commutatorMap_normalizerConj_eq_inv_smul {D : N ≃ₜ* N}
+`TauCeti.HopfIdeal.isHomeomorph_commutatorMap_normalizerConj_of_tendsto_iterate`, and if the
+contracting automorphism and its inverse are continuous, the image of a Haar measure `μ` on `N`
+under `n ↦ n m n⁻¹ m⁻¹` is `|det (1 - Ad(m) | Lie N)|⁻¹ • μ`. -/
+theorem map_commutatorMap_normalizerConj_eq_inv_smul_of_tendsto_iterate {D : N ≃ₜ* N}
     (hD : ∀ x, Tendsto (fun n : ℕ ↦ D^[n] x) atTop (𝓝 1))
     (hmD : Function.Commute (N.normalizerConj m) D)
     [MeasurableSpace N] [BorelSpace N]
@@ -238,7 +243,7 @@ theorem map_commutatorMap_normalizerConj_eq_inv_smul {D : N ≃ₜ* N}
     μ.map (commutatorMap (N.normalizerConj m)) =
       ((normalizedAbsoluteValue K (LinearMap.det
         (1 - I.stabilizerAdjointRepresentation (B := K) ⟨m, hm⟩)) : ℝ≥0) : ℝ≥0∞)⁻¹ • μ :=
-  (I.isHomeomorph_and_map_commutatorMap_normalizerConj hN m hm hdet (D := D.toMulEquiv) hD hmD).2
-    (map_continuous D) (map_continuous D.symm) _ ‹_› μ ‹_›
+  (I.isHomeomorph_and_map_commutatorMap_normalizerConj hN m hm hdet (D := D.toMulEquiv)
+    (by simpa using hD) (by simpa using hmD)).2 D (by simp) _ ‹_› μ ‹_›
 
 end TauCeti.HopfIdeal

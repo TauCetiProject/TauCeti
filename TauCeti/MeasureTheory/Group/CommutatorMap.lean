@@ -58,17 +58,17 @@ theorem map_commutatorMap_eq_inv_smul (μ : Measure G) [μ.IsHaarMeasure] [μ.Re
     have := congrArg (· V) hk
     simp only [happ, hc, smul_apply, ENNReal.smul_def, smul_eq_mul] at this
     exact ((ENNReal.mul_left_inj hV₀ hV).1 this).symm
+  rw [ENNReal.smul_def, hkc] at hk
   have hc₀ : c ≠ 0 := by
     rintro rfl
     have := congrArg (· univ) hk
-    simp only [happ, image_univ, h.surjective.range_eq, ENNReal.smul_def, hkc, zero_smul] at this
+    simp only [happ, image_univ, h.surjective.range_eq, zero_smul] at this
     exact NeZero.ne μ (measure_univ_eq_zero.1 this)
   have hc_top : c ≠ ∞ := hkc ▸ ENNReal.coe_ne_top
   have key : μ = c • μ.map e := by
     have := congrArg (·.map e) hk
-    rw [map_map e.measurable e.symm.measurable, e.self_comp_symm, map_id] at this
-    rw [← hkc]
-    exact this.trans (Measure.map_smul _ e.measurable.aemeasurable)
+    rwa [map_map e.measurable e.symm.measurable, e.self_comp_symm, map_id,
+      Measure.map_smul _ e.measurable.aemeasurable] at this
   rw [← he]
   conv_rhs => rw [key]
   rw [smul_smul, ENNReal.inv_mul_cancel hc₀ hc_top, one_smul]

@@ -29,7 +29,7 @@ continuous and the map is open at `1`.
   `MonoidHom.FixedPointFree.commutatorMap_injective`.
 * `MonoidHom.commutatorMap_surjective_of_tendsto_iterate`: surjectivity near `1` implies
   surjectivity.
-* `MonoidHom.isOpenMap_commutatorMap`: openness at `1` implies openness.
+* `MonoidHom.isOpenMap_commutatorMap_of_nhds_one_le`: openness at `1` implies openness.
 * `MonoidHom.isHomeomorph_commutatorMap_of_tendsto_iterate`: the commutator map is a homeomorphism
   if `φ` is continuous and the map is injective near `1` and open at `1`.
 -/
@@ -69,7 +69,7 @@ theorem commutatorMap_surjective_of_tendsto_iterate (h : Set.range (commutatorMa
 end Contraction
 
 /-- The commutator map is open if it is open at `1`. -/
-theorem isOpenMap_commutatorMap [ContinuousMul G]
+theorem isOpenMap_commutatorMap_of_nhds_one_le [ContinuousMul G]
     (h : 𝓝 1 ≤ map (commutatorMap φ) (𝓝 1)) : IsOpenMap (commutatorMap φ) := by
   refine isOpenMap_iff_nhds_le.2 fun x ↦ ?_
   let e : G ≃ₜ G := (Homeomorph.mulLeft x).trans (Homeomorph.mulRight (φ x)⁻¹)
@@ -89,8 +89,8 @@ theorem isHomeomorph_commutatorMap_of_tendsto_iterate [IsTopologicalGroup G] (h�
     {D : G ≃* G} (hD : ∀ g, Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1))
     (hφD : Function.Commute φ D) {V : Set G} (hV : V ∈ 𝓝 1) (hinj : InjOn (commutatorMap φ) V)
     (h : 𝓝 1 ≤ map (commutatorMap φ) (𝓝 1)) : IsHomeomorph (commutatorMap φ) where
-  continuous := continuous_id.div' hφ
-  isOpenMap := isOpenMap_commutatorMap h
+  continuous := (continuous_id.div' hφ).congr fun g ↦ by simp
+  isOpenMap := isOpenMap_commutatorMap_of_nhds_one_le h
   bijective := ⟨(fixedPointFree_of_tendsto_iterate hD hφD hV hinj).commutatorMap_injective,
     commutatorMap_surjective_of_tendsto_iterate hD hφD (h range_mem_map)⟩
 
