@@ -21,8 +21,8 @@ condition makes an element of the Weyl group of `Q` determined by its action on 
 injectivity does the same for `P`. The examples are the extensions of scalars, where `f` is
 `x ↦ 1 ⊗ x` or the entrywise algebra map.
 
-`RootPairing.weylGroupEquivOfReflectionPermEq` is another comparison, for Weyl groups that act
-faithfully on the indices of the roots.
+`RootPairing.weylGroupEquivOfIndexEquiv` is another comparison, for Weyl groups that act faithfully
+on the indices of the roots.
 
 ## Main definitions
 

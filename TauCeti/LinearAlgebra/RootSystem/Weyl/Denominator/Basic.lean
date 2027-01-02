@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import Mathlib.Algebra.Regular.Pow
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
@@ -47,6 +46,8 @@ whose Weyl-group combinatorics is a much later dependency.
   root has infinite additive order; hence
 * `TauCeti.isRegular_weylDenominator`: `Δ` is a regular element of `ℤ[M]`. So a character identity
   `f · Δ = g · Δ` can be cancelled to `f = g`.
+* `RootPairing.Hom.mapDomain_weylDenominator`: the weight map of a morphism of finite root pairings
+  in characteristic zero sending simple roots to simple roots carries `Δ` to `Δ`.
 
 ## References
 
@@ -155,3 +156,27 @@ theorem isRegular_weylDenominator : IsRegular (weylDenominator P b) := by
   exact IsRegular.prod fun i _ ↦ P.isRegular_one_sub_single_neg_root i
 
 end TauCeti
+
+namespace RootPairing
+
+open AddMonoidAlgebra TauCeti
+
+variable {ι ι₂ R M N M₂ N₂ : Type*} [Finite ι] [Finite ι₂] [CommRing R] [CharZero R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {b : P.Base} {b' : Q.Base}
+
+/-- **A morphism of root pairings carries the Weyl denominator to the Weyl denominator**, if it
+sends simple roots to simple roots and both root pairings are finite, over a commutative ring of
+characteristic zero. -/
+theorem Hom.mapDomain_weylDenominator (f : P.Hom Q)
+    (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support) :
+    mapDomain f.weightMap (weylDenominator P b) = weylDenominator Q b' := by
+  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
+    weylDenominator_def, weylDenominator_def, map_prod]
+  refine Finset.prod_equiv f.indexEquiv (fun i ↦ ?_) fun i _ ↦ ?_
+  · simp only [mem_posRootsFinset, mem_posRoots, f.isPos_indexEquiv_iff hb]
+  · rw [map_sub, map_one, mapDomainRingHom_apply, mapDomain_single, LinearMap.toAddMonoidHom_coe,
+      map_neg, f.root_weightMap_apply]
+
+end RootPairing

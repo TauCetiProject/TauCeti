@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Hom
 import TauCeti.LinearAlgebra.RootSystem.Positive.Reduction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Inversions
 
@@ -50,6 +51,9 @@ Weyl group, so the dot action `w ⬝ x = w(x + ρ) - ρ = w x - (ρ - w ρ)` is 
   when `x` is dominant.
 * `RootPairing.eq_one_of_latticeDotAction_mem_dominantChamber`: the dot orbit of a dominant weight
   meets the dominant weights only once, and freely.
+* `RootPairing.Hom.weightMap_latticeDotAction`: the weight map of a morphism sending simple roots to
+  simple roots intertwines the dot actions, for a finite anisotropic source over a domain of
+  characteristic zero.
 * `RootPairing.exists_latticeDotAction_mem_dominantChamber_or`: for a root datum over `ℤ`, every
   weight has a dot translate which is dominant or lies on the wall of a simple reflection.
 * `RootPairing.existsUnique_latticeDotAction_mem_dominantChamber_iff`: over `ℤ`, the numbers
@@ -304,6 +308,19 @@ theorem eq_one_of_latticeDotAction_mem_dominantChamber [LinearOrder R] [IsStrict
   refine eq_one_of_smul_mem_dominantChamber P b w (key hx) ?_
   rw [← two_smul_latticeDotAction_add]
   exact openDominantChamber_subset_dominantChamber _ _ (key hwx)
+
+/-- **The weight map of a morphism of root pairings intertwines the dot actions**, if it sends
+simple roots to simple roots: `f (w ⬝ x) = w' ⬝ f x`, where `w'` is the image of `w` under
+`RootPairing.Hom.weylGroupEquiv`. The source is finite and anisotropic, over a domain of
+characteristic zero. -/
+theorem Hom.weightMap_latticeDotAction {ι ι₂ M₂ N₂ : Type*} [Fintype ι] [Finite ι₂] [IsDomain R]
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N}
+    {Q : RootPairing ι₂ R M₂ N₂} [P.IsAnisotropic] {b : P.Base} {b' : Q.Base} (f : P.Hom Q)
+    (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support) (w : P.weylGroup) (x : M) :
+    f.weightMap (latticeDotAction P b w x) =
+      latticeDotAction Q b' (f.weylGroupEquiv w) (f.weightMap x) := by
+  rw [latticeDotAction_def, latticeDotAction_def, map_sub, f.weightMap_sum_root_inversionsFinset hb,
+    f.weylGroupEquiv_smul_weightMap, map_inv]
 
 end DotAction
 

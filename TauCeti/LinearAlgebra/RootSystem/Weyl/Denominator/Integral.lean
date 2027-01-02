@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.Lattice
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Hom
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Inversions
 
 /-!
@@ -79,6 +79,8 @@ with coefficient `1` (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`), a
   values `J(e^x)`, change by the sign `sgn(w)` under the dot action of `w`.
 * `RootPairing.coeff_dotAlternatization_single_of_mem_dominantChamber`: for dominant `λ` and `ν` the
   coefficient of `J(e^λ)` at `ν` is `1` if `λ = ν` and `0` otherwise.
+* `RootPairing.exists_sub_mem_rootSpan_of_coeff_dotAlternatization_ne_zero`: every weight of `J(f)`
+  is congruent to a weight of `f` modulo the root lattice.
 * `RootPairing.eq_sum_of_forall_coeff_latticeDotAction`: an element `f` alternating for the dot
   action is `∑_ν [e^ν] f · J(e^ν)`, the sum over the dominant weights `ν`. The statement and its
   proof follow `TauCeti.IsDotAlternating.eq_sum_weylNumerator` in
@@ -93,6 +95,8 @@ with coefficient `1` (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`), a
   a basis element and the Weyl denominator identity specialized along `e^μ ↦ v^{g(μ)}` for an
   additive map `g : M →+ ℚ`, in the group algebra `ℤ[ℚ]` of Laurent polynomials with rational
   exponents.
+* `RootPairing.Hom.mapDomain_dotAlternatization`: the weight map of a morphism of finite reduced
+  root data sending simple roots to simple roots carries `J` to `J`.
 
 ## References
 
@@ -246,6 +250,18 @@ theorem coeff_dotAlternatization (f : AddMonoidAlgebra ℤ M) (ν : M) :
   rw [latticeDotAction_latticeDotAction_inv] at h
   rw [coeff_smul_apply, h, smul_eq_mul, Equiv.inv_apply, map_inv, Int.units_inv_eq_self]
 
+/-- **Every weight of `J(f)` is congruent to a weight of `f` modulo the root lattice `ℤΦ`**: if
+`[e^ν] J(f) ≠ 0`, then `[e^x] f ≠ 0` for some `x ∈ ν + ℤΦ`. The root datum is finite and reduced. -/
+theorem exists_sub_mem_rootSpan_of_coeff_dotAlternatization_ne_zero {f : AddMonoidAlgebra ℤ M}
+    {ν : M} (h : (dotAlternatization P b f).coeff ν ≠ 0) :
+    ∃ x, f.coeff x ≠ 0 ∧ x - ν ∈ P.rootSpan ℤ := by
+  rw [coeff_dotAlternatization] at h
+  obtain ⟨w, _, hw⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  refine ⟨latticeDotAction P b w ν, right_ne_zero_of_mul hw, ?_⟩
+  rw [latticeDotAction_def, sub_right_comm]
+  exact sub_mem (weylGroup.smul_sub_mem_rootSpan w ν)
+    (sum_mem fun i _ ↦ Submodule.subset_span (Set.mem_range_self i))
+
 /-- The coefficients of the dot alternatization transform by the sign under the dot action. -/
 @[simp]
 theorem coeff_dotAlternatization_latticeDotAction (f : AddMonoidAlgebra ℤ M) (w : P.weylGroup)
@@ -394,3 +410,32 @@ theorem sum_weylSign_smul_single_eq_prod (g : M →+ ℚ) :
   simp only [smul_zero, zero_add]
 
 end RootPairing
+
+/-! ### Morphisms of root data -/
+
+namespace RootPairing.Hom
+
+open AddMonoidAlgebra TauCeti
+
+variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
+  [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂} [Finite ι] [Finite ι₂]
+  {b : P.Base} {b' : Q.Base}
+
+/-- **A morphism of root data carries the dot alternatization to the dot alternatization**, if it
+sends simple roots to simple roots. -/
+theorem mapDomain_dotAlternatization [P.IsReduced] [Q.IsReduced] [Fintype P.weylGroup]
+    [Fintype Q.weylGroup] (f : P.Hom Q) (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support)
+    (g : AddMonoidAlgebra ℤ M) :
+    mapDomain f.weightMap (dotAlternatization P b g) =
+      dotAlternatization Q b' (mapDomain f.weightMap g) := by
+  let _ := Fintype.ofFinite ι
+  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
+    dotAlternatization_apply, dotAlternatization_apply, map_sum,
+    ← f.weylGroupEquiv.bijective.sum_comp]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [map_zsmul, map_mul, mapDomainRingHom_apply, mapDomainRingHom_apply,
+    LinearMap.toAddMonoidHom_coe, mapDomain_single, map_neg,
+    f.weightMap_sum_root_inversionsFinset hb, map_inv, f.mapDomain_weightMap_mapDomain_smul,
+    f.weylSign_weylGroupEquiv b b']
+
+end RootPairing.Hom

@@ -116,7 +116,7 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
       σ.IsStraight b.iwahoriWeylLength (u * w) ∧
       P.extendedAffineWeylGroup.subtype.newtonPoint σ (u * w) =
         P.extendedAffineWeylGroup.subtype.newtonPoint σ w := by
-  have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
+  have hpos := δ.toHom.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
   have hFa (i) (hi : b.IsPos i) : (P.baseChange ℚ).root' i (F a) ∈ Ioo 0 1 := by
     rw [hFδ]
     exact ha _ ((hpos _).mp (by simpa using hi))

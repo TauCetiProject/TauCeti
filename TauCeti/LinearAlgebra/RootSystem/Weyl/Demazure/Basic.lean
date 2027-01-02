@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 import TauCeti.Algebra.MonoidAlgebra.Telescope
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Basic

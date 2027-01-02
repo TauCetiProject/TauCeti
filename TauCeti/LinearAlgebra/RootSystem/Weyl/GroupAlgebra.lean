@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Hom
 
 /-!
 # The linear Weyl action on the group algebra of a weight space
@@ -16,7 +16,9 @@ ring automorphisms through the exponents, `w • e^x = e^{w x}`. This is Mathlib
 `AddMonoidAlgebra.comapMulSemiringAction` for the linear action of `P.weylGroup` on `M`, which
 Mathlib leaves a definition; this file registers it as an instance, so that
 `AddMonoidAlgebra.coeff_comapSMul` and `AddMonoidAlgebra.comapSMul_single` compute it and its
-fixed points form the subring `FixedPoints.subring`.
+fixed points form the subring `FixedPoints.subring`. The weight map of a morphism of root pairings
+induces a map of group algebras. For a finite anisotropic source over a domain it is compatible with
+these actions.
 
 ## Main definitions
 
@@ -33,6 +35,9 @@ fixed points form the subring `FixedPoints.subring`.
   reindexing along `w` and then along the reflection `sᵢ` is reindexing along `sᵢ w`.
 * `TauCeti.twistedWeylReindex_mul_of_smul_eq`: the twisted reindexing at `w` is linear over the
   elements fixed by `w`.
+* `RootPairing.Hom.mapDomain_weightMap_mapDomain_smul`: over any coefficient semiring, the map of
+  group algebras induced by a morphism from a finite anisotropic root pairing over a domain is
+  equivariant for the induced isomorphism of Weyl groups.
 -/
 
 public section
@@ -115,3 +120,26 @@ theorem twistedWeylReindex_mul_of_smul_eq {g : AddMonoidAlgebra ℤ M} {w : P.we
   rw [twistedWeylReindex_apply, twistedWeylReindex_apply, smul_mul', hg, mul_left_comm]
 
 end TauCeti
+
+/-! ### Morphisms of root pairings -/
+
+namespace RootPairing.Hom
+
+open AddMonoidAlgebra
+
+variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [IsDomain R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
+
+/-- **The map `e^x ↦ e^{f x}` of group algebras induced by a morphism of root pairings is
+equivariant** for the induced isomorphism of Weyl groups, for a finite anisotropic source over a
+domain and any coefficient semiring. The Weyl groups act by reindexing along `w • ·`; on `ℤ[M]` this
+is the action `w • g`, by `AddMonoidAlgebra.comapSMul_eq_mapDomain`. -/
+theorem mapDomain_weightMap_mapDomain_smul {A : Type*} [Semiring A] [Fintype ι] [P.IsAnisotropic]
+    (f : P.Hom Q) (w : P.weylGroup) (g : AddMonoidAlgebra A M) :
+    mapDomain f.weightMap (mapDomain (w • ·) g) =
+      mapDomain (f.weylGroupEquiv w • ·) (mapDomain f.weightMap g) := by
+  simp only [mapDomain_mapDomain, Function.comp_def, weylGroupEquiv_smul_weightMap]
+
+end RootPairing.Hom
