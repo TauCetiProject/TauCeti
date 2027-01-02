@@ -167,13 +167,9 @@ theorem finite_iff_krullDimLE_zero (hA : IsAffinoidAlgebra K A) :
   obtain rfl : n = 0 := by
     have h0 : ((n : ℕ) : WithBot ℕ∞) ≤ ((0 : ℕ) : WithBot ℕ∞) := hn ▸ Ring.krullDimLE_iff.mp h
     exact Nat.le_zero.mp (by exact_mod_cast h0)
-  have hT : Module.Finite K (IsRestricted.subring (R := K) fun _ : Fin 0 ↦ 1) :=
-    Module.Finite.of_surjective (Algebra.linearMap K _) fun f ↦
-      ⟨MvPowerSeries.coeff 0 f.val, Subtype.ext <| MvPowerSeries.ext fun m ↦ by
-        obtain rfl := Subsingleton.elim m 0
-        exact MvPowerSeries.coeff_zero_C _⟩
   rw [← RingHom.finite_algebraMap, ← g.comp_algebraMap]
-  exact RingHom.Finite.comp hg (RingHom.finite_algebraMap.mpr hT)
+  exact RingHom.Finite.comp hg
+    (RingHom.Finite.of_surjective _ algebraMap_isRestrictedSubring_surjective)
 
 /-- An affinoid algebra is finite over the ground field if and only if it has finitely many
 maximal ideals. -/
