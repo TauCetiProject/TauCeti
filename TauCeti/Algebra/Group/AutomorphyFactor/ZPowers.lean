@@ -110,13 +110,17 @@ theorem ofZPowers_zpowers_inv {q : G} (hq : ¬ IsOfFinOrder q) (B : X → H)
     (g : Subgroup.zpowers q⁻¹) (x : X) :
     ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun y ↦ (B (q⁻¹ • y))⁻¹) g x =
       ofZPowers hq B ⟨g.val, Subgroup.zpowers_inv (g := q) ▸ g.property⟩ x := by
-  let J : AutomorphyFactor (Subgroup.zpowers q⁻¹) X H :=
-    { toFun := fun g x ↦ ofZPowers hq B ⟨g.val, Subgroup.zpowers_inv (g := q) ▸ g.property⟩ x
-      map_one' := fun x ↦ (ofZPowers hq B).map_one x
-      map_mul' := fun g₁ g₂ x ↦ (ofZPowers hq B).map_mul ⟨g₁.val, _⟩ ⟨g₂.val, _⟩ x }
-  have heq : ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun y ↦ (B (q⁻¹ • y))⁻¹) = J :=
-    ext_zpowers fun y ↦ by simp [J]
-  exact congrArg (fun K ↦ K g x) heq
+  let i := Subgroup.inclusion (Subgroup.zpowers_inv (g := q)).le
+  have hi : ∀ g (y : X), g • y = i g • y := fun _ _ ↦ rfl
+  have heq : ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun y ↦ (B (q⁻¹ • y))⁻¹) =
+      (ofZPowers hq B).comap i id hi := by
+    symm
+    apply (eq_ofZPowers_iff _ _).2
+    intro y
+    rw [comap_apply]
+    exact ofZPowers_gen_inv hq B y
+  rw [heq, comap_apply]
+  rfl
 
 /-- A function is a section of an automorphy factor on `Subgroup.zpowers q` iff it satisfies the
 equivariance equation at the generator `q`. -/

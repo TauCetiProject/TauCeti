@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
@@ -237,12 +238,9 @@ theorem HasSphericalCharacter.exists_coind_unramifiedTorusCharacter {V : Type*} 
   obtain ⟨a, Φ, hΦ⟩ := σ.exists_intertwiningMap_coind_ne_zero_of_mem_invariants_iwahori hI (v := w)
     (mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 <|
       Subtype.ext (hvK u (Subgroup.map_le_range _ _ hu))) hw0
-  have hBK (g : GL (Fin n) F) : ∃ b ∈ upperTriangularGroup (Fin n) F,
-      ∃ c ∈ integralGL 𝒪[F] F (Fin n), g = b * c := by
-    rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
-    exact exists_mem_blockTriangularGroup_mul_mem_integralGL 𝒪[F] id g
   have hcoind := hasSphericalCharacter_coind
-    ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag) hBK
+    ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag)
+    (exists_eq_upperTriangular_mul 𝒪[F])
     fun b hb ↦ by
       have hb' (i : Fin n) : valuation F (UpperTriangularGroup.diag b i : F) = 1 := by
         obtain ⟨u, hu⟩ := diag_mem_range_unitsMap_of_mem_integralGL (R := 𝒪[F]) hb i

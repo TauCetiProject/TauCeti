@@ -36,6 +36,9 @@ strictly decreasing subsequence, and a weakly increasing one has at most one let
 * `List.maxUnionLength_le_succ_eq_add_rowLen`, `List.maxUnionLength_gt_succ_eq_add_colLen`: the
   length of row `k` is `I_(k+1) - I_k`, and that of column `k` is `D_(k+1) - D_k`, stated without
   subtraction.
+* `List.colLen_zero_wordShape_le_one_iff`, `List.rowLen_zero_wordShape_le_one_iff`: the shape has
+  at most one row exactly when the word is weakly increasing, and at most one column exactly when it
+  is strictly decreasing.
 * `List.wordShape_eq_iff_maxUnionLength_le_eq`, `List.wordShape_eq_iff_maxUnionLength_gt_eq`: two
   words have the same shape if and only if they have the same invariants `I_k`, if and only if they
   have the same invariants `D_k`.
@@ -147,6 +150,20 @@ theorem maxUnionLength_gt_succ_eq_add_colLen (w : List α) (k : ℕ) :
     w.maxUnionLength (· > ·) (k + 1) =
       w.maxUnionLength (· > ·) k + w.wordShape.colLen k := by
   simp only [maxUnionLength_gt_eq_sum_colLen, Finset.sum_range_succ]
+
+/-- **The shape of a word has at most one column exactly when the word is strictly decreasing.** -/
+theorem rowLen_zero_wordShape_le_one_iff {w : List α} :
+    w.wordShape.rowLen 0 ≤ 1 ↔ w.SortedGT := by
+  rw [← Finset.sum_range_one w.wordShape.rowLen, ← maxUnionLength_le_eq_sum_rowLen,
+    maxUnionLength_one_le_one_iff, sortedGT_iff_pairwise]
+  simp only [not_le, gt_iff_lt]
+
+/-- **The shape of a word has at most one row exactly when the word is weakly increasing.** -/
+theorem colLen_zero_wordShape_le_one_iff {w : List α} :
+    w.wordShape.colLen 0 ≤ 1 ↔ w.SortedLE := by
+  rw [← Finset.sum_range_one w.wordShape.colLen, ← maxUnionLength_gt_eq_sum_colLen,
+    maxUnionLength_one_le_one_iff, sortedLE_iff_pairwise]
+  simp only [gt_iff_lt, not_lt]
 
 /-- Two words, over possibly different linear orders, have insertion tableaux of the same shape if
 and only if they have the same invariants `I_k`. -/
