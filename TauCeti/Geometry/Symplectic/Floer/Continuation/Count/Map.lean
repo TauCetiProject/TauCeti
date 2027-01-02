@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.RingTheory.NovikovModule.KernelMap
 public import TauCeti.RingTheory.NovikovModule.Topology
-import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The mod-two Floer continuation map in a closed symplectic manifold
@@ -35,7 +35,7 @@ cap of `p₀` is obtained by following that of `p₁` along `u`. The numbers are
   `𝒜_{H₀}(p₀) ≤ 𝒜_{H₁}(p₁) + C`, where `-C` is a lower bound of the integrated curvature `∫ ∂ₛH(u)`.
   For fixed `p₁` only finitely many `p₀` of action at least a given level have a nonzero
   coefficient, also if the periods of the action are dense in `ℝ`
-  (`TauCeti.SmoothTwoForm.finite_setOf_continuationCylinderCount_ne_zero_and_area_lt`). So the
+  (`finite_setOf_nonempty_rigidContinuationCylinderSpace_and_le_hamiltonianAction`). So the
   coefficients of `Φ f` are finite sums, and `Φ f` is again a completed combination.
 * **It is Novikov-linear.** Recapping `p₁` and `p₀` by the same class does not change the
   coefficient, so `Φ` is linear over the Floer Novikov ring of `M` over `ZMod 2`.
@@ -50,7 +50,9 @@ end `s → -∞`.
 The coefficients are numbers of cylinders when these are finite in number, as is expected for
 regular data in a monotone manifold. A coefficient for which there are infinitely many is `0` by
 convention, and then the map has no geometric meaning. The construction itself does not need the
-finiteness. That `Φ` commutes with the Floer differentials for regular data is not proved here.
+finiteness. That `Φ` commutes with the Floer differentials for regular data is not proved here; it
+is reduced to the parity of the numbers of once-broken continuation cylinders in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Count.ChainMap`.
 
 ## Main definitions
 
@@ -65,6 +67,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `floerContinuationKernel_vadd_vadd`: the recapping law of the coefficients.
+* `hamiltonianAction_le_of_nonempty_rigidContinuationCylinderSpace`: the action bound along a rigid
+  continuation cylinder.
+* `finite_setOf_nonempty_rigidContinuationCylinderSpace_and_le_hamiltonianAction`: only finitely
+  many capped outputs of action at least a given level have a rigid continuation cylinder.
 * `floerContinuationKernel_mem_novikovModule`: the image of a capped orbit is a completed
   combination.
 * `floerContinuationMap_apply_val`: the coefficients of the image of a chain.
@@ -157,6 +163,25 @@ variable {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I
   (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
   (hD : IsContinuationData hσ.isNondegenerate H₀ H₁ J₀ J₁ H J)
 
+/-- **The action bound along a rigid continuation cylinder.** Suppose that the integrated curvature
+`∫ ∂ₛH(u)` of the data along every continuous map `u` is at least `-C`. If there is a continuation
+cylinder of index `0` from the orbit of `p₀` to that of `p₁`, of class `0` relative to the two caps,
+then `𝒜_{H₀}(p₀) ≤ 𝒜_{H₁}(p₁) + C`. -/
+theorem hamiltonianAction_le_of_nonempty_rigidContinuationCylinderSpace {C : ℝ}
+    (hC : ∀ u : ℝ × ℝ → M, Continuous u →
+      -C ≤ ∫ z in univ ×ˢ Icc 0 1, σ.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z))
+    {p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₁ t)}
+    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₀ t)}
+    (h : (rigidContinuationCylinderSpace hσ hc hD.contMDiff_left hD.contMDiff_right H J
+      p₀.2 p₁.2 0).Nonempty) :
+    CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_left p₀ ≤
+      CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_right p₁ + C := by
+  obtain ⟨u, hu⟩ := h
+  obtain ⟨hu, -, huA⟩ := mem_rigidContinuationCylinderSpace.1 hu
+  have := hu.hamiltonianAction_le_add_area_cylinderClass_add hσ ha hD p₀.2 p₁.2
+    (hC u hu.contMDiff_one.continuous)
+  rwa [huA, map_zero, add_zero] at this
+
 /-- **The action bound of the coefficients.** Suppose that the integrated curvature `∫ ∂ₛH(u)` of
 the data along every continuous map `u` is at least `-C`. If the coefficient of `p₀` in the image of
 `p₁` is nonzero, then `𝒜_{H₀}(p₀) ≤ 𝒜_{H₁}(p₁) + C`. -/
@@ -167,12 +192,9 @@ theorem hamiltonianAction_le_of_floerContinuationKernel_ne_zero {C : ℝ}
     (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₀ t))
     (h : floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ p₀ ≠ 0) :
     CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_left p₀ ≤
-      CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_right p₁ + C := by
-  obtain ⟨u, hu⟩ := nonempty_rigidContinuationCylinderSpace_of_floerContinuationKernel_ne_zero h
-  obtain ⟨hu, -, huA⟩ := mem_rigidContinuationCylinderSpace.1 hu
-  have := hu.hamiltonianAction_le_add_area_cylinderClass_add hσ ha hD p₀.2 p₁.2
-    (hC u hu.contMDiff_one.continuous)
-  rwa [huA, map_zero, add_zero] at this
+      CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_right p₁ + C :=
+  hamiltonianAction_le_of_nonempty_rigidContinuationCylinderSpace ha hD hC
+    (nonempty_rigidContinuationCylinderSpace_of_floerContinuationKernel_ne_zero h)
 
 include ha in
 /-- The coefficients of the continuation map satisfy the action bound of
@@ -300,6 +322,40 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 
 include ha hnd₀ hnd₁
 
+/-- **Finitely many outputs above every action level.** For a capped orbit `p₁` of `H₁` and every
+`T`, only finitely many capped orbits `p₀` of `H₀` of action at least `T` have a continuation
+cylinder of index `0` to `p₁` along which the cap of `p₀` is obtained from that of `p₁`, whether or
+not these cylinders are finite in number. -/
+theorem finite_setOf_nonempty_rigidContinuationCylinderSpace_and_le_hamiltonianAction
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₁ t)) (T : ℝ) :
+    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₀ t) |
+      (rigidContinuationCylinderSpace hσ hc hD.contMDiff_left hD.contMDiff_right H J
+        p₀.2 p₁.2 0).Nonempty ∧
+        T ≤ CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_left p₀}.Finite := by
+  have : Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1) :=
+    (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
+      (hD.contMDiff_left.of_le (by simp)) fun γ hγ ↦
+        hnd₀ γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
+  -- Fix a reference cap `k y` of every orbit `y`.
+  let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1) :
+    OrbitCapClass a c y := Classical.arbitrary _
+  -- It suffices to bound the recappings of each orbit by their period.
+  refine (forall_finite_ge_iff_forall_finite_vadd_lt
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha hD.contMDiff_left) k
+    {p₀ | (rigidContinuationCylinderSpace hσ hc hD.contMDiff_left hD.contMDiff_right H J
+      p₀.2 p₁.2 0).Nonempty}).2 (fun y L ↦ ?_) T
+  -- The cylinders whose left end is recapped by `B` have class `-B`.
+  refine ((finite_setOf_continuationCylinderClass_eq_and_area_lt hnd₀ hnd₁ hσ ha hD
+    (k y) p₁.2 L).image Neg.neg).subset fun B ⟨h, hL⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
+  · have hB := rigidContinuationCylinderSpace_vadd_vadd hσ hc hD.contMDiff_left hD.contMDiff_right
+      H J (k y) p₁.2 0 B 0
+    rw [zero_vadd, add_zero, zero_sub] at hB
+    rw [Set.mem_ofPred_eq, hB] at h
+    obtain ⟨u, hu⟩ := h
+    obtain ⟨hu, -, huB⟩ := mem_rigidContinuationCylinderSpace.1 hu
+    exact ⟨u, hu, huB⟩
+  · simpa using hL
+
 /-- **The image of a capped orbit is a completed combination.** For a capped orbit `p₁` of `H₁` and
 every `T`, only finitely many capped orbits of `H₀` of action at least `T` have a nonzero
 coefficient in the image of `p₁` under the continuation map. -/
@@ -308,12 +364,10 @@ theorem floerContinuationKernel_mem_novikovModule
     floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ ∈
       NovikovModule (ZMod 2)
         (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) :=
-  -- The output with its cap changed by `-A` has the count in the class `A` as its coefficient.
-  (CappedOrbit.mem_novikovModule_hamiltonianAction_iff hσ ha hD.contMDiff_left
-    (fun γ hγ ↦ hnd₀ γ (contractiblePeriodicSolutions_subset hγ)) (fun _ ↦ Classical.arbitrary _)
-      _).2 fun _ L ↦ (finite_setOf_continuationCylinderCount_ne_zero_and_area_lt hnd₀ hnd₁ hσ ha hc
-        hD _ p₁.2 L).subset fun A ⟨hne, hL⟩ ↦ ⟨fun h₀ ↦ hne (by
-          rw [← Sigma.eta p₁, floerContinuationKernel_vadd_right, neg_neg, h₀, Nat.cast_zero]), hL⟩
+  mem_iff_finite_ge.2 fun T ↦
+    (finite_setOf_nonempty_rigidContinuationCylinderSpace_and_le_hamiltonianAction hσ ha hc hD hnd₀
+      hnd₁ p₁ T).subset fun _ ⟨h, hT⟩ ↦
+        ⟨nonempty_rigidContinuationCylinderSpace_of_floerContinuationKernel_ne_zero h, hT⟩
 
 variable [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1)]
   [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1)]
