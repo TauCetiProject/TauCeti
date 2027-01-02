@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.Limit
@@ -232,6 +233,56 @@ noncomputable def spfToSpec (I : Ideal R) :
 theorem spfToSpec_app (I : Ideal R) (n : ℕ) :
     (spfToSpec I).app n = Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (I ^ (n + 1)))) :=
   (rfl)
+
+section
+
+variable (k : Type u) [CommRing k] [Algebra R k] {J : Ideal R}
+  (hJ : J ≤ RingHom.ker (algebraMap R k))
+
+/-- If `J` vanishes in the `R`-algebra `k`, the map from `Spec k` to `Spec R` factors through
+every level of `spf J`. -/
+noncomputable def specAlgebraToInfinitesimalBase (n : ℕ) :
+    Spec (.of k) ⟶ (spf J).X n :=
+  Spec.map (CommRingCat.ofHom (Ideal.Quotient.lift (J ^ (n + 1)) (algebraMap R k)
+    fun _ hx ↦ RingHom.mem_ker.mp (hJ (Ideal.pow_le_self (Nat.succ_ne_zero n) hx))))
+
+/-- The factorization is induced by the quotient lift of the algebra map. -/
+theorem specAlgebraToInfinitesimalBase_def (n : ℕ) :
+    specAlgebraToInfinitesimalBase k hJ n =
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.lift (J ^ (n + 1)) (algebraMap R k)
+        fun _ hx ↦ RingHom.mem_ker.mp (hJ (Ideal.pow_le_self (Nat.succ_ne_zero n) hx)))) :=
+  (rfl)
+
+/-- A surjective algebra map gives a closed immersion into each infinitesimal neighbourhood. -/
+theorem isClosedImmersion_specAlgebraToInfinitesimalBase
+    (hs : Function.Surjective (algebraMap R k)) (n : ℕ) :
+    IsClosedImmersion (specAlgebraToInfinitesimalBase k hJ n) := by
+  rw [specAlgebraToInfinitesimalBase_def]
+  exact IsClosedImmersion.spec_of_surjective _
+    (Ideal.Quotient.lift_surjective_of_surjective _ _ hs)
+
+-- Simplify the composites before `spfToSpec_app` and `spf_ι` unfold their second factors.
+/-- Composing the factorization with the inclusion into the base recovers the original map. -/
+@[reassoc (attr := simp↓)]
+theorem specAlgebraToInfinitesimalBase_spfToSpec (n : ℕ) :
+    specAlgebraToInfinitesimalBase k hJ n ≫ (spfToSpec J).app n =
+      Spec.map (CommRingCat.ofHom (algebraMap R k)) := by
+  dsimp only [specAlgebraToInfinitesimalBase, spfToSpec, spf, ofScheme]
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, Ideal.Quotient.lift_comp_mk]
+
+/-- The factorizations agree under the transition to the next infinitesimal neighbourhood. -/
+@[reassoc (attr := simp↓)]
+theorem specAlgebraToInfinitesimalBase_ι (n : ℕ) :
+    specAlgebraToInfinitesimalBase k hJ n ≫ (spf J).ι n =
+      specAlgebraToInfinitesimalBase k hJ (n + 1) := by
+  dsimp only [specAlgebraToInfinitesimalBase, spf]
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  apply congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ))
+  apply Ideal.Quotient.ringHom_ext
+  rw [RingHom.comp_assoc, Ideal.Quotient.factor_comp_mk, Ideal.Quotient.lift_comp_mk,
+    Ideal.Quotient.lift_comp_mk]
+
+end
 
 /-- When `I = ⊥`, the formal spectrum `spf I` is canonically isomorphic to the constant system
 `ofScheme.obj (Spec R)`. -/

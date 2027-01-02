@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
-public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion
+public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion.Basic
 
 /-!
 # Global sections on an adic thickening system
