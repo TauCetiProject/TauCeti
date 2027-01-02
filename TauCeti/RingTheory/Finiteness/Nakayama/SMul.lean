@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Jacobson.Radical
+public import Mathlib.RingTheory.Jacobson.Ring
+public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Finiteness.Nakayama
@@ -20,6 +22,11 @@ Let `M` be a finitely generated torsion-free module over a domain `R`. If multip
 non-unit `r` is surjective on `M`, then `M = 0` (`Module.subsingleton_of_surjective_smul`).
 Indeed `M = (r) • M`, so by Nakayama's lemma some `s ≡ 1` modulo `r` kills `M`; and `s ≠ 0`, since
 otherwise `r` divides `1`, so `s` acts injectively on the torsion-free module `M`.
+
+The same argument applies to a finitely generated module over a finitely generated commutative
+algebra `A` over a Jacobson ring `k`, for instance a field: if every nonzero element of `A` acts
+surjectively, then the module is finitely generated over `k`
+(`Module.Finite.of_forall_smul_surjective`).
 
 The same lemma cancels a scalar multiple: if `a • ⊤` is finitely generated, then
 `a • ⊤ ≤ N ⊔ (a * z) • ⊤` with `z` in the Jacobson radical implies `a • ⊤ ≤ N`
@@ -59,6 +66,35 @@ theorem subsingleton_of_surjective_smul (hr : ¬ IsUnit r)
   -- So `s` acts injectively on `M`, and kills it.
   exact ⟨fun x y ↦ (IsRegular.of_ne_zero hs0).isSMulRegular <|
     (hs x Submodule.mem_top).trans (hs y Submodule.mem_top).symm⟩
+
+/-- Let `A` be a finitely generated commutative algebra over a Jacobson ring `k`, for instance over
+a field. **A finitely generated `A`-module on which every nonzero element of `A` acts surjectively
+is finitely generated over `k`.** -/
+theorem Finite.of_forall_smul_surjective (k A H : Type*) [CommRing k] [IsJacobsonRing k]
+    [CommRing A] [Algebra k A] [Algebra.FiniteType k A] [AddCommGroup H] [Module A H]
+    [Module k H] [IsScalarTower k A H] [Module.Finite A H]
+    (h : ∀ a : A, a ≠ 0 → Function.Surjective (a • · : H → H)) : Module.Finite k H := by
+  cases subsingleton_or_nontrivial H
+  · infer_instance
+  have : Nontrivial A := Module.nontrivial A H
+  -- `A` is a field by Nakayama's lemma, hence finite over `k` by Zariski's lemma.
+  have hA : IsField A := by
+    refine ⟨exists_pair_ne A, mul_comm, fun {a} ha ↦ ?_⟩
+    -- `H = (a) • H`, so some `r ≡ 1` modulo `a` kills `H`; it acts surjectively unless `r = 0`.
+    obtain ⟨r, hr, hrH⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul
+      (Ideal.span {a}) (⊤ : Submodule A H) Module.Finite.fg_top fun x _ ↦ by
+        obtain ⟨y, rfl⟩ := h a ha x
+        exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self a) Submodule.mem_top
+    have hr0 : r = 0 := by
+      by_contra hr0
+      obtain ⟨x, hx⟩ := exists_ne (0 : H)
+      obtain ⟨y, rfl⟩ := h r hr0 x
+      exact hx (hrH y Submodule.mem_top)
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 (hr0 ▸ hr)
+    exact ⟨-c, by linear_combination -hc⟩
+  let _ := hA.toField
+  have := finite_of_finite_type_of_isJacobsonRing k A
+  exact Module.Finite.trans A H
 
 end Module
 

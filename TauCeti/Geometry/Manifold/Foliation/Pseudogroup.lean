@@ -117,6 +117,13 @@ theorem mem_holonomyPseudogroup_iff_eventuallyEq {hι : Continuous ι}
     exact (hs.mono ((hs.isOpen.inter e.open_source).inter hWo) ⟨⟨hs.mem, hz⟩, hzW⟩
       (inter_subset_left.trans inter_subset_left)).congr fun x hx ↦ hW x hx.2
 
+/-- Restricting a member to an open set preserves its sliding germs. -/
+instance {hι : Continuous ι} : ClosedUnderRestriction (F.holonomyPseudogroup hι) where
+  closedUnderRestriction {e} he s hs := by
+    rw [mem_holonomyPseudogroup_iff_eventuallyEq, e.restr_source' s hs,
+      OpenPartialHomeomorph.restr_apply]
+    exact fun z hz ↦ mem_holonomyPseudogroup_iff_eventuallyEq.1 he z hz.1
+
 namespace IsGoodFoliationCover
 
 variable {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
@@ -163,7 +170,7 @@ theorem mem_holonomyPseudogroup_iff_transitionChain (hc : F.IsGoodFoliationCover
 variable [CompleteSpace Q]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
-  [ChartedSpace HN N] [IsManifold J m N]
+  [ChartedSpace HN N]
 
 /-- A member of the holonomy pseudogroup of a transversal is a local diffeomorphism at every
 interior point of its source that it sends to an interior point. -/

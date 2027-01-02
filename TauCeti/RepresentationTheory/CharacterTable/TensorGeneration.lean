@@ -253,17 +253,7 @@ theorem tensorMultiplicitySeries_congr {V V' X X' : FDRep k G} (e : V ≅ V') (f
   ext n
   rw [coeff_tensorMultiplicitySeries, coeff_tensorMultiplicitySeries, tensorPower_def,
     tensorPower_def]
-  have h (g : G) : (PiTensorProduct.congr fun _ : Fin n ↦ isoToLinearEquiv e).toLinearMap ∘ₗ
-      Representation.tensorPower V.ρ n g =
-        Representation.tensorPower V'.ρ n g ∘ₗ
-          (PiTensorProduct.congr fun _ ↦ isoToLinearEquiv e).toLinearMap := by
-    ext m
-    simp [Iso.conj_ρ e g, LinearEquiv.conj_apply]
-  let eₙ : FDRep.of (Representation.tensorPower V.ρ n) ≅
-      FDRep.of (Representation.tensorPower V'.ρ n) :=
-    (PiTensorProduct.congr fun _ ↦ isoToLinearEquiv e).toFDRepIso fun g ↦
-      LinearMap.congr_fun (h g)
-  rw [(Linear.homCongr k f eₙ).finrank_eq]
+  rw [(Linear.homCongr k f ((isoToEquiv e).tensorPower n).toFDRepIso).finrank_eq]
 
 /-- **Invariance under restriction.** Restricting `V` and `X` along a surjective monoid
 homomorphism `φ : H →* G`, for instance an isomorphism of groups, does not change the
@@ -403,13 +393,10 @@ theorem tensorMultiplicitySeries_eq_characterFractions (V X : FDRep k G) :
     V.tensorMultiplicitySeries X =
       PowerSeries.C (Nat.card G : k)⁻¹ * ∑ g : G, PowerSeries.C (X.character g⁻¹) *
         (1 - PowerSeries.C (V.character g) * PowerSeries.X)⁻¹ := by
-  have hinv (a : k) : (1 - PowerSeries.C a * PowerSeries.X)⁻¹ = PowerSeries.mk (a ^ ·) :=
-    (PowerSeries.inv_eq_iff_mul_eq_one (by simp)).mpr
-      (TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)
   ext n
   rw [coeff_tensorMultiplicitySeries, ← scalar_product_char_eq_finrank_equivariant]
-  simp only [hinv, char_tensorPower, PowerSeries.coeff_C_mul, map_sum, PowerSeries.coeff_mk,
-    mul_comm (V.character _ ^ n)]
+  simp only [PowerSeries.inv_one_sub_C_mul_X_eq_mk_pow, char_tensorPower, PowerSeries.coeff_C_mul,
+    map_sum, PowerSeries.coeff_mk, mul_comm (V.character _ ^ n)]
 
 /-- **Rationality of the tensor-multiplicity series.** `Q(z) F_X(z) = N_X(z)`. -/
 theorem tensorMultiplicityDenominator_mul_tensorMultiplicitySeries (V X : FDRep k G) :

@@ -68,6 +68,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.UnitAddTorus.contDiff_mFourier_coe` and
   `TauCeti.UnitAddTorus.norm_iteratedFDeriv_mFourier_coe_le`: this lift of `mFourier n` is smooth,
   and its `k`-th derivative is bounded by `(2π ∑ i, |n i|) ^ k`.
+* `TauCeti.UnitAddTorus.hasDerivAt_sum_mFourier_line`: the derivative of a trigonometric
+  polynomial along a line.
 * `Matrix.mFourier_smulVecHom`, `Matrix.mFourier_comp_smulVecHom`: pulling `mFourier n` back
   along the map of tori induced by an integer matrix `A` gives `mFourier (Aᵀ *ᵥ n)`.
 -/
@@ -503,6 +505,28 @@ theorem norm_iteratedFDeriv_mFourier_coe_le (n : d → ℤ) (k : ℕ) (x : d →
     simp [L', ContinuousLinearMap.smulRight_apply]
   rw [norm_iteratedFDeriv_real_cexp, Complex.norm_exp, hre, Real.exp_zero, one_mul]
   exact pow_le_pow_left₀ (norm_nonneg _) hnorm k
+
+/-- Along the line `s ↦ a + s w`, the trigonometric polynomial
+`∑ n ∈ S, mFourier n x • c n` has derivative
+`∑ n ∈ S, mFourier n x • ((2πi ∑ j, n j * w j) • c n)`. -/
+theorem hasDerivAt_sum_mFourier_line {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (S : Finset (d → ℤ)) (c : (d → ℤ) → E) (a w : d → ℝ) (t : ℝ) :
+    HasDerivAt
+      (fun s : ℝ ↦ ∑ n ∈ S,
+        mFourier n (fun i ↦ ((a i + s * w i : ℝ) : UnitAddCircle)) • c n)
+      (∑ n ∈ S, mFourier n (fun i ↦ ((a i + t * w i : ℝ) : UnitAddCircle)) •
+        ((2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * w i) • c n)) t := by
+  simp_rw [mFourier_coe_apply]
+  refine HasDerivAt.fun_sum fun n _ ↦ ?_
+  have hlin : HasDerivAt
+      (fun s : ℝ ↦ 2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * ((a i + s * w i : ℝ) : ℂ))
+      (2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * w i) t := by
+    apply HasDerivAt.const_mul
+    refine HasDerivAt.fun_sum fun i _ ↦ ?_
+    apply HasDerivAt.const_mul
+    simpa using (((hasDerivAt_id t).mul_const (w i)).const_add (a i)).ofReal_comp
+  refine (hlin.cexp.smul_const (c n)).congr_deriv ?_
+  rw [mul_smul]
 
 end TauCeti.UnitAddTorus
 

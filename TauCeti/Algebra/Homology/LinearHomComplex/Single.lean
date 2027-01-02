@@ -48,7 +48,8 @@ without any sign (`CochainComplex.homologyπ_linearHomComplexSingleKronecker`).
 ## Main definitions and results
 
 * `TauCeti.linearHomComplexSingleSourceIso`: for an object `P` placed in degree zero in the
-  source, the natural isomorphism `Hom^•(P[0], -) ≅ Hom(P, -)`, applied degreewise.
+  source, the natural isomorphism `Hom^•(P[0], -) ≅ Hom(P, -)`, applied degreewise. It is natural
+  in `P` (`TauCeti.linearHomComplexSingleSourceIso_hom_naturality_left`).
 
 * `CochainComplex.linearHomComplexSingleIso`: the isomorphism `Hom(K, Y[0]) ≅ Hom(K⁻, Y)`.
   The cycles and homology of `K⁻` are compared with those of `K` by
@@ -508,6 +509,24 @@ lemma linearHomComplexSingleSourceIso_inv_app_f_apply (P : C) (K : CochainComple
     (dsimp% (((linearHomComplexSingleSourceIso k P).inv.app K).f n).hom f) =
       Cochain.fromSingleMk f (zero_add n) :=
   (rfl)
+
+variable (k) in
+/-- The isomorphism `Hom^•(P[0], K) ≅ Hom(P, K)` is natural in `P`. -/
+@[reassoc]
+lemma linearHomComplexSingleSourceIso_hom_naturality_left {P P' : C} (f : P ⟶ P') :
+    (TauCeti.linearHomComplexFunctor k).map ((singleFunctor C 0).map f).op ≫
+        (linearHomComplexSingleSourceIso k P).hom =
+      (linearHomComplexSingleSourceIso k P').hom ≫
+        NatTrans.mapHomologicalComplex ((linearCoyoneda k C).map f.op) (ComplexShape.up ℤ) := by
+  ext K n (α : Cochain ((singleFunctor C 0).obj P') K n)
+  obtain ⟨g, rfl⟩ := Cochain.fromSingleMk_surjective α n (zero_add n)
+  -- `linearHomComplexFunctor` acts on the source by precomposition, by definition
+  change Cochain.fromSingleEquiv (zero_add n)
+      ((TauCeti.linearHomComplexPrecomp k ((singleFunctor C 0).map f) K).f n
+        (Cochain.fromSingleMk g (zero_add n))) =
+    f ≫ Cochain.fromSingleEquiv (zero_add n) (Cochain.fromSingleMk g (zero_add n))
+  rw [TauCeti.linearHomComplexPrecomp_f_apply, ← Cochain.fromSingleMk_precomp,
+    Cochain.fromSingleEquiv_fromSingleMk, Cochain.fromSingleEquiv_fromSingleMk]
 
 end SingleSource
 

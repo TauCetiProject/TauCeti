@@ -421,6 +421,26 @@ theorem steinhausMoment_comp_embedding_le {p : ℝ} (hp : 1 ≤ p) {m n : ℕ}
   rw [← steinhausMoment_extend_zero p e (x ∘ e), hext]
   exact steinhausMoment_smul_le hp c hc x
 
+/-- For `1 ≤ p`, separating any one coordinate from a Steinhaus sum costs at most
+the norm of that coordinate. -/
+theorem steinhausMoment_le_norm_add_succAbove {p : ℝ} (hp : 1 ≤ p) {n : ℕ}
+    (x : Fin (n + 1) → E) (i : Fin (n + 1)) :
+    steinhausMoment p x ≤ ‖x i‖ + steinhausMoment p (x ∘ i.succAbove) := by
+  let e := i.succAboveEmb
+  have hsplit : x = Pi.single i (x i) + Function.extend e (x ∘ e) 0 := by
+    funext j
+    cases j using i.succAboveCases with
+    | x =>
+      have hn : i ∉ Set.range e := by simp [e]
+      simp [Function.extend_apply' _ _ _ hn]
+    | p j =>
+      simp only [Pi.add_apply, Pi.single_eq_of_ne (i.succAbove_ne j), zero_add]
+      exact (e.injective.extend_apply (x ∘ e) 0 j).symm
+  rw [← Fin.coe_succAboveEmb i]
+  simpa only [← hsplit, steinhausMoment_single (zero_lt_one.trans_le hp),
+    steinhausMoment_extend_zero] using
+    steinhausMoment_add_le hp (Pi.single i (x i)) (Function.extend e (x ∘ e) 0)
+
 /-- Suppressing one independently randomized coordinate costs no factor for `1 ≤ p`. -/
 theorem steinhausMoment_le_fin_cons {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n → E) (y : E) :
     steinhausMoment p x ≤ steinhausMoment p (Fin.cons y x) := by

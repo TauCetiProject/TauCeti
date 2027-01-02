@@ -36,6 +36,8 @@ scalar functions recover both functions as differentiable.
   derivative there as well.
 * `TauCeti.hasFDerivWithinAt_zero_of_isLittleO`: a function which vanishes on `s ∩ A` and is
   `o(y - x)` along `s \ A` at a point `x` of `s` has zero derivative at `x` within `s`.
+* `HasFDerivWithinAt.congr_of_isLittleO_sub`: a function which agrees to first order at a point with
+  a differentiable function has the same derivative there.
 * `LipschitzWith.eNorm_fderiv_le`: a `C`-Lipschitz function has derivative of extended norm at
   most `C`, restating Mathlib's `norm_fderiv_le_of_lipschitz` for the extended norm.
 * `TauCeti.norm_fderiv_le_of_forall_norm_sub_le`: a bound `‖f (x + h) - f x‖ ≤ ‖h‖ K` for all
@@ -160,6 +162,18 @@ theorem TauCeti.hasFDerivWithinAt_zero_of_isLittleO {A : Set E} (hx : x ∈ s)
     filter_upwards [self_mem_nhdsWithin] with y hy using (h0 y hy).symm
   have hfx : f x = 0 := hs.isBigO.eq_zero_imp.self_of_nhdsWithin hx (sub_self x)
   simpa [hasFDerivWithinAt_iff_isLittleO, hfx] using hs
+
+open Asymptotics in
+/-- A function `f₁` which agrees with `f` up to `o(y - x)` at `x` within `s`, and has the same value
+at `x`, has the same derivative as `f` at `x` within `s`. If `x ∈ s`, the equality of the values
+follows from the first condition by `Asymptotics.eq_of_isLittleO_sub`. -/
+theorem HasFDerivWithinAt.congr_of_isLittleO_sub {f₁ : E → F} {f' : E →L[𝕜] F}
+    (hf : HasFDerivWithinAt f f' s x) (h : (fun y ↦ f y - f₁ y) =o[𝓝[s] x] fun y ↦ y - x)
+    (hx : f₁ x = f x) : HasFDerivWithinAt f₁ f' s x := by
+  refine hasFDerivWithinAt_iff_isLittleO.2
+    (((hasFDerivWithinAt_iff_isLittleO.1 hf).sub h).congr_left fun y ↦ ?_)
+  rw [hx]
+  abel
 
 end Domination
 

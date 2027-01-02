@@ -102,6 +102,19 @@ theorem galoisMapBaseChange_tmul (c : C) (b : B) (g : G) :
     galoisMapBaseChange G A B C (c ⊗ₜ b) g = c * algebraMap B C (g • b) := by
   simp [galoisMapBaseChange, _root_.Algebra.smul_def, mul_comm]
 
+/-- **A finite étale torsor splits over its own algebras.** For an algebra `C` over a finite étale
+`G`-torsor `B` over `A`, the maps `b ↦ g • b` from `B` to `C`, for `g : G`, identify `C ⊗[A] B` with
+the product of copies of `C`. -/
+theorem bijective_productLeftAlgHom_pi :
+    Function.Bijective (_root_.Algebra.TensorProduct.productLeftAlgHom
+      (_root_.Algebra.ofId C (G → C)) (AlgHom.pi fun g ↦
+        (IsScalarTower.toAlgHom A B C).comp (MulSemiringAction.toAlgHom A B g))) := by
+  convert (galoisMapBaseChange G A B C).bijective
+  ext x g
+  induction x with
+  | tmul c b => simp [_root_.Algebra.ofId_apply]
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+
 /-- For `C = B` the isomorphism `galoisMapBaseChange` is `galoisMap`. -/
 theorem galoisMapBaseChange_self : galoisMapBaseChange G A B B = galoisMap G A B := by
   ext x g

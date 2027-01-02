@@ -135,6 +135,20 @@ theorem bounce_zeta : a.zeta.bounce = a.area := by
   rw [bounce_def, area_def, ← Equiv.sum_comp (standardize a)]
   simp
 
+/-- A row of the original path starts a touch block exactly when its image lies
+in the initial ascent of the zeta path. -/
+@[simp]
+theorem coarea_zeta_standardize_eq_zero_iff (j : Fin n) :
+    a.zeta.coarea (standardize a j) = 0 ↔ a j = 0 := by
+  rw [← bounceLabel_eq_zero_iff, bounceLabel_zeta_standardize]
+
+/-- The initial ascent after zeta has one step for each original touch block. -/
+@[simp]
+theorem initialRise_zeta : a.zeta.initialRise = a.touchComposition.length := by
+  rw [initialRise_def, length_touchComposition]
+  symm
+  exact card_equiv (standardize a) fun j => by simp
+
 private theorem level_eq_of_rank_eq {b : DyckArea n} (hab : a.zeta = b.zeta)
     {i u : Fin n} (hi : standardize a i = standardize b u) : b u = a i := by
   rw [← b.bounceLabel_zeta_standardize u, ← hi, ← hab, bounceLabel_zeta_standardize]
