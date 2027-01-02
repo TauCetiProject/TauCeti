@@ -40,6 +40,8 @@ dimension `j + m + n`.
   (`Chow.IsAdmissibleMixedSupport.preimage_cubeForget`) and under the maps of simplices induced by
   order-preserving maps of vertices (`Chow.IsAdmissibleMixedSupport.preimage_simplexMap`).
 * `Chow.mixedCycles`: the group of mixed cycles.
+* `Chow.notMem_range_map_simplexMap_succAbove_of_mem_support_mixedCycles`: no component of a mixed
+  cycle lies over a proper face of the simplex.
 * `Chow.mixedCyclesCodRestrict`: additive maps to the mixed cycles from maps to algebraic cycles.
 * `Chow.mixedCycles_zero_right`: on the `0`-simplex every cubical cycle is a mixed cycle.
 
@@ -213,6 +215,22 @@ lemma mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles (α : mixedCy
     v ∈ pointsOfDimension _ (j + m + n) ∧ IsAdmissibleMixedSupport X j n m (closure {v}) :=
   ⟨mem_cyclesOfDimension_iff.mp (cubicalCycles_le_cyclesOfDimension α.val.property) hv,
     mem_mixedCycles_iff.mp α.property v hv⟩
+
+/-- No component of a mixed cycle lies over a proper face of the simplex. -/
+lemma notMem_range_map_simplexMap_succAbove_of_mem_support_mixedCycles
+    (α : mixedCycles X j n (m + 1)) {v : 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin (m + 1)); X))}
+    (hv : v ∈ (α.val : AlgebraicCycle _ ℤ).support) (i : Fin (m + 2)) :
+    v ∉ Set.range (AffineSpace.map _ (simplexMap X i.succAbove)) := by
+  rintro ⟨w, rfl⟩
+  obtain ⟨hd, hadm⟩ := mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles α hv
+  obtain ⟨b, hb, hj⟩ := (isAdmissibleMixedSupport_iff.mp hadm i.succAboveOrderEmb).exists_height_le
+    (y := w) (by simpa using subset_closure rfl)
+  obtain ⟨d, hd, hdj⟩ := mem_pointsOfDimension.mp hd
+  rw [Scheme.Hom.height_apply_eq_height] at hd
+  rw [hd] at hb
+  norm_cast at hb
+  push_cast at hdj
+  omega
 
 /-- Two mixed cycles agree if the underlying algebraic cycles do. -/
 @[ext]

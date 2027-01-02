@@ -60,7 +60,9 @@ lengths over the two-dimensional local ring `𝒪_z`
   `Chow.restrictDivisor_appTop`: this family is compatible with pullback;
 * `Chow.principalIntersection_single_apply`: the coefficients of `f · [W]` are the orders of
   vanishing of `f|_W`;
-* `Chow.principalIntersection_mul_of_isUnit_left`: `(u f) · α = f · α` for a unit `u`;
+* `Chow.principalIntersection_mul_of_isUnit_left`: `(u f) · α = f · α` for a unit `u`, and
+  `Chow.principalIntersection_mul_apply_of_mem_basicOpen_left`: the same at the points where `u` is
+  invertible;
 * `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `f · α` at `x` only
   depends on the points of `α` specializing to `x`;
 * `Chow.map_principalIntersection`: the projection formula `i_* (i^* f · α) = f · i_* α` for a
@@ -397,28 +399,35 @@ theorem principalIntersection_zero : principalIntersection (0 : Γ(X, ⊤)) = 0 
   ext1 α
   exact principalIntersection_eq_zero fun v _ ↦ by simp
 
-/-- Multiplying a function by a unit does not change the intersections with it. -/
-theorem principalIntersection_mul_of_isUnit_left {u : Γ(X, ⊤)} (hu : IsUnit u) (f : Γ(X, ⊤)) :
-    principalIntersection (u * f) = principalIntersection f := by
+/-- At a point where `u` is invertible, `(u f) · α` and `f · α` have the same coefficient. -/
+theorem principalIntersection_mul_apply_of_mem_basicOpen_left {u : Γ(X, ⊤)} (f : Γ(X, ⊤))
+    (α : AlgebraicCycle X ℤ) {x : X} (hx : x ∈ X.basicOpen u) :
+    principalIntersection (u * f) α x = principalIntersection f α x := by
   classical
-  have hu' (x : X) : x ∈ X.basicOpen u := by rw [X.basicOpen_of_isUnit hu]; trivial
-  have h0 (α : AlgebraicCycle X ℤ) : principalIntersection u α = 0 := by
-    ext x
-    exact Function.notMem_support.mp fun hx ↦ support_principalIntersection_subset u α hx (hu' x)
   -- It suffices to intersect with the closure of a single point `v`.
-  suffices h : ∀ v : X, principalIntersection (u * f) (Function.locallyFinsuppWithin.single v 1) =
-      principalIntersection f (Function.locallyFinsuppWithin.single v 1) by
-    ext α x
-    simp_rw [principalIntersection_apply _ α, h]
-  intro v
+  rw [principalIntersection_apply _ α, principalIntersection_apply _ α]
+  refine finsum_congr fun v ↦ congrArg _ ?_
+  by_cases hvx : v ⤳ x
+  swap
+  · rw [principalIntersection_single_apply_of_not_specializes _ hvx,
+      principalIntersection_single_apply_of_not_specializes _ hvx]
   have hs (w : X) (hw : w ∈ (Function.locallyFinsuppWithin.single v (1 : ℤ)).support) : w = v := by
     by_contra h
     exact hw (by simp [Function.locallyFinsuppWithin.single_apply, h])
   by_cases hv : v ∈ X.basicOpen f
-  · rw [principalIntersection_mul (fun w _ ↦ hu' w) fun w hw ↦ hs w hw ▸ hv, h0, zero_add]
+  · rw [principalIntersection_mul (fun w hw ↦ hs w hw ▸ hvx.mem_open (X.basicOpen u).isOpen hx)
+      fun w hw ↦ hs w hw ▸ hv, Function.locallyFinsuppWithin.coe_add, Pi.add_apply, add_eq_right]
+    exact Function.notMem_support.mp fun h ↦ support_principalIntersection_subset _ _ h hx
   · have huf : v ∉ X.basicOpen (u * f) := fun h ↦ hv ((Scheme.basicOpen_mul ..).le h).2
     rw [principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ huf,
       principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ hv]
+
+/-- Multiplying a function by a unit does not change the intersections with it. -/
+theorem principalIntersection_mul_of_isUnit_left {u : Γ(X, ⊤)} (hu : IsUnit u) (f : Γ(X, ⊤)) :
+    principalIntersection (u * f) = principalIntersection f := by
+  ext α x
+  exact principalIntersection_mul_apply_of_mem_basicOpen_left f α
+    (by rw [X.basicOpen_of_isUnit hu]; trivial)
 
 /-- The projection formula `map_principalIntersection` for a single point. -/
 private lemma principalIntersection_single_apply_map [DecidableEq X] {Y : Scheme.{u}}

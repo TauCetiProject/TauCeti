@@ -37,6 +37,8 @@ the rows `≥ 1` cancel in pairs; the general case follows by comparing the rows
 * `CategoryTheory.SimplicialObject.constTotalι`: the map from `E` to the total complex.
 * `CategoryTheory.SimplicialObject.quasiIso_constTotalι`: it is a quasi-isomorphism if `φ` is one in
   every simplicial degree.
+* `CategoryTheory.SimplicialObject.quasiIso_rowZeroι_of_quasiIso_σ_zero`: the inclusion of the row
+  `0` is a quasi-isomorphism if the degeneracies `σ 0` of `Y` are.
 
 ## References
 
@@ -190,5 +192,32 @@ theorem quasiIso_constTotalι (φ : (SimplicialObject.const _).obj E ⟶ Y)
     HomologicalComplex₂.rowZeroι_naturality ψ
   rw [hφ, quasiIso_iff_comp_right _ _ (hφ' := hψ)]
   exact quasiIso_rowZeroι_const E
+
+/-- If the degeneracies `σ 0` of a simplicial chain complex `Y` are quasi-isomorphisms, then so is
+the inclusion of `Y _⦋0⦌`, the row `0`, in the total complex of `Y`. -/
+theorem quasiIso_rowZeroι_of_quasiIso_σ_zero (Y : SimplicialObject (ChainComplex C ℕ))
+    (h : ∀ n : ℕ, QuasiIso (Y.σ (0 : Fin (n + 1)))) :
+    QuasiIso (HomologicalComplex₂.rowZeroι
+      (HomologicalComplex₂.flip ((alternatingFaceMapComplex (ChainComplex C ℕ)).obj Y))) := by
+  let t := initialOpOfTerminal SimplexCategory.isTerminalZero
+  let φ : (SimplicialObject.const _).obj (Y _⦋0⦌) ⟶ Y := (coneOfDiagramInitial t Y).π
+  -- The terms of the constant simplicial object are `Y _⦋0⦌` by definition.
+  have hφ' (n : ℕ) : φ.app (op ⦋n⦌) = Y.map (t.to (op ⦋n⦌)) := coneOfDiagramInitial_π_app t Y _
+  have h₀ : φ.app (op ⦋0⦌) = 𝟙 (Y _⦋0⦌) := by
+    rw [hφ', t.hom_ext (t.to _) (𝟙 _), Y.map_id]
+  have hφ (n : ℕ) : QuasiIso (φ.app (op ⦋n⦌)) := by
+    induction n with
+    | zero =>
+      rw [h₀]
+      exact (inferInstance : QuasiIso (𝟙 (Y _⦋0⦌)))
+    | succ n ih =>
+      have hσ : φ.app (op ⦋n + 1⦌) = φ.app (op ⦋n⦌) ≫ Y.σ 0 := by
+        rw [hφ', hφ', SimplicialObject.σ, ← Y.map_comp,
+          t.hom_ext (t.to _) (t.to _ ≫ (SimplexCategory.σ 0).op)]
+      have := h n
+      rw [hσ]
+      exact quasiIso_comp _ _
+  have := quasiIso_constTotalι φ hφ
+  rwa [constTotalι, h₀, Category.id_comp] at this
 
 end CategoryTheory.SimplicialObject

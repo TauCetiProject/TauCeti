@@ -218,26 +218,6 @@ theorem cubicalCyclesConn_castSucc_comp_cubicalCyclesDegen {l : Fin (n + 2)} {i 
 
 end Conn
 
-/-- On the face at `1` in one of the two combined coordinates `l` and `l'`, and off that in the
-other, the multiplicities of the fibres of a connection map are those of the projection. -/
-private lemma pullbackMultiplicity_cubeConn_cubeFace_one {i : Fin (n + 1)} {l l' : Fin (n + 2)}
-    (H : letI U := 𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X l' 1)
-      IsPullback (cubeFace X l 1 ∣_ U) ((cubeFace X l 1 ⁻¹ᵁ U).ι ≫ cubeForget X i)
-        (U.ι ≫ cubeConn X i) (cubeFace X i 1))
-    {y : 𝔸(ULift.{u} (Fin (n + 1)); X)}
-    (hy : y ∈ cubeFace X l 1 ⁻¹ᵁ
-      𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X l' 1)) :
-    AlgebraicCycle.pullbackMultiplicity (cubeConn X i) (cubeFace X l 1 y) =
-      AlgebraicCycle.pullbackMultiplicity (cubeForget X i) y := by
-  obtain ⟨z, rfl⟩ : ∃ z, (cubeFace X l 1 ⁻¹ᵁ
-      𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X l' 1)).ι z = y := ⟨⟨y, hy⟩, rfl⟩
-  have h := AlgebraicCycle.pullbackMultiplicity_of_isPullback H z
-  rw [AlgebraicCycle.pullbackMultiplicity_comp, AlgebraicCycle.pullbackMultiplicity_comp,
-    AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion (Scheme.Opens.ι _),
-    AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion (Scheme.Opens.ι _), mul_one,
-    mul_one, ← Scheme.Hom.comp_apply, morphismRestrict_ι, Scheme.Hom.comp_apply] at h
-  exact h.symm
-
 section Face
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
@@ -292,41 +272,34 @@ private lemma cubicalFace_true_comp_cubicalCyclesConn {i : Fin (n + 1)} {l l' : 
     (hl : l.succAbove i = l')
     (w : cubeFace X l 1 ≫ cubeConn X i = cubeForget X i ≫ cubeFace X i 1)
     (h : (cubeConn X i).appTop (cubeFaceEquation X i 1) =
-      -(cubeFaceEquation X l 1 * cubeFaceEquation X l' 1))
-    (H : letI U := 𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X l' 1)
-      IsPullback (cubeFace X l 1 ∣_ U) ((cubeFace X l 1 ⁻¹ᵁ U).ι ≫ cubeForget X i)
-        (U.ι ≫ cubeConn X i) (cubeFace X i 1)) :
+      -(cubeFaceEquation X l 1 * cubeFaceEquation X l' 1)) :
     (cubicalFace k j l true).comp (cubicalCyclesConn (X := X) j i) =
       (cubicalCyclesDegen j i).comp (cubicalFace k j i true) := by
   subst hl
-  ext α y
-  simp only [AddMonoidHom.comp_apply]
-  -- Neither side has a component in the face at `1` in the other combined coordinate.
-  have hy : y.val ∈ cubeFace X l 1 ⁻¹ᵁ
-      𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X (l.succAbove i) 1) := by
-    rw [Scheme.preimage_basicOpen_top, cubeFace_appTop_cubeFaceEquation_succAbove]
-    exact not_not.mp (mem_range_cubeFace_iff.not.mp
-      (notMem_range_cubeFace_of_mem_admissibleCubePoints y.property i true))
-  have hsupp (m : Fin (n + 2)) (v) (hv : v ∈ (cubicalCyclesConn j i α).val.support) :
-      v ∈ 𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X m 1) :=
+  -- No component of a cubical cycle lies in a face at `1`.
+  have hU {n : ℕ} (β : cubicalCycles X j (n + 1)) (m : Fin (n + 1)) (v) (hv : v ∈ β.val.support) :
+      v ∈ 𝔸(ULift.{u} (Fin (n + 1)); X).basicOpen (cubeFaceEquation X m 1) :=
     not_not.mp (mem_range_cubeFace_iff.not.mp (notMem_range_cubeFace_of_mem_admissibleCubePoints
-      (mem_cubicalCycles_iff.mp (cubicalCyclesConn j i α).property hv) m true))
-  -- Off that face, intersecting with `x - 1` is intersecting with the pullback of `z - 1`.
-  have hmul : principalIntersection (cubeFaceEquation X l 1) (cubicalCyclesConn j i α).val
-        (cubeFace X l 1 y) =
-      principalIntersection ((cubeConn X i).appTop (cubeFaceEquation X i 1))
-        (cubicalCyclesConn j i α).val (cubeFace X l 1 y) := by
-    rw [h, neg_eq_neg_one_mul, principalIntersection_mul_of_isUnit_left isUnit_one.neg,
-      principalIntersection_mul (hsupp l) (hsupp _),
-      Function.locallyFinsuppWithin.coe_add, Pi.add_apply, left_eq_add]
-    exact Function.notMem_support.mp fun h0 ↦
-      support_principalIntersection_subset _ _ h0 hy
-  have hw := congr($w y.val)
-  simp only [Scheme.Hom.comp_apply] at hw
-  rw [cubicalFace_apply, ite_eq_left rfl, hmul, coe_cubicalCyclesConn,
-    ← pullback_principalIntersection k (cubeConn X i) 1, AlgebraicCycle.pullback_apply, hw,
-    pullbackMultiplicity_cubeConn_cubeFace_one H hy, cubicalCyclesDegen_apply, cubicalFace_apply,
-    ite_eq_left rfl]
+      (mem_cubicalCycles_iff.mp β.property hv) m true))
+  refine AddMonoidHom.ext fun α ↦ Subtype.ext ?_
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply]
+  have hl : principalRestriction (cubeFace X l 1) (cubeFaceEquation X l 1)
+      (AlgebraicCycle.pullback (cubeConn X i) α.val) =
+        (cubicalFace k j l true (cubicalCyclesConn j i α)).val := by
+    rw [coe_cubicalFace, coe_cubicalCyclesConn, ite_eq_left rfl]
+  have hr : AlgebraicCycle.pullback (cubeForget X i)
+      (principalRestriction (cubeFace X i 1) (cubeFaceEquation X i 1) α.val) =
+        (cubicalCyclesDegen j i (cubicalFace k j i true α)).val := by
+    rw [coe_cubicalCyclesDegen, coe_cubicalFace, ite_eq_left rfl]
+  rw [← hl, ← hr]
+  refine principalRestriction_pullback_of_associated_mul k 1 w (ker_cubeFace i 1)
+    (ker_cubeFace l 1) (b := cubeFaceEquation X (l.succAbove i) 1) ?_ fun y hy ↦ ?_
+  · rw [h]
+    exact (Associated.refl _).neg_left
+  · rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top,
+      cubeFace_appTop_cubeFaceEquation_succAbove]
+    rw [hl, hr] at hy
+    exact hy.elim (hU _ i y) (hU _ i y)
 
 /-- **The face at `1` in the first combined coordinate** of the image of a cycle under a connection
 map is degenerate: `∂_i^1 Γ_i = σ_i ∂_i^1`. -/
@@ -335,7 +308,6 @@ theorem cubicalFace_castSucc_true_comp_cubicalCyclesConn (i : Fin (n + 1)) :
       (cubicalCyclesDegen j i).comp (cubicalFace k j i true) :=
   cubicalFace_true_comp_cubicalCyclesConn k (Fin.succAbove_castSucc_self i)
     (cubeFace_castSucc_one_cubeConn i) (cubeConn_appTop_cubeFaceEquation_self_one i)
-    (isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn i)
 
 /-- The face at `1` in the first combined coordinate of `Γ_i α` is the degeneracy of a face of
 `α`. -/
@@ -354,7 +326,6 @@ theorem cubicalFace_succ_true_comp_cubicalCyclesConn (i : Fin (n + 1)) :
   cubicalFace_true_comp_cubicalCyclesConn k (Fin.succAbove_succ_self i)
     (cubeFace_succ_one_cubeConn i)
     (by rw [cubeConn_appTop_cubeFaceEquation_self_one, mul_comm])
-    (isPullback_morphismRestrict_cubeFace_succ_one_cubeConn i)
 
 /-- The face at `1` in the second combined coordinate of `Γ_i α` is the degeneracy of a face of
 `α`. -/

@@ -47,6 +47,9 @@ sections as polynomial variables, also after evaluation along an algebra map.
   to the integral affine space given by a family of functions.
 * `AlgebraicGeometry.AffineSpace.homOfVector_map`: change of the base of affine space on morphisms
   given by a family of functions.
+* `AlgebraicGeometry.AffineSpace.homOfVector_appTop_over_appTop`,
+  `AlgebraicGeometry.AffineSpace.map_appTop_over_appTop`: the pullbacks of functions from the base
+  of affine space along `homOfVector f v` and along a change of base.
 * `AlgebraicGeometry.AffineSpace.pullbackLift_comp_homOfVector`: the morphism `S ×_Z E ⟶ 𝔸(n; S)`
   induced by `E ⟶ 𝔸ⁿ_ℤ`, on points given by their two components.
 * `AlgebraicGeometry.AffineSpace.isPullback_homOfVector`: a base change of the morphism
@@ -131,6 +134,20 @@ lemma homOfVector_map {X S T : Scheme.{u}} {n : Type u} (f : X ⟶ S) (v : n →
   refine hom_ext (by simp) fun i ↦ ?_
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, map_appTop_coord,
     homOfVector_appTop_coord]
+
+/-- Functions from the base pull back along `homOfVector f v` to their pullbacks along `f`. -/
+@[simp]
+lemma homOfVector_appTop_over_appTop {X S : Scheme.{u}} {n : Type u} (f : X ⟶ S)
+    (v : n → Γ(X, ⊤)) (a : Γ(S, ⊤)) :
+    (homOfVector f v).appTop ((𝔸(n; S) ↘ S).appTop a) = f.appTop a := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, homOfVector_over]
+
+/-- Functions from the base pull back along the change of base `map n g` to the functions given by
+their pullbacks along `g`. -/
+@[simp]
+lemma map_appTop_over_appTop {S T : Scheme.{u}} {n : Type u} (g : S ⟶ T) (a : Γ(T, ⊤)) :
+    (map n g).appTop ((𝔸(n; T) ↘ T).appTop a) = (𝔸(n; S) ↘ S).appTop (g.appTop a) := by
+  simp only [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, map_over]
 
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/

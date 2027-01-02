@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.FlatPullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
@@ -44,6 +45,8 @@ properly. Below, "over a field" always means locally of finite type over it.
   a cycle is the cycle;
 * `Chow.principalRestriction_pullback_of_isPullback`: over a field, restriction commutes with flat
   pullback;
+* `Chow.principalRestriction_pullback_of_associated_mul`: over a field, the same for a divisor whose
+  inverse image has a further component, in which the restrictions have no components;
 * `Chow.map_principalRestriction_of_isPullback`: over a field, restriction commutes with proper
   pushforward.
 
@@ -245,6 +248,50 @@ theorem principalRestriction_pullback_of_isPullback {Y D' : Scheme.{u}} [IsLocal
   rw [principalRestriction_apply, ← pullback_principalIntersection k g e,
     AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply, principalRestriction_apply, hy,
     AlgebraicCycle.pullbackMultiplicity_of_isPullback H]
+
+/-- **Restriction and flat pullback, with a residual divisor.** Let `g : Y ⟶ X` be a flat morphism
+of pure relative dimension `e` between schemes locally of finite type over a field, restricting to a
+morphism `g' : D' ⟶ D` of the closed subschemes with equations `a` and `f`. Suppose that `g^* f` is
+`a b` up to a unit, so that the inverse image of `D` consists of `D'` and of the zeros of `b`. If
+neither of the cycles below has a component in the zeros of `b`, then restricting `g^* α` to `D'` is
+pulling back the restriction of `α` to `D`. -/
+theorem principalRestriction_pullback_of_associated_mul {Y D' : Scheme.{u}} [IsLocallyNoetherian Y]
+    [IsLocallyNoetherian D'] [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+    {i : D ⟶ X} [IsClosedImmersion i] {i' : D' ⟶ Y} [IsClosedImmersion i'] {g : Y ⟶ X}
+    {g' : D' ⟶ D} [Flat g] [g.IsOver (Spec (.of k))] (e : ℕ) [PureRelativeDimension e g]
+    (w : i' ≫ g = g' ≫ i) {f : Γ(X, ⊤)} {a b : Γ(Y, ⊤)}
+    (hi : i.ker = ofIdealTop (Ideal.span {f})) (hi' : i'.ker = ofIdealTop (Ideal.span {a}))
+    (h : Associated (g.appTop f) (a * b)) {α : AlgebraicCycle X ℤ}
+    (hD' : ∀ y ∈ (principalRestriction i' a (AlgebraicCycle.pullback g α)).support ∪
+      (AlgebraicCycle.pullback g' (principalRestriction i f α)).support, i' y ∈ Y.basicOpen b) :
+    principalRestriction i' a (AlgebraicCycle.pullback g α) =
+      AlgebraicCycle.pullback g' (principalRestriction i f α) := by
+  ext y
+  by_cases hy : i' y ∈ Y.basicOpen b
+  swap
+  · rw [Function.notMem_support.mp fun h ↦ hy (hD' y (.inl h)),
+      Function.notMem_support.mp fun h ↦ hy (hD' y (.inr h))]
+  -- At `i' y`, intersecting with `a` is intersecting with the pullback of `f`.
+  obtain ⟨c, hc⟩ := h.symm
+  have hmul : principalIntersection (g.appTop f) (AlgebraicCycle.pullback g α) (i' y) =
+      principalIntersection a (AlgebraicCycle.pullback g α) (i' y) := by
+    rw [← hc, mul_comm, principalIntersection_mul_of_isUnit_left c.isUnit, mul_comm,
+      principalIntersection_mul_apply_of_mem_basicOpen_left _ _ hy]
+  -- The fibres of `g` and `g'` at `y` have the same multiplicity, since `y` lies on no zero of `b`.
+  have hm : AlgebraicCycle.pullbackMultiplicity g (i' y) =
+      AlgebraicCycle.pullbackMultiplicity g' y := by
+    obtain ⟨z, rfl⟩ : ∃ z, (i' ⁻¹ᵁ Y.basicOpen b).ι z = y := ⟨⟨y, hy⟩, rfl⟩
+    have h := AlgebraicCycle.pullbackMultiplicity_of_isPullback
+      (isPullback_morphismRestrict_of_associated_mul w hi hi' h) z
+    rw [AlgebraicCycle.pullbackMultiplicity_comp, AlgebraicCycle.pullbackMultiplicity_comp,
+      AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion (Scheme.Opens.ι _),
+      AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion (Scheme.Opens.ι _), mul_one,
+      mul_one, ← Scheme.Hom.comp_apply, morphismRestrict_ι, Scheme.Hom.comp_apply] at h
+    exact h.symm
+  have hw : g (i' y) = i (g' y) := by rw [← Scheme.Hom.comp_apply, w, Scheme.Hom.comp_apply]
+  rw [principalRestriction_apply, ← hmul, ← pullback_principalIntersection k g e,
+    AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply, principalRestriction_apply, hw,
+    hm]
 
 include k in
 /-- **Restriction commutes with proper pushforward.** Let `g : Y ⟶ X` be a proper morphism to a
