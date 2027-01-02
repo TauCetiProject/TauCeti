@@ -43,8 +43,8 @@ variable {k : Type v} {S B V W : Type*} [CommRing k] [Ring S] [Ring B] [Algebra 
 local notation "D" => BimoduleRightDual
 
 local notation "d" => b.bimoduleRightDualCongr e.toAddEquiv hr
-local notation "C" => congrAlong b.toEquiv e e hr hl
-local notation "E" => congrAlong b.toEquiv d d
+local notation "C" => BalancedTensorProduct.congrAlong b.toEquiv e e hr hl
+local notation "E" => BalancedTensorProduct.congrAlong b.toEquiv d d
   (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
   (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
 
@@ -65,7 +65,7 @@ theorem congrAlong_bimoduleRightDualCongr_mem_orthogonal_iff (h : ∀ r, C r ∈
 /-- Isomorphism on right quadratic dual algebras induced by an isomorphism of presentations. -/
 def rightQuadraticDualCongr (h : ∀ r, C r ∈ Q ↔ r ∈ R) :
     rightQuadraticDual R ≃ₐ[k] rightQuadraticDual Q :=
-  congrBase _ _ b d (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
+  congrAlong _ _ b d (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
     (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
     (congrAlong_bimoduleRightDualCongr_mem_orthogonal_iff R Q b e hl hr h)
 
@@ -74,7 +74,7 @@ def rightQuadraticDualCongr (h : ∀ r, C r ∈ Q ↔ r ∈ R) :
 theorem rightQuadraticDualCongr_base (h : ∀ r, C r ∈ Q ↔ r ∈ R) (s : S) :
     rightQuadraticDualCongr R Q b e hl hr h (base (orthogonal R) s) =
       base (orthogonal Q) (b s) :=
-  congrBase_base (orthogonal R) (orthogonal Q) b d
+  congrAlong_base (orthogonal R) (orthogonal Q) b d
     (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
     (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
     (congrAlong_bimoduleRightDualCongr_mem_orthogonal_iff R Q b e hl hr h) s
@@ -84,7 +84,7 @@ theorem rightQuadraticDualCongr_base (h : ∀ r, C r ∈ Q ↔ r ∈ R) (s : S) 
 theorem rightQuadraticDualCongr_ι (h : ∀ r, C r ∈ Q ↔ r ∈ R) (f : D S V) :
     rightQuadraticDualCongr R Q b e hl hr h (ι (orthogonal R) f) =
       ι (orthogonal Q) (d f) :=
-  congrBase_ι (orthogonal R) (orthogonal Q) b d
+  congrAlong_ι (orthogonal R) (orthogonal Q) b d
     (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
     (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
     (congrAlong_bimoduleRightDualCongr_mem_orthogonal_iff R Q b e hl hr h) f

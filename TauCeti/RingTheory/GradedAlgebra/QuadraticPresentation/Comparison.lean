@@ -51,7 +51,7 @@ private def toCover : RelativeQuadraticAlgebra R →ₐ[k] G.quadraticCover := b
       rw [LinearEquiv.coe_toLinearMap, presentationSquareEquiv_tmul]
       exact BalancedTensorProduct.mapAlong_tmul b f f (presentationGeneratorEquiv_op_smul e h₀ h₁)
         (presentationGeneratorEquiv_smul e h₀ h₁) x y
-  refine mapBase R G.degreeTwoRelations b f (presentationGeneratorEquiv_smul e h₀ h₁)
+  refine mapAlong R G.degreeTwoRelations b f (presentationGeneratorEquiv_smul e h₀ h₁)
     (presentationGeneratorEquiv_op_smul e h₀ h₁) fun z hz ↦ ?_
   rw [he, LinearEquiv.coe_toLinearMap]
   exact (presentationSquareEquiv_mem_degreeTwoRelations_iff e h₀ h₁ z).2 hz
@@ -61,14 +61,14 @@ private theorem toCover_base (s : S) :
     toCover e h₀ h₁ (base R s) =
       G.quadraticCoverBase (presentationBaseEquiv e h₀ s) := by
   unfold toCover
-  exact mapBase_base ..
+  exact mapAlong_base ..
 
 @[simp]
 private theorem toCover_ι (v : V) :
     toCover e h₀ h₁ (ι R v) =
       G.quadraticCoverGenerator (presentationGeneratorEquiv e h₁ v) := by
   unfold toCover
-  exact mapBase_ι ..
+  exact mapAlong_ι ..
 
 /-- Canonical evaluation, with values in the chosen presentation. -/
 def coverPresentationEquiv : G.quadraticCover ≃ₐ[k] RelativeQuadraticAlgebra R := by

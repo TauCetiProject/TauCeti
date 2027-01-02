@@ -41,10 +41,23 @@ def bimoduleRightDualCongr : BimoduleRightDual S V ≃ₗ[k] BimoduleRightDual B
   let a : V ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.op b.toRingEquiv)] W :=
     { __ := e.toEquiv, map_smul' := fun s v ↦ hr s.unop v, map_add' := e.map_add }
   let c : S ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.op b.toRingEquiv)] B :=
-    { __ := b.toEquiv, map_smul' := fun s x ↦ b.map_mul x s.unop, map_add' := b.map_add }
+    { __ := b.toEquiv
+      map_add' := b.map_add
+      map_smul' := fun s x ↦ by
+        rw [MulOpposite.smul_eq_mul_unop, MulOpposite.smul_eq_mul_unop]
+        -- The opposite ring map sends s to the opposite of b applied to s.unop.
+        exact b.map_mul x s.unop }
+  have hc (r : k) (x : S) : c (r • x) = r • c x :=
+    -- The semilinear map c has the same underlying function as b.
+    b.toLinearEquiv.map_smul r x
   exact
     { __ := a.arrowCongrAddEquiv c
-      map_smul' := fun r f ↦ LinearMap.ext fun w ↦ b.toLinearEquiv.map_smul r (f (e.symm w)) }
+      map_smul' := fun r f ↦ by
+        ext w
+        -- Expose the additive equivalence behind the structure's toFun field.
+        change a.arrowCongrAddEquiv c (r • f) w = r • a.arrowCongrAddEquiv c f w
+        simp only [LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap, LinearMap.smul_apply, hc] }
 
 /-- Evaluate the transported functional by pulling back its argument and mapping its value. -/
 @[simp]
