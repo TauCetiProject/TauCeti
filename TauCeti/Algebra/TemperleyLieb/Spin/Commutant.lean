@@ -15,6 +15,7 @@ import TauCeti.Algebra.TemperleyLieb.Spin.Symmetrizer
 import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
 import TauCeti.Data.List.FinSumFinRev
 import TauCeti.Data.List.OfFn
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.Logic.Equiv.Fin.Basic
 
@@ -161,7 +162,7 @@ private theorem eq_zero_of_commute {E : Matrix (Fin n → Bool) (Fin n → Bool)
     rw [kroneckerPower_mulVec_toVector, mul_cupMatrix_eq hg h]
   have hv : toVector (E * cupMatrix R n) = 0 := by
     refine eq_zero_of_mulVec_eq_of_forall_dyckWord α (fun j h1 hj he ↦ ?_)
-      (hinv det_unipotent hu) (hinv (by simp) ht) hE
+      (hinv det_unipotent hu) (hinv det_diagonal_bool_units ht) hE
     obtain ⟨i, rfl⟩ : ∃ i, j = 2 * i := ⟨j / 2, by have := Nat.even_iff.1 he; omega⟩
     exact hα i (by omega) (by omega)
   rw [← mul_one E, ← cupMatrix_mul_transpose, ← mul_assoc, eq_zero_of_toVector_eq_zero hv,
@@ -219,10 +220,9 @@ theorem range_spinRep_one_eq_centralizer {K : Type*} [Field K] [Infinite K] {δ 
     obtain ⟨a, ha, h⟩ := h
     refine mem_range_spinRep_one_of_commute hδ (Units.mk0 a ha)
       (fun j h1 hj ↦ mem_nonZeroDivisors_of_ne_zero fun h0 ↦ h ?_)
-      (hM' det_unipotent) (hM' ?_)
-    · obtain ⟨c, hc⟩ := Nat.mul_dvd_mul_left 2 (Nat.dvd_factorial h1 hj)
-      rw [hc, pow_mul, ← Units.val_mk0 ha, sub_eq_zero.1 h0, one_pow]
-    · exact Matrix.det_diagonal.trans (by simp [ha])
+      (hM' det_unipotent) (hM' det_diagonal_bool_units)
+    obtain ⟨c, hc⟩ := Nat.mul_dvd_mul_left 2 (Nat.dvd_factorial h1 hj)
+    rw [hc, pow_mul, ← Units.val_mk0 ha, sub_eq_zero.1 h0, one_pow]
 
 /-- **The endomorphism algebra of a tensor power.** Over an infinite field `K`, the Temperley–Lieb
 algebra on `n` strands at the loop value `-2` is isomorphic to the algebra of the endomorphisms of

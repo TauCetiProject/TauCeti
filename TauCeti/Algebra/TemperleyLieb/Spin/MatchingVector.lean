@@ -70,6 +70,16 @@ theorem matchingVector_apply (q : Rˣ) (D : PerfectMatching α) (s : α → Bool
     matchingVector q D s = ∏ i with i < D.val i, spinCup q (s i) (s (D.val i)) := by
   rw [matchingVector_def, PerfectMatching.weight_def, prod_filter]
 
+/-- A ring homomorphism takes the vector of a perfect matching for the unit `q` to the vector of the
+same matching for the image of `q`. -/
+@[simp]
+theorem _root_.RingHom.map_matchingVector {S : Type*} [CommRing S] (f : R →+* S) (q : Rˣ)
+    (D : PerfectMatching α) (s : α → Bool) :
+    f (matchingVector q D s) = matchingVector (Units.map (f : R →* S) q) D s := by
+  have hcup (a b : Bool) : f (spinCup q a b) = spinCup (Units.map (f : R →* S) q) a b := by
+    cases a <;> cases b <;> simp
+  simp only [matchingVector_apply, map_prod, hcup]
+
 /-- The value of the vector of a perfect matching at its opening word is a unit. -/
 theorem isUnit_matchingVector_openingWord (q : Rˣ) (D : PerfectMatching α) :
     IsUnit (matchingVector q D D.openingWord) := by
