@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.Module.LinearMap.Descend
 
 /-!
 # Derivations on quotient algebras
@@ -25,26 +26,24 @@ variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
   [Module (A ⧸ I) M] [IsScalarTower A (A ⧸ I) M]
 
 /-- Descend a derivation killing `I` to the quotient algebra `A ⧸ I`. -/
-def liftQuotient (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0) : Derivation R (A ⧸ I) M :=
-  -- by definition, `A ⧸ I` is the quotient of the additive group of `A` by `I.toAddSubgroup`
-  let φ : A ⧸ I →+ M := QuotientAddGroup.lift I.toAddSubgroup (D : A →+ M) hD
-  have hφ (a : A) : φ (Ideal.Quotient.mk I a) = D a := QuotientAddGroup.lift_mk ..
-  { toFun := φ
-    map_add' := map_add φ
-    map_smul' r := Ideal.Quotient.mk_surjective.forall.2 fun a ↦ by
-      rw [← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul (Ideal.Quotient.mkₐ R I),
-        Ideal.Quotient.mkₐ_eq_mk, hφ, hφ, map_smul, RingHom.id_apply]
+noncomputable def liftQuotient (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0) :
+    Derivation R (A ⧸ I) M :=
+  let φ : A ⧸ I →ₗ[R] M := (Ideal.Quotient.mkₐ R I).toLinearMap.descend
+    (Ideal.Quotient.mkₐ_surjective R I) D.toLinearMap fun x y h ↦ by
+      rw [coeFn_coe, ← sub_eq_zero, ← map_sub]
+      exact hD _ (Ideal.Quotient.eq.1 (by simpa using h))
+  have hφ (a : A) : φ (Ideal.Quotient.mk I a) = D a := LinearMap.descend_apply ..
+  { toLinearMap := φ
     map_one_eq_zero' := by simpa using hφ 1
     leibniz' := Ideal.Quotient.mk_surjective.forall₂.2 fun a b ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, ← map_mul, hφ, leibniz]
+      simp only [← map_mul, hφ, leibniz]
       simp only [← Ideal.Quotient.algebraMap_eq, algebraMap_smul] }
 
 /-- Descent preserves the value on every representative. -/
 @[simp]
 theorem liftQuotient_mk (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0) (a : A) :
     D.liftQuotient I hD (Ideal.Quotient.mk I a) = D a :=
-  -- by definition, this is the value of the lift to the quotient of the additive group
-  QuotientAddGroup.lift_mk (φ := (D : A →+ M)) I.toAddSubgroup hD a
+  LinearMap.descend_apply ..
 
 /-- A descended derivation is uniquely determined by its values on representatives. -/
 theorem liftQuotient_unique (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0)
@@ -52,6 +51,6 @@ theorem liftQuotient_unique (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0)
     E = D.liftQuotient I hD := by
   ext x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact hE a
+  rw [hE, liftQuotient_mk]
 
 end Derivation
