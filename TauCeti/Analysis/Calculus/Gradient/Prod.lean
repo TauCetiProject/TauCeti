@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Operator.Bilinear
@@ -16,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
@@ -49,6 +51,9 @@ read off the second derivative of `f`.
 * `TauCeti.hasFDerivAt_norm_gradient_slice_right`: where the slice gradient `g` at `p` is
   nonzero, the derivative of `q ↦ ‖∇ (fun y ↦ f (q.1, y)) q.2‖` at `p` is
   `X ↦ ‖g‖⁻¹ f'' X (0, g)`.
+* `ContDiffAt.hasDerivAt_gradient_slice_right`: for a jointly `C²` real function on `ℝ × E`, the
+  parameter derivative of the spatial gradient is the spatial gradient of the parameter
+  derivative.
 -/
 
 public section
@@ -181,5 +186,22 @@ theorem hasFDerivAt_norm_gradient_slice_right {D E : Type*} [NormedAddCommGroup 
       f'' X (0, g) := by
     rw [real_inner_comm, inner_toDual_symm_comp_inr]
   simp [hX, mul_assoc]
+
+/-- For a jointly `C²` real function on `ℝ × E`, the parameter derivative of the spatial
+gradient is the spatial gradient of the parameter derivative. -/
+theorem _root_.ContDiffAt.hasDerivAt_gradient_slice_right {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {f : ℝ × E → ℝ} {t : ℝ} {x : E}
+    (hf : ContDiffAt ℝ 2 f (t, x)) :
+    HasDerivAt (fun s ↦ ∇ (fun y ↦ f (s, y)) x)
+      (∇ (fun y ↦ deriv (fun s ↦ f (s, y)) t) x) t := by
+  have hvel : ∀ᶠ z in 𝓝 x, HasDerivAt (fun s ↦ f (s, z)) (deriv (fun s ↦ f (s, z)) t) t :=
+    ((continuousAt_const.prodMk continuousAt_id).eventually (hf.eventually (by simp))).mono
+      fun z hz ↦
+        (hasDerivAt_parameterCurve (hz.differentiableAt two_ne_zero)).differentiableAt.hasDerivAt
+  have hG := ContDiffAt.hasDerivAt_fderiv_slice_of_eventually_hasDerivAt (G := f)
+    (W := fun y ↦ deriv (fun s ↦ f (s, y)) t)
+    (by rw [minSmoothness_of_isRCLikeNormedField]; exact hf) hvel
+  simp only [gradient]
+  exact (toDual ℝ E).symm.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t hG
 
 end TauCeti
