@@ -14,6 +14,7 @@ import TauCeti.RepresentationTheory.BaseChange.OfGL
 import TauCeti.RepresentationTheory.Induction.Basic
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 import TauCeti.RepresentationTheory.Induction.Imprimitivity
+import TauCeti.RepresentationTheory.Intertwining.Center
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Idempotents.Corner.BaseChange
@@ -76,7 +77,6 @@ private theorem isDefinedOver_of_comp_eq_id_baseChange {W₀ : Type*} [Monoid G]
     (h : ∀ x, p (i x) = x) : ρ.IsDefinedOver k := by
   have : Module.Finite k[G] τ.asModule := .of_restrictScalars_finite k _ _
   have hip : IsIdempotentElem (i.comp p) := IntertwiningMap.ext <| LinearMap.ext fun x ↦ by simp [h]
-  let : Ring (IntertwiningMap τ τ) := Algebra.semiringToRing k
   let Φ := intertwiningMapBaseChangeAlgEquivOfFree (L := L) τ
   obtain ⟨e, v, he, hv⟩ := (hip.map Φ.symm).exists_units_mul_one_tmul_mul_eq
   -- The idempotent `i ∘ p` is `u' ∘ (L ⊗ e) ∘ u` for an automorphism `u` with inverse `u'`.
