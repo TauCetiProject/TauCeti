@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.QuotientAddGroup
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Action
 public import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 public import TauCeti.FieldTheory.FunctionField.Place.SemilinearAction
@@ -123,9 +124,8 @@ theorem degreeClass_semilinear_smul (c : (Place.orderSystem hF).ClassGroup) :
 `Cl⁰(F)`, by restriction of the action on `Cl(F)`. -/
 noncomputable instance instDistribMulActionSemilinearDegreeZero :
     DistribMulAction G (degreeClass hF).ker :=
-  letI : SMul G (degreeClass hF).ker := ⟨fun g c ↦ ⟨g • c.val, by
-    rw [AddMonoidHom.mem_ker, degreeClass_semilinear_smul, AddMonoidHom.mem_ker.mp c.property]⟩⟩
-  Subtype.val_injective.distribMulAction (degreeClass hF).ker.subtype fun _ _ ↦ rfl
+  (degreeClass hF).ker.restrictDistribMulAction fun g c hc ↦ by
+    rw [AddMonoidHom.mem_ker, degreeClass_semilinear_smul, AddMonoidHom.mem_ker.mp hc]
 
 /-- The action on `Cl⁰(F)` is the restriction of the action on `Cl(F)`. -/
 @[simp]
