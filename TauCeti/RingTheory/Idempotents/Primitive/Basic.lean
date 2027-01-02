@@ -417,8 +417,8 @@ theorem isPrimitiveIdempotent_iff_isLocalRing_end (he : IsIdempotentElem e)
 /-! ### The unit -/
 
 /-- `1` is primitive exactly when the ring has no idempotents besides `0` and `1`: the corner ring
-of `1` is the whole ring. -/
-theorem isPrimitiveIdempotent_one_iff [Nontrivial A] :
+of `1` is the whole ring. The multiplication need not be associative. -/
+theorem isPrimitiveIdempotent_one_iff {A : Type u} [NonAssocRing A] [Nontrivial A] :
     IsPrimitiveIdempotent (1 : A) ↔ ∀ f : A, IsIdempotentElem f → f = 0 ∨ f = 1 :=
   ⟨fun h f hf ↦ h.eq_zero_or_eq hf (one_mul f) (mul_one f),
     fun h ↦ isPrimitiveIdempotent_of_eq_zero_or_eq .one one_ne_zero fun f hf _ _ ↦ h f hf⟩
