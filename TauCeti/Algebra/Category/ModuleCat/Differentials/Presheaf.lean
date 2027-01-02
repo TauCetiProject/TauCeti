@@ -55,8 +55,8 @@ noncomputable def toPresheafHom :
     ext a
     exact d.d_map i a
 
+-- Not `simp`: `simp` rewrites the underlying presheaf on the left-hand side first.
 /-- On sections the additive map acts by the given derivation. -/
-@[simp]
 lemma toPresheafHom_app (U : Dᵒᵖ) (a : R.obj U) :
     d.toPresheafHom.app U a = d.d a :=
   (rfl)
