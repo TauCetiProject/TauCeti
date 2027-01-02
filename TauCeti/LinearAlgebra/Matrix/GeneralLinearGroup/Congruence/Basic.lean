@@ -44,6 +44,8 @@ written here as `Units.map` of `RingHom.mapMatrix`. Over a commutative ring the 
   `f` is `GLₙ(R, ker f)`.
 * `RingHom.map_congruenceSubgroupGL_le`: a morphism of pairs `(R, I) → (S, J)` carries `GLₙ(R, I)`
   into `GLₙ(S, J)`.
+* `RingHom.range_map_le_normalizer_map_ker_map_quotientMk`: for a homomorphism `A → B` of
+  commutative rings, the image of `GLₙ(A)` in `GLₙ(B)` normalizes that of a congruence subgroup.
 * `TauCeti.fromBlocksGL_mem_congruenceSubgroupGL_iff`,
   `Equiv.reindexGL_mem_congruenceSubgroupGL_iff`: behaviour under block sums and relabelling.
 -/
@@ -166,6 +168,17 @@ theorem map_congruenceSubgroupGL_le [Ring S] {I : TwoSidedIdeal R} {J : TwoSided
   refine Subgroup.map_le_iff_le_comap.2 fun u hu ↦ mem_congruenceSubgroupGL_iff.2 fun i j ↦ ?_
   simpa [Matrix.one_apply, apply_ite f] using
     (mem_comap f).1 (h (mem_congruenceSubgroupGL_iff.1 hu i j))
+
+/-- For a homomorphism `f : A → B` of commutative rings and an ideal `I` of `A`, the image of
+`GLₙ(A)` in `GLₙ(B)` normalizes the image of the congruence subgroup `ker (GLₙ(A) → GLₙ(A ⧸ I))`. -/
+theorem range_map_le_normalizer_map_ker_map_quotientMk {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) (I : Ideal A) :
+    (GeneralLinearGroup.map (n := n) f).range ≤ Subgroup.normalizer
+      ((GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker.map
+        (GeneralLinearGroup.map f) : Set (GL n B)) := by
+  rw [MonoidHom.range_eq_map, ← Subgroup.normalizer_eq_top
+    (H := (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker)]
+  exact Subgroup.le_normalizer_map _
 
 end RingHom
 

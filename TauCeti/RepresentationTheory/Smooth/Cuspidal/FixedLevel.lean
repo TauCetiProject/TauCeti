@@ -11,7 +11,8 @@ public import TauCeti.RepresentationTheory.Smooth.Cuspidal.StandardParabolic
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.FieldTheory.IsAlgClosed.Units
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid.Exponent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.FundamentalCocharacter
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.RepresentationTheory.Basic
@@ -26,11 +27,13 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 
 Let `F` be a nonarchimedean local field, `U` an open subgroup of `GL_{n+1}(F)` and `k` an
 algebraically closed field in which the order of the residue field of `F` is invertible. This file
-proves two finiteness theorems for the irreducible admissible quasi-cuspidal representations of
-`GL_{n+1}(F)` over `k`.
+proves a uniform support theorem and two finiteness theorems for the irreducible admissible
+quasi-cuspidal representations of `GL_{n+1}(F)` over `k`.
 
 * Their matrix coefficients for `U`-invariant vectors and linear forms all vanish outside one set
   `C Z`, with `C` compact and `Z` the centre.
+* Up to isomorphism, only finitely many of them have a nonzero `U`-invariant vector and a given
+  scalar through which the scalar matrix of a fixed uniformizer acts.
 * Up to isomorphism and twists by the unramified characters `χ ∘ det`, only finitely many of them
   have a nonzero `U`-invariant vector.
 
@@ -79,8 +82,9 @@ variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarch
 
 variable {k : Type*} [Field k] [IsAlgClosed k]
 
-/-- Uniform support of the operators `U_g` at the level of a congruence subgroup, modulo the powers
-of the scalar matrix of a uniformizer. -/
+/-- Uniform support of the operators `U_g` at the level of a principal congruence subgroup of
+pro-order invertible in the algebraically closed field `k`, modulo the powers of the scalar matrix
+of a uniformizer, for the irreducible admissible quasi-cuspidal representations over `k`. -/
 private theorem exists_isCompact_forall_invariantsUOperator_congruence_eq_zero {r : ℕ} (hr : r ≠ 0)
     [CompactSpace ((GeneralLinearGroup.map (n := Fin (n + 1))
       (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))]
@@ -96,7 +100,8 @@ private theorem exists_isCompact_forall_invariantsUOperator_congruence_eq_zero {
   obtain ⟨π, hπ, hπϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
   have hKo := isOpen_map_ker_map_quotientMk (I := Fin (n + 1)) (F := F) r
   have hKc := isCompact_map_ker_map_quotientMk (I := Fin (n + 1)) (F := F) r
-  have hn := range_map_le_normalizer_map_ker_map_quotientMk (I := Fin (n + 1)) (L := F) (𝓂[F] ^ r)
+  have hn := (algebraMap 𝒪[F] F).range_map_le_normalizer_map_ker_map_quotientMk
+    (n := Fin (n + 1)) (𝓂[F] ^ r)
   have hle := ϖ.closure_range_fundamentalCocharacter_le (b := (id : Fin (n + 1) → Fin (n + 1)))
   have := ϖ.isMulCommutative_closure_range_fundamentalCocharacter
     (b := (id : Fin (n + 1) → Fin (n + 1)))
@@ -139,10 +144,11 @@ private theorem exists_isCompact_forall_invariantsUOperator_congruence_eq_zero {
       ⟨z, hZ hz⟩ v).trans (Units.smul_def _ _)⟩) fun j ↦
     le_top.trans_eq ((isQuasiCuspidal_comp_pointsMulEquiv_iff.1 hρ).2 _ j.succ_ne_zero).symm
 
-/-- **Uniform support of the matrix coefficients of cuspidal representations.** Let `U` be an open
-subgroup of `GL_{n+1}(F)`. There is one compact set `C` such that, for every irreducible admissible
-quasi-cuspidal representation of `GL_{n+1}(F)`, the matrix coefficients of the `U`-invariant linear
-forms and vectors vanish outside `C Z`, where `Z` is the centre. -/
+/-- **Uniform support of the matrix coefficients of cuspidal representations.** Let `k` be an
+algebraically closed field in which the order of the residue field of `F` is invertible, and let `U`
+be an open subgroup of `GL_{n+1}(F)`. There is one compact set `C` such that, for every irreducible
+admissible quasi-cuspidal representation of `GL_{n+1}(F)` over `k`, the matrix coefficients of the
+`U`-invariant linear forms and vectors vanish outside `C Z`, where `Z` is the centre. -/
 theorem exists_isCompact_forall_matrixCoefficient_eq_zero_of_isQuasiCuspidal
     (hq : (Nat.card 𝓀[F] : k) ≠ 0) {U : Subgroup (GL (Fin (n + 1)) F)}
     (hU : IsOpen (U : Set (GL (Fin (n + 1)) F))) :
@@ -172,10 +178,12 @@ variable {ι : Type*} {V : ι → Type w} [∀ i, AddCommGroup (V i)] [∀ i, Mo
   {ρ : ∀ i, Representation k (GL (Fin (n + 1)) F) (V i)} [∀ i, (ρ i).IsIrreducible]
   [∀ i, IsAdmissible (ρ i)]
 
-/-- **Finitely many cuspidal representations at a fixed level and central character.** Let `U` be an
-open subgroup of `GL_{n+1}(F)` and `ϖ` a uniformizer of `F`. Pairwise non-isomorphic irreducible
-admissible quasi-cuspidal representations of `GL_{n+1}(F)` with a nonzero `U`-invariant vector, on
-which the scalar matrix `ϖ` acts through one and the same scalar, are finite in number. -/
+/-- **Finitely many cuspidal representations at a fixed level and central character.** Let `k` be an
+algebraically closed field in which the order of the residue field of `F` is invertible, `U` an open
+subgroup of `GL_{n+1}(F)` and `ϖ` a uniformizer of `F`. Pairwise non-isomorphic irreducible
+admissible quasi-cuspidal representations of `GL_{n+1}(F)` over `k` with a nonzero `U`-invariant
+vector, on which the scalar matrix `ϖ` acts through one and the same scalar, are finite in
+number. -/
 theorem finite_of_forall_isQuasiCuspidal_of_forall_apply_scalar_eq_smul
     (hq : (Nat.card 𝓀[F] : k) ≠ 0) {U : Subgroup (GL (Fin (n + 1)) F)}
     (hU : IsOpen (U : Set (GL (Fin (n + 1)) F)))
@@ -199,10 +207,11 @@ theorem finite_of_forall_isQuasiCuspidal_of_forall_apply_scalar_eq_smul
   exact ⟨(a ^ m : kˣ), fun i v _ ↦ zpow_apply_of_mem_eigenspace (ρ i)
     (Module.End.mem_eigenspace_iff.2 ((ha i v).trans (Units.smul_def _ _))) m⟩
 
-/-- **Finitely many cuspidal components at a fixed level.** Let `U` be an open subgroup of
-`GL_{n+1}(F)`. Irreducible admissible quasi-cuspidal representations of `GL_{n+1}(F)` with a nonzero
-`U`-invariant vector, no two of which are isomorphic up to a twist by `χ ∘ det` for an unramified
-character `χ` of `Fˣ`, are finite in number. -/
+/-- **Finitely many cuspidal components at a fixed level.** Let `k` be an algebraically closed field
+in which the order of the residue field of `F` is invertible, and let `U` be an open subgroup of
+`GL_{n+1}(F)`. Irreducible admissible quasi-cuspidal representations of `GL_{n+1}(F)` over `k` with
+a nonzero `U`-invariant vector, no two of which are isomorphic up to a twist by `χ ∘ det` for an
+unramified character `χ : Fˣ → kˣ`, are finite in number. -/
 theorem finite_of_forall_isQuasiCuspidal_of_forall_isEmpty_equiv_charTwist
     (hq : (Nat.card 𝓀[F] : k) ≠ 0) {U : Subgroup (GL (Fin (n + 1)) F)}
     (hU : IsOpen (U : Set (GL (Fin (n + 1)) F)))

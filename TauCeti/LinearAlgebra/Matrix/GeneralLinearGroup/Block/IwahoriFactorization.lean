@@ -103,9 +103,9 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
 
 /-- **Splitting a principal congruence subgroup along two positive cocharacters.** Let `J` lie in
-the Jacobson radical of `O` and let `x` and `y` be values of positive cocharacters. Every element of
-the principal congruence subgroup `K_J` is a product `u * v` with `x u x⁻¹ ∈ K_J` and
-`y⁻¹ v y ∈ K_J`. -/
+the Jacobson radical of `O`, let `ϖ` be the image in `L` of an element of `O`, and let `x = ν_a(ϖ)`
+and `y = ν_{a'}(ϖ)` be values at `ϖ` of positive cocharacters. Every element of the principal
+congruence subgroup `K_J` is a product `u * v` with `x u x⁻¹ ∈ K_J` and `y⁻¹ v y ∈ K_J`. -/
 theorem exists_eq_mul_of_mem_positiveCocharacterSubmonoid (hJ : J ≤ Ring.jacobson O) {π : O}
     {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) {x y c : GL I L}
     (hx : x ∈ positiveCocharacterSubmonoid b ϖ) (hy : y ∈ positiveCocharacterSubmonoid b ϖ)

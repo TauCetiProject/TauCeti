@@ -31,7 +31,6 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 
 ## Main results
 
-* `TauCeti.range_map_le_normalizer_map_ker_map_quotientMk`: the integral matrices normalize them.
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.HasCofinalUnitProOrder.exists_map_ker_map_quotientMk_subset`: a neighbourhood of `1`
   contains such a subgroup of invertible pro-order, if the pro-orders of small compact open
@@ -57,17 +56,6 @@ public section
 open Filter Matrix OrderDual Topology ValuativeRel
 
 namespace TauCeti
-
-/-- The image of `GL_m(O)` in `GL_m(L)` normalizes the images of the principal congruence
-subgroups. -/
-theorem range_map_le_normalizer_map_ker_map_quotientMk {I O L : Type*} [Fintype I] [DecidableEq I]
-    [CommRing O] [CommRing L] [Algebra O L] (J : Ideal O) :
-    (GeneralLinearGroup.map (n := I) (algebraMap O L)).range ≤ Subgroup.normalizer
-      ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-        (GeneralLinearGroup.map (algebraMap O L)) : Set (GL I L)) := by
-  rw [MonoidHom.range_eq_map, ← Subgroup.normalizer_eq_top
-    (H := (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker)]
-  exact Subgroup.le_normalizer_map _
 
 variable {I β F : Type*} [Fintype I] [DecidableEq I] [LinearOrder β] [Field F] [ValuativeRel F]
   [TopologicalSpace F]
