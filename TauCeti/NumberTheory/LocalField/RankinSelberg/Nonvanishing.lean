@@ -43,8 +43,8 @@ constant and equal to `1`:
 So at every `s₀` some choice of the data gives a nonzero integral. When the integrals span a
 fractional ideal of `ℂ[q ^ s, q ^ (-s)]`, which is how the local factor `L(s, ρ × ρ')` is defined,
 the ideal contains `1`, so it has a generator `P(q ^ (-s))⁻¹` for a polynomial `P` with `P(0) = 1`.
-No irreducibility or admissibility is assumed here, and the integrals converge absolutely for every
-`s`, since the integrands have compact support modulo `N`.
+No irreducibility or admissibility is assumed. For the vectors found here the integrals converge
+absolutely for every `s`, since their integrands have compact support modulo `N`.
 
 ## The argument
 

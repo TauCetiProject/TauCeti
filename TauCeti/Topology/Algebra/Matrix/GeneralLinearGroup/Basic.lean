@@ -392,7 +392,7 @@ theorem Matrix.GeneralLinearGroup.continuous_entriesAndInv {n A : Type*} [Fintyp
 is continuous on them), which holds for a commutative topological ring `S` with open units, then the
 map sending an invertible matrix to its `i`-th row is open. -/
 theorem Matrix.GeneralLinearGroup.isOpenMap_row {m S : Type*} [Fintype m] [DecidableEq m]
-    [Ring S] [TopologicalSpace S] [IsOpenUnits (Matrix m m S)] (i : m) :
+    [Semiring S] [TopologicalSpace S] [IsOpenUnits (Matrix m m S)] (i : m) :
     IsOpenMap fun g : GL m S ↦ g.val.row i :=
   (isOpenMap_eval i).comp (IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix m m S)).isOpenMap
 
