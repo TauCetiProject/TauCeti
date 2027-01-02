@@ -24,7 +24,8 @@ this form it also makes sense when `F` is not complete, and it holds for every `
   is positive if and only if its quadratic forms are.
 * `TauCeti.AdjointableMap.IsCompletelyPositive`: complete positivity of `φ : B → L_A(F)` by
   quadratic forms, with instances for `⋆`-homomorphisms and, for complete `F`, for the completely
-  positive maps of Mathlib.
+  positive maps of Mathlib. `TauCeti.AdjointableMap.isCompletelyPositive_iff` compares the two for
+  complete `F`.
 * `NonUnitalStarAlgHom.sum_inner_map_nonneg`: the quadratic forms for a `⋆`-homomorphism.
 
 ## References
@@ -42,11 +43,12 @@ variable {A B F : Type*}
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
 /-- For a `⋆`-homomorphism `φ` into the adjointable operators, the quadratic form of the image of a
-positive matrix `R⋆R` is positive: it is `∑ₖ ⟨zₖ, zₖ⟩` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. -/
+positive matrix is positive. -/
 theorem NonUnitalStarAlgHom.sum_inner_map_nonneg (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
     {n : Type*} [Fintype n] {M : CStarMatrix n n B}
     (hM : 0 ≤ M) (y : n → F) : 0 ≤ ∑ i, ∑ j, inner A (y i) (φ (M i j) (y j)) := by
   obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
+  -- The form is `∑ₖ ⟨zₖ, zₖ⟩` with `zₖ = ∑ⱼ φ (R k j) yⱼ`.
   have h : ∑ i, ∑ j, inner A (y i) (φ ((star R * R) i j) (y j)) =
       ∑ k, inner A (∑ i, φ (R k i) (y i)) (∑ j, φ (R k j) (y j)) := by
     simp_rw [CStarMatrix.mul_apply, CStarMatrix.star_apply, map_sum, sum_apply,
@@ -75,9 +77,8 @@ variable {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)]
 
 /-- A map `φ : B → L_A(F)` is *completely positive* when, for every positive matrix `(bᵢⱼ)` over `B`
 and all `yᵢ : F`, the sum `∑ᵢ ∑ⱼ ⟨yᵢ, φ bᵢⱼ yⱼ⟩_A` is positive. For complete `F` this says that `φ`
-maps positive matrices to positive matrices
-(`CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg`). In this form it makes sense for
-every `F`, and it holds for every `⋆`-homomorphism. -/
+maps positive matrices to positive matrices (`isCompletelyPositive_iff`). In this form it makes
+sense for every `F`, and it holds for every `⋆`-homomorphism. -/
 class IsCompletelyPositive (φ : Φ) : Prop where
   /-- The quadratic forms of the image of a positive matrix are positive. -/
   sum_inner_nonneg (φ) {n : ℕ} {M : CStarMatrix (Fin n) (Fin n) B} (hM : 0 ≤ M) (y : Fin n → F) :
@@ -86,11 +87,17 @@ class IsCompletelyPositive (φ : Φ) : Prop where
 instance (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) : IsCompletelyPositive φ where
   sum_inner_nonneg hM y := φ.sum_inner_map_nonneg hM y
 
-/-- For complete `F`, a completely positive map into the C⋆-algebra `L_A(F)` is completely positive
-in the sense of quadratic forms. -/
+/-- For complete `F`, a map into the C⋆-algebra `L_A(F)` is completely positive in the sense of
+quadratic forms if and only if it maps positive matrices to positive matrices. -/
+theorem isCompletelyPositive_iff [CompleteSpace F] {φ : Φ} :
+    IsCompletelyPositive φ ↔
+      ∀ (n : ℕ) (M : CStarMatrix (Fin n) (Fin n) B), 0 ≤ M → 0 ≤ M.map φ :=
+  ⟨fun _ _ _ hM ↦ CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg.mpr
+    (IsCompletelyPositive.sum_inner_nonneg φ hM), fun h ↦
+    ⟨fun hM ↦ CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg.mp (h _ _ hM)⟩⟩
+
 instance [CompleteSpace F] [CompletelyPositiveMapClass Φ B (AdjointableMap A F F)] (φ : Φ) :
-    IsCompletelyPositive φ where
-  sum_inner_nonneg hM := CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg.mp
-    (CompletelyPositiveMapClass.map_cstarMatrix_nonneg' φ _ _ hM)
+    IsCompletelyPositive φ :=
+  isCompletelyPositive_iff.mpr (CompletelyPositiveMapClass.map_cstarMatrix_nonneg' φ)
 
 end TauCeti.AdjointableMap

@@ -16,7 +16,9 @@ Let `E` and `E'` be right Hilbert `B`-modules and `(F, φ)` a Hilbert `A`-module
 `T ⊗ 1 : E ⊗_B F → E' ⊗_B F`, `x ⊗ y ↦ T x ⊗ y`, with adjoint `T* ⊗ 1` and `‖T ⊗ 1‖ ≤ ‖T‖`
 (Raeburn–Williams, Chapter 2). The bound comes from the inequality
 `⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` on the algebraic tensor product, proved by writing
-`‖T‖² - T* T = R* R` in the C⋆-algebra of adjointable maps of `E`. For `E = E'` this gives a
+`‖T‖² - T* T = R* R` in the C⋆-algebra of adjointable maps of `E`. On the algebraic tensor product
+the adjoint identity holds for every linear map `φ : B → L_A(F)`, and the inequality for every
+completely positive one (`TauCeti.AdjointableMap.IsCompletelyPositive`). For `E = E'` this gives a
 unital `⋆`-homomorphism `L_B(E) → L_A(E ⊗_B F)`, which makes `E ⊗_B F` an `A'`–`A`
 correspondence whenever `E` is an `A'`–`B` correspondence.
 
@@ -28,7 +30,8 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
 ## Main declarations
 
 * `TauCeti.InteriorTensor.rTensor`, `innerForm_rTensor_left`, `innerForm_rTensor_rTensor_le`:
-  `T ⊗ 1` on the algebraic tensor product, its adjoint identity and the `‖T‖²` bound.
+  `T ⊗ 1` on the algebraic tensor product, its adjoint identity for linear `φ : B → L_A(F)` and the
+  `‖T‖²` bound for completely positive `φ`.
 * `TauCeti.InteriorTensorProduct.mapOfAdjointPair`, `adjoint_mapOfAdjointPair`,
   `norm_mapOfAdjointPair_le`: a bounded adjoint pair of linear maps of algebraic tensor products
   extended to an adjointable map of interior tensor products.

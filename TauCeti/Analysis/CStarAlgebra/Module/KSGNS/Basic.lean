@@ -37,6 +37,7 @@ positivity and the bound for left multiplication are the general statements for 
 * `CompletelyPositiveMap.toKSGNS`: the bounded bilinear map `(a, x) ↦ a ⊗ x` into it, with
   `inner_toKSGNS`, `smul_toKSGNS`, `norm_toKSGNS_le` and `dense_span_range_toKSGNS`.
 * `CompletelyPositiveMap.toKSGNSLinearMap`: the map `A ⊗[ℂ] E →ₗ[ℂ] φ.KSGNS`, with dense range.
+  Its kernel consists of the null vectors of the form (`toKSGNSLinearMap_eq_zero_iff`).
 * `CompletelyPositiveMap.KSGNS.ext`, `CompletelyPositiveMap.KSGNS.adjointableMap_ext`,
   `CompletelyPositiveMap.KSGNS.induction_on`: extensionality and induction.
 * `CompletelyPositiveMap.KSGNS.unitaryOfInner`: a linear map from `A ⊗[ℂ] E` with dense range in a
@@ -167,6 +168,17 @@ theorem norm_toKSGNSLinearMap_sq (t : A ⊗[ℂ] E) :
     ‖φ.toKSGNSLinearMap t‖ ^ 2 = ‖innerForm φ t t‖ := by
   rw [CStarModule.norm_sq_eq C, inner_toKSGNSLinearMap]
 
+/-- A tensor is zero in the KSGNS module exactly when it is a null vector of the form. -/
+theorem toKSGNSLinearMap_eq_zero_iff {t : A ⊗[ℂ] E} :
+    φ.toKSGNSLinearMap t = 0 ↔ innerForm φ t t = 0 := by
+  rw [← CStarModule.inner_self (A := C), inner_toKSGNSLinearMap]
+
+/-- Two tensors are equal in the KSGNS module exactly when their difference is a null vector of the
+form. -/
+theorem toKSGNSLinearMap_eq_iff {t t' : A ⊗[ℂ] E} :
+    φ.toKSGNSLinearMap t = φ.toKSGNSLinearMap t' ↔ innerForm φ (t - t') (t - t') = 0 := by
+  rw [← sub_eq_zero, ← map_sub, toKSGNSLinearMap_eq_zero_iff]
+
 theorem norm_toKSGNSLinearMap_tmul_le (a : A) (x : E) :
     ‖φ.toKSGNSLinearMap (a ⊗ₜ x)‖ ≤ √‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
@@ -218,6 +230,7 @@ theorem KSGNS.ext {φ : A →CP AdjointableMap C E E} {R G : Type*} [Semiring R]
   ContinuousLinearMap.ext_on φ.dense_span_range_toKSGNS (by rintro _ ⟨⟨a, x⟩, rfl⟩; exact h a x)
 
 /-- Two adjointable maps out of the KSGNS module agree once they agree on the elementary tensors. -/
+@[ext]
 theorem KSGNS.adjointableMap_ext {φ : A →CP AdjointableMap C E E} {G : Type*}
     [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul C G] [CStarModule C G]
     {S T : AdjointableMap C φ.KSGNS G} (h : ∀ a x, S (φ.toKSGNS a x) = T (φ.toKSGNS a x)) :

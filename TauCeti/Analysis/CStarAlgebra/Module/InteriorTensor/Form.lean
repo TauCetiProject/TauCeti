@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.CompletelyPositive
 public import TauCeti.Analysis.CStarAlgebra.Module.Gram
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # The inner product on the algebraic interior tensor product

@@ -100,9 +100,7 @@ private theorem completionAction_coe {A B F : Type*} [NonUnitalCStarAlgebra A]
 
 /-- Let `e` be a net in `B` with `e * b → b` for all `b : B`. A left action `φ` on a Hilbert
 C⋆-module is nondegenerate exactly when `φ e` converges pointwise to the identity. Neither
-boundedness of the net nor completeness of the module is assumed: when the action is nondegenerate,
-every vector of `F` has the form `φ b z` with `z` in the completion of `F`, by Cohen–Hewitt
-factorization. -/
+boundedness of the net nor completeness of the module is assumed. -/
 theorem isNondegenerateAction_iff_tendsto {A B F : Type*} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B] [NormedAddCommGroup F]
     [NormedSpace ℂ F] [SMul A F] [CStarModule A F] {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F}
@@ -115,6 +113,7 @@ theorem isNondegenerateAction_iff_tendsto {A B F : Type*} [NonUnitalCStarAlgebra
     induction z using Completion.induction_on with
     | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
     | ih z => simp [completionAction_coe, mul_apply_eq_comp]
+  -- By Cohen–Hewitt factorization, `y = φ b z` with `z` in the completion of `F`.
   have hy : (y : Completion F) ∈ (completionAction φ).essentialSubmodule := by
     refine (Completion.toComplₗᵢ (𝕜 := ℂ) (E := F)).continuous.apply_mem_of_dense_span
       (isNondegenerateAction_iff_dense.mp hφ) (completionAction φ).isClosed_essentialSubmodule ?_ y

@@ -269,7 +269,7 @@ theorem tendsto_multiplierStrictStarAlgEquiv :
       _ = ‖hφ.ksgnsOp‖ ^ 2 * ‖a‖ := by ring
 
 /-- The operator `V` is an isometry exactly when `φ e` converges pointwise to the identity along the
-approximate unit, that is, when `φ` is nondegenerate. -/
+approximate unit. -/
 theorem adjoint_ksgnsOp_comp_ksgnsOp_eq_id_iff :
     hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp = .id C E ↔
       ∀ x, Tendsto (fun e ↦ φ e x) (CStarAlgebra.approximateUnit A) (𝓝 x) := by
