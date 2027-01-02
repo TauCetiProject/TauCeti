@@ -387,14 +387,15 @@ theorem sum_neg_mul_le_of_re_nonneg_of_norm_sub_le {X : Type*} (Adm : X → Prop
   rw [hsplit]
   exact hsumQ
 
-/-- An upper witness for coordinate `t` forces every recession direction to be nonpositive
-at `t`, even when the system has no feasible point. -/
-theorem UpperWitness.recession_nonpos [DecidableEq ι]
+/-- An upper witness forces its objective to be nonpositive on every recession direction,
+even when the system has no feasible point. For `c = Pi.single t 1`, `single_one_dotProduct`
+reduces the conclusion to `dir t ≤ 0`, ruling out a positive direction at `t`. -/
+theorem UpperWitness.recession_nonpos
     {A : Matrix ρ ι ℚ} {b : ρ → ℚ} {E : Matrix σ ι ℚ} {f : σ → ℚ}
-    {t : ι} {u : ℚ} {lam : ρ → ℚ} {mu : σ → ℚ}
-    (h : UpperWitness A b E f (Pi.single t 1) u lam mu) {dir : ι → ℚ}
-    (hA : A *ᵥ dir ≤ 0) (hE : E *ᵥ dir = 0) : dir t ≤ 0 := by
-  simpa only [h.2.1, single_one_dotProduct, dotProduct_zero, add_zero] using
+    {c : ι → ℚ} {u : ℚ} {lam : ρ → ℚ} {mu : σ → ℚ}
+    (h : UpperWitness A b E f c u lam mu) {dir : ι → ℚ}
+    (hA : A *ᵥ dir ≤ 0) (hE : E *ᵥ dir = 0) : c ⬝ᵥ dir ≤ 0 := by
+  simpa only [h.2.1, dotProduct_zero, add_zero] using
     Matrix.vecMul_add_vecMul_dotProduct_le mu h.1 hA hE
 
 omit [Fintype ρ] [Fintype σ] in
