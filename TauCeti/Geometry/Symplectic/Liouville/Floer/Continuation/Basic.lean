@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Symplectic.Floer.Chart
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 public import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 
 /-!
 # Breaking of continuation cylinders on Liouville completions
@@ -29,8 +29,8 @@ one continuation cylinder, and a chain of Floer cylinders of `H₁`
 (`TauCeti.IsLiouvilleCompletion.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_ends`).
 
 Since the slope does not decrease along the homotopy, the maximum principle
-(`liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv`, in the namespace
-`TauCeti.IsLiouvilleCompletion`) keeps the cylinders in `{r ≤ R}`, which is compact
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_isContinuationCylinder`) keeps the
+cylinders in `{r ≤ R}`, which is compact
 (`TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`). So the breaking
 theorem for continuation cylinders in a compact subset of an exact manifold
 (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact`) applies.
@@ -59,6 +59,35 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {R : ℝ} {G : ℝ × ℝ → M → ℝ} {H₀ H₁ : ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexStructure I M}
   {J₀ J₁ : ℝ → SmoothAlmostComplexStructure I M} {c d : ℝ × ℝ → ℝ} {a b : ℝ} {e : M → F}
+
+/-- **Continuation cylinders do not escape to infinity.** Let `r` be the radial coordinate of a
+completion of the Liouville domain `W`, and let `R ≥ 1`. Let `G` be a smooth homotopy of
+Hamiltonians with `G_z = c(z) r + d(z)` on `{r > R}`, for a differentiable slope `c` nondecreasing
+in `s`, and let `J_z` be a smooth homotopy of almost complex structures of contact type on
+`{r > R}`, with `ω(v, J_z v) ≥ 0` there. Then every continuation cylinder between two loops in
+`{r ≤ R}` has values in `{r ≤ R}`. -/
+theorem liouvilleRadialCoordinate_le_of_isContinuationCylinder
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
+    (hGlin : ∀ z x, R < liouvilleRadialCoordinate Z W x →
+      G z x = c z * liouvilleRadialCoordinate Z W x + d z)
+    (hc : Differentiable ℝ c) (hcs : ∀ t, Monotone fun s ↦ c (s, t))
+    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞)
+      (Floer.almostComplexInChartAt I β fun z ↦ (J z).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I β).target))
+    (htame : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v, 0 ≤ ω.eval₂ x v (J z x v))
+    (hJc : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v,
+      mvfderiv I (liouvilleRadialCoordinate Z W) x (J z x v) = -α.val x ![v])
+    {x₀ x₁ : ℝ → M}
+    (hx₀R : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (x₀ t) ≤ R)
+    (hx₁R : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (x₁ t) ≤ R) {u : ℝ × ℝ → M}
+    (hu : SmoothTwoForm.IsContinuationCylinder ω G (fun z ↦ (J z).almostComplexStructureAt) x₀ x₁ u)
+    (z : ℝ × ℝ) : liouvilleRadialCoordinate Z W (u z) ≤ R :=
+  h.liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv hZ hR hGlin hc hcs hJc htame
+    ((hu.contMDiff h.isNondegenerate hG hJ).of_le (by simp)) hu.apply_add_one
+    hu.isComplexLinearMap hx₀R hx₁R
+    (fun t _ ↦ (hu.tendsto_atBot t).mono_left (prod_mono_right _ nhdsWithin_le_nhds))
+    (fun t _ ↦ (hu.tendsto_atTop t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) z
 
 /-- **Continuation cylinders on a Liouville completion converge to broken trajectories.** Let `M` be
 a completion of the Liouville domain `W` for the form `ω` with primitive `α`, let `Z` be its
@@ -171,18 +200,10 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_ends
             ((-pathIntegral α.val (y j.castSucc) 0 1 - ∫ t in 0..1, H₁ t (y j.castSucc t)) -
               (-pathIntegral α.val (y j.succ) 0 1 - ∫ t in 0..1, H₁ t (y j.succ t))) := by
   have hω := h.isNondegenerate
-  -- The cylinders are smooth by elliptic regularity.
-  have hus (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) := contMDiffOn_univ.1 <|
-    ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ hJ
-      (fun β ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero β)
-      (fun β ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤) (fun z _ x ↦ hG (z, x)) β)
-      (hu k).contMDiffOn fun z _ ↦ hfl k z
   -- By the maximum principle the cylinders lie in the compact set `{r ≤ R}`.
-  have huR (k : ℕ) (z : ℝ × ℝ) : liouvilleRadialCoordinate Z W (u k z) ≤ R :=
-    h.liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv hZ hR hGlin hc hcs hJc
-      (fun z x _ ↦ (hJt z).eval₂_nonneg x) ((hus k).of_le (by simp)) (hper k) (hfl k) hx₀R hx₁R
-      (fun t _ ↦ (hx₀ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds))
-      (fun t _ ↦ (hx₁ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) z
+  have huR (k : ℕ) : ∀ z, liouvilleRadialCoordinate Z W (u k z) ≤ R :=
+    h.liouvilleRadialCoordinate_le_of_isContinuationCylinder hZ hR hG hGlin hc hcs hJ
+      (fun z x _ ↦ (hJt z).eval₂_nonneg x) hJc hx₀R hx₁R ⟨hu k, hper k, hfl k, hx₀ k, hx₁ k⟩
   -- The Hamiltonians of the ends are smooth.
   have hslice (s : ℝ) {K : ℝ → M → ℝ} (hK : ∀ t, G (s, t) = K t) :
       ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry K) := by
