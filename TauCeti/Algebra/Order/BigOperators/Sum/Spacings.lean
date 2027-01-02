@@ -80,7 +80,9 @@ theorem sum_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι] 
       rw [himg, sum_image (by rw [Nat.range_succ_eq_Iic, coe_Iic]; exact hu.injOn)]
     _ = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
       rw [sum_range_succ', hu0, leftStep_bot, hφ, add_zero]
-      exact sum_congr rfl fun i hi ↦ by rw [s.leftStep_eq_of_strictMonoOn hu hus (mem_range.1 hi)]
+      refine sum_congr rfl fun i hi ↦ ?_
+      have hin := mem_range.1 hi
+      rw [s.leftStep_eq_of_monotoneOn hu.monotoneOn hus hin (hu hin.le hin i.lt_succ_self)]
 
 /-- **Sums along a finite set stopped at `t`.** Let `u 0 < u 1 < ⋯ < u n` be the points of `⊥`, of
 `s` strictly below `t`, and `t`, and let `φ` be a function of two points with `φ ⊥ ⊥ = 0`. The
@@ -108,14 +110,6 @@ theorem sum_leftStep_eq_sum_range_of_monotoneOn {ι M : Type*} [LinearOrder ι] 
   have hu0 : u 0 = ⊥ := by
     obtain ⟨m, hm, h⟩ := hus.ge (Set.mem_insert ⊥ _)
     exact le_bot_iff.1 ((hu n.zero_le hm m.zero_le).trans_eq h)
-  -- At a strict step of the enumeration, the left step is the point just left.
-  have hstep (i : ℕ) (hi : i < n) (hlt : u i < u (i + 1)) : s.leftStep (u (i + 1)) = u i := by
-    refine le_antisymm (leftStep_le_iff.2 fun j hj hji ↦ ?_) ?_
-    · obtain ⟨m, hm, rfl⟩ := hus.ge (Set.mem_insert_of_mem ⊥ (mem_coe.2 hj))
-      exact hu hm hi.le (Nat.le_of_lt_succ (lt_of_not_ge fun h ↦ hji.not_ge (hu hi hm h)))
-    · obtain h | h := hus.le (Set.mem_image_of_mem u hi.le)
-      · exact h ▸ bot_le
-      · exact le_leftStep h hlt
   -- Only the strict steps of `u` and the points of `s` other than `⊥` contribute.
   rw [← sum_erase s (a := ⊥) (by rw [leftStep_bot, hφ]),
     ← sum_filter_of_ne (s := range n) (p := fun i ↦ u i < u (i + 1)) fun i hi h ↦
@@ -145,7 +139,7 @@ theorem sum_leftStep_eq_sum_range_of_monotoneOn {ι M : Type*} [LinearOrder ι] 
     exact (hu hin hmn i.le_succ).lt_of_ne fun he ↦
       Nat.find_min hex (hi ▸ i.lt_succ_self) ⟨hin, he.trans hmd⟩
   · obtain ⟨hin, hlt⟩ := mem_filter.1 hi
-    rw [hstep i (mem_range.1 hin) hlt]
+    rw [s.leftStep_eq_of_monotoneOn hu hus (mem_range.1 hin) hlt]
 
 /-- **Stopping a grid.** Let `u 0 ≤ u 1 ≤ ⋯ ≤ u n` run through `⊥`, the points of `s` strictly
 below `t`, and `t`, let `r ≤ t`, and let `φ` be a function of two points vanishing on the diagonal.

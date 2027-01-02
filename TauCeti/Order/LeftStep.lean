@@ -33,8 +33,8 @@ only, and at `⊥` the sampled value is `f ⊥`.
 * `Finset.leftStep_filter_lt`, `Finset.leftStep_insert_filter_lt`: cutting a finite set at `t`
   changes no left step up to `t`.
 * `Finset.leftStep_eq_of_covBy`: if `t` covers `p ∈ s`, the left step at `t` is `p`.
-* `Finset.leftStep_eq_of_strictMonoOn`: along an increasing enumeration of `insert ⊥ s`, the left
-  step at each point but the first is the previous point.
+* `Finset.leftStep_eq_of_monotoneOn`: along a monotone enumeration of `insert ⊥ s`, the left
+  step at the end of a strict step is its start.
 
 ## Provenance
 
@@ -139,16 +139,16 @@ theorem leftStep_insert_filter_lt (s : Finset ι) (h : a ≤ t) :
 theorem leftStep_eq_of_covBy (hp : p ∈ s) (h : p ⋖ t) : leftStep s t = p :=
   (h.le_of_lt (leftStep_lt h.lt.ne_bot)).antisymm (le_leftStep hp h.lt)
 
-/-- If `u 0 < u 1 < ⋯ < u n` are the points of `insert ⊥ s`, the left step at `u (i + 1)` is
-`u i`. -/
-theorem leftStep_eq_of_strictMonoOn (s : Finset ι) {u : ℕ → ι} {n i : ℕ}
-    (hu : StrictMonoOn u (Set.Iic n)) (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) (hi : i < n) :
-    leftStep s (u (i + 1)) = u i := by
+/-- Let `u 0 ≤ u 1 ≤ ⋯ ≤ u n` run through the points of `insert ⊥ s`, possibly with repetitions.
+If `u i < u (i + 1)`, the left step at `u (i + 1)` is `u i`. -/
+theorem leftStep_eq_of_monotoneOn (s : Finset ι) {u : ℕ → ι} {n i : ℕ}
+    (hu : MonotoneOn u (Set.Iic n)) (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) (hi : i < n)
+    (hlt : u i < u (i + 1)) : leftStep s (u (i + 1)) = u i := by
   refine le_antisymm (leftStep_le_iff.2 fun j hj hji ↦ ?_) ?_
   · obtain ⟨m, hm, rfl⟩ := hus.ge (Set.mem_insert_of_mem ⊥ (mem_coe.2 hj))
-    exact hu.monotoneOn hm hi.le (Nat.le_of_lt_succ ((hu.lt_iff_lt hm hi).1 hji))
+    exact hu hm hi.le (Nat.le_of_lt_succ (lt_of_not_ge fun h ↦ hji.not_ge (hu hi hm h)))
   · obtain h | h := hus.le (Set.mem_image_of_mem u hi.le)
     · exact h ▸ bot_le
-    · exact le_leftStep h (hu hi.le hi i.lt_succ_self)
+    · exact le_leftStep h hlt
 
 end Finset
