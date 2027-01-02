@@ -36,8 +36,8 @@ order topology, through `MeasureTheory.IsPredictableTime.isForetellable`.
 * `ProbabilityTheory.IsLocalMartingale.condExp_jumpAt_ae_eq_zero`: the jump of a local martingale at
   a foretellable time has zero conditional mean given the strict past.
 * `ProbabilityTheory.IsLocalMartingale.ae_jumpAt_sub`: if `X - C` is a local martingale and the
-  paths of `C` have left limits, then the jump of `X - C` is the difference of the jumps of `X` and
-  `C`.
+  paths of `C` almost surely have left limits, then the jump of `X - C` is the difference of the
+  jumps of `X` and `C`.
 * `ProbabilityTheory.IsLocalMartingale.indicator_jumpAt_ae_eq_condExp`,
   `ProbabilityTheory.IsLocalMartingale.jumpAt_ae_eq_condExp`: the jumps of the predictable part `C`
   of a decomposition `X = (X - C) + C`.
@@ -75,15 +75,15 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ} [NormedAddCommGroup E]
   [NormedSpace ℝ E] {M X C : ι → Ω → E} {S : Ω → WithTop ι}
 
-/-- Let `X - C` be a local martingale, where the paths of `C` have left limits. Then, at every
-random time `S`, the jump of `X - C` is almost surely the difference of the jumps of `X` and of
-`C`. -/
+/-- Let `X - C` be a local martingale, where the paths of `C` almost surely have left limits. Then,
+at every random time `S`, the jump of `X - C` is almost surely the difference of the jumps of `X`
+and of `C`. -/
 theorem ae_jumpAt_sub (hXC : IsLocalMartingale (X - C) 𝓕 P)
-    (hC : ∀ ω t, ∃ l, Tendsto (C · ω) (𝓝[<] t) (𝓝 l)) (S : Ω → WithTop ι) :
+    (hC : ∀ᵐ ω ∂P, ∀ t, ∃ l, Tendsto (C · ω) (𝓝[<] t) (𝓝 l)) (S : Ω → WithTop ι) :
     jumpAt (X - C) S =ᵐ[P] jumpAt X S - jumpAt C S := by
-  filter_upwards [hXC.ae_isCadlag] with ω hω
-  refine jumpAt_sub (fun t ↦ ?_) (hC ω)
-  obtain ⟨l, hl⟩ := hC ω t
+  filter_upwards [hXC.ae_isCadlag, hC] with ω hω hCω
+  refine jumpAt_sub (fun t ↦ ?_) hCω
+  obtain ⟨l, hl⟩ := hCω t
   obtain ⟨r, hr⟩ := hω.tendsto_nhdsLT t
   exact ⟨_, (hr.add hl).congr fun s ↦ sub_add_cancel (X s ω) (C s ω)⟩
 
@@ -211,7 +211,8 @@ theorem indicator_jumpAt_ae_eq_condExp (hXC : IsLocalMartingale (X - C) 𝓕 P)
         hX.mono_set (inter_subset_right.trans inter_subset_right)
       -- The jump of the local martingale `X - C` has integral zero over this event.
       have hN : jumpAt (X - C) S =ᵐ[P.restrict (A ∩ ({ω | ‖jumpAt C S ω‖ ≤ k} ∩ G))]
-          jumpAt X S - jumpAt C S := ae_restrict_of_ae (hXC.ae_jumpAt_sub hClim S)
+          jumpAt X S - jumpAt C S :=
+        ae_restrict_of_ae (hXC.ae_jumpAt_sub (.of_forall hClim) S)
       have h0 := hXC.setIntegral_jumpAt_eq_zero hS (hA.inter hKG)
       rw [integral_congr_ae hN, integral_sub' hXA hCA, sub_eq_zero] at h0
       exact h0.symm

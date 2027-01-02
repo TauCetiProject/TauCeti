@@ -167,6 +167,19 @@ theorem leftLimProcess_const [T2Space E] (Y : Ω → E) :
     rw [leftLimProcess_of_not_covBy (not_exists.1 hcov)]
     exact (continuousWithinAt_const (b := Y ω)).leftLim_eq
 
+/-- The left-limit process of a negation. No regularity of the paths is needed. -/
+@[simp]
+theorem leftLimProcess_neg [T2Space E] [InvolutiveNeg E] [ContinuousNeg E] (X : ι → Ω → E) :
+    leftLimProcess (-X) = -leftLimProcess X := by
+  ext t ω
+  by_cases hcov : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := hcov
+    simp only [leftLimProcess_of_covBy hs, Pi.neg_apply]
+  · let _ : TopologicalSpace ι := Preorder.topology ι
+    have : OrderTopology ι := ⟨rfl⟩
+    simp only [Pi.neg_apply, leftLimProcess_of_not_covBy (not_exists.1 hcov)]
+    exact (Homeomorph.neg E).leftLim_comp (X · ω) t
+
 /-- Indistinguishable processes have indistinguishable left-limit processes. -/
 protected theorem _root_.ProbabilityTheory.Indistinguishable.leftLimProcess
     {_ : MeasurableSpace Ω} {P : Measure Ω} {Y : ι → Ω → E} (h : X ≡ᵐ[P] Y) :
