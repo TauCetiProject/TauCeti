@@ -230,8 +230,10 @@ theorem arithmeticUnitsEquiv_symm_apply
     padicUnitsPrincipalPartPow p (arithmeticAngularCoordinate p u).toAdd (arithmeticGenerator p) =
       padicUnitsPrincipalPartPow p 1 u := by
   have h := (arithmeticUnitsEquiv p).symm_apply_apply u
-  simp only [arithmeticUnitsEquiv_symm_apply, arithmeticUnitsEquiv_apply] at h
-  exact mul_left_cancel (h.trans (padicUnitsSection_mul_padicUnitsPrincipalPartPow_one u).symm)
+  simp only [arithmeticUnitsEquiv_symm_apply, arithmeticUnitsEquiv_apply,
+    ← padicUnitsTeichmullerPart_apply] at h
+  exact mul_left_cancel
+    (h.trans (padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one u).symm)
 
 /-- The binomial character `s ↦ (1 + q) ^ s` gives the principal factor of the inverse chart. -/
 theorem addChar_of_value_at_one_eq_padicUnitsPrincipalPartPow_arithmeticGenerator (s : ℤ_[p]) :
