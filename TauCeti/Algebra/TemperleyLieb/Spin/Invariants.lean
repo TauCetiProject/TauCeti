@@ -9,6 +9,8 @@ public import TauCeti.Algebra.TemperleyLieb.Spin.MatchingVector
 public import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 import TauCeti.Algebra.Polynomial.Laurent.Regular
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
@@ -25,7 +27,7 @@ Two matrices suffice. Let `A` be a commutative `R`-algebra that contains `R`, an
 of `A` such that `α ^ j - 1` is not a zero divisor for the numbers `1 ≤ j ≤ k` of the parity of `k`.
 If a vector over `R` is fixed by `!![1, 1; 0, 1]` and by `diag(α, α⁻¹)`, then it is a linear
 combination over `R` of the vectors of the planar matchings
-(`TauCeti.TemperleyLieb.mem_span_matchingVector_of_mulVec_eq`). For every `R` one can take
+(`Units.mem_span_matchingVector_of_mulVec_eq`). For every `R` one can take
 `A = R[T;T⁻¹]` and `α = T`. The coefficients solve a triangular system over `R` with units on the
 diagonal, so they lie in `R` and not only in `A`.
 
@@ -36,7 +38,7 @@ diagonal, so they lie in `R` and not only in `A`.
 
 ## Main results
 
-* `TauCeti.TemperleyLieb.mem_span_matchingVector_of_mulVec_eq`: the criterion with two matrices.
+* `Units.mem_span_matchingVector_of_mulVec_eq`: the criterion with two matrices.
 * `TauCeti.TemperleyLieb.span_matchingVector_eq_slInvariants`: the vectors of the planar matchings
   span the invariants.
 * `TauCeti.TemperleyLieb.finrank_slInvariants`: over a nonzero ring, the rank of the invariants in
@@ -59,17 +61,13 @@ namespace TauCeti.TemperleyLieb
 
 universe u
 
-private theorem det_diagonal_units {A : Type*} [CommRing A] (α : Aˣ) :
-    (Matrix.diagonal fun b : Bool ↦ if b then ((α⁻¹ : Aˣ) : A) else α).det = 1 := by
-  simp
-
 /-- **A criterion for the span of the planar matchings.** Let `A` be a commutative algebra over a
 commutative ring `R` with `R → A` injective, and let `α` be a unit of `A` such that `α ^ j - 1` is
 not a zero divisor for the numbers `1 ≤ j ≤ k` of the parity of `k`. If a vector in the `k`-th
 tensor power of `R²` is fixed over `A` by the matrices `!![1, 1; 0, 1]` and `diag(α, α⁻¹)`, then it
 is a linear combination over `R` of the vectors of the planar matchings of `k` points. -/
-theorem mem_span_matchingVector_of_mulVec_eq {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [FaithfulSMul R A] {k : ℕ} {w : (Fin k → Bool) → R} (α : Aˣ)
+theorem _root_.Units.mem_span_matchingVector_of_mulVec_eq {R A : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [FaithfulSMul R A] {k : ℕ} {w : (Fin k → Bool) → R} (α : Aˣ)
     (hα : ∀ j, 1 ≤ j → j ≤ k → Even (j + k) → (α : A) ^ j - 1 ∈ nonZeroDivisors A)
     (hu : (unipotent.kroneckerPower (Fin k)).mulVec (algebraMap R A ∘ w) = algebraMap R A ∘ w)
     (ht : ((Matrix.diagonal fun b ↦ if b then ((α⁻¹ : Aˣ) : A) else α).kroneckerPower
@@ -83,7 +81,7 @@ theorem mem_span_matchingVector_of_mulVec_eq {R A : Type*} [CommRing R] [CommRin
   have hmap : algebraMap R A ∘ v = algebraMap R A ∘ w -
       ∑ x : PlanarMatching k, algebraMap R A (c x) • matchingVector 1 x.val := by
     funext s
-    simp [hv, map_matchingVector, -algebraMap_smul]
+    simp [hv, -algebraMap_smul]
   have hfix {g : Matrix Bool Bool A} (hg : g.det = 1)
       (hw : (g.kroneckerPower (Fin k)).mulVec (algebraMap R A ∘ w) = algebraMap R A ∘ w) :
       (g.kroneckerPower (Fin k)).mulVec (algebraMap R A ∘ v) = algebraMap R A ∘ v := by
@@ -91,7 +89,7 @@ theorem mem_span_matchingVector_of_mulVec_eq {R A : Type*} [CommRing R] [CommRin
       Matrix.kroneckerPower_mulVec_matchingVector_of_det_eq_one hg]
   have hzero : algebraMap R A ∘ v = 0 := by
     refine eq_zero_of_mulVec_eq_of_forall_dyckWord α hα (hfix det_unipotent hu)
-      (hfix (det_diagonal_units α) ht) fun y s hs ↦ ?_
+      (hfix det_diagonal_bool_units ht) fun y s hs ↦ ?_
     obtain ⟨x, rfl⟩ := PlanarMatching.exists_openingWord_eq_iff.2 ⟨y, hs.symm⟩
     have hx : ∑ z, c z * matchingVector 1 z.val x.val.openingWord = w x.val.openingWord :=
       congrFun hc x
@@ -145,11 +143,12 @@ private theorem matchingVector_mem_fixedVectors {A : Type*} [CommRing A] [Algebr
     matchingVector (1 : Rˣ) D ∈ fixedVectors R k (g : Matrix Bool Bool A) := by
   have h : algebraMap R A ∘ matchingVector (1 : Rˣ) D = matchingVector (1 : Aˣ) D := by
     funext s
-    rw [Function.comp_apply, map_matchingVector, map_one]
+    rw [Function.comp_apply, RingHom.map_matchingVector, map_one]
   rw [mem_fixedVectors_iff, h, Matrix.kroneckerPower_mulVec_matchingVector_of_det_eq_one g.det_coe]
 
 /-- The vector at `q = 1` of a perfect matching, planar or not, is an invariant of the group scheme
 `SL₂`. -/
+@[simp]
 theorem matchingVector_mem_slInvariants (D : PerfectMatching (Fin k)) :
     matchingVector (1 : Rˣ) D ∈ slInvariants R k := by
   simp only [slInvariants, Submodule.mem_iInf]
@@ -163,11 +162,11 @@ theorem span_matchingVector_eq_slInvariants :
   refine le_antisymm (Submodule.span_le.2 (Set.range_subset_iff.2 fun x ↦
     matchingVector_mem_slInvariants x.val)) fun w hw ↦ ?_
   have hw := mem_slInvariants_iff.1 hw R[T;T⁻¹]
-  exact mem_span_matchingVector_of_mulVec_eq (LaurentPolynomial.genericUnit R)
+  exact (LaurentPolynomial.genericUnit R).mem_span_matchingVector_of_mulVec_eq
     (fun j hj _ _ ↦ isRegular_iff_mem_nonZeroDivisors.1 <|
       LaurentPolynomial.isRegular_genericUnit_pow_sub_one (Nat.one_le_iff_ne_zero.1 hj))
     (hw ⟨unipotent, det_unipotent⟩)
-    (hw ⟨_, det_diagonal_units (LaurentPolynomial.genericUnit R)⟩)
+    (hw ⟨_, det_diagonal_bool_units (α := LaurentPolynomial.genericUnit R)⟩)
 
 /-- The invariants of the group scheme `SL₂` are fixed by `SL₂(A)` for every commutative
 `R`-algebra `A`, in any universe. -/
@@ -187,14 +186,14 @@ variable (R k)
 planar matchings of `k` points are a basis of the invariants of the group scheme `SL₂` in the `k`-th
 tensor power of the plane. -/
 noncomputable def rumerTellerWeylBasis : Basis (PlanarMatching k) R (slInvariants R k) :=
-  (Basis.span (PlanarMatching.linearIndependent_matchingVector (R := R) (k := k) 1)).map
-    (LinearEquiv.ofEq _ _ span_matchingVector_eq_slInvariants)
+  Basis.ofSpanEq (PlanarMatching.linearIndependent_matchingVector (R := R) (k := k) 1)
+    span_matchingVector_eq_slInvariants
 
 /-- The members of the Rumer–Teller–Weyl basis are the vectors of the planar matchings. -/
 @[simp]
 theorem coe_rumerTellerWeylBasis (x : PlanarMatching k) :
-    (rumerTellerWeylBasis R k x : (Fin k → Bool) → R) = matchingVector 1 x.val := by
-  rw [rumerTellerWeylBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
+    (rumerTellerWeylBasis R k x : (Fin k → Bool) → R) = matchingVector 1 x.val :=
+  Basis.coe_ofSpanEq _ _ x
 
 /-- The invariants of the group scheme `SL₂` in a tensor power of odd degree are zero. -/
 theorem slInvariants_eq_bot_of_not_even {k : ℕ} (hk : ¬ Even k) : slInvariants R k = ⊥ := by

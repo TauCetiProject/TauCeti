@@ -26,6 +26,7 @@ Over a linearly ordered ring, scaling a whole `2 × 2` matrix by the sign of a n
 its determinant, since the sign squares to one. If `M` and `N` are `2 × 2` matrices whose products
 in both orders are the same scalar, the determinant with rows two entries of `M` and the same two
 entries of `adj N` vanishes.
+The diagonal matrix of a unit and its inverse, indexed by the booleans, has determinant one.
 
 ## Main definitions
 
@@ -51,6 +52,8 @@ entries of `adj N` vanishes.
   ring is `A 0 0 * A 1 1 - A 0 1 ^ 2`.
 * `Matrix.det_of_apply_adjugate_apply_eq_zero`: if `M N = N M = c`, then the `2 × 4`
   matrix with rows the entries of `M` and of `adj N` has vanishing `2 × 2` minors.
+* `Matrix.det_diagonal_bool_units`: for a unit `α`, the matrix `diag(α, α⁻¹)` indexed by the
+  booleans has determinant one.
 -/
 
 public section
@@ -143,6 +146,12 @@ theorem det_of_apply_adjugate_apply_eq_zero {M N : Matrix (Fin 2) (Fin 2) R} {c 
   fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
     simp only [Fin.zero_eta, Fin.mk_one, det_fin_two, adjugate_fin_two, of_apply, cons_val',
       cons_val_zero, cons_val_one, cons_val_fin_one] <;> grind
+
+/-- For a unit `α`, the diagonal matrix `diag(α, α⁻¹)` indexed by the booleans, with `false` the
+first index, has determinant one. -/
+theorem det_diagonal_bool_units {α : Rˣ} :
+    (diagonal fun b : Bool ↦ if b then ((α⁻¹ : Rˣ) : R) else α).det = 1 := by
+  simp
 
 end Matrix
 

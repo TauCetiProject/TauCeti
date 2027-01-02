@@ -72,8 +72,9 @@ theorem matchingVector_apply (q : Rˣ) (D : PerfectMatching α) (s : α → Bool
 
 /-- A ring homomorphism takes the vector of a perfect matching for the unit `q` to the vector of the
 same matching for the image of `q`. -/
-theorem map_matchingVector {S : Type*} [CommRing S] (f : R →+* S) (q : Rˣ) (D : PerfectMatching α)
-    (s : α → Bool) :
+@[simp]
+theorem _root_.RingHom.map_matchingVector {S : Type*} [CommRing S] (f : R →+* S) (q : Rˣ)
+    (D : PerfectMatching α) (s : α → Bool) :
     f (matchingVector q D s) = matchingVector (Units.map (f : R →* S) q) D s := by
   have hcup (a b : Bool) : f (spinCup q a b) = spinCup (Units.map (f : R →* S) q) a b := by
     cases a <;> cases b <;> simp
