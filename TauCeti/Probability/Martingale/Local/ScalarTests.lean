@@ -16,8 +16,8 @@ import TauCeti.Probability.Process.LocalProperty.Path
 /-!
 # Scalar tests for vector-valued local martingales
 
-Fix a filtration on which the measure is σ-finite. Let `N` be an adapted process with càdlàg paths
-and values in a Banach space, whose images under a family of continuous linear functionals
+Fix a filtration on which the measure is σ-finite. Let `N` be a strongly adapted process with càdlàg
+paths and values in a Banach space, whose images under a family of continuous linear functionals
 separating the points of the space are local martingales. This does not make `N` a local martingale
 without a bound on `N` itself, since each functional comes with its own localizing sequence. It does
 if the running supremum of the norm of `N` is locally integrable. Take a localizing sequence `τ n`
@@ -40,7 +40,7 @@ commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 202
 `BrownianMotion/HilbertSemimartingale/Decomposition.lean` by Rémy Degenne, declaration
 `IsQuasimartingale.isSemimartingale`. There it is used for the coordinates in a Hilbert basis inside
 the proof for quasimartingales; here it is a criterion for any separating family of functionals and
-any process with locally integrable supremum.
+any strongly adapted càdlàg process with locally integrable supremum.
 -/
 
 public section

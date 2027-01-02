@@ -10,6 +10,7 @@ public import TauCeti.Probability.Semimartingale.Special
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 import TauCeti.Probability.Martingale.Local.ScalarTests
 import TauCeti.Probability.Process.IntegrableSup.Variation
 import TauCeti.Probability.Process.Filtration.Progressive
@@ -24,11 +25,11 @@ import TauCeti.Probability.Semimartingale.Stability
 Fix a complete filtration on which the measure is σ-finite. Let `X` be a strongly adapted process
 with càdlàg paths and values in a Hilbert space `H`, whose coordinates `⟪h, X⟫`, `‖h‖ ≤ 1`, have
 compensators, the increments of which are almost surely bounded above by those of one process `B` of
-locally integrable variation. Then the compensators of the coordinates in a Hilbert basis of the
-closed span of the range of `X` are almost surely the coordinates of one `H`-valued process `A`,
-whose increments are almost surely bounded by those of `B`. If the running supremum of `X - X ⊥` is
-locally integrable, then `X - X ⊥ - A` is a local martingale, so `X` is a special semimartingale.
-The space `H` need not be separable, since the range of `X` is.
+locally integrable variation. Then the compensators of the coordinates in a Hilbert basis of a
+separable closed subspace containing the range of `X` are almost surely the coordinates of one
+`H`-valued process `A`, whose increments are almost surely bounded by those of `B`. If the running
+supremum of `X - X ⊥` is locally integrable, then `X - X ⊥ - A` is a local martingale, so `X` is a
+special semimartingale. The space `H` need not be separable, since the range of `X` is.
 
 No bound on a sum over the basis is needed: the domination of the drift of every unit vector
 controls the norm of the drift.
@@ -56,8 +57,8 @@ The construction of the decomposition is adapted from brownian-motion
 coordinates in a Hilbert basis are combined into the finite variation part, and the remainder is
 checked coordinate by coordinate. There the process is a quasimartingale stopped at a deterministic
 time, with values in a separable space, and `B` is predictable, increasing and right-continuous.
-Here `X` is any process with locally integrable supremum and such compensators, `B` only has locally
-integrable variation, and `H` need not be separable.
+Here `X` is any strongly adapted càdlàg process with locally integrable supremum and such
+compensators, `B` only has locally integrable variation, and `H` need not be separable.
 -/
 
 public section
@@ -227,22 +228,16 @@ theorem exists_isSemimartingaleDecomposition_of_dominated_compensator (hX : Stro
     ∃ M A : ι → Ω → H, IsSemimartingaleDecomposition X M A 𝓕 P ∧
       HasLocallyIntegrableVariation A 𝓕 P ∧
       ∀ᵐ ω ∂P, ∀ s t, s ≤ t → ‖A t ω - A s ω‖ ≤ B t ω - B s ω := by
-  -- `X` takes its values in the separable closed subspace `K` spanned by its range.
-  set K : Submodule ℝ H :=
-    (Submodule.span ℝ (Set.range (Function.uncurry X))).topologicalClosure
-  have hXK (t : ι) (ω : Ω) : X t ω ∈ K :=
-    Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(t, ω), rfl⟩)
-  have hK : IsSeparable (K : Set H) := by
-    rw [Submodule.topologicalClosure_coe]
-    exact (hX.isStronglyProgressive_of_isRightContinuous
-      fun ω ↦ (hXc ω).isRightContinuous).stronglyMeasurable_uncurry.isSeparable_range.span.closure
+  -- `X` takes its values in a separable closed subspace `K`.
+  obtain ⟨⟨K, hKc, hK, hXK⟩, -⟩ := (stronglyMeasurable_iff_scalar_tests (𝕜 := ℝ) _).1
+    (hX.isStronglyProgressive_of_isRightContinuous
+      fun ω ↦ (hXc ω).isRightContinuous).stronglyMeasurable_uncurry
   have : SeparableSpace K := hK.separableSpace
-  have : CompleteSpace K :=
-    (Submodule.isClosed_topologicalClosure _).completeSpace_coe
+  have : CompleteSpace K := hKc.completeSpace_coe
   set Y : ι → Ω → K := fun t ω ↦ K.orthogonalProjectionOnto (X t ω)
   have hY (t : ι) (ω : Ω) : (Y t ω : H) = X t ω := by
     rw [Submodule.coe_orthogonalProjectionOnto_apply]
-    exact Submodule.starProjection_eq_self_iff.2 (hXK t ω)
+    exact Submodule.starProjection_eq_self_iff.2 (hXK (t, ω))
   have hinner (h : K) : (fun t ω ↦ ⟪h, Y t ω⟫_ℝ) = fun t ω ↦ ⟪(h : H), X t ω⟫_ℝ := by
     ext t ω
     rw [Submodule.coe_inner, hY]
