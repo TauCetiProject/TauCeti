@@ -31,7 +31,11 @@ module, through public statements only:
   for such a fragment.
 
 The fragment types follow D. Marker, *Lectures on Infinitary Model Theory*, Cambridge University
-Press, 2016, Chapter 1.
+Press, 2016, Chapter 1. The fragments here are only closed under components, while those of Marker,
+Definition 1.1.4, also contain every atomic formula in their variables and the constant symbols, and
+satisfy further closure properties. So the fragments of `∀ x, R x` and of `x₀ < x₁` above are not
+fragments in the sense of Marker: one of his that contains `x₀ < x₁` also contains `x₁ < x₀`, which
+holds of `(1, 0)`.
 -/
 
 public section
