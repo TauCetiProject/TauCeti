@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
+import Mathlib.CategoryTheory.Abelian.OrthogonalClosed
 import Mathlib.Order.Interval.Finset.Nat
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
@@ -88,6 +89,10 @@ factors, of dimensions `2` and `1`.
 * `CategoryTheory.ObjectProperty.HomVanishing.phase_eq_of_iso`: for `[LinearOrder T]`, when objects
   of `P` are nonzero and `P` and `φ` have hom-vanishing, isomorphic objects of `P` have the same
   phase.
+* `CategoryTheory.Abelian.HNFiltration.factors_chain_of_forall_factor`: a morphism `X ⟶ E` factors
+  through a step when there is no nonzero morphism from `X` to the later factors.
+* `CategoryTheory.Abelian.HNFiltration.factors_chain_of_phase_lt`: under hom-vanishing, a morphism
+  from an object of `P` factors through a step when the later factors have smaller phases.
 * `CategoryTheory.Abelian.HNFiltration.factors_chain_comp_of_phase_lt`: under hom-vanishing, a
   morphism maps a step of a filtration into a step of another when the earlier factors of the
   first have larger phases than the later factors of the second.
@@ -201,16 +206,18 @@ variable (F : HNFiltration P φ E) (Q : ObjectProperty C) [Q.ContainsZero]
 /-- An extension-closed property containing zero holds for a step of a Harder–Narasimhan
 filtration if it holds for the factors before that step. -/
 lemma prop_chain_of_forall_factor {k : ℕ}
-    (h : ∀ i < k, Q (F.factor i)) : Q (F.chain k : C) := by
+    (h : ∀ i < k, i < F.n → Q (F.factor i)) : Q (F.chain k : C) := by
   induction k with
   | zero =>
     have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
     rw [F.chain_zero]
     exact Q.prop_of_isZero ((isZero_zero C).of_iso Subobject.botCoeIsoZero)
   | succ k ih =>
+    have hk := ih fun i hi ↦ h i (by omega)
+    by_cases hkn : F.n ≤ k
+    · rwa [F.chain_eq_top (k + 1) (by omega), ← F.chain_eq_top k hkn]
     exact Q.prop_X₂_of_shortExact (TauCeti.cokernelSequence_shortExact
-      (Subobject.ofLE _ _ (F.monotone_chain k.le_succ)))
-      (ih fun i hi ↦ h i (by omega)) (h k k.lt_succ_self)
+      (Subobject.ofLE _ _ (F.monotone_chain k.le_succ))) hk (h k k.lt_succ_self (not_le.1 hkn))
 
 /-- An extension-closed property containing zero holds for the quotient by a step if it
 holds for the remaining factors, starting with the factor at that step. -/
@@ -234,7 +241,21 @@ lemma prop_of_forall_factor (h : ∀ i < F.n, Q (F.factor i)) : Q E := by
   have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   have : IsIso (F.chain F.n).arrow :=
     (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ le_rfl)
-  exact Q.prop_of_iso (asIso (F.chain F.n).arrow) (F.prop_chain_of_forall_factor Q h)
+  exact Q.prop_of_iso (asIso (F.chain F.n).arrow)
+    (F.prop_chain_of_forall_factor Q fun i hi _ ↦ h i hi)
+
+/-- A morphism `X ⟶ E` factors through the `l`-th step of a Harder–Narasimhan filtration of `E` if
+there is no nonzero morphism from `X` to a factor from the `l`-th on. -/
+lemma factors_chain_of_forall_factor {X : C} (f : X ⟶ E) {l : ℕ}
+    (h : ∀ j, l ≤ j → j < F.n → ∀ g : X ⟶ F.factor j, g = 0) : (F.chain l).Factors f := by
+  -- There is no nonzero morphism from `X` to the quotient by the `l`-th step.
+  have hX : (ObjectProperty.singleton X).rightOrthogonal (cokernel (F.chain l).arrow) :=
+    F.prop_cokernel_arrow_of_forall_factor _ fun j hj hjn ↦ by
+      rintro _ g ⟨⟩
+      exact h j hj hjn g
+  have hf : f ≫ cokernel.π (F.chain l).arrow = 0 := hX _ ((ObjectProperty.singleton_iff _ _).2 rfl)
+  exact (Subobject.factors_iff _ _).2
+    ⟨Abelian.monoLift (F.chain l).arrow f hf, Abelian.monoLift_comp (F.chain l).arrow f hf⟩
 
 end Extensions
 
@@ -273,6 +294,15 @@ theorem n_eq_zero_iff [P.NotIsZero] (F : HNFiltration P φ E) : F.n = 0 ↔ IsZe
   · have := Subobject.subsingleton_of_isZero hE
     exact (F.chain_lt_chain_succ hn).ne (Subsingleton.elim _ _)
 
+/-- Under hom-vanishing, a morphism to `E` from an object `A` of `P` factors through the `l`-th
+step of a Harder–Narasimhan filtration of `E` if every factor from the `l`-th on has smaller phase
+than `A`. -/
+theorem factors_chain_of_phase_lt [P.HomVanishing φ] (F : HNFiltration P φ E) {A : C} (hA : P A)
+    (f : A ⟶ E) {l : ℕ} (h : ∀ j, l ≤ j → j < F.n → φ (F.factor j) < φ A) :
+    (F.chain l).Factors f :=
+  F.factors_chain_of_forall_factor f fun j hj hjn g ↦
+    HomVanishing.hom_eq_zero g hA (F.isSemistable_factor j hjn) (h j hj hjn)
+
 /-- Let `F` and `G` be Harder–Narasimhan filtrations of `E` and `E'`, and `f : E ⟶ E'`. Under
 hom-vanishing, if each of the first `k` factors of `F` has larger phase than each factor of `G`
 from the `l`-th on, then `f` maps the `k`-th step of `F` into the `l`-th step of `G`. -/
@@ -280,47 +310,14 @@ theorem factors_chain_comp_of_phase_lt [P.HomVanishing φ] (F : HNFiltration P �
     (G : HNFiltration P φ E') (f : E ⟶ E') {k l : ℕ}
     (h : ∀ i < k, i < F.n → ∀ j, l ≤ j → j < G.n → φ (G.factor j) < φ (F.factor i)) :
     (G.chain l).Factors ((F.chain k).arrow ≫ f) := by
-  induction k with
-  | zero =>
-    rw [F.chain_zero, Subobject.bot_arrow, zero_comp]
-    exact Subobject.factors_zero
-  | succ k ih =>
-    have hk := ih fun i hi => h i (by omega)
-    by_cases hkn : F.n ≤ k
-    · rwa [F.chain_eq_top (k + 1) (by omega), ← F.chain_eq_top k hkn]
-    rw [not_le] at hkn
-    -- Descend along `G`, from the steps equal to `E'` down to the `l`-th step.
-    suffices ∀ d j, l ≤ j → G.n ≤ j + d → (G.chain j).Factors ((F.chain (k + 1)).arrow ≫ f) from
-      this G.n l le_rfl (by omega)
-    intro d
-    induction d with
-    | zero =>
-      intro j _ hj
-      rw [G.chain_eq_top j (by omega)]
-      exact Subobject.top_factors _
-    | succ d ihd =>
-      intro j hlj hj
-      by_cases hjn : G.n ≤ j
-      · rw [G.chain_eq_top j hjn]
-        exact Subobject.top_factors _
-      rw [not_le] at hjn
-      -- The morphism `F.factor k ⟶ G.factor j` induced by `f` vanishes, as the source has larger
-      -- phase, so `f` maps `F.chain (k + 1)` into the kernel `G.chain j` of the projection.
-      let Q := SubquotientPresentation.quotient _ _ (F.monotone_chain k.le_succ)
-      let Q' := SubquotientPresentation.quotient _ _ (G.monotone_chain j.le_succ)
-      have hZ : (Subobject.exists f).obj Q.Z ≤ Q'.Z := by
-        simp only [Q, Q', SubquotientPresentation.quotient_Z]
-        exact Subobject.exists_le_of_factors (ihd (j + 1) (by omega) (by omega))
-      have hB : (Subobject.exists f).obj Q.B ≤ Q'.B := by
-        simp only [Q, Q', SubquotientPresentation.quotient_B]
-        exact Subobject.exists_le_of_factors (Subobject.factors_of_le _ (G.monotone_chain hlj) hk)
-      have hπ : Q.liftZ Q' f hZ ≫ Q'.π = 0 := by
-        rw [← Q.π_mapInduced Q' f hZ hB,
-          HomVanishing.hom_eq_zero (Q.mapInduced Q' f hZ hB) (F.isSemistable_factor k hkn)
-            (G.isSemistable_factor j hjn) (h k (by omega) hkn j hlj hjn), comp_zero]
-      have hQ := (Q'.factors_B_iff _).2 hπ
-      simp only [Q, Q', SubquotientPresentation.liftZ_arrow] at hQ
-      rwa [SubquotientPresentation.quotient_B, SubquotientPresentation.quotient_Z] at hQ
+  refine G.factors_chain_of_forall_factor _ fun j hlj hjn g ↦ ?_
+  -- There is no nonzero morphism to `G.factor j` from the first `k` factors of `F`.
+  have hF : (ObjectProperty.singleton (G.factor j)).leftOrthogonal (F.chain k : C) :=
+    F.prop_chain_of_forall_factor _ fun i hi hin ↦ by
+      rintro _ g ⟨⟩
+      exact HomVanishing.hom_eq_zero g (F.isSemistable_factor i hin) (G.isSemistable_factor j hjn)
+        (h i hi hin j hlj hjn)
+  exact hF g ((ObjectProperty.singleton_iff _ _).2 rfl)
 
 /-- Under hom-vanishing, there is no nonzero morphism `E ⟶ E'` when every factor of a
 Harder–Narasimhan filtration of `E` has larger phase than every factor of one of `E'`. -/
@@ -518,8 +515,7 @@ theorem exists_chain_of_phase [LinearOrder T] (F : HNFiltration P φ E) (b : T)
   obtain ⟨k, hk, h⟩ := F.exists_lt_iff_lt_phase_factor b
   refine ⟨k, hk, F.prop_chain_of_forall_factor Q ?_,
     F.prop_cokernel_arrow_of_forall_factor R ?_⟩
-  · intro i hi
-    have hin := hi.trans_le hk
+  · intro i hi hin
     exact hQ _ (F.isSemistable_factor i hin) ((h i hin).mp hi)
   · intro i hi hin
     exact hR _ (F.isSemistable_factor i hin) (le_of_not_gt fun hlt ↦ hi.not_gt ((h i hin).mpr hlt))

@@ -28,6 +28,8 @@ image of a unit of `R` for `k ≠ 0`.
 
 * `HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`: the coset `ϖ ^ a * u * GL_m(R)`
   determines the exponents `a`.
+* `HeckeRing.GLn.eq_of_mul_diagonal_zpow_mul_eq`: the exponents `a` of a matrix `u * ϖ ^ a * k` with
+  `k` in `GL_m(R)` are unique.
 * `HeckeRing.GLn.exists_forall_apply_diagonal_zpow_eq`: a function on `N(K) \ GL_m(K) / GL_m(R)` can
   have arbitrary values at the matrices `ϖ ^ a`.
 * `HeckeRing.GLn.finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero`: a right `GL_m(R)`-invariant
@@ -97,6 +99,23 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
     (by rw [map_inv, hdiag, ← _root_.zpow_neg, neg_sub])
   omega
 
+/-- **Uniqueness of the exponents in the Iwasawa decomposition.** Suppose that `R` embeds in `K`,
+and let `ϖ` be a non-unit of `R` which becomes a unit in `K`. The exponents `a` are determined by
+the matrix `u * ϖ ^ a * k` with `u` upper unitriangular and `k` in `GL_m(R)`. -/
+theorem eq_of_mul_diagonal_zpow_mul_eq [LinearOrder m] (hϖ : ¬IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) {a b : m → ℤ} {u u' k k' : GL m K}
+    (hu : u ∈ upperUnitriangularGroup m K) (hu' : u' ∈ upperUnitriangularGroup m K)
+    (hk : k ∈ integralGL R K m) (hk' : k' ∈ integralGL R K m)
+    (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k =
+      u' * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * k') : a = b := by
+  have hconj (c : m → ℤ) {w : GL m K} (hw : w ∈ upperUnitriangularGroup m K) :=
+    (Subgroup.mem_normalizer_iff''.1
+      (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ c i) w).1 hw
+  refine eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ (hconj a hu) (hconj b hu') ?_
+  convert mul_mem hk (inv_mem hk') using 1
+  rw [mul_assoc _ u, mul_assoc _ u', mul_inv_cancel_left, mul_inv_cancel_left,
+    inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, h]
+
 /-- For every function `F` on exponent vectors there is a function on `GL_m(K)`, left invariant
 under the upper unitriangular matrices and right invariant under `GL_m(R)`, whose value at `ϖ ^ a`
 is `F a`. -/
@@ -109,13 +128,8 @@ theorem exists_forall_apply_diagonal_zpow_eq [LinearOrder m] {V : Type*} (hϖ : 
   let D (a : m → ℤ) : GL m K := GeneralLinearGroup.diagonal fun i ↦ π ^ a i
   have hinj : Function.Injective fun a ↦ q (D a) := fun a b h ↦ by
     obtain ⟨u, hu, κ, hκ, h⟩ := DoubleCoset.eq.1 h
-    have hu' := (Subgroup.mem_normalizer_iff''.1
-      (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ a i) u).1 hu
-    refine eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ hu' (one_mem _) ?_
-    convert hκ
-    simp only [D] at h
-    rw [mul_one, h]
-    group
+    refine eq_of_mul_diagonal_zpow_mul_eq hϖ hπ hu (one_mem _) hκ (one_mem _) ?_
+    simpa [D] using h.symm
   refine ⟨fun g ↦ Function.extend (fun a ↦ q (D a)) F (fun _ ↦ F 0) (q g),
     fun u hu g ↦ congrArg _ (DoubleCoset.mk_mem_mul ⟨u, hu⟩ g),
     fun g κ hκ ↦ congrArg _ (DoubleCoset.mk_mul_mem ⟨κ, hκ⟩ g), hinj.extend_apply F _⟩

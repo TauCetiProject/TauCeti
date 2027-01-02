@@ -40,6 +40,13 @@ follow from the corresponding properties of the unitary model. Since the centre 
 * `TauCeti.SU2.matrixElement_eq_coeff_linearSubst`: `D^j_{m'm}(g)` as a rescaled coefficient of
   the binary form `(g₀₀ z₁ + g₁₀ z₂)^k (g₀₁ z₁ + g₁₁ z₂)^{d-k}`.
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
+* `TauCeti.SU2.entrySum_eq_zero_of_lt_left`, `TauCeti.SU2.entrySum_eq_zero_of_lt_right`: the
+  polynomial is `0` when an index exceeds `d`.
+* `TauCeti.SU2.entrySum_eq_sum_choose`: the same polynomial with binomial coefficients.
+* `TauCeti.SU2.entrySum_eq_sum_choose_scaled`: the formula for matrices with equal diagonal
+  entries and lower-left entry a multiple of the upper-right entry.
+* `TauCeti.SU2.entrySum_diagonal_mul_mul_diagonal`: multiplication of the matrix by diagonal
+  matrices on both sides multiplies the polynomial by monomials.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
 * `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
 * `TauCeti.SU2.matrixElement_mul`, `TauCeti.SU2.repMatrix_mul`: the group law
@@ -166,6 +173,80 @@ theorem entrySum_coeff_eq_choose {i k s : ℕ}
     Real.sqrt_mul (by positivity)]
   field_simp
   rw [hv]
+
+/-- The entry polynomial vanishes when the row index exceeds `d`. -/
+theorem entrySum_eq_zero_of_lt_left {i : ℕ} (h : d < i) (j : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
+    entrySum d i j A = 0 := by
+  rw [entrySum_def]
+  exact sum_eq_zero fun s _ ↦ ite_eq_right (by omega)
+
+/-- The entry polynomial vanishes when the column index exceeds `d`. -/
+theorem entrySum_eq_zero_of_lt_right {j : ℕ} (h : d < j) (i : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
+    entrySum d i j A = 0 := by
+  rw [entrySum_def]
+  exact sum_eq_zero fun s _ ↦ ite_eq_right (by omega)
+
+/-- **The entry polynomial with binomial coefficients**: for indices `i, k ≤ d`,
+`entrySum d i k A` is `√(i! (d - i)!) / √(k! (d - k)!)` times
+`Σ_s C(k, d-i-s) C(d-k, s) A₀₀^{s+i+k-d} A₀₁^{d-k-s} A₁₀^{d-i-s} A₁₁^s`, `0 ≤ s ≤ d - i`. An
+exponent is a truncated difference only where a binomial coefficient vanishes. -/
+theorem entrySum_eq_sum_choose {i k : ℕ} (hi : i ≤ d) (hk : k ≤ d)
+    (A : Matrix (Fin 2) (Fin 2) ℂ) :
+    entrySum d i k A = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
+      ∑ s ∈ range (d - i + 1), (k.choose (d - i - s) * (d - k).choose s : ℕ) *
+        A 0 0 ^ (s + i + k - d) * A 0 1 ^ (d - k - s) * A 1 0 ^ (d - i - s) * A 1 1 ^ s := by
+  rw [entrySum_def, mul_sum,
+    ← sum_subset (range_mono (by omega : d - i + 1 ≤ d + 1)) fun s _ hs ↦ by
+      rw [mem_range, not_lt] at hs
+      rw [ite_eq_right (by omega)]]
+  refine sum_congr rfl fun s hs ↦ ?_
+  have hsi : s ≤ d - i := Nat.lt_succ_iff.1 (mem_range.1 hs)
+  split_ifs with h
+  · rw [entrySum_coeff_eq_choose d h, ← Nat.choose_symm (by omega : s + i + k - d ≤ k),
+      Nat.choose_symm (by omega : s ≤ d - k), (by omega : k - (s + i + k - d) = d - i - s)]
+    push_cast
+    ring
+  · rcases not_and_or.1 (fun h' : d - i - s ≤ k ∧ s ≤ d - k ↦ h (by omega)) with h' | h' <;>
+      simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h')]
+
+/-- The binomial sum for a matrix with diagonal entries `c` and off-diagonal entries `x` and
+`u * x`. The cases `u = 1` and `u = -1` give the boost and rotation formulas respectively. -/
+theorem entrySum_eq_sum_choose_scaled {i k : ℕ} (hi : i ≤ d) (hk : k ≤ d) (c x u : ℂ) :
+    entrySum d i k !![c, x; u * x, c] = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
+      ∑ s ∈ range (d - i + 1), (k.choose (d - i - s) * (d - k).choose s : ℕ) *
+        u ^ (d - i - s) * c ^ (2 * s + i + k - d) * x ^ (2 * d - i - k - 2 * s) := by
+  rw [entrySum_eq_sum_choose d hi hk]
+  refine congrArg (_ * ·) (sum_congr rfl fun s hs ↦ ?_)
+  have hsi : s ≤ d - i := Nat.lt_succ_iff.1 (mem_range.1 hs)
+  by_cases h : d - i - s ≤ k ∧ s ≤ d - k
+  · have hc : 2 * s + i + k - d = s + i + k - d + s := by omega
+    have hx : 2 * d - i - k - 2 * s = d - k - s + (d - i - s) := by omega
+    simp only [hc, hx, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_pow, pow_add]
+    ring
+  · rcases not_and_or.1 h with h | h <;> simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h)]
+
+/-- **Weights of the entry polynomial.** Multiplication of the matrix by diagonal matrices on the
+left and on the right multiplies `entrySum d i j` by monomials:
+`u^i v^{d-i}` for `diag(u, v)` on the left and `x^j y^{d-j}` for `diag(x, y)` on the right. -/
+theorem entrySum_diagonal_mul_mul_diagonal (i j : ℕ) (u v x y : ℂ)
+    (A : Matrix (Fin 2) (Fin 2) ℂ) :
+    entrySum d i j (Matrix.diagonal ![u, v] * A * Matrix.diagonal ![x, y]) =
+      u ^ i * v ^ (d - i) * (x ^ j * y ^ (d - j)) * entrySum d i j A := by
+  rw [entrySum_def, entrySum_def, mul_sum]
+  refine sum_congr rfl fun s _ ↦ ?_
+  split_ifs with h
+  · simp only [Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
+      mul_pow]
+    have hu : u ^ i = u ^ (s + i + j - d) * u ^ (d - j - s) := by
+      rw [← pow_add]; congr 1; omega
+    have hv : v ^ (d - i) = v ^ (d - i - s) * v ^ s := by rw [← pow_add]; congr 1; omega
+    have hx : x ^ j = x ^ (s + i + j - d) * x ^ (d - i - s) := by
+      rw [← pow_add]; congr 1; omega
+    have hy : y ^ (d - j) = y ^ (d - j - s) * y ^ s := by rw [← pow_add]; congr 1; omega
+    rw [hu, hv, hx, hy]
+    ring
+  · rw [mul_zero]
 
 /-- The coefficients of `entrySum`, read off the expansion of
 `(A₀₀ z₁ + A₁₀ z₂)^k (A₀₁ z₁ + A₁₁ z₂)^{d-k}`: the term of index `s` is the coefficient of

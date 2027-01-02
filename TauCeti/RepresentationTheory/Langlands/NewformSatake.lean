@@ -39,6 +39,11 @@ one-dimensional representation of the units of a quaternion algebra has the para
 `(μ, 1)` at the split places, so it is not a transfer of `π_f`. The parameters of the lift of `χ`
 along the scalars `z ↦ diag(z, z)` are those of `χ ⊞ χ`, so no `π_f` is such a lift.
 
+The same argument shows that the two normalised parameters differ at infinitely many primes
+(see
+`TauCeti.Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self`),
+whether or not their common values at the other primes come from a Hecke character.
+
 ## The proof
 
 Let `λ(p)` be the sum of the two normalised parameters. As `∑_{n < M} |a(n)|² = O(M ^ k)`, a bounded
@@ -220,6 +225,22 @@ theorem not_eventually_map_unitaryEigenvalue_satakeParameters_eq_heckeSatake (f 
   · exact not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_twistString f
       (h.mono fun v hv ↦ ⟨_, hv.trans (heckeSatake_singleton v _)⟩)
   · exact not_eventually_eq_heckeSatake_pair f χ₁ χ₂ h
+
+/-- **The normalised Satake parameters of a newform are not almost always equal.** For a newform `f`
+of weight `k`, the two numbers `α / p ^ ((k - 1) / 2)`, for the Satake parameters `α` of `f` at `p`,
+are different at infinitely many primes `p`. -/
+theorem not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self
+    (f : Newform N k) :
+    ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite, ∃ c : ℂ,
+      (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
+        (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) = {c, c} := by
+  intro h
+  obtain ⟨c, hc⟩ := h.choice
+  have key := re_le_one_of_le_norm_sq f (hasPrimeDensity_const (K := ℚ) 4) (C := 4)
+    (.of_forall fun _ ↦ by simp) hc (.of_forall fun v hv ↦ ?_)
+  · norm_num at key
+  · rw [← two_mul, norm_mul, mul_pow, sq ‖c v‖, hv]
+    norm_num
 
 /-! ### Check -/
 

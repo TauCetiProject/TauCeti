@@ -6,14 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
+public import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
+import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Compactness.LocallyCompact
@@ -61,6 +67,12 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
   unfolds to a right invariant measure on `G`, for any group with a measurable multiplication.
 * `Subgroup.exists_smulInvariantMeasure`: existence of a nonzero right invariant measure on `H \ G`.
+* `Subgroup.map_normalizerOrbitRelQuotientEquiv_eq_smul`: for `t` in the normalizer of `H`, left
+  translation by `t` multiplies a right invariant measure on `H \ G` that is finite on compact sets
+  by `Δ(t)⁻¹ δ(t)`, for the modular character `Δ` of `G` and the factor `δ(t)` by which conjugation
+  by `t` scales the Haar measures of `H`.
+* `Subgroup.measure_image_mk_smul_eq_mul`: for such a measure, the image of `t S` in `H \ G` has
+  measure `Δ(t) δ(t)⁻¹` times that of the image of `S`.
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`, `Subgroup.exists_eq_smul_of_smulInvariantMeasure`: the
   condition on the modular characters is necessary, and the invariant measure is unique up to
@@ -70,6 +82,10 @@ invariance of a measure `ρ` on `H \ G` is
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
   measure on `G`, the pullback of functions from `H \ G` to `G` is bounded in `L¹` over compact
   sets, respects almost everywhere equality, and preserves local integrability.
+* `Subgroup.comp_mk_ae_eq_of_ae_eq_out`: if a left `H`-invariant function on `G` represents a
+  function on `H \ G` almost everywhere, then it is the pullback of that function almost everywhere.
+  Hence it is determined by this function if it is continuous
+  (`Subgroup.eq_of_continuous_of_ae_eq_out`).
 * `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
 * `Subgroup.exists_measurePreserving_quotient_mk`: every measure on `H \ G` that is finite on
@@ -313,6 +329,85 @@ theorem exists_eq_smul_of_smulInvariantMeasure
     exact NeZero.ne ρ' (by rw [hc', zero_smul])
   exact ⟨c * c'⁻¹, by rw [hc', smul_smul, inv_mul_cancel_right₀ h0, hc]⟩
 
+omit [IsClosed (H : Set G)] in
+/-- **Left translation by the normalizer** scales a right invariant measure on `H \ G` that is
+finite on compact sets: for `t` in the normalizer of `H`, the image of the measure under
+`H x ↦ H (t x)` is its multiple by `Δ(t)⁻¹ δ(t)`, where `Δ` is the modular character of `G` and
+`δ(t)` is the factor by which `h ↦ t h t⁻¹` scales the Haar measures of `H`. -/
+theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (t : normalizer (H : Set G)) :
+    ρ.map (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t) =
+      ((modularCharacter (t : G))⁻¹ * mulEquivHaarChar (H.normalizerConj t)) • ρ := by
+  have : IsClosed (H : Set G) := H.isClosed_of_weaklyLocallyCompactSpace
+  let ν : Measure H := (haar : Measure H).inv
+  have : ν.IsMulRightInvariant := inferInstance
+  have : IsFiniteMeasureOnCompacts ν := inferInstance
+  have : ν.IsOpenPosMeasure := inferInstance
+  let σ := H.normalizerConj t
+  let c : ℝ≥0∞ := mulEquivHaarChar σ
+  have hc : c ≠ 0 := by simpa [c] using (mulEquivHaarChar_pos σ).ne'
+  -- Conjugation by `t` carries `ν` to `c⁻¹ • ν`.
+  have hσ : MeasurePreserving σ ν (c⁻¹ • ν) := ⟨σ.continuous.measurable, by
+    have h : c • ν.map σ = ν :=
+      (Measure.coe_nnreal_smul _ _).trans (mulEquivHaarChar_smul_map_inv haar σ)
+    conv_rhs => rw [← h]
+    rw [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul]⟩
+  have : HasOrbitCutoff (c⁻¹ • ν) G :=
+    ((isOrbitCutoff_orbitCutoff ν).inv_smul (ENNReal.isUnit_iff.2
+      ⟨ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top, ENNReal.inv_ne_top.2 hc⟩).unit).hasOrbitCutoff
+  -- Left translation by `t` is equivariant along this conjugation, and scales the unfolding of `ρ`.
+  let φ : G →ₑ[σ] G := ⟨fun g ↦ t * g, fun h g ↦ by simp [σ, Subgroup.smul_def, mul_assoc]⟩
+  -- The coercion of an equivariant map given by its fields is its underlying function.
+  have hφt : ⇑φ = fun g ↦ (t : G) * g := rfl
+  have hφ : MeasurePreserving φ (ν.orbitUnfold ρ)
+      ((modularCharacter (t : G))⁻¹ • ν.orbitUnfold ρ) := by
+    rw [hφt, ← map_inv]
+    exact ⟨measurable_const_mul _, map_left_mul_eq_modularCharacter_inv_smul (t : G)⟩
+  have hq : φ.orbitRelQuotientMap = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t :=
+    funext fun q ↦ q.inductionOn fun g ↦ by
+      simpa only [φ.orbitRelQuotientMap_mk, hφt, smul_eq_mul] using
+        (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H t g).symm
+  have h := (measurePreserving_orbitRelQuotientMap_quotientMeasure hσ
+    (measurePreserving_smul_orbitUnfold ρ) φ hφ).map_eq
+  rw [quotientMeasure_orbitUnfold, hq, quotientMeasure_smul_right,
+    quotientMeasure_smul_left (measurePreserving_smul_orbitUnfold ρ)
+      (ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top) (ENNReal.inv_ne_top.2 hc),
+    quotientMeasure_orbitUnfold, inv_inv] at h
+  rw [h, mul_smul, Measure.coe_nnreal_smul]
+
+variable (ρ) in
+omit [IsClosed (H : Set G)] in
+/-- **Left translation by the normalizer on `H \ G`.** Let `ρ` be a right invariant measure on
+`H \ G` that is finite on compact sets, for a locally compact subgroup `H`. For `t` in the
+normalizer of `H` and any set `S` in `G`, the measure of the image of `t S` in `H \ G` is
+`Δ(t) δ(t)⁻¹` times that of the image of `S`, where `Δ` is the modular character of `G` and `δ(t)`
+is the factor by which `h ↦ t h t⁻¹` scales the Haar measures of `H`. -/
+theorem measure_image_mk_smul_eq_mul
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (t : normalizer (H : Set G))
+    (S : Set G) :
+    ρ (Quotient.mk (orbitRel H G) '' ((t : G) • S)) =
+      (modularCharacter (t : G) * (mulEquivHaarChar (H.normalizerConj t))⁻¹ : ℝ≥0) *
+        ρ (Quotient.mk (orbitRel H G) '' S) := by
+  let e := H.normalizerOrbitRelQuotientMeasurableEquiv (X := G) t
+  have he : ⇑e = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t :=
+    H.coe_normalizerOrbitRelQuotientMeasurableEquiv t
+  have himage : Quotient.mk (orbitRel H G) '' ((t : G) • S) =
+      e '' (Quotient.mk (orbitRel H G) '' S) := by
+    simp only [← Set.image_smul, Set.image_image, he]
+    exact Set.image_congr fun g _ ↦
+      (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H t g).symm
+  have h := congrArg (fun m : Measure _ ↦ m (e '' (Quotient.mk (orbitRel H G) '' S)))
+    (H.map_normalizerOrbitRelQuotientEquiv_eq_smul (ρ := ρ) t)
+  have hc : (modularCharacter (t : G))⁻¹ * mulEquivHaarChar (H.normalizerConj t) ≠ 0 :=
+    mul_ne_zero (inv_ne_zero ((Group.isUnit (t : G)).map modularCharacter).ne_zero)
+      (mulEquivHaarChar_pos _).ne'
+  rw [← he, e.map_apply, e.injective.preimage_image, coe_nnreal_smul_apply] at h
+  rw [himage, h, ← mul_assoc, ← ENNReal.coe_mul,
+    show modularCharacter (t : G) * (mulEquivHaarChar (H.normalizerConj t))⁻¹ =
+      ((modularCharacter (t : G))⁻¹ * mulEquivHaarChar (H.normalizerConj t))⁻¹ by
+      rw [mul_inv, inv_inv],
+    inv_mul_cancel₀ hc, ENNReal.coe_one, one_mul]
+
 end Invariant
 
 section Pullback
@@ -405,6 +500,28 @@ theorem quasiMeasurePreserving_quotient_mk_of_isHaarMeasure :
   refine ⟨_, inter_mem_nhdsWithin _ hKx, nonpos_iff_eq_zero.1 ?_⟩
   rw [← Measure.restrict_apply hs', ← map_apply measurable_quotient_mk'' hs]
   exact (hc s).trans (by simp [h0])
+
+omit [LocallyCompactSpace H] in
+variable {ρ} in
+/-- If a left `H`-invariant function `F` on `G` represents the function `u` on `H \ G` almost
+everywhere, then the pullback of `u` to `G` is almost everywhere equal to `F`. -/
+theorem comp_mk_ae_eq_of_ae_eq_out {X : Type*} {F : G → X} (hF : ∀ (h : H) (g : G), F (h * g) = F g)
+    {u : orbitRel.Quotient H G → X} (hu : u =ᵐ[ρ] fun q ↦ F q.out) :
+    (fun x ↦ u (Quotient.mk (orbitRel H G) x)) =ᵐ[μ] F :=
+  ((H.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure μ ρ).ae_eq_comp hu).trans
+    (.of_forall (TauCeti.MulAction.apply_out_mk_of_smul_invariant hF))
+
+omit [LocallyCompactSpace H] in
+variable {ρ} in
+/-- Two continuous left `H`-invariant functions on `G` that agree almost everywhere on `H \ G` are
+equal. -/
+theorem eq_of_continuous_of_ae_eq_out {X : Type*} [TopologicalSpace X] [T2Space X] {F F' : G → X}
+    (hFc : Continuous F) (hFc' : Continuous F') (hF : ∀ (h : H) (g : G), F (h * g) = F g)
+    (hF' : ∀ (h : H) (g : G), F' (h * g) = F' g)
+    (h : (fun q : orbitRel.Quotient H G ↦ F q.out) =ᵐ[ρ] fun q ↦ F' q.out) : F = F' :=
+  (hFc.ae_eq_iff_eq haar hFc').1 <|
+    (H.comp_mk_ae_eq_of_ae_eq_out (ρ := ρ) haar hF .rfl).symm.trans
+      (H.comp_mk_ae_eq_of_ae_eq_out haar hF' h)
 
 omit [LocallyCompactSpace H] in
 variable {ρ} in

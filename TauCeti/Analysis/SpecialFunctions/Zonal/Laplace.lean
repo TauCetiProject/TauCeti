@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Cos.Pow
 
 /-!
 # The Laplace integral of the zonal polynomials
