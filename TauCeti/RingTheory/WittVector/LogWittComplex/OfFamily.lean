@@ -157,11 +157,14 @@ private theorem exists_proj_eq_d (n : ℕ) (x : FamilyCarrier X n) :
   obtain ⟨y, hy⟩ := mem_liftable.mp hx
   obtain a | a | m := s
   · exact ⟨symb X n (.inr (.inl a)) * x + symb X n (.inl a) * y, fun i ↦ by
-      simpa [hy] using ((X i).d_mul_of_mem_zero ((X i).witt_mem n a) _).symm⟩
+      simpa [hy] using (((X i).isDGAlgebra n).toIsNonUnitalDGAlgebra.leibniz_of_mem_zero
+        ((X i).witt_mem n a) _).symm⟩
   · exact ⟨-(symb X n (.inr (.inl a)) * y), fun i ↦ by
-      simp [hy, (X i).d_mul_of_mem_one ((X i).d_witt_mem n a), ((X i).isDGAlgebra n).sq_zero]⟩
+      simp [hy, ((X i).isDGAlgebra n).toIsNonUnitalDGAlgebra.leibniz_of_mem_one
+        ((X i).d_witt_mem n a), ((X i).isDGAlgebra n).sq_zero]⟩
   · exact ⟨-(symb X n (.inr (.inr m)) * y), fun i ↦ by
-      simp [hy, (X i).d_mul_of_mem_one ((X i).dlog_mem n m)]⟩
+      simp [hy, ((X i).isDGAlgebra n).toIsNonUnitalDGAlgebra.leibniz_of_mem_one
+        ((X i).dlog_mem n m)]⟩
 
 private theorem exists_proj_eq_res (n : ℕ) (x : FamilyCarrier X (n + 1)) :
     ∃ y, ∀ i, proj X i n y = (X i).res n (proj X i (n + 1) x) := by

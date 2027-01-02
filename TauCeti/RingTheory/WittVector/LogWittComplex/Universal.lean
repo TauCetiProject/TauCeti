@@ -123,6 +123,12 @@ noncomputable def wittEquiv (n : ℕ) :
 theorem coe_wittEquiv (n : ℕ) (a : TruncatedWittVector p n R) :
     (wittEquiv p α n a : (logDeRhamWitt p α).carrier n) = (logDeRhamWitt p α).witt n a := (rfl)
 
+/-- The inverse of `wittEquiv` sends a form of degree zero to the Witt vector it comes from. -/
+@[simp]
+theorem witt_wittEquiv_symm (n : ℕ) (x : (logDeRhamWitt p α).grading n 0) :
+    (logDeRhamWitt p α).witt n ((wittEquiv p α n).symm x) = x := by
+  rw [← coe_wittEquiv, RingEquiv.apply_symm_apply]
+
 /-- The restriction maps of the absolute logarithmic de Rham–Witt complex are surjective. -/
 theorem res_surjective (n : ℕ) : Function.Surjective ((logDeRhamWitt p α).res n) :=
   (isGenerated n).res_surjective
@@ -184,6 +190,14 @@ theorem map_ver (n : ℕ) (x : (logDeRhamWitt p α).carrier n) :
     map f g h (n + 1) ((logDeRhamWitt p α).ver n x) =
       (logDeRhamWitt p β).ver n (map f g h n x) :=
   (desc ((logDeRhamWitt p β).comap f g h)).map_ver n x
+
+/-- The maps induced by morphisms of prelog rings are compatible with the universal morphisms: for
+a complex `E` over `β`, the universal morphism to `E` composed with the map induced by `(f, g)` is
+the universal morphism to `E`, viewed as a complex over `α`. -/
+@[simp]
+theorem desc_comp_map (E : LogWittComplex.{w} p β) (n : ℕ) :
+    ((desc E).toDGAlgHom n).comp (map f g h n) = (desc (E.comap f g h)).toDGAlgHom n :=
+  (isGenerated n).dgAlgHom_ext (fun a ↦ by simp) fun m ↦ by simp
 
 /-- The map induced by the identity is the identity. -/
 @[simp]

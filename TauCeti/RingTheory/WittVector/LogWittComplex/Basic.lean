@@ -195,16 +195,6 @@ theorem d_witt_mem (n : ℕ) (a : TruncatedWittVector p n R) :
     E.d n (E.witt n a) ∈ E.grading n 1 := by
   simpa using (E.isDGAlgebra n).map_mem (E.witt_mem n a)
 
-/-- The Leibniz rule `d (x y) = d x y + x d y` for `x` of degree zero. -/
-theorem d_mul_of_mem_zero {n : ℕ} {x : E.carrier n} (hx : x ∈ E.grading n 0) (y : E.carrier n) :
-    E.d n (x * y) = E.d n x * y + x * E.d n y :=
-  (E.isDGAlgebra n).toIsNonUnitalDGAlgebra.leibniz_of_mem_zero hx y
-
-/-- The Leibniz rule `d (x y) = d x y - x d y` for `x` of degree one. -/
-theorem d_mul_of_mem_one {n : ℕ} {x : E.carrier n} (hx : x ∈ E.grading n 1) (y : E.carrier n) :
-    E.d n (x * y) = E.d n x * y - x * E.d n y := by
-  rw [(E.isDGAlgebra n).leibniz hx, Int.negOnePow_one, Units.neg_smul, one_smul, sub_eq_add_neg]
-
 /-! ### Consequences of the relations -/
 
 /-- Restriction sends `dλ(a)` to `dλ(R a)`. -/
@@ -260,14 +250,16 @@ private theorem ver_one_mem (n : ℕ) : E.ver n 1 ∈ E.grading (n + 1) 0 :=
 /-- `d F = p F d`. -/
 theorem d_frob (n : ℕ) (x : E.carrier (n + 1)) :
     E.d n (E.frob n x) = p * E.frob n (E.d (n + 1) x) := by
-  rw [← E.frob_d_ver n (E.frob n x), ver_frob, E.d_mul_of_mem_zero (E.ver_one_mem n)]
+  rw [← E.frob_d_ver n (E.frob n x), ver_frob,
+    (E.isDGAlgebra (n + 1)).toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (E.ver_one_mem n)]
   simp [(E.isDGAlgebra n).map_one_eq_zero]
 
 /-- `V d = p d V`. -/
 theorem ver_d (n : ℕ) (x : E.carrier n) :
     E.ver n (E.d n x) = p * E.d (n + 1) (E.ver n x) := by
   have h : E.d (n + 1) (E.ver n 1 * E.ver n x) = E.ver n 1 * E.d (n + 1) (E.ver n x) := by
-    rw [E.d_mul_of_mem_zero (E.ver_one_mem n), ← E.ver_d_mul]
+    rw [(E.isDGAlgebra (n + 1)).toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (E.ver_one_mem n),
+      ← E.ver_d_mul]
     simp [(E.isDGAlgebra n).map_one_eq_zero]
   rw [← one_mul (E.d n x), ver_mul_d, ← h, ver_mul_ver, one_mul]
   exact map_natCast_smul (E.d (n + 1)) (E.carrier (n + 1)) (E.carrier (n + 1)) p (E.ver n x)

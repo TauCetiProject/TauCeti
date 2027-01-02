@@ -17,13 +17,14 @@ Verschiebung and the structure maps from `W_n(R)` and `M`. Logarithmic Witt comp
 a category.
 
 A morphism of prelog rings `(R, M) → (R', M')` turns a logarithmic Witt complex over `(R', M')`
-into one over `(R, M)`, with the same underlying tower.
+into one over `(R, M)`, with the same underlying tower. This is functorial in the complex.
 
 ## Main definitions
 
 * `TauCeti.LogWittComplex.Hom`: morphisms, with `Hom.id` and `Hom.comp`, and the category
   `TauCeti.LogWittComplex.instCategory`.
-* `TauCeti.LogWittComplex.comap`: change of the prelog ring.
+* `TauCeti.LogWittComplex.comap` and `TauCeti.LogWittComplex.Hom.comap`: change of the prelog ring,
+  for complexes and for their morphisms.
 
 ## References
 
@@ -144,6 +145,13 @@ theorem id_toDGAlgHom (E : LogWittComplex.{w} p α) (n : ℕ) :
 theorem comp_toDGAlgHom {E E' E'' : LogWittComplex.{w} p α} (φ : E ⟶ E') (ψ : E' ⟶ E'') (n : ℕ) :
     Hom.toDGAlgHom (φ ≫ ψ) n = (Hom.toDGAlgHom ψ n).comp (Hom.toDGAlgHom φ n) := (rfl)
 
+/-- Two morphisms in the category of logarithmic Witt complexes are equal if they agree at every
+level. -/
+@[ext]
+theorem hom_ext {E E' : LogWittComplex.{w} p α} {φ ψ : E ⟶ E'}
+    (h : ∀ n x, Hom.toDGAlgHom φ n x = Hom.toDGAlgHom ψ n x) : φ = ψ :=
+  Hom.ext h
+
 /-! ### Change of the prelog ring -/
 
 section Comap
@@ -151,9 +159,9 @@ section Comap
 variable {S : Type*} [CommRing S] {N : Type*} [Monoid N] {β : N →* S}
 
 /-- A morphism `(f, g)` of prelog rings from `α : M →* R` to `β : N →* S` turns a logarithmic Witt
-complex over `β` into one over `α` with the same underlying tower. The body is exposed because
-elements of the two towers are identified. -/
-@[expose]
+complex over `β` into one over `α` with the same underlying tower. The body is exposed, and
+reducible in implicit arguments, because elements of the two towers are identified. -/
+@[expose, implicit_reducible]
 noncomputable def comap (f : R →+* S) (g : M →* N) (h : ∀ m, f (α m) = β (g m))
     (E : LogWittComplex.{w} p β) : LogWittComplex.{w} p α where
   carrier := E.carrier
@@ -220,6 +228,37 @@ theorem comap_frob (E : LogWittComplex.{w} p β) (n : ℕ) (x : E.carrier (n + 1
 @[simp]
 theorem comap_ver (E : LogWittComplex.{w} p β) (n : ℕ) (x : E.carrier n) :
     (E.comap f g h).ver n x = E.ver n x := (rfl)
+
+namespace Hom
+
+variable {E : LogWittComplex.{w₁} p β} {E' : LogWittComplex.{w₂} p β}
+  {E'' : LogWittComplex.{w₃} p β}
+
+/-- A morphism of logarithmic Witt complexes over `β`, viewed as a morphism of complexes over `α`
+by change of the prelog ring. The underlying maps are the same. -/
+def comap (φ : Hom E E') : Hom (E.comap f g h) (E'.comap f g h) where
+  toDGAlgHom := φ.toDGAlgHom
+  map_res := φ.map_res
+  map_frob := φ.map_frob
+  map_ver := φ.map_ver
+  map_witt _ _ := by simp
+  map_dlog _ _ := by simp
+
+/-- The maps underlying `φ.comap f g h` are those of `φ`. -/
+@[simp]
+theorem comap_toDGAlgHom (φ : Hom E E') (n : ℕ) :
+    (φ.comap f g h).toDGAlgHom n = φ.toDGAlgHom n := (rfl)
+
+/-- Change of the prelog ring preserves identities. -/
+@[simp]
+theorem comap_id : (Hom.id E).comap f g h = Hom.id (E.comap f g h) := (rfl)
+
+/-- Change of the prelog ring preserves composition. -/
+@[simp]
+theorem comap_comp (ψ : Hom E' E'') (φ : Hom E E') :
+    (ψ.comp φ).comap f g h = (ψ.comap f g h).comp (φ.comap f g h) := (rfl)
+
+end Hom
 
 end Comap
 
