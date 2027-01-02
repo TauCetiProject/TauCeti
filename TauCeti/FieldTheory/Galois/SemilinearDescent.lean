@@ -83,6 +83,8 @@ field descends.
   `TauCeti.GaloisDescent.fixedField_baseChangeAction`, and
   `TauCeti.GaloisDescent.baseChangeAction_fixedField`: discrete semilinear actions and `k`-forms
   correspond.
+* `TauCeti.GaloisDescent.fixedField_range_eq_of_liftEquiv_surjective`: an intermediate field that is
+  fixed pointwise and spans `F` over `L` is the fixed field.
 * `TauCeti.GaloisDescent.isIntegrallyClosedIn_fixedField`: relative algebraic closure descends.
 
 ## References
@@ -400,21 +402,29 @@ theorem eq_baseChangeAction (hE : Function.Bijective (AlgHom.liftEquiv k L E F E
 
 variable [IsGalois k L]
 
+/-- **An intermediate field that is fixed and spans is the fixed field.** If a semilinear action `ρ`
+of `Gal(L/k)` on `F` fixes an intermediate field `E` of `F / k` pointwise, and `E` spans `F`
+over `L`, then `E` is the fixed field of `ρ`. -/
+theorem fixedField_range_eq_of_liftEquiv_surjective {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
+    (hρ : ∀ σ a, ρ σ (algebraMap L F a) = algebraMap L F (σ a)) (hfix : ∀ σ (x : E), ρ σ x = x)
+    (hE : Function.Surjective (AlgHom.liftEquiv k L E F E.val)) : fixedField ρ.range = E := by
+  have h := range_eq_invariants_of_liftBaseChange_surjective_of_isGalois
+    (ρ := ρ.toRepresentation) (f := E.val.toLinearMap) (toRepresentation_apply_smul hρ)
+    (fun (σ : L ≃ₐ[k] L) (x : E) ↦ by
+      rw [AlgHom.toLinearMap_apply, IntermediateField.coe_val, MonoidHom.toRepresentation_apply]
+      exact hfix σ x)
+    (by rw [← AlgHom.liftEquiv_toLinearMap, AlgHom.coe_toLinearMap]; exact hE)
+  ext x
+  simpa [mem_invariants_toRepresentation_iff] using (SetLike.ext_iff.mp h x).symm
+
 /-- **The fixed field of the action of a `k`-form is the form.** Together with
 `TauCeti.GaloisDescent.baseChangeAction_fixedField`, this makes `E ↦ baseChangeAction` and
 `ρ ↦ fixedField ρ.range` mutually inverse between the `k`-forms of `F` and the discrete semilinear
 actions of `Gal(L/k)` on `F` for any Galois extension `L / k`. -/
 theorem fixedField_baseChangeAction (hE : Function.Bijective (AlgHom.liftEquiv k L E F E.val)) :
-    fixedField (baseChangeAction hE).range = E := by
-  have h := range_eq_invariants_of_liftBaseChange_surjective_of_isGalois
-    (ρ := (baseChangeAction hE).toRepresentation) (f := E.val.toLinearMap)
-    (toRepresentation_apply_smul (baseChangeAction_algebraMap hE))
-    (fun (σ : L ≃ₐ[k] L) (x : E) ↦ by
-      rw [AlgHom.toLinearMap_apply, IntermediateField.coe_val, MonoidHom.toRepresentation_apply]
-      exact baseChangeAction_apply_coe hE σ x)
-    (by rw [← AlgHom.liftEquiv_toLinearMap, AlgHom.coe_toLinearMap]; exact hE.2)
-  ext x
-  simpa [mem_invariants_toRepresentation_iff] using (SetLike.ext_iff.mp h x).symm
+    fixedField (baseChangeAction hE).range = E :=
+  fixedField_range_eq_of_liftEquiv_surjective (baseChangeAction_algebraMap hE)
+    (baseChangeAction_apply_coe hE) hE.2
 
 /-- **A discrete semilinear action is the action of its fixed field.** -/
 theorem baseChangeAction_fixedField {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}

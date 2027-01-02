@@ -33,6 +33,8 @@ constructions on Laurent series are natural.
 
 * `HahnSeries.mapRingHom f`: the coefficientwise ring homomorphism `R⟦Γ⟧ →+* S⟦Γ⟧`.
 * `HahnSeries.mapRingEquiv e`: the ring equivalence induced by an equivalence of coefficients.
+* `HahnSeries.instMulSemiringAction`: the coefficientwise action on `R⟦Γ⟧` of a monoid acting on `R`
+  by ring homomorphisms.
 * `HahnSeries.coefficientAlgebra Γ R A`: the algebra of `A⟦Γ⟧` over `R⟦Γ⟧` induced by `Algebra R A`.
 * `HahnSeries.mapAlgHom f`: the coefficientwise algebra homomorphism `A⟦Γ⟧ →ₐ[R] B⟦Γ⟧`, for the
   coefficientwise algebra structures.
@@ -342,6 +344,26 @@ theorem eqLocusS_mapRingHom {f : R →+* S} {g₁ g₂ : S →+* T} (h : g₁.eq
   rw [coeff_mapRingHom, coeff_mapRingHom, ← RingHom.mem_eqLocusS, h]
 
 end NonAssocSemiring
+
+section MulSemiringAction
+
+variable {G : Type*} [PartialOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ] [Semiring R]
+  [Monoid G] [MulSemiringAction G R]
+
+/-- The coefficientwise map given by an element of a monoid acting on the coefficients is the
+coefficientwise action of this element. -/
+@[simp]
+theorem mapRingHom_toRingHom_apply (g : G) (x : R⟦Γ⟧) :
+    mapRingHom (MulSemiringAction.toRingHom G R g) x = g • x :=
+  (rfl)
+
+/-- A monoid acting on a semiring by ring homomorphisms acts on Hahn series by ring homomorphisms,
+coefficientwise. -/
+instance instMulSemiringAction : MulSemiringAction G R⟦Γ⟧ where
+  smul_one g := by rw [← mapRingHom_toRingHom_apply, map_one]
+  smul_mul g x y := by simp only [← mapRingHom_toRingHom_apply, map_mul]
+
+end MulSemiringAction
 
 section PrimeIdeal
 

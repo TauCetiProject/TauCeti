@@ -24,6 +24,8 @@ additive torsion.
 
 * `HahnSeries.support_smul_of_ne_zero`: a nonzero scalar preserves support.
 * `HahnSeries.orderTop_smul_of_ne_zero`: a nonzero scalar preserves order.
+* `HahnSeries.instSMulDistribClass`: the coefficientwise action is semilinear when the action on the
+  coefficients is.
 -/
 
 public section
@@ -45,6 +47,15 @@ theorem TauCeti.hahnSeries_single_smul {Γ R V : Type*} [PartialOrder Γ] [Zero 
         SMulZeroClass.toZeroHom_apply]
 
 namespace HahnSeries
+
+/-- The coefficientwise action on Hahn series is semilinear when the action on the coefficients
+is. -/
+instance instSMulDistribClass {Γ G R V : Type*} [PartialOrder Γ] [Zero V] [SMul G R]
+    [SMulZeroClass G V] [SMulZeroClass R V] [SMulDistribClass G R V] :
+    SMulDistribClass G R (HahnSeries Γ V) where
+  smul_distrib_smul g r x := by
+    ext a
+    simp only [coeff_smul, smul_distrib_smul]
 
 /-- Multiplication by a nonzero scalar preserves the support of a Hahn series. -/
 @[simp]

@@ -231,6 +231,13 @@ theorem mapRingHom_expand {S : Type*} [CommSemiring S] (φ : R →+* S) (d : ℕ
   rw [HahnSeries.mapRingHom_apply, HahnSeries.mapRingHom_apply, expand_apply, expand_apply]
   exact HahnSeries.map_embDomain (Int.mulOrderEmbedding d) f (φ : ZeroHom R S)
 
+/-- The coefficientwise action of a monoid acting on `R` by ring homomorphisms commutes with
+`LaurentSeries.expand`. -/
+@[simp]
+theorem smul_expand {G : Type*} [Monoid G] [MulSemiringAction G R] (g : G) (d : ℕ+) (f : R⸨X⸩) :
+    g • expand R d f = expand R d (g • f) := by
+  simp only [← HahnSeries.mapRingHom_toRingHom_apply, mapRingHom_expand]
+
 /-- On power series, expansion of Laurent series is Mathlib's `PowerSeries.expand`. -/
 theorem expand_coe {R : Type*} [CommRing R] (d : ℕ+) (f : R⟦X⟧) :
     expand R d (f : R⸨X⸩) = (PowerSeries.expand (d : ℕ) d.ne_zero f : R⸨X⸩) := by

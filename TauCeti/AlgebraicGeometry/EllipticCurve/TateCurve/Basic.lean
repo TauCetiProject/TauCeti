@@ -369,6 +369,13 @@ theorem mapRingHom_tateCurveLaurent_j {S : Type*} [CommRing S] (f : R →+* S) :
     HahnSeries.mapRingHom f (tateCurveLaurent R).j = (tateCurveLaurent S).j := by
   simp only [← WeierstrassCurve.map_j, map_tateCurveLaurent]
 
+variable {R} in
+/-- The coefficientwise action of a monoid acting on `R` by ring homomorphisms fixes `j(q)`. -/
+@[simp]
+theorem smul_tateCurveLaurent_j {G : Type*} [Monoid G] [MulSemiringAction G R] (g : G) :
+    g • (tateCurveLaurent R).j = (tateCurveLaurent R).j := by
+  rw [← HahnSeries.mapRingHom_toRingHom_apply, mapRingHom_tateCurveLaurent_j]
+
 /-- **`j(q) = 1 / q + 744 + ⋯` over every commutative ring**: over `R⸨q⸩` the `j`-invariant of the
 Tate curve is `q⁻¹ · J(q)` for a power series `J ∈ R⟦q⟧` with `J = 1 + 744 q + ⋯`. -/
 theorem exists_tateCurveLaurent_j_eq :

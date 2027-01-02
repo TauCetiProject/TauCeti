@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Belyi.GaloisAction
+public import TauCeti.FieldTheory.FunctionField.Place.SemilinearAction
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Equiv
@@ -127,64 +128,58 @@ theorem apply_algebraMap_X_of_mem_semilinearAut {p : RingAut X × (k ≃ₐ[ℚ]
     p.1 (algebraMap (RatFunc k) X RatFunc.X) = algebraMap (RatFunc k) X RatFunc.X := by
   rw [mem_semilinearAut_iff.mp hp, RatFunc.mapRingEquiv_X]
 
-/-- **Semilinear automorphisms act on places**: `(φ, g)` carries a place `P` of `F` to the place
-with valuation `v_P ∘ φ⁻¹`. -/
-noncomputable instance : SMul (semilinearAut X) (Place k X) where
-  smul p := Place.equivOfRingEquiv ((p : RingAut X × (k ≃ₐ[ℚ] k)).2 : k ≃+* k) p.val.1
-    (apply_algebraMap_of_mem_semilinearAut p.property)
+/-- Semilinear automorphisms act on `F` through their first component. -/
+noncomputable instance instMulSemiringActionSemilinearAut : MulSemiringAction (semilinearAut X) X :=
+  .compHom X ((MonoidHom.fst _ _).comp (semilinearAut X).subtype)
+
+/-- Semilinear automorphisms act on the constants through their second component. -/
+noncomputable instance instMulSemiringActionSemilinearAutConstants :
+    MulSemiringAction (semilinearAut X) k :=
+  .compHom k ((MonoidHom.snd _ _).comp (semilinearAut X).subtype)
+
+/-- A semilinear automorphism `(φ, g)` acts on `F` by `φ`. -/
+@[simp]
+theorem smul_eq_fst_apply (p : semilinearAut X) (z : X) :
+    p • z = (p : RingAut X × (k ≃ₐ[ℚ] k)).1 z :=
+  (rfl)
+
+/-- A semilinear automorphism `(φ, g)` acts on the constants by `g`. -/
+@[simp]
+theorem smul_eq_snd_apply (p : semilinearAut X) (c : k) :
+    p • c = (p : RingAut X × (k ≃ₐ[ℚ] k)).2 c :=
+  (rfl)
+
+/-- The actions of semilinear automorphisms on `F` and on the constants are compatible. So they act
+on the places of `F`, by `TauCeti.Place.instMulActionSemilinear`. -/
+instance instSMulDistribClassSemilinearAut : SMulDistribClass (semilinearAut X) k X where
+  smul_distrib_smul p c z := by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', smul_eq_fst_apply p (algebraMap k X c),
+      apply_algebraMap_of_mem_semilinearAut p.property, smul_eq_snd_apply]
 
 /-- The action of a semilinear automorphism `(φ, g)` on places is transport along `φ`. -/
 theorem smul_def (p : semilinearAut X) (P : Place k X) :
     p • P = Place.equivOfRingEquiv ((p : RingAut X × (k ≃ₐ[ℚ] k)).2 : k ≃+* k) p.val.1
       (apply_algebraMap_of_mem_semilinearAut p.property) P :=
-  (rfl)
-
-/-- The valuation of the transported place `(φ, g) • P` is `v_P ∘ φ⁻¹`. -/
-@[simp]
-theorem valuation_smul (p : semilinearAut X) (P : Place k X) (z : X) :
-    (p • P).valuation z = P.valuation ((p : RingAut X × (k ≃ₐ[ℚ] k)).1.symm z) := by
-  rw [smul_def, Place.valuation_equivOfRingEquiv]
-
-/-- A semilinear automorphism `(φ, g)` moves the valuation along `φ`. -/
-theorem valuation_smul_apply (p : semilinearAut X) (P : Place k X) (z : X) :
-    (p • P).valuation ((p : RingAut X × (k ≃ₐ[ℚ] k)).1 z) = P.valuation z := by
-  rw [valuation_smul, RingEquiv.symm_apply_apply]
-
-/-- The order function of the transported place `(φ, g) • P` is `ord_P ∘ φ⁻¹`. -/
-@[simp]
-theorem ord_smul (p : semilinearAut X) (P : Place k X) (z : X) :
-    (p • P).ord z = P.ord ((p : RingAut X × (k ≃ₐ[ℚ] k)).1.symm z) := by
-  rw [smul_def, Place.ord_equivOfRingEquiv]
-
-/-- A semilinear automorphism `(φ, g)` moves the order function along `φ`. -/
-theorem ord_smul_apply (p : semilinearAut X) (P : Place k X) (z : X) :
-    (p • P).ord ((p : RingAut X × (k ≃ₐ[ℚ] k)).1 z) = P.ord z := by
-  rw [ord_smul, RingEquiv.symm_apply_apply]
-
-/-- **The action of semilinear automorphisms on places** is a group action. -/
-noncomputable instance : MulAction (semilinearAut X) (Place k X) where
-  one_smul P := Place.ext <| Valuation.ext fun _ ↦ by
-    simp only [valuation_smul, OneMemClass.coe_one, Prod.fst_one, ← RingAut.inv_apply, inv_one,
-      RingAut.one_apply]
-  mul_smul _ _ _ := Place.ext <| Valuation.ext fun _ ↦ by
-    simp only [valuation_smul, Subgroup.coe_mul, Prod.fst_mul, ← RingAut.inv_apply, mul_inv_rev,
-      RingAut.mul_apply]
+  Place.ext <| Valuation.ext fun z ↦ by
+    simp [RingAut.inv_apply]
 
 /-- A semilinear automorphism fixes a place `P` exactly when it preserves the valuation of `P`. -/
 theorem smul_eq_self_iff_valuation_apply_eq {p : semilinearAut X} {P : Place k X} :
     p • P = P ↔ ∀ z : X, P.valuation ((p : RingAut X × (k ≃ₐ[ℚ] k)).1 z) = P.valuation z := by
   refine ⟨fun h z ↦ ?_, fun h ↦ Place.ext <| Valuation.ext fun z ↦ ?_⟩
-  · conv_lhs => rw [← h]
-    exact valuation_smul_apply p P z
-  · rw [valuation_smul, ← h, RingEquiv.apply_symm_apply]
+  · rw [← smul_eq_fst_apply]
+    conv_lhs => rw [← h]
+    rw [Place.valuation_semilinear_smul, inv_smul_smul]
+  · rw [Place.valuation_semilinear_smul, ← h, ← smul_eq_fst_apply, smul_inv_smul]
 
 /-- A semilinear automorphism fixes a place `P` exactly when it preserves the order function of
 `P`. -/
 theorem smul_eq_self_iff_ord_apply_eq {p : semilinearAut X} {P : Place k X} :
     p • P = P ↔ ∀ z : X, P.ord ((p : RingAut X × (k ≃ₐ[ℚ] k)).1 z) = P.ord z := by
   refine ⟨fun h z ↦ ?_, fun h ↦ smul_eq_self_iff_valuation_apply_eq.mpr fun z ↦ ?_⟩
-  · conv_lhs => rw [← h]
-    exact ord_smul_apply p P z
+  · rw [← smul_eq_fst_apply]
+    conv_lhs => rw [← h]
+    rw [Place.ord_semilinear_smul, inv_smul_smul]
   · rcases eq_or_ne z 0 with rfl | hz
     · rw [map_zero]
     · rw [P.valuation_eq_exp_neg_ord ((_root_.map_ne_zero _).mpr hz),
@@ -427,8 +422,7 @@ theorem semilinearAutOfAlgEquiv_snd (σ : X ≃ₐ[RatFunc k] X) :
 theorem semilinearAutOfAlgEquiv_smul (σ : X ≃ₐ[RatFunc k] X) (Q : Place k X) :
     semilinearAutOfAlgEquiv X σ • Q = σ • Q :=
   Place.ext <| Valuation.ext fun z ↦ by
-    rw [valuation_smul, Place.valuation_smul, semilinearAutOfAlgEquiv_fst,
-      ← AlgEquiv.symm_toRingEquiv, AlgEquiv.coe_toRingEquiv]
+    simp [RingAut.inv_apply]
 
 variable [IsGalois (RatFunc k) X]
 

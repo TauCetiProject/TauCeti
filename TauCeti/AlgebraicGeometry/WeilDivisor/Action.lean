@@ -65,6 +65,12 @@ theorem smul_def (g : G) (D : WeilDivisor X) : g • D = pushforward (g • ·) 
 theorem smul_ofPoint (g : G) (x : X) : g • ofPoint x = ofPoint (g • x) := by
   rw [smul_def, pushforward_ofPoint]
 
+/-- An element fixing every point of the support of a divisor fixes the divisor. -/
+theorem smul_eq_self_of_forall_mem_support {g : G} {D : WeilDivisor X}
+    (h : ∀ x ∈ D.support, g • x = x) : g • D = D := by
+  rw [smul_def, pushforward_apply]
+  exact (Finsupp.mapDomain_congr rfl h).trans Finsupp.mapDomain_fun_id
+
 /-- A monoid action on the points preserves the unweighted degree. -/
 @[simp]
 theorem degree_smul (g : G) (D : WeilDivisor X) : degree (g • D) = degree D := by
