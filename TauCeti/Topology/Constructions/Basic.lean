@@ -371,6 +371,28 @@ theorem Homeomorph.pullbackComp_symm_apply_val
     ((Homeomorph.pullbackComp f g p).symm y).val = (y.fst, y.snd.snd) :=
   (rfl)
 
+@[simp]
+theorem Homeomorph.pullbackComp_apply_snd_fst (x : (f ∘ g).Pullback p) :
+    (Homeomorph.pullbackComp f g p x).snd.fst = g x.fst :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_apply_snd_snd (x : (f ∘ g).Pullback p) :
+    (Homeomorph.pullbackComp f g p x).snd.snd = x.snd :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_symm_apply_fst
+    (y : (⇑g).Pullback (ContinuousMap.pullbackFst f p)) :
+    ((Homeomorph.pullbackComp f g p).symm y).fst = y.fst :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_symm_apply_snd
+    (y : (⇑g).Pullback (ContinuousMap.pullbackFst f p)) :
+    ((Homeomorph.pullbackComp f g p).symm y).snd = y.snd.snd :=
+  (rfl)
+
 end PullbackComp
 
 variable {f g} in
