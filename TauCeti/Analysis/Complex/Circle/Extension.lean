@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Taylor.Basic
+import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.Topology.MetricSpace.Lebesgue
 
 /-!
 # Analytic extension across a circle
@@ -22,8 +24,8 @@ function converges on the larger disc.
 
 ## Main results
 
-* `TauCeti.exists_analyticOnNhd_ball_of_forall_mem_sphere`: the extension past a circle.
-* `TauCeti.exists_analyticOnNhd_ball_of_forall_sphere`: the extension to a given larger disc.
+* `AnalyticOnNhd.exists_analyticOnNhd_ball_of_forall_mem_sphere`: the extension past a circle.
+* `AnalyticOnNhd.exists_analyticOnNhd_ball_of_forall_sphere`: the extension to a given larger disc.
 -/
 
 public section
@@ -31,7 +33,9 @@ public section
 open Filter Metric Set
 open scoped Topology
 
-namespace TauCeti
+open TauCeti
+
+namespace AnalyticOnNhd
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
@@ -41,19 +45,13 @@ private theorem exists_pos_forall_mem_sphere_exists_eqOn {f : ℂ → E} {c : �
     (h : ∀ ζ ∈ sphere c R, ∃ g, AnalyticAt ℂ g ζ ∧ g =ᶠ[𝓝[ball c R] ζ] f) :
     ∃ ε > 0, ∀ ζ ∈ sphere c R, ∃ g : ℂ → E, AnalyticOnNhd ℂ g (ball ζ ε) ∧
       EqOn g f (ball ζ ε ∩ ball c R) := by
-  have hloc (ζ : sphere c R) : ∃ δ > 0, ∃ g, AnalyticOnNhd ℂ g (ball (ζ : ℂ) δ) ∧
-      EqOn g f (ball (ζ : ℂ) δ ∩ ball c R) := by
-    obtain ⟨g, hg, hgf⟩ := h ζ ζ.property
-    obtain ⟨δ, hδ, hδg⟩ := Metric.eventually_nhds_iff_ball.1
-      (hg.eventually_analyticAt.and (eventually_nhdsWithin_iff.1 hgf))
-    exact ⟨δ, hδ, g, fun z hz ↦ (hδg z hz).1, fun z hz ↦ (hδg z hz.1).2 hz.2⟩
-  choose δ hδ G hG hGf using hloc
-  obtain ⟨ε, hε, hcov⟩ := lebesgue_number_lemma_of_metric (isCompact_sphere c R)
-    (c := fun ζ : sphere c R ↦ ball (ζ : ℂ) (δ ζ)) (fun _ ↦ isOpen_ball)
-    fun ζ hζ ↦ mem_iUnion.2 ⟨⟨ζ, hζ⟩, mem_ball_self (hδ _)⟩
+  obtain ⟨ε, hε, hcov⟩ := lebesgue_number_lemma_of_metric_of_mem_nhds (isCompact_sphere c R)
+    (c := fun g : ℂ → E ↦ {z | AnalyticAt ℂ g z ∧ (z ∈ ball c R → g z = f z)}) fun ζ hζ ↦ by
+      obtain ⟨g, hg, hgf⟩ := h ζ hζ
+      exact ⟨g, hg.eventually_analyticAt.and (eventually_nhdsWithin_iff.1 hgf)⟩
   refine ⟨ε, hε, fun ζ hζ ↦ ?_⟩
-  obtain ⟨i, hi⟩ := hcov ζ hζ
-  exact ⟨G i, (hG i).mono hi, (hGf i).mono (inter_subset_inter_left _ hi)⟩
+  obtain ⟨g, hg⟩ := hcov ζ hζ
+  exact ⟨g, fun _ hz ↦ (hg hz).1, fun _ hz ↦ (hg hz.1).2 hz.2⟩
 
 omit [CompleteSpace E] in
 /-- Two analytic extensions of a function on the disc `ball c R` to discs of equal radius `ε` about
@@ -96,21 +94,16 @@ theorem exists_analyticOnNhd_ball_of_forall_mem_sphere {f : ℂ → E} {c : ℂ}
   obtain ⟨ε, hε, hex⟩ := exists_pos_forall_mem_sphere_exists_eqOn h
   choose! g hg hgf using hex
   -- a point of the larger disc outside `ball c R` is close to its radial projection
-  set p : ℂ → ℂ := fun z ↦ c + (R / ‖z - c‖ : ℝ) • (z - c)
+  let p := centeredRadialRetraction c R
   have hp {z : ℂ} (hz : z ∈ ball c (R + ε)) (hzR : z ∉ ball c R) :
       p z ∈ sphere c R ∧ z ∈ ball (p z) ε := by
-    rw [mem_ball_iff_norm] at hz hzR
-    have hpos : 0 < ‖z - c‖ := hR.trans_le (not_lt.1 hzR)
-    refine ⟨?_, ?_⟩
-    · rw [mem_sphere_iff_norm, add_sub_cancel_left, norm_smul, norm_div, norm_norm,
-        Real.norm_of_nonneg hR.le, div_mul_cancel₀ _ hpos.ne']
-    · have : z - p z = (1 - R / ‖z - c‖ : ℝ) • (z - c) := by
-        simp only [p, sub_smul, one_smul]
-        ring
-      rw [mem_ball_iff_norm, this, norm_smul, Real.norm_of_nonneg
-        (sub_nonneg.2 ((div_le_one hpos).2 (not_lt.1 hzR))), sub_mul, one_mul,
-        div_mul_cancel₀ _ hpos.ne']
-      linarith
+    constructor
+    · unfold p
+      rw [mem_sphere, dist_centeredRadialRetraction hR.le,
+        min_eq_right (not_lt.1 hzR)]
+    · rw [mem_ball_iff_norm, show p z = _ from centeredRadialRetraction_def c R z,
+        ← sub_sub, norm_sub_radialRetraction hR.le]
+      exact max_lt (by linarith [mem_ball_iff_norm.1 hz]) hε
   classical
   refine ⟨R + ε, by linarith, fun z ↦ if z ∈ ball c R then f z else g (p z) z, fun z₀ hz₀ ↦ ?_,
     fun z hz ↦ ite_eq_left hz⟩
@@ -161,8 +154,8 @@ theorem exists_analyticOnNhd_ball_of_forall_sphere {f : ℂ → E} {c : ℂ} {r 
   have hsR : p.radius.toReal < R := by
     rw [← hs] at hR
     exact lt_of_not_ge fun h' ↦ hR (ENNReal.ofReal_le_ofReal h')
-  obtain ⟨R', hR', F, hF, hFS⟩ := exists_analyticOnNhd_ball_of_forall_mem_sphere
-    (hSan hs.le) (h _ hrs hsR S (hSan hs.le) hSf)
+  obtain ⟨R', hR', F, hF, hFS⟩ :=
+    (hSan hs.le).exists_analyticOnNhd_ball_of_forall_mem_sphere (h _ hrs hsR S (hSan hs.le) hSf)
   have hpF := htaylor ((hr.trans_le hrs).trans hR') hF
   have hFf : F =ᶠ[𝓝 c] f := by
     filter_upwards [ball_mem_nhds c hr] with z hz
@@ -172,4 +165,4 @@ theorem exists_analyticOnNhd_ball_of_forall_sphere {f : ℂ → E} {c : ℂ} {r 
     at hle
   exact absurd ((ENNReal.ofReal_le_iff_le_toReal htop).1 hle) hR'.not_ge
 
-end TauCeti
+end AnalyticOnNhd

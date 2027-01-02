@@ -6,28 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
-import TauCeti.Analysis.Complex.CircleExtension
+import TauCeti.Analysis.Complex.Circle.Extension
 import TauCeti.Analysis.SpecialFunctions.Heun.LinearEquation
 import TauCeti.Analysis.SpecialFunctions.Heun.SingularPointSolutions
 
 /-!
 # The eigenvalues of the Heun-function problem as zeros of an entire function
 
-Let `1 < ‖a‖`. The number `q` is an eigenvalue relative to `{0, 1}`
+Let `1 < ‖a‖` and `γ ∉ {0, -1, -2, …}`. The number `q` is an eigenvalue relative to `{0, 1}`
 (`TauCeti.IsHeunEigenvalue01`) when the local solution `Hl(a, q; α, β, γ, δ; ·)` at `0` continues
 analytically from the unit disc to the disc `‖z‖ < ‖a‖`. The only singular point of Heun's
 equation on the circles of radius `s`, `1 ≤ s < ‖a‖`, is the point `1`, so this holds as soon as
 the local solution extends analytically past `1`. For `δ ∉ {0, -1, -2, …}` the solutions analytic
 at `1` are the multiples of `Hl(1 - a, αβ - q; α, β, δ, γ; 1 - z)`, so `q` is an eigenvalue exactly
-when the Wronskian of the two local solutions vanishes at a point where both series converge. That
-Wronskian is an entire function of `q`.
+when the Wronskian of the two local solutions vanishes at a point in the intersection of
+the open discs `‖z‖ < 1` and `‖z - 1‖ < min 1 ‖1 - a‖`. That Wronskian is an entire function of `q`.
 
 ## Main results
 
 * `TauCeti.isHeunEigenvalue01_iff_exists_analyticAt_one`: `q` is an eigenvalue exactly when the
   local solution at `0` extends analytically past the point `1`.
 * `TauCeti.isHeunEigenvalue01_iff_wronskian_eq_zero`: `q` is an eigenvalue exactly when the
-  Wronskian of the local solutions at `0` and at `1` vanishes.
+  Wronskian of the local solutions at `0` and at `1` vanishes in that overlap for
+  `δ ∉ {0, -1, -2, …}`.
 * `TauCeti.exists_entire_heunEigenvalue01_iff`: the eigenvalues are the zeros of an entire
   function; `TauCeti.isClosed_setOf_isHeunEigenvalue01`: they form a closed set.
 
@@ -59,7 +60,7 @@ theorem isHeunEigenvalue01_iff_exists_analyticAt_one (ha : 1 < ‖a‖) (hγ : �
   have han := analyticOnNhd_heunLocal (a := a) (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
   rw [min_eq_left ha.le] at hsol han
   have hopen : IsOpen (ball (0 : ℂ) 1 \ {0}) := isOpen_ball.sdiff isClosed_singleton
-  refine isHeunEigenvalue01_iff.2 (exists_analyticOnNhd_ball_of_forall_sphere han ?_)
+  refine isHeunEigenvalue01_iff.2 (han.exists_analyticOnNhd_ball_of_forall_sphere ?_)
   intro s hs hsa g hg hge ζ hζ
   rcases eq_or_ne ζ 1 with rfl | hζ1
   · obtain rfl : 1 = s := by simpa using hζ
@@ -95,17 +96,10 @@ private theorem one_mem_closure_ball : (1 : ℂ) ∈ closure (ball 0 1) := by
   rw [closure_ball _ one_ne_zero]
   simp
 
-/-- `Hl(a, q; α, β, γ, δ; 1 - z)` is analytic on the disc `‖z - 1‖ < min 1 ‖a‖`. -/
-private theorem analyticOnNhd_heunLocal_one_sub :
-    AnalyticOnNhd ℂ (fun z ↦ heunLocal a q α β γ δ (1 - z)) (ball 1 (min 1 ‖a‖)) := fun z hz ↦
-  AnalyticAt.comp (g := heunLocal a q α β γ δ) (f := fun z ↦ 1 - z)
-    (analyticOnNhd_heunLocal (1 - z) (by simpa [dist_eq_norm, norm_sub_rev] using hz))
-    (analyticAt_const.sub analyticAt_id)
-
-/-- If `q` is an eigenvalue relative to `{0, 1}` and `δ ∉ {0, -1, -2, …}`, then the local solution
-at `0` is a multiple of the local solution at `1` where the unit disc meets the disc about `1` on
-which the latter is given by its series. -/
-private theorem IsHeunEigenvalue01.exists_eq_const_mul (h : IsHeunEigenvalue01 a α β γ δ q)
+/-- Let `1 < ‖a‖` and `γ, δ ∉ {0, -1, -2, …}`. If `q` is an eigenvalue relative to `{0, 1}`,
+then the local solution at `0` is a multiple of the local solution at `1` on the intersection
+of the open discs `‖z‖ < 1` and `‖z - 1‖ < min 1 ‖1 - a‖`. -/
+theorem IsHeunEigenvalue01.exists_eq_const_mul (h : IsHeunEigenvalue01 a α β γ δ q)
     (ha : 1 < ‖a‖) (hγ : ∀ n : ℕ, γ ≠ -n) (hδ : ∀ n : ℕ, δ ≠ -n) :
     ∃ c : ℂ, ∀ z ∈ ball (0 : ℂ) 1 ∩ ball 1 (min 1 ‖1 - a‖), heunLocal a q α β γ δ z =
       c * heunLocal (1 - a) (α * β - q) α β δ γ (1 - z) := by

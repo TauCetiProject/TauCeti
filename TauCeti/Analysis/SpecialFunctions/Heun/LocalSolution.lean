@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -302,7 +303,7 @@ private theorem heunLocalCoeff_eventually_majorant (a α β γ δ : ℂ) (K : �
   rw [heunLocalCoeff_add_two]
   ring
 
-/-- The coefficients `cₙ` of `Hl` are polynomials in `q`, hence entire functions of `q`. -/
+/-- The coefficients `cₙ` of `Hl` are entire functions of `q`. -/
 @[fun_prop]
 theorem differentiable_heunLocalCoeff (a α β γ δ : ℂ) (n : ℕ) :
     Differentiable ℂ fun q ↦ heunLocalCoeff a q α β γ δ n := by
@@ -404,52 +405,41 @@ theorem analyticOnNhd_heunLocal :
 
 /-! ### Dependence on the accessory parameter -/
 
+/-- The local Heun function is jointly analytic in the accessory parameter and the variable
+throughout the open disc `‖z‖ < min 1 ‖a‖`. -/
+theorem analyticOnNhd_heunLocal_prod :
+    AnalyticOnNhd ℂ (fun p : ℂ × ℂ ↦ heunLocal a p.1 α β γ δ p.2)
+      (Set.univ ×ˢ ball 0 (min 1 ‖a‖)) := by
+  rintro ⟨q, z⟩ ⟨_, hz⟩
+  obtain ⟨t, hzt, ht⟩ := exists_between (mem_ball_zero_iff.1 hz)
+  obtain ⟨u, hu, hle⟩ := exists_summable_norm_heunLocalCoeff_mul_pow_le α β γ δ (‖q‖ + 1)
+    ((norm_nonneg z).trans hzt.le) ht
+  refine analyticOnNhd_tsum_of_summable_norm_of_finiteDimensional
+    (F := fun n (p : ℂ × ℂ) ↦ heunLocalCoeff a p.1 α β γ δ n * p.2 ^ n)
+    (s := ball 0 (‖q‖ + 1) ×ˢ ball 0 t) hu
+    (fun n ↦ (((differentiable_heunLocalCoeff a α β γ δ n).comp differentiable_fst).mul
+      (by fun_prop)).differentiableOn)
+    (isOpen_ball.prod isOpen_ball) ?_ (q, z) ⟨by simp, mem_ball_zero_iff.2 hzt⟩
+  rintro n ⟨b, w⟩ ⟨hb, hw⟩
+  rw [norm_mul, norm_pow]
+  exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg w)
+    (mem_ball_zero_iff.1 hw).le n) (norm_nonneg _)).trans (hle b (mem_ball_zero_iff.1 hb).le n)
+
 /-- For `z` in the disc `‖z‖ < min 1 ‖a‖`, `Hl(a, q; α, β, γ, δ; z)` is an entire function of the
 accessory parameter `q`. -/
 theorem differentiable_heunLocal (α β γ δ : ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) (min 1 ‖a‖)) :
-    Differentiable ℂ fun q ↦ heunLocal a q α β γ δ z := fun q₀ ↦ by
-  obtain ⟨u, hu, hle⟩ := exists_summable_norm_heunLocalCoeff_mul_pow_le α β γ δ (‖q₀‖ + 1)
-    (norm_nonneg z) (mem_ball_zero_iff.1 hz)
-  simp only [heunLocal_def]
-  exact (Complex.differentiableOn_tsum_of_summable_norm hu (U := ball 0 (‖q₀‖ + 1))
-    (fun n ↦ by fun_prop) isOpen_ball fun n q hq ↦ by
-      rw [norm_mul, norm_pow]
-      exact hle q (mem_ball_zero_iff.1 hq).le n).differentiableAt
-    (isOpen_ball.mem_nhds (by simp))
+    Differentiable ℂ fun q ↦ heunLocal a q α β γ δ z := fun q ↦
+  (analyticOnNhd_heunLocal_prod (a := a) (α := α) (β := β) (γ := γ) (δ := δ)
+    (q, z) ⟨Set.mem_univ _, hz⟩).differentiableAt.comp (f := fun b ↦ (b, z)) q
+      (differentiableAt_id.prodMk (differentiableAt_const z))
 
 /-- For `z` in the disc `‖z‖ < min 1 ‖a‖`, the derivative of `Hl(a, q; α, β, γ, δ; ·)` at `z` is an
 entire function of the accessory parameter `q`. -/
 theorem differentiable_deriv_heunLocal (α β γ δ : ℂ) {z : ℂ}
     (hz : z ∈ ball (0 : ℂ) (min 1 ‖a‖)) :
-    Differentiable ℂ fun q ↦ deriv (heunLocal a q α β γ δ) z := fun q₀ ↦ by
-  have ha : a ≠ 0 := by rintro rfl; simp at hz
-  obtain ⟨t, hzt, ht⟩ := exists_between (mem_ball_zero_iff.1 hz)
-  have ht0 : 0 < t := (norm_nonneg z).trans_lt hzt
-  obtain ⟨u, hu, hle⟩ := exists_summable_norm_heunLocalCoeff_mul_pow_le α β γ δ (‖q₀‖ + 1) ht0.le ht
-  -- the factors `n + 1` of the differentiated series are absorbed by `(‖z‖ / t) ^ n`
-  obtain ⟨L, hL⟩ := (tendsto_pow_const_mul_const_pow_of_lt_one 1 (r := ‖z‖ / t) (by positivity)
-    ((div_lt_one ht0).2 hzt)).bddAbove_range
-  have hderiv (q : ℂ) : deriv (heunLocal a q α β γ δ) z =
-      ∑' n : ℕ, (n + 1) * heunLocalCoeff a q α β γ δ (n + 1) * z ^ n :=
-    ((hasFPowerSeriesOnBall_heunLocal ha).deriv_ofScalars.hasSum_ofScalars
-      (eNorm_lt_ofReal_iff.2 (mem_ball_zero_iff.1 hz))).tsum_eq.symm
-  simp only [hderiv]
-  refine (Complex.differentiableOn_tsum_of_summable_norm (U := ball 0 (‖q₀‖ + 1))
-    (((summable_nat_add_iff 1).2 hu).mul_left ((L + 1) / t))
-    (fun n ↦ by fun_prop) isOpen_ball fun n q hq ↦ ?_).differentiableAt
-    (isOpen_ball.mem_nhds (by simp))
-  have hn : (n + 1 : ℝ) * (‖z‖ / t) ^ n ≤ L + 1 := by
-    have h := hL (Set.mem_range_self n)
-    rw [pow_one] at h
-    linarith [pow_le_one₀ (n := n) (by positivity) ((div_lt_one ht0).2 hzt).le]
-  have hL0 : 0 ≤ (L + 1) / t := div_nonneg (hn.trans' (by positivity)) ht0.le
-  have hu0 := hle q (mem_ball_zero_iff.1 hq).le (n + 1)
-  have hn1 : ‖(n + 1 : ℂ)‖ = n + 1 := by exact_mod_cast Complex.norm_natCast (n + 1)
-  calc ‖(n + 1) * heunLocalCoeff a q α β γ δ (n + 1) * z ^ n‖
-      = (n + 1) * (‖z‖ / t) ^ n / t * (‖heunLocalCoeff a q α β γ δ (n + 1)‖ * t ^ (n + 1)) := by
-        rw [norm_mul, norm_mul, norm_pow, hn1, div_pow, pow_succ]
-        field_simp
-    _ ≤ (L + 1) / t * u (n + 1) := by gcongr
+    Differentiable ℂ fun q ↦ deriv (heunLocal a q α β γ δ) z := fun q ↦
+  (analyticOnNhd_heunLocal_prod (a := a) (α := α) (β := β) (γ := γ) (δ := δ)
+    (q, z) ⟨Set.mem_univ _, hz⟩).contDiffAt.differentiableAt_deriv_snd
 
 /-! ### The equation on coefficients -/
 

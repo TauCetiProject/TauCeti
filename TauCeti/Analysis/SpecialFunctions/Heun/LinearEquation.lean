@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Analysis.ODE.Complex.LinearEquation
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
-import TauCeti.Analysis.ODE.Complex.SolutionGerm
+import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.Analysis.ODE.Complex.Continuation
 import TauCeti.Analysis.ODE.Complex.Wronskian
 
 /-!
@@ -28,6 +30,8 @@ solutions on a connected open set whose Wronskian vanishes at one point are prop
 * `TauCeti.extend_heunLinearEquation_coeff_zero`, `TauCeti.extend_heunLinearEquation_coeff_one`:
   its coefficients; `TauCeti.heunLinearEquation_restrict`: its restriction to a smaller set.
 * `TauCeti.isSolution_heunLinearEquation_iff`: its solutions are those of `IsHeunSolutionOn`.
+* `TauCeti.IsHeunSolutionOn.exists_isHeunSolutionOn_of_isSimplyConnected`: continuation on a
+  simply connected open set of ordinary points.
 * `TauCeti.IsHeunSolutionOn.exists_isHeunSolutionOn_ball`: extension of a solution to a disc of
   ordinary points.
 * `TauCeti.IsHeunSolutionOn.exists_eq_const_mul_of_wronskian_eq_zero`: proportional solutions.
@@ -68,6 +72,20 @@ def heunLinearEquation (a q α β γ δ : ℂ) (U : Opens ℂ) (hU : (U : Set �
         (.div (by fun_prop) (by fun_prop) fun z hz ↦ (h z hz).2.1)).add
           (.div (by fun_prop) (by fun_prop) fun z hz ↦ (h z hz).2.2))]
 
+/-- Evaluation of the bundled zeroth-order coefficient at a point of `U`. -/
+@[simp]
+theorem heunLinearEquation_coeff_zero_apply {hU : (U : Set ℂ) ⊆ {0, 1, a}ᶜ} (z : U) :
+    ((heunLinearEquation a q α β γ δ U hU).coeff 0).val z =
+      (α * β * z - q) / (z * ((z : ℂ) - 1) * ((z : ℂ) - a)) := by
+  simp [heunLinearEquation]
+
+/-- Evaluation of the bundled first-order coefficient at a point of `U`. -/
+@[simp]
+theorem heunLinearEquation_coeff_one_apply {hU : (U : Set ℂ) ⊆ {0, 1, a}ᶜ} (z : U) :
+    ((heunLinearEquation a q α β γ δ U hU).coeff 1).val z =
+      γ / z + δ / ((z : ℂ) - 1) + heunEps α β γ δ / ((z : ℂ) - a) := by
+  simp [heunLinearEquation]
+
 /-- The zeroth-order coefficient of `TauCeti.heunLinearEquation` on its domain. -/
 @[simp]
 theorem extend_heunLinearEquation_coeff_zero {hU : (U : Set ℂ) ⊆ {0, 1, a}ᶜ} {z : ℂ} (hz : z ∈ U) :
@@ -98,6 +116,27 @@ theorem heunLinearEquation_restrict {V : Opens ℂ} (h : V ≤ U) {hU : (U : Set
   ext j z
   fin_cases j <;> simp [heunLinearEquation]
 
+/-- A solution on an open set `V` extends to a simply connected open set `B` of ordinary points
+provided the overlap is preconnected. -/
+theorem IsHeunSolutionOn.exists_isHeunSolutionOn_of_isSimplyConnected {V B : Set ℂ}
+    (hw : IsHeunSolutionOn a q α β γ δ w V) (hV : IsOpen V) (ho : IsOpen B)
+    (hs : IsSimplyConnected B) (hB : B ⊆ {0, 1, a}ᶜ) (hc : IsPreconnected (V ∩ B)) :
+    ∃ g : ℂ → ℂ, IsHeunSolutionOn a q α β γ δ g B ∧ EqOn g w (V ∩ B) := by
+  rcases (V ∩ B).eq_empty_or_nonempty with hne | ⟨p, hpV, hpB⟩
+  · exact ⟨0, isHeunSolutionOn_iff.2 ⟨differentiableOn_const 0, fun z _ ↦ by simp⟩, by simp [hne]⟩
+  let B' : Opens ℂ := ⟨B, ho⟩
+  let V' : Opens ℂ := ⟨V ∩ B, hV.inter ho⟩
+  have hV'B : V' ≤ B' := fun _ h ↦ h.2
+  have hsol : (heunLinearEquation a q α β γ δ V' (inter_subset_right.trans hB)).IsSolution w :=
+    isSolution_heunLinearEquation_iff.2 (hw.mono inter_subset_left)
+  have hnear : (heunLinearEquation a q α β γ δ B' hB).IsSolutionNear p w := by
+    rw [← LinearEquation.isSolutionNear_restrict_iff hV'B ⟨hpV, hpB⟩, heunLinearEquation_restrict]
+    exact hsol.isSolutionNear ⟨hpV, hpB⟩
+  obtain ⟨g, hg, hgw⟩ := hnear.exists_isSolution hs
+  exact ⟨g, isSolution_heunLinearEquation_iff.1 hg,
+    (hg.analyticOnNhd.mono inter_subset_right).eqOn_of_preconnected_of_eventuallyEq
+      hsol.analyticOnNhd hc ⟨hpV, hpB⟩ hgw⟩
+
 /-- **Extension to a disc of ordinary points.** Let `B` be a disc without `0`, `1` and `a`. A
 solution of Heun's equation on an open set `V` whose intersection with `B` is connected agrees on
 `V ∩ B` with a solution on `B`. -/
@@ -105,24 +144,11 @@ theorem IsHeunSolutionOn.exists_isHeunSolutionOn_ball {V : Set ℂ} {ζ : ℂ} {
     (hw : IsHeunSolutionOn a q α β γ δ w V) (hV : IsOpen V) (hB : ball ζ r ⊆ {0, 1, a}ᶜ)
     (hc : IsPreconnected (V ∩ ball ζ r)) :
     ∃ g : ℂ → ℂ, IsHeunSolutionOn a q α β γ δ g (ball ζ r) ∧ EqOn g w (V ∩ ball ζ r) := by
-  rcases (V ∩ ball ζ r).eq_empty_or_nonempty with hne | ⟨p, hpV, hpB⟩
-  · exact ⟨0, isHeunSolutionOn_iff.2 ⟨differentiableOn_const 0, fun z _ ↦ by simp⟩, by simp [hne]⟩
-  let B : Opens ℂ := ⟨ball ζ r, isOpen_ball⟩
-  let V' : Opens ℂ := ⟨V ∩ ball ζ r, hV.inter isOpen_ball⟩
-  have hV'B : V' ≤ B := fun _ h ↦ h.2
-  have hsol : (heunLinearEquation a q α β γ δ V' (inter_subset_right.trans hB)).IsSolution w :=
-    isSolution_heunLinearEquation_iff.2 (hw.mono inter_subset_left)
-  have hnear : (heunLinearEquation a q α β γ δ B hB).IsSolutionNear p w := by
-    rw [← LinearEquation.isSolutionNear_restrict_iff hV'B ⟨hpV, hpB⟩, heunLinearEquation_restrict]
-    exact hsol.isSolutionNear ⟨hpV, hpB⟩
-  obtain ⟨g, hg, hgw⟩ := hnear.exists_isSolutionNear_eball (c := ζ) (r := ENNReal.ofReal r)
-    (fun z hz ↦ by simpa [B, eball_ofReal] using hz) (by rwa [eball_ofReal])
-  rw [eball_ofReal] at hg
-  refine ⟨g, isSolution_heunLinearEquation_iff (U := B) (hU := hB).1
-    ((LinearEquation.isSolution_iff _ _).2 ⟨fun z hz ↦ (hg z hz).analyticAt,
-      fun z hz ↦ (LinearEquation.isSolutionNear_iff.1 (hg z hz)).self_of_nhds.2.2⟩), ?_⟩
-  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
-    (fun z hz ↦ (hg z hz.2).analyticAt) hsol.analyticOnNhd hc ⟨hpV, hpB⟩ hgw
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr]
+    exact ⟨0, isHeunSolutionOn_iff.2 ⟨differentiableOn_const 0, by simp⟩, by simp⟩
+  exact hw.exists_isHeunSolutionOn_of_isSimplyConnected hV isOpen_ball
+    ((convex_ball ζ r).isSimplyConnected ⟨ζ, mem_ball_self hr⟩) hB hc
 
 /-- **Proportional solutions.** If the Wronskian of two solutions of Heun's equation on a connected
 open set without `0`, `1` and `a` vanishes at one point, and `w₂` is not identically zero there,
