@@ -193,16 +193,17 @@ theorem mem_bag_blowUp (D : H.TreeDecomposition ι) {i : ι} {v : V} :
     v ∈ (D.blowUp f hf hadj).bag i ↔ f v ∈ D.bag i := by
   simp [blowUp]
 
-/-- If the fibres have at most `q` elements, blowing up multiplies the sizes of the bags by at most
-`q`. -/
-theorem card_bag_blowUp_le (D : H.TreeDecomposition ι) {q : ℕ} (hq : ∀ w, (f ⁻¹' {w}).encard ≤ q)
-    (i : ι) : ((D.blowUp f hf hadj).bag i).card ≤ (D.bag i).card * q := by
+/-- If the fibres over the vertices of a bag have at most `q` elements, blowing up multiplies the
+size of this bag by at most `q`. -/
+theorem card_bag_blowUp_le (D : H.TreeDecomposition ι) {q : ℕ} {i : ι}
+    (hq : ∀ w ∈ D.bag i, (f ⁻¹' {w}).encard ≤ q) :
+    ((D.blowUp f hf hadj).bag i).card ≤ (D.bag i).card * q := by
   classical
   rw [mul_comm]
   refine Finset.card_le_mul_card_image_of_maps_to (fun v hv ↦ D.mem_bag_blowUp.1 hv) q
-    fun w _ ↦ ?_
+    fun w hw ↦ ?_
   rw [← Nat.cast_le (α := ℕ∞), ← Set.encard_coe_eq_coe_finsetCard]
-  exact (Set.encard_le_encard fun v hv ↦ by simp_all).trans (hq w)
+  exact (Set.encard_le_encard fun v hv ↦ by simp_all).trans (hq w hw)
 
 end BlowUp
 

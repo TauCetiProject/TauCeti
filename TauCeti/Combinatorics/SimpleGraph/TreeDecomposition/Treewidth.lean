@@ -109,7 +109,7 @@ theorem blowUp (h : H.HasTreewidthLE k) {q : ℕ} {f : V → W} (hf : ∀ w, (f 
     G.HasTreewidthLE l := by
   obtain ⟨n, D, hD⟩ := h
   refine ⟨n, D.blowUp f (fun w ↦ Set.finite_of_encard_le_coe (hf w)) hadj, fun i ↦ ?_⟩
-  exact (D.card_bag_blowUp_le hf i).trans ((Nat.mul_le_mul_right q (hD i)).trans hl)
+  exact (D.card_bag_blowUp_le fun w _ ↦ hf w).trans ((Nat.mul_le_mul_right q (hD i)).trans hl)
 
 /-- **Gluing along a clique preserves bounds on the treewidth.** Let every vertex of `G` lie in `s`
 or in `t` and every edge within `s` or within `t`, and let `s ∩ t` be a clique. If the subgraphs

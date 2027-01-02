@@ -48,6 +48,9 @@ parts in common.
   other parts and the graph on them do not change.
 * `SimpleGraph.hasRootedPartition_sUnion`, `SimpleGraph.HasRootedPartition.union` and
   `SimpleGraph.HasRootedPartition.insert`: the same for the existence of rooted partitions.
+* `SimpleGraph.IsGraphPartition.isContained_strongProd_top`: if the parts of a graph-partition have
+  at most `q` vertices, then the partitioned graph is isomorphic to a subgraph of `H ⊠ K_q`, where
+  `H` is the given graph on the parts.
 * `SimpleGraph.hasRootedPartition_univ_empty_iff`: a graph has a `(k, q)`-partition exactly when it
   is isomorphic to a subgraph of `H ⊠ K_q` for some graph `H` of treewidth at most `k`.
 
@@ -385,27 +388,35 @@ theorem HasTreewidthLE.hasRootedPartition {H : SimpleGraph W} (hH : H.HasTreewid
   · obtain ⟨⟨w, rfl⟩, -⟩ := hX
     exact (encard_image_le _ _).trans (by simpa using hf w)
 
+/-- If `P` and `H` form a graph-partition of the subgraph of `G` induced on `s`, and the parts have
+at most `q` vertices, then this subgraph is isomorphic to a subgraph of the strong product
+`H ⊠ K_q`. -/
+theorem IsGraphPartition.isContained_strongProd_top {P : _root_.Partition s} {H : SimpleGraph P}
+    (h : G.IsGraphPartition P H) (hq : ∀ X ∈ P, X.encard ≤ q) :
+    G.induce s ⊑ H ⊠ (⊤ : SimpleGraph (Fin q)) := by
+  have hmem (v : s) : ∃ X : P, (v : V) ∈ (X : Set V) := by
+    simpa using P.mem_iff_exists.1 v.property
+  choose f hf using hmem
+  refine isContained_strongProd_top_iff.2 ⟨f, fun u v huv ↦ ?_, fun X ↦ ?_⟩
+  · exact or_iff_not_imp_left.2 fun hne ↦ h hne (hf u) (hf v) huv
+  · rw [← Subtype.val_injective.encard_image]
+    refine (encard_le_encard ?_).trans ((hq X X.property).trans (by simp))
+    rintro _ ⟨v, rfl, rfl⟩
+    exact hf v
+
 /-- The subgraph of `G` induced on `s` has a graph-partition into parts of at most `q` vertices,
 with a graph of treewidth at most `k` on the parts, exactly when it is isomorphic to a subgraph of
 the strong product `H ⊠ K_q` for some graph `H` of treewidth at most `k`. -/
 theorem hasRootedPartition_empty_iff : G.HasRootedPartition k q s ∅ ↔
     ∃ (n : ℕ) (H : SimpleGraph (Fin n)), H.HasTreewidthLE k ∧
       G.induce s ⊑ H ⊠ (⊤ : SimpleGraph (Fin q)) := by
-  refine ⟨fun ⟨P, H, hPH, hP, hH, _, _⟩ ↦ ?_, fun ⟨_, _, hH, h⟩ ↦ hH.hasRootedPartition h⟩
-  have := hH.finite
+  refine ⟨fun ⟨P, H, hP⟩ ↦ ?_, fun ⟨_, _, hH, h⟩ ↦ hH.hasRootedPartition h⟩
+  have := hP.hasTreewidthLE.finite
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin P
-  have hmem (v : s) : ∃ X : P, (v : V) ∈ (X : Set V) := by
-    simpa using P.mem_iff_exists.1 v.property
-  choose f hf using hmem
   let e' : H.comap e.symm ≃g H := .comap e.symm H
-  refine ⟨n, H.comap e.symm, hH.of_isContained ⟨e'.toCopy⟩,
-    .trans (isContained_strongProd_top_iff.2 ⟨f, fun u v h ↦ ?_, fun X ↦ ?_⟩)
+  exact ⟨n, H.comap e.symm, hP.hasTreewidthLE.of_isContained ⟨e'.toCopy⟩,
+    (hP.isGraphPartition.isContained_strongProd_top hP.encard_le).trans
       ⟨(e'.symm.strongProdCongr .refl).toCopy⟩⟩
-  · exact or_iff_not_imp_left.2 fun hne ↦ hPH hne (hf u) (hf v) h
-  · rw [← Subtype.val_injective.encard_image]
-    refine (encard_le_encard ?_).trans ((hP X X.property).trans (by simp))
-    rintro _ ⟨v, rfl, rfl⟩
-    exact hf v
 
 /-- **Graph-partitions and strong products.** A graph has a graph-partition into parts of at most
 `q` vertices, with a graph of treewidth at most `k` on the parts, exactly when it is isomorphic to a
