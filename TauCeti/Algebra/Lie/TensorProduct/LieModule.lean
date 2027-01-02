@@ -96,25 +96,25 @@ theorem lieSpan_image2_tmul_eq_top {s : Set M} {t : Set N}
     (hs : LieSubmodule.lieSpan R L s = ⊤) (ht : Submodule.span R t = ⊤) :
     LieSubmodule.lieSpan R L (Set.image2 (· ⊗ₜ[R] ·) s t) = ⊤ := by
   set P := LieSubmodule.lieSpan R L (Set.image2 (· ⊗ₜ[R] ·) s t)
-  -- The vectors `m` with `m ⊗ₜ n ∈ P` for every `n` form a Lie submodule of `M` containing `s`.
-  let Q : LieSubmodule R L M :=
-    { carrier := {m | ∀ n : N, m ⊗ₜ[R] n ∈ P}
-      add_mem' := fun ha hb n ↦ by rw [TensorProduct.add_tmul]; exact add_mem (ha n) (hb n)
-      zero_mem' := fun n ↦ by rw [TensorProduct.zero_tmul]; exact zero_mem P
-      smul_mem' := fun c _ hm n ↦ by rw [← TensorProduct.smul_tmul']; exact P.smul_mem c (hm n)
-      lie_mem := fun {x m} hm n ↦ by
-        rw [← add_sub_cancel_right (⁅x, m⁆ ⊗ₜ[R] n) (m ⊗ₜ[R] ⁅x, n⁆), ← lie_tmul_right]
-        exact sub_mem (P.lie_mem (hm n)) (hm _) }
-  have hsQ : s ⊆ Q := fun m hm n ↦ by
-    induction (ht ▸ Submodule.mem_top : n ∈ Submodule.span R t) using Submodule.span_induction with
-    | mem n hn => exact LieSubmodule.subset_lieSpan (Set.mem_image2_of_mem hm hn)
-    | zero => rw [TensorProduct.tmul_zero]; exact zero_mem P
-    | add _ _ _ _ h₁ h₂ => rw [TensorProduct.tmul_add]; exact add_mem h₁ h₂
-    | smul c _ _ h => rw [TensorProduct.tmul_smul]; exact P.smul_mem c h
-  have hQ : Q = ⊤ := eq_top_iff.2 (hs ▸ LieSubmodule.lieSpan_le.2 hsQ)
+  have key (m : M) (n : N) : m ⊗ₜ[R] n ∈ P := by
+    have hm : m ∈ LieSubmodule.lieSpan R L s := hs ▸ LieSubmodule.mem_top m
+    induction hm using LieSubmodule.lieSpan_induction generalizing n with
+    | mem m hm =>
+      induction (ht ▸ Submodule.mem_top : n ∈ Submodule.span R t) using
+        Submodule.span_induction with
+      | mem n hn => exact LieSubmodule.subset_lieSpan (Set.mem_image2_of_mem hm hn)
+      | zero => rw [TensorProduct.tmul_zero]; exact zero_mem P
+      | add _ _ _ _ h₁ h₂ => rw [TensorProduct.tmul_add]; exact add_mem h₁ h₂
+      | smul c _ _ h => rw [TensorProduct.tmul_smul]; exact P.smul_mem c h
+    | zero => rw [TensorProduct.zero_tmul]; exact zero_mem P
+    | add _ _ _ _ h₁ h₂ => rw [TensorProduct.add_tmul]; exact add_mem (h₁ n) (h₂ n)
+    | smul c _ _ h => rw [← TensorProduct.smul_tmul']; exact P.smul_mem c (h n)
+    | lie x m _ h =>
+      rw [← add_sub_cancel_right (⁅x, m⁆ ⊗ₜ[R] n) (m ⊗ₜ[R] ⁅x, n⁆), ← lie_tmul_right]
+      exact sub_mem (P.lie_mem (h n)) (h _)
   rw [← LieSubmodule.toSubmodule_eq_top, eq_top_iff, ← TensorProduct.span_tmul_eq_top,
     Submodule.span_le]
   rintro _ ⟨m, n, rfl⟩
-  exact (hQ ▸ LieSubmodule.mem_top m : m ∈ Q) n
+  exact key m n
 
 end TensorProduct.LieModule
