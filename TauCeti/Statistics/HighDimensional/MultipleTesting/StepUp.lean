@@ -148,6 +148,40 @@ theorem stepUpCount_le_iff (β : ℕ → ℝ) (α : ℝ) (x : Fin m → ℝ) {k 
   · exact absurd ((le_stepUpCount β α x hq).trans h) (not_le.2 hj)
   · exact absurd (stepUpCount_le_card_filter β α x) (not_le.2 (h _ hk))
 
+/-- A p-value at most the first threshold makes the step-up count positive. -/
+theorem one_le_stepUpCount_of_le {β : ℕ → ℝ} {α : ℝ} {x : Fin m → ℝ} {i : Fin m}
+    (hx : x i ≤ α * β 1 / m) : 1 ≤ stepUpCount β α x :=
+  le_stepUpCount β α x (card_pos.2 ⟨i, mem_filter.2 ⟨mem_univ _, hx⟩⟩)
+
+/-- For nondecreasing `β` and `0 ≤ α`, if both the old and new values of coordinate `i` are
+at most `α * β k / m`, then updating that coordinate preserves the event that the step-up
+count equals `k`. -/
+theorem stepUpCount_update_eq_iff {β : ℕ → ℝ} (hβ : Monotone β) {α : ℝ} (hα : 0 ≤ α)
+    {x : Fin m → ℝ} {i : Fin m} {y : ℝ} {k : ℕ} (hx : x i ≤ α * β k / m)
+    (hy : y ≤ α * β k / m) :
+    stepUpCount β α (Function.update x i y) = k ↔ stepUpCount β α x = k := by
+  -- For `j ≥ k` the numbers of p-values at most `α β(j) / m` agree.
+  have hcard {j : ℕ} (hj : k ≤ j) : #{l | Function.update x i y l ≤ α * β j / m} =
+      #{l | x l ≤ α * β j / m} := by
+    congr 1
+    refine filter_congr fun l _ ↦ ?_
+    rcases eq_or_ne l i with rfl | hl
+    · have h : α * β k / m ≤ α * β j / m :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hβ hj) hα) (Nat.cast_nonneg _)
+      simp only [Function.update_self, hx.trans h, hy.trans h]
+    · rw [Function.update_of_ne hl]
+  have hle : stepUpCount β α (Function.update x i y) ≤ k ↔
+      stepUpCount β α x ≤ k := by
+    simp only [stepUpCount_le_iff]
+    exact forall₂_congr fun j hj ↦ by rw [hcard hj.le]
+  constructor <;> intro h
+  · refine (hle.1 h.le).antisymm (le_stepUpCount _ α x ?_)
+    have h1 := stepUpCount_le_card_filter β α (Function.update x i y)
+    rwa [h, hcard le_rfl] at h1
+  · refine (hle.2 h.le).antisymm (le_stepUpCount _ α _ ?_)
+    have h1 := stepUpCount_le_card_filter β α x
+    rwa [h, ← hcard le_rfl] at h1
+
 /-- The step-up count is antitone in the p-values. -/
 theorem stepUpCount_antitone (β : ℕ → ℝ) (α : ℝ) :
     Antitone (stepUpCount (m := m) β α) := fun _ _ hxy ↦
