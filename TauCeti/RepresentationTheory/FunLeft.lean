@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.RepresentationTheory.OfMulAction.Stabilizer
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -229,27 +230,14 @@ stabilizer of `x`. An invariant vector `w` is the value of the function sending 
 theorem map_proj_invariants_funLeft (x : X) :
     (ρ.funLeft X).invariants.map (LinearMap.proj x) =
       invariants (ρ.comp (MulAction.stabilizer G x).subtype) := by
-  classical
   ext w
   refine ⟨?_, fun hw ↦ ?_⟩
   · rintro ⟨φ, hφ, rfl⟩
     exact mem_invariants_comp_subtype_iff.2 (stabilizer_le_stabilizer_apply ρ hφ x)
-  have hw' := mem_invariants_comp_subtype_iff.1 hw
-  have hfac : (fun g : G ↦ ρ g w).FactorsThrough (· • x) := fun g h hgh ↦ by
-    dsimp only at hgh ⊢
-    have : g⁻¹ * h ∈ MulAction.stabilizer G x := by
-      rw [MulAction.mem_stabilizer_iff, mul_smul, ← hgh, inv_smul_smul]
-    conv_lhs => rw [← mem_stabilizer.1 (hw' this)]
-    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-  let φ : X → A := extend (· • x) (fun g ↦ ρ g w) 0
-  have hφ (g : G) : φ (g • x) = ρ g w := hfac.extend_apply 0 g
-  refine ⟨φ, (mem_invariants_funLeft_iff ρ).2 fun h y ↦ ?_, by simpa using hφ 1⟩
-  by_cases hy : ∃ g : G, g • x = y
-  · obtain ⟨g, rfl⟩ := hy
-    rw [smul_smul, hφ, hφ, map_mul, mul_apply_eq_comp]
-  · have hy' : ¬∃ g : G, g • x = h • y := fun ⟨g, hg⟩ ↦
-      hy ⟨h⁻¹ * g, by rw [mul_smul, hg, inv_smul_smul]⟩
-    simp only [φ, extend_apply' _ _ _ hy, extend_apply' _ _ _ hy', Pi.zero_apply, map_zero]
+  have h := mem_invariants_comp_subtype_iff.mp hw
+  obtain ⟨φ, hx, hφ, _⟩ := ρ.exists_equivariant_of_stabilizer x w
+    (fun _ hg ↦ mem_stabilizer.mp (h hg))
+  exact ⟨φ, (mem_invariants_funLeft_iff ρ).2 hφ, hx⟩
 
 /-- **The cutoff average is a projection onto the invariants.** Its values are invariant
 functions, and it fixes every invariant function. -/
