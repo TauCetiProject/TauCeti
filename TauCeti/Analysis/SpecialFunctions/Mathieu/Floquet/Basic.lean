@@ -39,7 +39,7 @@ with respect to `ν` are governed by the characteristic equation `cos πν = w_I
 * `TauCeti.IsMathieuSolution.mathieuMonodromy_mulVec`: `M` maps the Cauchy data of a solution at
   `0` to those at `π`; `TauCeti.IsMathieuSolution.forall_add_pi_eq_mul_iff_mulVec`: a solution
   has `w(z + π) = ρ w(z)` iff its Cauchy data at `0` satisfy the eigenvector equation of `M` for
-  `ρ`; `TauCeti.IsMathieuSolution.eq_zero_iff`: a solution vanishes iff its Cauchy data at `0` do.
+  `ρ`.
 * `TauCeti.exists_mathieuSolution_forall_add_pi_eq_mul_iff`: a nontrivial solution with
   `w(z + π) = ρ w(z)` exists iff `ρ² - 2 w_I(π) ρ + 1 = 0`.
 * `TauCeti.exists_mathieuFloquet_iff` (DLMF 28.2.14–28.2.16): a nontrivial solution with
@@ -155,14 +155,6 @@ end Monodromy
 
 section Floquet
 
-/-- A solution of Mathieu's equation is zero iff its Cauchy data at `0` vanish. -/
-theorem IsMathieuSolution.eq_zero_iff (hw : IsMathieuSolution a q w) :
-    w = 0 ↔ ![w 0, deriv w 0] = 0 := by
-  refine ⟨fun h ↦ by simp [h], fun h ↦ funext fun z ↦ ?_⟩
-  have h0 : w 0 = 0 := by simpa using congrFun h 0
-  have h1 : deriv w 0 = 0 := by simpa using congrFun h 1
-  simp [hw.eq_add z, h0, h1]
-
 /-- A solution of Mathieu's equation satisfies `w(z + π) = ρ w(z)` for all `z` iff its Cauchy data
 at `0` satisfy the eigenvector equation of the matrix 28.2.15 for `ρ`. -/
 theorem IsMathieuSolution.forall_add_pi_eq_mul_iff_mulVec (hw : IsMathieuSolution a q w)
@@ -195,7 +187,7 @@ theorem exists_mathieuSolution_forall_add_pi_eq_mul_iff (a q ρ : ℂ) :
   rw [← det_mathieuMonodromy_sub_smul, ← exists_mulVec_eq_zero_iff]
   constructor
   · rintro ⟨w, hw, hw0, hm⟩
-    refine ⟨![w 0, deriv w 0], fun h ↦ hw0 (hw.eq_zero_iff.2 h), ?_⟩
+    refine ⟨![w 0, deriv w 0], fun h ↦ hw0 ((hw.eq_zero_iff 0).2 (by simpa using h)), ?_⟩
     rw [sub_mulVec, (hw.forall_add_pi_eq_mul_iff_mulVec ρ).1 hm, smul_mulVec, one_mulVec,
       sub_self]
   · rintro ⟨d, hd0, hd⟩
