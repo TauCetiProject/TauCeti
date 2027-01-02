@@ -79,6 +79,8 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 * `RootPairing.pos_apply_root_of_root_eq_smul_add_smul`: let `f` be a linear form vanishing on no
   root and `α` a simple root for `f` of the indivisible subsystem. If `β` is a root positive for `f`
   and not proportional to `α`, then `f` is positive on every root `q β + r α` with `q > 0`.
+* `RootPairing.pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul`: the positive roots that are
+  not proportional to a simple root `α` are stable under adding multiples of `α`.
 * `RootPairing.pos_apply_root_iff_mem_closure_indivisible`: a linear form positive on the simple
   roots is positive on a root exactly when the root is a nonnegative integer combination of them.
 * `RootPairing.exists_base_indivisible_forall_pos_iff`,
@@ -580,6 +582,23 @@ theorem pos_apply_root_of_root_eq_smul_add_smul {f : Dual K M} (hf : ∀ k, f (P
     (by simpa using pos_of_mul_pos_right hj hc.le) hne (by positivity) hroot
   rw [hk', map_smul, smul_eq_mul]
   exact mul_pos hd (by simpa using h)
+
+variable {P} in
+/-- Let `f` be a linear form vanishing on no root, `α` a simple root for `f` of the indivisible
+subsystem, `β` a multiple of `α`, and `γ` a root positive for `f` that is not proportional to `α`.
+Then every root of the form `p β + q γ` with `q > 0` is positive for `f` and not proportional
+to `α`. -/
+theorem pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul {f : Dual K M}
+    (hf : ∀ k, f (P.root k) ≠ 0) {i : {i // P.IsIndivisible i}}
+    (hi : i ∈ P.indivisible.simpleSystem f) {j k l : ι} {c p q : K} (hj : P.root j = c • P.root i)
+    (hk : 0 < f (P.root k)) (hki : P.root k ∉ K ∙ P.root i) (hq : 0 < q)
+    (hl : P.root l = p • P.root j + q • P.root k) :
+    0 < f (P.root l) ∧ P.root l ∉ K ∙ P.root i := by
+  have hl' : P.root l = q • P.root k + (p * c) • P.root i := by rw [hl, hj, mul_smul, add_comm]
+  refine ⟨pos_apply_root_of_root_eq_smul_add_smul hf hi hk hki hq hl', fun hli ↦ hki ?_⟩
+  rw [hl'] at hli
+  exact (Submodule.smul_mem_iff _ hq.ne').mp ((Submodule.add_mem_iff_left _
+    (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))).mp hli)
 
 /-- **The base of a positive system.** For a linear form `f` that vanishes on no root, there is a
 base of the indivisible subsystem whose nonnegative integer combinations contain exactly the roots

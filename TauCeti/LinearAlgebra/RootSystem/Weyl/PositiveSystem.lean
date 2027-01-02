@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
+import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.WeylGroup
@@ -44,6 +45,8 @@ that of `g` as soon as it does so on the indivisible roots
   on the positive systems.**
 * `RootPairing.exists_regular_forall_root'_pos_and_neg`: every vector of the coroot space can be
   moved to a regular one without changing the sign of a root that is nonzero on it.
+* `RootPairing.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos`: the lexicographic positive system
+  of two vectors of the coroot space on which no root vanishes simultaneously.
 
 ## References
 
@@ -142,6 +145,33 @@ private theorem domRestrict_weylGroupRestrictScalars'Equiv_smul_root (f : Dual K
         f (w • P.root i) := by
   rw [LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul,
     restrictScalars_coe_root]
+
+/-- Let `v` and `p` be vectors of the coroot space such that no root vanishes on both. Then there is
+a linear form that vanishes on no root, whose positive roots are the roots positive on `v` and,
+among the roots that vanish on `v`, those positive on `p`. -/
+theorem exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos (v : N) {p : N}
+    (hp : ∀ i, P.root' i v = 0 → P.root' i p ≠ 0) : ∃ f : Dual K M, (∀ i, f (P.root i) ≠ 0) ∧
+      ∀ i, 0 < f (P.root i) ↔ 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p := by
+  obtain ⟨c, -, h⟩ :=
+    TauCeti.exists_pos_forall_pos_add_mul (fun i ↦ P.root' i v) fun i ↦ P.root' i p
+  have hf (i : ι) :
+      P.toLinearMap.flip (v + c • p) (P.root i) = P.root' i v + c * P.root' i p := by
+    simp [root']
+  -- A root that fails the condition has a negative that satisfies it.
+  have hneg (i : ι) (hi : ¬ (0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p)) :
+      P.root' i v + c * P.root' i p < 0 := by
+    have := h (P.reflectionPerm i i) (by
+      simp only [root'_reflectionPerm_self, LinearMap.neg_apply]
+      grind)
+    simp only [root'_reflectionPerm_self, LinearMap.neg_apply] at this
+    linarith
+  refine ⟨P.toLinearMap.flip (v + c • p), fun i ↦ ?_, fun i ↦ ?_⟩
+  · rw [hf]
+    by_cases hi : 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p
+    · exact (h i hi).ne'
+    · exact (hneg i hi).ne
+  · rw [hf]
+    exact ⟨fun hi ↦ not_not.mp fun hi' ↦ (hneg i hi').not_gt hi, h i⟩
 
 variable [P.IsCrystallographic]
 

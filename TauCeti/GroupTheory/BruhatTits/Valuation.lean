@@ -261,6 +261,15 @@ theorem filtration_two_mul_eq_inf {j : ι} (h : P.root j = (2 : R) • P.root i)
     exact (and_iff_left hg).symm
   · simp [hg]
 
+/-- If the root of index `j` is a positive multiple of an indivisible root `a` of a finite
+crystallographic root system, then its elements of nonnegative value lie in `U (a, 0)`. -/
+theorem filtration_zero_le_of_root_eq_smul [IsStrictOrderedRing R] [Finite ι]
+    [P.IsCrystallographic] {j : ι} (hi : P.IsIndivisible i) {c : R} (hc : 0 < c)
+    (h : P.root j = c • P.root i) : φ.filtration j 0 ≤ φ.filtration i 0 := by
+  rcases P.root_eq_or_eq_two_smul_of_isIndivisible hi hc h with h | h
+  · rw [P.root.injective h]
+  · simpa using (φ.filtration_two_mul_eq_inf h 0).le.trans inf_le_left
+
 /-- The strict filtration subgroup `U (a, k+)` is the union of `U (a, l)` over `k < l`. -/
 def filtrationGT (i : ι) (k : ℝ) : Subgroup G :=
   ⨆ l : Set.Ioi k, φ.filtration i l
