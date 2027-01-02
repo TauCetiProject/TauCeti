@@ -22,11 +22,12 @@ import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 # Optimal Fourier bounds
 
 `TauCeti.fourierENorm X V p q` is the optimal bound for the Fourier transform
-`Lᵖ(V; X) → L^q(V; X)`, with value infinity when no bounded extension exists. For finite
-source exponent it is the operator norm of the unique extension agreeing with the Fourier
-integral on `L¹ ∩ Lᵖ`. In particular every finite optimal bound is attained
-(`TauCeti.fourierBound_toNNReal_fourierENorm`). For conjugate exponents, a complex Banach space and
-its dual have the same optimal bound (`TauCeti.fourierENorm_strongDual`).
+`Lᵖ(V; X) → L^q(V; X)`, with value infinity when no bounded extension exists. For a complex Banach
+space `X` with a Fourier bound it is the operator norm of the Fourier transform on `Lᵖ(V; X)`, the
+unique extension agreeing with the Fourier integral on `L¹ ∩ Lᵖ`
+(`TauCeti.FourierBound.enorm_fourierCLM`). In particular every finite optimal bound is attained
+(`TauCeti.fourierBound_toNNReal_fourierENorm`). For conjugate exponents `(p, q)` with `p < ∞`, a
+complex Banach space and its dual have the same optimal bound (`TauCeti.fourierENorm_strongDual`).
 
 Interpolation with the `L¹ → L∞` bound lowers the exponent: for `1 ≤ a ≤ p ≤ ∞` with conjugate
 exponents `a'` and `p'`, the optimal bounds satisfy `F_(a) ≤ F_(p) ^ (p' / a')`
@@ -105,9 +106,10 @@ theorem FourierBound.fourierENorm_le (h : FourierBound X V p q A) :
     fourierENorm X V p q ≤ A :=
   iInf_le_of_le A (iInf_le_of_le h le_rfl)
 
-/-- For finite source exponent, the optimal constant is the operator norm of any bounded
-extension agreeing with the Fourier integral on `L¹ ∩ Lᵖ`. -/
-theorem fourierENorm_eq_nnnorm (hp : p ≠ ∞)
+/-- For a complex Banach space `X`, the optimal constant is the operator norm of any bounded
+operator `Lᵖ(V; X) → L^q(V; X)` which agrees almost everywhere with the Fourier integral on
+`L¹ ∩ Lᵖ`. -/
+theorem fourierENorm_eq_nnnorm [CompleteSpace X]
     {U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V)}
     (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
       (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X)) :
@@ -115,28 +117,35 @@ theorem fourierENorm_eq_nnnorm (hp : p ≠ ∞)
   refine le_antisymm (FourierBound.intro U le_rfl hU).fourierENorm_le ?_
   refine le_iInf fun A => le_iInf fun hA => ?_
   obtain ⟨U', hA, hU'⟩ := fourierBound_iff.1 hA
-  obtain rfl := eq_of_forall_ae_eq_fourier hp hU hU'
+  obtain rfl := eq_of_forall_ae_eq_fourier hU hU'
   exact ENNReal.coe_le_coe.2 (by exact_mod_cast hA)
+
+/-- For a complex Banach space `X`, the norm of the Fourier transform on `Lᵖ(V; X)` is the optimal
+Fourier bound. -/
+@[simp]
+theorem FourierBound.enorm_fourierCLM [CompleteSpace X] (h : FourierBound X V p q A) :
+    ‖h.fourierCLM‖ₑ = fourierENorm X V p q := by
+  rw [fourierENorm_eq_nnnorm fun _ ↦ h.coeFn_fourierCLM, eNorm_eq_nnNorm]
 
 /-- The optimal constant is finite exactly when some finite Fourier bound exists. -/
 theorem fourierENorm_lt_top_iff :
     fourierENorm X V p q < ∞ ↔ ∃ A : ℝ≥0, FourierBound X V p q A := by
   simp [fourierENorm, iInf_lt_iff]
 
-/-- For finite source exponent, a finite constant is a Fourier bound exactly when it bounds
-the optimal constant. This includes attainment of the infimum. -/
-theorem fourierENorm_le_iff (hp : p ≠ ∞) :
-    fourierENorm X V p q ≤ A ↔ FourierBound X V p q A := by
+/-- A finite constant is a Fourier bound exactly when it bounds the optimal constant. This includes
+attainment of the infimum. -/
+theorem fourierENorm_le_iff : fourierENorm X V p q ≤ A ↔ FourierBound X V p q A := by
   refine ⟨fun h => ?_, FourierBound.fourierENorm_le⟩
+  by_cases hX : CompleteSpace X
+  swap; · exact fourierBound_of_not_completeSpace hX
   obtain ⟨B, hB⟩ := fourierENorm_lt_top_iff.1 (h.trans_lt ENNReal.coe_lt_top)
-  obtain ⟨U, _, hU⟩ := fourierBound_iff.1 hB
-  rw [fourierENorm_eq_nnnorm hp hU] at h
-  exact .intro U (by exact_mod_cast ENNReal.coe_le_coe.1 h) hU
+  rw [← hB.enorm_fourierCLM, eNorm_eq_nnNorm, ENNReal.coe_le_coe] at h
+  exact .intro hB.fourierCLM (by exact_mod_cast h) fun _ ↦ hB.coeFn_fourierCLM
 
-/-- For finite source exponent, a finite optimal constant is itself a Fourier bound. -/
-theorem fourierBound_toNNReal_fourierENorm (hp : p ≠ ∞) (h : fourierENorm X V p q ≠ ∞) :
+/-- A finite optimal constant is itself a Fourier bound. -/
+theorem fourierBound_toNNReal_fourierENorm (h : fourierENorm X V p q ≠ ∞) :
     FourierBound X V p q (fourierENorm X V p q).toNNReal :=
-  (fourierENorm_le_iff hp).1 (by rw [ENNReal.coe_toNNReal h])
+  fourierENorm_le_iff.1 (by rw [ENNReal.coe_toNNReal h])
 
 /-- **Duality for the optimal Fourier constant.** For conjugate exponents `p < ∞` and `q`, a
 complex Banach space `X` and its dual `X⋆` have the same optimal Fourier bound at `(p, q)`,
@@ -184,7 +193,7 @@ theorem fourierENorm_le_pow_finrank [CompleteSpace X] (hV : finrank ℝ V = 1)
         (fourierBound_of_finrank_eq_zero (X := X) (p := p) (q := q) hW).fourierENorm_le
     · simp [h, hW]
   · have hb' :=
-      ((fourierBound_toNNReal_fourierENorm hp h).pow_finrank (W := W) hV hpq hp).fourierENorm_le
+      ((fourierBound_toNNReal_fourierENorm h).pow_finrank (W := W) hV hpq hp).fourierENorm_le
     simpa only [ENNReal.coe_pow, ENNReal.coe_toNNReal h] using hb'
 
 /-- Tensoring with a scalar Gaussian bounds the optimal constant on a lower-dimensional
@@ -201,7 +210,7 @@ theorem fourierENorm_le_mul_of_finrank_le [CompleteSpace X] (hp : p ≠ ∞)
           (ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne')) _)))]
     exact le_top
   · have hb' :=
-      ((fourierBound_toNNReal_fourierENorm hp h).of_finrank_le (V := V) hp hVW).fourierENorm_le
+      ((fourierBound_toNNReal_fourierENorm h).of_finrank_le (V := V) hp hVW).fourierENorm_le
     simpa only [ENNReal.coe_mul, ENNReal.coe_toNNReal h, ENNReal.ofNNReal_toNNReal] using hb'
 
 /-- The two-sided dimension comparison for optimal Fourier type constants, including when
