@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.UnitInterval.DyadicStages
 
@@ -262,18 +263,16 @@ private theorem isOpen_preimage_nbhd (hB : ∀ z ∈ B, hΦ.dim z = m)
   · convert hBo using 1
     ext p
     exact hΦ.nbhd_iff_mem (hΦ.dim_le p.1 p.2)
-  · have h₂ : IsOpen {p : N n × closedBall (0 : Fin n → ℝ) 1 |
-        ∀ s ∈ (univ : Set I), Φ n (p.1, push s p.2) ∈ W} := by
-      refine isOpen_iff_mem_nhds.2 fun p hp ↦
-        isCompact_univ.eventually_forall_of_forall_eventually fun s hs ↦ ?_
-      have hc : Continuous fun q : (N n × closedBall (0 : Fin n → ℝ) 1) × I ↦
-          Φ n (q.1.1, push q.2 q.1.2) :=
-        (Φ n).continuous.comp ((continuous_fst.comp continuous_fst).prodMk
-          (continuous_push.comp (continuous_snd.prodMk (continuous_snd.comp continuous_fst))))
-      exact hc.continuousAt.eventually (hW.mem_nhds (hp s hs))
+  · have hc : Continuous fun q : (N n × closedBall (0 : Fin n → ℝ) 1) × I ↦
+        Φ n (q.1.1, push q.2 q.1.2) :=
+      (Φ n).continuous.comp ((continuous_fst.comp continuous_fst).prodMk
+        (continuous_push.comp (continuous_snd.prodMk (continuous_snd.comp continuous_fst))))
+    have h₂ : IsOpen {p : N n × closedBall (0 : Fin n → ℝ) 1 |
+        ∀ s : I, Φ n (p.1, push s p.2) ∈ W} :=
+      isOpen_forall_prodMk_mem (ι := id) continuous_id (hW.preimage hc)
     convert h₂.inter (hΦ.isOpen_preimage_push_one ih) using 1
     ext p
-    simp only [mem_preimage, mem_ofPred_eq, mem_inter_iff, mem_univ, forall_const]
+    simp only [mem_preimage, mem_ofPred_eq, mem_inter_iff]
     rw [← and_left_comm]
     exact hΦ.nbhd_apply_iff hBW hB hn p.1 p.2
 
