@@ -49,7 +49,8 @@ seen by `M` are only those that belong to `M`.
 * `TauCeti.Forcing.finitePartialFunctions_mem`, `TauCeti.Forcing.finitePartialFunctionsRel_mem`:
   they belong to a transitive model of ZF containing `I` and `J`.
 * `TauCeti.Forcing.CodedPreorder.finitePartialFunction`: finite partial functions as a coded
-  preorder, with `TauCeti.Forcing.CodedPreorder.finitePartialFunction_le_iff`.
+  preorder, with `TauCeti.Forcing.CodedPreorder.finitePartialFunction_le_iff` and
+  `TauCeti.Forcing.CodedPreorder.val_mem_finitePartialFunctions`.
 * `TauCeti.Forcing.CodedPreorder.finitePartialFunctionOrderIso`: its conditions are the finite
   partial functions, characterized by
   `TauCeti.Forcing.CodedPreorder.lookup_finitePartialFunctionOrderIso_eq_some_iff`.
@@ -199,6 +200,11 @@ theorem finitePartialFunction_le_iff {p q : (finitePartialFunction hM hI hJ).Con
     p ≤ q ↔ q.val ⊆ p.val := by
   rw [Cond.le_def, finitePartialFunction_rel, pair_mem_finitePartialFunctionsRel]
   exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨p.mem_carrier, q.mem_carrier, h⟩⟩
+
+/-- The conditions of the coded finite partial functions are finite partial functions. -/
+theorem val_mem_finitePartialFunctions (p : (finitePartialFunction hM hI hJ).Cond) :
+    p.val ∈ finitePartialFunctions I J :=
+  finitePartialFunction_carrier hM hI hJ ▸ p.mem_carrier
 
 /-! ### The external condition type -/
 
