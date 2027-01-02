@@ -44,6 +44,8 @@ suffices to exhibit a summand of a finite free `k[G]`-module even when `V` is in
   generated if a finite set lies in no proper submodule stable under the generators.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
+* `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
+  if its range contains a generating family of the target.
 * `Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff`: the kernel of the attached
   `k[G]`-linear map consists of the vectors that the intertwining map kills.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_comp`: the `k[G]`-linear map attached to a
@@ -307,6 +309,19 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_
       _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
   rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
 
+open _root_.Representation _root_.Representation.IntertwiningMap in
+/-- An intertwiner is surjective if its range contains a set of monoid algebra generators. -/
+theorem _root_.Representation.IntertwiningMap.surjective_of_span_eq_top {ι : Type*}
+    (f : IntertwiningMap σ ρ) {s : ι → ρ.asModule} (hs : Submodule.span k[G] (Set.range s) = ⊤)
+    (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range f) : Function.Surjective f := by
+  refine (equivLinearMapAsModule_surjective_iff f).1 <|
+    LinearMap.surjective_of_span_range_eq_top (equivLinearMapAsModule σ ρ f) hs ?_
+  intro i
+  obtain ⟨v, hv⟩ := hf i
+  refine ⟨σ.asModuleEquiv.symm v, ρ.asModuleEquiv.injective ?_⟩
+  rw [asModuleEquiv_apply, equivLinearMapAsModule_apply, asModuleEquiv_symm_apply]
+  exact hv
+
 /-- **Kernels transfer across the module dictionary.** A vector lies in the kernel of the
 `k[G]`-linear map that `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an
 intertwining map exactly when the intertwining map kills it. -/
@@ -424,9 +439,10 @@ theorem _root_.Representation.exists_retract_free_of_projective
     rw [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
       _root_.Representation.asModuleEquiv_symm_apply, _root_.Representation.asModuleEquiv_apply]
   have hp : Function.Surjective p := by
-    refine p.surjective_of_span_range_eq_top hf fun i ↦
-      ⟨F.asModuleEquiv.symm (Finsupp.single i (MonoidAlgebra.single 1 1)), ?_⟩
-    rw [hp_apply, LinearEquiv.apply_symm_apply, Function.comp_apply,
+    refine (ρ.freeLift f).equivLinearMapAsModule_surjective_iff.2 <|
+      (ρ.freeLift f).surjective_of_span_eq_top hf fun i ↦
+        ⟨Finsupp.single i (MonoidAlgebra.single 1 1), ?_⟩
+    rw [Function.comp_apply, LinearEquiv.apply_symm_apply,
       _root_.Representation.freeLift_single_single, one_smul, map_one, one_apply_eq_self]
   obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
   refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ F).symm s, fun v ↦ ?_⟩
