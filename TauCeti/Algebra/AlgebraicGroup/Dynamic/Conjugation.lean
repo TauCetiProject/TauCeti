@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -48,6 +49,8 @@ over a commutative base ring.
   cocharacter itself exactly for the points of `Z(λ)` (`BialgHom.conjCocharacter_eq_self_iff`).
   Conjugating a homomorphism of affine groups conjugates its composites with cocharacters
   (`BialgHom.comp_smul_hom_eq_conjCocharacter`).
+* `BialgHom.conjCocharacter_apply_of_isGroupLikeElem`: conjugation does not change the pairing of a
+  cocharacter with a character of the group.
 * `BialgHom.genericPoint_conjCocharacter_mul_inv`: the ratio `(gλg⁻¹)(T) λ(T)⁻¹` of generic
   points. It extends over the origin for `g` in `P(λ)`
   (`BialgHom.ofPolyPoint_constPolyPoint_mul_extend_inv`).
@@ -134,6 +137,13 @@ theorem conjCocharacter_apply (l : H →ₐc[R] LaurentPolynomial R) (g : WithCo
     (h : H) : l.conjCocharacter g h = l (HopfAlgebra.pointConjugationAlgHom g h) := by
   rw [conjCocharacter, comp_apply]
   exact congrArg l (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) h)
+
+/-- Conjugation does not change the pairing of a cocharacter with a character of the group. -/
+theorem conjCocharacter_apply_of_isGroupLikeElem (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) {χ : H} (hχ : IsGroupLikeElem R χ) :
+    l.conjCocharacter g χ = l χ := by
+  rw [conjCocharacter_apply, HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions
+    (HopfAlgebra.mem_classFunctions_of_isGroupLikeElem hχ)]
 
 /-- Conjugating by the identity point does not change a cocharacter. -/
 @[simp]

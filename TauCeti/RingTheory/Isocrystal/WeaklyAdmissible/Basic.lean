@@ -93,6 +93,12 @@ invertible, as for an isocrystal. -/
 noncomputable def newtonNumber (Φ : N →ₛₗ[σ] N) : ℤ :=
   -WithZero.log (v ((finBasis L N).toMatrix (Φ ∘ finBasis L N)).det)
 
+/-- The Newton number is defined by the matrix in the basis `Module.finBasis`. For every `v`, also
+if `σ` does not preserve it, this is a formula for the Newton number in one basis. -/
+theorem newtonNumber_def (Φ : N →ₛₗ[σ] N) :
+    Φ.newtonNumber v = -WithZero.log (v ((finBasis L N).toMatrix (Φ ∘ finBasis L N)).det) :=
+  (rfl)
+
 variable {v} (hv : ∀ x, v (σ x) = v x)
 include hv
 

@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import Mathlib.RingTheory.GradedAlgebra.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
@@ -70,6 +71,9 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
   regular representation is everything.
 * `TauCeti.SlopeProtorus.hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom`: the weights of a
   basis of weight vectors for `ν_b` are the Newton slopes.
+* `TauCeti.SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq`: if `ν_b` is the composite of `ν : X → ℚ`
+  with a homomorphism `D(X) → G`, the Newton slopes in a representation are the slopes `ν x` of its
+  weights `x` for `D(X)`.
 * `TauCeti.SlopeProtorus.eq_newtonHom`: `ν_b` is the only homomorphism for which the functions of
   slope `q` on `G_L` have weight `q`, for every `q`.
 * `TauCeti.SlopeProtorus.newtonHom_mapDomain_apply`, `TauCeti.SlopeProtorus.newtonHom_comp_map`:
@@ -311,6 +315,22 @@ theorem hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom {V ι : Type*} [AddC
     rw [Equiv.Perm.one_apply]
   simp only [Equiv.Perm.one_apply] at hε
   exact (funext fun i ↦ ofAdd.injective (hε i) : t ∘ ε = s) ▸ ht.comp_equiv ε
+
+/-- **Newton slopes from the weights of a diagonalizable group.** Let the Newton morphism of `b` be
+the composite of `ν : X → ℚ` with the homomorphism `D(X) → G` given by `f`. If a representation `V`
+of `G` has a basis of vectors of weights `wt i` for `D(X)`, then the slopes `ν (wt i)` are the
+Newton slopes of the semilinear endomorphism `b ∘ (σ ⊗ id)` of `L ⊗[E] V`. -/
+theorem hasNewtonSlopes_of_newtonHom_eq {V X ι : Type*} [AddCommGroup V] [Module E V]
+    [Comodule E H V] [AddCommMonoid X] [Finite ι] {f : H →ₐc[E] MonoidAlgebra E (Multiplicative X)}
+    {ν : X →+ ℚ}
+    (hν : newtonHom hπ hσπ h = ((toDiagonalizable E ν).comp f).monoidAlgebraBaseChange L)
+    (e : Module.Basis ι E V) {wt : ι → Multiplicative X}
+    (he : ∀ i, e i ∈ DiagonalizableGroup.weightSpace V f.toCoalgHom (wt i)) :
+    (Comodule.semilinearEndOfPoint V σ b).HasNewtonSlopes π fun i ↦ ν (wt i).toAdd := by
+  refine hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom hπ hσπ h (e.baseChange L) fun i ↦ ?_
+  rw [hν, DiagonalizableGroup.weightSpace_monoidAlgebraBaseChange, Module.Basis.baseChange_apply]
+  exact Submodule.tmul_mem_baseChange_of_mem _
+    (weightSpace_le_weightSpace_toDiagonalizable_comp V f ν _ (he i))
 
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_L` such that
 the functions of slope `q` have weight `q` for `ν`. Only the regular representation is needed. -/
