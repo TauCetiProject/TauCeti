@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.WeylConj
 import TauCeti.Algebra.Homology.Ext.SplitChain
 import TauCeti.Algebra.Homology.ShortComplex.Iso
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.NumberTheory.LocalField.Haar.Parabolic.WeylModulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.NumberTheory.LocalField.UpperUnitriangular
@@ -183,14 +184,6 @@ section Modulus
 
 variable {A : Type u} [CommRing A] {r : Aˣ} (hr : (r : A) ^ 2 = Nat.card 𝓀[F])
 
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- An element of `T` is a diagonal matrix. -/
-private theorem diagonal_eq (t : 𝓣) :
-    ∃ d : Fin n → Fˣ, (t : GL (Fin n) F) = GeneralLinearGroup.diagonal d :=
-  (mem_diagonalTorus_iff_exists_diagGL.1
-    ((leviSubgroup_eq_diagonalTorus_of_injective injective_id F).le t.property)).imp
-      fun _ h ↦ h.symm
-
 include hr in
 /-- **The comparison of the modulus characters.** If `r² = q`, then
 `(mod_N(t) / mod_{N ∩ w N w⁻¹}(t)) · δ^{1/2}(w⁻¹ t w) = δ^{1/2}(t)` for `t ∈ T`. -/
@@ -202,7 +195,8 @@ private theorem quotientConjModulus_mul (w : Equiv.Perm (Fin n))
     quotientConjModulus (P := cellSubgroup w) hPN hPM hH h₀ ⟨incl t, incl_mem w t⟩ *
       blockModulusChar F (id : Fin n → Fin n) r (incl (weylConj F w t)) =
     blockModulusChar F (id : Fin n → Fin n) r (incl t) := by
-  obtain ⟨d, hd⟩ := diagonal_eq t
+  obtain ⟨d, hd⟩ := mem_range_diagGL_iff.2 fun i j ↦ (mem_leviSubgroup _).1 t.property i j
+  replace hd := hd.symm
   have hBc : IsClosed (𝓑 : Set (GL (Fin n) F)) := isClosed_blockTriangularGroup
   have : LocallyCompactSpace 𝓑 := hBc.locallyCompactSpace
   have hUc : IsClosed ((𝓤).subgroupOf 𝓑 : Set 𝓑) :=
@@ -444,29 +438,18 @@ theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_linearEquiv
         (Equiv.Perm (Fin n) → W.obj)) := by
   obtain ⟨e, _, hψ, -, H⟩ := exists_shortExact_twist.{u, v, w} (n := n) hq r
   obtain ⟨Y, f, g, h, h₀, ⟨I⟩, hS⟩ := H W
-  have key (k : ℕ) (hk : k < Nat.card (Equiv.Perm (Fin n)) + 1) :
-      Nonempty ((Y ⟨k, hk⟩).obj ≃ₗ[A] (Fin k → W.obj)) := by
-    induction k with
-    | zero =>
-      have := (Rep.isZero_iff _).1 ((ObjectProperty.ι _).map_isZero h₀)
-      exact ⟨@LinearEquiv.ofSubsingleton A _ _ _ _ _ _ _ this _⟩
-    | succ k ih =>
-      obtain ⟨E⟩ := ih (Nat.lt_of_succ_lt hk)
-      let i : Fin (Nat.card (Equiv.Perm (Fin n))) := ⟨k, Nat.lt_of_succ_lt_succ hk⟩
-      have : Module.Projective A
-          ((twist _ (hψ (e i))).obj ((resFunctor A (weylConj F (e i))).obj W)).obj :=
-        -- By definition, `twist` and `resFunctor` do not change the underlying module.
-        inferInstanceAs (Module.Projective A W.obj)
-      obtain ⟨D, -, -⟩ := Function.Exact.exists_linearEquiv_prod_of_projective
-        (f := (f i).hom.hom.toLinearMap) (g := (g i).hom.hom.toLinearMap)
-        ((exact_iff_function_exact _).1 (hS i).exact) ((mono_iff_injective _).1 (hS i).mono_f)
-        ((epi_iff_surjective _).1 (hS i).epi_g)
-      -- The second factor of the target of `D` is the module of `W`, as above.
-      exact ⟨D ≪≫ₗ E.prodCongr (LinearEquiv.refl A W.obj) ≪≫ₗ LinearEquiv.prodComm A _ _ ≪≫ₗ
-        Fin.consLinearEquiv A fun _ ↦ W.obj⟩
-  obtain ⟨E⟩ := key _ (Nat.lt_succ_self _)
-  exact ⟨((ObjectProperty.ι _ ⋙ forget₂ (Rep A 𝓣) (ModuleCat A)).mapIso I.symm).toLinearEquiv ≪≫ₗ
-    E ≪≫ₗ LinearEquiv.funCongrLeft A W.obj e.symm⟩
+  let Φ := ι.{max v w} A 𝓣 ⋙ forget₂ (Rep.{max v w} A 𝓣) (ModuleCat.{max v w} A)
+  let _ := HasExt.standard (ModuleCat.{max v w} A)
+  have (i : Fin (Nat.card (Equiv.Perm (Fin n)))) : Module.Projective A
+      (Φ.obj ((twist _ (hψ (e i))).obj ((resFunctor A (weylConj F (e i))).obj W))) :=
+    -- By definition, `twist` and `resFunctor` do not change the underlying module.
+    inferInstanceAs (Module.Projective A W.obj)
+  obtain ⟨E⟩ := nonempty_iso_biproduct_of_shortExact_of_subsingleton_ext
+    (Y := fun i ↦ Φ.obj (Y i)) (fun i ↦ (hS i).map_of_exact Φ) (Φ.map_isZero h₀)
+    fun _ _ _ ↦ Ext.subsingleton_of_projective _ _ 0
+  -- The modules in the product are the module of `W`, as above.
+  exact ⟨(Φ.mapIso I.symm ≪≫ E ≪≫ ModuleCat.biproductIsoPi _).toLinearEquiv ≪≫ₗ
+    LinearEquiv.funCongrLeft A W.obj e.symm⟩
 
 /-- **The rank of the Jacquet module of `i_B W`** is `n!` times the rank of `W`, if `W` is free over
 a nontrivial ring in which `q` is a unit. -/
@@ -478,8 +461,7 @@ theorem finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL [Nontrivial 
         n.factorial * Module.finrank A W.obj := by
   obtain ⟨e⟩ :=
     nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_linearEquiv_pi.{u, v, w} hq r W
-  rw [e.finrank_eq, Module.finrank, rank_fun_eq_lift_mul, Cardinal.toNat_mul, Cardinal.toNat_lift,
-    Cardinal.toNat_natCast, Fintype.card_perm, Fintype.card_fin, Module.finrank]
+  rw [e.finrank_eq, Module.finrank_fun_eq_nat_card_mul, Nat.card_perm, Nat.card_fin]
 
 end Modulus
 

@@ -76,15 +76,6 @@ theorem mem_strictBlockTriangularSubmodule [LE α] {M : Matrix m m R} :
 
 variable [LinearOrder α]
 
-variable {b} in
-/-- Left multiplication by a block upper triangular matrix preserves the strictly block upper
-triangular matrices. -/
-theorem mul_mem_strictBlockTriangularSubmodule [Fintype m] {g X : Matrix m m R}
-    (hg : g.BlockTriangular b) (hX : X ∈ strictBlockTriangularSubmodule R b) :
-    g * X ∈ strictBlockTriangularSubmodule R b :=
-  mem_strictBlockTriangularSubmodule.2 <|
-    hg.mul_strictBlockTriangular (mem_strictBlockTriangularSubmodule.1 hX)
-
 variable (R) in
 /-- The coordinates of a strictly block upper triangular matrix: its entries above the diagonal
 blocks. -/

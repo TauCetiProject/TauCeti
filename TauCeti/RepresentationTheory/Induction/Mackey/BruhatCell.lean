@@ -79,19 +79,15 @@ theorem exists_equiv_isOpen_mackeyOrbitUnion_permutationGL :
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
       exact Set.mem_iUnion.2 ⟨_, (mk_mem_range_mackeyCoset_permutationGL_iff _ g).2 rfl⟩)
     isLocallyClosed_range_mackeyCoset_permutationGL fun _ _ ↦ range_mackeyCoset_subset_closure
-  refine ⟨e, ⟨fun i j h ↦ ?_, fun D ↦ ?_⟩, fun k ↦ ?_⟩
-  · obtain ⟨b, hb, c, hc, hbc⟩ := DoubleCoset.eq.1 h
-    rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at hb hc
-    have h' := congrArg GeneralLinearGroup.bruhatPerm hbc
-    rw [GeneralLinearGroup.bruhatPerm_mul_mul hb hc, GeneralLinearGroup.bruhatPerm_permutationGL,
-      GeneralLinearGroup.bruhatPerm_permutationGL] at h'
-    exact e.injective h'.symm
-  · obtain ⟨g, rfl⟩ := Quotient.exists_rep D
-    refine ⟨e.symm (GeneralLinearGroup.bruhatPerm g), DoubleCoset.eq.2 ?_⟩
-    have h := DoubleCoset.mem_doubleCoset.1 (GeneralLinearGroup.mem_doubleCoset_bruhatPerm g)
-    rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at h
-    simpa only [e.apply_symm_apply, SetLike.mem_coe] using h
-  · rw [coe_mackeyOrbitUnion]
-    exact he k
+  have hbij : Function.Bijective fun w : Equiv.Perm (Fin n) ↦
+      DoubleCoset.mk B B (permutationGL (k := F) w) := by
+    refine (Function.bijective_iff_existsUnique _).2 fun D ↦ ?_
+    obtain ⟨g, rfl⟩ : ∃ g, DoubleCoset.mk B B g = D := ⟨_, DoubleCoset.out_eq' D⟩
+    simpa only [DoubleCoset.eq, DoubleCoset.mem_doubleCoset, SetLike.mem_coe,
+      ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] using
+        existsUnique_mem_doubleCoset_permutationGL g
+  exact ⟨e, hbij.comp e.bijective, fun k ↦ by rw [coe_mackeyOrbitUnion]; exact he k⟩
+
 end Orbits
+
 end TauCeti

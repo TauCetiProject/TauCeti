@@ -104,10 +104,12 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
   let T (u : U) : J →ₗ[F] J :=
     (LinearMap.mulLeft F (u : GL m F).val).restrict fun _ hX ↦
       ((hU u).1 u.property).imp
-        (fun h ↦ mul_mem_strictBlockTriangularSubmodule
-          ((mem_unitriangularSubgroup b).1 h).blockTriangular hX.1)
-        fun h ↦ mul_mem_strictBlockTriangularSubmodule
-          ((mem_unitriangularSubgroup c).1 h).blockTriangular hX.2
+        (fun h ↦ mem_strictBlockTriangularSubmodule.2 <|
+          ((mem_unitriangularSubgroup b).1 h).blockTriangular.mul_strictBlockTriangular
+            (mem_strictBlockTriangularSubmodule.1 hX.1))
+        fun h ↦ mem_strictBlockTriangularSubmodule.2 <|
+          ((mem_unitriangularSubgroup c).1 h).blockTriangular.mul_strictBlockTriangular
+            (mem_strictBlockTriangularSubmodule.1 hX.2)
   let f : J →ₗ[F] J := (LinearMap.mulLeftRight F ((GeneralLinearGroup.diagonal d).val,
     (GeneralLinearGroup.diagonal d)⁻¹.val)).restrict fun X hX ↦
       ⟨mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by
