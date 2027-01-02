@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
+import TauCeti.RepresentationTheory.GaloisGerb.Weight.Stabilizer
 public import Mathlib.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Algebra.Algebra.SMulDistribClass
@@ -61,16 +62,7 @@ theorem weights_eq_of_iso {W : GerbRep S rho} (e : V ≅ W) : V.weights = W.weig
   let := MulSemiringAction.compHom K S.rightHom
   refine Multiset.ext.mpr fun x ↦ ?_
   rw [count_weights, count_weights]
-  refine (LinearEquiv.ofLinearMap (e.hom.hom.hom.restrict (e.hom.mapsTo x))
-    (e.inv.hom.hom.restrict (e.inv.mapsTo x)) ?_ ?_).finrank_eq
-  · ext v
-    have h : (e.inv ≫ e.hom).hom.hom v.val = v.val := by
-      rw [e.inv_hom_id, id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply]
-    rwa [comp_hom, EquivariantModuleCat.comp_hom, LinearMap.comp_apply] at h
-  · ext v
-    have h : (e.hom ≫ e.inv).hom.hom v.val = v.val := by
-      rw [e.hom_inv_id, id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply]
-    rwa [comp_hom, EquivariantModuleCat.comp_hom, LinearMap.comp_apply] at h
+  exact ((pieceFunctor S rho x ⋙ EquivariantModuleCat.forget K _).mapIso e).toLinearEquiv.finrank_eq
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 

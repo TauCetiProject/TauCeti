@@ -109,6 +109,20 @@ private noncomputable def descend (hφ : Function.Surjective φ) (hf : Function.
       rw [← hsm, ← hq, ← Representation.IntertwiningMap.isIntertwining] at h
       exact h }
 
+/-- An element `φ a` of `D` acts on the descended representation as `a` acts on `V`. -/
+private theorem descend_smul (hφ : Function.Surjective φ) (hf : Function.Injective f)
+    (hw : ∀ x ∈ V.weights, x ∈ Set.range f) (a : E) (v : V.toEquivariant) :
+    -- The descended representation has the carrier of `V`, so `show` can change the type.
+    φ a • (show (V.descend f φ hq hb hφ hf hw).toEquivariant from v) = a • v :=
+  φ.smul_distribMulActionOfSurjective hφ
+    (fun _ ↦ V.smul_eq_self_of_map_eq_one f φ hq hb hw) a v
+
+/-- The weight space of `y` in the descended representation is the weight space of `f y` in `V`. -/
+private theorem descend_piece (hφ : Function.Surjective φ) (hf : Function.Injective f)
+    (hw : ∀ x ∈ V.weights, x ∈ Set.range f) (y : Y) :
+    (V.descend f φ hq hb hφ hf hw).grading.piece y = V.grading.piece (f y) :=
+  (rfl)
+
 end GroupExtension.GerbRep
 
 namespace Representation.IntertwiningMap
@@ -142,15 +156,13 @@ theorem gerbRepRestrictFunctor_essImage_iff (hφ : Function.Surjective φ)
   -- The restricted carrier is definitionally the carrier of `V`, so `show` can change the type.
   have hWsm (a : E) (v : ((gerbRepRestrictFunctor f φ hq hb).obj W).toEquivariant) :
       (show V.toEquivariant from a • v) = a • (show V.toEquivariant from v) :=
-    (W.restrict_smul f φ hq hb a v).trans
-      (φ.smul_distribMulActionOfSurjective hφ
-        (fun _ ↦ V.smul_eq_self_of_map_eq_one f φ hq hb hw) a _)
+    (W.restrict_smul f φ hq hb a v).trans (V.descend_smul f φ hq hb hφ hf hw a _)
   let u : (gerbRepRestrictFunctor f φ hq hb).obj W ⟶ V :=
     ⟨⟨(LinearMap.id : V.toEquivariant →ₗ[K] V.toEquivariant), hWsm⟩, by
       intro x v hv
       -- The object of the functor is `W.restrict f φ hq hb`, again on the carrier of `V`.
       have hv : v ∈ (W.restrict f φ hq hb).grading.piece x := hv
-      rw [GerbRep.restrict_piece] at hv
+      rw [GerbRep.restrict_piece, funext (V.descend_piece f φ hq hb hφ hf hw)] at hv
       have hle : coarsenGrading (fun y ↦ V.grading.piece (f y)) f x ≤ V.grading.piece x :=
         coarsenGrading_le_iff.2 (by rintro y rfl; exact le_rfl)
       exact hle hv⟩
