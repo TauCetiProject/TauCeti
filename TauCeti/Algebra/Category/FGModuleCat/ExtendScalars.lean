@@ -31,7 +31,9 @@ spaces. It extends the scalars of a fibre functor of a Tannakian category from `
 * `RingHom.finiteModulesExtendScalars_additive`: the functor is additive.
 * `RingHom.finiteModulesExtendScalarsBraided`: for `R` and `S` in one universe, the functor is
   braided monoidal. Its comparisons `RingHom.finiteModulesExtendScalars_ε_hom` and
-  `RingHom.finiteModulesExtendScalars_μ_hom` are those of `ModuleCat.extendScalars f`.
+  `RingHom.finiteModulesExtendScalars_μ_hom` are those of `ModuleCat.extendScalars f`, and so are
+  their inverses `RingHom.finiteModulesExtendScalars_η_hom` and
+  `RingHom.finiteModulesExtendScalars_δ_hom`.
 * `FGModuleCat.extendScalarsAlgebraMapIso_hom_naturality`: on morphisms, extension of scalars is
   `LinearMap.baseChange`.
 * `FGModuleCat.extendScalarsAlgebraMapIso_ε_apply`, `FGModuleCat.extendScalarsAlgebraMapIso_μ_tmul`:
@@ -93,6 +95,23 @@ theorem RingHom.finiteModulesExtendScalars_μ_hom {R S : Type u} [CommRing R] [C
     (f : R →+* S) (M N : FGModuleCat.{u} R) :
     (μ f.finiteModulesExtendScalars M N).hom = μ (ModuleCat.extendScalars f) M.obj N.obj :=
   ObjectProperty.lift_ι_comp_μ_hom _ _ _ _ M N
+
+/-- The inverse of the unit comparison of `RingHom.finiteModulesExtendScalars` is that of
+`ModuleCat.extendScalars`. -/
+@[simp]
+theorem RingHom.finiteModulesExtendScalars_η_hom {R S : Type u} [CommRing R] [CommRing S]
+    (f : R →+* S) : (Functor.OplaxMonoidal.η f.finiteModulesExtendScalars).hom =
+      Functor.OplaxMonoidal.η (ModuleCat.extendScalars f) :=
+  ObjectProperty.lift_ι_comp_η_hom _ _ _ _
+
+/-- The inverse of the tensor comparison of `RingHom.finiteModulesExtendScalars` is that of
+`ModuleCat.extendScalars`. -/
+@[simp]
+theorem RingHom.finiteModulesExtendScalars_δ_hom {R S : Type u} [CommRing R] [CommRing S]
+    (f : R →+* S) (M N : FGModuleCat.{u} R) :
+    (Functor.OplaxMonoidal.δ f.finiteModulesExtendScalars M N).hom =
+      Functor.OplaxMonoidal.δ (ModuleCat.extendScalars f) M.obj N.obj :=
+  ObjectProperty.lift_ι_comp_δ_hom _ _ _ _ M N
 
 namespace FGModuleCat
 
