@@ -67,7 +67,7 @@ namespace GeneralLinear
 
 open RepresentationScheme _root_.Subgroup
 
-universe u
+universe u v
 
 variable {Γ : Type*} [Group Γ] {N : Subgroup Γ} [N.Normal] {σ τ : Γ} {q : ℕ}
   (hq : q ≠ 1) (h : σ * τ * σ⁻¹ / τ ^ q ∈ N) (hgen : N ⊔ closure {σ, τ} = ⊤)
@@ -91,13 +91,14 @@ private theorem ringKrullDim_le_of_isAlgClosed (k : Type u) [Field k] [IsAlgClos
     rwa [zpowers_eq_subgroupOf, ← relIndex]
   let φ : I →* I := ((MulAut.conj σ).toMonoidHom.comp I.subtype).codRestrict I
     fun i ↦ N.sup_zpowers_le_comap_conj h i.property
-  refine RepresentationScheme.ringKrullDim_representationAlgebra_le hs I.subtype φ σ (fun i ↦ rfl)
-    ?_ fun E _ _ _ y ρ hρ ↦ ?_
+  have hφ (i : I) : (φ i : Γ) = σ * i * σ⁻¹ := by simp [φ]
+  refine RepresentationScheme.ringKrullDim_representationAlgebra_le hs I.subtype φ σ
+    (fun i ↦ (hφ i).symm) ?_ fun E _ _ _ y ρ hρ ↦ ?_
   · rw [eq_top_iff, ← hgen]
     exact sup_le (fun x hx ↦ subset_closure (.inr ⟨⟨x, mem_sup_left hx⟩, rfl⟩))
       (closure_mono (Set.pair_subset (.inl rfl) (.inr ⟨t, rfl⟩)))
   · have hm : φ (t ^ N.quotientPowExponent) = (t ^ N.quotientPowExponent) ^ q :=
-      Subtype.ext (N.conj_pow_quotientPowExponent h)
+      Subtype.ext (by simpa [hφ, t] using N.conj_pow_quotientPowExponent h)
     obtain ⟨ρ₀, P, hP⟩ :=
       Matrix.GeneralLinearGroup.exists_monoidHom_conj_map_of_mul_mul_inv_eq_pow (k := k)
         ((pointsMulEquiv n).toMonoidHom.comp ρ) (τ := t) N.quotientPowExponent_pos.ne' hq
@@ -112,7 +113,8 @@ private theorem ringKrullDim_le_of_isAlgClosed (k : Type u) [Field k] [IsAlgClos
 omit [N.Normal] hq h hgen in
 /-- For a field `K` over `R`, the representation scheme over `R` has a base change to `K` of
 dimension at most that of the representation scheme over `K`. -/
-private theorem ringKrullDim_tensorProduct_le (R K : Type u) [CommRing R] [Field K] [Algebra R K] :
+private theorem ringKrullDim_tensorProduct_le (R : Type u) [CommRing R] (K : Type v) [Field K]
+    [Algebra R K] :
     ringKrullDim (K ⊗[R] RepresentationAlgebra R (coordinateHopfAlgebra R n) s) ≤
       ringKrullDim (RepresentationAlgebra K (coordinateHopfAlgebra K n) s) := by
   cases nonempty_fintype S
@@ -139,7 +141,7 @@ theorem ringKrullDim_representationAlgebra_le (k : Type u) [Field k] (hN : (Nat.
 the groups of `ringKrullDim_representationAlgebra_le`: it is at most `n ^ 2` for each field `K` over
 `R` in which the order of `N` is not zero. If `K` is algebraically closed, this is a geometric
 fiber. -/
-theorem ringKrullDim_tensorProduct_representationAlgebra_le (R : Type u) [CommRing R] (K : Type u)
+theorem ringKrullDim_tensorProduct_representationAlgebra_le (R : Type u) [CommRing R] (K : Type v)
     [Field K] [Algebra R K] (hN : (Nat.card N : K) ≠ 0) :
     ringKrullDim (K ⊗[R] RepresentationAlgebra R (coordinateHopfAlgebra R n) s) ≤ (n ^ 2 : ℕ) :=
   (ringKrullDim_tensorProduct_le hs n R K).trans

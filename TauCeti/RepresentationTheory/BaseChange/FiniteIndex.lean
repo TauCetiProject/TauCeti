@@ -99,11 +99,9 @@ private theorem isDefinedOver_of_comp_eq_id_baseChange {W₀ : Type*} [Monoid G]
     have hr' : r.comp e.range.subtype = .id _ :=
       IntertwiningMap.ext <| LinearMap.ext fun ⟨_, w, hw⟩ ↦ Subtype.ext <| by
         subst hw
-        refine (hr _).trans ?_
-        simpa using congr($he w)
-    rw [← IntertwiningMap.comp_apply, ← IntertwiningMap.baseChange_comp, hr',
-      ← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange]
-    exact congr($(LinearMap.baseChange_id (R := k)) y)
+        simpa [hr] using congr($he w)
+    rw [← IntertwiningMap.comp_apply, ← IntertwiningMap.baseChange_comp, hr']
+    simp [IntertwiningMap.coe_baseChange]
   let F := (p.comp u').comp (e.range.subtype.baseChange L)
   refine isDefinedOver_of_equiv _ (F.ofBijective (Function.bijective_iff_has_inverse.2
     ⟨(r.baseChange L).comp (u.comp i), fun y ↦ ?_, fun x ↦ ?_⟩))
@@ -155,14 +153,20 @@ theorem isDefinedOver_of_comp_subtype [Group G] {ρ : Representation L G V} [Fin
   have hj (h : H) : j ∘ₗ σ.baseChange L h = (ind H.subtype σ).baseChange L h ∘ₗ j := by
     rw [baseChange_apply, baseChange_apply, ← LinearMap.baseChange_comp,
       ← LinearMap.baseChange_comp]
-    exact congrArg _ (LinearMap.ext fun v ↦ (ind_apply_map_mk_one H.subtype σ h v).symm)
+    exact congrArg _ <| LinearMap.ext fun v ↦ by
+      simpa only [LinearMap.coe_comp, Function.comp_apply, Subgroup.subtype_apply] using
+        (ind_apply_map_mk_one H.subtype σ h v).symm
   have hpj : p.toLinearMap ∘ₗ j = ε.toLinearEquiv.toLinearMap :=
     TensorProduct.AlgebraTensorModule.ext fun c v ↦ by
       simpa [p, p₀, j, hε] using congrArg (c • ·) (V₀.indLift_mk 1 v)
   obtain ⟨i, hi⟩ := p.exists_comp_eq_id_of_isUnit_index H (NeZero.ne (H.index : L)).isUnit
     (j ∘ₗ ε.symm.toLinearEquiv.toLinearMap)
-    (fun h hh x ↦ (congrArg j (ε.symm.toIntertwiningMap.isIntertwining _ _ ⟨h, hh⟩ x)).trans
-      congr($(hj ⟨h, hh⟩) (ε.symm x)))
+    (fun h hh x ↦ by
+      have h₁ := ε.symm.toIntertwiningMap.isIntertwining _ _ ⟨h, hh⟩ x
+      have h₂ := congr($(hj ⟨h, hh⟩) (ε.symm x))
+      simp only [LinearMap.coe_comp, Function.comp_apply, IntertwiningMap.coe_toLinearMap,
+        Equiv.coe_toIntertwiningMap, MonoidHom.comp_apply, Subgroup.subtype_apply] at h₁ h₂ ⊢
+      rw [h₁, h₂])
     (fun x ↦ by simpa using congr($hpj (ε.symm x)))
   have := finite_indV σ
   exact (isDefinedOver_baseChange (K := L) (ind H.subtype σ)).of_comp_eq_id i p hi

@@ -117,6 +117,7 @@ private theorem isInducing_lift (f : B →ₐ[k] B) {C : Type u} [CommRing C] [A
     rw [hc, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
     -- The pair is now a morphism to the product of `𝐗[k, H]`, which is `𝐆[k, H]`, and `𝐗[k, B]`.
     exact (isClosedImmersion_lift_algSpec_map u.ofConv r hs).isClosedEmbedding.isInducing
+  rw [Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp] at hi
   exact .of_comp c.left.continuous (twistedInertia.incl 𝐆[k, H] _).left.continuous hi
 
 /-- **The dimension of a closed subscheme of the twisted inertia.** Let `G = Spec H` be an affine
@@ -136,6 +137,7 @@ theorem ringKrullDim_le_of_forall_geometricPoint [Algebra.FiniteType k H] [Algeb
       (p : B →ₐ[k] E), p.pointAct g⁻¹ = p.comp f →
       ∃ (q : B →ₐ[k] k) (a : WithConv (H →ₐ[k] E)), ((Algebra.ofId k E).comp q).pointAct a = p) :
     ringKrullDim C ≤ ringKrullDim H := by
+  -- `Spec.mapMulEquiv u` has the target `(Spec H).asOver`, which is `𝐆[k, H]`.
   have hc := isInducing_lift f u r hs (twistedInertia.lift _ _ _ _
     ((smul_map_eq_iff (H := H) f rfl r).2 hur)) (twistedInertia.lift_incl _ _ _ _ _)
   have key := topologicalKrullDim_twistedInertia_le_of_geometricPoint 𝐆[k, H]
