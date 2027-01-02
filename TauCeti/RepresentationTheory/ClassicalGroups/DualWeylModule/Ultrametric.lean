@@ -36,6 +36,10 @@ right translation of an adelic point by an integral change of basis acts this wa
   for any reindexed submatrix `(schurMatrix μ z).submatrix f g`.
 * `TauCeti.DualWeylModule.norm_kroneckerPi_schurMatrix_mulVec_le`: the multi-place
   Kronecker-product contraction `‖kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ‖ ≤ ‖ξ‖`.
+* `TauCeti.DualWeylModule.norm_schurMatrix_diagonal_piecewise_le`,
+  `TauCeti.DualWeylModule.norm_prodSchurMatrix_diagonal_piecewise_le`,
+  `TauCeti.DualWeylModule.norm_prodSchurMatrix_diagonal_piecewise_mulVec_le`: entry and sup-norm
+  bounds for the diagonal matrix equal to `c` (with `1 ≤ ‖c‖`) on a finset `S` and `1` elsewhere.
 * `TauCeti.DualWeylModule.norm_prodSchurRep_map_unitClosedBall_mul_mulVec`: invariance of the
   coordinate sup norm under left multiplication of the inputs by integral changes of basis.
 
@@ -48,6 +52,13 @@ commutative ring with `‖1‖ = 1` and rectangular matrices.
 
 The gauge invariance is used in `New.IsShort.sub_translate` in
 [lsernau/grh-lean, New/UpperBound/Size/ShortColumns.lean][short-proof].
+
+The piecewise diagonal Schur bounds (`norm_schurMatrix_diagonal_piecewise_le` and its multi-place
+variants) are adapted from `New.Rows.DividedSplitting.norm_schur_diagonal_piecewise_inv_le` in
+`src/New/OneLift/ComparisonOperator/GluedForms.lean` of the community Riemann hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descending from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), generalized
+from `M⁻¹` over a normed field to any scalar `c` with `1 ≤ ‖c‖` over a seminormed commutative ring.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ShortColumns.lean
 -/
@@ -106,6 +117,68 @@ theorem norm_kroneckerPi_schurMatrix_mulVec_le {Φ : Type*} [Fintype Φ] [Decida
     (fun T U ↦ by
       rw [kroneckerPi_apply]
       exact TauCeti.norm_prod_le_one fun τ _ ↦ norm_schurMatrix_apply_le_one (hz τ) (T τ) (U τ)) ξ
+
+omit [IsUltrametricDist R] in
+/-- For a finset `S` of indices and a scalar `c` with `1 ≤ ‖c‖`, every entry of the Schur matrix of
+the diagonal matrix equal to `c` on `S` and `1` elsewhere has norm at most
+`‖c‖ ^ (#S * μ.rowLen 0)`. -/
+theorem norm_schurMatrix_diagonal_piecewise_le
+    (S : Finset (Fin N)) {c : R} (hc : 1 ≤ ‖c‖) (T U : BoundedSSYT N μ) :
+    ‖schurMatrix μ (diagonal (S.piecewise (fun _ ↦ c) 1)) T U‖ ≤
+      ‖c‖ ^ (S.card * μ.rowLen 0) := by
+  classical
+  rw [schurMatrix_diagonal, diagonal_apply]
+  split_ifs with hTU
+  · have hprod : ∏ a : Fin N, S.piecewise (fun _ ↦ c) 1 a ^ BoundedSSYT.weight T a =
+        c ^ ∑ a ∈ S, BoundedSSYT.weight T a := by
+      simp [Finset.piecewise, Finset.prod_pow_eq_pow_sum]
+    rw [hprod]
+    calc ‖c ^ ∑ a ∈ S, BoundedSSYT.weight T a‖
+      _ ≤ ‖c‖ ^ ∑ a ∈ S, BoundedSSYT.weight T a := norm_pow_le c _
+      _ ≤ ‖c‖ ^ (S.card * μ.rowLen 0) := by
+        refine pow_le_pow_right₀ hc ?_
+        calc ∑ a ∈ S, BoundedSSYT.weight T a
+          _ ≤ ∑ _a ∈ S, μ.rowLen 0 :=
+            Finset.sum_le_sum fun a _ ↦ BoundedSSYT.weight_le_rowLen_zero T a
+          _ = S.card * μ.rowLen 0 := by simp
+  · rw [norm_zero]
+    exact pow_nonneg (norm_nonneg c) _
+
+omit [IsUltrametricDist R] in
+/-- Multi-place entry bound for the Schur matrix of a diagonal family equal to `c` on `S τ` and `1`
+elsewhere, with `1 ≤ ‖c‖`. -/
+theorem norm_prodSchurMatrix_diagonal_piecewise_le {Φ : Type*} [Fintype Φ]
+    {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (S : ∀ τ, Finset (Fin (N τ))) {c : R} (hc : 1 ≤ ‖c‖)
+    (T U : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
+    ‖prodSchurMatrix μ (fun τ ↦ diagonal ((S τ).piecewise (fun _ ↦ c) 1)) T U‖ ≤
+      ‖c‖ ^ ∑ τ, (S τ).card * (μ τ).rowLen 0 := by
+  classical
+  rw [prodSchurMatrix_apply, ← Finset.prod_pow_eq_pow_sum]
+  refine (Finset.norm_prod_le Finset.univ fun τ ↦
+    schurMatrix (μ τ) (diagonal ((S τ).piecewise (fun _ ↦ c) 1)) (T τ) (U τ)).trans ?_
+  gcongr with τ
+  exact norm_schurMatrix_diagonal_piecewise_le (S τ) hc (T τ) (U τ)
+
+omit [IsUltrametricDist R] in
+/-- Multi-place sup-norm bound for the Schur matrix of a diagonal family equal to `c` on `S τ` and
+`1` elsewhere, with `1 ≤ ‖c‖`. -/
+theorem norm_prodSchurMatrix_diagonal_piecewise_mulVec_le {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (S : ∀ τ, Finset (Fin (N τ))) {c : R} (hc : 1 ≤ ‖c‖)
+    (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+    ‖prodSchurMatrix μ (fun τ ↦ diagonal ((S τ).piecewise (fun _ ↦ c) 1)) *ᵥ ξ‖ ≤
+      ‖c‖ ^ (∑ τ, (S τ).card * (μ τ).rowLen 0) * ‖ξ‖ := by
+  classical
+  refine (pi_norm_le_iff_of_nonneg
+    (mul_nonneg (pow_nonneg (norm_nonneg c) _) (norm_nonneg ξ))).2 fun T ↦ ?_
+  have hdiag : (prodSchurMatrix μ (fun τ ↦ diagonal ((S τ).piecewise (fun _ ↦ c) 1)) *ᵥ ξ) T =
+      prodSchurMatrix μ (fun τ ↦ diagonal ((S τ).piecewise (fun _ ↦ c) 1)) T T * ξ T := by
+    rw [prodSchurMatrix_diagonal, mulVec_diagonal, diagonal_apply_eq]
+  rw [hdiag]
+  exact (norm_mul_le _ _).trans (mul_le_mul
+    (norm_prodSchurMatrix_diagonal_piecewise_le S hc T T) (norm_le_pi_norm ξ T)
+    (norm_nonneg _) (pow_nonneg (norm_nonneg c) _))
 
 /-- Left multiplication of the inputs by changes of basis over the closed unit ball preserves
 the coordinate sup norm in the determinant-twisted product Schur representation. -/

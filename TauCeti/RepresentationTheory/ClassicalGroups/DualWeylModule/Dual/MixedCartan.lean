@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Cartan
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MixedCartan
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.LeftInverse
 
@@ -62,6 +63,10 @@ For a splitting `ε : Fin N₁ ⊕ Fin N₂ ≃ Fin N` of the letters, with incl
   the Cartan product to `cartanProduct L (g * ι₁) (g⁻¹ᵀ * ι₂) y η`.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_cartanProduct_mixedCartan`: the
   squared Gram norm of the Cartan product is the product of those of `y` and `η`.
+* `TauCeti.DualWeylModule.prodMixedCartanMatrix_mul_prodSchurRep`,
+  `TauCeti.DualWeylModule.prodMixedCartanMatrix_mulVec_prodCartanProduct`, and
+  `TauCeti.DualWeylModule.prodSchurRep_mulVec_prodCartanProduct`: multi-place intertwining,
+  image, and equivariance for `prodMixedCartanMatrix` and `prodCartanProduct`.
 
 ## Attribution
 
@@ -473,6 +478,155 @@ theorem exists_mul_prodMixedCartanMatrix_eq_one [DecidableEq Φ]
   rw [prodMixedCartanMatrix]
   exact exists_mul_kroneckerPi_submatrix_eq_one (Equiv.arrowProdEquivProdArrow Φ _ _).symm
     fun τ ↦ exists_mul_mixedCartanMatrix_eq_one (hrow τ) (hcol τ) (h τ)
+
+/-- The multi-place mixed Cartan matrix intertwines `prodSchurRep ν (fun τ ↦ -(μ'' τ).rowLen 0) g`
+with `prodSchurMatrix μ g ⊗ₖ prodSchurMatrix μ'' g⁻¹ᵀ`. -/
+theorem prodMixedCartanMatrix_mul_prodSchurRep [DecidableEq Φ]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (ν τ))] {R : Type*} [CommRing R]
+    (g : ∀ τ, GL (Fin (N τ)) R) :
+    (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) *
+        (prodSchurRep ν (fun τ ↦ -((μ'' τ).rowLen 0 : ℤ)) g : Matrix _ _ R) =
+      (prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) ⊗ₖ
+        prodSchurMatrix μ'' (fun τ ↦ (g τ)⁻¹.valᵀ)) *
+        (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) := by
+  classical
+  let e := (Equiv.arrowProdEquivProdArrow Φ
+    (fun τ ↦ BoundedSSYT (N τ) (μ τ)) (fun τ ↦ BoundedSSYT (N τ) (μ'' τ))).symm
+  have hM : (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) =
+      (kroneckerPi fun τ ↦ (mixedCartanMatrix (hrow τ) (hcol τ) (h τ)).map
+        (Int.castRingHom R)).submatrix e id := by
+    rw [prodMixedCartanMatrix, ← Matrix.submatrix_map, Matrix.map_kroneckerPi]
+  have hK : (prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) ⊗ₖ
+        prodSchurMatrix μ'' (fun τ ↦ (g τ)⁻¹.valᵀ)) =
+      (kroneckerPi fun τ ↦ schurMatrix (μ τ) (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R) ⊗ₖ
+        schurMatrix (μ'' τ) (g τ)⁻¹.valᵀ).submatrix e e := by
+    rw [prodSchurMatrix_def, prodSchurMatrix_def, Matrix.kroneckerPi_kronecker_kroneckerPi]
+  rw [hM, hK, coe_prodSchurRep_eq_kroneckerPi, submatrix_mul_equiv]
+  have hmul : (kroneckerPi fun τ ↦
+        (mixedCartanMatrix (hrow τ) (hcol τ) (h τ)).map (Int.castRingHom R)).submatrix e id *
+      (kroneckerPi fun τ ↦ (schurRep (ν τ) (-((μ'' τ).rowLen 0 : ℤ)) (g τ)).val) =
+      ((kroneckerPi fun τ ↦
+        (mixedCartanMatrix (hrow τ) (hcol τ) (h τ)).map (Int.castRingHom R)) *
+      (kroneckerPi fun τ ↦ (schurRep (ν τ) (-((μ'' τ).rowLen 0 : ℤ)) (g τ)).val)).submatrix
+        e id := by
+    rw [Matrix.submatrix_mul _ _ e id id Function.bijective_id, Matrix.submatrix_id_id]
+  rw [hmul]
+  exact congrArg (fun M ↦ M.submatrix e id)
+    (Matrix.kroneckerPi_mul_kroneckerPi_eq_of_forall fun τ ↦
+      mixedCartanMatrix_mul_schurRep (hrow τ) (hcol τ) (h τ) (g τ))
+
+/-- For a family of splittings `ε τ : Fin (N₁ τ) ⊕ Fin (N₂ τ) ≃ Fin (N τ)` and a left inverse `L`
+of `prodMixedCartanMatrix` over a commutative ring `R`, `prodMixedCartanMatrix` sends
+`prodCartanProduct L ι₁ ι₂ y η` to the pure tensor of `prodSchurMatrix μ ι₁ *ᵥ y` and
+`prodSchurMatrix μ'' ι₂ *ᵥ η`. -/
+theorem prodMixedCartanMatrix_mulVec_prodCartanProduct [DecidableEq Φ]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (ν τ))] {R : Type*} [CommRing R] {N₁ N₂ : Φ → ℕ}
+    (ε : ∀ τ, Fin (N₁ τ) ⊕ Fin (N₂ τ) ≃ Fin (N τ))
+    {L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+      ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ))) R}
+    (hL : L * (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) = 1)
+    (y : (∀ τ, BoundedSSYT (N₁ τ) (μ τ)) → R)
+    (η : (∀ τ, BoundedSSYT (N₂ τ) (μ'' τ)) → R) :
+    (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) *ᵥ
+        prodCartanProduct L
+          (fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+            (ε τ).symm Sum.inl)
+          (fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+            (ε τ).symm Sum.inr) y η =
+      fun p ↦ (prodSchurMatrix μ (fun τ ↦
+            (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+              (ε τ).symm Sum.inl) *ᵥ y) p.1 *
+        (prodSchurMatrix μ'' (fun τ ↦
+            (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+              (ε τ).symm Sum.inr) *ᵥ η) p.2 := by
+  classical
+  set ι₁ := fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+    (ε τ).symm Sum.inl
+  set ι₂ := fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+    (ε τ).symm Sum.inr
+  choose L₀ hL₀ using fun τ ↦ exists_mul_mixedCartanMatrix_eq_one (hrow τ) (hcol τ) (h τ)
+  let e := (Equiv.arrowProdEquivProdArrow Φ
+    (fun τ ↦ BoundedSSYT (N τ) (μ τ)) (fun τ ↦ BoundedSSYT (N τ) (μ'' τ))).symm
+  let e' := (Equiv.arrowProdEquivProdArrow Φ
+    (fun τ ↦ BoundedSSYT (N₁ τ) (μ τ)) (fun τ ↦ BoundedSSYT (N₂ τ) (μ'' τ))).symm
+  let L_all : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+      ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ))) R :=
+    (kroneckerPi fun τ ↦ (L₀ τ).map (Int.castRingHom R)).submatrix id e
+  have hM : (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) =
+      (kroneckerPi fun τ ↦ (mixedCartanMatrix (hrow τ) (hcol τ) (h τ)).map
+        (Int.castRingHom R)).submatrix e id := by
+    rw [prodMixedCartanMatrix, ← Matrix.submatrix_map, Matrix.map_kroneckerPi]
+  have hK : prodSchurMatrix μ ι₁ ⊗ₖ prodSchurMatrix μ'' ι₂ =
+      (kroneckerPi fun τ ↦ schurMatrix (μ τ) (ι₁ τ) ⊗ₖ schurMatrix (μ'' τ) (ι₂ τ)).submatrix
+        e e' := by
+    rw [prodSchurMatrix_def, prodSchurMatrix_def, Matrix.kroneckerPi_kronecker_kroneckerPi]
+  have hML : (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) * L_all *
+      (prodSchurMatrix μ ι₁ ⊗ₖ prodSchurMatrix μ'' ι₂) =
+      prodSchurMatrix μ ι₁ ⊗ₖ prodSchurMatrix μ'' ι₂ := by
+    have hmul : (kroneckerPi fun τ ↦ (mixedCartanMatrix (hrow τ) (hcol τ) (h τ)).map
+          (Int.castRingHom R)).submatrix e id * L_all =
+        ((kroneckerPi fun τ ↦ (mixedCartanMatrix (hrow τ) (hcol τ) (h τ)).map
+          (Int.castRingHom R)) *
+        (kroneckerPi fun τ ↦ (L₀ τ).map (Int.castRingHom R))).submatrix e e :=
+      (Matrix.submatrix_mul _ _ e id e Function.bijective_id).symm
+    rw [hM, hK, hmul, submatrix_mul_equiv, ← kroneckerPi_mul, ← kroneckerPi_mul]
+    congr 1
+    refine congrArg (Matrix.kroneckerPi (R := R)) (funext fun τ ↦ ?_)
+    have hτ := congrArg (Matrix.map · (Int.castRingHom R))
+      (mixedCartanMatrix_mul_mul_schurMatrix_kronecker_schurMatrix (hrow τ) (hcol τ) (h τ) (ε τ)
+        (hL₀ τ))
+    simpa only [Matrix.map_mul, map_kronecker, ← schurMatrix_map, ← submatrix_map, Matrix.map_one,
+      map_zero, map_one] using hτ
+  rw [prodCartanProduct_def, ← kronecker_mulVec_mul, ← hML]
+  simp only [← Matrix.mulVec_mulVec]
+  rw [Matrix.mulVec_mulVec _ L, hL, Matrix.one_mulVec]
+
+/-- Equivariance of `prodCartanProduct` for `prodMixedCartanMatrix`:
+`prodSchurRep ν (fun τ ↦ -(μ'' τ).rowLen 0) g` moves `prodCartanProduct L ι₁ ι₂ y η` to
+`prodCartanProduct L (fun τ ↦ g τ * ι₁ τ) (fun τ ↦ (g τ)⁻¹ᵀ * ι₂ τ) y η`. -/
+theorem prodSchurRep_mulVec_prodCartanProduct [DecidableEq Φ]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (ν τ))] {R : Type*} [CommRing R] {N₁ N₂ : Φ → ℕ}
+    (ε : ∀ τ, Fin (N₁ τ) ⊕ Fin (N₂ τ) ≃ Fin (N τ))
+    {L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+      ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ))) R}
+    (hL : L * (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R) = 1)
+    (g : ∀ τ, GL (Fin (N τ)) R)
+    (y : (∀ τ, BoundedSSYT (N₁ τ) (μ τ)) → R)
+    (η : (∀ τ, BoundedSSYT (N₂ τ) (μ'' τ)) → R) :
+    (prodSchurRep ν (fun τ ↦ -((μ'' τ).rowLen 0 : ℤ)) g : Matrix _ _ R) *ᵥ
+        prodCartanProduct L
+          (fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+            (ε τ).symm Sum.inl)
+          (fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+            (ε τ).symm Sum.inr) y η =
+      prodCartanProduct L
+        (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R) *
+          (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+            (ε τ).symm Sum.inl)
+        (fun τ ↦ (g τ)⁻¹.valᵀ *
+          (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+            (ε τ).symm Sum.inr) y η := by
+  set M := (prodMixedCartanMatrix hrow hcol h).map (Int.castRingHom R)
+  set ι₁ := fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+    (ε τ).symm Sum.inl
+  set ι₂ := fun τ ↦ (1 : Matrix (Fin (N₁ τ) ⊕ Fin (N₂ τ)) (Fin (N₁ τ) ⊕ Fin (N₂ τ)) R).submatrix
+    (ε τ).symm Sum.inr
+  have h_img : M *ᵥ ((prodSchurRep ν (fun τ ↦ -((μ'' τ).rowLen 0 : ℤ)) g : Matrix _ _ R) *ᵥ
+        prodCartanProduct L ι₁ ι₂ y η) =
+      fun p ↦ (prodSchurMatrix μ (fun τ ↦ (g τ : Matrix _ _ R) * ι₁ τ) *ᵥ y) p.1 *
+        (prodSchurMatrix μ'' (fun τ ↦ (g τ)⁻¹.valᵀ * ι₂ τ) *ᵥ η) p.2 := by
+    rw [Matrix.mulVec_mulVec, prodMixedCartanMatrix_mul_prodSchurRep, ← Matrix.mulVec_mulVec,
+      prodMixedCartanMatrix_mulVec_prodCartanProduct hrow hcol h ε hL y η,
+      Matrix.kronecker_mulVec_mul, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
+      ← prodSchurMatrix_mul, ← prodSchurMatrix_mul]
+  calc (prodSchurRep ν (fun τ ↦ -((μ'' τ).rowLen 0 : ℤ)) g : Matrix _ _ R) *ᵥ
+        prodCartanProduct L ι₁ ι₂ y η
+    _ = L *ᵥ (M *ᵥ ((prodSchurRep ν (fun τ ↦ -((μ'' τ).rowLen 0 : ℤ)) g : Matrix _ _ R) *ᵥ
+          prodCartanProduct L ι₁ ι₂ y η)) := by
+      rw [Matrix.mulVec_mulVec, hL, Matrix.one_mulVec]
+    _ = prodCartanProduct L (fun τ ↦ (g τ : Matrix _ _ R) * ι₁ τ)
+          (fun τ ↦ (g τ)⁻¹.valᵀ * ι₂ τ) y η := by
+      rw [h_img, prodCartanProduct_def]
 
 end Prod
 

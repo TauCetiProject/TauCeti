@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PadicComponents
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Product
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
 public import TauCeti.LinearAlgebra.Matrix.ScalarFactorLift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
@@ -36,6 +38,8 @@ lattice with `ϖ i • γ_{wᵢ}⁻¹ = Gᵢ`, the point of `G_f` with component
 
 * `TauCeti.finiteAdelicUnitaryGroup.IsDividedLattice w ϖ γ`: `γ` is supported on the places `wᵢ`
   and their conjugates, and `γ_{wᵢ}` and `ϖ i • γ_{wᵢ}⁻¹` are integral.
+* `TauCeti.finiteAdelicUnitaryGroup.IsDividedLattice.scaledProjInv`: the integral matrix
+  `ϖ i • γ_{wᵢ}⁻¹` over `𝒪_{wᵢ}` at `wᵢ`.
 
 ## Main results
 
@@ -51,13 +55,19 @@ lattice with `ϖ i • γ_{wᵢ}⁻¹ = Gᵢ`, the point of `G_f` with component
   `TauCeti.subringCongruenceSubgroup`.
 * `TauCeti.finiteAdelicUnitaryGroup.IsDividedLattice.conj_mem_integralAdelicUnitaryGroup`: for
   `k ∈ K₀` with `k_{wᵢ} ≡ 1` modulo `ϖ i ^ 2` at every `wᵢ`, `γ⁻¹ k γ ∈ K₀`.
+* `TauCeti.finiteAdelicUnitaryGroup.IsDividedLattice.norm_prodSchurMatrix_inv_submatrix_mulVec_le_pow_mul_weylGauge`:
+  the one-block `p`-adic Schur norm bound for a divided lattice whose `f`-columns of
+  `ϖ i • γ_{wᵢ}⁻¹` outside `S` are killed by `ϖ i` modulo `ϖ i ^ 2` after an invertible change of
+  columns at each chosen place `wᵢ`.
 
 ## Attribution
 
 Adapted from `New.Rows.DividedLattice`, `New.Rows.DividedLattice.reduceAt_conj_eq_one`,
-`New.Rows.DividedLattice.exists_reducedInverse_eq` and
+`New.Rows.DividedLattice.exists_reducedInverse_eq`, and
 `New.Rows.DividedLattice.isIntMatrix_star_genIdele_smul_point` in
-`src/New/OneLift/ComparisonOperator/GluedLattices.lean` of the community Riemann hypothesis
+`src/New/OneLift/ComparisonOperator/GluedLattices.lean`, and
+`New.Rows.DividedSplitting.norm_schur_inv_cols_le_weylGauge` in
+`src/New/OneLift/ComparisonOperator/GluedForms.lean`, of the community Riemann hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`,
 Apache 2.0, descending from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 There `ϖ` is one idele generating the product of the chosen places of a descent pair and the
@@ -202,6 +212,239 @@ theorem conj_mem_integralAdelicUnitaryGroup (hγ : IsDividedLattice w ϖ γ) (h�
   · -- Away from the `wᵢ` and their conjugates, `γ_u = 1`.
     have hγu := mem_supportedOn_iff.1 hγ.mem_supportedOn u hu
     simpa [hγu] using hk₀ u
+
+/-- The integral matrix `ϖ i • γ_{wᵢ}⁻¹` over `𝒪_{wᵢ}` at the place `wᵢ`. -/
+def scaledProjInv (hγ : IsDividedLattice w ϖ γ) (i : σ) :
+    Matrix ι ι ((w i).adicCompletionIntegers E) :=
+  Matrix.of fun a b ↦
+    ⟨((ϖ i : (w i).adicCompletion E) • ((proj E ι (w i) γ)⁻¹).val) a b,
+      Subring.mem_matrix.1 (hγ.smul_proj_inv_mem i) a b⟩
+
+/-- Entrywise coercion of `scaledProjInv` recovers `ϖ i • γ_{wᵢ}⁻¹`. -/
+@[simp]
+theorem scaledProjInv_map (hγ : IsDividedLattice w ϖ γ) (i : σ) :
+    (hγ.scaledProjInv i).map Subtype.val =
+      (ϖ i : (w i).adicCompletion E) • ((proj E ι (w i) γ)⁻¹).val := by
+  ext a b
+  rfl
+
+/-- Entrywise coercion of an entry of `scaledProjInv` recovers `ϖ i * (γ_{wᵢ}⁻¹) a b`. -/
+@[simp]
+theorem scaledProjInv_apply (hγ : IsDividedLattice w ϖ γ) (i : σ) (a b : ι) :
+    ((hγ.scaledProjInv i a b : (w i).adicCompletionIntegers E) : (w i).adicCompletion E) =
+      (ϖ i : (w i).adicCompletion E) * ((proj E ι (w i) γ)⁻¹).val a b := by
+  simp [scaledProjInv]
+
+/-- At `w i`, scaling the `S`-columns of `(γ⁻¹|_f * U i)` by `M ∈ (ϖ i)` yields an integral matrix
+when `ϖ i` kills the columns outside `S` of `scaledProjInv i |_f * U i` modulo `ϖ i ^ 2`. -/
+private theorem scaledCols_mem_at_place {n l : ℕ} {γ : finiteAdelicUnitaryGroup E (Fin n)}
+    (hγ : IsDividedLattice w ϖ γ) (i : σ) (hϖ : ϖ i ≠ 0) {M : ℕ}
+    (hM : (M : (w i).adicCompletionIntegers E) ∈ Ideal.span {ϖ i})
+    {f : Fin l → Fin n} {S : Finset (Fin l)}
+    {U : GL (Fin l) ((w i).adicCompletionIntegers E)}
+    (hU : ∀ (a : Fin n) (b : Fin l), b ∉ S →
+      Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2}) (ϖ i) *
+        ((((hγ.scaledProjInv i).submatrix id f).map
+          (Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2})) *
+          (GeneralLinearGroup.map (Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2})) U).val :
+            Matrix (Fin n) (Fin l) _) a b) = 0)
+    (a : Fin n) (b : Fin l) :
+    (((proj E (Fin n) (w i) γ⁻¹).val.submatrix id f *
+        (GeneralLinearGroup.map ((w i).adicCompletionIntegers E).subtype U).val :
+          Matrix (Fin n) (Fin l) _) a b) *
+        (if b ∈ S then (M : (w i).adicCompletion E) else 1) ∈ (w i).adicCompletionIntegers E := by
+  have hGmul : (((hγ.scaledProjInv i).submatrix id f * U.val).map
+        ((w i).adicCompletionIntegers E).subtype) a b =
+      (ϖ i : (w i).adicCompletion E) *
+        (((proj E (Fin n) (w i) γ⁻¹).val.submatrix id f *
+          (GeneralLinearGroup.map ((w i).adicCompletionIntegers E).subtype U).val :
+            Matrix (Fin n) (Fin l) _) a b) := by
+    rw [Matrix.map_apply, Matrix.mul_apply, map_sum]
+    simp only [Matrix.mul_apply, Matrix.submatrix_apply, id_eq, map_mul,
+      ValuationSubring.coe_subtype, scaledProjInv_apply, map_inv,
+      GeneralLinearGroup.val_map_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
+  by_cases hb : b ∈ S
+  · simp only [hb, ↓reduceIte]
+    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.1 hM
+    have hr' : (M : (w i).adicCompletion E) = (ϖ i : (w i).adicCompletion E) * r := by
+      exact_mod_cast hr
+    rw [hr', ← mul_assoc, mul_comm _ (ϖ i : (w i).adicCompletion E), ← hGmul]
+    exact Subring.mul_mem _
+      (((hγ.scaledProjInv i).submatrix id f * U.val) a b).property r.property
+  · simp only [hb, ↓reduceIte, mul_one]
+    have h0 := hU a b hb
+    rw [GeneralLinearGroup.val_map_apply, ← Matrix.map_mul, Matrix.map_apply, ← map_mul,
+      Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at h0
+    obtain ⟨r, hr⟩ := h0
+    have hdiv : ((hγ.scaledProjInv i).submatrix id f * U.val) a b = ϖ i * r :=
+      mul_left_cancel₀ hϖ (by simpa only [sq, mul_assoc, mul_comm (ϖ i) r] using hr)
+    have hvarpi' : (ϖ i : (w i).adicCompletion E) ≠ 0 := by exact_mod_cast hϖ
+    have heq : (((proj E (Fin n) (w i) γ⁻¹).val.submatrix id f *
+        (GeneralLinearGroup.map ((w i).adicCompletionIntegers E).subtype U).val :
+          Matrix (Fin n) (Fin l) _) a b) = r :=
+      mul_left_cancel₀ hvarpi' (by rw [← hGmul, Matrix.map_apply, hdiv]; simp)
+    rw [heq]
+    exact r.property
+
+/-- At every finite place, scaling the `S`-columns of `γ⁻¹|_f * k` by `M` is integral. -/
+private theorem scaledCols_mem_integralAdeles [Fintype σ]
+    (hw : Function.Injective w) (hconj : ∀ i j, (w i).conjPlace ≠ w j)
+    (hϖ : ∀ i, ϖ i ≠ 0) {n l : ℕ} {γ : finiteAdelicUnitaryGroup E (Fin n)}
+    (hγ : IsDividedLattice w ϖ γ) {M : ℕ}
+    (hM : ∀ i, (M : (w i).adicCompletionIntegers E) ∈ Ideal.span {ϖ i})
+    {f : Fin l → Fin n} {S : Finset (Fin l)}
+    {U : ∀ i, GL (Fin l) ((w i).adicCompletionIntegers E)}
+    (hU : ∀ i (a : Fin n) (b : Fin l), b ∉ S →
+      Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2}) (ϖ i) *
+        ((((hγ.scaledProjInv i).submatrix id f).map
+          (Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2})) *
+          (GeneralLinearGroup.map (Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2})) (U i)).val :
+            Matrix (Fin n) (Fin l) _) a b) = 0)
+    (a : Fin n) (b : Fin l) :
+    let k : finiteAdelicUnitaryGroup E (Fin l) :=
+      ofSplitPlaces E (Fin l) hw hconj fun i ↦
+        GeneralLinearGroup.map ((w i).adicCompletionIntegers E).subtype (U i)
+    ((γ⁻¹.val.val.submatrix id f * k.val.val : Matrix (Fin n) (Fin l) _) a b) *
+      (if b ∈ S then (M : FiniteAdeleRing (𝓞 E) E) else 1) ∈
+        FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  intro k
+  have hk_int : k ∈ integralAdelicUnitaryGroup E (Fin l) :=
+    (ofSplitPlaces_mem_integralAdelicUnitaryGroup_iff hw hconj).2 fun i ↦ ⟨U i, rfl⟩
+  rw [FiniteAdeleRing.mem_integralAdeles]
+  intro u
+  have hentry :
+      (((γ⁻¹.val.val.submatrix id f * k.val.val : Matrix (Fin n) (Fin l) _) a b) *
+        if b ∈ S then (M : FiniteAdeleRing (𝓞 E) E) else 1) u =
+      (((proj E (Fin n) u γ⁻¹).val.submatrix id f * (proj E (Fin l) u k).val :
+          Matrix (Fin n) (Fin l) _) a b) *
+        if b ∈ S then (M : u.adicCompletion E) else 1 := by
+    rw [proj_eq_map, proj_eq_map, GeneralLinearGroup.val_map_apply,
+      GeneralLinearGroup.val_map_apply, Matrix.submatrix_map, ← Matrix.map_mul,
+      Matrix.map_apply]
+    simp only [← FiniteAdeleRing.proj_apply, map_mul]
+    split_ifs <;> simp
+  rw [hentry]
+  by_cases hu : u ∈ ⋃ i, ({w i, (w i).conjPlace} : Set (HeightOneSpectrum (𝓞 E)))
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hu
+    rcases hi with rfl | rfl
+    · simpa [k] using hγ.scaledCols_mem_at_place i (hϖ i) (hM i) (hU i) a b
+    · have hγconj : (proj E (Fin n) (w i).conjPlace γ⁻¹).val ∈
+          ((w i).conjPlace.adicCompletionIntegers E).toSubring.matrix := by
+        refine Subring.mem_matrix.2 fun r c ↦ ?_
+        rw [ValuationSubring.mem_toSubring, proj_conjPlace_apply, map_inv, inv_inv,
+          HeightOneSpectrum.adicCompletionCongr_mem_adicCompletionIntegers_iff]
+        exact Subring.mem_matrix.1 (hγ.proj_mem i) c r
+      obtain ⟨Uk, hUk⟩ := (mem_integralAdelicUnitaryGroup_iff_forall_place.1 hk_int) (w i).conjPlace
+      refine Subring.mul_mem _ (Subring.sum_mem _ fun c _ ↦
+        Subring.mul_mem _ (Subring.mem_matrix.1 hγconj a (f c)) ?_)
+        (by split_ifs <;> simp [natCast_mem])
+      rw [← hUk, GeneralLinearGroup.val_map_apply]
+      exact (Uk.val c b).property
+  · have hγu : proj E (Fin n) u γ = 1 := mem_supportedOn_iff.1 hγ.mem_supportedOn u hu
+    have hku : proj E (Fin l) u k = 1 :=
+      mem_supportedOn_iff.1 (ofSplitPlaces_mem_supportedOn hw hconj _) u hu
+    rw [map_inv, hγu, inv_one, hku]
+    simp only [Units.val_one, Matrix.mul_one, Matrix.submatrix_apply, id_eq, Matrix.one_apply]
+    split_ifs <;> simp [natCast_mem]
+
+/-- Multi-place Schur factorization of the `f`-columns of `(g * γ)⁻¹` through the scaled matrix `A`,
+the diagonal matrix `Δ`, and `prodSchurRep μ 0 (padicComponents p σ_emb (h * k)⁻¹)`. -/
+private theorem prodSchurMatrix_inv_submatrix_mulVec_eq {n l : ℕ}
+    {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+    {T : Type*} [Fintype T] [DecidableEq T] (σ_emb : T → E →+* F)
+    {μ : T → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT l (μ τ))]
+    {M : ℕ} [NeZero M] {g γ : finiteAdelicUnitaryGroup E (Fin n)}
+    {h k : finiteAdelicUnitaryGroup E (Fin l)} {f : Fin l → Fin n} (S : Finset (Fin l))
+    (h_cols : g⁻¹.val.val.submatrix id f =
+      (1 : Matrix (Fin n) (Fin n) (FiniteAdeleRing (𝓞 E) E)).submatrix id f * h⁻¹.val.val)
+    (v : (∀ τ, BoundedSSYT l (μ τ)) → F) :
+    TauCeti.DualWeylModule.prodSchurMatrix μ (fun τ ↦
+        (padicComponents p σ_emb (g * γ)⁻¹ τ).val.submatrix id f) *ᵥ v =
+      TauCeti.DualWeylModule.prodSchurMatrix μ
+        (fun τ ↦ (Matrix.of fun a b ↦ (γ⁻¹.val.val.submatrix id f * k.val.val) a b *
+            if b ∈ S then (M : FiniteAdeleRing (𝓞 E) E) else 1).map
+          ((σ_emb τ).finiteAdeleRingExtension p)) *ᵥ
+        (TauCeti.DualWeylModule.prodSchurMatrix μ
+          (fun _ ↦ diagonal (S.piecewise (fun _ ↦ (M : F)⁻¹) 1)) *ᵥ
+          ((TauCeti.DualWeylModule.prodSchurRep (N := fun _ ↦ l) μ 0
+            (padicComponents p σ_emb (h * k)⁻¹)).val *ᵥ v)) := by
+  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, TauCeti.DualWeylModule.coe_prodSchurRep_apply]
+  simp only [Pi.zero_apply, zpow_zero, Finset.prod_const_one, Units.val_one, one_smul,
+    ← TauCeti.DualWeylModule.prodSchurMatrix_mul]
+  congr 2
+  funext τ
+  exact padicComponents_inv_submatrix_factor (γ := γ) (k := k) p σ_emb τ (M := M) S h_cols
+
+/-- **One-block `p`-adic Schur bound for a divided lattice.** Let `γ` be a divided lattice for `ϖ`
+at pairwise distinct, pairwise non-conjugate places `wᵢ`, and let `M ≠ 0` lie in `(ϖ i)` at every
+`wᵢ`. Suppose that, at each `wᵢ`, after an invertible change of columns modulo `ϖ i ^ 2`, the
+`f`-columns of `ϖ i • γ_{wᵢ}⁻¹` outside `S` are killed by `ϖ i` modulo `ϖ i ^ 2`. If the
+`f`-columns of `g⁻¹` are those of `h⁻¹` placed along `f`, then the `p`-adic sup norm of the
+multi-place Schur matrix of the `f`-columns of `(g * γ)⁻¹` applied to `j ∘ v` is at most
+`‖M‖⁻¹ ^ (∑ τ, #S * (μ τ).rowLen 0)` times the Weyl gauge of `v` at `h`. -/
+theorem norm_prodSchurMatrix_inv_submatrix_mulVec_le_pow_mul_weylGauge [Finite σ]
+    (hw : Function.Injective w) (hconj : ∀ i j, (w i).conjPlace ≠ w j)
+    {n l : ℕ} {γ : finiteAdelicUnitaryGroup E (Fin n)} (hγ : IsDividedLattice w ϖ γ)
+    {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+    {T : Type*} [Fintype T] [DecidableEq T] (σ_emb : T → E →+* F)
+    {S_ring : Type*} [CommRing S_ring] (j : S_ring →+* F)
+    {μ : T → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT l (μ τ))]
+    {M : ℕ} [NeZero M] (hM : ∀ i, (M : (w i).adicCompletionIntegers E) ∈ Ideal.span {ϖ i})
+    {g : finiteAdelicUnitaryGroup E (Fin n)} {h : finiteAdelicUnitaryGroup E (Fin l)}
+    {f : Fin l → Fin n} {S : Finset (Fin l)}
+    (hS : ∀ i, ∃ K : GL (Fin l) ((w i).adicCompletionIntegers E ⧸ Ideal.span {ϖ i ^ 2}),
+      ∀ (a : Fin n) (b : Fin l), b ∉ S →
+        Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2}) (ϖ i) *
+          ((((hγ.scaledProjInv i).submatrix id f).map
+            (Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2})) * K.val :
+              Matrix (Fin n) (Fin l) _) a b) = 0)
+    (h_cols : g⁻¹.val.val.submatrix id f =
+      (1 : Matrix (Fin n) (Fin n) (FiniteAdeleRing (𝓞 E) E)).submatrix id f * h⁻¹.val.val)
+    (v : (∀ τ, BoundedSSYT l (μ τ)) → S_ring) :
+    ‖TauCeti.DualWeylModule.prodSchurMatrix μ (fun τ ↦
+        (padicComponents p σ_emb (g * γ)⁻¹ τ).val.submatrix id f) *ᵥ (j ∘ v)‖ ≤
+      ‖(M : F)‖⁻¹ ^ (∑ τ : T, S.card * (μ τ).rowLen 0) *
+        TauCeti.DualWeylModule.weylGauge (N := fun _ ↦ l) j μ 0 (padicComponents p σ_emb) h v := by
+  classical
+  have := Fintype.ofFinite σ
+  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap ℚ_[p] F).injective
+  have hϖ : ∀ i, ϖ i ≠ 0 := fun i h0 ↦ by
+    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.1 (hM i)
+    exact NeZero.ne M (by simpa [h0] using hr)
+  choose K hK using hS
+  choose U hU_eq using fun i ↦
+    GeneralLinearGroup.map_quotientMk_surjective (Ideal.span {ϖ i ^ 2}) (K i)
+  have hU (i : σ) (a : Fin n) (b : Fin l) (hb : b ∉ S) := hU_eq i ▸ hK i a b hb
+  let k : finiteAdelicUnitaryGroup E (Fin l) :=
+    ofSplitPlaces E (Fin l) hw hconj fun i ↦
+      GeneralLinearGroup.map ((w i).adicCompletionIntegers E).subtype (U i)
+  have hk_int : k ∈ integralAdelicUnitaryGroup E (Fin l) :=
+    (ofSplitPlaces_mem_integralAdelicUnitaryGroup_iff hw hconj).2 fun i ↦ ⟨U i, rfl⟩
+  have hMle : 1 ≤ ‖(M : F)⁻¹‖ := by
+    rw [norm_inv]
+    exact (one_le_inv₀ (norm_pos_iff.mpr (Nat.cast_ne_zero (R := F).mpr (NeZero.ne M)))).2
+      (IsUltrametricDist.norm_natCast_le_one F M)
+  have hgauge := DFunLike.congr_fun
+    (weylGauge_padicComponents_mul p σ_emb (j := j) (μ := μ) (e := 0) h
+      (integralAdelicUnitaryGroup_le_integralOn _ hk_int)).symm v
+  rw [prodSchurMatrix_inv_submatrix_mulVec_eq (γ := γ) (k := k) p σ_emb (M := M) S h_cols (j ∘ v),
+    hgauge]
+  calc ‖_‖
+    _ ≤ ‖TauCeti.DualWeylModule.prodSchurMatrix μ
+          (fun _ ↦ diagonal (S.piecewise (fun _ ↦ (M : F)⁻¹) 1)) *ᵥ _‖ := by
+      rw [TauCeti.DualWeylModule.prodSchurMatrix_def]
+      exact TauCeti.DualWeylModule.norm_kroneckerPi_schurMatrix_mulVec_le
+        (fun τ a b ↦ (σ_emb τ).norm_finiteAdeleRingExtension_le_one_of_mem_integralAdeles p
+          (hγ.scaledCols_mem_integralAdeles hw hconj hϖ hM hU a b)) _
+    _ ≤ ‖(M : F)⁻¹‖ ^ (∑ τ : T, S.card * (μ τ).rowLen 0) * _ :=
+      TauCeti.DualWeylModule.norm_prodSchurMatrix_diagonal_piecewise_mulVec_le
+        (fun _ ↦ S) hMle _
+    _ = ‖(M : F)‖⁻¹ ^ (∑ τ : T, S.card * (μ τ).rowLen 0) *
+          TauCeti.DualWeylModule.weylGauge (N := fun _ ↦ l) j μ 0
+            (padicComponents p σ_emb) (h * k) v := by
+      rw [norm_inv, TauCeti.DualWeylModule.weylGauge_apply]
 
 end IsDividedLattice
 
