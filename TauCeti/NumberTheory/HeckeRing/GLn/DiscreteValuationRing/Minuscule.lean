@@ -359,8 +359,8 @@ theorem map_mem_conjAct_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)
   · intro h
     rw [minusculeDiag]
-    exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (fun a : Fin n ↦ (a : ℕ) < j)
-      fun a b ha hb ↦ h a b ha (not_lt.mp hb)
+    exact diagGL_inv_mul_map_mul_mem_integralGL hπ (fun a : Fin n ↦ (a : ℕ) < j) fun a b ha hb ↦
+      Ideal.mem_span_singleton.1 (hϖ.maximalIdeal_eq ▸ h a b ha (not_lt.mp hb))
 
 /-- `GL_n(R) ∩ η_j GL_n(R) η_j⁻¹` is the preimage of the stabilizer of `S_j` under reduction
 `GL_n(R) → GL_n(k)`: an entry reduces to zero exactly when it lies in the maximal ideal. -/

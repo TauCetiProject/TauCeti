@@ -23,6 +23,12 @@ The count is purely algebraic and requires neither completeness nor a topology. 
 subtracting the numbers of classes in two successive ideal powers, computed using the third
 isomorphism theorem and the cardinality of the quotient by an ideal power.
 
+The classes in a translate of an ideal power are counted in the same way: for a uniformizer `ϖ` and
+`s ≤ r`, there are `q ^ (r - s)` classes `e` modulo `𝓂 ^ r` such that `ϖ ^ s` divides `e + c`
+(`TauCeti.card_filter_pow_dvd_out_add`). So a sum over the classes `e` of weights `g i`, each
+counted if `ϖ ^ (s i)` divides `e + c`, is `∑ i, q ^ (r - s i) g i`
+(`TauCeti.sum_sum_ite_pow_dvd_out_add`).
+
 ## References
 
 * J.-P. Serre, *Une « formule de masse » pour les extensions totalement ramifiées de degré donné
@@ -59,6 +65,46 @@ theorem ncard_image_quotient_mk_maximalIdeal_pow {s r : ℕ} (hsr : s ≤ r) :
   rw [hcard] at h
   apply Nat.eq_of_mul_eq_mul_right (pow_pos (Nat.card_pos (α := ResidueField A)) s)
   rw [h, ← pow_add, Nat.sub_add_cancel hsr]
+
+omit [Finite (ResidueField A)] in
+/-- For a uniformizer `ϖ`, there are `q ^ (r - s)` classes `e` modulo `𝓂 ^ r` such that `ϖ ^ s`
+divides `e + c`. The assumption `s ≤ r` makes this condition independent of the representative. -/
+theorem card_filter_pow_dvd_out_add {ϖ : A} (hϖ : Irreducible ϖ) {s r : ℕ} (hsr : s ≤ r)
+    [Fintype (A ⧸ maximalIdeal A ^ r)] (c : A)
+    [DecidablePred fun e : A ⧸ maximalIdeal A ^ r ↦ ϖ ^ s ∣ e.out + c] :
+    Finset.card {e : A ⧸ maximalIdeal A ^ r | ϖ ^ s ∣ e.out + c} =
+      Nat.card (ResidueField A) ^ (r - s) := by
+  have hr : Nat.card (ResidueField A) ^ r ≠ 0 := by
+    rw [← IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow]
+    exact Nat.card_pos.ne'
+  obtain rfl | hr0 := eq_or_ne r 0
+  · obtain rfl := Nat.le_zero.1 hsr
+    have : Subsingleton (A ⧸ maximalIdeal A ^ 0) :=
+      Ideal.Quotient.subsingleton_iff.2 (by rw [pow_zero, Ideal.one_eq_top])
+    simp
+  have : Finite (ResidueField A) := Nat.finite_of_card_ne_zero (ne_zero_pow hr0 hr)
+  rw [← ncard_image_quotient_mk_maximalIdeal_pow hsr, ← Set.ncard_coe_finset]
+  refine Set.ncard_congr' ((Equiv.addRight (Ideal.Quotient.mk _ c)).subtypeEquiv fun e ↦ ?_)
+  rw [← Ideal.map_eq_image_of_surjective _ Ideal.Quotient.mk_surjective]
+  have he : e + Ideal.Quotient.mk _ c = Ideal.Quotient.mk _ (e.out + c) := by
+    rw [map_add, Ideal.Quotient.mk_out]
+  simp only [Equiv.coe_addRight]
+  rw [Finset.mem_coe, Finset.mem_filter_univ, he, SetLike.mem_coe,
+    Ideal.mem_quotient_iff_mem (Ideal.pow_le_pow_right hsr), ← Ideal.mem_span_singleton,
+    hϖ.span_pow_eq_maximalIdeal_pow]
+
+omit [Finite (ResidueField A)] in
+/-- Let `ϖ` be a uniformizer and `s i ≤ r` for all `i ∈ I`. The sum over the classes `e` modulo `𝓂 ^
+r` of those `g i` for which `ϖ ^ (s i)` divides `e + c` is the sum of the `g i` with the weights `q
+^ (r - s i)`. -/
+theorem sum_sum_ite_pow_dvd_out_add {ι V : Type*} [AddCommMonoid V] {ϖ : A} (hϖ : Irreducible ϖ)
+    {r : ℕ} [Fintype (A ⧸ maximalIdeal A ^ r)] [DecidableRel (α := A) (· ∣ ·)] {I : Finset ι}
+    {s : ι → ℕ} (hs : ∀ i ∈ I, s i ≤ r) (c : A) (g : ι → V) :
+    ∑ e : A ⧸ maximalIdeal A ^ r, ∑ i ∈ I, (if ϖ ^ s i ∣ e.out + c then g i else 0) =
+      ∑ i ∈ I, Nat.card (ResidueField A) ^ (r - s i) • g i := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [← Finset.sum_filter, Finset.sum_const, card_filter_pow_dvd_out_add hϖ (hs i hi)]
 
 /-- There are `q ^ (r - s) - q ^ (r - (s + 1))` classes of valuation exactly `s` modulo
 `𝓂 ^ r`. The assumption `s < r` makes valuation `s` independent of the representative. -/

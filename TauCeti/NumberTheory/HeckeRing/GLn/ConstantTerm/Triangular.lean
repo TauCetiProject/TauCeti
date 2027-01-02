@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.UpperTriangular
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
-public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Finsupp.Supported
@@ -55,6 +54,8 @@ field with `q` elements, the constant terms of the indicator function of
   the monotone exponents other than `a` which majorize `a`.
 * `HeckeRing.GLn.eq_of_constantTerm_eq`: a spherical function is determined by its constant terms at
   monotone exponents, over any commutative semiring with cancellative addition.
+* `HeckeRing.GLn.constantTerm_indicatorDoubleCoset_comp_sort`: the constant term of the indicator
+  function of `GL_n(R) ϖ ^ b GL_n(R)` at the increasing rearrangement of `b` is `1`.
 
 ## References
 
@@ -176,17 +177,26 @@ private theorem eq_comp_sort_of_indicatorDoubleCoset_apply_diagGL_zpow_ne_zero (
     GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset hϖ hπ
       (support_indicatorDoubleCoset_subset _ A _ h)
 
+/-- The constant term of the indicator function of `GL_n(R) ϖ ^ b GL_n(R)` at the increasing
+rearrangement of `b` is `1`. -/
+theorem constantTerm_indicatorDoubleCoset_comp_sort (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) :
+    constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) A
+      (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)) (b ∘ Tuple.sort b) = 1 := by
+  rw [constantTerm_eq_apply hϖ hπ fun c hc _ hcb ↦ by_contra fun h ↦
+    hcb (eq_comp_sort_of_indicatorDoubleCoset_apply_diagGL_zpow_ne_zero hϖ hπ hc h),
+    coe_indicatorDoubleCoset, Set.indicator_of_mem ?_, Pi.one_apply]
+  exact doubleCoset_diagGL_comp_perm (algebraMap R K) (fun i ↦ π ^ b i) (Tuple.sort b) ▸
+    DoubleCoset.mem_doubleCoset_self _ _ _
+
 /-- For monotone `b`, the constant term of the indicator function of `GL_n(R) ϖ ^ b GL_n(R)` at `b`
 itself is `1`. -/
 theorem constantTerm_indicatorDoubleCoset_self (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hb : Monotone b) :
     constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) A
       (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)) b = 1 := by
-  have hsort : b ∘ Tuple.sort b = b := Tuple.unique_monotone (τ := 1) (Tuple.monotone_sort b) hb
-  rw [constantTerm_eq_apply hϖ hπ fun c hc _ hcb ↦ by_contra fun h ↦
-    hcb ((eq_comp_sort_of_indicatorDoubleCoset_apply_diagGL_zpow_ne_zero hϖ hπ hc h).trans hsort),
-    coe_indicatorDoubleCoset, Set.indicator_of_mem (DoubleCoset.mem_doubleCoset_self _ _ _),
-    Pi.one_apply]
+  have h := constantTerm_indicatorDoubleCoset_comp_sort (A := A) (b := b) hϖ hπ
+  rwa [Tuple.unique_monotone (τ := 1) (Tuple.monotone_sort b) hb] at h
 
 /-- The constant term of the indicator function of `GL_n(R) ϖ ^ b GL_n(R)` at `a` vanishes unless
 `a` is majorized by `b`. -/

@@ -13,10 +13,14 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.Associativity
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Stabilizer
 
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -73,6 +77,15 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
   `γ ∈ GL_ι(R)` with integral entries lies in `GL_ι(R)`, since its determinant is that of `γ`
   (`HeckeRing.GLn.det_inv_mul_map_mul`).
+* `HeckeRing.GLn.diagGL_zpow_inv_mul_map_mul_mem_integralGL`: for `ϖ ∈ R` with image a unit `π` of
+  `K`, the conjugate `diag(π ^ λ)⁻¹ γ diag(π ^ λ)` is integral when `ϖ ^ (λ_a - λ_b)` divides
+  `γ_{ab}` for all `a`, `b` with `λ_b < λ_a`, that is for `γ` in
+  `TauCeti.diagonalLatticeStabilizer λ ϖ`.
+* `HeckeRing.GLn.diagGL_inv_mul_map_mul_mem_integralGL`: for `d` equal to `π` on a set of indices
+  and to `1` off it, `diag(d)⁻¹ γ diag(d)` is integral when `ϖ` divides the entries `γ_{ab}` with
+  `a` in the set and `b` outside it.
+* `HeckeRing.GLn.toConjAct_diagGL_zpow_add_const_smul_integralGL`: the conjugate of `GL_ι(R)` by
+  `π ^ b` does not change when the same integer is added to all the entries of `b`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
   congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
   integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
@@ -281,6 +294,61 @@ theorem inv_mul_map_mul_mem_integralGL_of_map_eq (hinj : Function.Injective (alg
     (hA : A.map (algebraMap R K) = ↑(g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g)) :
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι :=
   mem_integralGL_of_map_eq hinj hA (det_inv_mul_map_mul g γ)
+
+/-- The conjugate of `GL_ι(R)` by `π ^ b` does not change when the same integer is added to all the
+entries of `b`. -/
+theorem toConjAct_diagGL_zpow_add_const_smul_integralGL {π : Kˣ} (b : ι → ℤ) (c : ℤ) :
+    ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c)) • integralGL R K ι =
+      ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) • integralGL R K ι := by
+  have hz := TauCeti.scalar_mem_center (ι := ι) (π ^ c)
+  rw [TauCeti.diagGL_zpow_add_const, ← mem_center_iff.1 hz]
+  exact conjAct_smul_mul_right_of_mem_normalizer _ _ (center_le_normalizer _ hz)
+
+/-- **Integral conjugates by a diagonal matrix of powers.** Conjugation by `π ^ λ` keeps an element
+`γ` of `GL_ι(R)` integral if `ϖ ^ (λ_a - λ_b)` divides the entry `γ_{ab}` whenever `λ_b < λ_a`. The
+map `R → K` need not be injective. -/
+theorem diagGL_zpow_inv_mul_map_mul_mem_integralGL {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π)
+    {lam : ι → ℤ} {γ : GL ι R} (hγ : γ ∈ TauCeti.diagonalLatticeStabilizer lam ϖ) :
+    (GeneralLinearGroup.diagonal fun a ↦ π ^ lam a)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
+      GeneralLinearGroup.diagonal (fun a ↦ π ^ lam a) ∈ integralGL R K ι := by
+  choose c hc using
+    TauCeti.mem_diagonalLatticeSubalgebra.1 (TauCeti.mem_diagonalLatticeStabilizer.1 hγ)
+  have hδ (a b : ι) : 0 ≤ -lam a + lam b + ((lam a - lam b).toNat : ℤ) := by omega
+  refine mem_integralGL_iff.2
+    ⟨of fun a b ↦ ϖ ^ (-lam a + lam b + ((lam a - lam b).toNat : ℤ)).toNat * of c a b, ?_, ?_⟩
+  · -- the exponents change by `λ_b - λ_a`, so the determinant is that of `γ`
+    have hγc : (of fun a b ↦ ϖ ^ (lam a - lam b).toNat * of c a b) = (γ : Matrix ι ι R) := by
+      ext a b
+      simp only [of_apply, hc]
+    rw [det_pow_add_toNat_mul _ (fun a ↦ -lam a) lam _ (fun a b h ↦ absurd h (hδ a b).not_gt)
+      (by simp), hγc]
+    simp
+  · ext a b
+    have hpow := TauCeti.map_pow_toNat_eq_val_zpow (algebraMap R K) hπ (hδ a b)
+    simp only [map_apply, of_apply, TauCeti.diagGL_inv_mul_mul_apply,
+      GeneralLinearGroup.map_apply, hc, map_mul, hpow]
+    simp only [map_pow, hπ, _root_.zpow_add, _root_.zpow_neg, zpow_natCast]
+    push_cast
+    ring
+
+/-- **Integral conjugates by a diagonal matrix.** Let `ϖ ∈ R` have the unit `π` of `K` as its image,
+and let `d` be `π` at the indices satisfying `p` and `1` at the others. Conjugation
+`γ ↦ diag(d)⁻¹ γ diag(d)` divides the entries `γ_{ab}` with `p a` and `¬ p b` by `π`, multiplies
+those with `¬ p a` and `p b` by `π` and fixes the others, so for `γ ∈ GL_ι(R)` whose entries of the
+first kind are divisible by `ϖ` it lands in `GL_ι(R)`. -/
+theorem diagGL_inv_mul_map_mul_mem_integralGL {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π)
+    (p : ι → Prop) [DecidablePred p] {γ : GL ι R}
+    (h : ∀ a b, p a → ¬ p b → ϖ ∣ (γ : Matrix ι ι R) a b) :
+    (GeneralLinearGroup.diagonal fun a ↦ if p a then π else 1)⁻¹ *
+        GeneralLinearGroup.map (algebraMap R K) γ *
+          GeneralLinearGroup.diagonal (fun a ↦ if p a then π else 1) ∈ integralGL R K ι := by
+  have key := diagGL_zpow_inv_mul_map_mul_mem_integralGL (lam := fun a ↦ if p a then 1 else 0)
+    (γ := γ) hπ <| TauCeti.mem_diagonalLatticeStabilizer.2 <|
+      TauCeti.mem_diagonalLatticeSubalgebra_iff_forall_lt.2 fun a b hab ↦ by
+        obtain ⟨ha, hb⟩ : p a ∧ ¬ p b := by grind
+        simpa [ha, hb] using h a b ha hb
+  have hlam (a : ι) : π ^ (if p a then 1 else 0 : ℤ) = if p a then π else 1 := by split <;> simp
+  simpa only [hlam] using key
 
 /-- **The conjugation step of the congruence argument.** Let `algebraMap R K` be injective. If
 `b g = A` and `c g⁻¹ = B` are integral and `γ = 1 + b c C` for a matrix `C` over `R`, then the

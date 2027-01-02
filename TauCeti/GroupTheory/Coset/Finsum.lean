@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.GroupTheory.Coset.Defs
+public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.GroupWithZero.Basic
-import Mathlib.GroupTheory.GroupAction.Quotient
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
-# Sums over a set parametrised by the cosets of a subgroup
+# Sums over the cosets of a subgroup
 
 Let `M` be a group, `L ≤ M` a subgroup and `r : M → X` a map whose fibres are the left cosets of
 `L`, so that `r` parametrises its image by `M ⧸ L`. Let `F` be a function on `X` with values in a
@@ -20,13 +20,19 @@ semiring in which nonzero elements cancel on the right. If translation by some `
 `F ∘ r` by a constant `c ≠ 1`, then `F` has sum zero over the image of `r`
 (`QuotientGroup.finsum_mem_range_eq_zero_of_translate`): the translation permutes `M ⧸ L`.
 
+Let `A ≤ B` be finite subgroups of a group. The sum of a function over `B` is the sum over the left
+cosets `b A` of the sums over these cosets (`Subgroup.sum_eq_sum_leftCosets`). If all of them are
+equal, it is the relative index of `A` in `B` times the sum over `A`
+(`Subgroup.sum_eq_relIndex_nsmul`).
+
 ## Main results
 
 * `QuotientGroup.finsum_mem_range_eq_zero_of_translate`
+* `Subgroup.sum_eq_relIndex_nsmul`
 
 ## Provenance
 
-Adapted from `New.Variety.finsum_mem_range_eq_zero_of_translate` in
+The first result is adapted from `New.Variety.finsum_mem_range_eq_zero_of_translate` in
 `src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` of the community repository
 `https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
 which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. The
@@ -64,3 +70,21 @@ theorem finsum_mem_range_eq_zero_of_translate {R : Type*} [Semiring R] [IsRightC
   exact eq_zero_of_mul_eq_self_left hc h_sum
 
 end QuotientGroup
+
+namespace Subgroup
+
+attribute [local instance] Subgroup.fintypeOfFinite Subgroup.fintypeQuotientOfFiniteIndex
+
+/-- Let `A ≤ B` be finite subgroups and let `F` have the same sum over `b A` as over `A` for every
+`b` in `B`. Then its sum over `B` is the index of `A` times its sum over `A`. -/
+theorem sum_eq_relIndex_nsmul {G M : Type*} [Group G] [AddCommMonoid M] {A B : Subgroup G}
+    [Fintype A] [Fintype B] (hAB : A ≤ B) {F : G → M}
+    (hF : ∀ b ∈ B, ∑ a : A, F (b * a) = ∑ a : A, F a) :
+    ∑ b : B, F b = A.relIndex B • ∑ a : A, F a := by
+  rw [relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    (A.subgroupOf B).sum_eq_sum_leftCosets fun b : B ↦ F b]
+  refine Finset.sum_eq_card_nsmul fun q _ ↦ ?_
+  rw [← hF q.out q.out.property]
+  exact Fintype.sum_equiv (subgroupOfEquivOfLe hAB).toEquiv _ _ fun a ↦ by simp
+
+end Subgroup
