@@ -53,6 +53,8 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 ## Main statements
 
 * `TauCeti.CombinatorialMap.ext_facePerm`: a map is determined by `φ` and `α`.
+* `TauCeti.CombinatorialMap.label_facePerm`: if labels of the darts are constant around the
+  vertices, then `φ d` has the label of `α d`.
 * `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
 * `TauCeti.CombinatorialMap.natCard_faceDegree_eq_inner_add` separates the root face from
   the count of faces of a given degree.
@@ -158,6 +160,12 @@ theorem facePerm_def : M.facePerm = M.σ * M.α := (rfl)
 /-- The face permutation sends `d` to `σ (α d)`. -/
 @[simp]
 theorem facePerm_apply (d : D) : M.facePerm d = M.σ (M.α d) := (rfl)
+
+/-- If the labels are constant around each vertex, then the next dart along a face has the label of
+the opposite dart. -/
+theorem label_facePerm {β : Type*} (ℓ : D → β) (hσ : ∀ x, ℓ (M.σ x) = ℓ x) (x : D) :
+    ℓ (M.facePerm x) = ℓ (M.α x) := by
+  rw [facePerm_apply, hσ]
 
 /-- The rotation is the product `φ * α` of the face permutation and the edge involution. -/
 @[simp]

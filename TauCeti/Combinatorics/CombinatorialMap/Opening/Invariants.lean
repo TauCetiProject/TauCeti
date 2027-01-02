@@ -185,7 +185,7 @@ private theorem apply_eq_apply_σ
     | zero => simpa [facePerm_apply, hσ] using hy
     | succ i IH =>
       have h := (notMem_openingDarts_iff Q ℓ hα _).1 (hdesc (i + 1) (by omega) hi)
-      rw [iterate_succ_apply', facePerm_apply, hσ]
+      rw [iterate_succ_apply', Q.label_facePerm ℓ hσ]
       have := IH (by omega)
       push_cast
       omega

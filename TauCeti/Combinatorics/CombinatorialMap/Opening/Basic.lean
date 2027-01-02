@@ -41,10 +41,11 @@ of the opening are constant around its vertices and change by at most `1` along 
   ascending itself. `TauCeti.CombinatorialMap.image_α_openingDarts` says this for the sets of darts.
 * `TauCeti.CombinatorialMap.notMem_openingDarts_iff`: under `hα`, the label goes down by `1` along
   the darts that are not ascending.
-* `TauCeti.CombinatorialMap.label_facePerm`,
-  `TauCeti.CombinatorialMap.label_eq_label_facePerm_add_one`,
-  `TauCeti.CombinatorialMap.nextVisit_σ_α_of_facePerm_notMem`: the label of the next dart along a
-  face, and the place of this dart around its vertex if it is not ascending.
+* `TauCeti.CombinatorialMap.label_eq_label_facePerm_add_one`: under `hα`, if the labels are constant
+  around each vertex, then the label goes down by `1` from a dart that is not ascending to the next
+  dart along its face.
+* `TauCeti.CombinatorialMap.nextVisit_σ_α_of_facePerm_notMem`: the place of the next dart along a
+  face around its vertex, if this next dart is not ascending.
 * `TauCeti.CombinatorialMap.existsUnique_facePerm_iterate_mem_openingDarts`: after an ascending
   dart, exactly one of the three other darts of its face is ascending.
 * `TauCeti.CombinatorialMap.coe_cvsOpening_α_apply`,
@@ -97,13 +98,6 @@ def openingDarts : Set D := {x | ℓ (Q.α x) = ℓ x + 1}
 @[simp]
 theorem mem_openingDarts_iff (x : D) :
     x ∈ openingDarts Q ℓ ↔ ℓ (Q.α x) = ℓ x + 1 := Iff.rfl
-
-/-- If the labels are constant around each vertex, then the next dart along a face has the label of
-the opposite dart. -/
-theorem label_facePerm (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : D) :
-    ℓ (Q.facePerm x) = ℓ (Q.α x) := by
-  rw [facePerm_apply]
-  exact hσ (Q.α x)
 
 private lemma mem_openingDarts_iff_step (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : D) :
     x ∈ openingDarts Q ℓ ↔ ℓ (Q.facePerm x) - ℓ x = 1 := by

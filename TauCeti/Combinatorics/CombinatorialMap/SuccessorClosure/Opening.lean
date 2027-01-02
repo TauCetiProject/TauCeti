@@ -115,15 +115,6 @@ theorem cvsOpeningClosureMapEquiv_symm_apply (h : Bijective (T.closureRotation �
 variable [Finite D] (h : Bijective (T.closureRotation ℓ univ))
   (hσ : ∀ d, ℓ (T.σ d) = ℓ d) (hα : ∀ d, |ℓ (T.α d) - ℓ d| ≤ 1)
 
-include hσ hα in
-/-- If all corners are active and the labels are constant around the vertices of `T` and change by
-at most `1` along its edges, then the labels of the closed map are constant around its vertices. -/
-theorem closureLabel_closureMap_σ (p) :
-    closureLabel ℓ ((T.closureMap ℓ univ h).σ p) = closureLabel ℓ p := by
-  rw [closureMap_σ_apply]
-  exact (isUnitDrop_univ_of_abs_sub_le_one hσ hα).closureLabel_closureRotation
-    (fun x _ ↦ T.facePerm.injective.mem_periodicPts x) (fun d _ _ ↦ hσ d) p
-
 /-- **The opening of the closure of `T` is `T`.** Let the labels be constant around the vertices of
 `T` and change by at most `1` along its edges, and let all corners be active. Then the opening of
 the closed map is `T`, with each dart `d` renamed to the arriving end `(d, false)`. -/
@@ -301,7 +292,7 @@ private theorem nextVisit_eq_of_closureSucc_eq_some {x j : {x // x ∈ openingDa
   have hmσ : ∀ d, m (T.σ d) = m d := cvsOpeningLabel_σ Q ℓ hQ hσ hα
   have hdrop := isUnitDrop_univ_of_abs_sub_le_one hmσ
     (abs_cvsOpeningLabel_α_sub_le_one Q ℓ hQ hσ hα)
-  have hmφ (d) : m (T.facePerm d) = m (T.α d) := by rw [facePerm_apply, hmσ]
+  have hmφ := label_facePerm T m hmσ
   induction hn : T.closureSuccTime m univ x using WellFoundedLT.induction generalizing x j with
   | _ n ih =>
   subst hn

@@ -165,7 +165,7 @@ theorem sub_one_le_facePerm_facePerm (h : IsMobileMap T c ℓ r) (d : D) :
       rfl
     have hl := h.sub_one_le (T.α d) hblack
     simp only [T.α_α] at hl
-    rw [facePerm_apply, facePerm_apply, h.label_σ (T.α (T.σ (T.α d)))]
+    rw [T.label_facePerm ℓ h.label_σ, facePerm_apply]
     exact hl
   | false =>
     have hblack : c (T.facePerm (T.facePerm d)) = false := by
