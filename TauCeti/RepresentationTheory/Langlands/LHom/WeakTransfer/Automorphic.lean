@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Absolute
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.KFinite
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.JointModule
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.JointModule
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent

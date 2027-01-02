@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
-public import TauCeti.RepresentationTheory.Automorphic.JointModule
+public import TauCeti.RepresentationTheory.Automorphic.KFinite
 
 /-!
-# The joint modules of compact-finite functions and of automorphic forms on the adelic points
+# The joint module of compact-finite functions on the adelic points
 
 Let `G = Spec H` be a smooth affine group over a number field `K` and let `L` be a subgroup of
 `∏_{w | ∞} G(K_w)`, such as a maximal compact subgroup. The `L`-finite smooth functions of
@@ -19,20 +19,12 @@ file names these objects, which are the case of the adelic points in
 `TauCeti.RepresentationTheory.Automorphic.KFinite`. Spaces of automorphic forms are contained in
 this module, and their elements are finite under the centre of the enveloping algebra.
 
-The automorphic forms of an `AutomorphicData` are a joint submodule if the chosen maximal compact
-subgroup `K_∞` is the fixed subgroup of a reductive Cartan datum. This is the case of the adelic
-points in `TauCeti.RepresentationTheory.Automorphic.JointModule`.
-
 ## Main definitions
 
 * `TauCeti.AdelicPoints.InfiniteLieAlgebra`, `TauCeti.AdelicPoints.infiniteAdjoint`: the
   complexified Lie algebra of `∏_w G(K_w)` and its adjoint representation.
 * `TauCeti.AdelicPoints.compactFiniteModule`, `TauCeti.AdelicPoints.compactFiniteAction`: the
   `(𝔤, L)`-module of `L`-finite functions of finite level with its action of `G(𝔸_{K,f})`.
-* `TauCeti.AdelicPoints.AutomorphicData.HasReductiveCartanDatum`: the condition that `K_∞` is the
-  fixed subgroup of a reductive Cartan datum.
-* `TauCeti.AdelicPoints.AutomorphicData.automorphicFormsAction`: the joint module of automorphic
-  forms.
 
 ## Main statements
 
@@ -92,30 +84,6 @@ abbrev compactFiniteAction :
 end
 
 universe u
-
-namespace AutomorphicData
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
-  [Algebra.Smooth K H] (d : AutomorphicData K H)
-
-/-- **The condition on the maximal compact subgroup at infinity** under which the automorphic forms
-are a module for the Lie algebra: the chosen subgroup `K_∞` of `∏_w G(K_w)` is the fixed subgroup of
-a reductive Cartan datum. -/
-abbrev HasReductiveCartanDatum : Prop :=
-  ∃ C : Lie.ReductiveCartanDatum (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w),
-    C.fixedSubgroup = d.compactSubgroupAtInfinity
-
-/-- **The joint module of automorphic forms on `G(K)\G(𝔸_K)`**, for the maximal compact subgroup
-`K_∞` and the height of the data `d`: the `(𝔤, K_∞)`-module of automorphic forms with the action of
-`G(𝔸_{K,f})` by right translation. It is an abbreviation, so the results on
-`TauCeti.adelicSmoothFunctions.automorphicFormsAction` apply to it directly. -/
-abbrev automorphicFormsAction (hd : d.HasReductiveCartanDatum) :=
-  adelicSmoothFunctions.automorphicFormsAction hd d.groupHeight
-    (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H)
-
-end AutomorphicData
 
 /-- A compact-finite function that is an automorphic form is finite under the centre of the
 enveloping algebra. -/
