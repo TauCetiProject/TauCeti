@@ -9,10 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Bloc
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Jacquet.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Rational
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 
 /-!
 # Jacquet's subrepresentation theorem for `GLₙ`
@@ -115,7 +113,8 @@ theorem TauCeti.SmoothRep.exists_standardWeight_isCuspidal_injective_hom_normali
             Injective f.hom.hom := by
   have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.of F (coordinateHopfAlgebra F (n + 1))) :=
     inferInstanceAs (Algebra.Smooth F (coordinateHopfAlgebra F (n + 1)))
-  have : Nontrivial X.obj := X.nontrivial_of_nontrivial_subrepresentation
+  have : Nontrivial X.obj :=
+    (Subrepresentation.nontrivial_iff (ρ := X.obj.ρ)).mp inferInstance
   obtain ⟨J, hnt, hlt⟩ := exists_standardWeight_forall_lt_subsingleton_coinvariants X.obj.ρ
   refine ⟨J, fun M p hp ↦ ?_⟩
   exact exists_isCuspidal_injective_hom_normalizedParabolicInd_of_surjective.{a, u, w}

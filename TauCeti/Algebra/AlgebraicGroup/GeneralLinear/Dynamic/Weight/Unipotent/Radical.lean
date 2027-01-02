@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.K
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Unipotent.Geometry
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Pointwise
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Map
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.LeviQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Quotient
 
@@ -34,8 +33,9 @@ radical with the upper-unitriangular subgroup.
   block-diagonal subgroup is a Levi quotient.
 * `TauCeti.GeneralLinear.quotientPointsMap_weightParabolicDefiningHopfIdeal_surjective`: every
   Levi quotient of a weight parabolic is surjective on points.
-* `TauCeti.GeneralLinear.unipotentRadical_weightParabolicDefiningHopfIdeal`: the same statement
-  for closed subgroups of `GL_N`.
+* `TauCeti.GeneralLinear.unipotentRadical_weightParabolicDefiningHopfIdeal`: the unipotent
+  radical of a weight parabolic, as a closed subgroup of `GL_N`, is the weight-unipotent
+  subgroup.
 * `TauCeti.GeneralLinear.map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal`: its rational
   points are the block upper unitriangular matrices.
 

@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Contraction
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -37,8 +39,9 @@ actions is then stable under the whole convolution algebra of `K ⊗[k] C`.
   change of the convolution dual sends `a ⊗ f` to `a • baseChangeDual K f`.
 * `TauCeti.Comodule.convolutionAction_baseChangeDual`: the base change of a functional acts on
   `K ⊗[k] M` as the base change of its action on `M`.
-* `TauCeti.Comodule.endOfPoint_mem_span_range_convolutionAction`: for a finite comodule, a
-  `K`-valued point of `C` acts as a `K`-linear combination of such base-changed actions.
+* `TauCeti.Comodule.endOfPoint_mem_span_range_convolutionAction`: if `C` is projective and `M`
+  is finite over `k`, a `K`-valued point of `C` acts on `K ⊗[k] M` as a `K`-linear combination of
+  such base-changed actions.
 * `TauCeti.Comodule.convolutionAction_mem_of_forall_baseChangeDual`: a subspace of `K ⊗[k] M`
   stable under these base-changed actions is stable under every functional on `K ⊗[k] C`.
 * `TauCeti.Comodule.endOfPoint_mem_of_forall_convolutionAction_mem`: it is in particular stable
@@ -118,38 +121,19 @@ theorem endOfPoint_mem_span_range_convolutionAction {C : Type*} [Semiring C] [Al
     [Module.Projective k C] [Coalgebra k C] [Comodule k C M] [Module.Finite k M] (g : C →ₐ[k] K) :
     endOfPoint M g ∈ Submodule.span K (Set.range fun f : WithConv (C →ₗ[k] k) ↦
       (convolutionAction (R := k) (C := C) (M := M) f).baseChange K) := by
-  classical
-  -- a dual basis `(c, f c)` of the projective module `C`
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective k C›
-  let f (c : C) : WithConv (C →ₗ[k] k) := .toConv (FunLike.evalLinearMap k (C →₀ k) c ∘ₗ s)
-  -- the action of `g` on one vector is a finite sum over the dual basis
-  have h (t : M ⊗[k] C) : ∃ F : Finset C, ∀ F', F ⊆ F' →
-      TensorProduct.comm k M K (g.toLinearMap.lTensor M t) =
-        ∑ c ∈ F', g c ⊗ₜ[k] TensorProduct.rid k M ((f c).ofConv.lTensor M t) := by
-    induction t with
-    | add x y hx hy =>
-      obtain ⟨Fx, hx⟩ := hx
-      obtain ⟨Fy, hy⟩ := hy
-      refine ⟨Fx ∪ Fy, fun F hF ↦ ?_⟩
-      simp only [map_add, TensorProduct.tmul_add, Finset.sum_add_distrib,
-        hx F (Finset.union_subset_left hF), hy F (Finset.union_subset_right hF)]
-    | tmul m c =>
-      refine ⟨(s c).support, fun F hF ↦ ?_⟩
-      have hc := congrArg g (LinearMap.congr_fun hs c)
-      rw [LinearMap.comp_apply, Finsupp.linearCombination_apply,
-        Finsupp.sum_of_support_subset _ hF _ (by simp)] at hc
-      simp only [id_eq, map_sum, map_smul, LinearMap.id_apply] at hc
-      simp [← hc, TensorProduct.sum_tmul, TensorProduct.smul_tmul, f]
-  choose F hF using fun m : M ↦ h (coact (R := k) (C := C) m)
-  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := k) (M := M)
-  have key : endOfPoint M g = ∑ c ∈ S.biUnion F,
-      g c • (convolutionAction (R := k) (C := C) (M := M) (f c)).baseChange K := by
-    refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext_ring ?_)
-    refine LinearMap.ext_on hS fun m hm ↦ ?_
-    simpa [endOfPoint_tmul, convolutionAction_apply, LinearMap.tensorComponent_def,
-      TensorProduct.smul_tmul'] using hF m _ (Finset.subset_biUnion_of_mem F hm)
+  -- the coaction takes values in `M ⊗ N` for a finitely generated submodule `N` of `C`, and the
+  -- tensors in `M ⊗ N` are reconstructed from their contractions with finitely many functionals
+  obtain ⟨N, hN, hcoact⟩ := (coact (R := k) (C := C) (M := M)).exists_fg_forall_mem_range_lTensor
+  obtain ⟨n, v, c, h⟩ := hN.exists_forall_sum_tensorComponent_tmul_eq
+  have key : endOfPoint M g =
+      ∑ j, g (v j) • (convolutionAction (R := k) (C := C) (M := M) (.toConv (c j))).baseChange K :=
+    TensorProduct.AlgebraTensorModule.curry_injective <| LinearMap.ext_ring <| LinearMap.ext
+      fun m ↦ by
+        simpa [endOfPoint_tmul, convolutionAction_apply, TensorProduct.smul_tmul'] using
+          congrArg (fun t ↦ TensorProduct.comm k M K (g.toLinearMap.lTensor M t))
+            (h (hcoact m)).symm
   rw [key]
-  exact Submodule.sum_mem _ fun c _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨f c, rfl⟩)
+  exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
 end CommSemiring
 

@@ -219,9 +219,7 @@ private theorem isSmooth_or_isQuotientOfCompactInductionOfIrreducible
       rw [← f.range_comp_compactInductionMap_bot]
       exact hs v
   -- The module of `τ` is nonzero, so `A` is.
-  have : Nontrivial W := not_subsingleton_iff_nontrivial.1 fun _ ↦
-    bot_ne_top (α := Subrepresentation τ)
-      (Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _))
+  have : Nontrivial W := (Subrepresentation.nontrivial_iff (ρ := τ)).1 inferInstance
   have := Module.nontrivial A W
   exact .of_subsingleton σ K
 

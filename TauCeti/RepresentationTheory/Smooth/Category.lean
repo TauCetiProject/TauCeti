@@ -46,8 +46,6 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 
 ## Main results
 
-* `TauCeti.SmoothRep.nontrivial_of_nontrivial_subrepresentation`: an irreducible smooth
-  representation has a nonzero vector, over any semiring.
 * `TauCeti.SmoothRep.hom_ext_apply`: morphisms that agree on vectors are equal.
 * `TauCeti.SmoothRep.comp_hom_hom_apply`: the value of a composition of morphisms at a vector.
 * `TauCeti.SmoothRep.isIso_counit_app_iff`: the counit `ι (V^∞) ⟶ V` is an isomorphism exactly
@@ -110,13 +108,6 @@ abbrev ι : SmoothRep.{w} A G ⥤ Rep.{w} A G :=
 abbrev of {V : Type w} [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ] :
     SmoothRep.{w} A G :=
   ⟨Rep.of ρ, ‹_›⟩
-
-/-- A smooth representation with two different subrepresentations, for instance an irreducible one,
-has a nonzero vector. -/
-theorem nontrivial_of_nontrivial_subrepresentation (V : SmoothRep.{w} A G)
-    [Nontrivial (Subrepresentation V.obj.ρ)] : Nontrivial V.obj :=
-  not_subsingleton_iff_nontrivial.mp fun _ ↦ bot_ne_top (α := Subrepresentation V.obj.ρ)
-    (Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _))
 
 /-- Two morphisms of smooth representations are equal if they agree on vectors. -/
 theorem hom_ext_apply {V W : SmoothRep.{w} A G} {f g : V ⟶ W}

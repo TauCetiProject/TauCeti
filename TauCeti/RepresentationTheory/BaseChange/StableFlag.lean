@@ -14,7 +14,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
-import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+import TauCeti.RepresentationTheory.BaseChange.Endomorphism
+import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
+import TauCeti.RepresentationTheory.Subrepresentation.Flag
 
 /-!
 # Descent of stable subspaces for representations with upper triangular image
@@ -25,20 +27,19 @@ shows that it is if the image of `K[G]` in the endomorphisms of `K ⊗[k] V` con
 endomorphisms that are upper triangular for some `K`-basis of `K ⊗[k] V`. The basis need not be
 related to `V`. No hypothesis on the extension is needed. In particular it may be inseparable.
 
-The stable subspaces of `K ⊗[k] V` are then terms of the flag of the basis, so they form a chain.
-Let `X` be one of them, let `W` be a maximal subrepresentation of `V` with `K ⊗ W ≤ X`, and suppose
-that `K ⊗ W ≠ X`. Let `W'` cover `W`. Then `K ⊗ W < X < K ⊗ W'`, because the stable subspaces form
-a chain. The quotient `W' / W` is irreducible. Some upper triangular operator projects `K ⊗ W'` onto
-the line of its last basis vector, and this vector generates `K ⊗ W'`. So the endomorphisms of
-`W' / W` are scalars, and `K ⊗ (W' / W)` is still irreducible. This contradicts the position of `X`.
+The stable subspaces of `K ⊗[k] V` are then terms of the flag of the basis
+(`Subrepresentation.exists_flag_eq`), so they form a chain. Let `X` be one of them, let `W` be a
+maximal subrepresentation of `V` with `K ⊗ W ≤ X`, and suppose that `K ⊗ W ≠ X`. Let `W'` cover `W`.
+Then `K ⊗ W < X < K ⊗ W'`, because the stable subspaces form a chain. The quotient `W' / W` is
+irreducible. Some upper triangular operator projects `K ⊗ W'` onto the line of its last basis
+vector, and this vector generates `K ⊗ W'`. So the endomorphisms of `W' / W` are scalars, and `K ⊗
+(W' / W)` is still irreducible. This contradicts the position of `X`.
 
 The result applies to parabolic subgroups of `GL_n` over an arbitrary field: over the algebraic
 closure they contain a conjugate of the upper triangular group.
 
 ## Main results
 
-* `Subrepresentation.exists_flag_eq`: if the image of the monoid algebra contains the operators that
-  are upper triangular for a basis, then every stable subspace is a term of the flag of the basis.
 * `Subrepresentation.exists_toSubmodule_baseChange_eq`: if the image of `K[G]` contains the
   operators that are upper triangular for a `K`-basis of `K ⊗[k] V`, then every stable subspace of
   `K ⊗[k] V` is the base change of a stable subspace of `V`.
@@ -55,31 +56,6 @@ public section
 
 open Module Representation
 open scoped TensorProduct MonoidAlgebra
-
-/-- **Stable subspaces are terms of a flag.** Let `b` be a basis of a representation such that every
-operator sending a basis vector `b i` to an earlier or equal `b j`, and the other basis vectors to
-`0`, comes from the monoid algebra. Then every subrepresentation is a term of the flag of `b`. -/
-theorem Subrepresentation.exists_flag_eq {K G W : Type*} [Field K] [Monoid G] [AddCommGroup W]
-    [Module K W] {n : ℕ} {σ : Representation K G W} {b : Basis (Fin n) K W}
-    (hb : ∀ i j, j ≤ i → (b.coord i).smulRight (b j) ∈ σ.asAlgebraHom.range)
-    (X : Subrepresentation σ) : ∃ i, b.flag i = X.toSubmodule := by
-  have h (i : Fin (n + 1)) (hX : X.toSubmodule ≤ b.flag i) : ∃ i, b.flag i = X.toSubmodule := by
-    induction i using Fin.induction with
-    | zero => exact ⟨0, (le_bot_iff.mp (by simpa using hX) ▸ by simp)⟩
-    | succ i ih =>
-      by_cases hXi : X.toSubmodule ≤ b.flag i.castSucc
-      · exact ih hXi
-      obtain ⟨x, hx, hxi⟩ := not_le_iff_exists_mem_notMem.mp hXi
-      rw [b.mem_flag_iff_repr_eq_zero] at hxi
-      push Not at hxi
-      obtain ⟨l, hil, hl⟩ := hxi
-      refine ⟨i.succ, le_antisymm (b.flag_le_iff.mpr fun j hj ↦ ?_) hX⟩
-      obtain ⟨a, ha⟩ := (AlgHom.mem_range _).mp
-        (hb l j ((Fin.castSucc_lt_succ_iff.mp hj).trans hil))
-      refine (X.toSubmodule.smul_mem_iff hl).mp ?_
-      have hax : σ.asAlgebraHom a x ∈ X.toSubmodule := X.asSubmodule.smul_mem a hx
-      rwa [ha] at hax
-  exact h (.last n) (by simp)
 
 namespace Representation
 
@@ -111,18 +87,8 @@ private theorem isIrreducible_baseChange_of_subquotient {U S : Type*} [AddCommGr
     hιK <| by
       rw [IntertwiningMap.apply_asAlgebraHom, map_smul]
       exact (LinearMap.congr_fun ha _).trans (congrArg _ hv.symm)
-  refine hτ.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective
-    (algebraMap_intertwiningMap_surjective_of_range_eq_span_singleton
-      (a := a) (v := q.baseChange K v) ?_ ?_)
-  · refine le_antisymm ?_ ((Submodule.span_singleton_le_iff_mem _ _).mpr
-      ⟨q.baseChange K v, ?_⟩)
-    · rintro _ ⟨x, rfl⟩
-      obtain ⟨y, rfl⟩ := hqK x
-      rw [← IntertwiningMap.apply_asAlgebraHom, ha, map_smul]
-      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-    · rw [← IntertwiningMap.apply_asAlgebraHom, ha, hv]
-      simp
-  · refine top_le_iff.mp fun x _ ↦ ?_
+  have hcyc : (τ.baseChange K).cyclicSubrepresentation (q.baseChange K v) = ⊤ := by
+    refine top_le_iff.mp fun x _ ↦ ?_
     obtain ⟨y, rfl⟩ := hqK x
     have hle : (ι.baseChange K).range.toSubmodule ≤
         (((ρ.baseChange K).cyclicSubrepresentation (b l)).toSubmodule) := by
@@ -137,20 +103,21 @@ private theorem isIrreducible_baseChange_of_subquotient {U S : Type*} [AddCommGr
     refine congrArg _ (hιK ?_)
     rw [IntertwiningMap.apply_asAlgebraHom, hv]
     exact hc
-
-/-- Let `ι : U → V` and `q : U → S` be equivariant maps such that `ι` takes the kernel of `q` into
-the subspace `W`. Then the same holds for their base changes. -/
-private theorem baseChange_apply_mem_of_baseChange_apply_eq_zero {U S : Type*} [AddCommGroup U]
-    [Module k U] [AddCommGroup S] [Module k S] {σ : Representation k G U}
-    {τ : Representation k G S} (ι : IntertwiningMap σ ρ) (q : IntertwiningMap σ τ)
-    {W : Submodule k V} (h : ∀ u, q u = 0 → ι u ∈ W) {y : K ⊗[k] U} (hy : q.baseChange K y = 0) :
-    ι.baseChange K y ∈ W.baseChange K := by
-  have hy' : y ∈ (q.toLinearMap.ker).baseChange K := by
-    rwa [← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker, ← IntertwiningMap.coe_baseChange]
-  have := Submodule.mem_map_of_mem (f := ι.toLinearMap.baseChange K) hy'
-  rw [← Submodule.baseChange_map] at this
-  rw [IntertwiningMap.coe_baseChange]
-  exact Submodule.baseChange_mono K (Submodule.map_le_iff_le_comap.mpr h) this
+  have hqv : q.baseChange K v ≠ 0 := fun h ↦ by
+    have := hτ.nontrivial
+    exact top_ne_bot (hcyc ▸ le_bot_iff.mp (cyclicSubrepresentation_le_iff.mpr (by simp [h])))
+  -- the operator of `a` on `K ⊗ S` has the line of the generator `q v` as its image
+  have haq (y : K ⊗[k] U) : (τ.baseChange K).asAlgebraHom a (q.baseChange K y) =
+      b.coord l (ι.baseChange K y) • q.baseChange K v := by
+    rw [← IntertwiningMap.apply_asAlgebraHom, ha, map_smul]
+  obtain ⟨φ, hφ⟩ := (Algebra.linearMap k K).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr (algebraMap k K).injective)
+  refine hτ.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective
+    (algebraMap_intertwiningMap_surjective_of_baseChange
+      (φ := φ) (by simpa using LinearMap.congr_fun hφ 1)
+      (algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul hcyc (a := a)
+        (hqK.forall.mpr fun y ↦ ⟨_, haq y⟩) fun h ↦ hqv ?_).2)
+  simpa [h, hv] using (haq v).symm
 
 /-- **Descent of stable subspaces.** Let `K / k` be an extension of fields, let `ρ` be a
 representation on `V` over `k`, and let `b` be a finite `K`-basis of `K ⊗[k] V` such that the image
@@ -170,9 +137,7 @@ theorem _root_.Subrepresentation.exists_toSubmodule_baseChange_eq
   obtain ⟨W, hWX, hmax⟩ := exists_maximal_of_wellFoundedGT
     (fun W : Subrepresentation ρ ↦ W.toSubmodule.baseChange K ≤ X.toSubmodule) ⟨⊥, by simp⟩
   refine ⟨W, by_contra fun hne ↦ ?_⟩
-  have hWtop : W ≠ ⊤ := by
-    rintro rfl
-    exact hne (le_antisymm hWX (by simp))
+  have hWtop : W ≠ ⊤ := fun h ↦ hne (le_antisymm hWX (by simp [h]))
   obtain ⟨W', hWW'⟩ := exists_covBy_of_wellFoundedLT (a := W) (by simpa [isMax_iff_eq_top])
   have hW'X : ¬ W'.toSubmodule.baseChange K ≤ X.toSubmodule := fun h ↦
     hWW'.lt.not_ge (hmax h hWW'.le)
@@ -191,9 +156,11 @@ theorem _root_.Subrepresentation.exists_toSubmodule_baseChange_eq
     (Subrepresentation.mkQ_surjective _)
     (Subrepresentation.isSimpleOrder_quotient_comap_subtype_of_covBy hWW') hb hi.symm
   -- a vector of the base change of `W'` that dies in the quotient `W' / W` lies in `X`
-  have hker {y} (hy : q.baseChange K y = 0) : ι.baseChange K y ∈ W.toSubmodule.baseChange K :=
-    baseChange_apply_mem_of_baseChange_apply_eq_zero ι q (fun w hw ↦ by
-      simpa [ι] using (Subrepresentation.mkQ_comap_subtype_eq_zero_iff w).mp hw) hy
+  have hker {y} (hy : q.baseChange K y = 0) : ι.baseChange K y ∈ W.toSubmodule.baseChange K := by
+    rw [IntertwiningMap.coe_baseChange] at hy ⊢
+    exact Submodule.baseChange_apply_mem_baseChange (P := q.toLinearMap.ker) (fun w hw ↦ by
+      simpa [ι] using (Subrepresentation.mkQ_comap_subtype_eq_zero_iff w).mp hw)
+      (by rwa [← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker])
   -- a vector `x` of `X` outside the base change of `W` has nonzero image in `W' / W`, so it
   -- generates the base change of `W'` modulo that of `W`
   obtain ⟨x, hx, hxW⟩ := exists_mem_notMem_of_lt (hWX.lt_of_ne hne)
@@ -208,7 +175,8 @@ theorem _root_.Subrepresentation.exists_toSubmodule_baseChange_eq
   have hz := hWX (hker (y := z - (Representation.baseChange K _).asAlgebraHom a y)
     (by rw [map_sub, IntertwiningMap.apply_asAlgebraHom, ha, sub_self]))
   rw [map_sub, IntertwiningMap.apply_asAlgebraHom] at hz
-  exact (Submodule.sub_mem_iff_left _ (X.asSubmodule.smul_mem a hx)).mp hz
+  exact (Submodule.sub_mem_iff_left _
+    (asAlgebraHom_mem_of_forall_mem _ X.toSubmodule X.apply_mem_toSubmodule _ hx a)).mp hz
 
 /-- **Descent of a flag.** In the situation of `Subrepresentation.exists_toSubmodule_baseChange_eq`,
 there is a basis `c` of `V` over `k` such that the flags of `b` and of the base change of `c` have

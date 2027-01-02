@@ -298,6 +298,7 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
 open scoped Pointwise in
 /-- The coinvariants of a subgroup `N` are zero exactly when those of the conjugate `g N g⁻¹`
 are. -/
+@[simp]
 theorem coinvariantsKer_comp_conj_smul_eq_top_iff {k G V : Type*} [CommRing k] [Group G]
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) (g : G) (N : Subgroup G) :
     Coinvariants.ker (ρ.comp (MulAut.conj g • N).subtype) = ⊤ ↔

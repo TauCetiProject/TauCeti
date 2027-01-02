@@ -17,13 +17,16 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Conjugation
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.Basis.Flag
+import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.Triangular.Centralizer
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.BaseChange.StableFlag
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Parabolic subgroups of `GL_{n+1}` over an arbitrary field
@@ -120,131 +123,77 @@ end Generic
 
 section Operators
 
-variable {k K : Type*} [Field k] [Field K] [Algebra k K] {n : ℕ} (P : GL (Fin n) K)
+variable {k K : Type*} [Field k] [Field K] [Algebra k K] {n : ℕ} {P : GL (Fin n) K}
+  {b : Basis (Fin n) K (K ⊗[k] (Fin n → k))}
 
-/-- The basis of `K ⊗[k] kⁿ` for which the coordinates of `x` are the entries of `P x`. Its vectors
-are the columns of `P⁻¹`. -/
-private noncomputable def coordBasis : Basis (Fin n) K (K ⊗[k] (Fin n → k)) :=
-  .ofEquivFun ((TensorProduct.piScalarRight k K K (Fin n)).trans
-    (LinearMap.GeneralLinearGroup.toLinearEquiv (Matrix.GeneralLinearGroup.toLin P)))
+/-- If `P` is the matrix of the standard basis in the basis `b`, then `P⁻¹` is the matrix of `b` in
+the standard basis. -/
+private theorem baseChange_basisFun_toMatrix_eq_inv
+    (hb : b.toMatrix ((Pi.basisFun k (Fin n)).baseChange K) = P.val) :
+    ((Pi.basisFun k (Fin n)).baseChange K).toMatrix b = P⁻¹.val :=
+  (Units.inv_eq_of_mul_eq_one_right (by rw [← hb, Basis.toMatrix_mul_toMatrix_flip])).symm
 
-private theorem coordBasis_repr (x : K ⊗[k] (Fin n → k)) (i : Fin n) :
-    (coordBasis P).repr x i = (P.val *ᵥ TensorProduct.piScalarRight k K K (Fin n) x) i := by
-  rw [← Basis.equivFun_apply, coordBasis, Basis.equivFun_ofEquivFun]
-  -- The linear equivalence given by `P` is by definition multiplication by `P`.
-  rfl
+/-- If `P` is the matrix of the standard basis in the basis `b`, then the matrices of an operator in
+the two bases are conjugate by `P`. -/
+private theorem toMatrix_eq_mul_toMatrix_mul_inv
+    (hb : b.toMatrix ((Pi.basisFun k (Fin n)).baseChange K) = P.val)
+    (T : End K (K ⊗[k] (Fin n → k))) :
+    LinearMap.toMatrix b b T = P.val * LinearMap.toMatrix ((Pi.basisFun k (Fin n)).baseChange K)
+      ((Pi.basisFun k (Fin n)).baseChange K) T * P⁻¹.val := by
+  rw [← baseChange_basisFun_toMatrix_eq_inv hb, ← hb,
+    basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
 
-private theorem piScalarRight_coordBasis (i j : Fin n) :
-    TensorProduct.piScalarRight k K K (Fin n) (coordBasis P j) i = P⁻¹.val i j := by
-  have h : P.val *ᵥ TensorProduct.piScalarRight k K K (Fin n) (coordBasis P j) = Pi.single j 1 := by
-    ext i
-    rw [← coordBasis_repr, Basis.repr_self, Finsupp.single_apply, Pi.single_apply]
-  have h' := congrArg (P⁻¹.val *ᵥ ·) h
-  rw [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mulVec,
-    Matrix.mulVec_single_one] at h'
-  exact congrFun h' i
-
-/-- The coordinates of a vector of `K ⊗[k] kⁿ` for the base change of a basis `c` of `kⁿ` are
-obtained by multiplication with the matrix of `c`. -/
-private theorem baseChange_repr_eq_mulVec (c : Basis (Fin n) k (Fin n → k)) (x : K ⊗[k] (Fin n → k))
-    (i : Fin n) : (c.baseChange K).repr x i = ((c.toMatrix (Pi.basisFun k (Fin n))).map
-      (algebraMap k K) *ᵥ TensorProduct.piScalarRight k K K (Fin n) x) i := by
-  refine congrFun (LinearMap.congr_fun (f := (c.baseChange K).equivFun.toLinearMap)
-    (g := Matrix.mulVecLin _ ∘ₗ (TensorProduct.piScalarRight k K K (Fin n)).toLinearMap)
-    (((Pi.basisFun k (Fin n)).baseChange K).ext fun j ↦ ?_) x) i
-  ext i
-  simp [Basis.toMatrix_apply, TensorProduct.piScalarRight_apply, Matrix.mulVec, dotProduct,
-    TensorProduct.piScalarRightHom_tmul, Pi.single_apply, Algebra.smul_def]
-
-/-- In the coordinates of `coordBasis P`, an operator with matrix `M` has matrix `P M P⁻¹`. -/
-private theorem coordBasis_repr_eq_mulVec {T : End K (K ⊗[k] (Fin n → k))}
-    {M : Matrix (Fin n) (Fin n) K}
-    (hT : ∀ x, TensorProduct.piScalarRight k K K (Fin n) (T x) =
-      M *ᵥ TensorProduct.piScalarRight k K K (Fin n) x) (x : K ⊗[k] (Fin n → k)) (i : Fin n) :
-    (coordBasis P).repr (T x) i =
-      ((P.val * M * P⁻¹.val) *ᵥ fun j ↦ (coordBasis P).repr x j) i := by
-  simp only [coordBasis_repr, hT, Matrix.mulVec_mulVec]
-  rw [mul_assoc, mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one]
-
-/-- A functional on a closed subgroup of `GLₙ` acts on `K ⊗[k] kⁿ` by its values at the generic
-matrix. -/
-private theorem piScalarRight_convolutionAction {H : Type*} [CommRing H] [HopfAlgebra k H]
-    (f : coordinateHopfAlgebra k n →ₐc[k] H) (l : WithConv (H →ₗ[k] k)) (x : K ⊗[k] (Fin n → k)) :
-    letI := corestrictStandardComodule k n f
-    TensorProduct.piScalarRight k K K (Fin n)
-        ((Comodule.convolutionAction (R := k) (C := H) (M := Fin n → k) l).baseChange K x) =
-      ((genericMatrix k n).map f).map (fun y ↦ algebraMap k K (l.ofConv y)) *ᵥ
-        TensorProduct.piScalarRight k K K (Fin n) x := by
-  let _ := corestrictStandardComodule k n f
-  refine LinearMap.congr_fun (f := (TensorProduct.piScalarRight k K K (Fin n)).toLinearMap ∘ₗ
-    (Comodule.convolutionAction (R := k) (C := H) (M := Fin n → k) l).baseChange K)
-    (g := (Matrix.mulVecLin _) ∘ₗ (TensorProduct.piScalarRight k K K (Fin n)).toLinearMap)
-    (((Pi.basisFun k (Fin n)).baseChange K).ext fun j ↦ ?_) x
-  have h : Comodule.convolutionAction (R := k) (C := H) (M := Fin n → k) l (Pi.single j 1) =
-      fun i ↦ l.ofConv (f (genericMatrix k n i j)) := by
-    rw [Comodule.convolutionAction_apply, corestrictStandardComodule_coact_single, map_sum]
-    ext i
-    simp [LinearMap.tensorComponent_tmul, Finset.sum_apply, Pi.single_apply]
-  ext i
-  simp only [LinearMap.comp_apply, Basis.baseChange_apply, LinearMap.baseChange_tmul,
-    Pi.basisFun_apply, h]
-  simp [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul, Pi.single_apply,
-    Algebra.smul_def, Matrix.mulVec, dotProduct]
-
-/-- If every invertible matrix that is upper triangular after conjugation by `P` is the matrix of a
-`K`-point of a closed subgroup, then the operators that are upper triangular for the basis
-`coordBasis P` are `K`-linear combinations of the actions of functionals. -/
+/-- Let `P` be the matrix of the standard basis in the basis `b`. If every invertible matrix that is
+upper triangular after conjugation by `P` is the matrix of a `K`-point of a closed subgroup, then
+the operators that are upper triangular for `b` are `K`-linear combinations of the actions of
+functionals. -/
 private theorem smulRight_mem_range_asAlgebraHom [Infinite K] {H : Type*} [CommRing H]
     [HopfAlgebra k H] (f : coordinateHopfAlgebra k n →ₐc[k] H)
+    (hb : b.toMatrix ((Pi.basisFun k (Fin n)).baseChange K) = P.val)
     (h : ∀ T : GL (Fin n) K, (P * T * P⁻¹).val.BlockTriangular id →
       ∃ φ : H →ₐ[k] K, pointToGeneralLinear n (toConv (φ.comp f.toAlgHom)) = T)
     {i j : Fin n} (hij : j ≤ i) :
     letI := corestrictStandardComodule k n f
-    ((coordBasis P).coord i).smulRight (coordBasis P j) ∈
+    (b.coord i).smulRight (b j) ∈
       (Representation.baseChange K (MonoidHom.ofClass (Comodule.convolutionAction (R := k)
         (C := H) (M := Fin n → k)) : Representation k _ _)).asAlgebraHom.range := by
   let _ := corestrictStandardComodule k n f
-  -- `1 + c E` is invertible for a suitable scalar `c ≠ 0`
-  classical
-  obtain ⟨c, hc⟩ := Infinite.exists_notMem_finset ({0, -1} : Finset K)
-  have hc0 : c ≠ 0 := fun h ↦ hc (by simp [h])
-  have hc1 : 1 + c ≠ 0 := fun h ↦ hc (by simp [eq_neg_of_add_eq_zero_right h])
-  let N : Matrix (Fin n) (Fin n) K := 1 + c • Matrix.single j i 1
-  have hN : N.BlockTriangular id := Matrix.blockTriangular_one.add
-    ((Matrix.blockTriangular_single hij 1).smul c)
-  have hdet : N.det ≠ 0 := by
-    rw [Matrix.det_of_isUpperTriangular hN, Finset.prod_ne_zero_iff]
-    intro l _
-    by_cases hl : j = l ∧ i = l
-    · simpa [N, Matrix.single_apply, hl] using hc1
-    · simp [N, hl]
-  let T : GL (Fin n) K := P⁻¹ * Matrix.GeneralLinearGroup.mkOfDetNeZero N hdet * P
-  have hT : P * T * P⁻¹ = Matrix.GeneralLinearGroup.mkOfDetNeZero N hdet := by
-    simp [T, mul_assoc]
-  obtain ⟨φ, hφ⟩ := h T (by rw [hT]; exact hN)
-  have hact (x : K ⊗[k] (Fin n → k)) : Comodule.endOfPoint (Fin n → k) φ x =
-      x + c • ((coordBasis P).coord i).smulRight (coordBasis P j) x := by
-    refine (coordBasis P).ext_elem fun l ↦ ?_
-    have hφx (x : K ⊗[k] (Fin n → k)) :
-        TensorProduct.piScalarRight k K K (Fin n) (Comodule.endOfPoint (Fin n → k) φ x) =
-          T.val *ᵥ TensorProduct.piScalarRight k K K (Fin n) x :=
-      hφ ▸ piScalarRight_endOfPoint_corestrictStandardComodule k n f φ x
-    rw [coordBasis_repr_eq_mulVec P hφx, ← Units.val_mul, ← Units.val_mul, hT]
-    have hNv (y : Fin n → K) : N *ᵥ y = y + c • Pi.single j (y i) := by
-      ext l
-      simp [N, Matrix.add_mulVec, Matrix.single_mulVec, Function.update_apply, Pi.single_apply]
-    refine (congrFun (hNv _) l).trans ?_
-    simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
-  have hmem := Comodule.endOfPoint_mem_span_range_convolutionAction (M := Fin n → k) K φ
-  have hE : ((coordBasis P).coord i).smulRight (coordBasis P j) =
-      c⁻¹ • (Comodule.endOfPoint (Fin n → k) φ - 1) := LinearMap.ext fun x ↦ by
-    rw [LinearMap.smul_apply, LinearMap.sub_apply, hact, one_apply_eq_self, add_sub_cancel_left,
-      inv_smul_smul₀ hc0]
+  -- `c E + 1` is invertible for a suitable scalar `c ≠ 0`
+  obtain ⟨c, -, hc⟩ := Set.infinite_univ.exists_notMem_finite
+    ((Matrix.finite_setOf_det_smul_add_eq_zero (Matrix.single j i (1 : K)) 1
+      ⟨0, by simp⟩).insert 0)
+  rw [Set.mem_insert_iff, not_or, Set.mem_ofPred_eq] at hc
+  obtain ⟨hc0, hdet⟩ := hc
+  let N := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hdet
+  have hN : N.val.BlockTriangular id :=
+    ((Matrix.blockTriangular_single hij 1).smul c).add Matrix.blockTriangular_one
+  have hT : P * (P⁻¹ * N * P) * P⁻¹ = N := by group
+  obtain ⟨φ, hφ⟩ := h (P⁻¹ * N * P) (by rwa [hT])
+  have hact : Comodule.endOfPoint (Fin n → k) φ = c • (b.coord i).smulRight (b j) + 1 := by
+    refine (LinearMap.toMatrix b b).injective ?_
+    have hsingle : LinearMap.toMatrix b b ((b.coord i).smulRight (b j)) = Matrix.single j i 1 := by
+      rw [LinearMap.toMatrix_smulRight]
+      ext l m
+      simp only [Matrix.vecMulVec_apply, Basis.repr_self, Function.comp_apply, Basis.coord_apply,
+        Matrix.single_apply, Finsupp.single_apply]
+      grind
+    have hφ' : (genericMatrix k n).map (φ ∘ f) = (P⁻¹ * N * P).val := by
+      rw [← hφ, ← map_genericMatrix_eq_coe_pointToGeneralLinear, AlgHom.coe_comp]
+      simp only [BialgHom.coe_toAlgHom]
+    rw [toMatrix_eq_mul_toMatrix_mul_inv hb, Comodule.toMatrix_endOfPoint,
+      coefficientMatrix_basisFun_corestrictStandardComodule, Matrix.map_map, hφ',
+      ← Units.val_mul, ← Units.val_mul, hT, map_add, map_smul, LinearMap.toMatrix_one, hsingle]
+    exact Matrix.GeneralLinearGroup.val_mkOfDetNeZero _ _
+  have hE : (b.coord i).smulRight (b j) = c⁻¹ • (Comodule.endOfPoint (Fin n → k) φ - 1) :=
+    LinearMap.ext fun x ↦ by
+      rw [LinearMap.smul_apply, LinearMap.sub_apply, hact, LinearMap.add_apply,
+        LinearMap.smul_apply, add_sub_cancel_right, inv_smul_smul₀ hc0]
   rw [hE]
   refine Subalgebra.smul_mem _ (Subalgebra.sub_mem _ (?_ : Comodule.endOfPoint (Fin n → k) φ ∈ _)
     (Subalgebra.one_mem _)) _
   rw [← Subalgebra.mem_toSubmodule, Representation.toSubmodule_range_asAlgebraHom]
-  refine Submodule.span_mono ?_ hmem
+  refine Submodule.span_mono ?_
+    (Comodule.endOfPoint_mem_span_range_convolutionAction (M := Fin n → k) K φ)
   rintro _ ⟨l, rfl⟩
   exact ⟨l, Representation.baseChange_apply ..⟩
 
@@ -437,19 +386,26 @@ private theorem exists_map_mul_inv_mem_weightParabolicPoints
   let _ := corestrictStandardComodule k (n + 1) π
   let ρ : Representation k _ (Fin (n + 1) → k) := MonoidHom.ofClass
     (Comodule.convolutionAction (R := k) (C := CommHopfAlgCat.quotient _ I) (M := Fin (n + 1) → k))
+  let e := (Pi.basisFun k (Fin (n + 1))).baseChange (AlgebraicClosure k)
+  -- the basis `b` in whose coordinates the subgroup becomes block upper triangular
+  obtain ⟨b, hb⟩ := e.exists_toMatrix_eq P
   obtain ⟨c, hc⟩ := Subrepresentation.exists_basis_forall_flag_baseChange_eq (ρ := ρ)
-    (b := coordBasis P) fun i j hij ↦ smulRight_mem_range_asAlgebraHom P π (fun T hT ↦
+    (b := b) fun i j hij ↦ smulRight_mem_range_asAlgebraHom π hb (fun T hT ↦
       hpoint T ((mem_weightParabolicPoints_iff k _ _).mpr fun i j hij ↦
         hT ((standardWeight_antitone J).reflect_lt hij))) hij
   -- the terms of the flag in the degrees outside `J` are stable, so they agree with those of `c`
   have hflag (a : Fin n) (ha : a ∉ J) : (c.baseChange (AlgebraicClosure k)).flag a.succ.castSucc =
-      (coordBasis (k := k) P).flag a.succ.castSucc := by
-    refine hc ⟨(coordBasis (k := k) P).flag a.succ.castSucc, fun l x hx ↦ ?_⟩ _ rfl
+      b.flag a.succ.castSucc := by
+    refine hc ⟨b.flag a.succ.castSucc, fun l x hx ↦ ?_⟩ _ rfl
     rw [Basis.mem_flag_iff_repr_eq_zero] at hx ⊢
     intro i hi
-    rw [Representation.baseChange_apply]
-    refine (coordBasis_repr_eq_mulVec P (piScalarRight_convolutionAction π l) x i).trans ?_
-    rw [Matrix.mulVec, dotProduct]
+    have hl : LinearMap.toMatrix b b (Representation.baseChange _ ρ l) = P.val *
+        ((genericMatrix k (n + 1)).map π).map (Algebra.linearMap k _ ∘ₗ l.ofConv) * P⁻¹.val := by
+      rw [Representation.baseChange_apply, toMatrix_eq_mul_toMatrix_mul_inv hb,
+        Basis.toMatrix_baseChange_baseChange, MonoidHom.coe_ofClass,
+        Basis.toMatrix_convolutionAction, coefficientMatrix_basisFun_corestrictStandardComodule,
+        Matrix.map_map (f := l.ofConv), LinearMap.coe_comp, Algebra.coe_linearMap]
+    rw [← LinearMap.toMatrix_mulVec_repr b b, hl, Matrix.mulVec, dotProduct]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     rcases le_or_gt a.succ.castSucc j.castSucc with hj | hj
     · rw [hx j hj, mul_zero]
@@ -458,17 +414,31 @@ private theorem exists_map_mul_inv_mem_weightParabolicPoints
       rw [Fin.castSucc_lt_castSucc_iff, Fin.lt_def, Fin.val_succ] at hj
       exact hzero (Algebra.linearMap k _ ∘ₗ l.ofConv) i j
         ((standardWeight_lt_iff J i j).mpr ⟨a, by omega, by omega, ha⟩)
-  let Q : GL (Fin (n + 1)) k := ⟨c.toMatrix (Pi.basisFun k _), (Pi.basisFun k _).toMatrix c,
-    c.toMatrix_mul_toMatrix_flip _, (Pi.basisFun k _).toMatrix_mul_toMatrix_flip _⟩
+  let _ := c.invertibleToMatrix (Pi.basisFun k (Fin (n + 1)))
+  let Q : GL (Fin (n + 1)) k := unitOfInvertible (c.toMatrix (Pi.basisFun k (Fin (n + 1))))
+  have hQ : (Matrix.GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k)) Q * P⁻¹).val =
+      (c.baseChange (AlgebraicClosure k)).toMatrix b := by
+    rw [Units.val_mul, ← baseChange_basisFun_toMatrix_eq_inv hb,
+      Matrix.GeneralLinearGroup.val_map_apply, val_unitOfInvertible,
+      ← Basis.baseChange_toMatrix_baseChange, Basis.toMatrix_mul_toMatrix]
   refine ⟨Q, (mem_weightParabolicPoints_standardWeight_iff k J _).mpr fun i j a hja hai ha ↦ ?_⟩
-  have hj := (coordBasis (k := k) P).self_mem_flag (i := j) (k := a.succ.castSucc) (by
+  have hj := b.self_mem_flag (i := j) (k := a.succ.castSucc) (by
     rw [Fin.castSucc_lt_castSucc_iff, Fin.lt_def, Fin.val_succ]; omega)
   rw [← hflag a ha, Basis.mem_flag_iff_repr_eq_zero] at hj
-  refine Eq.trans ?_ (hj i (by
-    rw [Fin.castSucc_le_castSucc_iff, Fin.le_def, Fin.val_succ]; omega))
-  rw [baseChange_repr_eq_mulVec, Units.val_mul, Matrix.mul_apply]
-  -- The left-hand side is an entry of a product of matrices, whose first factor is `Q` over `K`.
-  exact Finset.sum_congr rfl fun l _ ↦ by rw [piScalarRight_coordBasis]; rfl
+  rw [hQ, Basis.toMatrix_apply]
+  exact hj i (by rw [Fin.castSucc_le_castSucc_iff, Fin.le_def, Fin.val_succ]; omega)
+
+/-- Conjugating a point `x` of `GLₙ` by the rational point of `Q⁻¹`, in the order `g⁻¹ x g`,
+conjugates its matrix by `Q`. -/
+private theorem pointsMulEquiv_extendPoint_inv_conj (Q : GL (Fin n) k) (A : CommAlgCat k)
+    (x : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k n) A) :
+    pointsMulEquiv n ((HopfAlgebra.extendPoint (coordinateHopfAlgebra k n) A
+        ((pointsMulEquiv (R := k) (A := k) n).symm Q⁻¹))⁻¹ * x *
+          HopfAlgebra.extendPoint (coordinateHopfAlgebra k n) A
+            ((pointsMulEquiv (R := k) (A := k) n).symm Q⁻¹)) =
+      Matrix.GeneralLinearGroup.map (algebraMap k A) Q * pointsMulEquiv n x *
+        (Matrix.GeneralLinearGroup.map (algebraMap k A) Q)⁻¹ := by
+  rw [map_mul, map_mul, map_inv, pointsMulEquiv_extendPoint_symm, map_inv, inv_inv]
 
 /-- **Parabolic subgroups of `GL_{n+1}` are rationally conjugate to standard ones.** Over any field
 `k`, every parabolic `k`-subgroup of `GL_{n+1}` is the conjugate of a standard parabolic subgroup
@@ -502,9 +472,7 @@ theorem exists_conjugate_standardWeight_eq_of_isParabolic
     ((pointsMulEquiv (R := k) (A := k) (n + 1)).symm Q⁻¹))
   refine HopfIdeal.eq_of_quotientPointsSubgroup_eq (K := K) (SetLike.ext fun x ↦ ?_)
   rw [← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
-    ← pointsMulEquiv_mem_weightParabolicPoints_iff, map_mul, map_mul, map_inv,
-    HopfAlgebra.extendPoint_apply, ← AlgHom.mapValue_apply, pointsMulEquiv_mapValue,
-    MulEquiv.apply_symm_apply, map_inv, inv_inv]
+    ← pointsMulEquiv_mem_weightParabolicPoints_iff, pointsMulEquiv_extendPoint_inv_conj]
   refine (hQ_iff _).trans ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · -- a matrix whose conjugate by `P` is block upper triangular is a point of `I`
     obtain ⟨φ, hφ⟩ := hpoint _ hx

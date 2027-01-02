@@ -407,7 +407,8 @@ theorem exists_isCuspidal_injective_hom_normalizedParabolicInd [ValuativeRel F]
         Injective f.hom.hom := by
   -- `G` is smooth by Cartier's theorem.
   have : Algebra.Smooth F G := HopfAlgebra.smooth_of_charZero F G
-  have : Nontrivial X.obj := X.nontrivial_of_nontrivial_subrepresentation
+  have : Nontrivial X.obj :=
+    (Subrepresentation.nontrivial_iff (ρ := X.obj.ρ)).mp inferInstance
   obtain ⟨I, hI, _, hX⟩ := exists_isParabolic_forall_lt_subsingleton_coinvariants hG X.obj.ρ
   obtain ⟨M, p, hL⟩ :=
     FiniteTypeCommHopfAlgCat.exists_isLeviQuotient (FiniteTypeCommHopfAlgCat.quotient G I)
