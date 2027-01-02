@@ -38,7 +38,7 @@ map to the preimage of an open subset has the differential of the map
 (`TauCeti.Manifold.mem_range_mfderiv_restrictPreimage_iff`). This restriction also preserves
 manifold differentiability (`TauCeti.Manifold.mdifferentiable_restrictPreimage`), as does every
 restriction to open subsets of the source and the target (`MDifferentiable.restrict`), and the
-inclusion of an open subset is differentiable (`TauCeti.Manifold.mdifferentiable_subtype_val`).
+inclusion of an open subset is differentiable (`TauCeti.Manifold.mdifferentiable_subtypeVal`).
 Precomposing a linear map with the differential of the inclusion of an open subset leaves it
 unchanged (`ContinuousLinearMap.comp_mfderiv_subtype_val`), and the restriction of a continuous
 linear map to an open subset of its domain has that map as its differential
@@ -237,7 +237,7 @@ theorem mfderiv_restrictPreimage {f : N → M} (hf : Continuous f) (U : Opens M)
   ContinuousLinearMap.ext (mfderiv_restrictPreimage_apply hf U)
 
 /-- The inclusion of an open subset is manifold differentiable. -/
-theorem mdifferentiable_subtype_val (U : Opens N) :
+theorem mdifferentiable_subtypeVal (U : Opens N) :
     MDifferentiable J J (Subtype.val : U → N) := fun _ ↦
   mdifferentiableAt_comp_subtype_val_iff.2 mdifferentiableAt_id
 

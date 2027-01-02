@@ -78,13 +78,13 @@ the holomorphic functions `f` on `U` without zeros in `X ∩ U`. -/
 def IsLogarithmicAt (X : Opens M) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) (x : M) : Prop :=
   ∃ U : Opens M, x ∈ U ∧ restrictForms X U η ∈
     logAdjoin (M := U) univ (Subtype.val : X.comap U.subtypeVal → U)
-      (Manifold.mdifferentiable_subtype_val _)
+      (Manifold.mdifferentiable_subtypeVal _)
 
 /-- The definition of forms logarithmic at a point. -/
 theorem isLogarithmicAt_iff {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M} :
     IsLogarithmicAt X η x ↔ ∃ U : Opens M, x ∈ U ∧ restrictForms X U η ∈
       logAdjoin (M := U) univ (Subtype.val : X.comap U.subtypeVal → U)
-        (Manifold.mdifferentiable_subtype_val _) :=
+        (Manifold.mdifferentiable_subtypeVal _) :=
   Iff.rfl
 
 /-- A form is logarithmic at `x` if, on a neighbourhood `U` of `x`, it lies in the algebra generated
@@ -93,7 +93,7 @@ example of the coordinates `z₁, …, zᵣ` if the boundary is given by `z₁ �
 theorem isLogarithmicAt_of_mem_logAdjoin {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M}
     {U : Opens M} (hxU : x ∈ U) {𝓕 : Set (U → ℂ)}
     (hη : restrictForms X U η ∈ logAdjoin 𝓕 (Subtype.val : X.comap U.subtypeVal → U)
-      (Manifold.mdifferentiable_subtype_val _)) : IsLogarithmicAt X η x :=
+      (Manifold.mdifferentiable_subtypeVal _)) : IsLogarithmicAt X η x :=
   isLogarithmicAt_iff.2 ⟨U, hxU, logAdjoin_mono (subset_univ 𝓕) hη⟩
 
 /-- Every smooth form on `X` is logarithmic at the points of `X`: being logarithmic is a condition
@@ -115,9 +115,9 @@ private theorem pairPullback_mem_logAdjoin_of_comp {W : Opens P} {a : N → M} {
     (ha : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) a) (hY : MapsTo a Y X) (hcomp : a' ∘ s = a)
     {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k}
     (hη : pairPullback a' ha' hW η ∈
-      logAdjoin univ (Subtype.val : W → P) (Manifold.mdifferentiable_subtype_val W)) :
+      logAdjoin univ (Subtype.val : W → P) (Manifold.mdifferentiable_subtypeVal W)) :
     pairPullback a ha hY η ∈
-      logAdjoin univ (Subtype.val : Y → N) (Manifold.mdifferentiable_subtype_val Y) := by
+      logAdjoin univ (Subtype.val : Y → N) (Manifold.mdifferentiable_subtypeVal Y) := by
   subst hcomp
   rw [pairPullback_comp ha' hs hW hYW, AlgHom.comp_apply, pairPullback_eq_mpullbackAlgHom hs]
   exact mpullbackAlgHom_mem_logAdjoin_of_comp_eq (hs.restrict hYW) hs
@@ -128,9 +128,9 @@ does its restriction to `X ∩ V` for every smaller open set `V`. -/
 theorem restrictForms_mem_logAdjoin_of_le {U V : Opens M} (h : V ≤ U)
     {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k}
     (hη : restrictForms X U η ∈ logAdjoin (M := U) univ (Subtype.val : X.comap U.subtypeVal → U)
-      (Manifold.mdifferentiable_subtype_val _)) :
+      (Manifold.mdifferentiable_subtypeVal _)) :
     restrictForms X V η ∈ logAdjoin (M := V) univ (Subtype.val : X.comap V.subtypeVal → V)
-      (Manifold.mdifferentiable_subtype_val _) := by
+      (Manifold.mdifferentiable_subtypeVal _) := by
   rw [restrictForms_eq_pairPullback] at hη ⊢
   exact pairPullback_mem_logAdjoin_of_comp _
     ((contMDiff_inclusion h (n := 1)).mdifferentiable one_ne_zero) _
@@ -141,9 +141,9 @@ neighbourhood. -/
 private theorem IsLogarithmicAt.exists_mem_and_mem {η θ : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M}
     (hη : IsLogarithmicAt X η x) (hθ : IsLogarithmicAt X θ x) : ∃ U : Opens M, x ∈ U ∧
       restrictForms X U η ∈ logAdjoin (M := U) univ (Subtype.val : X.comap U.subtypeVal → U)
-        (Manifold.mdifferentiable_subtype_val _) ∧
+        (Manifold.mdifferentiable_subtypeVal _) ∧
       restrictForms X U θ ∈ logAdjoin (M := U) univ (Subtype.val : X.comap U.subtypeVal → U)
-        (Manifold.mdifferentiable_subtype_val _) := by
+        (Manifold.mdifferentiable_subtypeVal _) := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   obtain ⟨V, hxV, hV⟩ := isLogarithmicAt_iff.1 hθ
   exact ⟨U ⊓ V, ⟨hxU, hxV⟩, restrictForms_mem_logAdjoin_of_le inf_le_left hU,
@@ -181,11 +181,11 @@ theorem IsLogarithmicAt.pairPullback {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ 
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   rw [restrictForms_eq_pairPullback] at hU
   let V : Opens N := Opens.comap ⟨g, hg.continuous⟩ U
-  have hV := Manifold.mdifferentiable_subtype_val (J := 𝓘(ℂ, E')) V
+  have hV := Manifold.mdifferentiable_subtypeVal (J := 𝓘(ℂ, E')) V
   have hgV : MapsTo g V U := fun _ ↦ Opens.mem_comap.1
   refine isLogarithmicAt_iff.2 ⟨V, Opens.mem_comap.2 hxU, ?_⟩
   rw [restrictForms_eq_pairPullback, ← AlgHom.comp_apply, ← pairPullback_comp hg hV h]
-  exact pairPullback_mem_logAdjoin_of_comp (Manifold.mdifferentiable_subtype_val U)
+  exact pairPullback_mem_logAdjoin_of_comp (Manifold.mdifferentiable_subtypeVal U)
     (hg.restrict hgV) _ (fun _ hy ↦ Opens.mem_comap.2 (h (Opens.mem_comap.1 hy))) (hg.comp hV) _
     (hgV.restrict_commutes g V U) hU
 
@@ -198,7 +198,7 @@ theorem isLogarithmicAt_restrictForms_iff {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X
   swap
   · intro h
     rw [restrictForms_eq_pairPullback]
-    exact h.pairPullback (x := x) (Manifold.mdifferentiable_subtype_val U) _
+    exact h.pairPullback (x := x) (Manifold.mdifferentiable_subtypeVal U) _
   intro h
   obtain ⟨V, hxV, hV⟩ := isLogarithmicAt_iff.1 h
   let W : Opens M := ⟨Subtype.val '' (V : Set U), U.isOpen.isOpenMap_subtypeVal _ V.isOpen⟩
@@ -211,11 +211,11 @@ theorem isLogarithmicAt_restrictForms_iff {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X
   refine isLogarithmicAt_iff.2 ⟨W, mem_image_of_mem _ hxV, ?_⟩
   rw [restrictForms_eq_pairPullback, restrictForms_eq_pairPullback, ← AlgHom.comp_apply,
     ← pairPullback_comp
-    (Manifold.mdifferentiable_subtype_val U) (Manifold.mdifferentiable_subtype_val V)] at hV
+    (Manifold.mdifferentiable_subtypeVal U) (Manifold.mdifferentiable_subtypeVal V)] at hV
   have hWV' : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) fun y : W ↦ (⟨⟨y, hWU y⟩, hWV y⟩ : V) := fun y ↦
     Manifold.mdifferentiableAt_subtype_val_comp_iff.1 <|
       Manifold.mdifferentiableAt_subtype_val_comp_iff.1 <|
-        Manifold.mdifferentiable_subtype_val W y
+        Manifold.mdifferentiable_subtypeVal W y
   rw [restrictForms_eq_pairPullback]
   exact pairPullback_mem_logAdjoin_of_comp _ hWV' _
     (fun _ hy ↦ Opens.mem_comap.2 (Opens.mem_comap.2 (Opens.mem_comap.1 hy))) _ _
@@ -268,12 +268,12 @@ theorem pairPullback_mem_smoothLogForms (hg : MDifferentiable 𝓘(ℂ, E') 𝓘
 /-- The algebra generated by the smooth forms on `M` and by the logarithmic forms of the holomorphic
 functions on `M` without zeros in `X` consists of logarithmic forms. -/
 theorem logAdjoin_le_smoothLogForms :
-    logAdjoin univ (Subtype.val : X → M) (Manifold.mdifferentiable_subtype_val X) ≤
+    logAdjoin univ (Subtype.val : X → M) (Manifold.mdifferentiable_subtypeVal X) ≤
       smoothLogForms E X := fun η hη ↦
   mem_smoothLogForms.2 fun x ↦ isLogarithmicAt_iff.2 ⟨⊤, Opens.mem_top x, by
     rw [restrictForms_eq_pairPullback]
     exact pairPullback_mem_logAdjoin_of_comp (W := X) (a' := id) mdifferentiable_id
-      (Manifold.mdifferentiable_subtype_val ⊤) (mapsTo_id _) (fun _ ↦ Opens.mem_comap.1) _ _
+      (Manifold.mdifferentiable_subtypeVal ⊤) (mapsTo_id _) (fun _ ↦ Opens.mem_comap.1) _ _
       (Function.id_comp _) (by rwa [pairPullback_id, AlgHom.id_apply])⟩
 
 /-- Smooth forms on `M` restrict to logarithmic forms on `X`. -/
@@ -286,7 +286,7 @@ theorem mpullbackAlgHom_subtypeVal_mem_smoothLogForms (φ : ⨁ k, SmoothForm �
 theorem smoothLogFormsOf_subset_smoothLogForms {f : M → ℂ}
     (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, ℂ) f) (h₀ : ∀ y, (f ∘ (Subtype.val : X → M)) y ≠ 0) :
     smoothLogFormsOf (f ∘ (Subtype.val : X → M))
-      (hf.comp (Manifold.mdifferentiable_subtype_val X)) h₀ ⊆ smoothLogForms E X :=
+      (hf.comp (Manifold.mdifferentiable_subtypeVal X)) h₀ ⊆ smoothLogForms E X :=
   (smoothLogFormsOf_subset_logAdjoin (mem_univ f) hf h₀).trans logAdjoin_le_smoothLogForms
 
 /-- If the boundary is empty, every smooth form is logarithmic. -/

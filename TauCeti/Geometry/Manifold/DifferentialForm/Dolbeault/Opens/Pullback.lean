@@ -170,13 +170,13 @@ theorem pairPullback_comp {Z : Opens P} {f : M → P} (hf : MDifferentiable 𝓘
 def restrictForms (X U : Opens M) :
     (⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) →ₐ[ℂ]
       ⨁ k, SmoothForm 𝓘(ℝ, E) (X.comap U.subtypeVal) ℂ k :=
-  pairPullback (Subtype.val : U → M) (Manifold.mdifferentiable_subtype_val U)
+  pairPullback (Subtype.val : U → M) (Manifold.mdifferentiable_subtypeVal U)
     (show MapsTo (Subtype.val : U → M) (X.comap U.subtypeVal) X from fun _ ↦ Opens.mem_comap.1)
 
 /-- Restriction to `X ∩ U` is the pullback along the inclusion `U → M`. -/
 theorem restrictForms_eq_pairPullback (X U : Opens M) :
     restrictForms (E := E) X U =
-      pairPullback (Subtype.val : U → M) (Manifold.mdifferentiable_subtype_val U)
+      pairPullback (Subtype.val : U → M) (Manifold.mdifferentiable_subtypeVal U)
         (show MapsTo (Subtype.val : U → M) (X.comap U.subtypeVal) X from
           fun _ ↦ Opens.mem_comap.1) :=
   (rfl)
