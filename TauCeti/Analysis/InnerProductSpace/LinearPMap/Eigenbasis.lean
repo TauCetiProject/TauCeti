@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Orthonormal eigenbases of symmetric operators with compact resolvent
