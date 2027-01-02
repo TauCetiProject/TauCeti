@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
@@ -36,12 +37,21 @@ Non-measurable functions are reduced to measurable minorants with the same integ
 * `TauCeti.lintegral_rpow_add_rpow_le`: the reverse Minkowski inequality.
 * `TauCeti.lintegral_rpow_le_lintegral_mul_rpow_sub_one`: the reverse Hölder inequality
   `∫⁻ f ^ p ≤ (∫⁻ f s ^ (p - 1)) ^ p (∫⁻ s ^ p) ^ (1 - p)` for `f ≤ s < ∞` and `0 ≤ p ≤ 1`.
+* `Real.Lp_add_Lp_le_of_le_one`: the reverse Minkowski inequality for finite sums of nonnegative
+  real numbers, the case of the counting measure.
 
 ## References
 
 * G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
   Press, 1952, Theorem 198, (6.13.2), p. 146 (reverse Minkowski for integrals), and Theorem 24,
   (2.11.2), p. 30 (reverse Minkowski for sums).
+
+## Provenance
+
+Adapted from LMLExplore (https://github.com/LeanMachineLearning/LMLExplore), commit
+`cfea14054091173f5a8178327b47a4b3918f5b0e`, Apache 2.0, Copyright (c) 2026 LMLExplore contributors:
+file `LMLExplore/Analysis/MeanInequalities.lean`, for the statement of
+`Real.Lp_add_Lp_le_of_le_one` only. The proof there uses the concavity of `x ↦ x ^ p`.
 -/
 
 public section
@@ -150,3 +160,30 @@ theorem lintegral_rpow_add_rpow_le (f g : α → ℝ≥0∞) (hp0 : 0 < p) (hp1 
         ring
 
 end TauCeti
+
+/-- **The reverse Minkowski inequality for finite sums.** For an exponent `0 < p ≤ 1` and functions
+`f g : ι → ℝ` that are nonnegative on the finite set `s`,
+`(∑ f i ^ p) ^ (1 / p) + (∑ g i ^ p) ^ (1 / p) ≤ (∑ (f i + g i) ^ p) ^ (1 / p)`, with sums over
+`i ∈ s`. -/
+theorem Real.Lp_add_Lp_le_of_le_one {ι : Type*} (s : Finset ι) {f g : ι → ℝ} (hp0 : 0 < p)
+    (hp1 : p ≤ 1) (hf : ∀ i ∈ s, 0 ≤ f i) (hg : ∀ i ∈ s, 0 ≤ g i) :
+    (∑ i ∈ s, f i ^ p) ^ (1 / p) + (∑ i ∈ s, g i ^ p) ^ (1 / p) ≤
+      (∑ i ∈ s, (f i + g i) ^ p) ^ (1 / p) := by
+  have key (u : ι → ℝ) (hu : ∀ i ∈ s, 0 ≤ u i) :
+      ENNReal.ofReal ((∑ i ∈ s, u i ^ p) ^ (1 / p)) =
+        (∑ i ∈ s, ENNReal.ofReal (u i) ^ p) ^ (1 / p) := by
+    have h (i) (hi : i ∈ s) : 0 ≤ u i ^ p := Real.rpow_nonneg (hu i hi) p
+    rw [← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg h) (one_div_nonneg.2 hp0.le),
+      ENNReal.ofReal_sum_of_nonneg h,
+      Finset.sum_congr rfl fun i hi ↦ (ENNReal.ofReal_rpow_of_nonneg (hu i hi) hp0.le).symm]
+  have hfg (i) (hi : i ∈ s) : 0 ≤ f i + g i := add_nonneg (hf i hi) (hg i hi)
+  let _ : MeasurableSpace ι := ⊤
+  have h := TauCeti.lintegral_rpow_add_rpow_le (μ := Measure.count.restrict s)
+    (fun i ↦ ENNReal.ofReal (f i)) (fun i ↦ ENNReal.ofReal (g i)) hp0 hp1
+  simp only [lintegral_finset, Measure.count_singleton, mul_one] at h
+  rw [← ENNReal.ofReal_le_ofReal_iff (Real.rpow_nonneg
+    (Finset.sum_nonneg fun i hi ↦ Real.rpow_nonneg (hfg i hi) p) _)]
+  refine ENNReal.ofReal_add_le.trans ?_
+  rw [key f hf, key g hg, key _ hfg]
+  refine h.trans_eq (congrArg (· ^ (1 / p)) (Finset.sum_congr rfl fun i hi ↦ ?_))
+  rw [ENNReal.ofReal_add (hf i hi) (hg i hi)]

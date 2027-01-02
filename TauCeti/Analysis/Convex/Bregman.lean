@@ -16,6 +16,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.SecondDeriv
 import TauCeti.Analysis.Convex.Strong
 
@@ -65,6 +66,8 @@ where `J` is finite. For a real function and its derivative, `bregmanDist` agree
   for distinct `u, v ∈ K`.
 * `TauCeti.bregmanDiv_norm_sq`, `TauCeti.bregmanDiv_norm_sq_div_two`: the Bregman divergence of
   `‖·‖ ^ 2` is `‖u - v‖ ^ 2`, and that of `‖·‖ ^ 2 / 2` is `‖u - v‖ ^ 2 / 2`.
+* `TauCeti.bregmanDiv_norm_sq_div_two_zero`: in every real normed space, the Bregman divergence of
+  `‖·‖ ^ 2 / 2` to the origin is `‖u‖ ^ 2 / 2`.
 * `TauCeti.bregmanDiv_sum_mul_log`: the Bregman divergence of the negative entropy
   `q ↦ ∑ a, q a * log (q a)` to a point with nonzero coordinates is
   `∑ a, (u a * log (u a / v a) - u a + v a)`.
@@ -147,6 +150,15 @@ theorem bregmanDiv_norm_sq_div_two {E : Type*} [NormedAddCommGroup E] [InnerProd
   have h : (fun x : E ↦ ‖x‖ ^ 2 / 2) = fun x ↦ 2⁻¹ * ‖x‖ ^ 2 := funext fun x ↦ by ring
   rw [h, bregmanDiv_const_mul, bregmanDiv_norm_sq]
   ring
+
+/-- In every real normed space, the Bregman divergence of `‖·‖ ^ 2 / 2` from `u` to the origin is
+`‖u‖ ^ 2 / 2`. -/
+@[simp]
+theorem bregmanDiv_norm_sq_div_two_zero (u : F) :
+    bregmanDiv (fun x : F ↦ ‖x‖ ^ 2 / 2) u 0 = ‖u‖ ^ 2 / 2 := by
+  have h : IsLocalMin (fun x : F ↦ ‖x‖ ^ 2 / 2) 0 :=
+    Filter.Eventually.of_forall fun x ↦ by simpa using div_nonneg (sq_nonneg ‖x‖) zero_le_two
+  simp [bregmanDiv_def, h.fderiv_eq_zero]
 
 /-- The Bregman divergence of the negative entropy `q ↦ ∑ a, q a * log (q a)` on `ι → ℝ`, from `u`
 to a point `v` with nonzero coordinates, is `∑ a, (u a * log (u a / v a) - u a + v a)`. When `u`
