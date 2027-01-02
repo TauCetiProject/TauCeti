@@ -237,7 +237,8 @@ theorem isSemialgebraicMap_hermitianProjector_affineChart_symm (i : Fin (n + 1))
     (Set.preimage_univ (f := (complexToRealPi (Fin n)).symm) ▸ isSemialgebraic_univ)
     (fun q ↦ (∑ r, Vc r * V r) * X (.inl (.inr q)) - V q.1 * Vc q.2) fun z _ A ↦ ?_
   set v : Fin (n + 1) → ℂ := Fin.insertNth i 1 z
-  have hs : star v ⬝ᵥ v ≠ 0 := dotProduct_star_self_eq_zero.not.mpr (Fin.insertNth_one_ne_zero i z)
+  have hs : star v ⬝ᵥ v ≠ 0 :=
+    dotProduct_star_self_eq_zero.not.mpr (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero)
   have hV (r) : eval (Sum.elim (Sum.elim z A) fun t ↦ star (Sum.elim z A t)) (V r) = v r := by
     obtain rfl | ⟨k, rfl⟩ := Fin.eq_self_or_eq_succAbove i r <;> simp [V, v]
   have hVc (r) : eval (Sum.elim (Sum.elim z A) fun t ↦ star (Sum.elim z A t)) (Vc r) =

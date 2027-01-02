@@ -184,7 +184,7 @@ theorem hochschildBoundary_antisymmetrizedHochschildChain_eq_sum (n : ℕ) (m : 
       m ⊗ₜ[k] tprod k (Fin.contractNth j.castSucc (· * ·) (a ∘ σ)) = 0 :=
     sum_sign_smul_eq_zero_of_mul_swap _ j.castSucc j.succ Fin.castSucc_lt_succ.ne fun σ ↦ by
       rw [Equiv.Perm.coe_mul, ← Function.comp_assoc,
-        Fin.contractNth_castSucc_comp_swap (· * ·) mul_comm]
+        Fin.contractNth_castSucc_comp_swap (· * ·) j (a ∘ σ) (mul_comm _ _)]
   -- The last face is expanded along the entry moved to the back.
   have h₃ : ∑ σ : Equiv.Perm (Fin (n + 1)), σ.sign •
       ((a ∘ σ) (Fin.last n) • m) ⊗ₜ[k] tprod k (Fin.init (a ∘ σ)) =

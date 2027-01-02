@@ -103,7 +103,8 @@ theorem contMDiffOn_of_contDiffOn {f : ℙ 𝕜 (Fin (m + 1) → 𝕜) → ℙ �
   have hw : ContDiffOn 𝕜 r w ((affineChart i).symm ⁻¹' s) :=
     hF.comp ((contDiff_const (c := (1 : 𝕜))).finInsertNth (F := fun _ ↦ 𝕜) i
       contDiff_id).contDiffOn fun z hz ↦
-        ⟨Fin.insertNth_one_ne_zero i z, by rwa [mem_preimage, affineChart_symm_apply] at hz⟩
+        ⟨Fin.insertNth_ne_zero_of_ne_zero one_ne_zero,
+          by rwa [mem_preimage, affineChart_symm_apply] at hz⟩
   -- In the charts at `i` and `j`, the map is given by the homogeneous ratios of `w z`, on the
   -- open set `t` of chart values of points of `s` whose image lies in the affine open at `j`.
   let t := (affineChart i).symm ⁻¹' s ∩ w ⁻¹' {y | y j ≠ 0}

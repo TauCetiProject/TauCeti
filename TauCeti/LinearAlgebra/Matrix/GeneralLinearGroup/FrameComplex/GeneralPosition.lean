@@ -275,7 +275,7 @@ theorem snocCol_one_mem_generalPositionSystem_carrier_iff {v : Fin n → R} :
       let t : Fin (n + 1) → Fin n := Fin.snoc id i
       have ht : Function.Injective (t ∘ i.castSucc.succAbove) := by
         have hlast : t ∘ (Fin.last n).succAbove = id := funext fun k ↦ by simp [t]
-        exact Fin.injective_comp_succAbove_of_eq (p := Fin.last n) (by simp [t])
+        exact (Fin.injective_comp_succAbove_iff_of_eq (p := Fin.last n) (by simp [t])).1
           (hlast ▸ Function.injective_id)
       convert submatrix_mem_unimodularFrames ((hU i).2 (h i)) ht using 1
       ext a b
