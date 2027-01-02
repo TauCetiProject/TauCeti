@@ -76,7 +76,7 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
   obtain ⟨β, hβ, htest⟩ := isUniformStokesStable_iff.mp h
   obtain ⟨C, hC, hrate⟩ := exists_stokes_rate (Ω := Ω) hm hk hs hβ σ
   refine ⟨C, hC, fun n ↦ ?_⟩
-  have hnd := h.eq_zero_of_stokesForm_eq_zero n
+  have hnd := h.eq_zero_of_forall_stokesForm_eq_zero n
   obtain ⟨R, hR⟩ := exists_continuousLinearMap_isRitzProjection _ _ hnd
   refine ⟨R, ⟨hR, ?_⟩, fun R' hR' ↦ ContinuousLinearMap.ext fun x ↦
     (hR'.1 x).unique hnd (hR x)⟩

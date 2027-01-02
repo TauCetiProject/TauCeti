@@ -153,7 +153,7 @@ namespace TopologicalSpace.Opens.IsUniformStokesStable
 
 /-- On each member of a stable family the Stokes form has trivial left kernel.
 In particular `IsRitzProjection.unique` applies without any dimension restriction. -/
-theorem eq_zero_of_stokesForm_eq_zero {S : I → Submodule ℝ V} {Q : I → Submodule ℝ H}
+theorem eq_zero_of_forall_stokesForm_eq_zero {S : I → Submodule ℝ V} {Q : I → Submodule ℝ H}
     (h : Ω.IsUniformStokesStable S Q) (n : I)
     (x : Z) (hx : x ∈ (S n).stokesSpace (Q n))
     (hzero : ∀ y ∈ (S n).stokesSpace (Q n), Ω.stokesForm x y = 0) : x = 0 := by
