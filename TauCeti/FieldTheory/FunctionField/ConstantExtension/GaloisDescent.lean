@@ -13,6 +13,7 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.TensorProduct
 import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.RatFunc.Transcendental
@@ -50,6 +51,8 @@ which needs no finiteness of `F` over `L`: `F` is spanned over `L` by `F₀`
 * `TauCeti.GaloisDescent.constantCompositum_fixedField_eq_top_of_isOpen` and
   `TauCeti.GaloisDescent.constantCompositum_fixedField_eq_top`: `F` is the constant-field
   compositum of `fixedField ρ.range` with `L`.
+* `TauCeti.GaloisDescent.fixedField_range_eq_of_constantCompositum_eq_top`: an intermediate field
+  that is fixed pointwise and whose compositum with `L` is `F` is the fixed field.
 * `TauCeti.GaloisDescent.isFunctionField_fixedField`: `fixedField ρ.range` is an algebraic function
   field over `k`.
 * `TauCeti.GaloisDescent.finrank_fixedField_over_adjoin_simple`: degrees over rational subfields
@@ -109,6 +112,21 @@ theorem constantCompositum_fixedField_eq_top_of_isOpen [IsGalois k L]
   apply constantCompositum_eq_top_of_span_eq_top
   rw [setRange_algebraMap]
   exact span_fixedField_eq_top_of_isOpen hρ hopen
+
+/-- **The fixed field is the field it descends from.** If a semilinear action `ρ` of `Gal(L/k)` on
+`F` fixes an intermediate field `E` of `F / k` pointwise, and `F` is the compositum of `E` with `L`,
+then `E` is the fixed field of `ρ`. -/
+theorem fixedField_range_eq_of_constantCompositum_eq_top [IsGalois k L]
+    {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
+    (hρ : ∀ σ a, ρ σ (algebraMap L F a) = algebraMap L F (σ a)) {E : IntermediateField k F}
+    (hfix : ∀ σ, ∀ x ∈ E, ρ σ x = x) (h : constantCompositum E L F = ⊤) :
+    fixedField ρ.range = E := by
+  refine fixedField_range_eq_of_liftEquiv_surjective hρ (fun σ x ↦ hfix σ x x.property) fun y ↦ ?_
+  obtain ⟨t, rfl⟩ := productMap_surjective_of_constantCompositum_eq_top (k := k) h y
+  refine ⟨Algebra.TensorProduct.comm k E L t, ?_⟩
+  induction t using TensorProduct.inductionOn with
+  | tmul x a => simp [Algebra.smul_def, mul_comm]
+  | add t u ht hu => simp only [map_add, ht, hu]
 
 private theorem linearDisjoint_fixedField [IsGalois k L]
     {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
