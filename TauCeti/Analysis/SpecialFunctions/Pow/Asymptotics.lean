@@ -281,6 +281,13 @@ theorem tendsto_rpow_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
     Tendsto (fun h : ℝ ↦ h ^ θ) (𝓝[>] 0) (𝓝 0) :=
   (tendsto_id.rpow_const_nhds_zero hθ).mono_left nhdsWithin_le_nhds
 
+/-- A negative power times a positive constant tends to zero from the right at infinity. -/
+theorem tendsto_rpow_neg_mul_atTop_nhdsGT_zero {y s : ℝ} (hy : 0 < y) (hs : 0 < s) :
+    Tendsto (fun t : ℝ ↦ t ^ (-y) * s) atTop (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.2
+    ⟨by simpa using (tendsto_rpow_neg_atTop hy).mul_const s,
+      (eventually_gt_atTop 0).mono fun t ht ↦ mul_pos (Real.rpow_pos_of_pos ht _) hs⟩
+
 /-- On a seminormed group, a function that tends to zero at the origin is `o(‖x‖ ^ α)` there for
 every `α ≤ 0`. -/
 theorem _root_.Filter.Tendsto.isLittleO_norm_rpow_of_nonpos {E F : Type*} [SeminormedAddCommGroup E]

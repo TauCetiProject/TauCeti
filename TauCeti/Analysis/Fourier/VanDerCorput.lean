@@ -9,9 +9,12 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Fourier.NonstationaryPhase.FirstDerivative
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -190,6 +193,51 @@ theorem norm_integral_cexp_le_of_le_abs_deriv {φ' : ℝ → ℝ} (hab : a ≤ b
       div_le_div_of_nonneg_right (max_le (hbd a (left_mem_Icc.2 hab))
         (hbd b (right_mem_Icc.2 hab))) Real.pi_pos.le
     _ = 2 / (|t| * μ) := by field_simp
+
+open Filter in
+open scoped Topology in
+/-- Van der Corput's bound on `[A, b]` for a phase with nondecreasing derivative on `(0, b)`
+that tends to zero at the left endpoint and satisfies `c A^μ ≤ φ(A)`. -/
+theorem norm_integral_cexp_phase_le {φ' : ℝ → ℝ} {c : ℝ}
+    (hφ : ∀ x ∈ Ioo 0 b, HasDerivAt φ (φ' x) x)
+    (hφ' : MonotoneOn φ' (Ioo 0 b)) (h0 : Tendsto φ (𝓝[>] 0) (𝓝 0)) (hc : 0 < c) {A t : ℝ}
+    (ht : 0 < t) (hA : A ∈ Ioo 0 b) (hcA : c * A ^ μ ≤ φ A) :
+    ‖∫ x in A..b, cexp (t * φ x * I)‖ ≤ 2 / (t * (c * A ^ (μ - 1))) := by
+  have hφc : ContinuousOn φ (Ioo 0 b) := fun x hx ↦ (hφ x hx).continuousAt.continuousWithinAt
+  have hconv : ConvexOn ℝ (Ioo 0 b) φ := by
+    refine MonotoneOn.convexOn_of_deriv (convex_Ioo 0 b) hφc ?_ ?_ <;> rw [interior_Ioo]
+    · exact fun x hx ↦ (hφ x hx).differentiableAt.differentiableWithinAt
+    · exact hφ'.congr fun x hx ↦ (hφ x hx).deriv.symm
+  have hφ'c : ContinuousOn φ' (Ioo 0 b) := by
+    have h := hconv.continuousOn_fderiv isOpen_Ioo
+      fun x hx ↦ (hφ x hx).differentiableAt.differentiableWithinAt
+    refine (h.clm_apply (continuousOn_const (c := 1))).congr fun x hx ↦ ?_
+    simp only [fderiv_apply_one_eq_deriv, (hφ x hx).deriv]
+  have hlow : c * A ^ (μ - 1) ≤ φ' A := by
+    rw [Real.rpow_sub_one hA.1.ne', ← mul_div_assoc, div_le_iff₀ hA.1]
+    -- By convexity `φ A - φ y ≤ (A - y) φ'(A)` for `0 < y < A`; let `y → 0+`.
+    refine hcA.trans (le_of_tendsto_of_tendsto (b := 𝓝[>] 0) (f := fun y ↦ φ A - φ y)
+      (g := fun y ↦ φ' A * (A - y)) (by simpa using h0.const_sub (φ A)) ?_ ?_)
+    · have : ContinuousAt (fun y ↦ φ' A * (A - y)) 0 := by fun_prop
+      simpa using this.tendsto.mono_left nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsGT hA.1] with y hy
+      have h := hconv.slope_le_of_hasDerivAt ⟨hy.1, hy.2.trans hA.2⟩ hA hy.2 (hφ A hA)
+      rwa [slope_def_field, div_le_iff₀ (sub_pos.2 hy.2)] at h
+  have hm : 0 < c * A ^ (μ - 1) := mul_pos hc (Real.rpow_pos_of_pos hA.1 _)
+  have hlim : Tendsto (fun B ↦ ∫ x in A..B, cexp (t * φ x * I)) (𝓝[Ioo A b] b)
+      (𝓝 (∫ x in A..b, cexp (t * φ x * I))) := by
+    have h := intervalIntegral.continuousOn_primitive_interval'
+      (intervalIntegrable_cexp_phase hφc t hA.1.le hA.2.le le_rfl) left_mem_uIcc
+    rw [uIcc_of_le hA.2.le] at h
+    exact (h b (right_mem_Icc.2 hA.2.le)).mono_left (nhdsWithin_mono _ Ioo_subset_Icc_self)
+  have : (𝓝[Ioo A b] b).NeBot := right_nhdsWithin_Ioo_neBot hA.2
+  refine le_of_tendsto hlim.norm ?_
+  filter_upwards [self_mem_nhdsWithin] with B hB
+  have hsub : Icc A B ⊆ Ioo 0 b := Icc_subset_Ioo hA.1 hB.2
+  have h := norm_integral_cexp_le_of_le_abs_deriv hB.1.le ht.ne' hm
+    (fun x hx ↦ (hφ x (hsub hx)).hasDerivWithinAt) (hφ'c.mono hsub) (.inl (hφ'.mono hsub))
+    fun x hx ↦ (hlow.trans (hφ' hA (hsub hx) hx.1)).trans (le_abs_self _)
+  rwa [abs_of_pos ht] at h
 
 /-- The induction step of van der Corput's lemma: a bound of order `j` for `φ^{(j)}` on
 subintervals gives a bound of order `j + 1`, with constant `2 C + 2`. -/
