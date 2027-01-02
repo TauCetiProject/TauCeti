@@ -52,6 +52,9 @@ for every sheaf of rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves
   which `p = 0`, so its restriction to such rings preserves pushouts.
 * `CategoryTheory.Sheaf.wittVectorCone`, `CategoryTheory.Sheaf.isLimitWittVectorCone`: for a sheaf
   of commutative rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves `Wₙ(𝒪)`.
+* `TauCeti.PerfectFpRingCat.wittPresheaf`, `TauCeti.PerfectFpRingCat.truncatedWittPresheaf`: the
+  presheaves `Spec A ↦ W(A)` and `Spec A ↦ Wₙ(A)` on perfect affine schemes, with their reductions
+  `TauCeti.PerfectFpRingCat.wittReduction` and `TauCeti.PerfectFpRingCat.truncatedWittReduction`.
 
 ## References
 
@@ -59,6 +62,9 @@ for every sheaf of rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves
   internacional de topología algebraica (1958), 24–53, §2.
 * P. Berthelot, S. Bloch and H. Esnault, *On Witt vector cohomology for singular varieties*,
   Compos. Math. 143 (2007), §2.
+* The presheaves on perfect affine schemes are adapted from the W2 drafts in `dadaurs/TauCeti`,
+  file `AlgebraicGeometry/Descent/Perfection/VStack/WittVector/PadicLift.lean` of
+  `drafts/W2/final/TauCeti`, at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section
@@ -382,3 +388,43 @@ noncomputable def isLimitWittVectorCone (𝒪 : Sheaf J CommRingCat.{u}) :
       CommRingCat.isLimitMapConeEvaluationWittVectorCone p (𝒪.obj.obj U)
 
 end CategoryTheory.Sheaf
+
+namespace TauCeti.PerfectFpRingCat
+
+variable (p : ℕ)
+
+variable [Fact p.Prime]
+
+/-- The presheaf of rings `Spec A ↦ W(A)` on perfect affine schemes. -/
+noncomputable abbrev wittPresheaf : (PerfectFpRingCat.{u} p)ᵒᵖᵒᵖ ⥤ CommRingCat.{u} :=
+  structurePresheaf p ⋙ CommRingCat.wittVector p
+
+/-- The presheaf of rings `Spec A ↦ W_m(A)` on perfect affine schemes. -/
+noncomputable abbrev truncatedWittPresheaf (m : ℕ) :
+    (PerfectFpRingCat.{u} p)ᵒᵖᵒᵖ ⥤ CommRingCat.{u} :=
+  structurePresheaf p ⋙ CommRingCat.truncatedWittVector p m
+
+/-- The reduction `W(A) → A`, the zeroth coordinate, as a morphism of presheaves of rings. -/
+noncomputable def wittReduction : wittPresheaf.{u} p ⟶ structurePresheaf p where
+  app _ := CommRingCat.ofHom WittVector.constantCoeff
+  naturality _ _ f := by
+    ext x
+    exact WittVector.map_coeff ((structurePresheaf p).map f).hom x 0
+
+/-- The reduction `W_m(A) → A`, the zeroth coordinate, as a morphism of presheaves of rings. -/
+noncomputable def truncatedWittReduction (m : ℕ) [NeZero m] :
+    truncatedWittPresheaf.{u} p m ⟶ structurePresheaf p where
+  app _ := CommRingCat.ofHom TruncatedWittVector.constantCoeff
+  naturality _ _ f := by
+    ext x
+    exact TruncatedWittVector.constantCoeff_map ((structurePresheaf p).map f).hom x
+
+@[simp]
+theorem wittReduction_app_hom (Y : (PerfectFpRingCat.{u} p)ᵒᵖᵒᵖ) :
+    ((wittReduction p).app Y).hom = WittVector.constantCoeff := (rfl)
+
+@[simp]
+theorem truncatedWittReduction_app_hom (m : ℕ) [NeZero m] (Y : (PerfectFpRingCat.{u} p)ᵒᵖᵒᵖ) :
+    ((truncatedWittReduction p m).app Y).hom = TruncatedWittVector.constantCoeff := (rfl)
+
+end TauCeti.PerfectFpRingCat

@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Module.Projective.LinearMap
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Extension of scalars to the quotient by an ideal
@@ -134,10 +133,8 @@ theorem extendScalarsMkEquivQuotSMul_oneTmul (m : M') :
 
 /-- Every element of the extension of scalars of `M` along `R → R ⧸ J` is a reduction `1 ⊗ m`. -/
 theorem oneTmul_mk_surjective :
-    Function.Surjective (ModuleCat.ExtendScalars.oneTmul (Ideal.Quotient.mk J) M') := fun z ↦ by
-  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (extendScalarsMkEquivQuotSMul J M' z)
-  exact ⟨m, (extendScalarsMkEquivQuotSMul J M').injective
-    ((extendScalarsMkEquivQuotSMul_oneTmul J m).trans hm)⟩
+    Function.Surjective (ModuleCat.ExtendScalars.oneTmul (Ideal.Quotient.mk J) M') :=
+  ModuleCat.ExtendScalars.oneTmul_surjective _ Ideal.Quotient.mk_surjective M'
 
 /-- The reduction `1 ⊗ m` of `m` along `R → R ⧸ J` is zero exactly when `m ∈ J • M`. -/
 @[simp]

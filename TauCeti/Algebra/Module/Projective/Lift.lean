@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.LinearAlgebra.End.Idempotent
@@ -79,12 +80,19 @@ is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
   separated module without `r`-torsion is finite projective when its reduction is.
 * `LinearMap.bijective_of_baseChange_bijective`: a map to a flat module is bijective if its
   base change along a surjective ring map with nilpotent kernel is bijective.
+* `LinearMap.injective_of_surjective_of_ker_le_smul`: a surjection from a finite module onto a
+  projective module is injective if its kernel lies in `I M`, for `I` in the Jacobson radical.
+* `RingHom.exists_finite_projective_semilinear_lift`: finite projective modules lift along a
+  surjection with kernel `I` out of an `I`-adically complete ring.
 
 ## References
 
 * C. W. Curtis, I. Reiner, *Methods of Representation Theory, Vol. I*, §6.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, §21 and §24.
 * [Stacks Project, Lemma 15.13.1](https://stacks.math.columbia.edu/tag/0D4A).
+* The last two results are adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `RingTheory/AdicCompletion/SpanSingleton.lean` of `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section
@@ -298,3 +306,60 @@ theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing 
   rw [← TensorProduct.ker_mk_one_of_surjective hS, LinearMap.mem_ker]
   have := LinearMap.subsingleton_tensorProduct_ker hsurj hf.injective
   exact Subsingleton.elim _ _
+
+/-- A surjection from a finite module onto a projective module is injective if its
+kernel lies in `I M` for an ideal `I` contained in the Jacobson radical. -/
+theorem LinearMap.injective_of_surjective_of_ker_le_smul {A M M' : Type*}
+    [CommRing A] [AddCommGroup M] [Module A M] {I : Ideal A}
+    [AddCommGroup M'] [Module A M'] [Module.Finite A M] [Module.Projective A M'] (φ : M →ₗ[A] M')
+    (hr : I ≤ Ring.jacobson A) (hsurj : Function.Surjective φ)
+    (h' : LinearMap.ker φ ≤ I • ⊤) : Function.Injective φ := by
+  obtain ⟨σ, hσ⟩ := Module.projective_lifting_property φ LinearMap.id hsurj
+  have hφσ : Function.LeftInverse φ σ := LinearMap.congr_fun hσ
+  -- The section `σ` is surjective modulo `I`, hence surjective, and so `φ` is its inverse.
+  refine (hφσ.rightInverse_of_surjective
+    (LinearMap.surjective_of_surjective_comp_mkQ σ I hr fun y ↦ ?_)).injective
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
+  exact ⟨φ x, (Submodule.Quotient.eq _).mpr
+    (h' (by rw [LinearMap.mem_ker, map_sub, hφσ, sub_self]))⟩
+
+namespace TauCeti
+
+universe u
+
+/-- Let `σ : A → A'` be a surjection of commutative rings with kernel `I`, where `A` is
+`I`-adically complete. Every finite projective `A'`-module `N` is the reduction of a finite
+projective `A`-module `P`: there is a surjective semilinear map `P → N` with kernel `I P`. -/
+theorem _root_.RingHom.exists_finite_projective_semilinear_lift
+    {A : Type u} {A' : Type*} [CommRing A]
+    [CommRing A'] {I : Ideal A} (σ : A →+* A') (hσ : Function.Surjective σ)
+    (hker : RingHom.ker σ = I) [IsAdicComplete I A] (N : Type*)
+    [AddCommGroup N] [Module A' N] [Module.Finite A' N] [Module.Projective A' N] :
+    ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module A P), Module.Finite A P ∧
+      Module.Projective A P ∧ ∃ g : P →ₛₗ[σ] N, Function.Surjective g ∧
+        ∀ x, g x = 0 ↔ x ∈ (I • ⊤ : Submodule A P) := by
+  let ε : A ⧸ I ≃+* A' :=
+    (Ideal.quotEquivOfEq hker.symm).trans (RingHom.quotientKerEquivOfSurjective hσ)
+  -- By the definition of `Module.compHom`, `a • x` is `ε a • x` for `a : A ⧸ I`, and `σ a • x` for
+  -- `a : A`. The scalar equations below hold by these two definitions.
+  let _ : Module (A ⧸ I) N := Module.compHom N ε.toRingHom
+  let _ : Module A N := Module.compHom N σ
+  have hε (a : A) : ε (Ideal.Quotient.mk I a) = σ a := by
+    rw [RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
+    exact RingHom.quotientKerEquivOfSurjective_apply_mk hσ a
+  have : IsScalarTower A (A ⧸ I) N :=
+    .of_algebraMap_smul fun a x ↦ congrArg (· • x) (hε a)
+  -- The module `N` is finite projective over `A ⧸ I`, by transport along the isomorphism `ε`.
+  have : RingHomInvPair ε.toRingHom ε.symm.toRingHom := .of_ringEquiv ε
+  have : RingHomInvPair ε.symm.toRingHom ε.toRingHom := .symm _ _
+  let e : N ≃ₛₗ[ε.symm.toRingHom] N :=
+    { AddEquiv.refl N with
+      map_smul' a x := congrArg (· • x) (ε.apply_symm_apply a).symm }
+  have : Module.Finite (A ⧸ I) N := .of_surjective e.toLinearMap e.surjective
+  have : Module.Projective (A ⧸ I) N := .of_equiv e
+  obtain ⟨P, _, _, hfin, hproj, g, hg, hker⟩ := exists_finite_projective_lift I N
+  refine ⟨P, _, _, hfin, hproj, g.toSemilinearMapOfCompHom (σ := σ) (fun _ _ ↦ rfl),
+    by simpa only [LinearMap.coe_toSemilinearMapOfCompHom] using hg, fun x ↦ ?_⟩
+  rw [LinearMap.coe_toSemilinearMapOfCompHom, ← hker, LinearMap.mem_ker]
+
+end TauCeti

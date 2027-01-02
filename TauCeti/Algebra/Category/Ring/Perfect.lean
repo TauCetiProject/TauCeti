@@ -39,6 +39,15 @@ maps of a diagram induce the `p`-th power map of its colimit. The zero ring is i
 * `TauCeti.corepresentableByUliftPerfectFpAlgebra`: a functor on the category is corepresented by
   the universe lift of `S` if its values on rings of characteristic `p` are naturally the ring
   homomorphisms from `S`, and its values on zero rings have exactly one element.
+* `TauCeti.PerfectFpRingCat p`: the category of these rings, and
+  `TauCeti.PerfectFpRingCat.structurePresheaf`, the presheaf `Spec A ↦ A` on its opposite.
+
+## References
+
+* `TauCeti.PerfectFpRingCat` and its presheaf are adapted from `dadaurs/TauCeti`, files
+  `TauCeti/Algebra/Category/Ring/PerfAlg.lean` and
+  `drafts/W2/final/TauCeti/AlgebraicGeometry/Descent/Perfection/VStack/WittVector/PadicLift.lean`,
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section
@@ -257,5 +266,34 @@ instance [Fact p.Prime] (J : Type*) [Category J] [IsConnected J] :
   have hbij : Function.Bijective σ.hom := σ.commRingCatIsoToRingEquiv.bijective
   rw [hσ] at hbij
   exact isPerfectFpAlgebra_iff.2 ⟨⟨by rw [← hpow hA]; exact hbij⟩, hA⟩
+
+end TauCeti
+
+open Opposite
+
+namespace TauCeti
+
+variable {p : ℕ}
+
+/-- The category of perfect commutative rings in which `p = 0`, including the zero ring. -/
+abbrev PerfectFpRingCat (p : ℕ) := (isPerfectFpAlgebra.{u} p).FullSubcategory
+
+namespace PerfectFpRingCat
+
+/-- An object of `TauCeti.PerfectFpRingCat p` is a perfect ring. -/
+instance perfectRing (A : PerfectFpRingCat.{u} p) : PerfectRing A.obj p :=
+  (isPerfectFpAlgebra_iff.mp A.property).1
+
+/-- In an object of `TauCeti.PerfectFpRingCat p` we have `p = 0`. -/
+theorem natCast_eq_zero (A : PerfectFpRingCat.{u} p) : (p : A.obj) = 0 :=
+  (isPerfectFpAlgebra_iff.mp A.property).2
+
+variable (p)
+
+/-- The presheaf of rings `Spec A ↦ A` on perfect affine schemes. -/
+abbrev structurePresheaf : (PerfectFpRingCat.{u} p)ᵒᵖᵒᵖ ⥤ CommRingCat.{u} :=
+  unopUnop _ ⋙ (isPerfectFpAlgebra p).ι
+
+end PerfectFpRingCat
 
 end TauCeti

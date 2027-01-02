@@ -25,6 +25,15 @@ zero locus of an ideal to be closed.
 of the map.
 `PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
 the zero locus of an ideal exactly when the map kills the ideal.
+`Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top` says that a family of ring maps
+jointly surjective on spectra detects the unit ideal.
+
+## References
+
+* `Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top` generalizes a result of the W2
+  drafts in `dadaurs/TauCeti`, file `RingTheory/RingHom/VCover/Ideal.lean` of
+  `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section
@@ -103,3 +112,15 @@ theorem PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le {R S : Type*}
   · obtain ⟨q, hq, hIq, hqp⟩ :=
       Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le (h p.asIdeal p.isPrime hp)
     exact ⟨⟨q, hq⟩, hIq, PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal f _).trans hqp)⟩
+
+/-- Joint surjectivity on spectra detects the unit ideal, even for infinite families. -/
+theorem Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top {κ : Type*} {A : Type*}
+    [CommSemiring A] {B : κ → Type*} [∀ i, CommSemiring (B i)] {f : ∀ i, A →+* B i}
+    (h : ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), PrimeSpectrum.comap (f i) q = p)
+    {I : Ideal A} (hI : ∀ i, I.map (f i) = ⊤) : I = ⊤ := by
+  by_contra hn
+  obtain ⟨m, hm, hIm⟩ := I.exists_le_maximal hn
+  obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
+  have hi : I ≤ q.asIdeal.comap (f i) :=
+    hIm.trans (congrArg PrimeSpectrum.asIdeal hq).ge
+  exact q.isPrime.ne_top (top_unique ((hI i).ge.trans (Ideal.map_le_iff_le_comap.mpr hi)))

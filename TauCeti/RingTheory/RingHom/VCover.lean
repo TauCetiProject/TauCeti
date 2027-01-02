@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 public import Mathlib.RingTheory.LocalProperties.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
@@ -73,6 +74,8 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
 * `RingHom.IsVCover.isPure`: a v-cover out of a valuation domain is pure.
 * `RingHom.IsVCover.of_isIntegral_of_comap_surjective`: integral ring homomorphisms that are
   surjective on prime spectra are v-covers, the affine case of proper surjections.
+* `RingHom.IsVCover.eq_top_of_forall_map_eq_top`: an ideal generating the unit ideal of every
+  member of a finite v-cover is the unit ideal.
 
 ## References
 
@@ -82,6 +85,9 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
   (2010), Definition 2.2 and Theorem 2.8.
 * B. Bhatt and A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), Definition 1.1,
   Lemma 2.3 and Lemma 2.4.
+* `RingHom.IsVCover.eq_top_of_forall_map_eq_top` is adapted from the W2 drafts in
+  `dadaurs/TauCeti`, file `RingTheory/RingHom/VCover/Ideal.lean` of `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section
@@ -406,3 +412,15 @@ theorem isVCover_iff_exists_isPrime_le_of_valuationRing [IsDomain A] [ValuationR
     exact IsVCover.of_comp (g := g) (IsVCover.of_injective_of_isLocalHom hg)
 
 end RingHom
+
+/-- Let `f k : A → B k` be a finite family of ring homomorphisms such that `A → ∏ B k` is a v-cover.
+An ideal of `A` which generates the unit ideal of every `B k` is the unit ideal. -/
+theorem RingHom.IsVCover.eq_top_of_forall_map_eq_top {κ : Type w} [_root_.Finite κ]
+    {A : Type max u w}
+    [CommRing A] {B : κ → Type max u w} [∀ k, CommRing (B k)] {f : ∀ k, A →+* B k}
+    (hf : (RingHom.pi f).IsVCover) {I : Ideal A} (hI : ∀ k, I.map (f k) = ⊤) : I = ⊤ := by
+  refine Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top ?_ hI
+  intro p
+  obtain ⟨q, hq⟩ := hf.comap_surjective p
+  obtain ⟨i, r, rfl⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq q
+  exact ⟨i, r, hq⟩
