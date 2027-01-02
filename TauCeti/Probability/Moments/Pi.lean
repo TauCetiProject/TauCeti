@@ -55,6 +55,8 @@ mean by at least `t` with probability at most `Var[f] / (n t²)`.
   `[a, b]`, whose variance is at most `((b - a) / 2) ^ 2`.
 * `TauCeti.measure_pi_le_abs_sum_sub_integral_le` — Chebyshev's inequality for the sum of the
   centred variables `g (u i) - ∫ g dν`, with the variance bounded by `‖g‖²` in `L²(ν)`.
+* `TauCeti.measure_pi_le_norm_sum_le_eLpNorm_one` — Markov's inequality for the sum of the variables
+  `f i (u i)`, in terms of their respective `L¹(μ i)` norms.
 -/
 
 public section
@@ -203,6 +205,29 @@ theorem measure_pi_le_abs_sum_sub_integral_le (g : Ω → ℝ) {ε : ℝ} (hε :
     ENNReal.ofReal_natCast, ENNReal.ofReal_pow hε.le] at h
   simp only [← Finset.sum_sub_distrib] at h
   exact h.trans (by gcongr)
+
+/-- **Markov's inequality for a sum of coordinates.** The probability that the norm of the
+sum reaches `ε` is bounded by the sum of the coordinate `L¹` norms divided by `ε`. -/
+theorem measure_pi_le_norm_sum_le_eLpNorm_one {F : Type*} [NormedAddCommGroup F]
+    [∀ i, IsProbabilityMeasure (μ i)] (f : ∀ i, E i → F) {ε : ℝ} (hε : 0 < ε) :
+    Measure.pi μ {u | ε ≤ ‖∑ i, f i (u i)‖} ≤
+      (∑ i, eLpNorm (f i) 1 (μ i)) / ENNReal.ofReal ε := by
+  have hnorm (i : ι) : eLpNorm (fun u : ∀ i, E i ↦ f i (u i)) 1 (Measure.pi μ) ≤
+      eLpNorm (f i) 1 (μ i) := by
+    by_cases hf : AEStronglyMeasurable (f i) (μ i)
+    · exact (eLpNorm_comp_measurePreserving hf (measurePreserving_eval μ i)).le
+    · simp [eLpNorm_of_not_aestronglyMeasurable hf]
+  rw [ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.2 hε).ne') (.inl ENNReal.ofReal_ne_top),
+    mul_comm]
+  have h := mul_meas_ge_le_pow_eLpNorm' (Measure.pi μ) one_ne_zero ENNReal.one_ne_top
+    (f := fun u ↦ ∑ i, f i (u i)) (ENNReal.ofReal ε)
+  simp only [ENNReal.toReal_one, ENNReal.rpow_one, ← ofReal_norm,
+    ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] at h
+  refine h.trans ?_
+  have hs := eLpNorm_sum_le (p := 1) (μ := Measure.pi μ) (s := Finset.univ)
+    (f := fun i (u : ∀ i, E i) ↦ f i (u i)) le_rfl
+  exact (eLpNorm_congr_ae (.of_forall fun u ↦ by simp)).trans_le
+    (hs.trans (Finset.sum_le_sum fun i _ ↦ hnorm i))
 
 end WeakLaw
 

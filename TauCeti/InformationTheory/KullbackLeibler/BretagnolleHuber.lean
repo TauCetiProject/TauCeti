@@ -80,11 +80,8 @@ theorem exp_neg_toReal_klDiv_div_two_le_hellingerAffinity (h : klDiv P Q ≠ ∞
   obtain ⟨hPQ, hllr⟩ := klDiv_ne_top_iff.1 h
   set r : α → ℝ := fun x ↦ (P.rnDeriv Q x).toReal
   -- With `Q` as the dominating measure, the affinity is `∫ √r dQ`, for `r = dP/dQ`.
-  have hA : hellingerAffinity P Q = ∫ x, √(r x) ∂Q := by
-    rw [hellingerAffinity_eq_integral hPQ .rfl]
-    refine integral_congr_ae ?_
-    filter_upwards [Q.rnDeriv_self] with x hx
-    simp [hx, r]
+  have hA : hellingerAffinity P Q = ∫ x, √(r x) ∂Q :=
+    P.hellingerAffinity_eq_integral_sqrt_rnDeriv Q
   -- Changing the measure to `P`, it is the `P`-mean of `exp (-llr P Q / 2)`.
   have hchange : (fun x ↦ r x • exp (-llr P Q x / 2)) = fun x ↦ √(r x) := by
     ext x

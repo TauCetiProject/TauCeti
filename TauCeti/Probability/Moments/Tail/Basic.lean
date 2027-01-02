@@ -8,6 +8,9 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.Tail
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Power-law tails under integrable perturbations
@@ -19,6 +22,9 @@ left-tail version. The convolution corollaries express the same fact for measure
 line. For a finite measure and a positive exponent, the tail constant of `|X|` is
 also that of `|X - m|`. The left tail of a random variable that is bounded below is eventually zero.
 Normalized tails of a random variable and of its law have the same limits.
+
+If `√n W n → g` in `L²(P)` with `g ∈ L²(P)`, then `n P(|W n| > δ) → 0` for every `δ > 0`
+(`MeasureTheory.MemLp.tendsto_mul_measure_lt_abs`).
 
 These estimates transfer power-law tail constants from a large-jump component to its sum with a
 remainder having sufficiently many moments. In particular, a finite second moment suffices for
@@ -242,3 +248,64 @@ theorem tendsto_rpow_mul_conv_real_Iio_neg (hα : 0 < α)
     (measurable_fst.add measurable_snd) measurableSet_Iio, hpre] using ht
 
 end MeasureTheory.Measure
+
+open scoped ENNReal
+
+namespace MeasureTheory.MemLp
+
+variable {X : Type*} [MeasurableSpace X] {P : Measure X} {W : ℕ → X → ℝ} {g : X → ℝ}
+
+/-- If `√n W n → g` in `L²(P)`, then for any fixed positive threshold `δ`,
+`n P(|W n| > δ) → 0`. -/
+theorem tendsto_mul_measure_lt_abs (hg : MemLp g 2 P)
+    (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 2 P) atTop (𝓝 0))
+    {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) * P {x | δ < |W n x|}) atTop (𝓝 0) := by
+  have hd : 0 < δ / 2 := by positivity
+  have htail : Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) * P {x | δ / 2 * √n < |g x|}) atTop
+      (𝓝 0) := by
+    have h := (TauCeti.tendsto_rpow_mul_measureReal_abs_gt (Y := g) (α := 2) zero_lt_two
+      (by simpa only [Real.rpow_two, sq_abs] using hg.integrable_sq) hd).comp
+        (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+    have ht := ENNReal.tendsto_ofReal h
+    rw [ENNReal.ofReal_zero] at ht
+    refine ht.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hf := hg.meas_ge_lt_top'_eNorm two_ne_zero ENNReal.ofNat_ne_top
+      (ENNReal.ofReal_pos.2 (show 0 < δ / 2 * √n by positivity)).ne'
+      (fun he ↦ (ENNReal.ofReal_ne_top he).elim)
+    simp only [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)] at hf
+    have hfin := (measure_mono (show {x | δ / 2 * √n < |g x|} ⊆ {x | δ / 2 * √n ≤ |g x|}
+      from fun _ hx ↦ by simp only [mem_ofPred_eq] at hx ⊢; exact hx.le)).trans_lt hf
+    simp only [Function.comp_apply, Real.rpow_two, Real.sq_sqrt n.cast_nonneg,
+      ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast, ofReal_measureReal hfin.ne]
+  have hb := (ENNReal.Tendsto.div_const (ENNReal.Tendsto.pow (n := 2) hlim)
+    (b := ENNReal.ofReal (δ / 2) ^ 2) (.inr (by positivity))).add htail
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero,
+    ENNReal.zero_div] at hb
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
+    (.of_forall fun _ ↦ zero_le) ?_
+  refine .of_forall fun n ↦ ?_
+  have hV := mul_meas_ge_le_pow_eLpNorm' P two_ne_zero ENNReal.ofNat_ne_top
+    (f := (fun x ↦ √n * W n x) - g) (ENNReal.ofReal (δ / 2 * √n))
+  have hsub : {x | δ < |W n x|} ⊆
+      {x | ENNReal.ofReal (δ / 2 * √n) ≤ ‖((fun x ↦ √n * W n x) - g) x‖ₑ} ∪
+        {x | δ / 2 * √n < |g x|} := fun x hx ↦ by
+    rw [mem_ofPred_eq] at hx
+    simp only [mem_union, mem_ofPred_eq, Real.eNorm_eq_ofReal_abs, Pi.sub_apply,
+      ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)]
+    have ht := abs_sub_abs_le_abs_sub (√n * W n x) (g x)
+    rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)] at ht
+    by_cases h : δ / 2 * √n < |g x|
+    · exact .inr h
+    exact .inl (by linarith [mul_le_mul_of_nonneg_left hx.le (Real.sqrt_nonneg n)])
+  refine (mul_le_mul_of_nonneg_left
+    ((measure_mono hsub).trans (measure_union_le _ _)) zero_le).trans ?_
+  rw [mul_add]
+  refine add_le_add_left ?_ _
+  rw [ENNReal.le_div_iff_mul_le (.inl (by positivity)) (.inl (by finiteness)), mul_comm,
+    ← mul_assoc]
+  simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two, ENNReal.ofReal_mul hd.le, mul_pow,
+    ENNReal.ofReal_sqrt_sq, ENNReal.ofReal_natCast] using hV
+
+end MeasureTheory.MemLp

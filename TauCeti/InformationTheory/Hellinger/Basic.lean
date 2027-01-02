@@ -9,11 +9,12 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.InformationTheory.Hellinger.Integral
+public import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # The Hellinger affinity and the squared Hellinger distance
@@ -35,6 +36,13 @@ laws, which is why it is used in lower bounds involving many independent observa
 * `TauCeti.sqHellinger P Q`: the squared Hellinger distance `2 (1 - hellingerAffinity P Q)`.
 
 ## Main results
+
+* `MeasureTheory.Measure.hellingerAffinity_eq_integral_sqrt_rnDeriv` expresses the affinity
+  as the integral of the square root of the Radon–Nikodym derivative.
+* `MeasureTheory.Measure.integral_two_mul_sqrt_rnDeriv_sub_one` identifies the mean of
+  `2 (√(dP/dQ) - 1)` under a probability law `Q` with `-sqHellinger P Q` for finite `P`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.sqHellinger_eq_norm_sub_sq` expresses the
+  squared distance of probability laws as the squared norm of the difference in `L²(μ)`.
 
 * `TauCeti.hellingerAffinity_eq_toReal_hellingerIntegral`, `TauCeti.hellingerIntegral_one_half`:
   for σ-finite measures the affinity is the `toReal` value of the Hellinger integral of order `1/2`,
@@ -160,6 +168,27 @@ theorem hellingerAffinity_eq_toReal_hellingerIntegral (P Q : Measure X) [SigmaFi
   rw [hellingerAffinity_def, hellingerIntegral_def, toReal_lintegral_rpow_half_mul
     (P.measurable_rnDeriv _).aemeasurable (Q.measurable_rnDeriv _).aemeasurable
     (P.rnDeriv_lt_top _) (Q.rnDeriv_lt_top _)]
+
+/-- The Hellinger affinity is the integral of the square root of the density of the
+absolutely continuous part of `P` with respect to `Q`. -/
+theorem _root_.MeasureTheory.Measure.hellingerAffinity_eq_integral_sqrt_rnDeriv
+    (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] :
+    hellingerAffinity P Q = ∫ x, √(P.rnDeriv Q x).toReal ∂Q := by
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral,
+    hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl (by norm_num))]
+  simpa using toReal_lintegral_rpow_half_mul (P.measurable_rnDeriv Q).aemeasurable
+    (g := fun _ ↦ 1) aemeasurable_const (P.rnDeriv_lt_top Q)
+    (ae_of_all _ fun _ ↦ ENNReal.one_lt_top)
+
+/-- For finite `P` and probability `Q`, the `Q`-mean of `2 (√(dP/dQ) - 1)` equals
+`-sqHellinger P Q`, even when `P` has a singular part relative to `Q`. -/
+theorem _root_.MeasureTheory.Measure.integral_two_mul_sqrt_rnDeriv_sub_one
+    (P Q : Measure X) [IsFiniteMeasure P] [IsProbabilityMeasure Q] :
+    ∫ x, 2 * (√(P.rnDeriv Q x).toReal - 1) ∂Q = -sqHellinger P Q := by
+  have hi := (P.memLp_two_sqrt_toReal_rnDeriv Q).integrable one_le_two
+  rw [integral_const_mul, integral_sub hi (integrable_const 1), sqHellinger_def,
+    P.hellingerAffinity_eq_integral_sqrt_rnDeriv, integral_const, probReal_univ, one_smul]
+  ring
 
 /-- At order `1/2`, the Hellinger integral of finite measures is the Hellinger affinity. -/
 theorem hellingerIntegral_one_half (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
@@ -318,6 +347,16 @@ theorem sqHellinger_eq_integral {μ : Measure X} [SigmaFinite μ] (hP : P ≪ μ
     ← hellingerAffinity_eq_integral hP hQ, sqHellinger]
   simp only [probReal_univ]
   ring
+
+/-- For probability laws dominated by a σ-finite measure `μ`, the squared Hellinger distance
+is the squared `L²(μ)` norm of the difference of the square-root densities. -/
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.sqHellinger_eq_norm_sub_sq
+    {μ : Measure X} [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    sqHellinger P Q = ‖(P.memLp_two_sqrt_toReal_rnDeriv μ).toLp -
+      (Q.memLp_two_sqrt_toReal_rnDeriv μ).toLp‖ ^ 2 := by
+  rw [sqHellinger_eq_integral hP hQ, ← MemLp.toLp_sub,
+    L2.norm_sq_eq_integral_sq_of_ae_eq (MemLp.coeFn_toLp _)]
+  simp only [Pi.sub_apply]
 
 /-- For probability measures, the Hellinger distance `√(sqHellinger P Q)` is the `L²(μ)` seminorm
 of `√(dP/dμ) - √(dQ/dμ)` for every σ-finite measure `μ` dominating `P` and `Q`. -/

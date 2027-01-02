@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -29,6 +31,10 @@ Conversely, a family tending to `0` in `L^∞` is eventually small almost everyw
 
 In particular, uniform convergence on a measurable set `K` is convergence in `L^∞` of the
 restricted measure (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
+
+For `p ≠ 0`, if `a i • W i` converges in `Lᵖ` to an `Lᵖ` function and `a i` is eventually nonzero,
+then `W i` eventually belongs to `Lᵖ`
+(`MeasureTheory.MemLp.eventually_memLp_of_tendsto_eLpNorm_smul_sub`).
 
 Convergence to zero of the `Lᵖ` seminorms passes to smaller measures, for instance to the
 restriction to a smaller set (`TauCeti.tendsto_eLpNorm_zero_of_measure_le`).
@@ -298,3 +304,15 @@ theorem MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure {α E ι
     simp_rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hf.aestronglyMeasurable.restrict]
     simpa [ENNReal.zero_rpow_of_pos (inv_pos.2 hp')] using
       (tendsto_setLIntegral_zero hfin h).ennrpow_const (1 / p.toReal)
+
+/-- For `p ≠ 0`, if `a i • W i` converges in `Lᵖ` to `g ∈ Lᵖ` and the scalars are eventually
+nonzero, then `W i` eventually belongs to `Lᵖ`. -/
+theorem MeasureTheory.MemLp.eventually_memLp_of_tendsto_eLpNorm_smul_sub
+    {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {a : ι → 𝕜} {W : ι → α → E} {g : α → E} (hg : MemLp g p μ)
+    (hp : p ≠ 0) (ha : ∀ᶠ i in l, a i ≠ 0)
+    (hlim : Tendsto (fun i ↦ eLpNorm (a i • W i - g) p μ) l (𝓝 0)) :
+    ∀ᶠ i in l, MemLp (W i) p μ := by
+  filter_upwards [hlim.eventually_lt_const ENNReal.zero_lt_top, ha] with i hi hi'
+  have hr : MemLp (a i • W i - g) p μ := (memLp_iff_eLpNorm_of_ne_zero hp).2 hi
+  simpa only [sub_add_cancel, inv_smul_smul₀ hi'] using (hr.add hg).const_smul (a i)⁻¹
