@@ -196,6 +196,12 @@ theorem extend_zero (k : ℕ) :
     extend (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] V)) k = 0 :=
   MultilinearMap.ext fun c => hom_ext fun n a m => by simp
 
+/-- The extension is additive in the family. -/
+@[simp]
+theorem extend_add (φ ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] V))
+    (k : ℕ) : extend (fun n => φ n + ψ n) k = extend φ k + extend ψ k :=
+  MultilinearMap.ext fun c => hom_ext fun n a m => by simp
+
 end UngradedBarCarrier
 
 end Carrier
@@ -662,6 +668,10 @@ noncomputable def barHomotopy :
   map := extend sectionMap
   stasheff n a m := by
     rw [← relation_apply, relation_barHomotopy, _root_.add_apply, LinearMap.add_apply]
+
+/-- The components of the homotopy are the extension of the components of the section. -/
+theorem barHomotopy_map : (Mm.barHomotopy hd).map = extend (Mm.barSection hd).map :=
+  (rfl)
 
 /-- The components of the homotopy on generators. -/
 @[simp]

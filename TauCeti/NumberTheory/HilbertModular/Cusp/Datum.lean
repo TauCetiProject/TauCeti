@@ -17,7 +17,7 @@ import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.NumberTheory.NumberField.FractionalIdeal
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
 /-!

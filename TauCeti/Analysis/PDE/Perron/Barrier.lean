@@ -234,8 +234,8 @@ theorem continuousOn_perronSolution (hΩ : IsOpen Ω) (hb : Bornology.IsBounded 
   have hgb := (hb.isCompact_frontier.image_of_continuousOn hg).isBounded
   intro x hx
   by_cases hxΩ : x ∈ Ω
-  · exact ((harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove (perronFamily_nonempty hgb.bddBelow)
-      x hxΩ).1.continuousAt.continuousWithinAt)
+  · exact (harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove x hxΩ).1.continuousAt
+      |>.continuousWithinAt
   have hxf : x ∈ frontier Ω := hΩ.frontier_eq ▸ ⟨hx, hxΩ⟩
   obtain ⟨w, hw⟩ := hreg x hxf
   rw [ContinuousWithinAt, eqOn_frontier_perronSolution hΩ hb hreg hg hxf]
@@ -259,9 +259,8 @@ theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier (hΩ : IsOpen Ω
       exact harmonicAt_const _
     · exact (continuous_of_const fun a b ↦ congrArg g (Subsingleton.elim a b)).continuousOn
   have hgb := (hb.isCompact_frontier.image_of_continuousOn hg).isBounded
-  refine ⟨perronSolution Ω g, harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove
-    (perronFamily_nonempty hgb.bddBelow), continuousOn_perronSolution hΩ hb hreg hg,
-    eqOn_frontier_perronSolution hΩ hb hreg hg⟩
+  refine ⟨perronSolution Ω g, harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove,
+    continuousOn_perronSolution hΩ hb hreg hg, eqOn_frontier_perronSolution hΩ hb hreg hg⟩
 
 /-! ### The exterior sphere condition -/
 

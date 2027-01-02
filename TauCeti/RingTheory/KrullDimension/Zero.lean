@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 public import Mathlib.RingTheory.KrullDimension.Basic
-public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Units and injective homomorphisms out of zero-dimensional rings
@@ -29,6 +30,10 @@ zero-dimensional the induced map of prime spectra is surjective
 (`PrimeSpectrum.comap_surjective_of_injective_of_krullDimLE_zero`). For a reduced Artinian ring
 `R`, the finite product of its residue fields, this says that each of these fields embeds into a
 residue field of `S`. No hypothesis on `S` is needed in either statement.
+
+If the prime spectrum of `R` is connected, then every non-unit of `R` is nilpotent, so any ring
+homomorphism from `R` to a nontrivial semiring has a kernel consisting of nilpotent elements
+(`RingHom.ker_le_nilradical_of_krullDimLE_zero`). This also holds for commutative semirings.
 
 The principal ideal of any element is comaximal with its annihilator modulo the nilradical
 (`TauCeti.span_singleton_sup_nilradical_colon_eq_top`). Over a ring this gives
@@ -98,6 +103,31 @@ theorem span_singleton_sup_nilradical_colon_eq_top {A : Type*} [CommSemiring A]
     · exact Q.mul_mem_right _ h
     · exact Q.mul_mem_left _ (hQ.mem_of_pow_mem k h)
   exact hs (hle (Ideal.mem_sup_right (Ideal.mem_colon_span_singleton.mpr hsa)))
+
+/-- The kernel of a ring homomorphism from a commutative semiring of Krull dimension at most zero
+with preconnected prime spectrum to a nontrivial semiring consists of nilpotent elements. -/
+theorem _root_.RingHom.ker_le_nilradical_of_krullDimLE_zero {A S : Type*} [CommSemiring A]
+    [Ring.KrullDimLE 0 A] [PreconnectedSpace (PrimeSpectrum A)] [Semiring S] [Nontrivial S]
+    (f : A →+* S) : RingHom.ker f ≤ nilradical A := by
+  intro x hx
+  -- Write `1 = y + c` with `y` a multiple of `x` and `c * x` nilpotent.
+  obtain ⟨y, hy, c, hc, h⟩ := Submodule.mem_sup.mp <|
+    (Ideal.eq_top_iff_one _).mp (span_singleton_sup_nilradical_colon_eq_top x)
+  -- Then `D(c)` is the complement of `D(x)`, so `D(x)` is clopen.
+  have hcompl : (PrimeSpectrum.basicOpen x : Set (PrimeSpectrum A))ᶜ =
+      PrimeSpectrum.basicOpen c := by
+    ext p
+    refine ⟨fun hp hcp ↦ p.isPrime.one_notMem (h ▸ p.asIdeal.add_mem ?_ hcp), fun hcp hp ↦ ?_⟩
+    · exact (Ideal.span_singleton_le_iff_mem _).mpr (not_not.mp hp) hy
+    · exact (p.isPrime.mem_or_mem (nilradical_le_prime _
+        (Ideal.mem_colon_span_singleton.mp hc))).elim hcp hp
+  have hclopen : IsClopen (PrimeSpectrum.basicOpen x : Set (PrimeSpectrum A)) :=
+    ⟨isOpen_compl_iff.mp (hcompl ▸ (PrimeSpectrum.basicOpen c).isOpen),
+      (PrimeSpectrum.basicOpen x).isOpen⟩
+  rcases isClopen_iff.mp hclopen with h0 | h1
+  · exact (PrimeSpectrum.basicOpen_eq_bot_iff x).mp (TopologicalSpace.Opens.ext h0)
+  · have hu : IsUnit x := (PrimeSpectrum.basicOpen_eq_top_iff x).mp (TopologicalSpace.Opens.ext h1)
+    exact absurd (RingHom.mem_ker.mp hx ▸ hu.map f) not_isUnit_zero
 
 end TauCeti
 

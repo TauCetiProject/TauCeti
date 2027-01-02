@@ -279,10 +279,17 @@ theorem isCosetSystem_congr_of_mem {g' : G} (hg' : g' ∈ doubleCoset g H K) :
     IsCosetSystem H K g' reps ↔ IsCosetSystem H K g reps := by
   simp only [isCosetSystem_iff, doubleCoset_eq_of_mem hg']
 
+/-- For `H ≤ K` the double coset `H1K = K` has the singleton coset system `{1}`. -/
+theorem isCosetSystem_one_of_le (hHK : H ≤ K) : IsCosetSystem H K 1 fun _ : Unit ↦ (1 : G) where
+  mem_doubleCoset _ := mem_doubleCoset_self H K 1
+  doubleCoset_subset_iUnion x hx := by
+    obtain ⟨h, hh, k, hk, rfl⟩ := mem_doubleCoset.mp hx
+    simpa using K.mul_mem (hHK hh) hk
+  injective := injective_of_subsingleton _
+
 /-- The identity double coset `H1H = H` has the singleton coset system `{1}`. -/
-theorem isCosetSystem_one (H : Subgroup G) : IsCosetSystem H H 1 fun _ : Unit ↦ (1 : G) := by
-  rw [isCosetSystem_iff, TauCeti.doubleCoset_one_self]
-  exact ⟨by simp only [one_smul, Set.iUnion_const], Subsingleton.pairwise⟩
+theorem isCosetSystem_one (H : Subgroup G) : IsCosetSystem H H 1 fun _ : Unit ↦ (1 : G) :=
+  isCosetSystem_one_of_le le_rfl
 
 /-- **The canonical coset system.** For representatives `σᵢ` of `H ⧸ (H ∩ gKg⁻¹)`, the elements
 `σᵢ g` form a coset system for `HgK`. -/

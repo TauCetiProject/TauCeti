@@ -47,7 +47,7 @@ The span of the derivatives of curves is not defined by a closed condition. It i
 group `D(M)(k)`, and an invariant subspace contains the components of its elements for distinct
 characters of this group. So here `k` is a field and the characters in `M` are assumed to be
 distinct on `D(M)(k)`. This holds if `k` is infinite and `M` is free
-(`TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one`), and it fails for a
+(`TauCeti.eval_injective_of_exponent_eq_zero`), and it fails for a
 split torus over a finite field. The components of the derivative of a curve lie in the span, but
 are not claimed to be derivatives of curves.
 

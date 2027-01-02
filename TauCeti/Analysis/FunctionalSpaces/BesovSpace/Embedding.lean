@@ -31,7 +31,7 @@ embedding in the integrability exponent, and the comparisons with the Lebesgue s
   bounded uniformly in `s` and `q` (`TauCeti.BesovSpace.exists_norm_inclusionOfExponentLE_le`).
   The Fourier transform of each block `Δⱼ u` is carried by the ball of radius `2^j φ.rOut`, so
   Bernstein's inequality bounds its `Lʳ` norm by `C 2^{j n (1/p - 1/r)}` times its `Lᵖ` norm, with
-  `C` independent of `j` and `u`.
+  `C` independent of `j` and `u` (`TauCeti.BesovSpace.exists_eLpNorm_block_le`).
 * `MeasureTheory.Lp.memBesov` and `TauCeti.BesovSpace.ofLpCLM`: the continuous inclusion
   `Lᵖ ⊆ B^0_{p,∞}` for `1 ≤ p ≤ ∞`, bounded uniformly in `p`
   (`TauCeti.BesovSpace.exists_norm_ofLpCLM_le`).
@@ -53,7 +53,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal SchwartzMap
+open scoped ENNReal NNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
@@ -305,6 +305,23 @@ private theorem exists_norm_le_of_toDistr_eq_of_exponent_le (hpr : p ≤ r) :
     Complex.norm_of_nonneg hC, norm_weightedBlocks_apply,
     ← Real.rpow_sub_mul_mul_rpow_mul two_pos s (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) j]
   exact (mul_le_mul_of_nonneg_left hgf (by positivity)).trans_eq (by ring)
+
+variable (F φ) in
+/-- **Bernstein's inequality for the blocks.** For `p ≤ r` there is `C`, depending only on `E`, `F`,
+`p`, `r` and `φ`, such that the `Lʳ` norm of the block `Δⱼ u` of `u ∈ B^s_{p,q}` is at most
+`C 2^{j n (1/p - 1/r)}` times its `Lᵖ` norm, where `n` is the dimension of `E` and `1/∞ = 0`. -/
+theorem exists_eLpNorm_block_le (hpr : p ≤ r) :
+    ∃ C : ℝ≥0, ∀ {s : ℝ} {q : ℝ≥0∞} (u : BesovSpace F φ s p q) (j : ℕ),
+      eLpNorm (u.block j) r volume ≤ ENNReal.ofReal
+        (C * 2 ^ (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) * j) * ‖u.block j‖) := by
+  obtain ⟨C, hC, h⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
+  lift C to ℝ≥0 using hC
+  refine ⟨C, fun {s q} u j ↦ ?_⟩
+  obtain ⟨g, hg, hgn⟩ := h j u.toDistr (u.block j) (coe_block u j).symm
+  have hae : u.block j =ᵐ[volume] g :=
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ((coe_block u j).trans hg)
+  rw [eLpNorm_congr_ae hae, ← Lp.eNorm_def, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal hgn
 
 variable [Fact (1 ≤ q)]
 

@@ -15,7 +15,8 @@ import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 # Extension and induced subgraphs of Paley graphs
 
 For a finite field of order `q ≡ 1 (mod 4)`, every adjacency pattern on at most `n` vertices
-of the Paley graph occurs at a new vertex if `quadraticPatternError q n < q`. In particular,
+of the Paley graph occurs at a new vertex if `quadraticPatternError q n < q`. This means `q > 5` for
+`n = 2` and `q > 25` for `n = 3`, and both bounds are sharp. For every `n`,
 `n ^ 2 * 4 ^ (n - 1) < q` suffices; `TauCeti.exists_adj_forall_of_card_le` states this case for
 two disjoint sets of prescribed neighbours and non-neighbours. The graph then contains every
 graph on at most `n + 1` vertices as an induced subgraph.

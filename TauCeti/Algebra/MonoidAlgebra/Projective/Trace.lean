@@ -35,8 +35,8 @@ unit in `A`, its `A[Q]`-trace is a constant `c ∈ A`. Then `g` acts as the scal
 and the `A`-trace is the algebra trace `Tr_{A[Q]/A}(q * c) = c * |Q| * [q = 1] = 0`.
 
 With `A = ℤ_p` this is the vanishing of the characters of projective `ℤ_p[G]`-modules away from the
-`p`-regular elements, one of the inputs to Swan's theorem that a finitely generated projective
-`ℤ_p[G]`-module is determined by its rationalization (NSW (5.6.10)(ii)).
+`p`-regular elements, one of the inputs to the classical proof of Swan's theorem that a finitely
+generated projective `ℤ_p[G]`-module is determined by its rationalization (NSW (5.6.10)(ii)).
 
 ## Main results
 

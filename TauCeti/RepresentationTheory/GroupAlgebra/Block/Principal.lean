@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
+public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -54,6 +55,8 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
   vanishes.
 * `TauCeti.IsBlockIdempotent.eq_principalBlockIdempotent_iff`: a block idempotent is the principal
   one exactly when its augmentation is nonzero.
+* `TauCeti.centerCongr_domCongr_principalBlockIdempotent`: a group isomorphism carries the
+  principal block idempotent to the principal block idempotent.
 * `TauCeti.asAlgebraHom_trivial_principalBlockIdempotent`: the principal block idempotent acts as
   the identity on the trivial module, and
   `TauCeti.IsBlockIdempotent.asAlgebraHom_trivial_eq_zero`: every other block idempotent acts as
@@ -62,6 +65,8 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
   block idempotent is `1`.
 * `TauCeti.coe_principalBlockIdempotent_eq_average`: when `|G|` is invertible in `k`, the principal
   block idempotent is `|G|⁻¹ ∑ g`.
+* `TauCeti.mapDomain_subtype_principalBlockIdempotent`: for a subgroup `N` of order nonzero in `k`,
+  the principal block idempotent of `k[N]`, as an element of `k[G]`, is `|N|⁻¹ ∑_{n ∈ N} n`.
 
 ## References
 
@@ -197,6 +202,20 @@ theorem IsBlockIdempotent.eq_principalBlockIdempotent_iff
     ((centerAugmentation_eq_zero_or_one hb.isIdempotentElem).resolve_left h)
     (centerAugmentation_principalBlockIdempotent k G)
 
+/-- **Transport of the principal block along a group isomorphism.** The isomorphism of centres
+induced by `σ : G ≃* G'` carries the principal block idempotent of `k[G]` to that of `k[G']`. -/
+@[simp]
+theorem centerCongr_domCongr_principalBlockIdempotent {G' : Type*} [Monoid G'] [Finite G']
+    (σ : G ≃* G') :
+    Subalgebra.centerCongr (MonoidAlgebra.domCongr k k σ) (principalBlockIdempotent k G) =
+      principalBlockIdempotent k G' := by
+  refine ((isBlockIdempotent_principalBlockIdempotent k G).domCongr
+    σ).eq_principalBlockIdempotent_iff.2 ?_
+  have hσ : Function.Surjective σ.toMonoidHom := by simpa using σ.surjective
+  rw [← centerMapDomain_mulEquiv σ hσ, centerAugmentation_centerMapDomain,
+    centerAugmentation_principalBlockIdempotent]
+  exact one_ne_zero
+
 /-- Every block idempotent other than the principal one has augmentation `0`. -/
 theorem IsBlockIdempotent.centerAugmentation_eq_zero
     {b : Subalgebra.center k (MonoidAlgebra k G)} (hb : IsBlockIdempotent b)
@@ -253,5 +272,21 @@ theorem coe_principalBlockIdempotent_eq_average :
   exact congrArg Subtype.val (ha.eq_principalBlockIdempotent_iff.mpr (by simp [a])).symm
 
 end Average
+
+/-- For a finite subgroup `N` of order nonzero in `k`, the image in `k[G]` of the principal block
+idempotent of `k[N]` is `e_N = |N|⁻¹ ∑_{n ∈ N} n`. -/
+theorem mapDomain_subtype_principalBlockIdempotent {k G : Type*} [Field k] [Group G]
+    {N : Subgroup G} [Fintype N] (hk : (Nat.card N : k) ≠ 0) :
+    mapDomain N.subtype (principalBlockIdempotent k N : MonoidAlgebra k N) =
+      groupAlgebraSubgroupAverage k N := by
+  classical
+  let : Invertible (Fintype.card N : k) :=
+    invertibleOfNonzero (by rwa [← Nat.card_eq_fintype_card])
+  rw [coe_principalBlockIdempotent_eq_average]
+  ext g
+  by_cases hg : g ∈ N
+  · lift g to N using hg
+    simp [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
+  · simp [hg, Finsupp.mapDomain_of_notMem_range]
 
 end TauCeti
