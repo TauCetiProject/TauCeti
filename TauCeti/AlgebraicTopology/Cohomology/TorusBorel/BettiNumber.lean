@@ -98,7 +98,8 @@ theorem finite_singularHomology_torusBorel :
     hasConnectedEvenFiniteCWStructure_iff.1 ((hasConnectedEvenFiniteCWStructure (n := n)).pi ι)
   exact (TopCat.finite_singularCohomology_iff _ m).1
     (TauCeti.TopCat.finite_singularCohomology_totalSpace (E := TorusBorel ι n M) k k _
-      (finite_singularCohomology k hM))
+      (fun i _ ↦ RelCWComplex.FiniteType.finite_cell i)
+      fun q hq ↦ have := finite_singularCohomology k hM q hq; inferInstance)
 
 /-- **The Betti numbers of a finite Borel construction** are at most those of the product of `M`
 with the base: `bₘ(ETₙ ×_T M) ≤ ∑_{i + q = m} bᵢ((CPⁿ)^ι) b_q(M)`. -/
@@ -109,7 +110,7 @@ theorem bettiNumber_torusBorel_le :
     hasConnectedEvenFiniteCWStructure_iff.1 ((hasConnectedEvenFiniteCWStructure (n := n)).pi ι)
   rw [← finrank_singularCohomology_eq_bettiNumber, ← sum_natCard_cell_mul_finrank_eq k n hodd]
   exact TauCeti.TopCat.finrank_singularCohomology_totalSpace_le_sum (E := TorusBorel ι n M) k k _
-    (finite_singularCohomology k hM)
+    (fun i _ ↦ RelCWComplex.FiniteType.finite_cell i) (finite_singularCohomology k hM)
 
 /-- **Every class extends to a Borel construction with maximal Betti number.** If the bound of
 `TauCeti.ComplexProjectiveSpace.bettiNumber_torusBorel_le` is attained in degree `m`, then
@@ -126,7 +127,8 @@ theorem surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_le
   obtain ⟨_, ⟨j⟩⟩ := Nat.card_eq_one_iff_unique.1 h₀
   rw [← finrank_singularCohomology_eq_bettiNumber, ← sum_natCard_cell_mul_finrank_eq k n hodd] at h
   have := TauCeti.TopCat.epi_singularCohomologyMap_fiberι_totalSpace_of_sum_le_finrank
-    (E := TorusBorel ι n M) k k _ (finite_singularCohomology k hM) h j
+    (E := TorusBorel ι n M) k k _ (fun i _ ↦ RelCWComplex.FiniteType.finite_cell i)
+    (finite_singularCohomology k hM) h (map 0 j 0)
   exact surjective_singularCohomologyMap_torusBorelFiberInclusion_of_epi_fiberι (map 0 j 0) m x₀
 
 /-- **The Betti numbers of the Borel construction of a trivial torus space** are those of the
