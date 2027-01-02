@@ -56,10 +56,10 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.Manifold
 
-variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+variable {𝕜 E H M E' H' M' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M]
+  [ChartedSpace H M] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
   {f : M → M'} {c : M} {y : M'} {h : E → E'} {x : M}
 
 open scoped Classical in
@@ -114,7 +114,7 @@ variable [I'.Boundaryless]
 support of `h`, read in the chart, into the source of `ψ`, and the perturbed values stay in the
 target of `ψ`, then the perturbation is of class `C^n`. -/
 theorem contMDiff_chartPerturbation [T2Space M] {n : WithTop ℕ∞} [IsManifold I n M]
-    [IsManifold I' n M'] (hf : ContMDiff I I' n f) (hh : ContDiff ℝ n h) (hhc : HasCompactSupport h)
+    [IsManifold I' n M'] (hf : ContMDiff I I' n f) (hh : ContDiff 𝕜 n h) (hhc : HasCompactSupport h)
     (hht : tsupport h ⊆ (extChartAt I c).target)
     (hfh : ∀ z ∈ tsupport h, f ((extChartAt I c).symm z) ∈ (extChartAt I' y).source)
     (hadd : ∀ z ∈ tsupport h,
@@ -123,14 +123,14 @@ theorem contMDiff_chartPerturbation [T2Space M] {n : WithTop ℕ∞} [IsManifold
   by_cases hx : x ∈ (extChartAt I c).symm '' tsupport h
   · obtain ⟨z, hz, rfl⟩ := hx
     have hxs := (extChartAt I c).map_target (hht hz)
-    have hφ : ContMDiffAt I 𝓘(ℝ, E) n (extChartAt I c) ((extChartAt I c).symm z) :=
+    have hφ : ContMDiffAt I 𝓘(𝕜, E) n (extChartAt I c) ((extChartAt I c).symm z) :=
       contMDiffAt_extChartAt' (by rwa [← extChartAt_source I])
-    have hψ : ContMDiffAt I' 𝓘(ℝ, E') n (extChartAt I' y) (f ((extChartAt I c).symm z)) :=
+    have hψ : ContMDiffAt I' 𝓘(𝕜, E') n (extChartAt I' y) (f ((extChartAt I c).symm z)) :=
       contMDiffAt_extChartAt' (by rw [← extChartAt_source I']; exact hfh z hz)
-    have hadd' : ContMDiffAt I 𝓘(ℝ, E') n
+    have hadd' : ContMDiffAt I 𝓘(𝕜, E') n
         (fun x ↦ extChartAt I' y (f x) + h (extChartAt I c x)) ((extChartAt I c).symm z) :=
       (hψ.comp _ (hf _)).add (hh.contMDiff.contMDiffAt.comp _ hφ)
-    have hsymm : ContMDiffAt 𝓘(ℝ, E') I' n (extChartAt I' y).symm
+    have hsymm : ContMDiffAt 𝓘(𝕜, E') I' n (extChartAt I' y).symm
         (extChartAt I' y (f ((extChartAt I c).symm z)) +
           h (extChartAt I c ((extChartAt I c).symm z))) := by
       rw [(extChartAt I c).right_inv (hht hz)]

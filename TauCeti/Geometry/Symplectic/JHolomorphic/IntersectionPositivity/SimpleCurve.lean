@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DoublePoints
 import TauCeti.Geometry.Manifold.ContMDiff.Chart.Perturbation
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Injective
 import TauCeti.Geometry.Manifold.MappingSpace
@@ -23,6 +22,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.ImmersedP
 import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.Topology.CompactOpen
+import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Topology.MetricSpace.SphereAvoidance
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -827,10 +827,8 @@ theorem IsSomewhereInjective.exists_homotopic_immersed_perturbation
     (W := U) (fun c _ ↦ (hU c).2.mem_nhds (hU c).1)
     ((IsOpen.pathComponent u.toContinuousMap).mem_nhds (mem_pathComponent_self _))
   refine ⟨w, ?_, hpos, hfin, hJ, ?_⟩
-  · -- A path in `C(S, N)` is a homotopy.
-    have : LocallyCompactSpace S := ChartedSpace.locallyCompactSpace ℂ S
-    let γ : Path u.toContinuousMap w.toContinuousMap := hw.somePath
-    exact ⟨⟨γ.toContinuousMap.uncurry, fun x ↦ congr($γ.source x), fun x ↦ congr($γ.target x)⟩⟩
+  · have : LocallyCompactSpace S := ChartedSpace.locallyCompactSpace ℂ S
+    exact ContinuousMap.homotopic_iff_joined.2 hw
   choose! x hx y hy hxy h using hdp hE
   -- The double points `(x c, y c)` and `(y c, x c)` are distinct, as the sets `U c` are disjoint.
   have hx' : InjOn (fun c ↦ (x c, y c)) C := fun c hc c' hc' hcc ↦
