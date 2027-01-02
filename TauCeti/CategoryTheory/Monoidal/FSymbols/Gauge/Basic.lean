@@ -193,6 +193,20 @@ theorem change_apply
   rw [change, left_val, right_inv_val,
     Matrix.blockDiagonal'_kronecker_mul_mul_blockDiagonal'_kronecker_apply]
 
+/-- The changed fusion matrix at labels whose four fusion spaces have dimension at most one: the
+entry is multiplied by the entries of the gauge. -/
+theorem change_apply_of_subsingleton
+    (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)
+    (a b c d e f : ι) (i : Fin (N.N a b e)) (j : Fin (N.N e c d))
+    (k : Fin (N.N b c f)) (l : Fin (N.N a f d))
+    [Subsingleton (Fin (N.N a b e))] [Subsingleton (Fin (N.N e c d))]
+    [Subsingleton (Fin (N.N b c f))] [Subsingleton (Fin (N.N a f d))] :
+    change g F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ =
+      (g.val a b e).val i i * (g.val e c d).val j j * F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ *
+        (g.val b c f).inv k k * (g.val a f d).inv l l := by
+  simp only [change_apply, Fintype.sum_subsingleton _ k, Fintype.sum_subsingleton _ l,
+    Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ j]
+
 /-- Normalized changes of fusion basis preserve the middle-unit triangle. -/
 theorem change_triangle (P : PreFSymbols R N) (a c d : ι)
     (j l : Fin (N.N a c d)) :
