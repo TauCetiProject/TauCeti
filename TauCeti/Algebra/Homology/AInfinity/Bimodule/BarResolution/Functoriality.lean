@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.BarResolution.Normalized
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.OfLeft
+import TauCeti.Data.Fin.SplitSum
 
 /-!
 # Functoriality of the bar resolutions of `A∞` bimodules

@@ -236,26 +236,6 @@ theorem ungradedFamily_sub_zero
     ungradedFamily_apply_congr F rfl rfl (fun _ => congrArg b (Fin.ext (Nat.zero_add _)))
       (fun _ => rfl) rfl
 
-/-- Of the ways of splitting `i` left inputs, only the one taking all of them first leaves none: a
-sum of terms which vanish unless no left input is left is the term of this split. -/
-theorem sum_ite_sub_val_eq_zero {C Y : Type*} [AddCommMonoid Y] (g : (p : ℕ) → (Fin p → C) → Y)
-    (i : ℕ) (b : Fin i → C) :
-    ∑ p : Fin (i + 1), (if i - (p : ℕ) = 0 then g p (fun l => b ⟨l, by omega⟩) else 0) = g i b := by
-  rw [Fintype.sum_eq_single (Fin.last i) fun p hp =>
-      ite_eq_right (by have := Fin.val_lt_last hp; omega), ite_eq_left (by simp)]
-  -- The value of `Fin.last i` is `i` by definition, and `fun l => b ⟨l, _⟩` is `b` by eta.
-  rfl
-
-/-- Of the ways of splitting `i` left inputs, only the one taking none of them first leaves all: a
-sum of terms which vanish unless no left input is taken first is the term of this split. -/
-theorem sum_ite_val_eq_zero {C Y : Type*} [AddCommMonoid Y] (g : (p : ℕ) → (Fin p → C) → Y)
-    (i : ℕ) (b : Fin i → C) :
-    ∑ p : Fin (i + 1), (if (p : ℕ) = 0 then g (i - p) (fun l => b ⟨p + l, by omega⟩) else 0) =
-      g i b := by
-  rw [Fintype.sum_eq_single 0 fun p hp => ite_eq_right (Fin.val_ne_zero_iff.mpr hp),
-    ite_eq_left (Fin.val_zero _)]
-  exact congrArg (g i) (funext fun l => congrArg b (Fin.ext (Nat.zero_add _)))
-
 /-- **The composite terms of operations with a differential in arity zero.** Let `L` be a family of
 operations with left inputs on `N` which, on the elements `Φ y`, are those of a family `F` on `Y`
 plus, with no left input, a differential `δ` with `Φ (δ (δ y)) = 0`:

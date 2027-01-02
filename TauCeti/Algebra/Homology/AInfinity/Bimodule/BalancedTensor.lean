@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.OfLeft
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Opposite
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SplitSum
 
 /-!
 # The balanced tensor product of an `A∞` bimodule with a differential left module
