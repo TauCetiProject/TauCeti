@@ -25,8 +25,8 @@ Let `G = Spec H` be an affine group over an integral domain `R` with fraction fi
 a subgroup of `G(K)` which becomes diagonalizable over a discrete valuation ring `S`, faithfully
 flat over `R`, with fraction field `L`: there is a homomorphism `π : D(X) → G_S`, for a commutative
 group `X`, such that `Z` is contained in the image of `D(X)(L)`. The example to have in mind is the
-group of `K`-points of a torus in `G`, for `K` a nonarchimedean local field with valuation ring `R`,
-if the torus has good reduction. It need not be split over `K`.
+group `T(K)` for a torus `T` over `R` that is a closed subgroup of `G`, where `R` is the valuation
+ring of a nonarchimedean local field `K`. The torus need not be split over `K`.
 
 Let `N` and `N'` be subgroups of `G(K)`. This file studies the monoid `Z⁺` of positive elements of
 `Z` for the group `G(R)` and for `N` and `N'` (`Subgroup.positiveSubmonoid`): the elements `z` with
@@ -70,7 +70,6 @@ So the second statement follows from Gordan's lemma.
 public section
 
 open TensorProduct WithConv TauCeti TauCeti.HopfAlgebra
-open scoped nonZeroDivisors
 
 namespace BialgHom
 
@@ -122,7 +121,10 @@ private theorem exists_generators_apply_conj (π : S ⊗[R] H →ₐc[S] MonoidA
   rw [map_mul, map_mul, map_inv, ← ht, hw f hf, DiagonalizableGroup.pointsMulEquiv_apply,
     DiagonalizableGroup.charOfPoint_apply_coe]
 
-variable [IsFractionRing R K] [Module.FaithfullyFlat R S] [IsIntegrallyClosedIn S L]
+variable (M : Submonoid R) [IsLocalization M K] [Module.FaithfullyFlat R S]
+  [IsIntegrallyClosedIn S L]
+
+include M
 
 /-- A point of `G(K)` is in `G(R)` if and only if generators of `S ⊗ H` have values in `S`. -/
 private theorem mem_range_iff_extendPoints {s : Set (S ⊗[R] H)}
@@ -130,7 +132,7 @@ private theorem mem_range_iff_extendPoints {s : Set (S ⊗[R] H)}
     g ∈ (ι).range ↔
       ∀ f ∈ s, (extendPoints R K S L H g).ofConv f ∈ (algebraMap S L).range :=
   have : FaithfulSMul S L := IsIntegralClosure.faithfulSMul S S L
-  mem_range_mapValue_iff_baseChangePointsMulEquiv R⁰ hs
+  mem_range_mapValue_iff_baseChangePointsMulEquiv M hs
 
 variable [IsDomain L] [IsNoetherianRing S]
 
@@ -143,7 +145,7 @@ private theorem character_mem_range {s : Set (S ⊗[R] H)} (hs : Algebra.adjoin 
     (hu : (extendPoints R K S L H u).ofConv f ≠ 0)
     (h : ∀ n : ℕ, z ^ n * u * (z ^ n)⁻¹ ∈ (ι).range) : (c : L) ∈ (algebraMap S L).range := by
   refine IsIntegrallyClosedIn.mem_range_of_forall_pow_mul_mem hu fun n ↦ ?_
-  have hn := (mem_range_iff_extendPoints (S := S) (L := L) hs).1 (h n) f hf
+  have hn := (mem_range_iff_extendPoints (S := S) (L := L) M hs).1 (h n) f hf
   convert hn using 1
   clear hn
   induction n with
@@ -154,7 +156,7 @@ private theorem character_mem_range {s : Set (S ⊗[R] H)} (hs : Algebra.adjoin 
     group
 
 variable (π) in
-/-- **Bounded orbits in congruence subgroups.** Let `K` be the total ring of fractions of `R`, and
+/-- **Bounded orbits in congruence subgroups.** Let `K` be a localization of `R`, and
 `S` a noetherian and faithfully flat `R`-algebra that is integrally closed in a domain `L`, which is
 also a `K`-algebra. Let `π : D(X) → G_S` be a homomorphism. Let `z ∈ G(K)` be in the image of
 `D(X)(L)` in `G(L)`, and let `u` be in the congruence subgroup of level `J` of `G(R)`. If
@@ -171,7 +173,7 @@ theorem conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range
   rw [← extendPoints_apply] at hz
   obtain ⟨t, ht⟩ := hz
   have : FaithfulSMul S L := IsIntegralClosure.faithfulSMul S S L
-  simp only [mem_map_mapValue_congruenceSubgroup_iff_baseChangePointsMulEquiv (S := S) (L := L) R⁰
+  simp only [mem_map_mapValue_congruenceSubgroup_iff_baseChangePointsMulEquiv (S := S) (L := L) M
     hs, ← extendPoints_apply] at hu ⊢
   intro f hf
   have hc := hw f hf z t ht
@@ -181,7 +183,7 @@ theorem conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range
   rw [hc]
   by_cases h0 : (extendPoints R K S L H u).ofConv f = 0
   · exact ⟨a, ha, by rw [hau, h0, mul_zero]⟩
-  obtain ⟨c, hc'⟩ := character_mem_range hs hf hc h0 h
+  obtain ⟨c, hc'⟩ := character_mem_range M hs hf hc h0 h
   exact ⟨c * a, Ideal.mul_mem_left _ _ ha, by rw [map_mul, hc', hau, mul_sub, ← h1]⟩
 
 variable {Z : Subgroup (WithConv (H →ₐ[R] K))}
@@ -198,38 +200,38 @@ private theorem mem_range_of_forall_support {s : Set (S ⊗[R] H)} (hs : Algebra
     (h : ∀ f ∈ s, ∀ x ∈ (π f).coeff.support,
       (DiagonalizableGroup.pointsMulEquiv t x : L) ∈ (algebraMap S L).range) :
     z ∈ (ι).range := by
-  refine (mem_range_iff_extendPoints (S := S) (L := L) hs).2 fun f hf ↦ ?_
+  refine (mem_range_iff_extendPoints (S := S) (L := L) M hs).2 fun f hf ↦ ?_
   rw [← ht, mapDomain_apply_apply, ← DiagonalizableGroup.point_charOfPoint t.ofConv,
     DiagonalizableGroup.point_apply, Finsupp.sum]
   exact sum_mem fun x hx ↦ mul_mem ⟨_, rfl⟩ (h f hf x hx)
 
-/-- Let conjugation by `z` map `M` into itself. Then it maps `G(R) ∩ M` into itself if and only if
-`c f ∈ S` for the generators `f` that do not vanish on `G(R) ∩ M`, where `c f` is the eigenvalue of
+/-- Let conjugation by `z` map `P` into itself. Then it maps `G(R) ∩ P` into itself if and only if
+`c f ∈ S` for the generators `f` that do not vanish on `G(R) ∩ P`, where `c f` is the eigenvalue of
 the conjugation on `f`. -/
 private theorem forall_conj_mem_range_inf_iff {s : Set (S ⊗[R] H)} (hs : Algebra.adjoin S s = ⊤)
     {z : WithConv (H →ₐ[R] K)} {c : S ⊗[R] H → Lˣ}
     (hc : ∀ f ∈ s, ∀ g, (extendPoints R K S L H (z * g * z⁻¹)).ofConv f =
       c f * (extendPoints R K S L H g).ofConv f)
-    {M : Subgroup (WithConv (H →ₐ[R] K))} (hM : ∀ u ∈ M, z * u * z⁻¹ ∈ M) :
-    (∀ u ∈ (ι).range ⊓ M, z * u * z⁻¹ ∈ (ι).range ⊓ M) ↔
-      ∀ f ∈ s, (∃ u ∈ (ι).range ⊓ M, (extendPoints R K S L H u).ofConv f ≠ 0) →
+    {P : Subgroup (WithConv (H →ₐ[R] K))} (hP : ∀ u ∈ P, z * u * z⁻¹ ∈ P) :
+    (∀ u ∈ (ι).range ⊓ P, z * u * z⁻¹ ∈ (ι).range ⊓ P) ↔
+      ∀ f ∈ s, (∃ u ∈ (ι).range ⊓ P, (extendPoints R K S L H u).ofConv f ≠ 0) →
         (c f : L) ∈ (algebraMap S L).range := by
   constructor
   · rintro h f hf ⟨u, hu, hu0⟩
-    exact character_mem_range hs hf (hc f hf) hu0 fun n ↦
+    exact character_mem_range M hs hf (hc f hf) hu0 fun n ↦
       (Subgroup.mem_inf.1 (Set.pow_mul_mul_inv_mem_of_forall h n u hu)).1
-  · refine fun h u hu ↦ ⟨(mem_range_iff_extendPoints (S := S) (L := L) hs).2 fun f hf ↦ ?_,
-      hM u hu.2⟩
+  · refine fun h u hu ↦ ⟨(mem_range_iff_extendPoints (S := S) (L := L) M hs).2 fun f hf ↦ ?_,
+      hP u hu.2⟩
     rw [hc f hf]
     by_cases h0 : (extendPoints R K S L H u).ofConv f = 0
     · simp [h0]
-    · exact mul_mem (h f hf ⟨u, hu, h0⟩) ((mem_range_iff_extendPoints hs).1 hu.1 f hf)
+    · exact mul_mem (h f hf ⟨u, hu, h0⟩) ((mem_range_iff_extendPoints M hs).1 hu.1 f hf)
 
 include hZ
 
 variable (π) in
-/-- **Positive elements for `G(R)` are positive for its congruence subgroups.** Let `K` be the total
-ring of fractions of `R`, and `S` a noetherian and faithfully flat `R`-algebra that is integrally
+/-- **Positive elements for `G(R)` are positive for its congruence subgroups.** Let `K` be a
+localization of `R`, and `S` a noetherian and faithfully flat `R`-algebra that is integrally
 closed in a domain `L`, which is also a `K`-algebra. Let `π : D(X) → G_S` be a homomorphism, and
 let `Z` be a subgroup of `G(K)` contained in the image of `D(X)(L)` in `G(L)`. Then the elements of
 `Z` that are positive for `G(R)`, `N` and `N'` are positive for every congruence subgroup of `G(R)`,
@@ -242,11 +244,11 @@ theorem positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup
   have hp (n : ℕ) := Subgroup.mem_positiveSubmonoid_iff.1 (pow_mem ha n)
   have hle := Subgroup.map_le_range ι (congruenceSubgroup R H J)
   refine Subgroup.mem_positiveSubmonoid_iff.2 ⟨fun u hu ↦ ⟨?_, ?_⟩, fun u hu ↦ ⟨?_, ?_⟩⟩
-  · exact π.conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range (hZ a a.property) hu.1
+  · exact π.conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range M (hZ a a.property) hu.1
       fun n ↦ by simpa using ((hp n).1 u ⟨hle hu.1, hu.2⟩).1
   · simpa using ((hp 1).1 u ⟨hle hu.1, hu.2⟩).2
   · simpa using π.conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range
-      (hZ _ (inv_mem a.property)) hu.1 fun n ↦ by simpa using ((hp n).2 u ⟨hle hu.1, hu.2⟩).1
+      M (hZ _ (inv_mem a.property)) hu.1 fun n ↦ by simpa using ((hp n).2 u ⟨hle hu.1, hu.2⟩).1
   · simpa using ((hp 1).2 u ⟨hle hu.1, hu.2⟩).2
 
 omit hZ in
@@ -260,15 +262,15 @@ private theorem exists_finite_forall_mem_positiveSubmonoid_iff [Algebra.FiniteTy
     ∃ P : Set X, P.Finite ∧ ∀ z : W, p z ∈ (ι).range.positiveSubmonoid N N' Z.subtype ↔
       ∀ x ∈ P, (DiagonalizableGroup.pointsMulEquiv (τ z) x : L) ∈ (algebraMap S L).range := by
   obtain ⟨s, hsf, hs, w, hw⟩ := exists_generators_apply_conj K L π
-  -- The functions in `s` that do not vanish on the integral points of `M`.
-  let E (M : Subgroup (WithConv (H →ₐ[R] K))) : Set (S ⊗[R] H) :=
-    {f ∈ s | ∃ u ∈ (ι).range ⊓ M, (extendPoints R K S L H u).ofConv f ≠ 0}
-  have hE (M) : (w '' E M).Finite := ((hsf ‹_›).subset (Set.sep_subset _ _)).image w
+  -- The functions in `s` that do not vanish on the integral points of `U`.
+  let E (U : Subgroup (WithConv (H →ₐ[R] K))) : Set (S ⊗[R] H) :=
+    {f ∈ s | ∃ u ∈ (ι).range ⊓ U, (extendPoints R K S L H u).ofConv f ≠ 0}
+  have hE (U) : (w '' E U).Finite := ((hsf ‹_›).subset (Set.sep_subset _ _)).image w
   refine ⟨w '' E N ∪ (·⁻¹) '' (w '' E N'), (hE N).union ((hE N').image _), fun z ↦ ?_⟩
-  have h₁ := forall_conj_mem_range_inf_iff (S := S) (L := L) hs
+  have h₁ := forall_conj_mem_range_inf_iff (S := S) (L := L) M hs
     (fun f hf ↦ hw f hf (p z) (τ z) (hτ z))
     (Subgroup.le_normalizer_iff.1 hN _ (p z).property)
-  have h₂ := forall_conj_mem_range_inf_iff (S := S) (L := L) hs
+  have h₂ := forall_conj_mem_range_inf_iff (S := S) (L := L) M hs
     (fun f hf ↦ hw f hf (p z⁻¹) (τ z⁻¹) (hτ z⁻¹))
     (Subgroup.le_normalizer_iff.1 hN' _ (p z⁻¹).property)
   have hχ (x : X) : DiagonalizableGroup.pointsMulEquiv (τ z⁻¹) x =
@@ -282,12 +284,14 @@ end Valued
 
 section DVR
 
-variable [IsFractionRing R K] [Module.FaithfullyFlat R S] [IsFractionRing S L]
+variable (M : Submonoid R) [IsLocalization M K] [Module.FaithfullyFlat R S] [IsFractionRing S L]
   [Algebra.FiniteType R H] [IsDomain S] [IsDiscreteValuationRing S]
 
+include M
+
 variable (π) in
-/-- **The monoid of positive elements is finitely generated modulo `Z ∩ G(R)`.** Let `K` be the
-total ring of fractions of `R`, let `S` be a discrete valuation ring that is faithfully flat over
+/-- **The monoid of positive elements is finitely generated modulo `Z ∩ G(R)`.** Let `K` be a
+localization of `R`, let `S` be a discrete valuation ring that is faithfully flat over
 `R`, and let its fraction field `L` be a `K`-algebra. Let `G` be of finite type, and let
 `π : D(X) → G_S` be a homomorphism. Let the subgroup `Z` of `G(K)` be contained in the image of
 `D(X)(L)` in `G(L)` and normalize `N` and `N'`. There is a finitely generated monoid `T` of positive
@@ -320,7 +324,7 @@ theorem exists_fg_le_positiveSubmonoid_range {Z : Subgroup (WithConv (H →ₐ[R
   -- The characters `P` describe positivity, and the characters `B` describe integral points.
   let B : Set X := ⋃ f ∈ s, (π f).coeff.support
   have : Finite B := ((hsf ‹_›).biUnion fun f _ ↦ (π f).coeff.support.finite_toSet).to_subtype
-  obtain ⟨P, hP, key⟩ := exists_finite_forall_mem_positiveSubmonoid_iff hτ hN hN'
+  obtain ⟨P, hP, key⟩ := exists_finite_forall_mem_positiveSubmonoid_iff M hτ hN hN'
   have := hP.to_subtype
   simp only [hχ] at key
   obtain ⟨T, hT, hTP, hPT⟩ := TauCeti.IsDiscreteValuationRing.exists_fg_forall_mem_range_algebraMap
@@ -332,7 +336,7 @@ theorem exists_fg_le_positiveSubmonoid_range {Z : Subgroup (WithConv (H →ₐ[R
   obtain ⟨t, ht, hty⟩ := hPT y fun x ↦ (key y).1 hz x x.property
   refine ⟨p t, ⟨t, ht, rfl⟩, ?_⟩
   rw [← map_inv, ← map_mul, Subgroup.mem_comap]
-  refine mem_range_of_forall_support (S := S) (π := π) hs (hτ (t⁻¹ * y)) fun f hf x hx ↦ ?_
+  refine mem_range_of_forall_support (S := S) (π := π) M hs (hτ (t⁻¹ * y)) fun f hf x hx ↦ ?_
   obtain ⟨r, hr⟩ := hty ⟨x, Set.mem_biUnion hf hx⟩
   rw [hχ, ← hr]
   exact ⟨r, rfl⟩

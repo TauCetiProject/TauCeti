@@ -18,9 +18,9 @@ import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.LinearAlgebra.Basis.Order
 
 /-!
-# Finiteness of preimages and saturations of additive submonoids
+# Gordan's lemma: finiteness of preimages and saturations of submonoids
 
-This file establishes two forms of Gordan's lemma for finitely generated additive submonoids:
+This file establishes three forms of Gordan's lemma:
 
 * **Preimages under homomorphisms**: the preimage of a finitely generated additive submonoid under a
   homomorphism from a finitely generated commutative monoid is finitely generated, provided the
@@ -30,6 +30,11 @@ This file establishes two forms of Gordan's lemma for finitely generated additiv
   uses Mathlib's `AddSubmonoid.fg_iff_exists_fin_addMonoidHom` to parametrize both monoids by finite
   products of naturals, and `AddSubmonoid.fg_eqLocusM` to impose equality of their images (the
   slack-variable form of Gordan's lemma).
+* **Inequalities on a group that need not be commutative**: let `v : Z → A` be a homomorphism from
+  an arbitrary group to a finitely generated abelian group. The submonoid of `Z` cut out by finitely
+  many integral linear inequalities on `v z` has the same image in `A` as some finitely generated
+  submonoid of it (`MonoidHom.exists_fg_forall_nonneg`). It need not be finitely generated itself,
+  since it contains the kernel of `v`. The proof applies the first form to the range of `v`.
 * **Bounded shifts and saturations**: for any finitely generated submonoid `T ≤ S.powSaturation`,
   finitely many elements of `T` represent every element of `T` up to a factor in `S`
   (`Submonoid.FG.exists_finset_subset_forall_exists_mul`). For a finitely generated submonoid `S` of

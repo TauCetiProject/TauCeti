@@ -59,7 +59,7 @@ closed subgroup `Z(λ)` of `G`. The third follows by the Cartan decomposition
 public section
 
 open IsLocalRing TensorProduct WithConv TauCeti.HopfAlgebra
-open scoped Pointwise
+open scoped Pointwise nonZeroDivisors
 
 universe u
 
@@ -119,7 +119,7 @@ theorem positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup
       ((congruenceSubgroup R H J).map ι).positiveSubmonoid N N' (levi K l).subtype := by
   obtain ⟨E, X, _, π, hπ⟩ := exists_extension K hT
   have : Module.FaithfullyFlat R E.localRing := .of_flat_of_isLocalHom
-  exact π.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup hπ J
+  exact π.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup R⁰ hπ J
 
 /-- Let the centralizer `Z(λ)` of `λ` be a torus over `R`. There is a finitely generated
 monoid `T` of positive elements of `Z(λ)(K)` for `G(R)`, such that every positive element is a
@@ -134,7 +134,7 @@ theorem exists_fg_le_positiveSubmonoid_range
         (levi K l).subtype, ∃ t ∈ T, t⁻¹ * z ∈ (ι).range.comap (levi K l).subtype := by
   obtain ⟨E, X, _, π, hπ⟩ := exists_extension K hT
   have : Module.FaithfullyFlat R E.localRing := .of_flat_of_isLocalHom
-  refine π.exists_fg_le_positiveSubmonoid_range hπ ?_ ?_
+  refine π.exists_fg_le_positiveSubmonoid_range R⁰ hπ ?_ ?_
   · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent (A := K) l
   · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent_oppositeCocharacter (A := K) l
 

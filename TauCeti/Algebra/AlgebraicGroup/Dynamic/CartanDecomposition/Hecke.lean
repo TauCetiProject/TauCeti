@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.HeckeRing.DoubleCosetSpan.Mul
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Positive
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Torus
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Torus
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Commutative
 import TauCeti.NumberTheory.HeckeRing.CartanDecomposition
 import TauCeti.NumberTheory.LocalField.Henselian
 

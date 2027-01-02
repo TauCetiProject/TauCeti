@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.Fiberwise
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 
 /-!
