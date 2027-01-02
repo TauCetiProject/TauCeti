@@ -109,13 +109,6 @@ private theorem map_evalRingHom_map_C (t : k) (g : MvPolynomial σ k) :
   ext
   simp
 
-/-- Mapping the coefficients does not raise the total degree. -/
-private theorem map_mem_restrictTotalDegree {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
-    {n : ℕ} {F : MvPolynomial σ R} (hF : F ∈ restrictTotalDegree σ R n) :
-    map φ F ∈ restrictTotalDegree σ S n := by
-  rw [mem_restrictTotalDegree] at hF ⊢
-  exact (totalDegree_map_le _ _).trans hF
-
 /-- Specializing the parameter to `0` keeps singularity at a constant point. -/
 private theorem map_mem_ker_eval_sq_of_C_comp {x : σ → k} {F : MvPolynomial σ (Polynomial k)}
     (h : F ∈ RingHom.ker (eval (Polynomial.C ∘ x)) ^ 2) :
@@ -299,7 +292,7 @@ private theorem map_evalRingHom_zero_eq_zero_of_movingKernel {F : MvPolynomial �
   obtain ⟨hF, hFP, hFQ, hFG, hFS⟩ := hK
   have : Finite τ := Finite.of_injective f hf
   -- The specialization `F₀` of `F` at `t = 0` is `X a * g`, by the trace hypothesis.
-  have hF₀ := map_mem_restrictTotalDegree (Polynomial.evalRingHom 0) hF
+  have hF₀ := map_mem_restrictSupport (Polynomial.evalRingHom 0) hF
   have hF₀P (i) := map_mem_ker_eval_sq_of_C_comp (hFP i)
   have hF₀Q (j) := map_mem_ker_eval_sq_of_C_comp (hFQ j)
   have hF₀G (l) : map (Polynomial.evalRingHom 0) F ∈ RingHom.ker (eval (G l)) ^ 2 := by
@@ -317,8 +310,8 @@ private theorem map_evalRingHom_zero_eq_zero_of_movingKernel {F : MvPolynomial �
   have hfirst (l) := eval_add_eval_eq_zero_of_mem_ker_eval_sq (hG l) (hFX ▸ hFG l)
   -- The specialization `F'₀` of `F'` at `t = 0` is a multiple `X a * q`, by the trace hypothesis.
   have hF'₀ : map (Polynomial.evalRingHom 0) F' ∈ restrictTotalDegree σ k (d + 1) :=
-    map_mem_restrictTotalDegree _ (mem_restrictTotalDegree_of_C_X_mul (eq_sub_of_add_eq' hF'.symm)
-      (sub_mem hF (map_mem_restrictTotalDegree _ (map_mem_restrictTotalDegree _ hF))))
+    map_mem_restrictSupport _ (mem_restrictTotalDegree_of_C_X_mul (eq_sub_of_add_eq' hF'.symm)
+      (sub_mem hF (map_mem_restrictSupport _ (map_mem_restrictSupport _ hF))))
   have hF'₀P (i) : map (Polynomial.evalRingHom 0) F' ∈ RingHom.ker (eval (P i)) ^ 2 :=
     map_mem_ker_eval_sq_of_C_comp (mem_ker_eval_sq_of_eq_map_C_add hF' (hFP i))
   have hF'₀G (l) : eval (G l) (map (Polynomial.evalRingHom 0) F') = 0 := by
