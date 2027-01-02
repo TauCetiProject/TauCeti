@@ -69,8 +69,10 @@ theorem reconstructionPointsFunctorIso_hom_app_apply (R : CommAlgCat.{u} K)
     (g : ULift.{v} (WithConv (ω.ReconstructionCoalgebra →ₐ[K] R))) :
     ω.reconstructionPointsFunctorIso.hom.app R g =
       pointsEquivTensorAutOfIso ω.reconstructionEquivalence.functor
-        ω.reconstructionFiberIso R g.down :=
-  pointsFunctorIsoTensorAutFunctorOfIso_hom_app_apply ω.reconstructionEquivalence.functor
+        ω.reconstructionFiberIso R g.down := by
+  rw [reconstructionPointsFunctorIso]
+  -- `g` lies in the value at `R` of the lifted functor of points by definition.
+  exact pointsFunctorIsoTensorAutFunctorOfIso_hom_app_apply ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso R g
 
 /-- The inverse components of `reconstructionPointsFunctorIso` recover a point of the
@@ -79,8 +81,10 @@ theorem reconstructionPointsFunctorIso_inv_app_apply (R : CommAlgCat.{u} K)
     (η : Aut (LaxMonoidalFunctor.of (ω.scalarExtension R))) :
     ω.reconstructionPointsFunctorIso.inv.app R η =
       ULift.up ((pointsEquivTensorAutOfIso ω.reconstructionEquivalence.functor
-        ω.reconstructionFiberIso R).symm η) :=
-  pointsFunctorIsoTensorAutFunctorOfIso_inv_app_apply ω.reconstructionEquivalence.functor
+        ω.reconstructionFiberIso R).symm η) := by
+  rw [reconstructionPointsFunctorIso]
+  -- `η` lies in the value at `R` of `ω.tensorAutFunctor` by definition.
+  exact pointsFunctorIsoTensorAutFunctorOfIso_inv_app_apply ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso R η
 
 variable {H : Type u} [CommRing H] [HopfAlgebra K H]
@@ -114,6 +118,7 @@ theorem eq_reconstructionBialgEquiv_iff (φ : ω.ReconstructionCoalgebra →ₐc
         ω.reconstructionPointsFunctorIso.hom.app R (ULift.up (φ.mapDomain g)) =
           pointsEquivTensorAutOfIso F ι R g := by
   rw [reconstructionBialgEquiv_def]
+  -- The point `ULift.up (φ.mapDomain g)` lies in the lifted functor of points by definition.
   exact (eq_bialgEquivOfIso_iff ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso F ι φ).trans <| forall₂_congr fun R g ↦
       Eq.congr_left (ω.reconstructionPointsFunctorIso_hom_app_apply R
@@ -126,6 +131,8 @@ noncomputable def reconstructionCorestrictIso :
     ω.toReconstructionComodule ⋙
         FGComoduleCat.corestrict (reconstructionBialgEquiv ω F ι).toBialgHom.toCoalgHom ≅
       F :=
+  -- `ω.reconstructionEquivalence.functor` is `ω.toReconstructionComodule` by definition
+  -- (`reconstructionEquivalence_functor`).
   corestrictIsoOfIso ω.reconstructionEquivalence.functor ω.reconstructionFiberIso F ι
 
 /-- The components of the comparison with the reconstruction equivalence are the
@@ -133,8 +140,11 @@ given fibre comparisons. -/
 @[simp]
 theorem reconstructionCorestrictIso_hom_app_toLinearMap (X : C) :
     ((ω.reconstructionCorestrictIso F ι).hom.app X).hom.toLinearMap =
-      (ι.inv.app X).hom ∘ₗ (ω.reconstructionFiberIso.hom.app X).hom :=
-  corestrictIsoOfIso_hom_app_toLinearMap ω.reconstructionEquivalence.functor
+      (ι.inv.app X).hom ∘ₗ (ω.reconstructionFiberIso.hom.app X).hom := by
+  rw [reconstructionCorestrictIso]
+  -- `ω.reconstructionEquivalence.functor` is `ω.toReconstructionComodule` by definition
+  -- (`reconstructionEquivalence_functor`).
+  exact corestrictIsoOfIso_hom_app_toLinearMap ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso F ι X
 
 /-- The components of the inverse of the comparison with the reconstruction equivalence are the
@@ -142,8 +152,11 @@ given fibre comparisons in the other direction. -/
 @[simp]
 theorem reconstructionCorestrictIso_inv_app_toLinearMap (X : C) :
     ((ω.reconstructionCorestrictIso F ι).inv.app X).hom.toLinearMap =
-      (ω.reconstructionFiberIso.inv.app X).hom ∘ₗ (ι.hom.app X).hom :=
-  corestrictIsoOfIso_inv_app_toLinearMap ω.reconstructionEquivalence.functor
+      (ω.reconstructionFiberIso.inv.app X).hom ∘ₗ (ι.hom.app X).hom := by
+  rw [reconstructionCorestrictIso]
+  -- `ω.reconstructionEquivalence.functor` is `ω.toReconstructionComodule` by definition
+  -- (`reconstructionEquivalence_functor`).
+  exact corestrictIsoOfIso_inv_app_toLinearMap ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso F ι X
 
 /-- The isomorphism `reconstructionBialgEquiv ω F ι` sends the matrix coefficient of `φ` and `x` in
@@ -164,14 +177,19 @@ theorem reconstructionBialgEquiv_matrixCoefficient (X : C)
       (ι.inv.app X).hom x :=
     congrArg (ι.inv.app X).hom (ω.reconstructionFiberIso_hom_app_hom_apply X x)
   rw [reconstructionBialgEquiv_def]
+  -- `ω.reconstructionEquivalence.functor` is `ω.toReconstructionComodule` by definition
+  -- (`reconstructionEquivalence_functor`).
   exact (bialgEquivOfIso_matrixCoefficient ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso F ι X φ x).trans
       (congrArg₂ (fun ψ y ↦ Comodule.matrixCoefficient (R := K) (C := H)
         (M := F.obj X) ψ y) hφ hx)
 
 /-- The comparison of reconstruction with a marked functor to comodules is monoidal. -/
-instance : NatTrans.IsMonoidal (ω.reconstructionCorestrictIso F ι).hom :=
-  corestrictIsoOfIso_isMonoidal ω.reconstructionEquivalence.functor
+instance : NatTrans.IsMonoidal (ω.reconstructionCorestrictIso F ι).hom := by
+  rw [reconstructionCorestrictIso]
+  -- `ω.reconstructionEquivalence.functor` is `ω.toReconstructionComodule` by definition
+  -- (`reconstructionEquivalence_functor`).
+  exact corestrictIsoOfIso_isMonoidal ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso F ι
 
 end Reconstruction

@@ -128,6 +128,7 @@ def whiskerRightAut (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E) [G.LaxMonoidal] 
     ext X
     simp only [map_mul, Aut.mul_asIso, Functor.isoWhiskerRight_trans, Iso.trans_hom, comp_hom,
       NatTrans.comp_app]
+    -- Normalize the bundling constructors across the `of` wrapper.
     dsimp only [isoMk, homMk, of]
     simp only [Iso.trans_hom, NatTrans.comp_app]
 
@@ -138,6 +139,7 @@ theorem whiskerRightAut_apply_asIso_hom_hom_app (F : C ⥤ D) [F.LaxMonoidal] (G
     (whiskerRightAut F G u).asIso.hom.hom.app X = G.map (u.asIso.hom.hom.app X) := by
   rw [← forgetAut_apply_asIso_hom F u]
   simp only [whiskerRightAut, MonoidHom.coe_mk, OneHom.coe_mk]
+  -- Normalize the bundling constructors across the `of` wrapper.
   dsimp only [isoMk, homMk, of]
   simp only [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app]
 

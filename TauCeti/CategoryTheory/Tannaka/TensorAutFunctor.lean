@@ -116,6 +116,8 @@ theorem tensorAutMapValue_id (η : Aut (LaxMonoidalFunctor.of (ω.scalarExtensio
     ω.tensorAutMapValue (AlgHom.id K R) η = η := by
   ext X : 5
   rw [tensorAutMapValue_apply_asIso_hom_hom_app]
+  -- The lemma matches the goal by unfolding `scalarExtension` to extension of scalars after the
+  -- fibre functor.
   exact ModuleCat.extendScalarsComp'_conj_id _ _
 
 /-- Base change along a composite is the composite of base changes. -/
@@ -125,6 +127,8 @@ theorem tensorAutMapValue_comp (f : R →ₐ[K] S) (g : S →ₐ[K] T)
     ω.tensorAutMapValue (g.comp f) η = ω.tensorAutMapValue g (ω.tensorAutMapValue f η) := by
   ext X : 5
   simp only [tensorAutMapValue_apply_asIso_hom_hom_app]
+  -- The lemma matches the goal by unfolding `scalarExtension` to extension of scalars after the
+  -- fibre functor.
   exact ModuleCat.extendScalarsComp'_conj_comp f g _ _
 
 /-- The tensor-automorphism group functor of `ω`: a commutative `K`-algebra `R` is sent to the
@@ -274,15 +278,20 @@ variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : F ⋙ ω' �
 are in the same universe, so that the two functors take values in the same category of groups. -/
 noncomputable def tensorAutFunctorIsoOfIso : ω'.tensorAutFunctor ≅ ω.tensorAutFunctor :=
   NatIso.ofComponents (fun R ↦ (tensorAutEquivOfIso F ι R).toGrpIso) fun φ ↦ by
+    have h : GrpCat.ofHom (ω'.tensorAutMapValue φ.hom) ≫ (tensorAutEquivOfIso F ι _).toGrpIso.hom =
+        (tensorAutEquivOfIso F ι _).toGrpIso.hom ≫ GrpCat.ofHom (ω.tensorAutMapValue φ.hom) := by
+      refine GrpCat.hom_ext (MonoidHom.ext fun η ↦ ?_)
+      simp only [MulEquiv.toGrpIso_hom, GrpCat.hom_comp, GrpCat.hom_ofHom, MonoidHom.comp_apply,
+        MulEquiv.coe_toMonoidHom, tensorAutEquivOfIso_tensorAutMapValue]
     rw [tensorAutFunctor_map, tensorAutFunctor_map]
-    refine GrpCat.hom_ext (MonoidHom.ext fun η ↦ ?_)
-    exact tensorAutEquivOfIso_tensorAutMapValue F ι φ.hom η
+    -- The values of the two functors are the groups in `h` by definition (`tensorAutFunctor_obj`).
+    exact h
 
 /-- The components of `tensorAutFunctorIsoOfIso` are the transports `tensorAutEquivOfIso`. -/
 @[simp]
 theorem tensorAutFunctorIsoOfIso_hom_app (R : CommAlgCat.{u} K) :
-    (tensorAutFunctorIsoOfIso F ι).hom.app R = (tensorAutEquivOfIso F ι R).toGrpIso.hom :=
-  NatIso.ofComponents_hom_app _ _ _
+    (tensorAutFunctorIsoOfIso F ι).hom.app R = (tensorAutEquivOfIso F ι R).toGrpIso.hom := by
+  simp only [tensorAutFunctorIsoOfIso, NatIso.ofComponents_hom_app]
 
 end TransportFunctor
 

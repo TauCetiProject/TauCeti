@@ -185,6 +185,8 @@ private theorem fgPointNatIsoHom_apply (g : WithConv (H →ₐ[R] A)) :
             (FGComoduleCat.incl (R := R) (C := H))).mapIso
               (pointNatIsoHom R H A g).asIso)) := by
   rw [fgPointNatIsoHom, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  -- `Functor.mapAut` is stated for the value of the whiskering functor at
+  -- `ComoduleCat.scalarExtensionFunctor`, which is the composite functor by definition.
   exact congrArg _ (Aut.ext (Functor.mapAut_apply_asIso _ _ _))
 
 /-- The component of the finite-comodule point automorphism is the transported point action. -/

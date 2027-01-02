@@ -94,14 +94,16 @@ theorem scalarExtensionComponent_fiberFunctorTensorAutEquiv
     congrArg (fun τ ↦ (τ.app M).hom) (LaxMonoidalFunctor.forgetAut_apply_asIso_hom _ η)
   have hFα : (F : Module.End A (A ⊗[R] M)) = e.toLinearMap ∘ₗ α.toLinearMap ∘ₗ e.symm := by
     rw [← LinearEquiv.coe_trans, ← LinearEquiv.coe_trans]
-    exact LinearMap.ext (congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv _))
+    -- An element of the general linear group is applied through its endomorphism, by definition.
+    -- This is used again for `hF'`.
+    exact DFunLike.coe_injective (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv _)
   have hF : (F : Module.End A (A ⊗[R] M)) =
       e.toLinearMap ∘ₗ (η.asIso.hom.hom.app M).hom ∘ₗ e.symm.toLinearMap :=
     hFα.trans (congrArg (fun g ↦ e.toLinearMap ∘ₗ g ∘ₗ e.symm.toLinearMap) hα)
   refine (scalarExtensionComponent_eq_of_hom_app R H A M F _ ?_).trans hF
   have hF' : F.toLinearEquiv.toModuleIsoₛ.hom.hom = (F : Module.End A (A ⊗[R] M)) := by
     rw [LinearEquiv.toModuleIsoₛ_hom, SemimoduleCat.hom_ofHom]
-    exact LinearMap.ext (congrFun (LinearMap.GeneralLinearGroup.coe_toLinearEquiv F))
+    exact DFunLike.coe_injective (LinearMap.GeneralLinearGroup.coe_toLinearEquiv F)
   have h : F.toLinearEquiv.toModuleIsoₛ.hom =
       (FGComoduleCat.scalarExtensionForgetObjIso R H A M).inv ≫
         ModuleCat.equivalenceSemimoduleCat.functor.map (η.asIso.hom.hom.app M) ≫
@@ -256,7 +258,13 @@ theorem pointsFunctorIsoFiberFunctorTensorAutFunctor_inv_app_apply (A : CommAlgC
   rw [← pointsFunctorIsoTensorAutFunctor_inv_app_apply,
     pointsFunctorIsoFiberFunctorTensorAutFunctor, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
     fiberFunctorTensorAutFunctorIso_hom_app]
-  -- Both sides now apply the same three group homomorphisms in turn.
+  have h : (MulEquiv.toGrpIso (X := GrpCat.of _) (Y := GrpCat.of _)
+      (fiberFunctorTensorAutEquiv k H A)).hom η = fiberFunctorTensorAutEquiv k H A η := by
+    rw [MulEquiv.toGrpIso_hom, GrpCat.ofHom_apply, MulEquiv.coe_toMonoidHom]
+  rw [← h]
+  -- Both sides apply the same three group homomorphisms in turn. `GrpCat.comp_apply` does not
+  -- rewrite the left side, since `η` lies in the value at `A` of the tensor-automorphism functor
+  -- only by definition (`Functor.tensorAutFunctor_obj`).
   rfl
 
 end Reconstruction
