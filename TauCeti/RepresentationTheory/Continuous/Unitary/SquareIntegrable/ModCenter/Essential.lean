@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
-import Mathlib.Topology.Algebra.Group.Units
 
 /-!
 # Essentially square-integrable representations
@@ -70,62 +69,36 @@ theorem isEssentiallySquareIntegrableMod_iff_exists_charTwist :
     π.IsEssentiallySquareIntegrableMod Z μ ↔
       ∃ χ : G →* 𝕜ˣ, Continuous χ ∧ (charTwist χ π).IsUnitary ∧
         (charTwist χ π).IsSquareIntegrableMod Z μ := by
-  constructor
-  · rintro ⟨δ, hδ, -, hu, hs⟩
-    exact ⟨_, (Units.continuous_map (RCLike.continuous_ofReal (K := 𝕜))).comp hδ, hu, hs⟩
-  · rintro ⟨χ, hχ, hu, hs⟩
-    let δ : G →* ℝˣ := (Units.map (normHom : 𝕜 →*₀ ℝ).toMonoidHom).comp χ
-    let δ' : G →* 𝕜ˣ := (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ
-    have hδ (g : G) : (δ g : ℝ) = ‖(χ g : 𝕜)‖ := by simp [δ]
-    have hδ' (g : G) : (δ' g : 𝕜) = ((‖(χ g : 𝕜)‖ : ℝ) : 𝕜) := by simp [δ', δ]
-    -- `|χ| ⊗ π` is the twist of `χ ⊗ π` by the unitary character `|χ| χ⁻¹`.
-    have hnorm (g : G) : ‖((δ' * χ⁻¹) g : 𝕜)‖ = 1 := by
-      simp [hδ']
-    have htwist : charTwist δ' π = charTwist (δ' * χ⁻¹) (charTwist χ π) := by
-      rw [← charTwist_charTwist, charTwist_inv_charTwist]
-    refine ⟨δ, (Units.continuous_map continuous_norm).comp hχ, fun g ↦ ?_, ?_, ?_⟩
-    · rw [hδ]
-      exact norm_pos_iff.2 (χ g).ne_zero
-    · exact htwist ▸ hu.charTwist hnorm
-    · exact htwist ▸ hs.charTwist hnorm
+  exact exists_pos_charTwist_iff (fun σ ↦ σ.IsSquareIntegrableMod Z μ)
+    fun h hσ ↦ hσ.charTwist h
 
 /-- **Invariance under twists**: twisting by any continuous character preserves and reflects
 essential square integrability modulo `Z`. -/
+@[simp]
 theorem isEssentiallySquareIntegrableMod_charTwist_iff {χ : G →* 𝕜ˣ} (hχ : Continuous χ) :
     (charTwist χ π).IsEssentiallySquareIntegrableMod Z μ ↔
       π.IsEssentiallySquareIntegrableMod Z μ := by
   simp only [isEssentiallySquareIntegrableMod_iff_exists_charTwist]
-  constructor
-  · rintro ⟨ψ, hψ, h⟩
-    exact ⟨ψ * χ, hψ.mul hχ, by rwa [← charTwist_charTwist]⟩
-  · rintro ⟨ψ, hψ, h⟩
-    exact ⟨ψ * χ⁻¹, hψ.mul hχ.inv, by rwa [← charTwist_charTwist, charTwist_inv_charTwist]⟩
+  exact π.exists_charTwist_charTwist_iff (fun σ ↦ σ.IsUnitary ∧ σ.IsSquareIntegrableMod Z μ) hχ
 
 /-- For a unitary representation, essential square integrability modulo `Z` is square integrability
 modulo `Z`. -/
 theorem IsUnitary.isEssentiallySquareIntegrableMod_iff (hu : π.IsUnitary) :
     π.IsEssentiallySquareIntegrableMod Z μ ↔ π.IsSquareIntegrableMod Z μ := by
-  rw [isEssentiallySquareIntegrableMod_iff_exists_charTwist]
-  refine ⟨?_, fun h ↦ ⟨1, continuous_const, by simpa using ⟨hu, h⟩⟩⟩
-  rintro ⟨χ, -, hχu, hs⟩
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · convert hs using 1
-    exact DFunLike.ext _ _ fun g ↦ Subsingleton.elim _ _
-  · refine (isSquareIntegrableMod_charTwist_iff fun g ↦ ?_).1 hs
-    simpa using norm_eq_of_isUnitary_charTwist (χ' := 1) hχu (by simpa using hu) g
+  constructor
+  · rintro ⟨δ, -, hd, ht, hs⟩
+    rwa [hu.charTwist_eq_self_of_pos hd ht] at hs
+  · exact fun h ↦ ⟨1, continuous_const, fun g ↦ by simp, by simpa using ⟨hu, h⟩⟩
 
 /-- **Invariance under unitary equivalence**: essential square integrability modulo `Z` is invariant
 under equivalences that preserve norms. -/
 theorem Equiv.isEssentiallySquareIntegrableMod_iff (e : π.Equiv ρ) (he : ∀ v, ‖e v‖ = ‖v‖) :
     π.IsEssentiallySquareIntegrableMod Z μ ↔ ρ.IsEssentiallySquareIntegrableMod Z μ := by
   simp only [isEssentiallySquareIntegrableMod_iff_exists_charTwist]
-  refine exists_congr fun χ ↦ and_congr_right fun _ ↦ and_congr ?_
-    ((e.charTwist χ).isSquareIntegrableMod_iff_of_norm_map fun v ↦ by simpa using he v)
-  rw [isUnitary_iff_norm_map, isUnitary_iff_norm_map]
-  have hcomm (g : G) (v : V) : ρ g (e v) = e (π g v) :=
-    (e.toContIntertwiningMap.isIntertwining g v).symm
-  refine forall_congr' fun g ↦
-    Iff.trans (forall_congr' fun v ↦ ?_) (EquivLike.surjective e).forall.symm
-  rw [charTwist_apply_apply, charTwist_apply_apply, hcomm, ← map_smul e, he, he]
+  refine exists_congr fun χ ↦ and_congr_right fun _ ↦ ?_
+  let t := e.charTwist χ
+  have ht (v : V) : ‖t v‖ = ‖v‖ := by simpa [t] using he v
+  exact and_congr (t.isUnitary_iff_of_norm_map ht)
+    (t.isSquareIntegrableMod_iff_of_norm_map ht)
 
 end ContRepresentation

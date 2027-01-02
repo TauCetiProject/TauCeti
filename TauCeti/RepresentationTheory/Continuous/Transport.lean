@@ -259,4 +259,15 @@ theorem congrEquiv_symm_apply (π : ContRepresentation 𝕜 G V) (e : V ≃L[�
     (π.congrEquiv e).symm w = e.symm w :=
   (rfl)
 
+/-- Transport unitarity in both directions along a norm-preserving equivalence. -/
+theorem Equiv.isUnitary_iff_of_norm_map
+    {𝕜 G V W : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+    [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
+    {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W}
+    (e : π.Equiv ρ) (he : ∀ v, ‖e v‖ = ‖v‖) :
+    π.IsUnitary ↔ ρ.IsUnitary := by
+  let f : V ≃ₗᵢ[𝕜] W := ⟨e.toContinuousLinearEquiv.toLinearEquiv, he⟩
+  exact ⟨fun h ↦ h.of_linearIsometryEquiv_apply_eq f e.toContIntertwiningMap.isIntertwining,
+    fun h ↦ h.of_linearIsometryEquiv_apply_eq f.symm e.symm.toContIntertwiningMap.isIntertwining⟩
+
 end ContRepresentation
