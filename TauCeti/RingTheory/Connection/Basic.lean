@@ -31,8 +31,13 @@ which are semilinear over a Frobenius lift `σ : A → A`.
 Every projective module has a connection, relative to any derivation
 (`TauCeti.ModuleConnection.instNonemptyOfProjective`).
 
+`LinearMap.connectionOfSurjective` descends a connection from representatives, as in the
+Katz–Oda construction using lifts of cocycles.
+
 ## References
 
+* N. M. Katz and T. Oda, *On the differentiation of de Rham cohomology classes with respect to
+  parameters* (1968), §§2–3, for the connection and its local calculation.
 * The Stacks Project, [Remark 60.6.8](https://stacks.math.columbia.edu/tag/07I0).
 -/
 
@@ -325,3 +330,69 @@ instance instNonemptyOfProjective [Module.Projective A P] : Nonempty (ModuleConn
 end ModuleConnection
 
 end TauCeti
+
+open TauCeti
+
+namespace LinearMap
+
+variable {R A Ω Z M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid Ω] [Module A Ω] [Module R Ω]
+  [AddCommMonoid Z] [Module A Z] [AddCommMonoid M] [Module A M]
+  (q : Z →ₗ[A] M)
+
+private noncomputable def descendedAssignment (hq : Function.Surjective q) (δ : Z →+ M ⊗[A] Ω)
+    (hf : Function.FactorsThrough δ q) :
+    {f : M →+ M ⊗[A] Ω // ∀ z, f (q z) = δ z} := by
+  let e := AddCon.quotientKerEquivOfSurjective q.toAddMonoidHom hq
+  let u := (AddCon.ker q.toAddMonoidHom).lift δ (fun x y h ↦
+    (AddCon.ker_rel δ).mpr (hf ((AddCon.ker_rel q.toAddMonoidHom).mp h)))
+  refine ⟨u.comp e.symm.toAddMonoidHom, fun z ↦ ?_⟩
+  exact congrArg u (e.symm_apply_apply ((AddCon.ker q.toAddMonoidHom).mk' z))
+
+/-- Descend an additive assignment on representatives along a surjective linear map
+when it is constant on fibers and satisfies the Leibniz rule. -/
+noncomputable def connectionOfSurjective (hq : Function.Surjective q) (d : Derivation R A Ω)
+    (δ : Z →+ M ⊗[A] Ω) (hf : Function.FactorsThrough δ q)
+    (hl : ∀ a z, δ (a • z) = a • δ z + q z ⊗ₜ[A] d a) : ModuleConnection d M :=
+  let f := q.descendedAssignment hq δ hf
+  ⟨f.val, fun a m ↦ by
+    obtain ⟨z, rfl⟩ := hq m
+    rw [← map_smul, f.property, f.property, hl]⟩
+
+variable (hq : Function.Surjective q)
+  (d : Derivation R A Ω) (δ : Z →+ M ⊗[A] Ω)
+  (hf : Function.FactorsThrough δ q)
+  (hl : ∀ a z, δ (a • z) = a • δ z + q z ⊗ₜ[A] d a)
+
+/-- The descended connection recovers the assignment on every representative. -/
+@[simp]
+theorem connectionOfSurjective_apply (z : Z) :
+    q.connectionOfSurjective hq d δ hf hl (q z) = δ z := by
+  rw [connectionOfSurjective, ModuleConnection.mk_apply]
+  exact (q.descendedAssignment hq δ hf).property z
+
+/-- Evaluate the descended connection using any section of the class map.
+The section need not preserve addition. -/
+theorem coe_connectionOfSurjective_eq_comp_of_rightInverse {s : M → Z}
+    (hs : Function.RightInverse s q) :
+    ⇑(q.connectionOfSurjective hq d δ hf hl) = δ ∘ s := by
+  funext m
+  simpa only [hs m, Function.comp_apply] using q.connectionOfSurjective_apply hq d δ hf hl (s m)
+
+include hq in
+/-- For a surjective linear map `q`, there is a unique connection satisfying
+`c (q z) = δ z` for every representative `z` exactly when `δ` is constant on fibers
+and satisfies the Leibniz rule. -/
+theorem existsUnique_connection_iff_factorsThrough_and_leibniz :
+    (∃! c : ModuleConnection d M, ∀ z, c (q z) = δ z) ↔
+      Function.FactorsThrough δ q ∧ ∀ a z, δ (a • z) = a • δ z + q z ⊗ₜ[A] d a := by
+  constructor
+  · rintro ⟨c, hc, -⟩
+    exact ⟨fun x y h ↦ by rw [← hc, ← hc, h],
+      fun a z ↦ by rw [← hc, map_smul, c.leibniz, hc]⟩
+  · rintro ⟨h, l⟩
+    refine ⟨q.connectionOfSurjective hq d δ h l, q.connectionOfSurjective_apply hq d δ h l,
+      fun c hc ↦ ModuleConnection.ext ?_⟩
+    exact hq.forall.mpr fun z ↦ by rw [hc, connectionOfSurjective_apply]
+
+end LinearMap
