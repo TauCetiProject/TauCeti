@@ -85,7 +85,7 @@ neither averaging nor a cut-off is used.
 * C.-M. Marle, *Modèle d'action hamiltonienne d'un groupe de Lie sur une variété symplectique*,
   Rend. Sem. Mat. Univ. Politec. Torino 43 (1985), 227–251.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
-  Springer, 2001, §6.2 and Theorem 7.4.
+  Springer, 2001, §6.3, Proposition 6.8 (the relative Poincaré lemma) and Theorem 7.4.
 -/
 
 public section
