@@ -116,27 +116,16 @@ theorem ker_eq_maxWeightFreeSubcomodule_of_oppositeParabolicInduced
     (hx : weightSpace V π.toCoalgHom x = k ∙ v)
     {f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ)} (hf : f ≠ 0) :
     f.ker = maxWeightFreeSubcomodule V π.toCoalgHom x := by
-  have hr := isLeast_range_oppositeParabolicInduced hv hbig hgen hf
-  have := Subcomodule.isSimpleOrder_of_isAtom
-    (isAtom_iff_le_of_ge.mpr ⟨hr.1, fun _ h _ ↦ hr.2 h⟩ : IsAtom f.range)
-  let g := f.codRestrict f.range f.mem_range_self
-  have hg : g ≠ 0 := by
-    intro h
-    have he : f.range.subtype.comp g = f := f.subtype_comp_codRestrict _ _
-    rw [h] at he
-    exact hf (by simpa using he.symm)
   have hv₀ : v ≠ 0 := by
     intro h
     apply hf
     apply Subcomodule.injective_apply_of_forall_eq_top
       (Subcomodule.cyclic_eq_top_iff.mp hgen)
     simp [h]
-  have hK := Subcomodule.ker_eq_of_isGreatest (L := ↥f.range) (f := g)
-    (isGreatest_maxWeightFreeSubcomodule (Subcomodule.cyclic_eq_top_iff.mp hgen) hx hv₀) hg
-  rw [← hK]
-  ext m
-  rw [Comodule.Hom.mem_ker, Comodule.Hom.mem_ker, ← ZeroMemClass.coe_eq_zero (x := g m),
-    Comodule.Hom.codRestrict_apply]
+  have hr := isLeast_range_oppositeParabolicInduced hv hbig hgen hf
+  exact Subcomodule.ker_eq_of_isGreatest_of_isAtom_range
+    (isGreatest_maxWeightFreeSubcomodule (Subcomodule.cyclic_eq_top_iff.mp hgen) hx hv₀)
+    (isAtom_iff_le_of_ge.mpr ⟨hr.1, fun _ h _ ↦ hr.2 h⟩)
 
 end Fixed
 

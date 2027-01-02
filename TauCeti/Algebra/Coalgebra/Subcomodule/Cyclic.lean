@@ -7,8 +7,6 @@ module
 
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
-import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
@@ -59,23 +57,6 @@ public section
 open scoped TensorProduct
 
 namespace TauCeti.Subcomodule
-
-/-- A comodule morphism is determined by its value on a vector contained in no proper
-subcomodule. Over a field, this generation hypothesis is given by `cyclic_eq_top_iff`. -/
-theorem injective_apply_of_forall_eq_top {R C M N : Type*} [CommRing R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
-    [AddCommMonoid M] [Module R M] [Comodule R C M]
-    [AddCommMonoid N] [Module R N] [Comodule R C N]
-    {m : M} (hm : ∀ P : Subcomodule R C M, m ∈ P → P = ⊤) :
-    Function.Injective (fun f : Comodule.Hom R C M N ↦ f m) := by
-  intro f g h
-  let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
-  have hk := hm (f - g).ker (by
-    rw [Comodule.Hom.mem_ker, Comodule.Hom.sub_apply, sub_eq_zero]
-    exact h)
-  refine Comodule.Hom.ext fun n ↦ ?_
-  have hn : n ∈ (f - g).ker := hk.symm ▸ mem_top n
-  rwa [Comodule.Hom.mem_ker, Comodule.Hom.sub_apply, sub_eq_zero] at hn
 
 variable {k C M : Type*} [Field k]
   [AddCommGroup C] [Module k C] [Coalgebra k C]

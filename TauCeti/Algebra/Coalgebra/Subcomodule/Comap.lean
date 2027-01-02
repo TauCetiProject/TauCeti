@@ -263,4 +263,18 @@ end Eigenspace
 
 end Comodule
 
+/-- A comodule morphism is determined by its value on a vector contained in no proper
+subcomodule. -/
+theorem Subcomodule.injective_apply_of_forall_eq_top
+    {m : M} (hm : ∀ P : Subcomodule R C M, m ∈ P → P = ⊤) :
+    Function.Injective (fun f : Comodule.Hom R C M N ↦ f m) := by
+  intro f g h
+  let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
+  change f m = g m at h
+  have hk := hm (f + (-1 : R) • g).ker (Comodule.Hom.mem_ker.mpr (by simp [h]))
+  refine Comodule.Hom.ext fun n ↦ ?_
+  have hn := Comodule.Hom.mem_ker.mp (show n ∈ (f + (-1 : R) • g).ker from
+    hk.symm ▸ Subcomodule.mem_top n)
+  simpa [add_neg_eq_zero] using hn
+
 end TauCeti
