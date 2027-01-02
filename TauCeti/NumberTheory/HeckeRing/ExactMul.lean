@@ -36,6 +36,10 @@ to those normalizing `K`, by `DoubleCoset.IsExactMul.of_mem_normalizer_left`.
 
 * `DoubleCoset.IsExactMul.multiplicity_le_one`: multiplicity one for an exact product.
 * `HeckeCosetModule.single_mul_single_of_isExactMul`: `[K s K] * [K t K] = [K s t K]`.
+* `HeckeCosetModule.single_mul_single_eq_single_mul_of_isExactMul`: the same with coefficients,
+  `a [K s K] * b [K t K] = (a b) [K s t K]`.
+* `HeckeCosetModule.commute_single_of_mul_subset_doubleCoset`: `[K s K]` and `[K t K]` commute if
+  both products of `K s K` and `K t K` are the double coset `K s t K`, exact or not.
 
 ## References
 
@@ -84,6 +88,15 @@ theorem single_mul_single_of_isExactMul (h : IsExactMul K (s : G) t) :
       (HeckeCoset.rep_mk_mem_doubleCoset t) _)
   simpa only [HeckeCoset.doubleCoset_rep_mk, Submonoid.coe_mul] using h.mul_subset
 
+/-- The product formula for an exact product with coefficients:
+`a [K s K] * b [K t K] = (a b) [K s t K]`. -/
+theorem single_mul_single_eq_single_mul_of_isExactMul (h : IsExactMul K (s : G) t) (a b : R) :
+    single R (HeckeCoset.mk K K s) a * single R (HeckeCoset.mk K K t) b =
+      single R (HeckeCoset.mk K K (s * t)) (a * b) := by
+  have h₁ := single_mul_single_of_isExactMul R h
+  rw [single_mul_single, one_smul, one_smul] at h₁
+  rw [single_mul_single, h₁, smul_smul, smul_single_one]
+
 /-- If the product of `K t K` and `K s K` is exact and `K s t K = K t s K`, the basis elements
 `[K s K]` and `[K t K]` commute. -/
 theorem commute_single_of_isExactMul (hts : IsExactMul K (t : G) s)
@@ -102,6 +115,27 @@ theorem commute_single_of_isExactMul (hts : IsExactMul K (t : G) s)
     ((HeckeCoset.mem_image_mulMap_iff (H₂ := K) _ _ (HeckeCoset.mk K K (s * t))).mpr
       (HeckeCoset.multiplicity_rep_mk_mul_ne_zero s t))
   exact mul_single_single_of_exists_mulMap_eq_of_degree_eq_mul R _ _ _ ⟨p, hp⟩ hdeg
+
+open scoped Pointwise in
+/-- If the products of `K s K` and `K t K` in both orders are contained in `K s t K`, the basis
+elements `[K s K]` and `[K t K]` commute. Unlike in `commute_single_of_isExactMul`, the products
+need not be exact. -/
+theorem commute_single_of_mul_subset_doubleCoset
+    (hst : doubleCoset (s : G) K K * doubleCoset (t : G) K K ⊆ doubleCoset ((s * t : Δ) : G) K K)
+    (hts : doubleCoset (t : G) K K * doubleCoset (s : G) K K ⊆ doubleCoset ((s * t : Δ) : G) K K) :
+    Commute (single R (HeckeCoset.mk K K s) 1) (single R (HeckeCoset.mk K K t) 1) := by
+  -- Both products are multiples of `[K s t K]`, and the degree shows that the multiples agree.
+  have h₁ := congrArg (LeftCosetModule.deg Δ K ℕ)
+    (mul_single_single_eq_single_of_mul_subset_doubleCoset ℕ hst)
+  have h₂ := congrArg (LeftCosetModule.deg Δ K ℕ)
+    (mul_single_single_eq_single_of_mul_subset_doubleCoset ℕ hts)
+  rw [← mul_def, map_mul] at h₁ h₂
+  rw [_root_.mul_comm, h₂] at h₁
+  simp only [LeftCosetModule.deg_single, smul_eq_mul, Nat.cast_id] at h₁
+  rw [Commute, SemiconjBy, mul_def, mul_def,
+    mul_single_single_eq_single_of_mul_subset_doubleCoset R hst,
+    mul_single_single_eq_single_of_mul_subset_doubleCoset R hts,
+    Nat.eq_of_mul_eq_mul_left (HeckeCoset.degree_pos _) h₁]
 
 end HeckeCosetModule
 

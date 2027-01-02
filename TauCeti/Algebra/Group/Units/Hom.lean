@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.Algebra.Group.Units.Hom
 
 /-!
@@ -16,11 +17,19 @@ For a homomorphism to an arbitrary monoid, the images of a unit and of its inver
 mutually inverse, and this file records two consequences for those images themselves, without
 passing to `Units.map`.
 
+If a homomorphism `f` sends an element `a` to a unit, it sends all powers of `a` to units, and so it
+restricts to a homomorphism from the powers of `a` to the units of the target.
+
+## Main definitions
+
+* `IsUnit.liftRightPowers`: the homomorphism from the powers of `a` to units, for `f a` a unit.
+
 ## Main results
 
 * `map_units_zpow`: `f ↑(u ^ n) = f u ^ n` for a unit `u` and an integer `n`.
 * `map_units_inv_eq_one_iff`: `f` sends `u⁻¹` to one exactly when it sends `u` to one.
 * `map_units_mul_inv_cancel_left`: cancellation of `f u` against `f u⁻¹` in a longer product.
+* `IsUnit.coe_liftRightPowers`: the values of `IsUnit.liftRightPowers`.
 -/
 
 public section
@@ -44,3 +53,18 @@ theorem map_units_inv_eq_one_iff {f : F} {u : Mˣ} : f ↑u⁻¹ = 1 ↔ f ↑u 
 /-- The image of a unit cancels against the image of its inverse. -/
 theorem map_units_mul_inv_cancel_left (f : F) (u : Mˣ) (x : N) : f ↑u * (f ↑u⁻¹ * x) = x := by
   rw [← mul_assoc, ← map_mul, u.mul_inv, map_one, one_mul]
+
+/-- The homomorphism from the powers of `a` to the units of `N` induced by a monoid homomorphism
+`f : M → N` with `f a` a unit. -/
+noncomputable def IsUnit.liftRightPowers {f : F} {a : M} (ha : IsUnit (f a)) :
+    Submonoid.powers a →* Nˣ :=
+  IsUnit.liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) <| by
+    rintro ⟨_, n, rfl⟩
+    simpa only [MonoidHom.coe_comp, MonoidHom.coe_ofClass, Function.comp_apply,
+      Submonoid.coe_subtype, map_pow] using ha.pow n
+
+/-- `IsUnit.liftRightPowers` is the restriction of the given homomorphism to the powers of `a`. -/
+@[simp]
+theorem IsUnit.coe_liftRightPowers {f : F} {a : M} (ha : IsUnit (f a)) (s : Submonoid.powers a) :
+    (ha.liftRightPowers s : N) = f s :=
+  IsUnit.coe_liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) _ s

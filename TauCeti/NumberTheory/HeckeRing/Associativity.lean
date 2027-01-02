@@ -37,6 +37,8 @@ Vendored from mathlib4 PR
 * `HeckeCosetModule.mul_assoc`: associativity of the convolution product at mixed levels.
 * the `Semiring (𝕋 Δ H R)` instance, and the `Ring (𝕋 Δ H R)` instance over a ring of
   coefficients.
+* `HeckeCosetModule.single_mem_center_iff`: a basis element is central in the Hecke ring if and only
+  if it commutes with every basis element.
 -/
 
 public section
@@ -534,6 +536,22 @@ noncomputable instance instSemiringHeckeRing {H : Subgroup G} [IsHeckeTriple Δ 
     Semiring (𝕋 Δ H R) :=
   { (inferInstance : NonAssocSemiring (𝕋 Δ H R)) with
     mul_assoc := fun f g h ↦ HeckeCosetModule.mul_assoc R f g h }
+
+/-- A basis element is central in the Hecke ring if and only if it commutes with every basis
+element. -/
+theorem single_mem_center_iff {H : Subgroup G} [IsHeckeTriple Δ H H] {D : HeckeCoset Δ H H} :
+    single R D 1 ∈ Submonoid.center (𝕋 Δ H R) ↔
+      ∀ g : Δ, Commute (single R D 1) (single R (HeckeCoset.mk H H g) 1) := by
+  refine ⟨fun h g ↦ (Submonoid.mem_center_iff.1 h _).symm,
+    fun h ↦ Submonoid.mem_center_iff.2 fun f ↦ ?_⟩
+  induction f using induction_linear with
+  | h0 => exact (Commute.zero_left _).eq
+  | hadd f g hf hg => exact (Commute.add_left hf hg).eq
+  | hsingle E r =>
+    induction E using HeckeCoset.induction with | h g =>
+    have hg := (h g).eq
+    simp only [single_mul_single, one_smul] at hg ⊢
+    rw [hg]
 
 /-- The Hecke ring over a ring of coefficients is a ring: the coefficientwise additive
 inverse of the underlying finitely supported functions. -/
