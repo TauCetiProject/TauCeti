@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import TauCeti.Algebra.Homology.HomologicalComplex.SMulDifferential
 public import TauCeti.RingTheory.KoszulComplex.Commuting
 
 import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -40,6 +41,8 @@ that every `g i` annihilates Koszul cohomology, and so does every multiple of `g
 * `TauCeti.koszulCochainComplex D hD`: the Koszul complex `K_M(D)` of a commuting family.
 * `TauCeti.koszulCochainComplexMap f hf`: the chain map `K_M(D) ⟶ K_N(D')` of a linear map
   `f : M → N` that intertwines the families `D` and `D'`.
+* `TauCeti.koszulCochainComplexSMulDifferentialIso`: multiplying the differential of `K_M(D)` by a
+  scalar `h` gives `K_M(h D)`.
 
 ## Main results
 
@@ -316,6 +319,43 @@ theorem koszulCochainComplexMap_f_apply_eq_zero_iff {r : R} {f : M →ₗ[R] N}
 end Map
 
 end Complex
+
+section SMulDifferential
+
+variable {R : Type u} [CommRing R] {ι : Type w} [LinearOrder ι] {M : Type v} [AddCommGroup M]
+  [Module R M] {D D' : ι → Module.End R M} (hD : Pairwise fun i j ↦ Commute (D i) (D j))
+  (hD' : Pairwise fun i j ↦ Commute (D' i) (D' j)) {h : R}
+
+/-- Multiplying the differential of the Koszul complex of `D` by `h` gives the Koszul complex of
+the family `h D`. -/
+noncomputable def koszulCochainComplexSMulDifferentialIso (hDD' : ∀ i, D' i = h • D i) :
+    (koszulCochainComplex D hD).smulDifferential h ≅ koszulCochainComplex D' hD' :=
+  HomologicalComplex.Hom.isoOfComponents (fun n ↦ Iso.refl ((koszulCochainComplex D hD).X n)) (by
+    rintro n _ rfl
+    obtain rfl : D' = h • D := funext hDD'
+    ext ω : 2
+    -- The components are identities, so the two composites are the differentials by definition.
+    refine Subtype.ext ((koszulCochainComplex_d_apply _ hD' rfl ω).trans ?_)
+    rw [koszulCochainDifferential_smul, LinearMap.smul_apply]
+    exact (congrArg (h • ·) (koszulCochainComplex_d_apply D hD rfl ω)).symm)
+
+/-- The isomorphism does not change the underlying cochain. -/
+@[simp]
+theorem koszulCochainComplexSMulDifferentialIso_hom_f_apply_val (hDD' : ∀ i, D' i = h • D i)
+    {n : ℤ} (ω : (koszulCochainComplex D hD).X n) :
+    Subtype.val ((koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom.f n ω) =
+      Subtype.val ω :=
+  (rfl)
+
+/-- The inverse of the isomorphism does not change the underlying cochain. -/
+@[simp]
+theorem koszulCochainComplexSMulDifferentialIso_inv_f_apply_val (hDD' : ∀ i, D' i = h • D i)
+    {n : ℤ} (ω : (koszulCochainComplex D' hD').X n) :
+    Subtype.val ((koszulCochainComplexSMulDifferentialIso hD hD' hDD').inv.f n ω) =
+      Subtype.val ω :=
+  (rfl)
+
+end SMulDifferential
 
 section Annihilator
 

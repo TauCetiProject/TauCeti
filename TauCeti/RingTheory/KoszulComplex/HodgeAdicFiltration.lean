@@ -21,8 +21,6 @@ If `h` is a nonzerodivisor on `M`, the colimit of the steps `F⁰ → F¹ → �
 
 ## Main definitions
 
-* `TauCeti.koszulCochainComplexSMulDifferentialIso`: multiplying the differential of `K_M(D)` by
-  `h` gives `K_M(h D)`.
 * `TauCeti.koszulHodgeAdicCocone`: the cocone of the maps from the steps of the filtration to
   `K_M(h D)`.
 
@@ -73,35 +71,6 @@ theorem isIso_hodgeAdicFiltrationι_koszulCochainComplex {i : ℤ} (hi : i ≤ 0
 variable (hD) {D' : ι → Module.End R M}
   (hD' : Pairwise fun i j ↦ Commute (D' i) (D' j))
 
-/-- Multiplying the differential of the Koszul complex of `D` by `h` gives the Koszul complex of
-the family `h D`. -/
-noncomputable def koszulCochainComplexSMulDifferentialIso (hDD' : ∀ i, D' i = h • D i) :
-    (koszulCochainComplex D hD).smulDifferential h ≅ koszulCochainComplex D' hD' :=
-  HomologicalComplex.Hom.isoOfComponents (fun n ↦ Iso.refl ((koszulCochainComplex D hD).X n)) (by
-    rintro n _ rfl
-    obtain rfl : D' = h • D := funext hDD'
-    ext ω : 2
-    -- The components are identities, so the two composites are the differentials by definition.
-    refine Subtype.ext ((koszulCochainComplex_d_apply _ hD' rfl ω).trans ?_)
-    rw [koszulCochainDifferential_smul, LinearMap.smul_apply]
-    exact (congrArg (h • ·) (koszulCochainComplex_d_apply D hD rfl ω)).symm)
-
-/-- The isomorphism does not change the underlying cochain. -/
-@[simp]
-theorem koszulCochainComplexSMulDifferentialIso_hom_f_apply_val (hDD' : ∀ i, D' i = h • D i)
-    {n : ℤ} (ω : (koszulCochainComplex D hD).X n) :
-    Subtype.val ((koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom.f n ω) =
-      Subtype.val ω :=
-  (rfl)
-
-/-- The inverse of the isomorphism does not change the underlying cochain. -/
-@[simp]
-theorem koszulCochainComplexSMulDifferentialIso_inv_f_apply_val (hDD' : ∀ i, D' i = h • D i)
-    {n : ℤ} (ω : (koszulCochainComplex D' hD').X n) :
-    Subtype.val ((koszulCochainComplexSMulDifferentialIso hD hD' hDD').inv.f n ω) =
-      Subtype.val ω :=
-  (rfl)
-
 section Colimit
 
 variable (hM : IsSMulRegular M h) (hDD' : ∀ i, D' i = h • D i)
@@ -116,7 +85,7 @@ exposed so that its point reduces to this Koszul complex, whose elements are coc
 
 /-- The maps of the cocone are those to `K_M(D)` with the differential `h d`, followed by the
 isomorphism of that complex with `K_M(h D)`. -/
-@[reassoc (attr := simp)]
+@[simp]
 theorem koszulHodgeAdicCocone_ι_app (i : ℕ) :
     (koszulHodgeAdicCocone hD hD' hM hDD').ι.app i =
       hodgeAdicFiltrationRescale (isSMulRegular_koszulCochainComplex_X D hD hM) i ≫

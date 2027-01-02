@@ -92,8 +92,7 @@ theorem toReducedKoszulComplex_span_f_apply_eq_zero_iff {n : ℤ} {ω : F.koszul
     (F.toReducedKoszulComplex _ (Ideal.mem_span_singleton_self (q - 1))).f n ω = 0 ↔
       ∃ ν, (q - 1) • ν = ω :=
   koszulCochainComplexMap_f_apply_eq_zero_iff fun f ↦ by
-    rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem,
-      Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
-    simp only [dvd_def, Algebra.smul_def, eq_comm]
+    simp [Ideal.Quotient.eq_zero_iff_mem, Ideal.map_span, Ideal.mem_span_singleton, dvd_def,
+      Algebra.smul_def, eq_comm (a := f)]
 
 end TauCeti.QFraming

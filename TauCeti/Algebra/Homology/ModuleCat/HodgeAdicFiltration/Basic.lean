@@ -141,6 +141,9 @@ The body is exposed so that the term of degree `n` is, definitionally, the submo
 @[expose] noncomputable def hodgeAdicFiltration (i : ℤ) : CochainComplex (ModuleCat.{v} R) ℤ where
   X n := ModuleCat.of R (C.hodgeAdicSubmodule f i n)
   d m n := ModuleCat.ofHom ((C.d m n).hom.restrict fun _ ↦ d_mem_hodgeAdicSubmodule n)
+  -- In `shape` and `d_comp_d'`, the maps are restrictions of maps of `C`, so their values are equal
+  -- by definition to values of these maps. `rw` cannot evaluate the composites,
+  -- since the terms of the complex are submodules only after unfolding it.
   shape m n h := by
     ext x : 2
     exact Subtype.ext (congrArg (fun φ : C.X m ⟶ C.X n ↦ φ x.val) (C.shape m n h))
@@ -254,6 +257,7 @@ noncomputable def hodgeAdicFiltrationSMul {i j : ℤ} (h : j ≤ i + 1) :
     smul_mem_hodgeAdicSubmodule h)
   comm' m n _ := by
     ext x : 2
+    -- The composites are evaluated by definition, as in `hodgeAdicFiltration`.
     exact Subtype.ext (map_smul (C.d m n).hom f x.val)
 
 variable {C f} in
@@ -289,6 +293,7 @@ noncomputable def hodgeAdicFiltrationMap (φ : C ⟶ D) (i : ℤ) :
   f n := ModuleCat.ofHom ((φ.f n).hom.restrict fun _ ↦ map_mem_hodgeAdicSubmodule φ)
   comm' m n _ := by
     ext x : 2
+    -- The composites are evaluated by definition, as in `hodgeAdicFiltration`.
     exact Subtype.ext (ConcreteCategory.congr_hom (φ.comm m n) x.val)
 
 variable {f} in
@@ -362,8 +367,9 @@ variable {C D : CochainComplex (ModuleCat.{v} R) ℤ} {f : R} (φ : C ⟶ D)
 /-- Multiplication by `f`, followed by the map induced by a cochain map that kills `f C`, is
 zero. -/
 @[reassoc]
-lemma hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero (hφ : ∀ n (x : C.X n), φ.f n (f • x) = 0) {i j : ℤ}
-    (h : j ≤ i + 1) : C.hodgeAdicFiltrationSMul f h ≫ hodgeAdicFiltrationMap f φ j = 0 := by
+lemma hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero
+    (hφ : ∀ n (x : C.X n), φ.f n (f • x) = 0) {i j : ℤ} (h : j ≤ i + 1) :
+    C.hodgeAdicFiltrationSMul f h ≫ hodgeAdicFiltrationMap f φ j = 0 := by
   have hφ' : f • φ = 0 := by
     ext n x
     simpa using hφ n x
@@ -395,7 +401,8 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
     exact ⟨(⟨y, hmem⟩ : C.hodgeAdicSubmodule f i n), Subtype.ext (by simp [hy])⟩
   · rintro ⟨y, rfl⟩
     exact ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
-      (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero φ (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) le_rfl) n) y
+      (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero φ
+        (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) le_rfl) n) y
   · simpa using congrArg Subtype.val h
   · obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
     obtain ⟨y, rfl⟩ := hsurj n y
@@ -404,7 +411,8 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
 
 /-- The short exact sequence `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ (C / f) ⟶ 0` for the reduction `C / f`. -/
 theorem shortExact_hodgeAdicFiltration_quotSMulTop (hC : ∀ n, IsSMulRegular (C.X n) f) (i : ℤ) :
-    (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero (C.moduleCatToQuotSMulTop f)
+    (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero
+      (C.moduleCatToQuotSMulTop f)
       (fun _ x ↦ HomologicalComplex.moduleCatToQuotSMulTop_f_apply_eq_zero_iff.2 ⟨x, rfl⟩)
       (le_refl (i + 1)))).ShortExact :=
   shortExact_hodgeAdicFiltration _ hC (C.moduleCatToQuotSMulTop_f_surjective f)
