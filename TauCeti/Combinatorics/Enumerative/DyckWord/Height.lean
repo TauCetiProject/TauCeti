@@ -316,7 +316,9 @@ those of `p`, shifted by one place and raised by one. -/
 theorem height_nest_succ (p : DyckWord) (hk : k ≤ p.toList.length) :
     p.nest.height (k + 1) = p.height k + 1 := by
   zify
-  simp [natCast_height, toList_nest, take_append_of_le_length hk]
+  simp only [natCast_height, toList_nest, cons_append, nil_append, take_succ_cons,
+    take_append_of_le_length hk, count_cons_self, count_cons_of_ne (show U ≠ D by decide)]
+  push_cast
   ring
 
 /-- **The heights of the reversed word.** They are the heights of `p`, read from right to left. -/
@@ -332,20 +334,24 @@ theorem height_reverse (p : DyckWord) (k : ℕ) :
 /-- The letter at the place `k` is `U` or `D`, and the height changes by `1` or `-1`. -/
 private theorem natCast_height_succ (hk : k < p.toList.length) :
     (p.height (k + 1) : ℤ) = p.height k + if p.toList[k] = U then 1 else -1 := by
-  rw [natCast_height, natCast_height, take_succ_eq_append_getElem hk]
-  cases p.toList[k] <;> simp <;> ring
+  rw [natCast_height, natCast_height, take_succ_eq_append_getElem hk, count_append, count_append]
+  cases p.toList[k] <;> grind
 
 /-- The letter of a Dyck word at the place `k` is `U` exactly when the height goes up by one. -/
 theorem getElem_eq_U_iff (hk : k < p.toList.length) :
     p.toList[k] = U ↔ p.height (k + 1) = p.height k + 1 := by
   have := natCast_height_succ hk
-  split_ifs at this <;> simp_all <;> omega
+  split_ifs at this with h
+  · exact iff_of_true h (by omega)
+  · exact iff_of_false h (by omega)
 
 /-- The letter of a Dyck word at the place `k` is `D` exactly when the height goes down by one. -/
 theorem getElem_eq_D_iff (hk : k < p.toList.length) :
     p.toList[k] = D ↔ p.height k = p.height (k + 1) + 1 := by
   have := natCast_height_succ hk
-  cases h : p.toList[k] <;> simp [h] at this ⊢ <;> omega
+  split_ifs at this with h
+  · exact iff_of_false (by simp [h]) (by omega)
+  · exact iff_of_true ((dichotomy _).resolve_left h) (by omega)
 
 /-- **The height functions of Dyck words** of semilength `n` are the walks with steps `1` and `-1`
 from `0` to `0` in `2 * n` steps which stay nonnegative. -/

@@ -75,8 +75,6 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.hasRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with entries `m`
   and `m + 1`, relative position at most `μ` is relative position `μ`.
-* `TauCeti.ProjectiveLattice.HasRelativePosition.sum_eq_add`: if `ξ` is not a unit, the sums of the
-  exponents add up for three lattices.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.minorSpan_le_span_singleton_zpow`: a bound on the
   minors of a lattice in relative position `a` to the standard lattice.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
@@ -328,28 +326,6 @@ theorem HasRelativePosition.exists_det_eq {g g' : GL n K}
     Finset.prod_zpow_eq_zpow_sum] at hdet
   rw [inv_mul_eq_iff_eq_mul.mp hdet, map_mul]
   simp only [mul_comm, mul_left_comm]
-
-/-- **The sums of the exponents add up.** If `ξ` is not a unit, and `Λ`, `Λ'` are in relative
-position `a`, `Λ'`, `Λ''` in relative position `b` and `Λ`, `Λ''` in relative position `c`, then
-`∑ᵢ cᵢ = ∑ᵢ aᵢ + ∑ᵢ bᵢ`. -/
-theorem HasRelativePosition.sum_eq_add {c : n → ℤ} {Λ'' : ProjectiveLattice B K (n → K)}
-    (hξB : ¬ IsUnit ξ) (h₁ : HasRelativePosition hξ a Λ Λ') (h₂ : HasRelativePosition hξ b Λ' Λ'')
-    (h₃ : HasRelativePosition hξ c Λ Λ'') : ∑ i, c i = ∑ i, a i + ∑ i, b i := by
-  obtain ⟨g'', rfl, -⟩ := hasRelativePosition_iff.1 h₃.symm
-  obtain ⟨g', rfl, -⟩ := hasRelativePosition_iff.1 h₂
-  obtain ⟨g, rfl, -⟩ := hasRelativePosition_iff.1 h₁
-  obtain ⟨u₁, hu₁⟩ := h₁.exists_det_eq
-  obtain ⟨u₂, hu₂⟩ := h₂.exists_det_eq
-  obtain ⟨u₃, hu₃⟩ := h₃.exists_det_eq
-  have key : Units.map (algebraMap B K) u₃ * hξ.unit ^ ∑ i, c i =
-      Units.map (algebraMap B K) (u₂ * u₁) * hξ.unit ^ (∑ i, a i + ∑ i, b i) := by
-    refine mul_right_cancel (b := GeneralLinearGroup.det g) (hu₃.symm.trans (hu₂.trans ?_))
-    rw [hu₁, map_mul, _root_.zpow_add]
-    ac_rfl
-  -- So the two powers of `ξ` generate the same `B`-submodule of `K`.
-  rw [← hξ.span_singleton_zpow_inj hξB, ← Submodule.span_singleton_smul_eq u₃.isUnit,
-    ← Submodule.span_singleton_smul_eq (u₂ * u₁).isUnit ((hξ.unit ^ (_ + _) : Kˣ) : K)]
-  simpa [Algebra.smul_def] using congrArg (fun x : Kˣ ↦ Submodule.span B {(x : K)}) key
 
 /-- If `Λ` and `Λ'` are in relative position `a` for natural `a`, then `Λ ⧸ Λ' ≅ ∏ B ⧸ (ξ ^ aᵢ)`.
 That `Λ' ⊆ Λ` in this case is `TauCeti.ProjectiveLattice.HasRelativePositionLE.ge`. -/

@@ -333,10 +333,10 @@ theorem wittBasedBoundedChainsIso_inv_app_val
     (x : (wittBoundedConvolutionGrassmannian k μ).toFunctor.obj S) :
     ((wittBasedBoundedChainsIso p k μ).inv.app S x).val =
       (wittConsStandard p k n d).app S x.val := by
-  have h := ConcreteCategory.congr_hom (congr_app (Subfunctor.isoOfRangeEq_hom_ι
-    (G := wittBasedBoundedChains k μ)
-    ((wittBoundedConvolutionGrassmannian k μ).ι ≫ wittConsStandard p k n d)
-    (by rw [Subfunctor.range_comp, Subfunctor.range_ι, wittBasedBoundedChains_eq_image])) S) x
+  have h : (wittBasedBoundedChainsIso p k μ).inv ≫ (wittBasedBoundedChains k μ).ι =
+      (wittBoundedConvolutionGrassmannian k μ).ι ≫ wittConsStandard p k n d := by
+    rw [wittBasedBoundedChainsIso, Iso.symm_inv, Subfunctor.isoOfRangeEq_hom_ι]
+  have h := ConcreteCategory.congr_hom (congr_app h S) x
   rwa [NatTrans.comp_app_apply, NatTrans.comp_app_apply, Subfunctor.ι_app, Subfunctor.ι_app,
     TypeCat.ofHom_apply, TypeCat.ofHom_apply] at h
 

@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.DyckWord.Height
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RankTwo.Neighbor
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.ElementaryDivisors
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 
 /-!
 # Closed chains of neighbouring lattices and Dyck words
@@ -303,23 +304,21 @@ private theorem two_mul_eq_sub_of_chain (hϖ : Irreducible ϖ)
     {M : ℕ → ProjectiveLattice R K (Fin 2 → K)} {i j : ℕ} (hij : i ≤ j)
     (hM : ∀ k ∈ Set.Ico i j, HasRelativePosition hξ (Pi.single 0 1) (M k) (M (k + 1))) {m : ℤ}
     (hm : M j = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ m) • M i) : 2 * m = j - i := by
-  have hself {a : Fin 2 → ℤ} (ha : HasRelativePosition hξ a (M i) (M i)) : ∑ l, a l = 0 := by
-    have := ha.sum_eq_add hϖ.not_isUnit ha ha
-    omega
-  have key {a : Fin 2 → ℤ} (ha : HasRelativePosition hξ a (M i) (M j)) : ∑ l, a l = j - i := by
+  -- Each step `(1, 0)` raises the degree by one, and the factor `ϖ^m` raises it by `2m`.
+  have hdeg : (M j).degree = (M i).degree + (j - i) := by
     clear hm
-    induction j, hij using Nat.le_induction generalizing a with
-    | base => simpa using hself ha
+    induction j, hij using Nat.le_induction with
+    | base => rw [sub_self, add_zero]
     | succ j hij ih =>
-      obtain ⟨c, hc⟩ := exists_hasRelativePosition hξ (M i) (M j) hϖ
-      rw [hc.sum_eq_add hϖ.not_isUnit (hM j ⟨hij, j.lt_succ_self⟩) ha,
-        ih (fun k hk ↦ hM k ⟨hk.1, hk.2.trans j.lt_succ_self⟩) hc]
-      simp
+      obtain ⟨g, hg, hg'⟩ := hasRelativePosition_iff.1 (hM j ⟨hij, j.lt_succ_self⟩)
+      rw [← hg', degree_GL_smul (nonZeroDivisors R), hg, degree_diagonal hϖ,
+        ih fun k hk ↦ hM k ⟨hk.1, hk.2.trans j.lt_succ_self⟩, Finset.sum_pi_single',
+        ite_eq_left (Finset.mem_univ _)]
+      push_cast
       ring
-  obtain ⟨a, ha⟩ := exists_hasRelativePosition hξ (M i) (M i) hϖ
-  have h := key (hm ▸ (hasRelativePosition_scalar_smul_iff m).2 ha)
-  rw [Finset.sum_add_distrib, hself ha] at h
-  simpa using h
+  rw [hm, degree_GL_smul (nonZeroDivisors R), ← diagonal_const, degree_diagonal hϖ,
+    Fin.sum_univ_two] at hdeg
+  omega
 
 /-- **Every chain of neighbours is a Dyck chain.** Let `Λ₀, …, Λ_d` be lattices such that `Λ_i` and
 `Λ_{i+1}` are in relative position `(1, 0)`. Then there is a function `h` with `h 0 = 0` and steps

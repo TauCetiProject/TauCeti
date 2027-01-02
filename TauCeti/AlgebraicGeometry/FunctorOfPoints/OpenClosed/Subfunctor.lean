@@ -179,9 +179,11 @@ theorem IsClosedSubfunctor.iInf {ι : Sort*} {G : ι → Subfunctor F}
   have hker {B : CommAlgCat.{u} R} (φ : A ⟶ B) (I : Ideal A) :
       (∀ a ∈ I, φ.hom a = 0) ↔ I ≤ RingHom.ker (φ.hom : A →+* B) :=
     (mem_closedSubfunctor_iff φ).symm.trans (mem_closedSubfunctor_iff_le_ker φ)
+  -- `F` is a functor on the double opposite category, where every map `f` is `f.unop.unop.op.op`.
   obtain ⟨I, hI⟩ := exists_ideal_map_mem_iInf_iff (x := x)
     (J := fun Y f ↦ RingHom.ker (f.unop.unop.hom : A →+* Y.unop.unop)) fun i ↦
-      (hG i A x).imp fun I hI Y f ↦ (hI Y.unop.unop f.unop.unop).trans (hker _ I)
+      (hG i A x).imp fun I hI Y f ↦ by
+        simpa only [Opposite.op_unop, Quiver.Hom.op_unop, hker] using hI Y.unop.unop f.unop.unop
   exact ⟨I, fun B φ ↦ (hI φ.op.op).trans (hker φ I).symm⟩
 
 /-- The intersection of two closed subfunctors is closed: at a point it is `V(I ⊔ J)`. -/
