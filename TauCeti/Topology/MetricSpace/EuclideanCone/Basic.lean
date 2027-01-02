@@ -38,6 +38,8 @@ the unit sphere of a Euclidean space, with its angle metric, is the space itself
 * `TauCeti.EuclideanCone.dist_smul_smul`: the action of `c` multiplies distances by `c`.
 * `TauCeti.EuclideanCone.dist_mk_mk_of_pi_le`: over points at distance at least `π`, the cone
   distance is the sum of the radii.
+* `TauCeti.EuclideanCone.dist_mk_mk_eq_add_iff`: for positive radii this happens only over such
+  points.
 
 ## References
 
@@ -304,6 +306,21 @@ theorem dist_mk_mk_of_pi_le (hr : 0 ≤ r) (hs : 0 ≤ s) {z w : Z} (h : π ≤ 
     dist (mk r z) (mk s w) = r + s := by
   rw [← sq_eq_sq₀ dist_nonneg (add_nonneg hr hs), dist_mk_mk_sq hr hs, min_eq_left h, cos_pi]
   ring
+
+/-- The path via the vertex realizes the distance between two positive-radius points
+exactly when the distance between their directions is at least `π`. -/
+theorem dist_mk_mk_eq_add_iff (hr : 0 < r) (hs : 0 < s) {z w : Z} :
+    dist (mk r z) (mk s w) = r + s ↔ π ≤ dist z w := by
+  refine ⟨fun h ↦ ?_, dist_mk_mk_of_pi_le hr.le hs.le⟩
+  have he := dist_mk_mk_sq hr.le hs.le z w
+  rw [h] at he
+  have hc : cos (min π (dist z w)) = -1 := by
+    apply mul_left_cancel₀ (mul_pos hr hs).ne'
+    nlinarith
+  have hπ : min π (dist z w) = π :=
+    injOn_cos ⟨le_min pi_nonneg dist_nonneg, min_le_left _ _⟩ ⟨pi_nonneg, le_rfl⟩
+      (hc.trans cos_pi.symm)
+  exact min_eq_left_iff.mp hπ
 
 /-- Two points at the same radius `r` are at distance `2 r sin (θ / 2)`, where `θ` is the angle
 `min π (dist z w)`. -/

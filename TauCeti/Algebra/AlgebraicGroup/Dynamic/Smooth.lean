@@ -48,8 +48,8 @@ of `F(x)`. That coefficient vanishes for `n < 0`.
 * `BialgHom.isGeometricallyReduced_quotient_leviDefiningHopfIdeal`: the instance making the
   dynamic Levi subgroup of such a group geometrically reduced.
 * `BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`: the dynamic
-  unipotent subgroup of a smooth affine group of finite type over a field is smooth, with
-  unipotent geometric points.
+  unipotent subgroup of an affine group of finite type over a field, if smooth, has unipotent
+  geometric points. It is smooth if the group is.
 
 ## References
 
@@ -257,11 +257,13 @@ instance isGeometricallyReduced_quotient_leviDefiningHopfIdeal
 
 end FiniteType
 
-/-- **The dynamic unipotent subgroup of a smooth affine group of finite type over a field is
-smooth, with unipotent geometric points.** -/
+/-- **A smooth dynamic unipotent subgroup of an affine group of finite type over a field is
+unipotent**: its geometric points are unipotent. The dynamic unipotent subgroup is smooth if the
+group is, by `BialgHom.smooth_quotient_unipotentDefiningHopfIdeal`. -/
 theorem smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
     {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k) :
+    (l : H →ₐc[k] LaurentPolynomial k)
+    [Algebra.Smooth k (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] :
     smoothUnipotentCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal) := by
   rw [smoothUnipotentCommHopfAlgProperty_iff]

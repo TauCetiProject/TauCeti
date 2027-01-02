@@ -33,6 +33,8 @@ parameters:
   for arbitrary parameter `α`.
 * `Polynomial.coeff_X_mul_derivative_derivative_add_of_natDegree_le`: the Laguerre differential
   operator is triangular in the monomial basis.
+* `Polynomial.eq_natCast_natDegree_of_laguerre_ode` identifies the spectral parameter of a nonzero
+  polynomial solution with its degree.
 * `Polynomial.eq_C_mul_laguerre_of_ode`: over a field of characteristic zero, every polynomial
   solution of degree at most `n` of the Laguerre equation of index `n` is a multiple of
   `Lₙ^{(α)}`, for every value of the parameter.
@@ -217,5 +219,24 @@ theorem eq_C_mul_laguerre_of_ode {α : K} {n : ℕ} {p : K[X]} (hp : p.natDegree
     coeff_natDegree] at hcoeff
   exact mul_ne_zero (sub_ne_zero.mpr (by exact_mod_cast hk.ne'))
     (leadingCoeff_ne_zero.mpr hq0) hcoeff
+
+/-- The spectral parameter of a nonzero polynomial solution of the Laguerre differential equation
+is its degree. -/
+theorem eq_natCast_natDegree_of_laguerre_ode {S : Type*} [CommRing S] [NoZeroDivisors S]
+    (p : S[X]) {α μ : S} (hp : p ≠ 0)
+    (hode : X * derivative (derivative p) + (C (α + 1) - X) * derivative p + C μ * p = 0) :
+    μ = p.natDegree := by
+  let L : S[X] := X * derivative (derivative p) + (C (α + 1) - X) * derivative p +
+    C (p.natDegree : S) * p
+  have hparam : (p.natDegree : S) + (μ - p.natDegree) = μ := by ring
+  have hsum : L + C (μ - p.natDegree) * p = 0 := by
+    dsimp only [L]
+    rw [add_assoc, ← add_mul, ← map_add, hparam, hode]
+  have hL : L.coeff p.natDegree = 0 := by
+    simp only [L, coeff_X_mul_derivative_derivative_add_of_natDegree_le α p.natDegree le_rfl,
+      sub_self, zero_mul]
+  have hc := congrArg (fun q : S[X] => q.coeff p.natDegree) hsum
+  simp only [coeff_add, coeff_C_mul, hL, zero_add, coeff_zero] at hc
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hc).resolve_right (leadingCoeff_ne_zero.mpr hp))
 
 end Polynomial
