@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+import TauCeti.Order.Interval.Set.Infinite
 
 /-!
 # The action of an arbitrary loop in an exact manifold
@@ -19,6 +20,10 @@ of every loop `γ` (`TauCeti.exactLoopAction`), contractible or not. On the loop
 the contractible action of `dα`, by Stokes' theorem (`TauCeti.contractibleLoopAction_mextDeriv`),
 so there it does not depend on the primitive.
 
+The actions of finitely many loops are separated by finitely many levels that are not themselves
+actions of these loops (`Set.Finite.exists_finite_separating_exactLoopAction`). Such levels choose
+representatives of Floer trajectories modulo translation in the compactified moduli spaces.
+
 ## References
 
 * P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
@@ -27,6 +32,7 @@ so there it does not depend on the primitive.
 
 public section
 
+open Set
 open scoped Manifold
 
 noncomputable section
@@ -45,5 +51,19 @@ def exactLoopAction (α : RoughForm I M ℝ 1) (H : ℝ → M → ℝ) (γ : ℝ
 theorem exactLoopAction_def (α : RoughForm I M ℝ 1) (H : ℝ → M → ℝ) (γ : ℝ → M) :
     exactLoopAction α H γ = -pathIntegral α γ 0 1 - ∫ t in 0..1, H t (γ t) :=
   (rfl)
+
+/-- **Separating levels exist.** For a finite set `S` of loops, there is a finite set of levels that
+contains no action of a loop of `S` and contains a level between the actions of any two loops of `S`
+with different actions. For `S` the one-periodic orbits of `H`, these levels separate the distinct
+action values of the orbits. -/
+theorem _root_.Set.Finite.exists_finite_separating_exactLoopAction {S : Set (ℝ → M)}
+    (hS : S.Finite) (α : RoughForm I M ℝ 1) (H : ℝ → M → ℝ) :
+    ∃ C : Set ℝ, C.Finite ∧ (∀ x ∈ S, exactLoopAction α H x ∉ C) ∧
+      ∀ x ∈ S, ∀ y ∈ S, exactLoopAction α H x < exactLoopAction α H y →
+        (C ∩ Ioo (exactLoopAction α H x) (exactLoopAction α H y)).Nonempty := by
+  obtain ⟨C, hC, hdisj, hsep⟩ :=
+    (hS.image (exactLoopAction α H)).exists_finite_disjoint_inter_Ioo_nonempty
+  exact ⟨C, hC, fun x hx ↦ disjoint_right.1 hdisj (mem_image_of_mem _ hx),
+    fun x hx y hy ↦ hsep _ (mem_image_of_mem _ hx) _ (mem_image_of_mem _ hy)⟩
 
 end TauCeti
