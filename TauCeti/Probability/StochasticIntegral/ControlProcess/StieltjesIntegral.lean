@@ -56,7 +56,8 @@ reaches an integer.
   `A₀`, and an almost sure limit of their elementary integrals is the stochastic integral of `V`.
 * The elementary integrals of the `W n` are their Stieltjes integrals. By the summability and the
   control inequality for `A`, almost surely their differences with the Stieltjes integrals of the
-  `V n` tend to `0`. The latter converge to that of `V` on every path, by dominated convergence.
+  `V n` tend to `0`. By dominated convergence, the latter converge to that of `V` on every path on
+  which `V` is integrable for the path of `X`, hence almost surely.
 
 ## References
 
