@@ -230,7 +230,8 @@ theorem riccatiCoefficient_halfSquare :
 
 /-- **The Riccati equation next to a constant state.** If a solution is equal to the constant state
 `(1, 0)` on a sound-null hypersurface with conormal `dt - dx`, then its time derivative `α = ∂ₜρ`
-satisfies `(∂ₜ + ∂ₓ) α = (3 / 2) α²` at the points of the hypersurface where the solution is `C²`. -/
+satisfies `(∂ₜ + ∂ₓ) α = (3 / 2) α²` at every point of the hypersurface at which the solution is
+`C²`. -/
 theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
     {U : ℝ × EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1) × ℝ}
     (hsol : halfSquare.toEquationOfState.IsSolution D U)
@@ -257,7 +258,8 @@ theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
     h.differentiableWithinAt_soundVector
       (hsol.contDiffOn.differentiableOn one_ne_zero p (h.subset hp))
       (hsol.mem_domain p (h.subset hp)) hp
-  have hric := hsol.riccati h hU (differentiableWithinAt_const _) hp (Z := fun _ ↦ 0) hL.fst (differentiableWithinAt_const _)
+  have hric := hsol.riccati h hU (differentiableWithinAt_const _) hp (Z := fun _ ↦ 0)
+    hL.fst (differentiableWithinAt_const _)
     (fun q hq ↦ by rw [zero_add]; exact sub_eq_zero.1 (hdet q hq).2) rfl
   rw [(hdet p hp).1, h.innerExpression_fderivWithin_congr (hsol.mem_domain p hpD) hp hr
     (Y := fun _ ↦ halfSquare.toEquationOfState.soundVector (1, 0, 0) (waveNormal ζ₁))

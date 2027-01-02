@@ -163,7 +163,8 @@ private theorem lieDerivWithin_comp_sub_comp_eventuallyEq (hs : UniqueDiffOn �
     have hfv := hf.eventually_differentiableAt h1
     rw [← hvx] at hfv
     exact (hv.continuousWithinAt.eventually hfv).and
-      ((hv.eventually_differentiableWithinAt h1).filter_mono (nhdsWithin_mono x (subset_insert x s)))
+      ((hv.eventually_differentiableWithinAt h1).filter_mono
+        (nhdsWithin_mono x (subset_insert x s)))
   filter_upwards [hd g hg hgh, hd h hh rfl, self_mem_nhdsWithin] with y ⟨hfgy, hgy⟩ ⟨hfhy, hhy⟩ hy
   rw [lieDerivWithin_sub (g := fun z ↦ f (g z)) (h := fun z ↦ f (h z)) (hs y hy)
     (hfgy.comp_differentiableWithinAt y hgy) (hfhy.comp_differentiableWithinAt y hhy),
