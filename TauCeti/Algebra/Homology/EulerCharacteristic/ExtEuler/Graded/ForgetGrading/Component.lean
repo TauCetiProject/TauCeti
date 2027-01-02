@@ -34,7 +34,8 @@ variable {k : Type v} [Field k] {A : Type u} [Ring A] [Algebra k A]
 
 include hdiag hforget
 
-/-- If all other shifts vanish, the surviving component carries the total comparison. -/
+/-- If `gradedExtForget` is bijective in homological degree `n` and `Extⁿ(X, Y{j})` vanishes
+for every `j ≠ q`, the comparison in internal degree `q` is bijective. -/
 theorem gradedExtForgetComponent_bijective_of_subsingleton_ne :
     Function.Bijective (gradedExtForgetComponent.{w, w'} 𝒜 X Y n q) := by
   classical
@@ -50,8 +51,9 @@ theorem gradedExtForgetComponent_bijective_of_subsingleton_ne :
   rw [gradedExtForgetComponent_apply]
   exact (gradedExtForget_of 𝒜 X Y n q x).symm
 
-/-- Express the surviving comparison by applying the forgetful functor to an extension
-with the explicit target shift. -/
+/-- If `gradedExtForget` is bijective in homological degree `n` and `Extⁿ(X, Y{j})` vanishes
+for every `j ≠ q`, forgetting the grading gives a bijection from `Extⁿ(X, Y{q})` to
+ordinary `Extⁿ(X, Y)`. -/
 theorem mapExt_shiftObj_bijective_of_subsingleton_ne :
     Function.Bijective (fun x : Ext.{w} X (Y.shiftObj q) n =>
       (x.mapExactFunctor toModuleCat : Ext.{w'} (toModuleCat.obj X) (toModuleCat.obj Y) n)) := by

@@ -13,10 +13,14 @@ import TauCeti.LinearAlgebra.TensorProduct.Balanced.Generators
 /-!
 # Forgetting the grading for right Koszul Ext
 
-By `finite_generators`, each stage of the canonical right Koszul tower has finitely
-many generators. Dimension shifting along this tower identifies ordinary right Ext
-from the augmentation with the sum of its shifted graded Ext groups. For
-self-extensions, import the single-shift comparison in
+Let `A` be a right Koszul algebra over a field. Suppose its degree-zero ring is
+semisimple and its degree-one piece is finitely generated as a right module over that
+ring. Then each stage of the canonical tower has finitely many generators
+(`finite_generators`). For every graded target and every homological degree, dimension
+shifting identifies the sum of the shifted graded Ext groups from the right
+augmentation module with ordinary right Ext.
+
+For self-extensions, import the single-shift comparison in
 `ExtEuler.Graded.ForgetGrading.Component` and apply
 `GradedModuleCat.mapExt_shiftObj_bijective_of_subsingleton_ne` with
 `IsRightKoszul.subsingleton_ext` and the comparison below to retain only shift `n`.
@@ -51,9 +55,11 @@ variable [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
 
 include h
 
-/-- Forgetting the sum over internal degrees is bijective for the right augmentation module
-in every homological degree and for every graded target. -/
-theorem gradedExtForget_bijective_of_rightKoszul
+/-- For a right Koszul algebra over a field with semisimple degree-zero ring and degree-one
+piece finitely generated as a right module over it, forgetting the grading gives a bijection
+from the sum over internal degrees of graded Ext from the right augmentation module to
+ordinary Ext, for every graded target and every homological degree. -/
+theorem gradedExtForget_rightAugmentationModule_bijective
     (Y : GradedModuleCat.{u} G.opposite.piece) (n : ℕ) :
     Function.Bijective
       (gradedExtForget.{w, w'} G.opposite.piece G.rightAugmentationModule Y n) := by
