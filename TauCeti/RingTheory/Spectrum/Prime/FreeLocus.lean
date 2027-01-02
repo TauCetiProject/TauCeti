@@ -76,6 +76,8 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
 * `Module.rankAtStalk_fin_fun`: the free module `R^k` has rank `k` at every prime.
 * `Module.rankAtStalk_eq_finrank_of_isDomain`: over a domain, the rank of a module at every prime
   is its rank over the domain.
+* `Module.rankAtStalk_eq_finrank_of_baseChangeEquiv`: this rank persists under arbitrary
+  base change for finite flat modules.
 * `Module.rankAtStalk_prod_of_subsingleton`: adding a module that vanishes at `p` does not change
   the rank at `p`.
 * `Module.exists_isIdempotentElem_basicOpen_eq_rankAtStalk_preimage`: the locus where the rank of
@@ -90,7 +92,8 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
   most `n` is a direct factor of a module of constant rank `n`.
 * `Module.finrank_quotient_tensorProduct_eq_rankAtStalk`: the rank of a finite flat module at a
   maximal ideal `P` is the dimension of its reduction modulo `P`.
-* `Module.finrank_quotient_tensorProduct_eq_finrank`: over a domain, that rank is `finrank R M`.
+* `Module.finrank_tensorProduct_of_flat`: the base change of a finite flat module over a domain to
+  any domain, for example to a field, has the same rank.
 * `TauCeti.Module.finrank_eq_of_rankAtStalk_eq`: a free module of constant rank `n` over a
   nontrivial ring has `Module.finrank` equal to `n`.
 * `TauCeti.Module.finrank_tensorProduct_eq_of_rankAtStalk_eq`: a finite flat module of constant rank
@@ -480,6 +483,16 @@ theorem rankAtStalk_eq_finrank_of_isDomain {R : Type*} (M : Type*) [CommRing R] 
       (LocalizedModule.mkLinearMap p.asIdeal.primeCompl M) p.asIdeal.primeCompl_le_nonZeroDivisors)
 
 open scoped TensorProduct in
+/-- A module obtained by base change from a finite flat module over a domain has the
+generic rank of the original module at every prime. -/
+theorem rankAtStalk_eq_finrank_of_baseChangeEquiv {R S M N : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M] [Module.Finite R M] [Flat R M]
+    [AddCommGroup N] [Module S N] (e : S ⊗[R] M ≃ₗ[S] N) (p : PrimeSpectrum S) :
+    rankAtStalk N p = finrank R M := by
+  rw [rankAtStalk_eq_of_equiv e.symm, rankAtStalk_baseChange (M := M) p,
+    rankAtStalk_eq_finrank_of_isDomain]
+
+open scoped TensorProduct in
 /-- The rank of a finite flat module at a maximal ideal `P` is the dimension of its reduction
 modulo `P` over the field `R ⧸ P`. -/
 theorem finrank_quotient_tensorProduct_eq_rankAtStalk {R : Type*} (M : Type*) [CommRing R]
@@ -499,13 +512,15 @@ theorem finrank_quotient_tensorProduct_eq_rankAtStalk {R : Type*} (M : Type*) [C
     Nat.cast_id]
 
 open scoped TensorProduct in
-/-- Over a domain `R`, the reduction of a finite flat module `M` modulo a maximal ideal `P` has
-dimension `finrank R M` over `R ⧸ P`. -/
-theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
-    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (P : Ideal R)
-    [hP : P.IsMaximal] : finrank (R ⧸ P) ((R ⧸ P) ⊗[R] M) = finrank R M :=
-  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans
-    (rankAtStalk_eq_finrank_of_isDomain M _)
+/-- The base change of a finite flat module over a domain `R` to any domain `K` over `R`, for
+example the quotient by a maximal ideal, has the rank of the module. For torsion-free modules over a
+normal Noetherian domain and a kernel of height at most one see
+`Module.finrank_tensorProduct_of_height_ker_le_one`. -/
+theorem finrank_tensorProduct_of_flat {R : Type*} [CommRing R] [IsDomain R] (M : Type*)
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (K : Type*) [CommRing K]
+    [IsDomain K] [Algebra R K] : finrank K (K ⊗[R] M) = finrank R M := by
+  rw [← rankAtStalk_eq_finrank_of_isDomain (K ⊗[R] M) ⊥, rankAtStalk_baseChange,
+    rankAtStalk_eq_finrank_of_isDomain]
 
 end Module
 

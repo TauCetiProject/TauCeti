@@ -45,10 +45,12 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/Gamma1.lean`, and
   `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff` in
   `TauCeti/NumberTheory/ModularForms/EisensteinSeries/GammaSet.lean`.
+* `ZMod.map_units_neg_one_ne_one_of_injective`: injective unital maps on units distinguish
+  `-1` from `1` outside moduli one and two.
 * `ZMod.comp_unitsMap_eq_comp_unitsMap_of_comp_mul_left` — a lowered unit homomorphism
   stays lowered after restricting to a multiple of its modulus.
-* `ZMod.exists_unitOfCoprime_eq` — every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural
-  number coprime to `d`, so a statement about all units may be checked on those, and
+* `ZMod.exists_unitOfCoprime_eq` — for `d ≠ 0`, every unit of `ZMod d` is `ZMod.unitOfCoprime` of a
+  natural number coprime to `d`, so a statement about all units may be checked on those, and
   `ZMod.exists_odd_unitOfCoprime_eq` refines it to an odd such number. The odd form is what a
   statement about the Kronecker symbol, which agrees with the Jacobi symbol only at odd
   arguments, needs: its consumer is `DirichletCharacter.conductor_dvd_iff_forall_odd`.
@@ -73,11 +75,11 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
   `TauCeti/NumberTheory/LegendreSymbol/JacobiSymbol/ClassOfOne.lean`.
-* `ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq` — a unit homomorphism that agrees with a lowered
-  one after restriction along `ZMod.unitsMap` is itself that lowered one, read at the smaller
-  modulus. Its consumers are the descent arguments of
-  `TauCeti/NumberTheory/ModularForms/Newforms/Descent/`, which carry a nebentypus lowered modulo
-  `M / p` along a chain of divisibilities.
+* `ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq` — for `p ∣ M ∣ N' ∣ M'` with `M' ≠ 0`, a unit
+  homomorphism modulo `N'` that agrees, after restriction along `ZMod.unitsMap` to level `M'`, with
+  one modulo `M` lowered to `M / p` is itself lowered, to `N' / p`. Its consumers are the descent
+  arguments of `TauCeti/NumberTheory/ModularForms/Newforms/Descent/`, which carry a nebentypus
+  lowered modulo `M / p` along a chain of divisibilities.
 * `ZMod.unitsMap_eq_inv_unitOfCoprime_of_intCast_mul_eq` and `ZMod.unitsMap_eq_one_of_intCast_eq` —
   a unit that is the class of an integer `c` with `c n ≡ 1`, respectively `c ≡ 1`, modulo a divisor
   `Q` of the modulus reduces to `ZMod.unitOfCoprime n` inverted, respectively to `1`, modulo `Q`.
@@ -118,8 +120,9 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   odd power of it does, since the unit group has order `2 ^ n`. Its consumers are the dyadic
   sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean` and
   `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
-* `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
-  `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
+* `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)`, for
+  `n ≠ 0`, and `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility
+  `m ∣ n`.
 * `ZMod.castHom_unit_val`: `ZMod.castHom` applied to the value of a unit is the value of its
   image under `ZMod.unitsMap`.
 -/
@@ -187,10 +190,11 @@ private lemma isCoprime_emod {a₁ c₁ : ℤ}
   push_cast
   exact hac.symm.add_mul_left_right _
 
-/-- **A lowered unit homomorphism is determined at the smaller modulus.** If `χM` is pulled back
-from `χ₀` modulo `M / p`, and `χ'` modulo `N'` agrees with `χM` after restriction to the units
-modulo a common multiple `M'`, then `χ'` is itself pulled back from `χ₀`, along `N' / p`.
-`ZMod.unitsMap` is surjective onto the units of a divisor, so the restriction can be cancelled. -/
+/-- **A lowered unit homomorphism is determined at the smaller modulus.** Let `p ∣ M ∣ N' ∣ M'`
+with `M' ≠ 0`. If `χM` modulo `M` is pulled back from `χ₀` modulo `M / p`, and `χ'` modulo `N'`
+agrees with `χM` after restriction to the units modulo `M'`, then `χ'` is itself pulled back from
+`χ₀`, along `N' / p`. `ZMod.unitsMap` is surjective onto the units of a divisor, so the restriction
+can be cancelled. -/
 theorem ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq {G : Type*} [MulOne G] {p M M' N' : ℕ}
     [NeZero M'] (hpM : p ∣ M) (hMN' : M ∣ N') (hN'M' : N' ∣ M')
     {χM : (ZMod M)ˣ →* G} {χ₀ : (ZMod (M / p))ˣ →* G}
@@ -252,14 +256,15 @@ theorem IsCoprime.exists_int_lifts {a c : ZMod d}
     push_cast
     rw [hr₀, hc₀]
 
-/-- **Every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural number coprime to `d`.**
-A property of all units may therefore be checked on the units of this shape. -/
+/-- **For `d ≠ 0`, every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural number coprime to
+`d`.** A property of all units may therefore be checked on the units of this shape. The unit `-1`
+of `ZMod 0 = ℤ` is not of this shape. -/
 theorem ZMod.exists_unitOfCoprime_eq [NeZero d] (u : (ZMod d)ˣ) :
     ∃ (m : ℕ) (hm : Nat.Coprime m d), ZMod.unitOfCoprime m hm = u :=
   ⟨(u : ZMod d).val, ZMod.val_coe_unit_coprime u, ZMod.unitsEquivCoprime.symm_apply_apply u⟩
 
-/-- **Every unit of `ZMod d` is `ZMod.unitOfCoprime` of an odd natural number.** For even `d`
-every number coprime to `d` is odd; for odd `d`, one of `m` and `m + d` is odd. -/
+/-- **For `d ≠ 0`, every unit of `ZMod d` is `ZMod.unitOfCoprime` of an odd natural number.** For
+even `d` every number coprime to `d` is odd; for odd `d`, one of `m` and `m + d` is odd. -/
 theorem ZMod.exists_odd_unitOfCoprime_eq [NeZero d] (u : (ZMod d)ˣ) :
     ∃ (m : ℕ) (hm : Nat.Coprime m d), Odd m ∧ ZMod.unitOfCoprime m hm = u := by
   obtain ⟨m, hm, rfl⟩ := ZMod.exists_unitOfCoprime_eq u
@@ -415,6 +420,14 @@ theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
 
 namespace ZMod
 
+/-- An injective map on units preserving `1` distinguishes the sign `-1` from `1`
+unless the modulus is one or two. -/
+theorem map_units_neg_one_ne_one_of_injective {n : ℕ} {F M : Type*} [One M]
+    [FunLike F (ZMod n)ˣ M] [OneHomClass F (ZMod n)ˣ M] {f : F}
+    (h₁ : n ≠ 1) (h₂ : n ≠ 2) (hf : Function.Injective f) : f (-1) ≠ 1 := by
+  rw [map_ne_one_iff f hf, Ne, ← Units.val_eq_one, Units.coe_neg_one, ZMod.neg_one_eq_one_iff]
+  exact not_or.mpr ⟨h₁, h₂⟩
+
 /-- **Equality of quotients of integer units.** For integers `a`, `b`, `a'` and `b'` prime to
 `n`, the units `a / b` and `a' / b'` of `ZMod n` agree exactly when `n ∣ a b' - a' b`. -/
 theorem unitOfIsCoprime_div_eq_iff {n : ℕ} {a b a' b' : ℤ} (ha : IsCoprime a n)
@@ -435,9 +448,10 @@ theorem orderOf_unitOfCoprime_pow_sub_one (q N : ℕ) (hq : 1 < q) (hN : N ≠ 0
 
 end ZMod
 
-/-- Two units `a`, `r` of `ℤ/mℤ`, with `r` a power of `a`, which both reduce to the class of `p`
-modulo `N = p ^ f - 1`, where `f = φ(pⁿ)`, agree modulo `pⁿ`: modulo `N` the class of `p` has
-order exactly `f`, and `a ^ f = 1` modulo `pⁿ`. -/
+/-- Let `p > 1`, `f = φ(pⁿ)` and `N = p ^ f - 1`, and let `m` be a multiple of both `N` and `pⁿ`.
+Two units `a`, `r` of `ℤ/mℤ`, with `r` a power of `a`, which both reduce to the class of `p`
+modulo `N`, agree modulo `pⁿ`: modulo `N` the class of `p` has order exactly `f`, and `a ^ f = 1`
+modulo `pⁿ`. -/
 theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
     (hdN : p ^ (p ^ n).totient - 1 ∣ m) (hdP : p ^ n ∣ m) {r a : (ZMod m)ˣ} {k : ℤ}
     (hra : r = a ^ k) (hqN : (a : ZMod m).cast = (p : ZMod (p ^ (p ^ n).totient - 1)))
@@ -469,8 +483,8 @@ theorem ZMod.mem_of_pow_mem_of_odd {n i : ℕ} (H : Subgroup (ZMod (2 ^ (n + 1))
   exact Subgroup.mem_of_pow_mem_of_coprime_index
     ((hi.coprime_two_right.pow_right n).symm.coprime_dvd_left (H.index_dvd_card.trans hcard.dvd)) hv
 
-/-- Reducing the canonical representative of `ε * u` in `ZMod n` modulo a divisor `m ∣ n` gives
-`(ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m)`. -/
+/-- For `n ≠ 0`, reducing the canonical representative of `ε * u` in `ZMod n` modulo a divisor
+`m ∣ n` gives `(ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m)`. -/
 theorem ZMod.natCast_val_intCast_mul_eq {n m : ℕ} [NeZero n] (hm : m ∣ n)
     (ε : ℤ) (u : (ZMod n)ˣ) :
     (((ε * (u : ZMod n)).val : ℕ) : ZMod m) = (ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m) := by
@@ -490,11 +504,21 @@ theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
     ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
   rw [ZMod.castHom_apply, ZMod.unitsMap_val]
 
+/-- Negation fixes a unit modulo `m` precisely at levels one and two. -/
+theorem Units.zmod_neg_eq_self_iff {m : ℕ} (r : (ZMod m)ˣ) : -r = r ↔ m = 1 ∨ m = 2 := by
+  rw [← neg_one_mul r, mul_eq_right, Units.ext_iff, Units.coe_neg_one, Units.val_one,
+    ZMod.neg_one_eq_one_iff]
+
+/-- At levels greater than two, the units `±1` form a group of order two. -/
+theorem ZMod.natCard_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
+    Nat.card (Subgroup.zpowers (-1 : (ZMod N)ˣ)) = 2 :=
+  have : Fact (2 < N) := ⟨hN⟩
+  Subgroup.card_zpowers_neg_one_of_neg_one_ne_one fun h ↦
+    ZMod.neg_one_ne_one (congrArg Units.val h)
+
 /-- At levels greater than two, identifying units up to sign halves their number. -/
 theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
     2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N.totient := by
   have : NeZero N := ⟨by omega⟩
-  have : Fact (2 < N) := ⟨hN⟩
-  have hne : (-1 : (ZMod N)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
-  rw [← Subgroup.index, ← Subgroup.card_zpowers_neg_one_of_neg_one_ne_one hne,
+  rw [← Subgroup.index, ← ZMod.natCard_zpowers_neg_one hN,
     Subgroup.card_mul_index, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]

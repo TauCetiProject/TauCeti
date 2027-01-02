@@ -18,6 +18,10 @@ initial fiber `β 0` (`Equiv.sigmaFstLeZeroEquiv`), and at `k + 1` it splits int
 fiber `β 0` and the tail `Σ i : Fin k, β i.succ`. These recurrences identify stagewise cumulative
 cell or generator index sets along sequential towers.
 
+For a family over `Option α` whose fiber at `none` is empty, the values of Mathlib's
+`Equiv.sigmaOptionEquivOfSome` are `Equiv.sigmaOptionEquivOfSome_mk_some` and
+`Equiv.sigmaOptionEquivOfSome_symm_mk`.
+
 For arbitrary index types, an equivalence `(Σ i, A i) ≃ Σ k, B k` that preserves and reflects lying
 in a common fiber matches the nonempty fibers (`Equiv.exists_equiv_nonempty_equiv_of_fst_eq_iff`).
 -/
@@ -96,13 +100,24 @@ def sigmaFinSucc {k : ℕ} (β : Fin (k + 1) → Type*) :
     (q : Σ j : Fin k, β j.succ) :
     (sigmaFinSucc β).symm (Sum.inr q) = ⟨q.fst.succ, q.snd⟩ := (rfl)
 
+/-- `Equiv.sigmaOptionEquivOfSome` removes `some` from the index. -/
+@[simp] theorem sigmaOptionEquivOfSome_mk_some {α : Type*} (β : Option α → Type*)
+    (h : IsEmpty (β none)) (a : α) (x : β (some a)) :
+    sigmaOptionEquivOfSome β h ⟨some a, x⟩ = ⟨a, x⟩ := (rfl)
+
+/-- The inverse of `Equiv.sigmaOptionEquivOfSome` applies `some` to the index. -/
+@[simp] theorem sigmaOptionEquivOfSome_symm_mk {α : Type*} (β : Option α → Type*)
+    (h : IsEmpty (β none)) (a : α) (x : β (some a)) :
+    (sigmaOptionEquivOfSome β h).symm ⟨a, x⟩ = ⟨some a, x⟩ := (rfl)
+
 /-- Suppose that an equivalence of dependent sums sends two elements to the same fiber exactly when
-they lie in the same fiber. Then it matches the nonempty fibers of the two sums, and corresponding
-fibers are equivalent. -/
+they lie in the same fiber. Then it matches the nonempty fibers of the two sums: it sends the
+elements of a fiber to the corresponding fiber, and corresponding fibers are equivalent. -/
 theorem exists_equiv_nonempty_equiv_of_fst_eq_iff {ι κ : Type*} {A : ι → Type*} {B : κ → Type*}
     (e : (Σ i, A i) ≃ Σ k, B k) (h : ∀ x y, (e x).1 = (e y).1 ↔ x.1 = y.1) :
     ∃ σ : {i // Nonempty (A i)} ≃ {k // Nonempty (B k)},
-      ∀ i : {i // Nonempty (A i)}, Nonempty (A i ≃ B (σ i)) := by
+      (∀ x, (σ ⟨x.1, ⟨x.2⟩⟩ : κ) = (e x).1) ∧
+        ∀ i : {i // Nonempty (A i)}, Nonempty (A i ≃ B (σ i)) := by
   let f : {i // Nonempty (A i)} → {k // Nonempty (B k)} := fun i =>
     ⟨(e ⟨i, i.property.some⟩).1, ⟨(e ⟨i, i.property.some⟩).2⟩⟩
   have hf : Function.Bijective f := by
@@ -110,7 +125,15 @@ theorem exists_equiv_nonempty_equiv_of_fst_eq_iff {ι κ : Type*} {A : ι → Ty
     have hfst := h ⟨(e.symm ⟨k, b⟩).1, Nonempty.some ⟨(e.symm ⟨k, b⟩).2⟩⟩ (e.symm ⟨k, b⟩)
     rw [e.apply_symm_apply] at hfst
     exact ⟨⟨(e.symm ⟨k, b⟩).1, ⟨(e.symm ⟨k, b⟩).2⟩⟩, Subtype.ext (hfst.2 rfl)⟩
-  exact ⟨ofBijective f hf, fun i => ⟨(sigmaSubtype i.val).symm.trans
+  exact ⟨ofBijective f hf, by simp [f, h], fun i => ⟨(sigmaSubtype i.val).symm.trans
     ((e.subtypeEquiv fun x => (h x ⟨i, i.property.some⟩).symm).trans (sigmaSubtype (f i).val))⟩⟩
+
+/-- A sigma congruence sends a pair to the reindexed first component, together with the image
+of the second component under the equivalence of its fiber. -/
+@[simp]
+theorem sigmaCongr_apply_mk {α₁ α₂ : Type*} {β₁ : α₁ → Type*} {β₂ : α₂ → Type*}
+    (f : α₁ ≃ α₂) (F : ∀ a, β₁ a ≃ β₂ (f a)) (a : α₁) (b : β₁ a) :
+    Equiv.sigmaCongr f F ⟨a, b⟩ = ⟨f a, F a b⟩ :=
+  rfl
 
 end Equiv

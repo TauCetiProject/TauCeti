@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import Mathlib.RingTheory.Ideal.Maps
 
@@ -19,6 +20,7 @@ lattice transport lemmas for `TwoSidedIdeal.op` and `TwoSidedIdeal.unop`.
 
 * `TwoSidedIdeal.map_le_iff_le_comap`: Galois connection between `TwoSidedIdeal.map` and
   `TwoSidedIdeal.comap`.
+* `TwoSidedIdeal.comap_ker`: the preimage of a kernel is the kernel of the composite.
 * `TwoSidedIdeal.apply_mem_span_image_of_mem_span`: a nonunital ring homomorphism maps the span
   of `s` into the span of the image of `s`.
 * `TwoSidedIdeal.coe_map_of_surjective` and `TwoSidedIdeal.mem_map_iff_of_surjective`: under a
@@ -60,6 +62,12 @@ theorem map_le_iff_le_comap {f : F} {I : TwoSidedIdeal A} {J : TwoSidedIdeal B} 
   refine ⟨fun h a ha => (TwoSidedIdeal.mem_comap f).mpr (h (Set.mem_image_of_mem f ha)), ?_⟩
   rintro h _ ⟨a, ha, rfl⟩
   exact (TwoSidedIdeal.mem_comap f).mp (h ha)
+
+/-- The preimage under `f` of the kernel of `g` is the kernel of `g.comp f`. -/
+theorem comap_ker {C : Type*} [NonUnitalNonAssocRing C] (g : B →ₙ+* C) (f : A →ₙ+* B) :
+    comap f (ker g) = ker (g.comp f) := by
+  ext x
+  rw [mem_comap, mem_ker, mem_ker, NonUnitalRingHom.comp_apply]
 
 /-- A homomorphism of nonunital rings maps the two-sided ideal spanned by `s` into the two-sided
 ideal spanned by `f '' s`. -/

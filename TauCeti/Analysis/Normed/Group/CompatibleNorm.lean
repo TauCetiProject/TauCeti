@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 import Mathlib.Topology.MetricSpace.Lipschitz
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Compatible additive group norms
@@ -23,6 +24,9 @@ completeness and continuity proofs remain usable. This construction is shared by
 rounded norms. `AddGroupSeminorm.toSeminormedAddCommGroupOfUniformity` is the analogous
 construction for an additive group seminorm whose uniformity agrees with a given uniform
 structure.
+
+A power-multiplicative subadditive function on a ring whose sublevel sets form a neighbourhood
+basis of zero for a `T₁` topology is an additive group norm (`IsPowMul.exists_addGroupNorm_coe_eq`).
 -/
 
 public section
@@ -124,3 +128,24 @@ theorem uniformity_eq_of_hasBasis_nhds_zero [IsUniformAddGroup M] (N : AddGroupN
 end Uniform
 
 end AddGroupNorm
+
+/-- A power-multiplicative subadditive function on a ring is a norm of the additive group if its
+sublevel sets are a neighbourhood basis of `0` for a `T₁` topology. -/
+theorem IsPowMul.exists_addGroupNorm_coe_eq {R : Type*} [Ring R] [TopologicalSpace R]
+    [T1Space R] {f : R → ℝ} (hpow : IsPowMul f)
+    (hadd : ∀ x y, f (x + y) ≤ f x + f y)
+    (hf : (𝓝 (0 : R)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
+    ∃ N : AddGroupNorm R, ⇑N = f := by
+  have h0 : f 0 = 0 := le_antisymm
+    (le_of_forall_gt fun ε hε ↦ mem_of_mem_nhds (hf.mem_of_mem hε))
+    (by simpa using (sq_nonneg (f 0)).trans_eq (hpow 0 one_le_two).symm)
+  have hnn (x : R) : 0 ≤ f x := by
+    by_contra! hx
+    exact hx.ne (by rw [hf.eq_of_apply_nonpos hx.le, h0])
+  have hneg (x : R) : f (-x) = f x := (pow_left_inj₀ (hnn _) (hnn _) two_ne_zero).1 <| by
+    rw [← hpow _ one_le_two, ← hpow _ one_le_two, neg_sq]
+  exact ⟨{ toFun := f
+           map_zero' := h0
+           add_le' := hadd
+           neg' := hneg
+           eq_zero_of_map_eq_zero' := fun _ hx ↦ hf.eq_of_apply_nonpos hx.le }, rfl⟩

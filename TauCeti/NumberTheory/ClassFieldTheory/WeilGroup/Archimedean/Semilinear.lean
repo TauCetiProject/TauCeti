@@ -17,7 +17,10 @@ operator to a unique semilinear action, since conjugate-linearity gives the othe
 in the presentation of the real Weil group.
 
 The equivalence `TauCeti.ClassFieldTheory.WeilGroupReal.weightActionEquiv` concerns actions
-on a fixed space. It does not require finite dimension or a topology on that space.
+on a fixed space. For two actions of the same weight,
+`TauCeti.ClassFieldTheory.WeilGroupReal.WeightAction.equivariant_iff_map_j` reduces equivariance
+of a complex-linear map to intertwining the two operators at `j`. Neither result requires
+finite dimension or a topology on the spaces.
 -/
 
 public section
@@ -133,5 +136,21 @@ theorem weightActionEquiv_symm_includeComplex
     (z : WeilGroupComplex) (x : V) :
     ((weightActionEquiv V n).symm J).val (includeComplex z) x = (z : ℂ) ^ n • x :=
   ((weightActionEquiv V n).symm J).property.1 z x
+
+variable {W : Type*} [AddCommGroup W] [Module ℂ W]
+
+/-- A complex-linear map between two actions of the same weight is equivariant for the
+real Weil group if and only if it intertwines the actions of the generator `j`. -/
+-- Use this with `rw`: `Subtype.forall` expands the Weil group quantifier under `simp`.
+theorem WeightAction.equivariant_iff_map_j (ρ : WeightAction V n) (σ : WeightAction W n)
+    (f : V →ₗ[ℂ] W) :
+    (∀ (w : WeilGroupReal) (x : V), f (ρ.val w x) = σ.val w (f x)) ↔
+      ∀ x, f (ρ.val j x) = σ.val j (f x) := by
+  refine ⟨fun h ↦ h j, ?_⟩
+  intro hj w x
+  obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w
+  · rw [ρ.property.1, σ.property.1, map_smul]
+  · simp only [map_mul, AddMonoid.End.coe_mul, Function.comp_apply, hj, ρ.property.1,
+      σ.property.1, map_smul]
 
 end TauCeti.ClassFieldTheory.WeilGroupReal

@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Representation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.MarkedPoint
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.DecomposedGeneric
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Genericity
@@ -78,9 +79,8 @@ theorem
       ∀ b : Basis (Fin 2) (ZMod p)
           (Dual (ZMod p)
             (AddSubgroup.torsionBy ((E.quadraticTwistAt t)⁄Ω).toAffine.Point (p : ℤ))),
-        ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
-          (((E.quadraticTwistAt t).torsionGaloisRepresentation Ω p).dual.asGroupHom.comp
-            (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K)))).IsDecomposedGeneric := by
+        ((((E.quadraticTwistAt t).torsionGaloisRepresentation Ω p).dual.matrixHom b).comp
+          (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).IsDecomposedGeneric := by
   have := IsCyclotomicExtension.isAbelianGalois {3 * p} K F
   have hp4 : p ≠ 4 := by
     rintro rfl

@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Basic.Real.ConjExponents
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -22,9 +25,13 @@ duality. The identities transfer to the `Lᵖ` classes of the coordinates and te
 (`TauCeti.BiorthogonalAt.integral_toLp_mul_conj`), the form used by finite biorthogonal
 projections.
 The classes of the coordinates are `TauCeti.BiorthogonalAt.coord`; they agree with the coordinates
-almost everywhere (`TauCeti.BiorthogonalAt.coeFn_coord`). For `x` in a Banach space, the test `bᵢ`
-recovers the coefficient of `aⱼ ⊗ x`
+almost everywhere (`TauCeti.BiorthogonalAt.coeFn_coord`). Tests common to two exponents are also
+tests at the exponents between them (`TauCeti.BiorthogonalAt.of_inv_eq`). For `x` in a Banach
+space, the test `bᵢ` recovers the coefficient of `aⱼ ⊗ x`
 (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
+After conjugation, the coordinates and the tests may exchange their roles at the conjugate exponent
+(`TauCeti.BiorthogonalAt.conj_symm`), and their classes are the conjugates of the original classes
+(`TauCeti.BiorthogonalAt.coeFn_coord_conj_symm`, `TauCeti.BiorthogonalAt.coeFn_toLp_conj_symm`).
 For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
 integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
 
@@ -78,7 +85,7 @@ theorem BiorthogonalAt.integral_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0
   · exact h.integral_mul_conj_of_ne hij
 
 /-- The Kronecker-delta pairing also holds for the `Lᵖ` classes of the coordinates and tests,
-the form of the biorthogonality hypothesis of `TauCeti.finiteBiorthogonalProjection`. -/
+the form of the biorthogonality hypothesis of `TauCeti.finiteCoordinateOperator`. -/
 theorem BiorthogonalAt.integral_toLp_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) [DecidableEq ι] (i j : ι) :
     (∫ ω, (h.memLp_left i).toLp (a i) ω * conj ((h.memLp_right j).toLp (b j) ω) ∂μ) =
@@ -101,6 +108,33 @@ theorem BiorthogonalAt.injective_of_ae_eq {β : Type*} {a b : ι → Ω → 𝕜
     h.integral_mul_conj_of_ne hne] at h1
   exact zero_ne_one h1
 
+/-- **Exchanging coordinates and tests.** If the coordinates `a i ∈ Lᵖ(μ)` have tests `b i`, then at
+the conjugate exponent the conjugated tests `conj (b i)`, as coordinates, have the conjugated
+coordinates `conj (a i)` as tests. -/
+theorem BiorthogonalAt.conj_symm {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) (q : ℝ≥0∞) [q.HolderConjugate p] :
+    BiorthogonalAt (fun i ω ↦ conj (b i ω)) (fun i ω ↦ conj (a i ω)) q μ where
+  memLp_left i := by
+    have : p.HolderConjugate q := (inferInstance : q.HolderConjugate p).symm
+    rw [← ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
+    exact (h.memLp_right i).star
+  memLp_right i := by
+    rw [ENNReal.HolderConjugate.conjExponent_eq (p := q) (q := p)]
+    exact (h.memLp_left i).star
+  integral_mul_conj_self i := by
+    simpa only [RCLike.conj_conj, mul_comm] using h.integral_mul_conj_self i
+  integral_mul_conj_of_ne i j hij := by
+    simpa only [RCLike.conj_conj, mul_comm] using h.integral_mul_conj_of_ne hij.symm
+
+/-- The coordinates and tests at distinct indices `e k` form a biorthogonal system. -/
+theorem BiorthogonalAt.comp_injective {κ : Type*} {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) {e : κ → ι} (he : Function.Injective e) :
+    BiorthogonalAt (fun k ↦ a (e k)) (fun k ↦ b (e k)) p μ where
+  memLp_left k := h.memLp_left (e k)
+  memLp_right k := h.memLp_right (e k)
+  integral_mul_conj_self k := h.integral_mul_conj_self (e k)
+  integral_mul_conj_of_ne _ _ hkl := h.integral_mul_conj_of_ne (he.ne hkl)
+
 /-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
 def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
@@ -117,11 +151,41 @@ theorem BiorthogonalAt.coeFn_coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {
     (h : BiorthogonalAt a b p μ) (i : ι) : h.coord i =ᵐ[μ] a i :=
   (h.memLp_left i).coeFn_toLp
 
+/-- After exchanging coordinates and tests, the class of a coordinate is the conjugate of the class
+of the test. -/
+theorem BiorthogonalAt.coeFn_coord_conj_symm {a b : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
+    [q.HolderConjugate p] (h : BiorthogonalAt a b p μ) (i : ι) :
+    (h.conj_symm q).coord i =ᵐ[μ] fun ω ↦ conj ((h.memLp_right i).toLp (b i) ω) :=
+  ((h.conj_symm q).coeFn_coord i).trans
+    ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
+
+/-- After exchanging coordinates and tests, the class of a test is the conjugate of the class of the
+coordinate. -/
+theorem BiorthogonalAt.coeFn_toLp_conj_symm {a b : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
+    [q.HolderConjugate p] (h : BiorthogonalAt a b p μ) (i : ι) :
+    ((h.conj_symm q).memLp_right i).toLp (fun ω ↦ conj (a i ω)) =ᵐ[μ]
+      fun ω ↦ conj (h.coord i ω) :=
+  ((h.conj_symm q).memLp_right i).coeFn_toLp.trans
+    ((h.coeFn_coord i).mono fun ω hω ↦ by simp only [hω])
+
 /-- The classes of one family of coordinates at two exponents agree almost everywhere. -/
 theorem BiorthogonalAt.coord_ae_eq_coord {a b b' : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (h' : BiorthogonalAt a b' q μ) (i : ι) :
     h.coord i =ᵐ[μ] h'.coord i :=
   (h.coeFn_coord i).trans (h'.coeFn_coord i).symm
+
+/-- Coordinates with common biorthogonal tests at two exponents `p₀, p₁ ≥ 1` have the same tests at
+the interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁`, `0 ≤ θ ≤ 1`. -/
+theorem BiorthogonalAt.of_inv_eq {a b : ι → Ω → 𝕜} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ} {μ : Measure Ω}
+    (h₀ : BiorthogonalAt a b p₀ μ) (h₁ : BiorthogonalAt a b p₁ μ) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
+    BiorthogonalAt a b p μ where
+  memLp_left i := (h₀.memLp_left i).of_inv_eq (h₁.memLp_left i) hθ hp
+  memLp_right i := (h₀.memLp_right i).of_inv_eq (h₁.memLp_right i) hθ
+    (inv_conjExponent_eq_of_inv_eq hp₀ hp₁ hθ hp)
+  integral_mul_conj_self := h₀.integral_mul_conj_self
+  integral_mul_conj_of_ne := h₀.integral_mul_conj_of_ne
 
 /-- **Coefficient recovery.** If, for every `i` of finitely many, `g * φ i` is integrable with
 integral `1` for `i = j` and `0` otherwise, then `g * ∑ i, c i * φ i` has integral `c j`. -/
@@ -143,6 +207,24 @@ theorem BiorthogonalAt.integrable_conj_smul [Fact (1 ≤ p)] {a b : ι → Ω �
     (h : BiorthogonalAt a b p μ) (i : ι) {f : Ω → E} (hf : MemLp f p μ) :
     Integrable (fun ω ↦ conj (b i ω) • f ω) μ :=
   (h.memLp_right i).star.integrable_smul hf
+
+/-- For coordinates with biorthogonal tests, a vanishing coefficient sum has only zero
+coefficients. The vector space need not be complete. -/
+theorem BiorthogonalAt.eq_zero_of_eLpNorm_sum_smul_eq_zero [Fintype ι] [Fact (1 ≤ p)]
+    {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) {x : ι → E}
+    (h0 : eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p μ = 0) : x = 0 := by
+  classical
+  rw [eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne'] at h0
+  funext j
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun φ ↦ ?_
+  rw [← integral_mul_sum_mul_of_biorthogonal (φ := a) (g := fun ω ↦ conj (b j ω))
+    (fun i ↦ φ (x i)) (j := j) (fun i ↦ h.integrable_conj_smul j (h.memLp_left i))
+    (fun i ↦ by simpa only [mul_comm] using h.integral_mul_conj i j)]
+  apply integral_eq_zero_of_ae
+  filter_upwards [h0] with ω hω
+  have he := congrArg φ hω
+  simp only [Pi.zero_apply, map_sum, map_smul, smul_eq_mul, map_zero] at he
+  simp only [mul_comm (φ _), he, mul_zero, Pi.zero_apply]
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
 

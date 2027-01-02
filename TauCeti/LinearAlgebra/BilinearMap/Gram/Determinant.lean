@@ -36,6 +36,11 @@ the square of the index.
 ## Main results
 
 * `LinearMap.BilinForm.gramDet_eq_det_toMatrix`: on a basis it is the determinant of the form.
+* `Matrix.gramDet_toBilin'_col`: for the form of a matrix `G` and the columns of a matrix `Y` it is
+  `det (Yᵀ G Y)`.
+* `RingHom.map_gramDet`: ring homomorphisms commute with Gram determinants.
+* `LinearMap.BilinForm.existsUnique_forall_apply_sum_smul_eq`: if the Gram determinant of `v` is a
+  unit, a combination of the `vᵢ` is determined by its pairings with the `vⱼ`, which are arbitrary.
 * `LinearMap.BilinForm.gramDet_sum_smul`: the change of family formula.
 * `LinearMap.BilinForm.exists_gramDet_eq_sq_mul_of_mem_span`: the Gram determinant of a family in
   the span over a subring is a square in that subring times the Gram determinant of the generators.
@@ -82,12 +87,46 @@ theorem gramDet_eq_det_toMatrix (B : BilinForm R M) (b : Basis ι R M) :
   ext i j
   rw [of_apply, BilinForm.toMatrix_apply]
 
+/-- The Gram determinant of the columns of a matrix `Y` for the bilinear form of a matrix `G` is
+`det (Yᵀ G Y)`. -/
+theorem _root_.Matrix.gramDet_toBilin'_col {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (G : Matrix κ κ R) (Y : Matrix κ ι R) :
+    (Matrix.toBilin' G).gramDet Y.col = (Yᵀ * G * Y).det := by
+  rw [gramDet_def]
+  congr 1
+  ext i j
+  simp only [of_apply, Matrix.toBilin'_apply', Matrix.mul_mul_apply, Matrix.col_def]
+
 /-- Reindexing a family does not change its Gram determinant. -/
 @[simp]
 theorem gramDet_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (B : BilinForm R M) (v : ι → M)
     (e : κ ≃ ι) : B.gramDet (v ∘ e) = B.gramDet v := by
   rw [gramDet_def, gramDet_def, ← det_submatrix_equiv_self e]
   exact congrArg det (Matrix.ext fun i j ↦ by simp)
+
+/-- **Ring homomorphisms commute with Gram determinants**: if the homomorphism `f` maps the pairings
+`B (vᵢ) (vⱼ)` to the pairings `B' (wᵢ) (wⱼ)`, then it maps the Gram determinant of `v` to that of
+`w`. -/
+theorem _root_.RingHom.map_gramDet {S N : Type*} [CommRing S] [AddCommGroup N] [Module S N]
+    (f : R →+* S) {B : BilinForm R M} {B' : BilinForm S N} {v : ι → M} {w : ι → N}
+    (h : ∀ i j, f (B (v i) (v j)) = B' (w i) (w j)) : f (B.gramDet v) = B'.gramDet w := by
+  rw [gramDet_def, gramDet_def, RingHom.map_det]
+  exact congrArg det (Matrix.ext fun i j ↦ by simp [h])
+
+/-- **Solving for prescribed pairings**: if the Gram determinant of `v` for `B` is a unit, then for
+all scalars `a j` there is exactly one linear combination `x = ∑ i, c i • v i`, with unique
+coefficients, such that `B x (v j) = a j` for every `j`. -/
+theorem existsUnique_forall_apply_sum_smul_eq {B : BilinForm R M} {v : ι → M}
+    (hv : IsUnit (B.gramDet v)) (a : ι → R) :
+    ∃! c : ι → R, ∀ j, B (∑ i, c i • v i) (v j) = a j := by
+  have hG : IsUnit (Matrix.of fun i j ↦ B (v i) (v j)) := by
+    rwa [Matrix.isUnit_iff_isUnit_det, ← gramDet_def]
+  have key (c : ι → R) : (∀ j, B (∑ i, c i • v i) (v j) = a j) ↔
+      c ᵥ* Matrix.of (fun i j ↦ B (v i) (v j)) = a := by
+    simp [funext_iff, Matrix.vecMul, dotProduct]
+  simp only [key]
+  obtain ⟨c, hc⟩ := vecMul_surjective_iff_isUnit.2 hG a
+  exact ⟨c, hc, fun d hd ↦ vecMul_injective_of_isUnit hG (hd.trans hc.symm)⟩
 
 /-- Scaling the form by `c` multiplies the Gram determinant of a family by `c ^ Fintype.card ι`. -/
 theorem gramDet_smul_left (c : R) (B : BilinForm R M) (v : ι → M) :

@@ -20,6 +20,7 @@ import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.Algebra.Polynomial.FieldDivision
 import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
@@ -56,6 +57,11 @@ of the fields `K[X] ⧸ (p)`.
 * `Polynomial.Factors.isCoprime`: distinct factors are coprime.
 * `Polynomial.Factors.associated_prod`: for `f` nonzero and squarefree, the product of its
   distinct monic irreducible factors is associated to `f`.
+* `Polynomial.Factors.isCoprime_iff_forall_not_dvd` and `Polynomial.Factors.gcd_eq_one_iff`
+  characterize coprimality and `gcd x f = 1` by the absence of factors of `f` dividing `x`.
+* `Polynomial.Factors.dvd_iff_forall_dvd` characterizes `f ∣ x` for squarefree `f` by requiring
+  every factor of `f` to divide `x`. For monic squarefree `f`, `Polynomial.Factors.gcd_eq_self_iff`
+  gives the same criterion for `gcd x f = f`.
 * `Polynomial.map_natDegree_normalizedFactors_eq_singleton_iff`: those degrees form a singleton
   exactly when the polynomial is irreducible.
 * `Polynomial.count_one_map_natDegree_normalizedFactors`: a nonzero squarefree polynomial has as
@@ -105,6 +111,9 @@ Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
 `EllipticCurves/Mathlib/Basic.lean`, section `EtaleDecomposition`. The source is written against
 Lean `v4.32.0`; this is a forward port. The section on the roots of the normalized irreducible
 factors is not taken from that source.
+
+The four criteria for coprimality, divisibility and gcd in `Polynomial.Factors` are adapted
+from B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`.
 
 The base-changed Chinese remainder theorem, radical evaluation agreement, and automorphism action
 on `UniqueFactorizationMonoid.primeFactors` are adapted and generalized from
@@ -281,6 +290,40 @@ lemma exists_dvd_map {L : Type*} [CommSemiring L] (σ : K →+* L) (hf : f ≠ 0
   obtain ⟨p₀, hp₀, rfl⟩ := Multiset.mem_map.mp hgmem
   exact ⟨⟨p₀, (Polynomial.mem_normalizedFactors_iff hf).mp hp₀⟩, hgdvd⟩
 
+/-! The following criteria are adapted from B. Braams, `lean-POLY`,
+`POLY/FactorizationAlgorithms/CantorZassenhaus.lean`. -/
+
+/-- A polynomial `x` is coprime to `f` exactly when no monic irreducible factor of `f` divides
+`x`. -/
+theorem isCoprime_iff_forall_not_dvd (x : K[X]) :
+    IsCoprime x f ↔ ∀ p : f.Factors, ¬ (p : K[X]) ∣ x := by
+  refine ⟨fun h p hp ↦ p.irreducible.not_isUnit (h.isUnit_of_dvd' hp p.dvd), fun h ↦ ?_⟩
+  by_contra hn
+  obtain ⟨p, hi, hm, hx, hf⟩ := exists_monic_irreducible_dvd_of_not_isCoprime hn
+  exact h ⟨p, hi, hm, hf⟩ hx
+
+/-- The gcd of a polynomial `x` with `f` is `1` exactly when no monic irreducible factor of `f`
+divides `x`. -/
+theorem gcd_eq_one_iff [DecidableEq K] (x : K[X]) :
+    gcd x f = 1 ↔ ∀ p : f.Factors, ¬ (p : K[X]) ∣ x := by
+  rw [← normalize_gcd, normalize_eq_one, gcd_isUnit_iff, isCoprime_iff_forall_not_dvd]
+
+/-- For `f` squarefree, `f` divides a polynomial `x` exactly when every monic irreducible factor of
+`f` divides `x`. -/
+theorem dvd_iff_forall_dvd (hsq : Squarefree f) (x : K[X]) :
+    f ∣ x ↔ ∀ p : f.Factors, (p : K[X]) ∣ x := by
+  refine ⟨fun h p ↦ p.dvd.trans h, fun h ↦ ?_⟩
+  have := finite hsq.ne_zero
+  let := Fintype.ofFinite f.Factors
+  exact (associated_prod hsq).symm.dvd_iff_dvd_left.mpr
+    (Finset.prod_dvd_of_coprime (fun p _ q _ hpq ↦ isCoprime hpq) fun p _ ↦ h p)
+
+/-- For `f` monic and squarefree, the gcd of a polynomial `x` with `f` is `f` exactly when every
+monic irreducible factor of `f` divides `x`. -/
+theorem gcd_eq_self_iff [DecidableEq K] (hm : f.Monic) (hsq : Squarefree f) (x : K[X]) :
+    gcd x f = f ↔ ∀ p : f.Factors, (p : K[X]) ∣ x := by
+  rw [gcd_eq_right_iff _ _ hm.normalize_eq_self, dvd_iff_forall_dvd hsq]
+
 end Factors
 
 /-! ### Degrees of the normalized irreducible factors
@@ -339,6 +382,26 @@ lemma card_normalizedFactors_le_natDegree (g : K[X]) :
     fun n hn ↦ by
       obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.mp hn
       exact (irreducible_of_normalized_factor p hp).natDegree_pos
+
+/-- If the characteristic is zero or exceeds the degree of `f`, each normalized factor of
+`f` is separable and, in positive characteristic, its multiplicity is below the characteristic. -/
+lemma separable_and_ringChar_eq_zero_or_count_lt_of_mem_normalizedFactors
+    (hchar : ringChar K = 0 ∨ f.natDegree < ringChar K) :
+    ∀ p ∈ normalizedFactors f, p.Separable ∧
+      (ringChar K = 0 ∨ (normalizedFactors f).count p < ringChar K) := by
+  intro p hp
+  have hirr := irreducible_of_normalized_factor p hp
+  rcases hchar with hc | hc
+  · refine ⟨hirr.separable_of_not_dvd ?_, Or.inl hc⟩
+    rw [hc, zero_dvd_iff]
+    exact hirr.natDegree_pos.ne'
+  · have hf : f ≠ 0 := by
+      rintro rfl
+      simp at hp
+    have hdeg := natDegree_le_of_dvd (dvd_of_mem_normalizedFactors hp) hf
+    exact ⟨hirr.separable_of_not_dvd (Nat.not_dvd_of_pos_of_lt hirr.natDegree_pos
+      (hdeg.trans_lt hc)), Or.inr ((Multiset.count_le_card p _).trans_lt
+        ((card_normalizedFactors_le_natDegree f).trans_lt hc))⟩
 
 /-- The product of a duplicate-free multiset of monic irreducible polynomials is monic and
 squarefree, and its normalized factors are the multiset itself. -/

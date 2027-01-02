@@ -6,29 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.Topology.KrullDimension
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
-import TauCeti.AlgebraicGeometry.Curves.Projectivity
+import TauCeti.AlgebraicGeometry.Cohomology.KrullDimension
 
 /-!
 # Truncated Euler characteristics stabilise above the dimension
 
-On a projective scheme `X` over a field, quasi-coherent cohomology vanishes in degrees above
+On a quasi-compact quasi-separated scheme `X` over a field, cohomology vanishes in degrees above
 `dim X`, so the truncated Euler characteristics `∑_{i < n} (-1)ⁱ dim_k Hⁱ(X, F)` with `n > dim X`
-all agree and compute the full Euler characteristic. A proper integral scheme of dimension at most
-one is projective, and there the truncation below two suffices.
+all agree and compute the full Euler characteristic.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_topologicalKrullDim_lt`: on a projective
-  scheme of dimension below `m`, the truncations of the Euler characteristic of a quasi-coherent
-  sheaf below any `n ≥ m` equal the one below `m`.
+* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_topologicalKrullDim_lt`: on a
+  quasi-compact quasi-separated scheme of dimension below `m`, the truncations of the Euler
+  characteristic of a sheaf of modules below any `n ≥ m` equal the one below `m`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_eq_of_topologicalKrullDim_lt`: the same
   for line-bundle classes.
-* `LineBundleClass.eulerCharBelow_eq_eulerCharBelow_two_of_topologicalKrullDim_le_one`: the case
-  of a proper integral scheme of dimension at most one.
 -/
 
 public section
@@ -39,32 +33,24 @@ universe u
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-/-- On a projective scheme of dimension below `m`, the Euler characteristic of a quasi-coherent
-sheaf truncated below any `n ≥ m` equals the one truncated below `m`. -/
+/-- On a quasi-compact quasi-separated scheme of dimension below `m`, the Euler characteristic of a
+sheaf of modules truncated below any `n ≥ m` equals the one truncated below `m`. -/
 theorem AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_topologicalKrullDim_lt
-    [X.IsProjectiveOver k] (F : X.Modules) [F.IsQuasicoherent] {m n : ℕ}
+    [CompactSpace X] [QuasiSeparatedSpace X] (F : X.Modules) {m n : ℕ}
     (hX : topologicalKrullDim X < m) (hmn : m ≤ n) :
     eulerCharBelow k X F n = eulerCharBelow k X F m :=
   eulerCharBelow_eq_of_subsingleton_cohomology k F hmn fun _ hi _ ↦
-    subsingleton_cohomology_of_topologicalKrullDim_lt k F (hX.trans_le (by exact_mod_cast hi))
+    subsingleton_cohomology_of_topologicalKrullDim_lt F (hX.trans_le (by exact_mod_cast hi))
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
-/-- On a projective scheme of dimension below `m`, the Euler characteristic of a line-bundle class
-truncated below any `n ≥ m` equals the one truncated below `m`. -/
-theorem eulerCharBelow_eq_of_topologicalKrullDim_lt [X.IsProjectiveOver k] (a : LineBundleClass X)
-    {m n : ℕ} (hX : topologicalKrullDim X < m) (hmn : m ≤ n) :
+/-- On a quasi-compact quasi-separated scheme of dimension below `m`, the Euler characteristic of a
+line-bundle class truncated below any `n ≥ m` equals the one truncated below `m`. -/
+theorem eulerCharBelow_eq_of_topologicalKrullDim_lt [CompactSpace X] [QuasiSeparatedSpace X]
+    (a : LineBundleClass X) {m n : ℕ} (hX : topologicalKrullDim X < m) (hmn : m ≤ n) :
     eulerCharBelow k a n = eulerCharBelow k a m := by
   obtain ⟨L, rfl⟩ := mk_surjective a
   simpa only [eulerCharBelow_mk] using
     Scheme.Modules.eulerCharBelow_eq_of_topologicalKrullDim_lt k L.obj hX hmn
-
-/-- On a proper integral scheme of dimension at most one, the Euler characteristic of a line-bundle
-class truncated below any `n ≥ 2` equals the one truncated below `2`. -/
-theorem eulerCharBelow_eq_eulerCharBelow_two_of_topologicalKrullDim_le_one [IsIntegral X]
-    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (a : LineBundleClass X) {n : ℕ}
-    (hn : 2 ≤ n) : eulerCharBelow k a n = eulerCharBelow k a 2 :=
-  have := Scheme.isProjectiveOver_of_topologicalKrullDim_le_one (k := k) hX
-  a.eulerCharBelow_eq_of_topologicalKrullDim_lt k (hX.trans_lt (by decide)) hn
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

@@ -11,12 +11,18 @@ import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.AddCircle
 
 /-!
-# Closed arcs of an additive circle
+# Arcs of an additive circle
 
 An interval `[a, b]` of `ℝ` shorter than the period `p` maps injectively to `AddCircle p`, since
 the quotient map is injective on `[a, a + p)`. A continuous injection of a compact space into a
 Hausdorff space is a closed embedding, so the image of `[a, b]` is a closed arc homeomorphic to
 `[a, b]`. It is always compact, and contractible when `a ≤ b`, the interval being convex.
+
+For a closed set missing the class of `a`, the complement of its preimage is a neighborhood
+of both `a` and `a + p`. Shortening the period at both ends gives an interval whose projected
+interior contains the closed set. For a closed map from an additive circle, apply this to the
+closure of the preimage of a target set. The kernel image of the projected interior is an open
+neighborhood of the target set.
 
 Two closed arcs with the same ends can meet only there: for `0 ≤ p` in a linearly ordered field, the
 two half-circles from `0` to its antipode `p / 2`, the images of `[0, p / 2]` under `s ↦ s` and
@@ -28,6 +34,10 @@ two half-circles from `0` to its antipode `p / 2`, the images of `[0, p / 2]` un
   `[a, b] → ℝ / pℤ` is a closed embedding.
 * `TauCeti.AddCircle.contractibleSpace_range_coe_Icc`: for `a ≤ b < a + p`, the image of `[a, b]`
   in `ℝ / pℤ` is contractible.
+* `IsClosed.exists_Icc_inside_period_and_subset_image_Ioo` covers a closed set missing a
+  circle point by the projection of the interior of a shorter period interval.
+* `TauCeti.AddCircle.exists_isOpen_superset_and_range_inter_subset_image_Icc` gives an open
+  neighborhood where an injectively projected interval retains the trace of a closed map.
 * `AddCircle.image_Icc_inter_image_neg_Icc`: the two half-circles from `0` to its antipode meet
   only at their ends.
 -/
@@ -54,6 +64,66 @@ theorem contractibleSpace_range_coe_Icc (hab : a ≤ b) (hbp : b < a + p) :
     ContractibleSpace (range fun x : Icc a b ↦ ((x : ℝ) : AddCircle p)) :=
   have := (convex_Icc a b).contractibleSpace (nonempty_Icc.2 hab)
   (isClosedEmbedding_coe_comp_subtypeVal_Icc hbp).isEmbedding.toHomeomorph.symm.contractibleSpace
+
+/-- If a closed subset `C` of the additive circle avoids the class of `a`, there is a
+nondegenerate closed interval inside `(a, a + p)` whose projected interior contains `C`. -/
+theorem _root_.IsClosed.exists_Icc_inside_period_and_subset_image_Ioo {𝕜 : Type*}
+    [AddCommGroup 𝕜] [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [Archimedean 𝕜] [DenselyOrdered 𝕜]
+    [TopologicalSpace 𝕜] [OrderTopology 𝕜] {p : 𝕜} [Fact (0 < p)]
+    {C : Set (AddCircle p)} (hC : IsClosed C) {a : 𝕜} (ha : (a : AddCircle p) ∉ C) :
+    ∃ u v : 𝕜, a < u ∧ u < v ∧ v < a + p ∧ C ⊆ ((↑) : 𝕜 → AddCircle p) '' Ioo u v := by
+  let S := (((↑) : 𝕜 → AddCircle p) ⁻¹' C)ᶜ
+  have hS : IsOpen S := (hC.preimage (AddCircle.continuous_mk' p)).isOpen_compl
+  have haS : a ∈ S := ha
+  have hpS : a + p ∈ S := by
+    simpa only [S, mem_compl_iff, mem_preimage, AddCircle.coe_add_period] using ha
+  obtain ⟨x, hax, hxp⟩ := exists_between (lt_add_of_pos_right a (Fact.out : 0 < p))
+  obtain ⟨l, hl, hlS⟩ := exists_Ico_subset_of_mem_nhds' (hS.mem_nhds haS) hax
+  obtain ⟨r, hr, hrS⟩ := exists_Ioc_subset_of_mem_nhds' (hS.mem_nhds hpS) hxp
+  obtain ⟨u, hau, hul⟩ := exists_between hl.1
+  obtain ⟨v, hrv, hvp⟩ := exists_between hr.2
+  have hu : Icc a u ⊆ S := (Icc_subset_Ico_right hul).trans hlS
+  have hv : Icc v (a + p) ⊆ S := (Icc_subset_Ioc_left hrv).trans hrS
+  have huv : u < v := (hul.trans_le (hl.2.trans hr.1)).trans hrv
+  refine ⟨u, v, hau, huv, hvp, ?_⟩
+  intro z hz
+  obtain ⟨t, ht, rfl⟩ := (AddCircle.coe_image_Icc_eq p a).ge (mem_univ z)
+  exact ⟨t, ⟨lt_of_not_ge fun h ↦ hu ⟨ht.1, h⟩ hz,
+    lt_of_not_ge fun h ↦ hv ⟨h, ht.2⟩ hz⟩, rfl⟩
+
+/-- Let `f` be a closed map from the additive circle of a densely ordered Archimedean additive
+group. If the closure of the preimage of `K` misses a circle parameter, there is an open
+neighborhood `U` of `K` and an interval `[u, v]` that projects injectively to the circle. Both
+endpoints map outside `U`, and the image of `[u, v]` under the periodic parametrization contains
+the whole trace of `f` in `U`. -/
+theorem exists_isOpen_superset_and_range_inter_subset_image_Icc {𝕜 : Type*}
+    [AddCommGroup 𝕜] [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [Archimedean 𝕜] [DenselyOrdered 𝕜]
+    [TopologicalSpace 𝕜] [OrderTopology 𝕜] {p : 𝕜} [Fact (0 < p)]
+    {M : Type*} [TopologicalSpace M] (f : AddCircle p → M) (hf : IsClosedMap f)
+    {K : Set M} (hmiss : ∃ z, z ∉ closure (f ⁻¹' K)) :
+    ∃ u v : 𝕜, u < v ∧ InjOn ((↑) : 𝕜 → AddCircle p) (Icc u v) ∧
+      ∃ U : Set M, IsOpen U ∧ K ⊆ U ∧ f (u : AddCircle p) ∉ U ∧
+        f (v : AddCircle p) ∉ U ∧
+        range f ∩ U ⊆ (f ∘ ((↑) : 𝕜 → AddCircle p)) '' Icc u v := by
+  obtain ⟨z, hz⟩ := hmiss
+  obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective z
+  obtain ⟨u, v, hau, huv, hva, hinside⟩ :=
+    isClosed_closure.exists_Icc_inside_period_and_subset_image_Ioo hz
+  have hi : InjOn ((↑) : 𝕜 → AddCircle p) (Icc u v) :=
+    (AddCircle.injOn_coe_Ico p a).mono ((Icc_subset_Ico_iff huv.le).mpr ⟨hau.le, hva⟩)
+  let A := ((↑) : 𝕜 → AddCircle p) '' Ioo u v
+  have hAo : IsOpen A := QuotientAddGroup.isOpenMap_coe _ isOpen_Ioo
+  let U := Set.kernImage f A
+  have hUo : IsOpen U := isClosedMap_iff_kernImage.mp hf hAo
+  have hKU : K ⊆ U := Set.subset_kernImage_iff.mpr (subset_closure.trans hinside)
+  have hpre : f ⁻¹' U ⊆ A := Set.preimage_kernImage.l_u_le A
+  have hu : (u : AddCircle p) ∉ A :=
+    (hi.mem_image_iff Ioo_subset_Icc_self (left_mem_Icc.mpr huv.le)).not.mpr left_notMem_Ioo
+  have hv : (v : AddCircle p) ∉ A :=
+    (hi.mem_image_iff Ioo_subset_Icc_self (right_mem_Icc.mpr huv.le)).not.mpr right_notMem_Ioo
+  refine ⟨u, v, huv, hi, U, hUo, hKU, fun h ↦ hu (hpre h), fun h ↦ hv (hpre h), ?_⟩
+  rw [← Set.image_preimage_eq_range_inter, image_comp]
+  exact image_mono (hpre.trans (image_mono Ioo_subset_Icc_self))
 
 end TauCeti.AddCircle
 

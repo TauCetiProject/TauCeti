@@ -16,6 +16,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Restrict
@@ -84,6 +85,8 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.etale_iff_algebraEtale`: for affine `X`, `f : X ⟶ Spec R` is
   étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra.
+* `AlgebraicGeometry.etale_terminal_from_Spec_iff`: `Spec R` is étale over the terminal scheme
+  exactly when `R` is étale over `ℤ`.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap`: for any étale `R`-algebra `A`,
   `Spec.algebraMap R A` is étale.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap_of_isSeparable`: for a separable `K`-algebra
@@ -97,6 +100,8 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   with at least `f.finrank s` points of `X` over `Spec K` is étale.
 * `AlgebraicGeometry.Scheme.Hom.natCard_eq_finrank_of_etale`: over a separably closed field `K`,
   a finite étale morphism `f : X ⟶ Spec K` has exactly `f.finrank s` points of `X` over `Spec K`.
+* `AlgebraicGeometry.Scheme.Hom.natCard_overHom_eq_finrank`: a finite flat morphism has as many
+  geometric points above a geometric point with étale fibre as its rank there.
 * `AlgebraicGeometry.Scheme.Hom.natCard_source_eq_finrank_of_etale` and
   `AlgebraicGeometry.Scheme.Hom.natCard_preimage_singleton_eq_finrank`: the underlying set of such
   an `X` has `f.finrank s` elements, and a finite étale morphism has `f.finrank y` points over
@@ -176,6 +181,21 @@ theorem Scheme.Hom.etale_iff_algebraEtale (f : X ⟶ Spec (.of R)) [IsAffine X] 
   rw [HasRingHomProperty.iff_of_isAffine (P := @Etale), hf', CommRingCat.hom_comp,
     RingHom.Etale.respectsIso.cancel_left_isIso, CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
 
+open Limits in
+/-- The spectrum of a ring `R` is étale over the terminal scheme `Spec ℤ` if and only if `R` is
+étale over `ℤ`. -/
+@[simp]
+theorem etale_terminal_from_Spec_iff (R : CommRingCat.{u}) :
+    Etale (terminal.from (Spec R)) ↔ Algebra.Etale ℤ R := by
+  let : Algebra (ULift.{u} ℤ) R := ULift.algebra' ℤ R
+  have : Algebra.Etale ℤ (ULift.{u} ℤ) := .of_equiv ULift.algEquiv.symm
+  have : MorphismProperty.RespectsIso @Etale.{u} :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  let g : CommRingCat.of (ULift.{u} ℤ) ⟶ R := CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) R)
+  rw [MorphismProperty.terminal_from_Spec_iff @Etale g,
+    HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
+  exact ⟨fun _ ↦ .comp ℤ (ULift.{u} ℤ) R, fun _ ↦ .of_restrictScalars ℤ (ULift.{u} ℤ) R⟩
+
 variable {K : Type u} [Field K]
 
 /-- **A finite scheme over a field with as many rational points as its degree is étale.** Let
@@ -216,6 +236,22 @@ theorem Scheme.Hom.natCard_eq_finrank_of_etale [IsSepClosed K] (f : X ⟶ Spec (
   have := congr($hij (e.symm (Pi.single i 1)))
   by_contra hne
   simp [hne] at this
+
+/-- **The number of geometric points in an étale geometric fibre.** Let `f : X ⟶ Y` be finite and
+flat, and let `y : Spec Ω ⟶ Y` be a point with values in a separably closed field. If the fibre of
+`f` over `y` is étale, then the number of `Ω`-valued points of `X` above `y` is the rank of `f` at
+the image of `y`. -/
+theorem Scheme.Hom.natCard_overHom_eq_finrank {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f] [Flat f]
+    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (y : Spec (.of Ω) ⟶ Y) [Etale (Limits.pullback.snd f y)]
+    (s : Spec (.of Ω)) : Nat.card (Over.mk y ⟶ Over.mk f) = f.finrank (y s) := by
+  rw [← Scheme.Hom.finrank_pullback_snd f y s,
+    ← (Limits.pullback.snd f y).natCard_eq_finrank_of_etale s]
+  let e : (Over.map y).obj (𝟙_ (Over (Spec (.of Ω)))) ≅ Over.mk y :=
+    Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
+  let e' : (Over.pullback y).obj (Over.mk f) ≅ Over.mk (Limits.pullback.snd f y) :=
+    Over.isoMk (Iso.refl _) (by simp)
+  exact Nat.card_congr <| ((e.homCongr (Iso.refl (Over.mk f))).symm.trans
+    ((Over.mapPullbackAdj y).homEquiv (𝟙_ _) (Over.mk f))).trans ((Iso.refl _).homCongr e')
 
 /-- **A finite étale scheme over a separably closed field has as many points as its degree.** Let
 `K` be separably closed and `f : X ⟶ Spec K` finite étale. Then the underlying set of `X` has

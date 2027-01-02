@@ -260,7 +260,8 @@ theorem exists_finite_representatives [CompactSpace M] (h : σ.IsEquivariantMome
     refine ⟨R, hRA, hR.finite_iff_finite.2 hfin, fun y hy ↦ ?_⟩
     obtain ⟨r, hr, hry⟩ := hR.surjOn (mem_image_of_mem f hy)
     refine ⟨r, hr, fun ξ hξ ↦ ?_⟩
-    rw [isotropy_fundamental_eq_of_stabilizer_eq ((hRA hr).2.2.trans hr₁.2.2.symm)] at hξ
+    rw [isotropy_fundamental_eq_of_stabilizer_eq (I₂ := I')
+      ((hRA hr).2.2.trans hr₁.2.2.symm)] at hξ
     exact LinearMap.congr_fun hry ⟨ξ, hξ⟩
   choose R hRA hR hRy using key
   refine ⟨⋃ Z, ⋃ K ∈ S, R Z K, finite_iUnion fun Z ↦ hS.biUnion fun K _ ↦ hR Z K,
@@ -289,7 +290,7 @@ theorem finite_extremePoints_setOf_mem_closedChamber_apply_mem_range [CompactSpa
   obtain ⟨m', hm', r, hr, hroot, hstab, hry⟩ := hRy p hp.1.2
   have hrp := hD.eq_zero_of_mem_extremePoints hB hsep h hσ hp hm' (q := r.1 - p)
     (fun i hi ↦ by rw [map_sub, hi, (hroot i).2 hi, sub_zero]) fun ξ hξ ↦ by
-      rw [← isotropy_fundamental_eq_of_stabilizer_eq hstab] at hξ
+      rw [← isotropy_fundamental_eq_of_stabilizer_eq (I' := I') (I₂ := I') hstab] at hξ
       simp [hry ξ hξ]
   exact ⟨r, hr, sub_eq_zero.1 hrp⟩
 

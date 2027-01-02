@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.FormPowIntegral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import TauCeti.Geometry.Calibrated.Kahler
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
 # Compatible top powers and Riemannian integration
@@ -58,6 +59,22 @@ theorem wedgePow_eq_factorial_smul_riemannianVolumeForm (hκ : κ.Compatible J) 
       ((finrank ℂ E).factorial : ℝ) • riemannianVolumeForm (complexManifoldOrientation E M) := by
   rw [SmoothTwoForm.wedgePow_eq_factorial_smul_volumeForm]
   exact congrArg (((finrank ℂ E).factorial : ℝ) • ·) hκ.volumeForm_eq_riemannianVolumeForm
+
+/-- The top power of a compatible form has positive total volume on a nonempty compact
+complex manifold. -/
+theorem formPowIntegral_one_pos [CompactSpace M] [Nonempty M] (hκ : κ.Compatible J) :
+    0 < formPowIntegral κ 1 := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
+    ⟨hκ.metric.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
+    Bundle.instIsContMDiffRiemannianBundle hκ.metric
+  let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
+  rw [formPowIntegral_def, hκ.wedgePow_eq_factorial_smul_riemannianVolumeForm]
+  simp only [Pi.one_apply, one_smul]
+  rw [integralTopForm_smul]
+  exact mul_pos (by positivity)
+    (integralTopForm_riemannianVolumeForm_pos (complexManifoldOrientation E M))
 
 variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
 

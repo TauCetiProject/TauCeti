@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
@@ -29,7 +30,7 @@ import TauCeti.Topology.Frontier
 # The outer normal of a Lipschitz domain
 
 Let `Ω` be a Lipschitz domain in a finite-dimensional real inner product space `F` of dimension
-`n ≥ 2`. In a boundary chart, given by an affine isometry `e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)` and a
+`n`. In a boundary chart, given by an affine isometry `e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)` and a
 Lipschitz function `γ : E → ℝ`, the domain is the region `t > γ y` above the graph. This file
 identifies the measure-theoretic outer normal `ν_Ω` (`TauCeti.outerNormal`) with the classical
 normal of the graph: for almost every tangential parameter `y`, the boundary point
@@ -59,8 +60,11 @@ the superlevel set of the height above the graph, so this is the blow-up of a su
 regular point (`HasFDerivAt.tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_inter`). If `x` is
 also in the reduced boundary of `s`, the blow-up theorem gives the limit `{z | ⟪z, ν_s(x)⟫ < 0}`;
 a half-space through the origin determines its unit normal, so `ν_s(x)` is the classical normal
-(`TauCeti.outerNormal_eq_of_hasGradientAt`). Rademacher's theorem and the comparison of tangential
-Lebesgue measure with surface measure in a chart then give the almost-everywhere statement.
+(`TauCeti.outerNormal_eq_of_hasGradientAt`). In dimension one, where the blow-up theorem is not
+available, the set is near `x` a half-line, hence an open ball with `x` on its sphere, and the
+outer normal depends only on the set near `x` (`TauCeti.outerNormal_eq_of_le`,
+`TauCeti.outerNormal_congr_ae`). Rademacher's theorem and the comparison of tangential Lebesgue
+measure with surface measure in a chart then give the almost-everywhere statement.
 At a point near which `s` is an open half-space `{z | ⟪z - x, ν⟫ < 0}`, as on a facet of a convex
 polytope, the outer normal is `ν` (`TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_sub_lt`).
 
@@ -146,7 +150,58 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {μ : Measure F} [μ.IsAddHaarMeasure]
 
-/-- **The outer normal at a point of a differentiable graph.** Let `F` have dimension `n ≥ 2`, let
+omit [CompleteSpace E] in
+/-- **The outer normal of a differentiable graph, in dimension one.** The tangent space `E` is
+trivial, so near a reduced-boundary point `x` the set `s` is the half-line `(e x).fst < (e z).fst`,
+and it agrees there with the ball of radius one centred at `x - ν`, where `ν = e⁻¹ (-1, 0)`. -/
+private theorem outerNormal_eq_of_finrank_eq_one (hn : finrank ℝ F = 1) {U : Opens F}
+    {s : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {x : F}
+    (hxs : x ∈ reducedBoundary μ U s) (hγ : ContinuousAt γ (e x).snd)
+    (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst) :
+    outerNormal μ U s x = e.linearIsometryEquiv.symm (WithLp.toLp 2 ((-1 : ℝ), (0 : E))) := by
+  set A := e.linearIsometryEquiv
+  set n := A.symm (WithLp.toLp 2 ((-1 : ℝ), (0 : E)))
+  have hn1 : ‖n‖ = 1 := by simp [n]
+  have : FiniteDimensional ℝ E := A.finiteDimensional_snd
+  have : Subsingleton E := finrank_zero_iff.1 (by rw [A.finrank_snd, hn])
+  have hx0 := fst_eq_of_mem_frontier_of_eventually_mem_iff hγ hs
+    (reducedBoundary_subset_frontier hxs)
+  have hball (z : F) : z ∈ ball (x - n) 1 ↔ |(e z).fst - (e x).fst - 1| < 1 := by
+    have h : e z - e (x - n) = WithLp.toLp 2 ((e z).fst - (e x).fst - 1, (0 : E)) := by
+      have hz : e (x - n) = e x - A n := by
+        simpa [sub_eq_add_neg, add_comm] using e.map_vadd x (-n)
+      rw [hz]
+      refine WithLp.ofLp_injective 2 (Prod.ext ?_ (Subsingleton.elim _ _))
+      simp [n]
+      ring
+    rw [mem_ball, ← e.dist_map, dist_eq_norm, h, WithLp.norm_toLp_fst, Real.norm_eq_abs]
+  -- Near `x`, the set `s` is the ball of radius one centred at `x - n`.
+  have hxb : x ∈ sphere (x - n) 1 := by simp [hn1]
+  suffices h : ∀ᶠ z in 𝓝 x, z ∈ s ↔ z ∈ ball (x - n) 1 by
+    -- The outer normal only sees the set in a small ball `V` around `x`.
+    obtain ⟨δ, hδ, hV⟩ := Metric.eventually_nhds_iff_ball.1
+      ((U.isOpen.eventually_mem (reducedBoundary_subset hxs)).and h)
+    let V : Opens F := ⟨ball x δ, isOpen_ball⟩
+    have hs := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hxs
+    have hb := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary
+      (mem_reducedBoundary_ball (μ := μ) one_pos hxb)
+    have hsb : s =ᵐ[μ.restrict V] ball (x - n) 1 :=
+      eventuallyEqSet_iff.2 (ae_restrict_of_forall_mem isOpen_ball.measurableSet
+        fun z hz ↦ (hV z hz).2)
+    rw [← outerNormal_eq_of_le (Ω' := V) hs.1 hs.2 (fun z hz ↦ (hV z hz).1) (mem_ball_self hδ),
+      outerNormal_congr_ae hsb, outerNormal_eq_of_le hb.1 hb.2 le_top (mem_ball_self hδ),
+      outerNormal_ball one_pos hxb, inv_one, one_smul, sub_sub_cancel]
+  have hfst : Continuous fun z ↦ (e z).fst := (WithLp.continuous_fst _ _ _).comp e.continuous
+  filter_upwards [hs, hfst.continuousAt.eventually_lt_const
+    (show (e x).fst < (e x).fst + 2 by linarith)] with z hz hz2
+  rw [hz, hball, Subsingleton.elim (e z).snd (e x).snd, ← hx0, abs_lt]
+  constructor
+  · intro h
+    constructor <;> linarith
+  · intro h
+    linarith [h.1]
+
+/-- **The outer normal at a point of a differentiable graph.** Let
 `e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)` be an affine isometry and let `x` be a point of the reduced boundary
 of `s` in `U`, near which `s` is the strict epigraph `{z | γ (e z).snd < (e z).fst}`; then `x` lies
 on the graph, `e x = (γ y, y)`. If `γ` has gradient `g` at `y`, the outer normal of `s` at `x` is
@@ -155,7 +210,7 @@ the unit normal of the graph pointing out of the epigraph,
 `ν_s(x) = e⁻¹ ((-1, g) / √(1 + ‖g‖²))`,
 
 where `e⁻¹` acts through the linear part of `e`. -/
-theorem outerNormal_eq_of_hasGradientAt (hn : 2 ≤ finrank ℝ F) {U : Opens F} {s : Set F}
+theorem outerNormal_eq_of_hasGradientAt {U : Opens F} {s : Set F}
     {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {g : E} {x : F}
     (hxs : x ∈ reducedBoundary μ U s) (hγ : HasGradientAt γ g (e x).snd)
     (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst) :
@@ -165,6 +220,16 @@ theorem outerNormal_eq_of_hasGradientAt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
   have hx : (e x).fst = γ (e x).snd := fst_eq_of_mem_frontier_of_eventually_mem_iff
     hγ.differentiableAt.continuousAt hs (reducedBoundary_subset_frontier hxs)
   set A := e.linearIsometryEquiv
+  rcases Nat.lt_or_ge 1 (finrank ℝ F) with hn | hn
+  swap
+  · -- In dimension zero the reduced boundary is empty, and in dimension one `g = 0`.
+    have hn1 : finrank ℝ F = 1 := (Nat.le_one_iff_eq_zero_or_eq_one.1 hn).resolve_left fun h0 ↦ by
+      simp [reducedBoundary_eq_empty_of_finrank_eq_zero h0] at hxs
+    have : FiniteDimensional ℝ E := A.finiteDimensional_snd
+    have : Subsingleton E := finrank_zero_iff.1 (by rw [A.finrank_snd, hn1])
+    rw [outerNormal_eq_of_finrank_eq_one hn1 hxs hγ.differentiableAt.continuousAt hs,
+      Subsingleton.elim g 0]
+    simp [A]
   set c := (√(1 + ‖g‖ ^ 2))⁻¹
   have hc : 0 < c := inv_pos.2 (Real.sqrt_pos.2 (by positivity))
   set n := A.symm (c • WithLp.toLp 2 ((-1 : ℝ), g))
@@ -193,15 +258,15 @@ theorem outerNormal_eq_of_hasGradientAt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
   rw [hH] at hae
   exact ((setOf_inner_lt_zero_ae_eq_iff hnorm (norm_outerNormal hxs)).1 hae).symm
 
-/-- **The outer normal at a flat boundary point.** Let `F` have dimension `n ≥ 2` and let `x` be a
-point of the reduced boundary of `s` in `U` near which `s` is the open half-space
+/-- **The outer normal at a flat boundary point.** Let `x` be a point of the
+reduced boundary of `s` in `U` near which `s` is the open half-space
 `{z | ⟪z - x, ν⟫ < 0}` for a unit vector `ν`. Then the outer normal of `s` at `x` is `ν`. -/
-theorem outerNormal_eq_of_eventually_mem_iff_inner_sub_lt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
+theorem outerNormal_eq_of_eventually_mem_iff_inner_sub_lt {U : Opens F}
     {s : Set F} {x ν : F} (hν : ‖ν‖ = 1) (hxs : x ∈ reducedBoundary μ U s)
     (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ ⟪z - x, ν⟫ < 0) : outerNormal μ U s x = ν := by
   -- In the rigid coordinates at `ν`, `s` is near `x` the region above a constant graph.
   rw [outerNormal_eq_of_hasGradientAt (μ := μ) (e := unitSphereChart ν hν)
-    (γ := fun _ => 1 - ⟪x, ν⟫) (g := 0) hn hxs (hasGradientAt_const _ _) ?_]
+    (γ := fun _ => 1 - ⟪x, ν⟫) (g := 0) hxs (hasGradientAt_const _ _) ?_]
   · -- The linear part of the chart maps `ν` to `(-1, 0)`.
     rw [norm_zero, LinearIsometryEquiv.symm_apply_eq,
       unitSphereChart_linearIsometryEquiv_apply_self]
@@ -222,7 +287,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [MeasurableSpace F] [BorelSpace F] {Ω : Set F}
 
 /-- **The outer normal of a Lipschitz domain in a boundary chart.** Let `Ω` be a Lipschitz domain
-in a space `F` of dimension `n ≥ 2`, and let `e`, `γ` be a boundary chart of `Ω`, in which `Ω` is
+in a space `F` of dimension `n`, and let `e`, `γ` be a boundary chart of `Ω`, in which `Ω` is
 the region above the graph of the Lipschitz function `γ` inside the cylinder
 `normalCylinder a b`. For almost every tangential parameter `y` whose graph point
 `x = e⁻¹ (γ y, y)` lies in the cylinder and in the open set `U`, the point `x` lies in the reduced
@@ -232,7 +297,7 @@ boundary of `Ω` in `U` and the outer normal there is
 theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] {μ : Measure F} [μ.IsAddHaarMeasure] {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
-    {γ : E → ℝ} {K : ℝ≥0} {a b : ℝ} (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
+    {γ : E → ℝ} {K : ℝ≥0} {a b : ℝ} (hΩ : Ω.IsLipschitzDomain E)
     (hc : Ω.IsLipschitzChart e γ K a b) (U : Opens F) :
     ∀ᵐ y ∂volume.restrict (normalGraphEmbedding γ ⁻¹' normalCylinder a b),
       e.symm (normalGraphEmbedding γ y) ∈ U →
@@ -269,7 +334,7 @@ theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {E : Type*}
     with y hyS hyred hyd hyU
   have hxC : e.symm (G y) ∈ e ⁻¹' normalCylinder a b :=
     mem_preimage.2 (by rw [e.apply_symm_apply]; exact hyS)
-  refine ⟨hyred hyU, outerNormal_eq_of_hasGradientAt (γ := γ) hn (hyred hyU) ?_ ?_⟩
+  refine ⟨hyred hyU, outerNormal_eq_of_hasGradientAt (γ := γ) (hyred hyU) ?_ ?_⟩
   · simpa [G] using hyd.hasGradientAt
   · filter_upwards [((isOpen_normalCylinder a b).preimage e.continuous).mem_nhds hxC] with z hz
     exact hc.mem_iff hz
@@ -277,7 +342,7 @@ theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {E : Type*}
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **The divergence theorem on a Lipschitz domain.** Let `Ω` be a Lipschitz domain in a space `F`
-of dimension `n ≥ 2`. For every `C¹` vector field `φ` with compact support in an open set `U`,
+of dimension `n`. For every `C¹` vector field `φ` with compact support in an open set `U`,
 
 `∫_Ω div φ = ∫_{∂Ω ∩ U} ⟪φ, ν_Ω⟫ dHⁿ⁻¹`,
 
@@ -285,12 +350,12 @@ where `div φ = tr (Dφ)` and `ν_Ω` is the outer normal of `Ω` in `U`, given 
 `Set.IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq`. No boundedness of `Ω` is
 needed. -/
 theorem IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal
-    (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) {φ : F → F}
+    (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) {φ : F → F}
     (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφU : tsupport φ ⊆ U) :
     ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
       ∫ x in frontier Ω ∩ U, ⟪φ x, outerNormal volume U Ω x⟫ ∂μHE[finrank ℝ F - 1] := by
   rw [setIntegral_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) U),
-    ← integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn
+    ← integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal
       (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       (fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK) hφ hφc hφU,
     ← integral_indicator (μ := volume) hΩ.isOpen.measurableSet]
@@ -298,7 +363,7 @@ theorem IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNor
   by_cases hx : x ∈ Ω <;> simp [hx]
 
 /-- **The divergence theorem on a bounded Lipschitz domain.** Let `Ω` be a bounded Lipschitz domain
-in a space `F` of dimension `n ≥ 2`. For every vector field `φ` that is `C¹` at each point of
+in a space `F` of dimension `n`. For every vector field `φ` that is `C¹` at each point of
 `closure Ω`,
 
 `∫_Ω div φ = ∫_{∂Ω} ⟪φ, ν_Ω⟫ dHⁿ⁻¹`,
@@ -306,13 +371,13 @@ in a space `F` of dimension `n ≥ 2`. For every vector field `φ` that is `C¹`
 where `div φ = tr (Dφ)` and `ν_Ω` is the outer normal of `Ω`. The field need not be defined or
 regular away from a neighbourhood of `closure Ω`. -/
 theorem IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded
-    (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) {φ : F → F}
+    (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) {φ : F → F}
     (hφ : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 φ x) :
     ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
       ∫ x in frontier Ω, ⟪φ x, outerNormal volume ⊤ Ω x⟫ ∂μHE[finrank ℝ F - 1] := by
   -- Replace `φ` by a compactly supported `C¹` field `g` agreeing with it near `closure Ω`.
   obtain ⟨g, hg, hgc, hgφ⟩ := hb.isCompact_closure.exists_contDiff_eventuallyEq 1 hφ
-  have h := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal hn ⊤ hg hgc
+  have h := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal ⊤ hg hgc
     (subset_univ _)
   rw [TopologicalSpace.Opens.coe_top, inter_univ] at h
   calc ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F)

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Lie.Weights.StructureConstant.Opposite
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
-# A Chevalley involution exists exactly when the structure constants are integral
+# A Chevalley involution exists exactly when the structure constants are the Chevalley integers
 
 Let `L` be a finite-dimensional Lie algebra with non-degenerate Killing form over a field of
 characteristic zero, let `H` be a splitting Cartan subalgebra, and let `x` be a normalised family
@@ -29,10 +29,10 @@ when the structure constants of `x` are the Chevalley integers `±(p + 1)`, and 
 
 The equivalence rests on the rescaling invariant
 `TauCeti.IsSl2System.structureConstant_mul_structureConstant_neg_neg`, which says that
-`N(α, β) N(-α, -β) = -(p + 1)²` for *every* normalised family. Integrality of `N(α, β)` is thus
-the same condition as the sign symmetry `N(-α, -β) = -N(α, β)`, and the sign symmetry is exactly
-what makes the linear map sending `x α` to `-x (-α)` and acting by `-1` on `H` respect the
-bracket.
+`N(α, β) N(-α, -β) = -(p + 1)²` for *every* normalised family. The condition
+`N(α, β) = ±(p + 1)` is thus the same as the sign symmetry `N(-α, -β) = -N(α, β)`, and the sign
+symmetry is exactly what makes the linear map sending `x α` to `-x (-α)` and acting by `-1` on `H`
+respect the bracket. That `N(α, β)` is an integer is in general weaker.
 
 The map itself is assembled from the weight-space decomposition `L = ⨁ χ, L χ`: on `L χ` for a
 root `χ` it is `v ↦ -(B(v, x (-χ)) / B(x χ, x (-χ))) • x (-χ)`, which sends `x χ` to `-x (-χ)`,
@@ -97,8 +97,8 @@ then integral normalisation determines its value on `⁅x α, x β⁆`.
 
 The two hypotheses are exactly what the two non-trivial cases need: opposite roots bracket to the
 coroot, and a root-sum needs the value of the map at the sum alone. This is the only place the
-sign symmetry of the structure constants is used, and it is the reason integrality is the right
-hypothesis: on a root-sum `γ = α + β` the two sides differ by `N(-α, -β) + N(α, β)`. -/
+sign symmetry of the structure constants is used, and it is the reason the values `±(p + 1)` are the
+right hypothesis: on a root-sum `γ = α + β` the two sides differ by `N(-α, -β) + N(α, β)`. -/
 private theorem map_lie_root_of_isChevalleyNormalized (hn : hx.IsChevalleyNormalized)
     {α β : Weight K H L} (hα : α.IsNonZero) (hβ : β.IsNonZero) (ω : L →ₗ[K] L)
     (hωsum : ∀ γ : Weight K H L, γ.IsNonZero → (γ : H → K) = (α : H → K) + β →
