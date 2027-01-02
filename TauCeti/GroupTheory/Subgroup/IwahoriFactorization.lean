@@ -427,7 +427,7 @@ variable (K N N' φ) in
 /-- **The index character** of the positive elements: the index `[K ∩ N : a (K ∩ N) a⁻¹]`, which is
 multiplicative in the positive element `a`. For the unipotent radical `N` of a parabolic subgroup
 over a nonarchimedean local field and a compact open subgroup `K`, this is the inverse of the
-modulus character, by `Subgroup.conjModulus_mul_positiveIndex`. -/
+modulus character, by `Subgroup.conjModulus_mul_positiveIndex_eq_one`. -/
 noncomputable def positiveIndex : K.positiveSubmonoid N N' φ →* ℕ where
   toFun a := (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N)
   map_one' := by simp
@@ -482,7 +482,7 @@ theorem positiveIndexChar_eq_one (hΔ : Δ ≤ K.positiveSubmonoid N N' φ) {a :
 
 /-- A left inverse of the value of the index character at an element of `K_M` that normalizes `N` is
 equal to `1`. -/
-theorem eq_one_of_mul_positiveIndexChar (hΔ : Δ ≤ K.positiveSubmonoid N N' φ) {a : Δ}
+theorem eq_one_of_mul_positiveIndexChar_eq_one (hΔ : Δ ≤ K.positiveSubmonoid N N' φ) {a : Δ}
     (ha : (a : M) ∈ K.comap φ) (haN : φ a ∈ normalizer (N : Set G)) {x : A}
     (hx : x * K.positiveIndexChar N N' φ A hΔ a = 1) : x = 1 := by
   rwa [positiveIndexChar_eq_one hΔ ha haN, mul_one] at hx

@@ -43,9 +43,9 @@ conjugation by `a` maps `K ∩ N` into itself.
   `Subgroup.IsStrictlyPositive.eventually_forall_pow_mul_mul_inv_mem`: all high powers of `φ a`
   conjugate a given element of `N` into `K ∩ N`, and all of `C ∩ N` if `C` is compact and `K` open.
 * `Subgroup.IsStrictlyPositive.comap`: strictly positive elements for preimages of subgroups.
-* `Subgroup.conjModulus_mul_positiveIndex`, `Subgroup.modulusChar_mul_positiveIndex`: for `K ∩ N`
-  compact open in `N`, the index character `a ↦ [K ∩ N : a (K ∩ N) a⁻¹]` of the positive elements is
-  the inverse of the modulus.
+* `Subgroup.conjModulus_mul_positiveIndex_eq_one`,
+  `Subgroup.modulusChar_mul_positiveIndex_eq_one`: for `K ∩ N` compact open in `N`, the index
+  character `a ↦ [K ∩ N : a (K ∩ N) a⁻¹]` of the positive elements is the inverse of the modulus.
 * `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul`: for `K ∩ N` compact open in `N`, the
   index `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
@@ -167,7 +167,7 @@ variable [SeparatelyContinuousMul G] [NonarchimedeanGroup N] [WeaklyLocallyCompa
 /-- **The index character is the inverse of the modulus**: if `K ∩ N` is compact and open in `N`,
 then `mod_N(φ a) [K ∩ N : a (K ∩ N) a⁻¹] = 1` for every positive `a` such that `φ a` normalizes
 `N`. -/
-theorem conjModulus_mul_positiveIndex (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N))
+theorem conjModulus_mul_positiveIndex_eq_one (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N))
     (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G)) (a : K.positiveSubmonoid N N' φ)
     (haN : φ a ∈ normalizer (N : Set G)) :
     N.conjModulus ⟨φ a, haN⟩ * K.positiveIndex N N' φ a = 1 := by
@@ -176,17 +176,18 @@ theorem conjModulus_mul_positiveIndex (hKo : IsOpen ((K ⊓ N).subgroupOf N : Se
   rw [positiveIndex_apply, conjAct_smul_eq_map]
   exact conjModulus_mul_relIndex_eq_one ⟨φ a, haN⟩ inf_le_right hKo hKc ha
 
-/-- The coefficient form of `Subgroup.conjModulus_mul_positiveIndex`: if the modulus of conjugation
-on `N` takes values in the powers of `q` on a subgroup `P` that contains `φ a`, and `u` is a unit of
-`A` equal to `q`, then `δ(φ a) [K ∩ N : a (K ∩ N) a⁻¹] = 1` in `A` for the modulus character `δ` of
-`P` with coefficients in `A`. -/
-theorem modulusChar_mul_positiveIndex (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N))
+/-- The coefficient form of `Subgroup.conjModulus_mul_positiveIndex_eq_one`: if the modulus of
+conjugation on `N` takes values in the powers of `q` on a subgroup `P` that contains `φ a`, and
+`u` is a unit of `A` equal to `q`, then `δ(φ a) [K ∩ N : a (K ∩ N) a⁻¹] = 1` in `A` for the modulus
+character `δ` of `P` with coefficients in `A`. -/
+theorem modulusChar_mul_positiveIndex_eq_one (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N))
     (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G)) (a : K.positiveSubmonoid N N' φ)
     {P : Subgroup G} (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
     (hPq : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
     {A : Type*} [Semiring A] {u : Aˣ} (hu : (u : A) = q) (haP : φ a ∈ P) :
     (N.modulusChar hP hq hPq u ⟨φ a, haP⟩ : A) * K.positiveIndex N N' φ a = 1 :=
-  N.modulusChar_mul_natCast_eq_one hP hq hPq hu (conjModulus_mul_positiveIndex hKo hKc a (hP haP))
+  N.modulusChar_mul_natCast_eq_one hP hq hPq hu
+    (conjModulus_mul_positiveIndex_eq_one hKo hKc a (hP haP))
 
 /-- **The index is the inverse of the modulus**: if `N` is nonarchimedean, `K ∩ N` is compact and
 open in `N`, and `g` normalizes `N`, conjugates `K ∩ N` into itself and satisfies
