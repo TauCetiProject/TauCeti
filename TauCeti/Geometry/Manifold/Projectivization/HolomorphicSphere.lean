@@ -10,11 +10,11 @@ public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.Polynomial.Homogenize
-import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
 import TauCeti.Geometry.Manifold.Projectivization.Map
@@ -217,11 +217,9 @@ theorem apply_infty_eq_mk_coeff (hu : ContinuousAt u ∞) {P : Fin (n + 1) → �
     u ∞ = mk ℂ _ hc := by
   set R : ℂ → Fin (n + 1) → ℂ := fun w j ↦ (reflect d (P j)).eval w
   have hRinv (w : ℂ) (hw : w ≠ 0) : (fun j ↦ (P j).eval w⁻¹) = (w⁻¹) ^ d • R w := by
-    have : Invertible w⁻¹ := invertibleOfNonzero (inv_ne_zero hw)
     funext j
-    -- Reflecting `Pⱼ` in degree `d` gives `Pⱼ(1 / w) = w⁻¹ ^ d Rⱼ(w)`.
-    have := eval₂_reflect_mul_pow (RingHom.id ℂ) w⁻¹ d (P j) (hdeg j)
-    simpa [R, eval₂_id, mul_comm] using this.symm
+    -- Reflecting `Pⱼ` in degree `d` gives `Rⱼ(w) = Pⱼ(1 / w) w ^ d`.
+    simp [R, (P j).eval_reflect_of_ne_zero (hdeg j) hw, mul_comm, hw]
   have hR0 : R 0 = fun j ↦ (P j).coeff d := by
     funext j
     simp [R, ← coeff_zero_eq_eval_zero, coeff_reflect]

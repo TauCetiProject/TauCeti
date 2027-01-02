@@ -86,7 +86,7 @@ theorem sub_reflect_modByMonic_X_pow_half {p : R[X]} {d : ℕ} (hp : 2 * p.natDe
   ext k
   rw [coeff_modByMonic_X_pow_half]
   split_ifs with hk
-  · rw [← neg_sub, coeff_neg, coeff_reflect_sub_self_of_two_mul_lt hp hk, neg_neg]
+  · rw [← neg_sub, coeff_neg, coeff_reflect_sub_self_of_add_lt (by omega), neg_neg]
   · exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
 
 /-- An anti-reciprocal polynomial with zero middle coefficient is the reciprocal difference

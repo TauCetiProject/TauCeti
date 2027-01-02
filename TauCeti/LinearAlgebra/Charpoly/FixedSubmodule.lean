@@ -77,7 +77,7 @@ theorem IsFinitelySemisimple.exists_reverse_charpoly_eq_one_sub_X_pow_mul {f : E
   refine ⟨S.reverse, ?_, ?_⟩
   · rw [hS, reverse_mul_of_domain, reverse_X_sub_C_pow, hf.rootMultiplicity_one_charpoly, map_one,
       one_mul]
-  · rw [eval_reverse_of_ne_zero S one_ne_zero, one_pow, inv_one, one_mul]
+  · rw [eval_reverse_of_ne_zero S one_ne_zero, one_pow, inv_one, mul_one]
     exact fun h ↦ hdvd (dvd_iff_isRoot.2 h)
 
 /-- If the fixed submodule of `f` is a hyperplane, of dimension `m = dim V - 1`, then the reverse

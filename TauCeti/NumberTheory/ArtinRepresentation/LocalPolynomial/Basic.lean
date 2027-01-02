@@ -231,7 +231,7 @@ theorem isOfFinOrder_of_isRoot_localPolynomial (ρ : ArtinRep F V) (v : HeightOn
     eval_reverse_of_ne_zero _ hz0, mul_eq_zero] at hz
   obtain ⟨n, hn, hpow⟩ := (Module.End.isOfFinOrder_of_isRoot_charpoly
     (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ)
-    (hz.resolve_left (pow_ne_zero _ hz0))).exists_pow_eq_one
+    (hz.resolve_right (pow_ne_zero _ hz0))).exists_pow_eq_one
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, by simpa only [inv_pow, inv_eq_one] using hpow⟩
 
 /-- The degree of the Artin local polynomial is the dimension of inertia invariants at any

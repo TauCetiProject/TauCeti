@@ -64,10 +64,8 @@ namespace Polynomial
 theorem eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) {x : ℂ}
     (hx : x ≠ 0) :
     (reflect N (P.map (starRingEnd ℂ))).eval x = x ^ N * conj (P.eval (conj x)⁻¹) := by
-  have h := eval_reflect_comp_X_sub_C (a₀ := 0) (d := N) (P := P.map (starRingEnd ℂ))
-    (by rwa [natDegree_map]) hx
-  simp only [C_0, sub_zero, comp_X] at h
-  rw [h, ← eval_map_apply, map_inv₀, starRingEnd_self_apply]
+  rw [eval_reflect_of_ne_zero _ (by rwa [natDegree_map]) hx, mul_comm, ← eval_map_apply, map_inv₀,
+    starRingEnd_self_apply]
 
 /-- For `q` of degree at most `N` and `α ≠ 0`, the multiplicity of `α` as a root of
 `q * reflect N (q.map conj)` is the sum of the multiplicities of `α` and `(conj α)⁻¹` as roots

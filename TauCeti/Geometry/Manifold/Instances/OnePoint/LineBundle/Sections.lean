@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.LineBundle
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.VectorField
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -203,13 +204,8 @@ theorem twistInvCoeff_polynomialSection {n : ℕ} {p : 𝕜[X]} (hp : p ∈ degr
   funext w
   rcases eq_or_ne w 0 with rfl | hw
   · simp [← coeff_zero_eq_eval_zero, coeff_reflect]
-  · rw [twistInvCoeff_of_ne_zero _ _ hw, polynomialSection_coe, zpow_natCast]
-    let : Invertible w⁻¹ := invertibleOfNonzero (inv_ne_zero hw)
-    have h := eval₂_reflect_mul_pow (RingHom.id 𝕜) w⁻¹ n p
-      (mem_degreeLT_succ_iff_natDegree_le.1 hp)
-    rw [invOf_eq_inv, inv_inv] at h
-    simp only [eval₂_id] at h
-    rw [← h, inv_pow, mul_comm, inv_mul_cancel_right₀ (pow_ne_zero n hw)]
+  · rw [twistInvCoeff_of_ne_zero _ _ hw, polynomialSection_coe, zpow_natCast,
+      p.eval_reflect_of_ne_zero (mem_degreeLT_succ_iff_natDegree_le.1 hp) hw, mul_comm]
 
 /-- **Polynomial sections are global.** For `p` of degree at most `n`, the section of `𝒪(n)`
 with affine coordinate `p` is analytic on the whole projective line. -/
