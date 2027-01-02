@@ -329,6 +329,7 @@ theorem map_id (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) :
     map (E := E) (𝟙 N) hW = 𝟭 _ :=
   Functor.ext_of_iso (mapId hW) (fun X ↦ by simp [map]) fun X ↦ by
     refine hom_ext ((mapId_hom_app_hom hW X).trans (Eq.symm ?_))
+    -- The two objects have the same source by the definition of `map`, which is the `rfl` here.
     exact (eqToHom_hom _).trans (eqToHom_refl _ rfl)
 
 section Comp
@@ -362,6 +363,7 @@ theorem mapComp_inv_app_hom (X : SpanOver E W N) :
 theorem map_comp : map (E := E) (g ≫ g') hgg' = map g hg ⋙ map g' hg' :=
   Functor.ext_of_iso (mapComp g hg g' hg' hgg') (fun X ↦ by simp [map]) fun X ↦ by
     refine hom_ext ((mapComp_hom_app_hom g hg g' hg' hgg' X).trans (Eq.symm ?_))
+    -- As for `map_id`, the two objects have the same source by the definition of `map`.
     exact (eqToHom_hom _).trans (eqToHom_refl _ rfl)
 
 end Comp

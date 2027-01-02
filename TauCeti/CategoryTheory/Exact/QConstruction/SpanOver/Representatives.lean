@@ -92,6 +92,9 @@ theorem isDeflation_map_hom_comp (hW : W ≤ (MorphismProperty.isomorphisms D).i
 
 variable [F.Additive] (hF : E.IsConflationExact E' F)
 
+-- By definition, `QConstruction.map hF` sends the object `X` of `Q(E)` to the object `F X` of
+-- `Q(E')`. The lemmas on Q-morphisms are stated for objects of this second form, which the
+-- arguments `(X := F.obj _)` and `(Y := F.obj _)` in this file specify.
 /-- The image under `F` of a Q-morphism over `N` is compatible with the isomorphisms to `V` induced
 by an isomorphism `e : F N ≅ V`. -/
 theorem ofDeflation_comp_map_hom (hW : W ≤ (MorphismProperty.isomorphisms D).inverseImage F)
@@ -133,6 +136,14 @@ theorem toIsoUnder_obj_obj (e : F.obj N ≅ V) (X : SpanOver E W N) :
     ((toIsoUnder hF hW e).obj X).obj = StructuredArrow.mk (T := QConstruction.map hF)
       (Y := QConstruction.mk E X.left)
       (ofDeflation (F.map X.hom ≫ e.hom) (isDeflation_map_hom_comp hW e X)) :=
+  (rfl)
+
+/-- The structure morphism of the image of `h : X ⟶ N` under `toIsoUnder` is the reversed
+Q-morphism of the isomorphism `F X ≅ F N ≅ V`. -/
+@[simp]
+theorem toIsoUnder_obj_obj_hom (e : F.obj N ≅ V) (X : SpanOver E W N) :
+    ((toIsoUnder hF hW e).obj X).obj.hom =
+      ofDeflation (F.map X.hom ≫ e.hom) (isDeflation_map_hom_comp hW e X) :=
   (rfl)
 
 /-- On morphisms, the functor `toIsoUnder` is the underlying Q-morphism. -/
@@ -231,6 +242,9 @@ theorem exists_isOver_of_isOver_map {X Y : C} {f : QConstruction.mk E X ⟶ QCon
   have : Mono (F.map p ≫ φ.hom) := by rw [hf]; infer_instance
   have : Mono (F.map p) := mono_of_mono _ φ.hom
   have : IsIso (F.map p) := isIso_of_mono_of_strongEpi _
+  -- By definition, `mk N e` is the object `N` with the morphism `e.hom`. The types of `p'` and `i'`
+  -- already need this, so that `rfl` and `hf.symm` cannot be replaced by rewriting with
+  -- `mk_obj_hom`.
   let p' : Functor.Representatives.mk M (asIso (F.map p) ≪≫ φ) ⟶ .mk X φ :=
     Functor.Representatives.homMk p rfl
   let i' : Functor.Representatives.mk M (asIso (F.map p) ≪≫ φ) ⟶ .mk Y ψ :=
@@ -264,6 +278,8 @@ private theorem isOver_map_hom_right
 
 /-- If the Q-morphism of a morphism `f` of the isomorphic comma model lies over a representative,
 then it is a morphism of `SpanOver E W N` whose image is `f`. -/
+-- By definition, `toIsoUnder` sends a morphism to `homMk` of `StructuredArrow.homMk` of its
+-- Q-morphism. This is the form of the arrow in `arrow_mk_homMk_structuredArrow`.
 private theorem mapArrow_toIsoUnder_mk
     (hφ : ofDeflation φ.hom (E'.isDeflation_of_isIso _) = X.obj.hom) (f : X ⟶ Y)
     {R : F.Representatives V} {a : .mk X.obj.right.obj φ ⟶ R} {b : .mk Y.obj.right.obj ψ ⟶ R}
@@ -287,10 +303,22 @@ private theorem exists_eq_mk_of_mapArrow_toIsoUnder_eq
     ∃ (a : .mk X.obj.right.obj φ ⟶ S) (b : .mk Y.obj.right.obj ψ ⟶ S)
       (h : IsOver f.hom.right a.hom.left b.hom.left),
       g = .mk (⟨f.hom.right, h⟩ : ofHom (E := E) hW a ⟶ ofHom hW b) := by
-  obtain ⟨⟨A, h, hh⟩, ⟨B, k, hk⟩, g⟩ := g
-  cases hg
-  exact ⟨Functor.Representatives.homMk h (S.iso_hom ▸ (ofDeflation_inj.1 hφ).symm),
-    Functor.Representatives.homMk k (S.iso_hom ▸ (ofDeflation_inj.1 hψ).symm), g.isOver, rfl⟩
+  obtain ⟨A, B, g⟩ := g
+  -- The objects `X` and `Y` and the morphism `f` are variables, so that they can be replaced by the
+  -- images of `A`, `B` and `g`.
+  obtain rfl : (toIsoUnder hF hW.le S.iso).obj A = X := congr(($hg).left)
+  obtain rfl : (toIsoUnder hF hW.le S.iso).obj B = Y := congr(($hg).right)
+  obtain rfl : (toIsoUnder hF hW.le S.iso).map g = f := Arrow.mk_injective _ _ hg
+  rw [toIsoUnder_obj_obj_hom] at hφ hψ
+  have hA := ofDeflation_inj.1 hφ
+  have hB := ofDeflation_inj.1 hψ
+  rw [Functor.Representatives.iso_hom] at hA hB
+  have h := g.isOver
+  rw [← toIsoUnder_map_hom_right hF hW.le S.iso g] at h
+  -- The last component is `rfl`, as the objects `A` and `B` and the morphism `g` are equal to the
+  -- structures formed from their fields.
+  exact ⟨Functor.Representatives.homMk A.hom hA.symm, Functor.Representatives.homMk B.hom hB.symm,
+    h, rfl⟩
 
 end
 
@@ -331,6 +359,8 @@ theorem nonempty_isColimit_representativesCocone :
     refine ⟨R, _, mapArrow_toIsoUnder_mk hF hW hφ f h, fun S g hg ↦ ?_⟩
     obtain ⟨a', b', h', rfl⟩ := exists_eq_mk_of_mapArrow_toIsoUnder_eq hF hW hφ hψ hg
     obtain ⟨t, rfl, rfl⟩ := H S a' b' h'
+    -- By definition, the transition functor keeps the Q-morphism and composes the morphisms to
+    -- `R` with `t`, as does the composition with `t` of morphisms of representatives.
     exact ⟨t, rfl⟩
   · obtain ⟨φ, hφ⟩ := exists_hom_eq_ofDeflation hF X
     obtain ⟨ψ, hψ⟩ := exists_hom_eq_ofDeflation hF Y
@@ -341,10 +371,13 @@ theorem nonempty_isColimit_representativesCocone :
       exists_isOver_of_isOver_map hF ψ χ (isOver_map_hom_right hF hψ hχ g)
     -- The two Q-morphisms lie over the pushout of `R` and `S` under `Y`.
     obtain ⟨T, r, s, sq, -⟩ := hF.exists_isPushout_representatives b c hc
-    have hT := h.comp_right r.hom.left
-    have kT : IsOver g.hom.right (b ≫ r).hom.left (d ≫ s).hom.left :=
-      sq.w ▸ k.comp_right s.hom.left
-    exact ⟨T, _, _, _, _, _, mapArrow_toIsoUnder_mk hF hW hφ f (a := a ≫ r) (b := b ≫ r) hT,
+    have hT : IsOver f.hom.right (a ≫ r).hom.left (b ≫ r).hom.left := by
+      rw [Functor.Representatives.comp_hom_left, Functor.Representatives.comp_hom_left]
+      exact h.comp_right r.hom.left
+    have kT : IsOver g.hom.right (b ≫ r).hom.left (d ≫ s).hom.left := by
+      rw [sq.w, Functor.Representatives.comp_hom_left, Functor.Representatives.comp_hom_left]
+      exact k.comp_right s.hom.left
+    exact ⟨T, _, _, _, _, _, mapArrow_toIsoUnder_mk hF hW hφ f hT,
       mapArrow_toIsoUnder_mk hF hW hψ g kT⟩
 
 end Cocone

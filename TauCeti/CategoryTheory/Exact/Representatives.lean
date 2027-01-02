@@ -54,6 +54,9 @@ theorem exists_isPushout_representatives (hF : E.IsConflationExact E' F)
       (hd : F.map (pushout.inl i.hom.left p.hom.left ≫ d) ≫ S.obj.hom = Y.obj.hom) :
       F.map d ≫ S.obj.hom = e.hom := by
     rw [← cancel_epi (F.map (pushout.inl i.hom.left p.hom.left)), ← F.map_comp_assoc, hd, hb]
+  -- By definition, the object of `C` underlying `mk N e` is `N`, and composites are formed in `C`.
+  -- So the equations between morphisms of representatives below are those of the pushout square
+  -- in `C`.
   refine ⟨.mk _ e, Functor.Representatives.homMk _ ha, Functor.Representatives.homMk _ hb,
     ⟨⟨Functor.Representatives.hom_ext sq.w.symm⟩, ⟨PushoutCocone.IsColimit.mk _
       (fun s ↦ Functor.Representatives.homMk (sq.flip.desc s.inl.hom.left s.inr.hom.left

@@ -87,18 +87,18 @@ theorem iso_hom (R : Representatives F Y) : R.iso.hom = R.obj.hom :=
 
 /-- The morphism `Y ⟶ F N` inverse to that of a representative is a section of it. -/
 @[reassoc (attr := simp)]
-theorem iso_inv_comp_hom (R : Representatives F Y) : R.iso.inv ≫ R.obj.hom = 𝟙 Y :=
-  R.iso.inv_hom_id
+theorem iso_inv_comp_hom (R : Representatives F Y) : R.iso.inv ≫ R.obj.hom = 𝟙 Y := by
+  rw [← iso_hom, Iso.inv_hom_id]
 
 /-- The morphism `Y ⟶ F N` inverse to that of a representative is a retraction of it. -/
 @[reassoc (attr := simp)]
-theorem hom_comp_iso_inv (R : Representatives F Y) : R.obj.hom ≫ R.iso.inv = 𝟙 _ :=
-  R.iso.hom_inv_id
+theorem hom_comp_iso_inv (R : Representatives F Y) : R.obj.hom ≫ R.iso.inv = 𝟙 _ := by
+  rw [← iso_hom, Iso.hom_inv_id]
 
 /-- The isomorphism of the representative `mk N e` is `e`. -/
 @[simp]
 theorem iso_mk (N : C) (e : F.obj N ≅ Y) : (mk N e).iso = e :=
-  Iso.ext (mk_obj_hom N e)
+  Iso.ext ((iso_hom _).trans (mk_obj_hom N e))
 
 /-- The morphism of representatives given by a morphism of `C` which commutes with the isomorphisms
 to `Y`. -/
@@ -116,6 +116,12 @@ theorem hom_ext {R S : Representatives F Y} {f g : R ⟶ S} (h : f.hom.left = g.
 @[reassoc]
 theorem w {R S : Representatives F Y} (f : R ⟶ S) : F.map f.hom.left ≫ S.obj.hom = R.obj.hom :=
   CostructuredArrow.w f.hom
+
+/-- The morphism of `C` underlying a composite of morphisms of representatives is the composite of
+the underlying morphisms. -/
+theorem comp_hom_left {R S T : Representatives F Y} (f : R ⟶ S) (g : S ⟶ T) :
+    (f ≫ g).hom.left = f.hom.left ≫ g.hom.left := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, CostructuredArrow.comp_left]
 
 /-- The functor `F` sends a morphism of representatives to an isomorphism. -/
 instance isIso_map_hom_left {R S : Representatives F Y} (f : R ⟶ S) : IsIso (F.map f.hom.left) :=
@@ -143,6 +149,8 @@ representative. -/
 noncomputable def forgetCompIso : forget F Y ⋙ F ≅ (Functor.const _).obj Y :=
   NatIso.ofComponents (fun R ↦ R.iso) fun f ↦ by
     rw [iso_hom, iso_hom]
+    -- `rw [w f]` fails: the source and target of `f.hom.left` are values of `forget F Y` only by
+    -- unfolding this functor.
     exact (w f).trans (Category.comp_id _).symm
 
 /-- The component of `forgetCompIso` at a representative is its morphism `F N ⟶ Y`. -/

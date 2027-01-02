@@ -329,6 +329,9 @@ noncomputable def kernelFunctorToForget (hW : W ≤ P.monoModSerre) :
     rw [Functor.comp_map, kernelFunctor_map, kernelHom_homMk _ _ hp hi hz rfl w.symm]
     have hι {Z : A} (h : Z ⟶ N) : (abelian A).IsInflation (kernel.ι h) :=
       (abelian_isInflation_iff _).2 inferInstance
+    -- The sources and targets are values of `kernelFunctor`, `P.ι` and `forget` on objects, and
+    -- agree with the kernels and the objects `X.left` only by unfolding these functors. So `rw`
+    -- does not find the composites, and the lemmas on them are applied as terms.
     refine (congrArg (· ≫ ofInflation (kernel.ι Y.hom) (hι Y.hom)) (map_map_homMk _ _ _ _ _)).trans
       ((homMk_comp_ofInflation _ _ (hι Y.hom)).trans (Eq.symm ?_))
     refine (congrArg (· ≫ homMk p hp i hi)
