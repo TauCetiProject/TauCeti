@@ -12,6 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 public import TauCeti.RepresentationTheory.Compact.Integrated
 public import TauCeti.RepresentationTheory.Compact.RegularRepresentation
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 
