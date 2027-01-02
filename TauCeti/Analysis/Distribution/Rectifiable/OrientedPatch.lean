@@ -57,6 +57,36 @@ private theorem integral_image_eq_signed_pullback
   simp only [finrank_euclideanSpace_fin, smul_eq_mul] at harea
   exact harea.trans (integral_congr_ae (hmω.mono fun u hu ↦ hu (ω (f u))))
 
+/-- **A frame current on an injective Lipschitz patch.** If the integer multiplicity `m` on the
+parameter domain `B` is the signed pullback of the multiplicity `θ` and the frame `τ`, as provided
+by `TauCeti.exists_integer_multiplicity_pullback_of_tangent_frame`, then the restriction of the
+frame current of `(θ, τ)` to `f '' B` acts by integration over `B` against `m`. -/
+theorem massRestrict_frameCurrent_image_apply
+    {Ω : Opens V} {n : ℕ∞} {θ : V → ℤ} {τ : V → Fin k → V} (hτ : Measurable τ)
+    (hθi : LocallyIntegrableOn (fun y ↦ (θ y : ℝ)) Ω μHE[k])
+    (hτo : ∀ y, θ y ≠ 0 → Orthonormal ℝ (τ y))
+    {B : Set D} {f : D → V} {m : D → ℤ} {K : ℝ≥0} (hB : MeasurableSet B) (hf : LipschitzWith K f)
+    (hi : InjOn f B)
+    (hmω : ∀ᵐ u ∂volume.restrict B, ∀ ω : V [⋀^Fin k]→L[ℝ] ℝ,
+      (fderiv ℝ f u).normDet * ((θ (f u) : ℝ) * ω (τ (f u))) =
+        (m u : ℝ) * ω (fderiv ℝ f u ∘ EuclideanSpace.basisFun (Fin k) ℝ))
+    (ω : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) :
+    massRestrict (frameCurrent (fun y ↦ (θ y : ℝ)) τ)
+      ((hB.image_of_continuousOn_injOn hf.continuous.continuousOn
+        hi).preimage measurable_subtypeVal) ω =
+      ∫ u in B, (m u : ℝ) * ω (f u) (fderiv ℝ f u ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
+  have hA := hB.image_of_continuousOn_injOn hf.continuous.continuousOn hi
+  have ho : ∀ y, (θ y : ℝ) ≠ 0 → Orthonormal ℝ (τ y) := fun y hy ↦ hτo y (by exact_mod_cast hy)
+  rw [massRestrict_frameCurrent hθi hτ ho hA,
+    frameCurrent_apply ((hθi.mono_set inter_subset_left).indicator_of_closure hA.nullMeasurableSet)
+      hτ (fun y hy ↦ ho y (by simpa [mem_of_indicator_ne_zero hy] using hy)) ω]
+  calc
+    _ = ∫ y in f '' B, (θ y : ℝ) * ω y (τ y) ∂μHE[k] := by
+      rw [← integral_indicator hA]
+      apply integral_congr_ae
+      exact .of_forall fun y ↦ by by_cases hy : y ∈ f '' B <;> simp [hy]
+    _ = _ := integral_image_eq_signed_pullback hB hf hi hmω ω
+
 /-- The restriction of a frame current to an injective Lipschitz patch acts by integration over the
 parameter domain against its signed integer multiplicity. -/
 theorem exists_integer_multiplicity_massRestrict_frameCurrent_patch
@@ -77,18 +107,7 @@ theorem exists_integer_multiplicity_massRestrict_frameCurrent_patch
   obtain ⟨m, hm, habs, hmω⟩ := exists_integer_multiplicity_pullback_of_tangent_frame
     hθ (hτ.comp hf.continuous.measurable) hB
     (.of_forall fun u ↦ hτo (f u)) htan
-  have hA := hB.image_of_continuousOn_injOn hf.continuous.continuousOn hi
-  have ho : ∀ y, (θ y : ℝ) ≠ 0 → Orthonormal ℝ (τ y) := fun y hy ↦ hτo y (by exact_mod_cast hy)
-  refine ⟨m, hm, habs, fun ω ↦ ?_⟩
-  rw [massRestrict_frameCurrent hθi hτ ho hA,
-    frameCurrent_apply ((hθi.mono_set inter_subset_left).indicator_of_closure hA.nullMeasurableSet)
-      hτ (fun y hy ↦ ho y (by simpa [mem_of_indicator_ne_zero hy] using hy)) ω]
-  calc
-    _ = ∫ y in f '' B, (θ y : ℝ) * ω y (τ y) ∂μHE[k] := by
-      rw [← integral_indicator hA]
-      apply integral_congr_ae
-      exact .of_forall fun y ↦ by by_cases hy : y ∈ f '' B <;> simp [hy]
-    _ = _ := integral_image_eq_signed_pullback hB hf hi hmω ω
+  exact ⟨m, hm, habs, massRestrict_frameCurrent_image_apply hτ hθi hτo hB hf hi hmω⟩
 
 private theorem lintegral_eq_tsum_bilipschitz_patch_jacobian
     {Ω : Opens V} {θ : V → ℤ}

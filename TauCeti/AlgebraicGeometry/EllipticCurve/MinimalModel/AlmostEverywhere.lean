@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
+import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!
@@ -22,9 +24,12 @@ For a nonzero multiplier `m`, one can also exclude the primes dividing `m`. The 
 exceptional set supplies the good-reduction and residue-characteristic conditions used to show
 that Kummer classes, and hence Selmer classes, are unramified outside a finite set.
 
-The statements use the ring of integers `𝒪[K_v]` of the canonical valuative relation, so that
+These statements use the ring of integers `𝒪[K_v]` of the canonical valuative relation, so that
 they apply directly to local Galois cohomology. An elliptic integral model means that its
 discriminant is a unit in that ring, a stronger condition than just ellipticity over `K_v`.
+
+The equation also has good reduction, in Mathlib's sense, over the localization of the Dedekind
+domain at almost every prime (`TauCeti.eventually_hasGoodReduction_localizationAtPrime`).
 
 ## References
 
@@ -95,5 +100,27 @@ theorem exists_finset_isElliptic_integralModel_adicCompletion (W : WeierstrassCu
     simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_not] using hv'
   exact ⟨S ∪ hfinite.toFinset, Finset.subset_union_left,
     fun v hv => (hout v hv).2, fun v hv => (hout v hv).1⟩
+
+/-- **An elliptic equation has good reduction at almost every prime**, read over the localization
+at the prime. The equation itself has good reduction there, without a change of variables. -/
+theorem eventually_hasGoodReduction_localizationAtPrime (W : WeierstrassCurve K) [W.IsElliptic] :
+    ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
+      W.HasGoodReduction (Localization.AtPrime v.asIdeal) := by
+  have hint (x : K) : ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
+      ∃ y, algebraMap (Localization.AtPrime v.asIdeal) K y = x := by
+    obtain rfl | hx := eq_or_ne x 0
+    · exact .of_forall fun v ↦ ⟨0, map_zero _⟩
+    filter_upwards [(HeightOneSpectrum.finite_setOfPred_valuation_ne_one
+      (R := R) hx).eventually_cofinite_notMem] with v hv
+    exact (v.integers_valuation_of_isLocalizationAtPrime _).exists_of_le_one (not_not.mp hv).le
+  filter_upwards [hint W.a₁, hint W.a₂, hint W.a₃, hint W.a₄, hint W.a₆,
+    (HeightOneSpectrum.finite_setOfPred_valuation_ne_one (R := R)
+      W.isUnit_Δ.ne_zero).eventually_cofinite_notMem] with v h₁ h₂ h₃ h₄ h₆ hΔ
+  have : IsIntegral (Localization.AtPrime v.asIdeal) W :=
+    isIntegral_of_exists_lift _ h₁ h₂ h₃ h₄ h₆
+  rw [hasGoodReduction_iff_isUnit_integralModel_Δ,
+    (v.integers_valuation_of_isLocalizationAtPrime (K := K) _).isUnit_iff_valuation_eq_one,
+    integralModel_Δ_eq]
+  exact not_not.mp hΔ
 
 end TauCeti

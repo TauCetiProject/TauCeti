@@ -59,7 +59,8 @@ theorem isZero_classifyingSpace_singularHomology_localizationAway (hmk : (m : k)
       (TopCat.of (classifyingSpace (Multiplicative L)))).homology n) := by
   refine IsZero.of_iso ?_ (classifyingSpaceSingularHomologyIsoGroupHomology k _ n)
   obtain rfl | hn := hn.eq_or_lt
-  · exact isZero_groupHomology_one_localizationAway k L hmk
+  · exact isZero_groupHomology_one_localizationAway (m := m)
+      (A := Rep.trivial k (Multiplicative L) k) fun c ↦ by rw [zsmul_eq_mul, hmk, zero_mul]
   · exact isZero_groupHomology_localizationAway (A := Rep.trivial k (Multiplicative L) k) m hn
 
 end TauCeti

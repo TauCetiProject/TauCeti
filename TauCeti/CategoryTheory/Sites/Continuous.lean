@@ -22,10 +22,10 @@ public import TauCeti.CategoryTheory.Sites.Linear
 # Exactness properties of the pushforward along a continuous functor
 
 Let `u : C ⥤ D` be a continuous functor from a site `(C, J)` to a site `(D, K)`. The pushforward
-`u.sheafPushforwardContinuous A J K`, sending a sheaf `F` on `D` to `F ∘ u` on `C`, is additive
-when `A` is preadditive, linear when `A` is linear, and preserves limits of any shape `I` that `A`
-has (in particular finite limits and sequential limits), since limits of sheaves are computed on the
-underlying presheaves.
+`u.sheafPushforwardContinuous A J K`, sending a sheaf `F` on `D` to `F ∘ u` on `C`, preserves zero
+morphisms when `A` has them, is additive when `A` is preadditive, linear when `A` is linear, and
+preserves limits of any shape `I` that `A` has (in particular finite limits and sequential limits),
+since limits of sheaves are computed on the underlying presheaves.
 
 When `u` is moreover cocontinuous (`u.IsCocontinuous J K`), precomposition with `u.op` preserves
 locally surjective morphisms (`CategoryTheory.Presheaf.isLocallySurjective_whisker`), so
@@ -59,6 +59,15 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
 /-- The pushforward of sheaves along a continuous functor is additive. -/
 instance [Preadditive A] : (u.sheafPushforwardContinuous A J K).Additive where
   map_add := rfl
+
+/-- The pushforward of sheaves along a continuous functor preserves zero morphisms. -/
+instance preservesZeroMorphisms_sheafPushforwardContinuous [HasZeroMorphisms A] :
+    (u.sheafPushforwardContinuous A J K).PreservesZeroMorphisms where
+  map_zero F G := by
+    ext X
+    rw [sheafPushforwardContinuous_map_hom_app, ObjectProperty.zero_hom, ObjectProperty.zero_hom]
+    -- The sections of the pushforward at `X` are the sections at `u.obj X`.
+    exact (zero_app _ _ _).trans (zero_app _ _ _).symm
 
 /-- The pushforward of sheaves along a continuous functor is linear. -/
 instance sheafPushforwardContinuous_linear (R : Type*) [Semiring R] [Preadditive A]
