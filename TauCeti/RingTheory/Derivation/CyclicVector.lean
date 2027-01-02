@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Derivation.DifferentialRing
+public import TauCeti.LinearAlgebra.CyclicVector
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -66,6 +67,8 @@ many `λ` the first `k` iterates of `e + λ c f` together with `y` are independe
   `Dⁿ (a • v)` and its inverse, expressing `a⁽ˢ⁾ • v` through the iterates of `D`.
 * `TauCeti.IsDifferentialModuleMap.exists_iterate_smul_sub_sum_notMem`: a monic operator
   `Dᵏ - ∑_{i < k} aᵢ Dⁱ` does not map the line through a vector `v ∉ W` into `W`.
+* `TauCeti.IsCyclicVector.basis_repr_apply`: the companion-matrix form of `D` in the basis
+  `v, D v, …, Dⁿ⁻¹ v` of a cyclic vector.
 * `TauCeti.exists_cyclicVector`: the cyclic-vector theorem.
 
 ## References
@@ -172,6 +175,39 @@ theorem iterate_deriv_smul_eq_sum (s : ℕ) (a : R) (v : V) :
   exact smul_comm _ _ _
 
 end IsDifferentialModuleMap
+
+namespace IsCyclicVector
+
+variable {D : V →+ V} {v : V}
+
+/-- **The companion-matrix form of `D`.** In the basis `v, D v, …, Dᵐ v` of a cyclic vector of rank
+`m + 1`, write `Dᵐ⁺¹ v = ∑ cᵢ Dⁱ v`. Then the `i`-th coordinate of `D x` is `xᵢ′ + xₘ cᵢ + xᵢ₋₁`,
+where the last term is absent for `i = 0`. -/
+theorem basis_repr_apply (hD : IsDifferentialModuleMap R D) {m : ℕ}
+    (hv : IsCyclicVector R D (m + 1) v) (x : V) (i : Fin (m + 1)) :
+    hv.basis.repr (D x) i = (hv.basis.repr x i)′ +
+      (hv.basis.repr x (Fin.last m) * hv.basis.repr ((⇑D)^[m + 1] v) i +
+        Fin.cases 0 (fun k : Fin m ↦ hv.basis.repr x k.castSucc) i) := by
+  -- The coercions of `D` to a function as an element of `AddMonoid.End V` and of `V →+ V` agree.
+  have hb (j : Fin (m + 1)) : hv.basis j = (⇑D)^[j] v := congrFun hv.coe_basis_eq_iterate j
+  set b := hv.basis
+  set c := b.repr ((⇑D)^[m + 1] v)
+  have hDb (k : Fin m) : D (b k.castSucc) = b k.succ := by
+    rw [hb, hb, Fin.val_succ, Fin.val_castSucc, Function.iterate_succ_apply']
+  have hDl : D (b (Fin.last m)) = ∑ i, c i • b i := by
+    rw [b.sum_repr, hb, Fin.val_last, Function.iterate_succ_apply']
+  have hx : D x = ∑ i, ((b.repr x i)′ + (b.repr x (Fin.last m) * c i +
+      Fin.cases 0 (fun k : Fin m ↦ b.repr x k.castSucc) i)) • b i := by
+    conv_lhs => rw [← b.sum_repr x]
+    simp only [map_sum, hD.leibniz]
+    rw [Finset.sum_add_distrib, Fin.sum_univ_castSucc (f := fun i ↦ b.repr x i • D (b i))]
+    simp only [hDb, hDl, add_smul, Finset.sum_add_distrib, mul_smul, ← Finset.smul_sum,
+      Fin.sum_univ_succ (f := fun i ↦ (Fin.cases 0 (fun k : Fin m ↦ b.repr x k.castSucc) i :
+        R) • b i), Fin.cases_zero, Fin.cases_succ, zero_smul, zero_add]
+    abel
+  rw [hx, b.repr_sum_self]
+
+end IsCyclicVector
 
 end CommRing
 

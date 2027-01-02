@@ -46,7 +46,9 @@ nonarchimedean (the norm of `V` need not be):
   (`TauCeti.IsDifferentialModuleMap.gelfandRadius_eq_max_limsup`).
 * In rank one, if `D e = f • e` and `‖a′‖ ≤ c * ‖a‖` for some `c` with `c < ‖f‖`, then
   `|D|_sp = ‖f‖`
-  (`TauCeti.IsDifferentialModuleMap.gelfandRadius_eq_norm_of_apply_eq_smul`).
+  (`TauCeti.IsDifferentialModuleMap.gelfandRadius_eq_norm_of_apply_eq_smul`). For every such `c`,
+  `max c |D|_sp = max c ‖f‖`
+  (`TauCeti.IsDifferentialModuleMap.max_gelfandRadius_eq_max_norm_of_apply_eq_smul`).
 
 The spectral norm and the operator norm differ: if `K` is a complete nonarchimedean field of
 characteristic `0` and residue characteristic `p > 0`, then on the completion of `K(t)` for the
@@ -126,6 +128,12 @@ theorem gelfandRadius_le_gelfandRadius [Nontrivial V] [IsUltrametricDist F]
     _ ≤ C * r ^ ij.1 * (‖a‖ * (C * r ^ ij.2 * ‖v‖)) := by gcongr <;> exact hDC _
     _ = C * C * r ^ s * ‖a‖ * ‖v‖ := by rw [← mem_antidiagonal.1 hij, pow_add]; ring
 
+/-- In rank one, with `D e = f • e`, the operator `D` maps `a • e` to `(a′ + a f) • e`. -/
+private theorem apply_smul_eq_of_apply_eq_smul (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
+    {e : V} {f : F} (hDe : D e = f • e) (a : F) : D (a • e) = (a′ + a * f) • e := by
+  rw [← NormedAddGroupHom.coe_toAddMonoidHom, hD.leibniz, NormedAddGroupHom.coe_toAddMonoidHom,
+    hDe, smul_smul, add_smul]
+
 /-- **The spectral norm in rank one.** Over a nonarchimedean field, if `V` is a line spanned by
 `e` with `D e = f • e`, and the derivation satisfies `‖a′‖ ≤ c * ‖a‖` for some `c` with
 `c < ‖f‖`, then the spectral norm of `D` is `‖f‖`. This is the case `P = T - f` of the
@@ -137,9 +145,6 @@ theorem gelfandRadius_eq_norm_of_apply_eq_smul [IsUltrametricDist F]
   refine NormedAddGroupHom.gelfandRadius_eq_of_forall_norm_apply_eq ⟨e, norm_ne_zero_iff.2 he⟩
     fun v ↦ ?_
   obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' e he).1 h1 v
-  have hDa : D (a • e) = (a′ + a * f) • e := by
-    rw [← NormedAddGroupHom.coe_toAddMonoidHom, hD.leibniz, NormedAddGroupHom.coe_toAddMonoidHom,
-      hDe, smul_smul, add_smul]
   rcases eq_or_ne a 0 with rfl | ha
   · simp
   have hlt : ‖a′‖ < ‖a * f‖ := by
@@ -147,9 +152,29 @@ theorem gelfandRadius_eq_norm_of_apply_eq_smul [IsUltrametricDist F]
     calc ‖a′‖ ≤ c * ‖a‖ := hc a
       _ < ‖f‖ * ‖a‖ := by gcongr
       _ = ‖a‖ * ‖f‖ := mul_comm _ _
-  rw [hDa, norm_smul, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne,
-    max_eq_right hlt.le, norm_smul, norm_mul]
+  rw [apply_smul_eq_of_apply_eq_smul hD hDe, norm_smul,
+    IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne, max_eq_right hlt.le, norm_smul,
+    norm_mul]
   ring
+
+/-- **The Christol–Dwork theorem in rank one.** Over a nonarchimedean field, if `V` is a line
+spanned by `e` with `D e = f • e`, so that `V ≅ F{T} ⧸ F{T} (T - f)`, then
+`max c |D|_sp = max c ‖f‖` for every bound `c` on the derivation, `‖a′‖ ≤ c * ‖a‖`. -/
+theorem max_gelfandRadius_eq_max_norm_of_apply_eq_smul [IsUltrametricDist F]
+    (hD : IsDifferentialModuleMap F D.toAddMonoidHom) {e : V} (he : e ≠ 0) (h1 : finrank F V = 1)
+    {f : F} (hDe : D e = f • e) {c : ℝ} (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) :
+    max c (gelfandRadius D) = max c ‖f‖ := by
+  rcases le_or_gt ‖f‖ c with hfc | hcf
+  · have hc0 : 0 ≤ c := by simpa using (norm_nonneg _).trans (hc 1)
+    rw [max_eq_left hfc, max_eq_left_iff]
+    refine (gelfandRadius_le_norm D).trans (NormedAddGroupHom.opNorm_le_bound _ hc0 fun v ↦ ?_)
+    obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' e he).1 h1 v
+    rw [apply_smul_eq_of_apply_eq_smul hD hDe, norm_smul, norm_smul, ← mul_assoc]
+    gcongr
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (hc a) ?_)
+    rw [norm_mul, mul_comm]
+    gcongr
+  · rw [gelfandRadius_eq_norm_of_apply_eq_smul hD he h1 hDe hc hcf]
 
 end NormedField
 
