@@ -27,8 +27,8 @@ and let `g ∈ O⟦X⟧` be a Lubin–Tate series for `π` and `q`. Substitution
 `F(λ(p)) = λ(p(g(X)))`.
 
 If `g` is a polynomial `Q`, then `λ(X)` is the `Q`-Teichmüller representative `[ε(X)]_Q` of Fargues
-and Fontaine. In general `λ(X)` is their lift of the point `ε(X)` of the formal group of `g`, and
-neither a topology on `A` nor one on `W_π(A)` is needed here.
+and Fontaine. In general `λ` is attached to the homomorphism `ε`, which need not be determined by
+`ε(X)`. Neither a topology on `A` nor one on `W_π(A)` is needed here.
 
 Write `g = X k`. Then `u = λ(X)` and `ξ = λ(k)` satisfy `F(u) = u ξ`. The element `ξ`
 (`TauCeti.IsLubinTateSeries.distinguishedElement`) is distinguished, for every `ε`. To see this,

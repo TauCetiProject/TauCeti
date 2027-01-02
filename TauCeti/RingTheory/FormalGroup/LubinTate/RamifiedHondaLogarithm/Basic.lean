@@ -292,7 +292,8 @@ private theorem exists_sum_sub_mul_sum_eq {g : PowerSeries O} (hg : HasRamifiedH
 include hπ hq in
 /-- **The logarithm of the value of a series with `ℓ(g(X)) = π ℓ(X)`.** Let `κ` be a homomorphism of
 `O`-algebras from `O⟦X⟧` to the closed unit ball of `B`, with `‖κ(X)‖ < 1`, and let `q > 1`. Then
-`ℓ(κ(g)) = ϖ ℓ(κ(X))`. No continuity is assumed: `κ` need not be the evaluation at `κ(X)`. -/
+`ℓ(κ(g)) = ϖ ℓ(κ(X))`. No separate continuity hypothesis is needed: the two bounds imply that `κ` is
+the evaluation at `κ(X)`. -/
 theorem HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply [CompleteSpace B] {g : PowerSeries O}
     (hg : HasRamifiedHondaLog π q g) {κ : PowerSeries O →ₐ[O] B} (hκ : ∀ p, ‖κ p‖ ≤ 1)
     (hX : ‖κ PowerSeries.X‖ < 1) :
