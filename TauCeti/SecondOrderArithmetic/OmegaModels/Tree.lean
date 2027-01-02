@@ -84,10 +84,8 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_turingReducible_jump`: relativized
   Kleene's basis theorem—every infinite `X`-computable binary tree has an `X'`-computable path
   (in particular, `leftmostPath T`).
-* `TauCeti.SecondOrderArithmetic.isPi_succ_succ_isExtendable`,
-  `TauCeti.SecondOrderArithmetic.isPi_two_isExtendable`: extendability in a tree over a
-  `Primcodable` alphabet with `Σ⁰_{n+1}(X)` membership is `Π⁰_{n+2}(X)` (in particular, `Π⁰₂(X)`
-  for `X`-computable trees).
+* `TauCeti.SecondOrderArithmetic.isPi_succ_succ_isExtendable`: extendability in a tree over a
+  `Primcodable` alphabet with `Σ⁰_{n+1}(X)` membership is `Π⁰_{n+2}(X)`.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isNatPath_turingReducible_jump_jump`: every
   infinite finitely branching `X`-computable tree on `ℕ` has an infinite path whose graph is
   computable in `X''`.
@@ -730,13 +728,6 @@ theorem isPi_succ_succ_isExtendable {α : Type*} [Primcodable α] {X : Set ℕ} 
       (fun p : List α × ℕ => ∃ τ : List α, τ.length = p.2 ∧ p.1 ++ τ ∈ T) :=
     ((hlen.of_le (Nat.zero_le _)).and happ).exists
   exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
-
-/-- Extendability in an `X`-computable tree over a `Primcodable` alphabet is a `Π⁰₂(X)`
-predicate. -/
-theorem isPi_two_isExtendable {α : Type*} [Primcodable α] {X : Set ℕ} {T : Set (List α)}
-    (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
-    TauCeti.ArithmeticalHierarchy.IsPi X 2 (IsExtendable T) :=
-  isPi_succ_succ_isExtendable (n := 0) (turingReducible_encodeTree_iff.1 hTc).succ
 
 /-- Every infinite finitely branching tree over a `Primcodable` alphabet whose membership predicate
 is `Σ⁰_{n+1}(X)` has an infinite path computable in the iterated jump `X⁽ⁿ⁺²⁾`. -/
