@@ -39,11 +39,13 @@ the Hilbert-space case `C = ℂ` every completely positive map is strict, which 
   a minimal dilation (`CompletelyPositiveMap.IsStrict.of_dense_span`).
 * `CompletelyPositiveMap.IsStrict.ksgnsOp`: the operator `V`, with the dilation identity `ksgns_eq`,
   minimality `dense_span_range_ksgnsHom_ksgnsOp` and the norm identity `norm_ksgnsOp_sq`.
-* `CompletelyPositiveMap.IsStrict.tendsto_apply`: `V⋆ V` is the pointwise limit of `φ e` along every
-  left approximate unit.
+* `CompletelyPositiveMap.IsStrict.tendsto_toKSGNS`, `CompletelyPositiveMap.IsStrict.tendsto_apply`:
+  along every left approximate unit, `V x` is the limit of `e ⊗ x` and `V⋆ V` is the pointwise limit
+  of `φ e`.
 * `CompletelyPositiveMap.IsStrict.adjoint_ksgnsOp_comp_ksgnsOp_eq_id_iff`: `V` is an isometry
-  exactly when `φ e` converges pointwise to the identity. Then the range of `V` is complemented and
-  `φ` is the compression of `π` to it (`ksgnsOp_apply_eq_starProjection`).
+  exactly when `φ e` converges pointwise to the identity along a left approximate unit. Then the
+  range of `V` is complemented and `φ` is the compression of `π` to it
+  (`ksgnsOp_apply_eq_starProjection`).
 * `CompletelyPositiveMap.IsStrict.adjoint_ksgnsOp_comp_ksgnsOp`: `V⋆ V = φ 1` for a unital domain.
 
 ## References
@@ -171,16 +173,15 @@ private theorem exists_tendsto_toKSGNS_of_inner {l : Filter A} (hl : l.IsIncreas
     (hl.tendsto_of_monotone hc hmono hl' h).cauchy_map fun e₀ e he₀ hle he ↦ ?_)
   simpa only [dist_eq_norm, one_mul] using norm_toKSGNS_sub_sq_le x he₀ hle he
 
-/-- For a strict map `φ` the vectors `e ⊗ x` converge along the approximate unit. -/
-theorem IsStrict.exists_tendsto_toKSGNS (hφ : φ.IsStrict) (x : E) :
+private theorem IsStrict.exists_tendsto_toKSGNS (hφ : φ.IsStrict) (x : E) :
     ∃ z, Tendsto (fun e ↦ φ.toKSGNS e x) (CStarAlgebra.approximateUnit A) (𝓝 z) :=
   have ⟨y, hy⟩ := hφ x
   exists_tendsto_toKSGNS_of_inner (CStarAlgebra.increasingApproximateUnit A)
     (((CStarModule.continuous_inner_right x).tendsto y).comp hy)
 
 /-- The Kasparov–Stinespring operator `V : E → φ.KSGNS` of a strict completely positive map:
-`V x` is the limit of `e ⊗ x` along the approximate unit of `A` (`IsStrict.tendsto_toKSGNS`), and
-the adjoint of `V` is the evaluation `a ⊗ x ↦ φ a x` (`IsStrict.adjoint_ksgnsOp_apply`). -/
+`V x` is the limit of `e ⊗ x` along every left approximate unit of `A` (`IsStrict.tendsto_toKSGNS`),
+and the adjoint of `V` is the evaluation `a ⊗ x ↦ φ a x` (`IsStrict.adjoint_ksgnsOp_apply`). -/
 noncomputable def IsStrict.ksgnsOp (hφ : φ.IsStrict) : AdjointableMap C E φ.KSGNS :=
   have := (CStarAlgebra.increasingApproximateUnit A).neBot
   .ofAdjointPair (fun x ↦ (hφ.exists_tendsto_toKSGNS x).choose) φ.ksgnsEval fun x z ↦ by
@@ -197,8 +198,8 @@ namespace IsStrict
 variable (hφ : φ.IsStrict)
 include hφ
 
-/-- The operator `V` is the pointwise limit of `x ↦ e ⊗ x`. -/
-theorem tendsto_toKSGNS (x : E) :
+/-- The case of `tendsto_toKSGNS` for the canonical approximate unit, which defines `V`. -/
+private theorem tendsto_toKSGNS_approximateUnit (x : E) :
     Tendsto (fun e ↦ φ.toKSGNS e x) (CStarAlgebra.approximateUnit A) (𝓝 (hφ.ksgnsOp x)) := by
   simpa [ksgnsOp] using (hφ.exists_tendsto_toKSGNS x).choose_spec
 
@@ -211,11 +212,20 @@ theorem tendsto_toKSGNS (x : E) :
     φ.ksgnsHom a (hφ.ksgnsOp x) = φ.toKSGNS a x := by
   have hl := CStarAlgebra.increasingApproximateUnit A
   have := hl.neBot
-  have h₁ := ((φ.ksgnsHom a).continuous.tendsto _).comp (hφ.tendsto_toKSGNS x)
+  have h₁ := ((φ.ksgnsHom a).continuous.tendsto _).comp (hφ.tendsto_toKSGNS_approximateUnit x)
   have h₂ : Tendsto (fun e ↦ φ.toKSGNS (a * e) x) (CStarAlgebra.approximateUnit A)
       (𝓝 (φ.toKSGNS a x)) :=
     ((φ.toKSGNS.flip x).continuous.tendsto a).comp (hl.tendsto_mul_left a)
   exact tendsto_nhds_unique h₁ (by simpa [Function.comp_def] using h₂)
+
+/-- The operator `V` is the pointwise limit of `x ↦ e ⊗ x` along every left approximate unit of `A`,
+so the limit does not depend on the approximate unit. -/
+theorem tendsto_toKSGNS {l : Filter A} (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (x : E) :
+    Tendsto (fun e ↦ φ.toKSGNS e x) l (𝓝 (hφ.ksgnsOp x)) := by
+  obtain rfl | _ := l.eq_or_neBot
+  · exact tendsto_bot
+  simpa using (NonUnitalStarAlgHom.isNondegenerateAction_iff_tendsto hl).mp
+    φ.isNondegenerateAction_ksgnsHom (hφ.ksgnsOp x)
 
 /-- **The Kasparov–Stinespring dilation theorem:** a strict completely positive map is
 `φ a = V⋆ π(a) V`. -/
@@ -233,19 +243,15 @@ theorem dense_span_range_ksgnsHom_ksgnsOp :
 approximate unit of `A`, so the limit does not depend on the approximate unit. -/
 theorem tendsto_apply {l : Filter A} (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (x : E) :
     Tendsto (fun e ↦ φ e x) l (𝓝 (hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp x)) := by
-  obtain rfl | _ := l.eq_or_neBot
-  · exact tendsto_bot
-  have h := (NonUnitalStarAlgHom.isNondegenerateAction_iff_tendsto hl).mp
-    φ.isNondegenerateAction_ksgnsHom (hφ.ksgnsOp x)
-  simpa [Function.comp_def] using (φ.ksgnsEval.continuous.tendsto _).comp h
+  simpa [Function.comp_def] using
+    (φ.ksgnsEval.continuous.tendsto _).comp (hφ.tendsto_toKSGNS hl x)
 
-/-- The operators `φ e` converge to `V⋆ V` in the strict topology of `L(E) ≅ M(K(E))`. -/
-theorem tendsto_multiplierStrictStarAlgEquiv :
-    Tendsto (fun e ↦ AdjointableMap.multiplierStrictStarAlgEquiv C E (φ e))
-      (CStarAlgebra.approximateUnit A) (𝓝 (AdjointableMap.multiplierStrictStarAlgEquiv C E
+/-- The operators `φ e` converge to `V⋆ V` in the strict topology of `L(E) ≅ M(K(E))` along every
+increasing approximate unit of `A`. -/
+theorem tendsto_multiplierStrictStarAlgEquiv {l : Filter A} (hl : l.IsIncreasingApproximateUnit) :
+    Tendsto (fun e ↦ AdjointableMap.multiplierStrictStarAlgEquiv C E (φ e)) l
+      (𝓝 (AdjointableMap.multiplierStrictStarAlgEquiv C E
         (hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp))) := by
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
   have hlim := hφ.tendsto_apply hl.tendsto_mul_right
   refine (AdjointableMap.tendsto_multiplierStrictStarAlgEquiv_iff_of_eventually_norm_le
     (C := ‖φ.toContinuousLinearMap‖) ?_).mpr ⟨hlim, fun x ↦ ?_⟩
@@ -275,14 +281,12 @@ theorem tendsto_multiplierStrictStarAlgEquiv :
           exact NonUnitalStarAlgHom.norm_apply_le φ.ksgnsHom a
       _ = ‖hφ.ksgnsOp‖ ^ 2 * ‖a‖ := by ring
 
-/-- The operator `V` is an isometry exactly when `φ e` converges pointwise to the identity along the
-approximate unit. -/
-theorem adjoint_ksgnsOp_comp_ksgnsOp_eq_id_iff :
-    hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp = .id C E ↔
-      ∀ x, Tendsto (fun e ↦ φ e x) (CStarAlgebra.approximateUnit A) (𝓝 x) := by
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  have hlim := hφ.tendsto_apply hl.tendsto_mul_right
+/-- The operator `V` is an isometry exactly when `φ e` converges pointwise to the identity. This can
+be tested on any left approximate unit `l` of `A`. -/
+theorem adjoint_ksgnsOp_comp_ksgnsOp_eq_id_iff {l : Filter A} [l.NeBot]
+    (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) :
+    hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp = .id C E ↔ ∀ x, Tendsto (fun e ↦ φ e x) l (𝓝 x) := by
+  have hlim := hφ.tendsto_apply hl
   exact ⟨fun h x ↦ by simpa [h] using hlim x, fun h ↦ AdjointableMap.ext fun x ↦
     tendsto_nhds_unique (hlim x) (by simpa using h x)⟩
 
@@ -309,14 +313,15 @@ theorem isStrict_iff_exists_tendsto_apply {l : Filter A} (hl : l.IsIncreasingApp
   exact ⟨_, by simpa [Function.comp_def] using (φ.ksgnsEval.continuous.tendsto z).comp hz⟩
 
 /-- A completely positive map `φ` is strict exactly when `φ e` converges in the strict topology of
-`L(E) ≅ M(K(E))` along the approximate unit. -/
-theorem isStrict_iff_exists_tendsto_multiplierStrictStarAlgEquiv :
+`L(E) ≅ M(K(E))` along `l`, for any increasing approximate unit `l` of `A`. -/
+theorem isStrict_iff_exists_tendsto_multiplierStrictStarAlgEquiv {l : Filter A}
+    (hl : l.IsIncreasingApproximateUnit) :
     φ.IsStrict ↔ ∃ T : AdjointableMap C E E,
-      Tendsto (fun e ↦ AdjointableMap.multiplierStrictStarAlgEquiv C E (φ e))
-        (CStarAlgebra.approximateUnit A)
+      Tendsto (fun e ↦ AdjointableMap.multiplierStrictStarAlgEquiv C E (φ e)) l
         (𝓝 (AdjointableMap.multiplierStrictStarAlgEquiv C E T)) :=
-  ⟨fun hφ ↦ ⟨_, hφ.tendsto_multiplierStrictStarAlgEquiv⟩, fun ⟨T, hT⟩ x ↦
-    ⟨T x, AdjointableMap.tendsto_apply_of_tendsto_multiplierStrictStarAlgEquiv hT x⟩⟩
+  ⟨fun hφ ↦ ⟨_, hφ.tendsto_multiplierStrictStarAlgEquiv hl⟩, fun ⟨T, hT⟩ ↦
+    (isStrict_iff_exists_tendsto_apply hl).mpr fun x ↦
+      ⟨T x, AdjointableMap.tendsto_apply_of_tendsto_multiplierStrictStarAlgEquiv hT x⟩⟩
 
 /-- **Strictness is necessary.** If `φ a = W⋆ ρ(a) W` for a nondegenerate representation `ρ` by
 adjointable operators and an adjointable `W`, then `φ` is strict. -/

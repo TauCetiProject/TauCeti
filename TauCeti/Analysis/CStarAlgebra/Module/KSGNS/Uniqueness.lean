@@ -104,7 +104,7 @@ noncomputable def ksgnsUnitary : CStarModuleUnitary C φ.KSGNS G :=
   have h := (NonUnitalStarAlgHom.isNondegenerateAction_iff_tendsto
     hl.tendsto_mul_right).mp (.of_dense_span_range hd) (W x)
   refine tendsto_nhds_unique (((ksgnsUnitary hW hd).continuous.tendsto _).comp
-    (hφ.tendsto_toKSGNS x)) ?_
+    (hφ.tendsto_toKSGNS hl.tendsto_mul_right x)) ?_
   simpa [Function.comp_def] using h
 
 /-- The inverse unitary on the vectors `ρ(a) W x`. -/
