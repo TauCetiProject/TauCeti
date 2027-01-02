@@ -707,9 +707,11 @@ private theorem exists_contDiff_eventually_eq_one_and_forall_abs_mul_le (hB : Is
     · simp [image_eq_zero_of_notMem_tsupport hy]
   exact ⟨fun r ↦ (h r).choose, fun r ↦ (h r).choose_spec⟩
 
-/-- **The integrated curvature of the plumbed perturbations is bounded over a compact set**,
-uniformly in the neck length `L`, in the region of integration, and in the map with values in the
-compact set `B`. Unlike in
+/-- **The integrated curvature of the plumbed perturbations is bounded over a compact set.** Let
+`Ha` and `Hb` be `C¹` one-periodic Hamiltonians with `Hb q = Ha ∞`, for `q ≠ ∞`, and let `B` be
+compact. Then the integral of the curvature `R_K(z, u(z))` of the plumbed perturbation is bounded,
+uniformly in the neck length `L > 4`, in the measurable region of integration, and in the map `u`
+with values in `B` on that region. Unlike in
 `TauCeti.SymplecticForm.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le`, the
 Hamiltonians need not be bounded: cutting them off outside a neighbourhood of `B` does not change
 the curvature along maps into `B`. -/

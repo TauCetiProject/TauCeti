@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CutEnd.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -51,6 +52,8 @@ with `s → ∞` at the puncture.
   on `S`.
 * `TauCeti.SymplecticForm.mem_floerPairsOfPants_congr`: membership only depends on the values on
   `S`.
+* `TauCeti.SymplecticForm.IsFloerPairOfPantsBelow.of_mem_floerPairsOfPants`: a Floer pair of pants
+  restricts to a solution below every height of every end.
 * `TauCeti.SymplecticForm.floerPairsOfPants_mono`: the set of Floer pairs of pants is monotone in
   the target set and the energy bound.
 * `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPairsOfPants`: Floer pairs of pants are as regular
@@ -250,6 +253,16 @@ theorem tendsto_hamiltonianAction_of_mem_floerPairsOfPants {E : ℝ} {a : Punctu
     Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
       (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop (𝓝 (a r)) :=
   (mem_floerPairsOfPants.1 hu).2.2.2.2 r
+
+/-- A Floer pair of pants restricts to a solution below every height of every end. -/
+theorem IsFloerPairOfPantsBelow.of_mem_floerPairsOfPants {E : ℝ} {b : Puncture → ℝ}
+    {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E b) (p : Puncture) (a : ℝ) :
+    ω.IsFloerPairOfPantsBelow K J B E p a u where
+  contDiffOn_one := (contDiffOn_one_of_mem_floerPairsOfPants hu).mono inter_subset_left
+  mapsTo := (mapsTo_of_mem_floerPairsOfPants hu).mono_left inter_subset_left
+  isComplexLinearMap _ hz := isComplexLinearMap_of_mem_floerPairsOfPants hu hz.1
+  setLIntegral_floerEnergyDensity_le := (lintegral_mono_set inter_subset_left).trans
+    (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu)
 
 /-- The set of Floer pairs of pants is monotone in the target set `B` and the energy bound `E`. -/
 theorem floerPairsOfPants_mono {B' : Set V} {E E' : ℝ} {a : Puncture → ℝ} (hB : B ⊆ B')
@@ -490,19 +503,10 @@ theorem isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants
     {y : ℝ → V} (huy : TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) y atTop) :
     ω.IsFloerHalfCylinder (positiveEndHamiltonian H r) Je B E (max T₀ 0) y
       (u ∘ positiveEndChart r) := by
-  have hHs : ContDiff ℝ 1 (uncurry (H r)) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH (hKs.of_le (by simp))
-      (hKt.of_le (by simp))
-  have hHd (t : ℝ) : Differentiable ℝ (H r t) :=
-    (hHs.differentiable (by simp)).comp (differentiable_const t |>.prodMk differentiable_id)
-  obtain ⟨h₁, h₂, h₃, -, h₅⟩ := floer_comp_positiveEndChart_of_forall_positiveEndChart_eq hKH hH
-    hHd (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu)
-    (by simp) (fun _ hz ↦ mapsTo_of_mem_floerPairsOfPants hu hz)
-    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) hJeq
-  exact ⟨⟨h₁, h₂, h₃, fun ζ hζ ↦
-    isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants hKH hH hHd
-      hJeq hu ((le_max_left _ _).trans hζ.1.le) ((le_max_right _ _).trans_lt hζ.1),
-    h₅.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu)⟩, huy⟩
+  -- Cut at any height of another end.
+  obtain ⟨p, hp⟩ : ∃ p, r ≠ p := by cases r <;> [use one; use zero; use zero] <;> simp
+  exact (IsFloerPairOfPantsBelow.of_mem_floerPairsOfPants hu p 1)
+    |>.isFloerHalfCylinder_comp_positiveEndChart hKs hKt hJ hKH hH hJeq one_pos hp huy
 
 end NormedSpace
 

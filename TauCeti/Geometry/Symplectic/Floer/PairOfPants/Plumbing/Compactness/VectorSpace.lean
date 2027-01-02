@@ -110,31 +110,35 @@ omit [FiniteDimensional ℝ V] in
 /-- The action of the loops of a map along the end `∞` of the inserted pair of pants, read in the
 chart of that end, for the Hamiltonian of the plumbed end `q`. -/
 private theorem hamiltonianAction_comp_endChart_inf_of_plumbed (hq : q ≠ inf)
-    (hHa : ∀ r, Periodic (Ha r) 1) (hab : Hb q = Ha inf) (f : ℝ × ℝ → V) (s : ℝ) :
+    (hHa : Periodic (Ha inf) 1) (hab : Hb q = Ha inf) (f : ℝ × ℝ → V) (s : ℝ) :
     ω.hamiltonianAction (positiveEndHamiltonian Hb q) (fun t ↦ f (endChart inf (s, t))) =
       -ω.hamiltonianAction (positiveEndHamiltonian Ha inf)
         (fun t ↦ (f ∘ positiveEndChart inf) (-s, t)) := by
   simpa [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq), hab] using
-    hamiltonianAction_comp_endChart (ω := ω) (hHa inf) f (-s)
+    hamiltonianAction_comp_endChart (ω := ω) hHa f (-s)
 
-variable (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
-  (hHas : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ha r)))
+variable (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
   (hHbs : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Hb r))) (hab : Hb q = Ha inf)
   (hJbs : ContDiffOn ℝ (⊤ : ℕ∞)
     (fun p : (ℝ × ℝ) × V ↦ (Jb p.1 p.2).toLinearMap.toContinuousLinearMap)
     (thricePuncturedSphereReal ×ˢ univ))
   (hB : IsCompact B) (hJbt : ∀ z ∈ thricePuncturedSphereReal, ∀ y ∈ B, ω.Tames (Jb z y))
-include hq hHa hHb hHas hHbs hab hJbs hB hJbt
+include hq hHb hHbs hab hJbs hB hJbt
 
-/-- **The chain of trajectories in the neck.** Let `u_n` be maps on the plumbed spheres of neck
-lengths `L_n > 4` tending to infinity, which restrict to Floer solutions of energy at most `E` on
-the receiving and on the inserted pair of pants, below the height `L_n - 2` of the plumbed ends. Let
-the structures of the receiving pair of pants be `J_e(t, x)` beyond the height `T₀` of the end `q`,
-and let the one-periodic orbits of `H_q` in `B` be nondegenerate. Suppose that the restrictions
-converge in `C¹`, locally uniformly on `S`, to Floer pairs of pants `v`, with the ends `y`, and
-`v'`, with the ends `y'`. Then the orbits `y_q` and `y'_∞` of `H_q`, at the two ends of the neck,
-are joined by a finite, possibly empty, chain of connecting trajectories in `B` for `(H_q, J_e)`,
-along each of which the action increases strictly. -/
+/-- **The chain of trajectories in the neck.** Let `Hb` be smooth one-periodic Hamiltonians on the
+receiving pair of pants, and let `Ha` be Hamiltonians on the inserted one with
+`H_q := Hb q = Ha ∞`, where `q ≠ ∞`. Let `J_b` be smooth almost complex structures on the receiving
+pair of pants, tamed by `ω` on the compact set `B`, which are `J_e(t, x)` beyond the height `T₀` of
+the end `q`, in the positive end chart. Let the suspended Hamiltonian vector field of `H_q` be
+globally Lipschitz and its one-periodic orbits in `B` nondegenerate.
+
+Let `u_n` be maps on the plumbed spheres of neck lengths `L_n > 4` tending to infinity, which
+restrict to Floer solutions with values in `B` and energy at most `E` on the receiving and on the
+inserted pair of pants, below the height `L_n - 2` of the plumbed ends. Suppose that the
+restrictions converge in `C¹`, locally uniformly on `S = ℂ ∖ {0, 1}`, to Floer pairs of pants `v`,
+with the ends `y`, and `v'`, with the ends `y'`. Then the orbits `y_q` and `y'_∞` of `H_q`, at the
+two ends of the neck, are joined by a finite, possibly empty, chain of connecting trajectories in
+`B` for `(H_q, J_e)`, along each of which the action increases strictly. -/
 theorem reflTransGen_isActionIncreasingConnection_of_tendsto_comp_plumbingMap
     {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → Jb (positiveEndChart q ζ) = Je ζ.2) {Λ : ℝ≥0}
@@ -158,6 +162,9 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendsto_comp_plumbingMap
       (fun n ↦ fderiv ℝ (u n ∘ realChart (q.plumbingMap (L n)))) (fderiv ℝ v') atTop
       thricePuncturedSphereReal) :
     Relation.ReflTransGen (ω.IsActionIncreasingConnection (Hb q) Je B) (y q).val (y' inf).val := by
+  -- At the plumbed end the Hamiltonian of the inserted pair of pants is `Hb q`.
+  have hHa : Periodic (Ha inf) 1 := hab ▸ hHb q
+  have hHas : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ha inf)) := hab ▸ hHbs q
   have hq₁ := endSign_eq_one hq
   have hHq : positiveEndHamiltonian Hb q = Hb q := positiveEndHamiltonian_of_endSign_eq_one Hb hq₁
   obtain ⟨hv₁, -, -, -, hvy⟩ := mem_floerPairsOfPantsWithEnds.1 hv
@@ -175,7 +182,7 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendsto_comp_plumbingMap
       huv hduv hHe.continuous q (by linarith : 0 < s)
   have hlim' {s : ℝ} (hs : s < -max T₀ 2) :=
     IsFloerPairOfPantsBelow.tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction hu' ha hv'₁
-      huv' hduv' (contDiff_uncurry_positiveEndHamiltonian (hHas inf)).continuous inf
+      huv' hduv' (contDiff_uncurry_positiveEndHamiltonian hHas).continuous inf
       (by linarith : 0 < -s)
   have hyi : (y' inf).val ∈ ω.periodicOrbitsIn (positiveEndHamiltonian Hb q) B := by
     rw [hHq, hab]
@@ -197,7 +204,7 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendsto_comp_plumbingMap
     (by simpa [comp_apply (f := v'), hpt, comp_def] using
       ((hvy' inf).2.tendsto_at 0).comp tendsto_neg_atBot_atTop) ?_
   have hA := ((hvy' inf).1.comp tendsto_neg_atBot_atTop).neg
-  rw [hamiltonianAction_positiveEndHamiltonian (hHa inf)
+  rw [hamiltonianAction_positiveEndHamiltonian hHa
     (periodic_comp_endSign_mul (periodicOrbitsIn.periodic (y' inf)))] at hA
   simp only [endSign_inf, neg_one_mul, neg_neg] at hA
   rw [show ω.hamiltonianAction (positiveEndHamiltonian Hb q) (y' inf).val =
@@ -221,6 +228,7 @@ for `(Ha, J_a)` with ends `y'`, such that along the subsequence `u_n` converges 
 `y'_∞` are joined by finite, possibly empty, chains of connecting trajectories in `B`, along each of
 which the action increases strictly. -/
 theorem exists_subseq_tendstoLocallyUniformlyOn_of_mem_floerPlumbedSpheresWithEnds
+    (hHa : ∀ r, Periodic (Ha r) 1) (hHas : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ha r)))
     (hJas : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (Ja p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
@@ -316,8 +324,8 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_mem_floerPlumbedSpheresWithEn
       (hKas Complex.I) hJas hB (hKa r) (hHa r) hJat (hJae' r) (hΛa r) (hnda r)
       (fun n ↦ hua (φ (ψ n))) (ha.comp hφψ) hr hv' huv' hduv'
       fun n ↦ ((mem_floerPlumbedSpheresWithEnds.1 (hu (φ (ψ n)))).2.2.2 r hr).2
-  · exact reflTransGen_isActionIncreasingConnection_of_tendsto_comp_plumbingMap hq hHa hHb hHas hHbs
-      hab hJbs hB hJbt (hJbe q) (hΛb q) (hndb q) (fun n ↦ hL₄ _) (hL.comp hφψ)
+  · exact reflTransGen_isActionIncreasingConnection_of_tendsto_comp_plumbingMap hq hHb hHbs hab
+      hJbs hB hJbt (hJbe q) (hΛb q) (hndb q) (fun n ↦ hL₄ _) (hL.comp hφψ)
       (fun n ↦ hub (φ (ψ n))) (fun n ↦ hua (φ (ψ n))) hv hv' huv hduv huv' hduv'
 
 end TauCeti.SymplecticForm

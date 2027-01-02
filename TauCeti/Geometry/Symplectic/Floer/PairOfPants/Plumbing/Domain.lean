@@ -47,7 +47,7 @@ plumbed Floer data on the plumbed sphere.
   order term of the plumbed Floer data is continuous on the plumbed sphere.
 * `TauCeti.Floer.contDiffOn_toContinuousLinearMap_of_plumbed`,
   `TauCeti.SymplecticForm.tames_of_plumbed`: almost complex structures on the plumbed sphere glued
-  from smooth, respectively tame, ones on the two pairs of pants are smooth, respectively tame.
+  from `Cⁿ`, respectively tame, ones on the two pairs of pants are `Cⁿ`, respectively tame.
 -/
 
 public section
@@ -207,15 +207,15 @@ section Glued
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {L : ℝ}
   {J Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V}
 
-/-- **Structures glued from smooth ones are smooth.** If the structures on the plumbed sphere are
-`J_b` on the receiving pair of pants up to the height `L - 2` of the end `q`, and `J_a`, read
-through the plumbing map, on the inserted one up to the height `L - 2` of the end `∞`, for smooth
-`J_a` and `J_b`, then they are smooth. -/
-theorem contDiffOn_toContinuousLinearMap_of_plumbed (hq : q ≠ inf) (hL : 4 < L)
-    (hJas : ContDiffOn ℝ (⊤ : ℕ∞)
+/-- **Structures glued from `Cⁿ` ones are `Cⁿ`.** If the structures on the plumbed sphere of neck
+length `L > 4` are `J_b` on the receiving pair of pants up to the height `L - 2` of the end `q`, and
+`J_a`, read through the plumbing map, on the inserted one up to the height `L - 2` of the end `∞`,
+for `J_a` and `J_b` of class `Cⁿ`, then they are of class `Cⁿ`. -/
+theorem contDiffOn_toContinuousLinearMap_of_plumbed {n : WithTop ℕ∞} (hq : q ≠ inf) (hL : 4 < L)
+    (hJas : ContDiffOn ℝ n
       (fun p : (ℝ × ℝ) × V ↦ (Ja p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
-    (hJbs : ContDiffOn ℝ (⊤ : ℕ∞)
+    (hJbs : ContDiffOn ℝ n
       (fun p : (ℝ × ℝ) × V ↦ (Jb p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
     (hJa : ∀ w ∈ thricePuncturedSphereReal,
@@ -223,7 +223,7 @@ theorem contDiffOn_toContinuousLinearMap_of_plumbed (hq : q ≠ inf) (hL : 4 < L
         J (realChart (q.plumbingMap L) w) = Ja w)
     (hJb : ∀ z ∈ thricePuncturedSphereReal,
       (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L - 2 → J z = Jb z) :
-    ContDiffOn ℝ (⊤ : ℕ∞) (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    ContDiffOn ℝ n (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       ({z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} ×ˢ univ) := by
   have hS := isOpen_thricePuncturedSphereReal.prod (isOpen_univ (X := V))
@@ -240,7 +240,7 @@ theorem contDiffOn_toContinuousLinearMap_of_plumbed (hq : q ≠ inf) (hL : 4 < L
     rw [hJb p.1 hp.1 hp'.le]
   · -- Beyond the height `L - 2`, read the structures through the inverse of the plumbing map.
     set g : ℝ × ℝ → ℝ × ℝ := realChart fun w ↦ (w - q.endCenter) / q.plumbingFactor L
-    have hg : ContDiff ℝ (⊤ : ℕ∞) g := by
+    have hg : ContDiff ℝ n g := by
       rw [show g = _ from (funext fun z ↦ (q.inv_re_plumbingFactor_smul_add L z).symm)]
       exact (contDiff_const_smul _).add contDiff_const
     have hgz : g z ∈
@@ -274,10 +274,10 @@ section Glued
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ω : SymplecticForm V} {B : Set V}
   {q : Puncture} {L : ℝ} {J Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V}
 
-/-- **Structures glued from tame ones are tame.** If the structures on the plumbed sphere are `J_b`
-on the receiving pair of pants up to the height `L - 2` of the end `q`, and `J_a`, read through the
-plumbing map, on the inserted one up to the height `L - 2` of the end `∞`, for `J_a` and `J_b` tamed
-by `ω` on `B`, then they are tamed by `ω` on `B`. -/
+/-- **Structures glued from tame ones are tame.** If the structures on the plumbed sphere of neck
+length `L > 4` are `J_b` on the receiving pair of pants up to the height `L - 2` of the end `q`, and
+`J_a`, read through the plumbing map, on the inserted one up to the height `L - 2` of the end `∞`,
+for `J_a` and `J_b` tamed by `ω` on `B`, then they are tamed by `ω` on `B`. -/
 theorem tames_of_plumbed (hq : q ≠ inf) (hL : 4 < L)
     (hJat : ∀ z ∈ thricePuncturedSphereReal, ∀ y ∈ B, ω.Tames (Ja z y))
     (hJbt : ∀ z ∈ thricePuncturedSphereReal, ∀ y ∈ B, ω.Tames (Jb z y))

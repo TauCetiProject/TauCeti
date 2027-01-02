@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CutEnd
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Finite
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
@@ -22,9 +21,10 @@ a neck of length `L`. The result is the four-punctured sphere `Σ_L = ℂ ∖ {0
 plumbing map `ψ_L`, with the plumbed perturbation `TauCeti.Floer.plumbedPerturbation`. This file
 studies the solutions of the Floer equation on `Σ_L` in a symplectic vector space `(V, ω)`, with
 values in a set `B`, which converge to given one-periodic orbits along the four ends of `Σ_L`: the
-ends `r ≠ q` of `S_b` and `r ≠ ∞` of `S_a`. The solutions on `Σ_L` for all `L` are the family that
-compares the two ways of composing pair-of-pants products; here the neck length is fixed, but the
-estimates do not depend on it.
+ends `r ≠ q` of `S_b` and `r ≠ ∞` of `S_a`. For a fixed end `q`, the spheres `Σ_L` with `L → ∞` form
+one of the two long-neck ends of the family of four-punctured spheres that compares the two ways of
+composing pair-of-pants products. Here the neck length is fixed, but the energy bound is uniform in
+`L > 4`.
 
 * **The two pieces.** On the part of `S_b` below the height `L - 2` of the end `q`, and, after the
   plumbing map, on the part of `S_a` below the height `L - 2` of the end `∞`, the perturbation is
@@ -34,7 +34,7 @@ estimates do not depend on it.
 * **The energy bound.** By the energy identity on `Σ_L`
   (`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_plumbedPerturbation_eq`), the energy is the
   sum of the actions at the four ends minus the integrated curvature of the perturbation. For maps
-  with values in a compact set `B` the latter is bounded uniformly in `L`
+  with values in a compact set `B` the latter is bounded uniformly in `L > 4`
   (`TauCeti.SymplecticForm.exists_forall_abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le`).
 
 ## Main definitions
@@ -52,7 +52,7 @@ estimates do not depend on it.
 In the same namespace:
 
 * `exists_forall_setLIntegral_floerEnergyDensity_le_of_mem_floerPlumbedSpheresWithEnds`: the energy
-  bound, uniform in the neck length.
+  bound, uniform in the neck length `L > 4`.
 
 ## References
 
@@ -89,7 +89,7 @@ pair of pants, and to `x'_r` along the end `r ≠ ∞` of the inserted one. The 
 positive end charts, the second ones after the plumbing map `ψ`. The energy is not mentioned: for
 `C¹` one-periodic Hamiltonians, tamed structures and compact `B`, the energy of the `C²` elements
 (all of them, for smooth data, by `contDiffOn_of_mem_floerPlumbedSpheresWithEnds`) is bounded in
-terms of the ends, uniformly in `L`, by
+terms of the ends, uniformly in `L > 4`, by
 `exists_forall_setLIntegral_floerEnergyDensity_le_of_mem_floerPlumbedSpheresWithEnds`, both in this
 namespace. -/
 def floerPlumbedSpheresWithEnds (x : ∀ r, r ≠ q → ω.periodicOrbitsIn (Hb r) B)
@@ -176,10 +176,10 @@ private theorem realChart_plumbingMap_mem_plumbedSphere_of_lt (hq : q ≠ inf) {
   rw [equivRealProdCLM_symm_realChart]
   exact ⟨mapsTo_plumbingMap hq ⟨mem_thricePuncturedSphereReal_iff.1 hw.1, by linarith⟩, h⟩
 
-/-- **The receiving piece.** If the structures on the plumbed sphere are `J_b` on the receiving pair
-of pants up to the height `L - 2` of the end `q`, then a solution on the plumbed sphere of energy at
-most `E` is, below this height, a solution on the receiving pair of pants, of energy at most
-`E`. -/
+/-- **The receiving piece.** Let `Hb q = Ha ∞`. If the structures on the plumbed sphere are `J_b` on
+the receiving pair of pants up to the height `L - 2` of the end `q`, then a solution on the plumbed
+sphere of energy at most `E` is, below this height, a solution on the receiving pair of pants, of
+energy at most `E`. -/
 theorem isFloerPairOfPantsBelow_of_mem_floerPlumbedSpheresWithEnds (hq : q ≠ inf)
     (hab : Hb q = Ha inf)
     (hJb : ∀ z ∈ thricePuncturedSphereReal,
@@ -217,10 +217,11 @@ theorem isFloerPairOfPantsBelow_of_mem_floerPlumbedSpheresWithEnds (hq : q ≠ i
     exact (lintegral_mono_set fun z hz ↦
       (mem_plumbedSphere_of_fst_positiveEndCoord_lt hq hz).1).trans hE
 
-/-- **The inserted piece.** If the structures on the plumbed sphere, read through the plumbing map,
-are `J_a` on the inserted pair of pants up to the height `L - 2` of the end `∞`, then a solution on
-the plumbed sphere of energy at most `E`, read through the plumbing map, is below this height a
-solution on the inserted pair of pants, of energy at most `E`. -/
+/-- **The inserted piece.** Let the Hamiltonians `Ha` and `Hb` be `C¹` and one-periodic, with
+`Hb q = Ha ∞`, and let the neck length be `L > 4`. If the structures on the plumbed sphere, read
+through the plumbing map, are `J_a` on the inserted pair of pants up to the height `L - 2` of the
+end `∞`, then a solution on the plumbed sphere of energy at most `E`, read through the plumbing map,
+is below this height a solution on the inserted pair of pants, of energy at most `E`. -/
 theorem isFloerPairOfPantsBelow_comp_of_mem_floerPlumbedSpheresWithEnds (hq : q ≠ inf)
     (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContDiff ℝ 1 (uncurry (Ha r))) (hHbs : ∀ r, ContDiff ℝ 1 (uncurry (Hb r)))
@@ -268,8 +269,9 @@ theorem isFloerPairOfPantsBelow_comp_of_mem_floerPlumbedSpheresWithEnds (hq : q 
           (mem_thricePuncturedSphereReal_iff.1 hw.1) (by rw [endSign_inf]; linarith)
           (hd hw).mdifferentiableAt
 
-/-- **Elliptic regularity on the plumbed sphere.** For smooth Hamiltonians and almost complex
-structures, the Floer solutions on the plumbed sphere are smooth. -/
+/-- **Elliptic regularity on the plumbed sphere.** For smooth one-periodic Hamiltonians `Ha` and
+`Hb` with `Hb q = Ha ∞` and smooth almost complex structures, the Floer solutions on the plumbed
+sphere of neck length `L > 4` are smooth. -/
 theorem contDiffOn_of_mem_floerPlumbedSpheresWithEnds (hq : q ≠ inf)
     (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ha r)))
@@ -296,10 +298,10 @@ end Pieces
 section Energy
 
 /-- **The ends bound the energy of a solution on a plumbed sphere, uniformly in the neck length.**
-Let the Hamiltonians `Ha` and `Hb` be `C¹` and one-periodic, and let `B` be compact. For given
-orbits `x_r` and `x'_r` there is a constant `E` such that, for every neck length `L > 4` and all
-almost complex structures tamed by `ω` on `B`, every `C²` solution with values in `B` and these
-ends has energy at most `E`. -/
+Let the Hamiltonians `Ha` and `Hb` be `C¹` and one-periodic, with `Hb q = Ha ∞`, and let `B` be
+compact. For given orbits `x_r` and `x'_r` there is a constant `E` such that, for every neck length
+`L > 4` and all almost complex structures tamed by `ω` on `B`, every `C²` solution with values in
+`B` and these ends has energy at most `E`. -/
 theorem exists_forall_setLIntegral_floerEnergyDensity_le_of_mem_floerPlumbedSpheresWithEnds
     (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContDiff ℝ 1 (uncurry (Ha r))) (hHbs : ∀ r, ContDiff ℝ 1 (uncurry (Hb r)))
