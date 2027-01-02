@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Topology.UnitInterval
 public import Mathlib.Order.Prod.Lex.Basic
-import Mathlib.Analysis.Real.Cardinality
+import Mathlib.Data.Rat.Denumerable
 import TauCeti.Order.CompleteLattice.ProdLex
 import TauCeti.Topology.Instances.Real.Characterization
 import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.Order.ProdLex
+import TauCeti.Topology.UnitInterval.Cardinality
 
 /-!
 # Orders that are not the unit interval
@@ -46,10 +47,6 @@ open Set TopologicalSpace unitInterval
 
 namespace TauCeti
 
-/-- The unit interval is uncountable. -/
-private theorem uncountable_unitInterval : Uncountable I :=
-  ⟨by simp [← Cardinal.mk_le_aleph0_iff, Cardinal.aleph0_lt_continuum]⟩
-
 /-! ### The lexicographically ordered square -/
 
 namespace LexSquare
@@ -69,8 +66,8 @@ theorem connectedSpace : ConnectedSpace (I ×ₗ I) where
   toNonempty := inferInstance
 
 /-- The lexicographically ordered unit square is not separable for its order topology. -/
-theorem not_separableSpace : ¬ SeparableSpace (I ×ₗ I) := fun h ↦
-  uncountable_unitInterval.not_countable (Prod.Lex.separableSpace_iff.1 h).1
+theorem not_separableSpace : ¬ SeparableSpace (I ×ₗ I) := fun _ ↦
+  not_countable (Prod.Lex.countable_of_separableSpace (α := I) (nonempty_Ioo.2 (zero_lt_one' I)))
 
 /-- The lexicographically ordered unit square is not homeomorphic to the unit interval, although it
 is a compact and connected linearly ordered space: separability is needed to characterise the unit
@@ -90,7 +87,7 @@ end LexSquare
 
 /-- The rationals of `[0, 1]` are not order isomorphic to `[0, 1]`: they are countable. -/
 theorem isEmpty_orderIso_Icc_rat : IsEmpty (Icc (0 : ℚ) 1 ≃o Icc (0 : ℝ) 1) :=
-  ⟨fun e ↦ uncountable_unitInterval.not_countable e.symm.injective.countable⟩
+  ⟨fun e ↦ not_countable (α := I) e.symm.injective.countable⟩
 
 /-- Some set of rationals of `[0, 1]` has no least upper bound among them. Suprema are the only
 hypothesis of Cantor's characterisation that this order lacks: it is nontrivial, countable and
@@ -106,17 +103,16 @@ theorem exists_forall_not_isLUB_Icc_rat : ∃ s : Set (Icc (0 : ℚ) 1), ∀ a, 
 /-- The half-open interval `[0, 1)` has no greatest element, that is, the whole order has no least
 upper bound. -/
 theorem not_isLUB_univ_Ico (a : Ico (0 : ℝ) 1) : ¬ IsLUB univ a := fun h ↦
-  not_isMax a (isTop_iff_isMax.1 fun b ↦ h.1 (mem_univ b))
+  not_isTop a (isLUB_univ_iff.1 h)
 
 /-- The half-open interval `[0, 1)` is not order isomorphic to `[0, 1]`: it has no greatest
 element. -/
 theorem isEmpty_orderIso_Ico_Icc : IsEmpty (Ico (0 : ℝ) 1 ≃o Icc (0 : ℝ) 1) :=
-  ⟨fun e ↦ not_isLUB_univ_Ico (e.symm ⊤) ⟨fun _ _ ↦ e.le_symm_apply.2 le_top, fun _ hu ↦
-    hu (mem_univ _)⟩⟩
+  ⟨fun e ↦ not_isMax (e.symm ⊤) (e.symm.isMax_apply.2 isMax_top)⟩
 
 /-- The half-open interval `[0, 1)` is not order isomorphic to `ℝ`: it has a least element. -/
 theorem isEmpty_orderIso_Ico_real : IsEmpty (Ico (0 : ℝ) 1 ≃o ℝ) :=
-  ⟨fun e ↦ not_isMin (e ⟨0, by simp⟩) fun b _ ↦ e.le_symm_apply.1 (e.symm b).property.1⟩
+  ⟨fun e ↦ not_isMin (e ⊥) (e.isMin_apply.2 isMin_bot)⟩
 
 /-! ### Two disjoint intervals -/
 
@@ -146,9 +142,10 @@ countable subset that meets every nonempty open interval: in Cantor's characteri
 set has to meet every interval `(a, b)` with `a < b`. -/
 theorem isEmpty_orderIso_Icc_union_Icc :
     IsEmpty (↥(Icc (0 : ℝ) 1 ∪ Icc 2 3) ≃o Icc (0 : ℝ) 1) :=
-  ⟨fun e ↦ not_orderDense_Icc_union_Icc univ fun _ _ hab ↦
-    let ⟨d, h1, h2⟩ := exists_between (e.lt_iff_lt.2 hab)
-    ⟨e.symm d, mem_univ _, e.lt_symm_apply.2 h1, e.symm_apply_lt.2 h2⟩⟩
+  ⟨fun e ↦
+    have := (denselyOrdered_iff_of_orderIsoClass e).2 inferInstance
+    not_orderDense_Icc_union_Icc univ fun _ _ hab ↦
+      (exists_between hab).imp fun _ hd ↦ ⟨mem_univ _, hd⟩⟩
 
 end TauCeti
 

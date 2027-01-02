@@ -22,8 +22,8 @@ in `Mathlib.Order.CompleteLattice.PiLex`.
 
 ## Main declarations
 
-* `Prod.Lex.isLUB_toLex`, `Prod.Lex.isGLB_toLex`: least upper bounds and greatest lower bounds in a
-  lexicographic product, from those of the coordinates.
+* `IsLUB.toLex`, `IsGLB.toLex`: least upper bounds and greatest lower bounds in a lexicographic
+  product, from those of the coordinates.
 * `Prod.Lex.completeLinearOrder`: the lexicographic product of complete linear orders is a complete
   linear order, with `Prod.Lex.sSup_eq` and `Prod.Lex.sInf_eq` computing its suprema and infima.
 -/
@@ -47,20 +47,18 @@ least upper bound of the second coordinates of the elements of `s` with first co
 /-- If `a` is the greatest lower bound of the first coordinates of the elements of `s`, and `b` is
 the greatest lower bound of the second coordinates of the elements of `s` with first coordinate `a`,
 then `(a, b)` is the greatest lower bound of `s` in the lexicographic order. -/]
-theorem isLUB_toLex (ha : IsLUB ((fun x ↦ (ofLex x).1) '' s) a)
+theorem _root_.IsLUB.toLex (ha : IsLUB ((fun x ↦ (ofLex x).1) '' s) a)
     (hb : IsLUB {b | toLex (a, b) ∈ s} b) : IsLUB s (toLex (a, b)) := by
   refine ⟨fun x hx ↦ ?_, fun u hu ↦ ?_⟩
-  · obtain ⟨⟨c, d⟩, rfl⟩ := toLex.surjective x
+  · obtain ⟨⟨c, d⟩, rfl⟩ := _root_.toLex.surjective x
     obtain hc | rfl := (ha.1 (mem_image_of_mem _ hx)).lt_or_eq
     · exact toLex_le_toLex.2 (.inl hc)
     · exact toLex_le_toLex.2 (.inr ⟨rfl, hb.1 hx⟩)
-  · obtain ⟨⟨c, d⟩, rfl⟩ := toLex.surjective u
-    have hac : a ≤ c := ha.2 <| forall_mem_image.2 fun x hx ↦
-      (toLex_le_toLex.1 (hu hx)).elim (fun h ↦ h.le) fun h ↦ h.1.le
+  · obtain ⟨⟨c, d⟩, rfl⟩ := _root_.toLex.surjective u
+    have hac : a ≤ c := ha.2 (monotone_fst_ofLex.mem_upperBounds_image hu)
     obtain hac | rfl := hac.lt_or_eq
     · exact toLex_le_toLex.2 (.inl hac)
-    · exact toLex_le_toLex.2 (.inr ⟨rfl, hb.2 fun e he ↦
-        (toLex_le_toLex.1 (hu he)).elim (fun h ↦ (lt_irrefl _ h).elim) fun h ↦ h.2⟩)
+    · exact toLex_le_toLex.2 (.inr ⟨rfl, hb.2 fun e he ↦ (toLex_le_toLex'.1 (hu he)).2 rfl⟩)
 
 end IsLUB
 
@@ -72,23 +70,23 @@ noncomputable instance completeLinearOrder : CompleteLinearOrder (α ×ₗ β) :
     { LinearOrder.toLattice, boundedOrder with
       sSup s := toLex (sSup ((fun x ↦ (ofLex x).1) '' s),
         sSup {b | toLex (sSup ((fun x ↦ (ofLex x).1) '' s), b) ∈ s})
-      isLUB_sSup _ := isLUB_toLex (isLUB_sSup _) (isLUB_sSup _)
+      isLUB_sSup _ := (isLUB_sSup _).toLex (isLUB_sSup _)
       sInf s := toLex (sInf ((fun x ↦ (ofLex x).1) '' s),
         sInf {b | toLex (sInf ((fun x ↦ (ofLex x).1) '' s), b) ∈ s})
-      isGLB_sInf _ := isGLB_toLex (isGLB_sInf _) (isGLB_sInf _) }
+      isGLB_sInf _ := (isGLB_sInf _).toLex (isGLB_sInf _) }
   { this, instLinearOrder α β, LinearOrder.toBiheytingAlgebra (α ×ₗ β) with }
 
 /-- The supremum of a set in a lexicographic product, computed one coordinate at a time. -/
 theorem sSup_eq (s : Set (α ×ₗ β)) :
     sSup s = toLex (sSup ((fun x ↦ (ofLex x).1) '' s),
       sSup {b | toLex (sSup ((fun x ↦ (ofLex x).1) '' s), b) ∈ s}) :=
-  (isLUB_toLex (isLUB_sSup _) (isLUB_sSup _)).sSup_eq
+  ((isLUB_sSup _).toLex (isLUB_sSup _)).sSup_eq
 
 /-- The infimum of a set in a lexicographic product, computed one coordinate at a time. -/
 theorem sInf_eq (s : Set (α ×ₗ β)) :
     sInf s = toLex (sInf ((fun x ↦ (ofLex x).1) '' s),
       sInf {b | toLex (sInf ((fun x ↦ (ofLex x).1) '' s), b) ∈ s}) :=
-  (isGLB_toLex (isGLB_sInf _) (isGLB_sInf _)).sInf_eq
+  ((isGLB_sInf _).toLex (isGLB_sInf _)).sInf_eq
 
 end Prod.Lex
 

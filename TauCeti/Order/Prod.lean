@@ -55,17 +55,19 @@ theorem Monotone.toLex_mk_comp {ι α β γ : Type*} [PartialOrder ι] [PartialO
 
 /-- The interval of a lexicographic product between two pairs with the same first coordinate `x`
 consists of the pairs `(x, e)` with `e` between the second coordinates. -/
-theorem Prod.Lex.Ioo_toLex_toLex {α β : Type*} [PartialOrder α] [Preorder β] (x : α) (a b : β) :
+theorem Prod.Lex.Ioo_toLex_toLex {α β : Type*} [Preorder α] [Preorder β] (x : α) (a b : β) :
     Set.Ioo (toLex (x, a)) (toLex (x, b)) = (fun e ↦ toLex (x, e)) '' Set.Ioo a b := by
   ext p
   obtain ⟨⟨y, e⟩, rfl⟩ := toLex.surjective p
-  simp only [Set.mem_Ioo, Prod.Lex.toLex_lt_toLex', Set.mem_image, toLex_inj, Prod.mk.injEq]
+  simp only [Set.mem_Ioo, Prod.Lex.toLex_lt_toLex, Set.mem_image, toLex_inj, Prod.mk.injEq]
   constructor
-  · rintro ⟨⟨hxy, hae⟩, hyx, heb⟩
-    obtain rfl := hxy.antisymm hyx
-    exact ⟨e, ⟨hae rfl, heb rfl⟩, rfl, rfl⟩
+  · rintro ⟨hxy | ⟨rfl, hae⟩, hyx | ⟨hyx, heb⟩⟩
+    · exact (hxy.not_gt hyx).elim
+    · exact (hxy.ne' hyx).elim
+    · exact (hyx.false).elim
+    · exact ⟨e, ⟨hae, heb⟩, rfl, rfl⟩
   · rintro ⟨e, ⟨hae, heb⟩, rfl, rfl⟩
-    exact ⟨⟨le_rfl, fun _ ↦ hae⟩, le_rfl, fun _ ↦ heb⟩
+    exact ⟨.inr ⟨rfl, hae⟩, .inr ⟨rfl, heb⟩⟩
 
 namespace OrderIso
 
