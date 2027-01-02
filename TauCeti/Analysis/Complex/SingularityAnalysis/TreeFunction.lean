@@ -36,9 +36,10 @@ with degree function `φ`, the input of the square-root singularity analysis of 
 
 ## Main results
 
-* `TauCeti.hasSum_treeKernel`, `TauCeti.treeKernel_ofReal`, `TauCeti.analyticOnNhd_treeKernel`:
-  the series of `φ` converges on the disc of radius `R_φ`, where `φ` is analytic, and is real on
-  the real axis.
+* `TauCeti.hasSum_treeKernel`, `TauCeti.hasFPowerSeriesOnBall_treeKernel`,
+  `TauCeti.treeKernel_ofReal`, `TauCeti.analyticOnNhd_treeKernel`: the series of `φ` converges on
+  the disc of radius `R_φ`, where `φ` is analytic with power series `∑ cₙ uⁿ` at `0`, and `φ` is
+  real on the real axis.
 * `TauCeti.hasDerivAt_treeKernel`, `TauCeti.re_treeKernel_ofReal_pos`,
   `TauCeti.tsum_mul_pow_eq_of_treeKernel_eq_mul_deriv`: the derivative of `φ`, positivity of `φ`
   on `[0, R_φ)`, and the characteristic equation `φ(τ) = τ φ′(τ)` as an identity of real series.
@@ -131,17 +132,23 @@ theorem ofReal_le_radius_treeKernel
   FormalMultilinearSeries.le_radius_ofScalars_of_summable _ fun _ _ hz ↦
     (summable_norm_treeKernel hsum (eNorm_lt_ofReal_iff.1 hz)).of_norm
 
+/-- On the disc of radius `R_φ > 0`, `φ` is the sum of its power series `∑ cₙ uⁿ` at `0`. -/
+theorem hasFPowerSeriesOnBall_treeKernel
+    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) (hR : 0 < Rφ) :
+    HasFPowerSeriesOnBall (treeKernel c) (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (c n : ℂ))
+      0 (ENNReal.ofReal Rφ) := by
+  rw [treeKernel_eq_tsum]
+  exact hasFPowerSeriesOnBall_tsum_mul_pow _ (ENNReal.ofReal_pos.2 hR)
+    (ofReal_le_radius_treeKernel hsum)
+
 /-- `φ` is analytic on the disc of radius `R_φ`. -/
 theorem analyticOnNhd_treeKernel
     (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) :
     AnalyticOnNhd ℂ (treeKernel c) (Metric.ball 0 Rφ) := by
   intro u hu
   rw [mem_ball_zero_iff] at hu
-  have hR : 0 < ENNReal.ofReal Rφ := ENNReal.ofReal_pos.2 ((norm_nonneg u).trans_lt hu)
-  have h := hasFPowerSeriesOnBall_tsum_mul_pow (fun n ↦ (c n : ℂ)) hR
-    (ofReal_le_radius_treeKernel hsum)
-  rw [treeKernel_eq_tsum]
-  exact h.analyticAt_of_mem (mem_eball_zero_iff.2 (eNorm_lt_ofReal_iff.2 hu))
+  exact (hasFPowerSeriesOnBall_treeKernel hsum ((norm_nonneg u).trans_lt hu)).analyticAt_of_mem
+    (mem_eball_zero_iff.2 (eNorm_lt_ofReal_iff.2 hu))
 
 /-- The derivative of `φ` on the disc of radius `R_φ` is the termwise derivative
 `∑ n cₙ uⁿ⁻¹`. -/
@@ -372,8 +379,7 @@ private theorem eq_coeff_treeSeries_of_eventually_hasSum
     rw [hw.coeff_taylorSeries, FormalMultilinearSeries.coeff_ofScalars, PowerSeries.coeff_mk]
   have hTφ : taylorSeries (treeKernel c) 0 = PowerSeries.mk fun m ↦ (c m : ℂ) := by
     ext m
-    rw [treeKernel_eq_tsum, (hasFPowerSeriesOnBall_tsum_mul_pow _ (ENNReal.ofReal_pos.2 hR)
-        (ofReal_le_radius_treeKernel hsum)).hasFPowerSeriesAt.coeff_taylorSeries,
+    rw [(hasFPowerSeriesOnBall_treeKernel hsum hR).hasFPowerSeriesAt.coeff_taylorSeries,
       FormalMultilinearSeries.coeff_ofScalars, PowerSeries.coeff_mk]
   have hw0 : w 0 = 0 := hb.self_of_nhds.tsum_eq.trans (zero_mul _)
   have hφ : AnalyticAt ℂ (treeKernel c) (w 0) := by
