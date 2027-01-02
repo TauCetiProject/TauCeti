@@ -7,6 +7,7 @@ module
 
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Quiver.Path.Factor
+public import TauCeti.Combinatorics.Quiver.Path.Power
 import Mathlib.Combinatorics.Quiver.Path.Vertices
 
 /-!
@@ -86,7 +87,7 @@ theorem indexEquiv_val (x : Position w) : (indexEquiv w x).val = x.left.length :
 
 /-- The prefix length of the position with a prescribed index. -/
 @[simp]
-theorem left_length_indexEquiv_symm (r : Fin (w.length + 1)) :
+theorem indexEquiv_symm_left_length (r : Fin (w.length + 1)) :
     ((indexEquiv w).symm r).left.length = r.val := by
   rw [← indexEquiv_val, Equiv.apply_symm_apply]
 
@@ -266,6 +267,40 @@ theorem segment_reverse_iff [HasInvolutiveReverse V] :
   ⟨Segment.of_reverse, Segment.reverse⟩
 
 end
+
+section Loop
+
+variable {V : Type u} [Quiver.{v} V] {a c d : V} {p : Path a a}
+
+/-- Translate a position into the copy of a loop with `m` copies before and `n` after it. -/
+def extend (m n : ℕ) (x : Position p) : Position (p.loopPow (m + 1 + n)) where
+  vertex := x.vertex
+  left := (p.loopPow m).comp x.left
+  right := x.right.comp (p.loopPow n)
+  eq_comp := loopPow_comp_of_comp_eq x.eq_comp m n
+
+@[simp]
+theorem extend_vertex (m n : ℕ) (x : Position p) : (extend m n x).vertex = x.vertex := (rfl)
+
+@[simp]
+theorem extend_left_length (m n : ℕ) (x : Position p) :
+    (extend m n x).left.length = m * p.length + x.left.length := by
+  simp [extend]
+
+/-- Translating both endpoints preserves the segment between them. -/
+theorem Segment.extend {q : Path c d} {x y : Position p} (h : Segment q x y) (m n : ℕ) :
+    Segment q (x.extend m n) (y.extend m n) := by
+  obtain ⟨l, r, he, rfl, rfl⟩ := segment_iff.mp h
+  apply segment_iff.mpr
+  refine ⟨(p.loopPow m).comp l, r.comp (p.loopPow n), ?_, ?_, ?_⟩
+  · rw [Path.comp_assoc (p.loopPow m) l q]
+    exact loopPow_comp_of_comp_eq he m n
+  · apply ext_length
+    rfl
+  · apply ext_length
+    simp [Path.length_comp]
+
+end Loop
 
 end Position
 

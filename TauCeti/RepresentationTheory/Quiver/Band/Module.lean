@@ -11,9 +11,7 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
-import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
-import TauCeti.RepresentationTheory.Quiver.String.Directed
-import TauCeti.LinearAlgebra.Finsupp.FiberProjection
+import TauCeti.RepresentationTheory.Quiver.PathAlgebra.WeightedAction
 import TauCeti.Data.Nat.ModEq
 
 /-!
@@ -60,6 +58,7 @@ noncomputable def cutVertex (i : b.Cut) : Q :=
   ((Position.indexEquiv b.word).symm i.castSucc).vertex
 
 /-- The cut index is the prefix length reduced modulo one period. -/
+@[simp]
 theorem cut_val (x : Position b.word) :
     (b.cut x).val = x.left.length % b.word.length := (rfl)
 
@@ -70,23 +69,23 @@ theorem cutVertex_cut (x : Position b.word) : b.cutVertex (b.cut x) = x.vertex :
   by_cases hx : x.left.length < b.word.length
   · congr 1
     apply Position.ext_length
-    rw [Position.left_length_indexEquiv_symm, Fin.val_castSucc, cut_val, Nat.mod_eq_of_lt hx]
+    rw [Position.indexEquiv_symm_left_length, Fin.val_castSucc, cut_val, Nat.mod_eq_of_lt hx]
   · have hl : x.left.length = b.word.length :=
       le_antisymm (by have := x.left_length_add_right_length; omega) (Nat.le_of_not_gt hx)
     have xEnd : x = ⟨b.base, b.word, .nil, rfl⟩ := Position.ext_length hl
     have xStart : (Position.indexEquiv b.word).symm (b.cut x).castSucc =
         ⟨b.base, .nil, b.word, Path.nil_comp _⟩ := by
       apply Position.ext_length
-      simp only [Position.left_length_indexEquiv_symm, Fin.val_castSucc, cut_val, hl,
+      simp only [Position.indexEquiv_symm_left_length, Fin.val_castSucc, cut_val, hl,
         Path.length_nil, Nat.mod_self]
     rw [xStart, xEnd]
 
 /-- Taking the cut of its representative in the half-open period returns the given cut. -/
 @[simp]
-theorem cut_representative (x : b.Cut) :
+theorem cut_indexEquiv_symm_castSucc (x : b.Cut) :
     b.cut ((Position.indexEquiv b.word).symm x.castSucc) = x := by
   apply Fin.ext
-  rw [cut_val, Position.left_length_indexEquiv_symm, Fin.val_castSucc, Nat.mod_eq_of_lt x.isLt]
+  rw [cut_val, Position.indexEquiv_symm_left_length, Fin.val_castSucc, Nat.mod_eq_of_lt x.isLt]
 
 /-- The underlying space of the band module with parameter space `V`. -/
 abbrev BandSpace {V : Type t} [Zero V] := b.Cut →₀ V
@@ -131,125 +130,66 @@ theorem parameterAt_of_interior (T : V ≃ₗ[k] V) (x y : Position b.word)
     b.parameterAt T x y = LinearMap.id := by
   simp [parameterAt_def, hx, hy]
 
-end Cuts
+private theorem extendPosition_step {e : i ⟶ j} (p : Occurrence b e) (m n : ℕ) :
+    PathAlgebra.Position.Step e (Position.extend m n p.val.1) (Position.extend m n p.val.2) :=
+  PathAlgebra.Position.step_iff.mpr <| (PathAlgebra.Position.step_iff.mp p.property).elim
+    (fun h => Or.inl (h.extend m n))
+    (fun h => Or.inr (h.extend m n))
 
-section Representation
+-- A step leaving the end and one leaving the start would give two different
+-- destinations from the middle of the doubled word.
+private theorem no_opposite_sources {e : i ⟶ j} (p q : b.Occurrence e)
+    (hp : p.val.1.left.length = b.word.length) (hq : q.val.1.left.length = 0) : False := by
+  -- The exponents 0 + 1 + 1 and 1 + 1 + 0 both reduce to 2.
+  have hs : Position.extend 0 1 p.val.1 = Position.extend 1 0 q.val.1 := by
+    apply Position.ext_length
+    simp [hp, hq]
+  have h := extendPosition_step b p 0 1
+  rw [hs] at h
+  have ht := (b.isBand.powers 2).hasUniqueSteps.eq h (extendPosition_step b q 1 0)
+  have hl := congrArg (fun z => z.left.length) ht
+  simp only [Position.extend_left_length, zero_mul, zero_add, one_mul] at hl
+  have hp₂ := p.val.2.left_length_add_right_length
+  have := q.property.left_length_eq_or
+  omega
 
-variable {k : Type w} [CommSemiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
-variable {I : Ideal (pathAlgebra k Q)} (b : OrientedBand I)
-variable {V : Type t} [AddCommMonoid V] [Module k V] {i j : Q}
-
-open Finsupp (fiberProjection fiberProjection_single completeOrthogonalIdempotents_fiberProjection)
-
-private noncomputable def occurrenceMap (T : V ≃ₗ[k] V) (e : i ⟶ j)
-    (p : Occurrence b e) : Module.End k (b.BandSpace (V := V)) :=
-  (Finsupp.lsingle (b.cut p.val.2)).comp <|
-    (b.parameterAt T p.val.1 p.val.2).comp (FunLike.evalLinearMap k (b.Cut →₀ V) (b.cut p.val.1))
-
-open Classical in
-private noncomputable def move (T : V ≃ₗ[k] V) (e : i ⟶ j) :
-    Module.End k (b.BandSpace (V := V)) :=
-  letI := Fintype.ofFinite (Occurrence b e)
-  ∑ p : Occurrence b e, occurrenceMap b T e p
-
-open Classical in
-private theorem occurrenceMap_single (T : V ≃ₗ[k] V) (e : i ⟶ j) (p : Occurrence b e)
-    (x : b.Cut) (z : V) :
-    occurrenceMap b T e p (Finsupp.single x z) =
-      if x = b.cut p.val.1 then Finsupp.single (b.cut p.val.2) (parameterAt b T p.val.1 p.val.2 z)
-      else 0 := by
-  simp only [occurrenceMap, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
-    Finsupp.single_apply, Finsupp.lsingle_apply]
-  by_cases h : x = b.cut p.val.1
-  · simp [h]
-  · simp [h, Ne.symm h]
-
-private theorem project_occurrenceMap (T : V ≃ₗ[k] V) (e : i ⟶ j) (p : Occurrence b e) :
-    fiberProjection k b.cutVertex j * occurrenceMap b T e p = occurrenceMap b T e p := by
-  classical
-  refine Finsupp.lhom_ext' fun x => LinearMap.ext fun z => ?_
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, occurrenceMap_single]
-  split
-  · rw [fiberProjection_single, ite_eq_left ((cutVertex_cut b _).trans p.property.target)]
-  · exact map_zero _
-
-private theorem occurrenceMap_project (T : V ≃ₗ[k] V) (e : i ⟶ j) (p : Occurrence b e) :
-    occurrenceMap b T e p * fiberProjection k b.cutVertex i = occurrenceMap b T e p := by
-  classical
-  refine Finsupp.lhom_ext' fun x => LinearMap.ext fun z => ?_
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, fiberProjection_single]
-  split
-  · rfl
-  · rename_i h
-    rw [map_zero, occurrenceMap_single, ite_eq_right]
-    rintro rfl
-    exact h ((cutVertex_cut b _).trans p.property.source)
-
-private theorem project_move (T : V ≃ₗ[k] V) (e : i ⟶ j) :
-    fiberProjection k b.cutVertex j * move b T e = move b T e := by
-  simp only [move, Finset.mul_sum, project_occurrenceMap]
-
-private theorem move_project (T : V ≃ₗ[k] V) (e : i ⟶ j) :
-    move b T e * fiberProjection k b.cutVertex i = move b T e := by
-  simp only [move, Finset.sum_mul, occurrenceMap_project]
-
-/-- The path algebra action on the direct sum of the parameter spaces around the period. -/
-noncomputable def bandAction (T : V ≃ₗ[k] V) :
-    pathAlgebra k Q →ₐ[k] Module.End k (b.BandSpace (V := V)) :=
-  letI := Fintype.ofFinite Q
-  liftAlgHomOfArrows k (fiberProjection k b.cutVertex)
-    (completeOrthogonalIdempotents_fiberProjection k b.cutVertex) (move b T)
-    (project_move b T) (move_project b T)
+/-- Even at the glued cut, an arrow has at most one occurrence with a given source. -/
+theorem cut_source_injective (e : i ⟶ j) :
+    Function.Injective (fun p : b.Occurrence e => b.cut p.val.1) := by
+  intro p q h
+  have he := congrArg Fin.val h
+  change (b.cut p.val.1).val = (b.cut q.val.1).val at he
+  rw [cut_val, cut_val] at he
+  have hp := p.val.1.left_length_add_right_length
+  have hq := q.val.1.left_length_add_right_length
+  have hs : p.val.1 = q.val.1 := by
+    apply Position.ext_length
+    by_cases h₁ : p.val.1.left.length = b.word.length
+    · rw [h₁, Nat.mod_self] at he
+      by_cases h₂ : q.val.1.left.length = b.word.length
+      · exact h₁.trans h₂.symm
+      rw [Nat.mod_eq_of_lt (by omega)] at he
+      exact (no_opposite_sources b p q h₁ he.symm).elim
+    rw [Nat.mod_eq_of_lt (by omega)] at he
+    by_cases h₂ : q.val.1.left.length = b.word.length
+    · rw [h₂, Nat.mod_self] at he
+      exact (no_opposite_sources b q p h₂ he).elim
+    rwa [Nat.mod_eq_of_lt (by omega)] at he
+  apply Subtype.ext
+  exact Prod.ext hs (b.isBand.isString.hasUniqueSteps.eq (hs ▸ p.property) q.property)
 
 private def repeatCut {n : ℕ} (x : Position (b.word.loopPow n)) : b.Cut :=
   ⟨x.left.length % b.word.length, Nat.mod_lt _ (length_pos b)⟩
 
-private theorem padded_comp {a : Symmetrify Q} {l : Path b.base a} {r : Path a b.base}
-    (h : l.comp r = b.word) (m n : ℕ) :
-    ((b.word.loopPow m).comp l).comp (r.comp (b.word.loopPow n)) =
-      b.word.loopPow (m + 1 + n) := by
-  rw [Path.comp_assoc, ← Path.comp_assoc l, h, ← Path.comp_assoc,
-    ← Path.loopPow_succ, ← Path.loopPow_add]
-
-private def extendPosition (m n : ℕ) (x : Position b.word) :
-    Position (b.word.loopPow (m + 1 + n)) where
-  vertex := x.vertex
-  left := (b.word.loopPow m).comp x.left
-  right := x.right.comp (b.word.loopPow n)
-  eq_comp := padded_comp b x.eq_comp m n
-
-private theorem extendPosition_left_length (m n : ℕ) (x : Position b.word) :
-    (extendPosition b m n x).left.length = m * b.word.length + x.left.length := by
-  simp [extendPosition]
-
 private theorem repeatCut_extendPosition (m n : ℕ) (x : Position b.word) :
-    repeatCut b (extendPosition b m n x) = cut b x := by
+    repeatCut b (Position.extend m n x) = cut b x := by
   apply Fin.ext
-  simp only [repeatCut, cut_val, extendPosition_left_length, Nat.mul_add_mod_self_right]
-
-private theorem extendPosition_segment {a c : Symmetrify Q} {q : Path a c}
-    {x y : Position b.word} (h : Position.Segment q x y) (m n : ℕ) :
-    Position.Segment q (extendPosition b m n x) (extendPosition b m n y) := by
-  obtain ⟨l, r, he, rfl, rfl⟩ := Position.segment_iff.mp h
-  apply Position.segment_iff.mpr
-  refine ⟨(b.word.loopPow m).comp l, r.comp (b.word.loopPow n), ?_, ?_, ?_⟩
-  · rw [Path.comp_assoc (b.word.loopPow m) l q]
-    exact padded_comp b he m n
-  · apply Position.ext_length
-    rfl
-  · apply Position.ext_length
-    simp [extendPosition, Path.length_comp]
-
-private theorem extendPosition_step {e : i ⟶ j} (p : Occurrence b e) (m n : ℕ) :
-    PathAlgebra.Position.Step e (extendPosition b m n p.val.1) (extendPosition b m n p.val.2) :=
-  PathAlgebra.Position.step_iff.mpr <| (PathAlgebra.Position.step_iff.mp p.property).elim
-    (fun h => Or.inl (extendPosition_segment b h m n))
-    (fun h => Or.inr (extendPosition_segment b h m n))
+  simp only [repeatCut, cut_val, Position.extend_left_length, Nat.mul_add_mod_self_right]
 
 private theorem exists_extendPosition_at {n : ℕ} (z : Position (b.word.loopPow n))
     (x : Position b.word) (h₀ : 0 < z.left.length) (h₁ : z.left.length < (b.word.loopPow n).length)
     (hc : repeatCut b z = b.cut x) :
-    ∃ m r, ∃ h : n = m + 1 + r, h ▸ z = extendPosition b m r x := by
+    ∃ m r, ∃ h : n = m + 1 + r, h ▸ z = Position.extend m r x := by
   have hmod : x.left.length ≡ z.left.length [MOD b.word.length] :=
     (congrArg Fin.val hc).symm
   have hx := x.left_length_add_right_length
@@ -257,7 +197,7 @@ private theorem exists_extendPosition_at {n : ℕ} (z : Position (b.word.loopPow
     simpa [Path.length_loopPow, Nat.mul_comm] using h₁
   obtain ⟨m, hm, hz⟩ := hmod.exists_eq_mul_add_of_lt_mul (by omega) h₁'
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le (show m + 1 ≤ n by omega)
-  exact ⟨m, r, rfl, Position.ext_length (hz.trans (extendPosition_left_length b m r x).symm)⟩
+  exact ⟨m, r, rfl, Position.ext_length (hz.trans (Position.extend_left_length m r x).symm)⟩
 
 private theorem exists_lift_step {n : ℕ} (z : Position (b.word.loopPow n))
     {e : i ⟶ j} (p : Occurrence b e)
@@ -267,25 +207,46 @@ private theorem exists_lift_step {n : ℕ} (z : Position (b.word.loopPow n))
   obtain ⟨m, r, rfl, rfl⟩ := exists_extendPosition_at b z p.val.1 h₀ h₁ hc
   exact ⟨_, extendPosition_step b p m r, repeatCut_extendPosition b m r _⟩
 
-private inductive CyclicWalk : ∀ {i j : Q}, Path i j → b.Cut → b.Cut → Prop
-  | nil {i : Q} {x : b.Cut} (h : b.cutVertex x = i) : CyclicWalk (.nil : Path i i) x x
-  | cons {i j m : Q} {q : Path i j} {e : j ⟶ m} {x y : b.Cut}
-      (p : Occurrence b e) (h : b.cut p.val.1 = y) (hq : CyclicWalk q x y) :
-      CyclicWalk (q.cons e) x (b.cut p.val.2)
-
 private theorem repeatCut_vertex {n : ℕ} (z : Position (b.word.loopPow n))
     (h₀ : 0 < z.left.length) (h₁ : z.left.length < (b.word.loopPow n).length) :
     b.cutVertex (repeatCut b z) = z.vertex := by
   let x := (Position.indexEquiv b.word).symm (repeatCut b z).castSucc
-  obtain ⟨m, r, he, hx⟩ := exists_extendPosition_at b z x h₀ h₁ (cut_representative b _).symm
+  obtain ⟨m, r, he, hx⟩ :=
+    exists_extendPosition_at b z x h₀ h₁ (cut_indexEquiv_symm_castSucc b _).symm
   have hv : (he ▸ z : Position (b.word.loopPow (m + 1 + r))).vertex = z.vertex := by cases he; rfl
-  exact (congrArg Position.vertex hx).symm.trans hv
+  change x.vertex = z.vertex
+  exact (Position.extend_vertex m r x).symm.trans ((congrArg Position.vertex hx).symm.trans hv)
 
-private theorem CyclicWalk.lift {q : Path i j} {x y : b.Cut} (h : CyclicWalk b q x y)
+end Cuts
+
+section Representation
+
+variable {k : Type w} [CommSemiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
+variable {I : Ideal (pathAlgebra k Q)} (b : OrientedBand I)
+variable {V : Type t} [AddCommMonoid V] [Module k V] {i j : Q}
+
+private noncomputable def bandSteps (T : V ≃ₗ[k] V) :
+    WeightedSteps k Q b.Cut V where
+  vertex := b.cutVertex
+  Occ := b.Occurrence
+  src p := b.cut p.val.1
+  tgt p := b.cut p.val.2
+  source p := (b.cutVertex_cut _).trans p.property.source
+  target p := (b.cutVertex_cut _).trans p.property.target
+  weight p := b.parameterAt T p.val.1 p.val.2
+
+/-- The path algebra action on the direct sum of the parameter spaces around the period. -/
+noncomputable def bandAction (T : V ≃ₗ[k] V) :
+    pathAlgebra k Q →ₐ[k] Module.End k (b.BandSpace (V := V)) :=
+  (bandSteps b T).action
+
+private theorem lift_walk {T : V ≃ₗ[k] V} {q : Path i j} {x y : b.Cut}
+    (h : (bandSteps b T).Walk q x y)
     {n : ℕ} (z : Position (b.word.loopPow n)) (hz : repeatCut b z = x)
     (h₀ : q.length < z.left.length) (h₁ : z.left.length + q.length < (b.word.loopPow n).length) :
     ∃ u, PathAlgebra.Position.Walk q z u ∧ repeatCut b u = y ∧
       z.left.length ≤ u.left.length + q.length ∧ u.left.length ≤ z.left.length + q.length := by
+  -- A weighted walk here uses the cut maps on occurrence pairs by definition.
   induction h with
   | nil h =>
     exact ⟨z, .nil ((repeatCut_vertex b z h₀ h₁).symm.trans (hz ▸ h)), hz, by simp, by simp⟩
@@ -296,24 +257,25 @@ private theorem CyclicWalk.lift {q : Path i j} {x y : b.Cut} (h : CyclicWalk b q
     have := hv.left_length_bounds
     exact ⟨v, .cons hu hv, he, by omega, by omega⟩
 
-private theorem CyclicWalk.notMem {q : Path i j} {x y : b.Cut} (h : CyclicWalk b q x y)
+private theorem notMem_of_walk {T : V ≃ₗ[k] V} {q : Path i j} {x y : b.Cut}
+    (h : (bandSteps b T).Walk q x y)
     (hn : q.length ≠ 0) : (ofPath ⟨i, j, q⟩ : pathAlgebra k Q) ∉ I := by
   let s := (Position.indexEquiv b.word).symm x.castSucc
   let m := q.length + 1
-  let z := extendPosition b m m s
+  let z := Position.extend m m s
   have hl : q.length + 1 ≤ m * b.word.length := Nat.le_mul_of_pos_right m (length_pos b)
-  have hs : s.left.length = x.val := Position.left_length_indexEquiv_symm x.castSucc
+  have hs : s.left.length = x.val := Position.indexEquiv_symm_left_length x.castSucc
   have hz : q.length < z.left.length := by
-    rw [extendPosition_left_length]
+    rw [Position.extend_left_length]
     omega
   have hr : z.left.length + q.length < (b.word.loopPow (m + 1 + m)).length := by
-    rw [extendPosition_left_length, Path.length_loopPow, hs]
+    rw [Position.extend_left_length, Path.length_loopPow, hs]
     rw [show (m + 1 + m) * b.word.length = m * b.word.length + b.word.length + m * b.word.length by
       simp only [Nat.add_mul, Nat.one_mul]]
     have _hx := x.isLt
     omega
-  obtain ⟨_, hu, -⟩ :=
-    h.lift b z ((repeatCut_extendPosition b m m s).trans (cut_representative b x)) hz hr
+  have hc := (repeatCut_extendPosition b m m s).trans (cut_indexEquiv_symm_castSucc b x)
+  obtain ⟨_, hu, -⟩ := lift_walk b h z hc hz hr
   exact hu.notMem (b.isBand.powers _) hn
 
 open Classical in
@@ -322,11 +284,9 @@ open Classical in
 theorem bandAction_vertexIdempotent_single (T : V ≃ₗ[k] V) (i : Q) (x : b.Cut) (z : V) :
     b.bandAction T (vertexIdempotent k i) (Finsupp.single x z) =
       if b.cutVertex x = i then Finsupp.single x z else 0 := by
-  rw [bandAction, liftAlgHomOfArrows_vertexIdempotent, fiberProjection_single]
-
-private theorem bandAction_ofArrow (T : V ≃ₗ[k] V) (e : i ⟶ j) :
-    b.bandAction T (ofArrow e) = move b T e := by
-  rw [bandAction, ofArrow_eq_ofPath, liftAlgHomOfArrows_ofPath_toPath]
+  rw [bandAction, WeightedSteps.action_vertexIdempotent, Finsupp.fiberProjection_single]
+  -- The vertex field of bandSteps is cutVertex.
+  rfl
 
 open Classical in
 /-- An arrow sends a vector in one cut to the weighted sum over its outgoing occurrences. -/
@@ -335,37 +295,35 @@ theorem bandAction_ofArrow_single (T : V ≃ₗ[k] V) (e : i ⟶ j) (x : b.Cut) 
     b.bandAction T (ofArrow e) (Finsupp.single x z) = ∑ p : b.Occurrence e,
       if x = b.cut p.val.1 then Finsupp.single (b.cut p.val.2) (b.parameterAt T p.val.1 p.val.2 z)
       else 0 := by
-  rw [bandAction_ofArrow, move, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun p _ => occurrenceMap_single b T e p x z
+  -- The source and target maps of the weighted action identify the two endpoint cuts.
+  rw [bandAction, WeightedSteps.action_ofArrow_single]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  exact ite_congr rfl (fun _ => rfl) (fun _ => rfl)
 
-open Classical in
-private theorem apply_bandAction_eq_zero_of_walk (T : V ≃ₗ[k] V) (q : Path i j)
-    (x : b.Cut) (z : V) (f : Module.End k (b.BandSpace (V := V)))
-    (h : ∀ y, CyclicWalk b q x y → ∀ u, f (Finsupp.single y u) = 0) :
-    f (b.bandAction T (ofPath ⟨i, j, q⟩) (Finsupp.single x z)) = 0 := by
-  induction q generalizing f with
-  | nil =>
-    rw [← vertexIdempotent_eq_ofPath, bandAction_vertexIdempotent_single]
-    split
-    · exact h x (.nil ‹_›) z
-    · exact map_zero _
-  | cons q e ih =>
-    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp, bandAction_ofArrow]
-    refine ih (f.comp (move b T e)) fun y hy u => ?_
-    · rw [LinearMap.comp_apply, move, LinearMap.sum_apply, map_sum]
-      refine Finset.sum_eq_zero fun p _ => ?_
-      rw [occurrenceMap_single]
-      split
-      · rename_i he
-        exact h _ (.cons p he.symm hy) _
-      · exact map_zero _
+/-- An arrow carries a vector at the source of an occurrence to its weighted target. -/
+theorem bandAction_ofArrow_single_of_occurrence (T : V ≃ₗ[k] V) {e : i ⟶ j}
+    (p : b.Occurrence e) (z : V) :
+    b.bandAction T (ofArrow e) (Finsupp.single (b.cut p.val.1) z) =
+      Finsupp.single (b.cut p.val.2) (b.parameterAt T p.val.1 p.val.2 z) := by
+  classical
+  let := Fintype.ofFinite (b.Occurrence e)
+  rw [bandAction_ofArrow_single, Finset.sum_eq_single_of_mem p (Finset.mem_univ _),
+    ite_eq_left rfl]
+  exact fun q _ hq => ite_eq_right fun h => hq (b.cut_source_injective e h.symm)
+
+/-- An arrow kills every summand with no outgoing occurrence. -/
+theorem bandAction_ofArrow_single_eq_zero (T : V ≃ₗ[k] V) {e : i ⟶ j} {x : b.Cut}
+    (z : V) (h : ¬ ∃ p : b.Occurrence e, b.cut p.val.1 = x) :
+    b.bandAction T (ofArrow e) (Finsupp.single x z) = 0 := by
+  rw [bandAction_ofArrow_single]
+  exact Finset.sum_eq_zero fun p _ => ite_eq_right fun he => h ⟨p, he.symm⟩
 
 private theorem bandAction_ofPath_eq_zero (T : V ≃ₗ[k] V) (q : Path i j) (hn : q.length ≠ 0)
     (hq : (ofPath ⟨i, j, q⟩ : pathAlgebra k Q) ∈ I) :
     b.bandAction T (ofPath ⟨i, j, q⟩) = 0 := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext fun z => ?_
-  exact apply_bandAction_eq_zero_of_walk b T q x z LinearMap.id
-    (fun _ hy _ => (hy.notMem b hn hq).elim)
+  exact (bandSteps b T).action_ofPath_single_eq_zero z fun ⟨_, hy⟩ =>
+    notMem_of_walk b hy hn hq
 
 variable [I.IsTwoSided]
 
@@ -440,11 +398,58 @@ theorem BandModule.repr_smul (r : pathAlgebra k Q ⧸ I) (z : b.BandModule T hm)
   -- The coordinate map is the identity and the scalar action is defined by Module.compHom.
   (rfl)
 
+open Classical in
+/-- A vertex keeps exactly the coordinates on the cuts above it. -/
+@[simp]
+theorem BandModule.repr_mk_vertexIdempotent_smul_apply (i : Q)
+    (m : b.BandModule T hm) (x : b.Cut) :
+    BandModule.repr b T hm (Ideal.Quotient.mk I (vertexIdempotent k i) • m) x =
+      if b.cutVertex x = i then BandModule.repr b T hm m x else 0 := by
+  rw [BandModule.repr_smul, bandQuotientAction_mk, bandAction,
+    WeightedSteps.action_vertexIdempotent, Finsupp.fiberProjection_apply]
+  -- The vertex field of bandSteps is cutVertex.
+  rfl
+
+open Classical in
+/-- The vertex idempotent fixes a generator over its vertex and kills the others. -/
+@[simp]
+theorem BandModule.mk_vertexIdempotent_smul_repr_symm_single (i : Q) (x : b.Cut) (z : V) :
+    Ideal.Quotient.mk I (vertexIdempotent k i) •
+        (BandModule.repr b T hm).symm (Finsupp.single x z) =
+      if b.cutVertex x = i then (BandModule.repr b T hm).symm (Finsupp.single x z) else 0 := by
+  apply (BandModule.repr b T hm).injective
+  rw [BandModule.repr_smul, bandQuotientAction_mk, LinearEquiv.apply_symm_apply,
+    bandAction_vertexIdempotent_single]
+  split <;> simp
+
+variable {i j : Q} {e : i ⟶ j}
+
+/-- An arrow transports a generator at its source cut by the corresponding weight. -/
+theorem BandModule.mk_ofArrow_smul_repr_symm_single_of_occurrence (p : b.Occurrence e) (z : V) :
+    Ideal.Quotient.mk I (ofArrow e) •
+        (BandModule.repr b T hm).symm (Finsupp.single (b.cut p.val.1) z) =
+      (BandModule.repr b T hm).symm
+        (Finsupp.single (b.cut p.val.2) (b.parameterAt T p.val.1 p.val.2 z)) := by
+  apply (BandModule.repr b T hm).injective
+  rw [BandModule.repr_smul, bandQuotientAction_mk, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply, bandAction_ofArrow_single_of_occurrence]
+
+/-- With no outgoing occurrence the arrow kills the generator. -/
+theorem BandModule.mk_ofArrow_smul_repr_symm_single_eq_zero {x : b.Cut} (z : V)
+    (h : ¬ ∃ p : b.Occurrence e, b.cut p.val.1 = x) :
+    Ideal.Quotient.mk I (ofArrow e) • (BandModule.repr b T hm).symm (Finsupp.single x z) = 0 := by
+  apply (BandModule.repr b T hm).injective
+  rw [BandModule.repr_smul, bandQuotientAction_mk, LinearEquiv.apply_symm_apply,
+    bandAction_ofArrow_single_eq_zero b T z h, map_zero]
+
 instance : IsScalarTower k (pathAlgebra k Q ⧸ I) (b.BandModule T hm) := by
   apply IsScalarTower.of_algebraMap_smul
   intro r z
   apply (BandModule.repr b T hm).injective
   rw [BandModule.repr_smul, AlgHom.commutes, Module.algebraMap_end_apply, map_smul]
+
+instance [Module.Free k V] : Module.Free k (b.BandModule T hm) :=
+  Module.Free.of_equiv (BandModule.repr b T hm).symm
 
 instance [Module.Finite k V] : Module.Finite k (b.BandModule T hm) :=
   inferInstanceAs (Module.Finite k (b.BandSpace (V := V)))
@@ -456,10 +461,10 @@ theorem finrank_bandModule [Module.Free k V] :
     Module.finrank k (b.BandModule T hm) = b.word.length * Module.finrank k V := by
   let : Nontrivial k := not_subsingleton_iff_nontrivial.mp fun h =>
     b.isBand.length_ne_zero (b.isBand.isString.length_eq_zero_of_subsingleton)
-  unfold BandModule BandSpace Cut
-  let e : (Fin b.word.length →₀ V) ≃ₗ[k] (ULift.{t} (Fin b.word.length) →₀ V) :=
+  let e : b.BandSpace (V := V) ≃ₗ[k] (ULift.{t} (Fin b.word.length) →₀ V) :=
     Finsupp.domLCongr Equiv.ulift.symm
-  exact e.finrank_eq.trans (by rw [Module.finrank_finsupp, Fintype.card_ulift, Fintype.card_fin])
+  exact ((BandModule.repr b T hm).trans e).finrank_eq.trans
+    (by rw [Module.finrank_finsupp, Fintype.card_ulift, Fintype.card_fin])
 
 open LaurentPolynomial in
 attribute [local instance] ModuleCat.moduleOfAlgebra ModuleCat.isScalarTower_moduleOfAlgebra in

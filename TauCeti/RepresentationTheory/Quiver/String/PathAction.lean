@@ -43,29 +43,6 @@ theorem Walk.action_ofPath_single (k : Type t) [CommSemiring k] (h : Walk p x y)
     rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp, ih,
       action_ofArrow_single_of_step k hw he]
 
-private theorem apply_action_eq_zero_of_walk (f : Module.End k (Position w →₀ k))
-    (h : ∀ y, Walk p x y → f (Finsupp.single y 1) = 0) :
-    f (action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1)) = 0 := by
-  induction p generalizing f with
-  | nil =>
-    rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent_single]
-    split
-    · exact h x (.nil ‹_›)
-    · exact map_zero _
-  | cons p e ih =>
-    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp]
-    refine ih (f.comp (action k w (ofArrow e))) fun y hy => ?_
-    rw [LinearMap.comp_apply, action_ofArrow_single, map_sum]
-    exact Finset.sum_eq_zero fun z hz => h z (hy.cons (mem_destinations.mp hz))
-
-/-- Every nonzero image is witnessed by a walk starting at the given position. -/
-theorem exists_walk_of_action_ne_zero
-    (h : action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1) ≠ 0) :
-    ∃ y, Walk p x y := by
-  by_contra hn
-  exact h (apply_action_eq_zero_of_walk (p := p) (x := x) (k := k) LinearMap.id
-    fun y hy => (hn ⟨y, hy⟩).elim)
-
 /-- A nonempty path lying in `I` acts as zero on the string `w`. -/
 theorem action_ofPath_eq_zero (hw : IsString I w) (hn : p.length ≠ 0)
     (hp : (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∈ I) :

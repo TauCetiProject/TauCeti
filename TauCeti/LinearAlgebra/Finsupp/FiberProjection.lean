@@ -21,13 +21,29 @@ public section
 namespace Finsupp
 
 variable (R : Type*) [Semiring R] {X I V : Type*} [AddCommMonoid V] [Module R V] (π : X → I)
+  [DecidableEq I]
 
-open Classical in
 /-- Retain exactly the coordinates in the fiber of `π` over `i`. -/
 noncomputable def fiberProjection (i : I) : Module.End R (X →₀ V) :=
   (supported V R {x | π x = i}).subtype.comp (restrictDom V R {x | π x = i})
 
-open Classical in
+/-- The projection is the filter on the fiber. -/
+theorem fiberProjection_eq_filter (i : I) (v : X →₀ V) :
+    fiberProjection R π i v = v.filter (π · = i) :=
+  restrictDom_apply _ v
+
+/-- The coordinate formula for projection onto a fiber. -/
+@[simp]
+theorem fiberProjection_apply (i : I) (v : X →₀ V) (x : X) :
+    fiberProjection R π i v x = if π x = i then v x else 0 := by
+  rw [fiberProjection_eq_filter, filter_apply]
+
+/-- The range of a fiber projection consists of the vectors supported on that fiber. -/
+theorem range_fiberProjection (i : I) :
+    LinearMap.range (fiberProjection R (V := V) π i) = supported V R {x | π x = i} := by
+  rw [fiberProjection, LinearMap.range_comp, range_restrictDom, Submodule.map_top,
+    Submodule.range_subtype]
+
 /-- A single summand survives precisely in its own fiber. -/
 @[simp]
 theorem fiberProjection_single (i : I) (x : X) (z : V) :
