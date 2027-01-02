@@ -93,9 +93,9 @@ private theorem topCoeff_succ_left (r j : ℕ) :
     rw [show r + 2 * (j + 1) = r + 1 + 2 * j + 1 by ring, Nat.factorial_succ]
   have hr : (r + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero r
   have hj : (j + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero j
-  rw [topCoeff, topCoeff, e₁, e₂, Nat.factorial_succ r, Nat.factorial_succ j,
-    show r + (j + 1) = r + 1 + j by ring, mul_div_assoc', mul_div_assoc',
-    div_eq_div_iff (by simp [hd, hf, hr]) (by simp [hd, hf, hj])]
+  simp only [topCoeff, e₁, e₂, Nat.factorial_succ r, Nat.factorial_succ j,
+    show r + (j + 1) = r + 1 + j by ring, mul_div_assoc']
+  rw [div_eq_div_iff (by simp [hd, hf, hr]) (by simp [hd, hf, hj])]
   push_cast
   ring
 
@@ -140,10 +140,10 @@ private theorem exists_eval_eq_coeff_aux (r : ℕ) : ∀ j, r + j = n →
     refine (natDegree_C_mul_le _ _).trans (natDegree_add_le_of_degree_le
       ((natDegree_C_mul_le _ _).trans hX) (natDegree_add_le_of_degree_le
         ((natDegree_C_mul_le _ _).trans (by omega)) ((natDegree_C_mul_le _ _).trans (by omega))))
-  · rw [coeff_C_mul, coeff_add, coeff_add, coeff_C_mul, coeff_C_mul, coeff_C_mul, coeff_X_mul,
+  · simp only [coeff_C_mul, coeff_add, coeff_X_mul,
       coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hp₂),
-      coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hp₃), hc₁, inv_mul_eq_iff_eq_mul₀ hd₀, hd,
-      ← hj, topCoeff_succ_left]
+      coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hp₃), hc₁]
+    rw [inv_mul_eq_iff_eq_mul₀ hd₀, hd, ← hj, topCoeff_succ_left]
     ring
   · have h := L.coeff_lameProductOperator n B (L.lameHermitePoly n B) j
     rw [lameProductOperator_lameHermitePoly, coeff_zero, ← hd] at h
@@ -298,9 +298,10 @@ theorem lameHermiteInvariant_eq_zero_iff :
     obtain ⟨u₀, hu₀, hF₀⟩ := ((L.eventually_notMem_lattice 0).and
       ((L.eventually_codiscrete_eval_weierstrassP_ne_zero
         (L.monic_lameHermitePoly n B).ne_zero).filter_mono (nhdsNE_le_codiscrete 0))).exists
-    have hev : ∀ᶠ u in 𝓝 u₀, u ∉ L.lattice ∧ F.eval (℘[L] u) ≠ 0 :=
-      (show ∀ᶠ u in 𝓝 u₀, u ∉ L.lattice from L.isClosed_lattice.isOpen_compl.mem_nhds hu₀).and
-        ((L.hasDerivAt_eval_weierstrassP F hu₀).continuousAt.eventually_ne hF₀)
+    have hev : ∀ᶠ u in 𝓝 u₀, u ∉ L.lattice ∧ F.eval (℘[L] u) ≠ 0 := by
+      simpa only [Set.mem_compl_iff, SetLike.mem_coe] using
+        (L.isClosed_lattice.isOpen_compl.eventually_mem hu₀).and
+          ((L.hasDerivAt_eval_weierstrassP F hu₀).continuousAt.eventually_ne hF₀)
     obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
     have hdiff : DifferentiableOn ℂ (fun u ↦ F.eval (℘[L] u)) (Metric.ball u₀ ε) := fun u hu ↦
       (L.hasDerivAt_eval_weierstrassP F (hball u hu).1).differentiableAt.differentiableWithinAt
