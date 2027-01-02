@@ -108,13 +108,20 @@ private instance : AddCommMonoid (IsometryClass R ε X) :=
     (fun h h' => (isSimplyIsometric_sum _ _).trans <|
       (IsSimplyIsometric.fromBlocks h h').trans (isSimplyIsometric_sum _ _).symm)
     (fun F G => isSimplyIsometric_sum_comm F.2 G.2)
-    (fun F G H => (isSimplyIsometric_sum _ _).trans <|
-      ((isSimplyIsometric_sum F.2 G.2).fromBlocks (.refl _)).trans <|
-        (isSimplyIsometric_fromBlocks_assoc _ _ _).trans <|
-          ((IsSimplyIsometric.refl _).fromBlocks (isSimplyIsometric_sum G.2 H.2).symm).trans
-            (isSimplyIsometric_sum _ _).symm)
-    (fun _ => (isSimplyIsometric_sum_comm _ _).trans <|
-      (isSimplyIsometric_sum _ _).trans (isSimplyIsometric_fromBlocks_of_isEmpty _ _))
+    (fun F G H => isSimplyIsometric_sum_assoc F.2 G.2 H.2)
+    (fun F => (isSimplyIsometric_sum_comm _ _).trans (isSimplyIsometric_sum_rank_zero F.2 _))
+
+/-- The zero class is the class of the form of rank zero. -/
+private theorem isometryClass_mk_zero :
+    (Quotient.mk _ ⟨0, default⟩ : IsometryClass R ε X) = 0 :=
+  rfl
+
+/-- The class of a block sum is the sum of the classes. -/
+private theorem isometryClass_mk_sum (F : SplitQuadraticForm R ε X r)
+    (G : SplitQuadraticForm R ε X s) :
+    (Quotient.mk _ ⟨r + s, F.sum G⟩ : IsometryClass R ε X) =
+      Quotient.mk _ ⟨r, F⟩ + Quotient.mk _ ⟨s, G⟩ :=
+  rfl
 
 variable (R ε X) in
 /-- The submonoid of simple isometry classes of hyperbolic forms. -/
@@ -122,10 +129,14 @@ private def hyperbolicClasses : AddSubmonoid (IsometryClass R ε X) where
   carrier := {x | ∃ m : ℕ, Quotient.mk _ ⟨m + m, hyperbolic R ε X m⟩ = x}
   zero_mem' := by
     have : IsEmpty (Fin (0 + 0)) := Fin.isEmpty'
-    exact ⟨0, Quotient.sound (Matrix.isSimplyIsometric_of_isEmpty _ _)⟩
+    refine ⟨0, ?_⟩
+    rw [← isometryClass_mk_zero]
+    exact Quotient.sound (Matrix.isSimplyIsometric_of_isEmpty _ _)
   add_mem' := by
     rintro _ _ ⟨m, rfl⟩ ⟨n, rfl⟩
-    exact ⟨m + n, Quotient.sound (isSimplyIsometric_hyperbolic_sum_hyperbolic m n).symm⟩
+    refine ⟨m + n, ?_⟩
+    rw [← isometryClass_mk_sum]
+    exact Quotient.sound (isSimplyIsometric_hyperbolic_sum_hyperbolic m n).symm
 
 variable (R ε X) in
 /-- The stable isometry classes of forms: simple isometry classes up to adding hyperbolic
@@ -135,12 +146,18 @@ private abbrev StableClass := (hyperbolicClasses R ε X).quotientAddCon.Quotient
 /-- The stable isometry classes form a group: by Wall's Lemma 5.4, `F ⊕ -F` is hyperbolic. -/
 private instance : AddCommGroup (StableClass R ε X) :=
   AddSubmonoid.quotientAddConAddCommGroup <| Quotient.ind fun F =>
-    ⟨Quotient.mk _ ⟨F.1, -F.2⟩, F.1, Quotient.sound
-      (isIsometric_iff_isSimplyIsometric.1 (isIsometric_sum_neg F.2)).symm⟩
+    ⟨Quotient.mk _ ⟨F.1, -F.2⟩, F.1, by
+      rw [← isometryClass_mk_sum]
+      exact Quotient.sound (isIsometric_iff_isSimplyIsometric.1 (isIsometric_sum_neg F.2)).symm⟩
 
 /-- The stable isometry class of a form. -/
 private def stableClass (F : SplitQuadraticForm R ε X r) : StableClass R ε X :=
   ((Quotient.mk _ ⟨r, F⟩ : IsometryClass R ε X) : StableClass R ε X)
+
+/-- The stable isometry class of a form is the image of its simple isometry class. -/
+private theorem stableClass_def (F : SplitQuadraticForm R ε X r) :
+    stableClass F = ((Quotient.mk _ ⟨r, F⟩ : IsometryClass R ε X) : StableClass R ε X) :=
+  rfl
 
 /-- Forms with simply isometric matrices have the same stable isometry class. -/
 private theorem stableClass_eq_of_isSimplyIsometric {F : SplitQuadraticForm R ε X r}
@@ -151,8 +168,8 @@ private theorem stableClass_eq_of_isSimplyIsometric {F : SplitQuadraticForm R ε
 
 /-- The stable isometry class of a block sum is the sum of the classes. -/
 private theorem stableClass_sum (F : SplitQuadraticForm R ε X r)
-    (G : SplitQuadraticForm R ε X s) : stableClass (F.sum G) = stableClass F + stableClass G :=
-  AddCon.coe_add (Quotient.mk _ ⟨r, F⟩ : IsometryClass R ε X) (Quotient.mk _ ⟨s, G⟩)
+    (G : SplitQuadraticForm R ε X s) : stableClass (F.sum G) = stableClass F + stableClass G := by
+  rw [stableClass_def, stableClass_def, stableClass_def, isometryClass_mk_sum, AddCon.coe_add]
 
 /-- Hyperbolic forms have stable isometry class zero. -/
 private theorem stableClass_hyperbolic (m : ℕ) : stableClass (hyperbolic R ε X m) = 0 :=
@@ -286,8 +303,10 @@ theorem mk_eq_mk_iff {F : SplitQuadraticForm R ε X r} {G : SplitQuadraticForm R
         (fun _ _ => stableClass_sum) stableClass_hyperbolic
     have hg {a : ℕ} (K : SplitQuadraticForm R ε X a) : g (mk K) = stableClass K :=
       lift_mk _ _ _ _ K
-    have h' := (AddCon.eq _).1 ((hg F).symm.trans ((congrArg g h).trans (hg G)))
+    have h' := (hg F).symm.trans ((congrArg g h).trans (hg G))
+    rw [stableClass_def, stableClass_def, AddCon.eq] at h'
     obtain ⟨_, ⟨m, rfl⟩, _, ⟨n, rfl⟩, h'⟩ := AddSubmonoid.quotientAddCon_rel_iff.1 h'
+    rw [← isometryClass_mk_sum, ← isometryClass_mk_sum] at h'
     exact isStablyIsometric_def.2 ⟨m, n, Quotient.exact h'⟩
   · intro h
     obtain ⟨m, n, h⟩ := isStablyIsometric_def.1 h

@@ -27,6 +27,7 @@ matrices and the scalar matrices of units whose class lies in `X`.
 
 * `TauCeti.Decoration.scalar_mem_simpleGL`: a scalar matrix `a I` is `X`-simple when the class of
   `a` lies in `X`.
+* `TauCeti.Decoration.ofUnits_intUnit_mem`: the class of a sign `±1` lies in every decoration.
 * `TauCeti.Decoration.permutationGL_mem_simpleGL`: permutation matrices are `X`-simple.
 * `TauCeti.Decoration.star_mem_simpleGL_iff`, `TauCeti.Decoration.neg_mem_simpleGL_iff`: a matrix
   is `X`-simple exactly when its conjugate transpose, or its negative, is.
@@ -122,10 +123,9 @@ theorem neg_mem_simpleGL {u : GL ι R} (hu : u ∈ X.simpleGL ι) : -u ∈ X.sim
 theorem neg_mem_simpleGL_iff {u : GL ι R} : -u ∈ X.simpleGL ι ↔ u ∈ X.simpleGL ι :=
   ⟨fun h => neg_neg u ▸ X.neg_mem_simpleGL h, X.neg_mem_simpleGL⟩
 
-/-- The scalar matrix `ε I` of a sign `ε` is simple. -/
-theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :
-    GeneralLinearGroup.scalar ι (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.simpleGL ι := by
-  refine X.scalar_mem_simpleGL ?_
+/-- The class of a sign `ε = ±1`, as a unit of `R`, lies in every decoration. -/
+theorem ofUnits_intUnit_mem (ε : ℤˣ) :
+    AlgebraicK1.ofUnits R (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.carrier := by
   rcases Int.units_eq_one_or ε with rfl | rfl
   · rw [map_one, map_one]
     exact one_mem _
@@ -133,28 +133,16 @@ theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :
     rw [h]
     exact X.ofUnits_neg_one_mem
 
-/-- Permutation matrices are `X`-simple for every decoration `X`. -/
+/-- The scalar matrix `ε I` of a sign `ε` is simple. -/
+theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :
+    GeneralLinearGroup.scalar ι (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.simpleGL ι :=
+  X.scalar_mem_simpleGL (X.ofUnits_intUnit_mem ε)
+
+/-- Permutation matrices are `X`-simple for every decoration `X`: the class of a permutation matrix
+is the class of the sign of the permutation. -/
 theorem permutationGL_mem_simpleGL (σ : Equiv.Perm ι) :
     permutationGL (k := R) σ ∈ X.simpleGL ι := by
-  induction σ using Equiv.Perm.swap_induction_on with
-  | one =>
-    rw [map_one]
-    exact one_mem _
-  | swap_mul σ a b hab ih =>
-    -- The signed Weyl word of a transposition is elementary, and it is the permutation matrix of
-    -- the transposition times a diagonal matrix with entries `±1`.
-    rw [map_mul]
-    refine mul_mem ?_ ih
-    have hdiag : GeneralLinearGroup.diagonal (Pi.mulSingle b (-1 : Rˣ)) ∈ X.simpleGL ι := by
-      rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_diagGL]
-      refine prod_mem fun i _ => ?_
-      rcases eq_or_ne i b with rfl | hi
-      · rw [Pi.mulSingle_eq_same]
-        exact X.ofUnits_neg_one_mem
-      · rw [Pi.mulSingle_eq_of_ne hi, map_one]
-        exact one_mem _
-    refine (Subgroup.mul_mem_cancel_left _ hdiag).1 ?_
-    rw [← transvectionWeylElement_eq_diagGL_mul_permutationGL hab]
-    exact X.elementarySubgroup_le_simpleGL (transvectionWeylElement_mem_elementarySubgroup hab)
+  rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_permutationGL]
+  exact X.ofUnits_intUnit_mem _
 
 end TauCeti.Decoration

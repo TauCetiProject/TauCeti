@@ -40,6 +40,7 @@ as the S-equivalence class of a Seifert matrix — offers.
   signature of its quadratic form.
 * `Matrix.signature_fromBlocks_zero`: additivity along a block diagonal.
 * `Matrix.signature_diagonal`: the signature of a diagonal matrix as a sum of signs.
+* `Matrix.signature_fromBlocks_zero_diag`: a block matrix `(0 B; C 0)` has signature zero.
 * `Matrix.signature_hyperbolicGram`: the hyperbolic plane has signature zero.
 * `Matrix.signature_eq_of_congr_diagonal`: the signature read off an explicit diagonalising
   congruence.
@@ -145,6 +146,19 @@ theorem abs_signature_le_card (A : Matrix ι ι 𝕜) : |signature A| ≤ Fintyp
 @[simp]
 theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A = 0 := by
   simpa using abs_signature_le_card A
+
+/-- A block matrix `(0 B; C 0)` with zero diagonal blocks has signature zero: the congruence by
+`(1 0; 0 -1)` negates it. -/
+@[simp]
+theorem signature_fromBlocks_zero_diag (B : Matrix ι κ 𝕜) (C : Matrix κ ι 𝕜) :
+    signature (fromBlocks 0 B C 0) = 0 := by
+  classical
+  let P : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝕜 := fromBlocks 1 0 0 (-1)
+  have hP : IsUnit P.det := isUnit_det_of_right_inverse (B := P) (by simp [P, fromBlocks_multiply])
+  have h := signature_congr hP (fromBlocks 0 B C 0)
+  rw [show P * fromBlocks 0 B C 0 * Pᵀ = -fromBlocks 0 B C 0 by
+    simp [P, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_neg], signature_neg] at h
+  omega
 
 section StrictOrdered
 

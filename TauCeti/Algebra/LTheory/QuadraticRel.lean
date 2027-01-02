@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Split quadratic forms over a ring with involution
@@ -45,8 +46,6 @@ For an additive group `M` with involution, `TauCeti.minFormParameter M ε` is th
 * `Matrix.splitQuadraticRefinement_add`, `Matrix.splitQuadraticRefinement_smul`: the quadratic
   refinement is a quadratic refinement of the symmetrization `λ = ψ + ε ψᴴ`,
   `μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` and `μ(r x) = [r (x ψ x*) r*]`.
-* `Matrix.dotProduct_add_zsmul_conjTranspose_mulVec_star_self`: `λ(x, x) = a + ε a*` for the
-  representative `a = x ψ x*` of `μ(x)`.
 
 ## References
 
@@ -210,17 +209,6 @@ theorem splitQuadraticRefinement_mul_mul_conjTranspose [Fintype m] (ψ : Matrix 
     (A * ψ * Aᴴ).splitQuadraticRefinement ε x = ψ.splitQuadraticRefinement ε (x ᵥ* A) := by
   rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, star_vecMul, ← mulVec_mulVec,
     ← mulVec_mulVec, dotProduct_mulVec]
-
-private theorem star_dotProduct_mulVec_star (ψ : Matrix n n R) (x y : n → R) :
-    star (y ⬝ᵥ ψ *ᵥ star x) = x ⬝ᵥ ψᴴ *ᵥ star y := by
-  rw [← star_dotProduct_star, star_mulVec, star_star, ← dotProduct_mulVec]
-
-/-- The symmetrization `λ = ψ + ε ψᴴ` on the diagonal: `λ(x, x) = a + ε a*` for the representative
-`a = x ψ x*` of the quadratic refinement `μ(x)`. -/
-theorem dotProduct_add_zsmul_conjTranspose_mulVec_star_self (ψ : Matrix n n R) (x : n → R) :
-    x ⬝ᵥ (ψ + (ε : ℤ) • ψᴴ) *ᵥ star x =
-      x ⬝ᵥ ψ *ᵥ star x + (ε : ℤ) • star (x ⬝ᵥ ψ *ᵥ star x) := by
-  rw [star_dotProduct_mulVec_star, add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul]
 
 /-- **The quadratic refinement refines the symmetrization**:
 `μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` for `λ = ψ + ε ψᴴ`. -/

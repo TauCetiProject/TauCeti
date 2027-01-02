@@ -266,12 +266,13 @@ theorem exists_quadraticRel_hyperbolic {ψ : Matrix (κ ⊕ κ) (κ ⊕ κ) R}
     rw [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, conjTranspose_apply]
     rcases i with i | i <;> rcases j with j | j <;>
       simp only [fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-        Matrix.zero_apply, Matrix.neg_apply, star_zero, star_neg, smul_zero, smul_neg, add_zero,
-        sub_zero, sub_neg_eq_add]
-    · exact congrFun₂ hχ i j
-    · exact congrFun₂ hψ i j
+        toBlocks₂₁, toBlocks₂₂, Matrix.of_apply, Matrix.zero_apply, Matrix.neg_apply, star_zero,
+        star_neg, smul_zero, smul_neg, add_zero, sub_zero, sub_neg_eq_add]
+    · simpa only [toBlocks₁₁, Matrix.of_apply, Matrix.zero_apply, Matrix.add_apply,
+        Matrix.sub_apply, Matrix.smul_apply, conjTranspose_apply] using congrFun₂ hχ i j
+    · simpa only [toBlocks₁₂, toBlocks₂₁, Matrix.of_apply, Matrix.add_apply, Matrix.smul_apply,
+        conjTranspose_apply] using congrFun₂ hψ i j
     · exact (add_neg_cancel _).symm
-    · rfl
   set C₁ : GL (κ ⊕ κ) R := fromBlocksGL (1, star B⁻¹) with hC₁
   set N : Matrix κ κ R := (star B⁻¹ : GL κ R).val * ψ.toBlocks₂₂ * (star B⁻¹ : GL κ R).valᴴ
   set C₂ : GL (κ ⊕ κ) R := lowerBlockGL (-N)

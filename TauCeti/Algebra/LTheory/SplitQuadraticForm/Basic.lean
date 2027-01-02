@@ -26,7 +26,7 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
 * `TauCeti.SplitQuadraticForm`: a nonsingular `X`-simple split `ε`-quadratic form on `R^r`.
 * `TauCeti.SplitQuadraticForm.IsIsometric`: `X`-isometry of forms of the same rank.
 * `TauCeti.SplitQuadraticForm.sum`, `TauCeti.SplitQuadraticForm.hyperbolic`: block sums and
-  hyperbolic forms. The negative `-F` of a form is given by the `Neg` instance.
+  hyperbolic forms. The negative `-F` of a form is given by the `InvolutiveNeg` instance.
 * `TauCeti.SplitQuadraticForm.IsBasedLagrangian`: based lagrangians.
 
 ## Main results
@@ -35,6 +35,11 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
   `TauCeti.SplitQuadraticForm.IsIsometric.trans`: `X`-isometry is an equivalence relation.
 * `TauCeti.SplitQuadraticForm.IsIsometric.sum`, `TauCeti.SplitQuadraticForm.IsIsometric.neg`:
   block sums and negatives of isometric forms are isometric.
+* `TauCeti.SplitQuadraticForm.isSimplyIsometric_sum_comm`,
+  `TauCeti.SplitQuadraticForm.isSimplyIsometric_sum_assoc`,
+  `TauCeti.SplitQuadraticForm.isSimplyIsometric_sum_rank_zero`: the block sum is commutative and
+  associative up to simple isometry, with the form of rank zero as a unit.
+* `TauCeti.SplitQuadraticForm.neg_sum`: negation distributes over block sums.
 * `TauCeti.SplitQuadraticForm.coe_hyperbolic_symmetrization`: the symmetrization of the
   hyperbolic form is the block matrix `(0 1; ε 0)`.
 * `TauCeti.SplitQuadraticForm.isBasedLagrangian_iff`: the based lagrangians of a form are the
@@ -121,14 +126,15 @@ theorem sum_symmetrization (F : SplitQuadraticForm R ε X r) (G : SplitQuadratic
     (F.sum G).symmetrization = blockSumGL R (F.symmetrization, G.symmetrization) :=
   (rfl)
 
-/-- The negative of a form. -/
-instance : Neg (SplitQuadraticForm R ε X r) where
+/-- The negative of a form; negation is an involution. -/
+instance : InvolutiveNeg (SplitQuadraticForm R ε X r) where
   neg F :=
     { ψ := -F.ψ
       symmetrization := -F.symmetrization
       coe_symmetrization := by
         rw [Units.val_neg, F.coe_symmetrization, conjTranspose_neg, smul_neg, neg_add]
       symmetrization_mem := X.neg_mem_simpleGL F.symmetrization_mem }
+  neg_neg F := ext (neg_neg F.ψ)
 
 /-- The matrix of the negative of a form. -/
 @[simp]
@@ -140,6 +146,15 @@ theorem neg_ψ (F : SplitQuadraticForm R ε X r) : (-F).ψ = -F.ψ :=
 theorem neg_symmetrization (F : SplitQuadraticForm R ε X r) :
     (-F).symmetrization = -F.symmetrization :=
   (rfl)
+
+/-- Negation distributes over block sums. -/
+theorem neg_sum (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s) :
+    -(F.sum G) = (-F).sum (-G) := by
+  have h : fromBlocks (-F.ψ) 0 0 (-G.ψ) = -fromBlocks F.ψ 0 0 G.ψ := by
+    simp only [fromBlocks_neg, neg_zero]
+  ext i j
+  rw [neg_ψ, sum_ψ, sum_ψ, neg_ψ, neg_ψ, h, Matrix.neg_apply, submatrix_apply, submatrix_apply,
+    Matrix.neg_apply]
 
 /-- Relabelling the basis of a form. -/
 def reindex (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) : SplitQuadraticForm R ε X s where
@@ -201,6 +216,7 @@ theorem hyperbolic_ψ (r : ℕ) : (hyperbolic R ε X r).ψ = hyperbolicMatrix R 
 
 /-- The symmetrization of the hyperbolic form is the block matrix `(0 1; ε 0)`, relabelled along
 `Fin r ⊕ Fin r ≃ Fin (r + r)`. -/
+@[simp]
 theorem coe_hyperbolic_symmetrization (r : ℕ) :
     ((hyperbolic R ε X r).symmetrization : Matrix (Fin (r + r)) (Fin (r + r)) R) =
       (fromBlocks 0 1 ((ε : ℤ) • 1) 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm :=
@@ -277,6 +293,21 @@ theorem isSimplyIsometric_sum_comm (F : SplitQuadraticForm R ε X r)
     IsSimplyIsometric X ε (F.sum G).ψ (G.sum F).ψ :=
   (isSimplyIsometric_sum F G).trans <|
     (isSimplyIsometric_fromBlocks_comm _ _).trans (isSimplyIsometric_sum G F).symm
+
+/-- The block sum is associative up to simple isometry. -/
+theorem isSimplyIsometric_sum_assoc (F : SplitQuadraticForm R ε X r)
+    (G : SplitQuadraticForm R ε X s) (H : SplitQuadraticForm R ε X k) :
+    IsSimplyIsometric X ε ((F.sum G).sum H).ψ (F.sum (G.sum H)).ψ :=
+  (isSimplyIsometric_sum _ _).trans <|
+    ((isSimplyIsometric_sum F G).fromBlocks (.refl _)).trans <|
+      (isSimplyIsometric_fromBlocks_assoc _ _ _).trans <|
+        ((IsSimplyIsometric.refl _).fromBlocks (isSimplyIsometric_sum G H).symm).trans
+          (isSimplyIsometric_sum _ _).symm
+
+/-- A form of rank zero is a unit for the block sum up to simple isometry. -/
+theorem isSimplyIsometric_sum_rank_zero (F : SplitQuadraticForm R ε X r)
+    (Z : SplitQuadraticForm R ε X 0) : IsSimplyIsometric X ε (F.sum Z).ψ F.ψ :=
+  (isSimplyIsometric_sum F Z).trans (isSimplyIsometric_fromBlocks_of_isEmpty _ _)
 
 /-- The matrix of the hyperbolic form is simply isometric to the block matrix `(0 1; 0 0)`. -/
 theorem isSimplyIsometric_hyperbolic_ψ (r : ℕ) :
@@ -361,10 +392,11 @@ theorem isBasedLagrangian_iff {F : SplitQuadraticForm R ε X (k + k)}
     refine ⟨finSumFinEquiv.reindexGL R C * U,
       mul_mem ((X.reindexGL_mem_simpleGL_iff _).2 hC) hU, ?_, ?_⟩
     · have h₁ (i j : Fin k) : (C : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) R) (.inl i) (.inl j) =
-          (1 : Matrix (Fin k) (Fin k) R) i j := congrFun₂ hC₁₁ i j
+          (1 : Matrix (Fin k) (Fin k) R) i j := by
+        simpa [toBlocks₁₁] using congrFun₂ hC₁₁ i j
       have h₂ (i j : Fin k) :
-          (C : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) R) (.inl i) (.inr j) = 0 :=
-        congrFun₂ hC₁₂ i j
+          (C : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) R) (.inl i) (.inr j) = 0 := by
+        simpa [toBlocks₁₂] using congrFun₂ hC₁₂ i j
       have h₃ (x : Fin k) : finSumFinEquiv.symm (x.addNat k) = (.inr x : Fin k ⊕ Fin k) := by
         rw [← Fin.natAdd_eq_addNat, finSumFinEquiv_symm_apply_natAdd]
       refine Matrix.ext fun i j => ?_
