@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # Tempered measures and the tail condition for Riesz potentials
@@ -25,6 +26,8 @@ measure `μ` the following are equivalent (`TauCeti.tfae_rieszPotential_lt_top`)
 
 So a potential which is finite at a single point is finite almost everywhere and locally
 integrable. Finite measures are `α`-tempered (`TauCeti.IsRieszTempered.of_isFiniteMeasure`).
+Local finiteness of `μ` is also necessary for the potential to be finite somewhere
+(`TauCeti.isLocallyFiniteMeasure_of_rieszPotential_lt_top`).
 
 The kernel near the pole is handled by the local integrability of `‖·‖ ^ (α - n)`, and the kernel
 far from the pole by the comparisons `‖y‖ ≤ 2 ‖x - y‖` for `‖x‖ ≤ R < 2 R < ‖y‖` and
@@ -35,6 +38,9 @@ far from the pole by the comparisons `‖y‖ ≤ 2 ‖x - y‖` for `‖x‖ �
 * `TauCeti.IsRieszTempered`: `α`-tempered measures.
 * `TauCeti.isRieszTempered_of_rieszPotential_lt_top`: a measure whose potential is finite at one
   point is `α`-tempered.
+* `TauCeti.isLocallyFiniteMeasure_of_rieszPotential_lt_top`: such a measure is locally finite.
+* `TauCeti.isRieszTempered_iff_lintegral_one_add_norm_rpow_lt_top`: a locally finite measure is
+  `α`-tempered when the weight `(1 + ‖y‖) ^ (α - n)` is integrable against it.
 * `TauCeti.IsRieszTempered.locallyIntegrable_rieszPotential`,
   `TauCeti.IsRieszTempered.ae_rieszPotential_lt_top`: the potential of a locally finite
   `α`-tempered measure is locally integrable, hence finite almost everywhere.
@@ -132,6 +138,57 @@ theorem isRieszTempered_of_rieszPotential_lt_top [BorelSpace E] (hαn : α ≤ f
         rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (neg_nonneg.2 hs) hc)]
         simp [rieszPotential_def]
     _ < ∞ := ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (neg_nonneg.2 hs) hc) hx
+
+/-- **A potential finite at one point comes from a locally finite measure.** If the Riesz potential
+of `μ` of order `α ≤ n` is finite at some point `x`, then `μ` is finite on every ball about `x`,
+where the kernel is bounded below, and so it is locally finite. -/
+theorem isLocallyFiniteMeasure_of_rieszPotential_lt_top [BorelSpace E] (hαn : α ≤ finrank ℝ E)
+    {x : E} (hx : rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x < ∞) :
+    IsLocallyFiniteMeasure μ := by
+  refine μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top (x₀ := x) fun r hr ↦ ?_
+  have hc : ENNReal.ofReal r ^ (α - finrank ℝ E) ≠ 0 :=
+    (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 hr) ENNReal.ofReal_ne_top).ne'
+  have hsub : closedBall x r ⊆
+      {y | ENNReal.ofReal r ^ (α - finrank ℝ E) ≤ ‖x - y‖ₑ ^ (α - finrank ℝ E)} := fun y hy ↦ by
+    refine ENNReal.rpow_le_rpow_of_nonpos ?_ (sub_nonpos.2 hαn)
+    rw [← eDist_eq_eNorm_sub, edist_comm, edist_dist]
+    exact ENNReal.ofReal_le_ofReal hy
+  have hk : Measurable fun y : E ↦ ‖x - y‖ₑ ^ (α - finrank ℝ E) := by fun_prop
+  simp only [rieszPotential_def, eNorm_one, mul_one] at hx
+  exact (measure_mono hsub).trans_lt
+    (ENNReal.lt_top_of_mul_ne_top_right ((mul_meas_ge_le_lintegral hk _).trans_lt hx).ne hc)
+
+/-- For `α ≤ n`, a locally finite measure is `α`-tempered if and only if the weight
+`(1 + ‖y‖) ^ (α - n)` has finite integral. -/
+theorem isRieszTempered_iff_lintegral_one_add_norm_rpow_lt_top [BorelSpace E] [ProperSpace E]
+    [IsLocallyFiniteMeasure μ] (hαn : α ≤ finrank ℝ E) :
+    IsRieszTempered α μ ↔
+      ∫⁻ y, ENNReal.ofReal ((1 + ‖y‖) ^ (α - finrank ℝ E)) ∂μ < ∞ := by
+  have hS : MeasurableSet {y : E | 1 < ‖y‖} := measurableSet_lt measurable_const measurable_norm
+  have hs : α - finrank ℝ E ≤ 0 := sub_nonpos.2 hαn
+  rw [isRieszTempered_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← lintegral_add_compl _ hS]
+    refine ENNReal.add_lt_top.2 ⟨(setLIntegral_mono' hS fun y hy ↦ ?_).trans_lt h, ?_⟩
+    · have hy₀ : 0 < ‖y‖ := one_pos.trans hy
+      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos hy₀]
+      exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos hy₀ (by linarith) hs)
+    · have hball : {y : E | 1 < ‖y‖}ᶜ = closedBall 0 1 := by ext; simp
+      rw [hball]
+      refine (setLIntegral_mono' (g := fun _ ↦ 1) measurableSet_closedBall fun y _ ↦ ?_).trans_lt ?_
+      · exact ENNReal.ofReal_le_one.2
+          (Real.rpow_le_one_of_one_le_of_nonpos (by linarith [norm_nonneg y]) hs)
+      · simpa using (isCompact_closedBall (0 : E) 1).measure_lt_top
+  · have h2 : (2 : ℝ≥0∞) ^ (-(α - finrank ℝ E)) ≠ ∞ :=
+      ENNReal.rpow_ne_top_of_nonneg (neg_nonneg.2 hs) ENNReal.ofNat_ne_top
+    refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top h2.lt_top h)
+    rw [← lintegral_const_mul' _ _ h2]
+    refine (setLIntegral_mono' hS fun y hy ↦ ?_).trans (setLIntegral_le_lintegral _ _)
+    have hy₁ : 1 < ‖y‖ := hy
+    rw [← ENNReal.ofReal_rpow_of_pos (by positivity)]
+    refine ENNReal.rpow_le_rpow_neg_mul_of_le_mul two_ne_zero ENNReal.ofNat_ne_top ?_ hs
+    rw [← ofReal_norm, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+    exact ENNReal.ofReal_le_ofReal (by linarith)
 
 omit [NormedSpace ℝ E] in
 /-- For `‖x‖ ≤ R` and a nonpositive exponent `s`, the masses of `μ` outside the closed ball of
