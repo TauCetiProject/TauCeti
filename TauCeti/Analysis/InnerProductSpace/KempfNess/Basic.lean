@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Algebra.Lie.SkewAdjoint.Decomposition
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -104,7 +105,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteS
 variable (G) in
 /-- The symmetric part `𝔭` of a subgroup `G ⊆ GL(V)`: the self-adjoint operators `A` whose
 exponential line `t ↦ exp (t A)` lies in `G`. For a closed subgroup this is the intersection
-`𝔤 ∩ Sym(V)` of the Lie algebra of `G` with the symmetric operators. -/
+`𝔤 ∩ Sym(V)` of the Lie algebra of `G` with the symmetric operators. In finite dimension it is the
+self-adjoint part of the Lie algebra (`Subgroup.coe_selfAdjointSubmodule_linearLieSubalgebra`). -/
 def symmetricPart : Set (V →L[ℝ] V) :=
   {A | IsSelfAdjoint A ∧ A ∈ G.linearLieAlgebra}
 
@@ -119,6 +121,16 @@ theorem mem_symmetricPart_iff :
       (A : V →ₗ[ℝ] V).IsSymmetric ∧ ∀ t : ℝ, ∃ g ∈ G, (g : V →L[ℝ] V) = exp (t • A) := by
   rw [mem_symmetricPart, ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric,
     mem_linearLieAlgebra_iff_forall_exp]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+variable (G) in
+/-- On a finite-dimensional space the self-adjoint part of the Lie algebra of `G` has the symmetric
+part of `G` as its carrier. -/
+theorem coe_selfAdjointSubmodule_linearLieSubalgebra [FiniteDimensional ℝ V] :
+    (G.linearLieSubalgebra.selfAdjointSubmodule : Set (V →L[ℝ] V)) = G.symmetricPart := by
+  ext A
+  rw [SetLike.mem_coe, LieSubalgebra.mem_selfAdjointSubmodule, mem_linearLieSubalgebra_iff,
+    mem_symmetricPart, and_comm]
 
 theorem zero_mem_symmetricPart : (0 : V →L[ℝ] V) ∈ G.symmetricPart :=
   ⟨.zero _, zero_mem_linearLieAlgebra⟩
