@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.RepresentationTheory.Coinduced
 
 /-!
 # Restricting to a finite-index subgroup and coming back
@@ -48,6 +49,8 @@ form is behind the normalization of the transfer in group homology.
   transfer `Representation.relTransfer`.
 * `Rep.coe_indToCoind_apply_one`: the value at `1` of the function attached by `Rep.indToCoind` to
   a vector of the induced representation is its image under `Representation.IndV.retract`.
+  Consequently the adjunction `Rep.resIndAdjunction` turns a morphism into an induced representation
+  into its composite with this retraction (`Rep.resIndAdjunction_homEquiv_symm_apply_hom_apply`).
 * `Representation.indCoindEquiv`: for a finite-index subgroup, `Rep.indToCoind` as an equivalence
   of representations `ind S.subtype ρ ≃ coind S.subtype ρ`, with no universe constraint.
   `Representation.indCoindEquiv_mk_apply_of_mem` and
@@ -187,6 +190,7 @@ universe u v w
 /-- Evaluating at `1` the function that Mathlib's induction-to-coinduction map attaches to a vector
 of the induced representation is the retraction `Representation.IndV.retract` onto the summand of
 the trivial coset. -/
+@[simp]
 theorem coe_indToCoind_apply_one {k : Type u} {G : Type v} [CommRing k] [Group G] {S : Subgroup G}
     [DecidableRel (QuotientGroup.rightRel S)] (A : Rep.{w} k S) (x : ind S.subtype A) :
     (indToCoind A x).val 1 = Representation.IndV.retract S.subtype_injective A.ρ x := by
@@ -201,6 +205,20 @@ theorem coe_indToCoind_apply_one {k : Type u} {G : Type v} [CommRing k] [Group G
       S.subtype_injective A.ρ (by rwa [S.range_subtype]) a).symm
     rw [QuotientGroup.rightRel_apply]
     simpa using hg
+
+/-- Under the finite-index adjunction `Rep.resIndAdjunction`, a morphism `f : B ⟶ Ind_S^G(A)`
+corresponds to its composite with the retraction `Representation.IndV.retract` onto the summand of
+the trivial coset. -/
+theorem resIndAdjunction_homEquiv_symm_apply_hom_apply {k : Type u} {G : Type v} [CommRing k]
+    [Group G] {S : Subgroup G} [DecidableRel (QuotientGroup.rightRel S)] [S.FiniteIndex]
+    {A : Rep.{max w u v} k S} {B : Rep.{max w u v} k G} (f : B ⟶ ind S.subtype A) (b : B) :
+    (((resIndAdjunction.{w} k S).homEquiv B A).symm f).hom b =
+      Representation.IndV.retract S.subtype_injective A.ρ (f.hom b) := by
+  refine (congrArg (fun φ => φ.hom b) (resIndAdjunction_homEquiv_symm_apply.{w} A f)).trans ?_
+  refine (resCoindHomEquiv_symm_hom_apply.{u, v, v, max w u v} S.subtype B A
+    (f ≫ (indCoindIso.{max w u v} A).hom) b).trans ?_
+  rw [hom_comp, Representation.IntertwiningMap.comp_apply, indCoindIso_hom_hom_apply,
+    coe_indToCoind_apply_one]
 
 end Rep
 

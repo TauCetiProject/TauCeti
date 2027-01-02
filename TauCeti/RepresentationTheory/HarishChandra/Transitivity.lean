@@ -7,8 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Subgroup.SubquotientComp
 public import TauCeti.RepresentationTheory.HarishChandra.Basic
-import Mathlib.CategoryTheory.Adjunction.CompositionIso
-import TauCeti.RepresentationTheory.FiniteIndex
 import TauCeti.RepresentationTheory.Induction.Transitivity
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -28,9 +26,11 @@ induction and restriction are transitive: there are natural isomorphisms
 * `*R^M_{L⊂S} ∘ *R^G_{M⊂Q} ≅ *R^G_{L⊂P}`, which is the identity on vectors: the vectors of `N^V`
   fixed by `W` are the vectors of `N` fixed by `ker π = W ⋉ V`.
 
-They hold for every commutative coefficient ring and with no finiteness assumption. The two
-isomorphisms correspond to each other under the adjunctions `R ⊣ *R`, and, when the subgroups have
-finite index and the kernels are finite of invertible order, also under the adjunctions `*R ⊣ R`.
+They hold for every commutative coefficient ring and with no finiteness assumption. The isomorphism
+for induction requires only `πQ` to be surjective; the isomorphism for restriction requires both
+`πQ` and `πS` to be surjective. When both are surjective, the two isomorphisms correspond to each
+other under the adjunctions `R ⊣ *R`, and, when moreover the subgroups have finite index and the
+kernels are finite of invertible order, also under the adjunctions `*R ⊣ R`.
 
 The relation between `π`, `πQ` and `πS` is the hypothesis `π.IsSubquotientComp πQ πS`, so that the
 results apply to a subgroup `P` of `G` and a projection `π` given in some other way.
@@ -40,19 +40,33 @@ are then given by `MonoidHom.IsSubquotientComp.index_eq` and
 
 ## Main definitions
 
-* `Rep.harishChandraIndCompIso k H hQ`: the isomorphism `R^G_{M⊂Q} ∘ R^M_{L⊂S} ≅ R^G_{L⊂P}`.
-* `Rep.harishChandraResCompIso k H hQ hS`: the isomorphism `*R^M_{L⊂S} ∘ *R^G_{M⊂Q} ≅ *R^G_{L⊂P}`.
+* `TauCeti.Rep.harishChandraIndCompIso k H hQ`: the isomorphism
+  `R^G_{M⊂Q} ∘ R^M_{L⊂S} ≅ R^G_{L⊂P}`.
+* `TauCeti.Rep.harishChandraResCompIso k H hQ hS`: the isomorphism
+  `*R^M_{L⊂S} ∘ *R^G_{M⊂Q} ≅ *R^G_{L⊂P}`.
 
 ## Main statements
 
-* `Rep.harishChandraIndCompIso_hom_app_hom_apply_mk_mk`,
-  `Rep.harishChandraIndCompIso_inv_app_hom_apply_mk`: the induction isomorphism on generators.
-* `Rep.coe_harishChandraResCompIso_hom_app_hom_apply`,
-  `Rep.coe_harishChandraResCompIso_inv_app_hom_apply`: the restriction isomorphism on vectors.
-* `Rep.harishChandraIndResAdjunction_homEquiv_comp_harishChandraResCompIso_hom_app`: the two
+* `TauCeti.Rep.harishChandraIndCompIso_hom_app_hom_apply_mk_mk`,
+  `TauCeti.Rep.harishChandraIndCompIso_inv_app_hom_apply_mk`: the induction isomorphism on
+  generators.
+* `TauCeti.Rep.retract_harishChandraIndCompIso_hom_app_hom_apply`: the induction isomorphism
+  followed by the projection onto the summand of the trivial coset.
+* `TauCeti.Rep.coe_harishChandraResCompIso_hom_app_hom_apply`,
+  `TauCeti.Rep.coe_harishChandraResCompIso_inv_app_hom_apply`: the restriction isomorphism on
+  vectors.
+* `TauCeti.Rep.harishChandraIndResAdjunction_homEquiv_comp_harishChandraResCompIso_hom_app`: the two
   isomorphisms correspond under the adjunctions `R ⊣ *R`.
-* `Rep.harishChandraResIndAdjunction_homEquiv_symm_comp_harishChandraIndCompIso_hom_app`: the two
-  isomorphisms correspond under the adjunctions `*R ⊣ R`.
+* `TauCeti.Rep.harishChandraResIndAdjunction_homEquiv_symm_comp_harishChandraIndCompIso_hom_app`:
+  the two isomorphisms correspond under the adjunctions `*R ⊣ R`.
+
+## Implementation notes
+
+The induction isomorphism is constructed as the isomorphism of left adjoints determined by the
+restriction isomorphism, and computed on generators from the identity
+`CategoryTheory.unit_conjugateEquiv` for the two units. Both the construction and the proofs on
+generators follow those of `TauCeti.Rep.indFunctorCompIso`, the isomorphism for induction in stages,
+in `TauCeti.RepresentationTheory.Induction.Transitivity`.
 
 ## References
 
@@ -63,11 +77,11 @@ are then given by `MonoidHom.IsSubquotientComp.index_eq` and
 
 public section
 
-open CategoryTheory
+open CategoryTheory Rep
 
 universe t w u v v' v''
 
-namespace Rep
+namespace TauCeti.Rep
 
 variable (k : Type u) [CommRing k] {G : Type v} [Group G] {M : Type v'} [Group M]
   {L : Type v''} [Group L] {P Q : Subgroup G} {S : Subgroup M}
@@ -110,40 +124,67 @@ private theorem mem_invariants_ker_iff (N : Rep.{max w u v v'} k G)
   exact forall_congr' fun p => (Eq.congr_left (hρ p).symm).trans Subtype.ext_iff.symm
 
 /-- The `ker πS`-invariants of the `ker πQ`-invariants of `N` are the `ker π`-invariants of `N`,
+as `k`-modules. -/
+private noncomputable def harishChandraResCompLinearEquiv (N : Rep.{max w u v v'} k G) :
+    (harishChandraRes.{max w v} k S πS hS).obj ((harishChandraRes.{max w v'} k Q πQ hQ).obj N)
+      ≃ₗ[k] (harishChandraRes.{max w v'} k P π (H.surjective hQ hS)).obj N :=
+  LinearEquiv.trans
+    (M₂ := (Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)).comap
+      (Representation.invariants ((res Q.subtype N).ρ.comp πQ.ker.subtype)).subtype)
+    (LinearEquiv.ofEq _ _ (Submodule.ext fun v => (mem_invariants_ker_iff k H hQ N v).symm))
+    (Submodule.comapSubtypeEquivOfLe fun _ => mem_invariants_ker_left k H N)
+
+/-- The linear equivalence `harishChandraResCompLinearEquiv` is the identity on the vectors of
+`N`. -/
+private theorem coe_harishChandraResCompLinearEquiv_apply (N : Rep.{max w u v v'} k G)
+    (v : Representation.invariants ((res S.subtype
+      ((harishChandraRes.{max w v'} k Q πQ hQ).obj N)).ρ.comp πS.ker.subtype)) :
+    Subtype.val (harishChandraResCompLinearEquiv.{w} k H hQ hS N v) = (v.val.val : N) :=
+  rfl
+
+/-- The `ker πS`-invariants of the `ker πQ`-invariants of `N` are the `ker π`-invariants of `N`,
 as representations of `L`. -/
 private noncomputable def harishChandraResCompEquiv (N : Rep.{max w u v v'} k G) :
     ((harishChandraRes.{max w v} k S πS hS).obj
         ((harishChandraRes.{max w v'} k Q πQ hQ).obj N)).ρ.Equiv
       ((harishChandraRes.{max w v'} k P π (H.surjective hQ hS)).obj N).ρ :=
-  Representation.Equiv.mk
-    { toFun v := ⟨(v.val.val : N), (mem_invariants_ker_iff k H hQ N v.val).2 v.property⟩
-      invFun v := ⟨⟨(v.val : N), mem_invariants_ker_left k H N v.property⟩,
-        (mem_invariants_ker_iff k H hQ N _).1 v.property⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl } fun l => by
+  Representation.Equiv.mk (harishChandraResCompLinearEquiv.{w} k H hQ hS N) fun l => by
     obtain ⟨⟨m, hm⟩, rfl⟩ := hS l
     obtain ⟨q, rfl⟩ := hQ m
     have hqP : (q : G) ∈ P := (H.coe_mem_iff q).2 hm
     refine LinearMap.ext fun v => Subtype.ext ?_
+    refine (coe_harishChandraResCompLinearEquiv_apply.{w} k H hQ hS N _).trans ?_
     refine (congrArg (fun x => (Subtype.val x : N)) (coe_kerInvariants_ρ_apply πS hS (res S.subtype
       ((harishChandraRes.{max w v'} k Q πQ hQ).obj N)) ⟨πQ q, hm⟩ v)).trans ?_
     refine (coe_kerInvariants_ρ_apply πQ hQ (res Q.subtype N) q v.val).trans ?_
     rw [← H.apply_mk q hqP hm]
-    exact (coe_kerInvariants_ρ_apply π (H.surjective hQ hS) (res P.subtype N) ⟨q, hqP⟩
-      ⟨v.val.val, (mem_invariants_ker_iff k H hQ N v.val).2 v.property⟩).symm
+    refine Eq.trans ?_ (coe_kerInvariants_ρ_apply π (H.surjective hQ hS) (res P.subtype N)
+      ⟨q, hqP⟩ (harishChandraResCompLinearEquiv.{w} k H hQ hS N v)).symm
+    exact congrArg (N.ρ q) (coe_harishChandraResCompLinearEquiv_apply.{w} k H hQ hS N v).symm
 
 /-- **Harish-Chandra restriction is transitive.** If `π : P →* L` is the composite of the
-subquotients `πQ : Q →* M` of `G` and `πS : S →* L` of `M`, then restricting a representation of
-`G` to `M` through `Q` and then to `L` through `S` is naturally isomorphic to restricting it to `L`
-through `P`. -/
+subquotients `πQ : Q →* M` of `G` and `πS : S →* L` of `M`, both surjective, then restricting a
+representation of `G` to `M` through `Q` and then to `L` through `S` is naturally isomorphic to
+restricting it to `L` through `P`. -/
 noncomputable def harishChandraResCompIso :
     harishChandraRes.{max w v'} k Q πQ hQ ⋙ harishChandraRes.{max w v} k S πS hS ≅
       harishChandraRes.{max w v'} k P π (H.surjective hQ hS) :=
-  NatIso.ofComponents (fun N => mkIso (harishChandraResCompEquiv.{w} k H hQ hS N)) fun _ => rfl
+  NatIso.ofComponents (fun N => mkIso (harishChandraResCompEquiv.{w} k H hQ hS N)) fun {N N'} f =>
+    by
+    refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun v => Subtype.ext ?_))
+    -- Both sides send the vector `v` of `N` to `f v`.
+    rw [Representation.IntertwiningMap.toLinearMap_apply,
+      Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_comp, Rep.hom_comp,
+      Representation.IntertwiningMap.comp_apply, Representation.IntertwiningMap.comp_apply]
+    refine (coe_harishChandraResCompLinearEquiv_apply.{w} k H hQ hS N' _).trans ?_
+    refine (congrArg Subtype.val (coe_harishChandraRes_map_hom_apply.{max w v} k S πS hS
+      ((harishChandraRes.{max w v'} k Q πQ hQ).map f) v)).trans ?_
+    refine (coe_harishChandraRes_map_hom_apply.{max w v'} k Q πQ hQ f v.val).trans ?_
+    refine Eq.trans ?_ (coe_harishChandraRes_map_hom_apply.{max w v'} k P π (H.surjective hQ hS) f
+      (harishChandraResCompLinearEquiv.{w} k H hQ hS N v)).symm
+    exact congrArg f.hom (coe_harishChandraResCompLinearEquiv_apply.{w} k H hQ hS N v).symm
 
-/-- The isomorphism `Rep.harishChandraResCompIso` is the identity on the vectors of `N`. -/
+/-- The isomorphism `TauCeti.Rep.harishChandraResCompIso` is the identity on the vectors of `N`. -/
 @[simp↓]
 theorem coe_harishChandraResCompIso_hom_app_hom_apply (N : Rep.{max w u v v'} k G)
     (v : Representation.invariants ((res S.subtype
@@ -151,7 +192,7 @@ theorem coe_harishChandraResCompIso_hom_app_hom_apply (N : Rep.{max w u v v'} k 
     Subtype.val (((harishChandraResCompIso.{w} k H hQ hS).hom.app N).hom v) = (v.val.val : N) :=
   (rfl)
 
-/-- The inverse of `Rep.harishChandraResCompIso` is the identity on the vectors of `N`. -/
+/-- The inverse of `TauCeti.Rep.harishChandraResCompIso` is the identity on the vectors of `N`. -/
 @[simp↓]
 theorem coe_harishChandraResCompIso_inv_app_hom_apply (N : Rep.{max w u v v'} k G)
     (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
@@ -162,8 +203,8 @@ theorem coe_harishChandraResCompIso_inv_app_hom_apply (N : Rep.{max w u v v'} k 
 /-! ### Induction -/
 
 /-- The transitivity isomorphism for Harish-Chandra induction when `πS` is surjective, as the
-isomorphism of left adjoints determined by `Rep.harishChandraResCompIso`. The general case
-`Rep.harishChandraIndCompIso` applies it to the identity of `S`. -/
+isomorphism of left adjoints determined by `TauCeti.Rep.harishChandraResCompIso`. The general case
+`TauCeti.Rep.harishChandraIndCompIso` applies it to the identity of `S`. -/
 private noncomputable def harishChandraIndCompIsoOfSurjective :
     harishChandraInd.{max w v} k S πS ⋙ harishChandraInd.{max w v'} k Q πQ ≅
       harishChandraInd.{max w v'} k P π :=
@@ -187,7 +228,9 @@ private theorem harishChandraIndCompIsoOfSurjective_inv_app_hom_apply_mk_one
     (harishChandraIndCompIsoOfSurjective.{w} k H hQ hS).inv A
   rw [harishChandraIndCompIsoOfSurjective, Adjunction.conjugateEquiv_leftAdjointCompIso_inv,
     Adjunction.comp_unit_app] at key
-  have key := congrArg (fun f => Subtype.val (f.hom a)) key
+  -- Read the resulting identity of morphisms on `a`, and compare the two sides in `R^G R^M (A)`.
+  have key := (coe_harishChandraResCompIso_hom_app_hom_apply.{w} k H hQ hS _ _).symm.trans
+    (congrArg (fun f => Subtype.val (f.hom a)) key)
   refine Eq.trans ?_ (key.symm.trans ?_)
   · exact congrArg _ (coe_harishChandraIndResAdjunction_unit_app_hom_apply.{max w v'} k P π
       (H.surjective hQ hS) A a).symm
@@ -203,7 +246,7 @@ private noncomputable def harishChandraIndInflationIso {T : Type v'} [Group T] (
     Functor.isoWhiskerRight (eqToIso ((MonoidHom.resFunctor_comp σ φ).symm.trans
       (congrArg (fun ψ => resFunctor.{max t u v} ψ) h))) (indFunctor k P.subtype)
 
-/-- The isomorphism `Rep.harishChandraIndInflationIso` is the identity on generators. -/
+/-- The isomorphism `TauCeti.Rep.harishChandraIndInflationIso` is the identity on generators. -/
 private theorem harishChandraIndInflationIso_hom_app_hom_apply_mk {T : Type v'} [Group T]
     (φ : P →* T) (σ : T →* L) (h : σ.comp φ = π) (A : Rep.{max t u v} k L) (g : G) (a : A) :
     ((harishChandraIndInflationIso.{t} k φ σ h).hom.app A).hom
@@ -212,7 +255,7 @@ private theorem harishChandraIndInflationIso_hom_app_hom_apply_mk {T : Type v'} 
   subst h
   exact indMap_hom_mk P.subtype (A := res φ (res σ A)) (B := res (σ.comp φ) A) _ g a
 
-/-- The inverse of `Rep.harishChandraIndInflationIso` is the identity on generators. -/
+/-- The inverse of `TauCeti.Rep.harishChandraIndInflationIso` is the identity on generators. -/
 private theorem harishChandraIndInflationIso_inv_app_hom_apply_mk {T : Type v'} [Group T]
     (φ : P →* T) (σ : T →* L) (h : σ.comp φ = π) (A : Rep.{max t u v} k L) (g : G) (a : A) :
     ((harishChandraIndInflationIso.{t} k φ σ h).inv.app A).hom
@@ -238,7 +281,7 @@ noncomputable def harishChandraIndCompIso :
         Function.surjective_id) ≪≫
     harishChandraIndInflationIso.{max w v'} k H.toIntermediate πS H.comp_toIntermediate
 
-/-- The inverse of `Rep.harishChandraIndCompIso` on the generators `⟦1 ⊗ₜ a⟧`. -/
+/-- The inverse of `TauCeti.Rep.harishChandraIndCompIso` on the generators `⟦1 ⊗ₜ a⟧`. -/
 private theorem harishChandraIndCompIso_inv_app_hom_apply_mk_one (A : Rep.{max w u v v'} k L)
     (a : A) :
     ((harishChandraIndCompIso.{w} k H hQ).inv.app A).hom
@@ -259,21 +302,21 @@ private theorem harishChandraIndCompIso_inv_app_hom_apply_mk_one (A : Rep.{max w
   refine (congrArg (fun x => F.hom (E.hom x)) h1).trans ((congrArg F.hom h2).trans ?_)
   exact (indMap_hom_mk Q.subtype _ 1 _).trans (congrArg _ h3)
 
-/-- The inverse of `Rep.harishChandraIndCompIso` sends `⟦g ⊗ₜ a⟧` to `⟦g ⊗ₜ ⟦1 ⊗ₜ a⟧⟧`. -/
+/-- The inverse of `TauCeti.Rep.harishChandraIndCompIso` sends `⟦g ⊗ₜ a⟧` to `⟦g ⊗ₜ ⟦1 ⊗ₜ a⟧⟧`. -/
 @[simp↓]
 theorem harishChandraIndCompIso_inv_app_hom_apply_mk (A : Rep.{max w u v v'} k L) (g : G) (a : A) :
     ((harishChandraIndCompIso.{w} k H hQ).inv.app A).hom
         (Representation.IndV.mk P.subtype (res π A).ρ g a) =
       Representation.IndV.mk Q.subtype (res πQ (ind S.subtype (res πS A))).ρ g
         (Representation.IndV.mk S.subtype (res πS A).ρ 1 a) := by
-  refine (TauCeti.Rep.ind_hom_apply_mk P.subtype (B := res π A)
+  refine (ind_hom_apply_mk P.subtype (B := res π A)
     ((harishChandraIndCompIso.{w} k H hQ).inv.app A) g a).trans ?_
   refine (congrArg _ (harishChandraIndCompIso_inv_app_hom_apply_mk_one.{w} k H hQ A a)).trans ?_
   refine (Representation.ind_mk Q.subtype (res πQ (ind S.subtype (res πS A))).ρ g⁻¹ 1 _).trans ?_
   rw [inv_inv, one_mul]
 
-/-- The isomorphism `Rep.harishChandraIndCompIso` sends `⟦g ⊗ₜ ⟦πQ q ⊗ₜ a⟧⟧` to `⟦q * g ⊗ₜ a⟧`.
-As `πQ` is surjective, this determines it. -/
+/-- The isomorphism `TauCeti.Rep.harishChandraIndCompIso` sends `⟦g ⊗ₜ ⟦πQ q ⊗ₜ a⟧⟧` to
+`⟦q * g ⊗ₜ a⟧`. As `πQ` is surjective, this determines it. -/
 @[simp↓]
 theorem harishChandraIndCompIso_hom_app_hom_apply_mk_mk (A : Rep.{max w u v v'} k L) (g : G)
     (q : Q) (a : A) :
@@ -284,7 +327,7 @@ theorem harishChandraIndCompIso_hom_app_hom_apply_mk_mk (A : Rep.{max w u v v'} 
   have hinv := harishChandraIndCompIso_inv_app_hom_apply_mk.{w} k H hQ A (q * g) a
   refine Eq.trans (congrArg _ ?_) ((congrArg _ hinv).symm.trans
     (hom_inv_apply _ _ ((harishChandraIndCompIso.{w} k H hQ).app A) _))
-  refine Eq.trans (congrArg _ ?_) (TauCeti.indV_mk_apply_inv Q.subtype
+  refine Eq.trans (congrArg _ ?_) (indV_mk_apply_inv Q.subtype
     (res πQ (ind S.subtype (res πS A))).ρ q g (Representation.IndV.mk S.subtype (res πS A).ρ 1 a))
   refine Eq.trans ?_
     (Representation.ind_mk S.subtype (res πS A).ρ (πQ q⁻¹) 1 a).symm
@@ -294,8 +337,8 @@ theorem harishChandraIndCompIso_hom_app_hom_apply_mk_mk (A : Rep.{max w u v v'} 
 
 /-- **Transitivity is compatible with the adjunctions `R ⊣ *R`.** A morphism `f : R^G_{L⊂P}(A) ⟶ N`
 corresponds under `Rep.harishChandraIndResAdjunction` for `P` to the morphism obtained from the
-composite of `Rep.harishChandraIndCompIso` with `f` by the adjunctions for `Q` and for `S`, followed
-by `Rep.harishChandraResCompIso`. -/
+composite of `TauCeti.Rep.harishChandraIndCompIso` with `f` by the adjunctions for `Q` and for `S`,
+followed by `TauCeti.Rep.harishChandraResCompIso`. -/
 theorem harishChandraIndResAdjunction_homEquiv_comp_harishChandraResCompIso_hom_app
     {A : Rep.{max w u v v'} k L} {N : Rep.{max w u v v'} k G}
     (f : (harishChandraInd.{max w v'} k P π).obj A ⟶ N) :
@@ -316,9 +359,11 @@ theorem harishChandraIndResAdjunction_homEquiv_comp_harishChandraResCompIso_hom_
   have h := harishChandraIndCompIso_hom_app_hom_apply_mk_mk.{w} k H hQ A 1 1 a
   rwa [map_one, Subgroup.coe_one, one_mul] at h
 
-/-- The projection of `R^G_{L⊂P}(A)` onto the summand of the trivial coset is the composite of the
-two projections. -/
-private theorem retract_harishChandraIndCompIso (A : Rep.{max w u v v'} k L)
+/-- The isomorphism `TauCeti.Rep.harishChandraIndCompIso` followed by the projection
+`Representation.IndV.retract` of `R^G_{L⊂P}(A)` onto the summand of the trivial coset is the
+composite of the projections for `Q` and for `S`. -/
+@[simp↓]
+theorem retract_harishChandraIndCompIso_hom_app_hom_apply (A : Rep.{max w u v v'} k L)
     (x : ind Q.subtype (res πQ (ind S.subtype (res πS A)))) :
     Representation.IndV.retract P.subtype_injective (res π A).ρ
         (((harishChandraIndCompIso.{w} k H hQ).hom.app A).hom x) =
@@ -370,35 +415,16 @@ variable [Q.FiniteIndex] [DecidableRel (QuotientGroup.rightRel Q)]
   [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)]
   [P.FiniteIndex] [DecidableRel (QuotientGroup.rightRel P)]
 
-omit [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)] [Q.FiniteIndex]
-  [DecidableRel (QuotientGroup.rightRel Q)] in
-/-- Under `Rep.harishChandraResIndAdjunction`, a morphism `f : N ⟶ R^G_{L⊂P}(A)` corresponds to the
-restriction to `N^{ker π}` of its composite with the projection onto the summand of the trivial
-coset. -/
-private theorem harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply [Fintype π.ker]
-    [Invertible (Fintype.card π.ker : k)] (hπ : Function.Surjective π) {A : Rep.{max t u v} k L}
-    {N : Rep.{max t u v} k G} (f : N ⟶ (harishChandraInd.{t} k P π).obj A)
-    (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
-    (((harishChandraResIndAdjunction.{t} k P π hπ).homEquiv N A).symm f).hom v =
-      Representation.IndV.retract P.subtype_injective (res π A).ρ (f.hom (v : N)) := by
-  rw [harishChandraResIndAdjunction_homEquiv_symm_apply]
-  refine (kerInvariantsResHomEquiv_symm_apply_hom_apply π hπ
-    (((resIndAdjunction.{t} k P).homEquiv N (res π A)).symm f) v).trans ?_
-  -- The restriction--coinduction bijection evaluates a function at `1`.
-  refine Eq.trans ?_ (coe_indToCoind_apply_one (res π A) (f.hom (v : N)))
-  exact congrArg (fun φ => φ.hom (v : N))
-    (resIndAdjunction_homEquiv_symm_apply.{t} (res π A) (B := N) f)
-
 variable [Fintype πQ.ker] [Invertible (Fintype.card πQ.ker : k)]
   [Fintype πS.ker] [Invertible (Fintype.card πS.ker : k)]
   [Fintype π.ker] [Invertible (Fintype.card π.ker : k)]
 
 /-- **Transitivity is compatible with the adjunctions `*R ⊣ R`.** Suppose that `P`, `Q` and `S` have
 finite index and that the kernels of `π`, `πQ` and `πS` are finite of order invertible in `k`. A
-morphism `f : N ⟶ R^G_{M⊂Q}(R^M_{L⊂S}(A))`, composed with `Rep.harishChandraIndCompIso`,
+morphism `f : N ⟶ R^G_{M⊂Q}(R^M_{L⊂S}(A))`, composed with `TauCeti.Rep.harishChandraIndCompIso`,
 corresponds under `Rep.harishChandraResIndAdjunction` for `P` to the composite of the inverse of
-`Rep.harishChandraResCompIso` with the morphism obtained from `f` by the adjunctions for `Q` and for
-`S`. -/
+`TauCeti.Rep.harishChandraResCompIso` with the morphism obtained from `f` by the adjunctions for `Q`
+and for `S`. -/
 theorem harishChandraResIndAdjunction_homEquiv_symm_comp_harishChandraIndCompIso_hom_app
     {A : Rep.{max w u v v'} k L} {N : Rep.{max w u v v'} k G}
     (f : N ⟶ (harishChandraInd.{max w v'} k Q πQ).obj ((harishChandraInd.{max w v} k S πS).obj A)) :
@@ -409,15 +435,22 @@ theorem harishChandraResIndAdjunction_homEquiv_symm_comp_harishChandraIndCompIso
           (((harishChandraResIndAdjunction.{max w v'} k Q πQ hQ).homEquiv N _).symm f) := by
   refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext
     fun v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype) => ?_))
-  let y := ((harishChandraResCompIso.{w} k H hQ hS).inv.app N).hom v
-  refine (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v'} k
+  let y : Representation.invariants ((res S.subtype
+      ((harishChandraRes.{max w v'} k Q πQ hQ).obj N)).ρ.comp πS.ker.subtype) :=
+    ((harishChandraResCompIso.{w} k H hQ hS).inv.app N).hom v
+  refine (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v'} k P π
     (H.surjective hQ hS) (f ≫ (harishChandraIndCompIso.{w} k H hQ).hom.app A) v).trans ?_
-  refine (retract_harishChandraIndCompIso.{w} k H hQ A (f.hom (v : N))).trans ?_
-  refine Eq.trans ?_ (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v} k hS
-    (((harishChandraResIndAdjunction.{max w v'} k Q πQ hQ).homEquiv N _).symm f) y).symm
-  exact congrArg (Representation.IndV.retract S.subtype_injective (res πS A).ρ)
-    (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v'} k hQ f y.val).symm
+  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
+  refine (retract_harishChandraIndCompIso_hom_app_hom_apply.{w} k H hQ A (f.hom (v : N))).trans ?_
+  refine Eq.trans ?_ (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v} k S πS
+    hS (((harishChandraResIndAdjunction.{max w v'} k Q πQ hQ).homEquiv N _).symm f) y).symm
+  refine congrArg (Representation.IndV.retract S.subtype_injective (res πS A).ρ) ?_
+  refine Eq.trans ?_ (harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply.{max w v'} k Q πQ
+    hQ f y.val).symm
+  exact congrArg (fun n => Representation.IndV.retract Q.subtype_injective
+    (res πQ (ind S.subtype (res πS A))).ρ (f.hom n))
+      (coe_harishChandraResCompIso_inv_app_hom_apply.{w} k H hQ hS N v).symm
 
 end Finite
 
-end Rep
+end TauCeti.Rep

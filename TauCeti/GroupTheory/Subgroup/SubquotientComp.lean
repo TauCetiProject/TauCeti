@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Index.Comap
 import TauCeti.GroupTheory.Index.Map
 
@@ -43,8 +44,14 @@ points of a parabolic subgroup. The composite itself is `MonoidHom.subquotientCo
 ## Main statements
 
 * `MonoidHom.IsSubquotientComp.surjective`: a composite of surjective homomorphisms is surjective.
+  `MonoidHom.IsSubquotientComp.surjective_of_le_range` asks only for `S ≤ f.range` instead of the
+  surjectivity of `f`.
 * `MonoidHom.IsSubquotientComp.index_eq`: `[G : P] = [M : S] * [G : Q]` if `f` is surjective.
 * `MonoidHom.IsSubquotientComp.natCard_ker`: `#ker h = #ker f * #ker g` if `f` is surjective.
+  `MonoidHom.IsSubquotientComp.natCard_ker_of_le_range` asks only that the range of `f` contain
+  `ker g`.
+* `MonoidHom.isSubquotientComp_subquotientComp`: `MonoidHom.subquotientComp f g` is the composite of
+  `f` and `g`.
 -/
 
 public section
@@ -74,12 +81,18 @@ theorem coe_mem_iff (H : h.IsSubquotientComp f g) (q : Q) : (q : G) ∈ P ↔ f 
 theorem le (H : h.IsSubquotientComp f g) : P ≤ Q :=
   H.eq_map_comap.trans_le (Subgroup.map_subtype_le _)
 
-/-- The composite of `f` with a surjective homomorphism `g` is surjective if `f` is. -/
-theorem surjective (H : h.IsSubquotientComp f g) (hf : Function.Surjective f)
+/-- The composite of `f` with a surjective homomorphism `g : S →* L` is surjective if the range of
+`f` contains `S`. -/
+theorem surjective_of_le_range (H : h.IsSubquotientComp f g) (hf : S ≤ f.range)
     (hg : Function.Surjective g) : Function.Surjective h := fun l => by
   obtain ⟨⟨m, hm⟩, rfl⟩ := hg l
-  obtain ⟨q, rfl⟩ := hf m
+  obtain ⟨q, rfl⟩ := hf hm
   exact ⟨⟨q, (H.coe_mem_iff q).2 hm⟩, H.apply_mk q _ hm⟩
+
+/-- The composite of `f` with a surjective homomorphism `g` is surjective if `f` is. -/
+theorem surjective (H : h.IsSubquotientComp f g) (hf : Function.Surjective f)
+    (hg : Function.Surjective g) : Function.Surjective h :=
+  H.surjective_of_le_range (le_top.trans_eq (f.range_eq_top_of_surjective hf).symm) hg
 
 /-- For a composite `h : P →* L` of the subquotients `f : Q →* M` and `g : S →* L`, the restriction
 of `f` to a homomorphism `P →* S`. Its composite with `g` is `h`. -/
@@ -121,13 +134,6 @@ theorem map_ker_eq (H : h.IsSubquotientComp f g) :
   rw [hker, ← Subgroup.subtype_comp_inclusion H.le, ← Subgroup.map_map,
     Subgroup.map_comap_eq_self hrange]
 
-/-- An element `q` of `Q` lies in the kernel of the composite exactly when `f q` lies in the kernel
-of `g`. -/
-theorem coe_mem_map_ker_iff (H : h.IsSubquotientComp f g) (q : Q) :
-    (q : G) ∈ h.ker.map P.subtype ↔ f q ∈ g.ker.map S.subtype := by
-  rw [H.map_ker_eq, ← Subgroup.mem_comap]
-  exact Subgroup.mem_map_iff_mem Q.subtype_injective
-
 /-- If `f` is surjective, the index of the source of a composite is the product of the two
 indices. -/
 theorem index_eq (H : h.IsSubquotientComp f g) (hf : Function.Surjective f) :
@@ -137,17 +143,22 @@ theorem index_eq (H : h.IsSubquotientComp f g) (hf : Function.Surjective f) :
 /-- The source of a composite has finite index if the sources of both homomorphisms do. -/
 theorem finiteIndex (H : h.IsSubquotientComp f g) [S.FiniteIndex] [Q.FiniteIndex] :
     P.FiniteIndex := by
-  have : Q.subtype.range.FiniteIndex := by rwa [Q.range_subtype]
   rw [H.eq_map_comap]
   exact Subgroup.finiteIndex_map Q.subtype (S.comap f)
+
+/-- If the range of `f` contains the kernel of `g`, the order of the kernel of a composite is the
+product of the orders of the two kernels. -/
+theorem natCard_ker_of_le_range (H : h.IsSubquotientComp f g)
+    (hf : g.ker.map S.subtype ≤ f.range) :
+    Nat.card h.ker = Nat.card f.ker * Nat.card g.ker := by
+  rw [← Subgroup.card_subtype P, H.map_ker_eq, Subgroup.card_subtype,
+    Subgroup.natCard_comap_of_le_range _ _ hf, Subgroup.card_subtype]
 
 /-- If `f` is surjective, the order of the kernel of a composite is the product of the orders of the
 two kernels. -/
 theorem natCard_ker (H : h.IsSubquotientComp f g) (hf : Function.Surjective f) :
-    Nat.card h.ker = Nat.card f.ker * Nat.card g.ker := by
-  rw [← Subgroup.card_subtype P, H.map_ker_eq, Subgroup.card_subtype,
-    Subgroup.natCard_comap_of_le_range _ _ (le_top.trans_eq (f.range_eq_top_of_surjective hf).symm),
-    Subgroup.card_subtype]
+    Nat.card h.ker = Nat.card f.ker * Nat.card g.ker :=
+  H.natCard_ker_of_le_range (le_top.trans_eq (f.range_eq_top_of_surjective hf).symm)
 
 /-- The kernel of a composite is finite if both kernels are. -/
 theorem finite_ker (H : h.IsSubquotientComp f g) [Finite f.ker] [Finite g.ker] :
@@ -169,15 +180,26 @@ noncomputable def subquotientComp (f : Q →* M) (g : S →* L) : (S.comap f).ma
   (g.comp (f.subgroupComap S)).comp
     ((S.comap f).equivMapOfInjective Q.subtype Q.subtype_injective).symm.toMonoidHom
 
+/-- The composite of the subquotients `f` and `g` sends an element `q` of `Q` with `f q ∈ S` to
+`g (f q)`. -/
+@[simp]
+theorem subquotientComp_apply_mk (f : Q →* M) (g : S →* L) (q : Q)
+    (hP : (q : G) ∈ (S.comap f).map Q.subtype) :
+    f.subquotientComp g ⟨q, hP⟩ = g ⟨f q, (Subgroup.mem_map_iff_mem Q.subtype_injective).1 hP⟩ := by
+  have hS : q ∈ S.comap f := (Subgroup.mem_map_iff_mem Q.subtype_injective).1 hP
+  have hq : ((S.comap f).equivMapOfInjective Q.subtype Q.subtype_injective).symm ⟨q, hP⟩ =
+      ⟨q, hS⟩ := by
+    rw [MulEquiv.symm_apply_eq]
+    exact Subtype.ext (Subgroup.coe_equivMapOfInjective_apply _ _ Q.subtype_injective ⟨q, hS⟩).symm
+  rw [subquotientComp, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    hq]
+  exact congrArg g (Subtype.ext (f.subgroupComap_apply_coe S ⟨q, hS⟩))
+
 /-- The homomorphism `f.subquotientComp g` is the composite of the subquotients `f` and `g`. -/
+@[simp]
 theorem isSubquotientComp_subquotientComp (f : Q →* M) (g : S →* L) :
     (f.subquotientComp g).IsSubquotientComp f g where
   eq_map_comap := rfl
-  apply_mk q hP hS := by
-    have : ((S.comap f).equivMapOfInjective Q.subtype Q.subtype_injective).symm ⟨q, hP⟩ =
-        ⟨q, hS⟩ := by
-      rw [MulEquiv.symm_apply_eq]
-      exact Subtype.ext rfl
-    exact congrArg (fun x => g (f.subgroupComap S x)) this
+  apply_mk q hP _ := f.subquotientComp_apply_mk g q hP
 
 end MonoidHom
