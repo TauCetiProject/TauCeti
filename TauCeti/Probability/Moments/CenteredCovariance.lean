@@ -45,6 +45,7 @@ The covariance identity, positivity, compactness, diagonal sum and trace norm ne
   `TauCeti.inner_centeredCovariance_id_eq_covarianceBilin` is the case of the identity on `H`.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
+* `TauCeti.centeredCovariance_map`: the covariance of `X` under the law of `Y` is that of `X ∘ Y`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
 * `TauCeti.integral_rankOne_sub_integral`: `C = E (X - m) ⊗ (X - m)`.
 * `TauCeti.centeredCovariance_const`: a constant random element has covariance `0`.
@@ -89,6 +90,16 @@ theorem centeredCovariance_def (X : Ω → H) :
 without any moment assumption. -/
 theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X).IsPositive :=
   isPositive_covarianceOperator
+
+/-- The centered covariance operator of `X` under the law of `Y` is that of `X ∘ Y`. In particular
+the covariance of a random element is that of its law:
+`centeredCovariance (μ.map Y) id = centeredCovariance μ Y`. -/
+theorem centeredCovariance_map {Ω' : Type*} [MeasurableSpace Ω'] {Y : Ω → Ω'} {X : Ω' → H}
+    (hX : AEStronglyMeasurable X (μ.map Y)) (hY : AEMeasurable Y μ) :
+    centeredCovariance (μ.map Y) X = centeredCovariance μ (X ∘ Y) := by
+  rw [centeredCovariance_def, centeredCovariance_def, integral_map hY hX,
+    AEMeasurable.map_map_of_aemeasurable (hX.aemeasurable.sub_const _) hY, Function.comp_def]
+  simp only [Function.comp_apply]
 
 variable [TopologicalSpace.SeparableSpace H]
 
