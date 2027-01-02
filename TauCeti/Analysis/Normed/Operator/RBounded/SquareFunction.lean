@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.TupleBound
 public import TauCeti.Probability.RandomSums.SquareFunction.MomentBound
 public import TauCeti.Probability.RandomSums.SquareFunction.Lp
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.MomentBound.Real
+import TauCeti.Probability.RandomSums.MomentBound.RCLike
 
 /-!
 # Square bounds and families between Lᵖ spaces
@@ -208,10 +207,9 @@ theorem squareFunctionBound_lt_top_iff_familyBound_rademacherMeasure_lt_top
     {S : Set (Lp H p μ →L[ℝ] Lp K q ν)} (hp : p ≠ ∞) (hq : q ≠ ∞) :
     squareFunctionBound μ ν p q S < ∞ ↔ familyBound Probability.rademacherMeasure q p S < ∞ := by
   exact squareFunctionBound_lt_top_iff_of_momentBounds isUnitLaw_rademacherMeasure
-    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real
-      (.inl isUnitLaw_rademacherMeasure))
-    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real
-      (.inl isUnitLaw_rademacherMeasure)) hp hq
+    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_rademacherMeasure))
+    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_rademacherMeasure))
+    hp hq
 
 /-- For complex inner-product-valued `Lᵖ` to `L^q` operators at finite exponents at least one,
 square boundedness is equivalent to the two-moment phase test. -/

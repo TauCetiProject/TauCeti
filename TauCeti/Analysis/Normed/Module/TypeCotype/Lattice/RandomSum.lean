@@ -16,8 +16,7 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Power.Synthesis
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.MomentBound.Real
+import TauCeti.Probability.RandomSums.MomentBound.RCLike
 import TauCeti.Probability.RandomSums.MomentBound.SecondMoment
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
@@ -182,9 +181,9 @@ theorem exists_latticePowerENorm_two_le_mul_lawNorm (hν : ν.IsUnitLaw ∨ ν.I
     {p : ℝ≥0∞} (hp : p ≠ 0) :
     ∃ C : ℝ≥0, ∀ {ι : Type u} [Fintype ι] (x : ι → E),
       latticePowerENorm 2 x ≤ C * ν.lawNorm p x := by
-  obtain ⟨a, ha⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ)
+  obtain ⟨a, ha⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℝ)
     (q := 2) hν one_ne_zero ENNReal.ofNat_ne_top
-  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := E)
+  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E)
     (q := 1) hν hp ENNReal.one_ne_top
   refine ⟨a * K, fun x ↦ ?_⟩
   grw [latticePowerENorm_two_le_mul_lawNorm_one (hν.elim (·.integral_id) (·.integral_id))
@@ -200,9 +199,9 @@ theorem exists_lawNorm_le_mul_latticePowerENorm_two (hν : ν.IsUnitLaw ∨ ν.I
     (hp : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ {ι : Type u} [Fintype ι] (x : ι → E),
       ν.lawNorm p x ≤ C * latticePowerENorm 2 x := by
-  obtain ⟨b, hb⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ)
+  obtain ⟨b, hb⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℝ)
     (q := .ofReal (q + 1)) hν two_ne_zero ENNReal.ofReal_ne_top
-  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := E)
+  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E)
     (p := .ofReal (q + 1)) hν (ENNReal.ofReal_pos.2 (by linarith)).ne' hp
   refine ⟨K * (ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q (q + 1)) * b *
     cot E μ (.ofReal q) (.ofReal q)).toNNReal, fun x ↦ ?_⟩

@@ -14,8 +14,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.IndependentSeries.ChaosMoments
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
-import TauCeti.Probability.Process.JohnNirenberg.UnitSum
-import TauCeti.Probability.RandomSums.Gaussian.ExpSquare
+import TauCeti.Probability.RandomSums.MomentBound.RCLike
 
 /-!
 # Modes of convergence of sign, phase and Gaussian series
@@ -50,10 +49,8 @@ In the namespace `ProbabilityTheory.iIndepFun`:
 
 Almost sure convergence and convergence in probability are equivalent for all independent summands
 by Lévy's theorem. The remaining step is from convergence in probability to moments. It follows
-from a comparison of the second moment of finite sums with each higher moment. For a unit law the
-multiplier is `MeasureTheory.Measure.IsUnitLaw.momentBound_mul_div`. For a Gaussian law
-`MeasureTheory.Measure.IsStandardGaussianLaw.momentBound_two_mul` gives the even moments, which
-bound all others.
+from a comparison of the second moment of finite sums with each higher moment, which both kinds of
+law admit (`TauCeti.exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw`).
 
 ## References
 
@@ -73,18 +70,6 @@ variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure Ω} {ν : Measure 𝕜} {a : ℕ → Ω → 𝕜}
   {x : ℕ → E} {S : Ω → E}
 
-/-- A unit law or a standard Gaussian law has a multiplier from the second moment to every finite
-moment. -/
-private theorem exists_momentBound_two [IsProbabilityMeasure ν]
-    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) {q : ℝ≥0∞} (hq : q ≠ ∞) :
-    ∃ K : ℝ≥0, TauCeti.MomentBound ν E q 2 K := by
-  rcases hν with hν | hν
-  · exact ⟨_, (hν.momentBound_mul_div one_le_two (le_max_left 2 q.toReal)).mono_exponent
-      ((ENNReal.le_ofReal_iff_toReal_le hq (by positivity)).2 (le_max_right _ _)) (by simp)⟩
-  · obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hq
-    exact ⟨_, (hν.momentBound_two_mul k).mono_exponent
-      (hk.le.trans (by exact_mod_cast (by omega : k ≤ 2 * k))) le_rfl⟩
-
 /-- **Almost surely bounded partial sums are bounded in every finite moment.** Let the coefficients
 `aᵢ` be independent with a common law over `ℝ` or `ℂ` that is a unit law or a standard Gaussian law.
 If almost every path of the partial sums of `∑ i, aᵢ xᵢ` is bounded, then the partial sums are
@@ -97,7 +82,8 @@ theorem iSup_eLpNorm_partialSum_lt_top_of_isUnitLaw_or_isStandardGaussianLaw (hi
   have := hi.isProbabilityMeasure
   have : IsProbabilityMeasure ν := (ha 0).isProbabilityMeasure_iff.1 inferInstance
   -- Compare the second moment with the moment of order `p + 3`, which is larger than `2` and `p`.
-  obtain ⟨K, hK⟩ := exists_momentBound_two (E := E) (q := p + 3) hν (by finiteness)
+  obtain ⟨K, hK⟩ := TauCeti.exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E)
+    (q := p + 3) hν two_ne_zero (by finiteness)
   refine (iSup_mono fun n ↦ eLpNorm_le_eLpNorm_of_exponent_le le_self_add).trans_lt
     (hi.iSup_eLpNorm_partialSum_lt_top_of_momentBound_of_ae_bounded ha ?_ hK ?_ hb)
   · exact hν.elim (·.memLp_id 2) (·.memLp_id ENNReal.ofNat_ne_top)
@@ -116,7 +102,8 @@ theorem
   have := hi.isProbabilityMeasure
   have : IsProbabilityMeasure ν := (ha 0).isProbabilityMeasure_iff.1 inferInstance
   -- Compare the second moment with the moment of order `p + 3`, which is larger than `2` and `p`.
-  obtain ⟨K, hK⟩ := exists_momentBound_two (E := E) (q := p + 3) hν (by finiteness)
+  obtain ⟨K, hK⟩ := TauCeti.exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E)
+    (q := p + 3) hν two_ne_zero (by finiteness)
   obtain ⟨hS, ht⟩ := hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure
     ha (hν.elim (·.memLp_id 2) (·.memLp_id ENNReal.ofNat_ne_top)) hK two_ne_zero
     ((by norm_num : (2 : ℝ≥0∞) < 3).trans_le le_add_self) h
