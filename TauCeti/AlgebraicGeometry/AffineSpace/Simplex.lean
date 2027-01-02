@@ -174,6 +174,12 @@ lemma simplexLift_appTop_simplexCoord (f : X ⟶ S) {t : Fin (n + 1) → Γ(X, �
   | zero => rw [Fin.cons_zero, map_one, Finset.Ici_zero_eq_univ, ht]
   | succ k => rw [Fin.cons_succ, simplexLift_appTop_coord]
 
+/-- A morphism to a simplex determines its barycentric coordinates. -/
+lemma simplexLift_inj (f : X ⟶ S) {t t' : Fin (n + 1) → Γ(X, ⊤)} (ht : ∑ i, t i = 1)
+    (ht' : ∑ i, t' i = 1) : simplexLift f t = simplexLift f t' ↔ t = t' := by
+  refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ rfl⟩
+  rw [← simplexLift_appTop_simplexCoord f ht i, h, simplexLift_appTop_simplexCoord f ht']
+
 /-- Composing with a morphism to the source pulls back the given functions. -/
 @[reassoc]
 lemma comp_simplexLift (g : T ⟶ X) (f : X ⟶ S) (t : Fin (n + 1) → Γ(X, ⊤)) :
@@ -207,6 +213,34 @@ coordinates of the vertices over `i`. -/
 lemma simplexMap_appTop_simplexCoord (φ : Fin (m + 1) → Fin (n + 1)) (i : Fin (n + 1)) :
     (simplexMap S φ).appTop (simplexCoord S n i) = ∑ l with φ l = i, simplexCoord S m l :=
   simplexLift_appTop_simplexCoord _ ((Finset.sum_fiberwise _ _ _).trans (sum_simplexCoord S m)) i
+
+/-- Composing the morphism with barycentric coordinates `t_0, …, t_m` with the morphism of simplices
+induced by a map `φ` of vertices: the coordinate `i` of the composite is the sum of the coordinates
+of the vertices over `i`. -/
+@[reassoc]
+lemma simplexLift_comp_simplexMap (f : X ⟶ S) {t : Fin (m + 1) → Γ(X, ⊤)} (ht : ∑ i, t i = 1)
+    (φ : Fin (m + 1) → Fin (n + 1)) :
+    simplexLift f t ≫ simplexMap S φ = simplexLift f fun i ↦ ∑ l with φ l = i, t l := by
+  refine simplex_hom_ext (by simp) fun i ↦ ?_
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, simplexMap_appTop_simplexCoord, map_sum,
+    simplexLift_appTop_simplexCoord f ((Finset.sum_fiberwise _ _ _).trans ht)]
+  simp only [simplexLift_appTop_simplexCoord f ht]
+
+/-- A morphism to a simplex whose barycentric coordinate `t_i` is zero factors through the face
+opposite to the vertex `i`. -/
+@[reassoc]
+lemma simplexLift_comp_simplexMap_succAbove (f : X ⟶ S) {t : Fin (n + 2) → Γ(X, ⊤)}
+    (ht : ∑ i, t i = 1) {i : Fin (n + 2)} (hi : t i = 0) :
+    simplexLift f (t ∘ i.succAbove) ≫ simplexMap S i.succAbove = simplexLift f t := by
+  have ht' : ∑ l, (t ∘ i.succAbove) l = 1 := by
+    rw [← ht, Fin.sum_univ_succAbove _ i, hi, zero_add]
+    rfl
+  rw [simplexLift_comp_simplexMap f ht']
+  congr 1
+  funext l
+  rcases Fin.eq_self_or_eq_succAbove i l with rfl | ⟨l, rfl⟩
+  · simp [hi, Fin.succAbove_ne]
+  · simp [Finset.sum_filter]
 
 /-- A vertex `i` with a single preimage `j` under `φ`: the coordinate `t_i` pulls back to `t_j`. -/
 lemma simplexMap_appTop_simplexCoord_of_iff {φ : Fin (m + 1) → Fin (n + 1)} {i : Fin (n + 1)}
@@ -341,11 +375,10 @@ lemma simplexHomOfAlgebra_appTop_simplexCoord {t : Fin (n + 1) → A} (ht : ∑ 
 /-- An `A`-valued point of the simplex determines its barycentric coordinates. -/
 lemma simplexHomOfAlgebra_inj {t t' : Fin (n + 1) → A} (ht : ∑ i, t i = 1) (ht' : ∑ i, t' i = 1) :
     simplexHomOfAlgebra R t = simplexHomOfAlgebra R t' ↔ t = t' := by
-  refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ rfl⟩
-  apply (Scheme.ΓSpecIso (.of A)).commRingCatIsoToRingEquiv.symm.injective
-  have := congr(($h).appTop (simplexCoord _ n i))
-  rwa [simplexHomOfAlgebra_appTop_simplexCoord R ht,
-    simplexHomOfAlgebra_appTop_simplexCoord R ht'] at this
+  rw [simplexHomOfAlgebra_eq_simplexLift, simplexHomOfAlgebra_eq_simplexLift, simplexLift_inj _
+    (by simp only [Function.comp_apply, ← map_sum, ht, map_one])
+    (by simp only [Function.comp_apply, ← map_sum, ht', map_one])]
+  exact (Scheme.ΓSpecIso (.of A)).commRingCatIsoToRingEquiv.symm.injective.comp_left.eq_iff
 
 /-- The image of an `A`-valued point under a homomorphism of algebras. -/
 @[reassoc (attr := simp)]
@@ -361,25 +394,19 @@ lemma simplexHomOfAlgebra_comp_simplexMap {t : Fin (m + 1) → A} (ht : ∑ i, t
     (φ : Fin (m + 1) → Fin (n + 1)) :
     simplexHomOfAlgebra R t ≫ simplexMap _ φ =
       simplexHomOfAlgebra R fun i ↦ ∑ l with φ l = i, t l := by
-  refine simplex_hom_ext (by simp) fun i ↦ ?_
-  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, simplexMap_appTop_simplexCoord, map_sum,
-    simplexHomOfAlgebra_appTop_simplexCoord R ((Finset.sum_fiberwise _ _ _).trans ht), map_sum]
-  simp only [simplexHomOfAlgebra_appTop_simplexCoord R ht]
+  rw [simplexHomOfAlgebra_eq_simplexLift, simplexHomOfAlgebra_eq_simplexLift,
+    simplexLift_comp_simplexMap _ (by simp only [Function.comp_apply, ← map_sum, ht, map_one])]
+  simp only [Function.comp_def, map_sum]
 
 /-- An `A`-valued point with `t_i = 0` lies on the face opposite to the vertex `i`. -/
 lemma simplexHomOfAlgebra_comp_simplexMap_succAbove {t : Fin (n + 2) → A} (ht : ∑ i, t i = 1)
     {i : Fin (n + 2)} (hi : t i = 0) :
     simplexHomOfAlgebra R (t ∘ i.succAbove) ≫ simplexMap _ i.succAbove =
       simplexHomOfAlgebra R t := by
-  have ht' : ∑ l, (t ∘ i.succAbove) l = 1 := by
-    rw [← ht, Fin.sum_univ_succAbove _ i, hi, zero_add]
-    rfl
-  rw [simplexHomOfAlgebra_comp_simplexMap R ht']
-  congr 1
-  funext l
-  rcases Fin.eq_self_or_eq_succAbove i l with rfl | ⟨l, rfl⟩
-  · simp [hi, Fin.succAbove_ne]
-  · simp [Finset.sum_filter]
+  rw [simplexHomOfAlgebra_eq_simplexLift, simplexHomOfAlgebra_eq_simplexLift,
+    ← Function.comp_assoc, simplexLift_comp_simplexMap_succAbove _
+      (by simp only [Function.comp_apply, ← map_sum, ht, map_one])
+      (by rw [Function.comp_apply, hi, map_zero])]
 
 /-- An `A`-valued point of the simplex is a closed immersion if and only if its coordinates generate
 the algebra `A`. -/
