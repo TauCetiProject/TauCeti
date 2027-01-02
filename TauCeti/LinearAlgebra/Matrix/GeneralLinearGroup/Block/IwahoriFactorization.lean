@@ -26,6 +26,8 @@ discretely valued field are in
 
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
 * `TauCeti.blockCocharacter_mem_positiveSubmonoid`: positive elements.
+* `TauCeti.exists_eq_mul_of_mem_positiveCocharacterSubmonoid`: splitting an element of the principal
+  congruence subgroup along two positive cocharacters.
 
 ## References
 
@@ -99,5 +101,27 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     obtain ⟨h₁, h₂, h₃⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq hu.2 d.property hn.2
       hu'.2 d'.property hn'.2 h
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
+
+/-- **Splitting a principal congruence subgroup along two positive cocharacters.** Let `J` lie in
+the Jacobson radical of `O` and let `x` and `y` be values of positive cocharacters. Every element of
+the principal congruence subgroup `K_J` is a product `u * v` with `x u x⁻¹ ∈ K_J` and
+`y⁻¹ v y ∈ K_J`. -/
+theorem exists_eq_mul_of_mem_positiveCocharacterSubmonoid (hJ : J ≤ Ring.jacobson O) {π : O}
+    {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) {x y c : GL I L}
+    (hx : x ∈ positiveCocharacterSubmonoid b ϖ) (hy : y ∈ positiveCocharacterSubmonoid b ϖ)
+    (hc : c ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap O L))) :
+    ∃ u v, c = u * v ∧
+      x * u * x⁻¹ ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+        (GeneralLinearGroup.map (algebraMap O L)) ∧
+      y⁻¹ * v * y ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  obtain ⟨a, ha, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.1 hx
+  obtain ⟨a', ha', rfl⟩ := mem_positiveCocharacterSubmonoid_iff.1 hy
+  refine (hasIwahoriFactorization_map_ker_map_quotientMk hJ).exists_eq_mul_of_mem_positiveSubmonoid
+    (blockCocharacter_mem_positiveSubmonoid (b := b) hπ (ha.antitoneOn _))
+    (blockCocharacter_mem_positiveSubmonoid hπ (ha'.antitoneOn _)) (fun m hm ↦ ?_) hc
+  rwa [mul_assoc, ← show Commute _ m from Subtype.ext (commute_blockCocharacter m.property ϖ a').eq,
+    inv_mul_cancel_left]
 
 end TauCeti

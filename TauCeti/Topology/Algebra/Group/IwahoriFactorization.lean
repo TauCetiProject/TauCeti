@@ -35,6 +35,8 @@ conjugation by `a` maps `K ∩ N` into itself.
 
 * `Subgroup.IsStrictlyPositive.mul_left`, `Subgroup.IsStrictlyPositive.pow`: products with positive
   elements whose images commute, and powers.
+* `Subgroup.IsStrictlyPositive.eventually_pow_mul_mul_inv_mem`: all large powers of a strictly
+  positive element contract a given element of `N` into `K ∩ N`.
 * `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul`: for `K ∩ N` compact open in `N`, the
   index `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
@@ -51,7 +53,7 @@ conjugation by `a` maps `K ∩ N` into itself.
 
 public section
 
-open Topology
+open Filter Topology
 open scoped Pointwise
 
 namespace Subgroup
@@ -94,6 +96,16 @@ theorem IsStrictlyPositive.pow (ha : K.IsStrictlyPositive N N' φ a) {n : ℕ} (
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [Nat.succ_eq_add_one, pow_succ]
   exact ha.mul_left (pow_mem ha.mem_positiveSubmonoid n) ((Commute.self_pow a n).map φ)
+
+/-- Conjugation by all large powers of a strictly positive element carries a given element of `N`
+into `K ∩ N`. -/
+theorem IsStrictlyPositive.eventually_pow_mul_mul_inv_mem (ha : K.IsStrictlyPositive N N' φ a)
+    {n : G} (hn : n ∈ N) : ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N := by
+  obtain ⟨m, hm⟩ := ha.exists_pow_mul_mul_inv_mem n hn
+  filter_upwards [eventually_ge_atTop m] with k hk
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  have h := (mem_positiveSubmonoid_iff.1 (pow_mem ha.mem_positiveSubmonoid l)).1 _ hm
+  simpa [pow_add, mul_assoc] using h
 
 section Modulus
 
