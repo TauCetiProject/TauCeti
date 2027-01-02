@@ -14,6 +14,7 @@ import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Regular.Stabilizer
 import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.GroupTheory.Index.Comap
 
 /-!
 # Subgroups of the affine group containing the translations
@@ -89,6 +90,15 @@ the affine automorphisms of `P` with linear part in `H` include every translatio
 theorem range_constVAddHom_le_comap_linearHom (H : Subgroup (V ≃ₗ[K] V)) :
     (constVAddHom K P).range ≤ H.comap (linearHom : (P ≃ᵃ[K] P) →* V ≃ₗ[K] V) :=
   ker_linearHom K P ▸ linearHom.ker_le_comap H
+
+/-- The order of the affine group with linear part in `H` is the product of the
+orders of the translation group and `H`. -/
+theorem natCard_comap_linearHom (H : Subgroup (V ≃ₗ[K] V)) :
+    Nat.card (H.comap (linearHom : (P ≃ᵃ[K] P) →* V ≃ₗ[K] V)) = Nat.card V * Nat.card H := by
+  rw [natCard_comap_of_le_range _ _ (fun g _ ↦ linearHom_surjective K P g), ker_linearHom]
+  congr 1
+  exact (Nat.card_range_of_injective (constVAddHom_injective K P)).trans
+    (Nat.card_congr Multiplicative.toAdd)
 
 /-- A group `G` of affine automorphisms of `P` containing every translation consists of the affine
 automorphisms whose linear part is the linear part of an element of `G`. -/
