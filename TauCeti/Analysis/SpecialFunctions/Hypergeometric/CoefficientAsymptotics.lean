@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # The size of the Gauss hypergeometric coefficients
@@ -29,6 +31,8 @@ asymptotically equivalent to `Γ(c) / (Γ(a) Γ(b)) s^(a + b − c − 1)`.
 * `Complex.isBigO_ordinaryHypergeometricCoefficient`,
   `Complex.isTheta_ordinaryHypergeometricCoefficient`: `cₛ = O(s^(Re(a + b − c) − 1))` for all
   parameters, with equality of orders when no parameter is a nonpositive integer.
+* `Complex.isBigO_coeff_regularizedGaussHGFunSeries`: the same bound for the coefficients
+  `(a)ₛ (b)ₛ / (s! Γ(c + s))` of the regularized series, for all parameters.
 * `Complex.isBigO_ordinaryHypergeometricCoefficient_add_one_sub`:
   `cₛ₊₁ − cₛ = O(s^(Re(a + b − c) − 2))`, for all parameters.
 
@@ -137,6 +141,39 @@ private theorem isBigO_coefficientRatio_sub_one (a b c : ℂ) :
     rw [h1, h2]
     field_simp
     ring
+
+/-- The coefficients `(a)ₛ (b)ₛ / (s! Γ(c + s))` of the regularized Gauss series `𝐅(a, b; c; ·)` are
+`O(s^(Re(a + b − c) − 1))`, for all complex parameters, including the poles of `Γ(c)`. -/
+theorem isBigO_coeff_regularizedGaussHGFunSeries (a b c : ℂ) :
+    (regularizedGaussHGFunSeries a b c).coeff =O[atTop]
+      fun n : ℕ => (n : ℝ) ^ (a + b - c - 1).re := by
+  -- Shift `c` upward with DLMF 15.5.15 until `Re c > 0`, where `𝐅 = ₂F₁ / Γ(c)`.
+  obtain ⟨N, hN⟩ := exists_nat_gt (-c.re)
+  induction N generalizing a c with
+  | zero =>
+    refine ((isBigO_ordinaryHypergeometricCoefficient a b c).const_mul_left (Gamma c)⁻¹).congr_left
+      fun n => ?_
+    rw [← Gamma_inv_mul_ordinaryHypergeometricSeries_eq
+        (ne_neg_natCast_of_re_pos (by simpa using hN)),
+      ordinaryHypergeometricSeries, FormalMultilinearSeries.coeff_ofScalars]
+  | succ N ih =>
+    have hN' : -(c + 1).re < N := by
+      rw [Nat.cast_succ] at hN
+      rw [add_re, one_re]
+      linarith
+    have h₁ : (fun n : ℕ => (n : ℝ) ^ (a + b - (c + 1) - 1).re) =O[atTop]
+        fun n : ℕ => (n : ℝ) ^ (a + b - c - 1).re := by
+      refine .of_bound' ?_
+      filter_upwards [eventually_ge_atTop 1] with n hn
+      rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+      refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hn) ?_
+      simp only [sub_re, add_re, one_re]
+      linarith
+    have h₂ := ih (a + 1) (c + 1) hN'
+    rw [show a + 1 + b - (c + 1) - 1 = a + b - c - 1 by ring] at h₂
+    exact ((((ih a (c + 1) hN').trans h₁).const_mul_left (c - a)).add
+      (h₂.const_mul_left a)).congr_left fun n =>
+        (coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul a b c n).symm
 
 /-- The differences of consecutive coefficients of the Gauss series are
 `O(s^(Re(a + b − c) − 2))`, for all complex parameters. -/
