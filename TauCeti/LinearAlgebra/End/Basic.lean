@@ -51,7 +51,8 @@ as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
 inverse of an `n`-th root of unity `ζ : Rˣ` gives `(↑ζ⁻¹ • T) ^ n = 1`
 (`Module.End.inv_smul_pow_eq_one`).
 
-Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add_apply`). For a
+Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add_apply`), and
+powers of `-T` on a vector are signed powers of `T` (`Module.End.neg_pow_apply`). For a
 `T`-invariant submodule `p`, once a power of `T` maps a vector into `p`, so do all higher powers
 (`Module.End.pow_apply_mem_of_le`), and if `T ^ k` fixes a vector modulo `p`, so does every
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
@@ -270,6 +271,11 @@ theorem map_pow_sub_one_apply {R S M N F : Type*} [Semiring R] [AddCommGroup M] 
 theorem pow_add_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (T : Module.End R M) (a b : ℕ) (x : M) : (T ^ (a + b)) x = (T ^ a) ((T ^ b) x) := by
   rw [_root_.pow_add, mul_apply_eq_comp]
+
+/-- Powers of `-T` on a vector are signed powers of `T`. -/
+theorem neg_pow_apply {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (T : Module.End R M) (k : ℕ) (x : M) : ((-T) ^ k) x = (-1 : ℤ) ^ k • (T ^ k) x := by
+  obtain h | h := k.even_or_odd <;> simp [h.neg_pow]
 
 /-- Once a power of `T` maps a vector into a `T`-invariant submodule, all higher powers do. -/
 theorem pow_apply_mem_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
