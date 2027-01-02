@@ -34,6 +34,12 @@ complex `grʳ_K Ω•_(S/R)` is `Ωʳ_(A/R) ⊗[A] Ω•_(S/A)` shifted by `r`, 
 `(-1)ʳ (id ⊗ d)`. This is the affine form of the Koszul filtration from which Katz and Oda
 construct the Gauss–Manin connection.
 
+For `a : A` and a form `ω` of `S` over `R`, the Leibniz rule reads `d(a ω) - a dω = da ∧ ω`. Modulo
+`K²` the right-hand side is the image of `da ⊗ ξ` under the comparison map, so it depends only on
+the relative form `ξ` of `ω`. This is the Leibniz rule behind the Katz–Oda connection
+(`TauCeti.DeRham.koszulQuotientD_smul_sub_smul_eq_wedgeLeft`,
+`TauCeti.DeRham.mk_d_smul_sub_smul_eq_koszulGradedMap`).
+
 ## Main definitions
 
 * `TauCeti.DeRham.koszulFiltration R A S n r`: the Koszul filtration `Kʳ Ωⁿ_(S/R)`.
@@ -52,6 +58,12 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
 * `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
   `α ∧ ξ`, for any lift `ξ` of `η`.
+* `TauCeti.DeRham.koszulGradedMap_tmul_eq_wedgeLeft`: for a `1`-form `θ` of `A` over `R`, the
+  comparison map sends `θ ⊗ ξ` to the class of `θ ∧ η`, for any lift `η` of `ξ`.
+* `TauCeti.DeRham.koszulQuotientD_smul_sub_smul_eq_wedgeLeft`: `d(a ω) - a dω` is the class of
+  `da ∧ η` modulo `Kʳ⁺¹`, for any `η` congruent to `ω` modulo `Kʳ`.
+* `TauCeti.DeRham.mk_d_smul_sub_smul_eq_koszulGradedMap`: modulo `K²`, `d(a ω) - a dω` is the image
+  of `da ⊗ ξ` under the comparison map, for the relative form `ξ` of `ω`.
 * `TauCeti.DeRham.relative_closed_iff_exists_koszulGradedMap` gives a tensor representative
   of the absolute differential modulo K² for a relative cycle, a step toward constructing
   the Katz–Oda connecting map.
@@ -199,6 +211,22 @@ theorem koszulQuotientD_mk {n r : ℕ} (ω : Forms R S n) :
     koszulQuotientD R A S n r (Submodule.Quotient.mk ω) = Submodule.Quotient.mk (d R S n ω) :=
   (rfl)
 
+/-- For `a : A`, the commutator `d(a ω) - a dω` of the induced differential with multiplication by
+`a` is the class of `da ∧ η` modulo `Kʳ⁺¹`, for any `η` congruent to `ω` modulo `Kʳ`. -/
+theorem koszulQuotientD_smul_sub_smul_eq_wedgeLeft (a : A) {n r : ℕ} {ω η : Forms R S n}
+    (h : ω - η ∈ koszulFiltration R A S n r) :
+    koszulQuotientD R A S n (r + 1) (Submodule.Quotient.mk (algebraMap A S a • ω)) -
+        algebraMap A S a • koszulQuotientD R A S n (r + 1) (Submodule.Quotient.mk ω) =
+      Submodule.Quotient.mk (TauCeti.ExteriorAlgebra.wedgeLeft (D R S (algebraMap A S a)) n η) := by
+  simp only [koszulQuotientD_mk]
+  simp only [d_smul, Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul, add_sub_cancel_right]
+  rw [Submodule.Quotient.eq, ← map_sub, Nat.add_comm r 1]
+  refine mem_exteriorPowerFiltration_of_coe_eq_mul
+    (pullback_mem_koszulFiltration R A S ((exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a))) h ?_
+  rw [TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply, ← exteriorPower.ι_oneEquiv]
+  simp only [oneEquiv_pullback, LinearEquiv.apply_symm_apply, mapSemilinear_D,
+    IsScalarTower.coe_toAlgHom']
+
 /-- The induced differential squares to zero. -/
 @[simp]
 theorem koszulQuotientD_koszulQuotientD {n r : ℕ} (x : Forms R S n ⧸ koszulFiltration R A S n r) :
@@ -240,6 +268,35 @@ theorem koszulGradedMap_tmul_map {r j : ℕ} (α : Forms R A r) (η : Forms R S 
     Function.comp_apply, LinearEquiv.coe_toLinearMap, cancelBaseChangeLeft_symm_tmul,
     LinearMap.rTensor_tmul, Function.Exact.exteriorPowerGradedMap_tmul_map]
   rw [exteriorPowerWedge_baseChangeEquiv_one_tmul]
+
+/-- For `r = 1`, the comparison map sends `θ ⊗ ξ` to the class of the wedge of the pullback of `θ`
+with any lift `η` of `ξ`. The wedge `wedgeLeft` has degree `n + 1`, so the representative is
+retyped as a form of degree `1 + n`. -/
+theorem koszulGradedMap_tmul_eq_wedgeLeft (θ : Ω[A⁄R]) {n : ℕ} {ξ : Forms A S n}
+    {η : Forms R S n} (h : exteriorPower.map n (map R A S S) η = ξ) :
+    koszulGradedMap R A S 1 n ((exteriorPower.oneEquiv A Ω[A⁄R]).symm θ ⊗ₜ ξ) =
+      Submodule.Quotient.mk
+        (⟨(TauCeti.ExteriorAlgebra.wedgeLeft
+            (mapSemilinear (IsScalarTower.toAlgHom R A S) θ) n η).val, by
+          rw [Nat.add_comm 1 n]; exact Subtype.property _⟩ : Forms R S (1 + n)) := by
+  rw [← h, koszulGradedMap_tmul_map]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  rw [exteriorPower.coe_wedge, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply,
+    ← exteriorPower.ι_oneEquiv]
+  simp only [oneEquiv_pullback, LinearEquiv.apply_symm_apply]
+
+/-- For `a : A`, the class of `d(a ω) - a dω` modulo `K²` is the image under `koszulGradedMap` of
+`da ⊗ ξ`, where `ξ` is the image of `ω` in `Forms A S n`. As in
+`koszulGradedMap_tmul_eq_wedgeLeft`, the representative is retyped as a form of degree `1 + n`. -/
+theorem mk_d_smul_sub_smul_eq_koszulGradedMap (a : A) {n : ℕ} (ω : Forms R S n) :
+    Submodule.Quotient.mk
+        (⟨(d R S n (algebraMap A S a • ω) - algebraMap A S a • d R S n ω).val, by
+          rw [Nat.add_comm 1 n]; exact Subtype.property _⟩ : Forms R S (1 + n)) =
+      koszulGradedMap R A S 1 n ((exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a) ⊗ₜ
+        exteriorPower.map n (map R A S S) ω) := by
+  rw [koszulGradedMap_tmul_eq_wedgeLeft R A S (D R A a) (η := ω) rfl]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  simp only [d_smul, add_sub_cancel_right, mapSemilinear_D, IsScalarTower.coe_toAlgHom']
 
 /-- If `t` represents the differential of an absolute lift `ω` modulo the second Koszul step,
 then `a t + da ⊗ ωrel` represents the differential of the scaled lift. Here `ωrel` is the
