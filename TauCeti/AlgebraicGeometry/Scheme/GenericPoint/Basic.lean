@@ -332,13 +332,8 @@ theorem _root_.AlgebraicGeometry.Scheme.fromSpecStalk_genericPoint_appLE (X : Sc
     [IrreducibleSpace X] (U : X.Opens) [Nonempty U] :
     (X.fromSpecStalk (genericPoint X)).appLE U ⊤ (fromSpecStalk_preimage_eq_top
         (genericPoint_mem U)).ge =
-      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv := by
-  have hη : genericPoint X ∈ (𝟙 X : X ⟶ X) ⁻¹ᵁ U := genericPoint_mem U
-  have hpre : ⊤ ≤ (X.fromSpecStalk (genericPoint X) ≫ 𝟙 X) ⁻¹ᵁ U := by
-    rw [Category.comp_id, fromSpecStalk_preimage_eq_top (genericPoint_mem U)]
-  have h := (𝟙 X : X ⟶ X).fromSpecStalk_comp_appLE hη hpre
-  simp only [Category.comp_id, Scheme.Hom.id_app] at h
-  exact h.trans (Category.id_comp _)
+      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv :=
+  Scheme.fromSpecStalk_appLE (genericPoint_mem U)
 
 open CategoryTheory in
 /-- For an open `U` containing `x`, the restriction from the global sections of `Spec 𝒪_{X,x}` to

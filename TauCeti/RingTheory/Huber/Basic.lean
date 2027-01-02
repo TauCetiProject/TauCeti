@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Subsemiring.SpanSingleton
 import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 public import TauCeti.Topology.Algebra.Group.FirstCountable
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Huber rings and Tate rings

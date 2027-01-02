@@ -196,7 +196,9 @@ lemma sections_gOne_def :
 lemma gAlgebraSections_toFun (r : Γ(X, U)) :
     GAlgebra.toFun (R := Γ(X, U)) (A := fun n ↦ Γ(A.X n, U)) r =
       A.toMon.one.app U (Functor.LaxMonoidal.ε (Scheme.Modules.sectionsFunctor U) r) :=
-  (rfl)
+  TauCeti.ModuleCat.gAlgebraOfHomogeneous_toFun
+    (fun n ↦ (Scheme.Modules.sectionsFunctor U).obj (A.X n)) (sectionsOne A U)
+    (sectionsMul A U) _ _ _ r
 
 /-- If the unit `𝒪_X ⟶ A₀` of a graded algebra is an isomorphism, then over every open `U` the
 sections `Γ(A₀, U)` form a finite `Γ(X, U)`-module. -/
@@ -234,13 +236,15 @@ private lemma map_gAlgebraSections_toFun (r : Γ(X, U)) :
   have h₁ := PresheafOfModules.naturality_apply A.toMon.one.val f.op
     ((Functor.LaxMonoidal.ε F).app' (op U) r)
   have h₂ := PresheafOfModules.naturality_apply (Functor.LaxMonoidal.ε F) f.op r
+  rw [gAlgebraSections_toFun, gAlgebraSections_toFun]
   exact h₁.symm.trans (congrArg _ h₂.symm)
 
 /-- Restriction of sections along `V ≤ U` preserves the unit. -/
 private lemma map_gOne_sections :
     (A.X 0).presheaf.map f.op (GradedMonoid.GOne.one (A := fun n ↦ Γ(A.X n, U))) =
       GradedMonoid.GOne.one (A := fun n ↦ Γ(A.X n, V)) :=
-  (map_gAlgebraSections_toFun A f 1).trans (congrArg _ (map_one (X.presheaf.map f.op).hom))
+  (congrArg _ GAlgebra.map_one.symm).trans <| (map_gAlgebraSections_toFun A f 1).trans <|
+    (congrArg _ (map_one (X.presheaf.map f.op).hom)).trans GAlgebra.map_one
 
 end TauCeti
 

@@ -31,7 +31,9 @@ and logarithm are inverse isometries.
 * `TauCeti.mem_unitFiltration_zero_iff_normalizedRealAddVal_valuation_eq_zero`: `x ∈ U(K,0)` iff
   `v_K(x) = 0`.
 * `TauCeti.mem_unitFiltration_iff_le_normalizedRealAddVal_valuation_sub_one`: for `i ≠ 0`,
-  `x ∈ U(K,i)` iff `i ≤ v_K(x - 1)`.
+  `x ∈ U(K,i)` iff `i ≤ v_K(x - 1)`, and
+  `TauCeti.mem_unitFiltration_succ_iff_lt_normalizedRealAddVal_valuation_sub_one`:
+  `x ∈ U(K,n + 1)` iff `n < v_K(x - 1)`.
 * `TauCeti.le_normalizedRealAddVal_valuation_pow_natCard_sub_one_mul_pow_sub_one`: if `v_K(x) = 0`,
   then `n + 1 ≤ v_K(x ^ ((q - 1) q ^ n) - 1)`.
 
@@ -70,6 +72,18 @@ theorem mem_unitFiltration_iff_le_normalizedRealAddVal_valuation_sub_one {i : �
   rw [mem_unitFiltration_iff_le_log_normalizedValuationWithZero_sub_one hi hx,
     normalizedRealAddVal_valuation_of_ne_zero hx', WithTop.coe_le_coe]
   exact_mod_cast Iff.rfl
+
+/-- **Positive steps of the unit filtration as strict valuation bounds.** `x ∈ U(K,n + 1)` iff
+`n < v_K(x - 1)`: away from `x = 1` the valuation of `x - 1` is an integer. -/
+theorem mem_unitFiltration_succ_iff_lt_normalizedRealAddVal_valuation_sub_one (n : ℕ) (x : Kˣ) :
+    x ∈ unitFiltration K (n + 1) ↔ ((n : ℝ) : WithTop ℝ) <
+      (valuation K).normalizedRealAddVal ((x : K) - 1) := by
+  rw [mem_unitFiltration_iff_le_normalizedRealAddVal_valuation_sub_one n.succ_ne_zero]
+  rcases eq_or_ne ((x : K) - 1) 0 with h | h
+  · simp [h]
+  rw [normalizedRealAddVal_valuation_of_ne_zero h, WithTop.coe_le_coe, WithTop.coe_lt_coe]
+  exact_mod_cast Int.add_one_le_iff (a := n)
+    (b := WithZero.log (normalizedValuationWithZero K ((x : K) - 1)))
 
 /-- **Powering a unit into a deep step, valuation form.** Let `q = #𝓀[K]`. If `v_K(x) = 0`, then
 for every `n`

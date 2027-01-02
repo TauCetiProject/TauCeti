@@ -681,6 +681,13 @@ lemma dualCotangentMap_comp (ψ : A' →ₐc[R] A'') (φ : A →ₐc[R] A') :
   exact (congrArg LinearMap.dualMap (TauCeti.Bialgebra.cotangentSpaceMap_comp ψ φ)).trans
     (LinearMap.dualMap_comp_dualMap _ _).symm
 
+/-- If `ψ ∘ φ` is the identity on coordinate algebras, then the differential of `φ` after that of
+`ψ` is the identity. In particular the differentials of an isomorphism and its inverse cancel. -/
+theorem dualCotangentMap_dualCotangentMap_of_comp_eq_id {φ : A →ₐc[R] A'} {ψ : A' →ₐc[R] A}
+    (h : ψ.comp φ = BialgHom.id R A) (x : Module.Dual R (Bialgebra.CotangentSpace R A)) :
+    dualCotangentMap φ (dualCotangentMap ψ x) = x := by
+  rw [← LinearMap.comp_apply, ← dualCotangentMap_comp, h, dualCotangentMap_id, LinearMap.id_apply]
+
 /-- The differential of a bialgebra equivalence, as a linear equivalence of Lie algebras written
 as duals of augmentation cotangent spaces. -/
 noncomputable def dualCotangentEquiv (e : A ≃ₐc[R] A') :

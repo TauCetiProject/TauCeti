@@ -33,6 +33,9 @@ schemes, in particular conjugacy of Borel subgroups and maximal tori.
   inverse conjugation by `g` gives the inverse equation for conjugation by `g`.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comp_pointConjugationAlgHom_eq_self`: a central
   algebra-valued point is unchanged by conjugation.
+* `TauCeti.HopfAlgebra.IsCentralPoint.comp_pointConjugationBialgEquiv_eq_self` and
+  `TauCeti.HopfAlgebra.isCentralPoint_comp_pointConjugationBialgEquiv_iff`: conjugation fixes the
+  central homomorphisms, and a conjugate of a homomorphism is central exactly when it is.
 * `TauCeti.HopfAlgebra.pointConjugationFiniteTypeIso`: the same automorphism as an isomorphism
   in the category of finite-type commutative Hopf algebras.
 
@@ -242,6 +245,29 @@ theorem IsCentralPoint.comp_pointConjugationAlgHom_eq_self {R : Type u} [CommRin
   apply WithConv.toConv_injective
   rw [← WithConv.ofConv_toConv π, comp_pointConjugationAlgHom, ← (hπ.commute _).eq,
     mul_inv_cancel_right, WithConv.ofConv_toConv]
+
+section Hom
+
+variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [_root_.HopfAlgebra R H]
+  {B : Type w} [CommRing B] [_root_.Bialgebra R B]
+
+/-- Conjugation by a rational point fixes the central homomorphisms `Spec B → Spec H`. -/
+theorem IsCentralPoint.comp_pointConjugationBialgEquiv_eq_self {f : H →ₐc[R] B}
+    (hf : IsCentralPoint (WithConv.toConv f.toAlgHom)) (g : WithConv (H →ₐ[R] R)) :
+    f.comp (pointConjugationBialgEquiv g).toBialgHom = f :=
+  BialgHom.coe_toAlgHom_injective <| by
+    rw [BialgHom.comp_toAlgHom, pointConjugationBialgEquiv_toAlgHom,
+      hf.comp_pointConjugationAlgHom_eq_self]
+
+/-- A conjugate of a homomorphism `Spec B → Spec H` by a rational point is central exactly when the
+homomorphism is. -/
+theorem isCentralPoint_comp_pointConjugationBialgEquiv_iff (f : H →ₐc[R] B)
+    (g : WithConv (H →ₐ[R] R)) :
+    IsCentralPoint (WithConv.toConv (f.comp (pointConjugationBialgEquiv g).toBialgHom).toAlgHom) ↔
+      IsCentralPoint (WithConv.toConv f.toAlgHom) := by
+  rw [← BialgHom.mapDomain_toConv_toAlgHom, isCentralPoint_mapDomain_bialgEquiv_iff]
+
+end Hom
 
 section FiniteType
 

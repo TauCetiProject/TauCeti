@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.NumberTheory.FrobeniusNumber
@@ -80,6 +81,9 @@ the moments and the extinction of the process.
 * `MeasureTheory.Measure.ae_mul_le_gwKernel`, `MeasureTheory.Measure.ae_pow_mul_le_gwKernel_pow`: if
   every individual has at least `b` children, then `j` individuals have at least `b * j` children,
   and at least `b ^ n * j` descendants after `n` generations.
+* `MeasureTheory.Measure.bind_convolutionPower_real_singleton`: the masses of the sum of a random
+  number of independent offspring numbers, as a finite sum if every individual has at least `b > 0`
+  children.
 * `MeasureTheory.Measure.markovChainLaw_conv_gwKernel`,
   `MeasureTheory.Measure.markovChainLaw_dirac_add_gwKernel`: the branching property of the path
   law, the chain started from `j + k` individuals being the sum of independent chains started from
@@ -440,6 +444,32 @@ theorem ae_mul_le_gwKernel {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (j : ℕ) :
     refine ae_mem_conv_of_ae_mem (S := Set.Ici (b * j)) (T := Set.Ici b)
       (C := Set.Ici (b * (j + 1))) .of_discrete ?_ ih h
     exact Set.add_subset_iff.2 fun x hx y hy ↦ (mul_add_one b j).trans_le (add_le_add hx hy)
+
+/-- **The masses of a random sum.** Let `N` have law `ρ` and be independent of a sequence of
+independent variables of law `ν`. The mass at `t` of the law of the sum of the first `N` of them is
+a sum over the values `c` of `N`. If the variables are at least `b > 0`, then only the `c` with
+`c ≤ t / b` contribute. -/
+theorem bind_convolutionPower_real_singleton [SigmaFinite ν] {b : ℕ} (hb : 0 < b)
+    (h : ∀ᵐ k ∂ν, b ≤ k) (ρ : Measure ℕ) [SigmaFinite ρ] (t : ℕ) :
+    (ρ.bind ν.convolutionPower).real {t} =
+      ∑ c ∈ Finset.range (t / b + 1), ρ.real {c} * (ν.gwKernel c).real {t} := by
+  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / b + 1)) : ν.convolutionPower c {t} = 0 := by
+    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 (ae_mul_le_gwKernel h c))
+    obtain rfl : x = t := hx
+    rw [Finset.mem_range, Nat.lt_succ_iff, Nat.le_div_iff_mul_le hb, mul_comm] at hc
+    exact hc
+  have hfin (c : ℕ) (x : ℕ) : ν.convolutionPower c {x} ≠ ∞ := by
+    induction c generalizing x with
+    | zero => rw [convolutionPower_zero]; exact measure_ne_top _ _
+    | succ c ih =>
+      rw [convolutionPower_succ, conv_apply_singleton_nat]
+      exact ENNReal.sum_ne_top.2 fun j _ ↦
+        ENNReal.mul_ne_top (ih j) measure_singleton_lt_top.ne
+  rw [measureReal_def, bind_apply (measurableSet_singleton _)
+    (measurable_of_countable _).aemeasurable, lintegral_countable',
+    tsum_eq_sum (s := Finset.range (t / b + 1)) fun c hc ↦ by rw [hzero c hc, zero_mul],
+    ENNReal.toReal_sum fun c _ ↦ ENNReal.mul_ne_top (hfin c t) measure_singleton_lt_top.ne]
+  simp only [ENNReal.toReal_mul, measureReal_def, gwKernel_apply, mul_comm]
 
 /-- If every individual has at least `b` children, then `j` individuals have at least `b ^ n * j`
 descendants after `n` generations. -/
