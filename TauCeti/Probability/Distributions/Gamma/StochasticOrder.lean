@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.StochasticOrder.Basic
 public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
 import TauCeti.Probability.Distributions.Gamma.PDF
+import TauCeti.Probability.HasLaw
 
 /-!
 # Stochastic comparison of Gamma laws
@@ -22,6 +23,10 @@ The cdf inequalities yield ordered interior quantiles and an almost surely order
 common-uniform quantile coupling. Its marginals are the two Gamma laws by
 `MeasureTheory.Measure.isCoupling_quantileCoupling`.
 
+Conversely, under an ordered coupling, a negative moment of the smaller variable bounds that
+of the larger, and an exponential moment of the larger bounds that of the smaller. The two
+integrability thresholds recover the ordering of shapes and rates.
+
 ## Main results
 
 * `cdf_gammaMeasure_le_of_shape_le`: cdfs decrease as the shape increases.
@@ -31,6 +36,9 @@ common-uniform quantile coupling. Its marginals are the two Gamma laws by
 * `ae_fst_le_snd_quantileCoupling_gammaMeasure`: the common-uniform ordered coupling.
 * `TauCeti.likelihoodRatioLE_gammaMeasure`: in the likelihood ratio order, Gamma laws increase
   with the shape and decrease with the rate.
+* `cdf_gammaMeasure_le_iff` and `TauCeti.likelihoodRatioLE_gammaMeasure_iff`: these parameter
+  inequalities characterize the usual stochastic order, both hazard rate orders and the
+  likelihood ratio order for positive shapes and rates.
 
 The cdf, quantile and coupling results use `gammaMeasure_conv_gammaMeasure` and
 `gammaMeasure_map_const_mul`. The likelihood ratio comparison comes from the density criterion
@@ -103,6 +111,36 @@ theorem ae_fst_le_snd_quantileCoupling_gammaMeasure (ha : 0 < a) (hs : 0 < s)
     ∀ᵐ z ∂(gammaMeasure a r).quantileCoupling (gammaMeasure b s), z.1 ≤ z.2 :=
   Measure.ae_fst_le_snd_quantileCoupling _ _ (cdf_gammaMeasure_le ha hs hab hsr)
 
+/-- Under a stochastic comparison the shapes must increase and the rates must decrease.
+The two boundary moments suffice to detect any violation. -/
+theorem cdf_gammaMeasure_le_iff (ha : 0 < a) (hr : 0 < r) (hb : 0 < b) (hs : 0 < s) :
+    (∀ x, cdf (gammaMeasure b s) x ≤ cdf (gammaMeasure a r) x) ↔ a ≤ b ∧ s ≤ r := by
+  refine ⟨fun h ↦ ?_, fun ⟨hab, hsr⟩ ↦ cdf_gammaMeasure_le ha hs hab hsr⟩
+  have := isProbabilityMeasure_gammaMeasure ha hr
+  have := isProbabilityMeasure_gammaMeasure hb hs
+  obtain ⟨π, hπ, hle⟩ := (Measure.exists_isCoupling_ae_fst_le_snd_iff_cdf_le _ _).mpr h
+  have hX : HasLaw Prod.fst (gammaMeasure a r) π := ⟨measurable_fst.aemeasurable, hπ.fst_eq⟩
+  have hY : HasLaw Prod.snd (gammaMeasure b s) π := ⟨measurable_snd.aemeasurable, hπ.snd_eq⟩
+  constructor
+  · by_contra! hba
+    have hneg := (hX.integrable_rpow_gammaMeasure_iff ha hr (-b)).mpr (neg_lt_neg hba)
+    apply lt_irrefl (-b)
+    apply (hY.integrable_rpow_gammaMeasure_iff hb hs (-b)).mp
+    refine hneg.mono_nonneg ?_ ?_ ?_
+    · exact (show Measurable (fun z : ℝ × ℝ ↦ z.2 ^ (-b)) by fun_prop).aestronglyMeasurable
+    · filter_upwards [hY.ae (ae_pos_gammaMeasure b s)] with z hz
+      exact Real.rpow_nonneg hz.le _
+    · filter_upwards [hX.ae (ae_pos_gammaMeasure a r), hle] with z hz hxy
+      exact Real.rpow_le_rpow_of_nonpos hz hxy (neg_nonpos.mpr hb.le)
+  · by_contra! hrs
+    have hexp := (hY.integrable_exp_mul_gammaMeasure_iff hb hs r).mpr hrs
+    apply lt_irrefl r
+    apply (hX.integrable_exp_mul_gammaMeasure_iff ha hr r).mp
+    refine hexp.mono_nonneg (by fun_prop) (Filter.Eventually.of_forall fun _ ↦
+      (Real.exp_pos _).le) ?_
+    filter_upwards [hle] with z hxy
+    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hxy hr.le)
+
 end TauCeti.Probability
 
 namespace TauCeti
@@ -157,5 +195,36 @@ theorem likelihoodRatioLE_gammaMeasure {a b r s : ℝ} (ha : 0 < a) (hab : a ≤
           (exp (-(r * x)) * exp (-(s * y))) := by gcongr
     _ = r ^ a / Gamma a * x ^ (a - 1) * exp (-(r * x)) *
           (s ^ b / Gamma b * y ^ (b - 1) * exp (-(s * y))) := by ring
+
+variable {a b r s : ℝ}
+
+/-- The hazard rate order for Gamma laws is equivalent to the two parameter inequalities. -/
+theorem hazardRateLE_gammaMeasure_iff (ha : 0 < a) (hr : 0 < r) (hb : 0 < b) (hs : 0 < s) :
+    HazardRateLE (gammaMeasure a r) (gammaMeasure b s) ↔ a ≤ b ∧ s ≤ r := by
+  have := isProbabilityMeasure_gammaMeasure ha hr
+  have := isProbabilityMeasure_gammaMeasure hb hs
+  exact ⟨fun h ↦ (Probability.cdf_gammaMeasure_le_iff ha hr hb hs).mp h.cdf_le,
+    fun ⟨hab, hsr⟩ ↦ (likelihoodRatioLE_gammaMeasure ha hab hs hsr).hazardRateLE⟩
+
+/-- The reversed hazard rate order has the same parameter criterion for Gamma laws. -/
+theorem reversedHazardRateLE_gammaMeasure_iff (ha : 0 < a) (hr : 0 < r)
+    (hb : 0 < b) (hs : 0 < s) :
+    ReversedHazardRateLE (gammaMeasure a r) (gammaMeasure b s) ↔ a ≤ b ∧ s ≤ r := by
+  have := isProbabilityMeasure_gammaMeasure ha hr
+  have := isProbabilityMeasure_gammaMeasure hb hs
+  exact ⟨fun h ↦ (Probability.cdf_gammaMeasure_le_iff ha hr hb hs).mp h.cdf_le,
+    fun ⟨hab, hsr⟩ ↦ (likelihoodRatioLE_gammaMeasure ha hab hs hsr).reversedHazardRateLE⟩
+
+/-- Gamma laws are ordered by likelihood ratio exactly when shape increases and rate decreases. -/
+theorem likelihoodRatioLE_gammaMeasure_iff (ha : 0 < a) (hr : 0 < r) (hb : 0 < b) (hs : 0 < s) :
+    LikelihoodRatioLE (gammaMeasure a r) (gammaMeasure b s) ↔ a ≤ b ∧ s ≤ r := by
+  have := isProbabilityMeasure_gammaMeasure ha hr
+  exact ⟨fun h ↦ (hazardRateLE_gammaMeasure_iff ha hr hb hs).mp h.hazardRateLE,
+    fun ⟨hab, hsr⟩ ↦ likelihoodRatioLE_gammaMeasure ha hab hs hsr⟩
+
+/-- Increasing the rate and decreasing the shape reverses the comparison. -/
+example : ¬ LikelihoodRatioLE (gammaMeasure 3 1) (gammaMeasure 2 2) := by
+  rw [likelihoodRatioLE_gammaMeasure_iff (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
+  norm_num
 
 end TauCeti
