@@ -66,9 +66,8 @@ gradings (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`,
 In `M ⊠ P` the tensor product is taken over the ground ring `R` on the generators of `P`, as in
 `TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, so its elements are all the row vectors `Y → M`.
 The box tensor product `M ⊠_I P` over the ring of idempotents of `B`
-(`TauCeti.TypeDAStructure.typeABoxTensorModule`) is constructed, for a strictly unital `M` and
-idempotents that are cycles, without a grading; its grading and its `ℤ`-cochain specialization are
-not formalised.
+(`TauCeti.TypeDAStructure.typeABoxTensorModule`) is graded, and given its `ℤ`-cochain
+specialization, in `TauCeti.LowDimTopology.Bordered.Grading.Idempotent.TypeDA`.
 
 ## Main definitions
 
@@ -278,8 +277,8 @@ row vectors and with the operations of `M ⊠ P`
 `TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule_m`).
 
 Here `M ⊠ P` is `TauCeti.TypeDAStructure.typeABoxModule`, on all the row vectors `Y → M`, with the
-tensor product over the ground ring `R`. The graded version of the box tensor product `M ⊠_I P` over
-the idempotents, `TauCeti.TypeDAStructure.typeABoxTensorModule`, is not formalised. -/
+tensor product over the ground ring `R`. The box tensor product `M ⊠_I P` over the idempotents is
+treated in `TauCeti.LowDimTopology.Bordered.Grading.Idempotent.TypeDA`. -/
 noncomputable def typeABoxToAInfinityRightModule (hP : P.IsGraded Ag Bg gr lB)
     (hMm : Mm.IsGraded Bg Mg lB) (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hl : ∀ u : U, op lA • u = lB • u) (φA : GA →* Multiplicative ℤ)

@@ -156,6 +156,15 @@ theorem isIntGraded_coarsenGrading (hMm : Mm.IsGraded Ag Mg l) (φ : G →* Mult
     using 2
   ring
 
+/-- An element of degree `1` of the algebra, such as an idempotent of the bordered algebras, acts
+through `m₂` with degree zero, for the coarsening of the grading of the module along any map. -/
+theorem isHomogeneous_act_one (hMm : Mm.IsGraded Ag Mg l) {κ : Type*} [AddMonoid κ] (ψ : S → κ)
+    {e : A} (he : e ∈ Ag 1) :
+    LinearMap.IsHomogeneous (Mm.act 1 fun _ ↦ e) (coarsenGrading Mg ψ) (coarsenGrading Mg ψ) 0 :=
+  LinearMap.isHomogeneous_coarsenGrading_iff.2 fun s _ hx ↦ by
+    rw [add_zero]
+    exact mem_coarsenGrading_of_mem ψ (by simpa using hMm.act_one_mem (a := fun _ ↦ e) he hx)
+
 variable [CharP R 2] [DecidableEq S] {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜]
   [DirectSum.Decomposition 𝒜]
 
