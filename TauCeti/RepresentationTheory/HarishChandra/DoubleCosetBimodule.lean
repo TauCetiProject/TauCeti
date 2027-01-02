@@ -71,8 +71,10 @@ variable {U V : Subgroup G}
 /-- **Harish-Chandra restriction after Harish-Chandra induction is tensoring with the permutation
 bimodule of the composite biset `(U \ G) ×_G (G ⧸ V)`.** Here `πP : P →* L` and `πQ : Q →* M` are
 surjective homomorphisms from subgroups of `G`, the kernel of `πP` is finite of order a unit in
-`k`, and the actions of `L` on `U \ G` and of `M` on `G ⧸ V` are those for which `πP p` moves the
-base coset `U` to `U p` and `πQ q` moves the base coset `V` to `q V`, as in
+`k`, and `U` and `V` are subgroups of `G` lying in the kernels of `πP` and `πQ`. The group `L` acts
+on the left of `U \ G`, commuting with `G`, in such a way that `πP p` moves the base coset `U` to
+`U p`, and `M` acts on the right of `G ⧸ V`, commuting with `G`, in such a way that `πQ q` moves the
+base coset `V` to `q V`; so `U` and `V` are equal to the two kernels. These are the hypotheses of
 `TauCeti.bisetTensorFunctorIsoHarishChandraRes` and
 `TauCeti.bisetTensorFunctorIsoHarishChandraInd`. The composite biset is `U \ G / V`
 (`DoubleCoset.bisetProductEquiv`). -/

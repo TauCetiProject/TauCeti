@@ -74,7 +74,8 @@ section Average
 
 variable [Fintype π.ker] [Invertible (Fintype.card π.ker : k)]
 
-/-- The averages of `a • n` and `b • n` over `ker π` agree when `U a = U b`. -/
+/-- For `U` contained in `ker π`, the averages of `a • n` and `b • n` over `ker π` agree when
+`U a = U b`. -/
 private theorem kerAverage_hom_ρ_apply_eq (hU : U ≤ π.ker.map P.subtype) {a b : G}
     (hab : b * a⁻¹ ∈ U) (n : N) :
     (kerAverage π hπ (res P.subtype N)).hom (N.ρ a n) =
@@ -88,7 +89,7 @@ private theorem kerAverage_hom_ρ_apply_eq (hU : U ≤ π.ker.map P.subtype) {a 
     (by simp [π.mem_ker.1 hu])).symm
 
 /-- The linear map `n ↦ e_{ker π} (g • n)` from `N` to `N^{ker π}` attached to a right coset
-`U g`. -/
+`U g`, for `U` contained in `ker π`. -/
 private def cosetAverage (hU : U ≤ π.ker.map P.subtype) (x : Quotient (rightRel U)) :
     N →ₗ[k] kerInvariants π hπ (res P.subtype N) :=
   Quotient.liftOn' x (fun g ↦ (kerAverage π hπ (res P.subtype N)).hom.toLinearMap ∘ₗ N.ρ g)
@@ -130,8 +131,8 @@ private theorem bisetTensorToKerInvariants_mk (hU : U ≤ π.ker.map P.subtype) 
 variable [MulAction L (Quotient (rightRel U))] [SMulCommClass L Gᵐᵒᵖ (Quotient (rightRel U))]
 
 omit [SMulCommClass L Gᵐᵒᵖ (Quotient (rightRel U))] in
-/-- In `k[U \ G] ⊗_{k[G]} N`, the vector `[U] ⊗ n` is unchanged when `n` is averaged over
-`ker π`. -/
+/-- If `π p` moves the base coset `U` to `U p` for every `p` in `P`, then in `k[U \ G] ⊗_{k[G]} N`
+the vector `[U] ⊗ n` is unchanged when `n` is averaged over `ker π`. -/
 private theorem mk_single_one_tmul_kerAverage
     (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G)) (n : N) :
     Coinvariants.mk (N.ρ.bisetTprod (Quotient (rightRel U)))
