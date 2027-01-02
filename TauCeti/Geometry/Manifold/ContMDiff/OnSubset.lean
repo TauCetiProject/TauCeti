@@ -125,7 +125,6 @@ inclusion of `V` is. -/
 @[simp]
 theorem subtypeVal_comp_iff {V : TopologicalSpace.Opens M} {f : s → V} :
     ContMDiffOnSubset I n (Subtype.val ∘ f) ↔ ContMDiffOnSubset I n f := by
-  classical
   refine ⟨fun hf x ↦ ?_, fun hf x ↦ ?_⟩
   · -- A local extension into `M` takes values in the open set `V` near `x`, by continuity, and
     -- there it is a local extension into `V`.
@@ -133,15 +132,11 @@ theorem subtypeVal_comp_iff {V : TopologicalSpace.Opens M} {f : s → V} :
     have hgx : g x ∈ V := by
       rw [hgf x (mem_of_mem_nhds hU)]
       exact (f x).property
+    obtain ⟨q, hq, hmq⟩ := exists_contMDiffOn_subtypeVal_comp_eqOn V (s := U ∩ g ⁻¹' V)
+      ⟨x, mem_of_mem_nhds hU, hgx⟩ (hg.mono inter_subset_left) (fun _ hy ↦ hy.2)
     refine ⟨U ∩ g ⁻¹' V, Filter.inter_mem hU
       ((hg.continuousOn.continuousAt hU).preimage_mem_nhds (V.isOpen.mem_nhds hgx)),
-      fun y ↦ if h : g y ∈ V then ⟨g y, h⟩ else f x, ?_, fun y hy ↦ Subtype.ext ?_⟩
-    · rw [← TauCeti.ContMDiffOn.subtypeVal_comp_iff]
-      refine (hg.mono inter_subset_left).congr fun y hy ↦ ?_
-      have hyV : g y ∈ V := hy.2
-      simp [hyV]
-    · have hyV : g y ∈ V := hy.2
-      simpa [hyV] using hgf y hy.1
+      q, hmq, fun y hy ↦ Subtype.ext ((hq hy).trans (hgf y hy.1))⟩
   · obtain ⟨U, hU, g, hg, hgf⟩ := hf x
     exact ⟨U, hU, Subtype.val ∘ g, contMDiff_subtypeVal.comp_contMDiffOn hg,
       fun y hy ↦ congrArg Subtype.val (hgf y hy)⟩

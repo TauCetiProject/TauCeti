@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.AlongCurve.Acceleration
+public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Geodesics under Riemannian isometries
@@ -26,6 +28,8 @@ maximal geodesic intervals and intertwines the exponential maps, `Φ ∘ exp_p =
 
 * `IsLocalRiemannianIsometry.isGeodesicCurveOn_comp`: local isometries preserve geodesics.
 * `IsLocalRiemannianIsometry.isGeodesicCurveOn_comp_iff`: reflection for `C²` source curves.
+* `IsLocalRiemannianIsometry.isGeodesicCurveOn_comp_of_mapsTo`: transport for curves contained
+  in an open submanifold where a map is a local isometry.
 * `IsLocalRiemannianIsometry.isGeodesicCurveOnFrom_comp`: local isometries carry the initial point
   and velocity of a geodesic through their differential.
 * `IsLocalRiemannianIsometry.isGeodesicCurveOnFrom_comp_iff`: reflection for `C²` source curves
@@ -39,8 +43,8 @@ maximal geodesic intervals and intertwines the exponential maps, `Φ ∘ exp_p =
 
 public section
 
-open Bundle CovariantDerivative Manifold Set
-open scoped ContDiff Manifold Topology
+open Bundle CovariantDerivative Manifold Set TopologicalSpace
+open scoped ContDiff Manifold TauCeti Topology
 
 noncomputable section
 
@@ -82,6 +86,20 @@ theorem isGeodesicCurveOn_comp_iff {f : M → N} (hf : IsLocalRiemannianIsometry
   refine ⟨fun h ↦ ⟨h.uniqueDiffOn, hγ, fun t ht ↦ ?_⟩, hf.isGeodesicCurveOn_comp⟩
   exact (hf.accelerationWithin_comp_eq_zero_iff h.uniqueDiffOn hγ ht).1
     (h.accelerationWithin_eq_zero t ht)
+
+/-- A map whose restriction to an open submanifold is a local isometry carries every geodesic
+in that open submanifold to a geodesic on the same parameter set. -/
+theorem isGeodesicCurveOn_comp_of_mapsTo (U : Opens M) {f : M → N}
+    (hf : IsLocalRiemannianIsometry I J (f ∘ (Subtype.val : U → M)))
+    {γ : ℝ → M} {s : Set ℝ} (hγ : IsGeodesicCurveOn I γ s) (hγU : MapsTo γ s U) :
+    IsGeodesicCurveOn J (f ∘ γ) s := by
+  by_cases hs : s.Nonempty
+  · obtain ⟨q, hq, hmq⟩ := exists_contMDiffOn_subtypeVal_comp_eqOn U hs hγ.contMDiffOn hγU
+    have hi := IsLocalRiemannianIsometry.subtype_val (I := I) U
+    have hgq := (hi.isGeodesicCurveOn_comp_iff hmq).mp (hγ.congr hq)
+    exact (hf.isGeodesicCurveOn_comp hgq).congr (fun t ht ↦ congrArg f (hq ht).symm)
+  · rw [Set.not_nonempty_iff_eq_empty.mp hs]
+    exact ⟨uniqueDiffOn_empty, contMDiffOn_empty, by simp⟩
 
 /-- A local Riemannian isometry carries a geodesic with initial data `(p, v)` to a geodesic with
 initial data `(f p, df_p v)`. -/

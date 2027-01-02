@@ -39,6 +39,15 @@ theorem inner_eq_metricCoeff (x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
       (tangentSpaceCastModel 𝓘(ℝ, E) x w) := by
   rfl
 
+omit [RiemannianBundle (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)] in
+/-- With the given metric installed as the tangent bundle metric, its coefficients are
+the evaluations of its bilinear form. -/
+theorem metricCoeff_of_metric
+    (g : RiemannianMetric (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)) (x v w : E) :
+    letI : RiemannianBundle (fun y : E ↦ TangentSpace 𝓘(ℝ, E) y) := ⟨g⟩
+    metricCoeff E x v w = g.inner x v w := by
+  rfl
+
 /-- The metric coefficients are symmetric at each point. -/
 theorem metricCoeff_comm (x u v : E) : metricCoeff E x u v = metricCoeff E x v u := by
   simpa only [inner_eq_metricCoeff, ContinuousLinearEquiv.apply_symm_apply] using

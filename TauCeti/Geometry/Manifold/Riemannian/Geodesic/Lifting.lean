@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Polar.Basic
 public import TauCeti.Topology.IsLocalHomeomorph.CompactLifting
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -68,7 +69,10 @@ theorem exists_lift_riemannianExp_Icc_from {p : M} {u : TangentSpace I p}
       EqOn (riemannianExp I M p ∘ l) c (Icc a b) ∧
       MapsTo l (Icc a b) (Metric.closedBall 0 (‖u‖ + r)) := by
   have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
-  have hlocal := isLocalDiffeomorphOn_riemannianExp_ball hinj
+  have hlocal : IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I 1
+      (riemannianExp I M p) (Metric.ball 0 R) := by
+    intro v
+    exact (isLocalDiffeomorphOn_riemannianExp_ball hinj v).of_le (by simp)
   have hKU : Metric.closedBall (0 : TangentSpace I p) (‖u‖ + r) ⊆ Metric.ball 0 R :=
     Metric.closedBall_subset_ball huR
   have htrap : ∀ t ∈ Icc a b, ∀ l : ℝ → TangentSpace I p,

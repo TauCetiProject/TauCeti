@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Fiber.Multiplicity
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.RadialLift
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Radial.Lift
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Image.Multiplicity
 
 /-!
@@ -64,7 +64,7 @@ theorem mul_riemannianVolume_eball_le_of_injective_riemannianExp_fiber {p : M}
   refine mul_riemannianVolume_le_of_norm_mfderiv_le_of_le_encard_fiber hdim
     (f := f) (s := B) (t := T) measurableSet_ball.nullMeasurableSet
     measurableSet_eball.nullMeasurableSet
-    (fun v hv ↦ (hlocal ⟨v, hv⟩).contMDiffAt.mdifferentiableAt one_ne_zero) ?_ ?_ ?_
+    (fun v hv ↦ (hlocal ⟨v, hv⟩).contMDiffAt.mdifferentiableAt (by simp)) ?_ ?_ ?_
   · intro v hv
     obtain ⟨s, hs, hfs⟩ := (hlocal ⟨v, hv⟩).exists_mem_nhds_injOn
     exact ⟨s, hs, hfs.mono inter_subset_right⟩

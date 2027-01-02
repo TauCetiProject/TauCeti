@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.EDistComparison
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Polar.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.RadialLength
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Radial.Length
 
 /-!
 # Radial minimization inside a normal neighbourhood

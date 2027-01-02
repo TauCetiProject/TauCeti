@@ -219,7 +219,9 @@ variable {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
 
-private theorem riemannCurvatureNorm_le_along_ray_of_le_on_eball {p : M} {R K : ℝ}
+/-- A curvature norm bound on an intrinsic ball holds along exponential rays from tangent
+vectors in the ball of the same radius, for parameters in `[0, 1]`. -/
+theorem riemannCurvatureNorm_le_along_ray_of_le_on_eball {p : M} {R K : ℝ}
     (hK : ∀ x ∈ Metric.eball p (ENNReal.ofReal R),
       (leviCivitaConnection I M).riemannCurvatureNorm x ≤ K)
     {v : TangentSpace I p} (hv : v ∈ Metric.ball (0 : TangentSpace I p) R)

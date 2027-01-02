@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.Dynamics.BirkhoffSum.Cyclic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -32,6 +33,19 @@ Public formalization references:
 public section
 
 open Set Function
+
+namespace TauCeti
+
+/-- A positive integer multiple of a square strictly below `a ^ 2` bounds the original
+number strictly below the nonnegative threshold `a`. -/
+theorem lt_of_natCast_mul_sq_lt_sq {a δ : ℝ} {k : ℕ} (hk : 0 < k) (ha : 0 ≤ a)
+    (h : (k : ℝ) * δ ^ 2 < a ^ 2) : δ < a := by
+  have hk' : 1 ≤ (k : ℝ) := by exact_mod_cast hk
+  have hle := mul_le_mul_of_nonneg_right hk' (sq_nonneg δ)
+  rw [one_mul] at hle
+  exact (abs_lt_of_sq_lt_sq' (hle.trans_lt h) ha).2
+
+end TauCeti
 
 namespace IsCompact
 
@@ -60,16 +74,16 @@ theorem exists_isMinOn_sum_dist_sq {p : X} {r : ℝ}
     _ ≤ ∑ i, dist (A i y) p ^ 2 :=
       Finset.single_le_sum (fun i _ ↦ sq_nonneg (dist (A i y) p)) (Finset.mem_univ i₀)
 
-/-- A fixed-point-free periodic motion has two distinct minimizers of its orbit energy.
-An energy bound at the center places both minimizers within `ρ` of the center, so both remain
-in the original minimizing ball. No displacement estimate is required. -/
+/-- A periodic motion without fixed points within `ρ` of the center has two distinct
+minimizers of its orbit energy. An energy bound at the center places both minimizers within
+`ρ` of the center, so both remain in the original minimizing ball. -/
 theorem exists_ne_isMinOn_birkhoffSum_dist_sq {p : X} {m : ℕ} {r ρ : ℝ}
     (hcompact : IsCompact (Metric.closedBall p r)) (hm : 0 < m)
     (hρ : 0 < ρ) (hr : ρ ≤ r) (d : X → X)
     (hcont : ∀ i : Fin m, ContinuousOn (d^[i.val]) (Metric.closedBall p r))
     (henergy : (∑ i : Fin m, dist (d^[i.val] p) p ^ 2) < ρ ^ 2)
     (hperiod : EqOn (d^[m]) id (Metric.closedBall p r))
-    (hfree : ∀ x ∈ Metric.closedBall p r, d x ≠ x) :
+    (hfree : ∀ x ∈ Metric.ball p ρ, d x ≠ x) :
     ∃ y : X, y ≠ d y ∧ dist y p < ρ ∧ dist (d y) p < ρ ∧
       y ∈ Metric.closedBall p r ∧ d y ∈ Metric.closedBall p r ∧
       IsMinOn (birkhoffSum d (fun z ↦ dist z p ^ 2) m) (Metric.closedBall p r) y ∧
@@ -82,9 +96,10 @@ theorem exists_ne_isMinOn_birkhoffSum_dist_sq {p : X} {m : ℕ} {r ρ : ℝ}
   have hyρ : dist y p < ρ := by
     have := hbound.trans_lt henergy
     nlinarith [dist_nonneg (x := y) (y := p)]
+  have hne := hfree y (Metric.mem_ball.mpr hyρ)
   have hm₁ : m ≠ 1 := by
     rintro rfl
-    exact hfree y hy (by simpa using hperiod hy)
+    exact hne (by simpa using hperiod hy)
   have h₁m : 1 < m := lt_of_le_of_ne (Nat.succ_le_of_lt hm) hm₁.symm
   have hdy : dist (d y) p < ρ := by
     have hsingle : dist (d y) p ^ 2 ≤ ∑ i : Fin m, dist (d^[i.val] y) p ^ 2 := by
@@ -100,7 +115,7 @@ theorem exists_ne_isMinOn_birkhoffSum_dist_sq {p : X} {m : ℕ} {r ρ : ℝ}
       exact Fin.sum_univ_eq_sum_range (fun i ↦ dist (d^[i] z) p ^ 2) m
     rw [← hfun]
     exact hmin
-  refine ⟨y, (hfree y hy).symm, hyρ, hdy, hy,
+  refine ⟨y, hne.symm, hyρ, hdy, hy,
     Metric.mem_closedBall.mpr (hdy.le.trans hr), hmin', ?_⟩
   intro z hz
   have hper : IsPeriodicPt d m y := hperiod hy
