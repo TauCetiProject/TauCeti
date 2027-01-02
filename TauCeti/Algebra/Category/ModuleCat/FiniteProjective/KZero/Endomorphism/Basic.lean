@@ -27,7 +27,8 @@ projective left modules, base change, and the operations obtained from powers an
 
 ## Main definitions
 
-* `TauCeti.EndKZero R` and `TauCeti.EndKZero.of f`: the group, a ring for commutative `R`, and the class of an endomorphism.
+* `TauCeti.EndKZero R` and `TauCeti.EndKZero.of f`: the group, which is a ring for
+  commutative `R`, and the class of an endomorphism.
 * `TauCeti.EndKZero.AdditiveInvariant`, `TauCeti.EndKZero.lift` and
   `TauCeti.EndKZero.liftRingHom`: the universal property as a group and as a ring.
 * `TauCeti.EndKZero.map φ`: base change along a ring homomorphism `φ`.
@@ -184,18 +185,17 @@ noncomputable def lift : EndKZero R →+ A := ExactK0.lift a.toExact
 variable {M N : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
   [Module.Projective R M] [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
 
--- The object of `powersHom f` has underlying module `M` by definition of
--- `FiniteProjectiveActions.of`, so both sides are values of `a.obj` on endomorphisms of `M`.
-private theorem toExact_obj_of (f : Module.End R M) :
-    a.toExact.obj (FiniteProjectiveActions.of (powersHom _ f)) = a.obj f :=
-  congrArg a.obj <|
-    (DFunLike.congr_fun (FiniteProjectiveActions.rep_of (powersHom _ f)) _).trans
-      (by simp : powersHom (Module.End R M) f (.ofAdd 1) = f)
+-- The object of `ρ` has underlying module `M` by definition of `FiniteProjectiveActions.of`, so
+-- both sides are values of `a.obj` on endomorphisms of `M`.
+private theorem toExact_obj_of (ρ : Representation R (Multiplicative ℕ) M) :
+    a.toExact.obj (FiniteProjectiveActions.of ρ) = a.obj (ρ (.ofAdd 1)) :=
+  congrArg a.obj (DFunLike.congr_fun (FiniteProjectiveActions.rep_of ρ) _)
 
 /-- The induced map sends a class to the value of the invariant. -/
 @[simp]
-theorem lift_of (f : Module.End R M) : lift a (of f) = a.obj f :=
-  (ExactK0.lift_of _ _).trans (toExact_obj_of a f)
+theorem lift_of (f : Module.End R M) : lift a (of f) = a.obj f := by
+  rw [lift, of, ExactK0.lift_of, toExact_obj_of]
+  simp
 
 end Lift
 
@@ -237,20 +237,21 @@ variable {A : Type*} [NonAssocRing A] (a : AdditiveInvariant R A)
 
 /-- The ring homomorphism out of `EndKZero R` induced by an additive invariant which is
 multiplicative on tensor products and sends the identity of `R` to one. -/
-noncomputable def liftRingHom : EndKZero R →+* A where
-  __ := lift a
-  toFun := lift a
-  map_one' := by rw [one_def, lift_of, hone]
-  map_mul' := by
-    rw [AddMonoidHom.map_mul_iff]
-    refine hom_ext fun M _ _ _ _ f ↦ hom_ext fun N _ _ _ _ g ↦ ?_
-    simp [hmul]
+noncomputable def liftRingHom : EndKZero R →+* A :=
+  ExactK0.liftRingHom a.toExact
+    (by
+      rw [a.toExact.map_iso FiniteProjectiveActions.unitIso, toExact_obj_of, one_apply, hone])
+    fun X Y ↦ by
+      rw [← FiniteProjectiveActions.of_rep X, ← FiniteProjectiveActions.of_rep Y,
+        a.toExact.map_iso (FiniteProjectiveActions.tensorIso _ _), toExact_obj_of, toExact_obj_of,
+        toExact_obj_of, Representation.tprod_apply, hmul]
 
 /-- The induced ring homomorphism sends a class to the value of the invariant. -/
 @[simp]
 theorem liftRingHom_of {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
-    [Module.Projective R M] (f : Module.End R M) : liftRingHom a hone hmul (of f) = a.obj f :=
-  lift_of a f
+    [Module.Projective R M] (f : Module.End R M) : liftRingHom a hone hmul (of f) = a.obj f := by
+  rw [liftRingHom, of, ExactK0.liftRingHom_of, toExact_obj_of]
+  simp
 
 end LiftRingHom
 
@@ -476,7 +477,7 @@ noncomputable def trace : EndKZero R →+* R :=
 /-- The trace sends `[M, f]` to the trace of `f`. -/
 @[simp]
 theorem trace_of (f : Module.End R M) : trace (of f) = LinearMap.projectiveTrace R M f := by
-  simp [trace, LinearMap.projectiveTrace_tensorProduct_map]
+  simp [trace]
 
 /-- The trace of `[R, r]` is `r`. -/
 @[simp]

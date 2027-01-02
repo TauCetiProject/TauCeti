@@ -50,6 +50,7 @@ theorem trace_tensorProduct_map {R M N : Type*} [CommSemiring R]
 
 /-- The trace of `f ⊗ g` on a tensor product of finite projective modules is the product of the
 traces. -/
+@[simp]
 theorem projectiveTrace_tensorProduct_map {R M N : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] [Module.Finite R M] [Module.Projective R M]
     [AddCommMonoid N] [Module R N] [Module.Finite R N] [Module.Projective R N]
