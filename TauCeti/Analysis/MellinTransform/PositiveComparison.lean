@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MellinTransform.LogPowerKernel
+public import TauCeti.Analysis.MellinTransform.Log.PowerKernel
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.CompletelyMonotone.Power
