@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.ForgetGrading.Component
+public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.ForgetGrading.Comparison
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Finite
 import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Generators
@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Balanced.Generators
 By `finite_generators`, each stage of the canonical right Koszul tower has finitely
 many generators. Dimension shifting along this tower identifies ordinary right Ext
 from the augmentation with the sum of its shifted graded Ext groups. For
-self-extensions, apply
+self-extensions, import the single-shift comparison in
+`ExtEuler.Graded.ForgetGrading.Component` and apply
 `GradedModuleCat.mapExt_shiftObj_bijective_of_subsingleton_ne` with
 `IsRightKoszul.subsingleton_ext` and the comparison below to retain only shift `n`.
 
