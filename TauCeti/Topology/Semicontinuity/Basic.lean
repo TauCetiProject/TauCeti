@@ -18,6 +18,10 @@ complete linear order, is lower semicontinuous (`TauCeti.lowerSemicontinuous_iSu
 lower bound witnessed by a neighbourhood of `x` is witnessed by the same set at every point of its
 interior. Lower envelopes and lower and upper Γ-limits are of this form.
 
+If `f` is lower semicontinuous at `x` and `a i → x`, then `f (a i) → f x` whenever the values
+`f (a i)` are eventually bounded above by a family tending to `f x`
+(`LowerSemicontinuousAt.tendsto_of_eventually_le`).
+
 A lower semicontinuous subadditive function `A` with values in `ℝ≥0∞` and `A 0 = 0`, such as a
 lower semicontinuous extended seminorm, satisfies the triangle inequality for convergent series:
 `A (∑ f) ≤ ∑' b, A (f b)` (`LowerSemicontinuous.le_tsum_of_hasSum`). No continuity of `A` is needed,

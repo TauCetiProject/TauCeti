@@ -52,13 +52,18 @@ which can give strictly larger sets.
 * `TauCeti.mem_limitingSubdiff_iff_mem_closure`, `TauCeti.mem_horizonSubdiff_iff_mem_closure`:
   limiting and horizon subgradients in terms of the closure of a graph; hence
   `TauCeti.isClosed_limitingSubdiff` and `TauCeti.isClosed_horizonSubdiff`.
+* `TauCeti.mem_horizonSubdiff_of_tendsto` gives a filter criterion for horizon subgradients
+  via limits of scaled regular subgradients.
 * `TauCeti.smul_mem_horizonSubdiff`, `TauCeti.zero_mem_horizonSubdiff`: the horizon
   subdifferential is stable under multiplication by nonnegative reals, and contains `0` at finite
   points approached by points with regular subgradients and converging function values.
 * `TauCeti.coe_apply_le_liminf_of_mem_regularSubdiff`: a regular subgradient at `x` is bounded above
   in every direction by the lower limit of the one-sided difference quotients at `x`.
 * `IsLocalMin.zero_mem_regularSubdiff`, `TauCeti.zero_mem_regularSubdiff_and_limitingSubdiff`:
-  Fermat's rule.
+  Fermat's rule. `IsLocalMin.neg_mem_regularSubdiff_of_hasFDerivAt` gives the version with a
+  differentiable summand.
+* `TauCeti.add_mem_regularSubdiff` adds regular subgradients of two functions.
+  `HasFDerivAt.mem_regularSubdiff_add_iff` gives the exact sum rule for a differentiable summand.
 * `TauCeti.subdifferential_subset_regularSubdiff`: the subgradients of convex analysis are regular,
   for every `f`. For `f` with convex epigraph, `Convex.regularSubdiff_eq_subdifferential`,
   `Convex.limitingSubdiff_eq_subdifferential` and
@@ -217,8 +222,9 @@ theorem mem_horizonSubdiff_iff_mem_closure :
     exact ⟨fun n ↦ (p n).1, w, fun n ↦ (p n).2.2.1, fun n ↦ ⟨hpos n, hw n⟩, hc, hu,
       hr.congr hfp, hv.congr hpw⟩
 
-/-- A limit of scaled regular subgradients is a horizon subgradient when the points and
-function values converge and the positive scales tend to zero. -/
+/-- Suppose `f x` is finite and, along a nontrivial filter, `a n → x`, `f (a n) → f x` and
+`c n → 0`. If eventually `c n > 0` and `p n` is a regular subgradient of `f` at `a n`, then any
+limit of `c n • p n` is a horizon subgradient of `f` at `x`. -/
 theorem mem_horizonSubdiff_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     {a : ι → E} {p : ι → StrongDual ℝ E} {c : ι → ℝ}
     (hfin : f x ≠ ⊥ ∧ f x ≠ ⊤) (hp : ∀ᶠ n in l, p n ∈ regularSubdiff f (a n))
@@ -484,20 +490,36 @@ theorem _root_.HasFDerivAt.regularSubdiff_eq (hf : HasFDerivAt f f' x) :
     regularSubdiff (fun y ↦ (f y : EReal)) x = {f'} := by
   rw [regularSubdiff_coe, hf.frechetSubdifferential_eq]
 
-/-- Fermat's rule with a differentiable summand. -/
+/-- If the real function `g` has derivative `g'` at `x`, then `v` is a regular subgradient of
+`f + g` at `x` if and only if `v - g'` is a regular subgradient of `f` at `x`. -/
+theorem _root_.HasFDerivAt.mem_regularSubdiff_add_iff {f : E → EReal} {g : E → ℝ}
+    {g' v : StrongDual ℝ E} (hg : HasFDerivAt g g' x) :
+    v ∈ regularSubdiff (fun y ↦ f y + (g y : EReal)) x ↔ v - g' ∈ regularSubdiff f x := by
+  constructor
+  · intro hv
+    have hn : -g' ∈ regularSubdiff (fun y ↦ (((-g) y : ℝ) : EReal)) x := by
+      rw [hg.neg.regularSubdiff_eq]
+      exact mem_singleton _
+    have he : (fun y ↦ f y + (g y : EReal)) + (fun y ↦ (((-g) y : ℝ) : EReal)) = f := by
+      funext y
+      rw [Pi.add_apply, Pi.neg_apply, EReal.coe_neg, ← sub_eq_add_neg, EReal.add_sub_cancel_right]
+    simpa only [sub_eq_add_neg, he] using add_mem_regularSubdiff hv hn
+  · intro hv
+    have hg' : g' ∈ regularSubdiff (fun y ↦ (g y : EReal)) x := by
+      rw [hg.regularSubdiff_eq]
+      exact mem_singleton _
+    simpa only [sub_add_cancel] using! add_mem_regularSubdiff hv hg'
+
+/-- **Fermat's rule with a differentiable summand.** If `f + g` has a local minimum at `x`,
+`f x` is finite and the real function `g` has derivative `g'` at `x`, then `-g'` is a regular
+subgradient of `f` at `x`. -/
 theorem _root_.IsLocalMin.neg_mem_regularSubdiff_of_hasFDerivAt {f : E → EReal}
     {g : E → ℝ} {g' : StrongDual ℝ E}
     (h : IsLocalMin (fun y ↦ f y + (g y : EReal)) x) (hg : HasFDerivAt g g' x) (hb : f x ≠ ⊥)
     (ht : f x ≠ ⊤) : -g' ∈ regularSubdiff f x := by
   have hz := h.zero_mem_regularSubdiff (by simp [EReal.add_eq_bot_iff, hb])
     (EReal.add_ne_top ht (EReal.coe_ne_top _))
-  have hn : -g' ∈ regularSubdiff (fun y ↦ (((-g) y : ℝ) : EReal)) x := by
-    rw [hg.neg.regularSubdiff_eq]
-    exact mem_singleton _
-  have he : (fun y ↦ f y + (g y : EReal)) + (fun y ↦ (((-g) y : ℝ) : EReal)) = f := by
-    funext y
-    rw [Pi.add_apply, Pi.neg_apply, EReal.coe_neg, ← sub_eq_add_neg, EReal.add_sub_cancel_right]
-  simpa only [zero_add, he] using add_mem_regularSubdiff hz hn
+  simpa only [zero_sub] using (hg.mem_regularSubdiff_add_iff (f := f)).mp hz
 
 /-- If `f` has strict derivative `f'` at `x`, then `f'` is its only limiting subgradient at `x`. -/
 theorem _root_.HasStrictFDerivAt.limitingSubdiff_eq (hf : HasStrictFDerivAt f f' x) :
