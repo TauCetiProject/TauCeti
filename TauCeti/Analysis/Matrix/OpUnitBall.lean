@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The operator-norm unit ball of real matrices
@@ -24,7 +25,8 @@ unit ball (`TauCeti.mem_opUnitBall_of_frobenius_norm_le_one`).
 
 The operator norm of a matrix `A` is `‖(toEuclideanLin A).toContinuousLinearMap‖`, the right side
 of Mathlib's `Matrix.l2_opNorm_def`; no operator-norm instance on matrices is opened, so the ball
-can be used together with the scoped Frobenius norm.
+can be used together with the scoped Frobenius norm. Multiplication on either side
+by a matrix in the ball does not increase the Frobenius norm.
 -/
 
 public section
@@ -82,3 +84,25 @@ theorem mem_opUnitBall_of_transpose_mul_self_eq_one {X : Matrix m n ℝ} (hX : X
   exact (toEuclideanLinearIsometry hX').norm_toContinuousLinearMap_le
 
 end TauCeti
+
+namespace Matrix
+
+open TauCeti
+open scoped Matrix.Norms.Frobenius
+
+variable {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+  [DecidableEq n] {Y : Matrix m n ℝ}
+
+/-- A contraction on the left does not increase the Frobenius norm. -/
+theorem frobenius_norm_mul_le_of_mem_opUnitBall (hY : Y ∈ opUnitBall m n)
+    (X : Matrix n p ℝ) : ‖Y * X‖ ≤ ‖X‖ :=
+  (Y.frobenius_norm_mul_le_opNorm_mul X).trans
+    (mul_le_of_le_one_left (norm_nonneg X) (mem_opUnitBall.mp hY))
+
+/-- A contraction on the right does not increase the Frobenius norm. -/
+theorem frobenius_norm_mul_le_of_mem_opUnitBall_right (hY : Y ∈ opUnitBall m n)
+    (X : Matrix p m ℝ) : ‖X * Y‖ ≤ ‖X‖ :=
+  (X.frobenius_norm_mul_le_mul_opNorm Y).trans
+    (mul_le_of_le_one_right (norm_nonneg X) (mem_opUnitBall.mp hY))
+
+end Matrix

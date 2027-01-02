@@ -93,6 +93,9 @@ rather than restricting scalars, so that no algebra diamond arises.
   `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
 * `Matrix.norm_apply_mul_apply_le_of_le`: the product of an entry of `A` and an entry of `B` is at
   most the product of bounds of the operator norms of `A` and `B`.
+* `Matrix.frobenius_norm_mul_le_opNorm_mul` and `Matrix.frobenius_norm_mul_le_mul_opNorm`:
+  left and right multiplication scale the Frobenius norm by at most the operator norm
+  of the multiplier.
 * `Matrix.l2_opNorm_vecMulVec`: the rank-one matrix `u vᵀ` has operator norm `‖u‖₂ ‖v‖₂`. So
   `Matrix.l2_opNorm_replicateRow` and `Matrix.l2_opNorm_replicateCol`: a matrix with a single row
   or a single column `v` has operator norm the Euclidean norm of `v`.
@@ -1000,6 +1003,36 @@ theorem l2_opNorm_kronecker_le {m n p q 𝕜 : Type*} [RCLike 𝕜] [Fintype m] 
       exact B.sum_norm_sq_mulVec_le _
     _ = (‖A‖ ^ 2 * ‖B‖ ^ 2) * ∑ i, ‖v i‖ ^ 2 := by
       simp [Fintype.sum_prod_type, Finset.mul_sum, mul_assoc]
+
+end Matrix
+
+namespace Matrix
+
+open scoped Matrix.Norms.Frobenius
+
+variable {m n p 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [Fintype p]
+  [DecidableEq n]
+
+/-- Left multiplication scales the Frobenius norm by at most the operator norm
+of the left factor. -/
+theorem frobenius_norm_mul_le_opNorm_mul (Y : Matrix m n 𝕜) (X : Matrix n p 𝕜) :
+    ‖Y * X‖ ≤ ‖(toEuclideanLin Y).toContinuousLinearMap‖ * ‖X‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)),
+    mul_pow, norm_toContinuousLinearMap_toEuclideanLin,
+    frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_sq_eq_sum_norm_sq]
+  exact Y.sum_sum_norm_sq_mul_le X
+
+/-- Right multiplication scales the Frobenius norm by at most the operator norm
+of the right factor. -/
+theorem frobenius_norm_mul_le_mul_opNorm (X : Matrix p m 𝕜) (Y : Matrix m n 𝕜) :
+    ‖X * Y‖ ≤ ‖X‖ * ‖(toEuclideanLin Y).toContinuousLinearMap‖ := by
+  classical
+  rw [← frobenius_norm_conjTranspose (X * Y), conjTranspose_mul]
+  have h := Yᴴ.frobenius_norm_mul_le_opNorm_mul Xᴴ
+  rw [norm_toContinuousLinearMap_toEuclideanLin, l2_opNorm_conjTranspose,
+    ← norm_toContinuousLinearMap_toEuclideanLin, frobenius_norm_conjTranspose,
+    mul_comm _ ‖X‖] at h
+  exact h
 
 end Matrix
 
