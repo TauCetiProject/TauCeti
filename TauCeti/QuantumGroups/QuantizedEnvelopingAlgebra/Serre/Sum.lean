@@ -13,6 +13,11 @@ public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Bilinear
+import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 /-!
@@ -31,6 +36,9 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients`: the Serre polynomial with
   arbitrary power coefficients in a commutative ring.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`: the quantum Serre combination.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mul`: the Serre polynomial
+  of products `Lₗ Rₗ`, where the `Rₗ` commute with each other and commute with the
+  `Lₗ` up to signs.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreElements D q`: the quantum Serre elements
   `serreSum D q (FreeAlgebra.ι K) i j`, `i ≠ j`, of the free algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumFactorial_smul_serreSum`: if `[n]_(qᵢ)! ≠ 0`, then
@@ -47,11 +55,19 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_pow_serreLength_mul_eq_of_serreSum_eq_zero`: if the
   quantum Serre combination vanishes and `[n]_(qᵢ)! ≠ 0` for its length `n`, then `xᵢ^n xⱼ` is a
   left multiple of `xᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_eq_smul_mulLeft_sub_smul_pow_apply`:
+  for `u² = 1`, the Serre polynomial with the coefficients `u^(r(r - 1)/2) / r!` is a multiple of an
+  iterated braided commutator. These coefficients are the values at `u` of the Laurent polynomial
+  coefficients `1 / [r]!`. They are not `serreCoefficients` at a parameter `qᵢ = u`: there
+  `qᵢ - qᵢ⁻¹ = 0`, so the coefficients with `r ≥ 1` are `0`.
 
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993, §1.4.
 * J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996, Ch. 4.
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Section 6, for the braided
+  commutators at signs.
 -/
 
 public section
@@ -95,6 +111,85 @@ theorem serreSumWithCoefficients_algebraMap {R A : Type*} [CommRing R] (S : Type
       serreSumWithCoefficients D (fun n => algebraMap R S (c n)) x i j := by
   simp only [serreSumWithCoefficients_def, fun (r : R) (a : A) => (algebraMap_smul S r a).symm,
     map_pow, map_neg, map_one]
+
+/-- Scaling the generators by `t` scales the Serre polynomial with any power coefficients by
+`tᵢ ^ n * tⱼ`, where `n = D.serreLength i j`. -/
+theorem serreSumWithCoefficients_smul {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    (D : CartanDatum ι X Y) (c : ℕ → R) (t : ι → R) (x : ι → A) (i j : ι) :
+    serreSumWithCoefficients D c (fun l => t l • x l) i j =
+      (t i ^ D.serreLength i j * t j) • serreSumWithCoefficients D c x i j := by
+  rw [serreSumWithCoefficients_def, serreSumWithCoefficients_def, smul_sum]
+  refine sum_congr rfl fun r hr => ?_
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (mem_range.1 hr))
+  simp only [smul_pow, smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  rw [hm, Nat.add_sub_cancel_left, pow_add]
+  ring
+
+/-- Let `u² = b² = 1` and `a * b = u ^ (n - 1)`. Then the products `a ^ r * b ^ (n - r)` are, up to
+a factor which does not depend on `r`, the powers of `u` with exponent
+`r.choose 2 + (n - r).choose 2`. -/
+theorem pow_mul_pow_sub_eq_of_mul_eq_pow {M : Type*} [CommMonoid M] {u a b : M} {n r : ℕ}
+    (hr : r ≤ n) (hu : u ^ 2 = 1) (hb : b ^ 2 = 1) (hab : a * b = u ^ (n - 1)) :
+    a ^ r * b ^ (n - r) = b ^ n * u ^ n.choose 2 * (u ^ r.choose 2 * u ^ (n - r).choose 2) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hr
+  rw [Nat.add_sub_cancel_left]
+  have h1 : a ^ r * b ^ m = b ^ (r + m) * u ^ ((r + m - 1) * r) := by
+    have hb' : (b ^ r) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hb, one_pow]
+    calc a ^ r * b ^ m = a ^ r * b ^ m * (b ^ r) ^ 2 := by rw [hb', mul_one]
+      _ = b ^ (r + m) * (a * b) ^ r := by rw [mul_pow, pow_add, pow_two]; ac_rfl
+      _ = _ := by rw [hab, ← pow_mul]
+  have h2 : (r + m - 1) * r + 2 * m.choose 2 =
+      (r + m).choose 2 + (r.choose 2 + m.choose 2) := by
+    have h3 := Nat.add_choose_two_add_choose_two m r
+    rw [Nat.add_comm m r] at h3
+    omega
+  have h5 : u ^ ((r + m - 1) * r) = u ^ ((r + m - 1) * r + 2 * m.choose 2) := by
+    rw [pow_add, pow_mul u 2, hu, one_pow, mul_one]
+  rw [h1, h5, h2, pow_add u, pow_add u, mul_assoc]
+
+/-- Let `Rᵢ` commute with each other and let `Rᵢ Lⱼ = σᵢⱼ Lⱼ Rᵢ`. If `v² = σⱼᵢ² = σᵢᵢ = 1`,
+`σᵢⱼ σⱼᵢ = v^(-aᵢⱼ)` and `c(n) = v^(n(n - 1)/2) c₁(n)`, then the Serre polynomial at `i`, `j` with
+coefficients `c₁` of the products `Lₗ Rₗ` is a multiple of the one with coefficients `c` of the
+`Lₗ`. For `i = j` the exponent `-aᵢᵢ = -2` is read as `0`. -/
+theorem serreSumWithCoefficients_mul {k A : Type*} [CommRing k] [Semiring A] [Algebra k A]
+    (D : CartanDatum ι X Y) {L R : ι → A} {σ : ι → ι → k} (hRR : ∀ i j, Commute (R i) (R j))
+    (hRL : ∀ i j, R i * L j = σ i j • (L j * R i)) {v : k} (hv : v ^ 2 = 1) {b b₁ : ℕ → k}
+    (hb : ∀ n, b n = v ^ n.choose 2 * b₁ n) {i j : ι} (hσ1 : σ i i = 1)
+    (hσ2 : σ j i ^ 2 = 1) (hσ : σ i j * σ j i = v ^ (-D.cartan i j).toNat) :
+    serreSumWithCoefficients D b₁ (fun l => L l * R l) i j =
+      (σ j i ^ D.serreLength i j * v ^ (D.serreLength i j).choose 2) •
+        (serreSumWithCoefficients D b L i j * (R j * R i ^ D.serreLength i j)) := by
+  obtain rfl | hij := eq_or_ne i j
+  · simp [serreSumWithCoefficients_def, hb]
+  -- The factor of the word `iʳ j iˢ`.
+  have hpair (r s : ℕ) : (List.replicate r i ++ j :: List.replicate s i).pairProd σ =
+      σ i j ^ r * σ j i ^ s := by
+    have h (s : ℕ) : (List.replicate s i).pairProd σ = 1 := by
+      induction s with
+      | zero => simp
+      | succ s ih => simp [List.replicate_succ, ih, hσ1]
+    induction r with
+    | zero => simp [h]
+    | succ r ih => simp [List.replicate_succ, ih, hσ1, pow_succ', mul_assoc]
+  rw [serreSumWithCoefficients_def, serreSumWithCoefficients_def, sum_mul, smul_sum]
+  refine sum_congr rfl fun r hr => ?_
+  have hr : r ≤ D.serreLength i j := Nat.lt_succ_iff.1 (mem_range.1 hr)
+  have h1 := pow_mul_pow_sub_eq_of_mul_eq_pow (a := σ i j) hr hv hσ2 (by
+    rw [hσ, D.serreLength_eq_toNat_add_one hij, Nat.add_sub_cancel])
+  generalize D.serreLength i j = n at hr h1 ⊢
+  have hR : R i ^ r * (R j * R i ^ (n - r)) = R j * R i ^ n := by
+    rw [← mul_assoc, ((hRR i j).pow_left r).eq, mul_assoc, pow_mul_pow_sub _ hr]
+  have h2 : (L i * R i) ^ r * (L j * R j) * (L i * R i) ^ (n - r) =
+      (σ i j ^ r * σ j i ^ (n - r)) • (L i ^ r * L j * L i ^ (n - r) * (R j * R i ^ n)) := by
+    have h := (List.replicate r i ++ j :: List.replicate (n - r) i).prod_map_mul_of_mul_eq_smul_mul
+      (List.pairwise_of_forall hRL)
+    simp only [List.map_append, List.map_cons, List.map_replicate, List.prod_append,
+      List.prod_cons, List.prod_replicate, hpair, hR] at h
+    rw [mul_assoc, h, mul_assoc (L i ^ r) (L j)]
+  simp only [smul_mul_assoc, mul_smul_comm, h2, h1, hb, smul_smul]
+  congr 1
+  ring
 
 /-- The power coefficients of the quantum Serre relation whose first simple root is `i`. -/
 noncomputable abbrev serreCoefficients (D : CartanDatum ι X Y) (q : K) (i : ι) (n : ℕ) : K :=
@@ -154,13 +249,7 @@ theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (c : ι → K) (x : ι → A) (i j : ι) :
     serreSum D q (fun l => c l • x l) i j =
       (c i ^ D.serreLength i j * c j) • serreSum D q x i j := by
-  rw [serreSum_def, serreSum_def, smul_sum]
-  refine sum_congr rfl fun r hr => ?_
-  have hrm : r ≤ D.serreLength i j := Nat.lt_succ_iff.mp (mem_range.mp hr)
-  simp only [quantumDividedPower_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
-  congr 1
-  rw [mul_comm (c j), ← mul_assoc (c i ^ _), ← pow_add, Nat.sub_add_cancel hrm]
-  ring
+  simp only [serreSum_eq_serreSumWithCoefficients, serreSumWithCoefficients_smul]
 
 /-- Let `m = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`. If the quantum
 factorial `[m]_(qᵢ)!` is nonzero, then `[m]_(qᵢ)!` times the quantum Serre combination is
@@ -438,6 +527,59 @@ theorem exists_pow_serreLength_mul_eq_of_serreSum_eq_zero {A : Type*} [Semiring 
     mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (inv_ne_zero hfac)
   refine ⟨((-1 : K) ^ n * (quantumFactorial p n)⁻¹)⁻¹ • -S, ?_⟩
   rw [smul_mul_assoc, neg_mul, ← eq_neg_of_add_eq_zero_right h, inv_smul_smul₀ hc]
+
+/-! ### Coefficients at signs -/
+
+private theorem neg_pow_pow_sub_eq {R : Type*} [CommRing R] {u : R} {n r : ℕ} (hr : r ≤ n)
+    (hu : u ^ 2 = 1) : (-u ^ (n - 1)) ^ (n - r) =
+      (-1) ^ n * u ^ n.choose 2 * ((-1) ^ r * (u ^ r.choose 2 * u ^ (n - r).choose 2)) := by
+  have hb : (-u ^ (n - 1)) ^ 2 = 1 := by rw [neg_sq, ← pow_mul, mul_comm, pow_mul, hu, one_pow]
+  have hn : (u ^ (n - 1)) ^ n = 1 := by
+    obtain ⟨t, ht⟩ := Nat.even_mul_pred_self n
+    rw [← pow_mul, mul_comm, ht, ← two_mul, pow_mul, hu, one_pow]
+  have h := pow_mul_pow_sub_eq_of_mul_eq_pow (a := -1) hr hu hb (neg_one_mul _ |>.trans (neg_neg _))
+  rw [neg_pow (u ^ (n - 1)) n, hn, mul_one] at h
+  have hs := neg_one_pow_mul_neg_one_pow (α := R) r
+  linear_combination (-1) ^ r * h - (-u ^ (n - 1)) ^ (n - r) * hs
+
+/-- **The iterated braided commutator.** If `u² = 1`, the value at `z` of the `n`-th power of the
+braided commutator `y ↦ x y - u^(n - 1) y x` is, up to the factor `(-1)^n u^(n(n - 1)/2)`, the sum
+of `(-1)^r u^(r(r - 1)/2 + s(s - 1)/2) (n.choose r) x^r z x^s` over `r + s = n`. -/
+theorem mulLeft_sub_pow_smul_mulRight_pow_apply {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    {u : R} (hu : u ^ 2 = 1) (x z : A) (n : ℕ) :
+    ((LinearMap.mulLeft R x - u ^ (n - 1) • LinearMap.mulRight R x) ^ n) z =
+      ((-1) ^ n * u ^ n.choose 2) • ∑ r ∈ range (n + 1),
+        ((-1) ^ r * (u ^ r.choose 2 * u ^ (n - r).choose 2) * n.choose r) •
+          (x ^ r * z * x ^ (n - r)) := by
+  rw [LinearMap.mulLeft_sub_smul_mulRight_pow_apply, smul_sum]
+  refine sum_congr rfl fun r hr => ?_
+  rw [neg_pow_pow_sub_eq (Nat.lt_succ_iff.1 (mem_range.1 hr)) hu, smul_smul]
+  congr 1
+  ring
+
+/-- **The Serre polynomial at a sign as a braided commutator.** Let `u² = 1` in a field of
+characteristic zero and `n = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`.
+The Serre polynomial with the coefficients `u^(r(r - 1)/2) / r!` is a nonzero multiple of the value
+at `xⱼ` of the `n`-th power of the braided commutator `y ↦ xᵢ y - u^(n - 1) y xᵢ`. -/
+theorem serreSumWithCoefficients_eq_smul_mulLeft_sub_smul_pow_apply [CharZero K] {A : Type*}
+    [Ring A] [Algebra K A] (D : CartanDatum ι X Y) {u : K} (hu : u ^ 2 = 1) (x : ι → A) (i j : ι) :
+    serreSumWithCoefficients D (fun n => u ^ n.choose 2 * (n.factorial : K)⁻¹) x i j =
+      ((-1) ^ D.serreLength i j * u ^ (D.serreLength i j).choose 2 *
+          ((D.serreLength i j).factorial : K)⁻¹) •
+        ((LinearMap.mulLeft K (x i) - u ^ (D.serreLength i j - 1) • LinearMap.mulRight K (x i)) ^
+          D.serreLength i j) (x j) := by
+  rw [serreSumWithCoefficients_def, mulLeft_sub_pow_smul_mulRight_pow_apply hu, smul_smul, smul_sum]
+  generalize D.serreLength i j = n
+  refine sum_congr rfl fun r hr => ?_
+  have h1 := Nat.inv_factorial_mul_choose (K := K) n r (n - r)
+    (Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hr)))
+  have h2 : u ^ n.choose 2 * u ^ n.choose 2 = 1 := by rw [← mul_pow, ← pow_two, hu, one_pow]
+  have h3 := neg_one_pow_mul_neg_one_pow (α := K) n
+  simp only [smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  linear_combination
+    (-1) ^ r * u ^ r.choose 2 * u ^ (n - r).choose 2 * (-h1 -
+      (n.factorial : K)⁻¹ * n.choose r * ((-1) ^ n * (-1) ^ n * h2 + h3))
 
 /-! ### Homogeneity -/
 
