@@ -58,15 +58,27 @@ theorem isMonomialIdeal_def {I : Ideal (pathAlgebra k Q)} :
       (ofPath p : pathAlgebra k Q) ∈ I :=
   Iff.rfl
 
+/-- A linear combination belongs to a left ideal if every path in its support does. -/
+theorem mem_of_forall_ofPath_mem {I : Ideal (pathAlgebra k Q)} {x : pathAlgebra k Q}
+    (hx : ∀ p : Quiver.TotalPath Q, (pathAlgebraBasis k Q).repr x p ≠ 0 →
+      (ofPath p : pathAlgebra k Q) ∈ I) : x ∈ I := by
+  rw [← (pathAlgebraBasis k Q).linearCombination_repr x, Finsupp.linearCombination_apply]
+  refine Submodule.sum_mem _ fun p hp => Submodule.smul_of_tower_mem _ _ ?_
+  simpa only [coe_pathAlgebraBasis] using hx p (Finsupp.mem_support_iff.mp hp)
+
 /-- Membership in a monomial ideal can be tested one path at a time. -/
 theorem IsMonomialIdeal.mem_iff {I : Ideal (pathAlgebra k Q)} (h : IsMonomialIdeal I)
     {x : pathAlgebra k Q} :
     x ∈ I ↔ ∀ p : Quiver.TotalPath Q, (pathAlgebraBasis k Q).repr x p ≠ 0 →
-      (ofPath p : pathAlgebra k Q) ∈ I := by
-  refine ⟨isMonomialIdeal_def.mp h x, fun hx => ?_⟩
-  rw [← (pathAlgebraBasis k Q).linearCombination_repr x, Finsupp.linearCombination_apply]
-  refine Submodule.sum_mem _ fun p hp => Submodule.smul_of_tower_mem _ _ ?_
-  simpa only [coe_pathAlgebraBasis] using hx p (Finsupp.mem_support_iff.mp hp)
+      (ofPath p : pathAlgebra k Q) ∈ I :=
+  ⟨isMonomialIdeal_def.mp h x, mem_of_forall_ofPath_mem⟩
+
+/-- A monomial ideal is generated as a left ideal by the paths it contains. -/
+theorem IsMonomialIdeal.eq_span_zeroPaths {I : Ideal (pathAlgebra k Q)} (h : IsMonomialIdeal I) :
+    I = Ideal.span (zeroPaths I) := by
+  refine le_antisymm (fun x hx => mem_of_forall_ofPath_mem fun p hp => ?_)
+    (Ideal.span_le.mpr (zeroPaths_subset I))
+  exact Ideal.subset_span (ofPath_mem_zeroPaths (h.mem_iff.mp hx p hp))
 
 end Monomial
 
@@ -203,9 +215,10 @@ theorem isMonomialIdeal_iff_eq_span {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
     IsMonomialIdeal I ↔ I = (TwoSidedIdeal.span
       (ofPath '' {p : Quiver.TotalPath Q | (ofPath p : pathAlgebra k Q) ∈ I})).asIdeal := by
   refine ⟨fun h => le_antisymm ?_ ?_, fun he => he.symm ▸ isMonomialIdeal_span _⟩
-  · intro x hx
-    refine (isMonomialIdeal_span _).mem_iff.mpr fun p hp => ?_
-    exact TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span ⟨p, h x hx p hp, rfl⟩)
+  · refine h.eq_span_zeroPaths.le.trans (Ideal.span_le.mpr ?_)
+    intro x hx
+    obtain ⟨hm, p, rfl⟩ := mem_zeroPaths_iff.mp hx
+    exact TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span ⟨p, hm, rfl⟩)
   · apply le_trans (TwoSidedIdeal.asIdeal.monotone (TwoSidedIdeal.span_le.mpr ?_))
       (Ideal.asIdeal_toTwoSided I).le
     rintro _ ⟨p, hp, rfl⟩
