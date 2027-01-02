@@ -32,6 +32,9 @@ the potential of a finite measure converges absolutely almost everywhere and is 
 integrable provided the source has a finite moment of order `-s` when `s < 0` or of some
 positive order when `s = 0`. No moment is needed for `s > 0`.
 
+On bounded sets the real representative of the kernel belongs to `L^q` for every finite exponent
+`q` with `s * q < dim E`.
+
 For `0 < s < dim E`, the integral of the translated kernel over a set of finite Haar measure is
 bounded independently of the pole (`integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le`).
 
@@ -178,17 +181,24 @@ variable {E : Type*} [NormedAddCommGroup E] {s : ℝ}
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {ρ : Measure E} [ρ.IsAddHaarMeasure] {μ : Measure E}
 
-/-- The real representative of the interaction kernel is locally integrable below
-the hypersingular threshold, including the logarithmic exponent. -/
-theorem locallyIntegrable_toReal_gasKernel (hs : s < (finrank ℝ E : ℝ)) :
-    LocallyIntegrable (fun x : E ↦ (gasKernel s x).toReal) ρ := by
+/-- The real representative of the interaction kernel lies in `L^q` on bounded sets for every finite
+exponent `q` with `s * q < dim E`, including the logarithmic exponent `s = 0`. -/
+theorem memLp_toReal_gasKernel_restrict {q : ℝ≥0∞} (hq : q ≠ ∞)
+    (hsq : s * q.toReal < (finrank ℝ E : ℝ)) {K : Set E} (hK : Bornology.IsBounded K) :
+    MemLp (fun x : E ↦ (gasKernel s x).toReal) q (ρ.restrict K) := by
   by_cases hs0 : s = 0
   · subst s
     simp_rw [toReal_gasKernel_zero]
-    exact locallyIntegrable_log_norm.neg
-  simp_rw [toReal_gasKernel_of_ne_zero hs0]
-  simpa only [zero_sub, norm_neg, div_eq_inv_mul, Pi.smul_def, smul_eq_mul] using
-    (locallyIntegrable_norm_sub_rpow (mu := ρ) (neg_lt_neg hs) (0 : E)).smul s⁻¹
+    exact (hK.memLp_log_norm_restrict hq).neg
+  · simp_rw [toReal_gasKernel_of_ne_zero hs0, div_eq_mul_inv]
+    exact (hK.memLp_norm_rpow_restrict hq (by linarith)).mul_const s⁻¹
+
+/-- The real representative of the interaction kernel is locally integrable below
+the hypersingular threshold, including the logarithmic exponent. -/
+theorem locallyIntegrable_toReal_gasKernel (hs : s < (finrank ℝ E : ℝ)) :
+    LocallyIntegrable (fun x : E ↦ (gasKernel s x).toReal) ρ :=
+  locallyIntegrable_iff.2 fun _ hK ↦ memLp_one_iff_integrable.1
+    (memLp_toReal_gasKernel_restrict ENNReal.one_ne_top (by simpa using hs) hK.isBounded)
 
 /-- **Uniform bound for the translated kernel.** For `0 < s < d` with `d = dim E`, and a set `A`
 of finite Haar measure, the kernel with pole `a` is integrable on `A`, and its absolute integral

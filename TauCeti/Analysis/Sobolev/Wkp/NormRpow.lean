@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -241,20 +242,7 @@ theorem exists_wkp_two_value_ae_eq_log_norm (hb : Bornology.IsBounded (Ω : Set 
   -- The coordinates of the gradient, `‖x‖ ^ (-2) ⟪x, v⟫`, are in `W^{1,p}(Ω)`.
   choose D hD using fun v => exists_wkp_one_value_ae_eq_norm_rpow_mul_inner (μ := μ) hb hp
     (t := -2) (by linarith) v
-  -- `|log t| ≤ t + t⁻¹` for `t ≥ 0`, and both terms are in `Lᵖ(Ω)`.
-  have hlog : MemLp (fun x : E => Real.log ‖x‖) p (μ.restrict Ω) := by
-    have h1 : MemLp (fun x : E => ‖x‖) p (μ.restrict Ω) :=
-      hb.memLp_of_norm_le_mul_norm_rpow (C := 1) (s := 1) hp (by nlinarith)
-        continuous_norm.aestronglyMeasurable fun x => by simp
-    have h2 : MemLp (fun x : E => ‖x‖ ^ (-1 : ℝ)) p (μ.restrict Ω) :=
-      hb.memLp_of_norm_le_mul_norm_rpow (C := 1) (s := -1) hp (by nlinarith)
-        (by fun_prop : Measurable fun x : E => ‖x‖ ^ (-1 : ℝ)).aestronglyMeasurable
-        fun x => by rw [one_mul, Real.norm_of_nonneg (by positivity)]
-    refine (h1.add h2).of_le (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
-      (ae_of_all _ fun x => ?_)
-    rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
-    exact abs_le.2 ⟨by linarith [Real.neg_inv_le_log (norm_nonneg x), norm_nonneg x],
-      by linarith [Real.log_le_self (norm_nonneg x), inv_nonneg.2 (norm_nonneg x)]⟩
+  have hlog : MemLp (fun x : E => Real.log ‖x‖) p (μ.restrict Ω) := hb.memLp_log_norm_restrict hp
   refine Wkp.exists_value_ae_eq_of_forall_hasWeakLineDerivOn 1 hlog D fun v => ?_
   refine ((hasWeakFDerivOn_log_norm (μ := μ) (by
     have : (1 : ℝ) < Module.finrank ℝ E := by linarith
