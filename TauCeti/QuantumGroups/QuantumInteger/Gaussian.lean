@@ -13,7 +13,7 @@ import Mathlib.Tactic.FieldSimp
 # Gaussian and symmetric quantum binomial coefficients
 
 The Gaussian binomial coefficient `TauCeti.gaussianBinomial` is the non-symmetric normalization of
-the symmetric quantum binomial coefficient `TauCeti.quantumBinomial`: over a field,
+the symmetric quantum binomial coefficient `TauCeti.quantumBinomial`: over a semifield,
 `[n k]_(q²) = q^(k (n-k)) [n choose k]_q` for `q ≠ 0`. Unlike the symmetric coefficient, the
 Gaussian coefficient needs neither inverses nor a square root of the parameter.
 
@@ -21,6 +21,8 @@ Gaussian coefficient needs neither inverses nor a square root of the parameter.
 
 * `TauCeti.gaussianBinomial_sq`: the comparison of `TauCeti.gaussianBinomial` with
   `TauCeti.quantumBinomial`.
+* `TauCeti.pow_mul_quantumBinomial_mem`: `q^m [n choose k]_q` with `m ≥ k (n-k)` lies in every
+  subsemiring that contains `q`.
 * `TauCeti.quantumBinomial_eq_qPochhammer_div`: the quotient formula for
   `TauCeti.quantumBinomial` in terms of the products `(q²; q²)_n`.
 * `TauCeti.qPochhammer_sq_self_ne_zero`: these products do not vanish for generic `q`.
@@ -31,8 +33,8 @@ public section
 namespace TauCeti
 
 /-- The Gaussian binomial coefficient is the non-symmetric normalization of the symmetric quantum
-binomial coefficient: `[n k]_(q²) = q^(k (n-k)) [n choose k]_q` for `q ≠ 0` in a field. -/
-theorem gaussianBinomial_sq {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k : ℕ) :
+binomial coefficient: `[n k]_(q²) = q^(k (n-k)) [n choose k]_q` for `q ≠ 0` in a semifield. -/
+theorem gaussianBinomial_sq {K : Type*} [Semifield K] {q : K} (hq : q ≠ 0) (n k : ℕ) :
     gaussianBinomial (q ^ 2) n k = q ^ (k * (n - k)) * quantumBinomial q n k := by
   induction n generalizing k with
   | zero => cases k <;> simp
@@ -44,7 +46,7 @@ theorem gaussianBinomial_sq {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k : 
       · rw [gaussianBinomial_eq_zero_of_lt _ (by omega), quantumBinomial_eq_zero_of_lt _ (by omega),
           mul_zero]
       obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hkn
-      rw [gaussianBinomial_succ_succ, quantumBinomial_succ_succ', ih, ih]
+      rw [gaussianBinomial_succ_succ', quantumBinomial_succ_succ, ih, ih]
       rcases m with _ | m
       · simp
       · simp only [Nat.add_sub_cancel_left, show k + (m + 1) + 1 - (k + 1) = m + 1 by omega,
@@ -52,6 +54,26 @@ theorem gaussianBinomial_sq {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k : 
         rw [inv_pow]
         field_simp
         ring
+
+/-- A subsemiring of a semifield that contains `q` contains `q^m [n choose k]_q` for
+`m ≥ k (n - k)`. It need not contain `q⁻¹`. -/
+theorem pow_mul_quantumBinomial_mem {K S : Type*} [Semifield K] [SetLike S K]
+    [SubsemiringClass S K] {R : S} {q : K} (h : q ∈ R) {m n k : ℕ} (hm : k * (n - k) ≤ m) :
+    q ^ m * quantumBinomial q n k ∈ R := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rcases eq_or_ne m 0 with rfl | hm0
+    · rcases Nat.mul_eq_zero.1 (Nat.le_zero.1 hm) with rfl | hnk
+      · simp [one_mem]
+      · rcases (Nat.sub_eq_zero_iff_le.1 hnk).eq_or_lt with rfl | hnk
+        · simp [one_mem]
+        · simp [hnk, zero_mem]
+    · simp [hm0, zero_mem]
+  · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' hm
+    rw [pow_add, mul_assoc, ← gaussianBinomial_sq hq]
+    -- The Gaussian binomial coefficient at `q²` is the image of the one in `R`.
+    have hmem := (gaussianBinomial (⟨q ^ 2, pow_mem h 2⟩ : R) n k).property
+    rw [← SubsemiringClass.coe_subtype, map_gaussianBinomial] at hmem
+    exact mul_mem (pow_mem h r) hmem
 
 /-- The products `(q²; q²)_n`, the denominators in `TauCeti.quantumBinomial_eq_qPochhammer_div`, do
 not vanish at a generic quantum parameter. -/
