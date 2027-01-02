@@ -13,6 +13,7 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Pi
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 import TauCeti.CategoryTheory.Sites.Grothendieck
 import TauCeti.CategoryTheory.Sites.Limits
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Finite chains of modifications on the loop Grassmannian
@@ -71,25 +72,25 @@ def convolutionChainSelect {r s : ℕ} (f : Fin s → Fin r) :
     convolutionChain k H r ⟶ convolutionChain k H s :=
   (piConst.obj (loopGrassmannian k H)).map (TypeCat.ofHom f).op
 
-/-- Selecting all positions in order leaves the chain unchanged. -/
-@[simp]
-theorem convolutionChainSelect_id (r : ℕ) :
-    convolutionChainSelect k H (id : Fin r → Fin r) = 𝟙 _ :=
-  (piConst.obj (loopGrassmannian k H)).map_id (Opposite.op (Fin r))
-
-/-- Successive selections compose by composing the indexing functions. -/
-@[reassoc (attr := simp)]
-theorem convolutionChainSelect_comp {r s t : ℕ} (f : Fin s → Fin r) (g : Fin t → Fin s) :
-    convolutionChainSelect k H f ≫ convolutionChainSelect k H g =
-      convolutionChainSelect k H (f ∘ g) :=
-  ((piConst.obj (loopGrassmannian k H)).map_comp (TypeCat.ofHom f).op (TypeCat.ofHom g).op).symm
-
 /-- Selection reads the indicated original position. -/
 @[reassoc (attr := simp)]
 theorem convolutionChainSelect_π {r s : ℕ} (f : Fin s → Fin r) (i : Fin s) :
     convolutionChainSelect k H f ≫ convolutionChainπ k H i =
       convolutionChainπ k H (f i) := by
   simp [convolutionChainSelect, convolutionChainπ, piConst]
+
+/-- Selecting all positions in order leaves the chain unchanged. -/
+@[simp]
+theorem convolutionChainSelect_id (r : ℕ) :
+    convolutionChainSelect k H (id : Fin r → Fin r) = 𝟙 _ :=
+  Pi.hom_ext _ _ fun i ↦ by simp
+
+/-- Successive selections compose by composing the indexing functions. -/
+@[reassoc (attr := simp)]
+theorem convolutionChainSelect_comp {r s t : ℕ} (f : Fin s → Fin r) (g : Fin t → Fin s) :
+    convolutionChainSelect k H f ≫ convolutionChainSelect k H g =
+      convolutionChainSelect k H (f ∘ g) :=
+  Pi.hom_ext _ _ fun i ↦ by simp
 
 /-- Convolution after selection reads the last selected position. -/
 @[reassoc (attr := simp)]
@@ -269,19 +270,56 @@ theorem convolutionChainSelect_succAbove_app_ofLoops {n : ℕ} (a : Fin (n + 1))
     convolutionChainEquiv_apply, convolutionChainπ_app_ofLoops, convolutionChainπ_app_ofLoops,
     Fin.partialProd_contractNth g a, Function.comp_apply, Fin.succ_succAbove_succ]
 
+/-- Forgetting the endpoint drops the final relative loop. -/
+@[simp]
+theorem convolutionChainSelect_castSucc_app_ofLoops {n : ℕ}
+    (g : Fin (n + 1) → (loopGroup k H).obj A.unop.unop) :
+    (convolutionChainSelect k H Fin.castSucc).hom.app A (convolutionChainOfLoops k H A g) =
+      convolutionChainOfLoops k H A (Fin.init g) := by
+  simpa only [Fin.succAbove_last, Fin.contractNth_last] using
+    convolutionChainSelect_succAbove_app_ofLoops k H A (Fin.last n) g
+
+/-- Forgetting the first position contracts the tuple at zero. -/
+@[simp]
+theorem convolutionChainSelect_succ_app_ofLoops {n : ℕ}
+    (g : Fin (n + 1) → (loopGroup k H).obj A.unop.unop) :
+    (convolutionChainSelect k H Fin.succ).hom.app A (convolutionChainOfLoops k H A g) =
+      convolutionChainOfLoops k H A (Fin.contractNth 0 (· * ·) g) := by
+  simpa only [Fin.succAbove_zero] using
+    convolutionChainSelect_succAbove_app_ofLoops k H A 0 g
+
+/-- The relative loop between any two positions is the inverse of the first
+prefix product multiplied by the second. -/
+theorem convolutionChainPair_app_ofLoops (i j : Fin r)
+    (g : Fin r → (loopGroup k H).obj A.unop.unop) :
+    (convolutionChainPair k H i j).hom.app A (convolutionChainOfLoops k H A g) =
+      convolutionGrassmannianMk k H A (Fin.partialProd g i.succ)
+        ((loopGrassmannianProjection k H).app A
+          (ULift.up ((Fin.partialProd g i.succ)⁻¹ * Fin.partialProd g j.succ))) := by
+  rw [convolutionChainPair, Sheaf.comp_hom_app_apply, Sheaf.lift_hom_app_apply,
+    convolutionChainπ_app_ofLoops, convolutionChainπ_app_ofLoops,
+    convolutionGrassmannianIso_inv_app_projection, smul_loopGrassmannianProjection_app]
+
 /-- The pair at adjacent positions uses the prefix product as trivialization and
 the next loop as relative modification. -/
 @[simp]
-theorem convolutionChainPair_app_ofLoops {n : ℕ} (i : Fin n)
+theorem convolutionChainPair_castSucc_succ_app_ofLoops {n : ℕ} (i : Fin n)
     (g : Fin (n + 1) → (loopGroup k H).obj A.unop.unop) :
     (convolutionChainPair k H i.castSucc i.succ).hom.app A (convolutionChainOfLoops k H A g) =
       convolutionGrassmannianMk k H A (Fin.partialProd g i.castSucc.succ)
         ((loopGrassmannianProjection k H).app A (ULift.up (g i.succ))) := by
-  rw [convolutionChainPair, Sheaf.comp_hom_app_apply, Sheaf.lift_hom_app_apply,
-    convolutionChainπ_app_ofLoops, convolutionChainπ_app_ofLoops,
-    Fin.partialProd_succ g i.succ, ← smul_loopGrassmannianProjection_app,
-    convolutionGrassmannianIso_inv_app_projection, Fin.castSucc_succ,
-    inv_smul_smul (Fin.partialProd g i.castSucc.succ)]
+  rw [convolutionChainPair_app_ofLoops, Fin.partialProd_succ g i.succ, Fin.castSucc_succ,
+    inv_mul_cancel_left]
+
+/-- The first two positions recover the balanced pair of the first two loops. -/
+@[simp]
+theorem convolutionChainPair_zero_one_app_ofLoops {n : ℕ}
+    (g : Fin (n + 2) → (loopGroup k H).obj A.unop.unop) :
+    (convolutionChainPair k H 0 1).hom.app A (convolutionChainOfLoops k H A g) =
+      convolutionGrassmannianMk k H A (g 0)
+        ((loopGrassmannianProjection k H).app A (ULift.up (g 1))) := by
+  simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.partialProd_one] using
+    convolutionChainPair_castSucc_succ_app_ofLoops k H A 0 g
 
 end Sections
 

@@ -288,6 +288,7 @@ noncomputable def fanSectionsEquiv :
     ToType (c.pt.obj.obj U) ≃ ∀ i, ToType ((F i).obj.obj U) :=
   Equiv.ofBijective (fun s i ↦ (c.proj i).hom.app U s) (by
     let E := sheafToPresheaf J A ⋙ (evaluation _ _).obj U ⋙ forget A
+    -- The mapped fan projects by the underlying functions of (c.proj i).hom.app U.
     exact (Types.nonempty_isLimit_fan_iff_bijective _).mp
       ⟨Fan.isLimitMapConeEquiv E F c (isLimitOfPreserves E hc)⟩)
 
@@ -317,7 +318,13 @@ projections of `c`. -/
 noncomputable def fanSectionsAddEquiv (hc : IsLimit c) (U : Cᵒᵖ) :
     c.pt.obj.obj U ≃+ ∀ i, (A i).obj.obj U :=
   AddEquiv.ofBijective (AddMonoidHom.pi fun i ↦ ((c.proj i).hom.app U).hom)
-    (fanSectionsEquiv hc U).bijective
+    (by
+      have h : ⇑(AddMonoidHom.pi fun i ↦ ((c.proj i).hom.app U).hom) =
+          ⇑(fanSectionsEquiv hc U) := by
+        funext s i
+        exact (fanSectionsEquiv_apply hc U s i).symm
+      rw [h]
+      exact (fanSectionsEquiv hc U).bijective)
 
 /-- The components of the family of sections of a section are its projections. -/
 @[simp]
