@@ -834,6 +834,36 @@ theorem exists_eq_ofInt_div (x : CodedRat N) :
   obtain ⟨a, b, d, hd, rfl⟩ := exists_eq_mkRep hB hI x
   exact ⟨CodedInt.mkPair hB hI a b, d, hd, mkRep_eq_ofInt_div hB hI a b d hd⟩
 
+/-- Every positive coded rational is bounded below by the reciprocal of a positive
+natural number of the model. -/
+theorem exists_inv_le_of_pos {x : CodedRat N}
+    (hx : letI := field hB hI; letI := linearOrder hB hI; 0 < x) :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    ∃ d : N, L2.lt L2.zero d ∧ (ofNat hB hI d)⁻¹ ≤ x := by
+  let := field hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  let := CodedInt.commRing hB hI
+  let := CodedInt.linearOrder hB hI
+  obtain ⟨a, b, d, hd, rfl⟩ := exists_eq_mkRep hB hI x
+  rw [zero_eq hB hI, ← mkRep_zero hB hI, lt_iff hB hI, lt_mkRep_iff hB hI, ratLt_def] at hx
+  simp only [L2.zero_mul hB hI, L2.mul_one hB hI, L2.add_zero hB, L2.zero_add hB hI] at hx
+  have h1 : (1 : CodedRat N) ≤ ofInt hB hI (CodedInt.mkPair hB hI a b) := by
+    rw [← ofInt_one hB hI, CodedInt.one_eq hB hI, ← CodedInt.mkPair_one_zero hB hI,
+      (ofInt_strictMono hB hI).le_iff_le, CodedInt.le_mkPair_iff hB hI, intLe_def,
+      L2.add_zero hB, L2.add_comm hB hI L2.one b]
+    exact (L2.add_one_le_iff hB hI).mpr hx
+  have hd_pos : (0 : CodedRat N) < ofNat hB hI d := by
+    let := L2.commSemiring hB hI
+    let := L2.linearOrder hB hI
+    let : CompatibleArith N := compatibleArithOfStructure
+    rw [← ofNat_zero hB hI]
+    exact ofNat_strictMono hB hI hd
+  refine ⟨d, hd, ?_⟩
+  rw [mkRep_eq_ofInt_div hB hI a b d hd, ← one_div]
+  exact div_le_div_of_nonneg_right h1 hd_pos.le
+
 end Basic
 
 end CodedRat
