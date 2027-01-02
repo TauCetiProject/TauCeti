@@ -17,7 +17,8 @@ when columns are compared by `r` (`List.isChain_isRowAboveBy_transpose`,
 `List.isChain_of_mem_transpose`). So the transpose of a tableau, whose rows weakly increase and
 whose columns strictly increase, is a dual tableau, whose rows strictly increase and whose columns
 weakly increase (`List.IsTableauRows.transpose`), and conversely
-(`List.IsDualTableauRows.transpose`). Transposing twice gives back the tableau.
+(`List.IsDualTableauRows.transpose`). Transposing twice gives back the tableau, so the dual tableaux
+are exactly the transposes of the tableaux (`List.isDualTableauRows_iff_exists_transpose_eq`).
 
 ## References
 
@@ -83,5 +84,15 @@ theorem IsTableauRows.transpose_transpose (h : L.IsTableauRows) : L.transpose.tr
 theorem IsDualTableauRows.transpose_transpose (h : L.IsDualTableauRows) :
     L.transpose.transpose = L :=
   List.transpose_transpose h.nil_notMem h.sortedGE_map_length
+
+/-- **The tableaux are the transposes of the dual tableaux.** -/
+theorem isTableauRows_iff_exists_transpose_eq :
+    L.IsTableauRows ↔ ∃ T : List (List α), T.IsDualTableauRows ∧ T.transpose = L :=
+  ⟨fun h => ⟨L.transpose, h.transpose, h.transpose_transpose⟩, fun ⟨_, hT, h⟩ => h ▸ hT.transpose⟩
+
+/-- **The dual tableaux are the transposes of the tableaux.** -/
+theorem isDualTableauRows_iff_exists_transpose_eq :
+    L.IsDualTableauRows ↔ ∃ T : List (List α), T.IsTableauRows ∧ T.transpose = L :=
+  ⟨fun h => ⟨L.transpose, h.transpose, h.transpose_transpose⟩, fun ⟨_, hT, h⟩ => h ▸ hT.transpose⟩
 
 end List
