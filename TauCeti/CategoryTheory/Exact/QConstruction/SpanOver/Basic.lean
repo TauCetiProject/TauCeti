@@ -31,12 +31,18 @@ theorem. Its objects are models of the image of `N` in the quotient category.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.forget`: the functor to `Q(E)`.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.mapOfLE`: the inclusion for `W ≤ W'`.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.map`: composition with a morphism `N ⟶ N'`, with
-  the comparisons `SpanOver.mapId` and `SpanOver.mapComp`.
+  the comparisons `SpanOver.mapId` and `SpanOver.mapComp`. It is strictly functorial in the
+  morphism, by `SpanOver.map_id` and `SpanOver.map_comp`.
 
 ## Main results
 
 * `TauCeti.ExactStructure.QConstruction.isOver_ofInflation_comp_ofDeflation_iff`: the Q-morphism of
   a cospan `X ↣ P ↞ Y` lies over `N` exactly when `X ⟶ N` and `Y ⟶ N` extend to `P`.
+* `TauCeti.ExactStructure.QConstruction.ofDeflation_comp_eq_ofDeflation_iff`: for a deflation
+  `h : X ⟶ N` and an isomorphism `k : Y ⟶ N`, a Q-morphism lies over `N` exactly when it carries the
+  reversed Q-morphism of `h` to that of `k`.
+* `TauCeti.ExactStructure.QConstruction.IsOver.map`: exact functors preserve the Q-morphisms over an
+  object.
 
 ## References
 
@@ -50,7 +56,7 @@ public section
 
 open CategoryTheory Limits
 
-universe v u
+universe v v' u u'
 
 namespace TauCeti.ExactStructure.QConstruction
 
@@ -125,6 +131,38 @@ theorem isOver_ofInflation_comp_ofDeflation_iff {X Y P : C} {i : X ⟶ P} {hi : 
   rw [ofInflation_comp_ofDeflation hi hp sq.flip, ofDeflation_comp_ofInflation,
     isOver_homMk_iff] at H
   exact ⟨po.desc k h H.symm, po.inr_desc _ _ _, po.inl_desc _ _ _⟩
+
+/-- Let `h : X ⟶ N` be a deflation and `k : Y ⟶ N` an isomorphism. A Q-morphism `X ⟶ Y` lies over
+`N` exactly when it carries the reversed Q-morphism `N ⟶ X` of `h` to that of `k`. -/
+theorem ofDeflation_comp_eq_ofDeflation_iff {X Y : C} {f : mk E X ⟶ mk E Y} {h : X ⟶ N}
+    (hh : E.IsDeflation h) {k : Y ⟶ N} (hk : E.IsDeflation k) [IsIso k] :
+    ofDeflation h hh ≫ f = ofDeflation k hk ↔ IsOver f h k := by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  rw [ofDeflation_comp_homMk, ← homMk_id_right k hk (E.isInflation_id Y), homMk_eq_homMk_iff,
+    isOver_homMk_iff]
+  refine ⟨fun ⟨e, h₁, h₂⟩ ↦ by rw [← h₁, ← h₂, Category.comp_id], fun w ↦ ?_⟩
+  -- The deflation `p ≫ h` is a monomorphism, hence an isomorphism, and so is `i`.
+  have := hi.mono
+  have : Mono (p ≫ h) := by rw [w]; infer_instance
+  have := (E.isDeflation_comp p h hp hh).isRegularEpi
+  have : IsIso (p ≫ h) := isIso_of_mono_of_strongEpi _
+  have : IsIso (i ≫ k) := w ▸ this
+  have : IsIso i := IsIso.of_isIso_comp_right i k
+  exact ⟨asIso i, w.symm, Category.comp_id i⟩
+
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D]
+  [HasBinaryBiproducts D] {E' : ExactStructure D} {F : C ⥤ D} [F.Additive]
+
+/-- An exact functor sends Q-morphisms over `N` to Q-morphisms over the image of `N`. -/
+theorem IsOver.map (hF : E.IsConflationExact E' F) {X Y : C} {f : mk E X ⟶ mk E Y} {h : X ⟶ N}
+    {k : Y ⟶ N} (hf : IsOver f h k) :
+    IsOver (X := F.obj X) (Y := F.obj Y) ((QConstruction.map hF).map f) (F.map h) (F.map k) := by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  rw [map_map_homMk, isOver_homMk_iff, ← F.map_comp, isOver_homMk_iff.1 hf, F.map_comp]
+
+end Map
 
 /-! ### The category of morphisms to an object -/
 
@@ -278,6 +316,21 @@ theorem mapId_inv_app_hom (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 
     ((mapId hW).inv.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
   isoOfEq_inv_hom _ _ (Category.comp_id X.hom)
 
+/-- The Q-morphism of an equality of objects is that of the equality of their sources. -/
+@[simp]
+theorem eqToHom_hom {X Y : SpanOver E W N} (h : X = Y) :
+    (eqToHom h).hom = eqToHom (congrArg (fun Z ↦ QConstruction.mk E Z.left) h) := by
+  subst h
+  rfl
+
+/-- Composition with the identity is the identity functor. -/
+@[simp]
+theorem map_id (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) :
+    map (E := E) (𝟙 N) hW = 𝟭 _ :=
+  Functor.ext_of_iso (mapId hW) (fun X ↦ by simp [map]) fun X ↦ by
+    refine hom_ext ((mapId_hom_app_hom hW X).trans (Eq.symm ?_))
+    exact (eqToHom_hom _).trans (eqToHom_refl _ rfl)
+
 section Comp
 
 variable (g : N ⟶ N') (hg : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W' (h ≫ g)) (g' : N' ⟶ N'')
@@ -304,6 +357,12 @@ theorem mapComp_hom_app_hom (X : SpanOver E W N) :
 theorem mapComp_inv_app_hom (X : SpanOver E W N) :
     ((mapComp g hg g' hg' hgg').inv.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
   isoOfEq_inv_hom _ _ (Category.assoc X.hom g g').symm
+
+/-- Composition with a composite is the composite of the two functors. -/
+theorem map_comp : map (E := E) (g ≫ g') hgg' = map g hg ⋙ map g' hg' :=
+  Functor.ext_of_iso (mapComp g hg g' hg' hgg') (fun X ↦ by simp [map]) fun X ↦ by
+    refine hom_ext ((mapComp_hom_app_hom g hg g' hg' hgg' X).trans (Eq.symm ?_))
+    exact (eqToHom_hom _).trans (eqToHom_refl _ rfl)
 
 end Comp
 
