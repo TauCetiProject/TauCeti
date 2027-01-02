@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.HasLimits
 public import Mathlib.CategoryTheory.Limits.IsLimit
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.SingleObj
@@ -42,8 +43,14 @@ categorical quotients, such as their uniqueness up to isomorphism, are those of 
   a surjective homomorphism does not change its categorical quotients.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.isIso_of_forall_eq_one`: the categorical quotient by
   a trivial action is an isomorphism.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.of_isIso`: an isomorphism is a categorical quotient
+  by a trivial action.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.of_map`: an invariant morphism is a categorical
   quotient if its image under a functor which reflects colimits, such as `Over S ⥤ C`, is one.
+* `TauCeti.CategoryTheory.exists_isCategoricalQuotient`: categorical quotients exist in categories
+  with colimits of shape `SingleObj G`.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.map`: a functor which preserves colimits preserves
+  categorical quotients.
 -/
 
 public section
@@ -91,6 +98,27 @@ theorem of_existsUnique_comp_eq (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
       simpa using s.w (j := SingleObj.star G) (j' := SingleObj.star G) g
     exact ⟨f', fun _ ↦ hf', fun f'' hf'' ↦ huniq f'' (hf'' (SingleObj.star G))⟩⟩
 
+/-- An isomorphism is a categorical quotient by an action which is trivial. -/
+theorem of_isIso [IsIso q] (hρ : ∀ g, ρ g = 1) : IsCategoricalQuotient ρ q :=
+  .of_existsUnique_comp_eq (fun g ↦ by simp [hρ]) fun _ f _ ↦
+    ⟨inv q ≫ f, by simp, fun _ hf' ↦ by simp [← hf']⟩
+
+/-- The image under `F` of the cocone given by an invariant morphism `q` is a colimit exactly when
+the cocone given by `F.map q`, for the induced action on `F.obj X`, is one. -/
+private theorem nonempty_isColimit_mapCocone_iff {D : Type*} [Category* D] (F : C ⥤ D)
+    (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
+    (hq' : ∀ g, ((F.mapAut X).comp ρ g).asIso.hom ≫ F.map q = F.map q) :
+    Nonempty (IsColimit (F.mapCocone (invariantCocone ρ q hq))) ↔
+      Nonempty (IsColimit (invariantCocone ((F.mapAut X).comp ρ) (F.map q) hq')) :=
+  let e : SingleObj.functor ((Aut.toEnd (X := X)).comp ρ) ⋙ F ≅
+      SingleObj.functor ((Aut.toEnd (X := F.obj X)).comp ((F.mapAut X).comp ρ)) :=
+    NatIso.ofComponents fun _ ↦ Iso.refl _
+  -- the legs of the two cocones are both `F.map q`, by definition
+  (IsColimit.equivOfNatIsoOfIso e (F.mapCocone (invariantCocone ρ q hq))
+    (invariantCocone ((F.mapAut X).comp ρ) (F.map q) hq')
+    (Cocone.ext (Iso.refl _) fun _ ↦
+      (Category.comp_id _).trans (Category.id_comp _))).nonempty_congr
+
 /-- **A functor which reflects colimits reflects categorical quotients among invariant morphisms**:
 if `q` is invariant and `F.map q` is a categorical quotient by the induced action on `F.obj X`, then
 `q` is a categorical quotient. The invariance of `q` is a hypothesis; for faithful `F` it follows
@@ -100,14 +128,27 @@ theorem of_map {D : Type*} [Category* D] (F : C ⥤ D) [ReflectsColimitsOfShape 
     (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
     (h : IsCategoricalQuotient ((F.mapAut X).comp ρ) (F.map q)) : IsCategoricalQuotient ρ q where
   asIso_hom_comp := hq
-  nonempty_isColimit := by
-    let e : SingleObj.functor ((Aut.toEnd (X := X)).comp ρ) ⋙ F ≅
-        SingleObj.functor ((Aut.toEnd (X := F.obj X)).comp ((F.mapAut X).comp ρ)) :=
-      NatIso.ofComponents fun _ ↦ Iso.refl _
-    -- the legs of the two cocones are both `F.map q`, by definition
-    exact ⟨isColimitOfReflects F <| ((IsColimit.precomposeHomEquiv e _).symm
-      h.nonempty_isColimit.some).ofIsoColimit <|
-      Cocone.ext (Iso.refl _) fun _ ↦ (Category.comp_id _).trans (Category.id_comp _)⟩
+  nonempty_isColimit := ((nonempty_isColimit_mapCocone_iff F hq h.asIso_hom_comp).2
+    h.nonempty_isColimit).map fun hc ↦ isColimitOfReflects F hc
+
+/-- **A functor which preserves colimits preserves categorical quotients**: if `q` is a categorical
+quotient by `ρ`, then `F.map q` is one by the induced action on `F.obj X`. -/
+theorem map {D : Type*} [Category* D] (F : C ⥤ D) [PreservesColimitsOfShape (SingleObj G) F]
+    (h : IsCategoricalQuotient ρ q) : IsCategoricalQuotient ((F.mapAut X).comp ρ) (F.map q) where
+  asIso_hom_comp g := by simp [← F.map_comp, h.asIso_hom_comp]
+  nonempty_isColimit := (nonempty_isColimit_mapCocone_iff F h.asIso_hom_comp _).1
+    (h.nonempty_isColimit.map fun hc ↦ isColimitOfPreserves F hc)
+
+/-- Every action of `G` on an object of a category with colimits of shape `SingleObj G` has a
+categorical quotient. -/
+theorem _root_.TauCeti.CategoryTheory.exists_isCategoricalQuotient
+    [HasColimitsOfShape (SingleObj G) C] (ρ : G →* Aut X) :
+    ∃ (Y : C) (q : X ⟶ Y), IsCategoricalQuotient ρ q :=
+  let F := SingleObj.functor ((Aut.toEnd (X := X)).comp ρ)
+  ⟨colimit F, colimit.ι F (SingleObj.star G), fun g ↦ by
+    simpa [F] using colimit.w F (j := SingleObj.star G) (j' := SingleObj.star G) g,
+    ⟨(colimit.isColimit F).ofIsoColimit <|
+      Cocone.ext (Iso.refl _) fun _ ↦ Category.comp_id _⟩⟩
 
 section
 

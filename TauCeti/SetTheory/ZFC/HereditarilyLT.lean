@@ -48,7 +48,9 @@ place. This file proves their basic properties.
   subsets, monotonicity and the ordinals of `H_ κ`.
 * `ZFSet.sUnion_mem_hereditarilyLT`, `ZFSet.insert_mem_hereditarilyLT_iff`,
   `ZFSet.singleton_mem_hereditarilyLT_iff`, `ZFSet.pair_mem_hereditarilyLT_iff`,
-  `ZFSet.prod_mem_hereditarilyLT`, `ZFSet.powerset_mem_hereditarilyLT_iff`: closure properties of
+  `ZFSet.mem_hereditarilyLT_of_subset_of_finite`,
+  `ZFSet.prod_mem_hereditarilyLT`, `ZFSet.IsFunc.mem_hereditarilyLT`,
+  `ZFSet.powerset_mem_hereditarilyLT_iff`: closure properties of
   `H_ κ`.
 * `ZFSet.range_mem_hereditarilyLT`, `ZFSet.exists_mem_hereditarilyLT_forall_exists_mem`: range
   closure and collection in `H_ κ` for regular `κ`.
@@ -173,6 +175,13 @@ theorem pair_mem_hereditarilyLT_iff (hκ : ℵ₀ ≤ κ) : pair x y ∈ H_ κ �
     singleton_mem_hereditarilyLT_iff hκ, insert_mem_hereditarilyLT_iff hκ,
     singleton_mem_hereditarilyLT_iff hκ, and_self_left]
 
+/-- For an infinite cardinal `κ`, every finite subset of `H_ κ` belongs to `H_ κ`. -/
+theorem mem_hereditarilyLT_of_subset_of_finite (hκ : ℵ₀ ≤ κ) {s : ZFSet.{u}}
+    (hsub : s ⊆ H_ κ) (hs : (s : Set ZFSet.{u}).Finite) : s ∈ H_ κ :=
+  mem_of_subset_of_finite
+    (by rw [mem_hereditarilyLT, transitiveClosure_empty, card_empty]; exact aleph0_pos.trans_le hκ)
+    (fun _ _ ha ht ↦ (insert_mem_hereditarilyLT_iff hκ).2 ⟨ha, ht⟩) hsub hs
+
 /-- A transitive superset of `prod x y` built from `prod x y`, the singletons `{a}` (`a ∈ x`),
 the pairs `{a, b}` (`a ∈ x, b ∈ y`), and the transitive closures of `x` and `y`. -/
 private theorem isTransitive_prod_envelope (x y : ZFSet.{u}) :
@@ -215,6 +224,12 @@ theorem prod_mem_hereditarilyLT (hκ : ℵ₀ ≤ κ) (hx : x ∈ H_ κ) (hy : y
   refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (mem_hereditarilyLT.1 hx))
   refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (hcard_range_prod _))
   exact card_union_le.trans_lt (add_lt_of_lt hκ (prod_eq_range_pair x y ▸ hcard_range_prod _) hS_lt)
+
+/-- For an infinite cardinal `κ`, the graph of any function between members of `H_ κ` belongs to
+`H_ κ`. -/
+theorem IsFunc.mem_hereditarilyLT {f : ZFSet.{u}} (hf : IsFunc x y f) (hκ : ℵ₀ ≤ κ)
+    (hx : x ∈ H_ κ) (hy : y ∈ H_ κ) : f ∈ H_ κ :=
+  mem_hereditarilyLT_of_subset hf.1 (prod_mem_hereditarilyLT hκ hx hy)
 
 /-- For a strong pre-limit cardinal `κ` (that is, `0` or a strong limit cardinal), `H_ κ` is
 closed under power sets. -/

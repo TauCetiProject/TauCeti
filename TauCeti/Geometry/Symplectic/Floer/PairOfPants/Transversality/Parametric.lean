@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Chart
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Existence
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
@@ -25,17 +24,17 @@ then for a generic small perturbation of `K` it is onto at every solution near `
   neighbourhood `W` of the graph of `u` over `O` there are finitely many smooth Hamiltonians `δKᵢ`
   with compact support in `W` such that, for small `c` outside a nowhere dense subset of `ℝⁿ`, all
   solutions near `u` of the Floer equation of the data `(K + (∑ cᵢ δKᵢ) ds, J)` are regular.
-* `TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.ae_equation_of_isFloerPairOfPants`: the solutions
+* `TauCeti.SmoothTwoForm.IsFloerChart.ae_equation_of_isFloerPairOfPants`: the solutions
   in the theorem include the Floer pairs of pants for the perturbed data which are near `u`.
 
 The solutions near `u` are written as `z ↦ Φ z (ξ z)` in a chart `Φ` along `u` with uniform
-coefficients (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart`), for `ξ` near `0` in the space
+coefficients (`TauCeti.SmoothTwoForm.IsFloerChart`), for `ξ` near `0` in the space
 `W^{1,p}_0(S, F)` of the cylindrical metric of `S`, with `2 < p < ∞`. Regular means that the
 linearized equation at `ξ` has a solution in `W^{1,p}_0(S, F)` for every right-hand side in `Lᵖ`.
 
 Nothing is assumed about the chart, the coefficients or the Fredholm property: such a chart exists
 and the linearized operator in it is Fredholm with index the index of `u`
-(`TauCeti.SmoothTwoForm.IsFloerPairOfPants.exists_isFloerPairOfPantsChart`), so the theorem for
+(`TauCeti.SmoothTwoForm.IsFloerPairOfPants.exists_isFloerChart`), so the theorem for
 general domains
 (`exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`) applies on `S`, which is connected. Since the variations
@@ -80,8 +79,9 @@ pants, with any asymptotic loops, for the perturbed data `(K + f ds, J)`. If `v 
 `S` for a differentiable `ξ` with values in the ball of the chart, whose orthonormal jet for the
 cylindrical metric represents `ξ' ∈ W^{1,p}_0(S, F)`, `2 < p < ∞`, then `ξ'` satisfies the Floer
 equation of the data `(J, K_s + f, K_t)` in the chart almost everywhere. -/
-theorem IsFloerPairOfPantsChart.ae_equation_of_isFloerPairOfPants
-    (hΦ : IsFloerPairOfPantsChart σ K J u Φ r) {f : ℝ × ℝ → M → ℝ} {y : Puncture → ℝ → M}
+theorem IsFloerChart.ae_equation_of_isFloerPairOfPants
+    (hΦ : IsFloerChart σ thricePuncturedSphereReal cylindricalWeight K J u Φ r)
+    {f : ℝ × ℝ → M → ℝ} {y : Puncture → ℝ → M}
     {v : ℝ × ℝ → M} (hv : IsFloerPairOfPants σ
       (fun w x ↦ K w x + f (equivRealProdCLM w) x • Complex.reCLM) J y v)
     {ξ : ℝ × ℝ → F} (hvξ : ∀ z ∈ thricePuncturedSphereReal, v z = Φ z (ξ z))
@@ -112,6 +112,49 @@ theorem IsFloerPairOfPantsChart.ae_equation_of_isFloerPairOfPants
     (fun z hz ↦ hΦ.isInvertible z hz _ (hξr z hz)) hξ hξ' fun z hz ↦ ?_
   simpa using (hv.congr (u' := fun z ↦ Φ z (ξ z)) hvξ).floerOperator_eq_zero hz
 
+omit [FiniteDimensional ℂ F] in
+/-- **The data in a chart along `u` satisfy the regularity hypotheses of the general theorems.** For
+a chart along `u` with uniform coefficients for smooth data `(K, J)`, at a Floer pair of pants `u`:
+the structure `J` and the Hamiltonian fields of the components of `K` are differentiable along the
+zero section, which solves the Floer equation; the chart is `C²` with coefficients uniformly `C¹`;
+and the component `K_s` is differentiable at the points of the chart. -/
+private theorem IsFloerChart.regularity
+    (hΦ : IsFloerChart σ thricePuncturedSphereReal cylindricalWeight K J u Φ r)
+    {y : Puncture → ℝ → M}
+    (hu : IsFloerPairOfPants σ K J y u) (hσ : σ.IsNondegenerate)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) :
+    let S := thricePuncturedSphereReal
+    let J' := fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap
+    let Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1
+    let Kt := fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I
+    (∀ z ∈ S, MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J' z x)) (Φ z 0)) ∧
+    (∀ z ∈ S, MDiffAt (T% (σ.hamiltonianVectorField (Ks z))) (Φ z 0)) ∧
+    (∀ z ∈ S, MDiffAt (T% (σ.hamiltonianVectorField (Kt z))) (Φ z 0)) ∧
+    (∀ z ∈ S, σ.floerOperator J' Ks Kt (fun w ↦ Φ w 0) z = 0) ∧
+    ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I ((1 : ℕ) + 1) (uncurry Φ) (S ×ˢ ball 0 r) ∧
+    IsUniformlyContDiffOn 1 S (ball 0 r) (fiberChartStructure J' Φ) ∧
+    IsUniformlyContDiffOn 1 S (ball 0 r)
+      (fun z y ↦ (√(cylindricalWeight z))⁻¹ • σ.fiberChartZerothOrder J' Ks Kt Φ z y) ∧
+    ∀ z ∈ S, ∀ y ∈ ball (0 : F) r, MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y) := by
+  have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
+      (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
+  exact ⟨fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
+      ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero,
+    fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
+      ((hK z hz _ 1).of_le (by simp)),
+    fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
+      ((hK z hz _ Complex.I).of_le (by simp)),
+    hΦ.floerOperator_eq_zero isOpen_thricePuncturedSphereReal hu.isComplexLinearMap,
+    hΦ.contMDiffOn.of_le (by simp),
+    isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure,
+    isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder,
+    fun z hz y _ ↦ ((hK z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)⟩
+
 end Solutions
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -137,7 +180,7 @@ time-one maps, whose index (`TauCeti.SmoothTwoForm.IsFloerPairOfPants.index`) is
 `W` be a neighbourhood of the graph of `u` over a nonempty open set `O ⊆ S`.
 
 Then there are a chart `Φ` along `u` with uniform coefficients
-(`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart`), finitely many smooth families `δK₁, …, δK_n` of
+(`TauCeti.SmoothTwoForm.IsFloerChart`), finitely many smooth families `δK₁, …, δK_n` of
 Hamiltonians with compact support in `W`, a neighbourhood `U'` of `(0, 0)` in `W^{1,p}_0(S, F) × ℝⁿ`
 and a nowhere dense set `N ⊆ ℝⁿ` with the following property. For `(ξ, b) ∈ U'` the values of `ξ`
 lie in the ball of the chart, and if `ξ` solves the Floer equation of the data `(J, K_s + ∑ bᵢ δKᵢ,
@@ -148,7 +191,7 @@ perturbed data and `ρ` the cylindrical weight.
 
 The equations are stated almost everywhere, for the weak derivatives of `ξ` and `h` in the
 orthonormal frame of the cylindrical metric. By
-`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.ae_equation_of_isFloerPairOfPants` they hold for the
+`TauCeti.SmoothTwoForm.IsFloerChart.ae_equation_of_isFloerPairOfPants` they hold for the
 Floer pairs of pants `z ↦ Φ z (ξ z)` of the perturbed data. -/
 theorem
     IsFloerPairOfPants.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
@@ -173,7 +216,8 @@ theorem
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) {O : Set (ℝ × ℝ)} (hO : IsOpen O)
     (hOne : O.Nonempty) (hOS : O ⊆ thricePuncturedSphereReal) {W : Set ((ℝ × ℝ) × M)}
     (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
-    ∃ (Φ : ℝ × ℝ → F → M) (r : ℝ), IsFloerPairOfPantsChart σ K J u Φ r ∧
+    ∃ (Φ : ℝ × ℝ → F → M) (r : ℝ),
+      IsFloerChart σ thricePuncturedSphereReal cylindricalWeight K J u Φ r ∧
     ∃ (n : ℕ) (δK : Fin n → ℝ × ℝ → M → ℝ),
       (∀ i, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry (δK i)) ∧
         HasCompactSupport (uncurry (δK i)) ∧ tsupport (uncurry (δK i)) ⊆ W) ∧
@@ -197,32 +241,15 @@ theorem
                 fderiv ℝ (A z) (e ξ z) (e h z) (x z).2.2 +
                 fderiv ℝ (G z) (e ξ z) (e h z) = φ z) := by
   obtain ⟨Φ, r, hΦ, hfred⟩ :=
-    hu.exists_isFloerPairOfPantsChart (F := F) hσ hc hF hK hKH hH hHs hJ hJc hJe hx κ
+    hu.exists_isFloerChart (F := F) hσ hc hF hK hKH hH hHs hJ hJc hJe hx κ
   refine ⟨Φ, r, hΦ, ?_⟩
-  -- The Levi-Civita connection of any metric is a smooth torsion-free connection.
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := (⊤ : ℕ∞)) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have htor : (leviCivitaConnection I M).IsTorsionFree :=
-    (leviCivitaConnection I M).isTorsionFree_iff_torsion_eq_zero.mpr
-      (torsion_leviCivitaConnection_eq_zero I)
-  obtain ⟨hD, hDind⟩ := hfred (leviCivitaConnection I M) htor hp.le hpt
-  have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
-      (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
+  obtain ⟨cov, _, htor⟩ := exists_contMDiffCovariantDerivative_isTorsionFree I M
+  obtain ⟨hD, hDind⟩ := hfred cov htor hp.le hpt
   have hσ' := hσ.isNondegenerate
+  obtain ⟨hJd, hXs, hXt, hF₀, hΦ₂, hA, hG, hKs⟩ := hΦ.regularity hu hσ' hK hJ
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
-    htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
-    (fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
-      ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero)
-    (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
-      ((hK z hz _ 1).of_le (by simp)))
-    (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
-      ((hK z hz _ Complex.I).of_le (by simp)))
-    (hΦ.floerOperator_eq_zero hu)
-    hp hpt isConnected_thricePuncturedSphereReal.isPreconnected (m := 1)
-    (hΦ.contMDiffOn.of_le (by simp)) (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
-    (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_I_smul
-    (fun z hz y _ ↦ ((hK z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)) hD
+    htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible hJd hXs hXt hF₀ hp hpt
+    isConnected_thricePuncturedSphereReal.isPreconnected (m := 1) hΦ₂ hA hG hΦ.apply_I_smul hKs hD
     ((Int.toNat_eq_zero.2 (hDind.trans_le hind)).trans_lt one_pos) hO hOne hOS
     fun z hz ↦ by simpa only [hΦ.apply_zero z (hOS hz)] using hW z hz
 

@@ -27,7 +27,12 @@ less than `k` exactly when its label is less than the number of entries of `T` l
 (`TauCeti.SkewSemistandardYoungTableau.standardize_lt_sum_content_iff`). So standardization is
 injective on the tableaux of a given shape and content
 (`TauCeti.SkewSemistandardYoungTableau.eq_of_standardize_eq_of_content_eq`). The content is needed:
-the one-row tableaux `0 0` and `0 1` have the same standardization.
+the one-row tableaux `0 0` and `0 1` have the same standardization. Conversely, relabelling a
+standard tableau along a monotone map `f`, under which labels with the same image increase from left
+to right, gives a semistandard tableau
+(`TauCeti.SkewStandardYoungTableau.destandardize`, in
+`TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic`) whose standardization is the original one
+(`TauCeti.SkewStandardYoungTableau.standardize_destandardize`).
 
 The Knuth reading word of the standardization is the standardization of the Knuth reading word; this
 is `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_toSemistandard_standardize`, in
@@ -192,5 +197,20 @@ theorem SkewStandardYoungTableau.standardize_toSemistandard
     (S : SkewStandardYoungTableau inner outer) : S.toSemistandard.standardize = S :=
   SkewSemistandardYoungTableau.standardize_eq_iff.mpr fun a b h => .inl <| by
     simpa only [toSemistandard_apply, Fin.val_fin_lt] using h
+
+namespace SkewStandardYoungTableau
+
+variable {T : SkewStandardYoungTableau inner outer} {f : ℕ → ℕ} {hf : Monotone f}
+  {hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2}
+
+/-- **Destandardization is a right inverse of standardization**: the standardization of the
+destandardization of `T` is `T`. -/
+@[simp]
+theorem standardize_destandardize : (T.destandardize f hf hT).standardize = T :=
+  SkewSemistandardYoungTableau.standardize_eq_iff.mpr fun a b h => by
+    rw [destandardize_apply, destandardize_apply]
+    exact (hf (Fin.lt_def.mp h).le).lt_or_eq.imp_right fun he => ⟨he, hT a b h he⟩
+
+end SkewStandardYoungTableau
 
 end TauCeti

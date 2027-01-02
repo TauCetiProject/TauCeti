@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.HarishChandra
 public import TauCeti.Algebra.Lie.Killing.CartanRestriction
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Basic
--- Non-public: commutators lower the PBW degree, used only inside the proofs.
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.AssociatedGraded
+-- Non-public: the symmetrization of an abelian Lie algebra is the identification `S(H) ≃ U(H)`,
+-- used only inside the proofs.
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Product
 
 /-!
 # The leading term of the Harish-Chandra projection
@@ -27,11 +28,9 @@ its leading term.
   `π = TauCeti.killingCartanProjection H` is the projection of `L` onto `H` along the root spaces
   (`TauCeti.cartanProjection_prod_map_ι_sub_mem_pbwFiltrationPrevious`).
 
-Both rest on the three rules for multiplying by a generator from
-`TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.HarishChandra`: a generator from `n⁻` on the
-left or one from `n⁺` on the right is killed by the projection, and a generator `h` of `H` on the
-left passes through it (`TauCeti.cartanProjection_ι_coe_mul`). A generator `e` of `n⁺` on the left
-is moved to the right at the cost of the commutator `⁅ι e, u⁆`, which has smaller PBW degree.
+Both are cases of the results on `TauCeti.UniversalEnvelopingAlgebra.parabolicProjection`, for the
+decomposition `L = n⁻ ⊕ 𝔟`: there the linear map `L → H` which gives the leading term is `π`
+(`TauCeti.parabolicSymbolMap_borelCartanProjection`).
 
 Read in `S(H)` through `U(H) ≃ S(H)`, the PBW filtration of `U(H)` is the degree filtration of
 `S(H)`. On the centre this gives the two facts about the Harish-Chandra projection
@@ -43,6 +42,8 @@ homogeneous Lie invariant `p` of degree `n` it agrees with the Chevalley restric
 
 ## Main results
 
+* `TauCeti.parabolicSymbolMap_borelCartanProjection`: the projection `π` is the symbol map of the
+  decomposition `L = n⁻ ⊕ 𝔟`.
 * `TauCeti.cartanProjection_mem_pbwFiltration`: the Cartan projection preserves PBW degree.
 * `TauCeti.cartanProjection_prod_map_ι_sub_mem_pbwFiltrationPrevious`: its leading term on words.
 * `TauCeti.cartanProjection_pbwHomogeneousSymmetrization_sub_mem_pbwFiltrationPrevious`: its
@@ -74,30 +75,18 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra K
 
 variable (b : (IsKilling.rootSystem H).Base)
 
-/-- The Cartan projection of `ι x * w`: writing `x = f + h + e` along `L = n⁻ ⊕ H ⊕ n⁺`, the
-generator `f` contributes nothing, `h = π x` passes through, and `e` contributes the projection of
-the commutator `ι e * w - w * ι e`. -/
-private theorem exists_cartanProjection_ι_mul_eq (x : L) (w : U L) :
-    ∃ e ∈ positiveNilradical H b,
-      cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K x * w) =
-        _root_.UniversalEnvelopingAlgebra.ι K (killingCartanProjection H x) *
-            cartanProjection b w +
-          cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K e * w -
-            w * _root_.UniversalEnvelopingAlgebra.ι K e) := by
+/-- The linear map `L → H` which is the projection along `n⁺` on the Borel subalgebra and vanishes
+on `n⁻` is the Killing-orthogonal projection. -/
+theorem parabolicSymbolMap_borelCartanProjection :
+    UniversalEnvelopingAlgebra.parabolicSymbolMap (isCompl_negativeNilradical_borelSubalgebra H b)
+      (borelCartanProjection b) = killingCartanProjection H := by
+  ext1 x
   obtain ⟨f, hf, y, hy, rfl⟩ := exists_mem_negativeNilradical_add_mem_borelSubalgebra H b x
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule, Submodule.mem_sup] at hy
-  obtain ⟨h, hh, e, he, rfl⟩ := hy
-  refine ⟨e, he, ?_⟩
-  have hπ : killingCartanProjection H (f + (h + e)) = ⟨h, hh⟩ := by
-    simpa [killingCartanProjection_eq_zero_of_mem_negativeNilradical b hf,
-      killingCartanProjection_eq_zero_of_mem_positiveNilradical b he] using
-      killingCartanProjection_coe H ⟨h, hh⟩
-  -- the three multiplication rules, one for each summand of `x`
-  have hf0 := cartanProjection_ι_mul_of_mem_negativeNilradical b hf w
-  have hh0 := cartanProjection_ι_coe_mul b ⟨h, hh⟩ w
-  have he0 := cartanProjection_mul_ι_of_mem_positiveNilradical b he w
-  rw [hπ]
-  simp only [map_add, add_mul, map_sub, hf0, hh0, he0, zero_add, sub_zero]
+  have h := UniversalEnvelopingAlgebra.parabolicSymbolMap_coe
+    (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b) ⟨y, hy⟩
+  rw [borelCartanProjection_apply] at h
+  rw [map_add, map_add, UniversalEnvelopingAlgebra.parabolicSymbolMap_of_mem _ _ hf, h,
+    killingCartanProjection_eq_zero_of_mem_negativeNilradical b hf]
 
 /-! ### The PBW filtration -/
 
@@ -106,40 +95,16 @@ private theorem exists_cartanProjection_ι_mul_eq (x : L) (w : U L) :
 theorem cartanProjection_mem_pbwFiltration {n : ℕ} {u : U L}
     (hu : u ∈ UniversalEnvelopingAlgebra.pbwFiltration K L n) :
     cartanProjection b u ∈ UniversalEnvelopingAlgebra.pbwFiltration K H n := by
-  induction n generalizing u with
-  | zero =>
-    rw [UniversalEnvelopingAlgebra.pbwFiltration_zero] at hu
-    obtain ⟨r, rfl⟩ := Submodule.mem_one.mp hu
-    rw [cartanProjection_algebraMap]
-    exact UniversalEnvelopingAlgebra.algebraMap_mem_pbwFiltration K H r 0
-  | succ n ih =>
-    refine (UniversalEnvelopingAlgebra.pbwFiltration_le_iff K L
-      (p := (UniversalEnvelopingAlgebra.pbwFiltration K H (n + 1)).comap
-        (cartanProjection b))).2 (fun l hl ↦ ?_) hu
-    rcases l with _ | ⟨x, l⟩
-    · simpa using UniversalEnvelopingAlgebra.one_mem_pbwFiltration K H (n + 1)
-    · have hw := UniversalEnvelopingAlgebra.prod_map_ι_mem_pbwFiltration K L
-        (k := n) (l := l) (by simpa using hl)
-      obtain ⟨e, _, heq⟩ := exists_cartanProjection_ι_mul_eq b x (l.map _).prod
-      rw [Submodule.mem_comap, List.map_cons, List.prod_cons, heq]
-      refine add_mem ?_ (UniversalEnvelopingAlgebra.pbwFiltration_mono K H n.le_succ (ih ?_))
-      · simpa [add_comm] using UniversalEnvelopingAlgebra.mul_mem_pbwFiltration K H
-          (UniversalEnvelopingAlgebra.ι_mem_pbwFiltration_one K H _) (ih hw)
-      · simpa [add_comm] using UniversalEnvelopingAlgebra.mul_sub_mul_mem_pbwFiltrationPrevious K L
-          (UniversalEnvelopingAlgebra.ι_mem_pbwFiltration_one K L e) hw
+  rw [cartanProjection_def]
+  exact UniversalEnvelopingAlgebra.parabolicProjection_mem_pbwFiltration _ _ hu
 
 /-- **The Cartan projection preserves a strict PBW degree bound**: the companion of
 `TauCeti.cartanProjection_mem_pbwFiltration` for the step preceding degree `n`. -/
 theorem cartanProjection_mem_pbwFiltrationPrevious {n : ℕ} {u : U L}
     (hu : u ∈ UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L n) :
     cartanProjection b u ∈ UniversalEnvelopingAlgebra.pbwFiltrationPrevious K H n := by
-  cases n with
-  | zero =>
-    rw [UniversalEnvelopingAlgebra.pbwFiltrationPrevious_zero, Submodule.mem_bot] at hu
-    simp [hu]
-  | succ n =>
-    rw [UniversalEnvelopingAlgebra.pbwFiltrationPrevious_succ] at hu ⊢
-    exact cartanProjection_mem_pbwFiltration b hu
+  rw [cartanProjection_def]
+  exact UniversalEnvelopingAlgebra.parabolicProjection_mem_pbwFiltrationPrevious _ _ hu
 
 /-- **The leading term of the Cartan projection on a word**: the Cartan projection of
 `ι x₁ ⋯ ι xₙ` is `ι (π x₁) ⋯ ι (π xₙ)` up to PBW degree strictly less than `n`, where `π` is the
@@ -148,20 +113,8 @@ theorem cartanProjection_prod_map_ι_sub_mem_pbwFiltrationPrevious (l : List L) 
     cartanProjection b (l.map (_root_.UniversalEnvelopingAlgebra.ι K)).prod -
         (l.map fun x ↦ _root_.UniversalEnvelopingAlgebra.ι K (killingCartanProjection H x)).prod ∈
       UniversalEnvelopingAlgebra.pbwFiltrationPrevious K H l.length := by
-  induction l with
-  | nil => simp
-  | cons x l ih =>
-    obtain ⟨e, _, heq⟩ := exists_cartanProjection_ι_mul_eq b x (l.map _).prod
-    have hw := UniversalEnvelopingAlgebra.prod_map_ι_mem_pbwFiltration K L (l := l) le_rfl
-    simp only [List.map_cons, List.prod_cons, List.length_cons]
-    rw [heq, add_sub_right_comm, ← mul_sub]
-    refine add_mem ?_ ?_
-    · simpa [add_comm] using UniversalEnvelopingAlgebra.mul_mem_pbwFiltrationPrevious_right K H
-        (UniversalEnvelopingAlgebra.ι_mem_pbwFiltration_one K H _) ih
-    · rw [UniversalEnvelopingAlgebra.pbwFiltrationPrevious_succ]
-      refine cartanProjection_mem_pbwFiltration b ?_
-      simpa [add_comm] using UniversalEnvelopingAlgebra.mul_sub_mul_mem_pbwFiltrationPrevious K L
-        (UniversalEnvelopingAlgebra.ι_mem_pbwFiltration_one K L e) hw
+  rw [cartanProjection_def, ← parabolicSymbolMap_borelCartanProjection b]
+  apply UniversalEnvelopingAlgebra.parabolicProjection_prod_map_ι_sub_mem_pbwFiltrationPrevious
 
 /-- **The Harish-Chandra projection preserves degree**: a central element of PBW degree at most
 `n` has Harish-Chandra projection of degree at most `n` in `S(H)`. -/
@@ -203,32 +156,15 @@ theorem cartanProjection_pbwHomogeneousSymmetrization_sub_mem_pbwFiltrationPrevi
     cartanProjection b (UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization K L n hn p) -
         UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H (lieCartanRestriction H p) ∈
       UniversalEnvelopingAlgebra.pbwFiltrationPrevious K H n := by
-  obtain ⟨t, rfl⟩ := (SymmetricPower.equivHomogeneous (R := K) (M := L) n).surjective p
-  rw [UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_equivHomogeneous,
-    SymmetricPower.coe_equivHomogeneous_apply]
-  refine LinearMap.apply_mem_of_forall_symmetricPower_tprod
-    (cartanProjection b ∘ₗ UniversalEnvelopingAlgebra.pbwSymmetrization K L n hn -
-      (UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H).toLinearMap ∘ₗ
-        (lieCartanRestriction H).toLinearMap ∘ₗ SymmetricPower.toSymmetricAlgebra K L n)
-    _ (fun m ↦ ?_) t
-  -- the restriction of the product of the `m i` is the product of the generators `π (m i)`
-  have hres : UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H
-      (lieCartanRestriction H (SymmetricPower.toSymmetricAlgebra K L n (⨂ₛ[K] i, m i))) =
-        (List.ofFn fun i ↦
-          _root_.UniversalEnvelopingAlgebra.ι K (killingCartanProjection H (m i))).prod := by
-    simp [List.prod_ofFn]
-  have hsym : cartanProjection b (UniversalEnvelopingAlgebra.pbwSymmetrization K L n hn
-        (⨂ₛ[K] i, m i)) -
-      cartanProjection b (List.ofFn fun i ↦ _root_.UniversalEnvelopingAlgebra.ι K (m i)).prod ∈
-        UniversalEnvelopingAlgebra.pbwFiltrationPrevious K H n := by
-    rw [← map_sub]
-    exact cartanProjection_mem_pbwFiltrationPrevious b
-      (UniversalEnvelopingAlgebra.pbwSymmetrization_tprod_sub_mem_pbwFiltrationPrevious K L n hn m)
-  have hword := cartanProjection_prod_map_ι_sub_mem_pbwFiltrationPrevious b (List.ofFn m)
-  rw [List.map_ofFn, List.map_ofFn, List.length_ofFn] at hword
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    AlgEquiv.toLinearMap_apply, hres]
-  simpa only [sub_add_sub_cancel, Function.comp_def] using add_mem hsym hword
+  have h := open _root_.TauCeti.UniversalEnvelopingAlgebra in
+    parabolicProjection_pbwSymmetrizationMap_sub_mem_pbwFiltrationPrevious
+    (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b)
+    (Algebra.range_pow_le_wordFiltration _ _ p.property)
+  have hres : SymmetricAlgebra.map K (killingCartanProjection H) = lieCartanRestriction H :=
+    SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp)
+  rwa [UniversalEnvelopingAlgebra.pbwSymmetrizationMap_of_mem K L p.property,
+    UniversalEnvelopingAlgebra.pbwSymmetrizationMap_apply_of_isLieAbelian,
+    parabolicSymbolMap_borelCartanProjection, hres, ← cartanProjection_def] at h
 
 /-- **The leading term of the Harish-Chandra projection is the Chevalley restriction**: if the
 central element `z` is the PBW symmetrization of `p`, homogeneous of degree `n` (such a `p` is a

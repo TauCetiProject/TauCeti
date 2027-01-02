@@ -303,7 +303,9 @@ theorem kummerTensorBaseChange_eq_zero_iff_res_eq_zero {h q : ℕ}
   refine ContinuousCohomology.resMap_hom_eq_zero _ _ q
     ((ContinuousCohomology.resMap_eq_zero_iff_res_range_eq_zero
       (absoluteGaloisGroupMap_separableClosureAlgEquiv_injective K L σ)).2 ?_)
-  rw [range_absoluteGaloisGroupMap_separableClosureAlgEquiv]
+  rw [AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup _ (σ := σ) fun x ↦
+    (separableClosureAlgEquiv_apply K L σ _).trans
+      (separableClosureRingEquiv_symm_apply_eq_algebraMap K L σ x)]
   exact hx
 
 omit L [Field L] [Algebra K L] σ in

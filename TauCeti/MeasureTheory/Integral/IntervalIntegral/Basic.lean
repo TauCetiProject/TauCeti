@@ -149,6 +149,9 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrableOn.monotoneOn_intervalIntegral`: if `f` is locally integrable
+  and almost everywhere nonnegative on an interval `s`, then its primitive based at a point of `s`
+  is nondecreasing on `s`.
 * `MeasureTheory.LocallyIntegrable.intervalIntegrable`: a locally integrable function on `ℝ` is
   interval integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
@@ -424,6 +427,42 @@ theorem _root_.Continuous.eq_zero_of_nonneg_of_tendsto_integral_zero {f : ℝ �
   refine hpos.not_ge (ge_of_tendsto h ((eventually_ge_atTop (|s| + 1)).mono fun R hR ↦ ?_))
   exact _root_.intervalIntegral.integral_mono_interval (by linarith) (by linarith) hR
     (ae_of_all _ hf₀) (hf.intervalIntegrable _ _)
+
+/-- A continuous multiple of the primitive of an a.e. nonnegative function that is
+not interval integrable vanishes throughout the interval. Indeed, the primitive is monotone
+up to every point where it is nonzero, but the undefined integral at `b` has value zero. -/
+theorem _root_.ContinuousOn.eq_zero_of_eq_mul_integral_of_not_intervalIntegrable
+    {f g : ℝ → ℝ} {a b c : ℝ} {μ : Measure ℝ} (hf : ContinuousOn f (Icc a b))
+    (hg : 0 ≤ᵐ[μ.restrict (Ioc a b)] g) (hpi : ¬ IntervalIntegrable g μ a b)
+    (hfc : ∀ x ∈ Icc a b, f x = c * ∫ t in a..x, g t ∂μ) {x : ℝ} (hx : x ∈ Icc a b) :
+    f x = 0 := by
+  by_contra hfx
+  have hsub : Icc x b ⊆ Icc a b := Icc_subset_Icc_left hx.1
+  have hfb : f b = 0 := by
+    rw [hfc b (right_mem_Icc.2 (hx.1.trans hx.2)), _root_.intervalIntegral.integral_undef hpi,
+      mul_zero]
+  -- `f` takes the value `f x / 2 ≠ 0` at some `y ∈ [x, b]`.
+  obtain ⟨y, hy, hfy⟩ : f x / 2 ∈ f '' uIcc x b :=
+    intermediate_value_uIcc ((uIcc_of_le hx.2).symm ▸ hf.mono hsub) (by
+      rw [hfb, mem_uIcc]
+      rcases le_total 0 (f x) with h | h
+      · exact .inr ⟨by linarith, by linarith⟩
+      · exact .inl ⟨by linarith, by linarith⟩)
+  rw [uIcc_of_le hx.2] at hy
+  rw [hfc y (hsub hy), hfc x hx, mul_div_assoc] at hfy
+  rw [hfc x hx] at hfx
+  have hPx := right_ne_zero_of_mul hfx
+  have hPy : ∫ t in a..y, g t ∂μ = (∫ t in a..x, g t ∂μ) / 2 :=
+    mul_left_cancel₀ (left_ne_zero_of_mul hfx) hfy
+  have hm := monotoneOn_primitive_of_nonneg
+    (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hy.2) hg)
+    (_root_.intervalIntegral.intervalIntegrable_of_integral_ne_zero
+      (hPy ▸ div_ne_zero hPx two_ne_zero))
+  have h0 := hm (left_mem_Icc.2 (hx.1.trans hy.1)) ⟨hx.1, hy.1⟩ hx.1
+  have h1 := hm ⟨hx.1, hy.1⟩ (right_mem_Icc.2 (hx.1.trans hy.1)) hy.1
+  simp only [intervalIntegral.integral_same] at h0
+  simp only [hPy] at h1
+  exact hPx (by linarith)
 
 /-- Let `f` take values in a preordered real normed space where translations preserve strict
 order. Suppose `f` is interval integrable from `a` to each point of `s`. Its primitive is strictly
@@ -1216,6 +1255,18 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- Let `f` be locally integrable on an interval `s` and nonnegative at almost every point of `s`.
+Its primitive based at a point of `s` is nondecreasing on `s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.monotoneOn_intervalIntegral {f : ℝ → ℝ} {μ : Measure ℝ}
+    {s : Set ℝ} {t₀ : ℝ} (hf : LocallyIntegrableOn f s μ) (hs : s.OrdConnected) (ht₀ : t₀ ∈ s)
+    (hnonneg : ∀ᵐ x ∂μ, x ∈ s → 0 ≤ f x) :
+    MonotoneOn (fun x ↦ ∫ r in t₀..x, f r ∂μ) s := fun x hx y hy hxy ↦ by
+  rw [← sub_nonneg, intervalIntegral.integral_interval_sub_left
+    (hf.intervalIntegrable (hs.uIcc_subset ht₀ hy)) (hf.intervalIntegrable (hs.uIcc_subset ht₀ hx))]
+  refine intervalIntegral.integral_nonneg_of_ae_restrict hxy ?_
+  rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
+  exact hnonneg.mono fun r hr hrs ↦ hr (hs.out hx hy hrs)
 
 /-- A locally integrable function on `ℝ` is interval integrable between any two points. -/
 theorem MeasureTheory.LocallyIntegrable.intervalIntegrable {E : Type*} [NormedAddCommGroup E]

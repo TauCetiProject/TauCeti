@@ -58,9 +58,9 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv`: along the embedding
   `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` of `TauCeti.absoluteGaloisGroupMap` is the
   isomorphism onto `σ.fieldRange.fixingSubgroup` followed by the inclusion.
-  `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv_injective` and
-  `TauCeti.range_absoluteGaloisGroupMap_separableClosureAlgEquiv`: it is injective with range
-  `σ.fieldRange.fixingSubgroup`.
+  `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv_injective`: it is injective.
+* `AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup`: along every embedding `τ : Kˢ → Lˢ`
+  with `τ ∘ σ` the inclusion of `L`, the image of `G_L → G_K` is `σ.fieldRange.fixingSubgroup`.
 * `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`: if a ring
   isomorphism `e : Lᵃˡᵍ ≃+* Kᵃˡᵍ` extends `σ`, conjugation by `e` agrees with the fixing-subgroup
   model up to conjugation by an element of `G_K` fixing `σ(L)`.
@@ -424,34 +424,38 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
         (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
 
-/-- Along `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` takes the values of
-`absoluteGaloisGroupEquivFixingSubgroup K L σ`. -/
-theorem absoluteGaloisGroupMap_separableClosureAlgEquiv_apply (g : AbsoluteGaloisGroup L) :
-    absoluteGaloisGroupMap
-        (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L) g =
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ g : AbsoluteGaloisGroup K) :=
-  (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
-
 /-- Along `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` is injective. -/
 theorem absoluteGaloisGroupMap_separableClosureAlgEquiv_injective :
     Function.Injective (absoluteGaloisGroupMap
-      (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L)) := by
-  intro g g' h
-  simpa only [absoluteGaloisGroupMap_separableClosureAlgEquiv_apply, Subtype.coe_inj,
-    EmbeddingLike.apply_eq_iff_eq] using h
+      (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L)) :=
+  AlgHom.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top _ <|
+    top_unique fun x _ ↦ IntermediateField.subset_adjoin L _ <|
+      (separableClosureAlgEquiv K L σ).surjective x
 
-/-- Along `separableClosureAlgEquiv K L σ`, the range of the map `G_L → G_K` is the subgroup
-fixing `σ(L)`. -/
-theorem range_absoluteGaloisGroupMap_separableClosureAlgEquiv :
-    (absoluteGaloisGroupMap
-        (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
-      AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range = σ.fieldRange.fixingSubgroup := by
-  ext g
-  simp only [MonoidHom.mem_range, MonoidHom.coe_ofClass,
-    absoluteGaloisGroupMap_separableClosureAlgEquiv_apply]
-  refine ⟨?_, fun hg ↦ ⟨(absoluteGaloisGroupEquivFixingSubgroup K L σ).symm ⟨g, hg⟩, by simp⟩⟩
-  rintro ⟨k, rfl⟩
-  exact (absoluteGaloisGroupEquivFixingSubgroup K L σ k).property
+variable {K L} in
+/-- **The image of `G_L` in `G_K` is the fixing subgroup of `L`**: if the embedding `σ : L → Kˢ`
+corresponds to the inclusion `L ⊆ Lˢ` under `τ : Kˢ → Lˢ`, then the image of the map `G_L → G_K`
+along `τ` is the subgroup fixing `σ(L)`. -/
+theorem _root_.AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) {σ : L →ₐ[K] SeparableClosure K}
+    (hσ : ∀ x, τ (σ x) = algebraMap L _ x) :
+    (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range =
+      σ.fieldRange.fixingSubgroup := by
+  have : Algebra.IsSeparable K L := .of_algHom K _ σ
+  have : Algebra.IsSeparable K (SeparableClosure L) := .trans K L _
+  let e := (AlgEquiv.ofBijective τ τ.bijective_of_isSepClosed_of_isSeparable).symm
+  have he (x) : e (τ x) = x := e.apply_symm_apply x
+  obtain rfl : (e : SeparableClosure L →ₐ[K] SeparableClosure K).comp
+      (IsScalarTower.toAlgHom K L _) = σ :=
+    AlgHom.ext fun x ↦ (congrArg e (hσ x)).symm.trans (he _)
+  refine le_antisymm ?_ fun h hh ↦ ⟨(e.restrictScalarsAutCongr L).symm ⟨h, hh⟩, ?_⟩
+  · rintro _ ⟨g, rfl⟩
+    rw [IntermediateField.mem_fixingSubgroup_iff]
+    rintro _ ⟨x, rfl⟩
+    exact τ.injective <| (absoluteGaloisGroupMap_commutes τ g _).trans <|
+      (congrArg g (hσ x)).trans <| (g.commutes x).trans (hσ x).symm
+  · exact (absoluteGaloisGroupMap_eq_iff τ).2 fun x ↦
+      (e.restrictScalarsAutCongr_symm_apply_apply L _ _).trans (congrArg (τ <| h ·) (he x))
 
 variable {K}
 

@@ -88,6 +88,13 @@ theorem memLpLocForm_iff : MemLpLocForm I p ω ↔
     ∀ x₀ : M, MemLpLoc p (extChartAt I x₀).target (ω.inChartAt x₀) :=
   Iff.rfl
 
+/-- A form is locally `L¹` exactly when its coordinate expression in every preferred chart is
+locally integrable on the chart target. -/
+theorem memLpLocForm_one_iff [LocallyCompactSpace E] : MemLpLocForm I 1 ω ↔
+    ∀ x₀ : M, LocallyIntegrableOn (ω.inChartAt x₀) (extChartAt I x₀).target :=
+  memLpLocForm_iff.trans <| forall_congr' fun x₀ ↦
+    memLpLoc_one_iff_locallyIntegrableOn (isLocallyClosed_extChartAt_target x₀)
+
 /-- A form on a normed space seen as a manifold over itself is chart measurable exactly when it is
 almost everywhere strongly measurable as a map into the alternating forms on that space. -/
 theorem isChartMeasurableForm_modelWithCornersSelf_iff {ω : RoughForm 𝓘(ℝ, E) E F k} :

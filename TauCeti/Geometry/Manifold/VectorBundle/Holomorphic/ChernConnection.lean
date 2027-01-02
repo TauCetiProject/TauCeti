@@ -25,10 +25,11 @@ connection `TauCeti.IsRealCauchyRiemannOperator.chernConnection` of the operator
 In a holomorphic frame `e` with matrix `h = (⟪e_i, e_k⟫)` its connection matrix is `h⁻¹ ∂h`
 (`TauCeti.chernConnection_apply_eq_sum_inv_gram_mul`), and on a line bundle
 `∇ e = ∂ log ‖e‖² ⊗ e` for a nonvanishing holomorphic section `e`
-(`TauCeti.chernConnection_apply_eq_div_smul`). For a smooth metric the connection is smooth
-(`TauCeti.contMDiffCovariantDerivative_chernConnection`) and its curvature has type `(1,1)`
-(`TauCeti.curvatureTensor_chernConnection_almostComplex_almostComplex`). On a trivial bundle with a
-constant metric it is the flat connection `d` (`TauCeti.chernConnection_trivial_apply`).
+(`TauCeti.chernConnection_apply_eq_div_smul`). For a `C^(n + 1)` metric the connection is `C^n`
+(`TauCeti.contMDiffCovariantDerivative_chernConnection`), and for a smooth metric its curvature has
+type `(1,1)` (`TauCeti.curvatureTensor_chernConnection_almostComplex_almostComplex`). On a trivial
+bundle with a constant metric it is the flat connection `d`
+(`TauCeti.chernConnection_trivial_apply`).
 
 ## References
 
@@ -103,20 +104,28 @@ theorem chernConnection_apply_almostComplex_of_mdifferentiableAt {σ : Π x : M,
 
 section Smooth
 
-variable [FiniteDimensional ℂ E] [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E)]
+variable [FiniteDimensional ℂ E] [T2Space M]
+
+/-- **Regularity of the Chern connection.** On a holomorphic vector bundle the Chern connection of a
+`C^k` metric is `C^n` for `n + 1 ≤ k`. Of the bundle it is only used that it is `C^k` over `ℂ`. -/
+theorem contMDiffCovariantDerivative_chernConnection {n k : ℕ∞ω}
+    [ContMDiffVectorBundle k F V 𝓘(ℂ, E)] [IsContMDiffRiemannianBundle 𝓘(ℝ, E) k F V]
+    (hn : n + 1 ≤ ∞) (hk : n + 1 ≤ k) :
+    (chernConnection E F V hI).ContMDiffCovariantDerivative n := by
+  have : ContMDiffVectorBundle k F V 𝓘(ℝ, E) :=
+    ‹ContMDiffVectorBundle k F V 𝓘(ℂ, E)›.restrictScalars_modelWithCornersSelf ℝ
+  have : ContMDiffVectorBundle (n + 1) F V 𝓘(ℝ, E) := .of_le hk
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) (n + 1) F V := .of_le hk
+  exact isRealCauchyRiemannOperator_dbarSection.contMDiffCovariantDerivative_chernConnection hI
+    hn (contMDiffCovariantDerivativeOn_dbarSection hn hk)
+
+variable [ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E)]
 
 /-- The Chern connection of a smooth Hermitian metric on a holomorphic vector bundle is smooth. -/
-instance contMDiffCovariantDerivative_chernConnection
+instance instContMDiffCovariantDerivativeChernConnection
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V] :
-    (chernConnection E F V hI).ContMDiffCovariantDerivative ∞ := by
-  -- `∞ + 1 = ∞` holds by `rfl`, but instance search does not see it.
-  have : ContMDiffVectorBundle (∞ + 1) F V 𝓘(ℝ, E) :=
-    inferInstanceAs (ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E))
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) (∞ + 1) F V :=
-    ‹IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V›
-  have h1 : (∞ : ℕ∞ω) + 1 ≤ ∞ := le_rfl
-  exact isRealCauchyRiemannOperator_dbarSection.contMDiffCovariantDerivative_chernConnection hI
-    h1 (contMDiffCovariantDerivativeOn_dbarSection h1 h1)
+    (chernConnection E F V hI).ContMDiffCovariantDerivative ∞ :=
+  contMDiffCovariantDerivative_chernConnection hI (k := ∞) le_rfl le_rfl
 
 /-- **The curvature of the Chern connection has type `(1,1)`**: `R(j u, j v) = R(u, v)`, for `j`
 the almost complex structure of the complex manifold `M`. -/
