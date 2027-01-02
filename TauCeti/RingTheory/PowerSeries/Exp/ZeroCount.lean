@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.ZeroCount
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.PowerSeries.Exp.HasseDeriv
 
 /-!
-# The zero multiset of the `p`-adic exponential series
+# The zero multiset of the exponential series
 
-Every Hasse derivative of the formal exponential is a rational multiple of it, so a Taylor translate
-of `exp` whose constant term vanishes is zero. Hence no point of a normed field `L` over `ℚ_[p]` has
-a positive finite multiplicity, and the zero multiset of `exp` is empty on every closed disc of `L`.
+Let `K` be a normed field which is a `ℚ`-algebra, for example `ℚ_[p]` or `ℂ_[p]`. Every Hasse
+derivative of the formal exponential is a rational multiple of it, so a Taylor translate of `exp`
+whose constant term vanishes is zero. Hence no point of a normed field `L` over `K` has a positive
+finite multiplicity, and the zero multiset of `exp` is empty on every closed disc of `L`.
 
 At a radius `r ≥ 0` at which `exp` is restricted, and for complete `L`, this says that `exp` has no
 zero in the closed disc of radius `r`. At larger radii it is a statement on the totalized multiset
@@ -24,8 +24,8 @@ only: the series may diverge at points of the disc, where its totalized value is
 
 ## Main results
 
-* `PowerSeries.zeroMultiset_exp`: the zero multiset of `exp` over `ℚ_[p]` is empty at every radius,
-  in every normed field over `ℚ_[p]`.
+* `PowerSeries.zeroMultiset_exp`: the zero multiset of `exp` over `K` is empty at every radius, in
+  every normed field over `K`.
 
 ## References
 
@@ -38,14 +38,17 @@ public section
 namespace PowerSeries
 
 /-- **The zero multiset of the exponential is empty at every radius**, in every normed field `L`
-over `ℚ_[p]`. Where `exp` is restricted at `r` and `L` is complete this says that `exp` has no zeros
-in the closed disc of radius `r`. At larger radii it is a statement on the totalized multiset only:
-the series may diverge at points of the disc, where its totalized value is `0`. -/
+over a normed field `K` which is a `ℚ`-algebra. Where `exp` is restricted at `r` and `L` is complete
+this says that `exp` has no zeros in the closed disc of radius `r`. At larger radii it is a
+statement on the totalized multiset only: the series may diverge at points of the disc, where its
+totalized value is `0`. -/
 @[simp]
-theorem zeroMultiset_exp {p : ℕ} [Fact p.Prime] {L : Type*} [NormedField L] [NormedAlgebra ℚ_[p] L]
-    (r : ℝ) : (exp ℚ_[p]).zeroMultiset r L = 0 := by
+theorem zeroMultiset_exp {K : Type*} [NormedField K] [Algebra ℚ K] {L : Type*} [NormedField L]
+    [NormedAlgebra K L] (r : ℝ) : (exp K).zeroMultiset r L = 0 := by
   classical
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
+  have : CharZero K := algebraRat.charZero K
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
+  let : Algebra ℚ L := DivisionRing.toRatAlgebra
   by_contra hne
   obtain ⟨x, hx⟩ := Multiset.exists_mem_of_ne_zero hne
   have h0 := ((mem_zeroMultiset_iff_of_zeroMultiset_ne_zero hne).mp hx).2
