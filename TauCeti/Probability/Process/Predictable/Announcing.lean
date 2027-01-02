@@ -22,10 +22,11 @@ A stopping time which stopping times announce only almost surely is foretellable
 
 The time set is any preorder with a least element, and the results which use more say so. In
 particular the notion makes sense on `ℕ`, where no sequence converges to a finite time from strictly
-below: the constant sequence `t` announces `t + 1`. On a densely and linearly ordered index without
-greatest element and with the order topology, such as `ℝ≥0`, a sequence of stopping times announces
-`τ` if and only if at every `ω` it is nondecreasing and converges to `τ ω`, strictly from below if
-`⊥ < τ ω` (`TauCeti.isAnnouncingSequence_iff_tendsto`).
+below: the constant sequence `t` announces `t + 1`. On a linear order with the order topology, if no
+value `τ ω` covers another time, a sequence of stopping times announces `τ` if and only if at every
+`ω` it is nondecreasing and converges to `τ ω`, strictly from below if `⊥ < τ ω`
+(`TauCeti.isAnnouncingSequence_iff_tendsto`). The covering condition holds at every finite time of a
+densely ordered index, and on `ℝ≥0` also at `⊤`.
 
 ## Main definitions
 
@@ -41,8 +42,9 @@ greatest element and with the order topology, such as `ℝ≥0`, a sequence of s
   automatically a stopping time.
 * `MeasureTheory.IsPredictableTime.isAnnouncingSequence_nat`: on `ℕ`, a predictable time `τ` is
   announced by the stopping times `min (τ - 1) n`.
-* Times with announcing sequences are stable under minima, maxima, countable suprema and pasting
-  along events known at the least time.
+* Times with announcing sequences are stable under pasting along events known at the least time;
+  on a linear order, under minima and maxima; and on a conditionally complete linear order with a
+  least element, under countable suprema.
 
 ## References
 
@@ -245,14 +247,14 @@ section Topology
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι} {σ : ℕ → Ω → WithTop ι}
 
-/-- If `WithTop ι` is densely ordered, as for `ι = ℝ≥0`, an announcing sequence is a
-nondecreasing sequence of stopping times which converges to the time at every `ω`, strictly from
-below where the time is not `⊥`. -/
-theorem isAnnouncingSequence_iff_tendsto [DenselyOrdered (WithTop ι)] :
+/-- If no value of `τ` covers another time, an announcing sequence of `τ` is a nondecreasing
+sequence of stopping times which converges to `τ` at every `ω`, strictly from below where `⊥ < τ ω`.
+This applies to every finite value on a densely ordered index, and to every value on `ℝ≥0`. -/
+theorem isAnnouncingSequence_iff_tendsto (hτ : ∀ ω a, ¬ a ⋖ τ ω) :
     IsAnnouncingSequence 𝓕 σ τ ↔ (∀ n, IsStoppingTime 𝓕 (σ n)) ∧
       ∀ ω, Monotone (σ · ω) ∧ Tendsto (σ · ω) atTop (𝓝 (τ ω)) ∧
         (⊥ < τ ω → ∀ n, σ n ω < τ ω) := by
-  simp only [← announces_iff_tendsto]
+  simp only [← announces_iff_tendsto (hτ _)]
   exact ⟨fun h ↦ ⟨h.isStoppingTime, h.announces⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 namespace IsAnnouncingSequence

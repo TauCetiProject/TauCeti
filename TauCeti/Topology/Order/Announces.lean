@@ -21,13 +21,14 @@ i.e. `v ≤ u n` for large `n` (`TauCeti.Announces`). This is the pointwise noti
 announcing sequences of the general theory of processes, where `t` is the value in `WithTop ι` of a
 random time.
 
-In a densely ordered space with the order topology, announcing `t` amounts to converging to `t`
-from strictly below (`TauCeti.announces_iff_tendsto`). The order-theoretic definition also makes
-sense at points isolated from the left: if `t` covers `a`, the constant sequence `a` announces `t`
-(`CovBy.announces_const`), although it does not converge to `t`. Announcing sequences compute left
-values. If `t` has a predecessor `a`, a function evaluated along an announcing sequence of `t` is
-eventually equal to its value at `a` (`TauCeti.Announces.eventually_eq_of_covBy`). If `t ≠ ⊥` has no
-predecessor, an announcing sequence converges to `t` from strictly below
+In a linear order with the order topology, if `t` covers no other point, as at every point of a
+densely ordered space, then announcing `t` amounts to being nondecreasing and converging to `t`,
+strictly from below if `⊥ < t` (`TauCeti.announces_iff_tendsto`). The order-theoretic definition
+also makes sense at points isolated from the left: if `t` covers `a`, the constant sequence `a`
+announces `t` (`CovBy.announces_const`), although it does not converge to `t`. Announcing sequences
+compute left values. If `t` has a predecessor `a`, a function evaluated along an announcing sequence
+of `t` is eventually equal to its value at `a` (`TauCeti.Announces.eventually_eq_of_covBy`). If
+`t ≠ ⊥` has no predecessor, an announcing sequence converges to `t` from strictly below
 (`TauCeti.Announces.tendsto_nhdsLT`), so a function which has a left limit at `t` converges to it
 along the sequence.
 
@@ -37,16 +38,18 @@ along the sequence.
 
 ## Main statements
 
-* `TauCeti.Announces.le_iff`: if `u` announces `t`, then `t ≤ s` iff `t = ⊥` or `u n < s` for all
-  `n`.
-* `TauCeti.Announces.isLUB`, `TauCeti.Announces.tendsto`: a point which covers no other point is
-  the least upper bound and the limit of any sequence announcing it.
-* `TauCeti.Announces.inf`, `TauCeti.Announces.sup`: minima and maxima of announcing sequences
-  announce the minimum and the maximum.
-* `TauCeti.Announces.ite_lt_sup`: switching from an announcing sequence of `s` to one of `t ≥ s`,
-  when the first reaches a level `a < s`, gives an announcing sequence of `t`.
-* `TauCeti.announces_of_isLUB`: if `u i` announces `t i` for every `i : ℕ`, the diagonal maxima
-  `n ↦ max_{i ≤ n} u i n` announce the least upper bound of the `t i`.
+* `TauCeti.Announces.le_iff`: in a linear order, if `u` announces `t`, then `t ≤ s` iff `t = ⊥` or
+  `u n < s` for all `n`.
+* `TauCeti.Announces.isLUB`: in a meet-semilattice, a point which covers no other point is the least
+  upper bound of any sequence announcing it.
+* `TauCeti.Announces.tendsto`: in a linear order with the order topology, a point which covers no
+  other point is the limit of any sequence announcing it.
+* `TauCeti.Announces.inf`, `TauCeti.Announces.sup`: in a linear order, minima and maxima of
+  announcing sequences announce the minimum and the maximum.
+* `TauCeti.Announces.ite_lt_sup`: in a linear order, switching from an announcing sequence of `s` to
+  one of `t ≥ s`, when the first reaches a level `a < s`, gives an announcing sequence of `t`.
+* `TauCeti.announces_of_isLUB`: in a linear order, if `u i` announces `t i` for every `i : ℕ`, the
+  diagonal maxima `n ↦ max_{i ≤ n} u i n` announce the least upper bound of the `t i`.
 * `TauCeti.exists_announces`: in a linear order with the order topology and a least element, every
   point with a countable neighborhood basis is announced by some sequence.
 * `TauCeti.announces_min_sub_one`: on `WithTop ℕ`, the sequence `n ↦ min (t - 1) n` announces `t`.
@@ -236,12 +239,12 @@ theorem announces_of_isLUB {u : ℕ → ℕ → α} {t : ℕ → α}
     obtain ⟨n, hn, hin⟩ := (((h i).eventually_le hi).and (eventually_ge_atTop i)).exists
     exact ⟨n, hn.trans (Finset.le_sup (f := fun i ↦ u i n) (Finset.mem_range.2 (by lia)))⟩
 
-/-- In a densely ordered space with the order topology, a sequence announces `t` iff it is
-nondecreasing, converges to `t` and is strictly below `t` when `t ≠ ⊥`. This fails at a point `t`
-covering `a`, which is announced by the constant sequence `a`. -/
-theorem announces_iff_tendsto [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α] :
+/-- In a linear order with the order topology, a sequence announces a point `t` which covers no
+other point iff it is nondecreasing, converges to `t` and is strictly below `t` when `⊥ < t`. The
+covering condition cannot be dropped: if `t` covers `a`, the constant sequence `a` announces `t`. -/
+theorem announces_iff_tendsto [TopologicalSpace α] [OrderTopology α] (hcov : ∀ a, ¬ a ⋖ t) :
     Announces u t ↔ Monotone u ∧ Tendsto u atTop (𝓝 t) ∧ (⊥ < t → ∀ n, u n < t) := by
-  refine ⟨fun h ↦ ⟨h.monotone, h.tendsto fun _ ↦ not_covBy_of_denselyOrdered, h.lt⟩,
+  refine ⟨fun h ↦ ⟨h.monotone, h.tendsto hcov, h.lt⟩,
     fun ⟨hmono, hlim, hlt⟩ ↦ ⟨hmono, hmono.ge_of_tendsto hlim, hlt, fun v hv ↦ ?_⟩⟩
   exact ((hlim.eventually_const_lt hv).exists).imp fun _ hn ↦ hn.le
 
