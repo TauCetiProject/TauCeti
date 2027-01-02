@@ -52,10 +52,8 @@ theorem span_pointsAction_eq_iff_exists_units_matrixCoefficient
       ∃ c : Aˣ, ∀ φ : Module.Dual R M,
         h.ofConv (matrixCoefficient (C := H) φ m) =
           c * g.ofConv (matrixCoefficient (C := H) φ m) := by
-  have hgm : Module.IsUnimodular A (pointsAction M g (1 ⊗ₜ[R] m)) := by
-    obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp (hm.one_tmul (S := A))
-    exact Module.isUnimodular_of_apply_eq_one
-      (f := f.comp (pointsAction M g).symm.toLinearMap) (by simpa using hf)
+  have hgm : Module.IsUnimodular A (pointsAction M g (1 ⊗ₜ[R] m)) :=
+    (hm.one_tmul (S := A)).map_linearEquiv (pointsAction M g)
   have heval (a : WithConv (H →ₐ[R] A)) (φ : Module.Dual R M) :
       Module.Dual.baseChange A φ (pointsAction M a (1 ⊗ₜ[R] m)) =
         a.ofConv (matrixCoefficient (C := H) φ m) := by

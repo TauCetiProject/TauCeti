@@ -120,9 +120,8 @@ theorem card_mul_card_units_le_of_exists_singular [Fintype R] [Fintype S] [Finty
         ((Units.isUnimodular_smul_iff u).mpr hu), ?_, fun i ↦ ?_⟩
       · rw [(form_isHomogeneous _).eval_smul, hzero, mul_zero]
       · rw [(form_isHomogeneous _).pderiv.eval_smul, hgrad, mul_zero]
-    · obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hu
-      intro u _ v _ h
-      exact Units.ext (by simpa only [map_smul, hf, smul_eq_mul, mul_one] using congrArg f h)
+    · intro u _ v _ h
+      exact Units.ext (hu.smul_left_injective h)
   have below (x) (hx : x ∈ pts) : #(t.bipartiteBelow rel x) ≤ n := by
     apply (Nat.le_div_iff_mul_le Fintype.card_pos).mpr
     exact card_mul_le_of_singular_at hφ hd (mem_primitiveVectors.mp hx)

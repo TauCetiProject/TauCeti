@@ -107,11 +107,10 @@ theorem natCard_minorsIdeal_span_pair_le_eq_mul {u : ι → R} (hu : IsUnimodula
       have hw (j : ι) : c.out * u j + t j = c'.out * u j + t' j :=
         congrFun (congrArg Subtype.val h) j
       -- Modulo `I` this reads `c • π(u) = c' • π(u)`, and `π(u)` is unimodular, so `c = c'`.
-      obtain ⟨g, hg⟩ := Module.isUnimodular_iff.mp (hu.ringHom_comp π)
       have hcu : c • (π ∘ u) = c' • (π ∘ u) := funext fun j ↦ by
         simpa [π, Ideal.Quotient.eq_zero_iff_mem.mpr (t j).property,
           Ideal.Quotient.eq_zero_iff_mem.mpr (t' j).property] using congrArg π (hw j)
-      have hc : c = c' := by simpa [hg] using congrArg g hcu
+      have hc : c = c' := (hu.ringHom_comp π).smul_left_injective hcu
       subst hc
       exact Prod.ext rfl (funext fun j ↦ Subtype.ext (add_left_cancel (hw j)))
     · rintro ⟨w, hw⟩
