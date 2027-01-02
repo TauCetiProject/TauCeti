@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
 import TauCeti.Probability.Distributions.Gaussian.PDF
 
@@ -13,12 +14,15 @@ import TauCeti.Probability.Distributions.Gaussian.PDF
 # Rényi divergence between Gaussian laws of a common variance
 
 For means `m₀, m₁ ∈ ℝ` and a common nonzero variance `v`, the Hellinger integral of order `α` of
-`N(m₀, v)` and `N(m₁, v)` is `exp (α (α - 1) (m₀ - m₁)² / (2v))`, and so the Rényi divergence of
-order `α ≠ 1` is `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`: for `0 ≤ α` this is `α (m₀ - m₁)² / (2v)`,
-linear in the order, while for `α < 0` it is truncated to `0`. Both computations rest on
-completing the square: the weighted geometric mean `φ_{m₀}^α φ_{m₁}^(1-α)` of the two densities is
+`N(m₀, v)` and `N(m₁, v)` is `exp (α (α - 1) (m₀ - m₁)² / (2v))`, and the Rényi divergence of
+order `α` is `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`: for `0 ≤ α` this is `α (m₀ - m₁)² / (2v)`,
+linear in the order, while for `α < 0` it is truncated to `0`. At the orders `α ≠ 0, 1` the
+divergence comes from the Hellinger integral, whose computation rests on completing the square: the
+weighted geometric mean `φ_{m₀}^α φ_{m₁}^(1-α)` of the two densities is
 `exp (α (α - 1) (m₀ - m₁)² / (2v))` times the density of `N(α m₀ + (1 - α) m₁, v)`
-(`TauCeti.Probability.gaussianPDF_rpow_mul_rpow_one_sub`), whose integral is `1`.
+(`TauCeti.Probability.gaussianPDF_rpow_mul_rpow_one_sub`), whose integral is `1`. At order `1` the
+divergence is the Kullback–Leibler divergence of the two laws, and at order `0` it is `0` because
+the two laws are mutually absolutely continuous.
 
 For `α ≥ 0`, the same computation identifies the Rényi measure of order `α`, the normalized
 geometric mean of the two laws, as the Gaussian law `N(α m₀ + (1 - α) m₁, v)`.
@@ -30,7 +34,7 @@ These are the values behind the Gaussian mechanism of Rényi differential privac
 * `TauCeti.hellingerIntegral_gaussianReal`: the Hellinger integral of two Gaussian laws of a
   common nonzero variance, for every real order.
 * `TauCeti.renyiDiv_gaussianReal`: their Rényi divergence `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`,
-  for every order `α ≠ 1`; this is `α (m₀ - m₁)² / (2v)` for `0 ≤ α` and `0` for `α < 0`.
+  for every order `α`; this is `α (m₀ - m₁)² / (2v)` for `0 ≤ α` and `0` for `α < 0`.
 * `TauCeti.renyiMeasure_gaussianReal`: their Rényi measure of order `α ≥ 0` is
   `N(α m₀ + (1 - α) m₁, v)`.
 
@@ -67,14 +71,19 @@ theorem hellingerIntegral_gaussianReal (α m₀ m₁ : ℝ) {v : ℝ≥0} (hv : 
           mul_one]
 
 /-- The Rényi divergence of order `α` between the Gaussian laws `N(m₀, v)` and `N(m₁, v)` with a
-common nonzero variance `v` is `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`, for every order `α ≠ 1`:
+common nonzero variance `v` is `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`, for every order `α`:
 that is, `α (m₀ - m₁)² / (2v)` for `0 ≤ α`, and `0` for `α < 0`
 (van Erven and Harremoës, (10); Mironov, Proposition 7). -/
-theorem renyiDiv_gaussianReal {α : ℝ} (hα : α ≠ 1) (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+theorem renyiDiv_gaussianReal (α m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     renyiDiv α (gaussianReal m₀ v) (gaussianReal m₁ v) =
       ENNReal.ofReal (α * (m₀ - m₁) ^ 2 / (2 * v)) := by
+  rcases eq_or_ne α 0 with rfl | hα₀
+  · simpa using (gaussianReal_absolutelyContinuous m₁ hv).trans
+      (gaussianReal_absolutelyContinuous' m₀ hv)
+  rcases eq_or_ne α 1 with rfl | hα
+  · rw [Measure.renyiDiv_one, Real.klDiv_gaussianReal m₀ m₁ hv, one_mul]
   have hH := hellingerIntegral_gaussianReal α m₀ m₁ hv
-  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by simp [hH, Real.exp_pos])
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top hα₀ hα (by simp [hH, Real.exp_pos])
     (by simp [hH]), hH, ENNReal.toReal_ofReal (Real.exp_pos _).le, Real.log_exp]
   congr 1
   field_simp [sub_ne_zero.mpr hα]
@@ -92,7 +101,7 @@ theorem renyiMeasure_gaussianReal {α : ℝ} (hα : 0 ≤ α) (m₀ m₁ : ℝ) 
     · have hac := (gaussianReal_absolutelyContinuous m₁ hv).trans
         (gaussianReal_absolutelyContinuous' m₀ hv)
       simp [renyiMeasureExponent_zero_of_absolutelyContinuous hac]
-    · rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv hα0.ne', renyiDiv_gaussianReal hα1 m₀ m₁ hv,
+    · rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv, renyiDiv_gaussianReal α m₀ m₁ hv,
         ENNReal.toReal_ofReal (by positivity)]
   rw [renyiMeasure_eq_withDensity (gaussianReal_absolutelyContinuous m₀ hv)
     (gaussianReal_absolutelyContinuous m₁ hv), hR,

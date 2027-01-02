@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Hellinger.Integral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.NhdsLTOne
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.ZeroLimit
 
 /-!
 # Continuity of the Hellinger integral in the order
@@ -24,17 +25,26 @@ continuous with respect to the second. This distinction is essential when taking
 order-one limit of the Rényi divergence.
 
 Below order one the Hellinger integral is `∫⁻ (dP/dQ) ^ α dQ`, so the limit is
-`TauCeti.tendsto_lintegral_rpow_nhdsLT_one` applied to `dP/dQ`.
+`AEMeasurable.tendsto_lintegral_rpow_nhdsLT_one` applied to `dP/dQ`.
+
+As the order decreases to zero, the Hellinger integral of a finite measure relative to a σ-finite
+measure tends to `Q {dP/dQ > 0}`, because `(dP/dQ) ^ α` tends `Q`-almost everywhere to the indicator
+function of `{dP/dQ > 0}`. This is in general smaller than the integral of order zero, which is
+`Q(X)`: the convention `0 ^ 0 = 1` makes the latter count the points where `dP/dQ = 0`. This limit
+is the reason why the Rényi divergence of order zero is defined from the set `{dP/dQ > 0}`; that
+divergence uses the mass of this set for the normalization `(Q univ)⁻¹ • Q`, not for `Q` itself.
 
 ## Main results
 
 * `TauCeti.continuousOn_hellingerIntegral`: continuity in the order.
 * `TauCeti.tendsto_hellingerIntegral_nhdsLT_one`: the left limit at order one.
+* `TauCeti.tendsto_hellingerIntegral_nhdsGT_zero`: the right limit at order zero.
 
 ## References
 
 * T. van Erven and P. Harremoës, *Rényi divergence and Kullback–Leibler divergence*,
-  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459, proof of Theorem 5.
+  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459, Theorem 4 and the proof of
+  Theorem 5.
 -/
 
 public section
@@ -53,9 +63,19 @@ theorem tendsto_hellingerIntegral_nhdsLT_one {P Q : Measure X} [SigmaFinite P]
     [IsFiniteMeasure Q] :
     Tendsto (fun α : ℝ ↦ hellingerIntegral α P Q) (𝓝[<] 1)
       (𝓝 (∫⁻ x, P.rnDeriv Q x ∂Q)) :=
-  (tendsto_lintegral_rpow_nhdsLT_one (P.measurable_rnDeriv Q).aemeasurable).congr'
+  (P.measurable_rnDeriv Q).aemeasurable.tendsto_lintegral_rpow_nhdsLT_one.congr'
     (eventually_mem_nhdsWithin.mono fun _ hα ↦
       (hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα)).symm)
+
+/-- As the order decreases to zero, the Hellinger integral of a finite measure `P` relative to a
+σ-finite measure `Q` tends to the `Q`-mass of the set where the density `dP/dQ` is positive. -/
+theorem tendsto_hellingerIntegral_nhdsGT_zero {P Q : Measure X} [IsFiniteMeasure P]
+    [SigmaFinite Q] :
+    Tendsto (fun α : ℝ ↦ hellingerIntegral α P Q) (𝓝[>] 0) (𝓝 (Q {x | 0 < P.rnDeriv Q x})) := by
+  refine ((P.measurable_rnDeriv Q).aemeasurable.tendsto_lintegral_rpow_nhdsGT_zero
+    (P.lintegral_rnDeriv_lt_top Q).ne).congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with α hα
+  exact (hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα.2)).symm
 
 /-- Continuity of the Hellinger integral at the positive orders. The other orders reduce to these by
 the skew symmetry `hellingerIntegral_one_sub`. -/

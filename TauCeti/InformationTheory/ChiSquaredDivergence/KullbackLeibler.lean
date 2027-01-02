@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.ChiSquaredDivergence.Basic
-public import TauCeti.InformationTheory.RenyiDivergence.LogLikelihoodRatio
+public import TauCeti.InformationTheory.RenyiDivergence.Monotone
 
 /-!
 # The chi-squared bound for the Kullback–Leibler divergence
@@ -47,8 +47,8 @@ theorem klDiv_le_log_one_add_chiSqDiv (P Q : Measure X) [IsProbabilityMeasure P]
   have hH := one_add_chiSqDiv_eq_hellingerIntegral P Q
   have h0 : hellingerIntegral 2 P Q ≠ 0 := hH ▸ (zero_lt_one.trans_le le_self_add).ne'
   have htop : hellingerIntegral 2 P Q ≠ ∞ := hH ▸ ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, h⟩
-  refine (klDiv_le_renyiDiv one_lt_two).trans_eq ?_
-  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop, ← hH,
+  refine (klDiv_le_renyiDiv one_le_two).trans_eq ?_
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top two_ne_zero (by norm_num) h0 htop, ← hH,
     ENNReal.toReal_add ENNReal.one_ne_top h, ENNReal.toReal_one]
   norm_num
 

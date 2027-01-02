@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.MeasureTheory.Measure.Decomposition.Exhaustion
 import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
@@ -29,6 +30,10 @@ the positive part of `ε * L * μ.rnDeriv ν`
 
 When `μ ≪ ν` and `μ` admits a Lebesgue decomposition relative to `ν`, the restriction
 of `ν` to the nonzero set of the derivative has the same null sets as `μ`.
+
+Relative to a σ-finite `ν`, every measure that is absolutely continuous with respect to one with a
+Lebesgue decomposition has a Lebesgue decomposition too, with no finiteness assumption on it
+(`MeasureTheory.Measure.AbsolutelyContinuous.haveLebesgueDecomposition`).
 
 For a vector field `η` of norm one `μ`-almost everywhere and σ-finite `μ`, the first fact gives
 `‖(dμ/dν).toReal • η‖ₑ = dμ/dν` `ν`-almost everywhere
@@ -69,6 +74,35 @@ theorem Measure.AbsolutelyContinuous.ae_eq_ae_restrict_rnDeriv_ne_zero
     ae μ = ae (ν.restrict {x | μ.rnDeriv ν x ≠ 0}) := by
   conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν h]
   exact ae_withDensity_eq_ae_restrict (Measure.measurable_rnDeriv μ ν).aemeasurable
+
+/-- Relative to a σ-finite measure `ν`, a measure `μ` that is absolutely continuous with respect
+to a measure with a Lebesgue decomposition has a Lebesgue decomposition too. The measure `μ` is
+arbitrary: it need not be s-finite. -/
+theorem Measure.AbsolutelyContinuous.haveLebesgueDecomposition {μ' : Measure α} (h : μ ≪ μ')
+    (ν : Measure α) [μ'.HaveLebesgueDecomposition ν] [SigmaFinite ν] :
+    μ.HaveLebesgueDecomposition ν := by
+  have hs := μ'.mutuallySingular_singularPart ν
+  -- Off a set carrying `ν` and no singular part of `μ'`, `μ` is singular with respect to `ν`.
+  have hsing : μ.restrict hs.nullSetᶜ ⟂ₘ ν :=
+    ⟨hs.nullSet, hs.measurableSet_nullSet,
+      by simp [Measure.restrict_apply hs.measurableSet_nullSet], hs.measure_compl_nullSet⟩
+  -- On that set, it is absolutely continuous.
+  have hac : μ.restrict hs.nullSet ≪ ν := by
+    refine .mk fun B hB hνB ↦ ?_
+    rw [Measure.restrict_apply hB]
+    apply h
+    refine (DFunLike.congr_fun (μ'.haveLebesgueDecomposition_add ν) _).trans ?_
+    rw [_root_.add_apply, measure_mono_null Set.inter_subset_right hs.measure_nullSet, zero_add]
+    exact withDensity_absolutelyContinuous _ _ (measure_mono_null Set.inter_subset_left hνB)
+  -- There it is a σ-finite measure plus `∞` times a restriction of `ν`, hence has a density.
+  have : (μ.restrict hs.nullSet).HaveLebesgueDecomposition ν := by
+    rw [← Measure.restrict_add_restrict_compl (μ := μ.restrict hs.nullSet)
+        (measurableSet_sigmaFiniteSetWRT (μ := μ.restrict hs.nullSet) (ν := ν)),
+      restrict_compl_sigmaFiniteSetWRT hac]
+    infer_instance
+  have := hsing.haveLebesgueDecomposition
+  rw [← Measure.restrict_add_restrict_compl (μ := μ) hs.measurableSet_nullSet]
+  infer_instance
 
 /-- A measure with a measurable density `f` with respect to `ν` gives a point `x` the mass
 `f x * ν {x}`, whether or not the singleton `{x}` is measurable. -/

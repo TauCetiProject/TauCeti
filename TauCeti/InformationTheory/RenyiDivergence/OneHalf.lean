@@ -89,7 +89,7 @@ their Hellinger affinity. If they are mutually singular, both sides are `0`, whi
 is `∞`. -/
 theorem toReal_renyiDiv_one_half_eq_neg_two_mul_log_hellingerAffinity :
     (renyiDiv (1 / 2) P Q).toReal = -2 * log (hellingerAffinity P Q) := by
-  rw [toReal_renyiDiv (by norm_num), ← hellingerAffinity_eq_toReal_hellingerIntegral]
+  rw [toReal_renyiDiv (by norm_num) (by norm_num), ← hellingerAffinity_eq_toReal_hellingerIntegral]
   ring
 
 /-- **Rényi divergence of order `1/2` and squared Hellinger distance.** For probability measures,

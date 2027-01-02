@@ -1219,6 +1219,15 @@ theorem coe_inv_pow_inv_rpow {x : ℝ≥0} (hx : x ≠ 0) (m : ℕ) (y : ℝ) :
     (((x⁻¹ ^ m : ℝ≥0) : ℝ≥0∞))⁻¹ ^ y = (x : ℝ≥0∞) ^ (y * m) := by
   rw [coe_pow, coe_inv hx, ENNReal.inv_pow, inv_inv, ← rpow_natCast, ← rpow_mul, mul_comm]
 
+/-- For `c, d ∈ (0, ∞)` and real exponents `x`, `y`, the product `c ^ x * d ^ y` is neither `0`
+nor `∞`. -/
+theorem rpow_mul_rpow_ne_zero_ne_top {c d : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (hd₀ : d ≠ 0)
+    (hd : d ≠ ∞) (x y : ℝ) : c ^ x * d ^ y ≠ 0 ∧ c ^ x * d ^ y ≠ ∞ :=
+  ⟨mul_ne_zero (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hc₀) hc).ne'
+      (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hd₀) hd).ne',
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_ne_zero hc₀ hc)
+      (ENNReal.rpow_ne_top_of_ne_zero hd₀ hd)⟩
+
 end ENNReal
 
 namespace NNReal

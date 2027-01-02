@@ -5,29 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.InformationTheory.Hellinger.CompProd
+import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.RenyiDivergence.DataProcessing
+import TauCeti.InformationTheory.RenyiDivergence.Limit
 import TauCeti.InformationTheory.RenyiDivergence.Prod
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # The chain bound for the Rényi divergence
 
-Let `μ`, `ν` be σ-finite measures on `X` and `κ`, `η` finite kernels from `X` to `Y`. If the Rényi
-divergence of order `α > 0` of `κ x` from `η x` is at most `c` for `μ`-almost every `x`, then the
-divergence of the joint laws satisfies `D_α(μ ⊗ₘ κ ‖ ν ⊗ₘ η) ≤ D_α(μ ‖ ν) + c`. This is the
-computation behind the adaptive composition of mechanisms in Rényi differential privacy.
+Let `μ` be an s-finite measure and `ν` a measure on `X`, and `κ`, `η` Markov kernels from `X` to
+`Y`. If the Rényi divergence of order `α ≥ 0` of `κ x` from `η x` is at most `c` for `μ`-almost
+every `x`, then the divergence of the joint laws satisfies `D_α(μ ⊗ₘ κ ‖ ν ⊗ₘ η) ≤ D_α(μ ‖ ν) + c`.
+This is the computation behind the adaptive composition of mechanisms in Rényi differential privacy.
 
-If `X` is countable or `Y` is countably generated, then for `α > 1` and finite divergences the
-Hellinger integral of the joint laws is the integral of `H_α(κ x, η x) ≤ exp ((α - 1) c)` with a
-weight whose total is the Hellinger integral of `μ` and `ν` (`TauCeti.hellingerIntegral_compProd`).
-For `α < 1` the inequality between the integrals reverses, and so does the division by `α - 1 < 0`.
-Up to a null set, the weight vanishes where the bound on `D_α(κ x ‖ η x)` fails, since it contains a
-positive power of the density of `μ`. The case of arbitrary spaces follows from that of a countably
-generated `Y` by data processing along a map from `Y` to the Cantor space.
+After normalization `μ` and `ν` are probability measures or `0`; at the order `0`, `μ` is first
+replaced by an equivalent finite measure. For probability measures, suppose that `X` is countable or
+`Y` is countably generated. At the order `0`, the `ν ⊗ₘ η`-mass of the set where the joint density
+is positive is the integral, over the set where `dμ/dν > 0`, of the `η x`-mass of the set where
+`d(κ x)/d(η x) > 0` (`MeasureTheory.Measure.compProd_setOf_rnDeriv_pos`), so it is at least
+`exp (-c) ν {dμ/dν > 0}`. For `α > 1` and finite divergences the Hellinger integral of the
+joint laws is the integral of `H_α(κ x, η x) ≤ exp ((α - 1) c)` with a weight whose total is the
+Hellinger integral of `μ` and `ν` (`TauCeti.hellingerIntegral_compProd`). For `0 < α < 1` the
+inequality between the integrals reverses, and so does the division by `α - 1 < 0`. Up to a null
+set, the weight vanishes where the bound on `D_α(κ x ‖ η x)` fails, since it contains a positive
+power of the density of `μ`. At the order `1` the bound is the chain rule for the relative entropy.
+The case of arbitrary spaces follows from that of a countably generated `Y` by data processing along
+a map from `Y` to the Cantor space.
 
 At order `2` the bound cannot be improved in general to `D_2(μ ‖ ν)` plus the `μ`-average of
 `D_2(κ x ‖ η x)`, even for probability measures and Markov kernels. In the last example below,
@@ -36,41 +47,92 @@ At order `2` the bound cannot be improved in general to `D_2(μ ‖ ν)` plus th
 
 ## Main statements
 
-* `TauCeti.renyiDiv_compProd_le`: the chain bound, for σ-finite measures and finite kernels on
-  arbitrary measurable spaces, and orders `α > 0`.
+* `TauCeti.renyiDiv_compProd_le`: the chain bound, for an s-finite `μ`, any `ν` and Markov kernels
+  on arbitrary measurable spaces, and orders `α ≥ 0`.
 
 ## References
 
 * Ilya Mironov, *Rényi differential privacy*, CSF 2017, arXiv:1702.07476, version 3: Proposition 1,
   p. 4, and the computation in its proof. The source treats `α > 1` and probability laws with
-  densities on the output spaces, with a bound for every `x`. Here every `α > 0`, σ-finite measures,
-  finite kernels and a bound for `μ`-almost every `x` are allowed, and there is no hypothesis on the
-  measurable spaces.
+  densities on the output spaces, with a bound for every `x`. Here every `α ≥ 0`, s-finite `μ`
+  and a bound for `μ`-almost every `x` are allowed, and there is no hypothesis on the measurable
+  spaces.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open Filter InformationTheory MeasureTheory ProbabilityTheory Set
+open scoped ENNReal Topology
 
 namespace TauCeti
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
-/-- The chain bound `renyiDiv_compProd_le` when `X` is countable or `Y` is countably generated, so
-that the Hellinger integral of the joint laws can be disintegrated. -/
+/-- The chain bound at the order `1`, where it follows from the chain rule for the relative
+entropy. -/
+private theorem renyiDiv_one_compProd_le [MeasurableSpace.CountableOrCountablyGenerated X Y]
+    (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (κ η : Kernel X Y)
+    [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
+    (hc : ∀ᵐ x ∂μ, renyiDiv 1 (κ x) (η x) ≤ c) :
+    renyiDiv 1 (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv 1 μ ν + c := by
+  rw [Measure.renyiDiv_one, Measure.renyiDiv_one, klDiv_compProd_eq_add_lintegral]
+  gcongr
+  refine (lintegral_mono_ae (g := fun _ ↦ c) (hc.mono fun x hx ↦ ?_)).trans_eq (by simp)
+  rwa [Measure.renyiDiv_one] at hx
+
+/-- The chain bound at the order `0`. -/
+private theorem renyiDiv_zero_compProd_le [MeasurableSpace.CountableOrCountablyGenerated X Y]
+    (μ ν : Measure X) [IsFiniteMeasure μ] [IsProbabilityMeasure ν] (κ η : Kernel X Y)
+    [IsFiniteKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
+    (hc : ∀ᵐ x ∂μ, renyiDiv 0 (κ x) (η x) ≤ c) :
+    renyiDiv 0 (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv 0 μ ν + c := by
+  rcases eq_or_ne c ∞ with rfl | hctop
+  · rw [add_top]
+    exact le_top
+  rw [Measure.renyiDiv_zero, Measure.renyiDiv_zero, add_comm]
+  set A : Set X := {x | 0 < μ.rnDeriv ν x}
+  -- The kernel bound says that `η x` gives mass at least `exp (-c)` to the set of positive density.
+  have hbound : ∀ᵐ x ∂(ν.restrict A),
+      EReal.exp (-c) ≤ η x {y | 0 < (κ x).rnDeriv (η x) y} := by
+    filter_upwards [(Measure.restrict_setOf_rnDeriv_pos_absolutelyContinuous μ ν).ae_le hc]
+      with x hx
+    have hlog : 0 ≤ -ENNReal.log (η x {y | 0 < (κ x).rnDeriv (η x) y}) :=
+      EReal.le_neg.mpr (by simpa using ENNReal.log_le_log_iff.mpr prob_le_one)
+    rwa [Measure.renyiDiv_zero, ← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_toENNReal hlog,
+      EReal.neg_le, ← EReal.exp_le_exp_iff, ENNReal.exp_log] at hx
+  have hmass : EReal.exp (-c) * ν A ≤ (ν ⊗ₘ η) {z | 0 < (μ ⊗ₘ κ).rnDeriv (ν ⊗ₘ η) z} :=
+    calc EReal.exp (-c) * ν A
+        = ∫⁻ _ in A, EReal.exp (-c) ∂ν := (setLIntegral_const _ _).symm
+      _ ≤ ∫⁻ x in A, η x {y | 0 < (κ x).rnDeriv (η x) y} ∂ν := lintegral_mono_ae hbound
+      _ = _ := (Measure.compProd_setOf_rnDeriv_pos μ ν κ η).symm
+  -- Take minus the logarithm.
+  have hlog : 0 ≤ -ENNReal.log (ν A) :=
+    EReal.le_neg.mpr (by simpa using ENNReal.log_le_log_iff.mpr prob_le_one)
+  refine (EReal.toENNReal_le_toENNReal (EReal.neg_le_neg_iff.mpr
+    (ENNReal.log_le_log hmass))).trans_eq ?_
+  rw [ENNReal.log_mul_add, EReal.log_exp, EReal.neg_add (.inl (by simpa)) (.inl (by simp)),
+    sub_eq_add_neg, neg_neg, EReal.toENNReal_add (EReal.coe_ennreal_nonneg _) hlog,
+    EReal.toENNReal_coe]
+
+/-- The chain bound `renyiDiv_compProd_le` for probability measures and Markov kernels, when `X`
+is countable or `Y` is countably generated, so that the densities and the Hellinger integral of the
+joint laws can be disintegrated. -/
 private theorem renyiDiv_compProd_le_of_countableOrCountablyGenerated
-    [MeasurableSpace.CountableOrCountablyGenerated X Y] {α : ℝ} (hα : 0 < α) (μ ν : Measure X)
-    [SigmaFinite μ] [SigmaFinite ν] (κ η : Kernel X Y) [IsFiniteKernel κ] [IsFiniteKernel η]
-    {c : ℝ≥0∞} (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
+    [MeasurableSpace.CountableOrCountablyGenerated X Y] {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (κ η : Kernel X Y) [IsMarkovKernel κ]
+    [IsMarkovKernel η] {c : ℝ≥0∞} (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
     renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv α μ ν + c := by
+  rcases hα.eq_or_lt with rfl | hα
+  · exact renyiDiv_zero_compProd_le μ ν κ η hc
+  rcases eq_or_ne α 1 with rfl | hα₁
+  · exact renyiDiv_one_compProd_le μ ν κ η hc
   by_cases hD : renyiDiv α μ ν = ∞
   · rw [hD, top_add]
     exact le_top
   by_cases hctop : c = ∞
   · rw [hctop, add_top]
     exact le_top
-  obtain ⟨hH0, hHtop⟩ := renyiDiv_ne_top_iff.mp hD
+  have hHtop := ((renyiDiv_ne_top_iff hα.ne' hα₁).mp hD).2
   let w : X → ℝ≥0∞ := fun x ↦ μ.rnDeriv (μ + ν) x ^ α * ν.rnDeriv (μ + ν) x ^ (1 - α)
   have hw : Measurable w := by fun_prop
   have hH : hellingerIntegral α μ ν = ∫⁻ x, w x ∂(μ + ν) := hellingerIntegral_def α μ ν
@@ -88,53 +150,98 @@ private theorem renyiDiv_compProd_le_of_countableOrCountablyGenerated
     rcases eq_or_ne (w x) 0 with hwx | hwx
     · rw [hwx, zero_mul, zero_mul]
     · grw [hfg x (hx hwx)]
-  have hJ0 : hellingerIntegral α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≠ 0 := by
-    rw [hJ, Ne, lintegral_eq_zero_iff (by fun_prop)]
-    refine fun h ↦ hH0 (hH.trans ((lintegral_eq_zero_iff hw).mpr ?_))
-    filter_upwards [h, hcw] with x hx hcx
-    by_contra hwx
-    exact mul_ne_zero hwx (renyiDiv_ne_top_iff.mp (ne_top_of_le_ne_top hctop (hcx hwx))).1 hx
   have hexp : ENNReal.ofReal (Real.exp ((α - 1) * (renyiDiv α μ ν + c).toReal)) =
       ENNReal.ofReal (Real.exp ((α - 1) * (renyiDiv α μ ν).toReal)) *
         ENNReal.ofReal (Real.exp ((α - 1) * c.toReal)) := by
     rw [ENNReal.toReal_add hD hctop, mul_add, Real.exp_add, ENNReal.ofReal_mul (Real.exp_nonneg _)]
-  rcases lt_trichotomy α 1 with hα1 | rfl | hα1
-  · rw [renyiDiv_le_iff_of_lt_one hα1 (hellingerIntegral_compProd_ne_top hα.le hα1.le κ η hHtop)
+  rcases hα₁.lt_or_gt with hα1 | hα1
+  · rw [renyiDiv_le_iff_of_lt_one hα.ne' hα1
+      (hellingerIntegral_compProd_ne_top hα.le hα1.le κ η hHtop)
       (ENNReal.add_ne_top.mpr ⟨hD, hctop⟩), hexp, hJ]
-    grw [(renyiDiv_le_iff_of_lt_one hα1 hHtop hD).mp le_rfl, hH, ← lintegral_mul_const _ hw]
-    exact hmono fun x ↦
-      (renyiDiv_le_iff_of_lt_one hα1 (hellingerIntegral_lt_top hα.le hα1.le).ne hctop).mp
-  · have : IsFiniteMeasure μ := ⟨(hellingerIntegral_one μ ν ▸ hHtop).lt_top⟩
-    have : NeZero (μ ⊗ₘ κ) :=
-      ⟨fun h ↦ hJ0 ((hellingerIntegral_eq_zero_iff_of_one_le le_rfl).mpr h)⟩
-    rw [renyiDiv_one]
-    exact zero_le
-  · rw [renyiDiv_le_iff_of_one_lt hα1 hJ0 (ENNReal.add_ne_top.mpr ⟨hD, hctop⟩), hexp, hJ]
-    grw [← (renyiDiv_le_iff_of_one_lt hα1 hH0 hD).mp le_rfl, hH, ← lintegral_mul_const _ hw]
-    exact hmono fun x hx ↦ (renyiDiv_le_iff_of_one_lt hα1
-      (renyiDiv_ne_top_iff.mp (ne_top_of_le_ne_top hctop hx)).1 hctop).mp hx
+    grw [(renyiDiv_le_iff_of_lt_one hα.ne' hα1 hHtop hD).mp le_rfl, hH, ← lintegral_mul_const _ hw]
+    exact hmono fun x ↦ (renyiDiv_le_iff_of_lt_one hα.ne' hα1
+      (hellingerIntegral_lt_top hα.le hα1.le).ne hctop).mp
+  · rw [renyiDiv_le_iff_of_one_lt hα1 (ENNReal.add_ne_top.mpr ⟨hD, hctop⟩), hexp, hJ]
+    grw [← (renyiDiv_le_iff_of_one_lt hα1 hD).mp le_rfl, hH, ← lintegral_mul_const _ hw]
+    exact hmono fun x ↦ (renyiDiv_le_iff_of_one_lt hα1 hctop).mp
 
-/-- **Chain bound** for the Rényi divergence of composition-products (Mironov, proof of
-Proposition 1): for σ-finite measures `μ`, `ν` on `X`, finite kernels `κ`, `η` from `X` to `Y`, an
-order `α > 0` and `c ∈ [0, ∞]`, if `D_α(κ x ‖ η x) ≤ c` for `μ`-almost every `x`, then
-`D_α(μ ⊗ₘ κ ‖ ν ⊗ₘ η) ≤ D_α(μ ‖ ν) + c`. The measurable spaces `X` and `Y` are arbitrary. At `α = 1`
-the statement concerns the conventional value of `renyiDiv`, which is `0` or `∞`, and not the
-Kullback–Leibler divergence. -/
-theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 < α) (μ ν : Measure X) [SigmaFinite μ]
-    [SigmaFinite ν] (κ η : Kernel X Y) [IsFiniteKernel κ] [IsFiniteKernel η] {c : ℝ≥0∞}
-    (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
+/-- The chain bound `renyiDiv_compProd_le` for probability measures and Markov kernels. -/
+private theorem renyiDiv_compProd_le_of_isProbabilityMeasure {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (κ η : Kernel X Y) [IsMarkovKernel κ]
+    [IsMarkovKernel η] {c : ℝ≥0∞} (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
     renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv α μ ν + c := by
   obtain ⟨r, hr, h⟩ := μ.exists_measurable_hellingerIntegral_compProd_map_eq ν κ η
-  rw [← renyiDiv_eq_of_hellingerIntegral_eq (h α)]
+  have := Kernel.IsMarkovKernel.map κ hr
+  have := Kernel.IsMarkovKernel.map η hr
+  -- The orders `0` and `1` are limits of the orders between them.
+  have heq : renyiDiv α (μ ⊗ₘ κ.map r) (ν ⊗ₘ η.map r) = renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) :=
+    (μ ⊗ₘ κ.map r).renyiDiv_eq_of_forall_ne_one _
+      (f := fun β ↦ renyiDiv β (μ ⊗ₘ κ) (ν ⊗ₘ η)) (Measure.tendsto_renyiDiv_nhdsGT_zero _ _)
+      (Measure.tendsto_renyiDiv_nhdsLT_one _ _)
+      (fun β hβ₀ hβ₁ ↦ renyiDiv_eq_of_hellingerIntegral_eq hβ₀.ne' hβ₁ (h β)) hα
+  rw [← heq]
   refine renyiDiv_compProd_le_of_countableOrCountablyGenerated hα μ ν _ _ (hc.mono fun x hx ↦ ?_)
   rw [Kernel.map_apply _ hr, Kernel.map_apply _ hr]
-  exact (renyiDiv_map_le_of_nonneg hα.le _ _ hr.aemeasurable hr.aemeasurable).trans hx
+  exact (renyiDiv_map_le α _ _ hr.aemeasurable hr.aemeasurable).trans hx
+
+/-- The chain bound `renyiDiv_compProd_le` for measures that are probability measures or `0`. -/
+private theorem renyiDiv_compProd_le_of_isZeroOrProbabilityMeasure {α : ℝ} (hα : 0 ≤ α)
+    (μ ν : Measure X) [IsZeroOrProbabilityMeasure μ] [IsZeroOrProbabilityMeasure ν]
+    (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
+    (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
+    renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv α μ ν + c := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · -- Both sides are `∞`, except at the order `1`, where both are the mass of `ν`.
+    rw [Measure.compProd_zero_left]
+    rcases eq_or_ne α 1 with rfl | hα₁
+    · simp only [Measure.renyiDiv_one_def, smul_zero, klDiv_zero_left,
+        inv_measure_univ_smul_eq_self]
+      rw [Measure.compProd_apply_univ]
+      exact le_self_add
+    · rw [renyiDiv_zero_measure_left hα₁ ν, top_add]
+      exact le_top
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | _
+  · rw [renyiDiv_zero_measure_right α μ, top_add]
+    exact le_top
+  exact renyiDiv_compProd_le_of_isProbabilityMeasure hα μ ν κ η hc
+
+/-- **Chain bound** for the Rényi divergence of composition-products (Mironov, proof of
+Proposition 1): for an s-finite measure `μ` and a measure `ν` on `X`, Markov kernels `κ`, `η` from
+`X` to `Y`, an order `α ≥ 0` and `c ∈ [0, ∞]`, if `D_α(κ x ‖ η x) ≤ c` for `μ`-almost every `x`,
+then `D_α(μ ⊗ₘ κ ‖ ν ⊗ₘ η) ≤ D_α(μ ‖ ν) + c`. The measurable spaces `X` and `Y` are arbitrary.
+
+For an s-finite input measure, composition with a Markov kernel preserves the total mass; if `ν` is
+not s-finite, `ν ⊗ₘ η = 0` by convention. A kernel whose mass depends on the input can reweight the
+first marginal. -/
+theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X) [SFinite μ]
+    (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
+    (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
+    renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv α μ ν + c := by
+  -- The divergence compares normalized measures, which are probability measures or `0`.
+  rcases hα.eq_or_lt with rfl | hα₀
+  swap
+  · rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀.ne' μ ν,
+      ← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀.ne' (μ ⊗ₘ κ),
+      Measure.inv_measure_univ_smul_compProd, Measure.inv_measure_univ_smul_compProd]
+    exact renyiDiv_compProd_le_of_isZeroOrProbabilityMeasure hα _ _ κ η
+      (Measure.ae_smul_measure hc _)
+  -- At the order `0`, first replace `μ` by a finite measure with the same null sets.
+  rw [Measure.renyiDiv_zero_congr_left ν (absolutelyContinuous_toFinite μ)
+      (toFinite_absolutelyContinuous μ),
+    Measure.renyiDiv_zero_congr_left (ν ⊗ₘ η)
+      ((absolutelyContinuous_toFinite μ).compProd_left κ)
+      ((toFinite_absolutelyContinuous μ).compProd_left κ),
+    ← renyiDiv_inv_measure_univ_smul 0 μ.toFinite ν,
+    ← renyiDiv_inv_measure_univ_smul 0 (μ.toFinite ⊗ₘ κ),
+    Measure.inv_measure_univ_smul_compProd, Measure.inv_measure_univ_smul_compProd]
+  exact renyiDiv_compProd_le_of_isZeroOrProbabilityMeasure le_rfl _ _ κ η
+    (Measure.ae_smul_measure ((toFinite_absolutelyContinuous μ).ae_le hc) _)
 
 /-! ### Examples -/
 
 /-- The chain bound for probability measures and Markov kernels, with a bound on `D_α(κ x ‖ η x)`
 for every `x`. -/
-example {α : ℝ} (hα : 0 < α) (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+example {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
     (hc : ∀ x, renyiDiv α (κ x) (η x) ≤ c) :
     renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv α μ ν + c :=
@@ -169,8 +276,8 @@ example (μ : Measure Bool) [IsProbabilityMeasure μ] (hμ : ∀ b, μ {b} = 2�
     rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (by norm_num), ENNReal.toReal_inv, ENNReal.toReal_ofNat]
     norm_num
-  rw [toReal_renyiDiv zero_le_two, toReal_renyiDiv zero_le_two, hJ, hval, hPQ,
-    ENNReal.toReal_ofReal (by norm_num)]
+  rw [toReal_renyiDiv zero_lt_two (by norm_num), toReal_renyiDiv zero_lt_two (by norm_num), hJ,
+    hval, hPQ, ENNReal.toReal_ofReal (by norm_num)]
   have h : Real.log (4 / 3) < 2 * Real.log (7 / 6) := by
     rw [← Real.log_rpow (by norm_num)]
     exact Real.log_lt_log (by norm_num) (by norm_num)

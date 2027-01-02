@@ -16,6 +16,8 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Map.Basic
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
@@ -152,9 +154,9 @@ theorem cond_congr_ae {μ : Measure Ω} {s t : Set Ω} (h : s =ᵐ[μ] t) :
 @[simp]
 theorem cond_smul {k : ℝ≥0∞} (hk₀ : k ≠ 0) (hk : k ≠ ⊤) (μ : Measure Ω) (s : Set Ω) :
     (k • μ)[|s] = μ[|s] := by
-  simp only [cond, Measure.restrict_smul, smul_apply, smul_eq_mul, smul_smul]
-  rw [ENNReal.mul_inv (.inl hk₀) (.inl hk), mul_right_comm k⁻¹ _ k,
-    ENNReal.inv_mul_cancel hk₀ hk, one_mul]
+  rw [cond, cond, Measure.restrict_smul]
+  simpa only [smul_apply, Measure.restrict_apply_univ] using
+    Measure.inv_measure_univ_smul_smul (μ.restrict s) hk₀ hk
 
 /-- Weighting a conditional measure by the mass of the event recovers the restriction.
 The event need not be measurable and may have mass zero. -/
@@ -422,8 +424,11 @@ theorem map_cond_preimage {μ : Measure Ω} {f : Ω → β} (hf : AEMeasurable f
     {t : Set β} (ht : NullMeasurableSet t (μ.map f)) :
     (μ[|f ⁻¹' t]).map f = (μ.map f)[|t] := by
   have key {u : Set β} (hu : MeasurableSet u) : (μ[|f ⁻¹' u]).map f = (μ.map f)[|u] := by
-    rw [cond, cond, Measure.map_smul _ hf.restrict, Measure.restrict_map_of_aemeasurable hf hu,
+    rw [cond, cond, Measure.restrict_map_of_aemeasurable hf hu,
       Measure.map_apply_of_aemeasurable hf hu]
+    have h := (hf.restrict (s := f ⁻¹' u)).inv_measure_univ_smul_map
+    rw [Measure.map_apply_univ hf.restrict, Measure.restrict_apply_univ] at h
+    exact h.symm
   rw [cond_congr_ae (hf.quasiMeasurePreserving.preimage_ae_eq ht.toMeasurable_ae_eq.symm),
     key (measurableSet_toMeasurable _ t), cond_toMeasurable_eq]
 

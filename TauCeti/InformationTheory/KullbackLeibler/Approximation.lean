@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.RenyiDivergence.Approximation
-import TauCeti.InformationTheory.RenyiDivergence.Limit
-import TauCeti.InformationTheory.RenyiDivergence.Monotone
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Relative entropy as a limit along finer and finer observations
@@ -24,11 +22,10 @@ entropy:
 
 whether the limit is finite or not.
 
-For probability measures, no term exceeds the limit by data processing. For the other inequality,
-the relative entropy of the images is at least their Rényi divergence of any order `0 < α < 1`,
-which converges to the Rényi divergence of `P` and `Q` of order `α`; and that tends to `klDiv P Q`
-as `α` increases to `1`. Nonzero finite measures are multiples of probability measures, and the
-masses change the relative entropies of `P`, `Q` and of their images by the same affine function.
+For probability measures this is the order `1` of the convergence of the Rényi divergences
+(`MeasureTheory.Measure.tendsto_renyiDiv_map_of_iSup_comap_eq`). Nonzero finite measures are
+multiples of probability measures, and the masses change the relative entropies of `P`, `Q` and of
+their images by the same affine function.
 
 ## Main results
 
@@ -44,7 +41,7 @@ masses change the relative entropies of `P`, `Q` and of their images by the same
 The statement is adapted from Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
 file `Statlib/Divergence/Renyi/ProdCountable.lean` by Rémy Degenne, declaration
-`tendsto_renyiDiv_map_of_iSup_comap_eq`, at the order `1`. The proof is different.
+`tendsto_renyiDiv_map_of_iSup_comap_eq`, at the order `1`.
 -/
 
 public section
@@ -59,18 +56,6 @@ open TauCeti
 variable {X : Type*} [mX : MeasurableSpace X] {Y : ℕ → Type*} [mY : ∀ n, MeasurableSpace (Y n)]
   {g : ∀ n, X → Y n}
 
-/-- The case of probability measures of `tendsto_klDiv_map_of_iSup_comap_eq`, by data processing and
-comparison with the Rényi divergences of orders `0 < α < 1`. -/
-private lemma tendsto_klDiv_map_of_isProbabilityMeasure (P Q : Measure X) [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] (hg : ∀ n, Measurable (g n))
-    (hmono : Monotone fun n ↦ (mY n).comap (g n)) (hsup : ⨆ n, (mY n).comap (g n) = mX) :
-    Tendsto (fun n ↦ klDiv (P.map (g n)) (Q.map (g n))) atTop (𝓝 (klDiv P Q)) := by
-  refine tendsto_of_le_liminf_of_limsup_le (le_of_tendsto tendsto_renyiDiv_nhdsLT_one ?_)
-    (limsup_le_of_le (by isBoundedDefault) (.of_forall fun n ↦ klDiv_map_le P Q (hg n)))
-  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with α hα
-  rw [← (tendsto_renyiDiv_map_of_iSup_comap_eq hα.1 P Q hmono hsup).liminf_eq]
-  exact liminf_le_liminf (.of_forall fun n ↦ renyiDiv_le_klDiv hα.1.le hα.2.le)
-
 /-- **Relative entropy is a limit along finer and finer observations.** If the σ-algebras generated
 by the maps `g n` increase to the whole σ-algebra, then for finite measures `P` and `Q` the relative
 entropies of the images of `P` and `Q` by `g n` converge to that of `P` and `Q`, finite or not. -/
@@ -78,9 +63,7 @@ theorem tendsto_klDiv_map_of_iSup_comap_eq (P Q : Measure X) [IsFiniteMeasure P]
     [IsFiniteMeasure Q]
     (hmono : Monotone fun n ↦ (mY n).comap (g n)) (hsup : ⨆ n, (mY n).comap (g n) = mX) :
     Tendsto (fun n ↦ klDiv (P.map (g n)) (Q.map (g n))) atTop (𝓝 (klDiv P Q)) := by
-  -- The maps are measurable, since the σ-algebras they generate are below their supremum.
-  have hg (n : ℕ) : Measurable (g n) :=
-    measurable_iff_comap_le.2 ((le_iSup (fun n ↦ (mY n).comap (g n)) n).trans_eq hsup)
+  have hg := measurable_of_iSup_comap_eq hsup
   rcases eq_zero_or_neZero Q with rfl | hQ
   · rcases eq_zero_or_neZero P with rfl | hP
     · simp
@@ -101,10 +84,12 @@ theorem tendsto_klDiv_map_of_iSup_comap_eq (P Q : Measure X) [IsFiniteMeasure P]
   have hq : q ≠ 0 := by
     rintro rfl
     exact hQ.out (zero_smul _ _)
+  have h₁ : Tendsto (fun n ↦ klDiv (P₁.map (g n)) (Q₁.map (g n))) atTop (𝓝 (klDiv P₁ Q₁)) := by
+    simpa only [renyiDiv_one] using
+      P₁.tendsto_renyiDiv_map_of_iSup_comap_eq Q₁ one_pos hmono hsup
   simp only [Measure.map_smul _ (hg _).aemeasurable, klDiv_smul_right_eq_smul_left hq, smul_smul,
     klDiv_smul_left_of_measure_univ_eq, measure_univ]
-  exact ENNReal.Tendsto.const_mul ((ENNReal.Tendsto.const_mul
-    (P₁.tendsto_klDiv_map_of_isProbabilityMeasure Q₁ hg hmono hsup) (.inr ENNReal.coe_ne_top)).add
+  exact ENNReal.Tendsto.const_mul ((ENNReal.Tendsto.const_mul h₁ (.inr ENNReal.coe_ne_top)).add
     tendsto_const_nhds) (.inr ENNReal.coe_ne_top)
 
 end MeasureTheory.Measure

@@ -96,6 +96,13 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
   Lebesgue decomposition with respect to `ν`, `‖dμ/dν‖_∞ ≤ c` if and only if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.rnDeriv_le_rnDeriv_of_le`: `dμ₁/dν ≤ dμ₂/dν` almost everywhere if
   `μ₁ ≤ μ₂`.
+* `MeasureTheory.Measure.ae_rnDeriv_smul_smul_eq_zero_iff`: multiplying `μ` and `ν` by constants
+  in `(0, ∞)` does not change the zeros of `dμ/dν`, `ν`-almost everywhere, for arbitrary
+  measures.
+* `MeasureTheory.Measure.restrict_setOf_rnDeriv_pos_absolutelyContinuous`: where `dμ/dν` is
+  positive, `ν` is absolutely continuous with respect to `μ`.
+* `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_smul_ae_eq`: rescaling `μ` by `c` and `ν`
+  by `d` rescales the weighted geometric mean `(dμ/dκ)^a (dν/dκ)^(1-a)` by `c^a d^(1-a)`.
 * `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
   `c • μ ≤ ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
@@ -299,6 +306,55 @@ theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesg
     [SigmaFinite μ] : μ ≪ ν ↔ ∀ᵐ x ∂μ, 0 < ν.rnDeriv μ x :=
   ⟨rnDeriv_pos', absolutelyContinuous_of_ae_rnDeriv_pos⟩
 
+/-- Multiplying two measures by constants in `(0, ∞)` does not change the zeros of the density of
+the first with respect to the second, up to a null set. The measures are arbitrary: they need not
+be σ-finite. -/
+theorem ae_rnDeriv_smul_smul_eq_zero_iff (μ ν : Measure α) {c d : ℝ≥0∞} (hc₀ : c ≠ 0)
+    (hc : c ≠ ∞) (hd₀ : d ≠ 0) (hd : d ≠ ∞) :
+    ∀ᵐ x ∂ν, (c • μ).rnDeriv (d • ν) x = 0 ↔ μ.rnDeriv ν x = 0 := by
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hm, hs, hadd⟩ := haveLebesgueDecomposition_spec μ ν
+    have hm' := measurable_rnDeriv (c • μ) (d • ν)
+    have hcd : d⁻¹ * c ≠ 0 := mul_ne_zero (ENNReal.inv_ne_zero.mpr hd) hc₀
+    -- The density `(c / d) dμ/dν` represents the absolutely continuous part of `c • μ`.
+    have key : (d • ν).withDensity ((d⁻¹ * c) • μ.rnDeriv ν) =
+        (d • ν).withDensity ((c • μ).rnDeriv (d • ν)) := by
+      refine eq_withDensity_rnDeriv (hm.const_smul _)
+        ((hs.smul c).mono_ac .rfl smul_absolutelyContinuous) ?_
+      have hscalar : d * (d⁻¹ * c) = c := by
+        rw [← mul_assoc, ENNReal.mul_inv_cancel hd₀ hd, one_mul]
+      rw [withDensity_smul_measure, withDensity_smul _ hm, smul_smul, hscalar, ← smul_add, ← hadd]
+    -- Two densities of the same measure vanish at the same points.
+    have h₁ := (ae_withDensity_iff (hm.const_smul (d⁻¹ * c))).mp
+      (key ▸ (ae_withDensity_iff hm').mpr (ae_of_all _ fun _ hx ↦ hx))
+    have h₂ := (ae_withDensity_iff hm').mp
+      (key ▸ (ae_withDensity_iff (hm.const_smul (d⁻¹ * c))).mpr (ae_of_all _ fun _ hx ↦ hx))
+    filter_upwards [(absolutelyContinuous_smul hd₀).ae_le h₁,
+      (absolutelyContinuous_smul hd₀).ae_le h₂] with x hx₁ hx₂
+    simp only [Pi.smul_apply, smul_eq_mul, ne_eq, mul_eq_zero, hcd, false_or] at hx₁ hx₂
+    exact not_iff_not.mp ⟨hx₂, hx₁⟩
+  · -- Neither pair has a Lebesgue decomposition, and both densities are `0`.
+    have h' : ¬(c • μ).HaveLebesgueDecomposition (d • ν) := fun h' ↦ h <| by
+      lift d to ℝ≥0 using hd
+      have hd' : d ≠ 0 := by simpa using hd₀
+      have := haveLebesgueDecompositionSMulRight (c⁻¹ • c • μ) ((d : ℝ≥0∞) • ν) d⁻¹
+      have hμ : c⁻¹ • c • μ = μ := by rw [smul_smul, ENNReal.inv_mul_cancel hc₀ hc, one_smul]
+      have hν : d⁻¹ • (d : ℝ≥0∞) • ν = ν := by
+        rw [← ENNReal.smul_def, smul_smul, inv_mul_cancel₀ hd', one_smul]
+      rwa [hμ, hν] at this
+    simp [rnDeriv_of_not_haveLebesgueDecomposition h, rnDeriv_of_not_haveLebesgueDecomposition h']
+
+/-- On the set where the density `dμ/dν` is positive, `ν` is absolutely continuous with respect to
+`μ`. The measures are arbitrary. -/
+theorem restrict_setOf_rnDeriv_pos_absolutelyContinuous (μ ν : Measure α) :
+    ν.restrict {x | 0 < μ.rnDeriv ν x} ≪ μ := by
+  have hA : MeasurableSet {x | 0 < μ.rnDeriv ν x} :=
+    measurableSet_lt measurable_const (μ.measurable_rnDeriv ν)
+  refine (withDensity_absolutelyContinuous' (f := μ.rnDeriv ν) (by fun_prop)
+    ((ae_restrict_mem hA).mono fun x hx ↦ ne_of_gt hx)).trans ?_
+  rw [← restrict_withDensity hA]
+  exact absolutelyContinuous_of_le (restrict_le_self.trans (withDensity_rnDeriv_le μ ν))
+
 /-- For `ν ≪ κ`, a property that holds `ν`-almost everywhere holds at `κ`-almost every point where
 the density `dν/dκ` does not vanish. -/
 theorem AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp_of_ae {ν κ : Measure α}
@@ -326,6 +382,18 @@ theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul (μ ν κ : Measure 
   rw [ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
     ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_mul_mul_comm,
     ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
+
+/-- Rescaling σ-finite `μ` by `c` and `ν` by `d`, with `c, d ∈ [0, ∞)`, rescales the weighted
+geometric mean `(dμ/dκ)^a (dν/dκ)^(1-a)` of their densities relative to a σ-finite measure `κ` by
+`c^a d^(1-a)`, `κ`-almost everywhere. -/
+theorem rnDeriv_rpow_mul_rnDeriv_rpow_smul_ae_eq (μ ν κ : Measure α) [SigmaFinite μ]
+    [SigmaFinite ν] [SigmaFinite κ] (a : ℝ) {c d : ℝ≥0∞} (hc : c ≠ ∞) (hd : d ≠ ∞) :
+    (fun x ↦ (c • μ).rnDeriv κ x ^ a * (d • ν).rnDeriv κ x ^ (1 - a)) =ᵐ[κ] fun x ↦
+      c ^ a * d ^ (1 - a) * (μ.rnDeriv κ x ^ a * ν.rnDeriv κ x ^ (1 - a)) := by
+  filter_upwards [μ.rnDeriv_smul_left_of_ne_top' κ hc, ν.rnDeriv_smul_left_of_ne_top' κ hd,
+    μ.rnDeriv_lt_top κ, ν.rnDeriv_lt_top κ] with x hμ hν hp hq
+  rw [hμ, hν, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
+    ENNReal.mul_rpow_of_ne_top hc hp.ne, ENNReal.mul_rpow_of_ne_top hd hq.ne, mul_mul_mul_comm]
 
 /-- If `a < 1`, or if `μ ≪ ν`, the weighted geometric mean `p^a q^(1-a)` of the densities `p` and
 `q` of σ-finite `μ` and `ν` relative to `μ + ν` is `q (dμ/dν)^a`, `(μ + ν)`-almost everywhere. -/

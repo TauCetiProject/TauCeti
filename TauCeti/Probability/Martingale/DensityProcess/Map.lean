@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.RadonNikodym
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.Probability.Martingale.Convergence
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Densities of images along maps that generate the σ-algebra
@@ -72,9 +73,7 @@ theorem ae_tendsto_rnDeriv_map_of_iSup_comap_eq (μ ν : Measure X) [IsFiniteMea
     (hmono : Monotone fun n ↦ (mY n).comap (g n)) (hsup : ⨆ n, (mY n).comap (g n) = mX) :
     ∀ᵐ x ∂ν, Tendsto (fun n ↦ (μ.map (g n)).rnDeriv (ν.map (g n)) (g n x)) atTop
       (𝓝 (μ.rnDeriv ν x)) := by
-  -- The maps are measurable, since the σ-algebras they generate are below their supremum.
-  have hg (n : ℕ) : Measurable (g n) :=
-    measurable_iff_comap_le.2 ((le_iSup (fun n ↦ (mY n).comap (g n)) n).trans_eq hsup)
+  have hg := TauCeti.measurable_of_iSup_comap_eq hsup
   have hμ : μ ≪ μ + ν := AbsolutelyContinuous.rfl.add_right ν
   have hν : ν ≪ μ + ν := AbsolutelyContinuous.rfl.add_right' μ
   -- With respect to `μ + ν` both measures have densities, and `dμ/dν` is their quotient.

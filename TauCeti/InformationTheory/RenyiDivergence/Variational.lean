@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
 import TauCeti.InformationTheory.KullbackLeibler.Basic
@@ -74,8 +73,8 @@ variable {X : Type*} [MeasurableSpace X] {μ ν ξ : Measure X} {a : ℝ}
 σ-finite measures with `ξ` absolutely continuous with respect to both `μ` and `ν`. Then, `ξ`-almost
 everywhere, the sum of the log-likelihood ratios of `ξ` with respect to `μ` and `ν`, with weights
 `a` and `1 - a`, is the log-likelihood ratio of `ξ` with respect to the Rényi measure plus the
-constant `renyiMeasureExponent a μ ν`. For probability measures `μ` and `ν` and `a ≠ 0`, the
-constant is `(1 - a) D_a(μ ‖ ν)`, with an infinite divergence replaced by `0`. -/
+constant `renyiMeasureExponent a μ ν`. The constant is `(1 - a) D_a(μ ‖ ν)`, with an infinite
+divergence replaced by `0`. -/
 theorem mul_llr_add_mul_llr_ae_eq [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ξ] (ha₀ : 0 ≤ a)
     (ha₁ : a ≤ 1) (hξμ : ξ ≪ μ) (hξν : ξ ≪ ν) :
     (fun x ↦ a * llr ξ μ x + (1 - a) * llr ξ ν x) =ᵐ[ξ]
@@ -117,11 +116,11 @@ theorem mul_klDiv_add_mul_klDiv [IsProbabilityMeasure ξ] (ha₀ : 0 < a) (ha₁
   -- The probability measure `ξ` is dominated by both `μ` and `ν`, so they are not singular.
   have hR : renyiDiv a μ ν ≠ ∞ := fun h ↦ IsProbabilityMeasure.ne_zero ξ <|
     Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hξν
-      (((renyiDiv_eq_top_iff_mutuallySingular ha₀ ha₁).mp h).mono_ac hξμ .rfl)
+      (((renyiDiv_eq_top_iff_mutuallySingular ha₀.le ha₁).mp h).mono_ac hξμ .rfl)
   have := isProbabilityMeasure_renyiMeasure ha₀ hR
   have hξρ := absolutelyContinuous_renyiMeasure a hξμ hξν
   have hllr := mul_llr_add_mul_llr_ae_eq ha₀.le ha₁.le hξμ hξν
-  rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv ha₀.ne'] at hllr
+  rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv] at hllr
   -- The left side is finite exactly when the right side is.
   have hiff : Integrable (llr ξ (renyiMeasure a μ ν)) ξ ↔
       Integrable (llr ξ μ) ξ ∧ Integrable (llr ξ ν) ξ := by
@@ -226,7 +225,8 @@ prior law of a hypothesis, and let the observation have law `μ` under `false` a
 If `π{false} ≠ 0`, then `π{true} D_a(μ ‖ ν)`, for the order `a = π{false}`, is the infimum over all
 probability measures `ξ` of the relative entropy of `π × ξ`, under which the hypothesis and the
 observation are independent, with respect to their joint law. For `π{false} = 0` the order would be
-`0`, where the value of `renyiDiv` is a convention. -/
+`0`, and the formula fails: the infimum is `0`, attained at `ν`, while `D_0(μ ‖ ν)` need not
+vanish. -/
 theorem measure_true_mul_renyiDiv_eq_iInf_klDiv (μ ν : Measure X) [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (π : Measure Bool) [IsProbabilityMeasure π] (h₀ : π {false} ≠ 0) :
     π {true} * renyiDiv (π.real {false}) μ ν =

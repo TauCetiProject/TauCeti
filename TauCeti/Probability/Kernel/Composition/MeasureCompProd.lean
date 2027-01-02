@@ -66,6 +66,8 @@ in the kernel, and homogeneous in the base.
 * `MeasureTheory.Measure.compProd_mono` — `μ ⊗ₘ κ` is monotone in `μ` and in `κ`.
 * `MeasureTheory.Measure.compProd_smul_left'` — `(c • μ) ⊗ₘ κ = c • (μ ⊗ₘ κ)` without
   s-finiteness hypotheses.
+* `MeasureTheory.Measure.inv_measure_univ_smul_compProd` — for a Markov kernel, the normalization of
+  `μ ⊗ₘ κ` is the normalization of `μ` composed with `κ`.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
   as soon as `κ s` has mass one for `μ`-almost every `s`.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
@@ -190,6 +192,15 @@ theorem compProd_smul_left' (c : ℝ≥0∞) (μ : Measure W) (κ : Kernel W Z) 
   have hcμ : ¬ SFinite (c • μ) := fun _ ↦ hμ <|
     sfinite_of_absolutelyContinuous (Measure.absolutelyContinuous_smul hc)
   simp [hμ, hcμ]
+
+/-- Normalizing commutes with composition-product with a Markov kernel: the normalization
+`((μ ⊗ₘ κ) univ)⁻¹ • (μ ⊗ₘ κ)` is the normalization of `μ` composed with `κ`. -/
+theorem inv_measure_univ_smul_compProd (μ : Measure W) (κ : Kernel W Z) [IsMarkovKernel κ] :
+    ((μ ⊗ₘ κ) Set.univ)⁻¹ • (μ ⊗ₘ κ) = ((μ Set.univ)⁻¹ • μ) ⊗ₘ κ := by
+  rw [compProd_smul_left']
+  by_cases hμ : SFinite μ
+  · rw [compProd_apply_univ]
+  · rw [compProd_of_not_sfinite _ _ hμ, smul_zero, smul_zero]
 
 /-- If a kernel factors through a measurable map `f : W → Y`, then pushing the base of the
 composition-product forward along `f` gives back the composition-product over the pushed-forward

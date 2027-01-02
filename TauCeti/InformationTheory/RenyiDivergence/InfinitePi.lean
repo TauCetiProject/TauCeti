@@ -28,10 +28,10 @@ The divergence of the products bounds the divergence over any finite set of coor
 the partial sum (`TauCeti.renyiDiv_pi`), by data processing. This gives `≥` for every real order.
 For a countable index type the finite sets of coordinates can be taken increasing, the σ-algebras
 they generate increase to the product σ-algebra, and
-`TauCeti.tendsto_renyiDiv_map_of_iSup_comap_eq` gives equality. For a general
-index type and `α ≠ 1`, if the sum is finite then all but countably many factors agree, and the
-coordinates where they agree contribute nothing. At the order `1` both sides are `0`, the
-conventional value of `renyiDiv`.
+`MeasureTheory.Measure.tendsto_renyiDiv_map_of_iSup_comap_eq` gives equality. For a general
+index type, if the sum is finite then all but countably many factors agree, and the coordinates
+where they agree contribute nothing. At the order `1` this is the additivity of the relative
+entropy.
 
 ## Main results
 
@@ -89,7 +89,7 @@ private lemma renyiDiv_infinitePi_of_countable [Countable ι] {α : ℝ} (hα : 
     (hs'.eventually (eventually_finset_mem_atTop i)).exists
   -- The divergence over the coordinates in `s n` tends to the divergence of the products, and is
   -- the partial sum over `s n`.
-  have h := tendsto_renyiDiv_map_of_iSup_comap_eq hα (Measure.infinitePi P) (Measure.infinitePi Q)
+  have h := (Measure.infinitePi P).tendsto_renyiDiv_map_of_iSup_comap_eq (Measure.infinitePi Q) hα
     (g := fun n ↦ (s n).restrict)
     (fun _ _ hmn ↦ Filtration.piFinset.mono (hs hmn)) (Filtration.iSup_piFinset_eq_pi hcover)
   simp_rw [renyiDiv_map_restrict_infinitePi] at h
@@ -99,9 +99,8 @@ private lemma renyiDiv_infinitePi_of_countable [Countable ι] {α : ℝ} (hα : 
 arbitrary index type and an order `α > 0`; both sides may be infinite (cf. van Erven and Harremoës,
 Theorem 28).
 
-At the order `1`, where `renyiDiv` takes the conventional value `0`, see `TauCeti.klDiv_infinitePi`
-for the relative entropy. The order `0` is excluded because the divergence `-log Q(p > 0)` of
-order `0` of the source is not additive over infinite products. -/
+At the order `1` this is `TauCeti.klDiv_infinitePi`. The order `0` is excluded because the
+divergence `-log Q(p > 0)` of order `0` is not additive over infinite products. -/
 theorem renyiDiv_infinitePi {α : ℝ} (hα : 0 < α) :
     renyiDiv α (Measure.infinitePi P) (Measure.infinitePi Q) = ∑' i, renyiDiv α (P i) (Q i) := by
   classical
@@ -109,8 +108,6 @@ theorem renyiDiv_infinitePi {α : ℝ} (hα : 0 < α) :
   by_cases hsum : ∑' i, renyiDiv α (P i) (Q i) = ∞
   · rw [hsum]
     exact le_top
-  rcases eq_or_ne α 1 with rfl | hα1
-  · simp [renyiDiv_one]
   -- The sum is finite, so only countably many factors differ. Split both products into the block of
   -- these coordinates and the block of the others, on which the two products agree.
   let T : Set ι := Function.support fun i ↦ renyiDiv α (P i) (Q i)
@@ -119,7 +116,7 @@ theorem renyiDiv_infinitePi {α : ℝ} (hα : 0 < α) :
   have hmap (R : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (R i)] :=
     (measurePreserving_piEquivPiSubtypeProd_infinitePi R (· ∈ T)).symm.map_eq
   have hcompl : (fun i : {i // i ∉ T} ↦ P i) = fun i : {i // i ∉ T} ↦ Q i :=
-    funext fun i ↦ (renyiDiv_eq_zero_iff hα hα1).1 (Function.notMem_support.1 i.property)
+    funext fun i ↦ (renyiDiv_eq_zero_iff hα).1 (Function.notMem_support.1 i.property)
   rw [← hmap P, ← hmap Q]
   refine (renyiDiv_map_le α _ _ e.symm.measurable.aemeasurable
     e.symm.measurable.aemeasurable).trans ?_

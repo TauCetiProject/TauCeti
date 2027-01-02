@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # The Hellinger integral of order `α`
@@ -27,9 +28,11 @@ to `ν = P + Q` and the powers are taken in `ℝ≥0∞`. The conventions of `�
 `y < 0` and `0 * ∞ = 0`) make the integrand `∞` where `q = 0 < p` and `α > 1`, and `0` where
 `p = q = 0`, as in van Erven and Harremoës.
 
-The Hellinger integral is the quantity behind the Rényi divergence `log H / (α - 1)` of order
-`α`. Only the orders `0 < α`, `α ≠ 1` are of interest there; each statement below states the
-hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
+The Hellinger integral is the quantity behind the Rényi divergence of order `α`: at an order
+`0 < α`, `α ≠ 1`, that divergence is `log H / (α - 1)`, where `H` is the Hellinger integral of the
+normalized measures `(P univ)⁻¹ • P` and `(Q univ)⁻¹ • Q`, if `H` is neither `0` nor `∞`, and it is
+`∞` if `H` is `0` or `∞`. The orders `0` and `1` are defined separately (`TauCeti.renyiDiv`). Each
+statement below states the hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
 `TauCeti.hellingerAffinity` (`TauCeti.hellingerIntegral_one_half`).
 
 ## Main definitions
@@ -54,6 +57,8 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
 * `TauCeti.integrable_toReal_rnDeriv_rpow`, `TauCeti.hellingerIntegral_eq_ofReal_integral`: a
   finite Hellinger integral is the real integral `∫ (dP/dQ)^α dQ` for `0 ≤ α`, if `α < 1` or
   `P ≪ Q`.
+* `TauCeti.hellingerIntegral_smul_smul`: for σ-finite `P` and `Q` and `c, d ∈ [0, ∞)`, multiplying
+  `P` by `c` and `Q` by `d` multiplies it by `c^α d^(1-α)`.
 * `TauCeti.hellingerIntegral_mono_left`: for `0 ≤ α`, the Hellinger integral is monotone in
   the first measure.
 * `TauCeti.hellingerIntegral_eq_zero_iff_of_one_le`: for `α ≥ 1`, it vanishes exactly when
@@ -188,6 +193,39 @@ theorem hellingerIntegral_one (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] 
 theorem hellingerIntegral_zero (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] :
     hellingerIntegral 0 P Q = Q univ := by
   rw [← sub_self 1, hellingerIntegral_one_sub, hellingerIntegral_one]
+
+/-- For σ-finite measures, multiplying them by constants `c, d ∈ [0, ∞)` multiplies the Hellinger
+integral of order `α` by `c^α d^(1-α)`. -/
+theorem hellingerIntegral_smul_smul (α : ℝ) (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q]
+    {c d : ℝ≥0∞} (hc : c ≠ ∞) (hd : d ≠ ∞) :
+    hellingerIntegral α (c • P) (d • Q) = c ^ α * d ^ (1 - α) * hellingerIntegral α P Q := by
+  have hcP := P.sigmaFinite_smul_of_ne_top hc
+  have hdQ := Q.sigmaFinite_smul_of_ne_top hd
+  rw [hellingerIntegral_eq_lintegral (μ := P + Q)
+      (Measure.smul_absolutelyContinuous.trans (Measure.absolutelyContinuous_self_add P Q))
+      (Measure.smul_absolutelyContinuous.trans (Measure.absolutelyContinuous_add_self P Q)),
+    hellingerIntegral_def, ← lintegral_const_mul _ (measurable_rnDeriv_rpow_mul_rpow α P Q _)]
+  exact lintegral_congr_ae (P.rnDeriv_rpow_mul_rnDeriv_rpow_smul_ae_eq Q (P + Q) α hc hd)
+
+/-- At an order `α ≠ 0`, the Hellinger integral of the zero measure from any σ-finite measure is
+`0` or `∞`. -/
+theorem hellingerIntegral_zero_left_eq_zero_or_eq_top {α : ℝ} (hα : α ≠ 0) (Q : Measure X)
+    [SigmaFinite Q] : hellingerIntegral α 0 Q = 0 ∨ hellingerIntegral α 0 Q = ∞ := by
+  -- Multiplying `0` by `2` multiplies the integral by `2 ^ α ≠ 1`.
+  by_contra! h
+  have h2 := hellingerIntegral_smul_smul α (0 : Measure X) Q (c := 2)
+    ENNReal.ofNat_ne_top ENNReal.one_ne_top
+  rw [smul_zero, one_smul, ENNReal.one_rpow, mul_one, eq_comm, ENNReal.mul_eq_right h.1 h.2] at h2
+  have h2' : (2 : ℝ) ^ α = 2 ^ (0 : ℝ) := by
+    simpa [← ENNReal.toReal_rpow] using congrArg ENNReal.toReal h2
+  exact hα ((Real.strictMono_rpow_of_base_gt_one one_lt_two).injective h2')
+
+/-- At an order `α ≠ 1`, the Hellinger integral of any σ-finite measure from the zero measure is
+`0` or `∞`. -/
+theorem hellingerIntegral_zero_right_eq_zero_or_eq_top {α : ℝ} (hα : α ≠ 1) (P : Measure X)
+    [SigmaFinite P] : hellingerIntegral α P 0 = 0 ∨ hellingerIntegral α P 0 = ∞ := by
+  rw [← hellingerIntegral_one_sub α 0 P]
+  exact hellingerIntegral_zero_left_eq_zero_or_eq_top (sub_ne_zero.mpr hα.symm) P
 
 /-- If `α < 1`, or if `P ≪ Q`, the Hellinger integral is `∫⁻ (dP/dQ)^α dQ`. For `α > 1` and `P`
 not absolutely continuous with respect to `Q`, the Hellinger integral is `∞`

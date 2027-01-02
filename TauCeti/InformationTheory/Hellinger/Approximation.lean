@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Hellinger.Integral
 import TauCeti.InformationTheory.Hellinger.DataProcessing
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.Probability.Martingale.DensityProcess.Map
 
 /-!
@@ -128,9 +129,7 @@ theorem tendsto_hellingerIntegral_map_of_iSup_comap_eq (P Q : Measure X) [IsFini
     (hmono : Monotone fun n ↦ (mY n).comap (g n)) (hsup : ⨆ n, (mY n).comap (g n) = mX) :
     Tendsto (fun n ↦ hellingerIntegral α (P.map (g n)) (Q.map (g n))) atTop
       (𝓝 (hellingerIntegral α P Q)) := by
-  -- The maps are measurable, since the σ-algebras they generate are below their supremum.
-  have hg (n : ℕ) : Measurable (g n) :=
-    measurable_iff_comap_le.2 ((le_iSup (fun n ↦ (mY n).comap (g n)) n).trans_eq hsup)
+  have hg := measurable_of_iSup_comap_eq hsup
   rcases le_total 1 α with hα1 | hα1
   · exact tendsto_hellingerIntegral_map_of_one_le hα1 hg hmono hsup
   rcases le_total 0 α with hα0 | hα0

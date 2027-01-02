@@ -36,6 +36,10 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
   `μ s ≠ 0` and `μ sᶜ / μ s ≤ a / (1 - a)`, again for an arbitrary set `s`.
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
+* `MeasureTheory.Measure.inv_measure_univ_smul_smul`: rescaling a measure by a factor in
+  `(0, ∞)` does not change its normalization `(μ univ)⁻¹ • μ`.
+* `MeasureTheory.Measure.exists_inv_measure_univ_smul_eq_smul`: the normalization of a finite
+  measure is a multiple of it by a factor in `(0, ∞)`.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
 * `MeasureTheory.eventually_isProbabilityMeasure_of_tendsto_measureReal_univ`: measures that are
   zero or probability measures and whose masses converge to `1` are eventually probability measures.
@@ -84,6 +88,22 @@ end MeasureTheory
 namespace MeasureTheory.Measure
 
 open scoped ENNReal NNReal
+
+/-- Rescaling a measure by a factor in `(0, ∞)` does not change its normalization
+`(μ univ)⁻¹ • μ`. -/
+theorem inv_measure_univ_smul_smul {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) {c : ℝ≥0∞}
+    (hc₀ : c ≠ 0) (hc : c ≠ ∞) : ((c • μ) Set.univ)⁻¹ • c • μ = (μ Set.univ)⁻¹ • μ := by
+  rw [smul_apply, smul_eq_mul, ENNReal.mul_inv (.inl hc₀) (.inl hc), smul_smul,
+    mul_right_comm, ENNReal.inv_mul_cancel hc₀ hc, one_mul]
+
+/-- The normalization `(μ univ)⁻¹ • μ` of a finite measure `μ` is a multiple `c • μ` with
+`c ∈ (0, ∞)`. This holds for `μ = 0` too. -/
+theorem exists_inv_measure_univ_smul_eq_smul {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsFiniteMeasure μ] : ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ∞ ∧ (μ Set.univ)⁻¹ • μ = c • μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · exact ⟨1, by simp⟩
+  · exact ⟨(μ Set.univ)⁻¹, ENNReal.inv_ne_zero.mpr (measure_ne_top μ _),
+      ENNReal.inv_ne_top.mpr (NeZero.ne _), rfl⟩
 
 /--
 For a probability measure, `1 - μ sᶜ ≤ μ s`, with no measurability assumption
