@@ -10,8 +10,9 @@ import TauCeti.Analysis.SpecificLimits.Averaging
 /-!
 # Slack's survival estimate
 For an offspring law whose defect `D u = f (1 - u) - (1 - u)` is regularly varying at `0` with index
-`α > 1`, the law is critical and `j * D (s j) / s j → 1 / (α - 1)` for `s j = 1 - f^[j] 0`. The
-fixed-scale defect limit along a divergent norming sequence gives this regular variation.
+`α > 1`, the law is critical and `j * D (s j) / s j → 1 / (α - 1)` for `s j = 1 - f^[j] 0`.
+The fixed-scale defect limit along a divergent norming sequence is handled by
+`Filter.Tendsto.pgfDefect_mul_div_nhdsGT_zero` in `Defect/RegularVariation.lean`.
 ## References
 * R. S. Slack, *A branching process with mean one and possibly infinite variance* (1968);
 * I. Kortchemski, *random-trees-lean* and *A simple proof of Duquesne's theorem* (2013). -/
@@ -74,11 +75,13 @@ private theorem tendsto_integral_inv_pgfDefect_div_natCast {ν : Measure ℕ} [I
     simpa only [s] using one_sub_iterate_pgf_zero_le_one (ν := ν) j
   have hrec (j : ℕ) : s (j + 1) = s j - ν.pgfDefect (s j) := by
     simpa only [s] using one_sub_iterate_pgf_zero_succ ν j
-  have h0 : ν {0} ≠ 0 := apply_singleton_zero_ne_zero_of_offspringMean_le_one hcrit.le h1
   have hs_next_lt (j : ℕ) : s (j + 1) < s j := by
-    simpa only [s] using one_sub_iterate_pgf_zero_succ_lt (by simp [hcrit]) h0 j
+    have hpos := ν.pgfDefect_pos hcrit.le h1 ⟨hs_pos j, hs_le_one j⟩
+    linarith [hrec j]
   have hs_nhds : Tendsto s atTop (𝓝[>] (0 : ℝ)) := by
     simpa only [s] using tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero (by simp [hcrit]) hcrit.le h1
+  -- Stage 2: the increments of `F` along the survival sequence lie between `1` and the defect
+  -- ratio of consecutive terms.
   let F : ℝ → ℝ := fun r => ∫ u in r..(1 : ℝ), (ν.pgfDefect u)⁻¹
   have hinc_bound (j : ℕ) : 1 ≤ F (s (j + 1)) - F (s j) ∧
       F (s (j + 1)) - F (s j) ≤ ν.pgfDefect (s j) / ν.pgfDefect (s (j + 1)) := by

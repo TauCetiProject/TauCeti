@@ -93,10 +93,8 @@ the moments and the extinction of the process.
   `MeasureTheory.Measure.integral_pow_gwKernel` is the same identity at a point of `ℝ` or `ℂ`.
 * `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
   `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
-  `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`,
-  `TauCeti.Probability.one_sub_iterate_pgf_zero_succ_lt`: for an offspring law of nonzero mean,
-  `f s < 1` for `|s| < 1`, the iterates `f^[n] 0` lie in `[0, 1)`, `1 - f^[n] 0` is positive, and
-  it strictly decreases when `ν {0} ≠ 0`.
+  `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
+  `f s < 1` for `|s| < 1`, the iterates `f^[n] 0` lie in `[0, 1)`, and `1 - f^[n] 0` is positive.
 
 ## References
 
@@ -372,42 +370,6 @@ theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_pos [IsProbabilityMe
     (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < 1 - (pgf id ν)^[n] 0 :=
   sub_pos.2 (iterate_pgf_zero_mem_Ico hm n).2
 
-/-- For an offspring law of nonzero mean, `pgf id ν` is strictly increasing on `[0, 1]`. -/
-private theorem strictMonoOn_pgf_of_offspringMean_ne_zero [IsProbabilityMeasure ν]
-    (hm0 : ν.offspringMean ≠ 0) : StrictMonoOn (pgf id ν) (Set.Icc (0 : ℝ) 1) := by
-  have hpos : ∃ k : ℕ, 0 < k ∧ ν {k} ≠ 0 := by
-    by_contra hcon; rw [not_exists] at hcon
-    have hzero : ν {0}ᶜ = 0 := by
-      rw [show ({0} : Set ℕ)ᶜ = ⋃ k : ℕ, ({k + 1} : Set ℕ) by
-        ext x; simp only [Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_iUnion]
-        exact ⟨fun hx => ⟨x - 1, by omega⟩, by rintro ⟨k, rfl⟩; omega⟩]
-      exact measure_iUnion_null fun k => by
-        by_contra hk; exact hcon (k + 1) ⟨Nat.succ_pos k, hk⟩
-    exact hm0 (Measure.offspringMean_eq_zero_iff.2 hzero)
-  obtain ⟨k, hk, hνk⟩ := hpos; intro s hs t ht hst
-  exact hasSum_lt (i := k) (fun n => mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hs.1 hst.le n)
-      measureReal_nonneg) (mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hst hs.1 hk.ne')
-        (ENNReal.toReal_pos hνk (measure_ne_top ν _)))
-    (hasSum_pgf ν (by rw [abs_of_nonneg hs.1]; exact hs.2))
-    (hasSum_pgf ν (by rw [abs_of_nonneg ht.1]; exact ht.2))
-
-/-- For an offspring law of nonzero mean with `ν {0} ≠ 0`, the survival probabilities
-`s j = 1 - f^[j] 0` strictly decrease. -/
-theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_succ_lt [IsProbabilityMeasure ν]
-    (hm0 : ν.offspringMean ≠ 0) (h0 : ν {0} ≠ 0) (j : ℕ) :
-    1 - (pgf id ν)^[j + 1] 0 < 1 - (pgf id ν)^[j] 0 := by
-  have hmono := strictMonoOn_pgf_of_offspringMean_ne_zero hm0
-  have hlt : ∀ j : ℕ, (pgf id ν)^[j] 0 < (pgf id ν)^[j + 1] 0 := by
-    intro j
-    induction j with
-    | zero =>
-        rw [zero_add, Function.iterate_zero, Function.iterate_one, id_eq, pgf_zero,
-          Measure.real_def]
-        exact ENNReal.toReal_pos h0 (measure_ne_top ν _)
-    | succ j ih =>
-        simpa only [Function.iterate_succ_apply'] using
-          hmono (iterate_pgf_zero_mem_Icc ν j) (iterate_pgf_zero_mem_Icc ν (j + 1)) ih
-  linarith [hlt j]
 /-- The generation kernel of the Galton–Watson process with offspring law `ν`: from a generation
 of `n` individuals, each of whom has offspring independently with law `ν`, the next generation has
 the law of the `n`-fold convolution power of `ν`. -/

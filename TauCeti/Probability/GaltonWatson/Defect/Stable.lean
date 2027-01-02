@@ -50,6 +50,8 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi fun _ : ℕ ↦ ν))
   atTop (𝓝 (∫ y, F y ∂(stableMeasure α 1 (stableScale α) (stableLocation α))))) {y : ℝ} (hy : 0 < y)
   : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (y / B n)) atTop (𝓝 (y ^ α)) := by
+  -- Stage 1: consequences of convergence in distribution: positivity and divergence of B,
+  -- integrability of the shifted coordinate, and criticality.
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
@@ -65,16 +67,16 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
       simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _; linarith
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n :=
-    hindep.eventually_pos_norming_of_tendstoInDistribution hident hlower hα
+    hindep.eventually_norming_pos_of_tendstoInDistribution hident hlower hα
       (by simpa only [P, X, Q, sub_zero] using hconvQ)
   have hBtop : Tendsto B atTop atTop :=
-    tendsto_norming_atTop_of_tendstoInDistribution hQstable.not_isDegenerate hB
+    tendsto_norming_atTop_of_forall_integral_tendsto hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
   have hX0int : Integrable (X 0) P :=
     iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ))
       hindep hident hQstable hα.1 hconvQ 0
   have hcrit : ν.offspringMean = 1 :=
-    offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
+    offspringMean_eq_one_of_forall_integral_tendsto hQstable hα.1 hconv
   -- Stage 2: the exponential-remainder integral `T n z` and its monotonicity in the scale variable.
   let T : ℕ → ℝ → ℝ := fun n z => (n : ℝ) * ∫ ω, Real.expNegRemainder z (X 0 ω / B n) ∂P
   have hphi : ∀ z : ℝ, 0 < z → Tendsto (fun n : ℕ => T n z) atTop (𝓝 (z ^ α)) := by

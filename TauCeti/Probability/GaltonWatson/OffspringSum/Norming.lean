@@ -18,7 +18,7 @@ open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
 /-- Convergence of the normalized shifted sums to a nondegenerate law `Q`, with an eventually
 positive norming `B`, forces `B → ∞`. -/
-theorem tendsto_norming_atTop_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure ν]
+theorem tendsto_norming_atTop_of_forall_integral_tendsto {ν : Measure ℕ} [IsProbabilityMeasure ν]
     {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ} (hQ : ¬ IsDegenerate Q)
     (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
       ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
@@ -28,10 +28,11 @@ theorem tendsto_norming_atTop_of_tendstoInDistribution {ν : Measure ℕ} [IsPro
   exact ProbabilityTheory.iIndepFun.tendsto_norming_atTop hhiid.iIndepFun
     (b := fun _ : ℕ => (0 : ℝ)) (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
 /-- If the shifted sums of `ν` have a nondegenerate limit, then `ν ≠ δ₁`. -/
-theorem measure_singleton_one_ne_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure
-  ν] {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ} (hQ : ¬ IsDegenerate Q) (hconv : ∀ F : ℝ
-  →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
-  ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : ν {1} ≠ 1 := by
+theorem measure_singleton_one_ne_one_of_forall_integral_tendsto {ν : Measure ℕ}
+  [IsProbabilityMeasure ν] {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ}
+  (hQ : ¬ IsDegenerate Q) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
+    ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
+      ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : ν {1} ≠ 1 := by
   intro h1eq; have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
   have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
   have hndegMap := hconvQ.not_isDegenerate_map (b := fun _ : ℕ => (0 : ℝ))

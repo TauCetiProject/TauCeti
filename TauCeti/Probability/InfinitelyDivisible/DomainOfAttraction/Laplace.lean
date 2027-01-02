@@ -286,7 +286,7 @@ private theorem exists_integral_sq_lt_and_integral_Ioi_lt {α : ℝ} (hα : α �
   let T := spectrallyPositiveStableTriplet α hα
   let L2 : ℝ → ℝ := fun δ => truncSecondMoment T.levyMeasure δ
   let Ltail : ℝ → ℝ := fun M => ∫ r in Ioi M, r ∂T.levyMeasure
-  have hsec_zero := LevyTriplet.tendsto_truncSecondMoment_levyMeasure_nhdsGT_zero T
+  have hsec_zero := TauCeti.tendsto_truncSecondMoment_nhdsGT_zero T.levyMeasure
   have htail_zero : Tendsto (fun M : ℝ => ∫ r in Ioi M, r ∂T.levyMeasure) atTop (𝓝 0) := by
     have h := tendsto_integral_Ioi_zero (μ := T.levyMeasure) (f := fun r : ℝ => r) tendsto_id
     simpa only [id_eq, T] using h
@@ -413,7 +413,7 @@ theorem tendsto_natCast_mul_integral_expNegRemainder {Ω : Type*} [MeasurableSpa
       (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
     by simpa only [sub_zero] using hconv
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n :=
-    hindep.eventually_pos_norming_of_tendstoInDistribution hident hlower hα hconv
+    hindep.eventually_norming_pos_of_tendstoInDistribution hident hlower hα hconv
   have hBtop : Tendsto B atTop atTop :=
     hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ)) hident hB hQindex.not_isDegenerate
       hconv0
@@ -425,6 +425,7 @@ theorem tendsto_natCast_mul_integral_expNegRemainder {Ω : Type*} [MeasurableSpa
       hident hX0int hQindex.not_isDegenerate hconv
   have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
   rw [Metric.tendsto_atTop]; intro ε hε
+  -- Stage 2: choose `δ`, `M` and a cutoff `χ`, and identify the near, far and cutoff limits.
   rw [← Filter.eventually_atTop]; obtain ⟨δ, M, hδpos, hyδ, hδ1, hMpos, hMlow, hδerr, hMerr⟩ :=
     exists_integral_sq_lt_and_integral_Ioi_lt (m := m) hα hy hε
   obtain ⟨χ, hχcs, hχ, hχ0, hχplateau⟩ := TauCeti.exists_cutoff_annulus_abs (M := M) hδpos

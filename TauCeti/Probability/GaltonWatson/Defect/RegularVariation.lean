@@ -145,6 +145,7 @@ private theorem tendsto_integral_pgfDefectInvKernel_mul {ν : Measure ℕ} [IsPr
   have hint : ∀ x : ℝ, IntegrableOn (pgfDefectInvKernel ν) (Ioc (1 : ℝ) x) := fun x =>
     (hUcont.mono (show Icc (1 : ℝ) x ⊆ Ici (1 : ℝ) from fun _ ht => ht.1)).integrableOn_Icc.mono_set
       Ioc_subset_Icc_self
+  -- Stage 2: Karamata's theorem gives the integral asymptotic of `pgfDefectInvKernel`.
   have hρ : -1 ≤ α - 2 := by linarith
   have hK := hUvar.tendsto_mul_div_integral (c := (1 : ℝ)) hUmeas hint hρ
   have hKloc : α - 2 + 1 = α - 1 := by ring
@@ -288,6 +289,29 @@ private theorem tendsto_natCast_mul_pgfDefect_of_scale {ν : Measure ℕ} [IsPro
   simp only [f]
   have harg : B (nidx k) * u k / B (nidx k) = u k := by field_simp [hBk'.ne']
   rw [harg]
+private theorem pgfDefect_div_bounds_of_mem_Ioc {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    {u v : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) (hv : v ∈ Ioc (0 : ℝ) 1)
+    (hDv : 0 < ν.pgfDefect v) :
+    min (1 : ℝ) (ν.pgfDefect u / ν.pgfDefect v) ≤ u / v ∧
+      u / v ≤ max (1 : ℝ) (ν.pgfDefect u / ν.pgfDefect v) := by
+  have hu_pos : 0 < u := hu.1
+  have hv_pos : 0 < v := hv.1
+  by_cases huv : u ≤ v
+  · have h := ν.monotoneOn_pgfDefect_div hu hv huv
+    simp only at h
+    rw [div_le_div_iff₀ hu_pos hv_pos] at h
+    have hle : ν.pgfDefect u / ν.pgfDefect v ≤ u / v :=
+      (div_le_div_iff₀ hDv hv_pos).2 (by simpa only [mul_comm] using h)
+    exact ⟨le_trans (min_le_right _ _) hle,
+      le_trans ((div_le_one hv_pos).2 huv) (le_max_left _ _)⟩
+  · have hvu : v < u := lt_of_not_ge huv
+    have h := ν.monotoneOn_pgfDefect_div hv hu hvu.le
+    simp only at h
+    rw [div_le_div_iff₀ hv_pos hu_pos] at h
+    have hle : u / v ≤ ν.pgfDefect u / ν.pgfDefect v :=
+      (div_le_div_iff₀ hv_pos hDv).2 (by simpa only [mul_comm] using h)
+    exact ⟨le_trans (min_le_left _ _) ((one_le_div hv_pos).2 hvu.le),
+      le_trans hle (le_max_right _ _)⟩
 private theorem tendsto_succ_div_of_tendsto_natCast_mul_pgfDefect {ν : Measure ℕ}
   [IsProbabilityMeasure ν] {α : ℝ} {B : ℕ → ℝ} (hBtop : Tendsto B atTop atTop) (hDlim : ∀ y : ℝ, 0 <
   y → Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (y / B n)) atTop (𝓝 (y ^ α))) : Tendsto (fun n : ℕ
@@ -319,31 +343,14 @@ private theorem tendsto_succ_div_of_tendsto_natCast_mul_pgfDefect {ν : Measure 
     filter_upwards [hB1, hB1s, hDpos] with n hBn hBsn hDn
     have hBnpos : 0 < B n := by linarith
     have hBsnon : 0 < B (n + 1) := by linarith
-    let u : ℝ := 1 / B n; let v : ℝ := 1 / B (n + 1)
-    have hu : 0 < u := by positivity
-    have hv : 0 < v := by positivity
-    have hu1 : u ≤ 1 := by rw [div_le_one hBnpos]; exact hBn.le
-    have hv1 : v ≤ 1 := by rw [div_le_one hBsnon]; exact hBsn.le
-    have hratio_eq : u / v = B (n + 1) / B n := by
-      dsimp only [u, v]; field_simp [hBnpos.ne', hBsnon.ne']
-    by_cases huv : u ≤ v
-    · have hle : ν.pgfDefect u / ν.pgfDefect v ≤ u / v := by
-        have h := ν.monotoneOn_pgfDefect_div ⟨hu, hu1⟩ ⟨hv, hv1⟩ huv; simp only at h
-        rw [div_le_div_iff₀ hu hv] at h
-        exact (div_le_div_iff₀ hDn.2 hv).2 (by simpa only [mul_comm] using h)
-      have hrle : B (n + 1) / B n ≤ 1 := by
-        rw [← hratio_eq]; exact (div_le_one hv).2 huv
-      exact ⟨le_trans (min_le_right _ _) (hle.trans_eq hratio_eq),
-        le_trans hrle (le_max_left _ _)⟩
-    · have hvu : v < u := lt_of_not_ge huv
-      have hle : B (n + 1) / B n ≤ ν.pgfDefect u / ν.pgfDefect v := by
-        have h := ν.monotoneOn_pgfDefect_div ⟨hv, hv1⟩ ⟨hu, hu1⟩ hvu.le; simp only at h
-        rw [div_le_div_iff₀ hv hu] at h; rw [← hratio_eq]
-        exact (div_le_div_iff₀ hv hDn.2).2 (by simpa only [mul_comm] using h)
-      have h1le : (1 : ℝ) ≤ B (n + 1) / B n := by
-        rw [← hratio_eq]; exact (one_le_div hv).2 hvu.le
-      exact ⟨le_trans (min_le_left _ _) h1le,
-        le_trans hle (le_max_right _ _)⟩
+    have hu : (1 : ℝ) / B n ∈ Ioc (0 : ℝ) 1 := by
+      refine ⟨by positivity, ?_⟩; rw [div_le_one hBnpos]; exact hBn.le
+    have hv : (1 : ℝ) / B (n + 1) ∈ Ioc (0 : ℝ) 1 := by
+      refine ⟨by positivity, ?_⟩; rw [div_le_one hBsnon]; exact hBsn.le
+    have hratio_eq : (1 / B n) / (1 / B (n + 1)) = B (n + 1) / B n := by
+      field_simp [hBnpos.ne', hBsnon.ne']
+    have h := pgfDefect_div_bounds_of_mem_Ioc (ν := ν) hu hv hDn.2
+    simpa only [hratio_eq] using h
   have hmin : Tendsto (fun n : ℕ => min (1 : ℝ) (ν.pgfDefect (1 / B n) /
       ν.pgfDefect (1 / B (n + 1)))) atTop (𝓝 1) := by
     simpa using (tendsto_const_nhds (x := (1 : ℝ))).min hratio

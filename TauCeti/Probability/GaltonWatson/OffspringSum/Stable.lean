@@ -9,8 +9,7 @@ public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 public import TauCeti.Probability.GaltonWatson.Kernel
 /-! # Shifted offspring sums with a stable limit
 The shifted coordinates `ω i - 1` of the infinite product walk are i.i.d.; stable convergence of
-index `α > 1` gives offspring mean `1`, and nondegenerate convergence gives `ν ≠ δ₁` and, with
-`B n > 0` eventually, `n / B n → ∞`. -/
+index `α > 1` gives offspring mean `1`, and with `B n > 0` eventually gives `n / B n → ∞`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory ProbabilityTheory.iIndepFun Filter Set Topology
@@ -18,7 +17,7 @@ open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
 /-- For shifted sums with stable limit of index `α > 1` and `B > 0` eventually, `n / B n → ∞`. -/
-theorem tendsto_natCast_div_norming_atTop_of_tendstoInDistribution {ν : Measure ℕ}
+theorem tendsto_natCast_div_norming_atTop_of_forall_integral_tendsto {ν : Measure ℕ}
     [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
     (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
@@ -35,10 +34,11 @@ theorem tendsto_natCast_div_norming_atTop_of_tendstoInDistribution {ν : Measure
     (fun _ _ hij => hhiid.iIndepFun.indepFun hij) (fun i => hhiid.identDistrib i 0)
     hX0int hB hQ.not_isDegenerate hconvQ
 /-- Convergence of shifted sums to a stable law with `α > 1` gives `ν.offspringMean = 1`. -/
-theorem offspringMean_eq_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure ν] {α :
-  ℝ} {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hconv : ∀ F : ℝ →ᵇ ℝ,
-  Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi
-  fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : ν.offspringMean = 1 := by
+theorem offspringMean_eq_one_of_forall_integral_tendsto {ν : Measure ℕ} [IsProbabilityMeasure ν]
+  {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α)
+  (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
+    ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi fun _ : ℕ => ν))
+    atTop (𝓝 (∫ y, F y ∂Q))) : ν.offspringMean = 1 := by
   let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
   have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
   have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv

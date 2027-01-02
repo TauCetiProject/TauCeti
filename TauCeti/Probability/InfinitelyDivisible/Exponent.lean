@@ -305,11 +305,6 @@ theorem integrable_indicator_sq (T : LevyTriplet) :
     Integrable ((Set.Icc (-1) 1).indicator fun x : ℝ ↦ x ^ 2) T.levyMeasure :=
   integrable_indicator_sq_of_lintegral_min_lt_top T.lintegral_min_lt_top
 
-/-- The truncated second moment of the Lévy measure of any Lévy triplet vanishes as the
-truncation shrinks. -/
-theorem tendsto_truncSecondMoment_levyMeasure_nhdsGT_zero (T : LevyTriplet) :
-    Tendsto (fun c : ℝ => truncSecondMoment T.levyMeasure c) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
-  TauCeti.tendsto_truncSecondMoment_nhdsGT_zero (T.levyMeasure)
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
     Tendsto (fun r ↦ r ^ 2 * T.levyMeasure.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) :=
