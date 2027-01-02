@@ -102,13 +102,6 @@ private theorem isCartanWeightVector_weightMap (j : Fin n) :
   ext k
   exact f.weightMap_apply_eq_coroot' _ k
 
-omit [Finite ι] in
-private theorem rootSpan_le_span_weightMap (hμ : P.rootSpan ℤ ≤ Submodule.span ℤ (range μ)) :
-    (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤
-      Submodule.span ℤ (range fun j ↦ f.weightMap (μ j)) := by
-  rw [range_comp' f.weightMap μ, ← Submodule.map_span, ← f.map_rootSpan]
-  exact Submodule.map_mono hμ
-
 /-- **The Chevalley datum of an admissible lattice.** Let `V` be a representation of the rational
 Chevalley Lie algebra of `P`, with a lattice `M` stable under the Kostant form and a basis of `M` by
 weight vectors, whose weights `μ j` generate a lattice containing the roots of `P`. A morphism `f`

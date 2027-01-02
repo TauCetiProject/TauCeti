@@ -277,7 +277,8 @@ theorem simplyConnectedCoverHom_coweightMap_injective :
 @[simp]
 theorem range_simplyConnectedCoverHom_coweightMap :
     LinearMap.range b.simplyConnectedCoverHom.coweightMap = P.corootSpan ℤ := by
-  simpa using b.simplyConnectedCoverHom.map_corootSpan (S := ℤ)
+  rw [← b.simplyConnectedCoverHom.map_corootSpan, corootSpan_simplyConnectedCover,
+    Submodule.map_top, LinearMap.restrictScalars_self]
 
 /-- A weight is killed by the map to the weights of the simply connected cover exactly when it is
 killed by every coroot. -/
