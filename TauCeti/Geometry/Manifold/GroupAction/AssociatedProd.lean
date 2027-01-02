@@ -36,6 +36,8 @@ keeping the fibre `S` and the group `A`.
 
 * `TauCeti.AssociatedProd.map_smul`: the map induced by a homomorphism `π` is equivariant along
   `π × id`.
+* `TauCeti.AssociatedProd.mem_stabilizer_mk_one_iff`: the stabilizer of `(1, y)` is the graph of `θ`
+  over the stabilizer of `y`.
 * `TauCeti.AssociatedProd.properSMul`: the action is proper if `A` is compact.
 * `TauCeti.AssociatedProd.properSMul_of_le_ker_snd`: closed subgroups of `G × 1` act properly.
 * `TauCeti.AssociatedProd.contMDiffSMul`: the action is smooth.
@@ -143,6 +145,13 @@ instance : MulAction (G × A) (AssociatedProd θ S) where
   one_smul q := by ext <;> simp
   mul_smul p p' q := by ext <;> simp [mul_assoc, mul_smul]
 
+/-- The stabilizer of `(1, y)` in `G × A` is the graph of `θ` over the stabilizer of `y`. -/
+theorem mem_stabilizer_mk_one_iff {p : G × A} {y : S} :
+    p ∈ MulAction.stabilizer (G × A) (mk θ 1 y) ↔
+      p.1 = θ p.2 ∧ p.2 ∈ MulAction.stabilizer A y := by
+  rw [MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff, AssociatedProd.ext_iff, fst_smul,
+    snd_smul, fst_mk, snd_mk, mul_one, mul_inv_eq_one]
+
 /-- **The map induced by a homomorphism `π : G → T` is equivariant** along `π × id : G × A → T × A`.
 -/
 theorem map_smul {T : Type*} [Group T] (π : G →* T) (p : G × A) (q : AssociatedProd θ S) :
@@ -174,12 +183,20 @@ theorem continuous_fst : Continuous (fst : AssociatedProd θ S → G) :=
 theorem continuous_snd : Continuous (snd : AssociatedProd θ S → S) :=
   _root_.continuous_snd
 
+/-- The component in the fibre maps the neighbourhoods of `q` to the neighbourhoods of `q.snd`. -/
+theorem map_snd_nhds (q : AssociatedProd θ S) :
+    Filter.map (snd : AssociatedProd θ S → S) (𝓝 q) = 𝓝 q.snd :=
+  _root_.map_snd_nhds q
+
 /-- The identification of `G × S` with `AssociatedProd θ S` is continuous. -/
 theorem continuous_mk : Continuous fun p : G × S ↦ mk θ p.1 p.2 :=
   continuous_id
 
 instance [T2Space G] [T2Space S] : T2Space (AssociatedProd θ S) :=
   inferInstanceAs (T2Space (G × S))
+
+instance [PreconnectedSpace G] [PreconnectedSpace S] : PreconnectedSpace (AssociatedProd θ S) :=
+  inferInstanceAs (PreconnectedSpace (G × S))
 
 /-- **The action of `G × A` is proper** when `A` is compact: the action of `G` on itself is. -/
 theorem properSMul [IsTopologicalGroup G] [T2Space G] [TopologicalSpace A] [CompactSpace A]

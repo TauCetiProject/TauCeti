@@ -57,10 +57,10 @@ theorem mem_unramifiedOutsideH1_iff_forall_decompositionMap :
               Field.absoluteGaloisGroup K)) x = 0 := by
   rw [mem_unramifiedOutsideH1_iff]
   refine forall₂_congr fun v _ ↦ ⟨fun h τ ↦ ?_, fun h Q _ hQ ↦ ?_⟩
-  · obtain ⟨Q, hQ, hQv, -, hI⟩ := v.exists_isMaximal_range_decompositionMap_eq τ
+  · obtain ⟨Q, hQ, hQv, -, hI, -⟩ := v.exists_isMaximal_range_decompositionMap_eq τ
     exact hI ▸ h Q hQ hQv
   · have : Q.LiesOver v.asIdeal := ⟨hQ.symm⟩
-    obtain ⟨τ, -, hI⟩ := v.exists_range_decompositionMap_eq Q
+    obtain ⟨τ, -, hI, -⟩ := v.exists_range_decompositionMap_eq Q
     exact hI ▸ h τ
 
 /-- **Locally trivial classes through the completions.** A class of `H¹(G_K, M)` is locally trivial

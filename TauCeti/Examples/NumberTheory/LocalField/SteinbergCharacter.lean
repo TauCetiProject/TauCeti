@@ -27,14 +27,12 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- The complex numbers are allowed as coefficients for `GL₂(K)`. -/
 example : HasCofinalUnitProOrder ℂ (GL (Fin 2) K) :=
-  GeneralLinear.hasCofinalUnitProOrder K (Fin 2)
-    (isUnit_iff_ne_zero.2 (Nat.cast_ne_zero.2 Nat.card_pos.ne'))
+  GeneralLinear.hasCofinalUnitProOrder_of_charZero K (Fin 2)
 
 /-- The character of the complex Steinberg representation is `-1` at an elliptic element. -/
 example {g : GL (Fin 2) K} (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) K).charpoly) :
     ((glTitsSystem K 1).generalizedSteinberg ℂ ℂ ∅).HasCharacterValueAt
-      (GeneralLinear.hasCofinalUnitProOrder K (Fin 2)
-        (isUnit_iff_ne_zero.2 (Nat.cast_ne_zero.2 Nat.card_pos.ne'))) g (-1) :=
+      (GeneralLinear.hasCofinalUnitProOrder_of_charZero K (Fin 2)) g (-1) :=
   hasCharacterValueAt_steinberg_of_irreducible_charpoly _ hg
 
 /-- The value of the character of `St ⊗ χ(det)` at an elliptic element is `-χ(det g)`. -/

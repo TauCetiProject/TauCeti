@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 
 /-!
@@ -664,6 +664,11 @@ theorem mem_rightFixedSubmodule {A : Type*} [NonUnitalRing A] [Module ℂ A] [SM
     {p x : A} : x ∈ rightFixedSubmodule p ↔ p * x = x := by
   refine (mem_ker (T := LinearMap.mulLeft ℂ p - LinearMap.id)).trans ?_
   rw [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.id_apply, sub_eq_zero]
+
+/-- The unit is fixed by left multiplication by `p` precisely when `p = 1`. -/
+theorem one_mem_rightFixedSubmodule_iff {A : Type*} [Ring A] [Module ℂ A] [SMulCommClass ℂ A A]
+    {p : A} : (1 : A) ∈ rightFixedSubmodule p ↔ p = 1 := by
+  rw [mem_rightFixedSubmodule, mul_one]
 
 theorem isClosed_rightFixedSubmodule {A : Type*} [NonUnitalRing A] [Module ℂ A]
     [SMulCommClass ℂ A A] [TopologicalSpace A] [T2Space A] [SeparatelyContinuousMul A]

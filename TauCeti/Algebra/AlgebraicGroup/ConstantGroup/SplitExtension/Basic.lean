@@ -34,6 +34,8 @@ coordinate ring `A ⊗[R] C` is not by definition that of a semidirect product.
   transversal of `N` in `L`. So the coordinate ring of `L` is `Γ → D`, by
   `BialgHom.IsRightTransversal.algEquiv`.
 * `TauCeti.ConstantGroup.IsSplitExtension.baseChange`: stability under base change.
+* `TauCeti.ConstantGroup.isRightTransversal_coordinateInl`: the elements of a finite group acting on
+  an affine group scheme are a right transversal of it in the semidirect product.
 * `TauCeti.ConstantGroup.isSplitExtension_semidirectProduct`: the semidirect product of an affine
   group scheme with a finite constant group is a split extension.
 * `TauCeti.ConstantGroup.isSplitExtension_semidirectProduct_monoidAlgebraAut`: the case of the
@@ -199,16 +201,22 @@ theorem restrictMulLeft_semidirectPoint_inr (γ : Γ) (x : (action φ).coordinat
     mapValue_semidirectPoint_inr, ← semidirectPoint_inl_id, ← map_mul, ofConv_semidirectPoint_apply]
   simp
 
+/-- The elements of `Γ` are a right transversal of `Spec H` in `Spec H ⋊ Γ`. -/
+theorem isRightTransversal_coordinateInl :
+    (action φ).coordinateInl.hom.IsRightTransversal
+      ((semidirectPoint φ R).comp SemidirectProduct.inr) := by
+  rw [BialgHom.isRightTransversal_iff]
+  convert (semidirectProductAlgEquiv φ).bijective using 1
+  ext x γ
+  exact restrictMulRight_semidirectPoint_inr φ γ x
+
 /-- **The semidirect product with a finite constant group is a split extension.** Here `ρ` is the
 action `φ` of `Γ` on `H`, as a representation. -/
 theorem isSplitExtension_semidirectProduct (ρ : Representation R Γ H)
     (hρ : ∀ γ x, ρ γ x = (φ γ).asIso.hom.hom x) :
     IsSplitExtension (action φ).coordinateInl.hom
       ((semidirectPoint φ R).comp SemidirectProduct.inr) ρ where
-  bijective := by
-    convert (semidirectProductAlgEquiv φ).bijective using 1
-    ext x γ
-    exact restrictMulRight_semidirectPoint_inr φ γ x
+  bijective := BialgHom.isRightTransversal_iff.mp (isRightTransversal_coordinateInl φ)
   restrictMulRight_eq γ x := by
     rw [MonoidHom.comp_apply, restrictMulRight_semidirectPoint_inr,
       restrictMulLeft_semidirectPoint_inr, hρ]

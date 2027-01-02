@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.IntegralGenerator
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Resolution
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.SymmetricPower
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 
 /-!
 # An integral tensor generator for `GLₙ`
@@ -36,6 +37,8 @@ is closed under duals. All of this is compatible with extension of scalars.
 * `TauCeti.GeneralLinear.exists_forall_exists_isLeftResolution_tensorThickHull`: resolutions with
   bounded weights of all finite projective representations over all `R`-algebras, by one integral
   representation.
+* `TauCeti.GeneralLinear.exists_isIntegralTensorGenerator`: the same in terms of
+  `TauCeti.FGComoduleCat.IsIntegralTensorGenerator`.
 
 ## References
 
@@ -103,5 +106,18 @@ theorem exists_forall_exists_isLeftResolution_tensorThickHull :
   exact (extendScalars R A n).tensorThickHull_map_of_iso_biproduct_dual
     (fun h ↦ (h.baseChange A).corestrict _) hUd (fun x ↦ hUP (d x) (-k))
       (fun x ↦ twistedPolynomialComoduleBaseChangeIso R A n (d x) (-k)) e
+
+/-- **`GLₙ` has an integral tensor generator.** This records the part of
+`exists_forall_exists_isLeftResolution_tensorThickHull` which makes sense for every affine group. -/
+theorem exists_isIntegralTensorGenerator :
+    ∃ U : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n), IsIntegralTensorGenerator U := by
+  obtain ⟨U, hU, h⟩ := exists_forall_exists_isLeftResolution_tensorThickHull R n
+  refine ⟨U, hU, fun A _ _ ↦ BialgHom.exists_isLeftResolution_of_comp_eq_id
+    (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom
+    (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).symm.toBialgHom
+    (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).symm_comp fun V hV ↦ ?_⟩
+  obtain ⟨N, k, K, ε, hε, hK, hKT⟩ := h A V hV
+  exact ⟨K, ε, hε, hK, exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct
+    (fun d : Fin (N + 1) ↦ dual A _ (twistedPolynomialComodule A n d (-k))) hKT⟩
 
 end TauCeti.GeneralLinear

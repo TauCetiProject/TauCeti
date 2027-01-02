@@ -61,6 +61,10 @@ which elaborating the quotient directly fails instance search, such as the cyclo
   filtration `F` in between.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
+* `Submodule.smul_mem_of_subquotient_equiv` and
+  `Submodule.smul_eq_zero_of_mem_mul_of_subquotient_equiv`: if `Q / P ≃ W`, a scalar killing `W`
+  maps `Q` into `P`, and the product `J * I` of an ideal `J` killing `P` and an ideal `I` killing
+  `W` kills `Q`.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
 * `Submodule.quotientSubquotientEquiv`: a subquotient of `q ⧸ r`, for `r` a submodule of `q`, is the
   subquotient of `M` cut out by the preimages in `q`.
@@ -386,6 +390,29 @@ theorem annihilator_subquotient {S : Type*} [Semiring S] [SMul S R] [Module S M]
   refine forall₂_congr fun x hx ↦ ?_
   rw [← LinearMap.map_smul_of_tower, mkQ_apply, Subquotient.mk_eq_zero_iff, coe_smul_of_tower,
     restrictScalars_mem]
+
+section AnnihilatorEquiv
+
+variable {S : Type*} [Semiring S] [SMul S R] [Module S M] [IsScalarTower S R M]
+  {W : Type*} [AddCommGroup W] [Module R W] [Module S W] [IsScalarTower S R W]
+  {P Q : Submodule R M}
+
+/-- If `Q / P ≃ W`, then a scalar killing `W` maps `Q` into `P`. -/
+theorem smul_mem_of_subquotient_equiv (e : Q.Subquotient P ≃ₗ[R] W) {a : S}
+    (ha : a ∈ Module.annihilator S W) {x : M} (hx : x ∈ Q) : a • x ∈ P := by
+  rw [← (e.restrictScalars S).annihilator_eq, annihilator_subquotient, mem_colon] at ha
+  exact ha x hx
+
+/-- If `Q / P ≃ W`, the ideal `J` kills `P` and the ideal `I` kills `W`, then `J * I` kills `Q`. -/
+theorem smul_eq_zero_of_mem_mul_of_subquotient_equiv (e : Q.Subquotient P ≃ₗ[R] W) {I J : Ideal S}
+    (hJ : ∀ a ∈ J, ∀ x ∈ P, a • x = 0) (hI : I ≤ Module.annihilator S W) {a : S} (ha : a ∈ J * I)
+    {x : M} (hx : x ∈ Q) : a • x = 0 := by
+  induction ha using Submodule.smul_induction_on' with
+  | smul a ha b hb =>
+    rw [smul_eq_mul, mul_smul, hJ a ha _ (smul_mem_of_subquotient_equiv e (hI hb) hx)]
+  | add a _ b _ ha hb => rw [add_smul, ha, hb, add_zero]
+
+end AnnihilatorEquiv
 
 /-- **Cutting a subquotient by a submodule.** If `q ≤ p ≤ q ⊔ t`, the inclusion of `p ⊓ t` in `p`
 induces an isomorphism `(p ⊓ t) / (q ⊓ t) ≃ p / q`. This is the second isomorphism theorem

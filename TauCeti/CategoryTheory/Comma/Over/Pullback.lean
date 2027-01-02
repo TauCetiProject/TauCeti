@@ -92,8 +92,8 @@ forgetful functor is a left adjoint
 (`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget_of_monoidalClosed`).
 
 A morphism over `S'` to the base change of an object over `S` is determined by its composite with
-the projection (`CategoryTheory.Over.hom_ext_of_isPullback`). A morphism `t : T ⟶ S'` lifts to the
-base change of `X` along `p : S' ⟶ S` exactly when `t ≫ p` lifts to `X`
+the projection (`CategoryTheory.Over.hom_ext_of_isPullback`). A morphism
+`t : T ⟶ S'` lifts to the base change of `X` along `p : S' ⟶ S` exactly when `t ≫ p` lifts to `X`
 (`CategoryTheory.Over.exists_comp_pullback_obj_hom_eq_iff`).
 
 Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Chevalley isomorphism of a
