@@ -26,11 +26,12 @@ that use the arithmetic of `K`.
   prime to `b`. In the residue class of `a` modulo `b` there is an element that is `≡ 1` modulo
   `q E` and generates a prime of `𝓞 K`. That prime may be required to lie in any set that meets
   every ray class modulo `b E`.
-* Let `e ∈ 𝓞 K` be prime to `b` and not an `ℓ ^ (j + 1)`-th power in the ray class field of the
-  modulus `b e ^ (ℓ ^ k)`. By Chebotarev's theorem the primes modulo which `e` is not an
-  `ℓ ^ (j + 1)`-th power meet every ray class of that modulus. So `[b/a]` is an `ℓ ^ k`-th power,
-  provided that `b / q` is an `ℓ ^ j`-th power modulo the prime generators in the class of `a`.
-  For `j = 0` the last condition is empty.
+* Let `ℓ` be a prime number, let `K` contain the `ℓ ^ (j + 1)`-th roots of unity, and let `e ∈ 𝓞 K`
+  be prime to `b` and not an `ℓ ^ (j + 1)`-th power in the ray class field of the modulus
+  `b e ^ (ℓ ^ k)`. By Chebotarev's theorem the primes modulo which `e` is not an `ℓ ^ (j + 1)`-th
+  power meet every ray class of that modulus. So `[b/a]` is an `ℓ ^ k`-th power, provided that
+  `b / q` is an `ℓ ^ j`-th power modulo the prime generators in the class of `a`. For `j = 0` the
+  last condition is empty.
 
 ## Main results
 

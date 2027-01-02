@@ -30,7 +30,7 @@ For `x ∈ 𝓂[K] ^ i` the second-order expansion `(1 + x) ^ p = 1 + p x + x ^ 
 * if `(p - 1) i ≤ e`, then `U(K,i) ^ p ⊆ U(K, p i)`
   (`TauCeti.map_powMonoidHom_unitFiltration_le_mul`), and conversely `z ^ p ∈ U(K, p i)` forces
   `z ∈ U(K,i)` (`TauCeti.comap_powMonoidHom_unitFiltration_mul_of_prime`, which uses the binomial
-  error bound `Valuation.map_pow_sub_one_sub_pow_le`);
+  estimate `Valuation.map_pow_sub_one_of_prime_of_lt`);
 * at the critical depth, `p x = θ x π ^ e` and `x ^ p` both lie in `𝓂[K] ^ (p i)` while
   `p x ^ 2 w` lies one step deeper. So if `p = θ π ^ e` for a uniformizer `π` and
   `x = a π ^ i`, the class of `(1 + x) ^ p` in `U(K, p i) / U(K, p i + 1)` has residue coordinate
@@ -67,10 +67,12 @@ the additive map `a ↦ a ^ 2 + θ₀ a`.
   `(p - 1) i ≤ e`, `U(K,i) ^ p ⊆ U(K, p i)`.
 * `TauCeti.map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq`: for `(p - 1) i = e`,
   `U(K, i + 1) ^ p = U(K, p i + 1)`.
-* `TauCeti.comap_powMonoidHom_unitFiltration_mul_add_one_of_prime`: for `(p - 1) i < e`,
-  `z ^ p ∈ U(K, p i + 1)` if and only if `z ∈ U(K, i + 1)`.
-* `TauCeti.pow_mem_unitFiltration_succ_of_not_dvd`: for `p ∤ m` and `(p - 1) m < p e`, a `p`-th
-  power in `U(K,m)` lies in `U(K, m + 1)`.
+* `TauCeti.comap_powMonoidHom_unitFiltration_mul_add_one_of_prime_of_mem`: for `(p - 1) i < e`, or
+  in characteristic `p`, `z ^ p ∈ U(K, p i + 1)` if and only if `z ∈ U(K, i + 1)`.
+* `TauCeti.pow_mem_unitFiltration_succ_of_not_dvd`: for `p ∤ m` and `(p - 1) m < p e`, or in
+  characteristic `p`, a `p`-th power in `U(K,m)` with `p ∤ m` lies in `U(K, m + 1)`.
+* `TauCeti.pow_mem_unitFiltration_of_natCast_mem`: if `p ∈ 𝓂[K] ^ k`, then `U(K,i) ^ p ⊆ U(K,m)` for
+  `m ≤ k + i` and `m ≤ p i`.
 * `TauCeti.pow_mem_unitFiltration_add_natCastValuation`: if `v_K(p) ≤ (p - 1) i` for every prime
   `p ∣ n`, then `U(K,i) ^ n ⊆ U(K, i + v_K(n))`.
 * `TauCeti.relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq`: for `(p - 1) i = e`,
@@ -107,40 +109,42 @@ namespace TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {p : ℕ}
 
+/-- If `p ∈ 𝓂[K] ^ k`, the `p`-th power of a unit in `U(K,i)` lies in `U(K,m)` for every `m` that is
+at most `k + i` and at most `p i`. In characteristic `p` the first bound is no condition. -/
+theorem pow_mem_unitFiltration_of_natCast_mem (hp : p.Prime) {k i m : ℕ}
+    (hk : (p : 𝒪[K]) ∈ 𝓂[K] ^ k) (hm : m ≤ k + i) (hm' : m ≤ p * i) {z : Kˣ}
+    (hz : z ∈ unitFiltration K i) : z ^ p ∈ unitFiltration K m := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  have hγ := (Valuation.integer.v_irreducible_lt_one hπ).le
+  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast] at hk
+  obtain ⟨hz1, hz⟩ := (mem_unitFiltration_iff_valuation_le hπ).1 hz
+  refine (mem_unitFiltration_iff_valuation_le hπ).2 ⟨by simp [hz1], ?_⟩
+  rw [Units.val_pow_eq_pow_val]
+  refine ((valuation K).map_pow_sub_one_le_max_of_prime hp _).trans (max_le ?_ ?_)
+  · refine (mul_le_mul' hk hz).trans ?_
+    rw [← pow_add]
+    exact pow_le_pow_right_of_le_one hγ hm
+  · refine (pow_le_pow_left₀ zero_le hz p).trans ?_
+    rw [← pow_mul, mul_comm]
+    exact pow_le_pow_right_of_le_one hγ hm'
+
 /-- If `p ∈ 𝓂[K] ^ ((p - 1) * i)`, a `p`th power belongs to `U(K, p i)` precisely when
 its base belongs to `U(K,i)`. In characteristic `p` this holds at every depth. -/
 theorem comap_powMonoidHom_unitFiltration_mul_of_prime_of_mem (hp : p.Prime) {i : ℕ}
     (hi : (p : 𝒪[K]) ∈ 𝓂[K] ^ ((p - 1) * i)) :
     (unitFiltration K (p * i)).comap (powMonoidHom p) = unitFiltration K i := by
+  have hpi : p * i = (p - 1) * i + i := by rw [← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
+  refine le_antisymm (fun z hzp ↦ ?_) fun z hz ↦
+    pow_mem_unitFiltration_of_natCast_mem hp hi hpi.le le_rfl hz
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-  set γ := valuation K (π : K) ^ i
-  have hγ : valuation K (p : K) ≤ γ ^ (p - 1) := by
-    rw [← pow_mul, mul_comm i]
-    simpa using (mem_maximalIdeal_pow_iff_valuation_le hπ _).mp hi
-  ext z
-  suffices valuation K (z : K) = 1 →
-      (valuation K ((z : K) ^ p - 1) ≤ γ ^ p ↔ valuation K ((z : K) - 1) ≤ γ) by
-    simpa [mem_unitFiltration_iff_valuation_le hπ, hp.ne_zero, mul_comm p i, pow_mul, γ]
-  intro hz
-  have hle := (valuation K).map_sub_le hz.le (map_one _).le
-  have h := (valuation K).map_pow_sub_one_sub_pow_le hp hle
-  constructor
-  · intro hzpow
-    by_contra! hgt
-    have hlt : valuation K (p : K) < valuation K ((z : K) - 1) ^ (p - 1) :=
-      hγ.trans_lt (pow_lt_pow_left₀ hgt zero_le (Nat.sub_ne_zero_of_lt hp.one_lt))
-    have heq := (valuation K).map_eq_of_sub_lt (h.trans_lt (by
-      rw [map_pow, ← pow_sub_one_mul hp.ne_zero]
-      exact mul_lt_mul_of_pos_right hlt (zero_le.trans_lt hgt)))
-    rw [heq, map_pow] at hzpow
-    exact hzpow.not_gt (pow_lt_pow_left₀ hgt zero_le hp.ne_zero)
-  · intro hz'
-    have herr := h.trans (mul_le_mul' hγ hz')
-    rw [pow_sub_one_mul hp.ne_zero] at herr
-    have hpow : valuation K (((z : K) - 1) ^ p) ≤ γ ^ p := by
-      rw [map_pow]
-      exact pow_le_pow_left₀ zero_le hz' p
-    simpa only [sub_add_cancel] using (valuation K).map_add_le herr hpow
+  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast, mul_comm, pow_mul] at hi
+  rw [Subgroup.mem_comap, powMonoidHom_apply, mem_unitFiltration_iff_valuation_le hπ,
+    Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff, or_iff_left hp.ne_zero, mul_comm,
+    pow_mul] at hzp
+  refine (mem_unitFiltration_iff_valuation_le hπ).2 ⟨hzp.1, not_lt.1 fun hgt ↦ hzp.2.not_gt ?_⟩
+  rw [(valuation K).map_pow_sub_one_of_prime_of_lt hp
+    (hi.trans_lt (pow_lt_pow_left₀ hgt zero_le (Nat.sub_ne_zero_of_lt hp.one_lt)))]
+  exact pow_lt_pow_left₀ hgt zero_le hp.ne_zero
 
 /-- At or below the critical depth, a `p`th power belongs to `U(K, p i)` precisely when
 its base belongs to `U(K,i)`. This includes arbitrary elements of `Kˣ`. -/
@@ -179,76 +183,51 @@ theorem map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq (hp : p.Prime)
   congr 1
   omega
 
-/-- **`p`-th powers strictly below the threshold.** If `(p - 1) i < v_K(p)`, a `p`-th power belongs
-to `U(K, p i + 1)` precisely when its base belongs to `U(K, i + 1)`: the `p`-th power map multiplies
-the exact depth `i` of a unit by `p`. -/
-theorem comap_powMonoidHom_unitFiltration_mul_add_one_of_prime (hp : p.Prime)
-    (hpK : (p : K) ≠ 0) {i : ℕ} (hi : (p - 1) * i < natCastValuation K p hpK) :
+/-- **`p`-th powers strictly below the threshold.** If `p ∈ 𝓂[K] ^ ((p - 1) i + 1)`, that is, if
+`(p - 1) i < v_K(p)` or `K` has characteristic `p`, a `p`-th power belongs to `U(K, p i + 1)`
+precisely when its base belongs to `U(K, i + 1)`: the `p`-th power map multiplies the exact depth
+`i` of a unit by `p`. -/
+theorem comap_powMonoidHom_unitFiltration_mul_add_one_of_prime_of_mem (hp : p.Prime) {i : ℕ}
+    (hi : (p : 𝒪[K]) ∈ 𝓂[K] ^ ((p - 1) * i + 1)) :
     (unitFiltration K (p * i + 1)).comap (powMonoidHom p) = unitFiltration K (i + 1) := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-  have hγ0 : 0 < valuation K (π : K) := Valuation.integer.v_irreducible_pos hπ
-  have hγ1 : valuation K (π : K) < 1 := Valuation.integer.v_irreducible_lt_one hπ
   have hpi : p * i = (p - 1) * i + i := by rw [← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
-  set γ := valuation K (π : K)
-  ext z
-  suffices valuation K (z : K) = 1 →
-      (valuation K ((z : K) ^ p - 1) ≤ γ ^ (p * i + 1) ↔ valuation K ((z : K) - 1) ≤ γ ^ (i + 1)) by
-    simpa [mem_unitFiltration_iff_valuation_le hπ, hp.ne_zero, γ]
-  intro hz
-  have hle := (valuation K).map_sub_le hz.le (map_one _).le
-  have h := (valuation K).map_pow_sub_one_sub_pow_le hp hle
-  rw [valuation_natCast_eq_pow hπ p hpK] at h
-  constructor
-  · refine fun hzpow ↦ not_lt.mp fun hgt ↦ ?_
-    have hge : γ ^ i ≤ valuation K ((z : K) - 1) := not_lt.mp fun hlt ↦ hgt.not_ge <| by
-      rw [← map_pow] at hlt
-      simpa [pow_succ', γ, Algebra.algebraMap_ofSubsemiring_apply] using
-        ((Valuation.integer.integers (valuation K)).valuation_le_mul_iff_lt
-          hπ (pow_ne_zero i ((valuation K).ne_zero_iff.1 hγ0.ne'))).2 hlt
-    have hs0 : 0 < valuation K ((z : K) - 1) := (pow_pos hγ0 i).trans_le hge
-    have heq := (valuation K).map_eq_of_sub_lt (h.trans_lt (by
-      rw [map_pow, ← pow_sub_one_mul hp.ne_zero]
-      refine mul_lt_mul_of_pos_right ((pow_lt_pow_right_of_lt_one₀ hγ0 hγ1 hi).trans_le ?_) hs0
-      rw [mul_comm, pow_mul]
-      exact pow_le_pow_left₀ zero_le hge _))
-    rw [heq, map_pow] at hzpow
-    refine hzpow.not_gt ((pow_lt_pow_right_of_lt_one₀ hγ0 hγ1 (Nat.lt_succ_self _)).trans_le ?_)
-    rw [mul_comm, pow_mul]
-    exact pow_le_pow_left₀ zero_le hge p
-  · intro hz'
-    have herr := h.trans (mul_le_mul_right hz' _)
-    rw [← pow_add] at herr
-    have hpow : valuation K (((z : K) - 1) ^ p) ≤ γ ^ (p * i + 1) := by
-      rw [map_pow]
-      refine (pow_le_pow_left₀ zero_le hz' p).trans ?_
-      rw [← pow_mul]
-      exact pow_le_pow_right_of_le_one hγ1.le (by nlinarith [hp.two_le])
-    simpa only [sub_add_cancel] using (valuation K).map_add_le
-      (herr.trans (pow_le_pow_right_of_le_one hγ1.le (by lia))) hpow
+  refine le_antisymm (fun z hzp ↦ ?_) fun z hz ↦
+    pow_mem_unitFiltration_of_natCast_mem hp hi (by lia) (by nlinarith [hp.one_lt]) hz
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  have hlt {x : K} {n : ℕ} : valuation K x ≤ valuation K (π : K) ^ (n + 1) ↔
+      valuation K x < valuation K (π : K) ^ n :=
+    (Valuation.integer.integers (valuation K)).valuation_le_pow_succ_iff_lt hπ
+  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast, hlt, mul_comm, pow_mul] at hi
+  rw [Subgroup.mem_comap, powMonoidHom_apply, mem_unitFiltration_iff_valuation_le hπ,
+    Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff, or_iff_left hp.ne_zero, hlt, mul_comm,
+    pow_mul] at hzp
+  refine (mem_unitFiltration_iff_valuation_le hπ).2 ⟨hzp.1, hlt.2 <| not_le.1 fun hge ↦
+    hzp.2.not_ge ?_⟩
+  rw [(valuation K).map_pow_sub_one_of_prime_of_lt hp
+    (hi.trans_le (pow_le_pow_left₀ zero_le hge _))]
+  exact pow_le_pow_left₀ zero_le hge p
 
-/-- **`p`-th powers of depth prime to `p`.** If `p ∤ m` and `(p - 1) m < p v_K(p)`, a `p`-th power
-in `U(K,m)` lies in `U(K, m + 1)`. So a unit of exact depth `m` is not a `p`-th power. -/
-theorem pow_mem_unitFiltration_succ_of_not_dvd (hp : p.Prime) (hpK : (p : K) ≠ 0) {m : ℕ}
-    (hpm : ¬ p ∣ m) (hm : (p - 1) * m < p * natCastValuation K p hpK) {z : Kˣ}
+/-- **`p`-th powers of depth prime to `p`.** Let `p ∈ 𝓂[K] ^ k`. If `p ∤ m` and `(p - 1) m < p k`, a
+`p`-th power in `U(K,m)` lies in `U(K, m + 1)`. So a unit of exact depth `m` is not a `p`-th power.
+In characteristic `p` this holds for every `m` prime to `p`. -/
+theorem pow_mem_unitFiltration_succ_of_not_dvd (hp : p.Prime) {k m : ℕ} (hk : (p : 𝒪[K]) ∈ 𝓂[K] ^ k)
+    (hpm : ¬ p ∣ m) (hm : (p - 1) * m < p * k) {z : Kˣ}
     (hz : z ^ p ∈ unitFiltration K m) : z ^ p ∈ unitFiltration K (m + 1) := by
   obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.one_lt.le).symm⟩
-  set e := natCastValuation K (q + 1) hpK
   have hdiv := Nat.div_add_mod m (q + 1)
   have hlt := Nat.mod_lt m hp.pos
   have hmod : m % (q + 1) ≠ 0 := fun h ↦ hpm (Nat.dvd_of_mod_eq_zero h)
   set i := m / (q + 1)
   set r := m % (q + 1)
   rw [Nat.add_sub_cancel] at hm
-  have hi : q * i + r ≤ e := by
+  have hi : q * i + r ≤ k := by
     by_contra! h
     nlinarith
   have hz1 : z ∈ unitFiltration K (i + 1) := by
-    rw [← comap_powMonoidHom_unitFiltration_mul_add_one_of_prime hp hpK (by simp; lia)]
+    rw [← comap_powMonoidHom_unitFiltration_mul_add_one_of_prime_of_mem hp
+      (Ideal.pow_le_pow_right (by simp; lia) hk)]
     exact unitFiltration_antitone (by lia) hz
-  rcases le_or_gt (q * (i + 1)) e with h | h
-  · exact unitFiltration_antitone (by lia) (pow_mem_unitFiltration_mul hp hpK (by simpa) hz1)
-  · exact unitFiltration_antitone (by lia)
-      ((map_powMonoidHom_unitFiltration_of_prime hp hpK (by simpa)).le ⟨z, hz1, rfl⟩)
+  exact pow_mem_unitFiltration_of_natCast_mem hp hk (by lia) (by lia) hz1
 
 /-- **Powers at or above the threshold.** For `(n : K) ≠ 0` and a depth `i` with
 `v_K(p) ≤ (p - 1) i` for every prime `p ∣ n`, the `n`-th power of a unit in `U(K,i)` lies in

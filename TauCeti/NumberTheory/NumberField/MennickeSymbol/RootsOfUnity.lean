@@ -60,15 +60,19 @@ quotient `b / q` is an `ℓ ^ j`-th power modulo `a`.
 
 ## Main results
 
-* `Ideal.MennickeGroup.of_eq_of_iff`: two symbols in `C_I` agree if and only if their power residue
-  symbols of degree `r(I)` agree.
+* `Ideal.MennickeGroup.of_eq_of_iff_powerResidueSymbol_eq`: two symbols in `C_I` agree if and
+  only if their power residue symbols of degree `r(I)` agree.
 * `Ideal.MennickeGroup.natCard_eq_localDepthOrder`: `C_I` has `r(I)` elements. It is cyclic.
 * `Ideal.MennickeGroup.rootsOfUnityPowOfDvd_rootsOfUnityEquiv`: the transition `C_J →* C_I` is the
   power map of exponent `r(J) / r(I)`.
-* `Ideal.MennickeGroup.ofLE_bijective_iff`: it is bijective if and only if `r(J) = r(I)`.
-* `TauCeti.comap_toGL_relativeElementarySubgroupGL_eq_ker_iff_localDepthOrder_eq_one`: for `n ≥ 3`,
-  every matrix of `SLₙ(𝓞 K)` congruent to the identity modulo `I` lies in `Eₙ(𝓞 K, I)` if and only
-  if `r(I) = 1`.
+* `TauCeti.specialIdealAlgebraicK1.rootsOfUnityPowOfDvd_rootsOfUnityEquiv`,
+  `TauCeti.unstableSpecialIdealAlgebraicK1.rootsOfUnityPowOfDvd_rootsOfUnityEquiv`: the same for
+  `SK₁(𝓞 K, J) →* SK₁(𝓞 K, I)` and for `SLₙ(𝓞 K, J) ⧸ Eₙ(𝓞 K, J) →* SLₙ(𝓞 K, I) ⧸ Eₙ(𝓞 K, I)`.
+* `Ideal.MennickeGroup.ofLE_bijective_iff_localDepthOrder_eq`: it is bijective if and only if
+  `r(J) = r(I)`.
+* `TauCeti.comap_toGL_relativeElementarySubgroupGL_eq_ker_map_quotientMk_iff_localDepthOrder_eq_one`
+  says that for `n ≥ 3` every matrix of `SLₙ(𝓞 K)` congruent to the identity modulo `I` lies in
+  `Eₙ(𝓞 K, I)` if and only if `r(I) = 1`.
 
 ## Implementation notes
 
@@ -399,13 +403,13 @@ theorem rootsOfUnityEquiv_symm_powerResidueSymbol (p : MennickePair I) :
 
 /-- Two symbols `[b/a]` and `[b'/a']` in `C_I` agree if and only if their power residue symbols of
 degree `r(I)` agree. -/
-theorem of_eq_of_iff {p p' : MennickePair I} :
+theorem of_eq_of_iff_powerResidueSymbol_eq {p p' : MennickePair I} :
     of p = of p' ↔ p.powerResidueSymbol (localDepthOrder K I) =
       p'.powerResidueSymbol (localDepthOrder K I) := by
   rw [← rootsOfUnityEquiv_of, ← rootsOfUnityEquiv_of, EmbeddingLike.apply_eq_iff_eq]
 
 /-- A symbol `[b/a]` in `C_I` is trivial if and only if `(b / a)_{r(I)} = 1`. -/
-theorem of_eq_one_iff {p : MennickePair I} :
+theorem of_eq_one_iff_powerResidueSymbol_eq_one {p : MennickePair I} :
     of p = 1 ↔ p.powerResidueSymbol (localDepthOrder K I) = 1 := by
   rw [← rootsOfUnityEquiv_of, EmbeddingLike.map_eq_one_iff]
 
@@ -434,7 +438,7 @@ theorem rootsOfUnityPowOfDvd_rootsOfUnityEquiv (hJI : J ≤ I)
     powerResidueSymbol_ofLE hJI dvd_rfl h]
 
 /-- The transition `C_J →* C_I` for `J ≤ I` is bijective if and only if `r(J) = r(I)`. -/
-theorem ofLE_bijective_iff (hJI : J ≤ I) :
+theorem ofLE_bijective_iff_localDepthOrder_eq (hJI : J ≤ I) :
     Function.Bijective (ofLE hJI) ↔ localDepthOrder K J = localDepthOrder K I := by
   refine ⟨fun h ↦ by simpa using Nat.card_congr (Equiv.ofBijective _ h), fun h ↦ ?_⟩
   rcases eq_or_ne J ⊥ with rfl | hJ
@@ -447,7 +451,7 @@ end Ideal.MennickeGroup
 
 namespace TauCeti
 
-variable {n : ℕ} {I : Ideal (𝓞 K)}
+variable {n : ℕ} {I J : Ideal (𝓞 K)}
 
 variable (I) in
 /-- **`SK₁(𝓞 K, I)` of a totally imaginary number field** is the group of `r(I)`-th roots of unity.
@@ -462,11 +466,43 @@ theorem specialIdealAlgebraicK1.rootsOfUnityEquiv_ofMennickeGroup (x : MennickeG
     rootsOfUnityEquiv I (ofMennickeGroup I x) = MennickeGroup.rootsOfUnityEquiv I x := by
   rw [rootsOfUnityEquiv, MulEquiv.trans_apply, mennickeGroupEquiv_symm_ofMennickeGroup]
 
+/-- The isomorphism `SK₁(𝓞 K, I) ≃* μ_{r(I)}(𝓞 K)` sends the symbol `[b/a]` to `(b / a)_{r(I)}`. -/
+@[simp]
+theorem specialIdealAlgebraicK1.rootsOfUnityEquiv_mennickeSymbol (p : MennickePair I) :
+    rootsOfUnityEquiv I (mennickeSymbol I p) = p.powerResidueSymbol (localDepthOrder K I) := by
+  rw [← ofMennickeGroup_of, rootsOfUnityEquiv_ofMennickeGroup, MennickeGroup.rootsOfUnityEquiv_of]
+
+/-- The isomorphism `SK₁(𝓞 K, I) ≃* μ_{r(I)}(𝓞 K)` sends the class of a matrix of `SL₂(𝓞 K, I)` with
+first row `(a, b)` to `(b / a)_{r(I)}`. -/
+@[simp]
+theorem specialIdealAlgebraicK1.rootsOfUnityEquiv_mkSL_two
+    (g : (Matrix.SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    rootsOfUnityEquiv I (mkSL 2 I g) =
+      (MennickePair.ofSL g).powerResidueSymbol (localDepthOrder K I) := by
+  rw [← mennickeSymbol_ofSL, rootsOfUnityEquiv_mennickeSymbol]
+
+/-- **The transitions of `SK₁` are power maps.** For `J ≤ I` the homomorphism
+`SK₁(𝓞 K, J) →* SK₁(𝓞 K, I)` becomes `z ↦ z ^ (r(J) / r(I))`. -/
+theorem specialIdealAlgebraicK1.rootsOfUnityPowOfDvd_rootsOfUnityEquiv (hJI : J ≤ I)
+    (h : localDepthOrder K I ∣ localDepthOrder K J) (x : specialIdealAlgebraicK1 J.toTwoSided) :
+    rootsOfUnityPowOfDvd h (rootsOfUnityEquiv J x) =
+      rootsOfUnityEquiv I (map (RingHom.id _) (Ideal.toTwoSided_le_comap_toTwoSided_iff.2
+        (hJI.trans (Ideal.comap_id I).ge)) x) := by
+  obtain ⟨x, rfl⟩ := (mennickeGroupEquiv J).surjective x
+  rw [mennickeGroupEquiv_apply, rootsOfUnityEquiv_ofMennickeGroup,
+    MennickeGroup.rootsOfUnityPowOfDvd_rootsOfUnityEquiv hJI, ← MonoidHom.comp_apply,
+    map_id_comp_ofMennickeGroup hJI, MonoidHom.comp_apply, rootsOfUnityEquiv_ofMennickeGroup]
+
 variable (I) in
 /-- The order of `SK₁(𝓞 K, I)` is the local-depth order `r(I)`. -/
+@[simp]
 theorem specialIdealAlgebraicK1.natCard_eq_localDepthOrder :
     Nat.card (specialIdealAlgebraicK1 I.toTwoSided) = localDepthOrder K I := by
   rw [← Nat.card_congr (mennickeGroupEquiv I).toEquiv, MennickeGroup.natCard_eq_localDepthOrder]
+
+/-- The group `SK₁(𝓞 K, I)` of a totally imaginary number field is cyclic. -/
+instance specialIdealAlgebraicK1.isCyclic : IsCyclic (specialIdealAlgebraicK1 I.toTwoSided) :=
+  (rootsOfUnityEquiv I).isCyclic.2 inferInstance
 
 section FiniteRank
 
@@ -485,11 +521,47 @@ theorem unstableSpecialIdealAlgebraicK1.rootsOfUnityEquiv_mennickeGroupEquiv
     rootsOfUnityEquiv n I (mennickeGroupEquiv n I x) = MennickeGroup.rootsOfUnityEquiv I x := by
   rw [rootsOfUnityEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
 
+/-- The isomorphism `SLₙ(𝓞 K, I) ⧸ Eₙ(𝓞 K, I) ≃* μ_{r(I)}(𝓞 K)` sends the class of the extension by
+the identity of a matrix of `SL₂(𝓞 K, I)` with first row `(a, b)` to `(b / a)_{r(I)}`. -/
+@[simp]
+theorem unstableSpecialIdealAlgebraicK1.rootsOfUnityEquiv_mk_extendSLKer
+    (g : (Matrix.SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    rootsOfUnityEquiv n I (mk n I ((Fin.castLEEmb (Nat.le_of_succ_le
+      (Fact.out : 3 ≤ n))).extendSLKer (Ideal.Quotient.mk I) g)) =
+      (MennickePair.ofSL g).powerResidueSymbol (localDepthOrder K I) := by
+  rw [← mennickeGroupEquiv_of_ofSL, rootsOfUnityEquiv_mennickeGroupEquiv,
+    MennickeGroup.rootsOfUnityEquiv_of]
+
+/-- The isomorphisms of `SLₙ(𝓞 K, I) ⧸ Eₙ(𝓞 K, I)` and of `SK₁(𝓞 K, I)` with `μ_{r(I)}(𝓞 K)` are
+compatible with stabilization. -/
+@[simp]
+theorem unstableSpecialIdealAlgebraicK1.rootsOfUnityEquiv_toStable
+    (x : unstableSpecialIdealAlgebraicK1 n I) :
+    specialIdealAlgebraicK1.rootsOfUnityEquiv I (toStable n I x) = rootsOfUnityEquiv n I x := by
+  obtain ⟨x, rfl⟩ := (mennickeGroupEquiv n I).surjective x
+  rw [toStable_mennickeGroupEquiv, rootsOfUnityEquiv_mennickeGroupEquiv,
+    specialIdealAlgebraicK1.rootsOfUnityEquiv_ofMennickeGroup]
+
+/-- **The transitions in finite rank are power maps.** For `n ≥ 3` and `J ≤ I` the homomorphism
+`SLₙ(𝓞 K, J) ⧸ Eₙ(𝓞 K, J) →* SLₙ(𝓞 K, I) ⧸ Eₙ(𝓞 K, I)` becomes `z ↦ z ^ (r(J) / r(I))`. -/
+theorem unstableSpecialIdealAlgebraicK1.rootsOfUnityPowOfDvd_rootsOfUnityEquiv (hJI : J ≤ I)
+    (h : localDepthOrder K I ∣ localDepthOrder K J) (x : unstableSpecialIdealAlgebraicK1 n J) :
+    rootsOfUnityPowOfDvd h (rootsOfUnityEquiv n J x) =
+      rootsOfUnityEquiv n I (map (RingHom.id _) (hJI.trans (Ideal.comap_id I).ge) x) := by
+  rw [← rootsOfUnityEquiv_toStable, ← rootsOfUnityEquiv_toStable, toStable_map,
+    specialIdealAlgebraicK1.rootsOfUnityPowOfDvd_rootsOfUnityEquiv hJI]
+
 variable (n I) in
 /-- For `n ≥ 3` the order of `SLₙ(𝓞 K, I) ⧸ Eₙ(𝓞 K, I)` is the local-depth order `r(I)`. -/
+@[simp]
 theorem unstableSpecialIdealAlgebraicK1.natCard_eq_localDepthOrder :
     Nat.card (unstableSpecialIdealAlgebraicK1 n I) = localDepthOrder K I := by
   rw [← Nat.card_congr (mennickeGroupEquiv n I).toEquiv, MennickeGroup.natCard_eq_localDepthOrder]
+
+/-- For `n ≥ 3` the quotient `SLₙ(𝓞 K, I) ⧸ Eₙ(𝓞 K, I)` is cyclic. -/
+instance unstableSpecialIdealAlgebraicK1.isCyclic :
+    IsCyclic (unstableSpecialIdealAlgebraicK1 n I) :=
+  (rootsOfUnityEquiv n I).isCyclic.2 inferInstance
 
 end FiniteRank
 
@@ -498,7 +570,8 @@ matrix of `SLₙ(𝓞 K)` congruent to the identity modulo `I` lies in the relat
 `Eₙ(𝓞 K, I)` if and only if the local-depth order `r(I)` is `1`. The condition fails at the level
 `(m ^ 2)`, where `m ≥ 2` is the number of roots of unity in `K`: the local-depth order is then `m`,
 by `TauCeti.NumberField.localDepthOrder_span_torsionOrder_sq`. -/
-theorem comap_toGL_relativeElementarySubgroupGL_eq_ker_iff_localDepthOrder_eq_one (hn : 3 ≤ n) :
+theorem comap_toGL_relativeElementarySubgroupGL_eq_ker_map_quotientMk_iff_localDepthOrder_eq_one
+    (hn : 3 ≤ n) :
     (relativeElementarySubgroupGL (Fin n) I.toTwoSided).comap Matrix.SpecialLinearGroup.toGL =
       (Matrix.SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ↔
         localDepthOrder K I = 1 := by

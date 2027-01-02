@@ -267,10 +267,8 @@ theorem exists_normResidueSymbol_ne_one_of_prime {p : ℕ} [NeZero p] [HasEnough
   have hw (b : Kˣ) : normResidueSymbol K p w b = 1 := by
     have hb : normResidueSymbol K p w b ^ m = 1 := by
       have hu : b ^ m / x ^ (normalizedValuation K b).toAdd ∈ unitFiltration K 0 := by
-        rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff,
-          map_div, map_pow, map_zpow, map_pow, normalizedValuation_irreducible hπ, div_eq_one,
-          ← ofAdd_nsmul, ← ofAdd_zsmul]
-        exact Multiplicative.toAdd.injective (by simp [mul_comm])
+        rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, ← toAdd_eq_zero]
+        simp [x, normalizedValuation_irreducible hπ, mul_comm]
       rw [← normResidueSymbol_pow_right,
         ← div_mul_cancel (b ^ m) (x ^ (normalizedValuation K b).toAdd),
         normResidueSymbol_mul_right, normResidueSymbol_zpow_right,
@@ -280,8 +278,35 @@ theorem exists_normResidueSymbol_ne_one_of_prime {p : ℕ} [NeZero p] [HasEnough
       (orderOf_dvd_of_pow_eq_one (by
         rw [← normResidueSymbol_pow_left, normResidueSymbol_pow_left_eq_one]))
       (orderOf_dvd_of_pow_eq_one hb))
+  have hpv : (p : 𝒪[K]) ∈ 𝓂[K] ^ natCastValuation K p hpK :=
+    span_natCast_eq_maximalIdeal_pow K p hpK ▸ Ideal.mem_span_singleton_self _
   obtain ⟨z, hz⟩ := (mem_powerSubgroup_iff p).1 ((forall_normResidueSymbol_eq_one_iff_left w).1 hw)
-  exact hwm' (hz ▸ pow_mem_unitFiltration_succ_of_not_dvd hp hpK hpm hm (hz ▸ hwm))
+  exact hwm' (hz ▸ pow_mem_unitFiltration_succ_of_not_dvd hp hpv hpm hm (hz ▸ hwm))
+
+/-- For a depth `h` below the critical one of degree `p ^ (j + 1)` there is a depth `i` below the
+critical one of degree `p` with `e ≤ (p - 1) i` and `h ≤ i + j e`. -/
+private theorem exists_le_mul_and_le_add_and_mul_lt {p : ℕ} (hp : p.Prime) {e h j : ℕ}
+    (hh : (p - 1) * h < e * ((j + 1) * (p - 1) + 1)) :
+    ∃ i, e ≤ (p - 1) * i ∧ h ≤ i + j * e ∧ (p - 1) * i < p * e := by
+  have hp1 : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
+  have he0 : 0 < e := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hh
+  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.one_lt.le).symm⟩
+  rw [Nat.add_sub_cancel] at *
+  have hc : e ≤ q * (e ⌈/⌉ q) := (ceilDiv_le_iff_le_mul hp1).1 le_rfl
+  have hc' : q * (e ⌈/⌉ q) < e + q := by
+    rw [Nat.ceilDiv_eq_add_pred_div]
+    have := Nat.mul_div_le (e + q - 1) q
+    lia
+  refine ⟨max (e ⌈/⌉ q) (h - j * e), hc.trans (Nat.mul_le_mul_left _ (le_max_left _ _)),
+    tsub_le_iff_right.1 (le_max_right _ _), ?_⟩
+  rcases max_choice (e ⌈/⌉ q) (h - j * e) with hmax | hmax <;> rw [hmax]
+  · nlinarith
+  · rcases Nat.le_total h (j * e) with hle | hle
+    · rw [Nat.sub_eq_zero_of_le hle]
+      positivity
+    · obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hle
+      rw [Nat.add_sub_cancel_left]
+      nlinarith
 
 /-- **Sharpness of the critical depth in prime-power degree.** Let `p` be a prime number with
 `p ≠ 0` in `K` and let `K` contain the `p ^ (j + 1)`-th roots of unity. By
@@ -296,25 +321,7 @@ theorem exists_normResidueSymbol_prime_pow_ne_one {p : ℕ} (hp : p.Prime) (hpK 
       normResidueSymbol K (p ^ (j + 1)) a u ≠ 1 := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have : HasEnoughRootsOfUnity K p := .of_dvd K (dvd_pow_self p j.succ_ne_zero)
-  have hp1 : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
-  set e := natCastValuation K p hpK
-  -- the least depth `i` with `e ≤ (p - 1) i` and `h ≤ i + j e`
-  obtain ⟨i, hei, hhi, hi⟩ : ∃ i, e ≤ (p - 1) * i ∧ h ≤ i + j * e ∧ (p - 1) * i < p * e := by
-    have he0 : 0 < e := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hh
-    obtain ⟨c, hc, hc'⟩ : ∃ c, e ≤ (p - 1) * c ∧ (p - 1) * c < e + (p - 1) := by
-      refine ⟨e ⌈/⌉ (p - 1), (ceilDiv_le_iff_le_mul hp1).1 le_rfl, ?_⟩
-      rw [Nat.ceilDiv_eq_add_pred_div]
-      have := Nat.mul_div_le (e + (p - 1) - 1) (p - 1)
-      lia
-    rcases le_total (h - j * e) c with hle | hle
-    · refine ⟨c, hc, tsub_le_iff_right.1 hle, hc'.trans_le ?_⟩
-      calc e + (p - 1) ≤ e + (p - 1) * e := by gcongr; exact Nat.le_mul_of_pos_right _ he0
-        _ = p * e := by rw [← one_add_mul, Nat.add_sub_cancel' hp.one_lt.le]
-    · refine ⟨h - j * e, hc.trans (Nat.mul_le_mul_left _ hle), tsub_le_iff_right.1 le_rfl, ?_⟩
-      have hlt : 0 < (p - 1) * (h - j * e) := (he0.trans_le hc).trans_le (Nat.mul_le_mul_left _ hle)
-      have hjh : j * e < h := Nat.lt_of_sub_pos (Nat.pos_of_mul_pos_left hlt)
-      zify [hjh.le, hp.one_lt.le] at hh ⊢
-      linarith
+  obtain ⟨i, hei, hhi, hi⟩ := exists_le_mul_and_le_add_and_mul_lt hp hh
   obtain ⟨a, ha, u, hu, hau⟩ := exists_normResidueSymbol_ne_one_of_prime hp hpK hi
   have hjK : ((p ^ j : ℕ) : K) ≠ 0 := by simpa using pow_ne_zero j hpK
   refine ⟨a, ha, u ^ p ^ j, unitFiltration_antitone ?_ (pow_mem_unitFiltration_add_natCastValuation

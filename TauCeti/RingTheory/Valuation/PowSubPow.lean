@@ -39,7 +39,9 @@ uniformizers in wildly ramified Artin--Schreier extensions. Finally, for `1 < q`
 
 Over a commutative ring, for a prime `p` and `v (y - 1) ≤ 1`, the binomial coefficients of
 `y ^ p = (1 + (y - 1)) ^ p` give `v (y ^ p - 1 - (y - 1) ^ p) ≤ v p * v (y - 1)`
-(`Valuation.map_pow_sub_one_sub_pow_le`).
+(`Valuation.map_pow_sub_one_sub_pow_le`). So, for every `y`, `v (y ^ p - 1)` is at most the larger
+of `v p * v (y - 1)` and `v (y - 1) ^ p` (`Valuation.map_pow_sub_one_le_max_of_prime`), and it is
+equal to the second if `v p < v (y - 1) ^ (p - 1)` (`Valuation.map_pow_sub_one_of_prime_of_lt`).
 
 Over a commutative ring, for a prime `p` with `v p < 1`, `w < p`, `v y ^ p ≤ v p ^ w`,
 `v d ≤ D`, `D ≠ 0` and `D ^ (p - 1) < v p ^ w`, `Valuation.map_add_pow_sub_pow_lt` gives the
@@ -160,6 +162,20 @@ theorem map_pow_sub_one_sub_pow_le (hp : p.Prime) {y : R} (hy : v (y - 1) ≤ 1)
   rw [one_pow, one_mul, map_mul, map_pow]
   exact mul_le_one (pow_le_one hy _) (v.map_natCast_le_one _)
 
+variable (v) in
+/-- For a prime `p`, the distance of `y ^ p` from one is at most the larger of `v p * v (y - 1)` and
+`v (y - 1) ^ p`. -/
+theorem map_pow_sub_one_le_max_of_prime (hp : p.Prime) (y : R) :
+    v (y ^ p - 1) ≤ max (v (p : R) * v (y - 1)) (v (y - 1) ^ p) := by
+  rcases le_total (v (y - 1)) 1 with hy | hy
+  · rw [← sub_add_cancel (y ^ p - 1) ((y - 1) ^ p), ← map_pow v (y - 1)]
+    exact (v.map_add _ _).trans (max_le_max_right _ (v.map_pow_sub_one_sub_pow_le hp hy))
+  · have hy' : v y ≤ v (y - 1) := by
+      simpa using v.map_add_le (le_refl (v (y - 1))) (v.map_one.trans_le hy)
+    refine le_max_of_le_right (v.map_sub_le ?_ (v.map_one.trans_le (one_le_pow_of_one_le hy p)))
+    rw [map_pow]
+    exact pow_le_pow_left hy' p
+
 /-- The contraction estimate for `x ↦ x ^ p / (-p) ^ w`: if `v y ^ p ≤ v p ^ w`, `v d ≤ D` and
 `D ^ (p - 1) < v p ^ w` with `D ≠ 0` and `w < p`, then `v ((y + d) ^ p - y ^ p) < v p ^ w * D`.
 For the additive valuation `v₀` with `v₀ p = 1`: if `v₀ y ≥ w / p` and
@@ -206,6 +222,28 @@ theorem map_add_pow_sub_pow_lt [hp : Fact p.Prime] (hp1 : v (p : R) < 1) {w : �
     _ < v (p : R) ^ w * D := by gcongr
 
 end CommRing
+
+section CommRingGroupWithZero
+
+variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀] {p : ℕ}
+
+/-- **The distance from one of a `p`-th power, far from one.** For a prime `p`, if
+`v p < v (y - 1) ^ (p - 1)`, then `v (y ^ p - 1) = v (y - 1) ^ p`. -/
+theorem map_pow_sub_one_of_prime_of_lt (v : Valuation R Γ₀) (hp : p.Prime) {y : R}
+    (h : v (p : R) < v (y - 1) ^ (p - 1)) : v (y ^ p - 1) = v (y - 1) ^ p := by
+  rcases le_or_gt (v (y - 1)) 1 with hy | hy
+  · have hy0 : v (y - 1) ≠ 0 := fun h0 ↦ by
+      simp [h0, Nat.sub_ne_zero_of_lt hp.one_lt] at h
+    rw [← map_pow]
+    refine v.map_eq_of_sub_lt ((v.map_pow_sub_one_sub_pow_le hp hy).trans_lt ?_)
+    rw [map_pow, ← pow_sub_one_mul hp.ne_zero]
+    exact mul_lt_mul_of_pos_right h (pos_iff_ne_zero.2 hy0)
+  · have hy' : v y = v (y - 1) := (v.map_eq_of_sub_lt (by simpa [v.map_sub_swap] using hy))
+    rw [← hy', ← map_pow]
+    refine (v.map_eq_of_sub_lt ?_)
+    simpa [hy'] using one_lt_pow₀ hy hp.ne_zero
+
+end CommRingGroupWithZero
 
 section DivisionRing
 

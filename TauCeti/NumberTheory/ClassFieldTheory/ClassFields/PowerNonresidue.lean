@@ -106,7 +106,8 @@ theorem exists_forall_pow_ne_algebraMap {K : Type} [Field K] [NumberField K] {�
     exact hr (by simpa using Ideal.pow_le_self (by lia) he)
   have hE := (isAdmissibleModulus_rayClassField 𝔪).normResidueSymbol_eq_one
     (unitFiltration_antitone h𝔪 hu) (e := Units.mk0 _ he0) (x := (x : rayClassField 𝔪))
-    (congrArg RingOfIntegers.val hx)
+    (by rw [Units.val_mk0, ← map_pow, hx, ← IsScalarTower.algebraMap_apply,
+      ← IsScalarTower.algebraMap_apply])
   rw [normResidueSymbol_eq_one_comm, ← div_mul_cancel a (Units.map _ (Units.mk0 _ he0)),
     normResidueSymbol_mul_right, hE, mul_one]
   exact normResidueSymbol_eq_one_of_mem_powerSubgroup_right u (hN (hrN e _ rfl he))

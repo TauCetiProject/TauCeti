@@ -585,10 +585,13 @@ theorem exists_forall_div_unitsMap_algebraMap_mem_unitFiltration
     rw [← sub_sub_sub_cancel_right _ _ (algebraMap R (v.adicCompletion K) r), ← map_sub]
     exact Valuation.map_sub_le _ hr ((v.mem_asIdeal_pow_iff_valued_algebraMap_le (K := K)).1 hs)
   have hs1 := hval hsa
-  rw [v.mem_unitFiltration_adicCompletion_iff, Units.val_div_eq_div_val, Units.coe_map,
-    MonoidHom.coe_ofClass, ← hsb, ← IsScalarTower.algebraMap_apply, map_div₀, ha', hs1, div_one,
-    div_sub_one (by rintro h; simp [h] at hs1), map_div₀, hs1, div_one]
-  exact ⟨rfl, hsa⟩
+  have hb : ((Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) b :
+      (v.adicCompletion K)ˣ) : v.adicCompletion K) = algebraMap R _ s := by
+    simp [← hsb, ← IsScalarTower.algebraMap_apply]
+  generalize Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) b = b' at hb ⊢
+  rw [← hb] at hsa hs1
+  rw [v.mem_unitFiltration_adicCompletion_iff, Units.val_div_eq_div_val, div_sub_one b'.ne_zero]
+  simpa [ha', hs1] using hsa
 
 /-- When `R` has finite quotients, the normalized absolute value of `v.adicCompletion K` coincides
 with its pinned `nnnorm` `‖·‖₊`. -/
