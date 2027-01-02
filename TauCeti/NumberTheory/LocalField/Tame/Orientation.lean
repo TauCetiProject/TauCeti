@@ -13,6 +13,7 @@ import Mathlib.Data.Nat.Periodic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Int.Digits
 
 /-!
@@ -59,7 +60,8 @@ orientation conjugates the Frobenius matrices of Kisin modules with descent data
   `p ^ f′ - 1`.
 * `TauCeti.TamePresentation.typeExponent_add_mul_f`: `a′⁽ʲ⁺ᵏᶠ⁾ = s_τ ^ k a′⁽ʲ⁾`.
 * `TauCeti.TamePresentation.typeExponent_zero_const`: for a central weight `μ_j = (b_j, …, b_j)`,
-  every entry of `a′⁽⁰⁾` is `(∑_j b_j p ^ j) (p ^ f′ - 1) / (p ^ f - 1)`.
+  every entry of `a′⁽⁰⁾` is `(∑_j b_j p ^ j) ∑_{k < r} p ^ (f k)`, `r` the order of `s_τ`; when
+  `2 ≤ p ^ f` the geometric sum is `(p ^ f′ - 1) / (p ^ f - 1)`.
 * `TauCeti.TamePresentation.orientation_add_mul_f`: `s′_{or,j+kf} = s_τ ^ k s′_{or,j}`.
 * `TauCeti.TamePresentation.strictAnti_typeExponent_comp_orientation`: when `μ - η` is in the
   lowest alcove, `s′_{or,j}⁻¹ a′⁽ʲ⁾` is strictly decreasing.
@@ -211,22 +213,21 @@ theorem typeExponent_add (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ ν : ZMod f
   simp only [typeExponent_def, exponentDigit_def, Pi.add_apply, mul_add, sum_add_distrib]
 
 /-- The exponent vector `a′⁽⁰⁾` of a central weight `μ_j = (b_j, …, b_j)` is the constant
-`c (p ^ f′ - 1) / (p ^ f - 1)`, with `c = ∑_{j < f} b_j p ^ j` and
-`(p ^ f′ - 1) / (p ^ f - 1) = ∑_{k < r} p ^ (f k)`, `r` the order of `s_τ`. -/
+`c ∑_{k < r} p ^ (f k)`, with `c = ∑_{j < f} b_j p ^ j` and `r` the order of `s_τ`. When
+`2 ≤ p ^ f`, the geometric sum is `(p ^ f′ - 1) / (p ^ f - 1)`. -/
 theorem typeExponent_zero_const (p : ℕ) (s : ZMod f → Perm (Fin n)) (b : ZMod f → ℤ)
     (x : Fin n) :
     typeExponent p s (fun j _ => b j) 0 x =
       (∑ i ∈ range f, b i * (p : ℤ) ^ i) *
         ∑ k ∈ range (orderOf (typePerm s)), (p : ℤ) ^ (f * k) := by
   simp only [typeExponent_def, sub_zero, exponentDigit_natCast, niveau_def]
-  induction orderOf (typePerm s) with
-  | zero => simp
-  | succ r ih =>
-    rw [Nat.mul_succ, sum_range_add, ih, sum_range_succ, mul_add, add_right_inj, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have hb : (((f * r + i : ℕ) : ZMod f)) = i := by simp
-    rw [hb, pow_add]
-    ring
+  rw [sum_range_mul_eq_sum_sum, mul_sum]
+  refine sum_congr rfl fun k _ => ?_
+  rw [sum_mul]
+  refine sum_congr rfl fun i _ => ?_
+  have hb : (((f * k + i : ℕ) : ZMod f)) = i := by simp
+  rw [hb, pow_add, pow_mul]
+  ring
 
 /-! ### The orientation -/
 
