@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Equivalence
+public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Homogeneous
 public import TauCeti.CategoryTheory.Simple.Classes
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import TauCeti.CategoryTheory.Linear.FullyFaithful
@@ -16,6 +17,7 @@ import TauCeti.CategoryTheory.Linear.FullyFaithful
 Over a field the objects `δ_g` form a complete family of pairwise nonisomorphic simple objects
 of `VecTwisted`. Each nonzero homogeneous vector gives a monomorphism from the corresponding
 `δ_g`, so simplicity forces that map to be an isomorphism. The grading monoid need not be finite.
+In particular the tensor unit, the line `δ_1`, is simple.
 
 The product `δ_g ⊗ δ_h ≅ δ_{gh}` recovers multiplication from the tensor category. Thus the
 bijection on simple classes induced by a monoidal equivalence recovers an isomorphism of the
@@ -80,6 +82,11 @@ instance simple_delta (g : G) : Simple (delta (c := c) g) where
         · exact (isZero_delta_obj_of_ne g hj).eq_of_tgt _ _
       · have hz := isZero_delta_obj_of_ne (c := c) g hi
         exact (IsZero.of_mono (f.hom i) hz).isIso hz _
+
+/-- The tensor unit of a twisted graded category over a field is simple: it is the graded line
+in degree `1` (`TauCeti.VecTwisted.tensorUnitIsoDelta`). -/
+instance simple_tensorUnit : Simple (𝟙_ (VecTwisted k G c)) :=
+  Simple.of_iso tensorUnitIsoDelta
 
 /-- Every nonzero map from a graded line over a field is monic. -/
 theorem mono_of_ne_zero_from_delta {X : VecTwisted k G c} {g : G} {f : delta g ⟶ X}
