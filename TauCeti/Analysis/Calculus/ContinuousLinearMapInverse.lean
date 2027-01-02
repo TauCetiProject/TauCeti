@@ -59,6 +59,8 @@ family of units is `C^n` and computes the iterated derivatives of the inverse of
 * `HasFDerivAt.clm_inverse`, `HasFDerivAt.clm_inverse_of_completeSpace`,
   `DifferentiableAt.fderiv_clm_inverse`: the derivative `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹` of an inverse
   family along a direction.
+* `DifferentiableAt.norm_fderiv_clm_inverse_le`: the resulting bound
+  `‖d(f⁻¹)‖ ≤ ‖f⁻¹‖ ‖df‖ ‖f⁻¹‖` at an invertible base point.
 * `HasFDerivWithinAt.clm_inverse`, `DifferentiableWithinAt.fderivWithin_clm_inverse`: the same
   formula within a set with unique derivatives, with no completeness assumption.
 * `TauCeti.norm_fderiv_le_of_comp_eq_id`: the bound `‖dg‖ ≤ D B' D` on the derivative of a
@@ -400,6 +402,24 @@ theorem DifferentiableAt.fderiv_clm_inverse [CompleteSpace G] (hf : Differentiab
     fderiv 𝕜 (fun y => (f y).inverse) x v =
       -((f x).inverse.comp ((fderiv 𝕜 f x v).comp (f x).inverse)) := by
   simp [(hf.hasFDerivAt.clm_inverse_of_completeSpace hx).fderiv]
+
+/-- The derivative of the pointwise inverse of a differentiable family `f` of continuous linear maps
+is `d(f⁻¹) = -f⁻¹ (df) f⁻¹` at a point where `f` is invertible, so its norm there is at most
+`‖f⁻¹‖ ‖df‖ ‖f⁻¹‖`. -/
+theorem DifferentiableAt.norm_fderiv_clm_inverse_le [CompleteSpace G]
+    (hf : DifferentiableAt 𝕜 f x) (hx : (f x).IsInvertible) :
+    ‖fderiv 𝕜 (fun y ↦ (f y).inverse) x‖ ≤
+      ‖(f x).inverse‖ * ‖fderiv 𝕜 f x‖ * ‖(f x).inverse‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rw [hf.fderiv_clm_inverse hx v, norm_neg]
+  calc ‖(f x).inverse.comp ((fderiv 𝕜 f x v).comp (f x).inverse)‖
+      ≤ ‖(f x).inverse‖ * (‖fderiv 𝕜 f x v‖ * ‖(f x).inverse‖) :=
+        (ContinuousLinearMap.opNorm_comp_le _ _).trans
+          (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+    _ ≤ ‖(f x).inverse‖ * (‖fderiv 𝕜 f x‖ * ‖v‖ * ‖(f x).inverse‖) := by
+        gcongr
+        exact (fderiv 𝕜 f x).le_opNorm v
+    _ = ‖(f x).inverse‖ * ‖fderiv 𝕜 f x‖ * ‖(f x).inverse‖ * ‖v‖ := by ring
 
 /-- The derivative of a pointwise two-sided inverse `g` of a family `f` of continuous linear maps
 is `dg = -g (df) g`, so it is bounded by `D B' D` at a point where `‖g‖ ≤ D` and `‖df‖ ≤ B'`. -/
