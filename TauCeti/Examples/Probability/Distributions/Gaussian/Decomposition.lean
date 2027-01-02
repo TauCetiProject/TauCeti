@@ -8,7 +8,7 @@ module
 import TauCeti.Probability.Distributions.Gaussian.Decomposition
 import TauCeti.Probability.Distributions.Gaussian.Support
 import TauCeti.Probability.Distributions.Poisson.Support
-import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Probability.Distributions.Rademacher.Gaussian
 import TauCeti.Probability.Distributions.Uniform.Support
 
 /-!
@@ -68,13 +68,8 @@ example :
   have hε : HasLaw ε rademacherMeasure P := measurePreserving_fst.hasLaw
   have hZ : HasLaw Z (gaussianReal 0 1) P := measurePreserving_snd.hasLaw
   have hi : ε ⟂ᵢ[P] Z := indepFun_prod measurable_id measurable_id
-  have hn : ¬ HasGaussianLaw ε P := by
-    intro h
-    have hs := h.isGaussian_map.support_eq_univ_iff
-    rw [hε.map_eq, support_rademacherMeasure] at hs
-    have hfull := hs.mpr (nontrivial_pair (by norm_num))
-    have : (0 : ℝ) ∈ ({-1, 1} : Set ℝ) := hfull.symm ▸ mem_univ 0
-    norm_num at this
+  have hn : ¬ HasGaussianLaw ε P := fun h ↦
+    not_isGaussian_rademacherMeasure (hε.map_eq ▸ h.isGaussian_map)
   refine ⟨ε, Z - ε, measurable_fst, measurable_snd.sub measurable_fst, hε, ?_⟩
   rw [add_sub_cancel]
   refine ⟨hZ, hi, fun hind ↦ hn (hind.hasGaussianLaw_left_of_hasGaussianLaw_add
