@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.ExtendByZero
 public import TauCeti.Analysis.VonNeumannAlgebra.Kaplansky
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.CentralSupport
 import Mathlib.Analysis.CStarAlgebra.Hom
-import TauCeti.Analysis.CStarAlgebra.Ideal
+import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 import TauCeti.Analysis.VonNeumannAlgebra.Ideal
 
 /-!

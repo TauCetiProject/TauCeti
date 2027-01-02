@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
+public import Mathlib.Analysis.Normed.Operator.Conformal
 public import Mathlib.Geometry.Euclidean.Inversion.Calculus
+import Mathlib.Analysis.InnerProductSpace.ConformalLinearMap
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -67,6 +69,8 @@ of one orientation class give an oriented atlas.
   `r⁻¹ < ‖w‖`.
 * `EuclideanGeometry.inner_fderiv_inversion`: inversion is conformal, its derivative scales inner
   products by `(R / dist x c) ^ 4`.
+* `EuclideanGeometry.isConformalMap_fderiv_inversion`: away from the centre, the derivative of an
+  inversion of nonzero radius is a conformal linear map.
 * `EuclideanGeometry.inner_fderiv_inversion_div_dist_sq`: inversion preserves the cylinder metric
   `⟪u, v⟫ / dist x c ^ 2`.
 * `LinearIsometryEquiv.map_inversion_zero`: a linear isometry equivalence commutes with inversion
@@ -237,6 +241,14 @@ theorem inner_fderiv_inversion {V : Type*} [NormedAddCommGroup V] [InnerProductS
     real_inner_smul_left, real_inner_smul_right, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.inner_map_map]
   ring
+
+/-- **Inversion is conformal**: away from its centre, the derivative of the inversion in a sphere of
+nonzero radius is a conformal linear map. -/
+theorem isConformalMap_fderiv_inversion {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    {c x : V} {R : ℝ} (hR : R ≠ 0) (hx : x ≠ c) :
+    IsConformalMap (fderiv ℝ (inversion c R) x) :=
+  have : R / dist x c ≠ 0 := div_ne_zero hR (dist_ne_zero.2 hx)
+  (isConformalMap_iff _).2 ⟨(R / dist x c) ^ 4, by positivity, inner_fderiv_inversion c x R⟩
 
 /-- **Inversion preserves the cylinder metric.** The metric `⟪u, v⟫ / dist x c ^ 2` on the
 complement of `c`, which in polar coordinates about `c` is the product metric of the cylinder

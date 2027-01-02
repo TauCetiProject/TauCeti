@@ -64,7 +64,9 @@ along a map `g` evaluate to the corresponding entry at `g j` (`j ∈ s`) when `g
 (`lp.sum_single_apply_eq_zero_of_forall_ne`), so their support is contained in `g '' s`
 (`lp.support_sum_single_subset`), and the `p`-th power of their extended norm is the sum of the
 `p`-th powers of the extended norms of the entries for `1 ≤ p < ∞`
-(`lp.enorm_sum_single_of_injOn`). For distinct indices `i ≠ j`, the norm of a difference of two
+(`lp.enorm_sum_single_of_injOn`). If the `N` entries have norm at most `C`, the norm of the sum is
+at most `N^{1/p} C` (`lp.norm_sum_single_le_card_rpow_mul`).
+For distinct indices `i ≠ j`, the norm of a difference of two
 single-coordinate vectors equals `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `0 < p < ∞`
 (`lp.norm_single_sub_single_of_ne`), and the distance between them equals
 `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `1 ≤ p < ∞` (`lp.dist_single_single_of_ne`), so distinct unit
@@ -417,6 +419,25 @@ theorem enorm_sum_single_of_injOn [Fact (1 ≤ p)] {κ : Type*} {s : Finset κ} 
   rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
     norm_sum_single_of_injOn hp hg, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
   simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
+
+/-- If the `N` entries of a finite sum of single-coordinate vectors have norm at most `C`, then the
+`ℓᵖ` norm of the sum is at most `N^{1/p} C`, where `1/∞ = 0`. -/
+theorem norm_sum_single_le_card_rpow_mul (hp : 0 < p) {s : Finset ι} {f : ∀ i, E i} {C : ℝ}
+    (hC : 0 ≤ C) (hf : ∀ i ∈ s, ‖f i‖ ≤ C) :
+    ‖∑ i ∈ s, lp.single p i (f i)‖ ≤ (s.card : ℝ) ^ p.toReal⁻¹ * C := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · rw [ENNReal.toReal_top, inv_zero, Real.rpow_zero, one_mul]
+    refine lp.norm_le_of_forall_le hC fun j ↦ ?_
+    simp only [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
+    split_ifs with hj
+    · exact hf j hj
+    · simpa using hC
+  · have hr : 0 < p.toReal := ENNReal.toReal_pos hp.ne' hp'
+    rw [← Real.rpow_le_rpow_iff (lp.norm_nonneg' _) (by positivity) hr, lp.norm_sum_single hr,
+      Real.mul_rpow (by positivity) hC, Real.rpow_inv_rpow (Nat.cast_nonneg _) hr.ne',
+      ← nsmul_eq_mul]
+    exact Finset.sum_le_card_nsmul _ _ _ fun i hi ↦
+      Real.rpow_le_rpow (norm_nonneg _) (hf i hi) hr.le
 
 /-- The support of a finite sum of single-coordinate vectors is contained in the image of its
 indexing finset. -/

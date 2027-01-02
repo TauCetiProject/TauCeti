@@ -47,6 +47,8 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
   of the derivative.
 * `OpenPartialHomeomorph.fderiv_comp_fderiv_symm`: the derivative of the inverse is a right
   inverse of the derivative.
+* `OpenPartialHomeomorph.comp_fderiv_comp_fderiv_symm`: pulling a one-form back by `e` and then by
+  `e.symm` gives back the one-form.
 * `OpenPartialHomeomorph.fderiv_symm_apply_fderiv_apply`,
   `OpenPartialHomeomorph.fderiv_apply_fderiv_symm_apply`: the same identities evaluated at a
   vector.
@@ -176,6 +178,16 @@ theorem fderiv_comp_fderiv_symm (e : OpenPartialHomeomorph E F) {p : F} (hp : p 
   (hd.hasFDerivAt.comp p hds.hasFDerivAt).unique
     ((hasFDerivAt_id p).congr_of_eventuallyEq
       (eventually_of_mem (e.open_target.mem_nhds hp) fun _ hr ↦ e.right_inv hr))
+
+/-- Pulling a one-form `A` back by an open partial homeomorphism `e`, and then by its inverse, gives
+back `A` at each point `p` of the target where `e.symm` is differentiable, with `e` differentiable
+at `e.symm p`. -/
+theorem comp_fderiv_comp_fderiv_symm {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (e : OpenPartialHomeomorph E F) (A : F → F →L[𝕜] G) {p : F} (hp : p ∈ e.target)
+    (hd : DifferentiableAt 𝕜 e (e.symm p)) (hds : DifferentiableAt 𝕜 e.symm p) :
+    ((A (e (e.symm p))).comp (fderiv 𝕜 e (e.symm p))).comp (fderiv 𝕜 e.symm p) = A p := by
+  rw [ContinuousLinearMap.comp_assoc, e.fderiv_comp_fderiv_symm hp hd hds,
+    ContinuousLinearMap.comp_id, e.right_inv hp]
 
 /-- Pointwise form of `OpenPartialHomeomorph.fderiv_symm_comp_fderiv`. -/
 theorem fderiv_symm_apply_fderiv_apply (e : OpenPartialHomeomorph E F) {p : F}
