@@ -131,6 +131,18 @@ theorem dualGroupCongr_symm :
   simp only [RootPairing.Equiv.symm_comp_self, dualGroupCongr_id] at h
   rw [← Iso.trans_refl (dualGroupCongr K hg).symm, ← h, Iso.symm_self_id_assoc]
 
+/-- **The inverse isomorphism of dual groups on the dual tori.** The point of `t : Y → Rˣ` goes to
+the composite of `t` with the isomorphism `Y' ≅ Y` of coweights given by `g`. This is the direction
+in which `TauCeti.Langlands.LGroup.congr` evaluates the isomorphism. -/
+@[simp↓]
+theorem mapDomain_dualGroupCongr_inv_torusPoints {R : Type*} [CommSemiring R] [Algebra K R]
+    (t : Multiplicative Y →* Rˣ) :
+    BialgHom.mapDomain (dualGroupCongr K hg).inv.hom ((D.dualRootModel K).torusPoints t) =
+      (D'.dualRootModel K).torusPoints
+        (t.comp g.coweightEquiv.toAddMonoidHom.toMultiplicative) := by
+  rw [← Iso.symm_hom, dualGroupCongr_symm, mapDomain_dualGroupCongr_hom_torusPoints,
+    RootPairing.Equiv.coweightEquiv_symm, LinearEquiv.symm_symm]
+
 /-- **The isomorphism of dual groups is equivariant.** Let `a` and `a'` be actions on the based root
 data which correspond under `g`. Then the isomorphism commutes with the lifts of the dual actions to
 pinned automorphisms of the dual groups. So it induces an isomorphism of L-groups, by

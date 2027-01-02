@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Dual.Congr
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
 
 /-!
@@ -95,6 +96,16 @@ theorem mapDomain_dualGroupBaseChangeIso_hom_torusPoints {R : Type*} [CommSemiri
     (D.dualRootModel K).baseChange_torusPoints K', RootPairing.Equiv.weightEquiv_id]
   exact congrArg (fun s ↦ AlgHom.baseChangePointsMulEquiv ((D.dualRootModel K).torusPoints s))
     (MonoidHom.ext fun y ↦ by simp)
+
+/-- The inverse of the comparison takes the base change of the point of `t : Y → Rˣ` of the dual
+torus over `K` to the point of `t` of the dual torus over `K'`. -/
+@[simp↓]
+theorem mapDomain_dualGroupBaseChangeIso_inv_torusPoints {R : Type*} [CommSemiring R] [Algebra K R]
+    [Algebra K' R] [IsScalarTower K K' R] (t : Multiplicative Y →* Rˣ) :
+    BialgHom.mapDomain (D.dualGroupBaseChangeIso K K').inv.hom
+        (AlgHom.baseChangePointsMulEquiv (K := K') ((D.dualRootModel K).torusPoints t)) =
+      (D.dualRootModel K').torusPoints t := by
+  rw [← mapDomain_dualGroupBaseChangeIso_hom_torusPoints, mapDomain_inv_mapDomain_hom]
 
 /-- For `K' = K` the comparison is the identification `K ⊗[K] A ≅ A`. -/
 @[simp]

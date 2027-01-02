@@ -23,7 +23,7 @@ of `k`. The checks compare L-groups `G^∨ ⋊ W` whose dual groups are chosen s
   one over `PadicAlgCl ℓ`. The identification is `φ` on the coordinates of the dual torus, and it
   matches the semisimple elements.
 * Inner forms have isomorphic L-groups over `K`, and so do two choices of a maximal torus and a
-  Borel subgroup in the same group.
+  Borel subgroup in the same group. The formula on the dual tori is checked too.
 * For the dual group `GL_{n+1}` of a quasi-split unitary group, extension of coefficients applies
   `R → S` to the entries of a matrix.
 
@@ -56,29 +56,34 @@ example {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k} {ι X Y :
     (D.isPinnedIso_dualGroupBaseChangeIso ℂ (PadicAlgCl ℓ)) (D.dualGroupAction _ f)
     (D.dualGroupAction _ f) (fun _ ↦ by simp) φ.bijective,
     pinnedBaseChangeMulEquivOfBijective_right _ _ _ _ _,
-    pinnedBaseChangeMulEquivOfBijective_inr _ _ _ _ _, fun t ↦ ?_, fun x ↦ ?_⟩
-  · refine (pinnedBaseChangeMulEquivOfBijective_inl_torusPoints ..).trans ?_
-    congr 2
-    ext y
-    simp [RingHom.algebraMap_toAlgebra]
-  · exact (iff_of_eq (congrArg _ (pinnedBaseChangeMulEquivOfBijective_apply ..))).trans
-      (isSemisimple_pinnedBaseChange_iff ..)
+    pinnedBaseChangeMulEquivOfBijective_inr _ _ _ _ _, fun t ↦ ?_,
+    fun _ ↦ isSemisimple_pinnedBaseChangeMulEquivOfBijective_iff ..⟩
+  refine (pinnedBaseChangeMulEquivOfBijective_inl_torusPoints ..).trans ?_
+  congr 2
+  ext y
+  simp [RingHom.algebraMap_toAlgebra]
 
-/-- **Inner forms have isomorphic L-groups**, also if their dual groups are chosen separately. For
-`e` the identity, this compares two choices of a maximal torus and a Borel subgroup of `G`. -/
-noncomputable example {k : Type v} [Field k] {G G' : FiniteTypeCommHopfAlgCat.{v, v} k}
+/-- **Inner forms have isomorphic L-groups**, also if their dual groups are chosen separately. On
+the dual tori the isomorphism is given by the canonical equivalence of the based root data. For `e`
+the identity, this compares two choices of a maximal torus and a Borel subgroup of `G`. -/
+example {k : Type v} [Field k] {G G' : FiniteTypeCommHopfAlgCat.{v, v} k}
     {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X'] [AddCommGroup Y']
     (D : AbsoluteRootData G ι X Y) (D' : AbsoluteRootData G' ι' X' Y')
     {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G'.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj}
     (he : GaloisPoints.IsInnerTwist e) {W : Type*} [Group W]
     (f : W →* Field.absoluteGaloisGroup k) (K : Type u) [Field K] [CharZero K] :
-    D.LGroup (D.dualRootModel K) f K ≃* D'.LGroup (D'.dualRootModel K) f K :=
-  congr (AbsoluteRootData.dualGroupCongr K (D.map_base_comparison D' e)) (.refl _)
+    ∃ F : D.LGroup (D.dualRootModel K) f K ≃* D'.LGroup (D'.dualRootModel K) f K,
+      (∀ x, (F x).right = x.right) ∧
+      ∀ t, F (inl ((D.dualRootModel K).torusPoints t)) = inl ((D'.dualRootModel K).torusPoints
+        (t.comp (D.comparison D' e).coweightEquiv.toAddMonoidHom.toMultiplicative)) :=
+  ⟨congr (AbsoluteRootData.dualGroupCongr K (D.map_base_comparison D' e)) (.refl _)
     (fun w ↦ AbsoluteRootData.coordinate_hom_comp_dualGroupCongr_hom K _ _ _ <| by
       rw [MonoidHom.comp_apply, MonoidHom.comp_apply, AbsoluteRootData.coe_basedGaloisAction_apply,
         AbsoluteRootData.coe_basedGaloisAction_apply]
-      exact (DFunLike.congr_fun (D.autCongr_comparison_comp_galoisAction D' he) (f w)).symm) K
+      exact (DFunLike.congr_fun (D.autCongr_comparison_comp_galoisAction D' he) (f w)).symm) K,
+    congr_right _ _ _ K, fun _ ↦ (congr_inl ..).trans <| congrArg inl <|
+      AbsoluteRootData.mapDomain_dualGroupCongr_inv_torusPoints ..⟩
 
 /-- For the L-group of a quasi-split unitary group, extension of coefficients from `R` to `S`
 applies the map `R → S` to the entries of a matrix in `GL_{n+1}(R)`. -/

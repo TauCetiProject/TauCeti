@@ -488,6 +488,14 @@ theorem isSemisimple_pinnedBaseChange_iff {x : LGroup L.coordinate k} :
   rw [pinnedBaseChange_eq_congr_comp_baseChange, Function.comp_apply, isSemisimple_congr_iff,
     isSemisimple_baseChange_iff]
 
+/-- **Extension of coefficients along an isomorphism `k → K` preserves and detects semisimple
+elements**, as an isomorphism of L-groups. -/
+@[simp]
+theorem isSemisimple_pinnedBaseChangeMulEquivOfBijective_iff
+    (hK : Function.Bijective (algebraMap k K)) {x : LGroup L.coordinate k} :
+    IsSemisimple (pinnedBaseChangeMulEquivOfBijective he L L' ha hK x) ↔ IsSemisimple x := by
+  rw [pinnedBaseChangeMulEquivOfBijective_apply, isSemisimple_pinnedBaseChange_iff]
+
 end Semisimple
 
 section Trans
