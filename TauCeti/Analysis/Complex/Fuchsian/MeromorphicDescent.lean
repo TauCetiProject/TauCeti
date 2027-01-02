@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Ramification
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
+import TauCeti.Topology.Algebra.GroupAction.CleanNeighbourhood
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
 # Meromorphic descent to the coarse Fuchsian quotient
@@ -127,8 +129,9 @@ theorem meromorphicOrderAt_comp_quotientMk (F : orbitRel.Quotient Γ ℍ → E) 
       Nat.card (stabilizer Γ z) *
         RiemannSurface.meromorphicOrderAt F (Quotient.mk (orbitRel Γ ℍ) z) := by
   by_cases hF : RiemannSurface.MeromorphicAt F (Quotient.mk (orbitRel Γ ℍ) z)
-  · rw [RiemannSurface.meromorphicOrderAt_comp hF (.of_forall (mdifferentiable_quotientMk Γ))
-      (Γ.not_eventuallyConst_quotientMk z), localMultiplicity_quotientMk, mul_comm]
+  · have := (chartAt ℂ z).nhdsNE_neBot (mem_chart_source ℂ z)
+    rw [RiemannSurface.meromorphicOrderAt_comp hF (.of_forall (mdifferentiable_quotientMk Γ))
+      (TauCeti.MulAction.not_eventuallyConst_quotientMk z), localMultiplicity_quotientMk, mul_comm]
   · rw [RiemannSurface.meromorphicOrderAt_of_not_meromorphicAt hF,
       RiemannSurface.meromorphicOrderAt_of_not_meromorphicAt
         (mt (Γ.meromorphicAt_comp_quotientMk_iff).1 hF), mul_zero]

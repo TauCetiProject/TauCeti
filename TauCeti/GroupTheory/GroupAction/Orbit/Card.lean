@@ -22,6 +22,7 @@ import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Data.Multiset.Fintype
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
@@ -376,11 +377,9 @@ This permits pulling back a Northcott height to representatives. -/
 instance instTendstoCofiniteMk {G V : Type*} [Group G] [MulAction G V] [Finite G] :
     Filter.TendstoCofinite (Quotient.mk (orbitRel G V)) := by
   rw [Filter.tendstoCofinite_iff_finite_preimage_singleton]
-  intro (q : orbitRel.Quotient G V)
-  have h : Quotient.mk (orbitRel G V) ⁻¹' {q} = q.orbit := by
-    ext v
-    rw [Set.mem_preimage, Set.mem_singleton_iff, mem_orbit]
-  rw [h, orbit_eq_orbit_out q Quotient.out_eq']
+  intro q
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
+  rw [TauCeti.MulAction.quotientMk_preimage_singleton]
   exact Finite.finite_mulAction_orbit _
 
 end MulAction.orbitRel.Quotient

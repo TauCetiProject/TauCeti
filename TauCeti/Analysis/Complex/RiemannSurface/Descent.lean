@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 public import TauCeti.Analysis.Complex.RiemannSurface.GermFactorization
-import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
-import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -22,14 +20,25 @@ Let `f : X → Y` be a finite holomorphic map from a compact Riemann surface to 
 map in the holomorphic category, and records how germs of maps behave under precomposition with
 `f` at its unramified points.
 
-* **Descent.** A holomorphic map `g : X → Z` to a Riemann surface which is constant on the fibres
+* **Descent at a point.** If `f` is holomorphic and not constant near `x`, and `h ∘ f` is
+  holomorphic near `x`, then `h` is holomorphic at `f x`
+  (`TauCeti.RiemannSurface.mdifferentiableAt_of_comp_of_not_eventuallyConst`). By the open mapping
+  theorem `h` is continuous at `f x`, and `f` has local inverses at the points near `x` other than
+  `x`, so `h` is holomorphic near `f x` off `f x`; thus `f x` is a removable singularity. Here `f`
+  may be any map of Riemann surfaces, and `h` may take values in any complex manifold modelled on a
+  complete space.
+* **Transition maps.** Let `π` be a continuous surjection from a Riemann surface to a topological
+  space which is constant near no point. If two charts `c` and `c'` of the target have holomorphic
+  pullbacks `c ∘ π` and `c' ∘ π`, then the transition map `c' ∘ c⁻¹` is holomorphic
+  (`OpenPartialHomeomorph.differentiableOn_symm_trans_of_comp`), by descent along `c ∘ π`. So the
+  charts with holomorphic pullback form a holomorphic atlas as soon as they cover the target.
+* **Descent.** A holomorphic map `g : X → Z` to a complex manifold which is constant on the fibres
   of `f` is `h ∘ f` for a holomorphic `h : Y → Z`
-  (`TauCeti.RiemannSurface.FiniteHolomorphicMap.exists_mdifferentiable_comp_eq`). The map `h` is
-  continuous because `f` is an open surjection, hence a quotient map. Near a point `f x` at which
-  `f` is a local biholomorphism, `h` is `g` composed with a local inverse of `f`, and the finitely
-  many remaining points, images of ramification points, are removable singularities. So a map
-  `h : Y → Z` is holomorphic exactly when `h ∘ f` is
+  (`TauCeti.RiemannSurface.FiniteHolomorphicMap.exists_mdifferentiable_comp_eq`), by descent at
+  every point. So a map `h : Y → Z` is holomorphic exactly when `h ∘ f` is
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.mdifferentiable_comp_iff`).
+  The criterion holds for every surjective holomorphic `f` which is constant near no point, without
+  compactness (`TauCeti.RiemannSurface.mdifferentiable_comp_iff_of_surjective`).
 * **Fibres agreeing off a finite set.** If a continuous map `g` to a Hausdorff space is constant
   on the fibres of `f` as soon as these fibres are taken off a finite set, then it is constant on
   all fibres of `f`
@@ -64,7 +73,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.RiemannSurface
 
-variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+variable {X Y : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y]
 
 /-! ### Germs under precomposition with a local biholomorphism -/
@@ -122,46 +131,108 @@ theorem germFactorsThrough_comp_iff (hπa : ∀ᶠ x in 𝓝 a, MDifferentiableA
 
 end Germ
 
+/-! ### Descent at a point -/
+
+section Local
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] {H' : Type*}
+  [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'} {Z : Type*} [TopologicalSpace Z]
+  [ChartedSpace H' Z] [IsManifold I' 1 Z]
+
+/-- **Holomorphic descent, at a point.** Let `f : X → Y` be holomorphic and not constant near `x`.
+A map `h : Y → Z` to a complex manifold whose pullback `h ∘ f` is holomorphic near `x` is
+holomorphic at `f x`. -/
+theorem mdifferentiableAt_of_comp_of_not_eventuallyConst {f : X → Y} {h : Y → Z} {x : X}
+    (hf : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f y) (hne : ¬ EventuallyConst f (𝓝 x))
+    (hh : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) I' (h ∘ f) y) :
+    MDifferentiableAt 𝓘(ℂ) I' h (f x) := by
+  -- By the open mapping theorem, it suffices to argue near `x`.
+  have hopen := nhds_le_map_nhds_of_not_eventuallyConst hf hne
+  have hc : ContinuousAt h (f x) :=
+    (tendsto_map'_iff.2 hh.self_of_nhds.continuousAt.tendsto).mono_left hopen
+  -- Near `f x` but off `f x`, `h` is `h ∘ f` composed with a local inverse of `f`; the point `f x`
+  -- itself is a removable singularity.
+  refine mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE hc
+    (eventually_nhdsWithin_iff.2 (hopen (mem_map.2 ?_)))
+  filter_upwards [eventually_nhdsWithin_iff.1 (eventually_localMultiplicity_eq_one hf hne),
+    hf.eventually_nhds, hh] with y hy hfy hhy hyx
+  exact (((localMultiplicity_eq_one_iff_isLocalDiffeomorphAt hfy).1
+    (hy fun h ↦ hyx (congrArg f h))).mdifferentiableAt_comp_iff one_ne_zero).1 hhy
+
+/-- **Holomorphic descent, as a criterion.** Let `f : X → Y` be a surjective holomorphic map which
+is constant near no point. A map `h : Y → Z` to a complex manifold is holomorphic if and only if its
+pullback `h ∘ f` is. -/
+theorem mdifferentiable_comp_iff_of_surjective {f : X → Y} {h : Y → Z}
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hsurj : Surjective f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) :
+    MDifferentiable 𝓘(ℂ) I' (h ∘ f) ↔ MDifferentiable 𝓘(ℂ) I' h :=
+  ⟨fun hh ↦ hsurj.forall.2 fun x ↦
+    mdifferentiableAt_of_comp_of_not_eventuallyConst (.of_forall hf) (hne x) (.of_forall hh),
+    fun hh ↦ hh.comp hf⟩
+
+/-- **Transition maps between charts with holomorphic pullback.** Let `π` be a continuous surjection
+from a Riemann surface `X` to a topological space `Q` which is constant near no point. If the
+pullbacks `c ∘ π` and `c' ∘ π` of two homeomorphisms from open subsets of `Q` onto open subsets of
+`ℂ` are holomorphic, then the transition map `c' ∘ c⁻¹` is holomorphic. -/
+theorem _root_.OpenPartialHomeomorph.differentiableOn_symm_trans_of_comp {Q : Type*}
+    [TopologicalSpace Q] {π : X → Q} {c c' : OpenPartialHomeomorph Q ℂ} (hπ : Continuous π)
+    (hsurj : Surjective π) (hne : ∀ x, ¬ EventuallyConst π (𝓝 x))
+    (hc : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c ∘ π) (π ⁻¹' c.source))
+    (hc' : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c' ∘ π) (π ⁻¹' c'.source)) :
+    DifferentiableOn ℂ (c' ∘ c.symm) (c.symm ≫ₕ c').source := by
+  intro t ht
+  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at ht
+  obtain ⟨z, hz⟩ := hsurj (c.symm t)
+  have hzc : π z ∈ c.source := hz ▸ c.map_target ht.1
+  have hN := (c.open_source.preimage hπ).mem_nhds hzc
+  have hN' := (c'.open_source.preimage hπ).mem_nhds (hz ▸ ht.2 : π z ∈ c'.source)
+  -- The transition map descends `c' ∘ π` along the holomorphic map `c ∘ π`.
+  have key : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (c' ∘ c.symm) ((c ∘ π) z) := by
+    refine mdifferentiableAt_of_comp_of_not_eventuallyConst ?_ (fun h ↦ ?_) ?_
+    · filter_upwards [eventually_mem_nhds_iff.2 hN] with y hy using hc.mdifferentiableAt hy
+    · refine hne z ((h.comp c.symm).congr ?_)
+      filter_upwards [hN] with y hy using c.left_inv hy
+    · filter_upwards [hN, eventually_mem_nhds_iff.2 hN'] with y hy hy'
+      refine (hc'.mdifferentiableAt hy').congr_of_eventuallyEq ?_
+      filter_upwards [(c.open_source.preimage hπ).mem_nhds hy] with w hw
+      simp only [comp_apply, c.left_inv hw]
+  rw [comp_apply, hz, c.right_inv ht.1] at key
+  exact key.differentiableAt.differentiableWithinAt
+
+end Local
+
 /-! ### Descent along finite holomorphic maps -/
 
 namespace FiniteHolomorphicMap
 
 variable (f : FiniteHolomorphicMap X Y)
 
+section Descent
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] {H' : Type*}
+  [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'} {Z : Type*} [TopologicalSpace Z]
+  [ChartedSpace H' Z] [IsManifold I' 1 Z]
+
 /-- **Holomorphic descent.** Let `f : X → Y` be a finite holomorphic map from a compact Riemann
-surface to a connected one. A holomorphic map `g : X → Z` to a Riemann surface which takes the same
+surface to a connected one. A holomorphic map `g : X → Z` to a complex manifold which takes the same
 value at any two points with the same image under `f` is `h ∘ f` for a holomorphic map
 `h : Y → Z`. -/
 theorem exists_mdifferentiable_comp_eq [CompactSpace X] [T2Space Y] [PreconnectedSpace Y]
-    [TopologicalSpace Z] [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] {g : X → Z}
-    (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g) (hfg : ∀ x x', f x = f x' → g x = g x') :
-    ∃ h : Y → Z, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h ∧ h ∘ f = g := by
+    {g : X → Z} (hg : MDifferentiable 𝓘(ℂ) I' g) (hfg : ∀ x x', f x = f x' → g x = g x') :
+    ∃ h : Y → Z, MDifferentiable 𝓘(ℂ) I' h ∧ h ∘ f = g := by
   set h : Y → Z := g ∘ surjInv f.surjective
   have hhf : h ∘ f = g := funext fun x ↦ hfg _ _ (surjInv_eq f.surjective (f x))
-  refine ⟨h, ?_, hhf⟩
-  -- `f` is an open surjection, hence a quotient map, so `h` is continuous.
-  have hq : IsQuotientMap f :=
-    (isOpenMap_of_forall_not_eventuallyConst f.holomorphic f.not_eventuallyConst).isQuotientMap
-      f.holomorphic.continuous f.surjective
-  have hc : Continuous h := hq.continuous_iff.2 (hhf ▸ hg.continuous)
-  -- Off the images of the finitely many ramification points, `h` is `g` composed with a local
-  -- inverse of `f`; the remaining points are removable singularities.
-  refine f.finite_branchValues.mdifferentiable_of_continuous_of_compl hc fun y hy ↦ ?_
-  obtain ⟨x, rfl⟩ := f.surjective y
-  have hL := (localMultiplicity_eq_one_iff_isLocalDiffeomorphAt
-    (.of_forall fun z ↦ f.holomorphic z)).1 ((f.notMem_branchValues_iff _).1 hy x rfl)
-  exact ((hL.mdifferentiableAt_comp_iff one_ne_zero).1 (hhf ▸ hg x)).mdifferentiableWithinAt
+  exact ⟨h, (mdifferentiable_comp_iff_of_surjective f.holomorphic f.surjective
+    f.not_eventuallyConst).1 (hhf ▸ hg), hhf⟩
 
 /-- **Holomorphic descent, as a criterion.** Let `f : X → Y` be a finite holomorphic map from a
-compact Riemann surface to a connected one. A map `g : Y → Z` to a Riemann surface is holomorphic
+compact Riemann surface to a connected one. A map `g : Y → Z` to a complex manifold is holomorphic
 if and only if its pullback `g ∘ f` is. -/
 theorem mdifferentiable_comp_iff [CompactSpace X] [T2Space Y] [PreconnectedSpace Y]
-    [TopologicalSpace Z] [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] {g : Y → Z} :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (g ∘ f) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g := by
-  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp f.holomorphic⟩
-  obtain ⟨h, hh, hhf⟩ := f.exists_mdifferentiable_comp_eq hg fun x x' hxx' ↦ by
-    simp only [comp_apply, hxx']
-  rwa [f.surjective.injective_comp_right hhf] at hh
+    {g : Y → Z} : MDifferentiable 𝓘(ℂ) I' (g ∘ f) ↔ MDifferentiable 𝓘(ℂ) I' g :=
+  mdifferentiable_comp_iff_of_surjective f.holomorphic f.surjective f.not_eventuallyConst
+
+end Descent
 
 /-- **Fibres agreeing off a finite set.** Let `f : X → Y` be a finite holomorphic map. If a
 continuous map `g` to a Hausdorff space takes the same value at any two points outside a finite set
