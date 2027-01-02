@@ -47,10 +47,11 @@ adjacent nodes of the diagram `A₂ₙ`, where `W_J` is a symmetric group on thr
 endomorphism of `W` that permutes the simple reflections is of the form `σ`
 (`CoxeterSystem.eq_diagramAut_of_forall_apply_simple_eq`).
 
-Suppose that `W` is a quotient of a subgroup of a group `G`, and that the simple reflections have
-representatives in `G` which satisfy the braid relations and which an endomorphism of `G` permutes
-through `e`. Then the product of the representatives along a reduced word of a fixed element is
-fixed by the endomorphism (`CoxeterSystem.map_prod_map_eq_self_of_diagramAut_eq_self`).
+Let `f` be a family in a monoid, indexed by the simple reflections, that satisfies the braid
+relations of `M`, and let `φ` be an endomorphism of the monoid with `φ (f i) = f (e i)`. Then `φ`
+fixes the product of `f` along every reduced word of an element fixed by `σ`
+(`CoxeterSystem.map_prod_map_eq_self_of_diagramAut_eq_self`). For example, `f` can consist of
+representatives of the simple reflections of a Weyl group in the normalizer of a torus.
 
 ## Main results
 
