@@ -69,6 +69,7 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
 * `ContinuousLinearMap.pow_two_mul_eq_comp`: `f ^ (2 * n) = fⁿ ∘ fⁿ`.
 * `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
   continuous linear equivalences is the image of the kernel of `T` under `f`.
+* `ContinuousLinearMap.ker_smul_one_sub`: for a scalar `c ≠ 0`, `ker (c - T) = ker (1 - c⁻¹ T)`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
 * `RingHom.map_apply_map_comm`: for a ring homomorphism `F` from a commutative semiring into the
@@ -226,6 +227,16 @@ theorem ker_equiv_comp_comp_symm {R E F E' F' : Type*} [Semiring R] [Topological
     ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp,
     LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, ContinuousLinearEquiv.toLinearEquiv_symm,
     LinearEquiv.symm_symm, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
+
+/-- For a scalar `c ≠ 0`, the nullspace of `c - T` is that of `1 - c⁻¹ T`, since
+`c - T = c (1 - c⁻¹ T)`. -/
+theorem ker_smul_one_sub {𝕜 M : Type*} [Field 𝕜] [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module 𝕜 M] [ContinuousConstSMul 𝕜 M] {c : 𝕜} (hc : c ≠ 0)
+    (T : M →L[𝕜] M) :
+    LinearMap.ker ((c • 1 - T : M →L[𝕜] M) : M →ₗ[𝕜] M) =
+      LinearMap.ker ((1 - c⁻¹ • T : M →L[𝕜] M) : M →ₗ[𝕜] M) := by
+  conv_lhs => rw [← smul_inv_smul₀ hc T, ← smul_sub]
+  rw [toLinearMap_smul, LinearMap.ker_smul _ _ hc]
 
 /-- Applying the indicator of a family of continuous semilinear maps to a vector gives the
 indicator of the applied family. -/

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
@@ -35,7 +36,8 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
 * `TauCeti.IsKernelOperator.apply_eq_zero_of_ae_eq_zero`: an integral operator vanishes on the
   functions that vanish `μ`-almost everywhere.
 * `TauCeti.IsKernelOperator.integral_apply_mul`: the operators of a kernel integrable on the
-  product and of the transposed kernel are adjoint for the pairing `∫ φ ψ dμ`.
+  product and of the transposed kernel are adjoint for the pairing `∫ φ ψ dμ`; for a continuous
+  kernel and a finite measure, `TauCeti.IsKernelOperator.integral_apply_mul_of_continuousKernel`.
 * `TauCeti.isKernelOperator_iff_eq_kernelOperator`: an operator has the continuous kernel `k`
   exactly when it is `kernelOperator μ k`.
 * `TauCeti.exists_norm_le_one_integral_norm_sub_le_norm_integral`: for each point `x`, test
@@ -117,6 +119,18 @@ theorem IsKernelOperator.integral_apply_mul [CompactSpace G] [OpensMeasurableSpa
   simp_rw [hA φ, hB ψ, mul_comm _ (ψ _), ← integral_const_mul]
   rw [integral_integral_swap hint]
   exact integral_congr_ae (.of_forall fun y ↦ integral_congr_ae (.of_forall fun x ↦ by ring))
+
+/-- **The integral operators of a continuous kernel and of its transpose are adjoint** for the
+bilinear pairing `∫ φ ψ dμ`, for a finite measure `μ`: a continuous kernel is bounded, hence
+integrable on the product. -/
+theorem IsKernelOperator.integral_apply_mul_of_continuousKernel [CompactSpace G]
+    [OpensMeasurableSpace G] {μ : Measure G} [IsFiniteMeasure μ] {k : C(G × G, 𝕜)}
+    {A B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hA : IsKernelOperator μ (fun x y ↦ k (x, y)) A)
+    (hB : IsKernelOperator μ (fun x y ↦ k (y, x)) B) (φ ψ : C(G, 𝕜)) :
+    ∫ x, A φ x * ψ x ∂μ = ∫ x, φ x * B ψ x ∂μ :=
+  hA.integral_apply_mul hB (.of_bound
+    k.continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact.aestronglyMeasurable ‖k‖
+    (.of_forall k.norm_coe_le_norm)) φ ψ
 
 variable [CompactSpace G] [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasure μ]
 
