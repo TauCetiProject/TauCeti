@@ -42,7 +42,8 @@ Serre system.
 
 * `TauCeti.SplitMaximalTorus.RootModel.conjugatesBy_simpleWeylPoint` and
   `TauCeti.SplitMaximalTorus.RootModel.conjugatesBy_prod_map_simpleWeylPoint`: the point `nᵢ`
-  represents `sᵢ`, and a product of these points represents the product of the reflections.
+  represents `sᵢ`, and the product of these points along a word acts on the characters as the
+  inverse of the Weyl element of the word.
 * `TauCeti.SplitMaximalTorus.RootModel.prod_map_simpleWeylPoint_braidWord`: the braid relations.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.mapDomain_simpleWeylPoint`: pinned isomorphisms
   match the points `nᵢ`.
@@ -153,8 +154,8 @@ theorem prod_map_simpleWeylPoint_braidWord (i j : b.support) :
   · exact (hs.weylUnit_braid_of_cartan_eq_neg_three (by simp) (by simp) ((hC j i).trans h)
       ((hC i j).trans h') _ _ _ _).symm
 
-/-- **The product of the points `nᵢ` along a word represents the product of the reflections.** A
-point acts on the characters from the right, so the action is that of the inverse Weyl element. The
+/-- **The product of the points `nᵢ` along a word acts as the inverse of its Weyl element.** Points
+act on the characters from the right, so the reflections are multiplied in the reverse order. The
 word need not be reduced. -/
 theorem conjugatesBy_prod_map_simpleWeylPoint [Finite ι] [P.IsReduced] (l : List b.support) :
     p.torus.coordinateMap.hom.ConjugatesBy (l.map M.simpleWeylPoint).prod
