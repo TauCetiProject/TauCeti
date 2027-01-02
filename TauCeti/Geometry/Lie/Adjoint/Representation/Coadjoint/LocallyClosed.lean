@@ -26,7 +26,10 @@ for the orbit read through any homeomorphism out of `𝔤*`, such as coordinates
 identification with the continuous dual
 (`Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff`). In the
 coordinates dual to a finite basis `b` of `𝔤`, the orbit map is `[g] ↦ (Ad*_g ν (b i))ᵢ`
-(`Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation`).
+(`Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation`), and it is an
+embedding exactly when `ι_ν` is
+(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_apply_basis_iff`). Whether `ι_ν` is an
+embedding depends only on the orbit of `ν` (`Representation.isEmbedding_orbitMap_of_mem_range`).
 
 The coadjoint action is jointly continuous (`TauCeti.Lie.continuous_coadjointRepresentation_apply`)
 and `𝔤*` is locally compact, so this is the open mapping theorem for orbits of σ-compact groups
@@ -113,6 +116,18 @@ theorem equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation {κ :
     ModuleTopology.equivFunHomeomorph b.dualBasis ∘ (coadjointRepresentation ℝ I G).orbitMap ν =
       fun o i ↦ (coadjointRepresentation ℝ I G).orbitMap ν o (b i) :=
   funext fun o ↦ funext fun i ↦ by simp
+
+omit [FiniteDimensional ℝ E] in
+/-- **Embedded coadjoint orbits in coordinates.** For a finite basis `b` of `𝔤` and the module
+topology on `𝔤*`, the orbit map `[g] ↦ Ad*_g ν` is a topological embedding if and only if it is
+one in the coordinates dual to `b`, that is, `[g] ↦ (Ad*_g ν (b i))ᵢ` is one. -/
+theorem isEmbedding_orbitMap_coadjointRepresentation_apply_basis_iff {κ : Type*} [Finite κ]
+    (b : Basis κ ℝ (GroupLieAlgebra I G)) (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    IsEmbedding (fun o i ↦ (coadjointRepresentation ℝ I G).orbitMap ν o (b i)) ↔
+      IsEmbedding ((coadjointRepresentation ℝ I G).orbitMap ν) := by
+  classical
+  rw [← equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation b ν,
+    Homeomorph.comp_isEmbedding_iff]
 
 /-- **The coadjoint orbits of a compact group are closed.** For a compact real Lie group `G` and
 the module topology on `𝔤*`, the coadjoint orbit of `ν`, the image of the orbit map
