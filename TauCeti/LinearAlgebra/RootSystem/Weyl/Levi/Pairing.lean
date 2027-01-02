@@ -47,6 +47,8 @@ does the root pairing of the indivisible roots, `RootPairing.indivisible` in
   restriction is compatible with the group operations.
 * `RootPairing.Base.leviAut_mem_basedAut`: a based automorphism which permutes the roots of `M_J`
   restricts to a based one.
+* `RootPairing.Base.exists_weylGroup_smul_eq_leviPairing`: the Weyl group of `M_J` acts on the
+  weights through elements of the Weyl group of `P`.
 
 ## References
 
@@ -362,5 +364,13 @@ theorem leviAutHom_mem_zpowers {φ γ : Γ} (hφ : μ γ ∈ Subgroup.zpowers (�
 end Action
 
 end Aut
+
+/-! ### The Weyl group -/
+
+/-- **The Weyl group of the Levi subgroup of `J`** acts on the weights through elements of the Weyl
+group of `P`. -/
+theorem exists_weylGroup_smul_eq_leviPairing (v : (b.leviPairing J).weylGroup) :
+    ∃ w : P.weylGroup, ∀ x : M, w • x = v • x :=
+  P.exists_weylGroup_smul_eq_restrictIdx _ _ v
 
 end RootPairing.Base

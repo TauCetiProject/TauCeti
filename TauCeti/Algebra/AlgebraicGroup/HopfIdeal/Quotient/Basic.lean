@@ -261,9 +261,8 @@ theorem liftQuotient_surjective_of_surjective (I : HopfIdeal R H) (f : H ⟶ K)
     (hf : I.toIdeal ≤ RingHom.ker f.hom.toAlgHom.toRingHom)
     (hsurj : Function.Surjective f.hom) :
     Function.Surjective (liftQuotient I f hf).hom := by
-  intro y
-  obtain ⟨x, rfl⟩ := hsurj y
-  exact ⟨Ideal.Quotient.mkₐ R I.toIdeal x, liftQuotient_mk I f hf x⟩
+  rw [hom_liftQuotient]
+  exact Bialgebra.Quotient.liftBialgHom_surjective _ _ _ hsurj
 
 end TauCeti.CommHopfAlgCat
 

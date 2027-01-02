@@ -221,11 +221,8 @@ theorem exists_mem_fixedWeylGroup_forall_dual_smul_eq_iff (hg : g ∈ b.basedAut
   obtain ⟨y', rfl⟩ := P.flip.toPerfPair.surjective f'
   have key (w : P.Aut) (z z' : N) :
       (∀ x, P.flip.toPerfPair z (w • x) = P.flip.toPerfPair z' x) ↔ w.coweightEquiv z = z' := by
-    rw [← P.flip.toPerfPair.injective.eq_iff, LinearMap.ext_iff]
-    refine forall_congr' fun x ↦ ?_
-    rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply]
-    simp only [LinearMap.toLinearMap_toPerfPair, flip_toLinearMap, LinearMap.flip_apply,
-      Equiv.toLinearMap_weightEquiv]
+    simp only [Equiv.coweightEquiv_eq_iff, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+      LinearMap.toLinearMap_toPerfPair, flip_toLinearMap, LinearMap.flip_apply]
   have h := exists_mem_fixedWeylGroup_coweightEquiv_eq_iff hg ((key g y' y').mp hf')
     ((key g y y).mp hf)
   simpa only [← key, Subgroup.smul_def] using h

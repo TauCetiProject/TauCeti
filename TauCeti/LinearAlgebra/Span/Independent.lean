@@ -18,6 +18,8 @@ independent family of submodules, then the span of the vectors meets each of the
 span of the vectors assigned to it. The sum of an independent family of free submodules is free.
 Membership in the members of a smaller family, over any semiring, can be read off from the sum of
 that family.
+A nonzero vector of a member of an independent family lies in the sum of some of the members only if
+its own member is one of them.
 
 ## Main results
 
@@ -25,11 +27,22 @@ that family.
 * `iSupIndep.mem_of_sub_mem_iSup`: a vector of `P i` that agrees, modulo the sum of submodules
   `L j` contained in `P j`, with a sum of vectors of the other `P j` is in `L i`.
 * `iSupIndep.free_iSup`: the sum of free independent submodules is free.
+* `iSupIndep.mem_biSup_iff_of_mem`: a nonzero vector of `P i` lies in the sum of the `P j` with the
+  property `p j` exactly when `p i` holds.
 -/
 
 public section
 
 namespace iSupIndep
+
+/-- Let the submodules `P i` be independent. A nonzero vector of `P i` lies in the sum of the `P j`
+with the property `p j` exactly when `i` has this property. -/
+theorem mem_biSup_iff_of_mem {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {P : ι → Submodule R M} (hP : iSupIndep P) {p : ι → Prop} {i : ι} {x : M} (hx : x ∈ P i)
+    (hx₀ : x ≠ 0) : x ∈ ⨆ (j) (_ : p j), P j ↔ p i :=
+  ⟨fun h ↦ by_contra fun hi ↦
+    hx₀ (Submodule.disjoint_def.mp (hP.disjoint_biSup (y := {j | p j}) hi) x hx h),
+    fun h ↦ Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem h hx)⟩
 
 variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] {P : ι → Submodule R M}
 

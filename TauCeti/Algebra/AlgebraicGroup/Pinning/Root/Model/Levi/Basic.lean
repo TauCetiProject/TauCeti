@@ -109,7 +109,7 @@ theorem standardLeviHopfIdeal_le_definingIdeal (J : Set b.support) :
   exact T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal _
 
 /-- A standard coweight for `J` pairs to zero exactly with the roots in the span of `J`. -/
-private theorem pairing_root_eq_zero_iff (hy : b.IsStandardCoweight J y) (i : ι) :
+theorem pairing_root_eq_zero_iff (hy : b.IsStandardCoweight J y) (i : ι) :
     DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv (P.root i)))
       (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = 0 ↔ i ∈ leviRoots P b J := by
   rw [pairing_characterEquiv_cocharacterEquiv]

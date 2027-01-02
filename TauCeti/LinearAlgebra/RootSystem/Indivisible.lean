@@ -386,16 +386,12 @@ theorem exists_weylGroup_indivisible_smul_eq (w : P.weylGroup) :
   -- The action of an automorphism on the weight space is defined as `Equiv.weightHom`.
   exact ⟨w', fun x ↦ congr($hw' x)⟩
 
+omit [Finite ι] [IsDomain R] [CharZero R] [P.IsCrystallographic] in
 /-- Every element of the Weyl group of the indivisible subsystem acts on the weight space as an
 element of the Weyl group. -/
 theorem exists_weylGroup_smul_eq_indivisible (w' : P.indivisible.weylGroup) :
-    ∃ w : P.weylGroup, ∀ x : M, w • x = w' • x := by
-  have hw' : Equiv.weightHom P.indivisible w' ∈
-      ((Equiv.weightHom P.indivisible).domRestrict P.indivisible.weylGroup).range := ⟨w', rfl⟩
-  rw [range_weylGroup_weightHom_indivisible] at hw'
-  obtain ⟨w, hw⟩ := hw'
-  -- The action of an automorphism on the weight space is defined as `Equiv.weightHom`.
-  exact ⟨w, fun x ↦ congr($hw x)⟩
+    ∃ w : P.weylGroup, ∀ x : M, w • x = w' • x :=
+  P.exists_weylGroup_smul_eq_restrictIdx _ _ w'
 
 /-- Every root is a nonnegative or a nonpositive integer combination of the simple roots of a
 base of the indivisible subsystem. -/

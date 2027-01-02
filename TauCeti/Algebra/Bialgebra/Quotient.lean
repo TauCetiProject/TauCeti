@@ -37,6 +37,7 @@ of a `TauCeti.HopfIdeal`, use `Bialgebra.Quotient.liftBialgHom I.toIdeal` direct
 * `Bialgebra.Quotient.ker_mkBialgHom`: the kernel of the quotient morphism `H → H ⧸ J` is `J`.
 * `Bialgebra.Quotient.liftBialgHom_injective`: the induced morphism is injective when `J` contains
   the kernel of `f`.
+* `Bialgebra.Quotient.liftBialgHom_surjective`: the induced morphism is surjective when `f` is.
 
 ## References
 
@@ -124,6 +125,12 @@ theorem liftBialgHom_injective (f : H →ₐc[R] K)
     Ideal.Quotient.liftₐ_apply] at hxy
   exact RingHom.lift_injective_of_ker_le_ideal J (f := f.toAlgHom.toRingHom)
     (fun _ ha ↦ hf ha) hJ hxy
+
+/-- The quotient lift of a surjective morphism is surjective. -/
+theorem liftBialgHom_surjective (f : H →ₐc[R] K)
+    (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) (hsurj : Function.Surjective f) :
+    Function.Surjective (liftBialgHom J f hf) := fun y ↦
+  (hsurj y).imp' _ fun x hx ↦ (liftBialgHom_mk J f hf x).trans hx
 
 /-- A bialgebra morphism out of the quotient is determined by its precomposition with the
 quotient map. -/

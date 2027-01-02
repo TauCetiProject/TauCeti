@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
+public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Restricting a root pairing to a reflection-stable set of roots
@@ -38,6 +40,8 @@ Three constructions are instances of this one:
   coroot span and the reflections of the restriction are contained in those of `P`.
 * `RootPairing.Equiv.restrictIdx_mul`, `RootPairing.Equiv.restrictIdx_pow`,
   `RootPairing.Equiv.inv_restrictIdx`: restriction is compatible with the group operations.
+* `RootPairing.exists_weylGroup_smul_eq_restrictIdx`: the Weyl group of the restriction acts on
+  the weights through elements of the Weyl group of `P`.
 
 ## References
 
@@ -140,6 +144,24 @@ instance [P.IsReduced] : (P.restrictIdx p hp).IsReduced :=
 instance [P.flip.IsReduced] : (P.restrictIdx p hp).flip.IsReduced := by
   rw [flip_restrictIdx]
   infer_instance
+
+/-! ### The Weyl group -/
+
+/-- **The Weyl group of the restriction of a root pairing** to the roots with `p` acts on the
+weights through elements of the Weyl group of `P`. -/
+theorem exists_weylGroup_smul_eq_restrictIdx (v : (P.restrictIdx p hp).weylGroup) :
+    ∃ w : P.weylGroup, ∀ x : M, w • x = v • x := by
+  have hv : Equiv.weightHom _ v.val ∈ ((Equiv.weightHom P).domRestrict P.weylGroup).range := by
+    rw [range_weylGroup_weightHom]
+    have hsub : Set.range (P.restrictIdx p hp).reflection ⊆ Set.range P.reflection :=
+      Set.range_subset_iff.mpr fun i ↦ ⟨i, (P.restrictIdx_reflection p hp i).symm⟩
+    refine Subgroup.closure_mono hsub ?_
+    rw [← range_weylGroup_weightHom]
+    exact ⟨v, MonoidHom.domRestrict_apply ..⟩
+  obtain ⟨w, hw⟩ := hv
+  refine ⟨w, fun x ↦ ?_⟩
+  rw [Subgroup.smul_def, Subgroup.smul_def, ← Equiv.weightHom_apply_eq_smul,
+    ← Equiv.weightHom_apply_eq_smul, ← hw, MonoidHom.domRestrict_apply]
 
 /-! ### Automorphisms -/
 

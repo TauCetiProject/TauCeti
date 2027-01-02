@@ -64,6 +64,9 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
   pairing of weights with coweights, and `RootPairing.toLinearMap_smul_weylGroupFlipEquiv_smul` is
   the case of the Weyl group.
+* `RootPairing.Equiv.coweightEquiv_eq_iff`: the coweight map of an equivalence is determined by the
+  pairing with weights, and `RootPairing.weylGroupFlipEquiv_smul_eq_iff` is the case of the Weyl
+  group.
 * `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` fixes exactly the coweights
   fixed by the coweight-space map of `f`.
 * `RootPairing.Equiv.coweightEquiv_symm_mem_fixedSubmodule_of_commute`: an automorphism commuting
@@ -370,6 +373,14 @@ theorem autFlip_mem_stabilizer_iff {f : P.Aut} {s : Set ι} :
     autFlip P f ∈ MulAction.stabilizer P.flip.Aut s ↔ f ∈ MulAction.stabilizer P.Aut s := by
   simp only [MulAction.mem_stabilizer_iff, autFlip_smul_set]
 
+/-- The coweight map of an equivalence is determined by the pairing with weights: it carries `z` to
+`y` exactly when `⟨e x, z⟩ = ⟨x, y⟩` for all weights `x`. -/
+theorem coweightEquiv_eq_iff {e : P.Equiv Q} {z : N₂} {y : N} :
+    e.coweightEquiv z = y ↔ ∀ x, Q.toLinearMap (e.weightEquiv x) z = P.toLinearMap x y := by
+  rw [← P.flip.toPerfPair.injective.eq_iff, LinearMap.ext_iff]
+  simp only [LinearMap.toLinearMap_toPerfPair, flip_toLinearMap, LinearMap.flip_apply,
+    toLinearMap_weightEquiv]
+
 /-- An automorphism `f` acting on weights and `autFlip P f` acting on coweights preserve the
 pairing: `⟨f x, (autFlip P f) y⟩ = ⟨x, y⟩`, so `autFlip P f` is the contragredient of `f`. -/
 theorem toLinearMap_weightEquiv_autFlip (f : P.Aut) (x : M) (y : N) :
@@ -508,5 +519,13 @@ theorem toLinearMap_smul_weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w :
   have hx : w • x = (w : P.Aut).weightEquiv x := rfl
   rw [hx, weylGroupFlipEquiv_smul, ← Equiv.weightEquiv_autFlip,
     Equiv.toLinearMap_weightEquiv_autFlip]
+
+/-- The action of `w` on coweights is determined by the pairing with weights: `w` carries `y` to `z`
+exactly when `⟨w x, z⟩ = ⟨x, y⟩` for all weights `x`. -/
+theorem weylGroupFlipEquiv_smul_eq_iff {P : RootPairing ι R M N} {w : P.weylGroup} {y z : N} :
+    weylGroupFlipEquiv P w • y = z ↔ ∀ x, P.toLinearMap (w • x) z = P.toLinearMap x y := by
+  rw [weylGroupFlipEquiv_smul, LinearEquiv.symm_apply_eq, eq_comm, Equiv.coweightEquiv_eq_iff]
+  -- `P.Aut` acts on the weight space via `weightHom P`, so this holds by definition of the action.
+  rfl
 
 end RootPairing
