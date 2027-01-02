@@ -10,14 +10,17 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Iwahori
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -50,9 +53,11 @@ maximal ideal, is open and compact as well.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
   Iwahori subgroup of `GL_n(F)` is open and compact.
 * `HeckeRing.GLn.isOpen_map_iwahoriOne_integer`,
-  `HeckeRing.GLn.isCompact_map_iwahoriOne_integer`: so is the pro-`p` Iwahori subgroup. By
-  `TauCeti.HasUnitProOrder.map_iwahoriOne_integer` its pro-order is invertible if that of the
-  Iwahori subgroup is.
+  `HeckeRing.GLn.isCompact_map_iwahoriOne_integer`: so is the pro-`p` Iwahori subgroup.
+* `HeckeRing.GLn.hasUnitProOrder_map_iwahoriOne_integer`: the pro-`p` Iwahori subgroup has
+  invertible pro-order in `A` if the order of the residue field is a unit of `A`. By
+  `TauCeti.HasUnitProOrder.map_iwahoriOne_integer` this also holds if the Iwahori subgroup has
+  invertible pro-order.
 * `TauCeti.HasUnitProOrder.map_iwahori_integer`,
   `TauCeti.HasUnitProOrder.isUnit_natCard_GL_residueField`: if `GL_n(𝒪[F])` has invertible pro-order
   in `A`, then so does the Iwahori subgroup, and the order of `GL_n` of the residue field is a unit
@@ -200,6 +205,21 @@ theorem isCompact_map_iwahoriOne_integer :
 instance compactSpace_map_iwahoriOne_integer :
     CompactSpace ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
   isCompact_iff_compactSpace.1 (isCompact_map_iwahoriOne_integer F m)
+
+variable {F m} in
+/-- If the order of the residue field of `F` is a unit in `A`, or equivalently if the residue
+characteristic `p` is, then the pro-`p` Iwahori subgroup of `GL_m(F)` has invertible pro-order in
+`A`. The Iwahori subgroup itself need not have invertible pro-order. -/
+theorem hasUnitProOrder_map_iwahoriOne_integer {A : Type*} [Semiring A]
+    (hq : IsUnit (Nat.card 𝓀[F] : A)) :
+    HasUnitProOrder A ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) := by
+  have : Fact (ringChar 𝓀[F]).Prime := ⟨CharP.char_is_prime 𝓀[F] _⟩
+  let φ := GeneralLinearGroup.map (n := m) (algebraMap 𝒪[F] F)
+  have hφ : Continuous φ := Continuous.generalLinearGroup_map continuous_subtypeVal
+  have hp : IsProP (ringChar 𝓀[F]) ((iwahoriOne m 𝒪[F]).map φ) :=
+    (isProP_iwahoriOne (isAdic_maximalIdeal F) _).of_surjective (φ.subgroupMap _)
+      ((hφ.comp continuous_subtypeVal).subtype_mk _) (φ.subgroupMap_surjective _)
+  exact hp.hasUnitProOrder (hq.natCast_of_dvd (ringChar_dvd_natCard _))
 
 variable {F m} in
 /-- If the Iwahori subgroup of `GL_m(F)` has invertible pro-order in `A`, then so does the pro-`p`

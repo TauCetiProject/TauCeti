@@ -102,7 +102,8 @@ theorem finite_asModule_jacquetRep {A K m V : Type*} [CommRing A] [CommRing K] [
     [CompactSpace (GL m K ⧸ upperTriangularGroup m K)] [Module.Finite A[GL m K] ρ.asModule] :
     Module.Finite A[m → Kˣ] ρ.jacquetRep.asModule := by
   have := ρ.finite_asModule_comp_subtype_of_compactSpace_quotient (upperTriangularGroup m K)
-  have := finite_asModule_of_surjective _ ρ.jacquetRepMkUpperTriangular_surjective
+  have := finite_asModule_of_surjective ρ.jacquetRepMkUpperTriangular fun y ↦
+    (ρ.jacquetRepMk_surjective y).imp fun v hv ↦ by simpa using hv
   exact ρ.jacquetRep.finite_asModule_of_finite_asModule_comp UpperTriangularGroup.diag
 
 end Representation

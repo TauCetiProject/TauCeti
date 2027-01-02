@@ -23,6 +23,7 @@ import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
 import TauCeti.RepresentationTheory.Smooth.Jacquet
 import TauCeti.RepresentationTheory.Smooth.Jacquet.PrincipalSeries
 import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RepresentationTheory.Subrepresentation.Cyclic
 
 /-!
 # Iwahori invariants and the unramified principal series
@@ -47,7 +48,8 @@ vectors. So nothing changes if the coinduction is replaced by its subspace of sm
 is the usual principal series.
 
 The assumption that `p` is invertible in `k` is made in the form that the pro-`p` Iwahori subgroup
-`I₁` has invertible pro-order (`TauCeti.HasUnitProOrder`). The pro-order of `Iw` itself need not be
+`I₁` has invertible pro-order (`TauCeti.HasUnitProOrder`), which follows from it by
+`HeckeRing.GLn.hasUnitProOrder_map_iwahoriOne_integer`. The pro-order of `Iw` itself need not be
 invertible.
 
 ## The argument
@@ -143,14 +145,14 @@ theorem invariants_iwahori_ne_bot_of_intertwiningMap_coind
   set C := ((iwahori (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).comap
     (GeneralLinearGroup.diagonal (R := F) (n := Fin n))
   let σ : Representation k C _ := ρ.jacquetRep.comp C.subtype
-  let ℓ : IntertwiningMap σ (ofLinearCharacter ((unramifiedTorusCharacter F a).comp C.subtype)) :=
-    ((ρ.jacquetRepCoindHomEquiv _).symm Φ).toLinearMap.intertwiningMap_of_isIntertwiningMap _ _
-      fun t v ↦ by
-        simpa [σ] using ((ρ.jacquetRepCoindHomEquiv _).symm Φ).isIntertwining _ _ (t : _) v
+  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : IntertwiningMap σ
+      (ofLinearCharacter ((unramifiedTorusCharacter F a).comp C.subtype)), ℓ y ≠ 0 := by
+    rw [← ofLinearCharacter_comp]
+    exact ⟨((ρ.jacquetRepCoindHomEquiv _).symm Φ).res C.subtype, by rwa [IntertwiningMap.coe_res]⟩
   have hfin : σ.IsGFinite y := (σ.isGFinite_iff y).2 <|
     FiniteDimensional.span_of_finite k (σ.isLocallyConstant_orbit y).range_finite
-  obtain ⟨w, hw0, hw⟩ := ℓ.exists_ne_zero_forall_apply_eq_smul hfin hy
-  have hwC : w ∈ invariants σ := fun t ↦ by
+  obtain ⟨w, hw0, hw⟩ := ℓ.exists_ne_zero_forall_apply_eq_smul hfin hℓ
+  have hwC : w ∈ invariants σ := (mem_invariants _ _).2 fun t ↦ by
     have ht := unramifiedTorusCharacter_apply_of_valuation_eq_one a
       ((valuation F).diagGL_mem_map_iwahori_integer_iff.1 t.property)
     simpa only [MonoidHom.comp_apply, Subgroup.subtype_apply, ht, Units.val_one, one_smul]
@@ -239,13 +241,9 @@ theorem HasSphericalCharacter.exists_coind_unramifiedTorusCharacter {V : Type*} 
       Subtype.ext (hvK u (Subgroup.map_le_range _ _ hu))) hw0
   have hcoind := hasSphericalCharacter_coind_unramifiedTorusCharacter (F := F) a
   -- The image of `v` is nonzero, as `v` generates the source of `Φ`.
-  have hΦw : Φ w ≠ 0 := fun h0 ↦ hΦ <| IntertwiningMap.ext <| LinearMap.ext fun x ↦ by
-    have hker (g) : Φ (σ g w) = 0 := by rw [Φ.isIntertwining, h0, map_zero]
-    obtain ⟨y, hy, hyx⟩ := mem_of_mem_cyclicSubrepresentation
-      (p := (LinearMap.ker Φ.toLinearMap).map (Submodule.subtype _))
-      (fun g ↦ ⟨σ g w, LinearMap.mem_ker.2 (hker g),
-        Subrepresentation.coe_toRepresentation_apply ..⟩) x.property
-    exact (Subtype.ext hyx : y = x) ▸ LinearMap.mem_ker.1 hy
+  have hΦw : Φ w ≠ 0 := fun h0 ↦ hΦ <| IntertwiningMap.ext <|
+    LinearMap.ext_on_range (span_range_toRepresentation_cyclicSubrepresentation_eq_top v)
+      fun g ↦ by simpa [w, h0] using Φ.isIntertwining _ _ g w
   exact ⟨a, hσ.eq_of_apply_ne_zero hcoind Φ hw hΦw ▸ hcoind⟩
 
 /-- **Every character of the spherical Hecke algebra comes from an unramified principal series.**

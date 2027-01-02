@@ -200,8 +200,9 @@ theorem exists_isIrreducible_hasSphericalCharacter {k : Type u} [Field k] {G : T
     have h : (PermutationHecke.transposeAlgEquiv G (G ⧸ K) k).symm (MulOpposite.op
         (toLevelAlgEquiv K k (compInv K k f))) = toLevelAlgEquiv K k f := by
       rw [AlgEquiv.symm_apply_eq, PermutationHecke.transposeAlgEquiv_apply, toLevelAlgEquiv_compInv]
-    exact (congrArg (fun x ↦ θ ((toLevelAlgEquiv K k).symm x)) h).trans (by simp)
+    simp only [ψ, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, h, AlgEquiv.symm_apply_apply]
   let : Module (HeckeAlgebraLevel G K k)ᵐᵒᵖ k := Module.compHom k ψ.toRingHom
+  -- by definition of `Module.compHom`, an element acts on `k` as multiplication by its value of `ψ`
   have hsmul (h : (HeckeAlgebraLevel G K k)ᵐᵒᵖ) (c : k) : h • c = ψ h * c := rfl
   have : IsScalarTower k (HeckeAlgebraLevel G K k)ᵐᵒᵖ k :=
     ⟨fun a h c ↦ by rw [hsmul, hsmul, map_smul, smul_mul_assoc]⟩
@@ -217,6 +218,6 @@ theorem exists_isIrreducible_hasSphericalCharacter {k : Type u} [Field k] {G : T
     e.injective <| by
       rw [map_smul, hsmul]
       exact ((e.restrictScalars k).map_smul _ v).symm
-  exact congrArg Subtype.val h
+  rw [h, Submodule.coe_smul]
 
 end Representation
