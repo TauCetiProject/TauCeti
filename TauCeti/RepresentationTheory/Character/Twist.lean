@@ -254,6 +254,27 @@ theorem toSubmodule_subrepresentationCharTwistOrderIso_symm (p : Subrepresentati
     ((subrepresentationCharTwistOrderIso χ ρ).symm p).toSubmodule = p.toSubmodule :=
   (rfl)
 
+/-- Twisting the action on a subrepresentation agrees with restricting the twisted action
+to the same submodule. -/
+def charTwistToRepresentationEquiv {ρ : Representation k G V} (P : Subrepresentation ρ) :
+    (charTwist χ P.toRepresentation).Equiv
+      ((subrepresentationCharTwistOrderIso χ ρ).symm P).toRepresentation :=
+  .mk (LinearEquiv.ofEq _ _ (toSubmodule_subrepresentationCharTwistOrderIso_symm χ ρ P).symm)
+    fun g ↦ by ext v; simp
+
+/-- The identification of the two twisted actions preserves the underlying vector. -/
+@[simp]
+theorem charTwistToRepresentationEquiv_apply {ρ : Representation k G V} (P : Subrepresentation ρ)
+    (v : P.toSubmodule) : (charTwistToRepresentationEquiv χ P v).val = v.val := by
+  simp [charTwistToRepresentationEquiv]
+
+/-- The inverse identification also preserves the underlying vector. -/
+@[simp]
+theorem charTwistToRepresentationEquiv_symm_apply {ρ : Representation k G V}
+    (P : Subrepresentation ρ) (v : ((subrepresentationCharTwistOrderIso χ ρ).symm P).toSubmodule) :
+    ((charTwistToRepresentationEquiv χ P).symm v).val = v.val := by
+  simp [charTwistToRepresentationEquiv]
+
 /-- Twisting a representation by a character preserves and reflects finite generation over the group
 algebra: the submodules of the two modules over the group algebra form isomorphic lattices. -/
 @[simp]

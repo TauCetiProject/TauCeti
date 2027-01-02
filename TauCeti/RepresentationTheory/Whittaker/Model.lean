@@ -423,9 +423,9 @@ theorem whittakerModel_eq_bot_iff {ℓ : ρ.whittakerFunctionals ψ} :
 
 /-- Rescaling the functional can only make the Whittaker model smaller. -/
 theorem whittakerModel_smul_le (c : k) (ℓ : ρ.whittakerFunctionals ψ) :
-    whittakerModel (c • ℓ) ≤ whittakerModel ℓ := fun _ hW ↦
-  let ⟨v, hv⟩ := mem_whittakerModel_iff.1 hW
-  mem_whittakerModel_iff.2 ⟨c • v, fun g ↦ by simp [hv]⟩
+    whittakerModel (c • ℓ) ≤ whittakerModel ℓ := by
+  rw [whittakerModel_eq_range, whittakerMap_smul, whittakerModel_eq_range]
+  exact (whittakerMap ℓ).range_smul_le c
 
 /-- Rescaling the functional by a unit does not change the Whittaker model. -/
 @[simp]
@@ -681,9 +681,8 @@ theorem coe_whittakerModelEquiv_apply [ρ.IsIrreducible] (ℓ : ρ.whittakerFunc
 @[simp]
 theorem whittakerModelEquiv_symm_apply [ρ.IsIrreducible] (ℓ : ρ.whittakerFunctionals ψ)
     (hℓ : ℓ ≠ 0) (v : V) : (whittakerModelEquiv ℓ hℓ).symm
-      ⟨whittakerMap ℓ v, whittakerMap_mem_whittakerModel ℓ v⟩ = v :=
-  (congrArg _ (Subtype.ext (coe_whittakerModelEquiv_apply ℓ hℓ v).symm)).trans
-    ((whittakerModelEquiv ℓ hℓ).symm_apply_apply v)
+      ⟨whittakerMap ℓ v, whittakerMap_mem_whittakerModel ℓ v⟩ = v := by
+  simp [whittakerModelEquiv]
 
 /-- The Whittaker model of an irreducible representation for a nonzero functional is
 irreducible. -/

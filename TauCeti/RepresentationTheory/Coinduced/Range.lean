@@ -39,6 +39,19 @@ theorem mem_range_coindLift_iff {F : σ.coindV φ} :
     F ∈ f.coindLift.range ↔ ∃ v, ∀ g, F.val g = f (ρ g v) := by
   simp only [mem_range, Subtype.ext_iff, funext_iff, coindLift_apply_apply, eq_comm]
 
+/-- The Frobenius lift of the zero intertwiner is zero. -/
+@[simp]
+theorem coindLift_zero : (0 : IntertwiningMap (ρ.comp φ) σ).coindLift = 0 := by
+  ext v g
+  simp
+
+/-- The Frobenius lift is additive in the intertwiner. -/
+@[simp]
+theorem coindLift_add (f' : IntertwiningMap (ρ.comp φ) σ) :
+    (f + f').coindLift = f.coindLift + f'.coindLift := by
+  ext v g
+  simp
+
 /-- The lift vanishes exactly when the original intertwiner vanishes. -/
 @[simp]
 theorem coindLift_eq_zero_iff : f.coindLift = 0 ↔ f = 0 := by
@@ -47,8 +60,7 @@ theorem coindLift_eq_zero_iff : f.coindLift = 0 ↔ f = 0 := by
     ext v
     simpa using congrArg (fun F : σ.coindV φ ↦ F.val 1) (DFunLike.congr_fun h v)
   · rintro rfl
-    ext v g
-    simp
+    exact coindLift_zero
 
 /-- The zero map is the only intertwiner whose lift has trivial range. -/
 @[simp]
@@ -102,6 +114,12 @@ def coindLiftRangeEquiv (hf : f ≠ 0) : ρ.Equiv f.coindLift.range.toRepresenta
 @[simp]
 theorem coe_coindLiftRangeEquiv_apply (hf : f ≠ 0) (v : V) :
     (f.coindLiftRangeEquiv hf v).val = f.coindLift v := by
+  simp [coindLiftRangeEquiv]
+
+/-- The inverse realization recovers the vector from its coefficient function. -/
+@[simp]
+theorem coindLiftRangeEquiv_symm_apply (hf : f ≠ 0) (v : V) :
+    (f.coindLiftRangeEquiv hf).symm ⟨f.coindLift v, ⟨v, rfl⟩⟩ = v := by
   simp [coindLiftRangeEquiv]
 
 /-- With scalar endomorphisms, the range of a nonzero lift determines the original

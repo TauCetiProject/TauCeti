@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Twist
+import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.RepresentationTheory.Coinduced.CharacterTwist
 
 /-!
 # Twists and smooth induction
@@ -40,33 +42,34 @@ universe u v w
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {H : Subgroup G}
 
-/-- Multiplication by a smooth character `χ` of `G` sends smooth vectors of the coinduction of `σ`
-to smooth vectors of the coinduction of `σ'`, if `σ' h = χ h • σ h`. -/
-private noncomputable def coindMulChar {V : Type*} [AddCommGroup V] [Module A V]
-    (σ σ' : Representation A H V) {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
-    (h : ∀ x v, σ' x v = χ x • σ x v) (f : (σ.coind H.subtype).smoothVectors) :
-    (σ'.coind H.subtype).smoothVectors :=
-  ⟨⟨fun g ↦ χ g • f.val.val g, mem_coindV.2 fun x g ↦ by
-      -- The value at `x * g` is `χ (x * g) • σ x (f g)`.
-      have hf := mem_coindV.1 f.val.property x g
-      simp only [H.subtype_apply] at hf ⊢
-      rw [hf, h, map_mul, mul_comm, mul_smul, Units.smul_def (χ g), Units.smul_def (χ g), map_smul,
-        smul_comm]⟩, by
-    obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 f.property
-    obtain ⟨U', hU'⟩ := isSmoothCharacter_iff_exists_openSubgroup.1 hχ
-    refine mem_smoothVectors_iff_exists_openSubgroup.2 ⟨U ⊓ U', fun u hu ↦ ?_⟩
-    refine mem_stabilizer.2 (Subtype.ext (funext fun g ↦ ?_))
-    have hf : f.val.val (g * u) = f.val.val g :=
-      congrArg (fun x ↦ x.val g) (mem_stabilizer.1 (hU hu.1))
-    have hχu : χ u = 1 := hU' hu.2
-    have hχgu : χ (g * u) = χ g := by rw [map_mul, hχu, mul_one]
-    exact congrArg₂ (· • ·) hχgu hf⟩
+/-- Restrict the coinduction twist to smooth vectors. -/
+private noncomputable def indCompTwistIsoApp {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    {ψ : H →* Aˣ} (hψ : IsSmoothCharacter ψ) (h : ∀ x, ψ x = χ x)
+    (X : SmoothRep.{max v w} A H) :
+    (indFunctor.{u, v, w} A H ⋙ twist χ hχ).obj X ≅
+      (twist ψ hψ ⋙ indFunctor.{u, v, w} A H).obj X := by
+  have hres : ψ = χ.comp H.subtype := MonoidHom.ext h
+  subst ψ
+  let σ := X.obj.ρ.coind H.subtype
+  let e := X.obj.ρ.charTwistCoindEquiv H.subtype χ
+  let e' := (charTwistToRepresentationEquiv χ σ.smoothVectors).trans <|
+    e.ofSubrepresentations _ ((charTwist (χ.comp H.subtype) X.obj.ρ).coind H.subtype).smoothVectors
+      (by
+        rw [toSubmodule_subrepresentationCharTwistOrderIso_symm]
+        exact Submodule.map_equiv_eq_iff.mpr fun _ ↦
+          (e.toIntertwiningMap.mem_smoothVectors_apply_iff (EquivLike.injective e)).trans
+            (hχ.mem_smoothVectors_charTwist_iff σ))
+  exact mkIso e'.toLinearEquiv e'.isIntertwining'
 
-private theorem coindMulChar_val_val {V : Type*} [AddCommGroup V] [Module A V]
-    (σ σ' : Representation A H V) {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
-    (h : ∀ x v, σ' x v = χ x • σ x v) (f : (σ.coind H.subtype).smoothVectors) (g : G) :
-    (coindMulChar σ σ' hχ h f).val.val g = χ g • f.val.val g :=
-  rfl
+private theorem indCompTwistIsoApp_hom_apply {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    {ψ : H →* Aˣ} (hψ : IsSmoothCharacter ψ) (h : ∀ x, ψ x = χ x)
+    (X : SmoothRep.{max v w} A H) (f : ((indFunctor.{u, v, w} A H).obj X).obj) (g : G) :
+    ((indCompTwistIsoApp.{u, v, w} hχ hψ h X).hom.hom.hom f).val.val g = χ g • f.val.val g := by
+  have hres : ψ = χ.comp H.subtype := MonoidHom.ext h
+  subst ψ
+  unfold indCompTwistIsoApp
+  erw [mkIso_hom_hom_hom_apply]
+  simp [Units.smul_def]
 
 /-- **Smooth induction commutes with twists**: `Ind_H^G(σ) ⊗ χ ≅ Ind_H^G(σ ⊗ χ|_H)` for a smooth
 character `χ` of `G`, by multiplication with `χ`. The character `ψ` of `H` is given separately, with
@@ -74,41 +77,23 @@ a proof that it is the restriction of `χ`. -/
 noncomputable def indCompTwistIso {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : H →* Aˣ}
     (hψ : IsSmoothCharacter ψ) (h : ∀ x, ψ x = χ x) :
     indFunctor.{u, v, w} A H ⋙ twist χ hχ ≅ twist ψ hψ ⋙ indFunctor.{u, v, w} A H :=
-  NatIso.ofComponents
-    (fun X ↦
-      have h₁ (x : H) (v : X.obj.V) : charTwist ψ X.obj.ρ x v = χ x • X.obj.ρ x v := by
-        rw [charTwist_apply_apply, h, Units.smul_def]
-      have h₂ (x : H) (v : X.obj.V) :
-          X.obj.ρ x v = (χ⁻¹ : G →* Aˣ) x • charTwist ψ X.obj.ρ x v := by
-        rw [h₁, inv_apply, inv_smul_smul]
-      mkIso
-        { toFun := coindMulChar X.obj.ρ (charTwist ψ X.obj.ρ) hχ h₁
-          invFun := coindMulChar (charTwist ψ X.obj.ρ) X.obj.ρ hχ.inv h₂
-          map_add' f f' := Subtype.ext <| Subtype.ext <| funext fun g ↦ smul_add (χ g) _ _
-          map_smul' a f := Subtype.ext <| Subtype.ext <| funext fun g ↦
-            smul_comm (χ g) a (f.val.val g)
-          left_inv f := Subtype.ext <| Subtype.ext <| funext fun g ↦
-            inv_smul_smul (χ g) (f.val.val g)
-          right_inv f := Subtype.ext <| Subtype.ext <| funext fun g ↦
-            smul_inv_smul (χ g) (f.val.val g) }
-        fun x ↦ LinearMap.ext fun f ↦ Subtype.ext <| Subtype.ext <| funext fun g ↦ by
-          -- The two sides at `g` are `χ g • χ x • f (g * x)` and `χ (g * x) • f (g * x)`.
-          have h₃ := congrArg (fun k : ((indFunctor.{u, v, w} A H).obj X).obj ↦ k.val.val g)
-            (twist_obj_obj_ρ_apply χ hχ ((indFunctor.{u, v, w} A H).obj X) x f)
-          exact (congrArg (χ g • ·) h₃).trans <| (smul_smul (χ g) (χ x) (f.val.val (g * x))).trans
-            (congrArg (· • f.val.val (g * x)) (map_mul χ g x).symm))
+  NatIso.ofComponents (indCompTwistIsoApp.{u, v, w} hχ hψ h)
     fun {X Y} k ↦ hom_ext_apply fun f ↦ by
       refine indFunctor_obj_ext.{u, v, w} fun g ↦ ?_
-      -- Both composites send `f` to `g ↦ χ g • k (f g)`.
-      have h₀ := congrArg (fun x : ((indFunctor.{u, v, w} A H).obj Y).obj ↦ χ g • x.val.val g)
-        (twist_map_hom_hom_apply χ hχ ((indFunctor.{u, v, w} A H).map k) f)
-      have h₁ := indFunctor_map_hom_hom_apply_val_val.{u, v, w} k f g
-      have h₂ := indFunctor_map_hom_hom_apply_val_val.{u, v, w} ((twist ψ hψ).map k)
-        (coindMulChar X.obj.ρ (charTwist ψ X.obj.ρ) hχ
-          (fun x v ↦ by rw [charTwist_apply_apply, h, Units.smul_def]) f) g
-      have h₃ := twist_map_hom_hom_apply ψ hψ k (χ g • f.val.val g)
-      exact (h₀.trans (congrArg (χ g • ·) h₁)).trans
-        ((k.hom.hom.toLinearMap.map_smul (χ g : A) (f.val.val g)).symm.trans (h₂.trans h₃).symm)
+      -- Both composites send f to the function with value χ(g) • k(f(g)).
+      let f' := (indCompTwistIsoApp.{u, v, w} hχ hψ h X).hom.hom.hom f
+      trans (χ g : A) • k.hom.hom (f.val.val g)
+      · refine (indCompTwistIsoApp_hom_apply.{u, v, w} hχ hψ h Y
+          (((twist χ hχ).map ((indFunctor.{u, v, w} A H).map k)).hom.hom f) g).trans ?_
+        apply congrArg (χ g • ·)
+        exact (congrArg (fun x : ((indFunctor.{u, v, w} A H).obj Y).obj ↦ x.val.val g)
+          (twist_map_hom_hom_apply χ hχ ((indFunctor.{u, v, w} A H).map k) f)).trans
+            (indFunctor_map_hom_hom_apply_val_val.{u, v, w} k f g)
+      · symm
+        refine (indFunctor_map_hom_hom_apply_val_val.{u, v, w} ((twist ψ hψ).map k) f' g).trans ?_
+        refine (twist_map_hom_hom_apply ψ hψ k (f'.val.val g)).trans ?_
+        exact (congrArg k.hom.hom (indCompTwistIsoApp_hom_apply.{u, v, w} hχ hψ h X f g)).trans
+          (k.hom.hom.toLinearMap.map_smul (χ g : A) (f.val.val g))
 
 variable {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : H →* Aˣ} (hψ : IsSmoothCharacter ψ)
   (h : ∀ x, ψ x = χ x)
@@ -120,14 +105,19 @@ variable {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : H →* Aˣ} (hψ :
 theorem indCompTwistIso_hom_app_hom_hom_apply_val_val (X : SmoothRep.{max v w} A H)
     (f : ((indFunctor.{u, v, w} A H).obj X).obj) (g : G) :
     (((indCompTwistIso.{u, v, w} hχ hψ h).hom.app X).hom.hom f).val.val g = χ g • f.val.val g :=
-  (rfl)
+  indCompTwistIsoApp_hom_apply hχ hψ h X f g
 
 /-- The inverse isomorphism `Ind_H^G(σ ⊗ χ|_H) ≅ Ind_H^G(σ) ⊗ χ` sends `f` to
 `g ↦ χ(g)⁻¹ f(g)`. -/
 theorem indCompTwistIso_inv_app_hom_hom_apply_val_val (X : SmoothRep.{max v w} A H)
     (f : ((indFunctor.{u, v, w} A H).obj ((twist ψ hψ).obj X)).obj) (g : G) :
     (((indCompTwistIso.{u, v, w} hχ hψ h).inv.app X).hom.hom f).val.val g =
-      (χ g)⁻¹ • f.val.val g :=
-  (rfl)
+      (χ g)⁻¹ • f.val.val g := by
+  let I := indCompTwistIso.{u, v, w} hχ hψ h
+  have h₁ := indCompTwistIso_hom_app_hom_hom_apply_val_val.{u, v, w} hχ hψ h X
+    ((I.inv.app X).hom.hom f) g
+  have h₂ : (I.hom.app X).hom.hom ((I.inv.app X).hom.hom f) = f :=
+    congrArg (fun ξ ↦ ξ.hom.hom f) (I.inv_hom_id_app X)
+  exact eq_inv_smul_iff.2 (h₁.symm.trans (congrArg (fun x ↦ x.val.val g) h₂))
 
 end TauCeti.SmoothRep

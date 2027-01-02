@@ -83,6 +83,29 @@ theorem shalikaCoind_apply_fromBlocksGL_mul (a : GL n R) (g : GL (n ⊕ n) R) :
   simpa using shalikaCoind_apply_mul_left W
     ⟨fromBlocksGL (a, a), fromBlocksGL_mem_shalikaSubgroup a⟩ g
 
+/-- Central translation acts through the power of the multiplicative character given by
+the block size. -/
+@[simp]
+theorem shalikaCoind_apply_scalar_mul (z : Rˣ) (g : GL (n ⊕ n) R) :
+    W.val (GeneralLinearGroup.scalar (n ⊕ n) z * g) = (η z : k) ^ Fintype.card n * W.val g := by
+  simpa using shalikaCoind_apply_mul_left W
+    ⟨GeneralLinearGroup.scalar (n ⊕ n) z, scalar_mem_shalikaSubgroup z⟩ g
+
+/-- A function belongs to the Shalika space exactly when it satisfies the two translation
+laws for upper unipotent and doubled diagonal blocks. -/
+theorem mem_shalikaCoind_iff {F : GL (n ⊕ n) R → k} :
+    F ∈ coindV (shalikaSubgroup n R).subtype (ofLinearCharacter (shalikaCharacter n η ψ)) ↔
+      (∀ (X : Matrix n n R) g, F (upperBlockGL X * g) = (ψ (trace X) : k) * F g) ∧
+      (∀ (a : GL n R) g,
+        F (fromBlocksGL (a, a) * g) = (η (GeneralLinearGroup.det a) : k) * F g) := by
+  constructor
+  · intro h
+    exact ⟨shalikaCoind_apply_upperBlockGL_mul ⟨F, h⟩, shalikaCoind_apply_fromBlocksGL_mul ⟨F, h⟩⟩
+  · rintro ⟨hu, hd⟩
+    refine mem_coindV.mpr fun s g ↦ ?_
+    obtain ⟨x, rfl⟩ := (shalikaEquiv n R).surjective s
+    simp [shalikaHom_apply, mul_assoc, hu, hd, mul_left_comm]
+
 end
 
 /-! ### Determinant twists -/
@@ -152,15 +175,9 @@ translation action on the model attached to the twisted functional. -/
 def modelCharTwistEquiv :
     (charTwist (μ.comp GeneralLinearGroup.det) ℓ.coindLift.range.toRepresentation).Equiv
       (charTwistLinearEquiv μ ℓ).coindLift.range.toRepresentation :=
-  let P : Subrepresentation (charTwist (μ.comp GeneralLinearGroup.det) (shalikaCoind n η ψ)) :=
-    ⟨ℓ.coindLift.range.toSubmodule,
-      charTwist_apply_mem_of_apply_mem ℓ.coindLift.range.apply_mem_toSubmodule⟩
-  have hP : charTwist (μ.comp GeneralLinearGroup.det) ℓ.coindLift.range.toRepresentation =
-      P.toRepresentation := by
-    ext g W
-    simp [P]
-  (Representation.Equiv.ofEq hP).trans <| (shalikaCoindCharTwistEquiv μ).ofSubrepresentations
-    P (charTwistLinearEquiv μ ℓ).coindLift.range (by simp [P])
+  (charTwistToRepresentationEquiv (μ.comp GeneralLinearGroup.det) ℓ.coindLift.range).trans <|
+    (shalikaCoindCharTwistEquiv μ).ofSubrepresentations _
+      (charTwistLinearEquiv μ ℓ).coindLift.range (by simp)
 
 /-- The model isomorphism multiplies each value by the determinant character. -/
 @[simp]

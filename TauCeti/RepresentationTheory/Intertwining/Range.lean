@@ -46,6 +46,17 @@ variable {k G V W : Type*} [Monoid G]
 
 open Representation.IntertwiningMap
 
+/-- The inverse of the equivalence onto the range recovers the original vector. -/
+@[simp]
+theorem Representation.IntertwiningMap.equivOfRange_symm_apply [Semiring k]
+    [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : ρ.IntertwiningMap σ)
+    (hf : Function.Injective f) {P : Subrepresentation σ}
+    (hP : LinearMap.range f.toLinearMap = P.toSubmodule) (v : V) :
+    (f.equivOfRange hf hP).symm ⟨f v, hP.le (LinearMap.mem_range_self _ v)⟩ = v :=
+  (congrArg _ (Subtype.ext (f.equivOfRange_apply_coe hf hP v).symm)).trans
+    ((f.equivOfRange hf hP).symm_apply_apply v)
+
 /-- An equivalence onto a subrepresentation followed by the inclusion has that range. -/
 @[simp]
 theorem Representation.Equiv.range_subtype_comp [Semiring k] [AddCommMonoid V] [Module k V]
@@ -56,6 +67,15 @@ theorem Representation.Equiv.range_subtype_comp [Semiring k] [AddCommMonoid V] [
   rw [range_toSubmodule, comp_toLinearMap,
     LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective),
     Subrepresentation.toLinearMap_subtype, Submodule.range_subtype]
+
+/-- Rescaling an intertwiner can only shrink its range. -/
+theorem Representation.IntertwiningMap.range_smul_le [CommSemiring k] [AddCommMonoid V]
+    [Module k V] [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : ρ.IntertwiningMap σ)
+    (c : k) : (c • f).range ≤ f.range := by
+  rw [← Subrepresentation.toSubmodule_le_toSubmodule, range_toSubmodule, range_toSubmodule,
+    toLinearMap_smul]
+  exact LinearMap.range_smul_le_range _ _
 
 /-- Rescaling by a unit preserves the range of an intertwiner. -/
 @[simp]
@@ -85,9 +105,8 @@ theorem Representation.IntertwiningMap.range_le_range_iff [CommSemiring k] [AddC
     rw [smul_apply, ← map_smul, hv]
     simpa only [e, F, equivOfRange_apply_coe, codRestrict_apply_coe] using
       congrArg Subtype.val (e.apply_symm_apply (F v))
-  · rintro ⟨c, rfl⟩ w hw
-    obtain ⟨v, rfl⟩ := (mem_range _ _ _ _).mp hw
-    exact g.range.toSubmodule.smul_mem c ⟨v, rfl⟩
+  · rintro ⟨c, rfl⟩
+    exact g.range_smul_le c
 
 variable [Field k] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k G W} [hρ : ρ.IsIrreducible]
