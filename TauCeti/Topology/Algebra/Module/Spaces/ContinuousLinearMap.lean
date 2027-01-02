@@ -34,6 +34,12 @@ The file also records the finite-product analogue of `ContinuousLinearMap.coprod
 
 * `ContinuousLinearMap.piDomainEquivL`: continuous linear maps on a finite product are families
   of continuous linear maps on the factors.
+
+Finally, a continuous family of continuous linear maps restricts to a continuous family of maps
+between submodules:
+
+* `Continuous.clm_restrict`: if `f a` maps `p` into `q` for every `a`, then `a ↦ (f a).restrict _`
+  is continuous when `f` is.
 -/
 
 public section
@@ -150,3 +156,14 @@ theorem piDomainEquivL_symm_apply (g : ∀ i, E i →L[𝕜] G) (x : ∀ i, E i)
 end Pi
 
 end ContinuousLinearMap
+
+/-- A continuous family of continuous (semi)linear maps, each of which maps the submodule `p` into
+the submodule `q`, restricts to a continuous family of maps from `p` to `q`. -/
+theorem Continuous.clm_restrict {α 𝕜 𝕜₂ E F : Type*} [TopologicalSpace α] [NormedField 𝕜]
+    [NormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜₂ F] {f : α → E →SL[σ] F} (hf : Continuous f) {p : Submodule 𝕜 E}
+    {q : Submodule 𝕜₂ F} (h : ∀ a, ∀ x ∈ p, f a x ∈ q) :
+    Continuous fun a ↦ (f a).restrict (h a) :=
+  (ContinuousLinearMap.isEmbedding_postcomp q.subtypeL .subtypeVal).continuous_iff.2
+    ((ContinuousLinearMap.precomp F p.subtypeL).continuous.comp hf)

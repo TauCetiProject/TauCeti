@@ -20,6 +20,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import TauCeti.Topology.Algebra.Star.RealModule
 import TauCeti.Topology.Order.ProjIcc
 
@@ -831,15 +832,6 @@ theorem dysonSeriesLeft_apply_dysonSeries_neg_apply {M : ℝ → X →L[ℝ] X} 
     (t : ℝ) (x : X) : dysonSeriesLeft M t (dysonSeries (-M) t x) = x := by
   rw [← mul_apply_eq_comp, dysonSeriesLeft_mul_dysonSeries_neg hM, one_apply_eq_self]
 
-omit [CompleteSpace X] in
-/-- A continuous path of bounded operators preserving a subspace `p` restricts to a continuous path
-of bounded operators on `p`. -/
-theorem continuous_clm_restrict {M : ℝ → X →L[ℝ] X} (hM : Continuous M) {p : Submodule ℝ X}
-    (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) : Continuous fun t => (M t).restrict (hp t) := by
-  refine (ContinuousLinearMap.isEmbedding_postcomp p.subtypeL .subtypeVal).continuous_iff.2 ?_
-  simp only [Function.comp_def, ContinuousLinearMap.subtypeL_comp_restrict]
-  exact hM.clm_comp continuous_const
-
 /-- The propagator of a path of bounded operators preserving a complete subspace `p` is computed
 on `p` by the restricted path. -/
 @[simp]
@@ -849,7 +841,7 @@ theorem coe_dysonSeriesLeft_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Con
   simpa using eq_dysonSeriesLeft_apply hM
     (w := fun s => (dysonSeriesLeft (fun r => (M r).restrict (hp r)) s x : X))
     (fun s => p.subtypeL.hasFDerivAt.comp_hasDerivAt s
-      (hasDerivAt_dysonSeriesLeft_apply (continuous_clm_restrict hM hp) x s)) t
+      (hasDerivAt_dysonSeriesLeft_apply (hM.clm_restrict hp) x s)) t
 
 /-- The inverse propagator `dysonSeries (-M)` of a path of bounded operators preserving a complete
 subspace `p` is computed on `p` by the restricted path. -/
@@ -860,7 +852,7 @@ theorem coe_dysonSeries_neg_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Con
   rw [← dysonSeries_neg_apply_dysonSeriesLeft_apply hM t
       (dysonSeries (-fun s => (M s).restrict (hp s)) t x : X),
     ← coe_dysonSeriesLeft_restrict_apply hM hp,
-    dysonSeriesLeft_apply_dysonSeries_neg_apply (continuous_clm_restrict hM hp)]
+    dysonSeriesLeft_apply_dysonSeries_neg_apply (hM.clm_restrict hp)]
 
 /-- **Fixed vectors of the return map of a translated periodic path.** For a continuous path `M`
 of period `d`, a vector `w` is fixed by the return map `Γₐ d` of the translated path

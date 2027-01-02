@@ -12,7 +12,7 @@ public import TauCeti.Analysis.ODE.Periodic
 # The cokernel of a periodic linear Hamiltonian equation and its orientation
 
 Let `X` be a finite-dimensional real inner product space, `J` an injective operator on `X` and
-`M : ℝ → (X →L[ℝ] X)` a continuous `d`-periodic path, `d > 0`, of operators skew for the form
+`M : ℝ → (X →L[ℝ] X)` a continuous `d`-periodic path, `d ≠ 0`, of operators skew for the form
 `ω(u, w) = ⟪J u, w⟫`: `ω(M r u, w) + ω(u, M r w) = 0`. For an orthogonal complex structure `J`
 this says that `w' = M w` is a linear Hamiltonian equation; the normal equation `w' = J₀ S(t) w`
 of a periodic orbit, with `S(t)` symmetric, is the example. The propagator `Ψ` of `w' = M w`
@@ -35,26 +35,26 @@ invariance of `Ψ` gives
 `⟪J y, E (J Ψ(·) x)⟫ = ε ∫₀ᵈ ⟪J Ψ(s) y, J Ψ(s) x⟫ ds`
 
 (`TauCeti.kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange`), a positive definite
-symmetric form in `x` and `y`, up to the sign `ε`. So for the pairing `β(y, [z]) = ⟪J y, z⟫` of
-the kernel of `ε - P` with its cokernel, the map `x ↦ [ε • E (J Ψ(·) x)]` is positive, like
-`x ↦ [J x]`
+symmetric form in `x` and `y` when `d > 0`, up to the sign `ε`; for `d < 0` it is negative
+definite, up to `ε`. So for the pairing `β(y, [z]) = ⟪J y, z⟫` of the kernel of `ε - P` with its
+cokernel, and for `d > 0`, the map `x ↦ [ε • E (J Ψ(·) x)]` is positive, like `x ↦ [J x]`
 (`TauCeti.kerQuotientRangePairing_smul_kerTwistedLinearOperatorToQuotientRange_pos`). Hence:
 
 * pointwise application of `J` is an isomorphism from the kernel of `L` onto its cokernel
   (`TauCeti.bijective_kerTwistedLinearOperatorToQuotientRange`);
-* read through the kernel and endpoint identifications and multiplied by `ε`, it differs from
-  `x ↦ [J x]` by an automorphism of the kernel of `ε - P` of positive determinant
+* for `d > 0`, read through the kernel and endpoint identifications and multiplied by `ε`, it
+  differs from `x ↦ [J x]` by an automorphism of the kernel of `ε - P` of positive determinant
   (`TauCeti.det_pos_symm_comp_kerTwistedLinearOperatorToQuotientRange`).
 
-So the two ways of identifying the determinant line `det (ker L) ⊗ (det (coker L))^*` with
-`det (ker (ε - P)) ⊗ (det (ker (ε - P)))^*`, through `ε` times pointwise `J` and through the
+So for `d > 0` the two ways of identifying the determinant line `det (ker L) ⊗ (det (coker L))^*`
+with `det (ker (ε - P)) ⊗ (det (ker (ε - P)))^*`, through `ε` times pointwise `J` and through the
 endpoint map followed by `x ↦ [J x]`, induce the same orientation, whether or not `ε - P` is
 invertible; pointwise `J` itself changes this orientation by the sign `ε ^ dim ker (ε - P)`. When
 `J` is an orthogonal complex structure, `J` carries the kernel of `L` onto the kernel of its formal
-adjoint, which is how the cokernel of the normal operator of an orbit torus is computed; this
-fixes the sign of that identification. With `J₀ ^ 2 = -1` and `M = J₀ S`, the endpoint of the
-solution of `J₀ w' + S w = Ψ(t) v` with `w(0) = 0` is `E (-J₀ Ψ(·) v)`, and multiplying both
-identifications by `-ε` compares `v ↦ [E (-J₀ Ψ(·) v)]` with `v ↦ [-ε J₀ v]`.
+adjoint, which is how the cokernel of the normal operator of an orbit torus is computed; this fixes
+the sign of that identification. With `J₀ ^ 2 = -1` and `M = J₀ S`, the endpoint of the solution of
+`J₀ w' + S w = Ψ(t) v` with `w(0) = 0` is `E (-J₀ Ψ(·) v)`, and multiplying both identifications by
+`-ε` compares `v ↦ [E (-J₀ Ψ(·) v)]` with `v ↦ [-ε J₀ v]`.
 
 ## Main definitions
 
@@ -136,9 +136,9 @@ variable [CompleteSpace X]
 /-- Read through the endpoint identification of the cokernel of `L`, the class of `J w` is the
 class of the endpoint `E (J w) = Ψ(d) ∫₀ᵈ Ψ(s)⁻¹ (J (w s)) ds`. -/
 theorem quotientRangeTwistedLinearOperatorEquiv_kerTwistedLinearOperatorToQuotientRange
-    (hM : Continuous M) (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0)
+    (hM : Continuous M) (hper : Function.Periodic M d) (hd : d ≠ 0) (hε : ε ≠ 0)
     (w : LinearMap.ker (twistedLinearOperator hM hper ε)) :
-    quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne' hε
+    quotientRangeTwistedLinearOperatorEquiv hM hper hd hε
         (kerTwistedLinearOperatorToQuotientRange J hM hper ε w) =
       Submodule.Quotient.mk
         (dysonSeriesLeft M d (∫ s in 0..d, dysonSeries (-M) s (J ((w.val : ℝ → X) s)))) := by
@@ -148,14 +148,14 @@ theorem quotientRangeTwistedLinearOperatorEquiv_kerTwistedLinearOperatorToQuotie
 return map `Ψ(d)` of a linear Hamiltonian equation, with `ε ^ 2 = 1`, the pairing of `y` with the
 cokernel class of the endpoint of `J Ψ(·) x` is `ε ∫₀ᵈ ⟪J Ψ(s) y, J Ψ(s) x⟫ ds`. -/
 theorem kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ^ 2 = 1)
+    (hper : Function.Periodic M d) (hd : d ≠ 0) (hε : ε ^ 2 = 1)
     (hskew : ∀ r u w, ⟪J (M r u), w⟫ + ⟪J u, M r w⟫ = 0)
     (x y : LinearMap.ker (ε • 1 - ((dysonSeriesLeft M d : X →L[ℝ] X) : X →ₗ[ℝ] X))) :
     kerQuotientRangePairing (J : X →ₗ[ℝ] X) (ε • 1 - ((dysonSeriesLeft M d : X →L[ℝ] X) :
         X →ₗ[ℝ] X))
         (inner_apply_dysonSeriesLeft_apply_dysonSeriesLeft_apply_of_skew hM hskew d)
         hε (fun x => by simp) y
-        (quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne'
+        (quotientRangeTwistedLinearOperatorEquiv hM hper hd
           (IsUnit.of_pow_eq_one hε two_ne_zero).ne_zero
           (kerTwistedLinearOperatorToQuotientRange J hM hper ε
             ((kerTwistedLinearOperatorEquiv hM hper ε).symm x))) =
@@ -184,6 +184,24 @@ theorem kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange (hM : Co
   simp only [innerSL_apply_apply, hadj] at hcomm
   rw [hret, ← hcomm]
 
+/-- For `J` injective and `x ≠ 0`, the integral of `‖J Ψ(s) x‖²` over `[0, d]` has the sign of
+`d`. -/
+private theorem mul_integral_inner_apply_dysonSeriesLeft_pos (hM : Continuous M) (hd : d ≠ 0)
+    (hJ : Function.Injective J) {x : X} (hx : x ≠ 0) :
+    0 < d * ∫ s in 0..d, ⟪J (dysonSeriesLeft M s x), J (dysonSeriesLeft M s x)⟫ := by
+  -- The integrand is continuous and positive, since `Ψ(s)` and `J` are injective.
+  have hJΨ : Continuous fun s => J (dysonSeriesLeft M s x) :=
+    J.continuous.comp ((continuous_dysonSeriesLeft hM).clm_apply continuous_const)
+  have hpos (s : ℝ) : 0 < ⟪J (dysonSeriesLeft M s x), J (dysonSeriesLeft M s x)⟫ := by
+    refine real_inner_self_pos.2 fun h => hx ?_
+    rw [← dysonSeries_neg_apply_dysonSeriesLeft_apply hM s x,
+      (map_eq_zero_iff J hJ).1 h, map_zero]
+  have hint (a b : ℝ) := (hJΨ.inner (𝕜 := ℝ) hJΨ).intervalIntegrable (μ := MeasureTheory.volume) a b
+  rcases hd.lt_or_gt with hd | hd
+  · rw [intervalIntegral.integral_symm, mul_neg, ← neg_mul]
+    exact mul_pos (neg_pos.2 hd) (intervalIntegral.intervalIntegral_pos_of_pos (hint d 0) hpos hd)
+  · exact mul_pos hd (intervalIntegral.intervalIntegral_pos_of_pos (hint 0 d) hpos hd)
+
 /-- **The endpoint of `ε • J Ψ(·) x` pairs positively with `x`.** For `x ≠ 0` in the `ε`-eigenspace
 of the return map of a linear Hamiltonian equation with `J` injective, the pairing of `x` with the
 cokernel class of `ε` times the endpoint of `J Ψ(·) x` is `∫₀ᵈ ‖J Ψ(s) x‖² ds > 0`. -/
@@ -200,18 +218,11 @@ theorem kerQuotientRangePairing_smul_kerTwistedLinearOperatorToQuotientRange_pos
           (ε • kerTwistedLinearOperatorToQuotientRange J hM hper ε
             ((kerTwistedLinearOperatorEquiv hM hper ε).symm x))) := by
   rw [map_smul, map_smul, smul_eq_mul,
-    kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange hM hper hd hε hskew,
+    kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange hM hper hd.ne' hε hskew,
     ← mul_assoc, ← sq, hε, one_mul]
-  -- The integrand `‖J Ψ(s) x‖²` is continuous and positive, since `Ψ(s)` and `J` are injective.
-  have hJΨ : Continuous fun s => J (dysonSeriesLeft M s x) :=
-    J.continuous.comp ((continuous_dysonSeriesLeft hM).clm_apply continuous_const)
-  refine intervalIntegral.intervalIntegral_pos_of_pos_on ((hJΨ.inner hJΨ).intervalIntegrable _ _)
-    (fun s _ => ?_) hd
-  rw [real_inner_self_eq_norm_sq]
-  refine pow_pos (norm_pos_iff.2 fun h => hx (Submodule.coe_eq_zero.1 ?_)) 2
-  have h0 := (injective_iff_map_eq_zero J).1 hJ _ h
-  have hinv := congrArg (fun T : X →L[ℝ] X => T (x : X)) (dysonSeries_neg_mul_dysonSeriesLeft hM s)
-  simpa [h0] using hinv.symm
+  exact pos_of_mul_pos_right
+    (mul_integral_inner_apply_dysonSeriesLeft_pos hM hd.ne' hJ (Submodule.coe_eq_zero.not.2 hx))
+    hd.le
 
 end Complete
 
@@ -239,29 +250,35 @@ theorem det_pos_symm_comp_kerTwistedLinearOperatorToQuotientRange
       hskew hx
 
 /-- **Pointwise `J` identifies the kernel of `L` with its cokernel.** For `J` injective and `M`
-a continuous `d`-periodic path, `d > 0`, skew for `⟪J ·, ·⟫`, and `ε ^ 2 = 1`, the map
+a continuous `d`-periodic path, `d ≠ 0`, skew for `⟪J ·, ·⟫`, and `ε ^ 2 = 1`, the map
 `w ↦ [J w]` from the twisted solutions of `w' = M w` to the cokernel of `L = d/dt - M` on maps
 twisted by `ε` is bijective. -/
 theorem bijective_kerTwistedLinearOperatorToQuotientRange (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ^ 2 = 1) (hJ : Function.Injective J)
+    (hper : Function.Periodic M d) (hd : d ≠ 0) (hε : ε ^ 2 = 1) (hJ : Function.Injective J)
     (hskew : ∀ r u w, ⟪J (M r u), w⟫ + ⟪J u, M r w⟫ = 0) :
     Function.Bijective (kerTwistedLinearOperatorToQuotientRange J hM hper ε) := by
   have hε₀ : ε ≠ 0 := (IsUnit.of_pow_eq_one hε two_ne_zero).ne_zero
   set κ := kerTwistedLinearOperatorEquiv hM hper ε
-  set c := quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne' hε₀
+  set c := quotientRangeTwistedLinearOperatorEquiv hM hper hd hε₀ with hc
   set j := kerTwistedLinearOperatorToQuotientRange J hM hper ε
-  -- `φ = c ∘ (ε • j) ∘ κ⁻¹` is positive for the pairing, hence bijective.
-  have hφ : Function.Bijective (c.toLinearMap ∘ₗ (ε • j) ∘ₗ κ.symm.toLinearMap) :=
-    bijective_of_forall_pos_kerQuotientRangePairing hJ _ hε _ fun _ hx =>
-      kerQuotientRangePairing_smul_kerTwistedLinearOperatorToQuotientRange_pos hM hper hd hε hJ
-        hskew hx
-  -- Hence `j = ε • (c⁻¹ ∘ φ ∘ κ)` is bijective.
-  have hj : (j : _ → _) = LinearEquiv.smulOfNeZero ℝ _ ε hε₀ ∘ c.symm ∘
-      (c.toLinearMap ∘ₗ (ε • j) ∘ₗ κ.symm.toLinearMap) ∘ κ := by
+  have hdε : d * ε ≠ 0 := mul_ne_zero hd hε₀
+  -- `φ = c ∘ (d ε • j) ∘ κ⁻¹` is positive for the pairing, hence bijective.
+  have hφ : Function.Bijective (c.toLinearMap ∘ₗ ((d * ε) • j) ∘ₗ κ.symm.toLinearMap) := by
+    refine bijective_of_forall_pos_kerQuotientRangePairing hJ
+      (inner_apply_dysonSeriesLeft_apply_dysonSeriesLeft_apply_of_skew hM hskew d) hε
+      (fun x => by simp) fun x hx => ?_
+    have h := mul_integral_inner_apply_dysonSeriesLeft_pos hM hd hJ (Submodule.coe_eq_zero.not.2 hx)
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, map_smul,
+      smul_eq_mul, hc, j, κ,
+      kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange hM hper hd hε hskew]
+    rwa [mul_assoc, ← mul_assoc ε, ← sq, hε, one_mul]
+  -- Hence `j = (d ε)⁻¹ • (c⁻¹ ∘ φ ∘ κ)` is bijective.
+  have hj : (j : _ → _) = LinearEquiv.smulOfNeZero ℝ _ (d * ε)⁻¹ (inv_ne_zero hdε) ∘ c.symm ∘
+      (c.toLinearMap ∘ₗ ((d * ε) • j) ∘ₗ κ.symm.toLinearMap) ∘ κ := by
     ext w
-    simp [smul_smul, ← sq, hε]
+    simp [-mul_inv_rev, smul_inv_smul₀ hdε]
   rw [hj]
-  exact (LinearEquiv.smulOfNeZero ℝ _ ε hε₀).bijective.comp
+  exact (LinearEquiv.smulOfNeZero ℝ _ (d * ε)⁻¹ (inv_ne_zero hdε)).bijective.comp
     (c.symm.bijective.comp (hφ.comp κ.bijective))
 
 end Kernel

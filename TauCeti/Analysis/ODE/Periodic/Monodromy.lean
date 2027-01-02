@@ -19,6 +19,7 @@ import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.End.RangePow
+import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import TauCeti.Topology.Instances.Real.TwistedExtension
 
 /-!
@@ -630,7 +631,7 @@ private theorem range_pow_le_range_monodromyEndpoint (hM : Continuous M)
     obtain ⟨y, rfl⟩ := hx
     exact ⟨M (t - n * d) y, by rw [← apply_add_natCast_mul_pow hMQ, sub_add_cancel]⟩
   have := FiniteDimensional.completeSpace ℝ V
-  have hN := continuous_clm_restrict hM hMV
+  have hN := hM.clm_restrict hMV
   have hQV := LinearMap.mapsTo_range_pow (Q : Module.End ℝ X) n
   have hR : Function.Bijective (Q.restrict hQV) :=
     LinearMap.bijective_restrict_range_pow_of_stable (Q : Module.End ℝ X) n hk hn hQV
