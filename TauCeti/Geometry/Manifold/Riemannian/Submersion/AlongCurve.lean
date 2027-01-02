@@ -37,7 +37,9 @@ acceleration is the horizontal lift of the projected curve's acceleration
 (`accelerationWithin_eq_horizontalLift`).
 
 All curve identities are stated within an arbitrary parameter set `s : Set ℝ`, so they apply to
-closed intervals as well as open intervals and the whole real line. Neither completeness nor
+closed intervals as well as open intervals and the whole real line. Where derivatives within `s` are
+not unique, velocities within `s` are `0` by convention. The comparisons of speeds and path lengths
+assume at most that the model space of the total space is complete. Neither completeness nor
 surjectivity of the submersion is required.
 
 ## Main results
@@ -99,8 +101,9 @@ open scoped ENNReal
 
 variable {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
 
-/-- Along a curve differentiable within `s` at `t`, the velocity is the
-horizontal lift of the projected velocity if and only if it is horizontal. -/
+/-- Along a curve differentiable within `s` at `t`, the velocity within `s` is the horizontal lift
+of the projected velocity if and only if it is horizontal. Where the derivative within `s` is not
+unique, both velocities are `0` by convention. -/
 theorem curveVelocityWithin_eq_horizontalLift_iff
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     curveVelocityWithin I γ s t =
@@ -118,40 +121,48 @@ theorem curveVelocity_eq_horizontalLift_iff (hγ : MDifferentiableAt 𝓘(ℝ, �
   simpa only [curveVelocityWithin_univ] using
     h.curveVelocityWithin_eq_horizontalLift_iff (s := Set.univ) hγ.mdifferentiableWithinAt
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- Projecting a differentiable curve through a Riemannian submersion does not increase the norm
 of its velocity within `s`. -/
-theorem norm_curveVelocityWithin_comp_le (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
+theorem norm_curveVelocityWithin_comp_le [CompleteSpace E]
+    (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     ‖curveVelocityWithin J (f ∘ γ) s t‖ ≤ ‖curveVelocityWithin I γ s t‖ := by
   rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγ]
   exact h.norm_mfderiv_le (γ t) _
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- Projecting a differentiable curve through a Riemannian submersion does not increase its
 speed. -/
-theorem norm_curveVelocity_comp_le (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
+theorem norm_curveVelocity_comp_le [CompleteSpace E] (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
     ‖curveVelocity J (f ∘ γ) t‖ ≤ ‖curveVelocity I γ t‖ := by
   simpa only [curveVelocityWithin_univ] using
     h.norm_curveVelocityWithin_comp_le (s := Set.univ) hγ.mdifferentiableWithinAt
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- Along a curve differentiable within `s` at `t`, the projected velocity has the same norm as the
-source velocity if and only if the source velocity is horizontal. -/
-theorem norm_curveVelocityWithin_comp_eq_iff
+source velocity if and only if the source velocity is horizontal. Where the derivative within `s` is
+not unique, both velocities are `0` by convention. -/
+theorem norm_curveVelocityWithin_comp_eq_iff [CompleteSpace E]
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     ‖curveVelocityWithin J (f ∘ γ) s t‖ = ‖curveVelocityWithin I γ s t‖ ↔
       curveVelocityWithin I γ s t ∈ (mfderiv I J f (γ t)).kerᗮ := by
   rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγ]
   exact h.norm_mfderiv_eq_iff (γ t) _
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- A differentiable curve has the same speed as its projection if and only if its velocity is
 horizontal. -/
-theorem norm_curveVelocity_comp_eq_iff (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
+theorem norm_curveVelocity_comp_eq_iff [CompleteSpace E] (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
     ‖curveVelocity J (f ∘ γ) t‖ = ‖curveVelocity I γ t‖ ↔
       curveVelocity I γ t ∈ (mfderiv I J f (γ t)).kerᗮ := by
   simpa only [curveVelocityWithin_univ] using
     h.norm_curveVelocityWithin_comp_eq_iff (s := Set.univ) hγ.mdifferentiableWithinAt
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- Projecting a curve differentiable on `(a, b)` through a Riemannian submersion does not
 increase its Riemannian path length on `[a, b]`. -/
-theorem pathELength_comp_le {a b : ℝ} (hγ : MDifferentiableOn 𝓘(ℝ, ℝ) I γ (Ioo a b)) :
+theorem pathELength_comp_le [CompleteSpace E] {a b : ℝ}
+    (hγ : MDifferentiableOn 𝓘(ℝ, ℝ) I γ (Ioo a b)) :
     Manifold.pathELength J (f ∘ γ) a b ≤ Manifold.pathELength I γ a b := by
   simpa only [ENNReal.coe_one, one_mul] using
     (TauCeti.Manifold.pathELength_comp_le_mul_of_norm_mfderiv_le hγ
@@ -160,6 +171,7 @@ theorem pathELength_comp_le {a b : ℝ} (hγ : MDifferentiableOn 𝓘(ℝ, ℝ) 
         simpa only [NNReal.coe_one, one_mul] using
           h.norm_mfderiv_le (γ t) (mfderiv 𝓘(ℝ, ℝ) I γ t 1)))
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- A curve differentiable on `(a, b)` whose velocity is horizontal at every parameter in `(a, b)`
 has the same Riemannian path length on `[a, b]` as its projection. -/
 theorem pathELength_comp_eq_of_mem_orthogonal_ker {a b : ℝ}
@@ -175,7 +187,8 @@ theorem pathELength_comp_eq_of_mem_orthogonal_ker {a b : ℝ}
   have hv₂ : mfderiv 𝓘(ℝ, ℝ) I γ r 1 = curveVelocity I γ r :=
     (curveVelocity_apply (I := I)).symm
   rw [hv₁, hv₂, ← ofReal_norm, ← ofReal_norm,
-    (h.norm_curveVelocity_comp_eq_iff hγr).mpr (hhor r hr)]
+    curveVelocity_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγr,
+    h.norm_mfderiv _ _ (hhor r hr)]
 
 end Velocity
 

@@ -102,6 +102,7 @@ def canonicalVariation : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ Tangen
         nlinarith [sq_pos_of_pos (norm_pos_iff.mpr hv)]
       · nlinarith [mul_pos hc (sub_pos.mpr hl), sq_nonneg ‖mfderiv I J f x v‖])
 
+omit [FiniteDimensional ℝ F] in
 /-- The canonical variation as an affine combination of the original and pulled-back forms. -/
 @[simp]
 theorem canonicalVariation_inner (x : M) (u v : TangentSpace I x) :
@@ -109,6 +110,7 @@ theorem canonicalVariation_inner (x : M) (u v : TangentSpace I x) :
       c * ⟪u, v⟫_ℝ + (1 - c) * ⟪mfderiv I J f x u, mfderiv I J f x v⟫_ℝ := by
   rw [canonicalVariation, ofPositiveDefiniteSection_inner, variationForm_apply]
 
+omit [FiniteDimensional ℝ F] in
 /-- For a positive `C^n` scale function with `n ≤ ∞`, the canonical variation is jointly
 `C^n` in the parameter and the point, including for models with corners. -/
 theorem contMDiff_canonicalVariation
@@ -133,6 +135,7 @@ theorem contMDiff_canonicalVariation
   ext u v
   simp [variationForm_apply]
 
+omit [FiniteDimensional ℝ F] in
 /-- On a boundaryless manifold the canonical variation depends continuously on the positive
 vertical scale for the chart C∞ topology. -/
 theorem continuous_canonicalVariation [I.Boundaryless] :
@@ -143,6 +146,7 @@ theorem continuous_canonicalVariation [I.Boundaryless] :
     (g := fun c ↦ h.canonicalVariation c.property)
     (h.contMDiff_canonicalVariation le_rfl contMDiff_subtypeVal fun c ↦ c.property)
 
+omit [FiniteDimensional ℝ F] in
 /-- At scale one the canonical variation is the original metric. -/
 @[simp]
 theorem canonicalVariation_one :
@@ -151,6 +155,7 @@ theorem canonicalVariation_one :
   rw [canonicalVariation_inner, ofIsContMDiffRiemannianBundle_inner_eq_inner]
   ring
 
+omit [FiniteDimensional ℝ F] in
 /-- A pairing with a vertical vector scales by the vertical metric factor. -/
 theorem canonicalVariation_inner_of_mem_ker {x : M} {u : TangentSpace I x}
     (hu : u ∈ (mfderiv I J f x).ker) (v : TangentSpace I x) :
@@ -166,6 +171,7 @@ theorem canonicalVariation_inner_of_mem_orthogonal_ker {x : M} {u : TangentSpace
     h.horizontalLift_mfderiv_of_mem x hu]
   ring
 
+omit [FiniteDimensional ℝ F] in
 /-- The canonical variation preserves the horizontal spaces. -/
 @[simp]
 theorem mem_orthogonal_ker_canonicalVariation_iff (x : M) (v : TangentSpace I x) :
@@ -355,6 +361,7 @@ variable
   {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
   {j : P → M} {z : P} {U : Set P}
 
+omit [FiniteDimensional ℝ F] in
 /-- The form induced by a map locally contained in a fibre scales by the vertical factor. -/
 theorem canonicalVariation_inner_mfderiv_of_eventually_eq
     (hfj : ∀ᶠ w in 𝓝 z, f (j w) = f (j z))

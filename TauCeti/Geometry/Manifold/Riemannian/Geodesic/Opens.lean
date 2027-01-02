@@ -37,8 +37,10 @@ variable [FiniteDimensional ℝ E]
 
 omit [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (fun p : U ↦ TangentSpace 𝓘(ℝ, E) p)] in
-/-- Squared native speed equals the coordinate metric evaluated on the coordinate velocity. Only
-the metric at the point `γ t` enters. -/
+/-- The squared norm of the velocity of a curve within `s` equals the coordinate metric evaluated on
+the derivative within `s` of the coordinate curve. Only the metric at the point `γ t` enters. Where
+the curve is not differentiable within `s`, or the derivative within `s` is not unique, both sides
+are `0` by convention. -/
 theorem inner_curveVelocityWithin_self_eq_metric
     {G : E → E →L[ℝ] E →L[ℝ] ℝ} {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
     (hmetric : ∀ w z : TangentSpace IP (γ t), inner ℝ w z =

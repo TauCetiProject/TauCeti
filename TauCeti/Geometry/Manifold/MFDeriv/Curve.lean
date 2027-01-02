@@ -99,8 +99,8 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
 * `TauCeti.Manifold.curveVelocityWithin_subset`,
   `TauCeti.Manifold.curveVelocityWithin_Icc_eq_of_subset`, and
   `TauCeti.Manifold.curveVelocityWithin_comp`: velocity is unchanged by restriction (in particular
-  between a subinterval `[c, d] ⊆ [a, b]` and `[a, b]` when the curve is differentiable at interior
-  points of `(a, b)`) and obeys the
+  between a subinterval `[c, d] ⊆ [a, b]` and `[a, b]`, with differentiability needed only at an
+  endpoint of `[c, d]` lying in `(a, b)`) and obeys the
   chain rule under reparametrization, with `MDifferentiableAt.curveVelocity_comp_mfderiv` for a
   curve through a normed space, `TauCeti.Manifold.curveVelocity_comp` for scalar
   reparametrizations, and `TauCeti.Manifold.curveVelocity_comp_const_add_smul` for affine
@@ -130,8 +130,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
 * `TauCeti.Manifold.mfderiv_apply_mk_zero_eq_zero_of_apply_eq` and
   `TauCeti.Manifold.apply_eq_of_mfderiv_apply_one_zero_eq_zero`: a map `w : F' × F → M` locally
   constant along a slice `F' × {t}` has zero derivative in the directions of `F'` (no
-  differentiability needed); conversely, for `F' = ℝ` and on a `C¹` manifold, a map differentiable
-  along the line whose first-coordinate derivative vanishes along it is constant on it.
+  differentiability needed); conversely, for `F' = ℝ` and on a `C¹` manifold, a map which is
+  differentiable as a map on the product at every point of the line `ℝ × {t}`, and whose
+  differential there kills `(1, 0)`, is constant on that line.
 * `HasMFDerivWithinAt.fst_curve`, `HasMFDerivWithinAt.snd_curve`, `HasMFDerivAt.fst_curve`, and
   `HasMFDerivAt.snd_curve`: the components of a curve in a product move with the components of its
   velocity, and `HasMFDerivWithinAt.prodMk_curve` and `HasMFDerivAt.prodMk_curve` are the converse.
@@ -382,9 +383,9 @@ theorem injective_mfderiv_iff_curveVelocity_ne_zero :
     injective_mfderivWithin_iff_curveVelocityWithin_ne_zero (I := I) (γ := γ) (s := Set.univ)
       (t := t)
 
-/-- The velocity of the image of a curve under a differentiable map is the differential of the
-map applied to the velocity of the curve. When the derivative within `s` is not unique, both
-sides take Mathlib's junk value `0`. -/
+/-- The velocity within `s` of the image of a curve under a differentiable map is the differential
+of the map applied to the velocity of the curve within `s`. When the derivative within `s` is not
+unique, both sides take Mathlib's junk value `0`. -/
 theorem curveVelocityWithin_map
     {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
@@ -459,35 +460,35 @@ theorem curveVelocityWithin_congr_set {u : Set 𝕜} (h : s =ᶠ[𝓝 t] u) :
 
 open Set in
 /-- On a nondegenerate subinterval `[c, d] ⊆ [a, b]`, the velocity of a curve within `[c, d]`
-agrees at `x ∈ [c, d]` with its velocity within `[a, b]`, provided the curve is differentiable at
-`x` when `x ∈ (a, b)`. -/
+agrees at `x ∈ [c, d]` with its velocity within `[a, b]`. Differentiability is needed only where the
+two intervals differ near `x`: when `x` is an endpoint of `[c, d]` lying in `(a, b)`. -/
 theorem curveVelocityWithin_Icc_eq_of_subset
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
     {γ : ℝ → M} {a b c d x : ℝ}
     (hcd : c < d) (hac : a ≤ c) (hdb : d ≤ b) (hx : x ∈ Icc c d)
-    (hγ : x ∈ Ioo a b → MDifferentiableAt 𝓘(ℝ, ℝ) I γ x) :
+    (hγ : x ∈ Ioo a b → x = c ∨ x = d → MDifferentiableAt 𝓘(ℝ, ℝ) I γ x) :
     curveVelocityWithin I γ (Icc c d) x = curveVelocityWithin I γ (Icc a b) x := by
-  have hxab : x ∈ Icc a b := ⟨hac.trans hx.1, hx.2.trans hdb⟩
-  by_cases hxo : x ∈ Ioo a b
-  · rw [curveVelocityWithin_subset (subset_univ _) (uniqueDiffOn_Icc hcd _ hx)
-        (hγ hxo).mdifferentiableWithinAt,
+  by_cases h : x ∈ Ioo a b ∧ (x = c ∨ x = d)
+  · have hγx := (hγ h.1 h.2).mdifferentiableWithinAt (s := univ)
+    rw [curveVelocityWithin_subset (subset_univ _) (uniqueDiffOn_Icc hcd _ hx) hγx,
       curveVelocityWithin_subset (subset_univ _)
-        (uniqueDiffOn_Icc (hac.trans_lt (hcd.trans_le hdb)) _ hxab)
-        (hγ hxo).mdifferentiableWithinAt]
-  · have hset : Icc c d =ᶠ[𝓝 x] Icc a b := by
-      rcases hxab.1.eq_or_lt with hax | hax
-      · have hca : c = a := le_antisymm (hax ▸ hx.1) hac
-        rw [← hax, hca]
-        filter_upwards [Iio_mem_nhds (hca ▸ hcd)] with t ht
-        exact ⟨fun h ↦ ⟨h.1, ht.le.trans hdb⟩, fun h ↦ ⟨h.1, ht.le⟩⟩
-      · have hxb : x = b := hxab.2.eq_or_lt.resolve_right fun hlt ↦ hxo ⟨hax, hlt⟩
-        have hdb' : d = b := le_antisymm hdb (hxb ▸ hx.2)
-        rw [hxb, hdb']
-        filter_upwards [Ioi_mem_nhds (hdb' ▸ hcd)] with t ht
-        exact ⟨fun h ↦ ⟨hac.trans ht.le, h.2⟩, fun h ↦ ⟨ht.le, h.2⟩⟩
-    exact curveVelocityWithin_congr_set hset
+        (uniqueDiffOn_Icc (h.1.1.trans h.1.2) _ (Ioo_subset_Icc_self h.1)) hγx]
+  · -- Away from such endpoints, the two intervals have the same germ at `x`.
+    have hl : ∀ᶠ t in 𝓝 x, c ≤ t ↔ a ≤ t := by
+      rcases hx.1.eq_or_lt with rfl | hcx
+      · rw [hac.antisymm (not_lt.1 fun hac' ↦ h ⟨⟨hac', hcd.trans_le hdb⟩, .inl rfl⟩)]
+        exact .of_forall fun _ ↦ Iff.rfl
+      · filter_upwards [Ioi_mem_nhds hcx] with t ht
+        exact iff_of_true ht.le (hac.trans ht.le)
+    have hr : ∀ᶠ t in 𝓝 x, t ≤ d ↔ t ≤ b := by
+      rcases hx.2.eq_or_lt with rfl | hxd
+      · rw [hdb.antisymm (not_lt.1 fun hdb' ↦ h ⟨⟨hac.trans_lt hcd, hdb'⟩, .inr rfl⟩)]
+        exact .of_forall fun _ ↦ Iff.rfl
+      · filter_upwards [Iio_mem_nhds hxd] with t ht
+        exact iff_of_true ht.le (ht.le.trans hdb)
+    exact curveVelocityWithin_congr_set ((hl.and hr).mono fun _ ht ↦ and_congr ht.1 ht.2)
 
 /-- The velocity within `s` of a curve in a normed space, read in its own model, is its derivative
 within `s`. -/
@@ -913,8 +914,10 @@ theorem mfderiv_apply_mk_zero_eq_zero_of_apply_eq {F' : Type*} [NormedAddCommGro
   exact hι ▸ mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const (J := 𝓘(𝕜, F'))
     (ι := fun q ↦ (q, t)) h v
 
-/-- A map `w : ℝ × F → M`, differentiable along the line at height `t`, whose differential
-in the direction of the first coordinate vanishes along that line, is constant along that line. -/
+/-- Let `w : ℝ × F → M` be differentiable, as a map on the product, at every point `(s, t)` of the
+line at height `t`. If its differential at each of these points kills `(1, 0)`, then `w` is constant
+along that line. Differentiability of the restriction `s ↦ w (s, t)` alone is not enough, as the
+differential of `w` is zero by convention where `w` is not differentiable. -/
 theorem apply_eq_of_mfderiv_apply_one_zero_eq_zero {E F H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
     {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
@@ -1390,8 +1393,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The velocity of a curve in an open submanifold, read in the ambient tangent space through
 `tangentSpaceOpenEquiv`, is the velocity of its ambient curve. No differentiability or
-unique-differentiability hypothesis is needed: both sides vanish when the curve is not
-differentiable within `s` at `t`. -/
+unique-differentiability hypothesis is needed: both sides are `0` by convention when the curve is
+not differentiable within `s` at `t`, or when the derivative within `s` is not unique there. -/
 theorem tangentSpaceOpenEquiv_curveVelocityWithin {U : TopologicalSpace.Opens M} {γ : 𝕜 → U}
     {s : Set 𝕜} {t : 𝕜} :
     tangentSpaceOpenEquiv (I := I) (γ t) (curveVelocityWithin I γ s t) =
@@ -1416,7 +1419,8 @@ theorem tangentSpaceOpenEquiv_curveVelocity {U : TopologicalSpace.Opens M} {γ :
 
 /-- The native velocity of a curve in an open subset of a normed space, read in ambient tangent
 coordinates, is the ordinary within derivative of its coordinate curve. No differentiability or
-unique-differentiability hypothesis is needed. -/
+unique-differentiability hypothesis is needed: where either fails, both sides are `0` by
+convention. -/
 theorem fromTangentSpace_curveVelocityWithin {U : TopologicalSpace.Opens E} {γ : 𝕜 → U}
     {s : Set 𝕜} {t : 𝕜} :
     NormedSpace.fromTangentSpace (γ t).val

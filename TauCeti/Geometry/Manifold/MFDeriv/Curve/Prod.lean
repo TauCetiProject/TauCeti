@@ -39,7 +39,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {N : Type*} [TopologicalSpace N] [ChartedSpace K N]
 
 /-- At a parameter where a product curve is differentiable within `s`, its velocity within `s`
-splits into the velocities within `s` of its two coordinate curves. -/
+splits into the velocities within `s` of its two coordinate curves. Where the derivative within `s`
+is not unique, all three are `0` by convention. -/
 theorem tangentSpaceProdEquiv_curveVelocityWithin {q : 𝕜 → M × N} {s : Set 𝕜} {t : 𝕜}
     (hq : MDifferentiableWithinAt 𝓘(𝕜) (I.prod J) q s t) :
     tangentSpaceProdEquiv (q t) (curveVelocityWithin (I.prod J) q s t) =

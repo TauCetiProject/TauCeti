@@ -9,10 +9,16 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
-# Actual tangent pairings under local Riemannian isometries
+# Velocities of curves under local Riemannian isometries
 
-Local isometries preserve pairings of actual native curve velocities, including one-sided
-velocities at boundary endpoints and explicit transports between equal tangent fibres.
+Local isometries preserve norms and pairings of velocities of differentiable curves, including
+explicit transports between equal tangent fibres.
+
+The velocities within a set are the totalized ones of `TauCeti.Manifold.curveVelocityWithin`. At a
+parameter where the curve is differentiable within the set, such a velocity is the derivative of the
+curve if derivatives within the set are unique there (`UniqueDiffWithinAt`), for instance at the
+endpoints of a nondegenerate interval. Otherwise it is `0` by convention, for the curve and for its
+image alike, and the identities say nothing about an actual speed or pairing.
 
 Adapted from Riccardo Brasca's `ForTauCeti` formalization.
 -/
@@ -29,8 +35,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-/-- Local Riemannian isometries preserve the pairing of two one-sided native curve
-velocities at equal base points, with independent parameter sets. -/
+/-- Local Riemannian isometries preserve the pairing of the velocities of two differentiable curves
+within independent parameter sets, at equal base points. A velocity within a set is the derivative
+of the curve where derivatives within the set are unique, and `0` by convention otherwise. -/
 theorem IsLocalRiemannianIsometry.inner_curveVelocityWithin_curveVelocityWithin_comp
     {f : M → N} (hf : IsLocalRiemannianIsometry I J f) {γ σ : ℝ → M} {a u : ℝ}
     {s T : Set ℝ} (hbase : σ u = γ a)
@@ -45,8 +52,9 @@ theorem IsLocalRiemannianIsometry.inner_curveVelocityWithin_curveVelocityWithin_
     Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (γ a)) hγ]
   exact hf.inner_mfderiv_cast hbase _ _
 
-/-- Native local isometries preserve the pairing between an endpoint-curve velocity and a
-one-sided central-curve velocity. Both tangent vectors use their actual native carriers. -/
+/-- Local Riemannian isometries preserve the pairing of the velocity of one differentiable curve
+with the velocity of another within a set, at equal base points. The latter is the derivative of
+the curve where derivatives within the set are unique, and `0` by convention otherwise. -/
 theorem IsLocalRiemannianIsometry.inner_curveVelocity_curveVelocityWithin_comp
     {f : M → N} (hf : IsLocalRiemannianIsometry I J f) {γ σ : ℝ → M} {a u : ℝ}
     {s : Set ℝ} (hbase : σ u = γ a)
@@ -61,7 +69,9 @@ theorem IsLocalRiemannianIsometry.inner_curveVelocity_curveVelocityWithin_comp
     hf.inner_curveVelocityWithin_curveVelocityWithin_comp (T := Set.univ) hbase
       hσ.mdifferentiableWithinAt hγ
 
-/-- Local Riemannian isometries preserve genuine one-sided native curve speeds. -/
+/-- Local Riemannian isometries preserve the norm of the velocity of a differentiable curve within a
+set. This is its speed within the set where derivatives within the set are unique; otherwise both
+velocities are `0` by convention. -/
 @[simp]
 theorem IsLocalRiemannianIsometry.norm_curveVelocityWithin_comp
     {f : M → N} (hf : IsLocalRiemannianIsometry I J f) {γ : ℝ → M}
@@ -71,7 +81,7 @@ theorem IsLocalRiemannianIsometry.norm_curveVelocityWithin_comp
       ‖Manifold.curveVelocityWithin I γ T t‖ := by
   rw [Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (γ t)) hγ]
   exact hf.norm_mfderiv _ _
-/-- Local Riemannian isometries preserve actual unrestricted native curve speeds. -/
+/-- Local Riemannian isometries preserve the speed of a differentiable curve. -/
 @[simp]
 theorem IsLocalRiemannianIsometry.norm_curveVelocity_comp
     {f : M → N} (hf : IsLocalRiemannianIsometry I J f) {γ : ℝ → M} {t : ℝ}
