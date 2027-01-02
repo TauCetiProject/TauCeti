@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.End.GroupInverse
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.Submodule.Compl
 
@@ -64,6 +65,16 @@ hence `M₂ = range P ⊕ ker P'` (`LinearMap.isCompl_range_ker_of_codisjoint`).
   `LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_range`,
   `LinearMap.apply_groupInverse_comp_add_comp_apply_of_mem_range`: the primitives chosen by the
   group inverse of the Laplacian.
+* `LinearMap.kerQuotientRangeEquivOfMap`: a map between complexes that identifies their harmonic
+  elements induces an isomorphism of the cohomologies.
+* `LinearMap.HasHodgeDecomposition`: a pair of composable maps with maps in the other direction that
+  behave like adjoints, and a decomposition of the middle space by the Laplacian. It is stable under
+  passing to the adjoint complex (`LinearMap.HasHodgeDecomposition.symm`), the kernel of the
+  Laplacian is the space of harmonic elements (`LinearMap.HasHodgeDecomposition.ker_comp_add_comp`)
+  and is complementary to its range (`LinearMap.HasHodgeDecomposition.isCompl_range_ker_inf_ker`),
+  which contains the ranges of `P` and `Q'`
+  (`LinearMap.HasHodgeDecomposition.range_le_range_comp_add_comp`).
+* `LinearMap.isCompl_range_ker_of_range_le_range_comp`: a criterion for `M₂ = range P ⊕ ker T`.
 * `LinearMap.isCompl_range_ker_of_codisjoint`: the splitting `M₂ = range P ⊕ ker P'` when the
   range and the kernel of `P' ∘ P` span.
 
@@ -202,6 +213,154 @@ theorem sub_kerQuotientRangeEquivOfCodisjoint_mk_mem_range
       range P :=
   sub_kerQuotientRangeEquivOfDisjoint_mk_mem_range hP _ f
 
+section Comparison
+
+variable {N₁ N₂ N₃ : Type*} [AddCommGroup N₁] [Module R N₁] [AddCommGroup N₂] [Module R N₂]
+  [AddCommGroup N₃] [Module R N₃] {S : N₁ →ₗ[R] N₂} {T : N₂ →ₗ[R] N₃} {i₁ : M₁ →ₗ[R] N₁}
+  {i₂ : M₂ →ₗ[R] N₂} {H : Submodule R M₂}
+
+/-- If `i₂` maps the range of `P` into that of `S`, through `i₁`, and the same elements `H` of `M₂`
+span `ker Q` together with the range of `P` and `ker T` together with the range of `S`, then `i₂`
+maps `ker Q` into `ker T`. -/
+theorem ker_le_comap_ker_of_ker_eq_range_sup (hP : S ∘ₗ i₁ = i₂ ∘ₗ P) (hM : ker Q = range P ⊔ H)
+    (hN : ker T = range S ⊔ H.map i₂) : ker Q ≤ (ker T).comap i₂ := by
+  rw [hM, hN, ← Submodule.map_le_iff_le_comap, Submodule.map_sup, ← range_comp, ← hP]
+  exact sup_le_sup_right (range_comp_le_range i₁ S) _
+
+/-- **Complexes with the same harmonic elements have the same cohomology.** Let `i₁` and `i₂` be
+maps from `M₁ --P--> M₂ --Q--> M₃` to `N₁ --S--> N₂ --T--> N₃` in the first two degrees, with
+`S ∘ i₁ = i₂ ∘ P` and `i₂` injective. If `ker Q = range P ⊔ H`, and `ker T` is the direct sum of the
+range of `S` and the image of `H`, then `i₂` induces an isomorphism of the cohomologies
+`ker Q ⧸ range P` and `ker T ⧸ range S`. -/
+noncomputable def kerQuotientRangeEquivOfMap (hP : S ∘ₗ i₁ = i₂ ∘ₗ P)
+    (hi : Function.Injective i₂) (hM : ker Q = range P ⊔ H) (hN : ker T = range S ⊔ H.map i₂)
+    (hd : Disjoint (range S) (H.map i₂)) :
+    (ker Q).Subquotient (range P) ≃ₗ[R] (ker T).Subquotient (range S) :=
+  have hrange : range P ≤ (range S).comap i₂ := by
+    rw [← Submodule.map_le_iff_le_comap, ← range_comp, ← hP]
+    exact range_comp_le_range i₁ S
+  .ofBijective (Submodule.Subquotient.map i₂ (ker_le_comap_ker_of_ker_eq_range_sup hP hM hN) hrange)
+    ⟨by
+      rw [Submodule.Subquotient.map_injective_iff, hM]
+      rintro _ ⟨hx, hxS⟩
+      -- Write `x = y + h` with `y` in the range of `P`. Then `i₂ h` lies in the range of `S`.
+      obtain ⟨y, hy, h, hh, rfl⟩ := Submodule.mem_sup.1 hx
+      have hhS : i₂ h ∈ range S := by
+        simpa using sub_mem (Submodule.mem_comap.1 hxS) (Submodule.mem_comap.1 (hrange hy))
+      obtain rfl : h = 0 := hi <|
+        (Submodule.disjoint_def.1 hd _ hhS (Submodule.mem_map_of_mem hh)).trans (map_zero i₂).symm
+      rwa [add_zero],
+    by
+      rw [Submodule.Subquotient.map_surjective_iff, hN, hM]
+      exact sup_le le_sup_right (le_sup_of_le_left (Submodule.map_mono le_sup_right))⟩
+
+/-- The isomorphism `LinearMap.kerQuotientRangeEquivOfMap` sends the class of `x ∈ ker Q` to the
+class of `i₂ x`, which lies in `ker T` by `LinearMap.ker_le_comap_ker_of_ker_eq_range_sup`. -/
+@[simp]
+theorem kerQuotientRangeEquivOfMap_mk (hP : S ∘ₗ i₁ = i₂ ∘ₗ P)
+    (hi : Function.Injective i₂) (hM : ker Q = range P ⊔ H) (hN : ker T = range S ⊔ H.map i₂)
+    (hd : Disjoint (range S) (H.map i₂)) (x : ker Q) :
+    kerQuotientRangeEquivOfMap hP hi hM hN hd (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk
+        ⟨i₂ x, ker_le_comap_ker_of_ker_eq_range_sup hP hM hN x.property⟩ :=
+  Submodule.Subquotient.map_mk _ _ _ x
+
+end Comparison
+
+/-! ### Complexes with a Hodge decomposition -/
+
+/-- **Complexes with a Hodge decomposition.** The maps `P : M₁ → M₂` and `Q : M₂ → M₃` with
+`Q ∘ P = 0` have a *Hodge decomposition* at `M₂`, with respect to maps `P' : M₂ → M₁` and
+`Q' : M₃ → M₂` in the other direction, if `P'` and `Q'` behave like adjoints of `P` and `Q` for
+definite inner products, in that `P' ∘ Q' = 0` and the range of each of the four maps meets the
+kernel of its partner trivially, and if every element of `M₂` is the sum of an element of the range
+of the Laplacian `P P' + Q' Q` and a harmonic element, one killed by `P'` and `Q`. The model is an
+elliptic complex of differential operators on the smooth sections of bundles over a compact
+manifold, with the formal adjoints for fibre metrics. -/
+structure HasHodgeDecomposition (P : M₁ →ₗ[R] M₂) (Q : M₂ →ₗ[R] M₃) (P' : M₂ →ₗ[R] M₁)
+    (Q' : M₃ →ₗ[R] M₂) : Prop where
+  /-- The composite `Q ∘ P` vanishes. -/
+  comp_eq_zero : Q ∘ₗ P = 0
+  /-- The composite `P' ∘ Q'` vanishes. -/
+  adjoint_comp_eq_zero : P' ∘ₗ Q' = 0
+  /-- The range of `P` meets the kernel of `P'` trivially. -/
+  disjoint_range_ker_left : Disjoint (range P) (ker P')
+  /-- The range of `P'` meets the kernel of `P` trivially. -/
+  disjoint_range_adjoint_ker_left : Disjoint (range P') (ker P)
+  /-- The range of `Q` meets the kernel of `Q'` trivially. -/
+  disjoint_range_ker_right : Disjoint (range Q) (ker Q')
+  /-- The range of `Q'` meets the kernel of `Q` trivially. -/
+  disjoint_range_adjoint_ker_right : Disjoint (range Q') (ker Q)
+  /-- The range of the Laplacian and the harmonic elements span. -/
+  codisjoint_range_ker_inf_ker : Codisjoint (range (P ∘ₗ P' + Q' ∘ₗ Q)) (ker P' ⊓ ker Q)
+
+namespace HasHodgeDecomposition
+
+/-- If a complex has a Hodge decomposition, so does the adjoint complex `M₃ → M₂ → M₁`. It has the
+same Laplacian and the same harmonic elements. -/
+protected theorem symm (h : HasHodgeDecomposition P Q P' Q') : HasHodgeDecomposition Q' P' Q P where
+  comp_eq_zero := h.adjoint_comp_eq_zero
+  adjoint_comp_eq_zero := h.comp_eq_zero
+  disjoint_range_ker_left := h.disjoint_range_adjoint_ker_right
+  disjoint_range_adjoint_ker_left := h.disjoint_range_ker_right
+  disjoint_range_ker_right := h.disjoint_range_adjoint_ker_left
+  disjoint_range_adjoint_ker_right := h.disjoint_range_ker_left
+  codisjoint_range_ker_inf_ker := by
+    rw [add_comm, inf_comm]
+    exact h.codisjoint_range_ker_inf_ker
+
+/-- **The kernel of the Laplacian** of a complex with a Hodge decomposition consists of the harmonic
+elements, those killed by `P'` and `Q`. -/
+theorem ker_comp_add_comp (h : HasHodgeDecomposition P Q P' Q') :
+    ker (P ∘ₗ P' + Q' ∘ₗ Q) = ker P' ⊓ ker Q := by
+  refine le_antisymm (fun w hw ↦ ?_) fun w ⟨hw', hw⟩ ↦ by simp [mem_ker.1 hw', mem_ker.1 hw]
+  rw [mem_ker, LinearMap.add_apply, comp_apply, comp_apply] at hw
+  have hQP : Q (P (P' w)) = 0 := LinearMap.congr_fun h.comp_eq_zero (P' w)
+  -- `Q' (Q w) = -P (P' w)` lies in the range of `Q'` and in `ker Q`, so both summands vanish.
+  have h₁ : Q' (Q w) = 0 := Submodule.disjoint_def.1 h.disjoint_range_adjoint_ker_right _
+    (mem_range_self Q' _) (by simpa [hQP] using congrArg Q hw)
+  have h₂ : P (P' w) = 0 := by simpa [h₁] using hw
+  exact ⟨Submodule.disjoint_def.1 h.disjoint_range_adjoint_ker_left _ (mem_range_self P' _) h₂,
+    Submodule.disjoint_def.1 h.disjoint_range_ker_right _ (mem_range_self Q _) h₁⟩
+
+/-- **The splitting by the Laplacian.** In a complex with a Hodge decomposition, `M₂` is the direct
+sum of the range of the Laplacian `P P' + Q' Q` and the harmonic elements. -/
+theorem isCompl_range_ker_inf_ker (h : HasHodgeDecomposition P Q P' Q') :
+    IsCompl (range (P ∘ₗ P' + Q' ∘ₗ Q)) (ker P' ⊓ ker Q) := by
+  refine ⟨Submodule.disjoint_def.2 ?_, h.codisjoint_range_ker_inf_ker⟩
+  rintro _ ⟨w, rfl⟩ ⟨hw', hw⟩
+  have hQP : Q (P (P' w)) = 0 := LinearMap.congr_fun h.comp_eq_zero (P' w)
+  have hPQ : P' (Q' (Q w)) = 0 := LinearMap.congr_fun h.adjoint_comp_eq_zero (Q w)
+  -- The two summands `P (P' w)` and `Q' (Q w)` are harmonic, so both vanish.
+  have h₁ : P (P' w) = 0 := Submodule.disjoint_def.1 h.disjoint_range_ker_left _
+    (mem_range_self P _) (by simpa [hPQ] using hw')
+  have h₂ : Q' (Q w) = 0 := Submodule.disjoint_def.1 h.disjoint_range_adjoint_ker_right _
+    (mem_range_self Q' _) (by simpa [hQP] using hw)
+  simp [h₁, h₂]
+
+/-- **Exact elements are in the range of the Laplacian** of a complex with a Hodge decomposition.
+Applied to the adjoint complex, this says the same of the range of `Q'`. -/
+theorem range_le_range_comp_add_comp (h : HasHodgeDecomposition P Q P' Q') :
+    range P ≤ range (P ∘ₗ P' + Q' ∘ₗ Q) := by
+  rintro _ ⟨u, rfl⟩
+  obtain ⟨_, ⟨w, rfl⟩, z, ⟨hz', hz⟩, hwz⟩ := Submodule.mem_sup.1
+    (codisjoint_iff.1 h.codisjoint_range_ker_inf_ker ▸ Submodule.mem_top (x := P u))
+  have hQP (v : M₁) : Q (P v) = 0 := LinearMap.congr_fun h.comp_eq_zero v
+  -- `Q' (Q w)` is killed by `Q`, so it vanishes, and `z` lies in the range of `P`.
+  have hQw : Q' (Q w) = 0 := Submodule.disjoint_def.1 h.disjoint_range_adjoint_ker_right _
+    (mem_range_self Q' _) (by simpa [hQP, mem_ker.1 hz] using congrArg Q hwz)
+  have hz0 : z = 0 := Submodule.disjoint_def.1 h.disjoint_range_ker_left z
+    ⟨u - P' w, by rw [map_sub, ← hwz, LinearMap.add_apply, comp_apply, comp_apply, hQw]; abel⟩ hz'
+  exact ⟨w, by rw [← hwz, hz0, add_zero]⟩
+
+/-- In a complex with a Hodge decomposition, **closed elements are exact up to harmonic ones**. -/
+theorem ker_eq_range_sup_ker_inf_ker (h : HasHodgeDecomposition P Q P' Q') :
+    ker Q = range P ⊔ (ker P' ⊓ ker Q) :=
+  ker_eq_range_sup_ker_inf_ker_of_codisjoint h.codisjoint_range_ker_inf_ker
+    h.disjoint_range_adjoint_ker_right h.comp_eq_zero
+
+end HasHodgeDecomposition
+
 /-! ### The group inverse of the Laplacian -/
 
 /-- **The group inverse of the Laplacian of a complex chooses primitives.** Let the range and the
@@ -282,13 +441,21 @@ theorem range_le_range_comp_of_codisjoint (hc : Codisjoint (range (P' ∘ₗ P))
     (ker_comp_eq_ker_of_disjoint hP ▸ hz)
   exact ⟨v, by rw [← hvz, hz0, add_zero]⟩
 
+/-- **A criterion for the splitting `M₂ = range P ⊕ ker T`.** If the range of `P : M₁ → M₂` meets
+the kernel of `T : M₂ → M₃` trivially and `T` has the same range as `T ∘ P`, then the range of `P`
+and the kernel of `T` are complementary. -/
+theorem isCompl_range_ker_of_range_le_range_comp {T : M₂ →ₗ[R] M₃}
+    (hP : Disjoint (range P) (ker T)) (hT : range T ≤ range (T ∘ₗ P)) :
+    IsCompl (range P) (ker T) :=
+  ⟨hP, Submodule.map_eq_range_iff.1
+    (le_antisymm map_le_range (hT.trans_eq (range_comp P T)))⟩
+
 /-- **The splitting `M₂ = range P ⊕ ker P'`.** If the range and the kernel of `P' ∘ P` span, the
 range of `P` meets the kernel of `P'` trivially and the range of `P'` meets the kernel of `P`
 trivially, then the range of `P` and the kernel of `P'` are complementary. -/
 theorem isCompl_range_ker_of_codisjoint (hc : Codisjoint (range (P' ∘ₗ P)) (ker (P' ∘ₗ P)))
     (hP : Disjoint (range P) (ker P')) (hP' : Disjoint (range P') (ker P)) :
     IsCompl (range P) (ker P') :=
-  ⟨hP, Submodule.map_eq_range_iff.1 (le_antisymm map_le_range
-    ((range_le_range_comp_of_codisjoint hc hP hP').trans_eq (range_comp P P')))⟩
+  isCompl_range_ker_of_range_le_range_comp hP (range_le_range_comp_of_codisjoint hc hP hP')
 
 end LinearMap

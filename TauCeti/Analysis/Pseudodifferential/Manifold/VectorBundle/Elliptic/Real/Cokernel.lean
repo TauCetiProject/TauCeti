@@ -8,12 +8,12 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
+public import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.RealComplexification
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
-import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
 
 /-!
 # The cokernel of a real elliptic operator and real elliptic complexes
@@ -99,7 +99,8 @@ smooth Hodge theory of complex elliptic complexes of
 common order of `P` and `Q` and no condition on them beyond the ellipticity of `Δ`. Both are
 instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`
 (`LinearMap.ker_eq_range_sup_ker_inf_ker_of_codisjoint`,
-`LinearMap.kerQuotientRangeEquivOfCodisjoint`).
+`LinearMap.kerQuotientRangeEquivOfCodisjoint`). In its terms, the operators `P`, `Q`, `P'` and `Q'`
+have a Hodge decomposition (`TauCeti.IsSectionElliptic.hasHodgeDecomposition`).
 
 ## Main results
 
@@ -138,6 +139,8 @@ instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecompo
   `TauCeti.IsSectionElliptic.finiteDimensional_ker_quotient_range`,
   `TauCeti.IsSectionElliptic.finrank_ker_quotient_range`: the smooth cohomology is
   finite-dimensional and represented by the harmonic sections.
+* `TauCeti.IsSectionElliptic.hasHodgeDecomposition`: a real elliptic complex with formal adjoints
+  has a Hodge decomposition in the sense of `LinearMap.HasHodgeDecomposition`.
 
 ## References
 
@@ -628,6 +631,29 @@ theorem finrank_ker_quotient_range (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
     Module.finrank ℝ (LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) =
       Module.finrank ℝ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) :=
   (kerQuotientRangeEquiv hμ hΔ hΔe hPP' hQQ' hQP).finrank_eq
+
+include hμ in
+/-- **Elliptic complexes have a Hodge decomposition.** Let `P : Γ(V) → Γ(W)` and
+`Q : Γ(W) → Γ(U)` be operators with `Q ∘ P = 0` between the smooth sections of bundles with
+Riemannian metrics over a compact manifold, with formal adjoints `P'` and `Q'` for a smooth positive
+density. If the Laplacian `P P' + Q' Q` is an elliptic differential operator, then `P` and `Q` have
+a Hodge decomposition with respect to `P'` and `Q'` (`LinearMap.HasHodgeDecomposition`). -/
+theorem hasHodgeDecomposition (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hPP' : P.IsFormalAdjoint P' μ)
+    (hQQ' : Q.IsFormalAdjoint Q' μ) (hQP : Q ∘ₗ P = 0) : P.HasHodgeDecomposition Q P' Q' := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
+    (V := W)
+  refine ⟨hQP, ?_, hPP'.disjoint_range_ker, hPP'.symm.disjoint_range_ker, hQQ'.disjoint_range_ker,
+    hQQ'.symm.disjoint_range_ker,
+    (isCompl_range_comp_add_comp_ker_inf_ker hμ hΔ hΔe hPP' hQQ').codisjoint⟩
+  -- `P' Q'` is a formal adjoint of `Q P = 0`.
+  have h0 : (0 : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; L, U⟯).IsFormalAdjoint (P' ∘ₗ Q') μ := by
+    rw [← hQP, LinearMap.isFormalAdjoint_iff]
+    intro u w _
+    simp only [LinearMap.comp_apply]
+    rw [hQQ'.integral_inner_eq (.inr w.isClosed_tsupport.isCompact),
+      hPP'.integral_inner_eq (.inl u.isClosed_tsupport.isCompact)]
+  exact h0.unique .zero
 
 end IsSectionElliptic
 
