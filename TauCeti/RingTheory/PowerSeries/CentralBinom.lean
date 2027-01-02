@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.Data.Nat.Choose.Central
-import TauCeti.RingTheory.PowerSeries.Derivative
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The generating series of the central binomial coefficients
@@ -48,8 +48,8 @@ theorem one_sub_four_mul_X_mul_derivative_mk_centralBinom :
     (1 - 4 * X) * d⁄dX (mk fun n ↦ (n.centralBinom : R)) =
       2 * mk fun n ↦ (n.centralBinom : R) := by
   ext n
-  rw [sub_mul, one_mul, mul_assoc, ← map_ofNat C 4, ← map_ofNat C 2, map_sub, coeff_C_mul,
-    coeff_C_mul, coeff_derivative, coeff_mk, coeff_mk]
+  simp only [sub_mul, one_mul, mul_assoc, ← map_ofNat C, map_sub, coeff_C_mul, coeff_derivative,
+    coeff_mk]
   rcases n with _ | n
   · simp [Nat.centralBinom]
   · have h := congrArg (Nat.cast : ℕ → R) (Nat.succ_mul_centralBinom_succ (n + 1))

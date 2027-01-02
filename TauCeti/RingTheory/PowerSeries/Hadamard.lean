@@ -11,8 +11,8 @@ public import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Cartier
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import Mathlib.Data.Nat.Choose.Central
-import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.MvPowerSeries.Rename
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # Hadamard products and diagonals of power series
@@ -446,15 +446,8 @@ theorem diagonal_subst_X_mul_X (f : R⟦X⟧) :
 theorem diagonal_eq_mk_centralBinom_of_mul_eq_one {F : MvPowerSeries (Fin 2) R}
     (h : (1 - (X 0 + X 1)) * F = 1) :
     diagonal F = PowerSeries.mk fun n ↦ (n.centralBinom : R) := by
-  -- `F` is the geometric series `∑ₖ (x + y)ᵏ`, since `1 - x - y` is a unit.
-  have hs : PowerSeries.HasSubst (X 0 + X 1 : MvPowerSeries (Fin 2) R) :=
-    .of_constantCoeff_zero (by simp)
-  have hG : (1 - (X 0 + X 1)) *
-      (PowerSeries.mk 1 : R⟦X⟧).subst (X 0 + X 1 : MvPowerSeries (Fin 2) R) = 1 := by
-    have := congrArg (PowerSeries.substAlgHom hs) (PowerSeries.mk_one_mul_one_sub_eq_one R)
-    rw [map_mul, map_sub, map_one, PowerSeries.substAlgHom_X, PowerSeries.coe_substAlgHom] at this
-    simpa [mul_comm] using this
-  rw [(IsUnit.of_mul_eq_one _ hG).mul_left_cancel (h.trans hG.symm)]
+  -- `F` is the geometric series `∑ₖ (x + y)ᵏ`.
+  rw [PowerSeries.eq_subst_mk_one_of_one_sub_mul_eq_one (.of_constantCoeff_zero (by simp)) h]
   ext n
   simp [PowerSeries.coeff_subst_X_zero_add_X_one, Fin.sum_univ_two, Nat.centralBinom, two_mul]
 

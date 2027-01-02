@@ -16,6 +16,7 @@ import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Algebraic.Weierstrass
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.CentralBinom
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # The diagonal of a rational power series in two variables is algebraic
@@ -321,10 +322,9 @@ section Examples
 
 /-- The diagonal of `(1 - x - y)⁻¹` is algebraic over every domain, by the diagonal theorem. -/
 example {R : Type*} [CommRing R] [IsDomain R] {F : MvPowerSeries (Fin 2) R}
-    (h : (1 - (X 0 + X 1)) * F = 1) : IsAlgebraic R[X] (diagonal F) := by
-  refine IsRational.isAlgebraic_diagonal <| isRational_iff_exists_ne_zero.mpr
-    ⟨1, 1 - (.X 0 + .X 1), fun h0 ↦ ?_, by simpa using h⟩
-  simpa using congrArg MvPolynomial.constantCoeff h0
+    (h : (1 - (X 0 + X 1)) * F = 1) : IsAlgebraic R[X] (diagonal F) :=
+  (isRational_of_constantCoeff_mem_nonZeroDivisors (P := 1) (Q := 1 - (.X 0 + .X 1)) (by simp)
+    (by simpa using h)).isAlgebraic_diagonal
 
 /-- Explicitly, the diagonal `y = ∑ₙ (2n).choose n Xⁿ` of `(1 - x - y)⁻¹` satisfies
 `(1 - 4X) y² = 1` over every commutative ring; in characteristic `0` it is not rational. -/
@@ -353,23 +353,15 @@ example {F : MvPowerSeries (Fin 2) (ZMod 3)} (h : (1 - (X 0 + X 1)) * F = 1) :
 /-- The diagonal of `(1 - x - y - x y)⁻¹`, the generating series `1 + 3X + 13X² + ⋯` of the
 central Delannoy numbers, is algebraic over every domain. -/
 example {R : Type*} [CommRing R] [IsDomain R] {F : MvPowerSeries (Fin 2) R}
-    (h : (1 - (X 0 + X 1 + X 0 * X 1)) * F = 1) : IsAlgebraic R[X] (diagonal F) := by
-  refine IsRational.isAlgebraic_diagonal <| isRational_iff_exists_ne_zero.mpr
-    ⟨1, 1 - (.X 0 + .X 1 + .X 0 * .X 1), fun h0 ↦ ?_, by simpa using h⟩
-  simpa using congrArg MvPolynomial.constantCoeff h0
+    (h : (1 - (X 0 + X 1 + X 0 * X 1)) * F = 1) : IsAlgebraic R[X] (diagonal F) :=
+  (isRational_of_constantCoeff_mem_nonZeroDivisors (P := 1)
+    (Q := 1 - (.X 0 + .X 1 + .X 0 * .X 1)) (by simp) (by simpa using h)).isAlgebraic_diagonal
 
 /-- A rational diagonal: the diagonal of `(1 - x y)⁻¹` is `(1 - X)⁻¹`. -/
 example {R : Type*} [CommRing R] {F : MvPowerSeries (Fin 2) R} (h : (1 - X 0 * X 1) * F = 1) :
     (1 - PowerSeries.X) * diagonal F = 1 := by
-  have hs : PowerSeries.HasSubst (X 0 * X 1 : MvPowerSeries (Fin 2) R) :=
-    .of_constantCoeff_zero (by simp)
-  have hG : (1 - X 0 * X 1) *
-      (PowerSeries.mk 1 : R⟦X⟧).subst (X 0 * X 1 : MvPowerSeries (Fin 2) R) = 1 := by
-    have := congrArg (PowerSeries.substAlgHom hs) (PowerSeries.mk_one_mul_one_sub_eq_one R)
-    rw [map_mul, map_sub, map_one, PowerSeries.substAlgHom_X, PowerSeries.coe_substAlgHom] at this
-    simpa [mul_comm] using this
-  rw [(IsUnit.of_mul_eq_one _ hG).mul_left_cancel (h.trans hG.symm), diagonal_subst_X_mul_X,
-    mul_comm, PowerSeries.mk_one_mul_one_sub_eq_one]
+  rw [PowerSeries.eq_subst_mk_one_of_one_sub_mul_eq_one (.of_constantCoeff_zero (by simp)) h,
+    diagonal_subst_X_mul_X, mul_comm, PowerSeries.mk_one_mul_one_sub_eq_one]
 
 end Examples
 
