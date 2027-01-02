@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ConjClass
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.LinearAlgebra.Charpoly.Projective
 import TauCeti.RepresentationTheory.Charpoly
 
 /-!
@@ -172,7 +173,8 @@ theorem eulerPolynomial_charTwist_mk (χ : LGroup σ K →* Rˣ) (r : Representa
     eulerPolynomial (r.charTwist χ) (.mk x) =
       (eulerPolynomial r (.mk x)).comp (C (χ x : R) * X) := by
   rw [eulerPolynomial_mk, eulerPolynomial_mk, Representation.charTwist_apply,
-    LinearMap.reverse_charpoly_smul]
+    ← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly,
+    ← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly, LinearMap.projectiveCharpolyRev_smul]
 
 /-- **The Euler polynomial of a character** `χ` at the class of `x` is `1 - χ(x) T`. -/
 theorem eulerPolynomial_ofLinearCharacter_mk (χ : LGroup σ K →* Rˣ) (x : LGroup σ K) :
@@ -228,10 +230,8 @@ theorem eulerFactor_def (r : Representation ℂ (LGroup σ K) V) (c : ConjClass 
 /-- **The Euler factor as a determinant**: at the class of `x` it is `det (1 - q ^ (-s) r(x))⁻¹`. -/
 theorem eulerFactor_mk (r : Representation ℂ (LGroup σ K) V) (x : LGroup σ K) (q : ℕ) (s : ℂ) :
     eulerFactor r (.mk x) q s = (LinearMap.det (1 - (q : ℂ) ^ (-s) • r x))⁻¹ := by
-  let b := finBasis ℂ V
-  rw [eulerFactor_def, eulerPolynomial_mk_eq_charpolyRev b,
-    Matrix.eval_charpolyRev_eq_det_one_sub_smul, ← LinearMap.det_toMatrix b, map_sub, map_smul,
-    LinearMap.toMatrix_one]
+  rw [eulerFactor_def, eulerPolynomial_mk, ← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly,
+    LinearMap.eval_projectiveCharpolyRev, LinearMap.projectiveDet_eq_det]
 
 /-- The zero representation has the Euler factor `1`. -/
 @[simp]
