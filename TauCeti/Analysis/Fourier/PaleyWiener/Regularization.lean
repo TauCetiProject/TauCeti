@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.PaleyWiener
-import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -133,7 +132,8 @@ theorem norm_entireSincRegularization_ofReal_le (r : ℝ) (F : ℂ → ℂ) (x :
   rw [entireSincRegularization, norm_mul, norm_pow]
   exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) h)
 
-private theorem continuous_sinc_regularization_ofReal (F : ℂ → ℂ) (x : ℝ) :
+/-- At a real point, the regularization depends continuously on the scale. -/
+theorem continuous_entireSincRegularization_ofReal (F : ℂ → ℂ) (x : ℝ) :
     Continuous (fun r : ℝ ↦ entireSincRegularization r F x) := by
   unfold entireSincRegularization
   exact (((differentiable_entireSinc.continuous.comp
@@ -154,6 +154,6 @@ theorem tendsto_toLp_entireSincRegularization {F : ℂ → ℂ}
     (fun i ↦ ae_of_all _ (norm_entireSincRegularization_ofReal_le (r i) F)) ?_⟩
   exact ae_of_all _ fun x ↦ by
     simpa [Function.comp_def, entireSincRegularization, entireSinc_zero] using
-      ((continuous_sinc_regularization_ofReal F x).tendsto (0 : ℝ)).comp hr
+      ((continuous_entireSincRegularization_ofReal F x).tendsto (0 : ℝ)).comp hr
 
 end TauCeti
