@@ -165,8 +165,6 @@ end Uniqueness
 
 /-! ### Connecting orbits as Floer trajectories -/
 
-variable [I.Boundaryless]
-
 /-- **Connecting integral curves are Floer trajectories.** Let `ω` tame `J₀`, `H` be `C¹`, and let
 `γ` be an integral curve of `J₀ X_H` running from `p` to `q`. Then `(s, t) ↦ γ(s)` is a Floer
 trajectory of the autonomous Hamiltonian `H` between the constant loops at `p` and `q`. -/
@@ -178,7 +176,6 @@ theorem Tames.isFloerTrajectory_comp_fst (hJ : ω.Tames J₀) (hH : ContMDiff I 
       fun z ↦ γ z.1 := by
   have hω := hJ.isNondegenerate
   have hγ₁ : ContMDiff 𝓘(ℝ) I 1 γ := by
-    have : IsManifold I (0 + 1 : ℕ) M := .of_le (n := (⊤ : ℕ∞)) (by simp)
     exact_mod_cast Manifold.contMDiff_succ_of_isMIntegralCurve 0 hγ
       (hω.contMDiff_apply_hamiltonianVectorField J₀ (n := 0) (by simp) hH)
   have hv := Manifold.isMIntegralCurve_iff_curveVelocity_eq.1 hγ
@@ -220,8 +217,8 @@ theorem Tames.isFloerTrajectory_orbitCylinder (hJ : ω.Tames J₀) (hH : ContMDi
 
 namespace HasTimeIndependentFloerTrajectories
 
-variable [T2Space M] (hti : ω.HasTimeIndependentFloerTrajectories H J₀) (hJ : ω.Tames J₀)
-  (hH : ContMDiff I 𝓘(ℝ) 2 H) (hε : 0 < ε)
+variable [BoundarylessManifold I M] [T2Space M] (hti : ω.HasTimeIndependentFloerTrajectories H J₀)
+  (hJ : ω.Tames J₀) (hH : ContMDiff I 𝓘(ℝ) 2 H) (hε : 0 < ε)
   (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
   (hφ : ∀ y, IsMIntegralCurve (φ · y) X) (p q : M)
 
