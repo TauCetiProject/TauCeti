@@ -93,6 +93,9 @@ cocycle acting through the representation of the fundamental group
   `TauCeti.TwistingCocycle.coe_indexCohomologyD_apply_eq_smul_sum`: the same formulas for the
   entries and the differential of `indexCohomologyComplex`, with the entries `ū` of the truncated
   cocycle `m.map (loopChainToGroupAlgebraDGAlgHom B b R)`.
+* `TauCeti.TwistingCocycle.indexCohomologyEntry_apply_eq_smul_linearCombination`,
+  `TauCeti.TwistingCocycle.indexCohomologyD_apply_eq_smul_sum`: the same formulas as identities in
+  `H^k(𝓕)`.
 * `RowFiniteTwistingCocycle.indexClassicalClass_eq_groupAlgebraToLoopChainCohomology`,
   `RowFiniteTwistingCocycle.coe_indexCohomologyEntry_apply_eq_smul_linearCombination`,
   `RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`,
@@ -223,6 +226,35 @@ theorem coe_indexCohomologyD_apply_eq_smul_sum (q : ℤ)
   rw [indexCohomologyD_apply, Submodule.coe_sum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun x _ ↦
     m.coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM k _ (c x)
+
+/-- **The classical complex with local coefficients `H^k(𝓕)`, entrywise in `H^k(𝓕)`**: the formula
+of `coe_indexCohomologyEntry_apply_eq_smul_linearCombination` as an identity in `H^k(𝓕)`, on which
+the fundamental group acts by `TauCeti.IsDGRightModule.cohomologyGradingRepresentation`. -/
+theorem indexCohomologyEntry_apply_eq_smul_linearCombination {x y : P}
+    (hxy : ind x = ind y + 1) (c : hM.cohomologyGrading k) :
+    m.indexCohomologyEntry hM k hxy c =
+      k.negOnePow • Finsupp.linearCombination R
+        (fun g ↦ hM.cohomologyGradingRepresentation k g⁻¹ c)
+          ((m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m x y).coeff := by
+  have hρ : (fun g ↦ hM.cohomologyRepresentation g⁻¹ (c : hM.Cohomology)) =
+      (hM.cohomologyGrading k).subtype ∘ fun g ↦ hM.cohomologyGradingRepresentation k g⁻¹ c :=
+    funext fun g ↦ (hM.coe_cohomologyGradingRepresentation_apply k g⁻¹ c).symm
+  refine Subtype.ext
+    ((m.coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM k hxy c).trans ?_)
+  rw [Submodule.coe_smul_of_tower, hρ, ← Finsupp.apply_linearCombination, Submodule.coe_subtype]
+
+/-- **The classical differential with local coefficients `H^k(𝓕)`, in `H^k(𝓕)`**: the formula of
+`coe_indexCohomologyD_apply_eq_smul_sum` as an identity in `H^k(𝓕)`, on which the fundamental group
+acts by `TauCeti.IsDGRightModule.cohomologyGradingRepresentation`. -/
+theorem indexCohomologyD_apply_eq_smul_sum (q : ℤ)
+    (c : {x : P // ind x = q + 1} → hM.cohomologyGrading k) (y : {y : P // ind y = q}) :
+    m.indexCohomologyD hM k q c y =
+      k.negOnePow • ∑ x : {x : P // ind x = q + 1}, Finsupp.linearCombination R
+        (fun g ↦ hM.cohomologyGradingRepresentation k g⁻¹ (c x))
+          ((m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m x y).coeff := by
+  rw [indexCohomologyD_apply, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun x _ ↦
+    m.indexCohomologyEntry_apply_eq_smul_linearCombination hM k _ (c x)
 
 end TwistingCocycle
 
