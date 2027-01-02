@@ -98,6 +98,9 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   pullbacks on the cohomology rings are the pullback `f^*` in each degree.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
   functoriality of the pullbacks.
+* `TopCat.singularCohomologyAlgHom_const`: the pullback of a class `x` along the constant map at
+  `y` is the constant `x₀(y)`, where `x₀` is the component of degree zero of `x`; in particular
+  classes of positive degree pull back to zero.
 * `TopCat.bijective_singularCohomologyAlgHom`: a map inducing isomorphisms on cohomology in every
   degree induces a bijection of cohomology rings.
 * `TopCat.of_singularCohomologyPow`, `TopCat.singularCohomologyMap_singularCohomologyPow`:
@@ -553,6 +556,32 @@ theorem singularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       (singularCohomologyAlgHom f).comp (singularCohomologyAlgHom g) := by
   ext n a : 2
   simp [lof_eq_of, singularCohomologyMap_comp]
+
+/-- **The pullback along a constant map**: a class `x ∈ H^*(Y; k)` pulls back along the constant map
+`X → Y` at `y` to the constant given by the value at `y` of its component of degree zero. In
+particular classes of positive degree pull back to zero. -/
+@[simp]
+theorem singularCohomologyAlgHom_const (y : Y)
+    (x : ⨁ n, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) :
+    singularCohomologyAlgHom (TopCat.const (X := X) y) x =
+      algebraMap k _ (TauCeti.singularCohomologyZeroEval y (x 0)) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp only [map_zero, DirectSum.zero_apply]
+  | add x x' hx hx' => simp only [map_add, DirectSum.add_apply, hx, hx']
+  | of n a =>
+    rw [singularCohomologyAlgHom_of]
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [DirectSum.of_eq_same, algebraMap_singularCohomology,
+        TauCeti.singularCohomologyMap_const_eq_singularCohomologyZeroEval_smul]
+    · have h0 : TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+          (M := 𝟙_ (ModuleCat.{w} k)) (TopCat.const (X := X) y) n = 0 :=
+        singularCohomologyMap_eq_zero_of_nullhomotopic (by
+          rw [show (TopCat.const (X := X) y).hom = ContinuousMap.const X y from
+            ContinuousMap.ext fun _ ↦ TopCat.const_apply _ _]
+          exact ContinuousMap.nullhomotopic_of_constant y) hn
+      rw [h0, DirectSum.of_eq_of_ne _ _ _ hn.symm, map_zero, map_zero]
+      -- The zero morphism of `ModuleCat` is the zero function.
+      exact map_zero _
 
 /-- **Cohomology isomorphisms give ring isomorphisms.** If a continuous map `f : X ⟶ Y` induces
 isomorphisms `Hⁿ(Y; k) ≅ Hⁿ(X; k)` in every degree, then its pullback on the cohomology rings

@@ -26,9 +26,11 @@ is the singular cohomology ring of the Borel construction,
 (`TauCeti.EquivariantCohomology`).
 
 The projection `π : EG ×_G X → BG` makes `H_G^*(X; k)` a module over the cohomology of the
-classifying space, by `c • y = π^* c ⌣ y`. The cohomology ring of a space is only graded
-commutative. We use the scalars of even degree: the ring `⨁ i, H²ⁱ(BG; k)`
-(`TauCeti.EvenClassifyingCohomology`) is commutative and its image in `H_G^*(X; k)` is central
+classifying space, by `c • y = π^* c ⌣ y`
+(`TauCeti.EquivariantCohomology.of_smul_equivBorel_symm_of`, for homogeneous classes). The
+cohomology ring of a space is only graded commutative. We use the scalars of even degree: the ring
+`⨁ i, H²ⁱ(BG; k)` (`TauCeti.EvenClassifyingCohomology`) is commutative and its image in
+`H_G^*(X; k)` is central
 (`TopCat.commute_singularCohomologyAlgHom_evenSingularCohomologyInclusion`), so `H_G^*(X; k)` is an
 algebra over it. For a torus this ring is the whole cohomology of `BG`, but that is not used here. A
 continuous equivariant map `f : X → Y` induces a homomorphism `f^* : H_G^*(Y; k) → H_G^*(X; k)` of
@@ -140,6 +142,25 @@ theorem equivBorel_algebraMap (c : EvenClassifyingCohomology G k) :
       TopCat.singularCohomologyAlgHom (projHom G (MilnorBundleFiber G) X)
         ((TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion c) :=
   (equivBorel G X k).apply_symm_apply _
+
+/-- The product of a homogeneous class of `BG` with a homogeneous class of the Borel construction is
+the cup product with the pullback along `EG ×_G X → BG`. -/
+theorem of_smul_equivBorel_symm_of {i d : ℕ}
+    (a : (TopCat.of (MilnorClassifyingSpace G)).singularCohomology
+      (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) (2 * i))
+    (y : (TopCat.of (BorelConstruction G X)).singularCohomology
+      (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) d) :
+    (DirectSum.of (fun i ↦ ((TopCat.of (MilnorClassifyingSpace G)).singularCohomology
+        (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) (2 * i) : Type u)) i a :
+        EvenClassifyingCohomology G k) • (equivBorel G X k).symm (DirectSum.of _ d y) =
+      (equivBorel G X k).symm (DirectSum.of _ (2 * i + d)
+        ((TopCat.of (BorelConstruction G X)).singularCup k (λ_ _).inv (λ_ _).hom (2 * i) d
+          (2 * i + d) rfl
+          (TopCat.singularCohomologyMap (projHom G (MilnorBundleFiber G) X) (2 * i) a) y)) := by
+  refine (equivBorel G X k).injective ?_
+  rw [Algebra.smul_def, map_mul, equivBorel_algebraMap, AlgEquiv.apply_symm_apply,
+    AlgEquiv.apply_symm_apply, TopCat.evenSingularCohomologyInclusion_of,
+    TopCat.singularCohomologyAlgHom_of, TopCat.of_mul_of_singularCohomology]
 
 instance instIsScalarTower :
     IsScalarTower k (EvenClassifyingCohomology G k) (EquivariantCohomology G X k) :=

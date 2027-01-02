@@ -44,6 +44,11 @@ If `B` is an algebra over `A` with a basis over `A`, and `σ : A →ₐ[R] R` is
 of `B` by the extension of `ker σ` is free over `R` on the classes of the basis vectors
 (`Module.Basis.quotientMapKer`).
 
+Let `A` be an `R`-algebra with a basis `b`, not necessarily finite, and let `C` be a `K`-algebra. A
+ring homomorphism `f : A → C` that sends each `r ∈ R` to a scalar `ε r ∈ K`, and sends `b` to a
+family linearly independent over `K`, has kernel `J A`, where `J` is the ideal of the `r ∈ R` with
+`ε r = 0` (`Module.Basis.ker_eq_map_algebraMap`).
+
 The coordinate map `A → ι → R` is not a ring homomorphism, so none of this computes the
 determinant of an `A`-valued matrix coordinatewise.
 
@@ -72,6 +77,8 @@ determinant of an `A`-valued matrix coordinatewise.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
 * `Module.Basis.quotientEquiv_symm_single_mk`: a single residue coordinate represents a scalar
   multiple of a basis vector, including in noncommutative algebras.
+* `Module.Basis.ker_eq_map_algebraMap`: a homomorphism `A → C` that sends `R` to scalars, and a
+  basis of `A` over `R` to linearly independent elements, has kernel extended from `R`.
 * `Module.Basis.linearIndependent_mk_smul_top`: for a module `M` with a basis, not necessarily
   an algebra, the classes of the basis vectors are linearly independent over `R ⧸ J` in
   `M ⧸ J M`.
@@ -326,6 +333,33 @@ theorem quotientMapKer_apply (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (i :
   rw [quotientMapKer, Module.Basis.mapCoeffs_apply, quotient_apply]
 
 end QuotientMapKer
+
+section Ker
+
+/-- **A kernel extended from the base.** Let `f : A → C` be a homomorphism from an `R`-algebra to a
+`K`-algebra that sends every `r ∈ R` to a scalar `ε r ∈ K`, and let `J` be the ideal of the `r` with
+`ε r = 0`. If `f` sends some basis of `A` over `R` to elements of `C` that are linearly independent
+over `K`, then the kernel of `f` is the extended ideal `J A`. The algebras `A` and `C` need not be
+commutative. -/
+theorem ker_eq_map_algebraMap {K R A C : Type*} [CommSemiring K] [CommSemiring R]
+    [Semiring A] [Algebra R A] [Semiring C] [Algebra K C] (b : Basis ι R A) (f : A →+* C)
+    {ε : R → K} (hε : ∀ r, f (algebraMap R A r) = algebraMap K C (ε r)) {J : Ideal R}
+    (hJ : ∀ r, r ∈ J ↔ ε r = 0) (hb : LinearIndependent K (fun i ↦ f (b i))) :
+    RingHom.ker f = J.map (algebraMap R A) := by
+  ext y
+  have hy : f y = ∑ i ∈ (b.repr y).support, ε (b.repr y i) • f (b i) := by
+    conv_lhs => rw [← b.linearCombination_repr y, Finsupp.linearCombination_apply, Finsupp.sum,
+      map_sum]
+    simp only [Algebra.smul_def, map_mul, hε]
+  simp only [Ideal.mem_map_algebraMap_iff, b.mem_smul_top_iff, RingHom.mem_ker, hJ]
+  refine ⟨fun h i ↦ ?_, fun h ↦ by simp only [hy, h, zero_smul, Finset.sum_const_zero]⟩
+  by_cases hi : i ∈ (b.repr y).support
+  · refine linearIndependent_iff'ₛ.1 hb _ (fun i ↦ ε (b.repr y i)) 0 ?_ i hi
+    simp only [← hy, h, Pi.zero_apply, zero_smul, Finset.sum_const_zero]
+  · rw [Finsupp.notMem_support_iff.1 hi, ← hJ]
+    exact zero_mem J
+
+end Ker
 
 section QuotientSMulTop
 
