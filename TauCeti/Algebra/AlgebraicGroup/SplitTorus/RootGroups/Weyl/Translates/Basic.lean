@@ -263,8 +263,6 @@ private theorem levi_subset {i : ι} (hi : 0 < pairing (.ofAdd (P.root i)) ψ)
   · rintro _ ⟨a, rfl⟩
     exact (D.rootPoints_mem_parabolic_cocharacter_iff ψ i a.toAdd).mpr (.inl hi.le)
 
-variable [Finite ι]
-
 include hψ
 
 /-- **Right multiplication of the open cell by a simple Weyl element.** Let `α_i` be a simple root.
@@ -277,6 +275,8 @@ private theorem exists_mul_weylElement_eq {i : ι} (hi : i ∈ b.support)
       ∃ q' ∈ parabolic E (T.coordinateMap.hom.cocharacter ψ),
         p * q * D.weylElement i 1 = p' * q' ∨
           p * q * D.weylElement i 1 = D.weylElement i 1 * (p' * q') := by
+  have := (algebraMap R E).domain_nontrivial
+  have := D.finite_index
   obtain ⟨ψ', h0, hdom⟩ :=
     P.exists_forall_pairing_ofAdd_root_eq_zero_iff_and_forall_mem_posRoots_nonneg hi
   have hψs : ∀ j ∈ b.support, 0 < pairing (.ofAdd (P.root j)) ψ :=
@@ -303,8 +303,7 @@ private theorem exists_mul_weylElement_eq {i : ι} (hi : i ∈ b.support)
       parabolic E (T.coordinateMap.hom.cocharacter ψ⁻¹) := by
     rw [← BialgHom.cocharacter_inv]
     refine D.unipotent_cocharacter_le_parabolic_cocharacter fun j hj ↦ ?_
-    rw [pairing_inv_right, neg_pos] at hj
-    rw [pairing_inv_right, neg_nonneg]
+    simp only [pairing_inv_right, neg_pos, neg_nonneg] at hj ⊢
     exact not_lt.mp fun h ↦ (hnonneg j h.le).not_gt hj
   -- The factor `z` lies in one of the two cells of the centralizer of `ψ'`.
   have hi' := hψ i (support_subset_posRoots P b hi)
@@ -327,7 +326,7 @@ variable {rep : P.weylGroup → WithConv (H →ₐ[R] R)}
 include hrep
 
 omit [Module.Projective R (Bialgebra.CotangentSpace R H)] [IsAlgClosed E]
-  [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))] [Finite ι] hψ in
+  [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))] hψ in
 /-- If `n⁻¹` acts on the torus through `w'`, then `n_{w w'}` and `n_w n` differ by a point of the
 centralizer of every cocharacter of the torus. -/
 private theorem inv_mapValue_mul_mem_levi {w w' : P.weylGroup} {n : WithConv (H →ₐ[R] E)}
@@ -400,7 +399,7 @@ private theorem exists_mapValue_mul_mul_eq_of_forall_pos (g : WithConv (H →ₐ
       rw [← mul_assoc p, ← mul_assoc, h, ← D.weylElement_mul_self i 1, mul_inv_rev]
       simp only [mul_assoc, mul_inv_cancel_left]
 
-omit [Finite ι] hψ in
+omit hψ in
 /-- **The Weyl translates of the open cell cover a geometric fibre.** Let `G` be of finite type over
 `R` with projective cotangent space, with root groups for a split maximal torus `T` and a reduced
 root datum, and let `E` be an algebraically closed field over `R`, in any universe, with `G_E`

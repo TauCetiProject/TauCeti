@@ -72,8 +72,8 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
 
 * `TauCeti.SplitMaximalTorus.RootGroups.simpleRootTorusSubgroup_le_iff`: the subgroups which contain
   `simpleRootTorusSubgroup`.
-* `TauCeti.SplitMaximalTorus.RootGroups.exists_conjugatesBy_of_base`: over a nonzero ring, every
-  root is conjugate to a simple root by a rational point in `simpleRootTorusSubgroup`.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_conjugatesBy_of_base`: every root is conjugate to a
+  simple root by a rational point in `simpleRootTorusSubgroup`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot`: the
   group `simpleRootTorusSubgroup` is Zariski dense over every infinite field.
 * `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_baseChange_of_base` and
@@ -175,16 +175,14 @@ theorem mapValue_mem_simpleRootTorusSubgroup {A' : Type*} [CommRing A'] [Algebra
     exact D.rootPoints_mem_simpleRootTorusSubgroup hi _
 
 variable (b) in
-/-- **Every root is conjugate to a simple root by a rational point in `simpleRootTorusSubgroup`**,
-over a nonzero ring. For every root `α_i` there are a rational point `n` in
-`simpleRootTorusSubgroup`, a member `j` of the base, and an endomorphism `w` of the character
-lattice with `w α_j = α_i`, such that `n⁻¹` acts on `T` through `w`. So `n x_j n⁻¹` is a root group
-of `α_i`. -/
-theorem exists_conjugatesBy_of_base [Nontrivial R] (i : ι) :
+/-- **Every root is conjugate to a simple root by a rational point in `simpleRootTorusSubgroup`.**
+For every root `α_i` there are a rational point `n` in `simpleRootTorusSubgroup`, a member `j` of
+the base, and an endomorphism `w` of the character lattice with `w α_j = α_i`, such that `n⁻¹` acts
+on `T` through `w`. So `n x_j n⁻¹` is a root group of `α_i`. -/
+theorem exists_conjugatesBy_of_base [Finite ι] (i : ι) :
     ∃ n ∈ D.simpleRootTorusSubgroup b R, ∃ j ∈ b.support,
       ∃ w : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ),
         T.coordinateMap.hom.ConjugatesBy n⁻¹ w ∧ w (.ofAdd (P.root j)) = .ofAdd (P.root i) := by
-  have := D.finite_index
   have := b.isReduced
   obtain ⟨j, hj, w, rfl⟩ := exists_mem_support_weylGroupToPerm_eq b i
   obtain ⟨n, hn, hnw⟩ := D.exists_mem_closure_conjugatesBy_inv b w
@@ -207,6 +205,7 @@ theorem vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot (E : Type*) [Field E] 
     vanishingIdeal ((D.simpleRootTorusSubgroup b E).map
       (AlgHom.baseChangePointsMulEquiv (k := R) (K := E) (A := H) (R := E)).toMonoidHom) = ⊥ := by
   have := (algebraMap R E).domain_nontrivial
+  have := D.finite_index
   choose n hn j hj w hw hwj using D.exists_conjugatesBy_of_base b
   -- The conjugate `n_i x_{j(i)} n_i⁻¹` has the same Lie algebra as `x_i`.
   let x (i : ι) : H →ₐc[R] SymmetricAlgebra R R :=
