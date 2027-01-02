@@ -42,7 +42,8 @@ such domain in a given time window (`SpacetimeClock.isGreatest_productDomain`).
 
 * B. Kleiner and J. Lott, *Singular Ricci flows I*, Definitions 1.2, 1.11 and 1.12.
 * R. H. Bamler and B. Kleiner, *Ricci flow and diffeomorphism groups of 3-manifolds*,
-  Definitions 2.7 and 2.8.
+  Definitions 2.7 and 2.8. Their product domains need not lie in the time slab of the interval;
+  `SpacetimeClock.IsProductDomain` also requires this.
 -/
 
 public noncomputable section
@@ -403,7 +404,9 @@ theorem subset_worldlineImage (h : MapsTo C.time S J) : S ⊆ C.worldlineImage S
   fun x hx ↦ ⟨x, hx, C.time x, ⟨h hx, C.time_mem_worldlineInterval x⟩, C.worldline_time x⟩
 
 /-- A product domain over an interval `J` consists of whole worldline segments over `J`.
-Each point survives to every time in the interval and remains in the domain. -/
+Each point survives to every time in the interval and remains in the domain, and every point of the
+domain has its time in `J`. The last condition is not part of Definition 2.8 of Bamler and Kleiner,
+whose product domains over `J` may contain points at other times. -/
 structure IsProductDomain (X : Set M) (J : Set ℝ) : Prop where
   /-- The time window is an interval. -/
   ordConnected : J.OrdConnected
