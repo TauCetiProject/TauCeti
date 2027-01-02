@@ -393,7 +393,6 @@ lemma hasFiniteFlag_eq_self (E : ExactStructure C) (P : ObjectProperty C) [P.Con
   le_antisymm (hasFiniteFlag_le hP le_rfl) (E.le_hasFiniteFlag P)
 
 /-- Allowing isomorphic copies of factors does not change the filtered objects. -/
-@[simp]
 lemma hasFiniteFlag_isoClosure (E : ExactStructure C) (P : ObjectProperty C) :
     E.hasFiniteFlag P.isoClosure = E.hasFiniteFlag P :=
   le_antisymm (hasFiniteFlag_le (E.isExtensionClosed_hasFiniteFlag P)
