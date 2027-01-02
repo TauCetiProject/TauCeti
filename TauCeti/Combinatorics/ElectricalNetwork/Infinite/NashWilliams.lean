@@ -123,8 +123,8 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
     _ ≤ ENNReal.ofReal (N.wiredResistance S a) := by
         rw [N.wiredResistance_of_mem ha]
         exact ENNReal.ofReal_le_ofReal <| (N.wired S).sum_inv_le_effResistance
-          (connected_wired hconn (fun x => hlf.summable x) S.exists_notMem).preconnected _ hdisjS
-            fun k p =>
+          (connected_wired hconn (fun x => hlf.summable_cond x) S.exists_notMem).preconnected _
+            hdisjS fun k p =>
               exists_mem_edges_mem_image_wiredLiftPair ha (hreach k) p
     _ ≤ N.resistanceToInfty a := N.ofReal_wiredResistance_le_resistanceToInfty S a
 

@@ -423,7 +423,7 @@ private theorem sum_add_two_mul_le_tsum_tsum {θ : V → V → ℝ} (S : Finset 
   simp only [← tsum_fintype (L := .unconditional _), nsmul_eq_mul, Nat.cast_ofNat]
   refine le_add_right (tsum_le_tsum fun x => add_le_add le_rfl ?_)
   gcongr
-  exact ENNReal.ofReal_sq_tsum_div_tsum_le_tsum (fun y => N.nonneg x y) fun y =>
+  exact ENNReal.ofReal_sq_tsum_div_le_tsum_sq_div (fun y => N.nonneg x y) fun y =>
     hsupp x x.property y y.property
 
 /-- A unit flow from `a` to infinity can be replaced by one of no greater energy that vanishes

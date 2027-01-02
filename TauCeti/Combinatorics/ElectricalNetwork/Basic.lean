@@ -71,8 +71,8 @@ function alone, which is what the random walk and the voltage problem depend on.
 * `TauCeti.ElectricalNetwork.weight_pos_of_preconnected`: on a preconnected, in particular on a
   connected, network with at least two vertices, every vertex with summable conductances
   (automatic on a finite vertex type) has positive weight.
-* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.summable`: a locally finite network has finite
-  weights.
+* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.summable_cond`: a locally finite network has
+  finite weights.
 * `TauCeti.ElectricalNetwork.tsum_ofReal_cond_eq_ofReal_weight`: at a vertex with summable
   conductances, the sum of the conductances in `ℝ≥0∞` is the weight.
 * `TauCeti.ElectricalNetwork.summable_cond_mul_sub`: a bounded potential drives a summable current
@@ -386,8 +386,8 @@ theorem isLocallyFiniteNetwork_of_finite [Finite V] : N.IsLocallyFiniteNetwork :
   fun _ => Set.toFinite _
 
 /-- A locally finite network has finite weights: the conductances at every vertex are summable. -/
-theorem IsLocallyFiniteNetwork.summable {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
-    (x : V) : Summable (N.cond x) :=
+theorem IsLocallyFiniteNetwork.summable_cond {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (x : V) : Summable (N.cond x) :=
   summable_of_hasFiniteSupport (hlf x)
 
 /-- In a locally finite network, every vertex has finitely many graph neighbors. -/

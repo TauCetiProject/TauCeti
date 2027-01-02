@@ -52,7 +52,7 @@ theorem isTransient_walk_biasedNetwork_of_lt_branchingNumber (hlam : 0 < lam)
   -- The flow of finite energy starts at the root.
   exact (Kernel.isTransient_iff_isTransient ⟨[], isVertex_nil⟩ x).1 <|
     (ElectricalNetwork.isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top
-      fun y _ => hlf.summable y).2
+      fun y _ => hlf.summable_cond y).2
       (exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top hlam hbr)
 
 /-- **Lyons's theorem, recurrence**: for `br T < λ`, the `λ`-biased random walk on a locally finite
@@ -68,7 +68,7 @@ theorem isRecurrent_walk_biasedNetwork_of_branchingNumber_lt (hbr : T.branchingN
     exact Kernel.isRecurrent_of_finite x
   have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
   exact (Kernel.isRecurrent_iff_isRecurrent ⟨[], isVertex_nil⟩ x).1
-    ((ElectricalNetwork.isRecurrent_walk_iff_resistanceToInfty_eq_top hlf.summable hconn _).2
+    ((ElectricalNetwork.isRecurrent_walk_iff_resistanceToInfty_eq_top hlf.summable_cond hconn _).2
       (resistanceToInfty_biasedNetwork_eq_top hT hbr))
 
 end TauCeti.LocallyFiniteTree

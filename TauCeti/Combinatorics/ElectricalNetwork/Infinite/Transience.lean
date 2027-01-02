@@ -127,7 +127,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToI
     (fun S T hST ω hω => (Function.hittingAfter_set_antitone ω 0
       (Set.compl_subset_compl.2 (Finset.coe_subset.2 hST))).trans_lt hω)
     ⟨∅, measure_ne_top _ _⟩
-  have hR := tendsto_wiredResistance_atTop hsum hN a
+  have hR := tendsto_ofReal_wiredResistance_atTop hsum hN a
   rw [measure_congr hE]
   refine tendsto_nhds_unique hlim
     ((ENNReal.Tendsto.const_mul hR (.inr ENNReal.ofReal_ne_top)).inv.congr' ?_)

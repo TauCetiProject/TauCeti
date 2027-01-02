@@ -45,7 +45,7 @@ outside `S`. If `a ∉ S` or `N.wired S` is disconnected, it is `0` everywhere.
 * `TauCeti.ElectricalNetwork.tendsto_ofReal_wiredVoltage_atTop`: on such a network the wired
   voltages increase to their supremum in `[0, ∞]`, along the directed set of all finite sets of
   vertices.
-* `TauCeti.ElectricalNetwork.tendsto_wiredResistance_atTop` and
+* `TauCeti.ElectricalNetwork.tendsto_ofReal_wiredResistance_atTop` and
   `TauCeti.ElectricalNetwork.tendsto_wiredResistance`: on such a network the wired resistances
   increase to the resistance to infinity, along the directed set of all finite sets of vertices and
   along every increasing exhaustion.
@@ -261,7 +261,7 @@ theorem tendsto_ofReal_wiredVoltage_atTop [Infinite V] (hsum : ∀ x, Summable (
 /-- On a preconnected network with finite weights and infinitely many vertices, the wired
 resistances converge to the resistance to infinity along the directed set of all finite sets of
 vertices. -/
-theorem tendsto_wiredResistance_atTop [Infinite V] (hsum : ∀ x, Summable (N.cond x))
+theorem tendsto_ofReal_wiredResistance_atTop [Infinite V] (hsum : ∀ x, Summable (N.cond x))
     (hc : N.graph.Preconnected) (a : V) :
     Tendsto (fun S : Finset V => ENNReal.ofReal (N.wiredResistance S a)) atTop
       (𝓝 (N.resistanceToInfty a)) := by
@@ -277,8 +277,9 @@ theorem tendsto_wiredResistance [Infinite V] (hsum : ∀ x, Summable (N.cond x))
     Monotone (fun n => N.wiredResistance (S n) a) ∧
       Tendsto (fun n => ENNReal.ofReal (N.wiredResistance (S n) a)) atTop
         (𝓝 (N.resistanceToInfty a)) :=
-  ⟨(monotone_wiredResistance hsum hc a).comp hm, (tendsto_wiredResistance_atTop hsum hc a).comp
-    (tendsto_atTop_finset_of_monotone hm hcover)⟩
+  ⟨(monotone_wiredResistance hsum hc a).comp hm,
+    (tendsto_ofReal_wiredResistance_atTop hsum hc a).comp
+      (tendsto_atTop_finset_of_monotone hm hcover)⟩
 
 /-- On a preconnected network with finite weights, infinitely many vertices and finite resistance
 from `a` to infinity, the wired voltages converge at every vertex to their supremum along the

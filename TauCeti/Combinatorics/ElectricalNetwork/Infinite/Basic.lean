@@ -33,6 +33,9 @@ and finite sets of pairs with endpoints in `S`.
 
 ## Main results
 
+* `Finset.preimage_dite_some_none_singleton_none` and
+  `Finset.preimage_dite_some_none_singleton_some`: the map that merges the vertices outside `S` into
+  `none` takes the value `none` exactly outside `S`, and the value `some x` only at `x ∈ S`.
 * `TauCeti.ElectricalNetwork.weight_wired_some`: wiring outside a finite set `S` preserves the
   weight of every vertex `x ∈ S` whose conductances are summable.
 * `TauCeti.ElectricalNetwork.hasSum_laplacian_wired_mulVec_some`: for a potential that is constant
@@ -72,6 +75,22 @@ open scoped ENNReal Matrix
 namespace Finset
 
 variable {V : Type*}
+
+/-- The map that sends the vertices of `S` to `some` and all others to `none` takes the value `none`
+exactly outside `S`. -/
+theorem preimage_dite_some_none_singleton_none (S : Finset V) [DecidablePred (· ∈ S)] :
+    (fun y => if hy : y ∈ S then some (⟨y, hy⟩ : S) else none) ⁻¹' {none} = (↑S : Set V)ᶜ := by
+  ext y
+  simp
+
+/-- The map that sends the vertices of `S` to `some` and all others to `none` takes the value
+`some x` only at `x`. -/
+theorem preimage_dite_some_none_singleton_some (S : Finset V) [DecidablePred (· ∈ S)] (x : S) :
+    (fun y => if hy : y ∈ S then some (⟨y, hy⟩ : S) else none) ⁻¹' {some x} = {(x : V)} := by
+  ext y
+  by_cases hy : y ∈ S
+  · simp [hy, Subtype.ext_iff]
+  · simpa [hy] using fun h : y = x => hy (h ▸ x.property)
 
 /-- Lift an unordered pair of vertices of `V` to `Option S` (the vertex type of the wired
 network on `S`), sending vertices of `S` to `some` and all others to the wired vertex `none`. -/
@@ -128,9 +147,9 @@ variable {V : Type*} (N : ElectricalNetwork V)
 /-- The wired network of a finite set `S`: the vertices of `S` keep their conductances, and all
 vertices outside `S` are merged into one vertex `none`, joined to `x ∈ S` with conductance
 `∑' y ∉ S, N.cond x y`. This is the intended wiring only when the conductances at every vertex of
-`S` are summable, as they are when `N` is locally finite (`IsLocallyFiniteNetwork.summable`): if
-the conductances at `x` are not summable, the `tsum` takes its junk value `0`, so the edge from `x`
-to `none` is silently dropped. -/
+`S` are summable, as they are when `N` is locally finite (`IsLocallyFiniteNetwork.summable_cond`):
+if the conductances at `x` are not summable, the `tsum` takes its junk value `0`, so the edge from
+`x` to `none` is silently dropped. -/
 noncomputable def wired (S : Finset V) : ElectricalNetwork (Option S) where
   cond
     | some x, some y => N.cond x y

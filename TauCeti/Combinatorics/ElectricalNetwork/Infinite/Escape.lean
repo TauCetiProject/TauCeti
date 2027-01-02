@@ -21,8 +21,8 @@ of stepping out of `S` is `0` for both walks there, but the wired walk may step 
 
 ## Main results, in the namespace `TauCeti.ElectricalNetwork`
 
-* `map_walk_eq_wired_walk`: for `x ∈ S` with summable conductances, a step of the wired walk is a
-  step of the walk of `N` in which the vertices outside `S` are replaced by `none`.
+* `wired_walk_some`: for `x ∈ S` with summable conductances, a step of the wired walk is a step of
+  the walk of `N` in which the vertices outside `S` are replaced by `none`.
 * `wired_walk_some_none`: from `x ∈ S`, the wired walk steps to `none` with the probability that the
   walk of `N` steps out of `S`, even if the conductances at `x` are not summable.
 * `wired_walk_some_some`: from `x ∈ S` with summable conductances, the wired walk steps to `y ∈ S`
@@ -49,20 +49,6 @@ open scoped ENNReal
 
 namespace TauCeti.ElectricalNetwork
 
-/-- The map that merges the vertices outside `S` into `none` sends exactly these to `none`. -/
-private theorem preimage_none {V : Type*} {S : Finset V} [DecidablePred (· ∈ S)] :
-    (fun y => if hy : y ∈ S then some (⟨y, hy⟩ : S) else none) ⁻¹' {none} = (↑S : Set V)ᶜ := by
-  ext y
-  simp
-
-/-- The map that merges the vertices outside `S` into `none` sends only `x` to `x ∈ S`. -/
-private theorem preimage_some {V : Type*} {S : Finset V} [DecidablePred (· ∈ S)] (x : S) :
-    (fun y => if hy : y ∈ S then some (⟨y, hy⟩ : S) else none) ⁻¹' {some x} = {(x : V)} := by
-  ext y
-  by_cases hy : y ∈ S
-  · simp [hy, Subtype.ext_iff]
-  · simpa [hy] using fun h : y = x => hy (h ▸ x.property)
-
 variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V]
   (N : ElectricalNetwork V) {S : Finset V} [MeasurableSpace (Option S)]
   [MeasurableSingletonClass (Option S)]
@@ -70,18 +56,18 @@ variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V]
 /-- From a vertex `x ∈ S` with summable conductances, the law of a step of the walk of the wired
 network `N.wired S` is the image of the law of a step of the walk of `N` under the map that merges
 the vertices outside `S` into `none`. -/
-theorem map_walk_eq_wired_walk [DecidablePred (· ∈ S)] (x : S) (hsum : Summable (N.cond x)) :
-    (N.walk x).map (fun y => if hy : y ∈ S then some ⟨y, hy⟩ else none) =
-      (N.wired S).walk (some x) := by
+theorem wired_walk_some [DecidablePred (· ∈ S)] (x : S) (hsum : Summable (N.cond x)) :
+    (N.wired S).walk (some x) =
+      (N.walk x).map fun y => if hy : y ∈ S then some ⟨y, hy⟩ else none := by
   have hx : (if hx : (x : V) ∈ S then some (⟨x, hx⟩ : S) else none) = some x :=
     dite_eq_left x.property
   have h : (N.walkPMF x).map (fun y => if hy : y ∈ S then some (⟨y, hy⟩ : S) else none) =
       (N.wired S).walkPMF (if hx : (x : V) ∈ S then some (⟨x, hx⟩ : S) else none) := by
     refine N.map_walkPMF fun o => ?_
     rcases o with _ | y
-    · rw [hx, preimage_none, ofReal_wired_cond_some_none x hsum]
-    · rw [hx, preimage_some, tsum_singleton (y : V) fun z => ENNReal.ofReal (N.cond x z),
-        wired_cond_some_some]
+    · rw [hx, S.preimage_dite_some_none_singleton_none, ofReal_wired_cond_some_none x hsum]
+    · rw [hx, S.preimage_dite_some_none_singleton_some, tsum_singleton (y : V) fun z =>
+        ENNReal.ofReal (N.cond x z), wired_cond_some_some]
   rw [walk_apply, walk_apply, PMF.toMeasure_map _ _ .of_discrete, h, hx]
 
 /-- From a vertex `x ∈ S` with summable conductances, the walk of the wired network `N.wired S`
@@ -89,8 +75,8 @@ steps to `y ∈ S` with the same probability as the walk of `N`. -/
 theorem wired_walk_some_some (x y : S) (hsum : Summable (N.cond x)) :
     (N.wired S).walk (some x) {some y} = N.walk x {(y : V)} := by
   classical
-  rw [← N.map_walk_eq_wired_walk x hsum,
-    Measure.map_apply .of_discrete (measurableSet_singleton _), preimage_some]
+  rw [N.wired_walk_some x hsum, Measure.map_apply .of_discrete (measurableSet_singleton _),
+    S.preimage_dite_some_none_singleton_some]
 
 /-- From a vertex `x ∈ S`, the walk of the wired network `N.wired S` steps to `none` with the
 probability that the walk of `N` steps out of `S`. This needs no summability: if the conductances at
@@ -99,8 +85,8 @@ theorem wired_walk_some_none (x : S) :
     (N.wired S).walk (some x) {none} = N.walk x (S : Set V)ᶜ := by
   by_cases hsum : Summable (N.cond x)
   · classical
-    rw [← N.map_walk_eq_wired_walk x hsum,
-      Measure.map_apply .of_discrete (measurableSet_singleton _), preimage_none]
+    rw [N.wired_walk_some x hsum, Measure.map_apply .of_discrete (measurableSet_singleton _),
+      S.preimage_dite_some_none_singleton_none]
   · have hout : (N.wired S).cond (some x) none = 0 :=
       (((N.wired S).nonneg _ _).eq_or_lt.resolve_right fun h =>
         hsum ((wired_cond_some_none_pos_iff x).1 h).1).symm
@@ -114,7 +100,7 @@ theorem lintegral_wired_walk (x : S) (hsum : Summable (N.cond x)) {h : V → ℝ
     (hc : ∀ y ∉ S, h y = c) :
     ∫⁻ o, o.elim c (fun y : S => h y) ∂(N.wired S).walk (some x) = ∫⁻ y, h y ∂N.walk x := by
   classical
-  rw [← N.map_walk_eq_wired_walk x hsum, lintegral_map .of_discrete .of_discrete]
+  rw [N.wired_walk_some x hsum, lintegral_map .of_discrete .of_discrete]
   refine lintegral_congr fun y => ?_
   by_cases hy : y ∈ S
   · simp [hy]

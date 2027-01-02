@@ -243,7 +243,7 @@ is Markov and `π` gives every point a positive finite mass, the walk of this ne
 noncomputable def ofIsReversible (κ : Kernel V V) (π : Measure V) (hκ : κ.IsReversible π) :
     ElectricalNetwork V where
   cond x y := (π {x} * κ x {y}).toReal
-  symm x y := by rw [hκ.mul_apply_singleton x y]
+  symm x y := by rw [hκ.measure_singleton_mul_apply_singleton x y]
   nonneg _ _ := ENNReal.toReal_nonneg
 
 /-- The conductance between `x` and `y` in the network of a reversible kernel is the flow
@@ -439,7 +439,7 @@ counting measure. -/
 theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     (hlf : N.IsLocallyFiniteNetwork) (hN : N.graph.Preconnected) :
     Kernel.IsIrreducible Measure.count N.walk :=
-  N.isIrreducible_walk hN hlf.summable
+  N.isIrreducible_walk hN hlf.summable_cond
 
 /-- The walk stays at a vertex of weight zero, so the mean of a function after one step from there
 is its value at the vertex. -/

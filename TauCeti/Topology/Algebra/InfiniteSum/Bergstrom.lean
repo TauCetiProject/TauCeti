@@ -29,8 +29,8 @@ the weights `g` and the function `f / g`.
 
 ## Main results
 
-* `ENNReal.sq_tsum_div_tsum_le_tsum`: Bergström's inequality for series in `[0, ∞]`.
-* `ENNReal.ofReal_sq_tsum_div_tsum_le_tsum`: Bergström's inequality for real series.
+* `ENNReal.sq_tsum_div_le_tsum_sq_div`: Bergström's inequality for series in `[0, ∞]`.
+* `ENNReal.ofReal_sq_tsum_div_le_tsum_sq_div`: Bergström's inequality for real series.
 * `Summable.of_sq_div`: if the weights `g`, of any sign, are summable, `f` vanishes wherever `g`
   does, and the series of `f i ^ 2 / g i` converges, then `f` is summable.
 -/
@@ -42,7 +42,7 @@ open scoped ENNReal
 
 /-- **Bergström's inequality for series in `[0, ∞]`**: for all `f` and `g`, the square of the sum of
 `f`, divided by the sum of `g`, is at most the sum of `f i ^ 2 / g i`. -/
-theorem ENNReal.sq_tsum_div_tsum_le_tsum {ι : Type*} (f g : ι → ℝ≥0∞) :
+theorem ENNReal.sq_tsum_div_le_tsum_sq_div {ι : Type*} (f g : ι → ℝ≥0∞) :
     (∑' i, f i) ^ 2 / ∑' i, g i ≤ ∑' i, f i ^ 2 / g i := by
   by_cases hG : ∑' i, g i = ∞
   · simp [hG]
@@ -65,7 +65,7 @@ theorem ENNReal.sq_tsum_div_tsum_le_tsum {ι : Type*} (f g : ι → ℝ≥0∞) 
 vanish wherever `g` does. Then the square of the sum of `f`, divided by the sum of `g`, is at most
 the sum of `f i ^ 2 / g i` in `[0, ∞]`. This needs no summability: if one of the series on the left
 does not converge, the left side is `0`. -/
-theorem ENNReal.ofReal_sq_tsum_div_tsum_le_tsum {ι : Type*} {f g : ι → ℝ} (hg : ∀ i, 0 ≤ g i)
+theorem ENNReal.ofReal_sq_tsum_div_le_tsum_sq_div {ι : Type*} {f g : ι → ℝ} (hg : ∀ i, 0 ≤ g i)
     (hfg : ∀ i, g i = 0 → f i = 0) :
     ENNReal.ofReal ((∑' i, f i) ^ 2 / ∑' i, g i) ≤ ∑' i, ENNReal.ofReal (f i ^ 2 / g i) := by
   rcases eq_or_ne (∑' i, g i) 0 with h0 | h0
@@ -80,7 +80,7 @@ theorem ENNReal.ofReal_sq_tsum_div_tsum_le_tsum {ι : Type*} {f g : ι → ℝ} 
     _ ≤ (∑' i, ‖f i‖ₑ) ^ 2 / ∑' i, ENNReal.ofReal (g i) := by
         gcongr
         exact eNorm_tsum_le_tsum_eNorm
-    _ ≤ ∑' i, ‖f i‖ₑ ^ 2 / ENNReal.ofReal (g i) := ENNReal.sq_tsum_div_tsum_le_tsum _ _
+    _ ≤ ∑' i, ‖f i‖ₑ ^ 2 / ENNReal.ofReal (g i) := ENNReal.sq_tsum_div_le_tsum_sq_div _ _
     _ = ∑' i, ENNReal.ofReal (f i ^ 2 / g i) := tsum_congr fun i => by
         rcases (hg i).eq_or_lt with hi | hi
         · simp [← hi, hfg i hi.symm]
