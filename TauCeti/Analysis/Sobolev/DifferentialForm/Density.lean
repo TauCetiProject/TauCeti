@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.DifferentialForm.MeyersSerrin
 import TauCeti.Analysis.Sobolev.DifferentialForm.Multiplication
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Test-form density in the whole-space graph norm
@@ -140,6 +141,38 @@ theorem mem_wpForm0Submodule_of_tsupport_subset (hp : p ≠ ∞) (v : WpForm μ 
 end WpForm
 
 variable [μ.IsAddHaarMeasure]
+
+/-- A simultaneous `Lᵖ` limit of weak derivative pairs whose first components have closed
+support inside the domain belongs to the minimal graph. The approximants need neither
+smoothness nor a uniform distance from the boundary. The proof adapts the maximal-graph
+convergence argument of `TauCeti.hasWeakExtDerivOn_of_tendsto_eLpNorm`. -/
+theorem mem_graph_weakExtDerivPMap₀_of_tendsto_eLpNorm (hp : p ≠ ∞)
+    {ι : Type*} {l : Filter ι} [l.NeBot] {a : ι → V → Covector V k}
+    {b : ι → V → Covector V (k + 1)} {w : V → Covector V (k + 1)}
+    (hu : MemLp u p (μ.restrict Ω)) (hw : MemLp w p (μ.restrict Ω))
+    (hd : ∀ᶠ i in l, HasWeakExtDerivOn μ Ω (a i) (b i))
+    (hs : ∀ᶠ i in l, tsupport (a i) ⊆ Ω)
+    (ha : Tendsto (fun i ↦ eLpNorm (a i - u) p (μ.restrict Ω)) l (𝓝 0))
+    (hb : Tendsto (fun i ↦ eLpNorm (b i - w) p (μ.restrict Ω)) l (𝓝 0)) :
+    (hu.toLp u, hw.toLp w) ∈ (weakExtDerivPMap₀ μ Ω p k).graph := by
+  have hc := isClosed_weakExtDerivPMap₀ (μ := μ) (Ω := Ω) (p := p) (k := k)
+  rw [← SetLike.mem_coe, ← IsClosed.closure_eq hc, EMetric.mem_closure_iff]
+  intro ε hε
+  obtain ⟨i, ⟨hi, hsi⟩, hai, hbi⟩ := ((hd.and hs).and
+    ((ha.eventually (gt_mem_nhds hε)).and (hb.eventually (gt_mem_nhds hε)))).exists
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hA := (memLp_sub_iff_memLp_left hu).mp
+    ((memLp_iff_eLpNorm_of_ne_zero hp₀).mpr (hai.trans_le le_top))
+  have hB := (memLp_sub_iff_memLp_left hw).mp
+    ((memLp_iff_eLpNorm_of_ne_zero hp₀).mpr (hbi.trans_le le_top))
+  let v := WpForm.mk (hA.toLp _) (hB.toLp _)
+    ((hi.congr_ae hA.coeFn_toLp.symm).congr_ae_deriv hB.coeFn_toLp.symm)
+  have hv := WpForm.mem_wpForm0Submodule_of_tsupport_subset hp v
+    (by rw [WpForm.value_mk]; exact hA.coeFn_toLp) hsi
+  refine ⟨(hA.toLp _, hB.toLp _), mem_graph_weakExtDerivPMap₀_iff.mpr
+    ⟨⟨v, hv⟩, WpForm.value_mk .., WpForm.extDeriv_mk ..⟩, ?_⟩
+  rw [edist_comm, Prod.edist_eq, Lp.edist_toLp_toLp, Lp.edist_toLp_toLp]
+  exact max_lt hai hbi
 
 /-- On the whole space every Sobolev form of finite exponent has zero boundary values. -/
 theorem wpForm0Submodule_top_eq_top (hp : p ≠ ∞) (k : ℕ) :
