@@ -15,6 +15,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.RepresentationTheory.Coinduced.Precomp
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
@@ -45,10 +46,10 @@ the test vectors for which the local Rankin–Selberg integrals are `1`.
 
 The unipotent matrix `u(y)` with last column `y` in `GLₘ₊₁(F)` acts on restrictions to `GLₘ(F)` by
 multiplication by `g ↦ ψ(eₘ g ⬝ y)`, where `eₘ g` is the last row of `g`
-(`Representation.whittakerMap_apply_stabilizeGL_leftCornerGL_one`). Since `v` is fixed by `u(y)` for
-small `y`, the last row is bounded on the support of `W_v`, and on a compact set of rows linear
-combinations of the characters `ψ(· ⬝ y)` interpolate the indicator of every clopen set. So the
-restrictions are stable under multiplication by `1_C(eₘ g)` for clopen sets `C` of rows
+(`Representation.whittakerMap_stabilizeGL_leftCornerGL_one_apply_stabilizeGL`). Since `v` is fixed
+by `u(y)` for small `y`, the last row is bounded on the support of `W_v`, and on a compact set of
+rows linear combinations of the characters `ψ(· ⬝ y)` interpolate the indicator of every clopen set.
+So the restrictions are stable under multiplication by `1_C(eₘ g)` for clopen sets `C` of rows
 (`Representation.exists_whittakerMap_stabilizeGL_eq_indicator_mul`).
 
 It therefore suffices to find, for each `f` in the compact induction and each `g₀`, a vector whose
@@ -59,9 +60,8 @@ are of the form `p g₀ k` with `k` close to `1` and `p` a matrix with last row 
 
 ## Main results
 
-* `Representation.whittakerMap_apply_stabilizeGL_mul_left`: the transformation law of the
-  restriction of a Whittaker function to a smaller general linear group.
-* `Representation.whittakerMap_apply_stabilizeGL_leftCornerGL_one`: modulation by the last row.
+* `Representation.whittakerMap_stabilizeGL_leftCornerGL_one_apply_stabilizeGL`: modulation by the
+  last row.
 * `Representation.exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero`: the last row is
   bounded on the support.
 * `Representation.exists_whittakerMap_stabilizeGL_eq_indicator_mul`: cutting off along a clopen set
@@ -91,35 +91,47 @@ section Ring
 variable {R k V : Type*} [Ring R] [CommRing k] [AddCommGroup V] [Module k V] {m n : ℕ}
   {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
 
-/-- The restriction of a Whittaker function of `GLₙ₊₁(R)` to `GLₘ₊₁(R)`, embedded by
-`g ↦ diag(g, 1)`, transforms on the left under the unitriangular matrices of `GLₘ₊₁(R)` by the
-character attached to `ψ`. -/
-theorem whittakerMap_apply_stabilizeGL_mul_left (h : m + 1 ≤ n + 1)
-    (ℓ : ρ.whittakerFunctionals ψ) (v : V) (u : upperUnitriangularGroup (Fin (m + 1)) R)
-    (g : GL (Fin (m + 1)) R) :
-    (whittakerMap ℓ v).val (stabilizeGL R h (u * g)) =
-      adjacentChar ψ 1 u * (whittakerMap ℓ v).val (stabilizeGL R h g) := by
-  have hu := adjacentChar_stabilizeGL h ψ 1 u
-  rw [map_mul, whittakerMap_apply_mul_left ℓ v
-    (stabilizeGL_mem_upperUnitriangularGroup h u.property)]
-  rw [adjacentChar_apply] at hu
-  congr 2
-  simpa using hu
-
 /-- **Modulation by the last row.** Translating `v` by the unipotent matrix `L(1, y)` with last
 column `y` in `GLₘ₊₂(R)` multiplies the restriction of its Whittaker function to `GLₘ₊₁(R)` by
 `ψ` of the product of the last row of `g` with `y`. -/
-theorem whittakerMap_apply_stabilizeGL_leftCornerGL_one (h : m + 1 < n + 1)
+theorem whittakerMap_stabilizeGL_leftCornerGL_one_apply_stabilizeGL (h : m + 1 < n + 1)
     (ℓ : ρ.whittakerFunctionals ψ) (v : V) (y : Fin (m + 1) → R) (g : GL (Fin (m + 1)) R) :
     (whittakerMap ℓ (ρ (stabilizeGL R h (leftCornerGL 1 y)) v)).val (stabilizeGL R h.le g) =
       ψ (g.val.row (Fin.last m) ⬝ᵥ y) * (whittakerMap ℓ v).val (stabilizeGL R h.le g) := by
-  have hu := adjacentChar_lastColumnEquiv ψ 1 (1, g.val *ᵥ y)
-  dsimp only at hu
-  have hmul : leftCornerGL g 0 * leftCornerGL 1 y =
-      (lastColumnEquiv (1, g.val *ᵥ y) : GL (Fin (m + 2)) R) * leftCornerGL g 0 := by simp
-  rw [← whittakerMap_apply_mul_right, ← stabilizeGL_stabilizeGL (Nat.le_succ (m + 1)) h g,
-    ← leftCornerGL_zero, ← map_mul, hmul, whittakerMap_apply_stabilizeGL_mul_left, hu, map_one,
-    one_mul, Pi.one_apply, one_mul, mulVec_apply]
+  have hu : adjacentChar ψ 1 (lastColumnEquiv (1, g.val *ᵥ y)) =
+      ψ (g.val.row (Fin.last m) ⬝ᵥ y) := by
+    rw [adjacentChar_lastColumnEquiv]
+    simp only [map_one, one_mul, Pi.one_apply, mulVec_apply]
+  -- `diag(g, 1)` conjugates the matrix with last column `y` into the one with last column `g y`
+  have hmat : stabilizeGL R h.le g * stabilizeGL R h (leftCornerGL 1 y) =
+      stabilizeGL R h ((lastColumnEquiv (1, g.val *ᵥ y) : GL (Fin (m + 2)) R) *
+        stabilizeGL R (Nat.le_succ (m + 1)) g) := by
+    rw [← stabilizeGL_stabilizeGL (Nat.le_succ (m + 1)) h, ← map_mul, ← leftCornerGL_zero]
+    simp
+  rw [← whittakerMap_apply_mul_right, hmat, whittakerMap_apply_stabilizeGL_mul_left, hu,
+    stabilizeGL_stabilizeGL]
+
+/-- Right translation by `g₀` followed by restriction along `a ↦ L(a, 0)` carries functions
+coinduced from the character of `Nₘ₊₂` to functions coinduced from the character of `Nₘ₊₁`. -/
+private theorem exists_coindV_leftCornerGL_mul
+    (f : (ofLinearCharacter (k := k) (adjacentChar ψ 1)).coindV
+      (upperUnitriangularGroup (Fin (m + 2)) R).subtype) (g₀ : GL (Fin (m + 2)) R) :
+    ∃ f' : (ofLinearCharacter (k := k) (adjacentChar ψ 1)).coindV
+        (upperUnitriangularGroup (Fin (m + 1)) R).subtype,
+      ∀ a, f'.val a = f.val (leftCornerGL a 0 * g₀) := by
+  let α : upperUnitriangularGroup (Fin (m + 1)) R →* upperUnitriangularGroup (Fin (m + 2)) R :=
+    ((stabilizeGL R (Nat.le_succ (m + 1))).comp (Subgroup.subtype _)).codRestrict _
+      fun u ↦ stabilizeGL_mem_upperUnitriangularGroup _ u.property
+  have hα (u) : ofLinearCharacter (k := k) (adjacentChar ψ 1) u =
+      ofLinearCharacter (adjacentChar ψ 1) (α u) := by
+    have h := adjacentChar_stabilizeGL (Nat.le_succ (m + 1)) ψ 1 u
+    rw [Pi.one_comp] at h
+    ext
+    simp only [ofLinearCharacter_apply, ← h, α, MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
+      Subgroup.subtype_apply]
+  exact ⟨coindPrecomp (φ := Subgroup.subtype _) (ψ := Subgroup.subtype _) (α := α)
+    (β := stabilizeGL R (Nat.le_succ (m + 1))) (by ext1; simp [α]) hα (coind _ _ g₀ f),
+      fun a ↦ by simp [leftCornerGL_zero]⟩
 
 end Ring
 
@@ -167,7 +179,7 @@ theorem exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero [CommRing k
     rw [map_div₀, div_lt_iff₀ hc'] at hi
     rw [map_div₀, div_le_iff₀ hgi', mul_comm]
     exact hi.le
-  have key := whittakerMap_apply_stabilizeGL_leftCornerGL_one h ℓ v
+  have key := whittakerMap_stabilizeGL_leftCornerGL_one_apply_stabilizeGL h ℓ v
     (Pi.single i (a / g.val (Fin.last m) i)) g
   rw [hcU i _ hb] at key
   refine ha (Units.ext ?_)
@@ -193,19 +205,19 @@ theorem exists_whittakerMap_stabilizeGL_eq_indicator_mul [IsSmooth ρ] (h : m + 
   have hψl : IsLocallyConstant ψ :=
     AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero hgen.eventually_apply_eq_one
   -- the characters `x ↦ ψ (x ⬝ᵥ y)` of the rows
-  let χ (y : Fin (m + 1) → F) : AddChar (Fin (m + 1) → F) k :=
-    ((Units.coeHom k).compAddChar ψ).compAddMonoidHom ((dotProductBilin F F).flip y).toAddMonoidHom
-  have hχψ (y : Fin (m + 1) → F) : ⇑(χ y) = fun x ↦ (ψ (x ⬝ᵥ y) : k) := by
-    ext x
-    simp [χ]
-  have hχ (y : Fin (m + 1) → F) : IsLocallyConstant (χ y) :=
-    hχψ y ▸ (hψl.comp_continuous (continuous_id.dotProduct continuous_const)).comp Units.val
-  have hχ1 (x : Fin (m + 1) → F) (hx : ∀ y, χ y x = 1) : x = 0 :=
-    LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one (B := dotProductBilin F F)
-      (fun x h ↦ dotProduct_eq_zero x (by simpa using h)) hψ fun y ↦ by simpa [hχψ] using hx y
+  let e (y : Fin (m + 1) → F) : LocallyConstant (Fin (m + 1) → F) k :=
+    ⟨fun x ↦ ψ (x ⬝ᵥ y),
+      (hψl.comp_continuous (continuous_id.dotProduct continuous_const)).comp Units.val⟩
+  have he : ((⇑) '' (Algebra.adjoin k (range e) :
+      Set (LocallyConstant (Fin (m + 1) → F) k))).SeparatesPoints :=
+    AddChar.separatesPoints_adjoin_range_of_separates
+      (χ := fun y ↦ ((Units.coeHom k).compAddChar ψ).compAddMonoidHom
+        ((dotProductBilin F F).flip y).toAddMonoidHom) (by simp [e]) fun x hx ↦
+          LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one (B := dotProductBilin F F)
+            (fun x h ↦ dotProduct_eq_zero x (by simpa using h)) hψ fun y ↦ by simpa using hx y
   -- multiplication by a function in the algebra of these characters
   have key (f : LocallyConstant (Fin (m + 1) → F) k)
-      (hf : f ∈ Algebra.adjoin k (range fun y ↦ ⟨χ y, hχ y⟩)) (w : V) :
+      (hf : f ∈ Algebra.adjoin k (range e)) (w : V) :
       ∃ w' : V, ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin (m + 1)) F),
         (whittakerMap ℓ w').val (stabilizeGL F h.le g) =
           f (g.val.row (Fin.last m)) * (whittakerMap ℓ w).val (stabilizeGL F h.le g) := by
@@ -213,7 +225,7 @@ theorem exists_whittakerMap_stabilizeGL_eq_indicator_mul [IsSmooth ρ] (h : m + 
     | mem f hf =>
       obtain ⟨y, rfl⟩ := hf
       exact ⟨ρ (stabilizeGL F h (leftCornerGL 1 y)) w, fun ℓ g ↦ by
-        rw [whittakerMap_apply_stabilizeGL_leftCornerGL_one, LocallyConstant.coe_mk, hχψ]⟩
+        rw [whittakerMap_stabilizeGL_leftCornerGL_one_apply_stabilizeGL, LocallyConstant.coe_mk]⟩
     | algebraMap c => exact ⟨c • w, fun ℓ g ↦ by simp⟩
     | add f₁ f₂ _ _ h₁ h₂ =>
       obtain ⟨w₁, e₁⟩ := h₁ w
@@ -227,7 +239,7 @@ theorem exists_whittakerMap_stabilizeGL_eq_indicator_mul [IsSmooth ρ] (h : m + 
   obtain ⟨S, hS, hSv⟩ :=
     exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero (ρ := ρ) h hψ v
   obtain ⟨f, hfA, hf⟩ := LocallyConstant.exists_mem_subalgebra_eqOn_indicator_of_separatesPoints
-    (AddChar.separatesPoints_adjoin_range_of_separates hχ hχ1) hS hC
+    he hS hC
   obtain ⟨v', hv'⟩ := key f hfA v
   refine ⟨v', fun ℓ g ↦ ?_⟩
   rw [hv']
@@ -245,16 +257,7 @@ private theorem exists_mem_compactInduction_leftCornerGL_mul
     ∃ f' ∈ (ofLinearCharacter (adjacentChar ψ 1)).compactInduction
         (H := upperUnitriangularGroup (Fin (m + 1)) F),
       ∀ a, f'.val a = f.val (leftCornerGL a 0 * g₀) := by
-  have hcov (u : upperUnitriangularGroup (Fin (m + 2)) F) (g : GL (Fin (m + 2)) F) :
-      f.val (u * g) = adjacentChar ψ 1 u * f.val g := by
-    simpa [Units.smul_def] using f.property u g
-  let f' : (ofLinearCharacter (adjacentChar ψ 1)).coindV
-      (upperUnitriangularGroup (Fin (m + 1)) F).subtype :=
-    ⟨fun a ↦ f.val (leftCornerGL a 0 * g₀), mem_coindV.2 fun u a ↦ by
-      have h1 := adjacentChar_lastColumnEquiv ψ 1 (u, 0)
-      have h2 := hcov (lastColumnEquiv (u, 0)) (leftCornerGL a 0 * g₀)
-      rw [h1, coe_lastColumnEquiv, ← mul_assoc, leftCornerGL_mul_leftCornerGL] at h2
-      simpa [Units.smul_def] using h2⟩
+  obtain ⟨f', hf'⟩ := exists_coindV_leftCornerGL_mul f g₀
   obtain ⟨hfs, hfc⟩ := mem_compactInduction_iff.1 hf
   have hf's : f' ∈ ((ofLinearCharacter (adjacentChar ψ 1)).coind
       (upperUnitriangularGroup (Fin (m + 1)) F).subtype).smoothVectors := by
@@ -263,13 +266,14 @@ private theorem exists_mem_compactInduction_leftCornerGL_mul
     refine Subgroup.isOpen_of_mem_nhds _ (g := 1) (Filter.mem_of_superset
       ((hfs.preimage hc).mem_nhds (by simp [one_mem]))
       fun b hb ↦ mem_rightTranslationStabilizer.2 fun a ↦ ?_)
+    rw [hf', hf']
     have h := mem_rightTranslationStabilizer.1 hb (leftCornerGL a 0 * g₀)
     have he : leftCornerGL a 0 * g₀ * (g₀⁻¹ * leftCornerGL b 0 * g₀) =
         leftCornerGL (a * b) 0 * g₀ := by
       rw [← mul_assoc, ← mul_assoc, mul_inv_cancel_right, leftCornerGL_mul_leftCornerGL]
       simp
-    exact (congrArg f.val he).symm.trans h
-  refine ⟨f', mem_compactInduction_iff.2 ⟨hf's, ?_⟩, fun a ↦ rfl⟩
+    rwa [he] at h
+  refine ⟨f', mem_compactInduction_iff.2 ⟨hf's, ?_⟩, hf'⟩
   -- the support of `f` is covered by a compact set `L`, which meets the corner matrices in a
   -- compact set of blocks
   obtain ⟨L, hL, hfL⟩ := QuotientGroup.exists_isCompact_subset_image_mk hfc
@@ -280,6 +284,7 @@ private theorem exists_mem_compactInduction_leftCornerGL_mul
       (isClosed_coindSupport_of_mem_smoothVectors hf's) ?_
   rw [coindSupport_def]
   rintro _ ⟨a, ha, rfl⟩
+  rw [Function.mem_support, hf'] at ha
   obtain ⟨l, hl, hla⟩ := hfL (coindSupport_mk_inv_mem_iff.2 ha)
   obtain ⟨⟨u, y⟩, hp⟩ := lastColumnEquiv.surjective ⟨_, QuotientGroup.eq.1 hla⟩
   have hp' : l⁻¹ * g₀⁻¹ = leftCornerGL (u.val * a) y := by
@@ -423,8 +428,14 @@ theorem exists_whittakerMap_stabilizeGL_eq [IsSmooth ρ] (h : m + 1 < n + 1) (h�
     have h2 : f.val (lastColumnEquiv (1, y) * (leftCornerGL a 0 * g₀)) =
         adjacentChar ψ 1 (lastColumnEquiv (1, y)) * f.val (leftCornerGL a 0 * g₀) := by
       simpa [Units.smul_def] using f.property (lastColumnEquiv (1, y)) (leftCornerGL a 0 * g₀)
-    rw [← whittakerMap_apply_mul_right, map_mul, mul_inv_cancel_right, hay, h1, mul_assoc, h2,
-      ← hff', ← hv, leftCornerGL_zero, stabilizeGL_stabilizeGL]
+    have hmat : stabilizeGL F h.le (Function.uncurry leftCornerGL (a, y) * g₀) *
+        (stabilizeGL F h.le g₀)⁻¹ = stabilizeGL F h.le
+          ((lastColumnEquiv (1, y) : GL (Fin (m + 2)) F) * leftCornerGL a 0) := by
+      rw [map_mul, mul_inv_cancel_right, hay]
+    have h3 : (whittakerMap ℓ v).val (stabilizeGL F h.le (leftCornerGL a 0)) =
+        f.val (leftCornerGL a 0 * g₀) := by
+      rw [← hff', ← hv, leftCornerGL_zero, stabilizeGL_stabilizeGL]
+    rw [← whittakerMap_apply_mul_right, hmat, h1, h3, ← h2, hay, mul_assoc]
 
 end LocalField
 

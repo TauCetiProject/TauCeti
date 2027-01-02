@@ -25,6 +25,8 @@ For a topological group `G`, a covariant function with compact support modulo `H
 induction as soon as it is locally constant
 (`Representation.mem_compactInduction_iff_isLocallyConstant`), because such a function is uniformly
 locally constant (`Representation.exists_mem_nhds_one_forall_eq_of_isCompact`).
+So a locally constant covariant function, cut off to `H K` for a compact open set `K`, is compactly
+induced (`Representation.exists_mem_compactInduction_eq_indicator`).
 Up to the action of `H`, a compactly induced vector has only finitely many values
 (`Representation.exists_finite_forall_apply_eq_of_mem_compactInduction`).
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
@@ -285,6 +287,38 @@ theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
   refine and_congr_left fun hc ↦
     ⟨isLocallyConstant_coindV_of_mem_smoothVectors, fun hf ↦
       mem_smoothVectors_of_isLocallyConstant hf hc⟩
+
+/-- **Cutting off a covariant function.** For a locally constant covariant function `f` and a
+compact open set `K`, the function that is `f` on `H K` and zero elsewhere is a vector of compact
+induction. -/
+theorem exists_mem_compactInduction_eq_indicator {f : σ.coindV H.subtype}
+    (hf : IsLocallyConstant f.val) {K : Set G} (hKc : IsCompact K) (hKo : IsOpen K) :
+    ∃ f' ∈ σ.compactInduction, f'.val = ((H : Set G) * K).indicator f.val := by
+  have hS : IsClopen ((H : Set G) * K) :=
+    ⟨hKo.closure_mul (H : Set G) ▸ isClosed_closure.mul_right_of_isCompact hKc, hKo.mul_left⟩
+  have hmul (h : H) {g : G} (hg : g ∈ (H : Set G) * K) : (h : G) * g ∈ (H : Set G) * K := by
+    obtain ⟨x, hx, k, hk, rfl⟩ := hg
+    exact ⟨h * x, mul_mem h.property hx, k, hk, mul_assoc _ _ _⟩
+  let f' : σ.coindV H.subtype := ⟨((H : Set G) * K).indicator f.val, mem_coindV.2 fun h g ↦ by
+    by_cases hg : g ∈ (H : Set G) * K
+    · rw [Subgroup.subtype_apply, indicator_of_mem (hmul h hg), indicator_of_mem hg]
+      exact f.property h g
+    · rw [Subgroup.subtype_apply, indicator_of_notMem hg, map_zero,
+        indicator_of_notMem fun hh ↦ hg (by simpa using hmul h⁻¹ hh)]⟩
+  have hfl : IsLocallyConstant f'.val :=
+    ((⟨f.val, hf⟩ : LocallyConstant G V).indicator hS).isLocallyConstant
+  refine ⟨f', mem_compactInduction_iff_isLocallyConstant.2 ⟨hfl, ?_⟩, rfl⟩
+  -- the support of `f'` modulo `H` is the image of its support in the compact set `K`
+  have hsupp : coindSupport f' = (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) '' (K ∩ support f'.val) := by
+    refine (coindSupport_def f' ▸ image_subset_iff.2 fun g hg ↦ ?_).antisymm
+      (coindSupport_def f' ▸ image_mono inter_subset_right)
+    obtain ⟨x, hx, k, hk, rfl⟩ := mem_of_indicator_ne_zero hg
+    have hk' : ((k⁻¹ : G) : G ⧸ H) = ((x * k)⁻¹ : G) :=
+      QuotientGroup.eq.2 (by simpa using inv_mem hx)
+    exact ⟨k, ⟨hk, coindSupport_mk_inv_mem_iff.1 (hk' ▸ coindSupport_mk_inv_mem_iff.2 hg)⟩, hk'⟩
+  rw [hsupp]
+  exact (hKc.inter_right (LocallyConstant.isClopen_support ⟨_, hfl⟩).isClosed).image
+    QuotientGroup.isOpenQuotientMap_mk_inv.continuous
 
 /-- Let `f` be a vector of compact induction. The function that is `f` on the preimage of a clopen
 subset `U` of the coset space and zero elsewhere is a vector of compact induction, and its support

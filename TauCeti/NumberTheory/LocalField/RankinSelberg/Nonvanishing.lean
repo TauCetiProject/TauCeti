@@ -10,19 +10,17 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
-import TauCeti.NumberTheory.LocalField.Haar.UpperUnitriangularQuotient
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Whittaker.Kirillov
 import TauCeti.Topology.Algebra.AddChar
-import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import TauCeti.Topology.Algebra.GroupAction.CommutingAction
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Instances.Matrix
@@ -127,9 +125,6 @@ private theorem exists_pos_integral_out_eq [MeasurableSpace (GL (Fin (n + 1)) F)
     rintro _ ⟨g, hg, rfl⟩
     obtain ⟨u, hu, l, hl, rfl⟩ := hTL hg
     exact ⟨l, hl, (UpperUnitriangularQuotient.mk_eq_mk_iff.2 ⟨u, hu, rfl⟩).symm⟩
-  have : MulAction.IsPretransitive (GL (Fin (n + 1)) F)ᵐᵒᵖ
-      (UpperUnitriangularQuotient (Fin (n + 1)) F) :=
-    ⟨Quotient.ind₂ fun a b ↦ ⟨.op (a⁻¹ * b), congrArg π (mul_inv_cancel_left a b)⟩⟩
   have hpos : 0 < ν (π '' T) :=
     measure_isOpen_pos_of_smulInvariant_of_ne_zero (GL (Fin (n + 1)) F)ᵐᵒᵖ hν hS ⟨_, 1, h1, rfl⟩
   refine ⟨ν.real (π '' T), ENNReal.toReal_pos hpos.ne' hfin.ne, ?_, ?_⟩
@@ -175,26 +170,25 @@ private theorem exists_whittakerMap_blockEmbedding_succ_eq [IsSmooth ρ]
   have hp := hv' ℓ (blockEmbedding (m := m + 1) (j := j + 1) (n := m + 1 + j + 1) le_rfl g x)
   have hmem : (blockEmbedding (m := m + 1) (j := j + 1) (n := m + 1 + j + 1) le_rfl g x).val.row
       (Fin.last (m + 1 + j)) ∈ (fun (z : Fin (m + 1 + j + 1) → F) (b : Fin (m + 1)) ↦
-        z (Fin.castLE (by omega) b)) ⁻¹' d ↔ x.row (Fin.last j) ∈ d :=
-    iff_of_eq (congrArg (· ∈ d) (funext (coe_blockEmbedding_last_castLE g x)))
+        z (Fin.castLE (by omega) b)) ⁻¹' d ↔ x.row (Fin.last j) ∈ d := by
+    rw [mem_preimage]
+    congr! 1
+    ext b
+    simpa only [Fin.natAdd_last, Fin.castLE_rfl, id, row_apply] using
+      coe_blockEmbedding_natAdd_castLE le_rfl g x (Fin.last j) b
   rw [stabilizeGL_blockEmbedding] at hp
   rw [hp]
   by_cases hx : x.row (Fin.last j) ∈ d
   swap
   · rw [indicator_of_notMem (mt hmem.1 hx), indicator_of_notMem hx, zero_mul, zero_mul]
-  have hsplit : x = x.updateRow (Fin.last j) 0 + E (x.row (Fin.last j)) := by
-    ext a b
-    by_cases ha : a = Fin.last j
-    · simp [ha, E]
-    · simp [E, updateRow_ne ha]
   have hinit : (x.updateRow (Fin.last j) 0).submatrix Fin.castSucc id =
       x.submatrix Fin.castSucc id := by
     ext a b
     simp
   have hW : blockEmbedding h.le g x = blockEmbedding (Nat.le_of_succ_le h.le) g
       (x.submatrix Fin.castSucc id) * blockEmbedding h.le 1 (E (x.row (Fin.last j))) := by
-    rw [← hinit, ← blockEmbedding_of_last_eq_zero h.le _ updateRow_self,
-      blockEmbedding_mul_blockEmbedding_one, ← hsplit]
+    rw [← hinit, ← blockEmbedding_of_last_eq_zero h.le _ updateRow_self]
+    exact blockEmbedding_eq_updateRow_mul h.le g x _
   rw [indicator_of_mem (hmem.2 hx), indicator_of_mem hx, hW, whittakerMap_apply_mul_right,
     (hdU hx).1, Pi.one_apply, Pi.one_apply]
 
@@ -222,15 +216,20 @@ theorem exists_whittakerMap_blockEmbedding_eq_indicator_mul [IsSmooth ρ]
     have hlast : Continuous fun x : Matrix (Fin (j + 1)) (Fin (m + 1)) F ↦ x.row (Fin.last j) :=
       continuous_apply (Fin.last j)
     have hsnoc : Continuous fun p : (Fin (m + 1) → F) × Matrix (Fin j) (Fin (m + 1)) F ↦
-        (Fin.snoc (α := fun _ ↦ Fin (m + 1) → F) p.2 p.1 :
-          Matrix (Fin (j + 1)) (Fin (m + 1)) F) :=
-      Continuous.finSnoc (A := fun _ ↦ Fin (m + 1) → F) continuous_snd continuous_fst
+        (of fun i b ↦ Fin.snoc (α := fun _ ↦ F) (p.2 · b) (p.1 b) i :
+          Matrix (Fin (j + 1)) (Fin (m + 1)) F) := by
+      refine continuous_matrix fun i b ↦ ?_
+      cases i using Fin.lastCases <;> simp only [of_apply, Fin.snoc_last, Fin.snoc_castSucc] <;>
+        fun_prop
     refine ⟨v', (fun x ↦ x.row (Fin.last j)) ⁻¹' d ∩ (fun x ↦ x.submatrix Fin.castSucc id) ⁻¹' D,
       ((hdc.prod hDc).image hsnoc).of_isClosed_subset
         ((hd.isClosed.preimage hlast).inter (hDc.isClosed.preimage hinit))
           fun (x : Matrix (Fin (j + 1)) (Fin (m + 1)) F) hx ↦
-            ⟨(x.row (Fin.last j), x.submatrix Fin.castSucc id), hx, Fin.snoc_init_self x⟩,
-      (hd.isOpen.preimage hlast).inter (hDo.preimage hinit), ⟨hd0, hD0⟩, fun ℓ g x ↦ ?_⟩
+            ⟨(x.row (Fin.last j), x.submatrix Fin.castSucc id), hx, ?_⟩,
+      (hd.isOpen.preimage hlast).inter (hDo.preimage hinit),
+      ⟨by rwa [mem_preimage, row_zero], by rwa [mem_preimage, submatrix_zero]⟩, fun ℓ g x ↦ ?_⟩
+    · ext i b
+      cases i using Fin.lastCases <;> simp
     classical
     rw [hv', hu, ← mul_assoc, inter_indicator_one]
     simp only [Pi.mul_apply, indicator_apply, mem_preimage, Pi.one_apply]
@@ -239,47 +238,6 @@ end Truncation
 
 variable [Module ℂ V] {ψ : AddChar F ℂˣ} {ρ : Representation ℂ (GL (Fin (n + 1)) F) V}
   [IsSmooth ρ] {ℓ : ρ.whittakerFunctionals ψ}
-
-omit [IsSmooth ρ] in
-/-- The restriction of a locally constant Whittaker function to `N K`, for a compact open set `K`,
-extended by zero, is compactly induced. -/
-private theorem exists_mem_compactInduction_eq_indicator {W : GL (Fin (n + 1)) F → ℂ}
-    (hW : IsWhittakerFunction ((Units.coeHom ℂ).compAddChar ψ) W) (hWl : IsLocallyConstant W)
-    {K : Set (GL (Fin (n + 1)) F)} (hKc : IsCompact K) (hKo : IsOpen K) :
-    ∃ f ∈ (ofLinearCharacter (adjacentChar ψ 1)).compactInduction
-        (H := upperUnitriangularGroup (Fin (n + 1)) F),
-      f.val = (upperUnitriangularGroup (Fin (n + 1)) F * K : Set (GL (Fin (n + 1)) F)).indicator
-        W := by
-  let S : Set (GL (Fin (n + 1)) F) := upperUnitriangularGroup (Fin (n + 1)) F * K
-  have hS : IsClopen S :=
-    ⟨(isClosed_upperUnitriangularGroup _ F).mul_right_of_isCompact hKc, hKo.mul_left⟩
-  have hmul (u : upperUnitriangularGroup (Fin (n + 1)) F) {g : GL (Fin (n + 1)) F} (hg : g ∈ S) :
-      (u : GL (Fin (n + 1)) F) * g ∈ S := by
-    obtain ⟨x, hx, k, hk, rfl⟩ := hg
-    exact ⟨u * x, mul_mem u.property hx, k, hk, mul_assoc _ _ _⟩
-  let f : (ofLinearCharacter (adjacentChar ψ 1)).coindV
-      (upperUnitriangularGroup (Fin (n + 1)) F).subtype :=
-    ⟨S.indicator W, isWhittakerFunction_iff_mem_coindV.1 <| isWhittakerFunction_iff.2 fun u g ↦ by
-      by_cases hg : g ∈ S
-      · rw [indicator_of_mem hg, indicator_of_mem (hmul u hg), isWhittakerFunction_iff.1 hW]
-      · rw [indicator_of_notMem hg, mul_zero,
-          indicator_of_notMem fun h ↦ hg (by simpa using hmul u⁻¹ h)]⟩
-  have hfl : IsLocallyConstant f.val :=
-    ((⟨W, hWl⟩ : LocallyConstant _ ℂ).indicator hS).isLocallyConstant
-  refine ⟨f, mem_compactInduction_iff_isLocallyConstant.2 ⟨hfl, ?_⟩, rfl⟩
-  -- the support of `f` modulo `N` is the image of its support in the compact set `K`
-  have hsupp : coindSupport f = (fun g : GL (Fin (n + 1)) F ↦
-      ((g⁻¹ : GL (Fin (n + 1)) F) : GL (Fin (n + 1)) F ⧸ upperUnitriangularGroup _ F)) ''
-        (K ∩ {g | f.val g ≠ 0}) := by
-    refine (coindSupport_def f ▸ image_subset_iff.2 fun g hg ↦ ?_).antisymm
-      (coindSupport_def f ▸ image_mono inter_subset_right)
-    obtain ⟨x, hx, k, hk, rfl⟩ := mem_of_indicator_ne_zero hg
-    have hk' : ((k⁻¹ : GL (Fin (n + 1)) F) : GL (Fin (n + 1)) F ⧸ upperUnitriangularGroup _ F) =
-        ((x * k)⁻¹ : GL (Fin (n + 1)) F) := QuotientGroup.eq.2 (by simpa using inv_mem hx)
-    exact ⟨k, ⟨hk, coindSupport_mk_inv_mem_iff.1 (hk' ▸ coindSupport_mk_inv_mem_iff.2 hg)⟩, hk'⟩
-  rw [hsupp]
-  exact (hKc.inter_right (hfl.isClopen_fiber 0).compl.isClosed).image
-    (QuotientGroup.continuous_mk.comp continuous_inv)
 
 /-- For a locally constant Whittaker function `W'` of `GLₘ₊₁(F)` with `W' 1 ≠ 0` there is a vector
 `v` whose Whittaker function `W` has `W(diag(g, I)) W'(g) = 1_T(g)`, for a set `T` containing `1`
@@ -295,7 +253,8 @@ private theorem exists_whittakerMap_stabilizeGL_mul_eq_indicator (h : m + 1 < n 
     isWhittakerFunction_iff.2 fun u g ↦ by
       rw [isWhittakerFunction_iff.1 hW', mul_inv, eq_inv_of_mul_eq_one_left
         (adjacentChar_mul_adjacentChar_inv ((Units.coeHom ℂ).compAddChar ψ) 1 u)]
-  obtain ⟨f, hf, hfW⟩ := exists_mem_compactInduction_eq_indicator hinv (hW'l.comp (·⁻¹))
+  obtain ⟨f, hf, hfW⟩ := exists_mem_compactInduction_eq_indicator
+    (f := ⟨_, isWhittakerFunction_iff_mem_coindV.1 hinv⟩) (hW'l.comp (·⁻¹))
     (isCompact_integralGL_integer F _) (isOpen_integralGL_integer F _)
   obtain ⟨v, hv⟩ := exists_whittakerMap_stabilizeGL_eq h hψ hℓ hf
   refine ⟨v, (upperUnitriangularGroup (Fin (m + 1)) F * integralGL 𝒪[F] F (Fin (m + 1))) ∩

@@ -31,6 +31,7 @@ equivariance of `W` and `W'` is `TauCeti.IsWhittakerFunction`, and `g ↦ |det g
 * `TauCeti.RankinSelberg.stabilizeGL_blockEmbedding`,
   `TauCeti.RankinSelberg.blockEmbedding_of_last_eq_zero`: enlarging the identity block, and moving a
   zero row of `x` to it.
+* `TauCeti.RankinSelberg.blockEmbedding_eq_updateRow_mul`: splitting off one row of `x`.
 * `TauCeti.RankinSelberg.stabilizeGL_mul_blockEmbedding`,
   `TauCeti.RankinSelberg.blockEmbedding_mul_stabilizeGL`: multiplying the block matrix by
   `diag(k, I)` on the left and on the right.
@@ -138,15 +139,13 @@ theorem blockEmbedding_of_last_eq_zero (h : m + (j + 1) ≤ n) (g : GL (Fin m) R
   · rfl
   · rfl
 
-/-- The last row of `[[g, 0], [x, I]]` starts with the last row of `x`. -/
-theorem coe_blockEmbedding_last_castLE (g : GL (Fin m) R) (x : Matrix (Fin (j + 1)) (Fin m) R)
-    (b : Fin m) :
-    (blockEmbedding (n := m + j + 1) (j := j + 1) le_rfl g x :
-      Matrix (Fin (m + j + 1)) (Fin (m + j + 1)) R) (Fin.last (m + j))
-        (Fin.castLE (by omega) b) = x (Fin.last j) b := by
-  have ha : (⟨m + j - m, by omega⟩ : Fin (j + 1)) = Fin.last j := Fin.ext (by simp)
-  simp only [coe_blockEmbedding_apply, Fin.val_last, Fin.val_castLE]
-  rw [dite_eq_left b.isLt, dite_eq_right (by omega), dite_eq_left (by omega), ha]
+/-- The row of `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` through the `i`-th row of `x` starts with that
+row. -/
+theorem coe_blockEmbedding_natAdd_castLE (h : m + j ≤ n) (g : GL (Fin m) R)
+    (x : Matrix (Fin j) (Fin m) R) (i : Fin j) (b : Fin m) :
+    (blockEmbedding h g x : Matrix (Fin n) (Fin n) R) (Fin.castLE h (Fin.natAdd m i))
+      (Fin.castLE ((Nat.le_add_right m j).trans h) b) = x i b := by
+  simp [coe_blockEmbedding_apply]
 
 /-- Left multiplication by `diag(u, I)` multiplies `g` by `u` and leaves `x` unchanged. -/
 theorem stabilizeGL_mul_blockEmbedding (h : m + j ≤ n) (u g : GL (Fin m) R)
@@ -179,6 +178,17 @@ theorem blockEmbedding_mul_blockEmbedding_one (h : m + j ≤ n) (g : GL (Fin m) 
     blockEmbedding h g x * blockEmbedding h 1 y = blockEmbedding h g (x + y) := by
   rw [blockEmbedding_def, blockEmbedding_def, blockEmbedding_def, ← Prod.one_eq_mk, map_one,
     one_mul, ← map_mul, ← map_mul, mul_assoc, lowerBlockGL_add]
+
+/-- Splitting off the `r`-th row of `x`: the block matrix of `x` is that of `x` with the `r`-th row
+replaced by `0`, times the lower unipotent matrix of the `r`-th row. -/
+theorem blockEmbedding_eq_updateRow_mul (h : m + j ≤ n) (g : GL (Fin m) R)
+    (x : Matrix (Fin j) (Fin m) R) (r : Fin j) :
+    blockEmbedding h g x =
+      blockEmbedding h g (x.updateRow r 0) * blockEmbedding h 1 (updateRow 0 r (x r)) := by
+  rw [blockEmbedding_mul_blockEmbedding_one]
+  congr 1
+  ext i a
+  rcases eq_or_ne i r with rfl | hi <;> simp [*]
 
 /-- For `g = diag(t₁, …, t_m) k` the diagonal factor extends to `diag(t₁, …, t_m, 1, …, 1)`, on the
 left of the block matrix of `k`. -/

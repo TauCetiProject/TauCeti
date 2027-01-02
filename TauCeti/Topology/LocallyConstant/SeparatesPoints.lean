@@ -121,13 +121,12 @@ theorem exists_mem_subalgebra_eqOn_indicator_of_separatesPoints
 
 end LocallyConstant
 
-/-- Locally constant additive characters with trivial common kernel generate a point-separating
-algebra of locally constant functions. -/
+/-- Locally constant functions `f i` that are additive characters `χ i` with trivial common kernel
+generate a point-separating algebra. -/
 theorem AddChar.separatesPoints_adjoin_range_of_separates {I G k : Type*} [AddGroup G]
-    [TopologicalSpace G] [CommSemiring k] {χ : I → AddChar G k}
-    (hχ : ∀ i, IsLocallyConstant (χ i)) (hsep : ∀ x, (∀ i, χ i x = 1) → x = 0) :
-    ((⇑) '' (Algebra.adjoin k (range fun i ↦ (⟨χ i, hχ i⟩ : LocallyConstant G k)) :
-      Set (LocallyConstant G k))).SeparatesPoints := by
+    [TopologicalSpace G] [CommSemiring k] {f : I → LocallyConstant G k} {χ : I → AddChar G k}
+    (hf : ∀ i x, f i x = χ i x) (hsep : ∀ x, (∀ i, χ i x = 1) → x = 0) :
+    ((⇑) '' (Algebra.adjoin k (range f) : Set (LocallyConstant G k))).SeparatesPoints := by
   intro x y hxy
   obtain ⟨i, hi⟩ := exists_ne_of_separates hsep hxy
-  exact ⟨_, ⟨_, Algebra.subset_adjoin ⟨i, rfl⟩, rfl⟩, hi⟩
+  exact ⟨f i, ⟨f i, Algebra.subset_adjoin (mem_range_self i), rfl⟩, by rwa [hf, hf]⟩

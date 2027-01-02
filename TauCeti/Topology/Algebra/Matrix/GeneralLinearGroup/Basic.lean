@@ -70,7 +70,7 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
 * `Matrix.GeneralLinearGroup.continuous_entriesAndInv`: the entries of an invertible matrix and of
   its inverse depend continuously on the matrix.
 * `Matrix.GeneralLinearGroup.isOpenMap_row`: taking a row of an invertible matrix is an open map
-  when the invertible matrices are open in the square matrices.
+  when the square matrices have open units (`IsOpenUnits`).
 * `Continuous.units_map_mapMatrix`, `Topology.IsInducing.units_map_mapMatrix`: for a ring
   homomorphism `f` between rings which need not be commutative, `GL n R → GL n S` is continuous,
   or inducing, when `f` is.
@@ -388,8 +388,9 @@ theorem Matrix.GeneralLinearGroup.continuous_entriesAndInv {n A : Type*} [Fintyp
   · simpa only [entriesAndInv_inl] using Units.continuous_val.matrix_elem p.1 p.2
   · simpa only [entriesAndInv_inr] using Units.continuous_coe_inv.matrix_elem p.1 p.2
 
-/-- If the units are open in the square matrices over `S`, which holds for a commutative topological
-ring `S` with open units, then the map sending an invertible matrix to its `i`-th row is open. -/
+/-- If the square matrices over `S` have open units (`IsOpenUnits`: the units are open and inversion
+is continuous on them), which holds for a commutative topological ring `S` with open units, then the
+map sending an invertible matrix to its `i`-th row is open. -/
 theorem Matrix.GeneralLinearGroup.isOpenMap_row {m S : Type*} [Fintype m] [DecidableEq m]
     [Ring S] [TopologicalSpace S] [IsOpenUnits (Matrix m m S)] (i : m) :
     IsOpenMap fun g : GL m S ↦ g.val.row i :=

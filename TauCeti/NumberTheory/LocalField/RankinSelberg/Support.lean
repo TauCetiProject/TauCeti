@@ -134,11 +134,8 @@ theorem exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero (h : m
     rcases eq_or_ne i ⟨k, hk⟩ with rfl | hi
     · exact (hrow a).trans (le_max_left _ _)
     have hx' : blockEmbedding h.le g x =
-        blockEmbedding h.le g (x.updateRow ⟨k, hk⟩ 0) * E (x ⟨k, hk⟩) := by
-      rw [blockEmbedding_mul_blockEmbedding_one]
-      congr 1
-      ext i' a'
-      rcases eq_or_ne i' ⟨k, hk⟩ with rfl | hi' <;> simp [*]
+        blockEmbedding h.le g (x.updateRow ⟨k, hk⟩ 0) * E (x ⟨k, hk⟩) :=
+      blockEmbedding_eq_updateRow_mul h.le g x _
     rw [hx', whittakerMap_apply_mul_right] at hW
     have := hγ₂ _ ℓ g _ (fun i hi ↦ ?_) hW i a
     · rw [updateRow_ne hi] at this

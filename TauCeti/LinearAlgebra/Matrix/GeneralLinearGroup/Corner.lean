@@ -251,23 +251,6 @@ theorem mem_range_uncurry_leftCornerGL_iff {g : GL (Fin (n + 1)) A} :
         (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j := by
   simp [range_uncurry_leftCornerGL, mem_columnRowFixingSubgroup_iff]
 
-/-- `g M⁻¹` is a left corner matrix exactly when `M` and `g` have the same last row. -/
-theorem mul_inv_mem_range_uncurry_leftCornerGL_iff {M g : GL (Fin (n + 1)) A} :
-    g * M⁻¹ ∈ Set.range (Function.uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) ↔
-      ∀ j, (M : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j =
-        (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j := by
-  rw [mem_range_uncurry_leftCornerGL_iff]
-  refine ⟨fun h j ↦ ?_, fun h j ↦ ?_⟩
-  · have hg : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) =
-        ((g * M⁻¹ : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) * M := by
-      rw [← Units.val_mul, inv_mul_cancel_right]
-    rw [hg, Matrix.mul_apply]
-    simp_rw [h]
-    rw [← Matrix.mul_apply, Matrix.one_mul]
-  · rw [Units.val_mul, Matrix.mul_apply]
-    simp_rw [← h]
-    rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one]
-
 /-! ## The right corner matrices `R(b, p)` -/
 
 /-- The **right corner matrix** `R(b, p) = [[1, p], [0, b]]` of size `n + 1`: the invertible
@@ -458,6 +441,18 @@ theorem coe_leftCornerGL_mul_apply_last (a : GL (Fin n) A) (y : Fin n → A)
     ((leftCornerGL a y : Matrix (Fin (n + 1)) (Fin (n + 1)) A) * M) (Fin.last n) j =
       M (Fin.last n) j := by
   simp [Matrix.mul_apply, Fin.sum_univ_castSucc]
+
+/-- `g M⁻¹` is a left corner matrix exactly when `M` and `g` have the same last row. -/
+theorem mul_inv_mem_range_uncurry_leftCornerGL_iff {M g : GL (Fin (n + 1)) A} :
+    g * M⁻¹ ∈ Set.range (Function.uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) ↔
+      ∀ j, (M : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j =
+        (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j := by
+  refine ⟨fun ⟨⟨a, y⟩, h⟩ j ↦ ?_, fun h ↦ mem_range_uncurry_leftCornerGL_iff.2 fun j ↦ ?_⟩
+  · rw [← eq_mul_inv_iff_mul_eq.1 h, Function.uncurry_apply_pair, Units.val_mul,
+      coe_leftCornerGL_mul_apply_last]
+  · rw [Units.val_mul, Matrix.mul_apply]
+    simp_rw [← h]
+    rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one]
 
 /-- Multiplying on the right by a right corner matrix does not change the first column. -/
 @[simp]
