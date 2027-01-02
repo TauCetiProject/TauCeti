@@ -26,7 +26,9 @@ as recorded by `TensorProduct.lid_contractRight_rTensor_assoc_symm`. For an arbi
 `LinearMap.dualTensorHom_comm_lTensor_apply` identifies the corresponding dual-tensor map with
 contraction after reassociation. Contracting the other factor of a dual tensor against a functional
 composes its associated linear map with the functional
-(`LinearMap.tensorComponent_apply_eq_dualTensorHom`).
+(`LinearMap.tensorComponent_apply_eq_dualTensorHom`), and contracting the dual factor against
+evaluation at a vector applies the associated linear map to that vector
+(`TensorProduct.tensorComponent_eval`).
 
 For a pairing `e` and a tensor `t`, the two composites of the triangle identities are contractions
 of `t`: `TensorProduct.rid_lTensor_assoc_tmul` treats `x ↦ (id ⊗ e) (t ⊗ x)`, and
@@ -78,6 +80,15 @@ theorem LinearMap.tensorComponent_apply_eq_dualTensorHom (f : N →ₗ[R] R) (t 
     (x : M) : LinearMap.tensorComponent f t x = f (dualTensorHom R M N t x) := by
   induction t using TensorProduct.inductionOn with
   | tmul ψ n => simp [mul_comm]
+  | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
+
+/-- Contracting the dual factor of `t ∈ N ⊗ Dual R M` against evaluation at `x` applies the linear
+map `M → N` associated with `t` to `x`. -/
+theorem TensorProduct.tensorComponent_eval (t : N ⊗[R] Dual R M) (x : M) :
+    LinearMap.tensorComponent (Dual.eval R M x) t =
+      dualTensorHom R M N (TensorProduct.comm R N (Dual R M) t) x := by
+  induction t using TensorProduct.inductionOn with
+  | tmul n ψ => simp
   | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
 
 /-- For a pairing `e` and a tensor `t`, the composite `x ↦ t ⊗ x ↦ (id ⊗ e) (t ⊗ x)` after

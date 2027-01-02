@@ -441,23 +441,6 @@ private theorem comm_comul_mul_map (hf : Function.Surjective f) (h' : H') :
   obtain ⟨h, rfl⟩ := hf h'
   simp only [BialgHom.comulAlgHom_apply_map, comm_comp_map_apply, ← map_mul, r.comm_comul_mul]
 
-private theorem comul_right_map :
-    map (AlgHom.id k H') (Bialgebra.comulAlgHom k H')
-      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) =
-      map (AlgHom.id k H') (includeRight : H' →ₐ[k] H' ⊗[k] H')
-      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) *
-        map (AlgHom.id k H') (includeLeft : H' →ₐ[k] H' ⊗[k] H')
-      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) := by
-  -- Each leg map commutes with `f ⊗ f` up to `f ⊗ (f ⊗ f)`.
-  rw [← AlgHom.comp_apply,
-    map_comp_map_of_comp_eq_right (f : H →ₐ[k] H') (BialgHom.map_comp_comulAlgHom f),
-    AlgHom.comp_apply, r.comul_right, map_mul]
-  exact congrArg₂ (· * ·)
-    (AlgHom.congr_fun
-      (map_comp_map_of_comp_eq_right (f : H →ₐ[k] H') (map_comp_includeRight _ _)) _).symm
-    (AlgHom.congr_fun
-      (map_comp_map_of_comp_eq_right (f : H →ₐ[k] H') (map_comp_includeLeft _ _)) _).symm
-
 /-- The image `(f ⊗ f) R` of an R-matrix `R` of `H` under a surjective bialgebra morphism
 `f : H →ₐc[k] H'`, as an R-matrix of `H'`. A bialgebra equivalence `e` gives
 `r.map e.toBialgHom e.surjective`. -/
@@ -466,7 +449,8 @@ def map (hf : Function.Surjective f) : RMatrix k H' where
     (Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') : H ⊗[k] H →* H' ⊗[k] H') r.R
   comm_comul_mul := comm_comul_mul_map r f hf
   comul_left := Bialgebra.TensorProduct.comul_left_map r.comul_left f (f : H →ₐ[k] H')
-  comul_right := comul_right_map r f
+  comul_right := Bialgebra.TensorProduct.comul_right_map_reverse r.comul_right
+    (f : H →ₐ[k] H') f
 
 @[simp]
 theorem coe_map_R (hf : Function.Surjective f) :
