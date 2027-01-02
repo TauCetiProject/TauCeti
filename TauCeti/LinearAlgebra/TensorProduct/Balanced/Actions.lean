@@ -260,6 +260,29 @@ def rTensorRight (f : M →ₗ[Aᵐᵒᵖ] M') :
 theorem rTensorRight_apply (f : M →ₗ[Aᵐᵒᵖ] M') (z : BalancedTensorProduct k A M N) :
     rTensorRight k N T f z = rTensor k N f z := (rfl)
 
+section Linear
+
+variable [SMulCommClass Aᵐᵒᵖ k M']
+
+attribute [local instance] rightSMulCommClass
+
+/-- Tensoring on the right is linear over the ground ring in the map on the first factor. -/
+def rTensorRightₗ : (M →ₗ[Aᵐᵒᵖ] M') →ₗ[k]
+    BalancedTensorProduct k A M N →ₗ[T] BalancedTensorProduct k A M' N where
+  toFun := rTensorRight k N T
+  map_add' f g := LinearMap.toAddMonoidHom_injective <| addHom_ext fun m n => by
+    simp only [LinearMap.toAddMonoidHom_coe, LinearMap.add_apply, rTensorRight_apply,
+      rTensor_tmul, add_tmul]
+  map_smul' c f := LinearMap.toAddMonoidHom_injective <| addHom_ext fun m n => by
+    simp only [RingHom.id_apply, LinearMap.toAddMonoidHom_coe, LinearMap.smul_apply,
+      rTensorRight_apply, rTensor_tmul, smul_tmul]
+
+/-- Evaluating the linear map on a coefficient morphism gives its right tensor map. -/
+@[simp] theorem rTensorRightₗ_apply (f : M →ₗ[Aᵐᵒᵖ] M') :
+    rTensorRightₗ k N T f = rTensorRight k N T f := (rfl)
+
+end Linear
+
 end Map
 
 section Lift

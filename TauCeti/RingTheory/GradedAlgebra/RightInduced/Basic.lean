@@ -79,6 +79,17 @@ def inclusion (p : ℤ) : BalancedTensorProduct k S₀ W (G.piece p) →ₗ[k] P
     inclusion G W p (tmul k S₀ w a) = tmul k S₀ w a.val :=
   BalancedTensorProduct.map_tmul ..
 
+/-- Inclusion of a homogeneous suffix commutes with changing the coefficient module. -/
+theorem rTensor_inclusion {U : Type*} [AddCommGroup U] [Module k U] [Module S₀ᵐᵒᵖ U]
+    [LinearMap.CompatibleSMul W U k S₀ᵐᵒᵖ] (f : W →ₗ[S₀ᵐᵒᵖ] U) (t : ℤ)
+    (z : BalancedTensorProduct k S₀ W (G.piece t)) :
+    rTensor k A f (inclusion G W t z) = inclusion G U t (rTensor k (G.piece t) f z) := by
+  have he : (rTensor k A f).comp (inclusion G W t) =
+      (inclusion G U t).comp (rTensor k (G.piece t) f) := by
+    refine BalancedTensorProduct.hom_ext fun w a => ?_
+    simp only [LinearMap.comp_apply, inclusion_tmul, rTensor_tmul]
+  exact LinearMap.congr_fun he z
+
 attribute [local instance] pieceRightModule pieceActionsComm pieceRightTower in
 /-- Inclusion intertwines the right degree-zero action on a strand with the outer
 right action on the induced module. -/

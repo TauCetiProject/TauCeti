@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Quadratic
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.RightDual
 public import TauCeti.Algebra.Homology.Ext.ProjectivePresentation.Map
+public import TauCeti.Algebra.Homology.ShortComplex.Comparison
 
 /-!
 # The product of two diagonal right degree-one classes
@@ -67,11 +68,8 @@ The second functional is the first factor of the dual tensor. -/
 theorem apply_contractFirst_eq_tensorMap (φ ψ : D₁) (r : G.firstLetterStrand 1) :
     ψ (G.contractFirst φ r) = BimoduleRightDual.tensorMap k S₀ V₁ V₁
       (BalancedTensorProduct.tmul k S₀ ψ φ) r := by
-  induction r using BalancedTensorProduct.induction_on with
-  | ht v w =>
-    rw [BimoduleRightDual.tensorMap_tmul_tmul]
-    exact congrArg ψ (G.contractFirst_tmul φ v w)
-  | ha x y hx hy => simp only [map_add, hx, hy]
+  rw [contractFirst, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact BimoduleRightDual.apply_lid_rTensor_eq_tensorMap k S₀ V₁ V₁ φ ψ r
 
 /-- Fix the existing restricted action after projecting the regular module from its sequence. -/
 local instance shiftedRegularRight : Module S₀ᵐᵒᵖ ((T).X₂.shiftObj 1) :=
@@ -159,25 +157,21 @@ private theorem lift_square (φ : D₁) :
   exact hScalar.trans (hHead.trans (G.letterRepresentative_tmul hn φ v a).symm)
 
 /-- The comparison of the letter presentation with the shifted regular presentation. -/
-def letterLiftDiagram (φ : D₁) : U ⟶ T₁ := by
-  let hT := G.rightHeadSequence_shortExact.map_of_exact F
-  let _ : Mono (T₁).f := hT.mono_f
-  have hz : ((U).f ≫ G.regularLetterLift φ) ≫ (T₁).g = 0 := by
-    calc
-      _ = (U).f ≫ (G.firstPresentationMap ≫ G.letterRepresentative hn φ) :=
-        (Category.assoc ..).trans (congrArg ((U).f ≫ ·) (lift_square G hn φ))
-      _ = 0 := by rw [← Category.assoc, (U).zero, Limits.zero_comp]
-  exact ShortComplex.homMk (hT.exact.lift _ hz) (G.regularLetterLift φ)
-    (G.letterRepresentative hn φ) (hT.exact.lift_f _ hz) (lift_square G hn φ)
+def letterLiftDiagram (φ : D₁) : U ⟶ T₁ :=
+  (T₁).homOfIsLimitKernelFork (G.rightHeadSequence_shortExact.map_of_exact F).fIsKernel
+    (G.regularLetterLift φ) (G.letterRepresentative hn φ) (lift_square G hn φ)
 
--- These projections recover the two maps supplied directly to `ShortComplex.homMk`.
 /-- The middle component lifts the functional to the shifted regular module. -/
 @[simp] theorem letterLiftDiagram_τ₂ (φ : D₁) :
-    (G.letterLiftDiagram hn φ).τ₂ = G.regularLetterLift φ := (rfl)
+    (G.letterLiftDiagram hn φ).τ₂ = G.regularLetterLift φ := by
+  -- The mapped middle object reduces to the shifted regular module of regularLetterLift.
+  erw [letterLiftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₂]
 
 /-- The right component represents the functional on the positive ideal. -/
 @[simp] theorem letterLiftDiagram_τ₃ (φ : D₁) :
-    (G.letterLiftDiagram hn φ).τ₃ = G.letterRepresentative hn φ := (rfl)
+    (G.letterLiftDiagram hn φ).τ₃ = G.letterRepresentative hn φ := by
+  -- The mapped third object is the shifted augmentation quotient of letterRepresentative.
+  erw [letterLiftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₃]
 
 /-- On quadratic cycles the syzygy lift is precisely the contracted letter in the positive ideal. -/
 @[simp↓] theorem letterLiftDiagram_τ₁_quadraticSyzygy (φ : D₁)
@@ -227,9 +221,9 @@ theorem degreeOne_comp_shift_degreeOne (φ ψ : D₁) :
       homBoundary k (hT.map_of_exact F) _ ((F).map (G.letterRepresentative hn ψ)) := by
     rw [← G.rightHeadChain_boundary, ProjectivePresentationChain.mapExactFunctor_boundary]
     simp only [rightHeadChain, ProjectivePresentationChain.mapExact_snoc,
-      ProjectivePresentationChain.mapExact_nil, ProjectivePresentationChain.boundary_def,
-      ProjectivePresentationChain.extension_snoc, ProjectivePresentationChain.extension_nil,
-      Ext.mk₀_id_comp, homBoundary_apply]
+      ProjectivePresentationChain.mapExact_nil, homBoundary_apply]
+    exact (hT.map_of_exact F).boundary_snoc_nil ((F).projective_obj_of_projective
+      (show Projective (T).X₂ by infer_instance)) ((F).map (G.letterRepresentative hn ψ))
   rw [em, ← G.letterLiftDiagram_τ₃ hn φ, pairRepresentative]
   exact G.rightAugmentationBoundary_comp_homBoundary (hT.map_of_exact F)
     (G.letterLiftDiagram hn φ)

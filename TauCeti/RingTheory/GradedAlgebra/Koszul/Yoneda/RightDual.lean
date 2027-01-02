@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.One
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Augmentation
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 
 /-!
@@ -15,7 +16,10 @@ Evaluation at letters with unit suffix identifies maps from the induced degree-o
 to the shifted regular head with right-linear functionals on the letters. The augmentation
 boundary sends these functionals to actual first extensions.
 
-This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
+The coordinates on the augmentation module and its first syzygy are developed in
+`TauCeti.RingTheory.GradedAlgebra.Koszul.Augmentation`.
+
+Adapted from earlier unpublished formalizations by The Tau Ceti contributors.
 
 ## References
 
@@ -48,62 +52,12 @@ local notation "D₁" => BimoduleRightDual S₀ V₁
 
 variable (hn : ∀ p < 0, G.piece p = ⊥)
 
-/-- Degree-zero coordinates in the augmentation head shifted to degree one. -/
-def rightHeadCoordinate : S₀ ≃ₗ[k] Y₁ :=
-  ((opLinearEquiv k : A ≃ₗ[k] Aᵐᵒᵖ).ofSubmodules _ _ (G.opposite_piece 0).symm).trans
-    ((gradeZeroEquivGradedPositiveMulQuotientOne (𝒜 := G.opposite.piece)
-      (G.opposite_piece_eq_bot_of_neg hn)).restrictScalars k)
+private def letterValues (φ : D₁) : V₁ →ₗ[S₀ᵐᵒᵖ] Y₁ :=
+  (G.rightHeadCoordinateRight hn).toLinearMap.comp φ
 
-/-- A head coordinate is represented by its degree-zero element of the regular module. -/
-@[simp] theorem rightHeadCoordinate_apply (s : S₀) :
-    G.rightHeadCoordinate hn s = gradedPositiveMulQuotientMk
-      (SetLike.one_mem_graded G.opposite.piece) ⟨op s.val, by simp⟩ := by
-  -- The first equivalence sends the underlying value to `op s.val`, and restriction of
-  -- scalars and the shift leave the quotient evaluation unchanged.
-  exact gradeZeroEquivGradedPositiveMulQuotientOne_apply _ _
-
-/-- Right multiplication in degree zero agrees with its action on the head coordinates. -/
-theorem rightHeadCoordinate_mul (a s : S₀) :
-    G.rightHeadCoordinate hn (a * s) = op s.val • G.rightHeadCoordinate hn a := by
-  rw [G.rightHeadCoordinate_apply, G.rightHeadCoordinate_apply, ← map_smul]
-  apply congrArg (gradedPositiveMulQuotientMk (SetLike.one_mem_graded G.opposite.piece))
-  apply Subtype.ext
-  simp only [Submodule.coe_smul, smul_eq_mul, SetLike.GradeZero.coe_mul, op_mul]
-
--- Keep the expanded quotient carrier of `LinearEquiv.symm` out of the simplifier's lookup key.
-/-- The inverse head coordinate takes the degree-zero component of any quotient representative. -/
-@[simp] theorem rightHeadCoordinate_symm_apply (a : A) :
-    (LinearEquiv.symm (M₂ := no_index _) (G.rightHeadCoordinate hn))
-      (gradedPositiveMulQuotientMk (SetLike.one_mem_graded G.opposite.piece) ⟨op a, by simp⟩) =
-      homogeneousProj G.piece 0 a := by
-  let h₁ := SetLike.one_mem_graded G.opposite.piece
-  let q := gradedPositiveMulQuotientMk h₁
-  let x : (Ideal.span {(1 : Aᵐᵒᵖ)} : Ideal Aᵐᵒᵖ) := ⟨op a, by simp⟩
-  let s := (G.rightHeadCoordinate hn).symm (q x)
-  let y : (Ideal.span {(1 : Aᵐᵒᵖ)} : Ideal Aᵐᵒᵖ) := ⟨op s.val, by simp⟩
-  have hq : q x = q y := ((G.rightHeadCoordinate hn).apply_symm_apply (q x)).symm.trans
-    (G.rightHeadCoordinate_apply hn s)
-  have hzero : q (x - y) = 0 := by rw [map_sub, hq, sub_self]
-  have hmem := (gradedPositiveMulQuotientMk_eq_zero_iff h₁ (x - y)).1 hzero
-  have h := decompose_eq_zero_of_mem_gradedPositiveMulIdeal (G.opposite_piece_eq_bot_of_neg hn)
-    hmem le_rfl
-  have hs : (decompose G.piece a 0 : A) = (s : A) := by
-    have h' := (G.unop_decompose_opposite 0 (↑(x - y) : Aᵐᵒᵖ)).symm.trans
-      (congrArg MulOpposite.unop h)
-    simp only [x, y, Submodule.coe_sub, unop_zero] at h'
-    have hsub : MulOpposite.unop (op a - op (s : A)) = a - s :=
-      MulOpposite.unop_sub (op a) (op (s : A))
-    rwa [hsub, decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
-      decompose_of_mem_same G.piece s.prop, sub_eq_zero] at h'
-  rw [homogeneousProj_apply]
-  exact Subtype.ext hs.symm
-
-private def letterValues (φ : D₁) : V₁ →ₗ[S₀ᵐᵒᵖ] Y₁ where
-  toFun v := G.rightHeadCoordinate hn (φ v)
-  map_add' _ _ := by simp
-  map_smul' s v := by
-    rw [φ.map_smul, RingHom.id_apply, MulOpposite.smul_eq_mul_unop, G.rightHeadCoordinate_mul hn,
-      DegreeZeroRight.rightBaseModule_smul]
+private theorem letterValues_apply (φ : D₁) (v : V₁) :
+    letterValues G hn φ v = G.rightHeadCoordinateRight hn (φ v) := by
+  rw [letterValues, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 private theorem letterValues_mem (φ : D₁) (v : V₁) :
     letterValues G hn φ v ∈ (Y₁).grading.piece 1 := by
@@ -112,45 +66,44 @@ private theorem letterValues_mem (φ : D₁) (v : V₁) :
 
 /-- Evaluation at unit suffix identifies graded maps to the shifted head with the right dual. -/
 def firstLetterHomEquivRightDual : (G.firstLetterModule ⟶ Y₁) ≃ₗ[k] D₁ where
-  toFun g :=
-    { toFun v := (G.rightHeadCoordinate hn).symm (RightInduced.evalAtUnit G V₁ 1 g v)
-      map_add' _ _ := by rw [map_add, map_add]
-      map_smul' s v := by
-        apply (G.rightHeadCoordinate hn).injective
-        rw [LinearEquiv.apply_symm_apply, (RightInduced.evalAtUnit G V₁ 1 g).map_smul,
-          RingHom.id_apply, MulOpposite.smul_eq_mul_unop, G.rightHeadCoordinate_mul hn,
-          LinearEquiv.apply_symm_apply, DegreeZeroRight.rightBaseModule_smul] }
+  toFun g := (G.rightHeadCoordinateRight hn).symm.toLinearMap.comp
+    (RightInduced.evalAtUnit G V₁ 1 (N := Y₁) g)
   invFun φ := RightInduced.extendHom G V₁ 1 (letterValues G hn φ) (letterValues_mem G hn φ)
   left_inv g := by
     apply RightInduced.evalAtUnit_injective G V₁ 1
     rw [RightInduced.evalAtUnit_extendHom G V₁ 1]
     apply LinearMap.ext
     intro v
-    exact (G.rightHeadCoordinate hn).apply_symm_apply _
+    -- The degree-one shift preserves the carrier of the head.
+    erw [letterValues_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    exact (G.rightHeadCoordinateRight hn).apply_symm_apply _
   right_inv φ := by
     apply LinearMap.ext
     intro v
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, RightInduced.evalAtUnit_extendHom G V₁ 1,
-      letterValues, LinearEquiv.symm_apply_apply]
+    dsimp only
+    rw [RightInduced.evalAtUnit_extendHom G V₁ 1]
+    -- The functional takes values in the same head after shifting.
+    erw [LinearMap.comp_apply, letterValues_apply, LinearEquiv.coe_toLinearMap]
+    exact (G.rightHeadCoordinateRight hn).symm_apply_apply _
   map_add' f g := by
     apply LinearMap.ext
     intro v
-    simpa only [LinearMap.coe_mk, AddHom.coe_mk, GradedModuleCat.hom_add,
-      LinearMap.add_apply, RightInduced.evalAtUnit_apply G V₁ 1] using
-      (G.rightHeadCoordinate hn).symm.map_add (f.hom (RightInduced.atUnit G V₁ 1 v))
-        (g.hom (RightInduced.atUnit G V₁ 1 v))
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, GradedModuleCat.hom_add,
+      LinearMap.add_apply, RightInduced.evalAtUnit_apply G V₁ 1, map_add]
   map_smul' c g := by
     apply LinearMap.ext
     intro v
-    simpa only [LinearMap.coe_mk, AddHom.coe_mk, GradedModuleCat.hom_smul,
-      LinearMap.smul_apply, RingHom.id_apply, RightInduced.evalAtUnit_apply G V₁ 1] using
-      (G.rightHeadCoordinate hn).symm.map_smul c (g.hom (RightInduced.atUnit G V₁ 1 v))
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, GradedModuleCat.hom_smul,
+      LinearMap.smul_apply, RingHom.id_apply, RightInduced.evalAtUnit_apply G V₁ 1]
+    -- Restriction of scalars preserves the inverse function on the head.
+    exact (G.rightHeadCoordinate hn).symm.map_smul c (g.hom (RightInduced.atUnit G V₁ 1 v))
 
 /-- The functional corresponding to a graded map reads its value at a letter with unit suffix. -/
 @[simp] theorem firstLetterHomEquivRightDual_apply (g : G.firstLetterModule ⟶ Y₁) (v : V₁) :
     G.firstLetterHomEquivRightDual hn g v =
       (G.rightHeadCoordinate hn).symm (g.hom (RightInduced.atUnit G V₁ 1 v)) := by
   unfold firstLetterHomEquivRightDual
+  -- Restricting scalars preserves the inverse function on the shifted head.
   exact congrArg (G.rightHeadCoordinate hn).symm (RightInduced.evalAtUnit_apply G V₁ 1 g v)
 
 /-- The map corresponding to a functional evaluates a tensor by multiplying its value
@@ -160,6 +113,7 @@ by the suffix. -/
     ((G.firstLetterHomEquivRightDual hn).symm φ).hom (BalancedTensorProduct.tmul k S₀ v a) =
       op a • G.rightHeadCoordinate hn (φ v) := by
   unfold firstLetterHomEquivRightDual
+  -- The value at the letter is its head coordinate, unchanged by the degree-one shift.
   exact RightInduced.extendHom_tmul G V₁ 1 (letterValues G hn φ) (letterValues_mem G hn φ) v a
 
 /-- The first diagonal right self-Ext is the right-linear dual of the degree-one bimodule. -/
