@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 
 /-!
 # Global units as automorphisms of a sheaf of modules
 
 Let `M` be a sheaf of modules on a scheme `X`. A global unit `u` of `X` acts on `M` by
 multiplication, which is an automorphism of `M`. This file bundles this action as a homomorphism
-`Γ(X, 𝒪_X)ˣ → Aut M` (`AlgebraicGeometry.Scheme.Modules.unitsToAut`). For a line bundle it is the
-isomorphism `AlgebraicGeometry.Scheme.Modules.unitsGlobalSectionsMulEquivAut`.
+`Γ(X, 𝒪_X)ˣ → Aut M` (`AlgebraicGeometry.Scheme.Modules.unitsToAut`). For a line bundle it is an
+isomorphism, by `toMonoidHom_unitsGlobalSectionsMulEquivAut` in
+`TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms`.
 
 ## Main definitions
 
@@ -49,12 +50,5 @@ lemma unitsToAut_apply_hom (u : Γ(X, ⊤)ˣ) :
 lemma unitsToAut_apply_inv (u : Γ(X, ⊤)ˣ) :
     (M.unitsToAut u).asIso.inv = M.globalSectionsSmul ↑u⁻¹ := by
   rw [← unitsToAut_apply_hom, map_inv, Aut.inv_asIso, Iso.symm_hom]
-
-/-- For a line bundle, the action of global units is the isomorphism with the group of
-automorphisms. -/
-theorem toMonoidHom_unitsGlobalSectionsMulEquivAut
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] :
-    (unitsGlobalSectionsMulEquivAut M : Γ(X, ⊤)ˣ →* Aut M) = M.unitsToAut :=
-  MonoidHom.ext fun u ↦ Aut.ext (Iso.ext (by simp))
 
 end AlgebraicGeometry.Scheme.Modules

@@ -8,11 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.UniversalSubgroup.Section
 
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.PullbackPoints
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback.Points
 
 /-!
 # The Hopf-ideal locus represents finite locally free subgroup schemes of rank `k`

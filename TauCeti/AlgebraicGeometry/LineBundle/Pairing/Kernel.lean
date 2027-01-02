@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.PullbackPoints
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback.Points
 
 /-!
 # The kernel of the pairing of a line bundle class on a group scheme

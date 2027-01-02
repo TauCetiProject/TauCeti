@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.CategoryTheory.Sites.Canonical
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Yoneda
 import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
@@ -109,6 +110,7 @@ projection is locally surjective. -/
   isSheaf := (Over.forget U).op_comp_isSheaf (J.over U) J ⟨E, hE⟩
   inl := Functor.whiskerLeft _ i
   rightHom := Functor.whiskerLeft _ π
+  -- The components of the two whiskered morphisms are components of `i` and `π` by definition.
   inl_injective _ := hi _
   range_inl_eq_ker_rightHom _ := hiπ _
   commute_inl _ m u := hc _ m u
@@ -148,19 +150,19 @@ section
 variable {U : C} (W : CentralExtension J A M U)
 
 /-- Restricting a point `x : V.left ⟶ X` of a group object `X` along `g : V' ⟶ V` in `C/U`
-precomposes it with `g.left`. This holds by `rfl`: `yonedaGrpObj X` sends a morphism to
-precomposition by it, wrapped in `GrpCat.ofHom`, and `Over.forget U` sends `g` to `g.left`. -/
+precomposes it with `g.left`: this is `yonedaGrpObj_map_hom_apply` for the morphism `g.left`. -/
 private lemma map_yonedaGrpObj_apply {X : C} [GrpObj X] {V V' : Over U} (g : V' ⟶ V)
     (x : V.left ⟶ X) : (((Over.forget U).op ⋙ yonedaGrpObj X).map g.op).hom x = g.left ≫ x :=
-  (rfl)
+  -- `Over.forget U` sends `g` to `g.left` by definition.
+  yonedaGrpObj_map_hom_apply X g.left.op x
 
-/-- A member `g : V' ⟶ V` of the image sieve of a point `x` of `A` over `V` gives a section of
-the extension over `V'` lifting `g.left ≫ x`. -/
-lemma exists_rightHom_eq {V V' : Over U} {x : V.left ⟶ A} {g : V' ⟶ V}
-    (hg : Presheaf.imageSieve W.rightHom x g) :
-    ∃ u : W.middle.obj (op V'), (W.rightHom.app _).hom u = g.left ≫ x := by
-  obtain ⟨u, hu⟩ := hg
-  exact ⟨u, hu.trans (map_yonedaGrpObj_apply g x)⟩
+/-- A morphism `g : V' ⟶ V` is a member of the image sieve of a point `x` of `A` over `V` exactly
+when `g.left ≫ x` lifts to a section of the extension over `V'`. -/
+lemma imageSieve_rightHom_apply_iff {V V' : Over U} {x : V.left ⟶ A} {g : V' ⟶ V} :
+    Presheaf.imageSieve W.rightHom x g ↔
+      ∃ u : W.middle.obj (op V'), (W.rightHom.app _).hom u = g.left ≫ x :=
+  (iff_of_eq (Presheaf.imageSieve_apply W.rightHom (U := V) x V' g)).trans
+    (exists_congr fun _ ↦ iff_of_eq (congrArg (_ = ·) (map_yonedaGrpObj_apply g x)))
 
 /-- Restricting a section of `M` along `g` precomposes it with `g.left`. -/
 lemma map_inl_apply {V V' : Over U} (g : V' ⟶ V) (m : V.left ⟶ M) :
@@ -200,6 +202,8 @@ variable [BraidedCategory C] [IsCommMonObj A]
 /-- The commutator of two sections comes from a point of `M`, because `A` is commutative. -/
 theorem exists_inl_eq_commutatorElement {V : (Over U)ᵒᵖ} (u v : W.middle.obj V) :
     ∃ m : V.unop.left ⟶ M, (W.inl.app V).hom m = ⁅u, v⁆ :=
+  -- The value of the presheaf of points of `A` at `V` is the group `V.unop.left ⟶ A` by definition,
+  -- and this group is commutative.
   W.rightHom_apply_eq_one_iff.1 (MonoidHom.mem_ker.1
     ((W.rightHom.app V).hom.commutatorElement_mem_ker_iff.2 (mul_comm (G := V.unop.left ⟶ A) _ _)))
 
@@ -219,28 +223,32 @@ theorem existsUnique_commutatorElement_eq {V : Over U} (x y : V.left ⟶ A) :
   have key {V' : Over U} (g : V' ⟶ V) (hg : R g) : ∃ m : V'.left ⟶ M,
       ∀ u v : W.middle.obj (op V'), (W.rightHom.app _).hom u = g.left ≫ x →
         (W.rightHom.app _).hom v = g.left ≫ y → ⁅u, v⁆ = (W.inl.app _).hom m := by
-    obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg.1
-    obtain ⟨v, hv⟩ := W.exists_rightHom_eq hg.2
+    obtain ⟨u, hu⟩ := W.imageSieve_rightHom_apply_iff.1 hg.1
+    obtain ⟨v, hv⟩ := W.imageSieve_rightHom_apply_iff.1 hg.2
     obtain ⟨m, hm⟩ := W.exists_inl_eq_commutatorElement u v
     exact ⟨m, fun u' v' hu' hv' ↦ (W.commutatorElement_eq_of_rightHom_eq (hu'.trans hu.symm)
       (hv'.trans hv.symm)).trans hm.symm⟩
   choose m hm using @key
   have hcompat {V'' V' : Over U} (k : V'' ⟶ V') (g : V' ⟶ V) (hg : R g) :
       m (k ≫ g) (R.downward_closed hg k) = k.left ≫ m g hg := by
-    obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg.1
-    obtain ⟨v, hv⟩ := W.exists_rightHom_eq hg.2
+    obtain ⟨u, hu⟩ := W.imageSieve_rightHom_apply_iff.1 hg.1
+    obtain ⟨v, hv⟩ := W.imageSieve_rightHom_apply_iff.1 hg.2
     apply W.inl_injective
     rw [← W.map_inl_apply, ← hm g hg u v hu hv, map_commutatorElement]
     refine (hm (k ≫ g) (R.downward_closed hg k) _ _ ?_ ?_).symm
     · rw [W.rightHom_map_apply, hu, Over.comp_left, Category.assoc]
     · rw [W.rightHom_map_apply, hv, Over.comp_left, Category.assoc]
+  -- In the gluing, `yoneda.obj M` restricts a point along `g` by precomposition with `g.left`, by
+  -- definition. So `hcompat` is the compatibility of the family `m`, and `n` is an amalgamation
+  -- exactly when `g.left ≫ n = m g hg` for all members `g` of `R`.
   obtain ⟨n, hn, hn'⟩ := J.isSheaf_over_forget_op_comp_yoneda_obj U M R hR (fun _ g hg ↦ m g hg)
     ((Presieve.compatible_iff_sieveCompatible _).2 fun _ _ g k hg ↦ hcompat k g hg)
   refine ⟨n, fun V' g u v hu hv ↦ ?_, fun n' hn'' ↦ hn' n' fun V' g hg ↦ ?_⟩
-  · have hg : R g := ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+  · have hg : R g := ⟨W.imageSieve_rightHom_apply_iff.2 ⟨u, hu⟩,
+      W.imageSieve_rightHom_apply_iff.2 ⟨v, hv⟩⟩
     exact (hm g hg u v hu hv).trans (congrArg (W.inl.app _).hom (hn g hg).symm)
-  · obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg.1
-    obtain ⟨v, hv⟩ := W.exists_rightHom_eq hg.2
+  · obtain ⟨u, hu⟩ := W.imageSieve_rightHom_apply_iff.1 hg.1
+    obtain ⟨v, hv⟩ := W.imageSieve_rightHom_apply_iff.1 hg.2
     exact W.inl_injective _ ((hn'' g u v hu hv).symm.trans (hm g hg u v hu hv))
 
 end

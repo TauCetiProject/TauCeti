@@ -198,9 +198,9 @@ private lemma eq_of_forall_rightHom_eq₃ {V : Over U} {m m' : V.left ⟶ M} (x�
       (Presheaf.imageSieve_mem _ W.rightHom x₂))
     (Presheaf.imageSieve_mem _ W.rightHom x₃)
   refine W.eq_of_forall_left_comp_eq hS fun V' g ⟨⟨hg₁, hg₂⟩, hg₃⟩ ↦ ?_
-  obtain ⟨u₁, hu₁⟩ := W.exists_rightHom_eq hg₁
-  obtain ⟨u₂, hu₂⟩ := W.exists_rightHom_eq hg₂
-  obtain ⟨u₃, hu₃⟩ := W.exists_rightHom_eq hg₃
+  obtain ⟨u₁, hu₁⟩ := W.imageSieve_rightHom_apply_iff.1 hg₁
+  obtain ⟨u₂, hu₂⟩ := W.imageSieve_rightHom_apply_iff.1 hg₂
+  obtain ⟨u₃, hu₃⟩ := W.imageSieve_rightHom_apply_iff.1 hg₃
   exact h g u₁ u₂ u₃ hu₁ hu₂ hu₃
 
 /-- `e` vanishes on the image of a point `x` of `A` over `U` whenever `x` lifts to the
@@ -216,7 +216,7 @@ of `x` commutes with itself, so `e(x, x) = 1` locally, hence everywhere. -/
 theorem lift_self_comp_eq_one {V : Over U} (x : V.left ⟶ A) :
     lift x x ≫ e = 1 := by
   refine W.eq_of_forall_left_comp_eq (Presheaf.imageSieve_mem _ W.rightHom x) fun V' g hg ↦ ?_
-  obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg
+  obtain ⟨u, hu⟩ := W.imageSieve_rightHom_apply_iff.1 hg
   rw [comp_one, comp_lift_assoc, W.lift_self_comp_eq_one_of_rightHom_eq u hu]
 
 /-- `e` is multiplicative in the first variable on points of `A` over `U` that lift to the
@@ -410,7 +410,7 @@ a locally surjective projection. -/
     let x : V.left ⟶ A := b ≫ f
     refine (J.over U).superset_covering ?_ (Presheaf.imageSieve_mem _ W.rightHom x)
     intro V' g hg
-    obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg
+    obtain ⟨u, hu⟩ := W.imageSieve_rightHom_apply_iff.1 hg
     exact ⟨⟨(g.left ≫ b, u), (Category.assoc _ _ _).trans hu.symm⟩, rfl⟩⟩
   commutatorElement_eq V p q := by
     refine Subtype.ext (Prod.ext ?_ ?_)

@@ -690,9 +690,15 @@ theorem exists_thetaGroupHom_eq {α : (⟨G.left, M⟩ : ∫ᶜ Descent.modulesP
 @[simp]
 theorem thetaGroupHom_autToThetaGroup (φ : Aut M) :
     thetaGroupHom (autToThetaGroup M φ) =
-      (CoGrothendieck.ι Descent.modulesPseudofunctor.{u} G.left).map φ.asIso.inv :=
-  congrArg (fun e : Aut (⟨G.left, M⟩ : ∫ᶜ Descent.modulesPseudofunctor.{u}) ↦ e.asIso.hom)
-    (coe_unop_autToThetaGroup φ)
+      (CoGrothendieck.ι Descent.modulesPseudofunctor.{u} G.left).map φ.asIso.inv := by
+  -- As in `thetaAutMk_inj`, `rw` cannot rewrite automorphisms of `(G, M)`, so the equalities are
+  -- chained as terms.
+  refine (thetaGroupHom_def _).trans ((congrArg
+    (fun e : Aut (⟨G.left, M⟩ : ∫ᶜ Descent.modulesPseudofunctor.{u}) ↦ e.asIso.hom)
+      (coe_unop_autToThetaGroup φ)).trans ?_)
+  refine (congrArg Iso.hom (Functor.mapAut_apply_asIso _ _ _)).trans
+    ((Functor.mapIso_hom _ _).trans (congrArg _ ?_))
+  exact (congrArg Iso.hom (Aut.inv_asIso M φ)).trans (Iso.symm_hom _)
 
 /-! ### The projection to the points of a commutative group scheme -/
 

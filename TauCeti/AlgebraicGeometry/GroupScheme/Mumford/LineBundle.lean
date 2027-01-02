@@ -54,7 +54,7 @@ instance : Mono L.mumfordKernelι :=
 
 /-- `K(L)` is commutative, because `G` is. -/
 instance : IsCommMonObj L.mumfordKernel :=
-  have : IsCommMonObj (Grp.mk G).X := isCommMonObj_of_isLocallyNoetherian G
+  have : IsCommMonObj (Grp.mk G).X := isCommMonObj_of_isProper_of_flat_of_isLocallyNoetherian G
   ClosedSubgroupScheme.isCommMonObj _
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

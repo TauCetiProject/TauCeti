@@ -263,7 +263,8 @@ private theorem existsUnique_thetaRestrict_eq [M.IsQuasicoherent]
       thetaRestrict M f y = a f hf := by
   have hG : Presieve.IsSheafFor (yoneda.obj G) R.arrows :=
     GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _ R hR
-  -- Glue the underlying points of `G`.
+  -- Glue the underlying points of `G`. The presheaf `yoneda.obj G` restricts a point along `f` by
+  -- precomposition with `f`, by definition.
   obtain ⟨p, hp⟩ : ∃ p : T ⟶ G, ∀ ⦃T' : Over S⦄ (f : T' ⟶ T) (hf : R f),
       thetaPresheafPoint (a f hf) = f ≫ p := by
     obtain ⟨p, hp, -⟩ := hG (fun _ f hf ↦ thetaPresheafPoint (a f hf))

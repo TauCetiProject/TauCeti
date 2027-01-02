@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Group
-public import TauCeti.AlgebraicGeometry.Modules.UnitsAction
+public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.UnitSection
 
 /-!
 # The scalars in the theta group
@@ -91,10 +92,6 @@ theorem thetaGroupPoint_unitsToThetaGroup (u : Γ(S, ⊤)ˣ) :
     thetaGroupPoint (unitsToThetaGroup M u) = 1 := by
   rw [unitsToThetaGroup_apply, thetaGroupPoint_autToThetaGroup]
 
-/-- The structure morphism of a group scheme is a split epimorphism, by the unit section. -/
-private theorem isSplitEpi_hom (G : Over S) [GrpObj G] : IsSplitEpi G.hom :=
-  ⟨⟨⟨η[G].left, by simp⟩⟩⟩
-
 section Invertible
 
 variable [isInvertible G.left M]
@@ -103,7 +100,7 @@ variable (M) in
 /-- The scalars embed in the theta group of a line bundle: a function on `S` is determined by its
 pullback to `G`, since `G` has the unit section. -/
 theorem unitsToThetaGroup_injective : Function.Injective (unitsToThetaGroup M) := by
-  have := isSplitEpi_hom G
+  have := Over.isSplitEpi_hom_of_monObj G
   rw [unitsToThetaGroup, ← Scheme.Modules.toMonoidHom_unitsGlobalSectionsMulEquivAut]
   exact autToThetaGroup_injective.comp ((MulEquiv.injective _).comp
     (Units.map_injective G.hom.appTop_injective_of_epi))
@@ -118,12 +115,16 @@ theorem unitsToThetaGroup_inj {u v : Γ(S, ⊤)ˣ} :
 scalars. -/
 theorem range_unitsToThetaGroup (hG : Function.Surjective G.hom.appTop) :
     (unitsToThetaGroup M).range = (autToThetaGroup M).range := by
-  have := isSplitEpi_hom G
+  have := Over.isSplitEpi_hom_of_monObj G
+  have : IsIso G.hom.appTop :=
+    (ConcreteCategory.isIso_iff_bijective _).2 ⟨G.hom.appTop_injective_of_epi, hG⟩
+  have hu : Function.Surjective (Units.map G.hom.appTop.hom.toMonoidHom) :=
+    IsLocalRing.surjective_units_map_of_local_ringHom _ hG inferInstance
   have h : Function.Surjective
       ((Scheme.Modules.unitsGlobalSectionsMulEquivAut M : Γ(G.left, ⊤)ˣ →* Aut M).comp
-      (Units.map G.hom.appTop.hom.toMonoidHom)) :=
-    (MulEquiv.surjective _).comp (Units.mapEquiv (RingEquiv.ofBijective G.hom.appTop.hom
-      ⟨G.hom.appTop_injective_of_epi, hG⟩).toMulEquiv).surjective
+        (Units.map G.hom.appTop.hom.toMonoidHom)) := by
+    rw [MonoidHom.coe_comp]
+    exact (MulEquiv.surjective _).comp hu
   rw [unitsToThetaGroup, ← Scheme.Modules.toMonoidHom_unitsGlobalSectionsMulEquivAut,
     MonoidHom.range_comp_of_surjective _ _ h]
 
@@ -154,6 +155,10 @@ theorem thetaGroupHom_unitsToThetaGroup_comp {S' : Scheme.{u}} {f : S' ⟶ S} {G
           (M.globalSectionsSmul (G.hom.appTop ↑u⁻¹)) := by
     rw [Scheme.Modules.pullback_map_globalSectionsSmul, hr,
       Scheme.Modules.globalSectionsSmul_naturality]
+  -- `key` is stated for `Scheme.Modules.pullback q.base`, which is the functor of
+  -- `Descent.modulesPseudofunctor` at `q.base` by definition
+  -- (`Descent.modulesPseudofunctor_map_toFunctor`). The equality is not rewritten, because the
+  -- type of `q.fiber` also contains that functor.
   exact CoGrothendieck.ι_map_comp_eq_comp_ι_map q (key _)
 
 /-- The scalars are central in the theta group. -/

@@ -66,7 +66,7 @@ theorem sectionsMulEquivPoints_apply_left (x : 𝟙_ (Over T.left) ⟶ (Over.pul
 
 /-- The section of a `T`-point `y` lies over `y`. -/
 @[reassoc (attr := simp)]
-theorem sectionsMulEquivPoints_symm_apply_left_comp (y : T ⟶ G) :
+theorem sectionsMulEquivPoints_symm_apply_left_fst (y : T ⟶ G) :
     ((sectionsMulEquivPoints G T).symm y).left ≫ pullback.fst G.hom T.hom = y.left := by
   rw [← sectionsMulEquivPoints_apply_left, MulEquiv.apply_symm_apply]
 

@@ -20,8 +20,8 @@ further hypotheses.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.isCommMonObj_of_isLocallyNoetherian`: a proper flat group scheme with
-  geometrically integral fibres over a locally Noetherian scheme is commutative.
+* `TauCeti.AlgebraicGeometry.isCommMonObj_of_isProper_of_flat_of_isLocallyNoetherian`: a proper flat
+  group scheme with geometrically integral fibres over a locally Noetherian scheme is commutative.
 
 ## References
 
@@ -39,8 +39,9 @@ namespace TauCeti.AlgebraicGeometry
 
 /-- **Abelian schemes over a locally Noetherian base are commutative.** Every proper flat group
 scheme with geometrically integral fibres over a locally Noetherian scheme is commutative. -/
-theorem isCommMonObj_of_isLocallyNoetherian {S : Scheme.{u}} [IsLocallyNoetherian S] (G : Over S)
-    [GrpObj G] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom] : IsCommMonObj G :=
+theorem isCommMonObj_of_isProper_of_flat_of_isLocallyNoetherian {S : Scheme.{u}}
+    [IsLocallyNoetherian S] (G : Over S) [GrpObj G] [IsProper G.hom] [Flat G.hom]
+    [GeometricallyIntegral G.hom] : IsCommMonObj G :=
   isCommMonObj_of_isProper_of_flat G fun V ↦
     Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected G.hom V
 

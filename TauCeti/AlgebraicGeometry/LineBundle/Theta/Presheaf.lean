@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.BaseChange
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.PullbackPoints
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback.Points
 
 /-!
 # The theta group as a presheaf of groups
@@ -38,6 +38,9 @@ element is unique.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.thetaPresheafPoint_thetaGroupMk` and
+  `TauCeti.AlgebraicGeometry.mem_range_thetaPresheafPoint_iff`: the `T`-point of a pair `(x, ψ)`,
+  and the image of the point map.
 * `TauCeti.AlgebraicGeometry.eq_thetaRestrict_iff`: the characterization of the restriction of an
   element.
 * `TauCeti.AlgebraicGeometry.thetaPresheafPoint_thetaRestrict` and
@@ -174,6 +177,24 @@ noncomputable def thetaPresheafPoint (a : thetaGroup (thetaModule M T)) : T ⟶ 
 theorem thetaPresheafPoint_def (a : thetaGroup (thetaModule M T)) :
     thetaPresheafPoint a = Over.sectionsMulEquivPoints G T (thetaGroupPoint a) :=
   (rfl)
+
+/-- The `T`-point of `(x, ψ)` is the point of `G` corresponding to the section `x`. -/
+@[simp]
+theorem thetaPresheafPoint_thetaGroupMk (x : 𝟙_ (Over T.left) ⟶ (Over.pullback T.hom).obj G)
+    (ψ : (Scheme.Modules.pullback (leftTranslation x).hom.left).obj (thetaModule M T) ≅
+      thetaModule M T) :
+    thetaPresheafPoint (thetaGroupMk x ψ) = Over.sectionsMulEquivPoints G T x := by
+  rw [thetaPresheafPoint_def, thetaGroupPoint_thetaGroupMk]
+
+/-- A `T`-point `p` of `G` is the point of an element of the theta group of `M_T` exactly when
+`t_x^* M_T ≅ M_T` for the section `x` of `G ×_S T` corresponding to `p`. -/
+theorem mem_range_thetaPresheafPoint_iff {p : T ⟶ G} :
+    p ∈ Set.range (thetaPresheafPoint (M := M)) ↔
+      Nonempty ((Scheme.Modules.pullback (leftTranslation
+        ((Over.sectionsMulEquivPoints G T).symm p)).hom.left).obj (thetaModule M T) ≅
+          thetaModule M T) := by
+  rw [← mem_range_thetaGroupPoint_iff]
+  simp only [Set.mem_range, thetaPresheafPoint_def, MulEquiv.eq_symm_apply]
 
 /-- The point of a product is the product of the points in the reverse order. -/
 @[simp]

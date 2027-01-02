@@ -264,6 +264,9 @@ theorem isSheafFor_presheafHom_of_mem_fpqcTopology [N.IsQuasicoherent] {R : Siev
       (Scheme.fpqcTopology.over S) (Over.mk (𝟙 S)) := by
     rwa [GrothendieckTopology.mem_over_iff, OrderIso.apply_symm_apply]
   let e := modulesPseudofunctor.presheafHomObjHomEquiv (M := M) (N := N)
+  -- Here and below, `modulesPseudofunctor.map Z.hom.op.toLoc` has underlying functor
+  -- `Scheme.Modules.pullback Z.hom` by definition (`modulesPseudofunctor_map_toFunctor`). So `x` is
+  -- a family of morphisms `Z^* M ⟶ Z^* N`, and `Z^* φ` is the image of `φ` under this functor.
   obtain ⟨φ, hφ, huniq⟩ := existsUnique_pullback_map_eq_of_mem_fpqcTopology (M := M) (N := N) hR'
     (fun _ g hg ↦ x g hg) fun _ _ f g hg ↦ hx.to_sieveCompatible g f hg
   refine ⟨e φ, Pseudofunctor.isAmalgamation_presheafHomObjHomEquiv_iff.2 hφ, fun y hy ↦ ?_⟩
@@ -279,6 +282,8 @@ instance qcohPseudofunctor_isPrestack_fpqcTopology :
   Pseudofunctor.IsPrestack.of_isPrestackFor fun S R hR ↦ by
     rw [Pseudofunctor.isPrestackFor_iff_isSheafFor]
     intro M N
+    -- The objects of `qcohPseudofunctor` over `S` are the quasi-coherent modules on `S`, with
+    -- underlying module `N.obj`, and its maps are those of `modulesPseudofunctor`, by definition.
     have hN : SheafOfModules.IsQuasicoherent (R := S.ringCatSheaf) N.obj := N.property
     exact (Presieve.isSheafFor_iff_of_iso
       ((Pseudofunctor.ObjectProperty.ι isQuasicoherent).presheafHomIsoOfFullyFaithful

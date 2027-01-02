@@ -642,6 +642,7 @@ lemma isAmalgamation_presheafHomObjHomEquiv_iff {W : C} {M₁ M₂ : F.obj (.mk 
     x.IsAmalgamation (F.presheafHomObjHomEquiv φ) ↔
       ∀ ⦃Z : Over W⦄ (g : Z ⟶ Over.mk (𝟙 W)) (hg : R g),
         (F.map Z.hom.op.toLoc).toFunctor.map φ = x g hg :=
+  -- `IsAmalgamation` is by definition the condition that the restrictions are the members of `x`.
   forall_congr' fun _ ↦ forall_congr' fun g ↦ forall_congr' fun _ ↦ iff_of_eq
     (congrArg (· = _) (F.presheafHom_map_presheafHomObjHomEquiv φ g))
 

@@ -12,16 +12,17 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.StronglyAlternating
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Rigidity.LocallyNoetherian
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Yoneda
 
 /-!
 # The theta group as a central extension, and its commutator pairing
 
 Let `G` be a group scheme, proper and flat with geometrically integral fibres over a locally
 Noetherian scheme `S`, for instance an abelian scheme; it is commutative by
-`isCommMonObj_of_isLocallyNoetherian`. Let `L` be a line bundle on `G`, `G(L)` the theta group of
-`L`, as the sheaf of groups `thetaPresheaf L.obj` on `S`-schemes, and `K(L)` the kernel of the
-Mumford map of `L`, as the group scheme `InvertibleSheaf.mumfordKernel L`. This file constructs the
-central extension
+`isCommMonObj_of_isProper_of_flat_of_isLocallyNoetherian`. Let `L` be a line bundle on `G`, `G(L)`
+the theta group of `L`, as the sheaf of groups `thetaPresheaf L.obj` on `S`-schemes, and `K(L)` the
+kernel of the Mumford map of `L`, as the group scheme `InvertibleSheaf.mumfordKernel L`. This file
+constructs the central extension
 
 `1 → 𝔾_m → G(L) → K(L) → 1`
 
@@ -96,10 +97,12 @@ noncomputable def unitsToThetaPresheaf (M : G.left.Modules) :
     (Gm.pointsMulEquiv T.unop).toMonoidHom)
   naturality T T' f := by
     ext x
-    -- Both sides unfold to scalars, because `yonedaGrpObj` restricts a point by precomposition.
+    -- Both sides are scalars. The composites of group homomorphisms are evaluated by definition,
+    -- because `rw` does not see the theta group of `thetaModule M T` in `(thetaPresheaf M).obj _`.
     exact (congrArg (unitsToThetaGroup (thetaModule M T'.unop))
-      (Gm.pointsMulEquiv_naturality f.unop x)).trans
-        (thetaRestrict_unitsToThetaGroup M f.unop _).symm
+      ((congrArg (Gm.pointsMulEquiv T'.unop) (yonedaGrpObj_map_hom_apply _ f x)).trans
+        (Gm.pointsMulEquiv_naturality f.unop x))).trans
+          (thetaRestrict_unitsToThetaGroup M f.unop _).symm
 
 /-- The value of `unitsToThetaPresheaf` at a point of `𝔾_m`. -/
 @[simp]
@@ -119,9 +122,9 @@ noncomputable def thetaPresheafToPoints : thetaPresheaf M ⟶ yonedaGrpObj G whe
     rw [thetaPresheafPoint_mul, mul_comm])
   naturality T T' f := by
     ext a
-    -- The right side unfolds to `f.unop ≫ thetaPresheafPoint a`, by the definition of
-    -- `yonedaGrpObj`.
-    exact thetaPresheafPoint_thetaRestrict M f.unop a
+    -- The composites are evaluated by definition, as in `unitsToThetaPresheaf`.
+    exact (thetaPresheafPoint_thetaRestrict M f.unop a).trans
+      (yonedaGrpObj_map_hom_apply G f _).symm
 
 /-- The value of `thetaPresheafToPoints` is the point map. -/
 @[simp]
@@ -193,8 +196,8 @@ theorem unitsToThetaPresheaf_app_injective (T : (Over S)ᵒᵖ) :
   (unitsToThetaGroup_injective (thetaModule M T.unop)).comp (Gm.pointsMulEquiv T.unop).injective
 
 variable {M} in
-/-- If every global function on `G ×_S T` comes from `T`, the scalars are the elements of the theta
-group over the unit point of `G`. -/
+/-- For a line bundle `M`, if every global function on `G ×_S T` comes from `T`, the scalars are the
+elements of the theta group over the unit point of `G`. -/
 theorem mem_range_unitsToThetaGroup_iff_thetaPresheafPoint_eq_one {T : Over S}
     (hG : Function.Surjective ((Over.pullback T.hom).obj G).hom.appTop)
     {a : thetaGroup (thetaModule M T)} :
@@ -202,8 +205,8 @@ theorem mem_range_unitsToThetaGroup_iff_thetaPresheafPoint_eq_one {T : Over S}
   rw [mem_range_unitsToThetaGroup_iff hG, thetaPresheafPoint_def,
     map_eq_one_iff _ (Over.sectionsMulEquivPoints G T).injective]
 
-/-- **Exactness of `1 → 𝔾_m → G(M) → G`** in the middle, over an `S`-scheme `T` such that every
-global function on `G ×_S T` comes from `T`. -/
+/-- **Exactness of `1 → 𝔾_m → G(M) → G`** in the middle, for a line bundle `M` on a commutative `G`,
+over an `S`-scheme `T` such that every global function on `G ×_S T` comes from `T`. -/
 theorem range_unitsToThetaPresheaf_app_eq_ker_thetaPresheafToPoints [IsCommMonObj G]
     {T : (Over S)ᵒᵖ}
     (hG : Function.Surjective ((Over.pullback T.unop.hom).obj G).hom.appTop) :
@@ -234,28 +237,33 @@ private theorem thetaKernelPoint_comp {L : InvertibleSheaf G.left} {T : Over S}
   (LineBundleClass.exists_comp_pairingKernelScheme_arrow_iff.2
     (thetaPresheafPoint_mem_pairingKernel L a)).choose_spec
 
+private theorem thetaKernelPoint_thetaRestrict {L : InvertibleSheaf G.left} {T T' : Over S}
+    (f : T' ⟶ T) (a : thetaGroup (thetaModule L.obj T)) :
+    thetaKernelPoint (thetaRestrict L.obj f a) = f ≫ thetaKernelPoint a := by
+  rw [← cancel_mono L.mumfordKernelι, Category.assoc, thetaKernelPoint_comp, thetaKernelPoint_comp,
+    thetaPresheafPoint_thetaRestrict]
+
 variable (L : InvertibleSheaf G.left)
 
 /-- **The projection of the theta group to `K(L)`**, `(x, ψ) ↦ x`. -/
 noncomputable def thetaPresheafToKernel : thetaPresheaf L.obj ⟶ yonedaGrpObj L.mumfordKernel where
   app T := GrpCat.ofHom (.mk' thetaKernelPoint fun a b ↦ by
-    have := isCommMonObj_of_isLocallyNoetherian G
+    have := isCommMonObj_of_isProper_of_flat_of_isLocallyNoetherian G
     rw [← cancel_mono L.mumfordKernelι]
     simp only [MonObj.mul_comp, thetaKernelPoint_comp, thetaPresheafPoint_mul, mul_comm])
   naturality T T' f := by
     ext a
-    -- The right side unfolds to `f.unop ≫ thetaKernelPoint a`, by the definition of
-    -- `yonedaGrpObj`.
-    refine (cancel_mono L.mumfordKernelι).1 (.trans ?_ (Category.assoc _ _ _).symm)
-    exact (thetaKernelPoint_comp _).trans ((thetaPresheafPoint_thetaRestrict L.obj f.unop a).trans
-      (congrArg (f.unop ≫ ·) (thetaKernelPoint_comp a).symm))
+    -- The composites are evaluated by definition, as in `unitsToThetaPresheaf`.
+    exact (thetaKernelPoint_thetaRestrict f.unop a).trans
+      (yonedaGrpObj_map_hom_apply L.mumfordKernel f _).symm
 
 /-- The projection to `K(L)` followed by the inclusion of `K(L)` in `G` is the projection to
 `G`. -/
 @[simp]
-theorem thetaPresheafToKernel_app_comp {T : (Over S)ᵒᵖ}
+theorem thetaPresheafToKernel_app_comp_mumfordKernelι {T : (Over S)ᵒᵖ}
     (a : thetaGroup (thetaModule L.obj T.unop)) :
     ((thetaPresheafToKernel L).app T).hom a ≫ L.mumfordKernelι = thetaPresheafPoint a :=
+  -- The components of `thetaPresheafToKernel L` are `thetaKernelPoint` by definition.
   thetaKernelPoint_comp a
 
 /-- An element of the theta group is sent to the point `y` of `K(L)` exactly when its point in `G`
@@ -264,7 +272,7 @@ theorem thetaPresheafToKernel_app_eq_iff {T : (Over S)ᵒᵖ}
     {a : thetaGroup (thetaModule L.obj T.unop)} {y : T.unop ⟶ L.mumfordKernel} :
     ((thetaPresheafToKernel L).app T).hom a = y ↔
       thetaPresheafPoint a = y ≫ L.mumfordKernelι := by
-  rw [← thetaPresheafToKernel_app_comp]
+  rw [← thetaPresheafToKernel_app_comp_mumfordKernelι]
   -- A section of `yonedaGrpObj L.mumfordKernel` over `T` is a morphism from `T.unop` by definition.
   exact (cancel_mono L.mumfordKernelι).symm
 
@@ -280,18 +288,15 @@ theorem thetaPresheafToKernel_app_unitsToThetaGroup {T : Over S} (u : Γ(T.left,
 theorem thetaPresheafToKernel_app_thetaRestrict {T T' : Over S} (f : T' ⟶ T)
     (a : thetaGroup (thetaModule L.obj T)) :
     ((thetaPresheafToKernel L).app (op T')).hom (thetaRestrict L.obj f a) =
-      f ≫ ((thetaPresheafToKernel L).app (op T)).hom a := by
-  rw [thetaPresheafToKernel_app_eq_iff, thetaPresheafPoint_thetaRestrict,
-    ← thetaPresheafToKernel_app_comp]
-  -- Sections of `yonedaGrpObj` over `op T` are morphisms from `T` by definition, which `rw` does
-  -- not see, so associativity is applied as a term.
-  exact (Category.assoc _ _ _).symm
+      f ≫ ((thetaPresheafToKernel L).app (op T)).hom a :=
+  -- The components of `thetaPresheafToKernel L` are `thetaKernelPoint` by definition.
+  thetaKernelPoint_thetaRestrict f a
 
 /-- **Exactness of `1 → 𝔾_m → G(L) → K(L)`** in the middle, over every `S`-scheme. -/
 theorem range_unitsToThetaPresheaf_app_eq_ker_thetaPresheafToKernel (T : (Over S)ᵒᵖ) :
     ((unitsToThetaPresheaf L.obj).app T).hom.range =
       ((thetaPresheafToKernel L).app T).hom.ker := by
-  have := isCommMonObj_of_isLocallyNoetherian G
+  have := isCommMonObj_of_isProper_of_flat_of_isLocallyNoetherian G
   have hT : IsIso ((Over.pullback T.unop.hom).obj G).hom.appTop :=
     Scheme.Hom.isIso_app_of_isPullback_of_geometricallyReduced_of_geometricallyConnected
       (IsPullback.of_hasPullback G.hom T.unop.hom) ⊤
