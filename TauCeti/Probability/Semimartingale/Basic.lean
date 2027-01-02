@@ -53,9 +53,9 @@ integrable, so this is the definition of He, Wang and Yan rather than the one of
   `MeasureTheory.Martingale.isSemimartingale`: for processes with values in a Banach space, strongly
   adapted processes of finite variation, strongly adapted local martingales with càdlàg paths, and
   martingales with càdlàg paths are semimartingales. In the first case the decomposition with zero
-  local martingale part is given by `TauCeti.HasFiniteVariation.isSemimartingaleDecomposition`,
-  and a local martingale has the one with zero finite variation part
-  (`ProbabilityTheory.IsLocalMartingale.isSemimartingaleDecomposition`).
+  local martingale part is given by `TauCeti.HasFiniteVariation.isSemimartingaleDecomposition`, in
+  the second the decomposition with zero finite variation part by
+  `ProbabilityTheory.IsLocalMartingale.isSemimartingaleDecomposition`.
 * `MeasureTheory.StronglyAdapted.isSemimartingale_of_locallyFiniteOrder`: if the time set is locally
   finite, for example `ℕ`, every strongly adapted process is a semimartingale.
 
@@ -260,16 +260,16 @@ theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingale_of_locallyFiniteOr
 /-! ### Local martingales -/
 
 /-- A local martingale `X` with values in a Banach space has the semimartingale decomposition
-`X = X ⊥ + (X - X ⊥) + 0`, whose finite variation part is zero. Nothing is asked of its paths. -/
+`X = X ⊥ + (X - X ⊥) + 0`, whose finite variation part is zero. -/
 theorem _root_.ProbabilityTheory.IsLocalMartingale.isSemimartingaleDecomposition [CompleteSpace F]
     (hM : IsLocalMartingale X 𝓕 P) :
-    IsSemimartingaleDecomposition X (X - fun _ ↦ X ⊥) 0 𝓕 P := by
-  have h0 : (0 : ι → Ω → F) - (fun _ ↦ (0 : ι → Ω → F) ⊥) = 0 := sub_self _
-  have h := isSemimartingaleDecomposition_of_locally_sub (X := X) (stronglyAdapted_zero F 𝓕)
-    hasFiniteVariation_zero (P := P) <| by
-      rw [h0, sub_zero]
-      exact hM.sub_bot
-  rwa [h0, sub_zero] at h
+    IsSemimartingaleDecomposition X (X - fun _ ↦ X ⊥) 0 𝓕 P where
+  isLocalMartingale := hM.sub_bot
+  stronglyAdapted := stronglyAdapted_zero F 𝓕
+  hasFiniteVariation := hasFiniteVariation_zero
+  localMartingale_bot := sub_self _
+  finiteVariation_bot := rfl
+  eq_add t ω := by simp
 
 /-- A strongly adapted local martingale with càdlàg paths is a semimartingale. -/
 theorem _root_.ProbabilityTheory.IsLocalMartingale.isSemimartingale [CompleteSpace F]

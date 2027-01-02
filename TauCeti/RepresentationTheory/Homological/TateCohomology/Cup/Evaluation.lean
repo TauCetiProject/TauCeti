@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Product
 public import TauCeti.RepresentationTheory.Rep.Ihom
+import TauCeti.CategoryTheory.Monoidal.Closed.Unit
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Connecting.Evaluation
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Functoriality
 
 /-!
 # The Tate cup product followed by evaluation
@@ -36,8 +38,11 @@ degree to all degrees (Brown, Chapter VI, §7).
 
 * `TauCeti.TateCohomology.cupEv_zero_right`: the pairing with the degree-zero class of an
   equivariant map.
-* `TauCeti.TateCohomology.cupEv_map_left`, `TauCeti.TateCohomology.cupEv_map_right`: naturality in
-  `M` and in `N`.
+* `TauCeti.TateCohomology.cupEv_map_left`, `TauCeti.TateCohomology.cupEv_map_right`,
+  `TauCeti.TateCohomology.cupEv_map_pre_comp_ihom_map`: naturality in `M`, in `N` and in both.
+* `TauCeti.TateCohomology.cupEv_map_unitIsoSelf_inv`: for the trivial representation `M = k`, the
+  pairing is the cup product.
+* `TauCeti.TateCohomology.map_cupEv`: naturality along an isomorphism of groups.
 * `TauCeti.TateCohomology.cupEv_δ_left`: the connecting maps of a `k`-split short exact sequence and
   of its dual are adjoint up to sign.
 
@@ -116,6 +121,73 @@ theorem cupEv_map_left {M M' : Rep k G} (φ : M ⟶ M') (N : Rep k G) (p q r : �
   rw [Functor.map_comp, Functor.map_comp] at e
   rw [cupEv_apply, cupEv_apply, cup_map_right, cup_map_left]
   exact (ConcreteCategory.congr_hom e _).symm
+
+/-- The pairing is natural in both representations: for `φ : M' ⟶ M` and `ψ : N ⟶ N'`, pairing with
+the image of `y` under `ℓ ↦ ψ ∘ ℓ ∘ φ` is pairing with `y` between the maps of `φ` and `ψ`. -/
+theorem cupEv_map_pre_comp_ihom_map {M M' N N' : Rep k G} (φ : M' ⟶ M) (ψ : N ⟶ N')
+    (p q r : ℤ) (h : p + q = r) (x : tateCohomology M' p)
+    (y : tateCohomology ((ihom M).obj N) q) :
+    cupEv M' N' p q r h x ((tateCohomologyFunctor q).map
+        ((MonoidalClosed.pre φ).app N ≫ (ihom M').map ψ) y) =
+      (tateCohomologyFunctor r).map ψ
+        (cupEv M N p q r h ((tateCohomologyFunctor p).map φ x) y) :=
+  (congrArg (cupEv M' N' p q r h x) (ConcreteCategory.congr_hom
+    ((tateCohomologyFunctor q).map_comp ((MonoidalClosed.pre φ).app N) ((ihom M').map ψ)) y)).trans
+    ((cupEv_map_right M' ψ p q r h x _).trans
+      (congrArg ((tateCohomologyFunctor r).map ψ) (cupEv_map_left φ N p q r h x y).symm))
+
+/-- **The evaluation pairing for the trivial representation is the cup product**: under the
+identification `N ≅ Homₖ(k, N)`, `n ↦ (r ↦ r • n)`, the pairing `cupEv` of `H_Tateᵖ(G, k)` and
+`H_Tate^q(G, N)` is the cup product followed by `k ⊗ N ≅ N`. -/
+theorem cupEv_map_unitIsoSelf_inv (N : Rep k G) (p q r : ℤ) (h : p + q = r)
+    (x : tateCohomology (𝟙_ (Rep k G)) p) (y : tateCohomology N q) :
+    cupEv (𝟙_ (Rep k G)) N p q r h x
+        ((tateCohomologyFunctor q).map (MonoidalClosed.unitIsoSelf (X := N)).inv y) =
+      (tateCohomologyFunctor r).map (λ_ N).hom (cup (𝟙_ (Rep k G)) N p q r h x y) := by
+  rw [cupEv_apply, cup_map_right, ← MonoidalClosed.whiskerLeft_unitIsoSelf_inv_comp_ev,
+    Functor.map_comp]
+  exact (ModuleCat.comp_apply _ _ _).symm
+
+/-- **The pairing is natural along an isomorphism of groups** `e : G ≃* H`: for representations `M`
+and `N` of `H`, the map along `e` carries the pairing of `x` and `y` over `G` to the pairing of
+their images over `H`. Here `y` has coefficients in the restriction of `Homₖ(M, N)`, and
+`MonoidHom.ihomPrecomp` reads it in `Homₖ` of the two restrictions. -/
+theorem map_cupEv {H : Type u} [Group H] [Fintype H] (e : G ≃* H) (M N : Rep k H)
+    (p q r : ℤ) (h : p + q = r)
+    (x : tateCohomology (Rep.res (e : G →* H) M) p)
+    (y : tateCohomology (Rep.res (e : G →* H) ((ihom M).obj N)) q) :
+    _root_.TateCohomology.map e (Rep.isIntertwiningMap_res N (e : G →* H)).toRes r
+        (cupEv (Rep.res (e : G →* H) M) (Rep.res (e : G →* H) N) p q r h x
+          ((tateCohomologyFunctor q).map ((e : G →* H).ihomPrecomp (𝟙 _) N) y)) =
+      cupEv M N p q r h
+        (_root_.TateCohomology.map e (Rep.isIntertwiningMap_res M (e : G →* H)).toRes p x)
+        (_root_.TateCohomology.map e
+          (Rep.isIntertwiningMap_res ((ihom M).obj N) (e : G →* H)).toRes q y) := by
+  have hM := Rep.isIntertwiningMap_res M (e : G →* H)
+  have hH := Rep.isIntertwiningMap_res ((ihom M).obj N) (e : G →* H)
+  -- Precomposition with the identity and evaluation over `G` is evaluation over `H`. On a pure
+  -- tensor `m ⊗ₜ ℓ` both sides are `ℓ m`: the first factor unfolds by definition to the value at
+  -- `m` of `ihomPrecomp (𝟙 _) ℓ`.
+  have hev (m : M) (ℓ : M →ₗ[k] N) :
+      (Rep.res (e : G →* H) M ◁ (e : G →* H).ihomPrecomp (𝟙 _) N ≫
+        (ihom.ev (Rep.res (e : G →* H) M)).app (Rep.res (e : G →* H) N)).hom (m ⊗ₜ[k] ℓ) =
+          ((ihom.ev M).app N).hom (m ⊗ₜ[k] ℓ) :=
+    (e : G →* H).ihomPrecomp_hom_apply (𝟙 _) N ℓ m
+  -- `hnat` is the naturality of the evaluation along `e`, applied to the cup product over `G`.
+  have hnat := ConcreteCategory.congr_hom (tateCohomologyFunctor_map_comp_map_toRes
+    (M := Rep.res (e : G →* H) M ⊗ Rep.res (e : G →* H) ((ihom M).obj N))
+    (N := M ⊗ (ihom M).obj N) (hM.tensor hH) (Rep.isIntertwiningMap_res N (e : G →* H))
+    (Rep.res (e : G →* H) M ◁ (e : G →* H).ihomPrecomp (𝟙 _) N ≫
+      (ihom.ev (Rep.res (e : G →* H) M)).app (Rep.res (e : G →* H) N)) ((ihom.ev M).app N)
+    (TensorProduct.ext' hev) r)
+    (cup _ _ p q r h x y)
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, map_cup_toRes hM hH] at hnat
+  rw [cupEv_apply M N]
+  refine Eq.trans (congrArg _ ?_) hnat
+  -- Move `ihomPrecomp` out of the cup product by naturality in the second factor, and join it with
+  -- the evaluation. The representations agree only by definition here, so `rw` finds no match.
+  exact ((cupEv_apply _ _ _ _ _ _ _ _).trans (congrArg _ (cup_map_right _ _ _ _ _ _ _))).trans
+    (ConcreteCategory.congr_hom ((tateCohomologyFunctor r).map_comp _ _) _).symm
 
 /-! ### The connecting maps of a sequence and of its dual -/
 

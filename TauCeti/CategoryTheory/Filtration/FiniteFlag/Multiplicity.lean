@@ -57,6 +57,16 @@ theorem exists_labeling_multiplicities
         hX.multiplicities = ∑ k, Finsupp.single (l k) 1 :=
   hX.exists_counts.choose_spec
 
+/-- The labels with nonzero chosen multiplicity suffice to filter the object, even
+when the multiplicities depend on the choice of flag. -/
+theorem hasFiniteFlag_support (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
+    E.hasFiniteFlag (ObjectProperty.ofObjOn Θ hX.multiplicities.support) X := by
+  obtain ⟨_, F, l, hl, he⟩ := hX.exists_labeling_multiplicities
+  refine F.hasFiniteFlag_of_factors fun i ↦ E.le_hasFiniteFlag _ _ ?_
+  refine (ObjectProperty.ofObjOn_iff Θ).mpr ⟨l i, ?_, (FiniteFlag.isLabeling_iff ..).mp hl i⟩
+  rw [Finset.mem_coe, Finsupp.mem_support_iff, he, Finsupp.sum_single_one_apply_ne_zero_iff]
+  exact ⟨i, Finset.mem_univ _, rfl⟩
+
 variable {G : Type*} [AddCommGroup G]
 
 /-- Every additive invariant is computed by the same multiplicities. -/

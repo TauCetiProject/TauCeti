@@ -216,10 +216,6 @@ has dimension at least that of its source. No domain hypothesis on the target is
 theorem RingHom.injective_of_isIntegral_of_ringKrullDim_le {R S : Type*} [CommRing R]
     [IsDomain R] [FiniteRingKrullDim R] [CommRing S] (f : R →+* S) (hf : f.IsIntegral)
     (hdim : ringKrullDim R ≤ ringKrullDim S) : Function.Injective f := by
-  let := f.kerLift.toAlgebra
-  have : Algebra.IsIntegral (R ⧸ RingHom.ker f) S := ⟨hf.kerLift⟩
-  have hquot : Function.Injective (Ideal.Quotient.mk (RingHom.ker f)) :=
-    (RingHom.injective_iff_ringKrullDim_le_of_surjective _ Ideal.Quotient.mk_surjective).2
-      (hdim.trans (TauCeti.ringKrullDim_le_of_isIntegral (R := R ⧸ RingHom.ker f)))
-  rw [RingHom.injective_iff_ker_eq_bot, Ideal.mk_ker] at hquot
-  exact (RingHom.injective_iff_ker_eq_bot f).mpr hquot
+  algebraize [f]
+  exact f.injective_of_strictMono_comap_of_ringKrullDim_le
+    TauCeti.primeSpectrumComap_strictMono_of_isIntegral hdim

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.MaximalTorus
@@ -18,8 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
-import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Solvable.Basic
 
 /-!
 # Integrating Lie algebra homomorphisms from a reductive group
@@ -57,6 +56,9 @@ algebras.
   integrates to a unique homomorphism of groups that extends `φ`.
 * `TauCeti.SplitMaximalTorus.existsUnique_iso_derivationCompLieHom_eq`: the version for
   isomorphisms.
+* `TauCeti.SplitMaximalTorus.existsUnique_iso_dualCotangentMap_eq`: the version for isomorphisms
+  which match split maximal tori through an automorphism of the character lattice, on Lie algebras
+  written as duals of cotangent spaces.
 
 ## References
 
@@ -69,7 +71,7 @@ algebras.
 
 public section
 
-open CategoryTheory TauCeti
+open CategoryTheory Module TauCeti
 
 open scoped TensorProduct
 
@@ -97,28 +99,21 @@ private theorem exists_range_derivationCompLieHom_eq_range
       geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient P I) ∧
       (derivationCompLieHom (B := k) (CommHopfAlgCat.mkQuotient P I).hom).range = γ.range ∧
       ∃ τ', CommHopfAlgCat.mkQuotient P I ≫ τ' = τ := by
-  let e := γ.equivRangeOfInjective hγ
   have := hK.hasCentralRadical_lieAlgebra
-  have : LieAlgebra.HasCentralRadical k γ.range := LieAlgebra.hasCentralRadical_of_equiv e
   have hle : (derivationCompLieHom (B := k) τ.hom).range ≤ γ.range := by
     rw [hτ, ← SetLike.coe_subset_coe, LieHom.coe_range, LieHom.coe_range, LieHom.coe_comp]
     exact Set.range_comp_subset_range _ _
-  refine ⟨Set.algebraicHullHopfIdeal γ.range,
-    Set.geometricallyConnected_quotient_algebraicHullHopfIdeal _, ?_,
-    (HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
-      (DiagonalizableGroup.geometricallyConnected_coordinateRing k _) _ τ).mpr
-      (hle.trans (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _))⟩
-  rw [HopfIdeal.derivationCompLieHom_mkQuotient, ← HopfIdeal.lieSubalgebra_eq_range]
-  refine HopfIdeal.lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical hle fun z hz ↦ ?_
   -- The centre of `Lie(Spec K)` is contained in the Lie algebra of `T`.
-  obtain ⟨x, rfl⟩ := e.surjective z
-  have hx := T.center_le_lieSubalgebra_definingIdeal hK (e.apply_mem_center_iff.mp hz)
-  rw [T.lieSubalgebra_definingIdeal, LieHom.mem_range] at hx
-  obtain ⟨t, rfl⟩ := hx
-  have ht := DFunLike.congr_fun hτ t
-  rw [LieHom.comp_apply] at ht
-  exact (LieHom.mem_range _ _).mpr
-    ⟨t, ht.trans (congrArg Subtype.val (LieHom.equivRangeOfInjective_apply ..)).symm⟩
+  have hZ (z) (hz : z ∈ LieAlgebra.center k _) :
+      γ z ∈ (derivationCompLieHom (B := k) τ.hom).range := by
+    have hx := T.center_le_lieSubalgebra_definingIdeal hK hz
+    rw [T.lieSubalgebra_definingIdeal, LieHom.mem_range] at hx
+    obtain ⟨t, rfl⟩ := hx
+    rw [← LieHom.comp_apply, ← hτ]
+    exact LieHom.mem_range_self _ t
+  obtain ⟨I, τ', -, hred, hI, hτ', -⟩ := HopfIdeal.exists_reductive_quotient_lieEquiv hγ hle hZ
+  refine ⟨I, hred.geometricallyConnected, ?_, τ', hτ'⟩
+  rw [HopfIdeal.derivationCompLieHom_mkQuotient, ← HopfIdeal.lieSubalgebra_eq_range, hI]
 
 /-- A homomorphism `γ` of Lie algebras from `Lie(Spec K)` that is a section of the differential of a
 homomorphism onto `Spec K` integrates if its restriction to a split maximal torus does. -/
@@ -254,5 +249,50 @@ theorem existsUnique_iso_derivationCompLieHom_eq [Algebra.FiniteType k H]
   have : IsIso f :=
     hiso.isIso_of_kerOfSurjective_le_kernelHopfIdeal T.surjective (hfT ▸ hφs) hker
   exact ⟨asIso f, ⟨hf, hfT⟩, fun e he ↦ Iso.ext (huniq e.hom he)⟩
+
+/-- **Isomorphisms of split reductive groups from isomorphisms of Lie algebras.** Over a field of
+characteristic zero, let `Spec K` be a reductive group with split maximal torus `T`, let `Spec H` be
+a connected affine group of finite type with split maximal torus `T'`, and let `φ` be an
+automorphism of the character lattice. Let `θ` be an isomorphism of the Lie algebras, as duals of
+the cotangent spaces, which sends the tangent vector of `T` that differentiates the characters by
+`c` to the tangent vector of `T'` that differentiates them by `c ∘ φ`. Then there is a unique
+isomorphism `Spec K ≅ Spec H` that has differential `θ` and matches the tori through `φ`. -/
+theorem existsUnique_iso_dualCotangentMap_eq [Algebra.FiniteType k H]
+    (hK : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k K))
+    (hH : geometricallyConnectedCommHopfAlgProperty k H)
+    (T : SplitMaximalTorus k K r) (T' : SplitMaximalTorus k H r)
+    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
+    (θ : Dual k (Bialgebra.CotangentSpace k K) ≃ₗ⁅k⁆ Dual k (Bialgebra.CotangentSpace k H))
+    (hθ : ∀ c, θ (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom c) =
+      BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T'.coordinateMap.hom
+        (c ∘ₗ φ.toIntLinearEquiv.toLinearMap)) :
+    ∃! e : H ≅ K, T.comapOfIso e = T'.reindex φ ∧
+      ∀ x, Derivation.dualCotangentMap e.hom.hom x = θ x := by
+  let Θ := (Derivation.cotangentDualLieEquiv.symm.trans θ).trans Derivation.cotangentDualLieEquiv
+  have hΘ (x) : Θ.toLieHom (Derivation.cotangentLinearEquiv (B := k) x) =
+      Derivation.cotangentLinearEquiv (B := k) (θ x) := by
+    simp [Θ]
+  have hT : Θ.toLieHom.comp (derivationCompLieHom (B := k) T.coordinateMap.hom) =
+      derivationCompLieHom (B := k) (T'.reindex φ).coordinateMap.hom := by
+    refine LieHom.ext fun d ↦ ?_
+    obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
+      (ULift.{u} (Fin r) →₀ ℤ) k).symm.surjective d
+    rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply,
+      reindex_coordinateMap, CommHopfAlgCat.hom_comp, SplitTorus.hom_characterCoordinateRingIso_hom,
+      ← BialgHom.cotangentLinearEquiv_tangentVector, ← BialgHom.cotangentLinearEquiv_tangentVector,
+      hΘ, hθ, BialgHom.tangentVector_domCongrBialgEquiv_comp]
+  have hiff (e : H ≅ K) : (T.comapOfIso e = T'.reindex φ ∧
+      ∀ x, Derivation.dualCotangentMap e.hom.hom x = θ x) ↔
+      derivationCompLieHom (B := k) e.hom.hom = Θ.toLieHom ∧
+        e.hom ≫ T.coordinateMap = (T'.reindex φ).coordinateMap := by
+    rw [and_comm, ← comapOfIso_coordinateMap]
+    refine and_congr ⟨fun h ↦ LieHom.ext fun d ↦ ?_, fun h x ↦ ?_⟩
+      ⟨fun h ↦ h ▸ rfl, SplitMaximalTorus.ext⟩
+    · obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := k) (A := K) (B := k)).surjective d
+      rw [hΘ, ← h, Derivation.cotangentLinearEquiv_dualCotangentMap, derivationCompLieHom_apply]
+    · apply (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective
+      rw [Derivation.cotangentLinearEquiv_dualCotangentMap, ← derivationCompLieHom_apply, h, hΘ]
+  simpa only [hiff] using T.existsUnique_iso_derivationCompLieHom_eq hK hH Θ _
+    (T'.reindex φ).surjective hT
 
 end TauCeti.SplitMaximalTorus

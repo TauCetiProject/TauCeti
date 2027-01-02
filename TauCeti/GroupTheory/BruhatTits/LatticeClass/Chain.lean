@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 public import Mathlib.Data.Set.Card
-import Mathlib.RingTheory.Jacobson.Radical
+import TauCeti.Algebra.Module.Lattice.Homothety
 
 /-!
 # Homothety classes of a lattice chain
@@ -52,41 +52,16 @@ private theorem exists_smul_mem_Ioc [Nontrivial V] (hC : IsChain (· ≤ ·) C)
     ∃ a : Kˣ, a • M ∈ C ∧
       ((a • M : fullLattices O K V) : Submodule O V) ∈ Set.Ioc
         (maximalIdeal O • (L : Submodule O V)) L := by
-  obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := exists_units_maximalIdeal_smul_eq O K V
-  obtain ⟨k, hk⟩ := IsFullLattice.exists_maximalIdeal_pow_smul_le K
-    (M : Submodule O V) (IsLattice.fg K (L : Submodule O V))
-  rw [maximalIdeal_pow_smul_eq_units_pow_smul hϖ hπ] at hk
-  let A := (π ^ k)⁻¹ • M
-  have hLA : (L : Submodule O V) ≤ (A : Submodule O V) := by
-    rw [SubMulAction.val_smul]
-    exact pointwise_smul_le_iff.mp hk
-  have hA := hs (π ^ k)⁻¹ M hM
-  have hex : ∃ n : ℕ, (π ^ n • A : fullLattices O K V) ≤ L := by
-    obtain ⟨n, hn⟩ := IsFullLattice.exists_maximalIdeal_pow_smul_le K
-      (L : Submodule O V) (IsLattice.fg K (A : Submodule O V))
-    rw [maximalIdeal_pow_smul_eq_units_pow_smul hϖ hπ] at hn
-    refine ⟨n, Subtype.coe_le_coe.mp ?_⟩
-    rw [SubMulAction.val_smul]
-    exact hn
-  classical
-  have hle := Nat.find_spec hex
-  refine ⟨π ^ Nat.find hex * (π ^ k)⁻¹, ?_⟩
-  rw [mul_smul]
-  refine ⟨hs _ A hA, ?_, Subtype.coe_le_coe.mpr hle⟩
-  cases h : Nat.find hex with
-  | zero =>
-    rw [pow_zero, one_smul]
-    have hne : (L : Submodule O V) ≠ ⊥ := by
-      intro he
-      have ht := IsFullLattice.span_eq_top (A := K) (M := (L : Submodule O V))
-      simp [he] at ht
-    rw [← ringJacobson_eq_maximalIdeal]
-    exact (FG.jacobson_smul_lt hne (IsLattice.fg K (L : Submodule O V))).trans_le hLA
-  | succ n =>
-    have hlt : L < π ^ n • A :=
-      hC.lt_of_not_ge (hs _ A hA) hL (Nat.find_min hex (by rw [h]; exact Nat.lt_succ_self n))
-    rw [h𝔪, pow_succ', mul_smul, SubMulAction.val_smul]
-    exact pointwise_smul_lt_pointwise_smul_iff.mpr (Subtype.coe_lt_coe.mpr hlt)
+  obtain ⟨-, π, -, -, h𝔪⟩ := exists_units_maximalIdeal_smul_eq O K V
+  obtain ⟨a, hle, hnle⟩ := IsFullLattice.exists_smul_le_and_not_le (K := K)
+    (M : Submodule O V) (L : Submodule O V) (IsLattice.fg K _) fun h ↦ by
+      simpa [h] using IsFullLattice.span_eq_top (A := K) (M := (M : Submodule O V))
+  rw [h𝔪] at hnle
+  have hlt : π • L < a • M :=
+    hC.lt_of_not_ge (hs a M hM) (hs π L hL) fun h ↦ hnle (Subtype.coe_le_coe.2 h)
+  refine ⟨a, hs a M hM, ?_, by rwa [SubMulAction.val_smul]⟩
+  rw [h𝔪, ← SubMulAction.val_smul]
+  exact Subtype.coe_lt_coe.2 hlt
 
 /-- For a chain of full lattices over a discrete valuation ring, stable under nonzero scalars of
 the fraction field, in a nonzero vector space over that field, `LatticeClass.mk` sends the members

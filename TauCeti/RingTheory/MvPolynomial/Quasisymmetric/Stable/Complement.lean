@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Composition.Complement
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Shuffle
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import Mathlib.LinearAlgebra.Basis.Bilinear
+import TauCeti.Combinatorics.Enumerative.Composition.Descent
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!

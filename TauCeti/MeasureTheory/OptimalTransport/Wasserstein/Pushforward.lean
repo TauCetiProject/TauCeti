@@ -45,6 +45,8 @@ spaces.
   two measures admitting a coupling.
 * `TauCeti.wassersteinEDist_map_le_mul` is the probability-measure specialization.
 * `TauCeti.HasFiniteMoment.map` shows that Lipschitz pushforward preserves finite moments.
+* `TauCeti.HasFiniteMoment.map_of_edist_le` shows that a self-map moving almost no point farther
+  from a basepoint preserves finite moments.
 * `TauCeti.WassersteinSpace.map` lifts pushforward to finite-moment probability measures.
 * `TauCeti.WassersteinSpace.lipschitzWith_map` gives the induced Lipschitz map between
   Wasserstein spaces.
@@ -378,6 +380,37 @@ theorem wassersteinEDist_map_prod_le (hdX : Measurable fun z : X × X ↦ edist 
 end RandomNonexpansive
 
 end PseudoEMetric
+
+section PseudoMetric
+
+variable [PseudoMetricSpace X]
+
+/-- A self-map that moves almost no point farther from a basepoint `x` sends a finite measure
+with finite `p`-moment to a measure with finite `p`-moment. Collapsing a measurable set onto `x`
+is an example. -/
+theorem HasFiniteMoment.map_of_edist_le [IsFiniteMeasure μ] (hμ : HasFiniteMoment p μ)
+    {g : X → X} {x : X} (hd : Measurable fun y : X ↦ edist x y)
+    (hgx : ∀ᵐ y ∂μ, edist x (g y) ≤ edist x y) : HasFiniteMoment p (μ.map g) := by
+  rw [hasFiniteMoment_def]
+  refine ⟨x, ?_⟩
+  by_cases hg : AEMeasurable g μ
+  · rw [memLp_map_measure_iff hd.aestronglyMeasurable hg]
+    refine (hμ.memLp hd.aestronglyMeasurable).of_eNorm_le_mul (c := 1)
+      (hd.comp_aemeasurable hg).aestronglyMeasurable ?_
+    filter_upwards [hgx] with y hy
+    simpa only [Function.comp_apply, eNorm_eq_self, ENNReal.coe_one, one_mul] using hy
+  · -- Otherwise the pushforward is the zero measure or a Dirac mass, which is bounded.
+    obtain rfl | hμ0 := eq_or_ne μ 0
+    · simp
+    have hdirac (c : X) : MemLp (fun y ↦ edist x y) p (Measure.dirac c) := by
+      refine (memLp_top_of_bound_eNorm hd.aestronglyMeasurable (edist x c).toNNReal
+        ((ae_dirac_iff (measurableSet_le ?_ measurable_const)).2 ?_)).mono_exponent le_top
+      · simpa only [eNorm_eq_self] using hd
+      · simp [edist_ne_top]
+    rw [Measure.map_of_not_aemeasurable_of_ne_zero hg hμ0]
+    exact hdirac _
+
+end PseudoMetric
 
 namespace WassersteinSpace
 

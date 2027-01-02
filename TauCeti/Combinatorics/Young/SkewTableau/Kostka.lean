@@ -28,6 +28,8 @@ of the Schur functions.
 * `TauCeti.skewKostkaNumber_eq_zero_of_not_le`: it vanishes unless `μ ≤ λ`.
 * `TauCeti.skewKostkaNumber_eq_zero_of_infinite_support`: it vanishes when the weight function has
   infinite support.
+* `TauCeti.SkewSemistandardYoungTableau.card_eq_of_content_eq`: a semistandard tableau of shape
+  `λ/μ` whose content is the diagram `ν` forces `|λ| = |μ| + |ν|`.
 
 ## References
 
@@ -73,6 +75,24 @@ instance SkewSemistandardYoungTableau.finite_content_eq (inner outer : YoungDiag
     (fun T => (⟨T.val, hlt T.val T.property⟩ :
       BoundedSkewSSYT (T₀.content.support.sup id + 1) inner outer))
     fun T T' hTT' => Subtype.ext (Subtype.mk.inj hTT')
+
+/-- **The sizes add up for a skew tableau whose content is a diagram**: a semistandard tableau of
+shape `outer / inner` containing each letter `k` exactly `μ.rowLen k` times forces
+`|outer| = |inner| + |μ|`, as its content counts its cells. -/
+theorem SkewSemistandardYoungTableau.card_eq_of_content_eq {inner outer μ : YoungDiagram}
+    (T : SkewSemistandardYoungTableau inner outer) (h : ⇑T.content = μ.rowLen) :
+    outer.card = inner.card + μ.card := by
+  have hle : inner.card ≤ outer.card :=
+    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr T.le)
+  have hsum : (T.content.sum fun _ m => m) = μ.card := by
+    have hs : T.content.support ⊆ Finset.range (μ.colLen 0) := by
+      intro k hk
+      rw [Finsupp.mem_support_iff, h] at hk
+      exact Finset.mem_range.mpr (YoungDiagram.rowLen_pos_iff.mp (Nat.pos_of_ne_zero hk))
+    rw [Finsupp.sum_of_support_subset _ hs _ fun _ _ => rfl, h]
+    exact (YoungDiagram.card_eq_sum_range_rowLen μ le_rfl).symm
+  have := T.sum_content
+  omega
 
 /-- A skew Kostka number is nonzero exactly when a tableau of the prescribed skew shape and content
 exists. -/
