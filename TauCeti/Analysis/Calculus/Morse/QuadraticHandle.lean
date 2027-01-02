@@ -74,7 +74,7 @@ critical points off the core: along the curve scaling `v` by `t`, the lowered fu
 ## References
 
 * J. Milnor, *Morse Theory*, Annals of Mathematics Studies 51, Princeton University Press, 1963,
-  proof of Theorem 3.2 and Remark 3.3.
+  proof of Theorem 3.2, with its remark on handles (p. 17).
 -/
 
 public section

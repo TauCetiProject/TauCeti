@@ -20,11 +20,12 @@ import TauCeti.Topology.OpenPartialHomeomorph.Basic
 # Cell and handle attachment across a critical level
 
 Let `f` be a smooth function on a boundaryless finite-dimensional manifold, and let `c` be a
-critical value at which `f` has finitely many critical points, all nondegenerate, such that the
-band `f⁻¹[c - δ, c + δ]` is compact for some `δ > 0`. Milnor's Theorem 3.2 says that passing the
-level `c` attaches one cell at each of these critical points: for small `ε > 0`, the sublevel
-`M_{c+ε} = {f ≤ c + ε}` deformation retracts onto the lower sublevel `M_{c-ε} = {f ≤ c - ε}` with
-one `λ`-cell attached at each critical point of index `λ`.
+critical value at which `f` has finitely many critical points, all nondegenerate, such that the band
+`f⁻¹[c - δ, c + δ]` is compact for some `δ > 0`. By Milnor's Theorem 3.2, which treats one critical
+point, and his Remark 3.3, which treats several on one level, passing the level `c` attaches one
+cell at each of these critical points: for small `ε > 0`, the sublevel `M_{c+ε} = {f ≤ c + ε}`
+deformation retracts onto the lower sublevel `M_{c-ε} = {f ≤ c - ε}` with one `λ`-cell attached at
+each critical point of index `λ`.
 
 The cells are explicit. In a normalized Morse chart `ψ` at a critical point of index `λ`,
 
@@ -47,18 +48,18 @@ retracts onto `M_{c-ε}` with the cells attached
 (`TauCeti.exists_inter_sublevel_union_cells_deformation`), since lowering the positive coordinates
 lowers `F`. The two retractions compose.
 
-Milnor's Remark 3.3 refines this to a handle attachment, up to a diffeomorphism rather than a
-homotopy. Since `F` has no critical points in the compact band, the descending flow of
-`TauCeti.exists_diffeomorph_sublevel` is a diffeomorphism of `M` carrying `M_{c+ε} = {F ≤ c + ε}`
-onto `{F ≤ c - ε}`, and the level `f⁻¹(c + ε)` onto `F⁻¹(c - ε)`. For a cutoff positive on
-`(-∞, 2ε)`, the sublevel `{F ≤ c - ε}` is `M_{c-ε}` together with one handle in each chart, the
-points of `{F ≤ c - ε}` on or above the level `f = c - ε` in Milnor's ellipsoid
-`‖u‖² + 2‖v‖² ≤ 2ε`. In the coordinates `(u, v)` it is
-Milnor's handle `TauCeti.quadraticHandle ε μ`, which is homeomorphic to `D^λ × D^(m-λ)` with its
-attaching region `{f = c - ε}` carried onto `∂D^λ × D^(m-λ)` (`TauCeti.quadraticHandleHomeomorph`).
-On the core `v = 0` this homeomorphism divides the coordinates by `√ε`
-(`TauCeti.quadraticHandleMap_sqrt_smul_mk_zero`), so it carries the cell onto `D^λ × {0}`, the
-point with coordinates `√ε • (w, 0)` going to `(w, 0)`.
+Milnor's argument also gives a handle attachment, up to a diffeomorphism rather than a homotopy, as
+he remarks in the proof of Theorem 3.2, after Assertion 3. Since `F` has no critical points in the
+compact band, the descending flow of `TauCeti.exists_diffeomorph_sublevel` is a diffeomorphism of
+`M` carrying `M_{c+ε} = {F ≤ c + ε}` onto `{F ≤ c - ε}`, and the level `f⁻¹(c + ε)` onto
+`F⁻¹(c - ε)`. For a cutoff positive on `(-∞, 2ε)`, the sublevel `{F ≤ c - ε}` is `M_{c-ε}` together
+with one handle in each chart, the points of `{F ≤ c - ε}` on or above the level `f = c - ε` in
+Milnor's ellipsoid `‖u‖² + 2‖v‖² ≤ 2ε`. In the coordinates `(u, v)` it is Milnor's handle
+`TauCeti.quadraticHandle ε μ`, which is homeomorphic to `D^λ × D^(m-λ)` with its attaching region
+`{f = c - ε}` carried onto `∂D^λ × D^(m-λ)` (`TauCeti.quadraticHandleHomeomorph`). On the core
+`v = 0` this homeomorphism divides the coordinates by `√ε`
+(`TauCeti.quadraticHandleMap_sqrt_smul_mk_zero`), so it carries the cell onto `D^λ × {0}`, the point
+with coordinates `√ε • (w, 0)` going to `(w, 0)`.
 
 ## Main results
 
@@ -72,15 +73,16 @@ point with coordinates `√ε • (w, 0)` going to `(w, 0)`.
   the width `ε₀` supplied by `TauCeti.IsMorse.exists_admissible_morseCharts`, valid for all
   smaller widths too.
 * `TauCeti.exists_diffeomorph_sublevel_eq_union_handles`: for such charts, a diffeomorphism of `M`
-  carries `M_{c+ε}` onto `M_{c-ε}` with one handle `D^λ × D^(m-λ)` attached in each chart, along
-  `∂D^λ × D^(m-λ)`, whose core `D^λ × {0}` is the cell of the chart.
+  carries `M_{c+ε}`, `ε > 0`, onto `M_{c-ε}` with one handle `D^λ × D^(m-λ)` attached in each chart,
+  along `∂D^λ × D^(m-λ)`, whose core `D^λ × {0}` is the cell of the chart.
 * `TauCeti.IsMorse.exists_diffeomorph_sublevel_eq_union_handles`: **Milnor's handle attachment
   theorem** for a Morse function with a compact band around a critical value.
 
 ## References
 
 * J. Milnor, *Morse Theory*, Annals of Mathematics Studies 51, Princeton University Press, 1963,
-  Theorem 3.2 and Remark 3.3.
+  Theorem 3.2, the remark on handles in its proof (p. 17), and Remark 3.3 (several critical points
+  on one level, for cells).
 -/
 
 public section
@@ -683,16 +685,18 @@ theorem exists_sublevel_union_cells_deformation [Finite ι] (hfs : ContMDiff I �
       (fun i x hx hxε s hs ↦
         (milnorFunction_symm_scale_le hψ hf hμa (hball i) hx.2 hxε hs).trans hx.1))
 
-/-- **Handle attachment in disjoint Morse charts** (Milnor, Remark 3.3). Let `f` be smooth, and let
-`ψ i` be charts of `M` with pairwise disjoint sources, each containing the closed ball of radius
-`√(2ε)` about `0` in its target, in which `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`. Suppose the
-band `f⁻¹[c - ε, c + ε]` is compact and its critical points lie in the chart sources.
+/-- **Handle attachment in disjoint Morse charts** (Milnor, remark in the proof of Theorem 3.2, for
+one critical point). Let `0 < ε`, let `f` be smooth, and let `ψ i` be charts of `M` with pairwise
+disjoint sources, each containing the closed ball of radius `√(2ε)` about `0` in its target, in
+which `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`. Suppose the band `f⁻¹[c - ε, c + ε]` is compact
+and its critical points lie in the chart sources.
 
 Then there are handles `H i` in the chart sources, on or above the level `f⁻¹(c - ε)`, and a
 diffeomorphism `Φ` of `M` carrying the upper sublevel `{f ≤ c + ε}` onto the lower sublevel
 `{f ≤ c - ε}` with the handles attached. Each handle is homeomorphic to the product
-`D^{k i} × D^{n - k i}` of closed unit balls in the first `k i` and in the remaining coordinates, by
-a homeomorphism `e i` carrying:
+`D^{k i} × D^{n - k i}` of closed unit balls in the first `k i` and in the remaining coordinates (if
+`k i > n`, read `n` for `k i`: all `n` coordinates are then negative), by a homeomorphism `e i`
+carrying:
 * its intersection with `{f ≤ c - ε}` onto `∂D^{k i} × D^{n - k i}`;
 * its core, the points whose coordinates beyond the first `k i` vanish, onto `D^{k i} × 0`;
 * on that core, the point with coordinates `√ε • (w, 0)` to `(w, 0)`, so that `e i` restricts to
@@ -806,12 +810,12 @@ theorem IsMorse.exists_sublevel_union_cells_deformation (hf : IsMorse I f) {δ :
         (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
       fun x hx ↦ hcrit ⟨hx.1, Icc_subset_Icc (by linarith) (by linarith) hx.2⟩⟩
 
-/-- **Milnor's handle attachment theorem** (Milnor, Remark 3.3). Let `f` be a Morse function on a
-Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`.
-Then there are a width `0 < ε ≤ δ` and normalized Morse charts `ψ p` with pairwise disjoint sources,
-indexed by the critical points `p` on the level `f⁻¹(c)`, with `ψ p p = 0`, with the closed ball of
-radius `√(2ε)` in the target of `ψ p`, and in which `f = c - Σ_{i < λ} yᵢ² + Σ_{i ≥ λ} yᵢ²`, where
-`λ` is the Morse index of `f` at `p`.
+/-- **Milnor's handle attachment theorem** (Milnor, remark in the proof of Theorem 3.2, for one
+critical point). Let `f` be a Morse function on a Hausdorff manifold of dimension `m` whose band
+`f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`. Then there are a width `0 < ε ≤ δ` and normalized
+Morse charts `ψ p` with pairwise disjoint sources, indexed by the critical points `p` on the level
+`f⁻¹(c)`, with `ψ p p = 0`, with the closed ball of radius `√(2ε)` in the target of `ψ p`, and in
+which `f = c - Σ_{i < λ} yᵢ² + Σ_{i ≥ λ} yᵢ²`, where `λ` is the Morse index of `f` at `p`.
 
 Attaching one handle `D^λ × D^(m-λ)` at each critical point turns the lower sublevel
 `{f ≤ c - ε}` into the upper one `{f ≤ c + ε}`, up to a diffeomorphism `Φ` of `M`: the conclusion
