@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactSupport.CosetSlice
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Extension
-import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Integration along cosets and Weil's formula
@@ -416,9 +416,11 @@ theorem extension_surjective (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) {U
   have hV : IsCompact (U.map _ hπ : Set (G ⧸ H)) := by
     rw [OpenSubgroup.coe_map]
     exact hU.image QuotientGroup.continuous_mk
+  have hVA : HasUnitProOrder A (U.map _ hπ : Subgroup (G ⧸ H)) := by
+    rw [OpenSubgroup.toSubgroup_map]
+    exact hUA.map_subgroup QuotientGroup.continuous_mk
   -- Both measures give `U` the same volume, so they agree.
-  refine ⟨(↑u⁻¹ * κ (U.toCompactOpens hU)) • normalized A (U.map _ hπ) hV
-      (hUA.map_openSubgroup QuotientGroup.continuous_mk hπ),
+  refine ⟨(↑u⁻¹ * κ (U.toCompactOpens hU)) • normalized A (U.map _ hπ) hV hVA,
     ext_of_apply_toCompactOpens_eq hU hUA ?_⟩
   rw [extension_apply_toCompactOpens ν _ hU hV (OpenSubgroup.toSubgroup_map ..).symm, ← hu]
   simp

@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.Averaging
-import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Trace distributions of restrictions along isomorphisms
@@ -45,14 +45,16 @@ invariants has finite projective invariants: the image of a compact open subgrou
 pro-order is again such a subgroup. -/
 theorem HasFiniteProjectiveInvariants.comp [ρ.HasFiniteProjectiveInvariants] {φ : G →* H}
     (hφ : Continuous φ) (hφo : IsOpenMap φ) : HasFiniteProjectiveInvariants (ρ.comp φ) := by
-  have hK (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) :
-      IsCompact (K.map φ hφo : Set H) := by
-    rw [OpenSubgroup.coe_map]
-    exact hK.image hφ
+  have hK (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) :
+      IsCompact (K.map φ hφo : Set H) ∧
+        HasUnitProOrder A (K.map φ hφo : Subgroup H) := by
+    rw [OpenSubgroup.coe_map, OpenSubgroup.toSubgroup_map]
+    exact ⟨hK.image hφ, hKA.map_subgroup hφ⟩
   refine ⟨fun K hKc hKA ↦ ?_, fun K hKc hKA ↦ ?_⟩ <;>
-    rw [invariants_comp_comp_subtype, ← OpenSubgroup.toSubgroup_map _ hφo]
-  · exact finite_invariants _ (hK K hKc) (hKA.map_openSubgroup hφ hφo)
-  · exact projective_invariants _ (hK K hKc) (hKA.map_openSubgroup hφ hφo)
+    rw [invariants_comp_comp_subtype, ← OpenSubgroup.toSubgroup_map _ hφo] <;>
+    obtain ⟨h₁, h₂⟩ := hK K hKc hKA
+  · exact finite_invariants _ h₁ h₂
+  · exact projective_invariants _ h₁ h₂
 
 /-- The restriction along an isomorphism of topological groups of a representation with finite
 projective invariants has finite projective invariants. -/

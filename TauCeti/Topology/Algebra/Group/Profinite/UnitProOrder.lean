@@ -224,6 +224,13 @@ theorem HasUnitProOrder.quotient (hU : HasUnitProOrder A U) (N : Subgroup U) [N.
   hU.of_surjective (QuotientGroup.mk' N) QuotientGroup.continuous_mk
     (QuotientGroup.mk'_surjective N)
 
+/-- The image of a subgroup of invertible pro-order under a continuous homomorphism has invertible
+pro-order. -/
+theorem HasUnitProOrder.map_subgroup {V : Type w} [Group V] [TopologicalSpace V] {K : Subgroup U}
+    (hK : HasUnitProOrder A K) {φ : U →* V} (hφ : Continuous φ) : HasUnitProOrder A (K.map φ) :=
+  hK.of_surjective (φ.subgroupMap K) ((hφ.comp continuous_subtypeVal).subtype_mk _)
+    (φ.subgroupMap_surjective K)
+
 /-- Invertible pro-order is preserved along topological group isomorphisms. -/
 theorem HasUnitProOrder.of_equiv {V : Type w} [Group V] [TopologicalSpace V]
     (hU : HasUnitProOrder A U) (e : U ≃ₜ* V) : HasUnitProOrder A V :=
