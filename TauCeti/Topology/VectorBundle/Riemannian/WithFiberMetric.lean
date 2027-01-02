@@ -41,6 +41,9 @@ using the metric `g`. The identity
 ## Main results
 
 * `TauCeti.WithFiberMetric.inner_toWithFiberMetric`: the inner product of the copy is `g`.
+* `TauCeti.WithFiberMetric.isInducing_totalSpaceMk_toWithFiberMetric_symm`: the identity of total
+  spaces back to `E` induces the topology of the copy, so it is a bundle isomorphism over the
+  identity of the base.
 -/
 
 public section
@@ -201,6 +204,15 @@ theorem continuous_totalSpaceMk_toWithFiberMetric_symm :
     Continuous fun v : TotalSpace F (WithFiberMetric g) ↦
       TotalSpace.mk' F v.proj ((toWithFiberMetric g v.proj).symm v.snd) :=
   continuous_id
+
+/-- The identity of total spaces, from the copy carrying `g` back to `E`, induces the topology of
+the copy: both total spaces carry the same topology. With
+`TauCeti.totalSpaceHomeomorphOfContinuousLinearEquiv` this presents the copy as a bundle
+isomorphic to `E` over the identity of the base. -/
+theorem isInducing_totalSpaceMk_toWithFiberMetric_symm :
+    Topology.IsInducing fun v : TotalSpace F (WithFiberMetric g) ↦
+      TotalSpace.mk' F v.proj ((toWithFiberMetric g v.proj).symm v.snd) :=
+  .id
 
 variable (h h' : ContinuousRiemannianMetric F E)
 

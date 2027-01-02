@@ -13,6 +13,7 @@ public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Section.Basic
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Existence of continuous Riemannian metrics
@@ -41,6 +42,10 @@ of `TauCeti.nonempty_contMDiffRiemannianMetric`.
 
 * `TauCeti.nonempty_continuousRiemannianMetric`: a real vector bundle with finite-dimensional
   fibres over a normal paracompact space has a continuous Riemannian metric.
+
+## Main definitions
+
+* `TauCeti.someContinuousRiemannianMetric`: a choice of such a metric.
 
 ## References
 
@@ -94,5 +99,17 @@ theorem nonempty_continuousRiemannianMetric [∀ b, ContinuousConstSMul ℝ (E b
       refine L.mem_setOfPred_symm_pos_isVonNBounded_of_inner fun v w ↦ ?_
       simp [g, φ, L, Trivialization.coe_continuousLinearEquivAt_eq _ hb]
   exact ⟨⟨s, fun b ↦ (hs b).1, fun b ↦ (hs b).2.1, fun b ↦ (hs b).2.2, hsc⟩⟩
+
+variable (F E) in
+/-- A choice of continuous Riemannian metric on a real vector bundle with finite-dimensional model
+fibre over a normal paracompact base. The fibres of such a bundle carry no preferred metric, so
+constructions that need one choose it here; nothing about the choice is canonical. -/
+def someContinuousRiemannianMetric [NormalSpace B] [ParacompactSpace B] [FiniteDimensional ℝ F] :
+    ContinuousRiemannianMetric F E :=
+  -- Continuity of the fibrewise scalar action comes from the bundle trivializations.
+  letI (b : B) : ContinuousConstSMul ℝ (E b) :=
+    have := VectorBundle.continuousSMul ℝ F E b
+    ContinuousSMul.continuousConstSMul
+  Classical.choice nonempty_continuousRiemannianMetric
 
 end TauCeti
