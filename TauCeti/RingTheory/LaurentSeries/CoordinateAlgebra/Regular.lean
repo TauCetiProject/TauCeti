@@ -26,6 +26,8 @@ Drinfeld–Sokolov coordinates, the regular tuples are the opers on the disc.
 ## Main definitions
 
 * `TauCeti.LaurentCoordinateAlgebra.regularIdeal`: the ideal of the regular tuples.
+* `TauCeti.LaurentCoordinateAlgebra.regularSection`: the extension of a function on regular tuples,
+  a polynomial in the `q_(i,j)` with `j ≥ 0`, to all tuples.
 * `TauCeti.LaurentCoordinateAlgebra.regularEval`: the value of a function on regular tuples at a
   tuple of power series.
 
@@ -106,6 +108,45 @@ coordinates `q_(i,j)`, `j ≥ 0`, with the same restriction to regular tuples. -
 theorem sub_stageLift_proj_mem_regularIdeal (f : LaurentCoordinateAlgebra ι k) :
     f - stageLift 0 (proj 0 f) ∈ regularIdeal ι k := by
   rw [mem_regularIdeal_iff, map_sub, proj_stageLift, sub_self]
+
+/-- A shortcut for the action of the coordinate algebra on its restriction to regular tuples. The
+search for it through the subalgebra structure of the coordinate algebra is slow. -/
+instance : SMul (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k) :=
+  Algebra.toSMul
+
+/-- The algebra of functions on regular tuples is discrete, since the ideal of regular tuples is
+open. In particular all its derivations are continuous. -/
+instance : DiscreteTopology (LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k) :=
+  -- by definition, this is the quotient of the additive group by the subgroup underlying the ideal
+  QuotientAddGroup.discreteTopology (isOpen_regularIdeal ι k)
+
+variable (ι k) in
+/-- The section of the restriction of functions to regular tuples: it sends a polynomial in the
+coordinates `q_(i,j)` with `j ≥ 0` on the regular tuples to the same polynomial on all tuples. -/
+def regularSection :
+    (LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k) →ₐ[k] LaurentCoordinateAlgebra ι k :=
+  Ideal.Quotient.liftₐ _ ((stageLift 0).comp (proj 0)) fun f hf ↦ by
+    rw [AlgHom.comp_apply, mem_regularIdeal_iff.1 hf, map_zero]
+
+/-- The section sends the restriction of `f` to the polynomial in the coordinates `q_(i,j)`,
+`j ≥ 0`, with the same restriction. -/
+theorem regularSection_mk (f : LaurentCoordinateAlgebra ι k) :
+    regularSection ι k (Ideal.Quotient.mk _ f) = stageLift 0 (proj 0 f) := by
+  rw [regularSection, Ideal.Quotient.liftₐ_apply]
+  exact Ideal.Quotient.lift_mk _ _ _
+
+/-- The restriction of the extension of a function on regular tuples is the function. -/
+@[simp]
+theorem mk_regularSection (x : LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k) :
+    Ideal.Quotient.mk _ (regularSection ι k x) = x := by
+  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [regularSection_mk, eq_comm, Ideal.Quotient.eq]
+  exact sub_stageLift_proj_mem_regularIdeal f
+
+/-- The section sends the restriction of the coordinate `q_(i,j)` with `j ≥ 0` to `q_(i,j)`. -/
+theorem regularSection_mk_coord (i : ι) {j : ℤ} (hj : 0 ≤ j) :
+    regularSection ι k (Ideal.Quotient.mk _ (coord i j)) = coord i j := by
+  rw [regularSection_mk, proj_coord_of_le i (by simpa using hj), stageLift_X]
 
 /-- A tuple of Laurent series has poles bounded by `0` exactly when its members are power series. -/
 theorem isPoleBound_zero_iff {S : Type*} [Semiring S] {q : ι → S⸨X⸩} :

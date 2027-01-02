@@ -16,12 +16,15 @@ public import TauCeti.Algebra.OreExtension.Derivation
 For a topological `A`-algebra `B` and a topological `B`-module `M` with continuous addition and
 continuous scalar multiplication by constants of `B`, the continuous `A`-derivations `B → M`
 form a `B`-submodule `TauCeti.continuousDerivationSubmodule A B M` of `Derivation A B M`.
+Continuous derivations can be composed with a continuous algebra map `B → C`.
 The differential operators `∑ aᵢ Dⁱ` of a continuous derivation `D` of `A` act continuously on `A`.
 
 ## Main definitions
 
 * `TauCeti.continuousDerivationSubmodule`: the `B`-submodule of continuous `A`-derivations
   `B → M`.
+* `TauCeti.continuousDerivationSubmodule.compAlgebraMap`: the composition of continuous derivations
+  of a `B`-algebra `C` with a continuous map `B → C`.
 
 ## Main results
 
@@ -72,5 +75,39 @@ continuous. -/
 @[simp] theorem mem_continuousDerivationSubmodule {δ : Derivation A B M} :
     δ ∈ continuousDerivationSubmodule A B M ↔ Continuous δ :=
   Iff.rfl
+
+namespace continuousDerivationSubmodule
+
+variable {C : Type*} [CommSemiring C] [Algebra A C] [Algebra B C] [IsScalarTower A B C]
+  [TopologicalSpace C] [Module C M] [IsScalarTower A C M] [IsScalarTower B C M]
+  [ContinuousConstSMul C M]
+
+variable (A M) in
+/-- The composition of continuous `A`-derivations `C → M` with a continuous algebra map `B → C`, the
+restriction of Mathlib's `Derivation.compAlgebraMapL`. -/
+def compAlgebraMap (h : Continuous (algebraMap B C)) :
+    continuousDerivationSubmodule A C M →ₗ[B] continuousDerivationSubmodule A B M :=
+  ((Derivation.compAlgebraMapL A B C M ∘ₗ Submodule.subtype _).restrictScalars B).codRestrict _
+    fun D ↦ mem_continuousDerivationSubmodule.2 <|
+      ((mem_continuousDerivationSubmodule.1 D.property).comp h).congr fun b ↦ by simp
+
+/-- The composition of `D` with the algebra map sends `b` to the value of `D` at the image of
+`b`. -/
+@[simp]
+theorem compAlgebraMap_apply (h : Continuous (algebraMap B C))
+    (D : continuousDerivationSubmodule A C M) (b : B) :
+    (compAlgebraMap A M h D).val b = D.val (algebraMap B C b) := by
+  rw [compAlgebraMap, LinearMap.codRestrict_apply]
+  simp
+
+/-- The composition of continuous derivations with a surjective algebra map is injective. -/
+theorem compAlgebraMap_injective (h : Continuous (algebraMap B C))
+    (hsurj : Function.Surjective (algebraMap B C)) :
+    Function.Injective (compAlgebraMap A M h) := by
+  intro D E hDE
+  refine Subtype.ext (Derivation.ext (hsurj.forall.2 fun b ↦ ?_))
+  rw [← compAlgebraMap_apply h, hDE, compAlgebraMap_apply]
+
+end continuousDerivationSubmodule
 
 end TauCeti
