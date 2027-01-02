@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Conic.Tower
+public import TauCeti.FieldTheory.FunctionField.Conic.Basic
 public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import TauCeti.FieldTheory.FunctionField.Place.Map
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # A genus-zero function field that is not rational
@@ -47,8 +46,6 @@ has no divisor of degree one either.
 -/
 
 public section
-
-open Polynomial
 
 open scoped IntermediateField
 
@@ -135,12 +132,9 @@ every characteristic, and when `2 ≠ 0` in `k` it has exact constant field `k` 
 theorem isConicFunctionField_of_sq_add_sq_add_one_eq_zero {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
     IsConicFunctionField (-1 : k) (-1) F := by
-  refine isConicFunctionField_iff.2 ⟨y, algebraMap (RatFunc k) F RatFunc.X, ?_,
-    transcendental_algebraMap_X, ?_⟩
-  · simp only [map_neg, map_one]
-    linear_combination hy
-  · simpa [Set.pair_comm] using
-      IntermediateField.adjoin_image_union_eq_top RatFunc.adjoin_X hgen
+  refine isConicFunctionField_of_adjoin_eq_top (x := y) ?_ hgen
+  simp only [map_add, map_mul, map_pow, map_neg, map_one, RatFunc.algebraMap_X]
+  linear_combination hy
 
 /-- **The pointless conic has no divisor of degree one**: it has genus zero, and a genus-zero
 function field with a divisor of degree one has a rational place, which the conic lacks. With

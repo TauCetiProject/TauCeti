@@ -8,8 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Image
 import TauCeti.Algebra.Quaternion.Commutator
 import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.FieldTheory.FunctionField.Conic.Basic
 import TauCeti.FieldTheory.FunctionField.Conic.Point
-import TauCeti.FieldTheory.FunctionField.Conic.Tower
 import TauCeti.FieldTheory.FunctionField.Gonality.Index
 import TauCeti.FieldTheory.FunctionField.TameKernel.GenusZero
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
