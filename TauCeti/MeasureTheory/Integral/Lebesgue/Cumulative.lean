@@ -35,6 +35,14 @@ after `a`, for instance those strictly before a given time, is the supremum over
 lower integrals over `(a, t]` (`IsLowerSet.setLIntegral_inter_Ioi_eq_iSup`). The case of the points
 strictly between `a` and a possibly infinite time is
 `MeasureTheory.Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup`.
+More generally, for a map `τ` to the order, the lower integral over the points `x` with `τ x ∈ S`
+and `a < τ x` is the supremum over `t ∈ S` of the lower integrals over `{x | τ x ∈ (a, t]}`
+(`IsLowerSet.setLIntegral_preimage_inter_Ioi_eq_iSup`).
+The points `t > a` with `∫_{(a, t]} f ≤ c` form a measurable set, over which the lower integral of
+`f` is at most `c` (`MeasureTheory.Measure.measurableSet_setOf_setLIntegral_Ioc_le`,
+`MeasureTheory.Measure.setLIntegral_setOf_setLIntegral_Ioc_le`). The same bound holds for the
+points `(t, z)` of a product with `t > a` and `∫_{(a, t] × E} f ≤ c`
+(`MeasureTheory.Measure.setLIntegral_setOf_setLIntegral_Ioc_prod_le`).
 
 For an atomless measure on a conditionally complete linear order, the cumulative lower integral
 attains every positive level below a finite value of the integral at a last point
@@ -150,15 +158,15 @@ theorem tendsto_setLIntegral_Ioc_nhdsGT {ι : Type*} [LinearOrder ι] [Topologic
   simp only [← hν] at hf ⊢
   exact tendsto_measure_Iic_nhdsGT hf
 
-/-- The lower integral over the points after `a` of a lower set `S` is the supremum of the lower
-integrals over the intervals `(a, t]`, `t ∈ S`. Neither measurability of the integrand nor
-finiteness is required. -/
-theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrder ι]
-    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
-    {S : Set ι} (hS : IsLowerSet S) (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) :
-    ∫⁻ x in S ∩ Ioi a, f x ∂μ = ⨆ t ∈ S, ∫⁻ x in Ioc a t, f x ∂μ := by
-  refine le_antisymm ?_
-    (iSup₂_le fun t ht ↦ lintegral_mono_set fun x hx ↦ ⟨hS hx.2 ht, hx.1⟩)
+/-- For a map `τ` to a linear order and a lower set `S`, the lower integral over the points `x` with
+`τ x ∈ S` and `a < τ x` is the supremum over `t ∈ S` of the lower integrals over the points with
+`τ x ∈ (a, t]`. Neither measurability of `τ` or of the integrand nor finiteness is required. -/
+theorem _root_.IsLowerSet.setLIntegral_preimage_inter_Ioi_eq_iSup {ι X : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace X]
+    {S : Set ι} (hS : IsLowerSet S) (μ : Measure X) (f : X → ℝ≥0∞) (τ : X → ι) (a : ι) :
+    ∫⁻ x in τ ⁻¹' (S ∩ Ioi a), f x ∂μ = ⨆ t ∈ S, ∫⁻ x in τ ⁻¹' Ioc a t, f x ∂μ := by
+  refine le_antisymm ?_ (iSup₂_le fun t ht ↦
+    lintegral_mono_set (preimage_mono fun x hx ↦ ⟨hS hx.2 ht, hx.1⟩))
   rcases S.eq_empty_or_nonempty with rfl | hne
   · simp
   have := hne.to_subtype
@@ -171,10 +179,19 @@ theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrd
     refine ⟨fun ⟨hx, hax⟩ ↦ ?_, fun ⟨n, hax, hx⟩ ↦ ⟨hS hx (v n).property, hax⟩⟩
     obtain ⟨n, hn⟩ := (hv.eventually_ge_atTop ⟨x, hx⟩).exists
     exact ⟨n, hax, hn⟩
-  have h_dir : Directed (· ⊆ ·) fun n ↦ Ioc a (v n : ι) :=
-    Monotone.directed_le fun _ _ h ↦ Ioc_subset_Ioc_right (hv_mono h)
-  rw [h_eq, setLIntegral_iUnion_of_directed f h_dir]
+  have h_dir : Directed (· ⊆ ·) fun n ↦ τ ⁻¹' Ioc a (v n : ι) :=
+    Monotone.directed_le fun _ _ h ↦ preimage_mono (Ioc_subset_Ioc_right (hv_mono h))
+  rw [h_eq, preimage_iUnion, setLIntegral_iUnion_of_directed f h_dir]
   exact iSup_le fun n ↦ le_iSup₂_of_le (v n : ι) (v n).property le_rfl
+
+/-- The lower integral over the points after `a` of a lower set `S` is the supremum of the lower
+integrals over the intervals `(a, t]`, `t ∈ S`. Neither measurability of the integrand nor
+finiteness is required. -/
+theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    {S : Set ι} (hS : IsLowerSet S) (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) :
+    ∫⁻ x in S ∩ Ioi a, f x ∂μ = ⨆ t ∈ S, ∫⁻ x in Ioc a t, f x ∂μ :=
+  hS.setLIntegral_preimage_inter_Ioi_eq_iSup μ f id a
 
 /-- If `g : ι → ℝ≥0∞` is antitone on `(a, c]` with `g c = ∞`, and `a < b`, `a < c`, then the
 lower integral of `g` over `(a, b]` against an open-positive measure is `∞`. Neither measurability
@@ -210,6 +227,39 @@ theorem _root_.MeasureTheory.Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup {ι : 
     Set.ext fun _ ↦ and_comm
   rw [h_eq, hS.setLIntegral_inter_Ioi_eq_iSup]
   rfl
+
+/-- The points `t > a` up to which the lower integral of `f` over `(a, t]` is at most `c` form a
+measurable set. No measurability of `f` is needed. -/
+theorem _root_.MeasureTheory.Measure.measurableSet_setOf_setLIntegral_Ioc_le {ι : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) (c : ℝ≥0∞) :
+    MeasurableSet {t | a < t ∧ ∫⁻ x in Ioc a t, f x ∂μ ≤ c} :=
+  measurableSet_Ioi.inter ((monotone_setLIntegral_Ioc f a).measurable measurableSet_Iic)
+
+/-- The lower integral of `f` over the points `t > a` with `∫_{(a, t]} f ≤ c` is at most `c`. No
+measurability of `f` is needed, and `μ` may have atoms. -/
+theorem _root_.MeasureTheory.Measure.setLIntegral_setOf_setLIntegral_Ioc_le {ι : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) (c : ℝ≥0∞) :
+    ∫⁻ x in {t | a < t ∧ ∫⁻ x in Ioc a t, f x ∂μ ≤ c}, f x ∂μ ≤ c := by
+  have hS : IsLowerSet {t | ∫⁻ x in Ioc a t, f x ∂μ ≤ c} :=
+    fun _ _ hts hs ↦ (monotone_setLIntegral_Ioc f a hts).trans hs
+  rw [ofPred_and, inter_comm]
+  exact (hS.setLIntegral_inter_Ioi_eq_iSup μ f a).trans_le (iSup₂_le fun _ ht ↦ ht)
+
+/-- The lower integral of `f` over the points `(t, z)` with `t > a` and `∫_{(a, t] × E} f ≤ c` is at
+most `c`. No measurability of `f` is needed, and `μ` need not be a product measure. -/
+theorem _root_.MeasureTheory.Measure.setLIntegral_setOf_setLIntegral_Ioc_prod_le {ι E : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [MeasurableSpace E] (μ : Measure (ι × E)) (f : ι × E → ℝ≥0∞) (a : ι)
+    (c : ℝ≥0∞) :
+    ∫⁻ p in {t | a < t ∧ ∫⁻ q in Ioc a t ×ˢ univ, f q ∂μ ≤ c} ×ˢ univ, f p ∂μ ≤ c := by
+  have hS : IsLowerSet {t | ∫⁻ q in Ioc a t ×ˢ univ, f q ∂μ ≤ c} := fun _ _ hts hs ↦
+    (lintegral_mono_set (prod_mono_left (Ioc_subset_Ioc_right hts))).trans hs
+  rw [ofPred_and, inter_comm, prod_univ]
+  refine (hS.setLIntegral_preimage_inter_Ioi_eq_iSup μ f Prod.fst a).trans_le
+    (iSup₂_le fun t ht ↦ ?_)
+  rwa [← prod_univ]
 
 /-- **The last point where a cumulative lower integral reaches a value.**
 For an atomless measure on a conditionally complete linear order, suppose `0 < c` is strictly below

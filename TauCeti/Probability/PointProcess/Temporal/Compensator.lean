@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Predictable.Integrand
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.Predictable.Field
 
 /-!
 # Compensators and stochastic intensities of temporal point processes
@@ -36,6 +37,9 @@ density is a stochastic intensity of `N`. General existence and uniqueness are n
   the internal history with standard Borel target is a measurable function of time, strict
   past and mark. `MeasureTheory.Adapted.isPredictableIntegrand_comp_restrict_Iio`
   gives the converse.
+* `TauCeti.IsPredictableIntegrand.exists_markedLocallyFiniteMeasure_eq_withDensity`: the measures
+  with a predictable density of finite integrals over the sets `(0, T] × E` form a random marked
+  locally finite measure with predictable masses, as the definition of a compensator requires.
 * `TauCeti.HasStochasticIntensity.lintegral_eq`: the intensity computes the expected integral
   of any nonnegative predictable integrand.
 
@@ -151,10 +155,43 @@ theorem HasStochasticIntensity.lintegral_eq (h : HasStochasticIntensity P 𝓕 N
   refine lintegral_congr_ae ?_
   filter_upwards [heq] with ω hω
   rw [hω]
-  have hm : Measurable fun p : ℝ≥0 × E ↦ ((p.1, ω), p.2) :=
-    (measurable_fst.prodMk measurable_const).prodMk measurable_snd
-  exact lintegral_withDensity_eq_lintegral_mul _ (h.isPredictableIntegrand.measurable.comp hm)
-    (hH.measurable.comp hm)
+  exact lintegral_withDensity_eq_lintegral_mul _ (h.isPredictableIntegrand.measurable_section ω)
+    (hH.measurable_section ω)
+
+/-- If all the integrals of a predictable `lam ≥ 0` over the sets `(0, T] × E` are finite, then the
+measures with density `lam(·, ω, ·)` with respect to `dt ⊗ Q(dz)` form a random marked locally
+finite measure with predictable masses. So they satisfy the conditions on the compensator alone in
+`TauCeti.IsCompensator`. If `Q` is not s-finite, the product measure is `0` by the convention of
+Mathlib. -/
+theorem IsPredictableIntegrand.exists_markedLocallyFiniteMeasure_eq_withDensity
+    (hlam : IsPredictableIntegrand 𝓕 lam) (hfin : ∀ ω, ∀ T : ℝ≥0,
+      ∫⁻ p in Ioc 0 T ×ˢ univ, lam (p.1, ω, p.2) ∂(nnvolume.prod Q) < ∞) :
+    ∃ A : Ω → MarkedLocallyFiniteMeasure ℝ≥0 E, Measurable A ∧
+      (∀ B : Set E, MeasurableSet B → Measurable[𝓕.predictable] fun p : ℝ≥0 × Ω ↦
+        (A p.2 : Measure (ℝ≥0 × E)) (Ioc 0 p.1 ×ˢ B)) ∧
+      ∀ ω, (A ω : Measure (ℝ≥0 × E)) =
+        (nnvolume.prod Q).withDensity fun p ↦ lam (p.1, ω, p.2) := by
+  by_cases hQ : SFinite Q
+  swap
+  · exact ⟨fun _ ↦ 0, measurable_const, by simp, by simp [Measure.prod_eq_zero_of_not_sfinite hQ]⟩
+  have hm (ω : Ω) (K : Set ℝ≥0) (hK : IsCompact K) :
+      (nnvolume.prod Q).withDensity (fun p ↦ lam (p.1, ω, p.2)) (K ×ˢ univ) < ∞ := by
+    refine Measure.measure_prod_univ_lt_top_of_forall_Ioc ?_ (fun T ↦ ?_) hK
+    · refine (withDensity_absolutelyContinuous _ _ ?_).trans_lt ENNReal.zero_lt_top
+      rw [Measure.prod_prod, measure_singleton, zero_mul]
+    · rw [withDensity_apply _ (measurableSet_Ioc.prod .univ)]
+      exact hfin ω T
+  refine ⟨fun ω ↦ .mk' _ (hm ω), ?_, fun B hB ↦ ?_, fun ω ↦
+    MarkedLocallyFiniteMeasure.toMeasure_mk' _ _⟩
+  · refine MarkedLocallyFiniteMeasure.measurable_iff.2
+      (Measure.measurable_of_measurable_coe _ fun S hS ↦ ?_)
+    simp only [MarkedLocallyFiniteMeasure.toMeasure_mk', withDensity_apply _ hS]
+    exact ((isPredictableIntegrand_iff.1 hlam).comp
+      𝓕.measurable_prodMk_predictable_prod).lintegral_prod_right'
+        (ν := (nnvolume.prod Q).restrict S)
+  · simp only [MarkedLocallyFiniteMeasure.toMeasure_mk',
+      withDensity_apply _ (measurableSet_Ioc.prod hB)]
+    exact hlam.measurable_setLIntegral_Ioc_prod Q B
 
 end Compensator
 
