@@ -179,9 +179,8 @@ theorem Monic.exists_map_evalRingHom_eq_scaleRoots_map_evalRingHom_inv {K : Type
     ((natDegree_scaleRoots _ _).trans (hQ.natDegree_map _))]
   refine congrArg _ (_root_.funext fun k ↦ ?_)
   have h : (reflect ((n - k) * D) (Q.coeff k)).eval s =
-      (Q.coeff k).eval s⁻¹ * s ^ ((n - k) * D) := by
-    rw [← mul_inv_eq_iff_eq_mul₀ (pow_ne_zero _ hs), ← inv_pow]
-    simpa using (Q.coeff k).eval₂_inv_reflect_mul_pow (RingHom.id K) (inv_ne_zero hs) (hD k k.isLt)
+      (Q.coeff k).eval s⁻¹ * s ^ ((n - k) * D) :=
+    (Q.coeff k).eval_reflect_of_ne_zero (hD k k.isLt) hs
   simp [h, hQ.natDegree_map, n, ← pow_mul, mul_comm D]
 
 /-- When `algebraMap F K u` is a unit of `K`, scaling the roots of `p` by `u` multiplies every
