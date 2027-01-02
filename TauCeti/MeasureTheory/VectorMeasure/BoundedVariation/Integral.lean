@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.MeasureTheory.VectorMeasure.Integral
+import TauCeti.MeasureTheory.VectorMeasure.Operations
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 import TauCeti.Topology.Order.Cadlag
 
@@ -40,6 +41,14 @@ densely ordered: on `ℕ` the integral is the sum `∑ k ∈ (0, n], B (v k) (f 
   `LocallyBoundedVariationOn.stieltjesIntegral_const` and
   `LocallyBoundedVariationOn.stieltjesIntegral_indicator_bot_add_sum_indicator_Ioc`: integrals of
   step functions.
+* `ContinuousLinearMap.stieltjesIntegral_comp_right_eq_stieltjesIntegral_comp`: exchanging
+  continuous linear maps on the integrator and on the integrand. Its consequences include
+  `ContinuousLinearMap.stieltjesIntegral_continuousLinearMap_comp` and
+  `ContinuousLinearMap.stieltjesIntegral_continuousLinearMap_comp_right` (composing the integrand,
+  respectively the integrator, with a continuous linear map),
+  `ContinuousLinearMap.stieltjesIntegral_apply_comp_right` and
+  `BoundedVariationOn.stieltjesIntegral_apply_smul_const` (integrators with values in a space of
+  continuous linear maps, such as a dual space, paired with the integrand by evaluation).
 * `TauCeti.norm_stieltjesIntegral_le`: the norm of the integral is at most `‖B‖` times the integral
   of `‖v‖` against the variation of `df`.
 * `TauCeti.tendsto_stieltjesIntegral_of_dominated_convergence` and
@@ -77,10 +86,14 @@ respect to the variation. In particular `E` is not assumed to be separable.
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/FiniteVariation/StieltjesIntegral.lean` by Rémy Degenne, declaration
-`stieltjesIntegral` and the lemmas about it, except those on jumps, on associativity and on
-continuous linear maps. Here the convergence theorems are stated along countably generated filters.
-The convergence theorems at a point, the linearity in `f` and `stieltjesIntegral_comp_min` do not
-assume that `f` is right-continuous; the uniform convergence theorem does.
+`stieltjesIntegral` and the lemmas about it, including
+`stieltjesIntegral_continuousLinearMap_comp`, `stieltjesIntegral_continuousLinearMap_comp_right`,
+`stieltjesIntegral_apply_comp_right` and `stieltjesIntegral_apply_smul_const`, but except those on
+jumps and on associativity. Here the convergence theorems are stated along countably generated
+filters, and the identities for continuous linear maps only require the integrand to be integrable
+up to `t`. The convergence theorems at a point, the linearity in `f`, `stieltjesIntegral_comp_min`
+and the identities which compose the integrator with a continuous linear map do not assume that `f`
+is right-continuous; the uniform convergence theorem does.
 -/
 
 public section
@@ -309,6 +322,95 @@ theorem tendsto_stieltjesIntegral_of_norm_le {κ : Type*} {l : Filter κ} [l.IsC
   · exact ae_restrict_of_forall_mem measurableSet_Ioc h_lim
 
 end TauCeti
+
+/-! ### Continuous linear maps -/
+
+namespace ContinuousLinearMap
+
+variable {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
+
+/-- A continuous linear map applied to the integrand can be moved into the bilinear map:
+`∫ B (L ∘ v, df) = ∫ (B ∘ L) (v, df)`. -/
+theorem stieltjesIntegral_continuousLinearMap_comp (B : E →L[ℝ] F →L[ℝ] G)
+    (L : E' →L[ℝ] E) {v : ι → E'} (hv : (stieltjesMeasureIic f t).Integrable v) :
+    stieltjesIntegral B (fun s ↦ L (v s)) f t = stieltjesIntegral (B ∘L L) v f t := by
+  rw [stieltjesIntegral_def, stieltjesIntegral_def]
+  exact integral_continuousLinearMap_comp hv.restrict
+
+/-- Exchanging continuous linear maps on the integrator and on the integrand: if
+`B (L x) z = B' x (M z)`, then `∫ B' (v, d(M ∘ f)) = ∫ B (L ∘ v, df)`. No right continuity is
+needed. -/
+theorem stieltjesIntegral_comp_right_eq_stieltjesIntegral_comp (L : E' →L[ℝ] E) (M : F →L[ℝ] F')
+    {B' : E' →L[ℝ] F' →L[ℝ] G} (hB : ∀ x z, B (L x) z = B' x (M z)) {v : ι → E'}
+    (hf : BoundedVariationOn (fun s ↦ f (min s t)) univ)
+    (hv : (stieltjesMeasureIic f t).Integrable v) :
+    stieltjesIntegral B' v (fun s ↦ M (f s)) t = stieltjesIntegral B (fun s ↦ L (v s)) f t := by
+  by_cases hG : CompleteSpace G
+  swap
+  · rw [stieltjesIntegral_def, stieltjesIntegral_def,
+      VectorMeasure.integral_of_not_completeSpace hG,
+      VectorMeasure.integral_of_not_completeSpace hG]
+  have h : (mapRangeL M (stieltjesMeasureIic f t)).restrict (Ioc ⊥ t) =
+      mapRangeL M ((stieltjesMeasureIic f t).restrict (Ioc ⊥ t)) := by
+    simp only [mapRangeL_eq_mapRange, restrict_mapRange]
+  rw [stieltjesIntegral_def, stieltjesIntegral_def,
+    hf.stieltjesMeasureIic_continuousLinearMap_comp M, h]
+  exact (map_integral_comp_eq_integral_mapRangeL _ hv.restrict L M (.id ℝ G) hB).symm
+
+/-- A continuous linear map applied to the integrator can be moved into the bilinear map:
+`∫ B (v, d(M ∘ f)) = ∫ B' (v, df)`, where `B' x y = B x (M y)`. No right continuity is needed. -/
+theorem stieltjesIntegral_continuousLinearMap_comp_right (B : E →L[ℝ] F' →L[ℝ] G)
+    (M : F →L[ℝ] F') {v : ι → E} (hf : BoundedVariationOn (fun s ↦ f (min s t)) univ)
+    (hv : (stieltjesMeasureIic f t).Integrable v) :
+    stieltjesIntegral B v (fun s ↦ M (f s)) t =
+      stieltjesIntegral (M.precomp G ∘L B) v f t :=
+  (ContinuousLinearMap.id ℝ E).stieltjesIntegral_comp_right_eq_stieltjesIntegral_comp M
+    (B := M.precomp G ∘L B) (fun _ _ ↦ by simp) hf hv
+
+/-- For an integrator `A` with values in a space of continuous linear maps, paired with the
+integrand by evaluation, `∫ v d(A ∘ L) = ∫ (L ∘ v) dA`. -/
+theorem stieltjesIntegral_apply_comp_right {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [CompleteSpace W] {A : ι → E →L[ℝ] W} (L : E' →L[ℝ] E) {v : ι → E'}
+    (hA : BoundedVariationOn (fun s ↦ A (min s t)) univ)
+    (hv : (stieltjesMeasureIic A t).Integrable v) :
+    stieltjesIntegral (ContinuousLinearMap.apply ℝ W) v (fun s ↦ A s ∘L L) t =
+      stieltjesIntegral (ContinuousLinearMap.apply ℝ W) (fun s ↦ L (v s)) A t := by
+  simpa only [precomp_apply] using
+    L.stieltjesIntegral_comp_right_eq_stieltjesIntegral_comp (L.precomp W)
+      (B := ContinuousLinearMap.apply ℝ W) (B' := ContinuousLinearMap.apply ℝ W)
+      (fun _ _ ↦ by simp) hA hv
+
+end ContinuousLinearMap
+
+namespace BoundedVariationOn
+
+/-- For a fixed vector `y`, integrating `s ↦ φ s • y` against `df` is integrating the real function
+`φ` against `d(s ↦ B y (f s))`. No right continuity is needed. -/
+theorem stieltjesIntegral_smul_const_eq_stieltjesIntegral_comp [CompleteSpace G] {φ : ι → ℝ}
+    (hf : BoundedVariationOn (fun s ↦ f (min s t)) univ)
+    (hφ : (stieltjesMeasureIic f t).Integrable φ) (y : E) :
+    stieltjesIntegral B (fun s ↦ φ s • y) f t =
+      stieltjesIntegral (ContinuousLinearMap.lsmul ℝ ℝ) φ (fun s ↦ B y (f s)) t := by
+  have h := (ContinuousLinearMap.toSpanSingleton ℝ y)
+    |>.stieltjesIntegral_comp_right_eq_stieltjesIntegral_comp (B y) (B := B)
+      (B' := ContinuousLinearMap.lsmul ℝ ℝ) (fun _ _ ↦ by simp) hf hφ
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply] using h.symm
+
+/-- For an integrator `A` with values in a space of continuous linear maps and a fixed vector `y`,
+integrating `s ↦ φ s • y` against `dA` is integrating the real function `φ` against
+`d(s ↦ A s y)`. -/
+theorem stieltjesIntegral_apply_smul_const {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [CompleteSpace W] {A : ι → E →L[ℝ] W} {φ : ι → ℝ}
+    (hA : BoundedVariationOn (fun s ↦ A (min s t)) univ)
+    (hφ : (stieltjesMeasureIic A t).Integrable φ) (y : E) :
+    stieltjesIntegral (ContinuousLinearMap.apply ℝ W) (fun s ↦ φ s • y) A t =
+      stieltjesIntegral (ContinuousLinearMap.lsmul ℝ ℝ) φ (fun s ↦ A s y) t := by
+  simpa only [ContinuousLinearMap.apply_apply] using
+    hA.stieltjesIntegral_smul_const_eq_stieltjesIntegral_comp
+      (B := ContinuousLinearMap.apply ℝ W) hφ y
+
+end BoundedVariationOn
 
 namespace LocallyBoundedVariationOn
 
