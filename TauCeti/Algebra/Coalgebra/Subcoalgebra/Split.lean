@@ -7,12 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 import TauCeti.Algebra.Coalgebra.Hom
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Saturation
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.RingTheory.Flat.FiniteSubset
 
 /-!
 # Coalgebras with enough split finite projective subcoalgebras
@@ -35,6 +37,7 @@ The property passes to tensor products and to arbitrary extensions of scalars. S
 ## Main declarations
 
 * `TauCeti.HasSplitFiniteSubcoalgebras`: the property.
+* `TauCeti.HasSplitFiniteSubcoalgebras.flat`: such a coalgebra is a flat module.
 * `TauCeti.HasSplitFiniteSubcoalgebras.of_equiv`: transport along an isomorphism of coalgebras.
 * `TauCeti.HasSplitFiniteSubcoalgebras.of_free`: free coalgebras over a principal ideal domain.
 * `TauCeti.HasSplitFiniteSubcoalgebras.tensorProduct`, with the more precise
@@ -70,6 +73,18 @@ class HasSplitFiniteSubcoalgebras (R : Type u) (B : Type v) [CommSemiring R] [Ad
     ∃ (D : Type v) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
       (i : D →ₗc[R] B) (r : B →ₗ[R] D), Module.Finite R D ∧ Module.Projective R D ∧
         Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap
+
+/-- A coalgebra with split finite subcoalgebras is a flat module, since each finitely generated
+submodule lies in a projective retract. -/
+instance (priority := low) HasSplitFiniteSubcoalgebras.flat (R : Type u) (B : Type v)
+    [CommSemiring R] [AddCommMonoid B] [Module R B] [Coalgebra R B]
+    [HasSplitFiniteSubcoalgebras R B] : Module.Flat R B :=
+  .of_forall_finset_subset fun s ↦
+    have ⟨_, _, _, _, i, _, _, _, hr, hi⟩ :=
+      exists_split_of_fg (Submodule.span R (s : Set B)) (Submodule.fg_span s.finite_toSet)
+    ⟨LinearMap.range i.toLinearMap,
+      .of_linearEquiv (LinearEquiv.ofLeftInverse (f := i.toLinearMap) hr).symm,
+      Submodule.subset_span.trans hi⟩
 
 /-- A finite projective coalgebra has split finite subcoalgebras: take the whole coalgebra. -/
 instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (R : Type u)

@@ -54,6 +54,8 @@ equivalence and is compatible with identities, composition and inverses.
   left factor.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
+* `TensorProduct.piRight_lTensor_apply_eq_lTensor_proj`: the components of an element of `N ⊗ N'`,
+  for a finite product `N'`.
 * `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
 * `TensorProduct.equivPiOfBijective`: an isomorphism `R ≃ ∀ i, M i`, `r ↦ (r • b i)ᵢ`, onto a
   finite product splits every `R`-module `N` as `∀ i, M i ⊗[R] N`, via `n ↦ (b i ⊗ n)ᵢ`.
@@ -277,6 +279,14 @@ theorem piRightHom_apply_eq_lTensor_proj (S : Type*) [CommSemiring S] [Algebra R
     piRightHom R S N M x i = (LinearMap.proj i).lTensor N x := by
   simpa only [LinearMap.pi_proj, LinearMap.lTensor_id, LinearMap.id_apply] using
     congrFun (piRightHom_lTensor_pi S (fun j ↦ LinearMap.proj (R := R) (φ := M) j) x) i
+
+/-- If `e` identifies `N'` with a finite product, then the component at `i` of the element of
+`∀ i, N ⊗ M i` given by `t : N ⊗ N'` is the image of `t` under `id ⊗ (proj i ∘ e)`. -/
+theorem piRight_lTensor_apply_eq_lTensor_proj [Fintype ι] [DecidableEq ι]
+    (e : N' ≃ₗ[R] ∀ i, M i) (t : N ⊗[R] N') (i : ι) :
+    piRight R R N M (e.lTensor N t) i = (LinearMap.proj i ∘ₗ e.toLinearMap).lTensor N t := by
+  rw [piRight_apply, piRightHom_apply_eq_lTensor_proj, LinearMap.lTensor_comp_apply,
+    ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap]
 
 /-- Composing `TensorProduct.piRight R S N M` with `(LinearMap.pi f).lTensor N` yields
 `LinearMap.pi fun i ↦ (f i).lTensor N`. -/

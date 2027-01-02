@@ -21,6 +21,11 @@ import TauCeti.RingTheory.TensorProduct.Maps
 The linear map `TensorProduct.lift f` induced by a bilinear map `f` commutes with scalar
 multiplication in `f` (`TensorProduct.lift_smul`).
 
+Exchanging the factors maps the image of `f ⊗ g` onto the image of `g ⊗ f`
+(`TensorProduct.comm_mem_range_map_iff`). If `g` maps the image of `q` into the image of `q'`, then
+`id ⊗ g` maps the image of `p ⊗ q` into the image of `p ⊗ q'`
+(`TensorProduct.lTensor_mem_range_map`).
+
 Tensor products of semilinear maps commute with the associator
 (`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`).
 For a semilinear map `g : R → S`, the product `g ⊗ f` commutes with the left unitor up to the scalar
@@ -71,6 +76,28 @@ theorem lift_smul {R R₂ S M N P : Type*} [CommSemiring R] [CommSemiring R₂] 
     [Monoid S] [DistribMulAction S P] [SMulCommClass R₂ S P] (s : S) (f : M →ₛₗ[σ] N →ₛₗ[σ] P) :
     lift (s • f) = s • lift f :=
   TensorProduct.ext' fun m n ↦ by simp
+
+/-- Exchanging the factors maps the image of `f ⊗ g` onto the image of `g ⊗ f`, for semilinear
+maps `f` and `g`. -/
+theorem comm_mem_range_map_iff {R S M M' N N' : Type*} [CommSemiring R] [CommSemiring S]
+    {σ : R →+* S} [RingHomSurjective σ] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
+    [Module S M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module S N']
+    (f : M →ₛₗ[σ] M') (g : N →ₛₗ[σ] N') {t : M' ⊗[S] N'} :
+    TensorProduct.comm S M' N' t ∈ LinearMap.range (map g f) ↔ t ∈ LinearMap.range (map f g) := by
+  rw [LinearMap.mem_range, LinearMap.mem_range, (TensorProduct.comm R M N).surjective.exists]
+  simp only [map_comm, EmbeddingLike.apply_eq_iff_eq]
+
+/-- If `g` maps the image of `q` into the image of `q'`, then `id ⊗ g` maps the image of `p ⊗ q`
+into the image of `p ⊗ q'`. -/
+theorem lTensor_mem_range_map {R M M' N N' P P' : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N']
+    [Module R N'] [AddCommMonoid P] [Module R P] [AddCommMonoid P'] [Module R P'] {p : M →ₗ[R] M'}
+    {q : N →ₗ[R] N'} {q' : P →ₗ[R] P'} {g : N' →ₗ[R] P'}
+    (h : (LinearMap.range q).map g ≤ LinearMap.range q') {t : M' ⊗[R] N'}
+    (ht : t ∈ LinearMap.range (map p q)) : g.lTensor M' t ∈ LinearMap.range (map p q') := by
+  obtain ⟨t, rfl⟩ := ht
+  rw [LinearMap.lTensor_map]
+  exact range_map_mono le_rfl ((LinearMap.range_comp q g).trans_le h) (LinearMap.mem_range_self _ t)
 
 variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
   {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']

@@ -10,20 +10,24 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.RightTransversal
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Section
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Intertwining
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Range
 
 /-!
 # Cotensor induction from a subgroup of finite index
 
 Let `H → G` be a homomorphism of affine group schemes over a commutative ring `R`, dual to
-`f : C → D`, and let the `R`-points `s i` of `G`, for `i` in a finite set `ι`, be a right
-transversal of `H` (`BialgHom.IsRightTransversal`): `G` is the disjoint union of the cosets `H s i`.
+`f : C → D`, where `C` is flat over `R`, and let the `R`-points `s i` of `G`, for `i` in a finite
+set `ι`, be a right transversal of `H` (`BialgHom.IsRightTransversal`): `G` is the disjoint union of
+the cosets `H s i`.
 This file describes the representation `TauCeti.Comodule.induced f M` of `G` induced from a
 representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` with
 `F(h g) = h • F(g)`, so they are determined by the values `F(s i)`, which are arbitrary.
@@ -41,6 +45,8 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
 ## Main definitions
 
 * `TauCeti.Comodule.inducedEquivPi`: the isomorphism `Ind M ≃ (ι → M)`, `F ↦ (F(s i))ᵢ`.
+* `TauCeti.Comodule.inducedSingle`: if `s i = 1`, the inclusion `M → Ind M` of the functions which
+  are `0` outside `H`, a morphism of representations of `H`.
 * `TauCeti.Comodule.inducedPiHom`: the morphism from the restriction of `Ind M` to `N` to the direct
   sum of the restrictions of `M` along the `θ i`.
 * `TauCeti.Comodule.inducedPointsEquiv`: induction becomes coinduction on points, if the spectrum of
@@ -52,6 +58,11 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
 
 * `TauCeti.Comodule.mem_induced_iff_lTensor_restrictMulRight`: the induced functions are those
   that are `h ↦ h • F(s i)` on each coset `H s i`.
+* `TauCeti.Comodule.inducedEquivPi_eq_inducedEval`: the value at `s i` is the value at the identity
+  of the translate by `s i`.
+* `TauCeti.Comodule.exact_inducedMap`: induction preserves exact sequences.
+* `TauCeti.Comodule.mem_range_lTensor_induced_iff`: the image of `Ind M ⊗ X'` in `Ind M ⊗ X` is
+  described by the values at the `s i`.
 * `TauCeti.Comodule.finrank_induced`: the rank of an induced representation.
 * `TauCeti.Comodule.inducedEval_surjective`: evaluation at the identity `Ind M → M` is surjective.
 * `TauCeti.Comodule.inducedPiHom_bijective`: the restriction of an induced representation.
@@ -101,6 +112,22 @@ theorem inducedEquivPi_apply (F : induced f.toCoalgHom M) (i : ι) :
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
   | tmul m c => simp
 
+/-- The component of `inducedEquivPi` at `i` is the value at the identity of the translate by
+`s i`. -/
+theorem inducedEquivPi_eq_inducedEval (F : induced f.toCoalgHom M) (i : ι) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M hs F i =
+      inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s i) F) := by
+  rw [inducedEquivPi_apply, CoalgHom.inducedEval_basePointsRepresentation]
+
+/-- If `s i` is the identity of `G`, then the component of `inducedEquivPi` at `i` is the value at
+the identity. -/
+theorem inducedEquivPi_eq_inducedEval_of_eq_one (F : induced f.toCoalgHom M) {i : ι}
+    (hi : s i = 1) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M hs F i = inducedEval f.toCoalgHom F := by
+  rw [inducedEquivPi_eq_inducedEval, hi, map_one, one_apply_eq_self]
+
 /-- The induced function with the values `m i` has the value `m i` at `s i`. -/
 @[simp]
 theorem lid_pointCochain_inducedEquivPi_symm (m : ι → M) (i : ι) :
@@ -138,6 +165,83 @@ theorem inducedEquivPi_inducedMap {M' : Type*} [AddCommMonoid M'] [Module R M'] 
   rw [inducedEquivPi, inducedEquivPi, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     inducedEquivTensorProduct_inducedMap, TensorProduct.piScalarRight_rTensor R,
     Function.comp_apply, Hom.coe_toLinearMap]
+
+include hs in
+/-- **Induction from a subgroup of finite index is exact.** -/
+theorem exact_inducedMap {M' M'' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
+    [AddCommMonoid M''] [Module R M''] [Comodule R D M''] {u : Hom R D M M'} {v : Hom R D M' M''}
+    (h : Function.Exact u v) :
+    Function.Exact (inducedMap f.toCoalgHom u) (inducedMap f.toCoalgHom v) := by
+  -- Induction applies a morphism to the values at the points `s i`.
+  rw [← Hom.coe_toLinearMap, ← Hom.coe_toLinearMap] at h ⊢
+  refine (Function.Exact.iff_of_ladder_linearEquiv (e₁ := inducedEquivPi M hs)
+    (e₂ := inducedEquivPi M' hs) (e₃ := inducedEquivPi M'' hs)
+    (g₁₂ := LinearMap.piMap fun _ ↦ u.toLinearMap) (g₂₃ := LinearMap.piMap fun _ ↦ v.toLinearMap)
+    (LinearMap.ext fun F ↦ funext fun i ↦ (inducedEquivPi_inducedMap hs u F i).symm)
+    (LinearMap.ext fun F ↦ funext fun i ↦ (inducedEquivPi_inducedMap hs v F i).symm)).mp
+      (LinearMap.exact_piMap_iff.mpr fun _ ↦ h)
+
+section Single
+
+variable {i : ι} (hi : s i = 1)
+
+variable (M) in
+/-- **The inclusion `M → Ind M`.** Let `s i` be the identity. Then `m` is mapped to the induced
+function with value `m` at `s i` and value `0` at the other points `s j`. This is a morphism of
+representations of `H`, and a section of the evaluation `Ind M → M` at the identity. It is
+`TauCeti.Comodule.inducedSection` for the extension by zero of functions from `H` to `G`, so the
+lemmas on `inducedSection` apply, such as `inducedEval_inducedSection` and naturality
+`inducedMap_inducedSection`. -/
+noncomputable abbrev inducedSingle :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    Hom R D M (induced f.toCoalgHom M) :=
+  inducedSection (hs.rTensor_comp_comul_comp_extendByZero i)
+    (hs.lTensor_comp_comul_comp_extendByZero hi) (hs.counit_comp_extendByZero hi)
+
+/-- The function `inducedSingle M hs hi m` has the value `m` at `s i` and the value `0` at the other
+points `s j`. -/
+theorem inducedSingle_apply [DecidableEq ι] (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedSingle M hs hi m = (inducedEquivPi M hs).symm (Pi.single i m) := by
+  refine Subtype.ext <| hs.tensor_ext fun j ↦ ?_
+  rw [coe_inducedSection_apply, ← LinearMap.lTensor_comp_apply,
+    hs.restrictMulRight_comp_extendByZero, lTensor_restrictMulRight_inducedEquivPi_symm,
+    Pi.single_apply]
+  split_ifs <;> simp
+
+/-- The values of `inducedSingle M hs hi m` at the points `s j`. -/
+-- This takes precedence over `inducedEquivPi_apply`, which unfolds the values.
+@[simp high]
+theorem inducedEquivPi_inducedSingle [DecidableEq ι] (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M hs (inducedSingle M hs hi m) = Pi.single i m := by
+  rw [inducedSingle_apply, LinearEquiv.apply_symm_apply]
+
+/-- The inclusion `inducedSingle` followed by the evaluation at the point `s j`. -/
+-- This takes precedence over `inducedEval_apply`, which unfolds the evaluation.
+@[simp high]
+theorem inducedEval_basePointsRepresentation_inducedSingle [DecidableEq ι] (j : ι) (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEval f.toCoalgHom
+        (basePointsRepresentation (H := C) _ (s j) (inducedSingle M hs hi m)) =
+      if j = i then m else 0 := by
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  rw [← inducedEquivPi_eq_inducedEval hs, inducedEquivPi_inducedSingle, Pi.single_apply]
+
+end Single
+
+variable {X : Type*} [AddCommMonoid X] [Module R X]
+
+/-- An element of `Ind M ⊗ X` lies in the image of `Ind M ⊗ X'`, for a linear map `p : X' → X`, if
+and only if its values in `M ⊗ X` at all `s i` lie in the image of `M ⊗ X'`. -/
+theorem mem_range_lTensor_induced_iff {X' : Type*} [AddCommMonoid X'] [Module R X']
+    (p : X' →ₗ[R] X) {t : induced f.toCoalgHom M ⊗[R] X} :
+    t ∈ LinearMap.range (p.lTensor (induced f.toCoalgHom M)) ↔
+      ∀ i, (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t ∈
+        LinearMap.range (p.lTensor M) := by
+  rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
+  exact TensorProduct.mem_range_map_iff_forall_rTensor_proj (inducedEquivPi M hs)
+    (inducedEquivPi M hs) (fun _ _ ↦ by rw [LinearMap.id_apply, LinearMap.id_apply]) p
 
 variable (M) in
 include hs in

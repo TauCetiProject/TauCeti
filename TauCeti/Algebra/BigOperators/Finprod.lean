@@ -171,6 +171,8 @@ when the support is infinite.
   `s` is `c ^ s.ncard`, and the sum is `s.ncard • c`.
 * `Set.Infinite.finprod_mem_ringHom_apply_eq_one`: the product of `σ x` over an infinite set of
   ring homomorphisms `σ` out of a division ring is the junk value `1`.
+* `List.Nodup.prod_map_eq_finprod` and `List.Nodup.sum_map_eq_finsum`: the product over a list
+  without repetitions which contains the multiplicative support is the `finprod`.
 -/
 
 public section
@@ -979,3 +981,13 @@ theorem finprod_mem_ringHom_apply_eq_one {K R : Type*} [DivisionRing K] [CommSem
   rwa [Function.mem_mulSupport, map_ne_one_iff σ σ.injective]
 
 end Set.Infinite
+
+/-- The product over a list without repetitions which contains every index at which the factor is
+not `1` is the product `∏ᶠ` over all indices. -/
+@[to_additive /-- The sum over a list without repetitions which contains every index at which the
+summand is not `0` is the sum `∑ᶠ` over all indices. -/]
+theorem List.Nodup.prod_map_eq_finprod {ι M : Type*} [CommMonoid M] {l : List ι} (hl : l.Nodup)
+    {f : ι → M} (hl' : ∀ i ∈ Function.mulSupport f, i ∈ l) : (l.map f).prod = ∏ᶠ i, f i := by
+  classical
+  rw [← List.prod_toFinset f hl]
+  exact (finprod_eq_prod_of_mulSupport_subset f fun i hi ↦ by simpa using hl' i hi).symm

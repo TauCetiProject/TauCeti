@@ -28,6 +28,8 @@ On the side of coordinate rings, the restriction of a `C`-comodule to `N` is giv
 
 * `TauCeti.ConstantGroup.IsSplitExtension.homOfCommute`: a linear map which commutes with the
   coactions of `D` and with the actions of `Γ` is a morphism of `C`-comodules.
+* `TauCeti.ConstantGroup.IsSplitExtension.traceHom`: the sum of the conjugates under `Γ` of a
+  morphism of representations of `N` is a morphism of representations of `L`.
 * `TauCeti.ConstantGroup.IsSplitExtension.comoduleOfRepresentation`: the `C`-comodule given by a
   `D`-comodule with a compatible action of `Γ`.
 
@@ -126,6 +128,57 @@ theorem map_restrictMulRight_comul (γ δ : Γ) (x : C) :
       rw [basePointsRepresentation_regular, f.restrictMulRight_apply]
 
 end Monoid
+
+section Trace
+
+variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
+  [CommSemiring D] [Bialgebra R D] [Group Γ] [Fintype Γ] {f : C →ₐc[R] D}
+  {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
+  {M M' : Type*} [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid M'] [Module R M']
+  [Comodule R C M']
+
+/-- **The trace of a morphism of representations of `N`.** For representations `M` and `M'` of `L`
+and a morphism `φ : M → M'` of representations of `N`, the sum of the conjugates `γ ∘ φ ∘ γ⁻¹` over
+`γ` in `Γ` is a morphism of representations of `L`. -/
+noncomputable def traceHom (φ : letI := Corestrict (M := M) f.toCoalgHom
+    letI := Corestrict (M := M') f.toCoalgHom
+    Comodule.Hom R D M M') : Comodule.Hom R C M M' :=
+  letI := Corestrict (M := M) f.toCoalgHom
+  letI := Corestrict (M := M') f.toCoalgHom
+  h.homOfCommute ((Representation.linHom ((basePointsRepresentation (H := C) M).comp s)
+    ((basePointsRepresentation (H := C) M').comp s)).norm φ.toLinearMap)
+    (LinearMap.ext fun m ↦ by
+      have hφ (m : M) : φ.toLinearMap.rTensor D (corestrictCoact f.toCoalgHom m) =
+          corestrictCoact f.toCoalgHom (φ m) := by
+        rw [LinearMap.rTensor_def, ← corestrict_coact, ← corestrict_coact, φ.map_coact_apply]
+      have hρ (γ : Γ) : ρ γ ∘ₗ ρ γ⁻¹ = LinearMap.id := by
+        rw [← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel, map_one, Module.End.one_eq_id]
+      simp only [Representation.norm, LinearMap.comp_apply, LinearMap.sum_apply, map_sum,
+        LinearMap.rTensor_sum, Representation.linHom_apply, MonoidHom.comp_apply,
+        Hom.coe_toLinearMap]
+      refine Finset.sum_congr rfl fun γ _ ↦ ?_
+      rw [h.corestrictCoact_basePointsRepresentation, ← hφ,
+        h.corestrictCoact_basePointsRepresentation, LinearMap.rTensor_map, TensorProduct.map_map,
+        hρ, LinearMap.rTensor_def])
+    (fun δ ↦ LinearMap.ext fun m ↦ by
+      -- The norm is fixed by conjugation with `δ`.
+      have hδ := LinearMap.congr_fun (Representation.self_norm_apply
+        (Representation.linHom ((basePointsRepresentation (H := C) M).comp s)
+          ((basePointsRepresentation (H := C) M').comp s)) δ φ.toLinearMap)
+        (basePointsRepresentation (H := C) M (s δ) m)
+      rw [Representation.linHom_apply] at hδ
+      simpa using hδ.symm)
+
+/-- The formula for the trace. -/
+theorem traceHom_apply (φ : letI := Corestrict (M := M) f.toCoalgHom
+    letI := Corestrict (M := M') f.toCoalgHom
+    Comodule.Hom R D M M') (m : M) :
+    h.traceHom φ m = ∑ γ : Γ, basePointsRepresentation (H := C) M' (s γ)
+      (φ (basePointsRepresentation (H := C) M (s γ⁻¹) m)) := by
+  rw [traceHom, homOfCommute_apply]
+  simp [Representation.norm]
+
+end Trace
 
 section Group
 

@@ -10,7 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.EnoughFree
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 public import TauCeti.CategoryTheory.Monoidal.ListTensor
+import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Submodule
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.LeftResolution
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Diagonal
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
@@ -53,6 +56,9 @@ applies to `GLₙ` over every commutative ring.
 
 * `TauCeti.FGComoduleCat.sumsOfExternalTensors_le`: the finite sums of exterior products, a class
   which is closed under finite sums, lie in every such class which contains the exterior products.
+* `CategoryTheory.ObjectProperty.ContainsFreeComodulesOver.sumsOfExternalTensors`: finite sums of
+  exterior products contain the free comodules over a product of subcoalgebras, if the classes of
+  the factors contain the free comodules over these subcoalgebras.
 * `CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfExternalTensors`: finite sums of
   exterior products contain enough free comodules, if the classes of the factors do.
 * `TauCeti.FGComoduleCat.sumsOfExternalTensors_le_tensorPowRetractHull`,
@@ -216,35 +222,44 @@ theorem sumsOfExternalTensors_le_tensorThickHull {U : ∀ i, FGComoduleCat.{u, u
     (tensorThickHull_map (corestrict (includeFactor R H i).hom.toCoalgHom)
       (·.corestrict (includeFactor R H i).hom.toCoalgHom) (h i M hM))
 
-/-- **Enough free comodules for a finite product.** If for each `i` the class `𝒰 i` of
-representations of `G i` contains enough free comodules, then so does the class of finite sums of
-exterior products of objects of the `𝒰 i`, for the product of the `G i`. -/
-theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfExternalTensors
-    (h : ∀ i, (𝒰 i).ContainsEnoughFreeComodules) :
-    (sumsOfExternalTensors 𝒰).ContainsEnoughFreeComodules := by
+/-- **Free comodules over a product of subcoalgebras.** If for each `i` the class `𝒰 i` of
+representations of `G i` contains the free comodules over `S i`, then the class of finite sums of
+exterior products of objects of the `𝒰 i` contains the free comodules over the product of the
+`S i` in the coordinate ring of the product of the `G i`. -/
+theorem _root_.CategoryTheory.ObjectProperty.ContainsFreeComodulesOver.sumsOfExternalTensors
+    {S : ∀ i, Submodule R (H i)} (h : ∀ i, (𝒰 i).ContainsFreeComodulesOver (S i)) :
+    (sumsOfExternalTensors 𝒰).ContainsFreeComodulesOver
+      (∏ᶠ i, (S i).map (includeFactor R H i).hom.toAlgHom.toLinearMap) := by
   classical
   have key := iteratedTensorProductDesc_induction R H (includeFactor R H)
-    (P := fun l X g ↦
+    (P := fun l X g ↦ ∃ T : Submodule R X,
+      T.map g.hom.toAlgHom.toLinearMap =
+        (l.map fun i ↦ (S i).map (includeFactor R H i).hom.toAlgHom.toLinearMap).prod ∧
       ((sumsOfListTensor 𝒰 l).inverseImage
-        (corestrict g.hom.toCoalgHom)).ContainsEnoughFreeComodules)
+        (corestrict g.hom.toCoalgHom)).ContainsFreeComodulesOver T)
     (fun X g e ↦ ?_) (fun i l Y g hi hY ↦ ?_)
-  · obtain ⟨l, hl, hl', key⟩ := key
+  · obtain ⟨l, hl, hl', T, hT, key⟩ := key
     rw [iteratedTensorProductDesc_includeFactor,
-      TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_toCoalgHom] at key
-    exact key.mono fun M hM ↦
+      TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id] at hT key
+    rw [BialgHom.id_toAlgHom, AlgHom.toLinearMap_id, Submodule.map_id,
+      hl.prod_map_eq_finprod fun i _ ↦ hl' i] at hT
+    rw [BialgHom.id_toCoalgHom] at key
+    exact (hT ▸ key).mono fun M hM ↦
       ⟨l, hl, hl', (sumsOfListTensor 𝒰 l).prop_of_iso ((corestrictId R _).app M) hM⟩
   · have : Module.Finite R X := .equiv e.symm.toLinearEquiv
     have : Module.Free R X := .of_equiv e.symm.toLinearEquiv
     -- The exterior products over the empty list are the unit, whatever the representations are.
     choose M hM using fun i ↦ (h i).nonempty.exists_prop
-    refine .of_finite_of_projective fun n ↦ ?_
+    have he := (bijective_algebraMap_of_linearEquiv e.symm.toLinearEquiv).surjective
+    refine ⟨1, Submodule.map_one _, Submodule.one_eq_top_iff.mpr he ▸ .top fun n ↦ ?_⟩
     obtain ⟨κ, hκ, ⟨i⟩⟩ := isSumOfUnits_iff.mp <|
       (corestrict.{u, u, u, u} g.hom.toCoalgHom).map_isSumOfUnits <|
         isSumOfUnits_of_fixedSubcomodule_eq_top (X := free R X (Fin n → R))
-          (bijective_algebraMap_of_linearEquiv
-            e.symm.toLinearEquiv).surjective.fixedSubcomodule_eq_top
+          he.fixedSubcomodule_eq_top
     exact ⟨κ, hκ, fun _ ↦ M, fun _ ↦ hM, ⟨i⟩⟩
-  · refine (h i).externalTensor hY fun M N hM ⟨κ, hκ, M', hM', ⟨e⟩⟩ ↦ ?_
+  · obtain ⟨T, hT, hY⟩ := hY
+    refine ⟨_, ?_, (h i).externalTensor hY fun M N hM ⟨κ, hκ, M', hM', ⟨e⟩⟩ ↦ ?_⟩
+    · rw [map_tensorProductDesc_range_mapIncl, hT, List.map_cons, List.prod_cons]
     rw [ObjectProperty.prop_inverseImage_iff, tensorProductDesc_hom, BialgHom.comp_toCoalgHom,
       Bialgebra.toCoalgHom_mulBialgHom, Bialgebra.TensorProduct.map_toCoalgHom]
     refine ⟨κ, hκ, fun k ↦ Function.update (M' k) i M,
@@ -255,6 +270,19 @@ theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfE
     rw [listTensor_cons, Function.update_self]
     exact congrArg _ (listTensor_congr fun j hj ↦ by
       rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hi)])
+
+/-- **Enough free comodules for a finite product.** If for each `i` the class `𝒰 i` of
+representations of `G i` contains enough free comodules, then so does the class of finite sums of
+exterior products of objects of the `𝒰 i`, for the product of the `G i`. -/
+theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfExternalTensors
+    (h : ∀ i, (𝒰 i).ContainsEnoughFreeComodules) :
+    (sumsOfExternalTensors 𝒰).ContainsEnoughFreeComodules := by
+  simp_rw [ObjectProperty.containsEnoughFreeComodules_iff_exists_containsFreeComodulesOver] at h ⊢
+  intro N hN
+  obtain ⟨M, hM, hNM⟩ := exists_fg_le_finprod_map_includeFactor R H hN
+  choose S hMS hS using fun i ↦ h i (M i) (hM i)
+  exact ⟨_, hNM.trans (finprod_le_finprod (Set.toFinite _) (Set.toFinite _)
+    fun i ↦ Submodule.map_mono (hMS i)), .sumsOfExternalTensors hS⟩
 
 /-- **Resolutions by exterior products over a finite product.** Let `U i` be a representation of
 `G i` for each `i` in the finite set `ι`, such that the retracts of finite sums of tensor powers of
