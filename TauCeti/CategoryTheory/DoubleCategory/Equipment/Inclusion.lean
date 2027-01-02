@@ -6,6 +6,7 @@ Authors: Tau Ceti Contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.FullyFaithful
 import TauCeti.CategoryTheory.DoubleCategory.Equipment.Restriction.Opposite
@@ -16,7 +17,8 @@ import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Opposite
 
 In a pseudo double category equipped with companions and conjoints, a tight arrow `f : a ⟶ b`
 has:
-* a **kernel** `f_! ⊙ f^*` witnessing the restriction of `U_b` along `(f, f)`, and
+* a **kernel** `f_! ⊙ f^*` witnessing the restriction of `U_b` along `(f, f)`, which is
+  `TauCeti.Restriction.cospan` for the cospan `(f, f)`, and
 * a **cokernel** `f^* ⊙ f_!` witnessing the extension of `U_a` along `(f, f)`.
 
 A tight arrow `f : a ⟶ b` is an **inclusion** (`IsInclusion f`) when its unit cell `U_f` is
@@ -31,8 +33,6 @@ adjunction unit `U_a ⇒ f_! ⊙ f^*` and to full faithfulness of postcompositio
 * `TauCeti.IsInclusion`, `TauCeti.IsCover`: cartesian and opcartesian unit-cell predicates,
   isomorphisms and identities as inclusions and covers, closure under composition, left/right
   cancellation, and tight/loose opposite dualities.
-* `TauCeti.Restriction.kernelCell`, `TauCeti.Restriction.kernel`: choice-free kernel `f_! ⊙ f^*`
-  of a companion–conjoint pair for `f`.
 * `TauCeti.Extension.cokernelCell`, `TauCeti.Extension.cokernel`: choice-free cokernel
   `f^* ⊙ f_!` of a companion–conjoint pair for `f`.
 * `TauCeti.isInclusion_iff_isIso_adjunction_unit`,
@@ -179,83 +179,14 @@ section KernelsAndCokernels
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-/-- The kernel cell `f_! ⊙ f^* ⇒ U_b` over `(f, f)` built from a companion and conjoint of `f`. -/
-def Restriction.kernelCell {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
-    Cell (F.loose ⊙ G.loose) (looseId b) f f :=
-  vcomp (hcomp F.counit G.counit) (rightUnitor (looseId b)) (Category.comp_id f)
-    (Category.comp_id f)
-
-/-- Defining formula for `Restriction.kernelCell`. -/
-theorem Restriction.kernelCell_def {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
-    Restriction.kernelCell F G =
-      vcomp (hcomp F.counit G.counit) (rightUnitor (looseId b)) (Category.comp_id f)
-        (Category.comp_id f) := (rfl)
-
-private theorem hcomp_rightUnitor_vcomp_kernelCell {a b : D} {f : a ⟶ b}
-    (F : Companion f) (G : Conjoint f) :
-    vcomp (hcomp (rightUnitor F.loose) (cellId G.loose)) (Restriction.kernelCell F G)
-        (Category.id_comp f) (Category.id_comp f) =
-      (Restriction.ofCompanionConjoint F (looseId b) G).cell := by
-  -- Unit naturality identifies the two possible unitors after the counit prefix.
-  have hunit :
-      vcomp (hcomp (rightUnitor (looseId b)) (cellId (looseId b))) (rightUnitor (looseId b))
-          (Category.id_comp (𝟙 b)) (Category.id_comp (𝟙 b)) =
-        vcomp (rightUnitor (looseId b ⊙ looseId b)) (leftUnitor (looseId b))
-          (Category.id_comp (𝟙 b)) (Category.id_comp (𝟙 b)) := by
-    rw [← PseudoDoubleCategory.unitCell_id b, PseudoDoubleCategory.rightUnitor_naturality,
-      PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId]
-  rw [Restriction.ofCompanionConjoint_cell_eq F (looseId b) G, Restriction.kernelCell_def,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (rightUnitor F.loose) (cellId G.loose))
-      (hcomp F.counit G.counit) (rightUnitor (looseId b)) (f₁₂ := f) (g₁₂ := f),
-    -- Move the right unitor past the left counit, keeping the right counit fixed.
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 b))
-      (hh := Category.id_comp f),
-    PseudoDoubleCategory.id_vcomp, ← PseudoDoubleCategory.unitCell_id b,
-    ← PseudoDoubleCategory.rightUnitor_naturality,
-    PseudoDoubleCategory.unitCell_id, ← PseudoDoubleCategory.vcomp_id G.counit,
-    -- Recombine the counits; the remaining globular suffix is the unit identity above.
-    PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 b))
-      (hh := Category.comp_id f),
-    PseudoDoubleCategory.vcomp_id,
-    PseudoDoubleCategory.vcomp_assoc (hcomp (hcomp F.counit (cellId (looseId b))) G.counit)
-      (hcomp (rightUnitor (looseId b)) (cellId (looseId b))) (rightUnitor (looseId b))
-      (f₂₃ := 𝟙 b) (g₂₃ := 𝟙 b),
-    hunit,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (hcomp F.counit (cellId (looseId b))) G.counit)
-      (rightUnitor (looseId b ⊙ looseId b)) (leftUnitor (looseId b))
-      (f₁₂ := f) (g₁₂ := f)]
-
-instance Restriction.isCartesianCell_kernelCell {a b : D} {f : a ⟶ b}
-    (F : Companion f) (G : Conjoint f) : IsCartesianCell (Restriction.kernelCell F G) := by
-  refine (IsCartesianCell.iso_vcomp_iff (hcomp (rightUnitor F.loose) (cellId G.loose))
-    (Restriction.kernelCell F G) (Category.id_comp f) (Category.id_comp f)).mp ?_
-  rw [hcomp_rightUnitor_vcomp_kernelCell]
-  exact (Restriction.ofCompanionConjoint F (looseId b) G).isCartesianCell
-
-/-- Choice-free restriction packaging `f_! ⊙ f^*` as the kernel of `f` via `F` and `G`
-(Hoshino–Nasu, Definition 3.1.3; Lambert, Definition 2.4). Exposed so `loose` and `cell` types
-reduce definitionally. -/
-@[expose]
-noncomputable def Restriction.kernel {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
-    Restriction f (looseId b) f :=
-  Restriction.ofIsCartesianCell (Restriction.kernelCell F G)
-
-@[simp]
-theorem Restriction.kernel_loose {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
-    (Restriction.kernel F G).loose = F.loose ⊙ G.loose := (rfl)
-
-@[simp]
-theorem Restriction.kernel_cell {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
-    (Restriction.kernel F G).cell = Restriction.kernelCell F G := (rfl)
-
-/-- Vertically composing the companion–conjoint adjunction unit with `Restriction.kernelCell`
+/-- Vertically composing the companion–conjoint adjunction unit with `Restriction.cospanCell`
 recovers the unit cell `U_f`. -/
-theorem Companion.adjunction_unit_vcomp_kernelCell {a b : D} {f : a ⟶ b}
+theorem Companion.adjunction_unit_vcomp_cospanCell {a b : D} {f : a ⟶ b}
     (F : Companion f) (G : Conjoint f) :
-    vcomp (F.adjunction G).unit (Restriction.kernelCell F G)
+    vcomp (F.adjunction G).unit (Restriction.cospanCell F G)
         (Category.id_comp f) (Category.id_comp f) =
       unitCell f := by
-  rw [Companion.adjunction_unit, Restriction.kernelCell_def,
+  rw [Companion.adjunction_unit, Restriction.cospanCell_def,
     PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (looseId a)) (hcomp F.unit G.unit) _
       (f₂₃ := f) (g₂₃ := f),
     ← PseudoDoubleCategory.vcomp_assoc (hcomp F.unit G.unit) (hcomp F.counit G.counit)
@@ -273,11 +204,11 @@ theorem isInclusion_iff_isIso_adjunction_unit {a b : D} {f : a ⟶ b}
     (F : Companion f) (G : Conjoint f) :
     IsInclusion f ↔ IsIso (F.adjunction G).unit := by
   rw [isInclusion_iff_isCartesianCell_unitCell,
-    ← Companion.adjunction_unit_vcomp_kernelCell F G]
+    ← Companion.adjunction_unit_vcomp_cospanCell F G]
   constructor
   · intro h
     have hcell : IsCartesianCell (F.adjunction G).unit :=
-      IsCartesianCell.of_vcomp (F.adjunction G).unit (Restriction.kernelCell F G)
+      IsCartesianCell.of_vcomp (F.adjunction G).unit (Restriction.cospanCell F G)
         (Category.id_comp f) (Category.id_comp f)
     have hiso : IsIsoCell (F.adjunction G).unit :=
       (isIsoCell_iff_isCartesianCell (F.adjunction G).unit).mpr hcell
@@ -285,7 +216,7 @@ theorem isInclusion_iff_isIso_adjunction_unit {a b : D} {f : a ⟶ b}
   · intro _
     have : IsIsoCell (F.adjunction G).unit :=
       (Globular.isIsoCell_iff_isIso (F.adjunction G).unit).mpr inferInstance
-    exact isCartesianCell_vcomp_of_eq (F.adjunction G).unit (Restriction.kernelCell F G)
+    exact isCartesianCell_vcomp_of_eq (F.adjunction G).unit (Restriction.cospanCell F G)
       (Category.id_comp f) (Category.id_comp f)
 
 /-- A tight arrow `f` with a companion and conjoint is an inclusion iff postcomposition with `f_!`
@@ -310,13 +241,13 @@ theorem Extension.cokernelCell_def {a b : D} {f : a ⟶ b} (F : Companion f) (G 
       vcomp (rightUnitorInv (looseId a)) (hcomp G.unit F.unit) (Category.id_comp f)
         (Category.id_comp f) := (rfl)
 
-private theorem tightOp_kernelCell_unop {a b : D} {f : a ⟶ b}
+private theorem tightOp_cospanCell_unop {a b : D} {f : a ⟶ b}
     (F : Companion f) (G : Conjoint f) :
     TightOp.Cell.unop
-        (Restriction.kernelCell ((Companion.tightOpEquivConjoint f).symm G)
+        (Restriction.cospanCell ((Companion.tightOpEquivConjoint f).symm G)
           ((Conjoint.tightOpEquivCompanion f).symm F)) =
       Extension.cokernelCell F G := by
-  rw [Restriction.kernelCell_def, Extension.cokernelCell_def]
+  rw [Restriction.cospanCell_def, Extension.cokernelCell_def]
   simp only [TightOp.unop_vcomp, TightOp.unop_hcomp, TightOp.unop_rightUnitor,
     Companion.tightOpEquivConjoint_symm_counit, Conjoint.tightOpEquivCompanion_symm_counit]
   -- `(looseId (op a)).unop = looseId a` and `(op _).unop = _` hold definitionally.
@@ -324,8 +255,8 @@ private theorem tightOp_kernelCell_unop {a b : D} {f : a ⟶ b}
 
 instance Extension.isOpcartesianCell_cokernelCell {a b : D} {f : a ⟶ b}
     (F : Companion f) (G : Conjoint f) : IsOpcartesianCell (Extension.cokernelCell F G) := by
-  rw [← tightOp_kernelCell_unop F G]
-  exact (isCartesianCell_tightOp_iff _).mp (Restriction.isCartesianCell_kernelCell _ _)
+  rw [← tightOp_cospanCell_unop F G]
+  exact (isCartesianCell_tightOp_iff _).mp (Restriction.isCartesianCell_cospanCell _ _)
 
 /-- Choice-free extension packaging `f^* ⊙ f_!` as the cokernel of `f` via `F` and `G`
 (Hoshino–Nasu, Definition 3.1.3; Lambert, Definition 2.4). Exposed so `loose` and `cell` types
@@ -351,10 +282,10 @@ theorem Companion.cokernelCell_vcomp_adjunction_counit {a b : D} {f : a ⟶ b}
         (Category.comp_id f) (Category.comp_id f) =
       unitCell f := by
   have hop := congrArg TightOp.Cell.unop
-    (Companion.adjunction_unit_vcomp_kernelCell
+    (Companion.adjunction_unit_vcomp_cospanCell
       ((Companion.tightOpEquivConjoint f).symm G)
       ((Conjoint.tightOpEquivCompanion f).symm F))
-  rw [TightOp.unop_vcomp, TightOp.unop_unitCell, tightOp_kernelCell_unop,
+  rw [TightOp.unop_vcomp, TightOp.unop_unitCell, tightOp_cospanCell_unop,
     Companion.adjunction_tightOp, TightOp.mapAdjunction_co_unit] at hop
   exact hop
 
@@ -398,20 +329,20 @@ theorem kernel_def {a b : D} (f : a ⟶ b) :
 /-- The cartesian cell witnessing `IsEquipment.kernel f` as a restriction of `U_b` along
 `(f, f)`. -/
 noncomputable def kernelCell {a b : D} (f : a ⟶ b) : Cell (kernel f) (looseId b) f f :=
-  Restriction.kernelCell (Companion.choose f) (Conjoint.choose f)
+  Restriction.cospanCell (Companion.choose f) (Conjoint.choose f)
 
 /-- Defining formula for `IsEquipment.kernelCell`. -/
 theorem kernelCell_def {a b : D} (f : a ⟶ b) :
-    kernelCell f = Restriction.kernelCell (Companion.choose f) (Conjoint.choose f) := (rfl)
+    kernelCell f = Restriction.cospanCell (Companion.choose f) (Conjoint.choose f) := (rfl)
 
 instance isCartesianCell_kernelCell {a b : D} (f : a ⟶ b) :
     IsCartesianCell (kernelCell f) :=
-  Restriction.isCartesianCell_kernelCell (Companion.choose f) (Conjoint.choose f)
+  Restriction.isCartesianCell_cospanCell (Companion.choose f) (Conjoint.choose f)
 
 /-- Canonical globular isomorphism `kernel f ≅ restrict f (looseId b) f`. -/
 noncomputable def kernelIsoRestrict {a b : D} (f : a ⟶ b) :
     GlobularIso (kernel f) (restrict f (looseId b) f) :=
-  (Restriction.kernel (Companion.choose f) (Conjoint.choose f)).uniqueUpToIso
+  (Restriction.cospan (Companion.choose f) (Conjoint.choose f)).uniqueUpToIso
     (Restriction.ofCompanionConjoint (Companion.choose f) (looseId b) (Conjoint.choose f))
 
 @[simp]
@@ -421,7 +352,7 @@ theorem kernelIsoRestrict_hom_vcomp_restrictCell {a b : D} (f : a ⟶ b) :
       kernelCell f := by
   rw [restrictCell_eq_ofCompanionConjoint]
   exact Restriction.uniqueUpToIso_hom_vcomp_cell
-    (Restriction.kernel (Companion.choose f) (Conjoint.choose f))
+    (Restriction.cospan (Companion.choose f) (Conjoint.choose f))
     (Restriction.ofCompanionConjoint (Companion.choose f) (looseId b) (Conjoint.choose f))
 
 @[simp]
@@ -431,7 +362,7 @@ theorem kernelIsoRestrict_inv_vcomp_kernelCell {a b : D} (f : a ⟶ b) :
       restrictCell f (looseId b) f := by
   rw [restrictCell_eq_ofCompanionConjoint]
   exact Restriction.uniqueUpToIso_inv_vcomp_cell
-    (Restriction.kernel (Companion.choose f) (Conjoint.choose f))
+    (Restriction.cospan (Companion.choose f) (Conjoint.choose f))
     (Restriction.ofCompanionConjoint (Companion.choose f) (looseId b) (Conjoint.choose f))
 
 /-- The chosen cokernel `f^* ⊙ f_!` of `f : a ⟶ b` in an equipment. Exposed so cells into and out

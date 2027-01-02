@@ -21,9 +21,9 @@ every cell between loose identities has equal frames `f = g` and is the unit cel
 
 ## Main declarations
 
-* `TauCeti.eq_of_cell_looseId`, `TauCeti.cell_looseId_eq_unitCell` and the instance
-  `TauCeti.subsingleton_cell_looseId`: cells between loose identities in a unit-pure double
-  category.
+* `TauCeti.eq_of_cell_looseId`, `TauCeti.cell_looseId_eq_unitCell` and the instances
+  `TauCeti.subsingleton_cell_looseId`, `TauCeti.subsingleton_cell_looseId_looseComp_looseId`: cells
+  between loose identities in a unit-pure double category.
 * `TauCeti.full_unit_iff`, `TauCeti.full_unit_iff_of_isFlat`: elementary characterizations of
   unit-purity.
 
@@ -81,6 +81,12 @@ instance subsingleton_cell_looseId {a b : D} {f g : a ⟶ b} :
   allEq α β := by
     obtain rfl := eq_of_cell_looseId α
     rw [cell_looseId_eq_unitCell α, cell_looseId_eq_unitCell β]
+
+/-- In a unit-pure pseudo double category there is at most one cell from `looseId a ⊙ looseId a`
+to `looseId b` with given frames. -/
+instance subsingleton_cell_looseId_looseComp_looseId {a b : D} {f g : a ⟶ b} :
+    Subsingleton (Cell (looseId a ⊙ looseId a) (looseId b) f g) where
+  allEq α β := (PseudoDoubleCategory.leftUnitorInv_vcomp_inj α β).mp (Subsingleton.elim _ _)
 
 end Cells
 
