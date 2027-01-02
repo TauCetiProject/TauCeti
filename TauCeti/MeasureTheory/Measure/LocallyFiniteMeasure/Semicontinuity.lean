@@ -14,21 +14,22 @@ import TauCeti.MeasureTheory.Measure.Vague
 /-!
 # Lower semicontinuity of integrals in the vague topology
 
-Let `S` and `T` be locally compact, second countable Hausdorff spaces with their Borel σ-algebras.
-For a lower semicontinuous kernel `F : S × T → ℝ≥0∞`, the double integral
-`∫⁻ x, ∫⁻ y, F (x, y) ∂ν ∂μ` is a jointly lower semicontinuous function of the locally finite
-measures `μ` on `S` and `ν` on `T`, for the vague topology. Mass escaping to infinity, or
+Let `S` and `T` be locally compact, second countable spaces with their Borel σ-algebras, where `S`
+is an `R1Space` (for instance a Hausdorff or a pseudometrizable space) and `T` is Hausdorff. For a
+lower semicontinuous kernel `F : S × T → ℝ≥0∞`, the double integral `∫⁻ x, ∫⁻ y, F (x, y) ∂ν ∂μ` is
+a jointly lower semicontinuous function of the locally finite measures `μ` on `S` and `ν` on `T`,
+for the vague topology. Mass escaping to infinity, or
 concentrating where `F` is infinite, can only make the double integral drop in the limit. The
 mutual energy of two measures for a nonnegative lower semicontinuous kernel is of this form.
 
 ## Main declarations
 
-* `TauCeti.LocallyFiniteMeasure.lowerSemicontinuous_lintegral_prodMk`: the integral of `F (x, ·)`
-  against `μ` is jointly lower semicontinuous in `x` and `μ`.
-* `TauCeti.LocallyFiniteMeasure.lowerSemicontinuous_lintegral_lintegral`: the double integral of `F`
-  is jointly lower semicontinuous in the two measures.
-* `TauCeti.le_liminf_lintegral_lintegral_of_tendsto_integral_compactlySupported`: the `liminf`
-  inequality for double integrals along two vaguely convergent families of measures.
+* `LowerSemicontinuous.lintegral_prodMk_locallyFiniteMeasure`: the integral of `F (x, ·)` against
+  `μ` is jointly lower semicontinuous in `x` and `μ`.
+* `LowerSemicontinuous.lintegral_lintegral_locallyFiniteMeasure`: the double integral of `F` is
+  jointly lower semicontinuous in the two measures.
+* `LowerSemicontinuous.le_liminf_lintegral_lintegral_of_tendsto_integral_compactlySupported`: the
+  `liminf` inequality for double integrals along two vaguely convergent families of measures.
 
 ## References
 
@@ -38,42 +39,39 @@ mutual energy of two measures for a nonnegative lower semicontinuous kernel is o
 
 public section
 
-open Filter MeasureTheory Topology TopologicalSpace
+open Filter MeasureTheory TauCeti Topology TopologicalSpace
 open scoped CompactlySupported ENNReal
 
-namespace TauCeti
+namespace LowerSemicontinuous
 
-variable {S T : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S]
+variable {S T : Type*} [TopologicalSpace S] [R1Space S] [LocallyCompactSpace S]
   [SecondCountableTopology S] [MeasurableSpace S] [BorelSpace S]
   [TopologicalSpace T] [T2Space T] [LocallyCompactSpace T]
   [SecondCountableTopology T] [MeasurableSpace T] [BorelSpace T]
 
-namespace LocallyFiniteMeasure
-
 /-- Integration of a lower semicontinuous integrand is jointly lower semicontinuous in a parameter
 of the integrand and the locally finite measure, for the vague topology. -/
-theorem lowerSemicontinuous_lintegral_prodMk {X : Type*} [TopologicalSpace X]
+theorem lintegral_prodMk_locallyFiniteMeasure {X : Type*} [TopologicalSpace X]
     [PseudoMetrizableSpace X] {F : X × S → ℝ≥0∞} (hF : LowerSemicontinuous F) :
     LowerSemicontinuous fun p : X × LocallyFiniteMeasure S ↦
       ∫⁻ y, F (p.1, y) ∂(p.2 : Measure S) := by
   let : PseudoMetricSpace X := pseudoMetrizableSpacePseudoMetric X
-  let : MetricSpace S := metrizableSpaceMetric S
+  let : PseudoMetricSpace S := pseudoMetrizableSpacePseudoMetric S
   exact lowerSemicontinuous_iff_le_liminf.2 fun p ↦
     le_liminf_lintegral_prodMk_of_tendsto_integral_compactlySupported hF
-      (tendsto_iff_forall_integral_tendsto.1 continuous_snd.continuousAt)
+      (LocallyFiniteMeasure.tendsto_iff_forall_integral_tendsto.1 continuous_snd.continuousAt)
       continuous_fst.continuousAt
 
 /-- The double integral of a lower semicontinuous kernel is jointly lower semicontinuous in the two
 locally finite measures, for the vague topology. -/
-theorem lowerSemicontinuous_lintegral_lintegral {F : S × T → ℝ≥0∞} (hF : LowerSemicontinuous F) :
+theorem lintegral_lintegral_locallyFiniteMeasure {F : S × T → ℝ≥0∞}
+    (hF : LowerSemicontinuous F) :
     LowerSemicontinuous fun p : LocallyFiniteMeasure S × LocallyFiniteMeasure T ↦
       ∫⁻ x, ∫⁻ y, F (x, y) ∂(p.2 : Measure T) ∂(p.1 : Measure S) :=
   -- The inner integral is lower semicontinuous in the point `x` and the measure on `T`, and the
   -- measures on `T` form a metrizable space of parameters for the outer integral.
-  (lowerSemicontinuous_lintegral_prodMk
-    ((lowerSemicontinuous_lintegral_prodMk hF).comp continuous_swap)).comp continuous_swap
-
-end LocallyFiniteMeasure
+  (hF.lintegral_prodMk_locallyFiniteMeasure.comp
+    continuous_swap).lintegral_prodMk_locallyFiniteMeasure.comp continuous_swap
 
 /-- **Fatou's lemma for double integrals under vague convergence.** If the locally finite measures
 `μs i` converge vaguely to `μ` and `νs i` converge vaguely to `ν`, then the double integral of a
@@ -92,7 +90,7 @@ theorem le_liminf_lintegral_lintegral_of_tendsto_integral_compactlySupported {ι
   have hν' : Tendsto (fun i ↦ LocallyFiniteMeasure.mk (νs i)) l (𝓝 (.mk ν)) :=
     LocallyFiniteMeasure.tendsto_iff_forall_integral_tendsto.2 (by simpa using hν)
   simpa [Function.comp_def] using
-    ((LocallyFiniteMeasure.lowerSemicontinuous_lintegral_lintegral hF).le_liminf
-      (.mk μ, .mk ν)).trans (hμ'.prodMk_nhds hν').liminf_le_liminf_comp
+    (hF.lintegral_lintegral_locallyFiniteMeasure.le_liminf (.mk μ, .mk ν)).trans
+      (hμ'.prodMk_nhds hν').liminf_le_liminf_comp
 
-end TauCeti
+end LowerSemicontinuous

@@ -72,7 +72,7 @@ theorem rieszMutualEnergy_le_liminf {ι : Type*} {l : Filter ι} (α : ℝ) {μs
     rieszMutualEnergy α μ ν ≤ liminf (fun i ↦ rieszMutualEnergy α (μs i) (νs i)) l := by
   have hkrn : Continuous fun p : E × E ↦ ‖p.1 - p.2‖ₑ ^ (α - Module.finrank ℝ E) := by fun_prop
   simpa only [rieszMutualEnergy_def] using
-    le_liminf_lintegral_lintegral_of_tendsto_integral_compactlySupported
-      hkrn.lowerSemicontinuous hμ hν
+    hkrn.lowerSemicontinuous.le_liminf_lintegral_lintegral_of_tendsto_integral_compactlySupported
+      hμ hν
 
 end TauCeti
