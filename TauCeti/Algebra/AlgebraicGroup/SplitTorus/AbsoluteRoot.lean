@@ -34,6 +34,8 @@ which `k` receives, such as those for the classical groups, determine the absolu
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.baseChangeMap_mkQuotient_one_tmul_eq_val_characterEquiv`: the
+  characters as restrictions of functions on `G`.
 * `TauCeti.SplitMaximalTorus.characterEquiv_mem_absoluteRoots_iff`: the absolute roots.
 * `TauCeti.SplitMaximalTorus.exists_mem_absoluteWeylGroup`: the absolute Weyl group.
 
@@ -79,6 +81,17 @@ theorem val_characterEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
   -- the inclusion functor and the bundling of the character group.
   rfl
 
+/-- **Extending a character of the torus to a function on the group**: if a function `h` on `G`
+restricts to the monomial of `x` on `T`, then its restriction to `T` over the algebraic closure is
+the character of `x`. -/
+theorem baseChangeMap_mkQuotient_one_tmul_eq_val_characterEquiv {x : ULift.{u} (Fin r) →₀ ℤ}
+    {h : H.obj} (hh : T.coordinateMap.hom h = MonoidAlgebra.single (Multiplicative.ofAdd x) 1) :
+    (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
+      (CommHopfAlgCat.mkQuotient H.obj T.definingIdeal)).hom (1 ⊗ₜ h) =
+        (T.characterEquiv x).toMul.val := by
+  rw [CommHopfAlgCat.baseChangeMap_apply_tmul, ← coordinateIso_inv_coordinateMap_apply, hh]
+  exact (T.val_characterEquiv x).symm
+
 /-- The multiplicative form of `T.characterEquiv`, which relabels the characters. -/
 private noncomputable def characterMulEquiv : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ≃*
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T.definingIdeal) :=
@@ -121,13 +134,8 @@ private theorem characterRestriction_one_tmul
         exact T.val_characterEquiv m.toAdd
       rw [hm, TensorProduct.tmul_smul, ← hval]
       simp [Algebra.ofId_apply]
-  have hx := congrArg (fun f ↦ f.hom.hom x) <|
-    (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
-  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-    CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hx
-  -- After the rewriting, the two sides differ only in that `T.coordinateIso` presents the quotient
-  -- of `H.obj` bundled again from its underlying Hopf algebra, which is `H.obj` by definition.
-  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, ← hx]
+  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply,
+    coordinateIso_inv_coordinateMap_apply]
 
 /-- **The absolute roots of a chosen split maximal torus are the nontrivial adjoint weights over the
 ground field.** -/

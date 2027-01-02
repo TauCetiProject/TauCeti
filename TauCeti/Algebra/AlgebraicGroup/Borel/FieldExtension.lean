@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Form
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
@@ -57,6 +58,8 @@ closed field the reduction of `G` stays reduced after any extension of scalars.
   field, the Borel subgroups over the base are the Borel subgroups.
 * `TauCeti.HopfIdeal.IsBorelOver.isBorel_of_baseChange`: a closed subgroup that becomes a Borel
   subgroup over an extension field is a Borel subgroup.
+* `TauCeti.HopfIdeal.IsBorel.isBorel_twist`: the twist of a Borel subgroup which is preserved by the
+  cocycle of a form is a Borel subgroup of the form.
 * `TauCeti.HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed`: the same comparison over an
   algebraically closed field, where no base change is needed.
 
@@ -250,6 +253,19 @@ theorem IsBorelOver.isBorel_of_baseChange {L : Type u} [Field L] [Algebra k L]
   exact (isBorel_iff_isBorelOverAlgClosed_baseChange_of_isAlgClosed K).mpr <|
     FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv (E := L) k K H' I ▸
       (hI.geometricFiber K).comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso k K H').symm
+
+/-- **A Borel subgroup which the cocycle preserves descends to the form.** Let `I` cut out a Borel
+subgroup `B` of `G` over `k`, and let `G₁` be a form of `G` with an isomorphism `e` over a Galois
+extension `L` of `k`. If the values of the cocycle of `G₁` map `B_L` into itself, then the twist of
+`B` is a Borel subgroup of `G₁` over `k`. -/
+theorem IsBorel.isBorel_twist {L : Type u} [Field L] [Algebra k L] [IsGalois k L]
+    {H₁ : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H₁] (hI : IsBorel k H I)
+    {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H}
+    (he : ∀ (σ : L ≃ₐ[k] L), ∀ x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := L) I,
+      (e.formCocycle σ).asIso.hom.hom x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := L) I) :
+    (I.twist e he).IsBorel k H₁ :=
+  (I.baseChangeHopfIdeal_twist e he ▸
+    (hI.isBorelOver.baseChange L).comapOfIso e).isBorel_of_baseChange
 
 /-- Over a field, a closed subgroup is a Borel subgroup over the base exactly when it is a Borel
 subgroup, that is, exactly when its base change to an algebraic closure is a Borel subgroup. -/

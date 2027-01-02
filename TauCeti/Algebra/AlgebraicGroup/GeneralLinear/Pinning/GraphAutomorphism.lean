@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Opposition
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Action
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
@@ -24,9 +25,9 @@ connected spectrum: `γ` acts by the graph automorphism `g ↦ Q (g⁻¹)ᵀ Q�
 antidiagonal matrix with entries `1, -1, 1, …` from the top row. The automorphism preserves the
 diagonal torus, the upper triangular Borel subgroup and the set of simple root vectors. As `GL_n` is
 its own dual group, the lift of the dual action is the action of the Galois group on the dual group
-of the quasi-split unitary group. The construction uses only a homomorphism `ε` to `{1, -1}`. The
-identification of the action on characters with the Galois action of a unitary group is not part of
-this file.
+of the quasi-split unitary group. The construction uses only a homomorphism `ε` to `{1, -1}`. For a
+continuous `ε`, the quasi-split unitary group and its Galois action on characters are in
+`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.QuasiSplitUnitary`.
 
 ## Main definitions
 
@@ -38,6 +39,8 @@ this file.
 
 * `TauCeti.GeneralLinear.dualCotangentMap_typeAGraphCoordinateIso_matrixUnitTangent`: the
   differential permutes the simple root vectors.
+* `TauCeti.GeneralLinear.splitMaximalTorus_coordinateMap_comp_typeAGraphAction`: the restriction of
+  the action to the diagonal torus.
 
 ## References
 
@@ -127,6 +130,24 @@ def unitaryPinnedAction :
 theorem unitaryPinnedAction_coordinate :
     (unitaryPinnedAction R n ε).coordinate = (typeAGraphAction R n).comp ε :=
   (rfl)
+
+/-- **The action through the graph automorphism on the diagonal torus**: on the characters of the
+torus, a sign acts through the opposition automorphism of the based root datum. -/
+theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (u : ℤˣ) :
+    (splitMaximalTorus R (n + 1)).coordinateMap.hom.comp (typeAGraphAction R n u).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative
+        ((diagonalRootBase.{u} n).oppositionAction u :
+          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddEquiv.toAddMonoidHom)).comp
+        (splitMaximalTorus R (n + 1)).coordinateMap.hom := by
+  -- The weights of the root datum are the characters of the torus.
+  have h : ((diagonalRootBase.{u} n).oppositionAction u :
+      (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddEquiv =
+        (rootModel R n).characterCongr (rootModel R n)
+          ((diagonalRootBase.{u} n).oppositionAction u : (diagonalRootDatum (n + 1)).Aut) :=
+    ((rootModel R n).eq_characterCongr_iff _).mpr fun x ↦ by simp
+  have hu := (unitaryPinnedAction R n (.id ℤˣ)).coordinateMap_comp_coordinate u
+  rwa [unitaryPinnedAction_coordinate, MonoidHom.comp_id, MonoidHom.comp_id, ← h,
+    standardPinning_torus] at hu
 
 /-- **The dual of the quasi-split unitary action.** The action of `Q` through a sign `ε` and the
 graph automorphism lifts the dual of the action through `ε` and the opposition automorphism, for

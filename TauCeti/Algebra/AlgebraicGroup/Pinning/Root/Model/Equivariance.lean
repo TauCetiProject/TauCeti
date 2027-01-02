@@ -38,6 +38,8 @@ with the central points.
 
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isPinnedIso_coordinate`: the values of a lift
   are pinned isomorphisms.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinateMap_comp_coordinate`: the restriction
+  of a lift to the torus.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.subsingleton`: uniqueness of the lift.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.conjAut_coordinate` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.coordinate_hom_comp`: pinned isomorphisms are
@@ -86,6 +88,21 @@ theorem PinnedAction.isPinnedIso_coordinate (L : M.PinnedAction a) (q : Q) :
     rw [← L.dualCotangentMap_simpleRootVector, ← LinearMap.comp_apply,
       ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp]
     simp
+
+/-- **The automorphism by which `q` acts restricts to the torus as the based action**: it acts on
+the characters of the torus through `a q`. The statement for the inverse automorphism is
+`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinateMap_comp_coordinate_inv`. -/
+theorem PinnedAction.coordinateMap_comp_coordinate (L : M.PinnedAction a) (q : Q) :
+    p.torus.coordinateMap.hom.comp (L.coordinate q).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterCongr M (a q : P.Aut)).toAddMonoidHom.toMultiplicative).comp
+          p.torus.coordinateMap.hom := by
+  have h := congrArg (·.hom) (L.isPinnedIso_coordinate q).hom_comp_coordinateMap
+  simp only [CommHopfAlgCat.hom_comp, SplitTorus.hom_characterCoordinateRingIso_hom,
+    MonoidAlgebra.domCongrBialgEquiv_toBialgHom] at h
+  -- The homomorphism underlying the multiplicative form of an additive equivalence is the
+  -- multiplicative form of the underlying additive homomorphism by definition.
+  exact h
 
 /-- A lift of a based action acts by automorphisms which are pinned in the sense of
 `TauCeti.Pinning.pinnedAut`. -/

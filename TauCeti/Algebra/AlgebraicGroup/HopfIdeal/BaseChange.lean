@@ -38,6 +38,8 @@ along `h ↦ 1 ⊗ h`.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_sup` and
   `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_iSup`: base change of Hopf ideals preserves binary
   joins and suprema of families.
+* `TauCeti.CommHopfAlgCat.baseChangeMap_hom_mem_baseChangeHopfIdeal`: the base change of a
+  homomorphism which carries `J` into `J'` carries `J_K` into `J'_K`.
 * `TauCeti.CommHopfAlgCat.map_mem_baseChangeHopfIdeal`: any `k`-algebra map between scalar
   algebras carries `J_{K₁}` into `J_{K₂}`; in particular `J_K` is stable under every algebra
   endomorphism of the scalar factor.
@@ -86,6 +88,8 @@ along `h ↦ 1 ⊗ h`.
   across an ambient base-change isomorphism carrying the base-changed ideal to a target ideal.
 * `TauCeti.CommHopfAlgCat.baseChangeIsoOfEqQuotient`: the same transport for Hopf algebras
   presented as the two quotients only up to equality.
+* `TauCeti.CommHopfAlgCat.baseChangeQuotientIsoOfComapEq`: closed subgroups over `k` which
+  correspond over `K` are isomorphic over `K`.
 * `TauCeti.CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom`: the identification is
   compatible with the two quotient morphisms.
 * `TauCeti.CommHopfAlgCat.mem_quotientPointsSubgroup_baseChangeHopfIdeal_iff`: a point of the
@@ -258,6 +262,14 @@ theorem baseChangeHopfIdeal_mono {J J' : HopfIdeal k H} (hJ : J ≤ J') :
     baseChangeHopfIdeal (K := K) J ≤ baseChangeHopfIdeal (K := K) J' := by
   rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal, baseChangeHopfIdeal_toIdeal]
   exact Ideal.map_mono (HopfIdeal.toIdeal_le_toIdeal.mpr hJ)
+
+/-- The base change of a homomorphism which carries `J` into `J'` carries `J_K` into `J'_K`. -/
+theorem baseChangeMap_hom_mem_baseChangeHopfIdeal {f : H ⟶ L} {J : HopfIdeal k H}
+    {J' : HopfIdeal k L} (h : ∀ x ∈ J, f.hom x ∈ J') {x : K ⊗[k] H}
+    (hx : x ∈ baseChangeHopfIdeal (K := K) J) :
+    (baseChangeMap (K := K) f).hom x ∈ baseChangeHopfIdeal (K := K) J' :=
+  HopfIdeal.map_le_iff.mp ((baseChangeHopfIdeal_map f J).ge.trans
+    (baseChangeHopfIdeal_mono (HopfIdeal.map_le_iff.mpr h))) hx
 
 /-- Containment of base-changed Hopf ideals passes along every `k`-algebra homomorphism `K₁ → K₂` of
 the scalar algebras. -/
@@ -823,6 +835,42 @@ theorem mkQuotient_comp_quotientBaseChangeIsoOfMapEq_inv
       e.inv ≫ baseChangeMap (K := K) (mkQuotient H J) := by
   rw [Iso.comp_inv_eq, Category.assoc,
     baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom, Iso.inv_hom_id_assoc]
+
+/-- An isomorphism `e` between the base changes of two Hopf algebras over `k` for which the base
+change of `J'` is the preimage of that of `J` induces an isomorphism between the base changes of the
+quotients. Geometrically, closed subgroups over `k` which correspond over `K` are isomorphic over
+`K`. -/
+noncomputable def baseChangeQuotientIsoOfComapEq {H' : _root_.CommHopfAlgCat.{v} k}
+    (e : baseChange (K := K) H' ≅ baseChange (K := K) H) {J : HopfIdeal k H} {J' : HopfIdeal k H'}
+    (h : baseChangeHopfIdeal (K := K) J' = (baseChangeHopfIdeal (K := K) J).comapOfSurjective
+      e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) :
+    baseChange (K := K) (quotient H' J') ≅ baseChange (K := K) (quotient H J) :=
+  (quotientBaseChangeIso J').symm ≪≫ quotientIsoOfComapEq e _ h.symm ≪≫ quotientBaseChangeIso J
+
+/-- The isomorphism between the base changes of corresponding quotients commutes with the quotient
+morphisms. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_mkQuotient_comp_baseChangeQuotientIsoOfComapEq_hom
+    {H' : _root_.CommHopfAlgCat.{v} k} (e : baseChange (K := K) H' ≅ baseChange (K := K) H)
+    {J : HopfIdeal k H} {J' : HopfIdeal k H'}
+    (h : baseChangeHopfIdeal (K := K) J' = (baseChangeHopfIdeal (K := K) J).comapOfSurjective
+      e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) :
+    baseChangeMap (K := K) (mkQuotient H' J') ≫ (baseChangeQuotientIsoOfComapEq e h).hom =
+      e.hom ≫ baseChangeMap (K := K) (mkQuotient H J) := by
+  simp [baseChangeQuotientIsoOfComapEq, ← mkQuotient_comp_quotientBaseChangeIso_hom]
+
+/-- The inverse of the isomorphism between the base changes of corresponding quotients commutes with
+the quotient morphisms. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_mkQuotient_comp_baseChangeQuotientIsoOfComapEq_inv
+    {H' : _root_.CommHopfAlgCat.{v} k} (e : baseChange (K := K) H' ≅ baseChange (K := K) H)
+    {J : HopfIdeal k H} {J' : HopfIdeal k H'}
+    (h : baseChangeHopfIdeal (K := K) J' = (baseChangeHopfIdeal (K := K) J).comapOfSurjective
+      e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) :
+    baseChangeMap (K := K) (mkQuotient H J) ≫ (baseChangeQuotientIsoOfComapEq e h).inv =
+      e.inv ≫ baseChangeMap (K := K) (mkQuotient H' J') := by
+  rw [Iso.comp_inv_eq, Category.assoc,
+    baseChangeMap_mkQuotient_comp_baseChangeQuotientIsoOfComapEq_hom, Iso.inv_hom_id_assoc]
 
 /-- **Quotient isomorphisms are natural under base change.** Let `φ : H₁ ≅ H₂` over `k` and
 `φ' : H₁' ≅ H₂'` over `K` induce isomorphisms of Hopf-ideal quotients, and let `t₁`, `t₂` be

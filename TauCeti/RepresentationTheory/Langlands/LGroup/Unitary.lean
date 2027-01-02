@@ -21,7 +21,9 @@ with `ε w = -1` acts by `g ↦ Q (g⁻¹)ᵀ Q⁻¹`, where `Q` is the antidiag
 For any homomorphism `ε : W →* {1, -1}`, this file identifies the L-group of this action with the
 semidirect product of `GL_{n+1}(A)` and `W` for the action on matrices. It is a topological group if
 the kernel of `ε` is open. It is not the direct product in the evident way: if `ε w = -1`, then `w`
-does not commute with the scalar matrix of a unit `u` with `u² ≠ 1`.
+does not commute with the scalar matrix of a unit `u` with `u² ≠ 1`. For the unitary group itself
+and its absolute root datum see
+`TauCeti.Langlands.LGroup.exists_continuousMulEquiv_unitary_of_isInnerTwist`.
 
 For `n = 0` the unitary group is the norm-one torus of `E / F`, and the action on `GL_1(A)` is
 inversion (`TauCeti.typeAGraphAutomorphism_zero`).

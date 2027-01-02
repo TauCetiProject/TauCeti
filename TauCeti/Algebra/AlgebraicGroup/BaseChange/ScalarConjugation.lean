@@ -240,6 +240,14 @@ theorem _root_.AlgEquiv.smul_aut_asIso_inv (σ : L ≃ₐ[k] L) (a : Aut (baseCh
     (σ • a).asIso.inv = ofHom (a.asIso.inv.hom.scalarConj σ) :=
   (rfl)
 
+/-- The scalar automorphisms fix the automorphisms by which an action over the ground ring acts on
+the scalar extension. -/
+@[simp]
+theorem _root_.AlgEquiv.smul_baseChangeAction {Θ : Type*} [Monoid Θ] (σ : L ≃ₐ[k] L)
+    (ρ : Θ →* Aut H) (θ : Θ) : σ • baseChangeAction L ρ θ = baseChangeAction L ρ θ :=
+  Aut.ext_asIso_hom <| by
+    rw [AlgEquiv.smul_aut_asIso_hom, baseChangeAction_asIso_hom, ofHom_scalarConj_baseChangeMap]
+
 open scoped AlgEquiv in
 /-- The map from automorphisms of the Hopf algebra to automorphisms of the algebra is equivariant
 for the scalar automorphisms. -/

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.Algebra.Form
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange.Topology
 import TauCeti.Algebra.HopfAlgebra.GaloisDescent
 
 /-!
@@ -33,6 +36,9 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
 ## Main definitions
 
 * `CategoryTheory.Iso.formCocycle`: the cocycle of a form.
+* `TauCeti.HopfIdeal.twist`: the closed subgroup of a form over `k` which comes from a closed
+  subgroup of `G` that the cocycle preserves, characterized by `TauCeti.HopfIdeal.mem_twist_iff`
+  and `TauCeti.HopfIdeal.eq_twist_iff`.
 
 ## Main results
 
@@ -43,6 +49,14 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
   cocycles are cohomologous.
 * `CategoryTheory.Iso.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective`: a closed subgroup of
   `G` that is preserved by the cocycle of a form gives a closed subgroup of the form over `k`.
+* `TauCeti.CommHopfAlgCat.exists_formCocycle_eq_baseChangeAction`: an action of the Galois group on
+  `G` by automorphisms over `k` is the cocycle of a form, under a continuity condition.
+  `TauCeti.FiniteTypeCommHopfAlgCat.exists_formCocycle_eq_baseChangeAction` is the case of a group
+  of finite type and an action with open kernel, and
+  `TauCeti.FiniteTypeCommHopfAlgCat.exists_formCocycle_toAlgEquiv_eq_baseChangeAction` its case for
+  the absolute Galois group of a perfect field.
+* `TauCeti.CommHopfAlgCat.inv_hom_one_tmul_eq_smul`: the Galois action on the functions on this
+  form which come from functions on `G` over `k`.
 
 ## References
 
@@ -270,3 +284,123 @@ theorem exists_formCocycle_eq [IsGalois k L] {H : CommHopfAlgCat.{max v w} k}
     hom_ofHom, hom_ofHom, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom]
 
 end TauCeti.NonabelianH1.Cocycle
+
+namespace TauCeti.CommHopfAlgCat
+
+/-- **The twist by an action over the ground field.** Let the Galois group act on an affine group
+`G` over `k` through a homomorphism `ρ` to the automorphisms of `G` over `k`, and suppose that its
+base change to `L` is continuous. For `G` of finite type this means that the kernel of `ρ` is open.
+The Galois group fixes the base changes of automorphisms over `k`, so that the base change of `ρ` is
+a cocycle, and it is the cocycle of a form of `G`. -/
+theorem exists_formCocycle_eq_baseChangeAction [IsGalois k L] {H : CommHopfAlgCat.{max v w} k}
+    {ρ : Gal(L/k) →* Aut H} (hρ : Continuous (baseChangeAction L ρ)) :
+    ∃ (H₁ : CommHopfAlgCat.{max v w} k) (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H),
+      ∀ σ, e.formCocycle σ = baseChangeAction L ρ σ := by
+  let c : NonabelianH1.Cocycle Gal(L/k) (Aut (baseChange (K := L) H)) :=
+    ⟨baseChangeAction L ρ, hρ, fun σ τ ↦ by
+      rw [map_mul, AlgEquiv.smul_baseChangeAction]⟩
+  obtain ⟨H₁, e, he⟩ := c.exists_formCocycle_eq
+  exact ⟨H₁, e, fun σ ↦ DFunLike.congr_fun he σ⟩
+
+/-- **The twist of an affine group of finite type by an action over the ground field.** Let the
+Galois group of `L / k` act on an affine group `G` of finite type by automorphisms over `k`, with
+open kernel. This action is the cocycle of a form of `G`, which is of finite type. -/
+theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.exists_formCocycle_eq_baseChangeAction
+    {k L : Type u} [Field k] [Field L] [Algebra k L] [IsGalois k L]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {ρ : Gal(L/k) →* Aut H.obj}
+    (hρ : IsOpen (ρ.ker : Set Gal(L/k))) :
+    ∃ (H₁ : FiniteTypeCommHopfAlgCat.{u, u} k)
+      (e : baseChange (K := L) H₁.obj ≅ baseChange (K := L) H.obj),
+      ∀ σ, e.formCocycle σ = baseChangeAction L ρ σ := by
+  obtain ⟨H₁, e, he⟩ := CommHopfAlgCat.exists_formCocycle_eq_baseChangeAction <|
+    MonoidHom.continuous_of_isOpen_ker (baseChangeAction L ρ) (isOpen_ker_baseChangeAction _ hρ)
+  have : Algebra.FiniteType k H₁ := e.finiteType_of_baseChange
+  exact ⟨.of k H₁, e, he⟩
+
+/-- **The twist of an affine group by an action of the absolute Galois group.** Let the absolute
+Galois group of a perfect field `k` act on an affine group `G` of finite type by automorphisms over
+`k`, with open kernel. This action is the cocycle of a form of `G`, which is of finite type. -/
+theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.exists_formCocycle_toAlgEquiv_eq_baseChangeAction
+    {k : Type u} [Field k] [PerfectField k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (ρ : Field.absoluteGaloisGroup k →* Aut H.obj)
+    (hρ : IsOpen (ρ.ker : Set (Field.absoluteGaloisGroup k))) :
+    ∃ (H₁ : FiniteTypeCommHopfAlgCat.{u, u} k)
+      (e : baseChange (K := AlgebraicClosure k) H₁.obj ≅
+        baseChange (K := AlgebraicClosure k) H.obj),
+      ∀ σ, e.formCocycle (Field.absoluteGaloisGroup.toAlgEquiv σ) =
+        baseChangeAction (AlgebraicClosure k) ρ σ := by
+  let τ := Field.absoluteGaloisGroup.toAlgEquiv (k := k)
+  -- The topology of the absolute Galois group is the Krull topology by definition.
+  have hτ : Continuous τ.symm := continuous_id
+  obtain ⟨H₁, e, he⟩ := FiniteTypeCommHopfAlgCat.exists_formCocycle_eq_baseChangeAction
+    (L := AlgebraicClosure k) (ρ := ρ.comp τ.symm.toMonoidHom) (hρ.preimage hτ)
+  exact ⟨H₁, e, fun σ ↦ (he (τ σ)).trans <| baseChangeAction_congr _ <| by simp⟩
+
+/-- Let `G₁` be a form of `G` whose cocycle at `σ` is the base change of the automorphism `ρ θ` of
+`G` over `k`. Then `σ` acts on the functions on `G₁` which come from functions `1 ⊗ h` on `G`
+through `ρ θ`. -/
+theorem inv_hom_one_tmul_eq_smul [Algebra.IsIntegral k L] {H₁ H : CommHopfAlgCat.{v} k}
+    {Θ : Type*} [Monoid Θ] {ρ : Θ →* Aut H}
+    {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H} {σ : Gal(L/k)} {θ : Θ}
+    (h : e.formCocycle σ = baseChangeAction L ρ θ) (x : H) :
+    e.inv.hom (1 ⊗ₜ (ρ θ).asIso.hom.hom x) = σ • (e.inv.hom (1 ⊗ₜ x) : L ⊗[k] H₁) := by
+  have hc := e.formCocycle_asIso_hom_apply σ (1 ⊗ₜ x)
+  rw [h, baseChangeAction_asIso_hom, baseChangeMap_apply_tmul, ScalarAut.smul_tmul, map_one] at hc
+  exact (congrArg e.inv.hom hc).trans (e.hom_inv_id_apply _)
+
+/-- Let the cocycle of a form of `G` at `σ` be the base change of the automorphism `ρ θ` of `G` over
+`k`. If `ρ θ` maps a closed subgroup of `G` into itself, then the cocycle at `σ` maps its base
+change to `L` into itself. -/
+theorem formCocycle_hom_mem_baseChangeHopfIdeal [Algebra.IsIntegral k L]
+    {H₁ H : CommHopfAlgCat.{v} k} {Θ : Type*} [Monoid Θ] {ρ : Θ →* Aut H}
+    {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H} {σ : Gal(L/k)} {θ : Θ}
+    (h : e.formCocycle σ = baseChangeAction L ρ θ) {I : HopfIdeal k H}
+    (hI : ∀ x ∈ I, (ρ θ).asIso.hom.hom x ∈ I) {x : L ⊗[k] H}
+    (hx : x ∈ baseChangeHopfIdeal (K := L) I) :
+    (e.formCocycle σ).asIso.hom.hom x ∈ baseChangeHopfIdeal (K := L) I := by
+  rw [h, baseChangeAction_asIso_hom]
+  exact baseChangeMap_hom_mem_baseChangeHopfIdeal hI hx
+
+end TauCeti.CommHopfAlgCat
+
+namespace TauCeti.HopfIdeal
+
+variable [IsGalois k L] {H₁ H : CommHopfAlgCat.{v} k} (I : HopfIdeal k H)
+  (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
+  (hI : ∀ (σ : Gal(L/k)), ∀ x ∈ baseChangeHopfIdeal (K := L) I,
+    (e.formCocycle σ).asIso.hom.hom x ∈ baseChangeHopfIdeal (K := L) I)
+
+/-- **The twist of a closed subgroup.** Let `I` cut out a closed subgroup of `G` over `k` whose base
+change to `L` is mapped into itself by the values of the cocycle of a form `G₁`. This is the closed
+subgroup of `G₁` over `k` which corresponds to it over `L`
+(`TauCeti.HopfIdeal.baseChangeHopfIdeal_twist`). -/
+noncomputable def twist : HopfIdeal k H₁ :=
+  (e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective I hI).choose
+
+/-- Over `L`, the twist of a closed subgroup corresponds to it under the isomorphism of the form
+with `G`. -/
+@[simp]
+theorem baseChangeHopfIdeal_twist :
+    baseChangeHopfIdeal (K := L) (I.twist e hI) =
+      (baseChangeHopfIdeal (K := L) I).comapOfSurjective e.hom.hom
+        (ConcreteCategory.bijective_of_isIso e.hom).2 :=
+  (e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective I hI).choose_spec.1
+
+/-- A function vanishes on the twist of a closed subgroup exactly when the corresponding function on
+`G` over `L` vanishes on the closed subgroup. -/
+@[simp]
+theorem mem_twist_iff {x : H₁} :
+    x ∈ I.twist e hI ↔ e.hom.hom (1 ⊗ₜ x) ∈ baseChangeHopfIdeal (K := L) I := by
+  rw [← one_tmul_mem_baseChangeHopfIdeal_iff (K := L), baseChangeHopfIdeal_twist,
+    mem_comapOfSurjective]
+
+/-- The twist of a closed subgroup is the only closed subgroup of the form over `k` which
+corresponds to it over `L`. -/
+theorem eq_twist_iff {J : HopfIdeal k H₁} :
+    J = I.twist e hI ↔ baseChangeHopfIdeal (K := L) J =
+      (baseChangeHopfIdeal (K := L) I).comapOfSurjective e.hom.hom
+        (ConcreteCategory.bijective_of_isIso e.hom).2 :=
+  ⟨fun h ↦ h ▸ I.baseChangeHopfIdeal_twist e hI,
+    (e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective I hI).choose_spec.2 J⟩
+
+end TauCeti.HopfIdeal

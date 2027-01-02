@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
@@ -41,12 +42,16 @@ Here `ψ` is given by its coordinate map `e`, from the coordinate algebra of `G'
 ## Main results
 
 * `TauCeti.HopfIdeal.exists_isCharacterConjugation`: such isomorphisms exist for maximal tori.
+* `TauCeti.HopfIdeal.isCharacterConjugation_characterEquivOfComapEq`: if `ψ` carries `T` to `T'`,
+  then the isomorphism along `ψ` (`TauCeti.HopfIdeal.characterEquivOfComapEq`) is one of them.
 * `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus and the identity `ψ` they are
   the absolute Weyl group.
 * `TauCeti.HopfIdeal.isCharacterConjugation_trans_conjIso_iff`: they only depend on `ψ` up to inner
   automorphisms.
 * `TauCeti.HopfIdeal.IsCharacterConjugation.apply_mem_absoluteRoots_iff`: they match the absolute
   roots.
+* `TauCeti.HopfIdeal.IsCharacterConjugation.conj_galois_scalarConjIso`: the Galois automorphisms
+  carry them to the isomorphisms for the conjugates of `ψ`.
 * `TauCeti.HopfIdeal.IsCharacterConjugation.conj_galois`: they are stable under the Galois
   automorphisms which change `ψ` by an inner automorphism.
 
@@ -171,6 +176,18 @@ theorem IsCharacterConjugation.apply_mem_absoluteRoots_iff (h : IsCharacterConju
     ← Derivation.nontrivialAdjointWeights_comp_bialgEquiv (_root_.CommHopfAlgCat.ofIso e),
     CommHopfAlgCat.coe_ofIso]
 
+/-- **The absolute Galois automorphisms carry the isomorphisms induced by conjugation through `ψ` to
+those through the conjugates of `ψ`**: if `u` is induced by conjugation through `ψ`, then
+`σ ∘ u ∘ σ⁻¹` is induced by conjugation through `σ(ψ)`. -/
+theorem IsCharacterConjugation.conj_galois_scalarConjIso (h : IsCharacterConjugation e hT hT' u)
+    (σ : Field.absoluteGaloisGroup k) :
+    IsCharacterConjugation (CommHopfAlgCat.scalarConjIso (Field.absoluteGaloisGroup.toAlgEquiv σ) e)
+      hT hT' (((MulDistribMulAction.toMulAut _ _ σ).symm.trans u).trans
+        (MulDistribMulAction.toMulAut _ _ σ)) := by
+  rw [CommHopfAlgCat.toMulAut_absoluteGaloisGroup, CommHopfAlgCat.toMulAut_absoluteGaloisGroup,
+    isCharacterConjugation_iff, CommHopfAlgCat.scalarConjIso_hom, _root_.CommHopfAlgCat.hom_ofHom]
+  exact (isCharacterConjugation_iff.mp h).conj_toMulAut _
+
 /-- **The absolute Galois group acts on the isomorphisms induced by conjugation**: if `u` is induced
 by conjugation through `ψ`, and `σ(ψ) = ψ ∘ Ad(g)` for a point `g` of `G` over the algebraic
 closure, then `σ ∘ u ∘ σ⁻¹` is induced by conjugation through `ψ` too. The assumption on `ψ` holds
@@ -180,9 +197,11 @@ theorem IsCharacterConjugation.conj_galois (h : IsCharacterConjugation e hT hT' 
     (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
     IsCharacterConjugation e hT hT' (((MulDistribMulAction.toMulAut _ _ σ).symm.trans u).trans
       (MulDistribMulAction.toMulAut _ _ σ)) := by
-  rw [CommHopfAlgCat.toMulAut_absoluteGaloisGroup, CommHopfAlgCat.toMulAut_absoluteGaloisGroup,
-    ← isCharacterConjugation_trans_conjIso_iff g, isCharacterConjugation_iff, Iso.trans_hom, ← hσ]
-  exact (isCharacterConjugation_iff.mp h).conj_toMulAut _
+  -- By definition `toAlgEquiv σ` is `σ`.
+  have he := GaloisPoints.scalarConjIso_eq_trans_conjIso_iff
+    (σ := Field.absoluteGaloisGroup.toAlgEquiv σ) |>.mpr hσ
+  rw [← isCharacterConjugation_trans_conjIso_iff g, ← he]
+  exact h.conj_galois_scalarConjIso σ
 
 /-- **The characters of maximal tori of isomorphic groups are isomorphic through a conjugation.**
 The closed subgroups `T` and `T'` are maximal tori over the algebraic closure, where `ψ(T)` and `T'`
@@ -222,5 +241,27 @@ theorem exists_isCharacterConjugation
   · ext x
     exact ((mem_kerOfSurjective ..).trans
       (BialgHom.characterRestriction_mkQuotient_eq_zero_iff _)).symm
+
+/-- The isomorphism between the characters of corresponding tori is induced by conjugation, by the
+point `1`. -/
+theorem isCharacterConjugation_characterEquivOfComapEq
+    (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj ≅
+      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)
+    (h : CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T' =
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T).comapOfSurjective
+        e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2)
+    (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
+    (hT' : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H' T')) :
+    IsCharacterConjugation e hT hT' (characterEquivOfComapEq e h) := by
+  let i := CommHopfAlgCat.baseChangeQuotientIsoOfComapEq e h
+  have hi : CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T') =
+      e.hom ≫ CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T) ≫ i.inv := by
+    simp [i]
+  refine isCharacterConjugation_iff.mpr <|
+    (BialgHom.isConjugationEquiv_characterRestriction_iff _ _).mpr
+      ⟨1, i.inv.hom, fun χ ↦ (val_characterEquivOfComapEq e h χ).symm, fun f ↦ ?_⟩
+  rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply]
+  simpa only [CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    CommHopfAlgCat.hom_baseChangeMap] using congr($(hi).hom f)
 
 end TauCeti.HopfIdeal

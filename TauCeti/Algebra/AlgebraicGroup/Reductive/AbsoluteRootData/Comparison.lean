@@ -65,6 +65,12 @@ for the inner forms of `G`.
 * `TauCeti.AbsoluteRootData.IsConjugation.torusGaloisAction_mul_inv_mem_weylGroup`: conjugations
   intertwine the actions on the root data of the tori, up to the Weyl group, of the Galois
   automorphisms which change `ψ` by an inner automorphism.
+  `TauCeti.AbsoluteRootData.IsConjugation.torusGaloisAction_mul_inv_autCongr_mul_mem_weylGroup` is
+  the statement for a Galois automorphism which changes `ψ` by any automorphism of `G` that acts on
+  the root datum of `D`.
+* `TauCeti.AbsoluteRootData.autCongr_comparison_eq_galoisAction`: an automorphism of the root datum
+  of `D` which the canonical equivalence carries to the Galois action on the torus of `D'`, up to
+  the Weyl group, determines the Galois action on the based root datum of `D'`.
 * `TauCeti.AbsoluteRootData.autCongr_comparison_galoisAction`: the canonical equivalence intertwines
   the actions of these Galois automorphisms on the based root data, and
   `TauCeti.AbsoluteRootData.autCongr_comparison_dualGaloisAction` states this for the duals.
@@ -303,6 +309,41 @@ theorem exists_isConjugation : ∃ f, D.IsConjugation D' e f := by
   obtain ⟨f, rfl⟩ := exists_characterMulEquiv_weightEquiv_eq hu
   exact ⟨f, isConjugation_iff.mpr hu⟩
 
+/-- **The absolute Galois automorphisms carry the equivalences induced by conjugation through `ψ` to
+those through the conjugates of `ψ`**: if `f` is induced by conjugation through `ψ`, then
+`σ ∘ f ∘ σ⁻¹` is induced by conjugation through `σ(ψ)`. -/
+theorem IsConjugation.conj_torusGaloisAction {f : D.rootDatum.Equiv D'.rootDatum}
+    (hf : D.IsConjugation D' e f) (σ : Field.absoluteGaloisGroup k) :
+    D.IsConjugation D'
+      (CommHopfAlgCat.scalarConjIso (Field.absoluteGaloisGroup.toAlgEquiv σ) e)
+      (Equiv.comp (D'.torusGaloisAction σ)
+        (Equiv.comp f (RootPairing.Equiv.symm _ _ (D.torusGaloisAction σ)))) := by
+  simp only [isConjugation_iff, Equiv.weightEquiv_comp, Equiv.weightEquiv_symm,
+    D.characterMulEquiv_trans D' D', D.characterMulEquiv_trans D D', characterMulEquiv_symm,
+    characterMulEquiv_torusGaloisAction]
+  exact (isConjugation_iff.mp hf).conj_galois_scalarConjIso σ
+
+/-- **An equivalence induced by conjugation intertwines the Galois action of a form with a twist of
+that of the group, up to the Weyl group**: let `σ(ψ)` differ from `ψ` by an automorphism of `G` over
+the algebraic closure with coordinate map `a`, such that `θ⁻¹` is induced by conjugation through
+this automorphism. Then an equivalence induced by conjugation through `ψ` carries `θ` composed with
+the action of `σ` for `D` to the action of `σ` for `D'`, up to the Weyl group. -/
+theorem IsConjugation.torusGaloisAction_mul_inv_autCongr_mul_mem_weylGroup
+    {f : D.rootDatum.Equiv D'.rootDatum} (hf : D.IsConjugation D' e f)
+    {σ : Field.absoluteGaloisGroup k}
+    {a : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj ≅
+      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj} {θ : D.rootDatum.Aut}
+    (ha : D.IsConjugation D a (RootPairing.Equiv.symm _ _ θ))
+    (hσ : CommHopfAlgCat.scalarConjIso (Field.absoluteGaloisGroup.toAlgEquiv σ) e ≪≫ a = e) :
+    D'.torusGaloisAction σ * (f.autCongr (θ * D.torusGaloisAction σ))⁻¹ ∈
+      D'.rootDatum.weylGroup := by
+  -- `σ ∘ f ∘ σ⁻¹ ∘ θ⁻¹` is induced by conjugation through `ψ`, so it differs from `f` by the Weyl
+  -- group.
+  have h := ((hf.conj_torusGaloisAction σ).comp ha).comp hf.symm
+  rw [hσ, Iso.self_symm_id] at h
+  simpa only [Equiv.comp_assoc, ← Equiv.inv_eq_symm, ← Equiv.autCongr_apply, map_inv, map_mul,
+    mul_inv_rev, ← Equiv.mul_eq_comp] using isConjugation_self_iff.mp h
+
 /-- **An equivalence induced by conjugation intertwines the Galois actions on the root data of the
 tori up to the Weyl group**, for every absolute Galois automorphism `σ` which changes `ψ` by an
 inner automorphism, `σ(ψ) = ψ ∘ Ad(g)`. If `ψ` is defined over `k`, for instance the identity of
@@ -312,18 +353,15 @@ theorem IsConjugation.torusGaloisAction_mul_inv_mem_weylGroup
     {σ : Field.absoluteGaloisGroup k} {g : GaloisPoints k H.obj (AlgebraicClosure k)}
     (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
     D'.torusGaloisAction σ * (f.autCongr (D.torusGaloisAction σ))⁻¹ ∈ D'.rootDatum.weylGroup := by
-  -- `σ ∘ f ∘ σ⁻¹` is again induced by conjugation, so it differs from `f` by the Weyl group.
-  have h : D.IsConjugation D' e (Equiv.comp (D'.torusGaloisAction σ)
-      (Equiv.comp f (RootPairing.Equiv.symm _ _ (D.torusGaloisAction σ)))) := by
-    simp only [isConjugation_iff, Equiv.weightEquiv_comp, Equiv.weightEquiv_symm,
-      D.characterMulEquiv_trans D' D', D.characterMulEquiv_trans D D', characterMulEquiv_symm,
-      characterMulEquiv_torusGaloisAction]
-    exact (isConjugation_iff.mp hf).conj_galois hσ
-  have h' := h.comp hf.symm
-  rw [Iso.self_symm_id] at h'
-  have h' := isConjugation_self_iff.mp h'
-  simpa only [Equiv.comp_assoc, ← Equiv.inv_eq_symm, ← Equiv.autCongr_apply, map_inv,
-    ← Equiv.mul_eq_comp] using h'
+  -- Conjugation through `Ad(g)⁻¹` induces the identity.
+  have hg : D.IsConjugation D (GaloisPoints.conjIso g).symm (RootPairing.Equiv.symm _ _ 1) := by
+    rw [Equiv.one_eq_id, ← Iso.refl_trans (GaloisPoints.conjIso g)]
+    exact ((isConjugation_trans_conjIso_iff g).mpr D.isConjugation_id).symm
+  -- By definition `toAlgEquiv σ` is `σ`.
+  have he := GaloisPoints.scalarConjIso_eq_trans_conjIso_iff
+    (σ := Field.absoluteGaloisGroup.toAlgEquiv σ) |>.mpr hσ
+  simpa only [one_mul] using hf.torusGaloisAction_mul_inv_autCongr_mul_mem_weylGroup hg
+    (by rw [he, Iso.trans_assoc, Iso.self_symm_id, Iso.trans_refl])
 
 /-! ### The canonical comparison -/
 
@@ -416,6 +454,26 @@ theorem symm_comparison :
     comparison_self, Equiv.comp_id] at h
   exact h.symm
 
+variable (D D' e) in
+/-- **The Galois action on the based root datum through the canonical equivalence**: suppose that
+the canonical equivalence carries an automorphism `δ` of the root datum of `D` to the action of `σ`
+on the characters of the torus of `D'`, up to the Weyl group. If `β` preserves the base and agrees
+with `δ` up to the Weyl group, then the canonical equivalence carries `β` to the action of `σ` on
+the based root datum of `D'`. -/
+theorem autCongr_comparison_eq_galoisAction {σ : Field.absoluteGaloisGroup k}
+    {δ β : D.rootDatum.Aut}
+    (hδ : D'.torusGaloisAction σ * ((D.comparison D' e).autCongr δ)⁻¹ ∈ D'.rootDatum.weylGroup)
+    (hβ : β ∈ D.base.basedAut) (h : β * δ⁻¹ ∈ D.rootDatum.weylGroup) :
+    (D.comparison D' e).autCongr β = D'.galoisAction σ := by
+  have hbased : (D.comparison D' e).autCongr β ∈ D'.base.basedAut := by
+    rwa [← D.map_base_comparison D' e, Base.autCongr_mem_basedAut_map_iff]
+  have hw : (D.comparison D' e).autCongr (β * δ⁻¹) ∈ D'.rootDatum.weylGroup :=
+    (D.comparison D' e).map_weylGroup ▸ Subgroup.mem_map_of_mem
+      ((D.comparison D' e).autCongr : D.rootDatum.Aut →* D'.rootDatum.Aut) h
+  refine ((D'.galoisAction_eq_iff hbased).mpr ⟨_, mul_mem hw (inv_mem hδ), ?_⟩).symm
+  rw [map_mul, map_inv]
+  group
+
 variable (D D') in
 /-- **The canonical equivalence intertwines the Galois actions on the based root data**, for every
 absolute Galois automorphism `σ` which changes `ψ` by an inner automorphism, `σ(ψ) = ψ ∘ Ad(g)`. So
@@ -425,17 +483,10 @@ theorem autCongr_comparison_galoisAction {σ : Field.absoluteGaloisGroup k}
     {g : GaloisPoints k H.obj (AlgebraicClosure k)}
     (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
     (D.comparison D' e).autCongr (D.galoisAction σ) = D'.galoisAction σ := by
-  have hbased : (D.comparison D' e).autCongr (D.galoisAction σ) ∈ D'.base.basedAut := by
-    rw [← D.map_base_comparison D' e, Base.autCongr_mem_basedAut_map_iff]
-    exact D.galoisAction_mem_basedAut σ
-  refine ((D'.galoisAction_eq_iff hbased).mpr ?_).symm
   obtain ⟨w, hw, h⟩ := D.exists_weylGroup_mul_eq_galoisAction σ
-  have hw' : (D.comparison D' e).autCongr w ∈ D'.rootDatum.weylGroup :=
-    (D.comparison D' e).map_weylGroup ▸ Subgroup.mem_map_of_mem
-      ((D.comparison D' e).autCongr : D.rootDatum.Aut →* D'.rootDatum.Aut) hw
-  refine ⟨_, mul_mem hw' (inv_mem
-    ((D.isConjugation_comparison D' e).torusGaloisAction_mul_inv_mem_weylGroup hσ)), ?_⟩
-  rw [← h, map_mul, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_right]
+  exact D.autCongr_comparison_eq_galoisAction D' e
+    ((D.isConjugation_comparison D' e).torusGaloisAction_mul_inv_mem_weylGroup hσ)
+    (D.galoisAction_mem_basedAut σ) (by rwa [← h, mul_inv_cancel_right])
 
 variable (D D') in
 /-- **The canonical equivalence of the dual root data intertwines the dual Galois actions**, for

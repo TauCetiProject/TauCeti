@@ -134,6 +134,29 @@ theorem mem_definingIdeal (T : SplitMaximalTorus R H r) (x : H) :
     x ∈ T.definingIdeal ↔ T.coordinateMap.hom x = 0 :=
   HopfIdeal.mem_kerOfSurjective T.coordinateMap.hom T.surjective
 
+/-- A homomorphism which restricts to an endomorphism of the torus maps the defining ideal into
+itself. -/
+theorem map_mem_definingIdeal (T : SplitMaximalTorus R H r) {f : H →ₐc[R] H}
+    {θ : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐc[R]
+      MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
+    (hf : T.coordinateMap.hom.comp f = θ.comp T.coordinateMap.hom) {x : H}
+    (hx : x ∈ T.definingIdeal) : f x ∈ T.definingIdeal := by
+  rw [mem_definingIdeal] at hx ⊢
+  rw [← BialgHom.comp_apply, hf, BialgHom.comp_apply, hx, map_zero]
+
+/-- A homomorphism which acts on the characters of the torus through `φ` maps a function which
+restricts to the character `x` to a function which restricts to the character `φ x`. -/
+theorem coordinateMap_apply_eq_single_of_comp_eq (T : SplitMaximalTorus R H r) {f : H →ₐc[R] H}
+    {φ : (ULift.{u} (Fin r) →₀ ℤ) →+ (ULift.{u} (Fin r) →₀ ℤ)}
+    (hf : T.coordinateMap.hom.comp f =
+      (MonoidAlgebra.mapDomainBialgHom R φ.toMultiplicative).comp T.coordinateMap.hom)
+    {h : H} {x : ULift.{u} (Fin r) →₀ ℤ}
+    (hh : T.coordinateMap.hom h = MonoidAlgebra.single (.ofAdd x) 1) :
+    T.coordinateMap.hom (f h) = MonoidAlgebra.single (.ofAdd (φ x)) 1 := by
+  rw [← BialgHom.comp_apply, hf, BialgHom.comp_apply, hh]
+  -- `SplitTorus.characterGroup` bundles the group `ℤʳ` of characters, so `rw` does not apply.
+  exact MonoidAlgebra.mapDomainBialgHom_single ..
+
 /-- The quotient coordinate algebra of the chosen torus is the standard split-torus algebra. -/
 noncomputable def coordinateIso (T : SplitMaximalTorus R H r) :
     FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of R H) T.definingIdeal ≅
@@ -148,6 +171,18 @@ theorem mkQuotient_comp_coordinateIso_hom (T : SplitMaximalTorus R H r) :
         T.coordinateIso.hom =
       ObjectProperty.homMk T.coordinateMap :=
   ObjectProperty.hom_ext _ (CommHopfAlgCat.Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom _ _)
+
+/-- The class of a function on the group modulo the ideal of `T` is the image of its restriction to
+`T` under the inverse of `TauCeti.SplitMaximalTorus.coordinateIso`. -/
+@[simp]
+theorem coordinateIso_inv_coordinateMap_apply (T : SplitMaximalTorus R H r) (h : H) :
+    T.coordinateIso.inv.hom.hom (T.coordinateMap.hom h) =
+      (CommHopfAlgCat.mkQuotient H T.definingIdeal).hom h :=
+  -- By definition `T.coordinateIso` is `quotientKerOfSurjectiveIso` for `T.coordinateMap`, bundled
+  -- as an isomorphism of Hopf algebras of finite type, and `T.definingIdeal` is the kernel of
+  -- `T.coordinateMap` (`definingIdeal_eq_kerOfSurjective`).
+  congr($(CommHopfAlgCat.Hom.comp_quotientKerOfSurjectiveIso_inv
+    T.coordinateMap T.surjective).hom h)
 
 /-- The closed subgroup defined by the chosen torus is a split torus over the base ring. -/
 theorem splitTorus_quotient (T : SplitMaximalTorus R H r) :
