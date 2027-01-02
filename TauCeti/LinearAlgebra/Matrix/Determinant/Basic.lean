@@ -127,6 +127,20 @@ public section
 
 namespace Matrix
 
+/-- Entrywise row/column power identities induce the corresponding determinant identity. -/
+theorem pow_sum_mul_det_eq_pow_sum_mul_det {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] (t : R) (columnPower rowPower : ι → ℕ) (M N : Matrix ι ι R)
+    (h : ∀ i k, t ^ columnPower k * M i k = t ^ rowPower i * N i k) :
+    t ^ (∑ k, columnPower k) * M.det = t ^ (∑ i, rowPower i) * N.det := by
+  have hmatrix :
+      Matrix.of (fun i k ↦ t ^ columnPower k * M i k) =
+        Matrix.of (fun i k ↦ t ^ rowPower i * N i k) := by
+    ext i k
+    exact h i k
+  have hdet := congrArg Matrix.det hmatrix
+  rw [Matrix.det_mul_row, Matrix.det_mul_column] at hdet
+  simpa only [Finset.prod_pow_eq_pow_sum] using hdet
+
 /-- **Leibniz expansion.** A square matrix with nonzero determinant has a permutation diagonal of
 nonzero entries: some permutation `σ` has `A (σ i) i ≠ 0` for every `i`. -/
 theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [DecidableEq n]

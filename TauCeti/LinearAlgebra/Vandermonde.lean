@@ -37,6 +37,12 @@ determinant of the matrix `(descPochhammer R j).eval (yᵢ)`.  Unlike the powers
 factorials have a closed-form discrete antiderivative and a closed-form left shift, and this file
 proves the two identities for the Vandermonde determinant that those two facts supply.
 
+The public API `TauCeti.fallingFactorialMatrix R ν` packages these evaluations over an arbitrary
+ring. `TauCeti.fallingFactorialMatrix_eq_eval` identifies it with descending-Pochhammer
+evaluation, while `TauCeti.det_fallingFactorialMatrix_ne_zero_of_strictMono` proves its
+determinant is nonzero for strictly increasing natural nodes over any characteristic-zero
+commutative ring.
+
 ## The box-sum identity
 
 Let `x₀ ≤ x₁ ≤ ⋯ ≤ xₙ` be integers and let `y` range over the box of integer vectors with
@@ -237,6 +243,21 @@ namespace TauCeti
 
 open Finset Matrix Polynomial
 
+/-- The evaluation matrix of descending factorials at the natural-number nodes `ν`. -/
+noncomputable def fallingFactorialMatrix (R : Type*) [Ring R] {s : ℕ} (ν : Fin s → ℕ) :
+    Matrix (Fin s) (Fin s) R := fun i j ↦ ((ν i).descFactorial j : R)
+
+@[simp] theorem fallingFactorialMatrix_apply (R : Type*) [Ring R] {s : ℕ}
+    (ν : Fin s → ℕ) (i j : Fin s) :
+    fallingFactorialMatrix R ν i j = ((ν i).descFactorial j : R) :=
+  by rw [fallingFactorialMatrix]
+
+theorem fallingFactorialMatrix_eq_eval (R : Type*) [CommRing R] {s : ℕ} (ν : Fin s → ℕ) :
+    fallingFactorialMatrix R ν =
+      Matrix.of (fun (i j : Fin s) ↦ (descPochhammer R j).eval (ν i : R)) := by
+  ext i j
+  exact (descPochhammer_eval_eq_descFactorial R (ν i) j).symm
+
 /-- The Vandermonde determinant is the product of the gaps `dⱼ - dᵢ` over the pairs `i < j`, indexed
 by the strictly increasing pairs. This is `Matrix.det_vandermonde` with a single product. -/
 theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R) :
@@ -342,13 +363,15 @@ theorem prod_Ioi_sub_eq_superFactorial (R : Type*) [CommRing R] (n : ℕ) :
 
 /-- The Vandermonde determinant of a node vector, computed in the falling-factorial basis: the
 falling factorials are monic of degree `j`, so they give the same determinant as the powers. -/
-private theorem det_vandermonde_eq_det_descPochhammer {R : Type*} [CommRing R] [Nontrivial R]
+theorem det_vandermonde_eq_det_descPochhammer {R : Type*} [CommRing R]
     (m : ℕ) (y : Fin m → R) :
     (Matrix.vandermonde y).det
-      = (Matrix.of fun i j : Fin m => (descPochhammer R (j : ℕ)).eval (y i)).det :=
-  Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde y
-    (fun j => descPochhammer R (j : ℕ)) (fun j => descPochhammer_natDegree (j : ℕ))
-    (fun j => monic_descPochhammer (j : ℕ))
+      = (Matrix.of fun i j : Fin m => (descPochhammer R (j : ℕ)).eval (y i)).det := by
+  obtain hR | hR := subsingleton_or_nontrivial R
+  · exact Subsingleton.elim _ _
+  · exact Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde y
+      (fun j => descPochhammer R (j : ℕ)) (fun j => descPochhammer_natDegree (j : ℕ))
+      (fun j => monic_descPochhammer (j : ℕ))
 
 /-- **The row reduction.**  The `n × n` matrix of differences of falling factorials at the
 consecutive nodes `xᵢ`, `xᵢ₊₁` has the same determinant as the `(n+1) × (n+1)` Vandermonde matrix
@@ -410,7 +433,7 @@ theorem factorial_mul_sum_det_vandermonde {n : ℕ} (x : Fin (n + 1) → ℤ)
 
 /-- Lowering one node of a Vandermonde matrix by one, read in the falling-factorial basis: only
 the corresponding row of the matrix changes. -/
-private theorem det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ}
+private theorem det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ}
     (y : Fin m → R) (i : Fin m) :
     (Matrix.vandermonde (Function.update y i (y i - 1))).det
       = ((Matrix.of fun k j : Fin m => (descPochhammer R (j : ℕ)).eval (y k)).updateRow i
@@ -426,7 +449,7 @@ private theorem det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontriv
 /-- **The left shift of a lowered node.**  Weighting by `yᵢ` the Vandermonde determinant with the
 node `yᵢ` lowered by one gives `yᵢ` times the falling-factorial determinant of `y`, less the same
 determinant with its `i`-th row scaled entry by entry by the degrees `j`. -/
-private theorem mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ}
+private theorem mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ}
     (y : Fin m → R) (i : Fin m) {N : Matrix (Fin m) (Fin m) R}
     (hNdef : N = Matrix.of fun k j : Fin m => (descPochhammer R (j : ℕ)).eval (y k)) :
     y i * (Matrix.vandermonde (Function.update y i (y i - 1))).det
@@ -458,9 +481,6 @@ theorem sum_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ
     (∑ i, y i * (Matrix.vandermonde (Function.update y i (y i - 1))).det)
       = ((∑ i, y i) - ∑ i : Fin m, ((i : ℕ) : R)) * (Matrix.vandermonde y).det := by
   classical
-  -- over the trivial ring there is nothing to prove, and the falling factorials have no degree
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
   rw [Finset.sum_congr rfl fun i _ => mul_det_vandermonde_update_sub_one y i rfl,
     Finset.sum_sub_distrib, ← Finset.sum_mul, Matrix.sum_det_updateRow_mul_row,
     det_vandermonde_eq_det_descPochhammer]
@@ -512,8 +532,6 @@ theorem sum_sq_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : 
           - ((m : R) - 1) * ((∑ i, y i) - ∑ i : Fin m, ((i : ℕ) : R)))
         * (Matrix.vandermonde y).det := by
   classical
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
   -- with no nodes both sides vanish
   obtain _ | k := m
   · simp
@@ -653,6 +671,21 @@ theorem det_descPochhammer_eval_ne_zero {R : Type*} [CommRing R] [IsDomain R] {n
   have hv := Matrix.det_vandermonde_ne_zero_iff.mpr hx
   rw [det_vandermonde_eq_det_descPochhammer, ← Matrix.det_transpose] at hv
   exact hv
+
+/-- A falling-factorial evaluation matrix at strictly increasing natural nodes has nonzero
+determinant over every characteristic-zero commutative ring. -/
+theorem det_fallingFactorialMatrix_ne_zero_of_strictMono (R : Type*) [CommRing R]
+    [CharZero R] {s : ℕ} (ν : Fin s → ℕ) (hν : StrictMono ν) :
+    (fallingFactorialMatrix R ν).det ≠ 0 := by
+  have hint : (fallingFactorialMatrix ℤ ν).det ≠ 0 := by
+    rw [fallingFactorialMatrix_eq_eval, ← Matrix.det_transpose]
+    exact det_descPochhammer_eval_ne_zero (Nat.cast_injective.comp hν.injective)
+  have hmatrix : (Int.castRingHom R).mapMatrix (fallingFactorialMatrix ℤ ν) =
+      fallingFactorialMatrix R ν := by
+    ext i j
+    simp [RingHom.mapMatrix_apply, fallingFactorialMatrix_apply]
+  rw [← hmatrix, ← (Int.castRingHom R).map_det]
+  exact Int.cast_ne_zero.mpr hint
 
 /-! ### Integrality of weighted Vandermonde determinants -/
 
