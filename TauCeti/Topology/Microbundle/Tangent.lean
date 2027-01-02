@@ -99,7 +99,9 @@ private theorem mem_range_tangentPullbackMap {f : C(M, N)}
     rw [Function.Pullback.snd, tangentPullbackMap_val]
     exact mem_range_self _
   · rintro ⟨y, hy⟩
-    have hw : f w.fst = w.snd.1 := w.property.trans (tangent_proj_apply _)
+    have hw : f w.fst = w.snd.1 := by
+      rw [Function.Pullback.fst, Function.Pullback.snd]
+      exact w.property.trans (tangent_proj_apply _)
     refine ⟨(w.fst, y), Subtype.ext ?_⟩
     rw [tangentPullbackMap_val]
     exact Prod.ext rfl (Prod.ext hw hy)
