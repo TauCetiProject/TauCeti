@@ -120,7 +120,7 @@ theorem _root_.TauCeti.IsPaleyWalshFiltration.cubeBound_iff_exchangeable_lpDiffe
         have hi := (lpDifferences_iff.mp he i).1
         rw [Filtration.comp_apply] at hi
         exact hi)
-      (fun i ↦ hF.condIdentDistrib_smul_swap v i (hc i))
+      (fun i ↦ hF.condIdentDistrib_paleyWalshIncrement_smul_swap v i (hc i))
     simpa only [paleyWalshProcess_zero_eq_sum, paleyWalshIncrement_smul] using ht
 
 end TauCeti.UMD

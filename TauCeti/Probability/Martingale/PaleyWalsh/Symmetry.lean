@@ -106,7 +106,8 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- On any Paley–Walsh filtration, including levels specified only up to null sets,
 an increment and its real sign transform are conditionally exchangeable. -/
-theorem condIdentDistrib_smul_swap [AddCommGroup E] [Module ℝ E] [MeasurableSpace E]
+theorem condIdentDistrib_paleyWalshIncrement_smul_swap
+    [AddCommGroup E] [Module ℝ E] [MeasurableSpace E]
     (hF : IsPaleyWalshFiltration μ F r) (v : (k : ℕ) → (Fin k → Bool) → E)
     (j : ℕ) {c : ℝ} (hc : ‖c‖ = 1) :
     CondIdentDistrib (F j)
@@ -115,9 +116,8 @@ theorem condIdentDistrib_smul_swap [AddCommGroup E] [Module ℝ E] [MeasurableSp
   have hπ : MeasurePreserving (bitPrefix r (j + 1)) μ (uniformOn univ) :=
     ⟨measurable_bitPrefix (fun i ↦ hF.measurable i),
       map_bitPrefix_eq_uniformOn hF.measurable hF.iIndepFun hF.measure_preimage_singleton _⟩
-  have h :=
-    (condIdentDistrib_paleyWalshIncrement_smul_swap v (Fin.last j) hc).comp_measurePreserving
-      Measurable.of_discrete.comap_le hπ
+  have h := (TauCeti.condIdentDistrib_paleyWalshIncrement_smul_swap v (Fin.last j) hc)
+    |>.comp_measurePreserving Measurable.of_discrete.comap_le hπ
   have he : bitPrefix (finiteWordBits (j + 1)) j ∘ bitPrefix r (j + 1) = bitPrefix r j :=
     funext (bitPrefix_finiteWordBits_bitPrefix r j.le_succ)
   rw [Fin.val_last, MeasurableSpace.comap_comp, he] at h
@@ -153,7 +153,8 @@ theorem lpDifferences_paleyWalshIncrement [NormedAddCommGroup E] [NormedSpace �
   · have hneg : CondIdentDistrib (F i.val) (paleyWalshIncrement r v i)
         (-paleyWalshIncrement r v i) μ := by
       simpa only [Function.comp_def, neg_one_smul, Pi.neg_def] using
-        (hF.condIdentDistrib_smul_swap v i (by simp : ‖(-1 : ℝ)‖ = 1)).comp measurable_fst
+        (hF.condIdentDistrib_paleyWalshIncrement_smul_swap v i
+          (by simp : ‖(-1 : ℝ)‖ = 1)).comp measurable_fst
     rw [Filtration.comp_apply] at hs
     exact hneg.setIntegral_eq_zero_of_neg hs
 
