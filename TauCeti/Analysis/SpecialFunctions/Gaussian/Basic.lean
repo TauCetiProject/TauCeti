@@ -244,6 +244,44 @@ theorem norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two {g : ℝ} (hg : 0 �
       g * Real.exp (-(θ ^ 2 * B / 2)) := by
   rw [norm_mul, Complex.norm_of_nonneg hg, norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
 
+open scoped Real in
+/-- Outside the arc `θ² B < 1`, the factor `exp(-θ² B'/2)` makes up for the loss from
+`1 / √B` to `1 / √(B + B')`. -/
+theorem exp_neg_div_sqrt_le {B B' θ : ℝ} (hB' : 0 ≤ B') (hθ : 1 ≤ θ ^ 2 * B) :
+    Real.exp (-(θ ^ 2 * B' / 2)) / √B ≤ 1 / √(B + B') := by
+  have hB : 0 < B := pos_of_mul_pos_right (one_pos.trans_le hθ) (sq_nonneg θ)
+  have hkey : B + B' ≤ Real.exp (θ ^ 2 * B' / 2) ^ 2 * B := by
+    have hexp : Real.exp (θ ^ 2 * B' / 2) ^ 2 = Real.exp (θ ^ 2 * B') := by
+      rw [← Real.exp_natCast_mul]
+      congr 1
+      push_cast
+      ring
+    calc B + B' ≤ B + θ ^ 2 * B * B' := by gcongr; exact le_mul_of_one_le_left hB' hθ
+      _ = (θ ^ 2 * B' + 1) * B := by ring
+      _ ≤ _ := by rw [hexp]; gcongr; exact Real.add_one_le_exp _
+  rw [Real.exp_neg, ← one_div, div_div]
+  gcongr
+  rw [← Real.sqrt_sq (Real.exp_pos (θ ^ 2 * B' / 2)).le, ← Real.sqrt_mul (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt hkey
+
+open scoped Real in
+/-- Decay of a product at a point where one factor decays and the other one is bounded by a
+Gaussian. -/
+theorem norm_mul_le_of_norm_le_exp {R : Type*} [NonUnitalSeminormedRing R]
+    {u v : R} {x y B B' θ : ℝ} (hB' : 0 ≤ B') (hθ : 1 ≤ θ ^ 2 * B)
+    (hu : ‖u‖ ≤ x / √B) (hv : ‖v‖ ≤ y * Real.exp (-(θ ^ 2 * B' / 2))) :
+    ‖u * v‖ ≤ x * y / √(B + B') := by
+  have hB : 0 < B := pos_of_mul_pos_right (one_pos.trans_le hθ) (sq_nonneg θ)
+  have hx : 0 ≤ x := by
+    simpa using (le_div_iff₀ (Real.sqrt_pos.2 hB)).1 ((norm_nonneg u).trans hu)
+  have hy : 0 ≤ y := nonneg_of_mul_nonneg_left ((norm_nonneg v).trans hv) (Real.exp_pos _)
+  calc ‖u * v‖ ≤ x / √B * (y * Real.exp (-(θ ^ 2 * B' / 2))) := by
+        exact (norm_mul_le _ _).trans (mul_le_mul hu hv (norm_nonneg _) ((norm_nonneg _).trans hu))
+    _ = x * y * (Real.exp (-(θ ^ 2 * B' / 2)) / √B) := by ring
+    _ ≤ x * y * (1 / √(B + B')) :=
+        mul_le_mul_of_nonneg_left (exp_neg_div_sqrt_le hB' hθ) (mul_nonneg hx hy)
+    _ = x * y / √(B + B') := by ring
+
 /-- Completing the square for the complex Gaussian (`δ ≠ 0`). -/
 theorem exp_mul_sq_add_mul {δ : ℂ} (hδ : δ ≠ 0) (ω z : ℂ) :
     Complex.exp (δ * z ^ 2 + ω * z) =

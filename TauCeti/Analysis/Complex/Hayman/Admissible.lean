@@ -43,7 +43,7 @@ admissibility.
 ## Main results
 
 * `TauCeti.IsHaymanAdmissible.analyticAt_ofReal`, `TauCeti.IsHaymanAdmissible.ne_zero`: an
-  admissible function is analytic and nonzero at the real points of `(R₀, ρ)`.
+  admissible function is analytic on `[0, ρ)` and nonzero on `(R₀, ρ)`.
 * `TauCeti.IsHaymanAdmissible.boltzmann_gaussian`: the local Gaussian law
   `aₙ rⁿ/G(r) = (2π b(r))^(-1/2) (exp(-(a(r) - n)²/(2 b(r))) + o(1))` as `r → ρ⁻`, uniformly in the
   integers `n`, with `aₙ = 0` for `n < 0`.
@@ -291,11 +291,11 @@ theorem re_eq_self (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
     (hrρ : ENNReal.ofReal r < ρ) : ((G r).re : ℂ) = G r :=
   Complex.ext (ofReal_re _) (by simp [(hG.pos r hr hrρ).1])
 
-/-- An admissible function is analytic at the real points of `(R₀, ρ)`. -/
-theorem analyticAt_ofReal (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+/-- An admissible function is analytic at the real points of `[0, ρ)`. -/
+theorem analyticAt_ofReal (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : 0 ≤ r)
     (hrρ : ENNReal.ofReal r < ρ) : AnalyticAt ℂ G r :=
   hG.differentiableOn.analyticAt (isOpen_eball.mem_nhds
-    ((ofReal_mem_eball_zero_iff (hG.nonneg.trans hr.le)).2 hrρ))
+    ((ofReal_mem_eball_zero_iff hr).2 hrρ))
 
 /-- An admissible function does not vanish at the real points of `(R₀, ρ)`. -/
 theorem ne_zero (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
@@ -310,9 +310,27 @@ theorem eventually_lt (hG : IsHaymanAdmissible G R₀ ρ) :
 /-- An admissible function is analytic and nonzero at the real points of `(R₀, ρ)`. -/
 theorem analyticAt_and_ne_zero (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
     (hrρ : ENNReal.ofReal r < ρ) : AnalyticAt ℂ G r ∧ G r ≠ 0 :=
-  ⟨DifferentiableOn.analyticAt hG.differentiableOn (Metric.isOpen_eball.mem_nhds
-      ((ofReal_mem_eball_zero_iff (hG.nonneg.trans hr.le)).2 hrρ)),
-    fun h ↦ by simpa [h] using (hG.pos r hr hrρ).2⟩
+  ⟨hG.analyticAt_ofReal (hG.nonneg.trans hr.le) hrρ, hG.ne_zero hr hrρ⟩
+
+/-- The modulus of the Gaussian approximation of an admissible function. -/
+theorem norm_mul_exp (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+    (hrρ : ENNReal.ofReal r < ρ) (θ : ℝ) :
+    ‖G r * exp (θ * haymanA G r * I - θ ^ 2 * haymanB G r / 2)‖ =
+      (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2)) := by
+  conv_lhs => arg 1; lhs; rw [← hG.re_eq_self hr hrρ]
+  exact norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two (hG.pos r hr hrρ).2.le _ _ _
+
+/-- Where an admissible function is close to its Gaussian approximation, it is at most twice as
+large. -/
+theorem norm_le_two_mul_exp (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+    (hrρ : ENNReal.ofReal r < ρ) {θ δ : ℝ} (hδ : δ ≤ 1) {u : ℂ}
+    (hu : ‖u - G r * exp (θ * haymanA G r * I - θ ^ 2 * haymanB G r / 2)‖ ≤
+      δ * (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2))) :
+    ‖u‖ ≤ 2 * (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2)) := by
+  have hg := (hG.pos r hr hrρ).2
+  refine (norm_le_norm_add_norm_sub' u _).trans ((add_le_add (hG.norm_mul_exp hr hrρ θ).le
+    (hu.trans (by gcongr : _ ≤ 1 * (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2))))).trans_eq ?_)
+  ring
 
 /-- For an admissible function there is an angle `θ₀` with locality and decay for which
 `θ₀(r)² b(r) → ∞`: the arc `|θ| ≤ θ₀(r)` on which `G` is close to a Gaussian of standard deviation
