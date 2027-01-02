@@ -71,8 +71,8 @@ theorem _root_.PontryaginDual.integratedCharacterCLM_ne_zero [Nontrivial (Lp ℂ
   obtain ⟨s, -, hpos, hfin⟩ := ((nontrivial_Lp_iff ENNReal.one_ne_top).mp ‹_›).2
   have hc : Continuous fun x ↦ (γ x : ℂ) := by fun_prop
   obtain ⟨f, hf, hne⟩ :=
-    hc.measurable.aestronglyMeasurable.exists_integrable_integral_mul_ne_zero hpos hfin one_pos
-      fun x _ ↦ (γ x).norm_coe.ge
+    hc.measurable.aestronglyMeasurable.exists_integrable_integral_mul_ne_zero hpos hfin
+      fun x _ ↦ (γ x).coe_ne_zero
   refine fun h ↦ hne ?_
   have he := γ.integratedCharacterCLM_apply (ofIntegrable hf)
   rw [h, zero_apply] at he
@@ -268,8 +268,8 @@ def _root_.MeasureTheory.Measure.pontryaginDualEquivCharacterSpace :
     (γ : PontryaginDual G) :
     μ.pontryaginDualEquivCharacterSpace γ = μ.integratedCharacter γ := (rfl)
 
-/-- Two continuous unitary group characters are equal when they give the same character of the
-convolution algebra. -/
+/-- Two continuous unitary group characters are equal exactly when they give the same character of
+the convolution algebra. -/
 @[simp] theorem _root_.PontryaginDual.integratedCharacter_inj {γ δ : PontryaginDual G} :
     μ.integratedCharacter γ = μ.integratedCharacter δ ↔ γ = δ :=
   μ.pontryaginDualEquivCharacterSpace.apply_eq_iff_eq

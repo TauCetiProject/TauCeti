@@ -542,10 +542,9 @@ theorem map_mul_eq_integral (f h : L1GroupAlgebra 𝕜 μ) (L : L1GroupAlgebra �
   let T := L.comp (linearIsometryEquiv 𝕜 𝕜 μ).symm.toContinuousLinearEquiv.toContinuousLinearMap
   have hi := Lp.integrable_smul_leftTranslation ENNReal.one_ne_top
     (L1.integrable_coeFn f.ofConv) h.ofConv
-  have he := ((T : Lp 𝕜 1 μ →+ E).toRealLinearMap T.continuous).integral_comp_comm hi
+  have he := integral_comp_comm_of_addMonoidHomClass T hi
   rw [← Lp.convolutionL_apply (hp := ENNReal.one_ne_top)] at he
-  simpa only [T, AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+  simpa only [T, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, linearIsometryEquiv_symm_apply,
     toConv_convolutionL, toConv_ofConv, ← ofConv_leftTranslation, map_smul] using he.symm
 
