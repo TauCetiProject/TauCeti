@@ -36,7 +36,8 @@ for `k = ℤ` is the map `Sₙ(R) → Sₙ(S)` of Suslin's groups. The last one 
   the class of a tuple in general position.
 * `TauCeti.topFrameCoinvariantsMap_H0Iso_hom`: the map on the coinvariants is the map on `H₀`.
 * `TauCeti.topFrameCoinvariantsMap_topFrameClass`: the value on the classes `⟨a₁, …, aₙ⟩`.
-* `TauCeti.topFrameCoinvariantsMap_id`, `TauCeti.topFrameCoinvariantsMap_comp`: functoriality.
+* `TauCeti.topFrameHomologyMap_id_hom_apply`, `TauCeti.topFrameHomologyMap_comp_hom_apply`,
+  `TauCeti.topFrameCoinvariantsMap_id`, `TauCeti.topFrameCoinvariantsMap_comp`: functoriality.
 
 ## References
 
@@ -107,8 +108,9 @@ theorem topFrameHomologyMap_comp_topFrameHomologyι [Nontrivial R] [Nontrivial S
             ((generalPositionSystem_mapsTo f).map n).toRepRes := by
     refine Rep.ofMulAction_hom_ext fun A ↦ ?_
     rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
-      Representation.IntertwiningMap.comp_apply, ColumnSystem.MapsTo.toRepRes_map_hom_single,
-      ColumnSystem.inclusionHom_hom_single, ColumnSystem.MapsTo.toRepRes_map_hom_single]
+      Representation.IntertwiningMap.comp_apply, MulActionHom.coe_toRepRes_hom,
+      MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_single,
+      ColumnSystem.inclusionHom_hom_single, MonoidAlgebra.mapDomain_single]
     refine (Rep.resMap_hom_apply ..).trans <| (ColumnSystem.inclusionHom_hom_single ..).trans <|
       congrArg (MonoidAlgebra.single · 1) ?_
     exact Subtype.ext (by simp)
@@ -143,7 +145,34 @@ theorem topFrameHomologyMap_topFrameBoundary_single
   refine (Rep.mono_iff_injective (topFrameHomologyι k S n)).1 inferInstance ?_
   rw [topFrameHomologyι_topFrameHomologyMap, topFrameHomologyι_topFrameBoundary_single,
     topFrameHomologyι_topFrameBoundary_single, map_sum]
-  simp only [map_zsmul, ColumnSystem.MapsTo.toRepRes_map_hom_single, ColumnSystem.MapsTo.face_map]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul, MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_single,
+    ColumnSystem.MapsTo.face_map]
+
+/-- The identity of `R` induces the identity on the top homology. -/
+@[simp]
+theorem topFrameHomologyMap_id_hom_apply (x : topFrameHomology k R n) :
+    (topFrameHomologyMap k (RingHom.id R) n).hom x = x := by
+  cases subsingleton_or_nontrivial R
+  · exact Subsingleton.elim (α := topFrameHomology k R n) _ _
+  refine (Rep.mono_iff_injective (topFrameHomologyι k R n)).1 inferInstance ?_
+  rw [topFrameHomologyι_topFrameHomologyMap, MulActionHom.coe_toRepRes_hom,
+    ColumnSystem.MapsTo.map_id, MonoidAlgebra.mapDomain_id]
+
+/-- The maps on the top homology are compatible with composition. -/
+theorem topFrameHomologyMap_comp_hom_apply {T : Type u} [CommRing T] (g : S →+* T)
+    (x : topFrameHomology k R n) :
+    (topFrameHomologyMap k (g.comp f) n).hom x =
+      (topFrameHomologyMap k g n).hom ((topFrameHomologyMap k f n).hom x) := by
+  cases subsingleton_or_nontrivial T
+  · exact Subsingleton.elim (α := topFrameHomology k T n) _ _
+  have := g.domain_nontrivial
+  have := f.domain_nontrivial
+  refine (Rep.mono_iff_injective (topFrameHomologyι k T n)).1 inferInstance ?_
+  rw [topFrameHomologyι_topFrameHomologyMap, topFrameHomologyι_topFrameHomologyMap,
+    topFrameHomologyι_topFrameHomologyMap, MulActionHom.coe_toRepRes_hom,
+    MulActionHom.coe_toRepRes_hom, MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_mapDomain,
+    (generalPositionSystem_mapsTo f).map_comp (generalPositionSystem_mapsTo g)]
 
 end HomologyMap
 
@@ -197,40 +226,19 @@ theorem topFrameCoinvariantsMap_topFrameClass (a : Fin n → Rˣ) :
 /-- The identity of `R` induces the identity on the coinvariants. -/
 @[simp]
 theorem topFrameCoinvariantsMap_id :
-    topFrameCoinvariantsMap k (RingHom.id R) n = LinearMap.id := by
-  cases subsingleton_or_nontrivial R
-  · exact Subsingleton.elim _ _
-  refine Representation.Coinvariants.hom_ext (LinearMap.ext fun x ↦ ?_)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, topFrameCoinvariantsMap_mk, LinearMap.id_apply]
-  refine congrArg _ ((Rep.mono_iff_injective (topFrameHomologyι k R n)).1 inferInstance ?_)
-  rw [topFrameHomologyι_topFrameHomologyMap]
-  have h : ⇑((generalPositionSystem_mapsTo (m := Fin n) (RingHom.id R)).map n) = id :=
-    funext fun A ↦ Subtype.ext <| by
-      rw [ColumnSystem.MapsTo.coe_map_apply, RingHom.coe_id, Matrix.map_id, id]
-  rw [MulActionHom.coe_toRepRes_hom, h, MonoidAlgebra.mapDomain_id]
+    topFrameCoinvariantsMap k (RingHom.id R) n = LinearMap.id :=
+  Representation.Coinvariants.hom_ext <| LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, topFrameCoinvariantsMap_mk,
+      topFrameHomologyMap_id_hom_apply, LinearMap.id_apply]
 
 /-- The maps on the coinvariants are compatible with composition. -/
 theorem topFrameCoinvariantsMap_comp (g : S →+* T) :
     topFrameCoinvariantsMap k (g.comp f) n =
-      topFrameCoinvariantsMap k g n ∘ₗ topFrameCoinvariantsMap k f n := by
-  cases subsingleton_or_nontrivial T
-  · exact Subsingleton.elim _ _
-  have := g.domain_nontrivial
-  have := f.domain_nontrivial
-  refine Representation.Coinvariants.hom_ext (LinearMap.ext fun x ↦ ?_)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, topFrameCoinvariantsMap_mk,
-    topFrameCoinvariantsMap_mk, topFrameCoinvariantsMap_mk]
-  refine congrArg _ ((Rep.mono_iff_injective (topFrameHomologyι k T n)).1 inferInstance ?_)
-  rw [topFrameHomologyι_topFrameHomologyMap, topFrameHomologyι_topFrameHomologyMap,
-    topFrameHomologyι_topFrameHomologyMap]
-  have h : ⇑((generalPositionSystem_mapsTo (m := Fin n) (g.comp f)).map n) =
-      (generalPositionSystem_mapsTo g).map n ∘ (generalPositionSystem_mapsTo f).map n :=
-    funext fun A ↦ Subtype.ext <| by
-      rw [Function.comp_apply, ColumnSystem.MapsTo.coe_map_apply,
-        ColumnSystem.MapsTo.coe_map_apply, ColumnSystem.MapsTo.coe_map_apply, RingHom.coe_comp,
-        Matrix.map_map]
-  rw [MulActionHom.coe_toRepRes_hom, MulActionHom.coe_toRepRes_hom, MulActionHom.coe_toRepRes_hom,
-    h, MonoidAlgebra.mapDomain_mapDomain]
+      topFrameCoinvariantsMap k g n ∘ₗ topFrameCoinvariantsMap k f n :=
+  Representation.Coinvariants.hom_ext <| LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      topFrameCoinvariantsMap_mk, topFrameCoinvariantsMap_mk, topFrameCoinvariantsMap_mk,
+      topFrameHomologyMap_comp_hom_apply]
 
 end CoinvariantsMap
 

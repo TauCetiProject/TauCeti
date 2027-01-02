@@ -35,8 +35,8 @@ class of a unit `a` to `-⟨a⟩`: the chain `[a] ⊗ e₁` lifts the cycle `[a]
 `δₙ = (-1) ^ (n (n + 1) / 2) Dₙ`, which amounts to multiplying the connecting homomorphism
 `H_q → H_{q-1}` by `(-1) ^ q`. With this convention `δ₁` sends the class of `a` to `⟨a⟩`, and `δ₂`
 sends the product of the classes of `a` and `b` to
-`⟨a, b⟩ - ⟨1, b⟩ - ⟨a, 1⟩ + ⟨1, 1⟩`, whose image in Milnor K-theory is the symbol `{a, b}`, without
-a sign.
+`⟨a, b⟩ - ⟨1, b⟩ - ⟨a, 1⟩ + ⟨1, 1⟩`, whose image in Milnor K-theory, if `R` is an infinite field, is
+the symbol `{a, b}`, without a sign.
 
 ## Main definitions
 
@@ -55,8 +55,10 @@ a sign.
 * `TauCeti.topFrameδ_two_homologicalCommutator`: the value of `δ₂` on the class of
   `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]`.
 * `TauCeti.topFrameCoinvariantsOneEquiv_topFrameδ`,
-  `TauCeti.coe_topFrameCoinvariantsToMilnorK_topFrameδ_homologicalCommutator`: for `k = ℤ` these
-  values correspond to the determinant in `Rˣ` and to the Milnor symbol `{a, b}`.
+  `TauCeti.coe_topFrameCoinvariantsToMilnorK_topFrameδ_homologicalCommutator`: for `k = ℤ` the
+  value of `δ₁` corresponds to the determinant in `Rˣ`, and over a field for which tuples in general
+  position have common extensions (`TauCeti.HasGeneralPositionVector`), for instance an infinite
+  field, the value of `δ₂` becomes the Milnor symbol `{a, b}`.
 
 ## References
 
@@ -156,10 +158,13 @@ theorem topFrameδ_map_eq_zero {H : Type u} [Group H] (f : H →* GL (Fin n) R)
       φ ≫ (Rep.resFunctor f).map (F.chainComplexXZeroIso k h0).inv := by
     refine (Rep.trivialHomEquivInvariants _).injective (Subtype.ext ?_)
     rw [Rep.coe_trivialHomEquivInvariants_apply, Rep.coe_trivialHomEquivInvariants_apply]
-    rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
-      Representation.IntertwiningMap.comp_apply, Rep.resMap_hom_apply, Rep.resMap_hom_apply, Rep.trivialHomEquivInvariants_symm_apply_hom, one_smul, map_smul,
-      ColumnSystem.chainComplex_d_one_zero_hom_apply_single _ _ h0,
-      ← ColumnSystem.chainComplexXZeroIso_inv_hom_apply, ← map_smul, smul_eq_mul, mul_one]
+    have h1 : ε.hom 1 = φ.hom 1 • a := by
+      rw [Rep.trivialHomEquivInvariants_symm_apply_hom, one_smul]
+    have h2 : ((F.chainComplex k).d 1 0).hom a = (F.chainComplexXZeroIso k h0).inv.hom 1 := by
+      rw [F.chainComplex_d_one_zero_hom_apply_single k h0, F.chainComplexXZeroIso_inv_hom_apply]
+    simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Rep.resMap_hom_apply, h1]
+    rw [map_smul, h2, ← map_smul, smul_eq_mul, mul_one]
+    exact (Rep.resMap_hom_apply ..).symm
   have h1 := (map_comp_functor_map f φ (F.chainComplexXZeroIso k h0).inv (p + 1)).trans
     ((congrArg (groupHomology.map f · (p + 1)) hε.symm).trans
       (map_comp_functor_map f ε ((F.chainComplex k).d 1 0) (p + 1)).symm)

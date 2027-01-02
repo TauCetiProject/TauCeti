@@ -116,7 +116,7 @@ open CategoryTheory Limits Matrix
 
 namespace TauCeti
 
-universe u u' v v' w
+universe u u' v v' v'' w
 
 variable {R : Type u} [Ring R] {m : Type u'} [Fintype m] [DecidableEq m] {G : Type v} [Monoid G]
 
@@ -413,17 +413,24 @@ theorem MapsTo.coe_map_apply {p : ℕ} (A : F.carrier p) :
     (h.map p A : Matrix m (Fin p) S) = (A : Matrix m (Fin p) R).map f :=
   (rfl)
 
+/-- Applying the identity to the entries changes nothing. -/
+theorem MapsTo.map_id {g : G →* G} (h : MapsTo F F (RingHom.id R) g) (p : ℕ) :
+    ⇑(h.map p) = id :=
+  funext fun A ↦ Subtype.ext <| by rw [h.coe_map_apply, RingHom.coe_id, Matrix.map_id, id]
+
+/-- Applying a composite to the entries is applying the two ring homomorphisms in turn. -/
+theorem MapsTo.map_comp {T : Type u} [Ring T] {K : Type v''} [Monoid K] {χ : K →* GL m T}
+    {F'' : ColumnSystem χ} {f' : S →+* T} {g' : H →* K} {g'' : G →* K} (h' : MapsTo F' F'' f' g')
+    (h'' : MapsTo F F'' (f'.comp f) g'') (p : ℕ) : ⇑(h''.map p) = h'.map p ∘ h.map p :=
+  funext fun A ↦ Subtype.ext <| by
+    rw [Function.comp_apply, h''.coe_map_apply, h'.coe_map_apply, h.coe_map_apply,
+      RingHom.coe_comp, Matrix.map_map]
+
 /-- Applying `f` to the entries commutes with deleting a column. -/
 @[simp]
 theorem MapsTo.face_map {p : ℕ} (i : Fin (p + 1)) (A : F.carrier (p + 1)) :
     F'.face i (h.map (p + 1) A) = h.map p (F.face i A) :=
   Subtype.ext (by ext; simp)
-
-/-- The linear extension of the map which applies `f` to the entries. -/
-theorem MapsTo.toRepRes_map_hom_single {p : ℕ} (A : F.carrier p) (r : k) :
-    (dsimp% only ((h.map p).toRepRes.hom (MonoidAlgebra.single A r))) =
-      MonoidAlgebra.single (h.map p A) r :=
-  MulActionHom.toRepRes_hom_single _ A r
 
 /-- Applying `f` to the entries commutes with the differentials. -/
 @[reassoc]
@@ -434,11 +441,12 @@ theorem MapsTo.toRepRes_map_comp_d (p : ℕ) :
   have h1 : ((Rep.resFunctor g).map (F'.d k p)).hom
       ((h.map (p + 1)).toRepRes.hom (MonoidAlgebra.single A 1)) =
         (F'.d k p).hom (MonoidAlgebra.single (h.map (p + 1) A) 1) :=
-    (Rep.resMap_hom_apply ..).trans (congrArg _ (h.toRepRes_map_hom_single k A 1))
+    (Rep.resMap_hom_apply ..).trans <| congrArg _ <| by
+      rw [MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_single]
   refine h1.trans ?_
   rw [d_hom_single, Rep.hom_comp, Representation.IntertwiningMap.comp_apply, d_hom_single, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul, h.toRepRes_map_hom_single k, h.face_map]
+  rw [map_zsmul, MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_single, h.face_map]
 
 /-- The chain map between augmented chain complexes which applies `f` to the entries. -/
 def MapsTo.chainComplexMap : F.chainComplex k ⟶
@@ -473,7 +481,8 @@ theorem MapsTo.chainComplexMap_f_hom_single {p : ℕ} (A : F.carrier p) (r : k) 
       (h.map p).toRepRes ≫ (Rep.resFunctor g).map (F'.chainComplexXIso k p).inv := by
     rw [chainComplexMap_f, Iso.inv_hom_id_assoc]
   refine (congr(($h1).hom (MonoidAlgebra.single A r))).trans ?_
-  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, h.toRepRes_map_hom_single k]
+  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, MulActionHom.coe_toRepRes_hom,
+    MonoidAlgebra.mapDomain_single]
   exact Rep.resMap_hom_apply ..
 
 end Map

@@ -152,26 +152,34 @@ theorem frameComplex_d_one_zero_single (A : unimodularFrames R n (Fin 1)) (r : k
   exact frameDifferential_zero_single A r
 
 variable (k R n) in
-/-- The term in degree `0` of the frame complex, the permutation representation on the single
-`0`-frame, is the trivial representation `k`. -/
-def frameComplexXZeroIso : (frameComplex k R n).X 0 ≅ Rep.trivial k (GL n R) k :=
-  -- the `0`-frames are the members without columns of the column system of all frames
+/-- The permutation representation on the single `0`-frame is the trivial representation. The
+`0`-frames are the members without columns of the column system of all frames. -/
+private def ofMulActionZeroFramesIso :
+    Rep.ofMulAction k (GL n R) (unimodularFrames R n (Fin 0)) ≅ Rep.trivial k (GL n R) k :=
   ofMulActionIsoCongr k (Equiv.subtypeEquivRight fun _ ↦ by rw [frameSystem_carrier])
       (fun _ _ ↦ Subtype.ext (Subsingleton.elim _ _)) ≪≫
     ((frameSystem R n).chainComplexXIso k 0).symm ≪≫
       (frameSystem R n).chainComplexXZeroIso k (zero_mem_frameSystem_carrier_zero R n)
 
+private theorem ofMulActionZeroFramesIso_hom_hom_single (A : unimodularFrames R n (Fin 0)) (r : k) :
+    (ofMulActionZeroFramesIso k R n).hom.hom (single A r) = r := by
+  rw [ofMulActionZeroFramesIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Rep.hom_comp,
+    Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+    Representation.IntertwiningMap.comp_apply, ofMulActionIsoCongr_hom_hom_single,
+    ColumnSystem.chainComplexXZeroIso_hom_hom_single]
+
+variable (k R n) in
+/-- The term in degree `0` of the frame complex, the permutation representation on the single
+`0`-frame, is the trivial representation `k`. -/
+def frameComplexXZeroIso : (frameComplex k R n).X 0 ≅ Rep.trivial k (GL n R) k :=
+  ofMulActionZeroFramesIso k R n
+
 /-- The identification of the term in degree `0` with `k` reads off the coefficient of the empty
 frame. -/
 @[simp]
 theorem frameComplexXZeroIso_hom_hom_single (A : unimodularFrames R n (Fin 0)) (r : k) :
-    (frameComplexXZeroIso k R n).hom.hom (single A r) = r := by
-  let F := frameSystem R n
-  let e := F.chainComplexXZeroIso k (zero_mem_frameSystem_carrier_zero R n)
-  -- the value of a composite of isomorphisms is, by definition, the composite of the values
-  refine (congrArg (fun x ↦ e.hom.hom ((F.chainComplexXIso k 0).inv.hom x))
-    (ofMulActionIsoCongr_hom_hom_single ..)).trans ?_
-  exact ColumnSystem.chainComplexXZeroIso_hom_hom_single ..
+    (frameComplexXZeroIso k R n).hom.hom (single A r) = r :=
+  ofMulActionZeroFramesIso_hom_hom_single A r
 
 /-- The inverse identification of `k` with the term in degree `0` sends a scalar to that multiple
 of the empty frame. -/
