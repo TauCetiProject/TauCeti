@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+public import Mathlib.Topology.VectorBundle.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricChange
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Complex
 
 /-!
@@ -20,6 +20,9 @@ square root of the Riesz operator of `k` relative to `h`, commutes with multipli
 (`ContinuousLinearMap.metricChangeBetween_I_smul`): multiplication by `i` is a linear change of
 coordinates preserving both metrics, and the transport is natural. So it is a complex-linear
 isometry from `h` to `k` (`Bundle.ContMDiffRiemannianMetric.complexMetricChangeBetween`).
+It is the unique isometry from `h` to `k` that is self-adjoint and nonnegative for `h`
+(`Bundle.ContMDiffRiemannianMetric.complexMetricChangeBetween_eq_iff`), and its inverse is the
+transport from `k` to `h` (`Bundle.ContMDiffRiemannianMetric.complexMetricChangeBetween_symm`).
 
 For a family `h_p` of `i`-invariant metrics whose inner products are jointly `C^n` in the parameter
 and the point, and a fixed one `k`, the transports from `h_p` to `k` and their inverses are jointly
@@ -71,7 +74,7 @@ private def complexMetricChangeBetweenAux (h k : ContMDiffRiemannianMetric IB n 
     (hh : ∀ x (v w : E x), h.inner x (Complex.I • v) (Complex.I • w) = h.inner x v w)
     (hk : ∀ x (v w : E x), k.inner x (Complex.I • v) (Complex.I • w) = k.inner x v w) (x : B) :
     E x ≃L[ℂ] E x :=
-  ContinuousLinearMap.complexMetricChangeBetweenEquiv
+  (h.inner x).complexMetricChangeBetweenEquiv (k.inner x)
     (h.toContinuousRiemannianMetric.isStrictlyPositive_continuousLinearMapOfBilin_inner x)
     (k.toContinuousRiemannianMetric.isStrictlyPositive_continuousLinearMapOfBilin_inner x)
     (hh x) (hk x)
@@ -82,12 +85,12 @@ variable {h k : ContMDiffRiemannianMetric IB n F E}
 
 private theorem complexMetricChangeBetweenAux_apply (x : B) (v : E x) :
     h.complexMetricChangeBetweenAux k hh hk x v = (h.inner x).metricChangeBetween (k.inner x) v :=
-  ContinuousLinearMap.complexMetricChangeBetweenEquiv_apply _ _ _ _ v
+  ContinuousLinearMap.complexMetricChangeBetweenEquiv_apply _ _ _ _ _ _ v
 
 private theorem complexMetricChangeBetweenAux_symm (x : B) :
     (h.complexMetricChangeBetweenAux k hh hk x).symm =
       k.complexMetricChangeBetweenAux h hk hh x :=
-  ContinuousLinearMap.complexMetricChangeBetweenEquiv_symm _ _ _ _
+  ContinuousLinearMap.complexMetricChangeBetweenEquiv_symm _ _ _ _ _ _
 
 private theorem inner_complexMetricChangeBetweenAux (x : B) (v w : E x) :
     k.inner x (h.complexMetricChangeBetweenAux k hh hk x v)
@@ -96,6 +99,17 @@ private theorem inner_complexMetricChangeBetweenAux (x : B) (v w : E x) :
   exact ContinuousLinearMap.apply_metricChangeBetween_metricChangeBetween _ _
     (h.toContinuousRiemannianMetric.isStrictlyPositive_continuousLinearMapOfBilin_inner x)
     (k.toContinuousRiemannianMetric.isStrictlyPositive_continuousLinearMapOfBilin_inner x) v w
+
+private theorem complexMetricChangeBetweenAux_eq_iff (x : B) (S : E x ≃L[ℂ] E x) :
+    h.complexMetricChangeBetweenAux k hh hk x = S ↔
+      (∀ u v, h.inner x (S u) v = h.inner x u (S v)) ∧ (∀ u, 0 ≤ h.inner x (S u) u) ∧
+        ∀ u v, k.inner x (S u) (S v) = h.inner x u v := by
+  refine Iff.trans ?_ (ContinuousLinearMap.metricChangeBetween_eq_iff (h.inner x) (k.inner x)
+    (h.toContinuousRiemannianMetric.isStrictlyPositive_continuousLinearMapOfBilin_inner x)
+    (k.toContinuousRiemannianMetric.isStrictlyPositive_continuousLinearMapOfBilin_inner x)
+    ((S : E x →L[ℂ] E x).restrictScalars ℝ))
+  simp [ContinuousLinearEquiv.ext_iff, funext_iff, ContinuousLinearMap.ext_iff,
+    complexMetricChangeBetweenAux_apply]
 
 /-- The transports are jointly `C^n` if both metrics are; either may vary with the parameter. -/
 private theorem contMDiff_complexMetricChangeBetweenAux
@@ -139,6 +153,48 @@ def complexMetricChangeBetween (h k : ContMDiffRiemannianMetric IB n F E)
   letI : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
   have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
   complexMetricChangeBetweenAux (E := E) h k hh hk x
+
+/-- The transport from `h` to `k` acts on the fibre over `x` as
+`ContinuousLinearMap.metricChangeBetween`, formed with respect to the inner product `k`. -/
+theorem complexMetricChangeBetween_apply (h k : ContMDiffRiemannianMetric IB n F E)
+    (hh : ∀ x (v w : E x), h.inner x (Complex.I • v) (Complex.I • w) = h.inner x v w)
+    (hk : ∀ x (v w : E x), k.inner x (Complex.I • v) (Complex.I • w) = k.inner x v w) (x : B)
+    (v : E x) :
+    letI : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
+    haveI : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
+    h.complexMetricChangeBetween k hh hk x v = (h.inner x).metricChangeBetween (k.inner x) v :=
+  letI : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
+  have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
+  complexMetricChangeBetweenAux_apply (E := E) hh hk x v
+
+/-- **The transport is determined by the two metrics.** The transport from `h` to `k` is the unique
+isometry from `h` to `k` that is self-adjoint and nonnegative for `h`. This does not mention the
+inner product with respect to which the transport is formed. -/
+theorem complexMetricChangeBetween_eq_iff (h k : ContMDiffRiemannianMetric IB n F E)
+    (hh : ∀ x (v w : E x), h.inner x (Complex.I • v) (Complex.I • w) = h.inner x v w)
+    (hk : ∀ x (v w : E x), k.inner x (Complex.I • v) (Complex.I • w) = k.inner x v w) (x : B)
+    (S : E x ≃L[ℂ] E x) :
+    h.complexMetricChangeBetween k hh hk x = S ↔
+      (∀ u v, h.inner x (S u) v = h.inner x u (S v)) ∧ (∀ u, 0 ≤ h.inner x (S u) u) ∧
+        ∀ u v, k.inner x (S u) (S v) = h.inner x u v := by
+  let : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
+  have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
+  rw [complexMetricChangeBetween]
+  exact complexMetricChangeBetweenAux_eq_iff (E := E) hh hk x S
+
+/-- The inverse of the transport from `h` to `k` is the transport from `k` to `h`. -/
+@[simp]
+theorem complexMetricChangeBetween_symm (h k : ContMDiffRiemannianMetric IB n F E)
+    (hh : ∀ x (v w : E x), h.inner x (Complex.I • v) (Complex.I • w) = h.inner x v w)
+    (hk : ∀ x (v w : E x), k.inner x (Complex.I • v) (Complex.I • w) = k.inner x v w) (x : B) :
+    (h.complexMetricChangeBetween k hh hk x).symm = k.complexMetricChangeBetween h hk hh x := by
+  -- The two sides are formed with respect to the inner products `k` and `h`. With respect to `k`,
+  -- the inverse is the transport from `k` to `h`, which the metrics alone determine.
+  refine ((k.complexMetricChangeBetween_eq_iff h hk hh x _).2 ?_).symm
+  let : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
+  have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
+  exact (complexMetricChangeBetweenAux_eq_iff (E := E) (h := k) (k := h) hk hh x _).1
+    (complexMetricChangeBetweenAux_symm (E := E) (h := h) (k := k) hh hk x).symm
 
 /-- The canonical transport from `h` to `k` is an isometry from `h` to `k`. -/
 @[simp]

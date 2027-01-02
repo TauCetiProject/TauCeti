@@ -474,15 +474,6 @@ section ContinuousMetric
 
 /-! ### Metrics that are only continuous in the parameter -/
 
-omit [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
-private theorem contMDiff_infty_relativeVolumeDensity
-    (g g' : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-      (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)) :
-    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ (g.relativeVolumeDensity g') :=
-  have : IsManifold 𝓘(ℝ, CoordinateSpace n) (∞ + 1) M := by
-    simpa using (inferInstance : IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  ContMDiffRiemannianMetric.contMDiff_relativeVolumeDensity g g' le_rfl le_rfl
-
 variable {Y : Type*} [TopologicalSpace Y]
   {g : Y → ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)}
@@ -518,7 +509,7 @@ private theorem continuous_sectionChartSobolevExtension_metricChangeSection_of_c
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (r : ℝ) :
     Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
       (metricChangeSection (h y) k (hI y) hk (g₀.relativeVolumeDensity (g y))
-        (contMDiff_infty_relativeVolumeDensity g₀ (g y))
+        (g₀.contMDiff_infty_relativeVolumeDensity (g y) le_rfl le_rfl)
         (g₀.relativeVolumeDensity_pos (g y))).toLinearMap r r := by
   let := ContMDiffRiemannianMetric.frameTopology 𝓘(ℝ, CoordinateSpace n) ∞ e₁ U₁ hU₁
   let := ContMDiffRiemannianMetric.frameTopology 𝓘(ℝ, CoordinateSpace n) ∞ e₂ U₂ hU₂
@@ -534,7 +525,8 @@ private theorem continuous_sectionChartSobolevExtension_metricChangeSection_of_c
   -- At the times `0` and `τⱼ` the smooth family consists of the metrics at `y₀` and `c (τⱼ)`.
   have H := ((continuous_sectionChartSobolevExtension_metricChangeSection (he := he) (ψ := ψ)
     (t := t) (ρ := ρ) (hρ := hρ) (b := b) k hI' hk hh'
-    (fun s ↦ contMDiff_infty_relativeVolumeDensity g₀ ((g y₀).convexCombination (g (c s)) (θ s)))
+    (fun s ↦ g₀.contMDiff_infty_relativeVolumeDensity
+      ((g y₀).convexCombination (g (c s)) (θ s)) le_rfl le_rfl)
     (fun q ↦ ContMDiffRiemannianMetric.contMDiffAt_uncurry_relativeVolumeDensity
       (g := fun s ↦ (g y₀).convexCombination (g (c s)) (θ s)) (g₀.contMDiff q.2) (hg' q))
     (fun s ↦ g₀.relativeVolumeDensity_pos _) hψ hρψ r).tendsto 0).comp hτ
@@ -622,7 +614,7 @@ theorem exists_continuous_negPow_posPow_of_continuous_metric (hm : 0 < m)
     let := R y; let := R₀ y; exact hasSmoothPositiveDensity_riemannianVolume
   -- `dV_y = J_y dV_{y₁}` for the relative volume density `J_y` of `g y` with respect to `g y₁`.
   exact exists_continuous_negPow_posPow_of_continuous_metricChangeSection (h y₁) hI (hI y₁) (hν y₁)
-    (fun y ↦ contMDiff_infty_relativeVolumeDensity (g y₁) (g y))
+    (fun y ↦ (g y₁).contMDiff_infty_relativeVolumeDensity (g y) le_rfl le_rfl)
     (fun y ↦ (g y₁).relativeVolumeDensity_pos (g y))
     (continuous_sectionChartSobolevExtension_metricChangeSection_of_continuous hI e₁ U₁ hU₁ hcover₁
       hg e₂ U₂ hU₂ hcover₂ hh (g y₁) (h y₁) (hI y₁) hψ hρψ) (hν := hν)

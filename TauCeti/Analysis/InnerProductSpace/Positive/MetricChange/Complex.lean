@@ -62,6 +62,8 @@ theorem metricChangeBetween_I_smul (v : W) :
   rw [hh', hk', ContinuousLinearEquiv.eq_symm_apply] at this
   simpa [J] using this.symm
 
+variable (h k)
+
 /-- The canonical transport from `h` to `k`, for bilinear forms on a complex vector space that are
 invariant under multiplication by `i`, as a complex-linear automorphism. As a real-linear map it is
 `ContinuousLinearMap.metricChangeBetween`. -/
@@ -73,17 +75,16 @@ noncomputable def complexMetricChangeBetweenEquiv : W ≃L[ℂ] W :=
 /-- The complex-linear transport acts as the canonical transport. -/
 @[simp]
 theorem complexMetricChangeBetweenEquiv_apply (v : W) :
-    complexMetricChangeBetweenEquiv hh hk hhI hkI v = h.metricChangeBetween k v :=
+    h.complexMetricChangeBetweenEquiv k hh hk hhI hkI v = h.metricChangeBetween k v :=
   metricChangeBetweenEquiv_apply h k hh hk v
 
 /-- The inverse of the transport from `h` to `k` is the transport from `k` to `h`. -/
 @[simp]
 theorem complexMetricChangeBetweenEquiv_symm :
-    (complexMetricChangeBetweenEquiv hh hk hhI hkI).symm =
-      complexMetricChangeBetweenEquiv hk hh hkI hhI := by
+    (h.complexMetricChangeBetweenEquiv k hh hk hhI hkI).symm =
+      k.complexMetricChangeBetweenEquiv h hk hh hkI hhI := by
   ext v
-  rw [complexMetricChangeBetweenEquiv_apply]
-  exact congr($(metricChangeBetweenEquiv_symm h k hh hk) v).trans
-    (metricChangeBetweenEquiv_apply k h hk hh v)
+  rw [ContinuousLinearEquiv.symm_apply_eq, complexMetricChangeBetweenEquiv_apply,
+    complexMetricChangeBetweenEquiv_apply, metricChangeBetween_apply_metricChangeBetween k h hk hh]
 
 end ContinuousLinearMap
