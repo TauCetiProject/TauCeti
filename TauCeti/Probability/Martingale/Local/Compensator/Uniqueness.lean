@@ -237,14 +237,8 @@ theorem _root_.MeasureTheory.StronglyAdapted.compensator_indist_of_trim_doleansM
     (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       = (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod) :
     compensator A 𝓕 P ≡ᵐ[P] C := by
-  -- `C - C ⊥` vanishes at `⊥` everywhere, and has the same Doléans measure as `C`.
-  have h' : IsPredictableCompensator A (C - fun _ ↦ C ⊥) 𝓕 P :=
-    hA.isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA_mono hA_rc hA_int
-      (hC.sub (isStronglyPredictable_const_bot (hC.stronglyMeasurable_apply ⊥)))
-      (fun ω _ _ hst ↦ sub_le_sub_right (hC_mono ω hst) _)
-      ((hasFiniteVariation_of_monotone hC_mono hC_rc).sub_const (C ⊥)).isRightContinuous
-      (sub_self _) (h.trans (by simp only [← Measure.doleansMeasureOfMono_sub_const P C (C ⊥),
-        Pi.sub_def]))
+  have h' := hA.isPredictableCompensator_sub_bot_of_trim_doleansMeasureOfMono_eq hA_mono hA_rc
+    hA_int hC hC_mono hC_rc h
   filter_upwards [h'.compensator_indist, hC_bot] with ω hω h0 t
   simp [hω t, h0]
 
@@ -259,19 +253,13 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasure
     (h : (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod
       = (P.doleansMeasureOfMono D).trim 𝓕.predictable_le_prod) :
     C ≡ᵐ[P] D := by
-  -- The compensator of `C` is both `C - C ⊥` and `D - D ⊥`.
+  -- `C - C ⊥` and `D - D ⊥` are both compensators of `C`.
   have hC_adapted : StronglyAdapted 𝓕 C := hC.stronglyMeasurable_apply
-  have hCD : compensator C 𝓕 P ≡ᵐ[P] (D - fun _ ↦ D ⊥) :=
-    hC_adapted.compensator_indist_of_trim_doleansMeasureOfMono_eq hC_mono hC_rc hC_int
-      (hD.sub (isStronglyPredictable_const_bot (hD.stronglyMeasurable_apply ⊥)))
-      (fun ω _ _ hst ↦ sub_le_sub_right (hD_mono ω hst) _)
-      ((hasFiniteVariation_of_monotone hD_mono hD_rc).sub_const (D ⊥)).isRightContinuous
-      (.of_eq (sub_self _)) (h.trans (by
-        simp only [← Measure.doleansMeasureOfMono_sub_const P D (D ⊥), Pi.sub_def]))
-  filter_upwards [hCD,
-    hC.compensator_indist_sub_bot (hasFiniteVariation_of_monotone hC_mono hC_rc) hC_int, h_bot]
-    with ω hD' hC' h0 t
-  have ht := (hC' t).symm.trans (hD' t)
+  have hCD := (hC.isPredictableCompensator_sub_bot (hasFiniteVariation_of_monotone hC_mono hC_rc)
+    hC_int).indist (hC_adapted.isPredictableCompensator_sub_bot_of_trim_doleansMeasureOfMono_eq
+      hC_mono hC_rc hC_int hD hD_mono hD_rc h)
+  filter_upwards [hCD, h_bot] with ω hω h0 t
+  have ht := hω t
   simp only [Pi.sub_apply, h0] at ht
   exact sub_left_inj.1 ht
 
