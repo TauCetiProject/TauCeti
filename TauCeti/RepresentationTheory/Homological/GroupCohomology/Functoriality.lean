@@ -51,6 +51,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
 * `groupCohomology.map_bijective`: a compatible pair of bijections induces a bijection on
   cohomology in every degree.
+* `groupCohomology.subsingleton_of_mulEquiv`: a group isomorphism with a compatible linear
+  equivalence transports vanishing of `Hⁿ` in every degree.
 * `groupCohomology.map_zero_injective`: in degree zero a compatible pair `(f, φ)` with `φ` injective
   induces an injection, whatever `f` is.
 * `groupCohomology.apply_sub_eq_of_d₀₁_eq_mapCocycles₁`: if the restriction of a one-cocycle `F`
@@ -252,6 +254,16 @@ theorem map_bijective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} {f : G 
   have h : (mapIso e e' he n).hom = map f φ n := (mapIso_hom _ _ _ n).trans <|
     map_congr (by ext; simp [e]) (by ext; simp [e']) n
   exact h ▸ (mapIso e e' he n).toLinearEquiv.bijective
+
+/-- If `e : G ≃* H` and `e' : B.V ≃ₗ[k] A.V` satisfy `e' ∘ B.ρ g = A.ρ (e g) ∘ e'` for every
+`g`, then vanishing of `Hⁿ(G, B)` implies vanishing of `Hⁿ(H, A)`. -/
+theorem subsingleton_of_mulEquiv {H : Type u} [Group H] {A : Rep k H} {B : Rep k G}
+    (e : G ≃* H) (e' : B.V ≃ₗ[k] A.V)
+    (he : ∀ g, e' ∘ₗ B.ρ g = A.ρ (e g) ∘ₗ e') (n : ℕ)
+    (h : Subsingleton (groupCohomology B n)) :
+    Subsingleton (groupCohomology A n) := by
+  let iso := groupCohomology.mapIso (A := A) (B := B) e e' he n
+  exact iso.toLinearEquiv.toEquiv.subsingleton_congr.mp h
 
 /-- In degree zero, a compatible pair `(f, φ)` with `φ` injective induces an injection: on
 invariants it is the restriction of `φ`. No hypothesis on `f` is needed. -/

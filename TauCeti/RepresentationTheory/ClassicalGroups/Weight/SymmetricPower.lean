@@ -13,6 +13,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Combinatorics
 -- The permutation matrices `TauCeti.permutationGL`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+-- The monomial basis `TauCeti.symFinTwoBasis` of `Sym[K]^k(Fin 2 → K)`.
+public import TauCeti.LinearAlgebra.SymmetricPower.FinTwo
 
 /-!
 # The weights of a symmetric power of the standard representation
@@ -56,6 +58,7 @@ classification and is not done here.
 * `TauCeti.symPowerRep_permutationGL_apply_basis`: a permutation matrix permutes these products.
 * `TauCeti.basis_mem_weightSpace_symPowerRep`: that product lies in the weight space of the
   multiplicity vector of its index.
+* `TauCeti.symFinTwoBasis_mem_weightSpace`: the `m`-th binary monomial has weight `(k - m, m)`.
 * `TauCeti.iSup_weightSpace_symPowerRep_eq_top` and
   `TauCeti.isInternal_weightSpace_symPowerRep`: **the symmetric power is the internal direct sum of
   its weight spaces.**
@@ -154,6 +157,23 @@ theorem iSup_weightSpace_symPowerRep_eq_top :
     basis_mem_weightSpace_symPowerRep
 
 end CommRing
+
+section SymFinTwoBasis
+
+variable {K : Type u} [CommRing K]
+
+/-- The `m`-th monomial basis vector `e₀ ^ (k - m) e₁ ^ m` of `Symᵏ(K²)` has weight
+`(k - m, m)`. -/
+theorem symFinTwoBasis_mem_weightSpace (k : ℕ) (m : Fin (k + 1)) :
+    symFinTwoBasis K k m ∈
+      weightSpace (symPowerRep K 2 k) ![((k - (m : ℕ) : ℕ) : ℤ), (m : ℤ)] := by
+  have h := basis_mem_weightSpace_symPowerRep (k := K) (n := 2) (d := k)
+    ((symFinTwoEquiv k).symm ⟨k - (m : ℕ), by omega⟩)
+  rw [weightOfMultiset_symFinTwoEquiv_symm] at h
+  have hsub : k - (k - (m : ℕ)) = (m : ℕ) := Nat.sub_sub_self (Nat.lt_succ_iff.mp m.isLt)
+  simpa [symFinTwoBasis_apply, symFinTwoMonomial_eq_symmetricPower, hsub] using h
+
+end SymFinTwoBasis
 
 /-! ### The weight spaces are the lines of the symmetric-power basis
 

@@ -309,4 +309,13 @@ theorem div_gcd_eq_two_iff {m c : ℕ} (hc : c < m) : m / m.gcd c = 2 ↔ 2 * c 
   · rintro rfl
     rw [Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (by omega)]
 
+/-- For `r ≠ 0`, the number `p ^ r + 1` is prime to `p`. -/
+theorem coprime_pow_add_one {p r : ℕ} (hr : r ≠ 0) :
+    Nat.Coprime (p ^ r + 1) p := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
+  have h : 1 + p ^ k * p = p ^ (k + 1) + 1 := by
+    rw [pow_succ', mul_comm p (p ^ k), add_comm]
+  rw [Nat.coprime_comm, ← h, Nat.coprime_add_mul_right_right]
+  exact Nat.coprime_one_right p
+
 end Nat

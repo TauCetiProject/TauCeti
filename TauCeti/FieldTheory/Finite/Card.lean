@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -55,6 +56,9 @@ characteristic: multiplication by `q` is injective on such torsion.
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
   is finite and `K` is a nontrivial ring without zero divisors.
+* `TauCeti.FiniteField.isUnit_natCard_subgroup_units_prod_units`: the order of any subgroup of
+  `Fˣ × Fˣ` is invertible in any commutative semiring receiving a ring homomorphism from the
+  finite field `F`.
 * `TauCeti.FiniteField.dvd_natCard_units_of_natCard_modEq`: if a nontrivial monoid with zero with
   left cancellation (`IsLeftCancelMulZero`) has `Nat.card ≡ 1 (mod m)`, then `m` divides the order
   of its unit group.
@@ -267,6 +271,16 @@ theorem natCast_natCard_units_ne_zero (K : Type*) [Ring K] [NoZeroDivisors K] [N
   have := Fintype.ofFinite Kˣ
   simpa [Nat.card_eq_fintype_card] using
     FiniteField.card_cast_subgroup_card_ne_zero (⊤ : Subgroup Kˣ)
+
+/-- The order of a subgroup of the diagonal torus `Fˣ × Fˣ` over a finite field `F` is
+invertible in any commutative semiring receiving a ring homomorphism from `F`. -/
+theorem isUnit_natCard_subgroup_units_prod_units {F E : Type*} [Field F] [Finite F]
+    [CommSemiring E] (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) : IsUnit (Nat.card T : E) :=
+  isUnit_natCard_subgroup T (by
+    have h := (natCast_natCard_units_ne_zero F).isUnit.map φ
+    rw [map_natCast] at h
+    rw [Nat.card_prod, Nat.cast_mul]
+    exact h.mul h)
 
 /-- If a nontrivial monoid with zero with left cancellation (`IsLeftCancelMulZero`) has
 `Nat.card ≡ 1 (mod m)`, then `m` divides the order of its unit group. `Nat.card` is `0` on an

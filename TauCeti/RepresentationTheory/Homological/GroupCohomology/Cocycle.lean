@@ -75,6 +75,8 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
   identity `f (g * h) = ρ g (f h) + f g` and the inverse formula `f g⁻¹ = -ρ g⁻¹ (f g)`.
 * `groupCohomology.cocycles₁_map_inv_mul_mul`: the conjugation identity
   `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`.
+* `groupCohomology.cocycles₁_apply_conj_of_apply_eq_zero`: if a one-cocycle vanishes at `s`, then
+  `c (s * g * s⁻¹) = ρ s (c g)`.
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
   elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
@@ -365,6 +367,14 @@ theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
 /-- The value of a one-cocycle at an inverse, `f g⁻¹ = -ρ g⁻¹ (f g)`. -/
 theorem cocycles₁_apply_inv (f : cocycles₁ A) (g : G) : f g⁻¹ = -A.ρ g⁻¹ (f g) := by
   rw [← map_neg, ← cocycles₁_map_inv f g, Representation.inv_self_apply]
+
+/-- A one-cocycle vanishing at `s` is equivariant under conjugation by `s`:
+`c (s * g * s⁻¹) = ρ s (c g)`. -/
+theorem cocycles₁_apply_conj_of_apply_eq_zero (f : cocycles₁ A) {s g : G} (hs : f s = 0) :
+    f (s * g * s⁻¹) = A.ρ s (f g) := by
+  have h := cocycles₁_map_inv_mul_mul f s (s * g * s⁻¹)
+  rw [hs, map_zero, sub_self, zero_add, show s⁻¹ * (s * g * s⁻¹) * s = g by group] at h
+  exact h.symm
 
 /-- The affine action `v ↦ ρ g v + f g` of a one-cocycle `f`, as a group homomorphism to the
 permutations of `A`. The cocycle identity is exactly what makes it multiplicative, and `f` is

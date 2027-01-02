@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Finite.AdditiveMaps
 public import TauCeti.Algebra.Polynomial.Taylor
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.SetTheory.Cardinal.Finite
@@ -127,6 +128,43 @@ theorem isResonance_sl2_last_iff (hF : Nat.card F = p ^ r) (hp : 5 ≤ p) (hk : 
   rw [isResonance_sl2_iff_of_lt hF hp hk, Fin.val_last]
   have := s.isLt
   omega
+
+/-- Resonance on the determinant-one diagonal torus agrees with resonance on `Fˣ` under the
+identification `a ↦ (a, a⁻¹)`. -/
+theorem isResonance_diagTorusSL2_iff {k : ℕ} {j : ℤ}
+    (i : Fin (k + 1)) (s : Fin r) :
+    IsResonance (fun t : GL2.diagTorusSL2 F => t.val.1)
+      (fun t : GL2.diagTorusSL2 F => t.val.2) p k j i s ↔
+      IsResonance (id : Fˣ → Fˣ) (·⁻¹) p k j i s := by
+  rw [isResonance_iff, isResonance_iff]
+  constructor
+  · intro h a
+    let t : GL2.diagTorusSL2 F := ⟨(a, a⁻¹), by simp [GL2.mem_diagTorusSL2_iff]⟩
+    simpa [t, _root_.inv_zpow] using h t
+  · intro h t
+    have ht : t.val.2 = t.val.1⁻¹ := by
+      have hprod : t.val.1 * t.val.2 = 1 := (GL2.mem_diagTorusSL2_iff).1 t.property
+      exact eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact hprod)
+    have hh := h t.val.1
+    simpa [ht, _root_.inv_zpow] using hh
+
+/-- For `p ≥ 5`, `k < p`, and not both `r = 1` and `k = p - 3`, every resonance on the
+determinant-one torus has Frobenius index `0` and monomial index below `k`. -/
+theorem eq_zero_and_lt_of_isResonance_diagTorusSL2 (hF : Nat.card F = p ^ r) (k : ℕ) (j : ℤ)
+    (hk : k < p) (hp : 5 ≤ p) (hnot : ¬ (r = 1 ∧ k = p - 3)) :
+    ∀ (i : Fin (k + 1)) (s : Fin r),
+      IsResonance (fun t : GL2.diagTorusSL2 F => t.val.1)
+        (fun t : GL2.diagTorusSL2 F => t.val.2) p k j i s → s.val = 0 ∧ i.val < k := by
+  intro i s h
+  rw [isResonance_diagTorusSL2_iff] at h
+  have h' := (isResonance_sl2_iff_of_lt hF hp hk j i s).1 h
+  refine ⟨h'.1, ?_⟩
+  rcases h'.2 with hk2 | ⟨hr, hk2⟩
+  · have := i.isLt
+    omega
+  · have := i.isLt
+    by_contra hge
+    exact hnot ⟨hr, by omega⟩
 
 /-- On the full diagonal torus the two exponents must agree separately with
 those of the Frobenius twist of the positive root. -/
