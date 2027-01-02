@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Basic
 
 /-!
-# Enlarging totally isotropic subspaces of a reflexive form
+# Totally isotropic subspaces: enlarging them, and spanning pairs
 
 A submodule `W` is totally isotropic for a bilinear form `B` when `W ≤ B.orthogonal W`. This file
 records how such a `W` interacts with a single vector `v ⊥ W`. For a reflexive form, if `v` is
@@ -23,8 +23,13 @@ proper subspace of `(W + K v)ᗮ`, which is the room needed to look for a second
 These are the linear-algebra steps of building an invariant maximal isotropic subspace for a
 symmetric form one vector at a time.
 
+For a right-separating form over a commutative ring, without any symmetry, two totally isotropic
+submodules which together span the module equal their orthogonal complements.
+
 ## Main declarations
 
+* `LinearMap.BilinForm.eq_orthogonal_of_codisjoint_of_le_orthogonal`: for a right-separating form,
+  two totally isotropic submodules which together span the module are self-orthogonal.
 * `LinearMap.BilinForm.IsRefl.sup_span_singleton_le_orthogonal`: adjoining an isotropic vector
   orthogonal to a totally isotropic submodule keeps it totally isotropic.
 * `LinearMap.BilinForm.orthogonal_sup_span_singleton_sup_span_singleton`: a non-isotropic
@@ -51,6 +56,32 @@ theorem IsRefl.sup_span_singleton_le_orthogonal (hB : B.IsRefl) {W : Submodule R
   simpa only [orthogonal] using LinearMap.IsRefl.sup_span_singleton_le_orthogonalBilin hB hW hv hvv
 
 end CommSemiring
+
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- If a totally isotropic submodule `L` and a submodule `Y` together span the module, then for a
+right-separating form `L` meets the orthogonal complement of `Y` only in zero. -/
+theorem disjoint_orthogonal_of_codisjoint_of_le_orthogonal {B : LinearMap.BilinForm R M}
+    (hB : B.SeparatingRight) {L Y : Submodule R M} (hL : L ≤ B.orthogonal L)
+    (hc : Codisjoint L Y) : Disjoint L (B.orthogonal Y) := by
+  refine Submodule.disjoint_def.mpr fun x hx hxY ↦ hB x fun z ↦ ?_
+  obtain ⟨l, hl, y, hy, rfl⟩ := Submodule.mem_sup.mp (hc.eq_top ▸ Submodule.mem_top : z ∈ L ⊔ Y)
+  rw [map_add, LinearMap.add_apply, mem_orthogonal_iff.mp (hL hx) l hl,
+    mem_orthogonal_iff.mp hxY y hy, add_zero]
+
+/-- **Two totally isotropic submodules which together span the module are self-orthogonal**, for a
+right-separating form, in particular for a nondegenerate one. By symmetry of the hypotheses it is
+enough to state this for `Y`. Neither the rank of the module nor the symmetry of the form matters,
+and the two submodules are not assumed to be disjoint. -/
+theorem eq_orthogonal_of_codisjoint_of_le_orthogonal {B : LinearMap.BilinForm R M}
+    (hB : B.SeparatingRight) {L Y : Submodule R M} (hL : L ≤ B.orthogonal L)
+    (hY : Y ≤ B.orthogonal Y) (hc : Codisjoint L Y) : Y = B.orthogonal Y :=
+  (le_iff_eq_of_codisjoint_of_disjoint hc.symm
+    (disjoint_orthogonal_of_codisjoint_of_le_orthogonal hB hL hc)).mp hY
+
+end CommRing
 
 section Field
 

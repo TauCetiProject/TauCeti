@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -32,12 +33,12 @@ of a closed coframe is the model example
 
 When the flat map is invertible, we use `ι_{X_f} σ = df` and
 `{f, g} = σ(X_f, X_g) = df(X_g)`. At other points the Hamiltonian vector field is zero.
-Verticality, Poisson commutation and preservation of fibres hold even in infinite dimension.
-The dimension, section and completeness results use a finite-dimensional model for `M`.
+The section criterion, verticality, Poisson commutation and preservation of fibres hold even in
+infinite dimension. The dimension and completeness results use a finite-dimensional model for `M`.
 
 * for a Lagrangian fibration `dim M = 2 dim B` (`IsLagrangianFibration.two_mul_finrank`);
-* so a differentiable section of a Lagrangian fibration, an immersion of the base, is a
-  Lagrangian map as soon as it is isotropic
+* the tangent images of a differentiable section complement the vertical spaces, which are
+  Lagrangian, so the section is a Lagrangian map as soon as it is isotropic
   (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
   soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`);
 * the Hamiltonian vector field of an arbitrary pullback `g ∘ π` is vertical, tangent to the fibres
@@ -160,22 +161,25 @@ theorem two_mul_card_fin_finrank [FiniteDimensional ℝ E] [Nonempty M] :
   rw [Fintype.card_fin, h.two_mul_finrank]
 
 /-- **A section of a Lagrangian fibration is Lagrangian as soon as it is isotropic.** A
-differentiable section `s` of the projection `π` of a Lagrangian fibration is an immersion of the
-base, which has half the dimension of `M`, so its tangent images are Lagrangian as soon as they
-are isotropic. -/
-theorem isLagrangianMap_iff_isIsotropicMap [FiniteDimensional ℝ E] {s : B → M}
+differentiable section `s` of the projection `π` splits each tangent space `T_(s b) M` into the
+image of `ds_b` and the vertical space `ker dπ`. The vertical space is isotropic, so if the image
+is isotropic too, both are Lagrangian. No dimension is assumed finite. -/
+theorem isLagrangianMap_iff_isIsotropicMap {s : B → M}
     (hs : ∀ b, π (s b) = b) (hsm : MDifferentiable J I s) :
     hσ.IsLagrangianMap J s ↔ hσ.IsIsotropicMap J s := by
   refine ⟨fun hL ↦ hL.isIsotropicMap, fun hiso ↦ isLagrangianMap_iff_forall.2 fun b ↦ ?_⟩
-  have : Nonempty M := ⟨s b⟩
-  -- `π` is a left inverse of `s`, so `ds` is injective.
-  exact isLagrangianMap_iff_forall.1 (hiso.isLagrangianMap_of_finrank
-    (fun b ↦ mfderiv_injective_of_leftInverse (h.mdifferentiableAt (s b)) (hsm b) hs)
-    h.two_mul_finrank) b
+  refine (isIsotropicMap_iff_forall.1 hiso b).isLagrangian_of_codisjoint
+    (h.isLagrangian_ker_mfderiv (s b)).isIsotropic ?_
+  -- `π` is a left inverse of `s`, so `dπ` is a left inverse of `ds`.
+  exact (LinearMap.isCompl_range_ker_of_leftInverse (f := (mfderiv J I s b).toLinearMap)
+    (g := (mfderiv I J π (s b)).toLinearMap)
+    ((h.mdifferentiableAt (s b)).mfderiv_apply_mfderiv_of_eventuallyEq_id (hsm b)
+      (.of_forall hs))).codisjoint
 
 /-- **A smooth section of a Lagrangian fibration is Lagrangian exactly when it pulls the
-symplectic form back to zero.** -/
-theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManifold J ∞ B]
+symplectic form back to zero.** This holds in any dimension, and a `C¹` atlas on the base
+suffices. -/
+theorem isLagrangianMap_iff_mpullback_eq_zero [IsManifold J 1 B]
     {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s) :
     hσ.IsLagrangianMap J s ↔ SmoothForm.mpullback s hsm σ = 0 := by
   rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
@@ -140,6 +141,15 @@ theorem middle_eq_bot_iff (hP : B.IsPartialPolarization I V₀ I') :
     V₀ = ⊥ ↔ I = B.orthogonal I := by
   refine ⟨fun h ↦ by rw [← hP.sup_middle, h, sup_bot_eq], fun h ↦ ?_⟩
   exact hP.disjoint_middle.eq_bot_of_ge (hP.middle_le_orthogonal.trans h.ge)
+
+/-- **For `I` Lagrangian the opposite subspace is Lagrangian too.** If the form is right-separating
+and `I` equals its orthogonal, then so does `I'`. -/
+theorem opposite_eq_orthogonal (hP : B.IsPartialPolarization I V₀ I') (hB : B.SeparatingRight)
+    (hL : I = B.orthogonal I) : I' = B.orthogonal I' := by
+  have hc := hP.isCompl_opposite
+  rw [← hL] at hc
+  exact eq_orthogonal_of_codisjoint_of_le_orthogonal hB hL.le hP.opposite_le_orthogonal_opposite
+    hc.codisjoint
 
 /-- Every vector is a sum `x + w + j` of vectors `x ∈ I`, `w ∈ V₀` and `j ∈ I'`. -/
 theorem exists_add_add_eq (hP : B.IsPartialPolarization I V₀ I') (v : M) :
@@ -319,13 +329,6 @@ theorem finrank_eq (hP : B.IsPartialPolarization I V₀ I') (hnd : B.Nondegenera
   have h₃ := (hP.oppositeEquivDual hnd).finrank_eq
   rw [Subspace.dual_finrank_eq] at h₃
   omega
-
-/-- **For `I` Lagrangian the opposite subspace is a Lagrangian complement of `I`.** -/
-theorem opposite_eq_orthogonal (hP : B.IsPartialPolarization I V₀ I') (hnd : B.Nondegenerate)
-    (hL : I = B.orthogonal I) : I' = B.orthogonal I' := by
-  have hc := hP.isCompl_opposite
-  rw [← hL] at hc
-  exact eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL hc hP.opposite_le_orthogonal_opposite
 
 /-- The map `(v₀, (x, y)) ↦ v₀ + x + j(y)` of a partial polarization, with `j : I* ≃ I'` the
 inverse of `LinearMap.BilinForm.IsPartialPolarization.oppositeEquivDual`. -/

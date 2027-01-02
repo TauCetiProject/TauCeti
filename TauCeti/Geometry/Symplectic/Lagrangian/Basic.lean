@@ -46,6 +46,8 @@ dimension count but no isotropic/Lagrangian vocabulary, which this file supplies
 * `TauCeti.SymplecticForm.isIsotropic_iff`: isotropy is the vanishing of `ω` on `L × L`, and
   `isIsotropic_span_iff` tests it on spanning vectors.
 * `TauCeti.SymplecticForm.isLagrangian_iff`: Lagrangian is isotropic and coisotropic.
+* `TauCeti.SymplecticForm.IsIsotropic.isLagrangian_of_codisjoint`: an isotropic subspace which
+  spans the whole space together with another isotropic subspace is Lagrangian, in any dimension.
 * `TauCeti.SymplecticForm.isLagrangian_iff_maximal_isIsotropic`: Lagrangian subspaces are exactly
   the maximal isotropic subspaces, in any dimension.
 * `TauCeti.SymplecticForm.isIsotropic_of_finrank_le_one`: a subspace of dimension at most one is
@@ -233,6 +235,13 @@ lemma orthogonal_bot : ω.orthogonal ⊥ = ⊤ :=
 @[simp]
 lemma orthogonal_top : ω.orthogonal ⊤ = ⊥ :=
   ω.toBilinForm.orthogonal_top_eq_bot ω.nondegenerate
+
+/-- **Two isotropic subspaces spanning the whole space are Lagrangian**, in any dimension. This is
+`LinearMap.BilinForm.eq_orthogonal_of_codisjoint_of_le_orthogonal` for the symplectic form. -/
+theorem IsIsotropic.isLagrangian_of_codisjoint (hL : ω.IsIsotropic L)
+    (hL' : ω.IsIsotropic L') (h : Codisjoint L L') : ω.IsLagrangian L :=
+  (ω.toBilinForm.eq_orthogonal_of_codisjoint_of_le_orthogonal ω.nondegenerate.2
+    (isIsotropic_iff_le.1 hL') (isIsotropic_iff_le.1 hL) h.symm).symm
 
 /-- The zero subspace is Lagrangian exactly when the ambient space is zero. -/
 @[simp]
