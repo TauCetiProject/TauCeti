@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Annihilating polynomials of units with integral inverses
@@ -36,6 +37,8 @@ This generalizes the polynomial step of `exists_integral_blowup` in
   is a unit in the coefficient ring, then `x - c` is a unit with integral inverse.
 * `Units.isIntegral_inv_of_aeval_eq_zero`: a unit annihilated by a polynomial whose constant term is
   a unit has an integral inverse.
+* `Units.isIntegral_and_isIntegral_inv_of_pow_apply_eq_smul`: if this unit is an automorphism of a
+  module, then the unit eigenvalues of its powers and their inverses are integral.
 -/
 
 public section
@@ -103,3 +106,22 @@ theorem Units.isIntegral_inv_of_aeval_eq_zero {R A : Type*} [CommRing R] [Ring A
     (by rwa [← coeff_zero_eq_eval_zero])
   rw [map_zero, sub_zero] at hv
   rwa [← Units.ext hv]
+
+/-- **Unit eigenvalues of a power are integral with their inverses.** Let a monic polynomial over
+`R` with invertible constant term annihilate the automorphism `u` of a module over an `R`-algebra
+`B`, and suppose that `u ^ n` acts on `x` by a unit `y` of `B`. If only `0` in `B` annihilates `x`,
+then `y` and its inverse are integral over `R`. -/
+theorem Units.isIntegral_and_isIntegral_inv_of_pow_apply_eq_smul {R B M : Type*} [CommRing R]
+    [CommRing B] [Algebra R B] [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M]
+    {u : (Module.End B M)ˣ} {p : R[X]} (hp : p.Monic) (hp0 : IsUnit (p.coeff 0))
+    (hu : aeval (u : Module.End B M) p = 0) {n : ℕ} {y : Bˣ} {x : M}
+    (h : ((u : Module.End B M) ^ n) x = (y : B) • x) (hx : Function.Injective fun c : B ↦ c • x) :
+    IsIntegral R (y : B) ∧ IsIntegral R (↑y⁻¹ : B) := by
+  have hint : IsIntegral R (u : Module.End B M) := ⟨p, hp, by rwa [← aeval_def]⟩
+  refine ⟨(hint.pow n).of_apply_eq_smul h hx,
+    ((u.isIntegral_inv_of_aeval_eq_zero hu hp0).pow n).of_apply_eq_smul ?_ hx⟩
+  have h1 : ((↑u⁻¹ : Module.End B M) ^ n) (((u : Module.End B M) ^ n) x) = x := by
+    rw [← mul_apply_eq_comp, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow,
+      Units.inv_mul, one_apply_eq_self]
+  rw [h, map_smul] at h1
+  rw [← Units.smul_def, eq_inv_smul_iff, Units.smul_def, h1]

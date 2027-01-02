@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
 public import TauCeti.GroupTheory.TwistedConjClasses
-import Mathlib.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 
 /-!
@@ -105,11 +104,11 @@ theorem twistedClassFunctions_eq_equalizer : twistedClassFunctions σ =
 a unit in `H`: the inverse of an invariant function is invariant. -/
 theorem isUnit_twistedClassFunctions_iff {p : twistedClassFunctions σ} :
     IsUnit p ↔ IsUnit (p : H) := by
+  let := twoSidedTranslationComoduleAlgebra (.id k H) σ
   obtain ⟨p, hp⟩ := p
   revert hp
-  rw [twistedClassFunctions_eq_equalizer]
-  exact fun hp ↦ MonoidHom.isUnit_eqLocusM_mk_iff
-    (twoSidedTranslationCoactAlgHom (.id k H) σ : H →* H ⊗[k] H) _ hp
+  rw [twistedClassFunctions_eq_coinvariants]
+  exact fun hp ↦ ComoduleAlgebra.isUnit_coinvariants_iff
 
 /-- A twisted class function takes the same value at `g * x * σ(g)⁻¹` and at `x`, for points `g` and
 `x` with values in any commutative `k`-algebra. -/

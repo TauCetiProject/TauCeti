@@ -69,8 +69,6 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 * `Polynomial.smul_aeval_eq_aeval_taylor`: if `g ℓ = ℓ + r` for the action of a monoid on a
   semiring over `R`, then `g` acts on `p(ℓ)` through its action on the coefficients of `p` followed
   by the translation `X ↦ X + r`, over any commutative semiring `R`.
-* `Polynomial.aeval_add_of_commute_of_sq_eq_zero`: `p(x + y) = p(x) + p'(x) y` for commuting `x` and
-  `y` with `y ^ 2 = 0` in an algebra that need not be commutative.
 * `Polynomial.taylor_neg_natCast_mul_taylor_one_prod`: for `P = ∏_{j < m} u(X - j - 1)`, the
   telescoping identity `u(X - m) P(X + 1) = u(X) P(X)`, over a commutative ring.
 * `Polynomial.comp_X_add_one_eq_taylor`, `Polynomial.Monic.taylor`: the shift `f(X + 1)` is
@@ -416,24 +414,6 @@ theorem smul_aeval_eq_aeval_taylor {G B A : Type*} [Monoid G] [CommSemiring B]
   rw [taylor_apply, aeval_comp, map_add, aeval_X, aeval_C, ← h, smul_eq_map]
   exact map_aeval_eq_aeval_map (φ := MulSemiringAction.toRingHom G B g)
     (ψ := MulSemiringAction.toRingHom G A g) (RingHom.ext fun b ↦ algebraMap.smul' g b A) f ℓ
-
-/-- **The Taylor expansion at an infinitesimal.** If `x` and `y` commute and `y ^ 2 = 0`, then
-`p(x + y) = p(x) + p'(x) y`. Mathlib's `Polynomial.aeval_add_of_sq_eq_zero` is the case of a
-commutative algebra over a commutative ring. -/
-theorem aeval_add_of_commute_of_sq_eq_zero {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
-    (p : R[X]) {x y : S} (hxy : Commute x y) (hy : y ^ 2 = 0) :
-    aeval (x + y) p = aeval x p + aeval x (derivative p) * y := by
-  induction p using Polynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp only [map_add, hp, hq, add_mul]; abel
-  | monomial n a ih =>
-    rw [pow_succ, ← mul_assoc]
-    generalize C a * X ^ n = p at ih
-    rw [derivative_mul, derivative_X, mul_one, map_add, map_mul, map_mul, map_mul, aeval_X, aeval_X,
-      ih]
-    have h : aeval x (derivative p) * y * y = 0 := by rw [mul_assoc, ← sq, hy, mul_zero]
-    rw [add_mul, mul_add, mul_add, h, add_mul, mul_assoc _ y x, ← hxy.eq, mul_assoc _ x y]
-    abel
 
 variable {R : Type*} [CommRing R]
 

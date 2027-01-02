@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
@@ -78,6 +79,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   module.
 * `Submodule.isIntegral_of_mem`: an element `x` of a finitely generated submodule `J` of an
   algebra with `x * J ⊆ J`, such as any element of a finite left ideal, is integral.
+* `IsIntegral.of_apply_eq_smul`: an eigenvalue of an integral endomorphism is integral, if only `0`
+  annihilates the eigenvector.
 * `TauCeti.isIntegral_trans_common`: if every element of `P` becomes integral over `R` once
   mapped into `L`, then an element of `L` integral over `P` is integral over `R`.
 * `TauCeti.dvd_of_isIntegral_div`: an element of a field extension of `A` that is a quotient of
@@ -664,6 +667,21 @@ theorem Algebra.exists_finset_subset_span_of_isIntegral {R D : Type*} [CommRing 
   refine Set.union_subset (Set.insert_subset (Algebra.adjoin R G).one_mem Algebra.subset_adjoin) ?_
   rintro _ ⟨a, ha, b, hb, rfl⟩
   exact (Algebra.adjoin R G).mul_mem (hS_sub ha) (hS_sub hb)
+
+open Polynomial in
+/-- **Eigenvalues of an integral endomorphism are integral.** Let `T` be an endomorphism of a module
+over an `R`-algebra `B`, integral over `R`, with `T x = b • x`. If only `0` in `B` annihilates `x`,
+then `b` is integral over `R`. -/
+theorem IsIntegral.of_apply_eq_smul {R B M : Type*} [CommRing R] [CommRing B] [Algebra R B]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M] {T : Module.End B M}
+    (hT : IsIntegral R T) {b : B} {x : M} (h : T x = b • x)
+    (hx : Function.Injective fun c : B ↦ c • x) : IsIntegral R b := by
+  obtain ⟨p, hp, h0⟩ := hT
+  refine ⟨p, hp, hx ?_⟩
+  rw [← aeval_def, ← aeval_map_algebraMap B] at h0
+  have h1 := Module.End.aeval_apply_of_mem_apply_eq_smul (p := p.map (algebraMap R B)) h
+  rw [h0, LinearMap.zero_apply, eval_map] at h1
+  simpa using h1.symm
 
 open Polynomial in
 /-- An element `x` of a finitely generated submodule `J` of an algebra over a commutative ring `R`

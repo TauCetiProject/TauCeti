@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -47,10 +46,8 @@ characteristic polynomial of `g F`.
 * `Module.Basis.twistedCharacter_eq_trace_coefficientMatrix_mul`: the formula in a basis.
 * `CoalgHom.twistedCharacter_corestrict`: compatibility with coalgebra morphisms, if `M` is free
   over `k`.
-* `TauCeti.Comodule.map_twistedCharpoly`: the specialization of the twisted characteristic
-  polynomial at a point.
-* `TauCeti.Comodule.aeval_endOfPoint_comp_eq_zero_iff`: a polynomial annihilates `g F` exactly when
-  it does so after an injective change of coefficients.
+* `AlgHom.map_twistedCharpoly`: the specialization of the twisted characteristic polynomial at a
+  point.
 
 ## References
 
@@ -106,14 +103,8 @@ theorem _root_.AlgHom.apply_twistedCharacter [Module.Free H (H ⊗[k] M)] {A : T
   have : IsScalarTower k H A := .of_algebraMap_eq fun r ↦ (g.commutes r).symm
   have hg : (IsScalarTower.toAlgHom k H A).comp (AlgHom.id k H) = g :=
     AlgHom.ext g.algebraMap_toAlgebra_apply
-  let e := AlgebraTensorModule.cancelBaseChange k H A A M
-  -- The endomorphism of `A ⊗ M` is the scalar extension of the one of `H ⊗ M`.
-  have he : endOfPoint M g ∘ₗ F.baseChange A =
-      e.conj ((endOfPoint M (AlgHom.id k H) ∘ₗ F.baseChange H).baseChange A) := by
-    rw [LinearMap.baseChange_comp, LinearMap.baseChange_baseChange]
-    refine LinearMap.ext fun z ↦ ?_
-    simp [e, LinearEquiv.conj_apply, cancelBaseChange_baseChange_endOfPoint, hg]
-  rw [he, LinearMap.trace_linearEquiv_conj, LinearMap.trace_baseChange_of_free,
+  rw [← hg, ← conj_cancelBaseChange_baseChange_endOfPoint_comp, hg,
+    LinearMap.trace_linearEquiv_conj, LinearMap.trace_baseChange_of_free,
     End.twistedCharacter_apply, g.algebraMap_toAlgebra_apply]
 
 /-- The twisted characters of a comodule vanish if its scalar extension to `H` is not free. -/
@@ -153,7 +144,7 @@ variable (k H M : Type*) [CommSemiring k] [CommRing H] [Algebra k H] [Coalgebra 
 /-- The **twisted characteristic polynomial** of a linear endomorphism `F` of a comodule `M` that is
 free of finite rank: the characteristic polynomial of the composite of `F` with the action of the
 universal point. Its specialization at a point `g` is the characteristic polynomial of `g ∘ F`
-(`TauCeti.Comodule.map_twistedCharpoly`). -/
+(`AlgHom.map_twistedCharpoly`). -/
 noncomputable def twistedCharpoly (F : End k M) : H[X] :=
   (endOfPoint M (AlgHom.id k H) ∘ₗ F.baseChange H).charpoly
 
@@ -168,19 +159,19 @@ theorem _root_.Module.End.monic_twistedCharpoly (F : End k M) : (twistedCharpoly
 
 /-- The twisted characteristic polynomial specializes at a point `g` to the characteristic
 polynomial of `g ∘ F` on the scalar extension. -/
-theorem map_twistedCharpoly {A : Type*} [CommRing A] [Algebra k A] (g : H →ₐ[k] A) (F : End k M) :
-    (twistedCharpoly k H M F).map (g : H →+* A) =
+theorem _root_.AlgHom.map_twistedCharpoly {A : Type*} [CommRing A] [Algebra k A] (g : H →ₐ[k] A)
+    (F : End k M) : (twistedCharpoly k H M F).map (g : H →+* A) =
       (endOfPoint M g ∘ₗ F.baseChange A).charpoly := by
-  classical
-  let b := Module.Free.chooseBasis k M
-  rw [End.twistedCharpoly_def, ← LinearMap.charpoly_toMatrix _ (b.baseChange H),
-    ← LinearMap.charpoly_toMatrix _ (b.baseChange A), ← Matrix.charpoly_map,
-    LinearMap.toMatrix_comp _ (b.baseChange H), LinearMap.toMatrix_comp _ (b.baseChange A),
-    toMatrix_endOfPoint, toMatrix_endOfPoint, Basis.toMatrix_baseChange_baseChange,
-    Basis.toMatrix_baseChange_baseChange, Matrix.map_mul, Matrix.map_map, Matrix.map_map]
-  congr 3
-  ext i
-  simp
+  -- Make `A` an `H`-algebra through `g`.
+  let _ : Algebra H A := g.toRingHom.toAlgebra
+  have : IsScalarTower k H A := .of_algebraMap_eq fun r ↦ (g.commutes r).symm
+  have hg : (IsScalarTower.toAlgHom k H A).comp (AlgHom.id k H) = g :=
+    AlgHom.ext g.algebraMap_toAlgebra_apply
+  have h : (g : H →+* A) = algebraMap H A :=
+    RingHom.ext fun a ↦ (g.algebraMap_toAlgebra_apply a).symm
+  rw [h, End.twistedCharpoly_def, ← LinearMap.charpoly_baseChange, ← LinearEquiv.charpoly_conj
+    (AlgebraTensorModule.cancelBaseChange k H A A M),
+    conj_cancelBaseChange_baseChange_endOfPoint_comp, hg]
 
 /-- The values of the coefficients of the twisted characteristic polynomial at a point `g` are the
 coefficients of the characteristic polynomial of `g ∘ F`. -/
@@ -188,55 +179,8 @@ coefficients of the characteristic polynomial of `g ∘ F`. -/
 theorem _root_.AlgHom.apply_coeff_twistedCharpoly {A : Type*} [CommRing A] [Algebra k A]
     (g : H →ₐ[k] A) (F : End k M) (n : ℕ) : g ((twistedCharpoly k H M F).coeff n) =
       (endOfPoint M g ∘ₗ F.baseChange A).charpoly.coeff n := by
-  rw [← map_twistedCharpoly, coeff_map, AlgHom.coe_toRingHom]
+  rw [← g.map_twistedCharpoly, coeff_map, AlgHom.coe_toRingHom]
 
 end Charpoly
-
-section Aeval
-
-open Polynomial
-
-variable {k H M B C : Type*} [CommSemiring k] [CommSemiring H] [Algebra k H] [Coalgebra k H]
-  [AddCommMonoid M] [Module k M] [Comodule k H M]
-  [CommSemiring B] [Algebra k B] [CommSemiring C] [Algebra k C]
-
-/-- A change of coefficients `f : B → C` takes the value of a polynomial over `k` at `g ∘ F`, on the
-scalar extension of `M` to `B`, to its value at `f(g) ∘ F` on the scalar extension to `C`. -/
-theorem rTensor_aeval_endOfPoint_comp (F : End k M) (g : H →ₐ[k] B) (f : B →ₐ[k] C) (m : k[X])
-    (x : B ⊗[k] M) : f.toLinearMap.rTensor M (aeval (endOfPoint M g ∘ₗ F.baseChange B) m x) =
-      aeval (endOfPoint M (f.comp g) ∘ₗ F.baseChange C) m (f.toLinearMap.rTensor M x) := by
-  have h (x : B ⊗[k] M) : f.toLinearMap.rTensor M ((endOfPoint M g ∘ₗ F.baseChange B) x) =
-      (endOfPoint M (f.comp g) ∘ₗ F.baseChange C) (f.toLinearMap.rTensor M x) := by
-    refine (LinearMap.congr_fun (rTensor_comp_endOfPoint M f g) (F.baseChange B x)).trans ?_
-    refine congrArg (endOfPoint M (f.comp g)) ?_
-    exact LinearMap.congr_fun ((LinearMap.rTensor_comp_lTensor ..).trans
-      (LinearMap.lTensor_comp_rTensor ..).symm) x
-  induction m using Polynomial.induction_on' generalizing x with
-  | add p q hp hq => simp only [map_add, LinearMap.add_apply, hp, hq]
-  | monomial n a =>
-    simp only [aeval_monomial, ← Algebra.smul_def, LinearMap.smul_apply, map_smul]
-    induction n generalizing x with
-    | zero => simp
-    | succ n ih => rw [pow_succ, pow_succ, mul_apply_eq_comp, mul_apply_eq_comp, ih, h]
-
-/-- If a polynomial over `k` annihilates `g ∘ F` on the scalar extension of `M` to `B`, then it also
-does so after a change of coefficients `B → C`. -/
-theorem aeval_endOfPoint_comp_eq_zero {F : End k M} {g : H →ₐ[k] B} {m : k[X]}
-    (h : aeval (endOfPoint M g ∘ₗ F.baseChange B) m = 0) (f : B →ₐ[k] C) :
-    aeval (endOfPoint M (f.comp g) ∘ₗ F.baseChange C) m = 0 := by
-  refine AlgebraTensorModule.curry_injective (LinearMap.ext_ring (LinearMap.ext fun v ↦ ?_))
-  simpa [h] using (rTensor_aeval_endOfPoint_comp F g f m (1 ⊗ₜ v)).symm
-
-/-- If `M` is flat, then a polynomial over `k` annihilates `g ∘ F` exactly when it does so after an
-injective change of coefficients. -/
-theorem aeval_endOfPoint_comp_eq_zero_iff [Module.Flat k M] {F : End k M} {g : H →ₐ[k] B}
-    {m : k[X]} {f : B →ₐ[k] C} (hf : Function.Injective f) :
-    aeval (endOfPoint M (f.comp g) ∘ₗ F.baseChange C) m = 0 ↔
-      aeval (endOfPoint M g ∘ₗ F.baseChange B) m = 0 := by
-  refine ⟨fun h ↦ LinearMap.ext fun x ↦ ?_, fun h ↦ aeval_endOfPoint_comp_eq_zero h f⟩
-  refine Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hf ?_
-  rw [rTensor_aeval_endOfPoint_comp, h, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
-
-end Aeval
 
 end TauCeti.Comodule

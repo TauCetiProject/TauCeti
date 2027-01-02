@@ -28,6 +28,8 @@ commutative: `f(a + n) = f(a) + (f'(a) + c n) n` for some `c` commuting with `a`
   `d * e ∣ f(x') - f(x) - f'(t) (x' - x)`.
 * `Polynomial.exists_aeval_add_eq_of_commute`: the Taylor expansion
   `f(a + n) = f(a) + (f'(a) + c n) n` at commuting elements of an algebra.
+* `Polynomial.aeval_add_of_commute_of_sq_eq_zero`: `f(a + n) = f(a) + f'(a) n` if moreover
+  `n ^ 2 = 0`.
 -/
 
 public section
@@ -71,5 +73,14 @@ theorem exists_aeval_add_eq_of_commute {R A : Type*} [CommSemiring R] [Semiring 
     rw [← hc]
     ring
   simpa [a', n', aeval_subalgebra_coe] using congrArg Subtype.val h'
+
+/-- **Taylor expansion at an infinitesimal.** If `a` and `n` commute and `n ^ 2 = 0`, then
+`f(a + n) = f(a) + f'(a) n`. Mathlib's `Polynomial.aeval_add_of_sq_eq_zero` is the case of a
+commutative ring that is an algebra over a commutative semiring. -/
+theorem aeval_add_of_commute_of_sq_eq_zero {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (f : R[X]) {a n : A} (h : Commute a n) (hn : n ^ 2 = 0) :
+    aeval (a + n) f = aeval a f + aeval a (derivative f) * n := by
+  obtain ⟨c, -, -, hc⟩ := f.exists_aeval_add_eq_of_commute h
+  rw [hc, add_mul, mul_assoc, ← sq, hn, mul_zero, add_zero]
 
 end Polynomial

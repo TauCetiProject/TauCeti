@@ -11,23 +11,23 @@ public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
-import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Twisted
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 import TauCeti.Algebra.Polynomial.AlgebraMap
-import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.Polynomial.Identities
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.RigidOrbit
 import TauCeti.AlgebraicGeometry.Quotient.Character
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
-import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Closed orbits of twisted conjugation
 
-Let `σ` be an endomorphism of an affine group `G = Spec H` of finite type over an algebraically
-closed field `k`, and let `G` act on itself by twisted conjugation `x ↦ g x σ(g)⁻¹`. Let `V` be a
-faithful representation of `G` with an automorphism `F` such that `F g = σ(g) F` for all points `g`.
-So twisted conjugation of `x` is conjugation of the automorphism `x F` of `V`. This file shows that
-the orbit of `q` is closed if `q F` is semisimple. For `σ = 1` and `F = 1` this is the theorem that
-semisimple conjugacy classes are closed.
+Let `σ` be an endomorphism of a geometrically reduced affine group `G = Spec H` of finite type over
+an algebraically closed field `k`, and let `G` act on itself by twisted conjugation
+`x ↦ g x σ(g)⁻¹`. Let `V` be a faithful representation of `G` with an automorphism `F` such that
+`F g = σ(g) F` for all points `g`. So twisted conjugation of `x` is conjugation of the automorphism
+`x F` of `V`. This file shows that the orbit of `q` is closed if `q F` is semisimple. For `σ = 1`
+and `F = 1` this is the theorem that semisimple conjugacy classes are closed.
 
 The proof uses tangent vectors and not the Jordan decomposition. Let `m` be the minimal polynomial
 of `q F`, which is separable. Then `m (r F) = 0` for each point `r` of the closure of the orbit of
@@ -39,7 +39,8 @@ we have `p = (1 + ε c) r` where `c` commutes with `r F`. Then `m (p F) = 0` giv
 rigid in the closure, and this implies that the orbit is closed
 (`TauCeti.ComoduleAlgebra.hasClosedOrbit_of_forall_exists_comp_orbitAlgHom_eq`).
 
-If `G` is geometrically reductive, then the twisted class functions separate the closed orbits.
+If `G` is geometrically reductive, then the twisted class functions separate the closed orbits. For
+this `G` need not be geometrically reduced.
 
 ## Main results
 
@@ -68,16 +69,33 @@ section Field
 variable {k H V : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V]
   [Comodule k H V] {F : End k V}
 
+/-- A polynomial that annihilates `p F`, for a point `p` with values in the dual numbers, also
+annihilates `r F` for the rational point `r` below `p`. -/
+private theorem aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero
+    {p : WithConv (H →ₐ[k] k[ε])} {m : k[X]}
+    (h : aeval (endOfPoint V p.ofConv ∘ₗ F.baseChange k[ε]) m = 0) :
+    aeval (basePointsRepresentation V (AlgHom.mapValue (TrivSqZeroExt.fstHom k k k) p) * F) m =
+      0 := by
+  rw [basePointsRepresentation_mul_eq_conj_endOfPoint_comp_baseChange, LinearEquiv.aeval_conj,
+    AlgHom.mapValue_apply, ofConv_toConv, aeval_endOfPoint_comp_eq_zero h, map_zero]
+
+/-- The rational point `r` is below the constant point `r` with values in the dual numbers. -/
+private theorem mapValue_fstHom_mapValue_ofId (r : WithConv (H →ₐ[k] k)) :
+    AlgHom.mapValue (TrivSqZeroExt.fstHom k k k) (AlgHom.mapValue (Algebra.ofId k k[ε]) r) = r :=
+  ofConv_injective (AlgHom.ext fun a ↦ by simp [Algebra.ofId_apply])
+
 /-- **Infinitesimal rigidity for a separable equation.** Let the separable polynomial `m` annihilate
-both `r F` and `(1 + ε c) r F`, where the tangent vector `c` commutes with `r F`. Then `c` acts as
-zero. -/
+`(1 + ε c) r F`, where the tangent vector `c` commutes with `r F`. Then `c` acts as zero. -/
 private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k] k)}
     {c : Derivation k H (Bialgebra.CounitAlgebra k H k)} {m : k[X]} (hm : m.Separable)
-    (hr : aeval (basePointsRepresentation V r * F) m = 0)
     (hu : IsUnit (basePointsRepresentation V r * F))
     (hcomm : Commute (basePointsRepresentation V r * F) (differential (H := H) c))
     (h : aeval (endOfPoint V (c.dualNumberPoint * AlgHom.mapValue (Algebra.ofId k k[ε]) r).ofConv ∘ₗ
       F.baseChange k[ε]) m = 0) : differential (R := k) (H := H) (M := V) c = 0 := by
+  have hr : aeval (basePointsRepresentation V r * F) m = 0 := by
+    have h := aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero h
+    rwa [map_mul, Derivation.mapValue_fstHom_dualNumberPoint, one_mul,
+      mapValue_fstHom_mapValue_ofId] at h
   set E := basePointsRepresentation V r * F
   set C := differential (R := k) (H := H) (M := V) c
   let β := Module.End.baseChangeHom k k[ε] V
@@ -96,7 +114,7 @@ private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k]
         (LinearMap.baseChange_comp _ _).symm
     rw [endOfPoint_convMul, LinearMap.comp_assoc, h3, h2, ← Module.End.mul_eq_comp, add_mul,
       one_mul, smul_mul_assoc, ← map_mul]
-  have h2 := aeval_add_of_commute_of_sq_eq_zero (S := End k[ε] (k[ε] ⊗[k] V)) m
+  have h2 := aeval_add_of_commute_of_sq_eq_zero (A := End k[ε] (k[ε] ⊗[k] V)) m
     (((hcomm.mul_right (Commute.refl E)).map β).smul_right (DualNumber.eps : k[ε]))
     (by rw [_root_.smul_pow, sq (DualNumber.eps : k[ε]), DualNumber.eps_mul_eps, zero_smul])
   rw [aeval_algHom_apply, aeval_algHom_apply, hr, map_zero, zero_add, mul_smul_comm, ← map_mul,
@@ -108,10 +126,18 @@ private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k]
     rw [LinearMap.smul_apply, hβ, smul_tmul', LinearMap.rTensor_tmul] at h4
     simpa using h4
   -- Since `m` is separable, `m'(E)` is invertible.
-  obtain ⟨a, b, hab⟩ := hm
-  have h4 := congrArg (aeval E) hab
-  rw [map_add, map_mul, map_mul, hr, mul_zero, zero_add, map_one] at h4
-  exact hu.mul_left_eq_zero.mp (by rw [← one_mul (C * E), ← h4, mul_assoc, h3, mul_zero])
+  exact hu.mul_left_eq_zero.mp ((isUnit_aeval_of_isCoprime hr hm).mul_right_eq_zero.mp h3)
+
+/-- The endomorphism `Ad(r) ∘ dσ` of the tangent space at the identity, with values in an arbitrary
+algebra `B`. For `B = k` the two scalar multiplications of `k` on the counit algebra agree only by
+unfolding, so the composite is formed for general `B`. -/
+private theorem exists_linearMap_adDerivation_derivationComp {B : Type*} [CommRing B] [Algebra k B]
+    (σ : H →ₐc[k] H) (r : WithConv (H →ₐ[k] Bialgebra.CounitAlgebra k H B)) :
+    ∃ ψ : Derivation k H (Bialgebra.CounitAlgebra k H B) →ₗ[k]
+        Derivation k H (Bialgebra.CounitAlgebra k H B),
+      ∀ x, ψ x = Derivation.adDerivation B r (derivationComp σ x) :=
+  ⟨(Derivation.adRepresentation B r).restrictScalars k ∘ₗ derivationComp σ, fun x ↦ by
+    rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Derivation.adRepresentation_apply]⟩
 
 /-- The endomorphism `Ad(r) ∘ dσ` of the tangent space at the identity, with its relations to the
 representation `V` and to points with values in the dual numbers. -/
@@ -124,53 +150,22 @@ private theorem exists_linearMap_differential_mul {σ : H →ₐc[k] H}
         basePointsRepresentation V r * F * differential x) ∧
       ∀ x, AlgHom.mapValue (Algebra.ofId k k[ε]) r * σ.mapDomain x.dualNumberPoint =
         (ψ x).dualNumberPoint * AlgHom.mapValue (Algebra.ofId k k[ε]) r := by
-  refine ⟨{
-    toFun := fun x ↦ Derivation.adDerivation k
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm r) (derivationComp σ x)
-    map_add' := fun x y ↦ by
-      rw [map_add, ← Derivation.adRepresentation_apply, map_add,
-        Derivation.adRepresentation_apply, Derivation.adRepresentation_apply]
-    map_smul' := fun c x ↦ Derivation.ext fun a ↦ by
-      rw [map_smul, RingHom.id_apply, _root_.smul_apply, Derivation.adDerivation_apply,
-        Derivation.adDerivation_apply, Derivation.coe_smul_linearMap, toConv_smul,
-        mul_smul_comm, smul_mul_assoc, ofConv_smul, LinearMap.smul_apply]
-      -- The two scalar multiplications on the counit algebra are definitionally equal.
-      rfl }, fun x ↦ ?_, fun x ↦ ?_⟩
+  let r' := (Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm r
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : Derivation k H (Bialgebra.CounitAlgebra k H k) →ₗ[k]
+      Derivation k H (Bialgebra.CounitAlgebra k H k),
+        ∀ x, ψ x = Derivation.adDerivation k r' (derivationComp σ x) :=
+    exists_linearMap_adDerivation_derivationComp σ r'
+  refine ⟨ψ, fun x ↦ ?_, fun x ↦ ?_⟩
   · have h := comp_differential_eq_derivationComp hF x
     rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp] at h
-    rw [mul_assoc, h, ← mul_assoc, ← mul_assoc, basePointsRepresentation_mul_differential]
-    -- The linear map above takes `x` to `Ad(r)(dσ(x))` by definition.
-    rfl
+    rw [hψ, mul_assoc, h, ← mul_assoc, ← mul_assoc, basePointsRepresentation_mul_differential]
   · have h : Algebra.ofId k k[ε] = TrivSqZeroExt.inlAlgHom k k k := Subsingleton.elim _ _
-    rw [Derivation.mapDomain_dualNumberPoint, h, WithConv.mapValue_inlAlgHom_mul_dualNumberPoint]
-    -- As above, the linear map takes `x` to `Ad(r)(dσ(x))` by definition.
-    rfl
+    rw [hψ, Derivation.mapDomain_dualNumberPoint, h,
+      WithConv.mapValue_inlAlgHom_mul_dualNumberPoint]
 
 section Perfect
 
 variable [PerfectField k] [Module.Finite k V] {σ : H →ₐc[k] H}
-
-/-- Let `u` be a semisimple automorphism, and let `ψ` be the restriction of conjugation by `u` to a
-space `D` of endomorphisms. Then `D` is the sum of the fixed space and the image of `1 - ψ`. -/
-private theorem exists_eq_add_sub_of_isSemisimple {D : Type*} [AddCommGroup D] [Module k D]
-    {u : (End k V)ˣ} (hu : Module.End.IsSemisimple (u : End k V)) {δ : D →ₗ[k] End k V}
-    (hδ : Function.Injective δ) {ψ : D →ₗ[k] D} (h : ∀ x, δ (ψ x) * u = u * δ x) (y : D) :
-    ∃ c x, ψ c = c ∧ y = c + (x - ψ x) := by
-  have hu' := (LinearMap.GeneralLinearGroup.isSemisimple_def _).mp
-    ((LinearMap.GeneralLinearGroup.isSemisimple_def u).mpr hu).inv
-  have hT := Module.End.isSemisimple_sub_algebraMap_iff (μ := (1 : k)).mpr
-    (hu.mulLeft_comp_mulRight hu')
-  have hss : Module.End.IsSemisimple (ψ - 1 : End k D) := by
-    refine hT.of_injective δ hδ (LinearMap.ext fun x ↦ ?_)
-    have h : δ (ψ x) = u * (δ x * (↑u⁻¹ : End k V)) := by
-      rw [← mul_assoc, Units.eq_mul_inv_iff_mul_eq, h]
-    simp [h]
-  obtain ⟨c, hc, _, ⟨x, rfl⟩, hcx⟩ := Submodule.mem_sup.mp
-    (hss.isCompl_ker_range.sup_eq_top.ge (Submodule.mem_top (x := y)))
-  rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at hc
-  refine ⟨c, -x, hc, ?_⟩
-  rw [← hcx, LinearMap.sub_apply, one_apply_eq_self, map_neg]
-  abel
 
 /-- **Rigidity of semisimple elements.** Let the separable polynomial `m` annihilate `p F`, for a
 point `p` with values in `k[ε]` over the rational point `r`. Then `p` is a twisted conjugate
@@ -181,22 +176,21 @@ private theorem exists_eq_mul_mapValue_mul_inv
       corestrictCoact (M := V) σ.toCoalgHom ∘ₗ F) (hFu : IsUnit F) {m : k[X]} (hm : m.Separable)
     {r : WithConv (H →ₐ[k] k)} {p : WithConv (H →ₐ[k] k[ε])}
     (hp : AlgHom.mapValue (TrivSqZeroExt.fstHom k k k) p = r)
-    (hr : aeval (basePointsRepresentation V r * F) m = 0)
     (hpm : aeval (endOfPoint V p.ofConv ∘ₗ F.baseChange k[ε]) m = 0) :
     ∃ g : WithConv (H →ₐ[k] k[ε]),
       p = g * AlgHom.mapValue (Algebra.ofId k k[ε]) r * (σ.mapDomain g)⁻¹ := by
+  have hr := hp ▸ aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero hpm
   set R := AlgHom.mapValue (Algebra.ofId k k[ε]) r with hR
   obtain ⟨u, hu⟩ : IsUnit (basePointsRepresentation V r * F) := ((Group.isUnit r).map _).mul hFu
   obtain ⟨y, hy⟩ : ∃ y : Derivation k H (Bialgebra.CounitAlgebra k H k),
       y.dualNumberPoint = p * R⁻¹ := by
     refine Derivation.mem_ker_mapValue_fstHom_iff.mp (MonoidHom.mem_ker.mpr ?_)
-    have h : AlgHom.mapValue (TrivSqZeroExt.fstHom k k k) R = r :=
-      ofConv_injective (AlgHom.ext fun a ↦ by simp [hR, Algebra.ofId_apply])
-    rw [map_mul, map_inv, hp, h, mul_inv_cancel]
+    rw [map_mul, map_inv, hp, hR, mapValue_fstHom_mapValue_ofId, mul_inv_cancel]
   obtain ⟨ψ, hψ, hRψ⟩ := exists_linearMap_differential_mul hF r
   rw [← hu] at hψ
-  obtain ⟨c, x, hc, hcx⟩ := exists_eq_add_sub_of_isSemisimple
-    (Module.End.isSemisimple_of_squarefree_aeval_eq_zero hm.squarefree (hu ▸ hr))
+  obtain ⟨c, x, hc, hcx⟩ := LinearMap.GeneralLinearGroup.IsSemisimple.exists_eq_add_sub_of_conj
+    ((LinearMap.GeneralLinearGroup.isSemisimple_def u).mpr
+      (Module.End.isSemisimple_of_squarefree_aeval_eq_zero hm.squarefree (hu ▸ hr)))
     (δ := (differential (R := k) (H := H) (M := V)).toLinearMap) hinj hψ y
   -- Up to twisted conjugation by `1 + ε x`, the point `p` is `(1 + ε c) r`.
   have hpR : p = x.dualNumberPoint * (c.dualNumberPoint * R) *
@@ -206,7 +200,7 @@ private theorem exists_eq_mul_mapValue_mul_inv
     congr 2
     abel
   have hdc : differential (R := k) (H := H) (M := V) c = 0 := by
-    refine differential_eq_zero_of_aeval_eq_zero (r := r) hm hr (hu ▸ u.isUnit) ?_ ?_
+    refine differential_eq_zero_of_aeval_eq_zero (r := r) hm (hu ▸ u.isUnit) ?_ ?_
     · rw [← hu]
       exact (hψ c).symm.trans (by rw [hc])
     · rw [hpR, endOfPoint_mul_mul_mapDomain_inv_comp_baseChange hF, LinearEquiv.aeval_conj] at hpm
@@ -270,23 +264,16 @@ theorem IsFaithful.hasClosedOrbit_of_isSemisimple {k H V : Type u} [Field k] [Is
   let _ := BialgHom.twoSidedTranslationComoduleAlgebra (.id k H) σ
   have := hV.finite
   have := hV.finiteType
-  have hlid (r : WithConv (H →ₐ[k] k)) : basePointsRepresentation V r * F =
-      (TensorProduct.lid k V).conj (endOfPoint V r.ofConv ∘ₗ F.baseChange k) := by
-    refine LinearMap.ext fun v ↦ ?_
-    rw [LinearEquiv.conj_apply_apply, TensorProduct.lid_symm_apply, LinearMap.comp_apply,
-      LinearMap.baseChange_tmul, lid_endOfPoint, TensorProduct.lid_tmul, one_smul,
-      mul_apply_eq_comp]
   set m := minpoly k (basePointsRepresentation V q * F) with hmdef
   have hm : m.Separable := PerfectField.separable_iff_squarefree.mpr hq.minpoly_squarefree
   have hq0 : aeval (endOfPoint V q.ofConv ∘ₗ F.baseChange k) m = 0 := by
     have h := minpoly.aeval k (basePointsRepresentation V q * F)
-    rw [← hmdef, hlid, LinearEquiv.aeval_conj] at h
+    rw [← hmdef, basePointsRepresentation_mul_eq_conj_endOfPoint_comp_baseChange,
+      LinearEquiv.aeval_conj] at h
     exact (TensorProduct.lid k V).conj.map_eq_zero_iff.mp h
-  refine hasClosedOrbit_of_forall_exists_comp_orbitAlgHom_eq fun r hr p hp hpm ↦ ?_
+  refine hasClosedOrbit_of_forall_exists_comp_orbitAlgHom_eq fun r _ _ p hp hpm ↦ ?_
   obtain ⟨g, hg⟩ := exists_eq_mul_mapValue_mul_inv (r := toConv r) (p := toConv p)
     hV.differential_injective hF hFu hm (by rw [AlgHom.mapValue_apply, ofConv_toConv, hp])
-    (by rw [hlid, LinearEquiv.aeval_conj, ofConv_toConv,
-      aeval_endOfPoint_comp_eq_zero_of_ker_le hF hq0 hr, map_zero])
     (aeval_endOfPoint_comp_eq_zero_of_ker_le hF hq0 hpm)
   refine ⟨g⁻¹.ofConv, ?_⟩
   have h := BialgHom.pointAct_twoSidedTranslationComoduleAlgebra (.id k H) σ

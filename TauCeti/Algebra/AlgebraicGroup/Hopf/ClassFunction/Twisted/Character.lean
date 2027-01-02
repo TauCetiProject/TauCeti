@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TwistedCharacter
-public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Twisted
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -26,9 +26,6 @@ are twisted class functions.
   class functions.
 * `TauCeti.Comodule.coeff_twistedCharpoly_mem_twistedClassFunctions`: so are the coefficients of the
   twisted characteristic polynomial.
-* `TauCeti.Comodule.endOfPoint_mul_mul_mapDomain_inv_comp_baseChange`: twisted conjugation of `g`
-  by points is conjugation of `g F` by automorphisms.
-* `TauCeti.Comodule.endOfPoint_comp_baseChange_pow`: the powers of `g F` are given by twisted norms.
 
 ## References
 
@@ -44,50 +41,6 @@ namespace TauCeti.Comodule
 
 variable {k H M : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
   [AddCommMonoid M] [Module k M] [Comodule k H M] {σ : H →ₐc[k] H} {F : End k M}
-
-section Points
-
-variable {A : Type*} [CommSemiring A] [Algebra k A]
-  (hF : F.rTensor H ∘ₗ coact (R := k) (C := H) (M := M) =
-    corestrictCoact (M := M) σ.toCoalgHom ∘ₗ F)
-
-include hF
-
-/-- On points, a morphism `F` from `M` to its twist by `σ` satisfies `F g = σ(g) F`. -/
-theorem baseChange_comp_endOfPoint_eq_mapDomain (g : WithConv (H →ₐ[k] A)) :
-    F.baseChange A ∘ₗ endOfPoint M g.ofConv =
-      endOfPoint M (σ.mapDomain g).ofConv ∘ₗ F.baseChange A := by
-  rw [BialgHom.mapDomain_apply, ofConv_toConv]
-  refine baseChange_comp_endOfPoint_of_coact F (σ : H →ₐ[k] H) (fun m ↦ ?_) g.ofConv
-  rw [corestrictCoact_eq_lTensor] at hF
-  exact LinearMap.congr_fun hF m
-
-/-- If `F g = σ(g) F` on `M` for all points `g`, then `g x σ(g)⁻¹ F` is the conjugate of `x F` by
-`g`. -/
-theorem endOfPoint_mul_mul_mapDomain_inv_comp_baseChange (g x : WithConv (H →ₐ[k] A)) :
-    endOfPoint M (g * x * (σ.mapDomain g)⁻¹).ofConv ∘ₗ F.baseChange A =
-      (pointsAction M g).conj (endOfPoint M x.ofConv ∘ₗ F.baseChange A) := by
-  have h : endOfPoint M (g * x * (σ.mapDomain g)⁻¹).ofConv ∘ₗ
-      endOfPoint M (σ.mapDomain g).ofConv = endOfPoint M (g * x).ofConv := by
-    rw [← endOfPoint_convMul, inv_mul_cancel_right]
-  rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm, pointsAction_toLinearMap,
-    LinearMap.comp_assoc, baseChange_comp_endOfPoint_eq_mapDomain hF, ← LinearMap.comp_assoc, h,
-    endOfPoint_convMul, LinearMap.comp_assoc]
-
-/-- If `F g = σ(g) F` on `M` for all points `g`, then `(g F) ^ n` is the action of the twisted norm
-`g σ(g) ⋯ σ ^ (n - 1)(g)` composed with `F ^ n`. -/
-theorem endOfPoint_comp_baseChange_pow (g : WithConv (H →ₐ[k] A)) (n : ℕ) :
-    (endOfPoint M g.ofConv ∘ₗ F.baseChange A) ^ n =
-      endOfPoint M (σ.mapDomain.twistedNorm n g).ofConv ∘ₗ (F ^ n).baseChange A := by
-  induction n with
-  | zero => simp [Module.End.one_eq_id]
-  | succ n ih =>
-    rw [pow_succ', ih, MonoidHom.twistedNorm_succ, endOfPoint_convMul, pow_succ',
-      Module.End.mul_eq_comp, Module.End.mul_eq_comp, LinearMap.baseChange_comp,
-      LinearMap.comp_assoc, LinearMap.comp_assoc, ← LinearMap.comp_assoc _ _ (F.baseChange A),
-      baseChange_comp_endOfPoint_eq_mapDomain hF, LinearMap.comp_assoc]
-
-end Points
 
 /-- **Twisted characters are twisted class functions.** Let `F` be a morphism from `M` to its twist
 by `σ`, that is `F g = σ(g) F` for all points `g`. Then the twisted character of `F` is a twisted

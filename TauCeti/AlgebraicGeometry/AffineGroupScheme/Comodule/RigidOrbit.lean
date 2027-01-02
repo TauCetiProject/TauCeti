@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
@@ -33,8 +32,8 @@ generalized eigenspaces of the excursion operators at `σ` are eigenspaces.
 
 Infinitesimal rigidity also gives a criterion for an orbit to be closed, over an algebraically
 closed field. Let `Z` be the closure of the orbit of `q`. Suppose that every rational point of `Z`
-is infinitesimally rigid in `Z`. Then the orbit of `q` is closed. Indeed `Z` contains a closed
-orbit, which is open and closed in `Z`, and the dense orbit of `q` meets it.
+with closed orbit is infinitesimally rigid in `Z`. Then the orbit of `q` is closed. Indeed `Z`
+contains a closed orbit, which is open and closed in `Z`, and the dense orbit of `q` meets it.
 
 ## Main results
 
@@ -43,7 +42,7 @@ orbit, which is open and closed in `Z`, and the dense orbit of `q` meets it.
 * `TauCeti.IsRelativeHopfModule.maxGenCharSpace_eq_iInf_eigenspace_of_isClosed_orbit`: at such a
   point, the generalized eigenspace of the invariant functions is the joint eigenspace.
 * `TauCeti.ComoduleAlgebra.hasClosedOrbit_of_forall_exists_comp_orbitAlgHom_eq`: an orbit is closed
-  if all rational points of its closure are infinitesimally rigid in the closure.
+  if all rational points with closed orbit in its closure are infinitesimally rigid in the closure.
 
 ## References
 
@@ -187,12 +186,12 @@ private theorem ker_orbitAlgHom_eq_of_rigid {r : A →ₐ[k] k}
 /-- **A criterion for closed orbits by infinitesimal rigidity.** Let `G = Spec H` be a geometrically
 reduced affine group of finite type over an algebraically closed field `k`, acting on `X = Spec A`
 of finite type, and let `Z` be the closure of the orbit of the rational point `q`. Suppose that for
-each rational point `r` of `Z`, every `k[ε]`-valued point of `Z` over `r` is the translate of `r` by
-a `k[ε]`-valued point of `G`. Then the orbit of `q` is closed. -/
+each rational point `r` of `Z` with closed orbit, every `k[ε]`-valued point of `Z` over `r` is the
+translate of `r` by a `k[ε]`-valued point of `G`. Then the orbit of `q` is closed. -/
 theorem hasClosedOrbit_of_forall_exists_comp_orbitAlgHom_eq [IsAlgClosed k] [Algebra.FiniteType k H]
     [Algebra.IsGeometricallyReduced k H]
     (hrig : ∀ r : A →ₐ[k] k,
-      RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (r : A →+* k) →
+      RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (r : A →+* k) → HasClosedOrbit H r →
       ∀ p : A →ₐ[k] k[ε], (TrivSqZeroExt.fstHom k k k).comp p = r →
         RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (p : A →+* k[ε]) →
           ∃ g : H →ₐ[k] k[ε], g.comp (orbitAlgHom H r) = p) : HasClosedOrbit H q := by
@@ -208,7 +207,7 @@ theorem hasClosedOrbit_of_forall_exists_comp_orbitAlgHom_eq [IsAlgClosed k] [Alg
   have hq : q.toSection.left a ∈ SchemeAction.orbit 𝐆[k, H] r.toSection := by
     rw [← hy.closure_eq, ← SchemeAction.orbitClosure_def,
       left_apply_mem_orbitClosure_iff_ker_le r.toUnit_comp_toSection q.toUnit_comp_toSection,
-      ker_orbitAlgHom_eq_of_rigid hr (hrig r hr)]
+      ker_orbitAlgHom_eq_of_rigid hr (hrig r hr ((hasClosedOrbit_iff ..).mpr hy))]
     exact ker_orbitAlgHom_le_ker q
   rw [hasClosedOrbit_iff, SchemeAction.orbit_eq_orbit_of_nonempty_inter 𝐆[k, H] _ _
     ⟨_, SchemeAction.left_apply_mem_orbit 𝐆[k, H] q.toSection a, hq⟩]

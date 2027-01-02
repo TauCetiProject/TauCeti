@@ -29,10 +29,6 @@ Suppose a point of an affine group over a domain scales a tangent vector by a sc
 that is not a root of unity. The vector acts nilpotently on each representation on a
 finite torsion-free module. Over a field, the invariant derivation is locally nilpotent.
 
-The differentiated action is also the infinitesimal part of the action of the dual-number point of a
-tangent vector, and a morphism from a representation to its twist by an endomorphism of the group
-intertwines the differentiated actions up to the differential of that endomorphism.
-
 The other statements work over arbitrary commutative base rings. Tangent matrix entries may take
 values in any commutative coefficient algebra. No reducedness or characteristic assumption is
 needed.
@@ -51,8 +47,6 @@ needed.
 * `Derivation.exists_iterate_leftInvariantDerivation_eq_zero_of_isNilpotent_differential`:
   a surjective coordinate representation with nilpotent differentiated action makes the invariant
   derivation locally nilpotent.
-* `Derivation.endOfPoint_dualNumberPoint_one_tmul`: the action of a tangent dual-number point.
-* `TauCeti.Comodule.comp_differential_eq_derivationComp`: the differentiated form of `F g = σ(g) F`.
 * `Derivation.isNilpotent_differential_of_adDerivation_eq_smul`,
   `Derivation.exists_iterate_leftInvariantDerivation_eq_zero_of_adDerivation_eq_smul`: a point
   that scales a tangent vector by a scalar that is not a root of unity gives these
@@ -148,54 +142,6 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_isNilpotent_differenti
   exact hd.map (LinearMap.toMatrixAlgEquiv b).toRingHom
 
 end Differential
-
-section Action
-
-open Comodule DualNumber TensorProduct WithConv
-
-variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-variable [AddCommGroup M] [Module R M] [Comodule R H M]
-
-/-- **The action of a tangent dual-number point.** The `R[ε]`-point `1 + ε d` given by a tangent
-vector `d` takes `m` to `m + ε d(m)`, where `d(m)` is the differentiated action. -/
-theorem endOfPoint_dualNumberPoint_one_tmul (d : Derivation R H (Bialgebra.CounitAlgebra R H R))
-    (m : M) : endOfPoint M d.dualNumberPoint.ofConv (1 ⊗ₜ[R] m) =
-      1 ⊗ₜ m + (DualNumber.eps : R[ε]) ⊗ₜ differential (R := R) (H := H) (M := M) d m := by
-  have h1 : m = TensorProduct.rid R M ((Coalgebra.counit (R := R) (A := H)).lTensor M
-      (coact (R := R) (C := H) m)) := by
-    rw [Comodule.lTensor_counit_coact, TensorProduct.rid_tmul, one_smul]
-  rw [endOfPoint_tmul, one_smul, differential_apply]
-  nth_rw 2 [h1]
-  induction coact (R := R) (C := H) m with
-  | add a b ha hb => simp only [map_add, tmul_add, ha, hb]; abel
-  | tmul n h =>
-    simp only [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, TensorProduct.comm_tmul,
-      LinearMap.tensorComponent_tmul, TensorProduct.rid_tmul, Derivation.dualNumberPoint_apply,
-      LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe, tmul_smul,
-      add_tmul, Algebra.algebraMap_self_apply]
-    congr 1
-    · rw [smul_tmul']; congr 1; ext <;> simp
-    · rw [smul_tmul']; congr 1; ext <;> simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- Let `F` be a morphism from a representation `M` to its twist by an endomorphism `σ` of the
-group, that is `F g = σ(g) F` for all points `g`. Then `F d = dσ(d) F` on `M` for each tangent
-vector `d` at the identity. -/
-theorem _root_.TauCeti.Comodule.comp_differential_eq_derivationComp {σ : H →ₐc[R] H}
-    {F : Module.End R M} (hF : F.rTensor H ∘ₗ coact (R := R) (C := H) (M := M) =
-      corestrictCoact (M := M) σ.toCoalgHom ∘ₗ F)
-    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
-    F ∘ₗ differential (R := R) (H := H) (M := M) d =
-      differential (R := R) (H := H) (M := M) (derivationComp σ d) ∘ₗ F := by
-  refine LinearMap.ext fun m ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← differential_corestrict M σ d (F m)]
-  -- `F` is a morphism to `M` with the coaction corestricted along `σ`.
-  have h : TensorProduct.map F LinearMap.id ∘ₗ coact (R := R) (C := H) (M := M) =
-      (Corestrict (M := M) σ.toCoalgHom).coact ∘ₗ F := by
-    rw [corestrict_coact, ← hF, LinearMap.rTensor_def]
-  exact @Hom.map_differential R H M M _ _ _ _ _ _ _ _ (Corestrict σ.toCoalgHom)
-    (@Hom.mk R H M M _ _ _ _ _ _ _ _ _ (Corestrict σ.toCoalgHom) F h) d m
-
-end Action
 
 section Scaled
 

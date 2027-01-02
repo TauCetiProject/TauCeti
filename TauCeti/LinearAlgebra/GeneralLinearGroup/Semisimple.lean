@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.JordanChevalley
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 import Mathlib.RingTheory.Artinian.Instances
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Center
+import TauCeti.LinearAlgebra.Semisimple
 import TauCeti.RingTheory.Adjoin.Unit
 
 /-!
@@ -24,6 +25,9 @@ import TauCeti.RingTheory.Adjoin.Unit
   automorphism whose order modulo the centre is nonzero in the field is semisimple.
 * `LinearMap.GeneralLinearGroup.IsSemisimple.mul_of_commute`: commuting semisimple automorphisms
   have semisimple product.
+* `LinearMap.GeneralLinearGroup.IsSemisimple.exists_eq_add_sub_of_conj`: a space of endomorphisms
+  stable under conjugation by a semisimple automorphism is the sum of the fixed space and the image
+  of `1 - ψ`, where `ψ` is the conjugation.
 -/
 
 public section
@@ -194,6 +198,27 @@ theorem IsSemisimple.mul_of_commute {g h : GeneralLinearGroup K V}
   rw [isSemisimple_def] at hg hh ⊢
   rw [Units.val_mul]
   exact hg.mul_of_commute hcomm.units_val hh
+
+/-- **Conjugation by a semisimple automorphism.** Let `g` be a semisimple automorphism of `V`, and
+let `ψ` be the restriction of the conjugation `h ↦ g h g⁻¹` to a space `D` of endomorphisms of `V`.
+Then `D` is the sum of the fixed space of `ψ` and the image of `1 - ψ`. -/
+theorem IsSemisimple.exists_eq_add_sub_of_conj {g : GeneralLinearGroup K V} (hg : IsSemisimple g)
+    {D : Type*} [AddCommGroup D] [Module K D] {δ : D →ₗ[K] End K V} (hδ : Function.Injective δ)
+    {ψ : D →ₗ[K] D} (h : ∀ x, δ (ψ x) * g = g * δ x) (y : D) :
+    ∃ c x, ψ c = c ∧ y = c + (x - ψ x) := by
+  have hT := Module.End.isSemisimple_sub_algebraMap_iff (μ := (1 : K)).mpr
+    (((isSemisimple_def g).mp hg).mulLeft_comp_mulRight ((isSemisimple_def _).mp hg.inv))
+  have hss : Module.End.IsSemisimple (ψ - 1 : End K D) := by
+    refine hT.of_injective δ hδ (LinearMap.ext fun x ↦ ?_)
+    have h : δ (ψ x) = g * (δ x * (↑g⁻¹ : End K V)) := by
+      rw [← mul_assoc, Units.eq_mul_inv_iff_mul_eq, h]
+    simp [h]
+  obtain ⟨c, hc, _, ⟨x, rfl⟩, hcx⟩ := Submodule.mem_sup.mp
+    (hss.isCompl_ker_range.sup_eq_top.ge (Submodule.mem_top (x := y)))
+  rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at hc
+  refine ⟨c, -x, hc, ?_⟩
+  rw [← hcx, LinearMap.sub_apply, one_apply_eq_self, map_neg]
+  abel
 
 end PerfectField
 
