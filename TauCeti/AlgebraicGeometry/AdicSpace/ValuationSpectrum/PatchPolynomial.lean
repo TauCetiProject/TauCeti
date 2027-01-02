@@ -17,7 +17,7 @@ of any valuation at which the point is an approximate simple root.
 
 ## Main result
 
-* `isClopen_patchTopology_setOf_eval_mem_nonunits_and_valuation_eval_derivative_eq_one`.
+* `isClopen_patchTopology_setOf_integral_approximate_simple_root`.
 
 ## References
 
@@ -36,37 +36,37 @@ variable {F : Type*} [Field F]
 /-- For a polynomial `p` over the field `F` and a point `x : F`, the valuations of `F`
 at which `p` has integral coefficients, `x` is integral, `p(x)` lies in the maximal ideal,
 and `p′(x)` has valuation one form a patch clopen set in the valuation spectrum. -/
-theorem isClopen_patchTopology_setOf_eval_mem_nonunits_and_valuation_eval_derivative_eq_one
+theorem isClopen_patchTopology_setOf_integral_approximate_simple_root
     (p : F[X]) (x : F) :
     @IsClopen (Spv F) (patchTopology F)
       {w : Spv F | (∀ n, p.coeff n ∈ w.valuation.valuationSubring) ∧
         x ∈ w.valuation.valuationSubring ∧
         p.eval x ∈ w.valuation.valuationSubring.nonunits ∧
         w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} := by
+  classical
   let _ := patchTopology F
-  have hset : {w : Spv F | (∀ n, p.coeff n ∈ w.valuation.valuationSubring) ∧
-        x ∈ w.valuation.valuationSubring ∧
-        p.eval x ∈ w.valuation.valuationSubring.nonunits ∧
-        w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} =
-      (⋂ n ∈ p.support, {w : Spv F | p.coeff n ∈ w.valuation.valuationSubring}) ∩
-        {w : Spv F | x ∈ w.valuation.valuationSubring} ∩
-        {w : Spv F | p.eval x ∈ w.valuation.valuationSubring.nonunits} ∩
-        {w : Spv F | w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} := by
+  let T := insert x (p.support.image p.coeff)
+  have hT : {w : Spv F | (∀ n, p.coeff n ∈ w.valuation.valuationSubring) ∧
+        x ∈ w.valuation.valuationSubring} = basicOpenFinset T 1 := by
     ext w
-    have hc : (∀ n ∈ p.support, p.coeff n ∈ w.valuation.valuationSubring) ↔
-        ∀ n, p.coeff n ∈ w.valuation.valuationSubring := by
-      refine ⟨fun h n ↦ ?_, fun h n _ ↦ h n⟩
+    simp only [Set.mem_ofPred_eq, mem_basicOpenFinset_iff, ← valuation_le_iff, map_one,
+      map_zero, not_le, zero_lt_one, and_true, mem_valuationSubring_iff_vle]
+    constructor
+    · rintro ⟨hp, hx⟩ a ha
+      rcases Finset.mem_insert.mp ha with rfl | ha
+      · exact hx
+      · obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp ha
+        exact hp n
+    · intro h
+      refine ⟨fun n ↦ ?_, h _ (Finset.mem_insert_self _ _)⟩
       by_cases hn : n ∈ p.support
-      · exact h n hn
-      · rw [Polynomial.notMem_support_iff.mp hn]
-        exact Subring.zero_mem _
-    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, and_assoc, hc]
-  rw [hset]
-  refine ((IsClopen.inter ?_ ?_).inter ?_).inter ?_
-  · exact Set.Finite.isClopen_biInter p.support.finite_toSet fun n _ ↦
-      isClopen_patchTopology_setOf_mem_valuationSubring _
-  · exact isClopen_patchTopology_setOf_mem_valuationSubring _
-  · exact isClopen_patchTopology_setOf_mem_nonunits _
-  · exact isClopen_patchTopology_setOf_valuation_eq_one _
+      · exact h _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hn))
+      · simp [Polynomial.notMem_support_iff.mp hn]
+  convert (isClopen_patchTopology_basicOpenFinset T 1).inter
+    ((isClopen_patchTopology_setOf_mem_nonunits (p.eval x)).inter
+      (isClopen_patchTopology_setOf_valuation_eq_one ((derivative p).eval x))) using 1
+  rw [← hT]
+  ext w
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, and_assoc]
 
 end TauCeti.ValuationSpectrum

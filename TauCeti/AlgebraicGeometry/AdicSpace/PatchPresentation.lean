@@ -5,7 +5,6 @@ Authors: Chris Birkbeck
 -/
 module
 
-import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.SetTheory.Cardinal.Arithmetic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Basic
 public import TauCeti.Topology.Spectral.ProConstructible
@@ -65,10 +64,9 @@ unit of the valuation ring). These are the clopen conditions used to define hens
   Theorem 7.35 consumes is `isProConstructible_val_preimage_setOfPred_forall_vle_one`
   (`SpvOfIdeal/Spectral.lean`), proved there since the inclusion is not spectral.
 
-* `TauCeti.ValuationSpectrum.isClopen_patchTopology_setOf_mem_valuationSubring`,
-  `TauCeti.ValuationSpectrum.isClopen_patchTopology_setOf_mem_nonunits`,
+* `TauCeti.ValuationSpectrum.isClopen_patchTopology_setOf_mem_nonunits`,
   `TauCeti.ValuationSpectrum.isClopen_patchTopology_setOf_valuation_eq_one` : for a field, the loci
-  where an element is integral, lies in the maximal ideal, or has valuation one are patch clopen.
+  where an element lies in the maximal ideal or has valuation one are patch clopen.
 
 ## References
 
@@ -326,49 +324,31 @@ section Field
 
 variable {F : Type*} [Field F]
 
-/-- The set of valuations of a field at which a given element is integral is patch clopen. -/
-theorem isClopen_patchTopology_setOf_mem_valuationSubring (a : F) :
-    @IsClopen (Spv F) (patchTopology F) {w | a ∈ w.valuation.valuationSubring} := by
-  convert isClopen_patchTopology_basicOpen (A := F) a 1 using 1
-  ext w
-  rw [Set.mem_ofPred_eq, basicOpen_one_right, Set.mem_ofPred_eq]
-  exact mem_valuationSubring_iff_vle
-
 /-- The set of valuations of a field at which a given element lies in the maximal ideal is patch
 clopen. -/
 theorem isClopen_patchTopology_setOf_mem_nonunits (a : F) :
     @IsClopen (Spv F) (patchTopology F) {w | a ∈ w.valuation.valuationSubring.nonunits} := by
-  by_cases ha : a = 0
-  · subst ha
-    have : {w : Spv F | (0 : F) ∈ w.valuation.valuationSubring.nonunits} = Set.univ := by
-      ext w; simp
-    rw [this]
-    exact @isClopen_univ _ (patchTopology F)
-  · have : {w : Spv F | a ∈ w.valuation.valuationSubring.nonunits} =
-        {w : Spv F | a⁻¹ ∈ w.valuation.valuationSubring}ᶜ := by
-      ext w; simp [ValuationSubring.mem_nonunits_iff_or, ha]
-    rw [this]
-    exact @IsClopen.compl _ (patchTopology F) _
-      (isClopen_patchTopology_setOf_mem_valuationSubring a⁻¹)
+  convert @IsClopen.compl _ (patchTopology F) _
+    (isClopen_patchTopology_basicOpen (A := F) 1 a) using 1
+  ext w
+  simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, ValuationSubring.mem_nonunits_iff,
+    mem_basicOpen_iff_valuation, map_one]
+  rw [← w.valuation.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one]
+  refine ⟨fun h h' ↦ (not_le_of_gt h) h'.1, fun h ↦ lt_of_not_ge fun h' ↦ ?_⟩
+  exact h ⟨h', ne_of_gt (zero_lt_one.trans_le h')⟩
 
 /-- The set of valuations of a field at which a given element has value one, that is, is a unit
 of the valuation ring, is patch clopen. -/
 theorem isClopen_patchTopology_setOf_valuation_eq_one (a : F) :
     @IsClopen (Spv F) (patchTopology F)
       {w | w.valuation.valuationSubring.valuation a = 1} := by
-  by_cases ha : a = 0
-  · subst ha
-    simpa using @isClopen_empty _ (patchTopology F)
-  · have : {w : Spv F | w.valuation.valuationSubring.valuation a = 1} =
-        {w : Spv F | a ∈ w.valuation.valuationSubring} ∩
-          {w : Spv F | a⁻¹ ∈ w.valuation.valuationSubring} := by
-      ext w
-      simp only [Set.mem_ofPred_eq, Set.mem_inter_iff]
-      exact w.valuation.valuationSubring.valuation_eq_one_iff_mem_and_inv_mem ha
-    rw [this]
-    exact @IsClopen.inter _ (patchTopology F) _ _
-      (isClopen_patchTopology_setOf_mem_valuationSubring a)
-      (isClopen_patchTopology_setOf_mem_valuationSubring a⁻¹)
+  convert @IsClopen.inter _ (patchTopology F) _ _
+    (isClopen_patchTopology_basicOpen (A := F) a 1)
+    (isClopen_patchTopology_basicOpen (A := F) 1 a) using 1
+  ext w
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, mem_basicOpen_iff_valuation, map_one]
+  rw [← w.valuation.isEquiv_valuation_valuationSubring.eq_one_iff_eq_one]
+  exact ⟨fun h ↦ by simp [h], fun ⟨⟨h, _⟩, h', _⟩ ↦ le_antisymm h h'⟩
 
 end Field
 

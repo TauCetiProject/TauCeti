@@ -29,8 +29,8 @@ choice of henselization.
   the embedding locus is patch open.
 * `TauCeti.ValuationSpectrum.setOf_nonempty_algHom_henselizationField_eq_empty_of_not_isSeparable`:
   the embedding locus of an inseparable extension is empty.
-* `ValuationSubring.nonempty_algHom_henselizationField_iff_forall_nonempty_algHom`
-  gives independence of the henselization at a fixed valuation.
+* `nonempty_algHom_henselizationField_iff_forall_compatible_henselian_nonempty_algHom`
+  in the `ValuationSubring` namespace gives independence of the henselization at a fixed valuation.
 
 ## References
 
@@ -62,7 +62,7 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
   let V := w.valuation.valuationSubring
   let b := Module.finBasis F E
   obtain ⟨η, f, hf, h0, hd, hb⟩ :=
-    V.exists_forall_mem_adjoin (fun i ↦ e (b i))
+    V.exists_monic_aeval_eq_zero_isUnit_aeval_derivative_forall_mem_adjoin (fun i ↦ e (b i))
   let η' := algebraMap _ V.HenselizationField η
   let K : IntermediateField F V.HenselizationField := F⟮η'⟯
   have hK : K.toSubalgebra.toSubmodule.comap e.toLinearMap = ⊤ :=
@@ -87,7 +87,7 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
       (r.map (algebraMap V F)).eval (x : F) = algebraMap V F (r.eval x) := by
     rw [← ValuationSubring.algebraMap_apply V x, eval_map_apply]
   refine Filter.mem_of_superset
-    ((isClopen_patchTopology_setOf_eval_mem_nonunits_and_valuation_eval_derivative_eq_one
+    ((isClopen_patchTopology_setOf_integral_approximate_simple_root
       p (x : F)).isOpen.mem_nhds ?_) ?_
   · refine ⟨fun n ↦ ?_, x.property, ?_, ?_⟩
     · simpa only [p, coeff_map, ValuationSubring.algebraMap_apply] using (pV.coeff n).property

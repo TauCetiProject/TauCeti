@@ -52,8 +52,8 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
 
-/-- **A simple root of an integral polynomial generates an unramified extension.** If `L = K(b)`
-for an element `b` of `𝒪[L]` which is a root of a polynomial `p` over `𝒪[K]` whose derivative
+/-- For an extension `L/K` of nonarchimedean local fields with compatible valuations, if
+`b : 𝒪[L]` generates `L` over `K` and is a root of a polynomial `p` over `𝒪[K]` whose derivative
 `p'(b)` is a unit of `𝒪[L]`, then `L/K` is unramified. -/
 theorem isUnramified_of_adjoin_eq_top_of_isUnit_aeval_derivative {b : 𝒪[L]}
     (hb : IntermediateField.adjoin K {algebraMap 𝒪[L] L b} = ⊤) {p : 𝒪[K][X]}
