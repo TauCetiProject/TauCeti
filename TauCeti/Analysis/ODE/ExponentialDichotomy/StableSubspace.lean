@@ -216,11 +216,11 @@ finite-dimensional real normed space and `B` a symmetric bilinear form with `B (
 theorem sigNeg_toQuadraticMap_eq_finrank_stableSubspace (hB : ∀ v w, B v w = B w v)
     (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) :
     sigNeg B.toBilinForm.toQuadraticMap = finrank ℝ A.stableSubspace := by
-  refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
+  refine QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef _
     (isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero
       (ContinuousLinearMap.aeval_self_charpoly A) fun z ↦
       Module.End.re_ne_zero_of_aeval_charpoly_eq_zero fun _ _ _ ↦
-        eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos hB hAB)
+        eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos hB hAB).codisjoint
     (fun v hv ↦ ?_) fun v hv ↦ ?_
   · simpa using apply_self_neg_of_mem_stableSubspace hB hAB v.property (by simpa using hv)
   · rcases eq_or_ne v 0 with rfl | hv0

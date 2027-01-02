@@ -292,11 +292,11 @@ theorem sigPos_eq_one_and_sigNeg_eq_one_singularCupPairing_addCircleProd (p : �
               (((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).map
                 (TopCat.ofHom ⟨g, g.continuous⟩)).hom
                 (o'.intFundamentalClass hn')))))).toQuadraticMap = 1 := by
-  obtain ⟨v, t, hv, ht, hvt, htv, hspan⟩ :=
+  obtain ⟨v, t, -, ht, hvt, htv, hspan⟩ :=
     exists_hyperbolicPair_singularCupPairing_addCircleProd φ o hn o' hn' g p hφ hdet
   exact ⟨LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span
-      hv ht hvt htv hspan,
+      ht hvt htv hspan,
     LinearMap.BilinForm.sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span
-      hv ht hvt htv hspan⟩
+      ht hvt htv hspan⟩
 
 end TauCeti.MappingTorus

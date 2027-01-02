@@ -121,7 +121,7 @@ theorem baseChange_one_tmul_two_smul_sub_ne_zero_mappingTorus (p : ℝ) [Fact (0
                 (TopCat.ofHom ⟨g, g.continuous⟩)).hom
                 (o'.intFundamentalClass hn')))))
       (1 ⊗ₜ ((2 : ℤ) • e - κ)) h ≠ 0 := by
-  obtain ⟨v, t, hv, ht, hvt, htv, hspan⟩ :=
+  obtain ⟨v, t, -, ht, hvt, htv, hspan⟩ :=
     MappingTorus.exists_hyperbolicPair_singularCupPairing_addCircleProd φ o hn o' hn' g p hφ hdet
   have := LinearMap.BilinForm.finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := K) ht
     hvt htv hspan
@@ -133,8 +133,8 @@ theorem baseChange_one_tmul_two_smul_sub_ne_zero_mappingTorus (p : ℝ) [Fact (0
     exists_mem_baseChange_one_tmul_two_smul_sub_ne_zero_of_nonneg (K := K) _ hκ he hd
     (LinearMap.BilinForm.nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt
       htv hspan) (QuadraticMap.posDef_restrict_span_singleton hh) (by
-      rw [LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span hv
-        ht hvt htv hspan, finrank_span_singleton hh0])
+      rw [LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span ht
+        hvt htv hspan, finrank_span_singleton hh0])
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hh'
   exact fun h0 ↦ hne (by rw [map_smul, h0, smul_zero])
 

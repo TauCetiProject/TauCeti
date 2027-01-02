@@ -239,7 +239,7 @@ theorem sign_baseChange_tmul_two_smul_sub_apply {𝕜 : Type*} [Field 𝕜] [Lin
   -- has the same sign as `l · [Ω]`, which is the sign of `c`.
   have key := QuadraticForm.sign_polar_eq_sign_polar (Q := Q)
     (BilinForm.nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
-    (BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span hv ht hvt htv
+    (BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span ht hvt htv
       hspan).le hx hx0 hΩ (z := y) (by rwa [LinearMap.BilinMap.toQuadraticMap_apply])
     (by rw [hpolar, hsymm.eq]; positivity)
   rw [hpolar, hpolar, sign_mul, sign_mul, hxΩ,
