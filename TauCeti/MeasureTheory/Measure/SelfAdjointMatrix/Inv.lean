@@ -119,56 +119,55 @@ end Algebra
 
 section Analysis
 
-variable {m : ℕ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Inversion is measurable, being a rational expression in the entries: Mathlib's totalized
 inverse is `(det X)⁻¹ • adjugate X` everywhere. -/
 @[fun_prop]
 theorem measurable_hermInv [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
-    Measurable (hermInv (𝕜 := 𝕜) (ι := Fin m)) :=
+    Measurable (hermInv (𝕜 := 𝕜) (ι := ι)) :=
   (measurable_matrix_inv.comp measurable_subtypeVal).subtype_mk
 
 open scoped Matrix.Norms.Frobenius in
 /-- The derivative of inversion at an invertible self-adjoint matrix `X` is
 `H ↦ -X⁻¹ * H * X⁻¹`, minus the congruence by `X⁻¹`. -/
-theorem hasFDerivAt_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hX : (X : Matrix (Fin m) (Fin m) 𝕜).det ≠ 0) :
+theorem hasFDerivAt_hermInv {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
+    (hX : (X : Matrix ι ι 𝕜).det ≠ 0) :
     HasFDerivAt hermInv
-      (-(selfAdjointConjugate ℝ (X : Matrix (Fin m) (Fin m) 𝕜)⁻¹).toContinuousLinearMap) X := by
+      (-(selfAdjointConjugate ℝ (X : Matrix ι ι 𝕜)⁻¹).toContinuousLinearMap) X := by
   -- The ambient inversion is differentiable at `X`, with derivative `H ↦ -X⁻¹ * H * X⁻¹`.
-  obtain ⟨u, hu⟩ := (isUnit_iff_isUnit_det (X : Matrix (Fin m) (Fin m) 𝕜)).2 hX.isUnit
+  obtain ⟨u, hu⟩ := (isUnit_iff_isUnit_det (X : Matrix ι ι 𝕜)).2 hX.isUnit
   have hambient := hasFDerivAt_ringInverse (𝕜 := ℝ) u
   rw [coe_units_inv, hu] at hambient
   -- Restrict the source to the self-adjoint subspace and project the target onto it along the
   -- self-adjoint part, which is the identity on self-adjoint matrices.
-  set ι : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) →L[ℝ] Matrix (Fin m) (Fin m) 𝕜 :=
-    (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)).subtypeL
-  set π : Matrix (Fin m) (Fin m) 𝕜 →L[ℝ] selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) :=
-    selfAdjointPartL ℝ (Matrix (Fin m) (Fin m) 𝕜)
+  set incl : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) →L[ℝ] Matrix ι ι 𝕜 :=
+    (selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)).subtypeL
+  set π : Matrix ι ι 𝕜 →L[ℝ] selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) :=
+    selfAdjointPartL ℝ (Matrix ι ι 𝕜)
   -- Mathlib states `selfAdjointPartL` into the additive subgroup `selfAdjoint`, which carries the
   -- same subtype and module structure as `selfAdjoint.submodule`, so its lemmas apply to `π`
   -- after `Subtype.ext`.
-  have hπ (Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      π (Y : Matrix (Fin m) (Fin m) 𝕜) = Y :=
+  have hπ (Y : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) : π (Y : Matrix ι ι 𝕜) = Y :=
     Subtype.ext (IsSelfAdjoint.coe_selfAdjointPart_apply ℝ Y.property)
   have hfun : π ∘ Ring.inverse ∘ Subtype.val = hermInv := funext fun Y ↦ by
     rw [Function.comp_apply, Function.comp_apply, ← nonsing_inv_eq_ringInverse, ← coe_hermInv Y,
       hπ]
-  have hcomp := π.hasFDerivAt.comp X (hambient.comp X ι.hasFDerivAt)
+  have hcomp := π.hasFDerivAt.comp X (hambient.comp X incl.hasFDerivAt)
   rw [hfun] at hcomp
   refine hcomp.congr_fderiv (ContinuousLinearMap.ext fun H ↦ ?_)
   -- Both sides are the self-adjoint part of `-X⁻¹ * H * X⁻¹`, which is already self-adjoint.
-  have hXinv : ((X : Matrix (Fin m) (Fin m) 𝕜)⁻¹)ᴴ = (X : Matrix (Fin m) (Fin m) 𝕜)⁻¹ :=
+  have hXinv : ((X : Matrix ι ι 𝕜)⁻¹)ᴴ = (X : Matrix ι ι 𝕜)⁻¹ :=
     (isHermitian_iff_isSelfAdjoint.2 X.property).inv
-  have hself : -((X : Matrix (Fin m) (Fin m) 𝕜)⁻¹ * (H : Matrix (Fin m) (Fin m) 𝕜) *
-      (X : Matrix (Fin m) (Fin m) 𝕜)⁻¹) ∈ selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) := by
-    have hH : (H : Matrix (Fin m) (Fin m) 𝕜)ᴴ = H := isHermitian_iff_isSelfAdjoint.2 H.property
+  have hself : -((X : Matrix ι ι 𝕜)⁻¹ * (H : Matrix ι ι 𝕜) *
+      (X : Matrix ι ι 𝕜)⁻¹) ∈ selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) := by
+    have hH : (H : Matrix ι ι 𝕜)ᴴ = H := isHermitian_iff_isSelfAdjoint.2 H.property
     refine selfAdjoint.mem_iff.2 ?_
     rw [star_neg, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_mul, hXinv, hH,
       Matrix.mul_assoc]
   -- The left side is `π (-(X⁻¹ * H * X⁻¹))` only definitionally, so `.trans` closes it by
   -- unification rather than by rewriting with `ContinuousLinearMap.comp_apply`, which does not
-  -- fire: `ι` is a continuous linear map for the plain matrix instances
+  -- fire: `incl` is a continuous linear map for the plain matrix instances
   -- (`instTopologicalSpaceMatrix`, `Matrix.addCommMonoid`, `Matrix.module`), while
   -- `ContinuousLinearMap.mulLeftRight` in `hambient` forces the Frobenius normed ones. The two
   -- agree definitionally but not syntactically, so the composite is not type-correct at the
@@ -179,11 +178,17 @@ theorem hasFDerivAt_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin 
 
 /-- The Fréchet derivative of inversion at an invertible self-adjoint matrix `X` is minus the
 congruence by `X⁻¹`. -/
-theorem fderiv_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hX : (X : Matrix (Fin m) (Fin m) 𝕜).det ≠ 0) :
+theorem fderiv_hermInv {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
+    (hX : (X : Matrix ι ι 𝕜).det ≠ 0) :
     fderiv ℝ hermInv X =
-      -(selfAdjointConjugate ℝ (X : Matrix (Fin m) (Fin m) 𝕜)⁻¹).toContinuousLinearMap :=
+      -(selfAdjointConjugate ℝ (X : Matrix ι ι 𝕜)⁻¹).toContinuousLinearMap :=
   (hasFDerivAt_hermInv hX).fderiv
+
+end Analysis
+
+section Jacobian
+
+variable {m : ℕ}
 
 /-- The absolute Jacobian of inversion at an invertible self-adjoint matrix `X` is
 `‖det X‖ ^ (-(2 h))`, where `h = dimDivRank 𝕜 m`: it is `|det X| ^ (-(m + 1))` for real symmetric
@@ -269,6 +274,6 @@ theorem map_hermInv_invMeasure : (invMeasure 𝕜 m).map hermInv = invMeasure �
   rw [← mul_assoc, ofReal_re_det_rpow_mul_ofReal_re_det_hermInv_rpow hX, neg_sub_neg,
     two_mul, sub_add_cancel_right]
 
-end Analysis
+end Jacobian
 
 end TauCeti.SelfAdjointMatrix
