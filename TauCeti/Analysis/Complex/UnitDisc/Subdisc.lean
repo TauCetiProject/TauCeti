@@ -30,7 +30,7 @@ each of their subdisc maps is compact
 (`TauCeti.Complex.UnitDisc.isCompact_subdisc_preimage_of_subset_iUnion`). Likewise, for a map `f`
 on a disc of any radius `R` in `ℂ`, the rescaled disc `z ↦ f (R z)` has compact preimage of a closed
 set which `f` meets only at parameters `‖z‖ ≤ ρ < R`
-(`Complex.UnitDisc.isCompact_preimage_of_forall_norm_le`). Concentric discs
+(`TauCeti.Complex.UnitDisc.isCompact_preimage_of_forall_norm_le`). Concentric discs
 correspond under `subdisc c r` to discs about `0`: `subdisc c r` sends `w` into `B(c, r t)` exactly
 when `‖w‖ < t` (`TauCeti.Complex.UnitDisc.coe_subdisc_mem_ball_mul_iff`).
 
@@ -67,17 +67,6 @@ theorem exists_pos_lt_and_norm_add_le_one (z : 𝔻) {ε : ℝ} (hε : 0 < ε) :
   refine ⟨min (ε / 2) (1 - ‖(z : ℂ)‖), lt_min (by positivity) (by linarith),
     (min_le_left _ _).trans_lt (by linarith), ?_⟩
   linarith [min_le_right (ε / 2) (1 - ‖(z : ℂ)‖)]
-
-/-- If `f` maps points of the closed disc of radius `R` into the closed set `Z` only when they have
-norm at most `ρ < R`, then the rescaled disc `z ↦ f (R z)` has compact preimage of `Z`. -/
-theorem isCompact_preimage_of_forall_norm_le {Y : Type*} [TopologicalSpace Y] {Z : Set Y}
-    (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} (hR : 0 < R) (hρ : ρ < R)
-    (h : ∀ z ∈ closedBall (0 : ℂ) R, f z ∈ Z → ‖z‖ ≤ ρ) {σ : C(𝔻, Y)}
-    (hσ : ∀ z : 𝔻, σ z = f (R * z)) : IsCompact (σ ⁻¹' Z) := by
-  refine (isCompact_setOf_norm_le ((div_lt_one hR).2 hρ)).of_isClosed_subset
-    (hZ.preimage σ.continuous) fun z hz ↦ (le_div_iff₀' hR).2 ?_
-  have hz' := h _ (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le z) (hσ z ▸ hz)
-  rwa [norm_mul, Complex.norm_of_nonneg hR.le] at hz'
 
 /-- A function continuous at a point `z` of the disc is uniformly close to its value at `z` on a
 round disc about `z`. -/
@@ -285,5 +274,16 @@ theorem isCompact_subdisc_preimage_of_subset_iUnion {ι : Type*} {c : ι → ℂ
   hK.preimage_of_subset_iUnion_range (fun _ ↦ isOpenEmbedding_subdisc)
     (fun _ _ hij ↦ (disjoint_range_subdisc (hdisj hij)).mono inter_subset_right inter_subset_right)
     (fun z hz ↦ mem_iUnion.2 ((hKc z hz).imp fun _ ↦ mem_range_subdisc.2)) i
+
+/-- If `f` maps points of the closed disc of radius `R` into the closed set `Z` only when they have
+norm at most `ρ < R`, then the rescaled disc `z ↦ f (R z)` has compact preimage of `Z`. -/
+theorem isCompact_preimage_of_forall_norm_le {Y : Type*} [TopologicalSpace Y] {Z : Set Y}
+    (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} (hR : 0 < R) (hρ : ρ < R)
+    (h : ∀ z ∈ closedBall (0 : ℂ) R, f z ∈ Z → ‖z‖ ≤ ρ) {σ : C(𝔻, Y)}
+    (hσ : ∀ z : 𝔻, σ z = f (R * z)) : IsCompact (σ ⁻¹' Z) := by
+  refine (isCompact_setOf_norm_le ((div_lt_one hR).2 hρ)).of_isClosed_subset
+    (hZ.preimage σ.continuous) fun z hz ↦ (le_div_iff₀' hR).2 ?_
+  have hz' := h _ (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le z) (hσ z ▸ hz)
+  rwa [norm_mul, Complex.norm_of_nonneg hR.le] at hz'
 
 end TauCeti.Complex.UnitDisc
