@@ -5,24 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
+import Mathlib.Algebra.BigOperators.Associated
 
 /-!
 # Prime factors of the image of an element
 
 Let `φ` be a multiplicative map from a unique factorization monoid, such as the reduction
 `ℤ[X] → 𝔽_p[X]`. For `a ≠ 0`, a prime `π` that divides `φ a` divides the image of an irreducible
-factor of `a`. If `φ a` is squarefree, this irreducible factor `g` is detected by divisibility: for
-a divisor `b` of `a`, the prime `π` divides `φ b` exactly when `g` divides `b`. This determines `g`
-up to units.
+factor of `a`. If `π` is a simple factor of `φ a`, that is, `π * π` does not divide `φ a`, this
+irreducible factor `g` is detected by divisibility: for a divisor `b` of `a`, the prime `π` divides
+`φ b` exactly when `g` divides `b`. In a unique factorization monoid this determines `g` up to
+units.
+
+The first statement needs only that divisibility is well-founded, and the second also that the
+monoid is a decomposition monoid; neither needs cancellation.
 
 ## Main results
 
 * `Prime.exists_irreducible_dvd_of_dvd_map`: a prime factor of `φ a` divides the image of an
   irreducible factor of `a`.
-* `Prime.exists_irreducible_forall_dvd_map_iff`: for `φ a` squarefree, the irreducible factor of `a`
-  that belongs to a prime factor of `φ a`.
+* `Prime.exists_irreducible_forall_dvd_map_iff`: the irreducible factor of `a` that belongs to a
+  simple prime factor of `φ a`.
 -/
 
 public section
@@ -41,22 +45,22 @@ theorem Prime.exists_irreducible_dvd_of_dvd_map [WfDvdMonoid α] [MonoidHomClass
   obtain ⟨g, hgs, hg⟩ := hπ.exists_mem_multiset_map_dvd hπs
   exact ⟨g, hs g hgs, (Multiset.dvd_prod hgs).trans hsa.dvd, hg⟩
 
-/-- Let `φ a` be squarefree and `π` a prime factor of `φ a`. There is an irreducible factor `g` of
-`a` such that `π` divides the image of a divisor `b` of `a` exactly when `g` divides `b`; this
-determines `g` up to units. -/
-theorem Prime.exists_irreducible_forall_dvd_map_iff [UniqueFactorizationMonoid α]
+/-- Let `π` be a prime factor of `φ a` whose square does not divide `φ a`; for `φ a` squarefree this
+is every prime factor. There is an irreducible factor `g` of `a` such that `π` divides the image of
+a divisor `b` of `a` exactly when `g` divides `b`. -/
+theorem Prime.exists_irreducible_forall_dvd_map_iff [WfDvdMonoid α] [DecompositionMonoid α]
     [MonoidHomClass F α β] {φ : F} {π : β} (hπ : Prime π) {a : α}
-    (ha : Squarefree (φ a)) (h : π ∣ φ a) :
+    (ha : ¬ π * π ∣ φ a) (h : π ∣ φ a) :
     ∃ g, Irreducible g ∧ g ∣ a ∧ ∀ b, b ∣ a → (π ∣ φ b ↔ g ∣ b) := by
   have ha0 : a ≠ 0 := by
     rintro rfl
-    refine hπ.not_isUnit (ha π ((mul_dvd_mul h h).trans ?_))
+    refine ha ((mul_dvd_mul h h).trans ?_)
     rw [← map_mul, mul_zero]
   obtain ⟨g, hg, hga, hπg⟩ := hπ.exists_irreducible_dvd_of_dvd_map ha0 h
   refine ⟨g, hg, hga, fun b hba ↦ ⟨fun hπb ↦ ?_, fun hgb ↦ hπg.trans (map_dvd φ hgb)⟩⟩
   -- Otherwise `g * b` divides `a`, so `π * π` divides `φ a`.
   by_contra hgb
   have hmul : g * b ∣ a := ((hg.isRelPrime_iff_not_dvd).2 hgb).mul_dvd hga hba
-  refine hπ.not_isUnit (ha π ((mul_dvd_mul hπg hπb).trans ?_))
+  refine ha ((mul_dvd_mul hπg hπb).trans ?_)
   rw [← map_mul]
   exact map_dvd φ hmul

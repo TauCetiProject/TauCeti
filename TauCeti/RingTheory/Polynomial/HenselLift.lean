@@ -61,9 +61,9 @@ For integer polynomials and a natural number `p`:
 * `Polynomial.exists_hensel_lift_int_prod`: several factors, for a prime `p ∤ lc(f)`.
 * `Polynomial.exists_C_pow_dvd_sub_mul_of_dvd`: for `f` squarefree modulo a prime `p` and `g ∣ f`,
   a polynomial dividing `f` modulo `p ^ l` and `g` modulo `p` divides `g` modulo `p ^ l`.
-* `Polynomial.exists_irreducible_forall_exists_C_pow_dvd_sub_mul_iff`: for `f` squarefree modulo
-  a prime `p`, a factor `u` of `f` modulo `p ^ l` that is irreducible modulo `p` belongs to one
-  irreducible factor of `f` in `ℤ[X]`, up to sign.
+* `Polynomial.exists_irreducible_forall_exists_C_pow_dvd_sub_mul_iff`: for `l > 0`, a factor `u` of
+  `f` modulo `p ^ l` that is irreducible modulo the prime `p`, and whose square does not divide `f`
+  modulo `p`, belongs to one irreducible factor of `f` in `ℤ[X]`, up to sign.
 * `Polynomial.existsUnique_monic_mul_eq_zmod_pow`: for monic `f`, the `ZMod (p ^ k)` form of
   `exists_hensel_lift_int` and `hensel_lift_int_unique`, where the coprime monic factorization of
   `f mod p` lifts to exactly one monic factorization of `f mod p ^ k`.
@@ -382,14 +382,16 @@ theorem exists_C_pow_dvd_sub_mul_of_dvd (hp : p.Prime) {f g u : ℤ[X]}
     ((squarefree_mul_iff.1 hsq).1.of_dvd_left hdvd).isCoprime
   exact exists_C_pow_dvd_sub_mul_of_dvd_mul hst huf
 
-/-- **The irreducible factor belonging to a factor modulo `p`**: let `p` be prime, `f` squarefree
-modulo `p`, and `u` irreducible modulo `p` and a divisor of `f` modulo `p ^ l`, with `l ≠ 0`. There
-is an irreducible factor `g` of `f` in `ℤ[X]` such that `u` divides a divisor `q` of `f` modulo
-`p ^ l` exactly when `g` divides `q`. In particular `u` divides `g` modulo `p ^ l`, and this
-determines the irreducible factor `g` up to sign. -/
+/-- **The irreducible factor belonging to a factor modulo `p`**: let `p` be prime, and `u`
+irreducible modulo `p` and a divisor of `f` modulo `p ^ l`, with `l ≠ 0`. Suppose that `u ^ 2` does
+not divide `f` modulo `p`, which holds when `f` is squarefree modulo `p`. There is an irreducible
+factor `g` of `f` in `ℤ[X]` such that `u` divides a divisor `q` of `f` modulo `p ^ l` exactly when
+`g` divides `q`. In particular `u` divides `g` modulo `p ^ l`, and this determines the irreducible
+factor `g` up to sign. -/
 theorem exists_irreducible_forall_exists_C_pow_dvd_sub_mul_iff (hp : p.Prime) {f u : ℤ[X]}
-    (hsq : Squarefree (f.map (Int.castRingHom (ZMod p))))
-    (hu : Irreducible (u.map (Int.castRingHom (ZMod p)))) {l : ℕ} (hl : l ≠ 0)
+    (hu : Irreducible (u.map (Int.castRingHom (ZMod p))))
+    (hsq : ¬ u.map (Int.castRingHom (ZMod p)) * u.map (Int.castRingHom (ZMod p)) ∣
+      f.map (Int.castRingHom (ZMod p))) {l : ℕ} (hl : l ≠ 0)
     (huf : ∃ w : ℤ[X], C ((p : ℤ) ^ l) ∣ f - u * w) :
     ∃ g : ℤ[X], Irreducible g ∧ g ∣ f ∧
       ∀ q, q ∣ f → ((∃ w : ℤ[X], C ((p : ℤ) ^ l) ∣ q - u * w) ↔ g ∣ q) := by
@@ -403,8 +405,13 @@ theorem exists_irreducible_forall_exists_C_pow_dvd_sub_mul_iff (hp : p.Prime) {f
   obtain ⟨g, hg, hgf, hiff⟩ := hu.prime.exists_irreducible_forall_dvd_map_iff
     (φ := mapRingHom (Int.castRingHom (ZMod p))) hsq (hmod huf)
   refine ⟨g, hg, hgf, fun q hqf ↦ ⟨fun h ↦ (hiff q hqf).1 (hmod h), fun h ↦ ?_⟩⟩
-  obtain ⟨w, D, hw⟩ := exists_eq_mul_add_C_mul_of_map_zmod_dvd ((hiff q hqf).2 h)
-  exact exists_C_pow_dvd_sub_mul_of_dvd hp hsq hqf huf ⟨w, D, by rw [hw, add_sub_cancel_left]⟩
+  -- As `u` divides `q` modulo `p`, it is coprime modulo `p` to the cofactor `r` of `q` in `f`.
+  have hqu := (hiff q hqf).2 h
+  obtain ⟨r, rfl⟩ := hqf
+  have hur : ¬ u.map (Int.castRingHom (ZMod p)) ∣ r.map (Int.castRingHom (ZMod p)) := fun hur ↦
+    hsq ((mul_dvd_mul hqu hur).trans (Polynomial.map_mul _).symm.dvd)
+  obtain ⟨s, t, hst⟩ := isCoprime_map_intCastRingHom_zmod_iff.1 (hu.coprime_iff_not_dvd.2 hur)
+  exact exists_C_pow_dvd_sub_mul_of_dvd_mul hst huf
 
 section ZModPow
 
