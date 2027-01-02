@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Alternation
 import TauCeti.Data.Finset.Sort
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CountableDiscontinuity
 import TauCeti.MeasureTheory.Measure.Continuity
+import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.Order.Bounds.Countable
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Crossings.Alternating
@@ -37,7 +38,8 @@ and has finitely many alternations between any two rational numbers: it has a li
 each side of every time before `t` (`TauCeti.isRegularityFamily_regularitySet`). If the mean gains
 are bounded between any two times, then almost every path along any countable set of times has a
 limit on each side of all times simultaneously. These limits, along a countable dense set of times,
-are what the construction of modifications with càdlàg paths starts from.
+are what the construction of modifications with càdlàg paths starts from. Neither the regularity
+of the paths nor the one-sided limits need a finite measure, only a σ-finite filtration.
 
 If the mean gains are bounded between any two times, for a second countable time set, `X` is
 continuous in probability outside a countable set of times. The limits from the right along a
@@ -402,33 +404,44 @@ theorem _root_.MeasureTheory.StronglyAdapted.ae_exists_forall_abs_le
   push Not at hω
   exact hω n
 
+omit [IsFiniteMeasure P] in
 /-- **Regularity of the paths along a countable set of times.** Let `X` be a real adapted integrable
 process such that the strategies holding one unit of `X` or nothing have bounded mean gains between
 times `r` and `t`. Along a countable set `T` of times after `r`, almost every path of `X` is bounded
 up to `t` and has finitely many alternations between any two rational numbers. By
 `TauCeti.isRegularityFamily_regularitySet`, it then has a limit along `T` on each side of every
-time before `t`. -/
-theorem _root_.MeasureTheory.StronglyAdapted.ae_mem_regularitySet
+time before `t`. The filtration only has to be σ-finite. -/
+theorem _root_.MeasureTheory.StronglyAdapted.ae_mem_regularitySet [SigmaFiniteFiltration P 𝓕]
     (hT : T.Countable) (hTr : T ⊆ Set.Ici r) : ∀ᵐ ω ∂P, ω ∈ regularitySet T X t := by
+  refine ae_of_forall_ae_restrict_of_sigmaFinite_trim (𝓕.le r) fun B hB _ ↦ ?_
+  have hintB (i : ι) : Integrable (X i) (P.restrict B) := (hint i).restrict
+  -- `B` is known at all times after `r`, so the gains on `B` have the same bound
+  have hCB (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω) (hs : Monotone s) (hr : r ≤ s 0) (ht : s n ≤ t)
+      (hA : ∀ k, MeasurableSet[𝓕 (s k)] (A k)) :
+      ∫ ω in B, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C := by
+    rw [← integral_indicator (𝓕.le r _ hB), ← sum_fn, indicator_sum]
+    simp_rw [Finset.sum_apply, Set.indicator_indicator]
+    exact hC n s _ hs hr ht fun k ↦ (𝓕.mono (hr.trans (hs k.zero_le)) _ hB).inter (hA k)
   have hTt : (T ∩ Set.Iic t).Countable := hT.mono Set.inter_subset_left
   have hTrt : T ∩ Set.Iic t ⊆ Set.Icc r t := fun s hs ↦ ⟨hTr hs.1, hs.2⟩
-  have halt : ∀ᵐ ω ∂P, ∀ q r : ℚ, q < r → ω ∉ infiniteAlt X (T ∩ Set.Iic t) q r := by
+  have halt : ∀ᵐ ω ∂P.restrict B, ∀ q r : ℚ, q < r → ω ∉ infiniteAlt X (T ∩ Set.Iic t) q r := by
     simp only [ae_all_iff]
     exact fun q r hqr ↦ measure_eq_zero_iff_ae_notMem.1
-      (hX.measure_infiniteAlt_eq_zero hint hC (Rat.cast_lt.2 hqr) hTt hTrt)
-  filter_upwards [halt, hX.ae_exists_forall_abs_le hint hC hTt hTrt] with ω h1 h2 using
+      (hX.measure_infiniteAlt_eq_zero hintB hCB (Rat.cast_lt.2 hqr) hTt hTrt)
+  filter_upwards [halt, hX.ae_exists_forall_abs_le hintB hCB hTt hTrt] with ω h1 h2 using
     mem_regularitySet_iff.2 ⟨h1, h2⟩
 
 end CountableSet
 
+omit [IsFiniteMeasure P] in
 /-- **Regularity of the paths of a submartingale along a countable set of times.** Along a countable
 set `T` of times after `r`, almost every path of a real submartingale is bounded up to `t` and has
 finitely many alternations between any two rational numbers. By
 `TauCeti.isRegularityFamily_regularitySet`, it then has a limit along `T` on each side of every
 time before `t`. -/
 theorem _root_.MeasureTheory.Submartingale.ae_mem_regularitySet [LinearOrder ι]
-    {𝓕 : Filtration ι mΩ} (hX : Submartingale X 𝓕 P) (hT : T.Countable) (hTr : T ⊆ Set.Ici r)
-    (t : ι) : ∀ᵐ ω ∂P, ω ∈ regularitySet T X t :=
+    {𝓕 : Filtration ι mΩ} [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P)
+    (hT : T.Countable) (hTr : T ⊆ Set.Ici r) (t : ι) : ∀ᵐ ω ∂P, ω ∈ regularitySet T X t :=
   hX.stronglyAdapted.ae_mem_regularitySet hX.integrable
     (fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA) hT hTr
 
@@ -441,13 +454,14 @@ In this section, the mean gains between times `r` and `t` of the strategies whic
 
 variable [LinearOrder ι] {𝓕 : Filtration ι mΩ}
 
+omit [IsFiniteMeasure P] in
 /-- **Regularity of the paths between any two times.** Let `X` be a real adapted integrable process
 such that the strategies holding one unit of `X` or nothing have bounded mean gains between any two
 times. Along any countable set `T` of times, almost every path of `X` is, between any two times,
 bounded with finitely many alternations between any two rational numbers. The null set does not
 depend on the two times. -/
 theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_mem_regularitySet
-    (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+    [SigmaFiniteFiltration P 𝓕] (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
     (hC : ∀ r t, r < t → ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 →
       s n ≤ t → (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
       ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C)
@@ -476,22 +490,24 @@ theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_mem_regularitySet
     fun s hs ↦ ⟨⟨hs.1.1, hr hs.1⟩, ht ⟨hs.1.1, hs.2⟩⟩
   exact regularitySet_subset_regularitySet hsub (hω r' hr' t' ht')
 
+omit [IsFiniteMeasure P] in
 /-- **Regularity of the paths of a submartingale between any two times.** Along any countable set
 `T` of times, almost every path of a real submartingale is, between any two times, bounded with
 finitely many alternations between any two rational numbers. -/
 theorem _root_.MeasureTheory.Submartingale.ae_forall_mem_regularitySet
-    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ r t, ω ∈ regularitySet (T ∩ Set.Ici r) X t :=
   hX.stronglyAdapted.ae_forall_mem_regularitySet hX.integrable
     (fun _ _ _ ↦ ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩) hT
 
 variable [TopologicalSpace ι] [OrderClosedTopology ι]
 
+omit [IsFiniteMeasure P] in
 /-- Let `X` be a real adapted integrable process such that the strategies holding one unit of
 `X` or nothing have bounded mean gains between any two times. Along any countable set of times,
 almost every path of `X` has a limit from the right at all times simultaneously. -/
 theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsGT
-    (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+    [SigmaFiniteFiltration P 𝓕] (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
     (hC : ∀ r t, r < t → ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 →
       s n ≤ t → (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
       ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C)
@@ -499,11 +515,12 @@ theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsGT
   (hX.ae_forall_mem_regularitySet hint hC hT).mono
     fun _ ↦ exists_tendsto_nhdsGT_of_forall_mem_regularitySet
 
+omit [IsFiniteMeasure P] in
 /-- Let `X` be a real adapted integrable process such that the strategies holding one unit of
 `X` or nothing have bounded mean gains between any two times. Along any countable set of times,
 almost every path of `X` has a limit from the left at all times simultaneously. -/
 theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT
-    (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+    [SigmaFiniteFiltration P 𝓕] (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
     (hC : ∀ r t, r < t → ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 →
       s n ≤ t → (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
       ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C)
@@ -511,18 +528,20 @@ theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT
   (hX.ae_forall_mem_regularitySet hint hC hT).mono
     fun _ ↦ exists_tendsto_nhdsLT_of_forall_mem_regularitySet
 
+omit [IsFiniteMeasure P] in
 /-- Along any countable set of times, almost every path of a real submartingale has a limit from the
-right at all times simultaneously. -/
+right at all times simultaneously. The filtration only has to be σ-finite. -/
 theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
-    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) :=
   (hX.ae_forall_mem_regularitySet hT).mono
     fun _ ↦ exists_tendsto_nhdsGT_of_forall_mem_regularitySet
 
+omit [IsFiniteMeasure P] in
 /-- Along any countable set of times, almost every path of a real submartingale has a limit from the
-left at all times simultaneously. -/
+left at all times simultaneously. The filtration only has to be σ-finite. -/
 theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
-    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) :=
   (hX.ae_forall_mem_regularitySet hT).mono
     fun _ ↦ exists_tendsto_nhdsLT_of_forall_mem_regularitySet
