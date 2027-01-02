@@ -140,6 +140,13 @@ theorem reflectList_append (q : _root_.Quiver.{v} V) (l₁ l₂ : List V) :
     reflectList q (l₁ ++ l₂) = reflectList (reflectList q l₁) l₂ :=
   (List.foldl_append)
 
+/-- If one pass returns the original quiver, so does any number of passes. -/
+theorem reflectList_flatten_replicate {q : _root_.Quiver.{v} V} {l : List V}
+    (h : reflectList q l = q) (n : ℕ) : reflectList q (List.replicate n l).flatten = q := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [List.replicate_succ, List.flatten_cons, reflectList_append, h, ih]
+
 /-- Reflecting along a list and then along its reverse returns the original quiver structure. -/
 @[simp]
 theorem reflectList_reverse_reflectList (q : _root_.Quiver.{v} V) :

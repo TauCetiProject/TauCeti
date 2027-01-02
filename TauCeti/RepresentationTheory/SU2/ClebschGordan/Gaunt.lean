@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Series
-public import TauCeti.RepresentationTheory.SU2.SphericalHarmonic
+public import TauCeti.RepresentationTheory.SU2.SphericalHarmonic.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.RepresentationTheory.SU2.Euler.Haar
 

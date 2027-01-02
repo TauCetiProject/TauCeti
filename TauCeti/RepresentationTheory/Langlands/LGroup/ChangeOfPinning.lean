@@ -39,6 +39,8 @@ group with `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.comp`.
 
 * `TauCeti.Langlands.LGroup.changeOfPinning`: the isomorphism of L-groups given by a pinned
   isomorphism.
+* `TauCeti.Langlands.LGroup.changeOfPinningContinuousMulEquiv`: the same isomorphism for topological
+  groups.
 
 ## Main results
 
@@ -159,6 +161,41 @@ inverse. -/
 theorem continuous_changeOfPinning [TopologicalSpace K] [TopologicalSpace Γ] :
     Continuous (changeOfPinning K he L L' ha) :=
   continuous_congr _ _ _ K continuous_id
+
+section Topology
+
+variable [TopologicalSpace K] [TopologicalSpace Γ]
+
+/-- **Change of pinning for topological groups**: the isomorphism
+`TauCeti.Langlands.LGroup.changeOfPinning` of the L-groups is a homeomorphism. -/
+def changeOfPinningContinuousMulEquiv : LGroup L.coordinate K ≃ₜ* LGroup L'.coordinate K where
+  toMulEquiv := changeOfPinning K he L L' ha
+  continuous_toFun := continuous_changeOfPinning ..
+  continuous_invFun := by
+    have h : Continuous (changeOfPinning K he L L' ha).symm := by
+      rw [changeOfPinning_symm]
+      exact continuous_changeOfPinning ..
+    -- The field `invFun` of an equivalence is the function of its inverse by definition.
+    exact h
+
+/-- The underlying group isomorphism of `changeOfPinningContinuousMulEquiv` is `changeOfPinning`. -/
+@[simp]
+theorem coe_changeOfPinningContinuousMulEquiv :
+    (changeOfPinningContinuousMulEquiv K he L L' ha : _ ≃* _) = changeOfPinning K he L L' ha :=
+  (rfl)
+
+@[simp]
+theorem changeOfPinningContinuousMulEquiv_apply (x : LGroup L.coordinate K) :
+    changeOfPinningContinuousMulEquiv K he L L' ha x = changeOfPinning K he L L' ha x :=
+  (rfl)
+
+@[simp]
+theorem changeOfPinningContinuousMulEquiv_symm_apply (x : LGroup L'.coordinate K) :
+    (changeOfPinningContinuousMulEquiv K he L L' ha).symm x =
+      (changeOfPinning K he L L' ha).symm x :=
+  (rfl)
+
+end Topology
 
 section Conjugate
 

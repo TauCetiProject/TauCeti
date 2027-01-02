@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+public import TauCeti.Examples.Probability.MDP.Alternating
 public import TauCeti.Probability.MDP.PolicyGradient.GradientDomination
 public import TauCeti.Probability.MDP.PolicyGradient.Lojasiewicz
-import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
 # Checks for policy gradients on small Markov decision processes
@@ -34,9 +34,10 @@ of gradient domination (`TauCeti.MDP.objective_sub_objective_le_fderiv`) and the
   `± σ(t) (1 - σ(t)) / (1 - γ)`. The two sides of the non-uniform Łojasiewicz inequality are
   `σ(t) (1 - σ(t)) / (1 - γ)` and `√2 σ(t) (1 - σ(t)) / (1 - γ)`; the factor
   `min_s π_θ(d s | s)` cannot be dropped, and the inequality fails without `μ ≥ 0` or `ρ ≥ 0`.
-* On the alternating two-state chain `alternating`, the visitation vector from the state `true` is
-  `(1 / (1 + γ), γ / (1 + γ))`, of total mass `1`. For `γ > 0` it charges a state that the point
-  mass at `true` does not, so no distribution mismatch coefficient exists.
+* On the alternating two-state chain `MDPAlternating.alternating`, the visitation vector from the
+  state `true` is `(1 / (1 + γ), γ / (1 + γ))` for `γ ≠ 1`
+  (`MDPAlternating.visitation_alternating`), of total mass `1`. If moreover `γ ≠ 0`, it charges a
+  state that the point mass at `true` does not, so no distribution mismatch coefficient exists.
 
 ## References
 
@@ -81,12 +82,6 @@ example {S A : Type*} [Fintype S] [DecidableEq S] [Fintype A] [DecidableEq A] (M
 section OneState
 
 variable {A : Type*} [Fintype A] (M : MDP Unit A) {γ : ℝ≥0} {π : Unit → A → ℝ}
-
-omit [Fintype A] in
-/-- On one state, every transition has probability `1`. -/
-@[simp]
-theorem toReal_trans_unit (s : Unit) (a : A) (s' : Unit) : (M.trans s a s').toReal = 1 := by
-  simpa using PMF.sum_toReal_eq_one (M.trans s a)
 
 /-- On one state, the transition matrix of a policy is `1`. -/
 theorem transMatrix_unit (hπ : IsChannel π) : M.transMatrix π = 1 := by
@@ -531,69 +526,30 @@ end Bandit
 
 /-! ### The alternating two-state chain -/
 
-/-- The **alternating chain**: two states and one action, which moves from either state to the
-other; every reward is `0`. -/
-def alternating : MDP Bool Unit where
-  trans s _ := PMF.pure (!s)
-  reward _ _ := 0
-  rewardBound := 0
-  abs_reward_le _ _ := by simp
+open MDPAlternating
 
-/-- The alternating chain moves from either state to the other. -/
-@[simp]
-theorem trans_alternating (s : Bool) (a : Unit) : alternating.trans s a = PMF.pure (!s) := (rfl)
-
-/-- Every reward of the alternating chain is `0`. -/
-@[simp]
-theorem reward_alternating (s : Bool) (a : Unit) : alternating.reward s a = 0 := (rfl)
-
-/-- The reward bound of the alternating chain is `0`. -/
-@[simp]
-theorem rewardBound_alternating : alternating.rewardBound = 0 := (rfl)
-
-/-- The constant table `1` on one action is a policy, the only one of the alternating chain. -/
-theorem isChannel_one : IsChannel (fun (_ : Bool) (_ : Unit) ↦ (1 : ℝ)) where
-  nonneg _ _ := zero_le_one
-  sum_eq_one _ := by simp
-
-/-- For every `γ < 1`, the visitation vector of the alternating chain from the state `true` is
-`(1 / (1 + γ), γ / (1 + γ))`: the chain spends the discounted fractions `1 - γ`, `γ (1 - γ)`,
-`γ² (1 - γ)`, ... of its time alternately at `true` and `false`. -/
-theorem visitation_alternating {γ : ℝ≥0} (hγ : γ < 1) :
-    alternating.visitation γ (Pi.single true 1) (fun _ _ ↦ 1) =
-      fun s ↦ if s then 1 / (1 + γ) else γ / (1 + γ) := by
-  have h1 : (1 : ℝ) + γ ≠ 0 := by positivity
-  -- The candidate `c` solves `c (1 - γ P^π) = (1 - γ) e_true`, and `1 - γ P^π` is invertible.
-  have hc : (fun s : Bool ↦ if s then 1 / (1 + (γ : ℝ)) else γ / (1 + γ)) ᵥ*
-      (1 - (γ : ℝ) • alternating.transMatrix (fun _ _ ↦ 1)) =
-        (1 - (γ : ℝ)) • Pi.single true 1 := by
-    ext s
-    cases s <;>
-      simp [vecMul, dotProduct, PMF.pure_apply, Matrix.one_apply] <;>
-      field_simp <;> ring
-  rw [visitation_def, ← smul_vecMul, ← hc, vecMul_vecMul,
-    Ring.mul_inverse_cancel _ (isUnit_one_sub_smul_transMatrix hγ isChannel_one), vecMul_one]
-
-/-- The visitation vector of the alternating chain from the state `true` has total mass `1`. -/
-example {γ : ℝ≥0} (hγ : γ < 1) :
+/-- For `γ ≠ 1` the visitation vector of the alternating chain from the state `true` has total
+mass `1`. -/
+example {γ : ℝ≥0} (hγ : γ ≠ 1) :
     ∑ s, alternating.visitation γ (Pi.single true 1) (fun _ _ ↦ 1) s = 1 := by
   have h1 : (1 : ℝ) + γ ≠ 0 := by positivity
   rw [visitation_alternating hγ, Fintype.sum_bool]
-  simp only [ite_true, Bool.false_eq_true, ite_false]
+  simp only [ite_true, Bool.true_eq_false, ite_false]
   field_simp
 
 /-- No finite distribution mismatch coefficient exists when the comparison policy visits a state
-that `μ` does not weight: in the alternating chain with `0 < γ < 1` and `μ = ρ` the point mass at
-`true`, no real `C` satisfies `d^{π'}_ρ ≤ C μ`, because `d^{π'}_ρ false = γ / (1 + γ) > 0`. -/
-example {γ : ℝ≥0} (hγ : γ < 1) (hγ0 : γ ≠ 0) (C : ℝ) :
+that `μ` does not weight: in the alternating chain with `γ ≠ 0`, `γ ≠ 1` and `μ = ρ` the point
+mass at `true`, no real `C` satisfies `d^{π'}_ρ ≤ C μ`, because
+`d^{π'}_ρ false = γ / (1 + γ) > 0`. -/
+example {γ : ℝ≥0} (hγ : γ ≠ 1) (hγ0 : γ ≠ 0) (C : ℝ) :
     ¬ ∀ s, alternating.visitation γ (Pi.single true 1) (fun _ _ ↦ 1) s ≤
       C * (Pi.single true 1 : Bool → ℝ) s := by
   intro h
   have h0 : (0 : ℝ) < γ := by positivity
   have := h false
   rw [visitation_alternating hγ] at this
-  simp only [Bool.false_eq_true, ite_false, ne_eq, not_false_eq_true, Pi.single_eq_of_ne,
-    mul_zero] at this
+  simp only [Bool.true_eq_false, Bool.false_eq_true, ite_false, ne_eq, not_false_eq_true,
+    Pi.single_eq_of_ne, mul_zero] at this
   exact (div_pos h0 (by positivity)).not_ge this
 
 end TauCeti.Examples.PolicyGradient
