@@ -115,4 +115,24 @@ theorem val_unop_arrowMap_hom_vertexGenerator {i j : Q} (arr : i ⟶ j) :
     ((arrowMap k n arr).hom (vertexGenerator k n i)).val.unop = arrowClass k n arr := by
   rw [val_unop_arrowMap_hom_apply, val_unop_vertexGenerator, arrowClass_mul_vertexClass]
 
+/-- An arrow starting at a vertex without incoming arrows gives a monomorphism
+when the truncation keeps arrows. -/
+theorem mono_arrowMap_of_isEmpty (hn : 1 < n) {i j : Q} (a : i ⟶ j)
+    [IsEmpty ((s : Q) × (s ⟶ i))] : Mono (arrowMap k n a) := by
+  apply (GradedModuleCat.mono_iff_injective (arrowMap k n a)).2
+  apply (injective_iff_map_eq_zero _).2
+  intro x hx
+  have hn' := Nat.zero_lt_of_lt hn
+  let c := (arrowIdealQuotientBasis k Q n).repr x.val.unop (vertexIndex hn' i)
+  have he : x.val.unop = c • vertexClass k n i :=
+    (vertexClass_mul_val_unop k n i x).symm.trans
+      (vertexClass_mul_of_isEmpty k n hn' i x.val.unop)
+  have hz := (val_unop_arrowMap_hom_apply k n a x).symm.trans
+    (congrArg (fun y : P j => y.val.unop) hx)
+  rw [Submodule.coe_zero, unop_zero, he, mul_smul_comm, arrowClass_mul_vertexClass,
+    smul_arrowClass_eq_zero_iff k n hn a] at hz
+  apply Subtype.ext
+  apply unop_injective
+  exact he.trans (hz ▸ zero_smul k _)
+
 end TauCeti.PathAlgebra.Truncation
