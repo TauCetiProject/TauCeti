@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Covering
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # The alternating sums defining Hall–Littlewood polynomials, at integral exponents
@@ -191,14 +192,13 @@ theorem sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant {t 
       sub_add_cancel _ _
     have h₂ : b ∘ swap i j + Pi.single i 1 =
         a + (m : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
-      ext l
-      rcases eq_or_ne l i with rfl | hli
-      · simp [hb, hne, hne.symm, hd]
+      have hbij : b i - b j = m - k := by
+        simp [hb, hne, hne.symm, hd]
         ring
-      rcases eq_or_ne l j with rfl | hlj
-      · simp [hb, hne, hne.symm, hd]
-        ring
-      · simp [hb, hli, hlj, swap_apply_of_ne_of_ne]
+      have hs := sub_comp_swap b i j
+      rw [hbij] at hs
+      rw [← sub_sub_cancel b (b ∘ swap i j), hs, hb]
+      module
     constructor
     · have h := mul_hallLittlewoodAlternant_add_eq (t := t) hx hij b
       rwa [hshift _ _ h₁, hshift _ _ h₂, h₁, h₂] at h

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Finite
-import TauCeti.GroupTheory.Coset.Finsum
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Sums over subgroups acting on a finite set
@@ -138,6 +138,10 @@ theorem actionSum_smul_eq_actionSum_comp_smul {H : Subgroup G} {s : G}
   exact (Fintype.sum_equiv ((MulAut.conj (toPermHom G X s)).toEquiv.subtypeEquiv hs') _ _
     (by simp)).symm
 
+section RelIndex
+
+attribute [local instance] Subgroup.fintypeOfFinite Subgroup.fintypeQuotientOfFiniteIndex
+
 /-- If `H ≤ P` and the sum of `f` over `H` at `x` does not change when `f` is translated by `P`,
 then the sum of `f` over `P` at `x` is a multiple of the one over `H`. The factor is the index in
 the groups of permutations. -/
@@ -145,16 +149,14 @@ theorem actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul {H P : Subgroup G} (h
     {f : X → V} {x : X} (hf : ∀ p ∈ P, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) :
     P.actionSum f x =
       (H.map (toPermHom G X)).relIndex (P.map (toPermHom G X)) • H.actionSum f x := by
-  have := Fintype.ofFinite (H.map (toPermHom G X))
-  have := Fintype.ofFinite (P.map (toPermHom G X))
-  have := Fintype.ofFinite
-    (P.map (toPermHom G X) ⧸ (H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X)))
   rw [actionSum_apply, relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    sum_eq_sum_quotient_sum_out_mul (map_mono hHP) fun σ : Equiv.Perm X ↦ f (σ x)]
+    ((H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X))).sum_eq_sum_leftCosets
+      fun σ : P.map (toPermHom G X) ↦ f ((σ : Equiv.Perm X) x)]
   refine sum_eq_card_nsmul fun q _ ↦ ?_
   obtain ⟨p, hp, hq⟩ := q.out.property
-  rw [← hf p hp, actionSum_apply, ← hq]
-  simp
+  rw [← hf p hp, actionSum_apply]
+  exact Fintype.sum_equiv (subgroupOfEquivOfLe (map_mono hHP)).toEquiv _ _
+    fun τ ↦ by simp [← hq]
 
 /-- If `H ≤ P` and the sums of `f` over `H` are constant on the orbit `P x`, then the sum of `f`
 over `P` at `x` is a multiple of the one over `H`. The factor is the index in the groups of
@@ -163,19 +165,16 @@ theorem actionSum_eq_relIndex_nsmul_of_actionSum_smul {H P : Subgroup G} (hHP : 
     {x : X} (hf : ∀ p ∈ P, H.actionSum f (p • x) = H.actionSum f x) :
     P.actionSum f x =
       (H.map (toPermHom G X)).relIndex (P.map (toPermHom G X)) • H.actionSum f x := by
-  have := Fintype.ofFinite (H.map (toPermHom G X))
-  have := Fintype.ofFinite (P.map (toPermHom G X))
-  have := Fintype.ofFinite
-    (P.map (toPermHom G X) ⧸ (H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X)))
-  -- pass to the inverses, which exchanges left and right cosets
-  rw [actionSum_apply, ← Equiv.sum_comp (Equiv.inv _)]
-  simp only [Equiv.inv_apply, InvMemClass.coe_inv]
-  rw [relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    sum_eq_sum_quotient_sum_out_mul (map_mono hHP) fun σ : Equiv.Perm X ↦ f (σ⁻¹ x)]
+  rw [actionSum_apply, relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    ((H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X))).sum_eq_sum_rightCosets
+      fun σ : P.map (toPermHom G X) ↦ f ((σ : Equiv.Perm X) x)]
   refine sum_eq_card_nsmul fun q _ ↦ ?_
   obtain ⟨p, hp, hq⟩ := q.out.property
-  rw [← hf p⁻¹ (inv_mem hp), actionSum_apply, ← Equiv.sum_comp (Equiv.inv _), ← hq]
-  simp
+  rw [← hf p⁻¹ (inv_mem hp), actionSum_apply]
+  exact Fintype.sum_equiv (subgroupOfEquivOfLe (map_mono hHP)).toEquiv _ _
+    fun τ ↦ by simp [← hq]
+
+end RelIndex
 
 /-- Let `u i` and `v i`, for `i` in a finite type `ι`, be elements of `H` such that the sums of
 `f (s (u i) x)` and of `f ((v i) x)` over `i` agree for all `x`. If multiplication by the number of

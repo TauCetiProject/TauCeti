@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Opposite
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Pi.Swap
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.DiscreteValuationRing.Sphere
 
@@ -196,13 +197,12 @@ private theorem apply_swap_mul_transvectionUnit_eq_add_sum [AddCommGroup V]
   by_cases hc : ϖ ^ d ∣ c
   · rw [apply_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne hd.le hc,
       hsum d (fun k hk ↦ iff_of_true ((pow_dvd_pow ϖ hk).trans hc) hk) le_rfl]
-    congr 3 with l : 1
-    congr 1
-    rcases eq_or_ne l i with rfl | hli
-    · simp [hij.ne, hd]
-    rcases eq_or_ne l j with rfl | hlj
-    · simp [hij.ne', hd]
-    · simp [hli, hlj, Equiv.swap_apply_of_ne_of_ne]
+    have hs : μ ∘ Equiv.swap i j = μ + (d : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
+      have hs := sub_comp_swap μ i j
+      rw [hd, add_sub_cancel_left] at hs
+      rw [← sub_sub_cancel μ (μ ∘ Equiv.swap i j), hs]
+      module
+    simp only [G, ← hs, Function.comp_def]
   · have hc0 : c ≠ 0 := fun h ↦ hc (h ▸ dvd_zero _)
     obtain ⟨r, v, rfl⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hc0 hϖ
     have hdvd (k : ℕ) : ϖ ^ k ∣ v * ϖ ^ r ↔ k ≤ r := by

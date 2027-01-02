@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.HeckeFunction
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.Average
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Summation
+import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Alternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Triangular
 
@@ -183,16 +184,13 @@ private theorem isSymmetric_of_coeff_eq [Finite (ResidueField R)] (hϖ : Irreduc
     {P : MvPolynomial (Fin n) ℚ} (hP : ∀ d : Fin n →₀ ℕ,
       P.coeff d = t ^ pairSum (fun i ↦ d i) * constantTermNat R π lam fun i ↦ d i) :
     P.IsSymmetric := by
-  intro σ
-  ext d
-  have hd : d = (d.mapDomain σ.symm).mapDomain σ := by
-    rw [← Finsupp.mapDomain_comp, Equiv.self_comp_symm, Finsupp.mapDomain_id]
-  have hcoe : (fun i ↦ (d.mapDomain σ.symm i : ℤ)) = (fun i ↦ (d i : ℤ)) ∘ σ := by
+  refine fun σ ↦ MvPolynomial.mem_permInvariants.1
+    ((MvPolynomial.mem_permInvariants_iff_forall_coeff_mapDomain (G := ⊤)).2 fun σ _ d ↦ ?_) σ
+      (Subgroup.mem_top σ)
+  have hcoe : (fun i ↦ (d.mapDomain σ i : ℤ)) = (fun i ↦ (d i : ℤ)) ∘ σ.symm := by
     ext i
     simp [Finsupp.mapDomain_equiv_apply]
-  conv_lhs => rw [hd]
-  rw [MvPolynomial.coeff_rename_mapDomain _ σ.injective, hP, hP, hcoe,
-    zpow_mul_constantTermNat_comp_perm hϖ hπ ht]
+  rw [hP, hP, hcoe, zpow_mul_constantTermNat_comp_perm hϖ hπ ht]
 
 /-- If `λ` has nonnegative entries and `P` is the polynomial of the constant terms, then the sum of
 the constant terms against the twisted alternating sums is `P(x) R_0(x)`, since `P` is symmetric. -/
