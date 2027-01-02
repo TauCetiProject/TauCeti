@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Integrable
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -17,8 +18,6 @@ Let `μ` be a measure on a pseudometric space `X` for which all balls have finit
 converge in any sense itself, since the seminorm ignores constants. This file shows that it has a
 limit in the BMO seminorm:
 
-* `TauCeti.integrableOn_ball_of_bmoSeminorm_ne_top`: an a.e. strongly measurable function with
-  finite BMO seminorm is integrable on every ball of finite measure.
 * `TauCeti.bmoSeminorm_le_liminf`: the BMO seminorm is lower semicontinuous under convergence in
   `L¹` of every ball.
 * `TauCeti.exists_tendsto_bmoSeminorm_sub_of_cauchy`: **BMO is complete**.
@@ -48,16 +47,6 @@ open scoped ENNReal NNReal Topology
 
 variable {X F ι : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {μ : Measure X}
-
-/-- An a.e. strongly measurable function with finite BMO seminorm is integrable on every ball of
-finite measure. -/
-theorem integrableOn_ball_of_bmoSeminorm_ne_top {f : X → F} {c : X} {r : ℝ}
-    (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ ≠ ∞)
-    (hμ : μ (ball c r) ≠ ∞) : IntegrableOn f (ball c r) μ := by
-  by_contra hfs
-  refine h (top_le_iff.1 ?_)
-  rw [← setLAverage_enorm_sub_const_eq_top hf hμ hfs (⨍ z in ball c r, f z ∂μ)]
-  exact setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r
 
 /-- **The BMO seminorm is lower semicontinuous** under convergence in `L¹` of every ball: if the
 integrals of `‖g - f i‖` over each ball tend to `0`, then

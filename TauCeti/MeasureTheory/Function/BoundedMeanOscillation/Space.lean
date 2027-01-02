@@ -17,10 +17,10 @@ import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Convergence
 For a measure `μ` on a second-countable pseudometric space `X` and a real normed space `F`, the
 space `TauCeti.BMO F μ` consists of the classes `f : X →ₘ[μ] F` of functions of bounded mean
 oscillation, with the seminorm `‖f‖ = ‖f‖_{BMO}`. It is a seminormed space over every field `𝕜` of
-scalars of `F`. If `X` is proper, `μ` is finite on compact sets and `F` is complete, the seminorm
-vanishes exactly on the classes of constant functions, so the separation quotient
-`SeparationQuotient (BMO F μ)` is the normed space **BMO modulo constants**, and both spaces are
-complete.
+scalars of `F`. If all balls have finite measure and `F` is complete, the seminorm vanishes exactly
+on the classes of constant functions, so the separation quotient `SeparationQuotient (BMO F μ)` is
+the normed space **BMO modulo constants**, and both spaces are complete. Balls have finite measure
+in particular if `X` is proper and `μ` is finite on compact sets.
 
 The functions of vanishing mean oscillation form a closed additive subgroup `TauCeti.VMO F μ` of
 `BMO F μ`, a seminormed space over every field of scalars of `F`.
@@ -29,10 +29,11 @@ The construction follows that of `MeasureTheory.Lp` in Mathlib and of `TauCeti.L
 additive subgroup of the almost-everywhere classes `X →ₘ[μ] F`, with the class `MemBMO.toBMO` of a
 function of bounded mean oscillation.
 
-On a finite-dimensional space with an additive Haar measure, VMO is the closure of the uniformly
-continuous functions in BMO (`TauCeti.VMO.eq_closure_uniformContinuous`, in
-`TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason`), and for nontrivial spaces and
-codomains `log ‖x‖` shows that VMO is a proper subspace and that `L^∞ → BMO` is not surjective
+On a finite-dimensional space with an additive Haar measure, and for complete `F`, VMO is the
+closure of the uniformly continuous functions in BMO (`TauCeti.VMO.eq_closure_uniformContinuous`, in
+`TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason`), and for a nontrivial space and a
+nontrivial Banach codomain, `log ‖x‖` times a unit vector shows that VMO is a proper subspace and
+that `L^∞ → BMO` is not surjective
 (`TauCeti.VMO.ne_top`, `TauCeti.BMO.not_surjective_ofLpTop`, in
 `TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log`).
 
@@ -45,8 +46,12 @@ codomains `log ‖x‖` shows that VMO is a proper subspace and that `L^∞ → 
   `μ` is finite on compact sets and `F` is complete, the seminorm vanishes exactly on constants,
   and two classes agree in the quotient if and only if they differ by a constant.
 * `TauCeti.BMO.instCompleteSpace`: **BMO is complete**, under the same hypotheses.
-* `TauCeti.BMO.ofLpTop`: the continuous linear map `L^∞ → BMO`, of norm at most `2`, for a locally
-  finite measure.
+* `TauCeti.BMO.norm_eq_zero_iff_of_measure_ball_ne_top`,
+  `TauCeti.BMO.separationQuotientMk_eq_mk_iff_of_measure_ball_ne_top`,
+  `TauCeti.BMO.completeSpace_of_measure_ball_ne_top`: the same results whenever `F` is complete and
+  all balls have finite measure.
+* `TauCeti.BMO.ofLpTop`: the injective continuous linear map `L^∞ → BMO`, of norm at most `2`, for
+  a locally finite measure.
 * `TauCeti.VMO`, `TauCeti.VMO.isClosed`: the closed subspace VMO of BMO.
 
 ## References
@@ -207,6 +212,7 @@ theorem edist_def (f g : BMO F μ) : edist f g = bmoSeminorm (⇑f - ⇑g) μ :=
 theorem dist_def (f g : BMO F μ) : dist f g = (bmoSeminorm (⇑f - ⇑g) μ).toReal := by
   rw [dist_edist, edist_def]
 
+@[simp]
 theorem edist_toBMO_toBMO {f g : X → F} (hf : MemBMO f μ) (hg : MemBMO g μ) :
     edist (hf.toBMO f) (hg.toBMO g) = bmoSeminorm (f - g) μ := by
   rw [edist_def, bmoSeminorm_congr_ae (hf.coeFn_toBMO.sub hg.coeFn_toBMO)]
@@ -244,35 +250,45 @@ instance instNormedSpace : NormedSpace 𝕜 (BMO F μ) where
     rw [norm_def, norm_def, bmoSeminorm_congr_ae (coeFn_smul c f), bmoSeminorm_const_smul,
       ENNReal.toReal_mul, toReal_eNorm]
 
+variable {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F] [SMulCommClass ℝ 𝕜' F]
+
+instance instSMulCommClass [SMulCommClass 𝕜 𝕜' F] : SMulCommClass 𝕜 𝕜' (BMO F μ) where
+  smul_comm c c' f := Subtype.ext <| smul_comm c c' (f : X →ₘ[μ] F)
+
+instance instIsScalarTower [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] : IsScalarTower 𝕜 𝕜' (BMO F μ) where
+  smul_assoc c c' f := Subtype.ext <| smul_assoc c c' (f : X →ₘ[μ] F)
+
 end SMul
 
 /-! ### Constants, and the quotient by them -/
 
-section Proper
+section Constants
 
-variable [ProperSpace X] [IsFiniteMeasureOnCompacts μ] [CompleteSpace F]
+variable [CompleteSpace F]
 
-/-- The seminorm of BMO vanishes exactly on the constants. -/
-theorem norm_eq_zero_iff {f : BMO F μ} : ‖f‖ = 0 ↔ ∃ b, f =ᵐ[μ] fun _ => b := by
+/-- If all balls have finite measure, the seminorm of BMO vanishes exactly on the constants. -/
+theorem norm_eq_zero_iff_of_measure_ball_ne_top (hμ : ∀ (c : X) (r : ℝ), μ (ball c r) ≠ ∞)
+    {f : BMO F μ} : ‖f‖ = 0 ↔ ∃ b, f =ᵐ[μ] fun _ => b := by
   rw [norm_def, ENNReal.toReal_eq_zero_iff, or_iff_left (BMO.memBMO f).bmoSeminorm_ne_top,
-    bmoSeminorm_eq_zero_iff (BMO.aestronglyMeasurable f)]
+    bmoSeminorm_eq_zero_iff_of_measure_ball_ne_top hμ (BMO.aestronglyMeasurable f)]
 
-/-- Two elements of BMO are equal in the quotient `SeparationQuotient (BMO F μ)` if and only if
-they differ by a constant almost everywhere. -/
-theorem separationQuotientMk_eq_mk_iff {f g : BMO F μ} :
+/-- If all balls have finite measure, two elements of BMO are equal in the quotient
+`SeparationQuotient (BMO F μ)` if and only if they differ by a constant almost everywhere. -/
+theorem separationQuotientMk_eq_mk_iff_of_measure_ball_ne_top
+    (hμ : ∀ (c : X) (r : ℝ), μ (ball c r) ≠ ∞) {f g : BMO F μ} :
     SeparationQuotient.mk f = SeparationQuotient.mk g ↔ ∃ b, ∀ᵐ x ∂μ, f x = g x + b := by
   rw [← sub_eq_zero, ← SeparationQuotient.mk_sub, SeparationQuotient.mk_eq_zero_iff,
-    norm_eq_zero_iff]
+    norm_eq_zero_iff_of_measure_ball_ne_top hμ]
   refine exists_congr fun b => ⟨fun h => ?_, fun h => ?_⟩
   · filter_upwards [h, coeFn_sub f g] with x hx hx'
     rw [← hx, hx', Pi.sub_apply, add_sub_cancel]
   · filter_upwards [h, coeFn_sub f g] with x hx hx'
     rw [hx', Pi.sub_apply, hx, add_sub_cancel_left]
 
-/-- **BMO is complete.** Hence so is its quotient `SeparationQuotient (BMO F μ)` by the constants,
-which is a Banach space. -/
-instance instCompleteSpace : CompleteSpace (BMO F μ) := by
-  have hμ (c : X) (r : ℝ) : μ (ball c r) ≠ ∞ := measure_ball_lt_top.ne
+/-- **BMO is complete** if all balls have finite measure. Hence so is its quotient
+`SeparationQuotient (BMO F μ)` by the constants, which is a Banach space. -/
+theorem completeSpace_of_measure_ball_ne_top (hμ : ∀ (c : X) (r : ℝ), μ (ball c r) ≠ ∞) :
+    CompleteSpace (BMO F μ) := by
   refine Metric.complete_of_cauchySeq_tendsto fun u hu => ?_
   have hc : Tendsto (fun p : ℕ × ℕ => bmoSeminorm (⇑(u p.1) - ⇑(u p.2)) μ) atTop (𝓝 0) := by
     simpa only [← edist_dist, edist_def, ENNReal.ofReal_zero] using
@@ -285,7 +301,25 @@ instance instCompleteSpace : CompleteSpace (BMO F μ) := by
   refine ⟨hgmem.toBMO g, tendsto_iff_edist_tendsto_0.2 (hg.congr fun n => ?_)⟩
   simpa using (edist_toBMO_toBMO (BMO.memBMO (u n)) hgmem).symm
 
-end Proper
+variable [ProperSpace X] [IsFiniteMeasureOnCompacts μ]
+
+/-- On a proper space with a measure finite on compact sets, the seminorm of BMO vanishes exactly on
+the constants. -/
+theorem norm_eq_zero_iff {f : BMO F μ} : ‖f‖ = 0 ↔ ∃ b, f =ᵐ[μ] fun _ => b :=
+  norm_eq_zero_iff_of_measure_ball_ne_top fun _ _ => measure_ball_lt_top.ne
+
+/-- On a proper space with a measure finite on compact sets, two elements of BMO are equal in the
+quotient `SeparationQuotient (BMO F μ)` if and only if they differ by a constant almost
+everywhere. -/
+theorem separationQuotientMk_eq_mk_iff {f g : BMO F μ} :
+    SeparationQuotient.mk f = SeparationQuotient.mk g ↔ ∃ b, ∀ᵐ x ∂μ, f x = g x + b :=
+  separationQuotientMk_eq_mk_iff_of_measure_ball_ne_top fun _ _ => measure_ball_lt_top.ne
+
+/-- **BMO is complete** on a proper space with a measure finite on compact sets. -/
+instance instCompleteSpace : CompleteSpace (BMO F μ) :=
+  completeSpace_of_measure_ball_ne_top fun _ _ => measure_ball_lt_top.ne
+
+end Constants
 
 /-! ### Essentially bounded functions -/
 
@@ -316,6 +350,16 @@ theorem ofLpTop_apply (f : Lp F ∞ μ) : ofLpTop F μ 𝕜 f = (Lp.memLp f).mem
 
 theorem coeFn_ofLpTop (f : Lp F ∞ μ) : ofLpTop F μ 𝕜 f =ᵐ[μ] f :=
   (Lp.memLp f).memBMO.coeFn_toBMO
+
+/-- The inclusion `L^∞ ⊆ BMO` sends the class of `f` in `L^∞` to the class of `f` in BMO. -/
+@[simp]
+theorem ofLpTop_toLp {f : X → F} (hf : MemLp f ∞ μ) :
+    ofLpTop F μ 𝕜 (hf.toLp f) = hf.memBMO.toBMO f := by
+  rw [ofLpTop_apply, MemBMO.toBMO_eq_toBMO_iff]
+  exact hf.coeFn_toLp
+
+theorem ofLpTop_injective : Function.Injective (ofLpTop F μ 𝕜) := fun f g h =>
+  Lp.ext <| (coeFn_ofLpTop 𝕜 f).symm.trans (h ▸ coeFn_ofLpTop 𝕜 g)
 
 theorem norm_ofLpTop_apply_le (f : Lp F ∞ μ) : ‖ofLpTop F μ 𝕜 f‖ ≤ 2 * ‖f‖ := by
   rw [ofLpTop_apply, norm_toBMO, Lp.norm_def, ← ENNReal.toReal_ofNat, ← ENNReal.toReal_mul]
@@ -348,9 +392,10 @@ theorem mem_VMO_iff_memVMO {f : BMO F μ} : f ∈ VMO F μ ↔ MemVMO f μ :=
   Iff.rfl
 
 /-- The class in BMO of a function of bounded mean oscillation is in VMO if and only if the function
-has vanishing mean oscillation. For instance this holds for uniformly continuous functions of
-bounded mean oscillation (`UniformContinuous.memVMO`) and for continuous functions with compact
-support (`Continuous.memVMO_of_hasCompactSupport`). -/
+has vanishing mean oscillation. For instance, for complete `F` and measurable open sets, this holds
+for uniformly continuous functions of bounded mean oscillation (`UniformContinuous.memVMO`) and, if
+`μ` is also locally finite, for continuous functions with compact support
+(`Continuous.memVMO_of_hasCompactSupport`). -/
 @[simp]
 theorem toBMO_mem_VMO_iff {f : X → F} (hf : MemBMO f μ) : hf.toBMO f ∈ VMO F μ ↔ MemVMO f μ :=
   ⟨fun h => h.congr_ae hf.coeFn_toBMO, fun h => h.congr_ae hf.coeFn_toBMO.symm⟩
@@ -376,6 +421,14 @@ instance instModule : Module 𝕜 (VMO F μ) :=
 instance instNormedSpace : NormedSpace 𝕜 (VMO F μ) where
   norm_smul_le c f := norm_smul_le c (f : BMO F μ)
 
+variable {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F] [SMulCommClass ℝ 𝕜' F]
+
+instance instSMulCommClass [SMulCommClass 𝕜 𝕜' F] : SMulCommClass 𝕜 𝕜' (VMO F μ) where
+  smul_comm c c' f := Subtype.ext <| smul_comm c c' (f : BMO F μ)
+
+instance instIsScalarTower [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] : IsScalarTower 𝕜 𝕜' (VMO F μ) where
+  smul_assoc c c' f := Subtype.ext <| smul_assoc c c' (f : BMO F μ)
+
 end SMul
 
 /-- **VMO is closed in BMO.** -/
@@ -386,9 +439,8 @@ theorem isClosed : IsClosed (VMO F μ : Set (BMO F μ)) := by
     ((tendsto_iff_edist_tendsto_0.1 hlim).congr fun n => ?_)
   rw [edist_comm, BMO.edist_def]
 
-/-- **VMO is complete**, as a closed subspace of BMO. -/
-instance instCompleteSpace [ProperSpace X] [IsFiniteMeasureOnCompacts μ] [CompleteSpace F] :
-    CompleteSpace (VMO F μ) :=
+/-- **VMO is complete** whenever BMO is, as a closed subspace of BMO. -/
+instance instCompleteSpace [CompleteSpace (BMO F μ)] : CompleteSpace (VMO F μ) :=
   isClosed.completeSpace_coe
 
 end VMO

@@ -20,8 +20,9 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ`. A function
 `f : E → F` has vanishing mean oscillation (`TauCeti.MemVMO`) when it has bounded mean oscillation
 and its VMO modulus `η_f(r)`, the supremum of its mean oscillations over balls of radius at most
-`r`, tends to `0` with `r`. **Sarason's theorem** identifies these functions as the closure, for
-the BMO seminorm, of the uniformly continuous functions of bounded mean oscillation:
+`r`, tends to `0` with `r`. For complete `F`, **Sarason's theorem** identifies these functions as
+the closure, for the BMO seminorm, of the uniformly continuous functions of bounded mean
+oscillation:
 `f` has vanishing mean oscillation if and only if it is locally integrable and there are uniformly
 continuous `gₖ` of bounded mean oscillation with `‖f - gₖ‖_{BMO} → 0`
 (`TauCeti.memVMO_iff_exists_tendsto_bmoSeminorm_sub`). The reverse implication is the closedness
@@ -733,7 +734,8 @@ theorem memVMO_iff_exists_tendsto_bmoSeminorm_sub :
       memVMO_of_tendsto_bmoSeminorm hfi (fun k => (hgu k).memVMO (hgb k)) h⟩
 
 /-- **Sarason's theorem** for the space VMO: on a finite-dimensional space with an additive Haar
-measure, VMO is the closure in BMO of the set of classes of uniformly continuous functions. -/
+measure, for functions with values in a Banach space, VMO is the closure in BMO of the set of
+classes of uniformly continuous functions. -/
 theorem VMO.eq_closure_uniformContinuous :
     (VMO F μ : Set (BMO F μ)) =
       closure {f : BMO F μ | ∃ g : E → F, UniformContinuous g ∧ f =ᵐ[μ] g} := by
