@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.Restriction
 
 /-!
@@ -28,10 +29,15 @@ strongly continuous.
 
 * `ContRepresentation.charTwist`: the representation `g ↦ χ g • π g`.
 * `ContRepresentation.Equiv.charTwist`: the twist of an equivalence.
+* `ContIntertwiningMap.charTwistLinearEquiv`: two representations and their twists by a common
+  character have the same continuous intertwining maps.
 
 ## Main statements
 
 * `ContRepresentation.charTwist_charTwist`: twists compose by multiplying the characters.
+* `ContRepresentation.Equiv.finrank_contIntertwiningMap_charTwist`: if `π'` is equivalent to the
+  twist of `π` by `χ`, the continuous intertwining maps from `σ` to `π`, and from the twist of `σ`
+  to `π'`, form spaces of the same `finrank`.
 * `ContRepresentation.isTopologicallyIrreducible_charTwist_iff`: twisting preserves and reflects
   topological irreducibility.
 * `ContRepresentation.isKFinite_charTwist_iff`: a twist has the same `K`-finite vectors.
@@ -41,6 +47,8 @@ strongly continuous.
 -/
 
 public section
+
+open scoped ContRepresentation
 
 namespace ContRepresentation
 
@@ -122,6 +130,47 @@ theorem Equiv.toContinuousLinearEquiv_charTwist {π : ContRepresentation R G V}
     {ρ : ContRepresentation R G W} (e : π.Equiv ρ) (χ : G →* Rˣ) :
     (e.charTwist χ).toContinuousLinearEquiv = e.toContinuousLinearEquiv :=
   (rfl)
+
+/-- **Intertwining maps are unchanged by a common twist**: the continuous intertwining maps between
+two representations are those between their twists by a common character, with the same underlying
+maps. This is `Representation.IntertwiningMap.charTwistLinearEquiv` for continuous maps. -/
+def _root_.ContIntertwiningMap.charTwistLinearEquiv (χ : G →* Rˣ) {π : ContRepresentation R G V}
+    {ρ : ContRepresentation R G W} : (π →ⁱL ρ) ≃ₗ[R] (charTwist χ π →ⁱL charTwist χ ρ) where
+  toFun T := ⟨T.toContinuousLinearMap, fun g ↦ by
+    rw [charTwist_apply, charTwist_apply, ContinuousLinearMap.comp_smul,
+      ContinuousLinearMap.smul_comp, T.isIntertwining']⟩
+  invFun T := ⟨T.toContinuousLinearMap, fun g ↦ by
+    have h := T.isIntertwining' g
+    rw [charTwist_apply, charTwist_apply, ContinuousLinearMap.comp_smul,
+      ContinuousLinearMap.smul_comp] at h
+    exact (χ g).isUnit.smul_left_cancel.1 h⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem _root_.ContIntertwiningMap.charTwistLinearEquiv_apply (χ : G →* Rˣ)
+    {π : ContRepresentation R G V} {ρ : ContRepresentation R G W} (T : π →ⁱL ρ) (v : V) :
+    ContIntertwiningMap.charTwistLinearEquiv χ T v = T v :=
+  (rfl)
+
+@[simp]
+theorem _root_.ContIntertwiningMap.charTwistLinearEquiv_symm_apply (χ : G →* Rˣ)
+    {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
+    (T : charTwist χ π →ⁱL charTwist χ ρ) (v : V) :
+    (ContIntertwiningMap.charTwistLinearEquiv χ).symm T v = T v :=
+  (rfl)
+
+/-- If `π'` is equivalent to the twist of `π` by `χ`, then the space of continuous intertwining maps
+from the twist of `σ` by `χ` to `π'` has the same `finrank` as that from `σ` to `π`. -/
+theorem Equiv.finrank_contIntertwiningMap_charTwist {U : Type*} [AddCommGroup U]
+    [TopologicalSpace U] [IsTopologicalAddGroup U] [Module R U] [ContinuousConstSMul R U]
+    {χ : G →* Rˣ} {π : ContRepresentation R G V} {π' : ContRepresentation R G W}
+    (e : (ContRepresentation.charTwist χ π).Equiv π') (σ : ContRepresentation R G U) :
+    Module.finrank R (ContRepresentation.charTwist χ σ →ⁱL π') = Module.finrank R (σ →ⁱL π) :=
+  ((ContIntertwiningMap.charTwistLinearEquiv χ).finrank_eq.trans
+    ((Equiv.refl _).finrank_contIntertwiningMap_eq e)).symm
 
 /-- A twist is topologically irreducible exactly when the representation is: the values of the
 character are units, so both have the same invariant submodules. -/

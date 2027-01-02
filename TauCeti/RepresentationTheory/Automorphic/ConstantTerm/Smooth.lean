@@ -230,7 +230,8 @@ normalising `N`. -/
 theorem constantTerm_mem_leftInvariant (f : leftInvariant I Γ) :
     constantTerm I Γ N f ∈ leftInvariant I (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) :=
   mem_leftInvariant_iff.mpr fun γ hγ ↦ by
-    simpa only [coe_constantTerm] using Γ.constantTerm_mul_left_of_mem_sup N le_rfl hγ
+    simpa only [coe_constantTerm] using Γ.constantTerm_mul_left_of_mem_sup N
+      (inf_le_inf_right _ Subgroup.le_normalizer) hγ
       (adelicSmoothFunctions.continuous f.val).borel_measurable
       (fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1)
       fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1

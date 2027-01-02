@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.EquivariantL2.GeneralLinearGroup
 public import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.GeneralLinearGroup
+public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Twist
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Center
@@ -36,6 +37,9 @@ its elements are described by `TauCeti.isEquivariantL2_centerMulRangeCharacter_i
 matrices act through `ω` by `TauCeti.EquivariantL2.rightTranslation_scalar`. Continuity of `ω` is
 not needed for any of this.
 
+Multiplication by `χ ∘ det`, for a continuous unitary character `χ` of `𝔸ˣ` that is trivial on `Kˣ`,
+takes the space for `ω` to the space for `ω χⁿ`, and the representation to its twist.
+
 The group `Z(𝔸) GLₙ(K)` is `Matrix.GeneralLinearGroup.centerMulRange ι K 𝔸[K]`, and its character
 `z γ ↦ ω z` is `Matrix.GeneralLinearGroup.centerMulRangeCharacter ω hω`.
 
@@ -49,6 +53,8 @@ The group `Z(𝔸) GLₙ(K)` is `Matrix.GeneralLinearGroup.centerMulRange ι K �
 * `TauCeti.exists_smulInvariantMeasure_centerMulRange_adeleRing`: the invariant measure.
 * `TauCeti.continuous_rightTranslation_apply_centralCharacterL2`: right translation is strongly
   continuous.
+* `TauCeti.unitarilyEquivalent_charTwist_det_centralCharacterL2`: the twist by `χ ∘ det` of the
+  space for `ω` is the space for `ω χⁿ`.
 
 ## References
 
@@ -106,5 +112,21 @@ theorem continuous_rightTranslation_apply_centralCharacterL2 [IsFiniteMeasureOnC
     (v : CentralCharacterL2 hω ρ) : Continuous fun g ↦
       EquivariantL2.rightTranslation (GL ι 𝔸[K]) ℂ (centerMulRangeCharacter ω hω) ρ g v :=
   EquivariantL2.continuous_rightTranslation_apply_of_isClosed v
+
+variable {hω} in
+/-- **Twisting the spectrum of `GLₙ`**: for idele class characters `ω` and `χ`, the twist by
+`χ ∘ det` of the representation of `GLₙ(𝔸)` on `L²(Z(𝔸) GLₙ(K) \ GLₙ(𝔸), ω)` is unitarily
+equivalent to the representation on `L²(Z(𝔸) GLₙ(K) \ GLₙ(𝔸), ω χⁿ)`. -/
+theorem unitarilyEquivalent_charTwist_det_centralCharacterL2 {χ : 𝔸[K]ˣ →* unitary ℂ}
+    (hχ : Continuous χ) (hχK : ∀ x : Kˣ, χ (Units.map (algebraMap K 𝔸[K]) x) = 1)
+    {hωχ : ∀ x : Kˣ, (ω * χ ^ Fintype.card ι) (Units.map (algebraMap K 𝔸[K]) x) = 1} :
+    (ContRepresentation.charTwist (Unitary.toUnits.comp (χ.comp det))
+      (EquivariantL2.rightTranslation (GL ι 𝔸[K]) ℂ
+        (centerMulRangeCharacter ω hω) ρ)).UnitarilyEquivalent
+      (EquivariantL2.rightTranslation (GL ι 𝔸[K]) ℂ
+        (centerMulRangeCharacter (ω * χ ^ Fintype.card ι) hωχ) ρ) :=
+  EquivariantL2.unitarilyEquivalent_charTwist_rightTranslation
+    (Continuous.measurable (by simp only [MonoidHom.comp_apply]; fun_prop)) fun k ↦
+      centerMulRangeCharacter_mul_pow_card hω hχK k
 
 end TauCeti

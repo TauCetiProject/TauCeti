@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.GroupTheory.Index.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.GroupTheory.Subgroup.NormalizedJoin
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
@@ -47,6 +49,13 @@ and the maximal compact subgroup `GLₙ(R)`.
   these values.
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization of `Z(A) GLₙ(R)` by
   equations, for a local ring `R`.
+* `Matrix.GeneralLinearGroup.centerMulRange_subgroupOf_unitriangularSubgroup`: `Z(A) GLₙ(R)` and
+  the image of `GLₙ(R)` contain the same block unitriangular matrices, and `z γ ↦ ω z` is trivial
+  on them
+  (`Matrix.GeneralLinearGroup.centerMulRangeCharacter_eq_one_of_mem_unitriangularSubgroup`).
+* `Matrix.GeneralLinearGroup.centerMulRangeCharacter_mul_pow_card`: if `χ` is another homomorphism
+  on `Aˣ` that is trivial on `Rˣ`, then `z γ ↦ ω z * χ z ^ n` is the product of `z γ ↦ ω z` and
+  `χ ∘ det`.
 * `Matrix.GeneralLinearGroup.centerMulRange_hom_eq_one_of_forall_mem_center`: for a semilocal
   ring `R`, a homomorphism from `Z(A) GLₙ(R)` to a torsion-free commutative group that is trivial on
   `Z(A)` is trivial.
@@ -233,6 +242,66 @@ theorem eq_centerMulRangeCharacter (ω : Aˣ →* D)
   centerMulRange_hom_ext (fun u ↦ by rw [hz, centerMulRangeCharacter_scalar])
     fun γ ↦ by rw [hγ, centerMulRangeCharacter_map]
 
+/-- **Twisting by the determinant**: for a homomorphism `χ` on `Aˣ` that is trivial on `Rˣ`, the
+character `z γ ↦ ω z * χ z ^ n` of `Z(A) GLₙ(R)` is the product of `z γ ↦ ω z` and of `χ ∘ det`. -/
+theorem centerMulRangeCharacter_mul_pow_card {D : Type*} [CommGroup D] {ω χ : Aˣ →* D}
+    (hω : ∀ x : Rˣ, ω (Units.map (algebraMap R A) x) = 1)
+    (hχ : ∀ x : Rˣ, χ (Units.map (algebraMap R A) x) = 1)
+    {hωχ : ∀ x : Rˣ, (ω * χ ^ Fintype.card n) (Units.map (algebraMap R A) x) = 1}
+    (k : centerMulRange n R A) :
+    centerMulRangeCharacter (ω * χ ^ Fintype.card n) hωχ k =
+      χ (det (k : GL n A)) * centerMulRangeCharacter ω hω k := by
+  suffices h : centerMulRangeCharacter (ω * χ ^ Fintype.card n) hωχ =
+      χ.comp (det.comp (centerMulRange n R A).subtype) * centerMulRangeCharacter ω hω from
+    DFunLike.congr_fun h k
+  refine centerMulRange_hom_ext (fun u ↦ ?_) fun γ ↦ ?_
+  · simp [mul_comm]
+  · have hdet : det (map (algebraMap R A) γ) = Units.map (algebraMap R A) (det γ) :=
+      GeneralLinearGroup.map_det (algebraMap R A) γ
+    simp [hdet, hχ]
+
 end Character
+
+section Unitriangular
+
+variable {α : Type*} [LinearOrder α]
+
+/-- **Block unitriangular matrices in `Z(A) GLₙ(R)` come from `GLₙ(R)`**: `Z(A) GLₙ(R)` and the
+image of `GLₙ(R)` have the same intersection with the block unitriangular group. -/
+theorem centerMulRange_subgroupOf_unitriangularSubgroup (R A : Type*) [CommRing R] [CommRing A]
+    [Algebra R A] (b : n → α) :
+    (centerMulRange n R A).subgroupOf (TauCeti.unitriangularSubgroup b A) =
+      (map (n := n) (algebraMap R A)).range.subgroupOf (TauCeti.unitriangularSubgroup b A) := by
+  ext ⟨g, hg⟩
+  rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf]
+  refine ⟨fun h ↦ ?_, fun ⟨γ, hγ⟩ ↦ hγ ▸ map_mem_centerMulRange γ⟩
+  obtain ⟨u, γ, rfl⟩ := mem_centerMulRange_iff_exists.1 h
+  have key (v : Aˣ) (δ : GL n R) (i j : n) :
+      (scalar n v * map (algebraMap R A) δ) i j = v * algebraMap R A (δ i j) := by simp [scalar]
+  -- The diagonal entries of the inverse of `u γ` are `1`, so `u` is the image of those of `γ⁻¹`.
+  have hu (i : n) : algebraMap R A (γ⁻¹ i i) = u := by
+    have h1 := ((TauCeti.mem_unitriangularSubgroup b).1 (inv_mem hg)).apply_of_eq (i := i) rfl
+    rw [_root_.mul_inv_rev, ← map_inv, ← map_inv,
+      Subgroup.mem_center_iff.1 (TauCeti.scalar_mem_center u⁻¹), key, Matrix.one_apply_eq] at h1
+    exact (Units.inv_mul_eq_one.1 h1).symm
+  -- So the entries of `u γ` above the diagonal blocks lift to `R`.
+  exact (TauCeti.mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup hg).2
+    fun i j _ ↦ ⟨γ⁻¹ i i * γ i j, by rw [key, ← hu i, map_mul]⟩
+
+/-- The character `z γ ↦ ω z` of `Z(A) GLₙ(R)` is trivial on block unitriangular matrices. -/
+theorem centerMulRangeCharacter_eq_one_of_mem_unitriangularSubgroup [FaithfulSMul R A]
+    [Nonempty n] {b : n → α} {D : Type*} [Group D] {ω : Aˣ →* D}
+    (hω : ∀ x : Rˣ, ω (Units.map (algebraMap R A) x) = 1)
+    (h : centerMulRange n R A) (hb : (h : GL n A) ∈ TauCeti.unitriangularSubgroup b A) :
+    centerMulRangeCharacter ω hω h = 1 := by
+  obtain ⟨g, hg⟩ := h
+  have hmem : (⟨g, hb⟩ : TauCeti.unitriangularSubgroup b A) ∈
+      (centerMulRange n R A).subgroupOf _ := Subgroup.mem_subgroupOf.2 hg
+  rw [centerMulRange_subgroupOf_unitriangularSubgroup, Subgroup.mem_subgroupOf,
+    MonoidHom.mem_range] at hmem
+  obtain ⟨γ, rfl⟩ := hmem
+  exact centerMulRangeCharacter_map ω hω γ hg
+
+end Unitriangular
 
 end Matrix.GeneralLinearGroup

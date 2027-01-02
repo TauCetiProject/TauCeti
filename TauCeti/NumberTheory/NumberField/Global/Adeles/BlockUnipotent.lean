@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Rational
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
+import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # The adelic points of a maximal parabolic's unipotent radical modulo its rational points
@@ -20,6 +23,12 @@ is its intersection with the image of `GLₙ(K)`.
 
 * `TauCeti.GlobalNumberFields.blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff`: the matrix
   `[[1, X], [0, 1]]` lies in `N(K)` if and only if `X` is rational.
+* `TauCeti.GlobalNumberFields.compactSpace_quotient_unitriangularSubgroup`: the quotient of `N(𝔸)`
+  by `N(K)` is compact.
+* `TauCeti.GlobalNumberFields.discreteTopology_centerMulRange_subgroupOf_unitriangularSubgroup` and
+  `TauCeti.GlobalNumberFields.compactSpace_quotient_centerMulRange_subgroupOf_unitriangularSubgroup`
+  state that `Z(𝔸) GLₙ(K)`, for the centre `Z` of `GLₙ`, also meets `N(𝔸)` in a discrete and
+  cocompact subgroup.
 * `TauCeti.GlobalNumberFields.isFundamentalDomain_preimage_blockUnipotentHomeomorph_symm`: the
   matrices with `X` in the fundamental domain of the rational matrices are a fundamental domain for
   `N(K)` in `N(𝔸)`.
@@ -52,6 +61,38 @@ theorem blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff
     simpa [coe_reindexGL_sumCompl_upperBlockGL_apply, i.property, j.property] using h
   · rintro ⟨T, rfl⟩
     exact ⟨(Equiv.sumCompl p).reindexGL K (upperBlockGL T), by simp⟩
+
+/-- **`N(K)` is cocompact in `N(𝔸)`**, for the group `N` of the matrices `[[1, X], [0, 1]]` for the
+blocks `p` and `¬ p` of coordinates. -/
+instance compactSpace_quotient_unitriangularSubgroup :
+    CompactSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K] ⧸
+      (GeneralLinearGroup.map (algebraMap K 𝔸[K])).range.subgroupOf
+        (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K])) := by
+  refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ
+    ((isCompact_closure_matrix_adeleFundamentalDomain K).image
+      (blockUnipotentHomeomorph 𝔸[K] p).continuous) (Set.eq_univ_of_forall fun u ↦ ?_)
+  obtain ⟨X, rfl⟩ := (blockUnipotentHomeomorph 𝔸[K] p).surjective u
+  obtain ⟨T, hT⟩ := (existsUnique_sub_map_mem_matrix_adeleFundamentalDomain K X).exists
+  refine Set.mem_mul.2 ⟨_, (blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff K p).2
+    ((mem_principalMatrixSubgroup K).2 ⟨T, rfl⟩), _, ⟨_, subset_closure hT, rfl⟩, ?_⟩
+  rw [← blockUnipotentHomeomorph_add, add_sub_cancel]
+
+/-- `Z(𝔸) GLₙ(K)` meets the block unitriangular group over `𝔸` in a discrete subgroup. -/
+instance discreteTopology_centerMulRange_subgroupOf_unitriangularSubgroup {α : Type*}
+    [LinearOrder α] (b : m → α) :
+    DiscreteTopology ((GeneralLinearGroup.centerMulRange m K 𝔸[K]).subgroupOf
+      (unitriangularSubgroup b 𝔸[K])) := by
+  rw [GeneralLinearGroup.centerMulRange_subgroupOf_unitriangularSubgroup]
+  infer_instance
+
+/-- `Z(𝔸) GLₙ(K)` meets the unipotent radical of a maximal parabolic subgroup over `𝔸` in a
+cocompact subgroup. -/
+instance compactSpace_quotient_centerMulRange_subgroupOf_unitriangularSubgroup :
+    CompactSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K] ⧸
+      (GeneralLinearGroup.centerMulRange m K 𝔸[K]).subgroupOf
+        (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K])) := by
+  rw [GeneralLinearGroup.centerMulRange_subgroupOf_unitriangularSubgroup]
+  infer_instance
 
 /-- **A fundamental domain for `N(K)` in `N(𝔸)`.** Let `N` be the group of the matrices
 `[[1, X], [0, 1]]` for the blocks `p` and `¬ p` of coordinates. Those for which `X` has entries in

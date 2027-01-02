@@ -105,6 +105,14 @@ theorem norm_apply_out_mk (hf : IsEquivariantL2 ω ρ f) (x : X) :
     ‖f (Quotient.mk (orbitRel H X) x).out‖ = ‖f x‖ :=
   MulAction.apply_out_mk_of_smul_invariant (F := fun x ↦ ‖f x‖) hf.norm_map_smul x
 
+/-- A function on a group that transforms under a character `ω` of a subgroup `H` is left invariant
+under `H ∩ N`, if `ω` is trivial there. -/
+theorem apply_mul_of_mem_inf {G : Type*} [Group G] [MeasurableSpace G] {H N : Subgroup G}
+    {ω : H →* unitary 𝕜} {ρ : Measure (orbitRel.Quotient H G)} {f : G → E}
+    (hf : IsEquivariantL2 ω ρ f) (hN : ∀ h : H, (h : G) ∈ N → ω h = 1) :
+    ∀ γ ∈ H ⊓ N, ∀ x, f (γ * x) = f x := fun γ hγ x ↦ by
+  simpa [Subgroup.smul_def, hN ⟨γ, hγ.1⟩ hγ.2] using hf.map_smul ⟨γ, hγ.1⟩ x
+
 /-- The inner product of two functions that transform under the same unitary character is
 invariant. -/
 theorem inner_map_smul (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) (h : H) (x : X) :
