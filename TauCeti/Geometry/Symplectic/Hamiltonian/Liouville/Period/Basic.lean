@@ -252,9 +252,7 @@ theorem exists_contDiffAt_mem_hamiltonianFlowStabilizer_section
   have hQs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ Q t :=
     (hσ.hamiltonianFlowAction hF hcomm hc v₀).toMul.contMDiff.comp_contMDiffOn hs
   have hQx : Q (F x) = P (0, F x) := by
-    rw [hPx, hQ]
-    dsimp only
-    rw [hsx]
+    simp only [hPx, hQ, hsx]
     exact (hσ.mem_hamiltonianFlowStabilizer hF hcomm hc).1 hv₀
   have hQc : ContinuousAt Q (F x) := (hQs.continuousOn.continuousAt (ht.mem_nhds hxt))
   have hgQ : ContinuousAt (fun c ↦ g (Q c)) (F x) :=
@@ -280,16 +278,14 @@ theorem exists_contDiffAt_mem_hamiltonianFlowStabilizer_section
     exact contDiffAt_const.sub (contMDiffAt_iff_contDiffAt.1 h)
   · -- `P (g (Q c)) = Q c`, and `F` recovers the second coordinate of `g (Q c)` as `c`.
     have hPg : P (g (Q c)) = Q c := hL.localInverse_right_inv hcs
-    have hPg' := hPg
-    rw [hP] at hPg'
-    dsimp only at hPg'
+    simp only [hP] at hPg
     have h2 : (g (Q c)).2 = c := by
-      have := congrArg F hPg'
+      have := congrArg F hPg
       rwa [hσ.apply_hamiltonianFlowAction hF hcomm hc, hσ.apply_hamiltonianFlowAction hF hcomm hc,
         hFs _ hct, hFs _ hc'] at this
     have h : (hσ.hamiltonianFlowAction hF hcomm hc (g (Q c)).1).toMul (s c) =
         (hσ.hamiltonianFlowAction hF hcomm hc v₀).toMul (s c) := by
-      rwa [h2] at hPg'
+      rwa [h2] at hPg
     rw [sub_eq_neg_add]
     exact (hσ.hamiltonianFlowAction_apply_eq_iff hF hcomm hc).1 h
 
