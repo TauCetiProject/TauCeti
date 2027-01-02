@@ -15,7 +15,9 @@ import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 # Transport of reductive Cartan data
 
 A topological group isomorphism transports a Cartan involution and its matrix cover.
-In finite dimensions its Lie algebra isomorphism intertwines the two differentials.
+In particular a Lie group isomorphic to a real reductive one is real reductive
+(`IsRealReductive.congr`). In finite dimensions the induced isomorphism of Lie algebras intertwines
+the two differentials.
 
 Compatible forms pull back along more general maps. Let `f : G' → G` be a continuous
 homomorphism with injective differential which intertwines the Cartan involutions of data on
@@ -219,6 +221,15 @@ theorem cartanP_inf_center_eq_of_conj [IsTopologicalGroup G] {C' : CartanInvolut
     (LieEquiv.symm_apply_eq _).2 hfix.symm]
 
 end CartanInvolution
+
+/-- **Real reductivity only depends on the topological group**: a Lie group which is isomorphic, as
+a topological group, to a real reductive Lie group is real reductive. -/
+theorem IsRealReductive.congr {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+    (h : IsRealReductive I G) (e : G ≃ₜ* G') : IsRealReductive I' G' :=
+  isRealReductive_iff_nonempty_cartanInvolution.2
+    ((isRealReductive_iff_nonempty_cartanInvolution.1 h).map (·.congr I' e))
 
 namespace ReductiveCartanDatum
 
