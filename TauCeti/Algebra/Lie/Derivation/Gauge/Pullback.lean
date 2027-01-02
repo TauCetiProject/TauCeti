@@ -70,6 +70,8 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
 * `TauCeti.smul_gradedPullback_eq_add_smul_gradedLieDeriv`: the first-order part of the linear part
   of the pullback, and `TauCeti.gradedLieDeriv_commutator`, that these maps represent the
   derivations `a δ`.
+* `TauCeti.smul_gradedPullback_gradedLieDeriv`: the linear part of the pullback intertwines the
+  graded Lie derivatives along a vector field and its pullback.
 * `TauCeti.gradedLieDeriv_one_tmul_add_of_mem`: constants of degree `-1` do not contribute to the
   graded Lie derivative.
 * `TauCeti.gradedLieDeriv_mem_baseChange`: graded Lie derivatives preserve the extensions of scalars
@@ -432,6 +434,26 @@ theorem gradedLieDeriv_commutator (ρ : 𝔤) (δ : Derivation K B B) (a b : B) 
     LieDerivation.apply_lie_eq_add, hρ', zero_lie, add_zero, lie_add, lie_smul, Derivation.leibniz,
     smul_eq_mul]
   module
+
+/-- **The linear part of the pullback intertwines graded Lie derivatives.** If `σ` satisfies the
+chain rule `δ' (σ b) = v σ(δ b)`, then the vector field `a δ` pulls back to `v⁻¹ σ(a) δ'`, and
+`z ↦ v v^ρ(σ(z))` carries the graded Lie derivative along `a δ` to that along `v⁻¹ σ(a) δ'`. -/
+theorem smul_gradedPullback_gradedLieDeriv {δ : Derivation K B B} {δ' : Derivation K B' B'}
+    {σ : B →ₐ[K] B'} {v : B'ˣ} (hσ : ∀ b, δ' (σ b) = v * σ (δ b)) (a : B) (z : B ⊗[K] 𝔤) :
+    (v : B') • gradedPullback hρ σ v (gradedLieDeriv ρ δ a z) =
+      gradedLieDeriv ρ δ' (↑v⁻¹ * σ a) ((v : B') • gradedPullback hρ σ v z) := by
+  have hv : δ' v = v * δ'.logDeriv (.ofMul v) := by simp
+  have hi : δ' (↑v⁻¹ : B') = -(↑v⁻¹ * δ'.logDeriv (.ofMul v)) := by
+    rw [← δ'.val_smul_logDeriv v⁻¹, ofMul_inv, map_neg, smul_neg, smul_eq_mul]
+  simp only [gradedLieDeriv_apply, map_add, gradedPullback_smul, LieHom.map_lie,
+    gradedPullback_one_tmul_self, Lie.Derivation.ofDerivation_leibniz,
+    ofDerivation_gradedPullback hρ hσ, lie_smul, Derivation.leibniz, hv, hi, hσ, smul_eq_mul]
+  simp only [smul_add, smul_smul]
+  have h1 := v.inv_mul
+  match_scalars
+  · linear_combination (-(v : B') * σ a) * h1
+  · linear_combination (-(v : B') * σ (δ a)) * h1
+  · linear_combination (-(v : B') * σ (δ a)) * h1
 
 /-- **The first-order part of the linear part of the pullback.** Let `ε ∈ B` satisfy `ε² = 0`. For
 `σ b = b + ε a δ(b)` and `v = 1 + ε δ(a)`, the map `z ↦ v v^ρ(σ(z))` is `z ↦ z + ε L z`, where `L`

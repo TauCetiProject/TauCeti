@@ -59,6 +59,8 @@ Crainic's `1 - δ h` and `+ h X i`.
   takes its values in the range of `δ`.
 * `TauCeti.LinearSpecialContraction.perturbedDifferential_comp_perturbedDifferential`: the
   perturbed differential of the retract squares to the square of `dN`.
+* `TauCeti.LinearSpecialContraction.perturbedDifferential_eq_of_comp_incl_eq_zero`: a perturbation
+  vanishing on the image of the inclusion does not change the differential of the retract.
 * `TauCeti.LinearSpecialContraction.perturb_proj_comp_one_add_mul`: the perturbed projection
   satisfies `p' (1 + δ h) = p`; with `TauCeti.LinearSpecialContraction.perturb_proj_comp_homotopy`
   and `TauCeti.LinearSpecialContraction.perturb_proj_comp_incl`, these are the identities making
@@ -251,6 +253,14 @@ noncomputable def perturbedDifferential : Module.End R N :=
 /-- The perturbed differential of the retract is `dN + p X i`. -/
 theorem perturbedDifferential_def :
     c.perturbedDifferential δ = dN + c.proj ∘ₗ c.perturbationSeries δ ∘ₗ c.incl := (rfl)
+
+variable {δ} in
+/-- If the perturbation `δ` vanishes on the image of the inclusion, the perturbation lemma does not
+change the differential of the retract: the correction `p X i` factors through `δ i`. -/
+theorem perturbedDifferential_eq_of_comp_incl_eq_zero (h : δ ∘ₗ c.incl = 0) :
+    c.perturbedDifferential δ = dN := by
+  rw [perturbedDifferential_def, perturbationSeries_def, Module.End.mul_eq_comp,
+    LinearMap.comp_assoc, h, LinearMap.comp_zero, LinearMap.comp_zero, add_zero]
 
 section Perturb
 

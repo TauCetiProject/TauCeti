@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Coproducts
 
 /-!
 # Unnormalised smooth parabolic induction
@@ -23,7 +24,8 @@ No modulus character enters, so the functor exists over every coefficient ring. 
 `φ` is needed.
 
 Over a commutative coefficient ring, the functor is exact when `G` is locally profinite and `G ⧸ P`
-is compact. For a parabolic subgroup `P` with unipotent radical `N`, the unnormalised Jacquet
+is compact. Over every coefficient ring, it preserves direct sums when `G ⧸ P` is compact. For a
+parabolic subgroup `P` with unipotent radical `N`, the unnormalised Jacquet
 functor goes in the other direction. It is restriction from `G` to `P`, followed by the coinvariants
 of `N` as a representation of `P ⧸ N` (`TauCeti.SmoothRep.quotientToCoinvariantsFunctor`) and by
 restriction to the Levi factor.
@@ -48,6 +50,8 @@ with smooth induction (`TauCeti.SmoothRep.indCompResIso`).
 * `TauCeti.SmoothRep.parabolicInd_obj_apply_mul`: the covariance `f (p * g) = σ (φ p) (f g)`.
 * `TauCeti.SmoothRep.additive_parabolicInd`, `TauCeti.SmoothRep.linear_parabolicInd`: unnormalised
   parabolic induction is additive, and linear over a commutative coefficient ring.
+* `TauCeti.SmoothRep.preservesColimitsOfShape_discrete_parabolicInd`: unnormalised parabolic
+  induction preserves direct sums when `G ⧸ P` is compact.
 * `TauCeti.SmoothRep.preservesHomology_parabolicInd`: over a commutative coefficient ring,
   unnormalised parabolic induction is exact when `G` is locally profinite and `G ⧸ P` is compact.
 * `TauCeti.SmoothRep.parabolicIndCompIso_hom_app_hom_hom_apply_val_val`,
@@ -62,7 +66,7 @@ with smooth induction (`TauCeti.SmoothRep.indCompResIso`).
 
 public section
 
-open CategoryTheory Topology
+open CategoryTheory Limits Topology
 
 namespace TauCeti.SmoothRep
 
@@ -93,6 +97,14 @@ instance linear_parabolicInd {A : Type u} [CommRing A] (φ : P →ₜ* M) :
     (parabolicInd.{u, v, v', w} A P φ).Linear A :=
   have := linear_indFunctor.{u, v, w} A P
   inferInstanceAs ((resFunctor A φ ⋙ indFunctor.{u, v, w} A P).Linear A)
+
+/-- **Unnormalised parabolic induction preserves direct sums** if `G ⧸ P` is compact. -/
+instance preservesColimitsOfShape_discrete_parabolicInd [SeparatelyContinuousMul M]
+    [CompactSpace (G ⧸ P)] (φ : P →ₜ* M) (α : Type (max v w)) :
+    PreservesColimitsOfShape (Discrete α) (parabolicInd.{u, v, v', w} A P φ) :=
+  have := preservesColimitsOfShape_discrete_indFunctor.{max v w, w, u, v} (A := A) (H := P) α
+  inferInstanceAs (PreservesColimitsOfShape (Discrete α)
+    (resFunctor A φ ⋙ indFunctor.{u, v, w} A P))
 
 /-- A vector `f` of the parabolic induction of `σ` satisfies `f (p * g) = σ (φ p) (f g)`. -/
 theorem parabolicInd_obj_apply_mul (φ : P →ₜ* M) (W : SmoothRep.{max v w} A M)

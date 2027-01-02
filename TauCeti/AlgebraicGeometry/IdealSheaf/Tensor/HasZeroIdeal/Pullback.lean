@@ -5,14 +5,20 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Pullback
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # Pullback of zero ideals
 
 Pullback preserves the zero ideal of a morphism of modules when the comparison from the
-module pullback of the ideal to the inverse-image ideal is an isomorphism.
+module pullback of the ideal to the inverse-image ideal is an isomorphism. Consequently, if `K` is
+the ideal sheaf of an effective Cartier divisor and `N ⊗ K ⟶ N` is a monomorphism, for instance
+because `N` is a vector bundle, the inclusion `M ⊗ K ⟶ M` can be cancelled from morphisms to `N`
+after a flat pullback
+(`AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.eq_of_pullback_map_tensorSheafι_comp_eq`).
 
 The pullback law is adapted from
 Richard Eager's unpublished Lean formalization of Grassmannians.
@@ -44,3 +50,25 @@ lemma HasZeroIdeal.pullback_map {u : A ⟶ B} (hu : u.HasZeroIdeal I) (f : Y ⟶
     Iso.symm_hom, Functor.Monoidal.μIso_inv, Functor.Monoidal.δ_μ_assoc]
 
 end AlgebraicGeometry.Scheme.Modules.Hom
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+variable {X Y : Scheme.{u}}
+
+/-- Functions in the ideal sheaf `K` of an effective Cartier divisor can be cancelled: if `j` is
+flat and `N ⊗ K ⟶ N` is a monomorphism, two morphisms `j^* M ⟶ j^* N` agree if their products with
+functions in `K` do. -/
+theorem IsEffectiveCartier.eq_of_pullback_map_tensorSheafι_comp_eq {K : X.IdealSheafData}
+    (hK : K.IsEffectiveCartier) {j : Y ⟶ X} [Flat j] {M N : X.Modules} [Mono (K.tensorSheafι N)]
+    {φ ψ : (Modules.pullback j).obj M ⟶ (Modules.pullback j).obj N}
+    (h : (Modules.pullback j).map (K.tensorSheafι M) ≫ φ =
+      (Modules.pullback j).map (K.tensorSheafι M) ≫ ψ) : φ = ψ := by
+  obtain ⟨i, hi⟩ := Modules.Hom.hasZeroIdeal_iff.mp
+    ((K.hasZeroIdeal_tensorSheafι M).pullback_map j)
+  have := (hK.comap j).isEquivalence_tensorRight
+  have := K.mono_tensorSheafι_pullback_of_flat j N
+  rw [← hi, Category.assoc, Category.assoc, cancel_epi, ← tensorSheafι_naturality,
+    ← tensorSheafι_naturality, cancel_mono] at h
+  exact (tensorRight (K.comap j).sheaf).map_injective h
+
+end AlgebraicGeometry.Scheme.IdealSheafData

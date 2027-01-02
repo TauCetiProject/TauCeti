@@ -23,6 +23,9 @@ membership in the range of `yoneda.map q.op` is factorization through `q`.
 
 The points of a corepresentable subfunctor are the points which factor through its universal point
 (`CategoryTheory.Functor.CorepresentableBy.exists_map_homEquiv_eq_iff_mem`).
+When the classifying maps of a smaller subfunctor are exactly the maps factoring through an
+epimorphism, its target corepresents the smaller subfunctor
+(`CategoryTheory.Functor.CorepresentableBy.ofEpiOfLE`).
 
 For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A` cut out uniquely
 by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
@@ -397,5 +400,47 @@ theorem exists_map_homEquiv_eq_iff_mem (h : V.toFunctor.CorepresentableBy E) {y 
   simp only [key]
   exact ⟨fun ⟨φ, hφ⟩ ↦ hφ ▸ (h.homEquiv φ).property,
     fun hy ↦ ⟨h.homEquiv.symm ⟨y, hy⟩, congrArg Subtype.val (h.homEquiv.apply_symm_apply _)⟩⟩
+
+section Epi
+
+variable {S T : Subfunctor F} {X Y : C} (e : T.toFunctor.CorepresentableBy X)
+  (hST : S ≤ T) (q : X ⟶ Y) [Epi q]
+  (hS : ∀ ⦃B : C⦄ (f : X ⟶ B), (e.homEquiv f).val ∈ S.obj B ↔ ∃ g, q ≫ g = f)
+
+/-- A subfunctor of a corepresented functor is corepresented by the target of an epimorphism
+if its points are classified by exactly the maps that factor through that epimorphism. -/
+noncomputable def ofEpiOfLE : S.toFunctor.CorepresentableBy Y where
+  homEquiv {B} := Equiv.ofBijective
+    (fun g ↦ ⟨(e.homEquiv (q ≫ g)).val, (hS _).mpr ⟨g, rfl⟩⟩) <| by
+    refine ⟨fun g g' h ↦ ?_, fun x ↦ ?_⟩
+    · exact (cancel_epi q).mp (e.homEquiv.injective (Subtype.ext (Subtype.mk.inj h)))
+    · let f := e.homEquiv.symm ⟨x.val, hST B x.property⟩
+      have hx : e.homEquiv f = ⟨x.val, hST B x.property⟩ := e.homEquiv.apply_symm_apply _
+      obtain ⟨g, hg⟩ := (hS f).mp (by rw [hx]; exact x.property)
+      refine ⟨g, Subtype.ext ?_⟩
+      dsimp only
+      rw [hg, hx]
+  homEquiv_comp f g := by
+    apply Subtype.ext
+    -- Both subfunctor maps act by the ambient functor map on underlying values.
+    rw [Subfunctor.toFunctor_map_val]
+    -- The forward map of the equivalence classifies the composite with q.
+    change (e.homEquiv (q ≫ (g ≫ f))).val = F.map f (e.homEquiv (q ≫ g)).val
+    rw [← Category.assoc, e.homEquiv_comp, Subfunctor.toFunctor_map_val]
+
+/-- The point classified in the subfunctor is the ambient point classified by the composite. -/
+@[simp↓]
+theorem ofEpiOfLE_homEquiv_val {B : C} (g : Y ⟶ B) :
+    ((e.ofEpiOfLE hST q hS).homEquiv g).val = (e.homEquiv (q ≫ g)).val := (rfl)
+
+/-- The classifying map of a subfunctor point restricts along the epimorphism to its ambient
+classifying map. -/
+@[reassoc]
+theorem comp_ofEpiOfLE_homEquiv_symm {B : C} (x : S.toFunctor.obj B) :
+    q ≫ (e.ofEpiOfLE hST q hS).homEquiv.symm x = e.homEquiv.symm ⟨x.val, hST B x.property⟩ := by
+  rw [Equiv.eq_symm_apply]
+  exact Subtype.ext (by rw [← ofEpiOfLE_homEquiv_val e hST q hS, Equiv.apply_symm_apply])
+
+end Epi
 
 end CategoryTheory.Functor.CorepresentableBy

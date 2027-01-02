@@ -20,15 +20,15 @@ two actions agree on every `F(V)` as soon as they agree on the permutation repre
 
 ## Main results
 
-* `TauCeti.SmoothCenter.app_eq_map_iff_ofMulAction_quotient`: the two actions agree iff they agree
-  on `A[M ⧸ K]` for a cofinal family of open subgroups `K` of `M`.
+* `CategoryTheory.CatCenter.app_eq_map_iff_ofMulAction_quotient`: the two actions agree iff they
+  agree on `A[M ⧸ K]` for a cofinal family of open subgroups `K` of `M`.
 -/
 
 public section
 
-open CategoryTheory Limits Representation
+open TauCeti CategoryTheory.Limits Representation
 
-namespace TauCeti.SmoothCenter
+namespace CategoryTheory.CatCenter
 
 universe u v
 
@@ -61,12 +61,15 @@ theorem app_eq_map_iff_ofMulAction_quotient [SeparatelyContinuousMul M]
     have := preservesColimitsOfShape_of_equiv
       (Discrete.equivalence (equivShrink.{max u v} (CostructuredArrow P.ι W))).symm F
     inferInstance
-  -- Both actions are natural endomorphisms of `F`.
-  let α : F ⟶ F := Functor.whiskerLeft F z.asHom
-  let β : F ⟶ F := Functor.whiskerRight y.asHom F
+  -- Both actions are natural endomorphisms of `F`, by the unitors `F ⋙ 𝟭 D ≅ F` and `𝟭 _ ⋙ F ≅ F`.
+  let α : F ⟶ F := F.rightUnitor.inv ≫ Functor.whiskerLeft F z.asHom ≫ F.rightUnitor.hom
+  let β : F ⟶ F := F.leftUnitor.inv ≫ Functor.whiskerRight y.asHom F ≫ F.leftUnitor.hom
+  have hα (W) : α.app W = z.app (F.obj W) := by simp [α]
+  have hβ (W) : β.app W = F.map (y.app W) := by simp [β]
   have hαβ : α = β := hP.natTrans_ext fun X hX ↦ by
     obtain ⟨K⟩ := hX
+    rw [hα, hβ]
     exact h K.val K.property
-  exact congr_app hαβ V
+  rw [← hα, ← hβ, hαβ]
 
-end TauCeti.SmoothCenter
+end CategoryTheory.CatCenter
