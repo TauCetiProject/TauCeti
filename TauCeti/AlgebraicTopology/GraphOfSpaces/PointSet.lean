@@ -205,6 +205,20 @@ private theorem range_openCylinder_rev_subset (e : Γ.E) :
   have := X.range_openCylinder_rev_subset (Γ.rev e)
   rwa [Γ.rev_rev] at this
 
+/-- The range of an open cylinder depends only on the geometric edge. -/
+theorem range_openCylinder_eq_of_toGeomEdge_eq {e f : Γ.E}
+    (h : Γ.toGeomEdge e = Γ.toGeomEdge f) :
+    range (X.openCylinder e) = range (X.openCylinder f) := by
+  rcases Γ.toGeomEdge_eq_toGeomEdge_iff.mp h with rfl | rfl
+  · rfl
+  · exact (X.range_openCylinder_rev e).symm
+
+/-- The open cylinder of the chosen dart of the geometric edge of `e` is that of `e`. -/
+theorem range_openCylinder_out (e : Γ.E) :
+    range (X.openCylinder (SerreGraph.GeomEdge.out Γ (Γ.toGeomEdge e))) =
+      range (X.openCylinder e) :=
+  X.range_openCylinder_eq_of_toGeomEdge_eq (Γ.toGeomEdge_out _)
+
 /-- The points of the disjoint union of the pieces lying over a set of points of an open
 cylinder: their representatives in the cylinder of the dart and in that of its reverse. -/
 private theorem preimage_quotientMap_image_openCylinder (e : Γ.E)
@@ -392,7 +406,7 @@ theorem disjoint_thickening {ε : ℝ} (hε : ε ≤ 1 / 2) {S T : Set X.TotalSp
 /-! ### Separation and compactness -/
 
 /-- The trace of an open set of one vertex space on every vertex space is open. -/
-private theorem isOpen_preimage_vertexIncl_image {a : Γ.V} {s : Set (X.vertexSpace a)}
+theorem isOpen_preimage_vertexIncl_image {a : Γ.V} {s : Set (X.vertexSpace a)}
     (hs : IsOpen s) (b : Γ.V) : IsOpen (X.vertexIncl b ⁻¹' (X.vertexIncl a '' s)) := by
   rcases eq_or_ne a b with rfl | hab
   · rwa [(X.vertexIncl_injective a).preimage_image]
@@ -495,10 +509,8 @@ instance instT2Space [∀ a, T2Space (X.vertexSpace a)] [∀ y, T2Space (X.edgeS
   by_cases hef : Γ.toGeomEdge e = Γ.toGeomEdge f
   · -- both points lie in the open cylinder of `e`, which is a Hausdorff open subspace
     obtain ⟨q₂', hq⟩ : X.openCylinder f q₂ ∈ range (X.openCylinder e) := by
-      rcases Γ.toGeomEdge_eq_toGeomEdge_iff.mp hef with rfl | rfl
-      · exact mem_range_self _
-      · rw [← X.range_openCylinder_rev e]
-        exact mem_range_self _
+      rw [X.range_openCylinder_eq_of_toGeomEdge_eq hef]
+      exact mem_range_self _
     rw [← hq] at hz ⊢
     obtain ⟨U, V, hU, hV, h₁, h₂, hUV⟩ := t2_separation fun h => hz (congrArg _ h)
     exact ⟨_, _, X.isOpenMap_openCylinder e U hU, X.isOpenMap_openCylinder e V hV,
