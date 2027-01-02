@@ -11,8 +11,9 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Metric
 public import TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Finite.Duality
-import TauCeti.MeasureTheory.Integral.Bochner.Fintype
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 /-!
 # Strong Kantorovich duality for continuous costs on compact spaces
@@ -39,9 +40,10 @@ potentials are read back as step functions on the fibres, which bounds the conti
 from below. Both estimates lose only a multiple of the modulus of continuity, so letting the net
 refine closes the duality gap.
 
-The smoothing result `TauCeti.exists_continuous_feasible_pair_dominating` replaces any feasible pair
-by a *continuous* one that dominates it pointwise: applying the infimal
-`c`-transform twice inherits the modulus of continuity of the cost. This is what upgrades the
+The smoothing result `Continuous.exists_continuous_feasible_pair_dominating` replaces
+any feasible pair by a *continuous* one that dominates it pointwise: the proof applies the infimal
+`c`-transform twice, and the transform of a real potential on a compact space is continuous for a
+continuous cost (`Continuous.iInf_sub_of_compactSpace`). This is what upgrades the
 step-function potentials produced by the finite problem to the continuous potentials the theorem
 advertises, and it is also why the bounded-continuous and the integrable dual classes have the same
 supremum. The discretisation lemma `TauCeti.exists_measurable_dist_lt` is imported from
@@ -50,12 +52,10 @@ and is used here through `isCompact_univ.totallyBounded`.
 
 ## Implementation notes
 
-The transform is spelled here as the real infimum `⨅ x, (c (x, y) - φ x)` rather than through the
-`EReal`-valued `TauCeti.cTransform`, because the relevant infima are bounded below and the whole
-computation stays inside `ℝ`. The bridge lemmas `TauCeti.cTransform_coe` and
-`TauCeti.cTransformSymm_coe` identify these real infima with the extended-real transforms, so the
-proof reuses the order-theoretic transform API from
-`TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic`.
+The smoothing proof works with the `EReal`-valued transforms and their order-theoretic API from
+`TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic`. By
+`TauCeti.IsCConcave.exists_real_conjugate` the transform of the source potential and its double
+transform are real-valued, and each is a real infimum `⨅ x, (c (x, y) - φ x)` of the other.
 
 The cost is taken nonnegative because `TauCeti.transportCost` measures an `ℝ≥0∞`-valued cost. A
 continuous cost on a compact space is bounded below, so this costs no generality beyond an
@@ -63,8 +63,8 @@ additive normalisation of the cost and of the potentials.
 
 ## Main statements
 
-* `TauCeti.exists_continuous_feasible_pair_dominating` — a feasible pair is dominated by a
-  continuous feasible pair;
+* `Continuous.exists_continuous_feasible_pair_dominating` — a feasible pair is dominated by a
+  continuous feasible pair of potentials that are infimal transforms of each other;
 * `TauCeti.exists_continuous_forall_add_le_transportCost_le` — the approximate duality: for every
   `ε > 0` there is a continuous feasible pair whose value is within `ε` of the primal value;
 * `TauCeti.isLUB_kantorovichDualValue_continuous` — **strong Kantorovich duality**: the primal
@@ -105,61 +105,45 @@ variable {X : Type u} {Y : Type v}
 
 section Transform
 
-variable [PseudoMetricSpace X] [PseudoMetricSpace Y] {c : X × Y → ℝ} {φ : X → ℝ}
+variable [TopologicalSpace X] [TopologicalSpace Y] {c : X × Y → ℝ} {φ : X → ℝ}
   {ψ : Y → ℝ}
 
 variable [CompactSpace X] [CompactSpace Y] [Nonempty X] [Nonempty Y]
 
-/-- **Smoothing a dual pair.** On compact pseudometric spaces, a feasible pair is dominated
-pointwise by *continuous* potentials
-satisfying the same Kantorovich constraint. The improved pair is obtained by applying the infimal
-`c`-transform twice, so it inherits the modulus of continuity of the cost. -/
-theorem exists_continuous_feasible_pair_dominating (hc : Continuous c)
+/-- **Smoothing a dual pair.** On nonempty compact spaces, a feasible pair for a continuous cost is
+dominated pointwise by *continuous* potentials satisfying the same Kantorovich constraint, each of
+which is the real infimal transform of the other. -/
+theorem _root_.Continuous.exists_continuous_feasible_pair_dominating (hc : Continuous c)
     (hfeas : ∀ x y, φ x + ψ y ≤ c (x, y)) :
     ∃ φ' ψ', Continuous φ' ∧ Continuous ψ' ∧ (∀ x y, φ' x + ψ' y ≤ c (x, y)) ∧
-      (∀ x, φ x ≤ φ' x) ∧ ∀ y, ψ y ≤ ψ' y := by
-  obtain ⟨K, hK⟩ := (isCompact_univ (X := X × Y)).exists_bound_of_continuousOn hc.continuousOn
-  have hK' : ∀ z, |c z| ≤ K := fun z ↦ by simpa using hK z (Set.mem_univ z)
-  have hφub : ∀ x, φ x ≤ K - ψ (Classical.arbitrary Y) := fun x ↦ by
-    have hcK := (le_abs_self (c (x, Classical.arbitrary Y))).trans (hK' _)
-    linarith [hfeas x (Classical.arbitrary Y)]
-  set ψ' : Y → ℝ := fun y ↦ ⨅ x, (c (x, y) - φ x) with hψ'
-  have hbddψ (y : Y) : BddBelow (Set.range fun x ↦ c (x, y) - φ x) :=
-    ⟨-K - (K - ψ (Classical.arbitrary Y)), Set.forall_mem_range.2 fun x ↦ by
-      linarith [neg_abs_le (c (x, y)), hK' (x, y), hφub x]⟩
-  have hψ'ub : ∀ y, ψ' y ≤ K - φ (Classical.arbitrary X) := fun y ↦
-    (ciInf_le (hbddψ y) (Classical.arbitrary X)).trans
-      (sub_le_sub_right ((le_abs_self _).trans (hK' _)) _)
-  set φ' : X → ℝ := fun x ↦ ⨅ y, (c (x, y) - ψ' y) with hφ'
-  have hbddφ (x : X) : BddBelow (Set.range fun y ↦ c (x, y) - ψ' y) :=
-    ⟨-K - (K - φ (Classical.arbitrary X)), Set.forall_mem_range.2 fun y ↦ by
-      linarith [neg_abs_le (c (x, y)), hK' (x, y), hψ'ub y]⟩
-  have hψcoe : cTransform c (fun x ↦ (φ x : EReal)) = fun y ↦ (ψ' y : EReal) := by
-    funext y
-    simpa only [hψ'] using cTransform_coe c φ y (hbddψ y)
-  have hφcoe : cTransformSymm c (fun y ↦ (ψ' y : EReal)) = fun x ↦ (φ' x : EReal) := by
-    funext x
-    simpa only [hφ'] using cTransformSymm_coe c ψ' x (hbddφ x)
-  have hψle : ∀ y, ψ y ≤ ψ' y := fun y ↦ EReal.coe_le_coe_iff.1 <| by
-    have h := (le_cTransform_iff (c := c) (φ := fun x ↦ (φ x : EReal))
-      (ψ := fun y ↦ (ψ y : EReal))).2 (fun x y ↦ by
-        rw [← EReal.coe_add]
-        exact EReal.coe_le_coe_iff.2 (hfeas x y)) y
-    rw [hψcoe] at h
-    exact h
-  have hφle : ∀ x, φ x ≤ φ' x := fun x ↦ EReal.coe_le_coe_iff.1 <| by
-    have h := le_cTransformSymm_cTransform c (fun x ↦ (φ x : EReal)) x
-    rw [hψcoe, hφcoe] at h
-    exact h
-  have hcu : UniformContinuous c := CompactSpace.uniformContinuous_of_continuous hc
-  refine ⟨φ', ψ', ?_, (uniformContinuous_iInf_sub_of_uniformContinuous hcu hbddψ).continuous, ?_,
-    hφle, hψle⟩
-  · exact (uniformContinuous_iInf_sub_of_uniformContinuous (c := fun q : Y × X ↦ c (q.2, q.1))
-      (hcu.comp uniformContinuous_swap) hbddφ).continuous
-  · intro x y
-    have h := cTransformSymm_add_le c (fun y ↦ (ψ' y : EReal)) x y
-    rw [hφcoe, ← EReal.coe_add] at h
-    exact EReal.coe_le_coe_iff.1 h
+      (∀ x, φ x ≤ φ' x) ∧ (∀ y, ψ y ≤ ψ' y) ∧
+      (∀ x, φ' x = ⨅ y, (c (x, y) - ψ' y)) ∧ ∀ y, ψ' y = ⨅ x, (c (x, y) - φ' x) := by
+  obtain ⟨x₀⟩ := ‹Nonempty X›
+  obtain ⟨y₀⟩ := ‹Nonempty Y›
+  have hψle : (fun y ↦ (ψ y : EReal)) ≤ cTransform c fun x ↦ (φ x : EReal) :=
+    le_cTransform_iff.2 fun x y ↦ by
+      rw [← EReal.coe_add]
+      exact EReal.coe_le_coe_iff.2 (hfeas x y)
+  have hφle := le_cTransformSymm_cTransform c fun x ↦ (φ x : EReal)
+  -- The double transform is finite at `x₀`, so it and the transform are real conjugate potentials.
+  have htop := cTransformSymm_lt_top_of_ne_bot c
+    (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (hψle y₀)) x₀
+  have hbot := ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (hφle x₀)
+  obtain ⟨φ', ψ', hφ', hψ', -, -, hφψ, hψφ⟩ :=
+    (isCConcave_cTransformSymm c (cTransform c fun x ↦ (φ x : EReal))).exists_real_conjugate
+      (isCompact_range hc).bddBelow (isCompact_range hc).bddAbove
+      ⟨x₀, _, (EReal.coe_toReal htop.ne hbot).symm⟩
+  refine ⟨φ', ψ', ?_, ?_, fun x y ↦ ?_, fun x ↦ ?_, fun y ↦ ?_, hφψ, hψφ⟩
+  · rw [funext hφψ]
+    exact (hc.comp continuous_swap).iInf_sub_of_compactSpace
+  · rw [funext hψφ]
+    exact hc.iInf_sub_of_compactSpace
+  · rw [← EReal.coe_le_coe_iff, EReal.coe_add, ← hφ', ← hψ']
+    exact add_cTransform_le c _ x y
+  · rw [← EReal.coe_le_coe_iff, ← hφ']
+    exact hφle x
+  · rw [← EReal.coe_le_coe_iff, ← hψ', cTransform_cTransformSymm_cTransform]
+    exact hψle y
 
 end Transform
 
@@ -288,13 +272,6 @@ variable [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] [OpensMeasur
   [PseudoMetricSpace Y] [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
   {μ : Measure X} {ν : Measure Y} {c : X × Y → ℝ}
 
-/-- A continuous real function on a compact space is integrable against every finite measure for
-which open sets are measurable. -/
-private theorem integrable_of_continuous [IsFiniteMeasure μ] {f : X → ℝ} (hf : Continuous f) :
-    Integrable f μ := by
-  simpa only [integrableOn_univ] using
-    hf.continuousOn.integrableOn_compact' (μ := μ) isCompact_univ MeasurableSet.univ
-
 omit [CompactSpace X] [OpensMeasurableSpace X] [CompactSpace Y] [OpensMeasurableSpace Y] in
 /-- The zero pair belongs to the continuous dual class for a nonnegative cost. -/
 private theorem zero_mem_continuousDualValues (hc0 : ∀ z, 0 ≤ c z) :
@@ -302,6 +279,18 @@ private theorem zero_mem_continuousDualValues (hc0 : ∀ z, 0 ≤ c z) :
       (∀ x y, φ x + ψ y ≤ c (x, y)) ∧ kantorovichDualValue μ ν φ ψ = r} :=
   ⟨fun _ ↦ 0, fun _ ↦ 0, continuous_const, continuous_const,
     fun x y ↦ by simpa using hc0 (x, y), by simp⟩
+
+/-- The dual value of potentials that factor through finite-valued measurable maps is at most that
+of continuous potentials dominating them. -/
+private theorem kantorovichDualValue_comp_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] {n m : ℕ}
+    {qX : X → Fin n} {qY : Y → Fin m} (hqX : Measurable qX) (hqY : Measurable qY)
+    {a : Fin n → ℝ} {b : Fin m → ℝ} {φ : X → ℝ} {ψ : Y → ℝ} (hφ : Continuous φ)
+    (hψ : Continuous ψ) (hφle : ∀ x, a (qX x) ≤ φ x) (hψle : ∀ y, b (qY y) ≤ ψ y) :
+    kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
+      ≤ kantorovichDualValue μ ν φ ψ :=
+  kantorovichDualValue_mono_ae ((Integrable.of_finite (μ := μ.map qX)).comp_measurable hqX)
+    ((Integrable.of_finite (μ := ν.map qY)).comp_measurable hqY) hφ.integrable_of_compactSpace
+    hψ.integrable_of_compactSpace (.of_forall hφle) (.of_forall hψle)
 
 /-- **Approximate Kantorovich duality on compact spaces.** For probability measures on compact
 pseudometric spaces, a continuous nonnegative cost, and every `ε > 0`, there is a pair of
@@ -335,8 +324,7 @@ theorem exists_continuous_forall_add_le_transportCost_le [IsProbabilityMeasure �
   have hC0 : ∀ p, 0 ≤ C p := fun p ↦ le_max_left _ _
   obtain ⟨T, a, b, -, hfeas, hTcost⟩ := exists_cost_eq_finiteDualValue C pμ pν
   -- the step potentials are feasible for the continuous cost
-  have hstepfeas : ∀ x y, a (qX x) + b (qY y) ≤ c (x, y) := by
-    intro x y
+  have hstepfeas : ∀ x y, a (qX x) + b (qY y) ≤ c (x, y) := fun x y ↦ by
     refine (hfeas (qX x) (qY y)).trans (max_le (hc0 _) ?_)
     have := abs_lt.1 (hosc x y)
     linarith [this.1, this.2]
@@ -350,24 +338,17 @@ theorem exists_continuous_forall_add_le_transportCost_le [IsProbabilityMeasure �
     have := abs_lt.1 (hosc x y)
     linarith [this.1, this.2]
   -- upgrade the step potentials to continuous ones
-  obtain ⟨φ, ψ, hφc, hψc, hfeas', hφle, hψle⟩ :=
-    exists_continuous_feasible_pair_dominating (c := c) (φ := fun x ↦ a (qX x))
-      (ψ := fun y ↦ b (qY y)) hc hstepfeas
+  obtain ⟨φ, ψ, hφc, hψc, hfeas', hφle, hψle, -, -⟩ :=
+    hc.exists_continuous_feasible_pair_dominating (φ := fun x ↦ a (qX x))
+      (ψ := fun y ↦ b (qY y)) hstepfeas
   refine ⟨φ, ψ, hφc, hψc, hfeas', hlift.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   have hint : kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
       = finiteDualValue pμ pν a b := by
-    rw [kantorovichDualValue_def, finiteDualValue_def,
-      integral_comp_eq_sum_measureReal_preimage_singleton hqX.aemeasurable a,
-      integral_comp_eq_sum_measureReal_preimage_singleton hqY.aemeasurable b]
-    simp only [hpμ, hpν, measureReal_def, smul_eq_mul]
-  have hmono : kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
-      ≤ kantorovichDualValue μ ν φ ψ := by
-    rw [kantorovichDualValue_def, kantorovichDualValue_def]
-    refine add_le_add
-      (integral_mono ?_ (integrable_of_continuous hφc) hφle)
-      (integral_mono ?_ (integrable_of_continuous hψc) hψle)
-    · exact (Integrable.of_finite (μ := μ.map qX)).comp_measurable hqX
-    · exact (Integrable.of_finite (μ := ν.map qY)).comp_measurable hqY
+    rw [finiteDualValue_eq_kantorovichDualValue, Measure.toPMF_toMeasure, Measure.toPMF_toMeasure,
+      kantorovichDualValue_def, kantorovichDualValue_def,
+      integral_map hqX.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable,
+      integral_map hqY.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable]
+  have hmono := kantorovichDualValue_comp_le (μ := μ) (ν := ν) hqX hqY hφc hψc hφle hψle
   rw [hTcost, ← hint]
   linarith
 
@@ -386,7 +367,7 @@ theorem isLUB_kantorovichDualValue_continuous [IsProbabilityMeasure μ] [IsProba
   · rintro r ⟨φ, ψ, hφc, hψc, hfeas, rfl⟩
     have hdual := (dualFeasible_ofReal_iff hc0 φ ψ).2 hfeas
     exact hdual.kantorovichDualValue_le_toReal_transportCost hne
-      (integrable_of_continuous hφc) (integrable_of_continuous hψc)
+      hφc.integrable_of_compactSpace hψc.integrable_of_compactSpace
   · intro b hb
     have hb0 : (0 : ℝ) ≤ b := hb (zero_mem_continuousDualValues hc0)
     refine _root_.le_of_forall_pos_le_add fun ε hε ↦ ?_
@@ -411,7 +392,7 @@ theorem isLUB_kantorovichDualValue_integrable [IsProbabilityMeasure μ] [IsProba
     exact ((dualFeasible_ofReal_iff hc0 φ ψ).2 hfeas).kantorovichDualValue_le_toReal_transportCost
       hne hφ hψ
   · obtain ⟨φ, ψ, hφc, hψc, hfeas, rfl⟩ := hr
-    exact hb ⟨φ, ψ, integrable_of_continuous hφc, integrable_of_continuous hψc, hfeas, rfl⟩
+    exact hb ⟨φ, ψ, hφc.integrable_of_compactSpace, hψc.integrable_of_compactSpace, hfeas, rfl⟩
 
 /-- **Strong Kantorovich duality for probability measures**, read as an equality between the
 primal value and the supremum of the dual values over the continuous potentials. -/
