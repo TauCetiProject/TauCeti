@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Projectivization.Desargues
+import TauCeti.Examples.LinearAlgebra.Projectivization.CoordinateTriangle
 import TauCeti.LinearAlgebra.LinearIndependent.Triple
 import Mathlib.Algebra.Field.Rat
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -39,7 +40,7 @@ relabelled configurations are not stated separately.
 * R. Schultz, *Essential Concepts of Projective Geometry*, Theorem IV.5 and Theorem V.18.
 -/
 
-open Projectivization
+open Projectivization TauCeti.Examples.CoordinateTriangle
 open scoped LinearAlgebra.Projectivization
 
 public section
@@ -62,21 +63,6 @@ private theorem not_isCollinear_mk_of_forall {u v w : Fin 3 → K} (hu : u ≠ 0
       (by simpa using congrFun habc 2)
 
 variable (K) in
-/-- The point `[1:0:0]`. -/
-private abbrev e₀ : ℙ K (Fin 3 → K) :=
-  mk K ![1, 0, 0] (by simp [funext_iff, Fin.forall_fin_succ])
-
-variable (K) in
-/-- The point `[0:1:0]`. -/
-private abbrev e₁ : ℙ K (Fin 3 → K) :=
-  mk K ![0, 1, 0] (by simp [funext_iff, Fin.forall_fin_succ])
-
-variable (K) in
-/-- The point `[0:0:1]`. -/
-private abbrev e₂ : ℙ K (Fin 3 → K) :=
-  mk K ![0, 0, 1] (by simp [funext_iff, Fin.forall_fin_succ])
-
-variable (K) in
 /-- The point `[1:1:1]`. -/
 private abbrev p₁₁₁ : ℙ K (Fin 3 → K) :=
   mk K ![1, 1, 1] (by simp [funext_iff, Fin.forall_fin_succ])
@@ -85,15 +71,6 @@ variable (K) in
 /-- The point `[0:1:1]`. -/
 private abbrev p₀₁₁ : ℙ K (Fin 3 → K) :=
   mk K ![0, 1, 1] (by simp [funext_iff, Fin.forall_fin_succ])
-
-/-- The coordinate points are not collinear. -/
-private theorem not_isCollinear_e₀_e₁_e₂ : ¬ IsCollinear {e₀ K, e₁ K, e₂ K} :=
-  not_isCollinear_mk_of_forall _ _ _ fun a b c h₀ h₁ h₂ => by simp_all
-
-/-- A set containing the three coordinate points is not collinear. -/
-private theorem not_isCollinear_of_coordinate_subset {s : Set (ℙ K (Fin 3 → K))}
-    (h₀ : e₀ K ∈ s) (h₁ : e₁ K ∈ s) (h₂ : e₂ K ∈ s) : ¬ IsCollinear s := fun hs =>
-  not_isCollinear_e₀_e₁_e₂ <| isCollinear_subset _ _ (by simp [Set.insert_subset_iff, *]) hs
 
 /-- The perspectivity through `A` cannot be dropped from Desargues' theorem: over every division
 ring, the triangles `A, B, C = [1:0:0], [0:1:0], [0:0:1]` and `A', B', C' = B, C, A`, with

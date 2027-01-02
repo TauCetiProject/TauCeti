@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Collinear
-public import TauCeti.LinearAlgebra.Projectivization.Conic
+public import TauCeti.LinearAlgebra.Projectivization.Conic.Basic
 public import TauCeti.LinearAlgebra.Projectivization.Constructions
+public import TauCeti.LinearAlgebra.Projectivization.GeneralPosition
 import TauCeti.LinearAlgebra.Projectivization.Collinear
+import TauCeti.LinearAlgebra.Projectivization.Conic.Points
 
 /-!
 # Pascal's theorem and the Braikenridge-Maclaurin theorem
@@ -33,6 +35,10 @@ these double cross products represent the three meets of opposite sides
   `ε • r - ζ • s`, expanded into four products.
 * `TauCeti.det_cross_cross_eq_det_conicMatrix`: the determinant identity.
 * `Projectivization.exists_quadraticForm_iff_isCollinear`: Pascal's theorem and its converse.
+* `Projectivization.IsGeneralPosition.exists_quadraticForm_iff_isCollinear`: the same for a hexagon
+  in general position, without further hypotheses.
+* `Projectivization.isCollinear_meets_of_isCollinear`: if the vertices lie alternately on two lines,
+  the meets are collinear. This is Pappus' theorem as a case of Pascal's theorem.
 
 ## References
 
@@ -120,6 +126,38 @@ theorem exists_quadraticForm_iff_isCollinear (p : Fin 6 → ℙ K (Fin 3 → K))
     cross_cross_eq_mk h23 h50 h₂, isCollinear_mk_iff_det_eq_zero,
     det_cross_cross_eq_det_conicMatrix (fun i => (p i).rep)]
   exact exists_quadraticForm_ne_zero_iff_det_conicMatrix_eq_zero _
+
+/-- For a hexagon in general position, the six vertices lie on a conic exactly when the meets of
+opposite sides are collinear. -/
+theorem IsGeneralPosition.exists_quadraticForm_iff_isCollinear
+    {p : Fin 6 → ℙ K (Fin 3 → K)} (hp : IsGeneralPosition p) :
+    (∃ Q : QuadraticForm K (Fin 3 → K), Q ≠ 0 ∧ ∀ i, Q (p i).rep = 0) ↔
+      IsCollinear {cross (cross (p 0) (p 1)) (cross (p 3) (p 4)),
+        cross (cross (p 1) (p 2)) (cross (p 4) (p 5)),
+        cross (cross (p 2) (p 3)) (cross (p 5) (p 0))} := by
+  obtain ⟨hinj, h₃⟩ := (isGeneralPosition_iff_of_rank_eq_three (by simp)).1 hp
+  have hsub {i j k l : Fin 6} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+      ¬ IsCollinear {p i, p j, p k, p l} := fun h =>
+    h₃ i j k hij hik hjk (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h)
+  exact Projectivization.exists_quadraticForm_iff_isCollinear p
+    (fun i => hinj.ne (by decide +revert)) (hsub (by decide) (by decide) (by decide))
+    (hsub (by decide) (by decide) (by decide)) (hsub (by decide) (by decide) (by decide))
+
+/-- Pappus' theorem as a case of Pascal's theorem: if the vertices of a hexagon lie alternately on
+two lines, consecutive vertices are distinct and opposite sides lie on distinct lines, then the
+meets of opposite sides are collinear. For arbitrary intersection points and a space of any
+dimension see `Projectivization.isPappian`. -/
+theorem isCollinear_meets_of_isCollinear {p : Fin 6 → ℙ K (Fin 3 → K)}
+    (hp : ∀ i, p i ≠ p (i + 1))
+    (h₀ : ¬ IsCollinear {p 0, p 1, p 3, p 4}) (h₁ : ¬ IsCollinear {p 1, p 2, p 4, p 5})
+    (h₂ : ¬ IsCollinear {p 2, p 3, p 5, p 0})
+    (heven : IsCollinear {p 0, p 2, p 4}) (hodd : IsCollinear {p 1, p 3, p 5}) :
+    IsCollinear {cross (cross (p 0) (p 1)) (cross (p 3) (p 4)),
+      cross (cross (p 1) (p 2)) (cross (p 4) (p 5)),
+      cross (cross (p 2) (p 3)) (cross (p 5) (p 0))} := by
+  obtain ⟨Q, hQ, h⟩ := heven.exists_quadraticForm hodd (by norm_num)
+  exact (exists_quadraticForm_iff_isCollinear p hp h₀ h₁ h₂).1
+    ⟨Q, hQ, fun i => h _ (by fin_cases i <;> simp)⟩
 
 end Field
 
