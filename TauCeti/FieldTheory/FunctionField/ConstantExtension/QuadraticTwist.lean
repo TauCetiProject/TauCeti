@@ -43,11 +43,16 @@ The twist is constructed as a subalgebra of `F ⊗[k] M`, which is a field by
 * `TauCeti.genus_eq_of_algEquiv_quadraticTwist`: twisting preserves the genus.
 * `AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist`: a rational place `P` fixed by `w`
   gives a rational place of the twist, the only one lying over `P`.
-* `AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist`: a `w`-invariant function has the same
-  order at `P` as at a place of the twist lying over `P`.
+* `AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist`: a function `x` with `x ⊗ 1` in the twist
+  has the same order at `P` as at a place of the twist lying over `P`.
 * `AlgEquiv.valuation_restrict_symm_le_one_iff_of_algEquiv_quadraticTwist`: along a map of twists
   induced by an extension of function fields, a place of the twist lying over `P` restricts to a
   place lying over the restriction of `P`.
+
+Here a place `Q` of the twist *lies over* a place `P` of `F` if `x ⊗ 1` is regular at `Q` exactly
+when `x` is regular at `P`, for every function `x` of `F` with `x ⊗ 1` in the twist. If `δ` is
+nontrivial, these `x` are the `w`-invariant functions. If `δ` is trivial, they are all functions of
+`F`.
 
 ## References
 
@@ -71,7 +76,8 @@ theorem AlgEquiv.isField_quadraticTwist_of_isIntegrallyClosedIn [Algebra.IsSepar
 variable {E : Type*} [Field E] [Algebra k E] (e : E ≃ₐ[k] w.quadraticTwist hw δ)
 
 include e in
-/-- **A quadratic twist of a function field is a function field**, as soon as it is a field. -/
+/-- **A quadratic twist of a function field along a character of a finite extension `M / k` is a
+function field**, as soon as it is a field. -/
 theorem TauCeti.IsFunctionField.of_algEquiv_quadraticTwist [FiniteDimensional k M]
     (hF : IsFunctionField k F) : IsFunctionField k E := by
   -- A residue field `Q` of `F ⊗[k] M` is finite over `F` and algebraic over the twist.
@@ -113,7 +119,9 @@ private theorem algebraMap_equivFixedField (h : IsField (F ⊗[k] M)) (x : E) :
     IntermediateField.algebraMap_apply]
 
 include e in
-/-- **A quadratic twist has the same exact constant field.** -/
+/-- **A quadratic twist has the same exact constant field**: if `k` is the exact constant field of
+`F` and `M / k` is Galois, then `k` is the exact constant field of every field `E` isomorphic to the
+twist. -/
 theorem IsIntegrallyClosedIn.of_algEquiv_quadraticTwist [IsGalois k M]
     (hex : IsIntegrallyClosedIn k F) :
     IsIntegrallyClosedIn k E := by
@@ -125,7 +133,8 @@ theorem IsIntegrallyClosedIn.of_algEquiv_quadraticTwist [IsGalois k M]
     (GaloisDescent.isIntegrallyClosedIn_fixedField (w.quadraticTwistAction_algebraMap hw δ) hexM)
 
 include e in
-/-- **Quadratic twists preserve the genus.** -/
+/-- **Quadratic twists preserve the genus**, for a function field `F` with exact constant field `k`
+and a finite Galois extension `M / k`. -/
 theorem TauCeti.genus_eq_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimensional k M]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) : genus k E = genus k F := by
   have h := isField_tensorProduct_of_isIntegrallyClosedIn hex M
@@ -154,9 +163,10 @@ private theorem valuation_map_restrict_le_one_iff (h : IsField (F ⊗[k] M))
     Place.mem_integers_restrict_iff, algebraMap_equivFixedField, e.apply_symm_apply,
     Place.mem_integers_iff]
 
-/-- If a place `Q` of the twist is regular at the `w`-invariant functions `x ⊗ 1` exactly when the
-place `P` of `F` is regular at `x`, then `Q` lies below a place of `F ⊗[k] M` over `P` or `w • P`.
-In the second case every `x` with `x ⊗ 1` in the twist is `w`-invariant. -/
+/-- Suppose that, for every function `x` of `F` with `x ⊗ 1` in the twist, `x ⊗ 1` is regular at the
+place `Q` of the twist exactly when `x` is regular at the place `P` of `F`. Then `Q` lies below a
+place of `F ⊗[k] M` over `P` or `w • P`. In the second case every `x` with `x ⊗ 1` in the twist is
+`w`-invariant. -/
 private theorem exists_map_restrict_eq_and_restrict_eq [FiniteDimensional k M]
     (hF : IsFunctionField k F) {P : Place k F} (h : IsField (F ⊗[k] M))
     [Algebra.IsIntegral (letI := h.toField; fixedField (w.quadraticTwistAction hw δ).range)
@@ -217,8 +227,9 @@ include e in
 /-- **A twist by an involution fixing a rational place has a rational place.** Let `M / k` be a
 finite Galois extension. If `w` fixes a place `P` of degree one of `F`, then every model `E` of the
 quadratic twist of `F` by `w` along a sign character of `M / k` has a place `Q` of degree one lying
-over `P`. It is the only place at which a `w`-invariant function `x` of `F`, viewed in the twist as
-`x ⊗ 1`, is regular exactly when it is regular at `P`. -/
+over `P`. It is the only place `Q` such that, for every function `x` of `F` with `x ⊗ 1` in the
+twist, `x ⊗ 1` is regular at `Q` exactly when `x` is regular at `P`. These `x` are the `w`-invariant
+functions if the character is nontrivial, and all functions if it is trivial. -/
 theorem AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist [IsGalois k M]
     [FiniteDimensional k M] (hF : IsFunctionField k F) {P : Place k F} (hP : P.degree = 1)
     (hwP : w • P = P) :
@@ -265,10 +276,12 @@ theorem AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist [IsGalois k M]
       rw [Place.integers_comap_restrict k F, hP₁.elim id fun h ↦ h.1.trans hwP]
     rw [Place.eq_of_degree_eq_one_of_integers_comap_eq H hcomp hP hQ₁' hQ']
 
-/-- **Twisting preserves the orders of invariant functions.** Let `Q` be a place of a model `E` of
-the quadratic twist lying over the place `P` of `F`: a `w`-invariant function `x` of `F`, viewed in
-the twist as `x ⊗ 1`, is regular at `Q` exactly when it is regular at `P`. Then `x` has the same
-order at `Q` as at `P`. -/
+/-- **Twisting preserves the orders of the functions of `F` in the twist.** Let `k` be the exact
+constant field of `F` and `M / k` finite Galois. Let `Q` be a place of a model `E` of the quadratic
+twist lying over the place `P` of `F`: for every function `x` of `F` with `x ⊗ 1` in the twist,
+`x ⊗ 1` is regular at `Q` exactly when `x` is regular at `P`. Then every such `x ⊗ 1` has the same
+order at `Q` as `x` at `P`. These `x` are the `w`-invariant functions if `δ` is nontrivial, and all
+functions if `δ` is trivial; in the second case regularity has to be compared on all of them. -/
 theorem AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimensional k M]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {P : Place k F} {Q : Place k E}
     (hQ : ∀ (z : w.quadraticTwist hw δ) (x : F), (z : F ⊗[k] M) = x ⊗ₜ[k] 1 →
@@ -302,7 +315,8 @@ theorem AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist [IsGalois k M] [Fini
 a model `E'` of a quadratic twist of `F'` be an extension of a model `E` of a quadratic twist of `F`
 through the map induced by `F → F'`. If the place `Q` of `E'` lies over the place `P` of `F'`, that
 is if a function `x ⊗ 1` of the twist is regular at `Q` exactly when `x` is regular at `P`, then the
-restriction of `Q` to `E` lies over the restriction of `P` to `F`. -/
+restriction of `Q` to `E` lies over the restriction of `P` to `F`. The extensions `F' / F` and
+`E' / E` are assumed algebraic. -/
 theorem AlgEquiv.valuation_restrict_symm_le_one_iff_of_algEquiv_quadraticTwist
     {F' : Type*} [Field F'] [Algebra k F'] [Algebra F F'] [IsScalarTower k F F']
     [Algebra.IsIntegral F F'] {v : F' ≃ₐ[k] F'} {hv : v * v = 1}
