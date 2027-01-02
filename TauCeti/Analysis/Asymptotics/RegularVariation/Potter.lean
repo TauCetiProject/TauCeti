@@ -218,6 +218,20 @@ theorem IsRegularlyVarying.potter_bound_of_abs_log_le (h : IsRegularlyVarying ρ
   rw [exp_log hx', exp_log hy'] at hs
   exact abs_div_le_mul_max_rpow_of_abs_log_sub_le hx' hy' (exp_pos K) (by rwa [log_exp])
 
+/-- On a prescribed half-line where `U` is positive and its logarithm is bounded on compact
+intervals, Potter's bound for ordered arguments needs just the upper exponent. -/
+theorem IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_abs_log_le
+    (h : IsRegularlyVarying ρ U) (hU : Measurable U) {x₁ σ : ℝ} (hx₁ : 0 < x₁)
+    (hpos : ∀ x ≥ x₁, 0 < U x) (hbdd : ∀ M, ∃ B, ∀ x ∈ Set.Icc x₁ M, |log (U x)| ≤ B)
+    (hσ : ρ < σ) :
+    ∃ C > 0, ∀ x y, x₁ ≤ x → x ≤ y → U y ≤ C * (y / x) ^ σ * U x := by
+  obtain ⟨C, hC0, hC⟩ := h.potter_bound_of_abs_log_le hU hx₁ hbdd (sub_pos.2 hσ)
+  refine ⟨C, hC0, fun x y hx hxy ↦ ?_⟩
+  have hle := (le_abs_self _).trans (hC x y hx (hx.trans hxy))
+  rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div (hx₁.trans_le hx)).2 hxy)
+    (by linarith)), add_sub_cancel] at hle
+  exact (div_le_iff₀ (hpos x hx)).1 hle
+
 /-- **Potter's bound for a nonincreasing function.** Let `U` be nonincreasing and regularly varying
 with index `ρ`, and let `x₁ > 0` and `σ > ρ`. Then `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`,
 for some `C > 0`. -/
@@ -225,14 +239,21 @@ theorem IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone (h : IsRegu
     (hU : Antitone U) {x₁ σ : ℝ} (hx₁ : 0 < x₁) (hσ : ρ < σ) :
     ∃ C > 0, ∀ x y, x₁ ≤ x → x ≤ y → U y ≤ C * (y / x) ^ σ * U x := by
   have hpos := h.pos_of_antitone hU
-  obtain ⟨C, hC0, hC⟩ := h.potter_bound_of_abs_log_le hU.measurable hx₁
-    (fun M ↦ ⟨max |Real.log (U M)| |Real.log (U x₁)|, fun x hx ↦ abs_le_max_abs_abs
-      (Real.log_le_log (hpos M) (hU hx.2)) (Real.log_le_log (hpos x) (hU hx.1))⟩) (sub_pos.2 hσ)
-  refine ⟨C, hC0, fun x y hx hxy ↦ ?_⟩
-  have hle := (le_abs_self _).trans (hC x y hx (hx.trans hxy))
-  rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div (hx₁.trans_le hx)).2 hxy)
-    (by linarith)), add_sub_cancel] at hle
-  exact (div_le_iff₀ (hpos x)).1 hle
+  refine h.exists_forall_le_mul_rpow_mul_of_abs_log_le hU.measurable hx₁ (fun x _ ↦ hpos x)
+    (fun M ↦ ⟨max |log (U M)| |log (U x₁)|, fun x hx ↦ abs_le_max_abs_abs ?_ ?_⟩) hσ
+  · exact log_le_log (hpos M) (hU hx.2)
+  · exact log_le_log (hpos x) (hU hx.1)
+
+/-- Potter's bound for a nondecreasing function holds from any positive threshold at which
+the function is positive. -/
+theorem IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_monotone (h : IsRegularlyVarying ρ U)
+    (hU : Monotone U) {x₁ σ : ℝ} (hx₁ : 0 < x₁) (hpos : 0 < U x₁) (hσ : ρ < σ) :
+    ∃ C > 0, ∀ x y, x₁ ≤ x → x ≤ y → U y ≤ C * (y / x) ^ σ * U x := by
+  refine h.exists_forall_le_mul_rpow_mul_of_abs_log_le hU.measurable hx₁
+    (fun _ hx ↦ hpos.trans_le (hU hx))
+    (fun M ↦ ⟨max |log (U x₁)| |log (U M)|, fun x hx ↦ abs_le_max_abs_abs ?_ ?_⟩) hσ
+  · exact log_le_log hpos (hU hx.1)
+  · exact log_le_log (hpos.trans_le (hU hx.1)) (hU hx.2)
 
 /-- **Potter's bound for the reciprocal of a nonincreasing function.** Let `U` be nonincreasing and
 regularly varying with index `ρ`, and let `x₁ > 0` and `s < -ρ`. Then `1 / U (δ x) ≤ B δ ^ s / U x`

@@ -136,6 +136,20 @@ theorem antitone_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] : Antitone (
   simp only [tailFn_eq_sub_massFunction]
   exact sub_le_sub_left (monotone_massFunction μ hxy) _
 
+/-- The reciprocal tail is nondecreasing on the half-line ending at any point of
+positive tail mass, even for measures of infinite total mass. -/
+theorem monotoneOn_inv_tailFn {F : Measure ℝ≥0} {b : ℝ} (hb : 0 < tailFn F b) :
+    MonotoneOn (fun z ↦ (tailFn F z)⁻¹) (Iic b) := by
+  intro x _ y hy hxy
+  dsimp only
+  by_cases hx : F {p : ℝ≥0 | x < p} = ⊤
+  · rw [tailFn_def, measureReal_def, hx, ENNReal.toReal_top, inv_zero]
+    exact inv_nonneg.mpr (tailFn_nonneg F y)
+  have hsub : {p : ℝ≥0 | y < p} ⊆ {p : ℝ≥0 | x < p} := fun _ hp ↦ hxy.trans_lt hp
+  have hpos : 0 < tailFn F y := hb.trans_le (measureReal_mono
+    (fun _ hp ↦ (mem_Iic.mp hy).trans_lt hp) (measure_ne_top_of_subset hsub hx))
+  exact inv_anti₀ hpos (measureReal_mono hsub hx)
+
 /-- Every tail function is measurable, even when infinite masses are replaced by zero by the
 real-mass convention. -/
 @[fun_prop]
