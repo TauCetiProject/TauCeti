@@ -35,14 +35,18 @@ immaterial: another choice changes `B` by a smooth compactly supported form. The
 is not determined by `A` pointwise: `O` may be multiplied on the right by a constant in `G`, and a
 constant gauge transformation `g ∈ G` of `A` multiplies it on the left by `g`.
 
-That every connection of finite energy has a good representative, and that the homotopy class of
-`O` is determined by `A` up to constants, are theorems of Oh and Tataru that are not proved here.
+For `d ≠ 1` the homotopy class of `O` is determined by the gauge equivalence class of `A` up to
+multiplication by constants; this is in
+`TauCeti.Analysis.PDE.YangMills.Rough.GaugeAtInfinity.Uniqueness`. That every connection of finite
+energy has a good representative is a theorem of Oh and Tataru that is not proved here.
 
 ## Main declarations
 
 * `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative`: good global representatives, with
   `TauCeti.CompactMatrixStructureGroup.isGoodRepresentative_of_isExteriorCutoff`.
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeAtInfinity`: gauges at infinity.
+* `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.exists_ae_coe_eq`: `A = B - O;x` outside
+  a ball.
 * `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.exists_contDiff_hasCompactSupport`:
   independence of the cut-off.
 * `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.isRoughPotential`: `A` is of class
@@ -123,6 +127,16 @@ theorem congr_ae (h : S.IsGoodRepresentative O B A μ) (hA : A =ᵐ[μ] A') :
     S.IsGoodRepresentative O B A' μ :=
   let ⟨η, hη, hAη⟩ := h.exists_ae_eq
   ⟨h.isSmoothHomogeneous, h.memD1p, η, hη, hA.symm.trans hAη⟩
+
+/-- **A good representative at infinity.** Outside a ball about the origin `A = B - O;x`. -/
+theorem exists_ae_coe_eq (h : S.IsGoodRepresentative O B A μ) :
+    ∃ r > 0, ∀ᵐ x ∂μ, r < ‖x‖ → ∀ v,
+      (A x v : Matrix n n ℂ) = (B x v : Matrix n n ℂ) - fderiv ℝ O x v * (O x)⁻¹ := by
+  obtain ⟨η, hη, hA⟩ := h.exists_ae_eq
+  obtain ⟨r, hr, hηr⟩ := hη.exists_forall_eq_one
+  refine ⟨r, hr, hA.mono fun x hx hxr v ↦ ?_⟩
+  have hO := h.isSmoothHomogeneous.eventually_mem (norm_pos_iff.1 (hr.trans hxr))
+  simp [hx, hηr x hxr.le, S.coe_rightLieMaurerCartan_apply hO]
 
 /-- Right multiplication of the gauge at infinity by a constant `g ∈ G` does not change `O;x`, so it
 gives another good representative with the same remainder. -/

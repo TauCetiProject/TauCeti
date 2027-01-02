@@ -56,6 +56,9 @@ For a discrete space `X`, a map `X → G` is any function, and a homotopy is any
 * `TauCeti.HomotopyClassGroup.mem_ker_eval_iff`: the kernel of evaluation at `q` consists of the
   classes of maps sending `q` to `1`.
 * `TauCeti.HomotopyClassGroup.piMulEquivOfDiscrete`: `[X, G] ≃* (X → π₀(G))` for discrete `X`.
+* `TauCeti.HomotopyClassGroup.mk_const_eq_one`,
+  `TauCeti.HomotopyClassGroup.subsingleton_of_discreteTopology`: for path-connected `G`, constant
+  maps have the class `1`, and for discrete `X` this is the only class.
 
 ## References
 
@@ -223,6 +226,11 @@ theorem mk_eq_mk_iff {f g : C(X, G)} : mk X G f = mk X G g ↔ f.Homotopic g := 
   · simpa using h.mul (Homotopic.refl g)
   · simpa using h.mul (Homotopic.refl g⁻¹)
 
+/-- In a path-connected group the constant maps have the class `1`. -/
+@[simp]
+theorem mk_const_eq_one [PathConnectedSpace G] (g : G) : mk X G (ContinuousMap.const X g) = 1 :=
+  mk_eq_one_iff.2 ⟨(PathConnectedSpace.somePath g 1).toHomotopyConst⟩
+
 section Lift
 
 variable {H : Type*} [Group H]
@@ -336,6 +344,15 @@ noncomputable def piMulEquivOfDiscrete :
 theorem piMulEquivOfDiscrete_mk (f : C(X, G)) (q : X) :
     piMulEquivOfDiscrete X G (mk X G f) q = (f q : G ⧸ Subgroup.pathComponentOne G) :=
   (rfl)
+
+/-- Any two maps from a discrete space into a path-connected group are homotopic. -/
+instance subsingleton_of_discreteTopology [PathConnectedSpace G] :
+    Subsingleton (HomotopyClassGroup X G) := by
+  have h (a : G ⧸ Subgroup.pathComponentOne G) (q : X) : a = 1 := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
+    rw [← eval_const q (g : G ⧸ Subgroup.pathComponentOne G), const_mk, mk_const_eq_one, map_one]
+  exact ⟨fun a b ↦ (piMulEquivOfDiscrete X G).injective <|
+    funext fun q ↦ (h _ q).trans (h _ q).symm⟩
 
 end Discrete
 

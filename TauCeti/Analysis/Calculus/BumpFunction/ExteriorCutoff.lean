@@ -23,6 +23,7 @@ exterior cut-off is smooth on the whole space, and equal to the function outside
 * `TauCeti.IsExteriorCutoff`: the predicate.
 * `TauCeti.exists_isExteriorCutoff`: existence in finite dimension.
 * `TauCeti.IsExteriorCutoff.contDiff_smul`: products with maps that are smooth away from the origin.
+* `TauCeti.IsExteriorCutoff.exists_forall_eq_one`: the cut-off is `1` outside a ball.
 * `TauCeti.IsExteriorCutoff.hasCompactSupport_sub`: two of them differ by a function with compact
   support.
 -/
@@ -63,6 +64,12 @@ theorem contDiff_smul {k : ℕ∞} (hη : IsExteriorCutoff η) (hf : ContDiffOn 
   hf.contDiff_smul_of_tsupport_subset isOpen_compl_singleton
     (hη.contDiff.of_le (mod_cast le_top)).contDiffOn <|
       subset_compl_singleton_iff.2 <| notMem_tsupport_iff_eventuallyEq.2 hη.eventually_eq_zero
+
+/-- An exterior cut-off is equal to `1` outside a ball about the origin. -/
+theorem exists_forall_eq_one (hη : IsExteriorCutoff η) :
+    ∃ r > 0, ∀ x, r ≤ ‖x‖ → η x = 1 := by
+  obtain ⟨r, hr, h⟩ := hη.hasCompactSupport_one_sub.exists_pos_le_norm
+  exact ⟨r, hr, fun x hx ↦ (sub_eq_zero.1 (h x hx)).symm⟩
 
 /-- The difference of two exterior cut-offs has compact support. -/
 theorem hasCompactSupport_sub (hη : IsExteriorCutoff η) (hη' : IsExteriorCutoff η') :
