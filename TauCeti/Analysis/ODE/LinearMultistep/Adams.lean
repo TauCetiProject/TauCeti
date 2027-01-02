@@ -46,6 +46,9 @@ interpolates the field values at the `k` nodes before it. The `k`-step Adams-Mou
   (`TauCeti.adamsBashforth_rootCondition`, `TauCeti.adamsMoulton_rootCondition`).
 * `TauCeti.adamsBashforth_isConvergent`, `TauCeti.adamsMoulton_isConvergent`: for `0 < k`, both
   methods are consistent and therefore, by Dahlquist's equivalence theorem, convergent.
+* `TauCeti.adamsBashforth_isConvergentOfOrder_iff`, `TauCeti.adamsMoulton_isConvergentOfOrder_iff`:
+  on a nontrivial real normed space, the Adams-Bashforth method converges with order `q` if and only
+  if `q ≤ k`, and for `0 < k` the Adams-Moulton method if and only if `q ≤ k + 1`.
 
 The orders follow from the exactness of interpolatory quadrature on polynomials of degree less
 than the number of nodes, `Lagrange.sum_eval_derivative_mul_integral_basis`. The next order
@@ -322,6 +325,23 @@ theorem adamsBashforth_isConvergent {k : ℕ} (hk : 0 < k) (E : Type*) [NormedAd
     [NormedSpace ℝ E] : (adamsBashforth k).IsConvergent E :=
   (adamsBashforth_isConsistent hk).isConvergent (adamsBashforth_rootCondition k) (by simp)
 
+/-- **Order of convergence of the Adams-Bashforth method.** The `k`-step Adams-Bashforth method
+converges with order `q` on a nontrivial real normed space if and only if `q ≤ k`. -/
+@[simp] theorem adamsBashforth_isConvergentOfOrder_iff {k q : ℕ} (E : Type*)
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] :
+    (adamsBashforth k).IsConvergentOfOrder E q ↔ q ≤ k := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- for `k = 0` the method satisfies the root condition, but `ρ(1) = 1`
+    refine ⟨fun hc ↦ ?_, fun hq ↦ ?_⟩
+    · by_contra! hq
+      have hρ := ((LinearMultistepMethod.isConvergentOfOrder_iff hq).1 hc).2.2.rho_eval_one
+      simp at hρ
+    · obtain rfl := Nat.le_zero.1 hq
+      exact (adamsBashforth_rootCondition 0).isConvergentOfOrder_zero (by simp)
+  · exact LinearMultistepMethod.isConvergentOfOrder_iff_le (by simp)
+      (adamsBashforth_rootCondition k) (adamsBashforth_orderConditions hk).1
+      (adamsBashforth_orderConditions hk).2
+
 /-- For `0 < k`, the first characteristic polynomial of the Adams-Moulton method is
 `ρ = X ^ k - X ^ (k - 1)`. -/
 @[simp] theorem rho_adamsMoulton {k : ℕ} (hk : 0 < k) :
@@ -349,5 +369,13 @@ method converges on every real normed space. -/
 theorem adamsMoulton_isConvergent {k : ℕ} (hk : 0 < k) (E : Type*) [NormedAddCommGroup E]
     [NormedSpace ℝ E] : (adamsMoulton k).IsConvergent E :=
   (adamsMoulton_isConsistent hk).isConvergent (adamsMoulton_rootCondition k) (by simp)
+
+/-- **Order of convergence of the Adams-Moulton method.** For `0 < k`, the `k`-step Adams-Moulton
+method converges with order `q` on a nontrivial real normed space if and only if `q ≤ k + 1`. -/
+@[simp] theorem adamsMoulton_isConvergentOfOrder_iff {k q : ℕ} (hk : 0 < k) (E : Type*)
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] :
+    (adamsMoulton k).IsConvergentOfOrder E q ↔ q ≤ k + 1 :=
+  LinearMultistepMethod.isConvergentOfOrder_iff_le (by simp) (adamsMoulton_rootCondition k)
+    (adamsMoulton_orderConditions hk).1 (adamsMoulton_orderConditions hk).2
 
 end TauCeti

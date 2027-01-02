@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
-import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
@@ -424,6 +424,34 @@ theorem defect_pow (q : ℕ) (h : ℝ) :
   · simp only [defect_def, zero_add, smul_eq_mul, mul_pow, Nat.add_sub_cancel, mul_sub,
       Finset.mul_sum]
     congr 1 <;> refine Finset.sum_congr rfl fun j _ ↦ ?_ <;> push_cast <;> ring
+
+variable {m} in
+/-- If the order conditions hold up to `p`, the defect of `s ↦ s^(p+1)`, for its derivative
+`s ↦ (p + 1) s^p` as the field, is the same at every `t`: it is the monomial
+`h^(p+1) (∑ j, α j j^(p+1) - (p + 1) ∑ j, β j j^p)`. -/
+theorem OrderConditions.defect_pow_succ {p : ℕ} (hord : m.OrderConditions p) (t h : ℝ) :
+    m.defect (fun s _ ↦ ((p + 1 : ℕ) : ℝ) * s ^ p) (fun s ↦ s ^ (p + 1)) t h =
+      h ^ (p + 1) * (∑ j : Fin (k + 1), m.α j * ((j : ℕ) : ℝ) ^ (p + 1) -
+        ((p + 1 : ℕ) : ℝ) * ∑ j : Fin (k + 1), m.β j * ((j : ℕ) : ℝ) ^ p) := by
+  refine Eq.trans ?_ (m.defect_pow (p + 1) h)
+  -- `(t + x h)^(p+1) - (x h)^(p+1)` is a polynomial in `x` of degree at most `p`, as a forward
+  -- difference of `X ^ (p + 1)` composed with `X * C h`
+  set P : ℝ[X] := (taylor t (X ^ (p + 1)) - X ^ (p + 1)).comp (X * C h) with hP
+  have hdeg : P.natDegree ≤ p := natDegree_comp_le.trans <|
+    (Nat.mul_le_mul (natDegree_taylor_sub_le (natDegree_X_pow_le _) t)
+      ((natDegree_mul_C_le _ _).trans natDegree_X_le)).trans_eq (mul_one p)
+  have hval (x : ℝ) : P.eval x = (t + x * h) ^ (p + 1) - (x * h) ^ (p + 1) := by
+    simp [hP]
+    ring
+  have hder (x : ℝ) : (derivative P).eval x =
+      h * (((p + 1 : ℕ) : ℝ) * (t + x * h) ^ p) - h * (((p + 1 : ℕ) : ℝ) * (x * h) ^ p) := by
+    simp [hP, derivative_pow, add_comm t]
+    ring
+  have hex := m.orderConditions_iff_forall_natDegree_le.1 hord P hdeg
+  simp only [hval, hder, mul_sub, mul_left_comm _ h, Finset.sum_sub_distrib,
+    ← Finset.mul_sum] at hex
+  simp only [defect_def, smul_eq_mul, zero_add, Nat.add_sub_cancel]
+  linear_combination hex
 
 /-- A method has order at least `p` when, for every smooth `y : ℝ → ℝ` and every interval
 `[a, b]`, there is `C` with `|∑ j, α j y (t + j h) - h ∑ j, β j y' (t + j h)| ≤ C h^(p+1)` whenever

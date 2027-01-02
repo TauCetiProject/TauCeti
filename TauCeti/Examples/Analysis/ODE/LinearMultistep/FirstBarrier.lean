@@ -157,8 +157,9 @@ theorem orderConditions_threeStep : threeStep.OrderConditions 6 := by
   refine (orderConditions_iff _).2 fun q hq ↦ ?_
   interval_cases q <;> norm_num [Fin.sum_univ_succ]
 
--- So it does not satisfy the root condition.
-example : ¬ threeStep.RootCondition := fun h ↦
+/-- **Check: the root condition is needed.** The order `k + 3` of `threeStep` is above the bound, so
+this method does not satisfy the root condition. -/
+theorem not_rootCondition_threeStep : ¬ threeStep.RootCondition := fun h ↦
   (not_orderConditions_of_rootCondition (by simp) h).1 orderConditions_threeStep
 
 end TauCeti.Examples.LinearMultistepMethod
