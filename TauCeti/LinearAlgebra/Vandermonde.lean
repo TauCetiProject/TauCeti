@@ -166,6 +166,9 @@ The index type `α` may be infinite, and then the rank is `n`.
   each node other than the first to all the others.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
   the superfactorial `sf (n - 1)`.
+* `TauCeti.det_vandermonde_eq_det_descPochhammer`: over any commutative ring, the Vandermonde
+  determinant equals the determinant of the falling-factorial evaluation matrix
+  `((descPochhammer R j).eval (y i))`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
   determinants.**
 * `TauCeti.sum_mul_det_vandermonde_update_sub_one` and `TauCeti.sum_mul_prod_sub_update_sub_one`:
@@ -342,11 +345,11 @@ theorem prod_Ioi_sub_eq_superFactorial (R : Type*) [CommRing R] (n : ℕ) :
 
 /-- The Vandermonde determinant of a node vector, computed in the falling-factorial basis: the
 falling factorials are monic of degree `j`, so they give the same determinant as the powers. -/
-private theorem det_vandermonde_eq_det_descPochhammer {R : Type*} [CommRing R] [Nontrivial R]
-    (m : ℕ) (y : Fin m → R) :
+theorem det_vandermonde_eq_det_descPochhammer {R : Type*} [CommRing R] {m : ℕ} (y : Fin m → R) :
     (Matrix.vandermonde y).det
-      = (Matrix.of fun i j : Fin m => (descPochhammer R (j : ℕ)).eval (y i)).det :=
-  Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde y
+      = (Matrix.of fun i j : Fin m => (descPochhammer R (j : ℕ)).eval (y i)).det := by
+  nontriviality R
+  exact Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde y
     (fun j => descPochhammer R (j : ℕ)) (fun j => descPochhammer_natDegree (j : ℕ))
     (fun j => monic_descPochhammer (j : ℕ))
 
@@ -359,7 +362,7 @@ private theorem det_descPochhammer_sub_eq_det_vandermonde {n : ℕ} (x : Fin (n 
         (descPochhammer ℤ ((j : ℕ) + 1)).eval (x i.succ)
           - (descPochhammer ℤ ((j : ℕ) + 1)).eval (x i.castSucc)).det
       = (Matrix.vandermonde x).det := by
-  rw [det_vandermonde_eq_det_descPochhammer (n + 1) x,
+  rw [det_vandermonde_eq_det_descPochhammer x,
     Matrix.det_eq_det_of_col_zero_eq_one _ fun _ => by simp]
   simp
 
@@ -387,7 +390,7 @@ theorem factorial_mul_sum_det_vandermonde {n : ℕ} (x : Fin (n + 1) → ℤ)
           ∑ t ∈ Finset.Icc (x i.castSucc) (x i.succ - 1),
             (descPochhammer ℤ (j : ℕ)).eval t).det := by
     rw [hbox]
-    exact Finset.sum_congr rfl fun y _ => det_vandermonde_eq_det_descPochhammer n y
+    exact Finset.sum_congr rfl fun y _ => det_vandermonde_eq_det_descPochhammer y
   have hscale : (Matrix.of fun i j : Fin n =>
         (descPochhammer ℤ ((j : ℕ) + 1)).eval (x i.succ)
           - (descPochhammer ℤ ((j : ℕ) + 1)).eval (x i.castSucc))
@@ -410,7 +413,7 @@ theorem factorial_mul_sum_det_vandermonde {n : ℕ} (x : Fin (n + 1) → ℤ)
 
 /-- Lowering one node of a Vandermonde matrix by one, read in the falling-factorial basis: only
 the corresponding row of the matrix changes. -/
-private theorem det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ}
+private theorem det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ}
     (y : Fin m → R) (i : Fin m) :
     (Matrix.vandermonde (Function.update y i (y i - 1))).det
       = ((Matrix.of fun k j : Fin m => (descPochhammer R (j : ℕ)).eval (y k)).updateRow i
@@ -426,7 +429,7 @@ private theorem det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontriv
 /-- **The left shift of a lowered node.**  Weighting by `yᵢ` the Vandermonde determinant with the
 node `yᵢ` lowered by one gives `yᵢ` times the falling-factorial determinant of `y`, less the same
 determinant with its `i`-th row scaled entry by entry by the degrees `j`. -/
-private theorem mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ}
+private theorem mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ}
     (y : Fin m → R) (i : Fin m) {N : Matrix (Fin m) (Fin m) R}
     (hNdef : N = Matrix.of fun k j : Fin m => (descPochhammer R (j : ℕ)).eval (y k)) :
     y i * (Matrix.vandermonde (Function.update y i (y i - 1))).det
@@ -458,9 +461,6 @@ theorem sum_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ
     (∑ i, y i * (Matrix.vandermonde (Function.update y i (y i - 1))).det)
       = ((∑ i, y i) - ∑ i : Fin m, ((i : ℕ) : R)) * (Matrix.vandermonde y).det := by
   classical
-  -- over the trivial ring there is nothing to prove, and the falling factorials have no degree
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
   rw [Finset.sum_congr rfl fun i _ => mul_det_vandermonde_update_sub_one y i rfl,
     Finset.sum_sub_distrib, ← Finset.sum_mul, Matrix.sum_det_updateRow_mul_row,
     det_vandermonde_eq_det_descPochhammer]
@@ -505,15 +505,12 @@ and weighting by the square of that node, then summing over the nodes, multiplie
 determinant by `∑ yᵢ² - ∑ i² - (m - 1) (∑ yᵢ - ∑ i)`, the sums of `i` running over
 `0, 1, …, m - 1`.  Together with `TauCeti.sum_mul_det_vandermonde_update_sub_one` it computes the
 lowering sum for the weights `yᵢ`, `yᵢ²` and their linear combinations. -/
-theorem sum_sq_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ}
-    (y : Fin m → R) :
+theorem sum_sq_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ} (y : Fin m → R) :
     (∑ i, y i ^ 2 * (Matrix.vandermonde (Function.update y i (y i - 1))).det)
       = ((∑ i, y i ^ 2) - ∑ i : Fin m, ((i : ℕ) : R) ^ 2
           - ((m : R) - 1) * ((∑ i, y i) - ∑ i : Fin m, ((i : ℕ) : R)))
         * (Matrix.vandermonde y).det := by
   classical
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
   -- with no nodes both sides vanish
   obtain _ | k := m
   · simp
