@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Pi.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
+import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # The simply connected cover of a based root datum, and its product with a torus
@@ -72,6 +73,9 @@ roots, and its semisimple part is written in terms of the pinned data of the Dyn
   times a torus is injective on weights and on coweights.
 * `RootPairing.Base.finiteIndex_range_simplyConnectedProdTorusHom_weightMap`: its image on weights
   has finite index.
+* `RootPairing.Base.exists_simplyConnectedProdTorus_equiv`: the simply connected cover times a torus
+  is equivalent to a root datum on the standard lattice of the same rank as the weights of the root
+  datum.
 
 ## References
 
@@ -82,6 +86,8 @@ roots, and its semisimple part is written in terms of the pinned data of the Dyn
 public section
 
 open Function Module Set TauCeti
+
+universe w
 
 namespace RootPairing.Base
 
@@ -510,6 +516,23 @@ theorem finiteIndex_range_simplyConnectedProdTorusHom_weightMap :
     (LinearMap.range b.simplyConnectedProdTorusHom.weightMap).toAddSubgroup.FiniteIndex :=
   b.simplyConnectedProdTorusIsogeny_weightMap ▸
     b.simplyConnectedProdTorusIsogeny.weightMap_finiteIndex
+
+/-- **The simply connected cover times a torus in coordinates**: it is equivalent to a root datum on
+the standard lattice of the same rank as the weight lattice `X` of `P`. The lattice is indexed by
+`ULift (Fin _)`, as the character lattice of a split torus over a ring in any universe is. -/
+theorem exists_simplyConnectedProdTorus_equiv :
+    ∃ Q : RootDatum ι (ULift.{w} (Fin (finrank ℤ X)) →₀ ℤ)
+      (Dual ℤ (ULift.{w} (Fin (finrank ℤ X)) →₀ ℤ)),
+      Nonempty (b.simplyConnectedProdTorus.Equiv Q) := by
+  have : IsReflexive ℤ Y := .of_isPerfPair P.flip.toLinearMap
+  let L := (∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × Dual ℤ P.flip.corootKer
+  have hrank : finrank ℤ L = finrank ℤ X := by
+    have := b.finiteIndex_range_simplyConnectedProdTorusHom_weightMap
+    rw [← LinearMap.finrank_range_of_inj b.simplyConnectedProdTorusHom_weightMap_injective]
+    exact (AddSubgroup.finrank_eq_of_finiteIndex
+      (LinearMap.range b.simplyConnectedProdTorusHom.weightMap).toAddSubgroup).symm
+  exact ⟨_, ⟨b.simplyConnectedProdTorus.equivMapDual b.sigmaComponentIndexEquiv.symm
+    ((finBasisOfFinrankEq ℤ L hrank).reindex _root_.Equiv.ulift.symm).repr⟩⟩
 
 section ComapWeight
 

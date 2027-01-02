@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Torus
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ProdTorus
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 
@@ -40,6 +41,8 @@ The tori of this family are given in the same way, the root data on their charac
 
 * `TauCeti.SplitMaximalTorus.smooth_iteratedTensorProduct_prodTorusFactor`: the product is smooth if
   the `G k` are.
+* `SplitMaximalTorus.reductiveCommHopfAlgPropertyOver_iteratedTensorProduct_prodTorusFactor`, in the
+  namespace `TauCeti`: the product is reductive if the `G k` are.
 * `TauCeti.SplitMaximalTorus.includeFactor_some_prodTorus_coordinateMap` and
   `TauCeti.SplitMaximalTorus.includeFactor_none_prodTorus_coordinateMap`: the projections of the
   split maximal torus to the factors.
@@ -92,6 +95,14 @@ theorem smooth_iteratedTensorProduct_prodTorusFactor [Finite κ] (h : ∀ k, Alg
   CommHopfAlgCat.smooth_iteratedTensorProduct.{u, u} (h := fun
     | none => SplitTorus.algebraSmooth_coordinateRing R _
     | some k => h k)
+
+/-- **The product of reductive group schemes with a split torus is reductive.** -/
+theorem reductiveCommHopfAlgPropertyOver_iteratedTensorProduct_prodTorusFactor [Finite κ]
+    [∀ k, Algebra.FiniteType R (H k)] (h : ∀ k, reductiveCommHopfAlgPropertyOver R (.of R (H k))) :
+    reductiveCommHopfAlgPropertyOver R
+      (.of R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R (prodTorusFactor H m))) :=
+  .iteratedTensorProduct (Option.forall.mpr
+    ⟨SplitTorus.reductiveCommHopfAlgPropertyOver_coordinateRing R m, h⟩)
 
 /-! ### The split maximal torus -/
 
