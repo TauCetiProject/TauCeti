@@ -69,13 +69,7 @@ theorem invariantsComap_bijective_of_titsSystem [IsSmooth ρ] [CompactSpace K]
     {ψ : H →* G} (hψ : K ≤ ψ.range) (hB : K.comap ψ = T.subgroupB) (haψ : φ a ∈ ψ.range) :
     Function.Bijective (pr.invariantsComap K) := by
   obtain ⟨h, hh⟩ := haψ
-  have hT := hh ▸ hK.isUnit_invariantsDoubleCosetOperator_of_titsSystem (ρ := ρ) hKo T hψ hB h
-  have hbij (n : ℕ) := (Module.End.isUnit_iff _).1 (hT.pow n)
-  refine ⟨LinearMap.ker_eq_bot.1 ?_, pr.invariantsComap_surjective_of_range_pow_succ_eq hsurj
-    hker.ge hK hKo hf ha.mem_positiveSubmonoid ha.exists_inv_pow_mul_mul_mem haK ⟨0, ?_⟩⟩
-  · rw [pr.ker_invariantsComap_eq_iSup_ker_invariantsDoubleCosetOperator_pow hker hK hKo hf
-      ha.mem_positiveSubmonoid ha.exists_pow_mul_mul_inv_mem haK]
-    exact iSup_eq_bot.2 fun n ↦ LinearMap.ker_eq_bot.2 (hbij n).1
-  · rw [LinearMap.range_eq_top.2 (hbij _).2, LinearMap.range_eq_top.2 (hbij 0).2]
+  exact pr.invariantsComap_bijective_of_isUnit hsurj hker hK hKo hf ha haK
+    (hh ▸ hK.isUnit_invariantsDoubleCosetOperator_of_titsSystem hKo T hψ hB h)
 
 end Representation.IntertwiningMap
