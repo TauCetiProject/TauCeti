@@ -104,6 +104,8 @@ requiring the reference measure itself to be sigma-finite.
   does not change the mass of that set.
 * `MeasureTheory.withDensity_add_left₀`: weighting by a sum of densities, the first of them almost
   everywhere measurable, is the sum of the weighted measures.
+* `MeasureTheory.withDensity_ofReal_midpoint`: the midpoint of two nonnegative real densities is the
+  density of half the sum of the weighted measures.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
   respect to itself weighted by an almost-everywhere positive real density.
 * `MeasureTheory.absolutelyContinuous_withDensity_coe`: the same for an almost-everywhere positive
@@ -574,6 +576,19 @@ theorem withDensity_add_left₀ {α : Type*} [MeasurableSpace α] {μ : Measure 
   ext s hs
   simp only [withDensity_apply _ hs, add_apply, Pi.add_apply]
   exact lintegral_add_left' hf.restrict _
+
+/-- The midpoint of two real densities, nonnegative almost everywhere and the first of them almost
+everywhere measurable, is the density of half the sum of their weighted measures. -/
+theorem withDensity_ofReal_midpoint {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ}
+    (hf : AEMeasurable f μ) (hf0 : 0 ≤ᵐ[μ] f) (hg0 : 0 ≤ᵐ[μ] g) :
+    μ.withDensity (fun x ↦ ENNReal.ofReal ((f x + g x) / 2)) =
+      (2⁻¹ : ℝ≥0∞) • (μ.withDensity (fun x ↦ ENNReal.ofReal (f x)) +
+        μ.withDensity fun x ↦ ENNReal.ofReal (g x)) := by
+  rw [← withDensity_add_left₀ hf.ennreal_ofReal, ← withDensity_smul' _ _ (by simp)]
+  refine withDensity_congr_ae ?_
+  filter_upwards [hf0, hg0] with x hfx hgx
+  rw [Pi.smul_apply, Pi.add_apply, smul_eq_mul, div_eq_inv_mul, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_add hfx hgx, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
 
 /-- The null-measurable version of `MeasureTheory.withDensity_indicator`: weighting `μ` by `f`
 extended by zero off a null-measurable set `s` is weighting `μ⌞s` by `f`. -/

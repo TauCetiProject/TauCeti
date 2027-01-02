@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StrongLaw
+import TauCeti.Analysis.SpecialFunctions.Log.Midpoint
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Log.Max
+import TauCeti.MeasureTheory.Integral.Log.Midpoint
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
@@ -191,84 +193,6 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
   simp only [Real.dist_eq, add_zero]
   exact le_trans (by linarith) (le_abs_self _)
 
-/-- The midpoint of two nonnegative densities is the density of half the sum of their laws. -/
-private theorem withDensity_ofReal_midpoint {f g : X → ℝ} (hf : AEMeasurable f ν)
-    (hf0 : 0 ≤ f) (hg0 : 0 ≤ g) :
-    ν.withDensity (fun x ↦ ENNReal.ofReal ((f x + g x) / 2)) =
-      (2⁻¹ : ℝ≥0∞) • (ν.withDensity (fun x ↦ ENNReal.ofReal (f x)) +
-        ν.withDensity fun x ↦ ENNReal.ofReal (g x)) := by
-  have h (x : X) : ENNReal.ofReal ((f x + g x) / 2) =
-      2⁻¹ * (ENNReal.ofReal (f x) + ENNReal.ofReal (g x)) := by
-    rw [div_eq_inv_mul, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add (hf0 x) (hg0 x),
-      ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  simp only [h]
-  exact (withDensity_smul' _ _ (by simp)).trans
-    (congrArg _ (withDensity_add_left₀ hf.ennreal_ofReal _))
-
-/-- For `c > 0`, the function `t ↦ log ((t⁺ + c) / 2)` is continuous. -/
-private theorem continuous_log_midpoint {c : ℝ} (hc : 0 < c) :
-    Continuous fun t : ℝ ↦ Real.log ((max t 0 + c) / 2) :=
-  Continuous.log (by fun_prop) fun t ↦ by positivity
-
-/-- For `c > 0`, the function `t ↦ log ((t⁺ + c) / 2)` is monotone. -/
-private theorem monotone_log_midpoint {c : ℝ} (hc : 0 < c) :
-    Monotone fun t : ℝ ↦ Real.log ((max t 0 + c) / 2) :=
-  fun _ _ h ↦ Real.log_le_log (by positivity) (by gcongr)
-
-/-- The hypotheses on the supremum of the likelihood ratio over a set `U` of parameters pass from
-`p θ` to the midpoints `(p θ + f₀) / 2`. -/
-private theorem aemeasurable_iSup_log_midpoint {U : Set Θ} [Nonempty U] {P₀ : Measure X}
-    {f₀ : X → ℝ} (h0 : ∀ θ x, 0 ≤ p θ x) (hpos : ∀ᵐ x ∂P₀, 0 < f₀ x)
-    (hbdd : ∀ᵐ x ∂P₀, BddAbove (range fun θ ↦ p θ x))
-    (hm : AEMeasurable (fun x ↦ ⨆ θ : U, p (θ : Θ) x / f₀ x) P₀)
-    (hint : ∫⁻ x, ⨆ θ : U, ENNReal.ofReal (Real.log (p (θ : Θ) x / f₀ x)) ∂P₀ < ⊤) :
-    AEMeasurable (fun x ↦ ⨆ θ : U, Real.log ((p (θ : Θ) x + f₀ x) / 2) - Real.log (f₀ x)) P₀ ∧
-      ∫⁻ x, ⨆ θ : U, ENNReal.ofReal (Real.log ((p (θ : Θ) x + f₀ x) / 2) - Real.log (f₀ x))
-        ∂P₀ < ⊤ := by
-  have hφc := continuous_log_midpoint one_pos
-  have hEq (x : X) (hx : 0 < f₀ x) (θ : Θ) : Real.log ((p θ x + f₀ x) / 2) - Real.log (f₀ x) =
-      Real.log ((max (p θ x / f₀ x) 0 + 1) / 2) := by
-    have := h0 θ x
-    rw [← Real.log_div (by positivity) hx.ne', max_eq_left (by positivity)]
-    congr 1
-    field_simp
-  refine ⟨(hφc.measurable.comp_aemeasurable hm).congr ?_, (lintegral_mono_ae ?_).trans_lt hint⟩
-  · filter_upwards [hpos, hbdd] with x hx hb
-    simp only [Function.comp_apply, hEq x hx]
-    refine (monotone_log_midpoint one_pos).map_ciSup_of_continuousAt hφc.continuousAt ?_
-    obtain ⟨B, hB⟩ := hb
-    exact ⟨B / f₀ x, by rintro _ ⟨t, rfl⟩; exact div_le_div_of_nonneg_right (hB ⟨t, rfl⟩) hx.le⟩
-  · filter_upwards [hpos] with x hx
-    refine iSup_mono fun t ↦ ?_
-    have hs : 0 ≤ p (t : Θ) x / f₀ x := div_nonneg (h0 _ _) hx.le
-    rw [hEq x hx, max_eq_left hs]
-    rcases le_total (p (t : Θ) x / f₀ x) 1 with h | h
-    · rw [ENNReal.ofReal_of_nonpos (Real.log_nonpos (by positivity) (by linarith))]
-      exact zero_le
-    · exact ENNReal.ofReal_le_ofReal (Real.log_le_log (by positivity) (by linarith))
-
-/-- If a likelihood nearly maximizes, so does the likelihood of the midpoints, with half the error.
-This is the inequality `√(a b) ≤ (a + b) / 2` between geometric and arithmetic mean. -/
-private theorem sum_log_le_sum_log_midpoint {ι : Type*} [Fintype ι] {a b : ι → ℝ} {R : ℝ}
-    (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 < b i) (h : ∏ i, b i ≤ Real.exp R * ∏ i, a i) :
-    ∑ i, Real.log (b i) ≤ ∑ i, Real.log ((a i + b i) / 2) + 2⁻¹ * R := by
-  have hP : 0 < ∏ i, b i := Finset.prod_pos fun i _ ↦ hb i
-  have hQ : 0 < ∏ i, a i := pos_of_mul_pos_right (hP.trans_le h) (Real.exp_pos _).le
-  have ha' (i : ι) : 0 < a i := (ha i).lt_of_ne' fun h ↦
-    hQ.ne' (Finset.prod_eq_zero (Finset.mem_univ i) h)
-  have hl := Real.log_le_log hP h
-  rw [Real.log_mul (Real.exp_pos _).ne' hQ.ne', Real.log_exp,
-    Real.log_prod fun i _ ↦ (hb i).ne', Real.log_prod fun i _ ↦ (ha' i).ne'] at hl
-  have hi (i : ι) : 2⁻¹ * (Real.log (a i) + Real.log (b i)) ≤ Real.log ((a i + b i) / 2) := by
-    have := Real.log_le_log (mul_pos (ha' i) (hb i))
-      (show a i * b i ≤ ((a i + b i) / 2) ^ 2 by linarith [four_mul_le_sq_add (a i) (b i)])
-    rw [Real.log_mul (ha' i).ne' (hb i).ne', Real.log_pow] at this
-    push_cast at this
-    linarith
-  have hs := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hi i
-  rw [← Finset.mul_sum, Finset.sum_add_distrib] at hs
-  linarith
-
 /-- The local step of Wald's proof for nonnegative densities: for `θ ≠ θ₀`, the differences
 `log ((p θ' x + p θ₀ x) / 2) - log (p θ₀ x)` with `θ'` in some ball about `θ` are bounded
 `P₀`-a.e. by one `P₀`-integrable function of negative integral. -/
@@ -290,7 +214,7 @@ private theorem exists_ball_log_midpoint_integral_lt_zero [PseudoMetricSpace Θ]
       ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)), ∀ θ' ∈ Metric.ball θ r,
         Real.log ((p θ' x + p θ₀ x) / 2) - Real.log (p θ₀ x) ≤ W x := by
   have hpos := ae_pos_withDensity_ofReal (hp θ₀)
-  have hmid := withDensity_ofReal_midpoint (hp θ) (h0 θ) (h0 θ₀)
+  have hmid := withDensity_ofReal_midpoint (hp θ) (ae_of_all _ (h0 θ)) (ae_of_all _ (h0 θ₀))
   refine exists_ball_integral_lt_zero (p := fun θ x ↦ (p θ x + p θ₀ x) / 2)
     (((hp θ).add (hp θ₀)).div_const 2) (hp θ₀) ?_ ?_ (fun h ↦ hne ?_) ?_ hr₀ fun r hr ↦ ?_
   · filter_upwards [hpos] with x hx
@@ -307,10 +231,12 @@ private theorem exists_ball_log_midpoint_integral_lt_zero [PseudoMetricSpace Θ]
     rw [h2, two_smul]
   · filter_upwards [hpos, husc] with x hx hu
     simpa only [Function.comp_def, max_eq_left (h0 _ x)] using
-      (continuous_log_midpoint hx).comp_upperSemicontinuous hu (monotone_log_midpoint hx)
-  · have : Nonempty (Metric.ball θ r) := ⟨⟨θ, Metric.mem_ball_self hr.1⟩⟩
-    exact aemeasurable_iSup_log_midpoint h0 hpos (husc.mono fun _ h ↦ h.bddAbove_range)
-      (hball r hr).1 (hball r hr).2
+      (Real.continuous_log_midpoint hx).comp_upperSemicontinuous hu (Real.monotone_log_midpoint hx)
+  · have h0' : ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)),
+        ∀ θ' : Metric.ball θ r, 0 ≤ p θ' x := ae_of_all _ fun x _ ↦ h0 _ x
+    exact ⟨aemeasurable_iSup_log_midpoint_sub_log h0' hpos
+        (husc.mono fun _ h ↦ h.bddAbove_range.range_comp_right Subtype.val) (hball r hr).1,
+      (lintegral_iSup_ofReal_log_midpoint_sub_log_le h0' hpos).trans_lt (hball r hr).2⟩
 
 /-- **Wald's consistency theorem for maximum likelihood.** Let `Θ` be a compact pseudometric space
 and `p θ` nonnegative densities of mass at most `1`, `ν`-a.e. measurable, with
@@ -381,7 +307,7 @@ theorem tendstoInProbability_mle_of_isCompact_of_nonneg [PseudoMetricSpace Θ] [
     (fun n ↦ ?_) fun n y hy ↦ by simpa only [mem_iUnion, exists_prop] using hcover hy
   filter_upwards [hmax n, Measure.ae_pi_of_ae fun _ : Fin n ↦ ae_pos_withDensity_ofReal (hp θ₀)]
     with x hx hx0
-  exact sum_log_le_sum_log_midpoint (fun i ↦ h0 _ _) hx0 hx
+  exact Real.sum_log_le_sum_log_midpoint (fun i _ ↦ h0 _ _) (fun i _ ↦ hx0 i) hx
 
 /-- **Wald's consistency theorem for maximum likelihood, for densities positive under the true
 law.** Let `Θ` be a compact pseudometric space and `p θ` densities of mass at most `1`, `ν`-a.e.
@@ -424,8 +350,8 @@ theorem tendstoInProbability_mle_of_isCompact [PseudoMetricSpace Θ] [CompactSpa
     TendstoInProbability
       (fun n ↦ Measure.pi fun _ : Fin n ↦ ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) θhat
       atTop θ₀ := by
-  -- Replace `p θ` by a nonnegative version that agrees with it almost everywhere under `ν`, and
-  -- whose logarithm is `log (p θ x)` at every `θ` once `0 < p θ₀ x`.
+  -- Replace `p θ` by a nonnegative `q θ` that agrees `ν`-a.e. with the positive part of `p θ`, and
+  -- so has the same law, and whose logarithm is `log (p θ x)` at every `θ` once `0 < p θ₀ x`.
   let q : Θ → X → ℝ := fun θ x ↦ if 0 < p θ₀ x then Real.exp (Real.log (p θ x)) else max (p θ x) 0
   have hqp (θ : Θ) : (fun x ↦ max (p θ x) 0) =ᵐ[ν] q θ := by
     filter_upwards [(ae_withDensity_iff' (hp θ₀).1.ennreal_ofReal).1 (hp θ).2] with x hx
