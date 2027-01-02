@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.AutomorphicForms.CentralCharacterL2.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BlockUnipotent
 public import TauCeti.RepresentationTheory.Automorphic.CuspidalSpectrum.EquivariantL2
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.ConstantTerm
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The cuspidal spectrum of `GLₙ` with a central character
@@ -46,9 +45,8 @@ representation `π` to its twist `π ⊗ χ`.
 * `TauCeti.toEquivariantL2_mem_cuspidalCentralCharacterL2_iff_hasVanishingConstantTerms`: the class
   of a continuous function is cuspidal exactly when the function has vanishing constant terms, in
   the sense of `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`.
-* `TauCeti.unitarilyEquivalent_charTwist_det_centralCharacterL2`,
-  `TauCeti.unitarilyEquivalent_charTwist_det_cuspidalCentralCharacterL2`: the twist by `χ ∘ det` of
-  the whole space and of the cuspidal subspace for `ω` is the same space for `ω χⁿ`.
+* `TauCeti.unitarilyEquivalent_charTwist_det_cuspidalCentralCharacterL2`: the twist by `χ ∘ det` of
+  the cuspidal subspace for `ω` is the cuspidal subspace for `ω χⁿ`.
 * `TauCeti.finrank_contIntertwiningMap_charTwist_det_cuspidalCentralCharacterL2`: a representation
   and its twist by `χ ∘ det` have the same multiplicity in the cuspidal spectra for `ω` and `ω χⁿ`.
 * `TauCeti.toEquivariantL2_det_mem_orthogonal_cuspidalCentralCharacterL2`: for `n ≥ 2` the functions
@@ -109,37 +107,14 @@ theorem toEquivariantL2_mem_cuspidalCentralCharacterL2_iff_hasVanishingConstantT
   · refine forall_congr' fun k ↦ ?_
     rw [Subgroup.constantTerm_congr_subgroupOf _ _
       (centerMulRange_subgroupOf_unitriangularSubgroup K 𝔸[K] _)]
-  · have h := hf.map_smul ⟨_, map_mem_centerMulRange (γ : GL (Fin (n + 1)) K)⟩ g
-    rw [UpperUnitriangularGroup.coe_map]
-    rwa [centerMulRangeCharacter_map, OneMemClass.coe_one, one_smul, Subgroup.smul_def,
-      smul_eq_mul] at h
+  · rw [UpperUnitriangularGroup.coe_map]
+    exact ((isEquivariantL2_centerMulRangeCharacter_iff hω).1 hf).2.2.1 γ g
 
 /-! ### Twists by idele class characters -/
 
 section Twist
 
 variable (hχ : Continuous χ) (hχK : ∀ x : Kˣ, χ (Units.map (algebraMap K 𝔸[K]) x) = 1)
-
-private theorem measurable_coe_comp_det {m : Type*} [Fintype m] [DecidableEq m]
-    (hχ : Continuous χ) : Measurable fun g : GL m 𝔸[K] ↦ ((χ.comp det) g : ℂ) :=
-  (continuous_subtypeVal.comp (hχ.comp GeneralLinearGroup.continuous_det)).measurable
-
-include hχ hχK in
-/-- **Twisting the spectrum of `GLₙ`**: for idele class characters `ω` and `χ`, the twist by
-`χ ∘ det` of the representation of `GLₙ(𝔸)` on `L²(Z(𝔸) GLₙ(K) \ GLₙ(𝔸), ω)` is unitarily
-equivalent to the representation on `L²(Z(𝔸) GLₙ(K) \ GLₙ(𝔸), ω χⁿ)`. -/
-theorem unitarilyEquivalent_charTwist_det_centralCharacterL2 {m : Type*} [Fintype m] [DecidableEq m]
-    [Nonempty m] {ρ : Measure (orbitRel.Quotient (centerMulRange m K 𝔸[K]) (GL m 𝔸[K]))}
-    [SMulInvariantMeasure (GL m 𝔸[K])ᵐᵒᵖ
-      (orbitRel.Quotient (centerMulRange m K 𝔸[K]) (GL m 𝔸[K])) ρ]
-    {hωχ : ∀ x : Kˣ, (ω * χ ^ Fintype.card m) (Units.map (algebraMap K 𝔸[K]) x) = 1} :
-    (ContRepresentation.charTwist (Unitary.toUnits.comp (χ.comp det))
-      (EquivariantL2.rightTranslation (GL m 𝔸[K]) ℂ
-        (centerMulRangeCharacter ω hω) ρ)).UnitarilyEquivalent
-      (EquivariantL2.rightTranslation (GL m 𝔸[K]) ℂ
-        (centerMulRangeCharacter (ω * χ ^ Fintype.card m) hωχ) ρ) :=
-  EquivariantL2.unitarilyEquivalent_charTwist_rightTranslation (measurable_coe_comp_det hχ)
-    fun k ↦ centerMulRangeCharacter_mul_pow_card hω hχK k
 
 include hχK in
 private theorem centerMulRangeCharacter_mul_pow
@@ -191,8 +166,9 @@ orthogonal to the cusp forms. -/
 theorem toEquivariantL2_det_mem_orthogonal_cuspidalCentralCharacterL2 [NeZero n]
     (h : IsEquivariantL2 (centerMulRangeCharacter ω hω) ρ
       fun g : GL (Fin (n + 1)) 𝔸[K] ↦ (χ (det g) : ℂ)) :
-    h.toEquivariantL2 ∈ (cuspidalCentralCharacterL2 hω ρ)ᗮ :=
-  EquivariantL2.toEquivariantL2_character_mem_orthogonal_cuspidalSubspace (χ := χ.comp det) h
-    (i := 0) fun _ ↦ comp_det_apply_eq_one
+    h.toEquivariantL2 ∈ (cuspidalCentralCharacterL2 hω ρ)ᗮ := by
+  simpa only [MonoidHom.comp_apply] using
+    EquivariantL2.toEquivariantL2_character_mem_orthogonal_cuspidalSubspace (χ := χ.comp det)
+      (by simpa only [MonoidHom.comp_apply] using h) (i := 0) fun _ ↦ comp_det_apply_eq_one
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Twis
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.LocallyIntegrable
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Character
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -234,8 +235,8 @@ theorem coe_cuspidalRightTranslation_apply (y : 𝒢) (u : cuspidalSubspace E ρ
 /-- Right translation on the cuspidal subspace is strongly continuous. -/
 theorem continuous_cuspidalRightTranslation_apply (u : cuspidalSubspace E ρ hN) :
     Continuous fun y ↦ cuspidalRightTranslation E ρ hN y u :=
-  continuous_induced_rng.2 <| (continuous_rightTranslation_apply_of_isClosed
-    (u : EquivariantL2 ω ρ E)).congr fun y ↦ (coe_cuspidalRightTranslation_apply y u).symm
+  ContRepresentation.continuous_subrepresentation_apply
+    continuous_rightTranslation_apply_of_isClosed u
 
 /-- Right translation on the cuspidal subspace is unitary. -/
 theorem isUnitary_cuspidalRightTranslation : (cuspidalRightTranslation E ρ hN).IsUnitary :=
@@ -284,7 +285,8 @@ theorem cuspidalSubspace_le_of_conj {κ : Type*} {N' : κ → Subgroup 𝒢}
   filter_upwards [(measurePreserving_mul_left haar (γ : 𝒢)⁻¹).quasiMeasurePreserving.ae (hu i)]
     with g hg
   have : SMulCommClass ℝ 𝕜 E := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
-  have hfγ : (fun x ↦ f (γ * x)) = (ω γ : 𝕜) • f := funext (hf.map_smul γ)
+  have hfγ : (fun x ↦ f (γ * x)) = (ω γ : 𝕜) • f := funext fun x ↦ by
+    simpa [Subgroup.smul_def] using hf.map_smul γ x
   have hfg := H.constantTerm_mul_left_eq_constantTerm_comp_mul_left (N i) γ.property hNγ
     hf.stronglyMeasurable.measurable (apply_mul_of_mem_inf (hN' k) hf) ((γ : 𝒢)⁻¹ * g)
   rw [mul_inv_cancel_left, hfγ, Subgroup.constantTerm_smul, Pi.smul_apply, hg] at hfg
@@ -359,9 +361,9 @@ theorem finrank_contIntertwiningMap_charTwist_cuspidalRightTranslation {V : Type
 
 end Twist
 
-/-! ### Characters are orthogonal to cusp forms -/
+/-! ### Characters that are trivial on some `N i` -/
 
-/-- **One-dimensional representations are not cuspidal.** Let `χ` be a unitary character of `𝒢` that
+/-- **Characters that are trivial on some `N i` are orthogonal to the cuspidal subspace.** Let `χ` be a unitary character of `𝒢` that
 lies in `L²(H \ 𝒢, ω; ρ)` and is trivial on some member of the family `N`. Then `χ` is orthogonal to
 the cuspidal subspace. -/
 theorem toEquivariantL2_character_mem_orthogonal_cuspidalSubspace {χ : 𝒢 →* unitary 𝕜}

@@ -172,8 +172,8 @@ theorem _root_.TauCeti.IsEquivariantL2.unitary_smul (hf : IsEquivariantL2 ω ρ 
   memLp_norm := by simpa only [norm_smul, CStarRing.norm_coe_unitary, one_mul] using hf.memLp_norm
 
 include ha in
-private theorem measurable_coe_inv : Measurable fun x ↦ ((a⁻¹) x : 𝕜) :=
-  RCLike.continuous_conj.measurable.comp ha
+private theorem measurable_coe_inv : Measurable fun x ↦ ((a⁻¹) x : 𝕜) := by
+  simpa only [Pi.inv_apply, Pi.inv_def, Unitary.coe_inv] using ha.inv
 
 omit [MeasurableSpace X] in
 include h in
