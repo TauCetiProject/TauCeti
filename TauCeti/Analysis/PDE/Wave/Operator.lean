@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.Taylor.Integral
@@ -37,6 +39,8 @@ constant or equal to `u`.
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
 * `TauCeti.fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient`: the joint differential of a real
   function `φ` of `(t, x)` in the direction `(s, y)` is `s ∂ₜφ + ⟪∇φ, y⟫`.
+* `DifferentiableAt.timeDeriv_sub`, `ContDiffAt.waveOp_sub`: subtraction laws for the time
+  derivative and the wave operator.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
   with translation in time, `u ↦ (t ↦ u (a + t))`.
 * `TauCeti.waveOp_comp_neg`: the wave operator commutes with time reversal, `u ↦ (t ↦ u (-t))`.
@@ -84,6 +88,14 @@ theorem timeDeriv_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     timeDeriv u t x = deriv (fun s ↦ u s x) t :=
   (rfl)
 
+/-- The time derivative of a difference `u - v` at `(t, x)` is the difference of the time
+derivatives, when both time sections through `x` are differentiable at `t`. -/
+@[simp]
+theorem _root_.DifferentiableAt.timeDeriv_sub {u v : ℝ → E → F} {t : ℝ} {x : E}
+    (hu : DifferentiableAt ℝ (fun s ↦ u s x) t) (hv : DifferentiableAt ℝ (fun s ↦ v s x) t) :
+    timeDeriv (u - v) t x = timeDeriv u t x - timeDeriv v t x :=
+  deriv_fun_sub hu hv
+
 /-- The time derivative commutes with translation in time. -/
 @[simp]
 theorem timeDeriv_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
@@ -115,6 +127,18 @@ def waveOp (u : ℝ → E → F) (t : ℝ) (x : E) : F :=
 theorem waveOp_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     waveOp u t x = deriv (deriv fun s ↦ u s x) t - Δ (u t) x :=
   (rfl)
+
+/-- The wave operator of a difference `u - v` at `(t, x)` is the difference of the wave
+operators, when the time sections through `x` are `C²` at `t` and the space sections at time
+`t` are `C²` at `x`. -/
+@[simp]
+theorem _root_.ContDiffAt.waveOp_sub {u v : ℝ → E → F} {t : ℝ} {x : E}
+    (hut : ContDiffAt ℝ 2 (fun s ↦ u s x) t) (hvt : ContDiffAt ℝ 2 (fun s ↦ v s x) t)
+    (hux : ContDiffAt ℝ 2 (u t) x) (hvx : ContDiffAt ℝ 2 (v t) x) :
+    waveOp (u - v) t x = waveOp u t x - waveOp v t x := by
+  simp only [waveOp_def, Pi.sub_apply]
+  rw [deriv_deriv_fun_sub hut hvt, hux.laplacian_sub hvx]
+  abel
 
 /-- The wave operator commutes with translation in time. -/
 @[simp]
