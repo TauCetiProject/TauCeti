@@ -39,6 +39,10 @@ assume `0 ≤ t`.
 
 * `TauCeti.Probability.ouKernel_apply`: `ouKernel t x` is the Gaussian law with mean
   `e^(-t) • x` and covariance `(1 - e^(-2t)) • 1`.
+* `TauCeti.Probability.hasLaw_inner_ouKernel`: under `ouKernel t x` the linear functional `⟪v, ·⟫`
+  has law `N(e^(-t) ⟪v, x⟫, max ((1 - e^(-2t)) ‖v‖²) 0)`.
+* `TauCeti.Probability.hasLaw_eval_ouKernel`: under `ouKernel t x` the `i`-th coordinate has law
+  `N(e^(-t) x i, max (1 - e^(-2t)) 0)`, which is a point mass for `t ≤ 0`.
 * `TauCeti.Probability.ouKernel_comp`: the kernels form a semigroup,
   `ouKernel s ∘ₖ ouKernel t = ouKernel (s + t)` for `s, t ≥ 0`, with `ouKernel 0 = Kernel.id`.
 * `TauCeti.Probability.invariant_ouKernel`: the standard Gaussian law is invariant.
@@ -139,6 +143,35 @@ theorem ouKernel_apply_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace �
     Real.sqrt_eq_zero'.2 (sub_nonpos.2 (Real.one_le_exp (by linarith)))
   rw [ouKernel_apply_eq_map, hσ]
   simp [Measure.map_const]
+
+/-- Under the Ornstein–Uhlenbeck kernel started at `x`, the linear functional `⟪v, ·⟫` is a real
+Gaussian variable with mean `e^(-t) ⟪v, x⟫` and variance `(1 - e^(-2t)) ‖v‖²`, truncated to `0` for
+`t ≤ 0`, where there is no noise. -/
+theorem hasLaw_inner_ouKernel (t : ℝ) (v x : EuclideanSpace ℝ ι) :
+    HasLaw (fun y ↦ ⟪v, y⟫) (gaussianReal (Real.exp (-t) * ⟪v, x⟫)
+      ((1 - Real.exp (-2 * t)) * ‖v‖ ^ 2).toNNReal) (ouKernel t x) := by
+  classical
+  rcases le_total 0 t with ht | ht
+  · have hS : ((1 - Real.exp (-2 * t)) • (1 : Matrix ι ι ℝ)).PosSemidef :=
+      Matrix.PosSemidef.one.smul (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
+    refine ⟨by fun_prop, ?_⟩
+    rw [ouKernel_apply, map_inner_multivariateGaussian _ _ hS]
+    simp [inner_smul_right]
+  · refine ⟨by fun_prop, ?_⟩
+    rw [ouKernel_apply_of_nonpos ht, Measure.map_dirac' (by fun_prop),
+      Real.toNNReal_of_nonpos (mul_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.2 (Real.one_le_exp (by linarith))) (sq_nonneg _)),
+      gaussianReal_zero_var, inner_smul_right]
+
+/-- Under the Ornstein–Uhlenbeck kernel started at `x`, the `i`-th coordinate is a real Gaussian
+variable with mean `e^(-t) x i` and variance `1 - e^(-2t)`, truncated to `0` for `t ≤ 0`, where
+there is no noise. -/
+theorem hasLaw_eval_ouKernel (t : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) :
+    HasLaw (fun y : EuclideanSpace ℝ ι ↦ y i)
+      (gaussianReal (Real.exp (-t) * x i) (1 - Real.exp (-2 * t)).toNNReal) (ouKernel t x) := by
+  classical
+  simpa [EuclideanSpace.inner_single_left] using
+    hasLaw_inner_ouKernel t (EuclideanSpace.single i 1) x
 
 /-- Every Ornstein–Uhlenbeck law `ouKernel t x` is Gaussian; for `t ≤ 0` it is a point mass. -/
 instance (t : ℝ) (x : EuclideanSpace ℝ ι) : IsGaussian (ouKernel t x) := by

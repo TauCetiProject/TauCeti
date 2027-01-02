@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.LieRinehart
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.HamiltonianOperator
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.CompletedDifferential
 public import TauCeti.Algebra.Lie.Current.Sugawara.CompletedDifferential
 public import TauCeti.Algebra.Lie.Current.Sugawara.OperCharacter
-import TauCeti.Algebra.Module.Basic
 
 /-!
 # Continuous differentials on opers and self-extensions at the critical level
@@ -164,20 +163,6 @@ section Anchor
 variable [TopologicalSpace K] [DiscreteTopology K]
   (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K) (hχ : Continuous χ)
 
-/-- The value at the character `χ` of the anchor of `ξ`, on the functions on opers, is the
-derivative in the direction of `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))`. -/
-theorem apply_sugawaraOperHom_lie_ofCompletedDifferential (ξ : CompletedDifferential Unit K)
-    (g : LaurentCoordinateAlgebra Unit K) :
-    χ (sugawaraOperHom hΦ hΦs h ⁅PoissonBracket.ofCompletedDifferential ρ hρ ξ, g⁆) =
-      (evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
-        (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
-          ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
-            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _)
-              g).snd := by
-  rw [← AlgHom.comp_apply, comp_sugawaraOperHom hΦ hΦs h χ hχ,
-    PoissonBracket.ofCompletedDifferential_lie, eval_completedSharp_smul_completedOperPoisson,
-    Algebra.algebraMap_self_apply]
-
 /-- **The anchor of a continuous differential in oper coordinates.** Let `D` be a continuous
 derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ` along `D`,
 restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, where `v` is the
@@ -192,10 +177,10 @@ theorem characterDeformation_comp_sugawaraOperHom_of_mkQ_eq
       evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
         (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
           ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
-            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
-  characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
-    rw [LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD,
-      apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ]
+            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) := by
+  have hm := LieRinehartAlgebra.Hom.characterDeformation_comp_of_mkQ_eq hD
+    (comp_sugawaraOperHom hΦ hΦs h χ hχ)
+  simpa only [hamiltonianOperator_smul_completedOperPoisson, Algebra.algebraMap_self_apply] using hm
 
 /-- **Every vector `P_(q_χ)(v)` is a motion of the central character `χ`.** Let `dim L` be nonzero
 in `K`. For every Laurent series `v` there is a continuous differential `ξ` on the space of opers
@@ -275,13 +260,12 @@ theorem firstOrderCharacter_operCentralCharacter_of_mkQ_eq [Invertible (2 : S)] 
       operCentralCharacter h hs (q + HahnSeries.C e *
         operLieDeriv (algebraMap K S (-(6 / (a * Module.finrank K L))) •
           ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q) := by
+  have hm := LieRinehartAlgebra.Hom.firstOrderCharacter_comp_of_mkQ_eq hD
+    (AlgHom.ext (operCentralCharacter_sugawaraOperHom h hs q)) e he
+  simp only [hamiltonianOperator_smul_completedOperPoisson] at hm
   ext z
   obtain ⟨x, rfl⟩ := (sugawaraOperEquiv h hs).surjective z
-  rw [Derivation.firstOrderCharacter_apply, sugawaraOperEquiv_apply,
-    LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, operCentralCharacter_sugawaraOperHom,
-    operCentralCharacter_sugawaraOperHom, operCentralCharacter_sugawaraOperHom,
-    PoissonBracket.ofCompletedDifferential_lie, eval_completedSharp_smul_completedOperPoisson,
-    eval_add_C_mul (exists_isPoleBound _) (exists_isPoleBound _) he]
+  rw [sugawaraOperEquiv_apply, operCentralCharacter_sugawaraOperHom, ← hm, AlgHom.comp_apply]
 
 end OperCharacter
 
@@ -310,14 +294,12 @@ theorem operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension
     (ModuleCat.epi_iff_surjective _).2 (DerivationExtension.sndHom_surjective _ _)
   have hM : centralCharacterModules χ M := (centralCharacterModules χ).prop_of_epi
     (ModuleCat.ofHom (DerivationExtension.sndHom (D : derivationLieAlgebra K Û) M)) hDM
-  obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  ext j
-  have h0 := (DerivationExtension.centralCharacterModules_derivationExtension_iff hM).1 hDM
-    (sugawaraOperHom hΦ hΦs h (coord () j)) m
-  rw [LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD,
-    apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ, evalFirstOrder_coord,
-    algebraMap_smul_eq_zero_iff] at h0
-  simpa using h0.resolve_right hm
+  have h0 := PoissonBracket.hamiltonianOperator_valueAt_eq_zero_of_forall_smul_eq_zero
+    (comp_sugawaraOperHom hΦ hΦs h χ hχ) fun f m ↦ by
+      rw [← LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD,
+        (DerivationExtension.centralCharacterModules_derivationExtension_iff hM).1 hDM]
+  rw [hamiltonianOperator_smul_completedOperPoisson] at h0
+  simpa only [Algebra.algebraMap_self_apply, Pi.zero_apply] using congrFun h0 ()
 
 /-- **Nonvanishing of the self-extensions along moving characters.** Let the center of `Û` act on a
 nonzero discrete module `M` by the continuous character `χ`. If the class of `ξ` in `Ext¹(M, M)` is
@@ -330,12 +312,11 @@ theorem operLieDeriv_eq_zero_of_selfExtClass_eq_zero
     operLieDeriv (-(6 / (a * Module.finrank K L)) •
       ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
         (sugawaraOperCoordinate h χ hχ) = 0 := by
-  obtain ⟨D, hD⟩ := LieIdeal.surjective_mkQ _ (sugawaraOuterDerivationHom hΦ hΦs h
-    (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
-  rw [LieRinehartAlgebra.Hom.selfExtClass_eq_extClass _ hD] at hξ
-  exact operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension hΦ hΦs h hχ hD
-    ((DerivationExtension.centralCharacterModules_derivationExtension_iff hM).2
-      (DerivationExtension.restrictCenter_smul_eq_zero_of_extClass_eq_zero hM _ hξ))
+  have h0 := not_imp_not.1
+    (LieRinehartAlgebra.Hom.selfExtClass_ne_zero_of_hamiltonianOperator_ne_zero
+      (comp_sugawaraOperHom hΦ hΦs h χ hχ) hM) hξ
+  rw [hamiltonianOperator_smul_completedOperPoisson] at h0
+  simpa only [Algebra.algebraMap_self_apply, Pi.zero_apply] using congrFun h0 ()
 
 end SelfExtension
 

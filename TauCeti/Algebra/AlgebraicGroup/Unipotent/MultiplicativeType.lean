@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.FieldExtension
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+import TauCeti.Algebra.AlgebraicGroup.Tangent.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 
 /-!
 # Homomorphisms between unipotent groups and groups of multiplicative type are trivial
@@ -30,7 +33,10 @@ and coordinate algebras over a field are flat. Hence:
 * every homomorphism `U → D` is trivial (Milne, Corollary 14.18);
 * every homomorphism `D → U` is trivial;
 * a group that is both unipotent and of multiplicative type is trivial, by the first statement
-  for its identity homomorphism.
+  for its identity homomorphism;
+* the only tangent vector at the identity of a group of multiplicative type whose left-invariant
+  derivation is locally nilpotent is `0`: over an algebraic closure the derivation is diagonal in
+  the basis of characters.
 
 A homomorphism of affine groups is a morphism of coordinate bialgebras in the opposite direction,
 and it is trivial when that morphism is the counit followed by the unit. The first two statements
@@ -48,6 +54,10 @@ they apply to `αₚ`, and to `μₚ` as a group of multiplicative type.
   homomorphisms from a group of multiplicative type to a unipotent group are trivial.
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.algebraMap_bijective_of_unipotent`: a unipotent
   group of multiplicative type is trivial.
+* `TauCeti.multiplicativeTypeCommHopfAlgProperty.
+    eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero`:
+  a group of multiplicative type has no nonzero tangent vector with locally nilpotent left-invariant
+  derivation.
 
 ## References
 
@@ -140,6 +150,28 @@ theorem algebraMap_bijective_of_unipotent (hU : unipotentCommHopfAlgProperty k D
     Function.Bijective (algebraMap k D) :=
   ⟨Bialgebra.algebraMap_injective D, fun a ↦ ⟨Coalgebra.counit a,
     (hU.apply_eq_algebraMap_counit_of_multiplicativeType hD (CoalgHom.id k D) a).symm⟩⟩
+
+/-- **A group of multiplicative type has no nonzero nilpotent tangent vectors**: if the
+left-invariant derivation of a tangent vector `d` at the identity is locally nilpotent, then
+`d = 0`. -/
+theorem eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+    {d : Derivation k D (Bialgebra.CounitAlgebra k D k)}
+    (hd : ∀ x, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0) : d = 0 := by
+  let K := AlgebraicClosure k
+  -- Over an algebraic closure `K`, the extended derivation multiplies every group-like element by a
+  -- scalar. The scalar is nilpotent, hence `0`, and the group-like elements span.
+  have h0 : ((Bialgebra.leftInvariantDerivation d).baseChange K).toLinearMap = 0 := by
+    refine LinearMap.ext_on_range hD.span_groupLike_algebraicClosure_eq_top fun g ↦ ?_
+    obtain ⟨n, hn⟩ := Derivation.exists_iterate_baseChange_eq_zero (S := K) hd g.val
+    rw [← Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue] at hn ⊢
+    rw [Bialgebra.iterate_leftInvariantDerivation_apply_of_isGroupLikeElem _
+      g.isGroupLikeElem_val, smul_eq_zero, or_iff_left g.isGroupLikeElem_val.ne_zero] at hn
+    rw [Derivation.coeFn_coe,
+      Bialgebra.leftInvariantDerivation_apply_of_isGroupLikeElem _ g.isGroupLikeElem_val,
+      eq_zero_of_pow_eq_zero hn, zero_smul, LinearMap.zero_apply]
+  refine Bialgebra.leftInvariantDerivation_injective (Derivation.ext fun x ↦ ?_)
+  apply Algebra.TensorProduct.includeRight_injective (R := k) (A := K) (algebraMap k K).injective
+  simpa using LinearMap.congr_fun h0 (1 ⊗ₜ[k] x)
 
 end multiplicativeTypeCommHopfAlgProperty
 

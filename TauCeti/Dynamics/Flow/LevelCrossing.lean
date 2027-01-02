@@ -29,7 +29,8 @@ The crossing time is a global time coordinate on `S`, so:
 
 * `S` is the product of `ℝ` with the level slice `S ∩ {f = c}`, the flow acting by translation
   of the first factor (`Flow.homeomorphProdLevelSlice`);
-* the action of time translation on `S` is proper (`Flow.isProperMap_restrict_pair`);
+* if `X` is Hausdorff, the action of time translation on `S` is proper
+  (`Flow.isProperMap_restrict_pair`);
 * the space of unparametrized orbits in `S`, the quotient of `S` by time translation
   (`Flow.orbitRelOn`), is homeomorphic to the level slice
   (`Flow.orbitQuotientHomeomorphLevelSlice`);
@@ -70,7 +71,7 @@ level. They use neither smoothness nor transversality.
   orbit lies above the level exactly when it crosses later.
 * `Flow.levelCrossingTime_flow`: flowing for time `t` subtracts `t` from the crossing time.
 * `Flow.flow_levelCrossingTime_flow`: all points of one orbit cross the level at the same point.
-* `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action.
+* `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action, for Hausdorff `X`.
 * `Flow.bijOn_flow_levelCrossingTime`: following the flow is a bijection between two level slices.
 
 ## References
@@ -358,9 +359,9 @@ theorem homeomorphProdLevelSlice_flow (t : ℝ) (x : ↥S) :
       sub_add_cancel]
 
 include hS hf hanti hex in
-/-- **Time translation on the invariant set is proper.** This is properness of the action map
-`(t, x) ↦ (φ t x, x)` for the subspace topology of `S`, such as the connecting set
-`Wᵘ(p) ∩ Wˢ(q)`, not properness of an individual trajectory in `X`. -/
+/-- **Time translation on the invariant set is proper**, for a Hausdorff space `X`. This is
+properness of the action map `(t, x) ↦ (φ t x, x)` for the subspace topology of `S`, such as the
+connecting set `Wᵘ(p) ∩ Wˢ(q)`, not properness of an individual trajectory in `X`. -/
 theorem isProperMap_restrict_pair [T2Space X] :
     IsProperMap fun tx : ℝ × ↥S ↦ ((φ.restrict hS) tx.1 tx.2, tx.2) :=
   isProperMap_flow_pair_of_timeCoordinate _ _ (continuous_levelTimeCoord hS hf hanti hex)

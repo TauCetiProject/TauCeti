@@ -31,6 +31,8 @@ Let `Z` act on the nonzero discrete module `M` by `χ_q`. The center acts on the
 
 * `TauCeti.CurrentAlgebra.sugawaraOperHom_slTwo_apply`: for `sl₂` the homomorphism `ψ` from the
   functions on opers to the critical center is the inverse of the Feigin--Frenkel isomorphism.
+* `TauCeti.CurrentAlgebra.slTwoCentralCharacter_comp_sugawaraOperHom`: on the functions on opers the
+  character `χ_q` is evaluation at `q`.
 * `TauCeti.CurrentAlgebra.characterDeformation_slTwoCentralCharacter_of_mkQ_eq`: the
   first-order motion of `χ_q` along `θ ξ`.
 * `TauCeti.CurrentAlgebra.exists_characterDeformation_slTwoCentralCharacter_eq`: every vector
@@ -96,6 +98,15 @@ theorem sugawaraOperHom_slTwo_apply (f : LaurentCoordinateAlgebra Unit K) :
 
 variable (q : K⸨X⸩)
 
+/-- **The central character `χ_q` lies over the oper with coordinate `q`**: on the functions on
+opers it is evaluation at `q`. -/
+theorem slTwoCentralCharacter_comp_sugawaraOperHom :
+    (slTwoCentralCharacter h q).comp (sugawaraOperHom hΦ hΦs h) =
+      eval (fun _ ↦ q) (exists_isPoleBound _) :=
+  AlgHom.ext fun f ↦ by
+    rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, slTwoCentralCharacter_apply,
+      ContinuousAlgEquiv.apply_symm_apply]
+
 /-- The oper of the central character attached to `q` has the coordinate `q`. -/
 @[simp]
 theorem sugawaraOperCoordinate_slTwoCentralCharacter [TopologicalSpace K] [DiscreteTopology K] :
@@ -105,28 +116,17 @@ theorem sugawaraOperCoordinate_slTwoCentralCharacter [TopologicalSpace K] [Discr
   have hj := AlgHom.congr_fun (comp_sugawaraOperHom hΦ hΦs h
     (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
       (continuous_slTwoCentralCharacter h q)) (coord () j)
-  rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, slTwoCentralCharacter_apply,
-    ContinuousAlgEquiv.apply_symm_apply, eval_coord, eval_coord] at hj
+  rw [slTwoCentralCharacter_comp_sugawaraOperHom, eval_coord, eval_coord] at hj
   exact hj.symm
 
-/-- The vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` for the character `χ = χ_q` of `sl₂`. -/
-private theorem operLieDeriv_smul_valueAt_slTwoCentralCharacter
-    [TopologicalSpace K] [DiscreteTopology K] (ξ : CompletedDifferential Unit K) :
-    operLieDeriv (-(6 / (a * Module.finrank K (sl (Fin 2) K))) •
-        ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h
-          (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
-            (continuous_slTwoCentralCharacter h q)) (exists_isPoleBound _) ())
-        (sugawaraOperCoordinate h (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
-          (continuous_slTwoCentralCharacter h q)) =
-      operLieDeriv (-(2 / a) • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q := by
+/-- The Hamiltonian operator for `sl₂` is `v ↦ P_q(-(2 / a) v)`. -/
+private theorem hamiltonianOperator_slTwo (v : Unit → K⸨X⸩) :
+    PoissonBracket.hamiltonianOperator ρ hρ (fun _ ↦ q) v =
+      fun _ ↦ operLieDeriv (-(2 / a) • v ()) q := by
   have hc : 6 / (a * Module.finrank K (sl (Fin 2) K)) = 2 / a := by
     rw [Module.finrank_eq_card_basis (slFinTwoBasis K), Fintype.card_fin, mul_comm, ← div_div]
     norm_num
-  rw [hc]
-  -- the value `ξ.valueAt q` has a type which depends on `q`, so substitute the oper coordinate
-  have hq := sugawaraOperCoordinate_slTwoCentralCharacter hΦ hΦs h q
-  generalize sugawaraOperCoordinate h _ _ = q' at hq ⊢
-  rw [hq]
+  rw [hamiltonianOperator_smul_completedOperPoisson, Algebra.algebraMap_self_apply, hc]
 
 /-- **The first-order motion of the central characters of `sl₂` along `θ`.** Let `D` be a continuous
 derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ_q` along `D` is the
@@ -142,15 +142,10 @@ theorem characterDeformation_slTwoCentralCharacter_of_mkQ_eq
       evalFirstOrder (fun _ ↦ q)
         (fun _ ↦ operLieDeriv (-(2 / a) • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
         (exists_isPoleBound _) (exists_isPoleBound _) (slTwoFeiginFrenkelEquiv h z) := by
-  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
-  let _ : TopologicalSpace K := ⊥
-  have : DiscreteTopology K := ⟨rfl⟩
-  have hz := AlgHom.congr_fun (characterDeformation_comp_sugawaraOperHom_of_mkQ_eq hΦ hΦs h
-    (slTwoCentralCharacter h q) (continuous_slTwoCentralCharacter h q) hD)
-      (slTwoFeiginFrenkelEquiv h z)
+  have hz := AlgHom.congr_fun (LieRinehartAlgebra.Hom.characterDeformation_comp_of_mkQ_eq hD
+    (slTwoCentralCharacter_comp_sugawaraOperHom hΦ hΦs h q)) (slTwoFeiginFrenkelEquiv h z)
   rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, ContinuousAlgEquiv.symm_apply_apply] at hz
-  simp only [operLieDeriv_smul_valueAt_slTwoCentralCharacter] at hz
-  simpa only [sugawaraOperCoordinate_slTwoCentralCharacter] using hz
+  simpa only [hamiltonianOperator_slTwo] using hz
 
 /-- **Every vector `P_q(v)` is a motion of the central character `χ_q`.** For every Laurent series
 `v` there is a continuous differential `ξ` on the space of opers such that the first-order motion of
@@ -164,33 +159,23 @@ theorem exists_characterDeformation_slTwoCentralCharacter_eq (v : K⸨X⸩) :
               (slTwoCentralCharacter h q) z =
             evalFirstOrder (fun _ ↦ q) (fun _ ↦ operLieDeriv v q) (exists_isPoleBound _)
               (exists_isPoleBound _) (slTwoFeiginFrenkelEquiv h z) := by
-  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
-  let _ : TopologicalSpace K := ⊥
-  have : DiscreteTopology K := ⟨rfl⟩
-  obtain ⟨ξ, hξ⟩ := exists_forall_characterDeformation_comp_sugawaraOperHom_eq hΦ hΦs h
-    (slTwoCentralCharacter h q) (continuous_slTwoCentralCharacter h q)
-      (Nat.cast_ne_zero.2 Module.finrank_pos.ne') v
+  have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
+  have hc : -(2 / a) * -(a / 2) = 1 := by field_simp
+  obtain ⟨ξ, hξ⟩ := CompletedDifferential.valueAt_surjective (k := K)
+    (exists_isPoleBound fun _ : Unit ↦ q) fun _ ↦ -(a / 2) • v
   refine ⟨ξ, fun D hD z ↦ ?_⟩
-  have hz := AlgHom.congr_fun (hξ D hD) (slTwoFeiginFrenkelEquiv h z)
-  rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, ContinuousAlgEquiv.symm_apply_apply] at hz
-  simpa only [sugawaraOperCoordinate_slTwoCentralCharacter] using hz
+  rw [characterDeformation_slTwoCentralCharacter_of_mkQ_eq hΦ hΦs h q hD]
+  simp only [hξ, smul_smul, hc, one_smul]
 
 /-! ### The self-extensions -/
 
-/-- The vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` for `χ = χ_q` vanishes exactly when `P_q(ξ(q))`
-does. -/
-private theorem operLieDeriv_smul_valueAt_eq_zero_iff [TopologicalSpace K] [DiscreteTopology K]
-    (ξ : CompletedDifferential Unit K) :
-    operLieDeriv (-(6 / (a * Module.finrank K (sl (Fin 2) K))) •
-        ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h
-          (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
-            (continuous_slTwoCentralCharacter h q)) (exists_isPoleBound _) ())
-        (sugawaraOperCoordinate h (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
-          (continuous_slTwoCentralCharacter h q)) = 0 ↔
-      operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q = 0 := by
+include h in
+/-- The value of the Hamiltonian operator for `sl₂` at `v` vanishes exactly when `P_q(v)` does. -/
+private theorem hamiltonianOperator_slTwo_eq_zero_iff (v : Unit → K⸨X⸩) :
+    PoissonBracket.hamiltonianOperator ρ hρ (fun _ ↦ q) v = 0 ↔ operLieDeriv (v ()) q = 0 := by
   have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
-  rw [operLieDeriv_smul_valueAt_slTwoCentralCharacter, operLieDeriv_smul]
-  simp [ha]
+  rw [hamiltonianOperator_slTwo]
+  simp [operLieDeriv_smul, funext_iff, ha]
 
 /-- **The self-extension keeps the central character exactly along the stabilizer of the oper.** Let
 the center of `Û` act on the nonzero module `M` by the character `χ_q`, and let `D` be a continuous
@@ -204,15 +189,12 @@ theorem centralCharacterModules_slTwo_derivationExtension_iff {M : ModuleCat.{w}
     centralCharacterModules (slTwoCentralCharacter h q)
         (ModuleCat.of Û (DerivationExtension (D : derivationLieAlgebra K Û) M)) ↔
       operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q = 0 := by
-  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
-  let _ : TopologicalSpace K := ⊥
-  have : DiscreteTopology K := ⟨rfl⟩
-  refine ⟨fun H ↦ (operLieDeriv_smul_valueAt_eq_zero_iff hΦ hΦs h q ξ).1
-    (operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension hΦ hΦs h _ hD H),
-    fun H ↦ (DerivationExtension.centralCharacterModules_derivationExtension_iff hM).2 fun z m ↦ ?_⟩
-  rw [← derivationLieAlgebra.snd_characterDeformation,
-    characterDeformation_slTwoCentralCharacter_of_mkQ_eq hΦ hΦs h q hD]
-  simp [operLieDeriv_smul, H, snd_evalFirstOrder_eq_sum_residueProductPairing]
+  have hσ : Function.Surjective (sugawaraOperHom hΦ hΦs h) := fun z ↦
+    ⟨slTwoFeiginFrenkelEquiv h z, by
+      rw [sugawaraOperHom_slTwo_apply, ContinuousAlgEquiv.symm_apply_apply]⟩
+  rw [LieRinehartAlgebra.Hom.centralCharacterModules_derivationExtension_iff_of_mkQ_eq
+    (slTwoCentralCharacter_comp_sugawaraOperHom hΦ hΦs h q) hσ hD hM,
+    hamiltonianOperator_slTwo_eq_zero_iff h]
 
 /-- **Nonvanishing of the self-extensions of `sl₂` along moving characters.** Let the center of `Û`
 act on the nonzero discrete module `M` by the character `χ_q`. If `P_q(ξ(q)) ≠ 0`, then the class of
@@ -222,11 +204,9 @@ theorem selfExtClass_slTwo_ne_zero {M : (discreteModules.{max u w} Û).FullSubca
     {ξ : CompletedDifferential Unit K}
     (hξ : operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q ≠ 0) :
     (sugawaraOuterDerivationHom hΦ hΦs h).selfExtClass M
-      (PoissonBracket.ofCompletedDifferential ρ hρ ξ) ≠ 0 := by
-  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
-  let _ : TopologicalSpace K := ⊥
-  have : DiscreteTopology K := ⟨rfl⟩
-  exact fun h0 ↦ hξ ((operLieDeriv_smul_valueAt_eq_zero_iff hΦ hΦs h q ξ).1
-    (operLieDeriv_eq_zero_of_selfExtClass_eq_zero hΦ hΦs h _ hM h0))
+      (PoissonBracket.ofCompletedDifferential ρ hρ ξ) ≠ 0 :=
+  LieRinehartAlgebra.Hom.selfExtClass_ne_zero_of_hamiltonianOperator_ne_zero
+    (slTwoCentralCharacter_comp_sugawaraOperHom hΦ hΦs h q) hM
+    (mt (hamiltonianOperator_slTwo_eq_zero_iff h q _).1 hξ)
 
 end TauCeti.CurrentAlgebra

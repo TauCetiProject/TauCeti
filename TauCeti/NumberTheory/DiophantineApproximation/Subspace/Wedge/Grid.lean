@@ -239,26 +239,23 @@ private theorem eventually_abs_logb_le {S₀ : Finset (FinitePlace K)}
   · simpa [Real.logb_rpow hQ₀ hQ.ne'] using
       Real.logb_le_logb_of_le hQ (successiveMinimum_approx_pos hLinf hLfin c hQ₀ hl) h₂
 
-/-- The domain is spanned by its first `R` minimal vectors, so for `R ≤ k < card ι` the first `k`
-vectors of a triangular correction of them span a subspace containing it. -/
+/-- Among `n` independent vectors of the module realizing the first `n` minima, the first `R` span
+the domain, where `R ≤ n` is its rank. So, for `R ≤ k`, the first `k` vectors of a triangular
+correction of them, or all `n` of them if `n ≤ k`, span a subspace containing it. -/
 private theorem approxSpan_le_span_image_of_sub_mem_span {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ}
-    (hQ : 0 < Q) {x y : Fin (Fintype.card ι) → ι → K} (hx : LinearIndependent K x)
+    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 ≤ Q) {n k : ℕ}
+    {x y : Fin n → ι → K} (hx : LinearIndependent K x)
     (hxΛ : ∀ l, x l ∈ approxModule S₀ L c Q)
-    (hxB : ∀ l : Fin (Fintype.card ι), (fun j ↦ mixedEmbedding K (x l j)) ∈
+    (hxB : ∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈
       (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q)
     (hspan : ∀ j, y j - x j ∈ Submodule.span K (x '' Set.Iio j))
-    (hRk : finrank K (approxSpan S₀ L c Q) ≤ k) (hkN : k < Fintype.card ι) :
+    (hRn : finrank K (approxSpan S₀ L c Q) ≤ n) (hRk : finrank K (approxSpan S₀ L c Q) ≤ k) :
     approxSpan S₀ L c Q ≤ Submodule.span K (y '' {j | (j : ℕ) < k}) := by
-  have hIio : {j : Fin (Fintype.card ι) | (j : ℕ) < k} = Set.Iio ⟨k, hkN⟩ := by
-    ext j
-    simp [Fin.lt_def]
-  rw [approxSpan_eq_span_image hLinf hLfin c hQ hx hxΛ hxB, hIio,
-    Submodule.span_image_Iio_eq_span_image_Iio _ fun j _ ↦ hspan j]
-  exact Submodule.span_mono (Set.image_mono fun j hj ↦
-    Fin.lt_def.2 (lt_of_lt_of_le (Set.mem_ofPred.1 hj) hRk))
+  rw [approxSpan_eq_span_image c hQ hRn hx hxΛ hxB,
+    TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet (fun j _ ↦ hspan j)
+      fun _ _ hij hj ↦ (Fin.le_def.1 hij).trans_lt hj]
+  exact Submodule.span_mono (Set.image_mono fun _ hj ↦ lt_of_lt_of_le hj hRk)
 
 /-- **The wedge construction at a large jump.** There is `C > 0`, depending only on `K` and `ι`,
 such that at a level `Q > 1` where the domain has rank `R` with `0 < R < card ι`, for minimal
@@ -301,14 +298,14 @@ private theorem exists_jump_plucker_mem_approxDomain [LinearOrder ι] :
     (fun h ↦ hR.ne' (by rw [h, finrank_bot])) fun h ↦ hRN.ne (by
       rw [h, finrank_top, Module.finrank_fintype_fun_eq_card])
   obtain ⟨hRk, hkN⟩ := mem_Ico.1 hk
-  have hmono := monotoneOn_successiveMinimum_approx hLinf hLfin c hQ0
+  have hmono := monotoneOn_successiveMinimum_approx S₀ L c hQ0
   obtain ⟨y, σ, hspan, hmem⟩ := hE S₀ L c Q x μ hLinf hLfin hQ0 hQ.ne' hx hmono hμ hxΛ
     fun v i l ↦ (mixedEmbedding_mem_smul_approxBody_iff (hμ l l.isLt)).1 (hxB l) v i
   -- Raising the jump to the exponent `card ι ≥ card ι - R` keeps it: the ratio is at most `1`.
   refine ⟨k, hRk, hkN, (pow_le_pow_of_le_one (div_pos (hμ _ (by omega)) (hμ k hkN)).le
       (div_le_one_of_le₀ (hmono (by simp; omega) (by simpa using hkN) (by omega)) (hμ k hkN).le)
       (Nat.sub_le _ (finrank K (approxSpan S₀ L c Q)))).trans hjump, y, σ, hspan,
-    approxSpan_le_span_image_of_sub_mem_span hLinf hLfin c hQ0 hx hxΛ hxB hspan hRk hkN,
+    approxSpan_le_span_image_of_sub_mem_span c hQ0.le hx hxΛ hxB hspan (hRk.trans hkN.le) hRk,
     hmem k (Fintype.card ι - k)⟩
 
 /-- **Finitely many wedge domains of negative weight above a level** (Bombieri–Gubler

@@ -184,7 +184,7 @@ end DecomposedGenericPrime
 
 section Global
 
-variable [NumberField L] [IsGalois F L] {r : Gal(L/F) →* GL n k} {p : ℕ}
+variable [NumberField L] {r : Gal(L/F) →* GL n k} {p : ℕ}
 
 omit [NumberField F] in
 /-- Every character of `Gal(L/F)` is unramified above a rational prime unramified in `L`. -/
@@ -204,6 +204,8 @@ theorem isDecomposedGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes
   · exact isDecomposedGenericPrime_charTwist_iff fun Q _ _ ↦
       inertia_le_ker_of_notMem_ramifiedPrimes χ hpp hp Q
   · exact iff_of_false (fun h ↦ hpp h.prime) fun h ↦ hpp h.prime
+
+variable [IsGalois F L]
 
 /-- **Decomposed genericity is invariant under twisting by a character.** If the coefficient field
 `k` has positive characteristic, a representation `r` is decomposed generic exactly when its twist

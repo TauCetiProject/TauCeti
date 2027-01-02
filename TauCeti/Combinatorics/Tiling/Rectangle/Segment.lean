@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.Tiling.Rectangle.Basic
-public import TauCeti.Topology.Connected.ComponentFamily
+public import TauCeti.Topology.Connected.Component.Family
 
 /-!
 # The maximal horizontal segments of a rectangle tiling

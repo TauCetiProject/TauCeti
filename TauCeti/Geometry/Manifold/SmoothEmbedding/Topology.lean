@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import Mathlib.Tactic.ScopedNS
 
 /-!
 # The weak Whitney topology on smooth embeddings
@@ -162,13 +160,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
   {n : ℕ∞ω}
 
-/-- The model of a nonempty manifold that embeds into a finite-dimensional one is
-finite-dimensional. -/
-private theorem finiteDimensional_model (f : SmoothEmbedding J IP n N P) (hn : 1 ≤ n) (x : N) :
-    FiniteDimensional 𝕜 F :=
-  finiteDimensional_of_injective_mfderiv (𝕜 := 𝕜) (I := J) (J := IP) (x := x)
-    (f.isImmersion.mfderiv_injective (zero_lt_one.trans_le hn).ne' x)
-
 variable [I.Boundaryless] [IP.Boundaryless] [IsManifold I n M] [IsManifold J n N]
   [IsManifold IP n P]
 
@@ -183,9 +174,11 @@ theorem continuous_comp_weakWhitney (hn : 1 ≤ n) :
   rcases isEmpty_or_nonempty (SmoothEmbedding J IP n N P × SmoothEmbedding I J n M N) with
     h | ⟨⟨g, f⟩⟩
   · exact continuous_of_const fun p ↦ h.elim p
-  -- The models of `N` and `M` are finite-dimensional, hence locally compact.
-  have : FiniteDimensional 𝕜 F := g.finiteDimensional_model hn (f x)
-  have : FiniteDimensional 𝕜 E := f.finiteDimensional_model hn x
+  -- The models of `N` and `M`, which are their tangent spaces, are finite-dimensional, hence
+  -- locally compact.
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  have : FiniteDimensional 𝕜 F := g.isImmersion.finiteDimensional_tangentSpace (f x) hn0
+  have : FiniteDimensional 𝕜 E := f.isImmersion.finiteDimensional_tangentSpace x hn0
   have : ProperSpace F := FiniteDimensional.proper_rclike 𝕜 F
   have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
   refine continuous_weakWhitney_iff.mpr ((ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp

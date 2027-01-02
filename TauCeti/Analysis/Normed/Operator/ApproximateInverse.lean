@@ -28,7 +28,7 @@ In infinite dimensions the defect must also be small on the other side: if both 
 `1 - A ∘ R` have norm less than one, then `A` is invertible, with `‖A⁻¹‖` bounded by
 `‖R‖ / (1 - ‖1 - R ∘ A‖)`. This is how an operator is inverted from an explicit approximate
 inverse, such as the compression of the inverse of an operator that nearly commutes with an
-idempotent (`ContinuousLinearMap.isInvertible_compress_self`).
+idempotent (`IsIdempotentElem.isInvertible_compress_of_comp_comp_comp_eq_self`).
 
 Applied to a vector `x`, the defect is controlled by a bound on `A x` alone:
 `‖x - R (A x)‖ ≤ (1 + C b) ‖x‖` when `‖R‖ ≤ C` and `‖A x‖ ≤ b ‖x‖`. Gluing theorems use this

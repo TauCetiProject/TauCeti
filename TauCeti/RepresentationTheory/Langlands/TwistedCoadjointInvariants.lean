@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Coadjoint.Points
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.InertiaDegree
-public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.TateCharacter
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
@@ -27,11 +27,12 @@ cocycle, for example the crossed cocycle `φ.toCrossedCocycle` of an L-parameter
   `H⁰(W_K, 𝔤*(1))`
 
 of the linear forms on `A ⊗ 𝔤` that are fixed by the coadjoint action of `W_K` through `c`, twisted
-by the cyclotomic character `w ↦ q ^ deg w`. Its elements are called the twisted coadjoint
-invariants, or the twisted invariants. These are the linear forms `ψ` with
-`ψ ∘ Ad(c w, w) = q ^ deg w • ψ` for all `w`. Fargues and Scholze identify the fibre at `φ` of the
-singularity stack of the stack of L-parameters with this module. The identification is not proved
-here, and the statements below are about the module.
+by the Tate character `TauCeti.ClassFieldTheory.weilTateCharacter`, which is `w ↦ q ^ deg w` for the
+arithmetic degree. Its elements are called the twisted coadjoint invariants, or the twisted
+invariants. These are the linear forms `ψ` with `ψ ∘ Ad(c w, w) = q ^ deg w • ψ` for all `w`.
+Fargues and Scholze identify the fibre at `φ` of the singularity stack of the stack of L-parameters
+with this module. The identification is not proved here, and the statements below are about the
+module.
 
 ## Nilpotence
 
@@ -111,19 +112,19 @@ attribute [local instance] Derivation.adjointComodule
 
 /-- The **twisted coadjoint invariants** at a crossed cocycle `c : W_K → G(A)`: the module
 `H⁰(W_K, 𝔤*(1))` of the linear forms on `A ⊗ 𝔤` that are fixed by `W_K`, which acts through
-`c` by the coadjoint representation of `G(A) ⋊ Q`, twisted by the cyclotomic character
+`c` by the coadjoint representation of `G(A) ⋊ Q`, twisted by the Tate character
 `w ↦ q ^ deg w`. Here `q` is the order of the residue field of `K`, and it has to be a unit
 of `A`. -/
 def twistedCoadjointInvariants (c : CrossedCocycle ((pointsAction ρ A).comp η))
     (hq : IsUnit (Nat.card 𝓀[K] : A)) : Submodule A (Module.Dual A (A ⊗[R] 𝔤)) :=
-  (Representation.charTwist (weilUnramifiedHom K hq.unit)
+  (Representation.charTwist (weilTateCharacter K hq)
     (Representation.dual ((semidirectAdjoint ρ A).comp c.toSemidirectHom))).invariants
 
 variable {c : CrossedCocycle ((pointsAction ρ A).comp η)} {hq : IsUnit (Nat.card 𝓀[K] : A)}
 
 theorem twistedCoadjointInvariants_def (c : CrossedCocycle ((pointsAction ρ A).comp η))
     (hq : IsUnit (Nat.card 𝓀[K] : A)) :
-    c.twistedCoadjointInvariants hq = (Representation.charTwist (weilUnramifiedHom K hq.unit)
+    c.twistedCoadjointInvariants hq = (Representation.charTwist (weilTateCharacter K hq)
       (Representation.dual ((semidirectAdjoint ρ A).comp c.toSemidirectHom))).invariants :=
   (rfl)
 
@@ -133,7 +134,8 @@ theorem mem_twistedCoadjointInvariants {ψ : Module.Dual A (A ⊗[R] 𝔤)} :
     ψ ∈ c.twistedCoadjointInvariants hq ↔ ∀ w z, ψ (semidirectAdjoint ρ A (c.toSemidirectHom w) z) =
       ((hq.unit ^ (weilDegree K w).toAdd : Aˣ) : A) * ψ z := by
   -- The invariants of the twist are the eigenvectors of the dual for the inverse character.
-  rw [twistedCoadjointInvariants_def, ← inv_inv (weilUnramifiedHom K hq.unit),
+  rw [twistedCoadjointInvariants_def, weilTateCharacter_eq_weilUnramifiedHom,
+    ← inv_inv (weilUnramifiedHom K hq.unit),
     ← Representation.charEigenspace_eq_invariants_charTwist,
     Representation.mem_charEigenspace_dual_iff]
   simp only [_root_.inv_apply, inv_inv, weilUnramifiedHom_apply, MonoidHom.comp_apply]

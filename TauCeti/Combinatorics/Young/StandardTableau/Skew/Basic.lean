@@ -24,6 +24,11 @@ row and column conditions.
 A standard skew tableau is strictly monotone for the componentwise order on the skew cells
 (`TauCeti.SkewStandardYoungTableau.strictMono`).
 
+Relabelling a standard skew tableau along a monotone map, under which labels with the same image
+increase from left to right, gives a semistandard skew tableau
+(`TauCeti.SkewStandardYoungTableau.destandardize`). The embedding into semistandard skew tableaux
+is the case of the identity map (`TauCeti.SkewStandardYoungTableau.toSemistandard`).
+
 The embedding into semistandard skew tableaux identifies the standard tableaux with the
 semistandard ones of *standard content*, using each of the letters `0, …, |outer| - |inner| - 1`
 once and no other letter (`TauCeti.SkewStandardYoungTableau.toSemistandardEquiv`): such a
@@ -123,10 +128,14 @@ theorem strictMono (T : SkewStandardYoungTableau inner outer) : StrictMono T := 
 noncomputable instance : Fintype (SkewStandardYoungTableau inner outer) :=
   FunLike.fintype _
 
-/-- Forget standardness, retaining the numeric labels and filling all other cells by zero. -/
-def toSemistandard (T : SkewStandardYoungTableau inner outer) :
+/-- The **destandardization** of a standard skew tableau `T` along a monotone relabelling `f` of
+its labels: the semistandard tableau with the entry `f (T c)` in each cell `c` of the skew shape.
+It is defined when any two labels with the same image under `f` increase from left to right, and
+then its standardization is `T` (`TauCeti.SkewStandardYoungTableau.standardize_destandardize`). -/
+def destandardize (T : SkewStandardYoungTableau inner outer) (f : ℕ → ℕ) (hf : Monotone f)
+    (hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2) :
     SkewSemistandardYoungTableau inner outer where
-  entry i j := if h : (i, j) ∈ outer.cells \ inner.cells then (T ⟨(i, j), h⟩).val else 0
+  entry i j := if h : (i, j) ∈ outer.cells \ inner.cells then f (T ⟨(i, j), h⟩) else 0
   le := T.le
   row_weak' {i j₁ j₂} hj h₁ h₂ := by
     have ha : (i, j₁) ∈ outer.cells \ inner.cells :=
@@ -134,23 +143,38 @@ def toSemistandard (T : SkewStandardYoungTableau inner outer) :
     have hb : (i, j₂) ∈ outer.cells \ inner.cells :=
       Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem le_rfl hj.le h)⟩
     simpa only [dite_eq_left ha, dite_eq_left hb] using
-      (Fin.lt_def.mp (T.row_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hj)).le
+      hf (Fin.lt_def.mp (T.row_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hj)).le
   col_strict' {i₁ i₂ j} hi h₁ h₂ := by
     have ha : (i₁, j) ∈ outer.cells \ inner.cells :=
       Finset.mem_sdiff.mpr ⟨outer.up_left_mem hi.le le_rfl h₂, h₁⟩
     have hb : (i₂, j) ∈ outer.cells \ inner.cells :=
       Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem hi.le le_rfl h)⟩
-    simpa only [dite_eq_left ha, dite_eq_left hb] using
-      Fin.lt_def.mp (T.col_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hi)
+    have hlt := T.col_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hi
+    rw [dite_eq_left ha, dite_eq_left hb]
+    -- Two labels in one column cannot have the same image, as they do not increase to the right.
+    exact (hf (Fin.lt_def.mp hlt).le).lt_of_ne fun h => (hT _ _ hlt h).false
   zeros_inner' h := dite_eq_right (fun hc => (Finset.mem_sdiff.mp hc).2 h)
   zeros' h := dite_eq_right (fun hc => h (Finset.mem_sdiff.mp hc).1)
+
+/-- The entry of the destandardization of `T` along `f` in a cell `c` is `f (T c)`. -/
+@[simp]
+theorem destandardize_apply {T : SkewStandardYoungTableau inner outer} {f : ℕ → ℕ}
+    {hf : Monotone f} {hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2}
+    (c : ↥(outer.cells \ inner.cells)) :
+    T.destandardize f hf hT c.val.1 c.val.2 = f (T c) := by
+  rw [← SkewSemistandardYoungTableau.entry_eq_coe]
+  exact dite_eq_left c.property
+
+/-- Forget standardness, retaining the numeric labels and filling all other cells by zero. -/
+def toSemistandard (T : SkewStandardYoungTableau inner outer) :
+    SkewSemistandardYoungTableau inner outer :=
+  T.destandardize id monotone_id fun _ _ h he => absurd (Fin.ext he) h.ne
 
 /-- Forgetting standardness preserves the entry on each skew cell. -/
 @[simp]
 theorem toSemistandard_apply (T : SkewStandardYoungTableau inner outer)
-    (c : ↥(outer.cells \ inner.cells)) : T.toSemistandard c.val.1 c.val.2 = (T c).val := by
-  rw [← SkewSemistandardYoungTableau.entry_eq_coe]
-  exact dite_eq_left c.property
+    (c : ↥(outer.cells \ inner.cells)) : T.toSemistandard c.val.1 c.val.2 = (T c).val :=
+  destandardize_apply c
 
 /-- Forgetting standardness loses no information. -/
 theorem toSemistandard_injective :

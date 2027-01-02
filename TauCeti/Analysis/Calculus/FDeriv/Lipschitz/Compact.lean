@@ -15,7 +15,8 @@ If a map is Lipschitz near every point of a compact set `K`, then its derivative
 (`IsCompact.exists_forall_norm_fderiv_le_of_lipschitzOnWith`). No condition is needed away from `K`,
 and the map need not be differentiable: at the points where it is not, the value of `fderiv` is `0`.
 The case of a locally Lipschitz map is
-`LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact`.
+`LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact`, and that of a map locally Lipschitz on
+an open set containing `K` is `LocallyLipschitzOn.exists_forall_norm_fderiv_le_of_isCompact`.
 -/
 
 public section
@@ -37,3 +38,11 @@ theorem IsCompact.exists_forall_norm_fderiv_le_of_lipschitzOnWith (hK : IsCompac
 theorem LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact (hf : LocallyLipschitz f)
     (hK : IsCompact K) : ∃ C : ℝ≥0, ∀ x ∈ K, ‖fderiv 𝕜 f x‖ ≤ C :=
   hK.exists_forall_norm_fderiv_le_of_lipschitzOnWith fun x _ ↦ hf x
+
+/-- The derivative of a map that is locally Lipschitz on an open set is bounded on every compact
+subset. -/
+theorem LocallyLipschitzOn.exists_forall_norm_fderiv_le_of_isCompact {U : Set E}
+    (hf : LocallyLipschitzOn U f) (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) :
+    ∃ C : ℝ≥0, ∀ x ∈ K, ‖fderiv 𝕜 f x‖ ≤ C :=
+  hK.exists_forall_norm_fderiv_le_of_lipschitzOnWith fun x hx ↦ by
+    simpa only [hU.nhdsWithin_eq (hKU hx)] using hf (hKU hx)

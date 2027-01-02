@@ -49,6 +49,8 @@ a `GCDMonoid` gives
   sequence over every commutative ring.
 * `TauCeti.isCoprime_lucasU_succ_left`, `TauCeti.forall_isCoprime_lucasU_succ_left_iff`:
   `lucasU P Q (n + 1)` is coprime to `Q` for all `n` if and only if `IsCoprime P Q`.
+* `TauCeti.lucasU_ne_zero_of_isCoprime`: for coprime `P` and `Q` with `Q` not a unit, no term of
+  positive index vanishes.
 * `TauCeti.isCoprime_lucasU_succ_lucasU`, `TauCeti.forall_isCoprime_lucasU_succ_lucasU_iff`:
   consecutive terms of `lucasU P Q` are coprime for all `n` if and only if `IsCoprime P Q`.
 * `TauCeti.span_pair_lucasU`: for coprime `P` and `Q` in any commutative ring,
@@ -118,6 +120,13 @@ theorem isCoprime_lucasU_succ_left {P Q : R} (h : IsCoprime P Q) (n : ℕ) :
 theorem forall_isCoprime_lucasU_succ_left_iff {P Q : R} :
     (∀ n, IsCoprime (lucasU P Q (n + 1)) Q) ↔ IsCoprime P Q :=
   ⟨fun h ↦ by simpa using h 1, isCoprime_lucasU_succ_left⟩
+
+/-- If `IsCoprime P Q` and `Q` is not a unit, then `lucasU P Q n ≠ 0` for every `n ≠ 0`. -/
+theorem lucasU_ne_zero_of_isCoprime {P Q : R} (h : IsCoprime P Q) (hQ : ¬IsUnit Q) {n : ℕ}
+    (hn : n ≠ 0) : lucasU P Q n ≠ 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  intro h0
+  exact hQ (isCoprime_zero_left.mp (h0 ▸ isCoprime_lucasU_succ_left h n))
 
 /-- If `IsCoprime P Q`, then consecutive terms `lucasU P Q (n + 1)` and `lucasU P Q n` are
 coprime for every `n`. -/

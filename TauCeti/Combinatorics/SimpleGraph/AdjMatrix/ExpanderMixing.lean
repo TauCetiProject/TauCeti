@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.Clique.Density
 import TauCeti.Combinatorics.SimpleGraph.Density
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
@@ -37,6 +39,9 @@ the constant vectors are eigenvectors for the largest eigenvalue `d`, the adjace
 on vectors with zero sum lies between `θₙ ‖z‖²` and `θ₂ ‖z‖²`, and polarisation turns this into
 `|xᵀ A y| ≤ β ‖x‖ ‖y‖`.
 
+The bound is attained for `S = T` by every independent set `S` with `s (d + β) = n β`. For
+`β = -θₙ` this is the case of equality in Hoffman's ratio bound.
+
 ## Main results
 
 * `SimpleGraph.indicator_one_dotProduct_mulVec_adjMatrix_indicator_one`: `𝟙_Sᵀ A 𝟙_T = e(S, T)`.
@@ -47,6 +52,8 @@ on vectors with zero sum lies between `θₙ ‖z‖²` and `θ₂ ‖z‖²`, a
 * `SimpleGraph.abs_card_interedges_sub_le`: the expander mixing lemma.
 * `SimpleGraph.abs_card_interedges_sub_le_sqrt`: its simplified form
   `|e(S, T) - d s t / n| ≤ β √(s t)` for `β ≥ 0`.
+* `SimpleGraph.IsIndepSet.abs_card_interedges_self_sub_eq`: an independent set `S` with
+  `s (d + β) = n β` attains the expander mixing lemma for `S = T`.
 
 ## References
 
@@ -208,5 +215,31 @@ theorem abs_card_interedges_sub_le_sqrt {d : ℕ} (hd : G.IsRegularOfDegree d) {
   have h1 (U : Finset V) : 1 - (#U : ℝ) / Fintype.card V ≤ 1 := sub_le_self _ (by positivity)
   exact (mul_le_of_le_one_right (mul_nonneg (by positivity) (h0 S)) (h1 T)).trans
     (mul_le_of_le_one_right (by positivity) (h1 S))
+
+omit [DecidableEq V] in
+/-- **Independent sets that attain the expander mixing lemma.** Let `S` be an independent set of `s`
+vertices in a graph on `n` vertices, and let `d ≥ 0` and `β` satisfy `s (d + β) = n β`. Then the
+bound of `SimpleGraph.abs_card_interedges_sub_le` is an equality for `S = T`. In a `d`-regular graph
+with `β = -θₙ`, the condition is equality in Hoffman's ratio bound `s (d - θₙ) ≤ n (-θₙ)`; the
+statement itself does not need regularity. -/
+theorem IsIndepSet.abs_card_interedges_self_sub_eq {S : Finset V} (hS : G.IsIndepSet S) {d β : ℝ}
+    (hd : 0 ≤ d) (h : #S * (d + β) = Fintype.card V * β) :
+    |(#(G.interedges S S) : ℝ) - d * #S * #S / Fintype.card V| =
+      β * √(#S * #S * (1 - #S / Fintype.card V) * (1 - #S / Fintype.card V)) := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [eq_empty_of_isEmpty S]
+  have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have h0 : 0 ≤ 1 - (#S : ℝ) / Fintype.card V :=
+    sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast card_le_univ S) (Nat.cast_nonneg _))
+  have hsqrt : √(#S * #S * (1 - #S / Fintype.card V) * (1 - #S / Fintype.card V)) =
+      #S * (1 - #S / Fintype.card V) := by
+    rw [← Real.sqrt_sq (mul_nonneg (Nat.cast_nonneg _) h0)]
+    congr 1
+    ring
+  -- There are no edges inside `S`, so the left side is `d s² / n`.
+  rw [interedges_self_eq_empty_iff.2 hS, card_empty, Nat.cast_zero, zero_sub, abs_neg,
+    abs_of_nonneg (by positivity), hsqrt]
+  field_simp
+  linear_combination (#S : ℝ) * h
 
 end SimpleGraph

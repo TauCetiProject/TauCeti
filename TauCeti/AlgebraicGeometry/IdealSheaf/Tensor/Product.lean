@@ -374,6 +374,16 @@ theorem tensorSheafι_tensor (I : X.IdealSheafData) (L E : X.Modules) :
     I.tensorSheafι (L ⊗ E) = (α_ L E I.sheaf).hom ≫ L ◁ I.tensorSheafι E := by
   simp [tensorSheafι_eq_whiskerLeft_sheafιUnit]
 
+/-- The inclusion `E ⊗ (I * J) ⟶ E`, on the image of `E ⊗ I ⊗ J`, is the composite of the inclusions
+`(E ⊗ I) ⊗ J ⟶ E ⊗ I` and `E ⊗ I ⟶ E`. -/
+@[reassoc]
+theorem whiskerLeft_sheafMul_tensorSheafι (I J : X.IdealSheafData) (E : X.Modules) :
+    E ◁ sheafMul I J ≫ (I * J).tensorSheafι E =
+      (α_ E I.sheaf J.sheaf).inv ≫ J.tensorSheafι (E ⊗ I.sheaf) ≫ I.tensorSheafι E := by
+  simp only [tensorSheafι_eq_whiskerLeft_sheafιUnit, ← whiskerLeft_comp_assoc,
+    sheafMul_sheafιUnit, tensorHom_def', unitors_equal, Category.assoc, rightUnitor_naturality]
+  simp
+
 /-- If the multiplication `N ⊗ I ⟶ N` is zero, so is `(M ⊗ N) ⊗ I ⟶ M ⊗ N`. -/
 theorem tensorSheafι_tensor_eq_zero_right (I : X.IdealSheafData) (M : X.Modules) {N : X.Modules}
     (h : I.tensorSheafι N = 0) : I.tensorSheafι (M ⊗ N) = 0 := by

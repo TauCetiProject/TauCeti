@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.InformationTheory.KullbackLeibler.Integral
 public import TauCeti.Topology.UnitInterval.Quarter
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Injective
 
 /-!
 # Examples for the Kullback–Leibler integral
@@ -62,8 +63,8 @@ is positive. So there is a duality gap if the minimum is taken over the null onl
 theorem klIntegral_bernoulliMeasure_half_pos (p : I) (hp : p = quarter ∨ p = σ quarter) :
     0 < Ber(true, false, half).klIntegral Ber(true, false, p) := by
   refine (Measure.klIntegral_nonneg (by simp)).lt_of_ne' fun h ↦ ?_
-  rw [Measure.klIntegral_eq_klDiv (by simp), EReal.coe_ennreal_eq_zero, klDiv_eq_zero_iff] at h
-  have h_true := congrArg (fun μ : Measure Bool ↦ μ.real {true}) h
-  rcases hp with rfl | rfl <;> norm_num at h_true
+  rw [Measure.klIntegral_eq_klDiv (by simp), EReal.coe_ennreal_eq_zero, klDiv_eq_zero_iff,
+    TauCeti.Probability.bernoulliMeasure_inj (by simp)] at h
+  rcases hp with rfl | rfl <;> · have := congrArg Subtype.val h; norm_num at this
 
 end TauCeti.KullbackLeiblerIntegralExamples

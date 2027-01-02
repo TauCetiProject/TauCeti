@@ -10,6 +10,7 @@ public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.Data.Set.Prod
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.SeparatedMap
+import TauCeti.Data.Set.Image
 
 /-!
 # Quotients by setoids, fibre products, and subtypes of topological spaces
@@ -54,6 +55,8 @@ subtype-topology API for continuous maps on and into subtypes.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
+* `Topology.IsQuotientMap.of_comp_eq_comp_of_isOpenMap`: the same when the pulled-back inclusion is
+  an open map, as for the restriction of a quotient map to the preimage of an open set.
 * `Topology.IsQuotientMap.continuousOn_isOpen_iff_sumElim`: when two maps are jointly a quotient
   map, continuity on an open set is tested on its preimages under the two maps.
 * `IsOpenMap.of_comp_eq_comp`: open maps are stable under pullback along a continuous injection
@@ -448,30 +451,44 @@ theorem Topology.IsOpenEmbedding.codRestrict {g : X → Y} (hg : IsOpenEmbedding
 end Subtype
 
 /-- **Quotient maps are stable under closed pullback.** Let `f : X → Y` be a quotient map and
-`j : Y' → Y` a continuous injection. Let `g : X' → Y'` be a continuous surjection lying over `f`
+`j : Y' → Y` a continuous injection. Let `g : X' → Y'` be a continuous map lying over `f`
 through a closed map `i : X' → X`, so `f ∘ i = j ∘ g`, whose range contains `f ⁻¹' range j`.
 Then `g` is a quotient map.
 
 The model case is the restriction of `f` over a closed subset `C ⊆ Y`, with `i` and `j` the
-inclusions of `f ⁻¹' C` and `C`: unlike the restriction over an open subset
-(`Topology.IsQuotientMap.restrictPreimage_isOpen`), it needs the closedness of `C`, through `i`. -/
+inclusions of `f ⁻¹' C` and `C`. The version for an open map `i`, which covers the restriction over
+an open subset, is `Topology.IsQuotientMap.of_comp_eq_comp_of_isOpenMap`. -/
 theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalSpace X]
     [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Y'] {f : X → Y} {g : X' → Y'}
-    {i : X' → X} {j : Y' → Y} (hf : IsQuotientMap f) (hg : Continuous g)
-    (hgs : Function.Surjective g) (hi : IsClosedMap i) (hj : Continuous j)
-    (hji : Function.Injective j) (hcomm : f ∘ i = j ∘ g) (hrange : f ⁻¹' range j ⊆ range i) :
-    IsQuotientMap g := by
-  refine isQuotientMap_iff_isClosed.2 ⟨hgs, fun s ↦ ⟨fun hs ↦ hs.preimage hg, fun hs ↦ ?_⟩⟩
-  have himage : f ⁻¹' (j '' s) = i '' (g ⁻¹' s) := by
-    ext x
-    constructor
-    · rintro ⟨y, hy, hxy⟩
-      obtain ⟨x', rfl⟩ := hrange ⟨y, hxy⟩
-      have hgy : g x' = y := hji ((congrFun hcomm x').symm.trans hxy.symm)
-      exact ⟨x', mem_preimage.2 (hgy ▸ hy), rfl⟩
-    · rintro ⟨x', hx', rfl⟩
-      exact ⟨g x', hx', (congrFun hcomm x').symm⟩
-  have hjs : IsClosed (j '' s) := hf.isCoinducing.isClosed_preimage.1 (himage ▸ hi _ hs)
+    {i : X' → X} {j : Y' → Y} (hf : IsQuotientMap f) (hg : Continuous g) (hi : IsClosedMap i)
+    (hj : Continuous j) (hji : Function.Injective j) (hcomm : f ∘ i = j ∘ g)
+    (hrange : f ⁻¹' range j ⊆ range i) : IsQuotientMap g := by
+  have hsq (x : X') : j (g x) = f (i x) := (congrFun hcomm x).symm
+  refine isQuotientMap_iff_isClosed.2 ⟨hji.surjective_of_preimage_range_subset hsq hrange
+    hf.surjective, fun s ↦ ⟨fun hs ↦ hs.preimage hg, fun hs ↦ ?_⟩⟩
+  have hjs : IsClosed (j '' s) := hf.isCoinducing.isClosed_preimage.1
+    (hji.preimage_image_eq_image_preimage hsq hrange s ▸ hi _ hs)
+  rw [← hji.preimage_image s]
+  exact hjs.preimage hj
+
+/-- **Quotient maps are stable under open pullback.** Let `f : X → Y` be a quotient map and
+`j : Y' → Y` a continuous injection. Let `g : X' → Y'` be a continuous map lying over `f`
+through an open map `i : X' → X`, so `f ∘ i = j ∘ g`, whose range contains `f ⁻¹' range j`.
+Then `g` is a quotient map.
+
+The model case is the restriction of `f` over an open subset of `Y`, which for subspaces is
+`Topology.IsQuotientMap.restrictPreimage_isOpen`. The version for a closed map `i` is
+`Topology.IsQuotientMap.of_comp_eq_comp`. -/
+theorem Topology.IsQuotientMap.of_comp_eq_comp_of_isOpenMap {X X' Y Y' : Type*}
+    [TopologicalSpace X] [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Y']
+    {f : X → Y} {g : X' → Y'} {i : X' → X} {j : Y' → Y} (hf : IsQuotientMap f) (hg : Continuous g)
+    (hi : IsOpenMap i) (hj : Continuous j) (hji : Function.Injective j) (hcomm : f ∘ i = j ∘ g)
+    (hrange : f ⁻¹' range j ⊆ range i) : IsQuotientMap g := by
+  have hsq (x : X') : j (g x) = f (i x) := (congrFun hcomm x).symm
+  refine ⟨isCoinducing_iff.2 fun s ↦ ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage hg⟩,
+    hji.surjective_of_preimage_range_subset hsq hrange hf.surjective⟩
+  have hjs : IsOpen (j '' s) := hf.isOpen_preimage.1
+    (hji.preimage_image_eq_image_preimage hsq hrange s ▸ hi _ hs)
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
 

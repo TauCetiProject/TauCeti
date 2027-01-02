@@ -142,6 +142,13 @@ theorem glEquiv_scalar (z : (AdeleRing ℤ ℚ)ˣ) :
   · exact Prod.ext (by simp [hij]) (by simp [hij])
   · simp [Matrix.diagonal_apply_ne _ hij, Prod.zero_eq_mk]
 
+/-- The scalar matrix of a finite idele, as a matrix of finite part. -/
+@[simp]
+theorem ofFinite_scalar (z : (FiniteAdeleRing ℤ ℚ)ˣ) :
+    ofFinite (GeneralLinearGroup.scalar (Fin 2) z) =
+      GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.ofFiniteIdele ℤ ℚ z) :=
+  glEquiv.injective (by simp)
+
 /-- `GL₂(ℝ)` and `GL₂(𝔸_f)` commute in `GL₂(𝔸)`. -/
 theorem commute_ofReal_ofFinite (g : GL (Fin 2) ℝ) (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     Commute (ofReal g) (ofFinite u) :=

@@ -33,6 +33,8 @@ The action of `L` on `A` is a representation. It makes `A` a module over `V(A, L
 
 ## Main results
 
+* `TauCeti.LieRinehartAlgebra.Representation.map_toAlgHom`: an `A`-linear map intertwining two
+  representations intertwines the induced actions of `V(A, L)`.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.ιAlg_injective`: `A` embeds in `V(A, L)`.
 
 ## References
@@ -102,6 +104,19 @@ theorem toAlgHom_ιAlg (ρ : Representation R A L M) (a : A) :
 theorem toAlgHom_ιLie (ρ : Representation R A L M) (x : L) :
     ρ.toAlgHom (ιLie R A L x) = ρ.toLieHom x :=
   lift_ιLie _ x
+
+/-- An `A`-linear map intertwining two representations of `(A, L)` intertwines the induced
+actions of the enveloping algebra `V(A, L)`. -/
+theorem map_toAlgHom {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
+    [IsScalarTower R A N] (ρ : Representation R A L M) (ρ' : Representation R A L N)
+    (f : M →ₗ[A] N) (hf : ∀ x m, f (ρ.toLieHom x m) = ρ'.toLieHom x (f m))
+    (v : EnvelopingAlgebra R A L) (m : M) :
+    f (ρ.toAlgHom v m) = ρ'.toAlgHom v (f m) := by
+  induction v using EnvelopingAlgebra.induction generalizing m with
+  | ιAlg a => simp [map_smul]
+  | ιLie x => simp [hf x m]
+  | add u v hu hv => simp only [map_add, LinearMap.add_apply, hu, hv]
+  | mul u v hu hv => simp only [map_mul, mul_apply_eq_comp, hu, hv]
 
 /-- The module structure over the enveloping algebra `V(A, L)` given by a representation of
 `(A, L)`. -/
@@ -234,6 +249,12 @@ variable {R A L}
 theorem self_toLieHom_apply (x : L) (a : A) :
     (Representation.self R A L).toLieHom x a = ⁅x, a⁆ :=
   (rfl)
+
+/-- In the representation of the derivations of `A` on `A`, a derivation acts as itself. -/
+@[simp]
+theorem self_toLieHom_derivation (δ : Derivation R A A) :
+    (Representation.self R A (Derivation R A A)).toLieHom δ = (δ : A →ₗ[R] A) :=
+  LinearMap.ext fun a ↦ by simp
 
 end Self
 

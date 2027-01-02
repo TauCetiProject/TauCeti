@@ -12,8 +12,6 @@ import TauCeti.Data.Nat.Factorization.GcdSplit
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Bounds
 import TauCeti.NumberTheory.ModularForms.CharacterDecomp
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
-import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm.Gamma1Four
 import TauCeti.NumberTheory.ModularForms.Cusps.Weight.One
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.Parity
@@ -37,8 +35,10 @@ where `ε∞(Γ₁(N))` is the number of cusps of `Γ₁(N)`.
 The series are known to span a space of half the number of indices
 (`TauCeti.EisensteinSeries.two_mul_finrank_span_range_weightOneForm`), and a subspace of `M₁`
 meeting the cusp forms only in `0` has at most that dimension
-(`TauCeti.ModularForm.two_mul_finrank_le_card_cuspOrbit_of_disjoint`). So the decomposition comes
-down to directness: a combination of the series that is a cusp form is zero. That is the
+by the regular cusp bound
+(`Subgroup.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint`) for `N > 2`
+and by parity otherwise. So it suffices to prove that a cuspidal combination of the series
+is zero. This amounts to the
 linear independence of the constant-term vectors of the series
 (`TauCeti.EisensteinSeries.CharIndex.linearIndependent_constantTerms_weightOneForm`), proved as
 follows.
@@ -592,22 +592,16 @@ private theorem two_mul_finrank_le_card_of_disjoint
     {V : Submodule ℂ (ModularForm ((Gamma1 N).map (mapGL ℝ)) 1)}
     (hV : Disjoint V (cuspFormSubmodule ((Gamma1 N).map (mapGL ℝ)) 1)) :
     2 * Module.finrank ℂ V ≤ Nat.card (CharIndex N 1) := by
-  by_cases hN : 2 < N ∧ N ≠ 4
-  · rw [CharIndex.card_eq_card_cuspOrbit_Gamma1 hN.1 hN.2]
-    exact TauCeti.ModularForm.two_mul_finrank_le_card_cuspOrbit_of_disjoint (Gamma1 N) hV
-  obtain hN2 | rfl : N ∣ 2 ∨ N = 4 := by
+  by_cases hN : 2 < N
+  · rw [CharIndex.card_eq_card_isRegular_cuspOrbit_Gamma1 hN odd_one]
+    exact (Gamma1 N).two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint hV
+  have hN2 : N ∣ 2 := by
     have := NeZero.ne N
-    rcases (by omega : N = 1 ∨ N = 2 ∨ N = 4) with rfl | rfl | rfl <;> simp
-  · have : Module.finrank ℂ V = 0 := by
-      rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
-      exact fun f _ ↦ ModularForm.eq_zero_of_odd_of_dvd_two hN2 odd_one f
-    omega
-  · rw [CharIndex.card_four]
-    simpa using TauCeti.ModularForm.two_mul_finrank_le_natCard_of_disjoint (Gamma1 4)
-      ![1, ModularGroup.S]
-      (fun γ ↦ (cuspOrbitOfSL2Z_Gamma1_four γ).elim (fun h ↦ .inl ⟨0, h⟩) fun h ↦
-        h.elim (fun h ↦ .inl ⟨1, h⟩) fun h ↦
-          .inr (constantTermAt_eq_zero_of_odd_of_Gamma1_four le_rfl h odd_one)) hV
+    rcases (by omega : N = 1 ∨ N = 2) with rfl | rfl <;> simp
+  have : Module.finrank ℂ V = 0 := by
+    rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
+    exact fun f _ ↦ ModularForm.eq_zero_of_odd_of_dvd_two hN2 odd_one f
+  omega
 
 /-- **The weight-one Eisenstein series span a complement of the cusp forms** in `M₁(Γ₁(N))`. -/
 theorem isCompl_span_range_weightOneForm_cuspFormSubmodule :

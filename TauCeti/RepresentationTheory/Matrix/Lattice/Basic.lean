@@ -24,7 +24,7 @@ Let `K` be a commutative algebra over a commutative ring `O`. A representation
 one `P ∈ GL n K` conjugates every `r g` to the image of `u g` in `Matrix n n K`. This is the
 matrix form of an integral model: for a continuous representation on a vector space with a
 stable lattice `Λ`, `TauCeti.GaloisLattice.IntegralModel` records `Λ`, and
-`TauCeti.GaloisLattice.IntegralModel.toGL` is the matrix form in a basis of `Λ`.
+`Representation.matrixHom` gives the matrix form of the action on `Λ` in a basis of `Λ`.
 
 ## Main definitions
 

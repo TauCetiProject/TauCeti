@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.CompactlySupported
@@ -18,6 +17,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Measure.WithDensity.Compact
+import TauCeti.MeasureTheory.Measure.WithDensity.ContinuousOn
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -448,18 +448,11 @@ theorem HasSmoothPositiveDensity.exists_eq_withDensity_of_forall_chartAt
     withDensity_congr_ae <| (ae_restrict_mem hsrc).mono fun z hz ↦ by simp only [e.left_inv hz]
   rw [hcongr, ← restrict_withDensity hsrc, hwμ'] at hmap
   -- Two continuous densities of the same measure agree on the open chart target.
-  have hc (f : E → ℝ) (hf : ContinuousOn f e.target) :
-      ContinuousOn (fun y ↦ ENNReal.ofReal (f y)) e.target :=
-    ENNReal.continuous_ofReal.comp_continuousOn hf
-  have hcw : ContinuousOn (fun y ↦ ρ (e.symm y) * w y) e.target := hh.mul hw.continuousOn
-  have hae := (withDensity_eq_iff_of_sigmaFinite
-    ((hc _ hw'.continuousOn).aemeasurable e.open_target.measurableSet)
-    ((hc _ hcw).aemeasurable e.open_target.measurableSet)).1 hmap
+  have hww' : EqOn w' (fun y ↦ ρ (e.symm y) * w y) e.target :=
+    eqOn_of_withDensity_ofReal_eq e.open_target hw'.continuousOn (hh.mul hw.continuousOn)
+      (fun y hy ↦ (hw'pos y hy).le) (fun y hy ↦ (mul_pos (hρpos _) (hwpos y hy)).le) hmap
   have heq : EqOn (fun y ↦ ρ (e.symm y)) (fun y ↦ w' y / w y) e.target := fun y hy ↦ by
-    have h := Measure.eqOn_open_of_ae_eq (by simpa using hae) e.open_target
-      (hc _ hw'.continuousOn) (hc _ hcw) hy
-    rw [ENNReal.ofReal_eq_ofReal_iff (hw'pos y hy).le (mul_pos (hρpos _) (hwpos y hy)).le] at h
-    simp only [h, mul_div_cancel_right₀ _ (hwpos y hy).ne']
+    simp only [hww' hy, mul_div_cancel_right₀ _ (hwpos y hy).ne']
   -- Hence `ρ = (w' / w) ∘ e` is smooth on the chart source.
   have hsm : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun z ↦ w' (e z) / w (e z)) e.source :=
     ((hw'.div hw fun y hy ↦ (hwpos y hy).ne').contMDiffOn.comp

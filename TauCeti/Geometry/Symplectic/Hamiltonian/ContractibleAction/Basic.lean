@@ -543,6 +543,17 @@ theorem IsWeaklyExact.contractibleLoopAction_const_autonomous {Ham₀ : M → �
     contractibleLoopAction ω (fun _ ↦ Ham₀) (fun _ ↦ x) = -Ham₀ x := by
   rw [hw.contractibleLoopAction_const, intervalIntegral.integral_const, sub_zero, one_smul]
 
+omit [IsManifold I 1 M] in
+/-- For a weakly exact form and an autonomous Hamiltonian `Ham₀`, the interval between the actions
+of two constant loops is the interval between the values of `-Ham₀`. -/
+theorem IsWeaklyExact.Ioo_contractibleLoopAction_eq_of_const_eq {Ham₀ : M → ℝ}
+    (hw : IsWeaklyExact ω) {x y : M} {γ₀ γ₁ : ℝ → M} (hx : (fun _ ↦ x) = γ₀)
+    (hy : (fun _ ↦ y) = γ₁) :
+    Set.Ioo (contractibleLoopAction ω (fun _ ↦ Ham₀) γ₁)
+      (contractibleLoopAction ω (fun _ ↦ Ham₀) γ₀) = Set.Ioo ((-Ham₀) y) ((-Ham₀) x) := by
+  rw [← hx, ← hy, hw.contractibleLoopAction_const_autonomous,
+    hw.contractibleLoopAction_const_autonomous, Pi.neg_apply, Pi.neg_apply]
+
 end Continuous
 
 /-- For an exact form `ω = dθ`, the action of a loop `γ` with a cap is its action

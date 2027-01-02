@@ -193,12 +193,7 @@ theorem IsSkorokhodIntegral.isDivergence (hS : IsSkorokhodIntegral P W e g S)
     IsDivergence W P u G := by
   have hK : Dense (Submodule.span ℝ (Set.range e) : Set H) :=
     Submodule.dense_iff_topologicalClosure_eq_top.2 e.dense_span
-  refine isDivergence_iff.2 fun F hF ↦ ?_
-  have hmem := mk_malliavinDeriv_mem_malliavinGraph hF
-  rw [← SetLike.mem_coe, hW.coe_malliavinGraph_eq_closure_of_dense hK] at hmem
-  refine Set.EqOn.closure (f := fun x : Lp ℝ 2 P × Lp H 2 P ↦ ⟪x.1, G⟫) (g := fun x ↦ ⟪x.2, u⟫)
-    ?_ (continuous_fst.inner continuous_const) (continuous_snd.inner continuous_const) hmem
-  rintro x ⟨n, k, f, hk, hf, hfc, h₁, h₂⟩
+  refine hW.isDivergence_of_forall_hasCompactSupport hK fun x n k f hk hf hfc h₁ h₂ ↦ ?_
   obtain ⟨C, hC⟩ := hfc.exists_bound_of_continuous hf.continuous
   obtain ⟨D, hD⟩ := (hfc.fderiv (𝕜 := ℝ)).exists_bound_of_continuous
     (hf.continuous_fderiv (by simp))

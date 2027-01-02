@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -14,10 +15,12 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
+import TauCeti.Probability.Martingale.IncrementCriterion
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.AccumulatedEnergy
+import TauCeti.Probability.Process.TimeIntegral
 
 /-!
 # L² theory of the Itô stochastic integral
@@ -47,6 +50,10 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
   `eq_withDensity_sq_predictableMeasure_of_Ioc_prod`: square compensation, conditional square
   increments on predictable rectangles, and identification of the integral's finite-horizon
   predictable measure with `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)`.
+* `TauCeti.Probability.IsItoIntegral.setIntegral_sub_mul_sub`,
+  `TauCeti.Probability.IsItoIntegral.condExp_sub_mul_sub`,
+  `TauCeti.Probability.IsItoIntegral.martingale_mul_sub`: the polarized forms, for the product of
+  two Itô integrals against the same pre-Brownian motion.
 
 Except where path continuity of `W` is required for Doob uniform approximation, none of these
 results assume path continuity of `W` or usual conditions on `ℱ`.
@@ -69,7 +76,7 @@ open scoped Topology ENNReal NNReal InnerProductSpace TauCeti.SimpleProcess
 namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
-  {W H I : ℝ≥0 → Ω → ℝ}
+  {W H I K J : ℝ≥0 → Ω → ℝ}
 
 /-! ### `L²(P)` continuity and zero expectation -/
 
@@ -138,7 +145,7 @@ theorem integral_eq_zero_of_lintegral_ne_top (hW : IsFilteredPreBrownianReal ℱ
 /-- **Covariance of Itô integrals.** For `BrownianIntegrable` integrands `H` and `K` with Itô
 integrals `I` and `J`, the covariance of `I s` and `J t` is `E[∫_{(0, s ∧ t]} H K]`, without
 assuming path continuity of `W`. -/
-theorem covariance_eq {K J : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P)
+theorem covariance_eq (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
     (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) (s t : ℝ≥0) :
     cov[I s, J t; P] = ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure (min s t)).prod P := by
@@ -316,13 +323,77 @@ theorem IsItoIntegral.setIntegral_sub_sq (hI : IsItoIntegral ℱ P W H I)
   have hMeq := hMZ.setIntegral_eq hst hA
   have hZt2 : IntegrableOn (fun ω ↦ Z t ω ^ 2) A P := (hZmem t).integrable_sq.integrableOn
   have hZs2 : IntegrableOn (fun ω ↦ Z s ω ^ 2) A P := (hZmem s).integrable_sq.integrableOn
-  have hAt : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure t) A P :=
-    ((hH.memLp_timeMeasure t).integrable_sq).integral_prod_right.integrableOn
-  have hAs : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure s) A P :=
-    ((hH.memLp_timeMeasure s).integrable_sq).integral_prod_right.integrableOn
+  have hAt : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure t) A P := by
+    simpa only [sq] using (hH.integrable_integral_mul_timeMeasure hH t).integrableOn
+  have hAs : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure s) A P := by
+    simpa only [sq] using (hH.integrable_integral_mul_timeMeasure hH s).integrableOn
   rw [hI_Z, hZ.setIntegral_sub_sq hst (hZmem t) hA, integral_sub hZt2 hZs2, integral_sub hAt hAs]
   rw [integral_sub hZt2 hAt, integral_sub hZs2 hAs] at hMeq
   linarith
+
+/-- **Set integral of a product of increments.** For Itô integrals `I` and `J` of
+Brownian-integrable integrands `H` and `K` against the same pre-Brownian motion, the integral of
+`(I t - I s) (J t - J s)` over an `ℱ s`-measurable event `A` equals the integral of
+`∫_(s, t] H_r K_r dr` over `A`. Neither strong adaptedness of `I` and `J` nor path continuity of `W`
+is required. -/
+theorem IsItoIntegral.setIntegral_sub_mul_sub (hI : IsItoIntegral ℱ P W H I)
+    (hJ : IsItoIntegral ℱ P W K J) (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    {s t : ℝ≥0} (hst : s ≤ t) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    ∫ ω in A, (I t ω - I s ω) * (J t ω - J s ω) ∂P =
+      ∫ ω in A, ((∫ r, H r ω * K r ω ∂timeMeasure t) -
+        ∫ r, H r ω * K r ω ∂timeMeasure s) ∂P := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  -- Expand the square identity for `I + J` on both sides, and cancel those for `I` and `J`.
+  have hsum := (hI.add hJ).setIntegral_sub_sq hW (hH.add hK) hst hA
+  simp only [Pi.add_apply, add_sub_add_comm] at hsum
+  have hexp := (((hI.memLp hW hH t).sub (hI.memLp hW hH s)).restrict A).integral_add_sq
+    (((hJ.memLp hW hK t).sub (hJ.memLp hW hK s)).restrict A)
+  simp only [Pi.sub_apply] at hexp
+  have hpath : ∀ᵐ ω ∂P, ω ∈ A →
+      (∫ r, (H r ω + K r ω) ^ 2 ∂timeMeasure t) - ∫ r, (H r ω + K r ω) ^ 2 ∂timeMeasure s =
+        ((∫ r, H r ω ^ 2 ∂timeMeasure t) - ∫ r, H r ω ^ 2 ∂timeMeasure s) +
+        ((∫ r, K r ω ^ 2 ∂timeMeasure t) - ∫ r, K r ω ^ 2 ∂timeMeasure s) +
+        2 * ((∫ r, H r ω * K r ω ∂timeMeasure t) - ∫ r, H r ω * K r ω ∂timeMeasure s) := by
+    filter_upwards [hH.locallyBrownianIntegrable.ae_memLp_timeMeasure,
+      hK.locallyBrownianIntegrable.ae_memLp_timeMeasure] with ω hHω hKω _
+    rw [(hHω t).integral_add_sq (hKω t), (hHω s).integral_add_sq (hKω s)]
+    ring
+  have hint {F G : ℝ≥0 → Ω → ℝ} (hF : BrownianIntegrable ℱ P F) (hG : BrownianIntegrable ℱ P G) :
+      IntegrableOn (fun ω ↦ (∫ r, F r ω * G r ω ∂timeMeasure t) -
+        ∫ r, F r ω * G r ω ∂timeMeasure s) A P :=
+    ((hF.integrable_integral_mul_timeMeasure hG t).sub
+      (hF.integrable_integral_mul_timeMeasure hG s)).integrableOn
+  have hHH := hint hH hH
+  have hKK := hint hK hK
+  simp only [← pow_two] at hHH hKK
+  rw [setIntegral_congr_ae (ℱ.le s A hA) hpath, integral_add (by exact hHH.add hKK)
+    ((hint hH hK).const_mul 2), integral_add hHH hKK, integral_const_mul,
+    ← hI.setIntegral_sub_sq hW hH hst hA, ← hJ.setIntegral_sub_sq hW hK hst hA] at hsum
+  linarith
+
+/-- **Conditional Itô isometry, polarized.** For Itô integrals `I` and `J` of Brownian-integrable
+integrands `H` and `K` against the same pre-Brownian motion,
+`E[(I t - I s) (J t - J s) | ℱ s] = E[∫_(s, t] H_r K_r dr | ℱ s]` almost surely for `s ≤ t`. -/
+theorem IsItoIntegral.condExp_sub_mul_sub (hI : IsItoIntegral ℱ P W H I)
+    (hJ : IsItoIntegral ℱ P W K J) (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    {s t : ℝ≥0} (hst : s ≤ t) :
+    P[fun ω ↦ (I t ω - I s ω) * (J t ω - J s ω) | ℱ s] =ᵐ[P]
+      P[fun ω ↦ (∫ r, H r ω * K r ω ∂timeMeasure t) -
+        ∫ r, H r ω * K r ω ∂timeMeasure s | ℱ s] := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hint : Integrable (fun ω ↦ (∫ r, H r ω * K r ω ∂timeMeasure t) -
+      ∫ r, H r ω * K r ω ∂timeMeasure s) P :=
+    (hH.integrable_integral_mul_timeMeasure hK t).sub (hH.integrable_integral_mul_timeMeasure hK s)
+  refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s)
+    (((hI.memLp hW hH t).sub (hI.memLp hW hH s)).integrable_mul
+      ((hJ.memLp hW hK t).sub (hJ.memLp hW hK s)))
+    (fun _ _ _ ↦ integrable_condExp.integrableOn)
+    (fun A hA _ ↦ ?_)
+    stronglyMeasurable_condExp.aestronglyMeasurable).symm
+  rw [setIntegral_condExp (ℱ.le s) hint hA]
+  exact (hI.setIntegral_sub_mul_sub hJ hW hH hK hst hA).symm
 
 /-- **Conditional square-increment identity.** For any Itô integral `I` of a Brownian-integrable
 integrand `H`, `E[(I t - I s)² | ℱ s] = E[∫_(s, t] H_r² dr | ℱ s]` almost surely for `s ≤ t`. -/
@@ -331,19 +402,25 @@ theorem IsItoIntegral.condExp_sub_sq (hI : IsItoIntegral ℱ P W H I)
     {s t : ℝ≥0} (hst : s ≤ t) :
     P[fun ω ↦ (I t ω - I s ω) ^ 2 | ℱ s] =ᵐ[P]
       P[fun ω ↦ (∫ r, H r ω ^ 2 ∂timeMeasure t) - ∫ r, H r ω ^ 2 ∂timeMeasure s | ℱ s] := by
+  simpa only [pow_two] using hI.condExp_sub_mul_sub hI hW hH hH hst
+
+/-- **Compensated product of two Itô integrals.** For strongly adapted Itô integrals `I` and `J` of
+Brownian-integrable integrands `H` and `K` against the same pre-Brownian motion, the process
+`I t * J t - ∫_(0, t] H_r K_r dr` is a martingale on the raw filtration. Path continuity of `W` is
+not required. -/
+theorem IsItoIntegral.martingale_mul_sub (hI : IsItoIntegral ℱ P W H I)
+    (hJ : IsItoIntegral ℱ P W K J) (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hIa : StronglyAdapted ℱ I) (hJa : StronglyAdapted ℱ J) :
+    Martingale (fun t ω ↦ I t ω * J t ω - ∫ r, H r ω * K r ω ∂timeMeasure t) ℱ P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hA_int (u : ℝ≥0) : Integrable (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure u) P :=
-    ((hH.memLp_timeMeasure u).integrable_sq).integral_prod_right
-  have hdiff_int :
-      Integrable (fun ω ↦ (∫ r, H r ω ^ 2 ∂timeMeasure t) - ∫ r, H r ω ^ 2 ∂timeMeasure s) P :=
-    (hA_int t).sub (hA_int s)
-  refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s)
-    ((hI.memLp hW hH t).sub (hI.memLp hW hH s)).integrable_sq
-    (fun _ _ _ ↦ integrable_condExp.integrableOn)
-    (fun A hA _ ↦ ?_)
-    stronglyMeasurable_condExp.aestronglyMeasurable).symm
-  rw [setIntegral_condExp (ℱ.le s) hdiff_int hA]
-  exact (hI.setIntegral_sub_sq hW hH hst hA).symm
+  have hA : StronglyAdapted ℱ fun t ω ↦ ∫ r, H r ω * K r ω ∂timeMeasure t := by
+    simpa only [timeMeasure_eq_nnvolume_restrict] using
+      ((hH.isStronglyPredictable.mul hK.isStronglyPredictable).isStronglyProgressive.integral_Ioc
+        nnvolume 0).stronglyAdapted
+  exact (hI.martingale hW hH hIa).bilin_sub_of_condExp_bilin_sub_sub (hJ.martingale hW hK hJa)
+    (.mul ℝ ℝ) (hI.memLp hW hH) (hJ.memLp hW hK) hA (hH.integrable_integral_mul_timeMeasure hK)
+    fun _ _ hst ↦ hI.condExp_sub_mul_sub hJ hW hH hK hst
 
 /-- **Finite-horizon predictable measure on predictable rectangles.** For any Itô integral `I`
 of a Brownian-integrable integrand `H` and any `T : ℝ≥0`, the squared-integrand measure

@@ -504,11 +504,21 @@ theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
     ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
   rw [ZMod.castHom_apply, ZMod.unitsMap_val]
 
+/-- Negation fixes a unit modulo `m` precisely at levels one and two. -/
+theorem Units.zmod_neg_eq_self_iff {m : ℕ} (r : (ZMod m)ˣ) : -r = r ↔ m = 1 ∨ m = 2 := by
+  rw [← neg_one_mul r, mul_eq_right, Units.ext_iff, Units.coe_neg_one, Units.val_one,
+    ZMod.neg_one_eq_one_iff]
+
+/-- At levels greater than two, the units `±1` form a group of order two. -/
+theorem ZMod.natCard_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
+    Nat.card (Subgroup.zpowers (-1 : (ZMod N)ˣ)) = 2 :=
+  have : Fact (2 < N) := ⟨hN⟩
+  Subgroup.card_zpowers_neg_one_of_neg_one_ne_one fun h ↦
+    ZMod.neg_one_ne_one (congrArg Units.val h)
+
 /-- At levels greater than two, identifying units up to sign halves their number. -/
 theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
     2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N.totient := by
   have : NeZero N := ⟨by omega⟩
-  have : Fact (2 < N) := ⟨hN⟩
-  have hne : (-1 : (ZMod N)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
-  rw [← Subgroup.index, ← Subgroup.card_zpowers_neg_one_of_neg_one_ne_one hne,
+  rw [← Subgroup.index, ← ZMod.natCard_zpowers_neg_one hN,
     Subgroup.card_mul_index, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]

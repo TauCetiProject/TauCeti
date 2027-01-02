@@ -37,6 +37,9 @@ statement for the kernels of linear maps is
 For any function on `P(λ)`, that coefficient is its restriction to `Z(λ)` pulled back along the
 limit (`BialgHom.parabolicLimitToLeviCoordinateMap_quotientMapOfLe_apply`).
 
+A homomorphism `f` into `P(λ)` has a limit `BialgHom.limitBialgHom`, which is a homomorphism into
+`Z(λ)`. For a cocharacter `f` this is again a cocharacter.
+
 ## References
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
@@ -401,6 +404,67 @@ theorem coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal
   rw [hz, map_zero] at h₀
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff
     (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l) _).mp h₀.symm
+
+/-! ### The limit of a homomorphism -/
+
+section LimitBialgHom
+
+variable {K : Type w} [CommRing K] [Bialgebra R K]
+
+/-- **The limit of a homomorphism into a dynamic parabolic subgroup.** Let `f` present a
+homomorphism `Spec K → G` of affine monoids over `R` whose image lies in `P(l)`. The limit
+`lim_{t → 0} l(t) f(y) l(t)⁻¹` of its values is again a homomorphism `Spec K → G`, the composite of
+`Spec K → P(l)` and the limit morphism `P(l) → G`, whose image lies in `Z(l)`. This is its
+coordinate map. -/
+noncomputable def limitBialgHom (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
+    H →ₐc[R] K :=
+  (Bialgebra.Quotient.liftBialgHom _ f hf).comp (parabolicLimitCoordinateMap l).hom
+
+/-- The coordinate map of the limit of a homomorphism takes a function to the value of `f` at the
+constant Laurent coefficient of its conjugation family. -/
+@[simp]
+theorem limitBialgHom_apply (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) (h : H) :
+    limitBialgHom l f hf h = f ((conjugationAlgHom l h).coeff 0) := by
+  rw [limitBialgHom, BialgHom.comp_apply, parabolicLimitCoordinateMap_apply,
+    CommHopfAlgCat.hom_mkQuotient, Bialgebra.Quotient.mkBialgHom_apply,
+    Bialgebra.Quotient.liftBialgHom_mk]
+
+/-- The limit of a homomorphism into `P(l)` takes values in `Z(l)`. -/
+theorem leviDefiningHopfIdeal_le_ker_limitBialgHom (l : H →ₐc[R] LaurentPolynomial R)
+    (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
+    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (limitBialgHom l f hf).toAlgHom.toRingHom := by
+  intro x hx
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, limitBialgHom_apply]
+  exact BialgHom.mem_ker_toAlgHom_toRingHom.mp
+    (hf (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l hx))
+
+/-- On points, the limit of a homomorphism `f` into `P(l)` sends `y` to the dynamic limit
+`lim_{t → 0} l(t) f(y) l(t)⁻¹` of the point `f(y)` of `P(l)`. -/
+theorem mapDomain_limitBialgHom (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom)
+    {A : Type*} [CommRing A] [Algebra R A] (y : WithConv (K →ₐ[R] A)) :
+    BialgHom.mapDomain (limitBialgHom l f hf) y =
+      limit A l ⟨BialgHom.mapDomain f y, (mem_parabolic_iff_toIdeal_le_ker l _).mpr fun x hx ↦ by
+        rw [RingHom.mem_ker]
+        simp [BialgHom.mem_ker_toAlgHom_toRingHom.mp (hf hx)]⟩ := by
+  ext h
+  rw [BialgHom.mapDomain_apply_apply, limitBialgHom_apply, limit_apply_eq_coeff_conjugate,
+    coeff_conjugate, BialgHom.mapDomain_apply_apply]
+
+/-- A homomorphism into `Z(l)` is its own limit. -/
+theorem limitBialgHom_eq_self {l : H →ₐc[R] LaurentPolynomial R} {f : H →ₐc[R] K}
+    (hf : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
+    limitBialgHom l f ((HopfIdeal.toIdeal_le_toIdeal.mpr
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).trans hf) = f := by
+  ext h
+  have h0 := hf (Ideal.Quotient.eq.mp (l.mk_leviDefiningHopfIdeal_coeff_zero_conjugationAlgHom h))
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, map_sub, sub_eq_zero] at h0
+  rw [limitBialgHom_apply, h0]
+
+end LimitBialgHom
 
 end BialgHom
 

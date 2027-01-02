@@ -18,7 +18,7 @@ import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finset.Powerset
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Data.Nat.Squarefree
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.SelbergSieve.Bounds
 
 /-!

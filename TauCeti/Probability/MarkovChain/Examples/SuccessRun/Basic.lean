@@ -100,6 +100,12 @@ theorem successRunChain_invariant_geometricMeasure (hp : p ≠ 1) :
     rw [tsum_eq_single k fun j hj => by simp [hj], ite_eq_left rfl,
       geometricMeasure_singleton_succ hσ, unitInterval.coe_symm_eq, sub_sub_cancel, mul_comm]
 
+/-- For `p = 1` the success-run chain moves up by one at every step. -/
+theorem successRunChain_one :
+    successRunChain 1 = Kernel.deterministic (· + 1) (by fun_prop) := by
+  ext1 j
+  rw [successRunChain_apply, bernoulliMeasure_one, Kernel.deterministic_apply]
+
 /-- The success-run chain is irreducible exactly when `0 < p < 1`. -/
 @[simp]
 theorem successRunChain_isIrreducible_iff :
@@ -111,10 +117,7 @@ theorem successRunChain_isIrreducible_iff :
     simp [geometricMeasure_one] at hpos
   · -- For `p = 1` the chain moves up at every step and never returns to `0`.
     rintro rfl
-    have hdet : successRunChain 1 = Kernel.deterministic (· + 1) (by fun_prop) := by
-      ext1 j
-      rw [successRunChain_apply, bernoulliMeasure_one, Kernel.deterministic_apply]
-    rw [hdet, Kernel.isIrreducible_count_iff_forall_reaches] at h
+    rw [successRunChain_one, Kernel.isIrreducible_count_iff_forall_reaches] at h
     obtain ⟨n, hn⟩ := (Kernel.reaches_deterministic _ _ _).1 (h 1 0)
     simp at hn
   · rw [Kernel.isIrreducible_count_iff_forall_reaches]
@@ -137,6 +140,6 @@ theorem _root_.MeasureTheory.Measure.hasLaw_hittingAfter_one_successRunChain (hp
       ((geometricMeasure (σ p)).map fun n : ℕ => ((n + 1 : ℕ) : WithTop ℕ))
       (markovChainLaw ν (successRunChain p)) :=
   Measure.hasLaw_hittingAfter_one_geometricMeasure ν (measurableSet_singleton 0) (by simpa using hp)
-    (by simp)
+    (by simp) (by simp)
 
 end TauCeti.Probability

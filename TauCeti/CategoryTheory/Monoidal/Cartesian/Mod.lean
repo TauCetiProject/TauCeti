@@ -16,7 +16,8 @@ on which the monoids `T ⟶ M` act, naturally in `T`. If `F` is represented by a
 Yoneda lemma turns this action into an action of `M` on `X`
 (`TauCeti.ModObj.ofRepresentableBy`): the action morphism `M ⊗ X ⟶ X` corresponds to the
 element `fst • snd` of `F` over `M ⊗ X`. The representation is then equivariant, sending
-`m • x` to `m • α.homEquiv x` (`TauCeti.ModObj.homEquiv_smul_ofRepresentableBy`).
+`m • x` to `m • α.homEquiv x` (`TauCeti.ModObj.homEquiv_smul_ofRepresentableBy`). Both are
+also stated for additive monoid objects (`TauCeti.AddModObj.ofRepresentableBy`).
 
 This is the analogue for module objects of Mathlib's `CategoryTheory.MonObj.ofRepresentableBy`.
 It is used to equip a scheme representing a torsor sheaf under a group scheme with its action.
@@ -34,7 +35,7 @@ on a tuple of generalized points is `g • (x i)ᵢ = (g • x i)ᵢ` (`TauCeti.
 public section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite
-open scoped MonObj
+open scoped MonObj AddMonObj
 
 namespace TauCeti.ModObj
 
@@ -45,11 +46,15 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] (M : C) [Mo
 
 /-- The candidate action morphism `M ⊗ X ⟶ X` on an object `X` representing `F`: it
 corresponds to the element `fst • snd` of `F` over `M ⊗ X`. -/
+@[to_additive AddModObj.vaddOfRepresentableBy
+/-- The candidate action morphism `M ⊗ X ⟶ X` on an object `X` representing `F`: it
+corresponds to the element `fst +ᵥ snd` of `F` over `M ⊗ X`. -/]
 private noncomputable def smulOfRepresentableBy (α : F.RepresentableBy X) : M ⊗ X ⟶ X :=
   α.homEquiv.symm (fst M X • α.homEquiv (snd M X))
 
 variable {M}
 
+@[to_additive AddModObj.homEquiv_lift_comp_vaddOfRepresentableBy]
 private lemma homEquiv_lift_comp_smulOfRepresentableBy
     (hF : ∀ ⦃T T' : C⦄ (f : T' ⟶ T) (m : T ⟶ M) (x : F.obj (op T)),
       F.map f.op (m • x) = (f ≫ m) • F.map f.op x)
@@ -63,7 +68,11 @@ variable (M) in
 `F`, naturally in `T`, and `F` is represented by `X`, then `M` acts on `X`: the action morphism
 `M ⊗ X ⟶ X` corresponds to the element `fst • snd` of `F` over `M ⊗ X`. The representation is
 then equivariant (`homEquiv_smul_ofRepresentableBy`). -/
-@[instance_reducible]
+@[to_additive (attr := instance_reducible) AddModObj.ofRepresentableBy
+/-- **Additive actions on a representing object.** If the additive monoids `T ⟶ M` act on the values
+of a presheaf `F`, naturally in `T`, and `F` is represented by `X`, then `M` acts on `X`: the action
+morphism `M ⊗ X ⟶ X` corresponds to the element `fst +ᵥ snd` of `F` over `M ⊗ X`. The representation
+is then equivariant (`homEquiv_vadd_ofRepresentableBy`). -/]
 noncomputable def ofRepresentableBy
     (hF : ∀ ⦃T T' : C⦄ (f : T' ⟶ T) (m : T ⟶ M) (x : F.obj (op T)),
       F.map f.op (m • x) = (f ≫ m) • F.map f.op x)
@@ -95,6 +104,9 @@ noncomputable def ofRepresentableBy
       h₃, mul_smul]
 
 /-- For the action `ofRepresentableBy`, the representation sends `m • x` to `m • α.homEquiv x`. -/
+@[to_additive AddModObj.homEquiv_vadd_ofRepresentableBy
+/-- For the action `ofRepresentableBy`, the representation sends `m +ᵥ x` to
+`m +ᵥ α.homEquiv x`. -/]
 lemma homEquiv_smul_ofRepresentableBy
     (hF : ∀ ⦃T T' : C⦄ (f : T' ⟶ T) (m : T ⟶ M) (x : F.obj (op T)),
       F.map f.op (m • x) = (f ≫ m) • F.map f.op x)

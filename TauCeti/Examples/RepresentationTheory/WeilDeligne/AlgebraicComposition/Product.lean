@@ -74,7 +74,7 @@ example {V : Empty → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module E (V i)
     [FiniteDimensional E M] (w : W) :
     (algebraicCompPi D b M).r w = 1 ∧ (algebraicCompPi D b M).N = 0 := by
   constructor
-  · rw [algebraicCompPi_r, Subsingleton.elim (fun i ↦ (D i).matrixHom (b i) w) 1, map_one]
+  · rw [algebraicCompPi_r, Subsingleton.elim (fun i ↦ (D i).r.matrixHom (b i) w) 1, map_one]
   · rw [algebraicCompPi_N, Subsingleton.elim (fun i ↦ LinearMap.toMatrix (b i) (b i) (D i).N) 0,
       map_zero]
 

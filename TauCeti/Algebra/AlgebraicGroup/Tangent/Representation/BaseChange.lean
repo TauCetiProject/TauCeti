@@ -55,6 +55,8 @@ is needed for these statements.
 * `Derivation.endOfPoint_liftEquiv_cotangentDualTowerEquiv`: for an `S`-algebra `A`, the
   identification `Derivation.cotangentDualTowerEquiv` of `A ⊗[R] 𝔤` with `A ⊗[S] 𝔤_S` is equivariant
   for the adjoint actions of the `A`-valued points.
+* `TauCeti.Comodule.differential_tangentBaseChangeScalarLieEquiv`: the Lie algebra of the base
+  change acts on `S ⊗[R] M` by the extension of scalars of the Lie module `M`.
 * `Derivation.map_coact_cotangentDualBaseChangeEquiv`: **the identification is colinear for the
   adjoint coactions.**
 * `Derivation.cotangentDualBaseChangeHom`: the identification as a morphism of comodules,
@@ -300,5 +302,31 @@ theorem differential_tangentBaseChangeLieEquiv_mapValue
       AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
       Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply,
       one_mul, TensorProduct.tmul_smul, algebraMap_smul]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **Differentiating a representation commutes with base change, as Lie modules.** If the cotangent
+space of `H` is finite projective, then the action on `S ⊗[R] M` of the Lie algebra of
+`Spec (S ⊗[R] H)` is the extension of scalars of the action on `M` of the Lie algebra of
+`Spec H`. -/
+@[simp]
+theorem differential_tangentBaseChangeScalarLieEquiv
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    (x : S ⊗[R] Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := M) S
+    letI := differentialLieRingModule R H M
+    haveI := differentialLieModule R H M
+    differential (R := S) (H := S ⊗[R] H) (M := S ⊗[R] M)
+        (Derivation.tangentBaseChangeScalarLieEquiv R S H x) =
+      LieModule.toEnd S (S ⊗[R] Derivation R H (Bialgebra.CounitAlgebra R H R)) (S ⊗[R] M) x := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := M) S
+  let _ := differentialLieRingModule R H M
+  have _ := differentialLieModule R H M
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+  | tmul s d =>
+    rw [Derivation.tangentBaseChangeScalarLieEquiv_tmul, map_smul,
+      differential_tangentBaseChangeLieEquiv_mapValue, ← toEnd_eq_differential,
+      ← LieModule.toEnd_baseChange, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 end TauCeti.Comodule

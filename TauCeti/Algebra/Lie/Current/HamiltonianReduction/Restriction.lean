@@ -71,14 +71,14 @@ open LaurentCoordinateAlgebra
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-variable {ι μ k L M : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] [LieRing M] [LieAlgebra k M]
-  (c : Basis ι k L) (a : Basis μ k M) {κ : LinearMap.BilinForm k L} {κ' : LinearMap.BilinForm k M}
-  {𝔫 : LieSubalgebra k L} {𝔭 : Submodule k L} (f : L) {q : L →ₗ[k] M}
+variable {ι μ k L M : Type*} [CommRing k] [LieRing L] [LieAlgebra k L]
+  (c : Basis ι k L) {κ : LinearMap.BilinForm k L} {𝔫 : LieSubalgebra k L}
 
 /-- **Restriction kills the ideal of the level set.** If `q` vanishes on `𝔫`, the substitution
 `H_x ↦ H_(q x) + κ(f, x₋₁)` kills the ideal of the level set of the moment map of `𝔫((t))` through
-`d + f dt`. -/
-theorem levelIdeal_le_ker_hamiltonianMap (hq : ∀ x ∈ 𝔫, q x = 0) :
+`d + f dt`. Here the target of `q` need only be a module. -/
+theorem levelIdeal_le_ker_hamiltonianMap [AddCommGroup M] [Module k M] (a : Basis μ k M) (f : L)
+    {q : L →ₗ[k] M} (hq : ∀ x ∈ 𝔫, q x = 0) :
     levelIdeal c κ 𝔫 (1 ⊗ₜ f) ≤
       RingHom.ker (hamiltonianMap c a q (κ f) : _ →+* LaurentCoordinateAlgebra μ k) := by
   refine (levelIdeal_le_iff c
@@ -87,6 +87,9 @@ theorem levelIdeal_le_ker_hamiltonianMap (hq : ∀ x ∈ 𝔫, q x = 0) :
     Submodule.baseChange_le_iff_le_comap.2 fun y hy ↦ by simp [hq y hy]
   have hqx : q.baseChange k⸨X⸩ x = 0 := hle (LieSubalgebra.mem_baseChange_iff.1 hx)
   simp [constraint_one_tmul, hqx]
+
+variable [LieRing M] [LieAlgebra k M] (a : Basis μ k M) {κ' : LinearMap.BilinForm k M}
+  {𝔭 : Submodule k L} (f : L) {q : L →ₗ[k] M}
 
 /-- **Modulo the ideal of the level set, functions come from a submodule whose sum with `𝔫` is
 `L`.** If `L = 𝔫 + 𝔭`, every function on connections agrees modulo the ideal of the level set
