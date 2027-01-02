@@ -209,9 +209,9 @@ theorem limitSetAt_eq (h : IsGromovHyperbolic X) [IsIsometricSMul G X]
     refine ⟨γ, tendsto_ofSpace_of_bounded_dist h hγ ⟨dist y x, fun n ↦ ?_⟩⟩
     exact le_of_eq ((isometry_smul X (γ n)).dist_eq y x)
 
-/-- For a nonempty hyperbolic space, membership in `limitSet` is membership at any base point. -/
+/-- Membership in `limitSet` is membership at any base point. -/
 theorem mem_limitSet_iff (h : IsGromovHyperbolic X) [IsIsometricSMul G X]
-    [Nonempty X] {x : X} {ξ : GromovBoundary X} :
+    {x : X} {ξ : GromovBoundary X} :
     ξ ∈ limitSet G X ↔ ξ ∈ limitSetAt G X x := by
   constructor
   · exact fun hξ ↦ hξ x
