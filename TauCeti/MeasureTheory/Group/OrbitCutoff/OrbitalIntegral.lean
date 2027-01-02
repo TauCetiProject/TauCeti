@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
 public import TauCeti.MeasureTheory.Group.Conjugation
 public import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
 import TauCeti.Topology.LocallyConstant.Basic
 import TauCeti.Topology.LocallyConstant.Compact
@@ -37,10 +38,12 @@ subgroup of a second countable locally compact Hausdorff group, such a cutoff ex
 
 With bi-invariant ambient Haar and unimodular centralizer Haar, the resulting orbital
 measure is invariant under conjugation. Scaling the centralizer Haar measure by a
-positive finite scalar scales the orbital measure by its inverse. For a discrete subgroup `Γ` of
+positive finite scalar scales the orbital measure by its inverse
+(`MeasureTheory.Measure.orbitalMeasure_smul_subgroup_of_isClosed`). For a discrete subgroup `Γ` of
 `H`, the orbital measure of `Γ ∖ G` is `vol(Γ ∖ H)` times that of `H ∖ G`. Integrating against this
 measure gives the unweighted orbital integral. Its support in `G` is the closure of
-the conjugacy class.
+the conjugacy class. If `γ` is central, the orbital measure is the point mass at `γ` times the
+volume of `H ∖ G` (`MeasureTheory.Measure.orbitalMeasure_of_mem_center`).
 
 If `H` is central, it centralizes every `γ`, and one can vary `γ` with `H` and the two measures
 fixed. The orbital integral of a function is then a class function of `γ`
@@ -95,6 +98,26 @@ theorem orbitalMeasure_zero (ν : Measure H) (hH : H ≤ Subgroup.centralizer {�
     (0 : Measure G).orbitalMeasure ν hH = 0 := by
   simp [orbitalMeasure_def]
 
+/-- The orbital measure of a central element `γ` is the point mass at `γ` times the volume of
+`H \ G`. -/
+theorem orbitalMeasure_of_mem_center (μ : Measure G) (ν : Measure H)
+    (hH : H ≤ Subgroup.centralizer {γ}) (hγ : γ ∈ Subgroup.center G) :
+    μ.orbitalMeasure ν hH = ν.cutoffMeasure μ Set.univ • dirac γ := by
+  have hconst : H.conjugacyOrbitMap hH = fun _ ↦ γ := by
+    funext q
+    induction q using Quotient.inductionOn with
+    | _ x =>
+      rw [Subgroup.conjugacyOrbitMap_mk, mul_assoc, ← Subgroup.mem_center_iff.1 hγ x,
+        inv_mul_cancel_left]
+  -- `conjugacyOrbitMap` is defined on the quotient by `rightRel H`, and `quotientMeasure` lives on
+  -- the one by `MulAction.orbitRel H G`. The two relations are equal by definition but not
+  -- syntactically, so `hconst` is applied with `congrArg`, for the second quotient.
+  have hmap : Measure.map (α := MulAction.orbitRel.Quotient H G) (H.conjugacyOrbitMap hH)
+      (ν.quotientMeasure μ) = (ν.quotientMeasure μ).map fun _ ↦ γ :=
+    congrArg (Measure.map · _) hconst
+  rw [orbitalMeasure_def, hmap, map_const, quotientMeasure_apply _ _ MeasurableSet.univ,
+    Set.preimage_univ]
+
 /-- For a central element with the whole group as centralizer, matching the ambient measure
 to the subgroup measure gives the unit point mass. In particular its orbital integral is
 evaluation at the element. -/
@@ -107,18 +130,8 @@ theorem orbitalMeasure_top_eq_dirac (ν : Measure (⊤ : Subgroup G)) [HasOrbitC
     rw [cutoffMeasure_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       lintegral_map hβ.measurable measurable_subtypeVal]
     simpa only [Subgroup.smul_def, smul_eq_mul, mul_one] using hβ.lintegral_smul (1 : G)
-  have hconst : (⊤ : Subgroup G).conjugacyOrbitMap hγ = fun _ ↦ γ := by
-    funext q
-    induction q using Quotient.inductionOn with
-    | _ x =>
-      rw [Subgroup.conjugacyOrbitMap_mk]
-      exact (Subgroup.mem_centralizer_singleton_iff.mp (hγ (Subgroup.mem_top x))).inv_mul_cancel
-  have hmap : Measure.map (α := MulAction.orbitRel.Quotient (⊤ : Subgroup G) G)
-      ((⊤ : Subgroup G).conjugacyOrbitMap hγ) (ν.quotientMeasure (ν.map Subtype.val)) =
-        (ν.quotientMeasure (ν.map Subtype.val)).map fun _ ↦ γ :=
-    congrArg (Measure.map · _) hconst
-  rw [orbitalMeasure_def, hmap, map_const, quotientMeasure_apply _ _ MeasurableSet.univ,
-    Set.preimage_univ, hmass, one_smul]
+  rw [orbitalMeasure_of_mem_center _ _ _ (Subgroup.mem_center_iff.2 fun x ↦
+    Subgroup.mem_centralizer_singleton_iff.1 (hγ (Subgroup.mem_top x))), hmass, one_smul]
 
 section MeasurableGroup
 
@@ -169,6 +182,14 @@ theorem integral_smul_const_orbitalMeasure_of_forall_conj_eq {𝕜 E : Type*} [R
     ∫ z, ζ z • Φ z ∂μ.orbitalMeasure ν hH = (∫ z, ζ z ∂μ.orbitalMeasure ν hH) • Φ γ := by
   rw [← integral_smul_const]
   exact integral_congr_ae <| (ae_orbitalMeasure μ ν hH hm hΦ).mono fun z hz ↦ congrArg (ζ z • ·) hz
+
+/-- For the trivial subgroup, the orbital measure of `γ` is the image of the measure on the whole
+group under `x ↦ x⁻¹ γ x`. -/
+@[simp]
+theorem orbitalMeasure_count_bot (γ : G) :
+    μ.orbitalMeasure (count : Measure (⊥ : Subgroup G))
+      (bot_le : ⊥ ≤ Subgroup.centralizer {γ}) = μ.map fun x ↦ x⁻¹ * γ * x := by
+  rw [orbitalMeasure_eq_map, cutoffMeasure_count_of_subsingleton]
 
 /-- The orbital measure of `z * γ`, for a central element `z`, is the translate by `z` of the
 orbital measure of `γ`. -/
@@ -299,6 +320,18 @@ theorem support_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G] [Bore
     simp only [Function.comp_def, Subgroup.conjugacyOrbitMap_mk, F]
   rw [orbitalMeasure_eq_map, ← hrange, ← μ.support_map_eq_closure_range μ.support_eq_univ hF,
     hlaw, support_smul_measure _ _ hν]
+
+/-- Scaling a right invariant Haar measure on a closed subgroup `H` of a second countable locally
+compact Hausdorff group by `c` scales the orbital measure by `c⁻¹`. -/
+theorem orbitalMeasure_smul_subgroup_of_isClosed [TopologicalSpace G] [IsTopologicalGroup G]
+    [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [BorelSpace G] (μ : Measure G)
+    [SFinite μ] [SMulInvariantMeasure H G μ] [IsClosed (H : Set G)] (ν : Measure H)
+    [ν.IsHaarMeasure] [ν.IsMulRightInvariant] (hH : H ≤ Subgroup.centralizer {γ}) (c : ℝ≥0∞ˣ) :
+    μ.orbitalMeasure ((c : ℝ≥0∞) • ν) hH = (↑c⁻¹ : ℝ≥0∞) • μ.orbitalMeasure ν hH := by
+  have := ‹IsClosed (H : Set G)›.locallyCompactSpace
+  have := ν.isInvInvariant_of_isMulRightInvariant
+  have := Subgroup.hasOrbitCutoff_of_isClosed (G := G) ν
+  exact orbitalMeasure_smul_subgroup μ ν hH c
 
 /-- **From a discrete subgroup of the centralizer to a larger one.** Let `H` be a closed unimodular
 subgroup of the centralizer of `γ`, and let `Γ ≤ H` be discrete. The orbital measure of `Γ \ G` is

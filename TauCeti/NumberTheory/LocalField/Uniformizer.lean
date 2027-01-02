@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
@@ -21,8 +23,9 @@ infrastructure (`TauCeti.isUniformizer_iff_exists_irreducible`, and
 The uniformizers generate `Kˣ`: two monoid homomorphisms out of `Kˣ` that agree at every
 uniformizer are equal (`TauCeti.monoidHom_ext_of_isUniformizer`).
 
-A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`), and it has order one for
-`(valuation K).discreteNormalization` (`TauCeti.IsUniformizer.ord_discreteNormalization`).
+A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`), it has order one for
+`(valuation K).discreteNormalization` (`TauCeti.IsUniformizer.ord_discreteNormalization`), and its
+powers tend to `0` (`TauCeti.IsUniformizer.isTopologicallyNilpotent`).
 
 An element of `𝒪[K]` with the valuation of an irreducible element is itself irreducible
 (`TauCeti.irreducible_of_valuation_eq`); this does not need `K` to be a local field.
@@ -223,6 +226,11 @@ theorem IsUniformizer.valuation_eq {π : Kˣ} (hπ : IsUniformizer K π) :
   obtain ⟨ϖ, hϖ, h⟩ := (isUniformizer_iff_exists_irreducible K π).1 hπ
   rw [← h]
   exact valuation_eq_uniformizer_of_irreducible hϖ
+
+/-- The powers of a uniformizer tend to `0`. -/
+theorem IsUniformizer.isTopologicallyNilpotent {π : Kˣ} (hπ : IsUniformizer K π) :
+    IsTopologicallyNilpotent (π : K) :=
+  isTopologicallyNilpotent_of_valuation_lt_one (hπ.valuation_eq.trans_lt uniformizer_lt_one)
 
 /-- The valuation of a unit `x` is `uniformizer K ^ v_K(x)`, for the normalized valuation `v_K`. -/
 theorem valuation_eq_uniformizer_zpow (x : Kˣ) :

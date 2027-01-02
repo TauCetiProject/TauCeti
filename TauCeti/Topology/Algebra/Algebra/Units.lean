@@ -46,6 +46,8 @@ for instance to the adeles of a number field, then the group `Dˣ Rˣ` of the pr
 
 * `IsModuleTopology.isOpenUnits`: a finite algebra over a commutative ring with open units has open
   units.
+* `Units.discreteTopology_zpowers_map_algebraMap`: the powers of a unit `t` of `K` with `t ^ n → 0`
+  form a discrete subgroup of the units of a topological `K`-algebra.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
 * `IsModuleTopology.isProperMap_normUnits`: for such `K` and `D` the norm `Dˣ → Kˣ` is proper.
@@ -58,6 +60,16 @@ for instance to the adeles of a number field, then the group `Dˣ Rˣ` of the pr
 public section
 
 open Topology
+
+/-- **The powers of a contracting scalar are discrete.** Let `A` be a nontrivial `T₁` topological
+algebra over a commutative topological semiring `R`, and let `t` be a unit of `R` with `t ^ n → 0`.
+Then the powers of the scalar `t` form a discrete subgroup of `Aˣ`. -/
+theorem Units.discreteTopology_zpowers_map_algebraMap {R : Type*} (A : Type*) [CommSemiring R]
+    [TopologicalSpace R] [Semiring A] [Nontrivial A] [Algebra R A] [TopologicalSpace A]
+    [ContinuousMul A] [T1Space A] [ContinuousSMul R A] {t : Rˣ}
+    (ht : IsTopologicallyNilpotent (t : R)) :
+    DiscreteTopology (Subgroup.zpowers (Units.map (algebraMap R A : R →* A) t)) :=
+  Units.discreteTopology_zpowers (ht.map (φ := algebraMap R A) (continuous_algebraMap R A))
 
 namespace IsModuleTopology
 
