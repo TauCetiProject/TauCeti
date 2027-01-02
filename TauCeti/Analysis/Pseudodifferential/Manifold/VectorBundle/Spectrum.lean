@@ -114,15 +114,19 @@ and assumes that the corresponding realization has compact resolvent. This is th
   self-adjoint elliptic operator of positive order on a bundle with smooth Hermitian metric
   has only finitely many eigenvalues in a bounded set.
 * `TauCeti.IsSectionClassicalElliptic.spectrum_eq_spectrum_sectionChartSobolevRealization`,
-  `TauCeti.IsSectionClassicalElliptic.resolvent_sectionChartSobolevRealization_toLp`: an elliptic
-  operator of positive order has the same spectrum and resolvent on smooth sections as in `L²`.
+  `TauCeti.IsSectionClassicalElliptic.resolvent_sectionChartSobolevRealization_toLp`: if the
+  realization in `L²` of an elliptic operator of positive order has a resolvent point, the operator
+  has the same spectrum on smooth sections as the realization, and at each resolvent point of the
+  realization the two resolvents agree on smooth sections.
 * `TauCeti.IsSectionClassicalElliptic.hasEigenvalue_iff_mem_spectrum`,
   `TauCeti.IsSectionClassicalElliptic.spectrum_subset_range_ofReal`,
   `TauCeti.IsSectionClassicalElliptic.finite_inter_spectrum`: for a formally self-adjoint elliptic
-  operator of positive order, this spectrum consists of eigenvalues, is real, and is discrete.
+  operator of positive order on a bundle with smooth Hermitian metric, the spectrum on smooth
+  sections consists of eigenvalues, is real, and is discrete.
 * `TauCeti.IsSectionClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg`: the spectrum on
-  smooth sections lies in `[0, ∞)` if the operator is nonnegative, which makes it formally
-  self-adjoint (`ContMDiffSection.integral_inner_eq_of_forall_im_integral_inner_eq_zero`).
+  smooth sections of an elliptic operator of positive order on a bundle with smooth Hermitian metric
+  lies in `[0, ∞)` if the operator is nonnegative, which makes it formally self-adjoint
+  (`ContMDiffSection.integral_inner_eq_of_forall_im_integral_inner_eq_zero`).
 
 ## References
 

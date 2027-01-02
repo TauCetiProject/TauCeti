@@ -65,10 +65,10 @@ applies. No composition theorem for weakly parametric operators is used.
 * `inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`,
   `smul_inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`,
   `resolvent_inv_mem_weakParameterPseudodifferentialOperators`, in the namespace
-  `TauCeti.IsClassicalElliptic`: for such a `P` the inverses of `1 - r P` have frequency order `0`,
-  and their multiples by `r`, which for `r ≠ 0` are the values of the resolvent at `1 / r`, have
-  frequency order `-d`; the last two are for bounded sets of parameters, and the resolvent statement
-  also assumes `0 ∉ R`.
+  `TauCeti.IsClassicalElliptic`: for such a `P` and `r` in a set `R` as above, the inverses of
+  `1 - r P` have frequency order `0`, and their multiples by `r`, which for `r ≠ 0` are the values
+  of the resolvent at `1 / r`, have frequency order `-d`; the last two are for bounded `R`, and the
+  resolvent statement also assumes `0 ∉ R`.
 
 ## References
 
@@ -401,9 +401,10 @@ some `s` and `t`
 with `C` independent of `r ∈ R` and of the smooth function `u`, then `(Q(r))` is a weakly parametric
 pseudodifferential operator of frequency order `0` and anisotropy `d`.
 
-The set `R` is open, lies in the sector `re r ≤ c |r|`, and from each of its points it contains a
-segment of a fixed length `δ`; see `TauCeti.exists_forall_add_mul_mem_of_forall_mul_mem` for sectors
-and `TauCeti.exists_forall_add_mul_mem_inter_ball` for truncated sectors. -/
+The set `R` is open, lies in a sector `re r ≤ c |r|` with `c < 1`, and from each of its points it
+contains a segment of a fixed length `δ > 0`; see
+`TauCeti.exists_forall_add_mul_mem_of_forall_mul_mem` for sectors and
+`TauCeti.exists_forall_add_mul_mem_inter_ball` for truncated sectors. -/
 theorem mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one
     (hQ : ∃ s t C : ℝ, ∀ (r : R) u,
       ‖chartReading he ψ s (Q r u)‖ ≤ C * ‖chartReading he ψ t u‖) :
@@ -598,9 +599,10 @@ smooth `u`. Then `((1 - r P)⁻¹)` for `r ∈ R` is a weakly parametric pseudod
 frequency order `0` and anisotropy `d`. The inverses exist by
 `TauCeti.IsClassicalElliptic.isUnit_one_sub_smul_of_nonneg`.
 
-The set `R` is open, lies in the sector `re r ≤ c |r|`, and from each of its points it contains a
-segment of a fixed length `δ`; see `TauCeti.exists_forall_add_mul_mem_of_forall_mul_mem` for sectors
-and `TauCeti.exists_forall_add_mul_mem_inter_ball` for truncated sectors. -/
+The set `R` is open, lies in a sector `re r ≤ c |r|` with `c < 1`, and from each of its points it
+contains a segment of a fixed length `δ > 0`; see
+`TauCeti.exists_forall_add_mul_mem_of_forall_mul_mem` for sectors and
+`TauCeti.exists_forall_add_mul_mem_inter_ball` for truncated sectors. -/
 theorem IsClassicalElliptic.inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators :
     (fun r : R ↦ Ring.inverse (1 - (r : ℂ) • P)) ∈
       weakParameterPseudodifferentialOperators R d 0 := by

@@ -72,8 +72,8 @@ piece is at most a constant times the distance from `g` to `g'`.
   of an operator `P` on smooth sections of bundles with Hermitian fibres, then `P` is a formal
   adjoint of `Q`.
 * `ContMDiffSection.integral_inner_eq_of_forall_im_integral_inner_eq_zero`: over a compact
-  manifold, an operator on smooth sections with a real quadratic form, for instance a nonnegative
-  one, is formally self-adjoint.
+  manifold with a finite measure, an operator on smooth sections with a real quadratic form, for
+  instance a nonnegative one, is formally self-adjoint.
 * `ContMDiffSection.exists_forall_integral_inner_eq_of_finite`: over a finite manifold whose points
   have positive measure, every operator on smooth sections of finite-rank bundles has a formal
   adjoint.
@@ -496,8 +496,9 @@ theorem integral_inner_symm_of_forall_integral_inner_eq
   -- The fibres `E x` and `E' x` vary with `x`, so conjugate under the integral pointwise.
   simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPQ u v).symm
 
-/-- **Operators with a real quadratic form are formally self-adjoint.** If `∫ ⟪P u, u⟫ dμ` is real
-for every smooth section `u` of a Hermitian bundle over a compact manifold, then
+/-- **Operators with a real quadratic form are formally self-adjoint.** Let `μ` be a finite
+measure on a compact manifold and `P` an operator on the smooth sections of a bundle with Hermitian
+fibres whose norms are continuous. If `∫ ⟪P u, u⟫ dμ` is real for every smooth section `u`, then
 `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, P v⟫ dμ` for all smooth sections `u` and `v`. In particular this holds if
 `0 ≤ ∫ ⟪P u, u⟫ dμ` for every `u`. -/
 theorem integral_inner_eq_of_forall_im_integral_inner_eq_zero [T2Space B] [CompactSpace B]
