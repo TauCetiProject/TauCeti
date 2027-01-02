@@ -11,13 +11,13 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 /-!
 # Holomorphy rings in an extension: `𝒪'_P` is the integral closure of `𝒪_P`
 
-Let `F' / k'` be an extension of the algebraic function field `F / k`, integral both on the
-constants and on the functions. Every place `P'` of `F' / k'` restricts to a place
-`P'.restrict k F` of `F / k` (`TauCeti.Place.restrict`), and at a single place `P` the integral
-closure `𝒪'_P` of `𝒪_P` in `F'` is already known to be the intersection of the valuation rings
-of the fibre over `P` (`TauCeti.Place.isIntegral_iff_forall_restrict_eq_mem_integers`). This file
-extends that computation from one place to a set of them: for a set `S` of places of `F / k`, the
-intersection of the valuation rings `𝒪_{P'}` over the places `P'` lying over `S` is the integral
+Let `F' / k'` be an algebraic function field extending the algebraic function field `F / k`,
+integral both on the constants and on the functions. Every place `P'` of `F' / k'` restricts to a
+place `P'.restrict k F` of `F / k` (`TauCeti.Place.restrict`), and at a single place `P` the
+integral closure `𝒪'_P` of `𝒪_P` in `F'` is already known to be the intersection of the valuation
+rings of the fibre over `P` (`TauCeti.Place.isIntegral_iff_forall_restrict_eq_mem_integers`). This
+file extends that computation from one place to a set of them: for a set `S` of places of `F / k`,
+the intersection of the valuation rings `𝒪_{P'}` over the places `P'` lying over `S` is the integral
 closure of the holomorphy ring `𝒪_S = ⋂_{P ∈ S} 𝒪_P` in `F'`. So integrality over an arbitrary
 holomorphy ring is regularity above its defining set of places.
 
@@ -142,8 +142,8 @@ theorem coe_integralClosureHolomorphyRingEquiv_symm_apply (hF : IsFunctionField 
 /-! ### Recovering the fibre from the integral closure -/
 
 /-- The places of `F' / k'` at which every function of the integral closure of `𝒪_S` is regular
-are exactly the places lying over `S` (Stichtenoth, Corollary 3.2.8 read through the theorem
-above). -/
+are exactly the places lying over `S` (Stichtenoth, Lemma 3.2.3(c) read through the theorem above).
+-/
 @[simp]
 theorem coe_integralClosure_holomorphyRing_subset_integers_iff (hF : IsFunctionField k F)
     (hF' : IsFunctionField k' F') (S : Set (Place k F)) (P' : Place k' F') :
@@ -152,9 +152,10 @@ theorem coe_integralClosure_holomorphyRing_subset_integers_iff (hF : IsFunctionF
     coe_holomorphyRing_subset_integers_iff hF', Set.mem_ofPred_eq]
 
 /-- The places of `F' / k'` at which every function of `𝒪'_P` is regular are exactly the places
-lying over `P`, so the fibre over `P` is recovered from `𝒪'_P` (Stichtenoth, Corollary 3.2.8 read
-through `TauCeti.Place.isIntegral_iff_forall_restrict_eq_mem_integers`).  Unlike the version over
-a set of places, this needs no hypothesis on `F / k`. -/
+lying over `P`, so the fibre over `P` is recovered from `𝒪'_P` (Stichtenoth, Lemma 3.2.3(c) read
+through `TauCeti.Place.isIntegral_iff_forall_restrict_eq_mem_integers`).  Here `F' / k'` is an
+algebraic function field; unlike the version over a set of places, this needs no hypothesis on
+`F / k`. -/
 @[simp]
 theorem coe_integralClosure_integers_subset_integers_iff (hF' : IsFunctionField k' F')
     (P : Place k F) (P' : Place k' F') :

@@ -52,9 +52,9 @@ None of it needs an exactness hypothesis on the constant field.
 * `TauCeti.restrictScalars_integralClosure_eq_holomorphyRing`: the same theorem for an arbitrary
   `k`-subalgebra `R` of `F` — the integral closure of `R` in `F` is the holomorphy ring of the set
   of places at which the functions of `R` are regular.
-* `TauCeti.coe_holomorphyRing_subset_integers_iff`: **Stichtenoth, Corollary 3.2.8** — the
-  functions of `𝒪_S` are all regular at `P` exactly when `P ∈ S`, so `S` is recovered from
-  `𝒪_S` and the two constructions are mutually inverse.
+* `TauCeti.coe_holomorphyRing_subset_integers_iff`: **Stichtenoth, Lemma 3.2.3(c)** — the functions
+  of `𝒪_S` are all regular at `P` exactly when `P ∈ S`, so `S` is recovered from `𝒪_S` and the two
+  constructions are mutually inverse.
 * `TauCeti.exists_setOf_mem_integers_eq_compl`: every finite set of places is the pole set of
   some function.
 * `TauCeti.isFractionRing_holomorphyRing`: `F` is the field of fractions of `𝒪_S` as soon as
@@ -90,7 +90,7 @@ function fields is that the valuation subring so produced is a *place*, and that
 ## References
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
-  Section III.2 (Definition 3.2.2, Theorem 3.2.6, Corollary 3.2.8, Proposition 3.2.10).
+  Section III.2 (Definition 3.2.2, Lemma 3.2.3, Theorem 3.2.6, Proposition 3.2.10).
 -/
 
 public section
@@ -319,9 +319,10 @@ theorem restrictScalars_integralClosure_eq_holomorphyRing (hF : IsFunctionField 
 
 /-! ### Recovering the set of places -/
 
-/-- **Stichtenoth, Corollary 3.2.8.**  The functions of `𝒪_S` are all regular at a place `P`
-exactly when `P` belongs to `S`, so `S` is recovered from its holomorphy ring: together with
-`TauCeti.holomorphyRing_setOf_subset_integers` this makes sets of places and `k`-subalgebras of
+/-- **Stichtenoth, Lemma 3.2.3(c).**  The functions of `𝒪_S` are all regular at a place `P` exactly
+when `P` belongs to `S`, so `S` is recovered from its holomorphy ring.  Stichtenoth takes `S`
+nonempty and different from the set of all places; here both extreme cases are included. Together
+with `TauCeti.holomorphyRing_setOf_subset_integers` this makes sets of places and `k`-subalgebras of
 `F` integrally closed in `F` correspond antitonely. -/
 @[simp]
 theorem coe_holomorphyRing_subset_integers_iff (hF : IsFunctionField k F)
@@ -472,9 +473,9 @@ finitely many distinct places needs no hypothesis on `k` or on `F / k` — so th
 of least order at every place of `S` at once, which weak approximation manufactures out of the
 functions of least order at the separate places, since `𝒪_S` is then divided by such a function
 (`TauCeti.dvd_holomorphyRing_iff_forall_ord_le`).  In particular `𝒪_S` is a Dedekind domain, by
-`IsPrincipalIdealRing.isDedekindDomain`, and so — with `TauCeti.isFractionRing_holomorphyRing` —
-an affine model, whose height one primes are the places of `S`; that is
-`holomorphyRingHeightOneSpectrumEquiv`, downstream in
+`IsPrincipalIdealRing.isDedekindDomain`, and so — with `TauCeti.isFractionRing_holomorphyRing`, when
+`F / k` is an algebraic function field — an affine model, whose height one primes are the places of
+`S`; that is `holomorphyRingHeightOneSpectrumEquiv`, downstream in
 `TauCeti/FieldTheory/FunctionField/AffineModel/Prime.lean`. -/
 theorem isPrincipalIdealRing_holomorphyRing (hS : S.Finite) :
     IsPrincipalIdealRing ↥(holomorphyRing S) where
