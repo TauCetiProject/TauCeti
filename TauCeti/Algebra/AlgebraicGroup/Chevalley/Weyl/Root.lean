@@ -228,10 +228,7 @@ theorem weylSubgroupMap_weylElement (A : Type*) [CommRing A] {B : Type*} [CommRi
       ⟨D.weylElement γ B (Units.map f.toMonoidHom s),
         D.weylElement_mem_weylSubgroup γ B _⟩ := by
   apply Subtype.ext
-  rw [D.coe_weylSubgroupMap]
-  apply Subtype.ext
-  rw [GeneralLinear.IntegralPointsPresentation.coe_map]
-  exact D.map_weylElement f γ s
+  rw [D.coe_weylSubgroupMap, D.pointsPresentation_map_weylElement]
 
 /-- **Over a field, Steinberg's Weyl element `n_γ(s)` of any root `γ` projects to the reflection
 `s_γ` in the Weyl group.** -/

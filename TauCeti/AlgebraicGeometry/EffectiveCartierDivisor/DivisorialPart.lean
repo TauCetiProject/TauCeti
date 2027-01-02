@@ -197,14 +197,10 @@ private lemma toNat_ord_algebraMap_stalk {x : X} (η : CodimensionOnePoint X) (h
 private lemma exists_finset_of_mem_stalkIdeal {x : X} {b : X.presheaf.stalk x} (hb : b ≠ 0) :
     ∃ t : Finset (CodimensionOnePoint X), ∀ η : CodimensionOnePoint X, (η : X) ⤳ x →
       b ∈ (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).stalkIdeal x → η ∈ t := by
-  have hf : algebraMap (X.presheaf.stalk x) X.functionField b ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hb
-  have hfin : (Function.support fun η : CodimensionOnePoint X ↦
-      X.ord (algebraMap (X.presheaf.stalk x) X.functionField b) η).Finite := by
-    simpa using TauCeti.AlgebraicGeometry.SchemeWeilDivisor.finite_support_orderAt (X := X)
-      (Additive.ofMul (Units.mk0 _ hf))
+  have hfin := TauCeti.AlgebraicGeometry.SchemeWeilDivisor.finite_setOf_ord_ne_zero
+    (algebraMap (X.presheaf.stalk x) X.functionField b)
   refine ⟨hfin.toFinset, fun η hηx hmem ↦ hfin.mem_toFinset.mpr ?_⟩
-  rw [Function.mem_support, ne_eq,
+  rw [Set.mem_ofPred_eq, ne_eq,
     TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk_eq_zero_iff η.property hηx hb, not_not]
   rwa [stalkIdeal_vanishingIdeal_closure_singleton_of_specializes hηx] at hmem
 

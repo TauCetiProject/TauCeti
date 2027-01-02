@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.FlatEpi
 import TauCeti.CategoryTheory.Sites.Subsheaf
 import TauCeti.RingTheory.Localization.Away.Gluing
 

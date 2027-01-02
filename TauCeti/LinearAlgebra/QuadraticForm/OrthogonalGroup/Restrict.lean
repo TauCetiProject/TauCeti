@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.Span.Singleton
 
 /-!
 # Restricting an orthogonal map to an invariant submodule
@@ -35,6 +36,10 @@ dimension induction in the Cartan--Dieudonné theorem.
   itself maps the orthogonal complement of `W` onto itself.
 * `TauCeti.QuadraticMap.map_orthogonal_polarBilin_of_mem_orthogonalGroup`: the same for the polar
   orthogonal complement, over any commutative ring.
+* `TauCeti.QuadraticMap.polar_apply_of_apply_mem_span_singleton`: an orthogonal map preserving the
+  line of a vector `u` with `polar Q u u' = 1` scales the pairing with `u`.
+* `TauCeti.QuadraticMap.polar_apply_mul_polar_apply_eq_one`: the scalars by which such a map acts on
+  `u` and on the pairing with `u` are inverse.
 -/
 
 public section
@@ -100,6 +105,36 @@ theorem map_orthogonal_polarBilin_of_mem_orthogonalGroup (hg : g ∈ orthogonalG
       LinearMap.BilinForm.orthogonal Q.polarBilin W :=
   ((QuadraticForm.isIsometry_polarBilin_of_forall_map_app
     (map_app_of_mem_orthogonalGroup hg)).map_orthogonal g.surjective W).trans (by rw [hW])
+
+/-- Let `B = polar Q` and `B u u' = 1`. An orthogonal map `g` preserving the line `⟨u⟩` multiplies
+the pairing with `u` by `B u (g u')`; in particular it preserves orthogonality to `u`. -/
+theorem polar_apply_of_apply_mem_span_singleton (hg : g ∈ orthogonalGroup Q) {u u' : M}
+    (hu : g u ∈ Submodule.span R {u}) (huu' : QuadraticMap.polar Q u u' = 1) (v : M) :
+    QuadraticMap.polar Q u (g v) = QuadraticMap.polar Q u (g u') * QuadraticMap.polar Q u v := by
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hu
+  have h (x : M) : a * QuadraticMap.polar Q u (g x) = QuadraticMap.polar Q u x := by
+    rw [← polar_apply_of_mem_orthogonalGroup hg u x, ← ha, QuadraticMap.polar_smul_left,
+      smul_eq_mul]
+  calc QuadraticMap.polar Q u (g v)
+      = a * QuadraticMap.polar Q u (g u') * QuadraticMap.polar Q u (g v) := by
+        rw [h u', huu', one_mul]
+    _ = QuadraticMap.polar Q u (g u') * (a * QuadraticMap.polar Q u (g v)) := by
+        rw [mul_comm a, mul_assoc]
+    _ = QuadraticMap.polar Q u (g u') * QuadraticMap.polar Q u v := by rw [h v]
+
+/-- Let `B = polar Q` and `B u u' = 1`. An orthogonal map `g` preserving the line `⟨u⟩` scales `u`
+by `B u' (g u)`, and this scalar is inverse to `B u (g u')`. -/
+theorem polar_apply_mul_polar_apply_eq_one (hg : g ∈ orthogonalGroup Q) {u u' : M}
+    (hu : g u ∈ Submodule.span R {u}) (huu' : QuadraticMap.polar Q u u' = 1) :
+    QuadraticMap.polar Q u' (g u) * QuadraticMap.polar Q u (g u') = 1 := by
+  have hφ : Q.polarBilin u' u = 1 := (QuadraticMap.polar_comm Q u' u).trans huu'
+  calc QuadraticMap.polar Q u' (g u) * QuadraticMap.polar Q u (g u')
+      = QuadraticMap.polar Q (QuadraticMap.polar Q u' (g u) • u) (g u') := by
+        rw [QuadraticMap.polar_smul_left, smul_eq_mul]
+    _ = QuadraticMap.polar Q (g u) (g u') :=
+        congrArg (QuadraticMap.polar Q · (g u'))
+          (Submodule.apply_smul_eq_self_of_mem_span_singleton (Q.polarBilin u') hφ hu)
+    _ = 1 := by rw [polar_apply_of_mem_orthogonalGroup hg, huu']
 
 end PolarOrthogonal
 

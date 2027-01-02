@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.RatFunc.BivariateShift
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Bivariate hypergeometric terms
@@ -53,7 +54,20 @@ open MvPolynomial
 
 namespace TauCeti
 
-variable {K : Type*} [CommRing K] [IsDomain K]
+variable {K : Type*} [CommRing K]
+
+open Finset in
+/-- If `Q(n, k) F(n + 1, k) = P(n, k) F(n, k)` for every `n`, then
+`(∏_{i < j} Q(n + i, k)) F(n + j, k) = (∏_{i < j} P(n + i, k)) F(n, k)`. -/
+theorem evalNK_prod_polyShift_mul {F : ℕ → ℤ → K} {P Q : MvPolynomial (Fin 2) K} {k : ℤ}
+    (h : ∀ n : ℕ, evalNK n k Q * F (n + 1) k = evalNK n k P * F n k) (n j : ℕ) :
+    evalNK n k (∏ i ∈ range j, RatFunc₂.polyShift i 0 Q) * F (n + j) k =
+      evalNK n k (∏ i ∈ range j, RatFunc₂.polyShift i 0 P) * F n k := by
+  simpa only [map_prod, RatFunc₂.evalNK_polyShift, add_zero] using
+    prod_range_mul_eq_prod_range_mul (a := fun i ↦ evalNK i k Q) (b := fun i ↦ evalNK i k P)
+      (t := fun i ↦ F i k) h n j
+
+variable [IsDomain K]
 
 /-- `F : ℕ → ℤ → K` has the *shift quotients* `u, v ∈ RatFunc₂ K` if there are reduced
 representations `u = P₁ / Q₁` and `v = P₂ / Q₂` (`IsRelPrime P₁ Q₁`, `IsRelPrime P₂ Q₂`) with
@@ -113,8 +127,8 @@ theorem HasShiftQuotients.compat {F : ℕ → ℤ → K} {u v : RatFunc₂ K}
     have h₃ := (hrel n (k + 1)).1
     have h₄ := (hrel (n + 1) k).2
     refine hEnk (mul_left_cancel₀ hFnk ?_)
-    have e₀₁ (P : MvPolynomial (Fin 2) K) : evalNK n k (S₀₁ P) = evalNK n (k + 1) P := by
-      simpa using RatFunc₂.evalNK_polyShift n k 0 1 P
+    have e₀₁ (P : MvPolynomial (Fin 2) K) : evalNK n k (S₀₁ P) = evalNK n (k + 1) P :=
+      RatFunc₂.evalNK_polyShift_zero_one n k P
     have e₁₀ (P : MvPolynomial (Fin 2) K) : evalNK n k (S₁₀ P) = evalNK (n + 1) k P := by
       simpa using RatFunc₂.evalNK_polyShift n k 1 0 P
     simp only [map_sub, map_mul, e₀₁, e₁₀, mul_zero]

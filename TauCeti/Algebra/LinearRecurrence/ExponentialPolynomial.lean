@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
 
 /-!
 # Uniqueness of exponential polynomial sequences
@@ -16,7 +17,9 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 Over a characteristic-zero domain, the sequences `n ↦ p.eval n * θ ^ n`, with distinct
 nonzero bases `θ`, admit no nontrivial finite relation. Consequently a sequence has at most
 one expression as a sum of polynomial multiples of powers of a fixed finite set of nonzero
-bases. No degree bound on the coefficient polynomials is needed for uniqueness.
+bases. No degree bound on the coefficient polynomials is needed for uniqueness, and it is enough
+that the two expressions agree at all large `n`
+(`TauCeti.eventually_sum_eval_mul_pow_eq_iff`).
 
 The connection with linear recurrences is the shift operator: the summand with base `θ`
 belongs to its generalized eigenspace for `θ`, of any exponent exceeding the degree of its
@@ -32,12 +35,16 @@ with distinct nonzero bases `θ`, lie in a subspace `W`, then so do all the coef
 `W`.
 
 See R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition, Theorem 4.1.1
-and its proof, pp. 535–536, for the closed-form interpretation and uniqueness.
+and its proof, pp. 535–536, for the closed-form interpretation and uniqueness. The statement of
+uniqueness for large `n` is adapted from `eq_of_eventually_expPolySum_eq` in
+AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+`EnumerativeCombinatorics/RationalSeries/ExpPolySum.lean`.
 -/
 
 public section
 
-open Polynomial
+open Filter Polynomial
 
 namespace Polynomial
 
@@ -79,6 +86,27 @@ theorem eval_mul_pow_mem_genEigenspace {p : R[X]} (θ : R) {k : ℕ} (hk : p.deg
     have hk' := LinearMap.mem_ker.mp (Module.End.mem_genEigenspace_nat.mp (ih hq))
     rw [Module.End.mem_genEigenspace_nat, LinearMap.mem_ker, pow_succ, mul_apply_eq_comp,
       hdiff, hk']
+
+/-- If `(X - θ) ^ k` divides `q` and `p` has degree less than `k`, then `q`, evaluated at the
+forward shift, annihilates `n ↦ p.eval n * θ ^ n`. -/
+theorem aeval_funLeft_succ_eval_mul_pow_eq_zero {p q : R[X]} {θ : R} {k : ℕ} (hp : p.degree < k)
+    (hq : (X - C θ) ^ k ∣ q) :
+    aeval (LinearMap.funLeft R R Nat.succ) q (fun n : ℕ ↦ p.eval (n : R) * θ ^ n) = 0 := by
+  refine Module.End.aeval_apply_eq_zero_of_dvd hq ?_
+  rw [← LinearMap.mem_ker, ← Module.End.genEigenspace_nat_eq_ker_aeval]
+  exact eval_mul_pow_mem_genEigenspace θ hp
+
+/-- If `(X - a i) ^ m i` divides `q` and `P i` has degree less than `m i` for every `i ∈ s`, then
+`q`, evaluated at the forward shift, annihilates the exponential polynomial
+`n ↦ ∑ i ∈ s, (P i).eval n * a i ^ n`. The bases `a i` may be zero, and they may coincide. -/
+theorem _root_.TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero {ι : Type*} {q : R[X]}
+    {s : Finset ι} {a : ι → R} {P : ι → R[X]} {m : ι → ℕ} (hP : ∀ i ∈ s, (P i).degree < m i)
+    (hq : ∀ i ∈ s, (X - C (a i)) ^ m i ∣ q) :
+    aeval (LinearMap.funLeft R R Nat.succ) q
+      (fun n : ℕ ↦ ∑ i ∈ s, (P i).eval (n : R) * a i ^ n) = 0 := by
+  rw [← Finset.sum_fn, map_sum]
+  exact Finset.sum_eq_zero fun i hi ↦
+    aeval_funLeft_succ_eval_mul_pow_eq_zero (hP i hi) (hq i hi)
 
 /-- A polynomial multiple of `θ ^ n` lies in the maximal generalized eigenspace of the
 forward shift for `θ`. This holds in arbitrary characteristic, and even when `θ = 0`. -/
@@ -125,20 +153,34 @@ theorem sum_eval_mul_pow_eq_zero_iff {s : Finset R} {p : R → R[X]}
   intro hp n
   exact Finset.sum_eq_zero fun θ hθ ↦ by simp [hp θ hθ]
 
+/-- Uniqueness of polynomial coefficients in an exponential polynomial expansion that is only
+required for all large `n`, without any bound on their degrees. -/
+theorem eventually_sum_eval_mul_pow_eq_iff {s : Finset R} {p q : R → R[X]}
+    (hs : ∀ θ ∈ s, θ ≠ 0) :
+    (∀ᶠ n : ℕ in atTop, ∑ θ ∈ s, (p θ).eval (n : R) * θ ^ n =
+      ∑ θ ∈ s, (q θ).eval (n : R) * θ ^ n) ↔ ∀ θ ∈ s, p θ = q θ := by
+  refine ⟨fun h θ hθ ↦ ?_, fun h ↦ .of_forall fun n ↦
+    Finset.sum_congr rfl fun θ hθ ↦ by rw [h θ hθ]⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 h
+  -- The difference of the two expansions, read from index `N` on, vanishes at every `n`.
+  have hz (n : ℕ) :
+      ∑ θ ∈ s, (C (θ ^ N) * taylor (N : R) (p θ - q θ)).eval (n : R) * θ ^ n = 0 := by
+    rw [← sub_eq_zero.2 (hN (n + N) (Nat.le_add_left N n)), ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun θ _ ↦ ?_
+    rw [eval_mul, eval_C, taylor_eval, eval_sub, pow_add, Nat.cast_add]
+    ring
+  have h₀ := eq_zero_of_sum_eval_mul_pow_eq_zero hs hz θ hθ
+  rwa [mul_eq_zero, C_eq_zero, or_iff_right (pow_ne_zero N (hs θ hθ)), taylor_eq_zero,
+    sub_eq_zero] at h₀
+
 /-- Uniqueness of polynomial coefficients in an exponential polynomial expansion, without
 any bound on their degrees. This applies in particular to repeated-root recurrence formulas. -/
 theorem sum_eval_mul_pow_eq_iff {s : Finset R} {p q : R → R[X]}
     (hs : ∀ θ ∈ s, θ ≠ 0) :
     (∀ n : ℕ, ∑ θ ∈ s, (p θ).eval (n : R) * θ ^ n =
-      ∑ θ ∈ s, (q θ).eval (n : R) * θ ^ n) ↔ ∀ θ ∈ s, p θ = q θ := by
-  constructor
-  · intro h
-    have hz : ∀ n : ℕ, ∑ θ ∈ s, (p θ - q θ).eval (n : R) * θ ^ n = 0 := by
-      intro n
-      simp only [eval_sub, sub_mul, Finset.sum_sub_distrib, h n, sub_self]
-    exact fun θ hθ ↦ sub_eq_zero.mp (eq_zero_of_sum_eval_mul_pow_eq_zero hs hz θ hθ)
-  · intro h n
-    exact Finset.sum_congr rfl fun θ hθ ↦ by rw [h θ hθ]
+      ∑ θ ∈ s, (q θ).eval (n : R) * θ ^ n) ↔ ∀ θ ∈ s, p θ = q θ :=
+  ⟨fun h ↦ (eventually_sum_eval_mul_pow_eq_iff hs).1 (.of_forall h), fun h _ ↦
+    Finset.sum_congr rfl fun θ hθ ↦ by rw [h θ hθ]⟩
 
 /-- **Vector-valued exponential polynomials.** Over a field of characteristic zero, let `W` be a
 subspace of a vector space `V`. If for every `k : ℕ` the vector

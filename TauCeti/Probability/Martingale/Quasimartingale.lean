@@ -384,14 +384,8 @@ theorem _root_.MeasureTheory.StronglyAdapted.mul_measure_exists_lt_abs_le
       ENNReal.ofReal (2 * C + ∫ ω, X r ω ∂P + 2 * ∫ ω, (X t ω)⁻ ∂P) := by
   obtain rfl | ⟨x, hx⟩ := S.eq_empty_or_nonempty
   · simp
-  refine mul_measure_le_of_forall_finset (G := fun S ↦ {ω | ∃ s ∈ S, ε < |X s ω|})
-    (fun _ _ h _ ⟨s, hs, hω⟩ ↦ ⟨s, h hs, hω⟩) hS ?_ fun F hF ↦
-      mul_measure_exists_lt_abs_finset_le hX hint hC ε F ((hSt hx).1.trans (hSt hx).2)
-        (hF.trans hSt)
-  ext ω
-  simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-  exact ⟨fun ⟨s, hs, hω⟩ ↦ ⟨⟨{s}, by simpa using hs⟩, s, by simp, hω⟩,
-    fun ⟨F, s, hs, hω⟩ ↦ ⟨s, F.property hs, hω⟩⟩
+  exact mul_measure_exists_mem_le_of_forall_finset hS fun F hF ↦
+    mul_measure_exists_lt_abs_finset_le hX hint hC ε F ((hSt hx).1.trans (hSt hx).2) (hF.trans hSt)
 
 /-- Almost every path of `X` is bounded along a countable set of times in `[r, t]`, if the
 strategies holding one unit of `X` or nothing have bounded mean gains between times `r` and `t`. -/

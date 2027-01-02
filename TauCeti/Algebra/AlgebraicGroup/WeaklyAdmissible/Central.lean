@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Basis
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
@@ -122,9 +122,8 @@ theorem IsWeaklyAdmissiblePair.newtonHom_eq
       ((SlopeProtorus.character E 1).comp l).monoidAlgebraBaseChange L := by
   let π := (AddMonoidAlgebra.toMultiplicativeBialgEquiv E E ℤ).toBialgHom.comp l
   have hπ : BialgHom.centralizerHopfIdeal π = ⊥ :=
-    (BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint π).2 <| by
-      simpa only [π, AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
-        hl.mapValue (AddMonoidAlgebra.toMultiplicativeBialgEquiv E E ℤ).toBialgHom.toAlgHom
+    (BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint π).2 <|
+      (HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff _ l).2 hl
   rw [← BialgHom.conjCocharacter_one (l.baseChangeCocharacter K)] at hadm
   -- Both sides are determined by the weights of the functions `1 ⊗ x`.
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext (Subsingleton.elim _ _) ?_)

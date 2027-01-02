@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Basic identities and norm bounds for `RCLike` fields
@@ -28,6 +31,7 @@ public import Mathlib.Analysis.RCLike.Basic
   `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
 * `RCLike.norm_le_abs_re_add_abs_im`: `‖z‖ ≤ |re z| + |im z|`, the `RCLike` counterpart of
   `Complex.norm_le_abs_re_add_abs_im`.
+* `RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm`: `|re z| + |im z| ≤ √2 * ‖z‖`.
 * `RCLike.continuousSMul_of_continuousConstSMul`: on an `RCLike`-module with continuous addition
   and real scalar multiplication, continuous constant `K`-scalar multiplication upgrades to
   jointly continuous `K`-scalar multiplication.
@@ -66,6 +70,8 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.mul_div_mul_mul_cancel_of_norm_le`, `RCLike.norm_div_mul_le_abs_of_norm_le`: if
   `‖z‖ ≤ c * a * b` for reals `a` and `b`, then `z = a * (z / (a * b)) * b`, also when
   `a * b = 0`, and `‖z / (a * b)‖ ≤ |c|`.
+* `RCLike.selfAdjointEquiv`, `RCLike.finrank_selfAdjoint`: the `ℝ`-linear equivalence
+  `selfAdjoint K ≃ₗ[ℝ] ℝ` and `Module.finrank ℝ (selfAdjoint K) = 1`.
 -/
 
 public section
@@ -135,6 +141,15 @@ theorem norm_le_abs_re_add_abs_im (z : K) : ‖z‖ ≤ |re z| + |im z| := by
   rw [norm_sq_eq_def]
   nlinarith [abs_mul_abs_self (re z), abs_mul_abs_self (im z), abs_nonneg (re z),
     abs_nonneg (im z)]
+
+/-- The sum of the absolute values of the real and imaginary parts of a scalar is at most `√2`
+times its norm. Together with `RCLike.norm_le_abs_re_add_abs_im`, this compares the norm with the
+`ℓ¹` norm of the real coordinates. -/
+theorem abs_re_add_abs_im_le_sqrt_two_mul_norm (z : K) : |re z| + |im z| ≤ √2 * ‖z‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg z), ← Real.sqrt_mul zero_le_two]
+  refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
+  rw [norm_sq_eq_def]
+  nlinarith [sq_nonneg (|re z| - |im z|), abs_mul_abs_self (re z), abs_mul_abs_self (im z)]
 
 /-- The imaginary unit has norm at most `1`: it is either `0` (as over `ℝ`) or of norm `1` (as over
 `ℂ`). -/
@@ -402,6 +417,30 @@ theorem norm_div_mul_le_abs_of_norm_le {z : K} {c a b : ℝ} (h : ‖z‖ ≤ c 
   calc ‖z‖ ≤ c * (a * b) := h.trans_eq (mul_assoc c a b)
     _ ≤ |c * (a * b)| := le_abs_self _
     _ = |c| * |a * b| := abs_mul _ _
+
+/-- The `ℝ`-linear equivalence between self-adjoint elements of an `RCLike` field and `ℝ`. -/
+def selfAdjointEquiv (K : Type*) [RCLike K] : selfAdjoint K ≃ₗ[ℝ] ℝ where
+  toFun x := re x.val
+  invFun r := ⟨(r : K), by rw [selfAdjoint.mem_iff, star_def, conj_ofReal]⟩
+  left_inv x := Subtype.ext (conj_eq_iff_re.mp x.property)
+  right_inv r := ofReal_re r
+  map_add' x y := map_add re x.val y.val
+  map_smul' r x := by simp [smul_re]
+
+@[simp]
+theorem selfAdjointEquiv_apply (x : selfAdjoint K) :
+    selfAdjointEquiv K x = re x.val := by
+  rfl
+
+@[simp]
+theorem coe_selfAdjointEquiv_symm_apply (r : ℝ) :
+    ((selfAdjointEquiv K).symm r : K) = (r : K) := by
+  rfl
+
+/-- The self-adjoint elements of an `RCLike` field form a `1`-dimensional real vector space. -/
+theorem finrank_selfAdjoint (K : Type*) [RCLike K] :
+    Module.finrank ℝ (selfAdjoint K) = 1 := by
+  rw [(selfAdjointEquiv K).finrank_eq, Module.finrank_self]
 
 end RCLike
 

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Asymptotics.SuperexponentialDecay
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -34,14 +35,20 @@ this curve, and the differential equation of `f` becomes one for the curve.
 * `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate`,
   `MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_eq_integral_Ioi`: the inner product of two
   translates is `∫₀^∞ f (x + s) g (x + t) dx`, which is `∫ₜ^∞ f g` for `s = t`.
+* `Measurable.inner_tailTranslate_tailTranslate`: for measurable `f` and `g` the inner product of
+  the translates by `s` and `t` is a measurable function of `(s, t)`.
 * `TauCeti.SuperexponentialDecay.tailTranslate`: the curve `t ↦ f(· + t)` in `L²(0, ∞)` decays
   superexponentially. In particular it is continuous, is square-integrable on every half-line and
   tends to `0` at `∞`.
 * `TauCeti.SuperexponentialDecay.hasDerivAt_tailTranslate`: the curve `t ↦ f(· + t)` has derivative
-  `t ↦ f'(· + t)` in `L²(0, ∞)`.
+  `t ↦ f'(· + t)` in `L²(0, ∞)`; `hasDerivAt_tailTranslate_integral_Ioi` in the same namespace is
+  its form for the tail integral `x ↦ ∫ₓ^∞ f`, with derivative `t ↦ -f(· + t)`.
+* `TauCeti.SuperexponentialDecay.inner_tailTranslate_add_inner_tailTranslate`: integration by parts
+  in the inner product of two translates; `inner_tailTranslate_integral_Ioi_add` in the same
+  namespace is its form for tail integrals.
 * `TauCeti.tailTranslate_comp_add_const`, `TauCeti.tailTranslate_const_mul`,
-  `MeasureTheory.MemLp.tailTranslate_sub`: the curve of a translate, of a multiple and of a
-  difference.
+  `TauCeti.tailTranslate_neg`, `MeasureTheory.MemLp.tailTranslate_sub`: the curve of a translate, of
+  a multiple, of the negative and of a difference.
 * `TauCeti.norm_tailTranslate_le_of_norm_le_mul_exp`,
   `TauCeti.tendsto_tailTranslate_of_norm_le_mul_exp`: a bound on `‖tailTranslate f t‖` if
   `‖f x‖ ≤ C e^{-ax}` for almost every `x > t`, where `0 < a`, and dominated convergence for almost
@@ -99,6 +106,12 @@ theorem tailTranslate_const_mul (f : ℝ → ℝ) (c t : ℝ) :
   · rw [tailTranslate_of_not_memLp hf, smul_zero, tailTranslate_of_not_memLp fun h ↦
       hf (by simpa [hc] using h.const_mul c⁻¹)]
 
+/-- The translate of the negative of a function is the negative of its translate. -/
+@[simp]
+theorem tailTranslate_neg (f : ℝ → ℝ) (t : ℝ) :
+    tailTranslate (fun x ↦ -f x) t = -tailTranslate f t := by
+  simpa only [neg_one_mul, neg_one_smul] using tailTranslate_const_mul f (-1) t
+
 /-- The translate of a difference of functions whose translates are square-integrable. -/
 theorem _root_.MeasureTheory.MemLp.tailTranslate_sub (hf : MemLp (fun x ↦ f (x + t)) 2
     (volume.restrict (Ioi 0))) (hg : MemLp (fun x ↦ g (x + t)) 2 (volume.restrict (Ioi 0))) :
@@ -115,6 +128,39 @@ theorem _root_.MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_eq_integral
   rw [tailTranslate_of_memLp hf, tailTranslate_of_memLp hg, L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp,
     ← zero_add t, ← integral_comp_add_right_Ioi (fun x ↦ f x * g x), zero_add]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+
+/-- For measurable `f` and `g` the inner product of the translate of `f` by `s` and the translate of
+`g` by `t` is a measurable function of `(s, t)`. The translates need not be square-integrable: for
+those which are not, `tailTranslate` is `0`. -/
+theorem _root_.Measurable.inner_tailTranslate_tailTranslate (hf : Measurable f)
+    (hg : Measurable g) :
+    Measurable fun p : ℝ × ℝ ↦ ⟪tailTranslate f p.1, tailTranslate g p.2⟫ := by
+  have hS {u : ℝ → ℝ} (hu : Measurable u) :
+      MeasurableSet {t | MemLp (fun x ↦ u (x + t)) 2 (volume.restrict (Ioi 0))} := by
+    have h (t : ℝ) := memLp_two_iff_integrable_sq (μ := volume.restrict (Ioi 0))
+      (f := fun x ↦ u (x + t)) (hu.comp (measurable_add_const t)).aestronglyMeasurable
+    simp only [h]
+    exact measurableSet_integrable (Measurable.stronglyMeasurable (by fun_prop))
+  -- The inner product is a parametrized integral where both translates are square-integrable, and
+  -- `0` elsewhere.
+  have h : (fun p : ℝ × ℝ ↦ ⟪tailTranslate f p.1, tailTranslate g p.2⟫) =
+      ({t | MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0))} ×ˢ
+        {t | MemLp (fun x ↦ g (x + t)) 2 (volume.restrict (Ioi 0))}).indicator
+          fun p ↦ ∫ x in Ioi 0, f (x + p.1) * g (x + p.2) := by
+    funext p
+    by_cases hp : MemLp (fun x ↦ f (x + p.1)) 2 (volume.restrict (Ioi 0))
+    · by_cases hq : MemLp (fun x ↦ g (x + p.2)) 2 (volume.restrict (Ioi 0))
+      · rw [indicator_of_mem (mk_mem_prod hp hq), tailTranslate_of_memLp hp,
+          tailTranslate_of_memLp hq, L2.toLp_inner_of_ae_eq hp hq.coeFn_toLp]
+        simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+      · rw [indicator_of_notMem fun h ↦ hq (mem_prod.1 h).2, tailTranslate_of_not_memLp hq,
+          inner_zero_right]
+    · rw [indicator_of_notMem fun h ↦ hp (mem_prod.1 h).1, tailTranslate_of_not_memLp hp,
+        inner_zero_left]
+  rw [h]
+  exact (StronglyMeasurable.integral_prod_right'
+    (f := fun q : (ℝ × ℝ) × ℝ ↦ f (q.2 + q.1.1) * g (q.2 + q.1.2))
+    (Measurable.stronglyMeasurable (by fun_prop))).measurable.indicator ((hS hf).prod (hS hg))
 
 /-- If `|f x| ≤ C e^{-ax}` for almost every `x > t`, where `0 < a`, then the translate of `f` by `t`
 has norm at most `C e^{-at} / √(2a)`, the norm of the translate of the bound. No regularity of `f`
@@ -278,18 +324,50 @@ theorem hasDerivAt_tailTranslate (hf : SuperexponentialDecay f) (hf' : Superexpo
   exact inv_mul_le_of_le_mul₀ (norm_nonneg _) ((norm_nonneg _).trans (hle' t (sub_one_lt t).le))
     (hmv.trans_eq (mul_comm _ _))
 
+/-- If `f` decays superexponentially, then the curve in `L²(0, ∞)` of the translates of its tail
+integral `x ↦ ∫ₓ^∞ f` has derivative `-f(· + t)`. -/
+theorem hasDerivAt_tailTranslate_integral_Ioi (hf : SuperexponentialDecay f) (t : ℝ) :
+    HasDerivAt (TauCeti.tailTranslate fun x ↦ ∫ y in Ioi x, f y) (-TauCeti.tailTranslate f t) t :=
+  (hf.integral_Ioi.hasDerivAt_tailTranslate hf.neg hf.hasDerivAt_integral_Ioi t).congr_deriv
+    (tailTranslate_neg f t)
+
+/-- **Integration by parts for translates.** If `f`, `g` and their derivatives `f'`, `g'` decay
+superexponentially, then `∫₀^∞ (f'(x + s) g(x + t) + f(x + s) g'(x + t)) dx = -f(s) g(t)`. -/
+theorem inner_tailTranslate_add_inner_tailTranslate {g' : ℝ → ℝ} (hf : SuperexponentialDecay f)
+    (hf' : SuperexponentialDecay f') (hg : SuperexponentialDecay g)
+    (hg' : SuperexponentialDecay g') (hfd : ∀ x, HasDerivAt f (f' x) x)
+    (hgd : ∀ x, HasDerivAt g (g' x) x) (s t : ℝ) :
+    ⟪TauCeti.tailTranslate f' s, TauCeti.tailTranslate g t⟫ +
+      ⟪TauCeti.tailTranslate f s, TauCeti.tailTranslate g' t⟫ = -(f s * g t) := by
+  have h₁ := ((hf'.comp_add_const s).mul (hg.comp_add_const t)).integrableOn_Ioi 0
+  have h₂ := ((hf.comp_add_const s).mul (hg'.comp_add_const t)).integrableOn_Ioi 0
+  rw [hf'.inner_tailTranslate_tailTranslate hg, hf.inner_tailTranslate_tailTranslate hg',
+    ← integral_add h₁ h₂]
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := 0)
+    (fun x _ ↦ ((hfd (x + s)).comp_add_const x s).fun_mul ((hgd (x + t)).comp_add_const x t))
+    (h₁.add h₂) ((hf.comp_add_const s).mul (hg.comp_add_const t)).tendsto_zero
+  simpa only [zero_add, zero_sub] using h
+
+/-- **Integration by parts for the translates of tail integrals.** For superexponentially decaying
+`f` and `g` with the tail integrals `F(s) = ∫ₛ^∞ f` and `G(s) = ∫ₛ^∞ g`,
+`∫₀^∞ (F(x + s) g(x + t) + f(x + s) G(x + t)) dx = F(s) G(t)`. -/
+theorem inner_tailTranslate_integral_Ioi_add (hf : SuperexponentialDecay f)
+    (hg : SuperexponentialDecay g) (s t : ℝ) :
+    ⟪TauCeti.tailTranslate (fun u ↦ ∫ x in Ioi u, f x) s, TauCeti.tailTranslate g t⟫ +
+      ⟪TauCeti.tailTranslate f s, TauCeti.tailTranslate (fun u ↦ ∫ x in Ioi u, g x) t⟫ =
+        (∫ x in Ioi s, f x) * ∫ x in Ioi t, g x := by
+  have h := hf.integral_Ioi.inner_tailTranslate_add_inner_tailTranslate hf.neg hg.integral_Ioi
+    hg.neg hf.hasDerivAt_integral_Ioi hg.hasDerivAt_integral_Ioi s t
+  rw [tailTranslate_neg, tailTranslate_neg, inner_neg_left, inner_neg_right] at h
+  linarith
+
 /-- For a superexponentially decaying `f`, the integral of the curve `t ↦ f(· + t)` over `(s, ∞)` is
 the translate by `s` of the tail integral `x ↦ ∫ₓ^∞ f`. -/
 theorem integral_Ioi_tailTranslate (hf : SuperexponentialDecay f) (s : ℝ) : ∫ t in Ioi s,
     TauCeti.tailTranslate f t = TauCeti.tailTranslate (fun x ↦ ∫ y in Ioi x, f y) s := by
-  have hd (x : ℝ) : HasDerivAt (fun x ↦ ∫ y in Ioi x, f y) (-1 * f x) x := by
-    rw [neg_one_mul]
-    exact hf.hasDerivAt_integral_Ioi x
-  have hneg : SuperexponentialDecay fun x ↦ -1 * f x := hf.const_smul (-1 : ℝ)
   have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := s)
-    (fun t _ ↦ hf.integral_Ioi.hasDerivAt_tailTranslate hneg hd t)
-    (hneg.tailTranslate.integrableOn_Ioi s) hf.integral_Ioi.tailTranslate.tendsto_zero
-  simp only [tailTranslate_const_mul, neg_one_smul] at h
+    (fun t _ ↦ hf.hasDerivAt_tailTranslate_integral_Ioi t)
+    (hf.tailTranslate.neg.integrableOn_Ioi s) hf.integral_Ioi.tailTranslate.tendsto_zero
   rwa [integral_neg, zero_sub, neg_inj] at h
 
 end SuperexponentialDecay
