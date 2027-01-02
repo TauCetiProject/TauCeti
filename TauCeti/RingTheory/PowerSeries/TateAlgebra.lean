@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 public import TauCeti.RingTheory.PowerSeries.GaussNorm.Valuation
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius
-import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Restricted power series as a normed ring
@@ -192,6 +191,12 @@ instance [CompleteSpace R] : CompleteSpace (PowerSeries.IsRestricted.subring (R 
   inferInstanceAs (CompleteSpace
     (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
 
+/-- Separability of the multivariate restricted series specialized to one variable. -/
+instance [TopologicalSpace.SeparableSpace R] :
+    TopologicalSpace.SeparableSpace (PowerSeries.IsRestricted.subring (R := R) c) :=
+  inferInstanceAs (TopologicalSpace.SeparableSpace
+    (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
+
 omit hc in
 /-- The restricted series over a normed domain, commutative or not, form a domain. -/
 instance instIsDomainIsRestrictedSubring [IsDomain R] :
@@ -327,20 +332,6 @@ norm. -/
 theorem denseRange_polynomialToRestricted : DenseRange (polynomialToRestricted (R := R) c) :=
   fun f ↦ mem_closure_of_tendsto (tendsto_trunc_atTop f)
     (Eventually.of_forall fun _ ↦ ⟨_, Subtype.ext (coe_polynomialToRestricted _)⟩)
-
-/-- The series restricted at a positive radius over a separable ring form a separable space, since
-the coefficient ring and the powers of the variable span a dense submodule. -/
-instance [TopologicalSpace.SeparableSpace R] :
-    TopologicalSpace.SeparableSpace (PowerSeries.IsRestricted.subring (R := R) c) := by
-  refine .of_dense_span (R := R)
-    (d := fun n : ℕ ↦ polynomialToRestricted (R := R) c (Polynomial.X ^ n))
-    (denseRange_polynomialToRestricted.mono ?_)
-  rintro _ ⟨q, rfl⟩
-  induction q using Polynomial.induction_on' with
-  | add q r hq hr => rw [map_add]; exact add_mem hq hr
-  | monomial n a =>
-    rw [← Polynomial.smul_X_eq_monomial, map_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩)
 
 /-- **Continuous ring homomorphisms out of the series restricted at a positive radius are
 determined by the constants and the variable**, since the polynomials are dense. The target need

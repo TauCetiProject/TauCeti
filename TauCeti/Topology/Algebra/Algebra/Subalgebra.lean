@@ -20,8 +20,9 @@ for subalgebras, so instance search does not find it for a subalgebra over a com
 
 * `Subalgebra.dense_iUnion_of_dense_adjoin`: density from generators in a directed union.
 
-* `Subalgebra.exists_continuousAlgHom_topologicalClosure`: a uniformly continuous algebra
-  homomorphism from a subalgebra to a complete algebra extends to the topological closure.
+* `Subalgebra.extendTopologicalClosure`: the continuous extension of a uniformly continuous algebra
+  homomorphism from a subalgebra to a complete algebra to the topological closure, with its
+  uniqueness `Subalgebra.extendTopologicalClosure_unique`.
 
 * `Subalgebra.instIsTopologicalRing`: a subalgebra of a topological ring is a topological ring.
 
@@ -61,27 +62,50 @@ theorem dense_iUnion_of_dense_adjoin {C D X ι : Type*} [CommSemiring C] [Semiri
   have hd' := hd.mono (SetLike.coe_subset_coe.mpr h)
   rwa [Subalgebra.topologicalClosure_coe, dense_closure] at hd'
 
-/-- **Extension by continuity.** A uniformly continuous algebra homomorphism from a subalgebra `S`
-to a complete Hausdorff algebra extends to a continuous algebra homomorphism on the topological
-closure of `S`. -/
-theorem exists_continuousAlgHom_topologicalClosure {R A B : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [UniformSpace A] [IsTopologicalSemiring A] [Semiring B] [Algebra R B]
-    [UniformSpace B] [IsTopologicalSemiring B] [CompleteSpace B] [T2Space B] {S : Subalgebra R A}
-    (f : S →ₐ[R] B) (hf : UniformContinuous f) :
-    ∃ g : S.topologicalClosure →A[R] B,
-      ∀ (x : S) (hx : (x : A) ∈ S.topologicalClosure), g ⟨x, hx⟩ = f x := by
-  let i := inclusion S.le_topologicalClosure
-  have hi : IsUniformInducing i.toRingHom := ⟨by
-    rw [uniformity_subtype, uniformity_subtype, Filter.comap_comap]
-    rfl⟩
-  have hd : DenseRange i.toRingHom :=
-    (denseRange_inclusion_iff S.le_topologicalClosure).mpr subset_rfl
-  have hg (x) : IsDenseInducing.extendRingHom hi hd (f := f.toRingHom) hf (i x) = f x :=
-    IsDenseInducing.extendRingHom_eq hi hd hf x
-  exact ⟨
-    { toRingHom := IsDenseInducing.extendRingHom hi hd (f := f.toRingHom) hf
-      commutes' r := (congrArg _ (i.commutes r).symm).trans ((hg _).trans (f.commutes r))
-      cont := IsDenseInducing.continuous_extendRingHom hi hd hf }, fun x _ ↦ hg x⟩
+section ExtendTopologicalClosure
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [UniformSpace A]
+  [IsTopologicalSemiring A] [Semiring B] [Algebra R B] [UniformSpace B] [IsTopologicalSemiring B]
+  [CompleteSpace B] [T2Space B] {S : Subalgebra R A} (f : S →ₐ[R] B) (hf : UniformContinuous f)
+
+/-- The inclusion of a subalgebra in its topological closure is uniformly inducing. -/
+private theorem isUniformInducing_inclusion_topologicalClosure :
+    IsUniformInducing (inclusion S.le_topologicalClosure).toRingHom :=
+  (isUniformEmbedding_set_inclusion S.le_topologicalClosure).isUniformInducing
+
+/-- A subalgebra is dense in its topological closure. -/
+private theorem denseRange_inclusion_topologicalClosure :
+    DenseRange (inclusion S.le_topologicalClosure).toRingHom :=
+  (denseRange_inclusion_iff S.le_topologicalClosure).mpr subset_rfl
+
+/-- **Extension by continuity.** The extension of a uniformly continuous algebra homomorphism from
+a subalgebra `S` to a complete Hausdorff algebra to a continuous algebra homomorphism on the
+topological closure of `S`. It is the unique continuous extension
+(`Subalgebra.extendTopologicalClosure_unique`). -/
+noncomputable def extendTopologicalClosure : S.topologicalClosure →A[R] B where
+  toRingHom := IsDenseInducing.extendRingHom (f := f.toRingHom)
+    isUniformInducing_inclusion_topologicalClosure denseRange_inclusion_topologicalClosure hf
+  commutes' r := (congrArg _ ((inclusion S.le_topologicalClosure).commutes r).symm).trans
+    ((IsDenseInducing.extendRingHom_eq _ _ hf _).trans (f.commutes r))
+  cont := IsDenseInducing.continuous_extendRingHom _ _ hf
+
+/-- The extension of `f` to the topological closure of `S` agrees with `f` on `S`. -/
+@[simp]
+theorem extendTopologicalClosure_apply_coe (x : S) (hx : (x : A) ∈ S.topologicalClosure) :
+    extendTopologicalClosure f hf ⟨x, hx⟩ = f x :=
+  IsDenseInducing.extendRingHom_eq isUniformInducing_inclusion_topologicalClosure
+    denseRange_inclusion_topologicalClosure hf x
+
+/-- A continuous algebra homomorphism on the topological closure of `S` that agrees with `f` on `S`
+is the extension of `f`. -/
+theorem extendTopologicalClosure_unique (g : S.topologicalClosure →A[R] B)
+    (hg : ∀ (x : S) (hx : (x : A) ∈ S.topologicalClosure), g ⟨x, hx⟩ = f x) :
+    extendTopologicalClosure f hf = g :=
+  DFunLike.coe_injective <| denseRange_inclusion_topologicalClosure.equalizer
+    (ContinuousAlgHom.continuous _) g.continuous <| funext fun x ↦
+      (extendTopologicalClosure_apply_coe f hf x _).trans (hg x _).symm
+
+end ExtendTopologicalClosure
 
 end Subalgebra
 

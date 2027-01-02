@@ -454,7 +454,6 @@ end Base
 section Lift
 
 variable [IsUltrametricDist C] {E : Type w} [NormedCommRing E] [NormedAlgebra C E]
-  [IsUltrametricDist E]
 
 private theorem exists_algHom_step (hE : IsSympathetic p C E) {ζ : C} (hζ : IsPrimitiveRoot ζ p)
     {k : ℕ} {B : Subalgebra C (Branched p C A)} (hB : IsStage hζ.pow_eq_one k B)
@@ -472,7 +471,7 @@ private theorem exists_algHom_step (hE : IsSympathetic p C E) {ζ : C} (hζ : Is
     have hstep : step k B f = (Algebra.adjoin B {root k f}).restrictScalars C := by
       rw [step, ite_eq_left h]
     rw [hstep]
-    obtain ⟨ψ, hψ, hψ₁⟩ := hy.exists_algHom_adjoin hE.isPowMul_norm φ hφ hz
+    obtain ⟨ψ, hψ, -, hψ₁⟩ := hy.exists_algHom_adjoin hE.isPowMul_norm φ hφ hz
     exact ⟨ψ, hψ, hψ₁⟩
   · have hstep : step k B f = B := by rw [step, ite_eq_right h]
     rw [hstep]
@@ -547,13 +546,12 @@ private theorem exists_algHom_limit [CompleteSpace E] (hE : IsSympathetic p C E)
     ∃ ψ : limit B →A[C] E, ∀ (b : B) (hb : (b : Branched p C A) ∈ limit B),
       ψ ⟨b, hb⟩ = φ b := by
   obtain ⟨χ, hχ, hχ₁⟩ := exists_algHom_iSup_tower hE hζ hB φ hφ
-  obtain ⟨ψ, hψ⟩ := Subalgebra.exists_continuousAlgHom_topologicalClosure χ
-    (uniformContinuous_addMonoidHom_of_continuous
-      (RingHom.continuous_of_norm_le (f := χ.toRingHom) hχ₁))
-  refine ⟨ψ, fun b hb ↦ ?_⟩
+  have hχu : UniformContinuous χ := uniformContinuous_addMonoidHom_of_continuous
+    (RingHom.continuous_of_norm_le (f := χ.toRingHom) hχ₁)
+  refine ⟨Subalgebra.extendTopologicalClosure χ hχu, fun b hb ↦ ?_⟩
   have hb₁ : (b : Branched p C A) ∈ ⨆ k, tower B k :=
     le_iSup (tower B) 0 (by rw [tower]; exact b.property)
-  exact (hψ ⟨b, hb₁⟩ hb).trans (hχ b hb₁)
+  exact (Subalgebra.extendTopologicalClosure_apply_coe χ hχu ⟨b, hb₁⟩ hb).trans (hχ b hb₁)
 
 end Lift
 

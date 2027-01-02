@@ -51,8 +51,8 @@ equivalent to the maximum of the norms of the coefficients, and is the Kummer al
   geometric series summable in `A`, for instance `A` complete, `A[y]` has connected spectrum if `A`
   has and `u` has no `n`-th root in `A`.
 * `TauCeti.IsKummerGenerator.exists_algHom_adjoin`: a contractive homomorphism from `A` to an
-  algebra with power-multiplicative norm extends to a contractive homomorphism on `A[y]` as soon as
-  the image of `u` has an `n`-th root.
+  algebra with power-multiplicative norm extends to a contractive homomorphism on `A[y]` with
+  `y ↦ z`, for every `n`-th root `z` of the image of `u`.
 
 ## References
 
@@ -274,13 +274,15 @@ private noncomputable def liftKummer {E : Type*} [NormedCommRing E] [NormedAlgeb
   AdjoinRoot.liftAlgHom _ φ z (by simp [hz])
 
 private theorem norm_liftKummer_le [Nontrivial F] {E : Type*} [NormedCommRing E] [NormOneClass E]
-    [NormedAlgebra K E] [IsUltrametricDist E] (h : IsKummerGenerator ζ n σ A y) (φ : A →ₐ[K] E)
+    [NormedAlgebra K E] (h : IsKummerGenerator ζ n σ A y) (φ : A →ₐ[K] E)
     (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) {z : E} (hz : z ^ n = φ ⟨y ^ n, h.pow_mem⟩) (hz₁ : ‖z‖ ≤ 1)
     (b : AdjoinRoot (X ^ n - C (⟨y ^ n, h.pow_mem⟩ : A))) :
-    ‖h.liftKummer φ z hz b‖ ≤ ‖(n : K)‖⁻¹ * ‖h.toNormed b‖ := by
+    ‖h.liftKummer φ z hz b‖ ≤ n * ‖(n : K)‖⁻¹ * ‖h.toNormed b‖ := by
   have : NeZero n := ⟨h.degree_ne_zero⟩
   conv_lhs => rw [← (AdjoinRoot.basisXPowSubC n (⟨y ^ n, h.pow_mem⟩ : A)).sum_repr b, map_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun j _ ↦ ?_
+  -- There are `n` terms, each of norm at most `‖n‖⁻¹ ‖b‖`.
+  refine (norm_sum_le_of_le _ (n := fun _ ↦ ‖(n : K)‖⁻¹ * ‖h.toNormed b‖) fun j _ ↦ ?_).trans_eq
+    (by simp [mul_assoc])
   rw [Algebra.smul_def, map_mul, AdjoinRoot.basisXPowSubC_apply, map_pow, liftKummer,
     AdjoinRoot.liftAlgHom_root, AdjoinRoot.algebraMap_eq, AdjoinRoot.liftAlgHom_of]
   rw [le_inv_mul_iff₀ h.norm_natCast_pos]
@@ -289,14 +291,15 @@ private theorem norm_liftKummer_le [Nontrivial F] {E : Type*} [NormedCommRing E]
   exact (norm_pow_le _ _).trans (pow_le_one₀ (norm_nonneg _) hz₁)
 
 /-- **Extension of homomorphisms to a Kummer extension**: let `φ` be a norm-nonincreasing
-homomorphism from `A` to an ultrametric algebra `E` with power-multiplicative norm. If `φ (y ^ n)`
-has an `n`-th root in `E`, then `φ` extends to a norm-nonincreasing homomorphism on `A[y]`. -/
+homomorphism from `A` to an algebra `E` with power-multiplicative norm. If `φ (y ^ n)` has an
+`n`-th root `z` in `E`, then `φ` extends to a norm-nonincreasing homomorphism on `A[y]` which sends
+`y` to `z`. -/
 theorem exists_algHom_adjoin {E : Type*} [NormedCommRing E] [Nontrivial E] [NormedAlgebra K E]
-    [IsUltrametricDist E] (hE : IsPowMul (norm : E → ℝ)) (h : IsKummerGenerator ζ n σ A y)
-    (φ : A →ₐ[K] E) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) {z : E} (hz : z ^ n = φ ⟨y ^ n, h.pow_mem⟩) :
+    (hE : IsPowMul (norm : E → ℝ)) (h : IsKummerGenerator ζ n σ A y) (φ : A →ₐ[K] E)
+    (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) {z : E} (hz : z ^ n = φ ⟨y ^ n, h.pow_mem⟩) :
     ∃ ψ : (Algebra.adjoin A {y}).restrictScalars K →ₐ[K] E,
       (∀ (a : A) (ha : (a : F) ∈ Algebra.adjoin A {y}), ψ ⟨a, ha⟩ = φ a) ∧
-        ∀ b, ‖ψ b‖ ≤ ‖(b : F)‖ := by
+        (∀ hy : y ∈ Algebra.adjoin A {y}, ψ ⟨y, hy⟩ = z) ∧ ∀ b, ‖ψ b‖ ≤ ‖(b : F)‖ := by
   have : NeZero n := ⟨h.degree_ne_zero⟩
   have : NormOneClass E := hE.normOneClass
   have : Nontrivial A := φ.toRingHom.domain_nontrivial
@@ -307,10 +310,13 @@ theorem exists_algHom_adjoin {E : Type*} [NormedCommRing E] [Nontrivial E] [Norm
       (pow_le_one₀ (norm_nonneg _) h.norm_le_one))
   let ψ := (h.liftKummer φ z hz).comp (h.equivAdjoin.symm.toAlgHom.restrictScalars K)
   have hψ (b) : ψ (h.equivAdjoin b) = h.liftKummer φ z hz b := by simp [ψ]
-  refine ⟨ψ, fun a _ ↦ ?_, contraction_of_isPowMul hE (f := ψ.toRingHom)
-    ⟨_, inv_pos.mpr h.norm_natCast_pos, fun b ↦ ?_⟩⟩
+  refine ⟨ψ, fun a _ ↦ ?_, fun hy ↦ ?_, contraction_of_isPowMul hE (f := ψ.toRingHom)
+    ⟨_, mul_pos (Nat.cast_pos.mpr (NeZero.pos n)) (inv_pos.mpr h.norm_natCast_pos), fun b ↦ ?_⟩⟩
   · refine (congrArg ψ (h.equivAdjoin.commutes a).symm).trans ?_
     rw [hψ, liftKummer, AdjoinRoot.algebraMap_eq, AdjoinRoot.liftAlgHom_of]
+  · have hroot : (⟨y, hy⟩ : Algebra.adjoin A {y}) = h.equivAdjoin (AdjoinRoot.root _) :=
+      Subtype.ext h.coe_equivAdjoin_root.symm
+    exact (congrArg ψ hroot).trans ((hψ _).trans (AdjoinRoot.liftAlgHom_root ..))
   · obtain ⟨b, rfl⟩ := h.equivAdjoin.surjective b
     rw [AddSubgroupClass.coe_norm, coe_equivAdjoin]
     exact (congrArg norm (hψ b)).trans_le (h.norm_liftKummer_le φ hφ hz hz₁ b)
