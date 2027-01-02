@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Regular
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -46,6 +48,11 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `tendsto_integral_smul_of_tendstoUniformlyOn`: integrals against a compactly supported weight,
   continuous on its support, pass to limits of maps, eventually continuous on the support of the
   weight, that converge uniformly on that support.
+* `TauCeti.MeasureTheory.tendsto_integral_smul_of_tendsto_of_norm_le`: integrals against an
+  integrable weight, with no support condition, pass to limits in the compact-open topology of
+  continuous functions bounded by a common constant, for a measure inner regular for compact sets
+  on sets of finite measure: most of the weight is carried by a compact set, on which the
+  convergence is uniform, and the bound controls the rest.
 * `TendstoUniformlyOn.tendsto_setIntegral_of_continuousOn`: integrals over a compact measurable
   set pass to uniform limits of maps eventually continuous on that set.
 * `norm_integral_smul_sub_integral_smul_le` and `norm_integral_smul_sub_le` bound the change of
@@ -348,6 +355,54 @@ theorem tendsto_integral_smul_of_tendstoUniformlyOn {X 𝕜 F ι : Type*} [Topol
     (Eventually.of_forall hB') (Eventually.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport hx)
     (hf.mono fun i hi ↦ hint hi) (hint (hlim.continuousOn hf.frequently)).aestronglyMeasurable
     (hlim.tendsto_setLIntegral_enorm_sub hac.measure_lt_top.ne)
+
+/-- Integrals against an integrable weight `a` pass to limits, in the compact-open topology, of
+continuous functions eventually bounded by a common constant: if `F i → f` in `C(X, E)` and
+eventually `‖F i x‖ ≤ C` for all `x`, then `∫ a • F i → ∫ a • f`. Here `X` is an R₁ space whose
+measure is inner regular for compact sets on sets of finite measure, as regular and inner regular
+measures are, and `X` or `E` is second countable. -/
+theorem tendsto_integral_smul_of_tendsto_of_norm_le {X ι 𝕜 E : Type*} [TopologicalSpace X]
+    [R1Space X] [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [μ.InnerRegularCompactLTTop]
+    [NormedRing 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [SecondCountableTopologyEither X E] {l : Filter ι} {F : ι → C(X, E)} {f : C(X, E)}
+    (hF : Tendsto F l (𝓝 f)) {C : ℝ} (hC : ∀ᶠ i in l, ∀ x, ‖F i x‖ ≤ C) {a : X → 𝕜}
+    (ha : Integrable a μ) :
+    Tendsto (fun i ↦ ∫ x, a x • F i x ∂μ) l (𝓝 (∫ x, a x • f x ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hf (x : X) : ‖f x‖ ≤ C :=
+    le_of_tendsto ((continuous_norm.comp (continuous_eval_const x)).tendsto f |>.comp hF)
+      (hC.mono fun i hi ↦ hi x)
+  have hi {g : C(X, E)} (hg : ∀ x, ‖g x‖ ≤ C) : Integrable (fun x ↦ a x • g x) μ :=
+    ha.smul_bdd C g.continuous.aestronglyMeasurable (.of_forall hg)
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  -- Off a compact `K` carrying most of `a` use the uniform bound, on `K` uniform convergence.
+  obtain ⟨K, hK, hKc, hKa⟩ := ha.exists_isCompact_isClosed_setIntegral_compl_norm_lt
+    (ε := ε / (2 * (2 * |C| + 1))) (by positivity)
+  set A := ∫ x in K, ‖a x‖ ∂μ
+  have : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
+  filter_upwards [hC, Metric.tendstoUniformlyOn_iff.mp
+    (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.mp hF K hK)
+    (ε / (2 * (A + 1))) (by positivity)] with i hiC hiK
+  have h₁ : ‖∫ x in K, a x • (F i x - f x) ∂μ‖ ≤ A * (ε / (2 * (A + 1))) :=
+    norm_integral_smul_le ha.restrict <| ae_restrict_of_forall_mem hKc.measurableSet fun x hx ↦ by
+      simpa [dist_eq_norm, norm_sub_rev] using (hiK x hx).le
+  have h₂ : ‖∫ x in Kᶜ, a x • (F i x - f x) ∂μ‖ ≤ (∫ x in Kᶜ, ‖a x‖ ∂μ) * (2 * |C|) :=
+    norm_integral_smul_le ha.restrict <| .of_forall fun x ↦
+      (norm_sub_le _ _).trans (by linarith [hiC x, hf x, le_abs_self C])
+  have h₃ : A * (ε / (2 * (A + 1))) < ε / 2 := by
+    rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) two_pos]
+    nlinarith
+  have h₄ : (∫ x in Kᶜ, ‖a x‖ ∂μ) * (2 * |C|) ≤ ε / 2 :=
+    calc _ ≤ ε / (2 * (2 * |C| + 1)) * (2 * |C| + 1) := by gcongr; linarith
+      _ = ε / 2 := by field_simp
+  have hsub : Integrable (fun x ↦ a x • (F i x - f x)) μ := by
+    simpa only [smul_sub, Pi.sub_def] using (hi hiC).sub (hi hf)
+  rw [dist_eq_norm, ← integral_sub (hi hiC) (hi hf)]
+  simp_rw [← smul_sub]
+  rw [← integral_add_compl hKc.measurableSet hsub]
+  linarith [norm_add_le (∫ x in K, a x • (F i x - f x) ∂μ) (∫ x in Kᶜ, a x • (F i x - f x) ∂μ)]
 
 /-- **Set integrals of uniformly convergent continuous functions converge.** If maps `f i`,
 eventually continuous on a compact measurable set `s`, converge uniformly on `s` to `g`, then their
