@@ -10,9 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basi
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
 import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
@@ -57,6 +60,8 @@ because semisimplicity on either side implies it.
   under a homomorphism of L-groups.
 * `TauCeti.Langlands.LGroup.isSemisimplePoint_toFiniteForm_iff`: semisimplicity can be tested in any
   finite form in which the image of `w` has order nonzero in `K`.
+* `TauCeti.Langlands.LGroup.isUnipotentPoint_toFiniteForm_inl_iff`: unipotence of a point of `G` can
+  be tested in any finite form.
 * `TauCeti.Langlands.LGroup.isSemisimple_conj_iff`: invariance under conjugation.
 * `TauCeti.Langlands.LGroup.isSemisimple_iff_of_pointsAction_eq_self`: if `w` fixes `g` and acts on
   `G` with order nonzero in `K`, then `(g, w)` is semisimple exactly when `g` is.
@@ -128,7 +133,7 @@ theorem isSemisimple_def (x : LGroup σ K) :
 
 /-- An element of the L-group is semisimple exactly when its image in the finite form equals its
 semisimple part in the Jordan decomposition. -/
-theorem isSemisimple_iff_semisimplePart_eq_self [PerfectField K] (x : LGroup σ K) :
+theorem isSemisimple_iff_semisimplePart_toFiniteForm_eq [PerfectField K] (x : LGroup σ K) :
     IsSemisimple x ↔
       Point.semisimplePart k _ K (toFiniteForm σ.subtype_comp_rangeRestrict x) =
         toFiniteForm σ.subtype_comp_rangeRestrict x :=
@@ -274,8 +279,8 @@ theorem IsSemisimple.left_eq_one_of_isUnipotentPoint {x : LGroup σ K} (hx : IsS
   have h := toFiniteForm_of_map_right_eq_one (K := K) σ.subtype_comp_rangeRestrict (x := x)
     (Subtype.ext <| by rwa [MonoidHom.coe_rangeRestrict, Subgroup.coe_one])
   rw [isSemisimple_def, h] at hx
-  refine BialgHom.mapDomain_injective_of_surjective _
-    (ConstantGroup.action σ.range.subtype).coordinateInl_surjective ?_
+  refine toFiniteForm_inl_injective σ.subtype_comp_rangeRestrict ?_
+  simp only [toFiniteForm_inl]
   rw [hx.eq_one_of_isUnipotent (hu.mapDomain _), map_one]
 
 /-- In characteristic zero, the elements of a subgroup of the L-group with finitely many
@@ -332,6 +337,19 @@ theorem isSemisimplePoint_toFiniteForm_iff_twistedNorm (h : ρ.comp η = σ) {n 
     toFiniteForm_of_map_right_eq_one h (by rw [pow_right, map_pow, hx]), pow_left,
     BialgHom.mapDomain_apply, isSemisimplePoint_mapDomain_iff_of_surjective _
       (ConstantGroup.action ρ).coordinateInl_surjective]
+
+omit [PerfectField K] in
+/-- **Unipotence of points of `G` can be tested in any finite form.** A point of `G` is unipotent
+exactly when its image in the finite form `G ⋊ Q` is. The field `K` need not be perfect. -/
+theorem isUnipotentPoint_toFiniteForm_inl_iff (h : ρ.comp η = σ) {u : WithConv (H →ₐ[k] K)} :
+    IsUnipotentPoint (toFiniteForm h (inl u : LGroup σ K)) ↔ IsUnipotentPoint u := by
+  -- Unipotence can be tested over the algebraic closure of `K`, which is perfect.
+  let f := IsScalarTower.toAlgHom k K (AlgebraicClosure K)
+  rw [toFiniteForm_inl, ← isUnipotentPoint_mapValue_iff_of_injective _ f f.injective,
+    ← BialgHom.mapDomain_mapValue_apply, BialgHom.mapDomain_apply,
+    isUnipotentPoint_mapDomain_iff_of_surjective _
+      (ConstantGroup.action ρ).coordinateInl_surjective,
+    isUnipotentPoint_mapValue_iff_of_injective _ f f.injective]
 
 end FiniteForm
 

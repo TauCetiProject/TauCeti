@@ -43,6 +43,8 @@ process, is not such a space, but its subsets with nonempty interior have dimens
   exponent `γ` with `0 < γ < r`, then `dimH (f '' s) ≤ dimH s / r`.
 * `TauCeti.dimH_setOf_exists_mem_eq_le`: the parameters for which an equation has a solution in `K`
   form a set of dimension at most `dimH K`.
+* `HolderOnWith.dimH_mul_le_of_subset_image`: if `f` is Hölder of exponent `r` on `s` and
+  `t ⊆ f '' s`, then `dimH t * r ≤ dimH s`.
 * `IsPreconnected.one_le_dimH`: a preconnected set with two distinct points has dimension at least
   `1`.
 * `Set.Nonempty.dimH_eq_one_of_interior`: a subset of `ℝ≥0` with nonempty interior has dimension
@@ -139,6 +141,16 @@ theorem dimH_setOf_exists_mem_eq_le {P X Y : Type*} [MetricSpace P] [MetricSpace
     have h₁ := Metric.mem_ball.1 hz.1
     have h₂ := Metric.mem_ball.1 hz'.1
     linarith [dist_triangle_right z' z x]
+
+/-- If `f` is Hölder of exponent `r` on `s` and `t ⊆ f '' s`, then `dimH t * r ≤ dimH s`. -/
+theorem _root_.HolderOnWith.dimH_mul_le_of_subset_image {C r : ℝ≥0} {f : X → Y}
+    {s : Set X} {t : Set Y} (hf : HolderOnWith C r f s) (hts : t ⊆ f '' s) :
+    dimH t * r ≤ dimH s := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  exact (ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 hr))
+    (.inl ENNReal.coe_ne_top)).1
+      ((dimH_mono hts).trans (hf.dimH_image_le (pos_iff_ne_zero.2 hr)))
 
 /-- A preconnected set with at least two points has Hausdorff dimension at least `1`. -/
 theorem _root_.IsPreconnected.one_le_dimH {s : Set X} (hs : IsPreconnected s)
