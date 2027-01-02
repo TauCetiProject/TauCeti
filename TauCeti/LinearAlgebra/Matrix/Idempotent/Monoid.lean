@@ -326,6 +326,16 @@ theorem map_mk {ι : Type*} [Fintype ι] (φ : R →ₙ+* S) (e : Matrix ι ι R
     (he : IsIdempotentElem e) : map φ (mk e he) = mk (e.map φ) (he.matrix_map φ) :=
   mapFun_mk φ e he
 
+-- Not `@[simp]`: `map_mk` rewrites the left-hand side.
+/-- The homomorphism of idempotent monoids induced by a homomorphism `f` of unital semirings applies
+`f` to the entries. This is `TauCeti.IdempotentMonoid.map_mk` without the coercion of `f` to a
+homomorphism of nonunital semirings. -/
+theorem map_toNonUnitalRingHom_mk {R S : Type*} [Semiring R] [Semiring S] {ι : Type*} [Fintype ι]
+    (f : R →+* S) (e : Matrix ι ι R) (he : IsIdempotentElem e) :
+    map f.toNonUnitalRingHom (mk e he) = mk (e.map f) (he.matrix_map f) :=
+  -- `RingHom.toNonUnitalRingHom` does not change the underlying function.
+  map_mk f.toNonUnitalRingHom e he
+
 @[simp]
 theorem map_id : map (NonUnitalRingHom.id R) = AddMonoidHom.id (IdempotentMonoid R) := by
   ext n e he; rw [map_mk, AddMonoidHom.id_apply]; exact mk_congr_matrix _ _ (by ext; simp)

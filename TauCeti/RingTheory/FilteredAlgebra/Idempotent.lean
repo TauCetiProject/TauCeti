@@ -41,8 +41,6 @@ element of `cAd` can be chosen in `cAd`.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem`: the same without the corner.
 * `TauCeti.AlgFiltration.surjOn_isIdempotentElem`: idempotents lift along a surjective ring
   homomorphism with kernel `Fᵐ`.
-* `Ideal.isCompleteFiltration_algFiltration_of_isNilpotent`: the filtration by the powers of a
-  nilpotent ideal is complete and separated.
 
 ## References
 
@@ -51,13 +49,6 @@ element of `cAd` can be chosen in `cAd`.
 -/
 
 public section
-
-/-- The filtration by the powers of a nilpotent two-sided ideal is complete and separated. -/
-theorem Ideal.isCompleteFiltration_algFiltration_of_isNilpotent {A : Type*} [Ring A] {I : Ideal A}
-    [I.IsTwoSided] (hI : IsNilpotent I) :
-    TauCeti.IsCompleteFiltration I.algFiltration.ideal := by
-  obtain ⟨N, hN⟩ := hI
-  exact .of_eq_bot I.algFiltration.antitone (N := N) (by simpa using hN)
 
 namespace TauCeti.AlgFiltration
 

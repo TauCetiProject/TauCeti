@@ -407,7 +407,7 @@ theorem _root_.MonoidAlgebra.ker_mapRingHom {R : Type*} [CommSemiring R] {M S : 
 
 /-- The coefficients of an element of the `n`th power of the kernel of a change of coefficients `f`
 lie in `(ker f) ^ n`. -/
-@[to_additive (dont_translate := R S)
+@[to_additive (dont_translate := R S) _root_.AddMonoidAlgebra.coeff_mem_ker_pow
 /-- The coefficients of an element of the `n`th power of the kernel of a change of coefficients `f`
 lie in `(ker f) ^ n`. -/]
 theorem _root_.MonoidAlgebra.coeff_mem_ker_pow {R : Type*} [Semiring R] {M S : Type*} [Semiring S]

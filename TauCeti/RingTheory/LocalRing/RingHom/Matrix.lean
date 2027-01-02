@@ -24,7 +24,8 @@ local homomorphism of commutative rings surjectivity is not needed, see
 
 * `RingHom.ker_mapMatrix_le_jacobson`: when the kernel of a ring homomorphism lies in the Jacobson
   radical, so does the kernel of the induced homomorphism of square matrices.
-* `RingHom.isLocalHom_mapMatrix_of_surjective`: the statement above.
+* `RingHom.isLocalHom_mapMatrix_of_surjective`: a surjective local homomorphism of rings is local
+  on square matrices.
 -/
 
 public section

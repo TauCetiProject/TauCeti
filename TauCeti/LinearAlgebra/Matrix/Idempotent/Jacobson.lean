@@ -8,7 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
-import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Elementary
+import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.FilteredAlgebra.Idempotent
 import TauCeti.RingTheory.FilteredAlgebra.Matrix
 import TauCeti.RingTheory.Idempotents.Lifting.Jacobson
@@ -65,59 +66,30 @@ theorem Matrix.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson {R S n : Typ
     {e e' : Matrix n n R} (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
     (h : e.map f = e'.map f) :
     ∃ u : (Matrix n n R)ˣ, u.val.map f = 1 ∧ u⁻¹.val.map f = 1 ∧ u⁻¹.val * e * u.val = e' := by
-  simpa only [RingHom.mapMatrix_apply] using
-    he.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson
-      (RingHom.ker_mapMatrix_le_jacobson (n := n) hJ) he' h
-
-section Reflect
-
-variable {R S : Type*} [Ring R] [Ring S] {f : R →+* S} {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-/-- If rectangular matrices `X` and `Y` with `e X = X` and `Y e = Y` have a product which maps to
-the image of the idempotent `e`, then `X Y` is invertible in the corner of `e`. -/
-private theorem exists_mul_mul_eq_of_map_mul_map_eq
-    (hJ : RingHom.ker f ≤ Ring.jacobson R) {e : Matrix ι ι R} (he : IsIdempotentElem e)
-    {X : Matrix ι κ R} {Y : Matrix κ ι R} (heX : e * X = X) (hYe : Y * e = Y)
-    (h : X.map f * Y.map f = e.map f) :
-    ∃ t : Matrix ι ι R, X * Y * t = e ∧ t * (X * Y) = e := by
-  classical
-  have hJ' := RingHom.ker_mapMatrix_le_jacobson (n := ι) hJ
-  obtain ⟨t, h₁, h₂, -⟩ := exists_mul_eq_of_map_eq_of_ker_le_jacobson hJ' he (w := X * Y)
-    (by rw [← Matrix.mul_assoc, heX]) (by rw [Matrix.mul_assoc, hYe])
-    (by rw [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_mul, h])
-  exact ⟨t, h₁, h₂⟩
+  have hJ' := RingHom.ker_mapMatrix_le_jacobson (n := n) hJ
+  obtain ⟨u, hu, hu', hconj⟩ :=
+    he.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson hJ' he' (by simpa using h)
+  exact ⟨u, by simpa using hu, by simpa using hu', hconj⟩
 
 /-- **Equivalence of idempotent matrices is detected modulo the Jacobson radical.** Let
 `f : R →+* S` be a surjective ring homomorphism whose kernel lies in the Jacobson radical. Two
 idempotent matrices over `R`, possibly of different sizes, are equivalent exactly when their
 images over `S` are. -/
-theorem Matrix.idempotentEquivalent_map_iff_of_ker_le_jacobson (hf : Function.Surjective f)
+theorem Matrix.idempotentEquivalent_map_iff_of_ker_le_jacobson {R S ι κ : Type*} [Ring R] [Ring S]
+    [Fintype ι] [Fintype κ] {f : R →+* S} (hf : Function.Surjective f)
     (hJ : RingHom.ker f ≤ Ring.jacobson R) {e : Matrix ι ι R} {g : Matrix κ κ R}
     (he : IsIdempotentElem e) (hg : IsIdempotentElem g) :
     IdempotentEquivalent (e.map f) (g.map f) ↔ IdempotentEquivalent e g := by
+  classical
   refine ⟨fun h ↦ ?_, fun h ↦ h.map f⟩
-  obtain ⟨x, y, hxy, hyx, hex, hxg, hgy, hye⟩ := idempotentEquivalent_iff.1 h
-  -- Lift `x` and `y` to matrices `X` and `Y` with `e X = X = X g` and `g Y = Y = Y e`.
-  obtain ⟨X, heX, hXg, hX⟩ : ∃ X : Matrix ι κ R, e * X = X ∧ X * g = X ∧ X.map f = x := by
-    obtain ⟨X₀, rfl⟩ := Matrix.map_surjective hf x
-    exact ⟨e * X₀ * g, by simp only [← Matrix.mul_assoc, he.eq],
-      by simp only [Matrix.mul_assoc, hg.eq], by rw [Matrix.map_mul, Matrix.map_mul, hex, hxg]⟩
-  obtain ⟨Y, hgY, hYe, hY⟩ : ∃ Y : Matrix κ ι R, g * Y = Y ∧ Y * e = Y ∧ Y.map f = y := by
-    obtain ⟨Y₀, rfl⟩ := Matrix.map_surjective hf y
-    exact ⟨g * Y₀ * e, by simp only [← Matrix.mul_assoc, hg.eq],
-      by simp only [Matrix.mul_assoc, he.eq], by rw [Matrix.map_mul, Matrix.map_mul, hgy, hye]⟩
-  -- `X Y` and `Y X` are invertible in the corners of `e` and of `g`.
-  obtain ⟨t, ht, -⟩ := exists_mul_mul_eq_of_map_mul_map_eq hJ he heX hYe (by rw [hX, hY, hxy])
-  obtain ⟨s, -, hs⟩ := exists_mul_mul_eq_of_map_mul_map_eq hJ hg hgY hXg (by rw [hX, hY, hyx])
-  -- So `X` has the right inverse `Y t` and the left inverse `s Y` there, and these agree.
-  have hinv : s * Y * e = g * (Y * t) := by
-    rw [← ht, ← hs]
-    simp only [Matrix.mul_assoc]
-  refine (idempotentEquivalent_iff_exists_mul_eq he hg).2 ⟨X, g * (Y * t), ?_, ?_⟩
-  · rw [← Matrix.mul_assoc, hXg, ← Matrix.mul_assoc, ht]
-  · rw [← hinv, Matrix.mul_assoc, heX, Matrix.mul_assoc, hs]
-
-end Reflect
+  -- Up to equivalence `e` maps to `(0 ⊕ f(g)) ⊕ 0`, so it is conjugate to `(0 ⊕ g) ⊕ 0`.
+  obtain ⟨e', hee', hmap⟩ := h.exists_idempotentEquivalent_map_eq hf he
+  have he' := hee'.isIdempotentElem_right
+  obtain ⟨u, -, -, hu⟩ := Matrix.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson hJ he'
+    ((IsIdempotentElem.zero.fromBlocks_zero₁₂_zero₂₁ hg).fromBlocks_zero₁₂_zero₂₁ .zero)
+    (by simpa [Matrix.fromBlocks_map, Matrix.map_zero f (map_zero f)] using hmap)
+  refine (hee'.trans ?_).trans (hg.idempotentEquivalent_fromBlocks_fromBlocks_zero ι (ι ⊕ κ))
+  simpa only [inv_inv, hu] using idempotentEquivalent_conj he' u⁻¹
 
 namespace TauCeti.IdempotentMonoid
 
@@ -130,7 +102,7 @@ theorem map_injective_of_ker_le_jacobson (hf : Function.Surjective f)
   intro x y h
   induction x using ind with | mk n e he =>
   induction y using ind with | mk m g hg =>
-  rw [map_mk, map_mk, mk_eq_mk_iff] at h
+  rw [map_toNonUnitalRingHom_mk, map_toNonUnitalRingHom_mk, mk_eq_mk_iff] at h
   exact mk_eq_mk ((idempotentEquivalent_map_iff_of_ker_le_jacobson hf hJ he hg).1 h)
 
 /-- **`V(R) → V(S)` is surjective when idempotent matrices lift** along `f : R →+* S`. -/
@@ -141,7 +113,7 @@ theorem map_surjective_of_surjOn {R S : Type*} [Semiring R] [Semiring S] {f : R 
   intro y
   induction y using ind with | mk n g hg =>
   obtain ⟨e, he, rfl⟩ := hlift n hg
-  exact ⟨mk e he, map_mk _ e he⟩
+  exact ⟨mk e he, map_toNonUnitalRingHom_mk f e he⟩
 
 /-- **`V(R) → V(S)` is bijective when idempotent matrices lift modulo the radical.** Here
 `f : R →+* S` is surjective, its kernel lies in the Jacobson radical of `R`, and every idempotent

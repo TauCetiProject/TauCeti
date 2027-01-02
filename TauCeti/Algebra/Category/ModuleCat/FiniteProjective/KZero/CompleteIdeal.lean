@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.AdicComplete
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Jacobson
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.FilteredAlgebra.Idempotent
@@ -41,8 +43,6 @@ The results are stated for right modules. They hold for left modules, and for Qu
 
 * `TauCeti.KZero.map_injective_of_ker_le_jacobson`: `K₀(R) → K₀(S)` is injective for a surjective
   `R →+* S` with kernel in the Jacobson radical.
-* `TauCeti.KZero.map_surjective_of_idempotentMonoid_map_surjective`: `K₀(R) → K₀(S)` is surjective
-  when idempotent matrices lift up to equivalence.
 * `TauCeti.KZero.map_bijective_of_isCompleteFiltration`: `K₀(R) → K₀(S)` is bijective for a
   surjective `R →+* S` with kernel a step of a complete filtration of `R`.
 * `TauCeti.KZero.map_bijective_of_isNilpotent_ker`: `K₀(R) → K₀(S)` is bijective for a surjective
@@ -50,6 +50,9 @@ The results are stated for right modules. They hold for left modules, and for Qu
 * `TauCeti.KZero.map_bijective_of_isAdicComplete`: `K₀(R) → K₀(S)` is bijective for an algebra `R`
   over a commutative ring, adically complete for an ideal `I`, and a surjective `R →+* S` with
   kernel `I R`.
+* `TauCeti.KZero.map_mapRingHom_bijective_of_isAdicComplete`: `K₀(A[G]) → K₀(B[G])` is bijective for
+  a finite monoid `G` and a surjective `A →+* B` for whose kernel the commutative ring `A` is
+  adically complete.
 
 ## References
 
@@ -79,28 +82,16 @@ theorem map_injective_of_ker_le_jacobson (hf : Function.Surjective f)
   obtain ⟨a, b, rfl⟩ := IdempotentMonoid.exists_eq_toKZero_sub_toKZero x
   induction a using IdempotentMonoid.ind with | mk n e he =>
   induction b using IdempotentMonoid.ind with | mk m g hg =>
-  rw [map_sub, map_toKZero, map_toKZero, IdempotentMonoid.map_mk, IdempotentMonoid.map_mk,
-    sub_eq_zero, IdempotentMonoid.toKZero_mk_eq_toKZero_mk_iff] at hx
+  rw [map_sub, map_toKZero, map_toKZero, IdempotentMonoid.map_toNonUnitalRingHom_mk,
+    IdempotentMonoid.map_toNonUnitalRingHom_mk, sub_eq_zero,
+    IdempotentMonoid.toKZero_mk_eq_toKZero_mk_iff] at hx
   obtain ⟨k, hk⟩ := hx
   -- Over `S` the matrices become equivalent after adding an identity matrix, which lifts to `R`.
   rw [sub_eq_zero, IdempotentMonoid.toKZero_mk_eq_toKZero_mk_iff]
   refine ⟨k, (Matrix.idempotentEquivalent_map_iff_of_ker_le_jacobson hf hJ
     (he.fromBlocks_zero₁₂_zero₂₁ .one) (hg.fromBlocks_zero₁₂_zero₂₁ .one)).1 ?_⟩
-  have hcoe : ⇑f.toNonUnitalRingHom = f := rfl
-  simpa only [hcoe, Matrix.fromBlocks_map, Matrix.map_zero f (map_zero f),
+  simpa only [Matrix.fromBlocks_map, Matrix.map_zero f (map_zero f),
     Matrix.map_one f (map_zero f) (map_one f)] using hk
-
-/-- If `V(R) → V(S)` is surjective, that is, if every idempotent matrix over `S` is equivalent to
-the image of one over `R`, then `K₀(R) → K₀(S)` is surjective. -/
-theorem map_surjective_of_idempotentMonoid_map_surjective
-    (h : Function.Surjective (IdempotentMonoid.map f.toNonUnitalRingHom)) :
-    Function.Surjective (map f) := by
-  intro y
-  obtain ⟨a, b, rfl⟩ := IdempotentMonoid.exists_eq_toKZero_sub_toKZero y
-  obtain ⟨a, rfl⟩ := h a
-  obtain ⟨b, rfl⟩ := h b
-  exact ⟨IdempotentMonoid.toKZero R a - IdempotentMonoid.toKZero R b, by
-    rw [map_sub, map_toKZero, map_toKZero]⟩
 
 /-- **`K₀` is insensitive to the steps of a complete filtration.** If `R` is complete and separated
 for a filtration `F` by two-sided ideals, and `f : R →+* S` is surjective with kernel a step `Fᵐ`,
@@ -129,6 +120,15 @@ theorem map_bijective_of_isAdicComplete {A : Type*} [CommRing A] [Algebra A R] (
     (hker : RingHom.ker f = I.map (algebraMap A R)) : Function.Bijective (map f) :=
   map_bijective_of_isCompleteFiltration (Ideal.isCompleteFiltration_algFiltration_map (A := R) I)
     one_ne_zero hf (by rw [Ideal.algFiltration_ideal, Submodule.pow_one, hker])
+
+/-- **`K₀` of the monoid ring of a finite monoid.** Let `f : A →+* B` be a surjective ring
+homomorphism and `G` a finite monoid, for instance a finite group. If `A` is commutative and
+adically complete for the kernel of `f`, then `K₀(A[G]) → K₀(B[G])` is bijective. -/
+theorem map_mapRingHom_bijective_of_isAdicComplete {A B : Type u} [CommRing A] [Ring B]
+    {f : A →+* B} [IsAdicComplete (RingHom.ker f) A] (hf : Function.Surjective f) (G : Type u)
+    [Monoid G] [Finite G] : Function.Bijective (map (MonoidAlgebra.mapRingHom G f)) :=
+  map_bijective_of_isAdicComplete (RingHom.ker f) (MonoidAlgebra.map_surjective f.toAddMonoidHom hf)
+    (MonoidAlgebra.ker_mapRingHom f)
 
 section Quotient
 
