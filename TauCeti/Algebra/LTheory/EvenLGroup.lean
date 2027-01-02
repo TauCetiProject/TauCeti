@@ -227,8 +227,7 @@ theorem mk_hyperbolic (r : ℕ) : mk (hyperbolic R ε X r) = 0 :=
 /-- Forms with simply isometric matrices have the same class. -/
 theorem mk_eq_mk_of_isSimplyIsometric {F : SplitQuadraticForm R ε X r}
     {G : SplitQuadraticForm R ε X s} (h : IsSimplyIsometric X ε F.ψ G.ψ) : mk F = mk G := by
-  obtain ⟨e, -⟩ := isSimplyIsometric_def.1 h
-  obtain rfl : r = s := by simpa using Fintype.card_congr e
+  obtain rfl : r = s := by simpa using h.card_eq
   exact mk_eq_mk_of_isIsometric (isIsometric_iff_isSimplyIsometric.2 h)
 
 /-- A form of rank zero has class zero. -/
@@ -337,8 +336,7 @@ theorem mk_eq_zero_iff {F : SplitQuadraticForm R ε X r} :
     have h' : IsSimplyIsometric X ε (F.sum (hyperbolic R ε X m)).ψ
         (hyperbolic R ε X (0 + k)).ψ :=
       h.trans (isSimplyIsometric_hyperbolic_sum_hyperbolic 0 k)
-    obtain ⟨e, -⟩ := isSimplyIsometric_def.1 h'
-    have hcard : r + (m + m) = 0 + k + (0 + k) := by simpa using Fintype.card_congr e
+    have hcard : r + (m + m) = 0 + k + (0 + k) := by simpa using h'.card_eq
     exact ⟨m, 0 + k, hcard, isIsometric_iff_isSimplyIsometric.2
       ((isSimplyIsometric_reindex _ _).trans h')⟩
   · rintro ⟨m, n, h, hF⟩

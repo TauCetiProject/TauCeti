@@ -49,6 +49,10 @@ involution `a ↦ ε a*` in `TauCeti.Algebra.LTheory.QuadraticRel.FormParameter`
 * `Matrix.splitQuadraticRefinement_add`, `Matrix.splitQuadraticRefinement_smul`: the quadratic
   refinement is a quadratic refinement of the symmetrization `λ = ψ + ε ψᴴ`,
   `μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` and `μ(r x) = [r (x ψ x*) r*]`.
+* `Matrix.splitQuadraticRefinement_zero_right`, `Matrix.splitQuadraticRefinement_neg_right`:
+  `μ(0) = 0` and `μ(-x) = μ(x)`.
+* `Matrix.splitQuadraticRefinement_zero_left`, `Matrix.splitQuadraticRefinement_add_left`: the
+  quadratic refinement of the zero matrix and of a sum of matrices.
 * `Matrix.splitQuadraticRefinement_neg`, `Matrix.splitQuadraticRefinement_submatrix_equiv`,
   `Matrix.splitQuadraticRefinement_fromBlocks_zero`,
   `Matrix.splitQuadraticRefinement_fromBlocks_zero_one_zero_zero`: the quadratic refinement of
@@ -238,6 +242,32 @@ theorem splitQuadraticRefinement_smul (ψ : Matrix n n R) (r : R) (x : n → R) 
   congr 1
   simp only [dotProduct, mulVec, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul,
     Finset.mul_sum, Finset.sum_mul, mul_assoc]
+
+/-- The quadratic refinement vanishes on the zero vector. -/
+@[simp]
+theorem splitQuadraticRefinement_zero_right (ψ : Matrix n n R) :
+    ψ.splitQuadraticRefinement ε 0 = 0 := by
+  rw [splitQuadraticRefinement_apply, zero_dotProduct, QuotientAddGroup.mk_zero]
+
+/-- The quadratic refinement is even: `μ(-x) = μ(x)`. -/
+@[simp]
+theorem splitQuadraticRefinement_neg_right (ψ : Matrix n n R) (x : n → R) :
+    ψ.splitQuadraticRefinement ε (-x) = ψ.splitQuadraticRefinement ε x := by
+  rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, star_neg, mulVec_neg,
+    neg_dotProduct, dotProduct_neg, neg_neg]
+
+/-- The quadratic refinement of the zero matrix vanishes. -/
+@[simp]
+theorem splitQuadraticRefinement_zero_left (x : n → R) :
+    (0 : Matrix n n R).splitQuadraticRefinement ε x = 0 := by
+  rw [splitQuadraticRefinement_apply, zero_mulVec, dotProduct_zero, QuotientAddGroup.mk_zero]
+
+/-- The quadratic refinement is additive in the matrix: `μ_{ψ + φ}(x) = μ_ψ(x) + μ_φ(x)`. -/
+theorem splitQuadraticRefinement_add_left (ψ φ : Matrix n n R) (x : n → R) :
+    (ψ + φ).splitQuadraticRefinement ε x =
+      ψ.splitQuadraticRefinement ε x + φ.splitQuadraticRefinement ε x := by
+  rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply,
+    splitQuadraticRefinement_apply, add_mulVec, dotProduct_add, QuotientAddGroup.mk_add]
 
 /-- The quadratic refinement of `-ψ` is the negative of the quadratic refinement of `ψ`. -/
 @[simp]

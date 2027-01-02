@@ -21,6 +21,9 @@ the columns `e`.
 
 * `Matrix.conjTranspose_submatrix_mul_mul_submatrix_eq_iff`: relabelling the rows of `X` along `e`
   and its columns along `f` relabels `G` along `e` and `B` along `f`.
+* `Matrix.submatrix_mul_submatrix_mul_conjTranspose`: relabelling the columns of `A` and both
+  sides of `M` along the same equivalence leaves the congruence `A M Aᴴ` unchanged, up to
+  relabelling its rows.
 * `Matrix.submatrix_add_zsmul_conjTranspose`: restricting the symmetrization `ψ + n ψᴴ`.
 -/
 
@@ -37,6 +40,14 @@ theorem conjTranspose_submatrix_mul_mul_submatrix_eq_iff {m m' n n' R : Type*} [
       Xᴴ * G * X = B := by
   rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
     (submatrix_injective f.surjective f.surjective).eq_iff]
+
+/-- Relabelling the columns of `A` along `f` and both sides of `M` along `f` does not change the
+congruence `A M Aᴴ`, whose rows are relabelled along `g`. -/
+theorem submatrix_mul_submatrix_mul_conjTranspose {ι ι' κ κ' R : Type*} [Fintype ι] [Fintype ι']
+    [AddCommMonoid R] [Mul R] [Star R] (A : Matrix κ ι R) (M : Matrix ι ι R) (g : κ' → κ)
+    (f : ι' ≃ ι) :
+    A.submatrix g f * M.submatrix f f * (A.submatrix g f)ᴴ = (A * M * Aᴴ).submatrix g g := by
+  rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
 
 /-- Restricting the symmetrization of `ψ` to the rows `e` and the columns `f`:
 `(ψ + n ψᴴ).submatrix e f = ψ.submatrix e f + n (ψ.submatrix f e)ᴴ`. The selectors may repeat or

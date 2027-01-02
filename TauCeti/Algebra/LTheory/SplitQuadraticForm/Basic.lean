@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.LTheory.Simple.Isometry
+import TauCeti.Data.Fin.Sum
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
@@ -620,13 +621,6 @@ theorem isBasedLagrangian_neg_iff {F : SplitQuadraticForm R ε X (k + k)}
     {P : Matrix (Fin k) (Fin (k + k)) R} : (-F).IsBasedLagrangian P ↔ F.IsBasedLagrangian P :=
   ⟨fun h => by simpa only [neg_neg] using h.neg, IsBasedLagrangian.neg⟩
 
-/-- Relabelling the columns of `A` along `f` and both sides of `M` along `f` does not change the
-congruence `A M Aᴴ`, whose rows are relabelled along `g`. -/
-private theorem submatrix_mul_submatrix_mul_conjTranspose {ι ι' κ κ' : Type*} [Fintype ι]
-    [Fintype ι'] (A : Matrix κ ι R) (M : Matrix ι ι R) (g : κ' → κ) (f : ι' ≃ ι) :
-    A.submatrix g f * M.submatrix f f * (A.submatrix g f)ᴴ = (A * M * Aᴴ).submatrix g g := by
-  rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
-
 /-- Relabelling the basis of a form along `e` relabels the columns of its based lagrangians. -/
 theorem IsBasedLagrangian.reindex {F : SplitQuadraticForm R ε X (k + k)}
     {P : Matrix (Fin k) (Fin (k + k)) R} (hP : F.IsBasedLagrangian P)
@@ -646,32 +640,16 @@ theorem IsBasedLagrangian.reindex {F : SplitQuadraticForm R ε X (k + k)}
       submatrix_id_id]
     exact hBU
 
-/-- The relabelling `(k + l) + (k + l) ≃ (k + k) + (l + l)` which exchanges the middle summands:
-the first halves of the two bases come first. -/
-private def sumMiddleEquiv (k l : ℕ) : Fin ((k + l) + (k + l)) ≃ Fin ((k + k) + (l + l)) :=
-  finSumFinEquiv.symm.trans <| (finSumFinEquiv.symm.sumCongr finSumFinEquiv.symm).trans <|
-    (Equiv.sumSumSumComm (Fin k) (Fin l) (Fin k) (Fin l)).trans <|
-      (finSumFinEquiv.sumCongr finSumFinEquiv).trans finSumFinEquiv
-
-private theorem finSumFinEquiv_symm_sumMiddleEquiv_castAdd (k l : ℕ) (i : Fin (k + l)) :
-    finSumFinEquiv.symm (sumMiddleEquiv k l (Fin.castAdd (k + l) i)) =
-      Sum.map (Fin.castAdd k) (Fin.castAdd l) (finSumFinEquiv.symm i) := by
-  induction i using Fin.addCases <;> simp [sumMiddleEquiv]
-
-private theorem finSumFinEquiv_symm_sumMiddleEquiv_natAdd (k l : ℕ) (i : Fin (k + l)) :
-    finSumFinEquiv.symm (sumMiddleEquiv k l (Fin.natAdd (k + l) i)) =
-      Sum.map (Fin.natAdd k) (Fin.natAdd l) (finSumFinEquiv.symm i) := by
-  induction i using Fin.addCases <;> simp [sumMiddleEquiv, -Fin.natAdd_eq_addNat]
-
-/-- `TauCeti.SplitQuadraticForm.IsBasedLagrangian.sum` for the relabelling `sumMiddleEquiv`, where
-the basis is the block sum of the two bases with its rows reordered. -/
-private theorem isBasedLagrangian_reindex_sumMiddleEquiv {l : ℕ}
+/-- `TauCeti.SplitQuadraticForm.IsBasedLagrangian.sum` for the relabelling which exchanges the
+middle blocks, `TauCeti.finSumFinSumFinComm k l k l`, where the basis is the block sum of the two
+bases with its rows reordered. -/
+private theorem isBasedLagrangian_reindex_finSumFinSumFinComm {l : ℕ}
     {F : SplitQuadraticForm R ε X (k + k)} {G : SplitQuadraticForm R ε X (l + l)}
     {P : Matrix (Fin k) (Fin (k + k)) R} {Q : Matrix (Fin l) (Fin (l + l)) R}
     (hP : F.IsBasedLagrangian P) (hQ : G.IsBasedLagrangian Q) :
-    ((F.sum G).reindex (sumMiddleEquiv k l).symm).IsBasedLagrangian
+    ((F.sum G).reindex (finSumFinSumFinComm k l k l).symm).IsBasedLagrangian
       (((fromBlocks P 0 0 Q).submatrix finSumFinEquiv.symm finSumFinEquiv.symm).submatrix id
-        (sumMiddleEquiv k l)) := by
+        (finSumFinSumFinComm k l k l)) := by
   obtain ⟨hP₀, U, hU, hUP, B, hB, hBU⟩ := hP
   obtain ⟨hQ₀, V, hV, hVQ, C, hC, hCV⟩ := hQ
   have hW : ((blockSumGL R (U, V) : GL (Fin ((k + k) + (l + l))) R) :
@@ -689,7 +667,7 @@ private theorem isBasedLagrangian_reindex_sumMiddleEquiv {l : ℕ}
       submatrix_mul_submatrix_mul_conjTranspose, fromBlocks_conjTranspose, fromBlocks_multiply,
       fromBlocks_multiply]
     simp
-  refine ⟨?_, (sumMiddleEquiv k l).symm.reindexGL R (blockSumGL R (U, V)),
+  refine ⟨?_, (finSumFinSumFinComm k l k l).symm.reindexGL R (blockSumGL R (U, V)),
     (X.reindexGL_mem_simpleGL_iff _).2 (X.blockSumGL_mem_simpleGL hU hV), ?_,
     blockSumGL R (B, C), X.blockSumGL_mem_simpleGL hB hC, ?_⟩
   · have hblk : fromBlocks P 0 0 Q * fromBlocks F.ψ 0 0 G.ψ * (fromBlocks P 0 0 Q)ᴴ =
@@ -703,14 +681,16 @@ private theorem isBasedLagrangian_reindex_sumMiddleEquiv {l : ℕ}
   · rw [Equiv.coe_reindexGL, Equiv.symm_symm, coe_blockSumGL, reindex_apply, ← hUP, ← hVQ]
     ext i j
     simp only [submatrix_apply, id_eq]
-    rw [finSumFinEquiv_symm_sumMiddleEquiv_castAdd]
-    cases finSumFinEquiv.symm i <;> cases finSumFinEquiv.symm (sumMiddleEquiv k l j) <;> simp
+    rw [finSumFinEquiv_symm_finSumFinSumFinComm_castAdd]
+    cases finSumFinEquiv.symm i <;>
+      cases finSumFinEquiv.symm (finSumFinSumFinComm k l k l j) <;> simp
   · rw [reindex_symmetrization, Equiv.coe_reindexGL, Equiv.coe_reindexGL, Equiv.symm_symm,
       submatrix_mul_submatrix_mul_conjTranspose, hW, submatrix_submatrix, submatrix_submatrix]
     ext i j
     rw [coe_blockSumGL, reindex_apply]
     simp only [submatrix_apply, Function.comp_apply]
-    rw [finSumFinEquiv_symm_sumMiddleEquiv_castAdd, finSumFinEquiv_symm_sumMiddleEquiv_natAdd]
+    rw [finSumFinEquiv_symm_finSumFinSumFinComm_castAdd,
+      finSumFinEquiv_symm_finSumFinSumFinComm_natAdd]
     cases finSumFinEquiv.symm i <;> cases finSumFinEquiv.symm j <;> simp [hBU, hCV]
 
 /-- **Block sums of based lagrangians**: if `P` and `Q` are based lagrangians of `F` and `G`, the
@@ -723,14 +703,15 @@ theorem IsBasedLagrangian.sum {l : ℕ} {F : SplitQuadraticForm R ε X (k + k)}
     ((F.sum G).reindex e).IsBasedLagrangian
       (((fromBlocks P 0 0 Q).submatrix finSumFinEquiv.symm finSumFinEquiv.symm).submatrix id
         e.symm) := by
-  have h := (isBasedLagrangian_reindex_sumMiddleEquiv hP hQ).reindex
-    ((sumMiddleEquiv k l).trans e)
-  have he : (sumMiddleEquiv k l).symm.trans ((sumMiddleEquiv k l).trans e) = e :=
-    Equiv.ext fun x => by simp
+  have h := (isBasedLagrangian_reindex_finSumFinSumFinComm hP hQ).reindex
+    ((finSumFinSumFinComm k l k l).trans e)
+  have he : (finSumFinSumFinComm k l k l).symm.trans ((finSumFinSumFinComm k l k l).trans e) =
+      e := by
+    rw [← Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.refl_trans]
   rw [reindex_reindex, he] at h
   convert h using 1
   ext i j
-  simp
+  simp [-finSumFinSumFinComm_symm]
 
 /-- A form which is `X`-isometric to the hyperbolic form has a based lagrangian: the preimage of
 the first summand. -/

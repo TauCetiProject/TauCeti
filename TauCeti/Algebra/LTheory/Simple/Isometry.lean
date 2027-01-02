@@ -29,6 +29,7 @@ hyperbolic form `(0 1; 0 0)`.
 
 ## Main results
 
+* `TauCeti.IsSimplyIsometric.card_eq`: simply isometric forms have the same rank.
 * `TauCeti.isSimplyIsometric_iff_exists_quadraticRel`: for forms on the same index type, the
   relabelling can be absorbed into the simple change of basis.
 * `Matrix.isSimplyIsometric_fromBlocks_comm`, `Matrix.isSimplyIsometric_fromBlocks_assoc`: the
@@ -82,6 +83,12 @@ variable [Fintype ι] [DecidableEq ι] {ψ ψ' : Matrix ι ι R} {φ : Matrix κ
 /-- Matrices representing the same split form are simply isometric. -/
 theorem of_quadraticRel (h : QuadraticRel ε ψ' ψ) : IsSimplyIsometric X ε ψ ψ' :=
   ⟨Equiv.refl ι, 1, one_mem _, by simpa using h⟩
+
+/-- Simply isometric forms have the same rank. -/
+theorem card_eq [Fintype κ] (h : IsSimplyIsometric X ε ψ φ) :
+    Fintype.card ι = Fintype.card κ := by
+  obtain ⟨e, -⟩ := isSimplyIsometric_def.1 h
+  exact Fintype.card_congr e
 
 /-- Simple isometry is reflexive. -/
 @[refl]

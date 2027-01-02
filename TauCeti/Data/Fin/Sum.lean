@@ -70,7 +70,9 @@ than unfold them. Likewise `finSumUnitEquiv` applies `finOneEquiv` to the right 
   `2 * t` to `2 * t + 1`, and from `2 * t + 1` to the even position of `finRotate k t`.
 * `TauCeti.finSumFinSumFinComm`: the four-block equivalence
   `Fin ((a + b) + (c + d)) ≃ Fin ((a + c) + (b + d))` exchanging the middle two blocks, with its
-  coordinate-injection evaluation lemmas and inverse `finSumFinSumFinComm_symm`.
+  coordinate-injection evaluation lemmas and inverse `finSumFinSumFinComm_symm`. On each half it
+  is read through `finSumFinEquiv` by `finSumFinEquiv_symm_finSumFinSumFinComm_castAdd` and
+  `finSumFinEquiv_symm_finSumFinSumFinComm_natAdd`.
 
 ## Implementation notes
 
@@ -329,6 +331,20 @@ theorem finSumFinSumFinComm_symm (a b c d : ℕ) :
     (finSumFinSumFinComm a b c d).symm = finSumFinSumFinComm a c b d := by
   refine Equiv.ext fun i ↦ (finSumFinSumFinComm a b c d).symm_apply_eq.mpr ?_
   refine Fin.addCases (Fin.addCases ?_ ?_) (Fin.addCases ?_ ?_) i <;> simp
+
+/-- `finSumFinSumFinComm a b c d` on the first half `Fin (a + b)`: an index of the block `Fin a`
+(resp. `Fin b`) goes to the first block of the first (resp. second) half. -/
+theorem finSumFinEquiv_symm_finSumFinSumFinComm_castAdd (a b c d : ℕ) (i : Fin (a + b)) :
+    finSumFinEquiv.symm (finSumFinSumFinComm a b c d (Fin.castAdd (c + d) i)) =
+      Sum.map (Fin.castAdd c) (Fin.castAdd d) (finSumFinEquiv.symm i) := by
+  induction i using Fin.addCases <;> simp
+
+/-- `finSumFinSumFinComm a b c d` on the second half `Fin (c + d)`: an index of the block `Fin c`
+(resp. `Fin d`) goes to the second block of the first (resp. second) half. -/
+theorem finSumFinEquiv_symm_finSumFinSumFinComm_natAdd (a b c d : ℕ) (i : Fin (c + d)) :
+    finSumFinEquiv.symm (finSumFinSumFinComm a b c d (Fin.natAdd (a + b) i)) =
+      Sum.map (Fin.natAdd a) (Fin.natAdd b) (finSumFinEquiv.symm i) := by
+  induction i using Fin.addCases <;> simp
 
 /-- The equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)`: `finSumFinEquiv` followed by the cast
 `Fin (n + n) ≃ Fin (2 * n)`. The left summand goes to the first `n` indices and the right summand
