@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 public import TauCeti.LinearAlgebra.Matrix.Hankel.Block
-import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 
 /-!
 # Block Hankel matrices of Markov sequences
@@ -21,8 +21,9 @@ The basic fact is the factorization of the block Hankel matrices of a Markov seq
 `R_t = [B, A B, …, A ^ (t - 1) B]`, the *extended controllability matrix* of `(A, B)` with `t`
 block columns, and `O_s = R_s(Aᵀ, Cᵀ)ᵀ`, which stacks `C, C A, …, C A ^ (s - 1)`, the block Hankel
 matrix of `k ↦ C * A ^ k * B` is `O_s * R_t`, and that of the shifted sequence
-`k ↦ C * A ^ (k + 1) * B` is `O_s * A * R_t`. Hence no block Hankel matrix of a Markov sequence
-has rank larger than the dimension of the state space.
+`k ↦ C * A ^ (k + 1) * B` is `O_s * A * R_t`. Over a commutative semiring satisfying the
+strong rank condition, this factorization bounds the rank by the state dimension, even with
+infinitely many inputs or outputs.
 
 ## Main results
 
@@ -30,8 +31,11 @@ has rank larger than the dimension of the state space.
   `O_s * A ^ j * R_t` of the block Hankel matrix of `k ↦ C * A ^ (k + j) * B`, with the special
   cases `Matrix.transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix` (`j = 0`) and
   `Matrix.transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix` (`j = 1`).
-* `Matrix.rank_blockHankelMatrix_le_card`: the block Hankel matrices of a Markov sequence have
-  rank at most the dimension of the state space.
+* `Matrix.rank_blockHankelMatrix_le_card`: the state dimension bounds the block Hankel rank
+  over a commutative semiring satisfying the strong rank condition.
+* `Matrix.IsControllable.rank_blockHankelMatrix`: over a nontrivial commutative ring, a
+  controllable and observable system attains the bound once both horizons reach the state
+  dimension.
 * `Matrix.isControllable_and_isObservable_of_rank_blockHankelMatrix`: equality at any pair
   of horizons implies controllability and observability over a field.
 
@@ -81,15 +85,37 @@ theorem transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix (A : Matrix n n 
       TauCeti.blockHankelMatrix (fun k => C * A ^ (k + 1) * B) s t := by
   simpa using transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix A B C s t 1
 
-/-- The block Hankel matrices of the Markov sequence `k ↦ C * A ^ k * B` have rank at most the
-dimension of the state space. -/
-theorem rank_blockHankelMatrix_le_card [Finite m] [StrongRankCondition R]
+/-- Over a commutative semiring satisfying the strong rank condition, the block Hankel matrices
+of `k ↦ C * A ^ k * B` have rank at most the state dimension. The input and output index types
+may both be infinite. -/
+theorem rank_blockHankelMatrix_le_card [StrongRankCondition R]
     (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (s t : ℕ) :
     (TauCeti.blockHankelMatrix (fun k => C * A ^ k * B) s t).rank ≤ Fintype.card n := by
   rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix]
-  exact (rank_mul_le_left _ _).trans (rank_le_card_width _)
+  exact (rank_mul_le_left_of_fintype _ _).trans (rank_le_card_width _)
 
 end CommSemiring
+
+/-- A controllable and observable realization over a nontrivial commutative ring has
+state dimension equal to the rank of every block Hankel matrix with enough rows and columns
+of blocks.
+The output index type need not be finite. -/
+theorem IsControllable.rank_blockHankelMatrix [CommRing R] [Nontrivial R] [Fintype m]
+    {A : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R}
+    (hc : IsControllable A B) (ho : IsObservable A C)
+    {s t : ℕ} (hs : Fintype.card n ≤ s) (ht : Fintype.card n ≤ t) :
+    (TauCeti.blockHankelMatrix (fun k => C * A ^ k * B) s t).rank = Fintype.card n := by
+  have hr : LinearMap.range (extendedCtrbMatrix A B t).mulVecLin = ⊤ := by
+    rw [range_mulVecLin_extendedCtrbMatrix A B ht, (isControllable_iff A B).mp hc]
+  have hi : Function.Injective (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ.mulVecLin := by
+    intro x y hxy
+    apply (isObservable_iff_injective A C).mp ho
+    funext k i
+    simpa only [mulVecLin_apply, transpose_extendedCtrbMatrix_mulVec, Fin.val_castLE] using
+      congrFun hxy (Fin.castLE hs k, i)
+  rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix, ← finrank_range_mulVecLin,
+    mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ hr, LinearMap.finrank_range_of_inj hi,
+    Module.finrank_fintype_fun_eq_card]
 
 /-- If even one block Hankel matrix has rank equal to the state dimension, then the
 realization is controllable and observable. Neither a lower bound on the block horizons
