@@ -240,13 +240,8 @@ theorem localMinimaxMeanRisk_le_one {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
   · simp only [Kernel.const_apply]
     exact le_mul_of_one_le_left measureReal_nonneg (Real.one_le_exp_iff.2 hε)
   · have := hP.1
-    have hae : ∀ᵐ x ∂P, x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP.2
-    have hθ : |∫ x, x ∂P| ≤ 1 := by
-      simpa using norm_integral_le_of_norm_le_const (f := fun x : ℝ ↦ x) (C := 1)
-        (hae.mono fun x hx ↦ by rw [Real.norm_eq_abs]; exact abs_le.2 hx)
-    rw [lintegral_const, measure_univ, mul_one, ← ENNReal.ofReal_one]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rwa [zero_sub, neg_sq, sq_le_one_iff_abs_le_one]
+    rw [lintegral_const, measure_univ, mul_one]
+    exact ofReal_zero_sub_integral_sq_le_one hP.2
 
 /-- **The upper bound for the local minimax risk of a private mean.** For `n ≥ 1` and `ε > 0`, the
 minimax mean squared error is at most `(2 + 16 / ε²) / n`. -/

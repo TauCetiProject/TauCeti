@@ -17,7 +17,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.Statistics.Minimax.LeCam
 
 /-!
-# Lower bounds for estimating a bounded mean
+# Bounds for estimating a bounded mean
 
 A randomized estimator of the mean of a law on `[-1, 1]` has worst-case mean squared
 error at least `1 / (432 n)` from `n` independent observations. We apply Le Cam's method
@@ -36,6 +36,17 @@ open MeasureTheory ProbabilityTheory InformationTheory Set
 open scoped ENNReal unitInterval
 
 namespace TauCeti
+
+/-- The zero estimator has squared error at most one for the mean of a law on `[-1, 1]`. -/
+theorem ofReal_zero_sub_integral_sq_le_one {P : Measure ℝ} [IsProbabilityMeasure P]
+    (hP : P (Icc (-1 : ℝ) 1)ᶜ = 0) :
+    ENNReal.ofReal ((0 - ∫ x, x ∂P) ^ 2) ≤ 1 := by
+  have hae : ∀ᵐ x ∂P, x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP
+  rw [← ENNReal.ofReal_one]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [zero_sub, neg_sq, sq_le_one_iff_abs_le_one]
+  simpa using norm_integral_le_of_norm_le_const (f := fun x : ℝ ↦ x) (C := 1)
+    (hae.mono fun x hx ↦ by rw [Real.norm_eq_abs]; exact abs_le.2 hx)
 
 /-- If two probability laws on `[-1, 1]` induce observation laws of relative entropy at most
 `α`, every measurable estimator has worst-case mean squared error at least the squared

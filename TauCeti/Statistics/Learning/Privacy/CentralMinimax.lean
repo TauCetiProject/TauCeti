@@ -229,13 +229,8 @@ theorem centralMinimaxMeanRisk_le_one {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
     ((Measure.isDifferentiallyPrivate_const (X := ℝ) (Measure.dirac (0 : ℝ))).mono hε
       le_rfl)).trans (iSup₂_le fun P hP ↦ ?_)
   have := hP.1
-  have hae : ∀ᵐ x ∂P, x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP.2
-  have hθ : |∫ x, x ∂P| ≤ 1 := by
-    simpa using norm_integral_le_of_norm_le_const (f := fun x : ℝ ↦ x) (C := 1)
-      (hae.mono fun x hx ↦ by rw [Real.norm_eq_abs]; exact abs_le.2 hx)
-  rw [Measure.const_comp, measure_univ, one_smul, lintegral_dirac, ← ENNReal.ofReal_one]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rwa [zero_sub, neg_sq, sq_le_one_iff_abs_le_one]
+  rw [Measure.const_comp, measure_univ, one_smul, lintegral_dirac]
+  exact ofReal_zero_sub_integral_sq_le_one hP.2
 
 /-- The mean of `n` observations clipped to `[-1, 1]`. -/
 private def clippedMean (n : ℕ) (D : Fin n → ℝ) : ℝ :=
