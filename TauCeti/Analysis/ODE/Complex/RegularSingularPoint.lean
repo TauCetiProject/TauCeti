@@ -15,6 +15,7 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.Nat.Recursion
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
@@ -669,115 +670,115 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
 
 /-! ### The coefficients of the logarithmic solution -/
 
-/-- The solution of the triangular system `qₛ bₛ + ∑_{k < s} K s k bₖ + eₛ = 0` at the indices
-with `qₛ ≠ 0`, taking the prescribed value `vₛ` at the indices with `qₛ = 0`. -/
-private noncomputable def triangularSolve (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
-    ℂ :=
-  if q s = 0 then v s else -(∑ k : Fin s, K s k * triangularSolve q K e v k + e s) / q s
-termination_by s
-decreasing_by exact k.isLt
+/-- The constant of the logarithmic system, read off the equation at index `N`: it is `1` when
+`N = 0`, and otherwise the value forced by `R N x + c * d 0 = 0`. It depends only on the entries
+of `x` below `N`. -/
+private noncomputable def logConstant (K : ℕ → ℕ → ℂ) (d : ℕ → ℂ) (N : ℕ) (x : ℕ → ℂ) : ℂ :=
+  if N = 0 then 1 else -(∑ j ∈ range N, K N j * x j) / d 0
 
-private theorem triangularSolve_eq (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
-    triangularSolve q K e v s = if q s = 0 then v s else
-      -(∑ k ∈ range s, K s k * triangularSolve q K e v k + e s) / q s := by
-  rw [triangularSolve, Fin.sum_univ_eq_sum_range (fun k ↦ K s k * triangularSolve q K e v k)]
+/-- The triangular condition of the logarithmic solution: at the two zeros of `q` the entry is the
+prescribed value `v s`, and at every other index it is the equation whose forcing term is
+`logConstant K d N x * d (s - N)` from index `N` on. Both the kernel sum and the constant use only
+the entries below the current index, because `q N = 0` puts every index where the forcing term
+occurs strictly above `N`. -/
+private noncomputable def LogCondition (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (d v : ℕ → ℂ) (N : ℕ)
+    (s : ℕ) (x : ℕ → ℂ) (y : ℂ) : Prop :=
+  if q s = 0 then y = v s
+  else q s * y + ∑ k ∈ range s, K s k * x k +
+    (if s < N then 0 else logConstant K d N x * d (s - N)) = 0
 
-private theorem triangularSolve_of_eq_zero {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
-    (hq : q s = 0) : triangularSolve q K e v s = v s := by
-  rw [triangularSolve_eq]
-  simp [hq]
-
-private theorem triangularSolve_spec {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
-    (hq : q s ≠ 0) : q s * triangularSolve q K e v s +
-      ∑ k ∈ range s, K s k * triangularSolve q K e v k + e s = 0 := by
-  rw [triangularSolve_eq q K e v s]
-  simp only [hq, ↓reduceIte]
-  field_simp
-  ring
-
-/-- Two solutions of a triangular system, with forcing terms that agree below `n`, agree below
-`n` as soon as they agree at the indices `j < n` with `qⱼ = 0`. -/
-private theorem eq_of_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e e' x y : ℕ → ℂ} {n : ℕ}
-    (hx : ∀ j < n, q j ≠ 0 → q j * x j + ∑ k ∈ range j, K j k * x k + e j = 0)
-    (hy : ∀ j < n, q j ≠ 0 → q j * y j + ∑ k ∈ range j, K j k * y k + e' j = 0)
-    (he : ∀ j < n, e j = e' j) (hxy : ∀ j < n, q j = 0 → x j = y j) :
-    ∀ j < n, x j = y j := by
-  intro j
-  induction j using Nat.strong_induction_on with
-  | ind j ih =>
-    intro hj
-    by_cases hq : q j = 0
-    · exact hxy j hj hq
-    · have hs : ∑ k ∈ range j, K j k * x k = ∑ k ∈ range j, K j k * y k :=
-        sum_congr rfl fun k hk ↦ by rw [ih k (mem_range.1 hk) ((mem_range.1 hk).trans hj)]
-      apply mul_left_cancel₀ hq
-      linear_combination hx j hj hq - hy j hj hq - hs - he j hj
-
-/-- Existence for the triangular system of the logarithmic solution, whose forcing term is
-`c d_{s-N}` from the index `N` on and whose diagonal `q` vanishes exactly at `0` and `N`: the
-values at those indices are prescribed by `v`, `c = 1` when `N = 0`, and otherwise `c` is fixed by
-the equation at index `N`. -/
-private theorem exists_log_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {d v : ℕ → ℂ} {N : ℕ}
+/-- **The triangular system of the logarithmic solution.** Its forcing term is `c d_{s-N}` from
+the index `N` on and its diagonal `q` vanishes exactly at `0` and `N`: the values at those indices
+are prescribed by `v`, `c = 1` when `N = 0`, and otherwise `c` is fixed by the equation at index
+`N`. Exactly one pair `(b, c)` satisfies the system. -/
+private theorem existsUnique_log_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {d v : ℕ → ℂ} {N : ℕ}
     (hq : ∀ s, q s = 0 ↔ s = 0 ∨ s = N) (hd₀ : N = 0 → d 0 = 0) (hd₀' : N ≠ 0 → d 0 ≠ 0) :
-    ∃ (b : ℕ → ℂ) (c : ℂ), (N = 0 → c = 1) ∧ (∀ s, q s = 0 → b s = v s) ∧
-      ∀ s, q s * b s + ∑ k ∈ range s, K s k * b k +
-        (if s < N then 0 else c * d (s - N)) = 0 := by
-  set e : ℂ → ℕ → ℂ := fun c s ↦ if s < N then 0 else c * d (s - N)
-  -- below `N` the forcing term vanishes, so `c` may be read off a solution with `c = 0`
-  set b₀ := triangularSolve q K (e 0) v
-  set c : ℂ := if N = 0 then 1 else -(∑ k ∈ range N, K N k * b₀ k) / d 0
-  set b := triangularSolve q K (e c) v
-  have hbb₀ : ∀ j < N, b j = b₀ j :=
-    eq_of_triangular (fun j _ hq ↦ triangularSolve_spec K (e c) v hq)
-      (fun j _ hq ↦ triangularSolve_spec K (e 0) v hq) (fun j hj ↦ by simp [e, hj])
-      (fun j _ hq ↦ by
-        simp only [b, b₀]
-        rw [triangularSolve_of_eq_zero K _ v hq, triangularSolve_of_eq_zero K _ v hq])
-  refine ⟨b, c, fun hN0 ↦ by simp [c, hN0], fun s hs ↦ triangularSolve_of_eq_zero K _ v hs,
-    fun s ↦ ?_⟩
-  by_cases hqs : q s = 0
-  · -- the equation at `s = 0` and `s = N`, where `q s = 0`
-    rw [hqs, zero_mul, zero_add]
-    rcases eq_or_ne N 0 with hN0 | hN0
-    · obtain rfl : s = 0 := by simpa [hN0] using (hq s).1 hqs
-      simp [hN0, hd₀ hN0]
-    · rcases (hq s).1 hqs with h | h
-      · simp [h, Nat.pos_of_ne_zero hN0]
-      · rw [h]
-        have hsum : ∑ k ∈ range N, K N k * b k = ∑ k ∈ range N, K N k * b₀ k :=
-          sum_congr rfl fun k hk ↦ by rw [hbb₀ k (mem_range.1 hk)]
-        have := hd₀' hN0
-        simp only [lt_irrefl, ↓reduceIte, Nat.sub_self, c, hN0, hsum]
-        field_simp
-        ring
-  · exact triangularSolve_spec K (e c) v hqs
-
-/-- Uniqueness for the triangular system of `exists_log_triangular`: two solutions that agree at
-the zeros `0` and `N` of `q`, and whose constants `c` agree when `N = 0`, are equal. -/
-private theorem log_triangular_unique {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {d b b' : ℕ → ℂ} {c c' : ℂ}
-    {N : ℕ} (hq : ∀ s, q s = 0 ↔ s = 0 ∨ s = N) (hd₀' : N ≠ 0 → d 0 ≠ 0)
-    (hb : ∀ s, q s * b s + ∑ k ∈ range s, K s k * b k +
-      (if s < N then 0 else c * d (s - N)) = 0)
-    (hb' : ∀ s, q s * b' s + ∑ k ∈ range s, K s k * b' k +
-      (if s < N then 0 else c' * d (s - N)) = 0)
-    (hbb' : ∀ s, q s = 0 → b s = b' s) (hc : N = 0 → c = c') :
-    b = b' ∧ c = c' := by
-  -- first below `N`, where the forcing term vanishes, then `c`, then everywhere
-  have hlow : ∀ j < N, b j = b' j :=
-    eq_of_triangular (fun j _ _ ↦ hb j) (fun j _ _ ↦ hb' j) (fun j hj ↦ by simp [hj])
-      (fun j _ hq ↦ hbb' j hq)
-  obtain rfl : c = c' := by
-    rcases eq_or_ne N 0 with hN0 | hN0
+    ∃! bc : (ℕ → ℂ) × ℂ, (N = 0 → bc.2 = 1) ∧ (∀ s, q s = 0 → bc.1 s = v s) ∧
+      ∀ s, q s * bc.1 s + ∑ k ∈ range s, K s k * bc.1 k +
+        (if s < N then 0 else bc.2 * d (s - N)) = 0 := by
+  have hsum : ∀ (s : ℕ) (x y : ℕ → ℂ), (∀ j < s, x j = y j) →
+      ∑ k ∈ range s, K s k * x k = ∑ k ∈ range s, K s k * y k := fun s x y hxy ↦
+    Finset.sum_congr rfl fun k hk ↦ by rw [hxy k (mem_range.1 hk)]
+  -- the constant is determined by the equation at `N`, so a solution fixes it
+  have hconst : ∀ (x : ℕ → ℂ) (c : ℂ), (N = 0 → c = 1) →
+      (q N * x N + ∑ k ∈ range N, K N k * x k +
+        (if N < N then 0 else c * d (N - N)) = 0) → c = logConstant K d N x := by
+    intro x c hc heq
+    unfold logConstant
+    split_ifs with hN0
     · exact hc hN0
-    · have hsum : ∑ k ∈ range N, K N k * b k = ∑ k ∈ range N, K N k * b' k :=
-        sum_congr rfl fun k hk ↦ by rw [hlow k (mem_range.1 hk)]
-      have e₁ := hb N
-      have e₂ := hb' N
-      simp only [lt_irrefl, ↓reduceIte, Nat.sub_self, (hq N).2 (Or.inr rfl), zero_mul,
-        zero_add, hsum] at e₁ e₂
-      exact mul_right_cancel₀ (hd₀' hN0) (by linear_combination e₁ - e₂)
-  exact ⟨funext fun j ↦ eq_of_triangular (fun j _ _ ↦ hb j) (fun j _ _ ↦ hb' j)
-    (fun _ _ ↦ rfl) (fun j _ hq ↦ hbb' j hq) j j.lt_succ_self, rfl⟩
+    · have hd := hd₀' hN0
+      simp only [(hq N).2 (Or.inr rfl), zero_mul, zero_add, lt_self_iff_false, ↓reduceIte,
+        Nat.sub_self] at heq
+      field_simp
+      linear_combination heq
+  have hP : ∀ (s : ℕ) (x y : ℕ → ℂ) (z : ℂ), (∀ j < s, x j = y j) →
+      (LogCondition q K d v N s x z ↔ LogCondition q K d v N s y z) := by
+    intro s x y z hxy
+    unfold LogCondition
+    split_ifs with hqs hsN
+    · exact Iff.rfl
+    · rw [hsum s x y hxy]
+    · have hNs : N < s := lt_of_le_of_ne (not_lt.1 hsN) fun h ↦
+        hqs (h ▸ (hq N).2 (Or.inr rfl))
+      have hc : logConstant K d N x = logConstant K d N y := by
+        unfold logConstant
+        split_ifs
+        · rfl
+        · rw [hsum N x y fun j hj ↦ hxy j (hj.trans hNs)]
+      rw [hsum s x y hxy, hc]
+  have hsolve : ∀ a A : ℂ, a ≠ 0 → ∃! z : ℂ, a * z + A = 0 := by
+    intro a A ha
+    refine ⟨-A / a, by field_simp; ring, fun y hy ↦ ?_⟩
+    rw [eq_div_iff ha]
+    linear_combination hy
+  have hstep : ∀ (s : ℕ) (x : ℕ → ℂ), (∀ j < s, LogCondition q K d v N j x (x j)) →
+      ∃! z : ℂ, LogCondition q K d v N s x z := by
+    intro s x _
+    by_cases hqs : q s = 0
+    · simp only [LogCondition, hqs, ↓reduceIte]
+      exact existsUnique_eq
+    · simp only [LogCondition, hqs, ↓reduceIte, add_assoc]
+      exact hsolve _ _ hqs
+  obtain ⟨b, hb, hbu⟩ := Nat.existsUnique_forall_of_existsUnique _ hP hstep
+  have hbz : ∀ s, q s = 0 → b s = v s := by
+    intro s hs
+    have h := hb s
+    simp only [LogCondition, hs, ↓reduceIte] at h
+    exact h
+  have hbe : ∀ s, q s ≠ 0 → q s * b s + ∑ k ∈ range s, K s k * b k +
+      (if s < N then 0 else logConstant K d N b * d (s - N)) = 0 := by
+    intro s hs
+    have h := hb s
+    simp only [LogCondition, hs, ↓reduceIte] at h
+    exact h
+  refine ⟨(b, logConstant K d N b), ⟨fun hN0 ↦ by simp [logConstant, hN0], hbz, fun s ↦ ?_⟩,
+    fun bc hbc ↦ ?_⟩
+  · by_cases hqs : q s = 0
+    · -- the equation at `s = 0` and `s = N`, where `q s = 0`
+      rw [hqs, zero_mul, zero_add]
+      rcases eq_or_ne N 0 with hN0 | hN0
+      · obtain rfl : s = 0 := by simpa [hN0] using (hq s).1 hqs
+        simp [hN0, hd₀ hN0]
+      · rcases (hq s).1 hqs with rfl | rfl
+        · simp [Nat.pos_of_ne_zero hN0]
+        · have hd := hd₀' hN0
+          simp only [lt_self_iff_false, ↓reduceIte, Nat.sub_self, logConstant, hN0]
+          field_simp
+          ring
+    · exact hbe s hqs
+  · obtain ⟨b', c'⟩ := bc
+    obtain ⟨h₁, h₂, h₃⟩ := hbc
+    have hc' : c' = logConstant K d N b' := hconst b' c' h₁ (h₃ N)
+    have hb' : ∀ s, LogCondition q K d v N s b' (b' s) := by
+      intro s
+      by_cases hqs : q s = 0
+      · simp only [LogCondition, hqs, ↓reduceIte]
+        exact h₂ s hqs
+      · simp only [LogCondition, hqs, ↓reduceIte, ← hc']
+        exact h₃ s
+    obtain rfl : b' = b := hbu b' hb'
+    rw [hc']
 
 /-- **The coefficients of the logarithmic solution** (DLMF 2.7.6). Let `α₁` and `α₂` be the roots
 of the indicial polynomial, `Q(α) = α (α - 1) + f₀ α + g₀ = (α - α₁)(α - α₂)`, with
@@ -825,19 +826,16 @@ theorem existsUnique_regularSingular_log_coeff {α₁ α₂ : ℂ} {N : ℕ} {fs
     · rcases hs with rfl | rfl
       · simp [v, hN0, (h₂ hN0).1]
       · simp [v, hN0, (h₂ hN0).2]
-  obtain ⟨b, c, hc, hbv, hrec⟩ := exists_log_triangular (K := fun s k ↦ (α₂ + k) * fs (s - k) +
-    gs (s - k)) (d := d) (v := v) (fun s ↦ hq0 s) (fun hN0 ↦ by rw [hd₀, hN0]; simp) fun hN0 ↦ by
-      rw [hd₀]; exact hd₀' hN0
+  obtain ⟨⟨b, c⟩, ⟨hc, hbv, hrec⟩, huniq⟩ := existsUnique_log_triangular
+    (K := fun s k ↦ (α₂ + k) * fs (s - k) + gs (s - k)) (d := d) (v := v) (fun s ↦ hq0 s)
+    (fun hN0 ↦ by rw [hd₀, hN0]; simp) fun hN0 ↦ by rw [hd₀]; exact hd₀' hN0
   have hbv' (s : ℕ) (hs : s = 0 ∨ s = N) : b s = v s := hbv s ((hq0 s).2 hs)
   refine ⟨(b, c), ⟨fun hN0 ↦ ⟨hc hN0, ?_⟩, fun hN0 ↦ ?_, (log_recursion_iff hN).2 hrec⟩, ?_⟩
   · simp [hbv' 0 (Or.inl rfl), v, hN0]
   · simp [hbv' 0 (Or.inl rfl), hbv' N (Or.inr rfl), v, hN0]
   rintro ⟨b', c'⟩ ⟨h₁, h₂, h₃⟩
-  obtain ⟨rfl, rfl⟩ := log_triangular_unique (fun s ↦ hq0 s) (fun hN0 ↦ by
-    rw [hd₀]; exact hd₀' hN0) ((log_recursion_iff hN).1 h₃) hrec
-    (fun s hs ↦ (hnorm h₁ h₂ s ((hq0 s).1 hs)).trans (hbv' s ((hq0 s).1 hs)).symm)
-    (fun hN0 ↦ (h₁ hN0).1.trans (hc hN0).symm)
-  rfl
+  exact huniq (b', c') ⟨fun hN0 ↦ (h₁ hN0).1,
+    fun s hs ↦ hnorm h₁ h₂ s ((hq0 s).1 hs), (log_recursion_iff hN).1 h₃⟩
 
 /-- A check of the hypotheses with coincident indicial roots: `z² w'' + z w' = 0`, that is
 `f(z) = 1/z` and `g = 0` at `z₀ = 0`, has the double indicial root `0`, the Frobenius solution
