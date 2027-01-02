@@ -18,6 +18,8 @@ A profinite set `S` with a `Fintype` structure is isomorphic to its image
 carrier `S`, the topology on `S` is discrete because `S` is finite and Hausdorff, and the
 topology on the right is discrete by construction. The isomorphism
 `Profinite.isoToProfiniteOfFintype` is the identity on points in both directions.
+
+The forgetful functor `forget₂ Profinite TopCat` preserves small limits.
 -/
 
 public section
@@ -30,6 +32,13 @@ open CategoryTheory
 instance FintypeCat.discreteTopology_profiniteToCompHaus_obj (T : FintypeCat.{u}) :
     DiscreteTopology (profiniteToCompHaus.obj (FintypeCat.toProfinite.obj T)) :=
   inferInstanceAs (DiscreteTopology (FintypeCat.toProfinite.obj T))
+
+-- Mathlib proves this for the abbreviation `Profinite.toTopCat`. Instance search does not identify
+-- it with `forget₂ Profinite TopCat`, which is the functor in the definition of `ContAction`.
+/-- The forgetful functor from profinite sets to topological spaces preserves small limits. -/
+instance TauCeti.Profinite.preservesLimits_forget₂_topCat :
+    Limits.PreservesLimits (forget₂ Profinite.{u} TopCat.{u}) :=
+  inferInstanceAs (Limits.PreservesLimits Profinite.toTopCat)
 
 namespace Profinite
 
