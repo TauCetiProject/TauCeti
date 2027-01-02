@@ -65,6 +65,8 @@ biprincipal, the identity Morita equivalence of `Γ`.
   the action is principal exactly when the principal action map is a diffeomorphism.
 * `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`: the arrow carrying one smooth family
   of points to another depends smoothly on the parameter.
+* `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_anchor`: the anchor of a smooth principal action
+  is smooth.
 * `TauCeti.IsPrincipalLieGroupoidAction.isOpenQuotientMap`: the base map of a smooth principal
   action is an open quotient map.
 * `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalLeft`,
@@ -149,6 +151,21 @@ theorem contMDiff_div_comp {EY HY Y : Type*} [NormedAddCommGroup EY] [NormedSpac
     (((hP.isSubmersion.isSmoothEmbedding_coe_fiberPairs (by simp)).of_le hn).contMDiff_iff_comp).2
       (hx.prodMk hx')
   exact (hP.contMDiff_div.of_le hn).comp hz
+
+omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsGroupoid C] [TopologicalSpace C]
+  [IsManifold J ∞ (Quiver.Total C)] in
+/-- The division map of a smooth principal action is continuous. -/
+theorem continuous_div :
+    Continuous fun z : {z : X × X // a z.1 = a z.2} ↦ hP.isPrincipal.div z.property :=
+  let := hP.isSubmersion.fiberPairsChartedSpace (by simp)
+  hP.contMDiff_div.continuous
+
+/-- **The anchor of a smooth principal action is smooth**: `p x` is the source of the arrow carrying
+`x` to itself, which depends smoothly on `x`. -/
+theorem contMDiff_anchor : ContMDiff K I ∞ p :=
+  ((IsLieGroupoid.contMDiff_source I J C).comp
+    (hP.contMDiff_div_comp le_rfl contMDiff_id contMDiff_id fun _ ↦ rfl)).congr
+      fun _ ↦ (hP.isPrincipal.div_left _).symm
 
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsGroupoid C] [TopologicalSpace C]
   [IsManifold J ∞ (Quiver.Total C)] in

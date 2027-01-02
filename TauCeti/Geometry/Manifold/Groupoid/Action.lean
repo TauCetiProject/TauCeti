@@ -199,12 +199,9 @@ theorem contMDiffOn_actionDomain_iff {EY HY Y : Type*} [NormedAddCommGroup EY]
     {f : Y → {q : Quiver.Total C × X // q.1.left = p q.2}} {s : Set Y} :
     letI := actionDomainChartedSpace I J hp
     ContMDiffOn L 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) n f s ↔
-      ContMDiffOn L J n (fun y ↦ (f y).val.1) s ∧ ContMDiffOn L K n (fun y ↦ (f y).val.2) s := by
-  let := actionDomainChartedSpace I J hp
-  have := isManifold_actionDomain I J hp
-  rw [((isSmoothEmbedding_coe_actionDomain I J hp).of_le hn).contMDiffOn_iff_comp,
-    contMDiffOn_prod_iff]
-  rfl
+      ContMDiffOn L J n (fun y ↦ (f y).val.1) s ∧ ContMDiffOn L K n (fun y ↦ (f y).val.2) s :=
+  contMDiffOn_transverseFiberProduct_iff (n := ∞) (by simp) (contMDiff_source I J C) hp
+    (fun q _ ↦ transverse_source_anchor I J q) hn
 
 /-- **The universal property of the action domain.** A map into the action domain is `C^n`, for
 `n ≤ ∞`, exactly when its arrow and its point are `C^n` functions of the parameter. -/
@@ -213,10 +210,9 @@ theorem contMDiff_actionDomain_iff {EY HY Y : Type*} [NormedAddCommGroup EY] [No
     {n : ℕ∞ω} (hn : n ≤ ∞) {f : Y → {q : Quiver.Total C × X // q.1.left = p q.2}} :
     letI := actionDomainChartedSpace I J hp
     ContMDiff L 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) n f ↔
-      ContMDiff L J n (fun y ↦ (f y).val.1) ∧ ContMDiff L K n (fun y ↦ (f y).val.2) := by
-  let := actionDomainChartedSpace I J hp
-  simp only [← contMDiffOn_univ]
-  exact contMDiffOn_actionDomain_iff I J hp hn
+      ContMDiff L J n (fun y ↦ (f y).val.1) ∧ ContMDiff L K n (fun y ↦ (f y).val.2) :=
+  contMDiff_transverseFiberProduct_iff (n := ∞) (by simp) (contMDiff_source I J C) hp
+    (fun q _ ↦ transverse_source_anchor I J q) hn
 
 /-- The slice `g ↦ (g, x)` of the action domain `Γ ×_{s, p} X`, defined on the source fibre
 `s⁻¹(p x)`, is smooth. -/
@@ -317,6 +313,15 @@ theorem _root_.ContMDiff.groupoidAct {p : X → C} [GroupoidAction C p]
     (hx : ContMDiff L K n x) (h : ∀ y, (a y).left = p (x y)) :
     ContMDiff L K n fun y ↦ GroupoidAction.act (a y) (x y) (h y) :=
   contMDiffOn_univ.1 ((contMDiffOn_univ.2 ha).groupoidAct I J hn (contMDiffOn_univ.2 hx) h)
+
+/-- The action map of a smooth action is continuous on the action domain. -/
+theorem IsLieGroupoidAction.continuous_act (p : X → C) [GroupoidAction C p]
+    [IsLieGroupoidAction I J K p] :
+    Continuous fun w : {w : Quiver.Total C × X // w.1.left = p w.2} ↦
+      GroupoidAction.act w.val.1 w.val.2 w.property :=
+  let := IsLieGroupoid.actionDomainChartedSpace I J
+    (IsLieGroupoidAction.contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
+  (IsLieGroupoidAction.contMDiff_act (I := I) (J := J) (K := K) (p := p)).continuous
 
 /-- **Transport of a smooth action along a diffeomorphism.** For a smooth action on `p : X → C` and
 a diffeomorphism `e : Y → X` over `C`, that is, `p ∘ e = q`, the transported action

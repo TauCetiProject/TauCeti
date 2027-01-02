@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Groupoid.Action
+public import TauCeti.CategoryTheory.Groupoid.Action.Orbit
 
 /-!
 # Principal groupoid actions and bibundles
@@ -18,7 +18,8 @@ and any two points with the same image under `a` are related by exactly one arro
 the orbits of the action (`TauCeti.GroupoidAction.IsPrincipal.apply_eq_apply_iff`), and the action
 is free: an arrow fixing a point is the identity at that point
 (`TauCeti.GroupoidAction.IsPrincipal.act_eq_self_iff`). This is the algebraic part of a principal
-bundle over `B` with structure groupoid `C`.
+bundle over `B` with structure groupoid `C`. Conversely, a free action of a groupoid is principal
+over the projection to its orbit space (`TauCeti.GroupoidAction.isPrincipal_quotientMk`).
 
 The unique arrow carrying `x` to `y` is the **division map**
 `(x, y) ↦ x⁻¹ y` (`TauCeti.GroupoidAction.IsPrincipal.div`), defined on the pairs of points with the
@@ -26,8 +27,9 @@ same image under `a`. It has source `p x` and target `p y`, it carries `x` to `y
 characterized by this (`TauCeti.GroupoidAction.IsPrincipal.eq_div_iff`). It sends `(x, g · x)` to
 `g` and `(x, x)` to the identity, and it is multiplicative: the arrow from `x` to `z` is the
 arrow from `x` to `y` followed by the arrow from `y` to `z`
-(`TauCeti.GroupoidAction.IsPrincipal.div_trans`), and the arrow from `y` to `x` is the inverse
-of the arrow from `x` to `y` (`TauCeti.GroupoidAction.IsPrincipal.div_symm`).
+(`TauCeti.GroupoidAction.IsPrincipal.div_trans`). So the arrow from `x` to `y` is invertible, even
+when `C` is not a groupoid (`TauCeti.GroupoidAction.IsPrincipal.isIso_div`), and its inverse is the
+arrow from `y` to `x` (`TauCeti.GroupoidAction.IsPrincipal.div_symm`).
 
 Actions of two categories `C` and `D` on maps `p : X → C` and `q : X → D` from the same space
 form a **bibundle** (`TauCeti.GroupoidAction.IsBibundle p q`) when they commute: each action
@@ -62,6 +64,8 @@ are the `a ≫ g` (`TauCeti.GroupoidAction.isPrincipal_totalRight`), with divisi
   one point to the other.
 * `TauCeti.GroupoidAction.IsPrincipal.div_trans`, `TauCeti.GroupoidAction.IsPrincipal.div_symm`:
   the division map is multiplicative.
+* `TauCeti.GroupoidAction.IsPrincipal.isIso_div`: the values of the division map are invertible.
+* `TauCeti.GroupoidAction.isPrincipal_quotientMk`: a free action is principal over its orbit space.
 * `TauCeti.GroupoidAction.isBibundle_totalRight_totalLeft`,
   `TauCeti.GroupoidAction.isPrincipal_totalLeft`,
   `TauCeti.GroupoidAction.isPrincipal_totalRight`: the unit bibundle of a groupoid is
@@ -171,24 +175,55 @@ theorem div_trans {x y z : X} (hxy : a x = a y) (hyz : a y = a z) :
   rw [act_comp _ _ _ (hP.div_left hxy)]
   simp only [act_div]
 
-/-- **The division map is compatible with inverses**: in a groupoid, the arrow from `y` to `x` is
-the inverse of the arrow from `x` to `y`. -/
-theorem div_symm [IsGroupoid C] {x y : X} (hxy : a x = a y) :
+/-- **The values of the division map are invertible**, for a principal action of any category: the
+arrows from `x` to `y` and from `y` to `x` compose to identities in both orders. -/
+theorem isIso_div {x y : X} (hxy : a x = a y) : IsIso (hP.div hxy).hom := by
+  have key (g k : Quiver.Total C) (h : g.right = k.left) (h' : k.right = g.left) {m n : C}
+      (h₁ : g.comp k h = ⟨m, m, 𝟙 m⟩) (h₂ : k.comp g h' = ⟨n, n, 𝟙 n⟩) : IsIso g.hom := by
+    obtain ⟨l, r, f⟩ := g
+    obtain ⟨r', l', f'⟩ := k
+    dsimp only at h h'
+    subst h h'
+    rw [Quiver.Total.mk_comp_mk] at h₁ h₂
+    obtain rfl : _ = m := congrArg Quiver.Total.left h₁
+    obtain rfl : _ = n := congrArg Quiver.Total.left h₂
+    exact ⟨f', by simpa using h₁, by simpa using h₂⟩
+  exact key _ _ _ _ ((hP.div_trans hxy hxy.symm).symm.trans (hP.div_self x))
+    ((hP.div_trans hxy.symm hxy).symm.trans (hP.div_self y))
+
+/-- **The division map is compatible with inverses**: the arrow from `y` to `x` is the inverse of
+the arrow from `x` to `y`, which is invertible by `isIso_div`. -/
+theorem div_symm {x y : X} (hxy : a x = a y) :
+    haveI := hP.isIso_div hxy
     hP.div hxy.symm = ⟨(hP.div hxy).right, (hP.div hxy).left, inv (hP.div hxy).hom⟩ := by
+  have := hP.isIso_div hxy
   set g := hP.div hxy
   have hg : g.left = p x := hP.div_left hxy
   refine ((hP.eq_div_iff _).2 ⟨hP.div_right hxy, ?_⟩).symm
-  -- Acting on `y = g · x` by `g⁻¹` is acting on `x` by `g ≫ g⁻¹`, the identity at `p x`.
-  calc act ⟨g.right, g.left, inv g.hom⟩ y (hP.div_right hxy)
-      _ = act ⟨g.right, g.left, inv g.hom⟩ (act g x hg) ((p_act g x hg).symm) :=
-        act_congr rfl (hP.act_div hxy).symm _ _
-      _ = act (g.comp ⟨g.right, g.left, inv g.hom⟩ rfl) x
-          ((Quiver.Total.comp_left _ _ _).trans hg) := (act_comp _ _ _ _ _).symm
-      _ = act ⟨p x, p x, 𝟙 (p x)⟩ x rfl :=
-        act_congr ((Quiver.Total.comp_inv_self g).trans (by rw [hg])) rfl _ _
-      _ = x := act_unit x
+  exact (act_congr rfl (hP.act_div hxy).symm _ _).trans (g.act_inv_act x hg)
 
 end IsPrincipal
+
+/-- **A free action is principal over its orbit space**: if only identity arrows fix points, then
+two points of an orbit are related by exactly one arrow. -/
+theorem isPrincipal_quotientMk [IsGroupoid C]
+    (hfree : ∀ (g : Quiver.Total C) (x : X) (h : g.left = p x), act g x h = x →
+      g = ⟨p x, p x, 𝟙 (p x)⟩) :
+    IsPrincipal p (Quotient.mk (orbitSetoid p)) where
+  apply_act g x h := (Quotient.sound (orbitSetoid_iff.2 ⟨g, h, rfl⟩)).symm
+  existsUnique_act_eq {x y} hxy := by
+    obtain ⟨g, hg, rfl⟩ := orbitSetoid_iff.1 (Quotient.exact hxy)
+    refine ⟨g, ⟨hg, rfl⟩, ?_⟩
+    rintro k ⟨hk, hkx⟩
+    -- The arrow `k ≫ g⁻¹` fixes `x`, so it is an identity, and `k = (k ≫ g⁻¹) ≫ g = g`.
+    have hr : k.right = g.right := (p_act k x hk).symm.trans ((congrArg p hkx).trans (p_act g x hg))
+    have hinv := hfree (k.comp ⟨g.right, g.left, inv g.hom⟩ hr) x
+      ((Quiver.Total.comp_left _ _ _).trans hk) <| by
+        rw [act_comp k _ x hk hr]
+        exact (act_congr rfl hkx _ (p_act g x hg).symm).trans (g.act_inv_act x hg)
+    rw [← hg] at hinv
+    exact (Quiver.Total.comp_inv_comp_right k g hr (Quiver.Total.comp_right _ _ _)).symm.trans
+      ((Quiver.Total.comp_congr hinv rfl _ rfl).trans (Quiver.Total.unit_comp g))
 
 /-! ### Bibundles -/
 
