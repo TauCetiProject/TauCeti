@@ -12,7 +12,6 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.InformationTheory.Hellinger.DataProcessing
 import TauCeti.InformationTheory.RenyiDivergence.Limit
-import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 
@@ -25,10 +24,11 @@ the Rényi divergence does not increase under `κ`: `D_α(κ ∘ₘ P ‖ κ ∘
 Harremoës, Theorems 1 and 9 and Example 2). A measurable map `g` is a deterministic kernel, so
 `D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`.
 
-The statements carry no hypothesis on the order, so they also cover the orders `α < 0`, which are
-not used and where `TauCeti.renyiDiv` is `0` or `∞`. There they are not an inequality of the
-source, whose divergences of negative orders are nonpositive and satisfy the reversed inequality
-(its Section V).
+The statements for an s-finite `P` carry no hypothesis on the order, so they also cover the orders
+`α < 0`, which are not used and where `TauCeti.renyiDiv` is `0` or `∞`. There they are not an
+inequality of the source, whose divergences of negative orders are nonpositive and satisfy the
+reversed inequality (its Section V). For an arbitrary `P`, the map form
+`TauCeti.renyiDiv_map_le_of_ne_zero` needs `α ≠ 0`.
 
 For probability measures and an order `α ≠ 0, 1`, the map form follows from the data processing
 inequalities for the Hellinger integral
@@ -138,9 +138,9 @@ theorem renyiDiv_map_le (α : ℝ) (P Q : Measure X) [SFinite P] {g : X → Y}
   obtain ⟨g', hg', hgg'⟩ := hgP.add_measure hgQ
   obtain ⟨hgg'P, hgg'Q⟩ := ae_add_measure_iff.mp hgg'
   rw [Measure.map_congr hgg'P, Measure.map_congr hgg'Q,
-    Measure.renyiDiv_zero_congr_left_of_sFinite Q (absolutelyContinuous_toFinite P)
+    Measure.renyiDiv_zero_congr_left Q (absolutelyContinuous_toFinite P)
       (toFinite_absolutelyContinuous P),
-    Measure.renyiDiv_zero_congr_left_of_sFinite (Q.map g')
+    Measure.renyiDiv_zero_congr_left (Q.map g')
       ((absolutelyContinuous_toFinite P).map hg') ((toFinite_absolutelyContinuous P).map hg')]
   -- The order `0` is the limit of the positive orders.
   refine le_of_tendsto_of_tendsto (Measure.tendsto_renyiDiv_nhdsGT_zero _ _)
@@ -172,19 +172,22 @@ theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [SFinite P] (κ : Ke
   · rw [Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top P hQtop,
       Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top _ (by rwa [Measure.compProd_apply_univ])]
   have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
-  rw [Measure.renyiDiv_zero_congr_left_of_sFinite Q (absolutelyContinuous_toFinite P)
+  rw [Measure.renyiDiv_zero_congr_left Q (absolutelyContinuous_toFinite P)
       (toFinite_absolutelyContinuous P),
-    Measure.renyiDiv_zero_congr_left_of_sFinite (Q ⊗ₘ κ)
+    Measure.renyiDiv_zero_congr_left (Q ⊗ₘ κ)
       ((absolutelyContinuous_toFinite P).compProd_left κ)
       ((toFinite_absolutelyContinuous P).compProd_left κ)]
   -- The density of the joint laws is that of the first marginals.
   have hs : (Q ⊗ₘ κ) {z | 0 < (P.toFinite ⊗ₘ κ).rnDeriv (Q ⊗ₘ κ) z} =
       Q {x | 0 < P.toFinite.rnDeriv Q x} := by
-    have h := Measure.lintegral_comp_rnDeriv_compProd_left (g := (Ioi 0).indicator 1)
-      (measurable_one.indicator measurableSet_Ioi) P.toFinite Q κ
+    have h := Measure.lintegral_comp_rnDeriv_compProd_left (g := (Ioi 0).indicator fun _ ↦ 1)
+      (measurable_const.indicator measurableSet_Ioi) P.toFinite Q κ
     simp only [measure_univ, mul_one] at h
-    rwa [Measurable.lintegral_indicator_Ioi_zero_one_comp (Measure.measurable_rnDeriv _ _),
-      Measurable.lintegral_indicator_Ioi_zero_one_comp (Measure.measurable_rnDeriv _ _)] at h
+    rw [lintegral_indicator_const_comp (Measure.measurable_rnDeriv _ _) measurableSet_Ioi,
+      lintegral_indicator_const_comp (Measure.measurable_rnDeriv _ _) measurableSet_Ioi,
+      one_mul, one_mul] at h
+    -- The set where a function `f` is positive is the preimage of `(0, ∞)` under `f`.
+    exact h
   rw [Measure.renyiDiv_zero_def, Measure.renyiDiv_zero_def, Measure.compProd_apply_univ,
     smul_apply, smul_apply, hs]
 

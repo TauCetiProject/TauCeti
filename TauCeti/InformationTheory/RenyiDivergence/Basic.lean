@@ -87,8 +87,7 @@ Negative orders are not used. For them the truncation by `ENNReal.ofReal` makes 
   exactly when `P = Q`. `renyiDiv_zero_eq_zero_iff`: at order `0`, for a finite `Q ≠ 0` and `P` with
   a Lebesgue decomposition with respect to `Q`, it vanishes exactly when `Q ≪ P`.
 * `MeasureTheory.Measure.renyiDiv_zero_congr_left`: at order `0` the divergence depends on the
-  first measure only through its null sets, among measures with a Lebesgue decomposition with
-  respect to the second.
+  first measure only through its null sets.
 * `MeasureTheory.Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top`: at order `0` the divergence
   `renyiDiv 0 P Q` is `∞` if the second measure `Q` is infinite.
 * `isFiniteMeasure_and_neZero_of_renyiDiv_ne_top`: at a simple order, a finite divergence forces
@@ -161,35 +160,36 @@ theorem renyiDiv_zero_def (P Q : Measure X) :
     renyiDiv 0 P Q = (-ENNReal.log (((Q univ)⁻¹ • Q) {x | 0 < P.rnDeriv Q x})).toENNReal := by
   rw [renyiDiv, ite_eq_left rfl]
 
-/-- At the order `0`, the Rényi divergence depends on the first measure only through its null sets,
-among measures with a Lebesgue decomposition with respect to the second: mutually absolutely
-continuous such first measures have the same divergence. -/
-theorem renyiDiv_zero_congr_left {P P₂ : Measure X} (Q : Measure X) [P.HaveLebesgueDecomposition Q]
-    [P₂.HaveLebesgueDecomposition Q] (h : P ≪ P₂) (h₂ : P₂ ≪ P) :
-    renyiDiv 0 P Q = renyiDiv 0 P₂ Q := by
-  have hae : {x | 0 < P.rnDeriv Q x} =ᵐ[(Q univ)⁻¹ • Q] {x | 0 < P₂.rnDeriv Q x} := by
-    refine Measure.smul_absolutelyContinuous.ae_le (Filter.eventuallyEqSet_iff.mpr ?_)
-    filter_upwards [Measure.ae_rnDeriv_eq_zero_imp (κ := Q) h,
-      Measure.ae_rnDeriv_eq_zero_imp (κ := Q) h₂] with x hx hx₂
-    simp only [pos_iff_ne_zero]
-    exact not_congr ⟨hx₂, hx⟩
-  rw [renyiDiv_zero_def, renyiDiv_zero_def, measure_congr hae]
-
 /-- At the order `0`, the Rényi divergence `renyiDiv 0 P Q` is `∞` if the second measure `Q` is
 infinite, since the normalization of such a measure is `0`. -/
 theorem renyiDiv_zero_eq_top_of_measure_univ_eq_top (P : Measure X) {Q : Measure X}
     (hQ : Q univ = ∞) : renyiDiv 0 P Q = ∞ := by
   simp [renyiDiv_zero_def, hQ]
 
-/-- At the order `0`, mutually absolutely continuous s-finite first measures have the same Rényi
-divergence from any second measure. -/
-theorem renyiDiv_zero_congr_left_of_sFinite {P P₂ : Measure X} [SFinite P] [SFinite P₂]
-    (Q : Measure X) (h : P ≪ P₂) (h₂ : P₂ ≪ P) : renyiDiv 0 P Q = renyiDiv 0 P₂ Q := by
+/-- At the order `0`, the Rényi divergence depends on the first measure only through its null sets:
+mutually absolutely continuous first measures have the same divergence from any second measure.
+None of the three measures needs a finiteness or Lebesgue decomposition assumption. -/
+theorem renyiDiv_zero_congr_left {P P₂ : Measure X} (Q : Measure X) (h : P ≪ P₂) (h₂ : P₂ ≪ P) :
+    renyiDiv 0 P Q = renyiDiv 0 P₂ Q := by
   by_cases hQ : Q univ = ∞
   · rw [renyiDiv_zero_eq_top_of_measure_univ_eq_top P hQ,
       renyiDiv_zero_eq_top_of_measure_univ_eq_top P₂ hQ]
   have : IsFiniteMeasure Q := ⟨Ne.lt_top hQ⟩
-  exact renyiDiv_zero_congr_left Q h h₂
+  rw [renyiDiv_zero_def, renyiDiv_zero_def]
+  -- `P` has a Lebesgue decomposition with respect to `Q` exactly when `P₂` has one.
+  by_cases hP : P.HaveLebesgueDecomposition Q
+  swap
+  · have hP₂ : ¬P₂.HaveLebesgueDecomposition Q := fun _ ↦ hP (h.haveLebesgueDecomposition Q)
+    rw [Measure.rnDeriv_of_not_haveLebesgueDecomposition hP,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition hP₂]
+  have := h₂.haveLebesgueDecomposition Q
+  have hae : {x | 0 < P.rnDeriv Q x} =ᵐ[(Q univ)⁻¹ • Q] {x | 0 < P₂.rnDeriv Q x} := by
+    refine Measure.smul_absolutelyContinuous.ae_le (Filter.eventuallyEqSet_iff.mpr ?_)
+    filter_upwards [Measure.ae_rnDeriv_eq_zero_imp (κ := Q) h,
+      Measure.ae_rnDeriv_eq_zero_imp (κ := Q) h₂] with x hx hx₂
+    simp only [pos_iff_ne_zero]
+    exact not_congr ⟨hx₂, hx⟩
+  rw [measure_congr hae]
 
 /-- The Rényi divergence of order `1` for arbitrary measures is the Kullback–Leibler divergence of
 the normalized measures, by definition. For probability measures see `renyiDiv_one`. -/

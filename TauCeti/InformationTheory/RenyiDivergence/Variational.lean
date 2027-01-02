@@ -73,8 +73,8 @@ variable {X : Type*} [MeasurableSpace X] {μ ν ξ : Measure X} {a : ℝ}
 σ-finite measures with `ξ` absolutely continuous with respect to both `μ` and `ν`. Then, `ξ`-almost
 everywhere, the sum of the log-likelihood ratios of `ξ` with respect to `μ` and `ν`, with weights
 `a` and `1 - a`, is the log-likelihood ratio of `ξ` with respect to the Rényi measure plus the
-constant `renyiMeasureExponent a μ ν`. For probability measures `μ` and `ν` and `a ≠ 0`, the
-constant is `(1 - a) D_a(μ ‖ ν)`, with an infinite divergence replaced by `0`. -/
+constant `renyiMeasureExponent a μ ν`. The constant is `(1 - a) D_a(μ ‖ ν)`, with an infinite
+divergence replaced by `0`. -/
 theorem mul_llr_add_mul_llr_ae_eq [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ξ] (ha₀ : 0 ≤ a)
     (ha₁ : a ≤ 1) (hξμ : ξ ≪ μ) (hξν : ξ ≪ ν) :
     (fun x ↦ a * llr ξ μ x + (1 - a) * llr ξ ν x) =ᵐ[ξ]

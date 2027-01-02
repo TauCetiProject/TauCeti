@@ -226,9 +226,9 @@ theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X) [SF
     exact renyiDiv_compProd_le_of_isZeroOrProbabilityMeasure hα _ _ κ η
       (Measure.ae_smul_measure hc _)
   -- At the order `0`, first replace `μ` by a finite measure with the same null sets.
-  rw [Measure.renyiDiv_zero_congr_left_of_sFinite ν (absolutelyContinuous_toFinite μ)
+  rw [Measure.renyiDiv_zero_congr_left ν (absolutelyContinuous_toFinite μ)
       (toFinite_absolutelyContinuous μ),
-    Measure.renyiDiv_zero_congr_left_of_sFinite (ν ⊗ₘ η)
+    Measure.renyiDiv_zero_congr_left (ν ⊗ₘ η)
       ((absolutelyContinuous_toFinite μ).compProd_left κ)
       ((toFinite_absolutelyContinuous μ).compProd_left κ),
     ← renyiDiv_inv_measure_univ_smul 0 μ.toFinite ν,

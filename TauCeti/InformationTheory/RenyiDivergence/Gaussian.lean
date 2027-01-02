@@ -14,13 +14,15 @@ import TauCeti.Probability.Distributions.Gaussian.PDF
 # Rényi divergence between Gaussian laws of a common variance
 
 For means `m₀, m₁ ∈ ℝ` and a common nonzero variance `v`, the Hellinger integral of order `α` of
-`N(m₀, v)` and `N(m₁, v)` is `exp (α (α - 1) (m₀ - m₁)² / (2v))`, and so the Rényi divergence of
+`N(m₀, v)` and `N(m₁, v)` is `exp (α (α - 1) (m₀ - m₁)² / (2v))`, and the Rényi divergence of
 order `α` is `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`: for `0 ≤ α` this is `α (m₀ - m₁)² / (2v)`,
-linear in the order, while for `α < 0` it is truncated to `0`. At order `1` it is the
-Kullback–Leibler divergence of the two laws. At the other orders the computation rests on
-completing the square: the weighted geometric mean `φ_{m₀}^α φ_{m₁}^(1-α)` of the two densities is
+linear in the order, while for `α < 0` it is truncated to `0`. At the orders `α ≠ 0, 1` the
+divergence comes from the Hellinger integral, whose computation rests on completing the square: the
+weighted geometric mean `φ_{m₀}^α φ_{m₁}^(1-α)` of the two densities is
 `exp (α (α - 1) (m₀ - m₁)² / (2v))` times the density of `N(α m₀ + (1 - α) m₁, v)`
-(`TauCeti.Probability.gaussianPDF_rpow_mul_rpow_one_sub`), whose integral is `1`.
+(`TauCeti.Probability.gaussianPDF_rpow_mul_rpow_one_sub`), whose integral is `1`. At order `1` the
+divergence is the Kullback–Leibler divergence of the two laws, and at order `0` it is `0` because
+the two laws are mutually absolutely continuous.
 
 For `α ≥ 0`, the same computation identifies the Rényi measure of order `α`, the normalized
 geometric mean of the two laws, as the Gaussian law `N(α m₀ + (1 - α) m₁, v)`.
