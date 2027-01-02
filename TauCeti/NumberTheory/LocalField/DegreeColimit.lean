@@ -44,15 +44,13 @@ noncomputable def relfinrankDirectLimitEquivRat :
   DirectLimit.mulLeftEquivRat
     (d := fun E : FiniteGaloisIntermediateField K Ω ↦ Module.finrank K E)
     (fun _ ↦ Module.finrank_pos.ne')
-    (fun E E' h ↦ by
-      rw [← relfinrank_bot_left, ← relfinrank_bot_left,
-        relfinrank_mul_relfinrank bot_le ((FiniteGaloisIntermediateField.le_iff E E').mp h)])
+    (fun E E' h ↦ finrank_bot_mul_relfinrank ((FiniteGaloisIntermediateField.le_iff E E').mp h))
     fun m hm ↦ ⟨⟨unramifiedExtension K Ω m⟩, (finrank_unramifiedExtension hm).symm.dvd⟩
 
 /-- `relfinrankDirectLimitEquivRat` takes `n` at level `E` to `n / [E : K]`. -/
 @[simp] theorem relfinrankDirectLimitEquivRat_of (E : FiniteGaloisIntermediateField K Ω) (n : ℤ) :
     relfinrankDirectLimitEquivRat K Ω (AddCommGroup.DirectLimit.of _ _ E n) =
-      n / Module.finrank K E :=
-  DirectLimit.mulLeftEquivRat_of _ _ _ E n
+      n / Module.finrank K E := by
+  rw [relfinrankDirectLimitEquivRat, DirectLimit.mulLeftEquivRat_of]
 
 end TauCeti

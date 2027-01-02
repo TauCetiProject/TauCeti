@@ -47,8 +47,8 @@ noncomputable def mulLeftToRat (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c 
 @[simp] theorem mulLeftToRat_of (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c i j h = d j)
     (i : ι) (n : ℤ) :
     mulLeftToRat hd hc (AddCommGroup.DirectLimit.of _ _ i n) = n / d i := by
-  rw [mulLeftToRat, AddCommGroup.DirectLimit.lift_of]
-  exact (div_eq_mul_inv _ _).symm
+  simp only [mulLeftToRat, AddCommGroup.DirectLimit.lift_of, AddMonoidHom.comp_apply,
+    AddMonoidHom.coe_mulRight, Int.coe_castAddHom, div_eq_mul_inv]
 
 variable [IsDirectedOrder ι]
 
@@ -57,8 +57,9 @@ theorem mulLeftToRat_injective (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c 
     Function.Injective (mulLeftToRat hd hc) := by
   unfold mulLeftToRat
   apply AddCommGroup.DirectLimit.lift_injective
-  exact fun i ↦ (mul_left_injective₀ (inv_ne_zero (Nat.cast_ne_zero.mpr (hd i)))).comp
-    Int.cast_injective
+  intro i
+  rw [AddMonoidHom.coe_comp, AddMonoidHom.coe_mulRight, Int.coe_castAddHom]
+  exact (mul_left_injective₀ (inv_ne_zero (Nat.cast_ne_zero.mpr (hd i)))).comp Int.cast_injective
 
 omit [IsDirectedOrder ι] in
 /-- The map `mulLeftToRat` is surjective if every positive integer divides some `d i`. -/
@@ -69,19 +70,23 @@ theorem mulLeftToRat_surjective (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c
   obtain ⟨k, hk⟩ := (Rat.den_dvd_iff_exists_eq_intCast_div (hd i)).mp hi
   exact ⟨AddCommGroup.DirectLimit.of _ _ i k, by rw [mulLeftToRat_of, ← hk]⟩
 
+/-- The map `mulLeftToRat` is bijective if every positive integer divides some `d i`. -/
+theorem mulLeftToRat_bijective (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c i j h = d j)
+    (hdiv : ∀ m : ℕ, m ≠ 0 → ∃ i, m ∣ d i) : Function.Bijective (mulLeftToRat hd hc) :=
+  ⟨mulLeftToRat_injective hd hc, mulLeftToRat_surjective hd hc hdiv⟩
+
 /-- If every positive integer divides some `d i`, the colimit of copies of `ℤ` along
 multiplication by `c i j`, where `d i * c i j = d j` and `d i ≠ 0`, is `ℚ`. -/
 noncomputable def mulLeftEquivRat (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c i j h = d j)
     (hdiv : ∀ m : ℕ, m ≠ 0 → ∃ i, m ∣ d i) :
     AddCommGroup.DirectLimit (fun _ : ι ↦ ℤ)
       (fun i j h ↦ AddMonoidHom.mulLeft (c i j h : ℤ)) ≃+ ℚ :=
-  AddEquiv.ofBijective (mulLeftToRat hd hc)
-    ⟨mulLeftToRat_injective hd hc, mulLeftToRat_surjective hd hc hdiv⟩
+  AddEquiv.ofBijective (mulLeftToRat hd hc) (mulLeftToRat_bijective hd hc hdiv)
 
 /-- `mulLeftEquivRat` takes `n` at level `i` to `n / d i`. -/
 @[simp] theorem mulLeftEquivRat_of (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c i j h = d j)
     (hdiv : ∀ m : ℕ, m ≠ 0 → ∃ i, m ∣ d i) (i : ι) (n : ℤ) :
-    mulLeftEquivRat hd hc hdiv (AddCommGroup.DirectLimit.of _ _ i n) = n / d i :=
-  mulLeftToRat_of hd hc i n
+    mulLeftEquivRat hd hc hdiv (AddCommGroup.DirectLimit.of _ _ i n) = n / d i := by
+  rw [mulLeftEquivRat, AddEquiv.ofBijective_apply, mulLeftToRat_of]
 
 end TauCeti.DirectLimit
