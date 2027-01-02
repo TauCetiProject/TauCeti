@@ -66,11 +66,13 @@ This is the ball-exterior counterpart of the knot exterior of
 * `Topology.IsOpenEmbedding.frontier_ballExterior`: the frontier of the exterior in `X` is the
   sphere of radius `r`.
 * `TauCeti.contMDiff_sphereBicollar` and `TauCeti.isLocalDiffeomorph_sphereBicollar`: when `φ`
-  is smooth, respectively a smooth local diffeomorphism, so is the bicollar of the sphere.
-* `Topology.IsOpenEmbedding.isManifold_ballExteriorChartedSpace`: when `X` is a smooth manifold
-  and `φ` a smooth local diffeomorphism, the exterior is a smooth manifold with boundary.
-* `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpace`: when `φ` is smooth,
-  the inclusion of the exterior into `X` is smooth.
+  is `C^k`, respectively a `C^k` local diffeomorphism with `k ≤ ∞`, so is the bicollar of the
+  sphere.
+* `Topology.IsOpenEmbedding.isManifold_ballExteriorChartedSpace`: when `X` is a `C^k` manifold,
+  `k ≤ ∞`, and `φ` is a `C^k` local diffeomorphism, the exterior is a `C^k` manifold with
+  boundary.
+* `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpace`: when `X` is a `C^k`
+  manifold and `φ` is `C^k`, the inclusion of the exterior into `X` is `C^k`.
 
 ## References
 
@@ -180,7 +182,7 @@ theorem isBicollar_sphereBicollar (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
 
 /-- The exterior of a ball, with its boundary sphere removed, is open: it is the complement of the
 compact image of the closed ball. -/
-private theorem isOpen_ballExterior_sdiff_range [ProperSpace E] [T2Space X]
+theorem isOpen_ballExterior_sdiff_range [ProperSpace E] [T2Space X]
     (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     IsOpen (ballExterior φ r \ range fun u : sphere (0 : E) 1 => φ (r • (u : E))) := by
   rw [range_comp' φ, range_smul_coe_sphere hr, ballExterior_sdiff_image_sphere]
@@ -225,12 +227,14 @@ theorem interior_ballExteriorChartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r
   ext x
   simp
 
-omit [T2Space X] in
+omit [T2Space X] [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) X] in
 /-- If `φ : E → X` is `C^k`, then so is the bicollar `TauCeti.sphereBicollar φ r`,
 `(u, t) ↦ φ ((r * exp t) • u)`, of the sphere of radius `r`. -/
-theorem _root_.TauCeti.contMDiff_sphereBicollar {k : WithTop ℕ∞}
-    (hφ : ContMDiff 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) :
-    ContMDiff ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) k (sphereBicollar φ r) := by
+theorem _root_.TauCeti.contMDiff_sphereBicollar {F H : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ F H} [ChartedSpace H X] {k : WithTop ℕ∞}
+    (hφ : ContMDiff 𝓘(ℝ, E) I k φ) :
+    ContMDiff ((𝓡 n).prod 𝓘(ℝ)) I k (sphereBicollar φ r) := by
   have h : sphereBicollar φ r =
       φ ∘ fun q : sphere (0 : E) 1 × ℝ ↦ (r * Real.exp q.2) • (q.1 : E) :=
     funext (sphereBicollar_apply φ r)
@@ -239,13 +243,15 @@ theorem _root_.TauCeti.contMDiff_sphereBicollar {k : WithTop ℕ∞}
     (contMDiff_coe_sphere.comp contMDiff_fst))
 
 open scoped ContDiff in
-omit [T2Space X] in
+omit [T2Space X] [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) X] in
 /-- If `φ : E → X` is a `C^k` local diffeomorphism, for some `k ≤ ∞`, then so is the bicollar
 `TauCeti.sphereBicollar φ r` of the sphere of radius `r ≠ 0`: it is the exponential polar
 coordinates `TauCeti.polar` followed by a dilation by `r * exp 1` and `φ`. -/
-theorem _root_.TauCeti.isLocalDiffeomorph_sphereBicollar {k : WithTop ℕ∞}
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : r ≠ 0) :
-    IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) k (sphereBicollar φ r) := by
+theorem _root_.TauCeti.isLocalDiffeomorph_sphereBicollar {F H : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ F H} [ChartedSpace H X] {k : WithTop ℕ∞}
+    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) I k φ) (hk : k ≤ ∞) (hr : r ≠ 0) :
+    IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) I k (sphereBicollar φ r) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   let L : E ≃L[ℝ] E := (LinearEquiv.smulOfNeZero ℝ E (r * Real.exp 1)
     (mul_ne_zero hr (Real.exp_pos 1).ne')).toContinuousLinearEquiv
