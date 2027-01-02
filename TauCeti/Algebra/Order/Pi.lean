@@ -9,13 +9,10 @@ public import Mathlib.Algebra.Notation.Pi.Basic
 public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.IsBotOne
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Data.Set.Function
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Data.Nat.Cast.Order.Ring
-import TauCeti.Order.Preorder.Finite
 
 /-!
 # Pointwise order and single-coordinate functions
@@ -26,9 +23,7 @@ in each coordinate, this holds for every function. In a linearly ordered ring, t
 difference `Pi.single a' 1 - Pi.single a 1` of one-hot vectors have absolute value at most one.
 
 The `n`-th multiple of an integer-valued function that is strictly antitone on a set drops by at
-least `n` between any two points of the set (`StrictAntiOn.natCast_le_nsmul_sub_nsmul`). For a
-finite family there is such a function on the set of its members whose values at the members add up
-to zero (`TauCeti.exists_strictAntiOn_range_sum_eq_zero`).
+least `n` between any two points of the set (`StrictAntiOn.natCast_le_nsmul_sub_nsmul`).
 
 `MonotoneOn.abs_apply_sub_le` bounds the distance between two outputs of a monotone
 operator on families using the images of their pointwise maximum and minimum. This is the
@@ -98,21 +93,3 @@ theorem StrictAntiOn.natCast_le_nsmul_sub_nsmul {α : Type*} [Preorder α] {a : 
     (n : ℤ) ≤ (n • a) x - (n • a) y := by
   rw [Pi.smul_apply, Pi.smul_apply, ← nsmul_sub, nsmul_eq_mul]
   exact le_mul_of_one_le_right n.cast_nonneg (Int.le_sub_left_of_add_le (ha hx hy hxy))
-
-/-- For a finite family `b` in a preorder there is an integer-valued function that is strictly
-antitone on the values of `b` and whose values at the members of `b` add up to zero. -/
-theorem TauCeti.exists_strictAntiOn_range_sum_eq_zero {α : Type*} [Fintype ι] [Preorder α]
-    (b : ι → α) :
-    ∃ a : α → ℤ, StrictAntiOn a (Set.range b) ∧ ∑ i, a (b i) = 0 := by
-  classical
-  -- Shift the multiple `n • r` by the sum of the ranks `r`, where `r x` counts the members of `b`
-  -- below `x` and `n` is the number of members.
-  let r : α → ℤ := fun x ↦ ((Finset.univ.filter fun i ↦ b i < x).card : ℤ)
-  refine ⟨fun x ↦ ∑ i, r (b i) - Fintype.card ι * r x, ?_, ?_⟩
-  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    have h := TauCeti.strictRank_lt_strictRank_of_lt hij
-    rw [TauCeti.strictRank_def, TauCeti.strictRank_def] at h
-    have : Nonempty ι := ⟨i⟩
-    exact sub_lt_sub_left (mul_lt_mul_of_pos_left (Nat.cast_lt.2 h)
-      (Nat.cast_pos.2 Fintype.card_pos)) _
-  · simp [Finset.sum_sub_distrib, Finset.mul_sum]

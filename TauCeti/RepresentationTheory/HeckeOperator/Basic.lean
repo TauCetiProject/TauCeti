@@ -639,6 +639,15 @@ theorem coe_invariantsDoubleCosetOperator_apply {A G W : Type*} [CommRing A] [Gr
     (ρ.invariantsDoubleCosetOperator K g v : W) = ρ.doubleCosetOperator K g v :=
   (rfl)
 
+/-- The double coset operator `[K g K]` on `W^K` only depends on the double coset `K g K`. -/
+theorem invariantsDoubleCosetOperator_eq_of_mem {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) {K : Subgroup G} {g g' : G}
+    (h : g' ∈ DoubleCoset.doubleCoset g K K) :
+    ρ.invariantsDoubleCosetOperator K g' = ρ.invariantsDoubleCosetOperator K g := by
+  ext v
+  rw [coe_invariantsDoubleCosetOperator_apply, coe_invariantsDoubleCosetOperator_apply,
+    doubleCosetOperator_def, doubleCosetOperator_def, DoubleCoset.doubleCoset_eq_of_mem h]
+
 /-- For `g ∈ K` the double coset operator `[K g K]` is the identity of `W^K`. -/
 @[simp]
 theorem invariantsDoubleCosetOperator_of_mem {A G W : Type*} [CommRing A] [Group G]

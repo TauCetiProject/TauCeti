@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.SemidirectProduct

@@ -15,9 +15,9 @@ Let `O → L` be a homomorphism of commutative rings and `J` an ideal of `O` con
 radical. The image `K_J` in `GL_m(L)` of the principal congruence subgroup of level `J` of `GL_m(O)`
 has an Iwahori factorization with respect to the parabolic subgroup of every ranking `b` of the
 indices: with unique block upper unitriangular, block diagonal and block lower unitriangular
-factors. For a linear order on the indices the same holds for the group of the matrices that are
-upper triangular modulo `J`, where `b` need not be monotone. This is the Iwahori subgroup if `O` is
-local and `J` is its maximal ideal.
+factors. For a linear order on the indices the same holds for the groups of the matrices that are
+upper triangular or upper unitriangular modulo `J`, where `b` need not be monotone. If `O` is local
+and `J` is its maximal ideal, these are the Iwahori subgroup and the pro-`p` Iwahori subgroup.
 
 If `ϖ` is the image of an element of `O`, the block-central cocharacters `ν_a(ϖ)` with `a` antitone
 on the blocks are positive for `K_J`, for every ideal `J`. Strictly positive elements over a
@@ -31,8 +31,9 @@ discretely valued field are in
 * `Subgroup.HasIwahoriFactorization.map_generalLinearGroupMap`: images under ring homomorphisms.
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization of the principal
   congruence subgroups, with unique factors.
-* `TauCeti.hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup`: the factorization of the
-  Iwahori subgroup.
+* `TauCeti.hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup` and
+  `TauCeti.hasIwahoriFactorization_map_upperUnitriangularCongruenceSubgroup`: the factorizations of
+  the Iwahori subgroup and of the pro-`p` Iwahori subgroup.
 * `TauCeti.blockCocharacter_mem_positiveSubmonoid`: positive elements.
 
 ## References
@@ -168,6 +169,40 @@ theorem hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (hJ : J �
     hij.lt_or_gt.elim (fun h ↦ hlow (toDual_lt_toDual.2 h)) fun h ↦ hdb h
   exact ⟨u, ⟨hu, (mem_unitriangularSubgroup _).2 huU⟩, (n⁻¹ * h⁻¹)⁻¹, inv_mem ⟨hd, hdL⟩, n⁻¹,
     inv_mem ⟨hn, (mem_unitriangularSubgroup _).2 hnU⟩, by group⟩
+
+/-- **The Iwahori factorization of the pro-`p` Iwahori subgroup** with respect to the parabolic
+subgroup of any ranking `b` of the indices. If `J` lies in the Jacobson radical of `O`, then every
+matrix over `O` that is upper unitriangular modulo `J` is the product of a block upper
+unitriangular, a block diagonal and a block lower unitriangular matrix that are upper unitriangular
+modulo `J`, and these factors are unique. This is stated for the images of these matrices in `GL_m(L)`. If `O` is
+local and `J` is its maximal ideal, this is the pro-`p` Iwahori subgroup. -/
+theorem hasIwahoriFactorization_map_upperUnitriangularCongruenceSubgroup
+    (hJ : J ≤ Ring.jacobson O) :
+    ((upperUnitriangularCongruenceSubgroup I J).map
+      (GeneralLinearGroup.map (algebraMap O L))).HasIwahoriFactorization
+        (unitriangularSubgroup b L) (unitriangularSubgroup (toDual ∘ b) L)
+        (leviSubgroup b L).subtype := by
+  refine Subgroup.HasIwahoriFactorization.map_generalLinearGroupMap _ <|
+    hasIwahoriFactorization_unitriangularSubgroup_iff.2 fun q hq ↦ ?_
+  have hB := hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (L := O) (b := b) hJ
+  rw [hasIwahoriFactorization_unitriangularSubgroup_iff, Algebra.algebraMap_self,
+    GeneralLinearGroup.map_id, Subgroup.map_id] at hB
+  obtain ⟨u, hu, d, hd, n, hn, rfl⟩ :=
+    hB q (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup hq)
+  -- The block unitriangular factors have ones on the diagonal.
+  have hu' : u ∈ upperUnitriangularCongruenceSubgroup I J :=
+    mem_upperUnitriangularCongruenceSubgroup_iff.2
+      ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hu.1, fun i ↦ by
+        rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu.2) i i le_rfl]
+        simp⟩
+  have hn' : n ∈ upperUnitriangularCongruenceSubgroup I J :=
+    mem_upperUnitriangularCongruenceSubgroup_iff.2
+      ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hn.1, fun i ↦ by
+        rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hn.2) i i le_rfl]
+        simp⟩
+  have hd' : u⁻¹ * (u * d * n) * n⁻¹ ∈ upperUnitriangularCongruenceSubgroup I J :=
+    mul_mem (mul_mem (inv_mem hu') hq) (inv_mem hn')
+  exact ⟨u, ⟨hu', hu.2⟩, d, ⟨by simpa [mul_assoc] using hd', hd.2⟩, n, ⟨hn', hn.2⟩, rfl⟩
 
 end UpperTriangular
 

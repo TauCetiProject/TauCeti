@@ -6,25 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
 /-!
-# The valuation of the determinant on the general linear group of a local field
+# Powers of a scalar uniformizer in the general linear group
 
-Let `F` be a nonarchimedean local field and `ϖ` a uniformizer. The kernel of the Kottwitz
-homomorphism of `GL_n(F)` consists of the matrices whose determinant has valuation zero.
-
-The powers of the scalar matrix `ϖ` form a discrete central subgroup of `GL_n(F)`, on which the
-valuation of the determinant is `n` times the exponent. A set which is stable under this subgroup,
-and on which the elements with determinant of a given valuation form a compact set, is compact
-modulo the subgroup, since a power of `ϖ` moves the valuation of the determinant into `[0, n)`.
+Let `F` be a nonarchimedean local field and `ϖ` a uniformizer. The powers of the scalar matrix `ϖ`
+form a discrete central subgroup of `GL_n(F)`, on which the valuation of the determinant is `n`
+times the exponent. A set which is stable under this subgroup, and on which the elements with
+determinant of a given valuation form a compact set, is compact modulo the subgroup, since a power
+of `ϖ` moves the valuation of the determinant into `[0, n)`.
 
 ## Main results
 
-* `TauCeti.mem_ker_kottwitzHom_discreteNormalization_iff`: the kernel of the Kottwitz homomorphism
-  in terms of the normalized valuation.
 * `TauCeti.normalizedValuation_det_scalar_zpow`: the valuation of the determinant of a power of the
   scalar matrix `ϖ`.
 * `TauCeti.discreteTopology_zpowers_scalar`: the powers of the scalar matrix `ϖ` form a discrete
@@ -41,14 +36,6 @@ namespace TauCeti
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {ϖ : Fˣ}
-
-/-- A matrix lies in the kernel of the Kottwitz homomorphism for the normalization of the valuation
-of `F` if and only if the normalized valuation of its determinant is trivial. -/
-theorem mem_ker_kottwitzHom_discreteNormalization_iff {g : GL ι F} :
-    g ∈ (GeneralLinearGroup.kottwitzHom (valuation F).discreteNormalization).ker ↔
-      normalizedValuation F (det g) = 1 := by
-  rw [GeneralLinearGroup.mem_ker_kottwitzHom_iff, ← GeneralLinearGroup.val_det_apply,
-    ← toAdd_normalizedValuation_eq_ord, toAdd_eq_zero]
 
 /-- The determinant of the `k`-th power of the scalar matrix `ϖ` in `GL_n(F)` has valuation
 `n k`. -/

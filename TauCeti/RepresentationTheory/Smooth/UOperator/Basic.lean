@@ -62,6 +62,8 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
   in `C`, `[C t C] = [C : C ∩ t C t⁻¹] • U_t` on `V^C`.
+* `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator_of_subset_mul`: for
+  `C ≤ K ⊆ C (t K t⁻¹)`, `[K t K] = [K : K ∩ t K t⁻¹] • U_t` on `V^K`.
 * `Representation.uOperator_mul_left_apply_of_mem_normalizer`: `U_{n g} = ρ(n) ∘ U_g` when `n`
   normalizes `C`.
 * `Representation.relIndex_smul_smoothAverage_add_uOperator`: for `L = C ∪ C s C`, the relation
@@ -332,6 +334,28 @@ theorem invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator {t : 
   rw [coe_invariantsDoubleCosetOperator_apply,
     doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hopen v.property]
   simp [Nat.cast_smul_eq_nsmul]
+
+/-- **Double coset operators of a larger subgroup.** Let `K` be a subgroup that contains the compact
+subgroup `C` and lies in `C (t K t⁻¹)`. On `V^K`, the double coset operator `[K t K]` is
+`[K : K ∩ t K t⁻¹]` times the operator `U_t = e_C ∘ ρ(t)`, since the elements of `C` represent all
+the cosets of `K` in `K t K`. Only the pro-order of `C` has to be invertible. -/
+theorem doubleCosetOperator_apply_eq_relIndex_smul_uOperator_of_subset_mul {K : Subgroup G} {t : G}
+    (hCK : C ≤ K) (h : (K : Set G) ⊆ C * (ConjAct.toConjAct t • K : Subgroup G)) {v : V}
+    (hv : v ∈ invariants (ρ.comp K.subtype)) :
+    ρ.doubleCosetOperator K t v = (ConjAct.toConjAct t • K).relIndex K • ρ.uOperator C hC t v := by
+  have hv' : v ∈ weightSpace (ρ.comp K.subtype) 1 := by rwa [weightSpace_one]
+  have hT : ρ.doubleCosetOperator K t v ∈ invariants (ρ.comp C.subtype) :=
+    invariants_comp_subtype_antitone hCK <| by
+      simpa only [weightSpace_one] using doubleCosetOperator_apply_mem_weightSpace t hv'
+  rw [uOperator_apply, ← smoothAverage_apply_of_mem_invariants _ hC hT]
+  refine ρ.map_doubleCosetOperator_apply (smoothAverage (ρ.comp C.subtype) hC : V →+ V)
+    (fun k hk ↦ ?_) hv'
+  obtain ⟨c, hc, x, hx, rfl⟩ := h hk
+  have hx' : ρ x (ρ t v) = ρ t v := by
+    have := mem_invariants_comp_subtype_iff.1 hv (Subgroup.mem_conjAct_smul_iff.1 hx)
+    rw [← mul_apply_eq_comp, ← map_mul, show x * t = t * (t⁻¹ * x * t) by group, map_mul,
+      mul_apply_eq_comp, mem_stabilizer.1 this]
+  simpa [hx'] using smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨c, hc⟩ (ρ t v)
 
 end DoubleCoset
 

@@ -6,23 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Reindex
-public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Kottwitz
 
 /-!
-# The Iwahori subgroup of `GL_ι(F)` over a nonarchimedean local field
+# The Iwahori subgroup of `GL_ι(F)` over a discretely valued field
 
-Let `F` be a nonarchimedean local field, `ι` a finite linear order, and `I` the Iwahori subgroup of
-`GL_ι(F)`, of the matrices over `𝒪[F]` that are upper triangular modulo the maximal ideal. The
-results for a field with a surjective valuation in `ℤᵐ⁰` apply to the normalization of the valuation
-of `F`. This file states two of them in terms of `𝒪[F]` and the normalized valuation of `F`: the
-affine Tits system in the group of the matrices whose determinant has order zero, and the elements
-of the normalizer of `I`, whose determinants have every order.
+Let `F` be a field with a valuative relation whose valuation ring `𝒪[F]` is a discrete valuation
+ring, for instance a nonarchimedean local field. Let `ι` be a finite linear order, and `I` the
+Iwahori subgroup of `GL_ι(F)`, of the matrices over `𝒪[F]` that are upper triangular modulo the
+maximal ideal. The results for a field with a surjective valuation in `ℤᵐ⁰` apply to the
+normalization of the valuation of `F`. This file states two of them in terms of `𝒪[F]` and the
+normalized valuation of `F`: the affine Tits system in the group of the matrices whose determinant
+has order zero, and the elements of the normalizer of `I`, whose determinants have every order. No
+topology, completeness or finiteness of the residue field is assumed.
 
 ## Main definitions
 
 * `TauCeti.glAffineTitsSystem`: the affine Tits system of `GL_ι(F)`. The subgroup `B` is the Iwahori
   subgroup (`TauCeti.glAffineTitsSystem_subgroupB`), and `N` consists of the monomial matrices
-  (`TauCeti.mem_glAffineTitsSystem_subgroupN_iff`).
+  (`TauCeti.mem_glAffineTitsSystem_subgroupN_iff`). For empty `ι` it is the trivial Tits system
+  (`TauCeti.glAffineTitsSystem_of_isEmpty`).
 
 ## Main results
 
@@ -45,24 +49,17 @@ open scoped WithZero
 
 namespace TauCeti
 
-variable (F ι : Type*) [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] [Fintype ι] [LinearOrder ι]
+variable (F ι : Type*) [Field F] [ValuativeRel F] [IsDiscreteValuationRing 𝒪[F]] [Fintype ι]
+  [LinearOrder ι]
 
 /-- The Iwahori subgroup of `GL_ι(F)`. -/
 local notation "𝓘[" F ", " ι "]" =>
   Subgroup.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) (iwahori ι 𝒪[F])
 
-/-- The Iwahori subgroup over `𝒪[F]` is the one for the normalization of the valuation of `F`. -/
-private theorem map_iwahori_eq :
-    𝓘[F, ι] = (iwahori ι (valuation F).discreteNormalization.valuationSubring).map
-      (GeneralLinearGroup.map
-        (algebraMap (valuation F).discreteNormalization.valuationSubring F)) := by
-  rw [Valuation.valuationSubring_discreteNormalization, (valuation F).map_iwahori_integer_eq]
-
 /-- The Iwahori subgroup lies in the group of the matrices whose determinant has order zero. -/
 theorem map_iwahori_le_ker_kottwitzHom :
     𝓘[F, ι] ≤ (GeneralLinearGroup.kottwitzHom (valuation F).discreteNormalization).ker := by
-  rw [map_iwahori_eq]
+  rw [(valuation F).map_iwahori_integer_eq_discreteNormalization]
   exact (valuation F).discreteNormalization.map_iwahori_le_ker_kottwitzHom ι
 
 /-- **The affine Tits system of `GL_ι(F)`**, in the group of the matrices whose determinant has
@@ -79,12 +76,18 @@ theorem glAffineTitsSystem_def :
       (valuation F).discreteNormalization_surjective :=
   (rfl)
 
+/-- For empty `ι` the affine Tits system is the trivial Tits system. -/
+@[simp]
+theorem glAffineTitsSystem_of_isEmpty [IsEmpty ι] : glAffineTitsSystem F ι = .trivial _ := by
+  rw [glAffineTitsSystem_def, Valuation.glAffineTitsSystemOfLinearOrder_of_isEmpty]
+
 /-- The subgroup `B` of the affine Tits system is the Iwahori subgroup, of the matrices over `𝒪[F]`
 that are upper triangular modulo the maximal ideal. -/
 @[simp]
 theorem glAffineTitsSystem_subgroupB :
     (glAffineTitsSystem F ι).subgroupB = 𝓘[F, ι].subgroupOf _ := by
-  rw [glAffineTitsSystem_def, Valuation.glAffineTitsSystemOfLinearOrder_subgroupB, map_iwahori_eq]
+  rw [glAffineTitsSystem_def, Valuation.glAffineTitsSystemOfLinearOrder_subgroupB,
+    (valuation F).map_iwahori_integer_eq_discreteNormalization]
 
 variable {F ι} in
 /-- The subgroup `N` of the affine Tits system consists of the monomial matrices: for some
@@ -102,12 +105,12 @@ determinant of order `k`. -/
 theorem exists_mem_normalizer_map_iwahori_normalizedValuation_det_eq [Nonempty ι]
     (k : Multiplicative ℤ) :
     ∃ w ∈ Subgroup.normalizer (𝓘[F, ι] : Set (GL ι F)),
-      normalizedValuation F (GeneralLinearGroup.det w) = k := by
+      (valuation F).normalizedValuation (GeneralLinearGroup.det w) = k := by
   obtain ⟨w, hw, hk⟩ :=
     (valuation F).discreteNormalization.exists_mem_normalizer_map_iwahori_ord_det_eq ι
       (valuation F).discreteNormalization_surjective k.toAdd
-  rw [← map_iwahori_eq] at hw
+  rw [← (valuation F).map_iwahori_integer_eq_discreteNormalization] at hw
   refine ⟨w, hw, Multiplicative.toAdd.injective ?_⟩
-  rw [toAdd_normalizedValuation_eq_ord, GeneralLinearGroup.val_det_apply, hk]
+  rw [Valuation.toAdd_normalizedValuation_apply, GeneralLinearGroup.val_det_apply, hk]
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.RepresentationTheory.Cyclic.ZPowers
+public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
@@ -35,6 +36,8 @@ invariant `κ : B(GL_n) → π₁(GL_n)_Γ = ℤ`.
 * `Matrix.GeneralLinearGroup.toAdd_kottwitzHom_scalar`: the value at a scalar matrix.
 * `Matrix.GeneralLinearGroup.mem_ker_kottwitzHom_iff`: the kernel of `kottwitzHom v` consists of the
   matrices whose determinant has order zero.
+* `Matrix.GeneralLinearGroup.mem_ker_kottwitzHom_discreteNormalization_iff`: this kernel in terms of
+  the normalized valuation of a rank-one discrete valuation.
 * `Matrix.GeneralLinearGroup.range_map_le_ker_kottwitzHom`: the Kottwitz homomorphism is trivial on
   integral matrices with integral inverse.
 * `MonoidHom.TwistedConjClasses.toCoinvariants_kottwitzHom`: this is the general construction
@@ -81,6 +84,14 @@ theorem mem_ker_kottwitzHom_iff {b : GeneralLinearGroup ι R} :
     b ∈ (kottwitzHom v).ker ↔ v.ord (b : Matrix ι ι R).det = 0 := by
   rw [MonoidHom.mem_ker, ← toAdd_kottwitzHom_apply, toAdd_eq_zero]
 
+/-- A matrix lies in the kernel of the Kottwitz homomorphism for the normalization of a rank-one
+discrete valuation if and only if the normalized valuation of its determinant is trivial. -/
+theorem mem_ker_kottwitzHom_discreteNormalization_iff {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation R Γ₀} [w.IsRankOneDiscrete]
+    {b : GeneralLinearGroup ι R} :
+    b ∈ (kottwitzHom w.discreteNormalization).ker ↔ w.normalizedValuation (det b) = 1 := by
+  rw [mem_ker_kottwitzHom_iff, ← val_det_apply, ← w.toAdd_normalizedValuation_apply, toAdd_eq_zero]
+
 section Reindex
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
@@ -104,6 +115,27 @@ theorem coe_reindexKerKottwitzHom_symm_apply (g : (kottwitzHom (ι := κ) v).ker
     ((reindexKerKottwitzHom v e).symm g : GL ι R) = e.symm.reindexGL R g := by
   rw [← Equiv.reindexGL_symm]
   exact TauCeti.Subgroup.coe_congrOfMapEq_symm_apply _ _ g
+
+/-- Reindexing along the identity is the identity. -/
+@[simp]
+theorem reindexKerKottwitzHom_refl : reindexKerKottwitzHom v (Equiv.refl ι) = .refl _ := by
+  ext1 g
+  exact Subtype.ext (by simp)
+
+/-- The inverse of reindexing along `e` is reindexing along `e.symm`. -/
+@[simp]
+theorem reindexKerKottwitzHom_symm :
+    (reindexKerKottwitzHom v e).symm = reindexKerKottwitzHom v e.symm := by
+  ext1 g
+  exact Subtype.ext (by simp)
+
+/-- Reindexing along `e` and then along `e'` is reindexing along their composition. -/
+@[simp]
+theorem reindexKerKottwitzHom_trans_reindexKerKottwitzHom {μ : Type*} [Fintype μ] [DecidableEq μ]
+    (e' : κ ≃ μ) : (reindexKerKottwitzHom v e).trans (reindexKerKottwitzHom v e') =
+      reindexKerKottwitzHom v (e.trans e') := by
+  ext1 g
+  exact Subtype.ext (by simp [← Equiv.reindexGL_trans_reindexGL])
 
 end Reindex
 

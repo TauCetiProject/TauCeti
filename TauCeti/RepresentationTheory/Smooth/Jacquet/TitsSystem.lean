@@ -5,28 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.TitsSystem.Basic
+public import TauCeti.GroupTheory.TitsSystem.Bruhat.Basic
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
 import TauCeti.RepresentationTheory.HeckeOperator.TitsSystem
 
 /-!
 # Iwahori-fixed vectors and the Jacquet module
 
-Let `G` be a topological group, let `K` be a compact open subgroup of pro-order invertible in the
-commutative ring `A`, and suppose that there is a Tits system in a group `H` and a homomorphism
-`ψ : H → G` whose image contains `K` and under which the preimage of `K` is `B`. This is the
-situation of an Iwahori subgroup of a reductive `p`-adic group and its affine Tits system. Then the
-double coset operators `[K ψ(h) K]` are invertible on `V^K` for every representation `V` of `G` over
-`A` (`TauCeti.HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_of_titsSystem`).
+Let `G` be a topological group, let `K` be a compact subgroup, and suppose that there is a Tits
+system in a group `H` and a homomorphism `ψ : H → G` whose image contains `K` and under which the
+preimage of `K` is `B`. This is the situation of an Iwahori subgroup of a reductive `p`-adic group
+and its affine Tits system. If the numbers of cosets of `K` in the double cosets of the simple
+reflections are units of the commutative ring `A`, then the double coset operators `[K ψ(h) K]` are
+invertible on `V^K` for every representation `V` of `G` over `A`
+(`TauCeti.TitsSystem.isUnit_invariantsDoubleCosetOperator_of_comap_eq`).
 
-Suppose moreover that `V` is smooth, that `K` has an Iwahori factorization with respect to `N`, `φ :
-M → G` and `N'`, and that there is a strictly positive element `a` of `M` with `φ a ∈ ψ(H)` and `a⁻¹
-φ⁻¹(K) a ⊆ φ⁻¹(K)`. Let `pr : V → W` be a surjective `M`-equivariant map with kernel `V(N)`, so that
-`W` is a model of the Jacquet module `V_N`. Then `pr` maps `V^K` isomorphically onto the vectors of
-`W` fixed by `φ⁻¹(K)`. This is the theorem of Borel and Casselman. The representation need not be
-admissible. The projection carries the operator `[K φ(b) K]`, for a positive element `b` with `b⁻¹
-φ⁻¹(K) b ⊆ φ⁻¹(K)`, to the multiple `[K : K ∩ φ(b) K φ(b)⁻¹] • b` of `b`
-(`Representation.IntertwiningMap.map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`).
+Suppose moreover that `V` is smooth and that `K = K₁ φ(φ⁻¹(K))` for a homomorphism `φ : M → G` and a
+compact subgroup `K₁` of `K` of pro-order invertible in `A` that `φ(φ⁻¹(K))` normalizes. For an
+Iwahori subgroup this is its pro-`p` radical. Let `K₁` have an Iwahori factorization with respect to
+`N`, `φ` and `N'`, and let `a` be an element of `M` that is strictly positive for `K₁`, with
+`φ a ∈ ψ(H)`, such that conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `φ⁻¹(K)` into themselves. Let
+`pr : V → W` be a surjective `M`-equivariant map with kernel `V(N)`, so that `W` is a model of the
+Jacquet module `V_N`. Then `pr` maps `V^K` isomorphically onto the vectors of `W` fixed by `φ⁻¹(K)`.
+This is the theorem of Borel and Casselman. The representation need not be admissible, and the
+pro-order of `K` need not be invertible in `A`. If it is, then one can take `K₁ = K`.
 
 ## Main results
 
@@ -46,7 +48,7 @@ public section
 open scoped Pointwise
 
 variable {A G H V : Type*} [CommRing A] [Group G] [Group H] [AddCommGroup V] [Module A V]
-  {ρ : Representation A G V} {K : Subgroup G} [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {ρ : Representation A G V} {K K₁ : Subgroup G} [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 namespace Representation.IntertwiningMap
 
@@ -54,22 +56,29 @@ variable {M W : Type*} [Group M] [AddCommGroup W] [Module A W] {φ : M →* G} {
   {a : M} {J : Representation A M W}
 
 /-- **Iwahori-fixed vectors and the Jacquet module** (Borel, Casselman). Let `ρ` be smooth, let
-`pr : V → W` be a surjective intertwining map with kernel `V(N)`, and let the compact open subgroup
-`K`, of pro-order invertible in `A`, have an Iwahori factorization. Let `ψ : H → G` be a
-homomorphism whose image contains `K` and under which the preimage of `K` is the subgroup `B` of a
-Tits system in `H`. Suppose that some strictly positive element `a` with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` has
-image `φ a` in `ψ(H)`. Then `pr` maps `V^K` isomorphically onto the vectors of `W` fixed by
-`φ⁻¹(K)`. -/
-theorem invariantsComap_bijective_of_titsSystem [IsSmooth ρ] [CompactSpace K]
+`pr : V → W` be a surjective intertwining map with kernel `V(N)`, and let the compact subgroup `K`
+be a product `K₁ φ(φ⁻¹(K))`, where `K₁ ≤ K` is compact, of pro-order invertible in `A`, has an
+Iwahori factorization and is normalized by `φ(φ⁻¹(K))`. Let `ψ : H → G` be a homomorphism whose
+image contains `K` and under which the preimage of `K` is the subgroup `B` of a Tits system in `H`,
+such that for every simple reflection `s` the number of left cosets of `K` in `K ψ(g) K` is a unit
+of `A`, for some `g` in the cell `B s B`. Suppose that some element `a` that is strictly positive
+for `K₁` has image `φ a` in `ψ(H)`, and that conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `φ⁻¹(K)` into
+themselves. Then `pr` maps `V^K` isomorphically onto the vectors of `W` fixed by `φ⁻¹(K)`. -/
+theorem invariantsComap_bijective_of_titsSystem [IsSmooth ρ] [CompactSpace K] [CompactSpace K₁]
     (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
     (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
-    (hK : TauCeti.HasUnitProOrder A K) (hKo : IsOpen (K : Set G))
-    (hf : K.HasIwahoriFactorization N N' φ) (ha : K.IsStrictlyPositive N N' φ a)
-    (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (T : TauCeti.TitsSystem H)
-    {ψ : H →* G} (hψ : K ≤ ψ.range) (hB : K.comap ψ = T.subgroupB) (haψ : φ a ∈ ψ.range) :
+    (hK₁ : TauCeti.HasUnitProOrder A K₁) (hK₁K : K₁ ≤ K)
+    (hKM : ∀ k ∈ K, ∃ c ∈ K₁, ∃ m ∈ K.comap φ, k = c * φ m)
+    (hnorm : ∀ m ∈ K.comap φ, φ m ∈ Subgroup.normalizer (K₁ : Set G))
+    (hf : K₁.HasIwahoriFactorization N N' φ) (ha : K₁.IsStrictlyPositive N N' φ a)
+    (haK₁ : ∀ m ∈ K₁.comap φ, a⁻¹ * m * a ∈ K₁.comap φ)
+    (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (T : TauCeti.TitsSystem H) {ψ : H →* G}
+    (hψ : K ≤ ψ.range) (hB : K.comap ψ = T.subgroupB)
+    (hq : ∀ s ∈ T.simple, ∃ g ∈ T.bruhatCell s,
+      IsUnit ((ConjAct.toConjAct (ψ g) • K).relIndex K : A)) (haψ : φ a ∈ ψ.range) :
     Function.Bijective (pr.invariantsComap K) := by
   obtain ⟨h, hh⟩ := haψ
-  exact pr.invariantsComap_bijective_of_isUnit hsurj hker hK hKo hf ha haK
-    (hh ▸ hK.isUnit_invariantsDoubleCosetOperator_of_titsSystem hKo T hψ hB h)
+  exact pr.invariantsComap_bijective_of_isUnit_of_le hsurj hker hK₁ hK₁K hKM hnorm hf ha haK₁ haK
+    (hh ▸ T.isUnit_invariantsDoubleCosetOperator_of_comap_eq ρ hψ hB hq h)
 
 end Representation.IntertwiningMap

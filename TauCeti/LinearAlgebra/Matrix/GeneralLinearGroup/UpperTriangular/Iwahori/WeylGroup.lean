@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Data.Fintype.Sort
 import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
@@ -34,7 +36,9 @@ The translation coordinates add up to the negative of the order of the determina
 (`Valuation.sum_toAdd_monomialToIwahoriWeyl_left`). Conjugation by a monomial matrix changes the
 valuations of the entries as its coordinates prescribe (`Valuation.conj_mem_map_iwahori_iff`). So
 the monomial matrices of length zero normalize the Iwahori subgroup
-(`Valuation.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero`).
+(`Valuation.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero`). The determinants of the
+elements of the normalizer have every order
+(`Valuation.exists_mem_normalizer_map_iwahori_ord_det_eq`).
 
 For the normalizer quotient description, see Haines and Rapoport, *On parahoric subgroups*,
 Definition 7.
@@ -217,13 +221,6 @@ local notation "I[" v ", " n "]" => Subgroup.map
 
 local notation "Iₛ[" v ", " n "]" => (I[v, n] : Set (GL (Fin n) K))
 
-/-- The Iwahori subgroup lies in the kernel of the Kottwitz homomorphism. -/
-theorem map_iwahori_le_ker_kottwitzHom (ι : Type*) [Fintype ι] [LinearOrder ι] :
-    (iwahori ι v.valuationSubring).map (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) ≤
-      (GeneralLinearGroup.kottwitzHom v).ker :=
-  (Subgroup.map_le_range _ _).trans <| GeneralLinearGroup.range_map_le_ker_kottwitzHom fun x ↦
-    (v.mem_valuationSubring_iff _).1 x.property
-
 /-! ### Conjugation by a monomial matrix -/
 
 /-- **Conjugates in the Iwahori subgroup.** The conjugate of `x` by a monomial matrix with
@@ -271,6 +268,34 @@ theorem mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero
   have := key (g := g⁻¹)
     (by rwa [_root_.map_inv, _root_.map_inv, RootPairing.Base.iwahoriWeylLength_inv]) hx
   simpa [mul_assoc] using this
+
+/-- **The normalizer of the Iwahori subgroup meets every Kottwitz class**: if `ι` is nonempty, then
+for every integer `k` some matrix in the normalizer of the Iwahori subgroup of `GL_ι(K)` has a
+determinant of order `k`. -/
+theorem exists_mem_normalizer_map_iwahori_ord_det_eq (ι : Type*) [Fintype ι] [LinearOrder ι]
+    [Nonempty ι] (hv : Function.Surjective v) (k : ℤ) :
+    ∃ w ∈ Subgroup.normalizer ((iwahori ι v.valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) : Set (GL ι K)),
+        v.ord w.val.det = k := by
+  classical
+  -- Take a power of a monomial matrix for the rotation of the base alcove, which has length zero.
+  obtain ⟨g, hg⟩ := monomialToIwahoriWeyl_surjective v hv (alcoveRotation (Fintype.card ι - 1))
+  have hmem := v.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero.{0} (g := g)
+    (by rw [hg]; exact iwahoriWeylLength_alcoveRotation)
+  have hk : v.ord (g ^ (-k)).val.val.det = k := by
+    rw [← GeneralLinearGroup.toAdd_kottwitzHom_apply, SubgroupClass.coe_zpow, map_zpow, toAdd_zpow,
+      GeneralLinearGroup.toAdd_kottwitzHom_apply, ← neg_neg (v.ord _),
+      ← sum_toAdd_monomialToIwahoriWeyl_left, hg]
+    simp [alcoveRotation_left_apply]
+  let e := (Fintype.orderIsoFin ι).symm
+  refine ⟨e.toEquiv.reindexGL K (g ^ (-k)).val, Subgroup.mem_normalizer_iff.2 fun x ↦ ?_, ?_⟩
+  · obtain ⟨x, rfl⟩ := (e.toEquiv.reindexGL K).surjective x
+    rw [← map_mul, ← _root_.map_inv, ← map_mul,
+      reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff,
+      reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff]
+    exact Subgroup.mem_normalizer_iff.1 (zpow_mem hmem _) x
+  · rw [← GeneralLinearGroup.val_det_apply, Equiv.det_reindexGL,
+      GeneralLinearGroup.val_det_apply, hk]
 
 /-- The kernel of the coordinate map is the intersection of the monomial normalizer with
 the Iwahori subgroup. -/

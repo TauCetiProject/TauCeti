@@ -12,11 +12,15 @@ public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Basic
 import TauCeti.RepresentationTheory.HeckeOperator.Positive
+import TauCeti.RepresentationTheory.Intertwining.Restriction
 import TauCeti.RepresentationTheory.Smooth.Admissible.Stable
 import TauCeti.RepresentationTheory.Smooth.UOperator.Positive
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Jacquet's lemma on invariants and the canonical lifting
@@ -45,7 +49,10 @@ Now let `ρ` be smooth, and let `K` be compact and open, of pro-order invertible
 
 If `T_a` is invertible on `V^K`, then the stable range is `V^K` and `pr` maps `V^K` isomorphically
 onto `W^{K_M}`. This holds for all smooth `ρ` at once if the indicator of `K φ(a) K` is invertible
-in the Hecke algebra of `(G, K)` over `A`.
+in the Hecke algebra of `(G, K)` over `A`. For this result `K` need not be open, and its pro-order
+need not be invertible: if `φ(K_M)` normalizes a subgroup `K₁` of `K` with `K = K₁ φ(K_M)`, it is
+enough that `K₁` has an Iwahori factorization and a pro-order invertible in `A`, and that `a` is
+strictly positive for `K₁`. This applies to an Iwahori subgroup and its pro-`p` radical.
 
 If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is stable
 (`Representation.IsAdmissible.isStable_invariants`), so the stability hypothesis always holds.
@@ -68,6 +75,9 @@ If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is s
   independence of the stable range.
 * `Representation.IntertwiningMap.eventually_range_invariantsDoubleCosetOperator_mul_pow_eq`: the
   stable range is the range of a single operator.
+* `Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit_of_le`: bijectivity of
+  `V^K → W^{K_M}` if `T_a` is invertible and `K = K₁ φ(K_M)` for a subgroup `K₁` of `K` with an
+  Iwahori factorization and of pro-order invertible in `A`.
 * `Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit` and
   `Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit_indicatorDoubleCoset`:
   bijectivity of `V^K → W^{K_M}` if `T_a` or `1_{K a K}` is invertible.
@@ -354,30 +364,147 @@ end Stable
 
 section Unit
 
+section Le
+
+variable {K₁ : Subgroup G} [CompactSpace K₁]
+
+/-- Let the compact subgroup `K` be a product `K₁ φ(φ⁻¹(K))`, where `K₁ ≤ K` is a compact subgroup
+of pro-order invertible in `A` that `φ(φ⁻¹(K))` normalizes, and let `a` be strictly positive for an
+Iwahori factorization of `K₁`. Then for every `w ∈ W` fixed by `φ⁻¹(K)` some `aᵏ w` is the image of
+a vector of `V^K`. The pro-order of `K` need not be invertible. -/
+theorem exists_mem_invariants_apply_eq_pow_apply_of_le (hsurj : Function.Surjective pr)
+    (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
+    (hK₁ : TauCeti.HasUnitProOrder A K₁) (hK₁K : K₁ ≤ K)
+    (hKM : ∀ k ∈ K, ∃ c ∈ K₁, ∃ m ∈ K.comap φ, k = c * φ m)
+    (hnorm : ∀ m ∈ K.comap φ, φ m ∈ Subgroup.normalizer (K₁ : Set G))
+    (hf : K₁.HasIwahoriFactorization N N' φ) (ha : K₁.IsStrictlyPositive N N' φ a)
+    (haK₁ : ∀ m ∈ K₁.comap φ, a⁻¹ * m * a ∈ K₁.comap φ)
+    (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+    {w : W} (hw : w ∈ invariants (J.comp (K.comap φ).subtype)) :
+    ∃ k : ℕ, ∃ v ∈ invariants (ρ.comp K.subtype), pr v = J (a ^ k) w := by
+  have hle : K₁.comap φ ≤ K.comap φ := Subgroup.comap_mono hK₁K
+  have hdec : ∀ c ∈ K₁, ∃ n ∈ N, ∃ m ∈ K₁.comap φ, ∃ l ∈ (K₁ ⊓ N' : Subgroup G),
+      c = n * φ m * l := fun c hc ↦ let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc; ⟨n, hn.2, h⟩
+  obtain ⟨n, v, hv, hvw⟩ := pr.exists_apply_eq_apply_pow_apply hsurj hker.ge hK₁ hdec haK₁
+    ha.exists_inv_pow_mul_mul_mem (invariants_comp_subtype_antitone hle hw)
+  -- `pr v` is fixed by `φ⁻¹(K)`, so the finitely many vectors `m v - v` are killed by a power.
+  have hcoinv (m : M) (hm : m ∈ K.comap φ) :
+      ρ (φ m) v - v ∈ Coinvariants.ker (ρ.comp N.subtype) := by
+    have h := invariants_comp_subtype_antitone (ρ := J) (fun m hm ↦ Subgroup.mem_map.2
+      ⟨_, Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) haK n m hm,
+        by simp [-map_pow, mul_assoc]⟩)
+      (J.invariantsConjLinearEquiv (K.comap φ) (a ^ n) ⟨w, hw⟩).property
+    rw [invariantsConjLinearEquiv_apply, ← hvw] at h
+    rw [← hker, LinearMap.mem_ker, map_sub, toLinearMap_apply, toLinearMap_apply, sub_eq_zero]
+    exact (pr.apply_map_apply m v).trans (mem_invariants_comp_subtype_iff.1 h hm)
+  have hfin : ((fun g ↦ ρ g v) '' (K : Set G)).Finite :=
+    (ρ.isLocallyConstant_orbit v).finite_image_of_isCompact (isCompact_iff_compactSpace.2 ‹_›)
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, ∀ m ∈ K.comap φ,
+      ρ.uOperator K₁ hK₁ (φ a ^ k) (ρ (φ m) v) = ρ.uOperator K₁ hK₁ (φ a ^ k) v := by
+    have h := (Filter.eventually_all_finite hfin (l := atTop) (p := fun x (k : ℕ) ↦
+      x - v ∈ Coinvariants.ker (ρ.comp N.subtype) → ρ.uOperator K₁ hK₁ (φ a ^ k) (x - v) = 0)).2
+        fun x _ ↦ ?_
+    · exact h.exists.imp fun k h m hm ↦ by
+        simpa [sub_eq_zero] using h _ ⟨φ m, hm, rfl⟩ (hcoinv m hm)
+    · by_cases hx : x - v ∈ Coinvariants.ker (ρ.comp N.subtype)
+      · exact (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK₁ (fun n hn ↦
+          (ha.eventually_pow_mul_mul_inv_mem hn).mono fun _ h ↦ h.1) hx).mono fun _ h _ ↦ h
+      · exact .of_forall fun _ h ↦ absurd h hx
+  refine ⟨k + n, ρ.uOperator K₁ hK₁ (φ a ^ k) v,
+    mem_invariants_comp_subtype_iff.2 fun g hg ↦ ?_, ?_⟩
+  · obtain ⟨c, hc, m, hm, rfl⟩ := hKM g hg
+    have hm' := Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) haK k m hm
+    rw [mem_stabilizer, map_mul, mul_apply_eq_comp,
+      ← uOperator_mul_left_apply_of_mem_normalizer ρ K₁ hK₁ (hnorm m hm),
+      show φ m * φ a ^ k = φ a ^ k * φ ((a ^ k)⁻¹ * m * a ^ k) by simp [mul_assoc],
+      uOperator_mul_right_apply, hk _ hm']
+    exact mem_invariants_comp_subtype_iff.1 (ρ.uOperator_apply_mem_invariants K₁ hK₁ _ v) hc
+  · rw [← map_pow, pr.map_uOperator_apply hker.ge hK₁ hdec
+      (Set.inv_pow_mul_mul_mem_of_forall (s := (K₁.comap φ : Set M)) haK₁ k) (fun l hl ↦ ?_) hv,
+      hvw, pow_add, map_mul, mul_apply_eq_comp]
+    rw [map_pow]
+    exact (Subgroup.inv_pow_mul_mul_mem_of_mem_positiveSubmonoid ha.mem_positiveSubmonoid k hl).1
+
+/-- **Bijectivity for an invertible operator, with a smaller subgroup of invertible pro-order.** Let
+`ρ` be smooth, and let `pr : V → W` be a surjective intertwining map with kernel `V(N)`. Let the
+compact subgroup `K` be a product `K₁ φ(φ⁻¹(K))`, where `K₁ ≤ K` is a compact subgroup of pro-order
+invertible in `A` that `φ(φ⁻¹(K))` normalizes. Let `K₁` have an Iwahori factorization, and let `a`
+be strictly positive for `K₁`, such that conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `φ⁻¹(K)` into
+themselves. If `[K a K]` is invertible on `V^K`, then `pr` maps `V^K` isomorphically onto the
+vectors of `W` fixed by `φ⁻¹(K)`. For an Iwahori subgroup `K` one can take its pro-`p` radical for
+`K₁`. -/
+theorem invariantsComap_bijective_of_isUnit_of_le (hsurj : Function.Surjective pr)
+    (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
+    (hK₁ : TauCeti.HasUnitProOrder A K₁) (hK₁K : K₁ ≤ K)
+    (hKM : ∀ k ∈ K, ∃ c ∈ K₁, ∃ m ∈ K.comap φ, k = c * φ m)
+    (hnorm : ∀ m ∈ K.comap φ, φ m ∈ Subgroup.normalizer (K₁ : Set G))
+    (hf : K₁.HasIwahoriFactorization N N' φ) (ha : K₁.IsStrictlyPositive N N' φ a)
+    (haK₁ : ∀ m ∈ K₁.comap φ, a⁻¹ * m * a ∈ K₁.comap φ)
+    (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+    (hT : IsUnit (ρ.invariantsDoubleCosetOperator K (φ a))) :
+    Function.Bijective (pr.invariantsComap K) := by
+  set T := ρ.invariantsDoubleCosetOperator K (φ a)
+  let q : A := ((ConjAct.toConjAct (φ a) • K).relIndex K : A)
+  let i := Submodule.inclusion (ρ.invariants_comp_subtype_antitone hK₁K)
+  have hTU : i ∘ₗ T = (q • ρ.invariantsUOperator K₁ hK₁ (φ a)) ∘ₗ i := by
+    ext v
+    have h := ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator_of_subset_mul K₁ hK₁
+      (t := φ a) hK₁K (fun k hk ↦ ?_) v.property
+    · simpa [T, q, i, Nat.cast_smul_eq_nsmul] using h
+    · obtain ⟨c, hc, m, hm, rfl⟩ := hKM k hk
+      exact ⟨c, hc, φ m, Subgroup.mem_conjAct_smul_iff.2 (by simpa using haK m hm), rfl⟩
+  have hpow (k : ℕ) (v : invariants (ρ.comp K.subtype)) :
+      q ^ k • (ρ.invariantsUOperator K₁ hK₁ (φ a) ^ k) (i v) = i ((T ^ k) v) := by
+    simpa only [smul_pow, LinearMap.smul_apply] using Module.End.pow_apply_of_comp_eq hTU k v
+  have hbij (k : ℕ) := (Module.End.isUnit_iff _).1 (hT.pow k)
+  constructor
+  · rw [injective_iff_map_eq_zero]
+    intro v hv
+    obtain ⟨k, hk⟩ := (pr.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero hker hK₁
+      (L := (K₁ ⊓ N' : Subgroup G)) hf.exists_eq_mul inf_le_left haK₁
+      (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
+      (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
+      ha.exists_pow_mul_mul_inv_mem (i v)).1
+      ((pr.coe_invariantsComap_apply K v).symm.trans (congrArg Subtype.val hv))
+    refine (hbij k).injective (Submodule.inclusion_injective
+      (ρ.invariants_comp_subtype_antitone hK₁K) ?_)
+    exact (hpow k v).symm.trans (by rw [hk, smul_zero, map_zero, map_zero])
+  · intro w
+    obtain ⟨k, v, hv, hvw⟩ := pr.exists_mem_invariants_apply_eq_pow_apply_of_le hsurj hker
+      hK₁ hK₁K hKM hnorm hf ha haK₁ haK w.property
+    obtain ⟨u, hu⟩ := (hbij k).surjective ⟨v, hv⟩
+    refine ⟨q ^ k • u, Subtype.ext ((J.apply_bijective (a ^ k)).injective ?_)⟩
+    have hUu := hpow k u
+    rw [hu] at hUu
+    have h := pr.map_invariantsUOperator_pow_apply hker.ge hK₁ (L := (K₁ ⊓ N' : Subgroup G))
+      (fun c hc ↦ let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc; ⟨n, hn.2, h⟩) haK₁
+      (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2 l hl).1) k
+      (q ^ k • i u)
+    rw [map_smul, hUu] at h
+    rw [coe_invariantsComap_apply, hvw.symm.trans h]
+    simp [i]
+
+end Le
+
 variable (hsurj : Function.Surjective pr)
   (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
-  (hK : TauCeti.HasUnitProOrder A K) (hKo : IsOpen (K : Set G))
+  (hK : TauCeti.HasUnitProOrder A K)
   (hf : K.HasIwahoriFactorization N N' φ) (ha : K.IsStrictlyPositive N N' φ a)
   (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
 
-include hsurj hker hK hKo hf ha haK
+include hsurj hker hK hf ha haK
 
 /-- **Bijectivity for an invertible operator.** Let `ρ` be smooth, let `pr : V → W` be a surjective
-intertwining map with kernel `V(N)`, let the compact open subgroup `K`, of pro-order invertible in
-`A`, have an Iwahori factorization, and let `a` be a strictly positive element with
+intertwining map with kernel `V(N)`, let the compact subgroup `K`, of pro-order invertible in `A`,
+have an Iwahori factorization, and let `a` be a strictly positive element with
 `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`. If `[K a K]` is invertible on `V^K`, then `pr` maps `V^K` isomorphically
 onto the vectors of `W` fixed by `φ⁻¹(K)`. -/
 theorem invariantsComap_bijective_of_isUnit
     (hT : IsUnit (ρ.invariantsDoubleCosetOperator K (φ a))) :
-    Function.Bijective (pr.invariantsComap K) := by
-  have htop (n : ℕ) : LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) = ⊤ :=
-    LinearMap.range_eq_top.2 ((Module.End.isUnit_iff _).1 (hT.pow n)).surjective
-  have hcompl := pr.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow hker hK hKo hf
-    ha.mem_positiveSubmonoid ha.exists_pow_mul_mul_inv_mem haK (Module.End.isStable_of_isUnit hT)
-  rw [iInf_congr htop, iInf_const] at hcompl
-  exact ⟨LinearMap.ker_eq_bot.1 (disjoint_top.1 hcompl.disjoint),
-    pr.invariantsComap_surjective_of_range_pow_succ_eq hsurj hker.ge hK hKo hf
-      ha.mem_positiveSubmonoid ha.exists_inv_pow_mul_mul_mem haK ⟨0, by rw [htop, htop]⟩⟩
+    Function.Bijective (pr.invariantsComap K) :=
+  pr.invariantsComap_bijective_of_isUnit_of_le hsurj hker hK le_rfl
+    (fun k hk ↦ ⟨k, hk, 1, one_mem _, by simp⟩) (fun _ hm ↦ Subgroup.le_normalizer hm) hf ha haK haK
+    hT
 
 /-- **Bijectivity for an invertible element of the Hecke algebra.** Under the hypotheses of
 `Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit` on `ρ`, `pr`, `K` and `a`, if
@@ -388,7 +515,7 @@ theorem invariantsComap_bijective_of_isUnit_indicatorDoubleCoset
     [(ConjAct.toConjAct (φ a) • K).IsFiniteRelIndex K]
     (hT : IsUnit (Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset K A (φ a))) :
     Function.Bijective (pr.invariantsComap K) :=
-  pr.invariantsComap_bijective_of_isUnit hsurj hker hK hKo hf ha haK
+  pr.invariantsComap_bijective_of_isUnit hsurj hker hK hf ha haK
     (ρ.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorDoubleCoset hT)
 
 end Unit

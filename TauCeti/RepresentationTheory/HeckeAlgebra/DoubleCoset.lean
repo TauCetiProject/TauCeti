@@ -55,8 +55,10 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for a double coset
   `D = K g K` with `D² ⊆ K ∪ D`, the indicator satisfies
   `T² = (q - 1) • T + q • 1`, where `q` is the finite number of left cosets in `D`.
-* `Representation.isUnit_invariantsDoubleCosetOperator_of_sq_subset`: if moreover `q` is a unit,
-  then the double coset operator of `D` is invertible on the `K`-invariants of every representation.
+* `Subgroup.HeckeFunctionAlgebra.isUnit_indicatorDoubleCoset_of_sq_subset` and
+  `Representation.isUnit_invariantsDoubleCosetOperator_of_sq_subset`: if moreover `q` is a unit,
+  then the indicator of `D` is invertible in the Hecke algebra, and the double coset operator of `D`
+  is invertible on the `K`-invariants of every representation.
 * `Subgroup.HeckeFunctionAlgebra.pow_indicatorDoubleCoset_apply_of_isCosetSystem`: exact formula
   for `(1_{K g K}) ^ m` at `x : G` via a coset system of `K g K / K`.
 * `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_of_isCosetSystem`,
@@ -370,6 +372,25 @@ theorem Representation.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorD
   ext v
   simp [heckeOp_indicatorDoubleCoset]
 
+/-- **The indicator of a quadratic double coset is invertible.** Let `D = K g K` satisfy
+`D² ⊆ K ∪ D`, for instance because `K ∪ D` is a group. If the number of left cosets of `K` in `D` is
+a unit of `A`, then the indicator of `D` is invertible in the Hecke algebra of `(G, K)` over `A`. -/
+theorem Subgroup.HeckeFunctionAlgebra.isUnit_indicatorDoubleCoset_of_sq_subset {A G : Type*}
+    [CommRing A] [Group G] {K : Subgroup G} {g : G} [(ConjAct.toConjAct g • K).IsFiniteRelIndex K]
+    (hsq : doubleCoset g K K ^ 2 ⊆ (K : Set G) ∪ doubleCoset g K K)
+    (hq : IsUnit ((ConjAct.toConjAct g • K).relIndex K : A)) :
+    IsUnit (indicatorDoubleCoset K A g) := by
+  set T := indicatorDoubleCoset K A g
+  set q := (ConjAct.toConjAct g • K).relIndex K
+  -- The quadratic relation gives `T (T - (q - 1)) = q`.
+  have h : T * (T + algebraMap A _ (-(q - 1 : ℕ))) = algebraMap A _ q := by
+    rw [mul_add, ← sq, sq_indicatorDoubleCoset K A g hsq, ← Algebra.commutes, ← Algebra.smul_def,
+      ← Nat.cast_smul_eq_nsmul A (q - 1), add_right_comm, ← add_smul, add_neg_cancel, zero_smul,
+      zero_add, map_natCast, nsmul_one]
+  have hc : Commute T (T + algebraMap A _ (-(q - 1 : ℕ))) :=
+    (Commute.refl T).add_right (Algebra.commutes _ T).symm
+  exact (hc.isUnit_mul_iff.1 (h ▸ hq.map (algebraMap A _))).1
+
 open Subgroup.HeckeFunctionAlgebra in
 /-- **The operator of a quadratic double coset is invertible.** Let `D = K g K` satisfy
 `D² ⊆ K ∪ D`, for instance because `K ∪ D` is a group. If the number of left cosets of `K` in `D` is
@@ -385,16 +406,5 @@ theorem Representation.isUnit_invariantsDoubleCosetOperator_of_sq_subset {A G W 
     have := Module.subsingleton A (Module.End A (invariants (ρ.comp K.subtype)))
     exact isUnit_of_subsingleton _
   have : (ConjAct.toConjAct g • K).IsFiniteRelIndex K := ⟨h₀⟩
-  set T := ρ.invariantsDoubleCosetOperator K g
-  set q := (ConjAct.toConjAct g • K).relIndex K
-  -- The quadratic relation in the Hecke algebra gives `T (T - (q - 1)) = q`.
-  have hTq : T * T = (q - 1) • T + q • 1 := by
-    ext v
-    have h := congrArg
-      (fun f ↦ (ρ.heckeAction K f ⟨v, by rw [weightSpace_one]; exact v.property⟩ : W))
-      (sq_indicatorDoubleCoset K A g hsq)
-    simpa [T, q, sq, heckeOp_indicatorDoubleCoset, map_nsmul] using h
-  have h : T * (T - (q - 1 : ℕ)) = algebraMap A _ q := by
-    rw [mul_sub, hTq, ← nsmul_eq_mul', add_sub_cancel_left, nsmul_one, map_natCast]
-  have hc : Commute T (T - (q - 1 : ℕ)) := (Commute.refl T).sub_right (Nat.commute_cast T _)
-  exact (hc.isUnit_mul_iff.1 (h ▸ hq.map (algebraMap A _))).1
+  exact ρ.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorDoubleCoset
+    (isUnit_indicatorDoubleCoset_of_sq_subset hsq hq)

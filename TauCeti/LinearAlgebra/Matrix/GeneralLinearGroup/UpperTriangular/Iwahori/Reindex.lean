@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.TitsSystem
+import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.TitsSystem.Comap
 
 /-!
@@ -15,7 +16,7 @@ Let `K` be a field with a surjective valuation `v : K → ℤᵐ⁰`, let `ι` b
 let `I` be the Iwahori subgroup of `GL_ι(K)`, of the integral matrices that are invertible and upper
 triangular modulo the maximal ideal. The affine Tits system `Valuation.glAffineTitsSystem` is stated
 for the index type `Fin (n + 1)`. This file transports it to `ι` along the isomorphism of linear
-orders, and finds elements of the normalizer of `I` with determinants of every order.
+orders.
 
 ## Main definitions
 
@@ -30,8 +31,8 @@ orders, and finds elements of the normalizer of `I` with determinants of every o
   an isomorphism `ι ≃o Fin (n + 1)` carries the affine Tits system of `GL_ι(K)` to the one of
   `GL_(n+1)(K)`. So the Weyl group and the simple reflections are those of
   `Valuation.glAffineTitsSystem`.
-* `Valuation.exists_mem_normalizer_map_iwahori_ord_det_eq`: the normalizer of the Iwahori subgroup
-  contains matrices with determinants of every order.
+* `Valuation.glAffineTitsSystemOfLinearOrder_of_isEmpty`: for empty `ι` it is the trivial Tits
+  system.
 
 ## References
 
@@ -58,11 +59,6 @@ local notation "I[" v ", " ι "]" => Subgroup.map
 
 local notation "G₁[" v ", " ι "]" => MonoidHom.ker (GeneralLinearGroup.kottwitzHom (ι := ι) v)
 
-variable (ι) in
-/-- A nonempty finite linear order is `Fin (n + 1)`, where `n + 1` is its cardinality. -/
-private noncomputable def orderIsoFin [Nonempty ι] : ι ≃o Fin (Fintype.card ι - 1 + 1) :=
-  (Fintype.orderIsoFinOfCardEq ι (Nat.succ_pred Fintype.card_ne_zero).symm).symm
-
 section TitsSystem
 
 variable (hv : Function.Surjective v)
@@ -76,10 +72,17 @@ of `ι` with some `Fin (n + 1)`. For empty `ι` the group is trivial, and this i
 system. -/
 noncomputable def glAffineTitsSystemOfLinearOrder : TitsSystem G₁[v, ι] :=
   if _ : Nonempty ι then
-    (v.glAffineTitsSystem hv _).comap (reindexKerKottwitzHom v (orderIsoFin ι).toEquiv).toMonoidHom
+    (v.glAffineTitsSystem hv _).comap
+      (reindexKerKottwitzHom v (Fintype.orderIsoFin ι).toEquiv).toMonoidHom
       (TitsSystem.exists_mul_eq_of_surjective _ (MulEquiv.surjective _))
   else
     .trivial _
+
+/-- For empty `ι` the affine Tits system is the trivial Tits system. -/
+@[simp]
+theorem glAffineTitsSystemOfLinearOrder_of_isEmpty [IsEmpty ι] :
+    v.glAffineTitsSystemOfLinearOrder ι hv = .trivial _ := by
+  rw [glAffineTitsSystemOfLinearOrder, dite_eq_right (not_nonempty_iff.2 ‹_›)]
 
 /-- The subgroup `B` of the affine Tits system is the Iwahori subgroup. -/
 @[simp]
@@ -139,29 +142,5 @@ theorem map_reindexKerKottwitzHom_glAffineTitsSystemOfLinearOrder_subgroupN :
     Subgroup.mem_subgroupOf, coe_reindexKerKottwitzHom_apply, reindexGL_mem_monomialGL_iff]
 
 end TitsSystem
-
-variable (ι) in
-/-- **The normalizer of the Iwahori subgroup meets every Kottwitz class**: if `ι` is nonempty, then
-for every integer `k` some matrix in the normalizer of the Iwahori subgroup of `GL_ι(K)` has a
-determinant of order `k`. -/
-theorem exists_mem_normalizer_map_iwahori_ord_det_eq [Nonempty ι] (hv : Function.Surjective v)
-    (k : ℤ) : ∃ w ∈ Subgroup.normalizer (I[v, ι] : Set (GL ι K)), v.ord w.val.det = k := by
-  classical
-  -- Take a power of a monomial matrix for the rotation of the base alcove, which has length zero.
-  obtain ⟨g, hg⟩ := monomialToIwahoriWeyl_surjective v hv (alcoveRotation (Fintype.card ι - 1))
-  have hmem := v.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero.{0} (g := g)
-    (by rw [hg]; exact iwahoriWeylLength_alcoveRotation)
-  have hk : v.ord (g ^ (-k)).val.val.det = k := by
-    rw [← toAdd_kottwitzHom_apply, SubgroupClass.coe_zpow, map_zpow, toAdd_zpow,
-      toAdd_kottwitzHom_apply, ← neg_neg (v.ord _), ← sum_toAdd_monomialToIwahoriWeyl_left, hg]
-    simp [alcoveRotation_left_apply]
-  let e := (orderIsoFin ι).symm
-  refine ⟨e.toEquiv.reindexGL K (g ^ (-k)).val, Subgroup.mem_normalizer_iff.2 fun x ↦ ?_, ?_⟩
-  · obtain ⟨x, rfl⟩ := (e.toEquiv.reindexGL K).surjective x
-    rw [← map_mul, ← _root_.map_inv, ← map_mul,
-      reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff,
-      reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff]
-    exact Subgroup.mem_normalizer_iff.1 (zpow_mem hmem _) x
-  · rw [← val_det_apply, Equiv.det_reindexGL, val_det_apply, hk]
 
 end Valuation

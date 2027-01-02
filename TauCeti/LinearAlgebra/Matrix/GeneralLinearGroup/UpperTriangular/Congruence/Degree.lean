@@ -19,7 +19,8 @@ be a homomorphism to a commutative ring. For a finite linearly ordered index typ
 congruence subgroups modulo `I`. For every invertible diagonal matrix `t` in `GL m S`:
 
 `RingHom.map_upperTriangularCongruenceSubgroup_subset_map_upperUnitriangularCongruenceSubgroup_mul`
-gives `B ⊆ U * (t B t⁻¹)`.
+gives `B ⊆ U * (t B t⁻¹)`. The same holds for an invertible monomial matrix in place of `t`, by
+`RingHom.map_upperTriangularCongruenceSubgroup_subset_mul_of_apply_eq_zero`.
 
 `RingHom.map_upperUnitriangularCongruenceSubgroup_inf_toConjAct_diagGL_smul` gives
 `U ∩ t B t⁻¹ = U ∩ t U t⁻¹`.
@@ -48,6 +49,28 @@ variable {m : Type*} [Fintype m] [LinearOrder m] {R S : Type*} [CommRing R] [Com
 
 /-- For an ideal in the Jacobson radical, the image of the upper-triangular congruence
 subgroup lies in the product of the upper-unitriangular congruence image and the conjugate
+of the upper-triangular congruence image by any invertible monomial matrix `w`: for some permutation
+`σ` the entry of `w` at `(i, j)` vanishes unless `i = σ j`. -/
+theorem map_upperTriangularCongruenceSubgroup_subset_mul_of_apply_eq_zero (hI : I ≤ Ring.jacobson R)
+    {w : GL m S} {σ : Equiv.Perm m} (hw : ∀ i j, i ≠ σ j → (w : Matrix m m S) i j = 0) :
+    ((upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f) : Set (GL m S)) ⊆
+      ((upperUnitriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f) : Set (GL m S)) *
+        (↑(ConjAct.toConjAct w •
+          (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f)) :
+          Set (GL m S)) := by
+  rintro _ ⟨g, hg, rfl⟩
+  obtain ⟨u, hu, d, rfl⟩ := exists_eq_mul_diagGL_of_mem_upperTriangularCongruenceSubgroup hI hg
+  refine ⟨_, ⟨u, hu, rfl⟩, _, Subgroup.mem_conjAct_smul_iff.2
+    ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup (d ∘ σ), ?_⟩, (map_mul _ _ _).symm⟩
+  -- Moving a diagonal matrix past `w` permutes the diagonal entries.
+  rw [mul_assoc, eq_inv_mul_iff_mul_eq, map_diagGL, map_diagGL]
+  ext i j
+  rcases eq_or_ne i (σ j) with rfl | hij
+  · simp [Matrix.mul_diagonal, Matrix.diagonal_mul, mul_comm]
+  · simp [Matrix.mul_diagonal, Matrix.diagonal_mul, hw i j hij]
+
+/-- For an ideal in the Jacobson radical, the image of the upper-triangular congruence
+subgroup lies in the product of the upper-unitriangular congruence image and the conjugate
 of the upper-triangular congruence image by any invertible diagonal matrix. -/
 theorem map_upperTriangularCongruenceSubgroup_subset_map_upperUnitriangularCongruenceSubgroup_mul
     (hI : I ≤ Ring.jacobson R) :
@@ -55,24 +78,9 @@ theorem map_upperTriangularCongruenceSubgroup_subset_map_upperUnitriangularCongr
       ((upperUnitriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f) : Set (GL m S)) *
         (↑(ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
           (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f)) :
-          Set (GL m S)) := by
-  intro x hx
-  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.mp hx
-  -- Extract the diagonal of the inverse to put the unitriangular factor on the left.
-  have hg' := (upperTriangularCongruenceSubgroup m I).inv_mem hg
-  let d := fun i ↦ (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hI hg' i).unit
-  have hu : (GeneralLinearGroup.diagonal d)⁻¹ * g⁻¹ ∈ upperUnitriangularCongruenceSubgroup m I := by
-    refine (inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg').mpr fun i ↦ ?_
-    simp [d, IsUnit.unit_spec]
-  have hc : Commute (GeneralLinearGroup.diagonal t)
-      (GeneralLinearGroup.map f (GeneralLinearGroup.diagonal d)) := by
-    rw [map_diagGL]
-    exact (Commute.all _ _).map _
-  refine Set.mem_mul.mpr ⟨_, Subgroup.mem_map.mpr ⟨_, Subgroup.inv_mem _ hu, rfl⟩,
-    _, (Subgroup.mem_conjAct_smul_iff_of_commute hc.inv_right).mpr ?_, ?_⟩
-  · exact Subgroup.inv_mem _ (Subgroup.mem_map.mpr
-      ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup d, rfl⟩)
-  · simp only [_root_.mul_inv_rev, inv_inv, map_mul, mul_inv_cancel_right]
+          Set (GL m S)) :=
+  f.map_upperTriangularCongruenceSubgroup_subset_mul_of_apply_eq_zero hI (σ := 1) fun i j hij ↦ by
+    exact Matrix.diagonal_apply_ne _ (by simpa using hij)
 
 /-- For an ideal in the Jacobson radical, the diagonal conjugates of the upper-triangular and
 upper-unitriangular congruence images cut out the same subgroup inside the latter image. -/

@@ -110,6 +110,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   units lies in `B(I)`, the diagonal entries of `g ∈ B(I)` are units when `I ≤ Ring.jacobson R`,
   and `(GeneralLinearGroup.diagonal d)⁻¹ * g ∈ U(I)` iff the diagonal of `g` is congruent to `d`
   modulo `I`.
+* `TauCeti.exists_eq_mul_diagGL_of_mem_upperTriangularCongruenceSubgroup`: every `g ∈ B(I)` is the
+  product of an element of `U(I)` and a diagonal matrix of units, for `I` in the Jacobson radical.
 
 ## References
 
@@ -167,6 +169,7 @@ theorem mem_upperTriangularCongruenceSubgroup_iff {g : GL m R} :
 
 /-- Reindexing along an isomorphism of linear orders preserves the upper-triangular congruence
 subgroups. -/
+@[simp]
 theorem reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype n] [LinearOrder n]
     (e : m ≃o n) {g : GL m R} :
     e.toEquiv.reindexGL R g ∈ upperTriangularCongruenceSubgroup n I ↔
@@ -176,6 +179,7 @@ theorem reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype
 
 /-- Reindexing along an isomorphism of linear orders preserves the images of the upper-triangular
 congruence subgroups under a ring homomorphism. -/
+@[simp]
 theorem reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff {n S : Type*} [Fintype n]
     [LinearOrder n] [CommRing S] (f : R →+* S) (e : m ≃o n) {g : GL m S} :
     e.toEquiv.reindexGL S g ∈
@@ -711,5 +715,20 @@ theorem inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff {g : GL m R}
     simpa [← map_inv, Matrix.diagonal_mul, mul_sub, ← mul_assoc] using h
   · have h := Ideal.mul_mem_left I ((d i)⁻¹ : Rˣ) (hd i)
     simpa [← map_inv, Matrix.diagonal_mul, mul_sub] using h
+
+/-- If `I` lies in the Jacobson radical, then every element of the upper-triangular congruence
+subgroup modulo `I` is the product of an element of the upper-unitriangular congruence subgroup and
+an invertible diagonal matrix. -/
+theorem exists_eq_mul_diagGL_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.jacobson R)
+    {g : GL m R} (hg : g ∈ upperTriangularCongruenceSubgroup m I) :
+    ∃ u ∈ upperUnitriangularCongruenceSubgroup m I, ∃ d : m → Rˣ,
+      g = u * GeneralLinearGroup.diagonal d := by
+  -- Extract the diagonal of the inverse to put the unitriangular factor on the left.
+  have hg' := inv_mem hg
+  let d := fun i ↦ (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hI hg' i).unit
+  have hu : (GeneralLinearGroup.diagonal d)⁻¹ * g⁻¹ ∈ upperUnitriangularCongruenceSubgroup m I := by
+    refine (inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg').mpr fun i ↦ ?_
+    simp [d, IsUnit.unit_spec]
+  exact ⟨_, inv_mem hu, d⁻¹, by simp⟩
 
 end TauCeti

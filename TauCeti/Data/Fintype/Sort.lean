@@ -31,6 +31,8 @@ For a map `g` on a well-founded linear order, a permutation `w` whose inverse is
 fiber of `g` is determined by `g ∘ w`, since a strictly increasing map on a fiber is determined by
 its range (`Equiv.Perm.eq_of_comp_eq_comp_of_inv_strictMonoOn_fibers`).
 
+A nonempty finite linear order is isomorphic to some `Fin (n + 1)` (`Fintype.orderIsoFin`).
+
 Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finset `T : Finset n` is
 the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`).
 
@@ -120,6 +122,13 @@ theorem image_orderIso_eq_filter_lt {n : Type*} [LinearOrder n] {N : ℕ}
 end Finset
 
 namespace Fintype
+
+/-- A nonempty finite linear order `α` is isomorphic to `Fin (n + 1)`, where `n + 1` is its
+cardinality. This is the form of `Fintype.orderIsoFinOfCardEq` for statements about the types
+`Fin (n + 1)`. -/
+noncomputable def orderIsoFin (α : Type*) [Fintype α] [LinearOrder α] [Nonempty α] :
+    α ≃o Fin (card α - 1 + 1) :=
+  (orderIsoFinOfCardEq α (Nat.sub_add_cancel card_pos).symm).symm
 
 /-- Every function `w` on a finite type to a linear order is antitone along some listing of the
 type: there is `σ : α ≃ Fin (card α)` such that `w ∘ σ.symm` is antitone. -/

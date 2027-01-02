@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
@@ -62,7 +63,9 @@ transvection membership properties:
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
 * `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
-  subgroup over the ring of integers `v.integer` of a valuation `v`.
+  subgroup over the ring of integers `v.integer` of a valuation `v`. If `v` is rank-one discrete, it
+  is the one for the normalization of `v`
+  (`Valuation.map_iwahori_integer_eq_discreteNormalization`).
 * `Valuation.mem_map_iwahori_iff_le_exp` and
   `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
   valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
@@ -541,6 +544,14 @@ theorem _root_.Valuation.map_iwahori_integer_eq :
       (iwahori m v.valuationSubring).map
         (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) :=
   (rfl)
+
+/-- The Iwahori subgroup of `GL_m(K)` over the ring of integers of a rank-one discrete valuation is
+the one over the valuation subring of its normalization. -/
+theorem _root_.Valuation.map_iwahori_integer_eq_discreteNormalization [v.IsRankOneDiscrete] :
+    (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) =
+      (iwahori m v.discreteNormalization.valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap v.discreteNormalization.valuationSubring K)) := by
+  rw [Valuation.valuationSubring_discreteNormalization, v.map_iwahori_integer_eq]
 
 /-- **Membership in the Iwahori subgroup over the ring of integers of a valuation.** An invertible
 matrix lies in the Iwahori subgroup if and only if its entries have valuation at most `1`, and less
