@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.Stieltjes.Basic
 public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeIntegral
+import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 /-!
 # Progressive signed Stieltjes integrals
@@ -25,8 +26,9 @@ requiring the signed integrand to be nonnegative or continuous.
 
 Strong progressivity is proved for a process `A` with increasing right-continuous paths and the
 measures `TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order with compact closed intervals
-and a second-countable order topology, such as `ℕ`, `ℝ≥0` or `ℝ`. On a dense order the increasing
-paths may instead be supplied as native `StieltjesFunction`s, and the measures are Mathlib's. The
+and a second-countable order topology, such as `ℕ`, `ℝ≥0` or `ℝ`. The increasing paths may instead
+be supplied as native `StieltjesFunction`s, with the measures
+`StieltjesFunction.toMeasure`, which are Mathlib's on a dense order. The
 interval `(a,t]` excludes an initial atom and retains terminal jumps. Continuity of the integral
 on `ℝ≥0` requires continuity of the integrator only on `(a,∞)`; the progressivity result permits
 jumps everywhere.
@@ -67,11 +69,11 @@ theorem IsStronglyProgressive.setIntegral_stieltjesMeasureOfMono
 /-- Pathwise Bochner integration against an adapted increasing right-continuous process
 preserves strong progressivity. Neither pathwise integrability nor sample moments are
 needed for this measurability assertion. -/
-theorem IsStronglyProgressive.setIntegral_stieltjesFunction [DenselyOrdered R]
+theorem IsStronglyProgressive.setIntegral_stieltjesFunction
     {f : Ω → StieltjesFunction R}
     (hH : IsStronglyProgressive ℱ H) (hf : Adapted ℱ (fun t ω ↦ f ω t)) (a : R) :
-    IsStronglyProgressive ℱ (fun t ω ↦ ∫ u in Ioc a t, H u ω ∂(f ω).measure) := by
-  simpa only [StieltjesFunction.stieltjesMeasureOfMono_eq, StieltjesFunction.toMeasure_eq_measure]
+    IsStronglyProgressive ℱ (fun t ω ↦ ∫ u in Ioc a t, H u ω ∂(f ω).toMeasure) := by
+  simpa only [StieltjesFunction.stieltjesMeasureOfMono_eq]
     using hH.setIntegral_stieltjesMeasureOfMono hf (fun ω ↦ (f ω).mono)
       (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.2 (f ω).right_continuous) a
 
@@ -90,7 +92,9 @@ theorem isStronglyPredictable_setIntegral_stieltjesFunction
     (a : ℝ≥0) (hc : ∀ ω, ContinuousOn (f ω) (Ioi a))
     (hi : ∀ ω T, IntegrableOn (H · ω) (Ioc a T) (f ω).measure) :
     IsStronglyPredictable ℱ (fun t ω ↦ ∫ u in Ioc a t, H u ω ∂(f ω).measure) := by
-  exact (hH.setIntegral_stieltjesFunction hf a).stronglyAdapted.isStronglyPredictable_of_continuous
+  have h := (hH.setIntegral_stieltjesFunction hf a).stronglyAdapted
+  simp only [StieltjesFunction.toMeasure_eq_measure] at h
+  exact h.isStronglyPredictable_of_continuous
     (fun ω ↦ (f ω).continuous_setIntegral_Ioc a (hc ω) (hi ω))
 
 /-- Under almost-sure continuity after `a` and pathwise local integrability, an accumulated
@@ -109,8 +113,9 @@ theorem exists_isStronglyPredictable_indist_setIntegral_stieltjesFunction
         Continuous (fun t ↦ ∫ u in Ioc a t, H u ω ∂(f ω).measure) := by
       filter_upwards [hc, hi] with ω hc hi
       exact (f ω).continuous_setIntegral_Ioc a hc hi
-    exact StronglyAdapted.exists_isStronglyPredictable_indist_of_ae_continuous
-      (hH.setIntegral_stieltjesFunction hf a).stronglyAdapted hcont
+    have h := (hH.setIntegral_stieltjesFunction hf a).stronglyAdapted
+    simp only [StieltjesFunction.toMeasure_eq_measure] at h
+    exact StronglyAdapted.exists_isStronglyPredictable_indist_of_ae_continuous h hcont
   · exact ⟨fun _ _ ↦ 0, stronglyMeasurable_const, .of_forall fun _ ↦ continuous_const,
       .of_forall fun _ _ ↦ (integral_of_not_completeSpace hE).symm⟩
 
