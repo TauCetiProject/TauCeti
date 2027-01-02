@@ -55,8 +55,10 @@ diffeomorphism of the model space read through it has explicit source and forwar
 
 ## Main results
 
-* `TauCeti.isLocalDiffeomorphAt_comp_extChartAt_symm_add`: a `C^n` map is a local
-  diffeomorphism along any chart slice on whose direction its differential is injective.
+* `TauCeti.isLocalDiffeomorphAt_comp_extChartAt_symm_add`: a `C^n` map, `1 ≤ n`, from a manifold
+  with a boundaryless model to a manifold modelled on a finite-dimensional space `E`, restricted to
+  a chart slice parametrized by `E`, is a local diffeomorphism at the base point if its differential
+  is injective along the slice.
 * `IsLocalDiffeomorph.coe_diffeomorphOfBijective`: the associated global diffeomorphism
   has the original forward map.
 * `OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`: extend any maximal-atlas chart
@@ -1089,9 +1091,12 @@ variable {𝕂 : Type*} [RCLike 𝕂] {E H F G : Type*}
   {X : Type*} [TopologicalSpace X] [ChartedSpace G X] [IsManifold J n X]
 
 /-- **Slices transverse to a kernel.** Let `f : X → M` be `C^n` (`1 ≤ n`) on an open neighbourhood
-`V` of `p`, where `X` is boundaryless and `M` is modelled on `E`. If `L : E →L[𝕂] F` is a direction
-on which `df_p` is injective, then `f` is a `C^n` local diffeomorphism at `0` along the slice
-`v ↦ φ⁻¹(φ p + L v)` through `p` in the direction of `L`, read in the chart `φ` at `p`. -/
+`V` of `p`, where `X` has a boundaryless model on `F` and `M` is modelled on a finite-dimensional
+space `E`. Let `L : E →L[𝕂] F` be such that `df_p ∘ L : E → T_{f p} M` is injective, and let `φ` be
+the chart at `p`. Then the restriction of `f` to the slice through `p` in the direction of `L`, the
+map `v ↦ f (φ⁻¹(φ p + L v))` from `E` to `M`, is a `C^n` local diffeomorphism at `0`. The slice has
+the dimension of `M`, and `E` must be finite-dimensional: a continuous linear map of `E` into itself
+which is injective and not onto is not a local diffeomorphism. -/
 theorem isLocalDiffeomorphAt_comp_extChartAt_symm_add {f : X → M} {V : Set X} (hn : 1 ≤ n)
     (hV : IsOpen V) (hf : ContMDiffOn J I n f V) {p : X} (hpV : p ∈ V) {L : E →L[𝕂] F}
     (hfL : Injective ((mfderiv J I f p).comp L)) :
