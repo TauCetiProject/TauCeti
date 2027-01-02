@@ -147,8 +147,9 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
 * `campanatoSeminormPow_const`: constants have vanishing Campanato seminorm.
 * `campanatoSeminormPow_le_two_rpow_mul_of_subset`: for `p ≥ 1` the Campanato seminorm on a set
   is at most `2^p` times the one on a larger set.
-* `exists_ball_subset_holderOnWith_preciseRepresentative_of_campanatoSeminormPow_ne_top`: on an
-  open set, functions in the Campanato space are locally Hölder continuous.
+* `exists_ball_subset_holderOnWith_preciseRepresentative_of_campanatoSeminormPow_ne_top`: for
+  `p ≥ 1` and `λ = n + p α` with `α > 0`, the precise representative of a locally integrable
+  function in `𝓛^{p,λ}(Ω)` on an open set `Ω` is `α`-Hölder on a ball around each point of `Ω`.
 * `exists_ae_eq_const_iff_campanatoSeminormPow_ne_top`: for `λ > n + p`, the Campanato space on a
   preconnected open set consists of the almost everywhere constant functions. No measure density
   property is needed here.

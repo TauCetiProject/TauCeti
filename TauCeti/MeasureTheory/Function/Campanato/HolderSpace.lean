@@ -305,12 +305,21 @@ private def toCampanatoSpaceFun (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠
   have h := memLp_and_campanatoSeminormPow_ne_top hΩ hμ hΩs hlam g g.ae_apply_eq_extend
   .of (Function.extend Subtype.val g 0) h.1 h.2
 
+private theorem toCampanatoSpaceFun_eq_of (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤)
+    (hΩs : Ω ⊆ s) (hlam : lam = finrank ℝ E + p * α) (g : HolderSpace α s F) :
+    toCampanatoSpaceFun hΩ hμ hΩs hlam g = .of (Function.extend Subtype.val g 0)
+      (memLp_and_campanatoSeminormPow_ne_top hΩ hμ hΩs hlam g g.ae_apply_eq_extend).1
+      (memLp_and_campanatoSeminormPow_ne_top hΩ hμ hΩs hlam g g.ae_apply_eq_extend).2 :=
+  rfl
+
 private theorem toLp_toCampanatoSpaceFun_ae_eq (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤)
     (hΩs : Ω ⊆ s) (hlam : lam = finrank ℝ E + p * α) (g : HolderSpace α s F) :
     ∀ᵐ x ∂μ.restrict Ω, ∀ hx : x ∈ s,
       CampanatoSpace.toLp (toCampanatoSpaceFun hΩ hμ hΩs hlam g) x = g ⟨x, hx⟩ := by
   have h : CampanatoSpace.toLp (toCampanatoSpaceFun hΩ hμ hΩs hlam g) =ᵐ[μ.restrict Ω]
-      Function.extend Subtype.val g 0 := CampanatoSpace.toLp_of_ae_eq _ _
+      Function.extend Subtype.val g 0 := by
+    rw [toCampanatoSpaceFun_eq_of]
+    exact CampanatoSpace.toLp_of_ae_eq _ _
   filter_upwards [h, g.ae_apply_eq_extend] with x hx hgx hxs
   rw [hx, hgx hxs]
 
@@ -333,6 +342,11 @@ private def toCampanatoSpaceₗ (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠
       ae_restrict_mem₀ hΩ] with x h h₁ hsmul hx
     rw [h (hΩs hx), hsmul, Pi.smul_apply, h₁ (hΩs hx), smul_apply]
 
+private theorem toCampanatoSpaceₗ_apply (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤)
+    (hΩs : Ω ⊆ s) (hlam : lam = finrank ℝ E + p * α) (g : HolderSpace α s F) :
+    toCampanatoSpaceₗ hΩ hμ hΩs hlam g = toCampanatoSpaceFun hΩ hμ hΩs hlam g :=
+  rfl
+
 private theorem norm_toCampanatoSpaceₗ_le (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤)
     (hΩs : Ω ⊆ s) (hlam : lam = finrank ℝ E + p * α) (g : HolderSpace α s F) :
     ‖toCampanatoSpaceₗ hΩ hμ hΩs hlam g‖ ≤
@@ -344,8 +358,8 @@ private theorem norm_toCampanatoSpaceₗ_le (hΩ : NullMeasurableSet Ω μ) (hμ
     (ENNReal.mul_ne_top (rpow_add_mul_rpow_ne_top hμ α) eNorm_ne_top) h
   rw [ENNReal.toReal_mul, toReal_eNorm] at h'
   refine le_of_eq_of_le ?_ h'
-  rw [← toReal_eNorm]
-  exact congrArg _ (CampanatoSpace.enorm_of _ _)
+  rw [← toReal_eNorm, toCampanatoSpaceₗ_apply, toCampanatoSpaceFun_eq_of,
+    CampanatoSpace.enorm_of]
 
 /-- **Hölder functions lie in the Campanato space.** For a null-measurable set `Ω` of finite
 measure, `Ω ⊆ s`, restricting to `Ω` is a continuous linear map from the bounded Hölder space
@@ -354,12 +368,18 @@ def toCampanatoSpace (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤) (hΩs
     (hlam : lam = finrank ℝ E + p * α) : HolderSpace α s F →L[ℝ] CampanatoSpace μ Ω p lam F :=
   (toCampanatoSpaceₗ hΩ hμ hΩs hlam).mkContinuous _ (norm_toCampanatoSpaceₗ_le hΩ hμ hΩs hlam)
 
+private theorem toCampanatoSpace_apply (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤)
+    (hΩs : Ω ⊆ s) (hlam : lam = finrank ℝ E + p * α) (g : HolderSpace α s F) :
+    toCampanatoSpace hΩ hμ hΩs hlam g = toCampanatoSpaceₗ hΩ hμ hΩs hlam g :=
+  LinearMap.mkContinuous_apply _ _ _ _
+
 /-- The image of a Hölder function `g` in the Campanato space is represented by `g` on `Ω`. -/
 theorem toLp_toCampanatoSpace_ae_eq (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤) (hΩs : Ω ⊆ s)
     (hlam : lam = finrank ℝ E + p * α) (g : HolderSpace α s F) :
     ∀ᵐ x ∂μ.restrict Ω, ∀ hx : x ∈ s,
-      CampanatoSpace.toLp (toCampanatoSpace hΩ hμ hΩs hlam g) x = g ⟨x, hx⟩ :=
-  toLp_toCampanatoSpaceFun_ae_eq hΩ hμ hΩs hlam g
+      CampanatoSpace.toLp (toCampanatoSpace hΩ hμ hΩs hlam g) x = g ⟨x, hx⟩ := by
+  rw [toCampanatoSpace_apply, toCampanatoSpaceₗ_apply]
+  exact toLp_toCampanatoSpaceFun_ae_eq hΩ hμ hΩs hlam g
 
 /-- The Campanato norm is at most `μ(Ω)^(1/p) + 2^α μ(B(0, 1))^(1/p)` times the Hölder norm. -/
 theorem norm_toCampanatoSpace_le (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤) (hΩs : Ω ⊆ s)
@@ -367,40 +387,6 @@ theorem norm_toCampanatoSpace_le (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω �
     ‖toCampanatoSpace (F := F) hΩ hμ hΩs hlam‖ ≤
       (μ Ω ^ p⁻¹ + 2 ^ (α : ℝ) * μ (closedBall 0 1) ^ p⁻¹).toReal :=
   LinearMap.mkContinuous_norm_le _ ENNReal.toReal_nonneg _
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [CompleteSpace F] in
-/-- On a set with positive density around each of its points, a continuous function on the closure
-is determined by its values at almost every point of the set. -/
-private theorem eq_of_ae_eq
-    (hdens : ∃ c : ℝ≥0, 0 < c ∧ ∃ ρ : ℝ, 0 < ρ ∧ ∀ x ∈ Ω, ∀ r : ℝ, 0 < r → r ≤ ρ →
-      (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω))
-    (hΩ : NullMeasurableSet Ω μ) {g₁ g₂ : HolderSpace α (closure Ω) F}
-    (h : ∀ᵐ x ∂μ.restrict Ω, ∀ hx : x ∈ closure Ω, g₁ ⟨x, hx⟩ = g₂ ⟨x, hx⟩) : g₁ = g₂ := by
-  obtain ⟨c, hc, ρ, hρ, hdens⟩ := hdens
-  have hclosed : IsClosed {x : closure Ω | g₁ x = g₂ x} := isClosed_eq g₁.continuous g₂.continuous
-  -- Near each point of `Ω` there are points of `Ω` at which `g₁` and `g₂` agree.
-  have hmem (x : E) (hx : x ∈ Ω) : g₁ ⟨x, subset_closure hx⟩ = g₂ ⟨x, subset_closure hx⟩ := by
-    refine hclosed.closure_subset_iff.2 subset_rfl (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
-    set r := min (ε / 2) ρ
-    have hr : 0 < r := lt_min (half_pos hε) hρ
-    have hpos : μ.restrict Ω (closedBall x r) ≠ 0 := by
-      rw [Measure.restrict_apply measurableSet_closedBall]
-      exact ((ENNReal.mul_pos (ENNReal.coe_ne_zero.2 hc.ne')
-        (measure_closedBall_pos μ x hr).ne').trans_le (hdens x hx r hr (min_le_right _ _))).ne'
-    have hne : (ae ((μ.restrict Ω).restrict (closedBall x r))).NeBot := ae_restrict_neBot.2 hpos
-    have hae : ∀ᵐ y ∂(μ.restrict Ω).restrict (closedBall x r),
-        (∀ hy : y ∈ closure Ω, g₁ ⟨y, hy⟩ = g₂ ⟨y, hy⟩) ∧ y ∈ Ω ∧ y ∈ closedBall x r := by
-      filter_upwards [ae_restrict_of_ae h, ae_restrict_of_ae (ae_restrict_mem₀ hΩ),
-        ae_restrict_mem measurableSet_closedBall] with y h₁ h₂ h₃ using ⟨h₁, h₂, h₃⟩
-    obtain ⟨y, hy, hyΩ, hyr⟩ := hae.exists
-    refine ⟨⟨y, subset_closure hyΩ⟩, hy _, ?_⟩
-    rw [Subtype.dist_eq, dist_comm]
-    linarith [mem_closedBall.1 hyr, min_le_left (ε / 2) ρ]
-  ext ⟨x, hx⟩
-  have hd : Dense ((↑) ⁻¹' Ω : Set (closure Ω)) := by
-    rw [Subtype.dense_iff]
-    simp [Subtype.image_preimage_coe, inter_eq_right.2 subset_closure]
-  exact hclosed.closure_subset_iff.2 (fun y hy ↦ hmem y hy) (hd ⟨x, hx⟩)
 
 end HolderSpace
 
@@ -417,7 +403,14 @@ def holderSpaceEquivCampanatoSpace (hα : 0 < α) (hΩ : NullMeasurableSet Ω μ
     (hlam : lam = finrank ℝ E + p * α) :
     HolderSpace α (closure Ω) F ≃L[ℝ] CampanatoSpace μ Ω p lam F :=
   .ofBijective (HolderSpace.toCampanatoSpace hΩ hμ subset_closure hlam)
-    (LinearMap.ker_eq_bot.2 fun g₁ g₂ h ↦ HolderSpace.eq_of_ae_eq hdens hΩ <| by
+    (LinearMap.ker_eq_bot.2 fun g₁ g₂ h ↦ HolderSpace.ext <| congrFun <| hΩ.ext_closure_of_ae_eq
+      (fun x hx U hU ↦ by
+        obtain ⟨c, hc, ρ, hρ, hdens⟩ := hdens
+        obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 hU
+        exact fun h0 ↦ Measure.restrict_closedBall_ne_zero_of_mul_le μ hc (lt_min hε hρ)
+          (hdens x hx _ (lt_min hε hρ) (min_le_right _ _)) (measure_mono_null
+            ((closedBall_subset_closedBall (min_le_left _ _)).trans hεU) h0))
+      g₁.continuous g₂.continuous <| by
       filter_upwards [g₁.toLp_toCampanatoSpace_ae_eq hΩ hμ subset_closure hlam,
         g₂.toLp_toCampanatoSpace_ae_eq hΩ hμ subset_closure hlam] with x h₁ h₂ hx
       rw [← h₁ hx, ← h₂ hx]

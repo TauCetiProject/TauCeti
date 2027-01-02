@@ -56,6 +56,9 @@ set whose closure contains the point, for any measure positive on nonempty open 
   `s` near a point of its closure holds on a non-null part of `s`.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
   by its values at almost every point of the set.
+* `MeasureTheory.NullMeasurableSet.ext_closure_of_ae_eq`: a continuous function on the closure of
+  a null-measurable set `s` is determined by its values at almost every point of `s`, when every
+  neighbourhood of a point of `s` charges `μ.restrict s`.
 * `IsOpen.eqOn_closure_inter_of_ae_eq`: two functions continuous on `closure U ∩ V` that agree
   almost everywhere on `U ∩ V` agree on `closure U ∩ V`.
 * `IsOpen.eqOn_diag_of_forall_ae_eq`: local continuous representatives of one function on balls
@@ -180,6 +183,32 @@ theorem ext_closure_of_ae_eq {Y : Type*} [TopologicalSpace Y] [T2Space Y] {U : S
     rw [hVS] at this
     exact this
   exact hpos.ne' hnull
+
+omit [μ.IsOpenPosMeasure] in
+/-- A continuous function on the closure of a null-measurable set `s` is determined by its values
+at almost every point of `s`, when every neighbourhood of a point of `s` charges `μ.restrict s`.
+This holds for instance for a set with the measure density property, and for an open set when `μ`
+charges every nonempty open set (`IsOpen.ext_closure_of_ae_eq`). -/
+theorem _root_.MeasureTheory.NullMeasurableSet.ext_closure_of_ae_eq {Y : Type*}
+    [TopologicalSpace Y] [T2Space Y] {s : Set X} (hs : NullMeasurableSet s μ)
+    (hpos : ∀ x ∈ s, ∀ U ∈ 𝓝 x, μ.restrict s U ≠ 0) {f g : closure s → Y} (hf : Continuous f)
+    (hg : Continuous g) (h : ∀ᵐ x ∂μ.restrict s, ∀ hx : x ∈ closure s, f ⟨x, hx⟩ = g ⟨x, hx⟩) :
+    f = g := by
+  by_contra hne
+  obtain ⟨y, hy⟩ := Function.ne_iff.1 hne
+  obtain ⟨V, hV, hVS⟩ := isOpen_induced_iff.1 (isOpen_ne_fun hf hg)
+  have hyV : (y : X) ∈ V := by
+    have : y ∈ (Subtype.val ⁻¹' V : Set (closure s)) := hVS ▸ hy
+    exact this
+  obtain ⟨x, hxV, hxs⟩ := mem_closure_iff.1 y.property V hV hyV
+  refine hpos x hxs V (hV.mem_nhds hxV) (measure_mono_null (fun z hz ↦ ?_)
+    (ae_iff.1 (h.and (ae_restrict_mem₀ hs))))
+  simp only [not_and_or, not_forall]
+  refine or_iff_not_imp_right.2 fun hzs ↦ ⟨subset_closure (not_not.1 hzs), ?_⟩
+  have : (⟨z, subset_closure (not_not.1 hzs)⟩ : closure s) ∈
+      (Subtype.val ⁻¹' V : Set (closure s)) := hz
+  rw [hVS] at this
+  exact this
 
 /-- Two functions continuous on `closure U ∩ V`, for open sets `U` and `V`, that agree almost
 everywhere on `U ∩ V` agree on `closure U ∩ V`, for a measure which charges every nonempty open
