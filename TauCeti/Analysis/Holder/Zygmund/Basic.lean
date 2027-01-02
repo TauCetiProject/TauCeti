@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LineDeriv
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.Topology.MetricSpace.Holder.DyadicSum
 
 /-!
 # The Hölder–Zygmund spaces of non-integer order are the bounded Hölder spaces

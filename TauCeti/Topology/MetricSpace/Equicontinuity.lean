@@ -49,8 +49,10 @@ family on a totally bounded set upgrades pointwise convergence on that set to un
   equicontinuous.
 * `HolderOnWith.uniformEquicontinuousOn`: maps sharing a Hölder constant and a positive exponent on
   a set are uniformly equicontinuous on it.
-* `Metric.uniformEquicontinuous_of_dist_le_mul_rpow`: so are maps that satisfy a common Hölder
-  bound at all sufficiently small distances.
+* `TauCeti.equicontinuousOn_of_forall_holderOnWith`: maps that share a Hölder constant and
+  a positive exponent on a relative neighbourhood of each point of a set are equicontinuous on it.
+* `Metric.uniformEquicontinuous_of_dist_le_mul_rpow`: maps that satisfy a common Hölder bound at
+  all sufficiently small distances are uniformly equicontinuous.
 * `TauCeti.tendsto_of_mem_closure_of_lipschitzWith`: pointwise convergence on a subset extends to
   a closure point where the pointwise limit has a within-set limit, for an eventually `K`-Lipschitz
   family.
@@ -243,6 +245,19 @@ theorem HolderOnWith.uniformEquicontinuousOn {ι X Y : Type*} [PseudoEMetricSpac
     ENNReal.tendsto_const_mul_rpow_nhds_zero_of_pos ENNReal.coe_ne_top hr
   obtain ⟨δ, hδ, H⟩ := ENNReal.nhds_zero_basis.mem_iff.1 (hC (gt_mem_nhds hε))
   exact ⟨δ, hδ, fun x y hxy i ↦ ((h i).edist_le hxy.2.1 hxy.2.2).trans_lt (H hxy.1)⟩
+
+/-- **Common local Hölder bounds give equicontinuity.** If each point `x ∈ s` has a relative
+neighbourhood in `s` on which all the maps `f i` are `r`-Hölder with one constant, for a fixed
+exponent `r > 0`, then the family `f` is equicontinuous on `s`. This is the local form of
+`HolderOnWith.uniformEquicontinuousOn`, which takes one constant on all of `s`. -/
+theorem TauCeti.equicontinuousOn_of_forall_holderOnWith {ι X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : ι → X → Y} {s : Set X} {r : NNReal} (hr : 0 < r)
+    (h : ∀ x ∈ s, ∃ C : NNReal, ∃ t ∈ 𝓝[s] x, ∀ i, HolderOnWith C r (f i) t) :
+    EquicontinuousOn f s := by
+  intro x hx U hU
+  obtain ⟨C, t, ht, hC⟩ := h x hx
+  exact ((HolderOnWith.uniformEquicontinuousOn f hr hC).equicontinuousOn x
+    (mem_of_mem_nhdsWithin hx ht) U hU).filter_mono (nhdsWithin_le_of_mem ht)
 
 /-- Maps satisfying `dist (F i x) (F i y) ≤ C * dist x y ^ r` for all `x` and `y` at distance less
 than `δ > 0`, with the same `C`, `δ` and `r > 0`, form a uniformly equicontinuous family. Compare

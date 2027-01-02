@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.Normed.Group.Real
 
 /-!
 # The interior Schauder estimate for divergence-form equations in scaled form

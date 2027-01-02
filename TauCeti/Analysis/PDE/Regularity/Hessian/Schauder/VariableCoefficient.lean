@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.HolderNorm
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Lp
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -222,7 +223,7 @@ theorem inv_smul_principal_coefficients_of_le_mul {α : ℝ≥0} {s t v : Set E}
       ∀ z ∈ v, ∀ i j, |((lam : ℝ)⁻¹ • a) z i j| ≤ M := by
   have hlamR : (0 : ℝ) < lam := hlam
   refine ⟨fun z hz ξ => ?_, fun z hz ξ => ?_, fun i j => ((hL i j).smul _).mono_const
-    (mul_nnnorm_inv_le_of_le_mul hlamR (by push_cast; exact le_rfl)), fun z hz i j => ?_⟩
+    (mul_nnnorm_inv_le_of_le_mul (by push_cast; exact le_rfl)), fun z hz i j => ?_⟩
   · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
       one_mul]
     exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ)

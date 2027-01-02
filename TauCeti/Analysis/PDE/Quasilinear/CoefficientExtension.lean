@@ -140,8 +140,8 @@ theorem exists_eq_and_uniformlyEllipticOn_closure_and_lipschitzOnWith_of_differe
   · -- The Lipschitz bound in `s` passes to the limit along `Ω`.
     have := mem_closure_iff_nhdsWithin_neBot.1 hx
     refine holderOnWith_one.2 (LipschitzOnWith.of_dist_le_mul fun s hs t ht => ?_)
-    exact le_of_tendsto (((hKx _ i j s (habs s)).holderOnWith.tendsto_extendFrom one_pos hx).dist
-      ((hKx _ i j t (habs t)).holderOnWith.tendsto_extendFrom one_pos hx))
+    exact le_of_tendsto (((hKx _ i j s (habs s)).holderOnWith.tendsto_extendFrom one_pos x).dist
+      ((hKx _ i j t (habs t)).holderOnWith.tendsto_extendFrom one_pos x))
       (eventually_nhdsWithin_of_forall fun y hy => (hLs M i j y hy).dist_le_mul s hs t ht)
 
 end CoefficientExtension

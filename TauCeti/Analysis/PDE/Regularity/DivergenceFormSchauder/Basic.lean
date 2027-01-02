@@ -791,7 +791,7 @@ theorem UniformlyEllipticOn.exists_contDiffOn_one_ae_eq
   have hhalf : (0 : ℝ≥0) < 1 / 2 := by norm_num
   obtain ⟨g, hg, hug, -⟩ :=
     W1p.exists_contDiffOn_one_ae_eq_of_continuousOn_preciseRepresentative u le_rfl
-      (continuousOn_of_forall_isCompact_holderOnWith Omega.isOpen hhalf fun _ hKΩ hK =>
+      (continuousOn_of_forall_isCompact_holderOnWith hhalf fun _ hKΩ hK =>
         exists_holderOnWith_preciseRepresentative_gradient_of_contDiffOn hhalf (by norm_num) hell ha
           hf hu hK hKΩ)
   exact ⟨g, hg, hug⟩

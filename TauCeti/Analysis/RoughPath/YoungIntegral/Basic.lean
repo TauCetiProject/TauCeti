@@ -361,7 +361,7 @@ theorem youngIntegral_add_youngIntegral_eq_mul_sub {X Y : ℝ → ℝ} {s t : �
   · refine (eq_sewing (Ξ := Ξ) (I := fun u v ↦ X v * Y v - X u * Y u)
       (K := (Cx : ℝ) * Cy) hαβ (fun _ _ _ _ _ _ _ ↦ by abel) ?_ le_rfl hst le_rfl).symm
     intro u v hu huv hv
-    simpa only [Ξ, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr huv)] using
+    simpa only [Ξ, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr huv), mul_comm (Y u)] using
       HolderOnWith.norm_mul_increment_sub_le hX hY ⟨hu, huv.trans hv⟩ ⟨hu.trans huv, hv⟩
 
 end TauCeti

@@ -180,7 +180,7 @@ theorem exists_norm_le_mul_norm_nonDivergenceOperatorL (hα₀ : 0 < α) (hα₁
       hα₀ hα₁ hb hbdry (∑ _i : Fin (n + 1), ∑ _j : Fin (n + 1), (K : ℝ)) K K B hlam
   refine ⟨8 * C, by positivity, fun a b c ha hak hbk hck hc u hu ↦ ?_⟩
   -- The coefficients, extended to `α`-Hölder functions on `closure Ω`.
-  have hext (f : HolderSpace α Ω ℝ) := HolderSpace.exists_holderOnWith_closure_and_norm_le hα₀ f
+  have hext (f : HolderSpace α Ω ℝ) := HolderSpace.exists_holderOnWith_closure_and_norm_le f
   choose A hAeq hAH hAbd using fun i j ↦ hext (a i j)
   choose Bc hBeq hBH _ using fun i ↦ hext (b i)
   obtain ⟨Cc, hCeq, hCH, hCbd⟩ := hext c
@@ -212,7 +212,6 @@ theorem exists_norm_le_mul_norm_nonDivergenceOperatorL (hα₀ : 0 < α) (hα₁
     (((hCH.mono subset_closure).mono_const (by exact_mod_cast hck)).mono_const hKB)
     (fun z hz ↦ by simpa using ((hCbd z (subset_closure hz)).trans hck).trans (mod_cast hKB))
     (fun z hz ↦ hCeq ⟨z, hz⟩ ▸ hc ⟨z, hz⟩) isOpen_univ (subset_univ _) hw.contDiffOn hw0 hwH
-    (K := ‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖₊)
     (F := ‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖₊)
     (HolderSpace.holderOnWith_of_apply_eq (s := (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
       (nonDivergenceOperatorL hΩ hb hα₁.le a b c u) fun x ↦ (hLu x.val x.property).symm)

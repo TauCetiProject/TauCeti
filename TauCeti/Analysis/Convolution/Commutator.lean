@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral

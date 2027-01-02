@@ -66,7 +66,7 @@ theorem mem_vanishingOnFrontierSubmodule_iff_closureExtend_eq_zero_on_frontier
     f ∈ vanishingOnFrontierSubmodule (k + 1) α Ω F ↔
       ∀ x ∈ frontier (Ω : Set E), f.closureExtend x = 0 :=
   mem_vanishingOnFrontierSubmodule_iff_closureExtend_eq_zero_on_frontier_of_tendsto
-    fun _ hx ↦ f.tendsto_closureExtend hΩ (frontier_subset_closure hx)
+    fun x _ ↦ f.tendsto_closureExtend hΩ x
 
 include hΩ in
 /-- On a convex open set, equality of quotient traces in positive derivative order agrees with
@@ -77,7 +77,7 @@ theorem mk_eq_iff_eqOn_closureExtend_frontier (f g : CkHolderSpaceOn (k + 1) α 
       CkHolderSpaceOn (k + 1) α Ω F ⧸ vanishingOnFrontierSubmodule (k + 1) α Ω F) =
       Submodule.Quotient.mk g ↔ EqOn f.closureExtend g.closureExtend (frontier (Ω : Set E)) :=
   mk_eq_iff_eqOn_closureExtend_frontier_of_tendsto f g
-    (fun _ hx ↦ f.tendsto_closureExtend hΩ (frontier_subset_closure hx))
-    (fun _ hx ↦ g.tendsto_closureExtend hΩ (frontier_subset_closure hx))
+    (fun x _ ↦ f.tendsto_closureExtend hΩ x)
+    (fun x _ ↦ g.tendsto_closureExtend hΩ x)
 
 end TauCeti.CkHolderSpaceOn

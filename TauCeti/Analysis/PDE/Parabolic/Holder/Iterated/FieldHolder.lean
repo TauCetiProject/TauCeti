@@ -142,7 +142,8 @@ theorem holderWith_mixedDerivL_of_le (hα : α ≤ 1) (u : ParabolicCkHolderSpac
       · exact ⟨_, hhalf, timeEHolderNorm_mixedDerivL_le_of_add_one_eq u (by omega)⟩
     have hle := eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le
       (spaceEHolderNorm_one_mixedDerivL_le u (r := r) (m := m) (by omega)) htime
-      (dist_mixedDerivL_le u r m) hα hβ one_pos one_pos
+      (fun _ _ _ _ ↦ dist_mixedDerivL_le u r m _ _) (fun _ _ _ _ ↦ dist_mixedDerivL_le u r m _ _)
+      hα hβ one_pos one_pos
     simp only [NNReal.one_rpow, mul_one] at hle
     refine eHolderNorm_le_iff.1 (hle.trans (le_of_eq ?_))
     congr 1
@@ -162,7 +163,7 @@ theorem holderWith_mixedDerivL_slabMk_of_add_one_le (hα : α ≤ 1)
     · -- Below the order `k - 1`, the field is bounded and Lipschitz in time.
       have hle := timeEHolderNorm_le_of_timeEHolderNorm_le
         (timeEHolderNorm_one_mixedDerivL_le u (r := r) (m := m) (by omega))
-        (dist_mixedDerivL_le u r m) (one_add_div_two_le_one hα) one_pos
+        (fun _ _ _ _ ↦ dist_mixedDerivL_le u r m _ _) (one_add_div_two_le_one hα) one_pos
       simp only [NNReal.one_rpow, mul_one] at hle
       refine hle.trans (le_of_eq ?_)
       congr 1
@@ -207,7 +208,7 @@ theorem holderWith_div_two_mixedDerivL_slabMk (hα : α ≤ 1)
     have hH := holderOnWith_univ.1 (HolderOnWith.of_le_of_dist_le (D := 2 * ‖u‖₊)
       (fun t _ s _ _ ↦ (holderWith_mixedDerivL_slabMk_of_add_one_le hα u (r := r) (m := m)
         (by omega) x).dist_le t s)
-      (fun t _ s _ ↦ dist_mixedDerivL_le u r m _ _) hγ one_pos)
+      (fun t _ s _ _ ↦ dist_mixedDerivL_le u r m _ _) hγ one_pos)
     refine hH.mono (le_of_eq ?_)
     simp only [NNReal.one_rpow, mul_one]
     ring

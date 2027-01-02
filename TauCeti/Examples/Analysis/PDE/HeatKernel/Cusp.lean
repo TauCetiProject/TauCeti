@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Holder.Cusp
 public import TauCeti.Analysis.PDE.HeatKernel.Zygmund
 
 /-!
@@ -51,15 +52,15 @@ namespace TauCeti.Examples.HeatFlowCusp
 Hölder–Zygmund space `𝒞^{1/2} = B^{1/2}_{∞,∞}(ℝ)`. -/
 def cusp (φ : ContDiffBump (0 : ℝ)) : BesovSpace ℂ φ ((1 / 2 : ℝ≥0) : ℝ) ∞ ∞ :=
   BesovSpace.ofHolderSpace ℂ φ (1 / 2)
-    (HolderSpace.truncatedCusp (E := ℝ) (by norm_num) (by norm_num) norm_one)
+    (HolderSpace.truncatedCusp (E := ℝ) (by norm_num) 1)
 
 /-- Near `0` the norm of the truncated cusp is the cusp. -/
 private theorem eqOn_norm_truncatedCusp :
-    Set.EqOn (fun x ↦ ‖(HolderSpace.truncatedCusp (E := ℝ) (α := 1 / 2) (by norm_num) (by norm_num)
-        (norm_one (α := ℂ))).toBoundedContinuousFunction x‖)
+    Set.EqOn (fun x ↦ ‖(HolderSpace.truncatedCusp (E := ℝ) (α := 1 / 2) (by norm_num)
+        (1 : ℂ)).toBoundedContinuousFunction x‖)
       (fun x ↦ ‖x‖ ^ ((1 / 2 : ℝ≥0) : ℝ)) (ball 0 1) := fun x hx ↦ by
   simpa only [HolderSpace.toBoundedContinuousFunction_apply] using
-    HolderSpace.eqOn_norm_truncatedCusp _ _ _ hx
+    HolderSpace.eqOn_norm_truncatedCusp _ norm_one hx
 
 /-- **The heat flow of the cusp stays a fixed distance away from it.** For every Littlewood–Paley
 bump `φ` there is `c > 0` such that `‖e^{tΔ} f - f‖_{𝒞^{1/2}} ≥ c` for every `t > 0`, and

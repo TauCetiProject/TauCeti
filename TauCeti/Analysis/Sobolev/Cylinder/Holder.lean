@@ -85,7 +85,7 @@ theorem exists_dist_continuousValue_le (hp : 2 < p) (hpt : p ≠ ∞) :
     ring
   have h := (HolderOnWith.of_dist_lt_of_dist_le (s := univ) (r := (1 - 2 / (p : ℝ)).toNNReal)
     one_pos (fun z _ w _ ↦ by simpa only [Real.coe_toNNReal _ hα, NNReal.coe_one] using hnear z w)
-    fun z _ w _ ↦ hfar z w).dist_le (mem_univ z) (mem_univ w)
+    fun z _ w _ _ ↦ hfar z w).dist_le (mem_univ z) (mem_univ w)
   rw [ENNReal.coe_toReal]
   refine h.trans_eq ?_
   simp only [Real.coe_toNNReal _ hα, NNReal.one_rpow, mul_one, NNReal.coe_add, NNReal.coe_mul,

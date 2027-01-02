@@ -20,13 +20,11 @@ public import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.ContinuousMap.Ordered
-import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.MetricSpace.IsometricSMul
-import Mathlib.Topology.MetricSpace.Lipschitz
-import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.Completion
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Topology.MetricSpace.Equicontinuity
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.UniformSpace.Ascoli
 
@@ -740,7 +738,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_holderOnWith {Z M : Type*}
   have hequi : EquicontinuousOn u U := equicontinuousOn_of_forall_holderOnWith hr fun x hx ↦ by
     obtain ⟨K, hK, hxK, hKU⟩ := exists_compact_subset hU hx
     obtain ⟨C, hC⟩ := hholder K hKU hK
-    exact ⟨C, K, mem_interior_iff_mem_nhds.1 hxK, hC⟩
+    exact ⟨C, K, nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.1 hxK), hC⟩
   obtain ⟨φ, hφ, v, hv, hconv⟩ :=
     exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hU hequi hpt
   -- A common Hölder bound passes to the limit.

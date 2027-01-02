@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

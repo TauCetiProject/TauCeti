@@ -195,7 +195,7 @@ theorem exists_mem_rotatingLineSubspace_augmentedConjWirtingerDerivL_eq (hk : 3 
     ∃ u ∈ rotatingLineSubspace k α, augmentedConjWirtingerDerivL α ℂ u = y := by
   obtain ⟨f, a, b⟩ := y
   -- The forcing, extended to the closed disc as an `α`-Hölder function.
-  obtain ⟨G, hGg, hG⟩ := f.exists_holderOnWith_closure hα0
+  obtain ⟨G, hGg, hG⟩ := f.exists_holderOnWith_closure
   rw [closure_unitBallOpens] at hG
   obtain ⟨u, ⟨K, huH⟩, hud, ⟨u', K', hu'H, hu'⟩, hubar, hub, hu0, hu1⟩ :=
     exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_and_eq_and_fderiv_eq_of_holderOnWith hk

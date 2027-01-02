@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Interior
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Interpolation
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -208,9 +209,9 @@ theorem exists_holderWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_holder
     exact key.dist_le (mem_closedBall_self (by positivity))
       (by rw [mem_closedBall, dist_comm]; exact hxy.le)
   -- Points at larger distance are handled by the bound `‖D²u‖ ≤ N`.
-  have hD : ∀ x ∈ univ, ∀ y ∈ univ,
+  have hD : ∀ x ∈ univ, ∀ y ∈ univ, δ ≤ dist x y →
       dist (iteratedFDeriv ℝ 2 u x) (iteratedFDeriv ℝ 2 u y) ≤ ((2 * N : ℝ≥0) : ℝ) := by
-    intro x _ y _
+    intro x _ y _ _
     refine (dist_le_norm_add_norm _ _).trans ?_
     push_cast
     linarith [hN₂ x, hN₂ y]
@@ -337,7 +338,7 @@ relative to `λ`. -/
 constant `L ≤ M λ` and `L u` is `α`-Hölder with constant `K`, then the entries of `λ⁻¹ • a` are
 `α`-Hölder with constant `M`, and the operator of `λ⁻¹ • a` applied to `u` is `α`-Hölder with
 constant `K ‖λ⁻¹‖₊`. -/
-private theorem holderWith_inv_smul_coefficients {α L M K : ℝ≥0} {lam : ℝ} (hlam : 0 < lam)
+private theorem holderWith_inv_smul_coefficients {α L M K : ℝ≥0} {lam : ℝ}
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {u : E → ℝ}
     (hL : ∀ i j, HolderWith L α (fun x => a x i j)) (hLM : (L : ℝ) ≤ M * lam)
     (hK : HolderWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
@@ -345,7 +346,7 @@ private theorem holderWith_inv_smul_coefficients {α L M K : ℝ≥0} {lam : ℝ
     (∀ i j, HolderWith M α (fun x => (lam⁻¹ • a) x i j)) ∧
       HolderWith (K * ‖lam⁻¹‖₊) α (fun x => ∑ i, ∑ j, (lam⁻¹ • a) x i j •
         fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
-  refine ⟨fun i j => ((hL i j).smul lam⁻¹).mono (mul_nnnorm_inv_le_of_le_mul hlam hLM), ?_⟩
+  refine ⟨fun i j => ((hL i j).smul lam⁻¹).mono (mul_nnnorm_inv_le_of_le_mul hLM), ?_⟩
   rw [sum_smul_fderiv_fderiv_smul_coefficients]
   exact hK.smul lam⁻¹
 
@@ -379,7 +380,7 @@ theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fder
       ratio M
   refine ⟨C, C.coe_nonneg, fun {a lam Lam L} hA hratio hL hLM {u N K} hu hN hmem hK => ?_⟩
   have hlam := hA.pos
-  obtain ⟨hL', hK'⟩ := holderWith_inv_smul_coefficients hlam hL hLM hK
+  obtain ⟨hL', hK'⟩ := holderWith_inv_smul_coefficients hL hLM hK
   rw [← coe_mul_nnnorm_inv_eq_div hlam.le K, ← NNReal.coe_add, ← NNReal.coe_mul,
     Real.toNNReal_coe]
   exact hC (hA.inv_smul_of_le_mul hratio) hL' hu hN hmem hK'
@@ -405,7 +406,7 @@ theorem exists_norm_le_of_sum_smul_fderiv_fderiv_of_le_mul
   obtain ⟨C, hC⟩ := exists_norm_le_of_sum_smul_fderiv_fderiv (n := n) hα hα1 1 ratio M
   refine ⟨C, C.coe_nonneg, fun {a lam Lam L} hA hratio hL hLM u N K hN hK => ?_⟩
   have hlam := hA.pos
-  obtain ⟨hL', hK'⟩ := holderWith_inv_smul_coefficients hlam hL hLM hK
+  obtain ⟨hL', hK'⟩ := holderWith_inv_smul_coefficients hL hLM hK
   refine (hC (hA.inv_smul_of_le_mul hratio) hL' u hN hK').trans_eq ?_
   simp [abs_of_pos hlam, div_eq_mul_inv]
 

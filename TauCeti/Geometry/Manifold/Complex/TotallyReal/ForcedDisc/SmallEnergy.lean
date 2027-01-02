@@ -958,13 +958,13 @@ theorem IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt
     (L * (1 + η)) (show 0 < 2 * η by positivity)
   refine ⟨min (min δ₁ δ₂) η, by positivity, fun K G u hG hGb hu huK hE ↦ ?_⟩
   have hsol := hu.isDiscSolution hG hGb huK
-  have htend {w : ℂ} (hw : w ∈ closedBall (0 : ℂ) 1) :
+  have htend (w : ℂ) :
       Tendsto u.extend (𝓝[ball 0 1] w) (𝓝 (u.closureExtend w)) := by
     rw [← coe_unitBallOpens]
-    exact tendsto_closureExtend (k := 0) (convex_unitBallOpens ℂ) u (closure_unitBallOpens ℂ ▸ hw)
+    exact tendsto_closureExtend (k := 0) (convex_unitBallOpens ℂ) u w
   have hbd (w : ℂ) (hw : w ∈ sphere (0 : ℂ) 1) :
       ∃ l ∈ range ι, Tendsto u.extend (𝓝[ball 0 1] w) (𝓝 l) :=
-    ⟨_, hu.boundary w hw, htend (sphere_subset_closedBall hw)⟩
+    ⟨_, hu.boundary w hw, htend w⟩
   have hd := h₁ (hsol.mono (by exact_mod_cast (min_le_left _ _).trans (min_le_left _ _))) hbd
     (hE.trans (by exact_mod_cast (min_le_left _ _).trans (min_le_left _ _)))
   have hg := h₂ (hsol.lipschitzOnWith η hd) fun z hz ↦ (hsol.norm_le z hz).trans
@@ -972,7 +972,7 @@ theorem IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt
   have hloc := hsol.isLocalSolution (R := range ι) (hδ := by
     have : (min (min δ₁ δ₂) η : ℝ≥0) ≤ 2 * η := (min_le_right _ _).trans (by
       rw [two_mul]; exact le_self_add)
-    exact_mod_cast this) hd hg (htend (by simp)) hbd
+    exact_mod_cast this) hd hg (htend _) hbd
   have hH := hC hηρ (hu.boundary 1 (by simp)) hloc
   rw [inter_eq_right.2 ball_subset_closedBall] at hH
   have hA : 2 * η ≤ (1 + C) * (2 * η) := le_mul_of_one_le_left zero_le le_self_add

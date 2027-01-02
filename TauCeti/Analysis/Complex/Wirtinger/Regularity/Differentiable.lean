@@ -164,8 +164,8 @@ theorem contDiffOn_one_of_differentiableAt_of_linear_of_holderOnWith {Ω : Opens
       (fun z ↦ -(a z * u z + b z * conj (u z))) Ω := fun z hz ↦ by
     linear_combination heq z hz
   have huc : ContinuousOn u Ω := fun z hz ↦ (hu z hz).continuousAt.continuousWithinAt
-  have hac := continuousOn_of_forall_isCompact_holderOnWith Ω.isOpen hα ha
-  have hbc := continuousOn_of_forall_isCompact_holderOnWith Ω.isOpen hα hb
+  have hac := continuousOn_of_forall_isCompact_holderOnWith hα ha
+  have hbc := continuousOn_of_forall_isCompact_holderOnWith hα hb
   have hg : ContinuousOn (fun z ↦ conjWirtingerDeriv u z 1) Ω :=
     (((hac.mul huc).add (hbc.mul (Complex.continuous_conj.comp_continuousOn huc))).neg).congr
       hdbar

@@ -206,7 +206,7 @@ theorem holderWith_iteratedFDeriv_cutoff_smul_of_thickening_subset {k : ℕ} {s 
     (fun x _ y _ hxy ↦ dist_iteratedFDeriv_cutoff_smul_le_of_forall_mem_tsupport
       (by positivity) (fun x hx y hxy ↦ (hball x hx).dist_le
         (mem_ball_self (by exact_mod_cast hδ)) (by rwa [mem_ball, dist_comm])) hxy)
-    (fun x _ y _ ↦ (dist_le_norm_add_norm _ _).trans (by
+    (fun x _ y _ _ ↦ (dist_le_norm_add_norm _ _).trans (by
       push_cast
       linarith [hbd x, hbd y]))
   refine holderOnWith_univ.mp (h.mono_const (le_of_eq ?_))

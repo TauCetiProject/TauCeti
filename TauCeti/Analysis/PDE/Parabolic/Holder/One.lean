@@ -460,7 +460,8 @@ private theorem eHolderNorm_le (hα : α ≤ 1) (f : ParabolicC1HolderSpace α E
   have hD : ∀ p q, dist (f p) (f q) ≤ ((2 * ‖valueL f‖₊ : ℝ≥0) : ℝ) := fun p q ↦ by
     simpa using (valueL f).dist_le_two_norm p q
   have h := eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le hspace
-    (ENNReal.coe_toNNReal f.timeEHolderNorm_lt_top.ne).ge hD hα
+    (ENNReal.coe_toNNReal f.timeEHolderNorm_lt_top.ne).ge (fun _ _ _ _ ↦ hD _ _)
+    (fun _ _ _ _ ↦ hD _ _) hα
     (by gcongr; exact le_add_self) one_pos one_pos
   refine h.trans (le_of_eq ?_)
   simp only [NNReal.one_rpow]

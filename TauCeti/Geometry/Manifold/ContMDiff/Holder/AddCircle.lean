@@ -177,7 +177,7 @@ theorem contMDiffHolder_of_eqOn_Ico {k : ℕ} {C α : ℝ≥0}
   have hδ' : (0 : ℝ≥0) < δ.toNNReal := Real.toNNReal_pos.2 hδ
   have hH : HolderOnWith (C + (2 * B).toNNReal * δ.toNNReal ^ (-(α : ℝ))) α
       (iteratedFDeriv ℝ k G) univ := by
-    refine HolderOnWith.of_dist_lt_of_dist_le hδ' (fun x _ y _ hxy ↦ ?_) (fun x _ y _ ↦ ?_)
+    refine HolderOnWith.of_dist_lt_of_dist_le hδ' (fun x _ y _ hxy ↦ ?_) (fun x _ y _ _ ↦ ?_)
     · obtain ⟨n, hn, hx⟩ := hball x
       have hy : y ∈ Metric.ball (n * p : ℝ) (p / 2 + δ) := by
         rw [Real.coe_toNNReal _ hδ.le, Real.dist_eq, abs_lt] at hxy

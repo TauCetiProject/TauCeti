@@ -697,7 +697,6 @@ theorem exists_isGeneralizedMinimizingMovement (hl : ∀ y, pure y ≤ l y)
   -- The `1/2`-Hölder bound on `[0, T]`, with constant
   -- `(2 (E - A) (1 + exp (8 (T + τ') / τ'))) ^ (1 / 2)`.
   set c : ℝ := 2 * (E - A) * (1 + Real.exp (8 * (T + τ') / τ')) with hc
-  have hc0 : 0 ≤ c := by positivity
   have hsq : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, s ≤ t → edist (u s) (u t) ^ 2 ≤
       ENNReal.ofReal (c * |s - t|) := fun s hs t ht hst ↦ by
     refine (hmod s t hs.1 hst).trans (ENNReal.ofReal_le_ofReal ?_)
@@ -706,7 +705,7 @@ theorem exists_isGeneralizedMinimizingMovement (hl : ∀ y, pure y ≤ l y)
       Real.exp_le_exp.2 (by gcongr; exact ht.2)
     nlinarith [mul_le_mul_of_nonneg_left hB (mul_nonneg (mul_nonneg zero_le_two hEA)
       (sub_nonneg.2 hst))]
-  exact ⟨_, HolderOnWith.of_edist_sq_le hc0 hsq⟩
+  exact ⟨_, HolderOnWith.of_edist_sq_le hsq⟩
 
 end EMetricSpace
 

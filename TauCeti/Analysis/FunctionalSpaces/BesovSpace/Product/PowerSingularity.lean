@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Holder.Zygmund.Basic
 public import TauCeti.Topology.MetricSpace.BallCutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.PowerSingularity
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.MetricSpace.Holder

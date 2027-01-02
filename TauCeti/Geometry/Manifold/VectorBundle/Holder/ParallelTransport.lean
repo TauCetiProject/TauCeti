@@ -360,7 +360,7 @@ theorem exists_forall_holderOnWith_coord_of_hasParallelIncrementLE {α : ℝ≥0
   obtain ⟨δ₁, hδ₁, h⟩ := hC δ hδ
   refine ⟨C + 2 * (min δ₁ 1).toNNReal ^ (-(α : ℝ)), fun u κ B hu i hB ↦
     (HolderOnWith.of_dist_le_add_mul_of_dist_le (K := C * κ) (L := C * B) (D := 2 * B) hα hδ₁
-      (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_).mono_const ?_⟩
+      (fun y hy z hz hyz ↦ ?_) fun y hy z hz _ ↦ ?_).mono_const ?_⟩
   · rw [dist_eq_norm]
     calc _ ≤ C * (κ * dist y z ^ (α : ℝ) + dist y z * ‖A.coord i u y‖) :=
           h α hα u κ κ.coe_nonneg hu i y hy z hz hyz

@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Regularity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.LowerOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -362,7 +363,8 @@ theorem nnHolderNorm_domRestrict_le_of_schauder_covering {X Y : Type*} [MetricSp
     linarith [hbd x hx, hbd y hy]
   have hcov := HolderOnWith.of_dist_lt_of_dist_le (half_pos hδ0)
     (fun x hx y hy hxy => (hloc x hx).dist_le ⟨mem_closedBall_self (by positivity), hx⟩
-      ⟨by rw [mem_closedBall, dist_comm]; exact_mod_cast hxy.le, hy⟩) hfar
+      ⟨by rw [mem_closedBall, dist_comm]; exact_mod_cast hxy.le, hy⟩)
+    fun x hx y hy _ => hfar x hx y hy
   have hΦs := NNReal.coe_le_coe.2 hcov.holderWith.nnholderNorm_le
   push_cast at hΦs
   rw [hN₁, hN₂] at hΦs

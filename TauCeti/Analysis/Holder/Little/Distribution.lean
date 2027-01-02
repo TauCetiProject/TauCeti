@@ -123,7 +123,7 @@ theorem isLocallyMemLittleBesovAt_of_contDiffOn (φ : ContDiffBump (0 : E)) (hα
   obtain ⟨δ, hδ, hδf⟩ := memLittleHolder_iff.1 hfl 1 one_pos
   have hfH : HolderOnWith (1 + 2 * M * δ.toNNReal ^ (-(α : ℝ))) α (iteratedFDeriv ℝ k f) s := by
     refine HolderOnWith.of_dist_lt_of_dist_le (Real.toNNReal_pos.2 hδ)
-      (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_
+      (fun y hy z hz hyz ↦ ?_) fun y hy z hz _ ↦ ?_
     · rw [Real.coe_toNNReal _ hδ.le] at hyz
       simpa [Subtype.dist_eq] using hδf ⟨y, hy⟩ ⟨z, hz⟩ hyz
     · refine (dist_le_norm_add_norm _ _).trans ?_

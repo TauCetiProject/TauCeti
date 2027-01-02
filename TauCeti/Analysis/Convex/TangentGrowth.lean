@@ -132,7 +132,7 @@ theorem differentiableAt_and_exists_holderOnWith_gradient_of_tangent_growth
   refine ⟨fun x hx ↦ (hgrad x hx).differentiableAt, _,
     HolderOnWith.of_dist_lt_of_dist_le (K := (2 ^ (1 + (α : ℝ)) * (C : ℝ)).toNNReal)
       (D := (2 * L).toNNReal) (δ := (r / 4).toNNReal) (Real.toNNReal_pos.2 (by positivity))
-      (fun x hx y hy hxy ↦ ?_) fun x hx y hy ↦ ?_⟩
+      (fun x hx y hy hxy ↦ ?_) fun x hx y hy _ ↦ ?_⟩
   · rw [(hgrad x hx).gradient, (hgrad y hy).gradient]
     rcases eq_or_ne y x with rfl | hyx
     · simp only [dist_self]

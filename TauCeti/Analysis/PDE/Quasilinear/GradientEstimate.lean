@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.Holder.Superposition
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
@@ -365,7 +366,7 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_
   obtain ⟨v, huv, hv⟩ := hDG hA' hAx' hAs' hG (hKG.trans le_self_add) hf
     (hfD.trans (by exact_mod_cast le_self_add)) hug hgw (hwL.weaken le_add_self)
     (fun x hx => (hw0 x hx).trans (by exact_mod_cast le_self_add)) hu'
-  obtain ⟨w₁, hw₁v, hw₁⟩ := hv.exists_eqOn_holderOnWith_closure hγ₀
+  obtain ⟨w₁, hw₁v, hw₁⟩ := hv.exists_eqOn_holderOnWith_closure
   have huw : ∀ {w}, EqOn w v Ω → W1p.value u =ᵐ[volume.restrict Ω] w :=
     fun hw => huv.trans (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => (hw hx).symm)
   obtain ⟨h₁, hae₁, hK₁, hsup₁⟩ :=
@@ -379,7 +380,7 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_
   obtain ⟨-, hvL⟩ := hCL (L := C₁.toNNReal) huv hvc hvM hae₁
     ((hK₁.continuousOn hβ₁).mono subset_closure)
     fun x hx => (hsup₁ x (subset_closure hx)).trans (Real.le_coe_toNNReal _)
-  obtain ⟨w₂, hw₂v, hw₂⟩ := (holderOnWith_one.2 hvL).exists_eqOn_holderOnWith_closure one_pos
+  obtain ⟨w₂, hw₂v, hw₂⟩ := (holderOnWith_one.2 hvL).exists_eqOn_holderOnWith_closure
   exact H₂ hA' hAx' hAs' hG hKG hf hfD hug hugD hDg hDgK hKg hDgM hw₂ (huw hw₂v) hu'
 
 /-- **The global `C^{1,β}` estimate for quasilinear equations.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded open

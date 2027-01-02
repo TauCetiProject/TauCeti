@@ -255,7 +255,7 @@ theorem exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_hasC2
       ∃ L : ℝ≥0, HolderOnWith L α (iteratedFDeriv ℝ 2 g) Ω := by
   -- Extend `f` to `closure Ω`, where it is bounded, hence square integrable on `Ω`. The weak
   -- equation only sees the values of `f` on `Ω`.
-  obtain ⟨f', hf'f, hf'⟩ := hf.exists_eqOn_holderOnWith_closure hα
+  obtain ⟨f', hf'f, hf'⟩ := hf.exists_eqOn_holderOnWith_closure
   have hu' : ∀ v : W1p0 volume Ω 2, energyFormH1 a 0 0 (u : W1p volume Ω 2)
       (v : W1p volume Ω 2) = ∫ x in Ω, f' x * W1p.value (v : W1p volume Ω 2) x := fun v => by
     rw [hu v]

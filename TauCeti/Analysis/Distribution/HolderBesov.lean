@@ -440,7 +440,7 @@ theorem exists_holderOnWith_of_forall_abs_integral_mul_sub_le
   -- The bounds at the scales `d` and `2 d` for points at distance `d < 1 / 2`.
   set M := (C + 2 ^ (m + r) * (C * 2 ^ (α : ℝ))) / ∫ z, φ z with hM
   refine ⟨_, HolderOnWith.of_dist_lt_of_dist_le (K := M.toNNReal) (D := (B + B).toNNReal)
-    (δ := 2⁻¹) (by positivity) (fun x hx y hy hxy ↦ ?_) fun x hx y hy ↦ ?_⟩
+    (δ := 2⁻¹) (by positivity) (fun x hx y hy hxy ↦ ?_) fun x hx y hy _ ↦ ?_⟩
   · rcases eq_or_ne x y with rfl | hne
     · rw [dist_self]
       positivity

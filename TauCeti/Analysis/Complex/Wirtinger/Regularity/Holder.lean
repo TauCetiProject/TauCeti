@@ -202,7 +202,7 @@ theorem HasWeakConjWirtingerDerivOn.contDiffOn_one_of_holderOnWith (hα : 0 < α
     (hgH : ∀ K ⊆ (Ω : Set ℂ), IsCompact K → ∃ C, HolderOnWith C α g K) :
     ContDiffOn ℝ 1 u Ω ∧ (∀ z ∈ Ω, conjWirtingerDeriv u z 1 = g z) ∧
       ∀ K ⊆ (Ω : Set ℂ), IsCompact K → ∃ C, HolderOnWith C α (fderiv ℝ u) K := by
-  have hg : ContinuousOn g Ω := continuousOn_of_forall_isCompact_holderOnWith Ω.isOpen hα hgH
+  have hg : ContinuousOn g Ω := continuousOn_of_forall_isCompact_holderOnWith hα hgH
   obtain ⟨h1, h2, h3⟩ := h.contDiffOn_of_holderOnWith (k := 0) hα hα1 hu
     (contDiffOn_zero.2 hg) fun K hKΩ hK ↦
       (hgH K hKΩ hK).imp fun _ hC ↦ holderOnWith_iteratedFDeriv_zero_iff.2 hC

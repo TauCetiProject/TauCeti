@@ -54,7 +54,7 @@ theorem contDiffOn_one_and_holderOnWith_fderiv {f : E → F} {U : Set E} {H α :
     (hH : HolderOnWith H α (fderiv ℝ f) {z | z ∈ U ∧ DifferentiableAt ℝ f z}) :
     ContDiffOn ℝ 1 f U ∧ HolderOnWith H α (fderiv ℝ f) U := by
   borelize E
-  obtain ⟨A, hAS, hA⟩ := hH.exists_eqOn_holderOnWith_closure hα
+  obtain ⟨A, hAS, hA⟩ := hH.exists_eqOn_holderOnWith_closure
   -- Almost every point of `U` is a point of differentiability, for the Haar measure.
   have hd : ∀ᵐ z ∂(Measure.addHaar : Measure E), z ∈ U →
       z ∈ {z | z ∈ U ∧ DifferentiableAt ℝ f z} :=

@@ -148,7 +148,7 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWi
   have hα'γ : α' ≤ γ := (min_le_left _ _).trans (min_le_right _ _)
   have hβα' : β ≤ α' := le_min (le_min hβα hβγ) hβ1.le
   -- The Hölder representative of `u`, extended to `closure Ω`.
-  obtain ⟨w, hwv, hwK⟩ := hvK.exists_eqOn_holderOnWith_closure (hβ.trans_le hβγ)
+  obtain ⟨w, hwv, hwK⟩ := hvK.exists_eqOn_holderOnWith_closure
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, ∀ x ∈ s, ∀ y ∈ s, edist x y ≤ D :=
     ⟨_, fun x hx y hy => Metric.edist_le_diam_of_mem hΩ.closure hx hy⟩
   -- `w` is bounded on the bounded set `closure Ω`, so its values lie in some `[-M, M]`, where the

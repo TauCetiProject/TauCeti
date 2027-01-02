@@ -65,7 +65,7 @@ theorem exists_continuousOn_eqOn_of_energyLimit_ne_top {K : Set Plane}
     intro x hx y hy
     rw [Real.dist_eq]
     exact hbound f hf x hx y hy
-  obtain ⟨g, hg, hgK⟩ := hholder.exists_eqOn_holderOnWith_closure hβ
+  obtain ⟨g, hg, hgK⟩ := hholder.exists_eqOn_holderOnWith_closure
   rw [closure_vertexSet hK] at hgK
   have hc := hgK.continuousOn hβ
   exact ⟨g, hc, hg, fun h hh he ↦ (he.trans hg.symm).of_subset_closure hh hc

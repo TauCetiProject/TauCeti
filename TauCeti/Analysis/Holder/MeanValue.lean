@@ -221,7 +221,7 @@ theorem holderWith_of_norm_le_of_norm_fderiv_le {g : E → F} {N₀ N₁ α : �
     rw [← NNReal.coe_le_coe, coe_nnNorm]
     exact hg1 x
   have h := HolderOnWith.of_le_of_dist_le (s := univ) (δ := 1) (D := 2 * N₀)
-    (fun x _ y _ _ => (holderWith_one.2 hL).dist_le x y) (fun x _ y _ => ?_) hα one_pos
+    (fun x _ y _ _ => (holderWith_one.2 hL).dist_le x y) (fun x _ y _ _ => ?_) hα one_pos
   · simpa only [NNReal.one_rpow, mul_one, holderOnWith_univ] using h
   · push_cast
     linarith [dist_le_norm_add_norm (g x) (g y), hg0 x, hg0 y]
@@ -236,7 +236,7 @@ theorem holderOnWith_thickening_of_norm_fderiv_le {Ω K : Set E} {g : E → F} {
     (hg1 : ∀ x ∈ Ω, ‖fderiv ℝ g x‖ ≤ N₁) :
     HolderOnWith (N₁ * δ ^ (1 - (α : ℝ)) + 2 * N₀ * δ ^ (-(α : ℝ))) α g (thickening δ K) := by
   have h := HolderOnWith.of_le_of_dist_le (f := g) (s := thickening δ K) (β := 1) (K := N₁)
-    (D := 2 * N₀) (fun x hx y _ hxy => ?_) (fun x hx y hy => ?_) hα hδ
+    (D := 2 * N₀) (fun x hx y _ hxy => ?_) (fun x hx y hy _ => ?_) hα hδ
   · simpa only [NNReal.coe_one] using h
   · -- The ball `B(x, δ)` is convex and lies in `Ω`, where `‖Dg‖ ≤ N₁`.
     have hball : ball x δ ⊆ Ω := fun z hz => hKΩ <| by

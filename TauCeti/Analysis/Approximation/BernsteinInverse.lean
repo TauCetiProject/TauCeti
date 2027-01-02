@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Polynomial.DerivativeBound
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.MetricSpace.Holder.DyadicSum
 
 /-!
 # Bernstein's inverse theorem of trigonometric approximation

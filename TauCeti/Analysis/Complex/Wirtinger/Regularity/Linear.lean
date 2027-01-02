@@ -101,8 +101,8 @@ theorem HasWeakConjWirtingerDerivOn.contDiffOn_one_of_linear_of_holderOnWith {u 
   have hγ1 : γ < 1 := (min_le_right _ _).trans_lt (by norm_num)
   -- the right side is continuous, hence locally `L⁴`, so `u` is `1 / 2`-Hölder on compact sets
   have hg : ContinuousOn (fun z ↦ -(a z * u z + b z * conj (u z))) Ω := by
-    have hac := continuousOn_of_forall_isCompact_holderOnWith Ω.isOpen hα ha
-    have hbc := continuousOn_of_forall_isCompact_holderOnWith Ω.isOpen hα hb
+    have hac := continuousOn_of_forall_isCompact_holderOnWith hα ha
+    have hbc := continuousOn_of_forall_isCompact_holderOnWith hα hb
     exact ((hac.mul hu).add (hbc.mul (Complex.continuous_conj.comp_continuousOn hu))).neg
   have hexp : ((1 : ℝ≥0∞) - 2 / 4).toNNReal = 2⁻¹ := by
     rw [ENNReal.toNNReal_sub (ENNReal.div_ne_top (by simp) (by simp)), ENNReal.toNNReal_div,

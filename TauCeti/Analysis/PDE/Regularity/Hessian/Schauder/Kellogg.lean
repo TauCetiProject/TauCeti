@@ -154,7 +154,7 @@ theorem exists_mem_nhds_holderOnWith_iteratedFDeriv_inter_of_laplacian_of_contin
       exact ⟨T, hT, C, hC.mono inter_subset_left⟩
   -- At the boundary: `v` represents the weak solution `u ∈ H¹₀(Ω)` of `-Δu = -f`, which is
   -- regular up to the boundary. The datum `-f` extends to a Hölder function `-g` on `closure Ω`.
-  obtain ⟨g, hgf, hg⟩ := hf.exists_eqOn_holderOnWith_closure hα
+  obtain ⟨g, hgf, hg⟩ := hf.exists_eqOn_holderOnWith_closure
   have hf2 : MemLp f 2 (volume.restrict Ω) :=
     ((hg.continuousOn hα).memLp_restrict_of_subset_isCompact hb.isCompact_closure hΩm
       subset_closure 2).ae_eq (ae_restrict_of_forall_mem hΩm fun _ hx => hgf hx)
@@ -227,7 +227,7 @@ theorem surjective_laplacianL_comp_subtypeL {α : ℝ≥0} (hα : 0 < α) (hα1 
     Function.Surjective
       (laplacianL α Ω ℝ ∘L (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL) := by
   intro f
-  obtain ⟨g, hgf, hgH, -⟩ := f.exists_holderOnWith_closure_and_norm_le hα
+  obtain ⟨g, hgf, hgH, -⟩ := f.exists_holderOnWith_closure_and_norm_le
   obtain ⟨v, hv, hvc, hv0, hΔv, ⟨L₁, hL₁⟩, L₂, hL₂⟩ :=
     PDE.exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two hα hα1 hbdry hb
       (hgH.mono subset_closure)

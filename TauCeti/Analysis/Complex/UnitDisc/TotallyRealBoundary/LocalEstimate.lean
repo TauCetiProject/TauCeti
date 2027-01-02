@@ -297,7 +297,7 @@ private theorem closureExtend_mem_and_norm_le_of_eq_smul [CompleteSpace E] {Λ :
   have : (𝓝[(unitBallOpens ℂ : Set ℂ)] w).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hwc
   have hlim : Tendsto (fun z ↦ χ z • y z) (𝓝[(unitBallOpens ℂ : Set ℂ)] w)
       (𝓝 (W.closureExtend w)) :=
-    (tendsto_closureExtend (convex_unitBallOpens ℂ) W hwc).congr'
+    (tendsto_closureExtend (convex_unitBallOpens ℂ) W w).congr'
       (by filter_upwards [self_mem_nhdsWithin] with z hz; rw [extend_apply_of_mem _ hz, hW])
   refine ⟨?_, le_of_tendsto hlim.norm ?_⟩
   · by_cases hwT : w ∈ T

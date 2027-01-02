@@ -242,7 +242,7 @@ theorem contDiffOn_and_conjWirtingerDeriv_add_add_eq_zero_of_esymm {m : ℕ} {α
     (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hm)).trans_lt hα1
   -- the right side is `(α / m)`-Hölder on compact sets, so the Schauder estimate applies
   obtain ⟨hcd, hcl, hcH⟩ := (hweak j hj).contDiffOn_one_of_holderOnWith hβ hβ1
-    (continuousOn_of_forall_isCompact_holderOnWith hU hα (hc j hj)) fun K hKU hK ↦
+    (continuousOn_of_forall_isCompact_holderOnWith hα (hc j hj)) fun K hKU hK ↦
       exists_holderOnWith_neg_smul_add_smul_apply_one hj hK (fun z hz ↦ hR z (hKU hz))
         (fun i hi ↦ hc i hi K hKU hK) (hν K hKU hK) (hμ K hKU hK)
   refine ⟨hcd, fun z hz ↦ ContinuousLinearMap.coe_injective (LinearMap.ext_ring ?_), hcH⟩
@@ -296,8 +296,8 @@ theorem exists_strictMono_contDiffOn_of_esymm {m : ℕ} {p : ℝ≥0} (hp : 2 < 
   · exact ⟨id, strictMono_id, 0, fun _ ↦ 0, by simp, by simp, by simp⟩
   obtain ⟨φ, hφ, c, R₀, hc, hR₀, hweak⟩ := exists_strictMono_hasWeakConjWirtingerDerivOn_of_esymm
     hp hU hb hcard hbR hρ hνΛ hμΛ hν
-    (continuousOn_of_forall_isCompact_holderOnWith hU (hβ hm) hν₀) hμ
-    (continuousOn_of_forall_isCompact_holderOnWith hU (hβ hm) hμ₀) hr hr₀
+    (continuousOn_of_forall_isCompact_holderOnWith (hβ hm) hν₀) hμ
+    (continuousOn_of_forall_isCompact_holderOnWith (hβ hm) hμ₀) hr hr₀
   have hreg := contDiffOn_and_conjWirtingerDeriv_add_add_eq_zero_of_esymm hα hα1 hU hR₀
     (fun j hj K hKU hK ↦ (hc j hj).2 K hK hKU) hν₀ hμ₀ hweak
   exact ⟨φ, hφ, c, R₀, fun j hj ↦ ⟨(hc j hj).1, (hreg j hj).1⟩, hR₀,

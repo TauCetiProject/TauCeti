@@ -40,10 +40,11 @@ Its constants depend neither on the dimension nor on the slab. For `α < 1` the 
   `TauCeti.ParabolicSpaceTime.timeEHolderNorm_one_le_of_hasDerivWithinAt`: bounded derivatives
   give Lipschitz bounds in space and in time.
 * `TauCeti.ParabolicSpaceTime.timeEHolderNorm_le_of_timeEHolderNorm_le`: the temporal seminorm
-  with a smaller exponent, from a temporal seminorm and an oscillation bound.
+  with a smaller exponent, from a temporal seminorm and a bound on the increments in time at
+  distance at least the scale.
 * `TauCeti.ParabolicSpaceTime.eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le`:
-  the parabolic seminorm with a smaller exponent, from separate seminorms and an oscillation
-  bound.
+  the parabolic seminorm with a smaller exponent, from separate seminorms and bounds on the
+  increments in space and in time at distance at least the respective scale.
 * `TauCeti.ParabolicSpaceTime.eHolderNorm_add_eHolderNorm_le`: the absorption of the
   lower-order parabolic seminorms of `u` and `D_x u`.
 * `TauCeti.ParabolicSpaceTime.holderWith_comp_time`: a function of time alone with bounded
@@ -66,40 +67,44 @@ namespace TauCeti.ParabolicSpaceTime
 variable {E F : Type*} {a b : ℝ}
 
 /-- **The temporal seminorm at a smaller exponent.** Let `v` be a function on the slab
-`E × [a, b]` whose values lie within distance `D` of each other, with temporal `β`-seminorm at
-most `K`. If `γ ≤ β`, then for every scale `δ > 0` the temporal `γ`-seminorm of `v` is at most
-`K δ^(β - γ) + D δ^(-γ)`. -/
+`E × [a, b]` with temporal `β`-seminorm at most `K`, and let `δ > 0` be a scale such that the values
+of `v` at one position and at times at distance at least `δ` lie within distance `D` of each other.
+If `γ ≤ β`, then the temporal `γ`-seminorm of `v` is at most `K δ^(β - γ) + D δ^(-γ)`. -/
 theorem timeEHolderNorm_le_of_timeEHolderNorm_le [PseudoMetricSpace F]
     {v : slab (E := E) a b → F} {β γ K D δ : ℝ≥0} (h : timeEHolderNorm β v ≤ K)
-    (hD : ∀ p q, dist (v p) (v q) ≤ D) (hγ : γ ≤ β) (hδ : 0 < δ) :
+    (hD : ∀ (x : E) (t s : Icc a b), δ ≤ dist t s → dist (v (slabMk x t)) (v (slabMk x s)) ≤ D)
+    (hγ : γ ≤ β) (hδ : 0 < δ) :
     timeEHolderNorm γ v ≤ ↑(K * δ ^ ((β : ℝ) - γ) + D * δ ^ (-(γ : ℝ))) := by
   refine timeEHolderNorm_le_iff.2 fun x => ?_
   have hx : HolderOnWith K β (fun t => v (slabMk x t)) univ :=
     fun t _ s _ => timeEHolderNorm_le_iff.1 h x t s
   exact fun t s => HolderOnWith.of_le_of_dist_le (fun _ ht _ hs _ => hx.dist_le ht hs)
-    (fun _ _ _ _ => hD _ _) hγ hδ t (mem_univ t) s (mem_univ s)
+    (fun t _ s _ => hD x t s) hγ hδ t (mem_univ t) s (mem_univ s)
 
 /-- **The parabolic seminorm at a smaller exponent.** Let `v` be a function on the slab
-`E × [a, b]` whose values lie within distance `D` of each other, with spatial `β₁`-seminorm at most
-`K₁` and temporal `β₂`-seminorm at most `K₂`. If `α ≤ β₁` and `α / 2 ≤ β₂`, then for all spatial
-and temporal scales `δ₁, δ₂ > 0` the parabolic `α`-seminorm of `v` is at most
-`K₁ δ₁^(β₁ - α) + D δ₁^(-α) + K₂ δ₂^(β₂ - α / 2) + D δ₂^(-α / 2)`. -/
-theorem eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le [MetricSpace E]
-    [PseudoMetricSpace F] {v : slab (E := E) a b → F} {α β₁ β₂ K₁ K₂ D δ₁ δ₂ : ℝ≥0}
+`E × [a, b]` with spatial `β₁`-seminorm at most `K₁` and temporal `β₂`-seminorm at most `K₂`. Let
+`δ₁, δ₂ > 0` be a spatial and a temporal scale such that the values of `v` at one time and at
+positions at distance at least `δ₁` lie within distance `D₁` of each other, and those at one
+position and at times at distance at least `δ₂` within distance `D₂`. If `α ≤ β₁` and
+`α / 2 ≤ β₂`, then the parabolic `α`-seminorm of `v` is at most
+`K₁ δ₁^(β₁ - α) + D₁ δ₁^(-α) + K₂ δ₂^(β₂ - α / 2) + D₂ δ₂^(-α / 2)`. -/
+theorem eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le [PseudoMetricSpace E]
+    [PseudoMetricSpace F] {v : slab (E := E) a b → F} {α β₁ β₂ K₁ K₂ D₁ D₂ δ₁ δ₂ : ℝ≥0}
     (h₁ : spaceEHolderNorm β₁ v ≤ K₁) (h₂ : timeEHolderNorm β₂ v ≤ K₂)
-    (hD : ∀ p q, dist (v p) (v q) ≤ D) (hα₁ : α ≤ β₁) (hα₂ : α / 2 ≤ β₂) (hδ₁ : 0 < δ₁)
-    (hδ₂ : 0 < δ₂) :
-    eHolderNorm α v ≤ ↑(K₁ * δ₁ ^ ((β₁ : ℝ) - α) + D * δ₁ ^ (-(α : ℝ)) +
-      (K₂ * δ₂ ^ ((β₂ : ℝ) - (α / 2 : ℝ≥0)) + D * δ₂ ^ (-((α / 2 : ℝ≥0) : ℝ)))) := by
+    (hD₁ : ∀ (t : Icc a b) (x y : E), δ₁ ≤ dist x y → dist (v (slabMk x t)) (v (slabMk y t)) ≤ D₁)
+    (hD₂ : ∀ (x : E) (t s : Icc a b), δ₂ ≤ dist t s → dist (v (slabMk x t)) (v (slabMk x s)) ≤ D₂)
+    (hα₁ : α ≤ β₁) (hα₂ : α / 2 ≤ β₂) (hδ₁ : 0 < δ₁) (hδ₂ : 0 < δ₂) :
+    eHolderNorm α v ≤ ↑(K₁ * δ₁ ^ ((β₁ : ℝ) - α) + D₁ * δ₁ ^ (-(α : ℝ)) +
+      (K₂ * δ₂ ^ ((β₂ : ℝ) - (α / 2 : ℝ≥0)) + D₂ * δ₂ ^ (-((α / 2 : ℝ≥0) : ℝ)))) := by
   refine (eHolderNorm_le_spaceEHolderNorm_add_timeEHolderNorm α v).trans ?_
   rw [ENNReal.coe_add]
   gcongr
-  · refine spaceEHolderNorm_le_iff.2 fun t => ?_
-    have ht : HolderOnWith K₁ β₁ (fun x => v (slabMk x t)) univ :=
-      fun x _ y _ => spaceEHolderNorm_le_iff.1 h₁ t x y
-    exact fun x y => HolderOnWith.of_le_of_dist_le (fun _ hx _ hy _ => ht.dist_le hx hy)
-      (fun _ _ _ _ => hD _ _) hα₁ hδ₁ x (mem_univ x) y (mem_univ y)
-  · exact timeEHolderNorm_le_of_timeEHolderNorm_le h₂ hD hα₂ hδ₂
+  · refine spaceEHolderNorm_le_iff_forall_eHolderNorm_le.2 fun t => eHolderNorm_le_coe_iff.2 ?_
+    have ht : HolderWith K₁ β₁ fun x => v (slabMk x t) :=
+      eHolderNorm_le_coe_iff.1 (spaceEHolderNorm_le_iff_forall_eHolderNorm_le.1 h₁ t)
+    exact holderOnWith_univ.1 <| HolderOnWith.of_le_of_dist_le (fun x _ y _ _ => ht.dist_le x y)
+      (fun x _ y _ => hD₁ t x y) hα₁ hδ₁
+  · exact timeEHolderNorm_le_of_timeEHolderNorm_le h₂ hD₂ hα₂ hδ₂
 
 /-- Values bounded in norm by `C` on the slab lie within distance `2 C` of each other. -/
 private theorem dist_le_two_mul_of_norm_le [SeminormedAddCommGroup F] {w : E → ℝ → F} {C : ℝ≥0}
@@ -171,7 +176,8 @@ theorem holderWith_comp_time {g g' : ℝ → F} {α A A' δ : ℝ≥0}
     exact hα
   have h := eHolderNorm_le_spaceEHolderNorm_add_timeEHolderNorm α v
   rw [hspace, zero_add] at h
-  have h' := h.trans (timeEHolderNorm_le_of_timeEHolderNorm_le hlip hD hα₂ hδ)
+  have h' := h.trans (timeEHolderNorm_le_of_timeEHolderNorm_le hlip (fun _ _ _ _ => hD _ _)
+    hα₂ hδ)
   refine fun p q => (eHolderNorm_le_iff.1 h' p q).trans_eq ?_
   simp only [NNReal.coe_one, NNReal.coe_div, NNReal.coe_ofNat]
 
@@ -277,10 +283,12 @@ theorem eHolderNorm_add_eHolderNorm_le {α ε M₀ M₂ Mₜ H₂ Hₜ : ℝ≥0
   have hε₂ : 0 < ε ^ 2 := by positivity
   have hU := eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le
     (spaceEHolderNorm_one_le_of_hasFDerivAt hu' hM₁)
-    (timeEHolderNorm_one_le_of_hasDerivWithinAt huₜ hMₜ) (dist_le_two_mul_of_norm_le hM₀) hα
-    hα₂ hε hε₂
+    (timeEHolderNorm_one_le_of_hasDerivWithinAt huₜ hMₜ)
+    (fun _ _ _ _ => dist_le_two_mul_of_norm_le hM₀ _ _)
+    (fun _ _ _ _ => dist_le_two_mul_of_norm_le hM₀ _ _) hα hα₂ hε hε₂
   have hU' := eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le hS₂ hK
-    (dist_le_two_mul_of_norm_le hM₁) hα hα₂' hε hε₂
+    (fun _ _ _ _ => dist_le_two_mul_of_norm_le hM₁ _ _)
+    (fun _ _ _ _ => dist_le_two_mul_of_norm_le hM₁ _ _) hα hα₂' hε hε₂
   refine (add_le_add hU hU').trans ?_
   rw [← ENNReal.coe_add, ENNReal.coe_le_coe]
   exact absorption_constant_le hε hε₁

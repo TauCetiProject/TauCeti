@@ -16,6 +16,7 @@ import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Normed.Group.Real
 
 /-!
 # Schauder estimates for divergence-form equations with data in a Morrey space

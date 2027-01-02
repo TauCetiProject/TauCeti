@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 
 /-!
 # The cutoff of a closed ball

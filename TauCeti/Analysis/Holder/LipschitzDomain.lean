@@ -106,8 +106,9 @@ theorem exists_holderOnWith_of_norm_fderiv_le {Ω : Set E} (hΩ : Ω.IsLipschitz
         (∀ x ∈ Ω, ‖fderiv ℝ g x‖ ≤ L) → HolderOnWith (C * (L + M)) α g Ω := by
   obtain ⟨C₀, δ, hδ, hnear⟩ := hΩ.exists_dist_le_of_norm_fderiv_le hb
   refine ⟨C₀ * δ ^ (1 - (α : ℝ)) + 2 * δ ^ (-(α : ℝ)), fun {G} _ _ g M L hdiff hval hder ↦ ?_⟩
-  have hfar : ∀ x ∈ Ω, ∀ y ∈ Ω, dist (g x) (g y) ≤ ((2 * M : ℝ≥0) : ℝ) := by
-    intro x hx y hy
+  have hfar : ∀ x ∈ Ω, ∀ y ∈ Ω, δ ≤ dist x y →
+      dist (g x) (g y) ≤ ((2 * M : ℝ≥0) : ℝ) := by
+    intro x hx y hy _
     rw [dist_eq_norm]
     push_cast
     linarith [norm_sub_le (g x) (g y), hval x hx, hval y hy]

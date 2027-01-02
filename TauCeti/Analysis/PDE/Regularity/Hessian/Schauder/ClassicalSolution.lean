@@ -98,7 +98,7 @@ private theorem exists_memVMO_apply_eq_toEuclideanCLM (hα : 0 < α)
     (hb : Bornology.IsBounded (Ω : Set E)) (a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ) :
     ∃ (A : E → E →L[ℝ] E) (Λ : ℝ≥0), MemVMO A volume ∧ (∀ x, ‖A x‖ ≤ Λ) ∧
       ∀ x : Ω, A x = Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.of fun i j ↦ a i j x) := by
-  choose g hg hgH using fun i j ↦ HolderSpace.exists_holderOnWith_closure hα (a i j)
+  choose g hg hgH using fun i j ↦ HolderSpace.exists_holderOnWith_closure (a i j)
   have hcont : ContinuousOn
       (fun x ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.of fun i j ↦ g i j x))
       (closure (Ω : Set E)) :=
@@ -173,7 +173,7 @@ private theorem exists_holderWith_of_memLp_nonDivergenceOperatorL {E' : Type*}
   -- The coefficients on the whole space.
   obtain ⟨A, Λ, hA, hAΛ, hAeq⟩ := exists_memVMO_apply_eq_toEuclideanCLM hα₀ hb a
   have hext (f : HolderSpace α Ω ℝ) : ∃ g : E → ℝ, (∀ x : Ω, g x = f x) ∧ ContinuousOn g Ω :=
-    (HolderSpace.exists_holderOnWith_closure hα₀ f).imp fun _ h ↦
+    (HolderSpace.exists_holderOnWith_closure f).imp fun _ h ↦
       ⟨h.1, (h.2.mono subset_closure).continuousOn hα₀⟩
   choose B hBeq hB using fun i ↦ hext (b i)
   obtain ⟨c₀, hceq, hc₀⟩ := hext c
@@ -236,7 +236,7 @@ private theorem exists_holderWith_of_abs_nonDivergenceOperatorL_le {E' : Type*}
   set V := measureUnivNNReal (volume.restrict (Ω : Set E)) ^ (q : ℝ≥0∞).toReal⁻¹
   refine ⟨C * V, fun u hu F M hF hM ↦ ?_⟩
   obtain ⟨f, hfeq, hfH⟩ :=
-    HolderSpace.exists_holderOnWith_closure hα₀ (nonDivergenceOperatorL hΩ hb hα₁.le a b c u)
+    HolderSpace.exists_holderOnWith_closure (nonDivergenceOperatorL hΩ hb hα₁.le a b c u)
   have hfF : ∀ᵐ x ∂volume.restrict (Ω : Set E), ‖f x‖ ≤ F :=
     ae_restrict_of_forall_mem hΩm fun x hx ↦ by
       simpa only [hfeq ⟨x, hx⟩, Real.norm_eq_abs] using hF ⟨x, hx⟩

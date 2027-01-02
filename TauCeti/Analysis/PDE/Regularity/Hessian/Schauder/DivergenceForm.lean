@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Solvability
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Holder.C2HolderBoundary.Extension
 import TauCeti.Analysis.Holder.LipschitzDomain
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.PDE.DirichletProblem.Uniqueness
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch

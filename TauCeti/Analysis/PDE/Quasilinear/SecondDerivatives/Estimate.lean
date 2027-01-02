@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.PDE.Quasilinear.GradientEstimate
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic
@@ -153,7 +154,7 @@ private theorem exists_holderOnWith_gradient_and_norm_le_of_sub_mem_w1p0Submodul
       (EuclideanSpace ℝ (Fin n)) :=
     hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
   obtain ⟨Cf, hCf⟩ := W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend
-    (μ := volume) hb hLip hα hα1.le (p := 2)
+    (μ := volume) hb hLip hα1.le (p := 2)
   -- The global `C^{1,β}` estimate with boundary values at `β = α`, for a datum in `L^∞(Ω)`, with
   -- every bound on the data at most `D₁ = 2D + C_f D`.
   set D₁ : ℝ≥0 := 2 * D + Cf * D
@@ -292,7 +293,7 @@ theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_
   obtain ⟨C₁, H₁⟩ := exists_holderOnWith_gradient_and_norm_le_of_sub_mem_w1p0Submodule hb hbdry hα
     hα1 lam Lam hM Kx L D
   obtain ⟨Cf, hCf⟩ := W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend
-    (μ := volume) hb hLip hα hα1.le (p := 2)
+    (μ := volume) hb hLip hα1.le (p := 2)
   -- Continuous representatives with continuous bounded gradients are Lipschitz on `Ω`.
   obtain ⟨CL, hCL⟩ :=
     W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq (μ := volume) hb hLip (p := 2)

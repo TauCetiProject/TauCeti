@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.FDeriv.HolderQuotient
 public import TauCeti.Analysis.Holder.Little.Cusp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 
 /-!
 # Hölder quotients of the power cusps `|x|^β`

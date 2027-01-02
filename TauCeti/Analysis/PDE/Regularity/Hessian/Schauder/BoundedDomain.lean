@@ -429,7 +429,8 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closure_of_sum_smul_fderiv_fderiv
     linarith [hN2 z hz, hN2 w hw,
       dist_le_norm_add_norm (iteratedFDeriv ℝ 2 u z) (iteratedFDeriv ℝ 2 u w)]
   refine (HolderOnWith.of_dist_lt_of_dist_le hδ
-    (hA hEll hEll' hL hM hU hΩU hu hu0 hN0 hN1 hN2 hV hK) hfar).mono_const ?_
+    (hA hEll hEll' hL hM hU hΩU hu hu0 hN0 hN1 hN2 hV hK)
+    fun z hz w hw _ => hfar z hz w hw).mono_const ?_
   calc A * (K + N) + 2 * N * δ ^ (-(α : ℝ))
       ≤ A * (K + N) + 2 * (K + N) * δ ^ (-(α : ℝ)) := by
         gcongr

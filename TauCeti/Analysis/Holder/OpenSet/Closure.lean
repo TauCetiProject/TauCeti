@@ -48,8 +48,8 @@ an element of `C^{1,α}(Ω)`, for every exponent `α`
 * `TauCeti.CkHolderSpaceOn.lipschitzOnWith_extend`: on a convex open set an element of
   `C^{k+1,α}(Ω)` is Lipschitz on `Ω` with constant its norm.
 * `TauCeti.CkHolderSpaceOn.tendsto_closureExtend`,
-  `TauCeti.CkHolderSpaceOn.lipschitzOnWith_closureExtend`: the element converges at each point of
-  the closure to its extension, which is Lipschitz on the closure with the same constant.
+  `TauCeti.CkHolderSpaceOn.lipschitzOnWith_closureExtend`: the element converges along `Ω` at each
+  point to its extension, which is Lipschitz on the closure with the same constant.
 * `TauCeti.CkHolderSpaceOn.contDiffOn_closureExtend`: for `0 < α`, the extension of an element of
   `C^{1,α}(Ω)` is `C¹` on the closure of a convex open set `Ω`.
 * `TauCeti.CkHolderSpaceOn.closureExtend_const`: a constant element extends by the constant.
@@ -200,12 +200,13 @@ theorem closureExtend_const (c : F) {x : E} (hx : x ∈ closure (Ω : Set E)) :
 variable [CompleteSpace F]
 
 /-- On a convex open set, an element of `C^{k+1,α}(Ω)` with complete values converges along `Ω`
-at each point of the closure of `Ω`, to the value of its extension to the closure. -/
+at each point of the space, to the value of its extension to the closure. Off the closure of `Ω`
+there is nothing to prove, since no point of `Ω` is near the point. -/
 theorem tendsto_closureExtend (hΩ : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn (k + 1) α Ω F)
-    {x : E} (hx : x ∈ closure (Ω : Set E)) :
+    (x : E) :
     Tendsto f.extend (𝓝[Ω] x) (𝓝 (f.closureExtend x)) :=
   HolderOnWith.tendsto_extendFrom (C := ‖f‖₊) (r := 1)
-    (f.lipschitzOnWith_extend hΩ).holderOnWith one_pos hx
+    (f.lipschitzOnWith_extend hΩ).holderOnWith one_pos x
 
 /-- On a convex open set, the extension to the closure of an element of `C^{k+1,α}(Ω)` with
 complete values is Lipschitz on the closure of `Ω`, with constant the norm of the element. -/
@@ -233,16 +234,16 @@ theorem contDiffOn_closureExtend (hΩ : Convex ℝ (Ω : Set E)) (hα : 0 < α)
   have hc := ((HolderOnWith.extendFrom_closure hH hα).2).continuousOn hα
   rw [← zero_add (1 : WithTop ℕ∞), contDiffOn_succ_iff_hasFDerivWithinAt (by simp)]
   refine fun x hx ↦ ⟨closure Ω, by rw [Set.insert_eq_of_mem hx]; exact self_mem_nhdsWithin,
-    by simp, _, fun y hy ↦ ?_, contDiffOn_zero.2 hc⟩
+    by simp, _, fun y _ ↦ ?_, contDiffOn_zero.2 hc⟩
   exact hasFDerivWithinAt_closure_of_tendsto_fderiv f.differentiableOn_closureExtend hΩ Ω.isOpen
     (fun z hz ↦ (f.continuousOn_closureExtend hΩ z hz).mono subset_closure)
-    (HolderOnWith.tendsto_extendFrom hH hα hy)
+    (HolderOnWith.tendsto_extendFrom hH hα y)
 
 /-- The values of the extension to the closure are bounded by the norm of the element. -/
 theorem norm_closureExtend_le (hΩ : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn (k + 1) α Ω F)
     {x : E} (hx : x ∈ closure (Ω : Set E)) : ‖f.closureExtend x‖ ≤ ‖f‖ := by
   have := mem_closure_iff_nhdsWithin_neBot.1 hx
-  refine le_of_tendsto (f.tendsto_closureExtend hΩ hx).norm
+  refine le_of_tendsto (f.tendsto_closureExtend hΩ x).norm
     (eventually_nhdsWithin_of_forall fun y hy ↦ ?_)
   rw [f.extend_apply_of_mem hy]
   exact f.norm_apply_le _
@@ -252,8 +253,8 @@ theorem closureExtend_add (hΩ : Convex ℝ (Ω : Set E)) (f g : CkHolderSpaceOn
     {x : E} (hx : x ∈ closure (Ω : Set E)) :
     (f + g).closureExtend x = f.closureExtend x + g.closureExtend x := by
   have := mem_closure_iff_nhdsWithin_neBot.1 hx
-  refine tendsto_nhds_unique ((f + g).tendsto_closureExtend hΩ hx) ?_
-  refine ((f.tendsto_closureExtend hΩ hx).add (g.tendsto_closureExtend hΩ hx)).congr'
+  refine tendsto_nhds_unique ((f + g).tendsto_closureExtend hΩ x) ?_
+  refine ((f.tendsto_closureExtend hΩ x).add (g.tendsto_closureExtend hΩ x)).congr'
     (eventually_nhdsWithin_of_forall fun y hy ↦ ?_)
   rw [(f + g).extend_apply_of_mem hy, f.extend_apply_of_mem hy, g.extend_apply_of_mem hy,
     coe_add, Pi.add_apply]
@@ -263,8 +264,8 @@ theorem closureExtend_smul (hΩ : Convex ℝ (Ω : Set E)) (c : ℝ) (f : CkHold
     {x : E} (hx : x ∈ closure (Ω : Set E)) :
     (c • f).closureExtend x = c • f.closureExtend x := by
   have := mem_closure_iff_nhdsWithin_neBot.1 hx
-  refine tendsto_nhds_unique ((c • f).tendsto_closureExtend hΩ hx) ?_
-  refine ((f.tendsto_closureExtend hΩ hx).const_smul c).congr'
+  refine tendsto_nhds_unique ((c • f).tendsto_closureExtend hΩ x) ?_
+  refine ((f.tendsto_closureExtend hΩ x).const_smul c).congr'
     (eventually_nhdsWithin_of_forall fun y hy ↦ ?_)
   rw [(c • f).extend_apply_of_mem hy, f.extend_apply_of_mem hy, coe_smul, Pi.smul_apply]
 

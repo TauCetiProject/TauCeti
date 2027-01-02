@@ -76,7 +76,7 @@ theorem exists_holderSpace_eq_sqrt_time {α : ℝ≥0} (hα : α ≤ 1) (T : ℝ
     (β := 1 / 2) (γ := α / 2) (δ := 1) (D := ⟨√T, Real.sqrt_nonneg T⟩)
     (fun s _ t _ _ ↦ by
       simpa [Real.dist_eq, Real.sqrt_eq_rpow] using Real.abs_sqrt_sub_sqrt_le s t)
-    hbound (by gcongr) one_pos
+    (fun s hs t ht _ ↦ hbound s hs t ht) (by gcongr) one_pos
   let g : slab (E := E) 0 T →ᵇ ℝ :=
     BoundedContinuousFunction.mkOfBound
       ⟨fun p ↦ √(p : ParabolicSpaceTime E).time,

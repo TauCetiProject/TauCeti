@@ -14,6 +14,7 @@ import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -459,7 +460,7 @@ theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_add_fderiv_add_mul_o
     {u N K} hu hN hmem hK => ?_⟩
   have hlam := hEll.pos
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
-  have hLM' := mul_nnnorm_inv_le_of_le_mul hlam hLM
+  have hLM' := mul_nnnorm_inv_le_of_le_mul hLM
   have hB : lam⁻¹ * B ≤ M := (inv_mul_le_iff₀ hlam).2 (by linarith)
   have hK' := hK.smul lam⁻¹
   rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK'

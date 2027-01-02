@@ -433,16 +433,17 @@ theorem W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq
 
 
 /-- **The gradient of a `C^{k+1,α}` representative, with constants.** On a bounded Lipschitz domain
-`Ω` in a finite-dimensional real inner product space and for `0 < α ≤ 1`, there is a constant `C`,
+`Ω` in a finite-dimensional real inner product space and for `α ≤ 1`, there is a constant `C`,
 depending only on `Ω` and `α`, with the following property. If `u ∈ W^{1,p}(Ω)` agrees almost
 everywhere on `Ω` with an element `φ` of `C^{k+1,α}(Ω)`, then `∇u` agrees almost everywhere on `Ω`
 with a field that is bounded by `‖φ‖` and `α`-Hölder with constant `C ‖φ‖` on `closure Ω`. The field
 is `∇φ` on `Ω` (`TauCeti.W1p.gradient_ae_eq_of_contDiffOn`), whose Hölder bound is
 `TauCeti.CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain`, extended to
-`closure Ω` by continuity. -/
+`closure Ω` with values in the closed ball of radius `‖φ‖`
+(`HolderOnWith.exists_eqOn_holderOnWith_closure_mapsTo`). -/
 theorem W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend
     (hΩ : Bornology.IsBounded (Ω : Set E)) (hLip : (Ω : Set E).IsLipschitzDomain E')
-    {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    {α : ℝ≥0} (hα1 : α ≤ 1) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     ∃ C : ℝ≥0, ∀ {k : ℕ} (φ : CkHolderSpaceOn (k + 1) α Ω ℝ) {u : W1p μ Ω p},
       W1p.value u =ᵐ[μ.restrict Ω] φ.extend →
       ∃ g : E → E, ⇑(W1p.gradient u) =ᵐ[μ.restrict Ω] g ∧
@@ -451,17 +452,18 @@ theorem W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_exten
   obtain ⟨C, hC⟩ := CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain hLip hΩ hα1
   refine ⟨C, fun {k} φ u hu => ?_⟩
   -- The gradient is the derivative read through the Riesz isometry, extended to `closure Ω`.
-  obtain ⟨g, hg, hgK⟩ := ((InnerProductSpace.toDual ℝ E).symm.lipschitzWith.comp_holderOnWith
-    (hC φ φ.extend_apply)).exists_eqOn_holderOnWith_closure hα
-  rw [one_mul] at hgK
-  have hgM : ∀ y ∈ (Ω : Set E), ‖g y‖ ≤ ‖φ‖ := fun y hy => by
+  obtain ⟨g, hg, hgK, hgM⟩ := ((InnerProductSpace.toDual ℝ E).symm.lipschitzWith.comp_holderOnWith
+    (hC φ φ.extend_apply)).exists_eqOn_holderOnWith_closure_mapsTo
+      (Metric.isClosed_closedBall (x := (0 : E)) (ε := ‖φ‖)).isComplete fun y hy => by
     have h1 := φ.norm_iteratedFDeriv_apply_le_norm_iteratedFDeriv φ.extend_apply 1 ⟨y, hy⟩
     simp only [Fin.val_one] at h1
-    rw [hg hy, Function.comp_apply, LinearIsometryEquiv.norm_map, ← norm_iteratedFDeriv_one]
+    rw [mem_closedBall_zero_iff, Function.comp_apply, LinearIsometryEquiv.norm_map,
+      ← norm_iteratedFDeriv_one]
     exact h1.trans (φ.norm_iteratedFDeriv_le 1)
+  rw [one_mul] at hgK
   exact ⟨g, (W1p.gradient_ae_eq_of_contDiffOn u
       (φ.contDiffOn_extend.of_le (by exact_mod_cast Nat.le_add_left 1 k)) hu).trans
       (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => (hg hx).symm), hgK,
-    le_on_closure hgM (hgK.continuousOn hα).norm continuousOn_const⟩
+    fun y hy => mem_closedBall_zero_iff.1 (hgM hy)⟩
 
 end TauCeti
