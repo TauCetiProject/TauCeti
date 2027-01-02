@@ -25,7 +25,9 @@ the geometric scalar comparison theorem.
 
 ## References
 
-* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Corollaries 4.14–4.15.
+* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, equation (3.7) (the evolution of
+  the scalar curvature), Proposition 4.1 (its minimum on a compact manifold does not decrease) and
+  Theorem 4.16 (the strong maximum principle for the heat equation).
 * P. Topping, *Lectures on the Ricci Flow*, Chapter 3.
 * https://github.com/frenzymath/lean-eval-submissions
 * https://github.com/frenzymath/PoincareConjecture
