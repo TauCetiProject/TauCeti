@@ -31,7 +31,7 @@ products `∏_{j < n} (1 - b j A) A² v` for small coefficients `b j`.
 
 ## Main results
 
-* `TauCeti.DixmierMalliavin.exists_forall_eq_integral_sub_integral`: the factorization.
+* `WithSeminorms.exists_forall_eq_integral_sub_integral`: the factorization.
 
 ## References
 
@@ -76,9 +76,9 @@ given by a sequence of seminorms, `A` a linear endomorphism of `W`, not assumed 
 and `ε > 0`. There are smooth functions `g`, `h` supported in `[0, ε]` and a vector `η` such that
 `L 0 v = ∫ g(t) L t η dt - ∫ h(t) L t v dt` for every jointly continuous family of linear maps `L t`
 to a Banach space with `d/dt L t w = L t (A w)`. -/
-theorem exists_forall_eq_integral_sub_integral [UniformSpace W] [IsUniformAddGroup W]
-    [CompleteSpace W] {p : SeminormFamily ℝ W ℕ} (hp : WithSeminorms p) (A : W →ₗ[ℝ] W) (v : W)
-    {ε : ℝ} (hε : 0 < ε) :
+theorem _root_.WithSeminorms.exists_forall_eq_integral_sub_integral [UniformSpace W]
+    [IsUniformAddGroup W] [CompleteSpace W] {p : SeminormFamily ℝ W ℕ} (hp : WithSeminorms p)
+    (A : W →ₗ[ℝ] W) (v : W) {ε : ℝ} (hε : 0 < ε) :
     ∃ (g h : ℝ → ℝ) (η : W), ContDiff ℝ ∞ g ∧ ContDiff ℝ ∞ h ∧
       tsupport g ⊆ Icc 0 ε ∧ tsupport h ⊆ Icc 0 ε ∧
       ∀ {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]

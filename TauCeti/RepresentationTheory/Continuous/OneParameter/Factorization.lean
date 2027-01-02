@@ -33,7 +33,7 @@ the identity is stated after applying continuous linear maps to Banach spaces.
 
 The vector `η` is the limit of the products `∏_{j < n} (1 - b j X) X² v`, taken in the Fréchet
 space, for coefficients `b j` small enough for both this convergence and the construction of `g` and
-`h` (`TauCeti.DixmierMalliavin.exists_forall_eq_integral_sub_integral`).
+`h` (`WithSeminorms.exists_forall_eq_integral_sub_integral`).
 
 ## Main results
 
@@ -52,7 +52,7 @@ space, for coefficients `b j` small enough for both this convergence and the con
 
 public section
 
-open Filter MeasureTheory Set TauCeti TauCeti.DixmierMalliavin Topology
+open Filter MeasureTheory Set TauCeti Topology
 open scoped ContDiff Manifold
 
 namespace ContRepresentation
@@ -100,7 +100,7 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
     (tendsto_pi_nhds.2 fun w ↦ (hA₀ w).congr fun t ↦ by simp [hU])
   have hA (w : V) : A w = A₀ w := by simp [A]
   obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ :=
-    exists_forall_eq_integral_sub_integral.{u} hp A v hε
+    hp.exists_forall_eq_integral_sub_integral.{u} A v hε
   refine ⟨g, h, η, hg, hh, hgs, hhs, fun {F} _ _ _ T ↦ ?_⟩
   have := key (fun t ↦ (T ∘L U t).toLinearMap) (T.continuous.comp hUc) fun w t ↦ ?_
   · simpa [hU, mulInvariantExp_zero] using this
