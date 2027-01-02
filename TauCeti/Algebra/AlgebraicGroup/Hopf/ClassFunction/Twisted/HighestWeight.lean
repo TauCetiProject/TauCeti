@@ -105,7 +105,9 @@ theorem IsHighestWeight.exists_mem_twistedClassFunctions {V : Type*} [AddCommGro
       exact Comodule.weightProj_of_mem
         ((weightSpace_eq_comoduleWeightSpace _ _ _).le hv.mem_weightSpace)
     · rw [Comodule.range_weightProj, ← weightSpace_eq_comoduleWeightSpace,
-        hv.weightSpace_eq_span_singleton hψ (Subcomodule.cyclic_eq_top_of_ne_zero hv.ne_zero)]
+        hv.weightSpace_eq_span_singleton
+          (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ) hψ
+          (Subcomodule.cyclic_eq_top_of_ne_zero hv.ne_zero)]
   · refine hN.pairing_lt hψ hyx fun h0 ↦ hy ?_
     rw [weightSpace_eq_comoduleWeightSpace, ← Comodule.range_weightProj,
       LinearMap.range_eq_bot] at h0

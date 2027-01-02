@@ -180,7 +180,8 @@ theorem exists_subcomodule_inf_weightSpace_eq_of_forall_isMinuscule {D : X → S
   · rintro ⟨⟨y, v⟩, hy, hv, hv₀⟩
     obtain rfl | hyx := eq_or_ne y x
     · rw [(isHighestWeightVector_of_forall_isMinuscule_of_mem_dominantChamber hroots hV b hy hv₀
-        (hD y hy hv)).cyclic_inf_weightSpace_eq_span_singleton hψ]
+        (hD y hy hv)).cyclic_inf_weightSpace_eq_span_singleton
+          (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π _) hψ]
       exact (Submodule.span_singleton_le_iff_mem _ _).mpr hv
     · refine le_of_eq_of_le (by_contra fun hne ↦ hyx ?_) bot_le
       exact (eq_of_mem_orbit_of_mem_dominantChamber P b

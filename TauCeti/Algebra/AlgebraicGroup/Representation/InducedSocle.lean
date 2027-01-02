@@ -130,14 +130,18 @@ subrepresentation `W` of it. -/
 theorem mem_of_le_leftWeightSubcomodule_of_ne_bot {v : C} (hv : v ∈ χ.leftWeightSubcomodule f)
     (hvg : (g : C →ₗ[k] E).lTensor C (Coalgebra.comul v) = v ⊗ₜ[k] (1 : E))
     {W : Subcomodule k C C} (hW : W ≤ χ.leftWeightSubcomodule f) (hW₀ : W ≠ ⊥) : v ∈ W := by
-  -- A nonzero `U`-fixed vector `w` of `W` does not vanish at the identity, and `v` is a multiple
-  -- of it.
-  obtain ⟨w, hwW, hw, hwg⟩ := hE.exists_mem_ne_zero_lTensor_coact_eq_tmul_one g hW₀
-  -- Both are vectors of weight the trivial character `1` of `U`.
-  rw [← val_one (R := k)] at hvg hwg
-  obtain ⟨a, rfl⟩ := exists_smul_eq_of_mem_leftWeightSubcomodule_of_ne_zero
-    hfg hv hvg (hW hwW) hwg hw
-  exact SMulMemClass.smul_mem a hwW
+  by_cases hv₀ : v = 0
+  · exact hv₀ ▸ W.toSubmodule.zero_mem
+  have hleast := isLeast_cyclic_leftWeightSubcomodule (ψ := 1) (v := ⟨v, hv⟩) hfg
+    (fun _ h ↦ hE.exists_mem_ne_zero_lTensor_coact_eq_tmul_one g h) hvg
+    (fun h ↦ hv₀ (congrArg Subtype.val h))
+  have hne : W.comap (χ.leftWeightSubcomodule f).subtype ≠ ⊥ := by
+    obtain ⟨w, hw, hw₀⟩ := Subcomodule.ne_bot_iff.mp hW₀
+    refine Subcomodule.ne_bot_iff.mpr ⟨⟨w, hW hw⟩, Subcomodule.mem_comap.mpr ?_,
+      fun h ↦ hw₀ (congrArg Subtype.val h)⟩
+    rwa [Subcomodule.subtype_apply]
+  simpa only [Subcomodule.subtype_apply] using
+    Subcomodule.mem_comap.mp (Subcomodule.cyclic_le_iff.mp (hleast.2 hne))
 
 /-- **The induced module is indecomposable.** Let `B = Spec D` and `U = Spec E` be group schemes
 over a field mapping to `G = Spec C` through `f` and `g`, with `U` unipotent and `B × U → G`
