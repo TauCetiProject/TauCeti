@@ -117,6 +117,8 @@ case.
   smooth representations are smooth.
 * `Representation.instIsSmoothTprod`: the diagonal tensor product of two smooth representations
   over a commutative semiring is smooth when multiplication on `G` is separately continuous.
+* `Representation.instIsSmoothLinHom`: the representation on the linear maps between smooth
+  representations is smooth when the source is finitely generated.
 * `Representation.isSmooth_ofMulAction_iff`: over a nontrivial semiring, the permutation
   representation on `A[X]` is smooth exactly when every point of `X` has an open stabilizer, as
   for `X = G ⧸ U` with `U` open (`Representation.isSmooth_ofMulAction_quotient`).
@@ -377,6 +379,32 @@ instance [ρ.IsTrivial] : IsSmooth ρ :=
 /-- A representation on a space with at most one vector is smooth. -/
 instance [Subsingleton V] : IsSmooth ρ :=
   ⟨fun v ↦ by rw [stabilizer_eq_top_of_subsingleton ρ v]; exact isOpen_univ⟩
+
+/-- The representation on the linear maps between two smooth representations is smooth if the
+source is finitely generated. -/
+instance instIsSmoothLinHom {k M N : Type*} [CommSemiring k] [ContinuousConstSMul G G]
+    [AddCommMonoid M] [Module k M] [AddCommMonoid N] [Module k N]
+    {ρ : Representation k G M} {σ : Representation k G N} [Module.Finite k M]
+    [IsSmooth ρ] [IsSmooth σ] : IsSmooth (ρ.linHom σ) := by
+  refine ⟨fun f ↦ ?_⟩
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := k) (M := M)
+  let H : Subgroup G := ⨅ x ∈ s, ρ.stabilizer x ⊓ σ.stabilizer (f x)
+  have hH : IsOpen (H : Set G) := by
+    simp only [H, Subgroup.coe_iInf, Subgroup.coe_inf]
+    exact s.finite_toSet.isOpen_biInter fun x _ ↦
+      (IsSmooth.isOpen_stabilizer x).inter (IsSmooth.isOpen_stabilizer (f x))
+  have hle : H ≤ (ρ.linHom σ).stabilizer f := fun g hg ↦ by
+    refine mem_stabilizer.mpr (LinearMap.ext_on hs fun x hx ↦ ?_)
+    have h (y : M) (hy : y ∈ s) : ρ g y = y ∧ σ g (f y) = f y := by
+      have := Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hg y) hy
+      simpa only [Subgroup.mem_inf, mem_stabilizer] using this
+    have hx' : ρ g⁻¹ x = x := (ρ.inv_apply_eq_iff).mpr (h x hx).1.symm
+    rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply, hx', (h x hx).2]
+  -- The stabilizer is a union of left translates of the open subgroup `H`.
+  refine isOpen_iff_mem_nhds.mpr fun g hg ↦ Filter.mem_of_superset
+    ((hH.smul g).mem_nhds ⟨1, H.one_mem, mul_one g⟩) ?_
+  rintro _ ⟨h, hh, rfl⟩
+  exact mul_mem hg (hle hh)
 
 /-- When `V` carries the discrete topology and right translations on `G` are continuous, a
 representation `ρ` is jointly continuous on `G × V` if and only if it is smooth.
