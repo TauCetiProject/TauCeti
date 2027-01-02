@@ -13,7 +13,7 @@ import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.Topology.Connected.LocallyPathConnected
-import TauCeti.Topology.Instances.Real.IntervalCover
+import TauCeti.Topology.Instances.Real.Interval.Cover
 import TauCeti.Topology.OpenPartialHomeomorph.PathConnectedCover
 
 /-!

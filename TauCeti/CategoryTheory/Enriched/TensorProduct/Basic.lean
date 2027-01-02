@@ -35,6 +35,8 @@ categories.
 
 * `TauCeti.eHom_tensor_eq`, `TauCeti.eId_tensor_eq` and `TauCeti.eComp_tensor_eq`: Hom objects,
   identities and composition of the tensor product, in terms of those of the two factors.
+* `TauCeti.tensorHom_tensorHom_comp_eComp`: composition of tensor products of maps into the Hom
+  objects of the two factors.
 * `TauCeti.tensorEnrichedCategoryUnderlying_obj` and
   `TauCeti.tensorEnrichedCategoryUnderlying_map`: the object pairing and the unit point of the
   ordinary comparison.
@@ -128,6 +130,18 @@ lemma eComp_tensor_eq (X Y Z : C × D) :
       tensorμ (X.1 ⟶[V] Y.1) (X.2 ⟶[V] Y.2) (Y.1 ⟶[V] Z.1) (Y.2 ⟶[V] Z.2) ≫
         (eComp V X.1 Y.1 Z.1 ⊗ₘ eComp V X.2 Y.2 Z.2) :=
   rfl
+
+/-- Composition in the tensor product of two enriched categories, applied to tensor products of
+maps into the Hom objects of the two factors: interchange the domains with
+`MonoidalCategory.tensorμ`, then compose in each factor. -/
+@[reassoc]
+lemma tensorHom_tensorHom_comp_eComp {P₁ Q₁ P₂ Q₂ : V} {x x' x'' : C} {y y' y'' : D}
+    (f₁ : P₁ ⟶ (x ⟶[V] x')) (g₁ : Q₁ ⟶ (y ⟶[V] y')) (f₂ : P₂ ⟶ (x' ⟶[V] x''))
+    (g₂ : Q₂ ⟶ (y' ⟶[V] y'')) :
+    ((f₁ ⊗ₘ g₁) ⊗ₘ (f₂ ⊗ₘ g₂)) ≫ eComp V ((x, y) : C × D) (x', y') (x'', y'') =
+      tensorμ P₁ Q₁ P₂ Q₂ ≫
+        (((f₁ ⊗ₘ f₂) ≫ eComp V x x' x'') ⊗ₘ ((g₁ ⊗ₘ g₂) ≫ eComp V y y' y'')) := by
+  rw [eComp_tensor_eq, tensorμ_natural_assoc, tensorHom_comp_tensorHom]
 
 end Tensor
 

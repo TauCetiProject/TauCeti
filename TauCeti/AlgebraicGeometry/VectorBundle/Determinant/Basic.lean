@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.LineBundle.Dual
 
 /-!
 # The determinant of a vector bundle of fixed rank
@@ -24,6 +25,8 @@ a monomorphism.
 
 * `FiniteLocallyFreeSheaf.determinant X r`: the determinant `E ↦ ⋀ʳ E` of finite locally free
   sheaves of constant rank `r`, with values in invertible sheaves;
+* `FiniteLocallyFreeSheaf.isEquivalence_tensorRight_exteriorPower`: tensoring with the determinant
+  of a vector bundle of constant rank is an equivalence;
 * `FiniteLocallyFreeSheaf.mono_determinant_map_hom`: when the local rings are domains,
   the determinant of a monomorphism of vector bundles of constant rank is a monomorphism;
 * `FiniteLocallyFreeSheaf.determinantFreeIso`: the determinant of the free sheaf of rank `r` is
@@ -40,7 +43,7 @@ a monomorphism.
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti
 
@@ -75,6 +78,16 @@ exterior power of the underlying `𝒪_X`-module of `E`. -/
 theorem determinant_obj_obj {r : ℕ} (E : FixedRank X r) :
     ((determinant X r).obj E).obj = (SheafOfModules.exteriorPower X.sheaf r).obj E.obj.obj :=
   (rfl)
+
+/-- Tensoring on the right with the determinant `⋀ⁿ M` of a vector bundle `M` of rank `n` is an
+equivalence. -/
+theorem isEquivalence_tensorRight_exteriorPower {n : ℕ} {M : X.Modules}
+    (h : Scheme.Modules.isVectorBundleOfRank X n M) :
+    (tensorRight (C := X.Modules)
+      ((SheafOfModules.exteriorPower X.sheaf n).obj M)).IsEquivalence := by
+  have h' : (tensorRight ((determinant X n).obj (.ofIsVectorBundleOfRank h)).obj).IsEquivalence :=
+    inferInstance
+  rwa [determinant_obj_obj, FixedRank.ofIsVectorBundleOfRank_obj_obj] at h'
 
 /-- The determinant acts on a morphism of sheaves of constant rank `r` by the `r`-th exterior
 power of the underlying morphism of `𝒪_X`-modules. -/

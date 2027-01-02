@@ -83,6 +83,8 @@ notation class `Laplacian`, so that this file stays purely algebraic.
   `MvPolynomial.exists_laplacian_normSq_mul_eq`: with at least one variable, `r² q = 0 → q = 0`
   over any commutative semiring, `Δ (r² q) = 0 → q = 0` under `HasUniqueDiv R`, and
   `q ↦ Δ (r² q)` is bijective on `P_e` over a field of characteristic zero.
+* `MvPolynomial.laplacian_surjective`: with at least one variable over a field of characteristic
+  zero, every polynomial is a Laplacian.
 * `MvPolynomial.harmonicSubmodule_sup_map_mulLeft_normSq` and
   `MvPolynomial.disjoint_ker_laplacian_range_mulLeft_normSq`: the Fischer decomposition
   `P_(e+2) = H_(e+2) ⊕ r² P_e`.
@@ -619,6 +621,18 @@ theorem exists_laplacian_normSq_mul_eq {p : MvPolynomial σ K} {e : ℕ} (hp : p
     exact eq_zero_of_laplacian_normSq_mul_eq_zero (congrArg Subtype.val hq)
   obtain ⟨q, hq⟩ := LinearMap.injective_iff_surjective.1 hT ⟨p, hp⟩
   exact ⟨q, q.property, congrArg Subtype.val hq⟩
+
+/-- **Surjectivity of the Laplacian on polynomials**: over a field of characteristic zero and with
+at least one variable, every polynomial is the Laplacian of a polynomial. With no variables the
+Laplacian is zero. -/
+theorem laplacian_surjective :
+    Function.Surjective (laplacian : MvPolynomial σ K →ₗ[K] MvPolynomial σ K) := by
+  rw [← LinearMap.range_eq_top, eq_top_iff]
+  intro p _
+  rw [← sum_homogeneousComponent p]
+  refine Submodule.sum_mem _ fun e _ ↦ ?_
+  obtain ⟨q, -, hq⟩ := exists_laplacian_normSq_mul_eq (homogeneousComponent_isHomogeneous e p)
+  exact ⟨_, hq⟩
 
 omit [Nonempty σ] in
 /-- **The Fischer decomposition**: every homogeneous polynomial of degree `e + 2` is the sum of a

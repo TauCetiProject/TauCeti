@@ -178,8 +178,6 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueEnd_o
       associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I) z)
       (G'' z y) y)
     (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I)) y)
     {C₁ : ℝ}
@@ -223,7 +221,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueEnd_o
   exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
     (G' := fun _ ↦ G'') (hasBoundedGeometry_movingEndsWeight _)
     (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc)
-    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs)
+    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L)
     (fun _ ↦ hKt) hQ
 
 /-- **Near the map pre-glued at the output end of the associativity family, the solutions form a
@@ -287,8 +285,6 @@ theorem exists_pos_eventually_exists_rightInverse_ae_preglueEnd_add_sub_apply_eq
       associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I) z)
       (G'' z y) y)
     (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I)) y)
     {C₁ : ℝ}
@@ -379,7 +375,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_preglueEnd_add_sub_apply_eq
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
     (G' := fun _ ↦ G'') (hasBoundedGeometry_movingEndsWeight _)
     (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc)
-    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs)
+    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L)
     (fun _ ↦ hKt) hQ
 
 /-! ### The input ends -/
@@ -449,8 +445,6 @@ exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueAffineEnd_of_
       associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I) z)
       (G'' z y) y)
     (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I)) y)
     {C₁ : ℝ}
@@ -506,7 +500,7 @@ exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueAffineEnd_of_
   exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
     (G' := fun _ ↦ G'') (hasBoundedGeometry_movingEndsWeight _)
     (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc)
-    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs)
+    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L)
     (fun _ ↦ hKt) hQ
 
 /-- **Near the map pre-glued at an input end of the associativity family, the solutions form a
@@ -576,8 +570,6 @@ exists_pos_eventually_exists_rightInverse_ae_preglueAffineEnd_add_sub_apply_eq_o
       associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I) z)
       (G'' z y) y)
     (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I)) y)
     {C₁ : ℝ}
@@ -704,7 +696,7 @@ exists_pos_eventually_exists_rightInverse_ae_preglueAffineEnd_add_sub_apply_eq_o
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
     (G' := fun _ ↦ G'') (hasBoundedGeometry_movingEndsWeight _)
     (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc)
-    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs)
+    hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L)
     (fun _ ↦ hKt) hQ
 
 end SymplecticForm

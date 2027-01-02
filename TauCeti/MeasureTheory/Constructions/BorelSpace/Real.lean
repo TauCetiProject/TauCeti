@@ -10,9 +10,10 @@ public import Mathlib.Topology.EMetricSpace.Weak
 public import TauCeti.Order.Interval.Set.RealGrid
 
 import Mathlib.Data.NNRat.Encodable
+import TauCeti.Basic.ENNReal.NNRat
 
 /-!
-# Measurability of extended distances and uniform real grids
+# Measurability of extended distances, translations and uniform real grids
 
 ## Extended distance on `ℝ≥0∞`
 
@@ -25,6 +26,11 @@ distribution of an extended-valued random variable.
 A function into `ℝ≥0∞` is measurable once its strict superlevel sets at nonnegative rational
 levels are (`ENNReal.measurable_of_measurableSet_nnratCast_lt`). This reads an extended time,
 such as the first time two labels are separated, from countably many observations.
+
+## Translations of the half-line
+
+Translation by a fixed `s : ℝ≥0` is a measurable embedding of `ℝ≥0` into itself
+(`NNReal.measurableEmbedding_const_add`).
 
 ## Uniform real grids
 
@@ -65,14 +71,13 @@ theorem ENNReal.measurable_of_measurableSet_nnratCast_lt {Ω : Type*} {m : Measu
   have h : f ⁻¹' Set.Ioi x = ⋃ (q : ℚ≥0) (_ : x < (q : ℝ≥0∞)), {ω | (q : ℝ≥0∞) < f ω} := by
     ext ω
     simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
-    refine ⟨fun hx => ?_, fun ⟨q, hxq, hq⟩ => hxq.trans hq⟩
-    obtain ⟨q, hq0, hxq, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hx
-    lift q to ℚ≥0 using hq0
-    have hcast : ((q : ℚ) : ℝ) = (q : ℝ≥0) := by simp [← NNReal.coe_toRealHom]
-    rw [hcast, Real.toNNReal_coe] at hxq hq
-    exact ⟨q, hxq, hq⟩
+    exact ENNReal.lt_iff_exists_nnrat_btwn
   rw [h]
   exact .iUnion fun q => .iUnion fun _ => hf q
+
+/-- Translation by `s` is a measurable embedding of the half-line `ℝ≥0`. -/
+theorem NNReal.measurableEmbedding_const_add (s : ℝ≥0) : MeasurableEmbedding (s + ·) :=
+  (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding
 
 namespace Real
 

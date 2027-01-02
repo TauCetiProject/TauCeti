@@ -81,6 +81,7 @@ restricting scalars along `algebraMap ℚ K`.
   length that already annihilates the vector it is applied to.
 * `TauCeti.expAd_apply_of_lie_eq_zero`, `TauCeti.expAd_apply_of_lie_lie_eq_zero`,
   `TauCeti.expAd_apply_of_lie_lie_lie_eq_zero`: the resulting one-, two- and three-term formulas.
+* `TauCeti.expAd_apply_mem`: `exp (ad x)` preserves every Lie subalgebra that contains `x`.
 * `TauCeti.expAd_apply_self`: `exp (ad x)` fixes `x`.
 * `TauCeti.expAd_symm`: the inverse of `exp (ad x)` is `exp (ad (-x))`.
 * `LieHom.map_expAd`: a Lie homomorphism `f` carries `exp (ad x)` to `exp (ad (f x))`.
@@ -176,6 +177,16 @@ lemma expAd_apply (x : L) (hn : IsNilpotent (ad K L x)) (y : L) :
   obtain ⟨k, hk⟩ := hn.exists_pow_apply_eq_zero y
   rw [expAd_apply_eq_sum _ hk]
   exact (IsNilpotent.exp_smul_eq_sum (M := L) hk hn).symm
+
+/-- If `x` lies in a Lie subalgebra `S`, then `exp (ad x)` maps `S` into itself. -/
+lemma expAd_apply_mem [Algebra ℚ K] {S : LieSubalgebra K L} {x y : L}
+    (hx : ∀ z, ∃ k, ((ad K L x) ^ k) z = 0) (hxS : x ∈ S) (hy : y ∈ S) : expAd x hx y ∈ S := by
+  obtain ⟨n, hn⟩ := hx y
+  have hpow (i : ℕ) : ((ad K L x) ^ i) y ∈ S :=
+    Module.End.pow_apply_mem_of_forall_mem (p := S.toSubmodule) i
+      (fun _ hz ↦ S.lie_mem hxS hz) y hy
+  rw [expAd_apply_eq_sum hx hn]
+  exact sum_mem fun i _ ↦ S.toSubmodule.smul_of_tower_mem _ (hpow i)
 
 /-- An element centralised by `x` is fixed by `exp (ad x)`. -/
 lemma expAd_apply_of_lie_eq_zero {x y : L} (hx : ∀ z, ∃ k, ((ad K L x) ^ k) z = 0)

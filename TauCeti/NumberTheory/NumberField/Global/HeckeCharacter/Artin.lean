@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
@@ -21,6 +22,12 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 Pullback identifies circle-valued Galois characters with Hecke characters trivial
 on the Artin kernel. At unramified places a prime idele evaluates at arithmetic Frobenius.
+
+Any Hecke character `μ` takes on the class of a prime idele at `v` the value of its component `μ_v`
+at a uniformizer, if `μ` is unramified at `v`
+(`GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass`). For the norm power
+`‖·‖ ^ s` this value is `N(v) ^ (-s)`
+(`GlobalNumberFields.HeckeCharacter.coe_normPow_primeIdeleClass`).
 -/
 
 public noncomputable section
@@ -32,6 +39,30 @@ open _root_.NumberField _root_.NumberField.Chebotarev
 open scoped _root_.NumberField
 
 variable {K : Type} [Field K] [NumberField K]
+
+section PrimeIdeleClass
+
+/-- At a place where a Hecke character `μ` is unramified, its component takes the same value at
+every uniformizer, namely the value of `μ` on the prime idele class. -/
+theorem GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass
+    {μ : HeckeCharacter K} {v : HeightOneSpectrum (𝓞 K)} (hv : μ.conductorExponent v = 0)
+    {π : (v.adicCompletion K)ˣ} (hπ : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1)) :
+    μ.finiteComponent v π = μ (primeIdeleClass K v) := by
+  obtain ⟨π', hπ', h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
+  rw [h, ← finiteComponent_apply]
+  exact μ.finiteComponent_eq_of_valued_eq hv
+    (hπ.trans (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ').symm)
+
+/-- The norm power `‖·‖ ^ s` takes the value `N(v) ^ (-s)` on the prime idele class at `v`. -/
+theorem GlobalNumberFields.HeckeCharacter.coe_normPow_primeIdeleClass (s : ℂ)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    (HeckeCharacter.normPow K s (primeIdeleClass K v) : ℂ) = (v.asIdeal.absNorm : ℂ) ^ (-s) := by
+  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
+  rw [h, ← finiteComponent_apply]
+  exact coe_finiteComponent_normPow_of_valued_eq_exp_neg_one s v
+    (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ)
+
+end PrimeIdeleClass
 
 section Pullback
 
@@ -93,10 +124,10 @@ theorem GlobalNumberFields.HeckeCharacter.mem_range_ofArtin_iff {μ : HeckeChara
   · intro h
     let ψ := (ideleClassArtinMap K L).liftOfSurjective (ideleClassArtinMap_surjective K L)
       ⟨(μ : IdeleClassGroup (𝓞 K) K →* ℂˣ), h⟩
-    refine ⟨ψ.restrictToCircle isMulTorsion_of_finite, ContinuousMonoidHom.ext fun c ↦
-      Units.ext ?_⟩
+    refine ⟨ψ.restrictToCircle fun c ↦ ψ.isOfFinOrder (isOfFinOrder_of_finite c),
+      ContinuousMonoidHom.ext fun c ↦ Units.ext ?_⟩
     rw [HeckeCharacter.ofArtin_apply]
-    refine (ψ.coe_restrictToCircle_apply isMulTorsion_of_finite _).trans ?_
+    refine (ψ.coe_restrictToCircle_apply _ _).trans ?_
     have he : ψ (ideleClassArtinMap K L c) = μ c :=
       MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ c
     rw [he]

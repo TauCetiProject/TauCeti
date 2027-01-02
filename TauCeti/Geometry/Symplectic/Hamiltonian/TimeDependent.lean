@@ -62,10 +62,15 @@ the autonomous Hamiltonian vector field.
   particular (`..._self`) the energy changes at the rate `∂_t H`.
 * `TauCeti.SymplecticForm.forall_apply_timeDependentHamiltonianFlow_eq_iff`: a differentiable
   `F` is conserved by the evolution exactly when `∂_t F + {F_t, H_t} = 0`.
+* `TauCeti.SymplecticForm.hasDerivAt_update_hamiltonianVectorField`: a family of solutions for a
+  family of Hamiltonians remains one when one of its members is replaced by another solution.
 * `TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg`: reversing
   time turns a solution of `y' = X_{-G}(y)` into a solution of `x' = X_G(x)`; for instance a
   solution for the reversed Hamiltonian `-H_{-t}` into a solution for `H_t`
   (`TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse`).
+  Conversely,
+  `TauCeti.SymplecticForm.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField`
+  turns a solution for `H_t` into one for `-H_{-t}`.
 * `TauCeti.SymplecticForm.periodic_iff_isFixedPt_timeDependentHamiltonianFlow`: for a Hamiltonian of
   period `T`, a solution `x` is `T`-periodic exactly when `x(0)` is a fixed point of the evolution
   from `0` to `T`. A solution that is a limit of closed loops is `T`-periodic
@@ -91,6 +96,8 @@ the autonomous Hamiltonian vector field.
 * `TauCeti.SymplecticForm.periodicOrbitsIn`: the set of one-periodic orbits with values in a given
   set. `TauCeti.SymplecticForm.finite_periodicOrbitsIn`: if all one-periodic orbits with values in a
   compact set are nondegenerate, there are finitely many.
+  `TauCeti.SymplecticForm.periodicOrbitsIn.addConst`: the orbits of `H` are those of `H + c(t)`,
+  for a function `c` of time.
 
 See McDuff--Salamon, *Introduction to Symplectic Topology*, the discussion of time-dependent
 Hamiltonian vector fields and flows.
@@ -391,6 +398,15 @@ theorem hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
   omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg
     (by simpa only [neg_neg, Pi.neg_def] using hx (-t))
 
+/-- **Time reversal of Hamiltonian orbits, to the reversed Hamiltonian.** Reversing time,
+`t ↦ x(-t)`, turns an orbit `x` of `H_t` into an orbit of the reversed Hamiltonian `-H_{-t}`. -/
+theorem hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField
+    (omega : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) (t : ℝ) :
+    HasDerivAt (fun s ↦ x (-s)) (omega.hamiltonianVectorField (fun y ↦ -H (-t) y) (x (-t))) t :=
+  omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
+    (H := fun t y ↦ -H (-t) y) (by simpa only [neg_neg] using hx) t
+
 /-- **The Hamiltonian vector field of the reversed Hamiltonian.** At each time `t`, the
 Hamiltonian vector field of the reversed Hamiltonian `-H_{-t}` is `-X_{H_{-t}}`. -/
 theorem hamiltonianVectorField_reverse (omega : SymplecticForm V) (H : ℝ → V → ℝ) (t : ℝ) :
@@ -446,6 +462,17 @@ theorem forall_apply_timeDependentHamiltonianFlow_eq_iff (omega : SymplecticForm
       fun u ↦ (h u _) ▸ hderiv s u x
     rw [is_const_of_deriv_eq_zero (fun u ↦ (hzero u).differentiableAt)
       (fun u ↦ (hzero u).deriv) t s, timeDependentHamiltonianFlow_self]
+
+/-- **Replacing one member of a family of solutions.** If `x_j` solves `x' = X_{H_j(t)}(x)` for
+every `j ≠ i`, and `y` solves the equation of `H_i`, then every member of the family `x` with `y` in
+place of `x_i` solves its equation. -/
+theorem hasDerivAt_update_hamiltonianVectorField (omega : SymplecticForm V) {ι : Type*}
+    [DecidableEq ι] {H : ι → ℝ → V → ℝ} {x : ι → ℝ → V} {i : ι} {y : ℝ → V}
+    (hx : ∀ j, j ≠ i → ∀ t, HasDerivAt (x j) (omega.hamiltonianVectorField (H j t) (x j t)) t)
+    (hy : ∀ t, HasDerivAt y (omega.hamiltonianVectorField (H i t) (y t)) t) (j : ι) (t : ℝ) :
+    HasDerivAt (update x i y j) (omega.hamiltonianVectorField (H j t) (update x i y j t)) t :=
+  (forall_update_iff x fun j z ↦ ∀ t, HasDerivAt z
+    (omega.hamiltonianVectorField (H j t) (z t)) t).2 ⟨hy, hx⟩ j t
 
 /-! ### Periodic orbits and fixed points of the return map -/
 
@@ -524,6 +551,26 @@ theorem apply_mem (x : omega.periodicOrbitsIn H C) (t : ℝ) : x.val t ∈ C :=
 /-- An orbit in `C` is continuous. -/
 theorem continuous (x : omega.periodicOrbitsIn H C) : Continuous x.val :=
   continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt x t).continuousAt
+
+/-- **Adding a function of time to the Hamiltonian**: the one-periodic orbits of `H` in `C` are
+those of `H + c(t)`, for a function `c` of time. This is the bijection that keeps every loop. -/
+def addConst (c : ℝ → ℝ) :
+    omega.periodicOrbitsIn H C ≃ omega.periodicOrbitsIn (fun t x ↦ H t x + c t) C :=
+  Equiv.subtypeEquivRight fun x ↦ by
+    simp only [mem_periodicOrbitsIn, hamiltonianVectorField_add_const]
+
+/-- The bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
+@[simp]
+theorem coe_addConst (c : ℝ → ℝ) (x : omega.periodicOrbitsIn H C) :
+    (addConst c x : ℝ → V) = x :=
+  (rfl)
+
+/-- The inverse of the bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
+@[simp]
+theorem coe_addConst_symm (c : ℝ → ℝ)
+    (y : omega.periodicOrbitsIn (fun t x ↦ H t x + c t) C) :
+    ((addConst c).symm y : ℝ → V) = y :=
+  (rfl)
 
 end periodicOrbitsIn
 

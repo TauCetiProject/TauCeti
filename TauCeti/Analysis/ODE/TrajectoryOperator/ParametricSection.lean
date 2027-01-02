@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
+public import TauCeti.Analysis.Fredholm.LevelSet.Parametric.Basic
 public import TauCeti.Analysis.Normed.Group.Lipschitz
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
 import TauCeti.Analysis.Calculus.FDeriv.ParametricSum

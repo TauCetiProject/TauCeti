@@ -19,7 +19,6 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.Deriv
-import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
@@ -197,21 +196,16 @@ private theorem differentiableAt_data (hU : IsOpen U) (hq : q ∈ O) {z : ℝ ×
       (((h.contDiffOn_floerZerothOrder hU).contDiffAt
         (h.prod_mem_nhds hU hq hz y)).differentiableAt hn) hφ⟩
 
-/-- The Hamiltonian vector fields of the data at a parameter are differentiable over `U`. -/
+/-- The Hamiltonian vector field of `K_t` at a parameter is differentiable over `U`. -/
 private theorem differentiableAt_hamiltonianVectorField (hU : IsOpen U) (hq : q ∈ O) {z : ℝ × ℝ}
-    (hz : z ∈ U) (y : V) :
-    DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks q z)) y ∧
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt q z)) y := by
-  have hX {G : ℝ × ℝ → V → ℝ} (hG : ContDiffOn ℝ 2 (uncurry G) (U ×ˢ univ)) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (G z)) y :=
-    DifferentiableAt.comp (g := fun r : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (G r.1) r.2) y
-      ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1)
-        ((hG.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩)).of_le
-          (by norm_num))).differentiableAt one_ne_zero)
-      ((differentiableAt_const z).prodMk differentiableAt_id)
-  obtain ⟨-, hs, ht⟩ := (h.of_le n.zero_le).contDiffOn_apply hq
-  rw [Nat.cast_zero, zero_add] at hs ht
-  exact ⟨hX hs, hX ht⟩
+    (hz : z ∈ U) (y : V) : DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt q z)) y := by
+  obtain ⟨-, -, ht⟩ := (h.of_le n.zero_le).contDiffOn_apply hq
+  rw [Nat.cast_zero, zero_add] at ht
+  exact DifferentiableAt.comp (g := fun r : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (Kt q r.1) r.2) y
+    ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1)
+      ((ht.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩)).of_le
+        (by norm_num))).differentiableAt one_ne_zero)
+    ((differentiableAt_const z).prodMk differentiableAt_id)
 
 /-- **The Floer operators of a family are differentiable in the parameter.** At every point of `U`
 the Floer operator along a fixed map `u` has the derivative
@@ -243,9 +237,9 @@ private theorem floerConformalJetCoeff_eq (hU : IsOpen U) (hq : q ∈ O) {z : �
   have hφ : DifferentiableAt ℝ (fun y : V ↦ (q, y)) (u z) := by fun_prop
   have hG' : DifferentiableAt ℝ (ω.floerZerothOrder (J q) (Ks q) (Kt q) z) (u z) := hG.comp _ hφ
   have hJ' : DifferentiableAt ℝ (J q z) (u z) := hJ.comp _ hφ
-  obtain ⟨hs, ht⟩ := h.differentiableAt_hamiltonianVectorField hU hq hz (u z)
+  have ht := h.differentiableAt_hamiltonianVectorField hU hq hz (u z)
   exact ω.floerConformalJetCoeff_eq_firstOrderJetCoeff hJ'.hasFDerivAt
-    (ω.hasFDerivAt_floerConformalZerothOrder ρ hG'.hasFDerivAt).differentiableAt.hasFDerivAt hs ht
+    (ω.hasFDerivAt_floerConformalZerothOrder ρ hG'.hasFDerivAt).differentiableAt.hasFDerivAt ht
 
 /-- **The coefficient fields of the family are essentially bounded.** Along a `C¹` map `u` with
 `ρ^(-1/2) ∂t u` bounded on `U`, the coefficient field of the linearized Floer operator of the data
@@ -288,17 +282,11 @@ theorem memLp_inv_sqrt_smul_floerParameterDeriv (hρ : IsWeight U ρ) (hq : q �
       exact ⟨h₁.trans h₁'.symm, h₂.trans h₂'.symm, h₃.trans h₃'.symm⟩)
   have hd (z : ℝ × ℝ) (hz : z ∈ Z) := h.prod_mem_nhds hρ.isOpen hq (h.subset hz) (u z)
   have h₀ := h.of_le n.zero_le
-  have hS := MemLp.mono_ac_top (ω.memLp_floerParameterDeriv hρ.isOpen.measurableSet h.isCompact
+  exact ω.memLp_inv_sqrt_smul_floerParameterDeriv hρ h.isCompact h.subset
     (fun z hz ↦ by simpa using h₀.contDiffOn_structure.contDiffAt (hd z hz))
     (fun z hz ↦ by simpa using h₀.contDiffOn_ds.contDiffAt (hd z hz))
     (fun z hz ↦ by simpa using h₀.contDiffOn_dt.contDiffAt (hd z hz))
-    (fun z hz ↦ hu.contDiffAt (hρ.isOpen.mem_nhds (h.subset hz))) hvan ∞)
-    (areaMeasure_absolutelyContinuous (ρ := ρ))
-  refine ((memLp_indicator_inv_sqrt hρ h.isCompact h.subset r).smul (r := r) hS).ae_eq ?_
-  filter_upwards [ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hzU
-  by_cases hzZ : z ∈ Z
-  · rw [Pi.smul_apply', indicator_of_mem hzZ]
-  · rw [Pi.smul_apply', hvan z hzU hzZ, smul_zero, smul_zero]
+    (fun z hz ↦ hu.contDiffAt (hρ.isOpen.mem_nhds (h.subset hz))) hvan r
 
 end IsCompactlyVaryingFloerFamily
 
@@ -346,6 +334,20 @@ theorem surjective_floerConformalExtendedOperator_of_surjective (ω : Symplectic
   rw [floerConformalExtendedOperator_def, ← ContinuousLinearMap.coe_coe,
     ContinuousLinearMap.coe_coprod]
   exact LinearMap.surjective_coprod_of_surjective_left _ hD
+
+/-- **The extended operator along `u` only depends on the data near the graph of `u`**, for
+parameters near `q`. -/
+theorem floerConformalExtendedOperator_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    (hU : MeasurableSet U) {J' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks' Kt' : P → ℝ × ℝ → V → ℝ}
+    (h : ∀ z ∈ U, ∀ᶠ q' in 𝓝 q, ∀ᶠ y in 𝓝 (u z),
+      J' q' z y = J q' z y ∧ Ks' q' z y = Ks q' z y ∧ Kt' q' z y = Kt q' z y) :
+    ω.floerConformalExtendedOperator U ρ p J' Ks' Kt' u q =
+      ω.floerConformalExtendedOperator U ρ p J Ks Kt u q := by
+  rw [floerConformalExtendedOperator_def, floerConformalExtendedOperator_def,
+    ω.floerConformalW1pOperator_congr_data_of_eventuallyEq hU ρ p fun z hz ↦ (h z hz).self_of_nhds,
+    ω.floerConformalParameterOperator_congr_data_of_eventuallyEq hU ρ p fun z hz ↦
+      (h z hz).mono fun _ hq ↦
+        ⟨hq.self_of_nhds.1, hq.mono fun _ hy ↦ hy.2.1, hq.mono fun _ hy ↦ hy.2.2⟩]
 
 section FiniteDimensional
 

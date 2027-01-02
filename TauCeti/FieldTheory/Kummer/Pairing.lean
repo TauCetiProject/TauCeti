@@ -35,6 +35,8 @@ of Kummer theory in the form `Gal(K(Δ^{1/n})/K) ≅ Hom(Δ/(Kˣ)ⁿ, μₙ)`. O
 
 * `TauCeti.kummerPairing_bijective`: the pairing is perfect when `Δ ∩ (Kˣ)ⁿ` has finite index in
   `Δ`.
+* `TauCeti.kummerPairingEquiv`: the resulting isomorphism from the Galois group to the character
+  group, with inverse characterized by `TauCeti.kummerPairing_kummerPairingEquiv_symm_apply`.
 * `TauCeti.exists_algEquiv_kummerField_mulEquiv`: **the Galois group of a Kummer extension** is
   isomorphic to `Hom(Δ ⧸ (Δ ∩ (Kˣ)ⁿ), μₙ(K))`, through an isomorphism `e` with `τ β = e(τ)(a) β`
   whenever `βⁿ = a`.
@@ -73,6 +75,41 @@ theorem kummerPairing_bijective [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteR
   rw [IsGalois.card_aut_eq_finrank, finrank_kummerField hroots]
   exact natCard_monoidHom_le_of_injective hι
 
+/-- **The Galois group of a Kummer extension.** When `Δ ∩ (Kˣ)ⁿ` has finite index in `Δ`, the
+Kummer pairing is an isomorphism from `Gal(K(Δ^{1/n})/K)` onto the characters of
+`Δ / (Δ ∩ (Kˣ)ⁿ)` with values in the `n`-th roots of unity of `K`. -/
+noncomputable def kummerPairingEquiv [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
+    (kummerField E n Δ ≃ₐ[K] kummerField E n Δ) ≃*
+      (Δ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range.subgroupOf Δ →* rootsOfUnity n K) :=
+  MulEquiv.ofBijective (kummerPairing hroots) (kummerPairing_bijective hroots)
+
+/-- The isomorphism `TauCeti.kummerPairingEquiv` is the Kummer pairing. -/
+@[simp]
+theorem kummerPairingEquiv_apply [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (τ : kummerField E n Δ ≃ₐ[K] kummerField E n Δ) :
+    kummerPairingEquiv hroots τ = kummerPairing hroots τ :=
+  MulEquiv.ofBijective_apply _ _ _
+
+/-- The inverse Kummer isomorphism sends a character to the automorphism realizing it. -/
+@[simp]
+theorem kummerPairing_kummerPairingEquiv_symm_apply
+    [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (χ : Δ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range.subgroupOf Δ →* rootsOfUnity n K) :
+    kummerPairing hroots ((kummerPairingEquiv hroots).symm χ) = χ :=
+  MulEquiv.ofBijective_apply_symm_apply _ _
+
+/-- The inverse Kummer isomorphism recovers an automorphism from its Kummer character. -/
+@[simp]
+theorem kummerPairingEquiv_symm_kummerPairing
+    [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (τ : kummerField E n Δ ≃ₐ[K] kummerField E n Δ) :
+    (kummerPairingEquiv hroots).symm (kummerPairing hroots τ) = τ := by
+  rw [← kummerPairingEquiv_apply, MulEquiv.symm_apply_apply]
+
 /-- **The Galois group of a Kummer extension** (Lang, *Algebra*, Chapter VI, Theorem 8.1). Let `K`
 contain the `n`-th roots of unity, let every element of `Δ` have an `n`-th root in `E`, and let
 `Δ ∩ (Kˣ)ⁿ` have finite index in `Δ`. Then the Galois group of `K(Δ^{1/n})/K` is isomorphic to
@@ -87,7 +124,8 @@ theorem exists_algEquiv_kummerField_mulEquiv
       ∀ (τ : kummerField E n Δ ≃ₐ[K] kummerField E n Δ) (a : Δ) (β : kummerField E n Δ),
         β ^ n = algebraMap K _ ((a : Kˣ) : K) →
           τ β = algebraMap K _ ((e τ (QuotientGroup.mk a) : Kˣ) : K) * β :=
-  ⟨MulEquiv.ofBijective _ (kummerPairing_bijective hroots),
-    fun τ a _ hβ ↦ apply_eq_algebraMap_kummerPairing_mul hroots τ a hβ⟩
+  ⟨kummerPairingEquiv hroots,
+    fun τ a _ hβ ↦ by
+      rw [kummerPairingEquiv_apply, apply_eq_algebraMap_kummerPairing_mul hroots τ a hβ]⟩
 
 end TauCeti

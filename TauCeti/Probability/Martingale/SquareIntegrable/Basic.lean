@@ -51,9 +51,10 @@ surely.
   (`IsSquareIntegrable.memLp_two_indicator_stoppedValue`).
 * Stopping, under the same assumptions: for a stopping time `τ`, possibly infinite, the stopped
   process `X^τ` is a square-integrable martingale (`IsSquareIntegrable.stoppedProcess`) with
-  `‖X^τ_t‖_{L²} ≤ ‖X_t‖_{L²}` (`IsSquareIntegrable.eLpNorm_stoppedProcess_le`), and being a
-  square-integrable martingale is a stable property
-  (`MeasureTheory.Filtration.isStable_isSquareIntegrable`).
+  `‖X^τ_t‖_{L²} ≤ ‖X_t‖_{L²}` (`IsSquareIntegrable.eLpNorm_stoppedProcess_le`). If time has a least
+  element, it is enough that the measure is σ-finite on the filtration
+  (`IsSquareIntegrable.stoppedProcess_of_sigmaFiniteFiltration`), and then being a square-integrable
+  martingale is a stable property (`MeasureTheory.Filtration.isStable_isSquareIntegrable`).
 * Terminal value `X_∞ = ℱ.limitProcess X μ`, if moreover the values are in a space with the
   Radon–Nikodým property, such as a Hilbert space: `X_∞` is in `L²` and
   `sup_t ‖X_t‖_{L²} = ‖X_∞‖_{L²}` (`IsSquareIntegrable.memLp_limitProcess`,
@@ -65,8 +66,10 @@ surely.
 * Constructions: a strongly adapted càdlàg version of `t ↦ E[ξ | ℱ_t]` with `ξ ∈ L²`
   (`MeasureTheory.StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp`), and a càdlàg martingale
   stopped at a fixed time at which its value is in `L²`
-  (`MeasureTheory.Martingale.isSquareIntegrable_const_min`). When the index has a last time, a
-  càdlàg martingale is square integrable exactly when its last value is in `L²`
+  (`MeasureTheory.Martingale.isSquareIntegrable_const_min`), or restricted to its increments on
+  `(s, t] × A` for an event `A` known at time `s`
+  (`MeasureTheory.Martingale.isSquareIntegrable_indicator_min_sub_min`). When the index has a last
+  time, a càdlàg martingale is square integrable exactly when its last value is in `L²`
   (`MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_two_apply_top`).
 
 ## References
@@ -132,13 +135,14 @@ theorem _root_.MeasureTheory.Filtration.isSquareIntegrable_const (ℱ : Filtrati
   (martingale_const ℱ μ c).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const)
     (memLp_const c).eLpNorm_ne_top fun _ ↦ le_rfl
 
-/-- For a finite measure, a process constant in time, equal to a random variable in `L²` which is
-strongly measurable for the initial σ-algebra `ℱ ⊥`, is a square-integrable martingale. -/
+/-- For a measure which is σ-finite on the filtration, a process constant in time, equal to an
+integrable random variable in `L²` which is strongly measurable for the initial σ-algebra `ℱ ⊥`, is
+a square-integrable martingale. For a finite measure, integrability follows from `ξ ∈ L²`. -/
 theorem _root_.MeasureTheory.StronglyMeasurable.isSquareIntegrable_const_fun [OrderBot ι]
-    [IsFiniteMeasure μ] {ξ : Ω → E} (hξ : StronglyMeasurable[ℱ ⊥] ξ) (hξ2 : MemLp ξ 2 μ) :
-    IsSquareIntegrable (fun _ : ι ↦ ξ) ℱ μ :=
-  (martingale_const_fun ℱ μ hξ (hξ2.integrable one_le_two)).isSquareIntegrable_of_eLpNorm_le
-    (fun _ ↦ .const) hξ2.eLpNorm_ne_top fun _ ↦ le_rfl
+    [SigmaFiniteFiltration μ ℱ] {ξ : Ω → E} (hξ : StronglyMeasurable[ℱ ⊥] ξ)
+    (hξ1 : Integrable ξ μ) (hξ2 : MemLp ξ 2 μ) : IsSquareIntegrable (fun _ : ι ↦ ξ) ℱ μ :=
+  (martingale_const_fun ℱ μ hξ hξ1).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const)
+    hξ2.eLpNorm_ne_top fun _ ↦ le_rfl
 
 /-- A strongly adapted càdlàg version of the martingale `t ↦ E[ξ | ℱ_t]` closed by `ξ ∈ L²` is
 square integrable. -/
@@ -247,12 +251,37 @@ variable [LinearOrder ι] [TopologicalSpace ι] {ℱ : Filtration ι mΩ} {X : �
 /-- A martingale with càdlàg paths, stopped at a fixed time `T` at which its value is in `L²`, is a
 square-integrable martingale. -/
 theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_const_min [OrderClosedTopology ι]
-    [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+    [CompleteSpace E] (hX : Martingale X ℱ μ)
     (hc : ∀ ω, IsCadlag (X · ω)) {T : ι} (hT : MemLp (X T) 2 μ) :
     IsSquareIntegrable (fun t ↦ X (min T t)) ℱ μ :=
   (hX.const_min T).isSquareIntegrable_of_eLpNorm_le
     (fun ω ↦ by simpa only [min_comm] using (hc ω).comp_min_const T) hT.eLpNorm_ne_top
     fun _ ↦ hX.eLpNorm_monotone one_le_two (min_le_left _ _)
+
+/-- For a martingale `X` with càdlàg paths, `s ≤ t` and an event `A` known at time `s` such that
+`1_A (X t - X s)` is in `L²`, the process `r ↦ 1_A (X (t ∧ r) - X (s ∧ r))`, which follows the
+increments of `X` on `(s, t] × A`, is a square-integrable martingale. The values of `X` need not be
+in `L²`. -/
+theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_indicator_min_sub_min
+    [OrderClosedTopology ι] [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+    (hc : ∀ ω, IsCadlag (X · ω)) {s t : ι} (hst : s ≤ t) {A : Set Ω}
+    (hA : MeasurableSet[ℱ s] A) (hXA : MemLp (A.indicator (X t - X s)) 2 μ) :
+    IsSquareIntegrable (fun r ↦ A.indicator (X (min t r) - X (min s r))) ℱ μ := by
+  -- The process vanishes until time `s`, from which on `A` is known.
+  have h0 {r : ι} (hr : r ≤ s) : A.indicator (X (min t r) - X (min s r)) = 0 := by
+    simp [min_eq_right hr, min_eq_right (hr.trans hst)]
+  refine StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp (fun r ↦ ?_)
+    (fun ω ↦ isCadlag_indicator fun _ ↦ ?_) hXA fun r ↦ ?_
+  · rcases le_total r s with hr | hr
+    · simpa only [h0 hr] using stronglyMeasurable_zero
+    · exact (((hX.const_min t).stronglyMeasurable r).sub
+        ((hX.const_min s).stronglyMeasurable r)).indicator (ℱ.mono hr A hA)
+  · simpa only [Pi.sub_def, min_comm] using
+      ((hc ω).comp_min_const t).sub ((hc ω).comp_min_const s)
+  · refine Eq.eventuallyEq ?_ |>.trans (hX.condExp_indicator_sub hst hA r).symm
+    rcases le_total r s with hr | hr
+    · rw [h0 hr, max_eq_left ((min_le_right t r).trans hr), sub_self, Set.indicator_zero']
+    · rw [max_eq_right (le_min hst hr), min_eq_left hr]
 
 namespace IsSquareIntegrable
 
@@ -336,21 +365,41 @@ protected theorem stoppedProcess [Nonempty ι] (hX : IsSquareIntegrable X ℱ μ
       (fun ω ↦ (hX.isCadlag ω).stoppedProcess) hX.iSup_eLpNorm_lt_top.ne
       fun t ↦ (hX.eLpNorm_stoppedProcess_le hτ t).trans (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t)
 
+omit [IsFiniteMeasure μ] in
+/-- A square-integrable martingale stopped at a stopping time, possibly infinite, is a
+square-integrable martingale, for a measure which is σ-finite on the filtration and times in a
+second-countable linear order with a least element and its order topology. For a finite measure,
+`TauCeti.IsSquareIntegrable.stoppedProcess` does not need a least element. -/
+theorem stoppedProcess_of_sigmaFiniteFiltration [OrderBot ι] [SigmaFiniteFiltration μ ℱ]
+    (hX : IsSquareIntegrable X ℱ μ) (hτ : IsStoppingTime ℱ τ) :
+    IsSquareIntegrable (stoppedProcess X τ) ℱ μ := by
+  borelize ι
+  have hc : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω) :=
+    ae_of_all _ fun ω ↦ (hX.isCadlag ω).isRightContinuous
+  exact (hX.martingale.stoppedProcess_of_sigmaFiniteFiltration hX.isStronglyProgressive hc
+    hτ).isSquareIntegrable_of_eLpNorm_le (fun ω ↦ (hX.isCadlag ω).stoppedProcess)
+      hX.iSup_eLpNorm_lt_top.ne fun t ↦
+        (hX.martingale.eLpNorm_stoppedProcess_le_of_sigmaFiniteFiltration hc hτ one_le_two t).trans
+          (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t)
+
+omit [IsFiniteMeasure μ] in
 /-- The process obtained from a square-integrable martingale by stopping it at `τ` and replacing it
-by zero where `τ = ⊥` is a square-integrable martingale, for a finite measure and times in a
-second-countable linear order with its order topology. -/
-protected theorem stopIndicator [OrderBot ι] (hX : IsSquareIntegrable X ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) : IsSquareIntegrable (stopIndicator τ X) ℱ μ := by
+by zero where `τ = ⊥` is a square-integrable martingale, for a measure which is σ-finite on the
+filtration and times in a second-countable linear order with its order topology. -/
+protected theorem stopIndicator [OrderBot ι] [SigmaFiniteFiltration μ ℱ]
+    (hX : IsSquareIntegrable X ℱ μ) (hτ : IsStoppingTime ℱ τ) :
+    IsSquareIntegrable (stopIndicator τ X) ℱ μ := by
   rw [stopIndicator_eq_indicator']
-  exact (hX.stoppedProcess hτ).indicator fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
+  exact (hX.stoppedProcess_of_sigmaFiniteFiltration hτ).indicator
+    fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
 
 end IsSquareIntegrable
 
-/-- Being a square-integrable martingale is stable under stopping, for a finite measure and times in
-a second-countable linear order with its order topology. -/
+/-- Being a square-integrable martingale is stable under stopping, for a measure which is σ-finite
+on the filtration and times in a second-countable linear order with its order topology. -/
 theorem _root_.MeasureTheory.Filtration.isStable_isSquareIntegrable [OrderBot ι] [OrderTopology ι]
     [SecondCountableTopology ι] [CompleteSpace E] (ℱ : Filtration ι mΩ) (μ : Measure Ω)
-    [IsFiniteMeasure μ] : IsStable ℱ fun X : ι → Ω → E ↦ IsSquareIntegrable X ℱ μ :=
+    [SigmaFiniteFiltration μ ℱ] : IsStable ℱ fun X : ι → Ω → E ↦ IsSquareIntegrable X ℱ μ :=
   isStable_iff_stopIndicator.2 fun _ hX _ hτ ↦ hX.stopIndicator hτ
 
 /-! ### The terminal value -/

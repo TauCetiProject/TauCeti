@@ -67,6 +67,8 @@ identification is not used here.
 * `AlgebraicGeometry.Scheme.etale_comap_blowupToBase_singularLocus_subschemeι_comp`: for a nodal
   curve over a field, the closed subscheme of the blowup cut out by the inverse image of the
   singular ideal is étale over the field.
+* `AlgebraicGeometry.Scheme.etale_comap_ι_comap_blowupToBase_subschemeι_comp`: the points over the
+  nodes are étale over the field, on every open subscheme of the blowup.
 * `AlgebraicGeometry.Scheme.exists_isPullback_branchSchemeToSingularLocus`: the branch scheme
   commutes with flat base change of the base ring.
 
@@ -351,6 +353,20 @@ theorem etale_comap_blowupToBase_singularLocus_subschemeι_comp
   have h := ((X.singularLocus K).isPullback_comap_subschemeι
     (X.singularLocus K).blowupToBase).flip
   rw [← h.w_assoc, ← h.isoIsPullback_hom_fst _ _ (X.isPullback_branchScheme K), Category.assoc]
+  infer_instance
+
+/-- On an open subscheme of the blowup of a nodal curve along its singular subscheme, the points
+over the nodes form an étale scheme over the field. -/
+theorem etale_comap_ι_comap_blowupToBase_subschemeι_comp
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
+    letI := hnodal.syntomic
+    ∀ C : (X.singularLocus K).blowup.Opens,
+      Etale ((((X.singularLocus K).comap (X.singularLocus K).blowupToBase).comap C.ι).subschemeι ≫
+        C.ι ≫ (X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)) := by
+  intro C
+  have := hnodal.syntomic
+  have := X.etale_comap_blowupToBase_singularLocus_subschemeι_comp hnodal
+  rw [← IdealSheafData.comapIso_hom_fst, Category.assoc, pullback.condition_assoc]
   infer_instance
 
 /-- **The branches of a nodal curve over a field are finite over its nodes.** The branch scheme of

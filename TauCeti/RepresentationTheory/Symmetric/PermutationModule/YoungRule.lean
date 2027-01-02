@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.Kostka
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Multiplicity
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Orthogonality
+import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Unitriangular
 import TauCeti.RepresentationTheory.Symmetric.PermutationModule.PowerSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HsymmPart
@@ -34,7 +35,7 @@ for the dominance order: `K_{λν}` vanishes unless `λ` dominates `ν` and `K_{
 (`TauCeti.kostkaNumber_eq_zero_of_not_dominates`, `TauCeti.kostkaNumber_self`), and the same holds
 for `m` (`TauCeti.spechtMultiplicity_eq_zero_of_not_dominates`, `TauCeti.spechtMultiplicity_self`).
 They also have the same Gram matrix. Expanding `ψ^ν` and `ψ^ξ` in the Specht characters
-(`TauCeti.eq_sum_spechtChar`) gives `∑_λ m_{λν} m_{λξ} = ⟨ψ^ν, ψ^ξ⟩`. On the other side,
+(`IsUnit.eq_sum_spechtChar`) gives `∑_λ m_{λν} m_{λξ} = ⟨ψ^ν, ψ^ξ⟩`. On the other side,
 `∑_π ψ^ν(π) p_{ρ(π)} = n! h_ν` (`TauCeti.sum_card_fixedPoints_smul_psumPart_partition`), whose
 coefficient at the monomial of `ξ` is `n! ⟨ψ^ν, ψ^ξ⟩` on the left and, by
 `h_ν = ∑_μ K_{μν} s_μ`, `n! ∑_μ K_{μν} K_{μξ}` on the right
@@ -112,8 +113,7 @@ theorem sum_spechtChar_shapePartition_mul_char_permutationModule (D : YoungDiagr
     push_cast
     rw [← h]
     refine Finset.sum_congr rfl fun π _ => ?_
-    rw [mul_comm, char_permutationModule, ← spechtChar_shapePartition, spechtChar_eq_of_isConj _
-      (Perm.isConj_iff_cycleType_eq.mpr (Perm.cycleType_inv π).symm)]
+    rw [mul_comm, char_permutationModule, ← spechtChar_shapePartition, spechtChar_inv]
   have hR := congrArg (Int.cast : ℤ → R) hZ
   push_cast at hR
   rw [← hR]
@@ -172,9 +172,9 @@ private theorem inv_factorial_mul_sum_char_permutationModule_mul_spechtChar (l �
       simp only [Matrix.mul_apply, Matrix.transpose_apply]
       have hE : ∀ π, ∑ l, U l ν * spechtChar l π = (permutationModule (R := ℚ) ν).ρ.character π :=
         fun π => by
-          have h := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) π
-          simp only [ClassFunction.ofCharacter_apply] at h
-          exact h.symm
+          simpa only [U, Matrix.of_apply, ClassFunction.ofCharacter_apply,
+            Ring.inverse_eq_inv] using (hfac.isUnit.eq_sum_spechtChar
+              (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) π).symm
       have hL : ∑ l, U l ν * U l ξ = (n.factorial : ℚ)⁻¹ * ∑ π,
           (permutationModule (R := ℚ) ν).ρ.character π * (permutationModule (R := ℚ)
             ξ).ρ.character π := by
@@ -208,11 +208,10 @@ theorem char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar (ν : n.Partit
       ∑ l : n.Partition, (kostkaNumber l ν : R) * spechtChar l σ := by
   have h : (permutationModule (R := ℚ) ν).ρ.character σ =
       ∑ l : n.Partition, (kostkaNumber l ν : ℚ) * spechtChar l σ := by
-    have hχ := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
-    simp only [ClassFunction.ofCharacter_apply] at hχ
-    rw [hχ]
-    exact Finset.sum_congr rfl fun l _ => by
-      rw [inv_factorial_mul_sum_char_permutationModule_mul_spechtChar]
+    simpa only [ClassFunction.ofCharacter_apply, Ring.inverse_eq_inv,
+      inv_factorial_mul_sum_char_permutationModule_mul_spechtChar] using
+      (IsUnit.natCast_factorial_of_algebra ℚ (A := ℚ) n).eq_sum_spechtChar
+        (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
   rw [char_permutationModule] at h ⊢
   norm_cast at h
   simpa only [Int.cast_natCast, Int.cast_sum, Int.cast_mul] using congrArg (Int.cast : ℤ → R) h

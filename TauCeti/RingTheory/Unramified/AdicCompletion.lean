@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.EssentialFiniteness
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 
+import TauCeti.RingTheory.AdicCompletion.Localization.Basic
+import TauCeti.RingTheory.Unramified.Section.Idempotent
+
 /-!
-# Maps out of the adic completion of a formally unramified algebra
+# Adic completions of formally unramified algebras
 
 Let `A` be a formally unramified `R`-algebra and `S` a ring separated for an ideal `K`. Two ring
 homomorphisms `A → S` coincide as soon as they agree on `R` and modulo `K`
@@ -23,6 +27,10 @@ For a finitely generated ideal `I` of `R`, let `Â` be the completion of `A` at 
 `R`-algebra maps from `Â` to an `R`-algebra `S` separated for `I S` coincide as soon as they agree
 on `A` modulo `I S` (`Algebra.FormallyUnramified.adicCompletion_algHom_ext`).
 
+If `A` is also essentially of finite type and `R ⧸ I → A ⧸ J` is an isomorphism, then `I` and `J`
+generate the same ideal of the completion of `A` at `J`
+(`TauCeti.Algebra.FormallyUnramified.map_algebraMap_adicCompletion_eq`).
+
 ## Main results
 
 * `Algebra.FormallyUnramified.ringHom_ext`: ring homomorphisms from a formally unramified algebra
@@ -31,6 +39,8 @@ on `A` modulo `I S` (`Algebra.FormallyUnramified.adicCompletion_algHom_ext`).
   completion of a formally unramified algebra.
 * `Algebra.FormallyUnramified.adicCompletion_algHom_ext`: maps from the completion of a formally
   unramified algebra into a separated algebra are determined by their reductions on the algebra.
+* `TauCeti.Algebra.FormallyUnramified.map_algebraMap_adicCompletion_eq`: ideals with isomorphic
+  quotients generate the same ideal of the completion.
 -/
 
 public section
@@ -87,3 +97,29 @@ theorem adicCompletion_algHom_ext [Algebra R S] (I : Ideal R) (hI : I.FG)
   exact congr(I.map $(h₁.comp_algebraMap)).le
 
 end Algebra.FormallyUnramified
+
+/-- **Corresponding ideals agree in the completion.** Let `A` be an essentially finite type,
+formally unramified `R`-algebra and let the ideal `I` of `R` go into the ideal `J` of `A`. If
+`R ⧸ I → A ⧸ J` is an isomorphism, then `I` and `J` generate the same ideal of the `J`-adic
+completion of `A`. The ideals need not be finitely generated. -/
+theorem TauCeti.Algebra.FormallyUnramified.map_algebraMap_adicCompletion_eq {R A : Type*}
+    [CommRing R] [CommRing A] [Algebra R A] [Algebra.EssFiniteType R A]
+    [Algebra.FormallyUnramified R A] {I : Ideal R} {J : Ideal A}
+    (hI : I ≤ J.comap (algebraMap R A))
+    (h : Function.Bijective (Ideal.quotientMap J (algebraMap R A) hI)) :
+    I.map (algebraMap R (AdicCompletion J A)) = J.map (algebraMap A (AdicCompletion J A)) := by
+  rw [IsScalarTower.algebraMap_eq R A, ← Ideal.map_map]
+  refine le_antisymm (Ideal.map_mono (Ideal.map_le_iff_le_comap.2 hI))
+    (Ideal.map_le_iff_le_comap.2 fun x hx ↦ ?_)
+  let e : (R ⧸ I) ≃ₐ[R] A ⧸ J := .ofBijective (Ideal.quotientMapₐ J (Algebra.ofId R A) hI) h
+  -- Some `g ≡ 1` modulo `J` satisfies `g J ⊆ I A`, and `g` is a unit in the completion.
+  obtain ⟨g, hg, hgJ⟩ := exists_mul_mem_map_of_eq_zero I
+    ((e.symm : (A ⧸ J) →ₐ[R] R ⧸ I).comp (Ideal.Quotient.mkₐ R J))
+  have hg : Ideal.Quotient.mk J g = 1 := by simpa using hg
+  let E := AdicCompletion.equivOfIsLocalization (M := .powers g) (S := Localization.Away g)
+    (I := J) (fun m hm ↦ by obtain ⟨n, rfl⟩ := hm; simp [hg]) rfl
+  have hu : IsUnit (algebraMap A (AdicCompletion J A) g) := by
+    rw [← isUnit_map_iff E, E.commutes, IsScalarTower.algebraMap_apply A (Localization.Away g)]
+    exact (IsLocalization.Away.algebraMap_isUnit g).map _
+  rw [Ideal.mem_comap, ← Ideal.unit_mul_mem_iff_mem _ hu, ← map_mul]
+  exact Ideal.mem_map_of_mem _ (hgJ x (by simp [Ideal.Quotient.eq_zero_iff_mem.2 hx]))

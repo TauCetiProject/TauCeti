@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
+public import TauCeti.Combinatorics.BooleanFunction.Degree
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.RingTheory.Polynomial.Pochhammer
@@ -40,6 +39,8 @@ whose value at `k` is `k.descFactorial #T = (#T)! * k.choose #T`.
   these points.
 * `TauCeti.exists_natDegree_le_eval_mul_choose`: the symmetrization of `p` is a polynomial in
   one variable of degree at most the total degree of `p`.
+* `TauCeti.exists_natDegree_le_exactDegree_eval_mul_choose`: the symmetrization of a Boolean
+  function `g` is a polynomial in one variable of degree at most `deg(g)`.
 
 ## References
 
@@ -118,5 +119,20 @@ theorem exists_natDegree_le_eval_mul_choose (p : MvPolynomial ι ℝ) :
   rw [hN]
   push_cast
   field_simp
+
+/-- **Symmetrization of a Boolean function**: for every Boolean function `g` of the variables in a
+finite type `ι`, with `m = Fintype.card ι`, there is a polynomial `r` in one variable, of degree at
+most the exact degree of `g`, such that for every `k`, `r(k)` times `m.choose k` is the number of
+points of the cube with exactly `k` true variables at which `g` is `true`. So `r(k)` is the
+proportion of such points among those of weight `k` when `k ≤ m`; for `k > m` both sides are `0`. -/
+theorem exists_natDegree_le_exactDegree_eval_mul_choose (g : (ι → Bool) → Bool) :
+    ∃ r : ℝ[X], r.natDegree ≤ exactDegree g ∧ ∀ k : ℕ,
+      r.eval (k : ℝ) * ((Fintype.card ι).choose k : ℝ) =
+        #{x : ι → Bool | #{i | x i = true} = k ∧ g x = true} := by
+  obtain ⟨p, hp, hpg⟩ := exists_totalDegree_eq_exactDegree g
+  obtain ⟨r, hr, hrk⟩ := exists_natDegree_le_eval_mul_choose p
+  refine ⟨r, hr.trans_eq hp, fun k ↦ (hrk k).trans ?_⟩
+  simp only [hpg.eval_bit]
+  rw [← filter_filter, natCast_card_filter]
 
 end TauCeti

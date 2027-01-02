@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
@@ -46,12 +47,18 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   their lengths, the mass of `[y, y + d]` under `μ` is `d γ` up to an explicit error. Besides the
   error for `μ ∗ ρ`, it has a term `C τ`, where `C` bounds the `μ`-masses of the intervals of length
   `d` and `τ` the mass of `ρ` outside `[-r, r]`, and a term `2 r γ` from the widening by `r`.
-* `MeasureTheory.Measure.conv_Icc_le_mul_of_forall_measure_Icc_le` and
-  `MeasureTheory.Measure.conv_Icc_le_add_of_forall_measure_Icc_le`: on `ℝ≥0`, the mass of an
-  interval of length `h` under `μ ∗ ν` is at most the total mass of `μ` times the largest
-  `ν`-mass of such an interval; and, splitting according to which factor is at least half the
-  left endpoint `x`, at most `μ([x / 2, ∞))` times that bound for `ν` plus `ν([x / 2, ∞))` times
-  the bound for `μ`.
+* `MeasureTheory.Measure.conv_Icc_le_Iic_mul_of_forall_measure_Icc_le`,
+  `MeasureTheory.Measure.conv_Icc_le_mul_of_ae_measure_Icc_le` and
+  `MeasureTheory.Measure.conv_Icc_le_add_of_forall_measure_Icc_le`: on `ℝ≥0`, the mass of
+  `[x, x + h]` under `μ ∗ ν` is at most the mass of `μ` up to `x + h` times a bound for the
+  `ν`-masses of all intervals of length `h`; at most the total mass of `μ` times a bound for the
+  `ν`-masses of `[x - p, x - p + h]`, for `μ`-almost every `p`; and, splitting according to which
+  factor is at least `x / 2`, at most `μ([x / 2, ∞))` times a bound for the `ν`-masses of all
+  intervals of length `h`, plus `ν([x / 2, ∞))` times such a bound for `μ`.
+* `MeasureTheory.Measure.measureReal_convolutionPower_Icc_le_two_mul` and
+  `MeasureTheory.Measure.measureReal_convolutionPower_succ_Icc_le`: the resulting bounds for the
+  mass of `[x, x + h]` under a convolution power of a finite measure `G` on `ℝ≥0`, by splitting the
+  power into two halves, and by splitting off a term above a level `u`.
 * `MeasureTheory.integral_map_coe_conv`: integrating `f` against `μ ∗ ν` is integrating
   `z ↦ ∫ f (x + z) dμ(x)` against `ν`.
 * `MeasureTheory.tendsto_integral_integral_comp_add`: convergence of the integrals of compactly
@@ -199,17 +206,37 @@ private theorem setOf_add_mem_Icc_subset (p x h : ℝ≥0) :
   gcongr
   exact le_add_tsub
 
-/-- On `ℝ≥0`, if every interval of length `h` has `ν`-mass at most `B`, then every interval of
-length `h` has `(μ ∗ ν)`-mass at most `μ univ * B`. -/
-theorem conv_Icc_le_mul_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) {h : ℝ≥0}
+/-- On `ℝ≥0`, a uniform window bound for `ν` controls the convolution using only the mass
+of `μ` up to the right endpoint of the window. In particular `μ` may have infinite total mass. -/
+theorem conv_Icc_le_Iic_mul_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) {h : ℝ≥0}
     {B : ℝ≥0∞} (hB : ∀ z, ν (Icc z (z + h)) ≤ B) (x : ℝ≥0) :
+    (μ ∗ ν) (Icc x (x + h)) ≤ μ (Iic (x + h)) * B := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [conv_eq_zero_of_not_sfinite_right μ hν]
+  rw [conv_apply_eq_lintegral_left measurableSet_Icc]
+  rw [mul_comm, ← lintegral_indicator_const measurableSet_Iic]
+  refine lintegral_mono fun p ↦ ?_
+  by_cases hp : p ∈ Iic (x + h)
+  · rw [indicator_of_mem hp]
+    exact (measure_mono (setOf_add_mem_Icc_subset p x h)).trans (hB _)
+  · have hempty : {q : ℝ≥0 | p + q ∈ Icc x (x + h)} = ∅ :=
+      eq_empty_of_forall_notMem fun q hq ↦ hp ((le_self_add : p ≤ p + q).trans hq.2)
+    rw [hempty, measure_empty]
+    exact bot_le
+
+/-- On `ℝ≥0`, if the interval `[x - p, x - p + h]` has `ν`-mass at most `B` for `μ`-almost every
+`p`, with truncated subtraction, then `[x, x + h]` has `(μ ∗ ν)`-mass at most `μ univ * B`. -/
+theorem conv_Icc_le_mul_of_ae_measure_Icc_le (μ ν : Measure ℝ≥0) {h x : ℝ≥0}
+    {B : ℝ≥0∞} (hB : ∀ᵐ p ∂μ, ν (Icc (x - p) (x - p + h)) ≤ B) :
     (μ ∗ ν) (Icc x (x + h)) ≤ μ univ * B := by
   by_cases hν : SFinite ν
   swap
   · simp [conv_eq_zero_of_not_sfinite_right μ hν]
   rw [conv_apply_eq_lintegral_left measurableSet_Icc]
   calc ∫⁻ p, ν {q | p + q ∈ Icc x (x + h)} ∂μ ≤ ∫⁻ _, B ∂μ :=
-        lintegral_mono fun p ↦ (measure_mono (setOf_add_mem_Icc_subset p x h)).trans (hB _)
+        lintegral_mono_ae <| hB.mono fun p hp ↦
+          (measure_mono (setOf_add_mem_Icc_subset p x h)).trans hp
     _ = μ univ * B := by rw [lintegral_const, mul_comm]
 
 /-- On `ℝ≥0`, if every interval of length `h` has `μ`-mass at most `A` and `ν`-mass at most `B`,
@@ -245,7 +272,68 @@ theorem conv_Icc_le_add_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) [SFin
     _ ≤ μ (Ici (x / 2)) * B + ν (Ici (x / 2)) * A := by
         rw [conv_comm]
         gcongr
-        simpa using conv_Icc_le_mul_of_forall_measure_Icc_le (ν.restrict (Ici (x / 2))) μ hA x
+        simpa using conv_Icc_le_mul_of_ae_measure_Icc_le (ν.restrict (Ici (x / 2))) μ
+          (.of_forall fun p ↦ hA (x - p))
+
+/-- **Splitting a convolution power into two halves.** Let `G` be a finite measure on `ℝ≥0`. If,
+for `j = ⌊n / 2⌋` and for `j = ⌈n / 2⌉`, that is for `2 j ≤ n + 1` and `n ≤ 2 j + 1`, the `j`-th
+convolution power of `G` gives every window of length `h` a mass at most `w` and `[x / 2, ∞)` a mass
+at most `M`, then the `n`-th gives `[x, x + h]` a mass at most `2 M w`. -/
+theorem measureReal_convolutionPower_Icc_le_two_mul (G : Measure ℝ≥0) [IsFiniteMeasure G]
+    {h x : ℝ≥0} {w M : ℝ} {n : ℕ}
+    (hw : ∀ j, 2 * j ≤ n + 1 → n ≤ 2 * j + 1 →
+      ∀ z, (G.convolutionPower j).real (Icc z (z + h)) ≤ w)
+    (hM : ∀ j, 2 * j ≤ n + 1 → n ≤ 2 * j + 1 → (G.convolutionPower j).real (Ici (x / 2)) ≤ M) :
+    (G.convolutionPower n).real (Icc x (x + h)) ≤ 2 * (M * w) := by
+  have hw0 : 0 ≤ w := measureReal_nonneg.trans (hw (n / 2) (by omega) (by omega) 0)
+  have hM0 : 0 ≤ M := measureReal_nonneg.trans (hM (n / 2) (by omega) (by omega))
+  have hwe (j : ℕ) (hj : 2 * j ≤ n + 1) (hj' : n ≤ 2 * j + 1) (z : ℝ≥0) :
+      G.convolutionPower j (Icc z (z + h)) ≤ ENNReal.ofReal w := by
+    rw [← ofReal_measureReal]
+    exact ENNReal.ofReal_le_ofReal (hw j hj hj' z)
+  have hMe (j : ℕ) (hj : 2 * j ≤ n + 1) (hj' : n ≤ 2 * j + 1) :
+      G.convolutionPower j (Ici (x / 2)) ≤ ENNReal.ofReal M := by
+    rw [← ofReal_measureReal]
+    exact ENNReal.ofReal_le_ofReal (hM j hj hj')
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  rw [show n = (n - n / 2) + n / 2 from (Nat.sub_add_cancel (Nat.div_le_self _ 2)).symm,
+    convolutionPower_add, two_mul, ENNReal.ofReal_add (by positivity) (by positivity),
+    ENNReal.ofReal_mul hM0]
+  refine (conv_Icc_le_add_of_forall_measure_Icc_le _ _ (hwe _ (by omega) (by omega))
+    (hwe _ (by omega) (by omega)) x).trans ?_
+  gcongr <;> exact hMe _ (by omega) (by omega)
+
+/-- **Splitting off a gap above `u`.** Let `G` be a finite measure on `ℝ≥0`. If the `k`-th
+convolution power of `G` gives `[x - p, x - p + h]` a mass at most `B` for `G`-almost every `p > u`,
+then the `(k + 1)`-st gives `[x, x + h]` at most the mass which the power of the restriction of `G`
+to `[0, u]` gives it, plus `(k + 1) G((u, ∞)) B`. -/
+theorem measureReal_convolutionPower_succ_Icc_le (G : Measure ℝ≥0) [IsFiniteMeasure G]
+    {h x u : ℝ≥0} {B : ℝ} (k : ℕ)
+    (hB : ∀ᵐ p ∂G, u < p → (G.convolutionPower k).real (Icc (x - p) (x - p + h)) ≤ B) :
+    (G.convolutionPower (k + 1)).real (Icc x (x + h)) ≤
+      ((G.restrict (Iic u)).convolutionPower (k + 1)).real (Icc x (x + h)) +
+        ((k + 1 : ℕ) : ℝ) * (G.real (Ioi u) * B) := by
+  have hbin := le_iff'.1
+    (add_convolutionPower_succ_le (G.restrict (Iic u)) (G.restrict (Iic u)ᶜ) k) (Icc x (x + h))
+  rw [restrict_add_restrict_compl measurableSet_Iic, add_apply, smul_apply, smul_eq_mul] at hbin
+  have hgap : (G.convolutionPower k ∗ G.restrict (Iic u)ᶜ) (Icc x (x + h)) ≤
+      ENNReal.ofReal (G.real (Ioi u) * B) := by
+    rw [conv_comm]
+    refine (conv_Icc_le_mul_of_ae_measure_Icc_le _ _ (B := ENNReal.ofReal B)
+      ((ae_restrict_iff' measurableSet_Iic.compl).2 (hB.mono fun p hp hup ↦ ?_))).trans_eq ?_
+    · rw [← ofReal_measureReal]
+      exact ENNReal.ofReal_le_ofReal (hp (not_le.1 hup))
+    · rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, restrict_apply_univ, compl_Iic]
+  -- `B` is nonnegative, unless `G` has no mass above `u`.
+  have hGB : 0 ≤ G.real (Ioi u) * B := by
+    by_cases hG : G (Ioi u) = 0
+    · simp [measureReal_def, hG]
+    · obtain ⟨p, hp, hpB⟩ := ((frequently_ae_mem_iff.2 hG).and_eventually hB).exists
+      exact mul_nonneg measureReal_nonneg (measureReal_nonneg.trans (hpB hp))
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity)
+    ((hbin.trans (add_le_add le_rfl (mul_le_mul_right hgap _))).trans_eq ?_)
+  rw [ENNReal.ofReal_add measureReal_nonneg (by positivity), ofReal_measureReal,
+    ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, Nat.cast_succ]
 
 end Measure
 

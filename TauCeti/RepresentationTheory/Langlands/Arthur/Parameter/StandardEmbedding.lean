@@ -1,0 +1,239 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
+public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.GeneralLinear
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.ClassicalGroups
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Conjugacy
+import TauCeti.FieldTheory.Finite.Nonsquare
+import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
+
+/-!
+# The standard embedding of Arthur parameters of split classical groups
+
+The dual groups of the split groups `SO (2m+1)`, `Sp (2m)` and `SO (2m)` are `Sp (2m)`, `SO (2m+1)`
+and `SO (2m)`, with trivial action of the Weil group. Composing an Arthur parameter of such a group
+with the standard embedding of its dual group in `GL_N` gives an Arthur parameter of `GL_N`. This
+file describes the resulting map on conjugacy classes.
+
+* Its values are self-dual.
+* It is injective for the symplectic group and for the odd special orthogonal groups. For a special
+  orthogonal group of any rank, two parameters have the same image exactly when they are conjugate
+  by an element of the full orthogonal group.
+* Its image consists of the classes whose `GL_N`-coordinate preserves a nondegenerate alternating
+  form, or preserves a nondegenerate symmetric form and has determinant one.
+
+The field `k` is algebraically closed of characteristic different from two in the statements about
+injectivity. Self-duality holds over every perfect field. The image is described over every infinite
+perfect field for the symplectic group, and over every perfect field of characteristic different
+from two in which every element is a square for the special orthogonal groups. The group `W` is any
+topological group. In the main example `k = ℂ` and `W` is the Weil group of a local field `F`. If
+`F` is nonarchimedean and `I` is the inertia subgroup of `W`, then the classes are those of the set
+usually called `Ψ⁺`. Every quasi-split odd special orthogonal or symplectic group over `F` is split,
+so this covers all of them. For a quasi-split even special orthogonal group that is not split, `W`
+acts on the dual group through the orthogonal group, and the standard embedding is not induced by an
+equivariant homomorphism from the dual group. This case is not treated here. The group-theoretic
+statement for it is `MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff`.
+
+The hypothesis `τ = 1` says that `W` acts trivially on `GL_N`. Then the compatibility `h` of the
+standard embedding with the actions says that `W` acts trivially on the classical group.
+
+## Main results
+
+* `TauCeti.Langlands.ArthurParameterClass.map_symplectic_injective` and
+  `TauCeti.Langlands.ArthurParameterClass.map_specialOrthogonal_injective_of_odd`: injectivity on
+  classes of Arthur parameters. The same names in the namespace
+  `TauCeti.Langlands.AdmissibleParameterClass` refer to classes of Langlands parameters.
+* `TauCeti.Langlands.ArthurParameterClass.map_specialOrthogonal_eq_iff`: the fibres of the map for a
+  special orthogonal group.
+* `TauCeti.Langlands.ArthurParameterClass.mk_mem_range_map_symplectic_iff` and
+  `TauCeti.Langlands.ArthurParameterClass.mk_mem_range_map_specialOrthogonal_iff`: the image.
+* `TauCeti.Langlands.ArthurParameterClass.isSelfDual_map_symplectic` and
+  `TauCeti.Langlands.ArthurParameterClass.isSelfDual_map_specialOrthogonal`: self-duality.
+
+## References
+
+* J. Arthur, *The Endoscopic Classification of Representations: Orthogonal and Symplectic Groups*,
+  AMS Colloquium Publications 61 (2013), §1.2.
+* W. T. Gan, B. H. Gross, D. Prasad, *Symplectic local root numbers, central critical L-values,
+  and restriction problems in the representation theory of classical groups*, Astérisque 346
+  (2012), §§3, 4 and 8.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+open scoped MatrixGroups SemidirectProduct
+
+namespace TauCeti.Langlands
+
+universe u v
+
+variable {k : Type u} [Field k] [IsAlgClosed k] [TopologicalSpace k] {W : Type v} [Group W]
+  [TopologicalSpace W] {I : Subgroup W}
+
+/-! ### Symplectic groups -/
+
+section Symplectic
+
+variable {m : ℕ} {σ : W →* Aut (Symplectic.coordinateHopfAlgebra k m)} [Finite σ.range]
+  [SeparatelyContinuousMul (LGroup σ k)]
+  {τ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k (m + m))} [Finite τ.range]
+  [NeZero (Nat.card τ.range : k)] [SeparatelyContinuousMul (LGroup τ k)] (hτ : τ = 1)
+  (h : ∀ w, (τ w).asIso.hom ≫ Symplectic.coordinateMap k m =
+    Symplectic.coordinateMap k m ≫ (σ w).asIso.hom)
+
+namespace ArthurParameterClass
+
+include hτ in
+/-- **The standard embedding of a symplectic group is injective on classes of Arthur parameters.**
+Let `Sp₂ₘ` be the dual group of a split group. An Arthur parameter with values in `Sp₂ₘ(k)` is
+determined up to conjugation by its composite with the standard embedding in `GL₂ₘ(k)`. -/
+theorem map_symplectic_injective (h2 : (2 : k) ≠ 0) : Function.Injective (map (I := I) h) :=
+  map_injective_of_postcomp_subtype_injective hτ h
+    (Symplectic.mem_range_mapDomain_coordinateMap_iff k m)
+    (BialgHom.mapDomain_injective_of_surjective _
+      (ConstantForm.coordinateMap_surjective k _ _)) <| by
+      rw [← ConstantForm.pointsSubgroup_JFin]
+      exact ConstantForm.postcomp_subtype_pointsSubgroup_injective (ε := -1) h2 (isUnit_JFin m k)
+        (by simp [JFin_transpose])
+
+omit [IsAlgClosed k] in
+/-- **The image of the standard embedding of a symplectic group.** The class of an Arthur parameter
+of `GL₂ₘ` comes from `Sp₂ₘ` if and only if its `GL₂ₘ(k)`-coordinate preserves a nondegenerate
+alternating form. This holds over every infinite perfect field. -/
+theorem mk_mem_range_map_symplectic_iff [PerfectField k] [Infinite k] {ψ : ArthurParameter τ I} :
+    (Quotient.mk _ ψ : ArthurParameterClass τ I) ∈ Set.range (map (I := I) h) ↔
+      ∃ D : Matrix (Fin (m + m)) (Fin (m + m)) k, IsUnit D ∧ (Matrix.toBilin' D).IsAlt ∧
+        ∀ x, LGroup.toGeneralLinear hτ (ψ x) ∈ ConstantForm.pointsSubgroup D := by
+  rw [mk_mem_range_map_iff hτ h (Symplectic.mem_range_mapDomain_coordinateMap_iff k m)
+      (ConstantForm.coordinateMap_surjective k _ _), ← ConstantForm.pointsSubgroup_JFin,
+    ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt (isUnit_JFin m k)
+      (isAlt_toBilin'_JFin m k)]
+  simp [-ConstantForm.mem_pointsSubgroup_iff]
+
+omit [IsAlgClosed k] in
+/-- The composite of an Arthur parameter with values in `Sp₂ₘ(k)` with the standard embedding is
+self-dual. -/
+theorem isSelfDual_map_symplectic [PerfectField k] (c : ArthurParameterClass σ I) :
+    IsSelfDual hτ (c.map h) := by
+  induction c using Quotient.inductionOn with
+  | h ψ =>
+    rw [map_mk]
+    refine isSelfDual_mk_of_mem_pointsSubgroup hτ (isUnit_JFin m k) fun x ↦ ?_
+    rw [ConstantForm.pointsSubgroup_JFin]
+    exact ψ.toGeneralLinear_map_mem hτ h
+      (fun g ↦ (Symplectic.mem_range_mapDomain_coordinateMap_iff k m g).mp) x
+
+end ArthurParameterClass
+
+include hτ in
+/-- **The standard embedding of a symplectic group is injective on classes of Langlands
+parameters.** -/
+theorem AdmissibleParameterClass.map_symplectic_injective (h2 : (2 : k) ≠ 0) :
+    Function.Injective (map (I := I) h) := fun c d hcd ↦
+  arthurClass_injective <| ArthurParameterClass.map_symplectic_injective hτ h h2 <| by
+    rw [← arthurClass_map, ← arthurClass_map, hcd]
+
+end Symplectic
+
+/-! ### Special orthogonal groups -/
+
+section SpecialOrthogonal
+
+variable {n : ℕ} {σ : W →* Aut (SpecialOrthogonal.coordinateHopfAlgebra k n)} [Finite σ.range]
+  [SeparatelyContinuousMul (LGroup σ k)]
+  {τ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} [Finite τ.range]
+  [NeZero (Nat.card τ.range : k)] [SeparatelyContinuousMul (LGroup τ k)] (hτ : τ = 1)
+  (h : ∀ w, (τ w).asIso.hom ≫ SpecialOrthogonal.coordinateMap k n =
+    SpecialOrthogonal.coordinateMap k n ≫ (σ w).asIso.hom)
+
+namespace ArthurParameterClass
+
+/-- **The standard embedding of a special orthogonal group on classes of Arthur parameters.** Let
+`SOₙ` be the dual group of a split group. The composites of two Arthur parameters with values in
+`SOₙ(k)` with the standard embedding in `GLₙ(k)` are conjugate if and only if the two parameters are
+conjugate by an element of the full orthogonal group `Oₙ(k)`. -/
+theorem map_specialOrthogonal_eq_iff (h2 : (2 : k) ≠ 0) {ψ ψ' : ArthurParameter σ I} :
+    map h (Quotient.mk _ ψ) = map h (Quotient.mk _ ψ') ↔
+      ∃ g ∈ GLOrthogonal (Fin n) k, ∀ x, LGroup.toGeneralLinear hτ (ψ.map h x) =
+        g * LGroup.toGeneralLinear hτ (ψ'.map h x) * g⁻¹ := by
+  rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
+  constructor
+  · intro hψ
+    have hmem (ψ : ArthurParameter σ I) (x) : LGroup.toGeneralLinear hτ (ψ.map h x) ∈
+        GLOrthogonal (Fin n) k := GLSpecialOrthogonal.le_GLOrthogonal <|
+      ψ.toGeneralLinear_map_mem hτ h
+        (fun g ↦ (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n g).mp) x
+    obtain ⟨g, hgO, hg⟩ := MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp
+      (ConstantForm.postcomp_subtype_GLOrthogonal_injective h2) _ _
+      (fun x ↦ by simpa using hmem ψ x) (fun x ↦ by simpa using hmem ψ' x) hψ
+    exact ⟨g, hgO, fun x ↦ by simpa using DFunLike.congr_fun hg x⟩
+  · rintro ⟨g, -, hg⟩
+    exact MonoidHom.conjugacyClass_eq_iff.mpr ⟨g, MonoidHom.ext fun x ↦ by simpa using hg x⟩
+
+include hτ in
+/-- **The standard embedding of an odd special orthogonal group is injective on classes of Arthur
+parameters.** Let `SOₙ`, with `n` odd, be the dual group of a split group. An Arthur parameter with
+values in `SOₙ(k)` is determined up to conjugation by its composite with the standard embedding in
+`GLₙ(k)`. -/
+theorem map_specialOrthogonal_injective_of_odd (h2 : (2 : k) ≠ 0) (hn : Odd n) :
+    Function.Injective (map (I := I) h) :=
+  map_injective_of_postcomp_subtype_injective hτ h
+    (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)
+    (BialgHom.mapDomain_injective_of_surjective _
+      (SpecialOrthogonal.coordinateMap_surjective k n))
+    (ConstantForm.postcomp_subtype_GLSpecialOrthogonal_injective_of_odd h2 (by simpa using hn))
+
+omit [IsAlgClosed k] in
+/-- **The image of the standard embedding of a special orthogonal group.** The class of an Arthur
+parameter of `GLₙ` comes from `SOₙ` if and only if its `GLₙ(k)`-coordinate preserves a nondegenerate
+symmetric bilinear form and has determinant one. This holds over every perfect field of
+characteristic different from two in which every element is a square. -/
+theorem mk_mem_range_map_specialOrthogonal_iff [PerfectField k] (h2 : (2 : k) ≠ 0)
+    (hsq : ∀ a : k, IsSquare a) {ψ : ArthurParameter τ I} :
+    (Quotient.mk _ ψ : ArthurParameterClass τ I) ∈ Set.range (map (I := I) h) ↔
+      (∃ D : Matrix (Fin n) (Fin n) k, IsUnit D ∧ D.IsSymm ∧
+        ∀ x, LGroup.toGeneralLinear hτ (ψ x) ∈ ConstantForm.pointsSubgroup D) ∧
+      ∀ x, (LGroup.toGeneralLinear hτ (ψ x)).det = 1 := by
+  have := infinite_of_forall_isSquare h2 hsq
+  rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)
+      (SpecialOrthogonal.coordinateMap_surjective k n),
+    ConstantForm.mem_range_postcomp_subtype_GLSpecialOrthogonal_iff h2 hsq]
+  simp [-ConstantForm.mem_pointsSubgroup_iff]
+
+omit [IsAlgClosed k] in
+/-- The composite of an Arthur parameter with values in `SOₙ(k)` with the standard embedding is
+self-dual. -/
+theorem isSelfDual_map_specialOrthogonal [PerfectField k] (c : ArthurParameterClass σ I) :
+    IsSelfDual hτ (c.map h) := by
+  induction c using Quotient.inductionOn with
+  | h ψ =>
+    rw [map_mk]
+    refine isSelfDual_mk_of_mem_pointsSubgroup hτ isUnit_one fun x ↦ ?_
+    rw [ConstantForm.pointsSubgroup_one]
+    exact GLSpecialOrthogonal.le_GLOrthogonal <| ψ.toGeneralLinear_map_mem hτ h
+      (fun g ↦ (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n g).mp) x
+
+end ArthurParameterClass
+
+include hτ in
+/-- **The standard embedding of an odd special orthogonal group is injective on classes of Langlands
+parameters.** -/
+theorem AdmissibleParameterClass.map_specialOrthogonal_injective_of_odd (h2 : (2 : k) ≠ 0)
+    (hn : Odd n) : Function.Injective (map (I := I) h) := fun c d hcd ↦
+  arthurClass_injective <|
+    ArthurParameterClass.map_specialOrthogonal_injective_of_odd hτ h h2 hn <| by
+      rw [← arthurClass_map, ← arthurClass_map, hcd]
+
+end SpecialOrthogonal
+
+end TauCeti.Langlands

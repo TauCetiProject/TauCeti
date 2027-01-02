@@ -6,10 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Group.Units.Basic
 public import Mathlib.Data.Set.Finite.Basic
+
+import Mathlib.Algebra.Group.AddChar
 
 /-!
 # Multiplicative maps applied entrywise
+
+Suppose that `u` sends sums to products. If `u 0` is a unit, then `u 0 = 1`.
+For a homomorphism `ρ` into a group, the flow `ρ ∘ u` sends zero to one and
+negation to inversion.
 
 A multiplicative map applied entrywise to a scalar multiple `c • v` of a family gives
 `f c • (f ∘ v)`. This is the scalar companion of Mathlib's `map_comp_mul` and `map_comp_pow`.
@@ -28,6 +35,9 @@ unique `φ`-fixed element.
 
 ## Main results
 
+* `TauCeti.map_zero_eq_one_of_map_add_eq_mul_of_isUnit` gives the criterion at zero.
+* `MonoidHom.map_flow_zero` gives `ρ (u 0) = 1`.
+* `MonoidHom.map_flow_neg` gives `ρ (u (-t)) = (ρ (u t))⁻¹`.
 * `TauCeti.map_comp_smul`: `f ∘ (c • v) = f c • (f ∘ v)`.
 * `MonoidHom.comp_eq_one_iff`: for injective `g`, `g.comp f = 1 ↔ f = 1`.
 * `MonoidHom.finite_image_comp`: if `f` has finite image on a set, then so does `g.comp f`.
@@ -44,6 +54,24 @@ unique `φ`-fixed element.
 public section
 
 namespace TauCeti
+
+/-- A function that sends sums to products sends zero to one if its value at zero is a unit. -/
+theorem map_zero_eq_one_of_map_add_eq_mul_of_isUnit {A M : Type*} [AddZeroClass A] [Monoid M]
+    {u : A → M} (hm : ∀ s t, u (s + t) = u s * u t) (h : IsUnit (u 0)) : u 0 = 1 :=
+  h.mul_left_cancel (by rw [← hm, add_zero, mul_one])
+
+/-- A homomorphism into a group takes the value of an additive flow at zero to one. -/
+theorem _root_.MonoidHom.map_flow_zero {A G H : Type*} [AddZeroClass A] [MulOne G] [Group H]
+    (ρ : G →* H) {u : A → G} (hm : ∀ s t, u (s + t) = u s * u t) : ρ (u 0) = 1 := by
+  exact map_zero_eq_one_of_map_add_eq_mul_of_isUnit (u := fun t ↦ ρ (u t))
+    (fun s t ↦ by rw [hm, map_mul]) (Group.isUnit _)
+
+/-- A homomorphism into a group takes negation of the flow parameter to inversion. -/
+theorem _root_.MonoidHom.map_flow_neg {A G H : Type*} [AddGroup A] [MulOne G] [Group H]
+    (ρ : G →* H) {u : A → G} (hm : ∀ s t, u (s + t) = u s * u t) (t : A) :
+    ρ (u (-t)) = (ρ (u t))⁻¹ := by
+  exact (⟨fun t ↦ ρ (u t), ρ.map_flow_zero hm, fun s t ↦ by rw [hm, map_mul]⟩ :
+    AddChar A H).map_neg_eq_inv t
 
 /-- A multiplicative map applied entrywise to `c • v` gives `f c • (f ∘ v)`. -/
 @[simp]

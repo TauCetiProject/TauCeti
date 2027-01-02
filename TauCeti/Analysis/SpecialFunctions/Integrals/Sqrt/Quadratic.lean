@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SumIntegralComparisons
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Integrals against the square root of a quadratic between its roots
@@ -44,6 +46,10 @@ the time quadrature of a one-dimensional motion between two simple turning point
 
 * `TauCeti.integral_one_div_sqrt_mul_sub_mul_sub`, and
   `TauCeti.lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub` for the Lebesgue integral
+* `TauCeti.lintegral_ofReal_inv_sqrt_sub_sq`: the same quadrature for the quadratic
+  `s - (x - b) ^ 2`, `s > 0`, over the whole line
+* `TauCeti.lintegral_ofReal_two_mul_sqrt_sub_sq_sq`: the integral of the squared lengths
+  `(2 √(s - (x - b) ^ 2)) ^ 2` of the parallel chords of a circle of radius `√s`
 * `TauCeti.integral_div_sqrt_mul_sub_mul_sub`
 * `TauCeti.integral_one_div_mul_sqrt_mul_sub_mul_sub`
 * `TauCeti.integral_sqrt_mul_sub_mul_sub_div`
@@ -289,6 +295,58 @@ theorem lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub (hab : a < b) :
       intervalIntegrable_one_div_sqrt_mul_sub_mul_sub) (.of_forall fun _ ↦ by positivity),
     ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
     integral_one_div_sqrt_mul_sub_mul_sub hab]
+
+/-- `∫⁻ x, (√(s - (x - b) ^ 2))⁻¹ = π`, whatever `s > 0` is. Outside the interval on which
+`(x - b) ^ 2 < s` the integrand vanishes. -/
+theorem lintegral_ofReal_inv_sqrt_sub_sq (b : ℝ) {s : ℝ} (hs : 0 < s) :
+    ∫⁻ x, ENNReal.ofReal (√(s - (x - b) ^ 2))⁻¹ = ENNReal.ofReal π := by
+  have hR : 0 < √s := sqrt_pos.2 hs
+  rw [← lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub (show b - √s < b + √s by linarith),
+    ← lintegral_indicator measurableSet_Ioo]
+  refine lintegral_congr fun x => ?_
+  have hx : (x - (b - √s)) * (b + √s - x) = s - (x - b) ^ 2 := by
+    linear_combination sq_sqrt hs.le
+  by_cases h : x ∈ Ioo (b - √s) (b + √s)
+  · rw [indicator_of_mem h, hx, one_div]
+  · have h0 : s - (x - b) ^ 2 ≤ 0 := by
+      rw [sub_nonpos, ← sqrt_le_sqrt_iff (sq_nonneg _), sqrt_sq_eq_abs]
+      exact not_lt.1 fun hlt => h ⟨by linarith [(abs_lt.1 hlt).1], by linarith [(abs_lt.1 hlt).2]⟩
+    rw [indicator_of_notMem h, sqrt_eq_zero_of_nonpos h0, inv_zero, ENNReal.ofReal_zero]
+
+/-- `∫⁻ x, (2 √(s - (x - b) ^ 2)) ^ 2 = 16 / 3 * √s ^ 3`: the integral of the squared lengths of the
+parallel chords of a circle of radius `√s`. For `s ≤ 0` both sides are `0`. -/
+theorem lintegral_ofReal_two_mul_sqrt_sub_sq_sq (b s : ℝ) :
+    ∫⁻ x, ENNReal.ofReal (2 * √(s - (x - b) ^ 2)) ^ 2 = ENNReal.ofReal (16 / 3 * √s ^ 3) := by
+  rcases le_or_gt s 0 with hs | hs
+  · have h (x : ℝ) : √(s - (x - b) ^ 2) = 0 :=
+      sqrt_eq_zero_of_nonpos (by linarith [sq_nonneg (x - b)])
+    simp [h, sqrt_eq_zero_of_nonpos hs]
+  obtain ⟨r, hr, rfl⟩ : ∃ r, 0 < r ∧ r ^ 2 = s := ⟨√s, sqrt_pos.2 hs, sq_sqrt hs.le⟩
+  rw [sqrt_sq hr.le, lintegral_sub_right_eq_self
+    (fun x => ENNReal.ofReal (2 * √(r ^ 2 - x ^ 2)) ^ 2) b]
+  have h (x : ℝ) : ENNReal.ofReal (2 * √(r ^ 2 - x ^ 2)) ^ 2 =
+      (Ioc (-r) r).indicator (fun x => ENNReal.ofReal (4 * (r ^ 2 - x ^ 2))) x := by
+    have h4 : ENNReal.ofReal (2 * √(r ^ 2 - x ^ 2)) ^ 2 = ENNReal.ofReal (4 * (r ^ 2 - x ^ 2)) := by
+      rw [ENNReal.ofReal_mul zero_le_two, mul_pow, ENNReal.ofReal_sqrt_sq,
+        ← ENNReal.ofReal_pow zero_le_two, ← ENNReal.ofReal_mul (by positivity)]
+      norm_num
+    rw [h4, eq_comm, indicator_apply_eq_self]
+    intro hx
+    refine ENNReal.ofReal_of_nonpos ?_
+    by_contra h
+    exact hx ⟨by nlinarith, by nlinarith⟩
+  simp only [h]
+  rw [lintegral_indicator measurableSet_Ioc, ← ofReal_integral_eq_lintegral_ofReal,
+    ← intervalIntegral.integral_of_le (by linarith)]
+  · congr 1
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub (by simp) (by simp),
+      intervalIntegral.integral_const, integral_pow, smul_eq_mul]
+    norm_num
+    ring
+  · exact (Continuous.integrableOn_Icc (by fun_prop)).mono_set Ioc_subset_Icc_self
+  · exact (ae_restrict_mem measurableSet_Ioc).mono fun x hx => by
+      rw [Pi.zero_apply]
+      nlinarith [hx.1, hx.2]
 
 /-- `∫ x in a..b, x / √((x - a) (b - x)) = π (a + b) / 2` for `a < b`. -/
 theorem integral_div_sqrt_mul_sub_mul_sub (hab : a < b) :

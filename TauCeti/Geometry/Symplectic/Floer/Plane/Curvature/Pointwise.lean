@@ -94,7 +94,7 @@ theorem hamiltonianCurvature_eq_zero_of_exp_lt_norm (ω : SmoothTwoForm I M)
     (Kt' := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hev.mono fun z' h ↦ by simp only [h]) (hev.mono fun z' h ↦ by simp only [h])]
   exact ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-    (p.two_lt_endSign_mul_re_endCoord_of_notMem (le_max_right T₀ 2) (by simpa using hz)) x
+    ((le_max_right T₀ 2).trans_lt (p.lt_endSign_mul_re_endCoord_of_exp_lt_norm hz)) x
 
 end SmoothTwoForm
 

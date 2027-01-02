@@ -11,7 +11,9 @@ public import TauCeti.GroupTheory.QuotientGroup.MulAut
 import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
-# Automorphisms acting trivially modulo the Frattini subgroup
+# The Frattini subgroup and the automorphisms acting trivially modulo it
+
+A subgroup lies in the Frattini subgroup if and only if it lies in every maximal subgroup.
 
 Assume `IsCoatomic (Subgroup G)`. The Frattini subgroup consists of non-generators
 (`frattini_nongenerating`), so a family that agrees with a generating family modulo a subgroup
@@ -31,6 +33,8 @@ quotient form a pro-`p` group, obtained by passing to the limit over finite quot
 
 ## Main statements
 
+* `TauCeti.le_frattini_iff`: a subgroup lies in `frattini G` if and only if every maximal subgroup
+  contains it.
 * `TauCeti.closure_range_eq_top_of_le_frattini`: a family agreeing modulo `N ≤ frattini G` with
   a generating family generates, assuming `IsCoatomic (Subgroup G)`.
 * `TauCeti.card_dvd_card_pow_of_le_frattini`: a group of automorphisms acting trivially modulo
@@ -54,6 +58,12 @@ namespace TauCeti
 open Subgroup
 
 variable {G : Type*} [Group G] {ι : Type*} {N : Subgroup G}
+
+/-- A subgroup is contained in the Frattini subgroup if and only if it is contained in every maximal
+subgroup. -/
+theorem le_frattini_iff : N ≤ frattini G ↔ ∀ M : Subgroup G, IsCoatom M → N ≤ M :=
+  -- `frattini G` is by definition the infimum of the maximal subgroups.
+  ⟨fun h _ hM ↦ h.trans (frattini_le_coatom hM), fun h ↦ le_iInf₂ h⟩
 
 /-- A family agreeing with a generating family modulo a subgroup of the Frattini subgroup
 generates the group, assuming `IsCoatomic (Subgroup G)`. -/
