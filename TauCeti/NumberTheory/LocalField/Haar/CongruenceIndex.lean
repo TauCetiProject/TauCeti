@@ -21,8 +21,8 @@ open subgroup with an Iwahori factorization along `b`. Let `t` be the block-scal
 family `a`, and suppose that `t` is positive for `K`: conjugation by `t` maps `K ∩ N` into itself,
 and conjugation by `t⁻¹` maps the intersection of `K` with the opposite unipotent radical into
 itself. Then the number `[K : K ∩ t K t⁻¹]` of left cosets of `K` in `K t K` is the inverse of the
-modulus `δ_P(a)`. The same number counts the cosets modulo the centre of `GL m F`, because the
-factorization is unique and the centre lies in `M`. So `δ_P(a) vol(K t K) = vol(K)` for a
+modulus `δ_P(a)`. The same number counts the cosets modulo the centre of `GL m F`
+(`TauCeti.relIndex_conjAct_blockScalar_smul_sup_center`). So `δ_P(a) vol(K t K) = vol(K)` for a
 left-invariant measure on the quotient by the centre.
 
 These hypotheses hold for the principal congruence subgroups of positive level
@@ -134,29 +134,8 @@ theorem _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_dou
     ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) *
         μ (QuotientGroup.mk '' DoubleCoset.doubleCoset (blockScalar b a : GL m F) K K) =
       μ (QuotientGroup.mk '' (K : Set (GL m F))) := by
-  have hi : (ConjAct.toConjAct (blockScalar b a : GL m F) • K ⊔ Subgroup.center _).relIndex K =
-      (ConjAct.toConjAct (blockScalar b a : GL m F) • K).relIndex K := by
-    refine Subgroup.relIndex_conjAct_smul_sup_center fun k hk z hz hx ↦ ?_
-    obtain ⟨n, hn, l, hl, n', hn', rfl⟩ := hf.exists_eq_mul k hk
-    obtain ⟨n₁, hn₁, l₁, hl₁, n₁', hn₁', h⟩ := hf.exists_eq_mul _ hx
-    have hz' : z ∈ leviSubgroup b F := by
-      obtain ⟨u, rfl⟩ := GeneralLinearGroup.center_eq_range_scalar.le hz
-      rw [← coe_blockScalar_const (b := b), ← coe_leviBlockScalar]
-      exact (leviBlockScalar b fun _ ↦ u).property
-    rw [Subgroup.subtype_apply, Subgroup.subtype_apply] at h
-    have hl' (x : GL m F) : (blockScalar b a : GL m F)⁻¹ * (l * (blockScalar b a * x)) = l * x := by
-      rw [← mul_assoc (l : GL m F), ← (commute_blockScalar a l.property).eq, mul_assoc,
-        inv_mul_cancel_left]
-    rw [coe_blockScalar] at h hl'
-    -- As `t` commutes with `l`, this is `(t n t⁻¹) (l z) (t n' t⁻¹) = n₁ l₁ n₁'`.
-    obtain ⟨-, h₂, -⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq
-      (diagGL_mul_mul_inv_mem_unitriangularSubgroup (fun i ↦ a (b i)) hn.2) (mul_mem l.property hz')
-      (diagGL_mul_mul_inv_mem_unitriangularSubgroup (fun i ↦ a (b i)) hn'.2) hn₁.2 l₁.property
-      hn₁'.2 <| by
-        rw [← h, mul_assoc, mul_assoc _ z, ← Subgroup.mem_center_iff.1 hz]
-        simp only [mul_assoc, hl']
-    exact eq_inv_mul_of_mul_eq h₂ ▸ mul_mem (inv_mem hl) hl₁
-  rw [QuotientGroup.measure_image_mk_doubleCoset hKc hKo, hi, ← mul_assoc,
+  rw [QuotientGroup.measure_image_mk_doubleCoset hKc hKo,
+    relIndex_conjAct_blockScalar_smul_sup_center hf, ← mul_assoc,
     coe_blockScalarModulus_mul_relIndex_eq_one hKo hKc hf ha, one_mul]
 
 /-- **The volume of a double coset of a larger subgroup modulo the centre.** Let `K ≤ K₀` be

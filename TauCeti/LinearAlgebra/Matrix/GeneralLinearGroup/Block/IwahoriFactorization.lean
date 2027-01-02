@@ -7,7 +7,9 @@ module
 
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Iwahori factorizations of the principal congruence subgroups of `GL_n`
@@ -30,6 +32,9 @@ discretely valued field are in
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
 * `TauCeti.leviBlockScalar_mem_positiveSubmonoid`: positive elements;
   `TauCeti.blockCocharacter_mem_positiveSubmonoid` is the case of the cocharacters.
+* `TauCeti.relIndex_conjAct_blockScalar_smul_sup_center`: for a subgroup `K` of `GL_m(L)` with an
+  Iwahori factorization and a block-scalar matrix `t`, the index of `K ∩ t K t⁻¹` in `K` does not
+  change when `t K t⁻¹` is enlarged by the centre, which lies in the Levi subgroup.
 
 ## References
 
@@ -40,6 +45,7 @@ discretely valued field are in
 public section
 
 open Matrix OrderDual
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -128,5 +134,34 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     obtain ⟨h₁, h₂, h₃⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq hu.2 d.property hn.2
       hu'.2 d'.property hn'.2 h
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
+
+/-- Let `K` be a subgroup of `GL_m(L)` with an Iwahori factorization along `b`, and let `t` be the
+block-scalar matrix of `a`. Then the index of `K ∩ t K t⁻¹` in `K` does not change when `t K t⁻¹` is
+enlarged by the centre of `GL_m(L)`. -/
+theorem relIndex_conjAct_blockScalar_smul_sup_center {K : Subgroup (GL I L)}
+    (hf : K.HasIwahoriFactorization (unitriangularSubgroup b L)
+      (unitriangularSubgroup (toDual ∘ b) L) (leviSubgroup b L).subtype) (a : β → Lˣ) :
+    (ConjAct.toConjAct (blockScalar b a : GL I L) • K ⊔ Subgroup.center (GL I L)).relIndex K =
+      (ConjAct.toConjAct (blockScalar b a : GL I L) • K).relIndex K := by
+  refine Subgroup.relIndex_conjAct_smul_sup_center fun k hk z hz hx ↦ ?_
+  obtain ⟨n, hn, l, hl, n', hn', rfl⟩ := hf.exists_eq_mul k hk
+  obtain ⟨n₁, hn₁, l₁, hl₁, n₁', hn₁', h⟩ := hf.exists_eq_mul _ hx
+  have hz' : z ∈ leviSubgroup b L := by
+    obtain ⟨u, rfl⟩ := GeneralLinearGroup.center_eq_range_scalar.le hz
+    rw [← coe_blockScalar_const (b := b)]
+    exact blockScalar_mem_leviSubgroup _
+  rw [Subgroup.subtype_apply, Subgroup.subtype_apply] at h
+  have hl' (x : GL I L) : (blockScalar b a : GL I L)⁻¹ * (l * (blockScalar b a * x)) = l * x := by
+    rw [← mul_assoc (l : GL I L), ← (commute_blockScalar a l.property).eq, mul_assoc,
+      inv_mul_cancel_left]
+  rw [coe_blockScalar] at h hl'
+  -- As `t` commutes with `l`, this is `(t n t⁻¹) (l z) (t n' t⁻¹) = n₁ l₁ n₁'`.
+  obtain ⟨-, h₂, -⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq
+    (diagGL_mul_mul_inv_mem_unitriangularSubgroup (fun i ↦ a (b i)) hn.2) (mul_mem l.property hz')
+    (diagGL_mul_mul_inv_mem_unitriangularSubgroup (fun i ↦ a (b i)) hn'.2) hn₁.2 l₁.property
+    hn₁'.2 <| by
+      rw [← h, mul_assoc, mul_assoc _ z, ← Subgroup.mem_center_iff.1 hz]
+      simp only [mul_assoc, hl']
+  exact eq_inv_mul_of_mul_eq h₂ ▸ mul_mem (inv_mem hl) hl₁
 
 end TauCeti
