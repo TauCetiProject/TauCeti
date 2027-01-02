@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.Regular
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Chart
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Isolation
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.UniformConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Decay
 
 /-!

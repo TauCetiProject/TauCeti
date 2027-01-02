@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformCh
 import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Quasilinear
 import TauCeti.Analysis.Sobolev.Conformal.Decay
 import TauCeti.Analysis.Sobolev.Conformal.Vanishing
-import TauCeti.Analysis.Sobolev.QuasilinearSection.Parametric
+import TauCeti.Analysis.Sobolev.QuasilinearSection.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 
 /-!
