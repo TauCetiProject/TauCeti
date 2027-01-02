@@ -15,8 +15,9 @@ import TauCeti.Analysis.Normed.Module.Ray
 # The unit sphere and the sphere of rays
 
 In a real normed space `V` each ray contains exactly one unit vector, its normalization. So the unit
-sphere is homeomorphic to the space of rays `Module.Ray ℝ V` with its quotient topology. When `V` is
-finite-dimensional, the space of rays is therefore compact.
+sphere is homeomorphic to the space of rays `Module.Ray ℝ V` with its quotient topology. Applied to
+`ℝⁿ`, this shows that the space of rays of every finite-dimensional real topological vector space is
+compact, whether or not its topology comes from a norm.
 
 ## Main definitions
 
@@ -25,8 +26,8 @@ finite-dimensional, the space of rays is therefore compact.
 
 ## Main results
 
-* `Module.Ray.instCompactSpace`: the space of rays of a finite-dimensional real normed space is
-  compact.
+* `Module.Ray.instCompactSpace`: the space of rays of a finite-dimensional real topological vector
+  space is compact.
 -/
 
 public section
@@ -87,9 +88,14 @@ theorem coe_sphereHomeomorph_symm_rayOfNeZero {v : V} (hv : v ≠ 0) :
     (sphereHomeomorph.symm (rayOfNeZero ℝ v hv) : V) = NormedSpace.normalize v :=
   coe_unitVector_rayOfNeZero hv
 
-/-- The space of rays of a finite-dimensional real normed space is compact. -/
-instance instCompactSpace [FiniteDimensional ℝ V] : CompactSpace (Module.Ray ℝ V) :=
-  have := FiniteDimensional.proper_real V
-  sphereHomeomorph.compactSpace
+/-- The space of rays of a finite-dimensional real topological vector space is compact. -/
+instance instCompactSpace {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousSMul ℝ V] [FiniteDimensional ℝ V] :
+    CompactSpace (Module.Ray ℝ V) := by
+  -- A basis gives a continuous linear equivalence from `ℝⁿ`, whose unit sphere is compact.
+  let e := (Module.finBasis ℝ V).equivFun.symm
+  have : CompactSpace (Module.Ray ℝ (Fin (Module.finrank ℝ V) → ℝ)) :=
+    sphereHomeomorph.compactSpace
+  exact (map e).surjective.compactSpace (continuous_map (LinearMap.continuous_on_pi e.toLinearMap))
 
 end Module.Ray

@@ -25,13 +25,13 @@ space of the Hausdorff space `ℙ K V`.
 
 The projection restricts to a homeomorphism from the open hemisphere of `f` onto the affine
 chart `Projectivization.linearProjectionDomain f`, whose inverse sends a line to the ray of its
-representative on which `f` is one. It also restricts to a homeomorphism from the opposite hemisphere,
-that of `-f`, onto the same chart.
+representative on which `f` is one. It also restricts to a homeomorphism from the opposite
+hemisphere, that of `-f`, onto the same chart.
 
 ## Main definitions
 
-* `LinearMap.openHemisphereHomeomorph`, `LinearMap.openHemisphereNegHomeomorph`: the open hemispheres
-  of `f` and of `-f` are homeomorphic to the affine chart of `f`.
+* `LinearMap.openHemisphereHomeomorph`, `LinearMap.openHemisphereNegHomeomorph`: the open
+  hemispheres of `f` and of `-f` are homeomorphic to the affine chart of `f`.
 
 ## Main results
 
