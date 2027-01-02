@@ -92,7 +92,7 @@ private theorem norm_lommelForm_sub_le {u v p q : ℝ → ℂ} {A D : ℝ} (hv :
       = ‖(x : ℂ) * (u y * v x - p y * q x) - y * (u x * v y - p x * q y)‖ := by
         rw [lommelForm_def, lommelForm_def]
         ring_nf
-    _ ≤ x * (A * D * (1 / y + 1 / x)) + y * (A * D * (1 / x + 1 / y)) := by
+    _ ≤ x * (D / y * A + A * (D / x)) + y * (D / x * A + A * (D / y)) := by
         refine (norm_sub_le _ _).trans (add_le_add ?_ ?_) <;>
           rw [norm_mul, norm_real, Real.norm_of_nonneg (by positivity)] <;> gcongr
     _ = A * D * ((x + y) ^ 2 / (x * y)) := by
@@ -213,7 +213,7 @@ private theorem exists_norm_lommelForm_sub_le_of_mem_Icc {ν : ℂ} (hν : -1 / 
       simpa only [sq] using norm_mul_le_of_le hb hc
     have hyt : y / t ≤ 2 := (div_le_iff₀ ht0).2 (by linarith [ht.1])
     have hty : t / y ≤ 3 / 2 := (div_le_iff₀ hy).2 ht.2
-    have hdiff {s : ℝ} {b : ℂ} (hs : 0 ≤ s) (hb : ‖b‖ ≤ A * D * (1 / t + 1 / y)) :
+    have hdiff {s : ℝ} {b : ℂ} (hs : 0 ≤ s) (hb : ‖b‖ ≤ D / t * A + A * (D / y)) :
         ‖(s : ℂ) * b‖ ≤ (s / t + s / y) * (A * D) := by
       rw [norm_mul, norm_real, Real.norm_of_nonneg hs]
       exact (mul_le_mul_of_nonneg_left hb hs).trans_eq (by ring)
