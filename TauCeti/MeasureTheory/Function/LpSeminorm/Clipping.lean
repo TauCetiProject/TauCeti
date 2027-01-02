@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
-public import TauCeti.Algebra.Order.Group.MinMax
+public import TauCeti.Algebra.Order.Group.Lattice
 public import TauCeti.Algebra.Order.Field.Clipping
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
@@ -50,7 +50,7 @@ theorem MemLp.max_min {p : ℝ≥0∞} (hf : MemLp f p μ) {M : ℝ} (hM : 0 ≤
     MemLp (fun x ↦ max (-M) (min M (f x))) p μ := by
   have hcont : Continuous (fun t : ℝ ↦ max (-M) (min M t)) := by fun_prop
   refine hf.norm.mono' (hcont.comp_aestronglyMeasurable hf.aestronglyMeasurable) ?_
-  exact Filter.Eventually.of_forall fun x ↦ TauCeti.abs_max_min_le_abs hM (f x)
+  exact Filter.Eventually.of_forall fun x ↦ TauCeti.abs_neg_sup_inf_le_abs hM (f x)
 
 /-- Clipping an a.e. strongly measurable real function at any real height is essentially
 bounded, without a finiteness assumption on the measure. -/
@@ -58,7 +58,7 @@ theorem AEStronglyMeasurable.memLp_top_max_min (hf : AEStronglyMeasurable f μ) 
     MemLp (fun x ↦ max (-M) (min M (f x))) ∞ μ := by
   have hcont : Continuous (fun t : ℝ ↦ max (-M) (min M t)) := by fun_prop
   refine memLp_top_of_bound (hcont.comp_aestronglyMeasurable hf) |M| ?_
-  exact Filter.Eventually.of_forall fun x ↦ TauCeti.abs_max_min_le M (f x)
+  exact Filter.Eventually.of_forall fun x ↦ TauCeti.abs_neg_sup_inf_le M (f x)
 
 /-- Clipping an a.e. strongly measurable real function at any real height is integrable on a
 finite measure. -/
@@ -114,9 +114,9 @@ theorem tendsto_eLpNorm_max_min_smul_sub {X F : Type*} [MeasurableSpace X] {μ :
       _ ≤ ‖b x • f x‖ + ‖b x • f x‖ := by
         simp only [norm_smul, Real.norm_eq_abs]
         exact add_le_add
-          (mul_le_mul_of_nonneg_right (abs_max_min_le_abs hM (b x)) (norm_nonneg (f x))) le_rfl
+          (mul_le_mul_of_nonneg_right (abs_neg_sup_inf_le_abs hM (b x)) (norm_nonneg (f x))) le_rfl
       _ = 2 * ‖b x • f x‖ := (two_mul _).symm
   · filter_upwards [eventually_ge_atTop |b x|] with M hM
-    rw [max_neg_min_eq_self_of_abs_le hM]
+    rw [neg_sup_inf_eq_self_of_abs_le hM]
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
@@ -355,7 +355,7 @@ private theorem tendsto_heatCauchyPotential_nhdsWithin_pos
   set g₂ : ℝ → ℝ := fun y ↦ g y - g₁ y
   have hg₁m : AEMeasurable g₁ := aemeasurable_const.max (aemeasurable_const.min hgm)
   have hg₁M : ∀ y, ‖g₁ y‖ ≤ M := fun y ↦ by
-    simpa [Real.norm_eq_abs, abs_of_pos hM] using abs_max_min_le M (g y)
+    simpa [Real.norm_eq_abs, abs_of_pos hM] using abs_neg_sup_inf_le M (g y)
   have hg₂g : ∀ y, |g₂ y| ≤ |g y| := fun y ↦ by
     simp only [g₂, g₁, abs_le]
     constructor <;> grind [le_abs_self, neg_abs_le]
@@ -371,7 +371,7 @@ private theorem tendsto_heatCauchyPotential_nhdsWithin_pos
     ((continuous_abs.continuousAt.comp hgx).eventually_lt continuousAt_const
       (lt_add_one |g x₀|) : ∀ᶠ y in 𝓝 x₀, |g y| < M)
   have hg₂0 : ∀ y, |y - x₀| < δ → g₂ y = 0 := fun y hy ↦ by
-    simp only [g₂, g₁, max_neg_min_eq_self_of_abs_le (hgδ (by rwa [Real.dist_eq])).le, sub_self]
+    simp only [g₂, g₁, neg_sup_inf_eq_self_of_abs_le (hgδ (by rwa [Real.dist_eq])).le, sub_self]
   have hg₁x₀ : g₁ x₀ = g x₀ := (sub_eq_zero.1 (hg₂0 x₀ (by simpa using hδ))).symm
   have hg₁x : ContinuousAt g₁ x₀ :=
     (continuousAt_const.max (continuousAt_const.min hgx) : ContinuousAt g₁ x₀)

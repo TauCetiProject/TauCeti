@@ -84,7 +84,7 @@ theorem gaussianL2_ae_eq (x : E) : gaussianL2 x =ᵐ[stdGaussian E] fun y ↦ �
 For negative `M`, the max-min formula gives the constant `-M`. -/
 def clippedGaussianL2 (x : E) (M : ℝ) : Lp ℝ 2 (stdGaussian E) :=
   (MemLp.of_bound (by fun_prop) |M| (Filter.Eventually.of_forall fun y ↦ by
-    simpa only [Real.norm_eq_abs] using TauCeti.abs_max_min_le M ⟪x, y⟫_ℝ)).toLp
+    simpa only [Real.norm_eq_abs] using TauCeti.abs_neg_sup_inf_le M ⟪x, y⟫_ℝ)).toLp
       (fun y ↦ max (-M) (min M ⟪x, y⟫_ℝ))
 
 /-- A bounded representative of the clipped Gaussian observable. -/
@@ -96,7 +96,7 @@ theorem clippedGaussianL2_ae_eq (x : E) (M : ℝ) :
 theorem ae_abs_clippedGaussianL2_le (x : E) (M : ℝ) (hM : 0 ≤ M) :
     ∀ᵐ y ∂stdGaussian E, |clippedGaussianL2 x M y| ≤ M := by
   filter_upwards [clippedGaussianL2_ae_eq x M] with y hy
-  simpa only [hy, abs_of_nonneg hM] using TauCeti.abs_max_min_le M ⟪x, y⟫_ℝ
+  simpa only [hy, abs_of_nonneg hM] using TauCeti.abs_neg_sup_inf_le M ⟪x, y⟫_ℝ
 
 /-- Clipping does not increase the `L²` norm of the Gaussian observable. -/
 theorem norm_clippedGaussianL2_le (x : E) (M : ℝ) (hM : 0 ≤ M) :
@@ -105,7 +105,7 @@ theorem norm_clippedGaussianL2_le (x : E) (M : ℝ) (hM : 0 ≤ M) :
     _ ≤ ‖gaussianL2 x‖ := by
       apply Lp.norm_le_norm_of_ae_le
       filter_upwards [clippedGaussianL2_ae_eq x M, gaussianL2_ae_eq x] with y h₁ h₂
-      simpa only [h₁, h₂, Real.norm_eq_abs] using TauCeti.abs_max_min_le_abs hM ⟪x, y⟫_ℝ
+      simpa only [h₁, h₂, Real.norm_eq_abs] using TauCeti.abs_neg_sup_inf_le_abs hM ⟪x, y⟫_ℝ
     _ = _ := gaussianL2.norm_map x
 
 /-- Clipping a Gaussian linear observable has squared `L²` error at most

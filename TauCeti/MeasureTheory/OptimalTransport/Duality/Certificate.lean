@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Group.MinMax
+public import TauCeti.Algebra.Order.Group.Lattice
 public import TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.CyclicalMonotonicity
 public import TauCeti.MeasureTheory.OptimalTransport.Duality.Basic
@@ -424,7 +424,7 @@ theorem IsCoupling.isOptimalCoupling_of_ae_mem_dualContactSet [IsFiniteMeasure �
     rw [hπ.kantorovichDualValue_max_neg_min_eq_integral hφ hψ,
       ofReal_integral_eq_lintegral_ofReal (hπ.integrable_add_split_max_neg_min hφ hψ n)
         (hae.mono fun z hz ↦
-          add_max_neg_min_nonneg (add_nonneg_of_mem_dualContactSet hz))]
+          neg_sup_inf_add_neg_sup_inf_nonneg (add_nonneg_of_mem_dualContactSet hz))]
   -- Along `π` the truncated split sums are eventually the cost, so Fatou's lemma concludes.
   have hlim : ∀ᵐ z ∂π,
       c z = Filter.liminf (fun n ↦ ENNReal.ofReal (T n (φ z.1) + T n (ψ z.2))) Filter.atTop := by

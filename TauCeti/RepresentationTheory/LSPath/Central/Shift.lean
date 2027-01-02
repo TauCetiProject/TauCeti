@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.LSPath.Reparametrization
 public import TauCeti.RepresentationTheory.LSPath.LinearMap
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Sub.Basic
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum
 
@@ -121,7 +121,7 @@ theorem evalTimed_shiftTimed (hp : IsTimed p) (χ : V) (t : 𝕜) :
     rcases x with ⟨d, v⟩
     obtain ⟨hd, hp⟩ := isTimed_cons.mp hp
     simp only [shiftTimed_cons, evalTimed_cons, ih hp, duration_cons,
-      TauCeti.max_zero_min_add hd.le (duration_nonneg hp.nonneg), smul_add, smul_smul,
+      TauCeti.zero_sup_inf_add hd.le (duration_nonneg hp.nonneg), smul_add, smul_smul,
       div_mul_cancel₀ _ hd.ne', add_smul]
     module
 
