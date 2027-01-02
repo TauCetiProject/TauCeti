@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Symbol
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -75,9 +75,7 @@ namespace IsHomogeneousDyadicFamily
 so they are Fourier multipliers. -/
 theorem hasTemperateGrowth_ofReal [NormedSpace ℝ E] {ψ : ℤ → E → ℝ}
     (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
-  Complex.hasTemperateGrowth_ofReal.comp <| .of_norm_iteratedFDeriv_le (hψ.contDiff j) fun k ↦
-    have ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
-    ⟨B / (2 ^ j) ^ k, hB j⟩
+  Complex.hasTemperateGrowth_ofReal.comp (hψ.hasTemperateGrowth j)
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {ψ : ℤ → E → ℝ}

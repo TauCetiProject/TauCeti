@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -36,11 +37,16 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
   dyadic family.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
+* `TauCeti.IsHomogeneousDyadicFamily.eventuallyEq_zero`: the pieces vanish near the origin.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicPartition.eq_sum_mul_of_forall_notMem_mul_eq_zero`: a function
   vanishing at the origin is the sum of its products with the pieces of a partition.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_finset_eventually_eq_zero`: local finiteness away
+  from the origin.
+* `TauCeti.IsHomogeneousDyadicPartition.exists_forall_eventually_sum_eq_one`: near a point other
+  than the origin, a large enough finite sum of the pieces of a partition is equal to `1`.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
@@ -55,7 +61,7 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 
 public section
 
-open Filter Metric
+open Filter Metric Topology
 open scoped ContDiff
 
 namespace TauCeti
@@ -99,13 +105,16 @@ namespace IsHomogeneousDyadicFamily
 
 variable {ψ ψ' : ℤ → E → ℝ}
 
-/-- The pieces of a homogeneous dyadic family vanish at the origin. -/
-theorem apply_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j 0 = 0 := by
+/-- The pieces of a homogeneous dyadic family vanish near the origin. -/
+theorem eventuallyEq_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j =ᶠ[𝓝 0] 0 := by
   obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  filter_upwards [ball_mem_nhds (0 : E) (show (0 : ℝ) < 2 ^ j * a by positivity)] with ξ hξ
   by_contra h
-  have := (hab j 0 h).2
-  rw [norm_zero] at this
-  exact this.not_gt (by positivity)
+  exact (hab j ξ h).2.not_gt (mem_ball_zero_iff.1 hξ)
+
+/-- The pieces of a homogeneous dyadic family vanish at the origin. -/
+theorem apply_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j 0 = 0 :=
+  (hψ.eventuallyEq_zero j).eq_of_nhds
 
 /-- The pieces of a homogeneous dyadic family are compactly supported. -/
 theorem hasCompactSupport [ProperSpace E] (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
@@ -154,7 +163,41 @@ theorem exists_eq_sum_Ico_mul (hψ : IsHomogeneousDyadicFamily ψ)
   rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
   omega
 
+/-- **Local finiteness away from the origin.** Near a point `x ≠ 0` only finitely many pieces of a
+homogeneous dyadic family are nonzero: there is a finite set `s` of indices such that `ψ j = 0`
+near `x` for every `j ∉ s`. -/
+theorem exists_finset_eventually_eq_zero (hψ : IsHomogeneousDyadicFamily ψ) {x : E}
+    (hx : x ≠ 0) : ∃ s : Finset ℤ, ∀ᶠ y in 𝓝 x, ∀ j ∉ s, ψ j y = 0 := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx
+  obtain ⟨M, hM⟩ := eventually_atTop.1 <|
+    ((tendsto_zpow_atTop_atTop_of_one_lt (one_lt_two (α := ℝ))).atTop_mul_const
+      ha).eventually_gt_atTop (2 * ‖x‖)
+  obtain ⟨m, hm⟩ := eventually_atBot.1 <|
+    ((tendsto_zpow_atBot_nhds_zero_of_one_lt (one_lt_two (α := ℝ))).mul_const b).eventually
+      (gt_mem_nhds (show 0 * b < ‖x‖ / 2 by simpa using hx0))
+  refine ⟨Finset.Icc m M, ?_⟩
+  filter_upwards [continuous_norm.continuousAt.eventually (lt_mem_nhds (half_lt_self hx0)),
+    continuous_norm.continuousAt.eventually (gt_mem_nhds (show ‖x‖ < 2 * ‖x‖ by linarith))]
+    with y hy₁ hy₂ j hj
+  by_contra h
+  obtain ⟨h₁, h₂⟩ := hab j y h
+  refine hj (Finset.mem_Icc.2 ⟨?_, ?_⟩) <;> by_contra! hlt
+  · exact (hm j hlt.le).not_ge (hy₁.le.trans h₁)
+  · exact (hM j hlt.le).not_ge (h₂.trans hy₂.le)
+
 end IsHomogeneousDyadicFamily
+
+/-- Near a point `x ≠ 0` the sum of the pieces of a homogeneous dyadic partition over any large
+enough finite set of indices is equal to `1`, by local finiteness
+(`TauCeti.IsHomogeneousDyadicFamily.exists_finset_eventually_eq_zero`). -/
+theorem IsHomogeneousDyadicPartition.exists_forall_eventually_sum_eq_one {ψ : ℤ → E → ℝ}
+    (hψ : IsHomogeneousDyadicPartition ψ) {x : E} (hx : x ≠ 0) :
+    ∃ s : Finset ℤ, ∀ t, s ⊆ t → ∀ᶠ y in 𝓝 x, ∑ j ∈ t, ψ j y = 1 := by
+  obtain ⟨s, hs⟩ := hψ.toIsHomogeneousDyadicFamily.exists_finset_eventually_eq_zero hx
+  refine ⟨s, fun t ht ↦ ?_⟩
+  filter_upwards [hs, eventually_ne_nhds hx] with y hy hy0
+  exact (hasSum_sum_of_ne_finset_zero fun j hj ↦ hy j fun h ↦ hj (ht h)).unique (hψ.hasSum hy0)
 
 /-! ### Dilates of one function and the partition of a cutoff function -/
 

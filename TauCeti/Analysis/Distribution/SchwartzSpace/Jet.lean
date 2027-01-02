@@ -27,8 +27,8 @@ rank (`ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_range`).
 Such a splitting reduces estimates for a functional bounded by Schwartz seminorms of order at most
 `N` to functions flat to order `N` at `x`, up to a functional of finite rank that only sees the
 jet. This is how the homogeneous Littlewood–Paley decomposition reconstructs every tempered
-distribution modulo distributions with spectrum at the origin
-(`TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`).
+distribution modulo polynomials
+(`TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`).
 -/
 
 public section
