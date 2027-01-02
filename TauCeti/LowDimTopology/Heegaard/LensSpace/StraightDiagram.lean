@@ -80,8 +80,8 @@ with the parallelograms of the torus here.
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1 (pointed Heegaard diagrams and
-  the tori `T_α`, `T_β`), §2.4 (Definition 2.11 of `ε(x, y)`) and §3.1 (the genus-one diagrams of
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1 (pointed Heegaard diagrams), §2.3
+  (the tori `T_α`, `T_β`), §2.4 (Definition 2.11 of `ε(x, y)`) and §3.1 (the genus-one diagrams of
   lens spaces).
 -/
 

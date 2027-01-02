@@ -21,7 +21,7 @@ pairwise disjoint family of compact sets in a Hausdorff space, homeomorphic to t
 
 The case to keep in mind is the torus `T_α = α₁ × ⋯ × α_g ⊆ Sym^g(Σ)` attached to the `g`
 pairwise disjoint attaching circles of a Heegaard diagram on a surface `Σ` (Ozsváth--Szabó,
-*Holomorphic disks and topological invariants for closed three-manifolds*, §2.1). The circles are
+*Holomorphic disks and topological invariants for closed three-manifolds*, §2.3). The circles are
 compact and pairwise disjoint, so `T_α` really is an embedded `g`-torus and not merely a continuous
 image of one. The companion open-range statement, where the members of the family are open rather
 than compact and the product is an open subspace, is
@@ -41,7 +41,7 @@ than compact and the product is an open subspace, is
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004), [arXiv:math/0101206](
-  https://arxiv.org/abs/math/0101206), §2.1.
+  https://arxiv.org/abs/math/0101206), §2.3 (the torus `T_α` in `Sym^g(Σ)`).
 -/
 
 public section
@@ -72,9 +72,9 @@ theorem isCompact_pi (hA : ∀ i, IsCompact (A i)) : IsCompact (pi A) := by
 
 variable [T2Space α]
 
-/-- **The tuples with one point in each member of a pairwise disjoint family of compact sets are
-an embedded product.** For the attaching circles of a Heegaard diagram this says that the torus
-`T_α` is embedded, and closed, in the symmetric power of the surface. -/
+/-- **The tuples with one point in each member of a pairwise disjoint family of compact sets in a
+Hausdorff space are an embedded product.** For the attaching circles of a Heegaard diagram this says
+that the torus `T_α` is embedded, and closed, in the symmetric power of the surface. -/
 theorem isClosedEmbedding_ofFn_subtypeVal (hA : ∀ i, IsCompact (A i))
     (h : Pairwise (Function.onFun Disjoint A)) :
     IsClosedEmbedding fun x : ∀ i, ↥(A i) => ofFn fun i => (x i : α) :=

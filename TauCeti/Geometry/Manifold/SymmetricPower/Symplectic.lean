@@ -61,7 +61,7 @@ Perutz's global symplectic forms on `Sym^g(Σ)` are required to agree near the t
   of the tuple.
 * `TauCeti.SmoothTwoForm.IsSymplectic.symPowerForm`: it is symplectic when `σ` is.
 * `TauCeti.SmoothTwoForm.IsSymplectic.isLagrangianMap_symPowerForm_ofFnNodup_map`: the torus of a
-  family of disjoint immersed circles is Lagrangian for it.
+  family of disjoint smooth immersed circles is Lagrangian for it when `σ` is symplectic.
 
 ## References
 
@@ -71,7 +71,7 @@ Perutz's global symplectic forms on `Sym^g(Σ)` are required to agree near the t
   which the tori are Lagrangian).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.2 (the tori `T_α` and `T_β` in
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.3 (the tori `T_α` and `T_β` in
   `Sym^g(Σ)`).
 -/
 

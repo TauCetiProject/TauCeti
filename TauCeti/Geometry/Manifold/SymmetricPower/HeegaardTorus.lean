@@ -68,7 +68,7 @@ ends of holomorphic strips are thus transverse as soon as the attaching curves a
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.2 (the tori `T_α` and `T_β` in
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.3 (the tori `T_α` and `T_β` in
   `Sym^g(Σ)` are totally real, and meet transversally when the attaching curves do).
 -/
 
