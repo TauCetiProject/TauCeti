@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.Operator
-public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Coordinates
+public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Calculus
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
+import TauCeti.Analysis.Calculus.IteratedDeriv.Germ
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.PDE.Wave.Lorentz
 import TauCeti.Geometry.Hyperbolic.Hyperboloid.Lorentz
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The Laplace–Beltrami operator of real hyperbolic space
@@ -46,6 +48,7 @@ At points outside `ℍⁿ` the operator has no geometric meaning.
 * `TauCeti.RealHyperbolic.hyperbolicLaplacian_comp_lorentz`:
   `Δ(φ([·, b])) = ([x, b]² - [b, b]) φ''([x, b]) + n [x, b] φ'([x, b])` for `φ` of class `C²`.
 * `TauCeti.RealHyperbolic.hyperbolicLaplacian_lorentz`: `Δ[·, b] = n [·, b]`.
+* `TauCeti.RealHyperbolic.hyperbolicLaplacian_comp_hyperbolicDist`: the radial part at any centre.
 * `TauCeti.RealHyperbolic.hyperbolicLaplacian_radial`: the radial part, at points other than `o`.
 
 ## References
@@ -117,12 +120,6 @@ private lemma normalize_of_mem {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid
   (coordEquiv n).injective <| by
     rw [coordEquiv_normalize, hyperboloidNormalize_of_mem (mem_hyperboloid_iff_coordEquiv_mem.1 hx)]
 
-/-- The Lorentz square is smooth. -/
-private lemma contDiff_lorentz_self {m : ℕ∞ω} :
-    ContDiff ℝ m fun y : Fin (n + 1) → ℝ ↦ lorentz y y := by
-  simp only [lorentz_def]
-  fun_prop
-
 /-- Near a point of `ℍⁿ`, the radial projection takes values in `ℍⁿ`. -/
 private lemma eventually_normalize_mem {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
     ∀ᶠ y in 𝓝 x, normalize y ∈ hyperboloid n := by
@@ -136,9 +133,14 @@ private lemma eventually_normalize_mem {x : Fin (n + 1) → ℝ} (hx : x ∈ hyp
 /-- The radial projection is smooth at the points of `ℍⁿ`. -/
 private lemma contDiffAt_normalize {m : ℕ∞ω} {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
     ContDiffAt ℝ m normalize x := by
-  have h1 : lorentz x x ≠ 0 := by simp [(mem_hyperboloid.1 hx).1]
-  exact ((contDiff_lorentz_self.contDiffAt.sqrt h1).inv
-    (by simp [(mem_hyperboloid.1 hx).1])).smul contDiffAt_id
+  have h := contDiffAt_hyperboloidNormalize (m := m) (minkowskiNormSq_pos
+    (hyperboloid_subset_futureCone (mem_hyperboloid_iff_coordEquiv_mem.1 hx)))
+  have he : normalize = (coordEquiv n).symm ∘ hyperboloidNormalize ∘ coordEquiv n := by
+    funext y
+    simp only [Function.comp_apply, ← coordEquiv_normalize, LinearEquiv.symm_apply_apply]
+  rw [he]
+  exact (coordEquiv n).symm.toContinuousLinearEquiv.contDiff.contDiffAt.comp x
+    (h.comp x (coordEquiv n).toContinuousLinearEquiv.contDiff.contDiffAt)
 
 /-- The radial projection is continuous at the points of `ℍⁿ`, with values in `ℍⁿ`. -/
 private lemma tendsto_normalize {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
@@ -147,18 +149,13 @@ private lemma tendsto_normalize {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloi
   simpa only [normalize_of_mem hx] using
     (contDiffAt_normalize (m := 0) hx).continuousAt.tendsto
 
-/-- The extension of a function that is `C²` on `ℍⁿ` is `C²` at the points of `ℍⁿ`. -/
+/-- Radial extension preserves regularity at points of the hyperboloid. -/
 private lemma contDiffAt_comp_normalize {m : ℕ∞ω} {f : (Fin (n + 1) → ℝ) → F}
     {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
     (hf : ContDiffWithinAt ℝ m f (hyperboloid n) x) : ContDiffAt ℝ m (f ∘ normalize) x := by
   rw [← normalize_of_mem hx] at hf
   exact (hf.comp x (contDiffAt_normalize hx).contDiffWithinAt fun _ h ↦ h).contDiffAt
     (eventually_normalize_mem hx)
-
-/-- The points `x + s • e` tend to `x` as `s → 0`. -/
-private lemma tendsto_add_smul (x e : Fin (n + 1) → ℝ) :
-    Tendsto (fun s : ℝ ↦ x + s • e) (𝓝 0) (𝓝 x) :=
-  (by fun_prop : Continuous fun s : ℝ ↦ x + s • e).tendsto' 0 x (by simp)
 
 /-- The radial projection is smooth along the lines through a point of `ℍⁿ`. -/
 private lemma contDiffAt_normalize_add_smul {m : ℕ∞ω} {x : Fin (n + 1) → ℝ}
@@ -183,10 +180,8 @@ theorem _root_.Filter.EventuallyEq.hyperbolicLaplacian_eq {f g : (Fin (n + 1) �
     hyperbolicLaplacian n f x = hyperbolicLaplacian n g x := by
   have key (e : Fin (n + 1) → ℝ) : iteratedDeriv 2 (fun s : ℝ ↦ (f ∘ normalize) (x + s • e)) 0 =
       iteratedDeriv 2 (fun s : ℝ ↦ (g ∘ normalize) (x + s • e)) 0 := by
-    have he : (fun s : ℝ ↦ (f ∘ normalize) (x + s • e)) =ᶠ[𝓝 0]
-        fun s ↦ (g ∘ normalize) (x + s • e) :=
-      ((tendsto_normalize hx).comp (tendsto_add_smul x e)).eventually h
-    exact he.iteratedDeriv_eq 2
+    exact Filter.EventuallyEq.iteratedDeriv_comp_add_smul_eq (f := f ∘ normalize)
+      (g := g ∘ normalize) ((tendsto_normalize hx).eventually h) e 2
   simp only [hyperbolicLaplacian_eq_normalize, key]
 
 /-- At the points of `ℍⁿ`, the Laplacian depends only on the values of the function on `ℍⁿ`. -/
@@ -222,9 +217,7 @@ theorem hyperbolicLaplacian_const_smul {𝕜 : Type*} [DivisionSemiring 𝕜] [M
     [ContinuousConstSMul 𝕜 F] (c : 𝕜) (f : (Fin (n + 1) → ℝ) → F)
     (x : Fin (n + 1) → ℝ) :
     hyperbolicLaplacian n (fun y ↦ c • f y) x = c • hyperbolicLaplacian n f x := by
-  -- a continuous additive map is `ℝ`-linear
-  have : SMulCommClass ℝ 𝕜 F := ⟨fun r c v ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom F c) (continuous_const_smul c) r v).symm⟩
+  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   have key (e : Fin (n + 1) → ℝ) :
       iteratedDeriv 2 (fun s : ℝ ↦ ((fun y ↦ c • f y) ∘ normalize) (x + s • e)) 0 =
         c • iteratedDeriv 2 (fun s : ℝ ↦ (f ∘ normalize) (x + s • e)) 0 :=
@@ -243,11 +236,12 @@ private lemma comp_symm_hyperboloidNormalize {α : Type*} (f : (Fin (n + 1) → 
     ← (coordEquiv n).symm_apply_apply (normalize _), coordEquiv_normalize,
     LinearEquiv.apply_symm_apply]
 
-/-- The extension, in the coordinates of `ℝ × ℝⁿ`, of a function that is `C²` on `ℍⁿ`. -/
-private lemma contDiffAt_comp_symm_hyperboloidNormalize {f : (Fin (n + 1) → ℝ) → F}
+/-- The extension, in the coordinates of `ℝ × ℝⁿ`, of a function that is `Cᵐ` on `ℍⁿ`. -/
+theorem contDiffAt_comp_symm_hyperboloidNormalize {m : ℕ∞ω}
+    {f : (Fin (n + 1) → ℝ) → F}
     {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
-    (hf : ContDiffWithinAt ℝ 2 f (hyperboloid n) x) :
-    ContDiffAt ℝ 2 (fun p ↦ f ((coordEquiv n).symm (hyperboloidNormalize p)))
+    (hf : ContDiffWithinAt ℝ m f (hyperboloid n) x) :
+    ContDiffAt ℝ m (fun p ↦ f ((coordEquiv n).symm (hyperboloidNormalize p)))
       (coordEquiv n x) := by
   rw [comp_symm_hyperboloidNormalize]
   refine ContDiffAt.comp _ ?_ (ContinuousLinearEquiv.contDiff _).contDiffAt
@@ -300,19 +294,21 @@ theorem hyperbolicLaplacian_comp {f : (Fin (n + 1) → ℝ) → F} (g : lorentzG
     exact (LinearMap.toContinuousLinearMap _).contDiff
   -- `g`, in the coordinates of `ℝ × ℝⁿ`, is an isometry of the Minkowski form
   set c := coordEquiv n
-  set G₀ : (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n) :=
-    c.symm ≪≫ₗ Matrix.SpecialLinearGroup.toLin' g.val ≪≫ₗ c
-  have hG₀ (p : ℝ × EuclideanSpace ℝ (Fin n)) : G₀ p = c (g • c.symm p) := by
-    simp only [G₀, LinearEquiv.trans_apply, Matrix.SpecialLinearGroup.toLin'_apply,
-      lorentzGroup_smul_eq_mulVec]
-  let G : (minkowskiForm (EuclideanSpace ℝ (Fin n))).isometryGroup :=
-    ⟨G₀, LinearMap.mem_isometryGroup_iff.2 fun p q ↦ by
-      have h := lorentz_smul g (c.symm p) (c.symm q)
-      simp only [lorentz_eq_fst_mul_fst_sub_inner, c, LinearEquiv.apply_symm_apply] at h
-      rw [hG₀, hG₀, minkowskiForm_apply, minkowskiForm_apply]
-      linear_combination -h⟩
+  have hform : ∀ u v, minkowskiForm _ (c u) (c v) =
+      ((-1 : ℝˣ) : ℝ) • lorentzBilin n u v := by
+    intro u v
+    simp [lorentzBilin_apply, lorentz_eq_fst_mul_fst_sub_inner, minkowskiForm_apply, c,
+      sub_eq_add_neg, add_comm]
+  have hg : Matrix.SpecialLinearGroup.toLin' g.val ∈ (lorentzBilin n).isometryGroup := by
+    rw [LinearMap.mem_isometryGroup_iff]
+    intro u v
+    simpa only [lorentzBilin_apply, Matrix.SpecialLinearGroup.toLin'_apply] using
+      lorentz_mulVec g u v
+  let G := c.isometryGroupCongrOfSMul (-1 : ℝˣ) hform ⟨_, hg⟩
   have hG (p : ℝ × EuclideanSpace ℝ (Fin n)) :
-      (G : (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗ[ℝ] _) p = c (g • c.symm p) := hG₀ p
+      (G : (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗ[ℝ] _) p = c (g • c.symm p) := by
+    simp only [G, LinearEquiv.coe_isometryGroupCongrOfSMul_apply,
+      Matrix.SpecialLinearGroup.toLin'_apply, lorentzGroup_smul_eq_mulVec]
   have hGx : (G : (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗ[ℝ] _) (c x) = c (g • x) := by
     rw [hG, LinearEquiv.symm_apply_apply]
   have hext : (fun p ↦ f (g • c.symm (hyperboloidNormalize p))) =
@@ -346,8 +342,7 @@ private lemma hasDerivAt_inv_sqrt_lorentz_add_smul {x e : Fin (n + 1) → ℝ} {
         lorentz_comm x e]
       ring
     simp only [h]
-    exact ((((hasDerivAt_id' s).const_mul _).const_add _).add
-      ((hasDerivAt_pow 2 s).const_mul _)).congr_deriv (by push_cast; ring)
+    exact (hasDerivAt_quadratic _ _ _ s).congr_deriv (by ring)
   refine ((hq.sqrt hs.ne').inv (Real.sqrt_pos.2 hs).ne').congr_deriv ?_
   have := (Real.sqrt_pos.2 hs).ne'
   field_simp
@@ -369,9 +364,9 @@ private lemma derivatives_lorentz_normalize (b e : Fin (n + 1) → ℝ) {x : Fin
     rw [normalize, lorentz_smul_left, lorentz_add_left x (s • e) b, lorentz_smul_left s e b,
       mul_comm]
   have hpos : ∀ᶠ s in 𝓝 (0 : ℝ), 0 < lorentz (x + s • e) (x + s • e) :=
-    (tendsto_add_smul x e).eventually
-      ((contDiff_lorentz_self (m := 0)).continuous.continuousAt.eventually_const_lt
-        (by simp only [h1, zero_lt_one]))
+    ((by fun_prop : Continuous fun s : ℝ ↦ x + s • e).tendsto' 0 x (by simp)).eventually
+      ((contDiff_id.lorentz contDiff_id (m := 0)).continuous.continuousAt.eventually_const_lt
+        (by simp only [id_eq, h1, zero_lt_one]))
   have hl (s : ℝ) : HasDerivAt (fun s ↦ lorentz x b + s * lorentz e b) (lorentz e b) s := by
     simpa using ((hasDerivAt_id' s).mul_const (lorentz e b)).const_add (lorentz x b)
   have hd : ∀ᶠ s in 𝓝 (0 : ℝ), HasDerivAt (fun s ↦ (lorentz x b + s * lorentz e b) * r s)
@@ -380,16 +375,14 @@ private lemma derivatives_lorentz_normalize (b e : Fin (n + 1) → ℝ) {x : Fin
     hpos.mono fun s hs ↦ (hl s).mul (hasDerivAt_inv_sqrt_lorentz_add_smul hs)
   have hr' := hasDerivAt_inv_sqrt_lorentz_add_smul hpos.self_of_nhds
   refine ⟨?_, ?_, ?_⟩
-  · have hb : ContDiff ℝ 2 fun y : Fin (n + 1) → ℝ ↦ lorentz y b := by
-      simp only [lorentz_def]
-      fun_prop
-    exact hb.contDiffAt.comp 0 (contDiffAt_normalize_add_smul hx e)
+  · exact (contDiff_id.lorentz (contDiff_const (c := b))).contDiffAt.comp 0
+      (contDiffAt_normalize_add_smul hx e)
   · rw [hz, hd.self_of_nhds.deriv, hr0]
     ring
-  · rw [hz, iteratedDeriv_succ, iteratedDeriv_one,
-      EventuallyEq.deriv_eq (hd.mono fun s hs ↦ hs.deriv)]
-    refine (((hr'.const_mul _).add ((hl 0).mul ((((hasDerivAt_id' (0 : ℝ)).mul_const
-      (lorentz e e)).const_add (lorentz e x)).neg.mul (hr'.pow 3)))).congr_deriv ?_).deriv
+  · rw [hz, iteratedDeriv_succ, iteratedDeriv_one]
+    refine deriv_deriv_eq_of_hasDerivAt hd
+      (((hr'.const_mul _).add ((hl 0).mul ((((hasDerivAt_id' (0 : ℝ)).mul_const
+        (lorentz e e)).const_add (lorentz e x)).neg.mul (hr'.pow 3)))).congr_deriv ?_)
     simp [h1]
     ring
 
@@ -460,28 +453,23 @@ theorem hyperbolicLaplacian_lorentz (b : Fin (n + 1) → ℝ) {x : Fin (n + 1) �
     hyperbolicLaplacian n (fun y ↦ lorentz y b) x = n * lorentz x b := by
   simpa [iteratedDeriv_succ] using hyperbolicLaplacian_comp_lorentz b hx (φ := id) contDiffAt_id
 
-/-- **Radial part of the Laplacian**: at a point `x ≠ o` of `ℍⁿ` with `t = d(o, x)`,
-`Δ(φ(d(o, ·)))(x) = φ''(t) + (n - 1) coth t φ'(t)` for `φ` of class `C²` at `t`. -/
-theorem hyperbolicLaplacian_radial {φ : ℝ → F} {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
-    (hxo : x ≠ basePoint n) (hφ : ContDiffAt ℝ 2 φ (hyperbolicDist (basePoint n) x)) :
-    hyperbolicLaplacian n (fun y ↦ φ (hyperbolicDist (basePoint n) y)) x =
-      iteratedDeriv 2 φ (hyperbolicDist (basePoint n) x) +
-        ((n - 1) * (Real.cosh (hyperbolicDist (basePoint n) x) /
-          Real.sinh (hyperbolicDist (basePoint n) x))) •
-          deriv φ (hyperbolicDist (basePoint n) x) := by
-  have ho := basePoint_mem_hyperboloid n
-  have h1 : 1 < x 0 := by
-    have h := one_le_lorentz ho hx
-    have h' := (lorentz_eq_one_iff ho hx).not.2 hxo.symm
-    rw [lorentz_basePoint_left] at h h'
-    exact lt_of_le_of_ne' h h'
-  simp only [hyperbolicDist_basePoint_left] at hφ ⊢
-  set t := Real.arcosh (x 0)
+/-- The radial Laplacian formula for distance from any centre `p` on the hyperboloid. -/
+theorem hyperbolicLaplacian_comp_hyperbolicDist {φ : ℝ → F} {p x : Fin (n + 1) → ℝ}
+    (hp : p ∈ hyperboloid n) (hx : x ∈ hyperboloid n) (hxp : x ≠ p)
+    (hφ : ContDiffAt ℝ 2 φ (hyperbolicDist p x)) :
+    hyperbolicLaplacian n (fun y ↦ φ (hyperbolicDist p y)) x =
+      iteratedDeriv 2 φ (hyperbolicDist p x) +
+        ((n - 1) * (Real.cosh (hyperbolicDist p x) / Real.sinh (hyperbolicDist p x))) •
+          deriv φ (hyperbolicDist p x) := by
+  have h1 : 1 < lorentz x p :=
+    lt_of_le_of_ne' (one_le_lorentz hx hp) ((lorentz_eq_one_iff hx hp).not.2 hxp)
+  simp only [hyperbolicDist_def, lorentz_comm p] at hφ ⊢
+  set t := Real.arcosh (lorentz x p)
   have ht : 0 < t := Real.arcosh_pos h1
-  have hct : Real.cosh t = x 0 := Real.cosh_arcosh h1.le
-  -- `φ ∘ arcosh` is `C²` near `x₀`, and `φ` is its composition with `cosh` near `t`
+  have hct : Real.cosh t = lorentz x p := Real.cosh_arcosh h1.le
+  -- `φ ∘ arcosh` is `C²` near `[x, p]`, and `φ` is its composition with `cosh` near `t`
   have hψ : ContDiffAt ℝ 2 (φ ∘ Real.arcosh) (Real.cosh t) :=
-    hct ▸ hφ.comp (x 0) (Real.contDiffAt_arcosh h1)
+    hct ▸ hφ.comp (lorentz x p) (Real.contDiffAt_arcosh h1)
   have hcomp : (φ ∘ Real.arcosh) ∘ Real.cosh =ᶠ[𝓝 t] φ :=
     (eventually_gt_nhds ht).mono fun s hs ↦ by
       simp only [Function.comp_apply, Real.arcosh_cosh hs.le]
@@ -493,13 +481,24 @@ theorem hyperbolicLaplacian_radial {φ : ℝ → F} {x : Fin (n + 1) → ℝ} (h
     have hc : iteratedDeriv 2 Real.cosh t = Real.cosh t := by simp [iteratedDeriv_succ]
     rw [← hcomp.iteratedDeriv_eq 2, iteratedDeriv_scomp_two hψ Real.contDiff_cosh.contDiffAt,
       Real.deriv_cosh, hc]
-  have h := hyperbolicLaplacian_comp_lorentz (φ := φ ∘ Real.arcosh) (basePoint n) hx
-    (by rwa [lorentz_basePoint_right, ← hct])
-  simp only [lorentz_basePoint_right, basePoint_zero, Function.comp_apply] at h
+  have h := hyperbolicLaplacian_comp_lorentz (φ := φ ∘ Real.arcosh) p hx
+    (by rwa [← hct])
+  simp only [(mem_hyperboloid.1 hp).1, Function.comp_apply] at h
   have hs := (Real.sinh_pos_iff.2 ht).ne'
   rw [h, hd, hd2, ← hct, smul_smul, add_assoc, ← add_smul, Real.sinh_sq]
   congr 2
   field_simp
   ring
+
+/-- **Radial part of the Laplacian**: at a point `x ≠ o` of `ℍⁿ` with `t = d(o, x)`,
+`Δ(φ(d(o, ·)))(x) = φ''(t) + (n - 1) coth t φ'(t)` for `φ` of class `C²` at `t`. -/
+theorem hyperbolicLaplacian_radial {φ : ℝ → F} {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
+    (hxo : x ≠ basePoint n) (hφ : ContDiffAt ℝ 2 φ (hyperbolicDist (basePoint n) x)) :
+    hyperbolicLaplacian n (fun y ↦ φ (hyperbolicDist (basePoint n) y)) x =
+      iteratedDeriv 2 φ (hyperbolicDist (basePoint n) x) +
+        ((n - 1) * (Real.cosh (hyperbolicDist (basePoint n) x) /
+          Real.sinh (hyperbolicDist (basePoint n) x))) •
+          deriv φ (hyperbolicDist (basePoint n) x) :=
+  hyperbolicLaplacian_comp_hyperbolicDist (basePoint_mem_hyperboloid n) hx hxo hφ
 
 end TauCeti.RealHyperbolic
