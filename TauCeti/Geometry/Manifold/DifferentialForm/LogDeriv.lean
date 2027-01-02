@@ -680,13 +680,10 @@ theorem _root_.ContMDiffMap.circleLogDeriv_comp {E' H' M' : Type*} [NormedAddCom
     [ChartedSpace H' M'] [IsManifold I' 1 M'] (u : C^∞⟮I, M; 𝓡 1, Circle⟯)
     (f : C^∞⟮I', M'; I, M⟯) :
     (u.comp f).circleLogDeriv = SmoothForm.mpullback f f.contMDiff u.circleLogDeriv := by
-  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
-  have hu := (u.contMDiff_coe_circle (f x)).mdifferentiableAt (by simp)
-  have hf := (f.contMDiff x).mdifferentiableAt (by simp)
-  rw [SmoothForm.mpullback_apply, ContMDiffMap.circleLogDeriv_apply,
-    ContMDiffMap.circleLogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply]
-  exact congrArg (fun z : ℂ ↦ ((u (f x) : ℂ)⁻¹ * z).im)
-    (mvfderiv_comp_apply (g := fun y ↦ (u y : ℂ)) x hu hf (w 0))
+  have hcomp : (fun x ↦ (u.comp f x : ℂ)) = (fun y ↦ (u y : ℂ)) ∘ f :=
+    funext fun x ↦ congrArg _ (u.comp_apply f x)
+  simp only [ContMDiffMap.circleLogDeriv, hcomp]
+  rw [SmoothForm.mpullback_mapCoeff, SmoothForm.mpullback_mlogDeriv]
 
 end C1
 

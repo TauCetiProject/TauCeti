@@ -37,6 +37,8 @@ Dolbeault complexes, is multiplicative and unital, and is functorial.
 
 * `TauCeti.isHomogeneous_smoothLogForms`: the algebra of logarithmic forms is bigraded by type.
 * `TauCeti.coe_logDolbeaultAlgebra_d`: its differential is the exterior derivative on `X`.
+* `TauCeti.logDolbeaultInclusion_injective`, `TauCeti.logDolbeaultInclusion_top_bijective`: the
+  inclusion is injective, and bijective if the boundary is empty.
 * `TauCeti.logDolbeaultInclusion_comp_logPullbackHom`: the inclusion is natural.
 * `TauCeti.logPullbackHom_id`, `TauCeti.logPullbackHom_comp`: functoriality of the pullback.
 
@@ -92,6 +94,13 @@ theorem IsLogarithmicAt.delBar {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x 
     IsLogarithmicAt X ((dolbeaultAlgebraOfComplexManifold E X).delBar η) x := by
   have h := hη.conj.del.conj
   rwa [DolbeaultComplex.conj_del, Conjugation.apply_apply] at h
+
+/-- If a form is logarithmic at a point, then so is its exterior derivative. -/
+theorem IsLogarithmicAt.d {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M}
+    (hη : IsLogarithmicAt X η x) :
+    IsLogarithmicAt X ((dolbeaultAlgebraOfComplexManifold E X).d η) x := by
+  rw [DolbeaultComplex.d_apply]
+  exact hη.del.add hη.delBar
 
 /-- The type components of a form logarithmic at a point are logarithmic there. -/
 theorem IsLogarithmicAt.decompose {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M}
@@ -190,6 +199,13 @@ theorem logDolbeaultInclusion_apply (η : smoothLogForms E X) :
 injective. -/
 theorem logDolbeaultInclusion_injective : Function.Injective (logDolbeaultInclusion E X) :=
   fun η θ h ↦ Subtype.ext <| by simpa only [logDolbeaultInclusion_apply] using h
+
+/-- If the boundary is empty, the inclusion identifies the logarithmic Dolbeault algebra with the
+Dolbeault algebra of all smooth forms. -/
+theorem logDolbeaultInclusion_top_bijective :
+    Function.Bijective (logDolbeaultInclusion E (⊤ : Opens M)) :=
+  ⟨logDolbeaultInclusion_injective, fun η ↦
+    ⟨⟨η, smoothLogForms_top (E := E) (M := M) ▸ Algebra.mem_top⟩, logDolbeaultInclusion_apply _⟩⟩
 
 /-! ### Functoriality -/
 

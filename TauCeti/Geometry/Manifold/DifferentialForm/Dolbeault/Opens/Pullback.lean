@@ -181,6 +181,23 @@ theorem restrictForms_eq_pairPullback (X U : Opens M) :
           fun _ ↦ Opens.mem_comap.1) :=
   (rfl)
 
+/-- Restriction to `X ∩ U` acts on the component of each degree. -/
+@[simp]
+theorem restrictForms_apply (X U : Opens M) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) (k : ℕ) :
+    restrictForms X U η k = SmoothForm.mpullback (M := X.comap U.subtypeVal) (M' := X)
+      (MapsTo.restrict (Subtype.val : U → M) (X.comap U.subtypeVal) X fun _ ↦ Opens.mem_comap.1)
+      ((Manifold.mdifferentiable_subtypeVal U).restrict _).contMDiff_real (η k) := by
+  rw [restrictForms_eq_pairPullback, pairPullback_apply]
+
+/-- Restriction to `X ∩ U` of a form of degree `k`. -/
+@[simp]
+theorem restrictForms_of (X U : Opens M) {k : ℕ} (φ : SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    restrictForms X U (DirectSum.of _ k φ) =
+      DirectSum.of _ k (SmoothForm.mpullback (M := X.comap U.subtypeVal) (M' := X)
+        (MapsTo.restrict (Subtype.val : U → M) (X.comap U.subtypeVal) X fun _ ↦ Opens.mem_comap.1)
+        ((Manifold.mdifferentiable_subtypeVal U).restrict _).contMDiff_real φ) := by
+  rw [restrictForms_eq_pairPullback, pairPullback_of]
+
 /-- Restriction to `X ∩ U` preserves the types of forms. -/
 theorem restrictForms_mem_typePiece (X U : Opens M) {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k}
     {i : ℤ × ℤ} (hη : η ∈ (ofComplexManifold E X).typePiece i) :

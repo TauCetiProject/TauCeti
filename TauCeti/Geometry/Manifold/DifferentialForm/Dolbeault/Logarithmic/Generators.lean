@@ -37,7 +37,7 @@ set where they do not vanish, the algebra is generated over the smooth forms on 
 * `TauCeti.logAdjoin_le`: the subalgebra is the least one containing the generators.
 * `TauCeti.isHomogeneous_logAdjoin`, `TauCeti.conj_mem_logAdjoin`, `TauCeti.del_mem_logAdjoin`:
   its stability under type components, conjugation and `∂`, and hence under `∂bar`
-  (`TauCeti.delBar_mem_logAdjoin`).
+  (`TauCeti.delBar_mem_logAdjoin`) and `d` (`TauCeti.d_mem_logAdjoin`).
 * `TauCeti.mpullbackAlgHom_mem_logAdjoin_of_comp_eq`: pullback along a commutative square.
 
 ## References
@@ -238,6 +238,12 @@ theorem del_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x 
 theorem delBar_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ logAdjoin 𝓕 j hj) :
     (dolbeaultAlgebraOfComplexManifold E' N).delBar x ∈ logAdjoin 𝓕 j hj :=
   (dolbeaultAlgebraOfComplexManifold E' N).delBar_mem_of_stable (fun _ ↦ conj_mem_logAdjoin)
+    (fun _ ↦ del_mem_logAdjoin) hx
+
+/-- The algebra of logarithmic forms is stable under the exterior derivative. -/
+theorem d_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ logAdjoin 𝓕 j hj) :
+    (dolbeaultAlgebraOfComplexManifold E' N).d x ∈ logAdjoin 𝓕 j hj :=
+  (dolbeaultAlgebraOfComplexManifold E' N).d_mem_of_stable (fun _ ↦ conj_mem_logAdjoin)
     (fun _ ↦ del_mem_logAdjoin) hx
 
 end Target

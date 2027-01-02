@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -283,19 +284,18 @@ theorem apply_mem_of_mem_adjoin (T : Subalgebra R A) (d : A →ₗ[R] A) (σ : A
     (hl : ∀ a ∈ S, ∀ b ∈ Algebra.adjoin R S, d (a * b) = d a * b + σ a * d b)
     (h1 : d 1 ∈ T) (hσ : ∀ a ∈ S, σ a ∈ T) (hS : S ⊆ T)
     (hdS : ∀ a ∈ S, d a ∈ T) {a : A} (ha : a ∈ Algebra.adjoin R S) : d a ∈ T := by
-  rw [← mem_toSubmodule, Algebra.adjoin_eq_span] at ha
-  induction ha using Submodule.span_induction with
-  | mem a ha =>
-    -- A product of generators: peel off the leftmost factor and apply the Leibniz rule.
-    induction ha using Submonoid.closure_induction_left with
-    | one => exact h1
-    | mul_left b hb c hc ih =>
-      have hc' : c ∈ Algebra.adjoin R S :=
-        Submonoid.closure_le (S := (Algebra.adjoin R S).toSubmonoid).2 Algebra.subset_adjoin hc
-      rw [hl b hb c hc']
-      exact add_mem (mul_mem (hdS b hb) (Algebra.adjoin_le hS hc')) (mul_mem (hσ b hb) ih)
-  | zero => simpa only [map_zero] using zero_mem T
-  | add a b _ _ ha hb => simpa only [map_add] using add_mem ha hb
-  | smul r a _ ha => simpa only [map_smul] using T.smul_mem ha r
+  -- The elements `b` of the generated subalgebra with `d b ∈ T` form a submodule, which is stable
+  -- under left multiplication by the generators.
+  let P := Subalgebra.toSubmodule (Algebra.adjoin R S) ⊓ (Subalgebra.toSubmodule T).comap d
+  have hP : ∀ a ∈ S, ∀ b ∈ P, a • b ∈ P := by
+    intro a ha b hb
+    simp only [P, Submodule.mem_inf, Submodule.mem_comap, mem_toSubmodule, smul_eq_mul] at hb ⊢
+    refine ⟨mul_mem (Algebra.subset_adjoin ha) hb.1, ?_⟩
+    rw [hl a ha b hb.1]
+    exact add_mem (mul_mem (hdS a ha) (Algebra.adjoin_le hS hb.1)) (mul_mem (hσ a ha) hb.2)
+  have h1P : 1 ∈ P := Submodule.mem_inf.2 ⟨(Algebra.adjoin R S).one_mem, h1⟩
+  have haP := P.smul_mem_of_mem_adjoin hP ha h1P
+  rw [smul_eq_mul, mul_one] at haP
+  exact (Submodule.mem_inf.1 haP).2
 
 end Subalgebra
