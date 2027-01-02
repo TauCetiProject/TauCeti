@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.Center
+public import TauCeti.RepresentationTheory.RestrictScalars
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
 
 /-!
@@ -103,6 +104,11 @@ def overEndCenter : Representation (Subalgebra.center A (IntertwiningMap ρ ρ))
 theorem overEndCenter_apply (g : G) (v : V) : ρ.overEndCenter g v = ρ g v :=
   (rfl)
 
+/-- Restricting the scalars of `ρ.overEndCenter` back to `A` recovers `ρ`. -/
+@[simp]
+theorem restrictScalars_overEndCenter : ρ.overEndCenter.restrictScalars A = ρ := by
+  ext; simp
+
 /-- **The endomorphisms of a representation over the centre of its endomorphism algebra.** If the
 equivariant endomorphisms of `ρ` commute with each other, then the equivariant endomorphisms of
 `ρ` that are linear over their centre `Z` are exactly the scalars of `Z`. -/
@@ -114,31 +120,18 @@ theorem algebraMap_intertwiningMap_overEndCenter_bijective
   refine ⟨fun c d hcd ↦ Subtype.ext (DFunLike.ext _ _ fun v ↦ ?_), fun F ↦ ?_⟩
   · simpa [Subalgebra.smul_def] using DFunLike.congr_fun hcd v
   -- An endomorphism over the centre is in particular an `A`-linear endomorphism, hence central.
-  let f : IntertwiningMap ρ ρ :=
-    { toFun := F
-      map_add' := map_add F
-      map_smul' a v := by
-        simpa [Subalgebra.smul_def, IntertwiningMap.algebraMap_apply] using
-          map_smul F (algebraMap A (Subalgebra.center A (IntertwiningMap ρ ρ)) a) v
-      isIntertwining' g := LinearMap.ext fun v ↦ IntertwiningMap.isIntertwining _ _ F g v }
+  let e := Equiv.ofEq ρ.restrictScalars_overEndCenter
+  let f : IntertwiningMap ρ ρ := e.intertwiningMapCongr e (F.restrictScalars A)
   refine ⟨⟨f, Subalgebra.mem_center_iff.2 fun g ↦ (h g f).eq⟩, DFunLike.ext _ _ fun v ↦ ?_⟩
-  simp [Subalgebra.smul_def, f]
+  simp [Subalgebra.smul_def, f, e, Equiv.ofEq_symm]
 
 /-- If a representation has exactly two subrepresentations, then so has the same representation over
 the centre of its endomorphism algebra, since a subrepresentation over the centre is in particular
 one over `A`. Over a field, this is `Representation.IsIrreducible.overEndCenter`. -/
 instance [IsSimpleOrder (Subrepresentation ρ)] :
-    IsSimpleOrder (Subrepresentation ρ.overEndCenter) := by
-  have : Nontrivial V := by
-    by_contra! h
-    exact bot_ne_top (α := Subrepresentation ρ)
-      (Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _))
-  refine ⟨fun U ↦ ?_⟩
-  let U' : Subrepresentation ρ :=
-    ⟨U.toSubmodule.restrictScalars A, fun g _ hv ↦ U.apply_mem_toSubmodule g hv⟩
-  refine (eq_bot_or_eq_top U').imp (fun hU ↦ ?_) fun hU ↦ ?_ <;>
-    exact Subrepresentation.toSubmodule_injective (Submodule.restrictScalars_injective A _ _
-      (by simpa [U'] using congrArg Subrepresentation.toSubmodule hU))
+    IsSimpleOrder (Subrepresentation ρ.overEndCenter) :=
+  isSimpleOrder_subrepresentation_of_restrictScalars A <| by
+    rwa [restrictScalars_overEndCenter]
 
 section Field
 

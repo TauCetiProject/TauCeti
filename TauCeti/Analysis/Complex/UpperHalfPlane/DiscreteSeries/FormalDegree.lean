@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.FormalDegree
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.LowestWeight
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
-import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Basic
+import TauCeti.MeasureTheory.Group.ModularCharacter.SpecialLinearGroup
 import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
 
 /-!

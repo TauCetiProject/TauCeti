@@ -8,12 +8,14 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.CoverTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EffectiveResistance
 import TauCeti.Combinatorics.ElectricalNetwork.Complete
+import TauCeti.Combinatorics.ElectricalNetwork.CycleGraph
+import TauCeti.Combinatorics.ElectricalNetwork.Path
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Probability.MarkovChain.MatthewsBound
 import TauCeti.Probability.MarkovChain.SpanningTreeBound
 
 /-!
-# Mean cover times of small networks and complete graphs
+# Mean cover times of small networks, complete graphs and cycles
 
 These networks compare the bounds of `TauCeti.Combinatorics.ElectricalNetwork.CoverTime` with exact
 mean cover times.
@@ -60,10 +62,21 @@ bounds through mean hitting times, `t_min H_(n - 1) ≤ E_x τ_cov ≤ t_hit H_(
   uniformly random vertex at each step, and `E_x τ_cov = n H_(n - 1)` is the coupon collector's
   mean time to see all `n` coupons when the first one is already seen; for `n = 4` it is `22/3`.
 
+On the unit cycle with `n ≥ 3` vertices every vertex has weight `2`, every edge has resistance
+`(n - 1) / n` (`SimpleGraph.effResistance_unitNetwork_cycleGraph_of_adj`), and the walk from `i`
+hits the vertex `d` steps away in mean time `d (n - d)`
+(`SimpleGraph.meanHittingTime_unitNetwork_cycleGraph`).
+
+* *Bounds compared on a cycle.* The spanning tree bound with a spanning path is
+  `2 n · (n - 1) · (n - 1) / n = 2 (n - 1) ^ 2`. The mean time to hit the vertex `⌊n / 2⌋` steps
+  away, `⌊n / 2⌋ ⌈n / 2⌉`, is a lower bound. The exact mean cover time, not computed here, is
+  `n (n - 1) / 2`, about a quarter of the spanning tree bound. For `n = 4` the bounds are
+  `4 ≤ E_x τ_cov ≤ 18`, and the exact value is `6`.
+
 ## References
 
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov chains and mixing times*,
-  second edition, American Mathematical Society, 2017, Example 11.3 and §11.4.
+  second edition, American Mathematical Society, 2017, Examples 11.1 and 11.3 and §11.4.
 -/
 
 public section
@@ -354,5 +367,73 @@ example : (completeWithLoops (V := Fin 4) 1).walk.meanCoverTime (Measure.dirac 0
   norm_num
 
 end Complete
+
+/-! ### Cycles -/
+
+section Cycle
+
+variable {n : ℕ}
+
+/-- **The spanning tree bound on a cycle.** On the unit cycle with `n` vertices, from every vertex
+`E_x τ_cov ≤ 2 (n - 1) ^ 2`. For `n ≥ 3` this is the spanning tree bound for the spanning path: its
+`n - 1` edges have resistance `(n - 1) / n` each, and `c_G = 2 n`. The exact value, not computed
+here, is `n (n - 1) / 2`. -/
+theorem meanCoverTime_unitNetwork_cycleGraph_le (x : Fin n) :
+    (SimpleGraph.cycleGraph n).unitNetwork.walk.meanCoverTime (Measure.dirac x) univ ≤
+      (2 * (n - 1) ^ 2 : ℕ) := by
+  have hN : (SimpleGraph.cycleGraph n).unitNetwork.graph.Preconnected := by
+    simpa using SimpleGraph.preconnected_cycleGraph
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := x.pos; omega⟩
+  rcases lt_or_ge m 2 with h | h
+  · -- On one or two vertices the cycle has at most one edge, and `2 m (n - 1)` is the bound.
+    refine (SimpleGraph.Preconnected.meanCoverTime_unitNetwork_le_two_mul_card_edgeFinset_mul
+      SimpleGraph.preconnected_cycleGraph x).trans (le_of_eq ?_)
+    interval_cases m
+    · simp
+    · rw [show #(SimpleGraph.cycleGraph 2).edgeFinset = 1 by decide]
+      norm_num
+  -- Every edge of the spanning path is an edge of the cycle, of resistance `(n - 1) / n`.
+  have hR : (∑ a, ∑ b, if (SimpleGraph.pathGraph (m + 1)).Adj a b then
+      (SimpleGraph.cycleGraph (m + 1)).unitNetwork.effResistance a b else 0) =
+      m / (m + 1) * (SimpleGraph.pathGraph (m + 1)).unitNetwork.totalWeight := by
+    rw [totalWeight_eq_sum_sum, mul_sum]
+    refine sum_congr rfl fun a _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun b _ => ?_
+    split_ifs with hab
+    · rw [SimpleGraph.effResistance_unitNetwork_cycleGraph_of_adj (by omega)
+        (SimpleGraph.pathGraph_le_cycleGraph hab)]
+      simp [hab]
+    · simp [hab]
+  refine ((SimpleGraph.cycleGraph (m + 1)).unitNetwork.meanCoverTime_le_sum_effResistance hN
+    (SimpleGraph.preconnected_pathGraph _) x).trans (le_of_eq ?_)
+  rw [hR, SimpleGraph.totalWeight_unitNetwork_pathGraph,
+    SimpleGraph.totalWeight_unitNetwork_cycleGraph (by omega), ← ENNReal.ofReal_natCast]
+  congr 1
+  push_cast
+  field_simp
+
+/-- **A lower bound on the mean cover time of a cycle.** On the unit cycle with `n` vertices, from
+every vertex `x`, `E_x τ_cov ≥ ⌊n / 2⌋ ⌈n / 2⌉`: this is the mean time `d (n - d)` to hit the
+vertex `d = ⌊n / 2⌋` steps away (`SimpleGraph.meanHittingTime_unitNetwork_cycleGraph`). It is
+within a factor `2` of the exact value `n (n - 1) / 2`, which is not computed here. -/
+theorem le_meanCoverTime_unitNetwork_cycleGraph (x : Fin n) :
+    ((n / 2 * (n - n / 2) : ℕ) : ℝ≥0∞) ≤
+      (SimpleGraph.cycleGraph n).unitNetwork.walk.meanCoverTime (Measure.dirac x) univ := by
+  have : NeZero n := ⟨by have := x.pos; omega⟩
+  let j : Fin n := x + ⟨n / 2, by have := x.pos; omega⟩
+  have hj : ((j - x : Fin n) : ℕ) = n / 2 := by simp [j]
+  calc ((n / 2 * (n - n / 2) : ℕ) : ℝ≥0∞)
+      = (SimpleGraph.cycleGraph n).unitNetwork.walk.meanHittingTime (Measure.dirac x) {j} := by
+        rw [SimpleGraph.meanHittingTime_unitNetwork_cycleGraph, hj]
+    _ ≤ _ := Kernel.meanHittingTime_le_meanCoverTime (mem_univ j)
+
+-- On the unit 4-cycle the two bounds give `4 ≤ E_x τ_cov ≤ 18`.
+example (x : Fin 4) :
+    4 ≤ (SimpleGraph.cycleGraph 4).unitNetwork.walk.meanCoverTime (Measure.dirac x) univ ∧
+      (SimpleGraph.cycleGraph 4).unitNetwork.walk.meanCoverTime (Measure.dirac x) univ ≤ 18 :=
+  ⟨le_meanCoverTime_unitNetwork_cycleGraph x, meanCoverTime_unitNetwork_cycleGraph_le x⟩
+
+end Cycle
 
 end TauCeti.Examples.ElectricalNetworkCoverTime

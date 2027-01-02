@@ -81,6 +81,11 @@ theorem isPseudoLimit_zero_iff :
     v.IsPseudoLimit a 0 ↔ ∃ i₀, ∀ i j, i₀ ≤ i → i < j → v (a j) < v (a i) := by
   simp [isPseudoLimit_def]
 
+/-- A family indexed by a linear order with a maximal index has every element as a pseudolimit:
+the condition only concerns pairs of indices above that index. -/
+theorem isPseudoLimit_of_isMax {i₀ : ι} (h : IsMax i₀) : v.IsPseudoLimit a x :=
+  isPseudoLimit_def.mpr ⟨i₀, fun _ _ hi hij ↦ absurd (hi.trans_lt hij) h.not_lt⟩
+
 /-- Translating a family and a candidate pseudolimit by the same element does not change whether
 it is a pseudolimit: `x` is a pseudolimit of `a` exactly when `0` is one of `a i - x`. -/
 @[simp]

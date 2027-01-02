@@ -28,6 +28,8 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `floerParameterDeriv_eq_zero` and `floerParameterDeriv_const`: the derivative vanishes where the
   data do not depend on the parameter.
+* `floerParameterDeriv_congr_data_of_eventuallyEq`: the derivative along `u` at `z` only depends on
+  the almost complex structures at the target point `u z` and the Hamiltonians near it.
 * `hasFDerivAt_floerOperator_parameter` and `floerParameterDeriv_apply`: the Floer operator is
   differentiable in the parameter, and its derivative in terms of the derivatives of the data.
 
@@ -76,6 +78,17 @@ theorem floerParameterDeriv_eq_zero (ω : SymplecticForm V) {J : P → ℝ × �
       fun _ ↦ ω.floerOperator (J p) (Ks p) (Kt p) u z :=
     h.mono fun q hq ↦ ω.floerOperator_congr_data u hq.1 hq.2.1 hq.2.2
   rw [floerParameterDeriv_def, h'.fderiv_eq, fderiv_const_apply]
+
+/-- The parameter derivative along `u` at `z` only depends, for parameters near `p`, on the almost
+complex structures at the target point `u z` and on the Hamiltonians near it. -/
+theorem floerParameterDeriv_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {J J' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : P → ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V) {p : P}
+    {z : ℝ × ℝ} (h : ∀ᶠ q in 𝓝 p, J q z (u z) = J' q z (u z) ∧
+      Ks q z =ᶠ[𝓝 (u z)] Ks' q z ∧ Kt q z =ᶠ[𝓝 (u z)] Kt' q z) :
+    ω.floerParameterDeriv J Ks Kt u p z = ω.floerParameterDeriv J' Ks' Kt' u p z := by
+  rw [floerParameterDeriv_def, floerParameterDeriv_def]
+  exact Filter.EventuallyEq.fderiv_eq (h.mono fun q hq ↦
+    ω.floerOperator_congr_data_of_eventuallyEq u hq.1 hq.2.1 hq.2.2)
 
 /-- The parameter derivative of a constant family of data vanishes. -/
 @[simp]

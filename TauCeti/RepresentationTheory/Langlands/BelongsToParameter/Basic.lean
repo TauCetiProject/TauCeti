@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
-public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock
+public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Basic
 
 /-!
 # Hecke modules that belong to a Langlands parameter
@@ -38,6 +38,8 @@ Frobenius element.
 
 ## Main results
 
+* `TauCeti.InvariantWordAlgebra.maxGenCharSubmodule_evalCocycle_le_maxGenEigenspace`: the parameter
+  gives the generalized eigenvalues of the Hecke operators on its generalized character space.
 * `TauCeti.InvariantWordAlgebra.belongsTo_iff_exists_injective`: a simple module belongs to a
   parameter if and only if it embeds in the generalized character space.
 * `TauCeti.InvariantWordAlgebra.belongsTo_smul_iff`: the relation depends only on the gauge orbit of
@@ -78,6 +80,18 @@ variable {K : Type u} [CommRing K] {N : CommAlgCat.{u} K ⥤ GrpCat.{b}}
     N.map a (φ R q n) = φ T q (N.map a n)}
   [Algebra K H] [Module K V] [IsScalarTower K H V]
   (ρ : InvariantWordAlgebra N φ hφ q →ₐ[K] Module.End H V)
+
+/-- **The parameter gives the generalized Hecke eigenvalues.** If the element `z` of `H` acts on `V`
+as the excursion operator of the invariant function `f` and the tuple `γ`, then the block of `V` for
+the parameter `c` lies in the generalized eigenspace of `z` for the value of `f` at the tuple of the
+elements `c (γ i)`. -/
+theorem maxGenCharSubmodule_evalCocycle_le_maxGenEigenspace
+    (c : CrossedCocycle ((φ (.of K K)).comp q)) {n : ℕ} {γ : Fin n → Γ} {f : invariants N φ hφ n}
+    {z : H} (hz : ∀ v : V, z • v = ρ (ι N φ hφ q γ f) v) :
+    (ρ.maxGenCharSubmodule (evalCocycle c)).restrictScalars K ≤
+      (Algebra.lsmul K K V z).maxGenEigenspace (f.val (.of K K) (c.toSemidirectHom ∘ γ)) := by
+  rw [← evalCocycle_ι]
+  exact ρ.maxGenCharSubmodule_le_maxGenEigenspace hz _
 
 /-- The `H`-module `M` **belongs to** the parameter `c`: there is a nonzero `H`-linear map from `M`
 to the generalized character space of `V` for the evaluation of the invariant word algebra at

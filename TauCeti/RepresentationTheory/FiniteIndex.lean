@@ -47,6 +47,9 @@ form is behind the normalization of the transfer in group homology.
   transfer `Representation.relTransfer`.
 * `Representation.indCoindEquiv`: for a finite-index subgroup, `Rep.indToCoind` as an equivalence
   of representations `ind S.subtype ρ ≃ coind S.subtype ρ`, with no universe constraint.
+  `Representation.indCoindEquiv_mk_apply_of_mem` and
+  `Representation.indCoindEquiv_mk_apply_of_notMem` give the function on `G` that is the image of a
+  generator `⟦g ⊗ v⟧`: it is supported on the right coset `S g`.
 
 ## References
 
@@ -208,6 +211,25 @@ theorem indCoindEquiv_apply (ρ : Representation k S V) (x : IndV S.subtype ρ) 
 theorem indCoindEquiv_symm_apply (ρ : Representation k S V) (F : coindV S.subtype ρ) :
     (indCoindEquiv ρ).symm F = (_root_.Rep.of ρ).coindToInd F :=
   (rfl)
+
+/-- The function `indCoindEquiv ρ ⟦g ⊗ v⟧` takes at `x` in the right coset `S g` the value
+`ρ (x * g⁻¹) v`. -/
+theorem indCoindEquiv_mk_apply_of_mem (ρ : Representation k S V) {g x : G} (v : V)
+    (hx : x * g⁻¹ ∈ S) :
+    (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)).val x = ρ ⟨x * g⁻¹, hx⟩ v := by
+  have h := _root_.Rep.indToCoindAux_mul_snd (A := _root_.Rep.of ρ) g g v ⟨x * g⁻¹, hx⟩
+  rw [_root_.Rep.indToCoindAux_self, inv_mul_cancel_right] at h
+  rw [indCoindEquiv_apply]
+  exact (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) g v) x).trans h
+
+/-- The function `indCoindEquiv ρ ⟦g ⊗ v⟧` vanishes outside the right coset `S g`. -/
+theorem indCoindEquiv_mk_apply_of_notMem (ρ : Representation k S V) {g x : G} (v : V)
+    (hx : x * g⁻¹ ∉ S) :
+    (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)).val x = 0 := by
+  rw [indCoindEquiv_apply]
+  exact (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) g v) x).trans <|
+    _root_.Rep.indToCoindAux_of_not_rel _ _ _ fun h ↦
+      hx (QuotientGroup.rightRel_apply.1 (Setoid.symm' _ h))
 
 end Representation
 

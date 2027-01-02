@@ -127,6 +127,8 @@ faithful then `G_0` is cyclic.
   for a separable residue extension over a fixed local base (with faithful action, finite `G_0`,
   and residue characteristic `p`), `G_1` is the only Sylow `p`-subgroup of `G_0`, of order the
   `p`-part of `#G_0`, and is trivial exactly when `p ∤ #G_0`.
+* `TauCeti.IsLocalRing.isPGroup_iff_le_ramificationGroup_one`: under the same hypotheses, a
+  subgroup of `G_0` is a `p`-group if and only if it is contained in `G_1`.
 * `ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField`
   (in `TauCeti.IsLocalRing`): the same criterion `G_1 = ⊥ ↔ ¬ p ∣ #G_0` for a separable residue
   extension over a fixed local base without assuming `G_0` is finite, under
@@ -893,6 +895,17 @@ theorem eq_ramificationGroupOneSylow (p : ℕ) [Fact p.Prime] [CharP (ResidueFie
     infer_instance
   let _ := Sylow.unique_of_normal _ hnormal
   exact Subsingleton.elim _ _
+
+variable {G S} in
+/-- **Wild inertia is the largest `p`-subgroup of inertia**: a subgroup of `G_0` is a `p`-group if
+and only if it is contained in `G_1`. -/
+theorem isPGroup_iff_le_ramificationGroup_one {p : ℕ} [Fact p.Prime] [CharP (ResidueField S) p]
+    {H : Subgroup G} (hH : H ≤ ramificationGroup G S 0) :
+    IsPGroup p H ↔ H ≤ ramificationGroup G S 1 := by
+  refine ⟨fun hp σ hσ ↦ ?_, (isPGroup_ramificationGroup G S p one_pos).to_le⟩
+  obtain ⟨Q, hQ⟩ := (hp.comap_subtype (K := ramificationGroup G S 0)).exists_le_sylow
+  rw [eq_ramificationGroupOneSylow G S R p Q, ramificationGroupOneSylow_coe] at hQ
+  exact Subgroup.mem_subgroupOf.1 (@hQ ⟨σ, hH hσ⟩ (Subgroup.mem_subgroupOf.2 hσ))
 
 /-- The order of `G_1` is the `p`-part of the order of `G_0`: `#G_1 = p ^ (v_p #G_0)`. -/
 theorem natCard_ramificationGroup_one (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] :

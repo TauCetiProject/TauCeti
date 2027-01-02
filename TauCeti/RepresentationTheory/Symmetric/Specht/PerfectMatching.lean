@@ -19,14 +19,18 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Littlewood
 # The permutation representation on perfect matchings
 
 Let `D` be a perfect matching of `2 n` points and let `K` be its centralizer in the symmetric group
-`S_{2 n}`, the hyperoctahedral group. This file proves that, over `ℚ` and over `ℂ`, the
+`S_{2 n}`, the hyperoctahedral group. Over any field `k` of characteristic zero, the
 representation of `S_{2 n}` induced from the trivial representation of `K`, which is the permutation
 representation on the perfect matchings of `2 n` points, is the direct sum of the Specht modules
 `S^{2λ}` over the partitions `λ` of `n`, each occurring once. Here `2λ` is obtained from `λ` by
-doubling every part. Equivalently, over `ℚ` and over `ℂ`, the `K`-invariants of the Specht module
-`S^μ` have dimension `1` if all parts of `μ` are even, and are zero otherwise. Over an arbitrary
-field of characteristic zero, both statements are proved for representations that are assumed to
-have the characters `χ^{2λ}` and `χ^μ` of these Specht modules.
+doubling every part. Equivalently, the `K`-invariants of the Specht module `S^μ` have dimension `1`
+if all parts of `μ` are even, and are zero otherwise.
+
+Both statements hold for representations over `k` with the corresponding Specht characters `χ^{2λ}`
+and `χ^μ`. Their nonzero values at `1` ensure that each representation is finite-dimensional. For
+the Specht modules constructed from polytabloids over `k`, both results follow from these character
+versions by `TauCeti.spechtChar_cast`. Over `ℂ` we also give both results for
+`TauCeti.spechtModuleℂ`, the scalar extension of the rational Specht module.
 
 ## The proof
 
@@ -44,12 +48,12 @@ characteristic of `χ^μ`, the permutation character is `∑_λ χ^{2λ}`. The d
   matchings fixed by `σ` is `∑_λ χ^{2λ}(σ)`.
 * `TauCeti.PerfectMatching.finrank_invariants_spechtModule` and
   `TauCeti.PerfectMatching.finrank_invariants_spechtModuleℂ`: the dimensions of the invariants of
-  the rational and of the complex Specht modules, and
+  the Specht modules over `k` and of the complex scalar extensions, and
   `TauCeti.PerfectMatching.finrank_invariants_of_character_eq` for any representation over a
   field of characteristic zero with the character of a Specht module.
 * `TauCeti.PerfectMatching.nonempty_equiv_ind_trivial_directSum_spechtModule` and
   `TauCeti.PerfectMatching.nonempty_equiv_ind_trivial_directSum_spechtModuleℂ`: the representation
-  induced from the trivial representation of `K` is `⨁_λ S^{2λ}`, over `ℚ` and over `ℂ`. Over any
+  induced from the trivial representation of `K` is `⨁_λ S^{2λ}` for both constructions. Over any
   field of characteristic zero,
   `TauCeti.PerfectMatching.nonempty_equiv_ind_trivial_directSum_of_character_eq` applies to
   representations with the characters `χ^{2λ}`.
@@ -124,10 +128,11 @@ matching.** Let `K` be the centralizer of a perfect matching of `2 n` points. Fo
 over a field of characteristic zero with the character `χ^μ`, the `K`-invariants have dimension `1`
 if all parts of `μ` are even, and are zero otherwise. -/
 theorem finrank_invariants_of_character_eq {k V : Type*} [Field k] [CharZero k] [AddCommGroup V]
-    [Module k V] [FiniteDimensional k V] (ρ : Representation k (Perm (Fin (2 * n))) V)
+    [Module k V] (ρ : Representation k (Perm (Fin (2 * n))) V)
     {μ : (2 * n).Partition} (hρ : ∀ σ, ρ.character σ = spechtChar μ σ) :
     finrank k (Representation.invariants (ρ.comp (centralizer {D.val}).subtype)) =
       if ∀ r ∈ μ.parts, Even r then 1 else 0 := by
+  have := ρ.finiteDimensional_of_character_one_eq_spechtChar_one (hρ 1)
   have h := ρ.natCard_mul_finrank_invariants_of_character_eq hρ (centralizer {D.val})
   simp_rw [D.natCard_fixedBy_quotient_centralizer_eq_sum_spechtChar, sum_mul] at h
   rw [sum_comm] at h
@@ -140,14 +145,16 @@ theorem finrank_invariants_of_character_eq {k V : Type*} [Field k] [CharZero k] 
   · exact_mod_cast (mul_eq_left₀ hn).1 h
   · exact_mod_cast (mul_eq_zero.1 h).resolve_left hn
 
-/-- **The invariants of the rational Specht modules under the centralizer of a perfect matching.**
-Let `K` be the centralizer of a perfect matching of `2 n` points. The `K`-invariants of `S^μ` have
-dimension `1` if all parts of `μ` are even, and are zero otherwise. -/
-theorem finrank_invariants_spechtModule (μ : (2 * n).Partition) :
-    finrank ℚ (Representation.invariants
-        ((spechtModule (R := ℚ) μ).ρ.comp (centralizer {D.val}).subtype)) =
+/-- **The invariants of a Specht module under the centralizer of a perfect matching.**
+Let `K` be the centralizer of a perfect matching of `2 n` points. Over a field `k` of
+characteristic zero, the `K`-invariants of `S^μ` have dimension `1` if all parts of `μ` are even,
+and are zero otherwise. -/
+theorem finrank_invariants_spechtModule (k : Type*) [Field k] [CharZero k]
+    (μ : (2 * n).Partition) :
+    finrank k (Representation.invariants
+        ((spechtModule (R := k) μ).ρ.comp (centralizer {D.val}).subtype)) =
       if ∀ r ∈ μ.parts, Even r then 1 else 0 :=
-  D.finrank_invariants_of_character_eq (spechtModule (R := ℚ) μ).ρ
+  D.finrank_invariants_of_character_eq (spechtModule (R := k) μ).ρ
     fun σ ↦ (spechtChar_cast μ σ).symm
 
 /-- **The invariants of the complex Specht modules under the centralizer of a perfect matching.**
@@ -168,10 +175,12 @@ representation of `S_{2 n}` induced from the trivial representation of `K` is th
 representations `ρ λ`. -/
 theorem nonempty_equiv_ind_trivial_directSum_of_character_eq {k : Type*} [Field k]
     [CharZero k] {V : n.Partition → Type*} [∀ l, AddCommGroup (V l)] [∀ l, Module k (V l)]
-    [∀ l, FiniteDimensional k (V l)] (ρ : ∀ l, Representation k (Perm (Fin (2 * n))) (V l))
+    (ρ : ∀ l, Representation k (Perm (Fin (2 * n))) (V l))
     (hρ : ∀ l σ, (ρ l).character σ = spechtChar (l.scale 2) σ) :
     Nonempty (((Representation.trivial k (centralizer {D.val}) k).ind
       (centralizer {D.val}).subtype).Equiv (Representation.directSum ρ)) := by
+  have : ∀ l, FiniteDimensional k (V l) := fun l ↦
+    (ρ l).finiteDimensional_of_character_one_eq_spechtChar_one (hρ l 1)
   have h : Nonempty ((Representation.ofMulAction k (Perm (Fin (2 * n)))
       (Perm (Fin (2 * n)) ⧸ centralizer {D.val})).Equiv (Representation.directSum ρ)) := by
     refine Representation.nonempty_equiv_directSum_iff_character_eq_sum.2 (funext fun σ ↦ ?_)
@@ -181,15 +190,18 @@ theorem nonempty_equiv_ind_trivial_directSum_of_character_eq {k : Type*} [Field 
       (D.natCard_fixedBy_quotient_centralizer_eq_sum_spechtChar σ)
   exact h.map (indTrivialEquiv k (centralizer {D.val})).trans
 
-/-- **The representation induced from the centralizer of a perfect matching, over `ℚ`.** Let `K` be
-the centralizer of a perfect matching of `2 n` points. The representation of `S_{2 n}` induced from
-the trivial representation of `K` is the direct sum of the Specht modules `S^{2λ}`, each occurring
-once, over the partitions `λ` of `n`. -/
-theorem nonempty_equiv_ind_trivial_directSum_spechtModule :
-    Nonempty (((Representation.trivial ℚ (centralizer {D.val}) ℚ).ind
+/-- **The Specht decomposition of the permutation representation on perfect matchings.**
+Over a field `k` of characteristic zero, inducing the trivial representation of the centralizer of
+`D` to `S_{2 n}` gives the direct sum of the Specht modules `S^{2λ}` over `k`, one for each
+partition `λ` of `n`.
+
+For `n = 0` or `n = 1` the unique matching gives the trivial line. For `n = 2` the three matchings
+give `S^{(4)} ⊕ S^{(2,2)}`. -/
+theorem nonempty_equiv_ind_trivial_directSum_spechtModule (k : Type*) [Field k] [CharZero k] :
+    Nonempty (((Representation.trivial k (centralizer {D.val}) k).ind
       (centralizer {D.val}).subtype).Equiv
         (Representation.directSum fun l : n.Partition ↦
-          (spechtModule (R := ℚ) (l.scale 2)).ρ)) :=
+          (spechtModule (R := k) (l.scale 2)).ρ)) :=
   D.nonempty_equiv_ind_trivial_directSum_of_character_eq _
     fun l σ ↦ (spechtChar_cast (l.scale 2) σ).symm
 

@@ -5,25 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.RepresentationTheory.FDRep.Basic
-public import TauCeti.RepresentationTheory.Induction.Basic
+public import TauCeti.RepresentationTheory.Induction.Finrank
 public import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
 # Finite-dimensional induced representations
 
-This file constructs the finite-dimensional representation induced from a finite-index subgroup.
-The main input is a linear equivalence between coinduction and a product indexed by right cosets.
-Composing it with Mathlib's finite-index isomorphism from induction to coinduction gives the
-dimension formula
-`finrank k (Ind_S^G A) = S.index * finrank k A`.
-Induction on finite-dimensional representations is packaged both objectwise, as `indFDRep`, and
-functorially, as `indFDRepFunctor`, the latter naturally isomorphic to `Rep.indFunctor` under the
-forgetful functor to `Rep k G`.
+For a finite-index subgroup, induction agrees with coinduction and the direct sum over right
+cosets becomes a finite product. This file constructs induction on finite-dimensional
+representations both objectwise, as `indFDRep`, and functorially, as `indFDRepFunctor`.
+The latter is naturally isomorphic to `Rep.indFunctor` under the forgetful functor to `Rep k G`.
+The dimension formula `TauCeti.finrank_indFDRep` uses the general rank calculation
+`Representation.finrank_indV` from `TauCeti.RepresentationTheory.Induction.Finrank`.
 
 That functor is additive (`indFDRepMap_add`); the general fact it rests on, additivity of induced
 intertwiners along an arbitrary group homomorphism, is `Rep.indMap_add` of
@@ -38,9 +35,9 @@ carrier of that abbreviation is `Representation.IndV S.subtype A.ρ`. Over any c
 ring it shows that induction from a finite-index subgroup preserves finite generation of the
 underlying module (`Representation.finite_indV`) and finiteness of the underlying module
 (`Rep.finite_ind`), and gives the cardinality formula
-`#Ind_S^G A = #A ^ [G : S]` (`Rep.natCard_ind`); with coefficients `ZMod n` this replaces the
-dimension formula when `n` is not prime. An induced intertwining map acts coordinatewise in the
-coset model (`Representation.IntertwiningMap.indVEquivPi_ind`). Surjectivity of intertwining maps
+`#Ind_S^G A = #A ^ [G : S]` (`Rep.natCard_ind`), which applies even to nonfree modules.
+An induced intertwining map acts coordinatewise in the coset model
+(`Representation.IntertwiningMap.indVEquivPi_ind`). Surjectivity of intertwining maps
 is preserved along any homomorphism (`Representation.IntertwiningMap.ind_surjective`), and
 injectivity and exactness along any injective one (`Representation.IntertwiningMap.ind_injective`,
 `Representation.IntertwiningMap.ind_exact`), with no assumption on the index; all three are in
@@ -49,8 +46,10 @@ injectivity and exactness along any injective one (`Representation.IntertwiningM
 The objectwise construction, dimension theorem, and functor on `FDRep` allow the scalar field and
 group to live in separate universes. It uses a small model of Mathlib's induced carrier, compared by
 `indFDRepForgetEquiv`. The comparison isomorphism and natural isomorphism into Mathlib's `Rep`
-category retain a common universe because that category is indexed by one carrier universe. The
-corresponding character formula is in `TauCeti.RepresentationTheory.Induction.Character`.
+category retain a common universe because that category is indexed by one carrier universe.
+`indFDRepForgetIso_hom_hom_apply` and `indFDRepForgetIso_inv_hom_apply` identify the two directions
+of the comparison isomorphism with the equivalence on vectors. The corresponding character formula
+is in `TauCeti.RepresentationTheory.Induction.Character`.
 
 ## References
 
@@ -366,36 +365,11 @@ theorem natCard_ind [S.FiniteIndex] (A : Rep.{max w u} k S) :
 
 end CosetModel
 
-section Dimension
-
-variable [Field k]
-
+variable [Field k] in
 /-- Induction from a finite-index subgroup preserves finite-dimensionality. -/
 noncomputable instance finiteDimensional_ind [S.FiniteIndex] (A : Rep.{max w u} k S)
     [FiniteDimensional k A] : FiniteDimensional k (Rep.ind S.subtype A) :=
   Representation.finite_indV A.ρ
-
-/-- **The dimension of an induced representation**, for a representation `σ` of a finite-index
-subgroup `S` on a module in any universe: it is the index of `S` times the dimension of `σ`. Both
-sides are `0` when `σ` is infinite-dimensional. -/
-@[simp]
-theorem _root_.Representation.finrank_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
-    [Module k W] (σ : Representation k S W) :
-    Module.finrank k (Representation.IndV S.subtype σ) = S.index * Module.finrank k W := by
-  let := S.fintypeQuotientOfFiniteIndex
-  let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
-  -- Transfer the computation to the explicit finite product supplied by the coset model.
-  rw [LinearEquiv.finrank_eq (Representation.indVEquivPi σ)]
-  by_cases hW : FiniteDimensional k W
-  · rw [Module.finrank_pi_fintype]
-    simp [QuotientGroup.card_quotient_rightRel, Subgroup.index_eq_card]
-  · -- An infinite-dimensional factor makes the product infinite-dimensional, so both sides are `0`.
-    let q : Quotient (QuotientGroup.rightRel S) := Quotient.mk _ 1
-    have hpi : ¬FiniteDimensional k (Quotient (QuotientGroup.rightRel S) → W) := fun _ ↦
-      hW (.of_surjective (LinearMap.proj (R := k) (φ := fun _ ↦ W) q) (LinearMap.proj_surjective q))
-    rw [Module.finrank_of_not_finite hpi, Module.finrank_of_not_finite hW, mul_zero]
-
-end Dimension
 
 end Rep
 
@@ -438,6 +412,22 @@ noncomputable def indFDRepForgetIso {k G : Type u} [Field k] [Group G]
     (forget₂ (FDRep k G) (Rep k G)).obj (indFDRep A) ≅
       Rep.ind S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A) :=
   Rep.mkIso (indFDRepForgetEquiv A)
+
+/-- The comparison isomorphism acts by the small-carrier equivalence. -/
+@[simp]
+theorem indFDRepForgetIso_hom_hom_apply {k G : Type u} [Field k] [Group G]
+    {S : Subgroup G} [S.FiniteIndex] (A : FDRep k S)
+    (x : (forget₂ (FDRep k G) (Rep k G)).obj (indFDRep A)) :
+    (indFDRepForgetIso A).hom.hom x = indFDRepForgetEquiv A x :=
+  (rfl)
+
+/-- The inverse comparison isomorphism acts by the inverse small-carrier equivalence. -/
+@[simp]
+theorem indFDRepForgetIso_inv_hom_apply {k G : Type u} [Field k] [Group G]
+    {S : Subgroup G} [S.FiniteIndex] (A : FDRep k S)
+    (x : Rep.ind S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A)) :
+    (indFDRepForgetIso A).inv.hom x = (indFDRepForgetEquiv A).symm x :=
+  (rfl)
 
 /-- The conjugated induced intertwiner between the forgotten small-carrier models. -/
 private noncomputable def indFDRepMapUnderlying {k : Type u} {G : Type v} [Field k]
@@ -501,11 +491,9 @@ theorem forget₂_map_indFDRepMap {k G : Type u} [Field k] [Group G] {S : Subgro
     Representation.IntertwiningMap.comp_toLinearMap, LinearMap.coe_comp,
     Representation.IntertwiningMap.coe_toLinearMap, Function.comp_apply,
     forget₂_map_indFDRepMap_apply, Rep.indFunctor_map]
-  -- `Rep.mkIso_hom_hom_apply` and `Rep.mkIso_inv_hom_apply` state the two remaining steps, but
-  -- `rw`/`simp` cannot match them: as in `indFDRepMapUnderlying_hom_apply`, the goal's `Semiring k`
-  -- comes from `Field` while the lemmas' comes from `CommRing`, so `erw` matches up to instances.
-  unfold indFDRepForgetIso
-  erw [Rep.mkIso_hom_hom_apply, Rep.mkIso_inv_hom_apply]
+  -- As in `indFDRepMapUnderlying_hom_apply`, the `Field` and `CommRing` paths to `Semiring k`
+  -- agree at the default transparency of `erw`, but not at the transparency used by `simp`.
+  erw [indFDRepForgetIso_hom_hom_apply A x, indFDRepForgetIso_inv_hom_apply B]
 
 /-- **Induction of intertwiners from a finite-index subgroup is additive**,
 `indFDRepMap (f + g) = indFDRepMap f + indFDRepMap g`.  This is what makes `indFDRepFunctor` an
