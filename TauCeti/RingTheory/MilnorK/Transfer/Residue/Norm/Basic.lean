@@ -21,7 +21,6 @@ import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.MilnorK.Transfer.Residue.Fibre
 import TauCeti.RingTheory.TensorProduct.BaseChange.ResidueDegree
 import TauCeti.RingTheory.Valuation.Discrete.Basic
-import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.FiniteExtension
 import TauCeti.RingTheory.Valuation.Integral.Prufer
 import TauCeti.RingTheory.Valuation.Ramification.DefectlessIn
@@ -81,7 +80,8 @@ Exercises III.7.7 and III.7.8, without passing to the completion.
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Corollary III.7.6.3 (for normal extensions of prime degree of complete
-  fields), Exercises III.7.7 and III.7.8 (for the descent), and Exercise III.7.9 (for the formula).
+  fields), Exercises III.7.7 and III.7.8 (for the descent), and Exercise III.7.9 (the formula for
+  constant extensions of rational function fields, normal of prime degree).
 * P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Corollary 7.3.11,
   Proposition 7.4.1 (for complete fields), and Corollary 7.4.3 (for the formula).
 * K. Kato, *A generalization of local class field theory by using K-groups II*, J. Fac. Sci. Univ.
@@ -433,8 +433,8 @@ A family `w i` exists by
 `Valuation.exists_fin_hasExtension_surjective_and_existsUnique_valuationSubring_eq`. The finiteness
 holds for separable `E / F` (`Valuation.degreeMilnorResidue_transfer_eq_sum_of_isSeparable`), for
 complete `F` (`Valuation.degreeMilnorResidue_transfer_normalizedExtension`), and at the places of a
-function field. This is Exercise III.7.9 of Weibel's *K-book* and Corollary 7.4.3 of
-Gille–Szamuely. -/
+function field. This is Corollary 7.4.3 of Gille–Szamuely; Exercise III.7.9 of Weibel's *K-book* is
+the case of a constant extension of a rational function field, normal of prime degree. -/
 theorem degreeMilnorResidue_transfer_eq_sum
     [Module.Finite v.valuationSubring (integralClosure v.valuationSubring E)] {n : ℕ}
     (x : degree E (n + 1)) :

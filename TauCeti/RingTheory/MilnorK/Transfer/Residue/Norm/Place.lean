@@ -39,7 +39,9 @@ does not depend on the generators uses it.
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Exercise III.7.9.
+  Mathematics 145 (2013), Exercise III.7.9 (for constant extensions of rational function fields,
+  normal of prime degree).
+* P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Corollary 7.4.3.
 -/
 
 public section
