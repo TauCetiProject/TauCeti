@@ -614,6 +614,29 @@ theorem charVAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
     (O.charVAut D).val x = Circle.toUnits (O.charV D x) := by
   rw [charVAut, HeckeCharacter.circleNormOneAutomorphicCharacter_apply]
 
+/-- The character `ν_W = O.charW D` has constant weight `O.negCount` and trivial tame part on any
+finite set of places `Q`. -/
+theorem hasWeightTamePart_charW {Q : Finset (HeightOneSpectrum (𝓞 E))} (D : WeilData Φ) :
+    Φ.HasWeightTamePart (Q := Q) (fun _ ↦ (O.negCount : ℤ)) 1 (O.charW D) := by
+  have hwt : O.negCount • (1 : InfinitePlace E → ℤ) = fun _ ↦ (O.negCount : ℤ) := by
+    funext _
+    simp
+  have h := (D.isSplitting.hasWeightTamePart_normOneRestriction (Q := Q)).pow O.negCount
+  rwa [hwt, one_pow] at h
+
+/-- `(O.charWAut D)⁻¹` is `circleNormOneAutomorphicCharacter` of `(O.charW D)⁻¹`. -/
+theorem charWAut_inv_eq (D : WeilData Φ) :
+    ∃ hinv_prin : ∀ x : normOneIdeles E⁺ E,
+        x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (O.charW D)⁻¹ x = 1,
+      (O.charWAut D)⁻¹ =
+        HeckeCharacter.circleNormOneAutomorphicCharacter (O.charW D)⁻¹ hinv_prin := by
+  have hinv_prin : ∀ x : normOneIdeles E⁺ E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (O.charW D)⁻¹ x = 1 := fun x hx ↦ by
+    rw [inv_apply, O.charW_apply_of_mem_principalSubgroup D x hx, inv_one]
+  exact ⟨hinv_prin,
+    (HeckeCharacter.circleNormOneAutomorphicCharacter_inv
+      (O.charW_apply_of_mem_principalSubgroup D) hinv_prin).symm⟩
+
 /-- The places at which the lift Hecke polynomials are read: the split places `w` such that
 neither `w` nor its conjugate is a level place. -/
 def liftPlaces : Set (HeightOneSpectrum (𝓞 E)) :=
