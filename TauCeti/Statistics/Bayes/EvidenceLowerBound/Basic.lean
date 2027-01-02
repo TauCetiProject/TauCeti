@@ -68,7 +68,8 @@ expectations: for `f` bounded in norm by `C`, they differ by at most
   constant `c` makes every bound `L_k` with `k ≥ 1` equal to `log c`.
 * `MeasureTheory.Measure.iwElbo_smul_self`: for the model `c • q`, every bound `L_k` with `k ≥ 1`
   is `log c`; when `c ≠ 0, ∞`, the posterior of `c • q` is the proposal `q`.
-* `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
+* `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log` and
+  `MeasureTheory.Measure.klDiv_inv_smul_eq_ofReal_log_sub_elbo`: the evidence lower bound identity.
 * `MeasureTheory.Measure.elbo_le_log`: the evidence lower bound lies below the log-evidence.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
 * `MeasureTheory.Measure.elbo_inv_smul_self`: at the posterior the evidence lower bound is the
@@ -250,6 +251,14 @@ theorem elbo_add_toReal_klDiv_eq_log [IsProbabilityMeasure r] (hrp : r ≪ p)
     integral_sub (integrable_const _) (log_isWeight_eq_llr p r ▸ hlog)]
   simp [elbo_eq_integral_llr]
 
+/-- For a finite model and a probability proposal dominated by it, the evidence gap is
+the relative entropy from the normalized model when the log-weight is integrable. -/
+theorem klDiv_inv_smul_eq_ofReal_log_sub_elbo [IsProbabilityMeasure r] (hrp : r ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p r z)) r) :
+    klDiv r ((p Set.univ)⁻¹ • p) = ENNReal.ofReal (Real.log (p.real Set.univ) - elbo p r) := by
+  rw [← elbo_add_toReal_klDiv_eq_log hrp hlog, add_sub_cancel_left,
+    ENNReal.ofReal_toReal (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog))]
+
 /-- **The evidence lower bound.** For a finite measure `p` and a probability measure `r ≪ p` with
 `log (dp/dr)` integrable under `r`, the evidence lower bound of `r` lies below the log-evidence. -/
 theorem elbo_le_log [IsProbabilityMeasure r] (hrp : r ≪ p)
@@ -295,12 +304,8 @@ theorem norm_integral_sub_integral_inv_smul_le_mul_sqrt_log_sub_elbo [IsProbabil
     ‖∫ z, f z ∂r - ∫ z, f z ∂((p Set.univ)⁻¹ • p)‖ ≤
       C * √(2 * (Real.log (p.real Set.univ) - elbo p r)) := by
   have : NeZero p := ⟨measure_univ_pos.1 (hrp.pos_mono (measure_univ_pos.2 (NeZero.ne r)))⟩
-  have hKL : klDiv r ((p Set.univ)⁻¹ • p) ≤
-      ENNReal.ofReal (Real.log (p.real Set.univ) - elbo p r) := by
-    rw [← elbo_add_toReal_klDiv_eq_log hrp hlog, add_sub_cancel_left,
-      ENNReal.ofReal_toReal (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog))]
   exact norm_integral_sub_integral_le_mul_sqrt_of_klDiv_le (hf.smul_measure _)
-    (ae_smul_measure hC _) hKL
+    (ae_smul_measure hC _) (klDiv_inv_smul_eq_ofReal_log_sub_elbo hrp hlog).le
 
 end Identity
 
