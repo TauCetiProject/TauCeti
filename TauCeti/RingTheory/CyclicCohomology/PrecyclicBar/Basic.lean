@@ -182,6 +182,19 @@ lemma t_comp_desc :
     ((precyclicBar R A).t n).asHom ≫ desc φ = desc (φ.domDomCongr (finRotate (n + 1)).symm) :=
   hom_ext fun a ↦ by simp [Function.comp_def]
 
+/-- Precomposition with the signed cyclic operator is the cyclic operator on multilinear cochains.
+-/
+@[reassoc (attr := simp)]
+lemma cyclicOperator_comp_desc :
+    ((precyclicBar R A).cyclicOperator n).asHom ≫ desc φ = desc (cyclicOperator R A M n φ) :=
+  hom_ext fun a ↦ by simp [-finRotate_symm_apply]
+
+/-- Precomposition with the cyclic norm is the cyclic norm on multilinear cochains. -/
+@[reassoc (attr := simp)]
+lemma cyclicNorm_comp_desc :
+    ((precyclicBar R A).cyclicNorm n).asHom ≫ desc φ = desc (cyclicNorm R A M n φ) :=
+  hom_ext fun a ↦ by simp [cyclicNorm_tprod, cyclicNorm_apply]
+
 /-- The Hochschild boundary of the precyclic bar construction is dual to the Hochschild coboundary
 of multilinear cochains. -/
 @[reassoc (attr := simp)]

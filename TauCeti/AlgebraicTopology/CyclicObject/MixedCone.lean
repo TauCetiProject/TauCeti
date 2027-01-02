@@ -45,6 +45,12 @@ Everything is graded by `ℤ`, with zero terms in negative degrees.
 * `TauCeti.PrecyclicObject.inHochschild`, `TauCeti.PrecyclicObject.inBar`: the inclusions of `Xₙ`
   in the terms of degrees `n` and `n + 1`.
 * `TauCeti.PrecyclicObject.mixedConeXSuccIso`: the term of degree `n + 1` is `Xₙ₊₁ ⊞ Xₙ`.
+* `TauCeti.PrecyclicObject.hochschildToMixedCone`,
+  `TauCeti.PrecyclicObject.hochschildHomologyToMixedCone`: the inclusion of the Hochschild complex
+  in the mixed cone, and the map it induces on homology.
+* `TauCeti.PrecyclicObject.mixedConeToHochschild`, `TauCeti.PrecyclicObject.mixedConeHomologyIso`:
+  for a contraction `s` of the bar complex, the retraction `(x, y) ↦ x + (1 - T) s y` of the mixed
+  cone onto the Hochschild complex, and the isomorphism it induces on homology.
 * `TauCeti.CyclicObject.mixedComplex`, `TauCeti.CyclicObject.mixedComplexFunctor`: the mixed
   complex `(X, b, B)` of a cyclic object, as an object and as a functor.
 * `TauCeti.CyclicObject.mixedComplexFunctorCompForgetIso`: the complex underlying `(X, b, B)` is the
@@ -280,6 +286,119 @@ lemma isZero_mixedCone_X_of_isZero (h : ∀ n, IsZero (X.obj n)) (i : ℤ) :
   · exact ((biprod_isZero_iff _ _).2 ⟨h _, h _⟩).of_iso (X.mixedConeXSuccIso n)
   · exact X.isZero_mixedCone_X hi
 
+/-! ### The Hochschild complex and the mixed cone -/
+
+/-- The inclusion of the Hochschild complex `(X, b)`, extended by zero to negative degrees, in the
+mixed cone. -/
+noncomputable def hochschildToMixedCone : X.hochschildComplex.extend e ⟶ X.mixedCone.complex :=
+  inr _
+
+/-- In natural degrees, `hochschildToMixedCone` is the inclusion `inHochschild`. -/
+lemma hochschildToMixedCone_f :
+    X.hochschildToMixedCone.f n =
+      (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫ X.inHochschild n := by
+  rw [inHochschild, Iso.hom_inv_id_assoc]
+  exact inr_f _ _
+
+/-- The map from the homology of the Hochschild complex to that of the mixed cone induced by the
+inclusion `hochschildToMixedCone`. -/
+noncomputable def hochschildHomologyToMixedCone [CategoryWithHomology C] {n : ℕ} {i : ℤ}
+    (h : (n : ℤ) = i) : X.hochschildComplex.homology n ⟶ X.mixedCone.complex.homology i :=
+  (X.hochschildComplex.extendHomologyIso e ((embeddingDownNatDownInt_f n).trans h)).inv ≫
+    homologyMap X.hochschildToMixedCone i
+
+/-- On cycles, `hochschildHomologyToMixedCone` is given by the inclusion
+`hochschildToMixedCone`. -/
+@[reassoc]
+lemma homologyπ_hochschildHomologyToMixedCone [CategoryWithHomology C] {n : ℕ} {i : ℤ}
+    (h : (n : ℤ) = i) :
+    X.hochschildComplex.homologyπ n ≫ X.hochschildHomologyToMixedCone h =
+      (X.hochschildComplex.extendCyclesIso e ((embeddingDownNatDownInt_f n).trans h)).inv ≫
+        cyclesMap X.hochschildToMixedCone i ≫ X.mixedCone.complex.homologyπ i := by
+  rw [hochschildHomologyToMixedCone, homologyπ_extendHomologyIso_inv_assoc, homologyπ_naturality]
+
+section Contraction
+
+variable {X} (s : Homotopy (𝟙 X.barComplex) 0)
+
+omit [HasBinaryBiproducts C] in
+/-- A contraction of the bar complex, extended by zero to negative degrees. -/
+noncomputable def extendContraction : Homotopy (𝟙 (X.barComplex.extend e)) 0 :=
+  (Homotopy.ofEq (extendMap_id _ _).symm).trans ((s.extend e).trans
+    (.ofEq (extendMap_zero _ _ _)))
+
+omit [HasBinaryBiproducts C] in
+/-- In natural degrees, `extendContraction s` is `s`. -/
+lemma extendContraction_hom :
+    (extendContraction s).hom n (n + 1 : ℕ) =
+      (X.barComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫ s.hom n (n + 1) ≫
+        (X.barComplex.extendXIso e (embeddingDownNatDownInt_f (n + 1))).inv := by
+  simp only [extendContraction, Homotopy.trans_hom, Homotopy.ofEq_hom,
+    Pi.zero_apply, zero_add, add_zero]
+  rw [Homotopy.extend_hom_eq _ e (embeddingDownNatDownInt_f n) (embeddingDownNatDownInt_f (n + 1))]
+
+/-- For a contraction `s` of the bar complex, the retraction `(x, y) ↦ x + (1 - T) s y` of the
+mixed cone onto the Hochschild complex. -/
+noncomputable def mixedConeToHochschild :
+    X.mixedCone.complex ⟶ X.hochschildComplex.extend e :=
+  descOfContraction _ (extendContraction s)
+
+/-- The retraction is the identity on the Hochschild complex. -/
+@[reassoc (attr := simp)]
+lemma hochschildToMixedCone_mixedConeToHochschild :
+    X.hochschildToMixedCone ≫ mixedConeToHochschild s = 𝟙 _ :=
+  inr_descOfContraction ..
+
+/-- On `Xₙ` in degree `n`, the retraction is the identity. -/
+@[reassoc (attr := simp)]
+lemma inHochschild_mixedConeToHochschild_f :
+    X.inHochschild n ≫ (mixedConeToHochschild s).f n =
+      (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by
+  rw [← cancel_epi (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom,
+    ← Category.assoc, ← hochschildToMixedCone_f, ← comp_f,
+    hochschildToMixedCone_mixedConeToHochschild, id_f, Iso.hom_inv_id]
+
+/-- On `Xₙ` in degree `n + 1`, the retraction is `(1 - T) s`. -/
+@[reassoc (attr := simp)]
+lemma inBar_mixedConeToHochschild_f :
+    X.inBar n ≫ (mixedConeToHochschild s).f (n + 1) =
+      s.hom n (n + 1) ≫ (1 - X.cyclicOperator (n + 1)).asHom ≫
+        (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f (n + 1))).inv := by
+  -- `mixedConeToHochschild` is by definition a `descOfContraction`.
+  have h : inlX (extendMap X.oneSubCyclicOperatorHom e) n (n + 1 : ℕ) _ ≫
+      (mixedConeToHochschild s).f (n + 1) = _ :=
+    inlX_descOfContraction_f _ (extendContraction s) _ _ (Nat.cast_succ n).symm
+  rw [inBar, Category.assoc, h, extendContraction_hom,
+    extendMap_f _ e (embeddingDownNatDownInt_f (n + 1)), oneSubCyclicOperatorHom_f]
+  simp [-Nat.cast_add]
+
+/-- If the bar complex has a contraction, the homology of the mixed cone in natural degrees is that
+of the Hochschild complex, through the retraction `mixedConeToHochschild` and the inclusion
+`hochschildToMixedCone`. -/
+noncomputable def mixedConeHomologyIso [CategoryWithHomology C] {n : ℕ} {i : ℤ} (h : (n : ℤ) = i) :
+    X.mixedCone.complex.homology i ≅ X.hochschildComplex.homology n :=
+  (homotopyEquivOfContraction (extendMap X.oneSubCyclicOperatorHom e) (extendContraction s)
+      fun j ↦ ⟨j + 1, rfl⟩).toHomologyIso i ≪≫
+    X.hochschildComplex.extendHomologyIso e ((embeddingDownNatDownInt_f n).trans h)
+
+/-- `mixedConeHomologyIso` is induced by the retraction of the mixed cone onto the Hochschild
+complex. -/
+lemma mixedConeHomologyIso_hom [CategoryWithHomology C] {n : ℕ} {i : ℤ} (h : (n : ℤ) = i) :
+    (mixedConeHomologyIso s h).hom = homologyMap (mixedConeToHochschild s) i ≫
+      (X.hochschildComplex.extendHomologyIso e ((embeddingDownNatDownInt_f n).trans h)).hom := by
+  rw [mixedConeHomologyIso, Iso.trans_hom, HomotopyEquiv.toHomologyIso_hom,
+    homotopyEquivOfContraction_hom, mixedConeToHochschild]
+
+/-- The inverse of `mixedConeHomologyIso` is the map induced by the inclusion of the Hochschild
+complex in the mixed cone. -/
+@[simp]
+lemma mixedConeHomologyIso_inv [CategoryWithHomology C] {n : ℕ} {i : ℤ} (h : (n : ℤ) = i) :
+    (mixedConeHomologyIso s h).inv = X.hochschildHomologyToMixedCone h := by
+  rw [mixedConeHomologyIso, Iso.trans_inv, HomotopyEquiv.toHomologyIso_inv,
+    homotopyEquivOfContraction_inv, hochschildHomologyToMixedCone, hochschildToMixedCone]
+
+end Contraction
+
 /-! ### Functoriality -/
 
 variable {X}
@@ -368,8 +487,7 @@ variable (X : CyclicObject C) (n : ℕ)
 
 /-- The contraction of the bar complex of a cyclic object, extended by zero to negative degrees. -/
 noncomputable def extendBarContraction : Homotopy (𝟙 (X.toPrecyclic.barComplex.extend e)) 0 :=
-  (Homotopy.ofEq (extendMap_id _ _).symm).trans ((X.barContraction.extend e).trans
-    (.ofEq (extendMap_zero _ _ _)))
+  PrecyclicObject.extendContraction X.barContraction
 
 /-- In natural degrees, `extendBarContraction` is the extra degeneracy. -/
 lemma extendBarContraction_hom :
@@ -377,10 +495,7 @@ lemma extendBarContraction_hom :
       (X.toPrecyclic.barComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
         X.extraDegeneracy n ≫
           (X.toPrecyclic.barComplex.extendXIso e (embeddingDownNatDownInt_f (n + 1))).inv := by
-  simp only [extendBarContraction, Homotopy.trans_hom, Homotopy.ofEq_hom,
-    Pi.zero_apply, zero_add, add_zero]
-  rw [Homotopy.extend_hom_eq _ e (embeddingDownNatDownInt_f n) (embeddingDownNatDownInt_f (n + 1)),
-    barContraction_hom]
+  rw [extendBarContraction, PrecyclicObject.extendContraction_hom, barContraction_hom]
 
 /-- The mixed complex of a cyclic object `X`: the alternating face map complex `(X, b)` of `X`,
 extended by zero to negative degrees, with Connes' operator `B = (1 - T) s N`. -/
@@ -738,16 +853,16 @@ lemma quasiIso_mixedConeComparison [CategoryWithHomology C] :
 complex `(X, b)`. -/
 noncomputable def mixedConeHomologyIso [CategoryWithHomology C] :
     X.toPrecyclic.mixedCone.complex.homology n ≅ X.toPrecyclic.hochschildComplex.homology n :=
-  haveI : QuasiIso X.mixedConeComparison.hom := X.quasiIso_mixedConeComparison
-  asIso (homologyMap X.mixedConeComparison.hom n) ≪≫
-    X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n)
+  PrecyclicObject.mixedConeHomologyIso X.barContraction rfl
 
 /-- `mixedConeHomologyIso` is induced by the comparison from the mixed cone to the mixed
 complex. -/
 lemma mixedConeHomologyIso_hom [CategoryWithHomology C] :
     (X.mixedConeHomologyIso n).hom = homologyMap X.mixedConeComparison.hom n ≫
-      (X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n)).hom :=
-  (rfl)
+      (X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n)).hom := by
+  -- Both comparisons are by definition the retraction `descOfContraction` of the mapping cone.
+  rw [mixedConeComparison_def, MixedComplex.cofiberToOfContraction_hom]
+  exact PrecyclicObject.mixedConeHomologyIso_hom X.barContraction rfl
 
 variable {X} in
 /-- The comparison from the mixed cone to the mixed complex is natural for morphisms of cyclic
