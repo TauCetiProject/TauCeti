@@ -62,6 +62,9 @@ An element which is a nonzerodivisor modulo an ideal, up to multiplying by eleme
 is a nonzerodivisor modulo the extension of that ideal to the localization at that submonoid
 (`Ideal.mem_map_of_algebraMap_mul_mem`).
 
+An ideal of the localization `M⁻¹R` is prime exactly when its contraction to `R` is prime
+(`IsLocalization.isPrime_under_iff`).
+
 A maximal ideal of the localization `M⁻¹R` contracts to a prime of `R` maximal among those
 disjoint from `M`: every prime strictly containing the contraction meets `M`
 (`IsLocalization.not_disjoint_of_under_lt`). For the localization away from `r`, every such prime
@@ -238,6 +241,14 @@ namespace IsLocalization
 
 variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] (M : Submonoid R)
   [IsLocalization M S]
+
+include M in
+/-- An ideal of the localization `M⁻¹R` is prime if and only if its contraction to `R` is prime. -/
+theorem isPrime_under_iff {J : Ideal S} : (J.under R).IsPrime ↔ J.IsPrime := by
+  refine ⟨fun h ↦ (isPrime_iff_isPrime_disjoint M S J).2 ⟨h, (disjoint_under_iff M S J).2 ?_⟩,
+    fun _ ↦ inferInstance⟩
+  rintro rfl
+  exact h.ne_top (Ideal.under_top R S)
 
 /-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization
 `M⁻¹R` meets `M`: the contraction is maximal among the primes disjoint from `M`. -/

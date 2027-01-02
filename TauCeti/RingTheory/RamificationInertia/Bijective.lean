@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.Localization.Ideal
 
 /-!
 # Residue degree and ramification index under a change of rings
@@ -25,8 +26,12 @@ a maximal ideal of `T` whose ramification index it divides.
 
 * `Ideal.inertiaDeg_eq_of_bijective`: `r.inertiaDeg S = r.inertiaDeg R`.
 * `Ideal.ramificationIdx_eq_of_surjective`: `r.ramificationIdx S = r.ramificationIdx R`.
-* `Ideal.inertiaDeg_eq_one_of_surjective`: a prime ideal of `T` has residue degree `1` over `S`
-  when `algebraMap S T` is surjective.
+* `Ideal.inertiaDeg_eq_one_of_surjectiveOnStalks`, `Ideal.inertiaDeg_eq_one_of_surjective`: a prime
+  ideal of `T` has residue degree `1` over `S` when `algebraMap S T` is surjective on stalks, in
+  particular when it is surjective.
+* `Ideal.ramificationIdx_under_of_isLocalization`, `Ideal.inertiaDeg_under_of_isLocalization`: when
+  `T` is a localization of `S`, an ideal of `T` has the same ramification index and the same
+  residue degree over `R` as its contraction to `S`.
 * `Ideal.inertiaDeg_ker_eq_one_of_surjective_comp`: the kernel of a ring map `S → T` to a
   domain has residue degree one over `R` when the composite `R → S → T` is surjective.
 * `Ideal.ramificationIdx_map_algEquiv`: `(P.map e).ramificationIdx R = P.ramificationIdx R` for
@@ -70,16 +75,57 @@ theorem ramificationIdx_eq_of_surjective
 
 end ChangeOfBase
 
-/-- If the algebra map `S → T` is surjective, a prime ideal of `T` has inertia degree `1` over
-`S`. -/
-theorem inertiaDeg_eq_one_of_surjective {S T : Type*} [CommRing S] [CommRing T]
-    [Algebra S T] (h : Function.Surjective (algebraMap S T)) (q : Ideal T) [q.IsPrime] :
+/-- If the algebra map `S → T` is surjective on stalks, for instance a localization or a surjection,
+a prime ideal of `T` has inertia degree `1` over `S`. -/
+theorem inertiaDeg_eq_one_of_surjectiveOnStalks {S T : Type*} [CommRing S] [CommRing T]
+    [Algebra S T] (h : (algebraMap S T).SurjectiveOnStalks) (q : Ideal T) [q.IsPrime] :
     q.inertiaDeg S = 1 := by
   let := Localization.AtPrime.algebraOfLiesOver (q.under S) q
   rw [inertiaDeg_def, Algebra.finrank_eq_one_iff_bijective_algebraMap]
   -- The residue-field algebra map induced by `algebraOfLiesOver` is, by definition,
   -- `ResidueField.map` of `algebraMap S T`.
-  exact (RingHom.surjectiveOnStalks_of_surjective h).residueFieldMap_bijective _ q rfl
+  exact h.residueFieldMap_bijective _ q rfl
+
+/-- If the algebra map `S → T` is surjective, a prime ideal of `T` has inertia degree `1` over
+`S`. -/
+theorem inertiaDeg_eq_one_of_surjective {S T : Type*} [CommRing S] [CommRing T]
+    [Algebra S T] (h : Function.Surjective (algebraMap S T)) (q : Ideal T) [q.IsPrime] :
+    q.inertiaDeg S = 1 :=
+  inertiaDeg_eq_one_of_surjectiveOnStalks (RingHom.surjectiveOnStalks_of_surjective h) q
+
+section Localization
+
+variable {S T : Type*} (R : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
+  [Algebra S T] [Algebra R T] [IsScalarTower R S T] (M : Submonoid S) [IsLocalization M T]
+  (r : Ideal T)
+
+include M
+
+/-- **The ramification index is unchanged by localization**: an ideal of a localization `T` of `S`
+has the same ramification index over `R` as its contraction to `S`. -/
+theorem ramificationIdx_under_of_isLocalization :
+    (r.under S).ramificationIdx R = r.ramificationIdx R := by
+  by_cases hr : r.IsPrime
+  swap
+  · rw [ramificationIdx_of_not_isPrime _ _ hr,
+      ramificationIdx_of_not_isPrime _ _ (mt (IsLocalization.isPrime_under_iff M).1 hr)]
+  have : Module.Flat S T := IsLocalization.flat T M
+  have : Algebra.FormallyUnramified S T := .of_isLocalization M
+  have : Algebra.EssFiniteType S T := .of_isLocalization _ M
+  rw [ramificationIdx_tower (r.under S) r, r.ramificationIdx_eq_one S, mul_one]
+
+/-- **The residue degree is unchanged by localization**: an ideal of a localization `T` of `S`
+has the same residue degree over `R` as its contraction to `S`. -/
+theorem inertiaDeg_under_of_isLocalization : (r.under S).inertiaDeg R = r.inertiaDeg R := by
+  by_cases hr : r.IsPrime
+  swap
+  · rw [inertiaDeg_of_not_isPrime _ _ hr,
+      inertiaDeg_of_not_isPrime _ _ (mt (IsLocalization.isPrime_under_iff M).1 hr)]
+  rw [inertiaDeg_tower (r.under S) r,
+    inertiaDeg_eq_one_of_surjectiveOnStalks (RingHom.surjectiveOnStalks_of_isLocalization M T),
+    mul_one]
+
+end Localization
 
 /-- The kernel of a ring map to a domain has residue degree one over `R` if the map
 is surjective on the image of `R`. -/

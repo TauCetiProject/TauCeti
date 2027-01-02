@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Localization.Integral
+import TauCeti.RingTheory.IntegralClosure.Transfer
+import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
@@ -22,8 +24,10 @@ Let `O` be a valuation subring of a field `K` and `L / K` an algebraic extension
 that the integral closure `B` of `O` in `L` is a Prüfer domain, that is, its localization at every
 prime is a valuation ring, and that its maximal ideals correspond to the extensions of `O` to `L`,
 the extension at a maximal ideal `𝔪` being the localization `B_𝔪`. When `L / K` is finite there
-are at most `[L : K]` such extensions, so `B` has finitely many maximal ideals. No finiteness of
-`B` as an `O`-module is used or claimed: for a nondiscrete valuation it can fail.
+are at most `[L : K]` such extensions, so `B` has finitely many maximal ideals. None of this uses
+that `B` is a finite `O`-module, which can fail. If finiteness holds for the integral closure of `O`
+in a commutative `L`-algebra `M`, then it passes to the integral closure in `M` of each extension
+of `O` to `L`.
 
 The Prüfer property holds more generally for every `O`-algebra `A` that is an integrally closed
 domain whose fraction field `L` is algebraic over `K`; `A` itself need not be local, nor equal to
@@ -48,6 +52,9 @@ The bound on the number of maximal ideals is the bound `[L : K]` on the number o
   `O`-algebra with fraction field algebraic over `K` are valuation rings.
 * `ValuationSubring.extensionEquivMaximalSpectrum`: the extensions of `O` to `L` correspond to
   the maximal ideals of the integral closure of `O` in `L`.
+* `ValuationSubring.finite_integralClosure_of_comap_eq`: if the integral closure of `O` in a
+  commutative `L`-algebra `M` is finite over `O`, then the integral closure in `M` of each extension
+  `W` of `O` to `L` is finite over `W`.
 * `ValuationSubring.finite_maximalSpectrum_integralClosure`,
   `ValuationSubring.card_maximalSpectrum_integralClosure_le_finrank`: for `L / K` finite, the
   integral closure has finitely many, indeed at most `[L : K]`, maximal ideals.
@@ -200,6 +207,27 @@ theorem coe_extensionEquivMaximalSpectrum_symm_apply (𝔪 : MaximalSpectrum (in
     ((extensionEquivMaximalSpectrum O).symm 𝔪 : ValuationSubring L) =
       𝔪.asIdeal.valuationSubringAtPrime L :=
   (rfl)
+
+/-- **Finiteness of the integral closure passes to the extensions in an intermediate field.** Let
+`L / K` be algebraic and let `M` be a commutative `L`-algebra, for instance an extension field of
+`L`. Let `W` be a valuation subring of `L` restricting to `O`. If the integral closure of `O` in `M`
+is a finite `O`-module, then the integral closure of `W` in `M` is a finite `W`-module. -/
+theorem finite_integralClosure_of_comap_eq {M : Type*} [CommRing M] [Algebra L M] [Algebra K M]
+    [IsScalarTower K L M] {W : ValuationSubring L} (hW : W.comap (algebraMap K L) = O)
+    [Module.Finite O (integralClosure O M)] : Module.Finite W (integralClosure W M) := by
+  let B := integralClosure O L
+  -- `W` is the localization of `B` at its centre, and the integral closure of `B` in `M` is that
+  -- of `O`.
+  have h := isCenteredAt_extensionEquivMaximalSpectrum ⟨W, hW⟩
+  have := (extensionEquivMaximalSpectrum O ⟨W, hW⟩).isMaximal
+  generalize (extensionEquivMaximalSpectrum O ⟨W, hW⟩).asIdeal = P at h this
+  obtain rfl := h.eq_valuationSubringAtPrime
+  have : IsScalarTower B (P.valuationSubringAtPrime L) M := .of_algebraMap_eq fun _ ↦ rfl
+  have : Module.Finite B (integralClosure B M) :=
+    have : Module.Finite O (integralClosure B M) :=
+      (TauCeti.finite_integralClosure_iff_of_isIntegral O B M).2 inferInstance
+    .of_restrictScalars_finite O B _
+  exact TauCeti.finite_integralClosure_of_isLocalization P.primeCompl _ M
 
 end Extension
 
