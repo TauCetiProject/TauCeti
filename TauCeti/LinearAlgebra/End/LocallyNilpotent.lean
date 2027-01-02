@@ -10,11 +10,13 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
-public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import Mathlib.RingTheory.Finiteness.Nilpotent
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.GeometricSeries
 
 /-!
 # Locally nilpotent endomorphisms and families of endomorphisms
@@ -315,26 +317,26 @@ nilpotent exactly when `f` is. -/
 @[simp]
 theorem Module.End.neg_pow_apply_eq_zero_iff (f : Module.End R M) (n : ℕ) (x : M) :
     ((-f) ^ n) x = 0 ↔ (f ^ n) x = 0 := by
-  rcases neg_one_pow_eq_or (Module.End R M) n with h | h <;>
-    simp [neg_pow, h]
+  rw [f.neg_pow_apply, (isUnit_one.neg.pow n).smul_eq_zero]
 
 /-- If every vector is annihilated by some power of `f`, then `1 + f` is invertible. -/
 theorem Module.End.isUnit_one_add_of_forall_exists_pow_apply_eq_zero (f : Module.End R M)
     (hf : ∀ x, ∃ n, (f ^ n) x = 0) : IsUnit (1 + f) := by
-  have hneg : ∀ (n : ℕ) (x : M), (f ^ n) x = 0 → ((-f) ^ n) x = 0 :=
-    fun n x ↦ (f.neg_pow_apply_eq_zero_iff n x).2
+  have key {x : M} {n : ℕ} (hn : (f ^ n) x = 0) :
+      x = ∑ i ∈ Finset.range n, (-1 : ℤ) ^ i • (1 + f) ((f ^ i) x) := by
+    simpa only [LinearMap.id_apply] using
+      LinearMap.apply_eq_sum_neg_one_pow_smul_of_comp_one_add_eq (LinearMap.id_comp (1 + f))
+        (by rw [hn, map_zero])
   rw [Module.End.isUnit_iff]
   refine ⟨(injective_iff_map_eq_zero (1 + f)).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨n, hn⟩ := hf x
-    have h := LinearMap.congr_fun (geom_sum_mul_neg (-f) n) x
-    rw [sub_neg_eq_add, _root_.mul_apply_eq_comp, hx, map_zero, LinearMap.sub_apply,
-      _root_.one_apply_eq_self, hneg n x hn, sub_zero] at h
-    exact h.symm
+    rw [key hn]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    have hcomm : Commute (f ^ i) (1 + f) := (Commute.one_right _).add_right (.pow_self f i)
+    rw [hcomm.semiconjBy.apply_eq_zero hx, smul_zero]
   · obtain ⟨n, hn⟩ := hf y
-    refine ⟨(∑ i ∈ Finset.range n, (-f) ^ i) y, ?_⟩
-    have h := LinearMap.congr_fun (mul_neg_geom_sum (-f) n) y
-    rwa [sub_neg_eq_add, _root_.mul_apply_eq_comp, LinearMap.sub_apply, _root_.one_apply_eq_self,
-      hneg n y hn, sub_zero] at h
+    refine ⟨∑ i ∈ Finset.range n, (-1 : ℤ) ^ i • (f ^ i) y, ?_⟩
+    simpa only [map_sum, map_zsmul] using (key hn).symm
 
 /-- If `f` is the identity up to a map lowering an exhaustive increasing filtration `p` with
 `p 0 = ⊥`, that is `f x - x ∈ p n` whenever `x ∈ p (n + 1)`, then `f` is bijective: `f - 1` is
@@ -356,39 +358,22 @@ theorem Module.End.bijective_of_sub_mem_filtration {p : ℕ → Submodule R M} (
     (hp x).imp fun n ↦ hnil n x
   rwa [add_sub_cancel, Module.End.isUnit_iff] at h
 
-section Ring
-
-variable {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
-
-/-- If `f` is locally nilpotent and homogeneous of degree zero for a grading by submodules, then so
-is the inverse of `1 + f`: on a homogeneous vector it is a finite geometric series in `-f`. -/
-theorem LinearMap.IsHomogeneous.ringInverse_one_add {ι : Type*} [AddMonoid ι]
-    {𝒜 : ι → Submodule S N} {f : Module.End S N}
+/-- If `f` is locally nilpotent and homogeneous of degree zero for a grading by additive subgroups,
+such as submodules over a ring, then the inverse of `1 + f` is homogeneous of degree zero: on a
+homogeneous vector it is a finite geometric series in `-f`. -/
+theorem LinearMap.IsHomogeneous.ringInverse_one_add {ι σ : Type*} [AddMonoid ι] [SetLike σ M]
+    [AddSubgroupClass σ M] {𝒜 : ι → σ} {f : Module.End R M}
     (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 0) (hnil : ∀ x, ∃ n, (f ^ n) x = 0) :
     LinearMap.IsHomogeneous (Ring.inverse (1 + f)) 𝒜 𝒜 0 := by
   rw [LinearMap.isHomogeneous_def]
   intro p x hx
   obtain ⟨n, hn⟩ := hnil x
-  have hpow : ∀ i : ℕ, ((-f) ^ i) x ∈ 𝒜 p := by
-    intro i
-    induction i with
-    | zero => simpa using hx
-    | succ i ih =>
-      rw [pow_succ', _root_.mul_apply_eq_comp, LinearMap.neg_apply]
-      simpa only [add_zero] using neg_mem (hf.map_mem ih)
-  set y := (∑ i ∈ Finset.range n, (-f) ^ i) x with hy_def
-  have hy : (1 + f) y = x := by
-    have h := LinearMap.congr_fun (mul_neg_geom_sum (-f) n) x
-    rwa [sub_neg_eq_add, _root_.mul_apply_eq_comp, LinearMap.sub_apply, _root_.one_apply_eq_self,
-      neg_pow, _root_.mul_apply_eq_comp, hn, map_zero, sub_zero] at h
-  have hinv : Ring.inverse (1 + f) x = y := by
-    rw [← hy, ← _root_.mul_apply_eq_comp,
-      Ring.inverse_mul_cancel _ (Module.End.isUnit_one_add_of_forall_exists_pow_apply_eq_zero f
-        hnil), _root_.one_apply_eq_self]
-  rw [hinv, add_zero, hy_def, LinearMap.sum_apply]
-  exact Submodule.sum_mem _ fun i _ ↦ hpow i
-
-end Ring
+  have h := Module.End.ringInverse_one_add_apply_eq_sum_add
+    (f.isUnit_one_add_of_forall_exists_pow_apply_eq_zero hnil) x n
+  rw [hn, map_zero, smul_zero, add_zero] at h
+  rw [h]
+  refine sum_mem fun i _ ↦ zsmul_mem ?_ _
+  simpa only [smul_zero] using (hf.pow i).map_mem hx
 
 section Finsupp
 

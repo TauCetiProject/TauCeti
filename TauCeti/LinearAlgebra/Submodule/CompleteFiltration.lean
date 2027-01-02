@@ -9,9 +9,10 @@ public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
-public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.LinearAlgebra.Submodule.Filtration
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.GeometricSeries
 
 /-!
 # Complete separated filtrations and inverting `1 + T`
@@ -244,14 +245,11 @@ needed once invertibility is known; on a complete filtration it is supplied by
 theorem ringInverse_one_add_apply_sub_sum_mem (hanti : Antitone F) (hF0 : F 0 = ⊤)
     (hT : ∀ n, (F n).map T ≤ F (n + 1)) (hu : IsUnit (1 + T)) {m : ℕ} {y : M} (hy : y ∈ F m)
     (n : ℕ) : Ring.inverse (1 + T) y - ∑ k ∈ Finset.range n, ((-T) ^ k) y ∈ F (m + n) := by
-  refine mem_of_one_add_apply_mem hanti hF0 (fun n _ ↦ hT n) ?_
-  have hinv : (1 + T) (Ring.inverse (1 + T) y) = y := by
-    rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel _ hu, one_apply_eq_self]
-  have hgeom := LinearMap.congr_fun (mul_neg_geom_sum (-T) n) y
-  rw [sub_neg_eq_add, mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
-    LinearMap.sum_apply] at hgeom
-  rw [map_sub, hinv, hgeom, sub_sub_cancel]
-  exact pow_apply_mem_of_map_le (by simpa using hT) hy n
+  simp only [neg_pow_apply]
+  rw [ringInverse_one_add_apply_eq_sum_add hu y n, add_sub_cancel_left]
+  refine zsmul_mem (mem_of_one_add_apply_mem hanti hF0 (fun n _ ↦ hT n) ?_) _
+  rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel _ hu, one_apply_eq_self]
+  exact pow_apply_mem_of_map_le hT hy n
 
 /-- If `T` raises a decreasing filtration with `F 0 = ⊤`, then the inverse of `1 + T` preserves
 the filtration.  When `1 + T` is not invertible, `Ring.inverse (1 + T) = 0`. -/

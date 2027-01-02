@@ -26,6 +26,10 @@ More generally, an endomorphism that strictly raises the degree, sending each pi
 of the pieces of higher degree without being homogeneous, is nilpotent for the same reason. Without
 exhaustiveness, one of its powers still kills every piece.
 
+For an exhaustive grading by any additive monoid, a homogeneous endomorphism of degree `q` is
+locally nilpotent if for every degree `a` some piece of degree `a + n • q` vanishes. An example is
+an endomorphism of negative degree for a `ℤ`-grading that vanishes below some degree.
+
 The same argument, applied to left multiplication, shows that in a semiring graded by submodules
 `E a * E b ≤ E (a + b)` with finitely many nonzero pieces, every element of positive degree is
 nilpotent.
@@ -38,6 +42,9 @@ nilpotent.
   an exhaustive finite-support `ℤ`-grading is nilpotent.
 * `LinearMap.IsHomogeneous.isNilpotent`: an endomorphism of nonzero degree for an
   exhaustive finite-support `ℤ`-grading is nilpotent.
+* `LinearMap.IsHomogeneous.exists_pow_apply_eq_zero`: an endomorphism of degree `q` for an
+  exhaustive grading by any additive monoid is locally nilpotent if for every degree `a` some piece
+  of degree `a + n • q` vanishes.
 * `Submodule.isNilpotent_of_mem_iSup_pos`: in a semiring with a finite-support `ℤ`-grading by
   submodules, every element of positive degree is nilpotent.
 -/
@@ -104,6 +111,23 @@ theorem IsHomogeneous.isNilpotent (h𝒜 : ⨆ a, 𝒜 a = ⊤) (hfin : {a | �
     simpa [neg_sub, sub_eq_neg_add] using hf.map_mem hx
   · exact isNilpotent_of_le_comap_iSup_lt h𝒜 hfin fun p x hx ↦
       le_iSup₂_of_le (f := fun q (_ : p < q) ↦ 𝒜 q) (p + c) (by omega) le_rfl (hf.map_mem hx)
+
+/-- Suppose that the pieces of a grading by any additive monoid span the module, and that `f` is
+homogeneous of degree `q`. If for every degree `a` some piece of degree `a + n • q` is zero, then
+`f` is locally nilpotent. The pieces may be submodules over another semiring `S` than the one over
+which `f` is linear. -/
+theorem IsHomogeneous.exists_pow_apply_eq_zero {S ι : Type*} [Semiring S] [Module S M]
+    [AddMonoid ι] {𝒜 : ι → Submodule S M}
+    {f : Module.End R M} {q : ι} (hf : IsHomogeneous f 𝒜 𝒜 q) (htop : ⨆ a, 𝒜 a = ⊤)
+    (hbot : ∀ a, ∃ n : ℕ, 𝒜 (a + n • q) = ⊥) (x : M) : ∃ n, (f ^ n) x = 0 := by
+  have hx : x ∈ ⨆ n, f.iterateKer n := by
+    refine Submodule.iSup_induction 𝒜 (motive := (· ∈ ⨆ n, f.iterateKer n))
+      (htop ▸ Submodule.mem_top) (fun a y hy ↦ ?_) (zero_mem _) fun _ _ ↦ add_mem
+    obtain ⟨n, hn⟩ := hbot a
+    -- By definition `f.iterateKer n` is the kernel of `f ^ n`.
+    exact Submodule.mem_iSup_of_mem n (mem_ker.2 ((hf.pow n).apply_eq_zero_of_eq_bot hn hy))
+  obtain ⟨n, hn⟩ := (Submodule.mem_iSup_of_chain f.iterateKer x).1 hx
+  exact ⟨n, mem_ker.1 hn⟩
 
 end LinearMap
 
