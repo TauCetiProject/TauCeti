@@ -31,7 +31,8 @@ extension of `W(k)[1/p]` with a uniformizer `ϖ`.
 
 * `TauCeti.DeltaPairCat.completedAmitsur`: the cosimplicial `δ`-pair `[n] ↦ (A⟦z₀, …, zₙ⟧, R)`.
 * `TauCeti.DeltaPairCat.augmentedCompletedAmitsur`: its augmentation by `(A, R)`.
-* `TauCeti.DeltaPairCat.completedAmitsurMap`: its functoriality in `R`.
+* `TauCeti.DeltaPairCat.completedAmitsurMap`: its functoriality in `R`, for instance the reduction
+  maps between the complexes for `𝒪 / ϖᵐ`.
 * `TauCeti.DeltaPairCat.wittVectorCompletedAmitsur`: the case `A = W(k)` and `R = 𝒪 / ϖᵐ`.
 
 ## Main results
@@ -72,23 +73,28 @@ noncomputable abbrev completedAmitsur : CosimplicialObject (DeltaPairCat.{u} p) 
   map g :=
     { left := (DeltaRingCat.completedAmitsur p A hA).map g
       right := 𝟙 _
-      w := CommRingCat.hom_ext (MvPowerSeries.adicEval₂Hom_comp_rename φ I (fun _ ↦ hx) _) }
+      w := by
+        ext1
+        simpa using MvPowerSeries.adicEval₂Hom_comp_rename φ I (fun _ ↦ hx) _ }
   map_id _ := Comma.hom_ext _ _ ((DeltaRingCat.completedAmitsur p A hA).map_id _) rfl
   map_comp _ _ := Comma.hom_ext _ _ ((DeltaRingCat.completedAmitsur p A hA).map_comp _ _)
     (Category.comp_id _).symm
 
+-- The next two lemmas are not `simp` lemmas: `simp` unfolds the term in degree `n` of the
+-- cosimplicial object first, so that their left-hand sides never match.
 /-- The structure map `A⟦z₀, …, zₙ⟧ → R` of the completed Amitsur complex sends each `zᵢ`
 to `x`. -/
 theorem structureMap_completedAmitsur_X (n : SimplexCategory) (i : Fin (n.len + 1)) :
-    ((completedAmitsur hA φ I hx).obj n).structureMap (MvPowerSeries.X i : MvPowerSeries _ A) = x :=
-  MvPowerSeries.adicEval₂Hom_X φ I (fun _ ↦ hx) i
+    ((completedAmitsur hA φ I hx).obj n).structureMap (MvPowerSeries.X i : MvPowerSeries _ A) =
+      x := by
+  rw [structureMap, CommRingCat.hom_ofHom, MvPowerSeries.adicEval₂Hom_X]
 
 /-- The structure map `A⟦z₀, …, zₙ⟧ → R` of the completed Amitsur complex restricts to `φ` on the
 constants. -/
 theorem structureMap_completedAmitsur_C (n : SimplexCategory) (a : A) :
     ((completedAmitsur hA φ I hx).obj n).structureMap (MvPowerSeries.C a : MvPowerSeries _ A) =
-      φ a :=
-  MvPowerSeries.adicEval₂Hom_C φ I (fun _ ↦ hx) a
+      φ a := by
+  rw [structureMap, CommRingCat.hom_ofHom, MvPowerSeries.adicEval₂Hom_C]
 
 /-- The completed Amitsur complex of `φ : A → R` and `x`, augmented by the `δ`-pair `(A, R)`: the
 augmentation is the inclusion of the constants `A → A⟦z₀, …, zₙ⟧` and the identity of `R`. -/
@@ -100,24 +106,49 @@ noncomputable abbrev augmentedCompletedAmitsur :
     { app n :=
         { left := (DeltaRingCat.augmentedCompletedAmitsur p A hA).hom.app n
           right := 𝟙 _
-          w := CommRingCat.hom_ext (MvPowerSeries.adicEval₂Hom_comp_C φ I fun _ ↦ hx) }
+          w := by
+            ext1
+            simpa using MvPowerSeries.adicEval₂Hom_comp_C φ I fun _ ↦ hx }
       naturality _ _ g := Comma.hom_ext _ _
         ((DeltaRingCat.augmentedCompletedAmitsur p A hA).hom.naturality g) rfl }
 
-/-- **Functoriality of the completed Amitsur complex in `R`**: a ring map `ψ : R → S` into a ring
-complete for the `J`-adic filtration, with `ψ x ∈ J`, induces a map of cosimplicial `δ`-pairs which
-is the identity on `A⟦z₀, …, zₙ⟧`. -/
-noncomputable abbrev completedAmitsurMap (ψ : R →+* S) (J : Ideal S) [IsAdicComplete J S]
-    (hψ : ψ x ∈ J) :
-    completedAmitsur hA φ I hx ⟶ completedAmitsur hA (ψ.comp φ) J hψ where
+section Functoriality
+
+variable {φ I} {φ' : A →+* S} {J : Ideal S} [IsAdicComplete J S] {y : S} (hy : y ∈ J)
+
+/-- **Functoriality of the completed Amitsur complex in `R`**: a ring map `ψ : R → S` with
+`ψ ∘ φ = φ'` and `ψ x = y` induces a map from the completed Amitsur complex of `φ : A → R` and `x`
+to the one of `φ' : A → S` and `y`, which is the identity on `A⟦z₀, …, zₙ⟧`. -/
+noncomputable abbrev completedAmitsurMap (ψ : R →+* S) (h : ψ.comp φ = φ') (hxy : ψ x = y) :
+    completedAmitsur hA φ I hx ⟶ completedAmitsur hA φ' J hy where
   app _ :=
     { left := 𝟙 _
       right := CommRingCat.ofHom ψ
-      w := CommRingCat.hom_ext
-        (MvPowerSeries.comp_adicEval₂Hom φ I (fun _ ↦ hx) ψ J fun _ ↦ hψ).symm }
+      w := by
+        subst h hxy
+        ext1
+        simpa using (MvPowerSeries.comp_adicEval₂Hom φ I (fun _ ↦ hx) ψ J fun _ ↦ hy).symm }
   naturality _ _ _ := Comma.hom_ext _ _
     ((Category.comp_id _).trans (Category.id_comp _).symm)
     ((Category.id_comp _).trans (Category.comp_id _).symm)
+
+/-- The identity of `R` induces the identity of the completed Amitsur complex. -/
+theorem completedAmitsurMap_id :
+    completedAmitsurMap hA hx hx (RingHom.id R) φ.id_comp rfl = 𝟙 _ :=
+  NatTrans.ext <| funext fun _ ↦ Comma.hom_ext _ _ rfl CommRingCat.ofHom_id
+
+/-- The maps of completed Amitsur complexes induced by ring maps are compatible with
+composition. -/
+theorem completedAmitsurMap_comp {T : Type u} [CommRing T] {φ'' : A →+* T} {K : Ideal T}
+    [IsAdicComplete K T] {z : T} (hz : z ∈ K) (ψ : R →+* S) (h : ψ.comp φ = φ') (hxy : ψ x = y)
+    (χ : S →+* T) (h' : χ.comp φ' = φ'') (hyz : χ y = z) :
+    completedAmitsurMap hA hx hy ψ h hxy ≫ completedAmitsurMap hA hy hz χ h' hyz =
+      completedAmitsurMap hA hx hz (χ.comp ψ) (by rw [RingHom.comp_assoc, h, h'])
+        (by rw [RingHom.comp_apply, hxy, hyz]) :=
+  NatTrans.ext <| funext fun _ ↦ Comma.hom_ext _ _ (Category.comp_id _)
+    (CommRingCat.ofHom_comp _ _).symm
+
+end Functoriality
 
 /-- The terms of the completed Amitsur complex are bounded exactly when `R` has bounded
 `p^∞`-torsion, since `p` is a nonzerodivisor on `A⟦z₀, …, zₙ⟧`. -/

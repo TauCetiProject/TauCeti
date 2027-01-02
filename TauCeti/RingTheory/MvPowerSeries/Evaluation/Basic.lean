@@ -464,17 +464,19 @@ variable {σ A R S : Type*} [Finite σ] [CommRing A] [CommRing R] [CommRing S]
 
 /-- **Evaluation of power series in an adically complete ring.** For `R` complete for the `I`-adic
 filtration, `φ : A →+* R` and a finite family `x` of elements of `I`, the ring homomorphism
-`MvPowerSeries σ A →+* R` sending a power series to the `I`-adically convergent sum of its values
-at `x`, along `φ`. It is characterized by `C a ↦ φ a` and `X i ↦ x i`
+`MvPowerSeries σ A →+* R` sending `∑ a_d X ^ d` to the `I`-adically convergent sum
+`∑ φ(a_d) ∏ i, x i ^ d i`. It is characterized by `C a ↦ φ a` and `X i ↦ x i`
 (`MvPowerSeries.eq_adicEval₂Hom`). It is `MvPowerSeries.eval₂Hom` for the discrete topology on `A`
 and the `I`-adic topology on `R`; no topology appears in its statement. -/
 noncomputable def adicEval₂Hom (φ : A →+* R) (I : Ideal R) [IsAdicComplete I R] {x : σ → R}
     (hx : ∀ i, x i ∈ I) : MvPowerSeries σ A →+* R :=
   letI : WithIdeal R := ⟨I⟩
   letI : UniformSpace A := ⊥
-  haveI : CompleteSpace R := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).1
-  haveI : T2Space R := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).2
-  eval₂Hom (φ := φ) continuous_of_discreteTopology (hasEval_of_mem (I := I) rfl hx)
+  -- The topology that `WithIdeal` puts on `R` is by definition `I.adicTopology`.
+  have hI : IsAdic I := rfl
+  haveI : CompleteSpace R := (hI.isAdicComplete_iff.mp ‹_›).1
+  haveI : T2Space R := (hI.isAdicComplete_iff.mp ‹_›).2
+  eval₂Hom (φ := φ) continuous_of_discreteTopology (hasEval_of_mem hI hx)
 
 variable (φ : A →+* R) (I : Ideal R) [IsAdicComplete I R] {x : σ → R} (hx : ∀ i, x i ∈ I)
 

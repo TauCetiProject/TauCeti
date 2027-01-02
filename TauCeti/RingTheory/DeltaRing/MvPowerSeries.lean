@@ -24,7 +24,7 @@ Let `A` be a `δ`-ring on which `p` is a nonzerodivisor, with Frobenius `φ`. Th
 `A⟦X_σ⟧` in a family of variables carries the `δ`-structure `TauCeti.DeltaRing.mvPowerSeries` whose
 Frobenius applies `φ` to the coefficients and sends each variable `X i` to `X i ^ p`. It extends the
 `δ`-structure of `A`, and `δ (X i) = 0`. In finitely many variables these two properties determine
-it (`TauCeti.DeltaRing.eq_mvPowerSeries`), without any assumption of continuity.
+it (`TauCeti.DeltaRing.ext_mvPowerSeries`), without any assumption of continuity.
 
 The constants `A → A⟦X_σ⟧`, the constant coefficient `A⟦X_σ⟧ → A`, the renaming of variables along a
 map `σ → τ` with finite fibres and the coefficientwise application of a `δ`-map `A → B` are
@@ -49,7 +49,8 @@ rings `W(k)⟦z₀, …, zₙ⟧` with `δ(zᵢ) = 0` are the terms of the compl
   `TauCeti.DeltaRing.isDeltaMap_map_mvPowerSeries`: functoriality in the variables and in the
   coefficients.
 * `TauCeti.DeltaRing.isDeltaMap_mvPowerSeries_iff`: the `δ`-maps out of `A⟦X_σ⟧`.
-* `TauCeti.DeltaRing.eq_mvPowerSeries`: uniqueness of the `δ`-structure.
+* `TauCeti.DeltaRing.ext_mvPowerSeries`, `TauCeti.DeltaRing.eq_mvPowerSeries`: uniqueness of the
+  `δ`-structure.
 * `TauCeti.DeltaRing.isDistinguished_mvPowerSeries_iff`: a power series is distinguished exactly
   when its constant coefficient is.
 
@@ -154,7 +155,7 @@ theorem isDeltaMap_rename_mvPowerSeries (e : σ → τ) [TendstoCofinite e] :
   rw [isDeltaMap_iff_comp_frobenius (MvPowerSeries.isRegular_natCast_iff.mpr hA),
     frobenius_mvPowerSeries, frobenius_mvPowerSeries]
   ext f : 1
-  simp [MvPowerSeries.rename_map, MvPowerSeries.rename_expand]
+  simp [MvPowerSeries.rename_map]
 
 /-- **Coefficientwise application of a `δ`-map** `A → B` is a `δ`-map `A⟦X_σ⟧ → B⟦X_σ⟧` for
 `TauCeti.DeltaRing.mvPowerSeries`. -/
@@ -212,24 +213,30 @@ theorem isDeltaMap_mvPowerSeries_iff [Finite σ] [DeltaRing p (MvPowerSeries σ 
   rw [hpoly] at h₁
   simpa using Ideal.pow_right_mono hKJ n (sub_mem h₁ h₃)
 
-/-- **Uniqueness of the `δ`-structure on power series.** In finitely many variables,
-`TauCeti.DeltaRing.mvPowerSeries` is the only `δ`-structure on `A⟦X_σ⟧` that extends the one of `A`
-and satisfies `δ (X i) = 0` for all `i`. No continuity is assumed. -/
+omit hp in
+/-- **Uniqueness of the `δ`-structure on power series.** In finitely many variables, two
+`δ`-structures on `A⟦X_σ⟧` that extend the one of `A` and satisfy `δ (X i) = 0` for all `i` are
+equal. No continuity is assumed, and `A` may have `p`-torsion. -/
+theorem ext_mvPowerSeries [Finite σ] {d₁ d₂ : DeltaRing p (MvPowerSeries σ A)}
+    (hC₁ : letI := d₁; IsDeltaMap p (MvPowerSeries.C (σ := σ) (R := A)))
+    (hX₁ : ∀ i, d₁.delta (MvPowerSeries.X i) = 0)
+    (hC₂ : letI := d₂; IsDeltaMap p (MvPowerSeries.C (σ := σ) (R := A)))
+    (hX₂ : ∀ i, d₂.delta (MvPowerSeries.X i) = 0) : d₁ = d₂ := by
+  have := MvPowerSeries.isHausdorff_comap_constantCoeff (σ := σ) (⊥ : Ideal A)
+  -- the identity is a `δ`-map from `d₁` to `d₂`
+  have h := (@isDeltaMap_mvPowerSeries_iff p σ A (MvPowerSeries σ A) _ _ _ d₂ _ d₁ hC₁ hX₁
+    ((⊥ : Ideal A).comap MvPowerSeries.constantCoeff) _ (RingHom.id _) fun i ↦ by simp).mpr
+      ⟨hC₂, hX₂⟩
+  exact @eq_of_isDeltaMap_of_surjective p _ _ _ _ d₁ _ Function.surjective_id d₁ d₂
+    (@isDeltaMap_id p _ _ d₁) h
+
+/-- In finitely many variables, `TauCeti.DeltaRing.mvPowerSeries` is the only `δ`-structure on
+`A⟦X_σ⟧` that extends the one of `A` and satisfies `δ (X i) = 0` for all `i`. -/
 theorem eq_mvPowerSeries [Finite σ] {d : DeltaRing p (MvPowerSeries σ A)}
     (hC : IsDeltaMap p (MvPowerSeries.C (σ := σ) (R := A)))
     (hX : ∀ i, delta p (MvPowerSeries.X i : MvPowerSeries σ A) = 0) :
-    d = mvPowerSeries p σ A hA := by
-  have := MvPowerSeries.isHausdorff_comap_constantCoeff (σ := σ) (⊥ : Ideal A)
-  refine ext_of_frobenius (MvPowerSeries.isRegular_natCast_iff.mpr hA) (RingHom.congr_fun ?_)
-  rw [frobenius_mvPowerSeries hA]
-  -- Both Frobenius lifts are `φ` on constants and send `X i` to `X i ^ p`.
-  refine MvPowerSeries.ringHom_ext_of_mem (J := (⊥ : Ideal A).comap MvPowerSeries.constantCoeff)
-    ?_ (fun i ↦ ?_) fun i ↦ ?_
-  · rw [← hC.comp_frobenius]
-    ext a : 1
-    simp [MvPowerSeries.expand_C]
-  · simp [frobenius_apply_of_delta_eq_zero (hX i)]
-  · simp [frobenius_apply_of_delta_eq_zero (hX i), hp.out.ne_zero]
+    d = mvPowerSeries p σ A hA :=
+  ext_mvPowerSeries hC hX (isDeltaMap_C_mvPowerSeries hA) (delta_X_mvPowerSeries hA)
 
 /-- **Distinguished power series.** For `TauCeti.DeltaRing.mvPowerSeries`, a power series is
 distinguished exactly when its constant coefficient is. -/

@@ -295,13 +295,11 @@ theorem prod_pow_nsmul {M : Type*} [CommMonoid M] {r t : σ → M} (ht : ∀ i, 
 variable (hp : p ≠ 0)
 
 /-- Renaming the variables commutes with the expansion `f(X) ↦ f(X^p)`. -/
+@[simp]
 theorem rename_expand {R : Type*} [CommRing R] (e : σ → τ) [TendstoCofinite e]
     (f : MvPowerSeries σ R) : rename e (expand p hp f) = expand p hp (rename e f) := by
-  rw [rename_eq_subst, rename_eq_subst, expand_subst p hp (.X_comp e), expand, substAlgHom_apply,
-    subst_comp_subst_apply (.X_pow hp) (.X_comp e)]
-  congr 1
-  ext i : 1
-  simp [subst_pow (HasSubst.X_comp e), subst_X (HasSubst.X_comp e)]
+  simp only [expand, substAlgHom_apply, rename_subst e f (.X_pow hp), subst_rename e f (.X_pow hp),
+    map_pow, rename_X, Function.comp_def]
 
 /-- A power series is of the form `g(X^p)` exactly when `p` divides all its exponents. -/
 theorem exists_expand_eq_iff {R : Type*} [CommRing R] {f : MvPowerSeries σ R} :

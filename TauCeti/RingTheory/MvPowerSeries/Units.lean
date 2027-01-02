@@ -9,11 +9,14 @@ public import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.RingTheory.MvPowerSeries.Inverse
 
 /-!
-# Units of power series rings with constant coefficient one
+# Units of multivariate power series rings
 
-The units of a ring of multivariate power series whose constant coefficient is `1` form a subgroup
-of the group of units, the kernel of the constant coefficient. This file records the closure
-properties in terms of `MvPowerSeries.constantCoeff`.
+Over a ring, a multivariate power series is a unit exactly when its constant coefficient is. This
+file records this as an `IsLocalHom` instance for `MvPowerSeries.constantCoeff`.
+
+The units whose constant coefficient is `1` form a subgroup of the group of units, the kernel of the
+constant coefficient. This file records its closure properties in terms of
+`MvPowerSeries.constantCoeff`.
 
 ## Main results
 

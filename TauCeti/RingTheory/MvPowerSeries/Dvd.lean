@@ -111,6 +111,7 @@ theorem isSMulRegular_C_iff {r : R} :
   · simpa only [smul_eq_mul, coeff_C_mul] using congrArg (coeff n) hfg
 
 /-- A constant power series `C r` is regular if and only if `r` is. -/
+@[simp]
 theorem isRegular_C_iff {r : R} : IsRegular (C r : MvPowerSeries σ R) ↔ IsRegular r := by
   rw [isRegular_iff, isRegular_iff, isLeftRegular_iff, isLeftRegular_iff, isSMulRegular_C_iff]
   refine and_congr_right fun _ ↦ ⟨fun h a b hab ↦ C_injective (σ := σ) (h ?_),

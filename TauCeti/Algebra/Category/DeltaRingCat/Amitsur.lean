@@ -22,8 +22,9 @@ Its underlying cosimplicial ring is the Čech conerve `[n] ↦ A[z₀, …, zₙ
 (`TauCeti.CommRingCat.cechConervePolynomialIso`), completed in each degree along the augmentation
 ideal `(z₀, …, zₙ)`: the inclusion of polynomials into power series is a map of cosimplicial rings
 (`TauCeti.DeltaRingCat.mvPolynomialToCompletedAmitsur`), and in each degree it is the map into the
-adic completion (`TauCeti.DeltaRingCat.mvPolynomialToCompletedAmitsur_app_eq`). If `A` is
-`p`-adically complete, then `A⟦z₀, …, zₙ⟧` is complete for the ideal `(p, z₀, …, zₙ)`
+adic completion
+(`TauCeti.DeltaRingCat.toAdicCompletionAlgEquiv_mvPolynomialToCompletedAmitsur_app`).
+If `A` is `p`-adically complete, then `A⟦z₀, …, zₙ⟧` is complete for the ideal `(p, z₀, …, zₙ)`
 (`MvPowerSeries.isAdicComplete_comap_constantCoeff`).
 
 ## Main definitions
@@ -65,6 +66,7 @@ noncomputable abbrev completedAmitsur : CosimplicialObject (DeltaRingCat.{u} p) 
     letI := mvPowerSeries p (Fin (n.len + 1)) A hA
     ofHom (MvPowerSeries.rename g.toOrderHom).toRingHom
       (isDeltaMap_rename_mvPowerSeries hA g.toOrderHom)
+  -- `toOrderHom` takes identities to `id` and composites to composites by definition
   map_id _ := hom_ext <| RingHom.ext fun f ↦ MvPowerSeries.rename_id_apply f
   map_comp f g := hom_ext <| RingHom.ext fun x ↦
     (MvPowerSeries.rename_rename f.toOrderHom g.toOrderHom x).symm
@@ -74,14 +76,14 @@ variable {p A}
 /-- The transition map of the completed Amitsur complex along `g` sends `zᵢ` to `z_{g i}`. -/
 theorem completedAmitsur_map_X {m n : SimplexCategory} (g : m ⟶ n) (i : Fin (m.len + 1)) :
     Hom.hom ((completedAmitsur p A hA).map g) (MvPowerSeries.X i : MvPowerSeries _ A) =
-      (MvPowerSeries.X (g.toOrderHom i) : MvPowerSeries _ A) :=
-  MvPowerSeries.rename_X _ i
+      (MvPowerSeries.X (g.toOrderHom i) : MvPowerSeries _ A) := by
+  simp
 
 /-- The transition maps of the completed Amitsur complex are the identity on constants. -/
 theorem completedAmitsur_map_C {m n : SimplexCategory} (g : m ⟶ n) (a : A) :
     Hom.hom ((completedAmitsur p A hA).map g) (MvPowerSeries.C a : MvPowerSeries _ A) =
-      (MvPowerSeries.C a : MvPowerSeries _ A) :=
-  MvPowerSeries.rename_C _ a
+      (MvPowerSeries.C a : MvPowerSeries _ A) := by
+  simp
 
 variable (p A)
 
@@ -98,22 +100,26 @@ noncomputable abbrev augmentedCompletedAmitsur :
 
 /-- The inclusions `A[z₀, …, zₙ] → A⟦z₀, …, zₙ⟧`, as a map from the Čech conerve of `A → A[z]` to
 the cosimplicial ring underlying the completed Amitsur complex. In each degree it is the completion
-along `(z₀, …, zₙ)` (`TauCeti.DeltaRingCat.mvPolynomialToCompletedAmitsur_app_eq`). -/
+along `(z₀, …, zₙ)`
+(`TauCeti.DeltaRingCat.toAdicCompletionAlgEquiv_mvPolynomialToCompletedAmitsur_app`). -/
 noncomputable abbrev mvPolynomialToCompletedAmitsur :
     CommRingCat.mvPolynomialCosimplicial A ⟶
       completedAmitsur p A hA ⋙ forget₂ (DeltaRingCat p) CommRingCat where
   app _ := CommRingCat.ofHom MvPolynomial.coeToMvPowerSeries.ringHom
-  naturality _ _ g := CommRingCat.hom_ext <| RingHom.ext fun f ↦
-    (MvPowerSeries.rename_coe g.toOrderHom f).symm
+  naturality _ _ g := by
+    ext1
+    refine RingHom.ext fun f ↦ ?_
+    simpa using (MvPowerSeries.rename_coe g.toOrderHom f).symm
 
 /-- In each degree, the map from the Čech conerve of `A → A[z]` to the completed Amitsur complex is
 the map from `A[z₀, …, zₙ]` to its adic completion along `(z₀, …, zₙ)`, under the identification
 `MvPowerSeries.toAdicCompletionAlgEquiv` of that completion with `A⟦z₀, …, zₙ⟧`. -/
-theorem mvPolynomialToCompletedAmitsur_app_eq (n : SimplexCategory)
+theorem toAdicCompletionAlgEquiv_mvPolynomialToCompletedAmitsur_app (n : SimplexCategory)
     (f : MvPolynomial (Fin (n.len + 1)) A) :
     MvPowerSeries.toAdicCompletionAlgEquiv (Fin (n.len + 1)) A
         (((mvPolynomialToCompletedAmitsur p A hA).app n).hom f) =
-      AdicCompletion.of (MvPolynomial.idealOfVars (Fin (n.len + 1)) A) _ f :=
-  MvPowerSeries.toAdicCompletion_coe f
+      AdicCompletion.of (MvPolynomial.idealOfVars (Fin (n.len + 1)) A) _ f := by
+  rw [CommRingCat.hom_ofHom, MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    MvPowerSeries.toAdicCompletionAlgEquiv_apply, MvPowerSeries.toAdicCompletion_coe]
 
 end TauCeti.DeltaRingCat

@@ -139,6 +139,7 @@ theorem isSMulRegular_C_iff {r : R} : IsSMulRegular R⟦X⟧ (C r) ↔ IsSMulReg
   exact MvPowerSeries.isSMulRegular_C_iff
 
 /-- A constant series `C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
+@[simp]
 theorem isRegular_C_iff {r : R} : IsRegular (C r : R⟦X⟧) ↔ IsRegular r := by
   rw [C_apply]
   exact MvPowerSeries.isRegular_C_iff
