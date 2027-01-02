@@ -147,7 +147,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq
     (fun n => (integralDividedPower x M n (hMx n)).baseChange R)
     (fun n => (integralDividedPower y M n (hMy n)).baseChange R)
     (fun n => (integralDividedPower z M n (hMz n)).baseChange R) N ?_ ?_ t u
-  · intro m n
+  · intro m _ n _
     have h := congrArg (fun f : Module.End ℤ M => (Module.End.baseChangeHom ℤ R M) f)
       (integralDividedPower_mul_integralDividedPower_of_commutator_eq M hxy hxz hyz hMx hMy hMz m n)
     simp only [map_mul, map_sum] at h
@@ -156,7 +156,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq
     have hvx := forall_baseChange_integralDividedPower_eq_zero_of_le (R := R) x M hMx hkx
     have hvy := forall_baseChange_integralDividedPower_eq_zero_of_le (R := R) y M hMy hky
     have hvz := forall_baseChange_integralDividedPower_eq_zero_of_le (R := R) z M hMz hkz
-    rintro p k q (hpk | hqk)
+    rintro p _ k _ q _ (hpk | hqk)
     · rcases le_or_gt ky p with hp | hp
       · rw [hvy p hp, zero_mul, zero_mul]
       · rw [hvz k (by omega), mul_zero, zero_mul]

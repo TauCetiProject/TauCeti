@@ -132,6 +132,8 @@ resolvent. -/
 theorem resolventCoeff_succ (u : C₀(I, R) →L[R] C₀(I, R)) (m : ℕ) :
     u.resolventCoeff (m + 1) = u.matrixCoeff.charCoeff (m + 1) • 1 + u * u.resolventCoeff m := by
   rw [resolventCoeff_def, resolventCoeff_def]
+  have : SMulCommClass R (C₀(I, R) →L[R] C₀(I, R)) (C₀(I, R) →L[R] C₀(I, R)) :=
+    ⟨fun _ _ _ ↦ (comp_smul _ _ _).symm⟩
   exact TauCeti.sum_range_succ_smul_pow_sub u.matrixCoeff.charCoeff u m
 
 /-- The recursion `V_{m+1} = c_{m+1} • 1 + V_m * u` for the coefficients of the Fredholm
@@ -139,6 +141,8 @@ resolvent. -/
 theorem resolventCoeff_succ' (u : C₀(I, R) →L[R] C₀(I, R)) (m : ℕ) :
     u.resolventCoeff (m + 1) = u.matrixCoeff.charCoeff (m + 1) • 1 + u.resolventCoeff m * u := by
   rw [resolventCoeff_def, resolventCoeff_def]
+  have : IsScalarTower R (C₀(I, R) →L[R] C₀(I, R)) (C₀(I, R) →L[R] C₀(I, R)) :=
+    ⟨fun _ _ _ ↦ smul_comp _ _ _⟩
   exact TauCeti.sum_range_succ_smul_pow_sub' u.matrixCoeff.charCoeff u m
 
 /-- Each coefficient of the Fredholm resolvent commutes with the operator. -/

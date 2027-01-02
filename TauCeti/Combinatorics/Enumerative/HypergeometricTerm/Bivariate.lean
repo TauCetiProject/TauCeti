@@ -65,7 +65,7 @@ theorem evalNK_prod_polyShift_mul {F : ℕ → ℤ → K} {P Q : MvPolynomial (F
       evalNK n k (∏ i ∈ range j, RatFunc₂.polyShift i 0 P) * F n k := by
   simpa only [map_prod, RatFunc₂.evalNK_polyShift, add_zero] using
     prod_range_mul_eq_prod_range_mul (a := fun i ↦ evalNK i k Q) (b := fun i ↦ evalNK i k P)
-      (t := fun i ↦ F i k) h n j
+      (t := fun i ↦ F i k) n j fun i _ _ ↦ h i
 
 variable [IsDomain K]
 

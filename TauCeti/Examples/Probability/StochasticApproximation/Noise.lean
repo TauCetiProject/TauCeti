@@ -84,8 +84,8 @@ theorem tendsto_half_of_succ_eq {W : ℕ → ℝ}
     have hprod := prod_Ioc_one_sub_one_div_sq (K := ℝ) (Nat.le_add_left 1 t)
     rw [prod_Ioc_eq_prod_range, Nat.add_sub_cancel] at hprod
     have hW' := prod_range_mul_eq_prod_range_mul (a := fun _ ↦ 1)
-      (b := fun s : ℕ ↦ 1 - 1 / ((1 + 1 + s : ℕ) : ℝ) ^ 2) (t := W)
-      (fun k ↦ by rw [one_mul, hW]; push_cast; ring) 0 t
+      (b := fun s : ℕ ↦ 1 - 1 / ((1 + 1 + s : ℕ) : ℝ) ^ 2) (t := W) 0 t
+      fun k _ _ ↦ by rw [one_mul, hW]; push_cast; ring
     simp only [prod_const_one, one_mul, zero_add, hprod] at hW'
     rw [hW']
     push_cast

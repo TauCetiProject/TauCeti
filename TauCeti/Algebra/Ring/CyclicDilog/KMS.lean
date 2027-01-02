@@ -124,7 +124,7 @@ private theorem pow_mul_cyclicDilogHomogenized_eq (hζ : ζ ^ n = 1) {f : ℕ �
       ζ ^ (n * (n - 1) / 2) * (∏ j ∈ range n, f j) * cyclicDilogHomogenized n ζ (y * z) x := by
   have h (j : ℕ) : (∏ i ∈ range j, (x - ζ ^ (i + 1) * (y * z))) * f j =
       (∏ i ∈ range j, (1 - ζ ^ i * z)) * f 0 := by
-    simpa only [zero_add] using prod_range_mul_eq_prod_range_mul (fun j ↦ (hf j).symm) 0 j
+    simpa only [zero_add] using prod_range_mul_eq_prod_range_mul 0 j fun k _ _ ↦ (hf k).symm
   -- The factor `i` occurs for `i < j < n`, that is, `n - 1 - i` times.
   have hcount (g : ℕ → R) :
       ∏ j ∈ range n, ∏ i ∈ range j, g i = ∏ k ∈ range n, g (n - 1 - k) ^ k := by

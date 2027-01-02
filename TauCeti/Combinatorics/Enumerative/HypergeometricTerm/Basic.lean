@@ -232,7 +232,7 @@ theorem IsHypergeometricTerm.comp_mul_add (ht : IsHypergeometricTerm t) (u v : �
   · simp only [eval_prod, eval_comp, hL]
     have hidx : u * (k + 1) + v = (u * k + v) + u := by ring
     rw [hidx]
-    exact prod_range_mul_eq_prod_range_mul h (u * k + v) u
+    exact prod_range_mul_eq_prod_range_mul (u * k + v) u fun j _ _ ↦ h j
 
 /-! ### Standard terms -/
 
@@ -302,7 +302,7 @@ theorem IsHypergeometricTerm.fwdDiff (ht : IsHypergeometricTerm t) (h : ℕ) :
       ∏ i ∈ Finset.range h, q.comp (X + C (i : K)),
       Finset.prod_ne_zero_iff.2 fun i _ ↦ comp_X_add_C_ne_zero_iff.2 hp, fun k ↦ ?_⟩
     simpa only [eval_prod, eval_comp, eval_add, eval_X, eval_C, Nat.cast_add] using
-      prod_range_mul_eq_prod_range_mul hpq k h
+      prod_range_mul_eq_prod_range_mul k h fun j _ _ ↦ hpq j
   refine ht.of_eval_mul_eq (Q := Q - P) hP (.of_forall fun k ↦ ?_)
   simp only [_root_.fwdDiff, eval_sub]
   linear_combination key k

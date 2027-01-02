@@ -427,7 +427,7 @@ private theorem sum_psiPolynomial_eq_neg_sum (u v : W) :
       rw [Finset.range_eq_Ico, Finset.sum_Ico_add', ← Finset.Ico_add_one_right_eq_Icc]
     have hN (k : ℕ) : G (k + 1) N = 0 := hG _ _ (by omega)
     simp_rw [hIcc, Finset.sum_range_succ _ N, hN, add_zero, Nat.add_sub_add_right]
-    exact (TauCeti.sum_range_triangle N _ fun c q h ↦ hG (c + 1) q (by omega)).symm
+    exact (TauCeti.sum_range_triangle N _ fun c _ q _ h ↦ hG (c + 1) q (by omega)).symm
   simp only [hswap, hinner, ← Finset.sum_neg_distrib]
   rw [hreindex]
   · refine Finset.sum_congr rfl fun n hn ↦ ?_

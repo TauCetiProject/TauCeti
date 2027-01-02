@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.ProperSubgraph
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Topology
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.Data.Fintype.Card.LT
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
@@ -422,31 +422,34 @@ private lemma IsSelfIntersectionMinusTwoChain.false_of_cycle {t : ℕ} {c : ℕ 
   intro i hi
   simp only [mul_one]
   rcases Nat.eq_zero_or_pos i with rfl | hi0
-  · exact Eq.ge (sum_range_eq_of_eq_zero_off_triple (a := 0) (b := 1) (d := t - 1) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega)
-      (fun j hj _ _ hjt ↦ hsub 0 j (by omega) hj (Or.inr hjt))
-      (by rw [hc.intersection_self 0 (by omega), hedgeW 0 1 rfl (by omega),
-        T.intersection_comm (c 0) (c (t - 1)), hclose, (hwtall 0 (by omega))]; ring))
+  · rw [Finset.sum_eq_add_add_of_mem 0 1 (t - 1) (mem_range.2 (by omega)) (mem_range.2 (by omega))
+        (mem_range.2 (by omega)) (by omega) (by omega) (by omega)
+        (fun j hj _ _ hjt ↦ hsub 0 j (by omega) (mem_range.1 hj) (Or.inr hjt)),
+      hc.intersection_self 0 (by omega), hedgeW 0 1 rfl (by omega),
+      T.intersection_comm (c 0) (c (t - 1)), hclose, hwtall 0 (by omega)]
+    linarith
   rcases eq_or_lt_of_le (Nat.succ_le_of_lt hi) with h | h
   · obtain rfl : i = t - 1 := by omega
-    exact Eq.ge (sum_range_eq_of_eq_zero_off_triple (a := 0) (b := t - 2) (d := t - 1) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega)
-      (fun j hj hj0 _ _ ↦ by
-        rw [T.intersection_comm]
-        exact hsub j (t - 1) (by omega) (by omega) (Or.inl hj0))
-      (by rw [hclose, T.intersection_comm (c (t - 1)) (c (t - 2)),
-        hedgeW (t - 2) (t - 1) (by omega) (by omega), hc.intersection_self (t - 1) (by omega),
-        (hwtall (t - 1) (by omega))]; ring))
-  · exact Eq.ge (sum_range_eq_of_eq_zero_off_triple (a := i - 1) (b := i) (d := i + 1) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega)
-      (fun j hj _ _ _ ↦ by
-        rcases lt_or_ge j i with hji | hji
-        · rw [T.intersection_comm]
-          exact hsub j i (by omega) (by omega) (Or.inr (by omega))
-        · exact hsub i j (by omega) hj (Or.inl (by omega)))
-      (by rw [T.intersection_comm (c i) (c (i - 1)), hedgeW (i - 1) i (by omega) (by omega),
-        hedgeW i (i + 1) rfl (by omega), hc.intersection_self i (by omega),
-        hwtall i (by omega)]; ring))
+    rw [Finset.sum_eq_add_add_of_mem 0 (t - 2) (t - 1) (mem_range.2 (by omega))
+        (mem_range.2 (by omega)) (mem_range.2 (by omega)) (by omega) (by omega) (by omega)
+        (fun j hj hj0 _ _ ↦ by
+          have hj' := mem_range.1 hj
+          rw [T.intersection_comm]
+          exact hsub j (t - 1) (by omega) (by omega) (Or.inl hj0)),
+      hclose, T.intersection_comm (c (t - 1)) (c (t - 2)),
+      hedgeW (t - 2) (t - 1) (by omega) (by omega), hc.intersection_self (t - 1) (by omega),
+      hwtall (t - 1) (by omega)]
+    linarith
+  · rw [Finset.sum_eq_add_add_of_mem (i - 1) i (i + 1) (mem_range.2 (by omega))
+        (mem_range.2 (by omega)) (mem_range.2 (by omega)) (by omega) (by omega) (by omega)
+        (fun j hj _ _ _ ↦ by
+          rcases lt_or_ge j i with hji | hji
+          · rw [T.intersection_comm]
+            exact hsub j i (by omega) (by omega) (Or.inr (by omega))
+          · exact hsub i j (by omega) (mem_range.1 hj) (Or.inl (by omega))),
+      T.intersection_comm (c i) (c (i - 1)), hedgeW (i - 1) i (by omega) (by omega),
+      hedgeW i (i + 1) rfl (by omega), hc.intersection_self i (by omega), hwtall i (by omega)]
+    linarith
 
 /-- The two ends of a chain of components of self-intersection `-2w` do not meet, as soon as the
 numerical type has more components than the chain has length. -/
@@ -557,10 +560,10 @@ theorem IsSelfIntersectionMinusTwoChain.left_sum_eq {t : ℕ} {c : ℕ → T.Com
     (ht : 1 < t) (y : ℕ → ℤ) :
     ∑ j ∈ range t, T.intersection (c 0) (c j) * y j =
       T.intersection (c 0) (c 0) * y 0 + T.intersection (c 0) (c 1) * y 1 := by
-  exact sum_range_eq_of_eq_zero_off_pair (by omega) (by omega) (by omega)
-    (fun j hj hj0 hj1 ↦ by
-      rw [hc.intersection_eq_zero hcard (by omega) hj (by omega) (by omega) (by omega), zero_mul])
-    rfl
+  exact Finset.sum_eq_add_of_mem 0 1 (mem_range.2 (by omega)) (mem_range.2 (by omega)) (by omega)
+    fun j hj hne ↦ by
+      rw [hc.intersection_eq_zero hcard (by omega) (mem_range.1 hj) (by omega) (by omega)
+        (by omega), zero_mul]
 
 /-- In a chain, an interior row of an intersection sum has only its two adjacent terms
 and its diagonal term. -/
@@ -571,16 +574,17 @@ theorem IsSelfIntersectionMinusTwoChain.interior_sum_eq {t : ℕ} {c : ℕ → T
       T.intersection (c i) (c (i - 1)) * y (i - 1) +
         T.intersection (c i) (c i) * y i + T.intersection (c i) (c (i + 1)) * y (i + 1) := by
   have hle := hc.le_card
-  exact sum_range_eq_of_eq_zero_off_triple (by omega) (by omega) (by omega)
-    (by omega) (by omega) (by omega) (fun j hj hprev hself hnext ↦ by
+  exact Finset.sum_eq_add_add_of_mem (i - 1) i (i + 1) (mem_range.2 (by omega))
+    (mem_range.2 (by omega)) (mem_range.2 (by omega)) (by omega) (by omega) (by omega)
+    fun j hj hprev hself hnext ↦ by
+      have hj' := mem_range.1 hj
       rcases lt_or_gt_of_ne hself with hji | hji
       · rw [T.intersection_comm, (hc.mono (s := i + 1) (by omega)).intersection_eq_zero
           (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), zero_mul]
       · have h0 := (hc.shift (r := i) (s := t - i) (by omega)).intersection_eq_zero (by omega)
           (p := 0) (q := j - i) (by omega) (by omega) (by omega) (by omega) (by omega)
         rw [Nat.add_sub_of_le (by omega : i ≤ j), Nat.add_zero] at h0
-        rw [h0, zero_mul])
-    rfl
+        rw [h0, zero_mul]
 
 /-- In a proper chain with at least two components, the right-end row of an intersection sum
 has only its diagonal and adjacent terms. -/
@@ -590,11 +594,12 @@ theorem IsSelfIntersectionMinusTwoChain.right_sum_eq {t : ℕ} {c : ℕ → T.Co
     ∑ j ∈ range t, T.intersection (c (t - 1)) (c j) * y j =
       T.intersection (c (t - 1)) (c (t - 2)) * y (t - 2) +
         T.intersection (c (t - 1)) (c (t - 1)) * y (t - 1) := by
-  exact sum_range_eq_of_eq_zero_off_pair (by omega) (by omega) (by omega)
-    (fun j hj hprev hself ↦ by
+  exact Finset.sum_eq_add_of_mem (t - 2) (t - 1) (mem_range.2 (by omega)) (mem_range.2 (by omega))
+    (by omega) fun j hj ⟨hprev, hself⟩ ↦ by
+      have hj' := mem_range.1 hj
       rw [T.intersection_comm,
-        hc.intersection_eq_zero hcard hj (by omega) (by omega) (by omega) (by omega), zero_mul])
-    rfl
+        hc.intersection_eq_zero hcard hj' (by omega) (by omega) (by omega)
+          (by omega), zero_mul]
 
 /-- At a constant-weight interior triple of a chain, a fibre relation with an
 external contribution `w * b` gives the unweighted multiplicity recurrence. The coefficients
@@ -721,9 +726,9 @@ theorem left_fiber_relation {t : ℕ} {c : ℕ → T.Component}
   rcases lt_or_ge t 2 with ht | ht
   · simp [T.intersection_eq_zero_of_card_eq_one (le_antisymm (by omega) Fintype.card_pos)]
   have h := sum_range_multiplicity_mul_intersection_eq_zero hinj hcard 0
-  rw [sum_range_eq_of_eq_zero_off_pair (a := 0) (b := 1) (by omega) (by omega) (by omega)
-    (fun j hj hj0 hj1 ↦ by rw [hzero 0 (by omega) j hj hj0.symm (by omega) (by omega), mul_zero])
-    rfl] at h
+  rw [Finset.sum_eq_add_of_mem 0 1 (mem_range.2 (by omega)) (mem_range.2 (by omega)) (by omega)
+    fun j hj hne ↦ by
+      rw [hzero 0 (by omega) j (mem_range.1 hj) hne.1.symm (by omega) (by omega), mul_zero]] at h
   exact h
 
 /-- For a sequence of components which are distinct below `t`, exhaust a numerical type and meet
@@ -738,10 +743,10 @@ theorem interior_fiber_relation {t : ℕ} {c : ℕ → T.Component}
         T.multiplicity (c i) * T.intersection (c i) (c i) +
       T.multiplicity (c (i + 1)) * T.intersection (c i) (c (i + 1)) = 0 := by
   have h := sum_range_multiplicity_mul_intersection_eq_zero hinj hcard i
-  rw [sum_range_eq_of_eq_zero_off_triple (a := i - 1) (b := i) (d := i + 1)
-    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-    (fun j hj hprev hself hnext ↦ by
-      rw [hzero i (by omega) j hj hself.symm (by omega) (by omega), mul_zero]) rfl] at h
+  rw [Finset.sum_eq_add_add_of_mem (i - 1) i (i + 1) (mem_range.2 (by omega))
+    (mem_range.2 (by omega)) (mem_range.2 (by omega)) (by omega) (by omega) (by omega)
+    fun j hj hprev hself hnext ↦ by
+      rw [hzero i (by omega) j (mem_range.1 hj) hself.symm (by omega) (by omega), mul_zero]] at h
   exact h
 
 /-- For a nonempty sequence of components which are distinct below `t`, exhaust a numerical
@@ -757,10 +762,11 @@ theorem right_fiber_relation {t : ℕ} {c : ℕ → T.Component}
   rcases lt_or_ge t 2 with ht | ht
   · simp [T.intersection_eq_zero_of_card_eq_one (le_antisymm (by omega) Fintype.card_pos)]
   have h := sum_range_multiplicity_mul_intersection_eq_zero hinj hcard (t - 1)
-  rw [sum_range_eq_of_eq_zero_off_pair (a := t - 2) (b := t - 1)
-    (by omega) (by omega) (by omega)
-    (fun j hj hprev hself ↦ by
-      rw [hzero (t - 1) (by omega) j hj hself.symm (by omega) (by omega), mul_zero]) rfl] at h
+  rw [Finset.sum_eq_add_of_mem (t - 2) (t - 1) (mem_range.2 (by omega)) (mem_range.2 (by omega))
+    (by omega) fun j hj ⟨hprev, hself⟩ ↦ by
+      have hj' := mem_range.1 hj
+      rw [hzero (t - 1) (by omega) j hj' hself.symm (by omega) (by omega),
+        mul_zero]] at h
   exact h
 
 /-- The weight classification of a chain of five components of self-intersection `-2w`. -/

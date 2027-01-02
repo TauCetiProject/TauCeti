@@ -289,7 +289,7 @@ theorem prod_pow_succ_sub_pow_mul_pow_sub_one (q : R) (n r : ℕ) :
       (q ^ n - q ^ k) * (q ^ (n + 1 - k) - 1) by
     simpa only [zero_add, Nat.sub_zero] using prod_range_mul_eq_prod_range_mul
       (a := fun k ↦ q ^ (n + 1) - q ^ k) (b := fun k ↦ q ^ n - q ^ k)
-      (t := fun k ↦ q ^ (n + 1 - k) - 1) h 0 r
+      (t := fun k ↦ q ^ (n + 1 - k) - 1) 0 r fun k _ _ ↦ h k
   intro k
   rcases le_or_gt k n with hk | hk
   · rw [Nat.succ_sub_succ_eq_sub, ← pow_mul_pow_sub q (Nat.le_succ_of_le hk),

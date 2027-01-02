@@ -118,12 +118,14 @@ theorem four_dvd_neg_one_pow_mul_det_add_transpose_sub_det_sub_transpose {k : �
     linear_combination (q.coeff i * (-1) ^ i) * this
   rw [heval, heval, one_smul, neg_one_smul, add_comm, neg_add_eq_sub] at hq
   rw [hq]
-  refine dvd_mul_of_dvd_right
-    (Finset.four_dvd_sum_range_two_mul_add_one k _ (fun i hi ↦ ?_) ?_ fun i _ ↦ ?_) _
-  · rw [hc i hi, neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := k + i)]
+  refine dvd_mul_of_dvd_right ?_ _
+  rw [← two_add_two_eq_four, ← two_mul]
+  refine Finset.two_mul_dvd_sum_range_two_mul_add_one k _ (fun i hi ↦ ?_) ?_ fun i _ ↦ ?_
+  · rw [hc i (by omega), neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := k + i)]
     congr 3
     omega
   · rw [← two_mul, pow_mul, neg_one_sq, one_pow, sub_self, mul_zero]
+    exact dvd_zero _
   · rcases neg_one_pow_eq_or R (k + i) with hi | hi
     · simp [hi]
     · exact ⟨q.coeff i, by rw [hi]; ring⟩

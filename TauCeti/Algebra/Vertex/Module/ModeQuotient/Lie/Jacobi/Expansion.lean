@@ -60,8 +60,8 @@ theorem bracket_generator_nested_eq_sum (A : FormalVertexAxioms R V)
         -- Normalize the nested loop index before it matches the displayed summand.
         rw [smul_smul, mul_comm, show m + (k + l - (j : ℤ)) - i =
           m + k + l - i - j by ring]
-    _ = _ := TauCeti.sum_sum_range_eq_of_eq_zero hNM (fun j i ↦ F i j)
-      (fun j i hij ↦ hN i j hij.symm)
+    _ = _ := TauCeti.sum_sum_range_eq_of_eq_zero hNM hNM (fun j i ↦ F i j)
+      (fun j _ i _ hij ↦ hN i j hij.symm)
 
 /-- The iterated bracket from a cutoff on the final weighted quotient generators. -/
 theorem bracket_generator_iterated_eq_sum (A : FormalVertexAxioms R V)
@@ -98,6 +98,6 @@ theorem bracket_generator_iterated_eq_sum (A : FormalVertexAxioms R V)
         dsimp only [F]
         -- Normalize the iterated loop index before it matches the displayed summand.
         rw [smul_smul, show m + k - (t : ℤ) + l - p = m + k + l - t - p by ring]
-    _ = _ := TauCeti.sum_sum_range_eq_of_eq_zero hNM F hN
+    _ = _ := TauCeti.sum_sum_range_eq_of_eq_zero hNM hNM F fun t _ p _ htp ↦ hN t p htp
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

@@ -57,7 +57,7 @@ theorem abs_sum_range_le_of_blocks {b : ℕ} {f : ℕ → G} {β : ℕ → G} (M
     rw [Nat.div_add_mod', hstart] at hsplit
     have hrest := ih (fun m hm ↦ h m (hm.trans M.lt_succ_self)) (ℓ * b + n / b ^ M) (n % b ^ M)
       (Nat.mod_lt _ hpos)
-    rw [sum_range_succ, smul_add, add_comm _ ((b - 1) • β M)]
+    rw [sum_range_succ, nsmul_add, add_comm _ ((b - 1) • β M)]
     exact hsplit.trans (add_le_add
       (nsmul_le_nsmul_left ((abs_nonneg _).trans (h M M.lt_succ_self 0)) hq) hrest)
 

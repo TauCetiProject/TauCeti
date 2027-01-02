@@ -105,13 +105,13 @@ private theorem truncated_apply_eq_of_le (α : R) {N M : ℕ} (hNM : N ≤ M) {x
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) : truncated α M x = truncated α N x := by
   have h (u : ℕ → SymmetricFunction R) (hu : ∀ r ≥ N, u r = 0) :
       ∑ r ∈ range M, u r = ∑ r ∈ range N, u r := eventually_constant_sum hu hNM
-  rw [truncated_apply, truncated_apply, sum_sum_range_eq_of_eq_zero hNM,
-    sum_sum_range_eq_of_eq_zero hNM, h]
+  rw [truncated_apply, truncated_apply, sum_sum_range_eq_of_eq_zero hNM hNM,
+    sum_sum_range_eq_of_eq_zero hNM hNM, h]
   · intro r hr
     rw [hx r hr, mul_zero, smul_zero]
-  · intro r s hrs
+  · intro r _ s _ hrs
     rw [hx (r + s) (by omega), mul_zero]
-  · rintro r s (hr | hs)
+  · rintro r _ s _ (hr | hs)
     · rw [← mul_apply_eq_comp, (commute_skew _ _).eq, mul_apply_eq_comp, hx r hr, map_zero,
         mul_zero]
     · rw [hx s hs, map_zero, mul_zero]
@@ -172,7 +172,7 @@ private theorem sum_sum_psumOrZero_mul_skew {N : ℕ} {x : SymmetricFunction R}
         skew R (psumOrZero R r) x := by
   rw [← sum_range_triangle N (fun a b =>
     psumOrZero R a * psumOrZero R b * skew R (psumOrZero R (a + b)) x)
-    fun a b hab => by rw [hx (a + b) hab, mul_zero]]
+    fun a _ b _ hab => by rw [hx (a + b) hab, mul_zero]]
   simp_rw [sum_mul]
   refine sum_congr rfl fun r _ => sum_congr rfl fun a ha => ?_
   rw [Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 ha))]
