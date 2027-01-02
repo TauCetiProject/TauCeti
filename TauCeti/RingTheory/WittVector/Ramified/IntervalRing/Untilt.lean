@@ -92,6 +92,9 @@ and decreases norms at most by the factor `c`.
   `B_[r,s] ⧸ (ξ)`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective`:
   independence of the annulus.
+* `TauCeti.RamifiedWittVector.IsDistinguishedAt.toIntervalRing_dvd_intervalRingRestrict_iff`:
+  divisibility by `ξ` can be tested on a smaller annulus which contains the exponent of `ξ`, if the
+  `q`-power map of `A` is surjective.
 
 The versions of these results for the powers of `ξ`, in the namespace
 `TauCeti.RamifiedWittVector.IsDistinguishedAt`, are `toIntervalRing_mem_span_pow_iff`,
@@ -672,6 +675,18 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
     (fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
     (hpow.pow_surjective_unitClosedBall hq) hρ
     (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _
+
+/-- If `ξ` has exponent `ρ ∈ [r', s']`, and the `q`-power map of `A` is surjective, then a function
+on the annulus with exponents in `[r, s]` is divisible by `ξ` if and only if its restriction to
+`[r', s']` is. -/
+theorem IsDistinguishedAt.toIntervalRing_dvd_intervalRingRestrict_iff
+    (hq : Function.Surjective fun a : A ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
+    (hρ : ρ ∈ Set.Icc r' s') {b : B} : ιB' ξ ∣ res b ↔ ιB ξ ∣ b := by
+  have h := (h.quotientMap_intervalRingRestrict_bijective hpow hπ hc hr hs hA' h₁ h₁₂ h₂ hq
+    hρ).injective.eq_iff (a := Ideal.Quotient.mk _ b) (b := 0)
+  rw [map_zero, Ideal.quotientMap_mk, RingHom.coe_coe, Ideal.Quotient.eq_zero_iff_mem,
+    Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton, Ideal.mem_span_singleton] at h
+  exact h
 
 variable (hpow hπ hc hr hs hA') in
 /-- **The finite thickenings of the divisor of `ξ` do not depend on the annulus**: if `ξ` has

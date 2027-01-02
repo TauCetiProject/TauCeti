@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Monoid.MulUnit
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.IteratedPower
 import TauCeti.Analysis.Normed.Ring.Scaling
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 import TauCeti.RingTheory.FormalGroup.Module.Norm
@@ -47,6 +48,12 @@ between the formal and the ordinary sum of two points are of second order. So th
 * `Units.summable_ramifiedHondaLog`: the logarithm series converges for `‖b‖ < 1` and `q > 1`.
 * `Units.ramifiedHondaLog_eq_add`: the recursion `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`.
 * `Units.map_ramifiedHondaLog`: continuous ring homomorphisms commute with the logarithm.
+* `Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le`: if `‖q‖ ≤ c`, then
+  `‖ℓ(a) - ℓ(b)‖ ≤ ‖a - b‖` for commuting `a` and `b` in the open unit ball with `‖a - b‖ ≤ c`.
+* `Units.exists_units_mul_eq_ramifiedHondaLog`: `ℓ(b)` is a unit times `b` for `‖b‖ < c`.
+* `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply`: if `ℓ(g(X)) = π ℓ(X)`, then
+  `ℓ(κ(g)) = ϖ ℓ(κ(X))` for every homomorphism `κ` from `O⟦X⟧` to the closed unit ball with
+  `‖κ(X)‖ < 1`.
 * `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom`: if the series of a
   homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then `ℓ(f(x)) = ϖ ℓ(x)` at
   every point `x` with `‖ι(x)‖ < 1`.
@@ -195,7 +202,62 @@ theorem norm_ramifiedHondaLog_sub_le [IsUltrametricDist B] [CompleteSpace B] (hc
   exact le_of_tendsto' hs.norm fun s ↦
     norm_sum_le_of_forall_le_of_nonneg (by positivity) fun n _ ↦ hterm n
 
+/-- **The logarithm does not increase distances of at most `c`**, if left multiplication by `ϖ`
+multiplies all norms by at least `c`, and the norm of `q` is at most `c`: commuting elements `a` and
+`b` of the open unit ball with `‖a - b‖ ≤ c` satisfy `‖ℓ(a) - ℓ(b)‖ ≤ ‖a - b‖`. -/
+theorem norm_ramifiedHondaLog_sub_ramifiedHondaLog_le [IsUltrametricDist B] [CompleteSpace B]
+    (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hqc : ‖(q : B)‖ ≤ c)
+    {a b : B} (hab : Commute a b) (ha : ‖a‖ < 1) (hb : ‖b‖ < 1) (h : ‖a - b‖ ≤ c) :
+    ‖ϖ.ramifiedHondaLog q a - ϖ.ramifiedHondaLog q b‖ ≤ ‖a - b‖ := by
+  have hc₀ := (norm_nonneg _).trans h
+  have hs := (summable_ramifiedHondaLog ϖ hq ha).hasSum.sub
+    (summable_ramifiedHondaLog ϖ hq hb).hasSum
+  simp only [← ramifiedHondaLog_def] at hs
+  refine le_of_tendsto' hs.norm fun s ↦
+    norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun n _ ↦ ?_
+  have hn : ‖a ^ q ^ n - b ^ q ^ n‖ ≤ c ^ n * ‖a - b‖ :=
+    (norm_pow_pow_sub_pow_pow_le hab ha.le hb.le q n).trans (by gcongr; exact max_le h hqc)
+  rw [← mul_sub]
+  rcases hc₀.eq_or_lt with rfl | hc
+  · rw [h.antisymm (norm_nonneg _), mul_zero] at hn
+    rw [h.antisymm (norm_nonneg _)]
+    exact (norm_mul_le _ _).trans (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hn)
+  refine (NormedRing.norm_units_inv_pow_mul_le hc hϖ n _).trans ?_
+  rwa [inv_pow, inv_mul_le_iff₀ (pow_pos hc n)]
+
 end Seminormed
+
+/-- **The logarithm does not change the divisor of a small element**: `ℓ(b)` is a unit times `b` for
+`‖b‖ < c`, if left multiplication by `ϖ` multiplies all norms by at least `c ≤ 1`. In a commutative
+ring this means that `ℓ(b)` and `b` are associated. -/
+theorem exists_units_mul_eq_ramifiedHondaLog [IsUltrametricDist B] [CompleteSpace B] {c : ℝ}
+    (hc : c ≤ 1) (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hb : ‖b‖ < c) :
+    ∃ v : Bˣ, v * b = ϖ.ramifiedHondaLog q b := by
+  have hc₀ := (norm_nonneg b).trans_lt hb
+  have hlt : c⁻¹ * ‖b‖ < 1 := (inv_mul_lt_one₀ hc₀).2 hb
+  -- `ℓ(b) = (1 + w) b` for `w = ∑ₙ ϖ⁻⁽ⁿ⁺¹⁾ b ^ (qⁿ⁺¹ - 1)`.
+  let w (n : ℕ) : B := ((ϖ⁻¹ ^ (n + 1) : Bˣ) : B) * b ^ (q ^ (n + 1) - 1)
+  have hw (n : ℕ) : ‖w n‖ ≤ (c⁻¹ * ‖b‖) ^ (n + 1) := by
+    have hn : n + 1 ≤ q ^ (n + 1) - 1 := Nat.le_sub_one_of_lt (Nat.lt_pow_self hq)
+    refine (NormedRing.norm_units_inv_pow_mul_le hc₀ hϖ _ _).trans ?_
+    rw [mul_pow]
+    gcongr
+    exact (norm_pow_le' b (by omega)).trans
+      (pow_le_pow_of_le_one (norm_nonneg b) (hb.le.trans hc) hn)
+  have hsum : Summable w := .of_norm_bounded ((summable_nat_add_iff 1).2
+    (summable_geometric_of_lt_one (by positivity) hlt)) hw
+  have hw₁ : ‖∑' n, w n‖ < 1 :=
+    (norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦
+      (hw n).trans (pow_le_of_le_one (by positivity) hlt.le n.succ_ne_zero)).trans_lt hlt
+  have hunit : IsUnit (1 + ∑' n, w n) := by
+    simpa using isUnit_one_sub_of_norm_lt_one (x := -∑' n, w n) (by rwa [norm_neg])
+  refine ⟨hunit.unit, ?_⟩
+  rw [hunit.unit_spec, ramifiedHondaLog_def,
+    (summable_ramifiedHondaLog ϖ hq (hb.trans_le hc)).tsum_eq_zero_add, add_mul,
+    ← hsum.tsum_mul_right]
+  simp only [pow_zero, Units.val_one, one_mul, pow_one, w]
+  congr 1
+  exact tsum_congr fun n ↦ by rw [mul_assoc, pow_sub_one_mul (pow_ne_zero _ (by omega))]
 
 end Units
 
@@ -211,27 +273,53 @@ variable {B : Type*} [NormedRing B] {ϖ : Bˣ} {q : ℕ} {c : ℝ}
   (hπ : algebraMap O B π = ϖ) (hι : ∀ s, ‖ι s‖ ≤ 1) (hq : 1 < q)
 
 include hπ in
-/-- If the series of `f` satisfies the congruences of `TauCeti.HasRamifiedHondaLog`, then the
-partial sums of `ℓ(f(x))` and `ϖ ℓ(x)` differ by a multiple of `ϖ⁻ᴺ ι(x) ^ q ^ (N + 1)`: this is
-the congruence for `N` multiplied by `ϖ⁻ᴺ` and evaluated at `x`. -/
-private theorem exists_sum_sub_mul_sum_eq (f : FormalGroupHom F G)
-    (hf : HasRamifiedHondaLog π q f.toPowerSeries) (x : F.TopNilpotentPoint S) (N : ℕ) :
-    ∃ e : S, (∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Bˣ) : B) *
-      ι (f.toTopNilpotentPointHom S x).val ^ q ^ k) -
-        ϖ * ∑ k ∈ Finset.range (N + 2), ((ϖ⁻¹ ^ k : Bˣ) : B) * ι x.val ^ q ^ k =
-      ((ϖ⁻¹ ^ N : Bˣ) : B) * (ι x.val ^ q ^ (N + 1) * ι e) := by
-  let _ : UniformSpace O := ⊥
-  let _ : ContinuousSMul O S := DiscreteTopology.instContinuousSMul O S
-  obtain ⟨e, he⟩ := hasRamifiedHondaLog_iff.1 hf N
-  refine ⟨PowerSeries.aeval x.hasEval e, ?_⟩
-  -- Evaluate the congruence at `x`.
-  replace he := congrArg (fun h ↦ ι (PowerSeries.aeval x.hasEval h)) he
-  have hfx : PowerSeries.aeval x.hasEval f.toPowerSeries =
-      (f.toTopNilpotentPointHom S x).val := by
-    rw [FormalGroupHom.val_toTopNilpotentPointHom, PowerSeries.coe_aeval]
-  simp only [map_sub, map_add, map_sum, map_mul, map_pow, PowerSeries.aeval_C, hfx,
-    AlgHom.commutes, hπ, PowerSeries.aeval_X] at he
+/-- If `g` satisfies the congruences of `TauCeti.HasRamifiedHondaLog`, then the partial sums of
+`ℓ(κ(g))` and `ϖ ℓ(κ(X))` differ by a multiple of `ϖ⁻ᴺ κ(X) ^ q ^ (N + 1)`: this is the image under
+`κ` of the congruence for `N`, multiplied by `ϖ⁻ᴺ`. -/
+private theorem exists_sum_sub_mul_sum_eq {g : PowerSeries O} (hg : HasRamifiedHondaLog π q g)
+    (κ : PowerSeries O →ₐ[O] B) (N : ℕ) :
+    ∃ e : PowerSeries O, (∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Bˣ) : B) * κ g ^ q ^ k) -
+        ϖ * ∑ k ∈ Finset.range (N + 2), ((ϖ⁻¹ ^ k : Bˣ) : B) * κ PowerSeries.X ^ q ^ k =
+      ((ϖ⁻¹ ^ N : Bˣ) : B) * (κ PowerSeries.X ^ q ^ (N + 1) * κ e) := by
+  obtain ⟨e, he⟩ := hasRamifiedHondaLog_iff.1 hg N
+  refine ⟨e, ?_⟩
+  replace he := congrArg κ he
+  simp only [map_sub, map_add, map_sum, map_mul, map_pow, ← PowerSeries.algebraMap_eq,
+    AlgHom.commutes, hπ] at he
   rw [← he, Units.inv_pow_mul_sum_sub_eq]
+
+include hπ hq in
+/-- **The logarithm of the value of a series with `ℓ(g(X)) = π ℓ(X)`.** Let `κ` be a homomorphism of
+`O`-algebras from `O⟦X⟧` to the closed unit ball of `B`, with `‖κ(X)‖ < 1`, and let `q > 1`. Then
+`ℓ(κ(g)) = ϖ ℓ(κ(X))`. No separate continuity hypothesis is needed: the two bounds imply that `κ` is
+the evaluation at `κ(X)`. -/
+theorem HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply [CompleteSpace B] {g : PowerSeries O}
+    (hg : HasRamifiedHondaLog π q g) {κ : PowerSeries O →ₐ[O] B} (hκ : ∀ p, ‖κ p‖ ≤ 1)
+    (hX : ‖κ PowerSeries.X‖ < 1) :
+    ϖ.ramifiedHondaLog q (κ g) = ϖ * ϖ.ramifiedHondaLog q (κ PowerSeries.X) := by
+  have hgX : ‖κ g‖ < 1 := by
+    obtain ⟨k, rfl⟩ := PowerSeries.X_dvd_iff.2 (hg.constantCoeff_eq_zero (by omega))
+    rw [map_mul]
+    exact (norm_mul_le_of_norm_le_one_right (hκ k) _).trans_lt hX
+  have hs := (summable_ramifiedHondaLog ϖ hq hX).hasSum.tendsto_sum_nat
+  have hs' := (summable_ramifiedHondaLog ϖ hq hgX).hasSum.tendsto_sum_nat
+  rw [← ramifiedHondaLog_def] at hs hs'
+  rw [← sub_eq_zero]
+  -- The differences of the partial sums converge to the difference of the sums and to zero.
+  refine tendsto_nhds_unique (((tendsto_add_atTop_iff_nat 1).2 hs').sub
+    (((tendsto_add_atTop_iff_nat 2).2 hs).const_mul (ϖ : B))) ?_
+  refine squeeze_zero_norm
+    (a := fun N ↦ ‖((ϖ⁻¹ : Bˣ) : B)‖ ^ N * ‖κ PowerSeries.X‖ ^ q ^ N) (fun N ↦ ?_)
+    (tendsto_pow_mul_pow_pow_atTop_nhds_zero _ (by rwa [abs_norm]) hq)
+  obtain ⟨e, he⟩ := exists_sum_sub_mul_sum_eq hπ hg κ N
+  -- The image `ϖ` of `π` is central.
+  have hcomm (b : B) : Commute (((ϖ⁻¹ : Bˣ) : B) ^ N) b :=
+    (Commute.units_inv_left (hπ ▸ Algebra.commutes π b)).pow_left N
+  rw [he, val_pow_eq_pow_val, (hcomm _).eq, mul_comm (_ ^ N)]
+  refine (norm_mul_pow_le _ _ N).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+  refine (norm_mul_le_of_norm_le_one_right (hκ _) _).trans ?_
+  refine (norm_pow_le' _ (pow_pos (by omega) _)).trans ?_
+  exact pow_le_pow_of_le_one (norm_nonneg _) hX.le (Nat.pow_le_pow_right (by omega) (by omega))
 
 include hπ hq hι in
 /-- If the series of a homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, and `q > 1`,
@@ -242,26 +330,11 @@ theorem HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom [CompleteSpa
     (hx : ‖ι x.val‖ < 1) :
     ϖ.ramifiedHondaLog q (ι (f.toTopNilpotentPointHom S x).val) =
       ϖ * ϖ.ramifiedHondaLog q (ι x.val) := by
-  have hy := (f.norm_map_val_toTopNilpotentPointHom_le hι x).trans_lt hx
-  have hs := (summable_ramifiedHondaLog ϖ hq hx).hasSum.tendsto_sum_nat
-  have hs' := (summable_ramifiedHondaLog ϖ hq hy).hasSum.tendsto_sum_nat
-  rw [← ramifiedHondaLog_def] at hs hs'
-  rw [← sub_eq_zero]
-  -- The differences of the partial sums converge to the difference of the sums and to zero.
-  refine tendsto_nhds_unique (((tendsto_add_atTop_iff_nat 1).2 hs').sub
-    (((tendsto_add_atTop_iff_nat 2).2 hs).const_mul (ϖ : B))) ?_
-  refine squeeze_zero_norm
-    (a := fun N ↦ ‖((ϖ⁻¹ : Bˣ) : B)‖ ^ N * ‖ι x.val‖ ^ q ^ N) (fun N ↦ ?_)
-    (tendsto_pow_mul_pow_pow_atTop_nhds_zero _ (by rwa [abs_norm]) hq)
-  obtain ⟨e, he⟩ := exists_sum_sub_mul_sum_eq hπ f hf x N
-  -- The image `ϖ` of `π` is central.
-  have hcomm (b : B) : Commute (((ϖ⁻¹ : Bˣ) : B) ^ N) b :=
-    (Commute.units_inv_left (hπ ▸ Algebra.commutes π b)).pow_left N
-  rw [he, val_pow_eq_pow_val, (hcomm _).eq, mul_comm (_ ^ N)]
-  refine (norm_mul_pow_le _ _ N).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
-  refine (norm_mul_le_of_norm_le_one_right (hι _) _).trans ?_
-  refine (norm_pow_le' _ (pow_pos (by omega) _)).trans ?_
-  exact pow_le_pow_of_le_one (norm_nonneg _) hx.le (Nat.pow_le_pow_right (by omega) (by omega))
+  let _ : UniformSpace O := ⊥
+  let _ : ContinuousSMul O S := DiscreteTopology.instContinuousSMul O S
+  have h := hf.ramifiedHondaLog_algHom_apply hπ hq (κ := ι.comp (PowerSeries.aeval x.hasEval))
+    (fun p ↦ by rw [AlgHom.comp_apply]; exact hι _) (by simpa using hx)
+  simpa [FormalGroupHom.val_toTopNilpotentPointHom, PowerSeries.coe_aeval] using h
 
 namespace FormalModule
 

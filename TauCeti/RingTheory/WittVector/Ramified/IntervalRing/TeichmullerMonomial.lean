@@ -49,6 +49,9 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
   `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms;
   `TauCeti.RamifiedWittVector.norm_tsum_teichmullerMonomial`: the norm of a convergent series of
   monomials is the supremum of the norms of its terms.
+* `TauCeti.RamifiedWittVector.min_mul_norm_le_norm_tsum_teichmullerMonomial_mul`: multiplication by
+  a convergent series of monomials is bounded below by the smaller of the norms of `πⁱ [a]` on the
+  two boundary circles, for each term `πⁱ [a]` such that `f` is multiplicative at `a`.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_sum_boundedVerschiebung_pow_lt`: the finite sums of
   the terms `π⁻ᴺ V ^ k [a]` are dense;
   `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if the `q`-th power
@@ -296,11 +299,11 @@ private theorem algebraMap_self_pow_mul_sum_teichmullerMonomial (d : ℤ → A) 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp [algebraMap_self_pow_mul_teichmullerMonomial, teichmullerMonomial_natCast, sub_eq_neg_add]
 
-/-- **The norm of a finite sum of monomials** with different exponents of `π` is at least the norm
-of each term. By the ultrametric inequality, it is the largest norm of the terms
-(`norm_sum_teichmullerMonomial`). -/
-theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i : ℤ} (hi : i ∈ S) :
-    ‖t i (d i)‖ ≤ ‖∑ j ∈ S, t j (d j)‖ := by
+/-- After multiplication by a power `π ^ N`, a finite sum of monomials `πʲ [dⱼ]` is a bounded
+vector, and the term of index `i = k - N` gives its `k`-th coordinate. -/
+private theorem exists_algebraMap_self_pow_mul_sum_eq {S : Finset ℤ} (d : ℤ → A) {i : ℤ}
+    (hi : i ∈ S) : ∃ (N k : ℕ) (w : Wᵇ), i = k - N ∧ (w : W A).coeff k = d i ^ q ^ k ∧
+      algebraMap O B π ^ N * ∑ j ∈ S, t j (d j) = algebraMap Wᵇ B w := by
   obtain ⟨N, n, hS⟩ : ∃ N n : ℕ, S ⊆ Finset.Ico (-N : ℤ) (n - N) := by
     refine ⟨S.sup Int.natAbs, 2 * S.sup Int.natAbs + 1, ?_⟩
     convert S.subset_Icc_neg_sup_natAbs using 1
@@ -314,27 +317,45 @@ theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i
   obtain ⟨k, hk, rfl⟩ : ∃ k : ℕ, k < n ∧ i = k - N := by
     have := Finset.mem_Ico.1 (hS hi)
     exact ⟨(i + N).toNat, by omega, by omega⟩
-  -- After multiplication by `π ^ N`, the sum is a bounded vector with coordinates `e_j ^ (q ^ k)`.
-  let w : Wᵇ := ∑ k ∈ Finset.range n, (V ^ k) (τ (e (k - N) ^ q ^ k))
-  have hterm : c ^ N * ‖t (k - N) (d (k - N))‖ =
-      max (c ^ k * f (d (k - N)) ^ r) (c ^ k * f (d (k - N)) ^ s) := by
-    rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs,
-      algebraMap_self_pow_mul_teichmullerMonomial, sub_add_cancel, norm_teichmullerMonomial,
-      zpow_natCast, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le k)]
-  have hscaled : c ^ N * ‖∑ j ∈ S, t j (d j)‖ =
-      max (gaussNorm f c r (w : W A)) (gaussNorm f c s (w : W A)) := by
-    rw [← hsum, ← norm_algebraMap_self_pow_mul_intervalRing,
-      algebraMap_self_pow_mul_sum_teichmullerMonomial, norm_algebraMap_intervalRing]
-  have hcoeff : e (k - N) ^ q ^ k = (w : W A).coeff k := by
-    simp [w, hk, -map_pow]
+  refine ⟨N, k, _, rfl, ?_, hsum ▸ algebraMap_self_pow_mul_sum_teichmullerMonomial e N n⟩
+  have he : e (k - N) = d (k - N) := by simp [e, hi]
+  simp [hk, he, -map_pow]
+
+/-- **The norm of a finite sum of monomials** with different exponents of `π` is at least the norm
+of each term. By the ultrametric inequality, it is the largest norm of the terms
+(`norm_sum_teichmullerMonomial`). -/
+theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i : ℤ} (hi : i ∈ S) :
+    ‖t i (d i)‖ ≤ ‖∑ j ∈ S, t j (d j)‖ := by
+  obtain ⟨N, k, w, rfl, hcoeff, hw⟩ := exists_algebraMap_self_pow_mul_sum_eq (hpow := hpow)
+    (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) d hi
   have key {ρ : ℝ} (hρ : 0 < ρ) : c ^ k * f (d (k - N)) ^ ρ ≤ gaussNorm f c ρ (w : W A) := by
     have h := (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ w.property hc.1.le hc.2.le
       hρ.le).gaussTerm_le k
-    rwa [gaussTerm_eq_of_pow_eq (apply_nonneg f) hpow hcoeff, mul_comm,
-      show e (k - N) = d (k - N) by simp [e, hi]] at h
+    rwa [gaussTerm_eq_of_pow_eq (apply_nonneg f) hpow hcoeff.symm, mul_comm] at h
   refine le_of_mul_le_mul_left ?_ (pow_pos hc.1 N)
-  rw [hterm, hscaled]
+  rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs,
+    ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hw,
+    algebraMap_self_pow_mul_teichmullerMonomial, sub_add_cancel, norm_teichmullerMonomial,
+    zpow_natCast, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le k), norm_algebraMap_intervalRing]
   exact max_le_max (key hr) (key hs)
+
+/-- **A lower bound for products with a finite sum of monomials.** If `f` is multiplicative at the
+coefficient `dᵢ` of one term, then multiplication by the sum `∑ⱼ πʲ [dⱼ]` is bounded below by the
+smaller of the norms of `πⁱ [dᵢ]` on the two boundary circles. -/
+theorem min_mul_norm_le_norm_sum_teichmullerMonomial_mul {S : Finset ℤ} (d : ℤ → A) {i : ℤ}
+    (hi : i ∈ S) (hmul : ∀ a, f (d i * a) = f (d i) * f a) (x : B) :
+    c ^ i * min (f (d i) ^ r) (f (d i) ^ s) * ‖x‖ ≤ ‖(∑ j ∈ S, t j (d j)) * x‖ := by
+  obtain ⟨N, k, w, rfl, hcoeff, hw⟩ := exists_algebraMap_self_pow_mul_sum_eq (hpow := hpow)
+    (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) d hi
+  have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs w (m := k) (fun a ↦ by
+    rw [hcoeff, pow_mul_apply_eq_pow_mul f hmul, hpow _ (Nat.pow_pos Nat.card_pos)]) x
+  rw [gaussTerm_eq_of_pow_eq (apply_nonneg f) hpow hcoeff.symm,
+    gaussTerm_eq_of_pow_eq (apply_nonneg f) hpow hcoeff.symm,
+    ← min_mul_of_nonneg _ _ (pow_nonneg hc.1.le k), ← hw, mul_assoc (_ ^ N),
+    norm_algebraMap_self_pow_mul_intervalRing] at h
+  refine le_of_mul_le_mul_left (le_of_eq_of_le ?_ h) (pow_pos hc.1 N)
+  rw [zpow_sub₀ hc.1.ne', zpow_natCast, zpow_natCast]
+  field_simp [hc.1.ne']
 
 /-- The norm of a finite sum of monomials with different exponents of `π` is at least the norm of
 each term, for a sum over any finite set `T` on which the exponents `φ` are injective. -/
@@ -362,6 +383,15 @@ theorem norm_teichmullerMonomial_le_norm_tsum {d : ℤ → A} (h : Summable fun 
   refine ge_of_tendsto h.hasSum.norm ?_
   filter_upwards [Filter.eventually_ge_atTop {i}] with S hS
   exact norm_teichmullerMonomial_le_norm_sum d (hS (Finset.mem_singleton_self i))
+
+/-- The lower bound of `min_mul_norm_le_norm_sum_teichmullerMonomial_mul` for products with a
+convergent series of monomials. -/
+theorem min_mul_norm_le_norm_tsum_teichmullerMonomial_mul {d : ℤ → A}
+    (h : Summable fun i ↦ t i (d i)) {i : ℤ} (hmul : ∀ a, f (d i * a) = f (d i) * f a) (x : B) :
+    c ^ i * min (f (d i) ^ r) (f (d i) ^ s) * ‖x‖ ≤ ‖(∑' j, t j (d j)) * x‖ := by
+  refine ge_of_tendsto (h.hasSum.mul_const x).norm ?_
+  filter_upwards [Filter.eventually_ge_atTop {i}] with S hS
+  exact min_mul_norm_le_norm_sum_teichmullerMonomial_mul d (hS (Finset.mem_singleton_self i)) hmul x
 
 /-- **The norm of a convergent series of monomials** is the supremum of the norms of its terms. -/
 theorem norm_tsum_teichmullerMonomial {d : ℤ → A} (h : Summable fun i ↦ t i (d i)) :

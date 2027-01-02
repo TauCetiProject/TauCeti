@@ -47,6 +47,8 @@ The divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, t
 * `TauCeti.RamifiedWittVector.IsDistinguished.toIntervalRing_mem_nonZeroDivisors`,
   `TauCeti.RamifiedWittVector.IsDistinguished.isClosed_span_toIntervalRing`: a distinguished element
   defines a closed Cartier divisor.
+* `TauCeti.RamifiedWittVector.IsDistinguished.isUnit_toIntervalRing_of_norm_teichmuller_lt`: a
+  distinguished element `ξ` is invertible on annuli where the norm of `[ξ₀]` is smaller than `c`.
 * `TauCeti.RamifiedWittVector.isDistinguishedAt_teichmuller_add_algebraMap_mul_iff`: the elements
   `[a] + π u` of exponent `ρ`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.exponent_unique`: the exponent is determined by `ξ`.
@@ -294,6 +296,46 @@ theorem IsDistinguished.isClosed_span_toIntervalRing (hξ : ξ.IsDistinguished) 
   isClosed_span_singleton_of_bound hc.1 <|
     hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hR
 
+/-- **Distinguished elements with small zeroth coordinate are units of `B_[r,s]`.** If `ξ ∈ W_π(R)`
+is distinguished, and the norm of `[ξ₀]` in `B_[r,s]` is smaller than the value `c` of `π`, then `ξ`
+is a unit of `B_[r,s]`. -/
+theorem IsDistinguished.isUnit_toIntervalRing_of_norm_teichmuller_lt (hξ : ξ.IsDistinguished)
+    (hξ₀ : ‖toIntervalRing hpow hπ hc hr hs hR (teichmuller (ξ.coeff 0))‖ < c) :
+    IsUnit (toIntervalRing hpow hπ hc hr hs hR ξ) := by
+  -- `V [ξ₁]` is the dominant term of `ξ = [ξ₀] + V [ξ₁] + V ^ 2 y`, and its inverse is
+  -- `V [ξ₁⁻¹] / π ^ 2`
+  obtain ⟨u, hu⟩ := isDistinguished_iff.1 hξ
+  have hV₁ : toIntervalRing hpow hπ hc hr hs hR (verschiebung 1) = algebraMap O B π := by
+    rw [toIntervalRing_apply, IsScalarTower.algebraMap_apply O Wᵇ B]
+    exact congrArg (algebraMap Wᵇ B) (Subtype.ext (by simp [verschiebung_one hπ]))
+  have hV : toIntervalRing hpow hπ hc hr hs hR (verschiebung (teichmuller (ξ.coeff 1))) *
+      toIntervalRing hpow hπ hc hr hs hR (verschiebung (teichmuller ((u⁻¹ : Rˣ) : R))) =
+        algebraMap O B π ^ 2 := by
+    rw [← map_mul, verschiebung_mul_verschiebung, ← map_mul teichmuller, ← hu, u.mul_inv, map_one,
+      map_mul, AlgHom.commutes, hV₁, sq]
+  let p := intervalRingUniformizer hpow hπ hc hr hs
+  have hp : algebraMap O B π ^ 2 * (↑p⁻¹ : B) ^ 2 = 1 :=
+    pow_mul_pow_eq_one 2 (by rw [← coe_intervalRingUniformizer hpow hπ hc hr hs, p.mul_inv])
+  obtain ⟨y, hy⟩ : ∃ y, ξ = verschiebung (teichmuller (ξ.coeff 1)) +
+      (teichmuller (ξ.coeff 0) + (verschiebung ^ 2) y) := by
+    have h := sum_verschiebung_pow_teichmuller_add ξ 2
+    rw [Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, one_apply_eq_self] at h
+    exact ⟨RamifiedWittVector.mk fun i ↦ ξ.coeff (2 + i), by linear_combination -h⟩
+  have hz : toIntervalRing hpow hπ hc hr hs hR (verschiebung (teichmuller (ξ.coeff 1))) *
+      ((↑p⁻¹ : B) ^ 2 * toIntervalRing hpow hπ hc hr hs hR
+        (verschiebung (teichmuller ((u⁻¹ : Rˣ) : R)))) = 1 := by
+    linear_combination (↑p⁻¹ : B) ^ 2 * hV + hp
+  rw [hy, map_add]
+  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
+  rw [Units.inv_mk, mul_assoc, norm_intervalRingUniformizer_inv_pow_mul,
+    inv_mul_lt_one₀ (pow_pos hc.1 2), sq c]
+  refine (norm_mul_le _ _).trans_lt (mul_lt_mul' ?_ ?_ (norm_nonneg _) hc.1)
+  · simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hR 1 (teichmuller _)
+  · rw [map_add]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hξ₀ <|
+      (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hR 2 _).trans_lt
+        (pow_lt_self_of_lt_one₀ hc.1 hc.2 one_lt_two))
+
 end CartierDivisor
 
 variable (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) {ξ : RamifiedWittVector π A'}
@@ -304,42 +346,11 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
   have hρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (ξ.coeff 0)) hc
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
-  have hT : ‖toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0))‖ < c := by
-    rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply,
-      norm_teichmuller_intervalRing, ← h.map_coeff_zero_rpow]
-    exact max_lt (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρr)
-      (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρs)
-  -- `V [ξ₁]` is the dominant term of `ξ = [ξ₀] + V [ξ₁] + V ^ 2 y`, and its inverse is
-  -- `V [ξ₁⁻¹] / π ^ 2`
-  obtain ⟨u, hu⟩ := isDistinguished_iff.1 h.isDistinguished
-  have hV : verschiebung (teichmuller (ξ.coeff 1)) * verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')) =
-      algebraMap O (W A') π ^ 2 := by
-    rw [verschiebung_mul_verschiebung, ← map_mul teichmuller, ← hu, u.mul_inv, map_one,
-      verschiebung_one (Subtype.ext (by simpa using hπ)), sq]
-  let p := intervalRingUniformizer hpow hπ hc hr hs
-  have hp : algebraMap O B π ^ 2 * (↑p⁻¹ : B) ^ 2 = 1 :=
-    pow_mul_pow_eq_one 2 (by rw [← coe_intervalRingUniformizer hpow hπ hc hr hs, p.mul_inv])
-  obtain ⟨y, hy⟩ : ∃ y, ξ = verschiebung (teichmuller (ξ.coeff 1)) +
-      (teichmuller (ξ.coeff 0) + (verschiebung ^ 2) y) := by
-    have h := sum_verschiebung_pow_teichmuller_add ξ 2
-    rw [Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, one_apply_eq_self] at h
-    exact ⟨RamifiedWittVector.mk fun i ↦ ξ.coeff (2 + i), by linear_combination -h⟩
-  have hz : toIntervalRing hpow hπ hc hr hs hA' (verschiebung (teichmuller (ξ.coeff 1))) *
-      ((↑p⁻¹ : B) ^ 2 * toIntervalRing hpow hπ hc hr hs hA'
-        (verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')))) = 1 := by
-    replace hV := congrArg (toIntervalRing hpow hπ hc hr hs hA') hV
-    simp only [map_mul, map_pow, AlgHom.commutes] at hV
-    linear_combination (↑p⁻¹ : B) ^ 2 * hV + hp
-  rw [hy, map_add]
-  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
-  rw [Units.inv_mk, mul_assoc, norm_intervalRingUniformizer_inv_pow_mul,
-    inv_mul_lt_one₀ (pow_pos hc.1 2), sq c]
-  refine (norm_mul_le _ _).trans_lt (mul_lt_mul' ?_ ?_ (norm_nonneg _) hc.1)
-  · simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 (teichmuller _)
-  · rw [map_add]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hT <|
-      (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 2 _).trans_lt
-        (pow_lt_self_of_lt_one₀ hc.1 hc.2 one_lt_two))
+  refine h.isDistinguished.isUnit_toIntervalRing_of_norm_teichmuller_lt hpow hπ hc hr hs hA' ?_
+  rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply, norm_teichmuller_intervalRing,
+    ← h.map_coeff_zero_rpow]
+  exact max_lt (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρr)
+    (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρs)
 
 /-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
@@ -356,21 +367,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
     rw [Real.inv_rpow h0.le, inv_lt_inv₀ (Real.rpow_pos_of_pos h0 σ) hc.1,
       ← h.map_coeff_zero_rpow]
     exact Real.rpow_lt_rpow_of_exponent_gt h0 h1 hσρ
-  -- `[ξ₀]` is the dominant term of `ξ = [ξ₀] + V y`
-  obtain ⟨y, hy⟩ : ∃ y, ξ = teichmuller (ξ.coeff 0) + (verschiebung ^ 1) y :=
-    ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add ξ 1).symm⟩
-  have hz : toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0)) *
-      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) = 1 := by
-    rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply]
-    simp only [← map_mul, hb, map_one]
-  rw [hy, map_add]
-  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
-  rw [Units.inv_mk]
-  refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
-    (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 _)
-      (norm_nonneg _)).trans_lt ?_
-  rw [pow_one, ← lt_div_iff₀ hc.1, one_div, norm_teichmuller_intervalRing]
-  exact max_lt (hlt hr hrρ) (hlt hs hsρ)
+  exact isUnit_toIntervalRing_of_coeff_zero_mul_eq_one hpow hπ hc hr hs hA'
+    (by rwa [Subalgebra.algebraMap_apply]) (hlt hr hrρ) (hlt hs hsρ)
 
 /-- **The divisor of `ξ` lies on the circle whose exponent is that of `ξ`**: if `ξ` has exponent
 `ρ ∉ [r, s]`, then `ξ` is a unit of `B_[r,s]`. The order of `r` and `s` does not matter. -/
