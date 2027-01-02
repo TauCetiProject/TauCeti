@@ -7,13 +7,9 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Analysis.Normed.Group.Real
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
+import TauCeti.Probability.BrownianMotion.Integral.Ito.ProcessFormula
 import TauCeti.Probability.BrownianMotion.Predictable
-import TauCeti.Probability.BrownianMotion.Taylor.Basic
-import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Limit
-import TauCeti.Probability.Process.ContinuousAE
 
 /-!
 # Itô's formula for Brownian motion
@@ -36,15 +32,9 @@ function `f` through the stochastic integral of a primitive of `f`
 that the time integral has a second moment of order `t`
 (`TauCeti.Probability.IsFilteredPreBrownianReal.lintegral_eNorm_integral_comp_sq_le`).
 
-At a fixed time the proof splits the increment of `f (W)` over the uniform grids of `[0, t]` by
-second-order Taylor expansion. The Taylor remainder vanishes in probability
-(`ProbabilityTheory.IsBrownianReal.tendstoInMeasure_sub_sum_taylor_two`), the left-point sums of
-`f' (W)` converge in probability to `I t`
-(`TauCeti.Probability.IsItoIntegral.tendstoInMeasure_sum_mul_sub`), and the sums of `f'' (W)`
-against squared increments converge in probability to the time integral of `f'' (W)`
-(`TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_sum_comp_mul_sq_sub`). Both
-sides have almost surely continuous paths, so equality at each fixed time gives equality at all
-times outside one null set.
+Itô's formula for Brownian motion is the case `X = W` of Itô's formula for an Itô process
+(`TauCeti.Probability.IsItoIntegral.ito_formula_of_eq_add_integral`), for a function which does not
+depend on the time.
 
 ## References
 
@@ -67,54 +57,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 
 namespace IsItoIntegral
 
-/-- Itô's formula at a fixed time, with the initial value `f (W 0)`. -/
-private theorem ito_formula_ae_eq (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (W · ω)) (hf : ContDiff ℝ 2 f)
-    (hI : IsItoIntegral ℱ P W (fun s ω ↦ deriv f (W s ω)) I) (t : ℝ≥0) :
-    (fun ω ↦ f (W t ω)) =ᵐ[P] fun ω ↦
-      f (W 0 ω) + I t ω + 1 / 2 * ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t := by
-  have hf' : Continuous (deriv f) := hf.continuous_deriv one_le_two
-  have hf'' : Continuous (iteratedDeriv 2 f) := hf.continuous_iteratedDeriv 2 le_rfl
-  have h2 : iteratedDeriv 2 f = deriv (deriv f) := by rw [iteratedDeriv_succ, iteratedDeriv_one]
-  -- The uniform grids of `[0, t]` with `k + 1` steps.
-  let grid (k j : ℕ) : ℝ≥0 := j / (k + 1) * t
-  have hgrid (k : ℕ) : MonotoneOn (grid k) (Iic (k + 1)) := fun i _ j _ hij ↦ by
-    dsimp only [grid]
-    gcongr
-  have hzero (k : ℕ) : grid k 0 = 0 := by simp [grid]
-  have hlast (k : ℕ) : grid k (k + 1) = t := by
-    simp only [grid, Nat.cast_add, Nat.cast_one]
-    rw [div_self (by positivity), one_mul]
-  let δ (k : ℕ) : ℝ := t * (1 / ((k : ℝ) + 1))
-  have hmesh (k j : ℕ) (_ : j < k + 1) : (grid k (j + 1) : ℝ) - grid k j ≤ δ k := by
-    simp only [grid, δ, NNReal.coe_mul, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_add,
-      NNReal.coe_one, Nat.cast_add, Nat.cast_one]
-    exact le_of_eq (by field_simp; ring)
-  have hδ : Tendsto δ atTop (𝓝 0) := by
-    simpa [δ] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (t : ℝ)
-  -- Second-order Taylor expansion along the grids.
-  have hT := IsBrownianReal.tendstoInMeasure_sub_sum_taylor_two ⟨hW.toIsPreBrownianReal, hcont⟩ hf
-    (l := atTop) (N := fun k ↦ k + 1) (grid := grid) (a := 0) (b := t)
-    (.of_forall hgrid) (.of_forall hzero) (.of_forall hlast) (.of_forall hmesh) hδ
-  -- The first-order sums converge to the Itô integral.
-  have hL := hI.tendstoInMeasure_sum_mul_sub hW hgrid hzero hlast hmesh hδ
-    (hcont.mono fun ω hω s _ ↦ (hf'.comp hω).continuousWithinAt)
-    (hcont.mono fun ω hω ↦ isCompact_Icc.bddAbove_image (hf'.comp hω).norm.continuousOn)
-  -- The second-order sums converge to the time integral.
-  have hQ := hW.tendstoInMeasure_sum_comp_mul_sq_sub hcont hf'' (fun k ↦ hgrid k) hzero hlast
-    hmesh hδ
-  have hsum := (hT.add hL).add (hQ.const_smul (1 / 2 : ℝ))
-  have hconst : TendstoInMeasure P (fun (_ : ℕ) ω ↦ f (W t ω) - f (W 0 ω)) atTop
-      (fun ω ↦ (0 + I t ω) + (1 / 2 : ℝ) • ∫ u in (0 : ℝ)..t,
-        iteratedDeriv 2 f (W u.toNNReal ω)) := by
-    refine hsum.congr_left fun k ↦ ae_of_all _ fun ω ↦ ?_
-    simp only [h2, smul_eq_mul]
-    ring
-  filter_upwards [tendstoInMeasure_ae_unique (tendstoInMeasure_const _) hconst] with ω hω
-  rw [integral_timeMeasure]
-  simp only [zero_add, smul_eq_mul] at hω
-  linarith
-
 /-- **Itô's formula for Brownian motion.** Let `W` be a pre-Brownian motion relative to the
 filtration with almost surely continuous paths and let `f` be `C²`. Every Itô integral `I` of
 `f' (W)` against `W` satisfies, outside one null set and simultaneously for all times `t`,
@@ -125,18 +67,19 @@ theorem ito_formula (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W (fun s ω ↦ deriv f (W s ω)) I) :
     ∀ᵐ ω ∂P, ∀ t, f (W t ω) = f 0 + I t ω +
       1 / 2 * ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t := by
-  have hf'' : Continuous (iteratedDeriv 2 f) := hf.continuous_iteratedDeriv 2 le_rfl
-  have hindist := TauCeti.indist_of_forall_ae_eq (X := fun t ω ↦ f (W t ω))
-    (X' := fun t ω ↦ f (W 0 ω) + I t ω + 1 / 2 * ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t)
-    (hcont.mono fun ω hω ↦ hf.continuous.comp hω) ?_ (ito_formula_ae_eq hW hcont hf hI)
-  · filter_upwards [hindist, hW.eval_zero_ae_eq_zero] with ω hω h0 t
-    simpa only [h0] using hω t
-  -- The time integral is continuous in its horizon along every continuous path.
-  filter_upwards [hcont, hI.ae_continuous] with ω hω hIω
-  have hc : Continuous fun t : ℝ≥0 ↦ ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t :=
-    continuous_integral_timeMeasure fun T ↦
-      memLp_one_iff_integrable.1 ((hf''.comp hω).memLp_timeMeasure 1 T)
-  exact (continuous_const.add hIω).add (continuous_const.mul hc)
+  have h := (IsItoIntegral.one hcont hW.eval_zero_ae_eq_zero).ito_formula_of_eq_add_integral hW
+    (f := fun _ ↦ f) (β := 0) hW.adapted.stronglyAdapted
+    (.of_forall fun _ _ ↦ integrable_zero _ _ _) (by
+      filter_upwards [hW.eval_zero_ae_eq_zero] with ω h0 t
+      simp [h0]) ((hf.of_le one_le_two).comp contDiff_snd) (fun _ ↦ hf)
+    ((hf.continuous_iteratedDeriv 2 le_rfl).comp continuous_snd) (fun _ ↦ .rfl)
+    (by simpa only [mul_one] using hI)
+  filter_upwards [h, hW.eval_zero_ae_eq_zero] with ω hω h0 t
+  have ht := hω t
+  simp only [h0, Pi.zero_apply, deriv_const, zero_mul, add_zero, zero_add, one_pow, mul_one,
+    integral_const_mul] at ht
+  rw [ht]
+  ring
 
 /-- **Itô's formula for a second primitive.** Along a pre-Brownian motion `W` with almost surely
 continuous paths, the time integral of `f (W)` for a continuous `f` is expressed by an Itô integral
