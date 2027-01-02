@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Pair.Category
+public import TauCeti.RingTheory.Perfectoid.Pair.Category
 public import TauCeti.RingTheory.Perfectoid.PerfectRing
 public import TauCeti.RingTheory.Perfectoid.Plus
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair
@@ -46,7 +47,8 @@ through `TauCeti.Perfectoid.untilt.tiltEquiv` (`TauCeti.Perfectoid.MarkedUntilt.
 
 * `TauCeti.Huber.Pair.perfectoidTilt`: the tilt of a Huber pair on a complete Hausdorff perfectoid
   Tate ring, as an object of `TauCeti.HuberPairCat`.
-* `TauCeti.Perfectoid.MarkedUntilt p P`: the marked untilts of a Huber pair `P = (R, R⁺)`.
+* `TauCeti.Perfectoid.MarkedUntilt p P`: the marked untilts of a Huber pair `P = (R, R⁺)`, which
+  extend `TauCeti.Perfectoid.PairCat p` by the marking.
 * `TauCeti.Perfectoid.MarkedUntilt.Hom`: morphisms of marked untilts, making
   `MarkedUntilt p P` a category.
 * `TauCeti.Perfectoid.MarkedUntilt.self`: a perfect complete Hausdorff Tate pair of characteristic
@@ -132,51 +134,16 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [I
 /-- A **marked untilt** of a Huber pair `P = (R, R⁺)`: a Huber pair `(S, S⁺)` on a complete
 Hausdorff perfectoid Tate ring `S`, together with an isomorphism of Huber pairs
 `ι : (S♭, S♭⁺) ≅ (R, R⁺)`, the *marking*. The marking is part of the data. -/
-structure MarkedUntilt (P : Pair R) where
-  /-- The underlying ring `S` of the untilt. -/
-  carrier : Type u
-  /-- The ring structure of `S`. -/
-  [commRing : CommRing carrier]
-  /-- The uniformity of `S`. -/
-  [uniformSpace : UniformSpace carrier]
-  /-- The uniformity of `S` is that of its additive group. -/
-  [isUniformAddGroup : IsUniformAddGroup carrier]
-  /-- The ring operations of `S` are continuous. -/
-  [isTopologicalRing : IsTopologicalRing carrier]
-  /-- `S` is a Tate ring. -/
-  [isTateRing : IsTateRing carrier]
-  /-- `S` is complete. -/
-  [completeSpace : CompleteSpace carrier]
-  /-- `S` is Hausdorff. -/
-  [t2Space : T2Space carrier]
-  /-- `S` is a perfectoid Tate ring. -/
-  [isPerfectoidTateRing : IsPerfectoidTateRing p carrier]
-  /-- The Huber pair `(S, S⁺)`: the ring of integral elements `S⁺`. -/
-  pair : Pair carrier
+structure MarkedUntilt (P : Pair R) extends PairCat.{u} p where
   /-- The marking `ι : (S♭, S♭⁺) ≅ (R, R⁺)`. -/
   marking : pair.perfectoidTilt p ≅ HuberPairCat.of P
 
 namespace MarkedUntilt
 
-attribute [instance] commRing uniformSpace isUniformAddGroup isTopologicalRing isTateRing
-  completeSpace t2Space isPerfectoidTateRing
-
 variable {p} {P : Pair R}
 
 instance : CoeSort (MarkedUntilt p P) (Type u) :=
-  ⟨MarkedUntilt.carrier⟩
-
-/-- The underlying ring of a marked untilt is uniform, being perfectoid. -/
-instance (X : MarkedUntilt p P) : IsUniform X :=
-  IsPerfectoidTateRing.isUniform p
-
-/-- `p` is topologically nilpotent in the underlying ring of a marked untilt, being perfectoid. -/
-instance (X : MarkedUntilt p P) : Fact (IsTopologicallyNilpotent (p : X)) :=
-  ⟨IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p⟩
-
-/-- The tilt of the underlying ring of a marked untilt is a Tate ring. -/
-instance (X : MarkedUntilt p P) : IsTateRing (uniformTilt p X) :=
-  (RingHom.id X).isTateRing_uniformTilt (p := p) continuous_id
+  ⟨fun X ↦ X.carrier⟩
 
 /-- The underlying ring of a marked untilt of a nonzero ring is nonzero. -/
 instance instNontrivialCarrier [Nontrivial R] (X : MarkedUntilt p P) : Nontrivial X := by

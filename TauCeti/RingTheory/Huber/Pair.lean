@@ -306,6 +306,11 @@ instance Hom.instFunLike {S : Pair A} {T : Pair B} : FunLike (Hom S T) A B where
   coe f := f.toRingHom
   coe_injective _ _ h := Hom.ext (RingHom.coe_inj h)
 
+/-- There is at most one morphism of Huber pairs into a pair on the zero ring. -/
+instance Hom.instSubsingleton {S : Pair A} {T : Pair B} [Subsingleton B] :
+    Subsingleton (Hom S T) :=
+  DFunLike.subsingleton_cod
+
 instance Hom.instRingHomClass {S : Pair A} {T : Pair B} : RingHomClass (Hom S T) A B where
   map_mul f := f.toRingHom.map_mul
   map_one f := f.toRingHom.map_one

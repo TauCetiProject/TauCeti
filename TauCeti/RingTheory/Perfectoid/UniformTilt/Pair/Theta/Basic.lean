@@ -200,7 +200,7 @@ theorem Hom.tilt_injective (hF : ∀ x : P.plus, ∃ y, (p : P.plus) ∣ x - y ^
     Function.Injective (Hom.tilt (p := p) : Hom P Q → Hom (P.tilt (p := p)) (Q.tilt (p := p))) := by
   intro f g h
   rcases subsingleton_or_nontrivial C with hC | hC
-  · exact Hom.ext (RingHom.ext fun _ ↦ Subsingleton.elim _ _)
+  · exact Subsingleton.elim _ _
   have := f.toRingHom.domain_nontrivial
   have := P.isRingOfIntegralElements.isLocalization
   refine Hom.ext (IsLocalization.ringHom_ext ((IsUnit.submonoid B).comap P.plus.subtype)
