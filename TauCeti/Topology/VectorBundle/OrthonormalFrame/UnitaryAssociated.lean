@@ -199,8 +199,7 @@ def unitaryAssociatedEquiv (x : X) :
     UnitaryAssociatedBundle (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P
         (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂) x ≃L[ℂ]
       (unitaryComplexStructure hJ hJ₂).Fiber x :=
-  letI := (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂).distribMulActionUnitary
-  (AssociatedBundle.mkContinuousLinearEquiv ℂ _ (refFrame hJ hJ₂ hJ₀ x)).symm.trans
+  (UnitaryAssociatedBundle.mkContinuousLinearEquiv _ (refFrame hJ hJ₂ hJ₀ x)).symm.trans
     (unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ (refFrame hJ hJ₂ hJ₀ x))
 
 /-- The identification of the associated bundle with `(E, J)` sends `[p, z]` to
@@ -210,10 +209,8 @@ theorem unitaryAssociatedEquiv_mk {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ 
     (z : Fin 2 → ℂ) :
     unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂ x (UnitaryAssociatedBundle.mk _ p z) =
       unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p z := by
-  let _ := (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂).distribMulActionUnitary
   rw [unitaryAssociatedEquiv, ContinuousLinearEquiv.trans_apply,
-    AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk,
-    ContinuousMonoidHom.distribMulActionUnitary_smul,
+    UnitaryAssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk,
     OrthonormalBasis.centralizerToUnitaryGroupContinuousMonoidHom_apply,
     ← unitaryFrameModelEquiv_smul, PrincipalBundle.smul_division]
 
