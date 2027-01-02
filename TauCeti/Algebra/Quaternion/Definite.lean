@@ -208,7 +208,8 @@ theorem exists_forall_abs_equivTuple_le [LinearOrder K] [IsStrictOrderedRing K] 
   have := sq_nonneg x.imI
   have := sq_nonneg x.imJ
   have := sq_nonneg x.imK
-  fin_cases k <;> simp <;> linarith
+  rw [_root_.QuaternionAlgebra.equivTuple_apply]
+  fin_cases k <;> simp only [Fin.reduceFinMk, Matrix.cons_val] <;> linarith
 
 /-- If `a` or `b` becomes positive under a ring homomorphism `σ` from a commutative ring to a
 nonassociative ring with an order preserved by addition on the left, then some element of

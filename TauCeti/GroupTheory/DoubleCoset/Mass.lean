@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Algebra.Order.Field.Rat
 public import TauCeti.GroupTheory.DoubleCoset.WeightedPairing
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.GroupAction.CardCommute
 import TauCeti.GroupTheory.Index.Extension
@@ -379,7 +380,9 @@ theorem relIndex_mul_finsum_doubleCoset_inv_relIndex {N V U : Subgroup G} [N.Nor
   have hidx := Subgroup.relIndex_eq_relIndex_map_mul_relIndex_comap (i := N.subtype)
     (N.range_subtype.trans hker.symm) hle
   rw [Subgroup.relIndex_comap, Subgroup.map_comap_eq, N.range_subtype] at hidx
-  rw [hmass, hidx, Nat.cast_mul, mul_left_comm, mul_assoc]
+  rw [hmass, hidx]
+  push_cast
+  ring
 
 end ModNormal
 

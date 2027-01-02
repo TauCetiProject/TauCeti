@@ -114,8 +114,9 @@ theorem IsTotallyDefinite.isFiniteRelIndex_levelArithmetic (h : IsTotallyDefinit
   rintro _ ⟨γ, hγ, rfl⟩
   refine ⟨fun σ ↦ ?_, _, mem_levelArithmetic_iff.1 hγ, ?_⟩
   · refine le_of_eq_of_le (congrArg σ ?_) (hc ⟨σ, rfl⟩)
-    simp only [← normFormMonoidHom_apply, map_mul]
-    rw [mul_right_comm, ← map_mul, Units.mul_inv, map_one, one_mul]
+    have hd : IsConj d (γ * d * (γ⁻¹ : _ˣ)) := ⟨γ, γ.mk_semiconjBy d⟩
+    simpa only [normFormMonoidHom_apply] using
+      (isConj_iff_eq.1 ((normFormMonoidHom a 0 b).map_isConj hd)).symm
   · have hconj : x * (x⁻¹ * finiteAdelicUnitEmbedding (𝓞 F) a b γ * x) * x⁻¹ =
         finiteAdelicUnitEmbedding (𝓞 F) a b γ := by group
     simp only [g, f, hconj, ← map_inv, coe_finiteAdelicUnitEmbedding, map_mul]
