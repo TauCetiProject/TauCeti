@@ -76,6 +76,11 @@ theorem coe_hermInv (X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     (hermInv X : Matrix ι ι 𝕜) = (X : Matrix ι ι 𝕜)⁻¹ :=
   (rfl)
 
+/-- Mathlib's totalized inverse sends the zero matrix to zero. -/
+@[simp]
+theorem hermInv_zero : hermInv (0 : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) = 0 :=
+  Subtype.ext <| by rw [coe_hermInv, ZeroMemClass.coe_zero, Matrix.inv_zero]
+
 /-- Inversion is an involution at an invertible matrix. -/
 @[simp]
 theorem hermInv_hermInv {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
@@ -176,13 +181,35 @@ theorem hasFDerivAt_hermInv {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
   simp only [neg_apply, LinearMap.coe_toContinuousLinearMap', NegMemClass.coe_neg,
     coe_selfAdjointConjugate_apply, hXinv]
 
-/-- The Fréchet derivative of inversion at an invertible self-adjoint matrix `X` is minus the
-congruence by `X⁻¹`. -/
-theorem fderiv_hermInv {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
-    (hX : (X : Matrix ι ι 𝕜).det ≠ 0) :
+/-- The Fréchet derivative of inversion at a self-adjoint matrix `X` is minus the congruence by
+`X⁻¹`. At a singular `X` both sides are zero: inversion vanishes near `X` if it is differentiable
+there, and Mathlib's totalized inverse `X⁻¹` is zero. -/
+theorem fderiv_hermInv (X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     fderiv ℝ hermInv X =
-      -(selfAdjointConjugate ℝ (X : Matrix ι ι 𝕜)⁻¹).toContinuousLinearMap :=
-  (hasFDerivAt_hermInv hX).fderiv
+      -(selfAdjointConjugate ℝ (X : Matrix ι ι 𝕜)⁻¹).toContinuousLinearMap := by
+  by_cases hX : (X : Matrix ι ι 𝕜).det = 0
+  swap
+  · exact (hasFDerivAt_hermInv hX).fderiv
+  have hinv : (X : Matrix ι ι 𝕜)⁻¹ = 0 :=
+    nonsing_inv_apply_not_isUnit _ fun h ↦ by simp [hX] at h
+  have hzero : -(selfAdjointConjugate ℝ (X : Matrix ι ι 𝕜)⁻¹).toContinuousLinearMap = 0 :=
+    ContinuousLinearMap.ext fun H ↦ Subtype.ext <| by simp [hinv]
+  rw [hzero]
+  by_cases hd : DifferentiableAt ℝ hermInv X
+  swap
+  · exact fderiv_zero_of_not_differentiableAt hd
+  -- `det (Y⁻¹) * det Y` is continuous at `X`, where it is `0`, so it is not `1` near `X`: every
+  -- matrix near `X` is singular, and inversion vanishes there.
+  have hc : ContinuousAt (fun Y : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
+      (hermInv Y : Matrix ι ι 𝕜).det * (Y : Matrix ι ι 𝕜).det) X :=
+    (continuous_id.matrix_det.continuousAt.comp
+      (continuous_subtypeVal.continuousAt.comp hd.continuousAt)).mul
+      continuous_subtypeVal.matrix_det.continuousAt
+  have hloc : hermInv =ᶠ[nhds X] fun _ ↦ 0 := by
+    filter_upwards [hc.eventually_ne (by simp [hX] : _ ≠ (1 : 𝕜))] with Y hY
+    refine Subtype.ext (nonsing_inv_apply_not_isUnit _ fun h ↦ hY ?_)
+    exact det_nonsing_inv_mul_det _ h
+  rw [hloc.fderiv_eq, fderiv_const_apply]
 
 end Analysis
 
@@ -190,14 +217,13 @@ section Jacobian
 
 variable {m : ℕ}
 
-/-- The absolute Jacobian of inversion at an invertible self-adjoint matrix `X` is
-`‖det X‖ ^ (-(2 h))`, where `h = dimDivRank 𝕜 m`: it is `|det X| ^ (-(m + 1))` for real symmetric
-and `|det X| ^ (-2 m)` for complex Hermitian matrices. -/
-theorem abs_det_fderiv_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hX : (X : Matrix (Fin m) (Fin m) 𝕜).det ≠ 0) :
+/-- The absolute Jacobian of inversion at a self-adjoint matrix `X` is `‖det X‖ ^ (-(2 h))`,
+where `h = dimDivRank 𝕜 m`: it is `|det X| ^ (-(m + 1))` for real symmetric and
+`|det X| ^ (-2 m)` for complex Hermitian matrices. At a singular `X` both sides are zero. -/
+theorem abs_det_fderiv_hermInv (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     |(fderiv ℝ hermInv X).det| =
       ‖(X : Matrix (Fin m) (Fin m) 𝕜).det‖ ^ (-(2 * dimDivRank 𝕜 m)) := by
-  rw [fderiv_hermInv hX, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_neg,
+  rw [fderiv_hermInv, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_neg,
     LinearMap.coe_toContinuousLinearMap,
     ← neg_one_smul ℝ (selfAdjointConjugate ℝ (X : Matrix (Fin m) (Fin m) 𝕜)⁻¹),
     LinearMap.det_smul]
@@ -240,7 +266,7 @@ theorem lintegral_posCone_comp_hermInv
       ‖(X : Matrix (Fin m) (Fin m) 𝕜).det‖ = RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det := by
     conv_lhs => rw [← (isHermitian_iff_isSelfAdjoint.2 X.property).ofReal_re_det]
     exact RCLike.norm_of_nonneg hd.le
-  rw [abs_det_fderiv_hermInv (hne X hX), hnorm, ← mul_assoc,
+  rw [abs_det_fderiv_hermInv, hnorm, ← mul_assoc,
     ofReal_re_det_rpow_mul_ofReal_re_det_hermInv_rpow hX, sub_self, Real.rpow_zero,
     ENNReal.ofReal_one, one_mul]
 
@@ -259,6 +285,7 @@ theorem map_hermInv_restrict_posCone
 
 /-- **Invariance of `d_* X` under inversion.** The invariant measure `(det X) ^ (-h) dX` of the
 cone of positive definite matrices is preserved by `X ↦ X⁻¹`. -/
+@[simp]
 theorem map_hermInv_invMeasure : (invMeasure 𝕜 m).map hermInv = invMeasure 𝕜 m := by
   refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
   rw [lintegral_map hg measurable_hermInv, lintegral_invMeasure, lintegral_invMeasure]

@@ -71,7 +71,7 @@ noncomputable section
 
 open MeasureTheory
 
-open TauCeti.SelfAdjointMatrix (coe_hermInv hermInv hermInv_hermInv measurable_hermInv)
+open TauCeti.SelfAdjointMatrix (coe_hermInv hermInv hermInv_hermInv hermInv_zero measurable_hermInv)
 
 open scoped ENNReal Matrix MatrixOrder
 
@@ -519,8 +519,7 @@ matrix, the image under inversion of the Dirac Wishart law there. -/
 theorem inverseWishartMeasure_zero {n : ℝ} (hn : -1 < n) (S : Matrix (Fin 0) (Fin 0) ℝ) :
     inverseWishartMeasure n S = Measure.dirac 0 := by
   rw [inverseWishartMeasure_def, nonsingularWishartMeasure_zero hn,
-    Measure.map_dirac' measurable_hermInv, Subsingleton.elim (hermInv (0 :
-      selfAdjoint.submodule ℝ (Matrix (Fin 0) (Fin 0) ℝ))) 0]
+    Measure.map_dirac' measurable_hermInv, hermInv_zero]
 
 /-- In dimension zero the symmetric space is a single point and the real-valued inverse-Wishart
 density is `1` there. -/
