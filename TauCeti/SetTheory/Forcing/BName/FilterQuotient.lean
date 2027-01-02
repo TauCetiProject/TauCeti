@@ -70,7 +70,7 @@ children.
 * `TauCeti.Forcing.BName.FilterQuotient.realize_mk_iff_truth_mem_of_isAtomic`: Łoś's theorem for
   atomic formulas and an arbitrary filter.
 * `TauCeti.Forcing.BName.IsFull D`: fullness of a domain of names, with
-  `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iSup` and
+  `TauCeti.Forcing.BName.isFull_iff`, `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iSup` and
   `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iInf` for formulas with arbitrary free variables,
   and `TauCeti.Forcing.BName.isFull_of_nonempty`: over `Prop` every nonempty domain is full.
 * `TauCeti.Forcing.BName.isFull_of_forall_mix_mem`: over a small complete Boolean algebra, a
@@ -250,6 +250,14 @@ def IsFull (D : Set (BName.{v, w} B)) : Prop :=
     ∃ d : D, truth D φ id (Fin.snoc xs d) = ⨆ d' : D, truth D φ id (Fin.snoc xs d')
 
 variable {D}
+
+/-- Fullness of a set of names, restated: the Boolean value of each existential formula with
+parameters from `D` is attained at a member of `D`. The body of `TauCeti.Forcing.BName.IsFull` is
+not exposed outside this module. -/
+theorem isFull_iff : IsFull D ↔ ∀ ⦃n : ℕ⦄ (φ : Language.set.BoundedFormula D (n + 1))
+    (xs : Fin n → D),
+    ∃ d : D, truth D φ id (Fin.snoc xs d) = ⨆ d' : D, truth D φ id (Fin.snoc xs d') :=
+  Iff.rfl
 
 /-- A formula with free variables assigned names of `D` has the same Boolean values as a formula
 with parameters from `D`: its relabelling along the assignment. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Choice
+public import TauCeti.ModelTheory.SetTheory.Collection
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Separation
 
 /-!
@@ -14,7 +15,8 @@ public import TauCeti.SetTheory.Forcing.CodedPreorder.Separation
 Let `P` be a preorder of forcing conditions coded in a transitive model `M` of set theory. This
 file proves the mixing lemma for the names coded in `M`, and derives from it, when `M` satisfies
 ZFC, that a formula whose witnesses can be drawn from a set of names of the ground has a single
-witness.
+witness, and, by Collection in `M`, that every existential formula forced at a condition has a
+single ground name as a witness there.
 
 **Mixing.** Let `W` be a set of pairs `⟨r, x⟩` of a condition `r` and a set `x`, read as the
 instruction "below `r`, be the name coded by `x`". The *mixture* of `W`
@@ -47,6 +49,16 @@ a ground name `τ`: the witnesses can be taken among the names `π` with `⟨π,
 `τ`. So when witnesses forced to belong to `τ` are dense below `p`, one ground name witnesses `φ`
 at `p` (`TauCeti.Forcing.CodedPreorder.exists_forall_forces_of_forall_exists_forcesMem`).
 
+For an unbounded quantifier, Collection in `M`
+(`ZFSet.IsTransitive.exists_mem_forall_exists_mem_of_definable`) supplies the set: the relation
+between a condition `q` and a name code `x` saying that `q` forces `φ(x)` is definable over `M`, so
+some set of `M` contains, for each condition forcing `φ` at some ground name, the code of such a
+name. Hence one ground name `σ` witnesses `∃ x, φ(x)` at every condition forcing it, and a
+condition forces `∃ x, φ(x)` exactly when it forces `φ(σ)`
+(`TauCeti.Forcing.CodedPreorder.exists_forall_forces_ex_iff`). Definability of forcing needs the
+free variables of `φ` to be finitely many; an arbitrary formula is reduced to the finitely many
+free variables occurring in it (`TauCeti.Forcing.PName.forces_restrictFreeVar`).
+
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.mixCode`: the mixture of a set of pairs of a condition and a
@@ -59,6 +71,8 @@ at `p` (`TauCeti.Forcing.CodedPreorder.exists_forall_forces_of_forall_exists_for
   principle** for witnesses drawn from a set of name codes of the ground.
 * `TauCeti.Forcing.CodedPreorder.exists_forall_forces_of_forall_exists_forcesMem`: the witness
   principle for witnesses forced to belong to a ground name.
+* `TauCeti.Forcing.CodedPreorder.exists_forall_forces_ex_iff`: **the witness principle for an
+  unbounded quantifier**, one ground name witnessing `∃ x, φ(x)` at every condition forcing it.
 
 ## References
 
@@ -379,6 +393,72 @@ theorem exists_forall_forces_of_forall_exists_forcesMem (hM : M.IsTransitive) [M
       (mem_singleton.2 rfl) (mem_sUnion_of_mem (singleton_mem_pair _ _) hy), hyc⟩, rfl⟩, ?_⟩
   exact (hF.mono hq').of_forall_forcesEq (fun _ ↦ PName.forcesEq_self _ _)
     (PName.forcesEq_snoc (fun _ ↦ PName.forcesEq_self _ _) heq)
+
+/-- Over a transitive model `M` of ZF, Collection in `M` bounds the witnesses of `φ`: some set
+`S ∈ M` of name codes contains, for each condition `q` forcing `φ(τ)` at some ground name `τ`, the
+code of a ground name `σ` with `q ⊩ φ(σ)`. -/
+private theorem exists_mem_forall_forces_exists_mem_forcesAt (hM : M.IsTransitive)
+    [M ⊨ Theory.zf] [Finite α] (φ : Language.set.BoundedFormula α (n + 1))
+    (v : α → P.groundNames) (xs : Fin n → P.groundNames) :
+    ∃ S ∈ M, (∀ x ∈ S, P.IsNameCode x) ∧ ∀ (q : P.Cond) (τ : P.groundNames),
+      PName.Forces P.groundNames φ v (Fin.snoc xs τ) q → ∃ x ∈ S, ForcesAt φ v xs q x := by
+  -- Collect in `M`, for each condition `q` forcing `φ` at some ground name, the code `x` of such a
+  -- name; the relation is definable by the definability of forcing.
+  have hR : (Set.univ : Set M).Definable Language.set {w : Fin 2 → M |
+      ∃ q : P.Cond, (w 0 : ZFSet.{u}) = q.val ∧ ForcesAt φ v xs q (w 1)} := by
+    convert definable_forces_snoc (P := P) hM φ v xs using 1
+    ext w
+    simp only [Set.mem_ofPred_eq, ForcesAt]
+    constructor
+    · rintro ⟨⟨q, hq⟩, rfl, _, hx, hF⟩
+      exact ⟨hq, hx, hF⟩
+    · rintro ⟨hc, hx, hF⟩
+      exact ⟨⟨w 0, hc⟩, rfl, (w 1).prop, hx, hF⟩
+  obtain ⟨b, hbM, hb⟩ := hM.exists_mem_forall_exists_mem_of_definable
+    (R := fun c x ↦ ∃ q : P.Cond, c = q.val ∧ ForcesAt φ v xs q x) hR P.carrier.prop
+  refine ⟨b.sep P.IsNameCode, hM.sep_mem_of_definable (definable_isNameCode hM) hbM,
+    fun x hx ↦ (mem_sep.1 hx).2, fun q ⟨τ, hτ⟩ hF ↦ ?_⟩
+  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
+  obtain ⟨y, hyb, q', hq', hy⟩ := hb q.val q.mem_carrier ⟨x, hxM, q, rfl, hxM, hx, hF⟩
+  obtain rfl : q = q' := Cond.ext hq'
+  exact ⟨y, mem_sep.2 ⟨hyb, hy.2.1⟩, hy⟩
+
+/-- The witness principle for a formula with finitely many free variables. -/
+private theorem exists_forall_forces_of_forces_ex_of_finite (hM : M.IsTransitive)
+    [M ⊨ Theory.zf] (hC : M ⊨ set.choice) [Finite α] (φ : Language.set.BoundedFormula α (n + 1))
+    (v : α → P.groundNames) (xs : Fin n → P.groundNames) :
+    ∃ σ : P.groundNames, ∀ p : P.Cond, PName.Forces P.groundNames φ.ex v xs p →
+      PName.Forces P.groundNames φ v (Fin.snoc xs σ) p := by
+  obtain ⟨S, hSM, hSc, hS⟩ := exists_mem_forall_forces_exists_mem_forcesAt hM φ v xs
+  obtain ⟨σ, hσ⟩ := exists_forall_forces_of_forall_exists_mem hM hC φ v xs hSM hSc
+  refine ⟨σ, fun p hp ↦ hσ p fun r hr ↦ ?_⟩
+  obtain ⟨q, hqr, τ, hF⟩ := (PName.forces_ex φ).1 hp r hr
+  obtain ⟨x, hxS, hxM, hx, hFx⟩ := hS q τ hF
+  exact ⟨q, hqr, ⟨P.decodeName x, decodeName_mem_groundNames hxM hx⟩, ⟨x, hxS, rfl⟩, hFx⟩
+
+/-- **The witness principle for an unbounded quantifier.** Let `M` be a transitive model of ZFC,
+`P` a preorder coded in `M`, and `φ` a bounded formula of set theory with its free variables
+assigned the ground names `v` and its bound variables other than the last one the ground names
+`xs`. There is one ground name `σ` such that every condition forces `∃ x, φ(x)` exactly when it
+forces `φ(σ)`, the quantifiers ranging over the ground names. -/
+theorem exists_forall_forces_ex_iff (hM : M.IsTransitive) [M ⊨ Theory.zf]
+    (hC : M ⊨ set.choice) (φ : Language.set.BoundedFormula α (n + 1)) (v : α → P.groundNames)
+    (xs : Fin n → P.groundNames) :
+    ∃ σ : P.groundNames, ∀ p : P.Cond,
+      PName.Forces P.groundNames φ.ex v xs p ↔
+        PName.Forces P.groundNames φ v (Fin.snoc xs σ) p := by
+  classical
+  -- Only the finitely many free variables occurring in `φ` matter.
+  obtain ⟨σ, hσ⟩ := exists_forall_forces_of_forces_ex_of_finite hM hC (φ.restrictFreeVar id)
+    (v ∘ (↑)) xs
+  have h {ys : Fin (n + 1) → P.groundNames} {q : P.Cond} :
+      PName.Forces P.groundNames (φ.restrictFreeVar id) (v ∘ (↑)) ys q ↔
+        PName.Forces P.groundNames φ v ys q :=
+    PName.forces_restrictFreeVar (f := id) (v := v ∘ (↑)) v (fun _ ↦ rfl) ys
+  refine ⟨σ, fun p ↦ ⟨fun hp ↦ h.1 (hσ p ?_),
+    fun hp ↦ (PName.forces_ex φ).2 fun r hr ↦ ⟨r, le_rfl, σ, hp.mono hr⟩⟩⟩
+  rw [PName.forces_ex] at hp ⊢
+  simpa only [h] using hp
 
 end Witness
 
