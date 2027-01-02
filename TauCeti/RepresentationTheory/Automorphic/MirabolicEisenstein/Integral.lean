@@ -10,8 +10,6 @@ public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Continuation
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Meromorphic.Order
-import TauCeti.MeasureTheory.Integral.ModerateGrowth
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Growth
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 
@@ -51,10 +49,11 @@ contragredient of `π'`.
 
 * `TauCeti.GlobalNumberFields.integrable_mul_mirabolicEisensteinContinuation`: absolute convergence
   for every `s`.
-* `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_eq_integral`,
-  `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_eq_integral_of_unitary`: where the
-  Eisenstein series converges, in particular for unitary `η` and `Re s > 1`, it is the integral of
-  `F` against that series.
+* `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_add_left`,
+  `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_add_right`: additivity in `Φ` and in `F`.
+* `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_eq_integral_mul_mirabolicEisenstein`:
+  where the Eisenstein series converges, the integral is the integral of `F` against that series.
+  The case of unitary `η` and `Re s > 1` has the same name with the ending `_of_unitary`.
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_inverseTranspose`: the functional
   equation.
 * `TauCeti.GlobalNumberFields.differentiable_mirabolicEisensteinIntegral_sub`,
@@ -106,6 +105,38 @@ theorem mirabolicEisensteinIntegral_def (ν : Measure (IdeleClassGroup (𝓞 K) 
       ∫ g, F g * mirabolicEisensteinContinuation ν η Φ s g ∂μ :=
   (rfl)
 
+section Linear
+
+variable (ν : Measure (IdeleClassGroup (𝓞 K) K)) (μ : Measure (GL ι 𝔸[K])) (η : HeckeCharacter K)
+  (Φ : (ι → 𝔸[K]) → ℂ) (F : GL ι 𝔸[K] → ℂ) (s : ℂ)
+
+/-- The integral for `Φ = 0` is `0`. -/
+@[simp]
+theorem mirabolicEisensteinIntegral_zero_left :
+    mirabolicEisensteinIntegral ν μ η (0 : (ι → 𝔸[K]) → ℂ) F s = 0 := by
+  simp [mirabolicEisensteinIntegral_def]
+
+/-- The integral for `F = 0` is `0`. -/
+@[simp]
+theorem mirabolicEisensteinIntegral_zero_right :
+    mirabolicEisensteinIntegral ν μ η Φ (0 : GL ι 𝔸[K] → ℂ) s = 0 := by
+  simp [mirabolicEisensteinIntegral_def]
+
+/-- The integral is homogeneous in `Φ`. -/
+theorem mirabolicEisensteinIntegral_const_mul_left (r : ℂ) :
+    mirabolicEisensteinIntegral ν μ η (fun x ↦ r * Φ x) F s =
+      r * mirabolicEisensteinIntegral ν μ η Φ F s := by
+  simp only [mirabolicEisensteinIntegral_def, mirabolicEisensteinContinuation_const_mul,
+    mul_left_comm _ r, integral_const_mul]
+
+/-- The integral is homogeneous in `F`. -/
+theorem mirabolicEisensteinIntegral_const_mul_right (r : ℂ) :
+    mirabolicEisensteinIntegral ν μ η Φ (fun g ↦ r * F g) s =
+      r * mirabolicEisensteinIntegral ν μ η Φ F s := by
+  simp only [mirabolicEisensteinIntegral_def, mul_assoc, integral_const_mul]
+
+end Linear
+
 variable [BorelSpace (GL ι 𝔸[K])]
 
 /-- **The functional equation** of the integrals against mirabolic Eisenstein series: replacing `F`
@@ -127,37 +158,6 @@ theorem mirabolicEisensteinIntegral_inverseTranspose (ν : Measure (IdeleClassGr
 
 variable {μ : Measure (GL ι 𝔸[K])} {F : GL ι 𝔸[K] → ℂ}
 
-/-! ### The integrals of `F |det| ^ s` -/
-
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- If `F` times every power of the height is integrable, then `F |det| ^ s` is integrable for
-every `s`. -/
-theorem integrable_mul_ideleNorm_det_cpow
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) (s : ℂ) :
-    Integrable (fun g ↦ F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s) μ := by
-  have h : HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ)
-      fun g ↦ (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s :=
-    (hasModerateGrowth_ideleNorm_det_rpow s.re).of_norm_le fun g ↦ by
-      rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
-      exact Real.le_norm_self _
-  simpa only [smul_eq_mul] using
-    h.integrable_smul (continuous_ideleNorm_det_cpow s).aestronglyMeasurable hF
-
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- If `F` times every power of the height is integrable, then `∫ F |det| ^ s dμ` is an entire
-function of `s`. -/
-theorem differentiable_integral_mul_ideleNorm_det_cpow
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) :
-    Differentiable ℂ fun s : ℂ ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ := by
-  simp only [← smul_eq_mul]
-  refine differentiable_integral_smul_of_moderateGrowth hF
-    (fun s ↦ (continuous_ideleNorm_det_cpow s).aestronglyMeasurable) (fun a b ↦ ?_)
-    fun g ↦ differentiable_ideleNorm_cpow (det g)
-  obtain ⟨C, N, -, h⟩ := exists_forall_ideleNorm_det_rpow_le K ι a b
-  refine ⟨C, N, fun s hs g ↦ ?_⟩
-  rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
-  exact h _ hs g
-
 /-! ### Continuation -/
 
 variable [BorelSpace (IdeleClassGroup (𝓞 K) K)]
@@ -173,11 +173,35 @@ theorem integrable_mul_mirabolicEisensteinContinuation (η : HeckeCharacter K)
     (hasModerateGrowth_mirabolicEisensteinContinuation ν η hΦ s).integrable_smul
       (continuous_mirabolicEisensteinContinuation ν η hΦ s).aestronglyMeasurable hF
 
+/-- The integral is additive in `Φ ∈ S(𝔸^ι)`. -/
+theorem mirabolicEisensteinIntegral_add_left (η : HeckeCharacter K) {Φ' : (ι → 𝔸[K]) → ℂ}
+    (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (hΦ' : Φ' ∈ adelePiSchwartzBruhat K ι)
+    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) (s : ℂ) :
+    mirabolicEisensteinIntegral ν μ η (Φ + Φ') F s =
+      mirabolicEisensteinIntegral ν μ η Φ F s + mirabolicEisensteinIntegral ν μ η Φ' F s := by
+  simp only [mirabolicEisensteinIntegral_def, mirabolicEisensteinContinuation_add ν η hΦ hΦ',
+    mul_add]
+  exact integral_add (integrable_mul_mirabolicEisensteinContinuation ν η hΦ hF s)
+    (integrable_mul_mirabolicEisensteinContinuation ν η hΦ' hF s)
+
+/-- The integral is additive in `F`, for functions whose products with the powers of the height are
+integrable. -/
+theorem mirabolicEisensteinIntegral_add_right (η : HeckeCharacter K) {F' : GL ι 𝔸[K] → ℂ}
+    (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ)
+    (hF' : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F' g) μ) (s : ℂ) :
+    mirabolicEisensteinIntegral ν μ η Φ (F + F') s =
+      mirabolicEisensteinIntegral ν μ η Φ F s + mirabolicEisensteinIntegral ν μ η Φ F' s := by
+  simp only [mirabolicEisensteinIntegral_def, Pi.add_apply, add_mul]
+  exact integral_add (integrable_mul_mirabolicEisensteinContinuation ν η hΦ hF s)
+    (integrable_mul_mirabolicEisensteinContinuation ν η hΦ hF' s)
+
 omit [BorelSpace (GL ι 𝔸[K])] in
 /-- In the range of absolute convergence `n < σ + n Re s` of the mirabolic Eisenstein series, where
 `|η (a)| = |a| ^ σ` and `n = #ι`, the integral is the integral of `F` against that series. -/
-theorem mirabolicEisensteinIntegral_eq_integral {η : HeckeCharacter K} {s : ℂ}
-    (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (hs : Fintype.card ι < η.shift + Fintype.card ι * s.re) :
+theorem mirabolicEisensteinIntegral_eq_integral_mul_mirabolicEisenstein {η : HeckeCharacter K}
+    {s : ℂ} (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+    (hs : Fintype.card ι < η.shift + Fintype.card ι * s.re) :
     mirabolicEisensteinIntegral ν μ η Φ F s = ∫ g, F g * mirabolicEisenstein ν η Φ s g ∂μ := by
   simp only [mirabolicEisensteinIntegral_def,
     mirabolicEisensteinContinuation_eq_mirabolicEisenstein ν hΦ hs]
@@ -185,8 +209,9 @@ theorem mirabolicEisensteinIntegral_eq_integral {η : HeckeCharacter K} {s : ℂ
 omit [BorelSpace (GL ι 𝔸[K])] in
 /-- For a unitary Hecke character `η` and `Re s > 1`, the integral is the integral of `F` against
 the convergent mirabolic Eisenstein series. -/
-theorem mirabolicEisensteinIntegral_eq_integral_of_unitary {η : HeckeCharacter K} {s : ℂ}
-    (hη : ∀ c, ‖(η c : ℂ)‖ = 1) (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (hs : 1 < s.re) :
+theorem mirabolicEisensteinIntegral_eq_integral_mul_mirabolicEisenstein_of_unitary
+    {η : HeckeCharacter K} {s : ℂ} (hη : ∀ c, ‖(η c : ℂ)‖ = 1)
+    (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (hs : 1 < s.re) :
     mirabolicEisensteinIntegral ν μ η Φ F s = ∫ g, F g * mirabolicEisenstein ν η Φ s g ∂μ := by
   simp only [mirabolicEisensteinIntegral_def,
     mirabolicEisensteinContinuation_eq_mirabolicEisenstein_of_unitary ν hη hΦ hs]
@@ -314,15 +339,13 @@ theorem tendsto_sub_mul_mirabolicEisensteinIntegral_neg_div (w : ℂ)
   obtain ⟨A, hA, hIA⟩ := exists_differentiable_mirabolicEisensteinIntegral_normPow_eq ν w hΦ hF
   have hM := (differentiable_integral_mul_ideleNorm_det_cpow hF).continuous
   set M : ℂ → ℂ := fun s ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ
-  set n : ℂ := (Fintype.card ι : ℂ)
-  have h0 : w + n * (-w / n) = 0 := by field_simp; ring
-  have hn' : HasDerivAt (fun s ↦ w + n * s) n (-w / n) := by
-    simpa using ((hasDerivAt_id (-w / n)).const_mul n).const_add w
-  refine (Contour.tendsto_sub_mul_add_div_of_hasDerivAt (H := fun s ↦
-      A s + ν.ideleClassNormOneVolume * adelePiFourier K ι Φ 0 * M (s - 1) / (w + n * s - n))
-    (g := fun s ↦ -(ν.ideleClassNormOneVolume * Φ 0 * M s)) (hA.continuous.continuousAt.add ?_)
-    (by fun_prop) hn' h0 hn).congr fun s ↦ by rw [hIA]; ring
-  exact ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa [h0] using hn)
+  exact (Contour.tendsto_sub_mul_add_div_add_div (c := w) (n := Fintype.card ι)
+    hA.continuous.continuousAt
+    (p := fun s ↦ -(ν.ideleClassNormOneVolume * Φ 0 * M s))
+    (q := fun s ↦ ν.ideleClassNormOneVolume * adelePiFourier K ι Φ 0 * M (s - 1))
+    (by fun_prop) (by fun_prop) (neg_ne_zero.2 hn) (by field_simp; ring)).congr fun s ↦ by
+      rw [hIA]
+      ring
 
 /-- **The residue at `s = 1 - w / n`** of the integral for `η = ‖·‖ ^ w`, with `n = #ι` and
 `κ = ν.ideleClassNormOneVolume`, is `κ 𝓕 Φ(0) / n` times the period `∫ F |det| ^ (-w / n) dμ`. -/
@@ -340,18 +363,15 @@ theorem tendsto_sub_mul_mirabolicEisensteinIntegral_one_sub_div (w : ℂ)
   obtain ⟨A, hA, hIA⟩ := exists_differentiable_mirabolicEisensteinIntegral_normPow_eq ν w hΦ hF
   have hM := (differentiable_integral_mul_ideleNorm_det_cpow hF).continuous
   set M : ℂ → ℂ := fun s ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ
-  set n : ℂ := (Fintype.card ι : ℂ)
-  have h0 : w + n * (1 - w / n) - n = 0 := by field_simp; ring
-  have hn' : HasDerivAt (fun s ↦ w + n * s - n) n (1 - w / n) := by
-    simpa using (((hasDerivAt_id (1 - w / n)).const_mul n).const_add w).sub_const n
-  have h1 : 1 - w / n - 1 = -w / n := by ring
-  have h := Contour.tendsto_sub_mul_add_div_of_hasDerivAt (H := fun s ↦
-      A s - ν.ideleClassNormOneVolume * Φ 0 * M s / (w + n * s))
-    (g := fun s ↦ ν.ideleClassNormOneVolume * adelePiFourier K ι Φ 0 * M (s - 1))
-    (hA.continuous.continuousAt.sub (ContinuousAt.div (by fun_prop) (by fun_prop)
-      (by rwa [sub_eq_zero.1 h0]))) (by fun_prop) hn' h0 hn
-  rw [h1] at h
-  exact h.congr fun s ↦ by rw [hIA]; ring
+  have h := Contour.tendsto_sub_mul_add_div_add_div (z₀ := 1 - w / Fintype.card ι)
+    (c := w - Fintype.card ι) (n := Fintype.card ι) hA.continuous.continuousAt
+    (p := fun s ↦ ν.ideleClassNormOneVolume * adelePiFourier K ι Φ 0 * M (s - 1))
+    (q := fun s ↦ -(ν.ideleClassNormOneVolume * Φ 0 * M s))
+    (by fun_prop) (by fun_prop) hn (by field_simp; ring)
+  rw [show 1 - w / Fintype.card ι - 1 = -w / Fintype.card ι by ring] at h
+  refine h.congr fun s ↦ ?_
+  rw [hIA]
+  ring
 
 /-- **The criterion for a pole at `-w / n`.** For `η = ‖·‖ ^ w` and `n = #ι`, the integral
 `∫ F(g) E(g, s) dμ(g)` has a pole at `s = -w / n` if and only if `Φ(0) ≠ 0` and the period

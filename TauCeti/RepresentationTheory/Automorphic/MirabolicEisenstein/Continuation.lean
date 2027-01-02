@@ -313,20 +313,12 @@ theorem tendsto_sub_mul_mirabolicEisensteinContinuation_neg_div (w : ℂ)
   have hd := (differentiable_ideleNorm_cpow (GeneralLinearGroup.det g)).continuous
   set a := (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)
   set n : ℂ := (Fintype.card ι : ℂ)
-  have h0 : w + n * (-w / n) = 0 := by field_simp; ring
-  have hn' : HasDerivAt (fun s ↦ w + n * s) n (-w / n) := by
-    simpa using ((hasDerivAt_id (-w / n)).const_mul n).const_add w
   rw [← neg_div]
-  -- `E` is the sum of the entire function `E - (P₁ - P₀)`, of the polar term `P₁`, which is regular
-  -- at `-w / n`, and of `-P₀`
-  refine (Contour.tendsto_sub_mul_add_div_of_hasDerivAt (H := fun s ↦
-      (mirabolicEisensteinContinuation ν (normPow K w) Φ s g -
-        (ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0 / (w + n * s - n) -
-          ν.ideleClassNormOneVolume * a ^ s * Φ 0 / (w + n * s))) +
-      ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0 / (w + n * s - n))
-    (g := fun s ↦ -(ν.ideleClassNormOneVolume * a ^ s * Φ 0)) (hE.continuousAt.add ?_)
-    (by fun_prop) hn' h0 hn).congr fun s ↦ by ring
-  exact ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa [h0] using hn)
+  -- `E` is the sum of the entire function `E - (P₁ - P₀)` and of the polar terms `-P₀` and `P₁`
+  refine (Contour.tendsto_sub_mul_add_div_add_div (c := w) hE.continuousAt
+    (p := fun s ↦ -(ν.ideleClassNormOneVolume * a ^ s * Φ 0))
+    (q := fun s ↦ ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0)
+    (by fun_prop) (by fun_prop) (neg_ne_zero.2 hn) (by field_simp; ring)).congr fun s ↦ by ring
 
 /-- **The residue at `s = 1 - w / n`** of the mirabolic Eisenstein series for `η = ‖·‖ ^ w`, with
 `n = #ι` and `κ = ν.ideleClassNormOneVolume`, is `κ |det g| ^ (-w / n) 𝓕 Φ (0) / n`. For `η = 1` the

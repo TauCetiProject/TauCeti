@@ -45,10 +45,11 @@ The same estimates without the translation `x` control the sums over nonzero `ξ
 `C (2 ^ k) ^ (-r) ‖σ ξ‖ ^ (-r)`, and `∑ ‖σ ξ‖ ^ (-r)` converges over nonzero vectors of `I^ι` for
 `r > [K : ℚ] * #ι` (`Submodule.summable_norm_mixedEmbedding_rpow`).
 
-Only the inverse `R = T⁻¹` enters these estimates, through `R z = x + γ`. So they are proved for
-families `R p` of `𝔸`-linear endomorphisms, not necessarily invertible. A compact set of matrices
-over `𝔸` may contain the inverses of matrices `T` which do not lie in a compact subset of
-`GL_ι(𝔸)`; this is what gives bounds of polynomial growth in `T`.
+Only the inverse `R = T⁻¹` enters the second estimate, through `R z = 2_∞ ^ k ξ`. So it is proved
+for families `R p` of `𝔸`-linear endomorphisms, not necessarily invertible, while the first is
+stated for automorphisms `T p`. A compact set of matrices over `𝔸` may contain the inverses of
+matrices `T` which do not lie in a compact subset of `GL_ι(𝔸)`; this is what gives bounds of
+polynomial growth in `T`.
 
 ## Main results
 

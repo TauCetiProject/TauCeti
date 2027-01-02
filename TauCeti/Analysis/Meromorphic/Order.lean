@@ -162,8 +162,10 @@ theorem AnalyticAt.meromorphicOrderAt_eq_sub_of_neg
 
 open Filter Metric Topology
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {f : 𝕜 → E} {c : 𝕜} {R : ℝ}
+section SimplePole
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {f : 𝕜 → E} {c : 𝕜}
 
 /-- A meromorphic function has an exact simple pole if multiplying by the displacement from
 that point gives a nonzero punctured limit. -/
@@ -195,6 +197,11 @@ theorem MeromorphicAt.meromorphicOrderAt_lt_zero_iff_of_tendsto_sub_smul
     omega
   · rw [hf.meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul ha hlim]
     exact_mod_cast (by norm_num : (-1 : ℤ) < 0)
+
+end SimplePole
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {f : 𝕜 → E} {c : 𝕜} {R : ℝ}
 
 /-- If `f` is meromorphic on `closedBall c R` and has finite meromorphic order at every point of
 the bounding sphere `sphere c R`, then `f` has finite meromorphic order throughout
