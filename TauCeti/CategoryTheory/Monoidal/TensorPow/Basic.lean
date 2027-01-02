@@ -42,6 +42,7 @@ identity.
 * `TauCeti.tensorPowSuccIso`: appending a factor on the right, with its compatibilities
   `TauCeti.tensorPowSuccIso_hom_whiskerRight_tensorPowAddIso_hom` and
   `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`;
+* `TauCeti.tensorPowFunctor`: the `n`-th tensor power as an endofunctor of `C`;
 * `TauCeti.tensorPowAddCommIso`: the re-bracketing
   `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`, which does not permute factors;
 * `Quiver.Hom.tensorPowQuotient`: the iterated product `tensorPow X n ⟶ Q n` of morphisms
@@ -497,12 +498,18 @@ theorem tensorPowMap_comp {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ) :
   | zero => exact (Category.comp_id _).symm
   | succ n ih => simp only [tensorPowMap_succ, ih, tensorHom_comp_tensorHom]
 
+-- Exposed, so that results on the values of a functor apply to `tensorPow` and `tensorPowMap`.
+variable (C) in
+/-- The `n`-th tensor power, as an endofunctor. It is the functor
+`CategoryTheory.Functor.tensorPow` of the identity functor, evaluated on constant tuples. -/
+@[expose, simps]
+def tensorPowFunctor (n : ℕ) : C ⥤ C where
+  obj X := tensorPow X n
+  map f := tensorPowMap f n
+
 /-- The tensor powers of an isomorphism, as an isomorphism. -/
-def tensorPowMapIso {X Y : C} (e : X ≅ Y) (n : ℕ) : tensorPow X n ≅ tensorPow Y n where
-  hom := tensorPowMap e.hom n
-  inv := tensorPowMap e.inv n
-  hom_inv_id := by rw [← tensorPowMap_comp, e.hom_inv_id, tensorPowMap_id]
-  inv_hom_id := by rw [← tensorPowMap_comp, e.inv_hom_id, tensorPowMap_id]
+def tensorPowMapIso {X Y : C} (e : X ≅ Y) (n : ℕ) : tensorPow X n ≅ tensorPow Y n :=
+  (tensorPowFunctor C n).mapIso e
 
 /-- The tensor powers of an isomorphism, on morphisms. -/
 @[simp]

@@ -38,6 +38,9 @@ degree `γ`.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf_smul_eq_zero_of_e_smul_e_smul_eq_zero`: the
+  components of degree other than `0` and `αᵢ` kill a vector `m` with `Eⱼ m = 0` for `j ≠ i` and
+  `Eⱼ Eᵢ m = 0` for all `j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_smul_mem_weightSpace`: `(f_γ)⁻ M_μ ⊆ M_(μ - γ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf_smul_mem_weightSpace`: `(f_γ)⁺ M_μ ⊆ M_(μ + γ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.isPositiveLocallyFinite`,
@@ -177,6 +180,30 @@ theorem positiveHalf_smul_mem_of_forall_words {m : M} {S : Submodule K M} {γ : 
     positiveHalf D q x • m ∈ S :=
   smul_mem_of_forall_words (fun w h => by
     simpa [map_list_prod, Function.comp_def] using hw w h) hx
+
+omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
+/-- If every `Eⱼ` with `j ≠ i` kills `m`, and every `Eⱼ` kills `Eᵢ m`, then the components of the
+positive half of degree other than `0` and `αᵢ` kill `m`. -/
+theorem positiveHalf_smul_eq_zero_of_e_smul_e_smul_eq_zero {m : M} {i : ι}
+    (h1 : ∀ j ≠ i, e D q j • m = 0) (h2 : ∀ j, e D q j • e D q i • m = 0) {γ : ι →₀ ℕ}
+    (hγ : γ ≠ 0) (hγ' : γ ≠ Finsupp.single i 1) {x : H}
+    (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) γ) :
+    positiveHalf D q x • m = 0 := by
+  -- `K` acts on `M` through `U`.
+  let := Module.compHom M (algebraMap K (QuantizedEnvelopingAlgebra D q))
+  have : IsScalarTower K (QuantizedEnvelopingAlgebra D q) M := .of_algebraMap_smul fun _ _ => rfl
+  refine (Submodule.mem_bot K).mp (positiveHalf_smul_mem_of_forall_words (fun w hw => ?_) hx)
+  rw [Submodule.mem_bot]
+  induction w using List.reverseRecOn with
+  | nil => exact absurd hw.symm (by simpa using hγ)
+  | append_singleton w j _ =>
+    rw [List.map_append, List.prod_append, mul_smul, List.map_singleton, List.prod_singleton]
+    by_cases hj : j = i
+    · subst hj
+      induction w using List.reverseRecOn with
+      | nil => exact absurd hw.symm (by simpa using hγ')
+      | append_singleton w l _ => simp [mul_smul, h2]
+    · rw [h1 j hj, smul_zero]
 
 /-- The component of degree `γ` of the positive half maps `M_μ` into `M_(μ + γ)`. -/
 theorem positiveHalf_smul_mem_weightSpace {mu nu : X} {m : M} (hm : m ∈ weightSpace D q M mu)

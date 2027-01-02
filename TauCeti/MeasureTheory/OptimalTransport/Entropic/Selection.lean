@@ -73,16 +73,9 @@ theorem IsOptimalCoupling.eq_of_isMinOn_klDiv [IsFiniteMeasure μ]
   have := hπ.toIsCoupling.isFiniteMeasure
   have := hσ.toIsCoupling.isFiniteMeasure
   have : IsFiniteMeasure ν := hπ.toIsCoupling.snd_eq ▸ inferInstance
-  have heq : klDiv σ (μ.prod ν) = klDiv π (μ.prod ν) :=
-    le_antisymm (hσmin hπ) (hπmin hσ)
-  by_contra hne
-  have hmix := hπ.smul_add_smul hσ (a := (2⁻¹ : ℝ≥0)) (b := 2⁻¹) (by norm_num)
-  have hlt := klDiv_smul_add_smul_lt
-    (a := (2⁻¹ : ℝ≥0)) (b := (2⁻¹ : ℝ≥0)) (by norm_num) (by norm_num) (by norm_num)
-    hπfin (heq ▸ hπfin) hne
-  rw [heq, ← add_mul, ← ENNReal.coe_add, (by norm_num : (2⁻¹ : ℝ≥0) + 2⁻¹ = 1),
-    ENNReal.coe_one, one_mul] at hlt
-  exact (not_lt_of_ge (hπmin hmix)) hlt
+  have hhalf : (2⁻¹ : ℝ≥0) + 2⁻¹ = 1 := by norm_num
+  exact eq_of_klDiv_le_of_le_klDiv_smul_add_smul (by norm_num) (by norm_num) hhalf hπfin le_rfl
+    (hσmin hπ) (hπmin (hπ.smul_add_smul hσ hhalf))
 
 /-- One finite-entropy optimal plan suffices for convergence of the entropic values to the
 primal value. No approximation of other couplings is required. -/

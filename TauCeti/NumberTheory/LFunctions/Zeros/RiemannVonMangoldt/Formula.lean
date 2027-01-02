@@ -45,6 +45,8 @@ reached from the right: the ordinates of the zeros are isolated
 
 * `TauCeti.LFunctions.zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZetaS`:
   `N(T) = ϑ(T)/π + 1 + S(T)` at every height `T > 0` avoiding the ordinates of zeros of `ζ`.
+* `TauCeti.LFunctions.hasDerivAt_div_mul_log_div_add`: the derivative of the main term
+  (t / 2π) log (t / 2πe) + 7/8.
 * `TauCeti.LFunctions.riemannVonMangoldt`: `N(T) = (T/2π) log (T/2πe) + O(log T)` for `T ≥ 2`.
 
 ## References
@@ -179,6 +181,29 @@ private theorem abs_zeroCountingFunction_sub_le_of_avoid {C T : ℝ}
     (7 / 8) (riemannZetaS T)
   rw [abs_of_pos (by norm_num : (0 : ℝ) < 7 / 8)] at h
   refine le_of_eq_of_le (congrArg abs (by ring)) (h.trans (by linarith))
+
+/-- The main term (t / 2π) log (t / 2πe) + 7/8 of the Riemann–von Mangoldt formula has
+derivative (1 / 2π) log (x / 2π) at every nonzero x. -/
+theorem hasDerivAt_div_mul_log_div_add {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun t : ℝ ↦ t / (2 * π) * Real.log (t / (2 * π * Real.exp 1)) + 7 / 8)
+      (1 / (2 * π) * Real.log (x / (2 * π))) x := by
+  have hden : 0 < 2 * π * Real.exp 1 := by positivity
+  have h1 : HasDerivAt (fun t : ℝ ↦ t / (2 * π)) (1 / (2 * π)) x :=
+    (hasDerivAt_id x).div_const _
+  have h2 : HasDerivAt (fun t : ℝ ↦ Real.log (t / (2 * π * Real.exp 1)))
+      (1 / x) x := by
+    have h := ((hasDerivAt_id x).div_const (2 * π * Real.exp 1)).log
+      (div_ne_zero hx hden.ne')
+    refine h.congr_deriv ?_
+    dsimp
+    field_simp
+  convert (h1.mul h2).add_const (7 / 8) using 1
+  have he : Real.log (x / (2 * π * Real.exp 1)) = Real.log (x / (2 * π)) - 1 := by
+    rw [← div_div, Real.log_div (div_ne_zero hx (by positivity)) (Real.exp_ne_zero _),
+      Real.log_exp]
+  rw [he]
+  field_simp
+  ring
 
 /-- **The Riemann–von Mangoldt formula.** The number `N(T)` of zeros of the completed zeta
 function `Λ` with `0 < Im ρ ≤ T`, counted with multiplicity, satisfies

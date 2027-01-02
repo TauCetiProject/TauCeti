@@ -41,6 +41,8 @@ is stated for.
 
 * `TauCeti.IntegralLattice.SameGenus.form_equivalent`: lattices in the genus of a nondegenerate
   lattice have isometric rational forms.
+* `TauCeti.IntegralLattice.SameGenus.anisotropic_iff`: lattices in the same genus are either both
+  anisotropic or both isotropic over `ℚ`.
 * `TauCeti.IntegralLattice.sameGenus_iff_form_equivalent_and_localIntegralForm_equivalent`: a
   lattice lies in the genus of a nondegenerate lattice exactly when their rational forms are
   isometric and their integral localizations are isometric at every prime.
@@ -83,6 +85,18 @@ theorem SameGenus.form_equivalent [L.IsNondegenerate] (h : L.SameGenus M) :
     ← LinearMap.BilinForm.toQuadraticMap_baseChange]
   have hp := (h.completedRationalForm_equivalent p).toQuadraticMap
   rwa [completedRationalForm_def, completedRationalForm_def] at hp
+
+/-- Lattices in the same genus are either both anisotropic or both isotropic over `ℚ`. -/
+theorem SameGenus.anisotropic_iff (h : L.SameGenus M) :
+    L.form.toQuadraticMap.Anisotropic ↔ M.form.toQuadraticMap.Anisotropic := by
+  by_cases hL : L.form.Nondegenerate
+  · have : L.IsNondegenerate := ⟨hL⟩
+    exact QuadraticMap.Equivalent.anisotropic_iff h.form_equivalent.toQuadraticMap
+  -- Degenerate forms are isotropic, and the genus determines the null index.
+  have hM : ¬M.form.Nondegenerate := by
+    rwa [← sigNull_eq_zero_iff_nondegenerate, ← h.sigNull_eq, sigNull_eq_zero_iff_nondegenerate]
+  exact iff_of_false (mt L.form.nondegenerate_of_anisotropic hL)
+    (mt M.form.nondegenerate_of_anisotropic hM)
 
 /-- **The genus of a nondegenerate lattice by its rational form.** A lattice lies in the genus of
 a nondegenerate lattice `L` exactly when their rational forms are isometric and their integral

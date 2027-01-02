@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 /-!
 # Symmetric powers of the standard representation as homogeneous polynomials
 
-Multiplying out a pure symmetric tensor identifies the symmetric power `Symᵈ(Rⁿ)` with the forms
-of degree `d` in `n` variables (`SymmetricPower.equivHomogeneous` followed by
+Over a commutative semiring `k`, multiplying out a pure symmetric tensor identifies `Symᵈ(kⁿ)`
+with the forms of degree `d` in `n` variables (`SymmetricPower.equivHomogeneous` followed by
 `TauCeti.SymmetricAlgebra.homogeneousSubmoduleEquivMvPolynomial`). This file proves that this
 dictionary intertwines the symmetric power `TauCeti.symPowerRep` of the standard representation
 with the substitution of standard vectors `TauCeti.polynomialRep`
@@ -29,6 +29,8 @@ monomial `TauCeti.polynomialMonomial k d i`.
 
 ## Main results
 
+* `TauCeti.coe_symPowerRepEquivPolynomialRep_apply`: the dictionary is the multiplication
+  `SymmetricPower.toSymmetricAlgebra` into the symmetric algebra, in polynomial coordinates.
 * `TauCeti.coe_symPowerRepEquivPolynomialRep_tprod`: the dictionary multiplies out a pure
   symmetric tensor.
 * `TauCeti.coe_symPowerRepEquivPolynomialRep_symPowerRep`: the dictionary intertwines the
@@ -52,7 +54,7 @@ namespace TauCeti
 
 section SymmetricPower
 
-variable (k : Type) [CommRing k] (n d : ℕ)
+variable (k : Type*) [CommSemiring k] (n d : ℕ)
 
 /-- The dictionary between symmetric tensors and forms multiplies out a pure tensor. -/
 private theorem coe_symmetricPowerHomogeneous_tprod (m : Fin d → Fin n → k) :
@@ -90,6 +92,17 @@ theorem symPowerRepEquivPolynomialRep_toLinearEquiv :
         (SymmetricAlgebra.homogeneousSubmoduleEquivMvPolynomial k (Fin n → k)
           (Pi.basisFun k (Fin n)) d) :=
   (rfl)
+
+/-- The form of a symmetric tensor `x` under `TauCeti.symPowerRepEquivPolynomialRep` is the image of
+`x` in the symmetric algebra of `kⁿ`, in the polynomial coordinates of the standard basis. -/
+theorem coe_symPowerRepEquivPolynomialRep_apply (x : Sym[k]^d(Fin n → k)) :
+    (symPowerRepEquivPolynomialRep k n d x : MvPolynomial (Fin n) k) =
+      SymmetricAlgebra.equivMvPolynomial (Pi.basisFun k (Fin n))
+        (SymmetricPower.toSymmetricAlgebra k (Fin n → k) d x) := by
+  rw [← Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearEquiv_apply,
+    symPowerRepEquivPolynomialRep_toLinearEquiv, LinearEquiv.trans_apply,
+    SymmetricAlgebra.coe_homogeneousSubmoduleEquivMvPolynomial_apply,
+    SymmetricPower.coe_equivHomogeneous_apply]
 
 /-- The equivalence `TauCeti.symPowerRepEquivPolynomialRep` multiplies out a pure symmetric
 tensor of vectors `mᵢ`, as a product of the linear forms with coefficient vectors `mᵢ`. -/
@@ -135,7 +148,7 @@ end SymmetricPower
 
 section Dictionary
 
-variable {k : Type} [CommRing k] {d i : ℕ}
+variable {k : Type*} [CommSemiring k] {d i : ℕ}
 
 /-- **The dictionary on binary monomials**: the equivalence `TauCeti.symPowerRepEquivPolynomialRep`
 sends the pure symmetric tensor with `d - i` copies of the first standard vector of `k²` followed

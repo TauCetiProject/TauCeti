@@ -9,9 +9,12 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Dolbeault.FormalAdjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Green
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.ExactSymbol
+import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Vanishing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.MeasureTheory.Function.LpSection.Dense
 
 /-!
@@ -28,6 +31,8 @@ complexes applies. The harmonic sections are those killed by `∂bar*` and `∂b
 * Every smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 < 2d`, is a sum of a `∂bar`-exact, a harmonic
   and a `∂bar*`-exact one; the functions split as `ker ∂bar ⊕ range ∂bar*`. The harmonic sections
   form a finite-dimensional space in every positive degree. This uses no integrability of `J`.
+* The range and the kernel of the Laplacian are complementary in every degree, the functions and
+  the top degree included, and its kernel consists of the harmonic sections.
 * If `J` is integrable, that is, if its Nijenhuis tensor vanishes, then `∂bar ∘ ∂bar = 0` and the
   cohomology `ker ∂bar ⧸ range ∂bar` is represented by the harmonic sections, in every positive
   degree including the top one.
@@ -36,7 +41,13 @@ complexes applies. The harmonic sections are those killed by `∂bar*` and `∂b
   `∂bar`-closed form of type `(p, q + 1)` is `∂bar` of a form of type `(p,q)` plus a harmonic form
   of type `(p, q + 1)`, so the harmonic forms of type `(p, q + 1)` represent the cohomology of
   `Ω^{p,q} → Ω^{p,q+1} → Ω^{p,q+2}` under `∂bar`, the Dolbeault cohomology in bidegree
-  `(p, q + 1)`. The three-term splitting of each bidegree is not proved here.
+  `(p, q + 1)`.
+* **The Hodge decomposition in each bidegree**: every smooth form of type `(p, q + 1)`,
+  `p + q + 1 < 2d`, is a sum of `∂bar` of a form of type `(p,q)`, a harmonic form of type
+  `(p, q + 1)` and `∂bar*` of a form of type `(p, q + 2)`, with no integrability of `J`; the forms
+  of type `(p, 0)` split as the direct sum of the `∂bar`-closed ones and the `∂bar*`-exact ones.
+  For integrable `J` the three summands are independent, and the forms of type `(p, q + 1)` are
+  the direct sums `ker ∂bar ⊕ range ∂bar*` and `range ∂bar ⊕ ker ∂bar*`.
 * **Serre symmetry**: for integrable `J`, the conjugate Hodge star of harmonic representatives is a
   conjugate-linear isomorphism from the cohomology of `∂bar` in bidegree `(p,q)` onto the one in
   bidegree `(d - p, d - q)`, so `h^{p,q} = h^{d-p,d-q}`. In bidegree `(p, 0)` the cohomology is the
@@ -60,12 +71,28 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
 In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
-* `isSectionClassicalElliptic_delBarSection_comp_add_comp`: `∂bar ∂bar* + ∂bar* ∂bar` is elliptic.
+* `isSectionClassicalElliptic_delBarSection_comp_add_comp`: `∂bar ∂bar* + ∂bar* ∂bar` is elliptic;
+  so are `∂bar* ∂bar` on functions and `∂bar ∂bar*` in the top degree
+  (`isSectionClassicalElliptic_delBarSection_comp_delBarCodifferentialSection_top`).
+* `isCompl_range_ker_delBarSection_comp_add_comp`, `ker_delBarSection_comp_add_comp`: the range
+  and the kernel of the Laplacian are complementary, and its kernel consists of the harmonic
+  sections; likewise on functions and in the top degree. The Green operator built from this
+  splitting is `TauCeti.SmoothAlmostComplexStructure.delBarGreenOperator`, in
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Dolbeault.Green`.
 * `range_delBarSection_sup_ker_inf_ker_sup_range_eq_top`,
   `isCompl_ker_delBarSection_zero_range_delBarCodifferentialSection`: the Hodge decomposition.
 * `ker_delBarSection_eq_range_sup_ker_inf_ker`,
   `ker_delBarType_eq_range_sup_delBarHarmonicTypeForms`: `∂bar`-closed forms are exact up to
   harmonic ones, in each degree and in each bidegree.
+* `range_delBarType_sup_delBarHarmonicTypeForms_sup_range_delBarCodifferentialType_eq_top`,
+  `isCompl_ker_delBarType_zero_range_delBarCodifferentialType`: the Hodge decomposition in each
+  bidegree.
+* `disjoint_range_delBarType_delBarHarmonicTypeForms`,
+  `disjoint_range_delBarType_sup_delBarHarmonicTypeForms_range_delBarCodifferentialType`: for
+  integrable `J`, the three summands of the Hodge decomposition in each bidegree are independent.
+* `isCompl_ker_delBarType_range_delBarCodifferentialType`,
+  `isCompl_range_delBarType_ker_delBarCodifferentialType`: for integrable `J`, `ker ∂bar` and
+  `range ∂bar*`, and `range ∂bar` and `ker ∂bar*`, are complementary in each bidegree.
 * `finiteDimensional_ker_delBarCodifferentialSection_inf_ker`,
   `finiteDimensional_delBarHarmonicTypeForms`: finiteness of the harmonic spaces in every positive
   degree, the top one included, with no integrability of `J`.
@@ -205,6 +232,42 @@ theorem isSectionClassicalElliptic_delBarCodifferentialSection_comp_delBarSectio
       exact (LinearMap.exact_zero_iff_injective _ _).2 (hinj x ξ hξ)
   rwa [LinearMap.zero_comp, zero_add] at h
 
+omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [CompactSpace M] in
+include o in
+/-- The smooth sections of `ℂ ⊗ Λʲ T*M` vanish in the degrees `j` above the real dimension `2d`. -/
+private theorem section_eq_zero_of_two_mul_lt {j : ℕ} (hj : 2 * d < j)
+    (σ : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) : σ = 0 :=
+  (complexifiedFormSectionEquiv I₀ M j).injective <| by
+    rw [map_zero]
+    exact SmoothForm.eq_zero_of_finrank_lt (by rw [← o.card_eq, Fintype.card_fin]; omega) _
+
+include hJ in
+/-- **The Laplacian `∂bar ∂bar*` in the top degree is elliptic** of order `2`, for every smooth
+almost complex structure `J` that is skew-adjoint for the metric at every point. -/
+theorem isSectionClassicalElliptic_delBarSection_comp_delBarCodifferentialSection_top
+    (hkl : k + 1 + 0 = 2 * d) :
+    IsSectionClassicalElliptic (2 * 1)
+      (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl) := by
+  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
+  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators (k + 1)
+  have hex := fun x ξ (hξ : ξ ≠ 0) ↦
+    J.exact_sectionClassicalPrincipalSymbol_delBarSection (k := k) x (ξ := ξ) hξ
+  have h0 := section_eq_zero_of_two_mul_lt (M := M) o (j := k + 1 + 1) (by omega)
+  complexified_gram_metrics n M
+  -- This is the Laplacian of `Γ(ℂ ⊗ Λᵏ T*M) --∂bar--> Γ(ℂ ⊗ Λᵏ⁺¹ T*M) --∂bar--> Γ(ℂ ⊗ Λᵏ⁺² T*M)`,
+  -- whose last bundle is zero, so that the zero operator is the formal adjoint of the second map.
+  have h := isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq
+    (P := J.delBarSection k) (P' := J.delBarCodifferentialSection o hkl)
+    (Q := J.delBarSection (k + 1)) (Q' := 0) hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M k).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (gramMetric M (k + 1 + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hQ
+    (J.integral_inner_delBarSection o hkl hJ) (fun u v ↦ by simp [h0 v]) hex
+  rwa [LinearMap.zero_comp, add_zero] at h
+
 /-! ### Orthogonality -/
 
 include hJ in
@@ -229,6 +292,109 @@ theorem disjoint_range_delBarCodifferentialSection_ker_delBarSection
   exact ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
     (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq
       (J.integral_inner_delBarSection o hkl hJ))
+
+/-! ### The range and the kernel of the Laplacian -/
+
+include hJ in
+/-- **The range and the kernel of the Laplacian `∂bar ∂bar* + ∂bar* ∂bar` are complementary** in
+the smooth sections of `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 < 2d`, for every smooth almost complex
+structure `J` that is skew-adjoint for the metric at every point. -/
+theorem isCompl_range_ker_delBarSection_comp_add_comp
+    (hkl : k + 1 + (l + 1) = 2 * d) (hkl' : k + 1 + 1 + l = 2 * d) :
+    IsCompl
+      (LinearMap.range (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl +
+        J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection (k + 1)))
+      (LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl +
+        J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection (k + 1))) := by
+  have hΔ := J.isSectionClassicalElliptic_delBarSection_comp_add_comp o hJ hkl hkl'
+  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
+  have hP' := J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl
+  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators (k + 1)
+  have hQ' :=
+    J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl'
+  complexified_gram_metrics n M
+  exact IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker
+    hasSmoothPositiveDensity_riemannianVolume hΔ
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
+    (J.integral_inner_delBarSection o hkl hJ) (J.integral_inner_delBarSection o hkl' hJ)
+
+include hJ in
+/-- **The kernel of the Laplacian `∂bar ∂bar* + ∂bar* ∂bar`** on `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 < 2d`,
+consists of the harmonic sections, killed by `∂bar*` and `∂bar`. -/
+theorem ker_delBarSection_comp_add_comp
+    (hkl : k + 1 + (l + 1) = 2 * d) (hkl' : k + 1 + 1 + l = 2 * d) :
+    LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl +
+        J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection (k + 1)) =
+      LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
+        LinearMap.ker (J.delBarSection (k + 1)) := by
+  complexified_gram_metrics n M
+  exact ContMDiffSection.ker_comp_add_comp_eq_inf_ker (J.integral_inner_delBarSection o hkl hJ)
+    (J.integral_inner_delBarSection o hkl' hJ)
+
+include hJ in
+/-- **The range and the kernel of the Laplacian `∂bar* ∂bar` on functions are complementary**, for
+every smooth almost complex structure `J` that is skew-adjoint for the metric at every point. -/
+theorem isCompl_range_ker_delBarCodifferentialSection_comp_delBarSection_zero
+    (hkl : 0 + 1 + l = 2 * d) :
+    IsCompl (LinearMap.range (J.delBarCodifferentialSection o hkl ∘ₗ J.delBarSection 0))
+      (LinearMap.ker (J.delBarCodifferentialSection o hkl ∘ₗ J.delBarSection 0)) := by
+  have hΔ := J.isSectionClassicalElliptic_delBarCodifferentialSection_comp_delBarSection_zero o hJ
+    hkl
+  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators 0
+  have hQ' := J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl
+  complexified_gram_metrics n M
+  -- This is the Laplacian of `Γ(ℂ ⊗ Λ⁰ T*M) --0--> Γ(ℂ ⊗ Λ⁰ T*M) --∂bar--> Γ(ℂ ⊗ Λ¹ T*M)`.
+  have h := IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker (m := 1)
+    (P := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] ℝ)⟯)) (P' := 0)
+    (Q := J.delBarSection 0) (Q' := J.delBarCodifferentialSection o hkl)
+    hasSmoothPositiveDensity_riemannianVolume (by rwa [LinearMap.zero_comp, zero_add])
+    (gramMetric M 0).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (zero_mem _) (zero_mem _) hQ hQ' (fun u v ↦ by simp)
+    (J.integral_inner_delBarSection o hkl hJ)
+  rwa [LinearMap.zero_comp, zero_add] at h
+
+include hJ in
+/-- **The kernel of the Laplacian `∂bar* ∂bar` on functions** consists of the functions killed by
+`∂bar`. -/
+theorem ker_delBarCodifferentialSection_comp_delBarSection_zero (hkl : 0 + 1 + l = 2 * d) :
+    LinearMap.ker (J.delBarCodifferentialSection o hkl ∘ₗ J.delBarSection 0) =
+      LinearMap.ker (J.delBarSection 0) :=
+  LinearMap.ker_comp_eq_ker_of_disjoint
+    (J.disjoint_range_delBarSection_ker_delBarCodifferentialSection o hJ hkl)
+
+include hJ in
+/-- **The range and the kernel of the Laplacian `∂bar ∂bar*` in the top degree are
+complementary**, for every smooth almost complex structure `J` that is skew-adjoint for the metric
+at every point. -/
+theorem isCompl_range_ker_delBarSection_comp_delBarCodifferentialSection_top
+    (hkl : k + 1 + 0 = 2 * d) :
+    IsCompl (LinearMap.range (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl))
+      (LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl)) := by
+  have hΔ := J.isSectionClassicalElliptic_delBarSection_comp_delBarCodifferentialSection_top o hJ
+    hkl
+  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
+  have hP' := J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl
+  complexified_gram_metrics n M
+  -- This is the Laplacian of `Γ(ℂ ⊗ Λᵏ T*M) --∂bar--> Γ(ℂ ⊗ Λᵏ⁺¹ T*M) --0--> Γ(ℂ ⊗ Λᵏ⁺¹ T*M)`.
+  have h := IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker (m := 1)
+    (P := J.delBarSection k) (P' := J.delBarCodifferentialSection o hkl)
+    (Q := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] ℝ)⟯)) (Q' := 0)
+    hasSmoothPositiveDensity_riemannianVolume (by rwa [LinearMap.zero_comp, add_zero])
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    hP hP' (zero_mem _) (zero_mem _) (J.integral_inner_delBarSection o hkl hJ)
+    (fun u v ↦ by simp)
+  rwa [LinearMap.zero_comp, add_zero] at h
+
+include hJ in
+/-- **The kernel of the Laplacian `∂bar ∂bar*` in the top degree** consists of the sections killed
+by `∂bar*`. -/
+theorem ker_delBarSection_comp_delBarCodifferentialSection_top (hkl : k + 1 + 0 = 2 * d) :
+    LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl) =
+      LinearMap.ker (J.delBarCodifferentialSection o hkl) :=
+  LinearMap.ker_comp_eq_ker_of_disjoint
+    (J.disjoint_range_delBarCodifferentialSection_ker_delBarSection o hJ hkl)
 
 /-! ### The Hodge decomposition -/
 
@@ -406,6 +572,164 @@ theorem disjoint_range_delBarType_ker_delBarCodifferential_comp_subtype
   refine Subtype.ext ?_
   simpa using congrArg (complexifiedFormSectionEquiv I₀ M (p + q + 1)) h
 
+include hJ in
+/-- `∂bar`-exact harmonic forms of type `(p, q + 1)` vanish. -/
+theorem disjoint_range_delBarType_delBarHarmonicTypeForms (hkl : p + q + 1 + l = 2 * d) :
+    Disjoint (LinearMap.range (J.delBarType (F := ℂ) p q)) (J.delBarHarmonicTypeForms o hkl) :=
+  (J.disjoint_range_delBarType_ker_delBarCodifferential_comp_subtype o hJ hkl).mono_right
+    ((J.delBarHarmonicTypeForms_def o hkl).trans_le inf_le_left)
+
+include hJ in
+/-- `∂bar*`-exact forms of type `(p,q)` killed by `∂bar` vanish. -/
+theorem disjoint_range_delBarCodifferentialType_ker_delBarType (hkl : p + q + 1 + l = 2 * d) :
+    Disjoint (LinearMap.range (J.delBarCodifferentialType o hJ hkl))
+      (LinearMap.ker (J.delBarType (F := ℂ) p q)) := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨β, rfl⟩ hβ
+  have h := Submodule.disjoint_def.1
+    (J.disjoint_range_delBarCodifferentialSection_ker_delBarSection o hJ hkl)
+    (J.delBarCodifferentialSection o hkl
+      ((complexifiedFormSectionEquiv I₀ M (p + q + 1)).symm β)) ⟨_, rfl⟩
+    ((complexifiedFormSectionEquiv I₀ M (p + q + 1)).injective
+      (by simpa using congrArg Subtype.val (LinearMap.mem_ker.1 hβ)))
+  refine Subtype.ext ?_
+  simpa using congrArg (complexifiedFormSectionEquiv I₀ M (p + q)) h
+
+omit [T2Space M] [CompactSpace M] in
+/-- A section killed by `∂bar*` and `∂bar` gives a form killed by `∂bar*` and `∂bar`. -/
+private theorem delBarCodifferential_eq_zero_and_delBar_eq_zero_of_mem_ker_inf_ker
+    (hkl : k + 1 + l = 2 * d)
+    {h : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯}
+    (hh : h ∈ LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
+      LinearMap.ker (J.delBarSection (k + 1))) :
+    J.delBarCodifferential o hkl (complexifiedFormSectionEquiv I₀ M (k + 1) h) = 0 ∧
+      J.delBar (complexifiedFormSectionEquiv I₀ M (k + 1) h) = 0 := by
+  constructor
+  · rw [← complexifiedFormSectionEquiv_delBarCodifferentialSection,
+      LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).1, map_zero]
+  · rw [← complexifiedFormSectionEquiv_delBarSection,
+      LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).2, map_zero]
+
+omit [T2Space M] [CompactSpace M] in
+include hJ in
+/-- The component of type `(p, q + 1)` of a form killed by `∂bar*` and `∂bar` is a harmonic form of
+type `(p, q + 1)`. -/
+private theorem typeProjection_mem_delBarHarmonicTypeForms (hkl : p + q + 1 + l = 2 * d)
+    {h : SmoothForm I₀ M ℂ (p + q + 1)} (hh₁ : J.delBarCodifferential o hkl h = 0)
+    (hh₂ : J.delBar h = 0) :
+    (⟨J.typeProjection p (q + 1) h, (J.mem_typeForms p (q + 1) _).2
+      (J.isOfType_typeProjection rfl _)⟩ : J.typeForms (F := ℂ) p (q + 1)) ∈
+      J.delBarHarmonicTypeForms o hkl :=
+  (J.mem_delBarHarmonicTypeForms o hkl _).2
+    ⟨(J.typeProjection_delBarCodifferential o hkl hJ p q h).symm.trans (by rw [hh₁, map_zero]),
+      (J.typeProjection_delBar p (q + 1) h).symm.trans (by rw [hh₂, map_zero])⟩
+
+include hJ in
+/-- Every smooth `(k + 1)`-form, `0 < k + 1 < 2d`, is `∂bar ρ + h + ∂bar* γ` with `h` killed by
+`∂bar*` and `∂bar`. -/
+private theorem exists_delBar_add_add_delBarCodifferential_eq (hkl : k + 1 + (l + 1) = 2 * d)
+    (hkl' : k + 1 + 1 + l = 2 * d) (φ : SmoothForm I₀ M ℂ (k + 1)) :
+    ∃ (ρ : SmoothForm I₀ M ℂ k) (h : SmoothForm I₀ M ℂ (k + 1))
+      (γ : SmoothForm I₀ M ℂ (k + 1 + 1)), J.delBarCodifferential o hkl h = 0 ∧
+        J.delBar h = 0 ∧ J.delBar ρ + h + J.delBarCodifferential o hkl' γ = φ := by
+  have hmem : (complexifiedFormSectionEquiv I₀ M (k + 1)).symm φ ∈
+      LinearMap.range (J.delBarSection k) ⊔
+          (LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
+            LinearMap.ker (J.delBarSection (k + 1))) ⊔
+        LinearMap.range (J.delBarCodifferentialSection o hkl') := by
+    rw [J.range_delBarSection_sup_ker_inf_ker_sup_range_eq_top o hJ hkl hkl']
+    exact Submodule.mem_top
+  obtain ⟨_, hy, _, ⟨γ, rfl⟩, hsum⟩ := Submodule.mem_sup.1 hmem
+  obtain ⟨_, ⟨ρ, rfl⟩, h, hh, rfl⟩ := Submodule.mem_sup.1 hy
+  obtain ⟨hh₁, hh₂⟩ :=
+    J.delBarCodifferential_eq_zero_and_delBar_eq_zero_of_mem_ker_inf_ker o hkl hh
+  exact ⟨complexifiedFormSectionEquiv I₀ M k ρ, _, complexifiedFormSectionEquiv I₀ M (k + 1 + 1) γ,
+    hh₁, hh₂, by simpa using congrArg (complexifiedFormSectionEquiv I₀ M (k + 1)) hsum⟩
+
+include hJ in
+/-- **The Hodge decomposition in each bidegree.** On a compact oriented Riemannian manifold of real
+dimension `2d`, with a smooth almost complex structure `J` skew-adjoint for the metric at every
+point, every smooth form of type `(p, q + 1)`, `p + q + 1 < 2d`, is the sum of `∂bar` of a form of
+type `(p,q)`, a harmonic form of type `(p, q + 1)`, killed by `∂bar*` and `∂bar`, and `∂bar*` of a
+form of type `(p, q + 2)`. No integrability of `J` is needed. For integrable `J` the sum is direct,
+by `disjoint_range_delBarType_delBarHarmonicTypeForms` and
+`disjoint_range_delBarType_sup_delBarHarmonicTypeForms_range_delBarCodifferentialType`. -/
+theorem range_delBarType_sup_delBarHarmonicTypeForms_sup_range_delBarCodifferentialType_eq_top
+    (hkl : p + q + 1 + (l + 1) = 2 * d) (hkl' : p + (q + 1) + 1 + l = 2 * d) :
+    LinearMap.range (J.delBarType (F := ℂ) p q) ⊔ J.delBarHarmonicTypeForms o hkl ⊔
+      LinearMap.range (J.delBarCodifferentialType o hJ hkl') = ⊤ := by
+  -- Decompose `β = ∂bar ρ + h + ∂bar* γ` without regard to types, and project to the type
+  -- `(p, q + 1)`. As in `ker_delBarType_eq_range_sup_delBarHarmonicTypeForms`, the degrees
+  -- `p + (q + 1)` and `p + q + 1` agree definitionally but not syntactically.
+  refine eq_top_iff.2 fun β _ ↦ ?_
+  obtain ⟨ρ, h, γ, hh₁, hh₂, hsum⟩ := J.exists_delBar_add_add_delBarCodifferential_eq o hJ hkl hkl'
+    (β : SmoothForm I₀ M ℂ (p + (q + 1)))
+  refine Submodule.mem_sup.2 ⟨_, Submodule.mem_sup.2
+      ⟨J.delBarType p q ⟨J.typeProjection p q ρ, (J.mem_typeForms p q _).2
+          (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩,
+        _, J.typeProjection_mem_delBarHarmonicTypeForms o hJ hkl hh₁ hh₂, rfl⟩,
+      J.delBarCodifferentialType o hJ hkl' ⟨J.typeProjection p (q + 1 + 1) γ,
+        (J.mem_typeForms p (q + 1 + 1) _).2 (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩,
+      Subtype.ext ?_⟩
+  refine Eq.trans ?_ ((congrArg (J.typeProjection p (q + 1)) hsum).trans
+    ((J.mem_typeForms p (q + 1) _).1 β.property).typeProjection_self)
+  rw [map_add, map_add, J.typeProjection_delBar,
+    J.typeProjection_delBarCodifferential o hkl' hJ, Submodule.coe_add, Submodule.coe_add,
+    coe_delBarType, coe_delBarCodifferentialType]
+
+include hJ in
+/-- Every smooth `p`-form, `p < 2d`, is `σ + h + ∂bar* γ` with `∂bar h = 0` and `σ` without
+component of type `(p, 0)`: on functions `σ = 0`, and in positive degree `σ` is `∂bar`-exact. -/
+private theorem exists_add_add_delBarCodifferential_eq (hkl : p + 0 + 1 + l = 2 * d)
+    (φ : SmoothForm I₀ M ℂ (p + 0)) :
+    ∃ (σ h : SmoothForm I₀ M ℂ (p + 0)) (γ : SmoothForm I₀ M ℂ (p + 0 + 1)),
+      J.typeProjection p 0 σ = 0 ∧ J.delBar h = 0 ∧ σ + h + J.delBarCodifferential o hkl γ = φ := by
+  cases p with
+  | zero =>
+    -- On functions, `φ = h + ∂bar* γ` with `∂bar h = 0`.
+    have hmem : (complexifiedFormSectionEquiv I₀ M 0).symm φ ∈
+        LinearMap.ker (J.delBarSection 0) ⊔
+          LinearMap.range (J.delBarCodifferentialSection o hkl) :=
+      (J.isCompl_ker_delBarSection_zero_range_delBarCodifferentialSection o hJ
+        hkl).sup_eq_top ▸ Submodule.mem_top
+    obtain ⟨h, hh, _, ⟨γ, rfl⟩, hsum⟩ := Submodule.mem_sup.1 hmem
+    refine ⟨0, complexifiedFormSectionEquiv I₀ M 0 h,
+      complexifiedFormSectionEquiv I₀ M (0 + 1) γ, map_zero _, ?_, ?_⟩
+    · rw [← complexifiedFormSectionEquiv_delBarSection, LinearMap.mem_ker.1 hh, map_zero]
+    · simpa using congrArg (complexifiedFormSectionEquiv I₀ M 0) hsum
+  | succ k =>
+    -- In positive degree, `φ = ∂bar ρ + h + ∂bar* γ` with `h` harmonic.
+    obtain ⟨ρ, h, γ, -, hh, hsum⟩ := J.exists_delBar_add_add_delBarCodifferential_eq o hJ
+      (by omega : k + 1 + (l + 1) = 2 * d) hkl φ
+    exact ⟨J.delBar ρ, h, γ, J.typeProjection_zero_right_delBar_eq_zero (k + 1) _, hh, hsum⟩
+
+include hJ in
+/-- **The Hodge decomposition in bidegree `(p, 0)`.** On a compact oriented Riemannian manifold of
+real dimension `2d`, with a smooth almost complex structure `J` skew-adjoint for the metric at every
+point, the smooth forms of type `(p, 0)`, `p < 2d`, are the direct sum of the `∂bar`-closed ones and
+the image under `∂bar*` of the forms of type `(p, 1)`. No integrability of `J` is needed. -/
+theorem isCompl_ker_delBarType_zero_range_delBarCodifferentialType
+    (hkl : p + 0 + 1 + l = 2 * d) :
+    IsCompl (LinearMap.ker (J.delBarType (F := ℂ) p 0))
+      (LinearMap.range (J.delBarCodifferentialType o hJ hkl)) := by
+  refine ⟨(J.disjoint_range_delBarCodifferentialType_ker_delBarType o hJ hkl).symm,
+    codisjoint_iff.2 (eq_top_iff.2 fun β _ ↦ ?_)⟩
+  -- Write `β = σ + h + ∂bar* γ` and project to the type `(p, 0)`, which kills `σ`.
+  obtain ⟨σ, h, γ, hσ, hh, hsum⟩ := J.exists_add_add_delBarCodifferential_eq o hJ hkl β
+  refine Submodule.mem_sup.2 ⟨⟨J.typeProjection p 0 h, (J.mem_typeForms p 0 _).2
+      (J.isOfType_typeProjection rfl _)⟩, LinearMap.mem_ker.2 <| Subtype.ext ?_,
+    J.delBarCodifferentialType o hJ hkl ⟨J.typeProjection p 1 γ, (J.mem_typeForms p 1 _).2
+      (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩, Subtype.ext ?_⟩
+  · rw [coe_delBarType, ZeroMemClass.coe_zero]
+    exact (J.typeProjection_delBar p 0 h).symm.trans (by rw [hh, map_zero])
+  · refine Eq.trans ?_ ((congrArg (J.typeProjection p 0) hsum).trans
+      ((J.mem_typeForms p 0 _).1 β.property).typeProjection_self)
+    rw [map_add, map_add, hσ, zero_add (J.typeProjection p 0 h), Submodule.coe_add,
+      coe_delBarCodifferentialType]
+    exact congrArg (J.typeProjection p 0 h + ·)
+      (J.typeProjection_delBarCodifferential o hkl hJ p 0 γ).symm
+
 variable (hN : J.nijenhuis = 0)
 
 include hJ hN in
@@ -432,23 +756,14 @@ theorem ker_delBarType_eq_range_sup_delBarHarmonicTypeForms (hkl : p + q + 1 + l
       (complexifiedFormSectionEquiv I₀ M (p + q + 1 + 1)).injective (by simpa [e'] using hβ')
     rw [J.ker_delBarSection_eq_range_sup_ker_inf_ker o hJ hN hkl] at hmem
     obtain ⟨_, ⟨ρ, rfl⟩, h, hh, hsum⟩ := Submodule.mem_sup.1 hmem
-    have hh₁ : J.delBarCodifferential o hkl (e' h) = 0 := by
-      rw [← complexifiedFormSectionEquiv_delBarCodifferentialSection,
-        LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).1, map_zero]
-    have hh₂ : J.delBar (e' h) = 0 := by
-      rw [← complexifiedFormSectionEquiv_delBarSection,
-        LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).2, map_zero]
+    obtain ⟨hh₁, hh₂⟩ :=
+      J.delBarCodifferential_eq_zero_and_delBar_eq_zero_of_mem_ker_inf_ker o hkl hh
     have hsum' : J.delBar (e ρ) + e' h = (β : SmoothForm I₀ M ℂ (p + (q + 1))) := by
       simpa [e, e'] using congrArg e' hsum
     refine Submodule.mem_sup.2
       ⟨J.delBarType p q ⟨J.typeProjection p q (e ρ), (J.mem_typeForms p q _).2
           (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩,
-        ⟨J.typeProjection p (q + 1) (e' h), (J.mem_typeForms p (q + 1) _).2
-          (J.isOfType_typeProjection rfl _)⟩, (J.mem_delBarHarmonicTypeForms o hkl _).2 ⟨?_, ?_⟩,
-        Subtype.ext ?_⟩
-    · exact (J.typeProjection_delBarCodifferential o hkl hJ p q (e' h)).symm.trans
-        (by rw [hh₁, map_zero])
-    · exact (J.typeProjection_delBar p (q + 1) (e' h)).symm.trans (by rw [hh₂, map_zero])
+        _, J.typeProjection_mem_delBarHarmonicTypeForms o hJ hkl hh₁ hh₂, Subtype.ext ?_⟩
     · refine Eq.trans ?_ ((congrArg (J.typeProjection p (q + 1)) hsum').trans
         ((J.mem_typeForms p (q + 1) _).1 β.property).typeProjection_self)
       rw [map_add, J.typeProjection_delBar, Submodule.coe_add, coe_delBarType]
@@ -456,6 +771,84 @@ theorem ker_delBarType_eq_range_sup_delBarHarmonicTypeForms (hkl : p + q + 1 + l
     refine LinearMap.mem_ker.2 <| Subtype.ext ?_
     rw [coe_delBarType, coe_delBarType]
     exact J.delBar_delBar_eq_zero_of_nijenhuis_eq_zero hN (α : SmoothForm I₀ M ℂ (p + q))
+
+include hJ hN in
+/-- **`∂bar`-closed and `∂bar*`-exact forms are complementary in each bidegree.** On a compact
+oriented Riemannian manifold of real dimension `2d`, with an integrable almost complex structure `J`
+skew-adjoint for the metric at every point, the smooth forms of type `(p, q + 1)`,
+`p + q + 1 < 2d`, are the direct sum of the `∂bar`-closed ones and the image under `∂bar*` of the
+forms of type `(p, q + 2)`. With
+`TauCeti.SmoothAlmostComplexStructure.ker_delBarType_eq_range_sup_delBarHarmonicTypeForms`, this
+is the direct sum of `∂bar`-exact, harmonic and `∂bar*`-exact forms of type `(p, q + 1)`. In
+bidegree `(p, 0)` this is
+`TauCeti.SmoothAlmostComplexStructure.isCompl_ker_delBarType_zero_range_delBarCodifferentialType`,
+which needs no integrability. -/
+theorem isCompl_ker_delBarType_range_delBarCodifferentialType
+    (hkl : p + (q + 1) + 1 + l = 2 * d) :
+    IsCompl (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)))
+      (LinearMap.range (J.delBarCodifferentialType o hJ hkl)) := by
+  have hkl' : p + q + 1 + (l + 1) = 2 * d := by omega
+  refine ⟨(J.disjoint_range_delBarCodifferentialType_ker_delBarType o hJ hkl).symm,
+    codisjoint_iff.2 (eq_top_iff.2 ?_)⟩
+  rw [← J.range_delBarType_sup_delBarHarmonicTypeForms_sup_range_delBarCodifferentialType_eq_top
+    o hJ hkl' hkl, ← J.ker_delBarType_eq_range_sup_delBarHarmonicTypeForms o hJ hN hkl']
+
+include hJ hN in
+/-- **The Hodge decomposition in each bidegree is direct.** On a compact oriented Riemannian
+manifold of real dimension `2d`, with an integrable almost complex structure `J` skew-adjoint for
+the metric at every point, a form of type `(p, q + 1)` that is both the sum of a `∂bar`-exact and a
+harmonic form, and `∂bar*` of a form of type `(p, q + 2)`, vanishes. With
+`TauCeti.SmoothAlmostComplexStructure.disjoint_range_delBarType_delBarHarmonicTypeForms`, the three
+summands of the Hodge decomposition in each bidegree are independent. -/
+theorem disjoint_range_delBarType_sup_delBarHarmonicTypeForms_range_delBarCodifferentialType
+    (hkl : p + q + 1 + (l + 1) = 2 * d) (hkl' : p + (q + 1) + 1 + l = 2 * d) :
+    Disjoint (LinearMap.range (J.delBarType (F := ℂ) p q) ⊔ J.delBarHarmonicTypeForms o hkl)
+      (LinearMap.range (J.delBarCodifferentialType o hJ hkl')) := by
+  rw [← J.ker_delBarType_eq_range_sup_delBarHarmonicTypeForms o hJ hN hkl]
+  exact (J.disjoint_range_delBarCodifferentialType_ker_delBarType o hJ hkl').symm
+
+include hJ hN in
+/-- **`∂bar`-exact forms and the kernel of `∂bar*` are complementary in each bidegree.** On a
+compact oriented Riemannian manifold of real dimension `2d`, with an integrable almost complex
+structure `J` skew-adjoint for the metric at every point, the smooth forms of type `(p, q + 1)`,
+`0 < p + q + 1 ≤ 2d`, are the direct sum of `∂bar` of the forms of type `(p,q)` and the kernel of
+`∂bar*`. -/
+theorem isCompl_range_delBarType_ker_delBarCodifferentialType (hkl : p + q + 1 + l = 2 * d) :
+    IsCompl (LinearMap.range (J.delBarType (F := ℂ) p q))
+      (LinearMap.ker (J.delBarCodifferentialType o hJ hkl)) := by
+  refine ⟨?_, codisjoint_iff.2 (eq_top_iff.2 ?_)⟩
+  · rw [ker_delBarCodifferentialType]
+    exact J.disjoint_range_delBarType_ker_delBarCodifferential_comp_subtype o hJ hkl
+  have hharm : J.delBarHarmonicTypeForms o hkl ≤
+      LinearMap.ker (J.delBarCodifferentialType o hJ hkl) := by
+    rw [J.delBarHarmonicTypeForms_eq_ker_inf_ker o hJ hkl]
+    exact inf_le_left
+  cases l with
+  | zero =>
+    -- In the top degree every form is `∂bar`-closed: `∂bar` of a form of type `(p, q + 1)` has
+    -- type `(p, q + 2)` in degree `2d + 1`, so it vanishes.
+    have hE : finrank ℝ (CoordinateSpace n) = 2 * d := by rw [← o.card_eq, Fintype.card_fin]
+    have htop : ⊤ ≤ LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) := fun β _ ↦
+      LinearMap.mem_ker.2 <| Subtype.ext <| by
+        have hβ := ((J.mem_typeForms p (q + 1) _).1 β.property).delBar
+        rw [coe_delBarType, ZeroMemClass.coe_zero]
+        by_cases hp : d < p
+        · exact hβ.eq_zero_of_finrank_lt_two_mul_left (by omega)
+        · exact hβ.eq_zero_of_finrank_lt_two_mul_right (by omega)
+    refine htop.trans ?_
+    rw [J.ker_delBarType_eq_range_sup_delBarHarmonicTypeForms o hJ hN hkl]
+    exact sup_le_sup_left hharm _
+  | succ l =>
+    -- Otherwise, the `∂bar*`-exact summand of the Hodge decomposition is killed by `∂bar*`.
+    rw [← J.range_delBarType_sup_delBarHarmonicTypeForms_sup_range_delBarCodifferentialType_eq_top
+      o hJ hkl (by omega : p + (q + 1) + 1 + l = 2 * d)]
+    refine sup_le (sup_le_sup_left hharm _) ?_
+    rintro _ ⟨γ, rfl⟩
+    refine le_sup_right (a := LinearMap.range (J.delBarType (F := ℂ) p q))
+      (LinearMap.mem_ker.2 <| Subtype.ext ?_)
+    rw [coe_delBarCodifferentialType, coe_delBarCodifferentialType, ZeroMemClass.coe_zero]
+    exact J.delBarCodifferential_delBarCodifferential_of_nijenhuis_eq_zero hN o hkl (l' := l)
+      (by omega) (γ : SmoothForm I₀ M ℂ (p + (q + 1 + 1)))
 
 -- As in `TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Complex`, inferring the coefficient
 -- ring through nested submodules of smooth forms exceeds the default instance budget, so it is

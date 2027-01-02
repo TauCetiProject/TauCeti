@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.Action.Regular
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Finsupp.Pi
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import Mathlib.RepresentationTheory.Invariants
@@ -31,12 +31,11 @@ A function `f` is invariant exactly when `f (g • x) = ε g x • f x` for all 
 (`TauCeti.mem_invariants_signedPermRep_iff`). In particular its value at `x` is fixed by the sign
 `ε g x` of every element `g` of the stabilizer of `x`: it lies in the submodule
 `TauCeti.signFixed R ε x` (`TauCeti.apply_mem_signFixed_of_mem_invariants`). On the stabilizer,
-`ε (·) x` is a character with values `±1`, so this submodule is the invariants of a rank-one sign
-representation of the stabilizer on `M`. It is all of `M` when the character is trivial
-(`TauCeti.signFixed_eq_top`), and zero when the character is nontrivial and `2` is a nonzerodivisor
-on `M` (`TauCeti.signFixed_eq_bot`), for instance when `2` is invertible in `R`. Without that
-hypothesis it need not vanish: over `𝔽₂` the sign `-1` acts trivially, and over `ℤ/4` the vectors
-fixed by `-1` are the `2`-torsion.
+`ε (·) x` is a character with values `±1`. If it is trivial, every vector is fixed
+(`TauCeti.signFixed_eq_top`). Otherwise the fixed vectors form the `2`-torsion submodule
+`Submodule.torsionBy R M 2` (`TauCeti.signFixed_eq_torsionBy`): a vector `m` is fixed by both signs
+exactly when `-m = m`, or equivalently `m + m = 0`. For example, the sign `-1` fixes all of `𝔽₂`
+but only `0` and `2` in `ℤ/4`.
 
 **The orbit decomposition.** When every orbit is finite, an invariant function is determined by
 its values at a chosen representative of each orbit, and these values can be prescribed freely in
@@ -49,8 +48,9 @@ its value at `ω.out`, which does not depend on the choice of `a`
 simplices of a space is; only the orbits have to be finite, as they are for a finite group
 (`Finite.finite_mulAction_orbit`).
 
-When `2` is a nonzerodivisor on `M`, each orbit therefore contributes a copy of `M` if the sign
-character of the stabilizer of one, equivalently every, point of the orbit is trivial
+When `2` is a nonzerodivisor on `M` (for instance when `2` is invertible in `R`), each orbit
+therefore contributes a copy of `M` if the sign character of the stabilizer of one, equivalently
+every, point of the orbit is trivial
 (`TauCeti.forall_smul_eq_imp_eq_one_smul_iff`), and nothing otherwise. The invariants are then
 the finitely supported functions with values in `M` on the set `TauCeti.trivialSignOrbits ε` of
 orbits with trivial stabilizer sign (`TauCeti.invariantsSignedPermRepEquivFinsupp`), and the
@@ -76,8 +76,8 @@ vector with value `1` at one point and `±1` at the other.
 
 * `TauCeti.signedPermRep_apply_smul`: the action reads `(g • f) (g • x) = ε g x • f x`.
 * `TauCeti.mem_invariants_signedPermRep_iff`: the invariance condition on coefficients.
-* `TauCeti.signFixed_eq_top`, `TauCeti.signFixed_eq_bot`: the stabilizer-sign-fixed vectors are
-  everything for a trivial sign and nothing for a nontrivial sign, when `2` is a nonzerodivisor.
+* `TauCeti.signFixed_eq_top`, `TauCeti.signFixed_eq_torsionBy`: the fixed vectors are all of `M`
+  for a trivial stabilizer sign and the `2`-torsion of `M` otherwise.
 * `TauCeti.smul_eq_smul_of_mem_signFixed`: the value `ε a x • m` at `a • x` is well defined.
 * `TauCeti.orbitSignFixed_eq_supported`: when `2` is a nonzerodivisor, the orbit coefficients are
   the functions supported on the orbits with trivial stabilizer sign.
@@ -155,18 +155,18 @@ theorem signFixed_eq_top {x : X} (h : ∀ g : G, g • x = x → ε g x = 1) :
     signFixed R ε x = (⊤ : Submodule R M) :=
   eq_top_iff.2 fun _ _ ↦ mem_signFixed_iff.2 fun g hg ↦ by rw [h g hg, one_smul]
 
-/-- If some element of the stabilizer of `x` has sign `-1` and `2` is a nonzerodivisor on `M`, no
-nonzero vector is fixed: a fixed vector `m` has `-m = m`. -/
-theorem signFixed_eq_bot (h2 : IsSMulRegular M (2 : R)) {x : X}
-    (h : ∃ g : G, g • x = x ∧ ε g x ≠ 1) : signFixed R ε x = (⊥ : Submodule R M) := by
-  obtain ⟨g, hg, hne⟩ := h
-  refine eq_bot_iff.2 fun m hm ↦ (Submodule.mem_bot R).2 <|
-    isSMulRegular_iff_right_eq_zero_of_smul.1 h2 m ?_
-  have hneg : -m = m := by
-    have hfix := mem_signFixed_iff.1 hm g hg
-    rwa [(Int.units_eq_one_or _).resolve_left hne, Units.neg_smul, one_smul] at hfix
-  rw [two_smul]
-  exact neg_eq_iff_add_eq_zero.1 hneg
+/-- If some element of the stabilizer of `x` has sign `-1`, the fixed vectors are exactly the
+`2`-torsion of `M`. -/
+theorem signFixed_eq_torsionBy {x : X} (h : ∃ g : G, g • x = x ∧ ε g x ≠ 1) :
+    signFixed R ε x = Submodule.torsionBy R M 2 := by
+  ext m
+  rw [mem_signFixed_iff, Submodule.mem_torsionBy_iff, two_smul, ← neg_eq_iff_add_eq_zero]
+  refine ⟨fun hm ↦ ?_, fun hm g _ ↦ ?_⟩
+  · obtain ⟨g, hg, hne⟩ := h
+    simpa only [Int.units_ne_iff_eq_neg.mp hne, Units.neg_smul, one_smul] using hm g hg
+  · obtain hs | hs := Int.units_eq_one_or (ε g x)
+    · rw [hs, one_smul]
+    · rwa [hs, Units.neg_smul, one_smul]
 
 end SignFixed
 
@@ -377,7 +377,8 @@ theorem orbitSignFixed_eq_supported (h2 : IsSMulRegular M (2 : R)) :
   refine ⟨fun hc ω hω ↦ ?_, fun hc ω ↦ ?_⟩
   · have h : ∃ g : G, g • ω.out = ω.out ∧ ε g ω.out ≠ 1 := by
       simpa [mem_trivialSignOrbits_iff, not_forall] using hω
-    simpa [signFixed_eq_bot h2 h] using hc ω
+    simpa only [signFixed_eq_torsionBy h, (isSMulRegular_iff_torsionBy_eq_bot M _).1 h2,
+      Submodule.mem_bot] using hc ω
   · by_cases hω : ω ∈ trivialSignOrbits ε
     · rw [signFixed_eq_top (mem_trivialSignOrbits_iff.1 hω)]
       exact Submodule.mem_top
@@ -425,7 +426,8 @@ theorem invariantsSignedPermRepEquivFinsupp_symm_apply_eq_zero
     ((invariantsSignedPermRepEquivFinsupp R M hε hfin h2).symm c).property x
   rw [mk_mem_trivialSignOrbits_iff hε] at hx
   push Not at hx
-  simpa [signFixed_eq_bot h2 hx] using hf
+  simpa only [signFixed_eq_torsionBy hx, (isSMulRegular_iff_torsionBy_eq_bot M _).1 h2,
+    Submodule.mem_bot] using hf
 
 end Group
 

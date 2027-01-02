@@ -21,7 +21,9 @@ exponent `n` its `n`-th power is at most the sum of the `n`-th powers of the coo
 power is the power of the norm (`Pi.norm_pow`), and multiplying by a family of unit-norm elements
 preserves the norm (`Pi.norm_mul_of_forall_norm_eq_one`). Replacing a coordinate of a point of the
 closed ball of radius `R` about `0` by an element of norm at most `R` stays in that ball
-(`Pi.norm_update_le`).
+(`Pi.norm_update_le`). For the extended norms, `‖f‖ₑ ≤ r` holds exactly when every coordinate
+satisfies it (`TauCeti.pi_eNorm_le_iff`, `TauCeti.eNorm_le_pi_eNorm`, with the multiplicative forms
+`TauCeti.pi_eNorm_le_iff'` and `TauCeti.eNorm_le_pi_eNorm'`).
 
 Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at most `‖c‖`
 (`Pi.norm_single_apply_le`).
@@ -46,6 +48,26 @@ satisfies `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` giv
 -/
 
 public section
+
+open scoped ENNReal
+
+/-- The extended norm on a finite product of seminormed groups is at most `r` exactly when every
+coordinate has extended norm at most `r`. -/
+@[to_additive pi_eNorm_le_iff /-- The extended norm on a finite product of seminormed additive
+groups is at most `r` exactly when every coordinate has extended norm at most `r`. -/]
+theorem TauCeti.pi_eNorm_le_iff' {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedGroup (E i)] {f : ∀ i, E i} {r : ℝ≥0∞} : ‖f‖ₑ ≤ r ↔ ∀ i, ‖f i‖ₑ ≤ r := by
+  induction r with
+  | top => simp
+  | coe r => simp only [eNorm_le_coe, pi_nnNorm_le_iff']
+
+/-- Every coordinate of an element of a finite product of seminormed groups has extended norm at
+most that of the element. -/
+@[to_additive eNorm_le_pi_eNorm /-- Every coordinate of an element of a finite product of seminormed
+additive groups has extended norm at most that of the element. -/]
+theorem TauCeti.eNorm_le_pi_eNorm' {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedGroup (E i)] (f : ∀ i, E i) (i : ι) : ‖f i‖ₑ ≤ ‖f‖ₑ :=
+  pi_eNorm_le_iff'.1 le_rfl i
 
 /-- The norm on a nonempty finite product of seminormed groups is attained at some coordinate. -/
 theorem Pi.exists_norm_apply_eq_norm {ι : Type*} [Fintype ι] [Nonempty ι] {E : ι → Type*}
