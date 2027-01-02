@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.LabelledTree
 public import TauCeti.Combinatorics.CombinatorialMap.Opening.Distance
-import TauCeti.Combinatorics.CombinatorialMap.Connectivity
 
 /-!
 # The opening of a pointed planar quadrangulation is a tree
@@ -65,13 +64,9 @@ include hv
 /-- **The opening of a pointed quadrangulation is a tree iff the quadrangulation is planar.** Here
 `v` is the only local minimum of the labels. -/
 theorem isTree_cvsOpening_iff : (Q.cvsOpening ℓ hQ hσ hα).IsTree ↔ Q.IsPlanar := by
-  have hconn : Q.IsConnected := by
-    refine isConnected_of_forall_exists_apply_α_lt (v := v) hσ fun x hx ↦ ?_
-    obtain ⟨y, hyx, hy⟩ := not_isLocalMinVertex_iff.1 (mt (hv _) hx)
-    rw [notMem_openingDarts_iff Q ℓ hα] at hy
-    exact ⟨y, hyx, by omega⟩
-  simp only [isTree_iff, isPlanar_iff, isConnected_cvsOpening hQ hσ hα hv, hconn,
-    eulerChar_cvsOpening, faceCount_cvsOpening hQ hσ hα hv, and_true]
+  simp only [isTree_iff, isPlanar_iff, isConnected_cvsOpening hQ hσ hα hv,
+    isConnected_of_forall_isLocalMinVertex_eq hσ hα hv, eulerChar_cvsOpening,
+    faceCount_cvsOpening hQ hσ hα hv, and_true]
 
 /-- **The opening of a pointed planar quadrangulation is a labelled tree map.** Here `v` is the only
 local minimum of the labels, and the labels of the opening are shifted to have the value `0` at a

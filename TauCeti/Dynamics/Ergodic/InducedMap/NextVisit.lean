@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.InducedMap
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # The next visit of an orbit to a set
@@ -29,6 +30,8 @@ first-return map `TauCeti.inducedMap T A x` with the points that never come to `
   not visited at the times `1, …, n`.
 * `TauCeti.nextVisit_eq_of_subset`: if `A ⊆ B` and the next visit to `B`, when there is one, lies
   in `A`, then the next visits to `A` and to `B` agree.
+* `Equiv.Perm.nextVisit_symm_eq_some_iff`: for a permutation and two points of `A`, the next visits
+  backwards are the inverse of the next visits forwards.
 -/
 
 public section
@@ -137,5 +140,19 @@ theorem nextVisit_eq_of_subset (hAB : A ⊆ B) (h : ∀ y, nextVisit T B x = som
   | some y =>
     obtain ⟨n, hn, hy, -, hlt⟩ := nextVisit_eq_some_iff.1 hB
     exact nextVisit_eq_some_iff.2 ⟨n, hn, hy, h y hB, fun i hi hin hA ↦ hlt i hi hin (hAB hA)⟩
+
+/-- **Next visits backwards.** Let `x` and `y` be points of `A`. Then `y` is the next visit to `A`
+after `x` under the inverse of a permutation `σ` iff `x` is the next visit to `A` after `y` under
+`σ`. -/
+theorem _root_.Equiv.Perm.nextVisit_symm_eq_some_iff (σ : Equiv.Perm X) (hx : x ∈ A) (hy : y ∈ A) :
+    nextVisit σ.symm A x = some y ↔ nextVisit σ A y = some x := by
+  have key (τ : Equiv.Perm X) {x y : X} (hx : x ∈ A) (h : nextVisit τ.symm A x = some y) :
+      nextVisit τ A y = some x := by
+    obtain ⟨n, hn, rfl, -, hno⟩ := nextVisit_eq_some_iff.1 h
+    refine nextVisit_eq_some_iff.2
+      ⟨n, hn, τ.iterate_apply_iterate_symm_apply n x, hx, fun i hi hin ↦ ?_⟩
+    rw [LeftInverse.iterate_iterate_of_le τ.rightInverse_symm hin.le]
+    exact hno _ (by omega) (by omega)
+  exact ⟨key σ hx, fun h ↦ key σ.symm hy (by rwa [Equiv.symm_symm])⟩
 
 end TauCeti

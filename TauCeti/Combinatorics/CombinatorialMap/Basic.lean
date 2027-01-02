@@ -233,6 +233,13 @@ theorem faceOf_eq_faceOf_iff {d d' : D} :
     M.faceOf d = M.faceOf d' ↔ M.facePerm.SameCycle d d' :=
   Quotient.eq
 
+/-- The darts of the vertex of `d` are those on the cycle of `d` under the rotation. -/
+theorem preimage_vertexOf_singleton (d : D) :
+    M.vertexOf ⁻¹' {M.vertexOf d} = {d' | M.σ.SameCycle d d'} := by
+  ext d'
+  rw [Set.mem_preimage, Set.mem_singleton_iff, eq_comm, vertexOf_eq_vertexOf_iff,
+    Set.mem_ofPred_eq]
+
 /-- The darts of the face of `d` are those on the cycle of `d` under the face permutation. -/
 theorem preimage_faceOf_singleton (d : D) :
     M.faceOf ⁻¹' {M.faceOf d} = {d' | M.facePerm.SameCycle d d'} := by
@@ -469,6 +476,12 @@ theorem vertexDegree_out_vertexOf (d : D) : M.vertexDegree (M.vertexOf d).out = 
 @[simp]
 theorem faceDegree_out_faceOf (d : D) : M.faceDegree (M.faceOf d).out = M.faceDegree d :=
   M.faceDegree_eq_of_faceOf_eq (M.faceOf_out (M.faceOf d))
+
+/-- The number of darts of the vertex of `d` is the degree of this vertex. If the vertex has
+infinitely many darts, then both sides are `0`. -/
+theorem ncard_preimage_vertexOf (d : D) :
+    (M.vertexOf ⁻¹' {M.vertexOf d}).ncard = M.vertexDegree d := by
+  rw [preimage_vertexOf_singleton, vertexDegree_def, Perm.ncard_setOf_sameCycle]
 
 /-- The number of darts of the face of `d` is the degree of this face. If the face is infinite, then
 both sides are `0`. -/
