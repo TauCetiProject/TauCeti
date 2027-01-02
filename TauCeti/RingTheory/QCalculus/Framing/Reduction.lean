@@ -40,7 +40,8 @@ are the partial derivatives of `S` in the coordinates
 
 * `TauCeti.QFraming.mk_gamma`: `γ_s` is the identity modulo `JE`.
 * `TauCeti.QFraming.reducedDeriv_coord_self`, `TauCeti.QFraming.reducedDeriv_coord_of_ne`,
-  `TauCeti.QFraming.lie_reducedDeriv_eq_zero`: `∂_s x_t = δ_st`, and the `∂_s` commute.
+  `TauCeti.QFraming.lie_reducedDeriv_eq_zero`, `TauCeti.QFraming.pairwise_commute_reducedDeriv`:
+  `∂_s x_t = δ_st`, and the `∂_s` commute.
 * `TauCeti.QConnection.reducedNabla_smul`: the Leibniz rule `∇_s (f m) = f ∇_s m + ∂_s f m`.
 * `TauCeti.QConnection.reducedNabla_comm`: the reduced operators commute.
 * `TauCeti.QConnection.mapQ_reducedNabla`: horizontal maps commute with the reduced operators.
@@ -113,6 +114,14 @@ theorem lie_reducedDeriv_eq_zero (s t : ι) :
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
   rw [Derivation.commutator_apply, reducedDeriv_mk, reducedDeriv_mk, reducedDeriv_mk,
     reducedDeriv_mk, qDeriv_comm, sub_self, zero_apply]
+
+/-- The reduced derivations `∂_s` are a commuting family of endomorphisms, so that they have a
+Koszul complex. -/
+theorem pairwise_commute_reducedDeriv : Pairwise fun s t ↦ Commute
+    (F.reducedDeriv J hq s : Module.End D (E ⧸ J.map (algebraMap D E))) (F.reducedDeriv J hq t) :=
+  fun s t _ ↦ commute_iff_lie_eq.2 <| by
+    rw [← Derivation.commutator_coe_linear_map, lie_reducedDeriv_eq_zero,
+      Derivation.coe_zero_linearMap]
 
 end QFraming
 

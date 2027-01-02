@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Homology.Embedding.IsSupported
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import TauCeti.Algebra.Homology.HomologicalComplex.SMulDifferential
 public import TauCeti.RingTheory.KoszulComplex.Commuting
 
 import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -40,6 +41,8 @@ that every `g i` annihilates Koszul cohomology, and so does every multiple of `g
 * `TauCeti.koszulCochainComplex D hD`: the Koszul complex `K_M(D)` of a commuting family.
 * `TauCeti.koszulCochainComplexMap f hf`: the chain map `K_M(D) ⟶ K_N(D')` of a linear map
   `f : M → N` that intertwines the families `D` and `D'`.
+* `TauCeti.koszulCochainComplexSMulDifferentialIso`: multiplying the differential of `K_M(D)` by a
+  scalar `h` gives `K_M(h D)`.
 
 ## Main results
 
@@ -47,10 +50,17 @@ that every `g i` annihilates Koszul cohomology, and so does every multiple of `g
   differential.
 * `TauCeti.isSMulRegular_koszulCochainComplex_X`: if `f` is a nonzerodivisor on `M`, it is one on
   every term of `K_M(D)`.
-* `TauCeti.isStrictlySupported_koszulCochainComplex`: `K_M(D)` is concentrated in nonnegative
+* `TauCeti.isStrictlySupported_koszulCochainComplex`,
+  `TauCeti.isStrictlyGE_koszulCochainComplex`: `K_M(D)` is concentrated in nonnegative
   degrees.
+* `TauCeti.exists_koszulCochainsInt_apply_eq` and `TauCeti.exists_smul_eq_koszulCochainsInt_iff`:
+  the coefficients of a cochain can be prescribed, and it is a multiple of a scalar exactly when all
+  its coefficients are.
 * `TauCeti.koszulCochainComplexMap_id` and `TauCeti.koszulCochainComplexMap_comp`: the chain map
   `K_M(D) ⟶ K_N(D')` is functorial in the linear map.
+* `TauCeti.koszulCochainComplexMap_f_surjective` and
+  `TauCeti.koszulCochainComplexMap_f_apply_eq_zero_iff`: if `f` is surjective, or has kernel `r M`,
+  then so does the chain map in every degree.
 * `TauCeti.smul_homology_koszulCochainComplex_eq_zero`: if `E * D i = f • 1` with `E` commuting
   with the family, then `f` annihilates the cohomology of `K_M(D)`.
 
@@ -118,6 +128,25 @@ theorem koszulCochainsInt_ext {n : ℤ} {ω ω' : koszulCochainsInt R ι M n}
     by_cases hJ : (#J : ℤ) = n
     · exact h J hJ
     · rw [mem_koszulCochainsInt.mp ω.property J hJ, mem_koszulCochainsInt.mp ω'.property J hJ]
+
+/-- The coefficients of a Koszul cochain of integer degree `n` on the index sets of cardinality `n`
+can be prescribed. -/
+theorem exists_koszulCochainsInt_apply_eq (n : ℤ) (m : Finset ι → M) :
+    ∃ ω : koszulCochainsInt R ι M n, ∀ J : Finset ι, (#J : ℤ) = n → ω.val J = m J := by
+  classical
+  exact ⟨⟨fun J ↦ if (#J : ℤ) = n then m J else 0,
+    mem_koszulCochainsInt.2 fun _ hJ ↦ ite_eq_right hJ⟩, fun _ hJ ↦ ite_eq_left hJ⟩
+
+/-- A Koszul cochain is a multiple of a scalar `r` exactly when all its coefficients are. -/
+theorem exists_smul_eq_koszulCochainsInt_iff {r : R} {n : ℤ} {ω : koszulCochainsInt R ι M n} :
+    (∃ ν, r • ν = ω) ↔ ∀ J, ∃ m, r • m = ω.val J := by
+  refine ⟨?_, fun H ↦ ?_⟩
+  · rintro ⟨ν, rfl⟩ J
+    exact ⟨ν.val J, by rw [Submodule.coe_smul, Pi.smul_apply]⟩
+  · choose m hm using H
+    obtain ⟨ν, hν⟩ := exists_koszulCochainsInt_apply_eq (R := R) n m
+    exact ⟨ν, koszulCochainsInt_ext fun J hJ ↦ by
+      rw [Submodule.coe_smul, Pi.smul_apply, hν J hJ, hm]⟩
 
 variable [LinearOrder ι]
 
@@ -195,6 +224,12 @@ theorem koszulCochainComplex_X_smul_val (r : R) {n : ℤ} (ω : (koszulCochainCo
     Subtype.val (r • ω) = r • Subtype.val ω :=
   rfl
 
+/-- The zero cochain of a term of `K_M(D)` has zero coefficients. -/
+@[simp]
+theorem koszulCochainComplex_X_zero_val {n : ℤ} :
+    Subtype.val (0 : (koszulCochainComplex D hD).X n) = 0 :=
+  rfl
+
 /-- If `f` is a nonzerodivisor on `M`, it is a nonzerodivisor on every term of `K_M(D)`. -/
 theorem isSMulRegular_koszulCochainComplex_X {f : R} (hM : IsSMulRegular M f) (n : ℤ) :
     IsSMulRegular ((koszulCochainComplex D hD).X n) f :=
@@ -210,6 +245,11 @@ instance isStrictlySupported_koszulCochainComplex :
       infer_instance
     rw [koszulCochainComplex_X]
     exact ModuleCat.isZero_of_subsingleton _
+
+/-- The complex `K_M(D)` is concentrated in degrees at least `0`. -/
+instance isStrictlyGE_koszulCochainComplex :
+    CochainComplex.IsStrictlyGE (koszulCochainComplex D hD) 0 :=
+  (CochainComplex.isStrictlySupported_embeddingUpNat_iff_isStrictlyGE_zero _).1 inferInstance
 
 section Map
 
@@ -255,9 +295,70 @@ theorem koszulCochainComplexMap_comp (f : M →ₗ[R] N) (hf : ∀ i, f ∘ₗ D
   ext n ω : 3
   exact Subtype.ext rfl
 
+/-- A surjective linear map of coefficients induces surjections on the terms of the Koszul
+complexes. -/
+theorem koszulCochainComplexMap_f_surjective (f : M →ₗ[R] N) (hf : ∀ i, f ∘ₗ D i = D' i ∘ₗ f)
+    (hsurj : Function.Surjective f) (n : ℤ) :
+    Function.Surjective ((koszulCochainComplexMap (hD := hD) (hD' := hD') f hf).f n) := by
+  intro ω
+  choose m hm using fun J ↦ hsurj (Subtype.val ω J)
+  obtain ⟨ν, hν⟩ := exists_koszulCochainsInt_apply_eq (R := R) n m
+  refine ⟨ν, koszulCochainsInt_ext fun J hJ ↦ ?_⟩
+  refine (congrFun (koszulCochainComplexMap_f_apply_val f hf n ν) J).trans ?_
+  rw [Function.comp_apply, hν J hJ, hm]
+
+/-- If the kernel of a linear map `f` of coefficients is `r M`, then the kernel of the induced map
+on a term of the Koszul complexes consists of the multiples of `r`. -/
+theorem koszulCochainComplexMap_f_apply_eq_zero_iff {r : R} {f : M →ₗ[R] N}
+    {hf : ∀ i, f ∘ₗ D i = D' i ∘ₗ f} (hker : ∀ m, f m = 0 ↔ ∃ m', r • m' = m) {n : ℤ}
+    {ω : (koszulCochainComplex D hD).X n} :
+    (koszulCochainComplexMap (hD' := hD') f hf).f n ω = 0 ↔ ∃ ν, r • ν = ω := by
+  refine Iff.trans ?_ exists_smul_eq_koszulCochainsInt_iff.symm
+  refine Subtype.ext_iff.trans ?_
+  simp [funext_iff, hker]
+
 end Map
 
 end Complex
+
+section SMulDifferential
+
+variable {R : Type u} [CommRing R] {ι : Type w} [LinearOrder ι] {M : Type v} [AddCommGroup M]
+  [Module R M] {D D' : ι → Module.End R M} (hD : Pairwise fun i j ↦ Commute (D i) (D j))
+  (hD' : Pairwise fun i j ↦ Commute (D' i) (D' j)) {h : R}
+
+/-- Multiplying the differential of the Koszul complex of `D` by `h` gives the Koszul complex of
+the family `h D`. -/
+noncomputable def koszulCochainComplexSMulDifferentialIso (hDD' : ∀ i, D' i = h • D i) :
+    (koszulCochainComplex D hD).smulDifferential h ≅ koszulCochainComplex D' hD' :=
+  HomologicalComplex.Hom.isoOfComponents (fun n ↦ Iso.refl ((koszulCochainComplex D hD).X n)) (by
+    rintro n _ rfl
+    obtain rfl : D' = h • D := funext hDD'
+    ext ω : 2
+    -- The components are identities, so the two composites are the differentials by definition.
+    refine Subtype.ext ((koszulCochainComplex_d_apply _ hD' rfl ω).trans ?_)
+    rw [koszulCochainDifferential_smul, LinearMap.smul_apply,
+      ← koszulCochainComplex_d_apply D hD rfl ω, ← koszulCochainComplex_X_smul_val]
+    exact congrArg Subtype.val (HomologicalComplex.smulDifferential_d_apply
+      (K := koszulCochainComplex D hD) h ω).symm)
+
+/-- The isomorphism does not change the underlying cochain. -/
+@[simp]
+theorem koszulCochainComplexSMulDifferentialIso_hom_f_apply_val (hDD' : ∀ i, D' i = h • D i)
+    {n : ℤ} (ω : (koszulCochainComplex D hD).X n) :
+    Subtype.val ((koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom.f n ω) =
+      Subtype.val ω :=
+  (rfl)
+
+/-- The inverse of the isomorphism does not change the underlying cochain. -/
+@[simp]
+theorem koszulCochainComplexSMulDifferentialIso_inv_f_apply_val (hDD' : ∀ i, D' i = h • D i)
+    {n : ℤ} (ω : (koszulCochainComplex D' hD').X n) :
+    Subtype.val ((koszulCochainComplexSMulDifferentialIso hD hD' hDD').inv.f n ω) =
+      Subtype.val ω :=
+  (rfl)
+
+end SMulDifferential
 
 section Annihilator
 

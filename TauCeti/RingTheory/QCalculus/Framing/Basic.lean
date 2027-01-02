@@ -40,6 +40,8 @@ The nonzerodivisor condition excludes `q = 1` unless `E` is trivial or there are
 
 * `TauCeti.QFraming.smul_coord_mul_qDeriv`, `TauCeti.QFraming.qDeriv_eq_iff`: the characterization
   `(q - 1) x_s ∇_s f = γ_s f - f`.
+* `TauCeti.QFraming.isSMulRegular_sub_one`: if there is a coordinate, `q - 1` is a nonzerodivisor
+  on `E`.
 * `TauCeti.QFraming.qDeriv_mul`: the twisted Leibniz rule.
 * `TauCeti.QFraming.qDeriv_comm`: the `q`-derivatives commute.
 * `TauCeti.QFraming.map_qDeriv`: the `q`-derivatives are natural.
@@ -123,6 +125,15 @@ theorem toModifiedSMul_gamma (s : ι) : F.toModifiedSMul.gamma s = F.gamma s :=
 theorem smul_coord_mul_left_cancel {s : ι} {f g : E}
     (h : (q - 1) • F.coord s * f = (q - 1) • F.coord s * g) : f = g :=
   F.toModifiedSMul.coord_mul_left_cancel (by rwa [toModifiedSMul_coord])
+
+include F in
+/-- If there is a coordinate, `q - 1` is a nonzerodivisor on `E`. Without coordinates a `q`-framing
+carries no information on `q`. -/
+theorem isSMulRegular_sub_one [Nonempty ι] : IsSMulRegular E (q - 1) := fun f g h ↦ by
+  obtain ⟨s⟩ := ‹Nonempty ι›
+  refine F.smul_coord_mul_left_cancel (s := s) ?_
+  rw [smul_mul_assoc, smul_mul_assoc, ← mul_smul_comm, ← mul_smul_comm]
+  exact congrArg (F.coord s * ·) h
 
 /-- The **`q`-derivative** `∇_s f = (γ_s f - f) / ((q - 1) x_s)` in the direction of the coordinate
 `x_s` of a `q`-framing. It is characterized by `(q - 1) x_s ∇_s f = γ_s f - f`
