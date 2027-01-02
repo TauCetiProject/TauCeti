@@ -92,6 +92,7 @@ every edge contains every vertex.
   component of one of its points has another point in this component.
 * `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of a vertex is nontrivial
   exactly when the vertex lies in the support of the graph.
+* `SimpleGraph.Dart.nontrivialComponent`: the component containing a dart, unchanged by reversal.
 * `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
   with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne`: given distinct components
@@ -201,6 +202,27 @@ theorem nontrivial_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
   have : Nontrivial (G.connectedComponentMk v) := h.coe_sort
   obtain ⟨w, hw⟩ := (G.connectedComponentMk v).exists_adj_toSimpleGraph ⟨v, rfl⟩
   exact ⟨w, (ConnectedComponent.toSimpleGraph_adj _ rfl w.property).mp hw⟩
+
+section
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- The nontrivial component containing a dart. -/
+def Dart.nontrivialComponent (d : G.Dart) :
+    {C : G.ConnectedComponent // C.supp.Nontrivial} :=
+  ⟨G.connectedComponentMk d.fst, nontrivial_supp_connectedComponentMk_iff.mpr ⟨_, d.adj⟩⟩
+
+@[simp]
+theorem Dart.nontrivialComponent_val (d : G.Dart) :
+    d.nontrivialComponent.val = G.connectedComponentMk d.fst := (rfl)
+
+@[simp]
+theorem Dart.nontrivialComponent_symm (d : G.Dart) :
+    d.symm.nontrivialComponent = d.nontrivialComponent := by
+  apply Subtype.ext
+  exact ConnectedComponent.connectedComponentMk_eq_of_adj d.adj.symm
+
+end
 
 /-- A function that is constant along the edges of a graph is constant along reachability. -/
 theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → β}

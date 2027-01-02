@@ -175,11 +175,10 @@ attribute [local instance] Bimod.monBicategory
 /-- Forgetting the dagger Frobenius property is a pseudofunctor from the bicategory of Q-systems to
 Mathlib's bicategory of monoid objects and bimodules. On 1-morphisms and 2-morphisms it is the
 inclusion of the full subcategory of dagger Frobenius bimodules. -/
--- In `Bimod.monBicategory` the whiskerings, the associators and the unitors are by definition
--- `Bimod.whiskerLeft`, `Bimod.whiskerRight`, `Bimod.associatorBimod`, `Bimod.leftUnitorBimod` and
--- `Bimod.rightUnitorBimod`, and composition of 2-morphisms is that of bimodules. The proofs below
--- use this identification when they apply the comparison lemmas of `Bimod/RelTensor.lean`. On the
--- side of `QSystem C` the operations are rewritten with the lemmas above.
+-- On both sides the whiskerings, the associators and the unitors are rewritten with the lemmas that
+-- describe them. The proofs then apply the comparison lemmas of `Bimod/RelTensor.lean`, which are
+-- about morphisms of bimodules: composition in `Bimod.monBicategory` is by definition that of
+-- bimodules, for 1-morphisms (`Bimod.monBicategory_comp`) and for 2-morphisms.
 @[expose, simps! obj map map₂ mapId mapComp]
 noncomputable def toMonBicategory : QSystem C ⥤ᵖ Mon C where
   obj P := P.toMon
@@ -190,21 +189,23 @@ noncomputable def toMonBicategory : QSystem C ⥤ᵖ Mon C where
   mapId _ := Iso.refl _
   mapComp M N := relTensorIso M.obj N.obj
   map₂_whisker_left _ _ _ g := by
-    rw [whiskerLeft_hom]
+    rw [whiskerLeft_hom, Bimod.monBicategory_whiskerLeft]
     exact (Iso.inv_comp_eq _).1 (whiskerLeft_comp_relTensorIso_inv g.hom).symm
   map₂_whisker_right f _ := by
-    rw [whiskerRight_hom]
+    rw [whiskerRight_hom, Bimod.monBicategory_whiskerRight]
     exact (Iso.inv_comp_eq _).1 (whiskerRight_comp_relTensorIso_inv f.hom).symm
   map₂_associator M N K := by
-    rw [associator_hom_hom]
+    rw [associator_hom_hom, Bimod.monBicategory_associator_hom]
     exact (Iso.inv_comp_eq _).1 ((Iso.inv_comp_eq
       (whiskerRightIso (B := Mon C) (relTensorIso M.obj N.obj) K.obj)).1
         (whiskerRight_relTensorIso_inv_comp_relAssociator_hom M.obj N.obj K.obj))
   map₂_left_unitor N := by
-    rw [leftUnitor_hom_hom, Iso.refl_hom, id_whiskerRight, Category.id_comp]
+    rw [leftUnitor_hom_hom, Iso.refl_hom, id_whiskerRight, Category.id_comp,
+      Bimod.monBicategory_leftUnitor_hom]
     exact (congrArg Iso.hom (relTensorIso_trans_leftUnitorBimod N.obj)).symm
   map₂_right_unitor M := by
-    rw [rightUnitor_hom_hom, Iso.refl_hom, whiskerLeft_id, Category.id_comp]
+    rw [rightUnitor_hom_hom, Iso.refl_hom, whiskerLeft_id, Category.id_comp,
+      Bimod.monBicategory_rightUnitor_hom]
     exact (congrArg Iso.hom (relTensorIso_trans_rightUnitorBimod M.obj)).symm
 
 /-- The pseudofunctor `TauCeti.QSystem.toMonBicategory` is fully faithful on each Hom category. -/

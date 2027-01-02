@@ -31,7 +31,8 @@ For flat `S`, the canonical map on coinvariants is an algebra equivalence
 This follows by expressing coinvariants as an equalizer and applying Mathlib's
 `AlgHom.tensorEqualizerEquiv`. The equivalence identifies functions invariant under an
 affine monoid action after flat base change with the scalar extension of the original
-invariant algebra.
+invariant algebra. As an equality of subalgebras of `S ⊗[R] A` this is
+`TauCeti.ComoduleAlgebra.baseChange_coinvariants`.
 
 For arbitrary `S` the same construction gives the canonical map
 `TauCeti.ComoduleAlgebra.coinvariantsScalarExtension`, which is in general not bijective.
@@ -98,6 +99,12 @@ noncomputable def scalarExtension : ComoduleAlgebra S (S ⊗[R] H) (S ⊗[R] A) 
     simp
   coact_mul z z' := by
     simp only [Comodule.baseChange_coact, baseChangeCoact_eq, map_mul]
+
+/-- The comodule underlying the scalar extension of a comodule algebra is `Comodule.baseChange`. -/
+theorem scalarExtension_toComodule :
+    (scalarExtension (R := R) (H := H) (A := A) S).toComodule =
+      Comodule.baseChange (R := R) (H := H) (M := A) S :=
+  (rfl)
 
 /-- The scalar-extended coaction is the original coaction tensored with `S`, followed by
 distribution of scalar extension over the tensor product. -/
@@ -204,6 +211,16 @@ theorem range_map_val_coinvariants_eq
     LinearMap.ker_baseChange_of_flat_quotient_range,
     ker_coactSubTmulOne, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
     Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
+
+/-- **Coinvariants commute with flat scalar extension**, as an equality of subalgebras of
+`S ⊗ A`. -/
+theorem baseChange_coinvariants [Module.Flat R S] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariants R H A).baseChange S = coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  apply Subalgebra.toSubmodule_injective
+  rw [Subalgebra.toSubmodule_baseChange, toSubmodule_coinvariants, toSubmodule_coinvariants,
+    baseChange_fixedSubcomodule, scalarExtension_toComodule]
 
 /-- For a flat bialgebra `H` and a flat comodule algebra `A` over a Dedekind domain, the quotient of
 `A` by the coinvariants is flat. So `coinvariantsScalarExtension_injective` applies to every
