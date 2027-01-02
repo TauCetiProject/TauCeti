@@ -88,6 +88,10 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   lower sums onto strictly increasing index pairs.
 * `Finset.prod_prod_filter_lt_insert_of_forall_lt`: inserting a new largest element into `s` adds
   to the product over the increasing pairs only the factors pairing it with the old elements.
+* `Finset.exists_prod_lt_comp_swap`, `Finset.prod_lt_comp_swap_mul` and
+  `Finset.prod_lt_comp_swap`: exchanging adjacent indices in a product over the increasing pairs of
+  `s` replaces only their mutual factor; the additive forms are `Finset.exists_sum_lt_comp_swap`,
+  `Finset.sum_lt_comp_swap_add` and `Finset.sum_lt_comp_swap`.
 * `Finset.sum_mul_sum_eq_sum_add_sum_filter_lt`: expands a product of two sums over the same
   finite set into the diagonal terms and the strictly increasing pairs.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
@@ -778,41 +782,64 @@ theorem sum_finStrictUpper_eq_sum_range {E : Type*} [AddCommMonoid E]
 
 end StrictUpper
 
-/-- For an adjacent exchange, the products over increasing pairs before and after the exchange
-share a common product, with only the factor at the exchanged pair differing. No cancellation
-or nonvanishing assumption is needed. -/
-theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [CommMonoid M]
-    (F : α → α → M) {a b : α} (hab : a ⋖ b) : ∃ R : M,
-      (∏ p : α × α, if p.1 < p.2 then F (Equiv.swap a b p.1) (Equiv.swap a b p.2)
-        else 1) = F b a * R ∧
-      (∏ p : α × α, if p.1 < p.2 then F p.1 p.2 else 1) = F a b * R := by
-  classical
-  set σ := Equiv.swap a b
-  set f : α × α → M := fun p => if p.1 < p.2 then F p.1 p.2 else 1
-  set g : α × α → M := fun p => if σ p.1 < σ p.2 then F p.1 p.2 else 1
-  set s := (Finset.univ.erase (a, b)).erase (b, a)
-  have hsplit (H : α × α → M) :
-      ∏ p, H p = H (a, b) * (H (b, a) * ∏ p ∈ s, H p) := by
-    rw [Finset.mul_prod_erase _ _ (by simp [hab.lt.ne']),
-      Finset.mul_prod_erase _ _ (Finset.mem_univ _)]
-  have hg : (∏ p : α × α, if p.1 < p.2 then F (σ p.1) (σ p.2) else 1) = ∏ p, g p := by
-    rw [← (Equiv.prodCongr σ σ).prod_comp]
-    simp only [Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, σ, Equiv.swap_apply_self, g]
-  have hfg : ∀ p ∈ s, g p = f p := fun p hp => by
-    simp only [s, Finset.mem_erase, ne_eq, Finset.mem_univ, and_true] at hp
-    simp only [f, g, σ, Equiv.swap_apply_lt_swap_apply_iff hab
-      (fun h' => hp.2 (Prod.ext h'.1 h'.2)) (fun h' => hp.1 (Prod.ext h'.1 h'.2))]
-  refine ⟨∏ p ∈ s, f p, ?_, ?_⟩
-  · rw [hg, hsplit g, Finset.prod_congr rfl hfg]
-    simp [g, σ, hab.lt, hab.lt.not_gt]
-  -- Fold the local abbreviation f to apply the common product decomposition.
-  · change (∏ p, f p) = _
-    rw [hsplit]
-    simp [f, hab.lt, hab.lt.not_gt]
-
 end TauCeti
 
 namespace Finset
+
+/-- For an exchange of adjacent elements `a ⋖ b` of `s`, the products over the increasing pairs of
+`s` before and after the exchange share a common product, with only the factor at the exchanged pair
+differing. No cancellation or nonvanishing assumption is needed. -/
+@[to_additive /-- For an exchange of adjacent elements `a ⋖ b` of `s`, the sums over the increasing
+pairs of `s` before and after the exchange share a common sum, with only the term at the exchanged
+pair differing. No cancellation assumption is needed. -/]
+theorem exists_prod_lt_comp_swap {α M : Type*} [LinearOrder α] [CommMonoid M]
+    (F : α → α → M) {s : Finset α} {a b : α} (hab : a ⋖ b) (ha : a ∈ s) (hb : b ∈ s) : ∃ R : M,
+      (∏ p ∈ s ×ˢ s, if p.1 < p.2 then F (Equiv.swap a b p.1) (Equiv.swap a b p.2)
+        else 1) = F b a * R ∧
+      (∏ p ∈ s ×ˢ s, if p.1 < p.2 then F p.1 p.2 else 1) = F a b * R := by
+  set σ := Equiv.swap a b
+  have hσ {x : α} : σ x ∈ s ↔ x ∈ s := Equiv.swap_apply_mem_iff (iff_of_true ha hb)
+  set t := ((s ×ˢ s).erase (a, b)).erase (b, a)
+  have hsplit (H : α × α → M) :
+      ∏ p ∈ s ×ˢ s, H p = H (a, b) * (H (b, a) * ∏ p ∈ t, H p) := by
+    rw [mul_prod_erase _ _ (by simp [hab.lt.ne', ha, hb]),
+      mul_prod_erase _ _ (mem_product.2 ⟨ha, hb⟩)]
+  have hσprod : (∏ p ∈ s ×ˢ s, if p.1 < p.2 then F (σ p.1) (σ p.2) else 1) =
+      ∏ p ∈ s ×ˢ s, if σ p.1 < σ p.2 then F p.1 p.2 else 1 :=
+    prod_equiv (σ.prodCongr σ) (fun p ↦ by simp [hσ]) fun p _ ↦ by simp [σ]
+  have hcongr : (∏ p ∈ t, if σ p.1 < σ p.2 then F p.1 p.2 else 1) =
+      ∏ p ∈ t, if p.1 < p.2 then F p.1 p.2 else 1 := prod_congr rfl fun p hp ↦ by
+    simp only [t, mem_erase, ne_eq] at hp
+    simp only [σ, Equiv.swap_apply_lt_swap_apply_iff hab
+      (fun h ↦ hp.2.1 (Prod.ext h.1 h.2)) (fun h ↦ hp.1 (Prod.ext h.1 h.2))]
+  refine ⟨∏ p ∈ t, if p.1 < p.2 then F p.1 p.2 else 1, ?_, ?_⟩
+  · rw [hσprod, hsplit, hcongr]
+    simp [σ, hab.lt, hab.lt.not_gt]
+  · rw [hsplit]
+    simp [hab.lt, hab.lt.not_gt]
+
+/-- Swapping adjacent indices in a product over the increasing pairs of `s` exchanges the factor
+`f i j` for `f j i`. -/
+@[to_additive /-- Swapping adjacent indices in a sum over the increasing pairs of `s` exchanges the
+term `f i j` for `f j i`. -/]
+theorem prod_lt_comp_swap_mul {α M : Type*} [LinearOrder α] [CommMonoid M]
+    (f : α → α → M) {s : Finset α} {i j : α} (hij : i ⋖ j) (hi : i ∈ s) (hj : j ∈ s) :
+    (∏ a ∈ s, ∏ b ∈ s, if a < b then f (Equiv.swap i j a) (Equiv.swap i j b) else 1) * f i j =
+      (∏ a ∈ s, ∏ b ∈ s, if a < b then f a b else 1) * f j i := by
+  obtain ⟨R, h₁, h₂⟩ := exists_prod_lt_comp_swap f hij hi hj
+  rw [prod_product] at h₁ h₂
+  rw [h₁, h₂]
+  ac_rfl
+
+/-- Swapping adjacent indices in a product over the increasing pairs of `s` replaces only their
+mutual factor. -/
+@[to_additive /-- Swapping adjacent indices in a sum over the increasing pairs of `s` replaces only
+their mutual term. -/]
+theorem prod_lt_comp_swap {α M : Type*} [LinearOrder α] [CommGroup M]
+    (f : α → α → M) {s : Finset α} {i j : α} (hij : i ⋖ j) (hi : i ∈ s) (hj : j ∈ s) :
+    (∏ a ∈ s, ∏ b ∈ s, if a < b then f (Equiv.swap i j a) (Equiv.swap i j b) else 1) =
+      (∏ a ∈ s, ∏ b ∈ s, if a < b then f a b else 1) * f j i / f i j :=
+  eq_div_of_mul_eq' (prod_lt_comp_swap_mul f hij hi hj)
 
 /-- A function symmetric on a finite set `s` in a linear order sums over the ordered pairs of
 distinct elements of `s` to twice its sum over the increasing pairs. -/

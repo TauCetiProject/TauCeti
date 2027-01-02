@@ -572,12 +572,10 @@ private lemma insert_map_succAboveEmb_map_frontEquiv (S : Finset (Fin n)) :
 they avoid `c`. -/
 private lemma inversions_map_succAboveEmb (S : Finset (Fin n)) :
     (S.map c.succAboveEmb).inversions (frontEquiv c) = ∅ := by
-  ext ⟨x, y⟩
-  simp only [mem_inversions, mem_map, Fin.coe_succAboveEmb, notMem_empty, iff_false, not_and]
-  rintro ⟨a, -, rfl⟩ ⟨b, -, rfl⟩ hab
-  have ha (a : Fin n) : frontEquiv c (c.succAbove a) = a := finSuccEquiv'_succAbove c a
-  rw [ha, ha, WithBot.coe_lt_coe, not_lt]
-  exact ((Fin.strictMono_succAbove c).lt_iff_lt.1 hab).le
+  have h : frontEquiv c ∘ c.succAboveEmb = ((↑) : Fin n → WithBot (Fin n)) :=
+    funext (finSuccEquiv'_succAbove c)
+  rw [inversions_map _ fun _ _ _ _ ↦ Fin.succAbove_lt_succAbove_iff, h,
+    inversions_eq_empty_of_monotoneOn (WithBot.coe_mono.monotoneOn _), map_empty]
 
 /-- Moving `c` to the front of a vertex containing `c` reverses the order of `c` and the
 elements of the vertex preceding it. -/

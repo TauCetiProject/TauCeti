@@ -114,10 +114,11 @@ theorem seminormalGamma_swap_mul (U : StandardYoungTableau μ) (k : ℕ) (hk : k
     (h : |axialDistance U.toTableau k hk| ≠ 1) :
     seminormalGamma Q (U.swap k hk h) * seminormalOffDiag Q (-axialDistance U.toTableau k hk) =
       seminormalGamma Q U * seminormalOffDiag Q (axialDistance U.toTableau k hk) := by
-  obtain ⟨R, hs, hU⟩ := TauCeti.exists_prod_lt_comp_swap
+  obtain ⟨R, hs, hU⟩ := Finset.exists_prod_lt_comp_swap
     (fun a b => pairWeight Q (labelContent U.toTableau a - labelContent U.toTableau b))
     (a := (⟨k, by omega⟩ : Fin μ.card)) (b := ⟨k + 1, hk⟩)
-    (Fin.covBy_of_val_add_one_eq rfl)
+    (Fin.covBy_of_val_add_one_eq rfl) (Finset.mem_univ _) (Finset.mem_univ _)
+  rw [Finset.univ_product_univ] at hs hU
   have key :
       (∏ p : Fin μ.card × Fin μ.card, if p.1 < p.2 then
         pairWeight Q (labelContent U.toTableau (Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩ p.1) -

@@ -9,7 +9,9 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Data.Finset.Inversions
+import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.Order.Interval.Finset.Basic
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Iwahori.Basic
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation

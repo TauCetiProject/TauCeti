@@ -42,6 +42,8 @@ and records that a locally finite order with a top and a bottom element is finit
 * `OrderEmbedding.map_Ioo`, `OrderEmbedding.map_Ico`: an order embedding with order-connected
   range maps `Finset.Ioo x y` onto `Finset.Ioo (e x) (e y)`, and likewise for `Finset.Ico`, the
   finite set forms of `OrderEmbedding.image_Ioo` and `OrderEmbedding.image_Ico`.
+* `exists_covBy_inversion_of_not_monotone`: a non-monotone map from a finite partial order to a
+  linear order has elements `i ⋖ j` with `f j < f i`.
 * `Finite.of_locallyFiniteOrder_of_boundedOrder`: a locally finite order with a top and a bottom
   element is finite.
 -/
@@ -185,3 +187,14 @@ end SuccAddOrder
 end LinearOrder
 
 end Finset
+
+/-- A non-monotone map from a finite partial order to a linear order has an adjacent inversion
+`i ⋖ j` with `f j < f i`. -/
+theorem exists_covBy_inversion_of_not_monotone {α β : Type*} [PartialOrder α] [Finite α]
+    [LinearOrder β] {f : α → β} (h : ¬ Monotone f) : ∃ i j : α, i ⋖ j ∧ f j < f i := by
+  classical
+  have := Fintype.ofFinite α
+  let : LocallyFiniteOrder α := Fintype.toLocallyFiniteOrder
+  by_contra hall
+  push Not at hall
+  exact h ((monotone_iff_forall_covBy f).mpr hall)

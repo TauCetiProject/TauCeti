@@ -12,7 +12,8 @@ import Mathlib.Data.Fintype.Sigma
 import Mathlib.Data.Set.Finite.Lemmas
 import TauCeti.Combinatorics.Quiver.FinitePaths
 import TauCeti.Combinatorics.Quiver.Vertices
-import TauCeti.Data.Finset.Inversions
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.Order.Interval.Finset.Basic
 
 /-!
 # The Lindström–Gessel–Viennot lemma

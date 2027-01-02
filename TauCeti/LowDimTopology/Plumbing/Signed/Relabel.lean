@@ -72,10 +72,9 @@ theorem neg_one_pow_card_inversions_mul_directionIndex {M : Type*} [Monoid M] [H
     (e : V ≃ W) (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     (-1 : M) ^ #(C.directions.inversions e) * (-1) ^ (C.map e).directionIndex (e v) =
       (-1) ^ #((C.directions.erase v).inversions e) * (-1) ^ C.directionIndex v := by
-  have h := card_inversions_insert_add_card_filter_lt e (notMem_erase v C.directions)
-  have heq : #{b ∈ C.directions.erase v | b < v ∧ e b = e v} = 0 :=
-    card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun _ _ ⟨hlt, he⟩ ↦ hlt.ne (e.injective he)
-  rw [insert_erase hv, heq, add_zero] at h
+  have h := card_inversions_insert_add_card_filter_lt_of_ne e
+    (fun _ _ hlt ↦ e.injective.ne hlt.ne) (notMem_erase v C.directions)
+  rw [insert_erase hv] at h
   have hW : (C.map e).directionIndex (e v) =
       #((C.directions.erase v).filter fun b => e b < e v) + 1 := by
     rw [directionIndex_eq_card_filter_lt_add_one _ ((C.apply_mem_map_directions e).2 hv),

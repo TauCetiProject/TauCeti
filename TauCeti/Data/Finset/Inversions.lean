@@ -11,7 +11,7 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Order.Cover
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fintype.Order
+import TauCeti.Data.Finset.Card
 import TauCeti.Logic.Equiv.Basic
 
 /-!
@@ -39,9 +39,10 @@ composition of maps that are injective on the finite sets involved
 
 * `Finset.inversions_univ`: on a whole finite type, the inversions are all pairs `a < b` with
   `f b < f a`.
-* `Finset.prod_inversions` and `Finset.prod_univ_inversions`: a product over the inversions of `f`
-  on `s` (or on a whole finite type) is the double product over all pairs `(i, j)` of the factors
-  at the inversions, and `1` elsewhere.
+* `Finset.prod_inversions`: a product over the inversions of `f` on `s` is the double product over
+  all pairs `(i, j)` of elements of `s` of the factors at the inversions, and `1` elsewhere.
+* `Finset.inversions_map`: the inversions on the image of `s` under an embedding `e` that preserves
+  and reflects `<` on `s` are the images of the inversions of `f ∘ e` on `s`.
 * `Finset.inversions_map_symm` and `Finset.card_inversions_map_symm`: the inversions of `e.symm`
   on `e(s)` are the images of the inversions of `e` on `s` with their entries exchanged, so `e` and
   `e.symm` have equally many inversions.
@@ -55,8 +56,8 @@ composition of maps that are injective on the finite sets involved
   and those involving `a`.
 * `Finset.notMem_inversions_iff`: for a map into a linear order, a pair `i < j` of elements of `s`
   is not an inversion exactly when `f i ≤ f j`.
-* `Finset.card_inversions_comp_strictAnti_add_card_inversions`: for `f` injective on `s` and a
-  strictly decreasing `g`, the numbers of inversions of `g ∘ f` and of `f` on `s` add up to
+* `Finset.card_inversions_comp_strictAnti_add_card_inversions`: for `f` injective on `s` and `g`
+  strictly decreasing on `f(s)`, the numbers of inversions of `g ∘ f` and of `f` on `s` add up to
   `(#s).choose 2`.
 * `Finset.card_inversions_toDual_comp`: comparing the values of a map injective on `s` in the
   reversed order turns `m` inversions into `(#s).choose 2 - m`.
@@ -68,11 +69,10 @@ composition of maps that are injective on the finite sets involved
   `i ⋖ j` removes exactly one inversion.
 * `Finset.neg_one_pow_card_inversions_comp_swap`: exchanging adjacent unequal entries flips the
   inversion sign.
-* `Finset.prod_lt_comp_swap_mul` and `Finset.sum_lt_comp_swap`: exchanging adjacent indices in a
-  weighted product or sum over ordered pairs of `s` replaces only their mutual contribution.
 * `Finset.card_inversions_insert_add_card_filter_lt`: comparing the inversions on `insert a s` and
   on `s` against the elements of `s` below `a`, those with value below `f a`, and those below `a`
-  with value equal to `f a`, up to an even number.
+  with value equal to `f a`, up to an even number. The last term vanishes if no element of `s`
+  below `a` has the value `f a` (`Finset.card_inversions_insert_add_card_filter_lt_of_ne`).
 * `Finset.neg_one_pow_card_inversions_insert`: the inversion sign of `f` on `insert a s`, compared
   with that on `s`, is the sign relating the number of elements of `s` below `a` to the number of
   elements of `s` with value below `f a`, whenever no element of `s` below `a` has the value `f a`.
@@ -102,10 +102,6 @@ composition of maps that are injective on the finite sets involved
   with distinct letters has `n.choose 2` minus the number of inversions of `w`.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
-* `Equiv.Perm.eq_one_of_monotone`: a monotone permutation of a well-ordered type, for instance of a
-  finite linear order, is the identity.
-* `exists_covBy_inversion_of_not_monotone`: a non-monotone map from a finite partial order to a
-  linear order has an adjacent inversion `i ⋖ j` with `f j < f i`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
   source order inserts exactly the inversion between their preimages.
 * `Equiv.Perm.prod_inversions_inv` and `Equiv.Perm.sum_inversions_inv`: inversion reindexes a
@@ -161,21 +157,34 @@ theorem prod_inversions {M : Type*} [CommMonoid M] (s : Finset α) (f : α → �
       ∏ i ∈ s, ∏ j ∈ s, if i < j ∧ f j < f i then w i j else 1 := by
   rw [inversions, prod_filter, prod_product]
 
-/-- A product over the inversions of `f` on a whole finite type is the double product over all
-pairs `(i, j)` whose factor is `w i j` when `i < j` and `f j < f i`, and `1` otherwise. -/
-@[to_additive /-- A sum over the inversions of `f` on a whole finite type is the double sum over
-all pairs `(i, j)` whose term is `w i j` when `i < j` and `f j < f i`, and `0` otherwise. -/]
-theorem prod_univ_inversions {M : Type*} [CommMonoid M] [Fintype α] (f : α → β)
-    (w : α → α → M) :
-    ∏ p ∈ univ.inversions f, w p.1 p.2 = ∏ i, ∏ j, if i < j ∧ f j < f i then w i j else 1 :=
-  prod_inversions univ f w
-
 /-- The inversions of `f` on `s` only depend on the values of `f` on `s`. -/
 theorem inversions_congr {f g : α → β} {s : Finset α} (h : ∀ a ∈ s, f a = g a) :
     s.inversions f = s.inversions g := by
   ext ⟨a, b⟩
   simp only [mem_inversions]
   exact and_congr_right fun ha ↦ and_congr_right fun hb ↦ by rw [h a ha, h b hb]
+
+/-- The inversions of `f` on the image of `s` under an embedding `e` that preserves and reflects the
+order of the elements of `s`, for instance an order embedding, are the images of the inversions of
+`f ∘ e` on `s`. -/
+theorem inversions_map {ι : Type*} [LT ι] [DecidableLT ι] (f : α → β) {s : Finset ι} {e : ι ↪ α}
+    (he : ∀ a ∈ s, ∀ b ∈ s, e a < e b ↔ a < b) :
+    (s.map e).inversions f = (s.inversions (f ∘ e)).map (e.prodMap e) := by
+  ext ⟨x, y⟩
+  simp only [mem_inversions, mem_map, Prod.exists, Function.Embedding.coe_prodMap, Prod.map_apply,
+    Prod.mk.injEq, comp_apply]
+  constructor
+  · rintro ⟨⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, hab, hf⟩
+    exact ⟨a, b, ⟨ha, hb, (he a ha b hb).1 hab, hf⟩, rfl, rfl⟩
+  · rintro ⟨a, b, ⟨ha, hb, hab, hf⟩, rfl, rfl⟩
+    exact ⟨⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, (he a ha b hb).2 hab, hf⟩
+
+/-- There are as many inversions of `f` on the image of `s` under an embedding `e` that preserves
+and reflects the order of the elements of `s` as there are of `f ∘ e` on `s`. -/
+theorem card_inversions_map {ι : Type*} [LT ι] [DecidableLT ι] (f : α → β) {s : Finset ι}
+    {e : ι ↪ α} (he : ∀ a ∈ s, ∀ b ∈ s, e a < e b ↔ a < b) :
+    #((s.map e).inversions f) = #(s.inversions (f ∘ e)) := by
+  rw [inversions_map f he, card_map]
 
 /-- The inversions of the inverse of an equivalence `e` on `e(s)` are the images of the inversions
 of `e` on `s`, with their entries exchanged. -/
@@ -208,6 +217,7 @@ theorem inversions_eq_empty_of_monotoneOn [Preorder α] [DecidableLT α] [Preord
 
 /-- On a partial order, a map into a linear order has no inversions on `s` if and only if it is
 monotone on `s`. -/
+@[simp]
 theorem inversions_eq_empty_iff [PartialOrder α] [DecidableLT α] [LinearOrder β]
     {f : α → β} {s : Finset α} : s.inversions f = ∅ ↔ MonotoneOn f s := by
   refine ⟨fun h a ha b hb hab ↦ ?_, inversions_eq_empty_of_monotoneOn⟩
@@ -229,8 +239,7 @@ theorem card_inversions_comp_swap_lt [Preorder α] [DecidableEq α] [DecidableLT
     #(s.inversions (f ∘ Equiv.swap i j)) < #(s.inversions f) := by
   set τ := Equiv.swap i j
   obtain ⟨hi, hj, hij, hfij⟩ := mem_inversions.mp h
-  have hτmem {x : α} : τ x ∈ s ↔ x ∈ s := by
-    simp only [τ, Equiv.swap_apply_def]; split_ifs <;> simp_all
+  have hτmem {x : α} : τ x ∈ s ↔ x ∈ s := Equiv.swap_apply_mem_iff (iff_of_true hi hj)
   -- Send an inversion `p` of `f ∘ τ` to `τ p` if `τ` keeps it ordered, and to `p` otherwise.
   let m : α × α → α × α := fun p ↦ if τ p.1 < τ p.2 then (τ p.1, τ p.2) else p
   refine (card_le_card_of_injOn m (fun ⟨a, b⟩ hp ↦ ?_) fun ⟨a, b⟩ hp ⟨c, d⟩ hq he ↦ ?_).trans_lt
@@ -333,28 +342,29 @@ theorem notMem_inversions_iff [LT α] [DecidableLT α] [LinearOrder β] {f : α 
     (i, j) ∉ s.inversions f ↔ f i ≤ f j := by
   simp [mem_inversions, hi, hj, hij]
 
-/-- Postcomposing a map injective on `s` with a strictly decreasing map turns its noninversions on
-`s` into inversions. The complement is taken among the pairs `a < b` in `s`. -/
+/-- Postcomposing a map `f` injective on `s` with a map strictly decreasing on `f(s)` turns the
+noninversions of `f` on `s` into inversions. The complement is taken among the pairs `a < b` in
+`s`. -/
 theorem inversions_comp_strictAnti [Preorder α] [DecidableEq α] [DecidableLT α] [LinearOrder β]
     [Preorder γ] [DecidableLT γ] {f : α → β} {s : Finset α} (hf : Set.InjOn f s)
-    {g : β → γ} (hg : StrictAnti g) :
+    {g : β → γ} (hg : StrictAntiOn g (s.image f)) :
     s.inversions (g ∘ f) = ((s ×ˢ s).filter fun p => p.1 < p.2) \ s.inversions f := by
   ext ⟨i, j⟩
-  simp only [mem_inversions, Function.comp_apply, hg.lt_iff_gt, mem_sdiff, mem_filter,
-    mem_product]
+  simp only [mem_inversions, Function.comp_apply, mem_sdiff, mem_filter, mem_product]
   constructor
   · rintro ⟨hi, hj, hij, h⟩
-    exact ⟨⟨⟨hi, hj⟩, hij⟩, fun h' => h.not_gt h'.2.2.2⟩
+    exact ⟨⟨⟨hi, hj⟩, hij⟩, fun h' =>
+      (hg (mem_image_of_mem f hj) (mem_image_of_mem f hi) h'.2.2.2).not_gt h⟩
   · rintro ⟨⟨⟨hi, hj⟩, hij⟩, h⟩
-    exact ⟨hi, hj, hij, lt_of_le_of_ne (le_of_not_gt fun h' => h ⟨hi, hj, hij, h'⟩)
-      (hf.ne hi hj hij.ne)⟩
+    exact ⟨hi, hj, hij, hg (mem_image_of_mem f hi) (mem_image_of_mem f hj) <|
+      lt_of_le_of_ne (le_of_not_gt fun h' => h ⟨hi, hj, hij, h'⟩) (hf.ne hi hj hij.ne)⟩
 
-/-- Postcomposing a map `f` injective on `s` with a strictly decreasing map `g` exchanges
+/-- Postcomposing a map `f` injective on `s` with a map `g` strictly decreasing on `f(s)` exchanges
 inversions and noninversions, so the numbers of inversions of `g ∘ f` and of `f` on `s` add up to
 the number `(#s).choose 2` of pairs `a < b` of elements of `s`. -/
 theorem card_inversions_comp_strictAnti_add_card_inversions [LinearOrder α] [LinearOrder β]
     [Preorder γ] [DecidableLT γ] {f : α → β} {s : Finset α} (hf : Set.InjOn f s)
-    {g : β → γ} (hg : StrictAnti g) :
+    {g : β → γ} (hg : StrictAntiOn g (s.image f)) :
     #(s.inversions (g ∘ f)) + #(s.inversions f) = (#s).choose 2 := by
   rw [inversions_comp_strictAnti hf hg, card_sdiff_add_card_eq_card
     (inversions_subset_filter_lt s f), card_product_filter_lt]
@@ -368,7 +378,7 @@ theorem card_inversions_toDual_comp [LinearOrder α] [LinearOrder β] {f : α �
     #(s.inversions (OrderDual.toDual ∘ f)) = (#s).choose 2 - #(s.inversions f) :=
   Nat.eq_sub_of_add_eq <|
     card_inversions_comp_strictAnti_add_card_inversions hf (g := OrderDual.toDual)
-      strictMono_id.dual_right
+      (strictMono_id.dual_right.strictAntiOn _)
 
 /-- Swapping the values at adjacent elements `i ⋖ j` of `s` with `f i < f j` adds the inversion
 `(i, j)` and relabels all other inversions by the same swap. -/
@@ -377,9 +387,8 @@ theorem inversions_comp_swap [LinearOrder α] [Preorder β] [DecidableLT β]
     (hi : i ∈ s) (hj : j ∈ s) (h : f i < f j) :
     s.inversions (f ∘ Equiv.swap i j) = insert (i, j) ((s.inversions f).map
       (Equiv.prodCongr (Equiv.swap i j) (Equiv.swap i j)).toEmbedding) := by
-  have hτ {a : α} : Equiv.swap i j a ∈ s ↔ a ∈ s := by
-    simp only [Equiv.swap_apply_def]
-    split_ifs <;> simp_all
+  have hτ {a : α} : Equiv.swap i j a ∈ s ↔ a ∈ s :=
+    Equiv.swap_apply_mem_iff (iff_of_true hi hj)
   ext ⟨a, b⟩
   simp only [mem_insert, mem_map_equiv, mem_inversions, Equiv.prodCongr_symm,
     Equiv.symm_swap, Equiv.prodCongr_apply, Prod.map_apply, comp_apply, hτ]
@@ -422,52 +431,6 @@ theorem neg_one_pow_card_inversions_comp_swap [LinearOrder α] [LinearOrder β]
     simp only [comp_def, ← hcard, pow_succ, mul_neg_one]
   · rw [← card_inversions_comp_swap_add_one hij hi hj hgt, pow_succ, mul_neg_one, neg_neg]
 
-/-- Swapping adjacent indices in a product over ordered pairs of `s` exchanges the factor `f i j`
-for `f j i`. -/
-@[to_additive /-- Swapping adjacent indices in a sum over ordered pairs of `s` exchanges the term
-`f i j` for `f j i`. -/]
-theorem prod_lt_comp_swap_mul [LinearOrder α] {M : Type*} [CommMonoid M]
-    (f : α → α → M) {s : Finset α} {i j : α} (hij : i ⋖ j) (hi : i ∈ s) (hj : j ∈ s) :
-    (∏ a ∈ s, ∏ b ∈ s, if a < b then f (Equiv.swap i j a) (Equiv.swap i j b) else 1) * f i j =
-      (∏ a ∈ s, ∏ b ∈ s, if a < b then f a b else 1) * f j i := by
-  set τ := Equiv.swap i j
-  have hτ {x : α} : τ x ∈ s ↔ x ∈ s := by
-    simp only [τ, Equiv.swap_apply_def]
-    split_ifs <;> simp_all
-  have hreindex :
-      (∏ a ∈ s, ∏ b ∈ s, if a < b then f (τ a) (τ b) else 1) =
-        ∏ p ∈ (s ×ˢ s).filter fun p ↦ τ p.1 < τ p.2, f p.1 p.2 := by
-    rw [← prod_product', ← prod_filter]
-    refine prod_equiv (τ.prodCongr τ) (fun p ↦ ?_) fun _ _ ↦ by simp [τ]
-    simp [hτ, τ]
-  have hset : insert (i, j) ((s ×ˢ s).filter fun p ↦ τ p.1 < τ p.2) =
-      insert (j, i) ((s ×ˢ s).filter fun p ↦ p.1 < p.2) := by
-    ext ⟨a, b⟩
-    simp only [mem_insert, mem_filter, mem_product, Prod.mk.injEq]
-    by_cases h1 : a = i ∧ b = j
-    · obtain ⟨rfl, rfl⟩ := h1
-      simp [hi, hj, hij.lt]
-    · by_cases h2 : a = j ∧ b = i
-      · obtain ⟨rfl, rfl⟩ := h2
-        simp [hi, hj, hij.lt, τ]
-      · simp [h1, h2, Equiv.swap_apply_lt_swap_apply_iff hij h1 h2, τ]
-  have hnotL : (i, j) ∉ (s ×ˢ s).filter fun p ↦ τ p.1 < τ p.2 := by
-    simp [τ, hij.lt.not_gt]
-  have hnotR : (j, i) ∉ (s ×ˢ s).filter fun p ↦ p.1 < p.2 := by
-    simp [hij.lt.not_gt]
-  rw [hreindex, ← prod_product', ← prod_filter, mul_comm _ (f i j),
-    ← prod_insert (f := fun p : α × α ↦ f p.1 p.2) hnotL, hset, prod_insert hnotR, mul_comm]
-
-/-- Swapping adjacent indices in a product over ordered pairs of `s` replaces only their mutual
-factor. -/
-@[to_additive /-- Swapping adjacent indices in a sum over ordered pairs of `s` replaces only their
-mutual term. -/]
-theorem prod_lt_comp_swap [LinearOrder α] {M : Type*} [CommGroup M]
-    (f : α → α → M) {s : Finset α} {i j : α} (hij : i ⋖ j) (hi : i ∈ s) (hj : j ∈ s) :
-    (∏ a ∈ s, ∏ b ∈ s, if a < b then f (Equiv.swap i j a) (Equiv.swap i j b) else 1) =
-      (∏ a ∈ s, ∏ b ∈ s, if a < b then f a b else 1) * f j i / f i j :=
-  eq_div_of_mul_eq' (prod_lt_comp_swap_mul f hij hi hj)
-
 end Preorder
 
 section LinearOrder
@@ -483,24 +446,26 @@ theorem card_inversions_insert_add_card_filter_lt (f : α → β) {s : Finset α
     #((insert a s).inversions f) + #{b ∈ s | b < a} =
       #(s.inversions f) + #{b ∈ s | f b < f a} + #{b ∈ s | b < a ∧ f b = f a} +
         2 * #{b ∈ s | b < a ∧ f a < f b} := by
-  have hne {b : α} (hb : b ∈ s) : b ≠ a := fun h ↦ ha (h ▸ hb)
-  have h₁ : #{b ∈ s | b < a} = #{b ∈ s | b < a ∧ f b < f a} +
-      #{b ∈ s | b < a ∧ f b = f a} + #{b ∈ s | b < a ∧ f a < f b} := by
-    simp only [card_filter, ← sum_add_distrib]
-    refine sum_congr rfl fun b _ ↦ ?_
-    rcases lt_trichotomy (f b) (f a) with h | h | h
-    · simp [h, h.ne, h.not_gt]
-    · simp [h]
-    · simp [h, h.ne', h.not_gt]
-  have h₂ : #{b ∈ s | f b < f a} = #{b ∈ s | b < a ∧ f b < f a} +
-      #{b ∈ s | a < b ∧ f b < f a} := by
-    simp only [card_filter, ← sum_add_distrib]
-    refine sum_congr rfl fun b hb ↦ ?_
-    rcases (hne hb).lt_or_gt with h | h
-    · simp [h, h.not_gt]
-    · simp [h, h.not_gt]
+  have h₁ := card_filter_lt_add_card_filter_eq_add_card_filter_lt {b ∈ s | b < a} f (f a)
+  have h₂ := card_filter_lt_add_card_filter_eq_add_card_filter_lt {b ∈ s | f b < f a} id a
+  have h₃ : #{b ∈ s | f b < f a ∧ b = a} = 0 :=
+    card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b hb h ↦ ha (h.2 ▸ hb)
+  simp only [filter_filter, id_eq] at h₁ h₂
+  rw [h₃] at h₂
+  simp only [and_comm (a := f _ < f a)] at h₂
   rw [card_inversions_insert f ha]
   omega
+
+/-- For `a ∉ s` such that no element of `s` below `a` has the value `f a`, the inversions of `f` on
+`insert a s` and the elements of `s` below `a` together count the inversions on `s` and the elements
+of `s` whose value lies below `f a`, up to an even number. -/
+theorem card_inversions_insert_add_card_filter_lt_of_ne (f : α → β) {s : Finset α} {a : α}
+    (hf : ∀ b ∈ s, b < a → f b ≠ f a) (ha : a ∉ s) :
+    #((insert a s).inversions f) + #{b ∈ s | b < a} =
+      #(s.inversions f) + #{b ∈ s | f b < f a} + 2 * #{b ∈ s | b < a ∧ f a < f b} := by
+  have heq : #{b ∈ s | b < a ∧ f b = f a} = 0 :=
+    card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b hb h ↦ hf b hb h.1 h.2
+  rw [card_inversions_insert_add_card_filter_lt f ha, heq, add_zero]
 
 /-- **Reordering signs along an edge.** For `a ∉ s` such that no element of `s` below `a` has the
 value `f a`, the inversion sign of `f` on `insert a s`, times the sign of the number of elements of
@@ -511,9 +476,7 @@ theorem neg_one_pow_card_inversions_insert {R : Type*} [Monoid R] [HasDistribNeg
     {f : α → β} {s : Finset α} {a : α} (hf : ∀ b ∈ s, b < a → f b ≠ f a) (ha : a ∉ s) :
     (-1 : R) ^ #((insert a s).inversions f) * (-1) ^ #{b ∈ s | b < a} =
       (-1) ^ #(s.inversions f) * (-1) ^ #{b ∈ s | f b < f a} := by
-  have heq : #{b ∈ s | b < a ∧ f b = f a} = 0 :=
-    card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b hb h ↦ hf b hb h.1 h.2
-  rw [← pow_add, ← pow_add, card_inversions_insert_add_card_filter_lt f ha, heq, add_zero,
+  rw [← pow_add, ← pow_add, card_inversions_insert_add_card_filter_lt_of_ne f hf ha,
     pow_add _ _ (2 * _), pow_mul, neg_one_sq, one_pow, mul_one]
 
 /-- The parities of the inversion counts of `f` on `s`, of `g` on `f(s)` and of `g ∘ f` on `s` add
@@ -530,23 +493,18 @@ theorem even_card_inversions_comp [LinearOrder γ] {f : α → β} {g : β → �
       exact fun b hb h ↦ ha <| hf (mem_insert_of_mem hb) (mem_insert_self a s) h ▸ hb
     have hgf : Set.InjOn (g ∘ f) (insert a s : Finset α) :=
       hg.comp hf fun b hb ↦ mem_image_of_mem f hb
-    have h₁ := card_inversions_insert_add_card_filter_lt (g ∘ f) ha
-    have h₂ := card_inversions_insert_add_card_filter_lt f ha
-    have h₃ := card_inversions_insert_add_card_filter_lt g hfa
-    have heq₁ : #{b ∈ s | b < a ∧ g (f b) = g (f a)} = 0 :=
-      card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b hb ⟨hlt, heq⟩ ↦
-        hlt.ne <| hgf (mem_insert_of_mem hb) (mem_insert_self a s) heq
-    have heq₂ : #{b ∈ s | b < a ∧ f b = f a} = 0 :=
-      card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b hb ⟨hlt, heq⟩ ↦
-        hlt.ne <| hf (mem_insert_of_mem hb) (mem_insert_self a s) heq
-    have heq₃ : #{c ∈ s.image f | c < f a ∧ g c = g (f a)} = 0 :=
-      card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun c hc ⟨hlt, heq⟩ ↦
-        hlt.ne <| hg (image_subset_image (subset_insert a s) hc)
-          (mem_image_of_mem f (mem_insert_self a s)) heq
+    have ha' : a ∈ insert a s := mem_insert_self a s
+    have h₁ := card_inversions_insert_add_card_filter_lt_of_ne (g ∘ f)
+      (fun b hb hlt ↦ hgf.ne (mem_insert_of_mem hb) ha' hlt.ne) ha
+    have h₂ := card_inversions_insert_add_card_filter_lt_of_ne f
+      (fun b hb hlt ↦ hf.ne (mem_insert_of_mem hb) ha' hlt.ne) ha
+    have h₃ := card_inversions_insert_add_card_filter_lt_of_ne g
+      (fun c hc hlt ↦ hg.ne (image_subset_image (subset_insert a s) hc) (mem_image_of_mem f ha')
+        hlt.ne) hfa
     rw [image_insert]
     rw [filter_image, filter_image, card_image_of_injOn (hf.mono fun b hb ↦ by grind),
       card_image_of_injOn (hf.mono fun b hb ↦ by grind)] at h₃
-    simp only [comp_apply, heq₁, heq₂, heq₃, add_zero] at h₁ h₂ h₃ ⊢
+    simp only [comp_apply] at h₁ h₃ ⊢
     have ih := ih (hf.mono hs) (hg.mono (coe_subset.mpr (image_subset_image (subset_insert a s))))
     rw [Nat.even_iff] at ih ⊢
     omega
@@ -577,7 +535,7 @@ theorem card_univ_inversions_append [LT β] [DecidableLT β] {m : ℕ}
       (∑ i, #{j | v j < u i}) + #(univ.inversions v) := by
   have split {r : ℕ} (w : Fin r → β) :
       #(univ.inversions w) = ∑ i, ∑ j, if i < j ∧ w j < w i then 1 else 0 := by
-    simpa only [card_eq_sum_ones] using sum_univ_inversions w fun _ _ ↦ (1 : ℕ)
+    simpa only [card_eq_sum_ones] using sum_inversions univ w fun _ _ ↦ (1 : ℕ)
   have h (i : Fin m) (j : Fin n) : Fin.castAdd n i < Fin.natAdd m j := by
     simp [Fin.lt_def]
     omega
@@ -607,10 +565,16 @@ theorem prod_univ_inversions_eq_comp_succAbove [LT β] [DecidableLT β] {M : Typ
     ∏ p ∈ univ.inversions b, w p.1 p.2 =
       (∏ p ∈ univ.inversions (b ∘ k.succAbove), w (k.succAbove p.1) (k.succAbove p.2)) *
         (∏ j with k < j ∧ b j < b k, w k j) * ∏ i with i < k ∧ b k < b i, w i k := by
-  rw [prod_univ_inversions, prod_univ_inversions (w := fun i j ↦ w (k.succAbove i) (k.succAbove j))]
-  simp only [prod_filter, Fin.prod_univ_succAbove _ k, lt_self_iff_false, false_and, ite_false,
-    one_mul, prod_mul_distrib, comp_apply, Fin.succAbove_lt_succAbove_iff]
-  ac_rfl
+  have hk : k ∉ univ.map k.succAboveEmb := by simp [Fin.succAbove_ne]
+  have huniv : insert k (univ.map k.succAboveEmb) = univ := by
+    rw [← cons_eq_insert _ _ hk, ← Fin.univ_succAbove]
+  have hfilter (p : Fin (n + 1) → Prop) [DecidablePred p] (hp : ¬p k) :
+      {i ∈ univ.map k.succAboveEmb | p i} = ({i | p i} : Finset (Fin (n + 1))) := by
+    conv_rhs => rw [← huniv, filter_insert, ite_eq_right hp]
+  have h := prod_inversions_insert b hk w
+  rw [huniv, inversions_map b fun _ _ _ _ ↦ Fin.succAbove_lt_succAbove_iff, prod_map,
+    hfilter _ (by simp), hfilter _ (by simp), mul_right_comm] at h
+  simpa using h
 
 /-- Deleting the entry at `k` of a tuple `b` removes the inversions `(k, j)` and `(i, k)`. -/
 theorem card_univ_inversions_eq_comp_succAbove [LT β] [DecidableLT β]
@@ -630,17 +594,8 @@ theorem neg_one_pow_card_univ_inversions_comp_succAbove [LinearOrder β]
   have hins := card_inversions_insert_add_card_filter_lt b (notMem_erase k univ)
   rw [insert_erase (mem_univ k)] at hins
   have hcard : #((univ.erase k).inversions b) = #(univ.inversions (b ∘ k.succAbove)) := by
-    have h₁ := card_inversions_insert b (notMem_erase k univ)
-    rw [insert_erase (mem_univ k)] at h₁
-    have h₂ := card_univ_inversions_eq_comp_succAbove b k
-    have hf₁ : {i ∈ univ.erase k | i < k ∧ b k < b i} =
-        {i ∈ (univ : Finset (Fin (n + 1))) | i < k ∧ b k < b i} := by
-      ext i; grind
-    have hf₂ : {j ∈ univ.erase k | k < j ∧ b j < b k} =
-        {j ∈ (univ : Finset (Fin (n + 1))) | k < j ∧ b j < b k} := by
-      ext j; grind
-    rw [hf₁, hf₂] at h₁
-    omega
+    rw [← compl_singleton, ← Fin.image_succAbove_univ, ← Fin.coe_succAboveEmb, ← map_eq_image]
+    exact card_inversions_map b fun _ _ _ _ ↦ Fin.succAbove_lt_succAbove_iff
   have hk : #{i ∈ univ.erase k | i < k} = (k : ℕ) := by
     have : {i ∈ univ.erase k | i < k} = Iio k := by
       ext i; grind
@@ -689,13 +644,13 @@ theorem card_univ_inversions_single {M : Type*} [Zero M] [Preorder M] [Decidable
   rw [hset, card_map, Fin.card_Ioi]
 
 /-- **Reading a word backwards, with the order of the letters reversed, preserves the number of
-inversions.** The order of the letters is reversed by a strictly decreasing map `g`, for instance
-`OrderDual.toDual`, and the letters of the word may repeat. -/
+inversions.** The order of the letters is reversed by a map `g` that is strictly decreasing on
+the letters of the word, for instance `OrderDual.toDual`, and the letters may repeat. -/
 theorem card_univ_inversions_comp_comp_rev [LinearOrder β] [Preorder γ] [DecidableLT γ]
-    {g : β → γ} (hg : StrictAnti g) (w : Fin n → β) :
+    {g : β → γ} {w : Fin n → β} (hg : StrictAntiOn g (Set.range w)) :
     #(univ.inversions (g ∘ w ∘ Fin.rev)) = #(univ.inversions w) :=
   card_equiv ((Equiv.prodComm _ _).trans (Fin.revPerm.prodCongr Fin.revPerm)) fun p ↦ by
-    simp [hg.lt_iff_gt]
+    simp [hg.lt_iff_gt (Set.mem_range_self _) (Set.mem_range_self _)]
 
 /-- The numbers of inversions of a word of length `n` with distinct letters and of its reversal
 `w ∘ Fin.rev` add up to `n.choose 2`. -/
@@ -704,8 +659,8 @@ theorem card_univ_inversions_comp_rev_add_card_univ_inversions [LinearOrder β]
     #(univ.inversions (w ∘ Fin.rev)) + #(univ.inversions w) = n.choose 2 := by
   have hg : StrictAnti (OrderDual.toDual : β → βᵒᵈ) := strictMono_id.dual_right
   have h := card_inversions_comp_strictAnti_add_card_inversions
-    (s := univ) (hw.comp Fin.rev_injective).injOn hg
-  rwa [card_univ_inversions_comp_comp_rev hg, card_fin, add_comm] at h
+    (s := univ) (hw.comp Fin.rev_injective).injOn (hg.strictAntiOn _)
+  rwa [card_univ_inversions_comp_comp_rev (hg.strictAntiOn _), card_fin, add_comm] at h
 
 /-- The **reversal** of a word `w` of length `n` with distinct letters has `n.choose 2 - inv(w)`
 inversions, where `inv(w)` is the number of inversions of `w`. -/
@@ -727,28 +682,9 @@ end Tuple
 
 end Finset
 
-/-- A non-monotone map from a finite partial order to a linear order has an adjacent inversion
-`i ⋖ j` with `f j < f i`. -/
-theorem exists_covBy_inversion_of_not_monotone {α β : Type*} [PartialOrder α] [Finite α]
-    [LinearOrder β] {f : α → β} (h : ¬ Monotone f) : ∃ i j : α, i ⋖ j ∧ f j < f i := by
-  classical
-  have := Fintype.ofFinite α
-  let : LocallyFiniteOrder α := Fintype.toLocallyFiniteOrder
-  by_contra hall
-  push Not at hall
-  exact h ((monotone_iff_forall_covBy f).mpr hall)
-
 namespace Equiv.Perm
 
 open _root_.Finset
-
-/-- A monotone permutation of a well-ordered type, for instance of a finite linear order, is the
-identity. -/
-theorem eq_one_of_monotone {α : Type*} [LinearOrder α] [WellFoundedLT α] {π : Equiv.Perm α}
-    (h : Monotone π) : π = 1 :=
-  Equiv.ext fun x ↦ by
-    simpa using DFunLike.congr_fun (Subsingleton.elim
-      ((h.strictMono_of_injective π.injective).orderIsoOfSurjective π π.surjective) (.refl α)) x
 
 /-- Swapping adjacent values that occur in increasing order adds exactly the inversion
 between their preimages. All other inversions, as pairs of source positions, are unchanged. -/
