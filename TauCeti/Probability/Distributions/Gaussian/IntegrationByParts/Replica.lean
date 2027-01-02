@@ -19,8 +19,6 @@ import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Tilted
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.Sum
-import TauCeti.Probability.Moments.Variance
-import TauCeti.Probability.RandomField.IntegrableExp
 
 /-!
 # Gaussian integration by parts for replicas
@@ -74,8 +72,7 @@ the right side is the mean of `s - t` for two replicas, which is `0`.
 
 public section
 
-open Filter MeasureTheory Real Set
-open scoped NNReal Topology
+open MeasureTheory Real Set
 
 namespace ProbabilityTheory
 
@@ -232,8 +229,7 @@ private theorem integral_sub_smul_integral_pi_tilted_indicator {x y : S → Ω �
 values `s` of the replica `σ r₀`. -/
 private theorem hasSum_integral_sub_smul_pi_tilted {x y : S → Ω → ℝ}
     (hxy : IsGaussianProcess (Sum.elim x y) P) {v : ℝ} (hx : ∀ s, Var[x s; P] ≤ v)
-    (hy : ∀ s, Var[y s; P] ≤ v) (hμ : Integrable (fun s ↦ exp (P[y s])) μ)
-    (r₀ : R) {φ : (R → S) → F} {M : ℝ} (hφ : ∀ σ, ‖φ σ‖ ≤ M) :
+    (hy : ∀ s, Var[y s; P] ≤ v) (r₀ : R) {φ : (R → S) → F} {M : ℝ} (hφ : ∀ σ, ‖φ σ‖ ≤ M) :
     HasSum (fun s ↦ ∫ ω, (x s ω - P[x s]) • ∫ σ, {σ | σ r₀ = s}.indicator φ σ
         ∂Measure.pi (fun _ ↦ μ.tilted (y · ω)) ∂P)
       (∫ ω, ∫ σ, (x (σ r₀) ω - P[x (σ r₀)]) • φ σ ∂Measure.pi (fun _ ↦ μ.tilted (y · ω)) ∂P) := by
@@ -248,10 +244,10 @@ private theorem hasSum_integral_sub_smul_pi_tilted {x y : S → Ω → ℝ}
       .of_forall fun ω ↦ by
         rw [norm_of_nonneg measureReal_nonneg]
         exact measureReal_le_one
-  have hs := (hxy.comp_right Sum.inr).summable_integral_abs_mul_tilted
+  have hs := (hxy.comp_right Sum.inr).summable_integral_abs_mul_tilted (μ := μ)
     (X := fun s ω ↦ x s ω - P[x s])
     (fun s ↦ (hxy.hasGaussianLaw_eval (Sum.inl s)).memLp_two.sub (memLp_const _))
-    (fun s ↦ (variance_eq_integral (hxm' s)).symm.trans_le (hx s)) hy hμ
+    (fun s ↦ (variance_eq_integral (hxm' s)).symm.trans_le (hx s)) hy
   exact hasSum_integral_integral_pi_tilted hym r₀ hφ (fun s ↦ (hxm s).aestronglyMeasurable) hxi hs
 
 /-- **Gaussian integration by parts for replicas.** Let `x` and `y` be jointly Gaussian fields on a
@@ -269,22 +265,11 @@ theorem IsGaussianProcess.integral_integral_pi_tilted_sub_smul {x y : S → Ω �
   have := hxy.isProbabilityMeasure
   have hxg (s : S) : HasGaussianLaw (x s) P := hxy.hasGaussianLaw_eval (Sum.inl s)
   have hyg (s : S) : HasGaussianLaw (y s) P := hxy.hasGaussianLaw_eval (Sum.inr s)
-  by_cases hμ : Integrable (fun s ↦ exp P[y s]) μ; swap
-  · -- the tilted measures are almost surely zero
-    have hdev (s : S) : ∫ ω, |y s ω - P[y s]| ∂P ≤ √v :=
-      (TauCeti.integral_abs_sub_integral_le_sqrt_variance (hyg s).memLp_two).trans
-        (sqrt_le_sqrt (hy s))
-    have h0 := measure_eq_zero_iff_ae_notMem.1 (not_not.1
-      (mt (integrable_exp_of_integral_abs_sub_le (fun s ↦ (hyg s).integrable) hdev) hμ))
-    have : Nonempty R := ⟨r₀⟩
-    rw [integral_eq_zero_of_ae, integral_eq_zero_of_ae] <;>
-      filter_upwards [h0] with ω hω <;>
-      simp [tilted_of_not_integrable hω]
   have hcov (s t : S) : |cov[x s, y t; P]| ≤ v := by
     linarith [TauCeti.abs_covariance_le_add_variance (hxg s).memLp_two (hyg t).memLp_two, hx s,
       hy t]
   -- both sides are sums over the value `s` of the replica `σ r₀`
-  refine (hasSum_integral_sub_smul_pi_tilted hxy hx hy hμ r₀ hφ).unique ?_
+  refine (hasSum_integral_sub_smul_pi_tilted hxy hx hy r₀ hφ).unique ?_
   simp only [integral_sub_smul_integral_pi_tilted_indicator hxy hcov r₀ hφ]
   exact hasSum_integral_integral_pi_tilted_of_bounded (fun s ↦ (hyg s).aemeasurable) (some r₀)
     fun τ ↦ norm_sum_sub_card_mul_smul_le (c := fun s ↦ cov[x (τ (some r₀)), y s; P]) (hcov _) hφ τ

@@ -38,8 +38,7 @@ If `exp ∘ f` is not integrable, all the tilted measures are zero, and the form
 
 public section
 
-open Filter MeasureTheory Real Set
-open scoped Topology
+open Real
 
 namespace MeasureTheory
 

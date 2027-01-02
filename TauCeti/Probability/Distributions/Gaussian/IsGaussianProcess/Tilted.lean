@@ -15,6 +15,8 @@ import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Gaussian.Tilted
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.Covariance.Sum
+import TauCeti.Probability.Moments.Variance
+import TauCeti.Probability.RandomField.IntegrableExp
 import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
@@ -105,17 +107,28 @@ theorem covariance_tilted (hX : IsGaussianProcess X P) (t₀ s t : T) :
   exact (hX.hasGaussianLaw J).map_fun
     (((e ⟨s, by simp [J]⟩).prod (e ⟨t, by simp [J]⟩)).prod (e ⟨t₀, by simp [J]⟩))
 
-/-- Let `y` be a Gaussian process on `S` with variances at most `v`, and let the `X s` be random
-variables with `E (X s)² ≤ c`. If `exp (E y s)` is `μ`-integrable, then the expected mean of `|X s|`
-under the random measure `μ.tilted y` on `S` is finite: its series over `s` converges. The variables
-`X s` and `y s` need not be jointly Gaussian. -/
-theorem summable_integral_abs_mul_tilted {S : Type*} [MeasurableSpace S]
+/-- Let `y` be a Gaussian process on a countable set `S` with variances at most `v`, and let the
+`X s` be random variables with `E (X s)² ≤ c`. Then the expected mean of `|X s|` under the random
+measure `μ.tilted y` on `S` is finite: its series over `s` converges. The variables `X s` and `y s`
+need not be jointly Gaussian. Nothing is assumed on `μ`: if `∫ exp (E y s) dμ(s) = ∞`, then
+`μ.tilted y` is almost surely zero. -/
+theorem summable_integral_abs_mul_tilted {S : Type*} [MeasurableSpace S] [Countable S]
     [MeasurableSingletonClass S] {μ : Measure S} {y : S → Ω → ℝ} (hy : IsGaussianProcess y P)
     {X : S → Ω → ℝ} (hX : ∀ s, MemLp (X s) 2 P) {c v : ℝ} (hc : ∀ s, ∫ ω, X s ω ^ 2 ∂P ≤ c)
-    (hv : ∀ s, Var[y s; P] ≤ v) (hμ : Integrable (fun s ↦ exp (P[y s])) μ) :
+    (hv : ∀ s, Var[y s; P] ≤ v) :
     Summable fun s ↦ ∫ ω, |X s ω| * (μ.tilted (y · ω)).real {s} ∂P := by
   have := hy.isProbabilityMeasure
   have hyg (s : S) : HasGaussianLaw (y s) P := hy.hasGaussianLaw_eval s
+  by_cases hμ : Integrable (fun s ↦ exp P[y s]) μ; swap
+  · -- the tilted measures are almost surely zero
+    have hdev (s : S) : ∫ ω, |y s ω - P[y s]| ∂P ≤ √v :=
+      (TauCeti.integral_abs_sub_integral_le_sqrt_variance (hyg s).memLp_two).trans
+        (sqrt_le_sqrt (hv s))
+    have h0 := measure_eq_zero_iff_ae_notMem.1 (not_not.1
+      (mt (integrable_exp_of_integral_abs_sub_le (fun s ↦ (hyg s).integrable) hdev) hμ))
+    have h (s : S) : ∫ ω, |X s ω| * (μ.tilted (y · ω)).real {s} ∂P = 0 :=
+      integral_eq_zero_of_ae (h0.mono fun ω hω ↦ by simp [tilted_of_not_integrable hω])
+    simp [h, summable_zero]
   by_cases h0 : ∀ a, μ {a} = 0
   · have h (s : S) (ω : Ω) : (μ.tilted (y · ω)).real {s} = 0 := by
       rw [measureReal_def, tilted_absolutelyContinuous μ _ (h0 s), ENNReal.toReal_zero]
