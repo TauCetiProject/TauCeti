@@ -150,6 +150,14 @@ theorem addMonoidAlgebraC_comp_addMonoidAlgebraMap (g : M →+ N) :
     addMonoidAlgebraFunctor_obj, hom_comp, hom_ofHom]
   ext; simp
 
+variable {M N} in
+/-- At each ring, the map `R[M] → R[N]` of a homomorphism `M → N` fixes the constants. -/
+@[reassoc (attr := simp)]
+theorem addMonoidAlgebraC_app_comp_addMonoidAlgebraMap_app (g : M →+ N) (R : RingCat.{u}) :
+    dsimp% (addMonoidAlgebraC M).app R ≫ (addMonoidAlgebraMap g).app R =
+      (addMonoidAlgebraC N).app R :=
+  congr_app (addMonoidAlgebraC_comp_addMonoidAlgebraMap g) R
+
 /-- The natural isomorphism `R[M][N] ≅ R[N][M]` exchanging two monoid algebra extensions. -/
 def addMonoidAlgebraComm :
     addMonoidAlgebraFunctor.{u} M ⋙ addMonoidAlgebraFunctor N ≅
@@ -278,6 +286,12 @@ theorem addMonoidAlgebraC_comp_polynomialConstantCoeff :
   simp only [NatTrans.comp_app, addMonoidAlgebraC_app, polynomialConstantCoeff_app,
     addMonoidAlgebraFunctor_obj, Functor.id_obj, hom_comp, hom_ofHom, NatTrans.id_app, hom_id]
   ext; simp
+
+/-- At each ring, evaluation at zero fixes the constants. -/
+@[reassoc (attr := simp)]
+theorem addMonoidAlgebraC_app_comp_polynomialConstantCoeff_app (R : RingCat.{u}) :
+    dsimp% (addMonoidAlgebraC ℕ).app R ≫ polynomialConstantCoeff.app R = 𝟙 R :=
+  congr_app addMonoidAlgebraC_comp_polynomialConstantCoeff R
 
 /-- Exchanging two monoid algebra extensions carries evaluation at zero of the outer variable to
 evaluation at zero in each coefficient. -/

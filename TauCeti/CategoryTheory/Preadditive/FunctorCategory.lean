@@ -51,30 +51,11 @@ instance additive_lim {J D : Type*} [Category* J] [Category* D] [Preadditive D]
     [Limits.HasLimitsOfShape J D] : (Limits.lim : (J ⥤ D) ⥤ D).Additive where
   map_add := Limits.limit.hom_ext fun j ↦ by simp
 
-section WhiskerLeft
-
-variable {B C D : Type*} [Category* B] [Category* C] [Category* D] (H : B ⥤ C) {F G : C ⥤ D}
-
-/-- The restriction of a zero natural transformation along a functor is zero. -/
-@[simp]
-theorem whiskerLeft_zero [Limits.HasZeroMorphisms D] : whiskerLeft H (0 : F ⟶ G) = 0 := by
-  ext
-  simp
-
-variable [Preadditive D]
-
 /-- Restriction along a functor preserves sums of natural transformations. -/
 @[simp]
-theorem whiskerLeft_add (α β : F ⟶ G) :
+theorem whiskerLeft_add {B C D : Type*} [Category* B] [Category* C] [Category* D] [Preadditive D]
+    (H : B ⥤ C) {F G : C ⥤ D} (α β : F ⟶ G) :
     whiskerLeft H (α + β) = whiskerLeft H α + whiskerLeft H β := by
   simp only [← whiskeringLeft_obj_map, map_add]
-
-/-- Restriction along a functor preserves differences of natural transformations. -/
-@[simp]
-theorem whiskerLeft_sub (α β : F ⟶ G) :
-    whiskerLeft H (α - β) = whiskerLeft H α - whiskerLeft H β := by
-  simp only [← whiskeringLeft_obj_map, map_sub]
-
-end WhiskerLeft
 
 end CategoryTheory.Functor

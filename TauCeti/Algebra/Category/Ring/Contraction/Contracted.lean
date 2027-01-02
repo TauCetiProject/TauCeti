@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.Ring.Contraction.Interchange
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Retract
-import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # Contracted functors
@@ -118,9 +119,7 @@ theorem isLaurentAcyclic_iff_forall_exists {F : RingCat.{u} ⥤ AddCommGrpCat.{v
   rw [isLaurentAcyclic_iff_forall_isPullback]
   refine forall_congr' fun R ↦ ?_
   have w := congr_app F.commSq_toPolynomial.w R
-  have h (x : F.obj R) : F.evalPolynomial.app R (F.toPolynomial.app R x) = x := by
-    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, toPolynomial_evalPolynomial,
-      NatTrans.id_app, ConcreteCategory.id_apply]
+  have h := F.evalPolynomial_app_toPolynomial_app R
   rw [← IsPullback.map_iff (forget AddCommGrpCat.{v}) w, Types.isPullback_iff,
     ← Functor.map_comp, ← Functor.map_comp, ← NatTrans.comp_app, ← NatTrans.comp_app, w]
   simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, and_self, true_and]
@@ -138,26 +137,15 @@ theorem IsLaurentAcyclic.of_retract (hF : F.IsLaurentAcyclic) (h : Retract G F) 
 /-- A direct sum of two acyclic functors is acyclic. -/
 theorem IsLaurentAcyclic.biprod (hF : F.IsLaurentAcyclic) (hG : G.IsLaurentAcyclic) :
     (F ⊞ G).IsLaurentAcyclic := by
-  rw [isLaurentAcyclic_iff_forall_hom] at hF hG ⊢
-  intro H a b hab
-  obtain ⟨c, hca, hcb⟩ := hF (a ≫ whiskerLeft _ biprod.fst) (b ≫ whiskerLeft _ biprod.fst) (by
-    simpa [whiskerLeft_comp_whiskerRight] using hab =≫ whiskerLeft _ biprod.fst)
-  obtain ⟨d, hda, hdb⟩ := hG (a ≫ whiskerLeft _ biprod.snd) (b ≫ whiskerLeft _ biprod.snd) (by
-    simpa [whiskerLeft_comp_whiskerRight] using hab =≫ whiskerLeft _ biprod.snd)
-  have ext {x y : H ⟶ polynomialFunctor ⋙ (F ⊞ G)}
-      (h₁ : x ≫ whiskerLeft _ biprod.fst = y ≫ whiskerLeft _ biprod.fst)
-      (h₂ : x ≫ whiskerLeft _ biprod.snd = y ≫ whiskerLeft _ biprod.snd) : x = y := by
-    have h : 𝟙 (polynomialFunctor ⋙ (F ⊞ G)) =
-        whiskerLeft _ biprod.fst ≫ whiskerLeft _ biprod.inl +
-          whiskerLeft _ biprod.snd ≫ whiskerLeft _ biprod.inr := by
-      rw [← whiskerLeft_comp, ← whiskerLeft_comp, ← whiskerLeft_add, biprod.total, whiskerLeft_id']
-    rw [← Category.comp_id x, ← Category.comp_id y, h]
-    simp only [Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
-  refine ⟨biprod.lift c d, ext ?_ ?_, ext ?_ ?_⟩
-  · simp [hca]
-  · simp [hda]
-  · simp [hcb]
-  · simp [hdb]
+  rw [isLaurentAcyclic_iff_isPullback] at hF hG ⊢
+  let e (H : RingCat.{u} ⥤ RingCat.{u}) : (H ⋙ F) ⨯ (H ⋙ G) ≅ H ⋙ (F ⊞ G) :=
+    have := preservesBinaryBiproducts_of_preservesBiproducts ((whiskeringLeft _ _ A).obj H)
+    (biprod.isoProd _ _).symm ≪≫ (((whiskeringLeft _ _ A).obj H).mapBiprod F G).symm
+  refine (hF.prodMap hG).of_iso (biprod.isoProd F G).symm (e _) (e _) (e _) ?_ ?_ ?_ ?_
+  all_goals
+    rw [← cancel_epi (biprod.isoProd _ _).hom]
+    simp only [e, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc, Category.assoc]
+    apply biprod.hom_ext' <;> simp [whiskerLeft_comp_whiskerRight]
 
 /-- If `F` is acyclic, so is `R ↦ F(R[M])`. -/
 theorem IsLaurentAcyclic.addMonoidAlgebraFunctor_comp (hF : F.IsLaurentAcyclic) (M : Type)

@@ -60,7 +60,7 @@ def contractionDataConst : ContractionData ((Functor.const RingCat.{u}).obj X) :
     have h : a = b := by
       ext R
       simpa using congr_app hab R
-    exact ⟨a, by ext; simp, by ext; simp [h]⟩) (isZero_contraction_const X)
+    exact ⟨a, by ext; simp [toPolynomial_app], by ext; simp [toPolynomial_app, h]⟩) (isZero_contraction_const X)
 
 end Const
 

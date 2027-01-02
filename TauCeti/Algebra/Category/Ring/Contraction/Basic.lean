@@ -87,7 +87,6 @@ def toPolynomial : F ⟶ polynomialFunctor ⋙ F where
   app R := F.map ((addMonoidAlgebraC ℕ).app R)
   naturality _ _ f := (whiskerRight (addMonoidAlgebraC ℕ) F).naturality f
 
-@[simp]
 theorem toPolynomial_app (R : RingCat.{u}) :
     F.toPolynomial.app R = F.map ((addMonoidAlgebraC ℕ).app R) :=
   (rfl)
@@ -97,7 +96,6 @@ def evalPolynomial : polynomialFunctor ⋙ F ⟶ F where
   app R := F.map (polynomialConstantCoeff.app R)
   naturality _ _ f := (whiskerRight polynomialConstantCoeff F).naturality f
 
-@[simp]
 theorem evalPolynomial_app (R : RingCat.{u}) :
     F.evalPolynomial.app R = F.map (polynomialConstantCoeff.app R) :=
   (rfl)
@@ -113,9 +111,13 @@ abbrev polynomialToLaurentInv : polynomialFunctor ⋙ F ⟶ laurentPolynomialFun
 @[reassoc (attr := simp)]
 theorem toPolynomial_evalPolynomial : F.toPolynomial ≫ F.evalPolynomial = 𝟙 F := by
   ext R
-  have h := congr_app addMonoidAlgebraC_comp_polynomialConstantCoeff R
-  rw [NatTrans.comp_app] at h
-  simp [← F.map_comp, h]
+  simp [toPolynomial_app, evalPolynomial_app, ← F.map_comp]
+
+/-- At each ring, evaluation at zero is a retraction of `F(R) → F(R[X])`. -/
+@[reassoc (attr := simp)]
+theorem toPolynomial_app_evalPolynomial_app (R : RingCat.{u}) :
+    dsimp% F.toPolynomial.app R ≫ F.evalPolynomial.app R = 𝟙 _ :=
+  congr_app F.toPolynomial_evalPolynomial R
 
 /-- The map `F(R) → F(R[X])` is a split monomorphism: evaluation at zero is a retraction. -/
 instance : IsSplitMono F.toPolynomial :=
@@ -126,9 +128,7 @@ theorem commSq_toPolynomial : CommSq F.toPolynomial F.toPolynomial F.polynomialT
     F.polynomialToLaurentInv where
   w := by
     ext R
-    have h (g : ℕ →+ ℤ) := congr_app (addMonoidAlgebraC_comp_addMonoidAlgebraMap.{u} g) R
-    simp only [NatTrans.comp_app] at h
-    simp only [NatTrans.comp_app, toPolynomial_app, whiskerRight_app, ← F.map_comp, h]
+    simp [toPolynomial_app, ← F.map_comp]
 
 variable {F}
 
@@ -136,13 +136,13 @@ variable {F}
 theorem toPolynomial_naturality :
     F.toPolynomial ≫ whiskerLeft polynomialFunctor α = α ≫ G.toPolynomial := by
   ext R
-  simp
+  simp [toPolynomial_app]
 
 @[reassoc (attr := simp)]
 theorem evalPolynomial_naturality :
     whiskerLeft polynomialFunctor α ≫ G.evalPolynomial = F.evalPolynomial ≫ α := by
   ext R
-  simp
+  simp [evalPolynomial_app]
 
 end Maps
 
@@ -220,6 +220,24 @@ theorem nilPartι_nilPartπ : nilPartι F ≫ nilPartπ F = 𝟙 _ := by
 theorem nilPartι_evalPolynomial : nilPartι F ≫ F.evalPolynomial = 0 := by
   simp [← cancel_epi (nilPartπ F), nilPartπ_nilPartι_assoc]
 
+/-- At each ring, the image of `F(R)` vanishes in `NF(R)`. -/
+@[reassoc (attr := simp)]
+theorem toPolynomial_app_nilPartπ_app (R : RingCat.{u}) :
+    dsimp% F.toPolynomial.app R ≫ (nilPartπ F).app R = 0 :=
+  congr_app (toPolynomial_nilPartπ F) R
+
+/-- At each ring, the projection to `NF(R)` is a retraction of the inclusion. -/
+@[reassoc (attr := simp)]
+theorem nilPartι_app_nilPartπ_app (R : RingCat.{u}) :
+    dsimp% (nilPartι F).app R ≫ (nilPartπ F).app R = 𝟙 _ :=
+  congr_app (nilPartι_nilPartπ F) R
+
+/-- At each ring, evaluation at zero vanishes on `NF(R)`. -/
+@[reassoc (attr := simp)]
+theorem nilPartι_app_evalPolynomial_app (R : RingCat.{u}) :
+    dsimp% (nilPartι F).app R ≫ F.evalPolynomial.app R = 0 :=
+  congr_app (nilPartι_evalPolynomial F) R
+
 /-- The projection `F(R[X]) → NF(R)` is a split epimorphism, with section `nilPartι`. -/
 instance : IsSplitEpi (nilPartπ F) :=
   .mk' ⟨nilPartι F, nilPartι_nilPartπ F⟩
@@ -266,15 +284,8 @@ theorem nilPartKernelSplitting_s : (nilPartKernelSplitting F).s = F.toPolynomial
   (rfl)
 
 /-- `NF` vanishes exactly when `F(R) → F(R[X])` is an isomorphism for every `R`. -/
-theorem isZero_nilPart_iff : IsZero ((nilPart A).obj F) ↔ IsIso F.toPolynomial := by
-  constructor
-  · intro h
-    refine ⟨F.evalPolynomial, toPolynomial_evalPolynomial F, ?_⟩
-    rw [← sub_eq_zero, ← neg_sub, ← nilPartπ_nilPartι, h.eq_of_tgt (nilPartπ F) 0, zero_comp,
-      neg_zero]
-  · intro h
-    have := (cancel_epi F.toPolynomial).1 ((toPolynomial_nilPartπ F).trans comp_zero.symm)
-    exact IsZero.of_epi_eq_zero _ this
+theorem isZero_nilPart_iff : IsZero ((nilPart A).obj F) ↔ IsIso F.toPolynomial :=
+  (nilPartSplitting F).shortExact.isIso_f_iff.symm
 
 end NilPart
 
@@ -389,6 +400,18 @@ theorem contractionπ_contractionDesc (k : laurentPolynomialFunctor ⋙ F ⟶ G)
 
 variable (F)
 
+/-- At each ring, the image of the chart `X ↦ T` vanishes in `LF`. -/
+@[reassoc (attr := simp)]
+theorem polynomialToLaurent_app_contractionπ_app (R : RingCat.{u}) :
+    dsimp% F.polynomialToLaurent.app R ≫ (contractionπ F).app R = 0 :=
+  congr_app (polynomialToLaurent_contractionπ (F := F)) R
+
+/-- At each ring, the image of the chart `X ↦ T⁻¹` vanishes in `LF`. -/
+@[reassoc (attr := simp)]
+theorem polynomialToLaurentInv_app_contractionπ_app (R : RingCat.{u}) :
+    dsimp% F.polynomialToLaurentInv.app R ≫ (contractionπ F).app R = 0 :=
+  congr_app (polynomialToLaurentInv_contractionπ (F := F)) R
+
 /-- The sequence `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R)` is exact. -/
 theorem exact_laurentSequence_g_contractionπ :
     (ShortComplex.mk _ _ (laurentSequence_g_contractionπ (F := F))).Exact :=
@@ -401,11 +424,7 @@ theorem exact_contractionπ_app (R : RingCat.{u}) :
     (ShortComplex.mk
       (biprod.desc (F.polynomialToLaurent.app R) (-F.polynomialToLaurentInv.app R))
       ((contractionπ F).app R)
-      (by
-        have h := congr_app (polynomialToLaurent_contractionπ (F := F)) R
-        have h' := congr_app (polynomialToLaurentInv_contractionπ (F := F)) R
-        rw [NatTrans.comp_app] at h h'
-        apply biprod.hom_ext' <;> simp_all)).Exact := by
+      (by apply biprod.hom_ext' <;> simp)).Exact := by
   -- By definition, `e` sends a functor to its value and a map to its component at `R`
   -- (`evaluation_obj_obj`, `evaluation_obj_map`), and `biprod.desc f (-g)` is the second map of the
   -- Laurent sequence (`CommSq.shortComplex'_g`).
@@ -420,9 +439,8 @@ theorem exact_contractionπ_app (R : RingCat.{u}) :
 
 /-- `LF` vanishes exactly when `F(R[T;T⁻¹])` is the sum of the images of the two charts. -/
 theorem isZero_contraction_iff : IsZero ((contraction A).obj F) ↔ Epi (laurentSequence F).g :=
-  ⟨fun h ↦ (exact_laurentSequence_g_contractionπ F).epi_f (h.eq_of_tgt _ _),
-    fun _ ↦ IsZero.of_epi_eq_zero (contractionπ F)
-      (zero_of_epi_comp _ laurentSequence_g_contractionπ)⟩
+  -- By definition, `(contraction A).obj F` is the cokernel of this map.
+  (Preadditive.epi_iff_isZero_cokernel (laurentSequence F).g).symm
 
 end Contraction
 
@@ -453,6 +471,30 @@ open TauCeti
 section AddCommGrpCat
 
 variable (F : RingCat.{u} ⥤ AddCommGrpCat.{v}) (R : RingCat.{u})
+
+/-- Evaluation at zero is a retraction of `F(R) → F(R[X])`, on elements. -/
+@[simp]
+theorem evalPolynomial_app_toPolynomial_app (x : F.obj R) :
+    dsimp% F.evalPolynomial.app R (F.toPolynomial.app R x) = x := by
+  rw [← ConcreteCategory.comp_apply, toPolynomial_app_evalPolynomial_app, ConcreteCategory.id_apply]
+
+/-- An element that comes from `F(R)` is zero in `NF(R)`. -/
+@[simp]
+theorem nilPartπ_app_toPolynomial_app (x : F.obj R) :
+    dsimp% (nilPartπ F).app R (F.toPolynomial.app R x) = 0 := by
+  rw [← ConcreteCategory.comp_apply, toPolynomial_app_nilPartπ_app, AddCommGrpCat.zero_apply]
+
+/-- The class of an element of `NF(R)`, included in `F(R[X])`, is that element. -/
+@[simp]
+theorem nilPartπ_app_nilPartι_app (y : ((nilPart _).obj F).obj R) :
+    dsimp% (nilPartπ F).app R ((nilPartι F).app R y) = y := by
+  rw [← ConcreteCategory.comp_apply, nilPartι_app_nilPartπ_app, ConcreteCategory.id_apply]
+
+/-- Evaluation at zero vanishes on the elements of `NF(R)`. -/
+@[simp]
+theorem evalPolynomial_app_nilPartι_app (y : ((nilPart _).obj F).obj R) :
+    dsimp% F.evalPolynomial.app R ((nilPartι F).app R y) = 0 := by
+  rw [← ConcreteCategory.comp_apply, nilPartι_app_evalPolynomial_app, AddCommGrpCat.zero_apply]
 
 /-- Every element of `NF(R)` is the class of an element of `F(R[X])`. -/
 theorem nilPartπ_app_surjective : Function.Surjective ((nilPartπ F).app R) :=
@@ -485,6 +527,20 @@ theorem evalPolynomial_app_eq_zero_iff (x : F.obj (polynomialFunctor.obj R)) :
 theorem contractionπ_app_surjective : Function.Surjective ((contractionπ F).app R) :=
   (AddCommGrpCat.epi_iff_surjective _).1 inferInstance
 
+/-- An element that comes from `F(R[X])` under the chart `X ↦ T` is zero in `LF(R)`. -/
+@[simp]
+theorem contractionπ_app_polynomialToLaurent_app (a : F.obj (polynomialFunctor.obj R)) :
+    dsimp% (contractionπ F).app R (F.polynomialToLaurent.app R a) = 0 := by
+  rw [← ConcreteCategory.comp_apply, polynomialToLaurent_app_contractionπ_app,
+    AddCommGrpCat.zero_apply]
+
+/-- An element that comes from `F(R[X])` under the chart `X ↦ T⁻¹` is zero in `LF(R)`. -/
+@[simp]
+theorem contractionπ_app_polynomialToLaurentInv_app (a : F.obj (polynomialFunctor.obj R)) :
+    dsimp% (contractionπ F).app R (F.polynomialToLaurentInv.app R a) = 0 := by
+  rw [← ConcreteCategory.comp_apply, polynomialToLaurentInv_app_contractionπ_app,
+    AddCommGrpCat.zero_apply]
+
 /-- An element of `F(R[T;T⁻¹])` is zero in `LF(R)` exactly when it is a difference of elements that
 come from `F(R[X])` under the two charts. -/
 theorem contractionπ_app_eq_zero_iff (x : F.obj (laurentPolynomialFunctor.obj R)) :
@@ -500,12 +556,7 @@ theorem contractionπ_app_eq_zero_iff (x : F.obj (laurentPolynomialFunctor.obj R
     rw [laurentSequence_g_eq]
     simp
   · rintro ⟨a, b, rfl⟩
-    have ha := ConcreteCategory.congr_hom
-      (congr_app (polynomialToLaurent_contractionπ (F := F)) R) a
-    have hb := ConcreteCategory.congr_hom
-      (congr_app (polynomialToLaurentInv_contractionπ (F := F)) R) b
-    rw [NatTrans.comp_app, NatTrans.app_zero] at ha hb
-    simpa using congrArg₂ (· - ·) ha hb
+    simp
 
 /-- If the chart `X ↦ T` already induces a surjection `F(R[X]) → F(R[T;T⁻¹])`, then `LF(R)` is
 zero. -/
