@@ -29,8 +29,9 @@ with Hecke polynomial `P` at `w` by `a · j(P.coeff k)`, whenever `M` intertwine
 
 ## Main results
 
-* `TauCeti.CMType.finsum_padicValues_mul_ofSplitPlace`: the coset representatives of `T_{w,k}`
-  multiply the `p`-adic values of a spherical eigenvector by its eigenvalue.
+* `TauCeti.CMType.finsum_padicValues_mul_ofSplitPlace`: for a spherical eigenvector, the sum of
+  its `p`-adic values translated by a system of coset representatives of `T_{w,k}` is the
+  eigenvalue times its `p`-adic values.
 * `TauCeti.CMType.exists_heckeContraction_of_hasSplitHeckePolynomialAt`: the Hecke contraction
   on `p`-adic models.
 
@@ -65,26 +66,25 @@ section
 
 variable {F : Type*} [CommRing F] (j : ℂ →+* F)
 
-/-- If `f` is spherical at `w` and `T_{w,k} f = t • f`, then the sum of the `p`-adic values of `f`
-at `g ι_w(q η_k)`, over the coset representatives `q η_k` of `T_{w,k}`, is `j t` times the
-`p`-adic values of `f` at `g`. -/
+/-- If `f` is spherical at `w` and `T_{w,k} f = t • f`, then for any finite system `reps` of left
+coset representatives of `GL_n(𝒪_w) η_k GL_n(𝒪_w)`, the sum of the `p`-adic values of `f` at
+`g ι_w(reps i)` is `j t` times the `p`-adic values of `f` at `g`. -/
 theorem finsum_padicValues_mul_ofSplitPlace {ϖ : w.adicCompletionIntegers E}
     {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {k : ℕ}
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {k : ℕ} {β : Type*} [Finite β]
+    {reps : β → GL (Fin n) (w.adicCompletion E)}
+    (hreps : Subgroup.IsCosetSystem K₀ K₀ (minusculeDiag π n k) reps)
     {f : coindV (X).finiteRationalEmbedding ((X).coefficientRep (Φ.schurWeightRep n μ e))}
     (hf : f ∈ (coind (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n μ e))).splitSphericalVectors w hw) {t : ℂ}
     (ht : (coind (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n μ e))).splitHeckeOperator w hw k f = t • f)
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    ∑ᶠ q : K₀ ⧸ (ConjAct.toConjAct (minusculeDiag π n k) • K₀).subgroupOf K₀,
-      Φ.padicValues μ e j f (g * ofSplitPlace E (Fin n) w hw
-        ((q.out : GL (Fin n) (w.adicCompletion E)) * minusculeDiag π n k)) =
+    ∑ᶠ i, Φ.padicValues μ e j f (g * ofSplitPlace E (Fin n) w hw (reps i)) =
       j t • Φ.padicValues μ e j f g := by
   classical
-  have : Fintype (K₀ ⧸ (ConjAct.toConjAct (minusculeDiag π n k) • K₀).subgroupOf K₀) :=
-    Fintype.ofFinite _
-  have hkey := (splitHeckeOperator_apply_eq_finsum hw hϖ hπ k hf).symm.trans ht
+  have : Fintype β := Fintype.ofFinite _
+  have hkey := (splitHeckeOperator_apply_eq_finsum_of_isCosetSystem hw hϖ hπ hreps hf).symm.trans ht
   rw [finsum_eq_sum_of_fintype] at hkey ⊢
   ext i
   have h := congrArg (fun v : coindV (X).finiteRationalEmbedding
@@ -151,7 +151,8 @@ theorem exists_heckeContraction_of_hasSplitHeckePolynomialAt (k : ℕ) :
       j (t ⟨n - k, by omega⟩) • Φ.padicValues μ' e' j f g := by
     rw [← finsum_eq_sum_of_fintype]
     -- `((⟨n - k, _⟩ : Fin (n + 1)) : ℕ)` is `n - k` by definition
-    exact finsum_padicValues_mul_ofSplitPlace Φ μ' e' hw j hϖ hπ hsph (ht ⟨n - k, by omega⟩) g
+    exact finsum_padicValues_mul_ofSplitPlace Φ μ' e' hw j hϖ hπ
+      (Subgroup.isCosetSystem_out_mul _ _ _) hsph (ht ⟨n - k, by omega⟩) g
   have hcoeff := coeff_glnHeckePolynomial (Nat.card (𝓞 E ⧸ w.asIdeal) : ℂ) t ⟨n - k, by omega⟩
   rw [Nat.sub_sub_self hk] at hcoeff
   rw [LinearMap.smul_apply, LinearMap.smul_apply, matrixTranslateOp_eq_smul_of_intertwine _
