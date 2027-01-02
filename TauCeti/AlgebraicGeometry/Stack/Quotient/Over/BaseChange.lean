@@ -147,8 +147,6 @@ theorem isEquivalence_baseChange_app (h : IsCompatibleAlong p q)
     (T : Over S') : ((baseChange g h).app (.mk (op T))).toFunctor.IsEquivalence :=
   TauCeti.Stack.quotient.isEquivalence_mapAlong_app _ _ _ _
     (GroupoidObject.Hom.isLocalEquivalence_of_bijective _ _
-      (actionGroupoid.bijective_homPrecomp_homX_app h
-        (Over.bijective_map_comp_of_isPullback hq))
       (actionGroupoid.bijective_homPrecomp_homR_app h
         (Over.bijective_map_comp_of_isPullback hp)
         (Over.bijective_map_comp_of_isPullback hq))) T

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.Continuous
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.Precomposition
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Map
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Precomposition
@@ -25,6 +26,8 @@ file gives the strong transformation between them which is the identity on fibre
   equivalence.
 * `TauCeti.CategoryTheory.GroupoidObject.ofPresheafPrecompCompPrecompToPseudofunctorIso P G`: it is
   compatible with the inclusions of the sections of `X`.
+* `TauCeti.CategoryTheory.GroupoidObject.isPrestack_toPseudofunctor_precomp`: the restriction of `G`
+  along a continuous functor is a prestack if the presheaf of arrows of `G` is a sheaf.
 
 ## References
 
@@ -171,5 +174,13 @@ lemma ofPresheafPrecompCompPrecompToPseudofunctorIso_inv_as_app_toNatTrans_app_a
   rw [ofPresheafPrecompCompPrecompToPseudofunctorIso]
   generalize_proofs hobj hmap hnat
   exact strongTransIsoMk_inv_as_app_toNatTrans_app_arr hobj hmap hnat x
+
+variable {P G} in
+/-- The restriction of `G` along a continuous functor is a prestack if the presheaf of arrows of `G`
+is a sheaf, since its presheaf of arrows is then a sheaf. -/
+theorem isPrestack_toPseudofunctor_precomp (K : GrothendieckTopology D)
+    (J : GrothendieckTopology C) [P.IsContinuous K J] (hR : Presieve.IsSheaf J G.R) :
+    (toPseudofunctor.{w'} (G.precomp P)).IsPrestack K :=
+  isPrestack_toPseudofunctor (P.op_comp_isSheaf_of_isSheaf_type (J := K) (K := J) hR)
 
 end TauCeti.CategoryTheory.GroupoidObject

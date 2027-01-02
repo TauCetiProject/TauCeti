@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
+import Mathlib.CategoryTheory.MorphismProperty.Retract
 
 /-!
 # Groupoid objects in presheaves and sheaves of sets
@@ -420,6 +421,17 @@ lemma homR_i {U : Cᵒᵖ} (r : G.R.obj U) :
   have h : φ ≫ ψ = 𝟙 _ := Fiber.hom_ext <| by
     rw [Fiber.comp_arr, Fiber.id_arr, ← F.homR_c _ _ (G.s_i r).symm, G.c_i, homR_e, F.s_homR]
   rw [← Fiber.inv_arr φ, IsIso.inv_eq_of_hom_inv_id h]
+
+/-- A morphism of groupoid objects which is an isomorphism on arrows is an isomorphism on objects:
+`X ⟶ X'` is a retract of `R ⟶ R'`, through the identities and the sources. -/
+lemma isIso_homX_of_isIso_homR [IsIso F.homR] : IsIso F.homX :=
+  MorphismProperty.of_retract (P := MorphismProperty.isomorphisms _)
+    { i := Arrow.homMk' G.e G'.e (by ext U x; exact F.homR_e x)
+      r := Arrow.homMk' G.s G'.s (by ext U r; exact (F.s_homR r).symm)
+      retract := by
+        ext U x
+        · exact G.s_e x
+        · exact G'.s_e x } ‹_›
 
 /-- If the composites of `π : X' ⟶ B` with the source and the target of `G'` agree, then so do the
 composites of `X ⟶ X' ⟶ B` with the source and the target of `G`: a groupoid object with a morphism

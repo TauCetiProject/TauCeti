@@ -92,6 +92,14 @@ lemma isRestriction_iff :
   · obtain ⟨r, hr, -⟩ := h p.1 p.2 r' (congrArg Prod.fst hp) (congrArg Prod.snd hp)
     exact ⟨r, hr.1, Prod.ext hr.2.1 hr.2.2⟩
 
+/-- A morphism of groupoid objects which is an isomorphism on arrows is a restriction. -/
+lemma isRestriction_of_isIso [IsIso F.homR] : F.IsRestriction :=
+  have := F.isIso_homX_of_isIso_homR
+  IsPullback.of_horiz_isIso ⟨by
+    ext U r
+    · exact F.s_homR r
+    · exact F.t_homR r⟩
+
 /-- The identity is a restriction. -/
 lemma isRestriction_id (G : GroupoidObject.{w} C) : (Hom.id G).IsRestriction := by
   rw [isRestriction_iff_isPullback, id_homR, id_homX, id_tensorHom_id]
@@ -143,16 +151,15 @@ lemma IsRestriction.isLocalEquivalence (hF : F.IsRestriction)
   exists_covering y := ⟨_, Presheaf.imageSieve_mem J F.homX y, fun _ _ ⟨x, hx⟩ ↦
     ⟨x, G'.e.app _ (F.homX.app _ x), G'.s_e _, (G'.t_e _).trans hx⟩⟩
 
-/-- A morphism of groupoid objects which is bijective on sections is a local equivalence for every
-topology. -/
-lemma isLocalEquivalence_of_bijective (hX : ∀ U, Function.Bijective (F.homX.app U))
-    (hR : ∀ U, Function.Bijective (F.homR.app U)) : F.IsLocalEquivalence J := by
-  have hF : F.IsRestriction := F.isRestriction_iff.2 fun U x y r' hs ht ↦ by
-    obtain ⟨r, rfl⟩ := (hR U).2 r'
-    exact ⟨r, ⟨rfl, (hX U).1 ((F.s_homR r).symm.trans hs), (hX U).1 ((F.t_homR r).symm.trans ht)⟩,
-      fun q hq ↦ (hR U).1 hq.1⟩
-  have := Presheaf.isLocallySurjective_of_surjective J F.homX fun U ↦ (hX U).2
-  exact hF.isLocalEquivalence
+/-- A morphism of groupoid objects which is bijective on the sections of the presheaves of arrows is
+a local equivalence for every topology. It is then also bijective on the sections of the presheaves
+of objects, by `TauCeti.CategoryTheory.GroupoidObject.Hom.isIso_homX_of_isIso_homR`. -/
+lemma isLocalEquivalence_of_bijective (hR : ∀ U, Function.Bijective (F.homR.app U)) :
+    F.IsLocalEquivalence J :=
+  have (U : Cᵒᵖ) : IsIso (F.homR.app U) := (isIso_iff_bijective _).2 (hR U)
+  have : IsIso F.homR := NatIso.isIso_of_isIso_app _
+  have := F.isIso_homX_of_isIso_homR
+  F.isRestriction_of_isIso.isLocalEquivalence
 
 end TauCeti.CategoryTheory.GroupoidObject.Hom
 
