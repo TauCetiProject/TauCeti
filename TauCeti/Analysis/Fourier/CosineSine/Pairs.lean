@@ -7,15 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Fourier.CosineSine
-import TauCeti.Analysis.Calculus.Deriv.Integrable
-import TauCeti.Analysis.Complex.NormSq
-import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.Inversion
+import TauCeti.Analysis.Fourier.CosineSine.Inversion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Harmonic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Exp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
-import TauCeti.MeasureTheory.Function.Sign
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Cosine and sine transform pairs: the Cauchy kernel and Gaussians
@@ -32,9 +28,8 @@ for `ξ > 0`,
 
 Both come from the transforms of `e^{-2πax}` (`TauCeti.fourierCos_exp_neg`,
 `TauCeti.fourierSin_exp_neg`) by Fourier inversion with the variables exchanged: Mathlib's
-inversion theorem for the even extension `e^{-2πa|x|}`, whose transform is integrable, and the
-Dini inversion theorem `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier` for
-the odd extension, which is smooth near every `ξ > 0`.
+inversion theorem for the even extension `e^{-2πa|x|}`, whose transform is integrable, and
+`TauCeti.tendsto_fourierSin_inversion` for the exponential, which is smooth near every `ξ > 0`.
 
 For `0 < re b` it also computes the transforms of the Gaussian `e^{-πbx²}` and of `x e^{-πbx²}`
 from Mathlib's Gaussian Fourier transform `fourier_gaussian_pi` and Tau Ceti’s
@@ -54,8 +49,8 @@ from Mathlib's Gaussian Fourier transform `fourier_gaussian_pi` and Tau Ceti’s
   pp. 98-99, rescaled to the normalization of `TauCeti.fourierCos`.
 
 The statements follow B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), file
-`SFIT/Fourier/CosineSine.lean`; the proofs there go through a bounded-variation inversion theorem,
-and the proofs here are different.
+`SFIT/Fourier/CosineSine.lean`; the sine integral here also uses bounded-variation
+inversion.
 -/
 
 public section
@@ -112,42 +107,21 @@ theorem tendsto_fourierSin_div_sq_add_sq (ha : 0 < a.re) {ξ : ℝ} (hξ : 0 < �
     Tendsto (fun R : ℝ ↦ 2 * ∫ x in (0 : ℝ)..R,
         (Real.sin (2 * π * x * ξ) : ℂ) * ((x : ℂ) / ((x : ℂ) ^ 2 + a ^ 2)))
       atTop (𝓝 (π * exp (-(2 * π * a * ξ)))) := by
-  have hf := integrableOn_exp_neg_two_pi_mul ha
-  -- The odd extension `H` of `e^{-2πax}` and its transform `-i t / (π (a ^ 2 + t ^ 2))`.
-  set H : ℝ → ℂ := fun x ↦ (Real.sign x : ℂ) * exp (-(2 * π * a * (|x| : ℝ)))
-  have hH : Integrable H := by
-    simpa only [real_smul] using hf.integrable_sign_smul_comp_abs
-  have h𝓕 : 𝓕 H = fun t : ℝ ↦ -I * (t / (π * (a ^ 2 + t ^ 2))) := funext fun t ↦ by
-    rw [← fourierSin_exp_neg ha, fourierSin_eq_fourier hf, ← mul_assoc, neg_mul, I_mul_I,
-      neg_neg, one_mul]
-  have hd : DifferentiableAt ℝ H ξ := by
-    refine (show DifferentiableAt ℝ (fun x : ℝ ↦ exp (-(2 * π * a * x))) ξ by
-      fun_prop).congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds hξ] with x hx
-    simp [H, Real.sign_of_pos hx, abs_of_pos hx]
-  obtain ⟨δ, hδ, hq⟩ := hd.exists_intervalIntegrable_inv_smul_sub hH.aestronglyMeasurable
-  simp only [real_smul, ofReal_inv] at hq
-  have hD := (hH.tendsto_intervalIntegral_fourierInv_fourier hδ.ne' hq).const_mul (π : ℂ)
-  rw [show H ξ = exp (-(2 * π * a * ξ)) by
-    simp only [H, abs_of_pos hξ, Real.sign_of_pos hξ, ofReal_one, one_mul]] at hD
-  refine hD.congr fun R ↦ ?_
-  -- The symmetric integral is the integral over `(0, R)` of the sum of the values at `±t`.
-  have hc : Continuous fun t : ℝ ↦ 𝐞 (t * ξ) • 𝓕 H t :=
-    (Real.continuous_fourierChar.comp (by fun_prop)).smul hH.continuous_fourier
-  have hsym := intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add
-    (hc.intervalIntegrable (-R) R) (hc.intervalIntegrable (-0) 0)
-  rw [neg_zero, intervalIntegral.integral_same, sub_zero] at hsym
-  rw [hsym, ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
+  have hbv : BoundedVariationOn (fun x : ℝ ↦ exp (-(2 * π * a * x))) (Icc (ξ - 1) (ξ + 1)) := by
+    simpa only [neg_mul, uIcc_of_le (by linarith : ξ - 1 ≤ ξ + 1)] using
+      (absolutelyContinuousOnInterval_exp_mul_ofReal (-(2 * π * a)) (ξ - 1)
+        (ξ + 1)).boundedVariationOn
+  have hc := (by fun_prop : Continuous fun x : ℝ ↦ exp (-(2 * π * a * x))).continuousAt (x := ξ)
+  have h := (tendsto_fourierSin_inversion (integrableOn_exp_neg_two_pi_mul ha) hξ
+    ⟨1, one_pos, hbv⟩ hc.continuousWithinAt hc.continuousWithinAt).const_mul (π : ℂ)
+  rw [add_self_div_two] at h
+  refine h.congr fun R ↦ ?_
+  rw [mul_left_comm, ← intervalIntegral.integral_const_mul]
+  congr 1
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hD0 : a ^ 2 + (t : ℂ) ^ 2 ≠ 0 := add_comm ((t : ℂ) ^ 2) _ ▸ ofReal_sq_add_sq_ne_zero ha.ne' t
-  rw [add_comm ((t : ℂ) ^ 2)]
-  simp only [h𝓕, Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, ofReal_neg, neg_sq]
-  push_cast
-  field_simp
-  have hsin := two_sin ((π : ℂ) * 2 * t * ξ)
-  rw [neg_mul] at hsin
-  linear_combination (-(t : ℂ)) * hsin
+  rw [fourierSin_exp_neg ha, mul_left_comm, div_mul_eq_div_div_swap, mul_div_cancel₀ _ hπ,
+    add_comm (a ^ 2), mul_right_comm (2 * π)]
 
 /-! ### Gaussians -/
 
