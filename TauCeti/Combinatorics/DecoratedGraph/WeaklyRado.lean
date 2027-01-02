@@ -112,8 +112,7 @@ theorem IsRado.infinite_setOf_level_eq (hΦ : Φ.IsRado) {n : ℕ} (hn : 1 ≤ n
 /-! ### The two infinite vertices are distinguished -/
 
 /-- In a weakly Rado graph **every admissible label from `v_ℓ(2)` occurs at every level
-`n ≥ 1`**. A label `b ∈ ℤ/ℓ^n` is admissible if, at `ℓ = 2`, it is odd exactly when `n = 1`. The
-labels into a realizing vertex are prescribed exactly, also in the weak condition. -/
+`n ≥ 1`**. A label `b ∈ ℤ/ℓ^n` is admissible if, at `ℓ = 2`, it is odd exactly when `n = 1`. -/
 theorem IsWeaklyRado.exists_cast_labelTwo_eq (hΦ : Φ.IsWeaklyRado) {n : ℕ} (hn : 1 ≤ n)
     (b : ZMod (ℓ ^ n)) (hb : ℓ = 2 → ((b.cast : ZMod 2) = 1 ↔ n = 1)) :
     ∃ w, level w = n ∧ ((Φ.labelTwo w).cast : ZMod (ℓ ^ n)) = b := by
@@ -140,17 +139,16 @@ theorem IsWeaklyRado.exists_labelTwo_eq_zero (hΦ : Φ.IsWeaklyRado) {n : ℕ}
     (ZMod.val_eq_zero _).1 ((ZMod.val_eq_val_of_cast_eq (by rw [hw]) h0).trans ZMod.val_zero)⟩
 
 /-- In a weakly Rado graph **the labels out of `v_ℓ(2)` differ from those out of `v_ℓ(1)`** at a
-vertex of every level `n ≥ 1` (Koymans–Pagano, Remark 2.7). At the levels where the label from
+vertex of every level `n ≥ 1`. Koymans–Pagano, Remark 2.7, covers the levels where the label from
 `v_ℓ(1)` is prescribed by the logarithm, that is every `n ≥ 1` for odd `ℓ` and every `n ≥ 2` for
-`ℓ = 2`, the label from `v_ℓ(2)` can be requested to be `0`, which the logarithmic label never is.
-At `ℓ = 2` and level `1` the label from `v₂(2)` is `1`, and the free label from `v₂(1)` can be
-requested to be `0`. -/
+`ℓ = 2`. The case `ℓ = 2`, `n = 1` is added here. -/
 theorem IsWeaklyRado.exists_labelTwo_ne_labelOne (hΦ : Φ.IsWeaklyRado) {n : ℕ} (hn : 1 ≤ n) :
     ∃ w, level w = n ∧ Φ.labelTwo w ≠ Φ.labelOne w := by
   by_cases hd : padicUnitsDepth ℓ ≤ n
   · obtain ⟨w, hw, h0⟩ := hΦ.exists_labelTwo_eq_zero hd
     exact ⟨w, hw, h0 ▸ (Φ.labelOne_ne_zero w (hw ▸ hd)).symm⟩
-  -- Otherwise `ℓ = 2` and `n = 1`.
+  -- Otherwise `ℓ = 2` and `n = 1`: the label from `v₂(2)` is `1`, and the free label from `v₂(1)`
+  -- can be requested to be `0`.
   have h2 : ℓ = 2 := by
     by_contra h
     rw [padicUnitsDepth_of_ne_two h] at hd
@@ -172,7 +170,8 @@ theorem IsWeaklyRado.exists_labelTwo_ne_labelOne (hΦ : Φ.IsWeaklyRado) {n : �
   exact absurd hodd (by decide)
 
 /-- In a Rado graph **the labels out of `v_ℓ(2)` differ from those out of `v_ℓ(1)`** at a vertex of
-every level `n ≥ 1` (Koymans–Pagano, Remark 2.7). -/
+every level `n ≥ 1`. Koymans–Pagano, Remark 2.7, covers every `n ≥ 1` for odd `ℓ` and every `n ≥ 2`
+for `ℓ = 2`. The case `ℓ = 2`, `n = 1` is added here. -/
 theorem IsRado.exists_labelTwo_ne_labelOne (hΦ : Φ.IsRado) {n : ℕ} (hn : 1 ≤ n) :
     ∃ w, level w = n ∧ Φ.labelTwo w ≠ Φ.labelOne w :=
   hΦ.isWeaklyRado.exists_labelTwo_ne_labelOne hn
