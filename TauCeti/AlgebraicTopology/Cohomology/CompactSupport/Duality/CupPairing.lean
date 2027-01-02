@@ -148,6 +148,25 @@ theorem poincareDualEquiv_apply {p q : ℕ} (h : p + q = n)
       (TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn) α :=
   (rfl)
 
+/-- Reversing orientation negates Poincaré duality. -/
+@[simp]
+theorem poincareDualEquiv_neg_apply {p q : ℕ} (h : p + q = n)
+    (α : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) p) :
+    (-o).poincareDualEquiv hn h α = -o.poincareDualEquiv hn h α := by
+  rw [poincareDualEquiv_apply, poincareDualEquiv_apply, intFundamentalClass_neg]
+  simp only [TopCat.singularCapLinearMap_apply, map_neg]
+
+/-- The inverse Poincaré duality map is negated when the orientation is reversed. -/
+@[simp]
+theorem poincareDualEquiv_neg_symm_apply {p q : ℕ} (h : p + q = n)
+    (x : ((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
+      (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of M)) :
+    ((-o).poincareDualEquiv hn h).symm x = -(o.poincareDualEquiv hn h).symm x := by
+  apply ((-o).poincareDualEquiv hn h).injective
+  rw [LinearEquiv.apply_symm_apply, map_neg, poincareDualEquiv_neg_apply,
+    LinearEquiv.apply_symm_apply, neg_neg]
+
 /-- Some integral cohomology class has the value `1` on the fundamental class of a nonempty
 closed oriented manifold: the Poincaré dual of the class of a point. -/
 theorem exists_singularKronecker_intFundamentalClass_eq_one [Nonempty M] :
