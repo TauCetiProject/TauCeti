@@ -123,6 +123,12 @@ theorem erdelyiKoberIntegral_zero_left (η : ℂ) (f : ℝ → E) (t : ℝ) :
     erdelyiKoberIntegral 0 η f t = 0 := by
   simp [erdelyiKoberIntegral_def]
 
+/-- At order one the left Erdélyi–Kober integral reduces to a weighted integral. -/
+theorem erdelyiKoberIntegral_one (η : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegral 1 η f t =
+      (2 * (t : ℂ) ^ (-2 - 2 * η)) • ∫ r in Ioo 0 t, (r : ℂ) ^ (2 * η + 1) • f r := by
+  simp [erdelyiKoberIntegral_def]
+
 @[simp]
 theorem erdelyiKoberIntegral_zero (α η : ℂ) (t : ℝ) :
     erdelyiKoberIntegral α η (0 : ℝ → E) t = 0 := by
@@ -175,6 +181,12 @@ theorem erdelyiKoberIntegralRight_zero_left (η : ℂ) (f : ℝ → E) (t : ℝ)
     erdelyiKoberIntegralRight 0 η f t = 0 := by
   simp [erdelyiKoberIntegralRight_def]
 
+/-- At order one the right Erdélyi–Kober integral reduces to a weighted integral. -/
+theorem erdelyiKoberIntegralRight_one (η : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegralRight 1 η f t =
+      (2 * (t : ℂ) ^ (2 * η)) • ∫ r in Ioi t, (r : ℂ) ^ (-2 * η - 1) • f r := by
+  simp [erdelyiKoberIntegralRight_def, show -2 - 2 * η + 1 = -2 * η - 1 by ring]
+
 @[simp]
 theorem erdelyiKoberIntegralRight_zero (α η : ℂ) (t : ℝ) :
     erdelyiKoberIntegralRight α η (0 : ℝ → E) t = 0 := by
@@ -225,6 +237,33 @@ private lemma cpow_smul_indicator_Iio (α : ℂ) (g : ℝ → E) (T : ℝ) :
   rw [← indicator_comp_right (fun s : ℝ ↦ -T + s), h]
   rfl
 
+private lemma weylIntegral_indicator_Iio_neg (α : ℂ) (g : ℝ → E) (T : ℝ) :
+    weylIntegral α ((Iio 0).indicator g) (-T) =
+      (Gamma α)⁻¹ • ∫ s in Ioo 0 T, (s : ℂ) ^ (α - 1) • g (-T + s) := by
+  rw [weylIntegral_def, cpow_smul_indicator_Iio, setIntegral_indicator measurableSet_Iio,
+    Ioi_inter_Iio]
+
+private lemma sub_sq_substitution {t : ℝ} (ht : 0 ≤ t) :
+    (fun r : ℝ ↦ t ^ 2 - r ^ 2) '' Ioo 0 t = Ioo 0 (t ^ 2) ∧
+    (∀ r ∈ Ioo 0 t, HasDerivWithinAt (fun x ↦ t ^ 2 - x ^ 2) (-(2 * r)) (Ioo 0 t) r) ∧
+    InjOn (fun r ↦ t ^ 2 - r ^ 2) (Ioo 0 t) := by
+  refine ⟨by rw [Real.image_sub_sq_Ioo ht, sub_self], fun r _ ↦ ?_,
+    (Real.strictAntiOn_sub_sq (t ^ 2)).injOn.mono fun _ hr ↦ hr.1.le⟩
+  simpa using ((hasDerivAt_pow 2 r).const_sub (t ^ 2)).hasDerivWithinAt (s := Ioo 0 t)
+
+private lemma integral_sub_sq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {t : ℝ} (ht : 0 ≤ t) (g : ℝ → F) :
+    ∫ s in Ioo 0 (t ^ 2), g s = ∫ r in Ioo 0 t, |-(2 * r)| • g (t ^ 2 - r ^ 2) := by
+  obtain ⟨him, hd, hinj⟩ := sub_sq_substitution ht
+  rw [← him, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hd hinj]
+
+private lemma integrableOn_sub_sq_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {t : ℝ} (ht : 0 ≤ t) (g : ℝ → F) :
+    IntegrableOn g (Ioo 0 (t ^ 2)) ↔
+      IntegrableOn (fun r ↦ |-(2 * r)| • g (t ^ 2 - r ^ 2)) (Ioo 0 t) := by
+  obtain ⟨him, hd, hinj⟩ := sub_sq_substitution ht
+  rw [← him, integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo hd hinj]
+
 /-- The substitution `s = t² - r²` turns the integrand of the Weyl form into twice the integrand
 of the left Erdélyi–Kober integral. -/
 private lemma abs_deriv_smul_weylIntegrand (α η : ℂ) (f : ℝ → E) (t : ℝ) {r : ℝ} (hr : 0 < r) :
@@ -244,14 +283,8 @@ private lemma abs_deriv_smul_weylIntegrand (α η : ℂ) (f : ℝ → E) (t : �
 theorem erdelyiKoberIntegral_eq_weylIntegral (α η : ℂ) (f : ℝ → E) {t : ℝ} (ht : 0 ≤ t) :
     erdelyiKoberIntegral α η f t = (t : ℂ) ^ (-2 * α - 2 * η) •
       weylIntegral α ((Iio 0).indicator fun y ↦ ((-y : ℝ) : ℂ) ^ η • f √(-y)) (-t ^ 2) := by
-  rw [erdelyiKoberIntegral_def, weylIntegral_def, cpow_smul_indicator_Iio,
-    setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
-  rw [← show (fun r : ℝ ↦ t ^ 2 - r ^ 2) '' Ioo 0 t = Ioo 0 (t ^ 2) by
-      rw [Real.image_sub_sq_Ioo ht, sub_self]]
-  rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-      (f' := fun r ↦ -(2 * r)) (fun r _ ↦ by
-        simpa using ((hasDerivAt_pow 2 r).const_sub (t ^ 2)).hasDerivWithinAt (s := Ioo 0 t))
-      ((Real.strictAntiOn_sub_sq (t ^ 2)).injOn.mono fun _ hr ↦ hr.1.le)]
+  rw [erdelyiKoberIntegral_def, weylIntegral_indicator_Iio_neg]
+  rw [integral_sub_sq ht]
   rw [setIntegral_congr_fun measurableSet_Ioo
       fun r hr ↦ abs_deriv_smul_weylIntegrand α η f t hr.1]
   rw [integral_smul]
@@ -268,12 +301,7 @@ theorem integrableOn_erdelyiKoberIntegrand_iff {α η : ℂ} {f : ℝ → E} {t 
         (Iio 0).indicator (fun y ↦ ((-y : ℝ) : ℂ) ^ η • f √(-y)) (-t ^ 2 + s)) (Ioi 0) := by
   rw [cpow_smul_indicator_Iio, integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet,
     Iio_inter_Ioi]
-  rw [← show (fun r : ℝ ↦ t ^ 2 - r ^ 2) '' Ioo 0 t = Ioo 0 (t ^ 2) by
-      rw [Real.image_sub_sq_Ioo ht, sub_self]]
-  rw [integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo
-      (f' := fun r ↦ -(2 * r)) (fun r _ ↦ by
-        simpa using ((hasDerivAt_pow 2 r).const_sub (t ^ 2)).hasDerivWithinAt (s := Ioo 0 t))
-      ((Real.strictAntiOn_sub_sq (t ^ 2)).injOn.mono fun _ hr ↦ hr.1.le)]
+  rw [integrableOn_sub_sq_iff ht]
   rw [integrableOn_congr_fun (g := fun r ↦ (2 : ℂ) • _)
       (fun r (hr : r ∈ Ioo 0 t) ↦ abs_deriv_smul_weylIntegrand α η f t hr.1) measurableSet_Ioo]
   exact (integrable_fun_smul_iff two_ne_zero _).symm
@@ -306,8 +334,7 @@ theorem erdelyiKoberIntegral_cpow {α η lam : ℂ} (hα : 0 < α.re) (hηl : -1
     rw [← cpow_add _ _ ht0, hγ]
     congr 1
     ring
-  rw [erdelyiKoberIntegral_eq_weylIntegral α η _ ht.le, weylIntegral_def, cpow_smul_indicator_Iio,
-    setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio, hint]
+  rw [erdelyiKoberIntegral_eq_weylIntegral α η _ ht.le, weylIntegral_indicator_Iio_neg, hint]
   rw [ofReal_pow, ofReal_pow_cpow ht.le 2, betaIntegral_eq_Gamma_mul_div α γ hα hγre]
   rw [hpow, add_comm γ α]
   simp only [Nat.cast_ofNat, smul_eq_mul]
