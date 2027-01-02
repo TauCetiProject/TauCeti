@@ -48,6 +48,11 @@ noncomputable def rotation (α : ℝ) : SU11 :=
 theorem entryA_rotation (α : ℝ) : (rotation α).entryA = (Circle.exp (α / 2) : ℂ) := by
   simp [rotation]
 
+/-- The character of exponent `m` evaluated on a rotation of angle `α`. -/
+theorem entryA_rotation_zpow (α : ℝ) (m : ℤ) :
+    (rotation α).entryA ^ m = Complex.exp (m * ((α / 2 : ℝ) : ℂ) * Complex.I) := by
+  rw [entryA_rotation, Circle.coe_exp, ← Complex.exp_intCast_mul, mul_assoc]
+
 @[simp]
 theorem entryB_rotation (α : ℝ) : (rotation α).entryB = 0 := by simp [rotation]
 

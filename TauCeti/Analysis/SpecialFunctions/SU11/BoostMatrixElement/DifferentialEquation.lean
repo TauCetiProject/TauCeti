@@ -33,7 +33,7 @@ uses to control the decay of transforms of the `𝔓^τ_{mn}`.
 * `TauCeti.SU11.boostMatrixElement_arcosh_ode`: the equation in `z = cosh t`, for `z > 1`.
 * `TauCeti.SU11.boostMatrixElement_zero_zero_arcosh_ode`: Legendre's equation for
   `𝔓^τ_{00}(z)`, for `z > 1`.
-* `TauCeti.SU11.boostMatrixElement_zero_zero_eq_iff`: `𝔓^σ_{00} = 𝔓^τ_{00}` exactly when `σ = τ`
+* `TauCeti.SU11.boostMatrixElement_diagonal_eq_iff`: `𝔓^σ_{nn} = 𝔓^τ_{nn}` exactly when `σ = τ`
   or `σ = -τ - 1`, since the equation determines `τ(τ + 1)`.
 
 ## Implementation notes
@@ -220,22 +220,23 @@ theorem boostMatrixElement_zero_zero_arcosh_ode (τ : ℂ) {z : ℝ} (hz : 1 < z
   push_cast at h
   linear_combination -h
 
-/-- **The degree of a Legendre function.** `𝔓^σ_{00} = 𝔓^τ_{00}` exactly when `σ = τ` or
+/-- **The degree of a diagonal boost matrix element.**
+`𝔓^σ_{nn} = 𝔓^τ_{nn}` exactly when `σ = τ` or
 `σ = -τ - 1`. The functions agree at `τ` and `-τ - 1` by reflection of the degree, and the
-differential equation determines `τ(τ + 1)`, because `𝔓^τ_{00}(1) = 1`. -/
-theorem boostMatrixElement_zero_zero_eq_iff {σ τ : ℂ} :
-    boostMatrixElement σ 0 0 = boostMatrixElement τ 0 0 ↔ σ = τ ∨ σ = -τ - 1 := by
+differential equation determines `τ(τ + 1)`, because `𝔓^τ_{nn}(1) = 1`. -/
+theorem boostMatrixElement_diagonal_eq_iff {σ τ : ℂ} (n : ℝ) :
+    boostMatrixElement σ n n = boostMatrixElement τ n n ↔ σ = τ ∨ σ = -τ - 1 := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · -- `𝔓^τ_{00}` does not vanish at some `t ≠ 0`, as it is continuous with value `1` at `0`
-    have hc : ContinuousAt (boostMatrixElement τ 0 0) 0 := by
-      simpa using (hasDerivAt_boostMatrixElement_right τ 0 0 0).continuousAt
-    have h0 : boostMatrixElement τ 0 0 0 ≠ 0 := by
-      have := boostMatrixElement_zero τ 0 0
-      simp_all
+  · -- `𝔓^τ_{nn}` does not vanish at some `t ≠ 0`, as it is continuous with value `1` at `0`
+    have hc : ContinuousAt (boostMatrixElement τ n n) 0 := by
+      simpa using (hasDerivAt_boostMatrixElement_right τ n 0 0).continuousAt
+    have h0 : boostMatrixElement τ n n 0 ≠ 0 := by
+      have h1 : boostMatrixElement τ n n 0 = 1 := by simpa using boostMatrixElement_zero τ n 0
+      exact ne_zero_of_eq_one h1
     obtain ⟨t, hPt, ht⟩ := ((hc.eventually_ne h0).filter_mono nhdsWithin_le_nhds
       |>.and (self_mem_nhdsWithin (s := {0}ᶜ))).exists
-    have hσ := boostMatrixElement_ode σ 0 0 t
-    have hτ := boostMatrixElement_ode τ 0 0 t
+    have hσ := boostMatrixElement_ode σ n 0 t
+    have hτ := boostMatrixElement_ode τ n 0 t
     simp only [Int.cast_zero, add_zero, h] at hσ hτ
     have hs : (Real.sinh t : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sinh_ne_zero.mpr ht)
     have key : (σ - τ) * (σ - (-τ - 1)) = 0 :=
@@ -244,6 +245,6 @@ theorem boostMatrixElement_zero_zero_eq_iff {σ τ : ℂ} :
   · rintro (rfl | rfl)
     · rfl
     · ext t
-      simpa using boostMatrixElement_reflect_swap τ 0 0 t
+      simpa using boostMatrixElement_reflect_swap τ n 0 t
 
 end TauCeti.SU11

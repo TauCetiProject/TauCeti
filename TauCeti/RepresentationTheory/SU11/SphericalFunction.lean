@@ -16,9 +16,9 @@ import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.DifferentialEqu
 Let `K = {k_α}` be the diagonal subgroup of `SU(1,1)` (`TauCeti.SU11.diagonalSubgroup`), with an
 invariant probability measure `ν`, and let `D_{m'm}` be the matrix elements of the principal series
 `T = TauCeti.SU11.principalSeries τ e` in the basis `e^{inθ}`, which consists of weight vectors
-of `K`. Averaging the addition theorem `D(xky) = D(x) D(k) D(y)` against a character of `K` leaves
-one term, so for every degree `τ ∈ ℂ` the average of `D_{m'm}(xky)` against the character of weight
-`j` is `D_{m'j}(x) D_{jm}(y)`.
+of `K`. For the Fourier index `j`, let `w = j - e/2` and write `a` for the upper-left entry of `k`.
+Multiplying the addition theorem `D(xky) = D(x) D(k) D(y)` by the conjugate character `a^{-2w}`
+and averaging over `K` selects the single term `D_{m'w}(x) D_{wm}(y)` for every degree `τ ∈ ℂ`.
 
 For `e = 0` and the weights `0` this is the functional equation of a spherical function: the
 function `g ↦ D_{00}(g)`, with value `𝔓^τ_{00}(cosh t)` at `g(α, t, γ)`, is a zonal spherical
@@ -69,7 +69,7 @@ theorem integral_entryA_zpow (m : ℤ) :
     (g := ⟨rotation (2 * π / m), rotation_mem_diagonalSubgroup _⟩) fun k ↦ ?_
   have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
   have hexp : (rotation (2 * π / m)).entryA ^ m = -1 := by
-    rw [entryA_rotation, Circle.coe_exp, ← exp_intCast_mul, ← exp_pi_mul_I]
+    rw [entryA_rotation_zpow, ← exp_pi_mul_I]
     congr 1
     push_cast
     field_simp
@@ -153,16 +153,24 @@ theorem principalSeries_matrixElement_zero_zero_euler (τ : ℂ) (α t γ : ℝ)
       boostMatrixElement τ 0 0 t := by
   simpa using principalSeries_matrixElement_euler_eq τ 0 0 0 α t γ
 
+/-- At each fixed parity and diagonal Fourier index, the matrix element determines the
+degree up to the reflection `τ ↦ -τ - 1`. -/
+theorem principalSeries_matrixElement_diagonal_eq_iff {σ τ : ℂ} (e : Fin 2) (n : ℤ) :
+    matrixElement (principalSeries σ e) (AddCircle.fourierBasis (T := 2 * π)) n n =
+        matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n n ↔
+      σ = τ ∨ σ = -τ - 1 := by
+  rw [← boostMatrixElement_diagonal_eq_iff (n - (e : ℕ) / 2)]
+  refine ⟨fun h ↦ funext fun t ↦ ?_, fun h ↦ funext fun g ↦ ?_⟩
+  · simpa only [principalSeries_matrixElement_boost] using congrFun h (boost t)
+  · obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
+    simp only [principalSeries_matrixElement_euler_eq, h]
+
 /-- The zonal spherical functions of the degrees `σ` and `τ` agree exactly when `σ = τ` or
 `σ = -τ - 1`. -/
 theorem principalSeries_matrixElement_zero_zero_eq_iff {σ τ : ℂ} :
     matrixElement (principalSeries σ 0) (AddCircle.fourierBasis (T := 2 * π)) 0 0 =
         matrixElement (principalSeries τ 0) (AddCircle.fourierBasis (T := 2 * π)) 0 0 ↔
       σ = τ ∨ σ = -τ - 1 := by
-  rw [← boostMatrixElement_zero_zero_eq_iff]
-  refine ⟨fun h ↦ funext fun t ↦ ?_, fun h ↦ funext fun g ↦ ?_⟩
-  · simpa only [principalSeries_matrixElement_zero_zero_euler] using congrFun h (euler 0 t 0)
-  · obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
-    simp only [principalSeries_matrixElement_zero_zero_euler, h]
+  exact principalSeries_matrixElement_diagonal_eq_iff 0 0
 
 end TauCeti.SU11
