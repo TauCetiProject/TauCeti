@@ -436,6 +436,7 @@ theorem symm_comparison :
 variable (D D' e) in
 /-- **The canonical equivalence of the Galois conjugate `σ(ψ)`** is `σ ∘ c ∘ σ⁻¹`, where `c` is the
 canonical equivalence of `ψ` and `σ` acts on the based root data of the two groups. -/
+@[simp]
 theorem comparison_scalarConjIso (σ : Field.absoluteGaloisGroup k) :
     D.comparison D' (CommHopfAlgCat.scalarConjIso (Field.absoluteGaloisGroup.toAlgEquiv σ) e) =
       Equiv.comp (D'.galoisAction σ)

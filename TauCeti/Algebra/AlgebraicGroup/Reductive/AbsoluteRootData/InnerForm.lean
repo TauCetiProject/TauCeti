@@ -108,6 +108,7 @@ theorem autAction_innerAut
 
 /-- **The action of the automorphisms on the based root datum is equivariant**: the Galois conjugate
 `σ(a)` acts as the conjugate of the action of `a` by the action of `σ`. -/
+@[simp]
 theorem autAction_smul (σ : Field.absoluteGaloisGroup k)
     (a : Aut (baseChange (K := AlgebraicClosure k) H.obj)) :
     D.autAction (Field.absoluteGaloisGroup.toAlgEquiv σ • a) =
@@ -189,6 +190,7 @@ theorem comparison_eq_comparison_iff
 variable (D) in
 /-- **The automorphisms of `G` over the algebraic closure which act trivially on the based root
 datum are the inner automorphisms**, in characteristic zero. -/
+@[simp]
 theorem ker_autAction :
     D.autAction.ker = (baseChange (K := AlgebraicClosure k) H.obj).innerAut.range := by
   ext a
