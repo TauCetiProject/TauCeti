@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.Analysis.PSeries.Shifted
 
@@ -37,6 +38,17 @@ approximation the series is a martingale transform whose convergence comes from 
 convergence theorem. Conversely, if the norms of the noise are eventually bounded below by some
 `c > 0` and `W t → 0`, then `α t → 0`.
 
+A noise that may grow with the iterates is written as `G t • w t` with a nondecreasing scale
+`G t ≥ 0`, for instance the running maximum of the norms of `z`. If the steps lie in `[0, 1]`, the
+inputs and the initial value are of norm at most `c` and the partial sums of `∑ α t • w t` stay
+within `δ` of a point, then `z (t + 1)` is of norm at most `c + 2 * (G t * δ)`. For a fixed `δ` this
+alone does not bound `z`, since `G` may grow with `z`. In asynchronous stochastic approximation of a
+map `F` on a finite measure space, the normalized series `∑ α t • w t` converges almost surely, so
+that `δ` is as small as desired from a late time on. If moreover `F` has at most linear growth with
+a factor `β < 1` in a weighted max norm, then the inputs are at most `β` times the running maximum
+plus a constant. For small `δ` this factor absorbs the error `2 * (G t * δ)`, and the iterates are
+almost surely bounded.
+
 The steps `(1 + b) / (n + 1 + θ)` arise from recursions with a forcing and a noise,
 
 `u (n + 1) = (1 - b / (n + θ)) * u n + a n + (S (n + 1) - S n)`,
@@ -55,6 +67,9 @@ recursions, where `S` is a martingale.
 * `TauCeti.eventually_norm_le_add_of_tendsto_sum_range_smul`: the averaging iteration of inputs of
   norm at most `c` plus a noise `w` for which `∑ α t • w t` converges is eventually of norm at
   most `c + ε`.
+* `TauCeti.norm_succ_le_add_of_norm_sum_range_smul_sub_le`: a bound at a fixed time for the
+  averaging iteration, with steps in `[0, 1]`, of bounded inputs plus a noise `G t • v t` with a
+  nondecreasing scale `G t ≥ 0` and a series `∑ α t • v t` whose partial sums stay close to a point.
 * `TauCeti.tendsto_zero_of_succ_eq_one_sub_smul_add_smul`: the averaging iteration with inputs
   tending to `0` tends to `0`.
 * `TauCeti.tendsto_zero_of_tendsto_sum_range_smul`: the averaging iteration of a sequence `w` for
@@ -67,7 +82,7 @@ recursions, where `S` is a martingale.
 ## References
 
 * J. N. Tsitsiklis, *Asynchronous stochastic approximation and Q-learning*, Mach. Learn. **16**
-  (1994), 185–202, proofs of Lemma 1 and Theorem 3.
+  (1994), 185–202, proofs of Lemma 1 and Theorems 1 and 3.
 -/
 
 public section
@@ -190,6 +205,51 @@ theorem eventually_norm_le_add_of_tendsto_sum_range_smul {α : ℕ → ℝ} {z g
   calc ‖z t‖ = ‖(z t + R t) - R t‖ := by rw [add_sub_cancel_right]
     _ ≤ ‖z t + R t‖ + ‖R t‖ := norm_sub_le _ _
     _ ≤ c + ε := by linarith
+
+/-- **Averaging of bounded inputs with a growing noise.** Consider the iteration
+`z (t + 1) = (1 - α t) • z t + α t • (g t + G t • v t)`, whose noise terms `v t` are scaled by a
+nondecreasing `G t ≥ 0`. If up to time `t` the steps lie in `[0, 1]`, the inputs and the initial
+value are of norm at most `c` and the partial sums of the series `∑ α t • v t` stay within `δ` of
+a point `L`, then `z (t + 1)` is of norm at most `c + 2 * (G t * δ)`. The hypotheses only concern
+the times up to `t`, so the bound applies in an induction where `g` and `G` depend on the past
+of `z`. -/
+theorem norm_succ_le_add_of_norm_sum_range_smul_sub_le {α G : ℕ → ℝ} {z g v : ℕ → E} {c δ : ℝ}
+    {L : E} {t : ℕ} (h0 : ∀ s ≤ t, 0 ≤ α s) (h1 : ∀ s ≤ t, α s ≤ 1) (hG0 : 0 ≤ G 0)
+    (hG : MonotoneOn G (Set.Iic t)) (hg : ∀ s ≤ t, ‖g s‖ ≤ c) (hz0 : ‖z 0‖ ≤ c)
+    (hsum : ∀ s ≤ t + 1, ‖∑ r ∈ range s, α r • v r - L‖ ≤ δ)
+    (hz : ∀ s ≤ t, z (s + 1) = (1 - α s) • z s + α s • (g s + G s • v s)) :
+    ‖z (t + 1)‖ ≤ c + 2 * (G t * δ) := by
+  set R : ℕ → E := fun s ↦ ∑ r ∈ range s, α r • v r - L with hR_def
+  have hGs (s : ℕ) (hs : s ≤ t) : 0 ≤ G s := hG0.trans (hG (Nat.zero_le t) hs (Nat.zero_le s))
+  have hGR {a : ℝ} (ha : 0 ≤ a) (r : ℕ) (hr : r ≤ t + 1) : ‖a • R r‖ ≤ a * δ := by
+    rw [norm_smul_of_nonneg ha]
+    exact mul_le_mul_of_nonneg_left (hsum r hr) ha
+  -- `z (s + 1) - G s • R (s + 1)` is an average of `z s - G s • R s` and `g s - G s • R s`.
+  have hstep (s : ℕ) (hs : s ≤ t) (hzs : ‖z s - G s • R s‖ ≤ c + G s * δ) :
+      ‖z (s + 1) - G s • R (s + 1)‖ ≤ c + G s * δ := by
+    have heq : z (s + 1) - G s • R (s + 1) =
+        (1 - α s) • (z s - G s • R s) + α s • (g s - G s • R s) := by
+      simp only [hR_def, sum_range_succ, hz s hs]
+      module
+    have hgs : ‖g s - G s • R s‖ ≤ c + G s * δ :=
+      norm_sub_le_of_le (hg s hs) (hGR (hGs s hs) s (by omega))
+    rw [heq]
+    simpa only [AffineMap.lineMap_apply_module] using
+      norm_lineMap_le_of_norm_le hzs hgs (t := α s) ⟨h0 s hs, h1 s hs⟩
+  -- Raising the scale from `G s` to `G (s + 1)` costs at most `(G (s + 1) - G s) * δ`.
+  have key (s : ℕ) (hs : s ≤ t) : ‖z s - G s • R s‖ ≤ c + G s * δ := by
+    induction s with
+    | zero => exact norm_sub_le_of_le hz0 (hGR hG0 0 (by omega))
+    | succ s ih =>
+      have hGm : 0 ≤ G (s + 1) - G s :=
+        sub_nonneg.2 (hG (Nat.le_of_succ_le hs) hs s.le_succ)
+      have heq : z (s + 1) - G (s + 1) • R (s + 1) =
+          (z (s + 1) - G s • R (s + 1)) - (G (s + 1) - G s) • R (s + 1) := by module
+      rw [heq]
+      exact (norm_sub_le_of_le (hstep s (Nat.le_of_succ_le hs) (ih (Nat.le_of_succ_le hs)))
+        (hGR hGm (s + 1) (by omega))).trans_eq (by ring)
+  linarith [norm_sub_norm_le (z (t + 1)) (G t • R (t + 1)), hstep t le_rfl (key t le_rfl),
+    hGR (hGs t le_rfl) (t + 1) le_rfl]
 
 /-- **Averaging with vanishing inputs.** If eventually `0 ≤ α t ≤ 1`, `∑ α t = ∞` and the inputs
 `r t` tend to `0`, then the iteration `z (t + 1) = (1 - α t) • z t + α t • r t` tends to `0`, from
