@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus
 public import TauCeti.Geometry.Manifold.Orientation.Prod
 public import TauCeti.Geometry.Manifold.Orientation.Quotient
+import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
 # The orientation of a mapping torus
@@ -71,22 +72,6 @@ namespace TauCeti
 namespace SmoothMappingTorus
 
 open Cover Manifold.Orientation
-
-section TimeBasis
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] {m : ℕ} (c : Basis (Fin m) ℝ V)
-
-/-- The basis of `ℝ × V` consisting of the unit vector `(1, 0)` and the vectors `(0, c i)`. -/
-private def timeBasis : Basis (Fin (1 + m)) ℝ (ℝ × V) :=
-  ((Basis.singleton (Fin 1) ℝ).prod c).reindex finSumFinEquiv
-
-private theorem timeBasis_castAdd : timeBasis c (Fin.castAdd m 0) = ((1 : ℝ), (0 : V)) := by
-  simp [timeBasis, Basis.reindex_apply, Basis.prod_apply]
-
-private theorem timeBasis_natAdd (i : Fin m) : timeBasis c (Fin.natAdd 1 i) = ((0 : ℝ), c i) := by
-  simp [timeBasis, Basis.reindex_apply, Basis.prod_apply]
-
-end TimeBasis
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
@@ -174,39 +159,25 @@ theorem orientation_eq_orientationAt_orientation_iff {t : ℝ} {x : M}
     (hb₁ : ∀ i, b (Fin.natAdd 1 i) = mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (c i)) :
     b.orientation = (orientation φ o hφ).orientationAt (mk φ t x) ↔
       c.orientation = o.orientationAt x := by
-  let B := timeBasis c
+  let B : Basis (Fin (1 + m)) ℝ (ℝ × TangentSpace I x) :=
+    ((Basis.singleton (Fin 1) ℝ).prod c).reindex finSumFinEquiv
+  have hB₀ : B (Fin.castAdd m 0) = ((1 : ℝ), 0) := by
+    simp only [B, Basis.prod_reindex_finSumFinEquiv_castAdd, Basis.singleton_apply]
+  have hB₁ (j) : B (Fin.natAdd 1 j) = ((0 : ℝ), c j) := by
+    simp only [B, Basis.coe_prod_reindex_finSumFinEquiv, Fin.append_right]
   -- The differential of `(t, x) ↦ [t, x]` carries the product basis `B` to `b`.
   have hB (i) : mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x) (B i) = b i := by
     refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i
     · rw [Subsingleton.elim j 0, hb₀, Manifold.tangentSpaceProdEquiv_symm_apply]
-      exact congrArg _ (timeBasis_castAdd c)
+      exact congrArg _ hB₀
     · rw [hb₁, mfderiv_mk_apply φ (by simp), Manifold.tangentSpaceProdEquiv_symm_apply]
-      exact congrArg _ (timeBasis_natAdd c j)
+      exact congrArg _ (hB₁ j)
   refine ((isOrientationPreservingAt_iff_of_basis (f := uncurry (mk φ)) (x := (t, x)) B b hB).1
     (isOrientationPreservingAt_uncurry_mk φ o hφ (t, x))).symm.trans ?_
   exact (orientation_eq_orientationAt_prod_iff (x := (t, x)) _ o
     (Basis.singleton (Fin 1) ℝ) c).trans (iff_true_left (orientationAt_real t).symm)
 
 omit hφ
-
-omit [FiniteDimensional ℝ E] in
-/-- A basis `c` of `T_x M` extends to a basis of the tangent space of the mapping torus at `[t, x]`:
-the time direction `∂_t` followed by the images of `c` under the differential of the fibre inclusion
-`x ↦ [t, x]`. -/
-theorem exists_basis_mfderiv_mk (t : ℝ) {x : M} (c : Basis (Fin m) ℝ (TangentSpace I x)) :
-    ∃ b : Basis (Fin (1 + m)) ℝ (TangentSpace (𝓘(ℝ).prod I) (mk φ t x)),
-      b (Fin.castAdd m 0) = mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0)) ∧
-        ∀ i, b (Fin.natAdd 1 i) = mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (c i) := by
-  obtain ⟨D, hD⟩ := (isLocalDiffeomorph_uncurry_mk φ).isInvertible_mfderiv (by simp) (t, x)
-  let L : (ℝ × TangentSpace I x) ≃ₗ[ℝ] TangentSpace (𝓘(ℝ).prod I) (mk φ t x) :=
-    (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (t, x)).symm.toLinearEquiv.trans
-      D.toLinearEquiv
-  refine ⟨(timeBasis c).map L, ?_, fun i ↦ ?_⟩
-  · rw [← hD]
-    exact ((timeBasis c).map_apply L _).trans (congrArg L (timeBasis_castAdd c))
-  · rw [mfderiv_mk_apply φ (by simp), ← hD]
-    exact ((timeBasis c).map_apply L _).trans (congrArg L (timeBasis_natAdd c i))
 
 /-! ### Orientability -/
 

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.StableHamiltonian
-public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.TwoForm.Pullback
 
 /-!
 # Pullback of stable Hamiltonian structures
@@ -56,23 +57,15 @@ namespace TauCeti
 namespace SmoothForm
 
 variable {E H M F H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
-  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N]
-  {α : SmoothForm J N ℝ 1} {τ : SmoothForm J N ℝ 2} {f : M → N}
-
-/-- The bilinear form of `f^* τ` at `x` is that of `τ` at `f x`, composed with `df_x`. -/
-private theorem bilinFormAt_mpullback (hf : ContMDiff I J ∞ f) (τ : SmoothForm J N ℝ 2) (x : M) :
-    (mpullback f hf τ).bilinFormAt x = (τ.bilinFormAt (f x)).compl₁₂
-      (mfderiv I J f x).toLinearMap (mfderiv I J f x).toLinearMap :=
-  LinearMap.ext₂ fun v w ↦ by
-    rw [bilinFormAt_apply, eval₂_mpullback]
-    exact (bilinFormAt_apply τ (f x) _ _).symm
+  [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
 
 /-- **The pointwise condition is invariant under pullback.** If `f` is smooth and `df_x` is
 bijective, the covector `(f^* α)_x` is contact for `(f^* τ)_x` exactly when `α_{f x}` is contact
 for `τ_{f x}`. -/
-theorem isContact_mpullback_iff (hf : ContMDiff I J ∞ f) {x : M}
+theorem isContact_mpullback_iff [IsManifold I 1 M] [IsManifold J 1 N] {α : SmoothForm J N ℝ 1}
+    {τ : SmoothForm J N ℝ 2} (hf : ContMDiff I J ∞ f) {x : M}
     (hdf : Bijective (mfderiv I J f x)) :
     Module.Dual.IsContact (degreeOneEquiv (mpullback f hf α) x : TangentSpace I x →ₗ[ℝ] ℝ)
         ((mpullback f hf τ).bilinFormAt x) ↔
@@ -81,6 +74,8 @@ theorem isContact_mpullback_iff (hf : ContMDiff I J ∞ f) {x : M}
   rw [degreeOneEquiv_mpullback, bilinFormAt_mpullback]
   exact Module.Dual.isContact_comp_linearEquiv_compl₁₂_iff
     (.ofBijective (mfderiv I J f x).toLinearMap hdf)
+
+variable [IsManifold I 2 M] [IsManifold J 2 N] {α : SmoothForm J N ℝ 1} {τ : SmoothForm J N ℝ 2}
 
 /-- **Naturality of the characteristic vector field.** If `f` is smooth, `df_x` is surjective and
 `α_{f x}` is contact for `τ_{f x}`, then `df_x` carries the characteristic vector of
@@ -95,31 +90,15 @@ theorem mfderiv_characteristicVectorField_mpullback (hf : ContMDiff I J ∞ f) {
     bilinFormAt_mpullback]
   exact hc.apply_reebVector_comp_compl₁₂ (L := (mfderiv I J f x).toLinearMap) hdf
 
-/-- Where `df_x` is surjective, an inclusion of kernels between two two-forms at `f x` is the same
-as the inclusion between the kernels of their pullbacks at `x`: these are the preimages under
-`df_x`. -/
-private theorem ker_bilinFormAt_mpullback_le_iff (hf : ContMDiff I J ∞ f) {x : M}
-    (hdf : Surjective (mfderiv I J f x)) {τ τ' : SmoothForm J N ℝ 2} :
-    LinearMap.ker ((mpullback f hf τ).bilinFormAt x) ≤
-        LinearMap.ker ((mpullback f hf τ').bilinFormAt x) ↔
-      LinearMap.ker (τ.bilinFormAt (f x)) ≤ LinearMap.ker (τ'.bilinFormAt (f x)) := by
-  have hker (τ : SmoothForm J N ℝ 2) : LinearMap.ker ((mpullback f hf τ).bilinFormAt x) =
-      (LinearMap.ker (τ.bilinFormAt (f x))).comap (mfderiv I J f x).toLinearMap := by
-    ext v
-    simp only [bilinFormAt_mpullback, Submodule.mem_comap, LinearMap.mem_ker, LinearMap.ext_iff,
-      LinearMap.compl₁₂_apply, LinearMap.zero_apply]
-    exact ⟨fun h u ↦ by obtain ⟨w, rfl⟩ := hdf u; exact h w, fun h w ↦ h _⟩
-  rw [hker, hker]
-  exact Submodule.comap_le_comap_iff_of_surjective hdf
-
 /-- **Stable Hamiltonian structures pull back** along smooth maps with bijective differentials. -/
 theorem IsStableHamiltonian.mpullback (h : α.IsStableHamiltonian τ) (hf : ContMDiff I J ∞ f)
     (hdf : ∀ x, Bijective (mfderiv I J f x)) :
     (mpullback f hf α).IsStableHamiltonian (mpullback f hf τ) := by
   refine ⟨h.isClosed.mpullback f hf, fun x ↦ (isContact_mpullback_iff hf (hdf x)).2
     (h.isContact _), fun x ↦ ?_⟩
-  rw [mextDerivₗ_mpullback]
-  exact (ker_bilinFormAt_mpullback_le_iff hf (hdf x).2).2 (h.ker_le_ker (f x))
+  rw [mextDerivₗ_mpullback, SmoothTwoForm.ker_bilinFormAt_mpullback hf _ (hdf x).2,
+    SmoothTwoForm.ker_bilinFormAt_mpullback hf _ (hdf x).2]
+  exact Submodule.comap_mono (h.ker_le_ker (f x))
 
 /-- **Stable Hamiltonian structures are detected on a cover.** Along a surjective smooth map with
 bijective differentials, `(f^* α, f^* τ)` is a stable Hamiltonian structure exactly when `(α, τ)`
@@ -131,8 +110,9 @@ theorem isStableHamiltonian_mpullback_iff (hf : ContMDiff I J ∞ f)
     hsurj.forall.2 fun x ↦ (isContact_mpullback_iff hf (hdf x)).1 (h.isContact x),
     hsurj.forall.2 fun x ↦ ?_⟩, fun h ↦ h.mpullback hf hdf⟩
   have hker := h.ker_le_ker x
-  rw [mextDerivₗ_mpullback] at hker
-  exact (ker_bilinFormAt_mpullback_le_iff hf (hdf x).2).1 hker
+  rw [mextDerivₗ_mpullback, SmoothTwoForm.ker_bilinFormAt_mpullback hf _ (hdf x).2,
+    SmoothTwoForm.ker_bilinFormAt_mpullback hf _ (hdf x).2] at hker
+  exact (Submodule.comap_le_comap_iff_of_surjective (hdf x).2).1 hker
 
 end SmoothForm
 

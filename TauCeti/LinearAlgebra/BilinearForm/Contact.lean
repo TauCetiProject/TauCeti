@@ -574,8 +574,9 @@ theorem IsContact.reebVector_smul (h : a.IsContact B) {c : K} (hc : c ≠ 0) :
 /-- **Surjective linear maps carry Reeb vectors to Reeb vectors.** If `a'` is contact for `B'` and
 `L` is surjective, then `L` sends the Reeb vector of the pullback `a' ∘ L` for `B' ∘ (L × L)` to the
 Reeb vector of `a'` for `B'`. This holds in every dimension: without a Reeb vector, both sides are
-the junk value `0`. The pullback need not be contact: then it has several vectors satisfying the
-defining conditions, but they all have the same image under `L`. -/
+the junk value `0`. The pullback need not be contact: then, if `a'` has a Reeb vector, several
+vectors can satisfy the defining conditions of the pullback, but they all have the same image under
+`L`. -/
 theorem IsContact.apply_reebVector_comp_compl₁₂ {V' : Type*} [AddCommGroup V']
     [Module K V'] {a' : Module.Dual K V'} {B' : LinearMap.BilinForm K V'} (h : a'.IsContact B')
     {L : V →ₗ[K] V'} (hL : Function.Surjective L) :

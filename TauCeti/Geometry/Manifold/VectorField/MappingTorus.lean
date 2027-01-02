@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Flow.Generator
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.MappingTorus
 public import TauCeti.LinearAlgebra.Projection
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.TwoForm
 
 /-!
 # The suspension vector field of a smooth mapping torus
@@ -62,6 +63,8 @@ form: `ι_T σ_v = 0` for every form `σ` on `M` preserved by `φ`.
 * `TauCeti.SmoothMappingTorus.interior_timeVectorField_fiberForm`,
   `TauCeti.SmoothMappingTorus.fiberForm_apply_vecCons_timeVectorField`,
   `TauCeti.SmoothMappingTorus.eval₂_fiberForm_timeVectorField_left`: `ι_T σ_v = 0`.
+* `TauCeti.SmoothMappingTorus.wedge_timeForm_fiberForm_apply`: `(dt ∧ σ_v)(T, v, w) = σ(v, w)`
+  for a real two-form `σ` preserved by `φ` and vectors `v`, `w` tangent to the fiber.
 
 ## References
 
@@ -322,6 +325,21 @@ theorem eval₂_fiberForm_timeVectorField_left {F : Type*} [NormedAddCommGroup F
     (y : SmoothMappingTorus φ) (w : TangentSpace (𝓘(ℝ).prod I) y) :
     (fiberForm φ σ hσ).eval₂ y (timeVectorField φ y) w = 0 := by
   simp
+
+/-- **The form `dt ∧ σ_v` on a mapping torus.** For a real two-form `σ` preserved by `φ` and vectors
+`v` and `w` tangent to `M` at `x`, viewed as tangent to the fiber through `[t, x]`,
+`(dt ∧ σ_v)(T, v, w) = σ(v, w)`. -/
+theorem wedge_timeForm_fiberForm_apply {σ : SmoothForm I M ℝ 2}
+    {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ} (t : ℝ) (x : M) (v w : TangentSpace I x) :
+    (SmoothForm.wedge (timeForm φ) (fiberForm φ σ hσ)).val (mk φ t x)
+        ![timeVectorField φ (mk φ t x), mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v,
+          mfderiv I (𝓘(ℝ).prod I) (mk φ t) x w] =
+      σ.val x ![v, w] := by
+  have hσ_v := eval₂_fiberForm_mfderiv_mk (hτ := hσ) t x v w
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply] at hσ_v
+  rw [SmoothForm.wedge_def, SmoothForm.wedgeWith_apply_one_two]
+  -- Only the term `dt(T) σ_v(v, w)` remains, since `ι_T σ_v = 0`.
+  simp [hσ_v]
 
 end SmoothMappingTorus
 

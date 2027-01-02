@@ -189,24 +189,24 @@ namespace TauCeti
 
 namespace SmoothForm
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I 2 M] {n : ℕ}
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ}
 
-omit [FiniteDimensional ℝ E] in
 /-- **The volume criterion for a one-form and a two-form.** On a manifold of dimension `2 n + 1`,
 the covector `α_x` of a smooth one-form is nonzero with `τ_x` nondegenerate on `ker α_x`, for a
 smooth two-form `τ`, exactly when `α ∧ τⁿ` does not vanish at `x`. -/
-theorem isContact_iff_wedge_wedgePow_apply_ne_zero (hn : finrank ℝ E = 2 * n + 1)
+theorem isContact_iff_wedge_wedgePow_apply_ne_zero [IsManifold I 1 M] (hn : finrank ℝ E = 2 * n + 1)
     (α : SmoothForm I M ℝ 1) (τ : SmoothForm I M ℝ 2) (x : M) :
     Module.Dual.IsContact (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) (τ.bilinFormAt x) ↔
       (wedge α (τ.wedgePow n)).val x ≠ 0 := by
-  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hn
+  have hn' : finrank ℝ (TangentSpace I x) = 2 * n + 1 := (finrank_tangentSpace x).trans hn
+  have : FiniteDimensional ℝ (TangentSpace I x) := .of_finrank_eq_succ hn'
   rw [Module.Dual.isContact_iff_of_isRefl (isAlt_bilinFormAt _ x).isRefl, wedge_val_apply,
     wedgePow_apply, ne_eq, degreeOneEquiv_coe_eq_zero_iff]
   simp only [degreeOneEquiv_coe_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
-  -- The tangent space `T_x M` is the model space `E`.
-  exact (ContinuousAlternatingMap.pairedWedge_wedgePow_ne_zero_iff hn (α.val x) (τ.val x)).symm
+  exact (ContinuousAlternatingMap.pairedWedge_wedgePow_ne_zero_iff hn' (α.val x) (τ.val x)).symm
+
+variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The contact volume criterion at a point.** On a manifold of dimension `2 n + 1`, a smooth

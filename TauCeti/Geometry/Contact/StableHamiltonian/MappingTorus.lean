@@ -11,8 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 import TauCeti.Geometry.Contact.StableHamiltonian.Product
 import TauCeti.Geometry.Contact.StableHamiltonian.Pullback
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.TwoForm
-import TauCeti.Geometry.Symplectic.Manifold.Volume
 import TauCeti.Geometry.Symplectic.Plane
 
 /-!
@@ -27,10 +25,12 @@ is the product structure `(dt, σ)`, and being a stable Hamiltonian structure ca
 
 Its characteristic vector field is the suspension vector field `∂_t`
 (`TauCeti.SmoothMappingTorus.characteristicVectorField_timeForm_fiberForm`), so its flow is the
-suspension flow `[t, x] ↦ [t + s, x]`. The closed orbits of this flow are the periodic orbits of
-`φ`. Thus the periodic points of a symplectomorphism are the closed orbits of a stable Hamiltonian
-structure, as closed Reeb orbits are those of a contact form. This is the dynamical input of
-periodic Floer homology, the counterpart of embedded contact homology for mapping tori of surfaces.
+suspension flow `[t, x] ↦ [t + s, x]`. The periodic orbits of `φ` correspond to the
+closed orbits of this flow, as subsets of `Y_φ`: the periodic points of `φ` mark where a closed
+orbit meets the fiber `t = 0`. Thus the periodic orbits of a symplectomorphism correspond to the
+closed orbits of a stable Hamiltonian structure, as closed Reeb orbits are those of a contact form.
+This is the dynamical input of periodic Floer homology, the counterpart of embedded contact homology
+for mapping tori of surfaces.
 
 In dimension `2 n + 1` the volume form `dt ∧ σ_vⁿ` defines the orientation of `Y_φ` given by `dt`
 followed by the symplectic orientation of the fiber
@@ -85,17 +85,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
 
 /-! ### The stable Hamiltonian structure -/
 
-/-- On `ℝ × M`, the time form is the pullback of the coordinate form of the real line. -/
-private theorem mpullback_uncurry_mk_timeForm_eq_realLineCoordForm :
-    SmoothForm.mpullback (uncurry (mk φ)) (contMDiff_uncurry_mk φ) (timeForm φ) =
-      SmoothForm.mpullback Prod.fst contMDiff_fst SmoothForm.realLineCoordForm := by
-  refine Subtype.ext (funext fun p ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-  have hv : v = ![v 0] := funext fun i ↦ by rw [Subsingleton.elim i 0, Matrix.cons_val_zero]
-  rw [hv, mpullback_uncurry_mk_timeForm_apply, SmoothForm.mpullback_fst_realLineCoordForm_apply,
-    NormedSpace.fromTangentSpace_apply, Manifold.tangentSpaceProdEquiv_apply]
-
 /-- At the point `[t, x]` of the mapping torus, the time form `dt` is contact for the fiber form
 `σ_v` exactly when `σ` is nondegenerate at `x`. -/
+@[simp]
 theorem isContact_timeForm_fiberForm_iff (t : ℝ) (x : M) :
     Module.Dual.IsContact
         (SmoothForm.degreeOneEquiv (timeForm φ) (mk φ t x) :
@@ -110,6 +102,7 @@ theorem isContact_timeForm_fiberForm_iff (t : ℝ) (x : M) :
 /-- **The stable Hamiltonian structure of a mapping torus.** The time form `dt` and the fiber form
 `σ_v` of a two-form `σ` preserved by `φ` form a stable Hamiltonian structure on the mapping torus of
 `φ` exactly when `σ` is symplectic. -/
+@[simp]
 theorem isStableHamiltonian_timeForm_fiberForm_iff :
     (timeForm φ).IsStableHamiltonian (fiberForm φ σ hσ) ↔ σ.IsSymplectic := by
   have key (hcl : σ.IsClosed) :
@@ -126,6 +119,7 @@ theorem isStableHamiltonian_timeForm_fiberForm_iff :
 
 /-- **The characteristic vector field of a mapping torus** with the forms `(dt, σ_v)`, for `σ`
 nondegenerate, is the suspension vector field `∂_t`. -/
+@[simp]
 theorem characteristicVectorField_timeForm_fiberForm (hN : σ.IsNondegenerate) :
     (timeForm φ).characteristicVectorField (fiberForm φ σ hσ) = timeVectorField φ := by
   funext y
@@ -137,7 +131,7 @@ theorem characteristicVectorField_timeForm_fiberForm (hN : σ.IsNondegenerate) :
 variable (φ hσ) in
 /-- **Symplectomorphisms give stable Hamiltonian structures.** For a symplectic form `σ` preserved
 by `φ`, the forms `(dt, σ_v)` are a stable Hamiltonian structure on the mapping torus of `φ`, and
-the integral curves of its characteristic vector field are the lines of the suspension flow. -/
+the lines of the suspension flow are integral curves of its characteristic vector field. -/
 theorem isStableHamiltonian_timeForm_fiberForm (hsymp : σ.IsSymplectic) :
     (timeForm φ).IsStableHamiltonian (fiberForm φ σ hσ) ∧
       ∀ y : SmoothMappingTorus φ,
@@ -146,21 +140,6 @@ theorem isStableHamiltonian_timeForm_fiberForm (hsymp : σ.IsSymplectic) :
   refine ⟨isStableHamiltonian_timeForm_fiberForm_iff.2 hsymp, fun y ↦ ?_⟩
   rw [characteristicVectorField_timeForm_fiberForm hsymp.isNondegenerate]
   exact isMIntegralCurve_flow φ y
-
-/-- **The form `dt ∧ σ_v` on a mapping torus.** For vectors `v` and `w` tangent to `M` at `x`,
-viewed as tangent to the fiber through `[t, x]`, `(dt ∧ σ_v)(∂_t, v, w) = σ(v, w)`. On the mapping
-torus of a surface with an area form `σ`, the form `dt ∧ σ_v` is the volume form of `(dt, σ_v)`. -/
-theorem wedge_timeForm_fiberForm_apply (t : ℝ) (x : M) (v w : TangentSpace I x) :
-    (SmoothForm.wedge (timeForm φ) (fiberForm φ σ hσ)).val (mk φ t x)
-        ![timeVectorField φ (mk φ t x), mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v,
-          mfderiv I (𝓘(ℝ).prod I) (mk φ t) x w] =
-      σ.val x ![v, w] := by
-  have hT (u) : (fiberForm φ σ hσ).val (mk φ t x) ![timeVectorField φ (mk φ t x), u] = 0 :=
-    fiberForm_apply_vecCons_timeVectorField φ _ ![u]
-  rw [SmoothForm.wedge_def, SmoothForm.wedgeWith_apply_one_two, hT, hT, timeForm_timeVectorField,
-    ← SmoothBundleForm.eval₂_apply (fiberForm φ σ hσ), eval₂_fiberForm_mfderiv_mk,
-    SmoothBundleForm.eval₂_apply]
-  simp
 
 /-! ### The orientation -/
 
@@ -181,24 +160,27 @@ theorem volumeOrientation_timeForm_fiberForm (hsymp : σ.IsSymplectic)
   obtain ⟨⟨t, x⟩, rfl⟩ : ∃ p : ℝ × M, mk φ p.1 p.2 = y := uncurry_mk_surjective φ y
   -- Compare the two on a basis `b = (∂_t, c)` of the tangent space at `[t, x]`. It is positive for
   -- each of them exactly when `σⁿ(c) > 0`.
-  let c : Basis (Fin (2 * n)) ℝ (TangentSpace I x) := finBasisOfFinrankEq ℝ E hn
-  obtain ⟨b, hb₀, hb₁⟩ := exists_basis_mfderiv_mk φ t c
+  let c := finBasisOfFinrankEq ℝ (TangentSpace I x) ((finrank_tangentSpace x).trans hn)
+  obtain ⟨b, hb₀, hb₁⟩ := exists_basis_mfderiv_mk φ (by simp) t c
   have hval : ((fiberForm φ σ hσ).wedgePow n).val (mk φ t x) (fun i ↦ b (Fin.natAdd 1 i)) =
       (SmoothForm.wedgePow σ n).val x c := by
     have h := congrArg (fun τ ↦ (SmoothForm.wedgePow τ n).val x c)
       (mpullback_mk_fiberForm (hσ := hσ) t)
     rw [← h, ← SmoothForm.mpullback_wedgePow, SmoothForm.mpullback_apply]
     exact congrArg _ (funext hb₁)
+  have hc : c.orientation = (hN.orientation hn).orientationAt x ↔
+      0 < (SmoothForm.wedgePow σ n).val x c := by
+    rw [hN.orientationAt_orientation, ← hN.orientationAt_volumeOrientation hn,
+      hN.orientation_eq_orientationAt_volumeOrientation_iff hn,
+      SmoothTwoForm.wedgePow_eq_factorial_smul_volumeForm]
+    simp [Nat.factorial_pos]
+  have hR : b (Fin.castAdd (2 * n) 0) =
+      (timeForm φ).characteristicVectorField (fiberForm φ σ hσ) (mk φ t x) := by
+    rw [characteristicVectorField_timeForm_fiberForm hN]
+    exact hb₀.trans (timeVectorField_mk φ t x).symm
   refine (Basis.eq_iff_eq_orientation_iff b _ _).2 (eq_comm.trans (Iff.trans ?_ eq_comm))
-  rw [SmoothForm.IsStableHamiltonian.orientation_eq_iff_of_apply_zero_eq _ _ b
-      (by
-        rw [characteristicVectorField_timeForm_fiberForm hN]
-        exact hb₀.trans (timeVectorField_mk φ t x).symm),
-    hval, orientation_eq_orientationAt_orientation_iff φ _ _ c b hb₀ hb₁,
-    hN.orientationAt_orientation, ← hN.orientationAt_volumeOrientation hn,
-    hN.orientation_eq_orientationAt_volumeOrientation_iff hn,
-    SmoothTwoForm.wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul, Pi.smul_apply,
-    smul_apply, smul_eq_mul, mul_pos_iff_of_pos_left (by positivity)]
+  rw [SmoothForm.IsStableHamiltonian.orientation_eq_iff_of_apply_zero_eq _ _ b hR, hval,
+    orientation_eq_orientationAt_orientation_iff φ _ _ c b hb₀ hb₁, hc]
 
 /-- **The orientation of the mapping torus of an oriented surface.** Let `M` be a surface with an
 orientation `o` preserved by `φ`, and let `σ` be a symplectic form preserved by `φ` which is
@@ -213,13 +195,14 @@ theorem volumeOrientation_timeForm_fiberForm_of_pos (hsymp : σ.IsSymplectic)
         (by rw [finrank_prod, finrank_self, ← o.card_eq, Fintype.card_fin]) =
       orientation φ o hφ := by
   have hE : finrank ℝ E = 2 := o.card_eq.symm.trans (Fintype.card_fin _)
+  have hT (x : M) : finrank ℝ (TangentSpace I x) = 2 := (finrank_tangentSpace x).trans hE
   obtain rfl : hsymp.isNondegenerate.orientation (k := 2 * 1) hE = o := by
     refine Manifold.Orientation.ext fun x ↦ ?_
-    let c := (o.orientationAt x).someBasis (o.card_eq)
+    let c := (o.orientationAt x).someBasis (o.finrank_tangentSpace_eq x).symm
     have hc : c.orientation = o.orientationAt x := Orientation.someBasis_orientation _ _
     rw [hsymp.isNondegenerate.orientationAt_orientation, ← hc]
-    refine (((hsymp.isNondegenerate.symplecticFormAt x).basis_orientation_eq_orientation_iff hE
-      c).2 ?_).symm
+    refine (((hsymp.isNondegenerate.symplecticFormAt x).basis_orientation_eq_orientation_iff
+      (hT x) c).2 ?_).symm
     rw [hsymp.isNondegenerate.symplecticFormAt_apply, SmoothBundleForm.eval₂_apply]
     exact ho x c hc
   exact volumeOrientation_timeForm_fiberForm hsymp (n := 1) hE

@@ -17,6 +17,7 @@ For a smooth real differential form `φ` of degree `k`, the wedge power
 factors. The empty power is the constant function `1`, and `φ ^ (m + 1) = φ ^ m ∧ φ`. At every
 point it is the wedge power `ContinuousAlternatingMap.wedgePow` of the value of `φ`
 (`TauCeti.SmoothForm.wedgePow_apply`), so the pointwise identities for wedge powers apply to it.
+Rescaling `φ` by a constant `c` multiplies `φ ^ m` by `c ^ m` (`TauCeti.SmoothForm.wedgePow_smul`).
 The symplectic volume form `σⁿ / n!` is built from the top power of a symplectic form
 (`TauCeti.SmoothTwoForm.volumeForm`).
 
@@ -74,6 +75,14 @@ theorem wedgePow_apply (φ : SmoothForm I M ℝ k) (m : ℕ) (x : M) :
   | succ m ih =>
     rw [wedgePow_succ, coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply', ih,
       ContinuousAlternatingMap.wedgePow_succ]
+
+/-- Rescaling a smooth form by a constant `c` multiplies its `m`-th wedge power by `c ^ m`. -/
+@[simp]
+theorem wedgePow_smul (c : ℝ) (φ : SmoothForm I M ℝ k) (m : ℕ) :
+    (c • φ).wedgePow m = c ^ m • φ.wedgePow m :=
+  Subtype.ext <| funext fun x ↦ by
+    simp only [wedgePow_apply, Submodule.coe_smul, Pi.smul_apply,
+      ContinuousAlternatingMap.wedgePow_smul]
 
 end SmoothForm
 

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.Quotient.Descent
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Topology.MappingTorus.Basic
+import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.Topology.MappingTorus.LocalProduct
 
 /-!
@@ -99,6 +100,8 @@ for instance, `Y_φ` is path-connected when `M` is
   inclusion, and of the projection, in the coordinates `(t, x)`.
 * `TauCeti.SmoothMappingTorus.injective_mfderiv_mk`: the differential of a fibre inclusion is
   injective.
+* `TauCeti.SmoothMappingTorus.exists_basis_mfderiv_mk`: a basis of `T_x M` extends by the time
+  direction `∂_t` to a basis of the tangent space of the mapping torus at `[t, x]`.
 * `TauCeti.SmoothMappingTorus.range_mfderiv_mk`: the tangent space of the fibre through `[t, x]`
   is the kernel of the differential of the projection.
 * `TauCeti.SmoothMappingTorus.mfderiv_mk_add_intCast`: the seam identity
@@ -801,6 +804,33 @@ theorem injective_mfderiv_mk (hn : n ≠ 0) (t : ℝ) (x : M) :
   rw [mfderiv_mk_apply φ hn, mfderiv_mk_apply φ hn] at hvw
   exact congrArg Prod.snd ((Manifold.tangentSpaceProdEquiv (t, x)).symm.injective
     (((isLocalDiffeomorph_uncurry_mk φ).isInvertible_mfderiv hn (t, x)).injective hvw))
+
+/-- A basis `c` of `T_x M` extends to a basis of the tangent space of the mapping torus at `[t, x]`:
+the time direction `∂_t` followed by the images of `c` under the differential of the fibre inclusion
+`x ↦ [t, x]`. -/
+theorem exists_basis_mfderiv_mk (hn : n ≠ 0) (t : ℝ) {x : M} {m : ℕ}
+    (c : Module.Basis (Fin m) ℝ (TangentSpace I x)) :
+    ∃ b : Module.Basis (Fin (1 + m)) ℝ (TangentSpace (𝓘(ℝ).prod I) (mk φ t x)),
+      b (Fin.castAdd m 0) =
+          mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (Function.uncurry (mk φ)) (t, x)
+            ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0)) ∧
+        ∀ i, b (Fin.natAdd 1 i) = mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (c i) := by
+  obtain ⟨D, hD⟩ := (isLocalDiffeomorph_uncurry_mk φ).isInvertible_mfderiv hn (t, x)
+  let L : (ℝ × TangentSpace I x) ≃ₗ[ℝ] TangentSpace (𝓘(ℝ).prod I) (mk φ t x) :=
+    (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (t, x)).symm.toLinearEquiv.trans
+      D.toLinearEquiv
+  have hL (p : ℝ × TangentSpace I x) :
+      L p = mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (Function.uncurry (mk φ)) (t, x)
+        ((Manifold.tangentSpaceProdEquiv (t, x)).symm p) :=
+    DFunLike.congr_fun hD _
+  refine ⟨(((Module.Basis.singleton (Fin 1) ℝ).prod c).reindex finSumFinEquiv).map L, ?_,
+    fun i ↦ ?_⟩
+  · rw [Module.Basis.map_apply, Module.Basis.prod_reindex_finSumFinEquiv_castAdd,
+      Module.Basis.singleton_apply]
+    exact hL _
+  · rw [Module.Basis.map_apply, Module.Basis.coe_prod_reindex_finSumFinEquiv, Fin.append_right,
+      mfderiv_mk_apply φ hn]
+    exact hL _
 
 /-- The seam identity `[t + k, x] = [t, φ^k x]` for the differentials of the fibre inclusions:
 `d(ι_(t + k))_x = d(ι_t)_(φ^k x) ∘ dφ^k_x`. -/

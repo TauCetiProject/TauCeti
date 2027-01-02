@@ -210,8 +210,8 @@ theorem pos_eval₂_of_basis_orientation (hσn : σ.IsNondegenerate) (hE : finra
   have hli := linearIndependent_of_mfderiv_uncurry_mk t x (v₁ := v₁) (v₂ := v₂)
     (by rwa [← hb₁, ← hb₂])
   -- So `b` is `∂_t` followed by the images of the basis `c = (v₁, v₂)` of `T_x M`.
-  let c : Basis (Fin 2) ℝ (TangentSpace I x) := basisOfLinearIndependentOfCardEqFinrank hli
-    (by rw [Fintype.card_fin]; exact hE.symm)
+  have hT : finrank ℝ (TangentSpace I x) = 2 := (finrank_tangentSpace x).trans hE
+  let c := basisOfLinearIndependentOfCardEqFinrank hli (by rw [Fintype.card_fin, hT])
   have hc : ⇑c = ![v₁, v₂] := coe_basisOfLinearIndependentOfCardEqFinrank _ _
   have hc' := (orientation_eq_orientationAt_orientation_iff φ _ _ c b hb₀ fun i ↦ by
     rw [mfderiv_mk_apply φ (by simp), hc]
@@ -219,7 +219,7 @@ theorem pos_eval₂_of_basis_orientation (hσn : σ.IsNondegenerate) (hE : finra
     exacts [hb₁, hb₂]).1 hb
   rw [SmoothTwoForm.IsNondegenerate.orientationAt_orientation] at hc'
   -- Since `c` is positive for the symplectic orientation of `σ_x`, `σ(v₁, v₂) > 0`.
-  have h := ((hσn.symplecticFormAt x).basis_orientation_eq_orientation_iff hE c).1 hc'
+  have h := ((hσn.symplecticFormAt x).basis_orientation_eq_orientation_iff hT c).1 hc'
   rwa [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, hc] at h
 
 /-- **The orientation of a symplectic suspension by a tamed almost complex structure.** For a

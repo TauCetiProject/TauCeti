@@ -167,22 +167,13 @@ theorem IsContactForm.volumeOrientation_isStableHamiltonian (hα : α.IsContactF
 
 /-! ### Rescaling the two-form -/
 
-omit [FiniteDimensional ℝ E] in
-/-- Rescaling `ω` by a constant `c` multiplies `α ∧ ωⁿ` by `cⁿ`. -/
-theorem wedge_wedgePow_smul_apply (c : ℝ) (α : SmoothForm I M ℝ 1) (ω : SmoothForm I M ℝ 2)
-    (x : M) :
-    (wedge α ((c • ω).wedgePow n)).val x = c ^ n • (wedge α (ω.wedgePow n)).val x := by
-  rw [wedge_val_apply, wedge_val_apply, wedgePow_apply, wedgePow_apply, Submodule.coe_smul,
-    Pi.smul_apply, ContinuousAlternatingMap.wedgePow_smul,
-    ContinuousAlternatingMap.pairedWedge_smul_right]
-
 /-- Rescaling the two-form of a stable Hamiltonian structure by a constant `c` with `cⁿ > 0` keeps
 its orientation. This applies when `c > 0`, and for even `n` whenever `c ≠ 0`. -/
 theorem IsStableHamiltonian.volumeOrientation_smul_right_eq {c : ℝ} (h : α.IsStableHamiltonian ω)
     (h' : α.IsStableHamiltonian (c • ω)) (hn : finrank ℝ E = 2 * n + 1) (hpos : 0 < c ^ n) :
     h'.volumeOrientation hn = h.volumeOrientation hn :=
   Manifold.Orientation.ofTopForm_eq_of_eq_smul _ _ _ _ _ (fun _ ↦ hpos)
-    (wedge_wedgePow_smul_apply c α ω)
+    fun _ ↦ by rw [wedgePow_smul, map_smul, Submodule.coe_smul, Pi.smul_apply]
 
 /-- Rescaling the two-form of a stable Hamiltonian structure by a constant `c` with `cⁿ < 0`
 reverses its orientation. This applies for odd `n` when `c < 0`. -/
@@ -191,17 +182,16 @@ theorem IsStableHamiltonian.volumeOrientation_smul_right_eq_neg {c : ℝ}
     (hn : finrank ℝ E = 2 * n + 1) (hneg : c ^ n < 0) :
     h'.volumeOrientation hn = -h.volumeOrientation hn :=
   Manifold.Orientation.ofTopForm_eq_neg_of_eq_smul _ _ _ _ _ (fun _ ↦ hneg)
-    (wedge_wedgePow_smul_apply c α ω)
+    fun _ ↦ by rw [wedgePow_smul, map_smul, Submodule.coe_smul, Pi.smul_apply]
 
 /-- **The sign of `ω` is seen by the orientation, not by `R`.** On a manifold of dimension
 `2 n + 1` with `n` odd, `(α, -ω)` and `(α, ω)` have the same characteristic vector field
 (`TauCeti.SmoothForm.characteristicVectorField_neg_right`) but opposite orientations. -/
 theorem IsStableHamiltonian.volumeOrientation_neg_right_eq_neg_of_odd
     (h : α.IsStableHamiltonian ω) (hn : finrank ℝ E = 2 * n + 1) (hodd : Odd n) :
-    (isStableHamiltonian_neg_right_iff.2 h).volumeOrientation hn = -h.volumeOrientation hn :=
-  Manifold.Orientation.ofTopForm_eq_neg_of_eq_smul _ _ _ _ _
-    (fun _ ↦ hodd.neg_one_pow.trans_lt neg_one_lt_zero) fun x ↦ by
-      rw [← wedge_wedgePow_smul_apply, neg_one_smul]
+    (isStableHamiltonian_neg_right_iff.2 h).volumeOrientation hn = -h.volumeOrientation hn := by
+  simpa only [neg_one_smul] using h.volumeOrientation_smul_right_eq_neg
+    (h.smul_right (neg_ne_zero.2 one_ne_zero)) hn (hodd.neg_one_pow.trans_lt neg_one_lt_zero)
 
 end SmoothForm
 
