@@ -193,11 +193,9 @@ theorem eulerPolynomial_mk_of_charpoly_eq_prod {ι : Type*} [Fintype ι]
     {r : Representation R (LGroup σ K) V} {x : LGroup σ K} {α : ι → R}
     (h : (r x).charpoly = ∏ i, (X - C (α i))) :
     eulerPolynomial r (.mk x) = ∏ i, (1 - C (α i) * X) := by
-  have hα (i : ι) : (X - C (α i)).reverse = 1 - C (α i) * X := by
-    simpa using reverse_X_sub_C_pow (α i) 1
-  rw [eulerPolynomial_mk, h, Finset.prod, reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]),
-    Multiset.map_map, Finset.prod]
-  simp only [Function.comp_def, hα]
+  classical
+  rw [eulerPolynomial_mk, h, ← Matrix.charpoly_diagonal, Matrix.reverse_charpoly,
+    Matrix.charpolyRev_diagonal]
 
 /-- **The Euler polynomial and the eigenvalues of `r x`.** If the characteristic polynomial of `r x`
 splits, then the Euler polynomial is the product of the `1 - α T` over its roots `α`, counted with
@@ -213,6 +211,13 @@ section Map
 variable {k' : Type*} [CommRing k'] {H' : _root_.CommHopfAlgCat k'} {W' : Type*} [Group W']
   {σ' : W' →* Aut H'} {K' : Type*} [CommRing K'] [Algebra k' K']
 
+/-- The Euler polynomial of `r ∘ f` at the class of `x` is that of `r` at the class of `f x`. -/
+@[simp]
+theorem eulerPolynomial_comp_mk (r : Representation R (LGroup σ' K') V)
+    (f : LGroup σ K →* LGroup σ' K') (x : LGroup σ K) :
+    eulerPolynomial (r.comp f) (.mk x) = eulerPolynomial r (.mk (f x)) := by
+  rw [eulerPolynomial_mk, eulerPolynomial_mk, MonoidHom.comp_apply]
+
 /-- **Functoriality of the Euler polynomial.** Let `f` be a homomorphism of L-groups that maps
 `G(K)` to `G'(K')`. The Euler polynomial of `r` at the image of a class `c` is the Euler polynomial
 of `r ∘ f` at `c`. -/
@@ -221,7 +226,7 @@ theorem eulerPolynomial_map (r : Representation R (LGroup σ' K') V)
     {f : LGroup σ K →* LGroup σ' K'} (hf : ∀ n, (f (inl n)).right = 1) (c : ConjClass σ K) :
     eulerPolynomial r (InlConjClasses.map f hf c) = eulerPolynomial (r.comp f) c := by
   induction c using InlConjClasses.ind with
-  | h x => rw [InlConjClasses.map_mk, eulerPolynomial_mk, eulerPolynomial_mk, MonoidHom.comp_apply]
+  | h x => rw [InlConjClasses.map_mk, eulerPolynomial_comp_mk]
 
 end Map
 
@@ -320,6 +325,14 @@ theorem eulerFactor_mk_eq_prod_roots (r : Representation ℂ (LGroup σ K) V) (x
   rw [eulerFactor_def, eulerPolynomial_mk_eq_prod_roots (IsAlgClosed.splits _), eval_multiset_prod,
     Multiset.prod_map_inv, Multiset.map_map]
   simp
+
+/-- The Euler factor of `r ∘ f` at the class of `x` is that of `r` at the class of `f x`. -/
+@[simp]
+theorem eulerFactor_comp_mk {k' : Type*} [CommRing k'] {H' : _root_.CommHopfAlgCat k'} {W' : Type*}
+    [Group W'] {σ' : W' →* Aut H'} {K' : Type*} [CommRing K'] [Algebra k' K']
+    (r : Representation ℂ (LGroup σ' K') V) (f : LGroup σ K →* LGroup σ' K') (x : LGroup σ K) :
+    eulerFactor (r.comp f) (.mk x) q s = eulerFactor r (.mk (f x)) q s := by
+  rw [eulerFactor_def, eulerFactor_def, eulerPolynomial_comp_mk]
 
 /-- **Functoriality of the Euler factor.** Let `f` be a homomorphism of L-groups that maps `G(K)` to
 `G'(K')`. The Euler factor of `r` at the image of a class `c` is the Euler factor of `r ∘ f` at

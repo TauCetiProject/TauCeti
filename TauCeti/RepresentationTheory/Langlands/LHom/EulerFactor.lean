@@ -50,7 +50,7 @@ open TauCeti.GeneralLinear (coordinateHopfAlgebra pointsMulEquiv)
 
 namespace TauCeti.Langlands.LHom
 
-open LGroup.ConjClass (eulerFactor eulerPolynomial eulerPolynomial_mk)
+open LGroup.ConjClass (eulerFactor eulerPolynomial)
 
 universe u
 
@@ -68,7 +68,7 @@ theorem eulerPolynomial_mapConjClass {R V : Type*} [CommRing R] [AddCommGroup V]
     (c : LGroup.ConjClass σ E) :
     eulerPolynomial r (φ.mapConjClass c) =
       eulerPolynomial (r.comp φ.pointHom.toMonoidHom) c := by
-  induction c using InlConjClasses.ind with | h x => simp [eulerPolynomial_mk]
+  induction c using InlConjClasses.ind with | h x => simp
 
 /-- **Euler factors and L-homomorphisms**: `L(s, φ(c), r) = L(s, c, r ∘ φ)`. -/
 @[simp]
