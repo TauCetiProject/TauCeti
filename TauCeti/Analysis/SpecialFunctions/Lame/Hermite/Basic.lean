@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.SpecialFunctions.Lame.Weierstrass.Form
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
@@ -325,16 +326,10 @@ theorem lameInvariant_congr {X Y : ℂ → ℂ} {u : ℂ} (h : X =ᶠ[𝓝 u] Y)
 theorem lameInvariant_sq {Λ : ℂ → ℂ} {u : ℂ} (hΛ : AnalyticAt ℂ Λ u) :
     L.lameInvariant n B (fun v ↦ Λ v ^ 2) u =
       4 * Λ u ^ 3 * (((n * (n + 1) : ℂ) * ℘[L] u + B) * Λ u - deriv (deriv Λ) u) := by
-  have h₁ : deriv (fun v ↦ Λ v ^ 2) =ᶠ[𝓝 u] fun v ↦ 2 * (Λ v * deriv Λ v) := by
-    filter_upwards [hΛ.eventually_analyticAt] with v hv
-    rw [(hv.differentiableAt.hasDerivAt.fun_pow 2).deriv]
-    push_cast
-    ring
-  have h₂ : deriv (fun v ↦ 2 * (Λ v * deriv Λ v)) u =
-      2 * (deriv Λ u * deriv Λ u + Λ u * deriv (deriv Λ) u) :=
-    ((hΛ.differentiableAt.hasDerivAt.fun_mul
-      hΛ.deriv.differentiableAt.hasDerivAt).const_mul 2).deriv
-  rw [lameInvariant_def, h₁.deriv_eq, h₁.eq_of_nhds, h₂]
+  have h₂ := TauCeti.iteratedDeriv_two_fun_mul hΛ.contDiffAt hΛ.contDiffAt
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at h₂
+  simp only [sq]
+  rw [lameInvariant_def, h₂, deriv_fun_mul hΛ.differentiableAt hΛ.differentiableAt]
   ring
 
 /-- The invariant `X′² - 2XX′′ + 4(n(n + 1)℘ + B)X²` of `X = F(℘)`, written as a polynomial in `℘`:
