@@ -11,8 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
-import Mathlib.Data.Set.Card.Arithmetic
-import TauCeti.Combinatorics.Enumerative.Partition.FiniteSupport
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.PowerSeries.WeightedFamily
 
 /-!
@@ -109,11 +108,8 @@ theorem hasProd_mk_natCard_partitionFamily {ι R : Type*} [CommRing R] [Topologi
   · ext i n
     simp [PowerSeries.coeff_expand]
   · ext n
-    have := finite_partitionFamily hd n (hfin n)
-    have h := Nat.cast_finsum_mem (M := R) (Set.toFinite {Φ : ι → Σ k, Nat.Partition k |
-      {i | (Φ i).1 ≠ 0}.Finite ∧ ∑ᶠ i, (Φ i).1 * d i = n}) fun _ ↦ 1
-    rw [finsum_one, ← Nat.card_coe_set_eq] at h
-    simpa [Set.coe_ofPred] using h
+    simp only [PowerSeries.coeff_mk, finprod_one, Set.finsum_mem_const, nsmul_one,
+      ← Nat.card_coe_set_eq, Set.coe_ofPred]
 
 /-- **Splitting off one partition of a family.** The generating function of the numbers of families
 of partitions indexed by `ι` is the one for the families indexed by the elements other than `x`,

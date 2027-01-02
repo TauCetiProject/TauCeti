@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Defs
 public import TauCeti.RingTheory.QCalculus.FormalProduct
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
@@ -91,17 +92,22 @@ private theorem jet_sum_quotientTerm_mul_prod (q : R) (N j : ℕ) :
         ∏ i ∈ range j, (1 - C q * X ^ (i + 2))) =
       jet R N ((∑ m ∈ range N, (X ^ (j + 2)) ^ m * quotientTerm q m) *
         ∏ i ∈ range j, (1 - X ^ (i + 2))) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have h := congrArg (jet R N) (one_sub_mul_sum_quotientTerm q (X ^ (j + 2)) N)
-    have h0 : jet R N ((X ^ (j + 2)) ^ N * ((1 - X ^ N) * quotientTerm q N)) = 0 := by
+  have hstep (k : ℕ) :
+      jet R N (1 - X ^ (k + 2)) *
+          jet R N (∑ m ∈ range N, (X ^ (k + 1 + 2)) ^ m * quotientTerm q m) =
+        jet R N (1 - C q * X ^ (k + 2)) *
+          jet R N (∑ m ∈ range N, (X ^ (k + 2)) ^ m * quotientTerm q m) := by
+    have h := congrArg (jet R N) (one_sub_mul_sum_quotientTerm q (X ^ (k + 2)) N)
+    have h0 : jet R N ((X ^ (k + 2)) ^ N * ((1 - X ^ N) * quotientTerm q N)) = 0 := by
       rw [map_mul, ← pow_mul, jet_X_pow_eq_zero_of_le (Nat.le_mul_of_pos_left N (by omega)),
         zero_mul]
     rw [map_sub, h0, sub_zero, ← pow_succ, map_mul, map_mul] at h
-    rw [prod_range_succ, prod_range_succ, ← mul_assoc, map_mul, ih]
-    simp only [map_mul]
-    linear_combination (jet R N (∏ i ∈ range j, (1 - X ^ (i + 2)))) * h
+    exact h.symm
+  have h := prod_range_mul_eq_prod_range_mul
+    (a := fun k ↦ jet R N (1 - X ^ (k + 2))) (b := fun k ↦ jet R N (1 - C q * X ^ (k + 2)))
+    (t := fun k ↦ jet R N (∑ m ∈ range N, (X ^ (k + 2)) ^ m * quotientTerm q m)) hstep 0 j
+  simp only [zero_add, ← map_prod, ← map_mul] at h
+  rw [mul_comm, ← h, mul_comm]
 
 /-- The expansion `F = ∑ₘ X ^ (2 m) Kₘ`, up to order `N`. -/
 private theorem jet_eq_jet_sum_quotientTerm {F : R⟦X⟧} {q : R}
@@ -127,10 +133,12 @@ private theorem jet_eq_jet_sum_quotientTerm {F : R⟦X⟧} {q : R}
   have hu : IsUnit (jet R N (formalQPochhammerTail q)) :=
     (isUnit_formalQPochhammerTail q).map _
   refine hu.mul_right_cancel ?_
-  rw [← map_mul, hF, htail, htail, map_mul, map_mul, mul_left_comm, ← map_mul _ (∑ _ ∈ _, _),
-    jet_sum_quotientTerm_mul_prod, map_mul, hlast, ← mul_assoc, ← map_mul _ (1 - C q * X),
-    one_sub_mul_quotientTerm_zero]
-  simp
+  have hsum := jet_sum_quotientTerm_mul_prod q N N
+  have hzero := congrArg (jet R N) (one_sub_mul_quotientTerm_zero q)
+  rw [← map_mul, hF, htail, htail]
+  simp only [map_mul, hlast, map_one, one_mul] at hsum hzero ⊢
+  linear_combination -jet R N (1 - C q * X) * hsum -
+    jet R N (∏ i ∈ range N, (1 - X ^ (i + 2))) * hzero
 
 section Order
 

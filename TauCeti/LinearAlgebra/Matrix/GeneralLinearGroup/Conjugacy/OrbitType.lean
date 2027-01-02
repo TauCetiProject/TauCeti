@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.End.OrbitType.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
 import TauCeti.LinearAlgebra.End.OrbitType.Realization
@@ -34,8 +35,8 @@ dimensions `deg f * ∑ i, min (μ f)ᵢ k` of the kernels of `f(g) ^ k`
   when they have the same orbit type.
 * `TauCeti.conjClassesGLEquivPartitionFamily`: the bijection between the conjugacy classes of `GL_n`
   and the functions `μ`.
-* `TauCeti.coe_conjClassesGLEquivPartitionFamily_mk`: the function attached to the class of `g`
-  is its orbit type.
+* `Matrix.GeneralLinearGroup.coe_conjClassesGLEquivPartitionFamily_mk`: the function attached to the
+  class of `g` is its orbit type.
 
 ## References
 
@@ -60,28 +61,19 @@ theorem Matrix.GeneralLinearGroup.isConj_iff_orbitType_eq {g h : GL n K} :
 
 namespace TauCeti
 
-/-- A matrix is invertible exactly when its orbit type at `X` is empty. -/
-private theorem isUnit_iff_orbitType_toLin'_X {A : Matrix n n K} :
-    IsUnit A ↔ (orbitType (toLin' A) (monicIrreducibleX K)).1 = 0 := by
-  rw [← isUnit_iff_orbitType_X]
-  exact (MulEquiv.isUnit_map (toLinAlgEquiv' : Matrix n n K ≃ₐ[K] _)).symm
-
 /-- A sum over all monic irreducible polynomials whose term at `X` vanishes is the sum over those
 other than `X`. -/
 private theorem finsum_ne_X_eq {F : MonicIrreducible K → ℕ} (hF : F (monicIrreducibleX K) = 0) :
-    ∑ᶠ f : {f : MonicIrreducible K // f ≠ monicIrreducibleX K}, F f.val = ∑ᶠ f, F f := by
-  rw [finsum_subtype_eq_finsum_cond]
-  refine finsum_congr fun f ↦ ?_
-  by_cases hf : f = monicIrreducibleX K
-  · simp [hf, hF]
-  · simp [hf]
+    ∑ᶠ f : {f : MonicIrreducible K // f ≠ monicIrreducibleX K}, F f.val = ∑ᶠ f, F f :=
+  finsum_comp_eq_of_injective Subtype.val_injective F fun f hf ↦ by
+    rw [show f = monicIrreducibleX K from not_not.1 fun h ↦ hf ⟨⟨f, h⟩, rfl⟩, hF]
 
 /-- The orbit type of an invertible matrix has the size of the matrix, computed away from `X`. -/
 private theorem finsum_orbitType_ne_X (g : GL n K) :
     ∑ᶠ f : {f : MonicIrreducible K // f ≠ monicIrreducibleX K},
       (orbitType (toLin' (g : Matrix n n K)) f.val).1 * f.val.val.natDegree = Fintype.card n := by
   rw [finsum_ne_X_eq (F := fun f ↦ (orbitType (toLin' (g : Matrix n n K)) f).1 * f.val.natDegree)
-    (by rw [isUnit_iff_orbitType_toLin'_X.1 g.isUnit, zero_mul])]
+    (by rw [Matrix.isUnit_iff_orbitType_toLin'_X.1 g.isUnit, zero_mul])]
   simp_rw [mul_comm _ (natDegree _)]
   rw [finsum_natDegree_mul_orbitType_fst, finrank_fintype_fun_eq_card]
 
@@ -93,7 +85,7 @@ private theorem isConj_of_forall_ne_X {g h : GL n K} (hgh : ∀ f, f ≠ monicIr
   by_cases hf : f = monicIrreducibleX K
   · have hX (u : GL n K) :
         (orbitType (toLin' (u : Matrix n n K)) (monicIrreducibleX K)).2.parts = 0 :=
-      (Nat.Partition.parts_eq_zero_iff _).2 (isUnit_iff_orbitType_toLin'_X.1 u.isUnit)
+      (Nat.Partition.parts_eq_zero_iff _).2 (Matrix.isUnit_iff_orbitType_toLin'_X.1 u.isUnit)
     exact sigmaPartition_ext (by rw [hf, hX, hX])
   · exact hgh f hf
 
@@ -117,7 +109,7 @@ private theorem exists_orbitType_eq_of_ne_X
     exact ⟨⟨f, h⟩, by rwa [Set.mem_ofPred_eq, ← hΦ], rfl⟩, by
     rw [← hsum, ← finsum_ne_X_eq (by rw [hX, mul_zero])]
     exact finsum_congr fun f ↦ by rw [hΦ, mul_comm]⟩
-  have hu : IsUnit A := isUnit_iff_orbitType_toLin'_X.2 (by rw [hA, hX])
+  have hu : IsUnit A := Matrix.isUnit_iff_orbitType_toLin'_X.2 (by rw [hA, hX])
   exact ⟨hu.unit, fun f ↦ by rw [hu.unit_spec, hA, hΦ]⟩
 
 variable (K n) in
@@ -125,7 +117,7 @@ variable (K n) in
 from the monic irreducible polynomials `f ≠ X` to partitions, almost all of them empty, with
 `∑ f, |μ f| * deg f = n`. The function attached to the class of `g` is the orbit type of `g`, whose
 parts at `f` are the exponents `m` of the elementary divisors `f ^ m` of `g`
-(`TauCeti.coe_conjClassesGLEquivPartitionFamily_mk`). -/
+(`Matrix.GeneralLinearGroup.coe_conjClassesGLEquivPartitionFamily_mk`). -/
 noncomputable def conjClassesGLEquivPartitionFamily :
     ConjClasses (GL n K) ≃
       {μ : {f : MonicIrreducible K // f ≠ monicIrreducibleX K} → Σ m, Nat.Partition m //
@@ -142,12 +134,12 @@ noncomputable def conjClassesGLEquivPartitionFamily :
       have ⟨g, hg⟩ := exists_orbitType_eq_of_ne_X hμ hsum
       ⟨ConjClasses.mk g, Subtype.ext (funext hg)⟩⟩
 
+end TauCeti
+
 /-- The function attached to the conjugacy class of `g` is the orbit type of `g`. -/
 @[simp]
-theorem coe_conjClassesGLEquivPartitionFamily_mk (g : GL n K)
+theorem Matrix.GeneralLinearGroup.coe_conjClassesGLEquivPartitionFamily_mk (g : GL n K)
     (f : {f : MonicIrreducible K // f ≠ monicIrreducibleX K}) :
-    (conjClassesGLEquivPartitionFamily K n (ConjClasses.mk g)).val f =
-      orbitType (toLin' (g : Matrix n n K)) f.val :=
+    (TauCeti.conjClassesGLEquivPartitionFamily K n (ConjClasses.mk g)).val f =
+      orbitType (Matrix.toLin' (g : Matrix n n K)) f.val :=
   (rfl)
-
-end TauCeti

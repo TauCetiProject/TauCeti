@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.QCalculus.FormalProduct
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Combinatorics.Enumerative.Partition.FamilyGenFun
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.OrbitType
 import TauCeti.RingTheory.Polynomial.Monic.PartitionFamily
 import TauCeti.RingTheory.QCalculus.QuotientBound
@@ -38,8 +39,8 @@ function of the `c_n` times that of all partitions, `∏_{j ≥ 1} (1 - X ^ j)�
   `TauCeti.mk_natCard_conjClasses_GL_mul_tprod`: the generating function, with the denominator
   cleared, in terms of formal products and as an identity of convergent infinite products.
 * `TauCeti.natCard_conjClasses_GL_le`: the bound `c_n ≤ q ^ n`.
-* `TauCeti.infinite_conjClasses_GL`: over a commutative ring with infinitely many units, `GL_n` has
-  infinitely many conjugacy classes for `n ≥ 1`.
+* `TauCeti.infinite_conjClasses_GL`: over a commutative semiring with infinitely many units, `GL_n`
+  has infinitely many conjugacy classes for `n ≥ 1`.
 
 ## References
 
@@ -99,13 +100,12 @@ theorem mk_natCard_conjClasses_GL_mul_tprod [Finite K] (R : Type*) [CommRing R]
   rw [(hasProd_formalQPochhammerTail _).tprod_eq, h,
     mk_natCard_conjClasses_GL_mul_formalQPochhammerTail]
 
-/-- Over a commutative ring with infinitely many units, `GL_n` has infinitely many conjugacy classes
-for `n ≥ 1`, because the determinant takes infinitely many values. -/
-theorem infinite_conjClasses_GL (R n : Type*) [CommRing R] [Infinite Rˣ] [Fintype n]
+/-- Over a commutative semiring with infinitely many units, `GL_n` has infinitely many conjugacy
+classes for `n ≥ 1`, because distinct scalar matrices are not conjugate. -/
+theorem infinite_conjClasses_GL (R n : Type*) [CommSemiring R] [Infinite Rˣ] [Fintype n]
     [DecidableEq n] [Nonempty n] : Infinite (ConjClasses (GL n R)) :=
-  have : Infinite (ConjClasses Rˣ) := .of_injective _ ConjClasses.mk_injective
-  .of_surjective (ConjClasses.map GeneralLinearGroup.det)
-    (ConjClasses.map_surjective GeneralLinearGroup.det_surjective)
+  .of_injective (fun u : Rˣ ↦ ConjClasses.mk (GeneralLinearGroup.scalar n u)) fun u v h ↦
+    (isConj_scalar_iff u v).1 (ConjClasses.mk_eq_mk_iff_isConj.1 h)
 
 /-- **`GL_n(𝔽_q)` has at most `q ^ n` conjugacy classes.** For an infinite field and `n ≥ 1`, both
 sides are `0`. -/

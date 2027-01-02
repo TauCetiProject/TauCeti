@@ -21,23 +21,11 @@ At `n = 2` the comparison agrees with that value, which was found from the ratio
 
 public section
 
-open Finset Matrix PowerSeries TauCeti
+open Finset Matrix PowerSeries
+
+namespace TauCeti.Examples.ConjugacyCount
 
 variable (K : Type*) [Field K] [Finite K]
-
-private theorem coeff_three_formalQPochhammerTail (a : ℤ) :
-    coeff 3 (formalQPochhammerTail a) = a ^ 2 - a := by
-  have h : qPochhammer (C a * X) X 3 = (1 - C a * X) * (1 - C a * X ^ 2) * (1 - C a * X ^ 3) := by
-    simp only [qPochhammer_def, prod_range_succ, prod_range_zero]
-    ring
-  have h' : (1 - C a * X) * (1 - C a * X ^ 2) * (1 - C a * X ^ 3) = 1 + C (-a) * X ^ 1 +
-      C (-a) * X ^ 2 + C (a ^ 2 - a) * X ^ 3 + C (a ^ 2) * X ^ 4 + C (a ^ 2) * X ^ 5 +
-        C (-a ^ 3) * X ^ 6 := by
-    simp only [map_neg, map_sub, map_pow]
-    ring
-  rw [coeff_formalQPochhammerTail_of_le a le_rfl, h, h']
-  simp only [map_add, coeff_C_mul, coeff_X_pow, coeff_one]
-  norm_num
 
 /-- The coefficient of `X ^ n` in the identity for the generating function. -/
 private theorem sum_natCard_conjClasses_GL_mul_coeff (n : ℕ) :
@@ -76,3 +64,5 @@ example : (Nat.card (ConjClasses (GL (Fin 2) K)) : ℤ) = Nat.card K ^ 2 - 1 := 
   simp [Nat.antidiagonal_succ, natCard_conjClasses_GL_zero, natCard_conjClasses_GL_one,
     coeff_one_formalQPochhammerTail, coeff_two_formalQPochhammerTail] at h
   linear_combination h
+
+end TauCeti.Examples.ConjugacyCount
