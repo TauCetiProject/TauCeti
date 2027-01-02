@@ -165,6 +165,22 @@ theorem orderAt_derivativeIdeal_iterate [Module.Projective R Ω[R⁄k]] [Module.
   orderAt_derivativeIdeal_iterate_eq_sub_of_forall k I p n fun J ↦
     orderAt_derivativeIdeal k J p
 
+/-- At a regular prime in characteristic zero, for an algebra with finitely generated projective
+Kähler differentials, an ideal of order one contains an element whose derivative along a
+global derivation does not belong to the prime. -/
+theorem exists_mem_derivation_notMem_of_orderAt_eq_one
+    [Module.Projective R Ω[R⁄k]] [Module.Finite R Ω[R⁄k]]
+    (I : Ideal R) (p : PrimeSpectrum R)
+    [IsRegularLocalRing (Localization.AtPrime p.asIdeal)] (hI : I.orderAt p = 1) :
+    ∃ x ∈ I, ∃ D : Derivation k R R, D x ∉ p.asIdeal := by
+  by_contra! h
+  have hIp : I ≤ p.asIdeal := (one_le_orderAt_iff I p).mp hI.ge
+  have hDp : I.derivativeIdeal k ≤ p.asIdeal :=
+    (derivativeIdeal_le_iff k).mpr ⟨hIp, fun D x hx ↦ h x hx D⟩
+  have hone := (one_le_orderAt_iff (I.derivativeIdeal k) p).mpr hDp
+  rw [orderAt_derivativeIdeal k, hI, tsub_self] at hone
+  exact (not_le_of_gt zero_lt_one) hone
+
 /-- Over a characteristic-zero field, at a regular prime of an algebra with finitely generated
 projective differentials, an ideal has order at least `n + 1` precisely when its `n`-th iterated
 derivative ideal lies in that prime. -/

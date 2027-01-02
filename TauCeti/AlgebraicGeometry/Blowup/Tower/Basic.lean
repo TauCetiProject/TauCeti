@@ -84,6 +84,22 @@ namespace BlowupTower
 
 variable {X Y Z : Scheme.{u}} {m n : ℕ}
 
+/-- The ideal of the iterated strict transform of a closed subscheme along a blowup tower. -/
+noncomputable def strictTransformIdeal :
+    {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y → X.IdealSheafData → Y.IdealSheafData
+  | _, _, .nil, H => H
+  | _, _, .snoc T P, H => (P.blowupMap (T.strictTransformIdeal H).subschemeι).ker
+
+/-- At the bottom of a blowup tower the strict-transform ideal is the original ideal. -/
+@[simp] theorem strictTransformIdeal_nil (H : X.IdealSheafData) :
+    (nil (X := X)).strictTransformIdeal H = H := (rfl)
+
+/-- At the next stage the strict-transform ideal is the kernel of the induced blowup map. -/
+@[simp] theorem strictTransformIdeal_snoc (T : BlowupTower X n Y) (P : Y.IdealSheafData)
+    (H : X.IdealSheafData) :
+    (T.snoc P).strictTransformIdeal H = (P.blowupMap (T.strictTransformIdeal H).subschemeι).ker :=
+  (rfl)
+
 /-- The composite projection from the top of a tower to its base. -/
 def toBase : {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y → (Y ⟶ X)
   | _, _, .nil => 𝟙 X
@@ -167,6 +183,16 @@ theorem append_assoc {W : Scheme.{u}} {p : ℕ} (T : BlowupTower X m Y) (U : Blo
   | nil => rfl
   | @snoc p W V I ih => rw [append_snoc, cast_snoc (Nat.add_assoc m n p), ih, append_snoc,
       append_snoc]
+
+/-- The strict transform along a concatenation is the strict transform along the first tower
+followed by the strict transform along the second. -/
+@[simp]
+theorem strictTransformIdeal_append (T : BlowupTower X m Y) (U : BlowupTower Y n Z)
+    (H : X.IdealSheafData) :
+    (T.append U).strictTransformIdeal H = U.strictTransformIdeal (T.strictTransformIdeal H) := by
+  induction U with
+  | nil => rw [append_nil, strictTransformIdeal_nil]
+  | snoc U I ih => rw [append_snoc, strictTransformIdeal_snoc, strictTransformIdeal_snoc, ih]
 
 /-- The projection of a concatenation is the composite of the two projections. -/
 @[simp]
