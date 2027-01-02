@@ -60,6 +60,8 @@ Klimyk–Vilenkin's survey (Chapter 4, §1.4 (14)–(17), p. 206) states the sam
   `0 < Re w < Re z < 1` the kernel integrands converge absolutely.
 * `TauCeti.triangularKernel_neg_eq_zero`: `K_{ε,-ε}(g) = 0` when `ε a ≥ 0`.
 * `TauCeti.triangularKernel_one`: the kernels of the identity vanish.
+* `TauCeti.triangularKernel_mul_centralElement`: a central factor `z(b)` multiplies the kernels by
+  `e^{σb}`.
 * `TauCeti.triangularKernel_reflect`: replacing `(a, d)` by `(-a, -d)` exchanges the sign indices.
 * `TauCeti.triangularKernel_translationElement_eq_integral`: `K_{εη}(g_+(t))` as an integral of
   `x^{w - 1} |εx + t|^{-z}`.
@@ -67,6 +69,8 @@ Klimyk–Vilenkin's survey (Chapter 4, §1.4 (14)–(17), p. 206) states the sam
   `TauCeti.triangularKernel_neg_one_one_translationElement`,
   `TauCeti.triangularKernel_neg_one_neg_one_translationElement`: the power kernels of `g_+(t)`.
 * `TauCeti.triangularKernel_one_one_modulationElement`: the power kernel of `g_-(t)`.
+* `TauCeti.triangularKernel_one_neg_one_modulationElement`,
+  `TauCeti.triangularKernel_neg_one_one_modulationElement`: off-diagonal modulation kernels vanish.
 
 ## References
 
@@ -253,6 +257,16 @@ theorem triangularKernel_neg_one_neg_one_translationElement (σ ω : ℂ) {w z :
     rw [show 1 - z - 1 = -z by ring, show -(1 - z + (z - w)) = w - 1 by ring]
     simp [abs_of_pos (mem_Ioi.mp hy), add_comm t y, mul_comm]
 
+/-- Modulation preserves the positive half-line, so its `K_{+-}` kernel vanishes. -/
+@[simp] theorem triangularKernel_one_neg_one_modulationElement (σ ω w z : ℂ) (t : ℝ) :
+    triangularKernel σ ω 1 (-1) w z (modulationElement t) = 0 :=
+  triangularKernel_neg_eq_zero _ _ _ _ _ (by simp)
+
+/-- Modulation preserves the negative half-line, so its `K_{-+}` kernel vanishes. -/
+@[simp] theorem triangularKernel_neg_one_one_modulationElement (σ ω w z : ℂ) (t : ℝ) :
+    triangularKernel σ ω (-1) 1 w z (modulationElement t) = 0 := by
+  simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := modulationElement t) (by simp)
+
 /-- **Power kernel `K_{++}` of `g_-(t)`**: for `Re(σt) < 0` and `Re z < Re w`,
 `K_{++}(w, z; g_-(t)) = Γ(w - z) (-σt)^{z - w} / (2πi)`. -/
 theorem triangularKernel_one_one_modulationElement {σ : ℂ} (ω : ℂ) {w z : ℂ} {t : ℝ}
@@ -277,5 +291,24 @@ theorem triangularKernel_one_one_modulationElement {σ : ℂ} (ω : ℂ) {w z : 
       one_mul, add_zero, abs_of_pos hx, ofReal_zero, mul_zero, zero_add]
     rw [show w - z - 1 = (w - 1) + -z by ring, cpow_add _ _ hx0]
     ring_nf
+
+/-- A central factor `z(b)` multiplies the kernels by `e^{σb}`. -/
+@[simp]
+theorem triangularKernel_mul_centralElement (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) (g : TriangularGroup)
+    (b : ℝ) :
+    triangularKernel σ ω ε η w z (g * centralElement b) =
+      cexp (σ * b) * triangularKernel σ ω ε η w z g := by
+  have hc (x : ℝ) : triangularCocycle σ ω (g * centralElement b) x =
+      cexp (σ * b) * triangularCocycle σ ω g x := by
+    rw [triangularCocycle_def, triangularCocycle_def, ← Complex.exp_add]
+    simp only [mul_τ, mul_d, mul_b, centralElement_τ, centralElement_d, centralElement_b, mul_zero,
+      add_zero]
+    push_cast
+    ring_nf
+  simp only [triangularKernel_def, hc, mul_τ, mul_a, centralElement_τ, centralElement_a, add_zero,
+    zero_add, Real.exp_zero, mul_one]
+  rw [mul_div_assoc', ← integral_const_mul]
+  congr 2 with x
+  ring
 
 end TauCeti
