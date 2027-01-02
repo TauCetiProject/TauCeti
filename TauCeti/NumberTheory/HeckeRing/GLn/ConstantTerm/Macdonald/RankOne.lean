@@ -28,9 +28,10 @@ whenever `μ_i - μ_j = d ≥ 0`. Then for every `y` in `GL_m(K)` the sums
 
 `∑_e Ψ (s u(e) y)` and `∑_e Ψ (v(ϖ e) y)`, over representatives `e` of `R ⧸ ϖ ^ M`,
 
-agree if `M` is large (`HeckeRing.GLn.exists_forall_finsum_apply_swap_mul_eq`). If `q` is not zero
-in the field of values, then it follows that the averages of `Ψ` over the pro-`p` Iwahori subgroup
-do not change when `Ψ` is translated by `s`.
+agree if `M` is large
+(`HeckeRing.GLn.exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq`). If `q`
+is not zero in the field of values, then it follows that the averages of `Ψ` over the pro-`p`
+Iwahori subgroup do not change when `Ψ` is translated by `s`.
 
 By the Iwasawa decomposition relative to `i` and `j`
 (`HeckeRing.GLn.exists_eq_mul_transvectionUnit_mul_diagonal_mul`) one can take `y = u(c) ϖ ^ μ` or
@@ -43,7 +44,8 @@ same matrix `ϖ ^ μ'`.
 
 ## Main results
 
-* `HeckeRing.GLn.exists_forall_finsum_apply_swap_mul_eq`: the equality of the two sums.
+* `HeckeRing.GLn.exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq`: the
+  equality of the two sums.
 
 ## References
 
@@ -105,20 +107,20 @@ local notation "𝐃(" μ ")" => GeneralLinearGroup.diagonal fun l ↦ π ^ (μ 
 local notation "𝐬" => permutationGL (k := K) (Equiv.swap i j)
 
 /-- Moving the permutation matrix past a diagonal matrix. -/
-private theorem swap_mul_diagonal (μ : m → ℤ) :
+private theorem permutationGL_swap_mul_diagonal (μ : m → ℤ) :
     𝐬 * 𝐃(μ) = 𝐃(μ ∘ Equiv.swap i j) * 𝐬 := by
   rw [permutationGL_mul_diagGL]
   simp
 
 /-- The permutation matrix of a transposition is its own inverse. -/
-private theorem swap_mul_swap_mul (g : GL m K) : 𝐬 * (𝐬 * g) = g := by
+private theorem permutationGL_swap_mul_permutationGL_swap_mul (g : GL m K) : 𝐬 * (𝐬 * g) = g := by
   rw [← mul_assoc, permutationGL_swap_mul_self, one_mul]
 
 variable {Ψ : GL m K → V}
 
 omit [IsDomain R] [IsDiscreteValuationRing R] in
 /-- The value at `s u(c) ϖ ^ μ` if `ϖ ^ (μ_i - μ_j)` divides `c`. -/
-private theorem apply_swap_mul_transvectionUnit_of_dvd (hπ : algebraMap R K ϖ = π)
+private theorem apply_permutationGL_swap_mul_transvectionUnit_of_dvd (hπ : algebraMap R K ϖ = π)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i ≠ j) {μ : m → ℤ} {d : ℕ}
     (hd : μ i ≤ μ j + d) {c : R} (hc : ϖ ^ d ∣ c) :
     Ψ (𝐬 * transvectionUnit hij (algebraMap R K c) * 𝐃(μ)) = Ψ (𝐃(μ ∘ Equiv.swap i j)) := by
@@ -127,11 +129,11 @@ private theorem apply_swap_mul_transvectionUnit_of_dvd (hπ : algebraMap R K ϖ 
   have hc : algebraMap R K (ϖ ^ d * c) = ((π ^ (d : ℤ) : Kˣ) : K) * algebraMap R K c := by simp [hπ]
   rw [mul_assoc, hc, transvectionUnit_zpow_mul_algebraMap_mul_diagGL_zpow hπ hij μ (d := e)
     (by omega), ← mul_assoc, hK _ _ (transvectionUnit_algebraMap_mem_integralGL hij _),
-    swap_mul_diagonal, hK _ _ (permutationGL_mem_integralGL _)]
+    permutationGL_swap_mul_diagonal, hK _ _ (permutationGL_mem_integralGL _)]
 
 omit [IsDomain R] [IsDiscreteValuationRing R] in
 /-- The value at `s u(c) ϖ ^ μ` if `c` has valuation `k ≤ μ_i - μ_j`. -/
-private theorem apply_swap_mul_transvectionUnit_of_eq (hπ : algebraMap R K ϖ = π)
+private theorem apply_permutationGL_swap_mul_transvectionUnit_of_eq (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j) {μ : m → ℤ} {k : ℕ}
     (hk : μ j + k ≤ μ i) (v : Rˣ) :
@@ -143,7 +145,7 @@ private theorem apply_swap_mul_transvectionUnit_of_eq (hπ : algebraMap R K ϖ =
   rw [hc, h, hK _ _ hκ, hN _ (transvectionUnit_mem_upperUnitriangularGroup hij _)]
 
 /-- The value at `s u(c) ϖ ^ μ` as a telescoping sum, for all `c`. -/
-private theorem apply_swap_mul_transvectionUnit_eq_add_sum [AddCommGroup V]
+private theorem apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum [AddCommGroup V]
     [DecidableRel (α := R) (· ∣ ·)] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j) {μ : m → ℤ} {d : ℕ}
@@ -167,7 +169,7 @@ private theorem apply_swap_mul_transvectionUnit_eq_add_sum [AddCommGroup V]
     rw [sum_congr rfl h, ← sum_filter, show {k ∈ range d | k < r} = range r by grind,
       sum_range_sub, hG0, add_sub_cancel]
   by_cases hc : ϖ ^ d ∣ c
-  · rw [apply_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne hd.le hc,
+  · rw [apply_permutationGL_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne hd.le hc,
       hsum d (fun k hk ↦ iff_of_true ((pow_dvd_pow ϖ hk).trans hc) hk) le_rfl]
     have hs : μ ∘ Equiv.swap i j = μ + (d : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
       have hs : μ ∘ Equiv.swap i j = μ - (μ i - μ j) • (Pi.single i 1 - Pi.single j 1) := by
@@ -181,28 +183,31 @@ private theorem apply_swap_mul_transvectionUnit_eq_add_sum [AddCommGroup V]
       rw [Units.dvd_mul_left, pow_dvd_pow_iff hϖ.ne_zero hϖ.not_isUnit]
     rw [hdvd, not_le] at hc
     rw [hsum r (fun k _ ↦ hdvd (k + 1)) hc.le, mul_comm,
-      apply_swap_mul_transvectionUnit_of_eq hπ hN hK hij (by omega)]
+      apply_permutationGL_swap_mul_transvectionUnit_of_eq hπ hN hK hij (by omega)]
 
 /-- The value at `s u(c) ϖ ^ μ` does not change when `c` is multiplied by a unit. -/
-private theorem apply_swap_mul_transvectionUnit_units_mul [AddCommGroup V] (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
+private theorem apply_permutationGL_swap_mul_transvectionUnit_units_mul [AddCommGroup V]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j) (μ : m → ℤ)
     (v : Rˣ) (c : R) :
     Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K (v * c)) * 𝐃(μ)) =
       Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K c) * 𝐃(μ)) := by
   classical
   rcases le_total (μ i) (μ j) with h | h
-  · rw [apply_swap_mul_transvectionUnit_of_dvd (d := 0) hπ hK hij.ne (by simpa using h) (by simp),
-      apply_swap_mul_transvectionUnit_of_dvd (d := 0) hπ hK hij.ne (by simpa using h) (by simp)]
+  · have h0 : μ i ≤ μ j + (0 : ℕ) := by simpa using h
+    rw [apply_permutationGL_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne h0 (by simp),
+      apply_permutationGL_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne h0 (by simp)]
   · obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 h)
-    rw [apply_swap_mul_transvectionUnit_eq_add_sum (d := d) hϖ hπ hN hK hij (by omega),
-      apply_swap_mul_transvectionUnit_eq_add_sum (d := d) hϖ hπ hN hK hij (by omega)]
+    have hd' : μ i = μ j + d := by omega
+    rw [apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum hϖ hπ hN hK hij hd',
+      apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum hϖ hπ hN hK hij hd']
     simp only [Units.dvd_mul_left]
 
 /-- Let `|μ_i - μ_j| < M` and `ε ∈ {0, 1}`. The sum of the values at `s u(ϖ ^ ε (e + c)) ϖ ^ μ` over
 the classes `e` modulo `ϖ ^ M` is their number times the value at `ϖ ^ ν`, where `ν` is obtained
 from `μ` by arranging the entries `μ_i` and `μ_j` in decreasing order. -/
-private theorem sum_apply_swap_mul_transvectionUnit [Field V]
+private theorem sum_apply_permutationGL_swap_mul_transvectionUnit [Field V]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j)
@@ -219,13 +224,13 @@ private theorem sum_apply_swap_mul_transvectionUnit [Field V]
   classical
   rcases hν with rfl | rfl
   · obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hνij)
-    simp only [apply_swap_mul_transvectionUnit_eq_add_sum (d := d) hϖ hπ hN hK hij
+    simp only [apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum (d := d) hϖ hπ hN hK hij
       (μ := ν) (by omega)]
     rw [sum_add_distrib, sum_sum_ite_pow_dvd_eq_zero hϖ (by omega) hε c (hrel ν d (by omega)),
       add_zero, sum_const, card_univ]
   · rw [← card_univ]
-    exact sum_eq_card_nsmul fun e _ ↦ apply_swap_mul_transvectionUnit_of_dvd (d := 0) hπ hK
-      hij.ne (by simpa using hνij) (by simp)
+    exact sum_eq_card_nsmul fun e _ ↦ apply_permutationGL_swap_mul_transvectionUnit_of_dvd (d := 0)
+      hπ hK hij.ne (by simpa using hνij) (by simp)
 
 section Adjacent
 
@@ -234,7 +239,7 @@ include hij
 
 omit [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] in
 /-- An upper unitriangular matrix with vanishing entry at `(i, j)` can be dropped after `s u(x)`. -/
-private theorem apply_swap_mul_transvectionUnit_mul_mul
+private theorem apply_permutationGL_swap_mul_transvectionUnit_mul_mul
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g) {n : GL m K}
     (hn : n ∈ upperUnitriangularGroup m K) (hn0 : (n : Matrix m m K) i j = 0) (x : K) (g : GL m K) :
     Ψ (𝐬 * transvectionUnit hij.1.ne x * (n * g)) = Ψ (𝐬 * transvectionUnit hij.1.ne x * g) := by
@@ -248,7 +253,7 @@ private theorem apply_swap_mul_transvectionUnit_mul_mul
       ring)
   rw [← hN _ h (𝐬 * transvectionUnit hij.1.ne x * g)]
   congr 1
-  simp only [mul_assoc, swap_mul_swap_mul, inv_mul_cancel_left]
+  simp only [mul_assoc, permutationGL_swap_mul_permutationGL_swap_mul, inv_mul_cancel_left]
 
 omit [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] in
 /-- An upper unitriangular matrix with vanishing entry at `(i, j)` can be dropped after `v(x)`. -/
@@ -262,9 +267,9 @@ private theorem apply_transvectionUnit_symm_mul_mul
     rw [permutationGL_swap_inv] at this
     rw [this, Equiv.swap_apply_left, Equiv.swap_apply_right]
     exact (UpperUnitriangularGroup.mem_iff.1 hn).isUpperTriangular hij.1
-  have key := apply_swap_mul_transvectionUnit_mul_mul hij hN h h0 x (𝐬 * g)
+  have key := apply_permutationGL_swap_mul_transvectionUnit_mul_mul hij hN h h0 x (𝐬 * g)
   rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij.1.ne]
-  simpa only [mul_assoc, swap_mul_swap_mul] using key
+  simpa only [mul_assoc, permutationGL_swap_mul_permutationGL_swap_mul] using key
 
 end Adjacent
 
@@ -275,7 +280,7 @@ private theorem apply_transvectionUnit_symm_mul_diagonal
     Ψ (transvectionUnit hij.symm x * 𝐃(μ)) =
       Ψ (𝐬 * transvectionUnit hij x * 𝐃(μ ∘ Equiv.swap i j)) := by
   rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij, mul_assoc,
-    swap_mul_diagonal, ← mul_assoc, hK _ _ (permutationGL_mem_integralGL _)]
+    permutationGL_swap_mul_diagonal, ← mul_assoc, hK _ _ (permutationGL_mem_integralGL _)]
 
 section Opposite
 
@@ -295,12 +300,13 @@ private theorem apply_transvectionUnit_symm_mul_transvectionUnit (hϖ : Irreduci
     hij.ne' (γ := γ) (a := ϖ * e) (b := c) (by rw [hγ]; ring)
   rw [h, hK _ _ hκ, hN _ (transvectionUnit_mem_upperUnitriangularGroup hij _),
     apply_transvectionUnit_symm_mul_diagonal hK hij.ne,
-    apply_swap_mul_transvectionUnit_units_mul hϖ hπ hN hK hij]
+    apply_permutationGL_swap_mul_transvectionUnit_units_mul hϖ hπ hN hK hij]
 
 /-- An upper transvection with integral parameter, moved past a lower one with parameter in
 `ϖ R`. -/
-private theorem apply_swap_mul_transvectionUnit_mul_transvectionUnit_symm (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
+private theorem apply_permutationGL_swap_mul_transvectionUnit_mul_transvectionUnit_symm
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j) (μ : m → ℤ) (e c : R) :
     Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K e) *
         (transvectionUnit hij.ne' (algebraMap R K (ϖ * c)) * 𝐃(μ))) =
@@ -311,7 +317,7 @@ private theorem apply_swap_mul_transvectionUnit_mul_transvectionUnit_symm (hϖ :
     hij.ne (γ := γ) (a := e) (b := ϖ * c) (by rw [hγ]; ring)
   rw [mul_assoc, h, ← mul_assoc, hK _ _ hκ,
     ← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij.ne,
-    ← apply_swap_mul_transvectionUnit_units_mul hϖ hπ hN hK hij μ γ]
+    ← apply_permutationGL_swap_mul_transvectionUnit_units_mul hϖ hπ hN hK hij μ γ]
   simp only [← mul_assoc, permutationGL_swap_mul_self, one_mul]
   simp only [mul_assoc]
   rw [hN _ (transvectionUnit_mem_upperUnitriangularGroup hij _)]
@@ -324,8 +330,8 @@ the matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for the covering pai
 `y`, the sums of `Ψ (s u(e) y)` and of `Ψ (v(ϖ e) y)` over the classes `e` modulo `ϖ ^ M` agree if
 `M` is large. Here `s` is the permutation matrix of the transposition of `i` and `j`, and `u` and
 `v` are the transvections at `(i, j)` and `(j, i)`. -/
-theorem exists_forall_finsum_apply_swap_mul_eq [IsFractionRing R K] [Finite (ResidueField R)]
-    [Field V]
+theorem exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq
+    [IsFractionRing R K] [Finite (ResidueField R)] [Field V]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i ⋖ j)
@@ -350,7 +356,7 @@ theorem exists_forall_finsum_apply_swap_mul_eq [IsFractionRing R K] [Finite (Res
   have hκ' (g : GL m K) : Ψ (g * (n * z * κ)) = Ψ (g * (n * z)) := by rw [← mul_assoc, hK _ κ hκ]
   have hl (e : R) : Ψ (𝐬 * (transvectionUnit hlt.ne (algebraMap R K e) * (n * z * κ))) =
       Ψ (𝐬 * transvectionUnit hlt.ne (algebraMap R K e) * z) := by
-    rw [← mul_assoc 𝐬, hκ', apply_swap_mul_transvectionUnit_mul_mul hij hN hn hn0]
+    rw [← mul_assoc 𝐬, hκ', apply_permutationGL_swap_mul_transvectionUnit_mul_mul hij hN hn hn0]
   have hr (e : R) : Ψ (transvectionUnit hlt.ne' (algebraMap R K (ϖ * e)) * (n * z * κ)) =
       Ψ (transvectionUnit hlt.ne' (algebraMap R K (ϖ * e)) * z) := by
     rw [hκ', apply_transvectionUnit_symm_mul_mul hij hN hn hn0]
@@ -364,10 +370,10 @@ theorem exists_forall_finsum_apply_swap_mul_eq [IsFractionRing R K] [Finite (Res
   have hν' : ν = μ ∘ Equiv.swap i j ∨ ν = (μ ∘ Equiv.swap i j) ∘ Equiv.swap i j := by
     rw [show (μ ∘ Equiv.swap i j) ∘ Equiv.swap i j = μ by ext l; simp]
     exact hν.symm
-  have hL (c : R) := sum_apply_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν hνij hM
-    zero_le_one c
-  have hR (c : R) := sum_apply_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν' hνij (M := M)
-    (by simpa using by omega) le_rfl c
+  have hL (c : R) := sum_apply_permutationGL_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν hνij
+    hM zero_le_one c
+  have hR (c : R) := sum_apply_permutationGL_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν' hνij
+    (M := M) (by simpa using by omega) le_rfl c
   simp only [pow_zero, one_mul, pow_one] at hL hR
   rcases hz with rfl | rfl
   · calc _ = ∑ e : R ⧸ maximalIdeal R ^ M,
@@ -380,7 +386,7 @@ theorem exists_forall_finsum_apply_swap_mul_eq [IsFractionRing R K] [Finite (Res
   · calc _ = ∑ e : R ⧸ maximalIdeal R ^ M,
           Ψ (𝐬 * transvectionUnit hlt.ne (algebraMap R K (e.out + 0)) * 𝐃(μ)) := by
           simp only [add_zero,
-            apply_swap_mul_transvectionUnit_mul_transvectionUnit_symm hϖ hπ hN hK hlt]
+            apply_permutationGL_swap_mul_transvectionUnit_mul_transvectionUnit_symm hϖ hπ hN hK hlt]
       _ = ∑ e : R ⧸ maximalIdeal R ^ M, Ψ (𝐬 * transvectionUnit hlt.ne
           (algebraMap R K (ϖ * (e.out + c))) * 𝐃(μ ∘ Equiv.swap i j)) := (hL 0).trans (hR c).symm
       _ = _ := by

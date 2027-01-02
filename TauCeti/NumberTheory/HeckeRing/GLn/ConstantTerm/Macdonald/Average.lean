@@ -34,13 +34,14 @@ In the proof `Ψ` is first summed over the pro-`p` Iwahori subgroup `I₁`, whic
 set of these cosets through a `p`-group, so that the orders which have to be cancelled are powers of
 `p` and hence not zero in the field of values. Let `A x` be the sum at a coset `x`, and let `s` be
 the permutation matrix of the transposition of `i` and `j`. By the relation, which is used in the
-form of `HeckeRing.GLn.exists_forall_finsum_apply_swap_mul_eq`, the translate of `Ψ` by `s` has the
-same sums over `I₁` as `Ψ`. If `x` is fixed by the transvections at `(i, j)`, it follows that
-`A (s x) = A x`. For a permutation matrix `w` and the coset `x₀` of `ϖ ^ λ`, which is fixed by the
-lower triangular matrices over `R`, this applies to `w x₀` or to `s w x₀`. So `A (w x₀) = A x₀` for
-all `w`, and the decomposition of `GL_n(R)` into the sets `I₁ w B⁻`, with `B⁻` the lower triangular
-matrices, shows that `A` is constant. Finally `Ψ` is constant on `I₁ x₀`, by the factorization of
-the elements of `I₁` into an upper unitriangular and a lower triangular matrix.
+form of `HeckeRing.GLn.exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq`,
+the translate of `Ψ` by `s` has the same sums over `I₁` as `Ψ`. If `x` is fixed by the transvections
+at `(i, j)`, it follows that `A (s x) = A x`. For a permutation matrix `w` and the coset `x₀` of
+`ϖ ^ λ`, which is fixed by the lower triangular matrices over `R`, this applies to `w x₀` or to
+`s w x₀`. So `A (w x₀) = A x₀` for all `w`, and the decomposition of `GL_n(R)` into the sets
+`I₁ w B⁻`, with `B⁻` the lower triangular matrices, shows that `A` is constant. Finally `Ψ` is
+constant on `I₁ x₀`, by the factorization of the elements of `I₁` into an upper unitriangular and a
+lower triangular matrix.
 
 ## Main results
 
@@ -86,7 +87,8 @@ private theorem actionSum_comp_swap_smul [Field V] (hq : (Nat.card (ResidueField
   have : Finite (ResidueField R) := finite_of_natCast_card_ne_zero hq
   have hlt := hij.1
   choose M hM using fun y : X ↦
-    exists_forall_finsum_apply_swap_mul_eq hϖ hπ hN hK hij hrel (r y)
+    exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq hϖ hπ hN hK hij
+      hrel (r y)
   have := Fintype.ofFinite (R ⧸ maximalIdeal R ^ univ.sup M)
   refine Subgroup.actionSum_comp_smul_of_sum_eq _ (isRegular_natCast.1 (.of_ne_zero ?_))
     (u := fun e : R ⧸ maximalIdeal R ^ univ.sup M ↦ transvectionUnit hlt.ne e.out)
