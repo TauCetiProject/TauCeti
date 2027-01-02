@@ -8,8 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -375,7 +373,7 @@ theorem kerTensorToBaseChangeSyzygy_injective [Module.Flat R B] (hinj : Injectiv
     induction z with
     | add z z' hz hz' => simp only [map_add, hz, hz', Submodule.coe_add]
     | tmul m w =>
-      simp [μ, ← AlgebraTensorModule.cancelBaseChange_rTensor,
+      simp [μ, ← AlgebraTensorModule.cancelBaseChange_rTensor S S,
         AlgebraTensorModule.cancelBaseChange_self_eq_lid]
   have hμ' (z) : mapOfCompatibleSMul B R B M N (μ z) = 0 := by
     induction z with

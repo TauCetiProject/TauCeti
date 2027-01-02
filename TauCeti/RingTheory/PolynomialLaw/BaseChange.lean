@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Multiplicative
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of polynomial laws
@@ -74,8 +74,9 @@ private theorem rTensor_cancelBaseChange_symm_toFun (f : M →ₚₗ[R] N) {T T'
       (AlgebraTensorModule.cancelBaseChange R S T' T' N).symm
         (f.toFun T' (AlgebraTensorModule.cancelBaseChange R S T' T' M
           (φ.toLinearMap.rTensor (S ⊗[R] M) x))) := by
-  rw [LinearEquiv.eq_symm_apply, AlgebraTensorModule.cancelBaseChange_rTensor_algHom,
-    AlgebraTensorModule.cancelBaseChange_rTensor_algHom, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.eq_symm_apply, AlgebraTensorModule.cancelBaseChange_rTensor T T',
+    AlgebraTensorModule.cancelBaseChange_rTensor T T', LinearEquiv.apply_symm_apply,
+    ← AlgHom.toLinearMap_restrictScalars]
   exact isCompat_apply f (φ.restrictScalars R) _
 
 /-- The scalar extension `S ⊗[R] M →ₚₗ[S] S ⊗[R] N` of a polynomial law `f : M →ₚₗ[R] N` to a
@@ -212,11 +213,13 @@ theorem baseChange_baseChange (f : M →ₚₗ[R] N) (T : Type*) [CommSemiring T
         (AlgebraTensorModule.cancelBaseChange R S T T N).symm.toLinearMap.baseChange U
           ((AlgebraTensorModule.cancelBaseChange R T U U N).symm y) := by
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq,
-      AlgebraTensorModule.cancelBaseChange_cancelBaseChange]
-    simp [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
+      AlgebraTensorModule.cancelBaseChange_cancelBaseChange, LinearMap.baseChange_eq_lTensor,
+      ← LinearMap.lTensor_comp_apply]
+    simp
   simp only [toFun'_baseChange, toFun_baseChange, comp_toFun', Function.comp_apply,
     LinearMap.toPolynomialLaw_toFun']
-  rw [AlgebraTensorModule.cancelBaseChange_cancelBaseChange, hN]
+  simp only [AlgebraTensorModule.cancelBaseChange_cancelBaseChange, hN,
+    LinearMap.baseChange_eq_lTensor]
 
 /-- Scalar extension preserves homogeneity of a given degree. -/
 theorem IsHomogeneousOfDegree.baseChange {n : ℕ} {f : M →ₚₗ[R] N}

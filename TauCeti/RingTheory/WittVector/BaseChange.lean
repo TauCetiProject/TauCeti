@@ -574,7 +574,8 @@ private theorem rTensor_injective_of_eq_map_of_isReduced {k : Type*} [Field k] [
     [Algebra k T]
     (hS : (p : S) = 0) (hf : Function.Injective f)
     {g : WittVector p S →ₗ[WittVector p k] WittVector p T} (hg : ∀ x, g x = map f x) (Q : Type*)
-    [AddCommGroup Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+    [AddCommMonoid Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+  let : AddCommGroup Q := Module.addCommMonoidToAddCommGroup (WittVector p k)
   rcases subsingleton_or_nontrivial S with _ | _
   · have : Subsingleton (WittVector p S ⊗[WittVector p k] Q) :=
       Module.subsingleton (WittVector p S) _
@@ -615,14 +616,7 @@ private theorem rTensor_injective_of_eq_map_of_isReduced {k : Type*} [Field k] [
   -- Tensoring `g` over `W(k)` with `Q` is tensoring `g'` over `W(K)` with `W(K) ⊗ Q`.
   obtain rfl : g = g'.restrictScalars (WittVector p k) :=
     LinearMap.ext fun x ↦ (hg x).trans (hgf x).symm
-  let e := AlgebraTensorModule.cancelBaseChange (WittVector p k) (WittVector p K) (WittVector p K)
-    (WittVector p S) Q
-  let e' := AlgebraTensorModule.cancelBaseChange (WittVector p k) (WittVector p K) (WittVector p K)
-    (WittVector p T) Q
-  have h : ⇑((g'.restrictScalars (WittVector p k)).rTensor Q) =
-      e' ∘ g'.rTensor (WittVector p K ⊗[WittVector p k] Q) ∘ e.symm := funext fun z ↦ by
-    simpa [e, e'] using (AlgebraTensorModule.cancelBaseChange_rTensor (P := Q) g' (e.symm z)).symm
-  exact h ▸ e'.injective.comp (hg'.comp e.symm.injective)
+  exact (LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars Q g').mp hg'
 
 omit [IsReduced T] in
 attribute [local instance] mapAlgebra in
@@ -633,7 +627,7 @@ Let `f : S → T` be an injective map of algebras over a field `k`, with `S` per
 theorem rTensor_injective_of_eq_map {k : Type*} [Field k] [Algebra k S] [Algebra k T]
     (hS : (p : S) = 0) (hf : Function.Injective f)
     {g : WittVector p S →ₗ[WittVector p k] WittVector p T} (hg : ∀ x, g x = map f x) (Q : Type*)
-    [AddCommGroup Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+    [AddCommMonoid Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
   -- The map from `S` to the reduced quotient of `T` is still injective, because `S` is reduced.
   let π : T →+* T ⧸ nilradical T := Ideal.Quotient.mk _
   have : IsReduced (T ⧸ nilradical T) :=

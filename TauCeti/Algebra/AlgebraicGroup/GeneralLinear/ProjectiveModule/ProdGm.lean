@@ -484,6 +484,7 @@ theorem baseChangePointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R B]
     baseChangePointsMulEquiv_snd, AlgHom.baseChangePointsMulEquiv_symm_mapValue]
   have h := pointsMulEquiv_mapValue (φ.restrictScalars R) ((AlgHom.baseChangePointsMulEquiv
     (k := R) (K := K) (A := coordinateHopfAlgebra R V) (R := A)).symm p)
+  rw [AlgHom.toLinearMap_restrictScalars] at h
   exact ⟨LinearEquiv.autCongr_cancelBaseChange_symm_apply_rTensor h.1, h.2⟩
 
 end Points

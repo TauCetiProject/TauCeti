@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Filtration.Demazure.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Demazure filtrations with first step defined over an algebra
@@ -110,8 +108,9 @@ theorem ofFiber_map {C : Type w} [CommRing C] [Algebra A C] [Algebra A' C] [IsSc
   have hcancel (w : B ⊗[A'] (A' ⊗[A] M)) :
       AlgebraTensorModule.cancelBaseChange A A' C C M (φ.toLinearMap.rTensor (A' ⊗[A] M) w) =
         (φ.restrictScalars A).toLinearMap.rTensor M
-          (AlgebraTensorModule.cancelBaseChange A A' B B M w) :=
-    AlgebraTensorModule.cancelBaseChange_rTensor φ.toLinearMap w
+          (AlgebraTensorModule.cancelBaseChange A A' B B M w) := by
+    rw [AlgHom.toLinearMap_restrictScalars]
+    exact AlgebraTensorModule.cancelBaseChange_rTensor B C φ.toLinearMap w
   exact congrArg _ (Set.image_congr fun z _ ↦
     (congrArg _ (LinearMap.rTensor_baseChange φ z x.comapMkQ.subtype).symm).trans (hcancel _))
 

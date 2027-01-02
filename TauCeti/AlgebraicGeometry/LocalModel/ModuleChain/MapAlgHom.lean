@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Hom
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -477,11 +476,17 @@ theorem baseChangeTowerIso_equiv_symm_toBaseChange (Λ : D.Lattice) (m : P.obj �
 theorem baseChangeTowerIso_equiv_baseChangeMap (g : T →ₐ[S] T') (Λ : D.Lattice)
     (x : ((P.baseChange S).baseChange T).obj Λ) :
     (P.baseChangeTowerIso S T').equiv Λ ((P.baseChange S).baseChangeMap g Λ x) =
-      P.baseChangeMap (g.restrictScalars R) Λ ((P.baseChangeTowerIso S T).equiv Λ x) :=
+      P.baseChangeMap (g.restrictScalars R) Λ ((P.baseChangeTowerIso S T).equiv Λ x) := by
+  have hcancel : AlgebraTensorModule.cancelBaseChange R S T' T' (P.obj Λ)
+      (g.toLinearMap.rTensor (S ⊗[R] P.obj Λ) x) =
+        (g.restrictScalars R).toLinearMap.rTensor (P.obj Λ)
+          (AlgebraTensorModule.cancelBaseChange R S T T (P.obj Λ) x) := by
+    rw [AlgHom.toLinearMap_restrictScalars]
+    exact AlgebraTensorModule.cancelBaseChange_rTensor T T' g.toLinearMap x
   -- the components of the isomorphisms are `Representation.baseChangeTowerEquiv` by definition
-  (congrArg _ ((P.baseChange S).baseChangeMap_apply g Λ x)).trans <|
+  exact (congrArg _ ((P.baseChange S).baseChangeMap_apply g Λ x)).trans <|
     (Representation.baseChangeTowerEquiv_apply (P.rep Λ) _).trans <|
-      (AlgebraTensorModule.cancelBaseChange_rTensor_algHom g x).trans <|
+      hcancel.trans <|
         (congrArg _ (Representation.baseChangeTowerEquiv_apply (P.rep Λ) x).symm).trans
           (P.baseChangeMap_apply (g.restrictScalars R) Λ _).symm
 

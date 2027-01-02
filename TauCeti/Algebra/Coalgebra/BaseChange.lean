@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of coalgebras
@@ -48,7 +49,7 @@ enough, for instance from a domain to its fraction field.
 * `TauCeti.Coalgebra.IsCocomm.of_baseChange`: cocommutativity descends along a faithfully flat
   commutative algebra.
 * `TauCeti.Coalgebra.IsCocomm.of_baseChange_of_flat`: cocommutativity of a flat coalgebra descends
-  along an injective map of rings.
+  along an injective map of semirings.
 -/
 
 public section
@@ -260,8 +261,10 @@ namespace TauCeti.Coalgebra.IsCocomm
 
 universe u v w
 
-variable {k : Type u} {K : Type v} {H : Type w} [CommRing k] [CommRing K] [Algebra k K]
-  [AddCommGroup H] [Module k H] [_root_.Coalgebra k H]
+section Semiring
+
+variable {k : Type u} {K : Type v} {H : Type w} [CommSemiring k] [CommSemiring K] [Algebra k K]
+  [AddCommMonoid H] [Module k H] [_root_.Coalgebra k H]
 
 /-- Cocommutativity descends along `k → K` as soon as `H ⊗ H → K ⊗ (H ⊗ H)` is injective. -/
 theorem of_baseChange_of_injective
@@ -270,19 +273,24 @@ theorem of_baseChange_of_injective
   refine ⟨LinearMap.ext fun x ↦ hinj ?_⟩
   apply (TensorProduct.AlgebraTensorModule.distribBaseChange k K H H).injective
   rw [TensorProduct.mk_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, ← TensorProduct.AlgebraTensorModule.comm_distribBaseChange,
+    LinearEquiv.coe_toLinearMap, ← TensorProduct.AlgebraTensorModule.comm_distribBaseChange_tmul,
     ← TauCeti.Coalgebra.baseChange_comul_tmul, _root_.Coalgebra.comm_comul]
 
-/-- Cocommutativity descends along a faithfully flat commutative algebra. -/
-theorem of_baseChange [Module.FaithfullyFlat k K] [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
-    _root_.Coalgebra.IsCocomm k H :=
-  of_baseChange_of_injective
-    (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _) h
-
 /-- A flat coalgebra is cocommutative if it is so after extension of scalars along an injective map
-of rings. -/
+of semirings. -/
 theorem of_baseChange_of_flat [FaithfulSMul k K] [Module.Flat k H]
     [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] : _root_.Coalgebra.IsCocomm k H :=
   of_baseChange_of_injective (Module.Flat.tensorProduct_mk_injective (R := k) (S := K) _) h
+
+end Semiring
+
+/-- Cocommutativity descends along a faithfully flat commutative algebra. -/
+theorem of_baseChange {k : Type u} {K : Type v} {H : Type w} [CommRing k] [CommRing K]
+    [Algebra k K] [AddCommMonoid H] [Module k H] [_root_.Coalgebra k H]
+    [Module.FaithfullyFlat k K] [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
+    _root_.Coalgebra.IsCocomm k H :=
+  let _ : AddCommGroup (H ⊗[k] H) := Module.addCommMonoidToAddCommGroup k
+  of_baseChange_of_injective
+    (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _) h
 
 end TauCeti.Coalgebra.IsCocomm

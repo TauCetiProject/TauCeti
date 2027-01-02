@@ -74,10 +74,13 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `x y` given by the inverse of the same comparison is associative, unital with unit `1 ⊗ 1`
   and commutative along the scalar extensions of the associator, the unitors and the symmetry.
   Mathlib's `Functor.Monoidal` instance on `ModuleCat.extendScalars` contains these identities in
-  bundled form; here they are elementwise, for an arbitrary `R`-algebra `A`. The symmetry is also
-  stated for `distribBaseChange` itself on pure tensors `b ⊗ z`, as
-  `TensorProduct.AlgebraTensorModule.comm_distribBaseChange` in
-  `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
+  bundled form; here they are elementwise, for an arbitrary `R`-algebra `A`. The symmetry is
+  deduced from `TensorProduct.AlgebraTensorModule.comm_distribBaseChange`, which states it for
+  `distribBaseChange` itself.
+* `TensorProduct.AlgebraTensorModule.cancelBaseChange_rTensor`: the cancellation
+  `N ⊗[B] (B ⊗[R] P) ≃ N ⊗[R] P` is natural in the `B`-module `N`.
+* `TensorProduct.AlgebraTensorModule.cancelBaseChange_cancelBaseChange`: cancellation is
+  transitive along a tower `R → B → T`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip`: the same
   comparison carries the scalar extension of `m ↦ m ⊗ n` to `v ↦ v ⊗ (1 ⊗ n)`.
 * `AlgHom.distribBaseChange_symm_rTensor_tmul`: the same comparison is natural in the scalar
@@ -357,6 +360,52 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul
 
 namespace TensorProduct.AlgebraTensorModule
 
+section CancelBaseChange
+
+variable {R B P N N' : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B]
+  [AddCommMonoid P] [Module R P]
+  [AddCommMonoid N] [Module R N] [Module B N] [IsScalarTower R B N]
+  [AddCommMonoid N'] [Module R N'] [Module B N'] [IsScalarTower R B N']
+
+/-- Tensor cancellation commutes with tensoring a `B`-linear map on the right, for any
+compatible linearity rings `S` and `S'`. -/
+theorem cancelBaseChange_rTensor (S S' : Type*) [Semiring S] [Algebra R S] [Algebra B S]
+    [Module S N] [IsScalarTower R S N] [IsScalarTower B S N]
+    [Semiring S'] [Algebra R S'] [Algebra B S']
+    [Module S' N'] [IsScalarTower R S' N'] [IsScalarTower B S' N']
+    (f : N →ₗ[B] N') (z : N ⊗[B] (B ⊗[R] P)) :
+    cancelBaseChange R B S' N' P (f.rTensor (B ⊗[R] P) z) =
+      (f.restrictScalars R).rTensor P (cancelBaseChange R B S N P z) := by
+  induction z using TensorProduct.inductionOn with
+  | add z t hz ht => simp only [map_add, hz, ht]
+  | tmul n d =>
+    induction d using TensorProduct.inductionOn with
+    | add d e hd he => simp only [TensorProduct.tmul_add, map_add, hd, he]
+    | tmul b p => simp
+
+/-- Tensor cancellation is transitive along a tower `R → B → T`: cancelling
+`M ⊗[T] (T ⊗[B] (B ⊗[R] P)) ≃ M ⊗[B] (B ⊗[R] P) ≃ M ⊗[R] P` in two steps agrees with cancelling
+`T ⊗[B] (B ⊗[R] P) ≃ T ⊗[R] P` under `M ⊗[T] -`, followed by `M ⊗[T] (T ⊗[R] P) ≃ M ⊗[R] P`. -/
+theorem cancelBaseChange_cancelBaseChange {T S M : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra B T] [IsScalarTower R B T] [Semiring S] [Algebra R S] [Algebra B S] [Algebra T S]
+    [AddCommMonoid M] [Module R M] [Module B M] [Module T M] [Module S M]
+    [IsScalarTower R B M] [IsScalarTower B T M] [IsScalarTower R T M]
+    [IsScalarTower R S M] [IsScalarTower B S M] [IsScalarTower T S M]
+    (x : M ⊗[T] (T ⊗[B] (B ⊗[R] P))) :
+    cancelBaseChange R B S M P (cancelBaseChange B T S M (B ⊗[R] P) x) =
+      cancelBaseChange R T S M P ((cancelBaseChange R B T T P).toLinearMap.lTensor M x) := by
+  induction x using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul m y =>
+    induction y using TensorProduct.inductionOn with
+    | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+    | tmul t y =>
+      induction y using TensorProduct.inductionOn with
+      | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+      | tmul b p => simp [smul_assoc]
+
+end CancelBaseChange
+
 variable {R A M N P : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
 
@@ -416,18 +465,32 @@ theorem baseChange_rid_distribBaseChange_symm_tmul_one (x : A ⊗[R] M) :
   | add x₁ x₂ h₁ h₂ => simp only [add_tmul, map_add, h₁, h₂]
   | tmul a m => simp
 
+/-- Distributing scalar extension over a tensor product commutes with swapping the factors. -/
+theorem comm_distribBaseChange (x : A ⊗[R] (M ⊗[R] N)) :
+    TensorProduct.comm A (A ⊗[R] M) (A ⊗[R] N) (distribBaseChange R A M N x) =
+      distribBaseChange R A N M ((TensorProduct.comm R M N).toLinearMap.baseChange A x) := by
+  have h : (TensorProduct.comm A (A ⊗[R] M) (A ⊗[R] N)).toLinearMap ∘ₗ
+        (distribBaseChange R A M N).toLinearMap =
+      (distribBaseChange R A N M).toLinearMap ∘ₗ
+        (TensorProduct.comm R M N).toLinearMap.baseChange A := by
+    ext m n
+    simp
+  exact LinearMap.congr_fun h x
+
+/-- `TensorProduct.AlgebraTensorModule.comm_distribBaseChange` on a pure tensor `a ⊗ z`. -/
+theorem comm_distribBaseChange_tmul (a : A) (z : M ⊗[R] N) :
+    TensorProduct.comm A (A ⊗[R] M) (A ⊗[R] N) (distribBaseChange R A M N (a ⊗ₜ[R] z)) =
+      distribBaseChange R A N M (a ⊗ₜ[R] TensorProduct.comm R M N z) := by
+  rw [comm_distribBaseChange, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap]
+
 /-- The product given by the inverse of `distribBaseChange` is commutative along the scalar
 extension of the symmetry `M ⊗ N ≃ N ⊗ M`. -/
 theorem baseChange_comm_distribBaseChange_symm_tmul (x : A ⊗[R] M) (y : A ⊗[R] N) :
     (TensorProduct.comm R M N).toLinearMap.baseChange A
         ((distribBaseChange R A M N).symm (x ⊗ₜ[A] y)) =
       (distribBaseChange R A N M).symm (y ⊗ₜ[A] x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ h₁ h₂ => simp only [add_tmul, tmul_add, map_add, h₁, h₂]
-  | tmul a m =>
-    induction y using TensorProduct.inductionOn with
-    | add y₁ y₂ h₁ h₂ => simp only [tmul_add, add_tmul, map_add, h₁, h₂]
-    | tmul b n => simp [mul_comm]
+  rw [LinearEquiv.eq_symm_apply, ← comm_distribBaseChange, LinearEquiv.apply_symm_apply,
+    TensorProduct.comm_tmul]
 
 /-- Over the ring `R` itself, the inverse of `distribBaseChange` becomes the identity of
 `M ⊗[R] N` after the left unitors. -/

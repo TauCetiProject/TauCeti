@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.RingTheory.Ideal.Over
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Filtration.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 
@@ -258,9 +256,10 @@ theorem congr_cancelBaseChange_map {I' : Ideal A'} [Algebra A' B] [IsScalarTower
       (congr h (AlgebraTensorModule.cancelBaseChange A A' B B M) G).map
         (ψ.restrictScalars A) hC' := by
   ext1 i
-  simp only [map_N, congr_N, Submodule.map_span, Submodule.map_coe, Set.image_image]
+  simp only [map_N, congr_N, Submodule.map_span, Submodule.map_coe, Set.image_image,
+    AlgHom.toLinearMap_restrictScalars]
   exact congrArg _ (Set.image_congr fun z _ ↦
-    AlgebraTensorModule.cancelBaseChange_rTensor ψ.toLinearMap z)
+    AlgebraTensorModule.cancelBaseChange_rTensor B C ψ.toLinearMap z)
 
 end Map
 
