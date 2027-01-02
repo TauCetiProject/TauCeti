@@ -14,8 +14,9 @@ public import TauCeti.InformationTheory.JensenShannon.Fun
 The Jensen–Shannon divergence of weight `a ∈ [0, 1]` of two finite measures is their
 `f`-divergence for the function `TauCeti.jensenShannonFun a`. This file defines the divergence
 function `TauCeti.jensenShannonDivFun a` obtained from it, computes its values, its real function
-and its right derivative, and records that it is strictly convex for `a ∈ (0, 1)`. Outside
-`[0, 1]` the function `jensenShannonFun a` is not used, and the divergence function is `0`.
+and its right derivative, and records that its real function is strictly convex on `[0, ∞)` for
+`a ∈ (0, 1)`. Outside `[0, 1]` the function `jensenShannonFun a` is not used, and the divergence
+function is `0`.
 
 ## Main definitions
 
@@ -46,6 +47,17 @@ noncomputable def jensenShannonDivFun (a : ℝ) : DivFunction :=
       ((convexOn_jensenShannonFun ha.1 ha.2).subset Ioi_subset_Ici_self (convex_Ioi 0))
       (jensenShannonFun_one a)
   else 0
+
+/-- `jensenShannonDivFun a` is the divergence function of `jensenShannonFun a` if `a ∈ [0, 1]`,
+and `0` otherwise. -/
+theorem jensenShannonDivFun_def (a : ℝ) :
+    jensenShannonDivFun a =
+      if ha : a ∈ Icc (0 : ℝ) 1 then
+        DivFunction.ofReal (jensenShannonFun a)
+          ((convexOn_jensenShannonFun ha.1 ha.2).subset Ioi_subset_Ici_self (convex_Ioi 0))
+          (jensenShannonFun_one a)
+      else 0 :=
+  (rfl)
 
 /-- For `a ∈ [0, 1]`, `jensenShannonDivFun a` is the divergence function of
 `jensenShannonFun a`. -/

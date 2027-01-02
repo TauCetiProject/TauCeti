@@ -25,7 +25,7 @@ function `TauCeti.hellingerFun a`. This file defines the divergence function
 
 * `TauCeti.hellingerDivFun_apply`: at a finite point it is `hellingerFun a`, for `0 ≤ a`.
 * `TauCeti.hellingerDivFun_eq_zero_iff`, `TauCeti.strictConvexOn_realFun_hellingerDivFun`: for
-  `0 < a` it is strictly convex, and `1` is its only zero.
+  `0 < a` its real function is strictly convex on `[0, ∞)`, and `1` is its only zero.
 * `TauCeti.hellingerDivFun_one`: at order `1` it is `klDivFun`.
 
 ## Provenance
@@ -57,6 +57,17 @@ noncomputable def hellingerDivFun (a : ℝ) : DivFunction :=
       ((convexOn_hellingerFun ha).subset Ioi_subset_Ici_self (convex_Ioi 0))
       (hellingerFun_one_right a)
   else 0
+
+/-- `hellingerDivFun a` is the divergence function of `hellingerFun a` if `0 ≤ a`, and `0`
+otherwise. -/
+theorem hellingerDivFun_def (a : ℝ) :
+    hellingerDivFun a =
+      if ha : 0 ≤ a then
+        DivFunction.ofReal (hellingerFun a)
+          ((convexOn_hellingerFun ha).subset Ioi_subset_Ici_self (convex_Ioi 0))
+          (hellingerFun_one_right a)
+      else 0 :=
+  (rfl)
 
 /-- For `0 ≤ a`, `hellingerDivFun a` is the divergence function of `hellingerFun a`. -/
 theorem hellingerDivFun_of_nonneg (ha : 0 ≤ a) :

@@ -14,7 +14,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 The Kullback–Leibler divergence of two finite measures is their `f`-divergence for Mathlib's
 `InformationTheory.klFun`, `x ↦ x log x + 1 - x`. This file defines the divergence function
 `TauCeti.klDivFun` obtained from it, computes its values, its real function and its right
-derivative, and records that it is strictly convex.
+derivative, and records that its real function is strictly convex on `[0, ∞)`.
 
 ## Main definitions
 
