@@ -250,15 +250,15 @@ theorem isProjConvex_iff_convex_normalizedRep {Ω : Set (ℙ ℝ V)} {f : V →�
     IsProjConvex Ω ↔ Convex ℝ (normalizedRep f '' Ω) :=
   ⟨fun h => h.convex_normalizedRep hΩf, fun h => ⟨f, hf, hΩf, h⟩⟩
 
-/-- In a finite-dimensional nontrivial normed space there is a nonzero linear form. -/
-private lemma exists_ne_zero_linearForm [FiniteDimensional ℝ V] [Nontrivial V] :
+/-- In a nontrivial normed space there is a nonzero linear form. -/
+private lemma exists_ne_zero_linearForm [Nontrivial V] :
     ∃ f : V →ₗ[ℝ] ℝ, f ≠ 0 := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   obtain ⟨f, hf⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hv
   exact ⟨f.toLinearMap, fun h => hf (by simpa using congrArg (fun g : V →ₗ[ℝ] ℝ => g v) h)⟩
 
-/-- The empty set is projectively convex in positive dimension. -/
-theorem isProjConvex_empty [FiniteDimensional ℝ V] [Nontrivial V] :
+/-- The empty set is projectively convex in a nontrivial space. -/
+theorem isProjConvex_empty [Nontrivial V] :
     IsProjConvex (∅ : Set (ℙ ℝ V)) := by
   obtain ⟨f, hf⟩ := exists_ne_zero_linearForm (V := V)
   exact ⟨f, hf, by simp, by simpa using (convex_empty : Convex ℝ (∅ : Set V))⟩
@@ -278,8 +278,8 @@ theorem IsProperlyConvex.isProjConvex_closure {Ω : Set (ℙ ℝ V)} (h : IsProp
     IsProjConvex (closure Ω) :=
   h.2
 
-/-- The empty set is properly convex in positive dimension. -/
-theorem isProperlyConvex_empty [FiniteDimensional ℝ V] [Nontrivial V] :
+/-- The empty set is properly convex in a nontrivial space. -/
+theorem isProperlyConvex_empty [Nontrivial V] :
     IsProperlyConvex (∅ : Set (ℙ ℝ V)) := by
   rw [isProperlyConvex_iff, closure_empty]
   exact ⟨isProjConvex_empty, isProjConvex_empty⟩
@@ -581,7 +581,7 @@ private lemma convex_eq_one (f : V →ₗ[ℝ] ℝ) : Convex ℝ {x : V | f x = 
   rw [map_add, map_smul, map_smul, hx, hy, smul_eq_mul, smul_eq_mul, mul_one, mul_one, hab]
 
 /-- Every affine chart of projective space is projectively convex. -/
-theorem isProjConvex_linearProjectionDomain [FiniteDimensional ℝ V] [Nontrivial V]
+theorem isProjConvex_linearProjectionDomain [Nontrivial V]
     (f : V →ₗ[ℝ] ℝ) : IsProjConvex (linearProjectionDomain f) := by
   by_cases hf : f = 0
   · subst hf
