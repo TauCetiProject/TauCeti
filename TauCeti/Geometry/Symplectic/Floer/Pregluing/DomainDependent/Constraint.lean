@@ -470,8 +470,9 @@ theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_ad
       (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) (fun z _ ↦ huF z) fun z _ ↦ hvF z
   -- The further term is within `c` of its linearization near `(0, σ₀)`.
   obtain ⟨c, hc, hAc⟩ := exists_pos_mul_lt one_pos (4 * max A 0)
-  obtain ⟨r, hr, hrΦ, hrc⟩ := hΦ.exists_approximatesLinearOn_closedBall (ε := ⟨c, hc.le⟩) hc
-    (‖continuousValue (V := V) q‖ * (2 * K + M * B' + N))
+  obtain ⟨r, ⟨hrΦ, hrc⟩, hr⟩ := (((hΦ.eventually_approximatesLinearOn_closedBall (ε := ⟨c, hc.le⟩)
+    hc).and (((continuous_const_mul _).tendsto' 0 0 (mul_zero _)).eventually (ge_mem_nhds hc))
+      |>.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin).exists (f := 𝓝[>] 0)
   refine ⟨2 * max A 0 * C'', r, hr, ?_⟩
   filter_upwards [hA, hC'', (Real.tendsto_const_mul_exp_neg_mul_atTop (2 * max A 0 * C'')
     hκ).eventually (ge_mem_nhds hr)] with R ⟨S, hS, hS', hSn⟩ hF hRr
@@ -479,8 +480,7 @@ theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_ad
   have hE : 2 * max A 0 * (eLpNorm (ω.floerOperator (fun z ↦ Jv (z - (R, 0)))
       (fun z ↦ Ksv (z - (R, 0))) (fun z ↦ Ktv (z - (R, 0))) (preglue x u v R)) q
         stripMeasure).toReal ≤ 2 * max A 0 * C'' * Real.exp (-(κ * R)) := by
-    rw [mul_assoc _ C'']
-    gcongr
+    simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hMn (by positivity : 0 ≤ 2 * max A 0)
   obtain ⟨y₀, hy₀, hy₀n, hy₀u⟩ := ω.exists_forall_ae_floer_comp_sub_add_iff_eq_of_inverse_prod hq
     hqt hJv hKsv hKtv hJC hJ'K hJ'L hG'K hG'L hΦ0 hrΦ R
     (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu1.differentiable one_ne_zero)
