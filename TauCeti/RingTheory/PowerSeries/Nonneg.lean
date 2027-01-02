@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Radius
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 
 /-!
-# Infinite products of power series with nonnegative coefficients
+# Infinite products and substitution of power series with nonnegative coefficients
 
 Let `F = ∏ i, f i` be an infinite product of power series with nonnegative coefficients over an
 ordered commutative semiring. If the other factors have constant coefficient at least `1`, every
@@ -39,6 +39,8 @@ orders of the `g i` tending to infinity, by
 * `HasProd.radius_le_radius`: comparison of radii of convergence.
 * `HasProd.radius_ofScalars_le_radius_ofScalars`: the same comparison for the complex series with
   the coefficients of real power series.
+* `PowerSeries.coeff_subst_nonneg`: substituting a series with nonnegative coefficients into another
+  gives nonnegative coefficients.
 
 ## References
 
@@ -112,3 +114,17 @@ theorem radius_ofScalars_le_radius_ofScalars {f : ι → ℝ⟦X⟧} {F : ℝ⟦
   exact h.radius_le_radius hf hf0
 
 end HasProd
+
+namespace PowerSeries
+
+/-- If `f` has nonnegative coefficients, `g` can be substituted into `f`, and the coefficients of
+`g` through degree `n` are nonnegative, then the coefficient of degree `n` in `f(g)` is
+nonnegative. -/
+theorem coeff_subst_nonneg {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Preorder R]
+    [Preorder S] [IsOrderedAddMonoid S] [ZeroLEOneClass S] [PosMulMono S]
+    [PosSMulMono R S] {f : R⟦X⟧} {g : S⟦X⟧} (hg : HasSubst g) (hf : ∀ k, 0 ≤ coeff k f)
+    (n : ℕ) (hg0 : ∀ i ≤ n, 0 ≤ coeff i g) : 0 ≤ coeff n (f.subst g) := by
+  rw [coeff_subst' hg]
+  exact finsum_nonneg fun k ↦ smul_nonneg (hf k) (coeff_pow_nonneg k n hg0)
+
+end PowerSeries
