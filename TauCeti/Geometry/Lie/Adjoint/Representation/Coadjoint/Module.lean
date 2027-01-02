@@ -22,12 +22,13 @@ the action off `E →L[ℝ] ℝ`, which is also the cotangent fibre of the model
 groups act in other ways. It is the dual counterpart of `TauCeti.Lie.AdjointModule`.
 
 The synonym carries the normed space structure of `E →L[ℝ] ℝ`, and the continuous linear
-equivalence `TauCeti.Lie.CoadjointModule.of` identifies the two. The action is a smooth linear
-action:
+equivalence `TauCeti.Lie.CoadjointModule.of` identifies the two. If the model `E` is
+finite-dimensional, `TauCeti.Lie.CoadjointModule.dualEquiv` identifies the synonym with the
+algebraic dual of the Lie algebra `GroupLieAlgebra I G`. The action is a smooth linear action:
 
 * `(g • a) X = a (Ad_{g⁻¹} X)` (`TauCeti.Lie.CoadjointModule.of_symm_smul_apply`);
 * it is the coadjoint representation `TauCeti.Lie.coadjointRepresentation` on the algebraic dual
-  (`TauCeti.Lie.CoadjointModule.coe_of_symm_smul`);
+  (`TauCeti.Lie.CoadjointModule.coe_of_symm_smul`, `TauCeti.Lie.CoadjointModule.dualEquiv_smul`);
 * it has the stabilizers of the coadjoint representation
   (`TauCeti.Lie.CoadjointModule.stabilizer_eq_stabilizer_coadjointRepresentation`);
 * the action is jointly smooth (`TauCeti.Lie.CoadjointModule.instContMDiffSMul`).
@@ -84,6 +85,29 @@ def of : (E →L[ℝ] ℝ) ≃L[ℝ] CoadjointModule I G :=
   -- The coadjoint module is a type synonym of the dual, with the same linear structure.
   ContinuousLinearEquiv.refl ℝ (E →L[ℝ] ℝ)
 
+variable (I G) in
+/-- The coadjoint module as the algebraic dual of the Lie algebra of `G`, for a finite-dimensional
+model. -/
+def dualEquiv [FiniteDimensional ℝ E] :
+    CoadjointModule I G ≃ₗ[ℝ] Module.Dual ℝ (GroupLieAlgebra I G) :=
+  (of (I := I) (G := G)).symm.toLinearEquiv ≪≫ₗ
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).symm
+
+/-- An element of the coadjoint module, read in the algebraic dual, is its underlying linear
+map. -/
+theorem dualEquiv_eq_coe [FiniteDimensional ℝ E] (a : CoadjointModule I G) :
+    dualEquiv I G a = ((of.symm a : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) := by
+  rw [dualEquiv]
+  exact (LinearEquiv.trans_apply a).trans
+    (congrFun LinearMap.coe_toContinuousLinearMap_symm (of.symm a))
+
+/-- An element of the coadjoint module, read in the algebraic dual, has the same values. -/
+@[simp]
+theorem dualEquiv_apply [FiniteDimensional ℝ E] (a : CoadjointModule I G)
+    (ξ : GroupLieAlgebra I G) : dualEquiv I G a ξ = of.symm a ξ :=
+  -- The Lie algebra is the model space `E` by definition, so the values are compared on `E`.
+  DFunLike.congr_fun (dualEquiv_eq_coe a) ξ
+
 variable [LieGroup I ∞ G]
 
 /-! ### The coadjoint action -/
@@ -117,6 +141,12 @@ theorem coe_of_symm_smul (g : G) (a : CoadjointModule I G) :
       coadjointRepresentation ℝ I G g ((of.symm a : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) := by
   ext X
   exact (of_symm_smul_apply g a X).trans (coadjointRepresentation_apply g _ X).symm
+
+/-- The identification of the coadjoint module with the algebraic dual carries the action to the
+coadjoint representation. -/
+theorem dualEquiv_smul [FiniteDimensional ℝ E] (g : G) (a : CoadjointModule I G) :
+    dualEquiv I G (g • a) = coadjointRepresentation ℝ I G g (dualEquiv I G a) := by
+  rw [dualEquiv_eq_coe, dualEquiv_eq_coe, coe_of_symm_smul]
 
 /-- The coadjoint action is a linear action of `G` on the dual of its Lie algebra. -/
 instance instDistribMulAction : DistribMulAction G (CoadjointModule I G) where

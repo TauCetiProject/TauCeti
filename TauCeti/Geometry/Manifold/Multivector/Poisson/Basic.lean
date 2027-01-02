@@ -29,6 +29,10 @@ Poisson (`TauCeti.PoissonBracket.toMultivectorField`): Poisson brackets and Pois
 determine each other (`TauCeti.MultivectorField.poissonBracketEquiv`), as in
 Crainic–Fernandes–Marcut, Theorem 2.8.
 
+The opposite of a Poisson manifold `(M, π)` is `(M, -π)`: a bivector field is Poisson if and only if
+its negative is (`TauCeti.MultivectorField.isPoisson_neg_iff`), since the iterated brackets
+`{f, {g, h}}` in the Jacobi identity are quadratic in the bivector field.
+
 On a finite-dimensional vector space the Jacobi identity can be checked on linear functions, whose
 differentials are all the covectors (`TauCeti.MultivectorField.isPoisson_iff_jacobi_linear`).
 
@@ -41,6 +45,8 @@ differentials are all the covectors (`TauCeti.MultivectorField.isPoisson_iff_jac
 
 ## Main results
 
+* `TauCeti.MultivectorField.isPoisson_neg_iff`, `TauCeti.MultivectorField.IsPoisson.neg`: the
+  negative of a Poisson bivector field is Poisson.
 * `TauCeti.MultivectorField.isPoisson_toMultivectorField_iff`: the bivector field of an
   alternating biderivation of `C^∞(M)`, whose bracket it is
   (`TauCeti.MultivectorField.poissonBracket_toMultivectorField`), is Poisson if and only if the
@@ -72,6 +78,17 @@ namespace TauCeti.MultivectorField
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+
+/-! ### The opposite of a Poisson bivector field -/
+
+/-- A bivector field is Poisson if and only if its negative is. -/
+@[simp]
+theorem isPoisson_neg_iff {π : MultivectorField I M 2} : (-π).IsPoisson ↔ π.IsPoisson := by
+  simp only [isPoisson_iff_jacobi, neg_poissonBracket, poissonBracket_neg_right, neg_neg]
+
+/-- The negative of a Poisson bivector field is Poisson. -/
+theorem IsPoisson.neg {π : MultivectorField I M 2} (hπ : π.IsPoisson) : (-π).IsPoisson :=
+  isPoisson_neg_iff.2 hπ
 
 /-! ### Poisson brackets are Poisson bivector fields -/
 
