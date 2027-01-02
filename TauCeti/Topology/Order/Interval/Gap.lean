@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Topology.Order.Monotone
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Gaps of closed sets in a linear order
 
 Between two points of a closed set, each point belongs to a closed interval with
 endpoints in the set and no data strictly between them. This permits interpolation by chords.
+A point outside the set lies in the open interval between two such endpoints.
 The gaps of the intersection of a directed family of closed sets, for instance of a chain, are
 approximated from inside by gaps of members of the family.
 -/
@@ -33,6 +35,17 @@ theorem IsClosed.exists_gap_of_mem_Icc {α : Type*} [ConditionallyCompleteLinear
     (bddBelow_Ici.mono inter_subset_right)
   exact ⟨_, hl.1.1, _, hr.1.1, hl.2 ⟨ha, hx.1⟩, hr.2 ⟨hb, hx.2⟩, ⟨hl.1.2, hr.1.2⟩,
     fun z hz ↦ (le_total z x).imp (fun h ↦ hl.2 ⟨hz, h⟩) (fun h ↦ hr.2 ⟨hz, h⟩)⟩
+
+/-- A point outside a closed set `s` that lies between two points of `s` belongs to an open interval
+with ends in `s` that contains no point of `s`. -/
+theorem IsClosed.exists_gap_of_mem_Icc_of_notMem {α : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] {s : Set α} {a b x : α}
+    (hs : IsClosed s) (ha : a ∈ s) (hb : b ∈ s) (hx : x ∈ Icc a b) (hxs : x ∉ s) :
+    ∃ l ∈ s, ∃ r ∈ s, x ∈ Ioo l r ∧ Ioo l r ∩ s = ∅ := by
+  obtain ⟨l, hl, r, hr, -, -, hxlr, hz⟩ := hs.exists_gap_of_mem_Icc ha hb hx
+  exact ⟨l, hl, r, hr, TauCeti.mem_Ioo_of_mem_Icc_of_not (· ∈ s) hl hr hxlr hxs,
+    eq_empty_iff_forall_notMem.2 fun z hz' ↦
+      (hz z hz'.2).elim hz'.1.1.not_ge hz'.1.2.not_ge⟩
 
 /-- In a conditionally complete, densely ordered linear order with the order topology, let `c` be a
 family of closed sets directed by reverse inclusion, for instance a chain, and let `s < t` be points

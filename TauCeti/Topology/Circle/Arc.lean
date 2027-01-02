@@ -46,6 +46,8 @@ open arc.
 
 * `Circle.image_exp_Icc_add_two_pi` — translating both angles of a closed arc by a full turn does
   not change it.
+* `Circle.image_exp_Icc_zero_pi`, `Circle.image_exp_Icc_neg_pi_zero` — the angles in `[0, π]`
+  parametrize the closed upper half circle, and those in `[-π, 0]` the closed lower half circle.
 * `TauCeti.exists_eq_circleExp_image_Icc` — a nonempty closed preconnected proper subset of the
   circle is `Circle.exp '' Set.Icc a b` for a pair of angles less than a full turn apart.
 * `TauCeti.compl_circleExp_image_Icc` — the complement of the closed arc
@@ -80,6 +82,23 @@ theorem _root_.Circle.image_exp_Icc_add_two_pi (a b : ℝ) :
     Circle.exp '' Icc (a + 2 * π) (b + 2 * π) = Circle.exp '' Icc a b := by
   rw [← image_add_const_Icc, ← image_comp]
   exact image_congr fun x _ => Circle.exp_add_two_pi x
+
+/-- The angles in `[0, π]` parametrize the closed upper half circle. -/
+theorem _root_.Circle.image_exp_Icc_zero_pi :
+    Circle.exp '' Icc 0 π = {z : Circle | 0 ≤ (z : ℂ).im} := by
+  refine Subset.antisymm ?_ fun z hz ↦
+    ⟨Complex.arg z, ⟨Complex.arg_nonneg_iff.2 hz, Complex.arg_le_pi z⟩, Circle.exp_arg z⟩
+  rintro _ ⟨x, hx, rfl⟩
+  rw [mem_ofPred_eq, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
+  exact sin_nonneg_of_mem_Icc hx
+
+/-- The angles in `[-π, 0]` parametrize the closed lower half circle. -/
+theorem _root_.Circle.image_exp_Icc_neg_pi_zero :
+    Circle.exp '' Icc (-π) 0 = {z : Circle | (z : ℂ).im ≤ 0} := by
+  have h : Icc (-π) 0 = (-·) '' Icc 0 π := by simp
+  rw [h, image_comm Circle.exp_neg, Circle.image_exp_Icc_zero_pi, image_inv_eq_inv]
+  ext z
+  simp
 
 /-- **A nonempty closed preconnected proper subset of the circle is a closed arc.** The two angles
 are less than a full turn apart, so `Circle.exp` is injective on the interval carrying them, and the

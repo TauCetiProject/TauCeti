@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Closure
 
 /-!
 # Consequences of positivity on open sets
@@ -50,6 +51,9 @@ set whose closure contains the point, for any measure positive on nonempty open 
   almost all of its points.
 * `TauCeti.Icc_subset_closure_of_ae_restrict_Ioo`: a set containing almost every point of `(a, b)`
   is dense in `[a, b]`.
+* `Set.PairwiseDisjoint.measure_Ioo_sdiff_biUnion_Ioo_eq_zero_iff`: finitely many open intervals of
+  a dense linear order whose closed intervals are pairwise disjoint cover `(s, t)` exactly when they
+  cover almost all of it.
 * `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
   closure of an open set `s` is nontrivial.
 * `IsOpen.frequently_ae_restrict_of_eventually_nhdsWithin`: a property of the points of an open set
@@ -234,6 +238,28 @@ theorem Icc_subset_closure_of_ae_restrict_Ioo {α : Type*} [TopologicalSpace α]
   rw [← closure_Ioo hab.ne]
   exact closure_minimal (isOpen_Ioo.subset_closure_of_ae_le
     ((ae_restrict_iff' isOpen_Ioo.measurableSet).1 hS)) isClosed_closure
+
+/-- In a dense linear order, let `(q.1, q.2)`, `q ∈ S`, be finitely many open intervals whose closed
+intervals `[q.1, q.2]` are pairwise disjoint. For a measure that is positive on nonempty open sets,
+they cover `(s, t)` exactly when they cover it up to a null set. -/
+theorem _root_.Set.PairwiseDisjoint.measure_Ioo_sdiff_biUnion_Ioo_eq_zero_iff {α : Type*}
+    [LinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α] [MeasurableSpace α]
+    {μ : Measure α} [μ.IsOpenPosMeasure] {S : Finset (α × α)} {s t : α}
+    (hd : (S : Set (α × α)).PairwiseDisjoint fun q ↦ Icc q.1 q.2) :
+    μ (Ioo s t \ ⋃ q ∈ S, Ioo q.1 q.2) = 0 ↔ Ioo s t ⊆ ⋃ q ∈ S, Ioo q.1 q.2 := by
+  refine ⟨fun h z hz ↦ ?_, fun h ↦ by simp [sdiff_eq_empty.2 h]⟩
+  rw [← ae_subset] at h
+  have hsub : Ioo s t ⊆ interior (⋃ q ∈ S, Icc q.1 q.2) :=
+    isOpen_Ioo.subset_interior_iff.2 ((isOpen_Ioo.subset_closure_of_ae_le h).trans
+      (closure_minimal (iUnion₂_mono fun _ _ ↦ Ioo_subset_Icc_self)
+        (isClosed_biUnion_finset fun _ _ ↦ isClosed_Icc)))
+  rw [interior_biUnion_of_isClosed_of_pairwiseDisjoint (fun _ _ ↦ isClosed_Icc) hd] at hsub
+  obtain ⟨q, hq, hzq⟩ := mem_iUnion₂.1 (hsub hz)
+  -- As `z` is not an end of the order, it is not an end of `q` either.
+  rw [mem_interior_iff_mem_nhds] at hzq
+  obtain ⟨x, hx, hxz⟩ := nonempty_nhds_inter_Iio hzq (not_isMin_of_lt hz.1)
+  obtain ⟨y, hy, hzy⟩ := nonempty_nhds_inter_Ioi hzq (not_isMax_of_lt hz.2)
+  exact mem_iUnion₂.2 ⟨q, hq, hx.1.trans_lt hxz, hzy.trans_le hy.2⟩
 
 /-- An almost everywhere upper bound on a nonempty open interval `(a, b)` for a function continuous
 on `[a, b]` holds on all of `[a, b]`, for a measure positive on nonempty open sets. -/
