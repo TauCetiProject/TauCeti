@@ -54,7 +54,9 @@ on `T`.
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange`: `U` is an isometry
   when `T` is injective, and a coisometry when `T` has dense range.
 * `ContinuousLinearMap.eq_polarFactor_iff`, `ContinuousLinearMap.eq_polarIsometryEquiv_iff`:
-  uniqueness of the polar factor and of the associated isometry equivalence.
+  uniqueness of the polar factor and of the associated isometry equivalence;
+  `ContinuousLinearMap.eq_polarIsometryEquiv_symm_iff`: the inverse of the latter is the only
+  isometry equivalence `e` for which `e T` is positive.
 * `ContinuousLinearMap.polarFactor_unitary_conj`,
   `ContinuousLinearMap.commute_polarFactor_of_mem_unitary`: unitary conjugation and commutation for
   the polar factor of an endomorphism.
@@ -71,8 +73,10 @@ on `T`.
 * `ContinuousLinearMap.norm_sub_polarFactor_le`: `‖T - U‖ ≤ ‖|T| - 1‖` for an endomorphism `T`.
 * `ContinuousLinearMap.norm_inner_le_mul_re_inner_modulus`: a bound for the coefficient
   `⟪T x, S x⟫` when `U† S` commutes with `|T|`.
-* `ContinuousLinearMap.continuousOn_polarFactor`: on real Hilbert spaces, `U` depends
-  continuously on `T` where `|T|` is invertible.
+* `ContinuousLinearMap.continuousOn_polarFactor`: `U` depends continuously on `T` where `|T|` is
+  invertible.
+* `ContinuousLinearEquiv.polarIsometryEquiv_symm_apply`: for an invertible operator `e`, the inverse
+  of the polar isometry is `|e| e⁻¹`.
 
 ## References
 
@@ -403,6 +407,28 @@ theorem adjoint_polarFactor_apply_apply (x : E) : (T.polarFactor†) (T x) = T.m
 theorem adjoint_polarFactor_comp : T.polarFactor† ∘L T = T.modulus :=
   ext T.adjoint_polarFactor_apply_apply
 
+/-- **Uniqueness of the inverse polar isometry.** For an injective operator `T` with dense range,
+the inverse of its polar isometry equivalence is the only linear isometric equivalence `e` for
+which `e T` is a positive operator. -/
+theorem eq_polarIsometryEquiv_symm_iff (hi : Function.Injective T) (hd : DenseRange T)
+    {e : F ≃ₗᵢ[𝕜] E} :
+    e = (T.polarIsometryEquiv hi hd).symm ↔ ((e : F →L[𝕜] E) ∘L T).IsPositive := by
+  constructor
+  · rintro rfl
+    rw [polarIsometryEquiv_symm_toContinuousLinearMap, adjoint_polarFactor_comp]
+    exact T.isPositive_modulus
+  · intro he
+    -- `e T` is a positive square root of `T† T`, hence the modulus of `T`.
+    have h : (e : F →L[𝕜] E) ∘L T = T.modulus := by
+      have hn := (adjoint_comp_self_eq_adjoint_comp_self_iff
+        (A := (e : F →L[𝕜] E) ∘L T) (T := T)).2 fun x ↦ e.norm_map (T x)
+      rw [he.isSelfAdjoint.adjoint_eq] at hn
+      exact eq_modulus_iff.2 ⟨he, hn⟩
+    have hs : e.symm = T.polarIsometryEquiv hi hd := (T.eq_polarIsometryEquiv_iff hi hd).2 <| by
+      rw [← h]
+      exact ext fun x ↦ e.symm_apply_apply (T x)
+    rw [← hs, LinearIsometryEquiv.symm_symm]
+
 /-- The adjoint of the polar decomposition: `|T| U† = T†`. -/
 @[simp]
 theorem modulus_comp_adjoint_polarFactor : T.modulus ∘L T.polarFactor† = T† := by
@@ -550,14 +576,11 @@ end Coefficient
 
 section Continuity
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-
-/-- The polar factor of an operator between real Hilbert spaces depends continuously on the
-operator, in operator norm, wherever the modulus is invertible: there it is `T |T|⁻¹`. -/
+/-- The polar factor of an operator between Hilbert spaces depends continuously on the operator, in
+operator norm, wherever the modulus is invertible: there it is `T |T|⁻¹`. -/
 theorem continuousOn_polarFactor :
-    ContinuousOn (polarFactor : (E →L[ℝ] F) → E →L[ℝ] F) {T | IsUnit T.modulus} := by
-  have hinv : ContinuousOn (fun T : E →L[ℝ] F ↦ Ring.inverse T.modulus) {T | IsUnit T.modulus} :=
+    ContinuousOn (polarFactor : (E →L[𝕜] F) → E →L[𝕜] F) {T | IsUnit T.modulus} := by
+  have hinv : ContinuousOn (fun T : E →L[𝕜] F ↦ Ring.inverse T.modulus) {T | IsUnit T.modulus} :=
     fun T hT ↦ by
       obtain ⟨u, hu⟩ := id hT
       exact ((hu ▸ NormedRing.inverse_continuousAt u).comp
@@ -567,3 +590,20 @@ theorem continuousOn_polarFactor :
 end Continuity
 
 end ContinuousLinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+/-- The inverse of the polar isometry of an invertible operator `e` is `|e| e⁻¹`. -/
+theorem polarIsometryEquiv_symm_apply (e : E ≃L[𝕜] F)
+    (hi : Function.Injective (e : E →L[𝕜] F)) (hd : DenseRange (e : E →L[𝕜] F)) (y : F) :
+    ((e : E →L[𝕜] F).polarIsometryEquiv hi hd).symm y =
+      (e : E →L[𝕜] F).modulus (e.symm y) := by
+  rw [ContinuousLinearMap.coe_polarIsometryEquiv_symm,
+    ← ContinuousLinearMap.adjoint_polarFactor_apply_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+end ContinuousLinearEquiv

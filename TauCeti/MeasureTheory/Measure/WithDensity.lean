@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.WithDensity.ContinuousOn
 
@@ -106,6 +108,10 @@ requiring the reference measure itself to be sigma-finite.
   everywhere measurable, is the sum of the weighted measures.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
   respect to itself weighted by an almost-everywhere positive real density.
+* `MeasureTheory.absolutelyContinuous_withDensity_norm_sq`: the same for the squared norm of an
+  almost-everywhere nonzero function.
+* `MeasureTheory.withDensity_eq_withDensity_norm_sq_sqrt`: weighting by an almost everywhere finite
+  density is weighting by the squared norm of its square root, in `ℝ` or `ℂ`.
 * `MeasureTheory.absolutelyContinuous_withDensity_coe`: the same for an almost-everywhere positive
   density in `ℝ≥0`.
 * `MeasureTheory.ae_of_forall_lintegral_ne_top_ae_restrict`: weighted σ-finite localization
@@ -593,6 +599,42 @@ theorem absolutelyContinuous_withDensity_ofReal {α : Type*} [MeasurableSpace α
     {w : α → ℝ} (hwm : AEMeasurable w μ) (hwpos : ∀ᵐ x ∂μ, 0 < w x) :
     μ ≪ μ.withDensity fun x => ENNReal.ofReal (w x) :=
   withDensity_absolutelyContinuous' hwm.ennreal_ofReal (by simpa using hwpos)
+
+/-- A measure is absolutely continuous with respect to itself weighted by the squared norm of an
+almost everywhere nonzero function. -/
+theorem absolutelyContinuous_withDensity_norm_sq {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] {g : α → E} (hg : AEStronglyMeasurable g μ) (hg₀ : ∀ᵐ x ∂μ, g x ≠ 0) :
+    μ ≪ μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2) :=
+  absolutelyContinuous_withDensity_ofReal (hg.norm.aemeasurable.pow_const 2)
+    (hg₀.mono fun _ hx ↦ pow_pos (norm_pos_iff.2 hx) 2)
+
+section SqrtDensity
+
+variable (𝕜 : Type*) [RCLike 𝕜] {α : Type*} [MeasurableSpace α] {μ : Measure α} {w : α → ℝ≥0∞}
+
+/-- The square root `√w` of an almost everywhere measurable density `w`, as a function with values
+in `𝕜`, is almost everywhere strongly measurable. -/
+theorem aestronglyMeasurable_sqrt_toReal (hw : AEMeasurable w μ) :
+    AEStronglyMeasurable (fun x ↦ ((√(w x).toReal : ℝ) : 𝕜)) μ :=
+  RCLike.continuous_ofReal.comp_aestronglyMeasurable hw.ennreal_toReal.sqrt.aestronglyMeasurable
+
+/-- The square root `√w` of a density `w` with `0 < w < ∞` almost everywhere, as a function with
+values in `𝕜`, is nonzero almost everywhere. -/
+theorem ae_sqrt_toReal_ne_zero (hw₀ : ∀ᵐ x ∂μ, w x ≠ 0) (hw₁ : ∀ᵐ x ∂μ, w x ≠ ∞) :
+    ∀ᵐ x ∂μ, ((√(w x).toReal : ℝ) : 𝕜) ≠ 0 := by
+  filter_upwards [hw₀, hw₁] with x h₀ h₁
+  exact RCLike.ofReal_ne_zero.2 (Real.sqrt_pos.2 (ENNReal.toReal_pos h₀ h₁)).ne'
+
+/-- Weighting by an almost everywhere finite density `w` is weighting by the squared norm of its
+square root `√w`, as a function with values in `𝕜`. -/
+theorem withDensity_eq_withDensity_norm_sq_sqrt (hw₁ : ∀ᵐ x ∂μ, w x ≠ ∞) :
+    μ.withDensity w =
+      μ.withDensity fun x ↦ ENNReal.ofReal (‖((√(w x).toReal : ℝ) : 𝕜)‖ ^ 2) :=
+  withDensity_congr_ae <| hw₁.mono fun x hx ↦ by
+    simp only [RCLike.norm_ofReal, sq_abs, Real.sq_sqrt ENNReal.toReal_nonneg,
+      ENNReal.ofReal_toReal hx]
+
+end SqrtDensity
 
 /-- A measure is absolutely continuous with respect to itself weighted by an almost everywhere
 positive density in `ℝ≥0`. -/

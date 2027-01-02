@@ -320,13 +320,8 @@ theorem normalize_eq_self (h : ∀ x ξ, ξ ≠ 0 →
   have hc : ((‖ξ‖ ^ m : ℝ) : ℂ) ≠ 0 := by
     exact_mod_cast (Real.rpow_pos_of_pos (norm_pos_iff.mpr hξ) m).ne'
   -- The modulus of `A` is `‖ξ‖ ^ m`, so its polar factor is `(‖ξ‖ ^ m)⁻¹ A`.
-  have hmod : A.modulus = ((‖ξ‖ ^ m : ℝ) : ℂ) • 1 := by
-    refine (ContinuousLinearMap.eq_modulus_iff.mpr
-      ⟨ContinuousLinearMap.isPositive_one.smul_of_nonneg
-        (RCLike.ofReal_nonneg.mpr (Real.rpow_nonneg (norm_nonneg ξ) m)), ?_⟩).symm
-    rw [h x ξ hξ]
-    ext v
-    simp [sq, mul_smul]
+  have hmod : A.modulus = ((‖ξ‖ ^ m : ℝ) : ℂ) • 1 :=
+    ContinuousLinearMap.modulus_eq_smul_one (Real.rpow_nonneg (norm_nonneg ξ) m) (h x ξ hξ)
   have hU : A.polarFactor = ((‖ξ‖ ^ m : ℝ) : ℂ)⁻¹ • A := by
     refine (ContinuousLinearMap.eq_polarFactor ?_ fun v hv ↦ ?_).symm
     · rw [hmod]

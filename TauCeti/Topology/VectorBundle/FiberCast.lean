@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Data.Bundle
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 
@@ -17,11 +18,14 @@ topological modules (`TauCeti.fiberCast`). This identification does not move poi
 space (`TauCeti.mk_fiberCast`), so a frame along one map can be read as a frame along another map
 with the same values. It is the identity for `rfl` and is compatible with inverses and composition
 (`TauCeti.fiberCast_rfl`, `TauCeti.fiberCast_symm`, `TauCeti.fiberCast_trans`), and it commutes
-with every family of maps between the fibres of two families (`TauCeti.apply_fiberCast`).
+with every family of maps between the fibres of two families (`TauCeti.apply_fiberCast`). For
+normed fibres it is a linear isometric equivalence (`TauCeti.fiberCastₗᵢ`), with the same laws.
 
 ## Main definitions
 
 * `TauCeti.fiberCast`: the identification `E a ≃L[R] E b` of the fibres over two equal points.
+* `TauCeti.fiberCastₗᵢ`: the same identification for normed fibres, as a linear isometric
+  equivalence `E a ≃ₗᵢ[R] E b`.
 
 ## Main results
 
@@ -102,5 +106,47 @@ to its value at `b`. -/
 theorem fiberCast_apply_section {a b : X} (h : a = b) (t : ∀ x, E x) :
     fiberCast (R := R) h (t a) = t b :=
   fiberCast_apply_section_comp (f := id) h h t
+
+section Normed
+
+variable {E : X → Type*} [∀ x, SeminormedAddCommGroup (E x)] [∀ x, Module R (E x)]
+
+/-- The identification of the fibres over two equal points, for normed fibres, as a linear isometric
+equivalence. -/
+def fiberCastₗᵢ {a b : X} (h : a = b) : E a ≃ₗᵢ[R] E b where
+  toLinearEquiv := (fiberCast h).toLinearEquiv
+  norm_map' v := by
+    subst h
+    rfl
+
+/-- `TauCeti.fiberCastₗᵢ` is `TauCeti.fiberCast` as a map. -/
+@[simp]
+theorem coe_fiberCastₗᵢ {a b : X} (h : a = b) :
+    ⇑(fiberCastₗᵢ (R := R) (E := E) h) = fiberCast (R := R) h :=
+  (rfl)
+
+/-- The isometric identification of the fibres over a point with themselves is the identity. -/
+@[simp]
+theorem fiberCastₗᵢ_rfl {a : X} :
+    fiberCastₗᵢ (E := E) (rfl : a = a) = LinearIsometryEquiv.refl R (E a) := by
+  ext
+  rfl
+
+/-- The inverse of the isometric identification of the fibres along `h` is the one along
+`h.symm`. -/
+@[simp]
+theorem fiberCastₗᵢ_symm {a b : X} (h : a = b) :
+    (fiberCastₗᵢ (R := R) (E := E) h).symm = fiberCastₗᵢ h.symm := by
+  subst h
+  rfl
+
+/-- Isometric identifications of fibres compose along the composite equality. -/
+@[simp]
+theorem fiberCastₗᵢ_trans {a b c : X} (h : a = b) (h' : b = c) :
+    (fiberCastₗᵢ (R := R) (E := E) h).trans (fiberCastₗᵢ h') = fiberCastₗᵢ (h.trans h') := by
+  subst h h'
+  rfl
+
+end Normed
 
 end TauCeti

@@ -45,6 +45,8 @@ continuous, only measure preserving. Sums, multiples and adjoints of these opera
 
 * `TauCeti.LpSection.compBundleMap`: the bounded operator `Lᵖ(E, μ) → Lᵖ(E', ν)` induced by an
   essentially bounded bundle map covering a measure-preserving map.
+* `TauCeti.LpSection.compBundleMapEquivL`: the continuous linear equivalence induced by an
+  essentially bounded bundle map with an essentially bounded inverse.
 * `TauCeti.LpSection.compBundleMapₗᵢ`: the linear isometry induced by a fibrewise isometric bundle
   map.
 * `TauCeti.LpSection.compBundleMapEquiv`: the linear isometric equivalence induced by a fibrewise
@@ -55,6 +57,9 @@ continuous, only measure preserving. Sums, multiples and adjoints of these opera
 * `TauCeti.LpSection.coeFn_compBundleMap`: the operator is `s ↦ (y ↦ A y (s (ψ y)))`.
 * `TauCeti.LpSection.norm_compBundleMap_le`, `TauCeti.LpSection.norm_compBundleMap_le_essSup`: its
   norm is at most any essential bound `C ≥ 0` of `‖A y‖`, hence at most the essential supremum.
+* `TauCeti.LpSection.norm_compBundleMapEquivL_apply_le`,
+  `TauCeti.LpSection.norm_le_mul_norm_compBundleMapEquivL_apply`: an invertible bundle map changes
+  norms at most by the essential bounds of its fibre maps and of their inverses.
 * `TauCeti.LpSection.compBundleMap_comp`, `TauCeti.LpSection.compBundleMap_id`: transport is
   compatible with composition of bundle maps and is the identity for the identity bundle map;
   `TauCeti.LpSection.compBundleMapₗᵢ_comp`, `TauCeti.LpSection.compBundleMapₗᵢ_id`,
@@ -270,6 +275,21 @@ theorem norm_compBundleMap_le (hψ : MeasurePreserving ψ ν μ)
     have h := norm_compBundleMapₗ_le hψ hA hAC hC f
     rwa [max_eq_left hC₀, compBundleMapₗ_apply, ← compBundleMap_apply] at h
 
+/-- If the fibre maps have norm at most `C` almost everywhere, then transport along them increases
+norms at most by the factor `C`. The sign of `C` is not restricted: a negative `C` is possible only
+if the measures vanish. -/
+theorem norm_compBundleMap_apply_le (hψ : MeasurePreserving ψ ν μ)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (hC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (f : LpSection 𝕜 F E p μ) :
+    ‖compBundleMap p hψ A hA hAC f‖ ≤ C * ‖f‖ := by
+  rcases le_or_gt 0 C with hC₀ | hC₀
+  · exact (compBundleMap p hψ A hA hAC).le_of_opNorm_le (norm_compBundleMap_le hψ hA hAC hC₀ hC) f
+  · have hν : ν = 0 := ae_eq_bot.1 <| eventually_false_iff_eq_bot.1 <|
+      hC.mono fun y hy ↦ ((norm_nonneg (A y)).trans hy).not_gt hC₀
+    have hμ : μ = 0 := by rw [← hψ.map_eq, hν, Measure.map_zero]
+    have hf : f = 0 := (ext_iff _ _).2 (eventually_bot.filter_mono (ae_eq_bot.2 hμ).le)
+    rw [hf, map_zero, norm_zero, norm_zero, mul_zero]
+
 /-- **The norm of the operator of a bundle map** is at most the essential supremum of the norms of
 the fibre maps. The essential supremum is finite, so its real value loses nothing. -/
 theorem norm_compBundleMap_le_essSup (hψ : MeasurePreserving ψ ν μ)
@@ -327,6 +347,102 @@ theorem compBundleMap_id :
   filter_upwards [coeFn_compBundleMap (MeasurePreserving.id μ) (.id 𝕜 F E μ)
     ⟨1, ae_of_all _ fun _ ↦ ContinuousLinearMap.norm_id_le⟩ f] with x hx
   simp only [hx, ContinuousLinearMap.id_apply, id_eq]
+
+/-! ### Invertible bundle maps -/
+
+section Invertible
+
+variable {ψ' : M → N} {B : ∀ x, E' (ψ' x) →L[𝕜] E x}
+
+/-- Transport along `A` followed by transport along `B` is the identity when `B` undoes `A`
+fibrewise. -/
+private theorem compBundleMap_compBundleMap (hψ : MeasurePreserving ψ ν μ)
+    (hψ' : MeasurePreserving ψ' μ ν) (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A)
+    (hB : AEStronglyMeasurableBundleMap 𝕜 F' F ψ' μ B) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (hBC : ∃ C, ∀ᵐ x ∂μ, ‖B x‖ ≤ C)
+    (hBA : ∀ (s : ∀ x, E x) x, B x (A (ψ' x) (s (ψ (ψ' x)))) = s x) (f : LpSection 𝕜 F E p μ) :
+    compBundleMap p hψ' B hB hBC (compBundleMap p hψ A hA hAC f) = f :=
+  (ext_iff _ _).2 <| by
+    filter_upwards [coeFn_compBundleMap hψ' hB hBC (compBundleMap p hψ A hA hAC f),
+      hψ'.quasiMeasurePreserving.ae (coeFn_compBundleMap hψ hA hAC f)] with x h₁ h₂
+    rw [h₁, h₂]
+    exact hBA f x
+
+variable (p) in
+/-- **Transport along an invertible bundle map.** Let `A y : E (ψ y) →L[𝕜] E' y` cover a
+measure-preserving map `ψ` from `ν` to `μ` and `B x : E' (ψ' x) →L[𝕜] E x` cover a
+measure-preserving map `ψ'` from `μ` to `ν`, both a.e.-strongly measurable and of essentially
+bounded norm, such that transporting any section along `A` and then along `B`, or along `B` and then
+along `A`, gives it back. Then transport along `A` is a continuous linear equivalence
+`Lᵖ(E, μ) ≃L[𝕜] Lᵖ(E', ν)` with inverse transport along `B`. For `ψ = ψ' = id` the data are
+continuous linear equivalences `G x : E x ≃L[𝕜] E' x`, with `A x = G x` and `B x = (G x)⁻¹`. -/
+def compBundleMapEquivL (hψ : MeasurePreserving ψ ν μ) (hψ' : MeasurePreserving ψ' μ ν)
+    (A : ∀ y, E (ψ y) →L[𝕜] E' y) (B : ∀ x, E' (ψ' x) →L[𝕜] E x)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A)
+    (hB : AEStronglyMeasurableBundleMap 𝕜 F' F ψ' μ B)
+    (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (hBC : ∃ C, ∀ᵐ x ∂μ, ‖B x‖ ≤ C)
+    (hBA : ∀ (s : ∀ x, E x) x, B x (A (ψ' x) (s (ψ (ψ' x)))) = s x)
+    (hAB : ∀ (t : ∀ y, E' y) y, A y (B (ψ y) (t (ψ' (ψ y)))) = t y) :
+    LpSection 𝕜 F E p μ ≃L[𝕜] LpSection 𝕜 F' E' p ν :=
+  .ofContinuousLinearMap (compBundleMap p hψ A hA hAC) (compBundleMap p hψ' B hB hBC)
+    (ContinuousLinearMap.ext <| compBundleMap_compBundleMap hψ' hψ hB hA hBC hAC hAB)
+    (ContinuousLinearMap.ext <| compBundleMap_compBundleMap hψ hψ' hA hB hAC hBC hBA)
+
+variable (hψ : MeasurePreserving ψ ν μ) (hψ' : MeasurePreserving ψ' μ ν)
+  (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A)
+  (hB : AEStronglyMeasurableBundleMap 𝕜 F' F ψ' μ B)
+  (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (hBC : ∃ C, ∀ᵐ x ∂μ, ‖B x‖ ≤ C)
+  (hBA : ∀ (s : ∀ x, E x) x, B x (A (ψ' x) (s (ψ (ψ' x)))) = s x)
+  (hAB : ∀ (t : ∀ y, E' y) y, A y (B (ψ y) (t (ψ' (ψ y)))) = t y)
+
+/-- The equivalence of `(A, B)` is transport along `A`. -/
+@[simp]
+theorem coe_compBundleMapEquivL :
+    ⇑(compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB) = compBundleMap p hψ A hA hAC :=
+  (rfl)
+
+/-- The inverse of the equivalence of `(A, B)` is transport along `B`. -/
+@[simp]
+theorem coe_compBundleMapEquivL_symm :
+    ⇑(compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB).symm =
+      compBundleMap p hψ' B hB hBC :=
+  (rfl)
+
+/-- The image of `f` under the equivalence of `(A, B)` is `y ↦ A y (f (ψ y))`, almost
+everywhere. -/
+theorem coeFn_compBundleMapEquivL (f : LpSection 𝕜 F E p μ) :
+    ∀ᵐ y ∂ν, compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB f y = A y (f (ψ y)) :=
+  coeFn_compBundleMap hψ hA hAC f
+
+/-- The image of `t` under the inverse of the equivalence of `(A, B)` is `x ↦ B x (t (ψ' x))`,
+almost everywhere. -/
+theorem coeFn_compBundleMapEquivL_symm (t : LpSection 𝕜 F' E' p ν) :
+    ∀ᵐ x ∂μ, (compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB).symm t x =
+      B x (t (ψ' x)) :=
+  coeFn_compBundleMap hψ' hB hBC t
+
+/-- If the maps `A y` have norm at most `C` almost everywhere, then the equivalence of `(A, B)`
+increases norms at most by the factor `C`. -/
+theorem norm_compBundleMapEquivL_apply_le (hC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (f : LpSection 𝕜 F E p μ) :
+    ‖compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB f‖ ≤ C * ‖f‖ :=
+  norm_compBundleMap_apply_le hψ hA hAC hC f
+
+/-- If the inverse maps `B x` have norm at most `C` almost everywhere, then the equivalence of
+`(A, B)` decreases norms at most by the factor `C`. -/
+theorem norm_le_mul_norm_compBundleMapEquivL_apply (hC : ∀ᵐ x ∂μ, ‖B x‖ ≤ C)
+    (f : LpSection 𝕜 F E p μ) :
+    ‖f‖ ≤ C * ‖compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB f‖ :=
+  (congrArg norm (compBundleMap_compBundleMap hψ hψ' hA hB hAC hBC hBA f)).symm.trans_le <|
+    norm_compBundleMap_apply_le hψ' hB hBC hC _
+
+/-- The inverse of the equivalence of `(A, B)` is the equivalence of `(B, A)`. -/
+theorem compBundleMapEquivL_symm :
+    (compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB).symm =
+      compBundleMapEquivL p hψ' hψ B A hB hA hBC hAC hAB hBA :=
+  ContinuousLinearEquiv.ext <| by rw [coe_compBundleMapEquivL_symm, coe_compBundleMapEquivL]
+
+end Invertible
 
 /-! ### Isometric bundle maps -/
 
@@ -388,12 +504,9 @@ private theorem compBundleMapₗᵢ_compBundleMapₗᵢ (hψ : MeasurePreserving
     (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap)
     (hB : AEStronglyMeasurableBundleMap 𝕜 F' F ψ' μ fun x ↦ (B x).toContinuousLinearMap)
     (hBA : ∀ (s : ∀ x, E x) x, B x (A (ψ' x) (s (ψ (ψ' x)))) = s x) (f : LpSection 𝕜 F E p μ) :
-    compBundleMapₗᵢ p hψ' B hB (compBundleMapₗᵢ p hψ A hA f) = f :=
-  (ext_iff _ _).2 <| by
-    filter_upwards [coeFn_compBundleMapₗᵢ hψ' hB (compBundleMapₗᵢ p hψ A hA f),
-      hψ'.quasiMeasurePreserving.ae (coeFn_compBundleMapₗᵢ hψ hA f)] with x h₁ h₂
-    rw [h₁, h₂]
-    exact hBA f x
+    compBundleMapₗᵢ p hψ' B hB (compBundleMapₗᵢ p hψ A hA f) = f := by
+  rw [coe_compBundleMapₗᵢ, coe_compBundleMapₗᵢ]
+  exact compBundleMap_compBundleMap hψ hψ' hA hB _ _ hBA f
 
 variable (p) in
 /-- **The unitary of a bundle isomorphism.** Let `A y : E (ψ y) →ₗᵢ[𝕜] E' y` cover a

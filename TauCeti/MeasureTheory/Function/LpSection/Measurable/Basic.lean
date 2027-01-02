@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 public import TauCeti.Topology.VectorBundle.Section.Basic
@@ -82,7 +83,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set Filter Module
-open scoped Topology InnerProductSpace
+open scoped ENNReal Topology InnerProductSpace
 
 variable {𝕜 B F : Type*} [RCLike 𝕜] [TopologicalSpace B] [MeasurableSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
@@ -123,6 +124,19 @@ theorem AEStronglyMeasurableSection.aestronglyMeasurable_continuousLinearMapAt
 theorem AEStronglyMeasurableSection.mono_measure (hs : AEStronglyMeasurableSection 𝕜 F μ s)
     (h : ν ≤ μ) : AEStronglyMeasurableSection 𝕜 F ν s :=
   fun e _ ↦ (hs e).mono_measure (Measure.restrict_mono subset_rfl h)
+
+/-- A.e.-strong measurability of sections is inherited by absolutely continuous measures. -/
+theorem AEStronglyMeasurableSection.mono_ac (hs : AEStronglyMeasurableSection 𝕜 F μ s)
+    (h : ν ≪ μ) : AEStronglyMeasurableSection 𝕜 F ν s :=
+  fun e _ ↦ (hs e).mono_ac (h.restrict _)
+
+/-- For a density which is nonzero almost everywhere, a section is almost everywhere strongly
+measurable for the weighted measure exactly when it is for the reference measure. -/
+theorem aestronglyMeasurableSection_withDensity_iff {w : B → ℝ≥0∞} (hw : AEMeasurable w μ)
+    (hw₀ : ∀ᵐ x ∂μ, w x ≠ 0) :
+    AEStronglyMeasurableSection 𝕜 F (μ.withDensity w) s ↔ AEStronglyMeasurableSection 𝕜 F μ s :=
+  ⟨fun hs ↦ hs.mono_ac (withDensity_absolutelyContinuous' hw hw₀),
+    fun hs ↦ hs.mono_ac (withDensity_absolutelyContinuous μ w)⟩
 
 /-- A.e.-strong measurability of a section is inherited by restrictions of the measure. -/
 theorem AEStronglyMeasurableSection.restrict (hs : AEStronglyMeasurableSection 𝕜 F μ s)
