@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Group.Units.Hom
 
 /-!
 # Torus and Borel points of a Chevalley group with integral entries
@@ -23,6 +26,10 @@ For `U(A)` this is `TauCeti.DynkinType.ChevalleyDatum.positivePoints_inf_range_m
 the weights at the torus part of an element of `B(A)` are its diagonal entries, and the weights span
 the character lattice of `T`.
 
+Let `K` be a localization of `O`. Each root element over `K` is conjugate to one over `O` by an
+element of the torus. So a homomorphism from `B(K)` that is trivial on the elements from `U(O)` is
+trivial on `U(K)`, and it factors through the torus.
+
 It follows that the sets `U(A) z 𝒢(O)`, for `z ∈ T(A)`, are indexed by `T(A) / T(O)`. When `A` is
 a valued field with valuation ring `O`, these are the cells of the Iwasawa decomposition.
 
@@ -30,6 +37,8 @@ a valued field with valuation ring `O`, these are the cells of the Iwasawa decom
 
 * `TauCeti.DynkinType.ChevalleyDatum.range_torusPoints_inf_range_map`: `T(A) ∩ 𝒢(O) = T(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_range_map`: `B(A) ∩ 𝒢(O) = B(O)`.
+* `TauCeti.DynkinType.ChevalleyDatum.map_eq_one_of_mem_positivePoints`: a homomorphism from `B(K)`
+  that is trivial on the elements from `U(O)` is trivial on `U(K)`.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_mul_torusPoints_mul_map_eq_iff`: `T(s')` lies in
   `U(A) T(s) 𝒢(O)` exactly when `s` and `s'` differ by units of `O`.
 
@@ -111,6 +120,63 @@ theorem borelSubgroup_inf_range_map (hf : Function.Injective f) :
     ⟨hu, (Subgroup.mul_mem_cancel_right _ (MonoidHom.mem_range.mpr ⟨_, rfl⟩)).mp hg⟩
   exact mul_mem (Subgroup.map_mono (D.positivePoints_le_borelSubgroup O) hu')
     (Subgroup.mem_map_of_mem _ (D.range_torusPoints_le_borelSubgroup O ⟨r, rfl⟩))
+
+/-- The torus parameter of an element of `B(A)` that comes from a point over `O` has coordinates
+that come from units of `O`, for an injective ring homomorphism `f : O →+* A`. -/
+theorem exists_units_eq_borelTorusParameter (hf : Function.Injective f) {b : D.borelSubgroup A}
+    (hb : (b : D.points A) ∈ ((D.pointsPresentation O).map (D.pointsPresentation A) f).range) :
+    ∃ r : Fin t.rank → Oˣ,
+      D.borelTorusParameter A b = fun i ↦ Units.map f.toMonoidHom (r i) := by
+  obtain ⟨u, hu, h⟩ := D.borelTorusParameter_eq_iff.mp (rfl : D.borelTorusParameter A b = _)
+  obtain ⟨r, hr⟩ := D.exists_units_of_mul_torusPoints_mem_range hf hu (h ▸ hb)
+  exact ⟨r, hr.symm⟩
+
+/-- Let `ϖ` be the image in `Aˣ` of a nonunit of `O`, for an injective ring homomorphism
+`f : O →+* A`. If `T(ϖ ^ l) u`, with `u ∈ U(A)`, comes from a point over `O`, then `l = 0`. -/
+theorem eq_zero_of_torusPoints_zpow_mul_mem_range (hf : Function.Injective f) {ϖ : Aˣ} {ϖ' : O}
+    (hϖ : ¬IsUnit ϖ') (h : f ϖ' = ϖ) {l : Fin t.rank → ℤ} {u : D.points A}
+    (hu : u ∈ D.positivePoints A) (hmem : D.torusPoints A (fun i ↦ ϖ ^ l i) * u ∈
+      ((D.pointsPresentation O).map (D.pointsPresentation A) f).range) : l = 0 := by
+  have hconj := (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_positivePoints A
+    ⟨fun i ↦ ϖ ^ l i, rfl⟩) u).mp hu
+  obtain ⟨r, hr⟩ := D.exists_units_of_mul_torusPoints_mem_range hf hconj
+    (by rwa [inv_mul_cancel_right])
+  funext i
+  exact hf.eq_zero_of_map_unit_eq_zpow hϖ h (u := r i)
+    (by simpa using congrArg Units.val (congrFun hr i))
+
+/-- **A homomorphism from `B(K)` that is trivial on the elements from `U(R)` is trivial on `U(K)`**,
+for a localization `K` of `R`. -/
+theorem map_eq_one_of_mem_positivePoints {R K M : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    (S : Submonoid R) [IsLocalization S K] [Monoid M] {φ : D.borelSubgroup K →* M}
+    (hφ : ∀ b : D.borelSubgroup K, (b : D.points K) ∈ (D.positivePoints R).map
+      ((D.pointsPresentation R).map (D.pointsPresentation K) (algebraMap R K)) → φ b = 1)
+    {b : D.borelSubgroup K} (hb : (b : D.points K) ∈ D.positivePoints K) : φ b = 1 := by
+  suffices h : D.positivePoints K ≤ φ.ker.map (D.borelSubgroup K).subtype by
+    obtain ⟨c, hc, hcb⟩ := h hb
+    obtain rfl : c = b := Subtype.ext hcb
+    exact hc
+  refine D.positivePoints_le_iff.mpr fun γ hγ a ↦ ?_
+  have hmem (a) : D.rootSubgroupPoints γ K a ∈ D.borelSubgroup K :=
+    D.positivePoints_le_borelSubgroup K (D.rootSubgroupPoints_mem_positivePoints K hγ a)
+  refine ⟨⟨_, hmem a⟩, ?_, rfl⟩
+  -- the coroot of `γ` at a denominator `y` of the parameter conjugates the root element into one
+  -- over `R`, as `γ` has the value `y ^ 2` there
+  obtain ⟨x, y, hxy⟩ := IsLocalization.exists_mk'_eq S a.toAdd
+  let c := (IsLocalization.map_units K y).unit
+  have hc : ((c ^ 2 : Kˣ) : K) * a.toAdd = algebraMap R K (y * x) := by
+    have hy : algebraMap R K y * a.toAdd = algebraMap R K x := by
+      rw [← hxy, IsLocalization.mk'_spec']
+    simp [c, pow_two, mul_assoc, hy]
+  let d := D.borelTorusPoints K (D.corootParameter γ K c)
+  have hd : d * ⟨_, hmem a⟩ * d⁻¹ ∈ φ.ker := by
+    refine MonoidHom.mem_ker.mpr (hφ _ ⟨D.rootSubgroupPoints γ R (ofAdd (y * x)),
+      D.rootSubgroupPoints_mem_positivePoints R hγ _, ?_⟩)
+    have hconj := D.torusPoints_conj_rootSubgroupPoints γ K (D.corootParameter γ K c) a.toAdd
+    rw [torusCharacter_corootParameter_coordinateRoot, RootPairing.pairing_same, zpow_ofNat, hc,
+      ofAdd_toAdd] at hconj
+    exact (D.map_rootSubgroupPoints (algebraMap R K) γ _).trans (by simpa [d] using hconj.symm)
+  simpa [mul_assoc] using φ.normal_ker.conj_mem _ hd d⁻¹
 
 /-- **The torus part of the Iwasawa decomposition is unique up to `T(O)`.** For an injective ring
 homomorphism `f : O →+* A`, the point `T(s')` lies in `U(A) T(s) 𝒢(O)` exactly when `s'` is the

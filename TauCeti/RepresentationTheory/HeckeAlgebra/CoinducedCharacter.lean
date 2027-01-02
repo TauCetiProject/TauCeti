@@ -19,7 +19,10 @@ of `σ` with the coefficient ring. The Hecke action on this line gives an algebr
 
 For the unramified principal series, `σ` acts by the inducing character times the positive
 square root of the modular character. The value of the Hecke character is the sum of the
-Hecke function times the normalized spherical vector over `G ⧸ K`.
+Hecke function times the normalized spherical vector over `G ⧸ K`. If `σ` is trivial on a subgroup
+`H` of `B`, such as the unipotent radical of a Borel subgroup, and the cosets of `K` are indexed by
+products `t i * n` with `t i` in `B` and `n` in `H ⧸ (K ∩ H)`, then it is the sum of the values
+`σ (t i) 1` times the constant terms of the Hecke function along `H`.
 -/
 
 public noncomputable section
@@ -66,6 +69,21 @@ theorem coindHeckeCharacter_eq_finsum (f : K.HeckeFunctionAlgebra A) :
     ← heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support,
     heckeOperator_coind_apply f.isHeckeFunction.finite_support]
   simp only [one_mul, smul_eq_mul]
+
+/-- **The Hecke character in terms of constant terms.** Let `σ` be trivial on the elements of a
+subgroup `H` of `B`, and let the left cosets of `K` be indexed by pairs of an index `i` and a coset
+`n` of `K ∩ H` in `H`, through `t i * n` with `t i` in `B`. Then the Hecke character has the value
+`∑ (∑ f (t i * n)) * σ (t i) 1` at `f`, the outer sum over `i` and the inner one over `n`. -/
+theorem coindHeckeCharacter_eq_finsum_finsum {H : Subgroup G} (hHB : H ≤ B)
+    (hσH : ∀ b : B, (b : G) ∈ H → σ b = 1) {ι : Type*} {t : ι → B}
+    (ht : Function.Bijective fun p : ι × (H ⧸ K.subgroupOf H) ↦
+      (((t p.1 : G) * (p.2.out : G) : G) : G ⧸ K)) (f : K.HeckeFunctionAlgebra A) :
+    σ.coindHeckeCharacter hBK hσ f =
+      ∑ᶠ i, (∑ᶠ n : H ⧸ K.subgroupOf H, f ((t i : G) * (n.out : G))) * σ (t i) 1 := by
+  rw [coindHeckeCharacter_eq_finsum]
+  refine f.finsum_mul_eq_finsum_finsum_mul ht fun i n hn k hk ↦ ?_
+  have h := σ.coindSphericalEquiv_symm_apply_mul hBK hσ 1 (t i * ⟨n, hHB hn⟩) hk
+  rwa [map_mul, hσH ⟨n, _⟩ hn, mul_one] at h
 
 /-- The character at the indicator of `K g K` is the sum of the normalized spherical
 vector over any representatives for the cosets `x K` in `K g K`. -/

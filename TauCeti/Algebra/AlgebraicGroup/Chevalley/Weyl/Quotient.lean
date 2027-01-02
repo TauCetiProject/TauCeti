@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Borel
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Lift
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # The Weyl quotient of Chevalley data
@@ -19,7 +20,8 @@ to the Weyl group of the pinned root datum. The equivalence sends the class of e
 representative `n_γ(s)` to the reflection `s_γ`, and evaluates the word-times-torus normal form of
 any Weyl-subgroup element as the corresponding Weyl-group word product. Conjugation by an element of
 `weylSubgroup` acts on the characters of the torus through its class
-(`ChevalleyDatum.exists_isCharacterMap_conj_inv`). The inverse is the Coxeter lift
+(`ChevalleyDatum.exists_isCharacterMap_conj_inv`), and on its cocharacters by lattice automorphisms
+(`ChevalleyDatum.exists_addEquiv_conj_torusPoints_zpow_eq`). The inverse is the Coxeter lift
 `ChevalleyDatum.weylQuotientLift` (`ChevalleyDatum.weylSubgroupQuotientMulEquiv_symm_apply`), which
 is therefore injective, and the equivalence is compatible with scalar extension
 (`ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap`). Over a field, the kernel of the
@@ -174,6 +176,37 @@ theorem exists_isCharacterMap_conj_inv [Nontrivial A] (n : N) :
     simp only [MulAut.conj_apply, ← map_mul, ← map_inv, inv_inv, inv_mul_cancel_comm]
   · rw [hn, D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints,
       D.weightLatticeEmbedding_list_prod_simpleReflectionCharacterMap]
+
+/-- **The Weyl subgroup acts on the cocharacters of the torus.** For `n` in the Weyl subgroup there
+is an automorphism `e` of the cocharacter lattice `ℤ ^ rank` such that conjugation by `n` carries
+the value of the cocharacter `l` at any unit `c` to the value of `e l` at `c`. -/
+theorem exists_addEquiv_conj_torusPoints_zpow_eq (n : N) :
+    ∃ e : (Fin t.rank → ℤ) ≃+ (Fin t.rank → ℤ), ∀ (c : Aˣ) (l : Fin t.rank → ℤ),
+      (n : D.points A) * D.torusPoints A (fun i ↦ c ^ l i) * (n : D.points A)⁻¹ =
+        D.torusPoints A (fun i ↦ c ^ e l i) := by
+  obtain _ | _ := subsingleton_or_nontrivial A
+  · exact ⟨AddEquiv.refl _, fun c l ↦ Subtype.ext (Units.ext (Subsingleton.elim _ _))⟩
+  -- the character maps `X` of `t ↦ n t n⁻¹` and `Y` of `t ↦ n⁻¹ t n` are inverse to each other,
+  -- as they act through the classes of `n⁻¹` and `n` in the Weyl group
+  obtain ⟨X, hX, hXw⟩ := D.exists_isCharacterMap_conj_inv A n⁻¹
+  obtain ⟨Y, -, hYw⟩ := D.exists_isCharacterMap_conj_inv A n
+  have hYX : Y ∘ₗ X = .id := LinearMap.ext fun χ ↦ D.weightLatticeEmbedding_injective <| by
+    rw [LinearMap.comp_apply, hYw, hXw, QuotientGroup.mk_inv, map_inv, smul_inv_smul,
+      LinearMap.id_apply]
+  have hXY : X ∘ₗ Y = .id := LinearMap.ext fun χ ↦ D.weightLatticeEmbedding_injective <| by
+    rw [LinearMap.comp_apply, hXw, hYw, QuotientGroup.mk_inv, map_inv, inv_smul_smul,
+      LinearMap.id_apply]
+  -- so the contragredient of `Y` acts on the cocharacter lattice, as the transpose of `X`
+  refine ⟨(LinearEquiv.ofLinearMap Y X hYX hXY).dotProductContragredient.toAddEquiv, fun c l ↦ ?_⟩
+  have h := hX.map_apply fun i ↦ c ^ l i
+  rw [MonoidHom.coe_ofClass, MulAut.conj_apply, Subgroup.coe_inv, inv_inv,
+    LinearMap.torusPointMap_zpow] at h
+  rw [h]
+  refine congrArg _ (funext fun i ↦ congrArg (c ^ ·) ?_)
+  have he := (LinearEquiv.ofLinearMap Y X hYX hXY).dotProductContragredient_apply_dotProduct l
+    (Pi.single i 1)
+  rw [dotProduct_single_one, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap] at he
+  simpa using he.symm
 
 /-- The inverse Weyl quotient equivalence sends a root reflection `s_γ` to the class of
 Steinberg's Weyl element `n_γ(1)`. -/

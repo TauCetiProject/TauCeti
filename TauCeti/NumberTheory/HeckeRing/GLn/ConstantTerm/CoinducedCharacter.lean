@@ -83,15 +83,12 @@ theorem coindHeckeCharacter_eq_finsum_constantTerm (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (f : (integralGL R K m).HeckeFunctionAlgebra A) :
     σ.coindHeckeCharacter (exists_eq_upperTriangular_mul R) hσ f = ∑ᶠ a : m → ℤ,
       constantTerm π f a * σ (UpperTriangularGroup.diagonalHom fun i ↦ π ^ a i) 1 := by
-  rw [coindHeckeCharacter_eq_finsum]
-  refine finsum_mul_eq_finsum_constantTerm_mul hϖ hπ f fun a u hu k hk ↦ ?_
-  let b : upperTriangularGroup m K := UpperTriangularGroup.diagonalHom (fun i ↦ π ^ a i) *
-    ⟨u, UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu⟩
-  have hb := σ.coindSphericalEquiv_symm_apply_mul (exists_eq_upperTriangular_mul R) hσ 1 b hk
-  rw [map_mul, map_eq_one_of_mem_upperUnitriangularGroup (nonZeroDivisors R) hσ (b := ⟨u, _⟩) hu,
-    mul_one] at hb
-  rw [← hb]
-  simp [b]
+  simpa only [constantTerm_apply, UpperTriangularGroup.coe_diagonalHom] using
+    σ.coindHeckeCharacter_eq_finsum_finsum (exists_eq_upperTriangular_mul R) hσ
+      UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
+      (fun _ ↦ map_eq_one_of_mem_upperUnitriangularGroup (nonZeroDivisors R) hσ)
+      (t := fun a : m → ℤ ↦ UpperTriangularGroup.diagonalHom fun i ↦ π ^ a i)
+      (by simpa using bijective_mk_diagGL_zpow_mul_out hϖ hπ) f
 
 variable {σ} {σ' : Representation A (upperTriangularGroup m K) A}
   {hσ' : ∀ b : upperTriangularGroup m K, (b : GL m K) ∈ integralGL R K m → σ' b = 1}

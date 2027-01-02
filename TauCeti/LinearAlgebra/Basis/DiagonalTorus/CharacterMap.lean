@@ -107,6 +107,13 @@ theorem torusPointMap_apply (φ : (ι → ℤ) →ₗ[ℤ] (κ → ℤ)) (s : κ
     torusPointMap φ s i = torusCharacter s (φ (Pi.single i 1)) :=
   torusCharacterHom_apply _ s i
 
+/-- **`torusPointMap` on cocharacters.** The point with coordinates `c ^ l j`, the value at `c` of
+the cocharacter `l`, is sent to the point with coordinates `c ^ ⟨l, φ eᵢ⟩`. -/
+theorem _root_.LinearMap.torusPointMap_zpow (φ : (ι → ℤ) →ₗ[ℤ] (κ → ℤ)) (c : Rˣ) (l : κ → ℤ) :
+    torusPointMap φ (fun j ↦ c ^ l j) = fun i ↦ c ^ (l ⬝ᵥ φ (Pi.single i 1)) := by
+  funext i
+  rw [torusPointMap_apply, torusCharacter_zpow, dotProduct]
+
 omit [Fintype κ] [DecidableEq ι] in
 /-- Precomposition of characters with an equivalence relabels torus coordinates by its inverse. -/
 @[simp]
