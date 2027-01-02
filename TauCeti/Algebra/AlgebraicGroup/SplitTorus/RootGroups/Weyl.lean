@@ -63,6 +63,8 @@ that `P` is reduced.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_reflectionPerm_self`: `n_{-i}(u) = n_i(-u⁻¹)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugatesBy_weylElement`: `n_i(u)` acts on `T` through the
   reflection `s_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_conjugatesBy_of_mem_weylGroup`: every element of the
+  Weyl group of `P` is induced by a product of points of the root groups.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_pointsHom_cocharacter`: `n_i(u)` acts on the
   cocharacters of `T` through the coreflection of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
@@ -397,6 +399,30 @@ theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
     simp [RootPairing.reflection_apply, RootPairing.coreflection_apply, mul_comm]
   rw [cocharacter_def, cocharacter_def, ← h]
   exact (D.conjugatesBy_weylElement i u).mul_pointsHom_cocharacter _ c
+
+/-- **The root groups contain representatives of the Weyl group of the root datum.** Every element
+`w` of the Weyl group of `P` is induced by a product of points of the root groups. -/
+theorem exists_conjugatesBy_of_mem_weylGroup {w : P.Aut} (hw : w ∈ P.weylGroup) :
+    ∃ n ∈ ⨆ i, (D.rootPoints (A := A) i).range, T.coordinateMap.hom.ConjugatesBy n
+      (MulDistribMulAction.toMulAut P.Aut
+        (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) w).toMonoidHom := by
+  induction hw using RootPairing.weylGroup.induction with
+  | mem i =>
+    refine ⟨D.weylElement i 1, ?_, D.conjugatesBy_weylElement i 1⟩
+    have h (j : ι) (a : A) : D.rootPoints j (.ofAdd a) ∈ ⨆ i, (D.rootPoints (A := A) i).range :=
+      le_iSup (fun i ↦ (D.rootPoints (A := A) i).range) j ⟨_, rfl⟩
+    rw [weylElement_def]
+    exact mul_mem (mul_mem (h _ _) (h _ _)) (h _ _)
+  | one =>
+    refine ⟨1, one_mem _, ?_⟩
+    rw [map_one]
+    exact BialgHom.conjugatesBy_one
+  | mul x y _ _ hx hy =>
+    obtain ⟨m, hm, hmx⟩ := hx
+    obtain ⟨n, hn, hny⟩ := hy
+    refine ⟨n * m, mul_mem hn hm, ?_⟩
+    rw [map_mul]
+    exact hny.mul hmx
 
 /-- A rational Weyl element normalizes the torus. -/
 theorem weylElement_mem_normalizerPoints (i : ι) (u : Rˣ) :
