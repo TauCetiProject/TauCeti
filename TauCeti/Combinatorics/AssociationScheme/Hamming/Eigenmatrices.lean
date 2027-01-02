@@ -163,6 +163,35 @@ theorem completeOrthogonalIdempotents_hammingIdempotent :
       congrArg Matrix.transpose (hammingIdempotent_mul_eq_zero (α := α) h)
   · exact hammingIdempotent_mul_eq_zero h
 
+/-- The multiplicity of the `j`th Hamming idempotent is the number `C(n, j) (q - 1)^j` of words of
+weight `j`. -/
+theorem trace_hammingIdempotent [Nonempty α] (j : Fin (Fintype.card ι + 1)) :
+    (hammingIdempotent (ι := ι) (α := α) j).trace =
+      ((Fintype.card ι).choose j * (Fintype.card α - 1) ^ (j : ℕ) : ℕ) := by
+  have hq : (Fintype.card α : ℝ) ^ Fintype.card ι ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+  simp only [Matrix.trace, diag_apply, hammingIdempotent_apply, hammingDist_self, sum_const,
+    card_univ, Fintype.card_fun, nsmul_eq_mul, krawtchouk_zero_right]
+  push_cast [Nat.cast_pred Fintype.card_pos]
+  rw [mul_inv_cancel_left₀ hq, mul_comm]
+
+/-- The multiplicities of the Hamming idempotents of index at most `t` add up to
+`∑_(j ≤ t) C(n, j) (q - 1)^j`, the number of words of weight at most `t`. -/
+theorem sum_filter_trace_hammingIdempotent [Nonempty α] (t : ℕ) :
+    ∑ j ∈ univ.filter (fun j : Fin (Fintype.card ι + 1) ↦ (j : ℕ) ≤ t),
+        (hammingIdempotent (ι := ι) (α := α) j).trace =
+      (∑ j ∈ range (t + 1), (Fintype.card ι).choose j * (Fintype.card α - 1) ^ j : ℕ) := by
+  simp only [trace_hammingIdempotent, ← Nat.cast_sum]
+  rw [sum_filter, Fin.sum_univ_eq_sum_range
+    (fun j ↦ if j ≤ t then (Fintype.card ι).choose j * (Fintype.card α - 1) ^ j else 0),
+    ← sum_filter]
+  congr 1
+  -- the terms with `j > n` vanish
+  refine sum_subset (fun j hj ↦ ?_) fun j hj hj' ↦ ?_ <;>
+    simp only [mem_filter, mem_range] at *
+  · omega
+  · rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
+
 variable [Nontrivial α]
 
 /-- The standard primitive idempotents of the Hamming association scheme. -/
