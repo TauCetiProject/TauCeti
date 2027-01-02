@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
-import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.PGroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.RingTheory.Ideal.Quotient.Radical
 
