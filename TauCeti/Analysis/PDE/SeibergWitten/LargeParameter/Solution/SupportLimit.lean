@@ -53,7 +53,9 @@ is supported on the limit of the zeros of the solutions.
    the defect energy of the ball of radius `2 σ` about `x` is at least `a σ²`. The defect density is
    at most `⟪ω, i F_a⟫` up to a constant, so the pairing of `i F_a` with `f ω`, for a cutoff `f`
    supported in the ball of radius `3 σ`, is at least `a σ² - b σ⁴`. This is positive for small `σ`,
-   and the bound passes to the limit.
+   and the bound passes to the limit
+   (`TauCeti.SeibergWitten.`
+   `exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm`).
 
 ## Main results
 
@@ -416,6 +418,52 @@ private theorem exists_forall_mul_sq_le_formCurrent_add {Λ : ℝ} (hΛ : 0 ≤ 
   have h₅ : 0 ≤ K * (K + 4) := by positivity
   linarith [mul_le_mul_of_nonneg_left h₄ h₅]
 
+/-- **Lower density of the limit current at the limits of the zeros.** On a closed symplectic
+four-manifold with a compatible metric, for every `Λ ≥ 0` there are `a > 0` and `σ₀ > 0` with the
+following property. Let `(χ n, θ n)` be solutions with forcing bounded by `Λ`, at parameters
+`r n → ∞`, let the zero sets of their canonical components `α n` converge to `Z₀` in the sense of
+Kuratowski, and let `T` be a weak limit of the curvature currents `ζ ↦ ∫ (i F_a / 2π) ∧ ζ`. If
+`x ∈ Z₀` and `0 < σ ≤ σ₀`, then `a σ² ≤ T (f ω)` for every smooth `f` with values in `[0, 1]` which
+is `1` on the ball of radius `2 σ` about `x` and vanishes off the ball of radius `3 σ`. -/
+theorem exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm
+    {Λ : ℝ} (hΛ : 0 ≤ Λ) :
+    ∃ a > 0, ∃ σ₀ > 0, ∀ {ι : Type*} {l : Filter ι} {r : ι → ℝ}, Tendsto r l atTop →
+      ∀ {θ : ι → SmoothForm I M ℝ 1} {η : ι → SmoothForm I M ℝ 2} {χ : ι → Π y : M, V y},
+      (∀ n, IsLargeParameterSolution o ρ oM cov c J κ
+        (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n)) →
+      ∀ {α : ι → Π y : M, L y}, (∀ n y, ν y (α n y) = P y (χ n y)) →
+      ∀ {Z₀ : Set M}, IsKuratowskiLimit l (fun n ↦ {x | α n x = 0}) Z₀ →
+      haveI := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
+      ∀ {T : Current I M 2}, MapClusterPt (⇑T) l (fun n ↦ ⇑((2 * π)⁻¹ • oM.formCurrent
+        (-(covL.addOneForm (smulRightOneForm (θ n) JL)).lineCurvatureForm JL))) →
+      ∀ x ∈ Z₀, ∀ σ, 0 < σ → σ ≤ σ₀ → ∀ {f : C^∞⟮I, M; ℝ⟯}, (∀ y, f y ∈ Icc (0 : ℝ) 1) →
+        EqOn f 1 (closedBall x (2 * σ)) → EqOn f 0 (closedBall x (3 * σ))ᶜ →
+        a * σ ^ 2 ≤ T (BundleTest.smulLeftCLM f (TestForm.ofSmoothForm
+          (j.kahlerTwoForm hjo.inner_apply_apply) (isClosed_tsupport _).isCompact)) := by
+  obtain ⟨c₀, a, ha, b, σ₀, hσ₀, r₀, hpair⟩ := exists_forall_mul_sq_le_formCurrent_add o hQ hρ
+    h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
+  -- At radii `σ` with `b σ² ≤ a / 2` the error term takes at most half of the main term.
+  obtain ⟨σ₁, hσ₁, hσb⟩ : ∃ σ₁ > 0, ∀ σ, 0 < σ → σ ≤ σ₁ → b * σ ^ 2 ≤ a / 2 := by
+    have h₁ : ∀ᶠ σ in 𝓝[>] (0 : ℝ), b * σ ^ 2 < a / 2 := nhdsWithin_le_nhds <|
+      (by fun_prop : Continuous fun σ : ℝ ↦ b * σ ^ 2).continuousAt.eventually_lt_const
+        (by simpa using ha)
+    obtain ⟨σ₁, hσ₁, h⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 h₁
+    exact ⟨σ₁, hσ₁, fun σ h₀ hσ ↦ (h ⟨h₀, hσ⟩).le⟩
+  refine ⟨(2 * π)⁻¹ * (a / 2), by positivity, min σ₀ σ₁, lt_min hσ₀ hσ₁,
+    fun {ι l r} hr {θ η χ} h {α} hαχ {Z₀} hZ {T} hT x hx σ hσ hσ' {f} hf hf₁ hf₀ ↦ ?_⟩
+  have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
+  refine (isClosed_le continuous_const (continuous_apply _)).mem_of_mapClusterPt hT ?_
+  filter_upwards [hZ.eventually_inter_nonempty x hx _ (ball_mem_nhds x hσ),
+    hr.eventually_ge_atTop r₀, ((Real.tendsto_div_sqrt_atTop c₀).comp hr).eventually_lt_const hσ]
+    with n ⟨z, hz, hzx⟩ hrn hσn
+  rw [_root_.smul_apply, smul_eq_mul, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have h₁ := hpair (r n) hrn (h n) (hαχ n) x z σ hz (mem_ball.1 hzx).le hσn.le hσ
+    (hσ'.trans (min_le_left _ _)) hf hf₁ hf₀
+  nlinarith [mul_le_mul_of_nonneg_right (hσb σ hσ (hσ'.trans (min_le_right _ _))) (sq_nonneg σ)]
+
 /-- Every limit of the zeros lies in the support of the weak limits of the curvature currents. -/
 private theorem subset_dsupport_of_mapClusterPt {Λ : ℝ} (hΛ : 0 ≤ Λ) {ι : Type*} {l : Filter ι}
     {r : ι → ℝ} (hr : Tendsto r l atTop)
@@ -430,44 +478,27 @@ private theorem subset_dsupport_of_mapClusterPt {Λ : ℝ} (hΛ : 0 ≤ Λ) {ι 
       (-(covL.addOneForm (smulRightOneForm (θ n) JL)).lineCurvatureForm JL))) →
     Z₀ ⊆ BundleTest.dsupport T := by
   intro hT x hx
-  have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-    (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   by_contra hxT
   obtain ⟨U, hU, hxU, hTU⟩ := BundleTest.notMem_dsupport_iff.1 hxT
-  obtain ⟨c₀, a, ha, b, σ₀, hσ₀, r₀, hpair⟩ := exists_forall_mul_sq_le_formCurrent_add o hQ hρ
-    h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
+  obtain ⟨a, ha, σ₀, hσ₀, hlow⟩ :=
+    exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm o hQ hρ
+      h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
   obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hxU)
-  -- Choose the radius `σ` with `3 σ ≤ ε` and `b σ² ≤ a / 2`.
-  obtain ⟨σ, hσ, hσσ₀, hσε, hσb⟩ : ∃ σ > 0, σ ≤ σ₀ ∧ 3 * σ ≤ ε ∧ b * σ ^ 2 ≤ a / 2 := by
-    have h₁ : ∀ᶠ σ in 𝓝[>] (0 : ℝ), b * σ ^ 2 < a / 2 := nhdsWithin_le_nhds <|
-      (by fun_prop : Continuous fun σ : ℝ ↦ b * σ ^ 2).continuousAt.eventually_lt_const
-        (by simpa using ha)
-    obtain ⟨σ, h₁, h₂, h₃⟩ := (h₁.and ((eventually_mem_set.2 (Ioc_mem_nhdsGT hσ₀)).and
-      (Ioc_mem_nhdsGT (by positivity : 0 < ε / 3)))).exists
-    exact ⟨σ, h₂.1, h₂.2, by linarith [h₃.2], h₁.le⟩
+  -- Choose the radius `σ` with `3 σ ≤ ε`.
+  have hσ : 0 < min σ₀ (ε / 3) := by positivity
+  have hσε : 3 * min σ₀ (ε / 3) ≤ ε := by linarith [min_le_right σ₀ (ε / 3)]
   obtain ⟨f, hf₀, hf₁, hf⟩ := exists_contMDiffMap_zero_one_of_isClosed I
-    (s := (ball x (3 * σ))ᶜ) (t := closedBall x (2 * σ)) isOpen_ball.isClosed_compl
-    isClosed_closedBall (disjoint_compl_left_iff_subset.2 (closedBall_subset_ball (by linarith)))
-  set ζ := BundleTest.smulLeftCLM f (TestForm.ofSmoothForm
-    (j.kahlerTwoForm hjo.inner_apply_apply) (isClosed_tsupport _).isCompact)
-  have hζU : closure {y | ζ y ≠ 0} ⊆ U := by
-    refine (BundleTest.tsupport_smulLeftCLM_subset f _).trans (inter_subset_left.trans
-      ((closure_minimal (fun y hy ↦ ?_) isClosed_closedBall).trans hεU))
-    by_contra hy'
+    (s := (ball x (3 * min σ₀ (ε / 3)))ᶜ) (t := closedBall x (2 * min σ₀ (ε / 3)))
+    isOpen_ball.isClosed_compl isClosed_closedBall
+    (disjoint_compl_left_iff_subset.2 (closedBall_subset_ball (by linarith)))
+  have hle := hlow hr h hαχ hZ hT x hx _ hσ (min_le_left _ _) hf hf₁
+    (hf₀.mono (compl_subset_compl.2 ball_subset_closedBall))
+  rw [BundleTest.isVanishingOn_iff.1 hTU _ ((BundleTest.tsupport_smulLeftCLM_subset f _).trans
+    (inter_subset_left.trans ((closure_minimal (fun y hy ↦ ?_) isClosed_closedBall).trans hεU)))]
+    at hle
+  · exact hle.not_gt (by positivity)
+  · by_contra hy'
     exact hy (hf₀ fun hy'' ↦ hy' (closedBall_subset_closedBall hσε (ball_subset_closedBall hy'')))
-  have hpos : ∀ᶠ n in l, (2 * π)⁻¹ * (a * σ ^ 2 / 2) ≤ ((2 * π)⁻¹ • oM.formCurrent
-      (-(covL.addOneForm (smulRightOneForm (θ n) JL)).lineCurvatureForm JL)) ζ := by
-    filter_upwards [hZ.eventually_inter_nonempty x hx _ (ball_mem_nhds x hσ),
-      hr.eventually_ge_atTop r₀, ((Real.tendsto_div_sqrt_atTop c₀).comp hr).eventually_lt_const hσ]
-      with n ⟨z, hz, hzx⟩ hrn hσn
-    rw [_root_.smul_apply, smul_eq_mul]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    have h₁ := hpair (r n) hrn (h n) (hαχ n) x z σ hz (mem_ball.1 hzx).le hσn.le hσ hσσ₀ hf hf₁
-      (hf₀.mono (compl_subset_compl.2 ball_subset_closedBall))
-    nlinarith [mul_le_mul_of_nonneg_right hσb (sq_nonneg σ)]
-  have hle := (isClosed_le continuous_const (continuous_apply ζ)).mem_of_mapClusterPt hT hpos
-  have : 0 < (2 * π)⁻¹ * (a * σ ^ 2 / 2) := by positivity
-  exact (this.trans_le hle).ne' (BundleTest.isVanishingOn_iff.1 hTU ζ hζU)
 
 /-- **The support of the limit current is the limit of the zero sets.** On a closed symplectic
 four-manifold with a compatible metric, let `(χ n, θ n)` be solutions with forcing bounded by `Λ`,
