@@ -34,8 +34,9 @@ where `dk` is the Haar probability measure `TauCeti.haarProb ↥K`. The case of 
 Iwasawa decomposition `G = P K`, for `P` a minimal parabolic subgroup of a reductive group over a
 local field and `K` a suitable maximal compact subgroup. Only `G = P K` is used here.
 
-The realization of `Ξ` as a matrix coefficient of the unitary normalized induction of the trivial
-character of `P` is in `TauCeti.RepresentationTheory.Automorphic.HarishChandraXi.UnitaryInduction`.
+The realization of `Ξ`, for unimodular `G`, and of `δ_G^{-1/2} Ξ` in general as a matrix coefficient
+of the unitary normalized induction of the trivial character of `P` is in
+`TauCeti.RepresentationTheory.Automorphic.HarishChandraXi.UnitaryInduction`.
 
 ## Main definitions
 
