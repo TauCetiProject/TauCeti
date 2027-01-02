@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
-public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import TauCeti.Algebra.Homology.ComplexShape.Basic
 public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 
 /-!
@@ -37,15 +36,13 @@ projective object. In a preadditive category it is contractible.
 public section
 
 open CategoryTheory CategoryTheory.Limits
+open ComplexShape (up_rel_neg_one_zero)
 
 universe v u
 
 namespace CochainComplex
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C] (Q : C)
-
-/-- The relation `-1 → 0` in the shape of cochain complexes. -/
-private lemma up_rel_neg_one_zero : (ComplexShape.up ℤ).Rel (-1) 0 := by simp
 
 /-- The **disk** of `Q`: the complex `Q --𝟙--> Q` concentrated in degrees `-1` and `0`. -/
 noncomputable def disk : CochainComplex C ℤ :=

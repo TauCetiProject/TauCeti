@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Coherent
 public import TauCeti.AlgebraicGeometry.FormalScheme.Noetherian
 public import TauCeti.CategoryTheory.GrothendieckGroup.Devissage
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.FormalSupport
+import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.Pullback
 
 /-!
 # Dévissage for formally supported coherent modules
@@ -51,6 +52,8 @@ ideal sheaf `ker i` of `Y`. For `𝒥 = ker i` the hypothesis is `rfl`, and for 
 * `TauCeti.FormalScheme.hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator`: the filtration.
 * `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_eq_sum` and
   `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_of_ker_le_annihilator`: the inverse.
+* `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_cokernel_ker_ι`: the class of `𝒪_X ⧸ ker i`
+  is `[𝒪_Y]`.
 * `TauCeti.FormalScheme.map_ιOfLE_isFinitePresentation_cohK0EquivCohSupported`: after forgetting the
   support, the dévissage isomorphism is the direct image `K′₀(Y) → K′₀(X)`.
 * `TauCeti.FormalScheme.of_mem_range_cohK0Pushforward`: the class in `K′₀(X)` of a coherent module
@@ -72,7 +75,7 @@ public section
 
 universe w w' w'' w''' u
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry MonoidalCategory
 open TauCeti.ExactStructure
 
 namespace TauCeti.FormalScheme
@@ -116,6 +119,16 @@ theorem cohSupported_pushforward {𝒥 : X.IdealSheafData} (i : Y ⟶ X) [IsClos
   IdealSheafData.cohSupported_iff.mpr
     ⟨inferInstance, h _ <|
       IdealSheafData.formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le G⟩
+
+/-- The structure sheaf `𝒪_X ⧸ ker i` of a closed formal subscheme `i : Y ⟶ X`, as an `𝒪_X`-module,
+is coherent and formally supported on `Y`, and hence on `V(𝒥)` if `𝒥` is as in `h`. -/
+theorem cohSupported_cokernel_ker_ι {𝒥 : X.IdealSheafData} (i : Y ⟶ X) [IsClosedImmersion i]
+    (h : (IdealSheafData.ker i).formallySupported ≤ 𝒥.formallySupported) :
+    𝒥.cohSupported (cokernel (IdealSheafData.ker i).ι) :=
+  have := IsClosedImmersion.isFiniteType_ker i
+  have hi := IdealSheafData.cohSupported_iff.mp
+    (IdealSheafData.cohSupported_cokernel_ι (𝒥 := IdealSheafData.ker i))
+  IdealSheafData.cohSupported_iff.mpr ⟨hi.1, h _ hi.2⟩
 
 section Devissage
 
@@ -187,6 +200,18 @@ theorem cohK0EquivCohSupported_symm_of_of_ker_le_annihilator (F : 𝒥.cohSuppor
   let e := asIso ((Modules.pullbackPushforwardAdjunction i).unit.app F.obj)
   rw [AddEquiv.symm_apply_eq, cohK0EquivCohSupported_of]
   exact AbelianK0.of_congr (ObjectProperty.isoMk _ e)
+
+/-- The class in `K′₀(Y)` of the structure sheaf `𝒪_X ⧸ ker i` of `Y`, as an `𝒪_X`-module, is
+`[𝒪_Y]`. -/
+@[simp]
+theorem cohK0EquivCohSupported_symm_of_cokernel_ker_ι :
+    (cohK0EquivCohSupported i h).symm
+        (.of ⟨cokernel (IdealSheafData.ker i).ι, cohSupported_cokernel_ker_ι i h.le⟩) =
+      (.of (𝟙_ Y.Coh) : CohK0 Y) :=
+  -- the module underlying the tensor unit `𝟙_ Y.Coh` is by definition the structure sheaf
+  (cohK0EquivCohSupported_symm_of_of_ker_le_annihilator i h ⟨_, cohSupported_cokernel_ker_ι i h.le⟩
+    (SheafOfModules.annihilator_cokernel_ι (R := X.sheaf) _).ge).trans <|
+      AbelianK0.of_congr (ObjectProperty.isoMk _ (IdealSheafData.pullbackCokernelKerιIso i))
 
 end
 

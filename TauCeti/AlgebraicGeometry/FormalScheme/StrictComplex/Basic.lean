@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 public import TauCeti.AlgebraicGeometry.Modules.StrictlyPerfect.Basic
-import TauCeti.Algebra.Homology.CochainComplex.Double
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # Strict complexes with formal support

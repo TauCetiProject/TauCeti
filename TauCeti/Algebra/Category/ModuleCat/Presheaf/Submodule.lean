@@ -19,6 +19,7 @@ in `N` factors through `N`, uniquely because `N.ι` is a monomorphism.
 
 ## Main declarations
 
+* `PresheafOfModules.Submodule.range`: the range of a morphism, as a submodule of its target;
 * `PresheafOfModules.Submodule.lift`: the factorization, with `lift_ι` recording that it does
   factor the given morphism;
 * `PresheafOfModules.Submodule.isIso_lift`: the factorization is an isomorphism when the morphism
@@ -41,6 +42,18 @@ namespace PresheafOfModules.Submodule
 
 variable {C : Type u₁} [Category.{v₁} C] {R : Cᵒᵖ ⥤ RingCat.{u}}
   {M P : PresheafOfModules.{v} R}
+
+/-- The range of a morphism of presheaves of modules, computed section by section. -/
+noncomputable def range (φ : P ⟶ M) : M.Submodule where
+  obj U := LinearMap.range (φ.app U).hom
+  map := by
+    rintro U V f _ ⟨s, rfl⟩
+    exact ⟨_, naturality_apply φ f s⟩
+
+@[simp]
+lemma mem_range_obj {φ : P ⟶ M} {U : Cᵒᵖ} {s : M.obj U} :
+    s ∈ (range φ).obj U ↔ ∃ t, φ.app U t = s :=
+  Iff.rfl
 
 /-- A morphism of presheaves of modules all of whose sections lie in a submodule `N` of the
 target factors through the presheaf of modules attached to `N`. -/

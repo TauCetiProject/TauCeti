@@ -60,6 +60,8 @@ all shifts, then `[K⟦n⟧] = (-1)ⁿ [K]`.
 * `TauCeti.QuasiIsoK0.of_double_eq_zero_of_isIso`, `TauCeti.QuasiIsoK0.of_double_self_eq_zero`: the
   class of a two-term complex vanishes for an isomorphism, and for an endomorphism if `P` contains
   enough complexes.
+* `TauCeti.QuasiIsoK0.of_double_eq_sub`: under the same condition, the class of `X₀ ⟶ X₁` is
+  `[X₁] - [X₀]`, with both terms in the degree of `X₁`.
 * `TauCeti.QuasiIsoK0.of_surjective`: every element is the class of a complex.
 
 ## References
@@ -183,14 +185,25 @@ theorem of_double_eq_zero_of_isIso [P.ContainsZero] {X₀ X₁ : A} (g : X₀ �
     (of ⟨_, hg⟩ : QuasiIsoK0 P) = 0 :=
   of_eq_zero_of_acyclic hg (acyclic_double_of_isIso g hi₀₁ h)
 
+/-- The class of a two-term complex `X₀ ⟶ X₁` is the difference `[X₁] - [X₀]` of the classes of its
+terms, both placed in the degree of `X₁`, if `P` also contains the two-term complex of the identity
+of `X₀` and `X₀` in both degrees. -/
+theorem of_double_eq_sub [DecidableEq ι] [P.ContainsZero] {X₀ X₁ : A} (g : X₀ ⟶ X₁) {i₀ i₁ : ι}
+    (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) (hg : P (double g hi₀₁)) (hid : P (double (𝟙 X₀) hi₀₁))
+    (h₁ : P ((single A c i₁).obj X₁)) (h₁' : P ((single A c i₁).obj X₀))
+    (h₀ : P ((single A c i₀).obj X₀)) :
+    (of ⟨_, hg⟩ : QuasiIsoK0 P) = of ⟨_, h₁⟩ - of ⟨_, h₁'⟩ := by
+  have hX := of_double (𝟙 X₀) hi₀₁ h hid h₁' h₀
+  rw [of_double_eq_zero_of_isIso (𝟙 X₀) hi₀₁ h hid] at hX
+  rw [of_double g hi₀₁ h hg h₁ h₀, eq_neg_of_add_eq_zero_right hX.symm, sub_eq_add_neg]
+
 /-- The two-term complex of an endomorphism `g : X ⟶ X` has class zero, if `P` also contains the
 two-term complex of the identity and `X` in both degrees. -/
 theorem of_double_self_eq_zero [DecidableEq ι] [P.ContainsZero] {X : A} (g : X ⟶ X) {i₀ i₁ : ι}
     (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) (hg : P (double g hi₀₁)) (hid : P (double (𝟙 X) hi₀₁))
     (h₁ : P ((single A c i₁).obj X)) (h₀ : P ((single A c i₀).obj X)) :
     (of ⟨_, hg⟩ : QuasiIsoK0 P) = 0 := by
-  rw [of_double g hi₀₁ h hg h₁ h₀, ← of_double (𝟙 X) hi₀₁ h hid h₁ h₀,
-    of_double_eq_zero_of_isIso (𝟙 X) hi₀₁ h hid]
+  rw [of_double_eq_sub g hi₀₁ h hg hid h₁ h₁ h₀, sub_self]
 
 /-- The classes of the complexes in `P` generate the group. -/
 theorem closure_range_of :

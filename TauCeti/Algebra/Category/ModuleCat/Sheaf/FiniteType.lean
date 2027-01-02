@@ -31,6 +31,7 @@ similarly pairs local generators on a common refinement, mirroring
   any universe, make a sheaf of modules of finite type.
 * `SheafOfModules.IsFiniteType.of_iso`: finite type is invariant under isomorphism.
 * `SheafOfModules.IsFiniteType.of_coversTop`: finite type can be checked on a covering family.
+* `SheafOfModules.IsFiniteType.of_epi`: finite type passes to quotients.
 * `SheafOfModules.LocalGeneratorsData.pushforward`: local generators carried along a continuous
   and cocontinuous functor.
 * `SheafOfModules.isFiniteType_pushforward_of_isLeftAdjoint`: pushforward along a left adjoint
@@ -121,6 +122,18 @@ theorem isFiniteType_iff_exists_locallyGenerates {M : SheafOfModules.{u} R} :
           (M.locallyGenerates_iff_epi _).mp ((hs i).comp_equiv Equiv.ulift)⟩ }
     have : q.IsFiniteType := ⟨fun i ↦ ⟨inferInstanceAs (Finite (ULift (Fin (n i))))⟩⟩
     exact q.isFiniteType
+
+variable [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+
+/-- A quotient of a sheaf of modules of finite type is of finite type: sections which locally
+generate `M` map to sections which locally generate `N`. -/
+theorem IsFiniteType.of_epi {M N : SheafOfModules.{u} R} (p : M ⟶ N) [Epi p] [hM : M.IsFiniteType] :
+    N.IsFiniteType := by
+  refine isFiniteType_iff_exists_locallyGenerates.mpr ?_
+  obtain ⟨ι, Y, hY, h⟩ := isFiniteType_iff_exists_locallyGenerates.mp hM
+  refine ⟨ι, Y, hY, fun i ↦ ?_⟩
+  obtain ⟨n, s, hs⟩ := h i
+  exact ⟨n, fun k ↦ p.val.app _ (s k), hs.map p⟩
 
 end LocallyGenerates
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Data.Int.Interval
 
@@ -47,8 +48,11 @@ differential.
 * `CochainComplex.isStrictlyLE_extend_embeddingUpNat`: the extension by zero to `ℤ` of a complex
   indexed by `ℕ` that is zero above degree `n` is strictly bounded above by `n`;
   `CochainComplex.isZero_extend_embeddingUpNat_X`: its terms outside `0, …, n` are zero.
+* `CochainComplex.isStrictlyGE_double`, `CochainComplex.isStrictlyLE_double`: a two-term complex in
+  the degrees `i` and `j = i + 1` is strictly bounded by them.
 * `CochainComplex.d_eq_zero_of_isStrictlyLE`: the differentials of a complex strictly bounded
-  above by `n` vanish out of degrees `≥ n`.
+  above by `n` vanish out of degrees `≥ n`, so that the cycles in these degrees are the whole terms
+  (`CochainComplex.isIso_iCycles_of_isStrictlyLE`).
 * `CochainComplex.isStrictlyLE_truncGE`: the truncation `K.truncGE a` is strictly bounded above
   by any strict upper bound of `K`.
 * `CochainComplex.isZero_truncLE_X_of_ne`, `CochainComplex.truncLEXIsoHomology`: if `K` is
@@ -129,6 +133,24 @@ theorem isStrictlyLE_of_epi {K L : CochainComplex A ℤ} (f : K ⟶ L) [∀ i, E
     [K.IsStrictlyLE n] : L.IsStrictlyLE n :=
   (L.isStrictlyLE_iff n).2 fun i hi ↦ (K.isZero_of_isStrictlyLE n i hi).of_epi (f.f i)
 
+section Double
+
+variable [HasZeroObject A] {X₀ X₁ : A} (g : X₀ ⟶ X₁) {i j : ℤ} (hij : (ComplexShape.up ℤ).Rel i j)
+
+/-- The two-term complex `X₀ ⟶ X₁` in the degrees `i` and `j = i + 1` is strictly bounded below by
+`i`. -/
+instance isStrictlyGE_double : IsStrictlyGE (HomologicalComplex.double g hij) i :=
+  have : i + 1 = j := hij
+  (isStrictlyGE_iff _ _).2 fun _ _ ↦ HomologicalComplex.isZero_double_X _ _ _ (by lia) (by lia)
+
+/-- The two-term complex `X₀ ⟶ X₁` in the degrees `i` and `j = i + 1` is strictly bounded above by
+`j`. -/
+instance isStrictlyLE_double : IsStrictlyLE (HomologicalComplex.double g hij) j :=
+  have : i + 1 = j := hij
+  (isStrictlyLE_iff _ _).2 fun _ _ ↦ HomologicalComplex.isZero_double_X _ _ _ (by lia) (by lia)
+
+end Double
+
 /-- The extension by zero to `ℤ` of a cochain complex that is zero above degree `n` is strictly
 bounded above by `n`. -/
 theorem isStrictlyLE_extend_embeddingUpNat [HasZeroObject A] {K : CochainComplex A ℕ} {n : ℕ}
@@ -154,6 +176,12 @@ lemma d_eq_zero_of_isStrictlyLE (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrict
   by_cases hij : (ComplexShape.up ℤ).Rel i j
   · exact (K.isZero_of_isStrictlyLE n j (by simp at hij; omega)).eq_of_tgt _ _
   · exact K.shape _ _ hij
+
+/-- In degrees `i ≥ n`, the cycles of a cochain complex strictly bounded above by `n` are the whole
+term. -/
+lemma isIso_iCycles_of_isStrictlyLE (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrictlyLE n] {i : ℤ}
+    [K.HasHomology i] (hi : n ≤ i) : IsIso (K.iCycles i) :=
+  K.isIso_iCycles i (i + 1) (by simp) (K.d_eq_zero_of_isStrictlyLE n hi _)
 
 /-- The canonical truncation `K.truncGE a` of a complex strictly bounded above by `b` is still
 strictly bounded above by `b`: its terms are those of `K` in degrees `> a`, a quotient of `K.X a`

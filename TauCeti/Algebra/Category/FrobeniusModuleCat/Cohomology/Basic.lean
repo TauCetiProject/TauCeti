@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
-public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
 
 /-!

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FinitePresentation
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 
 /-!
 # Finite presentation of invertible sheaves
@@ -19,7 +20,8 @@ The general finite-presentation theorem for locally free data is in
 an invertible sheaf is finiteness of the local bases, supplied by their `Subsingleton` instances.
 
 The main result is the instance
-`TauCeti.SheafOfModules.IsInvertible.isFinitePresentation`. It applies over an arbitrary site;
+`TauCeti.SheafOfModules.IsInvertible.isFinitePresentation`. Hence an invertible sheaf is finite
+locally free (`TauCeti.SheafOfModules.IsInvertible.isFiniteLocallyFree`). Both hold on any site;
 the scheme-level finitely-presented-sheaf packaging is in
 `TauCeti/AlgebraicGeometry/FinitelyPresentedSheaf/Basic.lean`.
 
@@ -55,6 +57,12 @@ instance IsInvertible.isFinitePresentation [hM : IsInvertible M] : M.IsFinitePre
     have := hq.basisSubsingleton i
     ⟨Finite.of_subsingleton⟩⟩
   exact q.isFinitePresentation
+
+variable (M) in
+/-- An invertible sheaf of modules is finite locally free. -/
+theorem IsInvertible.isFiniteLocallyFree [IsInvertible M] :
+    SheafOfModules.isFiniteLocallyFree R M :=
+  ⟨IsInvertible.isLocallyFree M, inferInstance⟩
 
 end SheafOfModules
 

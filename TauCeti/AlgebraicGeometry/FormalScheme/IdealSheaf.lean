@@ -558,6 +558,39 @@ theorem stalkIdeal_ker_ofSpfMap_quotientMk_eq_span {𝔞 : Ideal A} {s : Set A}
   exact congrArg Ideal.span <| (Set.image_congr fun a _ ↦
     (Spf.germ_topSectionsIso_inv p a).symm).trans (Set.image_image _ _ _).symm
 
+/-- **Inverse images of closed formal subschemes of formal spectra.** For a continuous homomorphism
+`φ : A → B` of noetherian adic rings, the inverse image of `Spf (A ⧸ 𝔞)` along `Spf φ` is
+`Spf (B ⧸ 𝔞 B)`. -/
+@[simp]
+theorem extension_ker_ofSpfMap_quotientMk {B : Type u} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsAdicRing B] [IsNoetherianRing B] (𝔞 : Ideal A) (φ : A →+* B)
+    (hφ : Continuous φ) :
+    (ker (ofSpfMap (Ideal.Quotient.mk 𝔞)
+        (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous)).extension (ofSpfMap φ hφ) =
+      ker (ofSpfMap (Ideal.Quotient.mk (𝔞.map φ))
+        (QuotientRing.isOpenQuotientMap_mk _).continuous) := by
+  refine ext_stalkIdeal (R := (ofSpf B).sheaf) fun q ↦ ?_
+  -- the points of `ofSpf A` are by definition those of `Spf.carrier A`, and likewise for `B`
+  have hA := stalkIdeal_ker_ofSpfMap_quotientMk_eq_span 𝔞.span_eq ((ofSpfMap φ hφ).hom.base q)
+  have hB := stalkIdeal_ker_ofSpfMap_quotientMk_eq_span (s := φ '' 𝔞) rfl q
+  rw [stalkIdeal_extension]
+  refine (congrArg (Ideal.map _) hA).trans (Eq.trans ?_ hB.symm)
+  rw [Ideal.map_span]
+  -- both sets consist of the germs at `q` of the functions `φ a` for `a ∈ 𝔞`
+  have key (a : A) : (ofSpfMap φ hφ).hom.stalkMap q
+      ((ofSpf A).presheaf.germ ⊤ ((ofSpfMap φ hφ).hom.base q) trivial
+        ((Spf.topSectionsIso A).inv a)) =
+      (ofSpf B).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso B).inv (φ a)) := by
+    have h := sectionsHom_ofSpfMap_apply φ hφ a
+    rw [sectionsHom_apply, forgetToLocallyRingedSpace_map] at h
+    exact (LocallyRingedSpace.stalkMap_germ_apply (ofSpfMap φ hφ).hom ⊤ q trivial _).trans
+      (congrArg _ h)
+  have himage {α β γ δ : Type u} (g₁ : γ → δ) (g₂ : β → γ) (g₃ : α → β) (s : Set α) :
+      g₁ '' (g₂ '' (g₃ '' s)) = (fun a ↦ g₁ (g₂ (g₃ a))) '' s := by
+    rw [Set.image_image, Set.image_image]
+  exact congrArg Ideal.span <| (himage ..).trans <|
+    (Set.image_congr fun a _ ↦ key a).trans (himage ..).symm
+
 /-- Passing from ideals to the kernel sheaves cutting out their formal spectra preserves
 and reflects inclusion. -/
 @[simp]

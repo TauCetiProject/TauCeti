@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 
 /-!
 # Pushforward of sheaves of modules on underlying presheaves
@@ -36,6 +37,9 @@ generators and local presentations can be carried along `φ`.
   identifies the transpose of `ψ` as a section of the coefficient map `φ`.
 * `Adjunction.sheafPushforwardContinuous_coefficient_hom_app_surjective_of_counit_compatibility`
   gives surjectivity of `φ.hom.app U` for each object `U`.
+* `SheafOfModules.pushforward_map_val_app_apply` gives the direct image of a morphism on sections.
+* `SheafOfModules.Submodule.exists_comp_pushforward_map_ι_eq`: a morphism to a direct image whose
+  sections lie in a submodule factors through the direct image of the submodule.
 * `SheafOfModules.preservesColimitsOfSize_pushforward_overPost_comp_overMap`: the induced
   pushforward functors between modules on slice sites preserve colimits.
 
@@ -108,6 +112,47 @@ end SheafOfModules
 end
 
 end TauCeti
+
+namespace SheafOfModules
+
+open Opposite
+
+universe v
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] {J : GrothendieckTopology C}
+  {K : GrothendieckTopology D} {F : C ⥤ D} [F.IsContinuous J K] {S : Sheaf J RingCat.{u}}
+  {R : Sheaf K RingCat.{u}} (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
+
+/-- On sections, the direct image of a morphism `ψ` of sheaves of modules is `ψ`. -/
+lemma pushforward_map_val_app_apply {P Q : SheafOfModules.{v} R} (ψ : P ⟶ Q) (U : Cᵒᵖ)
+    (s : P.val.obj (op (F.obj U.unop))) :
+    ((pushforward φ).map ψ).val.app U s = ψ.val.app (op (F.obj U.unop)) s := by
+  rw [pushforward_map_val]
+  exact PresheafOfModules.pushforward_map_app_apply φ.hom ψ.val U s
+
+/-- A morphism to the direct image of `P` whose sections lie in the submodule `N` of `P` factors
+through the direct image of `N`. -/
+lemma Submodule.exists_comp_pushforward_map_ι_eq {M : SheafOfModules.{v} S}
+    {P : SheafOfModules.{v} R} (N : P.Submodule) (η : M ⟶ (pushforward φ).obj P)
+    (h : ∀ (U : Cᵒᵖ) (m : M.val.obj U), η.val.app U m ∈ N.toSubmodule.obj (op (F.obj U.unop))) :
+    ∃ g : M ⟶ (pushforward φ).obj N.toSheafOfModules, g ≫ (pushforward φ).map N.ι = η := by
+  -- the direct image of `N`, as a submodule `N'` of the direct image of `P`
+  let j := ((pushforward φ).map N.ι).val
+  have hj (U : Cᵒᵖ) (s) : j.app U s = s.val := pushforward_map_val_app_apply φ N.ι U s
+  let N' : ((pushforward φ).obj P).val.Submodule := PresheafOfModules.Submodule.range j
+  have hj' (U : Cᵒᵖ) (s) : j.app U s ∈ N'.obj U :=
+    PresheafOfModules.Submodule.mem_range_obj.mpr ⟨s, rfl⟩
+  have : IsIso (N'.lift j hj') :=
+    N'.isIso_lift j _ (fun U a b hab ↦ Subtype.ext (by rwa [hj, hj] at hab)) fun _ _ ↦
+      PresheafOfModules.Submodule.mem_range_obj.mp
+  have hη (U : Cᵒᵖ) (m) : η.val.app U m ∈ N'.obj U :=
+    PresheafOfModules.Submodule.mem_range_obj.mpr ⟨⟨_, h U m⟩, hj U _⟩
+  refine ⟨⟨N'.lift η.val hη ≫ inv (N'.lift j hj')⟩, hom_ext ?_⟩
+  have h₁ : inv (N'.lift j hj') ≫ j = N'.ι := by rw [IsIso.inv_comp_eq, N'.lift_ι]
+  rw [comp_val, Category.assoc, h₁]
+  exact N'.lift_ι η.val _
+
+end SheafOfModules
 
 namespace CategoryTheory.Adjunction
 

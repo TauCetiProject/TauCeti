@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Ring.GeomSum
-public import TauCeti.Algebra.Homology.CochainComplex.Double
+public import TauCeti.Algebra.Homology.ComplexShape.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.Algebra.Category.ModuleCat.OfHom
 import TauCeti.Algebra.Module.LinearMap.BigOperators

@@ -173,7 +173,11 @@ noncomputable instance : One (StrictK0 (⊥ : X.IdealSheafData)) where
 
 /-- The unit of `K₀(X)` is the class of the structure sheaf, placed in degree zero. -/
 theorem strictK0_one_def :
-    (1 : StrictK0 (⊥ : X.IdealSheafData)) = .of ⟨_, strictComplexes_tensorUnit⟩ :=
+    (1 : StrictK0 (⊥ : X.IdealSheafData)) =
+      .of ⟨(single X.Modules (.up ℤ) 0).obj (SheafOfModules.unit X.ringCatSheaf),
+        strictComplexes_single_iff.mpr ⟨isFiniteLocallyFree_unit X, by simp⟩⟩ :=
+  -- the unit complex is by definition the tensor unit of `X.Modules` in degree zero, and the tensor
+  -- unit is by definition the structure sheaf
   (rfl)
 
 /-- The class of the structure sheaf is a left unit for the cup product. -/

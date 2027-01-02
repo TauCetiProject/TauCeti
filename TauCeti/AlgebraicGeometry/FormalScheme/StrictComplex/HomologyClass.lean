@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.GrothendieckG
 public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Homology
 
-import TauCeti.Algebra.Homology.CochainComplex.Double
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 
 /-!

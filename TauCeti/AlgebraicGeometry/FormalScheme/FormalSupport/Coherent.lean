@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 
+import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.Pullback
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 /-!
@@ -33,6 +34,11 @@ in `Y`.
 ## Main results
 
 * `cohSupported_anti`, `cohSupported_bot`: the dependence on `Y`.
+* `cohSupported_cokernel_ι`: the structure sheaf of `V(𝒥)` lies in `Coh_Y(X)` if `𝒥` is of finite
+  type.
+* `cohSupported_kernel_pullback_map_ι`: if `𝒥` is of finite presentation and `𝒪_Z` is a coherent
+  sheaf of rings, the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X` lies in `Coh_Y(Z)` for every `Y` containing
+  `f⁻¹ V(𝒥)`.
 * The instances for zero, finite products, cokernels, extensions and, if `𝒪_X` is a coherent sheaf
   of rings, kernels, which make the full subcategory of `cohSupported 𝒥` abelian.
 
@@ -85,6 +91,14 @@ theorem cohSupported_unit :
     (⊥ : X.IdealSheafData).cohSupported (SheafOfModules.unit X.ringCatSheaf) :=
   cohSupported_iff.mpr ⟨inferInstance, by simp⟩
 
+/-- If `𝒥` is of finite type, the structure sheaf `𝒪_X ⧸ 𝒥` of `V(𝒥)`, as an `𝒪_X`-module, lies in
+`Coh_Y(X)`. -/
+theorem cohSupported_cokernel_ι [𝒥.toSheafOfModules.IsFiniteType] :
+    𝒥.cohSupported (cokernel 𝒥.ι) := by
+  have h := formallySupported_cokernel_pow_ι 𝒥 1
+  rw [pow_one] at h
+  exact cohSupported_iff.mpr ⟨inferInstance, h⟩
+
 /-- The tensor product of a module in `Coh_Y(X)` and one in `Coh_Z(X)` lies in `Coh_{Y ∩ Z}(X)`,
 where `Y ∩ Z = V(𝒥 ⊔ 𝒦)`. -/
 theorem cohSupported_sup_tensorObj {F G : X.Modules} (hF : 𝒥.cohSupported F)
@@ -112,6 +126,19 @@ instance [X.sheaf.IsCoherentRing] : 𝒥.cohSupported.IsClosedUnderKernels where
   kernels_le _ := fun ⟨_, _, hk, hf⟩ ↦
     ⟨ObjectProperty.prop_of_isLimit_kernelFork _ hk hf.1.1 hf.2.1,
       ObjectProperty.prop_of_isLimit_kernelFork _ hk hf.1.2 hf.2.2⟩
+
+/-- Let `𝒥` be of finite presentation and `f : Z ⟶ X` a morphism from a formal scheme whose
+structure sheaf is coherent. Then the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X`, which is the sheaf
+`Tor₁(𝒪_X ⧸ 𝒥, 𝒪_Z)`, lies in `Coh_Y(Z)` for every closed formal subscheme `Y = V(ℒ)` of `Z`
+containing `f⁻¹ V(𝒥)`. -/
+theorem cohSupported_kernel_pullback_map_ι {Z : FormalScheme.{u}} {ℒ : Z.IdealSheafData}
+    {f : Z ⟶ X} [𝒥.toSheafOfModules.IsFinitePresentation] [Z.sheaf.IsCoherentRing]
+    (h : ℒ ≤ 𝒥.extension f) : ℒ.cohSupported (kernel ((Modules.pullback f).map 𝒥.ι)) :=
+  cohSupported_iff.mpr
+    ⟨(SheafOfModules.isFinitePresentation Z.ringCatSheaf).prop_kernel _
+      (Modules.isFinitePresentation_pullback f _) (Modules.isFinitePresentation_pullback f _),
+    formallySupported_of_pow_le_annihilator (n := 1) <|
+      (pow_one ℒ).trans_le (h.trans (extension_le_annihilator_kernel_pullback_map_ι 𝒥 f))⟩
 
 /-- `Coh_Y(X)` is closed under extensions: coherent modules are, and formal support is a Serre
 class. -/

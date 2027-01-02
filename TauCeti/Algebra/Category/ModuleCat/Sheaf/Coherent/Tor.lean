@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Restrict
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.DerivedTensor
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Derived.Tensor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Restrict
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Zero

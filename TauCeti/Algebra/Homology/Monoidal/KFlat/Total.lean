@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Double
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
 public import TauCeti.CategoryTheory.Limits.Constructions.Countable
+import TauCeti.Algebra.Homology.ComplexShape.Basic
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
+import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 import TauCeti.Algebra.Homology.TotalComplex.ObjectProperty
 import TauCeti.Algebra.Homology.TotalComplex.SingleRow
 
@@ -26,7 +30,8 @@ the sequential colimit of the totals of the brutal truncations in the column dir
 Finite coproducts and sequential colimits supply the countable coproducts needed here.
 
 Applying these results to a single row of flat objects gives
-`CochainComplex.isKFlat_of_bounded_flat` and `CochainComplex.isKFlat_of_boundedAbove_flat`.
+`CochainComplex.isKFlat_of_bounded_flat`, in particular `CochainComplex.isKFlat_double_of_flat` for
+a two-term complex, and `CochainComplex.isKFlat_of_boundedAbove_flat`.
 Here flatness means that left tensoring preserves finite limits, with preservation of
 finite colimits also required for left tensoring by each term.
 
@@ -111,6 +116,31 @@ theorem isKFlat_of_bounded_flat [∀ K L : CochainComplex C ℤ, HasTensor K L]
     rw [singleRow_X]
     exact isKFlat_single_of_flat (K.X p) 0
   exact isKFlat_of_iso K.singleRowTotalIso
+
+/-- A two-term complex `X₀ ⟶ X₁` of flat objects is K-flat when left tensoring by `X₀` and `X₁`
+preserves finite colimits. -/
+theorem isKFlat_double_of_flat [∀ K L : CochainComplex C ℤ, HasTensor K L] {X₀ X₁ : C}
+    (g : X₀ ⟶ X₁) {i j : ℤ} (hij : (ComplexShape.up ℤ).Rel i j)
+    [PreservesFiniteLimits (tensorLeft X₀)] [PreservesFiniteLimits (tensorLeft X₁)]
+    [PreservesFiniteColimits (tensorLeft X₀)] [PreservesFiniteColimits (tensorLeft X₁)] :
+    IsKFlat (double g hij) := by
+  let P : ObjectProperty C := fun X ↦ PreservesFiniteLimits (tensorLeft X) ∧
+    PreservesFiniteColimits (tensorLeft X)
+  have : P.IsClosedUnderIsomorphisms := ⟨fun e h ↦
+    have := h.1
+    have := h.2
+    ⟨preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso e),
+      preservesFiniteColimits_of_natIso ((curriedTensor C).mapIso e)⟩⟩
+  have : P.ContainsZero := ⟨_, isZero_zero C,
+    have hz := (curriedTensor C).map_isZero (isZero_zero C)
+    ⟨⟨fun J _ _ ↦ Functor.preservesLimitsOfShape_of_isZero _ hz J⟩,
+      ⟨fun J _ _ ↦ Functor.preservesColimitsOfShape_of_isZero _ hz J⟩⟩⟩
+  have h := (termsIn_double_iff (P := P) g hij (ComplexShape.ne_of_up_rel hij)).mpr
+    ⟨⟨inferInstance, inferInstance⟩, ⟨inferInstance, inferInstance⟩⟩
+  rw [termsIn_iff] at h
+  have := fun k ↦ (h k).1
+  have := fun k ↦ (h k).2
+  exact isKFlat_of_bounded_flat (double g hij) i j
 
 attribute [local instance]
   hasCountableCoproducts_of_hasFiniteCoproducts_and_hasSequentialColimits in
