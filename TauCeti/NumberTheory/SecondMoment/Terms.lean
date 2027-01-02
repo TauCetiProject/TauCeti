@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 
 /-!
 # Rational terms, rescaled infinite embedding, and Bessel kernels of filling data
@@ -64,7 +65,8 @@ unfolded second-moment amplitude sums:
 * `TauCeti.SecondMoment.Filling.mem_termsOver_one_iff`: the identity block is cut out by `K(M)`.
 * `TauCeti.SecondMoment.Filling.mem_classUnipotent_iff`, `mem_classUnipotent₀_iff`,
   `mem_termsOver_one_of_mem_classUnipotent`, `mul_mem_termsOver_left_of_mem_classUnipotent`,
-  `mul_mem_termsOver_right_of_mem_classUnipotent`: properties of `U_c(M)` and `U⁰_c(M)`.
+  `mul_mem_termsOver_right_of_mem_classUnipotent`, `eq_and_mem_classUnipotent_of_besselS`:
+  properties and class separation for `U_c(M)` and `U⁰_c(M)`.
 * `TauCeti.SecondMoment.Filling.continuous_besselKernel`, `continuous_besselKernelCut`:
   continuity of the Bessel tensor kernels.
 
@@ -77,6 +79,9 @@ unfolded second-moment amplitude sums:
   `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
   revision `72fead102f663d5c7a407964a13dc0cf9d977207`, file
   `grh/src/New/Spanning/Unfolding/Setup.lean`.
+* `TauCeti.SecondMoment.Filling.eq_and_mem_classUnipotent_of_besselS` is adapted from
+  `New.Filling.eq_and_mem_classUnipotent_of_besselS` in
+  `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean` of the same repository and revision.
 -/
 
 public section
@@ -412,6 +417,57 @@ theorem mul_mem_termsOver_right_of_mem_classUnipotent {k₀ : κ} {c c' : S.Clas
     γ * u ∈ S.termsOver k₀ c s c' ↔ γ ∈ S.termsOver k₀ c s c' := by
   simpa using
     S.mul_mem_termsOver_cancel_right (s := s) (S.mem_termsOver_one_of_mem_classUnipotent hu)
+
+/-- **Class separation in the lattice basis.** Assume `ι⁻¹(K(M)) ≤ K_X`. If a rational element `γ`
+of `besselS` satisfies `h_c⁻¹ γ h_d ∈ K(M)` (where `h_c = S.classRep k₀ c`), then `c = d` and
+`γ ∈ U_c(M)`. -/
+theorem eq_and_mem_classUnipotent_of_besselS {k₀ : κ}
+    (hlevel : (S.principalLevel k₀).comap (S.inclHFin k₀) ≤ S.level)
+    {c d : S.Classes} {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
+    (hγ : γ ∈ besselS ϱ (middleGram (κ := κ) (S.N : E)))
+    (hγ_level : S.translateByClassReps k₀ c d γ ∈ S.principalLevel k₀) :
+    c = d ∧ γ ∈ S.classUnipotent k₀ c := by
+  obtain ⟨u, hu, _, hh, rfl⟩ := (mem_besselS_iff_exists_mul (isHermitian_middleGram (by simp))).1 hγ
+  obtain ⟨a, rfl⟩ :=
+    (range_splitInclusion (isRegular_iff_ne_zero.2 (Nat.cast_ne_zero.2 S.prime_N.ne_zero)).left).ge
+      hh
+  let e : unitaryGroupOf (FramedHermitianSpace.standard E κ).gram ≃* unitaryGroup κ E :=
+    unitaryEquivOfEq (by rw [FramedHermitianSpace.gram_standard]; exact unitaryGroupOf_one)
+  let a' := e.symm a
+  have hsplit : S.translateByClassReps k₀ c d (u * splitInclusion ϱ (S.N : E) a) =
+      S.translateByClassReps k₀ c c u *
+        S.inclHFin k₀ ((Quotient.out c)⁻¹ *
+          (FramedHermitianSpace.standard E κ).finiteRationalEmbedding a' * Quotient.out d) := by
+    simp only [translateByClassReps_def, classRep_def, map_mul, map_inv,
+      S.ratToFin_splitInclusion k₀ a, a', e, mul_assoc, mul_inv_cancel_left]
+  have hu_lat : S.translateByClassReps k₀ c c u ∈
+      besselU ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])) := by
+    have hc_S : S.classRep k₀ c ∈ besselS ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])) :=
+      S.classRep_def k₀ c ▸ besselH_le_besselS (S.inclHFin_mem_besselH k₀ (Quotient.out c))
+    simpa [translateByClassReps_def, mul_assoc] using
+      conj_mem_besselU_of_mem_besselS (inv_mem hc_S) (S.ratToFin_mem_besselU k₀ hu)
+  have ha_level : (Quotient.out c)⁻¹ *
+      (FramedHermitianSpace.standard E κ).finiteRationalEmbedding a' * Quotient.out d ∈ S.level :=
+    hlevel (S.mem_principalLevel_of_besselU_mul hu_lat (S.inclHFin_mem_besselH k₀ _)
+      (hsplit ▸ hγ_level))
+  have ha'_mem : (FramedHermitianSpace.standard E κ).finiteRationalEmbedding a' ∈
+      (FramedHermitianSpace.standard E κ).finiteRationalPoints :=
+    (FramedHermitianSpace.standard E κ).finiteRationalPoints_def ▸ ⟨a', rfl⟩
+  have hcd : c = d := by
+    rw [← Quotient.out_eq c, ← Quotient.out_eq d]
+    exact Quotient.sound (DoubleCoset.rel_iff.2 ⟨_, inv_mem ha'_mem, _, ha_level, by group⟩)
+  subst hcd
+  have hm : (FramedHermitianSpace.standard E κ).finiteRationalEmbedding a' ∈
+      mackeySubgroup (Quotient.out c) S.level
+        (FramedHermitianSpace.standard E κ).finiteRationalPoints :=
+    mem_mackeySubgroup_iff.2 ⟨ha'_mem, by simpa [mul_assoc] using ha_level⟩
+  rw [S.free (Quotient.out c), Subgroup.mem_bot] at hm
+  have ha_eq : a = 1 := by
+    simpa [a'] using congrArg e <|
+      (FramedHermitianSpace.standard E κ).finiteRationalEmbedding_injective
+        (hm.trans (map_one _).symm)
+  subst ha_eq
+  exact ⟨rfl, S.mem_classUnipotent_iff.2 ⟨by simpa using hu, by simpa using hγ_level⟩⟩
 
 /-! ### The Bessel tensor kernels -/
 
