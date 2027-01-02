@@ -19,9 +19,10 @@ The parametric area of a map from a finite-dimensional Euclidean domain is the i
 of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Frobenius
 norm of its manifold derivative. In dimension two area is at most energy.
 For a.e. measurable energy density and finite area, equality holds exactly when the two
-densities agree almost everywhere. Area only depends on
-the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
-invariant under linear changes of parameters.
+densities agree almost everywhere. They agree at a point exactly when the derivative columns
+there are orthogonal and of equal length, so for a `C¹` map of finite energy equality forces this
+almost everywhere. Area only depends on the germs of the map at almost every point of
+the carrier, vanishes for constant maps, and is invariant under linear changes of parameters.
 If the parametrization is differentiable almost everywhere on the carrier and the outer map is
 differentiable with differential norm at most `C` at the corresponding image points, the area
 of the composite is at most `C ^ dim F` times the original area.
@@ -88,13 +89,13 @@ theorem riemannianJacobian_le_mapDirichletEnergyDensity
       simp only [ContinuousLinearMap.coe_coe]
       nlinarith [sq_nonneg (‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ - ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖)]
 
-/-- Equality of Jacobian and energy in dimension two says that the derivative columns
-are orthogonal and have equal length. This includes the zero derivative. -/
-theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff
+/-- On a two-dimensional domain the squared Riemannian Jacobian is the Gram determinant
+`|D b₀|² |D b₁|² − ⟪D b₀, D b₁⟫²` of the derivative columns in an orthonormal basis `b₀, b₁`. -/
+theorem riemannianJacobian_sq_eq_norm_sq_mul_norm_sq_sub_inner_sq
     (b : OrthonormalBasis (Fin 2) ℝ F) (f : F → M) (x : F) :
-    riemannianJacobian (I := I) b.toBasis f x = mapDirichletEnergyDensity I f x ↔
-      ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ = 0 ∧
-        ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ = ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ := by
+    riemannianJacobian (I := I) b.toBasis f x ^ 2 =
+      ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ ^ 2 * ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ ^ 2 -
+        ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ ^ 2 := by
   let D : F →L[ℝ] TangentSpace I (f x) := mfderiv 𝓘(ℝ, F) I f x
   let u := D (b 0)
   let v := D (b 1)
@@ -110,6 +111,21 @@ theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff
           D.toLinearMap.normDet_sq_eq_det_gram b
       _ = _ := by
         rw [Matrix.real_det_gram_fin_two, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  exact hJ
+
+/-- Equality of Jacobian and energy in dimension two says that the derivative columns
+are orthogonal and have equal length. This includes the zero derivative. -/
+theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff
+    (b : OrthonormalBasis (Fin 2) ℝ F) (f : F → M) (x : F) :
+    riemannianJacobian (I := I) b.toBasis f x = mapDirichletEnergyDensity I f x ↔
+      ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ = 0 ∧
+        ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ = ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ := by
+  let D : F →L[ℝ] TangentSpace I (f x) := mfderiv 𝓘(ℝ, F) I f x
+  let u := D (b 0)
+  let v := D (b 1)
+  have hJ : riemannianJacobian (I := I) b.toBasis f x ^ 2 =
+      ‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2 :=
+    riemannianJacobian_sq_eq_norm_sq_mul_norm_sq_sub_inner_sq b f x
   have hE : mapDirichletEnergyDensity I f x = (‖u‖ ^ 2 + ‖v‖ ^ 2) / 2 := by
     rw [mapDirichletEnergyDensity_eq_sum b, Fin.sum_univ_two]
     rfl
@@ -383,6 +399,32 @@ theorem _root_.AEMeasurable.parametricAreaOn_eq_mapDirichletEnergyOn_iff_eq_top_
   simpa only [riemannianJacobian_eq_normDet] using
     (ENNReal.ofReal_eq_ofReal_iff (riemannianJacobian_nonneg (I := I) b.toBasis f z)
       (mapDirichletEnergyDensity_nonneg (I := I) f z))
+
+/-- **Equality of area and finite energy forces weak conformality.** Let `f` be `C¹` on an open
+set `U` of a two-dimensional domain, into a manifold with a continuous Riemannian metric. If the
+energy of `f` on a subset `s ⊆ U` is finite and equal to its area there, then almost everywhere
+on `s` the derivative columns in any orthonormal basis are orthogonal and have equal length.
+The converse, with no hypotheses, is
+`TauCeti.parametricAreaOn_eq_mapDirichletEnergyOn_of_ae`. -/
+theorem ae_inner_eq_zero_and_norm_eq_of_parametricAreaOn_eq [IsManifold I 1 M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (b : OrthonormalBasis (Fin 2) ℝ F) {f : F → M} {U s : Set F} (hU : IsOpen U)
+    (hf : ContMDiffOn 𝓘(ℝ, F) I 1 f U) (hsU : s ⊆ U) (hE : mapDirichletEnergyOn I f s ≠ ⊤)
+    (hA : parametricAreaOn I f s = mapDirichletEnergyOn I f s) :
+    ∀ᵐ x ∂volume.restrict s,
+      ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ = 0 ∧
+        ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ = ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ := by
+  -- The energy density is continuous on `U`, hence almost everywhere measurable on `U ⊇ s`.
+  have hcont : ContinuousOn (mapDirichletEnergyDensity I f) U := by
+    have h0 := hf.continuousOn_norm_mfderiv le_rfl hU (b 0)
+    have h1 := hf.continuousOn_norm_mfderiv le_rfl hU (b 1)
+    exact (((h0.pow 2).add (h1.pow 2)).div_const 2).congr fun x _ ↦ by
+      simp [mapDirichletEnergyDensity_eq_sum b, Fin.sum_univ_two]
+  have hmeas : AEMeasurable (mapDirichletEnergyDensity I f) (volume.restrict s) :=
+    (hcont.aemeasurable hU.measurableSet).mono_measure (Measure.restrict_mono hsU le_rfl)
+  have hae := (hmeas.parametricAreaOn_eq_mapDirichletEnergyOn_iff_eq_top_or_ae_eq b).1 hA
+  filter_upwards [hae.resolve_left (hA.trans_ne hE)] with x hx
+  exact (riemannianJacobian_eq_mapDirichletEnergyDensity_iff b f x).1 hx
 
 end TauCeti
 

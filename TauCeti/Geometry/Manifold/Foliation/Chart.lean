@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Foliation.LeafwisePath
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrTarget
 public import TauCeti.Logic.Equiv.PartialEquiv
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Geometry.Manifold.Distribution.FlatChart
@@ -54,6 +55,13 @@ through every point do have a ball, centred at the image of the point, as target
   with constant transverse coordinate in a foliation chart is tangent to `F`, and it is leafwise
   where its horizontal coordinate is `C¹`
   (`TauCeti.Foliation.IsFoliationChart.isLeafwiseAt_symm_comp_mk`).
+* `TauCeti.Foliation.IsFoliationChart.countable_setOf_mem_slice`: a plaque of one foliation chart
+  meets a transverse slice of another in countably many points.
+* `TauCeti.Foliation.IsFoliationChart.finiteDimensional`: the horizontal factor of a foliation
+  chart with nonempty domain is finite-dimensional.
+* `TauCeti.Foliation.isFoliationChart_restrTarget_of_map_mfderiv_eq_ker_snd`: a chart flattening `F`
+  onto the horizontal subspace restricts to a foliation chart onto any open box, with convex
+  horizontal side, in its target.
 * `TauCeti.Foliation.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd`: a chart flattening `F`
   onto the horizontal subspace restricts to a foliation chart about any point of its domain.
 * `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold with
@@ -299,7 +307,67 @@ theorem exists_mem_nhds_snd_eq_iff (hφ : F.IsFoliationChart φ) (hψ : F.IsFoli
   exact ⟨V ∩ W, inter_mem hV hW, fun y hy z hz ↦
     ⟨hforward y hy.1 z hz.1, hbackward y hy.2 z hz.2⟩⟩
 
+/-- The horizontal factor `P` of a foliation chart with nonempty domain is finite-dimensional: it is
+the image of a tangent space of the foliation under the differential of the chart. -/
+theorem finiteDimensional (hφ : F.IsFoliationChart φ) (hne : φ.source.Nonempty) :
+    FiniteDimensional ℝ P := by
+  obtain ⟨y, hy⟩ := hne
+  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+  obtain ⟨U, -, hyU, X, hX⟩ := isContMDiffDistribution_iff.1 F.isContMDiffDistribution y
+  have : Module.Finite ℝ (F.distribution y) := hX.span_eq hyU ▸ .span_of_finite ℝ (finite_range _)
+  have hker := Module.Finite.map (F.distribution y) (mfderiv I 𝓘(ℝ, P × Q) φ y).toLinearMap
+  rw [hφ.map_mfderiv_distribution y hy] at hker
+  have : Module.Finite ℝ (LinearMap.ker (LinearMap.snd ℝ P Q)) := hker
+  exact .of_surjective ((LinearMap.fst ℝ P Q).domRestrict (LinearMap.ker (LinearMap.snd ℝ P Q)))
+    fun a ↦ ⟨⟨(a, 0), rfl⟩, rfl⟩
+
+/-- A plaque of a foliation chart `φ` meets a transverse slice `{y ∈ ψ.source | (ψ y).1 = a}` of
+another foliation chart `ψ` in countably many points: near a point of the intersection the plaques
+of the two charts agree, and a plaque of `ψ` meets the slice once. -/
+theorem countable_setOf_mem_slice (hφ : F.IsFoliationChart φ)
+    (hψ : F.IsFoliationChart ψ) (hm : 1 ≤ m) (hm' : 1 ≤ m') (a : P') (v : Q) :
+    {b : P | (b, v) ∈ φ.target ∧ φ.symm (b, v) ∈ ψ.source ∧
+      (ψ (φ.symm (b, v))).1 = a}.Countable := by
+  obtain hempty | ⟨b₀, hb₀, -⟩ := eq_empty_or_nonempty {b : P | (b, v) ∈ φ.target ∧
+      φ.symm (b, v) ∈ ψ.source ∧ (ψ (φ.symm (b, v))).1 = a}
+  · exact hempty ▸ countable_empty
+  have : FiniteDimensional ℝ P := hφ.finiteDimensional ⟨_, φ.map_target hb₀⟩
+  have : ProperSpace P := FiniteDimensional.proper_real P
+  refine (HereditarilyLindelofSpace.isLindelof _).countable_of_isDiscrete
+    (isDiscrete_iff_forall_mem_exists_isOpen.2 ?_)
+  rintro b ⟨hb, hbψ, hba⟩
+  obtain ⟨U, hU, he⟩ := hφ.exists_mem_nhds_snd_eq_iff hψ hm hm' (φ.map_target hb) hbψ
+  have hcont : ContinuousAt (fun c : P ↦ φ.symm (c, v)) b :=
+    (φ.symm.contMDiffOn.continuousOn.continuousAt (φ.open_target.mem_nhds hb)).comp
+      (f := fun c : P ↦ (c, v)) (by fun_prop)
+  obtain ⟨V, hVU, hV, hbV⟩ := mem_nhds_iff.1 (hcont hU)
+  refine ⟨V, hV, Subset.antisymm ?_ (singleton_subset_iff.2 ⟨hbV, hb, hbψ, hba⟩)⟩
+  rintro c ⟨hcV, hc, hcψ, hca⟩
+  have hrb : φ (φ.symm (b, v)) = (b, v) := φ.right_inv hb
+  have hrc : φ (φ.symm (c, v)) = (c, v) := φ.right_inv hc
+  -- Near `φ.symm (b, v)` the plaques of the two charts agree, so `ψ` takes the same value.
+  have hsnd := (he _ (hVU hcV) _ (hVU hbV)).1 (by rw [hrb, hrc])
+  have hψe := ψ.injOn hcψ hbψ (Prod.ext (hca.trans hba.symm) hsnd)
+  exact congrArg Prod.fst (φ.symm.injOn hc hb hψe)
+
 end IsFoliationChart
+
+/-- **Restricting a flattening chart to a box.** If the differential of a partial diffeomorphism
+`Φ : M → P × Q` carries the tangent space of `F` onto the horizontal subspace `P × {0}` throughout
+its source, and the target of `Φ` contains the product `A ×ˢ B` of a convex open set `A` and an open
+set `B`, then the restriction of `Φ` with target `A ×ˢ B` is a foliation chart of `F`. -/
+theorem isFoliationChart_restrTarget_of_map_mfderiv_eq_ker_snd (F : Foliation I n M k)
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m)
+    (hΦ : ∀ y ∈ Φ.source, (F.distribution y).map (mfderiv I 𝓘(ℝ, P × Q) Φ y).toLinearMap =
+      LinearMap.ker (LinearMap.snd ℝ P Q))
+    {A : Set P} {B : Set Q} (hA : Convex ℝ A) (hAo : IsOpen A) (hBo : IsOpen B)
+    (hAB : A ×ˢ B ⊆ Φ.target) :
+    F.IsFoliationChart (Φ.restrTarget (A ×ˢ B) (hAo.prod hBo)) where
+  exists_target_eq_prod := ⟨A, B, hA, by rw [Φ.restrTarget_target, inter_eq_right.2 hAB]⟩
+  map_mfderiv_distribution y hy := by
+    rw [Φ.restrTarget_source] at hy
+    rw [Φ.coe_restrTarget]
+    exact hΦ y hy.1
 
 /-- A partial diffeomorphism `Φ : M → P × Q` whose differential carries the tangent space of `F`
 onto the horizontal subspace `P × {0}` throughout its source restricts, around any point `x` of its
@@ -312,26 +380,16 @@ theorem exists_isFoliationChart_of_map_mfderiv_eq_ker_snd (F : Foliation I n M k
     ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (r : ℝ), F.IsFoliationChart φ ∧
       x ∈ φ.source ∧ 0 < r ∧ φ.target = Metric.ball (φ x) r ∧ φ.source ⊆ Φ.source ∧
         (φ : M → P × Q) = Φ := by
-  -- Restrict to the preimage of a ball about `Φ x` inside the target of `Φ`.
+  -- Restrict to a ball about `Φ x` inside the target of `Φ`, which is a product of balls.
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Φ.open_target (Φ x) (Φ.map_source hx)
-  have hs : IsOpen (Φ.source ∩ Φ ⁻¹' Metric.ball (Φ x) r) :=
-    Φ.contMDiffOn.continuousOn.isOpen_inter_preimage Φ.open_source Metric.isOpen_ball
-  let φ := Φ.restrOpen _ hs
-  have hφsrc : φ.source = Φ.source ∩ (Φ.source ∩ Φ ⁻¹' Metric.ball (Φ x) r) :=
-    Φ.restrOpen_source hs
-  have hφ : (φ : M → P × Q) = Φ := Φ.coe_restrOpen hs
-  have htarget : φ.target = Metric.ball (φ x) r := by
-    ext w
-    simp only [φ, PartialDiffeomorph.restrOpen_target, PartialDiffeomorph.coe_restrOpen,
-      mem_inter_iff, mem_preimage]
-    refine ⟨fun ⟨hw, _, hw'⟩ ↦ ?_, fun hw ↦ ⟨hball hw, Φ.map_target (hball hw), ?_⟩⟩
-    · rwa [Φ.right_inv hw] at hw'
-    · rwa [Φ.right_inv (hball hw)]
-  have hsub : φ.source ⊆ Φ.source := fun y hy ↦ (hφsrc ▸ hy).1
-  refine ⟨φ, r, ⟨⟨Metric.ball (φ x).1 r, Metric.ball (φ x).2 r, convex_ball _ _, ?_⟩,
-    fun y hy ↦ hφ ▸ hΦ y (hsub hy)⟩, hφsrc ▸ ⟨hx, hx, Metric.mem_ball_self hr⟩, hr, htarget,
-    hsub, hφ⟩
-  rw [htarget, ball_prod_same]
+  rw [← Prod.eta (Φ x), ← ball_prod_same] at hball
+  refine ⟨_, r, F.isFoliationChart_restrTarget_of_map_mfderiv_eq_ker_snd Φ hΦ (convex_ball _ r)
+    Metric.isOpen_ball Metric.isOpen_ball hball, ?_, hr, ?_, ?_, Φ.coe_restrTarget _⟩
+  · rw [Φ.restrTarget_source]
+    exact ⟨hx, Metric.mem_ball_self hr, Metric.mem_ball_self hr⟩
+  · rw [Φ.restrTarget_target, Φ.coe_restrTarget, inter_eq_right.2 hball, ball_prod_same]
+  · rw [Φ.restrTarget_source]
+    exact inter_subset_left
 
 /-- If the differential of `ψ` carries the tangent spaces of `F` onto the horizontal subspace,
 then the domains of its restrictions to balls centred at `ψ x` form a neighbourhood basis at `x`.
