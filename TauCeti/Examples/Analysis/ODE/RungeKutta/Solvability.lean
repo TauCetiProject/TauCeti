@@ -23,8 +23,8 @@ These examples test the constants of `TauCeti.ButcherTableau.existsUnique_isStag
   attained. The smallness condition is sharp for this tableau: at `h L = 1` there is no stage
   vector for `y ≠ 0` (`TauCeti.Examples.ButcherTableau.implicitEuler_not_isStage_linear`).
 * On the nonlinear field `f t u = sin u`, which is `1`-Lipschitz, the stage equation
-  `k = sin (y + h k)` has exactly one solution for every `|h| < 1`. For `h > 1` and `y = 0` it has
-  more than one.
+  `k = sin (y + h k)` has exactly one solution for every `|h| < 1`. For `h > 1` and `y = 0` it does
+  not have exactly one solution.
 * Completeness is needed. On the polynomial functions of `x ∈ [0, 1]` with the supremum norm the
   field `f t u = 1 + x u` is `1`-Lipschitz, but for `y = 0` there is no stage vector for any step
   `h ≠ 0`: the stage equation `k = 1 + h x k` says that `(1 - h x) k = 1`, and `1 - h x` has no
@@ -72,7 +72,8 @@ theorem existsUnique_isStage_implicitEuler_sin {h : ℝ} (hh : |h| < 1) (t y : �
 
 /-- **The step-size condition is needed for the uniqueness of the stage vector.** For `h > 1` the
 stage equation `k = sin (h k)` of the implicit Euler method, for the `1`-Lipschitz field
-`f t u = sin u` and the state `0`, has more than one solution: `0`, and a number in `(0, 1]`. -/
+`f t u = sin u` and the state `0`, does not have exactly one solution. The reason is that it has the
+solution `0` and, by the intermediate value theorem, another one in `(0, 1]`. -/
 theorem not_existsUnique_isStage_implicitEuler_sin {h : ℝ} (hh : 1 < h) (t : ℝ) :
     ¬∃! k, implicitEuler.IsStage (fun _ u ↦ Real.sin u) t 0 h k := by
   intro hu
@@ -115,7 +116,8 @@ theorem lipschitzWith_polynomialField : LipschitzWith 1 polynomialField := by
   refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
   rw [polynomialField, polynomialField, dist_add_left, dist_eq_norm, ← mul_sub, dist_eq_norm]
   refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  refine (ContinuousMap.norm_le _ (by simp)).2 fun x ↦ ?_
+  rw [AddSubgroupClass.coe_norm, ContinuousMap.norm_le _ (by simp)]
+  intro x
   simpa [abs_of_nonneg x.property.1] using x.property.2
 
 /-- **Completeness is needed for the solvability of the stage equations.** On the polynomial

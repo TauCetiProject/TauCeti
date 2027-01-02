@@ -13,10 +13,11 @@ public import TauCeti.Analysis.ODE.OneStep.Convergence
 Each theorem below shows that one hypothesis of a theorem on one-step methods cannot be dropped:
 there is an example on `ℝ` that satisfies the other hypotheses and for which the conclusion fails.
 
-* The stability theorems assume nonnegative steps. For the increment `Φ t u s = u` for `s ≥ 0` and
-  `-u` for `s < 0`, which is `1`-Lipschitz in `u`, the steps `1, -1` lead back to the first node,
-  but they multiply the distance of two numerical solutions by `4`
-  (`TauCeti.Examples.OneStep.exists_exp_mul_lt_norm_oneStepSeq_sub_of_neg_step`).
+* The stability theorems assume nonnegative steps. There is an increment that is `1`-Lipschitz in
+  the state and for which the stability bound fails after the steps `1, -1`
+  (`TauCeti.Examples.OneStep.exists_exp_mul_lt_norm_oneStepSeq_sub_of_neg_step`). The increment used
+  in the proof is `Φ t u s = u` for `s ≥ 0` and `-u` for `s < 0`: the two steps lead back to the
+  first node, but they multiply the distance of two numerical solutions by `4`.
 * They also assume that the increment is Lipschitz in the state. For the continuous increment
   `Φ t u s = √|u|`, no constant bounds the distance after one step of size `1` by a multiple of the
   distance of the initial values
@@ -72,7 +73,8 @@ theorem exists_mul_lt_norm_oneStepSeq_sub_sqrt (C : ℝ) :
 /-- **A defect `O(s)` is not enough for convergence.** The method with increment function `0`, which
 is `0`-Lipschitz in the state, has the defect `s` along `y t = t`. So the hypotheses of
 `TauCeti.exists_forall_norm_sub_oneStepSeq_uniform_le` other than `p ≠ 0` hold on `[0, 1]` with
-`p = 0` and `C = 1`, but for every number `N` of steps the error at the last node is `1`. -/
+`p = 0` and `C = 1`. But the errors at the nodes are not at most `1 / 2` for all large numbers `N`
+of steps, since for `N ≥ 1` the error at the last node is `1`. -/
 theorem not_exists_forall_norm_sub_oneStepSeq_zero_le :
     (∀ t s : ℝ, 0 ≤ s → ‖oneStepDefect 0 (fun r : ℝ ↦ r) t s‖ ≤ 1 * s ^ (0 + 1)) ∧
       ¬∃ N₀ : ℕ, ∀ N ≥ N₀, ∀ n ≤ N,

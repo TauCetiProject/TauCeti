@@ -11,8 +11,8 @@ public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Sufficiency
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
 
@@ -38,9 +38,9 @@ and the classical Runge–Kutta method attain the bound with one to four stages,
 no stages has no order `p ≥ 1`.
 
 That the tableau is explicit cannot be dropped in the characterisation either. The implicit midpoint
-method satisfies `c = A 𝟙` and the order conditions through two, but for `u' = u ^ 2` and small
-steps its stage equation has two solutions. The increment function, which is defined by the unique
-stage vector, is then `0`, and the method does not even have order one.
+method satisfies `c = A 𝟙` and the order conditions through two, but it does not even have order
+one. The reason is that for `u' = u ^ 2` and small steps its stage equation has two solutions, and
+then the increment function, which is defined by the unique stage vector, is `0`.
 -/
 
 public section
@@ -164,8 +164,9 @@ private theorem squareField_smul_single (r : ℝ) :
   simp [squareField]
 
 /-- The field is smooth. -/
-private theorem contDiff_squareField : ContDiff ℝ ∞ squareField :=
-  ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff.pow 2).smul contDiff_const
+private theorem contDiff_squareField : ContDiff ℝ ∞ squareField := by
+  unfold squareField
+  fun_prop
 
 /-- The curve `t ↦ 1 / (1 - t)` solves `u' = u ^ 2` on `[0, 1 / 2]`. -/
 private theorem isIntegralCurveOn_squareField :
@@ -176,7 +177,8 @@ private theorem isIntegralCurveOn_squareField :
     (((hasDerivAt_id' t).const_sub 1).fun_inv hne).smul_const _ |>.hasDerivWithinAt
 
 /-- For `h < 1 / 2`, `h ≠ 0`, the stage equation `k = (1 + (h / 2) k) ^ 2` of the implicit midpoint
-method has the two solutions `((1 ± √(1 - 2 h)) / h) ^ 2`. -/
+method does not have exactly one solution, since `((1 ± √(1 - 2 h)) / h) ^ 2` are two distinct
+solutions. -/
 private theorem not_existsUnique_isStage_implicitMidpoint_squareField {h : ℝ} (hh : h ≠ 0)
     (hh2 : h < 1 / 2) (t : ℝ) :
     ¬∃! k, implicitMidpoint.IsStage (fun _ ↦ squareField) t (EuclideanSpace.single 0 1) h k := by
@@ -204,10 +206,9 @@ and small steps its stage equation has two solutions, so that `TauCeti.ButcherTa
 `0`. -/
 theorem implicitMidpoint_not_hasOrder_one : ¬implicitMidpoint.HasOrder 1 := by
   intro hT
-  obtain ⟨C, hC⟩ := hasOrder_iff.1 hT 1 _ _ 0 (1 / 2)
-    (show ContDiff ℝ ∞ (uncurry fun _ : ℝ ↦ squareField) from
-      contDiff_squareField.comp contDiff_snd)
-    isIntegralCurveOn_squareField
+  have hf : ContDiff ℝ ∞ (uncurry fun _ : ℝ ↦ squareField) := by
+    simpa [uncurry_def, comp_def] using contDiff_squareField.comp contDiff_snd
+  obtain ⟨C, hC⟩ := hasOrder_iff.1 hT 1 _ _ 0 (1 / 2) hf isIntegralCurveOn_squareField
   -- The defect of the step from `0` is at least `h`, which is not `O(h ^ 2)`.
   have hle {h : ℝ} (hh : 0 < h) (hh2 : h < 1 / 2) : 1 ≤ C * h := by
     have hd := hC 0 h le_rfl hh.le (by linarith)
