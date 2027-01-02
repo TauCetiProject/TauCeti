@@ -255,20 +255,9 @@ theorem IsBounded.image_of_isPseudoUniformizer {A B F : Type*} [MonoidWithZero A
     [TopologicalSpace A] [MonoidWithZero B] [TopologicalSpace B] [ContinuousMul B]
     [FunLike F A B] [MonoidWithZeroHomClass F A B] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ)
     {φ : F} (hφ : ContinuousAt φ 0) {S : Set A} (hS : IsBounded S) :
-    IsBounded (φ '' S) := by
-  refine isBounded_iff.mpr fun U hU ↦ ?_
-  obtain ⟨W₁, hW₁, W₂, hW₂, hW⟩ := Filter.mem_prod_iff.mp
-    ((by simpa [nhds_prod_eq] using (continuous_mul (M := B)).tendsto ((0 : B), (0 : B)) :
-      Filter.Tendsto (fun p : B × B ↦ p.1 * p.2) (𝓝 0 ×ˢ 𝓝 0) (𝓝 0)) hU)
-  obtain ⟨m, hm⟩ := hS.exists_pow_mul_subset hϖ.isTopologicallyNilpotent (hφ (map_zero φ ▸ hW₂))
-  obtain ⟨u, hu⟩ := hϖ.isUnit.pow m
-  let v : Bˣ := Units.map (MonoidHom.ofClass φ) u
-  refine ⟨(· * (↑v⁻¹ : B)) ⁻¹' W₁,
-    (continuous_id.mul continuous_const).continuousAt.preimage_mem_nhds (by simpa using hW₁), ?_⟩
-  rintro _ ⟨b, hb, _, ⟨s, hs, rfl⟩, rfl⟩
-  have hmem₂ : (v : B) * φ s ∈ W₂ := by
-    simpa [v, hu, ← map_pow, ← map_mul] using hm (Set.mul_mem_mul (Set.mem_singleton _) hs)
-  simpa [mul_assoc] using hW (Set.mk_mem_prod hb hmem₂)
+    IsBounded (φ '' S) :=
+  hS.image_of_isTopologicallyNilpotent_of_isUnit_map hϖ.isTopologicallyNilpotent (hϖ.isUnit.map φ)
+    hφ
 
 /-- **Out of a topological monoid with zero admitting a pseudouniformiser, any morphism continuous
 at zero preserves power-boundedness.** -/

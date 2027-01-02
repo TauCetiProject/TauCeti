@@ -67,6 +67,8 @@ AINTLIB's `Bounded.lean`; its proofs were not used.
 * `TauCeti.Huber.IsBounded.image`: a morphism continuous at zero which is open at zero preserves
   boundedness, and `TauCeti.Huber.isBounded_image_ringEquiv_iff` transports boundedness along a
   topological ring isomorphism.
+* `TauCeti.Huber.IsBounded.image_of_isTopologicallyNilpotent_of_isUnit_map`: a morphism continuous
+  at zero that sends some topologically nilpotent element to a unit preserves boundedness.
 * `TauCeti.Huber.IsBounded.of_image_of_isInducing`: a set whose image under an inducing morphism is
   bounded is bounded.
 * `TauCeti.Huber.isBounded_prod_iff`: a subset of a product of two topological rings, or more
@@ -358,6 +360,25 @@ theorem IsBounded.image_of_isOpenMap {F : Type*} [FunLike F M N] [ZeroHomClass F
     [MulHomClass F M N] {f : F} (hf : ContinuousAt f 0) (hf₀ : IsOpenMap f) {S : Set M}
     (hS : IsBounded S) : IsBounded (f '' S) :=
   hS.image hf fun _ hV ↦ map_zero f ▸ hf₀.image_mem_nhds hV
+
+/-- **A morphism continuous at zero sends bounded sets to bounded sets** if it sends some
+topologically nilpotent element of its source to a unit of its target. -/
+theorem IsBounded.image_of_isTopologicallyNilpotent_of_isUnit_map {F : Type*} [ContinuousMul N]
+    [FunLike F M N] [MonoidWithZeroHomClass F M N] {ϖ : M} (hϖ : IsTopologicallyNilpotent ϖ)
+    {φ : F} (hu : IsUnit (φ ϖ)) (hφ : ContinuousAt φ 0) {S : Set M} (hS : IsBounded S) :
+    IsBounded (φ '' S) := by
+  refine isBounded_iff.mpr fun U hU ↦ ?_
+  obtain ⟨W₁, hW₁, W₂, hW₂, hW⟩ := Filter.mem_prod_iff.mp
+    ((by simpa [nhds_prod_eq] using (continuous_mul (M := N)).tendsto ((0 : N), (0 : N)) :
+      Filter.Tendsto (fun p : N × N ↦ p.1 * p.2) (𝓝 0 ×ˢ 𝓝 0) (𝓝 0)) hU)
+  obtain ⟨m, hm⟩ := hS.exists_pow_mul_subset hϖ (hφ (map_zero φ ▸ hW₂))
+  obtain ⟨v, hv⟩ := hu.pow m
+  refine ⟨(· * (↑v⁻¹ : N)) ⁻¹' W₁,
+    (continuous_id.mul continuous_const).continuousAt.preimage_mem_nhds (by simpa using hW₁), ?_⟩
+  rintro _ ⟨b, hb, _, ⟨s, hs, rfl⟩, rfl⟩
+  have hmem₂ : (v : N) * φ s ∈ W₂ := by
+    simpa [hv, ← map_pow, ← map_mul] using hm (Set.mul_mem_mul (Set.mem_singleton _) hs)
+  simpa [mul_assoc] using hW (Set.mk_mem_prod hb hmem₂)
 
 /-- **An inducing morphism reflects boundedness**: a set with bounded image is bounded. -/
 theorem IsBounded.of_image_of_isInducing {F : Type*} [FunLike F M N] [ZeroHomClass F M N]
