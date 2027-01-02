@@ -216,15 +216,16 @@ theorem sphereYamabeConstant_le_yamabeQuotient_sphere (hn : 2 < n) {u : sphere (
   rw [yamabeQuotient_def, finrank_euclideanSpace_fin, le_div_iff₀ hpos]
   simpa only [scalarCurvature_sphere] using sphereYamabeConstant_mul_rpow_le_integral_sphere hn hu
 
-/-- On the round sphere of dimension `n > 2`, the Yamabe quotient of the constant function `1` is
-`Y(Sⁿ)`. -/
-theorem yamabeQuotient_one_sphere (hn : 2 < n) :
+/-- On the round sphere `Sⁿ`, the Yamabe quotient of the constant function `1` is `Y(Sⁿ)`. -/
+theorem yamabeQuotient_one_sphere :
     yamabeQuotient (𝓡 n) (fun _ : sphere (0 : F) 1 ↦ (1 : ℝ)) = sphereYamabeConstant n := by
   rw [yamabeQuotient_one, finrank_euclideanSpace_fin]
   simp only [scalarCurvature_sphere, integral_const, smul_eq_mul]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [sphereYamabeConstant_def]
   have hV := roundSphereVolume_pos n
   rw [← riemannianTotalVolume_def, riemannianTotalVolume_sphere, sphereYamabeConstant_def,
-    ← one_sub_two_div_criticalExponent (by omega : n ≠ 0), Real.rpow_sub hV, Real.rpow_one]
+    ← one_sub_two_div_criticalExponent hn, Real.rpow_sub hV, Real.rpow_one]
   have := Real.rpow_pos_of_pos hV (2 / criticalExponent n)
   field_simp
 
@@ -233,7 +234,7 @@ quotient among nonzero `C¹` functions. -/
 theorem isMinOn_yamabeQuotient_one_sphere (hn : 2 < n) :
     IsMinOn (yamabeQuotient (𝓡 n))
       {u : sphere (0 : F) 1 → ℝ | ContMDiff (𝓡 n) 𝓘(ℝ) 1 u ∧ u ≠ 0} (fun _ ↦ 1) :=
-  fun _ hu ↦ (yamabeQuotient_one_sphere hn).trans_le
+  fun _ hu ↦ yamabeQuotient_one_sphere.trans_le
     (sphereYamabeConstant_le_yamabeQuotient_sphere hn hu.1 hu.2)
 
 /-- The Yamabe invariant `Y(Sⁿ, [g_round])` of the round sphere of dimension `n > 2`, the infimum
@@ -247,7 +248,7 @@ theorem sInf_weakYamabeQuotient_sphere (hn : 2 < n) :
     obtain ⟨v, hv⟩ := (NormedSpace.sphere_nonempty (x := (0 : F)) (r := 1)).2 zero_le_one
     exact Function.ne_iff.2 ⟨⟨v, hv⟩, one_ne_zero⟩
   rw [sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient (by rwa [finrank_euclideanSpace_fin])]
-  refine IsLeast.csInf_eq ⟨⟨_, ⟨contMDiff_const, hne⟩, yamabeQuotient_one_sphere hn⟩, ?_⟩
+  refine IsLeast.csInf_eq ⟨⟨_, ⟨contMDiff_const, hne⟩, yamabeQuotient_one_sphere⟩, ?_⟩
   rintro _ ⟨u, hu, rfl⟩
   exact sphereYamabeConstant_le_yamabeQuotient_sphere hn (hu.1.of_le (by simp)) hu.2
 
