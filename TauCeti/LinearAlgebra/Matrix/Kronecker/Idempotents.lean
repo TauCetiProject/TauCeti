@@ -81,6 +81,5 @@ theorem Matrix.IsIdempotentElem.rank_kronecker {A : Type*} [CommRing A] [IsLocal
     [CharZero A] {X : Matrix m m A} {Y : Matrix n n A} (hX : IsIdempotentElem X)
     (hY : IsIdempotentElem Y) : (X ⊗ₖ Y).rank = X.rank * Y.rank := by
   classical
-  refine IsIdempotentElem.rank_eq_of_trace_eq ?_ ?_
-  · rw [IsIdempotentElem, ← mul_kronecker_mul, hX.eq, hY.eq]
-  · rw [trace_kronecker, hX.trace_eq_rank, hY.trace_eq_rank, Nat.cast_mul]
+  refine IsIdempotentElem.rank_eq_of_trace_eq (hX.kronecker hY) ?_
+  rw [trace_kronecker, hX.trace_eq_rank, hY.trace_eq_rank, Nat.cast_mul]

@@ -66,7 +66,9 @@ theorem kZeroEquiv_of_split {n : ℕ} {B : FiniteRankAtlas 𝕜 X} {i : B ⟶ tr
     (he : IsIdempotentElem e) (hir : i ≫ r = 𝟙 B) (hri : r ≫ i = trivialMatrixHom e) :
     kZeroEquiv 𝕜 X (SplitK0.of B) = IdempotentMonoid.toKZero _ (.mk e he) := by
   rw [kZeroEquiv_of, AddEquiv.symm_apply_eq]
-  exact (KZero.splitK0Equiv_toKZero_mk he _ (Section.equivRangeMulVecLin hir hri)).symm
+  let θ := eqToIso (finiteProjectiveSectionFunctor_obj_obj 𝕜 X B)
+  exact (KZero.splitK0Equiv_toKZero_mk he _
+    (θ.toLinearEquiv.trans (Section.equivRangeMulVecLin hir hri))).symm
 
 /-- The class of an idempotent matrix `e` of continuous functions is the class of a direct summand
 of a trivial bundle, with projection given by `e`. -/
