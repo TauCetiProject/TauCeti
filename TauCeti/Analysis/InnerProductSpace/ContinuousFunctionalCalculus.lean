@@ -15,6 +15,7 @@ public import TauCeti.Analysis.InnerProductSpace.Complexification
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
@@ -87,6 +88,8 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   self-adjoint operators also intertwines their real functional calculi.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
+* `ContinuousLinearMap.smul_one_add_mul_cfc_div`: cancellation of an invertible shift in the
+  real functional calculus.
 * `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
   operator `C`.
 * `ContinuousLinearMap.IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply`,
@@ -265,6 +268,17 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
   · rw [cfc_apply_of_not_predicate _ hT, cfc_apply_of_not_predicate]
     · rfl
     · exact fun h ↦ hT (isSelfAdjoint_restrictScalars_iff.1 h)
+
+/-- Multiplication by an invertible shift cancels the denominator in the real calculus.
+The shift need not be positive, and the function need not be continuous. -/
+theorem smul_one_add_mul_cfc_div {T : E →L[𝕜] E} {α : ℝ}
+    (hA : IsUnit ((α : 𝕜) • (1 : E →L[𝕜] E) + T)) (f : ℝ → ℝ) :
+    ((α : 𝕜) • (1 : E →L[𝕜] E) + T) * cfc (fun t ↦ α * f t / (α + t)) T =
+      (α : 𝕜) • cfc f T := by
+  have hcast : algebraMap ℝ (E →L[𝕜] E) α = (α : 𝕜) • (1 : E →L[𝕜] E) := by
+    rw [IsScalarTower.algebraMap_apply ℝ 𝕜, Algebra.algebraMap_eq_smul_one]
+  rw [← hcast] at hA ⊢
+  rw [TauCeti.algebraMap_add_mul_cfc_div hA, IsScalarTower.algebraMap_smul 𝕜]
 
 /-- An operator intertwining self-adjoint operators on real or complex Hilbert spaces also
 intertwines their real functional calculi. Continuity is only required on the two spectra. -/

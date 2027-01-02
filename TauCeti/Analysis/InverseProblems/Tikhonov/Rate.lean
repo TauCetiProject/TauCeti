@@ -6,175 +6,190 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
+public import TauCeti.Analysis.InverseProblems.RegularizationScheme
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
-import Mathlib.Analysis.MeanInequalities
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus.Norm
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
-import TauCeti.Analysis.InverseProblems.RegularizationScheme
+import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# Convergence rates of Tikhonov regularization under source conditions
+# Tikhonov convergence rates under a power source condition
 
-For a bounded operator `K : X →L[𝕜] Y` between Hilbert spaces, `α > 0` and a function `f`
-of the Gram operator `K* K`, the exact-data error of Tikhonov regularization at
-`x = f(K* K) w` is again a function of `K* K`:
-`R_α K x - x = -g(K* K) w` with `g t = α f(t) / (α + t)`.
+Write `T = K* K`. When `α I + T` is invertible, the error on data `K (f(T) w)` is the
+negative of `t ↦ α f(t) / (α + t)` evaluated at `T` and applied to `w`.
+For `α > 0`, `f(t) = t^ν` and `0 ≤ ν ≤ 1`,
+weighted AM–GM gives the bias constant `ν^ν (1-ν)^(1-ν)`. In particular, at
+`ν = 1/2` both the bias and propagated noise estimates have prefactor `1/2`.
 
-Under the power source condition `x = (K* K)^ν w` with `0 ≤ ν ≤ 1`, the weighted
-arithmetic-geometric mean inequality gives `α t^ν / (α + t) ≤ α^ν` for `t ≥ 0`, and the norm
-bound of the continuous functional calculus turns this into the exact-data rate
-`‖R_α K x - x‖ ≤ α^ν ‖w‖`. With the noise bound `‖R_α‖ ≤ 1 / (2 √α)` this gives the error
-`δ / (2 √α) + α^ν ‖w‖` for data `‖yᵟ - K x‖ ≤ δ`, and the a priori choice
-`α = (δ / ‖w‖)^(2/(2ν+1))` gives the rate `(3/2) ‖w‖^(1/(2ν+1)) δ^(2ν/(2ν+1))`. No compactness of
-`K` is used. At `ν = 1` the source condition is `x ∈ R(K* K)`, and the exact-data rate `O(α)` is
-the best possible by saturation (`TauCeti.eq_zero_of_isLittleO_tikhonov_sub`).
+For a source ball `‖w‖ ≤ ρ` of positive radius and noise level `δ > 0`, a single parameter
+`α = (δ / ρ)^(2/(2ν+1))` gives the rate `δ^(2ν/(2ν+1))` throughout the ball.
 
-## Main statements
-
-* `TauCeti.tikhonov_apply_cfc_sub`: `R_α K f(K* K) w - f(K* K) w = -g(K* K) w` for
-  `g t = α f(t) / (α + t)`.
-* `TauCeti.norm_tikhonov_sub_le_rpow`: the exact-data rate `α^ν ‖w‖`, the noisy-data bound
-  `δ / (2 √α) + α^ν ‖w‖` and the a priori rate `(3/2) ‖w‖^(1/(2ν+1)) δ^(2ν/(2ν+1))` under the
-  source condition `x = (K* K)^ν w`, `0 ≤ ν ≤ 1`.
+The proofs work for bounded operators between real or complex Hilbert spaces,
+without a compactness or injectivity assumption.
 
 ## References
 
-* H. W. Engl, M. Hanke, A. Neubauer, *Regularization of Inverse Problems*, Kluwer, 1996:
-  Theorem 4.3 and Corollary 4.4, p. 74, and (5.17)–(5.18), p. 119.
+* H. W. Engl, M. Hanke, A. Neubauer, *Regularization of Inverse Problems*, Kluwer,
+  1996, Theorem 4.3, Corollary 4.4 and (5.17)–(5.18).
 -/
 
 public section
 
 open ContinuousLinearMap
+open scoped InnerProductSpace
 
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [CompleteSpace X]
   [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [CompleteSpace Y]
   [Algebra ℝ (X →L[𝕜] X)] [IsScalarTower ℝ 𝕜 (X →L[𝕜] X)]
 
+variable (K : X →L[𝕜] Y) {α ν : ℝ}
+
+open TauCeti
+
+namespace ContinuousLinearMap
+
+/-- **Exact-data Tikhonov error for a source function.** Only spectral values matter.
+If the source function is discontinuous on the spectrum, both calculi give zero. -/
+theorem tikhonov_apply_cfc_sub
+    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) (f : ℝ → ℝ) (w : X) :
+    tikhonov K α (K (cfc f (adjoint K ∘L K) w)) - cfc f (adjoint K ∘L K) w =
+      -(cfc (fun t ↦ α * f t / (α + t)) (adjoint K ∘L K) w) := by
+  have h := DFunLike.congr_fun (smul_one_add_mul_cfc_div hA f) w
+  simp only [mul_apply_eq_comp, add_apply, smul_apply, one_apply_eq_self, comp_apply] at h
+  rw [sub_eq_iff_eq_add, neg_add_eq_sub]
+  symm
+  apply eq_tikhonov_of_smul_add_adjoint_apply_eq K hA
+  rw [smul_sub, map_sub, map_sub, ← h]
+  abel
+
+end ContinuousLinearMap
+
 namespace TauCeti
 
-variable (K : X →L[𝕜] Y)
+/-- Weighted AM–GM gives the sharp bound for the scalar Tikhonov bias filter.
+For `0 < ν < 1`, equality holds at `t = α ν / (1 - ν)`. -/
+theorem mul_rpow_div_add_le (hα : 0 ≤ α) {t : ℝ} (ht : 0 ≤ t)
+    (hν : 0 ≤ ν) (hν' : ν ≤ 1) :
+    α * t ^ ν / (α + t) ≤ ν ^ ν * (1 - ν) ^ (1 - ν) * α ^ ν := by
+  obtain rfl | hα := hα.eq_or_lt
+  · simp only [zero_mul, zero_div]
+    have := sub_nonneg.mpr hν'
+    positivity
+  rw [div_le_iff₀ (by positivity : 0 < α + t)]
+  obtain rfl | h0 := hν.eq_or_lt
+  · simpa using ht
+  obtain rfl | h1 := hν'.eq_or_lt
+  · simp only [Real.rpow_one, sub_self, Real.rpow_zero, one_mul]
+    nlinarith [sq_nonneg α]
+  have hv := sub_pos.mpr h1
+  have h : t ^ ν * α ^ (1 - ν) ≤ (α + t) * (ν ^ ν * (1 - ν) ^ (1 - ν)) := by
+    rw [mul_comm (t ^ ν), mul_comm (ν ^ ν)]
+    simpa only [mul_div_cancel₀ _ hv.ne', mul_div_cancel₀ _ h0.ne'] using
+      Real.geom_mean_le_arith_mean2_weighted_div_mul hα.le ht hv h0 h0.le h1.le
+  have ha : α ^ (1 - ν) * α ^ ν = α := by rw [← Real.rpow_add hα, sub_add_cancel, Real.rpow_one]
+  calc
+    α * t ^ ν = t ^ ν * α ^ (1 - ν) * α ^ ν := by rw [mul_assoc, ha, mul_comm]
+    _ ≤ _ := by convert mul_le_mul_of_nonneg_right h (by positivity : 0 ≤ α ^ ν) using 1; ring
 
-/-- **The exact-data error of Tikhonov regularization in the functional calculus of `K* K`.**
-For `α > 0` and `x = f(K* K) w`, `R_α K x - x = -g(K* K) w` with `g t = α f(t) / (α + t)`. -/
-theorem tikhonov_apply_cfc_sub {α : ℝ} (hα : 0 < α) (f : ℝ → ℝ) (w : X) :
-    tikhonov K α (K (cfc f (adjoint K ∘L K) w)) - cfc f (adjoint K ∘L K) w =
-      -cfc (fun t ↦ α * f t / (α + t)) (adjoint K ∘L K) w := by
-  set T := adjoint K ∘L K
-  have hpos (t : ℝ) (ht : t ∈ spectrum ℝ T) : 0 < α + t :=
-    add_pos_of_pos_of_nonneg hα
-      (spectrum_nonneg_of_nonneg K.isPositive_adjoint_comp_self.nonneg ht)
-  have hden : ContinuousOn (fun t : ℝ ↦ α + t) (spectrum ℝ T) :=
-    continuousOn_const.add continuousOn_id
-  by_cases hf : ContinuousOn f (spectrum ℝ T)
+/-- For `0 ≤ ν < 1`, the maximum over `t ≥ 0` is attained at `t = α ν / (1 - ν)`. -/
+theorem isGreatest_image_Ici_mul_rpow_div_add (hα : 0 < α) (hν : 0 ≤ ν) (hν' : ν < 1) :
+    IsGreatest ((fun t : ℝ ↦ α * t ^ ν / (α + t)) '' Set.Ici 0)
+      (ν ^ ν * (1 - ν) ^ (1 - ν) * α ^ ν) := by
+  have hv := sub_pos.mpr hν'
+  refine ⟨⟨α * ν / (1 - ν), Set.mem_Ici.mpr (by positivity), ?_⟩, ?_⟩
   swap
-  · -- Then `g` is not continuous either, since `f t = g t (α + t) / α`, and both sides vanish.
-    have hg : ¬ ContinuousOn (fun t ↦ α * f t / (α + t)) (spectrum ℝ T) := fun hg ↦
-      hf <| ((hg.mul hden).div_const α).congr fun t ht ↦ by
-        have := (hpos t ht).ne'
-        simp only [Pi.mul_apply]
-        field_simp
-    simp [cfc_apply_of_not_continuousOn _ hf, cfc_apply_of_not_continuousOn _ hg]
-  have hg : ContinuousOn (fun t ↦ α * f t / (α + t)) (spectrum ℝ T) :=
-    (continuousOn_const.mul hf).div hden fun t ht ↦ (hpos t ht).ne'
-  -- In the functional calculus, `α g(T) + T g(T) = α f(T)`.
-  have key : α • cfc (fun t ↦ α * f t / (α + t)) T + T * cfc (fun t ↦ α * f t / (α + t)) T =
-      α • cfc f T := by
-    have h : cfc (fun t ↦ α * (α * f t / (α + t)) + t * (α * f t / (α + t))) T =
-        cfc (fun t ↦ α * f t) T := cfc_congr fun t ht ↦ by
-      have := (hpos t ht).ne'
-      field_simp
-    have hαg : ContinuousOn (fun t ↦ α * (α * f t / (α + t))) (spectrum ℝ T) :=
-      continuousOn_const.mul hg
-    have htg : ContinuousOn (fun t ↦ t * (α * f t / (α + t))) (spectrum ℝ T) :=
-      continuousOn_id.mul hg
-    rwa [cfc_add T _ _ hαg htg, cfc_const_mul α _ T hg, cfc_mul (fun t ↦ t) _ T continuousOn_id hg,
-      cfc_id' ℝ T, cfc_const_mul α f T hf] at h
-  -- Hence `x - g(T) w` solves the regularized normal equation with datum `K x`.
-  have hu := congrArg (· w) key
-  simp only [add_apply, mul_apply_eq_comp, comp_apply, RCLike.real_smul_eq_coe_smul (K := 𝕜),
-    smul_apply, T] at hu
-  have hA := K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα (𝕜 := 𝕜)
-  rw [← eq_tikhonov_of_smul_add_adjoint_apply_eq K hA
-    (x := cfc f T w - cfc (fun t ↦ α * f t / (α + t)) T w)]
-  · abel
-  · rw [smul_sub, map_sub, map_sub, ← hu]
-    abel
-
-/-- The exact-data rate `α^ν ‖w‖` under the source condition `x = (K* K)^ν w`, `0 ≤ ν ≤ 1`. -/
-private theorem norm_tikhonov_cfc_rpow_sub_le {ν : ℝ} (hν0 : 0 ≤ ν) (hν1 : ν ≤ 1) (w : X)
-    {α : ℝ} (hα : 0 < α) :
-    ‖tikhonov K α (K (cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w)) -
-      cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w‖ ≤ α ^ ν * ‖w‖ := by
-  rw [tikhonov_apply_cfc_sub K hα, norm_neg]
-  refine le_of_opNorm_le _ (norm_cfc_le_of_abs_le (by positivity) fun t ht ↦ ?_) w
-  have ht0 : 0 ≤ t := spectrum_nonneg_of_nonneg K.isPositive_adjoint_comp_self.nonneg ht
-  have hαt : 0 < α + t := by positivity
-  rw [abs_of_nonneg (by positivity), div_le_iff₀ hαt]
-  -- Weighted AM-GM: `t^ν α^(1-ν) ≤ ν t + (1 - ν) α ≤ α + t`.
-  have hamgm := Real.geom_mean_le_arith_mean2_weighted hν0 (sub_nonneg.2 hν1) ht0 hα.le
-    (add_sub_cancel ν 1)
-  have hsplit : α = α ^ ν * α ^ (1 - ν) := by
-    rw [← Real.rpow_add' hα.le (by simp), add_sub_cancel, Real.rpow_one]
-  calc α * t ^ ν = α ^ ν * (t ^ ν * α ^ (1 - ν)) := by
-        conv_lhs => rw [hsplit]
-        ring
-    _ ≤ α ^ ν * (α + t) := by
-        gcongr
-        nlinarith
-
-/-- The a priori parameter `α = (δ / a)^(2/(2ν+1))` balances the two terms of the error bound:
-`δ / (2 √α) + α^ν a = (3/2) a^(1/(2ν+1)) δ^(2ν/(2ν+1))`. -/
-private theorem div_two_mul_sqrt_add_rpow_mul_eq {ν a δ : ℝ} (hν : 0 ≤ ν) (ha : 0 < a)
-    (hδ : 0 < δ) :
-    δ / (2 * √((δ / a) ^ (2 / (2 * ν + 1)))) + ((δ / a) ^ (2 / (2 * ν + 1))) ^ ν * a =
-      3 / 2 * a ^ (1 / (2 * ν + 1)) * δ ^ (2 * ν / (2 * ν + 1)) := by
-  -- With `s = (δ / a)^(1/(2ν+1))`, the parameter is `s²` and `δ = a s^(2ν+1)`, so both terms
-  -- are multiples of `a s^(2ν)`.
-  have hp : 0 < 2 * ν + 1 := by positivity
-  set s := (δ / a) ^ (1 / (2 * ν + 1)) with hs
-  have hs0 : 0 < s := by positivity
-  have hα : (δ / a) ^ (2 / (2 * ν + 1)) = s ^ (2 : ℝ) := by
-    rw [hs, ← Real.rpow_mul (by positivity)]
-    ring_nf
-  have hδs : δ = a * s ^ (2 * ν + 1) := by
-    rw [hs, ← Real.rpow_mul (by positivity), one_div_mul_cancel hp.ne', Real.rpow_one]
-    field_simp
-  have h1 : (a * s ^ (2 * ν + 1)) ^ (2 * ν / (2 * ν + 1)) =
-      a ^ (2 * ν / (2 * ν + 1)) * s ^ (2 * ν) := by
-    rw [Real.mul_rpow ha.le (by positivity), ← Real.rpow_mul hs0.le, mul_div_cancel₀ _ hp.ne']
-  have h2 : a ^ (1 / (2 * ν + 1)) * a ^ (2 * ν / (2 * ν + 1)) = a := by
-    rw [← Real.rpow_add ha, ← add_div, add_comm, div_self hp.ne', Real.rpow_one]
-  rw [hα, ← Real.rpow_mul hs0.le, Real.rpow_two, Real.sqrt_sq hs0.le, hδs, h1,
-    Real.rpow_add_one hs0.ne']
+  · rintro _ ⟨t, ht, rfl⟩
+    exact mul_rpow_div_add_le hα.le ht hν hν'.le
+  dsimp only
+  rw [show α + α * ν / (1 - ν) = α / (1 - ν) by field_simp; ring,
+    Real.div_rpow (mul_nonneg hα.le hν) hv.le, Real.mul_rpow hα.le hν,
+    Real.rpow_sub hv 1 ν, Real.rpow_one]
   field_simp
-  linear_combination -3 * h2
-
-/-- **Convergence rates of Tikhonov regularization under a source condition.** Let
-`x = (K* K)^ν w` with `0 ≤ ν ≤ 1`. Then for every `α > 0` the exact-data error
-`‖R_α K x - x‖` is at most `α^ν ‖w‖`, and for data `‖yᵟ - K x‖ ≤ δ` the error
-`‖R_α yᵟ - x‖` is at most `δ / (2 √α) + α^ν ‖w‖`. For `w ≠ 0` and `δ > 0`, the a priori choice
-`α = (δ / ‖w‖)^(2/(2ν+1))` gives `‖R_α yᵟ - x‖ ≤ (3/2) ‖w‖^(1/(2ν+1)) δ^(2ν/(2ν+1))`. -/
-theorem norm_tikhonov_sub_le_rpow {ν : ℝ} (hν0 : 0 ≤ ν) (hν1 : ν ≤ 1) {w x : X}
-    (hx : cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w = x) :
-    (∀ α > 0, ‖tikhonov K α (K x) - x‖ ≤ α ^ ν * ‖w‖) ∧
-    (∀ α > 0, ∀ (δ : ℝ) (yδ : Y), ‖yδ - K x‖ ≤ δ →
-      ‖tikhonov K α yδ - x‖ ≤ δ / (2 * √α) + α ^ ν * ‖w‖) ∧
-    (w ≠ 0 → ∀ δ > 0, ∀ yδ : Y, ‖yδ - K x‖ ≤ δ →
-      ‖tikhonov K ((δ / ‖w‖) ^ (2 / (2 * ν + 1))) yδ - x‖ ≤
-        3 / 2 * ‖w‖ ^ (1 / (2 * ν + 1)) * δ ^ (2 * ν / (2 * ν + 1))) := by
-  subst hx
-  have hexact (α : ℝ) (hα : 0 < α) := norm_tikhonov_cfc_rpow_sub_le K hν0 hν1 w hα
-  -- The noisy-data bound splits into propagated noise and the exact-data error.
-  have hnoisy (α : ℝ) (hα : 0 < α) (δ : ℝ) (yδ : Y)
-      (hδ : ‖yδ - K (cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w)‖ ≤ δ) :
-      ‖tikhonov K α yδ - cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w‖ ≤
-        δ / (2 * √α) + α ^ ν * ‖w‖ := by
-    refine ((tikhonov K α).norm_sub_le_noise_add_bias _ hδ).trans (add_le_add ?_ (hexact α hα))
-    have := mul_le_mul_of_nonneg_left (norm_tikhonov_le K hα).2 ((norm_nonneg _).trans hδ)
-    rwa [mul_one_div] at this
-  refine ⟨hexact, hnoisy, fun hw δ hδ yδ hyδ ↦ (hnoisy _ (by positivity) δ yδ hyδ).trans_eq ?_⟩
-  exact div_two_mul_sqrt_add_rpow_mul_eq hν0 (norm_pos_iff.2 hw) hδ
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+/-- **Bias under a power source condition**, retaining the optimal scalar constant.
+At `ν = 0` the source is arbitrary and the estimate reduces to contractivity. -/
+theorem norm_tikhonov_apply_cfc_rpow_sub_le (hα : 0 < α) (hν : 0 ≤ ν) (hν' : ν ≤ 1)
+    (w : X) :
+    let x := cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w
+    ‖tikhonov K α (K x) - x‖ ≤ ν ^ ν * (1 - ν) ^ (1 - ν) * α ^ ν * ‖w‖ := by
+  dsimp only
+  rw [K.tikhonov_apply_cfc_sub (tikhonov_spec K hα 0).1, norm_neg]
+  have : 0 ≤ 1 - ν := sub_nonneg.mpr hν'
+  refine (le_opNorm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg w))
+  refine norm_cfc_le_of_abs_le (by positivity) fun t ht ↦ ?_
+  have ht' : 0 ≤ t := spectrum_nonneg_of_nonneg K.isPositive_adjoint_comp_self.nonneg ht
+  rw [abs_of_nonneg (by positivity)]
+  exact mul_rpow_div_add_le hα.le ht' hν hν'
+
+/-- **Noisy data under a power source condition.** The two terms bound the
+propagated noise and the exact-data error respectively. -/
+theorem norm_tikhonov_sub_cfc_rpow_le (hα : 0 < α) (hν : 0 ≤ ν) (hν' : ν ≤ 1)
+    (w : X) {δ : ℝ} {y : Y}
+    (hy : ‖y - K (cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w)‖ ≤ δ) :
+    ‖tikhonov K α y - cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w‖ ≤
+      δ / (2 * Real.sqrt α) + ν ^ ν * (1 - ν) ^ (1 - ν) * α ^ ν * ‖w‖ := by
+  refine ((tikhonov K α).norm_sub_le_noise_add_bias _ hy).trans
+    (add_le_add ?_ (K.norm_tikhonov_apply_cfc_rpow_sub_le hα hν hν' w))
+  simpa only [← mul_div_assoc, mul_one] using
+    mul_le_mul_of_nonneg_left (norm_tikhonov_le K hα).2 ((norm_nonneg _).trans hy)
+
+/-- **Uniform a priori parameter choice.** The parameter depends only on the source radius
+`ρ`, exponent `ν` and noise level `δ`. The same bound applies to every `w` in the ball,
+including `w = 0`. -/
+theorem norm_tikhonov_div_rpow_sub_cfc_rpow_le_of_norm_le (hν : 0 ≤ ν) (hν' : ν ≤ 1)
+    {ρ : ℝ} (hρ : 0 < ρ) {w : X} (hw : ‖w‖ ≤ ρ)
+    {δ : ℝ} (hδ : 0 < δ) {y : Y}
+    (hy : ‖y - K (cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w)‖ ≤ δ) :
+    ‖tikhonov K ((δ / ρ) ^ (2 / (2 * ν + 1))) y -
+      cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w‖ ≤
+        (1 / 2 + ν ^ ν * (1 - ν) ^ (1 - ν)) * ρ ^ (1 / (2 * ν + 1)) *
+          δ ^ (2 * ν / (2 * ν + 1)) := by
+  have : 0 ≤ 1 - ν := sub_nonneg.mpr hν'
+  refine (K.norm_tikhonov_sub_cfc_rpow_le (by positivity) hν hν' w hy).trans ?_
+  refine (add_le_add le_rfl (mul_le_mul_of_nonneg_left hw ?_)).trans_eq ?_
+  · positivity
+  set c := ν ^ ν * (1 - ν) ^ (1 - ν)
+  have : 0 < 2 * ν + 1 := by positivity
+  set r := 1 / (2 * ν + 1)
+  set s := 2 * ν / (2 * ν + 1)
+  have hrs : r + s = 1 := by dsimp [r, s]; field_simp; ring
+  have hm : (δ / ρ) ^ s * ρ = ρ ^ r * δ ^ s := by
+    rw [mul_comm _ ρ, div_eq_inv_mul δ ρ, Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow s hρ,
+      show 1 - s = r from sub_eq_iff_eq_add.mpr hrs.symm]
+  have hn : δ / (δ / ρ) ^ r = ρ ^ r * δ ^ s := by
+    rw [div_eq_mul_inv, ← Real.inv_rpow (div_nonneg hδ.le hρ.le), inv_div]
+    rw [div_eq_inv_mul ρ δ, Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow r hδ,
+      show 1 - r = s from sub_eq_iff_eq_add'.mpr hrs.symm, mul_comm]
+  have h : 0 ≤ δ / ρ := by positivity
+  have hsqrt : Real.sqrt ((δ / ρ) ^ (2 / (2 * ν + 1))) = (δ / ρ) ^ r := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul h]
+    congr 1
+    unfold r
+    ring
+  have hbias : ((δ / ρ) ^ (2 / (2 * ν + 1))) ^ ν = (δ / ρ) ^ s := by
+    rw [← Real.rpow_mul h]
+    congr 1
+    unfold s
+    ring
+  rw [hsqrt, hbias]
+  calc
+    _ = 1 / 2 * (δ / (δ / ρ) ^ r) + c * ((δ / ρ) ^ s * ρ) := by ring
+    _ = _ := by rw [hn, hm]; ring
+
+/-- **A priori parameter choice.** At `α = (δ / ‖w‖)^(2/(2ν+1))`, the propagated
+noise contributes `1/2` and the bias contributes `ν^ν (1-ν)^(1-ν)` to the prefactor. -/
+theorem norm_tikhonov_div_rpow_sub_cfc_rpow_le (hν : 0 ≤ ν) (hν' : ν ≤ 1)
+    {w : X} (hw : w ≠ 0) {δ : ℝ} (hδ : 0 < δ) {y : Y}
+    (hy : ‖y - K (cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w)‖ ≤ δ) :
+    ‖tikhonov K ((δ / ‖w‖) ^ (2 / (2 * ν + 1))) y -
+      cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w‖ ≤
+        (1 / 2 + ν ^ ν * (1 - ν) ^ (1 - ν)) * ‖w‖ ^ (1 / (2 * ν + 1)) *
+          δ ^ (2 * ν / (2 * ν + 1)) :=
+  K.norm_tikhonov_div_rpow_sub_cfc_rpow_le_of_norm_le hν hν' (norm_pos_iff.mpr hw) le_rfl hδ hy
+
+end ContinuousLinearMap
