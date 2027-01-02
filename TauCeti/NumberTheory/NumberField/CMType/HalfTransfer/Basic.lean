@@ -133,21 +133,18 @@ section IsGalois
 
 variable [IsGalois E H]
 
-private theorem exists_comp_eq {φ ψ : H →+* ℂ}
-    (h : φ.comp (algebraMap E H) = ψ.comp (algebraMap E H)) : ∃ γ : Gal(H/E), φ.comp γ = ψ :=
-  (exists_comp_symm_eq_of_comp_eq φ ψ h).imp' AlgEquiv.symm fun _ ↦ id
-
 /-- For `σ ∈ Aut(ℂ)` and an embedding `φ` of `E`, the embeddings `w (σ ∘ φ)` and `σ ∘ w φ` of `H`
 both extend `σ ∘ φ`. Their difference is the element `γ = w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ` of `Gal(H/E)`,
 characterized by `w (σ ∘ φ) ∘ γ = σ ∘ w φ` (`TauCeti.StarLift.diff_eq_iff`). -/
 def diff (w : StarLift E H) (σ : RingAut ℂ) (φ : E →+* ℂ) : Gal(H/E) :=
-  (exists_comp_eq (φ := w ((σ : ℂ →+* ℂ).comp φ)) (ψ := (σ : ℂ →+* ℂ).comp (w φ)) <| by
-    rw [comp_algebraMap, RingHom.comp_assoc, comp_algebraMap]).choose
+  (exists_comp_symm_eq_of_comp_eq (w ((σ : ℂ →+* ℂ).comp φ)) ((σ : ℂ →+* ℂ).comp (w φ)) <| by
+    rw [comp_algebraMap, RingHom.comp_assoc, comp_algebraMap]).choose.symm
 
 /-- The defining property of `w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ`. -/
 theorem comp_diff (w : StarLift E H) (σ : RingAut ℂ) (φ : E →+* ℂ) :
     (w ((σ : ℂ →+* ℂ).comp φ)).comp (w.diff σ φ) = (σ : ℂ →+* ℂ).comp (w φ) :=
-  (exists_comp_eq <| by rw [comp_algebraMap, RingHom.comp_assoc, comp_algebraMap]).choose_spec
+  (exists_comp_symm_eq_of_comp_eq _ _ <| by
+    rw [comp_algebraMap, RingHom.comp_assoc, comp_algebraMap]).choose_spec
 
 /-- The defining property of `w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ`, on elements. -/
 @[simp]
@@ -199,7 +196,9 @@ theorem exists_forall_diff_eq (w w' : StarLift E H) :
     ∃ n : (E →+* ℂ) → Gal(H/E), (∀ φ, n (star φ) = n φ) ∧
       ∀ σ φ, w'.diff σ φ = (n ((σ : ℂ →+* ℂ).comp φ))⁻¹ * w.diff σ φ * n φ := by
   have h (φ : E →+* ℂ) : ∃ γ : Gal(H/E), (w φ).comp γ = w' φ :=
-    exists_comp_eq <| by rw [comp_algebraMap, comp_algebraMap]
+    have ⟨γ, hγ⟩ := exists_comp_symm_eq_of_comp_eq (k := E) (w φ) (w' φ) <| by
+      rw [comp_algebraMap, comp_algebraMap]
+    ⟨γ.symm, hγ⟩
   choose n hn using h
   have hn' (φ : E →+* ℂ) (x : H) : w φ (n φ x) = w' φ x := RingHom.congr_fun (hn φ) x
   refine ⟨n, fun φ ↦ AlgEquiv.ext fun x ↦ (w (star φ)).injective ?_, fun σ φ ↦ diff_eq_iff.2 <|

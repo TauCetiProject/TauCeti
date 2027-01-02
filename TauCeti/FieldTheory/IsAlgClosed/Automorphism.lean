@@ -45,7 +45,8 @@ unique `p`-th root of `a` in `Ω` is fixed by every automorphism of `Ω` over `K
 * `IsTranscendenceBasis.exists_ringEquiv_comp_algebraMap`: an isomorphism of base rings, together
   with a bijection of transcendence bases, extends.
 * `RingEquiv.exists_ringEquiv_apply_algebraMap`: every automorphism of a subring
-  extends to an automorphism of `Ω`.
+  extends to an automorphism of `Ω`; `RingEquiv.exists_ringEquiv_comp_eq` is the same statement for
+  an injective ring homomorphism into `Ω`.
 * `AlgEquiv.exists_algEquiv_apply_algebraMap`: every automorphism of a subring over a base ring
   extends to an automorphism of `Ω` over that base.
 * `TauCeti.exists_algEquiv_of_productMap_injective`: automorphisms of two subrings over a base ring
@@ -122,6 +123,15 @@ theorem exists_ringEquiv_apply_algebraMap [FaithfulSMul R Ω] (σ : R ≃+* R) :
   obtain ⟨ι, v, hv⟩ := exists_isTranscendenceBasis' R Ω
   obtain ⟨τ, hτ, -⟩ := hv.exists_ringEquiv_comp_algebraMap hv σ (Equiv.refl ι)
   exact ⟨τ, RingHom.congr_fun hτ⟩
+
+omit [Algebra R Ω] in
+/-- Every ring automorphism `σ` of `R` is induced, through a given injective ring homomorphism `ι`
+from `R` to an algebraically closed field `Ω`, by a ring automorphism of `Ω`. -/
+theorem exists_ringEquiv_comp_eq {ι : R →+* Ω} (hι : Function.Injective ι) (σ : R ≃+* R) :
+    ∃ τ : Ω ≃+* Ω, (τ : Ω →+* Ω).comp ι = ι.comp σ := by
+  let : Algebra R Ω := ι.toAlgebra
+  have : FaithfulSMul R Ω := (faithfulSMul_iff_algebraMap_injective R Ω).2 hι
+  exact (σ.exists_ringEquiv_apply_algebraMap (Ω := Ω)).imp fun _ h ↦ RingHom.ext h
 
 end RingEquiv
 

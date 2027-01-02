@@ -301,6 +301,13 @@ theorem coe_star (Φ : CMType E) : ((star Φ : CMType E) : Set (E →+* ℂ)) = 
 theorem mem_star {Φ : CMType E} {φ : E →+* ℂ} : φ ∈ star Φ ↔ φ ∉ Φ :=
   Iff.rfl
 
+/-- If `E` has a CM type, then every complex embedding of `E` lies in one: `φ` lies in `Φ` or in its
+complement `star Φ`. -/
+theorem exists_mem [Nonempty (CMType E)] (φ : E →+* ℂ) : ∃ Φ : CMType E, φ ∈ Φ := by
+  obtain ⟨Φ⟩ := ‹Nonempty (CMType E)›
+  by_cases h : φ ∈ Φ
+  exacts [⟨Φ, h⟩, ⟨star Φ, mem_star.2 h⟩]
+
 /-- The complementary type is the image of `Φ` under conjugation, `ιΦ = {conj ∘ φ : φ ∈ Φ}`. -/
 theorem coe_star_eq_image (Φ : CMType E) :
     ((star Φ : CMType E) : Set (E →+* ℂ)) = star '' (Φ : Set (E →+* ℂ)) := by

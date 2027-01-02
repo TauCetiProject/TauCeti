@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.CMType.PowerSum
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
 import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
+import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 
 /-!
@@ -39,27 +41,30 @@ If `Φ'` arises from `Φ` by replacing the restriction of `ι` by its conjugate,
 
 so the classes `[F_Φ(σ)] ⊗ m` generate `H₁(G, C; M)` when `1 - c` is surjective on `M`. This applies
 to the `i`-th power of the cyclotomic character if `q` and `i` are odd, since then `c` acts as `-1`
-and `2` is invertible. It follows that a linear map out of `H₁(G, C; M)` is determined by its
-values on these classes.
+and `2` is invertible. In particular a linear map out of `H₁(G, C; M)` is determined by its values
+on these classes.
 
 In the work of Feng, Galatius and Venkatesh, `H` is the `p`-Hilbert class field of `E = ℚ(ζ_q)` and
 `i = 2k - 1`. The inverse of `F_Φ(σ)` is the ideal class by which `σ` translates abelian varieties
-with complex multiplication of type `Φ`, and the formulas here identify the cocycle of the extension
-`KSp_{4k-2}(ℤ; ℤ/q)` of `μ_q^{⊗ (2k-1)}` from its values on the classes of such varieties.
+with complex multiplication of type `Φ`. There the formulas proved here are one of the inputs for
+identifying the cocycle of the extension `KSp_{4k-2}(ℤ; ℤ/q)` of `μ_q^{⊗ (2k-1)}` from its values on
+the classes of such varieties; the other inputs, which come from symplectic K-theory and the main
+theorem of complex multiplication, are not part of this file.
 
 ## Main results
 
 * `TauCeti.CMType.toAdd_halfTransfer_mkHom`: the formula for `[F_Φ(σ)] ⊗ m`.
-* `TauCeti.CMType.toAdd_halfTransfer_mkHom_apply`: the formula for powers of the cyclotomic
-  character, `[F_Φ(σ)] ⊗ m = (∑_{a ∈ Φ} a ^ i) • [s] ⊗ m`.
+* `TauCeti.CMType.toAdd_halfTransfer_mkHom_apply_eq_cyclotomicPowerSum_smul`: the formula for powers
+  of the cyclotomic character, `[F_Φ(σ)] ⊗ m = (∑_{a ∈ Φ} a ^ i) • [s] ⊗ m`.
 * `TauCeti.CMType.toAdd_halfTransfer_mkHom_sub_compl_singleton`: the difference for two types which
   differ at one place.
 * `TauCeti.CMType.span_toAdd_halfTransfer_mkHom_eq_top`: the classes for two such types generate
   `H₁(G, C; M)` if `1 - c` is surjective on `M`.
 * `IsPrimitiveRoot.span_toAdd_halfTransfer_mkHom_eq_top`: these classes generate `H₁(G, C; M)` for
   powers of the cyclotomic character, if `q` and `i` are odd.
-* `IsPrimitiveRoot.eq_of_forall_map_cyclotomicPowerSum_smul`: a linear map out of `H₁(G, C; M)` is
-  determined by its values on the classes `[s] ⊗ (∑_{a ∈ Φ} a ^ i) • m`.
+* `IsPrimitiveRoot.eq_of_forall_map_cyclotomicPowerSum_smul`: for odd `q` and `i`, two linear maps
+  `f`, `f'` out of `H₁(G, C; M)` agree if the value of `f` at `[s] ⊗ (∑_{a ∈ Φ} a ^ i) • m` is the
+  value of `f'` at `[F_Φ(σ)] ⊗ m`, for every CM type `Φ` and every `σ` inducing `s`.
 
 ## References
 
@@ -89,18 +94,10 @@ private theorem ρ_eq_of_comp_algebraMap_eq
     {g g' : Gal(H/ℚ)}
     (h : (ι.comp g).comp (algebraMap E H) = (ι.comp g').comp (algebraMap E H)) :
     M.ρ g = M.ρ g' := by
-  obtain ⟨γ, hγ⟩ := exists_comp_symm_eq_of_comp_eq (k := E) _ _ h
-  have : g' = g * AlgEquiv.restrictScalarsHom ℚ γ.symm :=
-    AlgEquiv.ext fun x ↦ ι.injective <| by simpa using (RingHom.congr_fun hγ x).symm
-  rw [this, map_mul, hM, mul_one]
-
-omit [Field E] [Algebra ℚ E] [Algebra E H] [IsScalarTower ℚ E H] in
-/-- Every automorphism of `H` is induced by an automorphism of `ℂ` through `ι`. -/
-private theorem exists_ringAut_comp_eq (ι : H →+* ℂ) (s : Gal(H/ℚ)) :
-    ∃ σ : RingAut ℂ, ι.comp s = (σ : ℂ →+* ℂ).comp ι := by
-  let : Algebra H ℂ := ι.toAlgebra
-  obtain ⟨σ, hσ⟩ := (s : H ≃+* H).exists_ringEquiv_apply_algebraMap (Ω := ℂ)
-  exact ⟨σ, RingHom.ext fun x ↦ (hσ x).symm⟩
+  obtain ⟨γ, hγ⟩ := exists_comp_mul_restrictScalarsHom_eq h
+  have : g * AlgEquiv.restrictScalarsHom ℚ γ = g' :=
+    AlgEquiv.ext fun x ↦ ι.injective (RingHom.congr_fun hγ x)
+  rw [← this, map_mul, hM, mul_one]
 
 omit [Algebra ℚ E] [IsScalarTower ℚ E H] [IsGalois E H] in
 /-- If `a` induces the chosen extension of `φ` through `ι`, and `c` induces complex conjugation,
@@ -139,11 +136,10 @@ private theorem exists_comp_eq_starLift (Φ : CMType E) (w : StarLift E H) {ι :
     {c : Gal(H/ℚ)} (hc : IsConj ι c) {g : InfinitePlace E → Gal(H/ℚ)}
     (hg : ∀ v, (ι.comp (g v)).comp (algebraMap E H) = Φ.embedding v) (φ : E →+* ℂ) :
     ∃ a : Gal(H/ℚ), ι.comp a = w φ := by
-  have key {φ : E →+* ℂ} (hφ : φ ∈ Φ) : ∃ a : Gal(H/ℚ), ι.comp a = w φ := by
-    obtain ⟨γ, hγ⟩ := exists_comp_symm_eq_of_comp_eq (k := E) (ι.comp (g (.mk φ))) (w φ)
+  have key {φ : E →+* ℂ} (hφ : φ ∈ Φ) : ∃ a : Gal(H/ℚ), ι.comp a = w φ :=
+    have ⟨_, h⟩ := exists_comp_mul_restrictScalarsHom_eq (E := E) (ψ := w φ) (g := g (.mk φ))
       (by rw [hg, Φ.embedding_mk hφ, StarLift.comp_algebraMap])
-    exact ⟨g (.mk φ) * AlgEquiv.restrictScalarsHom ℚ γ.symm,
-      RingHom.ext fun x ↦ by simpa using RingHom.congr_fun hγ x⟩
+    ⟨_, h⟩
   by_cases hφ : φ ∈ Φ
   · exact key hφ
   · obtain ⟨a, ha⟩ := key ((Φ.star_mem_iff φ).2 hφ)
@@ -198,15 +194,12 @@ theorem toAdd_halfTransfer_mkHom_sub_compl_singleton (Φ : CMType E)
           (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ) hM) σ).toAdd =
       RelativeBarH1.mk C M s ∘ₗ (1 - M.ρ c) := by
   obtain ⟨w⟩ := StarLift.nonempty (H := H) Φ
-  obtain ⟨γ, hγ⟩ := exists_comp_symm_eq_of_comp_eq (k := E) ι (w τ) (by simpa using hτ)
-  obtain ⟨δ, hδ⟩ := exists_comp_symm_eq_of_comp_eq (k := E) (ι.comp s)
-    (w ((σ : ℂ →+* ℂ).comp τ)) (by
-      rw [hs, RingHom.comp_assoc, hτ, StarLift.comp_algebraMap])
-  have ha : ι.comp (AlgEquiv.restrictScalarsHom ℚ γ.symm) = w τ :=
-    RingHom.ext fun x ↦ by simpa using RingHom.congr_fun hγ x
-  have ha' : ι.comp (s * AlgEquiv.restrictScalarsHom ℚ δ.symm : Gal(H/ℚ)) =
-      w ((σ : ℂ →+* ℂ).comp τ) :=
-    RingHom.ext fun x ↦ by simpa using RingHom.congr_fun hδ x
+  obtain ⟨γ, ha⟩ := exists_comp_mul_restrictScalarsHom_eq (F := ℚ) (φ := ι) (ψ := w τ) (g := 1)
+    (by rw [StarLift.comp_algebraMap, ← hτ]; exact RingHom.ext fun _ ↦ by simp)
+  obtain ⟨δ, ha'⟩ := exists_comp_mul_restrictScalarsHom_eq (E := E)
+    (ψ := w ((σ : ℂ →+* ℂ).comp τ)) (g := s)
+    (by rw [hs, RingHom.comp_assoc, hτ, StarLift.comp_algebraMap])
+  rw [one_mul] at ha
   have hcomm : star ((σ : ℂ →+* ℂ).comp τ) = (σ : ℂ →+* ℂ).comp (star τ.val) :=
     StarCompCommute.star_comp _ _
   have hinv (g : Gal(H/ℚ)) : RelativeBarH1.mk C M (c * g) = RelativeBarH1.mk C M g :=
@@ -215,11 +208,14 @@ theorem toAdd_halfTransfer_mkHom_sub_compl_singleton (Φ : CMType E)
     RelativeBarH1.mk C M (AlgEquiv.restrictScalarsHom ℚ (w.diff σ φ))
   rw [Φ.halfTransfer_eq_prod _ σ w, CMType.halfTransfer_eq_prod _ _ σ w, toAdd_prod, toAdd_prod]
   simp only [RelativeBarH1.mkHom_apply, toAdd_ofAdd]
-  rw [sub_eq_sub_iff_add_eq_add.2 (h.trans (add_comm _ _)),
-    mk_restrictScalarsHom_diff hM hs ha ha', mk_restrictScalarsHom_diff hM hs
-      (comp_mul_eq_starLift_star hc ha) ((comp_mul_eq_starLift_star hc ha').trans (by rw [hcomm])),
-    hinv, hinv, map_mul, hM, mul_one, LinearMap.comp_sub]
-  exact sub_sub_sub_cancel_right _ _ _ |>.trans (add_sub_add_right_eq_sub _ _ _)
+  rw [sub_eq_sub_iff_add_eq_add.2 (h.trans (add_comm _ _))]
+  have hdiff := mk_restrictScalarsHom_diff (C := C) hM hs ha ha'
+  have hdiff' := mk_restrictScalarsHom_diff (C := C) hM hs (comp_mul_eq_starLift_star hc ha)
+    ((comp_mul_eq_starLift_star hc ha').trans (by rw [hcomm]))
+  rw [hM] at hdiff
+  rw [map_mul, hM, mul_one, hinv, hinv] at hdiff'
+  rw [hdiff, hdiff', LinearMap.comp_sub]
+  abel
 
 /-- **The half transfers of two CM types generate relative homology.** Let `Gal(H/E)` act trivially
 on the representation `M` of `Gal(H/ℚ)`, let `c` be the complex conjugation of the embedding `ι` of
@@ -249,10 +245,10 @@ theorem span_toAdd_halfTransfer_mkHom_eq_top (Φ : CMType E)
   rw [eq_top_iff, ← RelativeBarH1.iSup_range_mk C M]
   refine iSup_le fun s ↦ ?_
   rintro _ ⟨m, rfl⟩
-  obtain ⟨σ, hs⟩ := exists_ringAut_comp_eq ι s
+  obtain ⟨σ, hs⟩ := (s : H ≃+* H).exists_ringEquiv_comp_eq ι.injective
   obtain ⟨m, rfl⟩ := hcM m
   have h := LinearMap.congr_fun
-    (Φ.toAdd_halfTransfer_mkHom_sub_compl_singleton hM hc hcC hs hτ) m
+    (Φ.toAdd_halfTransfer_mkHom_sub_compl_singleton hM hc hcC hs.symm hτ) m
   have h' : RelativeBarH1.mk C M s (M.ρ c m - m) =
       -(RelativeBarH1.mk C M s ∘ₗ (1 - M.ρ c)) m := by simp
   beta_reduce
@@ -264,7 +260,8 @@ end General
 
 section Cyclotomic
 
-variable {q : ℕ} [NeZero q] {ζ : E} {ξ : ℂ} (hζ : IsPrimitiveRoot ζ q) (hξ : IsPrimitiveRoot ξ q)
+variable {q : ℕ} [NeZero q] {ζ : E} {ξ : ℂ} (Φ : CMType E) (hζ : IsPrimitiveRoot ζ q)
+  (hξ : IsPrimitiveRoot ξ q)
   {M : Rep.{w} (ZMod q) Gal(H/ℚ)} {i : ℕ}
   (hM : ∀ (g : Gal(H/ℚ)) (m : M.V), M.ρ g m = (modularCyclotomicCharacter H
     (hζ.map_of_injective (algebraMap E H).injective).card_rootsOfUnity g : ZMod q) ^ i • m)
@@ -274,8 +271,9 @@ include hM in
 the cyclotomic character modulo `q`, then `Gal(H/E)` acts trivially on `M`. -/
 theorem _root_.IsPrimitiveRoot.ρ_restrictScalarsHom_eq_one
     (γ : Gal(H/E)) : M.ρ (AlgEquiv.restrictScalarsHom ℚ γ) = 1 := by
-  have h := ((hζ.map_of_injective (algebraMap E H).injective).modularCyclotomicCharacter_eq_one_iff
-    (AlgEquiv.restrictScalarsHom ℚ γ : H ≃+* H)).2 (γ.commutes ζ)
+  have hζ' := hζ.map_of_injective (algebraMap E H).injective
+  have h := (hζ'.autToPow_eq_one_iff (AlgEquiv.restrictScalarsHom ℚ γ)).2 (γ.commutes ζ)
+  rw [hζ'.autToPow_eq_modularCyclotomicCharacter q ℚ] at h
   ext m
   rw [hM, h]
   simp
@@ -287,19 +285,10 @@ complex conjugation acts as `(-1) ^ i`. -/
 theorem _root_.IsPrimitiveRoot.ρ_apply_of_isConj {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c)
     (m : M.V) : M.ρ c m = (-1 : ZMod q) ^ i • m := by
   have hζ' := hζ.map_of_injective (algebraMap E H).injective
-  have h := hζ'.modularCyclotomicCharacter_eq_neg_one_of_comp_eq_star (ι := ι)
-    (σ := (c : H ≃+* H)) (Eq.symm hc)
+  have h := (hζ'.autToPow_eq_neg_one_iff c).2
+    (hc.apply_eq_inv_of_pow_eq_one (NeZero.ne q) hζ'.pow_eq_one)
+  rw [hζ'.autToPow_eq_modularCyclotomicCharacter q ℚ] at h
   rw [hM, h, Units.val_neg, Units.val_one]
-
-omit [Algebra ℚ E] in
-include hζ in
-/-- At odd level `q ≠ 1` every embedding of `E` lies in a CM type. -/
-private theorem _root_.IsPrimitiveRoot.exists_cmType_mem (hq : Odd q) (h1 : q ≠ 1) (φ : E →+* ℂ) :
-    ∃ Φ : CMType E, φ ∈ Φ := by
-  obtain ⟨Φ⟩ := nonempty_iff_isTotallyComplex.2
-    (hζ.isTotallyComplex (by obtain ⟨n, rfl⟩ := hq; omega))
-  by_cases h : φ ∈ Φ
-  exacts [⟨Φ, h⟩, ⟨star Φ, mem_star.2 h⟩]
 
 variable [Fintype (InfinitePlace E)] [IsGalois E H] [StarCompCommute E] {C : Subgroup Gal(H/ℚ)}
 
@@ -308,7 +297,7 @@ power of the cyclotomic character modulo `q`, and let `σ ∈ Aut(ℂ)` induce `
 embedding `ι`. In the homology relative to a subgroup containing the complex conjugation of `ι`, the
 class `[F_Φ(σ)] ⊗ m` of the half transfer is `[s] ⊗ m` times the sum of the `i`-th powers of the
 exponents of `Φ`, relative to the root of unity `ι ζ`. -/
-theorem toAdd_halfTransfer_mkHom_apply [Normal ℚ H] (Φ : CMType E)
+theorem toAdd_halfTransfer_mkHom_apply_eq_cyclotomicPowerSum_smul [Normal ℚ H]
     {ι : H →+* ℂ} (hι : ι (algebraMap E H ζ) = ξ) {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C)
     {σ : RingAut ℂ} {s : Gal(H/ℚ)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι) (m : M.V) :
     (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ)
@@ -344,12 +333,13 @@ theorem _root_.IsPrimitiveRoot.span_toAdd_halfTransfer_mkHom_eq_top (hq : Odd q)
   · subst h1
     have := Module.subsingleton (ZMod 1) (RelativeBarH1 C M)
     exact Subsingleton.elim _ _
-  obtain ⟨Φ, -⟩ := hζ.exists_cmType_mem hq h1 (ι.comp (algebraMap E H))
-  obtain ⟨u, hu⟩ := ZMod.isUnit_two_iff.2 hq
-  have hcM : Function.Surjective fun m ↦ M.ρ c m - m := fun m ↦ ⟨-((↑u⁻¹ : ZMod q) • m), by
+  obtain ⟨Φ⟩ := nonempty_iff_isTotallyComplex.2 (hζ.isTotallyComplex (by grind))
+  have hcM : Function.Surjective fun m ↦ M.ρ c m - m := fun m ↦ by
+    obtain ⟨m, rfl⟩ := (ZMod.isUnit_two_iff.2 hq).smul_bijective.surjective m
+    refine ⟨-m, ?_⟩
     beta_reduce
-    rw [hζ.ρ_apply_of_isConj hM hc, hi.neg_one_pow, neg_one_smul, neg_neg, sub_neg_eq_add,
-      ← two_smul (ZMod q), smul_smul, ← hu, Units.mul_inv, one_smul]⟩
+    rw [hζ.ρ_apply_of_isConj hM hc, hi.neg_one_pow]
+    module
   refine top_le_iff.1 <| (Φ.span_toAdd_halfTransfer_mkHom_eq_top (hζ.ρ_restrictScalarsHom_eq_one hM)
     hc hcC hcM).ge.trans (Submodule.span_mono ?_)
   rintro _ ⟨Ψ, -, σ, m, rfl⟩
@@ -373,23 +363,28 @@ theorem _root_.IsPrimitiveRoot.eq_of_forall_map_cyclotomicPowerSum_smul (hq : Od
   · subst h1
     have := Module.subsingleton (ZMod 1) T
     exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-  obtain ⟨Φ, hΦ⟩ := hζ.exists_cmType_mem hq h1 (ι.comp (algebraMap E H))
-  obtain ⟨u, hu⟩ := ZMod.isUnit_two_iff.2 hq
+  have := nonempty_iff_isTotallyComplex.2 (hζ.isTotallyComplex (by grind))
+  obtain ⟨Φ, hΦ⟩ := exists_mem (ι.comp (algebraMap E H))
   refine RelativeBarH1.hom_ext fun s ↦ LinearMap.ext fun m ↦ ?_
-  obtain ⟨σ, hs⟩ := exists_ringAut_comp_eq ι s
+  obtain ⟨m, rfl⟩ := (ZMod.isUnit_two_iff.2 hq).smul_bijective.surjective m
+  obtain ⟨σ, hs⟩ := (s : H ≃+* H).exists_ringEquiv_comp_eq ι.injective
   -- Compare `h` for two CM types differing only at the place of `ι`.
   have hS := Φ.cyclotomicPowerSum_sub_compl_singleton hζ hξ ⟨_, hΦ⟩ i
   rw [(hζ.embeddingExponent_eq_one_iff hξ _).2 hι, Units.val_one, one_pow, hi.neg_one_pow,
     sub_neg_eq_add, one_add_one_eq_two] at hS
   have hF := LinearMap.congr_fun (Φ.toAdd_halfTransfer_mkHom_sub_compl_singleton
-    (hζ.ρ_restrictScalarsHom_eq_one hM) hc hcC hs (τ := ⟨_, hΦ⟩) rfl) ((↑u⁻¹ : ZMod q) • m)
-  have hcm : (1 - M.ρ c) ((↑u⁻¹ : ZMod q) • m) = m := by
-    rw [LinearMap.sub_apply, one_apply_eq_self, hζ.ρ_apply_of_isConj hM hc, hi.neg_one_pow,
-      neg_one_smul, sub_neg_eq_add, ← two_smul (ZMod q), smul_smul, ← hu, Units.mul_inv, one_smul]
+    (hζ.ρ_restrictScalarsHom_eq_one hM) hc hcC hs.symm (τ := ⟨_, hΦ⟩) rfl) m
+  have hcm : (1 - M.ρ c) m = (2 : ZMod q) • m := by
+    rw [LinearMap.sub_apply, one_apply_eq_self, hζ.ρ_apply_of_isConj hM hc, hi.neg_one_pow]
+    module
   rw [LinearMap.comp_apply, hcm, LinearMap.sub_apply] at hF
-  refine .trans ?_ (congrArg f' hF)
-  rw [map_sub, ← h Φ σ s hs, ← h _ σ s hs, ← map_sub, ← map_sub, ← sub_smul, hS, smul_smul, ← hu,
-    Units.mul_inv, one_smul, LinearMap.comp_apply]
+  let Ψ := Φ.equivSet.symm {⟨_, hΦ⟩}ᶜ
+  calc f (RelativeBarH1.mk C M s ((2 : ZMod q) • m))
+      = f (RelativeBarH1.mk C M s (Φ.cyclotomicPowerSum hζ hξ i • m)) -
+          f (RelativeBarH1.mk C M s (Ψ.cyclotomicPowerSum hζ hξ i • m)) := by
+        rw [← hS, sub_smul, map_sub, map_sub]
+    _ = f' (RelativeBarH1.mk C M s ((2 : ZMod q) • m)) := by
+        rw [h Φ σ s hs.symm m, h Ψ σ s hs.symm m, ← map_sub, hF]
 
 end Cyclotomic
 
