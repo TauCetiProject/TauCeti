@@ -40,7 +40,7 @@ variable {E : Type*} [TopologicalSpace E]
 
 namespace MeasureTheory
 
-variable [MeasurableSpace E] [OpensMeasurableSpace E] [T2Space E]
+variable [MeasurableSpace E] [OpensMeasurableSpace E]
   {m : Measure E} [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m]
   {f : E → ℝ≥0∞} {x : E}
 
@@ -52,7 +52,7 @@ variable {X : Type*} [MeasurableSpace X]
 noncomputable def chartVolumeRatio (m : Measure E) (μ : Measure X) (φ : E → X) (x : E) : ℝ≥0∞ :=
   limsup (fun s ↦ m s / μ (φ '' s)) (shrinkingCompactNhds x)
 
-omit [OpensMeasurableSpace E] [T2Space E] in
+omit [OpensMeasurableSpace E] in
 theorem chartVolumeRatio_def (m : Measure E) (μ : Measure X) (φ : E → X) (x : E) :
     m.chartVolumeRatio μ φ x = limsup (fun s ↦ m s / μ (φ '' s)) (shrinkingCompactNhds x) := by
   rfl

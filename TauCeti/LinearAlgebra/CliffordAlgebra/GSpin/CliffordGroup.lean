@@ -68,6 +68,8 @@ and `spinGroup` (over a field of characteristic not two) are in
   `GPin(Q)` and the general spin group `GSpin(Q)`.
 * `CliffordAlgebra.mem_specialCliffordGroup_iff_conj`: `GSpin(Q)` is given by untwisted
   conjugation.
+* `CliffordAlgebra.mem_specialCliffordGroup_of_forall_ι_eq_conj`: an even unit acting on the vectors
+  by conjugation through a surjective map lies in `GSpin(Q)`.
 * `CliffordAlgebra.cliffordGroupNorm`, `CliffordAlgebra.specialCliffordGroupNorm`: the norms of
   `GPin(Q)` and `GSpin(Q)`, with values in the centre `Subgroup.center (CliffordAlgebra Q)ˣ` of the
   unit group, with kernels `CliffordAlgebra.normOnePinGroup` and
@@ -300,6 +302,15 @@ theorem mem_specialCliffordGroup_iff_conj {x : (CliffordAlgebra Q)ˣ} :
     refine ⟨⟨fun m => ?_, fun m => ?_⟩, hx⟩
     · simpa only [involute_eq_of_mem_even hx] using h1 m
     · simpa only [involute_eq_of_mem_even (hinv hx)] using h2 m
+
+/-- An even unit `u` of `C(Q)` for which `v ↦ u v u⁻¹` is a surjective map `f` of the vectors lies
+in `GSpin(Q)`. -/
+theorem mem_specialCliffordGroup_of_forall_ι_eq_conj {u : (CliffordAlgebra Q)ˣ}
+    (hu : (u : CliffordAlgebra Q) ∈ even Q) {f : M → M} (hf : Function.Surjective f)
+    (h : ∀ v, ι Q (f v) = u * ι Q v * ↑u⁻¹) : u ∈ specialCliffordGroup Q := by
+  refine mem_specialCliffordGroup_iff_conj.mpr ⟨hu, fun v ↦ ⟨f v, h v⟩, fun v ↦ ?_⟩
+  obtain ⟨w, rfl⟩ := hf v
+  exact ⟨w, by simp [h, mul_assoc]⟩
 
 /-! ### The Clifford norm -/
 

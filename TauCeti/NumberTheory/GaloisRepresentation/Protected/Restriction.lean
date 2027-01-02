@@ -57,7 +57,7 @@ theorem isProtectedAt_localRestriction_iff {n R : Type*} [Fintype n] [DecidableE
     (hQ : Q.under (𝓞 F) = v.asIdeal) :
     (v.localRestriction j ρ).IsProtectedAt (inertiaSubgroup (v.adicCompletion F)) ↔
       ρ.IsProtectedAt (inertiaGroup F Q) := by
-  obtain ⟨Q', _, hQ', -, hI⟩ := v.exists_isMaximal_range_decompositionMap_eq j
+  obtain ⟨Q', _, hQ', -, hI, -⟩ := v.exists_isMaximal_range_decompositionMap_eq j
   obtain ⟨σ, hσ⟩ := exists_inertiaGroup_eq_map_conj Q' Q (hQ'.trans hQ.symm)
   -- The inertia groups at `Q'` and `Q` are conjugate, and protection does not depend on the basis.
   have hconj : ρ.comp (MulAut.conj σ : Field.absoluteGaloisGroup F →* Field.absoluteGaloisGroup F) =

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BlockDet
 public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetConjLinear
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.ConjLinear
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.Matrix.StdBasis

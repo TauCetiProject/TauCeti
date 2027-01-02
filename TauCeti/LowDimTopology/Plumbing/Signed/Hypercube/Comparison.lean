@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Hypercube.Obstruction
 public import TauCeti.LowDimTopology.Plumbing.Signed.Hypercube.Basic
 import Mathlib.Data.Finset.Grade
 import TauCeti.Algebra.Homology.Contraction.Linear.HomotopyEquiv
+import TauCeti.Algebra.Homology.Contraction.Perturbation.TwoTerm
 import TauCeti.LowDimTopology.Plumbing.Cube.Gauge
 
 /-!
@@ -57,12 +58,20 @@ namespace `TauCeti`).
 For the weight of a plumbing graph the longest arrow is no obstruction either, so that three
 vertices are allowed: see `TauCeti.LowDimTopology.Plumbing.Signed.Hypercube.Diagonal`.
 
+**Contracting the lattice complex.** If the lattice complex contracts onto some complex, by a
+homotopy raising the dimension of the cubes by at most one and with an inclusion taking values in
+the chains on the cubes of dimension at most one, then the higher arrows, which lower the dimension
+by at least two, are a perturbation which does not change the homotopy type
+(`TauCeti.PlumbingCube.HasUnitFaceMaps.nonempty_linearHomotopyEquiv_of_contraction`).
+
 ## Main definitions
 
 * `TauCeti.PlumbingCube.HasUnitFaceMaps`: the edge maps of a hypercube are the face maps multiplied
   by units.
 * `TauCeti.PlumbingCube.rescale`: the rescaling of the chains at a vertex by units indexed by the
   cubes.
+* `TauCeti.PlumbingCube.rescaledVertexEquiv`: the identification of the completed chains with the
+  total module of a hypercube on the lattice, rescaled by units.
 
 ## Main results
 
@@ -72,6 +81,13 @@ vertices are allowed: see `TauCeti.LowDimTopology.Plumbing.Signed.Hypercube.Diag
   leading comparison with the lattice hypercube are the higher arrows.
 * `TauCeti.PlumbingCube.HasUnitFaceMaps.exists_homotopyEquiv`: a hypercube with unit face maps and
   no other arrows is homotopy equivalent to the lattice hypercube.
+* `TauCeti.PlumbingCube.conj_total_sub_apply_eq_zero`: after rescaling, the total differential of
+  a hypercube with unit face maps and no vertex differentials differs from the lattice differential
+  by terms lowering the dimension of the cubes by at least two.
+* `TauCeti.PlumbingCube.HasUnitFaceMaps.nonempty_linearHomotopyEquiv_of_contraction`: such a
+  hypercube has the homotopy type of the lattice complex, whatever its higher arrows, as soon as the
+  lattice complex contracts onto some complex, by a homotopy raising the dimension of the cubes by
+  at most one and with an inclusion taking values in the chains on cubes of dimension at most one.
 * `TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary`: the
   comparison for hypercubes contracting onto the lattice.
 * `PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary_of_card_le_two`, in the
@@ -382,6 +398,129 @@ theorem HasUnitFaceMaps.exists_homotopyEquiv (hw : IsFaceMonotone w) (h : HasUni
   exact ⟨g, E, hFself⟩
 
 end Comparison
+
+/-! ### Perturbing away the higher arrows -/
+
+section Rescaled
+
+variable {V : Type*} [LinearOrder V] [Fintype V] {R : Type*} [CommRing R] {w : PlumbingCube V → ℤ}
+  {H : ChainHypercube (PowerSeries R) fun _ : Finset V ↦ (V → ℤ) → PowerSeries R}
+  {a b : V → PlumbingCube V → (PowerSeries R)ˣ}
+
+/-- The identification of the completed chains with the total module of a hypercube on the lattice,
+rescaled by units: the coefficient at the cube `C` is divided by `g C`. -/
+def rescaledVertexEquiv (g : PlumbingCube V → (PowerSeries R)ˣ) :
+    (PlumbingCube V → PowerSeries R) ≃ₗ[PowerSeries R]
+      ((S : Finset V) → (V → ℤ) → PowerSeries R) :=
+  (completedChainVertexEquiv V R).trans (LinearEquiv.piCongrRight fun S ↦ (rescale g S).symm)
+
+@[simp]
+theorem rescaledVertexEquiv_apply (g : PlumbingCube V → (PowerSeries R)ˣ)
+    (f : PlumbingCube V → PowerSeries R) (S : Finset V) (y : V → ℤ) :
+    rescaledVertexEquiv g f S y = (↑(g ⟨y, Sᶜ⟩)⁻¹ : PowerSeries R) * f ⟨y, Sᶜ⟩ := by
+  simp [rescaledVertexEquiv, rescale_symm_apply]
+
+@[simp]
+theorem rescaledVertexEquiv_symm_apply (g : PlumbingCube V → (PowerSeries R)ˣ)
+    (f : (S : Finset V) → (V → ℤ) → PowerSeries R) (C : PlumbingCube V) :
+    (rescaledVertexEquiv g).symm f C = g C * f C.directionsᶜ C.base := by
+  simp [rescaledVertexEquiv, rescale_apply]
+
+/-- If a rescaling matches the edge maps of a hypercube on the lattice without vertex differentials
+with those of the lattice complex, it carries the total differential to the lattice differential up
+to terms which lower the dimension of the cubes by at least two: the difference vanishes at the
+cubes of dimension at least `q` on the chains supported on the cubes of dimension less than
+`q + 2`. -/
+theorem conj_total_sub_apply_eq_zero (hw : IsFaceMonotone w)
+    (h₀ : ∀ S, H.arrow S S = 0) {g : PlumbingCube V → (PowerSeries R)ˣ}
+    (hg : ∀ ⦃S T : Finset V⦄, S ⋖ T →
+      (completedSignedWeightedHypercube R w hw).arrow S T ∘ₗ (rescale g S).toLinearMap =
+        (rescale g T).toLinearMap ∘ₗ H.arrow S T)
+    {q : ℕ} {f : PlumbingCube V → PowerSeries R} (hf : ∀ C, q + 2 ≤ #C.directions → f C = 0)
+    {C : PlumbingCube V} (hC : q ≤ #C.directions) :
+    ((rescaledVertexEquiv g).symm.conj H.total - completedSignedWeightedBoundary R w) f C = 0 := by
+  obtain ⟨T, y, rfl⟩ : ∃ T y, C = ⟨y, Tᶜ⟩ := ⟨C.directionsᶜ, C.base, by simp⟩
+  set L := completedSignedWeightedHypercube R w hw
+  have h₁ : (rescaledVertexEquiv g).symm.conj H.total f ⟨y, Tᶜ⟩ =
+      ∑ S, rescale g T (H.arrow S T
+        ((rescale g S).symm (completedChainVertexEquiv V R f S))) y := by
+    simp [rescaledVertexEquiv, LinearEquiv.conj_apply_apply, mul_sum]
+  have h₂ : completedSignedWeightedBoundary R w f ⟨y, Tᶜ⟩ =
+      ∑ S, L.arrow S T (completedChainVertexEquiv V R f S) y := by
+    rw [← completedChainVertexEquiv_apply (completedSignedWeightedBoundary R w f),
+      ← total_completedSignedWeightedHypercube_completedChainVertexEquiv hw,
+      ChainHypercube.total_apply, Finset.sum_apply]
+  rw [LinearMap.sub_apply, Pi.sub_apply, h₁, h₂, ← sum_sub_distrib]
+  refine sum_eq_zero fun S _ ↦ ?_
+  by_cases hST : S ⋖ T
+  · have := LinearMap.congr_fun (hg hST) ((rescale g S).symm (completedChainVertexEquiv V R f S))
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply] at this
+    rw [← this, sub_self]
+  rw [arrow_completedSignedWeightedHypercube_eq_zero_of_not_covBy hw hST, LinearMap.zero_apply,
+    Pi.zero_apply, sub_zero]
+  by_cases hsub : S ⊆ T
+  · rcases eq_or_ne S T with rfl | hne
+    · rw [h₀, LinearMap.zero_apply, map_zero, Pi.zero_apply]
+    · -- The chain vanishes at the vertices at distance at least two below `T`.
+      have hcard : #S + 2 ≤ #T := by
+        have h₃ := card_lt_card (hsub.ssubset_of_ne hne)
+        have h₄ : #S + 1 ≠ #T := fun h ↦ hST (covBy_iff_card_sdiff_eq_one.2 ⟨hsub, by
+          rw [card_sdiff_of_subset hsub]
+          lia⟩)
+        lia
+      have hfS : completedChainVertexEquiv V R f S = 0 := funext fun z ↦ by
+        rw [completedChainVertexEquiv_apply, Pi.zero_apply]
+        refine hf _ ?_
+        have := card_le_univ T
+        simp only [card_compl] at hC ⊢
+        lia
+      rw [hfS, map_zero, map_zero, map_zero, Pi.zero_apply]
+  · rw [H.arrow_eq_zero hsub, LinearMap.zero_apply, map_zero, Pi.zero_apply]
+
+/-- **Comparison of a hypercube on the lattice with a weighted cube complex which contracts onto
+cubes of dimension at most one.** Let `H` be a hypercube on the functions from the lattice to
+`R[[U]]`, without vertex differentials, whose edge maps are the face maps of a face-monotone weight
+`w` multiplied by units. Suppose that the completed oriented boundary for `w` contracts by a
+homotopy which raises the dimension of the cubes by at most one, and that the inclusion of the
+retract takes values in the chains on cubes of dimension at most one. Then the total complex of `H`
+is homotopy equivalent to the completed oriented boundary. There is no condition on the arrows of
+`H` of length at least two. -/
+theorem HasUnitFaceMaps.nonempty_linearHomotopyEquiv_of_contraction {N : Type*} [AddCommGroup N]
+    [Module (PowerSeries R) N] {dN : Module.End (PowerSeries R) N} (hw : IsFaceMonotone w)
+    (h : HasUnitFaceMaps w H a b) (h₀ : ∀ S, H.arrow S S = 0)
+    (κ : LinearSpecialContraction (completedSignedWeightedBoundary R w) dN)
+    (hκ : ∀ (q : ℕ) (f : PlumbingCube V → PowerSeries R), (∀ C, q ≤ #C.directions → f C = 0) →
+      ∀ C, q + 1 ≤ #C.directions → κ.homotopy f C = 0)
+    (hi : ∀ f C, 2 ≤ #C.directions → κ.incl f C = 0) :
+    Nonempty (LinearHomotopyEquiv H.total (completedSignedWeightedBoundary R w)) := by
+  obtain ⟨g, hg⟩ := h.exists_arrow_comp_rescale_eq hw h₀
+    (hasUnitFaceMaps_completedSignedWeightedHypercube hw)
+    fun S ↦ arrow_completedSignedWeightedHypercube_eq_zero_of_not_covBy hw fun h ↦ h.lt.ne rfl
+  -- The chains on the cubes of dimension less than `q`.
+  let F (q : ℕ) : Submodule (PowerSeries R) (PlumbingCube V → PowerSeries R) :=
+    Submodule.pi {C | q ≤ #C.directions} fun _ ↦ ⊥
+  have hF {q : ℕ} {f : PlumbingCube V → PowerSeries R} :
+      f ∈ F q ↔ ∀ C, q ≤ #C.directions → f C = 0 := by simp [F, Submodule.mem_pi]
+  let D' := (rescaledVertexEquiv g).symm.conj H.total
+  have hsq : (completedSignedWeightedBoundary R w + (D' - completedSignedWeightedBoundary R w)) ∘ₗ
+      (completedSignedWeightedBoundary R w + (D' - completedSignedWeightedBoundary R w)) =
+        completedSignedWeightedBoundary R w ∘ₗ completedSignedWeightedBoundary R w := by
+    rw [add_sub_cancel, completedSignedWeightedBoundary_comp_self hw, ← LinearEquiv.conj_comp,
+      H.total_comp_total, map_zero]
+  obtain ⟨E⟩ := κ.nonempty_linearHomotopyEquiv_add (F := F)
+    (δ := D' - completedSignedWeightedBoundary R w)
+    ((Submodule.eq_bot_iff _).2 fun f hf ↦ funext fun C ↦ hF.1 hf C (Nat.zero_le _))
+    (fun f ↦ ⟨Fintype.card V + 1, hF.2 fun C hC ↦ absurd (card_le_univ C.directions) (by lia)⟩)
+    (fun q ↦ Submodule.map_le_iff_le_comap.2 fun f hf ↦ hF.2 (hκ q f (hF.1 hf)))
+    (by rintro _ ⟨f, rfl⟩; exact hF.2 (hi f))
+    (fun q ↦ Submodule.map_le_iff_le_comap.2 fun f hf ↦ hF.2 fun C hC ↦
+      conj_total_sub_apply_eq_zero hw h₀ hg (hF.1 hf) hC) hsq
+  rw [add_sub_cancel] at E
+  refine ⟨LinearHomotopyEquiv.trans (.ofLinearEquiv (rescaledVertexEquiv g).symm ?_) E⟩
+  exact LinearMap.ext fun _ ↦ by simp [D', LinearEquiv.conj_apply_apply]
+
+end Rescaled
 
 /-! ### Hypercubes that contract onto the lattice -/
 

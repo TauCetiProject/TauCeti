@@ -10,9 +10,9 @@ public import TauCeti.RingTheory.Valuation.Ramification.Comap
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 
 /-!
-# Conjugation of `p`-adic places of algebraically closed extensions
+# Conjugation of `p`-adic places of solvably closed extensions
 
-Let `c : Ω' ≃+* Ω` be a ring isomorphism between algebraically closed normal extensions `Ω' / E'`
+Let `c : Ω' ≃+* Ω` be a ring isomorphism between solvably closed normal extensions `Ω' / E'`
 and `Ω / E`, and let `φ : (Ω' ≃ₐ[E'] Ω') →* (Ω ≃ₐ[E] Ω)` be intertwined with `c` in the sense that
 `φ g (c x) = c (g x)` for all `g` and `x`. When a valuation subring of `Ω` is induced by an
 embedding `e : Ω →+* PadicAlgCl p`, precomposing `e` with `c` intertwines
@@ -31,7 +31,7 @@ embedding `e : Ω →+* PadicAlgCl p`, precomposing `e` with `c` intertwines
 Adapted and generalized from `New.GaloisRep.PadicPlaceEmbedding.inducesPlace_comp` in
 `src/Lib/GaloisRep/Main/LocalConditions.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC), stated for arbitrary algebraically closed normal
+Apache 2.0, Copyright 2026 Anthropic, PBC), stated for arbitrary solvably closed normal
 extensions `Ω' / E'` and `Ω / E` and ring isomorphisms `c : Ω' ≃+* Ω`.
 -/
 
@@ -43,7 +43,8 @@ namespace TauCeti.PadicAlgCl
 
 variable {p : ℕ} [Fact p.Prime] (E E' : Type*) {Ω Ω' : Type*}
   [Field E] [Field E'] [Field Ω] [Field Ω']
-  [Algebra E Ω] [Algebra E' Ω'] [Normal E Ω] [Normal E' Ω'] [IsAlgClosed Ω] [IsAlgClosed Ω']
+  [Algebra E Ω] [Algebra E' Ω'] [Normal E Ω] [Normal E' Ω']
+  [IsSolvablyClosed Ω] [IsSolvablyClosed Ω']
 
 /-- For `g` in the decomposition group of `e ∘ c` over `E'`, `decompositionSubgroupEquiv` for
 `e ∘ c` sends `g` to the image of `φ g` (read through `ValuationSubring.decompositionSubgroupComap`)

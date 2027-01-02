@@ -19,13 +19,14 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 This file bounds the quadratic remainder `-log (1 - x) - x`, then specializes the estimate to
 `x = y ^ (-s)`. The sharp factor `2` in the denominator comes from reading Mathlib's complex
 logarithm bound along the reals. It also records the coarser estimates
-`-log (1 - x) ≤ x + 2 x ^ 2 ≤ 2 x` for `0 ≤ x ≤ 1/2`, and the real series `∑ xⁿ / n = -log (1 - x)`
+`-log (1 - x) ≤ x + x ^ 2 ≤ 2 x` for `0 ≤ x ≤ 1/2`, and the real series `∑ xⁿ / n = -log (1 - x)`
 together with its exact domain of summability and truncated power-series remainder bounds.
 
 ## Main results
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
   remainder is strictly positive, and for `0 ≤ x < 1` it is at most `x² / (2 (1 - x))`.
+* `Real.prod_inv_one_sub_eq_exp_sum`: write `∏ (1 - f i)⁻¹` as `exp (∑ -log (1 - f i))`.
 * `Real.sum_le_log_prod_inv_one_sub`: `∑ f i ≤ log ∏ (1 - f i)⁻¹` over a finset on which `f < 1`.
 * `TauCeti.Real.isEquivalent_neg_log_one_sub_sub`: the remainder is asymptotic to `x² / 2` as
   `x → 0`.
@@ -33,10 +34,9 @@ together with its exact domain of summability and truncated power-series remaind
   `y ^ (-2s) / (2 (1 - 2 ^ (-s)))`.
 * `Real.neg_log_one_sub_rpow_sub_le` and `Real.neg_log_one_sub_inv_sub_inv_le`: for `2 ≤ y` and
   `1 ≤ s`, it is at most `y⁻²` (in particular `-log (1 - x⁻¹) - x⁻¹ ≤ (x ^ 2)⁻¹` for `2 ≤ x`).
-* `Real.neg_log_one_sub_le_add_two_mul_sq`: for `x ≤ 1/2`, `-log (1 - x)` is at most
-  `x + 2 x ^ 2`.
+* `Real.sub_sq_le_log_one_add`: `x - x² ≤ log (1 + x)` for `x ≥ -1/2`.
 * `Real.abs_mul_neg_log_one_sub_sub_le`: for `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by
-  `-a log (1 - x)` changes the distance to any point by at most `2 a x ^ 2`.
+  `-a log (1 - x)` changes the distance to any point by at most `a x ^ 2`.
 * `Real.neg_log_one_sub_le_two_mul`: for `0 ≤ x ≤ 1/2`, `-log (1 - x)` is at most `2 x`.
 * `Real.log_one_sub_neg`: `log (1 - x) < 0` for `0 < x < 1`.
 * `Real.neg_log_one_sub_nonneg`: `0 ≤ -log (1 - x)` for `0 ≤ x ≤ 1`.
@@ -79,6 +79,15 @@ theorem neg_log_one_sub_sub_nonneg {x : ℝ} (hx1 : x < 1) :
     0 ≤ -log (1 - x) - x := by
   linarith [log_le_sub_one_of_pos (sub_pos.mpr hx1)]
 
+/-- For `f i < 1`, the product of the reciprocals of `1 - f i` is the exponential of
+the sum of `-log (1 - f i)`. -/
+theorem prod_inv_one_sub_eq_exp_sum {ι : Type*} {s : Finset ι} {f : ι → ℝ}
+    (hf : ∀ i ∈ s, f i < 1) :
+    (∏ i ∈ s, (1 - f i)⁻¹) = exp (∑ i ∈ s, -log (1 - f i)) := by
+  rw [exp_sum]
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  rw [exp_neg, exp_log (sub_pos.mpr (hf i hi))]
+
 /-- A finite sum of real numbers less than `1` is at most the logarithm of the product of the
 factors `(1 - f i)⁻¹`, since `x ≤ -log (1 - x)`. -/
 theorem sum_le_log_prod_inv_one_sub {ι : Type*} {s : Finset ι} {f : ι → ℝ}
@@ -115,6 +124,19 @@ theorem neg_log_one_sub_sub_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
     _ ≤ ‖(x : ℂ)‖ ^ 2 * (1 - ‖(x : ℂ)‖)⁻¹ / 2 :=
       Complex.norm_log_one_sub_inv_sub_self_le hz
     _ = x ^ 2 / (2 * (1 - x)) := by rw [hnx]; field_simp
+
+/-- The quadratic lower bound `x - x² ≤ log (1 + x)` for `x ≥ -1/2`. Equivalently,
+`-log (1 - x) ≤ x + x²` for `x ≤ 1/2`. -/
+theorem sub_sq_le_log_one_add {x : ℝ} (hx : -(1 / 2) ≤ x) : x - x ^ 2 ≤ log (1 + x) := by
+  have hpos : 0 < 1 + x := by linarith
+  rcases le_total 0 x with h0 | h0
+  · -- Here `log (1 + x) ≥ x / (1 + x)`.
+    refine le_trans ?_ (one_sub_inv_le_log_of_pos hpos)
+    rw [le_sub_comm, inv_le_iff_one_le_mul₀ hpos]
+    nlinarith [pow_nonneg h0 3]
+  · have h := neg_log_one_sub_sub_le (x := -x) (by linarith) (by linarith)
+    simp only [sub_neg_eq_add, neg_sq] at h
+    linarith [div_le_self (sq_nonneg x) (by linarith : 1 ≤ 2 * (1 + x))]
 
 /-- For `1 < y` and `0 < s`, the quadratic remainder of `-log (1 - y ^ (-s))` is
 nonnegative. -/
@@ -165,31 +187,23 @@ theorem neg_log_one_sub_inv_sub_inv_le {x : ℝ} (hx : 2 ≤ x) :
   have h := neg_log_one_sub_rpow_sub_le hx le_rfl
   rwa [rpow_neg_one, rpow_neg (by linarith), rpow_two] at h
 
-/-- For `x ≤ 1/2`, `-log (1 - x) ≤ x + 2 x ^ 2`. -/
-theorem neg_log_one_sub_le_add_two_mul_sq {x : ℝ} (hx : x ≤ 1 / 2) :
-    -log (1 - x) ≤ x + 2 * x ^ 2 := by
-  have h1 : 0 < 1 - x := by linarith
-  -- `-log (1 - x) = log (1 - x)⁻¹ ≤ (1 - x)⁻¹ - 1 = x / (1 - x)`.
-  have h := log_le_sub_one_of_pos (inv_pos.2 h1)
-  rw [log_inv, inv_eq_one_div, div_sub_one h1.ne'] at h
-  refine h.trans ?_
-  rw [div_le_iff₀ h1]
-  nlinarith [mul_nonneg (sq_nonneg x) (by linarith : 0 ≤ 1 - 2 * x)]
-
 /-- For `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by `-a log (1 - x)` changes the distance to `c` by
-at most `2 a x ^ 2`. -/
+at most `a x ^ 2`. -/
 theorem abs_mul_neg_log_one_sub_sub_le {a x : ℝ} (ha : 0 ≤ a) (hx : x ≤ 1 / 2) (c : ℝ) :
-    |a * -log (1 - x) - c| ≤ |a * x - c| + 2 * (a * x ^ 2) := by
-  have h1 := neg_log_one_sub_le_add_two_mul_sq hx
+    |a * -log (1 - x) - c| ≤ |a * x - c| + a * x ^ 2 := by
+  have h1 := sub_sq_le_log_one_add (x := -x) (by linarith)
+  rw [← sub_eq_add_neg, neg_sq] at h1
   have h2 := neg_log_one_sub_sub_nonneg (x := x) (by linarith)
   refine (abs_sub_le _ (a * x) _).trans ?_
   rw [add_comm, ← mul_sub, abs_of_nonneg (mul_nonneg ha h2)]
   linarith [mul_le_mul_of_nonneg_left h1 ha]
 
-/-- For `0 ≤ x ≤ 1/2`, `-log (1 - x) ≤ 2 x`, since `x + 2 x ^ 2 ≤ 2 x` there. -/
+/-- For `0 ≤ x ≤ 1/2`, `-log (1 - x) ≤ 2 x`, since `x + x ^ 2 ≤ 2 x` there. -/
 theorem neg_log_one_sub_le_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2) :
     -log (1 - x) ≤ 2 * x := by
-  nlinarith [neg_log_one_sub_le_add_two_mul_sq hx, mul_nonneg hx0 (by linarith : 0 ≤ 1 - 2 * x)]
+  have h := sub_sq_le_log_one_add (x := -x) (by linarith)
+  rw [← sub_eq_add_neg, neg_sq] at h
+  nlinarith [mul_nonneg hx0 (by linarith : 0 ≤ 1 - x)]
 
 /-- For `0 < x < 1`, the logarithm `log (1 - x)` is negative. -/
 theorem log_one_sub_neg {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) : log (1 - x) < 0 :=

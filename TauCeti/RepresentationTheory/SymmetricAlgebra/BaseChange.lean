@@ -80,8 +80,7 @@ noncomputable def symmetricAlgebraBaseChangeEquiv (S : Type*) [CommSemiring S] [
     (ρ.symmetricAlgebra.baseChange S).Equiv (ρ.baseChange S).symmetricAlgebra :=
   .mk (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).toAlgEquiv.toLinearEquiv fun g ↦ by
     refine TensorProduct.AlgebraTensorModule.ext fun s p ↦ ?_
-    have h := congr($(LinearMap.scalarTensorBialgEquiv_comp_map (S := S) (ρ g)) (s ⊗ₜ[R] p))
-    simpa using h
+    simp
 
 /-- The equivalence `Representation.symmetricAlgebraBaseChangeEquiv` is the canonical
 scalar-extension equivalence of symmetric algebras. -/
@@ -105,11 +104,7 @@ private noncomputable def symmetricAlgebraHomogeneousBaseChangeEquiv (n : ℕ) :
       ((ρ.baseChange S).symmetricAlgebraHomogeneous n) :=
   .mk (homogeneousSubmoduleEquivBaseChange n).symm fun g ↦ by
     refine TensorProduct.AlgebraTensorModule.ext fun s p ↦ Subtype.ext ?_
-    have h := IntertwiningMap.isIntertwining _ _
-      (ρ.symmetricAlgebraBaseChangeEquiv S).toIntertwiningMap g (s ⊗ₜ[R] (p : SymmetricAlgebra R M))
-    simp only [Equiv.coe_toIntertwiningMap, symmetricAlgebraBaseChangeEquiv_apply,
-      baseChange_apply, LinearMap.baseChange_tmul] at h
-    simpa using h
+    simp
 
 /-- The scalar extension of an invariant is invariant: the canonical algebra map
 `S ⊗[R] Sym(M)^G → Sym (S ⊗[R] M)` lands in the invariant subalgebra of `ρ.baseChange S`. -/
