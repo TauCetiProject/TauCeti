@@ -95,6 +95,23 @@ theorem posConvolution_flip (f : ℝ → E) (g : ℝ → E') (L : E →L[ℝ] E'
   rw [posConvolution_eq_convolution_indicator g f L.flip ν,
     posConvolution_eq_convolution_indicator f g L ν, convolution_flip]
 
+/-- Cutting both factors off to `[0, T]` preserves the forward convolution up to time `T`
+for any measure, including those with an atom at `x`.
+
+Adapted from B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>),
+`SFIT/Laplace/Convolution.lean`. -/
+theorem posConvolution_indicator_Icc (L : E →L[ℝ] E' →L[ℝ] F) {ν : Measure ℝ} (hx : x ≤ T) :
+    posConvolution ((Icc 0 T).indicator f) ((Icc 0 T).indicator g) L ν x =
+      posConvolution f g L ν x := by
+  rcases le_or_gt x 0 with h | h
+  · simp [h]
+  rw [posConvolution_of_pos _ _ _ _ h, posConvolution_of_pos _ _ _ _ h]
+  refine intervalIntegral.integral_congr fun t ht ↦ ?_
+  rw [uIcc_of_le h.le] at ht
+  simp only [indicator_of_mem (show t ∈ Icc 0 T from ⟨ht.1, ht.2.trans hx⟩),
+    indicator_of_mem (show x - t ∈ Icc 0 T from
+      ⟨sub_nonneg.mpr ht.2, (sub_le_self x ht.1).trans hx⟩)]
+
 /-- At `x ≤ T` with `ν {x} = 0`, the forward convolution is the convolution of the functions
 cut off to `(0, T]`. -/
 theorem posConvolution_eq_convolution_indicator_Ioc (f : ℝ → E) (g : ℝ → E')

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
+import TauCeti.Analysis.Convolution.PosConvolution
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 
@@ -58,34 +59,24 @@ namespace MeasureTheory
 variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → E} {g : ℝ → E'}
 
-/-- Up to time `T` the half-line convolution only sees the values of the factors on `[0, T]`. -/
-private theorem posConvolution_indicator_Icc (L : E →L[ℝ] E' →L[ℝ] F) {t T : ℝ} (ht : t ≤ T) :
-    posConvolution ((Icc 0 T).indicator f) ((Icc 0 T).indicator g) L volume t =
-      posConvolution f g L volume t := by
-  rw [posConvolution, posConvolution]
-  by_cases ht0 : t ∈ Ioi (0 : ℝ)
-  · rw [indicator_of_mem ht0, indicator_of_mem ht0]
-    refine intervalIntegral.integral_congr fun u hu ↦ ?_
-    rw [uIcc_of_le (mem_Ioi.mp ht0).le] at hu
-    have hu' : u ∈ Icc 0 T := ⟨hu.1, hu.2.trans ht⟩
-    have htu : t - u ∈ Icc 0 T := ⟨by linarith [hu.2], by linarith [hu.1]⟩
-    simp only [indicator_of_mem hu', indicator_of_mem htu]
-  · rw [indicator_of_notMem ht0, indicator_of_notMem ht0]
-
-/-- The half-line convolution of two functions that are locally integrable on `[0, ∞)` is locally
-integrable on `ℝ`. -/
-theorem LocallyIntegrableOn.posConvolution (hf : LocallyIntegrableOn f (Ici 0))
-    (hg : LocallyIntegrableOn g (Ici 0)) (L : E →L[ℝ] E' →L[ℝ] F) :
-    LocallyIntegrable (posConvolution f g L) := by
+/-- The half-line convolution of two locally integrable functions on `[0, ∞)` is locally
+integrable on `ℝ`. The first factor uses the convolution measure `ν`, the second factor and
+the result use the translation-invariant measure `μ`. -/
+theorem LocallyIntegrableOn.posConvolution {μ ν : Measure ℝ} [SFinite μ] [μ.IsAddRightInvariant]
+    (hf : LocallyIntegrableOn f (Ici 0) ν) (hg : LocallyIntegrableOn g (Ici 0) μ)
+    (L : E →L[ℝ] E' →L[ℝ] F) : LocallyIntegrable (posConvolution f g L ν) μ := by
   refine locallyIntegrable_iff.mpr fun K hK ↦ ?_
   obtain ⟨T, hT⟩ := hK.bddAbove
-  have hint := integrable_posConvolution
-    ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).integrable_indicator
-      (measurableSet_Icc (a := 0) (b := T))).integrableOn
-    ((hg.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).integrable_indicator
-      (measurableSet_Icc (a := 0) (b := T))).integrableOn (μ := volume) (ν := volume) L
-  exact hint.integrableOn.congr_fun (fun t ht ↦ posConvolution_indicator_Icc L (hT ht))
-    hK.measurableSet
+  have hpos : IntegrableOn (MeasureTheory.posConvolution f g L ν) (Ioc 0 T) μ :=
+    ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+      Ioc_subset_Icc_self).posConvolution
+      ((hg.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+        Ioc_subset_Icc_self) L
+  have hneg : IntegrableOn (MeasureTheory.posConvolution f g L ν) (Iic 0) μ :=
+    integrableOn_zero.congr_fun (fun t ht ↦ (posConvolution_of_nonpos f g L ν ht).symm)
+      measurableSet_Iic
+  exact (hneg.union hpos).mono_set fun t ht ↦
+    (le_or_gt t 0).imp id fun h ↦ ⟨h, hT ht⟩
 
 /-- **The primitive of a half-line convolution** is the convolution with the primitive:
 `∫₀ᵀ (f ∗ g) = (f ∗ G)(T)` with `G(t) = ∫₀ᵗ g`, if `f` and `g` are integrable on `(0, T]`. For
