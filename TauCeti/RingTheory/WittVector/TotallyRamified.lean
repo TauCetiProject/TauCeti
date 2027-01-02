@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.WittVector.Basic
 
-import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.DiscreteValuationRing.Etale
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -21,7 +19,6 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
-import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.ResidueField
 import TauCeti.RingTheory.WittVector.Units
 

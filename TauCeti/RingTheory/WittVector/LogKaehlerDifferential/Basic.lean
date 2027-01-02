@@ -14,7 +14,6 @@ import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Ideal.ConstantCoeff
-import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.ResidueField
 import TauCeti.RingTheory.WittVector.TotallyRamified
 import TauCeti.RingTheory.WittVector.Units

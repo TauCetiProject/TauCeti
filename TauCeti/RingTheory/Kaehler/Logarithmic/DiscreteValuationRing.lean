@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
-public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.Kaehler.Logarithmic.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.DiscreteValuationRing.Basic

@@ -9,9 +9,8 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.RingTheory.Kaehler.Logarithmic.FractionRing
 public import TauCeti.RingTheory.WittVector.LogKaehlerDifferential.Basic
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.RingTheory.DeltaRing.Kaehler
@@ -95,11 +94,9 @@ private theorem isUnit_algebraMap_end_tensorProduct (a : nonZeroDivisors A) :
         _root_.funext (Module.algebraMap_end_apply (WittVector p k) (WittVector p k) _ _)]
       exact (isPerfect_wittVector (p := p) (k := k)).bijective_natCast_smul_kaehlerDifferential
     simpa using h.map (Module.End.baseChangeHom (WittVector p k) A Ω[WittVector p k⁄ℤ])
-  obtain ⟨n, b, hb⟩ := exists_dvd_natCast_pow_of_surjective_algebraMap_residueField hres
+  obtain ⟨n, hn⟩ := exists_dvd_natCast_pow_of_surjective_algebraMap_residueField hres
     (nonZeroDivisors.coe_ne_zero a)
-  refine ((Commute.all (a : A) b).map (algebraMap A (Module.End A _))).isUnit_mul_iff.1 ?_ |>.1
-  rw [← map_mul, ← hb, map_pow]
-  exact hpu.pow n
+  exact IsUnit.algebraMap_of_dvd (by rw [map_pow]; exact hpu.pow n) hn
 
 /-- The absolute differentials of `W(k)`, extended to `A`, map isomorphically onto the absolute
 differentials of the fraction field `K` of `A`. -/
@@ -150,6 +147,15 @@ theorem torsionLogKaehlerDifferentialEquiv_apply
   rw [torsionLogKaehlerDifferentialEquiv, LinearEquiv.trans_apply, ← LinearEquiv.eq_symm_apply,
     Function.Exact.linearEquivOfSurjective_symm_apply, LinearEquiv.symm_apply_eq,
     Submodule.quotientEquivOfIsCompl_apply_mk_right]
+
+/-- The inverse of `torsionLogKaehlerDifferentialEquiv` lifts a logarithmic differential over `W(k)`
+to a torsion element of the absolute ones. -/
+@[simp]
+theorem changeBase_torsionLogKaehlerDifferentialEquiv_symm_apply
+    (ω : LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) :
+    changeBase ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥
+      ((torsionLogKaehlerDifferentialEquiv hres hp).symm ω) = ω := by
+  rw [← torsionLogKaehlerDifferentialEquiv_apply hres hp, LinearEquiv.apply_symm_apply]
 
 /-- **The divisible part of the absolute logarithmic differentials.** The largest divisible subgroup
 is the image of the absolute differentials of `W(k)`, extended to `A`. -/
@@ -220,20 +226,18 @@ theorem torsionBy_logKaehlerDifferential :
     (surjective_algebraMap_residueField_iff.2 hres) (_root_.WittVector.irreducible p)
     (c := c) (by simpa using hc)
   rw [map_natCast] at hrel
-  have he : (torsionLogKaehlerDifferentialEquiv hres hp).symm
-      (dlog (WittVector p k) (nonZeroDivisors A).subtype ⊥ (.ofMul c)) = ⟨_, hT hc0⟩ := by
-    rw [LinearEquiv.symm_apply_eq, torsionLogKaehlerDifferentialEquiv_apply, changeBase_dlog]
-  -- transport it to the torsion submodule, which contains the `p`-torsion
-  have htors : Submodule.torsionBy A (Submodule.torsion A _) (p : A) =
-      Submodule.span A {⟨_, hT hc0⟩} := by
-    rw [← LinearMap.comap_torsionBy_of_injective
-      (f := (torsionLogKaehlerDifferentialEquiv hres hp).toLinearMap)
-      (torsionLogKaehlerDifferentialEquiv hres hp).injective, hrel,
-      Submodule.comap_equiv_eq_map_symm,
-      Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap, he]
-  rw [← Submodule.map_comap_eq_self (hT.trans_eq (Submodule.range_subtype _).symm),
-    LinearMap.comap_torsionBy_of_injective (Submodule.subtype_injective _), htors,
-    Submodule.map_subtype_span_singleton]
+  refine le_antisymm (fun ω hω ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 hc0)
+  -- `ω` and a multiple of `dlog p` are torsion, with the same image in the relative differentials
+  have h : changeBase ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥ ω ∈
+      Submodule.torsionBy A _ (p : A) := by
+    rw [Submodule.mem_torsionBy_iff, ← map_smul, (Submodule.mem_torsionBy_iff _ _).1 hω, map_zero]
+  rw [hrel] at h
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 h
+  have he : torsionLogKaehlerDifferentialEquiv hres hp (a • ⟨_, hT hc0⟩) =
+      torsionLogKaehlerDifferentialEquiv hres hp ⟨ω, hT hω⟩ := by
+    simp [ha]
+  exact Submodule.mem_span_singleton.2
+    ⟨a, congrArg Subtype.val ((torsionLogKaehlerDifferentialEquiv hres hp).injective he)⟩
 
 /-- **The `p`-torsion of the absolute logarithmic differentials.** It is free of rank one over
 `A / p`, on the generator `dlog p`. -/
