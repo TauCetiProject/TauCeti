@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponential
 public import TauCeti.Probability.Process.PathLaw.Continuous.Filtration
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Novikov
-import TauCeti.Probability.Process.PathLaw.ConsistentExtension
+import TauCeti.Probability.Process.PathLaw.Continuous.ConsistentExtension
 import TauCeti.Probability.Process.AccumulatedEnergy
 
 /-!
