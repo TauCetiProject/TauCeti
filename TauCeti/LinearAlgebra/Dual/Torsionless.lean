@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
-# Finiteness of torsionless modules
+# Torsionless modules: finiteness and half-spaces
 
 A module `M` over a commutative ring `R` is *torsionless* when the evaluation map
 `Module.Dual.eval R M` into its double dual is injective, that is, when linear functionals
@@ -27,6 +29,10 @@ these functionals form a finitely generated module, and the saturation embeds in
 module. Hence the saturation of `P` is finitely generated
 (`Submodule.FG.saturation_nonZeroDivisors`), and over a Noetherian domain a torsionless module of
 finite rank is finitely generated (`Module.Finite.of_injective_dual_eval`).
+
+Over a linearly ordered commutative ring, two nonzero vectors `x` and `y` of a torsionless module lie
+in an open half-space exactly when they are not opposite, that is, no combination `a x + b y` with
+`a, b > 0` is zero (`Module.exists_dual_pos_and_pos_iff`).
 
 ## References
 
@@ -72,3 +78,47 @@ theorem Module.Finite.of_injective_dual_eval [IsDomain R]
   · exact Submodule.mem_saturation_of_mem (Submodule.subset_span hx)
   · obtain ⟨a, ha, hax⟩ := hs x hx
     exact Submodule.mem_saturation_iff.2 ⟨a, mem_nonZeroDivisors_of_ne_zero ha, by simpa using hax⟩
+
+section Order
+
+variable {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M]
+
+/-- **Two nonzero vectors lie in an open half-space if and only if they are not opposite.** Let `M`
+be a module over a linearly ordered commutative ring whose points are separated by linear
+functionals. Some linear functional is positive on both of two nonzero vectors `x` and `y` exactly
+when no combination `a x + b y` with `a, b > 0` is zero. For projective `M` the hypothesis on `M` is
+`Module.eval_apply_injective`. -/
+theorem Module.exists_dual_pos_and_pos_iff (hM : Function.Injective (Dual.eval R M)) {x y : M}
+    (hx : x ≠ 0) (hy : y ≠ 0) :
+    (∃ f : Dual R M, 0 < f x ∧ 0 < f y) ↔ ∀ a b : R, 0 < a → 0 < b → a • x + b • y ≠ 0 := by
+  refine ⟨fun ⟨f, hfx, hfy⟩ a b ha hb h ↦ ?_, fun h ↦ ?_⟩
+  · have h₀ := congrArg f h
+    rw [map_add, map_smul, map_smul, map_zero, smul_eq_mul, smul_eq_mul] at h₀
+    exact (add_pos (mul_pos ha hfx) (mul_pos hb hfy)).ne' h₀
+  have hsep {z : M} (hz : z ≠ 0) : ∃ f : Dual R M, 0 < f z := by
+    obtain ⟨f, hf⟩ : ∃ f : Dual R M, f z ≠ 0 := by
+      by_contra! hf
+      exact hz (hM (LinearMap.ext fun f ↦ by rw [Dual.eval_apply, hf, map_zero,
+        LinearMap.zero_apply]))
+    obtain hf | hf := hf.lt_or_gt
+    · exact ⟨-f, by simpa using hf⟩
+    · exact ⟨f, hf⟩
+  obtain ⟨f, hfx⟩ := hsep hx
+  obtain hfy | hfy := lt_or_ge 0 (f y)
+  · exact ⟨f, hfx, hfy⟩
+  -- The functional `f` vanishes at `z`. If `g` does not, then some combination of `f` and `g`
+  -- takes the value `g z` at both `x` and `y`.
+  have hz : -f y • x + f x • y ≠ 0 := by
+    obtain hfy | hfy := hfy.lt_or_eq
+    · exact h _ _ (neg_pos.mpr hfy) hfx
+    · obtain ⟨g, hg⟩ := hsep hy
+      intro h₀
+      simpa [hfy, hfx.ne', hg.ne'] using congrArg g h₀
+  obtain ⟨g, hg⟩ := hsep hz
+  rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hg
+  refine ⟨(g y - g x) • f + (f x - f y) • g, ?_, ?_⟩ <;>
+  · simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+    linear_combination hg
+
+end Order

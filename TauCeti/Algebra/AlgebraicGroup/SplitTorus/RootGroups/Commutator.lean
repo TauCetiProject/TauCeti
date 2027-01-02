@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OpenCell.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Commutator
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Fin.Two
-import TauCeti.LinearAlgebra.RootSystem.Finite.LinearIndependent
+import TauCeti.LinearAlgebra.Dual.Torsionless
 
 /-!
 # The Chevalley commutator formula
@@ -53,7 +53,10 @@ single monomial.
   commutator formula for the universal elements, with unique constants.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_commutatorElement_rootPoints_eq`: the commutator
   formula for all elements of all commutative `R`-algebras.
-* `TauCeti.SplitMaximalTorus.RootGroups.lie_rootVector_eq_sum`: the constants and `Lie G`.
+* `TauCeti.SplitMaximalTorus.RootGroups.lie_rootVector_eq_sum`: the commutator formula
+  determines the Lie bracket of the root vectors.
+* `TauCeti.SplitMaximalTorus.RootGroups.lie_rootVector_eq_smul`: the constant at `α_i + α_j` is a
+  structure constant of `Lie G`.
 * `TauCeti.SplitMaximalTorus.RootGroups.commutatorElement_rootPoints_mem`: for roots
   which are not opposite, a subgroup containing the possible factors contains the commutator.
 * `TauCeti.SplitMaximalTorus.RootGroups.commute_rootPoints`: root groups which commute.
@@ -104,8 +107,8 @@ then `⁅X_i, X_j⁆` is the sum of the vectors `c_k X_{e k}` over the factors w
 The sequence may repeat a root, and the exponents need not be related to the roots, so in general
 the single constants are not structure constants. If `e` is injective and
 `α_{e k} = m_k α_i + n_k α_j` for all `k`, as in `existsUnique_commutatorElement_rootPoints_X_eq`,
-then at most one factor has `m_k = n_k = 1`. Its root is `α_i + α_j`, and its constant is the
-structure constant: `⁅X_i, X_j⁆ = c_k X_{e k}`. If there is no such factor, the bracket is zero. -/
+then at most one factor has `m_k = n_k = 1`, and its constant is the structure constant, by
+`lie_rootVector_eq_smul`. If there is no such factor, the bracket is zero. -/
 theorem lie_rootVector_eq_sum {m n : Fin N → ℕ} {c : Fin N → R} (hm : ∀ k, m k ≠ 0)
     (hn : ∀ k, n k ≠ 0)
     (h : ⁅D.rootPoints i (.ofAdd (X 0 : MvPolynomial (Fin 2) R)),
@@ -138,6 +141,22 @@ theorem lie_rootVector_eq_sum {m n : Fin N → ℕ} {c : Fin N → R} (hm : ∀ 
         smul_zero, ofAdd_zero, map_one]
     · rw [pow_eq_zero_of_le hn (by rw [← map_pow, sq, inr_mul_inr, map_zero]), mul_zero,
         smul_zero, ofAdd_zero, map_one]
+
+/-- **The constant of the factor `x_{e k}(c_k a b)` in the commutator formula is a structure
+constant of the Lie algebra**: `⁅X_i, X_j⁆ = c_k X_{e k}`. Here `e` is a sequence of distinct roots
+`α_{e l} = m_l α_i + n_l α_j` with `m_l, n_l ≥ 1`, and `m_k = n_k = 1`, so `α_{e k} = α_i + α_j`. -/
+theorem lie_rootVector_eq_smul (he : Function.Injective e) {m n : Fin N → ℕ} {c : Fin N → R}
+    (hroot : ∀ k, P.root (e k) = m k • P.root i + n k • P.root j)
+    (hm : ∀ k, m k ≠ 0) (hn : ∀ k, n k ≠ 0)
+    (h : ⁅D.rootPoints i (.ofAdd (X 0 : MvPolynomial (Fin 2) R)),
+        D.rootPoints j (.ofAdd (X 1 : MvPolynomial (Fin 2) R))⁆ =
+      D.rootProd e fun k ↦ c k • (X 0 ^ m k * X 1 ^ n k))
+    {k : Fin N} (hmk : m k = 1) (hnk : n k = 1) :
+    ⁅D.rootVector i, D.rootVector j⁆ = c k • D.rootVector (e k) := by
+  rw [D.lie_rootVector_eq_sum hm hn h, Finset.sum_eq_single k, ite_eq_left ⟨hmk, hnk⟩]
+  · refine fun l _ hl ↦ ite_eq_right fun ⟨hml, hnl⟩ ↦ hl (he (P.root.injective ?_))
+    rw [hroot, hroot, hml, hnl, hmk, hnk]
+  · exact fun hk ↦ absurd (Finset.mem_univ k) hk
 
 section Coordinates
 
@@ -203,11 +222,12 @@ end Coordinates
 
 /-- If `α_i` and `α_j` are not opposite, then some cocharacter of the torus is positive on all
 combinations of `α_i` and `α_j` with coefficients in `ℕ` which are not both zero. -/
-private theorem exists_forall_pairing_pos [Finite ι]
+private theorem exists_forall_pairing_pos
     (hij : ∀ m n : ℕ, m ≠ 0 → n ≠ 0 → m • P.root i + n • P.root j ≠ 0) :
     ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ, ∀ m n : ℕ, m ≠ 0 ∨ n ≠ 0 →
       0 < DiagonalizableGroup.pairing (.ofAdd (m • P.root i + n • P.root j)) ψ := by
-  obtain ⟨f, hi, hj⟩ := P.exists_dual_pos_iff.mpr fun a b ha hb ↦ by
+  obtain ⟨f, hi, hj⟩ := (Module.exists_dual_pos_and_pos_iff (Module.eval_apply_injective ℤ)
+    (P.ne_zero i) (P.ne_zero j)).mpr fun a b ha hb ↦ by
     lift a to ℕ using ha.le
     lift b to ℕ using hb.le
     simpa only [natCast_zsmul] using hij a b (by lia) (by lia)
@@ -303,8 +323,6 @@ theorem existsUnique_commutatorElement_rootPoints_X_eq
   · -- Over the zero ring the group of points is trivial.
     exact ⟨0, ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _),
       fun _ _ ↦ Subsingleton.elim _ _⟩
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
   -- The coefficients in `ℕ` of a combination of `α_i` and `α_j` are determined.
   have hli' {m n m' n' : ℕ} (h : m • P.root i + n • P.root j = m' • P.root i + n' • P.root j) :
       m = m' ∧ n = n' := (hli.restrict_scalars' ℕ).eq_of_pair h
