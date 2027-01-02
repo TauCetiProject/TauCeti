@@ -32,9 +32,10 @@ estimates which the Gagliardo–Nirenberg inequality gives for finite exponents.
 
 ## The argument
 
-For a smooth function the first inequality is Landau's inequality `‖DU‖² ≤ 4 ‖U‖ ‖D²U‖` for
-`U = D^j u` (`ContDiff.norm_fderiv_le_sqrt_four_mul`). Elements of `W^{k,∞}(E)` are not limits of
-smooth functions in the norm. Mollification does not increase the seminorms, however
+For a smooth function the first inequality follows from Landau's inequality
+`‖DU‖² ≤ 2 ‖U‖ ‖D²U‖` for `U = D^j u` (`Differentiable.norm_fderiv_le_sqrt_two_mul`); the
+constant `4` stated here is not the best one. Elements of `W^{k,∞}(E)` are not limits of smooth
+functions in the norm. Mollification does not increase the seminorms, however
 (`TauCeti.Wkp.norm_iteratedFDeriv_smoothField_value_top_le`), and the
 mollifications of a bounded field converge to it almost everywhere, so a bound which holds for all
 mollifications passes to the limit (`TauCeti.Wkp.norm_le_of_forall_norm_smoothField_le`).
@@ -95,12 +96,13 @@ theorem seminorm_succ_sq_le_four_mul {j k : ℕ} (h : j + 2 ≤ k) (u : Wkp mu �
   refine (Real.le_sqrt (apply_nonneg _ _) (by positivity)).1 ?_
   refine seminorm_le_of_forall_norm_iteratedFDeriv_smoothField_value_le _ u (Real.sqrt_nonneg _)
     fun phi x ↦ ?_
-  have hf := contDiff_smoothField phi (value k u)
+  have hf := (contDiff_smoothField phi (value k u)).iteratedFDeriv_right (m := 2) (i := j) (by simp)
   rw [← norm_fderiv_iteratedFDeriv]
-  refine (hf.iteratedFDeriv_right (m := 2) (i := j)
-    (by simp)).norm_fderiv_le_sqrt_four_mul
+  refine ((hf.differentiable two_ne_zero).norm_fderiv_le_sqrt_two_mul
+    ((hf.fderiv_right one_add_one_eq_two.le).differentiable one_ne_zero)
     (fun y ↦ norm_iteratedFDeriv_smoothField_value_top_le _ u phi (x := y)
-      (by simp only [Opens.coe_top, Set.subset_univ])) (fun y ↦ ?_) x
+      (by simp only [Opens.coe_top, Set.subset_univ])) (fun y ↦ ?_) x).trans
+    (Real.sqrt_le_sqrt (by gcongr; norm_num))
   rw [norm_iteratedFDeriv_iteratedFDeriv, add_comm 2 j]
   exact norm_iteratedFDeriv_smoothField_value_top_le h u phi
     (by simp only [Opens.coe_top, Set.subset_univ])

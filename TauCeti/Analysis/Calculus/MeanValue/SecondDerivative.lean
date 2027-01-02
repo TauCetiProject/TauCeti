@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.RCLike.Basic
-import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Functions with a bounded second derivative
@@ -23,10 +24,11 @@ mean value inequality its derivative grows at most linearly,
 `‖f' x‖ ≤ ‖f' 0‖ + C ‖x‖`, and the function itself at most quadratically,
 `‖f x‖ ≤ ‖f 0‖ + ‖f' 0‖ ‖x‖ + C ‖x‖²`. Such bounds give the integrability of `f`, `f'` and their
 compositions with linear maps against measures with finite second moments, for instance Gaussian
-measures. If `f` is also bounded, by `A`, then its derivative is bounded by `√(4 A C)`: this is
-Landau's inequality with the constant `2 = √4`, which is the best one for functions on a half-line.
-Here the bounds are assumed on the whole space, where the constant is not sharp: for functions on
-`ℝ` the best one is `√2`, that is `|f' x| ≤ √(2 A C)`.
+measures. If `f` is also bounded, by `A`, then its derivative is bounded by `√(2 A C)`: this is
+Landau's inequality on the whole space, for which it is enough that `f` and its derivative are
+differentiable. More generally, if `f` is differentiable, `‖f‖ ≤ A` and `f'` is `L`-Lipschitz, then
+`‖f'‖ ≤ √(2 A L)`. In the literature `√2` is shown to be the best constant for functions on `ℝ`, and
+`2` the best one for functions on a half-line. That these constants are best is not proved here.
 
 ## Main results
 
@@ -39,17 +41,28 @@ Here the bounds are assumed on the whole space, where the constant is not sharp:
 * `ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`: for a real function, the
   symmetric second difference `f (x + h) + f (x - h) - 2 f x` is at most `C ‖h‖²` in absolute
   value, by the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz` at `±h`.
-* `ContDiff.norm_fderiv_le_sqrt_four_mul`: Landau's inequality `‖f' x‖ ≤ √(4 A B)` for `‖f‖ ≤ A`
-  and `‖f''‖ ≤ B` on the whole space, with the constant of the half-line.
+* `Differentiable.norm_fderiv_le_sqrt_two_mul_of_lipschitzWith`: the bound
+  `‖f' x‖ ≤ √(2 A L)` for `f` differentiable with `‖f‖ ≤ A` and `f'` `L`-Lipschitz on the whole
+  space.
+* `Differentiable.norm_fderiv_le_sqrt_two_mul`: Landau's inequality `‖f' x‖ ≤ √(2 A B)` for `f`
+  and `f'` differentiable, `‖f‖ ≤ A` and `‖f''‖ ≤ B` on the whole space.
 
 ## References
 
+* E. Landau, *Einige Ungleichungen für zweimal differentiierbare Funktionen*, Proc. London Math.
+  Soc. (2) 13 (1914), 43–49: the inequality with `√2` at the midpoint of an interval of length at
+  least `2 √2`, for `A = B = 1`, is in the proof of Satz 4 (pp. 45–46). The proof of Satz 5
+  (pp. 46–47) gives, for every `ε > 0`, a `C²` function on `ℝ` with `|f| ≤ 1`, `|f''| ≤ 1` and
+  `|f' 0| ≥ √2 - ε`. Satz 1 and Satz 2 (pp. 44–45) are the bound `2` on intervals of length at
+  least `2`, and its sharpness.
 * E. Landau, *Die Ungleichungen für zweimal differentiierbare Funktionen*, Danske Vid. Selsk.
   Mat.-Fys. Medd. 6, no. 10 (1925), Einleitung, 1) and 2): for long enough intervals, the constant
   `2` on the whole interval and `√2` at its midpoint.
 -/
 
 public section
+
+open scoped NNReal
 
 namespace TauCeti
 
@@ -139,42 +152,50 @@ theorem _root_.ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le {f 
   simp only [Pi.neg_apply] at h₂
   exact abs_le.2 ⟨by linarith, h₁⟩
 
-/-- **Landau's inequality**, with the constant of the half-line. If a `C²` map `f` between real
-normed spaces satisfies `‖f‖ ≤ A` and `‖D²f‖ ≤ B` everywhere, then `‖Df‖ ≤ √(4 A B)` everywhere.
-
-The constant `2 = √4` is the best one for functions on a half-line. It is not sharp under the
-hypotheses here, which bound `f` and `D²f` on the whole space: for functions on `ℝ` the best
-constant is `√2`, that is `|f'| ≤ √(2 A B)`. -/
-theorem _root_.ContDiff.norm_fderiv_le_sqrt_four_mul (hf : ContDiff ℝ 2 f) {A B : ℝ}
-    (hA : ∀ x, ‖f x‖ ≤ A) (hB : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ B) (x : E) :
-    ‖fderiv ℝ f x‖ ≤ √(4 * A * B) := by
-  have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA x)
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x)
-  have hlip (y : E) : ‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ B * ‖y - x‖ := by
-    simpa only [Real.coe_toNNReal B hB0] using (lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
-      ((hf.fderiv_right one_add_one_eq_two.le).differentiable one_ne_zero) hB).norm_sub_le y x
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
-  -- Taylor's formula from `x` to `x + r v` gives a quadratic in `r` which is never negative.
-  have h (r : ℝ) :
-      0 ≤ B / 2 * ‖v‖ ^ 2 * (r * r) + -‖fderiv ℝ f x v‖ * r + 2 * A := by
-    have hT := convex_univ.norm_image_sub_sub_le_of_norm_fderiv_sub_le
-      (fun y _ ↦ hf.differentiable two_ne_zero y) (fun y _ ↦ hlip y)
-      (Set.mem_univ x) (Set.mem_univ (x + r • v))
-    simp only [sub_self, norm_zero, zero_add, add_sub_cancel_left, map_smul] at hT
-    have hr : r * ‖fderiv ℝ f x v‖ ≤ ‖r • fderiv ℝ f x v‖ := by
-      rw [norm_smul]
-      gcongr
-      exact Real.le_norm_self r
-    have hsq : ‖r • v‖ * ‖r • v‖ = ‖v‖ ^ 2 * (r * r) := by
-      rw [norm_smul, mul_mul_mul_comm, Real.norm_eq_abs, abs_mul_abs_self]
-      ring
-    rw [mul_assoc, hsq] at hT
-    have htri := norm_le_norm_add_norm_sub (f (x + r • v) - f x) (r • fderiv ℝ f x v)
-    linarith [norm_sub_le (f (x + r • v)) (f x), hA x, hA (x + r • v)]
-  have hdisc := discrim_le_zero h
-  rw [← Real.sqrt_sq (norm_nonneg v), ← Real.sqrt_mul (by positivity)]
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [discrim] at hdisc
+/-- Let `f` be a differentiable map between real normed spaces whose derivative `Df` is
+`L`-Lipschitz. If `‖f‖ ≤ A` everywhere, then `‖Df‖ ≤ √(2 A L)` everywhere. Landau's inequality for
+a bounded second derivative, `Differentiable.norm_fderiv_le_sqrt_two_mul`, follows. -/
+theorem _root_.Differentiable.norm_fderiv_le_sqrt_two_mul_of_lipschitzWith (hf : Differentiable ℝ f)
+    {A : ℝ} (hA : ∀ x, ‖f x‖ ≤ A) {L : ℝ≥0} (hL : LipschitzWith L (fderiv ℝ f)) (x : E) :
+    ‖fderiv ℝ f x‖ ≤ √(2 * A * L) := by
+  -- Taylor's formula from `x` to `x + v` and to `x - v` bounds `2 Df(x) v`.
+  have hT (v : E) : ‖f (x + v) - f x - fderiv ℝ f x v‖ ≤ L / 2 * ‖v‖ ^ 2 := by
+    have := convex_univ.norm_image_sub_sub_le_of_lipschitzOnWith
+      (fun z _ ↦ (hf z).hasFDerivAt.hasFDerivWithinAt) hL.lipschitzOnWith
+      (Set.mem_univ x) (Set.mem_univ x) (Set.mem_univ (x + v))
+    rw [sub_self, norm_zero, zero_add, add_sub_cancel_left] at this
+    exact this.trans_eq (by ring)
+  have h (v : E) : ‖fderiv ℝ f x v‖ ≤ A + (L : ℝ) / 2 * ‖v‖ ^ 2 := by
+    have h₁ := hT v
+    have h₂ := hT (-v)
+    rw [norm_neg, map_neg] at h₂
+    have e : (2 : ℝ) • fderiv ℝ f x v = (f (x + v) - f (x + -v)) -
+        ((f (x + v) - f x - fderiv ℝ f x v) - (f (x + -v) - f x - -fderiv ℝ f x v)) := by
+      module
+    have h₃ := norm_sub_le_of_le (norm_sub_le_of_le (hA (x + v)) (hA (x + -v)))
+      (norm_sub_le_of_le h₁ h₂)
+    rw [← e, norm_smul, Real.norm_two] at h₃
+    linarith
+  -- Apply this to `r v` and optimise over `r > 0`.
+  refine (fderiv ℝ f x).opNorm_le_sqrt_of_forall_sq_norm_le fun v ↦ ?_
+  refine (Real.sq_le_four_mul_mul_of_forall_le (a := A) (b := (L : ℝ) / 2 * ‖v‖ ^ 2) (norm_nonneg _)
+    fun r hr ↦ ?_).trans_eq (by ring)
+  have hr' := h (r • v)
+  rw [map_smul, norm_smul, norm_smul, Real.norm_of_nonneg hr.le] at hr'
+  field_simp
   linarith
+
+/-- **Landau's inequality** on the whole space. Let `f` be a differentiable map between real normed
+spaces whose derivative `Df` is differentiable. If `‖f‖ ≤ A` and `‖D²f‖ ≤ B` everywhere, then
+`‖Df‖ ≤ √(2 A B)` everywhere.
+
+For functions on `ℝ` this is in Landau 1914, pp. 45–46, and the constant `√2` is the best one by
+pp. 46–47 there. That it is the best one is a statement of the literature, not proved here. -/
+theorem _root_.Differentiable.norm_fderiv_le_sqrt_two_mul (hf : Differentiable ℝ f)
+    (hf' : Differentiable ℝ (fderiv ℝ f)) {A B : ℝ} (hA : ∀ x, ‖f x‖ ≤ A)
+    (hB : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ B) (x : E) : ‖fderiv ℝ f x‖ ≤ √(2 * A * B) := by
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x)
+  simpa [hB0] using hf.norm_fderiv_le_sqrt_two_mul_of_lipschitzWith hA
+    (lipschitzWith_fderiv_of_norm_iteratedFDeriv_le hf' hB) x
 
 end TauCeti
