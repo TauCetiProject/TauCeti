@@ -90,7 +90,8 @@ theorem HasFiniteVariation.exists_isStronglyPredictable_density [SFinite P]
   cases isEmpty_or_nonempty κ
   · exact ⟨0, .of_stronglyMeasurable_uncurry stronglyMeasurable_const, by simp, isEmptyElim⟩
   have hm := 𝓕.predictable_le_prod
-  have hV_meas := hA_var.measurable_stieltjesMeasureOfMono_variationProcess hA
+  have hV_meas := measurable_stieltjesMeasureOfMono_variationProcess hA
+    hA_var.locallyBoundedVariationOn hA_var.isRightContinuous
   set ρ := P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) with hρ
   -- the Stieltjes measures of the paths of the variation process dominate those of `A`
   have hdom (n : κ) (ω : Ω) (s : Set ι) (_ : MeasurableSet s) :
@@ -202,7 +203,8 @@ private lemma integrable_of_eq_stieltjesMeasureIic_sub (hA_var : HasFiniteVariat
     (hYC : ∀ ω, Y ω = stieltjesMeasureIic (A · ω) t ((fun u ↦ (u, ω)) ⁻¹' C)
       - ∫ u in (fun u ↦ (u, ω)) ⁻¹' C, g u ω ∂stieltjesMeasureOfMono (W · ω)) :
     Integrable Y P := by
-  have hV_meas := hA_var.measurable_stieltjesMeasureOfMono_variationProcess hA
+  have hV_meas := measurable_stieltjesMeasureOfMono_variationProcess hA
+    hA_var.locallyBoundedVariationOn hA_var.isRightContinuous
   have hbound (ω : Ω) : ‖Y ω‖ₑ
       ≤ stieltjesMeasureOfMono (TauCeti.variationProcess A ⊥ · ω) ((fun u ↦ (u, ω)) ⁻¹' C)
         + stieltjesMeasureOfMono (W · ω) ((fun u ↦ (u, ω)) ⁻¹' C) := by
@@ -218,7 +220,7 @@ private lemma integrable_of_eq_stieltjesMeasureIic_sub (hA_var : HasFiniteVariat
     ← Measure.doleansMeasureOfMono_apply hW_meas hC]
   · exact ENNReal.add_lt_top.2 ⟨hVC.lt_top, hWC.lt_top⟩
   · simp only [← stieltjesKernelOfMono_apply hV_meas]
-    exact Kernel.measurable_kernel_prodMk_left (measurable_swap hC)
+    exact Kernel.measurable_kernel_prodMk_right hC
 
 /-- A random variable given pathwise by the masses of the sections of `S`, for `dA` up to `t` and
 for `g dW`, has expectation `0`, if `g` is a density of `dA` on `S` with respect to a measure which

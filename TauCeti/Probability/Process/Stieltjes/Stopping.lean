@@ -250,17 +250,6 @@ section VariationProcess
 
 variable [OrderBot ι] [CompactIccSpace ι] {F : Type*} [NormedAddCommGroup F] {X : ι → Ω → F}
 
-/-- The Stieltjes measures of the paths of the variation process of a process of finite variation
-with strongly measurable values form a measurable family. -/
-theorem HasFiniteVariation.measurable_stieltjesMeasureOfMono_variationProcess
-    (hX : HasFiniteVariation X) (hXm : ∀ t, StronglyMeasurable (X t)) :
-    Measurable fun ω ↦ stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω) := by
-  have hV : StronglyAdapted (Filtration.const ι mΩ le_rfl) (TauCeti.variationProcess X ⊥) :=
-    StronglyAdapted.variationProcess (fun t ↦ hXm t) hX.isRightContinuous
-  exact measurable_stieltjesMeasureOfMono (fun t ↦ (hV t).measurable)
-    (fun ω ↦ (hX.locallyBoundedVariationOn ω).monotone_variationProcess ⊥)
-    (hX.variationProcess ⊥).isRightContinuous
-
 /-- The Doléans measure of the variation process of a process `X` of finite variation gives to a set
 of times before `τ` at most the expected total variation of `X` stopped at `τ`. -/
 theorem HasFiniteVariation.doleansMeasureOfMono_variationProcess_le_lintegral_eVariationOn

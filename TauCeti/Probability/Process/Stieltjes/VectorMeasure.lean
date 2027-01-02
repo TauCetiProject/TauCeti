@@ -13,6 +13,7 @@ public import TauCeti.Probability.Process.Variation
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
+import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.Random
 import TauCeti.Topology.EMetricSpace.BoundedVariation
@@ -58,8 +59,10 @@ process at a random time amounts to stopping the integrator
 
 For a process with paths of locally bounded variation, the Stieltjes vector measures up to `t` of
 the paths, `TauCeti.stieltjesMeasureIic (X · ω) t`, form a random vector measure
-(`TauCeti.stronglyMeasurable_stieltjesMeasureIic_apply`). For a right-continuous path, the variation
-of this measure is the Stieltjes measure of the variation process on `(⊥, t]`
+(`TauCeti.stronglyMeasurable_stieltjesMeasureIic_apply`), and for right-continuous paths the
+Stieltjes measures of the paths of the variation process form a measurable family
+(`TauCeti.measurable_stieltjesMeasureOfMono_variationProcess`). For a right-continuous path, the
+variation of this measure is the Stieltjes measure of the variation process on `(⊥, t]`
 (`LocallyBoundedVariationOn.variation_stieltjesMeasureIic_eq_restrict`), which dominates the norm of
 the measure (`LocallyBoundedVariationOn.eNorm_stieltjesMeasureIic_le`).
 
@@ -328,6 +331,19 @@ section RandomMeasure
 variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [CompactIccSpace ι] [SecondCountableTopology ι] [MeasurableSpace ι]
   [BorelSpace ι] [NormedAddCommGroup F] {X : ι → Ω → F} {ω : Ω}
+
+/-- The Stieltjes measures of the paths of the variation process, computed from `⊥`, form a
+measurable family, if the process has strongly measurable values and right-continuous paths of
+locally bounded variation. -/
+theorem TauCeti.measurable_stieltjesMeasureOfMono_variationProcess
+    (hXm : ∀ t, StronglyMeasurable (X t)) (hX : ∀ ω, LocallyBoundedVariationOn (X · ω) univ)
+    (hc : ∀ ω, IsRightContinuous (X · ω)) :
+    Measurable fun ω ↦ TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω) := by
+  have hV : StronglyAdapted (Filtration.const ι mΩ le_rfl) (TauCeti.variationProcess X ⊥) :=
+    StronglyAdapted.variationProcess (fun t ↦ hXm t) hc
+  exact TauCeti.measurable_stieltjesMeasureOfMono (fun t ↦ (hV t).measurable)
+    (fun ω ↦ (hX ω).monotone_variationProcess ⊥)
+    fun ω ↦ (hX ω).isRightContinuous_variationProcess (hc ω) ⊥
 
 /-- The Stieltjes vector measures up to `t` of the paths of a process with strongly measurable
 values and paths of locally bounded variation form a random vector measure: the mass of each set is
