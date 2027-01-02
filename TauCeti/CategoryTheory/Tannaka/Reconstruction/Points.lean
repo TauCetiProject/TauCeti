@@ -58,7 +58,7 @@ functor `ω`, the functor of points of the reconstructed Hopf algebra
 noncomputable def reconstructionPointsFunctorIso :
     HopfAlgebra.pointsFunctor (R := K) (H := ω.ReconstructionCoalgebra) ⋙
         GrpCat.uliftFunctor.{v, u} ≅ ω.tensorAutFunctor :=
-  Equivalence.pointsFunctorIsoTensorAutFunctorOfIso ω.reconstructionEquivalence
+  pointsFunctorIsoTensorAutFunctorOfIso ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso
 
 /-- The points of the reconstructed Hopf algebra act through the reconstruction equivalence
@@ -66,9 +66,9 @@ and the comparison of fibre functors. -/
 theorem reconstructionPointsFunctorIso_hom_app_apply (R : CommAlgCat.{u} K)
     (g : ULift.{v} (WithConv (ω.ReconstructionCoalgebra →ₐ[K] R))) :
     ω.reconstructionPointsFunctorIso.hom.app R g =
-      Equivalence.pointsEquivTensorAutOfIso ω.reconstructionEquivalence
+      pointsEquivTensorAutOfIso ω.reconstructionEquivalence.functor
         ω.reconstructionFiberIso R g.down :=
-  Equivalence.pointsFunctorIsoTensorAutFunctorOfIso_hom_app_apply ω.reconstructionEquivalence
+  pointsFunctorIsoTensorAutFunctorOfIso_hom_app_apply ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso R g
 
 /-- The inverse components of `reconstructionPointsFunctorIso` recover a point of the
@@ -76,9 +76,9 @@ reconstructed Hopf algebra from its tensor automorphism. -/
 theorem reconstructionPointsFunctorIso_inv_app_apply (R : CommAlgCat.{u} K)
     (η : Aut (LaxMonoidalFunctor.of (ω.scalarExtension R))) :
     ω.reconstructionPointsFunctorIso.inv.app R η =
-      ULift.up ((Equivalence.pointsEquivTensorAutOfIso ω.reconstructionEquivalence
+      ULift.up ((pointsEquivTensorAutOfIso ω.reconstructionEquivalence.functor
         ω.reconstructionFiberIso R).symm η) :=
-  Equivalence.pointsFunctorIsoTensorAutFunctorOfIso_inv_app_apply ω.reconstructionEquivalence
+  pointsFunctorIsoTensorAutFunctorOfIso_inv_app_apply ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso R η
 
 variable {H : Type u} [CommRing H] [HopfAlgebra K H]
@@ -91,12 +91,12 @@ monoidal equivalence `E` from `C` to its finite comodules and a monoidal isomorp
 forgetful functor after `E` with `ω` is isomorphic to `B = ω.ReconstructionCoalgebra`, compatibly
 with `E` and `ω.reconstructionEquivalence` (`reconstructionCorestrictIso`). -/
 noncomputable def reconstructionBialgEquiv : ω.ReconstructionCoalgebra ≃ₐc[K] H :=
-  Equivalence.bialgEquivOfIso ω.reconstructionEquivalence ω.reconstructionFiberIso E ι
+  bialgEquivOfIso ω.reconstructionEquivalence.functor ω.reconstructionFiberIso E.functor ι
 
 /-- The isomorphism of reconstructed Hopf algebras is induced by the marked equivalences. -/
 theorem reconstructionBialgEquiv_def :
     ω.reconstructionBialgEquiv E ι =
-      Equivalence.bialgEquivOfIso ω.reconstructionEquivalence ω.reconstructionFiberIso E ι :=
+      bialgEquivOfIso ω.reconstructionEquivalence.functor ω.reconstructionFiberIso E.functor ι :=
   (rfl)
 
 /-- The reconstructed Hopf algebra isomorphism is characterized by agreement on the
@@ -105,17 +105,12 @@ theorem eq_reconstructionBialgEquiv_iff (φ : ω.ReconstructionCoalgebra →ₐc
     φ = (ω.reconstructionBialgEquiv E ι).toBialgHom ↔
       ∀ (R : CommAlgCat.{u} K) (g : WithConv (H →ₐ[K] R)),
         ω.reconstructionPointsFunctorIso.hom.app R (ULift.up (φ.mapDomain g)) =
-          Equivalence.pointsEquivTensorAutOfIso E ι R g := by
+          pointsEquivTensorAutOfIso E.functor ι R g := by
   rw [reconstructionBialgEquiv_def]
-  refine (Equivalence.eq_bialgEquivOfIso_iff ω.reconstructionEquivalence
-    ω.reconstructionFiberIso E ι φ).trans ?_
-  constructor
-  · intro h R g
-    exact (reconstructionPointsFunctorIso_hom_app_apply ω R
-      (ULift.up (φ.mapDomain g))).trans (h R g)
-  · intro h R _ _ g
-    exact (reconstructionPointsFunctorIso_hom_app_apply ω (CommAlgCat.of K R)
-      (ULift.up (φ.mapDomain g))).symm.trans (h (CommAlgCat.of K R) g)
+  exact (eq_bialgEquivOfIso_iff ω.reconstructionEquivalence.functor
+    ω.reconstructionFiberIso E.functor ι φ).trans <| forall₂_congr fun R g ↦
+      Eq.congr_left (ω.reconstructionPointsFunctorIso_hom_app_apply R
+        (ULift.up (φ.mapDomain g))).symm
 
 /-- The isomorphism `reconstructionBialgEquiv ω E ι` is compatible with the equivalences: the
 reconstruction equivalence followed by corestriction along it is isomorphic to `E`, through the

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.CatCommSq
+public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
@@ -180,8 +181,8 @@ theorem whiskerRightAutEquiv_apply (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E)
     [G.LaxMonoidal] [G.Full] [G.Faithful]
     [∀ X Y : C, Epi (Functor.LaxMonoidal.μ G (F.obj X) (F.obj Y))]
     (u : Aut (LaxMonoidalFunctor.of F)) :
-    whiskerRightAutEquiv F G u = whiskerRightAut F G u :=
-  (rfl)
+    whiskerRightAutEquiv F G u = whiskerRightAut F G u := by
+  rw [whiskerRightAutEquiv, MulEquiv.ofBijective_apply]
 
 /-- Whiskering monoidal natural automorphisms of `G` on the left with a lax monoidal functor
 `F`. This is `Functor.mapAut` for `F.precomposeLaxMonoidal`, typed through
@@ -194,8 +195,13 @@ def whiskerLeftAut (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E) [G.LaxMonoidal] :
 @[simp]
 theorem whiskerLeftAut_apply_asIso_hom_hom_app (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E)
     [G.LaxMonoidal] (u : Aut (LaxMonoidalFunctor.of G)) (X : C) :
-    (whiskerLeftAut F G u).asIso.hom.hom.app X = u.asIso.hom.hom.app (F.obj X) :=
-  (rfl)
+    (whiskerLeftAut F G u).asIso.hom.hom.app X = u.asIso.hom.hom.app (F.obj X) := by
+  -- The automorphism is stated in `Aut (F.precomposeLaxMonoidal.obj (of G))`, which is
+  -- `Aut (of (F ⋙ G))` by definition, but `rw` does not see it.
+  have h : (F.precomposeLaxMonoidal.mapAut (of G) u).asIso.hom.hom.app X =
+      u.asIso.hom.hom.app (F.obj X) := by
+    rw [Functor.mapAut_apply_asIso, Functor.mapIso_hom, precomposeLaxMonoidal_map_hom_app]
+  exact h
 
 section FullyFaithful
 
@@ -217,13 +223,9 @@ theorem whiskerLeftAutEquiv_apply (G : D ⥤ E) [G.LaxMonoidal]
     (u : Aut (LaxMonoidalFunctor.of G)) :
     whiskerLeftAutEquiv F G u = whiskerLeftAut F G u := by
   -- The two sides have type `Aut (F.precomposeLaxMonoidal.obj (of G))` after unfolding their
-  -- definitions. This is `Aut (of (F ⋙ G))` by definition, but `simp` does not see it.
-  have h : (FullyFaithful.ofFullyFaithful
-      (F.precomposeLaxMonoidal (E := E))).autMulEquivOfFullyFaithful (of G) u =
-        F.precomposeLaxMonoidal.mapAut (of G) u := by
-    ext : 2
-    simp [FullyFaithful.autMulEquivOfFullyFaithful]
-  exact h
+  -- definitions. This is `Aut (of (F ⋙ G))` by definition, but `rw` does not see it.
+  exact (FullyFaithful.ofFullyFaithful
+    (F.precomposeLaxMonoidal (E := E))).autMulEquivOfFullyFaithful_apply (of G) u
 
 end FullyFaithful
 

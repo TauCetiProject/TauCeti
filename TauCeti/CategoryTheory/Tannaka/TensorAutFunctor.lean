@@ -33,14 +33,15 @@ along `f` and identifies `ω_R ⋙ S ⊗[R] -` with `ω_S` through the compositi
 extension of scalars (`CategoryTheory.Functor.scalarExtensionCompIso`). The functor laws are the
 unit and associativity coherences of these isomorphisms.
 
-The group functor depends on the fibre functor only up to monoidal equivalence: for an
-equivalence `e : C ≌ D` whose functor is strong monoidal, a lax monoidal
-`ω' : D ⥤ ModuleCat K` and a monoidal natural isomorphism `ι : e.functor ⋙ ω' ≅ ω`, the two
-tensor-automorphism functors are isomorphic
-(`CategoryTheory.Functor.tensorAutFunctorIsoOfIso`). For a lax monoidal functor `F : C ⥤ D` that
-is not an equivalence, such as the inclusion of a monoidal full subcategory, restriction along `F`
-is still a homomorphism from the tensor automorphisms of `ω'` to those of `ω`
-(`CategoryTheory.Functor.tensorAutMapOfIso`).
+Let `F : C ⥤ D` be a lax monoidal functor, `ω' : D ⥤ ModuleCat K` a lax monoidal functor and
+`ι : F ⋙ ω' ≅ ω` a monoidal natural isomorphism. Restriction along `F` is a homomorphism from the
+tensor automorphisms of `ω'` to those of `ω` (`CategoryTheory.Functor.tensorAutMapOfIso`), for
+instance when `F` is the inclusion of a monoidal full subcategory. If precomposition with `F` is
+fully faithful on lax monoidal functors to `ModuleCat R` for every commutative `K`-algebra `R`, the
+two tensor-automorphism functors are isomorphic
+(`CategoryTheory.Functor.tensorAutFunctorIsoOfIso`). This applies to `F = e.functor` for an
+equivalence `e : C ≌ D` whose functor is strong monoidal, so the group functor depends on the
+fibre functor only up to monoidal equivalence.
 
 ## Main declarations
 
@@ -50,8 +51,9 @@ is still a homomorphism from the tensor automorphisms of `ω'` to those of `ω`
 * `CategoryTheory.Functor.tensorAutMapOfIso`: restriction along a lax monoidal functor, compatible
   with base change.
 * `CategoryTheory.Functor.tensorAutEquivOfIso` and
-  `CategoryTheory.Functor.tensorAutFunctorIsoOfIso`: transport along a monoidal equivalence and a
-  monoidal isomorphism of fibre functors.
+  `CategoryTheory.Functor.tensorAutFunctorIsoOfIso`: transport along a lax monoidal functor with
+  fully faithful precomposition, such as a monoidal equivalence, and a monoidal isomorphism of
+  fibre functors.
 
 ## References
 
@@ -201,45 +203,58 @@ end Restriction
 section Transport
 
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
-variable (e : C ≌ D) [e.functor.Monoidal]
-variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : e.functor ⋙ ω' ≅ ω)
+variable (F : C ⥤ D) [F.LaxMonoidal]
+variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : F ⋙ ω' ≅ ω)
   [NatTrans.IsMonoidal ι.hom]
 
-/-- Transport of monoidal automorphisms of scalar extension along a monoidal equivalence `e`
-and a monoidal isomorphism `ι : e.functor ⋙ ω' ≅ ω` of fibre functors. -/
-noncomputable def tensorAutEquivOfIso (R : Type u) [CommRing R] [Algebra K R] :
+/-- Transport of monoidal automorphisms of scalar extension along a lax monoidal functor `F` and a
+monoidal isomorphism `ι : F ⋙ ω' ≅ ω` of fibre functors. Precomposition with `F` has to be fully
+faithful on lax monoidal functors to `ModuleCat R`, as it is for the functor of a monoidal
+equivalence. -/
+noncomputable def tensorAutEquivOfIso (R : Type u) [CommRing R] [Algebra K R]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful] :
     Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R)) ≃*
       Aut (LaxMonoidalFunctor.of (ω.scalarExtension R)) :=
-  (e.functor.whiskerLeftAutEquiv _).trans
+  (F.whiskerLeftAutEquiv _).trans
     (Aut.autMulEquivOfIso (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _
-      (.of (e.functor ⋙ ω'.scalarExtension R)) (.of (ω.scalarExtension R))
-      (scalarExtensionIsoOfIso e.functor ι R)
-      (inferInstanceAs (NatTrans.IsMonoidal (scalarExtensionIsoOfIso e.functor ι R).hom))))
+      (.of (F ⋙ ω'.scalarExtension R)) (.of (ω.scalarExtension R))
+      (scalarExtensionIsoOfIso F ι R)
+      (inferInstanceAs (NatTrans.IsMonoidal (scalarExtensionIsoOfIso F ι R).hom))))
 
-/-- Transport along a monoidal equivalence is restriction along its functor. -/
+/-- The transport `tensorAutEquivOfIso` is the restriction `tensorAutMapOfIso`. -/
 -- Not `simp`: the component formula below is the simp normal form.
 theorem tensorAutEquivOfIso_apply (R : Type u) [CommRing R] [Algebra K R]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful]
     (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) :
-    tensorAutEquivOfIso e ι R η = tensorAutMapOfIso e.functor ι R η := by
+    tensorAutEquivOfIso F ι R η = tensorAutMapOfIso F ι R η := by
   rw [tensorAutEquivOfIso, tensorAutMapOfIso, MulEquiv.trans_apply, MonoidHom.comp_apply,
     Functor.whiskerLeftAutEquiv_apply, MulEquiv.coe_toMonoidHom]
 
 /-- The components of a transported monoidal automorphism are the components at the image under
-`e.functor`, conjugated by the scalar extension of `ι`. -/
+`F`, conjugated by the scalar extension of `ι`. -/
 @[simp]
 theorem tensorAutEquivOfIso_apply_asIso_hom_hom_app (R : Type u) [CommRing R] [Algebra K R]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful]
     (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) (X : C) :
-    (tensorAutEquivOfIso e ι R η).asIso.hom.hom.app X =
+    (tensorAutEquivOfIso F ι R η).asIso.hom.hom.app X =
       (ModuleCat.extendScalars (algebraMap K R)).map (ι.inv.app X) ≫
-        η.asIso.hom.hom.app (e.functor.obj X) ≫
+        η.asIso.hom.hom.app (F.obj X) ≫
           (ModuleCat.extendScalars (algebraMap K R)).map (ι.hom.app X) := by
   rw [tensorAutEquivOfIso_apply, tensorAutMapOfIso_apply_asIso_hom_hom_app]
 
-/-- Transport along a monoidal equivalence commutes with base change of the value algebra. -/
-theorem tensorAutEquivOfIso_tensorAutMapValue (f : R →ₐ[K] S)
+/-- The transport `tensorAutEquivOfIso` commutes with base change of the value algebra. -/
+theorem tensorAutEquivOfIso_tensorAutMapValue
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} S)).Full]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} S)).Faithful]
+    (f : R →ₐ[K] S)
     (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) :
-    tensorAutEquivOfIso e ι S (ω'.tensorAutMapValue f η) =
-      ω.tensorAutMapValue f (tensorAutEquivOfIso e ι R η) := by
+    tensorAutEquivOfIso F ι S (ω'.tensorAutMapValue f η) =
+      ω.tensorAutMapValue f (tensorAutEquivOfIso F ι R η) := by
   rw [tensorAutEquivOfIso_apply, tensorAutEquivOfIso_apply, tensorAutMapOfIso_tensorAutMapValue]
 
 end Transport
@@ -247,24 +262,27 @@ end Transport
 section TransportFunctor
 
 variable {D : Type u₁} [Category.{v₂} D] [MonoidalCategory D]
-variable (e : C ≌ D) [e.functor.Monoidal]
-variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : e.functor ⋙ ω' ≅ ω)
+variable (F : C ⥤ D) [F.LaxMonoidal]
+variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : F ⋙ ω' ≅ ω)
   [NatTrans.IsMonoidal ι.hom]
+  [∀ R : CommAlgCat.{u} K, (F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
+  [∀ R : CommAlgCat.{u} K, (F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful]
 
-/-- The tensor-automorphism functors of fibre functors that correspond under a monoidal
-equivalence are isomorphic. The two categories are in the same universe, so that the two functors
-take values in the same category of groups. -/
+/-- The tensor-automorphism functors of fibre functors that correspond under a lax monoidal functor
+`F` are isomorphic if precomposition with `F` is fully faithful on lax monoidal functors to
+`ModuleCat R` for every `R`, as it is for the functor of a monoidal equivalence. The two categories
+are in the same universe, so that the two functors take values in the same category of groups. -/
 noncomputable def tensorAutFunctorIsoOfIso : ω'.tensorAutFunctor ≅ ω.tensorAutFunctor :=
-  NatIso.ofComponents (fun R ↦ (tensorAutEquivOfIso e ι R).toGrpIso) fun φ ↦ by
+  NatIso.ofComponents (fun R ↦ (tensorAutEquivOfIso F ι R).toGrpIso) fun φ ↦ by
     rw [tensorAutFunctor_map, tensorAutFunctor_map]
     refine GrpCat.hom_ext (MonoidHom.ext fun η ↦ ?_)
-    exact tensorAutEquivOfIso_tensorAutMapValue e ι φ.hom η
+    exact tensorAutEquivOfIso_tensorAutMapValue F ι φ.hom η
 
 /-- The components of `tensorAutFunctorIsoOfIso` are the transports `tensorAutEquivOfIso`. -/
 @[simp]
 theorem tensorAutFunctorIsoOfIso_hom_app (R : CommAlgCat.{u} K) :
-    (tensorAutFunctorIsoOfIso e ι).hom.app R = (tensorAutEquivOfIso e ι R).toGrpIso.hom :=
-  (rfl)
+    (tensorAutFunctorIsoOfIso F ι).hom.app R = (tensorAutEquivOfIso F ι R).toGrpIso.hom :=
+  NatIso.ofComponents_hom_app _ _ _
 
 end TransportFunctor
 

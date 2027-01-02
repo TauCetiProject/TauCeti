@@ -182,16 +182,18 @@ noncomputable def fiberFunctorTensorAutFunctorIso :
 theorem fiberFunctorTensorAutFunctorIso_hom_app (A : CommAlgCat.{u} R) :
     (fiberFunctorTensorAutFunctorIso R H).hom.app A =
       (fiberFunctorTensorAutEquiv R H A).toGrpIso.hom ≫
-        eqToHom (tensorAutFunctor_obj R H A).symm :=
-  (rfl)
+        eqToHom (tensorAutFunctor_obj R H A).symm := by
+  simp only [fiberFunctorTensorAutFunctorIso, NatIso.ofComponents_hom_app, Iso.trans_hom,
+    eqToIso.hom]
 
 /-- The components of the inverse of `fiberFunctorTensorAutFunctorIso` are the inverses of the
 isomorphisms `fiberFunctorTensorAutEquiv`. -/
 @[simp]
 theorem fiberFunctorTensorAutFunctorIso_inv_app (A : CommAlgCat.{u} R) :
     (fiberFunctorTensorAutFunctorIso R H).inv.app A =
-      eqToHom (tensorAutFunctor_obj R H A) ≫ (fiberFunctorTensorAutEquiv R H A).toGrpIso.inv :=
-  (rfl)
+      eqToHom (tensorAutFunctor_obj R H A) ≫ (fiberFunctorTensorAutEquiv R H A).toGrpIso.inv := by
+  simp only [fiberFunctorTensorAutFunctorIso, NatIso.ofComponents_inv_app, Iso.trans_inv,
+    eqToIso.inv]
 
 end Bialgebra
 
@@ -251,9 +253,10 @@ theorem pointsFunctorIsoFiberFunctorTensorAutFunctor_inv_app_apply (A : CommAlgC
     (η : Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor k H).scalarExtension A))) :
     ((pointsFunctorIsoFiberFunctorTensorAutFunctor k H).inv.app A η).down =
       reconstructedPoint k H A (fiberFunctorTensorAutEquiv k H A η) := by
-  rw [← pointsFunctorIsoTensorAutFunctor_inv_app_apply]
-  -- The inverse component is the composite of the two maps on the right-hand side: this unfolds
-  -- `Iso.trans` and `Iso.symm`, and `fiberFunctorTensorAutFunctorIso_hom_app` holds by `rfl`.
+  rw [← pointsFunctorIsoTensorAutFunctor_inv_app_apply,
+    pointsFunctorIsoFiberFunctorTensorAutFunctor, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    fiberFunctorTensorAutFunctorIso_hom_app]
+  -- Both sides now apply the same three group homomorphisms in turn.
   rfl
 
 end Reconstruction

@@ -110,8 +110,8 @@ theorem pointNatIso_hom_app (g : WithConv (H →ₐ[R] A))
     (pointNatIso R H A g).hom.app M =
       eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.hom ≫
-          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm :=
-  (rfl)
+          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
+  simp only [pointNatIso, NatIso.ofComponents_hom_app, pointIso, Iso.trans_hom, eqToIso.hom]
 
 /-- The inverse component of the point natural automorphism is the transported inverse point
 action. -/
@@ -121,8 +121,9 @@ theorem pointNatIso_inv_app (g : WithConv (H →ₐ[R] A))
     (pointNatIso R H A g).inv.app M =
       eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.inv ≫
-          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm :=
-  (rfl)
+          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
+  simp only [pointNatIso, NatIso.ofComponents_inv_app, pointIso, Iso.trans_inv, eqToIso.inv,
+    Category.assoc]
 
 /-- Algebra-valued points act on the scalar-extension functor by natural automorphisms. -/
 noncomputable def pointNatIsoHom :
@@ -182,8 +183,9 @@ private theorem fgPointNatIsoHom_apply (g : WithConv (H →ₐ[R] A)) :
         (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A)).symm)
           (.of (((Functor.whiskeringLeft _ _ _).obj
             (FGComoduleCat.incl (R := R) (C := H))).mapIso
-              (pointNatIsoHom R H A g).asIso)) :=
-  (rfl)
+              (pointNatIsoHom R H A g).asIso)) := by
+  rw [fgPointNatIsoHom, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  exact congrArg _ (Aut.ext (Functor.mapAut_apply_asIso _ _ _))
 
 /-- The component of the finite-comodule point automorphism is the transported point action. -/
 @[simp]
@@ -193,16 +195,7 @@ theorem fgPointNatIsoHom_hom_app (g : WithConv (H →ₐ[R] A))
       eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.hom ≫
           eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
-  rw [fgPointNatIsoHom_apply]
-  -- Rewriting unfolds the outer monoid homomorphism application but does not expose the
-  -- hom component assembled by `autMulEquivOfIso` and whiskering, so reduce that component.
-  change
-    (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).inv.app M ≫
-          (pointNatIso R H A g).hom.app
-            ((FGComoduleCat.incl (R := R) (C := H)).obj M) ≫
-        (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).hom.app M = _
-  rw [pointNatIso_hom_app]
-  simp
+  simp [fgPointNatIsoHom_apply]
 
 /-- The inverse component of the finite-comodule point automorphism is the transported inverse
 point action. -/
@@ -213,16 +206,7 @@ theorem fgPointNatIsoHom_inv_app (g : WithConv (H →ₐ[R] A))
       eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.inv ≫
           eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
-  rw [fgPointNatIsoHom_apply]
-  -- Rewriting unfolds the outer monoid homomorphism application but does not expose the
-  -- inverse component assembled by `autMulEquivOfIso` and whiskering, so reduce that component.
-  change
-    (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).inv.app M ≫
-          (pointNatIso R H A g).inv.app
-            ((FGComoduleCat.incl (R := R) (C := H)).obj M) ≫
-        (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).hom.app M = _
-  rw [pointNatIso_inv_app]
-  simp
+  simp [fgPointNatIsoHom_apply]
 
 end TauCeti.Tannaka
 

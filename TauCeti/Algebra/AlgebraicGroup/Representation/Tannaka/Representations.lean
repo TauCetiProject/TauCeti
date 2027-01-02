@@ -178,8 +178,9 @@ theorem tensorAutFunctorIsoPointRepresentationTensorAutFunctor_hom_app
     (tensorAutFunctorIsoPointRepresentationTensorAutFunctor R H).hom.app B =
       eqToHom (tensorAutFunctor_obj R H B) ≫
         (tensorAutEquivPointRepresentation R H B).toGrpIso.hom ≫
-          eqToHom (pointRepresentationTensorAutFunctor_obj R H B).symm :=
-  (rfl)
+          eqToHom (pointRepresentationTensorAutFunctor_obj R H B).symm := by
+  simp only [tensorAutFunctorIsoPointRepresentationTensorAutFunctor, NatIso.ofComponents_hom_app,
+    Iso.trans_hom, eqToIso.hom]
 
 /-- Evaluation of the tensor-automorphism dictionary after identifying its functor objects. -/
 theorem tensorAutFunctorIsoPointRepresentationTensorAutFunctor_hom_app_apply
