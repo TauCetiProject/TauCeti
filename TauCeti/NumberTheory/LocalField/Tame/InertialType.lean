@@ -47,30 +47,31 @@ leaves `s` unchanged (`TauCeti.TamePresentation.tameType_add_const`).
 
 ## Main definitions
 
-* `RingHom.typeCharacter ι j p s μ x`: the character `[ω_F] ^ (a′⁽⁰⁾_x)` of `I_K`.
+* `RingHom.tameTypeCharacter ι j p s μ x`: the character `[ω_F] ^ (a′⁽⁰⁾_x)` of `I_K`.
 * `RingHom.tameType ι j p s μ`: the tame inertial type `τ(s, μ)`.
-* `RingHom.residualTypeCharacter`, `RingHom.residualTameType`: the residual characters
+* `RingHom.residualTameTypeCharacter`, `RingHom.residualTameType`: the residual characters
   `ω_F ^ (a′⁽⁰⁾_x)` and the residual tame parameter.
 * `TauCeti.TamePresentation.tameWeilType`: the extension of `τ(s, μ)` to the local Weil group
   sending a given arithmetic Frobenius lift to the permutation matrix of `s_τ`.
 
 ## Main results
 
-* `RingHom.isOpen_ker_tameType`: the tame type has open kernel.
+* `RingHom.isOpen_ker_tameType`, `RingHom.isOpen_ker_residualTameType`: the tame type and the
+  residual tame parameter have open kernel.
 * `RingHom.wildInertiaSubgroup_subgroupOf_le_ker_tameType`,
   `RingHom.wildInertiaSubgroup_subgroupOf_le_ker_residualTameType`: wild inertia acts trivially.
-* `TauCeti.TamePresentation.typeCharacter_conj`, `TauCeti.TamePresentation.tameType_conj`,
-  `TauCeti.TamePresentation.residualTypeCharacter_conj`,
+* `TauCeti.TamePresentation.tameTypeCharacter_conj`, `TauCeti.TamePresentation.tameType_conj`,
+  `TauCeti.TamePresentation.residualTameTypeCharacter_conj`,
   `TauCeti.TamePresentation.residualTameType_conj`: conjugation by an arithmetic Frobenius lift
   permutes the characters through `s_τ`.
 * `TauCeti.TamePresentation.tameWeilType_inertiaToWeil`,
   `TauCeti.TamePresentation.tameWeilType_apply_self`,
   `TauCeti.TamePresentation.isOpen_ker_tameWeilType`: the extension to `W_K` restricts to the
   type, sends the Frobenius lift to the permutation matrix, and has open kernel.
-* `TauCeti.TamePresentation.typeCharacter_add_const`,
+* `TauCeti.TamePresentation.tameTypeCharacter_add_const`,
   `TauCeti.TamePresentation.tameType_add_const`: a central shift of the weight is a twist by a
   power of `[ω_f]`.
-* `RingHom.unitsMap_residue_typeCharacter`, `RingHom.residue_typeCharacter`,
+* `RingHom.unitsMap_residue_tameTypeCharacter`, `RingHom.residue_tameTypeCharacter`,
   `RingHom.residue_comp_tameType_apply`: the reduction of the tame type is the residual tame
   parameter.
 
@@ -102,14 +103,14 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 lift along `j` of the fundamental character attached to the residue embedding `ι` of `F`, and
 `a′⁽⁰⁾` is the exponent vector of the tame presentation `(s, μ)`. When `p` is prime and
 `#F = p ^ f′`, with `f′` the niveau, this is `[ω_{f′}] ^ (a′⁽⁰⁾_x)`. -/
-def typeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
+def tameTypeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n) :
     inertiaSubgroup K →* Rˣ :=
   ((ι.fundamentalCharacterTeichmuller j).comp (QuotientGroup.mk' _)) ^ typeExponent p s μ 0 x
 
-theorem typeCharacter_apply (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
+theorem tameTypeCharacter_apply (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n) (σ : inertiaSubgroup K) :
-    ι.typeCharacter j p s μ x σ =
+    ι.tameTypeCharacter j p s μ x σ =
       ι.fundamentalCharacterTeichmuller j σ ^ typeExponent p s μ 0 x :=
   (rfl)
 
@@ -120,41 +121,35 @@ acting on the `x`-th coordinate by the character `[ω_F] ^ (a′⁽⁰⁾_x)`, t
 def tameType (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
     Representation R (inertiaSubgroup K) (Fin n → R) :=
-  Representation.pi fun x => Representation.ofLinearCharacter (ι.typeCharacter j p s μ x)
+  Representation.pi fun x => Representation.ofLinearCharacter (ι.tameTypeCharacter j p s μ x)
 
 @[simp]
 theorem tameType_apply (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (σ : inertiaSubgroup K)
     (v : Fin n → R) (x : Fin n) :
-    ι.tameType j p s μ σ v x = ι.typeCharacter j p s μ x σ * v x := by
+    ι.tameType j p s μ σ v x = ι.tameTypeCharacter j p s μ x σ * v x := by
   rw [tameType, Representation.pi_apply, Representation.ofLinearCharacter_apply]
 
 /-- An element of inertia acts trivially on the tame type exactly when every character of the
 type is trivial on it. -/
 theorem mem_ker_tameType_iff (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) {σ : inertiaSubgroup K} :
-    σ ∈ (ι.tameType j p s μ).ker ↔ ∀ x, ι.typeCharacter j p s μ x σ = 1 := by
-  rw [MonoidHom.mem_ker]
-  constructor
-  · intro h x
-    have hx := congrFun (LinearMap.congr_fun h (Pi.single x 1)) x
-    simpa [Units.val_eq_one] using hx
-  · intro h
-    ext v x
-    simp [h]
+    σ ∈ (ι.tameType j p s μ).ker ↔ ∀ x, ι.tameTypeCharacter j p s μ x σ = 1 := by
+  simp only [tameType, Representation.ker_pi, Representation.ker_ofLinearCharacter,
+    Subgroup.mem_iInf, MonoidHom.mem_ker]
 
 /-- **The tame type is tame**: wild inertia acts trivially on it. -/
 theorem wildInertiaSubgroup_subgroupOf_le_ker_tameType (ι : F →+* 𝓀[Unramified K])
     (j : F →+* ResidueField R) (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
     (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) ≤ (ι.tameType j p s μ).ker :=
   fun σ hσ => (mem_ker_tameType_iff ι j p s μ).2 fun x => by
-    rw [typeCharacter_apply, (QuotientGroup.eq_one_iff σ).2 hσ, map_one, one_zpow]
+    rw [tameTypeCharacter_apply, (QuotientGroup.eq_one_iff σ).2 hσ, map_one, one_zpow]
 
 /-- The characters of the tame type are locally constant. -/
-theorem isLocallyConstant_typeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
+theorem isLocallyConstant_tameTypeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n) :
-    IsLocallyConstant (ι.typeCharacter j p s μ x) := by
-  rw [funext (typeCharacter_apply ι j p s μ x)]
+    IsLocallyConstant (ι.tameTypeCharacter j p s μ x) := by
+  rw [funext (tameTypeCharacter_apply ι j p s μ x)]
   exact (((ι.isLocallyConstant_fundamentalCharacterTeichmuller j).comp_continuous
     QuotientGroup.continuous_mk).comp (· ^ typeExponent p s μ 0 x))
 
@@ -162,14 +157,9 @@ theorem isLocallyConstant_typeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F
 theorem isOpen_ker_tameType (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
     IsOpen ((ι.tameType j p s μ).ker : Set (inertiaSubgroup K)) := by
-  have h : ((ι.tameType j p s μ).ker : Set (inertiaSubgroup K)) =
-      ⋂ x, ι.typeCharacter j p s μ x ⁻¹' {1} := by
-    ext σ
-    simp only [SetLike.mem_coe, mem_ker_tameType_iff, Set.mem_iInter, Set.mem_preimage,
-      Set.mem_singleton_iff]
-  rw [h]
-  exact isOpen_iInter_of_finite fun x =>
-    (isLocallyConstant_typeCharacter ι j p s μ x).isOpen_fiber 1
+  refine Representation.isOpen_ker_pi _ fun x => ?_
+  rw [Representation.ker_ofLinearCharacter]
+  exact (isLocallyConstant_tameTypeCharacter ι j p s μ x).isOpen_fiber 1
 
 /-! ### Reduction -/
 
@@ -180,15 +170,15 @@ variable {k : Type*} [CommSemiring k]
 /-- The residual character `ω_F ^ (a′⁽⁰⁾_x)` of the inertia group, with the fundamental character
 attached to `ι` read in `k` along the ring homomorphism `j : F →+* k`. When `p` is prime and
 `#F = p ^ f′`, this is `ω_{f′} ^ (a′⁽⁰⁾_x)`. -/
-def residualTypeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
+def residualTameTypeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n) :
     inertiaSubgroup K →* kˣ :=
   ((Units.map (j : F →* k)).comp ((ι.fundamentalCharacter).comp (QuotientGroup.mk' _))) ^
     typeExponent p s μ 0 x
 
-theorem residualTypeCharacter_apply (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
+theorem residualTameTypeCharacter_apply (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n) (σ : inertiaSubgroup K) :
-    ι.residualTypeCharacter j p s μ x σ =
+    ι.residualTameTypeCharacter j p s μ x σ =
       Units.map (j : F →* k) (ι.fundamentalCharacter σ) ^ typeExponent p s μ 0 x :=
   (rfl)
 
@@ -198,43 +188,68 @@ on `kⁿ` acting on the `x`-th coordinate by the character `ω_F ^ (a′⁽⁰�
 def residualTameType (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
     Representation k (inertiaSubgroup K) (Fin n → k) :=
-  Representation.pi fun x => Representation.ofLinearCharacter (ι.residualTypeCharacter j p s μ x)
+  Representation.pi fun x =>
+    Representation.ofLinearCharacter (ι.residualTameTypeCharacter j p s μ x)
 
 @[simp]
 theorem residualTameType_apply (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
     (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (σ : inertiaSubgroup K)
     (v : Fin n → k) (x : Fin n) :
-    ι.residualTameType j p s μ σ v x = ι.residualTypeCharacter j p s μ x σ * v x := by
+    ι.residualTameType j p s μ σ v x = ι.residualTameTypeCharacter j p s μ x σ * v x := by
   rw [residualTameType, Representation.pi_apply, Representation.ofLinearCharacter_apply]
+
+/-- An element of inertia acts trivially on the residual tame parameter exactly when every
+residual character is trivial on it. -/
+theorem mem_ker_residualTameType_iff (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
+    (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) {σ : inertiaSubgroup K} :
+    σ ∈ (ι.residualTameType j p s μ).ker ↔ ∀ x, ι.residualTameTypeCharacter j p s μ x σ = 1 := by
+  simp only [residualTameType, Representation.ker_pi, Representation.ker_ofLinearCharacter,
+    Subgroup.mem_iInf, MonoidHom.mem_ker]
 
 /-- **The residual tame parameter is tame**: wild inertia acts trivially on it. -/
 theorem wildInertiaSubgroup_subgroupOf_le_ker_residualTameType (ι : F →+* 𝓀[Unramified K])
     (j : F →+* k) (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
     (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) ≤ (ι.residualTameType j p s μ).ker :=
-  fun σ hσ => MonoidHom.mem_ker.2 <| by
-    ext v x
-    simp [residualTypeCharacter_apply, (QuotientGroup.eq_one_iff σ).2 hσ]
+  fun σ hσ => (mem_ker_residualTameType_iff ι j p s μ).2 fun x => by
+    rw [residualTameTypeCharacter_apply, (QuotientGroup.eq_one_iff σ).2 hσ, map_one, map_one,
+      one_zpow]
+
+/-- The characters of the residual tame parameter are locally constant. -/
+theorem isLocallyConstant_residualTameTypeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* k)
+    (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n) :
+    IsLocallyConstant (ι.residualTameTypeCharacter j p s μ x) := by
+  rw [funext (residualTameTypeCharacter_apply ι j p s μ x)]
+  exact ((ι.isLocallyConstant_fundamentalCharacter.comp_continuous
+    QuotientGroup.continuous_mk).comp (Units.map (j : F →* k) · ^ typeExponent p s μ 0 x))
+
+/-- The residual tame parameter has open kernel. -/
+theorem isOpen_ker_residualTameType (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (p : ℕ)
+    (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
+    IsOpen ((ι.residualTameType j p s μ).ker : Set (inertiaSubgroup K)) := by
+  refine Representation.isOpen_ker_pi _ fun x => ?_
+  rw [Representation.ker_ofLinearCharacter]
+  exact (isLocallyConstant_residualTameTypeCharacter ι j p s μ x).isOpen_fiber 1
 
 end Residual
 
 /-- The characters of the tame type reduce to the residual characters. -/
 @[simp]
-theorem unitsMap_residue_typeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
+theorem unitsMap_residue_tameTypeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n)
     (σ : inertiaSubgroup K) :
-    Units.map (residue R : R →* ResidueField R) (ι.typeCharacter j p s μ x σ) =
-      ι.residualTypeCharacter j p s μ x σ := by
-  rw [typeCharacter_apply, residualTypeCharacter_apply, map_zpow,
+    Units.map (residue R : R →* ResidueField R) (ι.tameTypeCharacter j p s μ x σ) =
+      ι.residualTameTypeCharacter j p s μ x σ := by
+  rw [tameTypeCharacter_apply, residualTameTypeCharacter_apply, map_zpow,
     RingHom.unitsMap_residue_fundamentalCharacterTeichmuller]
 
 /-- The values of the characters of the tame type reduce to the values of the residual
 characters. -/
 @[simp]
-theorem residue_typeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
+theorem residue_tameTypeCharacter (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (x : Fin n)
     (σ : inertiaSubgroup K) :
-    residue R (ι.typeCharacter j p s μ x σ : R) = ι.residualTypeCharacter j p s μ x σ :=
-  congrArg Units.val (unitsMap_residue_typeCharacter ι j p s μ x σ)
+    residue R (ι.tameTypeCharacter j p s μ x σ : R) = ι.residualTameTypeCharacter j p s μ x σ :=
+  congrArg Units.val (unitsMap_residue_tameTypeCharacter ι j p s μ x σ)
 
 /-- **The reduction of the tame type is the residual tame parameter**: reducing the action of
 the tame type modulo the maximal ideal of `R` gives the action of the residual tame parameter on
@@ -272,14 +287,14 @@ private theorem pow_pow_zpow_typeExponent {M : Type*} [Group M] {p : ℕ}
 /-- **Frobenius permutes the characters of the tame type.** If `q = p ^ f` is the order of the
 residue field of `K` and `F` has order `p ^ f′`, conjugation by an arithmetic Frobenius lift
 sends the character `[ω_{f′}] ^ (a′⁽⁰⁾_x)` to `[ω_{f′}] ^ (a′⁽⁰⁾_{s_τ⁻¹ x})`. -/
-theorem typeCharacter_conj {p : ℕ} (hq : Nat.card 𝓀[K] = p ^ f) (s : ZMod f → Perm (Fin n))
+theorem tameTypeCharacter_conj {p : ℕ} (hq : Nat.card 𝓀[K] = p ^ f) (s : ZMod f → Perm (Fin n))
     (hF : Nat.card F = p ^ niveau s) (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (μ : ZMod f → Fin n → ℤ) {g : Gal(AlgebraicClosure K/K)} (hg : IsArithFrobeniusLift K g)
     {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K) (x : Fin n) :
-    ι.typeCharacter j p s μ x
+    ι.tameTypeCharacter j p s μ x
         ⟨g * σ * g⁻¹, (inertiaSubgroup_normal K).conj_mem σ hσ g⟩ =
-      ι.typeCharacter j p s μ ((typePerm s)⁻¹ x) ⟨σ, hσ⟩ := by
-  rw [RingHom.typeCharacter_apply, RingHom.typeCharacter_apply,
+      ι.tameTypeCharacter j p s μ ((typePerm s)⁻¹ x) ⟨σ, hσ⟩ := by
+  rw [RingHom.tameTypeCharacter_apply, RingHom.tameTypeCharacter_apply,
     hg.fundamentalCharacterTeichmuller_conj ι j hσ, hq]
   exact pow_pow_zpow_typeExponent s (hF ▸ Nat.card_pos) μ
     (hF ▸ ι.fundamentalCharacterTeichmuller_pow_card_sub_one j _) x
@@ -295,20 +310,20 @@ theorem tameType_conj {p : ℕ} (hq : Nat.card 𝓀[K] = p ^ f) (s : ZMod f → 
       LinearMap.funLeft R R ⇑(typePerm s)⁻¹ ∘ₗ ι.tameType j p s μ ⟨σ, hσ⟩ ∘ₗ
         LinearMap.funLeft R R ⇑(typePerm s) := by
   ext v x
-  simp [typeCharacter_conj hq s hF ι j μ hg hσ, LinearMap.funLeft_apply]
+  simp [tameTypeCharacter_conj hq s hF ι j μ hg hσ, LinearMap.funLeft_apply]
 
 /-- **Frobenius permutes the residual characters.** If `q = p ^ f` is the order of the residue
 field of `K` and `F` has order `p ^ f′`, conjugation by an arithmetic Frobenius lift sends the
 residual character `ω_{f′} ^ (a′⁽⁰⁾_x)` to `ω_{f′} ^ (a′⁽⁰⁾_{s_τ⁻¹ x})`. -/
-theorem residualTypeCharacter_conj {k : Type*} [CommSemiring k] {p : ℕ}
+theorem residualTameTypeCharacter_conj {k : Type*} [CommSemiring k] {p : ℕ}
     (hq : Nat.card 𝓀[K] = p ^ f) (s : ZMod f → Perm (Fin n)) (hF : Nat.card F = p ^ niveau s)
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* k) (μ : ZMod f → Fin n → ℤ)
     {g : Gal(AlgebraicClosure K/K)} (hg : IsArithFrobeniusLift K g)
     {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K) (x : Fin n) :
-    ι.residualTypeCharacter j p s μ x
+    ι.residualTameTypeCharacter j p s μ x
         ⟨g * σ * g⁻¹, (inertiaSubgroup_normal K).conj_mem σ hσ g⟩ =
-      ι.residualTypeCharacter j p s μ ((typePerm s)⁻¹ x) ⟨σ, hσ⟩ := by
-  rw [RingHom.residualTypeCharacter_apply, RingHom.residualTypeCharacter_apply,
+      ι.residualTameTypeCharacter j p s μ ((typePerm s)⁻¹ x) ⟨σ, hσ⟩ := by
+  rw [RingHom.residualTameTypeCharacter_apply, RingHom.residualTameTypeCharacter_apply,
     hg.fundamentalCharacter_conj ι hσ, map_pow, hq]
   refine pow_pow_zpow_typeExponent s (hF ▸ Nat.card_pos) μ ?_ x
   rw [← map_pow, ← hF, ← Nat.card_units, pow_card_eq_one', map_one]
@@ -324,7 +339,7 @@ theorem residualTameType_conj {k : Type*} [CommSemiring k] {p : ℕ}
       LinearMap.funLeft k k ⇑(typePerm s)⁻¹ ∘ₗ ι.residualTameType j p s μ ⟨σ, hσ⟩ ∘ₗ
         LinearMap.funLeft k k ⇑(typePerm s) := by
   ext v x
-  simp [residualTypeCharacter_conj hq s hF ι j μ hg hσ, LinearMap.funLeft_apply]
+  simp [residualTameTypeCharacter_conj hq s hF ι j μ hg hσ, LinearMap.funLeft_apply]
 
 /-! ### Extension to the Weil group -/
 
@@ -395,12 +410,13 @@ end Weil
 /-- **Central shifts are twists.** Adding `(b_j, …, b_j)` to every `μ_j` multiplies every
 character of the tame type by `[ω_f] ^ (∑_{j < f} b_j p ^ j)`, where `[ω_f]` is the Teichmüller
 lift of the fundamental character of a subfield `F₀ ⊆ F` of order `p ^ f`. -/
-theorem typeCharacter_add_const {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Finite F₀] [Algebra F₀ F]
-    (hF₀ : Nat.card F₀ = p ^ f) (s : ZMod f → Perm (Fin n)) (hF : Nat.card F = p ^ niveau s)
+theorem tameTypeCharacter_add_const {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Finite F₀]
+    [Algebra F₀ F] (hF₀ : Nat.card F₀ = p ^ f) (s : ZMod f → Perm (Fin n))
+    (hF : Nat.card F = p ^ niveau s)
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (μ : ZMod f → Fin n → ℤ)
     (b : ZMod f → ℤ) (x : Fin n) :
-    ι.typeCharacter j p s (μ + fun i _ => b i) x =
-      ι.typeCharacter j p s μ x *
+    ι.tameTypeCharacter j p s (μ + fun i _ => b i) x =
+      ι.tameTypeCharacter j p s μ x *
         ((ι.comp (algebraMap F₀ F)).fundamentalCharacterTeichmuller (j.comp (algebraMap F₀ F))).comp
           (QuotientGroup.mk' _) ^ (∑ i ∈ range f, b i * (p : ℤ) ^ i) := by
   have hq : 2 ≤ p ^ f := hF₀ ▸ Finite.one_lt_card
@@ -414,7 +430,7 @@ theorem typeCharacter_add_const {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Fi
     ring
   refine MonoidHom.ext fun σ => ?_
   simp only [mul_apply, pow_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    RingHom.typeCharacter_apply]
+    RingHom.tameTypeCharacter_apply]
   rw [typeExponent_add, hexp, zpow_add, zpow_mul, zpow_natCast,
     ι.fundamentalCharacterTeichmuller_pow_div]
 
@@ -429,7 +445,7 @@ theorem tameType_add_const {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Finite 
           (j.comp (algebraMap F₀ F)) σ ^ (∑ i ∈ range f, b i * (p : ℤ) ^ i) : Rˣ) : R) •
         ι.tameType j p s μ σ := by
   ext v x
-  simp [typeCharacter_add_const hF₀ s hF ι j μ b x]
+  simp [tameTypeCharacter_add_const hF₀ s hF ι j μ b x]
   ring
 
 end TauCeti.TamePresentation
