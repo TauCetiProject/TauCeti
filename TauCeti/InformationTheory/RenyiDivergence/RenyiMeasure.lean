@@ -19,8 +19,8 @@ probability measures and an order `a > 0` at which the Rényi divergence `D_a(μ
 exponent is `(1 - a) D_a(μ ‖ ν)` and the exponential is the inverse of the Hellinger integral
 `∫ p^a q^(1-a)`. So the Rényi measure is then the probability measure proportional to the geometric
 mean `p^a q^(1-a)`. It is also called the tilting of `μ` towards `ν`. The definition makes sense for
-all measures, but the results below on densities, absolute continuity, scaling and the orders `0`
-and `1` are for σ-finite measures.
+all measures, but the results below on densities, vanishing, absolute continuity, scaling and the
+orders `0` and `1` are for σ-finite measures.
 
 For general measures, let `μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` be the normalizations of
 `μ` and `ν`. The exponent `TauCeti.renyiMeasureExponent a μ ν` is a real number, defined by two
@@ -59,6 +59,8 @@ relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` 
   densities `(dμ/dν)^a exp (renyiMeasureExponent a μ ν)` relative to `ν`, for `a < 1` or `μ ≪ ν`,
   and `(dν/dμ)^(1-a) exp (renyiMeasureExponent a μ ν)` relative to `μ`, for `a > 0` or `ν ≪ μ`, for
   σ-finite `μ` and `ν`.
+* `TauCeti.renyiMeasure_eq_zero_iff_mutuallySingular`: for σ-finite `μ` and `ν` and `0 < a < 1`,
+  it vanishes exactly when `μ` and `ν` are mutually singular.
 * `TauCeti.renyiMeasure_smul_smul`: scaling σ-finite `μ` by `c` and `ν` by `d`, with
   `c, d ∈ (0, ∞)`, scales it by `c^a d^(1-a)`.
 * `TauCeti.isProbabilityMeasure_renyiMeasure`: for probability measures, `a > 0` and
@@ -286,6 +288,13 @@ theorem rnDeriv_renyiMeasure_left (h : 0 < a ∨ ν ≪ μ) :
       ν.rnDeriv μ x ^ (1 - a) * ENNReal.ofReal (Real.exp (renyiMeasureExponent a μ ν)) := by
   rw [renyiMeasure_eq_withDensity_left h]
   exact Measure.rnDeriv_withDensity _ (by fun_prop)
+
+/-- For `0 < a < 1`, the Rényi measure of σ-finite measures `μ` and `ν` vanishes exactly when they
+are mutually singular. -/
+theorem renyiMeasure_eq_zero_iff_mutuallySingular (ha₀ : 0 < a) (ha₁ : a < 1) :
+    renyiMeasure a μ ν = 0 ↔ μ ⟂ₘ ν := by
+  simp [← Measure.measure_univ_eq_zero, renyiMeasure_univ, hellingerIntegral_eq_zero_iff ha₀ ha₁,
+    Real.exp_pos]
 
 /-- For `a > 0`, the Rényi measure of σ-finite measures `μ` and `ν` is absolutely continuous with
 respect to `μ`. -/
