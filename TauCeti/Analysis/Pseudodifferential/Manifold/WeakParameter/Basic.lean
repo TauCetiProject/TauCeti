@@ -11,7 +11,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Quantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
-import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 
 /-!
 # Weakly parametric pseudodifferential operators on a manifold

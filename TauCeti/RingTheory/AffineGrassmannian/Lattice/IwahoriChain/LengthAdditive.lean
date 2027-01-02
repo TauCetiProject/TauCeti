@@ -32,6 +32,8 @@ given one.
 
 * `TauCeti.ProjectiveLattice.HasChainPosition.eq_of_length_eq_zero`: at most one chain is in a given
   relative position of length zero to a given chain.
+* `TauCeti.ProjectiveLattice.HasChainPosition.mul_iff_of_length_eq_zero`: cancellation of a relative
+  position of length zero.
 * `TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_of_length_mul_eq`: unique factorization
   of a relative position `x y` if the lengths add up.
 
@@ -136,5 +138,24 @@ theorem HasChainPosition.existsUnique_of_length_mul_eq (h : HasChainPosition hξ
       N₁ ⟨h₁.1.mul_of_length_mul_eq hN₁ (by omega), hN₁'⟩
       N₂ ⟨h₂.1.mul_of_length_mul_eq hN₂ (by omega), hN₂'⟩ (by omega)
     exact h₂.1.eq_of_length_mul_eq_add_one hN₂ h₁.1 hN₁ hτ (by omega)
+
+/-- If `Λ` and `Λ'` are in a relative position `x` of length zero, then `Λ` and `Λ''` are in
+relative position `x y` exactly when `Λ'` and `Λ''` are in relative position `y`. -/
+theorem HasChainPosition.mul_iff_of_length_eq_zero (h : HasChainPosition hξ x Λ Λ')
+    (hx : (diagonalRootBase.{v} n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) = 0) :
+    HasChainPosition hξ (x * y) Λ Λ'' ↔ HasChainPosition hξ y Λ' Λ'' := by
+  have hmul {x z} (hx : (diagonalRootBase.{v} n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) = 0) :
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (x * z)) =
+        (diagonalRootBase.{v} n).iwahoriWeylLength
+            (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) +
+          (diagonalRootBase.{v} n).iwahoriWeylLength
+            (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) z) := by
+    rw [map_mul, RootPairing.Base.iwahoriWeylLength_mul_of_left_eq_zero _ hx, hx, zero_add]
+  refine ⟨fun h' ↦ ?_, fun h' ↦ h.mul_of_length_mul_eq h' (hmul hx)⟩
+  simpa using (hasChainPosition_inv_iff.2 h).mul_of_length_mul_eq h'
+    (hmul (by rwa [map_inv, RootPairing.Base.iwahoriWeylLength_inv]))
 
 end TauCeti.ProjectiveLattice
