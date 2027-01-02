@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Topology.Spectral.LocallyProConstructible
 
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.Spectral
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
@@ -35,6 +36,8 @@ condition.
 
 * `AlgebraicGeometry.Scheme.Hom.specializes_iff_exists_valuationSubring`: a specialization of
   a field-valued point is exactly a centre of an extension to a valuation subring of the field.
+* `Specializes.exists_valuationRing` realizes each specialization by a morphism from the
+  spectrum of a valuation domain.
 * `Specializes.exists_isDiscreteValuationRing`: a specialization of distinct points of a scheme,
   with Noetherian local ring at the second point, is realized by a discrete valuation ring of any
   finitely generated extension of the residue field of the first point.
@@ -83,6 +86,21 @@ theorem Hom.specializes_iff_exists_valuationSubring (f : Spec (.of K) ⟶ X) {x 
     let q := closedPoint (CommRingCat.of K)
     exact (Hom.comp_apply (Spec.map (CommRingCat.ofHom V.subtype)) g q).symm ▸
       (specializes_closedPoint (Spec.map (CommRingCat.ofHom V.subtype) q)).map g.continuous
+
+/-- Every specialization on a scheme is the image of the generic-to-closed specialization
+of a valuation domain. -/
+theorem _root_.Specializes.exists_valuationRing {x y : X} (h : x ⤳ y) :
+    ∃ (V : Type u) (_ : CommRing V) (_ : IsDomain V) (_ : ValuationRing V)
+      (a : Spec (.of V) ⟶ X), a (⊥ : PrimeSpectrum V) = x ∧ a (closedPoint V) = y := by
+  obtain ⟨V, a, ha, hy⟩ := (Hom.specializes_iff_exists_valuationSubring
+    (K := X.residueField x) (X.fromSpecResidueField x)).mp
+      ((specializes_of_eq (X.fromSpecResidueField_apply x _)).trans h)
+  refine ⟨V, inferInstance, inferInstance, inferInstance, a, ?_, hy⟩
+  have hι := (Spec.map_bot_eq_bot_iff (CommRingCat.ofHom V.subtype)).mpr Subtype.val_injective
+  have hgen (z : Spec (X.residueField x)) : a (Spec.map (CommRingCat.ofHom V.subtype) z) = x := by
+    rw [← Hom.comp_apply, ha]
+    exact X.fromSpecResidueField_apply x z
+  exact (congrArg a hι.symm).trans (hgen _)
 
 /-- **Realizing a specialization by a discrete valuation ring.** Let `s ⤳ x` be a specialization
 of distinct points of a scheme `X` whose local ring at `x` is Noetherian, for instance a locally

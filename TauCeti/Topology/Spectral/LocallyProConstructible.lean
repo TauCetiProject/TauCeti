@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Maps.LiftsSpecializationPairs
 public import TauCeti.Topology.Spectral.LocallySpectral
 public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Topology.Compactness.Compact
@@ -540,5 +541,19 @@ theorem IsLocallySpectralMap.isClosedMap_iff_specializingMap {f : X → Y}
   have himage := hs.isLocallyProConstructible.image hX hf hqc
   exact (himage.isClosed_iff_stableUnderSpecialization hY).mpr
     (hs.stableUnderSpecialization.image hspec)
+
+/-- A quasi-compact locally spectral map between locally spectral spaces that lifts
+specialization pairs is a quotient map. -/
+theorem LiftsSpecializationPairs.isQuotientMap {f : X → Y} (h : LiftsSpecializationPairs f)
+    (hX : IsLocallySpectralSpace X) (hY : IsLocallySpectralSpace Y)
+    (hf : IsLocallySpectralMap f) (hqc : IsSpectralMap f) : IsQuotientMap f := by
+  rw [isQuotientMap_iff_isClosed]
+  refine ⟨h.surjective, fun s ↦ ⟨fun hs ↦ hs.preimage hf.continuous, fun hs ↦ ?_⟩⟩
+  have himage := hs.isLocallyProConstructible.image hX hf hqc
+  rw [image_preimage_eq s h.surjective] at himage
+  refine (himage.isClosed_iff_stableUnderSpecialization hY).mpr ?_
+  intro y y' hy hy'
+  obtain ⟨x, x', hx, rfl, rfl⟩ := liftsSpecializationPairs_iff.mp h hy
+  exact hs.stableUnderSpecialization hx hy'
 
 end TauCeti

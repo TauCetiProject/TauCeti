@@ -491,14 +491,22 @@ theorem IsProConstructible.closure_eq_setOfPred_specializes (hs : IsProConstruct
   rw [Set.image_id] at h
   exact h
 
+/-- The image of a pro-constructible subset of a quasi-sober, quasi-separated prespectral
+space under a spectral map to a prespectral space is closed exactly when it is stable
+under specialization. -/
+theorem IsProConstructible.isClosed_image_iff_stableUnderSpecialization [PrespectralSpace Y]
+    {f : X → Y} (hs : IsProConstructible s) (hf : IsSpectralMap f) :
+    IsClosed (f '' s) ↔ StableUnderSpecialization (f '' s) := by
+  refine ⟨IsClosed.stableUnderSpecialization, fun hsp ↦ ?_⟩
+  rw [← closure_subset_iff_isClosed, hs.closure_image_eq_setOfPred_specializes hf]
+  rintro y ⟨x, hx, hxy⟩
+  exact hsp hxy (mem_image_of_mem f hx)
+
 /-- A pro-constructible subset of a quasi-sober, quasi-separated prespectral space is
 closed if and only if it is stable under specialization. -/
 theorem IsProConstructible.isClosed_iff_stableUnderSpecialization (hs : IsProConstructible s) :
     IsClosed s ↔ StableUnderSpecialization s := by
-  refine ⟨IsClosed.stableUnderSpecialization, fun hsp ↦ ?_⟩
-  rw [← closure_subset_iff_isClosed, hs.closure_eq_setOfPred_specializes]
-  rintro y ⟨x, hx, hxy⟩
-  exact hsp hxy hx
+  simpa only [image_id] using hs.isClosed_image_iff_stableUnderSpecialization isSpectralMap_id
 
 /-- Dually, a pro-constructible subset of a compact, quasi-sober, quasi-separated prespectral space
 that is stable under generalization is the intersection of the quasi-compact open subsets
@@ -522,18 +530,6 @@ theorem _root_.IsSpectralMap.isQuotientMap_constructibleTopology
   refine ⟨fun h ↦ h.preimage hf, fun h ↦ ?_⟩
   simpa only [image_preimage_eq U hsurj] using h.image hf
 
-/-- Along a surjective spectral map from a quasi-sober, quasi-separated prespectral space
-to a prespectral space, a specialization-stable set is closed if its preimage is closed. -/
-theorem _root_.IsSpectralMap.isClosed_of_isClosed_preimage [QuasiSober X]
-    [PrespectralSpace X] [QuasiSeparatedSpace X] [PrespectralSpace Y] {f : X → Y}
-    (hf : IsSpectralMap f) (hsurj : Function.Surjective f) {t : Set Y}
-    (ht : IsClosed (f ⁻¹' t)) (hsp : StableUnderSpecialization t) : IsClosed t := by
-  have hcl := ht.isProConstructible.closure_image_eq_setOfPred_specializes hf
-  rw [Set.image_preimage_eq t hsurj] at hcl
-  rw [← closure_subset_iff_isClosed, hcl]
-  rintro y ⟨x, hx, hxy⟩
-  exact hsp hxy hx
-
 /-- A surjective generalizing spectral map from a quasi-sober, quasi-separated prespectral
 space to a prespectral space is a quotient map. -/
 theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [QuasiSober X]
@@ -542,7 +538,9 @@ theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [QuasiSober X]
     IsQuotientMap f := by
   rw [isQuotientMap_iff_isClosed]
   refine ⟨hsurj, fun t ↦ ⟨fun ht ↦ ht.preimage hf.continuous, fun ht ↦ ?_⟩⟩
-  apply hf.isClosed_of_isClosed_preimage hsurj ht
+  have h := ht.isProConstructible.isClosed_image_iff_stableUnderSpecialization hf
+  rw [image_preimage_eq t hsurj] at h
+  apply h.mpr
   rw [← stableUnderGeneralization_compl_iff]
   convert hg.stableUnderGeneralization_image ht.isOpen_compl.stableUnderGeneralization
   rw [← Set.preimage_compl, Set.image_preimage_eq _ hsurj]

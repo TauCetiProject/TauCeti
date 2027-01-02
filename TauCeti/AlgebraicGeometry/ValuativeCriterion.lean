@@ -9,10 +9,7 @@ public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
-import Mathlib.AlgebraicGeometry.ResidueField
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -43,8 +40,6 @@ closed pieces.
 
 ## Main results
 
-* `Specializes.exists_valuationRing` realizes each specialization by a morphism from the
-  spectrum of a valuation domain.
 * `AlgebraicGeometry.ValuativeCommSq.hasLift_of_specMap_comp`: a valuative square over a morphism
   to a separated scheme has a lift as soon as its `K`-point factors through some `Spec A` by a
   ring map `A → K` with image in `R`.
@@ -83,35 +78,6 @@ closed pieces.
 public section
 
 open CategoryTheory Limits
-
-open AlgebraicGeometry IsLocalRing in
-/-- Every specialization on a scheme is the image of the generic-to-closed specialization
-of a valuation domain. -/
-theorem Specializes.exists_valuationRing.{u} {X : Scheme.{u}} {x y : X} (h : x ⤳ y) :
-    ∃ (V : Type u) (_ : CommRing V) (_ : IsDomain V) (_ : ValuationRing V)
-      (a : Spec (.of V) ⟶ X), a (⊥ : PrimeSpectrum V) = x ∧ a (closedPoint V) = y := by
-  -- Factor the local stalk into the residue field as in Mathlib's
-  -- ValuativeCriterion.Existence.specializingMap.
-  let φ := X.presheaf.stalkSpecializes h ≫ X.residue x
-  obtain ⟨V, hV, hloc⟩ := exists_factor_valuationRing φ.hom
-  let ψ : X.presheaf.stalk y ⟶ CommRingCat.of V :=
-    CommRingCat.ofHom (φ.hom.codRestrict V.toSubring hV)
-  let ι : CommRingCat.of V ⟶ X.residueField x := CommRingCat.ofHom V.subtype
-  let a := Spec.map ψ ≫ X.fromSpecStalk y
-  have fac : Spec.map ι ≫ a = X.fromSpecResidueField x := by
-    have eq : ψ ≫ ι = φ := by ext; rfl
-    rw [← Spec.map_comp_assoc, eq]
-    simp only [φ, Spec.map_comp, Category.assoc, Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
-      Scheme.fromSpecResidueField]
-  refine ⟨V, inferInstance, inferInstance, inferInstance, a, ?_, ?_⟩
-  · have hι := (Spec.map_bot_eq_bot_iff ι).mpr Subtype.val_injective
-    have hgen (z : Spec (X.residueField x)) : a (Spec.map ι z) = x := by
-      rw [← Scheme.Hom.comp_apply, fac, X.fromSpecResidueField_apply]
-    exact (congrArg a hι.symm).trans (hgen _)
-  · have : IsLocalHom ψ.hom := hloc
-    refine (Scheme.Hom.comp_apply (Spec.map ψ) (X.fromSpecStalk y) _).trans ?_
-    exact (congrArg (X.fromSpecStalk y) (Spec_closedPoint (f := ψ))).trans
-      Scheme.fromSpecStalk_closedPoint
 
 namespace AlgebraicGeometry.ValuativeCommSq
 

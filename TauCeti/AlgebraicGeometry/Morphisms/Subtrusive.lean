@@ -8,12 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import TauCeti.RingTheory.RingHom.VCover
-public import TauCeti.Topology.LiftsSpecializationPairs
-public import TauCeti.Topology.Spectral.ProConstructible
+public import TauCeti.AlgebraicGeometry.Scheme.Spectral
 import Mathlib.Topology.WithTopology
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
-import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.ValuativeCriterion.Specialization
 
 /-!
 # Lifting specializations and the valuative test for v-covers
@@ -169,7 +167,7 @@ theorem of_universally_specializingMap {f : X ⟶ Y}
   have : Surjective f' := MorphismProperty.of_isPullback sq.flip ‹Surjective f›
   exact SpecializingMap.liftsSpecializationPairs (hf _ _ _ sq) f'.surjective
 
-/-- Flat surjections are v-covers by lifting generalizations. -/
+/-- Flat surjections are v-covers. -/
 instance (priority := 100) of_flat (f : X ⟶ Y) [Flat f] [Surjective f] : IsVCover f := by
   apply of_universally_generalizingMap
   intro X' Y' i g f' sq
@@ -210,6 +208,14 @@ instance comp (f : X ⟶ Y) (g : Y ⟶ Z) [hf : IsVCover f] [hg : IsVCover g] :
     IsVCover (f ≫ g) :=
   MorphismProperty.comp_mem _ _ _ hf hg
 
+instance (P : MorphismProperty Scheme.{u}) : MorphismProperty.HasOfPrecompProperty @IsVCover P where
+  of_precomp f g _ _ := of_comp f g
+
+/-- Precomposing with a v-cover preserves and reflects the v-cover property. -/
+theorem comp_iff (g : Z ⟶ Y) [IsVCover g] (f : Y ⟶ X) :
+    IsVCover (g ≫ f) ↔ IsVCover f :=
+  ⟨fun _ ↦ of_comp g f, fun _ ↦ comp g f⟩
+
 instance : MorphismProperty.IsStableUnderBaseChange @IsVCover.{u} := by
   rw [eq_universally_liftsSpecializationPairs]
   infer_instance
@@ -217,6 +223,20 @@ instance : MorphismProperty.IsStableUnderBaseChange @IsVCover.{u} := by
 instance : MorphismProperty.RespectsIso @IsVCover.{u} := by
   rw [eq_universally_liftsSpecializationPairs]
   infer_instance
+
+instance : IsZariskiLocalAtTarget @IsVCover.{u} := by
+  rw [eq_universally_liftsSpecializationPairs]
+  apply universally_isZariskiLocalAtTarget
+  intro X Y f ι U hU H
+  apply liftsSpecializationPairs_iff.mpr
+  intro y y' h
+  obtain ⟨i, hy'⟩ := hU.exists_mem y'
+  have hy := h.mem_open (U i).isOpen hy'
+  have hpair : (⟨y, hy⟩ : U i) ⤳ ⟨y', hy'⟩ := (subtype_specializes_iff _ _).mpr h
+  obtain ⟨x, x', hx, hx₁, hx₂⟩ := liftsSpecializationPairs_iff.mp (H i) hpair
+  exact ⟨x.val, x'.val, (subtype_specializes_iff _ _).mp hx,
+    (morphismRestrict_base_coe f (U i) x).symm.trans (congrArg Subtype.val hx₁),
+    (morphismRestrict_base_coe f (U i) x').symm.trans (congrArg Subtype.val hx₂)⟩
 
 /-- Base change of a v-cover along the first map is a v-cover. -/
 instance pullback_fst (f : X ⟶ Z) (g : Y ⟶ Z) [hg : IsVCover g] :
@@ -262,28 +282,33 @@ theorem IsSubtrusive.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsSubtrusive f)
   simpa only [Function.comp_def, Scheme.Hom.comp_apply, WithTopology.ofTopology_toTopology]
     using hg.isQuotientMap_withConstructibleTopology.comp hf.isQuotientMap_withConstructibleTopology
 
-/-- An isomorphism is subtrusive since its inverse is also constructibly continuous. -/
-theorem IsSubtrusive.of_isIso (f : X ⟶ Y) [IsIso f] : IsSubtrusive f := by
-  refine ⟨(Flat.generalizingMap f).liftsSpecializationPairs f.surjective,
-    .of_inverse (inv f).isSpectralMap.continuous_withConstructibleTopology
-      f.isSpectralMap.continuous_withConstructibleTopology ?_⟩
-  intro y
-  simp only [Function.comp_apply]
-  rw [WithTopology.ofTopology_toTopology, ← Scheme.Hom.comp_apply, IsIso.inv_hom_id,
-    Scheme.Hom.id_base, TopCat.coe_id,
-    id_eq, WithTopology.toTopology_ofTopology]
-
-/-- For a map from a qcqs scheme to a quasi-separated scheme, lifting specialization
+/-- For a quasi-compact morphism between quasi-separated schemes, lifting specialization
 pairs suffices for subtrusiveness. -/
-theorem isSubtrusive_iff_liftsSpecializationPairs [CompactSpace X]
-    (f : X ⟶ Y) : IsSubtrusive f ↔ LiftsSpecializationPairs f := by
+theorem isSubtrusive_iff_liftsSpecializationPairs (f : X ⟶ Y) [QuasiCompact f] :
+    IsSubtrusive f ↔ LiftsSpecializationPairs f := by
   refine ⟨IsSubtrusive.liftsSpecializationPairs, fun hf ↦ ⟨hf, ?_⟩⟩
-  exact .of_surjective_continuous
-    ((WithTopology.toTopology_surjective _).comp
-      (hf.surjective.comp (WithTopology.ofTopology_surjective _)))
-    f.isSpectralMap.continuous_withConstructibleTopology
+  have hq := f.isSpectralMap.isQuotientMap_constructibleTopology hf.surjective
+  have hclosed := (@Topology.isQuotientMap_iff_isClosed X Y f (constructibleTopology X)
+    (constructibleTopology Y)).mp hq
+  rw [Topology.isQuotientMap_iff_isClosed]
+  refine ⟨(WithTopology.toTopology_surjective _).comp
+    (hf.surjective.comp (WithTopology.ofTopology_surjective _)), fun s ↦ ?_⟩
+  rw [WithTopology.isClosed_iff, WithTopology.isClosed_iff, hclosed.2]
+  simp only [← Set.preimage_comp, Function.comp_def]
+
+/-- Isomorphisms are subtrusive. -/
+theorem IsSubtrusive.of_isIso (f : X ⟶ Y) [IsIso f] : IsSubtrusive f :=
+  (isSubtrusive_iff_liftsSpecializationPairs f).mpr (IsVCover.liftsSpecializationPairs f)
 
 end QuasiSeparated
+
+/-- A qcqs v-cover becomes subtrusive after base change by any quasi-separated scheme. -/
+theorem IsVCover.isSubtrusive_pullback_fst (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    [IsVCover f] {T : Scheme.{u}} [QuasiSeparatedSpace T] (g : T ⟶ Y) :
+    letI := quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
+    IsSubtrusive (pullback.fst g f) := by
+  have := quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
+  exact (isSubtrusive_iff_liftsSpecializationPairs _).mpr (IsVCover.liftsSpecializationPairs _)
 
 /-- A qcqs morphism is a v-cover iff it is subtrusive after every base change by a
 qcqs scheme. -/
@@ -294,9 +319,7 @@ theorem isVCover_iff_forall_isSubtrusive (f : X ⟶ Y)
         letI := quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
         IsSubtrusive (pullback.fst g f) := by
   constructor
-  · intro hf T _ _ g
-    have := quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
-    exact (isSubtrusive_iff_liftsSpecializationPairs _).mpr (IsVCover.liftsSpecializationPairs _)
+  · exact fun _ T _ _ g ↦ IsVCover.isSubtrusive_pullback_fst f g
   · intro h
     refine ⟨fun V _ _ _ a ↦ ?_⟩
     have := quasiSeparatedSpace_of_quasiSeparated (pullback.fst a f)
@@ -304,33 +327,10 @@ theorem isVCover_iff_forall_isSubtrusive (f : X ⟶ Y)
       (liftsSpecializationPairs_iff.mp (h _ a).liftsSpecializationPairs
         (specializes_closedPoint (⊥ : PrimeSpectrum V)))
 
-/-- A quasi-compact morphism lifting specialization pairs is a quotient map for the
-Zariski topology. No quasi-separatedness is required. -/
-theorem _root_.TauCeti.LiftsSpecializationPairs.isQuotientMap {f : X ⟶ Y} [QuasiCompact f]
-    (hf : LiftsSpecializationPairs f) : Topology.IsQuotientMap f := by
-  have : Surjective f := ⟨hf.surjective⟩
-  rw [Topology.isQuotientMap_iff_isClosed]
-  refine ⟨hf.surjective, fun s ↦ ⟨fun hs ↦ hs.preimage f.continuous, fun hs ↦ ?_⟩⟩
-  have hsp : StableUnderSpecialization s := by
-    intro y y' h hy
-    obtain ⟨x, x', hx, rfl, rfl⟩ := liftsSpecializationPairs_iff.mp hf h
-    exact hs.stableUnderSpecialization hx hy
-  -- Check closedness on affine opens. As in Mathlib's isClosedMap_iff_specializingMap,
-  -- a surjection from an affine scheme avoids any separation assumption on the source.
-  refine f.isClosed_of_isClosed_preimage_of_openCover Y.affineCover hs fun i hi ↦ ?_
-  let g := Y.affineCover.f i
-  obtain ⟨R, p, hp⟩ := compactSpace_iff_exists.mp
-    (inferInstance : CompactSpace ↥(pullback g f))
-  have hpre : IsClosed ((p ≫ pullback.fst g f) ⁻¹' (g ⁻¹' s)) := hi.preimage p.continuous
-  have hsurj : Function.Surjective (p ≫ pullback.fst g f) :=
-    (pullback.fst g f).surjective.comp hp
-  exact (p ≫ pullback.fst g f).isSpectralMap.isClosed_of_isClosed_preimage hsurj hpre
-    (hsp.preimage g.continuous)
-
 /-- A quasi-compact v-cover is a quotient map for the Zariski topology. -/
 theorem IsVCover.isQuotientMap (f : X ⟶ Y) [QuasiCompact f] [IsVCover f] :
     Topology.IsQuotientMap f :=
-  (IsVCover.liftsSpecializationPairs f).isQuotientMap
+  f.isQuotientMap_of_liftsSpecializationPairs (IsVCover.liftsSpecializationPairs f)
 
 /-- Quasi-compact v-covers are universally submersive. -/
 theorem IsVCover.universally_isQuotientMap (f : X ⟶ Y) [QuasiCompact f] [IsVCover f] :
