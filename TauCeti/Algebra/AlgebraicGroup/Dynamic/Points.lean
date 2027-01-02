@@ -386,6 +386,13 @@ theorem pointsHom_apply (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
   exact congrArg (BialgHom.mapDomain l)
     (MultiplicativeGroup.pointsMulEquiv_symm_apply (R := R) u)
 
+/-- The value of a cocharacter at a unit `u` is the image of the cocharacter, as a point with values
+in `R[T;T⁻¹]`, under the evaluation at `u`. -/
+theorem pointsHom_eq_mapValue_laurentEval (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
+    pointsHom A l u = AlgHom.mapValue (laurentEval (R := R) u) (toConv l.toAlgHom) := by
+  rw [pointsHom_apply, BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv,
+    ofConv_toConv]
+
 /-- The points of a cocharacter `l` followed by a morphism `f` are the images under `f` of the
 points of `l`. -/
 theorem pointsHom_comp {K : Type*} [Semiring K] [Bialgebra R K] (l : H →ₐc[R] LaurentPolynomial R)

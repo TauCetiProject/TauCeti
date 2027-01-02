@@ -78,8 +78,7 @@ the Galois action on `G'(L)`. -/
 @[simp]
 theorem pointsEquiv_smul (σ : L ≃ₐ[k] L) (g : NonabelianH1.Twist P.cocycle) :
     P.pointsEquiv (σ • g) = σ • P.pointsEquiv g := by
-  rw [pointsEquiv_apply, pointsEquiv_apply, smul_mapOver, P.scalarConj_iso,
-    _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom,
+  rw [pointsEquiv_apply, pointsEquiv_apply, smul_mapOver_hom (P.scalarConj_iso σ),
     NonabelianH1.Twist.toOriginal_smul]
 
 /-- The inverse `ψ⁻¹ : G'(L) → G(L)` carries the Galois action on `G'(L)` to the twisted Galois
@@ -96,11 +95,7 @@ private theorem cocycle_eq_iff (g : GaloisPoints k H L) :
     (∀ σ : L ≃ₐ[k] L, P.cocycle σ = g * P.cocycle σ * (σ • g)⁻¹) ↔
       mapOver P.iso.hom g ∈ FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L) := by
   rw [FixedPoints.mem_subgroup]
-  refine forall_congr' fun σ ↦ ?_
-  have h := P.pointsEquiv_smul σ (.ofOriginal g)
-  rw [pointsEquiv_apply _ (.ofOriginal g), NonabelianH1.Twist.toOriginal_ofOriginal] at h
-  rw [← h, eq_mul_inv_iff_mul_eq, ← NonabelianH1.Twist.smul_eq_self_iff (x := .ofOriginal g),
-    ← P.pointsEquiv.injective.eq_iff, pointsEquiv_apply _ (.ofOriginal g)]
+  exact forall_congr' fun σ ↦ eq_comm.trans (smul_mapOver_hom_eq_self_iff (P.scalarConj_iso σ)).symm
 
 section Galois
 
@@ -160,11 +155,9 @@ theorem point_autEquiv_symm (x : WithConv (P.form →ₐ[k] k)) :
 corresponding element `ψ(g)` of `G'(k)`. -/
 theorem aut_iso_hom_eq_innerConjugationIso_hom (e : Aut P) :
     (RigidInnerTwist.Hom.iso e.asIso.hom).hom =
-      (P.form.innerConjugationIso (P.autEquiv e)).hom := by
-  apply baseChangeMap_injective_hom (K := L) (algebraMap k L).injective
-  rw [← conjIso_ofRational, ofRational_autEquiv, ← cancel_mono P.iso.hom,
-    conjIso_mapOver_hom_comp]
-  exact RigidInnerTwist.Hom.baseChangeMap_comp e.asIso.hom
+      (P.form.innerConjugationIso (P.autEquiv e)).hom :=
+  hom_eq_innerConjugationIso_hom_of_baseChangeMap_comp_eq (algebraMap k L).injective
+    (P.ofRational_autEquiv e) (RigidInnerTwist.Hom.baseChangeMap_comp e.asIso.hom)
 
 end Galois
 
