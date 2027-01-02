@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.Basic.ENNReal.Operations
 import Mathlib.Basic.ENNReal.Inv
 import Mathlib.Basic.ENNReal.Real
+import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Tactic.Linarith
 
 /-!
 # Exponents above the dimension in `ℝ≥0∞`
 
 Estimates for elliptic equations with a datum in `L^q` in dimension `d` often assume `q > d`. This
-file records three consequences of this inequality in `ℝ≥0∞`.
+file records three consequences of this inequality in `ℝ≥0∞`. Potentials with kernel `‖x‖ ^ (-s)`
+and a density in `Lᵖ` assume instead `p > d / (d - s)`, which for `s = d - 1` is the condition
+`p > d`; the file also gives the resulting bound on the exponent conjugate to `p`.
 
 ## Main declarations
 
@@ -25,6 +29,8 @@ file records three consequences of this inequality in `ℝ≥0∞`.
 * `ENNReal.exists_two_lt_and_natCast_lt_and_div_two_le`: if `1 ≤ d < q`, there is a finite
   exponent `r > max 2 d` with `r / 2 ≤ q`. Stampacchia's supremum bound for a datum in `L^{r/2}`
   applies at such an exponent.
+* `ENNReal.HolderConjugate.mul_toReal_lt_of_ofReal_div_sub_lt`: if `0 < d`, `s < d` and
+  `p > d / (d - s)`, then the exponent `q` conjugate to `p` satisfies `s q < d`.
 -/
 
 public section
@@ -63,5 +69,23 @@ theorem exists_two_lt_and_natCast_lt_and_div_two_le {d : ℕ} (hd : 1 ≤ d) {q 
   · push_cast
     linarith
   · rw [mul_div_cancel_left₀ _ two_ne_zero, ENNReal.coe_toNNReal hq]
+
+/-- If `s < d`, `0 < d` and `p > d / (d - s)`, then the exponent `q` conjugate to `p` satisfies
+`s q < d`. This is the range in which the kernel `‖x‖ ^ (-s)` is locally `L^q` in dimension `d`. -/
+theorem HolderConjugate.mul_toReal_lt_of_ofReal_div_sub_lt {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {s d : ℝ} (hd : 0 < d) (hsd : s < d) (hp : ENNReal.ofReal (d / (d - s)) < p) :
+    s * q.toReal < d := by
+  have ha : 0 < d - s := sub_pos.2 hsd
+  rcases le_or_gt s 0 with hs | hs
+  · exact (mul_nonpos_of_nonpos_of_nonneg hs ENNReal.toReal_nonneg).trans_lt hd
+  by_cases hpt : p = ∞
+  · simpa [(HolderConjugate.eq_top_iff_eq_one p q).1 hpt] using hsd
+  have hpR : d / (d - s) < p.toReal := (ENNReal.ofReal_lt_iff_lt_toReal (by positivity) hpt).1 hp
+  have hp1 : 1 < p :=
+    (ENNReal.one_le_ofReal.2 ((one_le_div ha).2 (by linarith))).trans_lt hp
+  have hreal : p.toReal.HolderConjugate q.toReal :=
+    HolderConjugate.toReal_of_ne_top hpt ((HolderConjugate.lt_top_iff_one_lt q p).2 hp1).ne
+  rw [hreal.conjugate_eq, ← mul_div_assoc, div_lt_iff₀ hreal.sub_one_pos]
+  linarith [(div_lt_iff₀ ha).1 hpR]
 
 end ENNReal

@@ -36,6 +36,8 @@ real function `w` of any sign, it also treats the measure `|w| μ`, with density
   measure iff its scalar product with `ρ` is integrable against `μ`;
 * `TauCeti.MeasureTheory.integrable_of_eq_withDensity`: if the measure is finite, `ρ` is integrable
   against `μ`;
+* `TauCeti.MeasureTheory.integrable_max_zero_of_isFiniteMeasure_withDensity_ofReal`: if the measure
+  is finite, for `ρ` of any sign, the positive part of `ρ` is integrable against `μ`;
 * `MeasureTheory.Integrable.div_withDensity_ofReal` gives integrability of a density ratio
   under the denominator's law.
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal`: integration against the measure is
@@ -134,6 +136,15 @@ theorem integrable_of_eq_withDensity {ν : Measure α} [IsFiniteMeasure ν]
   have h1 : Integrable (fun _ => (1 : ℝ)) ν := integrable_const 1
   rw [hν, integrable_withDensity_ofReal_iff hρ hnn] at h1
   simpa using h1
+
+/-- If the measure with density `ENNReal.ofReal ∘ ρ` is finite, for a real-valued function `ρ` of
+any sign, then the positive part of `ρ` is integrable against the reference measure. For
+nonnegative `ρ` see `TauCeti.MeasureTheory.integrable_of_eq_withDensity`. -/
+theorem integrable_max_zero_of_isFiniteMeasure_withDensity_ofReal (hρ : AEMeasurable ρ μ)
+    [IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (ρ x))] :
+    Integrable (fun x ↦ max (ρ x) 0) μ := by
+  simpa only [ENNReal.toReal_ofReal'] using integrable_toReal_of_lintegral_ne_top
+    hρ.ennreal_ofReal (isFiniteMeasure_withDensity_iff.1 inferInstance)
 
 /-- For an integrable numerator, the ratio `q / p` is integrable under the measure with
 density `ENNReal.ofReal ∘ p`, which ignores the set where `p` is nonpositive. -/

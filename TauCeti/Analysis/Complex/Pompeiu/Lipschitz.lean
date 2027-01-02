@@ -77,9 +77,8 @@ theorem _root_.LipschitzWith.cauchyTransform_conjWirtingerDeriv (hv : LipschitzW
   rw [sub_self] at hd
   obtain ⟨r, hr⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
   have hTc : Continuous (cauchyTransform g) :=
-    continuous_cauchyTransform_of_norm_le hgi.aestronglyMeasurable
-      ((support_conjWirtingerDeriv_apply_subset v 1).trans hr) (M := K)
-      (ae_of_all _ fun z ↦ by simpa using hv.norm_conjWirtingerDeriv_apply_le z 1)
+    continuous_cauchyTransform_of_memLp ENNReal.ofNat_lt_top (hv.memLp_conjWirtingerDeriv hc ∞)
+      ((support_conjWirtingerDeriv_apply_subset v 1).trans hr)
   have hdiff : Differentiable ℂ (v - cauchyTransform g) := differentiableOn_univ.1
     (hd.differentiableOn (hv.continuous.sub hTc).continuousOn)
   have h0 : Tendsto (v - cauchyTransform g) (cocompact ℂ) (𝓝 0) := by

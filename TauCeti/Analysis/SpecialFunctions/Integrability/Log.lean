@@ -31,6 +31,7 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Integral.Prod.Swap
 
 /-!
@@ -94,6 +95,8 @@ logarithmic derivative of a gamma factor.
 
 * `TauCeti.locallyIntegrable_log_norm_pow`: `x ↦ (log ‖x‖) ^ k` is locally integrable.
 * `TauCeti.locallyIntegrable_log_norm`: `x ↦ log ‖x‖` is locally integrable.
+* `Bornology.IsBounded.memLp_log_norm_restrict`: `x ↦ log ‖x‖` belongs to every finite `Lᵖ`
+  space on a bounded set.
 * `TauCeti.integrable_log_norm_sub_of_notMem`: the log kernel is integrable against a finite
   measure when the pole lies outside a compact carrier.
 * `TauCeti.locallyIntegrable_log_norm_sub`, `TauCeti.locallyIntegrable_log_norm_sub_right`: the
@@ -430,6 +433,19 @@ theorem locallyIntegrable_log_norm_pow {E : Type*} [NormedAddCommGroup E] [Norme
   calc |Real.log ‖x‖| ^ k ≤ (‖x‖ ^ (-ε) / ε + ‖x‖) ^ k := pow_le_pow_left₀ (abs_nonneg _) hlog k
     _ ≤ 2 ^ (k - 1) * ((‖x‖ ^ (-ε) / ε) ^ k + ‖x‖ ^ k) := add_pow_le (by positivity) hx k
     _ = _ := by rw [hrpow]; ring
+
+/-- On a bounded set, the logarithm of the norm belongs to every finite `Lᵖ` space. -/
+theorem _root_.Bornology.IsBounded.memLp_log_norm_restrict {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {K : Set E}
+    (hK : Bornology.IsBounded K) {q : ℝ≥0∞} (hqtop : q ≠ ∞) :
+    MemLp (fun x : E ↦ Real.log ‖x‖) q (μ.restrict K) := by
+  have hint (k : ℕ) :
+      Integrable (fun x : E ↦ Real.log ‖x‖ ^ k) (μ.restrict (closure K)) :=
+    (locallyIntegrable_log_norm_pow k).integrableOn_isCompact hK.isCompact_closure
+  have hmem : MemLp (fun x : E ↦ Real.log ‖x‖) q (μ.restrict (closure K)) := by
+    simpa using memLp_pow_of_forall_integrable_pow (fun x _ _ ↦ norm_pow x _) hqtop hint 1
+  exact hmem.mono_measure (Measure.restrict_mono subset_closure le_rfl)
 
 /-- The singular part of the logarithmic kernel is square integrable over the whole space.
 It is supported on the closed unit ball. -/

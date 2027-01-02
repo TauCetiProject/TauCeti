@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
 
@@ -119,6 +120,12 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
     · simp [gasKernel_of_neg hn]
     · simp [hx, hn, Real.zero_rpow (neg_ne_zero.mpr hs)]
   · simp [gasKernel_of_ne_zero hs hx]
+
+/-- For `s < 0`, the real representative of the kernel is continuous. -/
+theorem continuous_toReal_gasKernel_of_neg {s : ℝ} (hs : s < 0) :
+    Continuous fun x : E ↦ (gasKernel s x).toReal := by
+  simp_rw [toReal_gasKernel_of_ne_zero hs.ne]
+  exact (continuous_norm.rpow_const fun _ ↦ .inr (neg_nonneg.2 hs.le)).div_const s
 
 /-- For `s ≠ 0`, the real representative of the kernel is homogeneous of degree `-s`. This
 includes `c = 0` and the pole, where both sides vanish. -/
