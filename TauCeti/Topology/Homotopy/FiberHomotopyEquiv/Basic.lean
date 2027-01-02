@@ -46,6 +46,8 @@ equivalence restricts to a homotopy equivalence of the fibres over each point
 
 * `TauCeti.mapsTo_preimage_homotopyWith`: a homotopy through maps over `B` keeps the preimage of
   any subset of `B` inside itself at every time.
+* `TauCeti.FiberHomotopyEquiv.exists_homotopyEquiv_of_id`: a map fibre homotopy equivalent to the
+  identity of its base is a homotopy equivalence, with a section as homotopy inverse.
 * `ContinuousMap.homotopic_of_fiber`: a homotopy of maps to the total space staying over one point
   is a homotopy of maps into the fiber.
 
@@ -164,6 +166,16 @@ theorem toHomotopyEquiv_symm_apply (e' : E') : Φ.toHomotopyEquiv.symm e' = Φ.i
   (rfl)
 
 end
+
+/-- A map which is fibre homotopy equivalent to the identity of its base is a homotopy equivalence,
+with a section as homotopy inverse. -/
+theorem exists_homotopyEquiv_of_id {p : C(E, B)} (Φ : FiberHomotopyEquiv p (.id B)) :
+    ∃ h : HomotopyEquiv E B, ⇑h = p ∧ ∀ b, p (h.symm b) = b := by
+  refine ⟨Φ.toHomotopyEquiv, funext fun x ↦ ?_, fun b ↦ ?_⟩
+  · rw [toHomotopyEquiv_apply]
+    exact congr($(Φ.comp_toFun) x)
+  · rw [toHomotopyEquiv_symm_apply]
+    exact congr($(Φ.comp_invFun) b)
 
 /-- The identity fibre homotopy equivalence of `p : C(E, B)`. -/
 def refl (p : C(E, B)) : FiberHomotopyEquiv p p where
