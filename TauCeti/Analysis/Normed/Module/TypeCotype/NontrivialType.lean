@@ -12,7 +12,6 @@ import TauCeti.Analysis.Normed.Module.Dual.CopyOfL1
 import TauCeti.Analysis.Normed.Module.TypeCotype.Duality
 import TauCeti.Analysis.Normed.Module.TypeCotype.MissingBlocks
 import TauCeti.Analysis.Normed.Module.TypeCotype.Sum
-import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 import TauCeti.Data.ENNReal.Holder
 
 /-!
@@ -56,7 +55,7 @@ depends only on the type bound.
 
 public section
 
-open MeasureTheory MeasureTheory.Measure Filter
+open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
@@ -64,38 +63,6 @@ namespace TauCeti.TypeCotype
 universe u
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p s C : ℝ≥0∞}
-
-/-- A type bound at an exponent `p > 1` excludes copies of `ℓ¹_n` with a given distortion, for
-some `n` that depends only on `p`, the distortion and the bound. -/
-private theorem exists_forall_not_exists_continuousLinearMap_piLp_one (hν : IsUnitLaw ν)
-    (hp : 1 < p) (hs : s ≠ 0) (hC : C ≠ ∞) (D : ℝ≥0) :
-    ∃ n : ℕ, ∀ (E : Type u) [NormedAddCommGroup E] [NormedSpace 𝕜 E], tau E ν p s ≤ C →
-      ¬ ∃ (T : PiLp 1 (fun _ : Fin n ↦ 𝕜) →L[𝕜] E) (b : ℝ), 0 < b ∧
-        ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖ := by
-  -- Lower the exponents to real numbers, which does not increase the type constant.
-  obtain ⟨p', hp', hpp'⟩ : ∃ p' : ℝ, 1 < p' ∧ ENNReal.ofReal p' ≤ p := by
-    obtain ⟨t, ht, htp⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hp
-    exact ⟨t, by exact_mod_cast ht, by simpa using htp.le⟩
-  obtain ⟨s', hs', hss'⟩ : ∃ s' : ℝ, 0 < s' ∧ ENNReal.ofReal s' ≤ s := by
-    obtain ⟨t, ht, hts⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hs)
-    exact ⟨t, by exact_mod_cast ht, by simpa using hts.le⟩
-  have : Fact (1 ≤ ENNReal.ofReal p') := ⟨ENNReal.one_le_ofReal.2 hp'.le⟩
-  have hexp : 0 < 1 - 1 / p' := sub_pos.2 ((div_lt_one (one_pos.trans hp')).2 hp')
-  obtain ⟨n, hn, hn₀⟩ := (((tendsto_rpow_atTop hexp).comp
-    tendsto_natCast_atTop_atTop).eventually_gt_atTop (D * C).toReal |>.and
-      (eventually_gt_atTop 0)).exists
-  refine ⟨n, fun E _ _ hE ⟨T, b, hb, hT⟩ ↦ ?_⟩
-  have : Nonempty (Fin n) := ⟨⟨0, hn₀⟩⟩
-  have hlow := ofReal_rpow_le_tau_piLp_one (κ := Fin n) (𝕜 := 𝕜) hν.ae_norm_eq_one
-    (one_pos.trans hp') hs'
-  have hup : tau (PiLp 1 (fun _ : Fin n ↦ 𝕜)) ν (.ofReal p') (.ofReal s') ≤ D * C :=
-    ((T : PiLp 1 (fun _ : Fin n ↦ 𝕜) →ₗ[𝕜] E).tau_le_of_distortion (b := ⟨b, hb.le⟩) hb
-      (fun x ↦ (hT x).1) fun x ↦ (hT x).2).trans <| mul_le_mul_right
-        (((tau_mono_moment hss').trans (tau_mono_sequence_exponent
-          (ENNReal.ofReal_pos.2 (one_pos.trans hp')).ne' hpp')).trans hE) _
-  rw [Fintype.card_fin] at hlow
-  exact ((ENNReal.lt_ofReal_iff_toReal_lt (ENNReal.mul_ne_top ENNReal.coe_ne_top hC)).2
-    hn).not_ge (hlow.trans hup)
 
 /-- **Nontrivial type passes to the dual.** For a unit law, a type bound at an exponent `p > 1` and
 any nonzero random moment gives an exponent `1 < r ≤ 2`, depending only on the scalar field, the
@@ -105,7 +72,8 @@ theorem exists_forall_tau_strongDual_le_five (hν : IsUnitLaw ν) (hp : 1 < p) (
     (hC : C ≠ ∞) :
     ∃ r : ℝ≥0∞, 1 < r ∧ r ≤ 2 ∧ ∀ (E : Type u) [NormedAddCommGroup E] [NormedSpace 𝕜 E],
       tau E ν p s ≤ C → tau (StrongDual 𝕜 E) ν r r ≤ 5 := by
-  obtain ⟨n, hn⟩ := exists_forall_not_exists_continuousLinearMap_piLp_one.{u} hν hp hs hC 3
+  obtain ⟨n, hn⟩ := exists_forall_not_exists_continuousLinearMap_piLp_one.{u}
+    hν.ae_norm_eq_one hp hs hC 3
   obtain ⟨m, hm⟩ := exists_forall_continuousLinearMap_piLp_one_of_strongDual.{u} 𝕜 n
     (D := 1 + 1) (D' := (3 : ℝ≥0)) (by norm_num)
   rcases m.eq_zero_or_pos with rfl | hm₀

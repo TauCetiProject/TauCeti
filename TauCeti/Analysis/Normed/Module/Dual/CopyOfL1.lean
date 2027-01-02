@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.FinitePi
 
@@ -46,10 +47,9 @@ namespace TauCeti
 universe u
 
 /-- **Lifting from `ℓ¹`.** Let `f j` be finitely many continuous linear functionals on `E` with
-`∑ j, ‖a j‖ ≤ M * ‖∑ j, a j • f j‖` for all scalars `a j`. Then every operator `J` from a
-finite-dimensional `ℓ¹` space to the supremum space on the index set of `f` lifts to an operator
-`R` into `E`, in the sense that `f j (R x) = J x j`, and the norm of `R` can be taken arbitrarily
-close to `M * ‖J‖`. -/
+`∑ j, ‖a j‖ ≤ M * ‖∑ j, a j • f j‖` for all scalars `a j`. For every `ε > 0`, each operator
+`J` from a finite-dimensional `ℓ¹` space to the supremum space on the index set of `f` lifts to
+an operator `R` into `E` with `f j (R x) = J x j` for all `x` and `j` and `‖R‖ ≤ M * ‖J‖ + ε`. -/
 theorem exists_continuousLinearMap_piLp_one_forall_apply_eq {𝕜 E ι κ : Type*} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
     (f : κ → StrongDual 𝕜 E) {M : ℝ} (hf : ∀ a : κ → 𝕜, ∑ j, ‖a j‖ ≤ M * ‖∑ j, a j • f j‖)
@@ -70,21 +70,18 @@ theorem exists_continuousLinearMap_piLp_one_forall_apply_eq {𝕜 E ι κ : Type
     have hJ (j : κ) : ‖J (PiLp.single 1 i 1) j‖ ≤ ‖J‖ :=
       (norm_le_pi_norm _ j).trans ((J.le_opNorm _).trans_eq (by simp))
     calc
-      ‖∑ j, a j * J (PiLp.single 1 i 1) j‖ ≤ ∑ j, ‖a j‖ * ‖J‖ :=
-        norm_sum_le_of_le _ fun j _ ↦ (norm_mul_le _ _).trans
-          (mul_le_mul_of_nonneg_left (hJ j) (norm_nonneg _))
-      _ ≤ M * ‖∑ j, a j • f j‖ * ‖J‖ := by
-        rw [← Finset.sum_mul]
-        exact mul_le_mul_of_nonneg_right (hf a) (norm_nonneg _)
+      ‖∑ j, a j * J (PiLp.single 1 i 1) j‖ ≤ (∑ j, ‖a j‖) * ‖J‖ := by
+        simpa only [smul_eq_mul] using norm_sum_smul_le_sum_norm_mul
+          (s := Finset.univ) (a := a) (u := J (PiLp.single 1 i 1)) (fun j _ ↦ hJ j)
+      _ ≤ M * ‖∑ j, a j • f j‖ * ‖J‖ :=
+        mul_le_mul_of_nonneg_right (hf a) (norm_nonneg _)
       _ = M * ‖J‖ * ‖∑ j, a j • f j‖ := by ring
   choose y hy hfy using hsolve
   refine ⟨∑ i, (PiLp.proj 1 (fun _ : ι ↦ 𝕜) i).smulRight (y i),
     ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_, fun x j ↦ ?_⟩
   · simp only [sum_apply, ContinuousLinearMap.smulRight_apply, PiLp.proj_apply]
-    rw [PiLp.norm_eq_of_L1, Finset.mul_sum]
-    refine norm_sum_le_of_le _ fun i _ ↦ ?_
-    rw [norm_smul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hy i).le (norm_nonneg _)
+    rw [PiLp.norm_eq_of_L1, mul_comm]
+    exact norm_sum_smul_le_sum_norm_mul fun i _ ↦ (hy i).le
   · have hx : J x = ∑ i, x i • J (PiLp.single 1 i 1) := by
       conv_lhs => rw [← PiLp.univ_sum_single x, map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ J.apply_piLpSingle i (x i)

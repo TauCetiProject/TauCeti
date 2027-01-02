@@ -231,4 +231,43 @@ theorem ofReal_rpow_le_tau_piLp_one {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonemp
       tau (PiLp 1 (fun _ : κ ↦ 𝕜)) ν (.ofReal p) (.ofReal s) :=
   (ofReal_rpow_le_typeAt_piLp_one hν hp hs).trans (typeAt_le_tau (Fintype.card κ))
 
+universe u
+
+open Filter in
+/-- For a probability law concentrated on scalars of norm one, a finite type bound at `p > 1`
+and any nonzero moment excludes copies of `ℓ¹_n` at a given distortion, for some `n` uniform
+over all spaces satisfying the bound. -/
+theorem exists_forall_not_exists_continuousLinearMap_piLp_one {𝕜 : Type*} [RCLike 𝕜]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
+    {p s C : ℝ≥0∞} (hp : 1 < p) (hs : s ≠ 0) (hC : C ≠ ∞) (D : ℝ≥0) :
+    ∃ n : ℕ, ∀ (E : Type u) [NormedAddCommGroup E] [NormedSpace 𝕜 E], tau E ν p s ≤ C →
+      ¬ ∃ (T : PiLp 1 (fun _ : Fin n ↦ 𝕜) →L[𝕜] E) (b : ℝ), 0 < b ∧
+        ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖ := by
+  -- Lower the exponents to real numbers, which does not increase the type constant.
+  obtain ⟨p', hp', hpp'⟩ : ∃ p' : ℝ, 1 < p' ∧ ENNReal.ofReal p' ≤ p := by
+    obtain ⟨t, ht, htp⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hp
+    exact ⟨t, by exact_mod_cast ht, by simpa using htp.le⟩
+  obtain ⟨s', hs', hss'⟩ : ∃ s' : ℝ, 0 < s' ∧ ENNReal.ofReal s' ≤ s := by
+    obtain ⟨t, ht, hts⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hs)
+    exact ⟨t, by exact_mod_cast ht, by simpa using hts.le⟩
+  have : Fact (1 ≤ ENNReal.ofReal p') := ⟨ENNReal.one_le_ofReal.2 hp'.le⟩
+  have hexp : 0 < 1 - 1 / p' := sub_pos.2 ((div_lt_one (one_pos.trans hp')).2 hp')
+  obtain ⟨n, hn, hn₀⟩ := (((tendsto_rpow_atTop hexp).comp
+    tendsto_natCast_atTop_atTop).eventually_gt_atTop (D * C).toReal |>.and
+      (eventually_gt_atTop 0)).exists
+  refine ⟨n, fun E _ _ hE ⟨T, b, hb, hT⟩ ↦ ?_⟩
+  have : Nonempty (Fin n) := ⟨⟨0, hn₀⟩⟩
+  have hlow := ofReal_rpow_le_tau_piLp_one (κ := Fin n) (𝕜 := 𝕜) hν (one_pos.trans hp') hs'
+  lift b to ℝ≥0 using hb.le
+  have hup : tau (PiLp 1 (fun _ : Fin n ↦ 𝕜)) ν (.ofReal p') (.ofReal s') ≤ D * C :=
+    ((T : PiLp 1 (fun _ : Fin n ↦ 𝕜) →ₗ[𝕜] E).tau_le_of_distortion (NNReal.coe_pos.mp hb)
+      (fun x ↦ (hT x).1) (fun x ↦ by
+        simpa only [ContinuousLinearMap.coe_coe, NNReal.coe_mul] using (hT x).2)).trans <|
+      mul_le_mul_right
+        (((tau_mono_moment hss').trans (tau_mono_sequence_exponent
+          (ENNReal.ofReal_pos.2 (one_pos.trans hp')).ne' hpp')).trans hE) _
+  rw [Fintype.card_fin] at hlow
+  exact ((ENNReal.lt_ofReal_iff_toReal_lt (ENNReal.mul_ne_top ENNReal.coe_ne_top hC)).2
+    hn).not_ge (hlow.trans hup)
+
 end TauCeti.TypeCotype
