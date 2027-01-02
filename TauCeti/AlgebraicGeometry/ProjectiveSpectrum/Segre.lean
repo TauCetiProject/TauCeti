@@ -118,9 +118,9 @@ private noncomputable def segreChartEval (i : σ) (j : τ) :
 
 private theorem segreChartEval_irrelevant (i : σ) (j : τ) :
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule (σ × τ) R)).toIdeal.map
-      (segreChartEval R i j) = ⊤ := by
-  rw [irrelevant_eq_span_X, Ideal.map_span, ← Set.range_comp, Ideal.eq_top_iff_one]
-  exact Ideal.subset_span ⟨(i, j), by simp [segreChartEval]⟩
+      (segreChartEval R i j) = ⊤ :=
+  HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit _ one_pos (X_mem_homogeneousSubmodule (i, j))
+    (by simp [segreChartEval])
 
 private noncomputable def segreChartHom (i : σ) (j : τ) :
     (segreCover R σ τ).X (i, j) ⟶ Proj (homogeneousSubmodule (σ × τ) R) :=
@@ -420,8 +420,8 @@ theorem tensorProductChart_segre (i : σ) (j : τ) :
     fromOfGlobalSections_naturality]
   simp only [segreChartEval_eq, ← RingHom.comp_assoc, hsections]
   apply fromOfGlobalSections_Spec_eq_awayLift
-  rw [irrelevant_eq_span_X, Ideal.map_span, ← Set.range_comp, Ideal.eq_top_iff_one]
-  exact Ideal.subset_span ⟨(i, j), by simp [← Algebra.TensorProduct.one_def]⟩
+  exact HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit _ one_pos
+    (X_mem_homogeneousSubmodule (i, j)) (by simp [← Algebra.TensorProduct.one_def])
 
 private theorem segreChartEval_surjective (i : σ) (j : τ) :
     Function.Surjective (segreChartEval R i j) := by

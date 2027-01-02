@@ -48,6 +48,8 @@ piece `ℬᵢ` as the base change `S ⊗[R] 𝒜ᵢ`.
 * `HomogeneousIdeal.irrelevant_le_map_of_surjective`: `ℬ₊ ≤ 𝒜₊.map f` for a surjective `f`.
 * `HomogeneousIdeal.map_irrelevant_eq_of_unit_rescaling`: rescaling the images of homogeneous
   elements of positive degree by units does not change the image of the irrelevant ideal.
+* `HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit`: a ring homomorphism sending some homogeneous
+  element of positive degree to a unit sends the irrelevant ideal to the unit ideal.
 * `HomogeneousIdeal.irrelevant_le_map_baseChangeMap`: the same containment for extension
   of the coefficient ring.
 * `HomogeneousIdeal.irrelevant_le_map_of_isBaseChange`: the same containment for a graded ring
@@ -103,7 +105,7 @@ theorem irrelevant_le_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hf : Function.S
 
 end GradedRingHom
 
-section UnitRescaling
+section Units
 
 variable {ι A B σ : Type*} [Semiring A] [Semiring B] [SetLike σ A] [AddSubmonoidClass σ A]
   [DecidableEq ι] [AddCommMonoid ι] [PartialOrder ι] [CanonicallyOrderedAdd ι]
@@ -127,7 +129,13 @@ theorem map_irrelevant_eq_of_unit_rescaling (f g : A →+* B)
   obtain ⟨u, hu⟩ := h i hi a ha
   exact ⟨u⁻¹, by rw [hu, Units.inv_mul_cancel_left]⟩
 
-end UnitRescaling
+/-- A ring homomorphism that sends some homogeneous element of positive degree to a unit sends the
+irrelevant ideal to the unit ideal, so it defines global projective coordinates. -/
+theorem map_irrelevant_eq_top_of_isUnit {i : ι} (hi : 0 < i) {t : A} (ht : t ∈ 𝒜 i) {f : A →+* B}
+    (hft : IsUnit (f t)) : (irrelevant 𝒜).toIdeal.map f = ⊤ :=
+  Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ (mem_irrelevant_of_mem 𝒜 hi ht)) hft
+
+end Units
 
 end HomogeneousIdeal
 
