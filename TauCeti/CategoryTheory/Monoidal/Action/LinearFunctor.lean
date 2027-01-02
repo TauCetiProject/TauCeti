@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Adjunction.Mates
 
 /-!
-# Composition, natural transformations and equivalences of left-linear functors
+# Composition, natural transformations and equivalences of linear functors
 
 Let a monoidal category `C` act on the left on categories `D`, `D'`, `D''`. Mathlib's
 `Functor.LaxLeftLinear`, `Functor.OplaxLeftLinear` and `Functor.LeftLinear` equip a functor with
@@ -61,7 +61,14 @@ diagrams. This file develops the structure these functors form:
   `c ⊙ₗ d ⟶ d'` under the inverse is determined by `Equivalence.inverseLeftLinear_μₗ_comp_map`;
 * `MonoidalCategory.MonoidalLeftAction.actionRightLeftLinear`: the functor `c ↦ c ⊙ₗ m` is
   left-linear, with the action associators as lineators; for the action of a monoidal category on
-  itself this is `MonoidalCategory.tensorRightLeftLinear`, making `tensorRight X` left-linear.
+  itself this is `MonoidalCategory.tensorRightLeftLinear`, making `tensorRight X` left-linear;
+  for these lineators the natural isomorphisms `rightUnitorNatIso C` and `tensorRightTensor X Y`
+  are left-linear.
+
+The right-linear identity and composition instances are the right-action counterparts of
+the corresponding `LaxLeftLinear`, `OplaxLeftLinear` and `LeftLinear` instances in this module.
+Horizontal composition of transformations commuting with lax right lineators uses only right
+actions and those lineator equations.
 
 The constructions follow their monoidal counterparts in Mathlib: `Functor.LaxMonoidal.comp`,
 `NatTrans.IsMonoidal`, `Adjunction.rightAdjointLaxMonoidal`, `Equivalence.inverseMonoidal`,
@@ -334,6 +341,81 @@ end RightLinear
 
 end CategoryTheory.Functor
 
+namespace CategoryTheory.Functor
+
+open MonoidalCategory
+open MonoidalRightAction
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+  {D : Type*} [Category* D] [MonoidalRightAction C D]
+  {D' : Type*} [Category* D'] [MonoidalRightAction C D']
+  {D'' : Type*} [Category* D''] [MonoidalRightAction C D'']
+
+namespace LaxRightLinear
+
+variable (C D) in
+/-- The identity functor is lax right-linear, with identity lineators. -/
+@[simps]
+instance id : (𝟭 D).LaxRightLinear C where
+  μᵣ _ _ := 𝟙 _
+
+variable (F : D ⥤ D') (G : D' ⥤ D'') [F.LaxRightLinear C] [G.LaxRightLinear C]
+
+/-- The composite of lax right-linear functors is lax right-linear. -/
+@[simps]
+instance comp : (F ⋙ G).LaxRightLinear C where
+  μᵣ d c := μᵣ G (F.obj d) c ≫ G.map (μᵣ F d c)
+  μᵣ_naturality_right d _ _ f := by simp [← G.map_comp, -Functor.map_comp]
+  μᵣ_naturality_left f c := by simp [← G.map_comp, -Functor.map_comp]
+  μᵣ_associativity d c c' := by
+    simp [← G.map_comp, -Functor.map_comp, ← μᵣ_associativity_assoc G]
+  μᵣ_unitality d := by simp [← G.map_comp, ← μᵣ_unitality]
+
+end LaxRightLinear
+
+namespace OplaxRightLinear
+
+variable (C D) in
+/-- The identity functor is oplax right-linear, with identity lineators. -/
+@[simps]
+instance id : (𝟭 D).OplaxRightLinear C where
+  δᵣ _ _ := 𝟙 _
+
+variable (F : D ⥤ D') (G : D' ⥤ D'') [F.OplaxRightLinear C] [G.OplaxRightLinear C]
+
+/-- The composite of oplax right-linear functors is oplax right-linear. -/
+@[simps]
+instance comp : (F ⋙ G).OplaxRightLinear C where
+  δᵣ d c := G.map (δᵣ F d c) ≫ δᵣ G (F.obj d) c
+  δᵣ_naturality_right d _ _ f := by simp [← G.map_comp_assoc]
+  δᵣ_naturality_left f c := by simp [← G.map_comp_assoc]
+  δᵣ_associativity d c c' := by
+    simp [← G.map_comp_assoc, -Functor.map_comp, ← δᵣ_naturality_left_assoc]
+  δᵣ_unitality_inv d := by simp
+
+end OplaxRightLinear
+
+namespace RightLinear
+
+open LaxRightLinear OplaxRightLinear
+
+variable (C D) in
+/-- The identity functor is right-linear, with identity lineators. -/
+instance id : (𝟭 D).RightLinear C where
+  μᵣ_comp_δᵣ _ _ := Category.id_comp _
+  δᵣ_comp_μᵣ _ _ := Category.id_comp _
+
+variable (F : D ⥤ D') (G : D' ⥤ D'') [F.RightLinear C] [G.RightLinear C]
+
+/-- The composite of right-linear functors is right-linear. -/
+instance comp : (F ⋙ G).RightLinear C where
+  μᵣ_comp_δᵣ d c := by simp [← G.map_comp_assoc]
+  δᵣ_comp_μᵣ d c := by simp [← G.map_comp]
+
+end RightLinear
+
+end CategoryTheory.Functor
+
 namespace CategoryTheory.NatTrans
 
 open MonoidalCategory MonoidalLeftAction Functor.LaxLeftLinear Functor.OplaxLeftLinear
@@ -419,6 +501,35 @@ lemma μₗ_comp_map_eq {F₁ F₂ : D ⥤ D'} [F₁.LaxLeftLinear C] [F₂.LaxL
   rw [← cancel_epi (c ⊴ₗ τ.app d), hg, ← h, ← μₗ_comp_app_assoc, ← τ.naturality, Category.assoc]
 
 end IsLeftLinear
+
+end CategoryTheory.NatTrans
+
+namespace CategoryTheory.NatTrans
+
+open MonoidalCategory MonoidalRightAction Functor.LaxRightLinear
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+  {D : Type*} [Category* D] [MonoidalRightAction C D]
+  {D' : Type*} [Category* D'] [MonoidalRightAction C D']
+  {D'' : Type*} [Category* D''] [MonoidalRightAction C D'']
+  {F₁ F₂ : D ⥤ D'} {G₁ G₂ : D' ⥤ D''}
+  [F₁.LaxRightLinear C] [F₂.LaxRightLinear C]
+  [G₁.LaxRightLinear C] [G₂.LaxRightLinear C]
+
+/-- Horizontal composition preserves commutation with lax right lineators; neither left
+linearity nor invertibility of the lineators is required. -/
+@[reassoc]
+theorem μᵣ_comp_app_hcomp (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂)
+    (hf : ∀ (d : D) (c : C), μᵣ F₁ d c ≫ f.app (d ⊙ᵣ c) = f.app d ⊵ᵣ c ≫ μᵣ F₂ d c)
+    (hg : ∀ (d : D') (c : C), μᵣ G₁ d c ≫ g.app (d ⊙ᵣ c) = g.app d ⊵ᵣ c ≫ μᵣ G₂ d c)
+    (d : D) (c : C) :
+    μᵣ (F₁ ⋙ G₁) d c ≫ (f ◫ g).app (d ⊙ᵣ c) =
+      (f ◫ g).app d ⊵ᵣ c ≫ μᵣ (F₂ ⋙ G₂) d c := by
+  simp only [comp_μᵣ, Functor.comp_obj, NatTrans.hcomp_app, comp_actionHomLeft,
+    Category.assoc]
+  rw [reassoc_of% g.naturality (μᵣ F₁ d c), reassoc_of% hg (F₁.obj d) c]
+  simp only [← G₂.map_comp]
+  rw [hf, G₂.map_comp, ← μᵣ_naturality_left_assoc]
 
 end CategoryTheory.NatTrans
 
@@ -934,6 +1045,27 @@ theorem tensorRight_μₗ (X c m : C) : μₗ (tensorRight X) c m = (α_ c m X).
 
 @[simp]
 theorem tensorRight_δₗ (X c m : C) : δₗ (tensorRight X) c m = (α_ c m X).hom := (rfl)
+
+/-- The right unitors `m ⊗ 𝟙_ C ≅ m` commute with the lineators of `tensorRightLeftLinear`: the
+natural isomorphism `rightUnitorNatIso C : tensorRight (𝟙_ C) ≅ 𝟭 C` is left-linear. -/
+instance rightUnitorNatIso_hom_isLeftLinear :
+    NatTrans.IsLeftLinear (rightUnitorNatIso C).hom C where
+  μₗ_comp_app c m := by
+    -- For the action of `C` on itself, `⊙ₗ` is `⊗` and `⊴ₗ` is `◁` by definition.
+    change (α_ c m (𝟙_ C)).inv ≫ (ρ_ (c ⊗ m)).hom = c ◁ (ρ_ m).hom ≫ 𝟙 (c ⊗ m)
+    simp
+
+/-- The associators `(m ⊗ X) ⊗ Y ≅ m ⊗ (X ⊗ Y)` commute with the lineators of
+`tensorRightLeftLinear` and of its composites: the natural isomorphism
+`tensorRightTensor X Y : tensorRight (X ⊗ Y) ≅ tensorRight X ⋙ tensorRight Y` is left-linear. -/
+instance tensorRightTensor_hom_isLeftLinear (X Y : C) :
+    NatTrans.IsLeftLinear (tensorRightTensor X Y).hom C where
+  μₗ_comp_app c m := by
+    -- For the action of `C` on itself, `⊙ₗ` is `⊗`, `⊴ₗ` is `◁`, and `tensorRight Y` maps `f`
+    -- to `f ▷ Y`, all by definition.
+    change (α_ c m (X ⊗ Y)).inv ≫ (α_ (c ⊗ m) X Y).inv =
+      c ◁ (α_ m X Y).inv ≫ (α_ c (m ⊗ X) Y).inv ≫ (α_ c m X).inv ▷ Y
+    exact pentagon_inv.symm
 
 section SelfAction
 

@@ -210,11 +210,8 @@ namespace ModuleFunctor
 /-- The identity module functor of the regular module category is `- ⊗ 𝟙`, by the right
 unitor. -/
 private def tensorUnitIso : 𝟙_ (ModuleFunctor R C C C) ≅ actionRightModuleFunctor R C (𝟙_ C) :=
-  isoMk (rightUnitorNatIso C).symm ⟨fun c d ↦ by
-    rw [tensorUnit_μₗ, actionRightModuleFunctor_μₗ]
-    -- For the regular module category, `⊙ₗ` is `⊗` and `⊴ₗ` is `◁` by definition.
-    change 𝟙 (c ⊗ d) ≫ (ρ_ (c ⊗ d)).inv = c ◁ (ρ_ d).inv ≫ (α_ c d (𝟙_ C)).inv
-    simp⟩
+  isoMk (rightUnitorNatIso C).symm
+    (inferInstanceAs (NatTrans.IsLeftLinear (rightUnitorNatIso C).inv C))
 
 private theorem tensorUnitIso_hom_val_app (Z : C) :
     (tensorUnitIso R C).hom.val.app Z = (ρ_ Z).inv := (rfl)
@@ -223,15 +220,8 @@ private theorem tensorUnitIso_hom_val_app (Z : C) :
 private def tensorObjIso (X Y : C) :
     actionRightModuleFunctor R C X ⊗ actionRightModuleFunctor R C Y ≅
       actionRightModuleFunctor R C (Y ⊗ X) :=
-  isoMk (NatIso.ofComponents (fun Z ↦ α_ Z Y X) fun f ↦ associator_naturality_left f Y X)
-    ⟨fun c d ↦ by
-      rw [tensorObj_μₗ, actionRightModuleFunctor_μₗ, actionRightModuleFunctor_μₗ,
-        actionRightModuleFunctor_μₗ]
-      -- For the regular module category, `⊙ₗ` is `⊗` and `- ⊙ₗ X` maps `f` to `f ▷ X` by
-      -- definition.
-      change ((α_ c (d ⊗ Y) X).inv ≫ (α_ c d Y).inv ▷ X) ≫ (α_ (c ⊗ d) Y X).hom =
-        c ◁ (α_ d Y X).hom ≫ (α_ c d (Y ⊗ X)).inv
-      monoidal⟩
+  isoMk (tensorRightTensor Y X).symm
+    (inferInstanceAs (NatTrans.IsLeftLinear (tensorRightTensor Y X).inv C))
 
 private theorem tensorObjIso_hom_val_app (X Y Z : C) :
     (tensorObjIso R C X Y).hom.val.app Z = (α_ Z Y X).hom := (rfl)
