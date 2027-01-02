@@ -213,6 +213,14 @@ theorem IsPinnedIso.symm (h : M.IsPinnedIso M' g e) :
   rw [isPinnedIso_iff, ← characterCongr_symm]
   exact Pinning.comapOfIso_symm_eq_reindex (isPinnedIso_iff.mp h)
 
+/-- The inverse of an isomorphism which is pinned over the identity is pinned over the identity. -/
+theorem IsPinnedIso.symm_of_id {c : P.Base} {N : p'.torus.RootModel p'.borel c}
+    (h : M.IsPinnedIso N (RootPairing.Equiv.id P) e) :
+    N.IsPinnedIso M (RootPairing.Equiv.id P) e.symm := by
+  have hid : RootPairing.Equiv.symm P P (RootPairing.Equiv.id P) = RootPairing.Equiv.id P := by
+    ext <;> simp
+  exact hid ▸ h.symm
+
 /-- The composite of pinned isomorphisms is pinned over the composite of the equivalences. -/
 theorem IsPinnedIso.trans (h : M.IsPinnedIso M' g e) (h' : M'.IsPinnedIso M'' g' e') :
     M.IsPinnedIso M'' (RootPairing.Equiv.comp g' g) (e ≪≫ e') := by

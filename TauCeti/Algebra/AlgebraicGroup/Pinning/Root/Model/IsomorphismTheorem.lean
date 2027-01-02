@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsogenyTheorem
@@ -59,6 +59,8 @@ matches the Weyl groups of the tori.
 
 * `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedIso`: the isomorphism theorem, over a
   field of characteristic zero.
+* `TauCeti.SplitMaximalTorus.RootModel.existsUnique_iso_isPinnedHom`: the same for two
+  pinnings whose ranks are not given by the same term.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_equiv_of_comapOfIso_eq_reindex`: an isomorphism of
   groups which matches split maximal tori induces an isomorphism of root data. It is one of based
   root data if the isomorphism also matches the subgroups which determine the bases
@@ -172,6 +174,19 @@ theorem existsUnique_isPinnedIso {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommG
   have he' : M.IsPinnedIso N g e := isPinnedIso_iff.mpr <| he.trans <| congrArg p.reindex <|
     AddEquiv.ext <| M.characterEquiv.surjective.forall.mpr fun x ↦ by simp
   exact ⟨e, he', fun _ hf ↦ hf.eq he'⟩
+
+/-- **The isomorphism theorem for pinnings whose ranks are not known to agree.** The two split tori
+have the character lattices `ℤ ^ r` and `ℤ ^ r'`. An isomorphism `g` of based root data implies
+`r = r'`, but the two terms need not be equal by definition, and then `IsPinnedIso` does not apply.
+There is exactly one isomorphism of coordinate Hopf algebras which is pinned over `g` in the sense
+of `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`. -/
+theorem existsUnique_iso_isPinnedHom {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {Q : RootDatum ι' X' Y'} {c : Q.Base} {r' : ℕ} {q : Pinning k L r'}
+    (M : p.torus.RootModel p.borel b) (N : q.torus.RootModel q.borel c) (g : P.Equiv Q)
+    (h : b.map g = c) : ∃! e : H ≅ L, M.IsPinnedHom N g.toHom e.hom := by
+  obtain rfl : r = r' := by rw [← M.finrank_eq, ← N.finrank_eq, g.weightEquiv.finrank_eq]
+  obtain ⟨e, he, -⟩ := M.existsUnique_isPinnedIso N g h
+  exact ⟨e, he.isPinnedHom, fun _ hf ↦ Iso.ext (hf.eq he.isPinnedHom)⟩
 
 end CharZero
 

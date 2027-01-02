@@ -88,6 +88,8 @@ because semisimplicity on either side implies it.
   with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.isSemisimple_map_id_left_iff`: restriction of the action along a
   homomorphism `W → W'` preserves and detects semisimple elements, if `K` is perfect.
+* `TauCeti.Langlands.LGroup.isSemisimple_congr_iff`: isomorphisms of L-groups preserve and detect
+  semisimple elements, if `K` is perfect.
 * `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_apply_right_ne_zero`: if `(g, w)` is
   semisimple, then `w` acts on `G` with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
@@ -473,6 +475,24 @@ theorem isSemisimple_map_id_left_iff {W' : Type*} [Group W'] {f : W →* W'} {σ
   -- Each side implies that the order of the automorphism by which `w` acts is nonzero in `K`.
   exact ⟨fun hx ↦ (h (by simpa using hx.natCast_orderOf_apply_right_ne_zero)).mp hx,
     fun hx ↦ (h hx.natCast_orderOf_apply_right_ne_zero).mpr hx⟩
+
+/-- **Isomorphisms of L-groups preserve and detect semisimple elements**, over a perfect field of
+any characteristic. -/
+@[simp]
+theorem isSemisimple_congr_iff {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ' : W' →* Aut H'} [Finite σ'.range] (e : H ≅ H') (f : W ≃* W')
+    (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom) {x : LGroup σ K} :
+    IsSemisimple (congr e f h K x) ↔ IsSemisimple x := by
+  have hσ : orderOf (σ' (f x.right)) = orderOf (σ x.right) := by
+    rw [← e.conjAut.orderOf_eq]
+    congr 1
+    exact Aut.ext (Iso.ext (by simp [Iso.conjAut_apply, h]))
+  have hs : Function.Surjective e.inv.hom := (_root_.CommHopfAlgCat.ofIso e.symm).surjective
+  rw [congr_apply]
+  have h' := isSemisimple_map_iff_of_surjective (σ' := σ') (f := f.toMonoidHom) (φ := e.inv)
+    (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) hs (x := x)
+  exact ⟨fun hx ↦ (h' (by simpa using hx.natCast_orderOf_apply_right_ne_zero)).mp hx,
+    fun hx ↦ (h' (by simpa [hσ] using hx.natCast_orderOf_apply_right_ne_zero)).mpr hx⟩
 
 end Perfect
 

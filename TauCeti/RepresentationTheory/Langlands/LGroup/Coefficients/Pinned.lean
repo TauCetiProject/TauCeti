@@ -1,0 +1,404 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.BaseChange
+public import TauCeti.RepresentationTheory.Langlands.LGroup.BaseChange
+public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
+public import TauCeti.RepresentationTheory.Langlands.LGroup.PinnedAction
+
+/-!
+# L-groups of pinned groups over different base rings
+
+Let `G` be a pinned group over `R` and `G'` a pinned group over an `R`-algebra `S`, and let a group
+`Γ` act on both by pinned automorphisms. Suppose that `G_S ≅ G'` is an isomorphism which is pinned
+over an equivalence `g` of root data, and that `g` matches the two actions on the based root data.
+Then the L-groups `G(A) ⋊ Γ` and `G'(A) ⋊ Γ` are isomorphic for every `S`-algebra `A`, over `Γ` and
+compatibly with the sections of `Γ`. The isomorphism depends only on `g`.
+
+Together with the map `R → S` on coefficients this gives a homomorphism
+`G(R) ⋊ Γ → G'(S) ⋊ Γ`. It compares, for example, the L-groups attached to dual groups over `ℂ` and
+over an algebraic closure of `ℚ_ℓ`, along an isomorphism of these fields. The two dual groups are
+chosen separately, and neither is required to come from a group over `ℤ`.
+
+For two pinned groups over the same ring see `TauCeti.Langlands.LGroup.changeOfPinning`, and for the
+base change `G_S` itself, without pinnings, see `TauCeti.Langlands.LGroup.baseChange`.
+
+## Main definitions
+
+* `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv`: the isomorphism `G(A) ⋊ Γ ≅ G'(A) ⋊ Γ`, and
+  `TauCeti.Langlands.LGroup.pinnedBaseChangeContinuousMulEquiv`: the same for topological groups.
+* `TauCeti.Langlands.LGroup.pinnedBaseChange`: the homomorphism `G(R) ⋊ Γ → G'(S) ⋊ Γ`.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_eq`: the isomorphism depends only on `g`.
+* `TauCeti.Langlands.LGroup.pinnedBaseChange_inl_torusPoints`: the formula on the maximal tori.
+* `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_trans` and
+  `TauCeti.Langlands.LGroup.pinnedBaseChange_comp`: the maps compose along towers of base rings.
+* `TauCeti.Langlands.LGroup.pinnedBaseChange_bijective` and
+  `TauCeti.Langlands.LGroup.exists_conj_inl_pinnedBaseChange_iff`: if `R → S` is an isomorphism, the
+  homomorphism is bijective and identifies conjugacy under `G(R)` with conjugacy under `G'(S)`.
+* `TauCeti.Langlands.LGroup.isSemisimple_pinnedBaseChange_iff`: over fields of characteristic zero,
+  an element is semisimple exactly when its image is.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §2.
+* K. Buzzard and T. Gee, *The conjectural connections between automorphic representations and Galois
+  representations*, §2.1 and §3.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat TauCeti.SplitMaximalTorus
+  TauCeti.SplitMaximalTorus.RootModel
+
+namespace TauCeti.Langlands.LGroup
+
+universe u
+
+variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
+  [AddCommGroup Y'] [AddCommGroup X''] [AddCommGroup Y''] {P : RootDatum ι X Y}
+  {P' : RootDatum ι' X' Y'} {P'' : RootDatum ι'' X'' Y''} {b : P.Base} {b' : P'.Base}
+  {b'' : P''.Base} {g : P.Equiv P'} {g' : P'.Equiv P''} {r : ℕ} {Γ : Type*} [Group Γ]
+  {a : Γ →* b.basedAut} {a' : Γ →* b'.basedAut} {a'' : Γ →* b''.basedAut}
+  {R S S' : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
+  [CommRing S] [IsDomain S] [CharZero S] [Algebra R S]
+  {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H]
+  {H' : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S H'] [Algebra.Smooth S H']
+  {p : Pinning R H r} {p' : Pinning S H' r}
+  {M : p.torus.RootModel p.borel b} {M' : p'.torus.RootModel p'.borel b'}
+  {e : CommHopfAlgCat.baseChange (K := S) H ≅ H'} (he : (M.baseChange S).IsPinnedIso M' g e)
+  (L : M.PinnedAction a) (L' : M'.PinnedAction a')
+  (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut))
+
+include he ha in
+/-- A pinned isomorphism of `G_S` with `G'` is equivariant for the lifts of the actions of `Γ` to
+`G` and to `G'`, in the form that `TauCeti.Langlands.LGroup.congr` takes. -/
+private theorem baseChangeAction_coordinate_hom_comp (γ : Γ) :
+    (baseChangeAction S L.coordinate γ).asIso.hom ≫ e.hom =
+      e.hom ≫ (L'.coordinate (MulEquiv.refl Γ γ)).asIso.hom := by
+  rw [← PinnedAction.baseChange_coordinate S L, MulEquiv.refl_apply]
+  exact he.coordinate_hom_comp (L.baseChange S) L' (ha γ)
+
+section Algebra
+
+variable (A : Type*) [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
+
+/-- **L-groups of pinned groups over two base rings.** Let `G` be a pinned group over `R` and `G'`
+one over an `R`-algebra `S`, and let `G_S ≅ G'` be pinned over an equivalence `g` of root data which
+matches the actions of `Γ`. This is the isomorphism `G(A) ⋊ Γ ≅ G'(A) ⋊ Γ` for an `S`-algebra
+`A`. -/
+def pinnedBaseChangeMulEquiv : LGroup L.coordinate A ≃* LGroup L'.coordinate A :=
+  (baseChangeMulEquiv L.coordinate S A).trans
+    (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A)
+
+@[simp]
+theorem pinnedBaseChangeMulEquiv_left (x : LGroup L.coordinate A) :
+    (pinnedBaseChangeMulEquiv he L L' ha A x).left =
+      BialgHom.mapDomain e.inv.hom (AlgHom.baseChangePointsMulEquiv (K := S) x.left) := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, congr_left, baseChangeMulEquiv_left]
+
+/-- The isomorphism lies over `Γ`. -/
+@[simp]
+theorem pinnedBaseChangeMulEquiv_right (x : LGroup L.coordinate A) :
+    (pinnedBaseChangeMulEquiv he L L' ha A x).right = x.right := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, congr_right, baseChangeMulEquiv_right,
+    MulEquiv.refl_apply]
+
+@[simp]
+theorem pinnedBaseChangeMulEquiv_inl (x : WithConv (H →ₐ[R] A)) :
+    pinnedBaseChangeMulEquiv he L L' ha A (inl x) =
+      inl (BialgHom.mapDomain e.inv.hom (AlgHom.baseChangePointsMulEquiv (K := S) x)) := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, baseChangeMulEquiv_inl, congr_inl]
+
+/-- The isomorphism preserves the section of `Γ`. -/
+@[simp]
+theorem pinnedBaseChangeMulEquiv_inr (γ : Γ) :
+    pinnedBaseChangeMulEquiv he L L' ha A (inr γ) = inr γ := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, baseChangeMulEquiv_inr, congr_inr,
+    MulEquiv.refl_apply]
+
+/-- **The isomorphism on the tori.** The point of `t : X → Aˣ` goes to the point of
+`t ∘ g⁻¹ : X' → Aˣ`. -/
+@[simp↓]
+theorem pinnedBaseChangeMulEquiv_inl_torusPoints (t : Multiplicative X →* Aˣ) :
+    pinnedBaseChangeMulEquiv he L L' ha A (inl (M.torusPoints t)) =
+      inl (M'.torusPoints (t.comp g.weightEquiv.symm.toAddMonoidHom.toMultiplicative)) := by
+  rw [pinnedBaseChangeMulEquiv_inl, ← M.baseChange_torusPoints S, ← Iso.symm_hom,
+    he.symm.mapDomain_torusPoints, RootPairing.Equiv.weightEquiv_symm]
+
+@[simp]
+theorem pinnedBaseChangeMulEquiv_symm_left (y : LGroup L'.coordinate A) :
+    ((pinnedBaseChangeMulEquiv he L L' ha A).symm y).left =
+      (AlgHom.baseChangePointsMulEquiv (K := S)).symm (BialgHom.mapDomain e.hom.hom y.left) := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.symm_trans_apply, baseChangeMulEquiv_symm_left,
+    congr_symm, congr_left, Iso.symm_inv]
+
+@[simp]
+theorem pinnedBaseChangeMulEquiv_symm_right (y : LGroup L'.coordinate A) :
+    ((pinnedBaseChangeMulEquiv he L L' ha A).symm y).right = y.right := by
+  rw [← pinnedBaseChangeMulEquiv_right he L L' ha A, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem pinnedBaseChangeMulEquiv_symm_inl (y : WithConv (H' →ₐ[S] A)) :
+    (pinnedBaseChangeMulEquiv he L L' ha A).symm (inl y) =
+      inl ((AlgHom.baseChangePointsMulEquiv (K := S)).symm (BialgHom.mapDomain e.hom.hom y)) :=
+  SemidirectProduct.ext (by simp) (by simp)
+
+@[simp]
+theorem pinnedBaseChangeMulEquiv_symm_inr (γ : Γ) :
+    (pinnedBaseChangeMulEquiv he L L' ha A).symm (inr γ) = inr γ := by
+  rw [MulEquiv.symm_apply_eq, pinnedBaseChangeMulEquiv_inr]
+
+/-- The inverse isomorphism takes the point of `t : X' → Aˣ` to the point of `t ∘ g`. -/
+@[simp↓]
+theorem pinnedBaseChangeMulEquiv_symm_inl_torusPoints (t : Multiplicative X' →* Aˣ) :
+    (pinnedBaseChangeMulEquiv he L L' ha A).symm (inl (M'.torusPoints t)) =
+      inl (M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative)) := by
+  rw [pinnedBaseChangeMulEquiv_symm_inl, he.mapDomain_torusPoints, M.baseChange_torusPoints S,
+    MulEquiv.symm_apply_apply]
+
+/-- **The isomorphism depends only on the equivalence `g` of root data**, not on the choice of a
+pinned isomorphism over `g`. -/
+theorem pinnedBaseChangeMulEquiv_eq {f : CommHopfAlgCat.baseChange (K := S) H ≅ H'}
+    (hf : (M.baseChange S).IsPinnedIso M' g f) :
+    pinnedBaseChangeMulEquiv he L L' ha A = pinnedBaseChangeMulEquiv hf L L' ha A := by
+  obtain rfl := he.eq hf
+  rfl
+
+/-- The isomorphism is natural in the `S`-algebra `A`. -/
+theorem mapValue_pinnedBaseChangeMulEquiv {B : Type*} [CommRing B] [Algebra R B] [Algebra S B]
+    [IsScalarTower R S B] (f : A →ₐ[S] B) (x : LGroup L.coordinate A) :
+    mapValue _ f (pinnedBaseChangeMulEquiv he L L' ha A x) =
+      pinnedBaseChangeMulEquiv he L L' ha B (mapValue _ (f.restrictScalars R) x) := by
+  rw [pinnedBaseChangeMulEquiv, pinnedBaseChangeMulEquiv, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, baseChangeMulEquiv_mapValue, mapValue_congr]
+
+section Topology
+
+variable [TopologicalSpace Γ] [TopologicalSpace A] [IsTopologicalSemiring A]
+
+/-- The isomorphism `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv` of L-groups as an
+isomorphism of topological groups, for a topological `S`-algebra `A`. -/
+def pinnedBaseChangeContinuousMulEquiv : LGroup L.coordinate A ≃ₜ* LGroup L'.coordinate A where
+  toMulEquiv := pinnedBaseChangeMulEquiv he L L' ha A
+  continuous_toFun :=
+    (continuous_congr _ _ _ A continuous_id).comp (continuous_baseChangeMulEquiv _ S A)
+  continuous_invFun := by
+    refine (continuous_baseChangeMulEquiv_symm _ S A).comp (?_ : Continuous (congr ..).symm)
+    rw [congr_symm]
+    exact continuous_congr _ _ _ A continuous_id
+
+@[simp]
+theorem coe_pinnedBaseChangeContinuousMulEquiv :
+    (pinnedBaseChangeContinuousMulEquiv he L L' ha A : _ ≃* _) =
+      pinnedBaseChangeMulEquiv he L L' ha A :=
+  (rfl)
+
+@[simp]
+theorem pinnedBaseChangeContinuousMulEquiv_apply (x : LGroup L.coordinate A) :
+    pinnedBaseChangeContinuousMulEquiv he L L' ha A x = pinnedBaseChangeMulEquiv he L L' ha A x :=
+  (rfl)
+
+@[simp]
+theorem pinnedBaseChangeContinuousMulEquiv_symm_apply (y : LGroup L'.coordinate A) :
+    (pinnedBaseChangeContinuousMulEquiv he L L' ha A).symm y =
+      (pinnedBaseChangeMulEquiv he L L' ha A).symm y :=
+  (rfl)
+
+end Topology
+
+end Algebra
+
+section Hom
+
+/-- **Extension of coefficients for L-groups of pinned groups**: the homomorphism
+`G(R) ⋊ Γ → G'(S) ⋊ Γ` given by `R → S` and a pinned isomorphism `G_S ≅ G'`. -/
+def pinnedBaseChange : LGroup L.coordinate R →* LGroup L'.coordinate S :=
+  (pinnedBaseChangeMulEquiv he L L' ha S).toMonoidHom.comp
+    (mapValue L.coordinate (Algebra.ofId R S))
+
+theorem pinnedBaseChange_apply (x : LGroup L.coordinate R) :
+    pinnedBaseChange he L L' ha x =
+      pinnedBaseChangeMulEquiv he L L' ha S (mapValue L.coordinate (Algebra.ofId R S) x) :=
+  (rfl)
+
+/-- Extension of coefficients is the base change of the L-group of `G` to `S`, followed by the
+isomorphism given by `G_S ≅ G'`. -/
+private theorem pinnedBaseChange_eq_congr_comp_baseChange :
+    ⇑(pinnedBaseChange he L L' ha) =
+      congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) S ∘
+        baseChange L.coordinate S :=
+  funext fun x ↦ by
+    rw [pinnedBaseChange_apply, pinnedBaseChangeMulEquiv, MulEquiv.trans_apply,
+      Function.comp_apply, baseChange_apply]
+
+@[simp]
+theorem pinnedBaseChange_left (x : LGroup L.coordinate R) :
+    (pinnedBaseChange he L L' ha x).left =
+      BialgHom.mapDomain e.inv.hom (AlgHom.pointsBaseChange S x.left) := by
+  rw [pinnedBaseChange_apply, pinnedBaseChangeMulEquiv_left, mapValue_left,
+    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
+/-- Extension of coefficients lies over `Γ`. -/
+@[simp]
+theorem pinnedBaseChange_right (x : LGroup L.coordinate R) :
+    (pinnedBaseChange he L L' ha x).right = x.right := by
+  rw [pinnedBaseChange_apply, pinnedBaseChangeMulEquiv_right, mapValue_right]
+
+@[simp]
+theorem pinnedBaseChange_inl (x : WithConv (H →ₐ[R] R)) :
+    pinnedBaseChange he L L' ha (inl x) =
+      inl (BialgHom.mapDomain e.inv.hom (AlgHom.pointsBaseChange S x)) :=
+  SemidirectProduct.ext (by simp) (by simp)
+
+/-- Extension of coefficients preserves the section of `Γ`. -/
+@[simp]
+theorem pinnedBaseChange_inr (γ : Γ) : pinnedBaseChange he L L' ha (inr γ) = inr γ := by
+  rw [pinnedBaseChange_apply, mapValue_inr, pinnedBaseChangeMulEquiv_inr]
+
+/-- **Extension of coefficients on the tori.** The point of `t : X → Rˣ` goes to the point of
+`x' ↦ t (g⁻¹ x')` with values in `Sˣ`. -/
+@[simp↓]
+theorem pinnedBaseChange_inl_torusPoints (t : Multiplicative X →* Rˣ) :
+    pinnedBaseChange he L L' ha (inl (M.torusPoints t)) =
+      inl (M'.torusPoints (((Units.map (algebraMap R S).toMonoidHom).comp t).comp
+        g.weightEquiv.symm.toAddMonoidHom.toMultiplicative)) := by
+  rw [pinnedBaseChange_apply, mapValue_inl, M.mapValue_torusPoints,
+    pinnedBaseChangeMulEquiv_inl_torusPoints]
+  -- The homomorphism of monoids below `Algebra.ofId R S` is `algebraMap R S` by definition.
+  rfl
+
+/-- Extension of coefficients depends only on the equivalence `g` of root data. -/
+theorem pinnedBaseChange_eq {f : CommHopfAlgCat.baseChange (K := S) H ≅ H'}
+    (hf : (M.baseChange S).IsPinnedIso M' g f) :
+    pinnedBaseChange he L L' ha = pinnedBaseChange hf L L' ha := by
+  rw [pinnedBaseChange, pinnedBaseChange, pinnedBaseChangeMulEquiv_eq he L L' ha S hf]
+
+/-- Extension of coefficients along an injective map `R → S` is injective. -/
+theorem pinnedBaseChange_injective [FaithfulSMul R S] :
+    Function.Injective (pinnedBaseChange he L L' ha) := by
+  rw [pinnedBaseChange_eq_congr_comp_baseChange]
+  exact (MulEquiv.injective _).comp (baseChange_injective L.coordinate S)
+
+/-- **Extension of coefficients along an isomorphism `R → S` is bijective.** So the L-groups with
+coefficients in two isomorphic fields, for example `ℂ` and an algebraic closure of `ℚ_ℓ`, are
+isomorphic as groups. -/
+theorem pinnedBaseChange_bijective (hS : Function.Bijective (algebraMap R S)) :
+    Function.Bijective (pinnedBaseChange he L L' ha) := by
+  rw [pinnedBaseChange_eq_congr_comp_baseChange]
+  exact (MulEquiv.bijective _).comp (baseChange_bijective L.coordinate S hS)
+
+/-- **Conjugacy under `G(R)` is conjugacy under `G'(S)`**, if `R → S` is an isomorphism. -/
+theorem exists_conj_inl_pinnedBaseChange_iff (hS : Function.Bijective (algebraMap R S))
+    {x y : LGroup L.coordinate R} :
+    (∃ h, inl h * pinnedBaseChange he L L' ha x * (inl h)⁻¹ = pinnedBaseChange he L L' ha y) ↔
+      ∃ h, inl h * x * (inl h)⁻¹ = y := by
+  have hb := pinnedBaseChange_bijective he L L' ha hS
+  refine ⟨fun ⟨h', hh'⟩ ↦ ?_, fun ⟨h, hh⟩ ↦
+    ⟨BialgHom.mapDomain e.inv.hom (AlgHom.pointsBaseChange S h), ?_⟩⟩
+  swap
+  · rw [← hh, map_mul, map_mul, map_inv, pinnedBaseChange_inl]
+  obtain ⟨z, hz⟩ := hb.2 (inl h')
+  obtain ⟨h, rfl⟩ : z ∈ (inl : _ →* LGroup L.coordinate R).range := by
+    rw [SemidirectProduct.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, rightHom_eq_right,
+      ← pinnedBaseChange_right he L L' ha, hz, right_inl]
+  exact ⟨h, hb.1 (by rw [map_mul, map_mul, map_inv, hz, hh'])⟩
+
+/-- Extension of coefficients is continuous if `R → S` is. -/
+@[fun_prop]
+theorem continuous_pinnedBaseChange [TopologicalSpace Γ] [TopologicalSpace R] [TopologicalSpace S]
+    [IsTopologicalSemiring S] [ContinuousSMul R S] :
+    Continuous (pinnedBaseChange he L L' ha) :=
+  (pinnedBaseChangeContinuousMulEquiv he L L' ha S).continuous.comp
+    (continuous_mapValue _ (continuous_algebraMap R S))
+
+end Hom
+
+section Semisimple
+
+variable {k K : Type u} [Field k] [CharZero k] [Field K] [CharZero K] [Algebra k K]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
+  {H' : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K H'] [Algebra.Smooth K H']
+  {p : Pinning k H r} {p' : Pinning K H' r} {M : p.torus.RootModel p.borel b}
+  {M' : p'.torus.RootModel p'.borel b'} {e : CommHopfAlgCat.baseChange (K := K) H ≅ H'}
+  (he : (M.baseChange K).IsPinnedIso M' g e) (L : M.PinnedAction a) (L' : M'.PinnedAction a')
+  (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut)) [Finite a.range] [Finite a'.range]
+
+/-- **The isomorphism preserves and detects semisimple elements**, if `R` and `A = S` are fields of
+characteristic zero. -/
+@[simp]
+theorem isSemisimple_pinnedBaseChangeMulEquiv_iff {x : LGroup L.coordinate K} :
+    IsSemisimple (pinnedBaseChangeMulEquiv he L L' ha K x) ↔ IsSemisimple x := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, isSemisimple_congr_iff,
+    isSemisimple_baseChangeMulEquiv_iff]
+
+/-- **Extension of coefficients preserves and detects semisimple elements**, for fields of
+characteristic zero. -/
+@[simp]
+theorem isSemisimple_pinnedBaseChange_iff {x : LGroup L.coordinate k} :
+    IsSemisimple (pinnedBaseChange he L L' ha x) ↔ IsSemisimple x := by
+  rw [pinnedBaseChange_eq_congr_comp_baseChange, Function.comp_apply, isSemisimple_congr_iff,
+    isSemisimple_baseChange_iff]
+
+end Semisimple
+
+section Trans
+
+variable [CommRing S'] [IsDomain S'] [CharZero S'] [Algebra R S'] [Algebra S S']
+  [IsScalarTower R S S'] {H'' : _root_.CommHopfAlgCat.{u} S'} [Algebra.FiniteType S' H'']
+  [Algebra.Smooth S' H''] {p'' : Pinning S' H'' r} {M'' : p''.torus.RootModel p''.borel b''}
+  {e' : CommHopfAlgCat.baseChange (K := S') H' ≅ H''}
+  (he' : (M'.baseChange S').IsPinnedIso M'' g' e')
+  {e'' : CommHopfAlgCat.baseChange (K := S') H ≅ H''}
+  (he'' : (M.baseChange S').IsPinnedIso M'' (RootPairing.Equiv.comp g' g) e'')
+  (L'' : M''.PinnedAction a'') (ha' : ∀ γ, (a'' γ : P''.Aut) = g'.autCongr (a' γ : P'.Aut))
+
+/-- **The isomorphisms of L-groups compose along a tower `R → S → S'` of base rings.** -/
+theorem pinnedBaseChangeMulEquiv_trans (A : Type*) [CommRing A] [Algebra R A] [Algebra S A]
+    [Algebra S' A] [IsScalarTower R S A] [IsScalarTower R S' A] [IsScalarTower S S' A] :
+    (pinnedBaseChangeMulEquiv he L L' ha A).trans (pinnedBaseChangeMulEquiv he' L' L'' ha' A) =
+      pinnedBaseChangeMulEquiv he'' L L'' (fun γ ↦ by
+        rw [ha', ha, RootPairing.Equiv.autCongr_comp, MulEquiv.trans_apply]) A := by
+  refine MulEquiv.ext fun x ↦ SemidirectProduct.ext ?_ (by simp)
+  obtain rfl := he''.eq (he.baseChange_trans he')
+  have hx : BialgHom.mapDomain (baseChangeTowerIso R S' H).hom.hom
+      (AlgHom.baseChangePointsMulEquiv (K := S') x.left) =
+      AlgHom.baseChangePointsMulEquiv (K := S')
+        (AlgHom.baseChangePointsMulEquiv (K := S) x.left) := by
+    simpa [MulEquiv.symm_apply_eq] using
+      CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := S)
+        (𝟙 H) (AlgHom.baseChangePointsMulEquiv (K := S') x.left)
+  rw [MulEquiv.trans_apply, pinnedBaseChangeMulEquiv_left, pinnedBaseChangeMulEquiv_left,
+    pinnedBaseChangeMulEquiv_left, BialgHom.baseChangePointsMulEquiv_mapDomain, ← hx]
+  simp only [Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp]
+  -- The functor `baseChangeFunctor` is `baseChangeMap` on morphisms by definition.
+  rfl
+
+/-- **Extensions of coefficients compose along a tower `R → S → S'`.** -/
+theorem pinnedBaseChange_comp :
+    (pinnedBaseChange he' L' L'' ha').comp (pinnedBaseChange he L L' ha) =
+      pinnedBaseChange he'' L L'' (fun γ ↦ by
+        rw [ha', ha, RootPairing.Equiv.autCongr_comp, MulEquiv.trans_apply]) := by
+  refine MonoidHom.ext fun x ↦ ?_
+  have hx : mapValue L.coordinate ((Algebra.ofId S S').restrictScalars R)
+      (mapValue L.coordinate (Algebra.ofId R S) x) = mapValue L.coordinate (Algebra.ofId R S') x :=
+    SemidirectProduct.ext (by
+      rw [mapValue_left, mapValue_left, mapValue_left, ← MonoidHom.comp_apply,
+        ← AlgHom.mapValue_comp]
+      exact congrArg (AlgHom.mapValue · x.left) (Subsingleton.elim _ _)) (by simp)
+  rw [MonoidHom.comp_apply, pinnedBaseChange_apply, pinnedBaseChange_apply, pinnedBaseChange_apply,
+    ← pinnedBaseChangeMulEquiv_trans he L L' ha he' he'' L'' ha' S', MulEquiv.trans_apply,
+    mapValue_pinnedBaseChangeMulEquiv he L L' ha S (Algebra.ofId S S'), hx]
+
+end Trans
+
+end TauCeti.Langlands.LGroup

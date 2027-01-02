@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
@@ -62,6 +63,10 @@ already realized over `R`.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChange`: the base change of a pinned
   isomorphism is pinned over the same equivalence of root data. Along an injective map the converse
   holds too (`TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_baseChange_iff`).
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChange_trans`: pinned isomorphisms
+  `G_S ≅ G'` and `G'_{S'} ≅ G''` compose to a pinned isomorphism `G_{S'} ≅ G''`.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.baseChange`: the base change of a pinned
+  homomorphism is pinned over the same morphism of root data.
 
 ## References
 
@@ -320,6 +325,26 @@ theorem IsPinnedIso.baseChange (h : M.IsPinnedIso M' g e) :
   rw [isPinnedIso_iff, ← Pinning.baseChange_comapOfIso, isPinnedIso_iff.mp h,
     Pinning.baseChange_reindex, baseChange_characterCongr]
 
+variable {S} in
+/-- **Pinned isomorphisms over a tower of base rings compose.** Let `R → S → S'` be a tower. If
+`G_S ≅ G'` is pinned over `g` and `G'_{S'} ≅ G''` is pinned over `g'`, then the composite
+`G_{S'} ≅ (G_S)_{S'} ≅ G'_{S'} ≅ G''` is pinned over `g' ∘ g`. -/
+theorem IsPinnedIso.baseChange_trans {S' : Type u} [CommRing S'] [Algebra R S'] [Algebra S S']
+    [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] {ι'' X'' Y'' : Type*}
+    [AddCommGroup X''] [AddCommGroup Y''] {P'' : RootDatum ι'' X'' Y''} {b'' : P''.Base}
+    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.Smooth S H₁] {p₁ : Pinning S H₁ r}
+    {M₁ : p₁.torus.RootModel p₁.borel b'} {H₂ : _root_.CommHopfAlgCat.{u} S'}
+    [Algebra.Smooth S' H₂] {p₂ : Pinning S' H₂ r} {M₂ : p₂.torus.RootModel p₂.borel b''}
+    {g' : P'.Equiv P''} {e : CommHopfAlgCat.baseChange (K := S) H ≅ H₁}
+    {e' : CommHopfAlgCat.baseChange (K := S') H₁ ≅ H₂} (he : (M.baseChange S).IsPinnedIso M₁ g e)
+    (he' : (M₁.baseChange S').IsPinnedIso M₂ g' e') :
+    (M.baseChange S').IsPinnedIso M₂ (RootPairing.Equiv.comp g' g)
+      ((CommHopfAlgCat.baseChangeTowerIso R S' H).symm ≪≫
+        (CommHopfAlgCat.baseChangeFunctor (K := S')).mapIso e ≪≫ e') := by
+  have h := (M.isPinnedIso_baseChange_baseChange S S').symm_of_id.trans
+    ((he.baseChange S').trans he')
+  rwa [RootPairing.Equiv.id_comp] at h
+
 /-- **An isomorphism is pinned if its base change along an injective map is pinned**, over the same
 equivalence of root data, and conversely. -/
 @[simp]
@@ -328,6 +353,45 @@ theorem isPinnedIso_baseChange_iff [FaithfulSMul R S] :
       ((CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso e) ↔ M.IsPinnedIso M' g e := by
   rw [isPinnedIso_iff, isPinnedIso_iff, ← Pinning.baseChange_comapOfIso, baseChange_characterCongr,
     ← Pinning.baseChange_reindex, (Pinning.baseChange_injective S).eq_iff]
+
+omit M M' in
+/-- **The base change of a pinned homomorphism is pinned**, over the same morphism of root data. The
+ranks of the two pinnings may differ. -/
+theorem IsPinnedHom.baseChange [Algebra.FiniteType R H] [Algebra.FiniteType R H'] {r' : ℕ}
+    {q : Pinning R H' r'} {M : p.torus.RootModel p.borel b} {N : q.torus.RootModel q.borel b'}
+    {f : P.Hom P'} {φ : H ⟶ H'} (h : M.IsPinnedHom N f φ) :
+    (M.baseChange S).IsPinnedHom (N.baseChange S) f (CommHopfAlgCat.baseChangeMap (K := S) φ) where
+  indexEquiv_mem_support_iff := h.indexEquiv_mem_support_iff
+  hom_comp_coordinateMap := by
+    -- Compare the two sides after composition with the injective universal point of the torus.
+    refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
+      (N.baseChange S).torusPointsMulEquiv_universal_injective ?_)
+    have ht := h.mapDomain_torusPoints (MonoidAlgebra.of S (Multiplicative X')).toHomUnits
+    replace ht := congrArg (AlgHom.baseChangePointsMulEquiv (K := S)) ht
+    rw [BialgHom.baseChangePointsMulEquiv_mapDomain, ← N.baseChange_torusPoints S,
+      ← M.baseChange_torusPoints S, ← CommHopfAlgCat.hom_baseChangeMap] at ht
+    replace ht := DFunLike.congr_fun (congrArg WithConv.ofConv ht) x
+    rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
+      ← (M.baseChange S).torusPointsMulEquiv_apply_hom_torusHom (N.baseChange S)] at ht
+    rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
+    exact ht
+  hom_mem_borel x hx := by
+    rw [Pinning.baseChange_borel] at hx ⊢
+    have hle : (CommHopfAlgCat.baseChangeHopfIdeal (K := S) p.borel).toIdeal ≤
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := S) q.borel).toIdeal.comap
+          (CommHopfAlgCat.baseChangeMap (K := S) φ).hom := by
+      rw [CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
+      intro y hy
+      have hy' : (CommHopfAlgCat.baseChangeMap (K := S) φ).hom ((1 : S) ⊗ₜ[R] y) ∈
+          CommHopfAlgCat.baseChangeHopfIdeal (K := S) q.borel := by
+        rw [CommHopfAlgCat.baseChangeMap_apply_tmul]
+        exact CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal (h.hom_mem_borel y hy)
+      exact hy'
+    exact hle hx
+  dualCotangentMap_simpleRootVector i j hij := by
+    rw [baseChange_simpleRootVector, baseChange_simpleRootVector, CommHopfAlgCat.hom_baseChangeMap,
+      Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul,
+      h.dualCotangentMap_simpleRootVector i j hij]
 
 variable {Q : Type*} [Monoid Q] {a : Q →* b.basedAut}
 

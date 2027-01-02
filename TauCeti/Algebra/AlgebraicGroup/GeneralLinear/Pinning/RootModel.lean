@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.SelfDual
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimpleRootHom
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.TwoWeylCocharacter
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Differential
@@ -46,6 +48,9 @@ realize the dual based root datum as well: `GL_{n+1}` is a dual group of itself.
 * `TauCeti.GeneralLinear.isSimpleRootHom_rootModel` and
   `TauCeti.GeneralLinear.isSimpleRootHom_dualRootModel`: in both realizations the simple root
   homomorphisms are the `a ↦ 1 + a e_{j,j+1}`.
+* `TauCeti.GeneralLinear.isPinnedIso_baseChange_rootModel` and
+  `TauCeti.GeneralLinear.isPinnedIso_baseChange_dualRootModel`: both realizations are compatible
+  with base change.
 
 ## References
 
@@ -207,5 +212,45 @@ theorem pointsMulEquiv_rootModel_cocharacterPoints_twoWeylVector {A : Type*} [Co
     ← RootPairing.cocharEquiv_twoWeylCocharacter (diagonalRootBase.{u} n)
       (diagonalRootDatum_toLinearMap _)]
   simp only [cocharEquiv_twoWeylCocharacter_diagonalRootBase_apply]
+
+section BaseChange
+
+variable (S : Type u) [CommRing S] [Algebra R S] [Nontrivial S] [ConnectedSpace (PrimeSpectrum S)]
+
+variable {R n S} in
+/-- Two root models on the standard pinnings over `R` and `S` with the same identification of the
+characters correspond under base change. -/
+private theorem isPinnedIso_baseChange_of_characterEquiv_eq {ι X Y : Type*} [AddCommGroup X]
+    [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
+    {M : (standardPinning R n).torus.RootModel (standardPinning R n).borel b}
+    {N : (standardPinning S n).torus.RootModel (standardPinning S n).borel b}
+    (h : N.characterEquiv = M.characterEquiv) :
+    (M.baseChange S).IsPinnedIso N (RootPairing.Equiv.id P)
+      (coordinateHopfAlgebraBaseChangeIso R S (n + 1)) := by
+  have h' : N.IsPinnedIso (M.baseChange S) (RootPairing.Equiv.id P)
+      (coordinateHopfAlgebraBaseChangeIso R S (n + 1)).symm := by
+    rw [SplitMaximalTorus.RootModel.isPinnedIso_iff, comapOfIso_baseChange_standardPinning,
+      SplitMaximalTorus.RootModel.characterCongr_congr (M := N) (M' := N) rfl
+        ((M.baseChange_characterEquiv S).trans h.symm),
+      SplitMaximalTorus.RootModel.characterCongr_id, Pinning.reindex_refl]
+  simpa only [Iso.symm_symm_eq] using h'.symm_of_id
+
+/-- **The standard model of `GL_{n+1}` is compatible with base change**: the identification of the
+base change of `GL_{n+1}` over `R` with `GL_{n+1}` over `S` is pinned over the identity. -/
+theorem isPinnedIso_baseChange_rootModel :
+    ((rootModel R n).baseChange S).IsPinnedIso (rootModel S n) (RootPairing.Equiv.id _)
+      (coordinateHopfAlgebraBaseChangeIso R S (n + 1)) :=
+  isPinnedIso_baseChange_of_characterEquiv_eq (by simp)
+
+/-- **The dual model of `GL_{n+1}` is compatible with base change.** So `GL_{n+1}` over `S`, as the
+dual group of a general linear group, is the base change of the dual group over `R`. -/
+theorem isPinnedIso_baseChange_dualRootModel :
+    ((dualRootModel R n).baseChange S).IsPinnedIso (dualRootModel S n) (RootPairing.Equiv.id _)
+      (coordinateHopfAlgebraBaseChangeIso R S (n + 1)) :=
+  isPinnedIso_baseChange_of_characterEquiv_eq <| LinearEquiv.ext fun y ↦ by
+    refine DFunLike.coe_injective ?_
+    rw [dualRootModel_characterEquiv_apply, dualRootModel_characterEquiv_apply]
+
+end BaseChange
 
 end TauCeti.GeneralLinear
