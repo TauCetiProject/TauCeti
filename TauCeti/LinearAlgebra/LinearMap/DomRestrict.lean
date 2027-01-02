@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+import Mathlib.LinearAlgebra.Prod
 
 /-!
 # The kernel of a restricted linear map
@@ -14,6 +15,10 @@ For a submodule `V` of `M` and a linear map `g : M → N`, the kernel of the res
 `g.domRestrict V` is the part `V ⊓ ker g` of `V` on which `g` vanishes: the inclusion of
 `V ⊓ ker g` into `V` followed by `g.domRestrict V` is exact
 (`LinearMap.exact_inclusion_inf_ker_domRestrict`).
+
+If `V` is a complement of `ker g`, the restriction of `g` to `V` is an isomorphism onto the range of
+`g` (`LinearMap.kerComplementEquivRange`). So a solvable equation `g x = y` has exactly one solution
+in `V` (`LinearMap.existsUnique_apply_eq_and_mem_of_isCompl`).
 -/
 
 public section
@@ -34,5 +39,14 @@ theorem exact_inclusion_inf_ker_domRestrict (V : Submodule R M) (g : M →ₛₗ
   · rintro ⟨⟨y, hy⟩, h⟩
     rw [← h]
     exact (Submodule.mem_inf.1 hy).2
+
+/-- **The solution in a complement of the kernel.** If `K` is a complement of the kernel of a linear
+map `f` and `y` is in the range of `f`, then `f x = y` has exactly one solution `x ∈ K`. -/
+theorem existsUnique_apply_eq_and_mem_of_isCompl {R M N : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) {K : Submodule R M}
+    (hK : IsCompl (ker f) K) {y : N} (hy : y ∈ range f) : ∃! x, f x = y ∧ x ∈ K := by
+  obtain ⟨x, hx, huniq⟩ := (f.kerComplementEquivRange hK.symm).bijective.existsUnique ⟨y, hy⟩
+  refine ⟨x, ⟨by simpa [Subtype.ext_iff] using hx, x.property⟩, fun x' ⟨hx'y, hx'⟩ ↦ ?_⟩
+  exact congrArg Subtype.val (huniq ⟨x', hx'⟩ (by simpa [Subtype.ext_iff] using hx'y))
 
 end LinearMap

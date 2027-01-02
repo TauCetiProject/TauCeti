@@ -9,10 +9,9 @@ public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Analysis.Fredholm.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose.LocalRegularity
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Lp
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Restrict
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.Lp
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Pseudodifferential operators on the `H^{s,p}` scale of distributional sections
@@ -258,28 +257,6 @@ theorem memBesselPotential_extendBundleDistributionCLM_iff
 
 variable (s p)
 
-/-- The image under `P` of an element of the Bessel-potential space `H^{s,p}` of `A`, as an
-element of the Bessel-potential space `H^{s - m,p}` of `B`, as a linear map. -/
-private def besselPotentialSectionPseudodifferentialLinearMap
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    A.besselPotentialSpace s p →ₗ[ℝ] B.besselPotentialSpace (s - m) p :=
-  (B.besselPotentialSpaceEquiv (s - m) p).symm.toLinearMap ∘ₗ LinearMap.codRestrict _
-    ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap ∘ₗ
-      A.besselPotentialToDistribution s p) fun u ↦
-    (B.mem_memBesselPotentialSubmodule (s - m) p).2
-      ((A.memBesselPotential_besselPotentialToDistribution
-        u).extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP hp hp_top)
-
-private theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialLinearMap
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
-    B.besselPotentialToDistribution (s - m) p
-        (besselPotentialSectionPseudodifferentialLinearMap A B s p hP hp hp_top u) =
-      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
-        (A.besselPotentialToDistribution s p u) := by
-  simp [besselPotentialSectionPseudodifferentialLinearMap]
-
 /-- **A pseudodifferential operator between Bessel-potential spaces of distributional sections.**
 For square chart partitions `A` and `B` of the dual-density bundles of `E` and `F`, a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and `1 < p < ∞`, the action of `P` on
@@ -290,17 +267,10 @@ def besselPotentialSectionPseudodifferentialCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace (s - m) p :=
-  -- The represented distributional section, tested on each dual-density test, depends continuously
-  -- on an element of either Bessel-potential space, so the graph is closed.
-  ⟨besselPotentialSectionPseudodifferentialLinearMap A B s p hP hp hp_top,
-    (besselPotentialSectionPseudodifferentialLinearMap A B s p hP hp hp_top
-      ).continuous_of_injective_comp_eq
-      (continuous_pi fun φ ↦ A.continuous_besselPotentialToDistribution_apply s p
-        ((sectionPseudodifferentialCLM P hP).densityTranspose φ))
-      (continuous_pi (B.continuous_besselPotentialToDistribution_apply (s - m) p))
-      (DFunLike.coe_injective.comp B.besselPotentialToDistribution_injective) fun u ↦ by
-        ext φ
-        simp [besselPotentialToDistribution_besselPotentialSectionPseudodifferentialLinearMap]⟩
+  A.besselPotentialRestrictCLM B
+    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap
+    ⟨_, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM_apply⟩
+    fun _ hu ↦ hu.extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP hp hp_top
 
 variable {s p}
 
@@ -314,8 +284,7 @@ theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialCL
         (A.besselPotentialSectionPseudodifferentialCLM B s p hP hp hp_top u) =
       (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
         (A.besselPotentialToDistribution s p u) :=
-  besselPotentialToDistribution_besselPotentialSectionPseudodifferentialLinearMap A B s p hP hp
-    hp_top u
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- The operator sends the tuple of localizations of `u` with respect to `A` to the tuple of
 localizations of `P u` with respect to `B`. -/

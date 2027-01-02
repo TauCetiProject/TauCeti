@@ -28,6 +28,10 @@ then `T = (T ∘ ϕ) ∘ ψ`
 (`TauCeti.BundleTest.localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap`), so the
 transpose changes no invariant notion of local regularity
 (`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`).
+A smooth section `A` of `Hom(V₁, V₂)` acts on distributional sections
+(`TauCeti.BundleDistribution.mapCLM`) as the transpose of precomposition of dual-density tests with
+`A`, so this action preserves every invariant notion of local regularity
+(`TauCeti.BundleTest.IsLocallyAt.mapCLM`).
 
 ## The argument
 
@@ -256,6 +260,20 @@ theorem IsLocallyAt.localOperatorDualCLM_mapLinearMap
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x := by
   rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
   exact h.precompCompactConvergenceCLM_mapCLM hϕ hQ
+
+/-- **Smooth bundle maps preserve local regularity of distributional sections.** For an invariant
+notion of local regularity `Q`, if a distributional section `T` of `V₁` satisfies `Q` near a point,
+so does its image under a smooth section `A` of the hom bundle `Hom(V₁, V₂)`. -/
+theorem IsLocallyAt.mapCLM {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ]
+    [IsScalarTower ℝ 𝕜 ℂ] [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul ℝ (V₂ x)]
+    {A : ∀ x, V₁ x →L[ℝ] V₂ x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F₂)) ∞
+      (fun x ↦ TotalSpace.mk' (F₁ →L[ℝ] F₂) (E := fun x ↦ V₁ x →L[ℝ] V₂ x) x (A x)))
+    {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hQ : IsInvariantLocalRegularity Q)
+    {T : BundleDistribution I M F₁ V₁ 𝕜} (h : IsLocallyAt Q T x) :
+    IsLocallyAt Q (BundleDistribution.mapCLM hA T) x := by
+  rw [BundleDistribution.mapCLM_eq_localOperatorDualCLM]
+  exact h.localOperatorDualCLM_mapLinearMap _ hQ
 
 /-! ### Bundle maps with a smooth right inverse -/
 

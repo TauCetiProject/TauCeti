@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Solvability
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
+import TauCeti.LinearAlgebra.LinearMap.DomRestrict
 
 /-!
 # Solvability of elliptic equations between bundles on the Hölder spaces
@@ -235,13 +236,8 @@ theorem
     hP hα0 hα1 hα0' hα1' hm.le).isCompl
   have hf' := (mem_range_holderSectionPseudodifferentialCLM_iff_of_isFormalAdjoint A B hμ hE hF hP
     hPe hPQ hα0 hα1 hα0' hα1' hm f).2 hf
-  -- `P` restricts to a bijection from the complement of its kernel onto its range.
-  obtain ⟨⟨u, hu⟩, hu₀, huniq⟩ :=
-    (LinearMap.kerComplementEquivRange _ hc.symm).bijective.existsUnique ⟨f, hf'⟩
-  refine ⟨u, ⟨Subtype.ext_iff.1 hu₀, fun v hv ↦ (Submodule.mem_iInf _).1 hu ⟨v, hv⟩⟩,
-    fun u' ⟨hu'f, hu'⟩ ↦ ?_⟩
-  exact Subtype.ext_iff.1
-    (huniq ⟨u', (Submodule.mem_iInf _).2 fun v ↦ hu' v v.property⟩ (Subtype.ext hu'f))
+  simpa [Submodule.mem_iInf, -integralInnerL_apply] using
+    LinearMap.existsUnique_apply_eq_and_mem_of_isCompl _ hc hf'
 
 end IsSectionClassicalElliptic
 

@@ -11,10 +11,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperato
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.MetricPairing
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Restrict
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.Lp
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Differential operators on the spaces `H^{s,p}` of distributional sections
@@ -131,18 +130,6 @@ variable
   (B : SquareChartPartition κ 𝓘(ℝ, E) (G →L[ℝ] ℝ)
     (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
 
-/-- The linear map underlying
-`TauCeti.SquareChartPartition.besselPotentialDifferentialOperatorCLM`. -/
-private def besselPotentialDifferentialOperatorₗ (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
-    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
-    A.besselPotentialSpace s p →ₗ[ℝ] B.besselPotentialSpace t p where
-  toFun u := B.ofMemBesselPotential
-    ((A.memBesselPotential_besselPotentialToDistribution u).differentialOperatorCLM B hp hp_top
-      hD h)
-  map_add' u v := B.besselPotentialToDistribution_injective (by simp)
-  map_smul' c u := B.besselPotentialToDistribution_injective (by simp)
-
 /-- **Differential operators on the spaces `H^{s,p}`.** For `1 < p < ∞`, a differential operator
 `D : Γ(V) → Γ(W)` of order at most `m` as a bounded operator `H^{s,p}(V) → H^{t,p}(W)`, for real
 orders with `t + m ≤ s`. It is the restriction of the action of `D` on distributional sections
@@ -151,18 +138,10 @@ smooth sections (`besselPotentialDifferentialOperatorCLM_besselPotentialOfContMD
 def besselPotentialDifferentialOperatorCLM (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
-    A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace t p where
-  toLinearMap := A.besselPotentialDifferentialOperatorₗ B hp hp_top hD h
-  cont := (A.besselPotentialDifferentialOperatorₗ B hp hp_top hD h).continuous_of_injective_comp_eq
-    (f := fun u ↦ ⇑(BundleDistribution.differentialOperatorCLM hD
-      (A.besselPotentialToDistribution s p u)))
-    (g := fun v ↦ ⇑(B.besselPotentialToDistribution t p v))
-    (continuous_pi fun φ ↦ by
-      simp only [BundleDistribution.differentialOperatorCLM_apply]
-      exact A.continuous_besselPotentialToDistribution_apply s p _)
-    (continuous_pi (B.continuous_besselPotentialToDistribution_apply t p))
-    (DFunLike.coe_injective.comp B.besselPotentialToDistribution_injective)
-    fun u ↦ congrArg DFunLike.coe (B.besselPotentialToDistribution_ofMemBesselPotential _)
+    A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace t p :=
+  A.besselPotentialRestrictCLM B (BundleDistribution.differentialOperatorCLM hD).toLinearMap
+    ⟨_, BundleDistribution.differentialOperatorCLM_apply hD⟩
+    fun _ hT ↦ hT.differentialOperatorCLM B hp hp_top hD h
 
 /-- The operator on the spaces `H^{s,p}` is the restriction of the action on distributional
 sections. -/
@@ -174,7 +153,7 @@ theorem besselPotentialToDistribution_besselPotentialDifferentialOperatorCLM (hp
     B.besselPotentialToDistribution t p
         (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h u) =
       BundleDistribution.differentialOperatorCLM hD (A.besselPotentialToDistribution s p u) :=
-  B.besselPotentialToDistribution_ofMemBesselPotential _
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- Applying a differential operator after lowering the order of the source. -/
 @[simp]

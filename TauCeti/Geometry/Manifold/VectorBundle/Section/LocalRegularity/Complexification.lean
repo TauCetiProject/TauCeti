@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Complexification
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleMap
+
+/-!
+# Local regularity and complexification of distributional sections
+
+Let `V → M` be a smooth real vector bundle. The real part `u ↦ Re u`
+(`TauCeti.BundleDistribution.realPartCLM`) and the inclusion `v ↦ 1 ⊗ v`
+(`TauCeti.BundleDistribution.oneTmulCLM`) relate the distributional sections of `V` and of its
+complexification `ℂ ⊗ V`. They are actions of smooth bundle maps, so they preserve every invariant
+notion of local regularity (`Distribution.IsInvariantLocalRegularity`,
+`TauCeti.BundleTest.IsLocallyAt.mapCLM`), for instance being `H^{s,p}` near a point for
+`1 < p < ∞`. Since `Re (1 ⊗ v) = v`, the distributional section `1 ⊗ v` is exactly as regular as `v`
+near every point. This is how local regularity theorems for complex bundles are applied to real
+ones. The case of `H^{s,p}` regularity is in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Complexification`, and the
+corresponding statements for wave front sets are in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Complexification`.
+
+## Main results
+
+* `TauCeti.BundleDistribution.isLocallyAt_realPartCLM`: `Re u` is at least as regular as `u`.
+* `TauCeti.BundleDistribution.isLocallyAt_oneTmulCLM_iff`: `1 ⊗ v` is exactly as regular as `v`.
+
+## References
+
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
+  Springer, 1990, §6.3 (distributions with values in vector bundles, and their multiplication by
+  smooth bundle maps).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Distribution TopologicalSpace TauCeti.BundleTest
+open scoped ContDiff Manifold TensorProduct Distributions
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [LindelofSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} {x : M}
+
+namespace BundleDistribution
+
+variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+
+/-- For an invariant notion of local regularity `Q`, if a distributional section of `ℂ ⊗ V`
+satisfies `Q` near a point, so does its real part. -/
+theorem isLocallyAt_realPartCLM (hQ : IsInvariantLocalRegularity Q)
+    {u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜}
+    (h : IsLocallyAt Q u x) : IsLocallyAt Q (realPartCLM u) x := by
+  rw [realPartCLM_eq_mapCLM]
+  exact h.mapCLM _ hQ
+
+/-- For an invariant notion of local regularity `Q`, the distributional section `1 ⊗ v` of `ℂ ⊗ V`
+satisfies `Q` near a point exactly when `v` does. -/
+theorem isLocallyAt_oneTmulCLM_iff (hQ : IsInvariantLocalRegularity Q)
+    {v : BundleDistribution I M F V 𝕜} :
+    IsLocallyAt Q (oneTmulCLM v) x ↔ IsLocallyAt Q v x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa using isLocallyAt_realPartCLM hQ h
+  · rw [oneTmulCLM_eq_mapCLM]
+    exact h.mapCLM _ hQ
+
+end BundleDistribution
+
+end TauCeti

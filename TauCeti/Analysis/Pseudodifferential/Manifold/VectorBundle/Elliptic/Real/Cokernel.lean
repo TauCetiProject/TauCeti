@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
 import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
 
 /-!
-# The cokernel of a real elliptic differential operator and real elliptic complexes
+# The cokernel of a real elliptic operator and real elliptic complexes
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density (`TauCeti.HasSmoothPositiveDensity`), such as a Riemannian volume, and `V`, `W` smooth real
@@ -27,8 +27,11 @@ smooth sections:
 
 `Γ(W) = D Γ(V) ⊕ ker D'`
 
-(`TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`): `D u = f` has a smooth
-solution exactly when `f` is `L²`-orthogonal to `ker D'`
+(`TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`). It holds more generally for a
+real operator `D` whose complexification is an elliptic classical pseudodifferential operator
+(`isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap` in the namespace
+`TauCeti.IsSectionClassicalElliptic`). Thus `D u = f` has a smooth solution exactly when `f` is
+`L²`-orthogonal to `ker D'`
 (`TauCeti.IsSectionElliptic.exists_eq_iff_forall_integral_inner_eq_zero`), and `ker D'` is
 finite-dimensional (`TauCeti.IsSectionElliptic.finiteDimensional_ker_of_isFormalAdjoint`). So the
 cokernel `Γ(W) ⧸ D Γ(V)` of `D` is represented by the smooth solutions of `D' v = 0`, and has
@@ -102,6 +105,9 @@ instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecompo
 
 * `TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`: `Γ(W) = D Γ(V) ⊕ ker D'` on
   smooth sections.
+* `isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap` in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: the same for a real operator `D` whose complexification is
+  an elliptic classical pseudodifferential operator.
 * `TauCeti.IsSectionElliptic.exists_eq_iff_forall_integral_inner_eq_zero`: `D u = f` is solvable
   exactly when `f` is orthogonal to `ker D'`.
 * `TauCeti.IsSectionElliptic.finiteDimensional_ker_of_isFormalAdjoint`: `ker D'` is
@@ -114,6 +120,9 @@ instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecompo
   `TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker_of_complexifyLinearMap`: `ker D` and
   `Γ(W) ⧸ D Γ(V)` are finite-dimensional for a real operator `D` whose complexification is an
   elliptic classical pseudodifferential operator.
+* `finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap` in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: for such a `D`, the kernel of a formal adjoint is
+  finite-dimensional.
 * `TauCeti.IsSectionElliptic.finiteDimensional_ker`: `ker D` is finite-dimensional.
 * `TauCeti.IsSectionElliptic.finiteDimensional_coker`: `Γ(W) ⧸ D Γ(V)` is finite-dimensional.
 * `TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`: `Γ(W) = D Γ(V) ⊕ ker D'` when only
@@ -246,17 +255,40 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-namespace IsSectionElliptic
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] in
+/-- **The formal adjoint of a real elliptic pseudodifferential operator has a finite-dimensional
+kernel.** On a compact manifold, let `D : Γ(V) → Γ(W)` be a real operator whose complexification is
+an elliptic classical pseudodifferential operator, between bundles with Riemannian metrics, and
+`D'` a formal adjoint of `D` for these metrics and a measure which is finite and positive on
+nonempty open sets. Then the smooth solutions of `D' v = 0` form a finite-dimensional real vector
+space, since the cokernel of `D` is finite-dimensional
+(`LinearMap.IsFormalAdjoint.finiteDimensional_ker_of_finiteDimensional_coker`). -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap
+    [μ.IsOpenPosMeasure] [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)]
+    [∀ x, IsComplexificationTopology (V x)] [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)]
+    [∀ x, IsComplexificationTopology (W x)] {m : ℝ}
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) (hDD' : D.IsFormalAdjoint D' μ) :
+    FiniteDimensional ℝ (LinearMap.ker D') := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
+    (V := W)
+  have := hDe.finiteDimensional_coker_of_complexifyLinearMap hD
+  exact hDD'.finiteDimensional_ker_of_finiteDimensional_coker
 
-/-- The complexification of a real elliptic differential operator and of its formal adjoint
-satisfy the complex Fredholm alternative, `Γ(ℂ ⊗ W) = D_ℂ Γ(ℂ ⊗ V) ⊕ ker D'_ℂ`, and `ker D'_ℂ`
-is finite-dimensional. This is the input of the real statements below. -/
-private theorem isCompl_and_finiteDimensional_complexifyLinearMap
+section Classical
+
+variable [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)] [∀ x, IsComplexificationTopology (W x)] {m : ℝ}
+
+/-- The complexification of a real elliptic pseudodifferential operator and of its formal adjoint
+satisfy the complex Fredholm alternative, `Γ(ℂ ⊗ W) = D_ℂ Γ(ℂ ⊗ V) ⊕ ker D'_ℂ`. This is the input
+of the real statement below. -/
+private theorem IsSectionClassicalElliptic.isCompl_range_ker_complexifyLinearMap
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
-    (hDe : IsSectionElliptic ⟨D, hD⟩) (hDD' : D.IsFormalAdjoint D' μ) :
-    IsCompl (LinearMap.range (complexifyLinearMap D)) (LinearMap.ker (complexifyLinearMap D')) ∧
-      FiniteDimensional ℂ (LinearMap.ker (complexifyLinearMap D')) := by
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) (hDD' : D.IsFormalAdjoint D' μ) :
+    IsCompl (LinearMap.range (complexifyLinearMap D))
+      (LinearMap.ker (complexifyLinearMap D')) := by
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := F)
     (V := V)
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
@@ -284,21 +316,19 @@ private theorem isCompl_and_finiteDimensional_complexifyLinearMap
     rw [hV, hV, g.complexification_inner_smul_I]
   have hF (x : M) (v w : ℂ ⊗[ℝ] W x) : ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫ := by
     rw [hW, hW, g'.complexification_inner_smul_I]
-  have hPe := (isSectionClassicalElliptic_complexifyLinearMap_iff hD).2 hDe
-  have hP := complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD
-  exact ⟨hPe.isCompl_range_ker_of_isFormalAdjoint hμ hE hF hP hadj,
-    hPe.finiteDimensional_ker_of_isFormalAdjoint hμ hE hF hP hadj⟩
+  exact hDe.isCompl_range_ker_of_isFormalAdjoint hμ hE hF hD hadj
 
-/-- **The smooth sections are the range of a real elliptic operator plus the kernel of its formal
-adjoint.** On a compact manifold with a finite measure `μ` having a smooth positive density, let
-`D : Γ(V) → Γ(W)` be a real elliptic differential operator between bundles with smooth Riemannian
-metrics, and `D'` a formal adjoint of `D` for `μ` and these metrics. Then `Γ(W) = D Γ(V) ⊕ ker D'`,
-so the smooth solutions of `D' v = 0` represent the cokernel of `D`. This is the real form of
+/-- **The smooth sections are the range of a real elliptic pseudodifferential operator plus the
+kernel of its formal adjoint.** On a compact manifold with a finite measure `μ` having a smooth
+positive density, let `D : Γ(V) → Γ(W)` be a real operator whose complexification is an elliptic
+classical pseudodifferential operator, between bundles with smooth Riemannian metrics, and `D'` a
+formal adjoint of `D` for `μ` and these metrics. Then `Γ(W) = D Γ(V) ⊕ ker D'`, so the smooth
+solutions of `D' v = 0` represent the cokernel of `D`. This is the real form of
 `TauCeti.IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint`. -/
-theorem isCompl_range_ker_of_isFormalAdjoint
+theorem IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
-    (hDe : IsSectionElliptic ⟨D, hD⟩) (hDD' : D.IsFormalAdjoint D' μ) :
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) (hDD' : D.IsFormalAdjoint D' μ) :
     IsCompl (LinearMap.range D) (LinearMap.ker D') := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
@@ -306,13 +336,33 @@ theorem isCompl_range_ker_of_isFormalAdjoint
   refine ⟨hDD'.disjoint_range_ker, codisjoint_iff.2 (eq_top_iff.2 fun f _ ↦ ?_)⟩
   -- Decompose `1 ⊗ f = D_ℂ u + v` with `D'_ℂ v = 0` and take real parts.
   obtain ⟨_, ⟨u, rfl⟩, v, hv, huv⟩ := Submodule.mem_sup.1
-    ((isCompl_and_finiteDimensional_complexifyLinearMap hμ hD hDe hDD').1.sup_eq_top ▸
+    ((hDe.isCompl_range_ker_complexifyLinearMap hμ hD hDD').sup_eq_top ▸
       Submodule.mem_top (x := oneTmulLinearMap I₀ G ∞ W f))
   refine Submodule.mem_sup.2 ⟨_, ⟨realPartLinearMap I₀ F ∞ V u, rfl⟩,
     realPartLinearMap I₀ G ∞ W v, ?_, ?_⟩
   · rw [LinearMap.mem_ker, ← realPartLinearMap_complexifyLinearMap, LinearMap.mem_ker.1 hv,
       map_zero]
   · simpa using congrArg (realPartLinearMap I₀ G ∞ W) huv
+
+end Classical
+
+namespace IsSectionElliptic
+
+/-- **The smooth sections are the range of a real elliptic operator plus the kernel of its formal
+adjoint.** On a compact manifold with a finite measure `μ` having a smooth positive density, let
+`D : Γ(V) → Γ(W)` be a real elliptic differential operator between bundles with smooth Riemannian
+metrics, and `D'` a formal adjoint of `D` for `μ` and these metrics. Then `Γ(W) = D Γ(V) ⊕ ker D'`,
+so the smooth solutions of `D' v = 0` represent the cokernel of `D`. It is the case of
+differential operators of
+`IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap`. -/
+theorem isCompl_range_ker_of_isFormalAdjoint
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (hDD' : D.IsFormalAdjoint D' μ) :
+    IsCompl (LinearMap.range D) (LinearMap.ker D') :=
+  ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
+    hDe).isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap hμ
+    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD) hDD'
 
 /-- **Solvability of a real elliptic equation.** Under the hypotheses of
 `TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`, the equation `D u = f` has a
@@ -345,6 +395,7 @@ theorem exists_eq_iff_forall_integral_inner_eq_zero
       horth u v hv, zero_add] at this
   simp [eq_zero_of_integral_inner_self_eq_zero (hK v) h0]
 
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] in
 /-- **The formal adjoint of a real elliptic operator has a finite-dimensional kernel.** Under the
 hypotheses of `TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`, the smooth
 solutions of `D' v = 0` form a finite-dimensional real vector space. -/
@@ -353,9 +404,10 @@ theorem finiteDimensional_ker_of_isFormalAdjoint
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
     (hDe : IsSectionElliptic ⟨D, hD⟩) (hDD' : D.IsFormalAdjoint D' μ) :
     FiniteDimensional ℝ (LinearMap.ker D') := by
-  have hfin := (isCompl_and_finiteDimensional_complexifyLinearMap hμ hD hDe hDD').2
-  exact finiteDimensional_ker_of_complexifyLinearMap
-    (.of_fg (Module.Finite.iff_fg.1 hfin).restrictScalars)
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  exact ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
+    hDe).finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap
+    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD) hDD'
 
 /-- **The kernel of the formal adjoint has the dimension of the cokernel.** Under the hypotheses of
 `TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`, the smooth solutions of
