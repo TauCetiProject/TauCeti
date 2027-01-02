@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Order.IntermediateValue
 

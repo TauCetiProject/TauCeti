@@ -251,8 +251,8 @@ theorem vanishingIdeal_top_eq_bot_of_charZero {k H : Type u} [Field k] [CharZero
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   -- The hull `T` of `s` is a torus. So `T(k)` is dense in `T`, and `T` lies in the closure.
-  have hT := (torusCommHopfAlgProperty_quotient_algebraicHullHopfIdeal_singleton (H := .of k H)
-    hM (h M).2).vanishingIdeal_top_eq_bot
+  have hT := (torusCommHopfAlgProperty_quotient_algebraicHullHopfIdeal (H := .of k H)
+    (S := {s}) (by simp) hM (by simpa using (h M).2)).vanishingIdeal_top_eq_bot
   refine lieSubalgebra_antitone (fun x hx ↦ ?_)
     (Set.subset_lieSubalgebra_algebraicHullHopfIdeal {s} (Set.mem_singleton s))
   rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff (H := .of k H), ← mem_bot (R := k)]

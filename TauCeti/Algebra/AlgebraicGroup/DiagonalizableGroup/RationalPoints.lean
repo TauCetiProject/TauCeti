@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PrescribedValues
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Separation
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.RingTheory.LocalRing.Card
 
 /-!
@@ -62,9 +63,8 @@ group `M` is free, of any rank. -/
 @[simp]
 theorem vanishingIdeal_top {M : Type*} [AddCommGroup M] [Module.Free ℤ M] [Infinite k] :
     vanishingIdeal (⊤ : Subgroup (WithConv (MonoidAlgebra k (Multiplicative M) →ₐ[k] k))) = ⊥ := by
-  have : Module.Free ℤ (Additive (Multiplicative M)) :=
-    .of_equiv (AddEquiv.additiveMultiplicative M).symm.toIntLinearEquiv
-  exact vanishingIdeal_top_eq_bot_iff.mpr fun x hx ↦
-    eq_one_of_forall_monoidHom_units_apply_eq_one hx
+  refine vanishingIdeal_top_eq_bot_iff.mpr fun x hx ↦ Multiplicative.toAdd.injective <|
+    eval_injective_of_exponent_eq_zero (G := kˣ) (Units.exponent_eq_zero k) (funext fun χ ↦ ?_)
+  simp [hx]
 
 end TauCeti.DiagonalizableGroup

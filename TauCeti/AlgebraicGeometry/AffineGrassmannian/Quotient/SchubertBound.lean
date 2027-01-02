@@ -10,8 +10,10 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.ConstantLoop
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RelativePosition
 import TauCeti.CategoryTheory.Sites.Subsheaf
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
 
 /-!
 # The part of the loop Grassmannian bounded by a coweight
@@ -60,7 +62,7 @@ public section
 open CategoryTheory Opposite WithConv RootPairing TauCeti.Cocharacter TauCeti.FunctorOfPoints
   TauCeti.HopfAlgebra
 open TauCeti.LaurentSeries (unitX)
-open scoped LaurentSeries PowerSeries
+open scoped LaurentSeries PowerSeries TensorProduct
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -197,6 +199,11 @@ theorem eq_of_mem_positiveLoopOrbit_loopPoint_cocharacter
   -- map of `K⸨X⸩` over `K⟦X⟧`.
   have hι : HahnSeries.ofPowerSeriesAlg ℤ k = IsScalarTower.toAlgHom k K⟦X⟧ K⸨X⸩ := by ext; simp
   rw [hι] at h
+  have := D.algebraSmooth
+  have : ConnectedSpace (PrimeSpectrum (K⸨X⸩ ⊗[k] H)) :=
+    (PrimeSpectrum.homeomorphOfRingEquiv
+      (Algebra.TensorProduct.comm k H K⸨X⸩).toRingEquiv).connectedSpace_iff.mp
+        (connectedSpace_primeSpectrum_tensorProduct_of_algHom (Bialgebra.counitAlgHom k H) _)
   exact D.eq_of_hasRelativePosition_of_mem_dominantChamber (O := K⟦X⟧) hμ hν
     (hasRelativePosition_iff.mpr ⟨_, _, PowerSeries.irreducible_X, hX, h⟩)
     (hasRelativePosition_pointsHom _ PowerSeries.irreducible_X hX)

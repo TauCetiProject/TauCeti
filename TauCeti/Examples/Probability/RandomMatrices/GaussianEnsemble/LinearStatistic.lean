@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.CentralLimit
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Cos.Pow
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 
 /-!

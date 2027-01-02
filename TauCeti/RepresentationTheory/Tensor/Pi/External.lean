@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Density
 
@@ -152,14 +153,7 @@ noncomputable def Equiv.piExternalTensor {W : ι → Type*} [∀ i, AddCommMonoi
     [∀ i, Module R (W i)] {ρ : ∀ i, Representation R (G i) (V i)}
     {σ : ∀ i, Representation R (G i) (W i)} (e : ∀ i, (ρ i).Equiv (σ i)) :
     (piExternalTensor ρ).Equiv (piExternalTensor σ) :=
-  .mk (PiTensorProduct.congr fun i ↦ (e i).toLinearEquiv) fun g ↦
-    PiTensorProduct.ext <| MultilinearMap.ext fun v ↦ by
-      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
-          LinearEquiv.coe_toLinearMap,
-        piExternalTensor_apply_tprod, PiTensorProduct.congr_tprod]
-      exact congrArg (PiTensorProduct.tprod R)
-        (funext fun i ↦ IntertwiningMap.isIntertwining (ρ i) (σ i)
-          (e i).toIntertwiningMap (g i) (v i))
+  .piTensorProduct fun i ↦ (e i).res (Pi.evalMonoidHom G i)
 
 @[simp]
 theorem Equiv.piExternalTensor_tprod {W : ι → Type*} [∀ i, AddCommMonoid (W i)]
@@ -167,7 +161,8 @@ theorem Equiv.piExternalTensor_tprod {W : ι → Type*} [∀ i, AddCommMonoid (W
     {σ : ∀ i, Representation R (G i) (W i)} (e : ∀ i, (ρ i).Equiv (σ i)) (v : ∀ i, V i) :
     Equiv.piExternalTensor e (PiTensorProduct.tprod R v) =
       PiTensorProduct.tprod R (fun i ↦ e i (v i)) :=
-  PiTensorProduct.congr_tprod _ _
+  (Equiv.piTensorProduct_apply_tprod (fun i ↦ (e i).res (Pi.evalMonoidHom G i)) v).trans <| by
+    simp only [Equiv.res_apply]
 
 end Semiring
 

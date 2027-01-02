@@ -354,8 +354,7 @@ theorem matrixActionPi_corestrict_desc (g : ∀ i, Matrix.GeneralLinearGroup (Fi
       Corestrict (coordinateHopfAlgebraPiDesc n c).hom.toCoalgHom
     matrixActionPi (n := n) M' g =
       matrixActionPi (n := m) M' fun j ↦
-        Units.map (LinearMap.toMatrixAlgEquiv (c j) : Module.End R (M j) →* _)
-          ((matrixActionPi (M j)).toHomUnits g) := by
+        Representation.matrixHom (matrixActionPi (M j)) (c j) g := by
   let _ : Comodule R (coordinateHopfAlgebraPi R n) M' :=
     Corestrict (coordinateHopfAlgebraPiDesc n c).hom.toCoalgHom
   rw [matrixActionPi_apply, matrixActionPi_apply, basePointsRepresentation_corestrict]
@@ -365,8 +364,8 @@ theorem matrixActionPi_corestrict_desc (g : ∀ i, Matrix.GeneralLinearGroup (Fi
     BialgHom.mapDomain f.hom (matrixTuplePoint g))
       (includeFactor_coordinateHopfAlgebraPiDesc c j)).trans
     ((mapDomain_coordinateBialgHom (c j) _).trans
-      (congrArg (generalLinearToPoint (m j)) (congrArg _ (Units.ext ?_))))
-  rw [MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits, matrixActionPi_apply]
+      (congrArg (generalLinearToPoint (m j)) (Units.ext ?_)))
+  rw [Representation.coe_matrixHom, Representation.coe_matrixHom, matrixActionPi_apply]
 
 /-- The composite of the homomorphism `∏ᵢ GLₙᵢ → ∏ⱼ GL(Mⱼ) ≅ ∏ⱼ GLₘⱼ` with an algebraic
 representation of `∏ⱼ GLₘⱼ` has the composite of the differentials as its differential. -/

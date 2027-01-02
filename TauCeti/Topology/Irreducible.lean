@@ -26,6 +26,9 @@ whose stalks are integral domains, this map sends a point to the component conta
 `Homeomorph.irreducibleComponentsEquiv h` carries the component through `x` to the component
 through `h x`.
 
+A preirreducible space has at most one irreducible component, hence finitely many
+(`PreirreducibleSpace.finite_irreducibleComponents`).
+
 An irreducible component has nonempty interior when there are only finitely many components, and
 more generally when it meets an open subset with finitely many components. In both cases it is the
 closure of its interior (`TauCeti.closure_interior_of_mem_irreducibleComponents`). The complement
@@ -81,6 +84,14 @@ public section
 open Set
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- A preirreducible space has finitely many irreducible components, at most one. -/
+instance PreirreducibleSpace.finite_irreducibleComponents [PreirreducibleSpace X] :
+    Finite (irreducibleComponents X) :=
+  Set.Finite.to_subtype <| (finite_singleton univ).subset fun _ hC ↦
+    (subset_univ _).antisymm <|
+      hC.2 ⟨hC.1.nonempty.mono (subset_univ _), PreirreducibleSpace.isPreirreducible_univ⟩
+        (subset_univ _)
 
 /-- The complement of a finite union of irreducible components is open. -/
 theorem Set.Finite.isOpen_compl_sUnion_of_subset_irreducibleComponents {s : Set (Set X)}
