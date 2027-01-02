@@ -41,6 +41,22 @@ public section
 
 namespace TauCeti
 
+/-- A tangent to the logarithm with slope `μ > 0` gives an affine upper bound on the objective
+gap in terms of the local norm of the displacement. -/
+theorem SelfConcordantOn.sub_le_affine_localNorm {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {U : Set E} {x y : E} {μ : ℝ}
+    (hf : SelfConcordantOn f U) (hx : x ∈ U) (hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible)
+    (hy : y ∈ U) (hμ : 0 < μ) :
+    f x - f y ≤ (newtonDecrement f x - 1 + μ) * localNorm f x (y - x) + μ - Real.log μ - 1 := by
+  have hr := localNorm_nonneg f x (y - x)
+  -- With `r = |y - x|ₓ`, the lower bound along the segment and `Df(x)[y - x] ≥ -λ r` give
+  -- `f x - f y ≤ λ r - r + log (1 + r)`.
+  have hlow := (hf.bounds (h := y - x) hx (by simpa using hy)).1
+  rw [add_sub_cancel] at hlow
+  have hslope := neg_le_of_abs_le <|
+    abs_fderiv_apply_le_newtonDecrement_mul_localNorm hH (hf.fderiv_fderiv_self_nonneg hx) (y - x)
+  linarith [Real.log_le_mul_sub_log_sub_one (by linarith : 0 < 1 + localNorm f x (y - x)) hμ]
+
 /-- **Suboptimality in terms of the Newton decrement** (Boyd and Vandenberghe, (9.49); Nemirovski,
 §2.2, item VIII). If `f` is self-concordant on `U`, `x ∈ U`, the second derivative of `f` at `x` is
 invertible and the Newton decrement `λ` of `f` at `x` is less than `1`, then
@@ -50,15 +66,6 @@ theorem SelfConcordantOn.sub_le_of_newtonDecrement_lt_one {E : Type*} [NormedAdd
     [NormedSpace ℝ E] {f : E → ℝ} {U : Set E} {x y : E} (hf : SelfConcordantOn f U) (hx : x ∈ U)
     (hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible) (hlam : newtonDecrement f x < 1) (hy : y ∈ U) :
     f x - f y ≤ -newtonDecrement f x - Real.log (1 - newtonDecrement f x) := by
-  have hr := localNorm_nonneg f x (y - x)
-  -- With `r = |y - x|ₓ`, the lower bound along the segment and `Df(x)[y - x] ≥ -λ r` give
-  -- `f x - f y ≤ λ r - r + log (1 + r)`.
-  have hlow := (hf.bounds (h := y - x) hx (by simpa using hy)).1
-  rw [add_sub_cancel] at hlow
-  have hslope := neg_le_of_abs_le <|
-    abs_fderiv_apply_le_newtonDecrement_mul_localNorm hH (hf.fderiv_fderiv_self_nonneg hx) (y - x)
-  -- The tangent line of the logarithm with slope `1 - λ` bounds `log (1 + r)`.
-  linarith [Real.log_le_mul_sub_log_sub_one (by linarith : 0 < 1 + localNorm f x (y - x))
-    (sub_pos.2 hlam)]
+  linarith [hf.sub_le_affine_localNorm hx hH hy (sub_pos.2 hlam)]
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Basic
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.LocalNorm
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.ODE.Gronwall.Power
@@ -28,7 +28,8 @@ satisfies `φ ^ 2 ≤ ν * φ'`, and a function with this property on `[0, 1]` h
 (`TauCeti.mul_sub_lt_of_sq_le_mul_hasDerivAt`).
 
 It follows that for `ν ≥ 0`, a continuous linear functional `c` and `t > 0`, a minimizer `xt` of
-`t c + F` over `U` satisfies `c xt - c y ≤ ν / t` for every `y ∈ U`.
+`t c + F` over `U` satisfies `c xt - c y ≤ ν / t` for every `y ∈ U`. For a given `y` it is enough
+that `xt ∈ U` minimizes `t c + F` over the segment from `xt` to `y`.
 
 ## Main definitions
 
@@ -40,8 +41,13 @@ It follows that for `ν ≥ 0`, a continuous linear functional `c` and `t > 0`, 
   `DF(x)[y - x] < ν` for `ν > 0` and `x, y ∈ U`.
 * `TauCeti.IsSelfConcordantBarrier.fderiv_sub_le`: the non-strict form `DF(x)[y - x] ≤ ν` for
   `ν ≥ 0` and `x, y ∈ U`.
+* `TauCeti.IsSelfConcordantBarrier.sub_le_div_of_isMinOn_segment`: for `ν ≥ 0`, a continuous
+  linear functional `c` and `t > 0`, if `x ∈ U` minimizes `t c + F` over the segment from `x` to
+  `y ∈ U`, then `c x - c y ≤ ν / t`.
 * `TauCeti.centralPath_gap`: for `ν ≥ 0`, a continuous linear functional `c` and `t > 0`, a
   minimizer `xt` of `t c + F` over `U` satisfies `c xt - c y ≤ ν / t` for every `y ∈ U`.
+* `TauCeti.IsSelfConcordantBarrier.abs_fderiv_apply_le_sqrt_mul_localNorm`: the barrier condition
+  in terms of the local norm, `|DF(x)[v]| ≤ √ν |v|ₓ`.
 * `TauCeti.isSelfConcordantBarrier_iff_sq_deriv_le`: on the real line the barrier condition is
   `F' x ^ 2 ≤ ν * F'' x`.
 * `TauCeti.isSelfConcordantBarrier_neg_log`: `-log` is a `1`-self-concordant barrier for
@@ -102,6 +108,13 @@ theorem fderiv_apply_eq_zero (h : IsSelfConcordantBarrier F U ν) {x : E} (hx : 
   rw [hv, mul_zero] at h2
   exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h2 (sq_nonneg _))
 
+/-- The barrier condition in terms of the local norm: `|DF(x)[v]| ≤ √ν |v|ₓ` for `x ∈ U` and every
+direction `v`. For `ν < 0` this says that the derivative vanishes on `U`. -/
+theorem abs_fderiv_apply_le_sqrt_mul_localNorm (h : IsSelfConcordantBarrier F U ν) {x : E}
+    (hx : x ∈ U) (v : E) : |fderiv ℝ F x v| ≤ √ν * localNorm F x v := by
+  rw [localNorm_def, ← Real.sqrt_mul' ν (h.fderiv_fderiv_self_nonneg hx v)]
+  exact Real.abs_le_sqrt (h.sq_fderiv_le x hx v)
+
 /-- **The barrier inequality.** For a `ν`-self-concordant barrier `F` for `U` with `ν > 0`, and
 `x, y ∈ U`, the derivative of `F` at `x` in the direction `y - x` is less than `ν`. -/
 theorem fderiv_sub_lt (h : IsSelfConcordantBarrier F U ν) (hν : 0 < ν) {x y : E} (hx : x ∈ U)
@@ -130,6 +143,24 @@ theorem fderiv_sub_le (h : IsSelfConcordantBarrier F U ν) (hν : 0 ≤ ν) {x y
   le_of_forall_gt_imp_ge_of_dense fun _ hμ ↦
     ((h.mono_param hμ.le).fderiv_sub_lt (hν.trans_lt hμ) hx hy).le
 
+/-- Let `F` be a `ν`-self-concordant barrier for `U` with `ν ≥ 0`, let `c` be a continuous linear
+functional and `t > 0`. If `x ∈ U` minimizes `t c + F` over the segment from `x` to `y ∈ U`, then
+`c x - c y ≤ ν / t`. -/
+theorem sub_le_div_of_isMinOn_segment (h : IsSelfConcordantBarrier F U ν) (hν : 0 ≤ ν)
+    (c : E →L[ℝ] ℝ) {t : ℝ} (ht : 0 < t) {x y : E} (hx : x ∈ U) (hy : y ∈ U)
+    (hmin : IsMinOn (fun z ↦ t * c z + F z) (segment ℝ x y) x) : c x - c y ≤ ν / t := by
+  have hF := ((h.contDiffOn.contDiffAt (h.isOpen.mem_nhds hx)).differentiableAt
+    (by norm_num)).hasFDerivAt
+  -- The derivative of `t c + F` at `x` is nonnegative in the direction `y - x`.
+  have h0 := hmin.isLocalMinOn.hasFDerivWithinAt_nonneg
+    ((t • c).hasFDerivAt.add hF).hasFDerivWithinAt
+    (sub_mem_posTangentConeAt_of_segment_subset Subset.rfl)
+  simp only [add_apply, smul_apply, smul_eq_mul, map_sub] at h0
+  have hle := h.fderiv_sub_le hν hx hy
+  rw [map_sub] at hle
+  rw [le_div_iff₀ ht]
+  linarith
+
 end IsSelfConcordantBarrier
 
 /-- **The gap on the central path.** Let `F` be a `ν`-self-concordant barrier for `U` with
@@ -138,18 +169,9 @@ end IsSelfConcordantBarrier
 (5.3.23)). -/
 theorem centralPath_gap (h : IsSelfConcordantBarrier F U ν) (hν : 0 ≤ ν) (c : E →L[ℝ] ℝ)
     {t : ℝ} (ht : 0 < t) {xt : E} (hxt : xt ∈ U) (hmin : IsMinOn (fun x ↦ t * c x + F x) U xt) :
-    ∀ y ∈ U, c xt - c y ≤ ν / t := by
-  intro y hy
-  have hU := h.isOpen.mem_nhds hxt
-  have hF := ((h.contDiffOn.contDiffAt hU).differentiableAt (by norm_num)).hasFDerivAt
-  -- The derivative of `t c + F` vanishes at the minimizer.
-  have h0 := (hmin.isLocalMin hU).hasFDerivAt_eq_zero ((t • c).hasFDerivAt.add hF)
-  have hyx := DFunLike.congr_fun h0 (y - xt)
-  simp only [add_apply, smul_apply, smul_eq_mul, map_sub, zero_apply] at hyx
-  have hle := h.fderiv_sub_le hν hxt hy
-  rw [map_sub] at hle
-  rw [le_div_iff₀ ht]
-  linarith
+    ∀ y ∈ U, c xt - c y ≤ ν / t := fun _ hy ↦
+  h.sub_le_div_of_isMinOn_segment hν c ht hxt hy
+    (hmin.of_subset (h.convex.segment_subset hxt hy))
 
 /-- **Self-concordant barriers on the real line.** A function `f` on `U ⊆ ℝ` is a
 `ν`-self-concordant barrier for `U` exactly when it is self-concordant on `U` and
