@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
-public import TauCeti.LinearAlgebra.Dual.BaseChange
 import Mathlib.RingTheory.Flat.LocallyFree
 
 /-!
@@ -21,8 +20,8 @@ augmentation ideal of `H` to `I`, so it induces an `A`-linear map `A ⊗[k] ω �
 map* of `δ`. It sends the class of `h` to the class of `δ(h) - ε(h)`.
 
 If `Spec A` is the whole locus in `Spec P` where `δ` is the identity, then the conormal map is
-surjective, so `I/I²` is a quotient of `A ⊗[k] ω`. If `ω` is finite projective, for instance if `G`
-is smooth, and `I/I²` is projective of the same rank as `A ⊗[k] ω`, then the conormal map is an
+surjective, so `I/I²` is a quotient of `A ⊗[k] ω`. If `ω` is finite and flat, for instance if `G`
+is smooth, and `I/I²` is flat of the same rank as `A ⊗[k] ω`, then the conormal map is an
 isomorphism. A scheme of homomorphisms from a group with one relation has this form: `Spec P` is the
 scheme of families of values at the generators, and `δ` is the value of the relator.
 
@@ -35,10 +34,8 @@ scheme of families of values at the generators, and `δ` is the value of the rel
 ## Main results
 
 * `WithConv.conormalMap_surjective`: it is surjective for the identity locus of `δ`.
-* `WithConv.conormalMap_bijective`: it is bijective if both modules are projective and their ranks
-  agree.
-* `Derivation.algEquivSelf_tangentScalarExtensionEquiv_apply`: an element of `A ⊗ ω^∨` gives the
-  same function on `G` as a tangent vector and as a linear map `ω → A`.
+* `WithConv.conormalMap_bijective`: it is bijective if both modules are flat, `ω` is finite, and
+  the ranks agree.
 
 ## References
 
@@ -78,10 +75,11 @@ theorem conormalMap_tmul_cotangentMap (h : δ.identityIdeal ≤ P.ker) (a : A) (
     conormalMap h (a ⊗ₜ cotangentMap k H x) =
       a • Extension.Cotangent.mk ⟨δ.ofConv x - algebraMap k P.Ring (counit x),
         h (sub_mem_identityIdeal δ x)⟩ := by
-  rw [conormalMap, LinearMap.liftBaseChange_tmul, cotangentMap_apply]
-  refine congrArg (a • ·) (congrArg Extension.Cotangent.mk (Subtype.ext ?_))
-  -- `Ideal.mapCotangent` is by definition the map of quotients that the restriction of `δ` induces.
-  exact (map_sub δ.ofConv _ _).trans (by rw [AlgHom.commutes])
+  rw [conormalMap, LinearMap.liftBaseChange_tmul, cotangentMap_apply, LinearMap.comp_apply,
+    Ideal.mapCotangent_toCotangent]
+  congr 1
+  ext
+  simp
 
 /-- If `Spec A` is the locus where `δ` is the identity, then its conormal map is surjective. -/
 theorem conormalMap_surjective (h : δ.identityIdeal = P.ker) :
@@ -93,12 +91,12 @@ theorem conormalMap_surjective (h : δ.identityIdeal = P.ker) :
   exact ⟨1 ⊗ₜ cotangentMap k H x, by rw [conormalMap_tmul_cotangentMap, one_smul]⟩
 
 /-- **The conormal module of an identity locus of the expected rank.** Let `Spec A` be the locus
-where `δ` is the identity. If the cotangent space `ω` at the identity is finite projective,
-and if the conormal module `I/I²` is projective and has the rank of `ω` at each maximal ideal of
-`A`, then the conormal map `A ⊗ ω → I/I²` is bijective. -/
+where `δ` is the identity. If the cotangent space `ω` at the identity is finite and flat, and if the
+conormal module `I/I²` is flat and has the rank of `A ⊗ ω` at each maximal ideal of `A`, then the
+conormal map `A ⊗ ω → I/I²` is bijective. -/
 theorem conormalMap_bijective (h : δ.identityIdeal = P.ker)
-    [Module.Finite k (CotangentSpace k H)] [Module.Projective k (CotangentSpace k H)]
-    [Module.Projective A P.Cotangent]
+    [Module.Finite k (CotangentSpace k H)] [Module.Flat k (CotangentSpace k H)]
+    [Module.Flat A P.Cotangent]
     (hr : ∀ (m : Ideal A) [m.IsMaximal],
       Module.rankAtStalk (A ⊗[k] CotangentSpace k H) ⟨m, inferInstance⟩ =
         Module.rankAtStalk P.Cotangent ⟨m, inferInstance⟩) :
@@ -136,19 +134,3 @@ theorem conormalDualMap_bijective {h : δ.identityIdeal ≤ P.ker}
     (LinearEquiv.ofBijective _ hb).dualMap.bijective
 
 end WithConv
-
-/-- Let the cotangent space `ω` at the identity be finite projective. The tangent vector of an
-element `z` of `A ⊗ ω^∨`, as a derivation, has at `x` the value of `z`, as a linear map `ω → A`, at
-the class of `x`. -/
-theorem Derivation.algEquivSelf_tangentScalarExtensionEquiv_apply {k H A : Type*} [CommRing k]
-    [CommRing H] [Bialgebra k H] [CommRing A] [Algebra k A] [Module.Finite k (CotangentSpace k H)]
-    [Module.Projective k (CotangentSpace k H)] (z : A ⊗[k] Module.Dual k (CotangentSpace k H))
-    (x : H) :
-    CounitAlgebra.algEquivSelf k H A (tangentScalarExtensionEquiv z x) =
-      TauCeti.Module.Dual.baseChangeLinearMapEquiv z (cotangentMap k H x) := by
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw =>
-    rw [map_add, map_add, LinearMap.add_apply, _root_.add_apply, map_add, hz, hw]
-  | tmul a φ =>
-    rw [algEquivSelf_tangentScalarExtensionEquiv_tmul_apply,
-      Module.Dual.baseChangeLinearMapEquiv_tmul_apply]

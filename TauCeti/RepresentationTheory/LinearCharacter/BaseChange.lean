@@ -19,6 +19,7 @@ import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.BaseChange.InvertibleOrder
+import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -197,9 +198,8 @@ noncomputable def coinvariantsCharTwistInvHomEquiv (A : Type*) [CommRing A] [Alg
     | tmul a v =>
       have h : Coinvariants.mk (charTwist χ⁻¹ ρ) (ρ g v) =
           (χ g : R) • Coinvariants.mk (charTwist χ⁻¹ ρ) v := by
-        rw [← Coinvariants.mk_self_apply (charTwist χ⁻¹ ρ) g v, charTwist_apply_apply, map_smul,
-          smul_smul]
-        simp
+        rw [← map_smul]
+        exact (Coinvariants.mk_eq_iff _).2 (apply_sub_smul_mem_coinvariantsKer_charTwist_inv g v)
       simp [h, Algebra.smul_def, mul_left_comm]⟩
   map_add' f g := Subtype.ext <| by ext; simp
   map_smul' a f := Subtype.ext <| by ext; simp
