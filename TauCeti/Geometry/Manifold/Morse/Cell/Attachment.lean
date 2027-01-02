@@ -20,11 +20,12 @@ import TauCeti.Topology.OpenPartialHomeomorph.Basic
 # Cell and handle attachment across a critical level
 
 Let `f` be a smooth function on a boundaryless finite-dimensional manifold, and let `c` be a
-critical value at which `f` has finitely many critical points, all nondegenerate, such that the
-band `f⁻¹[c - δ, c + δ]` is compact for some `δ > 0`. Milnor's Theorem 3.2 says that passing the
-level `c` attaches one cell at each of these critical points: for small `ε > 0`, the sublevel
-`M_{c+ε} = {f ≤ c + ε}` deformation retracts onto the lower sublevel `M_{c-ε} = {f ≤ c - ε}` with
-one `λ`-cell attached at each critical point of index `λ`.
+critical value at which `f` has finitely many critical points, all nondegenerate, such that the band
+`f⁻¹[c - δ, c + δ]` is compact for some `δ > 0`. By Milnor's Theorem 3.2, which treats one critical
+point, and his Remark 3.3, which treats several on one level, passing the level `c` attaches one
+cell at each of these critical points: for small `ε > 0`, the sublevel `M_{c+ε} = {f ≤ c + ε}`
+deformation retracts onto the lower sublevel `M_{c-ε} = {f ≤ c - ε}` with one `λ`-cell attached at
+each critical point of index `λ`.
 
 The cells are explicit. In a normalized Morse chart `ψ` at a critical point of index `λ`,
 

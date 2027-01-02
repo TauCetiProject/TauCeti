@@ -394,8 +394,9 @@ theorem IsMorse.exists_homeomorph_pushout_handles (hf : IsMorse I f) {δ : ℝ} 
     fun ⟨p, s⟩ ↦ hlev p s, ⟨TopCat.homeoOfIso hP'.isoPushout⟩⟩
 
 /-- **Milnor's handle attachment theorem at a level with one critical point** (Milnor, remark in the
-proof of Theorem 3.2). If the only critical point of the Morse function `f` on the level `f⁻¹(c)` is
-`p`, of index `k` and coindex `l = m - k`, then the coproducts of
+proof of Theorem 3.2). Let `f` be a Morse function on a Hausdorff manifold of dimension `m` whose
+band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`. If the only critical point of `f` on the
+level `f⁻¹(c)` is `p`, of index `k` and coindex `l = m - k`, then the coproducts of
 `TauCeti.IsMorse.exists_isPushout_sublevel_handles` have the single summand `p`: for some width
 `0 < ε ≤ δ`, the sublevel `M_{c+ε}` is the pushout of `M_{c-ε}` and the one handle `𝔻 k × 𝔻 l` along
 a closed embedding `α : ∂𝔻 k × 𝔻 l → M_{c-ε}` into the level `f⁻¹(c - ε)`. The level `f⁻¹(c + ε)`
