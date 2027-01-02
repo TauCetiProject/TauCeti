@@ -107,6 +107,29 @@ theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
   rw [← φ.symm_apply_apply (c _), hc, Diffeomorph.restrictBoundary_symm,
     Diffeomorph.apply_symm_apply]
 
+/-- Exact collar transport carries the product over a boundary subset to the product over its
+image on the boundary. -/
+theorem image_prod_univ_of_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
+    {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'}
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (s : Set ((𝓡∂ (n + 1)).boundary M)) :
+    φ '' (c '' (s ×ˢ univ)) = c' '' ((φ.restrictBoundary '' s) ×ˢ univ) := by
+  calc
+    _ = c' '' (Prod.map φ.restrictBoundary id '' (s ×ˢ univ)) := by
+      rw [image_image, image_image]
+      exact image_congr (fun p _ ↦ hc p)
+    _ = _ := by rw [prodMap_image_prod, image_id]
+
+/-- Exact collar transport carries the whole collar image onto the target collar image. -/
+theorem image_range_of_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
+    {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'}
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2)) :
+    φ '' range c = range c' := by
+  have hs : Function.Surjective (φ.restrictBoundary : _ → _) :=
+    φ.restrictBoundary.toEquiv.surjective
+  simpa only [univ_prod_univ, image_univ, hs.range_eq]
+    using image_prod_univ_of_apply_collar hc univ
+
 /-- A diffeomorphism fixing the collar image restricts to the identity on the boundary. -/
 theorem restrictBoundary_apply_eq_self_of_mem_fixingSubgroup (c : SmoothCollar n k M)
     {g : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M}
@@ -144,15 +167,6 @@ section Composition
 variable {M'' : Type*} [TopologicalSpace M''] [ChartedSpace (EuclideanHalfSpace (n + 1)) M'']
   {c : SmoothCollar n k M} {c' : SmoothCollar n k M'} {c'' : SmoothCollar n k M''}
   {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'} {ψ : M' ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M''}
-
-/-- Pointwise collar compatibility is preserved by composition. -/
-theorem trans_apply_collar
-    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
-    (hc' : ∀ p, ψ (c' p) = c'' (ψ.restrictBoundary p.1, p.2))
-    (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
-    (φ.trans ψ) (c p) = c'' ((φ.trans ψ).restrictBoundary p.1, p.2) := by
-  simp only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.restrictBoundary_trans,
-    hc p, hc' (φ.restrictBoundary p.1, p.2)]
 
 /-- Collar compatibility near the boundary is preserved by composition. -/
 theorem eventually_trans_apply_collar
