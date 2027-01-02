@@ -111,6 +111,14 @@ theorem submatrix_one_subtype_mul_submatrix {B : Matrix n m R} (hB : ∀ i j, ¬
   · rw [submatrix_apply, id_eq]
   · exact (hB i j hi).symm
 
+/-- Extending the selected rows by zero recovers a matrix exactly when its excluded rows vanish. -/
+theorem submatrix_one_subtype_mul_submatrix_iff {B : Matrix n m R} :
+    (1 : Matrix n n R).submatrix id (Subtype.val : {i // p i} → n) *
+        B.submatrix Subtype.val id = B ↔ ∀ i j, ¬p i → B i j = 0 := by
+  refine ⟨?_, submatrix_one_subtype_mul_submatrix⟩
+  intro h i j hi
+  rw [← congrFun₂ h i j, submatrix_one_subtype_mul_apply, dite_eq_right hi]
+
 end Semiring
 
 section CommSemiring
