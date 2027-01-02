@@ -28,6 +28,8 @@ strongly continuous.
 
 * `ContRepresentation.charTwist`: the representation `g ↦ χ g • π g`.
 * `ContRepresentation.Equiv.charTwist`: the twist of an equivalence.
+* `ContIntertwiningMap.charTwistLinearEquiv`: two representations and their twists by a common
+  character have the same continuous intertwining maps.
 
 ## Main statements
 
@@ -41,6 +43,8 @@ strongly continuous.
 -/
 
 public section
+
+open scoped ContRepresentation
 
 namespace ContRepresentation
 
@@ -121,6 +125,37 @@ theorem Equiv.charTwist_symm_apply {π : ContRepresentation R G V} {ρ : ContRep
 theorem Equiv.toContinuousLinearEquiv_charTwist {π : ContRepresentation R G V}
     {ρ : ContRepresentation R G W} (e : π.Equiv ρ) (χ : G →* Rˣ) :
     (e.charTwist χ).toContinuousLinearEquiv = e.toContinuousLinearEquiv :=
+  (rfl)
+
+/-- **Intertwining maps are unchanged by a common twist**: the continuous intertwining maps between
+two representations are those between their twists by a common character, with the same underlying
+maps. This is `Representation.IntertwiningMap.charTwistLinearEquiv` for continuous maps. -/
+def _root_.ContIntertwiningMap.charTwistLinearEquiv (χ : G →* Rˣ) {π : ContRepresentation R G V}
+    {ρ : ContRepresentation R G W} : (π →ⁱL ρ) ≃ₗ[R] (charTwist χ π →ⁱL charTwist χ ρ) where
+  toFun T := ⟨T.toContinuousLinearMap, fun g ↦ by
+    rw [charTwist_apply, charTwist_apply, ContinuousLinearMap.comp_smul,
+      ContinuousLinearMap.smul_comp, T.isIntertwining']⟩
+  invFun T := ⟨T.toContinuousLinearMap, fun g ↦ by
+    have h := T.isIntertwining' g
+    rw [charTwist_apply, charTwist_apply, ContinuousLinearMap.comp_smul,
+      ContinuousLinearMap.smul_comp] at h
+    exact (χ g).isUnit.smul_left_cancel.1 h⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem _root_.ContIntertwiningMap.charTwistLinearEquiv_apply (χ : G →* Rˣ)
+    {π : ContRepresentation R G V} {ρ : ContRepresentation R G W} (T : π →ⁱL ρ) (v : V) :
+    ContIntertwiningMap.charTwistLinearEquiv χ T v = T v :=
+  (rfl)
+
+@[simp]
+theorem _root_.ContIntertwiningMap.charTwistLinearEquiv_symm_apply (χ : G →* Rˣ)
+    {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
+    (T : charTwist χ π →ⁱL charTwist χ ρ) (v : V) :
+    (ContIntertwiningMap.charTwistLinearEquiv χ).symm T v = T v :=
   (rfl)
 
 /-- A twist is topologically irreducible exactly when the representation is: the values of the

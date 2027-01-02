@@ -32,6 +32,8 @@ to a coefficient of a vector of the same norm.
 * `ContRepresentation.UnitarilyEquivalent.refl`, `.symm` and `.trans`.
 * `ContRepresentation.UnitarilyEquivalent.nonempty_equiv`: unitarily equivalent representations
   are equivalent as continuous representations.
+* `ContRepresentation.UnitarilyEquivalent.finrank_contIntertwiningMap_eq`: a representation has the
+  same multiplicity in unitarily equivalent representations.
 * `ContRepresentation.UnitarilyEquivalent.restrict`: unitary equivalence is preserved by restriction
   along a monoid homomorphism.
 * `ContRepresentation.UnitarilyEquivalent.isUnitary_iff`,
@@ -48,7 +50,7 @@ to a coefficient of a vector of the same norm.
 
 public section
 
-open scoped InnerProductSpace
+open scoped InnerProductSpace ContRepresentation
 
 namespace ContRepresentation
 
@@ -111,6 +113,21 @@ protected theorem comm : π.UnitarilyEquivalent ρ ↔ ρ.UnitarilyEquivalent π
 theorem nonempty_equiv (h : π.UnitarilyEquivalent ρ) : Nonempty (π.Equiv ρ) := by
   obtain ⟨e, rfl⟩ := h
   exact ⟨π.congrEquiv e.toContinuousLinearEquiv⟩
+
+/-- **Multiplicities are invariant**: a representation `τ` has the same multiplicity, the dimension
+of the space of continuous intertwining maps from `τ`, in unitarily equivalent representations. -/
+theorem finrank_contIntertwiningMap_eq {U : Type*} [AddCommGroup U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] [Module 𝕜 U] (h : π.UnitarilyEquivalent ρ)
+    (τ : ContRepresentation 𝕜 G U) :
+    Module.finrank 𝕜 (τ →ⁱL π) = Module.finrank 𝕜 (τ →ⁱL ρ) := by
+  obtain ⟨e⟩ := h.nonempty_equiv
+  exact LinearEquiv.finrank_eq
+    { toFun T := e.toContIntertwiningMap.comp T
+      invFun T := e.symm.toContIntertwiningMap.comp T
+      map_add' _ _ := ContIntertwiningMap.comp_add _ _ _
+      map_smul' _ _ := ContIntertwiningMap.comp_smul _ _ _
+      left_inv T := DFunLike.ext _ _ fun v ↦ e.symm_apply_apply (T v)
+      right_inv T := DFunLike.ext _ _ fun v ↦ e.apply_symm_apply (T v) }
 
 /-- Unitary equivalence is preserved by restriction along a monoid homomorphism. -/
 theorem restrict {H : Type*} [Monoid H] (h : π.UnitarilyEquivalent ρ) (φ : H →* G) :

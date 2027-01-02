@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.EquivariantL2.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
+import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 
 /-!
 # Comparison of `L²(H \ X, ω; ρ)` with `L²` spaces of measures
@@ -28,17 +30,21 @@ square integrable functions that transform under `ω` with ordinary `L²` spaces
 * `TauCeti.EquivariantL2.toLp`: the isometric embedding into `L²(X, m)`.
 * `TauCeti.EquivariantL2.equivLp`: the unitary equivalence with `L²(H \ X, ρ)` for the trivial
   character.
+* `TauCeti.EquivariantL2.unitarySMul`: multiplication by a function with unitary values, as a
+  unitary equivalence between the spaces for two characters.
 
 ## Main results
 
 * `TauCeti.EquivariantL2.separableSpace`: separability, for separable `m` and `E`.
 * `TauCeti.isEquivariantL2_smul_measure_iff`,
   `TauCeti.EquivariantL2.norm_sq_toEquivariantL2_smul_measure`: rescaling the measure.
+* `TauCeti.EquivariantL2.exists_setLIntegral_eNorm_le`: for a closed subgroup `H` of a group `X`,
+  the norm bounds the integral of `‖f‖` over a compact subset of `X`.
 -/
 
 public noncomputable section
 
-open MeasureTheory MulAction Filter Topology
+open MeasureTheory MulAction Filter Topology Set
 open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti
@@ -140,6 +146,68 @@ theorem equivLp_symm_toLp {v : orbitRel.Quotient H X → E} (hv : StronglyMeasur
 
 end Trivial
 
+/-! ### Multiplication by a unitary function -/
+
+section Multiplier
+
+variable {ω' : H →* unitary 𝕜} {a : X → unitary 𝕜} (ha : Measurable fun x ↦ (a x : 𝕜))
+  (h : ∀ k x, a (k • x) * ω k = ω' k * a x)
+
+include ha h in
+/-- Multiplication by a measurable function `a` with unitary values that satisfies
+`a (k • x) * ω k = ω' k * a x` turns functions with character `ω` into functions with character
+`ω'`, and keeps them square integrable. -/
+theorem _root_.TauCeti.IsEquivariantL2.unitary_smul (hf : IsEquivariantL2 ω ρ f) :
+    IsEquivariantL2 ω' ρ fun x ↦ (a x : 𝕜) • f x where
+  stronglyMeasurable := ha.stronglyMeasurable.smul hf.stronglyMeasurable
+  map_smul k x := by rw [hf.map_smul, smul_smul, smul_smul, ← Submonoid.coe_mul, h,
+    Submonoid.coe_mul]
+  memLp_norm := by simpa only [norm_smul, CStarRing.norm_coe_unitary, one_mul] using hf.memLp_norm
+
+include ha in
+private theorem measurable_coe_inv : Measurable fun x ↦ ((a⁻¹) x : 𝕜) :=
+  RCLike.continuous_conj.measurable.comp ha
+
+omit [MeasurableSpace X] in
+include h in
+private theorem inv_smul_mul (k : H) (x : X) : (a⁻¹) (k • x) * ω' k = ω k * (a⁻¹) x := by
+  rw [Pi.inv_apply, Pi.inv_apply, inv_mul_eq_iff_eq_mul, ← mul_assoc, h, mul_inv_cancel_right]
+
+/-- **Multiplication by a unitary function.** Let `a` be a measurable function on `X` with unitary
+values and `a (k • x) * ω k = ω' k * a x` for `k` in `H`. Then `f ↦ a • f` is a unitary equivalence
+from `L²(H \ X, ω; ρ)` to `L²(H \ X, ω'; ρ)`. -/
+def unitarySMul : EquivariantL2 ω ρ E ≃ₗᵢ[𝕜] EquivariantL2 ω' ρ E :=
+  .ofSurjective (liftIsometry (fun _ hf ↦ (hf.unitary_smul ha h).toEquivariantL2)
+    (fun f g hf hg ↦ by
+      rw [← IsEquivariantL2.toEquivariantL2_add]
+      simp only [Pi.add_apply, smul_add, Pi.add_def])
+    (fun c f hf ↦ by
+      rw [← IsEquivariantL2.toEquivariantL2_const_smul]
+      simp only [Pi.smul_apply, Pi.smul_def, smul_comm c])
+    fun f hf ↦ by
+      rw [norm_toEquivariantL2, norm_toEquivariantL2]
+      simp only [norm_smul, CStarRing.norm_coe_unitary, one_mul]) fun u ↦ by
+    induction u using induction_on with | h g hg => ?_
+    refine ⟨(hg.unitary_smul (measurable_coe_inv ha) (inv_smul_mul h)).toEquivariantL2, ?_⟩
+    simp [smul_smul, ← Submonoid.coe_mul]
+
+/-- Multiplication by the unitary function `a` sends the class of `f` to the class of `a • f`. -/
+@[simp]
+theorem unitarySMul_toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) :
+    unitarySMul ha h hf.toEquivariantL2 = (hf.unitary_smul ha h).toEquivariantL2 :=
+  liftIsometry_toEquivariantL2 _ _ _ _ hf
+
+/-- The inverse of multiplication by the unitary function `a` is multiplication by `a⁻¹`. -/
+theorem unitarySMul_symm (ha' : Measurable fun x ↦ (a⁻¹ x : 𝕜))
+    (h' : ∀ k x, a⁻¹ (k • x) * ω' k = ω k * a⁻¹ x) :
+    (unitarySMul (ρ := ρ) (E := E) ha h).symm = unitarySMul ha' h' := by
+  ext u
+  induction u using induction_on with | h g hg => ?_
+  rw [LinearIsometryEquiv.symm_apply_eq]
+  simp [smul_smul, ← Submonoid.coe_mul]
+
+end Multiplier
+
 /-! ### Rescaling the measure -/
 
 section Scaling
@@ -171,6 +239,38 @@ theorem norm_sq_toEquivariantL2_smul_measure (hf : IsEquivariantL2 ω ρ f) (c :
     NNReal.smul_def, smul_eq_mul]
 
 end Scaling
+
+/-! ### Closed subgroups of a group -/
+
+section Subgroup
+
+/-- **Functions in `L²(H \ G, ω; ρ)` are bounded in `L¹` over compact sets.** Let `H` be a closed
+subgroup of a second countable locally compact Hausdorff group `G`, and let `ρ` be a nonzero right
+invariant measure on `H \ G` that is finite on compact sets. The integral of `‖f‖` over a compact
+subset of `G`, for a Haar measure on `G`, is at most a constant multiple of the norm of the class of
+`f`. -/
+theorem exists_setLIntegral_eNorm_le {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+    [MeasurableSpace G] [BorelSpace G] {H : Subgroup G} [IsClosed (H : Set G)]
+    (ω : H →* unitary 𝕜) (ρ : Measure (orbitRel.Quotient H G)) [IsFiniteMeasureOnCompacts ρ]
+    [NeZero ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (μ : Measure G)
+    [μ.IsHaarMeasure] {K : Set G} (hK : IsCompact K) :
+    ∃ c : ℝ≥0, ∀ {f : G → E} (hf : IsEquivariantL2 ω ρ f),
+      ∫⁻ x in K, ‖f x‖ₑ ∂μ ≤ c * ‖hf.toEquivariantL2‖ₑ := by
+  obtain ⟨c, hc⟩ := exists_eLpNorm_restrict_le_mul_eLpNorm_restrict (E := ℝ) (μ := μ)
+    hK.measure_lt_top.ne Subset.rfl one_le_two
+  obtain ⟨c', hc'⟩ := H.exists_eLpNorm_comp_mk_mul_le (E := ℝ) μ ρ 2 isCompact_singleton hK
+  refine ⟨c * c', fun {f} hf ↦ ?_⟩
+  have h := hc' (fun q ↦ ‖f q.out‖) 1 rfl
+  simp only [one_mul, hf.norm_apply_out_mk] at h
+  calc ∫⁻ x in K, ‖f x‖ₑ ∂μ = eLpNorm (fun x ↦ ‖f x‖) 1 (μ.restrict K) := by
+        simp [eLpNorm_one_eq_lintegral_eNorm hf.stronglyMeasurable.norm.aestronglyMeasurable]
+    _ ≤ c * (c' * ‖hf.toEquivariantL2‖ₑ) := by
+        rw [eNorm_toEquivariantL2]
+        exact (hc _).trans (by gcongr)
+    _ = _ := by rw [ENNReal.coe_mul, mul_assoc]
+
+end Subgroup
 
 end EquivariantL2
 
