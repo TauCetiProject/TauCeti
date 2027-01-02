@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 import TauCeti.Geometry.Symplectic.Manifold.DiscFamilyCharge
-import TauCeti.Topology.MetricSpace.SphereAvoidance
 
 /-!
 # Discs of minimal charge
@@ -18,15 +17,13 @@ Let `A` be a positive cohomology assignment (`TauCeti.PositiveCohomologyAssignme
 `Z` in an almost complex manifold `(Y, J)`: it gives an integer, the *charge*, to every disc
 `σ : 𝔻 → Y` with `σ⁻¹(Z)` compact, homotopy invariant and additive, and positive on the nonconstant
 `J`-holomorphic discs meeting `Z`. Let `D q` be a continuous family of `J`-holomorphic discs meeting
-`Z` in finite sets. This file finds in the family a disc `D q₁`, centred on `Z`, such that the
-nearby discs centred on `Z` meet `Z` only at their centre within a fixed radius `R`, while all
-nearby discs meet `Z`.
+`Z` in finite sets. This file shows that if a disc `D q₁`, centred on `Z`, has locally minimal
+charge among the discs of the family centred on `Z`, then the nearby discs centred on `Z` meet `Z`
+only at their centre within a fixed radius `R`, while all nearby discs meet `Z`.
 
-**The choice of the disc.** Among the discs of the family centred on `Z`, restricted to any radius
-for which they miss `Z` near their boundary, choose one of minimal charge. This is possible since
-these charges are positive integers. For `q` near `q₁` the disc `D q` has the same charge as `D q₁`,
-by homotopy invariance. Suppose that `D q` is centred on `Z` and has a second point on `Z`. Then a
-smaller concentric disc leaves out a positive part of the charge
+**Isolation.** For `q` near `q₁` the disc `D q` has the same charge as `D q₁`, by homotopy
+invariance. Suppose that `D q` is centred on `Z` and has a second point on `Z`. Then a smaller
+concentric disc leaves out a positive part of the charge
 (`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_lt_charge`), against minimality.
 
 **Persistence.** The local charge of `D q₁` at its centre is positive, so `D q` meets `Z` near its
@@ -49,9 +46,6 @@ centre for `q` near `q₁`
 * `TauCeti.PositiveCohomologyAssignment.eventually_eq_zero_and_eventually_exists_mem`: near a disc
   of locally minimal charge, centred on `Z`, every disc of the family meets `Z`, and, if its centre
   lies on `Z`, only there within a fixed radius.
-* `TauCeti.PositiveCohomologyAssignment.exists_forall_eq_zero_and_eventually_exists_mem`: a disc
-  centred on `Z`, near which every disc of the family meets `Z`, and, if its centre lies on `Z`,
-  only there within a fixed radius `R`.
 
 ## References
 
@@ -385,57 +379,6 @@ theorem eventually_eq_zero_and_eventually_exists_mem [LocallyPathConnectedSpace 
     exact hk'.not_ge (hqmin h0 R' hR' hR'R hzero k' hqk')
   exact ⟨hiso, fun r hr ↦ A.eventually_exists_mem_ball hZ hO hD hhol hq₁ h₁ hR hRε hρ hρZ
     (hfin q₁ hq₁ R hR hRε) (hiso.self_of_nhds h₁) hr⟩
-
-include A
-
-/-- **Discs of minimal charge.** Let `D q`, for parameters `q` in an open set `O` of a locally path
-connected space, be a jointly continuous family of `J`-holomorphic discs of radius `ε`, whose
-concentric subdiscs meet the closed set `Z` in a finite set whenever they meet it in a compact set.
-Suppose that `D q₀` maps its centre into `Z`, and misses `Z` on the circle of some radius `R₀ < ε`.
-If `Z` carries a positive cohomology assignment, there are a parameter `q₁ ∈ O` with `D q₁ 0 ∈ Z`
-and a radius `R > 0` such that
-
-* for `q` near `q₁`, if `D q` maps its centre into `Z`, then it meets `Z` nowhere else on the disc
-  of radius `R`;
-* for every `ρ > 0`, the discs `D q` with `q` near `q₁` (depending on `ρ`) meet `Z` at a point of
-  the disc of radius `ρ`. -/
-theorem exists_forall_eq_zero_and_eventually_exists_mem [LocallyPathConnectedSpace P]
-    (hZ : IsClosed Z) (hO : IsOpen O)
-    (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
-    (hhol : ∀ q ∈ O, IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
-      (D q) (ball 0 ε))
-    (hfin : ∀ q ∈ O, ∀ R, 0 < R → R < ε → ∀ σ : C(𝔻, Y), (∀ z : 𝔻, σ z = D q (R * z)) →
-      IsCompact (σ ⁻¹' Z) → (σ ⁻¹' Z).Finite)
-    {q₀ : P} (hq₀ : q₀ ∈ O) (h₀ : D q₀ 0 ∈ Z) {R₀ : ℝ} (hR₀ : 0 < R₀) (hR₀ε : R₀ < ε)
-    (hR₀Z : ∀ z : ℂ, ‖z‖ = R₀ → D q₀ z ∉ Z) :
-    ∃ q₁ ∈ O, D q₁ 0 ∈ Z ∧ ∃ R > 0, R < ε ∧
-      (∀ᶠ q in 𝓝 q₁, D q 0 ∈ Z → ∀ z ∈ ball (0 : ℂ) R, D q z ∈ Z → z = 0) ∧
-      ∀ ρ > 0, ∀ᶠ q in 𝓝 q₁, ∃ z ∈ ball (0 : ℂ) ρ, D q z ∈ Z := by
-  classical
-  have hDc {q : P} (hq : q ∈ O) {R : ℝ} (hR : R < ε) : ContinuousOn (D q) (closedBall 0 R) :=
-    hD.comp (f := fun z ↦ (q, z)) (by fun_prop) fun z hz ↦ ⟨hq, closedBall_subset_ball hR hz⟩
-  have hhol' {q : P} (hq : q ∈ O) {R : ℝ} (hRε : R < ε) :=
-    (hhol q hq).mono (ball_subset_ball (x := 0) hRε.le)
-  -- Choose a disc centred on `Z` of minimal charge.
-  let p : ℕ → Prop := fun k ↦ ∃ q ∈ O, D q 0 ∈ Z ∧ ∃ R > 0, R < ε ∧
-    (∃ ρ < R, ∀ z ∈ closedBall (0 : ℂ) R, D q z ∈ Z → ‖z‖ < ρ) ∧ A.HasCharge (D q) R k
-  have hp : ∃ k, p k := by
-    obtain ⟨ρ, hρ, hρZ⟩ := (hDc hq₀ hR₀ε).exists_lt_forall_dist_lt hZ
-      fun z hz ↦ hR₀Z z (by rwa [← dist_zero_right])
-    simp only [dist_zero_right] at hρZ
-    obtain ⟨k, hk⟩ := A.exists_hasCharge hZ hR₀ (hDc hq₀ hR₀ε) hρ hρZ
-    refine ⟨k.toNat, q₀, hq₀, h₀, R₀, hR₀, hR₀ε, ⟨ρ, hρ, hρZ⟩, ?_⟩
-    rwa [Int.toNat_of_nonneg (hk.pos (hhol' hq₀ hR₀ε) (mem_ball_self hR₀) h₀).le]
-  obtain ⟨q₁, hq₁, h₁, R, hR, hRε, ⟨ρ, hρ, hρZ⟩, hk⟩ := Nat.find_spec hp
-  refine ⟨q₁, hq₁, h₁, R, hR, hRε, A.eventually_eq_zero_and_eventually_exists_mem hZ hO hD hhol
-    hfin hq₁ h₁ hR hRε hρ hρZ hk ?_⟩
-  filter_upwards [hO.mem_nhds hq₁] with q hq h0 R' hR' hR'R hzero k' hqk'
-  by_contra! hk'
-  have hk'0 := hqk'.pos (hhol' hq (hR'R.trans hRε)) (mem_ball_self hR') h0
-  refine Nat.find_min hp (m := k'.toNat) (by omega) ⟨q, hq, h0, R', hR', hR'R.trans hRε,
-    ⟨R' / 2, half_lt_self hR', fun w hw hwZ ↦ ?_⟩, by rwa [Int.toNat_of_nonneg hk'0.le]⟩
-  rw [hzero w hw hwZ, norm_zero]
-  exact half_pos hR'
 
 end PositiveCohomologyAssignment
 

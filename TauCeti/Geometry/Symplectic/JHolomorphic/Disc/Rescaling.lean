@@ -673,12 +673,12 @@ private theorem rescaled_disc {J : F → F →L[ℝ] F} {t : ℝ} (ht : 0 < t) {
   rw [hfd, ← conjWirtingerDeriv_eq_complexAntilinearPart, ← wirtingerDeriv_eq_complexLinearPart]
   exact hvbel _ (hu z hz).1
 
-/-- If the complex line `w ↦ w ξ` is `J`-holomorphic on the closed unit disc, `J (w ξ) ξ = i ξ`,
-then for `0 < t ≤ 1` the rescaled Beltrami coefficient `x ↦ -cayleyCoord i (J (t x))` kills `ξ` at
-the points `w ξ` with `|w| ≤ 1`. So if this makes `v` the line `w ↦ w ξ`, then `w ↦ t v (w / t)` is
-the line as well. -/
+/-- If the complex line `w ↦ w ξ` is `J`-holomorphic on the closed disc of radius `t > 0`,
+`J (w ξ) ξ = i ξ`, then the rescaled Beltrami coefficient `x ↦ -cayleyCoord i (J (t x))` kills `ξ`
+at the points `w ξ` with `|w| ≤ 1`. So if this makes `v` the line `w ↦ w ξ`, then `w ↦ t v (w / t)`
+is the line as well. -/
 private theorem rescaled_disc_eq_smul [CompleteSpace F] {J : F → F →L[ℝ] F} {t : ℝ} (ht : 0 < t)
-    (ht1 : t ≤ 1) {ξ : F} (hξ : ‖ξ‖ ≤ 1) (hξJ : ∀ w ∈ closedBall (0 : ℂ) 1, J (w • ξ) ξ = I • ξ)
+    {ξ : F} (hξ : ‖ξ‖ ≤ 1) (hξJ : ∀ w ∈ closedBall (0 : ℂ) t, J (w • ξ) ξ = I • ξ)
     (hJ : ∀ x ∈ closedBall (0 : F) 4, (∀ v, J (t • x) (J (t • x) v) = -v) ∧
       IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J (t • x))) {v : ℂ → F}
     (hv : (∀ w ∈ closedBall (0 : ℂ) 1,
@@ -693,7 +693,7 @@ private theorem rescaled_disc_eq_smul [CompleteSpace F] {J : F → F →L[ℝ] F
     rw [← smul_assoc]
     refine hξJ _ (mem_closedBall_zero_iff.2 ?_)
     rw [norm_smul, Real.norm_of_nonneg ht.le]
-    exact (mul_le_of_le_one_right ht.le hw).trans ht1
+    exact mul_le_of_le_one_right ht.le hw
   have hkey := add_apply_neg_cayleyCoord hsq hunit ξ
   rw [hA, sub_self] at hkey
   refine (ContinuousLinearMap.isUnit_iff_bijective.1 hunit).injective ?_
@@ -1067,7 +1067,8 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
     exact hjet _ (hQt p hp).1 (hQt p hp).2.1 (hQη p hp).1 (hQη p hp).2 ξ ξ' hξ hξ' _
       ((hres p hp ξ hξ).2.2.2 z hz).1
   · have h := hbd p hp b ((min_le_right _ _).trans (min_le_right _ _))
-    exact rescaled_disc_eq_smul ht ht1 hξ hξJ (fun x hx ↦ ((hQt p hp).2.2.2.2 x hx).2)
+    exact rescaled_disc_eq_smul ht hξ (fun w hw ↦ hξJ w (closedBall_subset_closedBall ht1 hw))
+      (fun x hx ↦ ((hQt p hp).2.2.2.2 x hx).2)
       (hbline _ (hQt p hp).1 (hQt p hp).2.1 h.1 h.2 ξ hξ) w
   · exact contDiffOn_rescaled_disc_of_forall_contDiffAt isOpen_ball ht rfl
       (fun p hp ↦ (hQt p (ball_subset_closedBall hp)).2.2.2.2)

@@ -643,9 +643,10 @@ namespace HasStrictFDerivAt
 open Metric
 
 /-- **Displacements under a strictly differentiable map.** Let `g` have strict derivative `A` at
-`x₀`, and let `D : G →L[𝕜] E`. For base points `x` near `x₀` and small `z`, every displacement `X`
-within `c' ‖z‖` of `D z` keeps `x + X` in a given neighbourhood `t` of `x₀`, and is carried by `g`
-to a displacement within `c ‖z‖` of `A (D z)`. -/
+`x₀`, let `D : G →L[𝕜] E`, and let `t` be a neighbourhood of `x₀`. For every `c > 0` there is
+`c' > 0` such that, for base points `x` near `x₀` and small `z`, every displacement `X` within
+`c' ‖z‖` of `D z` keeps `x + X` in `t`, and is carried by `g` to a displacement within `c ‖z‖` of
+`A (D z)`. -/
 theorem exists_pos_eventually_norm_sub_sub_le {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] {g : E → F} {A : E →L[𝕜] F} {x₀ : E}

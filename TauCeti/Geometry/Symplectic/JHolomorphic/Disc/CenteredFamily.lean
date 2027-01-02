@@ -39,7 +39,8 @@ is a perturbation of the identity and covers a ball of fixed radius; this is the
 A disc through the given point can be chosen to meet a given set of finite two-dimensional Hausdorff
 measure countably often.
 
-The family can also be chosen to contain a given immersed `J`-holomorphic disc `u`, up to rescaling.
+If `J` and `u` are of class `C⁴`, the family can also be chosen to contain a given `J`-holomorphic
+disc `u`, immersed at its centre, up to rescaling.
 In coordinates `(a, w) ∈ ℂ × N` adapted to `u` (`TauCeti.holomorphicNormalExtension`) this disc is
 the complex line `a ↦ (a, 0)`, along which the structure is multiplication by `i`. The family
 constructed for the structure in these coordinates contains this line, and the change of coordinates
@@ -55,8 +56,8 @@ carries centered disc families to centered disc families
 
 * `TauCeti.exists_isCenteredDiscFamily_and_countable`: existence of such a family near a point, with
   a disc through this point which meets a set of finite area countably often.
-* `TauCeti.exists_isCenteredDiscFamily_and_apply_eq`: every immersed `J`-holomorphic disc belongs,
-  up to rescaling, to such a family.
+* `TauCeti.exists_isCenteredDiscFamily_and_apply_eq`: for `J` of class `C⁴`, every `J`-holomorphic
+  disc of class `C⁴` which is immersed at its centre belongs, up to rescaling, to such a family.
 * `TauCeti.IsCenteredDiscFamily.transport`: a `C¹` change of coordinates intertwining two almost
   complex structures carries centered disc families for one to centered disc families for the other.
 * `TauCeti.IsCenteredDiscFamily.exists_forall_mem_and_norm_fderiv_sub_lt`: near a disc of the

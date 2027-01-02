@@ -281,9 +281,7 @@ end UpperSemicontinuousAt
 open Filter Set in
 /-- **An upper semicontinuous function with well-ordered values is locally constant on a dense
 set.** Let `f` be upper semicontinuous on `s`, with values in a linear order without infinite
-descending chains. Then the points of `s` near which `f` is constant along `s` are dense in `s`:
-near any point of `s`, a point of `s` where `f` is minimal has nearby values at least its own, and
-at most its own by semicontinuity. -/
+descending chains. Then the points of `s` near which `f` is constant along `s` are dense in `s`. -/
 theorem UpperSemicontinuousOn.subset_closure_setOf_eventually_eq {X α : Type*}
     [TopologicalSpace X] [LinearOrder α] [WellFoundedLT α] {f : X → α} {s : Set X}
     (hf : UpperSemicontinuousOn f s) :
