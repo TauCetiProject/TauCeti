@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
-import TauCeti.RingTheory.Flat.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Torsion in a flat tensor product
@@ -19,9 +18,8 @@ Let `I` be a finitely generated ideal of a commutative ring `R`, `P` a flat `R`-
 (`LinearMap.range_lTensor_subtype_torsionBySet`). Since `P` is flat, the map
 `P ⊗[R] N[I] → P ⊗[R] N` is injective, so this identifies `P ⊗[R] N[I]` with `(P ⊗[R] N)[I]`.
 
-This is the case `M = R ⧸ I` of the bijectivity of `P ⊗[R] Hom(M, N) → Hom(M, P ⊗[R] N)`
-for a finitely presented module `M` (`TensorProduct.lTensorHomToHomLTensor_bijective`), since
-`Hom(R ⧸ I, N) ≃ N[I]` (`Ideal.quotientLinearMapEquivTorsionBySet`).
+Since `N[I]` is the common kernel of the multiplications by finitely many generators of `I`, this
+is a case of `TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero`.
 -/
 
 public section
@@ -47,21 +45,13 @@ theorem range_lTensor_subtype_torsionBySet [Module.Flat R P] {I : Ideal R} (hI :
       rw [lTensor_tmul, subtype_apply, ← TensorProduct.tmul_smul,
         (mem_torsionBySet_iff _ _).1 y.property a, TensorProduct.tmul_zero]
     | add s t hs ht => rw [map_add, smul_add, hs, ht, add_zero]
-  · have : Module.FinitePresentation R (R ⧸ I) :=
-      Module.finitePresentation_of_surjective I.mkQ I.mkQ_surjective (by rwa [ker_mkQ])
-    -- The map `R ⧸ I → P ⊗ N` sending `1` to `z` comes from `P ⊗ Hom(R ⧸ I, N)`.
-    obtain ⟨t, ht⟩ := (TensorProduct.lTensorHomToHomLTensor_bijective (R ⧸ I) P N).2
-      ((I.quotientLinearMapEquivTorsionBySet (P ⊗[R] N)).symm ⟨z, hz⟩)
-    refine ⟨(I.quotientLinearMapEquivTorsionBySet N).toLinearMap.lTensor P t, ?_⟩
-    have key : ∀ t : P ⊗[R] ((R ⧸ I) →ₗ[R] N),
-        (torsionBySet R N I).subtype.lTensor P
-            ((I.quotientLinearMapEquivTorsionBySet N).toLinearMap.lTensor P t) =
-          TensorProduct.lTensorHomToHomLTensor (RingHom.id R) (R ⧸ I) P N t 1 := by
-      intro t
-      induction t with
-      | tmul p f => simp
-      | add s t hs ht => simp [hs, ht]
-    rw [key, ht, ← map_one (Ideal.Quotient.mk I),
-      Ideal.quotientLinearMapEquivTorsionBySet_symm_apply_mk, one_smul]
+  · -- `N[I]` is the common kernel of the multiplications by finitely many generators of `I`.
+    obtain ⟨s, rfl⟩ := hI
+    rw [← torsionBySet_eq_torsionBySet_span] at hz ⊢
+    refine TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero
+      (fun a : s ↦ (a : R) • LinearMap.id) (Q := ⊤) (fun v _ hv ↦ (mem_torsionBySet_iff _ _).2 hv)
+      (lTensor_surjective P (range_eq_top.1 (range_subtype ⊤)) z) fun a ↦ ?_
+    rw [lTensor_smul, lTensor_id, LinearMap.smul_apply, id_apply]
+    exact (mem_torsionBySet_iff _ _).1 hz a
 
 end LinearMap

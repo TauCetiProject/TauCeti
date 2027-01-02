@@ -32,9 +32,10 @@ No flatness or finite generation is required. These facts supply the tensor clos
 used in Hurewicz theorems modulo a class of abelian groups.
 
 If an ideal `J` kills `y`, then `x ⊗ y = 0` for every `x ∈ J • M`
-(`TauCeti.tmul_eq_zero_of_mem_smul_top_of_mem_torsionBySet`), and the tensor product of any module
-with an `I`-power torsion module is `I`-power torsion
-(`TauCeti.primaryComponent_tensorProduct_eq_top_right`).
+(`TauCeti.tmul_eq_zero_of_mem_smul_top_of_mem_torsionBySet`, and
+`TauCeti.tmul_eq_zero_of_mem_torsionBySet_of_mem_smul_top` with the factors swapped), and the
+tensor product of any module with an `I`-power torsion module is `I`-power torsion
+(`TauCeti.primaryComponent_tensorProduct_eq_top_right`, `_left`).
 
 If an ideal `I` kills one factor and the other factor `X` satisfies `I • X = X`, the tensor
 product vanishes. This is how modules killed by an idempotent ideal `m` are seen to be killed by
@@ -134,6 +135,13 @@ theorem tmul_eq_zero_of_mem_smul_top_of_mem_torsionBySet {J : Ideal R} {x : M}
         TensorProduct.tmul_zero])
     fun x x' hx hx' ↦ by rw [TensorProduct.add_tmul, hx, hx', add_zero]
 
+/-- If an ideal `J` kills `x`, then `x ⊗ y` vanishes for every `y` in `J • N`. -/
+theorem tmul_eq_zero_of_mem_torsionBySet_of_mem_smul_top {J : Ideal R} {x : M}
+    (hx : x ∈ Submodule.torsionBySet R M J) {y : N} (hy : y ∈ J • (⊤ : Submodule R N)) :
+    x ⊗ₜ[R] y = 0 := by
+  simpa using congrArg (TensorProduct.comm R N M)
+    (tmul_eq_zero_of_mem_smul_top_of_mem_torsionBySet hy hx)
+
 end TauCeti
 
 namespace Module.IsTorsion'
@@ -191,10 +199,8 @@ theorem subsingleton_tensorProduct_of_isTorsionBySet_right {I : Ideal R}
   refine subsingleton_of_forall_eq 0 fun t ↦ ?_
   induction t using TensorProduct.inductionOn with
   | tmul x y =>
-    have hx : x ∈ I • (⊤ : Submodule R M) := by rw [hM]; exact Submodule.mem_top
-    refine Submodule.smul_induction_on (p := fun x ↦ x ⊗ₜ[R] y = 0) hx (fun r hr n _ ↦ ?_)
-      fun x y hx hy ↦ by rw [TensorProduct.add_tmul, hx, hy, add_zero]
-    rw [TensorProduct.smul_tmul, hN (a := ⟨r, hr⟩), TensorProduct.tmul_zero]
+    exact tmul_eq_zero_of_mem_smul_top_of_mem_torsionBySet (hM.ge Submodule.mem_top)
+      ((Submodule.mem_torsionBySet_iff _ _).2 fun a ↦ hN (a := a))
   | add x y hx hy => rw [hx, hy, add_zero]
 
 /-- If `I` kills `M` and `I • X = X`, then `M ⊗ X = 0`. -/
@@ -252,6 +258,15 @@ theorem primaryComponent_tensorProduct_eq_top_right (M : Type*) {N : Type*} [Add
   obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hN ▸ mem_top : y ∈ I.primaryComponent N)
   refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, (mem_torsionBySet_iff _ _).mpr fun a ↦ ?_⟩
   rw [← tmul_smul, (mem_torsionBySet_iff _ _).mp hn a, tmul_zero]
+
+/-- The tensor product of an `I`-power torsion module with any module is `I`-power torsion. -/
+theorem primaryComponent_tensorProduct_eq_top_left {M : Type*} (N : Type*) [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] (hM : I.primaryComponent M = ⊤) :
+    I.primaryComponent (M ⊗[R] N) = ⊤ := by
+  refine eq_top_iff'.mpr fun t ↦ ?_
+  obtain ⟨u, rfl⟩ := (TensorProduct.comm R N M).surjective t
+  exact Ideal.primaryComponent_map_mem _ (TensorProduct.comm R N M).toLinearMap
+    ⟨u, primaryComponent_tensorProduct_eq_top_right N hM ▸ mem_top⟩
 
 /-- If `N` is the base change to `S` of an `I`-power torsion `R`-module `M`, then `N` is `IS`-power
 torsion. -/

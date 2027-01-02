@@ -8,6 +8,7 @@ module
 import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Pi.Basic
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -326,9 +327,8 @@ instance IsAdmissible.pi {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, Add
   have h : invariants ((Representation.pi ρ).comp (U : Subgroup G).subtype) =
       Submodule.pi Set.univ fun i ↦ invariants ((ρ i).comp (U : Subgroup G).subtype) := by
     ext x
-    simp only [Submodule.mem_pi, Set.mem_univ, true_implies, mem_invariants, MonoidHom.comp_apply,
-      Representation.pi_apply, funext_iff]
-    exact forall_comm
+    rw [pi_comp, Submodule.mem_pi]
+    simpa only [Set.mem_univ, true_implies] using mem_invariants_pi_iff _
   rw [Module.Finite.iff_fg, h]
   exact Submodule.fg_pi fun i ↦ Module.Finite.iff_fg.1 (this i)
 

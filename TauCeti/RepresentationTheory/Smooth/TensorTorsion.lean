@@ -30,7 +30,7 @@ an `I`-adically admissible representation with a coefficient module.
 * If `V ⧸ I V` is admissible and `W` is a finite free module over `A ⧸ I`, then `ρ ⊗ W` is
   admissible (`Representation.isAdmissible_tprod_trivial`), being a finite direct sum of copies
   of `V ⧸ I V`.
-* If moreover `V` is flat, `I` is a maximal ideal and `A` is noetherian, the vectors of `ρ ⊗ N`
+* If moreover `V` is flat and `I` is a finitely generated maximal ideal, the vectors of `ρ ⊗ N`
   killed by `I` form an admissible representation of `G` over the residue field `A ⧸ I` as soon as
   `N[I]` is finitely generated (`Representation.isAdmissible_torsionByIdeal_tprod_trivial`). By
   flatness they are the vectors of `ρ ⊗ N[I]` (`LinearMap.range_lTensor_subtype_torsionBySet`).
@@ -116,9 +116,9 @@ theorem isAdmissible_torsionByIdeal_tprod_trivial (ρ : Representation A G V) [M
       (ρ.tprod (trivial A G N)) :=
     ⟨(torsionBySet A N I).subtype.lTensor V, fun g ↦ TensorProduct.ext' fun v y ↦ by simp⟩
   have hf : Function.Bijective (f.torsionByIdeal I) := by
-    refine ⟨fun s t hst ↦ Subtype.ext (Module.Flat.lTensor_preserves_injective_linearMap _
-      (torsionBySet A N I).injective_subtype ?_), fun z ↦ ?_⟩
-    · simpa [f] using congrArg Subtype.val hst
+    refine ⟨IntertwiningMap.injective_torsionByIdeal
+      (Module.Flat.lTensor_preserves_injective_linearMap _ (torsionBySet A N I).injective_subtype)
+      I, fun z ↦ ?_⟩
     obtain ⟨t, ht⟩ := (LinearMap.range_lTensor_subtype_torsionBySet V N hI).ge z.property
     refine ⟨⟨t, (torsionBySet_eq_top_of_subset_annihilator hann).ge mem_top⟩, Subtype.ext ?_⟩
     simpa [f] using ht

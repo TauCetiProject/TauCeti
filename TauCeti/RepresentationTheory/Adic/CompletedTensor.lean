@@ -80,8 +80,6 @@ public section
 
 open IsLocalRing TensorProduct TauCeti
 
-open scoped Pointwise
-
 namespace Representation
 
 section Monoid
@@ -126,40 +124,58 @@ theorem completedTensor_apply_of_tmul (ρ : Representation A G V) (I : Ideal A) 
       AdicCompletion.of I _ (ρ g v ⊗ₜ x) := by
   rw [completedTensor_apply, AdicCompletion.map_of, LinearMap.rTensor_tmul]
 
+variable (V) in
+/-- The linear equivalence `V ⊗ (X ⧸ s X) ≃ (V ⊗̂ X) ⧸ s` underlying
+`Representation.completedTensorQuotSMulTopEquiv`. -/
+private noncomputable def completedTensorQuotSMulTopLinearEquiv (ϖ : A) (X : Type*)
+    [AddCommGroup X] [Module A X] {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) :
+    V ⊗[A] QuotSMulTop s X ≃ₗ[A] QuotSMulTop s (AdicCompletion (Ideal.span {ϖ}) (V ⊗[A] X)) :=
+  (Submodule.quotEquivOfEq _ _ (by rw [← hs, Submodule.ideal_span_singleton_smul])).lTensor V ≪≫ₗ
+    tensorQuotSMulTopEquiv V X _ ≪≫ₗ
+    (AdicCompletion.evalQuotientEquiv
+      (show (Ideal.span {ϖ}).FG from Submodule.fg_span_singleton ϖ) (V ⊗[A] X) n).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (by rw [← hs, Submodule.ideal_span_singleton_smul])
+
+private theorem completedTensorQuotSMulTopLinearEquiv_tmul_mk (ϖ : A) {s : A} {n : ℕ}
+    (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) (v : V) (x : X) :
+    completedTensorQuotSMulTopLinearEquiv V ϖ X hs (v ⊗ₜ Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x)) := by
+  simp [completedTensorQuotSMulTopLinearEquiv]
+
 /-- **Reductions of a completed tensor product.** Reducing the `ϖ`-adically completed tensor
 product `V ⊗̂ X` modulo a generator `s` of `(ϖ)ⁿ`, such as `ϖⁿ`, gives `V ⊗ (X ⧸ s X)`, as
 representations: the class of the image of `v ⊗ x` corresponds to `v ⊗ [x]`
-(`Representation.completedTensorQuotSMulTopEquiv_symm_tmul_mk`). -/
+(`Representation.completedTensorQuotSMulTopEquiv_mk_of_tmul`). -/
 noncomputable def completedTensorQuotSMulTopEquiv (ρ : Representation A G V) (ϖ : A) (X : Type*)
     [AddCommGroup X] [Module A X] {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) :
     ((ρ.completedTensor (Ideal.span {ϖ}) X).quotSMulTop s).Equiv
       (ρ.tprod (trivial A G (QuotSMulTop s X))) :=
-  have hX : (s • ⊤ : Submodule A X) = Ideal.span {ϖ} ^ n • ⊤ := by
-    rw [← hs, Submodule.ideal_span_singleton_smul]
-  have hV : (s • ⊤ : Submodule A (AdicCompletion (Ideal.span {ϖ}) (V ⊗[A] X))) =
-      Ideal.span {ϖ} ^ n • ⊤ := by
-    rw [← hs, Submodule.ideal_span_singleton_smul]
-  let e : V ⊗[A] QuotSMulTop s X ≃ₗ[A]
-      QuotSMulTop s (AdicCompletion (Ideal.span {ϖ}) (V ⊗[A] X)) :=
-    (Submodule.quotEquivOfEq _ _ hX).lTensor V ≪≫ₗ tensorQuotSMulTopEquiv V X _ ≪≫ₗ
-      (AdicCompletion.evalQuotientEquiv
-        (show (Ideal.span {ϖ}).FG from Submodule.fg_span_singleton ϖ) (V ⊗[A] X) n).symm ≪≫ₗ
-      Submodule.quotEquivOfEq _ _ hV.symm
-  have he (v : V) (x : X) :
-      e (v ⊗ₜ Submodule.Quotient.mk x) =
-        Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x)) := by
-    simp [e]
-  (Equiv.mk e fun g ↦ TensorProduct.ext' fun v y ↦ by
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    simp only [LinearMap.comp_apply, tprod_apply, TensorProduct.map_tmul, trivial_apply,
-      LinearEquiv.coe_toLinearMap, he, quotSMulTop_apply_mk, completedTensor_apply_of_tmul]).symm
+  (Equiv.mk (completedTensorQuotSMulTopLinearEquiv V ϖ X hs) fun g ↦
+    TensorProduct.ext' fun v y ↦ by
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+      simp only [LinearMap.comp_apply, tprod_apply, TensorProduct.map_tmul, trivial_apply,
+        LinearEquiv.coe_toLinearMap, completedTensorQuotSMulTopLinearEquiv_tmul_mk,
+        quotSMulTop_apply_mk, completedTensor_apply_of_tmul]).symm
 
+/-- The inverse of `Representation.completedTensorQuotSMulTopEquiv` sends `v ⊗ [x]` to the class of
+the image of `v ⊗ x`. -/
 @[simp]
 theorem completedTensorQuotSMulTopEquiv_symm_tmul_mk (ρ : Representation A G V) (ϖ : A)
     {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) (v : V) (x : X) :
     (ρ.completedTensorQuotSMulTopEquiv ϖ X hs).symm (v ⊗ₜ Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x)) := by
-  simp [completedTensorQuotSMulTopEquiv]
+  simp only [completedTensorQuotSMulTopEquiv, Equiv.mk_symm, Equiv.mk_apply,
+    LinearEquiv.symm_symm, completedTensorQuotSMulTopLinearEquiv_tmul_mk]
+
+/-- `Representation.completedTensorQuotSMulTopEquiv` sends the class of the image of `v ⊗ x` to
+`v ⊗ [x]`. -/
+@[simp]
+theorem completedTensorQuotSMulTopEquiv_mk_of_tmul (ρ : Representation A G V) (ϖ : A)
+    {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) (v : V) (x : X) :
+    ρ.completedTensorQuotSMulTopEquiv ϖ X hs
+        (Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x))) =
+      v ⊗ₜ Submodule.Quotient.mk x := by
+  rw [← completedTensorQuotSMulTopEquiv_symm_tmul_mk ρ ϖ hs v x, Equiv.apply_symm_apply]
 
 end Monoid
 
@@ -262,10 +278,9 @@ theorem isUniformizerAdicallyAdmissible_completedTensor (ρ : Representation A G
     have := isAdmissible_torsionByIdeal_tprod_trivial ρ (N := QuotSMulTop ϖ X)
       (IsNoetherian.noetherian (maximalIdeal A))
     let e := ρ.completedTensorQuotSMulTopEquiv ϖ X (pow_one (Ideal.span {ϖ})).symm
-    have hinj : Function.Injective e.toIntertwiningMap := e.injective
     exact IsAdmissible.of_injective (e.toIntertwiningMap.torsionByIdeal (maximalIdeal A))
-      fun s t hst ↦ Subtype.ext (hinj (by
-        simpa only [IntertwiningMap.coe_torsionByIdeal_apply] using congrArg Subtype.val hst))
+      (IntertwiningMap.injective_torsionByIdeal
+        (by rw [Equiv.coe_toIntertwiningMap]; exact e.injective) _)
 
 /-- **Emerton's Lemma 3.1.16 for orthonormalizable admissible representations.** Over a Noetherian
 local ring, the `ϖ`-adically completed tensor product of an orthonormalizable admissible

@@ -71,6 +71,12 @@ noncomputable def pi : Representation k G (∀ i, V i) where
 @[simp]
 theorem pi_apply (g : G) (x : ∀ i, V i) (i : ι) : pi ρ g x i = ρ i g (x i) := (rfl)
 
+/-- Restricting a product of representations along a homomorphism gives the product of the
+restrictions. -/
+@[simp]
+theorem pi_comp {H : Type*} [Monoid H] (f : H →* G) : (pi ρ).comp f = pi fun i ↦ (ρ i).comp f :=
+  MonoidHom.ext fun _ ↦ LinearMap.ext fun _ ↦ funext fun _ ↦ by simp
+
 end Monoid
 
 /-- The norm of a product of representations of a finite group acts factor by factor. -/
