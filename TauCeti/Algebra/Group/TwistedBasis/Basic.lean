@@ -204,22 +204,6 @@ variable {ρ} (hmaps : ∀ i, Set.MapsTo (ρ i) (Set.Iio i) (Set.Iio i))
   (hmono : ∀ i, StrictMonoOn (ρ i) (Set.Iio i))
   (hcomp : ∀ ⦃i j k⦄, k < j → j < i → ρ i (ρ j k) = ρ (ρ i j) (ρ i k))
 
-include hmaps in
-/-- The entries of `twistCons ρ p w` are bounded by any common bound of `p` and the entries
-of `w`. -/
-private theorem le_of_mem_twistCons {p m : ι} {w : List ι} (hp : p ≤ m)
-    (hw : ∀ a ∈ w, a ≤ m) : ∀ x ∈ twistCons ρ p w, x ≤ m := by
-  induction w with
-  | nil => simpa [twistCons_nil] using hp
-  | cons a w ih =>
-    rcases le_or_gt p a with h | h
-    · rw [twistCons_cons_of_le ρ w h]
-      simp only [List.mem_cons, forall_eq_or_imp] at hw ⊢
-      exact ⟨hp, hw⟩
-    · rw [twistCons_cons_of_lt ρ w h]
-      simp only [List.mem_cons, forall_eq_or_imp] at hw ⊢
-      exact ⟨((hmaps p) h).le.trans hp, ih hw.2⟩
-
 include hmaps hmono in
 /-- A lower bound for the entries of `twistCons ρ p w` on a sorted list `w`. -/
 private theorem twist_le_of_mem_twistCons {p x : ι} {w : List ι} (hx : x < p)
@@ -388,29 +372,6 @@ private theorem eq_of_word_eq {u v : List ι} (hu : u.SortedLE) (hv : v.SortedLE
     (h : word ρ u = word ρ v) : u = v := by
   rw [← word_apply_nil ρ hu, ← word_apply_nil ρ hv, h]
 
-include hmaps hmono in
-private theorem sortedLE_word_apply (u : List ι) {v : List ι} (hv : v.SortedLE) :
-    (word ρ u v).SortedLE := by
-  induction u with
-  | nil =>
-    rw [word_nil, Function.End.one_apply]
-    exact hv
-  | cons a u ih =>
-    rw [word_cons, Function.End.mul_apply, gen_apply]
-    exact sortedLE_twistCons hmaps hmono a ih
-
-include hmaps in
-private theorem le_of_mem_word_apply {m : ι} {u v : List ι} (hu : ∀ a ∈ u, a ≤ m)
-    (hv : ∀ a ∈ v, a ≤ m) : ∀ x ∈ word ρ u v, x ≤ m := by
-  induction u with
-  | nil =>
-    rw [word_nil, Function.End.one_apply]
-    exact hv
-  | cons a u ih =>
-    rw [word_cons, Function.End.mul_apply, gen_apply]
-    simp only [List.mem_cons, forall_eq_or_imp] at hu
-    exact le_of_mem_twistCons hmaps hu.1 (ih hu.2)
-
 variable (ρ) in
 private theorem length_word_apply (u v : List ι) :
     (word ρ u v).length = u.length + v.length := by
@@ -420,15 +381,30 @@ private theorem length_word_apply (u v : List ι) :
     rw [word_cons, Function.End.mul_apply, gen_apply, length_twistCons, ih, List.length_cons]
     omega
 
-include hmaps hmono hcomp in
-private theorem word_mul_word (u v : List ι) :
-    word ρ u * word ρ v = word ρ (word ρ u v) := by
-  induction u with
-  | nil => rw [word_nil, one_mul, Function.End.one_apply]
-  | cons a u ih =>
-    rw [word_cons, mul_assoc, ih, gen_mul_word hmaps hmono hcomp, Function.End.mul_apply, gen_apply]
+variable (ρ) in
+private theorem twistCons_append_singleton {p a : ι} (h : p ≤ a) (w : List ι) :
+    twistCons ρ p (w ++ [a]) = twistCons ρ p w ++ [a] := by
+  induction w with
+  | nil => exact twistCons_cons_of_le ρ [] h
+  | cons b w ih =>
+    rw [List.cons_append]
+    rcases le_or_gt p b with hp | hp
+    · rw [twistCons_cons_of_le ρ _ hp, twistCons_cons_of_le ρ _ hp]
+      rfl
+    · rw [twistCons_cons_of_lt ρ _ hp, twistCons_cons_of_lt ρ _ hp, ih]
+      rfl
 
-include hmaps hmono hcomp in
+variable (ρ) in
+private theorem word_apply_append_singleton {u : List ι} {a : ι} (hu : ∀ b ∈ u, b ≤ a)
+    (w : List ι) : word ρ u (w ++ [a]) = word ρ u w ++ [a] := by
+  induction u with
+  | nil => rfl
+  | cons b u ih =>
+    simp only [List.mem_cons, forall_eq_or_imp] at hu
+    rw [word_cons, Function.End.mul_apply, Function.End.mul_apply, gen_apply, gen_apply,
+      ih hu.2, twistCons_append_singleton ρ hu.1]
+
+variable (ρ) in
 /-- Right multiplication of a sorted product by a generator. -/
 private theorem word_append_singleton_apply {u : List ι} {a : ι} (hu : (u ++ [a]).SortedLE)
     (p : ι) : word ρ (u ++ [a]) [p] =
@@ -438,25 +414,14 @@ private theorem word_append_singleton_apply {u : List ι} {a : ι} (hu : (u ++ [
     rw [word_append, Function.End.mul_apply, word_cons, Function.End.mul_apply, gen_apply,
       word_nil, Function.End.one_apply]
   rw [happly]
-  have hsing (x : ι) : ([x] : List ι).SortedLE := (List.pairwise_singleton _ _).sortedLE
   split_ifs with hap
   · rw [twistCons_cons_of_le ρ [] hap, word_apply_of_sortedLE]
     · simp
     · simpa using List.sortedLE_append_singleton.mpr ⟨hu, by simpa using hap⟩
   · have hpa : p < a := lt_of_not_ge hap
-    have hρ : ρ a p < a := (hmaps a) hpa
     rw [twistCons_cons_of_lt ρ [] hpa, twistCons_nil]
-    have hpair : [ρ a p, a] = word ρ [ρ a p] [a] := by
-      rw [word_apply_of_sortedLE]
-      · rfl
-      · exact List.sortedLE_cons.2 ⟨by simpa using hρ.le, hsing a⟩
-    rw [hpair, ← Function.End.mul_apply (word ρ u), word_mul_word hmaps hmono hcomp,
-      word_apply_of_sortedLE]
-    exact List.sortedLE_append_singleton.mpr ⟨sortedLE_word_apply hmaps hmono u (hsing _),
-      fun x hx => le_of_mem_word_apply hmaps hua (by simpa using hρ.le) x
-        (List.mem_of_getLast? (Option.mem_def.1 hx))⟩
+    exact word_apply_append_singleton ρ hua [ρ a p]
 
-include hmaps hmono hcomp in
 /-- Right multiplication by a generator is injective on sorted products. -/
 private theorem eq_of_word_apply_singleton_eq {u v : List ι} (hu : u.SortedLE) (hv : v.SortedLE)
     {p : ι} (h : word ρ u [p] = word ρ v [p]) : u = v := by
@@ -471,8 +436,8 @@ private theorem eq_of_word_apply_singleton_eq {u v : List ι} (hu : u.SortedLE) 
       simp [length_word_apply] at this
     have hu' : u.SortedLE := (List.sortedLE_append_singleton.1 hu).1
     have hv' : v.SortedLE := (List.sortedLE_append_singleton.1 hv).1
-    rw [word_append_singleton_apply hmaps hmono hcomp hu,
-      word_append_singleton_apply hmaps hmono hcomp hv] at h
+    rw [word_append_singleton_apply ρ hu,
+      word_append_singleton_apply ρ hv] at h
     by_cases hap : a ≤ p <;> by_cases hcp : c ≤ p <;>
       simp only [hap, hcp, ↓reduceIte] at h
     · exact (List.append_singleton_inj.mp h).1
@@ -512,7 +477,7 @@ private theorem mul_twistGen_injective (p : ι) :
   simp only [Submonoid.coe_mul, Function.End.mul_apply, coe_twistGen, gen_apply, twistCons_nil,
     ← hux, ← hvy] at h
   exact Subtype.ext (hux ▸ hvy ▸ congrArg (word ρ)
-    (eq_of_word_apply_singleton_eq hmaps hmono hcomp hu hv h))
+    (eq_of_word_apply_singleton_eq hu hv h))
 
 include hmaps hmono hcomp in
 /-- Every generator is regular in `twistMonoid ρ`. -/

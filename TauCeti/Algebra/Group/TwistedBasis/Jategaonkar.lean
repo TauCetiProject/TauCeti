@@ -244,6 +244,12 @@ private theorem twist_strictMonoOn (p : Gen T) : StrictMonoOn (twist p) (Set.Iio
     · exact absurd (hpr.of_lt hrq hq) hpq
     · rwa [twist_of_not_under hpr, twist_of_not_under hpq]
 
+private theorem not_under_both {p q r : Gen T} (hqp : q < p) (hpq : ¬Under p q)
+    (hpr : Under p r) (hqr : Under q r) : False := by
+  refine not_agree_of_not_under hqp hpq fun κ hκ => ?_
+  obtain ⟨hq, hp⟩ := max_lt_iff.mp hκ
+  rw [← hqr.2 κ hq, hpr.2 κ hp]
+
 private theorem twist_twist {p q r : Gen T} (hqp : q < p) :
     twist p (twist q r) = twist (twist p q) (twist p r) := by
   by_cases hpq : Under p q
@@ -266,20 +272,12 @@ private theorem twist_twist {p q r : Gen T} (hqp : q < p) :
           rw [h.2 κ (hpq.1.trans hκ), bump_addr_of_ne p q hpq.1 hκ.ne', hpq.2 κ hκ]⟩
         rw [twist_of_not_under hpr, twist_of_not_under h]
   · rw [twist_of_not_under hpq]
-    have hmax {κ : T} (hκ : max q.level p.level < κ) : q.level < κ ∧ p.level < κ := by
-      simpa using hκ
     by_cases hpr : Under p r <;> by_cases hqr : Under q r
-    · refine absurd (fun κ hκ => ?_) (not_agree_of_not_under hqp hpq)
-      rw [← hqr.2 κ (hmax hκ).1, hpr.2 κ (hmax hκ).2]
-    · have h : ¬Under q (bump p r hpr.1) := fun h => by
-        refine not_agree_of_not_under hqp hpq fun κ hκ => ?_
-        rw [← h.2 κ (hmax hκ).1, bump_addr_of_ne p r hpr.1 (hmax hκ).2.ne', hpr.2 κ (hmax hκ).2]
-      rw [twist_of_not_under hqr, twist_of_under hpr, twist_of_not_under h]
-    · have h : ¬Under p (bump q r hqr.1) := fun h => by
-        refine not_agree_of_not_under hqp hpq fun κ hκ => ?_
-        rw [← hqr.2 κ (hmax hκ).1, ← bump_addr_of_ne q r hqr.1 (hmax hκ).1.ne',
-          h.2 κ (hmax hκ).2]
-      rw [twist_of_not_under hpr, twist_of_under hqr, twist_of_not_under h]
+    · exact (not_under_both hqp hpq hpr hqr).elim
+    · rw [twist_of_not_under hqr, twist_of_under hpr,
+        twist_of_not_under (not_under_both hqp hpq hpr.bump)]
+    · rw [twist_of_not_under hpr, twist_of_under hqr,
+        twist_of_not_under (fun h => not_under_both hqp hpq h hqr.bump)]
     · rw [twist_of_not_under hqr, twist_of_not_under hpr, twist_of_not_under hqr]
 
 /-! ### Moving the generators of zero address to the end -/
