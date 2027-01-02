@@ -65,13 +65,11 @@ substitution `t ↦ u t`. Since `f ≠ 0`, this forces `(n + 1) log u = 0`
 public section
 
 open Filter Polynomial NormedSpace
-open scoped Topology
+open scoped NormedField Topology Valued
 
 namespace TauCeti
 
 section Main
-
-open scoped NormedField Valued
 
 variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [NontriviallyNormedField L] [IsUltrametricDist L] [CompleteSpace L] [NormedAlgebra K L]
