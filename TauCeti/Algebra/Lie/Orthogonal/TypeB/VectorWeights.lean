@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.Weights.Basis
 The diagonal Cartan `diag(0, d, -d)` of `LieAlgebra.Orthogonal.typeB ι K` acts diagonally on the
 standard basis of the standard module `Unit ⊕ ι ⊕ ι → K`: the middle basis vector has weight `0`,
 and the basis vectors in the two copies of `ι` have the opposite coordinate weights `εᵢ` and `-εᵢ`.
-These are all of its weights.
+Over a domain, these are all of its weights.
 
 The **lattice of vector weights** is the `ℤ`-span of the coordinate functionals `εᵢ`, the weights
 of the standard module. In coordinates it consists of the weights with integer coordinates. It is
@@ -42,11 +42,11 @@ no such construction.
   coordinates.
 * `TauCeti.lie_typeBDiagonalCartan_single`: the diagonal Cartan acts on each standard basis vector
   by its coordinate weight `TauCeti.typeBCoordinateWeight`.
-* `TauCeti.genWeightSpace_typeBStandard_ne_bot_iff`: the weights of the standard module are `0`
-  and the `±εᵢ`.
+* `TauCeti.genWeightSpace_typeBStandard_ne_bot_iff`: over a domain, the weights of the standard
+  module are `0` and the `±εᵢ`.
 * `TauCeti.typeBCoordinateWeight_mem_typeBVectorWeightLattice`: they are vector weights.
-* `LieModule.Weight.exists_mem_typeBVectorWeightLattice_standard`: every weight of the standard
-  module is a vector weight.
+* `LieModule.Weight.exists_mem_typeBVectorWeightLattice_standard`: over a domain, every weight of
+  the standard module is a vector weight.
 
 ## References
 
@@ -118,11 +118,19 @@ theorem typeBCoordinateWeight_mem_typeBVectorWeightLattice (j : Unit ⊕ ι ⊕ 
     typeBCoordinateWeight (K := K) j ∈ typeBVectorWeightLattice K ι := by
   rcases j with j | j | j <;> simp
 
+/-- The diagonal Cartan acts triangularizably on the standard module: the standard basis
+diagonalizes it. -/
+instance instIsTriangularizableTypeBStandard :
+    IsTriangularizable K (typeBDiagonalCartan K ι) (Unit ⊕ ι ⊕ ι → K) :=
+  (Pi.basisFun K (Unit ⊕ ι ⊕ ι)).isTriangularizable_of_weight_basis
+    (μ := typeBCoordinateWeight) fun j A ↦ by
+      simpa only [Pi.basisFun_apply] using lie_typeBDiagonalCartan_single A j
+
 end CommRing
 
-section Field
+section Domain
 
-variable {K : Type u} [Field K] {ι : Type v} [Fintype ι] [DecidableEq ι]
+variable {K : Type u} [CommRing K] [IsDomain K] {ι : Type v} [Fintype ι] [DecidableEq ι]
 
 /-- **The weights of the standard module are `0` and the `±εᵢ`**, the weights of its standard
 basis vectors. -/
@@ -133,15 +141,7 @@ theorem genWeightSpace_typeBStandard_ne_bot_iff (χ : typeBDiagonalCartan K ι �
     (μ := typeBCoordinateWeight) (fun j A ↦ ?_) χ
   simpa only [Pi.basisFun_apply] using lie_typeBDiagonalCartan_single A j
 
-/-- The diagonal Cartan acts triangularizably on the standard module: the standard basis
-diagonalizes it. -/
-instance instIsTriangularizableTypeBStandard :
-    IsTriangularizable K (typeBDiagonalCartan K ι) (Unit ⊕ ι ⊕ ι → K) :=
-  (Pi.basisFun K (Unit ⊕ ι ⊕ ι)).isTriangularizable_of_weight_basis
-    (μ := typeBCoordinateWeight) fun j A ↦ by
-      simpa only [Pi.basisFun_apply] using lie_typeBDiagonalCartan_single A j
-
-end Field
+end Domain
 
 end TauCeti
 
@@ -151,7 +151,7 @@ open TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {K : Type*} [CommRing K] [IsDomain K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Every weight of the standard module is a vector weight. -/
 theorem exists_mem_typeBVectorWeightLattice_standard

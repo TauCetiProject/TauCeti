@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Weights.Cartan
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.DiagonalCartan
 import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
+import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.Algebra.Lie.Weights.Semisimple
 
 /-!
 # Root-space coordinates for the split odd orthogonal Lie algebra
@@ -19,13 +22,19 @@ datum.
 `TauCeti.Algebra.Lie.Orthogonal.TypeB.Root.AllGenerators` locates all five standard root-generator
 families in their root spaces.
 
-Generalized root spaces are honest simultaneous eigenspaces over a reduced ring. Over a domain,
-a root vector is supported exactly on entries of the requested weight. Neither statement
+Generalized root spaces are honest simultaneous eigenspaces over a reduced ring. Without zero
+divisors, a root vector is supported exactly on entries of the requested weight. Neither statement
 requires characteristic zero or invertibility of two.
 
-The diagonal-operator argument follows the existing type-D construction in
-`TauCeti.Algebra.Lie.Orthogonal.TypeD.Root.Space`, reusing the ambient diagonal action from
-`TauCeti.Algebra.Lie.GeneralLinear.Root.Space`.
+## Main results
+
+* `TauCeti.rootSpace_typeBDiagonalCartan_eq_weightSpace`: over a reduced ring, generalized root
+  spaces are honest simultaneous eigenspaces.
+* `TauCeti.rootSpace_typeBDiagonalCartan_apply_eq_zero_of_isRegular`: over any commutative ring, an
+  entry of a generalized root vector vanishes when its weight difference from the root takes a
+  regular value.
+* `TauCeti.mem_rootSpace_typeBDiagonalCartan_iff`: without zero divisors, membership is
+  equivalent to entrywise support on positions of the requested weight.
 
 ## References
 
@@ -149,7 +158,7 @@ theorem toEnd_typeBDiagonalCartan_matrix_eq_toLin_diagonal (A : typeBDiagonalCar
           typeBMatrixWeight p.1 p.2 A) := by
   obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
   let D : diagonalCartan K (Unit ⊕ ι ⊕ ι) :=
-    ⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_diagonalCartan d⟩
+    ⟨typeBDiagonalMatrix d, mem_diagonalCartan_iff_isDiag.mpr (isDiag_typeBDiagonalMatrix d)⟩
   -- Both restrictions act by the same ambient commutator; identify the acting endomorphism.
   have h : LieModule.toEnd K (typeBDiagonalCartan K ι)
       (Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) A =
@@ -166,30 +175,15 @@ theorem toEnd_typeBDiagonalCartan_matrix_eq_toLin_diagonal (A : typeBDiagonalCar
 /-- Over a reduced ring, the root spaces for the split diagonal Cartan are honest simultaneous
 eigenspaces rather than merely generalized eigenspaces. -/
 theorem rootSpace_typeBDiagonalCartan_eq_weightSpace
-    [IsReduced K]
-    (χ : Module.Dual K (typeBDiagonalCartan K ι)) :
+    [IsReduced K] (χ : typeBDiagonalCartan K ι → K) :
     LieAlgebra.rootSpace (typeBDiagonalCartan K ι) χ =
-      LieModule.weightSpace (LieAlgebra.Orthogonal.typeB ι K)
-        (χ : typeBDiagonalCartan K ι → K) := by
-  refine le_antisymm (fun X hX => ?_) (LieModule.weightSpace_le_genWeightSpace _ _)
-  rw [LieModule.mem_weightSpace]
-  intro A
-  let inc := ((LieAlgebra.Orthogonal.typeB ι K).incl').restrictLie
-    (typeBDiagonalCartan K ι)
-  have hambient : (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) ∈
-      LieModule.genWeightSpace (Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) χ := by
-    exact LieModule.map_genWeightSpace_le inc ⟨X, hX, rfl⟩
-  have hA : (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) ∈ Module.End.maxGenEigenspace
-      (LieModule.toEnd K (typeBDiagonalCartan K ι)
-        (Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) A) (χ A) := by
-    have := LieModule.genWeightSpace_le_genWeightSpaceOf
-      (Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) A _ hambient
-    rwa [LieModule.mem_genWeightSpaceOf, ← Module.End.mem_maxGenEigenspace] at this
-  rw [toEnd_typeBDiagonalCartan_matrix_eq_toLin_diagonal,
-    maxGenEigenspace_toLin_diagonal_eq_eigenspace_of_isReduced,
-    Module.End.mem_eigenspace_iff, ← toEnd_typeBDiagonalCartan_matrix_eq_toLin_diagonal,
-    LieModule.toEnd_apply_apply] at hA
-  exact Subtype.ext hA
+      LieModule.weightSpace (LieAlgebra.Orthogonal.typeB ι K) χ :=
+  genWeightSpace_eq_weightSpace_of_injective
+    (f := (LieAlgebra.Orthogonal.typeB ι K).incl'.restrictLie (typeBDiagonalCartan K ι))
+    (by simp) <|
+    genWeightSpace_eq_weightSpace_of_maxGenEigenspace_eq_eigenspace (fun A μ => by
+      rw [toEnd_typeBDiagonalCartan_matrix_eq_toLin_diagonal,
+        maxGenEigenspace_toLin_diagonal_eq_eigenspace_of_isReduced]) χ
 
 /-- The diagonal Cartan acts on each ambient matrix entry through its signed coordinate-difference
 weight. The matrix need not itself lie in the type-`B` subalgebra. -/
@@ -198,85 +192,67 @@ theorem typeBDiagonalCartan_lie_apply (A : typeBDiagonalCartan K ι)
     (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) (a b : Unit ⊕ ι ⊕ ι) :
     ⁅(A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K),
         X⁆ a b = typeBMatrixWeight a b A * X a b := by
-  have hA : (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) ∈ diagonalCartan K (Unit ⊕ ι ⊕ ι) := by
-    rw [mem_diagonalCartan_iff_isDiag]
+  have hA : (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K).IsDiag := by
     obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
-    rw [hd]
-    exact mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan d)
-  rw [lie_apply_of_mem_diagonalCartan hA, typeBMatrixWeight_apply]
+    exact hd ▸ isDiag_typeBDiagonalMatrix d
+  rw [hA.lie_apply, typeBMatrixWeight_apply]
+
+/-- Reading off the `(a, b)` entry of a type-`B` matrix turns the action of the diagonal Cartan
+into scaling by the weight of that entry. -/
+private theorem entryLinearMap_comp_incl_typeBDiagonalCartan_lie (A : typeBDiagonalCartan K ι)
+    (Y : LieAlgebra.Orthogonal.typeB ι K) (a b : Unit ⊕ ι ⊕ ι) :
+    ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeB ι K).incl.toLinearMap) ⁅A, Y⁆ =
+      typeBMatrixWeight a b A •
+        ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeB ι K).incl.toLinearMap) Y := by
+  simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+    entryLinearMap_apply, LieSubalgebra.coe_bracket_of_module, LieSubalgebra.coe_bracket,
+    smul_eq_mul, typeBDiagonalCartan_lie_apply]
 
 /-- An entry of a generalized root vector vanishes when its weight difference from the root is
 regular at some element of the diagonal Cartan. No reducedness or domain hypothesis is needed. -/
 theorem rootSpace_typeBDiagonalCartan_apply_eq_zero_of_isRegular
-    {χ : Module.Dual K (typeBDiagonalCartan K ι)}
+    {χ : typeBDiagonalCartan K ι → K}
     {X : LieAlgebra.Orthogonal.typeB ι K}
     (hX : X ∈ LieAlgebra.rootSpace (typeBDiagonalCartan K ι) χ)
     (a b : Unit ⊕ ι ⊕ ι) (A : typeBDiagonalCartan K ι)
     (hreg : IsRegular (typeBMatrixWeight a b A - χ A)) :
     (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = 0 := by
-  let ev : LieAlgebra.Orthogonal.typeB ι K →ₗ[K] K :=
-    ((LinearMap.proj (R := K) b).comp (LinearMap.proj (R := K) a)).comp
-      (LieAlgebra.Orthogonal.typeB ι K).toSubmodule.subtype
-  have ev_apply (Y : LieAlgebra.Orthogonal.typeB ι K) :
-      ev Y = (Y : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b := by
-    rfl
-  have hev : (typeBMatrixWeight a b A • (1 : Module.End K K)).comp ev =
-      ev.comp (LieModule.toEnd K (typeBDiagonalCartan K ι)
-        (LieAlgebra.Orthogonal.typeB ι K) A) := by
-    ext Y
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, one_apply_eq_self,
-      ev_apply, smul_eq_mul, LieModule.toEnd_apply_apply,
-      LieSubalgebra.coe_bracket_of_module, LieSubalgebra.coe_bracket,
-      typeBDiagonalCartan_lie_apply]
-  -- Entry evaluation intertwines the Cartan action with scalar multiplication.
-  have hentry := Module.End.mapsTo_genEigenspace_of_comp ev hev (χ A) ⊤
-    ((Module.End.mem_maxGenEigenspace _ _ _).mpr
-      ((LieModule.mem_genWeightSpace _ _ _).mp hX A))
-  obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp hentry
-  rw [← sub_smul (typeBMatrixWeight a b A) (χ A) (1 : Module.End K K), smul_pow] at hk
-  have hab : (typeBMatrixWeight a b A - χ A) ^ k *
-      (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = 0 := by
-    simpa only [one_pow, LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul,
-      ev_apply] using hk
-  exact (isRegular_iff_eq_zero_of_mul.mp (hreg.pow k)).1 _ hab
+  simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+    entryLinearMap_apply] using
+    apply_eq_zero_of_mem_genWeightSpace hX A
+      ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeB ι K).incl.toLinearMap)
+      (fun Y => entryLinearMap_comp_incl_typeBDiagonalCartan_lie A Y a b) hreg.left.isSMulRegular
 
 /-- A type-`B` matrix supported on entries of weight `χ` belongs to the `χ` root space. -/
 theorem mem_rootSpace_typeBDiagonalCartan_of_forall
-    {χ : Module.Dual K (typeBDiagonalCartan K ι)}
+    {χ : typeBDiagonalCartan K ι → K}
     {X : LieAlgebra.Orthogonal.typeB ι K}
-    (h : ∀ a b, typeBMatrixWeight a b ≠ χ →
+    (h : ∀ a b, (typeBMatrixWeight a b : typeBDiagonalCartan K ι → K) ≠ χ →
       (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = 0) :
-    X ∈ LieAlgebra.rootSpace (typeBDiagonalCartan K ι) χ := by
-  refine LieModule.weightSpace_le_genWeightSpace _ _ ?_
-  rw [LieModule.mem_weightSpace]
-  intro A
-  apply Subtype.ext
-  ext a b
-  rw [SetLike.val_smul, Matrix.smul_apply, smul_eq_mul]
-  simp only [LieSubalgebra.coe_bracket_of_module, LieSubalgebra.coe_bracket]
-  rw [typeBDiagonalCartan_lie_apply]
-  by_cases hab : typeBMatrixWeight a b = χ
-  · rw [congrArg (fun f : Module.Dual K (typeBDiagonalCartan K ι) => f A) hab]
-  · rw [h a b hab, mul_zero, mul_zero]
+    X ∈ LieAlgebra.rootSpace (typeBDiagonalCartan K ι) χ :=
+  LieModule.weightSpace_le_genWeightSpace _ _ <|
+    mem_weightSpace_of_forall_apply_eq_zero
+      (φ := fun p : (Unit ⊕ ι ⊕ ι) × (Unit ⊕ ι ⊕ ι) =>
+        (entryLinearMap K K p.1 p.2).comp (LieAlgebra.Orthogonal.typeB ι K).incl.toLinearMap)
+      (fun p A Y => entryLinearMap_comp_incl_typeBDiagonalCartan_lie A Y p.1 p.2)
+      (fun _ hm => Subtype.ext (Matrix.ext fun a b => by simpa using hm (a, b)))
+      fun p hp => by
+        simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+          entryLinearMap_apply] using h p.1 p.2 hp
 
-/-- Over a domain, a matrix in the split type-`B` Lie algebra belongs to the root space of `χ`
-exactly when all entries whose signed coordinate difference is not `χ` vanish. -/
+/-- For `[NoZeroDivisors K]`, a matrix in the split type-`B` Lie algebra belongs to the root space
+of `χ` exactly when all entries whose signed coordinate difference is not `χ` vanish. -/
 @[simp]
 theorem mem_rootSpace_typeBDiagonalCartan_iff
-    [IsDomain K]
-    (χ : Module.Dual K (typeBDiagonalCartan K ι))
+    [NoZeroDivisors K]
+    (χ : typeBDiagonalCartan K ι → K)
     (X : LieAlgebra.Orthogonal.typeB ι K) :
     X ∈ LieAlgebra.rootSpace (typeBDiagonalCartan K ι) χ ↔
-      ∀ a b, typeBMatrixWeight a b ≠ χ →
+      ∀ a b, (typeBMatrixWeight a b : typeBDiagonalCartan K ι → K) ≠ χ →
         (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = 0 := by
   refine ⟨fun hX a b hab => ?_, mem_rootSpace_typeBDiagonalCartan_of_forall⟩
-  obtain ⟨k, hk⟩ : ∃ k, typeBMatrixWeight a b
-      (typeBDiagonalCartanBasis (K := K) (ι := ι) k) ≠
-        χ (typeBDiagonalCartanBasis (K := K) (ι := ι) k) := by
-    by_contra hcon
-    push Not at hcon
-    exact hab ((typeBDiagonalCartanBasis (K := K) (ι := ι)).ext hcon)
-  exact rootSpace_typeBDiagonalCartan_apply_eq_zero_of_isRegular hX a b _
-    (isRegular_iff_ne_zero.mpr (sub_ne_zero.mpr hk))
+  obtain ⟨A, hA⟩ := Function.ne_iff.mp hab
+  exact rootSpace_typeBDiagonalCartan_apply_eq_zero_of_isRegular hX a b A
+    (IsRegular.of_ne_zero (sub_ne_zero.mpr hA))
 
 end TauCeti

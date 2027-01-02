@@ -54,7 +54,7 @@ private theorem mem_of_commute {d : m → ℝ} (hd : Function.Injective d) {Z : 
 
 private theorem commute_of_mem {X Y : Matrix m m ℝ} (hX : X ∈ (diagonalCartan ℝ m).toSubmodule)
     (hY : Y ∈ (diagonalCartan ℝ m).toSubmodule) : Commute X Y :=
-  commute_iff_lie_eq.2 (lie_eq_zero_of_isDiag (mem_diagonalCartan_iff_isDiag.1 hX)
+  commute_iff_lie_eq.2 ((mem_diagonalCartan_iff_isDiag.1 hX).lie_eq_zero
     (mem_diagonalCartan_iff_isDiag.1 hY))
 
 private theorem exists_injective (m : Type*) [Finite m] : ∃ d : m → ℝ, Function.Injective d :=

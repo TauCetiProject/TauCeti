@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import Mathlib.LinearAlgebra.BilinearForm.Hom
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+import TauCeti.Algebra.Lie.Matrix.Diagonal
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.UnitaryGroup.MaximalTorus
 import TauCeti.Analysis.Matrix.UnitaryGroup.Weyl
@@ -343,7 +343,7 @@ theorem lieInvariant_weightedDiagBilinForm :
   intro X Y Z
   have hlie (A B : torusSemidirectZ2Subgroup.matrixLieAlgebra) : ⁅A, B⁆ = 0 := Subtype.ext <| by
     rw [LieSubalgebra.coe_bracket, LieRing.of_associative_ring_bracket, ← Ring.lie_def]
-    exact TauCeti.lie_eq_zero_of_isDiag (isDiag_of_mem A) (isDiag_of_mem B)
+    exact (isDiag_of_mem A).lie_eq_zero (isDiag_of_mem B)
   simp [hlie]
 
 /-- Conjugation by the swap matrix `!![0, 1; 1, 0] ∈ T² ⋊ ℤ/2` exchanges `e₁` and `e₂`, so

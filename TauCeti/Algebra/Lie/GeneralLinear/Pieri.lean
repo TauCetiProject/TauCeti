@@ -214,7 +214,7 @@ private theorem lie_single_self_pieriVec (hv : IsGlHighestWeightVector mu v) (s 
     · rw [pieriVec_of_gt hts, lie_smul, lie_sum, Finset.smul_sum, Finset.smul_sum,
         Finset.smul_sum]
       refine Finset.sum_congr rfl fun r hr => ?_
-      rw [lie_single_self_lie_single_eq_smul (fun k => ih r (Finset.mem_Iio.mp hr) k),
+      rw [lie_single_self_lie_single_eq_smul (ih r (Finset.mem_Iio.mp hr) _),
         smul_comm (α := M)]
       congr 1
       simp only [Pi.add_apply, Pi.sub_apply]
