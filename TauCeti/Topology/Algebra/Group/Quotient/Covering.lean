@@ -41,6 +41,8 @@ of a compact connected Lie group `G` is open in its centralizer `C`, as both hav
   `G ⧸ H → G ⧸ K` is a local homeomorphism.
 * `Subgroup.isCoveringMap_quotientMapOfLE`: if moreover `K` is closed and `G ⧸ H` is compact, it is
   a covering map.
+* `Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore`: it is also a covering map if the
+  normal core of `H` in `K` is open in `K`, for instance if `H` is open of finite index in `K`.
 * `Subgroup.eq_of_isOpen_subgroupOf_of_simplyConnectedSpace`: if moreover `G ⧸ H` is
   path-connected and `G ⧸ K` is simply connected, then `H = K`.
 
@@ -58,6 +60,20 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {H K : Subgroup G}
 
+/-- For an open subgroup `N` of a subgroup `K` of `G` there is an open `V ∋ 1` in `G` such that
+`V⁻¹ V` meets `K` only inside `N`. -/
+@[to_additive]
+private theorem exists_isOpen_inv_mul_mem {N : Subgroup K} (hN : IsOpen (N : Set K)) :
+    ∃ V : Set G, IsOpen V ∧ 1 ∈ V ∧ ∀ v ∈ V, ∀ w ∈ V, ∀ hk : v⁻¹ * w ∈ K, (⟨_, hk⟩ : K) ∈ N := by
+  have h1 := hN.mem_nhds N.one_mem
+  rw [nhds_subtype_eq_comap] at h1
+  obtain ⟨U, hU, hUN⟩ := h1
+  have hc : Filter.Tendsto (fun p : G × G ↦ p.1⁻¹ * p.2) (𝓝 (1, 1)) (𝓝 1) :=
+    (continuous_fst.inv.mul continuous_snd).tendsto' _ _ (by simp)
+  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 (hc hU)
+  obtain ⟨V, hV, hVo, hV1⟩ := mem_nhds_iff.1 (Filter.inter_mem hA hB)
+  exact ⟨V, hVo, hV1, fun v hv w hw _ ↦ hUN (hAB (Set.mk_mem_prod (hV hv).1 (hV hw).2))⟩
+
 /-- **The projection to the coset space of a larger subgroup is a local homeomorphism** when the
 smaller subgroup is open in the larger one: for `H ≤ K` with `H` open in `K`, the projection
 `G ⧸ H → G ⧸ K`, `[g] ↦ [g]`, is a local homeomorphism. -/
@@ -65,19 +81,7 @@ smaller subgroup is open in the larger one: for `H ≤ K` with `H` open in `K`, 
 homeomorphism** when the smaller subgroup is open in the larger one. -/]
 theorem isLocalHomeomorph_quotientMapOfLE (h : H ≤ K)
     (hH : IsOpen (H.subgroupOf K : Set K)) : IsLocalHomeomorph (quotientMapOfLE h) := by
-  -- A neighbourhood `U` of `1` meets `K` only inside `H`, and `V⁻¹ V ⊆ U`.
-  obtain ⟨U, hU, hUH⟩ : ∃ U ∈ 𝓝 (1 : G), ∀ k : K, (k : G) ∈ U → (k : G) ∈ H := by
-    have h1 : (H.subgroupOf K : Set K) ∈ 𝓝 (1 : K) := hH.mem_nhds (H.subgroupOf K).one_mem
-    rw [nhds_subtype_eq_comap] at h1
-    obtain ⟨U, hU, hUH⟩ := h1
-    exact ⟨U, hU, fun k hk ↦ Subgroup.mem_subgroupOf.mp (hUH hk)⟩
-  obtain ⟨V, hVo, hV1, hVU⟩ : ∃ V : Set G, IsOpen V ∧ (1 : G) ∈ V ∧ ∀ v ∈ V, ∀ v' ∈ V,
-      v⁻¹ * v' ∈ U := by
-    have hc : Filter.Tendsto (fun p : G × G ↦ p.1⁻¹ * p.2) (𝓝 (1, 1)) (𝓝 1) :=
-      (continuous_fst.inv.mul continuous_snd).tendsto' _ _ (by simp)
-    obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 (hc hU)
-    obtain ⟨V, hVsub, hVo, hV1⟩ := mem_nhds_iff.mp (Filter.inter_mem hA hB)
-    exact ⟨V, hVo, hV1, fun v hv v' hv' ↦ hAB (Set.mk_mem_prod (hVsub hv).1 (hVsub hv').2)⟩
+  obtain ⟨V, hVo, hV1, hVH⟩ := exists_isOpen_inv_mul_mem hH
   refine isLocalHomeomorph_iff_isOpenEmbedding_restrict.mpr fun x ↦ ?_
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
   -- The image `W` of `g V` in `G ⧸ H` is an open neighbourhood of `[g]` on which `p` is injective.
@@ -91,7 +95,7 @@ theorem isLocalHomeomorph_quotientMapOfLE (h : H ≤ K)
     have hk : (g * v)⁻¹ * (g * v') = v⁻¹ * v' := by
       rw [mul_inv_rev, mul_assoc, inv_mul_cancel_left]
     simp only [hk] at he ⊢
-    exact hUH ⟨_, he⟩ (hVU v hv v' hv')
+    exact mem_subgroupOf.1 (hVH v hv v' hv' he)
   refine ⟨W, hWo.mem_nhds hgW, .of_continuous_injective_isOpenMap ?_ ?_ ?_⟩
   · exact (continuous_quotientMapOfLE h).comp continuous_subtypeVal
   · exact Set.injOn_iff_injective.mp hinj
@@ -112,6 +116,66 @@ theorem isCoveringMap_quotientMapOfLE [CompactSpace (G ⧸ H)] (h : H ≤ K)
   -- `H` is closed, which makes `G ⧸ H` Hausdorff (through `QuotientGroup.instT1Space`).
   have : IsClosed (H : Set G) := isClosed_of_isOpen_subgroupOf h hK hH
   exact isLocalHomeomorph_iff_isCoveringMap.mp (isLocalHomeomorph_quotientMapOfLE h hH)
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- If `v⁻¹ w` lies in the normal core of `H` in `K`, then for `k, l ∈ K` the cosets `g v k H` and
+`g w l H` are equal exactly when `k H = l H`. -/
+@[to_additive]
+private theorem mk_mul_eq_mk_mul_iff_of_mem_normalCore (g : G) {v w : G} {hk : v⁻¹ * w ∈ K}
+    (hvw : (⟨_, hk⟩ : K) ∈ (H.subgroupOf K).normalCore) {k l : K} :
+    ((g * v * k : G) : G ⧸ H) = (g * w * l : G) ↔ (k : K ⧸ H.subgroupOf K) = l := by
+  have hn := normalCore_le _ ((H.subgroupOf K).normalCore_normal.conj_mem _ hvw k⁻¹)
+  rw [QuotientGroup.eq, QuotientGroup.eq, ← (H.subgroupOf K).mul_mem_cancel_left hn, mem_subgroupOf]
+  simp [mul_assoc]
+
+/-- **The projection to the coset space of a larger subgroup is a covering map** when the normal
+core of the smaller subgroup in the larger one is open in it: for `H ≤ K`, the projection
+`G ⧸ H → G ⧸ K` is a covering map if `H` is open and normal in `K`, or if `H` is open and of finite
+index in `K`. Neither subgroup needs to be closed. -/
+@[to_additive /-- **The projection to the coset space of a larger additive subgroup is a covering
+map** when the normal core of the smaller subgroup in the larger one is open in it, for instance
+when the smaller subgroup is open and of finite index. Neither subgroup needs to be closed. -/]
+theorem isCoveringMap_quotientMapOfLE_of_isOpen_normalCore (h : H ≤ K)
+    (hH : IsOpen ((H.subgroupOf K).normalCore : Set K)) : IsCoveringMap (quotientMapOfLE h) := by
+  have hl := isLocalHomeomorph_quotientMapOfLE h (isOpen_mono (normalCore_le _) hH)
+  obtain ⟨V, hVo, hV1, hVN⟩ := exists_isOpen_inv_mul_mem hH
+  let _ : TopologicalSpace (K ⧸ H.subgroupOf K) := ⊥
+  have : DiscreteTopology (K ⧸ H.subgroupOf K) := ⟨rfl⟩
+  refine IsFiberBundle.isCoveringMap (F := K ⧸ H.subgroupOf K) <|
+    QuotientGroup.mk_surjective.forall.2 fun g ↦ ?_
+  have : Nonempty ((G ⧸ K) → G ⧸ H) := ⟨fun _ ↦ (g : G ⧸ H)⟩
+  -- The sheets over `g V K / K` are the sets `g V k H / H`, for `k H` in `K / H`.
+  have key {v w : G} (hv : v ∈ V) (hw : w ∈ V) (k l : K)
+      (he : ((g * v : G) : G ⧸ K) = (g * w : G)) :
+      ((g * v * k : G) : G ⧸ H) = (g * w * l : G) ↔ (k : K ⧸ H.subgroupOf K) = l := by
+    rw [QuotientGroup.eq, mul_inv_rev, mul_assoc, inv_mul_cancel_left] at he
+    exact mk_mul_eq_mk_mul_iff_of_mem_normalCore g (hVN v hv w hw he)
+  let p (v : G) : G ⧸ K := (g * v : G)
+  let s (k : K ⧸ H.subgroupOf K) (v : G) : G ⧸ H := (g * v * (k.out : G) : G)
+  have hps (k v) : quotientMapOfLE h (s k v) = p v := by simp [s, p]
+  have hS (k) : IsOpen (s k '' V) :=
+    (QuotientGroup.isOpenMap_coe.comp ((isOpenMap_mul_right _).comp (isOpenMap_mul_left g))) _ hVo
+  have hW : IsOpen (p '' V) := (QuotientGroup.isOpenMap_coe.comp (isOpenMap_mul_left g)) _ hVo
+  have hsurj (k) : Set.SurjOn (quotientMapOfLE h) (s k '' V) (p '' V) := by
+    rintro _ ⟨v, hv, rfl⟩
+    exact ⟨_, ⟨v, hv, rfl⟩, hps k v⟩
+  refine ⟨hW.trivializationDiscrete (fun k ↦ s k '' V) _ (fun k T hT ↦ ⟨fun ho ↦
+    (ho.preimage hl.continuous).inter (hS k), fun ho ↦ ?_⟩) (fun k ↦ ?_) hsurj
+      (fun k l hkl ↦ Set.disjoint_left.2 ?_) ?_, ⟨1, hV1, by simp [p]⟩⟩
+  · rw [← Set.inter_eq_left.2 (hT.trans (hsurj k)), ← Set.image_preimage_inter]
+    exact hl.isOpenMap _ ho
+  · rintro _ ⟨v, hv, rfl⟩ _ ⟨w, hw, rfl⟩ he
+    rw [hps, hps] at he
+    exact (key hv hw _ _ he).2 rfl
+  · rintro _ ⟨v, hv, rfl⟩ ⟨w, hw, he⟩
+    have he' := congrArg (quotientMapOfLE h) he
+    rw [hps, hps] at he'
+    exact hkl (by simpa using ((key hw hv _ _ he').1 he).symm)
+  · refine QuotientGroup.mk_surjective.forall.2 ?_
+    rintro x ⟨v, hv, he⟩
+    refine Set.mem_iUnion.2 ⟨((⟨_, QuotientGroup.eq.1 he⟩ : K) : K ⧸ _), v, hv, ?_⟩
+    exact ((key hv hv _ ⟨_, QuotientGroup.eq.1 he⟩ rfl).2 (QuotientGroup.out_eq' _)).trans
+      (congrArg QuotientGroup.mk (mul_inv_cancel_left (g * v) x))
 
 /-- **A subgroup open in a larger subgroup with simply connected coset space is equal to it**,
 when its own coset space is compact and path-connected: if `H ≤ K` with `H` open in the closed

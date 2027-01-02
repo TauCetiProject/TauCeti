@@ -39,12 +39,12 @@ finite covering map of degree `[U : U']`, and a principal `U/U'`-covering when `
   `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent`. By the same file the
   action is properly discontinuous for these `K_∞` even if `G` is not reductive.
 
-The projection `G(𝔸_K)/K_∞U' → G(𝔸_K)/K_∞U` is a local homeomorphism, and the level map is the map
-it induces on the orbit spaces of `G(K)`. So the level map is a local homeomorphism as soon as the
-orbit projection of `G(K)` on `G(𝔸_K)/K_∞U` is a quotient covering map. It is then a principal
-covering if `U'` is normal in `U`, and a finite covering if `U'` has finite index in `U`, as
-`X_{U'}` is a quotient of the principal covering for the normal core of `U'` in `U`. These
-statements need no condition on `U` and `K_∞`, and hold over every Dedekind domain.
+The level map is the map which the projection `G(𝔸_K)/K_∞U' → G(𝔸_K)/K_∞U` induces on the orbit
+spaces of `G(K)`. This projection is a local homeomorphism, and a covering map if `U'` has finite
+index in `U`. Both properties descend to the level map as soon as the orbit projection of `G(K)` on
+`G(𝔸_K)/K_∞U` is a quotient covering map. If `U'` is normal in `U`, then the level map is a
+principal covering. These statements need no condition on `U` and `K_∞`, and hold over every
+Dedekind domain.
 
 The orbit projection is a quotient covering map if `G(𝔸_K)` is locally compact, `U` is closed,
 `G(K)` acts properly discontinuously and the arithmetic groups `Γ_{x,U}` are torsion free. The
@@ -57,9 +57,10 @@ covering map. The degree and the freeness of the action of `U/U'` do not need it
 that `G(K)` acts freely on `G(𝔸_K)/K_∞U`.
 
 The archimedean level can shrink too, from `K_∞` to a subgroup `K_∞'`. The level map is proper if
-`U/U'` and `K_∞/K_∞'` are compact, it has degree `[K_∞ : K_∞'] [U : U']` if `G(K)` acts freely on
-`G(𝔸_K)/K_∞U`, and it is a local homeomorphism if the orbit projection is a quotient covering map
-and `U'` and `K_∞'` are open in `U` and `K_∞`. The coverings are stated for a fixed `K_∞`, as their
+`U/U'` and `K_∞/K_∞'` are compact, and it has degree `[K_∞ : K_∞'] [U : U']` if `G(K)` acts freely
+on `G(𝔸_K)/K_∞U`. Suppose that the orbit projection is a quotient covering map and that `U'` and
+`K_∞'` are open in `U` and `K_∞`. Then the level map is a local homeomorphism, and a finite covering
+if `U'` and `K_∞'` have finite index. The principal coverings are stated for a fixed `K_∞`, as their
 groups are quotients of `U`.
 
 ## Main declarations
@@ -354,33 +355,31 @@ theorem isQuotientCoveringMap_levelMap_of_isQuotientCoveringMap (h : U' ≤ U)
       hq).isLocallyInjective
     (levelMap_eq_levelMap_iff_mem_orbit h)
 
-/-- **Level maps are finite coverings** if `U'` is open and of finite index in `U` and the orbit
-projection of the rational points on `G(𝔸_K)/K_∞U` is a quotient covering map. -/
-theorem isFiniteCover_levelMap_of_isQuotientCoveringMap (h : U' ≤ U) [U'.IsFiniteRelIndex U]
-    (hU' : IsOpen (U'.subgroupOf U : Set U))
+/-- **Level maps are finite coverings** if `U'` and `K_∞'` are open and of finite index in `U` and
+`K_∞`, and the orbit projection of the rational points on `G(𝔸_K)/K_∞U` is a quotient covering
+map. -/
+theorem isFiniteCover_levelMap_of_isQuotientCoveringMap (h : U' ≤ U) (hK : Kinf' ≤ Kinf)
+    [U'.IsFiniteRelIndex U] [Kinf'.IsFiniteRelIndex Kinf]
+    (hU' : IsOpen (U'.subgroupOf U : Set U)) (hK' : IsOpen (Kinf'.subgroupOf Kinf : Set Kinf))
     (hq : IsQuotientCoveringMap (Quotient.mk (orbitRel (WithConv (H →ₐ[K] K))
       (AdelicPoints R K H ⧸ levelSubgroup U Kinf))) (WithConv (H →ₐ[K] K))) :
-    IsFiniteCover (levelMap h (le_refl Kinf) (R := R)) := by
-  -- For the normal core `V` of `U'` in `U`, the map `X_V → X_U` is a principal covering, and
-  -- `X_{U'}` is the quotient of `X_V` by the subgroup `U'/V` of `U/V`.
-  let V := (U'.subgroupOf U).normalCore.map U.subtype
-  have hVU' : V ≤ U' := Subgroup.map_le_iff_le_comap.2 (U'.subgroupOf U).normalCore_le
-  have hV : V.subgroupOf U = (U'.subgroupOf U).normalCore :=
-    Subgroup.comap_map_eq_self_of_injective U.subtype_injective _
-  have : (V.subgroupOf U).Normal := hV ▸ inferInstance
-  have hVq := isQuotientCoveringMap_levelMap_of_isQuotientCoveringMap (hVU'.trans h)
-    (hV ▸ OpenSubgroup.isOpen_normalCore ⟨U'.subgroupOf U, hU'⟩) hq
-  let := mulActionQuotientSubgroupOf Kinf (hVU'.trans h)
-  have : (levelSubgroup U' Kinf).IsFiniteRelIndex (levelSubgroup U Kinf) := by
-    rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, relIndex_levelSubgroup,
-      Subgroup.relIndex_self, one_mul]
-    exact Subgroup.IsFiniteRelIndex.relIndex_ne_zero
-  refine ⟨hVq.isCoveringMap_of_comp
-    (hVq.subgroup (isOpenQuotientMap_levelMap hVU' (le_refl Kinf)).isQuotientMap
-      (levelMap_eq_levelMap_iff_mem_orbit_map hVU' h))
-    (funext (levelMap_levelMap hVU' le_rfl h le_rfl)), levelMap_surjective _ _, fun q ↦ ?_⟩
-  rw [levelMap_def]
-  exact DoubleCoset.finite_fiber_quotientMapOfLERight _ (levelSubgroup_mono h le_rfl) q
+    IsFiniteCover (levelMap h hK (R := R)) := by
+  have hle := levelSubgroup_mono (R := R) h hK
+  have : (levelSubgroup U' Kinf' (R := R)).IsFiniteRelIndex (levelSubgroup U Kinf) := by
+    rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, relIndex_levelSubgroup]
+    exact mul_ne_zero Subgroup.IsFiniteRelIndex.relIndex_ne_zero
+      Subgroup.IsFiniteRelIndex.relIndex_ne_zero
+  refine ⟨?_, levelMap_surjective _ _, fun q ↦ ?_⟩
+  · -- The projection of coset spaces is a covering map, and it descends to the orbit spaces.
+    have hcov := Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore hle
+      (OpenSubgroup.isOpen_normalCore ⟨_, isOpen_subgroupOf_levelSubgroup (R := R) hU' hK'⟩)
+    have := (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))
+      hle).isCoveringMap_orbitRelQuotientMap (by simpa using hcov) hq
+    rw [levelMap_eq_comp_orbitRelQuotientMap]
+    exact (this.comp_homeomorph (orbitRelQuotientHomeomorph U' Kinf')).homeomorph_comp
+      (orbitRelQuotientHomeomorph U Kinf).symm
+  · rw [levelMap_def]
+    exact DoubleCoset.finite_fiber_quotientMapOfLERight _ hle q
 
 end General
 
@@ -473,19 +472,20 @@ theorem isLocalHomeomorph_levelMap_of_properlyDiscontinuousSMul
     isQuotientCoveringMap_quotientMk_levelSubgroup_of_properlyDiscontinuousSMul htf hU
 
 /-- **Level maps are finite coverings when the rational points act properly discontinuously.** Let
-`G(𝔸_K)` be locally compact and let `U' ≤ U` be levels with `U` closed and `U'` open and of finite
-index in `U`, such that the arithmetic groups `Γ_{x,U}` are torsion free. If `G(K)` acts properly
-discontinuously on `G(𝔸_K)/K_∞U`, then `X_{U'} → X_U` is a finite covering map. Here `U` need not be
-compact and `K_∞` need not be closed. -/
+`G(𝔸_K)` be locally compact and let `U' ≤ U` and `K_∞' ≤ K_∞` be levels with `U` closed, such that
+`U'` and `K_∞'` are open and of finite index in `U` and `K_∞` and the arithmetic groups `Γ_{x,U}`
+are torsion free. If `G(K)` acts properly discontinuously on `G(𝔸_K)/K_∞U`, then `X_{U'} → X_U` is a
+finite covering map. Here `U` need not be compact and `K_∞` need not be closed. -/
 theorem isFiniteCover_levelMap_of_properlyDiscontinuousSMul
     [LocallyCompactSpace (AdelicPoints R K H)]
-    (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U)) (h : U' ≤ U) [U'.IsFiniteRelIndex U]
+    (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U)) (h : U' ≤ U) (hK : Kinf' ≤ Kinf)
+    [U'.IsFiniteRelIndex U] [Kinf'.IsFiniteRelIndex Kinf]
     (hU : IsClosed (U : Set (FiniteAdelicPoints R K H)))
-    (hU' : IsOpen (U'.subgroupOf U : Set U))
+    (hU' : IsOpen (U'.subgroupOf U : Set U)) (hK' : IsOpen (Kinf'.subgroupOf Kinf : Set Kinf))
     [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
       (AdelicPoints R K H ⧸ levelSubgroup U Kinf)] :
-    IsFiniteCover (levelMap h (le_refl Kinf) (R := R)) :=
-  isFiniteCover_levelMap_of_isQuotientCoveringMap h hU' <|
+    IsFiniteCover (levelMap h hK (R := R)) :=
+  isFiniteCover_levelMap_of_isQuotientCoveringMap h hK hU' hK' <|
     isQuotientCoveringMap_quotientMk_levelSubgroup_of_properlyDiscontinuousSMul htf hU
 
 /-- **Level maps are principal coverings at normal levels when the rational points act properly
@@ -542,25 +542,27 @@ theorem isCancelSMul_quotient_levelSubgroup
 
 namespace LevelQuotient
 
-/-- **Level maps are finite coverings.** Let `U' ≤ U` be levels with `U` compact and `U'` open in
-`U`, such that the arithmetic groups `Γ_{x,U}` are torsion free, for instance with `U` neat
+/-- **Level maps are finite coverings.** Let `U' ≤ U` and `K_∞' ≤ K_∞` be levels with `U` compact,
+`U'` open in `U`, and `K_∞'` open and of finite index in `K_∞`; for instance, `K_∞' = K_∞`. Let the
+arithmetic groups `Γ_{x,U}` be torsion free, for instance for `U` neat
 (`TauCeti.AdelicPoints.IsNeatLevel.isMulTorsionFree`). Let `K_∞` be closed, with `K_∞ ∩ G(𝔸_K)^1`
 compact, and such that `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then `X_{U'} → X_U` is a finite
 covering map. Its degree is computed in
 `TauCeti.AdelicPoints.LevelQuotient.natCard_preimage_levelMap`. -/
 theorem isFiniteCover_levelMap (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
-    (h : U' ≤ U) (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
-    (hU' : IsOpen (U'.subgroupOf U : Set U))
+    (h : U' ≤ U) (hK' : Kinf' ≤ Kinf) [Kinf'.IsFiniteRelIndex Kinf]
+    (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
+    (hU' : IsOpen (U'.subgroupOf U : Set U)) (hKo : IsOpen (Kinf'.subgroupOf Kinf : Set Kinf))
     (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
       Set (AdelicPoints (𝓞 K) K H)))
     (hKH : levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤) :
-    IsFiniteCover (levelMap h (le_refl Kinf) (R := 𝓞 K)) := by
+    IsFiniteCover (levelMap h hK' (R := 𝓞 K)) := by
   have := properlyDiscontinuousSMul_quotient_levelSubgroup hU hKc hK hKH
   have := isCompact_iff_compactSpace.1 hU
   have := Subgroup.quotient_finite_of_isOpen _ hU'
   have : U'.IsFiniteRelIndex U := ⟨Subgroup.index_ne_zero_of_finite⟩
-  exact isFiniteCover_levelMap_of_properlyDiscontinuousSMul htf h hU.isClosed hU'
+  exact isFiniteCover_levelMap_of_properlyDiscontinuousSMul htf h hK' hU.isClosed hU' hKo
 
 /-- **The degree of the level map is `[K_∞ : K_∞'] [U : U']`.** If the arithmetic groups `Γ_{x,U}`
 are torsion free and `U` and `K_∞ ∩ G(𝔸_K)^1` are compact, this is the `Nat.card` of every fibre of

@@ -137,8 +137,8 @@ theorem pointsMulEquiv_infinitePlaceProjection (w : InfinitePlace K)
       InfinitePlace.coe_ideleInfiniteCoord]
 
 /-- The idele of the adelic point `(y, 1)` of `𝔾ₘ` is the infinite idele of the infinite point
-`y`. -/
-@[simp]
+`y`. The `simp` priority is above that of `pointsMulEquiv_apply`, which unfolds the isomorphism. -/
+@[simp high]
 theorem pointsMulEquiv_infiniteEmbed (y : InfinitePoints K K[T;T⁻¹]) :
     pointsMulEquiv (infiniteEmbed R K K[T;T⁻¹] y) =
       IdeleGroup.ofInfiniteIdele R K (pointsMulEquiv y) :=
