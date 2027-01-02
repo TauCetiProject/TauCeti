@@ -51,6 +51,8 @@ This file proves the following facts about submodules and localized modules:
 * `Submodule.localized'_comap_of_commutes`: localization commutes with preimages in a
   commuting square of linear maps. The case of a submodule inclusion is
   `Submodule.localized'_comap_subtype`.
+* `Submodule.localized'_map_of_commutes`: localization commutes with images in a commuting square
+  of linear maps.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
 * `IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient`: a localization of `M` at `S` is
@@ -329,6 +331,13 @@ theorem localized'_comap_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
   rw [Function.uncurry_apply_pair, IsLocalizedModule.mk'_mem_iff,
     IsLocalizedModule.mk'_mem_iff, mem_comap, h, map_mem_localized'_iff, map_mem_localized'_iff]
   simp only [mem_comap, map_smul]
+
+/-- The image of a submodule under a linear map commutes with localization, for any
+commuting square whose vertical arrows are localization maps. -/
+theorem localized'_map_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
+    (h : ∀ x, v (f x) = g (u x)) (P : Submodule R M) :
+    (P.map u).localized' A S g = (P.localized' A S f).map v := by
+  simp only [localized'_eq_span, map_span, map_coe, Set.image_image, h]
 
 /-- Localizing the intersection inside `P` gives the intersection of the localized
 submodules inside the localization of `P`. -/

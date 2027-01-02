@@ -8,9 +8,9 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Span.Correspondence
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Split
+public import TauCeti.CategoryTheory.Exact.Subobject
 public import Mathlib.CategoryTheory.Core
 public import Mathlib.CategoryTheory.IsConnected
-public import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
@@ -492,57 +492,42 @@ open ZeroObject
 /-- The admissible subobject of `Y` attached to a Q-morphism `0 ⟶ Y`: the image of the right
 leg of any span representing it. -/
 private noncomputable def toAdmissibleSubobject {Y : C} :
-    (mk E 0 ⟶ mk E Y) → {P : Subobject Y // E.IsInflation P.arrow} :=
-  homLift
-    (fun _ _ _ i hi =>
-      have := hi.mono
-      ⟨Subobject.mk i, by
-        rw [← Subobject.underlyingIso_hom_comp_eq_mk]
-        exact E.isInflation_comp _ _ (E.isInflation_of_isIso _) hi⟩)
-    fun _ _ e _ _ _ hi _ _ _ hi' _ he => by
-      have := hi.mono
-      have := hi'.mono
-      exact Subtype.ext (Subobject.mk_eq_mk_of_comm _ _ e he)
+    (mk E 0 ⟶ mk E Y) → E.AdmissibleSubobject Y :=
+  homLift (fun _ _ _ i hi => .mk i hi)
+    fun _ _ e _ _ _ _ _ _ _ _ _ he => AdmissibleSubobject.mk_eq_mk_iff.2 ⟨e, he⟩
 
 private theorem toAdmissibleSubobject_homMk {Y M : C} {p : M ⟶ 0} {hp : E.IsDeflation p}
     {i : M ⟶ Y} {hi : E.IsInflation i} :
-    haveI := hi.mono
-    (toAdmissibleSubobject (homMk p hp i hi) : Subobject Y) = Subobject.mk i := by
+    toAdmissibleSubobject (homMk p hp i hi) = .mk i hi := by
   rw [toAdmissibleSubobject, homLift_homMk]
 
 /-- **Q-morphisms out of zero are admissible subobjects.** A Q-morphism `0 ⟶ Y` is the same as a
 subobject of `Y` whose inclusion is an inflation: the span `0 ↞ M ↣ Y` corresponds to the
 subobject `M ↣ Y`. -/
-noncomputable def homFromZeroEquiv (Y : C) :
-    (mk E 0 ⟶ mk E Y) ≃ {P : Subobject Y // E.IsInflation P.arrow} where
+noncomputable def homFromZeroEquiv (Y : C) : (mk E 0 ⟶ mk E Y) ≃ E.AdmissibleSubobject Y where
   toFun := toAdmissibleSubobject
   invFun P :=
     homMk (0 : (P.val : C) ⟶ 0) (E.isDeflation_zero _) P.val.arrow P.property
   left_inv f := by
     obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
-    have := hi.mono
-    refine homMk_eq_homMk_iff.2 ⟨eqToIso (congrArg Subobject.underlying.obj
-      toAdmissibleSubobject_homMk) ≪≫ Subobject.underlyingIso i, ?_, ?_⟩
-    · exact (isZero_zero C).eq_of_tgt _ _
-    · rw [Iso.trans_hom, eqToIso.hom, Category.assoc, Subobject.underlyingIso_hom_comp_eq_mk]
-      exact Subobject.arrow_congr _ _ toAdmissibleSubobject_homMk
-  right_inv P := Subtype.ext <| by
-    rw [toAdmissibleSubobject_homMk]
-    exact Subobject.mk_arrow P.val
+    obtain ⟨e, he⟩ := AdmissibleSubobject.mk_eq_mk_iff.1
+      (AdmissibleSubobject.mk_arrow (toAdmissibleSubobject (homMk p hp i hi)) |>.trans
+        toAdmissibleSubobject_homMk)
+    exact homMk_eq_homMk_iff.2 ⟨e, (isZero_zero C).eq_of_tgt _ _, he⟩
+  right_inv P := by rw [toAdmissibleSubobject_homMk, AdmissibleSubobject.mk_arrow]
 
 /-- The equivalence `homFromZeroEquiv` sends the Q-morphism of a span `0 ↞ M ↣ Y` to the
 subobject of `Y` cut out by its inflation leg `M ↣ Y`. -/
 @[simp]
 theorem homFromZeroEquiv_homMk {Y M : C} {p : M ⟶ 0} {hp : E.IsDeflation p} {i : M ⟶ Y}
     {hi : E.IsInflation i} :
-    haveI := hi.mono
-    (homFromZeroEquiv Y (homMk p hp i hi) : Subobject Y) = Subobject.mk i :=
+    homFromZeroEquiv Y (homMk p hp i hi) = .mk i hi :=
   toAdmissibleSubobject_homMk
 
 /-- The inverse of `homFromZeroEquiv` sends an admissible subobject `P ↣ Y` to the Q-morphism of
 the span `0 ↞ P ↣ Y`. -/
 @[simp]
-theorem homFromZeroEquiv_symm_apply {Y : C} (P : {P : Subobject Y // E.IsInflation P.arrow}) :
+theorem homFromZeroEquiv_symm_apply {Y : C} (P : E.AdmissibleSubobject Y) :
     (homFromZeroEquiv Y).symm P =
       homMk (0 : (P.val : C) ⟶ 0) (E.isDeflation_zero _) P.val.arrow
         P.property :=
@@ -552,18 +537,17 @@ theorem homFromZeroEquiv_symm_apply {Y : C} (P : {P : Subobject Y // E.IsInflati
 `Y`. -/
 @[simp]
 theorem homFromZeroEquiv_ofInflation {Y : C} {i : 0 ⟶ Y} {hi : E.IsInflation i} :
-    (homFromZeroEquiv Y (ofInflation i hi) : Subobject Y) = ⊥ := by
-  have := hi.mono
+    homFromZeroEquiv Y (ofInflation i hi) = ⊥ := by
   rw [← homMk_id_left (E.isDeflation_id 0), homFromZeroEquiv_homMk]
-  exact Subobject.mk_eq_bot_iff_zero.2 ((isZero_zero C).eq_of_src _ _)
+  exact AdmissibleSubobject.mk_eq_bot_iff.2 ((isZero_zero C).eq_of_src _ _)
 
 /-- `homFromZeroEquiv` sends the reversed Q-morphism of a deflation `Y ↠ 0` to the whole
 subobject `⊤` of `Y`. -/
 @[simp]
 theorem homFromZeroEquiv_ofDeflation {Y : C} {p : Y ⟶ 0} {hp : E.IsDeflation p} :
-    (homFromZeroEquiv Y (ofDeflation p hp) : Subobject Y) = ⊤ := by
+    homFromZeroEquiv Y (ofDeflation p hp) = ⊤ := by
   rw [← homMk_id_right p hp (E.isInflation_id Y), homFromZeroEquiv_homMk]
-  exact (Subobject.top_eq_id Y).symm
+  exact AdmissibleSubobject.mk_eq_top_iff.2 inferInstance
 
 /-- The two Q-morphisms `0 ⟶ Y` given by the zero subobject `0 ↣ Y` and by the whole subobject
 `Y ↣ Y` agree only when `Y` is a zero object. -/
