@@ -58,20 +58,21 @@ the homogeneous decomposition reconstructs a distribution modulo distributions w
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero`), so
 the reconstruction fails for every nonzero such `u`, for instance a nonzero constant.
 
-Modulo these, the reconstruction holds for **every** tempered distribution, even when the partial
-sums diverge: there are distributions `Qₐ` with spectrum `{0}` such that `Sₐ u - Qₐ → 0`
-(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`). So the series of
-the blocks converges to `u` after polynomial corrections: there are polynomials `Qⱼ`, with `Qⱼ = 0`
-for all large `j`, such that `∑ⱼ (Pⱼ u + Qⱼ) = u` unconditionally. This holds for any smooth
-homogeneous dyadic partition, and is
-`TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`. Tested against
+Modulo these, the low-pass truncations `Sₐ u` of **every** tempered distribution tend to `0`, even
+when they diverge themselves: there are distributions `Qₐ` with spectrum `{0}` such that
+`Sₐ u - Qₐ → 0` as `a → -∞`
+(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`). Tested against
 `ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` is bounded by Schwartz
 seminorms of some order `N`. Split `𝓕⁻ ψ = (𝓕⁻ ψ - P 𝓕⁻ ψ) + P 𝓕⁻ ψ`, where the continuous
 linear map `P` only sees the `N`-jet at the origin and `ψ - P ψ` is flat to order `N` there
 (`TemperedDistribution.exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq`). The first
 part is flat to order `N` at the origin, so its products with the shrinking cutoffs `φ (2^{-a} ·)`
 tend to zero in the seminorms of order at most `N`. The second part defines `Qₐ`, which only sees
-the jet of `𝓕⁻ ψ` at the origin and so has spectrum `{0}`.
+the jet of `𝓕⁻ ψ` at the origin and so has spectrum `{0}`. The corresponding decomposition
+`∑ⱼ (Pⱼ u + Qⱼ) = u`, with polynomials `Qⱼ` that vanish for all large `j`, is proved for every
+smooth homogeneous dyadic partition in
+`TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousReconstruction`
+(`TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`).
 
 The main class of distributions that the decomposition does reconstruct is `Lᵖ`, `p < ∞`, on a
 nontrivial space. The truncation `Sₐ f` of `f ∈ Lᵖ` has spectrum in the ball of radius
@@ -182,8 +183,7 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
 * H. Bahouri, J.-Y. Chemin and R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
   Equations*, Grundlehren der mathematischen Wissenschaften 343, Springer, 2011, Section 2.4
   (homogeneous Littlewood–Paley decomposition) and Section 1.5 (the space `𝓢'_h`).
-* J. Peetre, *New thoughts on Besov spaces*, Duke University Mathematics Series 1, 1976 (the
-  homogeneous decomposition modulo polynomials).
+* J. Peetre, *New thoughts on Besov spaces*, Duke University Mathematics Series 1, 1976, Chapter 3.
 * L. Grafakos, *Modern Fourier Analysis*, 3rd ed., Section 2.4.
 -/
 

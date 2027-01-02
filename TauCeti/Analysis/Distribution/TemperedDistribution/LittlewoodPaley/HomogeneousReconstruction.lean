@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Polynomial
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
