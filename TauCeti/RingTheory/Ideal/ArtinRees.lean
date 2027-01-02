@@ -45,8 +45,9 @@ kernels and cokernels form pro-zero towers, with one shift `k` for every level. 
 into an `R`-linear map `S → R` that is a retraction modulo `I ^ n`.
 
 Nothing here is topological or adic-space-specific: the results above are filtration algebra over an
-arbitrary commutative noetherian ring, and the last section needs only a ring and an ideal with the
-Artin–Rees property. So the file sits beside Mathlib's own Artin–Rees material rather than in the
+arbitrary commutative noetherian ring. In the last section the definition of the Artin–Rees property
+and Krull's intersection theorem need only a ring; the results on noetherian rings and on principal
+ideals are for commutative rings. So the file sits beside Mathlib's own Artin–Rees material rather than in the
 Huber development that consumes it.
 
 The last section isolates the conclusion of the Artin–Rees lemma as a property of an ideal,
@@ -80,11 +81,11 @@ noncommutative noetherian ring it can fail, and it is a hypothesis on the ideal.
   Artin–Rees property.
 * `Ideal.IsArtinRees.smul_iInf_pow_smul_top`: if `I` has the Artin–Rees property and `M` is finitely
   generated, then `I • ⋂ I ^ n M = ⋂ I ^ n M`.
-* `Ideal.IsArtinRees.exists_pow_smul_eq_smul`: for a principal ideal `(f)` with the Artin–Rees
-  property and a finitely generated `M ≤ N`, there is `c` such that `f ^ c • y ∈ M` forces
-  `f ^ c • y ∈ f • M`.
-* `Ideal.IsArtinRees.exists_pow_smul_mem_of_pow_smul_mem`: for a principal ideal `(f)` with the
-  Artin–Rees property, a nonzerodivisor `f` on `N` and a finitely generated `M ≤ N`, the `f`-power
+* `Ideal.IsArtinRees.exists_pow_smul_eq_smul`: for a principal ideal `(f)` of a commutative
+  ring with the Artin–Rees property and a finitely generated `M ≤ N`, there is `c` such that
+  `f ^ c • y ∈ M` forces `f ^ c • y ∈ f • M`.
+* `Ideal.IsArtinRees.exists_pow_smul_mem_of_pow_smul_mem`: for a principal ideal `(f)` of a
+  commutative ring with the Artin–Rees property, a nonzerodivisor `f` on `N` and a finitely generated `M ≤ N`, the `f`-power
   torsion of `N ⧸ M` is killed by a single power of `f`.
 
 ## Provenance

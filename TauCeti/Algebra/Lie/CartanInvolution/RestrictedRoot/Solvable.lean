@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.Derivation.Nonsingular
 import TauCeti.Algebra.Lie.Solvable.NilpotentAction
 import TauCeti.Algebra.Lie.Solvable.Sup
 import Mathlib.Algebra.CharZero.Infinite
+import Mathlib.Algebra.Lie.Engel
 
 /-!
 # Subalgebras normalized by `𝔞` without zero weight
@@ -25,7 +26,9 @@ normalized by `𝔞` which meets the centralizer `𝔤_0` of `𝔞` trivially. T
 * `𝔞 + 𝔫` is a solvable Lie subalgebra
   (`LieSubalgebra.isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero`);
 * the elements of `𝔫` act nilpotently in every finite-dimensional representation of `L`
-  (`LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero`).
+  (`LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero`), so these representations
+  are nilpotent `𝔫`-modules
+  (`LieSubalgebra.lieModule_isNilpotent_of_disjoint_restrictedRootSpace_zero`).
 
 The sum of the restricted root spaces of the positive roots is an example, but `𝔫` need not be of
 this form for any choice of positive roots. The hypotheses hold for every complement `𝔫` of
@@ -117,5 +120,19 @@ theorem isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
     LieSubmodule.lie_mem_lie (LieSubmodule.mem_top _) (LieSubmodule.mem_top _)
   have hnil := LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable ⊤ V hmem
   rwa [LieSubalgebra.toEnd_eq, coe_bracket, hyx] at hnil
+
+include hspan h h0 in
+/-- **Finite-dimensional representations are nilpotent modules over a subalgebra normalized by `𝔞`
+without zero weight**: if the restricted root spaces of `𝔞` span `L`, and `𝔫` is a Lie subalgebra
+normalized by `𝔞` and meeting the centralizer of `𝔞` trivially, then every finite-dimensional
+representation of `L` is a nilpotent `𝔫`-module. In particular the adjoint action of `𝔫` on `L` is
+nilpotent. -/
+theorem lieModule_isNilpotent_of_disjoint_restrictedRootSpace_zero (V : Type*) [AddCommGroup V]
+    [Module K V] [LieRingModule L V] [LieModule K L V] [FiniteDimensional K V] :
+    LieModule.IsNilpotent 𝔫 V :=
+  (LieModule.isNilpotent_iff_forall' (R := K)).2 fun x ↦
+    isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero hspan h h0
+      (fun _ hx _ hy ↦ Submodule.lie_eq_zero_of_iSup_restrictedRootSpace_eq_top hspan hx hy) V
+      x.property
 
 end LieSubalgebra

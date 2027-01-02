@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Solvable
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
-import Mathlib.Algebra.Lie.Engel
 import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
@@ -215,10 +214,8 @@ theorem lieModule_isNilpotent_𝔫 (V : Type*) [AddCommGroup V] [Module ℝ V]
     [FiniteDimensional ℝ V] : LieModule.IsNilpotent D.𝔫 V :=
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  (LieModule.isNilpotent_iff_forall' (R := ℝ)).2 fun X ↦
-    LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
-      D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
-      (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) V X.property
+  LieSubalgebra.lieModule_isNilpotent_of_disjoint_restrictedRootSpace_zero
+    D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫 V
 
 /-- **`𝔞 + 𝔫` is solvable.** -/
 theorem isSolvable_supOfLieMem :
