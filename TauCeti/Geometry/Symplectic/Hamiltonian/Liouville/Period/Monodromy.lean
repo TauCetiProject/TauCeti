@@ -38,12 +38,12 @@ representation `π₁(B, x) → GL(Λ_x) ≅ GL(n, ℤ)` (`TauCeti.latticeMonodr
 
 Transport follows differentials of functions which are periods: if `dg_b ∈ Λ_b` for `b` in a set
 `U` on which `g` is `C¹`, then transport along a path in `U` carries `dg_x` to `dg_y`
-(`IsLagrangianTorusFibration.latticeMonodromy_mk_mvfderiv`). Hence a fibration admitting global
-action coordinates, whose period lattice is spanned over `ℤ` at every point by the differentials of
-`C¹` functions on all of `B`, has trivial linear monodromy
-(`IsLagrangianTorusFibration.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`).
-Likewise, action coordinates on a set `U` of the base, whose differentials span the period lattice
-at every point of `U`, make the linear monodromy of every loop in `U` trivial
+(`IsLagrangianTorusFibration.latticeMonodromy_mk_mvfderiv`). Hence the linear monodromy at `x` is
+trivial if `C¹` functions on all of `B`, whose differentials are periods, have differentials at `x`
+which span `Λ_x` over `ℤ`
+(`IsLagrangianTorusFibration.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`), as
+for a fibration admitting global action coordinates. Likewise, for such functions on a set `U` of
+the base, the linear monodromy of every loop in `U` at `x` is trivial
 (`latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv`).
 So nontrivial linear monodromy is an obstruction to global action coordinates.
 
@@ -125,38 +125,40 @@ theorem latticeMonodromy_mk_mvfderiv
       ContMDiffAt J 𝓘(ℝ) (0 + 1) g b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
       |>.continuousWithinAt) hgΛ γ hγ
 
-/-- **Global action coordinates force trivial monodromy.** If the period lattice of a regular
-Lagrangian torus fibration is spanned over `ℤ` at every point of the base by the differentials of
-finitely many `C¹` functions on the whole base, such as `2π` times global action coordinates, then
-its linear monodromy is trivial. -/
-theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Type*} [Finite ι]
-    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc)))
-    {g : ι → B → ℝ} (hg : ∀ i, ContMDiff J 𝓘(ℝ) 1 (g i))
-    (hΛ : ∀ b, h.periodLattice hσc b = AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) b))
-    (x : B) : latticeMonodromyHom hL x = 1 :=
-  latticeMonodromyHom_eq_one hL
-    (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
-      ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hΛ x
-
 /-- **Local action coordinates force trivial monodromy around the loops where they are
-defined.** If the period lattice of a regular Lagrangian torus fibration is spanned over `ℤ`, at
-every point of a set `U` of the base, by the differentials of finitely many functions which are
-`C¹` at every point of `U`, such as `2π` times action coordinates on `U`, then the linear monodromy
-of every loop in `U` is trivial. -/
+defined.** Let `σ` be closed, let the projection of the period lattices of the regular Lagrangian
+torus fibration `π` be a covering map, and let `U` be a set of the base. Suppose that functions
+`gᵢ` which are `C¹` at every point of `U` have differentials which are periods at every point of
+`U` and generate the period lattice at `x`, such as `2π` times action coordinates on `U`. Then the
+linear monodromy of every loop in `U` at `x` is trivial. -/
 theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Type*}
-    [Finite ι]
     (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
       (h.periodLattice hσc)))
     {g : ι → B → ℝ} (hg : ∀ i, ∀ b ∈ U, ContMDiffAt J 𝓘(ℝ) 1 (g i) b)
-    (hΛ : ∀ b ∈ U, h.periodLattice hσc b =
-      AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) b))
-    {x : B} (γ : Path x x) (hγ : ∀ t, γ t ∈ U) :
+    (hgΛ : ∀ i, ∀ b ∈ U, mvfderiv J (g i) b ∈ h.periodLattice hσc b) {x : B}
+    (hΛ : h.periodLattice hσc x = AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) x))
+    (γ : Path x x) (hγ : ∀ t, γ t ∈ U) :
     latticeMonodromyHom hL x (FundamentalGroup.fromPath (.mk γ)) = 1 :=
-  latticeMonodromyHom_fromPath_eq_one_of_continuousOn hL
+  hL.latticeMonodromyHom_fromPath_eq_one_of_continuousOn
     (fun i b hb ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i b hb :
       ContMDiffAt J 𝓘(ℝ) (0 + 1) (g i) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
-      |>.continuousWithinAt) hΛ γ hγ
+      |>.continuousWithinAt) hgΛ hΛ γ hγ
+
+/-- **Global action coordinates force trivial monodromy.** Let `σ` be closed and let the projection
+of the period lattices of the regular Lagrangian torus fibration `π` be a covering map. Suppose
+that `C¹` functions `gᵢ` on the whole base have differentials which are periods at every point and
+generate the period lattice at `x`, such as `2π` times global action coordinates. Then the linear
+monodromy at `x` is trivial. -/
+theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Type*}
+    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
+      (h.periodLattice hσc)))
+    {g : ι → B → ℝ} (hg : ∀ i, ContMDiff J 𝓘(ℝ) 1 (g i))
+    (hgΛ : ∀ i b, mvfderiv J (g i) b ∈ h.periodLattice hσc b) {x : B}
+    (hΛ : h.periodLattice hσc x = AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) x)) :
+    latticeMonodromyHom hL x = 1 :=
+  hL.latticeMonodromyHom_eq_one
+    (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
+      ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hgΛ hΛ
 
 /-- **Continuous sections of periods are locally exact.** A continuous covector field `s` on the
 base of a regular Lagrangian torus fibration whose values are periods is, near every point, the
@@ -278,7 +280,8 @@ theorem latticeMonodromyHom_eq_one_iff_exists_periodLattice_eq_closure [Boundary
         ∀ b, h.periodLattice hσc b =
           AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)) :=
   ⟨fun hx ↦ h.exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one hσc hL hx,
-    fun ⟨α, _, _, hΛ⟩ ↦ latticeMonodromyHom_eq_one hL
-      (fun i ↦ (SmoothForm.degreeOneEquiv (α i)).contMDiff.continuous) hΛ x⟩
+    fun ⟨α, _, _, hΛ⟩ ↦ hL.latticeMonodromyHom_eq_one
+      (fun i ↦ (SmoothForm.degreeOneEquiv (α i)).contMDiff.continuous)
+      (fun i b ↦ (hΛ b).ge (AddSubgroup.subset_closure (mem_range_self i))) (hΛ x)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
