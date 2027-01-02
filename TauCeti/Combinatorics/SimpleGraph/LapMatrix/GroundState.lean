@@ -165,9 +165,8 @@ theorem card_eigenvalues_eq_one (hM : G.IsGeneralizedLaplacian M) (hG : G.Connec
     · rintro ⟨a, rfl⟩
       rw [mulVec_smul, h, smul_comm]
   rw [← Fintype.card_subtype, hM.isHermitian.card_eigenvalues_eq_card_eigenvalues₀ (· = θ),
-    hM.isHermitian.card_filter_eigenvalues₀_eq]
-  exact (congrArg (fun W : Submodule ℝ (V → ℝ) ↦ Module.finrank ℝ W) hspan).trans
-    (finrank_span_singleton hψ0)
+    hM.isHermitian.card_filter_eigenvalues₀_eq, RCLike.ofReal_real_eq_id, id_eq, hspan,
+    finrank_span_singleton hψ0]
 
 /-- **The ground state of a generalized Laplacian.** The least eigenvalue of a generalized Laplacian
 of a finite connected graph has multiplicity one, and it has an eigenvector with strictly positive
