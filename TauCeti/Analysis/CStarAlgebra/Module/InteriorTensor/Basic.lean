@@ -38,8 +38,9 @@ identified in the completion, which is Hausdorff.
   `x b ⊗ y = x ⊗ φ b y`.
 * `TauCeti.InteriorTensorProduct.norm_tmul_le`, `continuous_tmul`: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖` and
   continuity of the elementary tensor.
-* `TauCeti.InteriorTensorProduct.denseRange_ofTensor`, `topologicalClosure_span_range_tmul`:
-  density of the algebraic tensor product and of the span of the elementary tensors.
+* `TauCeti.InteriorTensorProduct.denseRange_ofTensor`, `topologicalClosure_span_range_tmul`,
+  `eq_top_of_tmul_mem`: density of the algebraic tensor product and of the span of the elementary
+  tensors.
 * `TauCeti.InteriorTensorProduct.induction_on`, `TauCeti.InteriorTensorProduct.ext`: closed
   properties and continuous (semi)linear maps out of `E ⊗_B F` are determined on the algebraic
   tensor product, respectively on the elementary tensors.
@@ -413,6 +414,16 @@ theorem topologicalClosure_span_range_tmul :
     simp
   rw [hspan, ← Submodule.dense_iff_topologicalClosure_eq_top, LinearMap.coe_range]
   exact denseRange_ofTensor E φ
+
+/-- A closed subspace of the interior tensor product containing the elementary tensors is
+everything. -/
+theorem eq_top_of_tmul_mem {S : Submodule ℂ (InteriorTensorProduct E φ)}
+    (hS : IsClosed (S : Set (InteriorTensorProduct E φ))) (h : ∀ x y, tmul E φ x y ∈ S) :
+    S = ⊤ :=
+  eq_top_iff.2 <| (topologicalClosure_span_range_tmul E φ).ge.trans <|
+    Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 <| by
+      rintro _ ⟨⟨x, y⟩, rfl⟩
+      exact h x y) hS
 
 /-- Induction principle for closed predicates: a closed property holding on the image of the
 algebraic tensor product holds everywhere. -/
