@@ -53,8 +53,8 @@ theorem convolution_primeIdealPow (f g : IdealArithmeticFunction K)
     apply Subtype.ext
     simp only [Submonoid.coe_mul, HeightOneSpectrum.coe_primeIdealPow, ← pow_add, he]
   · intro e _ e' _ he
-    exact Prod.ext (P.primeIdealPow_injective (congrArg Prod.fst he))
-      (P.primeIdealPow_injective (congrArg Prod.snd he))
+    exact Prod.ext (P.primeIdealPow_injective (IsNoetherian.noetherian _) (congrArg Prod.fst he))
+      (P.primeIdealPow_injective (IsNoetherian.noetherian _) (congrArg Prod.snd he))
   · intro q hq
     have hprime : Prime P.asIdeal := Ideal.prime_of_isPrime P.ne_bot P.isPrime
     obtain ⟨i, _, hi⟩ := (dvd_prime_pow hprime n).mp
@@ -70,7 +70,7 @@ theorem convolution_primeIdealPow (f g : IdealArithmeticFunction K)
       apply Subtype.ext
       simpa only [HeightOneSpectrum.coe_primeIdealPow] using associated_iff_eq.mp hj
     have hij : i + j = n := by
-      apply P.primeIdealPow_injective
+      apply P.primeIdealPow_injective (IsNoetherian.noetherian _)
       apply Subtype.ext
       have h := congrArg Subtype.val (TauCeti.Ideal.mem_divisorsAntidiagonal.mp hq)
       simpa only [hi', hj', Submonoid.coe_mul, HeightOneSpectrum.coe_primeIdealPow,

@@ -318,7 +318,7 @@ private theorem tsum_norm_idealTerm_vonMangoldt_le
     ring
   have hlogsum : Summable fun n : ℕ ↦ L * (n * ‖PowerSeries.coeff n F‖ * r ^ n) :=
     ((summable_log_absNorm_mul_norm_idealTerm_of_re_lt_re K (s := (σ : ℂ)) (by simpa using hs)
-      hσ).comp_injective P.primeIdealPow_injective).congr hlogterm
+      hσ).comp_injective (P.primeIdealPow_injective (IsNoetherian.noetherian _))).congr hlogterm
   have hsum : Summable fun n : ℕ ↦ n * ‖PowerSeries.coeff n F‖ * r ^ n := by
     simpa [hL.ne'] using hlogsum.mul_left L⁻¹
   have ht' : ∑' n : ℕ, ‖PowerSeries.coeff (n + 1) F‖ * r ^ (n + 1) ≤ 1 / 2 := by

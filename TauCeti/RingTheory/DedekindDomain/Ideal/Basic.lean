@@ -8,10 +8,12 @@ module
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
-import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import Mathlib.RingTheory.UniqueFactorizationDomain.FactorSet
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.PowerStabilization
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 
 /-!
 # Complements on ideals of a Dedekind domain
@@ -30,17 +32,18 @@ turns it into a *support* condition: `IsPrimeTo I Sᶜ` says that every prime fa
 `Ideal.isPrimeTo_compl_singleton_iff` (a single allowed prime, so `I` is a prime power), and
 `Ideal.IsPrimeTo.exists_eq_pow_mul` splits off one allowed prime at a time. The file also records
 the prime-power factorization `Ideal.exists_eq_prod_pow` of an arbitrary nonzero ideal. Together
-with the uniqueness statement `Ideal.eq_and_eq_of_pow_mul_eq_pow_mul` and the relative primality
-`Ideal.IsPrimeTo.isRelPrime` of ideals supported on complementary sets, these are what turn a
-finite set of primes into a finite Euler product in
+with the relative primality `Ideal.IsPrimeTo.isRelPrime` of ideals supported on complementary sets,
+these are what turn a finite set of primes into a finite Euler product in
 `TauCeti/NumberTheory/ArithmeticDirichletSeries/EulerProduct/Basic.lean`.
 
-The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents prime powers as nonzero
-ideals over any integral domain, with injectivity in the exponent over a Dedekind domain; the
-multiplicity of a height-one prime in `P ^ n` is `n` or `0`
-(`IsDedekindDomain.HeightOneSpectrum.multiplicity_primeIdealPow_self`,
-`IsDedekindDomain.HeightOneSpectrum.multiplicity_primeIdealPow_of_ne`), and multiplicities add
-over products of nonzero ideals
+The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents powers of a nonzero
+prime ideal as nonzero ideals over any commutative ring without zero divisors, with injectivity in
+the exponent whenever the prime ideal is finitely generated; the multiplicity of a nonzero prime
+ideal `P` in `P ^ n` is `n` whenever `P` is finitely generated
+(`IsDedekindDomain.HeightOneSpectrum.multiplicity_primeIdealPow_self`), and the multiplicity of
+another nonzero prime `Q` in `P ^ n` is `0` whenever `P` is maximal
+(`IsDedekindDomain.HeightOneSpectrum.multiplicity_primeIdealPow_of_ne`), while multiplicities add
+over products of nonzero ideals of a Dedekind domain
 (`IsDedekindDomain.HeightOneSpectrum.multiplicity_mul_nonZeroDivisors`).
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
@@ -52,13 +55,15 @@ element and a nonzero element are coprime exactly when no nonzero prime contains
 (`IsDedekindDomain.HeightOneSpectrum.isCoprime_iff_forall_notMem_or_notMem`, in any commutative
 ring); this reads the coprimality of two polynomials, such as the invariants `c₄` and `Δ` of a
 Weierstrass equation over `k[t]`, as a condition at every closed point.
-A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
-and so does a nonzero element (`TauCeti.finite_setOf_mem_asIdeal`);
+A nonzero ideal of a Noetherian commutative ring in which every nonzero prime ideal is maximal
+(`Ring.DimensionLEOne`) lies in only finitely many nonzero prime ideals
+(`Ideal.finite_heightOneSpectrum_le`), and so does a nonzero element
+(`TauCeti.finite_setOf_mem_asIdeal`);
 their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
 ring), and a power of that intersection lies in the ideal
 (`Ideal.exists_iInf_heightOneSpectrum_pow_le`, in any Noetherian ring).
-`Ideal.span_singleton_sup_eq` computes `(y) + I = Q` for an element `y` of order one at a prime
-`Q ⊇ I` that avoids the other primes containing the nonzero ideal `I`.
+`Ideal.span_singleton_sup_eq` computes `(y) + I = Q` for an element `y` of order one at an ideal
+`Q ⊇ I` that avoids every other prime containing `I`.
 `Ideal.eq_of_forall_count_normalizedFactors_eq` recovers a nonzero ideal from the multiplicities
 of its prime factors: two nonzero ideals with the same multiplicity at every prime factor of
 either are equal.
@@ -66,14 +71,13 @@ A member of `IsDedekindDomain.primesOverFinset p B`, that is, a prime factor of 
 `B` of an ideal `p`, is a maximal ideal (`Ideal.isMaximal_of_mem_primesOverFinset`).
 
 It also collects how an isomorphism `e : R ≃+* R'` moves ideals: `Ideal.map e` preserves
-divisibility (`Ideal.map_dvd_map_iff_of_ringEquiv`, `Ideal.map_pow_dvd_map_iff_of_ringEquiv`,
-stated over commutative *semirings*, since the proofs use only that `Ideal.map e` and
-`Ideal.map e.symm` are mutually inverse) and factorisation multiplicities
-(`Ideal.count_factors_map_of_ringEquiv`), and Mathlib's transport `equivOfRingEquiv e` of height
-one primes is `Ideal.map e` on underlying ideals
-(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv`). Those four are the ideal-level
-input to the adic-valuation transport in
-`TauCeti/RingTheory/DedekindDomain/AdicValuation/Transport.lean`; they are adapted from
+factorisation multiplicities (`Ideal.count_factors_map_of_ringEquiv`,
+`Ideal.count_normalizedFactors_map_of_ringEquiv`), and Mathlib's transport `equivOfRingEquiv e` of
+nonzero prime ideals is `Ideal.map e` on underlying ideals
+(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv`). The ideal-level input to the
+adic-valuation transport in `TauCeti/RingTheory/DedekindDomain/AdicValuation/Transport.lean` is
+`Ideal.count_factors_map_of_ringEquiv` and
+`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv`; these two are adapted from
 [AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commit `513e83879e2f`,
 `projects/HasseWeil/HasseWeil/WeilPairing/DivisorGalois.lean`. The inverse transport
 `(equivOfRingEquiv e).symm` is `Ideal.comap e` on underlying ideals
@@ -130,76 +134,11 @@ open scoped nonZeroDivisors
 
 namespace Ideal
 
-section CommSemiring
-
-variable {R R' : Type*} [CommSemiring R] [CommSemiring R']
-
-/-- Divisibility of ideals is unchanged by pushing forward along a ring isomorphism: `Ideal.map e`
-and `Ideal.map e.symm` are mutually inverse homomorphisms of the semirings of ideals. -/
-theorem map_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (I J : Ideal R) :
-    Ideal.map (e : R →+* R') I ∣ Ideal.map (e : R →+* R') J ↔ I ∣ J := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by
-    simpa only [mapHom_apply] using map_dvd (mapHom (e : R →+* R')) h⟩
-  simpa only [mapHom_apply, Ideal.map_of_equiv] using
-    map_dvd (mapHom (e.symm : R' →+* R)) h
-
-/-- The prime-power divisibility `p ^ n ∣ I` is unchanged by pushing forward along a ring
-isomorphism. -/
-theorem map_pow_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (p I : Ideal R) (n : ℕ) :
-    (Ideal.map (e : R →+* R') p) ^ n ∣ Ideal.map (e : R →+* R') I ↔ p ^ n ∣ I := by
-  rw [← Ideal.map_pow]
-  exact map_dvd_map_iff_of_ringEquiv e (p ^ n) I
-
-end CommSemiring
-
 section RingEquivDedekind
 
 variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
 
-/-- Multiplicities in the factorisation of an ideal are unchanged by pushing forward along a ring
-isomorphism: the number of times `Ideal.map e p` divides `Ideal.map e I` is the number of times
-`p` divides `I`. The identity also holds, with both sides `0`, when `p` is not prime or `I = ⊥`. -/
-theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
-    (Associates.mk (Ideal.map (e : R →+* R') p)).count
-        (Associates.mk (Ideal.map (e : R →+* R') I)).factors =
-      (Associates.mk p).count (Associates.mk I).factors := by
-  classical
-  by_cases hI : I = ⊥
-  · subst hI
-    rw [Ideal.map_bot]
-    simp only [← zero_eq_bot, Associates.mk_zero, Associates.factors_zero, Associates.count_top]
-  by_cases hp : Prime p
-  · have hpmap : Prime (Ideal.map (e : R →+* R') p) := Ideal.map_prime_of_equiv e hp hp.ne_zero
-    have hI0 : I ≠ 0 := by simpa only [zero_eq_bot] using hI
-    have hmkImap : Associates.mk (Ideal.map (e : R →+* R') I) ≠ 0 := Associates.mk_ne_zero.mpr
-      (by simpa only [ne_eq, zero_eq_bot,
-        map_eq_bot_iff_of_injective (f := (e : R →+* R')) e.injective] using hI)
-    have hmkI : Associates.mk I ≠ 0 := Associates.mk_ne_zero.mpr hI0
-    -- Both counts are pinned by the same `n ≤ ·` characterisation, through
-    -- `prime_pow_dvd_iff_le`.
-    have key : ∀ n : ℕ, n ≤ (Associates.mk (Ideal.map (e : R →+* R') p)).count
-          (Associates.mk (Ideal.map (e : R →+* R') I)).factors ↔
-        n ≤ (Associates.mk p).count (Associates.mk I).factors := fun n ↦ by
-      rw [← Associates.prime_pow_dvd_iff_le hmkImap
-          (Associates.irreducible_mk.mpr hpmap.irreducible),
-        ← Associates.prime_pow_dvd_iff_le hmkI (Associates.irreducible_mk.mpr hp.irreducible),
-        ← Associates.mk_pow, ← Associates.mk_pow, Associates.mk_le_mk_iff_dvd,
-        Associates.mk_le_mk_iff_dvd]
-      exact map_pow_dvd_map_iff_of_ringEquiv e p I n
-    exact le_antisymm ((key _).mp le_rfl) ((key _).mpr le_rfl)
-  · -- Neither `p` nor `Ideal.map e p` is prime, so both counts are the junk value `0`.
-    have hp' : ¬ Prime (Ideal.map (e : R →+* R') p) := fun h ↦ hp <| by
-      have := Ideal.map_prime_of_equiv e.symm h h.ne_zero
-      -- `Ideal.map_prime_of_equiv` states `Ideal.map` through the isomorphism class coercion; read
-      -- it through `RingHom` coercions, as `Ideal.map_of_equiv` is stated.
-      change Prime (Ideal.map (e.symm : R' →+* R) (Ideal.map (e : R →+* R') p)) at this
-      rwa [Ideal.map_of_equiv] at this
-    rw [Associates.count_reducible (mt Associates.irreducible_mk.mp
-        (mt (irreducible_iff_prime.mp) hp')),
-      Associates.count_reducible (mt Associates.irreducible_mk.mp (mt irreducible_iff_prime.mp hp))]
-    rfl
-
-open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+open UniqueFactorizationMonoid in
 /-- The number of times `Ideal.map e p` occurs among the normalized factors of `Ideal.map e I`,
 for a ring isomorphism `e`, is the number of times `p` occurs among those of `I`. Both sides are
 `0` when `p` is not prime or `I = ⊥`. -/
@@ -212,25 +151,28 @@ theorem count_normalizedFactors_map_of_ringEquiv [DecidableEq (Ideal R)] [Decida
     normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
     Multiset.count_map_eq_count' e.idealMapMulEquiv _ e.idealMapMulEquiv.injective]
 
+/-- Multiplicities in the factorisation of an ideal are unchanged by pushing forward along a ring
+isomorphism: the number of times `Ideal.map e p` divides `Ideal.map e I` is the number of times
+`p` divides `I`. The identity also holds, with both sides `0`, when `p` is not prime or `I = ⊥`. -/
+@[simp]
+theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
+    (Associates.mk (Ideal.map (e : R →+* R') p)).count
+        (Associates.mk (Ideal.map (e : R →+* R') I)).factors =
+      (Associates.mk p).count (Associates.mk I).factors := by
+  by_cases hp : p.IsPrime
+  · have : (Ideal.map (e : R →+* R') p).IsPrime := map_isPrime_of_equiv e
+    rw [count_associates_factors_eq_multiplicity, count_associates_factors_eq_multiplicity,
+      ← e.idealMapMulEquiv_apply, ← e.idealMapMulEquiv_apply, multiplicity_map_eq]
+  · have hp₀ : ¬ Prime p := mt isPrime_of_prime hp
+    have hp' : ¬ Prime (Ideal.map (e : R →+* R') p) := by
+      rwa [← e.idealMapMulEquiv_apply, MulEquiv.prime_iff]
+    rw [Associates.count_reducible (mt Associates.irreducible_mk.mp
+        (mt irreducible_iff_prime.mp hp')),
+      Associates.count_reducible (mt Associates.irreducible_mk.mp
+        (mt irreducible_iff_prime.mp hp₀))]
+    rfl
+
 end RingEquivDedekind
-
-section Multiplicity
-
-variable {B : Type*} [CommRing B] [IsDedekindDomain B]
-
-/-- **Distinct nonzero primes have zero multiplicity in one another.** In a Dedekind domain a
-nonzero prime is maximal, so `Q ∣ P` would force `Q = P`.
-
-This is the coefficient-level form of "a prime power is supported at one prime": in a weighted
-sum over the primes above a fixed ideal, every term but the matching one vanishes. -/
-theorem multiplicity_eq_zero_of_isPrime_ne {P Q : Ideal B} (hP0 : P ≠ ⊥) [P.IsPrime]
-    [Q.IsPrime] (hne : Q ≠ P) : multiplicity Q P = 0 := by
-  refine multiplicity_eq_zero_of_not_dvd fun hdvd => hne ?_
-  -- `Q ∣ P` means `P ≤ Q`; `P` is maximal and `Q ≠ ⊤`, so the two agree.
-  exact (Ideal.IsMaximal.eq_of_le (‹P.IsPrime›.isMaximal hP0) (Ideal.IsPrime.ne_top ‹Q.IsPrime›)
-    (Ideal.dvd_iff_le.mp hdvd)).symm
-
-end Multiplicity
 
 section NormalizedFactors
 
@@ -252,43 +194,24 @@ theorem isMaximal_of_mem_primesOverFinset {A : Type*} [CommRing A] [Algebra A B]
   have hPp := prime_of_factor P (Multiset.mem_toFinset.mp hP)
   (isPrime_of_prime hPp).isMaximal hPp.ne_zero
 
-open UniqueFactorizationMonoid in
-/-- In a Dedekind domain, let `I ≠ 0` be an ideal contained in a prime `Q`. An element `y` of order
-one at `Q`, and outside every other prime containing `I`, generates `Q` together with `I`:
-`(y) + I = Q`. -/
-theorem span_singleton_sup_eq {I Q : Ideal B} (hI : I ≠ ⊥) [hQ : Q.IsPrime]
-    {y : B} (hyQ : y ∈ Q) (hyQ2 : y ∉ Q ^ 2) (hIQ : I ≤ Q)
-    (hy : ∀ P : Ideal B, P.IsPrime → I ≤ P → P ≠ Q → y ∉ P) :
+/-- In a Dedekind domain, let `I ≤ Q` be ideals. An element `y ∈ Q \ Q ^ 2` outside every other
+prime containing `I` generates `Q` together with `I`: `(y) + I = Q`. -/
+theorem span_singleton_sup_eq {I Q : Ideal B} {y : B} (hyQ : y ∈ Q) (hyQ2 : y ∉ Q ^ 2)
+    (hIQ : I ≤ Q) (hy : ∀ P : Ideal B, P.IsPrime → I ≤ P → P ≠ Q → y ∉ P) :
     Ideal.span {y} ⊔ I = Q := by
-  classical
-  have hy0 : Ideal.span {y} ≠ ⊥ := by
-    rw [Ne, Ideal.span_singleton_eq_bot]
-    rintro rfl
-    exact hyQ2 (zero_mem _)
-  have hQ0 : Q ≠ ⊥ := ne_bot_of_le_ne_bot hI hIQ
-  -- In a Dedekind domain the sup is the greatest common divisor, here `Q` with multiplicity one.
-  suffices normalizedFactors (Ideal.span {y}) ∩ normalizedFactors I = {Q} by
-    rw [Ideal.sup_eq_prod_inf_factors hy0 hI, this, Multiset.prod_singleton]
-  ext P
-  rw [Multiset.count_inter, Multiset.count_singleton]
-  by_cases hPQ : P = Q
-  · subst hPQ
-    have h1 : Multiset.count P (normalizedFactors (Ideal.span {y})) = 1 :=
-      UniqueFactorizationMonoid.count_normalizedFactors_eq (prime_of_isPrime hQ0 hQ).irreducible
-        (normalize_eq P) (by rwa [pow_one, Ideal.dvd_span_singleton])
-        (by rwa [Ideal.dvd_span_singleton])
-    have h2 : 1 ≤ Multiset.count P (normalizedFactors I) :=
-      Multiset.one_le_count_iff_mem.mpr ((Ideal.mem_normalizedFactors_iff hI).mpr ⟨hQ, hIQ⟩)
-    rw [h1, ite_eq_left rfl]
-    omega
-  simp only [hPQ, ↓reduceIte]
-  by_cases hP : P ∈ normalizedFactors I
-  · obtain ⟨hPp, hle⟩ := (Ideal.mem_normalizedFactors_iff hI).mp hP
-    have : Multiset.count P (normalizedFactors (Ideal.span {y})) = 0 :=
-      Multiset.count_eq_zero.mpr fun h ↦ hy P hPp hle hPQ
-        (((Ideal.mem_normalizedFactors_iff hy0).mp h).2 (Ideal.mem_span_singleton_self y))
-    simp [this]
-  · simp [Multiset.count_eq_zero.mpr hP]
+  obtain ⟨K, hK⟩ := Ideal.dvd_iff_le.mpr <|
+    sup_le ((Ideal.span_singleton_le_iff_mem Q).mpr hyQ) hIQ
+  have hKtop : K = ⊤ := by_contra fun hne ↦ by
+    obtain ⟨N, hN, hKN⟩ := Ideal.exists_le_maximal K hne
+    have hJN : Ideal.span {y} ⊔ I ≤ N := hK ▸ mul_le_right.trans hKN
+    have hNQ : N = Q := by_contra fun hNQ ↦
+      hy N hN.isPrime (le_sup_right.trans hJN) hNQ
+        (hJN (mem_sup_left (Ideal.mem_span_singleton_self y)))
+    have hJQ2 : Ideal.span {y} ⊔ I ≤ Q ^ 2 := by
+      rw [hK, sq]
+      exact Ideal.mul_mono le_rfl (hNQ ▸ hKN)
+    exact hyQ2 (hJQ2 (mem_sup_left (Ideal.mem_span_singleton_self y)))
+  rw [hK, hKtop, Ideal.mul_top]
 
 open UniqueFactorizationMonoid in
 /-- Two nonzero ideals of a Dedekind domain are equal as soon as every prime factor of either of
@@ -367,9 +290,9 @@ end Coprime
 
 section PrimeIdealPow
 
-variable {R : Type*} [CommRing R] [IsDomain R]
+variable {R : Type*} [CommRing R] [NoZeroDivisors R]
 
-/-- The `e`-th power of a height-one prime, as a nonzero ideal. -/
+/-- The `e`-th power of a nonzero prime ideal, as a nonzero ideal. -/
 def primeIdealPow (P : HeightOneSpectrum R) (e : ℕ) : (Ideal R)⁰ :=
   ⟨P.asIdeal ^ e, mem_nonZeroDivisors_of_ne_zero (pow_ne_zero e P.ne_bot)⟩
 
@@ -379,47 +302,53 @@ theorem coe_primeIdealPow (P : HeightOneSpectrum R) (e : ℕ) :
     (primeIdealPow P e : Ideal R) = P.asIdeal ^ e :=
   (rfl)
 
-/-- The zeroth power of a height-one prime is the unit ideal in the nonzero-ideal carrier. -/
+/-- The zeroth power of a nonzero prime ideal is the unit ideal in the nonzero-ideal carrier. -/
 @[simp]
 theorem primeIdealPow_zero (P : HeightOneSpectrum R) : P.primeIdealPow 0 = 1 :=
   Subtype.ext (by simp)
 
-/-- Distinct primes give distinct first powers. -/
+/-- Distinct nonzero prime ideals give distinct first powers. -/
 theorem primeIdealPow_one_injective :
     Function.Injective fun P : HeightOneSpectrum R ↦ primeIdealPow P 1 := fun P Q h ↦
   HeightOneSpectrum.asIdeal_injective
     (by simpa only [coe_primeIdealPow, pow_one] using
       congrArg (Subtype.val : (Ideal R)⁰ → Ideal R) h)
 
-end PrimeIdealPow
-
-/-- Distinct exponents give distinct powers of a height-one prime of a Dedekind domain. -/
-theorem primeIdealPow_injective {R : Type*} [CommRing R] [IsDedekindDomain R]
-    (P : HeightOneSpectrum R) : Function.Injective (primeIdealPow P) := fun m n h ↦
-  pow_injective_of_not_isUnit P.prime.not_isUnit P.prime.ne_zero
+/-- Distinct exponents give distinct powers of a finitely generated nonzero prime ideal in a
+commutative ring without zero divisors. -/
+theorem primeIdealPow_injective (P : HeightOneSpectrum R) (hP : P.asIdeal.FG) :
+    Function.Injective (primeIdealPow P) := fun _ _ h ↦
+  (hP.pow_right_strictAnti P.ne_bot P.isPrime.ne_top).injective
     (by simpa only [coe_primeIdealPow] using congrArg Subtype.val h)
+
+end PrimeIdealPow
 
 section Multiplicity
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-
-/-- The multiplicity of a height-one prime `P` in the prime power `P ^ n` is `n`. -/
-theorem multiplicity_primeIdealPow_self (P : HeightOneSpectrum R) (n : ℕ) :
+/-- The multiplicity of a finitely generated nonzero prime ideal `P` in the prime power `P ^ n` is
+`n`, in any commutative ring without zero divisors. -/
+theorem multiplicity_primeIdealPow_self {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (P : HeightOneSpectrum R) (hP : P.asIdeal.FG) (n : ℕ) :
     multiplicity P.asIdeal (P.primeIdealPow n : Ideal R) = n := by
-  rw [coe_primeIdealPow, multiplicity_pow_self_of_prime P.prime]
+  rw [coe_primeIdealPow]
+  exact multiplicity_eq_of_dvd_of_not_dvd dvd_rfl fun hdvd ↦
+    (hP.pow_right_strictAnti P.ne_bot P.isPrime.ne_top n.lt_succ_self).not_ge
+      (Ideal.le_of_dvd hdvd)
 
-/-- A height-one prime `Q` does not occur in a power of a different height-one prime `P`. -/
-theorem multiplicity_primeIdealPow_of_ne {P Q : HeightOneSpectrum R} (hQP : Q ≠ P) (n : ℕ) :
+/-- A nonzero prime ideal `Q` does not occur in a power of a different maximal nonzero prime ideal
+`P`, in any commutative ring without zero divisors. -/
+theorem multiplicity_primeIdealPow_of_ne {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {P Q : HeightOneSpectrum R} [hP : P.asIdeal.IsMaximal] (hQP : Q ≠ P) (n : ℕ) :
     multiplicity Q.asIdeal (P.primeIdealPow n : Ideal R) = 0 := by
   rw [coe_primeIdealPow]
   refine multiplicity_eq_zero_of_not_dvd fun hdvd ↦ hQP ?_
-  have hQP' := Q.prime.dvd_of_dvd_pow hdvd
-  rw [Q.prime.dvd_prime_iff_associated P.prime, associated_iff_eq] at hQP'
-  exact HeightOneSpectrum.ext hQP'
+  exact HeightOneSpectrum.ext
+    (hP.eq_of_le Q.isPrime.ne_top (Q.isPrime.le_of_pow_le (Ideal.le_of_dvd hdvd))).symm
 
-/-- The multiplicity of a height-one prime in a product of nonzero ideals is the sum of its
-multiplicities in the factors. -/
-theorem multiplicity_mul_nonZeroDivisors (P : HeightOneSpectrum R) (I J : (Ideal R)⁰) :
+/-- The multiplicity of a height-one prime in a product of nonzero ideals of a Dedekind domain is
+the sum of its multiplicities in the factors. -/
+theorem multiplicity_mul_nonZeroDivisors {R : Type*} [CommRing R] [IsDedekindDomain R]
+    (P : HeightOneSpectrum R) (I J : (Ideal R)⁰) :
     multiplicity P.asIdeal ((I * J : (Ideal R)⁰) : Ideal R) =
       multiplicity P.asIdeal (I : Ideal R) + multiplicity P.asIdeal (J : Ideal R) :=
   multiplicity_mul P.prime
@@ -547,14 +476,12 @@ theorem ofIrreducible_eq_ofIrreducible_iff {q r : R} (hq : Irreducible q)
 
 end OfIrreducible
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-
-/-- Distinct height one primes are incomparable: a height one prime is not contained in any
-other one, since both are maximal. -/
-lemma exists_mem_notMem {v w : HeightOneSpectrum R} (h : w ≠ v) :
+/-- A maximal nonzero prime ideal is not contained in any other nonzero prime ideal. -/
+lemma exists_mem_notMem {R : Type*} [CommRing R] {v w : HeightOneSpectrum R}
+    [hv : v.asIdeal.IsMaximal] (h : w ≠ v) :
     ∃ a ∈ v.asIdeal, a ∉ w.asIdeal := by
   by_contra! hc
-  exact h (HeightOneSpectrum.ext (v.isMaximal.eq_of_le w.isPrime.ne_top hc).symm)
+  exact h (HeightOneSpectrum.ext (hv.eq_of_le w.isPrime.ne_top hc).symm)
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -633,6 +560,27 @@ theorem exists_iInf_heightOneSpectrum_pow_le [IsNoetherianRing R] (hI : I ≠ �
   rw [iInf_heightOneSpectrum_eq_radical hI]
   exact exists_radical_pow_le_of_fg _ (IsNoetherian.noetherian _)
 
+@[simp]
+theorem isPrimeTo_top [Nontrivial R] : IsPrimeTo (⊤ : Ideal R) S :=
+  ⟨top_ne_bot, fun 𝔭 _ hdvd ↦ 𝔭.isPrime.ne_top (top_le_iff.mp (Ideal.le_of_dvd hdvd))⟩
+
+/-- A maximal nonzero prime ideal is prime to `S` exactly when its spectrum point is not in `S`. -/
+@[simp]
+theorem isPrimeTo_asIdeal_iff {𝔭 : HeightOneSpectrum R} [h𝔭 : 𝔭.asIdeal.IsMaximal] :
+    IsPrimeTo 𝔭.asIdeal S ↔ 𝔭 ∉ S := by
+  refine ⟨fun h h𝔭S ↦ h.not_dvd h𝔭S dvd_rfl, fun h𝔭S ↦ ⟨𝔭.ne_bot, fun 𝔮 h𝔮 hdvd ↦ h𝔭S ?_⟩⟩
+  have heq : 𝔭.asIdeal = 𝔮.asIdeal := h𝔭.eq_of_le 𝔮.isPrime.ne_top (Ideal.le_of_dvd hdvd)
+  exact HeightOneSpectrum.asIdeal_injective heq.symm ▸ h𝔮
+
+/-- A nonzero ideal of a Noetherian commutative ring in which every nonzero prime ideal is maximal
+(`Ring.DimensionLEOne`) lies in only finitely many nonzero prime ideals. -/
+theorem finite_heightOneSpectrum_le [IsNoetherianRing R] [Ring.DimensionLEOne R] (hI : I ≠ ⊥) :
+    Finite {v : HeightOneSpectrum R // I ≤ v.asIdeal} :=
+  (((finite_setOfPred_isMaximal_and_le_of_ne_bot hI).preimage
+    HeightOneSpectrum.asIdeal_injective.injOn).subset
+      (t := {v : HeightOneSpectrum R | I ≤ v.asIdeal})
+      fun v hv ↦ ⟨v.isPrime.isMaximal v.ne_bot, hv⟩).to_subtype
+
 variable [IsDedekindDomain R]
 
 /-- Every nonzero ideal is eventually supported: a sufficiently large finite set of height-one
@@ -646,11 +594,6 @@ theorem eventually_isPrimeTo_compl (hI : I ≠ ⊥) :
   rw [isPrimeTo_iff]
   exact ⟨hI, fun P hP hPdvd ↦ hP (hS (hfinite.mem_toFinset.mpr hPdvd))⟩
 
-@[simp]
-theorem isPrimeTo_top : IsPrimeTo (⊤ : Ideal R) S := by
-  refine ⟨top_ne_bot, fun 𝔭 _ hdvd ↦ 𝔭.prime.not_isUnit ?_⟩
-  exact isUnit_of_dvd_one (by simpa [Ideal.one_eq_top] using hdvd)
-
 /-- **Being prime to `S` is multiplicative.** A product of ideals is prime to `S` exactly when
 both factors are: neither factor may vanish, and a prime of `S` divides the product exactly when
 it divides one of the factors. -/
@@ -663,14 +606,6 @@ theorem isPrimeTo_mul_iff : IsPrimeTo (I * J) S ↔ IsPrimeTo I S ∧ IsPrimeTo 
   rcases 𝔭.prime.dvd_mul.mp hdvd with h | h
   · exact hI.2 𝔭 h𝔭 h
   · exact hJ.2 𝔭 h𝔭 h
-
-/-- A height-one prime ideal is prime to `S` exactly when its spectrum point is not in `S`. -/
-@[simp]
-theorem isPrimeTo_asIdeal_iff {𝔭 : HeightOneSpectrum R} :
-    IsPrimeTo 𝔭.asIdeal S ↔ 𝔭 ∉ S := by
-  refine ⟨fun h h𝔭 ↦ h.not_dvd h𝔭 dvd_rfl, fun h𝔭 ↦ ⟨𝔭.ne_bot, fun 𝔮 h𝔮 hdvd ↦ h𝔭 ?_⟩⟩
-  exact HeightOneSpectrum.asIdeal_injective
-    ((prime_dvd_prime_iff_eq 𝔮.prime 𝔭.prime).mp hdvd) ▸ h𝔮
 
 /-- **Induction on ideals prime to `S`.** Such an ideal is a finite product of height-one
 primes outside `S`, so a property holding at `⊤` and stable under multiplication by a
@@ -775,40 +710,18 @@ theorem IsPrimeTo.exists_eq_pow_mul {𝔭 : HeightOneSpectrum R} (h : IsPrimeTo 
   · exact hmax.ne_top (by rwa [sup_eq_left.mpr (Ideal.le_of_dvd hdvd)] at hQsup)
   · exact h𝔮 h𝔮'
 
-private theorem multiplicity_pow_mul {p J : Ideal R} (hp : p ≠ ⊥) (hJ : ¬ p ∣ J) (n : ℕ) :
-    multiplicity p (p ^ n * J) = n := by
-  refine multiplicity_eq_of_dvd_of_not_dvd (Dvd.intro _ rfl) fun hdvd ↦ hJ ?_
-  rw [pow_succ] at hdvd
-  exact (mul_dvd_mul_iff_left (pow_ne_zero n (by simpa using hp))).mp hdvd
-
-/-- **Uniqueness of the splitting.** The exponent and the prime-to-`p` cofactor of a nonzero
-ideal are determined by it. Only nonzeroness of `p` is used, not primality. -/
-theorem eq_and_eq_of_pow_mul_eq_pow_mul {p : Ideal R} (hp : p ≠ ⊥) {m n : ℕ} {I J : Ideal R}
-    (hI : ¬ p ∣ I) (hJ : ¬ p ∣ J) (h : p ^ m * I = p ^ n * J) : m = n ∧ I = J := by
-  have hmn : m = n := by
-    have hm := multiplicity_pow_mul hp hI m
-    rw [h, multiplicity_pow_mul hp hJ n] at hm
-    exact hm.symm
-  refine ⟨hmn, ?_⟩
-  subst hmn
-  exact mul_left_cancel₀ (pow_ne_zero _ (by simpa using hp)) h
-
-/-- A nonzero ideal of a Dedekind domain lies in only finitely many height-one primes. -/
-theorem finite_heightOneSpectrum_le (hI : I ≠ ⊥) :
-    Finite {v : HeightOneSpectrum R // I ≤ v.asIdeal} :=
-  ((finite_factors hI).subset (t := {v : HeightOneSpectrum R | I ≤ v.asIdeal})
-    fun _ hv ↦ dvd_iff_le.mpr hv).to_subtype
-
 end Ideal
 
 namespace TauCeti
 
 open IsDedekindDomain
 
-/-- A nonzero element of a Dedekind domain lies in only finitely many height-one primes. This is
-the element form of `Ideal.finite_heightOneSpectrum_le`. -/
-theorem finite_setOf_mem_asIdeal {R : Type*} [CommRing R] [IsDedekindDomain R] {x : R}
-    (hx : x ≠ 0) : {v : HeightOneSpectrum R | x ∈ v.asIdeal}.Finite := by
+/-- A nonzero element of a Noetherian commutative ring in which every nonzero prime ideal is
+maximal (`Ring.DimensionLEOne`) lies in only finitely many nonzero prime ideals. This is the
+element form of `Ideal.finite_heightOneSpectrum_le`. -/
+theorem finite_setOf_mem_asIdeal {R : Type*} [CommRing R] [IsNoetherianRing R]
+    [Ring.DimensionLEOne R] {x : R} (hx : x ≠ 0) :
+    {v : HeightOneSpectrum R | x ∈ v.asIdeal}.Finite := by
   have := Ideal.finite_heightOneSpectrum_le (I := Ideal.span {x}) (by simpa using hx)
   simpa only [Ideal.span_singleton_le_iff_mem] using
     Set.toFinite {v : HeightOneSpectrum R | Ideal.span {x} ≤ v.asIdeal}

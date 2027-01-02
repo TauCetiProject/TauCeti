@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Norm.RelNorm
-public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Basic
 
 /-!
 # Coefficients of a relative norm
@@ -78,20 +78,17 @@ private theorem multiplicity_relNorm_prime (p : Ideal A) [p.IsMaximal]
   have hPmax : P.IsMaximal := ‹P.IsPrime›.isMaximal hP0
   by_cases hlies : P.LiesOver p
   · have hmem : P ∈ (p.primesOver B).toFinset := Set.mem_toFinset.mpr ⟨‹P.IsPrime›, hlies⟩
-    rw [Finset.sum_eq_single P (fun Q hQ hQP => ?_) (fun hP => absurd hmem hP)]
+    rw [Finset.sum_eq_single P (fun Q _ hQP => ?_) (fun hP => absurd hmem hP)]
     · rw [multiplicity_self (FiniteMultiplicity.of_prime_left
         (Ideal.prime_of_isPrime hP0 ‹P.IsPrime›) hP0), Nat.mul_one,
         multiplicity_relNorm_of_liesOver p hp P]
-    · have hQ' := Set.mem_toFinset.mp hQ
-      have : Q.IsPrime := hQ'.1
-      rw [Ideal.multiplicity_eq_zero_of_isPrime_ne hP0 hQP, Nat.mul_zero]
+    · rw [Ideal.multiplicity_eq_zero_of_isPrime_ne hQP, Nat.mul_zero]
   · rw [multiplicity_relNorm_of_not_liesOver p hp P hlies]
     refine (Finset.sum_eq_zero fun Q hQ => ?_).symm
     have hQ' := Set.mem_toFinset.mp hQ
-    have : Q.IsPrime := hQ'.1
     have : Q.LiesOver p := hQ'.2
     have hQP : Q ≠ P := fun hEq => hlies (hEq ▸ ‹Q.LiesOver p›)
-    rw [Ideal.multiplicity_eq_zero_of_isPrime_ne hP0 hQP, Nat.mul_zero]
+    rw [Ideal.multiplicity_eq_zero_of_isPrime_ne hQP, Nat.mul_zero]
 
 end Prime
 

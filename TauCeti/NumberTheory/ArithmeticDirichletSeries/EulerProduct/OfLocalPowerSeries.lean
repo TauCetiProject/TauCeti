@@ -122,7 +122,7 @@ theorem ofLocalPowerSeries_primeIdealPow (P : HeightOneSpectrum (𝓞 K)) (n : �
   rw [ofLocalPowerSeries_apply, finprod_eq_single _ P fun Q hQ ↦ by
     rw [HeightOneSpectrum.multiplicity_primeIdealPow_of_ne hQ,
       PowerSeries.coeff_zero_eq_constantCoeff, hF Q],
-    P.multiplicity_primeIdealPow_self]
+    P.multiplicity_primeIdealPow_self (IsNoetherian.noetherian _)]
 
 /-- **The prescribed local power series are recovered.** -/
 @[simp]

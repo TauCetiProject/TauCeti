@@ -102,7 +102,8 @@ theorem summable_eulerFactor_sub_one (hs : Summable (idealTerm K D.toIdealArithm
     (summable_comp_idealPrimePowerOf hs).congr fun ⟨P, k⟩ ↦
       congrArg _ (Subtype.ext (by simp))
   exact htails.prod.congr fun P ↦ by
-    rw [D.eulerFactor_eq_one_add_tsum (hs.comp_injective P.primeIdealPow_injective),
+    rw [D.eulerFactor_eq_one_add_tsum
+      (hs.comp_injective (P.primeIdealPow_injective (IsNoetherian.noetherian _))),
       add_sub_cancel_left]
 
 /-- The deviation of a local Euler factor from `1` is at most the norm sum of the prime-power

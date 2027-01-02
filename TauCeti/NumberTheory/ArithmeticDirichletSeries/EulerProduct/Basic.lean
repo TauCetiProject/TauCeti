@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Basic
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
+import TauCeti.Algebra.Divisibility.PowCancel
 
 /-!
 # Canonical local factors and formal Euler products for ideal arithmetic functions
@@ -60,11 +61,13 @@ no analytic convergence hypothesis enters.
 ## Implementation notes
 
 "Supported on `S`" is spelled `Ideal.IsPrimeTo · Sᶜ`: no prime *outside* `S` divides the ideal.
-That predicate, and the splitting `Ideal.IsPrimeTo.exists_eq_pow_mul` of an ideal into a prime
-power times a cofactor together with its uniqueness `Ideal.eq_and_eq_of_pow_mul_eq_pow_mul`, live
-in `TauCeti/RingTheory/DedekindDomain/Ideal/Basic.lean`, since nothing in them is specific to
-a number field. Uniqueness is what makes the induction work: it is why exactly one summand of the
-ideal convolution survives at each ideal. The multiplicativity of `f` over a prime-power
+That predicate and the splitting `Ideal.IsPrimeTo.exists_eq_pow_mul` of an ideal into a prime
+power times a cofactor live in `TauCeti/RingTheory/DedekindDomain/Ideal/Basic.lean`, since nothing
+in them is specific to a number field; the uniqueness of such a splitting for any left-regular
+element of a monoid (`IsLeftRegular.eq_and_eq_of_pow_mul_eq_pow_mul`) lives in
+`TauCeti/Algebra/Divisibility/PowCancel.lean`. Uniqueness is what makes the induction work: at most
+one summand of the ideal convolution can be nonzero at any ideal, and every ideal supported on
+`insert P S` has a unique eligible factorization. The multiplicativity of `f` over a prime-power
 factorization, `TauCeti.IdealArithmeticFunction.IsMultiplicative.map_prod_pow`, likewise lives
 with the predicate it elaborates, in `TauCeti/NumberTheory/ArithmeticDirichletSeries/Basic.lean`.
 
@@ -314,18 +317,12 @@ section IsDedekindDomain
 
 variable [IsDedekindDomain (𝓞 K)]
 
-/-- The unit ideal is supported on every set of primes. This is not marked `@[simp]`: `simp`
-already reaches it through `supportedPart_apply_of_isPrimeTo_compl`. -/
-theorem supportedPart_one (f : IdealArithmeticFunction K) (S : Set (HeightOneSpectrum (𝓞 K))) :
-    supportedPart f S 1 = f 1 :=
-  supportedPart_apply_of_isPrimeTo_compl (by simp [Ideal.one_eq_top])
-
 /-- Restricting a multiplicative ideal arithmetic function to the ideals supported on `S` keeps it
 multiplicative: an ideal is supported on `S` exactly when both factors of a product are. -/
 theorem IsMultiplicative.supportedPart (hf : f.IsMultiplicative)
     (S : Set (HeightOneSpectrum (𝓞 K))) :
     (IdealArithmeticFunction.supportedPart f S).IsMultiplicative := by
-  refine ⟨by rw [supportedPart_one, hf.map_one], fun {I J} hIJ ↦ ?_⟩
+  refine ⟨by simp [hf.map_one], fun {I J} hIJ ↦ ?_⟩
   by_cases hI : Ideal.IsPrimeTo (I : Ideal (𝓞 K)) Sᶜ
   · by_cases hJ : Ideal.IsPrimeTo (J : Ideal (𝓞 K)) Sᶜ
     · rw [supportedPart_apply_of_isPrimeTo_compl (A := I * J)
@@ -365,9 +362,9 @@ end IsDedekindDomain
 
 variable [NumberField K]
 
-/-- **Only the `S`-part/`P`-part pair survives.**  Where `A` is `P ^ n` times an ideal `B` prime to
-`Sᶜ`, and `C` is that power of `P`, every pair of the antidiagonal of `A` other than `(B, C)`
-contributes zero to the convolution. -/
+/-- **Only the `S`-part/`P`-part pair can contribute.**  Where `A` is `P ^ n` times an ideal `B`
+prime to `Sᶜ`, and `C` is that power of `P`, every pair of the antidiagonal of `A` other than
+`(B, C)` contributes zero to the convolution. -/
 private theorem supportedPart_mul_eq_zero_of_ne {P : HeightOneSpectrum (𝓞 K)} (hPS : P ∈ Sᶜ)
     {A B C : (Ideal (𝓞 K))⁰} {n : ℕ} (hB : Ideal.IsPrimeTo (B : Ideal (𝓞 K)) Sᶜ)
     (hC : (C : Ideal (𝓞 K)) = P.asIdeal ^ n)
@@ -384,7 +381,8 @@ private theorem supportedPart_mul_eq_zero_of_ne {P : HeightOneSpectrum (𝓞 K)}
   have heq : P.asIdeal ^ m * (p.1 : Ideal (𝓞 K)) = P.asIdeal ^ n * (B : Ideal (𝓞 K)) := by
     rw [← h2, mul_comm, hmul, hA]
   obtain ⟨rfl, hval⟩ :=
-    Ideal.eq_and_eq_of_pow_mul_eq_pow_mul P.ne_bot (h1.not_dvd hPS) (hB.not_dvd hPS) heq
+    (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero P.ne_bot).eq_and_eq_of_pow_mul_eq_pow_mul
+      (h1.not_dvd hPS) (hB.not_dvd hPS) heq
   exact hne (Prod.ext (Subtype.ext hval) (Subtype.ext (h2.trans hC.symm)))
 
 /-- **A nonvanishing summand forces the support.**  If any pair in the antidiagonal of `A`
@@ -406,8 +404,8 @@ private theorem isPrimeTo_compl_insert_of_supportedPart_mul_ne_zero
 
 /-- **Splitting off one prime.** For a multiplicative `f`, adjoining a prime `P ∉ S` to the support
 convolves the restriction to `S` with the restriction to the powers of `P`; the factorization of an
-ideal supported on `insert P S` into its `P`-part and its `S`-part is unique, so exactly one
-summand of the convolution survives. -/
+ideal supported on `insert P S` into its `P`-part and its `S`-part is unique, so at most one
+summand of the convolution, the one at that factorization, can be nonzero. -/
 theorem supportedPart_insert (hf : f.IsMultiplicative) {P : HeightOneSpectrum (𝓞 K)}
     (hP : P ∉ S) :
     supportedPart f (insert P S) = convolution (supportedPart f S) (supportedPart f {P}) := by

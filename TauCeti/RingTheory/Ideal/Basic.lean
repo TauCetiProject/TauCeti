@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Logic.Function.Basic
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Prime
+public import Mathlib.RingTheory.Multiplicity
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
@@ -20,6 +22,8 @@ import Mathlib.Data.Set.Finite.Basic
   ring into it.
 * Changing one member of a family of prime ideals to another prime ideal gives a family of prime
   ideals (`Ideal.isPrime_update`).
+* Any ideal distinct from a prime ideal `P` has multiplicity zero in `P`
+  (`Ideal.multiplicity_eq_zero_of_isPrime_ne`).
 -/
 
 public section
@@ -38,5 +42,20 @@ instance isPrime_update {V R : Type*} [Semiring R] [DecidableEq V] (Q : V → Id
     [∀ v, (Q v).IsPrime] (P : V) (Q' : Ideal R) [Q'.IsPrime] (v : V) :
     (Function.update Q P Q' v).IsPrime :=
   (Function.forall_update_iff Q fun _ I ↦ I.IsPrime).2 ⟨inferInstance, fun _ _ ↦ inferInstance⟩ v
+
+/-- **Any ideal distinct from a prime ideal has zero multiplicity in it.** If `Q ∣ P` for a prime
+ideal `P` and `Q ≠ P`, primality forces `Q * P = P`, so every power of `Q` divides `P` and the
+`ℕ`-valued multiplicity is `0`. -/
+theorem multiplicity_eq_zero_of_isPrime_ne {B : Type*} [CommSemiring B] {P Q : Ideal B}
+    [hP : P.IsPrime] (hne : Q ≠ P) : multiplicity Q P = 0 := by
+  by_cases hdvd : Q ∣ P
+  · obtain ⟨K, hK⟩ := hdvd
+    have hQP : Q * P = P := by
+      rcases hP.mul_le.mp hK.symm.le with hle | hle
+      · exact (hne (le_antisymm hle (hK ▸ mul_le_left))).elim
+      · exact le_antisymm mul_le_right (hK.trans_le (Ideal.mul_mono le_rfl hle))
+    refine multiplicity_eq_zero_of_not_finiteMultiplicity fun ⟨n, hn⟩ ↦ hn ?_
+    exact ⟨P, by rw [← mul_left_iterate_apply, Function.iterate_fixed (f := (Q * ·)) hQP]⟩
+  · exact multiplicity_eq_zero_of_not_dvd hdvd
 
 end Ideal

@@ -115,7 +115,8 @@ theorem hasSum_logDeriv_eulerFactor {s : ℂ}
   have hble : ∀ P : HeightOneSpectrum (𝓞 K), ∀ z ∈ U, ‖D.eulerFactor P z - 1‖ ≤ ∑' e : ℕ,
       ‖idealTerm K D.toIdealArithmeticFunction (σ : ℂ) (P.primeIdealPow (e + 1))‖ :=
     fun P z hz ↦ D.norm_eulerFactor_sub_one_le_tsum_norm_of_re_le_re
-      (hσconv.comp_injective P.primeIdealPow_injective) (by simpa using hz.le)
+      (hσconv.comp_injective (P.primeIdealPow_injective (IsNoetherian.noetherian _)))
+      (by simpa using hz.le)
   -- the partial Euler products converge to the `L`-series locally uniformly on `U`
   have hone : TendstoLocallyUniformlyOn
       (fun t : Finset (HeightOneSpectrum (𝓞 K)) ↦ fun z ↦

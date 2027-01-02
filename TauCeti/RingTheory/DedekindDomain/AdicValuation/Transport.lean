@@ -57,10 +57,9 @@ how an automorphism permuting the places above a given place acts on their compl
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersCongr`: its restriction
   `𝒪_v ≃+* 𝒪'_w` to the local integers, with the same identity, composition, and inverse laws.
 
-The ideal-level input this rests on — that `Ideal.map e` preserves divisibility and
-factorisation multiplicities, and that Mathlib's `equivOfRingEquiv` is `Ideal.map e` on
-underlying ideals — is not valuation theory and lives in
-`TauCeti/RingTheory/DedekindDomain/Ideal/Basic.lean`.
+The ideal-level input this rests on — that `Ideal.map e` preserves factorisation multiplicities,
+and that Mathlib's `equivOfRingEquiv` is `Ideal.map e` on underlying ideals — is not valuation
+theory and lives in `TauCeti/RingTheory/DedekindDomain/Ideal/Basic.lean`.
 
 ## Implementation notes
 
@@ -81,8 +80,9 @@ Adapted from [AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commi
 `intValuation_map_ringEquiv`, `valuation_map_ringEquiv_algebraMap` and `valuation_map_ringEquiv`
 are that file's, with the vocabulary adapted to this repository's interfaces. The ideal-level
 lemmas adapted from the same source are attributed in
-`TauCeti/RingTheory/DedekindDomain/Ideal/Basic.lean`. The completion section is not from that
-source; it follows the pattern of `adicCompletionExtension` in
+`TauCeti/RingTheory/DedekindDomain/Ideal/Basic.lean` and, for divisibility of ideals, in
+`TauCeti/RingTheory/Ideal/Maps.lean`. The completion section is not from that source; it follows
+the pattern of `adicCompletionExtension` in
 `TauCeti/RingTheory/DedekindDomain/AdicCompletionExtension.lean`.
 
 ## References

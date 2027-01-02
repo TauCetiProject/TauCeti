@@ -7,19 +7,18 @@ module
 
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.Data.PNat.Basic
-import Mathlib.Data.Nat.PadicValNat
 
 /-!
 # The decomposition `n = p ^ v * d` with `p ∤ d`
 
 Every `n ≠ 0` is of the form `p ^ v * d` with `p ∤ d`, for `p ≠ 1`
-(`Nat.exists_eq_pow_mul_and_not_dvd` in Mathlib). This file gives the version for positive integers,
-the uniqueness of `v` and `d` as an equivalence (from Mathlib's `Nat.maxPowDvdDiv_of_pow_mul_eq`),
-and the behaviour under multiplication by `p`. The number `p` need not be prime.
+(`Nat.exists_eq_pow_mul_and_not_dvd` in Mathlib). This file gives the version for positive integers
+and the behaviour under multiplication by `p`. The number `p` need not be prime. The uniqueness of
+`v` and `d` holds for any left-regular element `p` of a monoid
+(`IsLeftRegular.eq_and_eq_of_pow_mul_eq_pow_mul`, in `TauCeti/Algebra/Divisibility/PowCancel.lean`).
 
 ## Main results
 
-* `Nat.pow_mul_eq_pow_mul_iff_of_not_dvd`: the pair `(v, d)` is unique.
 * `Nat.exists_mul_eq_pow_mul_iff`: for `p ∤ d`, the numbers `p ^ v * d` are closed under
   multiplication and division by `p`.
 * `PNat.exists_eq_pow_mul_and_not_dvd`: the decomposition of a positive integer, with `d` a positive
@@ -30,15 +29,7 @@ public section
 
 namespace Nat
 
-variable {p d e m v w : ℕ}
-
-/-- The decomposition of a number as `p ^ v * d` with `p ∤ d` is unique. -/
-theorem pow_mul_eq_pow_mul_iff_of_not_dvd (hp : p ≠ 0) (hd : ¬p ∣ d) (he : ¬p ∣ e) :
-    p ^ v * d = p ^ w * e ↔ v = w ∧ d = e := by
-  refine ⟨fun h ↦ ?_, fun ⟨hv, hd⟩ ↦ by rw [hv, hd]⟩
-  have h0 : p ^ v * d ≠ 0 := mul_ne_zero (pow_ne_zero v hp) (by rintro rfl; exact hd (dvd_zero p))
-  exact Prod.mk.inj ((maxPowDvdDiv_of_pow_mul_eq h0 rfl hd).symm.trans
-    (maxPowDvdDiv_of_pow_mul_eq h0 h.symm he))
+variable {p d m : ℕ}
 
 /-- For `p ∤ d`, the numbers `p ^ v * d` are closed under multiplication and division by `p`. -/
 theorem exists_mul_eq_pow_mul_iff (hp : p ≠ 0) (hd : ¬p ∣ d) :
