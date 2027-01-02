@@ -149,6 +149,7 @@ theorem Sheaf.pushforwardEnd_hom_app (Φ : F ⟶ (Sheaf.pushforward C φ).obj F)
 @[simp]
 theorem Sheaf.pushforwardEnd_id (w : 𝟙 X ≫ q = 𝟙 X ≫ q) (F : X.Sheaf C) :
     pushforwardEnd (F := F) w ⟨(Presheaf.Pushforward.id F.obj).inv⟩ = 𝟙 _ :=
+  -- the identity of a sheaf is that of the underlying presheaf, by definition
   ObjectProperty.hom_ext _ (Presheaf.pushforwardEnd_id w F.obj)
 
 /-- The endomorphism of `q_* F` given by the composite `F ⟶ ψ_* F ⟶ ψ_* φ_* F = (φ ≫ ψ)_* F` of
@@ -160,6 +161,8 @@ theorem Sheaf.pushforwardEnd_comp {ψ : X ⟶ X} (w' : 𝟙 X ≫ q = ψ ≫ q)
     pushforwardEnd w'' (Ψ ≫ (Sheaf.pushforward C ψ).map Φ ≫
         ⟨(Presheaf.Pushforward.comp φ ψ F.obj).inv⟩) =
       pushforwardEnd w' Ψ ≫ pushforwardEnd w Φ :=
+  -- composites and direct images of morphisms of sheaves are those of the underlying morphisms of
+  -- presheaves, by definition
   ObjectProperty.hom_ext _ (Presheaf.pushforwardEnd_comp w w' w'' Φ.hom Ψ.hom)
 
 /-- `pushforwardEnd` is natural: a morphism `f : F ⟶ G` that intertwines `Φ` with `Ψ` induces a

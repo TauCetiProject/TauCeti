@@ -141,7 +141,7 @@ private theorem subOneComplexHomologyZeroIsoH'_hom :
 
 /-- In degree zero, the comparison is the identification of both sides with the kernel of `ψ - 1` on
 `F(X)`. -/
-theorem subOneComplexHomologyZeroIsoH'_hom_comp :
+theorem subOneComplexHomologyZeroIsoH'_hom_comp_cohomologyZeroLinearEquivKer :
     (subOneComplexHomologyZeroIsoH' hV X).hom ≫
         (cohomologyZeroLinearEquivKer (S := .mk i (ψ - 𝟙 F) hi) hV X).toModuleIso.hom =
       ((sectionsEnd ψ X).subOneComplexHomologyIso₀ (ComplexShape.up_mk (0 : ℤ) 1 rfl)).hom :=

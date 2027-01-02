@@ -38,8 +38,9 @@ degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`, by
 
 ## Main definitions
 
-* `TauCeti.SheafOfModules.scaledEndOver`: the endomorphism `c⁻¹ φ` of `B` as a sheaf of `k`-modules.
-* `TauCeti.SheafOfModules.isLimitMapEigensheafKernelFork`: the eigensheaf is the kernel of
+* `TauCeti.SheafOfModules.scaledEndOver`: the endomorphism `a φ` of `B` as a sheaf of `k`-modules,
+  for a global section `a` of `A`.
+* `TauCeti.SheafOfModules.isLimitMapEigensheafScaledKernelFork`: the eigensheaf is the kernel of
   `c⁻¹ φ - 1` also as a sheaf of `k`-modules.
 * `TauCeti.SheafOfModules.subOneComplexHomologyZeroIsoEigensheafH'`,
   `TauCeti.SheafOfModules.subOneComplexHomologyOneIsoEigensheafH'`: the cohomology of the eigensheaf
@@ -50,8 +51,8 @@ degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`, by
 
 ## Main results
 
-* `TauCeti.SheafOfModules.shortExact_map_forget₂_scaledEndOver_sub_id`: if the sequence of abelian
-  sheaves underlying the sequence of the eigensheaf is short exact, then so is the one underlying
+* `TauCeti.SheafOfModules.shortExact_map_forget₂_scaledEndOver_inv_sub_id`: if the sequence of
+  abelian sheaves underlying the sequence of the eigensheaf is short exact, then so is the one underlying
   the corresponding sequence of sheaves of `k`-modules.
 -/
 
@@ -80,67 +81,68 @@ variable {A B : Sheaf J CommRingCat.{t}}
   (ι : A ⟶ B) (φ : B ⟶ B) (hφ : ι ≫ φ = ι) {T : C} (hT : IsTerminal T)
   (c : (A.obj.obj (op T))ˣ) {k : Type w} [Ring k] (f : k →+* (ringCatSheaf A).obj.obj (op T))
 
-/-- The endomorphism `c⁻¹ φ` of `B` as a sheaf of `k`-modules, for a unit `c` of the global sections
-of `A` and a homomorphism `f` from `k` to the global sections of `A`. -/
-abbrev scaledEndOver : (restrictToGlobalScalars hT f).obj (restrictedUnit ι) ⟶
+/-- The endomorphism `a φ` of `B` as a sheaf of `k`-modules, for a global section `a` of `A` and a
+homomorphism `f` from `k` to the global sections of `A`. -/
+abbrev scaledEndOver (a : A.obj.obj (op T)) (f : k →+* (ringCatSheaf A).obj.obj (op T)) :
+    (restrictToGlobalScalars hT f).obj (restrictedUnit ι) ⟶
     (restrictToGlobalScalars hT f).obj (restrictedUnit ι) :=
-  (restrictToGlobalScalars hT f).map (scaledEnd ι φ hφ hT ↑c⁻¹)
+  (restrictToGlobalScalars hT f).map (scaledEnd ι φ hφ hT a)
 
-/-- On sections, `scaledEndOver` is `s ↦ c⁻¹ * φ s`. -/
+/-- On sections, `scaledEndOver` is `s ↦ a * φ s`. -/
 -- The sections of the source of `scaledEndOver` are those of `B` by definition. The equation is
 -- stated in `B(U)`, where the product makes sense.
 @[simp]
-theorem scaledEndOver_hom_app_hom_apply {U : C} (s : B.obj.obj (op U)) :
-    @Eq (B.obj.obj (op U)) (((scaledEndOver ι φ hφ hT c f).hom.app (op U)).hom s)
-      (ι.hom.app (op U) (A.obj.map (hT.from U).op ↑c⁻¹) * φ.hom.app (op U) s) :=
+theorem scaledEndOver_hom_app_hom_apply (a : A.obj.obj (op T)) {U : C} (s : B.obj.obj (op U)) :
+    @Eq (B.obj.obj (op U)) (((scaledEndOver ι φ hφ hT a f).hom.app (op U)).hom s)
+      (ι.hom.app (op U) (A.obj.map (hT.from U).op a) * φ.hom.app (op U) s) :=
   show @Eq (B.obj.obj (op U)) _ _ from
-    (restrictToGlobalScalars_map_hom_app_apply hT f (scaledEnd ι φ hφ hT ↑c⁻¹) (op U) s).trans
+    (restrictToGlobalScalars_map_hom_app_apply hT f (scaledEnd ι φ hφ hT a) (op U) s).trans
       (scaledEnd_val_app ι φ hφ hT _ s)
 
 /-- The endomorphism `c⁻¹ φ` of sheaves of `k`-modules is the identity on the eigensheaf for `c`. -/
 @[reassoc (attr := simp)]
-theorem map_eigenSubmodule_ι_comp_scaledEndOver :
+theorem map_eigenSubmodule_ι_comp_scaledEndOver_inv :
     (restrictToGlobalScalars hT f).map (eigenSubmodule ι φ hφ hT ↑c).ι ≫
-      scaledEndOver ι φ hφ hT c f =
+      scaledEndOver ι φ hφ hT ↑c⁻¹ f =
         (restrictToGlobalScalars hT f).map (eigenSubmodule ι φ hφ hT ↑c).ι := by
   rw [← Functor.map_comp, eigenSubmodule_ι_comp_scaledEnd_inv]
 
 /-- The endomorphism `c⁻¹ φ - 1` of sheaves of `k`-modules vanishes on the eigensheaf for `c`. -/
 -- Not `@[simp]`: `simp` distributes the composition over the difference, and then uses
--- `map_eigenSubmodule_ι_comp_scaledEndOver`.
+-- `map_eigenSubmodule_ι_comp_scaledEndOver_inv`.
 @[reassoc]
-theorem map_eigenSubmodule_ι_comp_scaledEndOver_sub_id :
+theorem map_eigenSubmodule_ι_comp_scaledEndOver_inv_sub_id :
     (restrictToGlobalScalars hT f).map (eigenSubmodule ι φ hφ hT ↑c).ι ≫
-      (scaledEndOver ι φ hφ hT c f - 𝟙 _) = 0 := by
-  rw [Preadditive.comp_sub, map_eigenSubmodule_ι_comp_scaledEndOver, Category.comp_id, sub_self]
+      (scaledEndOver ι φ hφ hT ↑c⁻¹ f - 𝟙 _) = 0 := by
+  rw [Preadditive.comp_sub, map_eigenSubmodule_ι_comp_scaledEndOver_inv, Category.comp_id, sub_self]
 
 /-- `restrictToGlobalScalars` sends `c⁻¹ φ - 1` to `c⁻¹ φ - 1`. -/
-private theorem map_scaledEnd_sub_id :
+private theorem map_scaledEnd_inv_sub_id :
     (restrictToGlobalScalars hT f).map (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 _) =
-      scaledEndOver ι φ hφ hT c f - 𝟙 _ := by
+      scaledEndOver ι φ hφ hT ↑c⁻¹ f - 𝟙 _ := by
   rw [Functor.map_sub, CategoryTheory.Functor.map_id]
 
 /-- The eigensheaf for `c` is the kernel of `c⁻¹ φ - 1` also as a sheaf of `k`-modules. -/
-def isLimitMapEigensheafKernelFork
+def isLimitMapEigensheafScaledKernelFork
     [J.HasSheafCompose (forget₂ (ModuleCat.{t} k) AddCommGrpCat.{t})] :
-    IsLimit (KernelFork.ofι _ (map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)) :=
+    IsLimit (KernelFork.ofι _ (map_eigenSubmodule_ι_comp_scaledEndOver_inv_sub_id ι φ hφ hT c f)) :=
   KernelFork.isLimitOfIsLimitOfIff' (KernelFork.mapIsLimit _
     (isLimitEigensheafScaledKernelFork ι φ hφ hT c) (restrictToGlobalScalars hT f)) _
-      fun _ _ ↦ by rw [map_scaledEnd_sub_id]
+      fun _ _ ↦ by rw [map_scaledEnd_inv_sub_id]
 
 variable {ι φ hφ hT c} in
 /-- If the sequence `0 ⟶ eigensheaf ⟶ B ⟶ B ⟶ 0` is short exact on the underlying abelian sheaves,
 for instance as a sequence of sheaves of `A`-modules, then so is the corresponding sequence of
 sheaves of `k`-modules. -/
-theorem shortExact_map_forget₂_scaledEndOver_sub_id
+theorem shortExact_map_forget₂_scaledEndOver_inv_sub_id
     [J.HasSheafCompose (forget₂ (ModuleCat.{t} k) AddCommGrpCat.{t})]
     (hS : ((eigensheafShortComplex ι φ hφ hT c).map
       (_root_.SheafOfModules.toSheaf.{t} _)).ShortExact) :
-    ((ShortComplex.mk _ _ (map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)).map
+    ((ShortComplex.mk _ _ (map_eigenSubmodule_ι_comp_scaledEndOver_inv_sub_id ι φ hφ hT c f)).map
       (sheafCompose J (forget₂ (ModuleCat.{t} k) AddCommGrpCat.{t}))).ShortExact := by
   have h := (shortExact_map_restrictToGlobalScalars_map_forget₂_iff hT f).mpr hS
   dsimp only [ShortComplex.map, eigensheafShortComplex] at h ⊢
-  simp only [map_scaledEnd_sub_id] at h
+  simp only [map_scaledEnd_inv_sub_id] at h
   exact h
 
 end Ring
@@ -157,11 +159,11 @@ neither that `c⁻¹ φ - 1` is an epimorphism nor the vanishing of any cohomolo
 abbrev subOneComplexHomologyZeroIsoEigensheafH' (ι : A ⟶ B) (φ : B ⟶ B) (hφ : ι ≫ φ = ι) {T : C}
     (hT : IsTerminal T) (c : (A.obj.obj (op T))ˣ) (f : k →+* (ringCatSheaf A).obj.obj (op T))
     (U : C) :
-    ((Sheaf.sectionsEnd (scaledEndOver ι φ hφ hT c f) U).subOneComplex
+    ((Sheaf.sectionsEnd (scaledEndOver ι φ hφ hT ↑c⁻¹ f) U).subOneComplex
       (ComplexShape.up_mk (0 : ℤ) 1 rfl)).homology 0 ≅
         ModuleCat.of k (((sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})).obj
           ((restrictToGlobalScalars hT f).obj (eigensheaf ι φ hφ hT ↑c))).H'.{v} 0 U) :=
-  Sheaf.subOneComplexHomologyZeroIsoH' (isLimitMapEigensheafKernelFork ι φ hφ hT c f) U
+  Sheaf.subOneComplexHomologyZeroIsoH' (isLimitMapEigensheafScaledKernelFork ι φ hφ hT c f) U
 
 variable {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C} {hT : IsTerminal T}
   {c : (A.obj.obj (op T))ˣ} (f : k →+* (ringCatSheaf A).obj.obj (op T))
@@ -175,13 +177,13 @@ complex `B(U) --(c⁻¹ φ - 1)--> B(U)`. -/
 abbrev subOneComplexHomologyOneIsoEigensheafH'
     (h : Sheaf.cohomologyMapLinear.{u, v, w, v}
       ((restrictToGlobalScalars hT f).map (eigenSubmodule ι φ hφ hT ↑c).ι) 1 U = 0) :
-    ((Sheaf.sectionsEnd (scaledEndOver ι φ hφ hT c f) U).subOneComplex
+    ((Sheaf.sectionsEnd (scaledEndOver ι φ hφ hT ↑c⁻¹ f) U).subOneComplex
       (ComplexShape.up_mk (0 : ℤ) 1 rfl)).homology 1 ≅
         ModuleCat.of k (((sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})).obj
           ((restrictToGlobalScalars hT f).obj (eigensheaf ι φ hφ hT ↑c))).H'.{v} 1 U) :=
   Sheaf.subOneComplexHomologyOneIsoH'
-    (hi := map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)
-    (shortExact_map_forget₂_scaledEndOver_sub_id f hS) U h
+    (hi := map_eigenSubmodule_ι_comp_scaledEndOver_inv_sub_id ι φ hφ hT c f)
+    (shortExact_map_forget₂_scaledEndOver_inv_sub_id f hS) U h
 
 /-- **The cohomology of an eigensheaf.** Suppose that `0 ⟶ eigensheaf ⟶ B ⟶ B ⟶ 0` is short exact on
 the underlying abelian sheaves, as it is for a short exact sequence of sheaves of `A`-modules by
@@ -192,15 +194,15 @@ every commutative ring `k` mapping to the global sections of `A`. -/
 abbrev subOneComplexHomologyIsoEigensheafH' (n : ℕ)
     (h : ∀ j < n, n ≤ j + 2 → Subsingleton (Sheaf.H'.{v}
       ((_root_.SheafOfModules.toSheaf _).obj (restrictedUnit ι)) (j + 1) U)) :
-    ((Sheaf.sectionsEnd (scaledEndOver ι φ hφ hT c f) U).subOneComplex
+    ((Sheaf.sectionsEnd (scaledEndOver ι φ hφ hT ↑c⁻¹ f) U).subOneComplex
       (ComplexShape.up_mk (0 : ℤ) 1 rfl)).homology n ≅
         ModuleCat.of k (((sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})).obj
           ((restrictToGlobalScalars hT f).obj (eigensheaf ι φ hφ hT ↑c))).H'.{v} n U) :=
   Sheaf.subOneComplexHomologyIsoH'
-    (hi := map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)
+    (hi := map_eigenSubmodule_ι_comp_scaledEndOver_inv_sub_id ι φ hφ hT c f)
     -- `restrictToGlobalScalars` does not change the underlying abelian sheaf, by definition; see
     -- `sheafCompose_forget₂_obj_restrictToGlobalScalars_obj`
-    (shortExact_map_forget₂_scaledEndOver_sub_id f hS) U n h
+    (shortExact_map_forget₂_scaledEndOver_inv_sub_id f hS) U n h
 
 end Site
 

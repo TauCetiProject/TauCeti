@@ -71,24 +71,12 @@ abbrev ramifiedTwistShortComplex : ShortComplex (_root_.SheafOfModules.{v} (ring
     (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).comp_eq isTerminalTop
     (ramifiedSpaXUniformizer P hI hπ hR h ^ n)
 
--- The fields of the complex are those of `eigensheafShortComplex`, by definition, and `𝒪(n)` is the
--- eigensheaf for `πⁿ`.
-@[simp]
+/-- The first term of the complex is `𝒪(n)`. The other two are `q_* 𝒪_𝒴`, by
+`TauCeti.SheafOfModules.eigensheafShortComplex_X₂` and
+`TauCeti.SheafOfModules.eigensheafShortComplex_X₃`. -/
 theorem ramifiedTwistShortComplex_X₁ :
     (ramifiedTwistShortComplex P hI hπ hR h n).X₁ = ramifiedTwist P hI hπ hR h n :=
-  rfl
-
-@[simp]
-theorem ramifiedTwistShortComplex_X₂ :
-    (ramifiedTwistShortComplex P hI hπ hR h n).X₂ =
-      restrictedUnit.{v} (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)) :=
-  rfl
-
-@[simp]
-theorem ramifiedTwistShortComplex_X₃ :
-    (ramifiedTwistShortComplex P hI hπ hR h n).X₃ =
-      restrictedUnit.{v} (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)) :=
-  rfl
+  eigensheafShortComplex_X₁ ..
 
 variable {P hI hπ hR h n} in
 /-- The first map of the complex is the inclusion of the functions `s` with `φ s = πⁿ s`. -/

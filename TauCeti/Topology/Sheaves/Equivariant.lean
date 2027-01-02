@@ -62,6 +62,8 @@ def pushforwardAction : SingleObj Γ ⥤ Y.Presheaf A where
     have h (f : E.obj (SingleObj.star Γ) ⟶ E.obj (SingleObj.star Γ)) (hf : f = 𝟙 _)
         (w : 𝟙 _ ≫ π = f.base ≫ π) : TopCat.Presheaf.pushforwardEnd w f.c = 𝟙 _ := by
       subst hf
+      rw [PresheafedSpace.id_c_eq_pushforwardId_inv]
+      -- the base map of the identity is the identity, by definition
       exact TopCat.Presheaf.pushforwardEnd_id w _
     exact h _ (by rw [IsIso.inv_id, E.map_id]) _
   map_comp {X Y Z} f g := by
@@ -74,6 +76,7 @@ def pushforwardAction : SingleObj Γ ⥤ Y.Presheaf A where
           TopCat.Presheaf.pushforwardEnd wa a.c ≫ TopCat.Presheaf.pushforwardEnd wb b.c := by
       subst hc
       rw [PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv]
+      -- the base map of a composite is the composite of the base maps, by definition
       exact TopCat.Presheaf.pushforwardEnd_comp wb wa wc b.c a.c
     exact h _ _ _ (by rw [IsIso.inv_comp, E.map_comp]) _ _ _
 

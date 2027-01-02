@@ -66,6 +66,13 @@ noncomputable def evaluatedCohomology (n : ℕ) (X : C) :
   exact AdditiveFunctor.of (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ⋙
     cohomologyPresheafFunctor J n ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w'}).obj (op X))
 
+/-- Restriction of cohomology along `i : X ⟶ Y`, as a natural transformation of additive functors of
+the coefficient sheaf. -/
+noncomputable def evaluatedCohomologyRestrict (n : ℕ) {X Y : C} (i : X ⟶ Y) :
+    evaluatedCohomology (J := J) (R := R) n Y ⟶ evaluatedCohomology.{u, v, w, w'} n X :=
+  ⟨Functor.whiskerLeft (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ⋙
+    cohomologyPresheafFunctor J n) ((evaluation Cᵒᵖ AddCommGrpCat.{w'}).map i.op)⟩
+
 end
 
 variable [CommRing R]
@@ -141,15 +148,7 @@ noncomputable def cohomologyRestrictLinear (F : Sheaf J (ModuleCat.{v} R)) (n : 
     (i : X ⟶ Y) :
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n Y →ₗ[R]
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n X :=
-  IsLinearMap.mk' ((((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj
-      F).cohomologyPresheaf n).map i.op).hom
-    { map_add := map_add _
-      map_smul r x := by
-        rw [cohomology_smul, cohomology_smul]
-        -- this is naturality of the scalar endomorphism, evaluated on `x` one map at a time
-        exact congr($(((cohomologyPresheafFunctor J n).map
-          ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map
-            (r • 𝟙 F))).naturality i.op) x).symm }
+  (((liftToModuleCatFunctor _ R).map (evaluatedCohomologyRestrict n i)).app F).hom
 
 /-- The linear restriction map is the restriction map of the cohomology presheaf. -/
 @[simp]
@@ -180,13 +179,11 @@ lemma cohomologyRestrictLinear_comp (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) {X
 /-- The maps induced by a morphism of coefficient sheaves commute with restriction. -/
 lemma cohomologyMapLinear_comp_cohomologyRestrictLinear (f : F ⟶ G) (n : ℕ) {X Y : C} (i : X ⟶ Y) :
     (cohomologyMapLinear.{u, v, w, w'} f n X).comp (cohomologyRestrictLinear F n i) =
-      (cohomologyRestrictLinear G n i).comp (cohomologyMapLinear f n Y) := by
-  ext x
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, cohomologyMapLinear_apply,
-    cohomologyRestrictLinear_apply, cohomologyRestrictLinear_apply, cohomologyMapLinear_apply]
-  -- this is naturality of the map of cohomology presheaves, evaluated on `x` one map at a time
-  exact congr($(((cohomologyPresheafFunctor J n).map
-    ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map f)).naturality i.op) x)
+      (cohomologyRestrictLinear G n i).comp (cohomologyMapLinear f n Y) :=
+  -- this is naturality in the coefficient sheaf of the restriction map, on the underlying linear
+  -- maps
+  (congrArg ModuleCat.Hom.hom
+    (((liftToModuleCatFunctor _ R).map (evaluatedCohomologyRestrict n i)).naturality f)).symm
 
 /-- Degree-zero cohomology is linearly equivalent to sections. -/
 noncomputable def cohomologyZeroSectionsLinearEquiv

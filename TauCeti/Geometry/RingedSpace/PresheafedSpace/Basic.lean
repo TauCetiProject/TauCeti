@@ -44,6 +44,7 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 * `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`: a morphism which is
   surjective on points and a monomorphism on sections over every open is an epimorphism.
 * `AlgebraicGeometry.PresheafedSpace.id_c_comp_pushforwardEq_hom`,
+  `AlgebraicGeometry.PresheafedSpace.id_c_eq_pushforwardId_inv`,
   `AlgebraicGeometry.PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv`: the coefficient
   morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
 * `AlgebraicGeometry.PresheafedSpace.comp_id_base`: composition with a first map over the
@@ -101,6 +102,16 @@ theorem id_c_comp_pushforwardEq_hom (X : PresheafedSpace.{_, _, w} C) :
     TopCat.Presheaf.Pushforward.id_inv_app]
   -- morphisms of opens are unique, so the two restrictions compose to the identity
   exact (Functor.map_comp_map_eq _ _ _ (𝟙 U)).trans (CategoryTheory.Functor.map_id _ _)
+
+/-- The coefficient morphism of the identity of `X` is the identification of `X.presheaf` with its
+direct image along the identity. -/
+-- The two sides have the same type because `(𝟙 X).base = 𝟙 X` holds by definition. See
+-- `id_c_comp_pushforwardEq_hom` for the statement with a transport along this equation.
+theorem id_c_eq_pushforwardId_inv (X : PresheafedSpace.{_, _, w} C) :
+    (𝟙 X : X ⟶ X).c = (TopCat.Presheaf.Pushforward.id X.presheaf).inv := by
+  ext U
+  exact (id_c_app X U).trans ((X.presheaf.map_id U).trans
+    (TopCat.Presheaf.Pushforward.id_inv_app _ _).symm)
 
 /-- The coefficient morphism of a composite `α ≫ β` is that of `β`, followed by the direct image
 along `β` of that of `α` and the identification `β_* α_* = (α ≫ β)_*`. -/
