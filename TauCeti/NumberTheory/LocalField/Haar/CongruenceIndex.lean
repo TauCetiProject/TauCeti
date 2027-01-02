@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume
 

@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
@@ -61,21 +62,14 @@ theorem integrable_of_summable_mul_measure {X ι : Type*} [MeasurableSpace X] [C
     (hB : ∀ i, ∀ x ∈ S i, ‖f x‖ ≤ B i) (hw : ∀ i, μ (S i) ≤ ENNReal.ofReal (w i))
     (hsum : Summable fun i ↦ B i * w i) :
     Integrable f μ := by
-  refine ⟨hf, (hasFiniteIntegral_iff_norm f).2 ?_⟩
-  calc ∫⁻ x, ENNReal.ofReal ‖f x‖ ∂μ
-      = ∫⁻ x in ⋃ i, S i, ENNReal.ofReal ‖f x‖ ∂μ := by rw [hcov, Measure.restrict_univ]
-    _ ≤ ∑' i, ∫⁻ x in S i, ENNReal.ofReal ‖f x‖ ∂μ := lintegral_iUnion_le _ _
-    _ ≤ ∑' i, ENNReal.ofReal (B i * w i) := tsum_le_tsum fun i ↦ by
-        rcases (S i).eq_empty_or_nonempty with h | ⟨x, hx⟩
-        · simp [h]
-        calc _ ≤ ∫⁻ _ in S i, ENNReal.ofReal (B i) ∂μ :=
-              setLIntegral_mono_ae aemeasurable_const <| .of_forall fun x hx ↦
-                ENNReal.ofReal_le_ofReal (hB i x hx)
-          _ ≤ _ := by
-            rw [setLIntegral_const, ENNReal.ofReal_mul ((norm_nonneg _).trans (hB i x hx))]
-            gcongr
-            exact hw i
-    _ < ⊤ := hsum.tsum_ofReal_lt_top
+  refine ⟨hf, (hasFiniteIntegral_iff_norm f).2 (lt_of_le_of_lt ?_ hsum.tsum_ofReal_lt_top)⟩
+  rw [← setLIntegral_univ]
+  refine TauCeti.setLIntegral_le_tsum_of_ae_exists_mul_measure_le (S := S)
+    (Filter.Eventually.of_forall fun x hx ↦ ?_)
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcov.ge hx)
+  refine ⟨i, hi, ?_⟩
+  rw [ENNReal.ofReal_mul ((norm_nonneg _).trans (hB i x hi))]
+  exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hB i x hi)) (hw i)
 
 /-- Weighting a zero extension is integrable exactly when the weighted function is
 integrable on the null-measurable set. The weight need not be measurable. -/
