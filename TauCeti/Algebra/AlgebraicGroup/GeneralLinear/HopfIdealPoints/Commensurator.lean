@@ -52,7 +52,8 @@ theorem commensurator_range_map_eq_top {O : Type w} {K : Type v} [CommRing O] [F
   -- The integral points are the rational points in `GLₙ(O)`.
   have h : (P.map Q (algebraMap O K)).range =
       (HeckeRing.GLn.integralGL O K (Fin n)).comap Q.val.subtype :=
-    Subgroup.ext fun _ ↦ Q.mem_range_map_iff P (IsFractionRing.injective O K)
+    Subgroup.ext fun _ ↦ by
+      rw [mem_comap, Subgroup.subtype_apply, Q.mem_range_map_iff P (IsFractionRing.injective O K)]
   rw [h, eq_top_iff]
   refine le_trans ?_ (Commensurable.comap_commensurator_le _ _)
   rw [HeckeRing.GLn.commensurator_integralGL_eq_top, comap_top]

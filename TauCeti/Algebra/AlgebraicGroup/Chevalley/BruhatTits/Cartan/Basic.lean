@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Minor
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Dominance
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -59,8 +60,8 @@ factors of its points in the big cell and has the two Iwasawa decompositions wit
 * `TauCeti.DynkinType.ChevalleyDatum.exists_eq_map_mul_torusPoints_zpow_mul_map`: the decomposition
   `g = k π^l k'` of a point of `𝒢(K)`, with `k` and `k'` in `𝒢(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.eq_of_map_mul_torusPoints_zpow_mul_map_eq`: the dominant
-  cocharacter `l` is unique, for every injective homomorphism `O → K` of commutative rings and every
-  nonunit of `O` whose image `π` is a unit.
+  cocharacter `l` is unique, for every homomorphism `O → K` of commutative rings and every unit `π`
+  of `K` that comes from `O` while `π⁻¹` does not.
 * `TauCeti.DynkinType.ChevalleyDatum.existsUnique_dominantCocharacters_mem_doubleCoset`: every point
   of `𝒢(K)` lies in the double coset of exactly one dominant cocharacter.
 
@@ -199,12 +200,12 @@ private theorem exists_map_eq_torusCharacter_simpleRoot_zpow_neg {s : Fin t.rank
 
 /-! ### Uniqueness -/
 
-/-- **The Cartan decomposition: uniqueness.** Let `f : O →+* K` be an injective homomorphism of
-commutative rings and `π` a unit of `K` that is the image of a nonunit of `O`. Dominant
+/-- **The Cartan decomposition: uniqueness.** Let `f : O →+* K` be a homomorphism of commutative
+rings and `π` a unit of `K` that lies in the range of `f`, while `π⁻¹` does not. Dominant
 cocharacters `l` and `l'` with `π^l' = k π^l k'`, for `k` and `k'` in the image of `𝒢(O)`, are
 equal. -/
-theorem eq_of_map_mul_torusPoints_zpow_mul_map_eq (hf : Function.Injective f) {p : O}
-    (hp : ¬IsUnit p) {π : Kˣ} (hπ : (π : K) = f p) {l l' : Fin t.rank → ℤ}
+theorem eq_of_map_mul_torusPoints_zpow_mul_map_eq {p : O} {π : Kˣ} (hπ : (π : K) = f p)
+    (hπ' : (↑π⁻¹ : K) ∉ Set.range f) {l l' : Fin t.rank → ℤ}
     (hl : l ∈ D.dominantCocharacters) (hl' : l' ∈ D.dominantCocharacters) {k k' : D.points O}
     (h : ψ k * D.torusPoints K (fun i ↦ π ^ l i) * ψ k' = D.torusPoints K (fun i ↦ π ^ l' i)) :
     l = l' := by
@@ -213,9 +214,9 @@ theorem eq_of_map_mul_torusPoints_zpow_mul_map_eq (hf : Function.Injective f) {p
     rw [← h]
     simp [mul_assoc]
   exact DominanceLE.antisymm
-    (D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset hf hp hπ hl' (one_mem _)
+    (D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset hπ hπ' hl' (one_mem _)
       (DoubleCoset.mem_doubleCoset.mpr ⟨_, ⟨k⁻¹, rfl⟩, _, ⟨k'⁻¹, rfl⟩, (mul_one _).trans h'⟩))
-    (D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset hf hp hπ hl (one_mem _)
+    (D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset hπ hπ' hl (one_mem _)
       (DoubleCoset.mem_doubleCoset.mpr ⟨_, ⟨k, rfl⟩, _, ⟨k', rfl⟩, (mul_one _).trans h.symm⟩))
 
 end RingHom
@@ -458,8 +459,9 @@ theorem existsUnique_dominantCocharacters_mem_doubleCoset {p : O} (hp : Irreduci
   refine ⟨⟨l, hl⟩, DoubleCoset.mem_doubleCoset.mpr ⟨_, ⟨k, rfl⟩, _, ⟨k', rfl⟩, hg⟩, ?_⟩
   rintro ⟨l', hl'⟩ h
   obtain ⟨_, ⟨m, rfl⟩, _, ⟨m', rfl⟩, h⟩ := DoubleCoset.mem_doubleCoset.mp h
-  refine Subtype.ext (D.eq_of_map_mul_torusPoints_zpow_mul_map_eq (IsFractionRing.injective O K)
-    hp.not_isUnit hπ hl' hl (k := k⁻¹ * m) (k' := m' * k'⁻¹) ?_)
+  refine Subtype.ext (D.eq_of_map_mul_torusPoints_zpow_mul_map_eq hπ
+    ((IsFractionRing.injective O K).val_inv_notMem_range hp.not_isUnit hπ.symm) hl' hl
+      (k := k⁻¹ * m) (k' := m' * k'⁻¹) ?_)
   have hT : D.torusPoints K (fun i ↦ π ^ l i) = (φ k)⁻¹ * g * (φ k')⁻¹ := by
     rw [hg]
     group

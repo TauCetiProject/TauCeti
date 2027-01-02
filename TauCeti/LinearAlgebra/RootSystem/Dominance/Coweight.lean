@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
+import TauCeti.RingTheory.Localization.TensorProduct
 
 /-!
 # Cone dominance through coweights
@@ -83,29 +84,23 @@ theorem Base.ratLE_iff_forall_toLinearMap_apply_le {ι M N : Type*} [AddCommGrou
   · -- The functional on `ℚ ⊗ N` induced by an integral functional on `N`.
     let F (f : N →ₗ[ℤ] ℤ) : Module.Dual ℚ (ℚ ⊗[ℤ] N) :=
       (Algebra.linearMap ℤ ℚ ∘ₗ f).liftBaseChange ℚ
-    have hF (f : N →ₗ[ℤ] ℤ) (c : N) : F f (1 ⊗ₜ c) = f c := by simp [F]
+    have hF (f : N →ₗ[ℤ] ℤ) (q : ℚ) (c : N) : F f (q ⊗ₜ c) = q * f c := by simp [F]
     obtain ⟨μ, hμ, _, hsum⟩ := (forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
       (fun i : b.support ↦ -F (P.root' i)) (fun i : Empty ↦ i.elim)
       (F (P.toLinearMap x) - F (P.toLinearMap y))).mp fun d hd _ ↦ by
-        -- A positive multiple of `d` is integral.
-        obtain ⟨⟨c, n⟩, hn⟩ := IsLocalizedModule.surj (nonZeroDivisors ℤ)
-          (TensorProduct.mk ℤ ℚ N 1) d
-        have hd' (f : N →ₗ[ℤ] ℤ) : (n * n : ℚ) * F f d = (f ((n : ℤ) • c) : ℤ) := by
-          rw [Submonoid.smul_def, TensorProduct.mk_apply] at hn
-          rw [map_smul, smul_eq_mul, Int.cast_mul, ← hF, ← hn, map_zsmul, zsmul_eq_mul, mul_assoc]
-        have hpos : (0 : ℚ) < n * n :=
-          mul_self_pos.mpr (Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero n.property))
-        rw [LinearMap.sub_apply, sub_nonpos, ← mul_le_mul_iff_right₀ hpos, hd', hd', Int.cast_le]
-        refine h _ fun i hi ↦ ?_
-        rw [← Int.cast_nonneg_iff (R := ℚ), ← hd']
-        exact mul_nonneg hpos.le (by simpa using hd ⟨i, hi⟩)
+        -- Write `d` as a positive multiple of an integral coweight `c`.
+        obtain ⟨n, c, hn, rfl⟩ := exists_eq_inv_natCast_tmul d
+        have hpos : (0 : ℚ) < (n : ℚ)⁻¹ := by positivity
+        simp only [LinearMap.sub_apply, LinearMap.neg_apply, hF, neg_nonpos] at hd ⊢
+        rw [sub_nonpos, mul_le_mul_iff_right₀ hpos, Int.cast_le]
+        exact h c fun i hi ↦ Int.cast_nonneg_iff.mp (nonneg_of_mul_nonneg_right (hd ⟨i, hi⟩) hpos)
     refine ⟨fun i ↦ if hi : i ∈ b.support then μ ⟨i, hi⟩ else 0, fun i hi ↦ ?_, fun c ↦ ?_⟩
     · simpa [hi] using hμ ⟨i, hi⟩
     · -- Evaluate the identity of functionals at `1 ⊗ c`.
       have h1 : ∑ i : b.support, μ i * -(P.root' i c : ℚ) =
           P.toLinearMap x c - P.toLinearMap y c := by
         simpa only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
-          LinearMap.neg_apply, LinearMap.sub_apply, hF, smul_eq_mul, Finset.univ_eq_empty,
+          LinearMap.neg_apply, LinearMap.sub_apply, hF, one_mul, smul_eq_mul, Finset.univ_eq_empty,
           Finset.sum_empty, LinearMap.zero_apply, add_zero] using LinearMap.congr_fun hsum (1 ⊗ₜ c)
       rw [← Finset.sum_coe_sort b.support, ← sub_eq_iff_eq_add', ← neg_sub, ← h1,
         ← Finset.sum_neg_distrib]

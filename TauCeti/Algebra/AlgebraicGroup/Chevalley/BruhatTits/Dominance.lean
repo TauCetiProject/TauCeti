@@ -13,15 +13,16 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.PrincipalMinor
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Double cosets of a Chevalley group and the dominance order on cocharacters
 
 Let `D` be a Chevalley datum with group scheme `𝒢` over `ℤ`, torus `T` and positive unipotent
-subgroup `U`. Let `O → K` be an injective homomorphism of commutative rings, and `π` a unit of `K`
-that is the image of a nonunit of `O`, for instance a uniformizer of a discrete valuation ring. This
-file compares the translates `π^l U(K)` with the double cosets of `𝒢(O)`: if
+subgroup `U`. Let `O → K` be a homomorphism of commutative rings, and `π` a unit of `K` that comes
+from `O` while `π⁻¹` does not, for instance a uniformizer of a discrete valuation ring with fraction
+field `K`. This file compares the translates `π^l U(K)` with the double cosets of `𝒢(O)`: if
 
 `π^l u ∈ 𝒢(O) π^l' 𝒢(O)`, with `u ∈ U(K)` and `l'` a dominant cocharacter,
 
@@ -114,10 +115,11 @@ private theorem exists_torusPoints_zpow_mul_map_eq [IsLocalRing O] {π : Kˣ} {l
     rw [hT, ← hconj]
     simp [mul_assoc]
 
-/-- Let `O` be local. If `π^m y = z π^l u`, for a point `y` of the big cell of `𝒢(O)`, a point `z`
-of `𝒢(O)` and `u ∈ U(K)`, then `l` is below `m` in the dominance order. -/
-private theorem dominanceLE_of_torusPoints_zpow_mul_map_eq [IsLocalRing O] [Nontrivial K]
-    {p : O} (hp : ¬IsUnit p) {π : Kˣ} (hπ : (π : K) = f p) {l m : Fin t.rank → ℤ}
+/-- Let `π` come from `O`, while `π⁻¹` does not. If `π^m y = z π^l u`, for a point `y` of the big
+cell of `𝒢(O)`, a point `z` of `𝒢(O)` and `u ∈ U(K)`, then `l` is below `m` in the dominance order.
+-/
+private theorem dominanceLE_of_torusPoints_zpow_mul_map_eq {p : O} {π : Kˣ} (hπ : (π : K) = f p)
+    (hπ' : (↑π⁻¹ : K) ∉ Set.range f) {l m : Fin t.rank → ℤ}
     {u : D.points K} (hu : u ∈ D.positivePoints K) {y z : D.points O}
     (hy : y ∈ Set.range (D.bigCellMul O))
     (h : D.torusPoints K (fun i ↦ π ^ m i) * ψ y = ψ z * (D.torusPoints K (fun i ↦ π ^ l i) * u)) :
@@ -127,8 +129,8 @@ private theorem dominanceLE_of_torusPoints_zpow_mul_map_eq [IsLocalRing O] [Nont
   -- Compare the minors of the two sides on the weight vectors of degree at least `c`.
   have key (c : ℤ) : l ⬝ᵥ ∑ j with c ≤ η (D.weight j), D.coordinateWeight j ≤
       m ⬝ᵥ ∑ j with c ≤ η (D.weight j), D.coordinateWeight j := by
-    refine f.le_of_zpow_mul_map_eq hp hπ (D.isUnit_principalMinor_filter_le_degree hη c hy)
-      (b := D.principalMinor {j | c ≤ η (D.weight j)} z) ?_
+    refine le_of_val_zpow_mul_map_eq hπ.symm hπ' (D.isUnit_principalMinor_filter_le_degree hη c hy)
+      (b := D.principalMinor {j | c ≤ η (D.weight j)} z) (.all _ _) ?_
     rw [← principalMinor_map, ← principalMinor_map]
     simpa only [← mul_assoc, D.principalMinor_filter_le_degree_mul_of_mem_positivePoints hη c _ hu,
       principalMinor_torusPoints_mul, principalMinor_mul_torusPoints,
@@ -146,28 +148,38 @@ private theorem dominanceLE_of_torusPoints_zpow_mul_map_eq [IsLocalRing O] [Nont
     nsmul_eq_mul] at hcake
   exact sub_nonneg.mp (nonneg_of_mul_nonneg_right hcake (by positivity))
 
-/-- **Double cosets and the dominance order.** Let `f : O →+* K` be an injective homomorphism of
-commutative rings and `π` a unit of `K` that is the image of a nonunit of `O`. If `l'` is a dominant
-cocharacter and `π^l u`, with `u ∈ U(K)`, lies in the double coset of `π^l'` for the image of
-`𝒢(O)`, then `l` is below `l'` in the dominance order. -/
-theorem dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset (hf : Function.Injective f) {p : O}
-    (hp : ¬IsUnit p) {π : Kˣ} (hπ : (π : K) = f p) {l l' : Fin t.rank → ℤ}
+/-- **Double cosets and the dominance order.** Let `f : O →+* K` be a homomorphism of commutative
+rings and `π` a unit of `K` that lies in the range of `f`, while `π⁻¹` does not. If `f` is
+injective, this says that `π` is the image of a nonunit
+(`Function.Injective.val_inv_notMem_range`). If `l'` is a dominant cocharacter and `π^l u`, with
+`u ∈ U(K)`, lies in the double coset of `π^l'` for the image of `𝒢(O)`, then `l` is below `l'` in
+the dominance order. -/
+theorem dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset {p : O} {π : Kˣ} (hπ : (π : K) = f p)
+    (hπ' : (↑π⁻¹ : K) ∉ Set.range f) {l l' : Fin t.rank → ℤ}
     (hl' : l' ∈ D.dominantCocharacters) {u : D.points K} (hu : u ∈ D.positivePoints K)
     (h : D.torusPoints K (fun i ↦ π ^ l i) * u ∈
       DoubleCoset.doubleCoset (D.torusPoints K fun i ↦ π ^ l' i) (ψ).range (ψ).range) :
     D.DominanceLE l l' := by
-  -- Localize `O` and `K` at a maximal ideal of `O` containing `p`.
-  obtain ⟨m, hm, hpm⟩ := exists_max_ideal_of_mem_nonunits hp
+  -- As `π⁻¹` is not in the range of `f`, some maximal ideal of `O` contains `p` and the kernel.
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal (Ideal.span {p} ⊔ RingHom.ker f) fun htop ↦ by
+    obtain ⟨q, k, hk, hq⟩ := Ideal.mem_span_singleton_sup.mp ((Ideal.eq_top_iff_one _).mp htop)
+    refine hπ' ⟨q, Units.eq_inv_of_mul_eq_one_right ?_⟩
+    rw [hπ, ← map_mul, ← map_one f, ← hq, map_add, RingHom.mem_ker.mp hk, add_zero]
+  obtain ⟨hpm, hker⟩ := sup_le_iff.mp hle
+  rw [Ideal.span_singleton_le_iff_mem] at hpm
+  -- Localize `O` and `K` at this ideal.
   let e := algebraMap O (Localization.AtPrime m)
   let e' := algebraMap K (Localization (m.primeCompl.map f))
   let F : Localization.AtPrime m →+* Localization (m.primeCompl.map f) :=
     IsLocalization.map _ f m.primeCompl.le_comap_map
   have hF : F.comp e = e'.comp f := IsLocalization.map_comp _
-  have := (IsLocalization.map_injective_of_injective m.primeCompl (Localization.AtPrime m)
-    (Localization (m.primeCompl.map f)) hf).nontrivial
+  have : Nontrivial (Localization (m.primeCompl.map f)) :=
+    not_subsingleton_iff_nontrivial.mp fun h ↦ by
+      obtain ⟨x, hx, hx0⟩ := (IsLocalization.subsingleton_iff (M := m.primeCompl.map f)).mp h
+      exact hx (hker hx0)
   have hpe : ¬IsUnit (e p) := by
     rwa [IsLocalization.AtPrime.isUnit_to_map_iff _ m, Ideal.mem_primeCompl_iff, not_not]
-  have hπ' : (Units.map (e' : K →* Localization (m.primeCompl.map f)) π).val = F (e p) := by
+  have hπe : (Units.map (e' : K →* Localization (m.primeCompl.map f)) π).val = F (e p) := by
     rw [Units.coe_map, MonoidHom.coe_ofClass, hπ, ← RingHom.comp_apply, ← RingHom.comp_apply, hF]
   let κ := (D.pointsPresentation K).map (D.pointsPresentation _) e'
   let ε := (D.pointsPresentation O).map (D.pointsPresentation _) e
@@ -187,7 +199,7 @@ theorem dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset (hf : Function.Injec
     simpa only [map_mul, hT, hcomp] using congrArg κ h
   obtain ⟨m, hm, y, hy, z, hyz⟩ := D.exists_torusPoints_zpow_mul_map_eq hl' hκ
   rw [map_mul, hT] at hyz
-  exact (D.dominanceLE_of_torusPoints_zpow_mul_map_eq hpe hπ'
+  exact (D.dominanceLE_of_torusPoints_zpow_mul_map_eq hπe (F.val_inv_notMem_range hpe hπe.symm)
     (D.map_positivePoints_le e' ⟨u, hu, rfl⟩) hy hyz).trans hm
 
 /-- Conjugation by `π^l`, for a dominant cocharacter `l`, maps the integral points of `U` to
@@ -210,7 +222,8 @@ theorem torusPoints_zpow_mul_map_mul_inv_mem_range {p : O} {π : Kˣ} (hπ : (π
     rw [MonoidHom.comp_apply, map_rootSubgroupPoints, map_rootSubgroupPoints]
     simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, torusPoints_conj_rootSubgroupPoints,
       hchar, toAdd_ofAdd, map_mul]
-  exact hle hu
+  simpa only [Subgroup.mem_comap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply] using hle hu
 
 /-- Let `l` be a dominant cocharacter, `y` and `z` points of the big cell of `𝒢(O)` and `u ∈ U(K)`.
 If `π^l y = z π^l u`, then `π^l u π^{-l}` comes from a point of `𝒢(O)`. -/
@@ -270,7 +283,8 @@ theorem torusPoints_zpow_mul_mem_doubleCoset_self_iff [IsLocalRing O] {p : O} {�
     obtain ⟨k, hk, k', hk', h⟩ := DoubleCoset.mem_doubleCoset.mp h
     exact mul_mem (h ▸ mul_mem (mul_mem hk hT) hk') (inv_mem hT)
   obtain ⟨m, hm, y, hy, z, hyz⟩ := D.exists_torusPoints_zpow_mul_map_eq hl h
-  obtain rfl : m = l := hm.antisymm (D.dominanceLE_of_torusPoints_zpow_mul_map_eq hp hπ hu hy hyz)
+  obtain rfl : m = l := hm.antisymm (D.dominanceLE_of_torusPoints_zpow_mul_map_eq hπ
+    (f.val_inv_notMem_range hp hπ.symm) hu hy hyz)
   refine D.torusPoints_zpow_mul_mul_inv_mem_range hπ hl hu hy
     (D.mem_range_bigCellMul_iff_forall_isUnit_leadingBlockMinor.mpr fun a ↦ ?_) hyz
   -- The leading weight-block minors of `y` and `z` have the same image in `K`.

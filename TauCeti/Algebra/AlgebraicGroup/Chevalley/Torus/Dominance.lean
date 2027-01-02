@@ -73,6 +73,13 @@ theorem dominanceLE_iff_ratLE {l l' : Fin t.rank → ℤ} : D.DominanceLE l l' �
       (dotProductEquiv ℤ _ l' ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap) :=
   .rfl
 
+/-- A cocharacter is determined by the coweight that it defines. -/
+private theorem dotProductEquiv_comp_equivFun_injective :
+    Function.Injective fun l : Fin t.rank → ℤ ↦
+      dotProductEquiv ℤ _ l ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap := fun _ _ h ↦
+  (dotProductEquiv ℤ _).injective
+    ((LinearMap.cancel_right D.weightLatticeBasis.equivFun.surjective).mp h)
+
 variable {D}
 
 /-- **The dominance order through dominant characters**: `l` is below `l'` exactly when
@@ -108,9 +115,8 @@ theorem DominanceLE.trans {l l' l'' : Fin t.rank → ℤ} (h : D.DominanceLE l l
 /-- The dominance order is antisymmetric. -/
 theorem DominanceLE.antisymm {l l' : Fin t.rank → ℤ} (h : D.DominanceLE l l')
     (h' : D.DominanceLE l' l) : l = l' :=
-  (dotProductEquiv ℤ _).injective <|
-    (LinearMap.cancel_right D.weightLatticeBasis.equivFun.surjective).mp
-      ((D.dominanceLE_iff_ratLE.mp h).antisymm (D.dominanceLE_iff_ratLE.mp h'))
+  D.dotProductEquiv_comp_equivFun_injective
+    ((D.dominanceLE_iff_ratLE.mp h).antisymm (D.dominanceLE_iff_ratLE.mp h'))
 
 /-- The dominance order is compatible with adding cocharacters. -/
 theorem DominanceLE.add {l l' m m' : Fin t.rank → ℤ} (h : D.DominanceLE l l')
@@ -138,12 +144,9 @@ theorem dominanceLE_add_left_iff (l l' m : Fin t.rank → ℤ) :
 -/
 theorem finite_setOf_dominanceLE_mem_dominantCocharacters (l : Fin t.rank → ℤ) :
     {m ∈ D.dominantCocharacters | D.DominanceLE m l}.Finite := by
-  have hinj : Function.Injective fun m : Fin t.rank → ℤ ↦
-      dotProductEquiv ℤ _ m ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap := fun _ _ h ↦
-    (dotProductEquiv ℤ _).injective
-      ((LinearMap.cancel_right D.weightLatticeBasis.equivFun.surjective).mp h)
   refine ((D.rootDatumBase.flip.finite_setOf_ratLE_mem_dominantChamber _).preimage
-    hinj.injOn).subset fun m ⟨hm, hml⟩ ↦ ⟨?_, D.dominanceLE_iff_ratLE.mp hml⟩
+    D.dotProductEquiv_comp_equivFun_injective.injOn).subset
+      fun m ⟨hm, hml⟩ ↦ ⟨?_, D.dominanceLE_iff_ratLE.mp hml⟩
   rw [← RootPairing.coe_dominantWeights]
   exact D.mem_dominantCocharacters_iff_mem_dominantWeights.mp hm
 

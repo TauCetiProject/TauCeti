@@ -10,7 +10,8 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm.Triangular
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan.Basic
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Weyl
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Commensurator
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Units.Hom
@@ -68,7 +69,7 @@ inverted.
 public section
 
 open DoubleCoset Subgroup Subgroup.HeckeFunctionAlgebra
-open scoped Pointwise
+open scoped Matrix Pointwise
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
@@ -96,32 +97,40 @@ private theorem torusPoints_mul_conj_mem_doubleCoset {s s' : Fin t.rank → Kˣ}
     inv_mem_doubleCoset_inv_iff.mpr h
 
 /-- Only finitely many of the constant terms of a spherical function at the points `π^{-l}`, for `l`
-an arbitrary cocharacter, are nonzero. Here `O` embeds in the commutative ring `K`, and `π` is the
-image of any nonunit of `O` that becomes a unit in `K`. -/
-theorem finite_support_constantTerm [FaithfulSMul O K] {A : Type*} [CommSemiring A] {p : O} {π : Kˣ}
-    (hp : ¬IsUnit p) (hπ : (π : K) = algebraMap O K p) (f : (φ).range.HeckeFunctionAlgebra A) :
+an arbitrary cocharacter, are nonzero. Here `O → K` is a homomorphism of commutative rings, and `π`
+is a unit of `K` that comes from `O` while `π⁻¹` does not. -/
+theorem finite_support_constantTerm {A : Type*} [CommSemiring A] {p : O} {π : Kˣ}
+    (hπ : (π : K) = algebraMap O K p) (hπ' : (↑π⁻¹ : K) ∉ Set.range (algebraMap O K))
+    (f : (φ).range.HeckeFunctionAlgebra A) :
     (Function.support fun l : Fin t.rank → ℤ ↦
       constantTerm (D.positivePoints K) f (D.torusPoints K fun i ↦ π ^ l i)⁻¹).Finite := by
-  have hinj := FaithfulSMul.algebraMap_injective O K
   refine finite_support_constantTerm_comp _ (fun l m u u' hu hu' h ↦ ?_) f
   obtain ⟨k, hk⟩ := h
-  -- `T(π^l (π^m)⁻¹)` is integral up to `U(K)`, so its coordinates are units of `O`.
-  let s : Fin t.rank → Kˣ := (fun i ↦ π ^ l i) * (fun i ↦ π ^ m i)⁻¹
+  -- `T(π^(l - m))` is integral up to `U(K)`, so its diagonal entries come from `O`.
   obtain ⟨u₁, hu₁, hs⟩ := D.exists_mem_subsystemPoints_torusPoints_mul_eq
-    ((D.positivePoints_def K).le hu') s
+    ((D.positivePoints_def K).le hu') fun i ↦ π ^ (l - m) i
   rw [← positivePoints_def] at hu₁
-  obtain ⟨r, hr⟩ := (D.exists_mul_torusPoints_mul_map_eq_iff hinj
-    (s := s) (s' := 1)).mp ⟨u⁻¹ * u₁, mul_mem (inv_mem hu) hu₁, k⁻¹, by
-      rw [mul_assoc u⁻¹, ← hs, map_inv, hk, map_one, map_mul, map_inv]
-      group⟩
-  funext i
-  have hi : Units.map (algebraMap O K).toMonoidHom (r i) = π ^ (m i - l i) := by
-    have h1 := (congrFun hr i).symm
-    rw [Pi.mul_apply, Pi.one_apply] at h1
-    rw [eq_inv_of_mul_eq_one_right h1]
-    simp [s, zpow_sub]
-  exact (sub_eq_zero.mp (hinj.eq_zero_of_map_eq_val_zpow hπ.symm hp (r i).isUnit
-    (by rw [← hi]; simp))).symm
+  have hT : D.torusPoints K (fun i ↦ π ^ (l - m) i) =
+      D.torusPoints K (fun i ↦ π ^ l i) * (D.torusPoints K fun i ↦ π ^ m i)⁻¹ := by
+    rw [← map_inv, ← map_mul]
+    exact congrArg _ (funext fun i ↦ by simp [zpow_sub])
+  replace hk : φ k = u⁻¹ * u₁ * D.torusPoints K (fun i ↦ π ^ (l - m) i) := by
+    rw [mul_assoc, ← hs, hT, hk]
+    group
+  have hnonneg (j : Fin D.dim) : 0 ≤ (l - m) ⬝ᵥ D.coordinateWeight j := by
+    have h := D.coe_mul_torusPoints_apply_self K (t.weightDegree ht)
+      (fun _ hγ ↦ t.weightDegree_root_pos ht hγ)
+      ((D.positivePoints_def K).le (mul_mem (inv_mem hu) hu₁)) (fun i ↦ π ^ (l - m) i) j
+    rw [← hk, GeneralLinear.IntegralPointsPresentation.coe_map_apply, torusCharacter_zpow] at h
+    exact le_of_val_zpow_mul_map_eq hπ.symm hπ' isUnit_one (.all _ _)
+      (by simpa [dotProduct] using h.symm)
+  -- The weights sum to zero, so all these exponents vanish, and the weights span.
+  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hnonneg j).mp (by
+    rw [← dotProduct_sum, sum_coordinateWeight, dotProduct_zero])
+  have hlm : dotProductEquiv ℤ _ (l - m) = 0 :=
+    LinearMap.ext_on_range D.span_range_coordinateWeight_eq_top fun j ↦ by
+      simpa using hzero j (Finset.mem_univ j)
+  exact sub_eq_zero.mp ((dotProductEquiv ℤ _).map_eq_zero_iff.mp hlm)
 
 end CommRing
 
@@ -140,8 +149,9 @@ theorem isTriangularFamily_torusPoints_zpow_inv (hp : Irreducible p)
     obtain ⟨⟨l, hl⟩, h, -⟩ := D.existsUnique_dominantCocharacters_mem_doubleCoset hp hπ g⁻¹
     exact ⟨l, hl, inv_inv g ▸ inv_mem_doubleCoset_inv_iff.mpr h⟩
   rel_of_mem_doubleCoset hm _ hu h :=
-    D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset (IsFractionRing.injective O K)
-      hp.not_isUnit hπ hm ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff _).mpr (inv_mem hu))
+    D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset hπ
+      ((IsFractionRing.injective O K).val_inv_notMem_range hp.not_isUnit hπ.symm) hm
+      ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff _).mpr (inv_mem hu))
       (D.torusPoints_mul_conj_mem_doubleCoset h)
   mem_of_mem_doubleCoset {l} hl u hu h := by
     have h := (D.torusPoints_zpow_mul_mem_doubleCoset_self_iff hπ hl

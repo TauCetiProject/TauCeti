@@ -157,12 +157,12 @@ theorem constantTerm_eq_apply (h : IsTriangularFamily K H r S t) {f : K.HeckeFun
 /-- A Hecke function is nonzero at `t a` for only finitely many `a ∈ S`. -/
 theorem finite_setOf_apply_ne_zero (h : IsTriangularFamily K H r S t)
     (f : K.HeckeFunctionAlgebra A) : {a ∈ S | f (t a) ≠ 0}.Finite := by
-  refine Set.Finite.of_finite_image (f := fun a ↦ (t a : G ⧸ K))
-    (f.isHeckeFunction.finite_support.subset ?_) fun a ha b hb hab ↦ ?_
-  · rintro _ ⟨a, ha, rfl⟩
-    exact (f.apply_out _).trans_ne ha.2
-  · refine h.eq_of_mem_doubleCoset ha.1 hb.1 (mem_doubleCoset.mpr
-      ⟨1, K.one_mem, _, K.inv_mem (QuotientGroup.eq.1 hab), by group⟩)
+  -- These values are the constant terms along the trivial subgroup.
+  have key := finite_support_constantTerm_comp ⊥ (t := fun a : S ↦ t a) (fun a b u u' hu hu' hab ↦
+    Subtype.ext (h.eq_of_mem_doubleCoset a.property b.property (mem_doubleCoset.mpr
+      ⟨1, K.one_mem, _, K.inv_mem hab, by rw [mem_bot.mp hu, mem_bot.mp hu']; group⟩))) f
+  simp only [constantTerm_bot] at key
+  exact (key.image Subtype.val).subset fun a ha ↦ ⟨⟨a, ha.1⟩, ha.2, rfl⟩
 
 /-- If every element of `S` has only finitely many elements of `S` below it, then only finitely many
 of the constant terms of a Hecke function at the elements `t a` with `a ∈ S` are nonzero. -/
