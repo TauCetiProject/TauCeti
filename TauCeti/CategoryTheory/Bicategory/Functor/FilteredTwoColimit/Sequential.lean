@@ -14,8 +14,9 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Stric
 For categories `C n` and functors `T n : C n ⥤ C (n + 1)`, this file specializes the filtered
 2-colimit to the strict diagram `TauCeti.CategoryTheory.sequentialDiagram T`. It gives the stage
 functors, their comparisons along the transition functors, and the description of objects and
-morphisms of the 2-colimit at the stages. Categories of this form include Kottwitz's category of
-isocrystals of a global field, a colimit of representation categories along inflation.
+morphisms of the 2-colimit at the stages. An example is the category of representations
+of the Kottwitz gerbe of a global field `F`: the colimit, along inflation, of the categories of
+representations of the gerbes of the finite Galois extensions of `F`.
 
 ## Main definitions
 
@@ -37,7 +38,9 @@ isocrystals of a global field, a colimit of representation categories along infl
 
 ## References
 
-* R. Kottwitz, *B(G) for all local and global fields*, §10.
+* S. Iakovenko, *Representations of the Kottwitz gerbes*, §5.3, equation (5.8), for the colimit
+  of the categories of representations.
+* R. Kottwitz, *B(G) for all local and global fields*, §10, for the colimit of pointed sets.
 -/
 
 public section
@@ -101,11 +104,20 @@ theorem isCanonical_ιTransitionIso_inv_app {i j : ℕ} (h : i ≤ j) (X : C i) 
   FilteredTwoColimit.IsCanonical.inv (e := (ιTransitionIso T h).app X)
     (isCanonical_ιTransitionIso_hom_app T h X)
 
-/-- The components of `ιSuccIso` are those of `ιTransitionIso` for one step. -/
+/-- The components of `ιSuccIso` are those of `ιTransitionIso` for one step, after the transport
+along `transition_succ` at the source. -/
 theorem ιSuccIso_hom_app (n : ℕ) (X : C n) :
     (ιSuccIso T n).hom.app X =
       (ι T (n + 1)).map (eqToHom (congrArg (·.obj X) (transition_succ T n).symm)) ≫
         (ιTransitionIso T (Nat.le_succ n)).hom.app X := by
+  simp [ιSuccIso, eqToHom_app]
+
+/-- The inverse components of `ιSuccIso` are those of `ιTransitionIso` for one step, followed by
+the transport along `transition_succ`. -/
+theorem ιSuccIso_inv_app (n : ℕ) (X : C n) :
+    (ιSuccIso T n).inv.app X =
+      (ιTransitionIso T (Nat.le_succ n)).inv.app X ≫
+        (ι T (n + 1)).map (eqToHom (congrArg (·.obj X) (transition_succ T n))) := by
   simp [ιSuccIso, eqToHom_app]
 
 /-- The components of `ιSuccIso` are canonical morphisms of the 2-colimit of the strict
@@ -169,31 +181,32 @@ theorem exists_iso_ι_obj (X : SequentialColimit T) :
     ∃ (n : ℕ) (Y : C n), Nonempty ((ι T n).obj Y ≅ X) :=
   ⟨X.stage, X.obj, ⟨Iso.refl _⟩⟩
 
-/-- Each object of the 2-colimit comes from any sufficiently late stage. -/
+/-- Each object of the 2-colimit is isomorphic to an object of every sufficiently late stage. -/
 theorem exists_forall_iso_ι_obj (X : SequentialColimit T) :
     ∃ n : ℕ, ∀ m, n ≤ m → ∃ Y : C m, Nonempty ((ι T m).obj Y ≅ X) :=
   ⟨X.stage, fun _ h ↦ ⟨(transition T h).obj X.obj, ⟨(ιTransitionIso T h).app X.obj⟩⟩⟩
 
 /-- Each morphism between objects of stages comes from every sufficiently late common stage. -/
 theorem exists_forall_ι_map {i j : ℕ} {X : C i} {Y : C j} (f : (ι T i).obj X ⟶ (ι T j).obj Y) :
-    ∃ k : ℕ, ∀ l, k ≤ l → ∀ (hi : i ≤ l) (hj : j ≤ l),
-      ∃ φ : (transition T hi).obj X ⟶ (transition T hj).obj Y,
-        f = (ιTransitionIso T hi).inv.app X ≫ (ι T l).map φ ≫
-          (ιTransitionIso T hj).hom.app Y := by
+    ∃ (k : ℕ) (hi : i ≤ k) (hj : j ≤ k), ∀ (l : ℕ) (h : k ≤ l),
+      ∃ φ : (transition T (hi.trans h)).obj X ⟶ (transition T (hj.trans h)).obj Y,
+        f = (ιTransitionIso T (hi.trans h)).inv.app X ≫ (ι T l).map φ ≫
+          (ιTransitionIso T (hj.trans h)).hom.app Y := by
   obtain ⟨k, a, b, φ, rfl⟩ := FilteredTwoColimit.exists_homMk f
-  exact ⟨k, fun l h hi hj ↦ ⟨Pseudofunctor.pushHom φ (homOfLE h) (homOfLE hi) (homOfLE hj)
+  refine ⟨k, leOfHom a, leOfHom b, fun l h ↦ ?_⟩
+  have hi := (leOfHom a).trans h
+  have hj := (leOfHom b).trans h
+  exact ⟨Pseudofunctor.pushHom φ (homOfLE h) (homOfLE hi) (homOfLE hj)
     (Subsingleton.elim _ _) (Subsingleton.elim _ _),
     (FilteredTwoColimit.homMk_pushHom φ (homOfLE h) (homOfLE hi) (homOfLE hj) _ _).symm.trans
-      (FilteredTwoColimit.homMk_eq_ιCompIso_comp _ _ _)⟩⟩
+      (FilteredTwoColimit.homMk_eq_ιCompIso_comp _ _ _)⟩
 
 /-- Each morphism between objects of stages comes from a common later stage. -/
 theorem exists_ι_map {i j : ℕ} {X : C i} {Y : C j} (f : (ι T i).obj X ⟶ (ι T j).obj Y) :
     ∃ (k : ℕ) (hi : i ≤ k) (hj : j ≤ k) (φ : (transition T hi).obj X ⟶ (transition T hj).obj Y),
       f = (ιTransitionIso T hi).inv.app X ≫ (ι T k).map φ ≫ (ιTransitionIso T hj).hom.app Y := by
-  obtain ⟨k, hk⟩ := exists_forall_ι_map T f
-  have hi : i ≤ max k (max i j) := (le_max_left i j).trans (le_max_right _ _)
-  have hj : j ≤ max k (max i j) := (le_max_right i j).trans (le_max_right _ _)
-  exact ⟨_, hi, hj, hk _ (le_max_left _ _) hi hj⟩
+  obtain ⟨k, hi, hj, h⟩ := exists_forall_ι_map T f
+  exact ⟨k, hi, hj, h k le_rfl⟩
 
 /-- Two morphisms of a stage have the same image exactly when they agree at a later stage. -/
 theorem ι_map_eq_ι_map_iff {n : ℕ} {X Y : C n} {f g : X ⟶ Y} :

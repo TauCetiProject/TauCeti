@@ -52,6 +52,23 @@ variable {C : ℕ → Type u'} [∀ n, Category.{v'} (C n)] (T : ∀ n, C n ⥤ 
 def sequentialDiagram : ℕ ⥤ Cat.{v', u'} :=
   Functor.ofSequence (X := fun n ↦ Cat.of (C n)) fun n ↦ (T n).toCatHom
 
+/-- The diagram `sequentialDiagram T` is Mathlib's `Functor.ofSequence`. -/
+theorem sequentialDiagram_def :
+    sequentialDiagram T =
+      Functor.ofSequence (X := fun n ↦ Cat.of (C n)) fun n ↦ (T n).toCatHom :=
+  (rfl)
+
+/-- The object of `sequentialDiagram T` at `n` is the category `C n`. -/
+@[simp]
+theorem sequentialDiagram_obj (n : ℕ) : (sequentialDiagram T).obj n = Cat.of (C n) :=
+  (rfl)
+
+/-- The arrow of `sequentialDiagram T` from `n` to `n + 1` is the functor `T n`. -/
+@[simp]
+theorem sequentialDiagram_map_succ (n : ℕ) :
+    (sequentialDiagram T).map (homOfLE (Nat.le_succ n)) = (T n).toCatHom :=
+  Functor.ofSequence_map_homOfLE_succ (X := fun n ↦ Cat.of (C n)) (fun n ↦ (T n).toCatHom) n
+
 namespace sequentialDiagram
 
 /-- The transition functor `C i ⥤ C j` for `i ≤ j`, the composite of the functors `T n`. -/
@@ -73,8 +90,7 @@ theorem transition_self (i : ℕ) : transition T (le_refl i) = 𝟭 (C i) :=
 /-- The transition functor of one step is the given functor. -/
 @[simp]
 theorem transition_succ (i : ℕ) : transition T (Nat.le_succ i) = T i :=
-  congrArg Cat.Hom.toFunctor
-    (Functor.ofSequence_map_homOfLE_succ (X := fun n ↦ Cat.of (C n)) (fun n ↦ (T n).toCatHom) i)
+  congrArg Cat.Hom.toFunctor (sequentialDiagram_map_succ T i)
 
 /-- The transition functors compose. -/
 theorem transition_trans {i j k : ℕ} (h : i ≤ j) (h' : j ≤ k) :
@@ -142,6 +158,16 @@ theorem stageIso_self_hom_app (i : ℕ) (X : C i) :
       (G i).map (eqToHom (congrArg (·.obj X) (transition_self T i))) := by
   rw [stageIso, Nat.leRec_self, eqToIso.hom, eqToHom_app, eqToHom_map]
 
+/-- The inverse of `stageIso` for the identity transition. -/
+@[simp]
+theorem stageIso_self_inv_app (i : ℕ) (X : C i) :
+    (stageIso G γ (le_refl i)).inv.app X =
+      (G i).map (eqToHom (congrArg (·.obj X) (transition_self T i).symm)) := by
+  rw [← cancel_epi ((stageIso G γ (le_refl i)).hom.app X), Iso.hom_inv_id_app,
+    stageIso_self_hom_app, ← Functor.map_comp, eqToHom_trans, eqToHom_refl,
+    CategoryTheory.Functor.map_id]
+  rfl
+
 /-- The isomorphism `stageIso` for a transition with one more step. -/
 theorem stageIso_le_succ_hom_app {i j : ℕ} (h : i ≤ j) (X : C i) :
     (stageIso G γ (Nat.le_succ_of_le h)).hom.app X =
@@ -151,7 +177,8 @@ theorem stageIso_le_succ_hom_app {i j : ℕ} (h : i ≤ j) (X : C i) :
     NatTrans.comp_app, eqToIso.hom, eqToHom_app, eqToHom_map]
   rfl
 
-/-- The isomorphism `stageIso` for one step is the given isomorphism. -/
+/-- The isomorphism `stageIso` for one step is the given isomorphism, after the transport along
+`transition_succ` at the source. -/
 @[simp]
 theorem stageIso_succ_hom_app (i : ℕ) (X : C i) :
     (stageIso G γ (Nat.le_succ i)).hom.app X =
@@ -161,6 +188,18 @@ theorem stageIso_succ_hom_app (i : ℕ) (X : C i) :
   rw [stageIso_le_succ_hom_app G γ (le_refl i), stageIso_self_hom_app]
   refine (congrArg _ h.symm).trans ?_
   rw [Functor.comp_map, ← Functor.map_comp_assoc, eqToHom_map, eqToHom_trans]
+  rfl
+
+/-- The inverse of `stageIso` for one step is the inverse of the given isomorphism, followed by the
+transport along `transition_succ`. -/
+@[simp]
+theorem stageIso_succ_inv_app (i : ℕ) (X : C i) :
+    (stageIso G γ (Nat.le_succ i)).inv.app X =
+      (γ i).inv.app X ≫
+        (G (i + 1)).map (eqToHom (congrArg (·.obj X) (transition_succ T i).symm)) := by
+  rw [← cancel_epi ((stageIso G γ (Nat.le_succ i)).hom.app X), Iso.hom_inv_id_app,
+    stageIso_succ_hom_app, Category.assoc, Iso.hom_inv_id_app_assoc, ← Functor.map_comp,
+    eqToHom_trans, eqToHom_refl, CategoryTheory.Functor.map_id]
   rfl
 
 /-- The isomorphisms `stageIso` are compatible with composition. -/
