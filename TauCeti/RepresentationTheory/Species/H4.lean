@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Species.Orientation
 public import TauCeti.RepresentationTheory.Species.SinkSequence
-import TauCeti.RepresentationTheory.Species.ShortSequences
+import TauCeti.Logic.Equiv.Fin.Arrow
 
 /-!
 # Branches of type H₄
@@ -72,24 +72,9 @@ theorem reflectAt_h₄ (a b c : Bool) (k : Fin 5) (i : Fin 4) :
 /-- The eight edge orientations and five rotations exhaust the graphs of type H₄. -/
 theorem IsOrientation.exists_eq_h₄ {G : LabeledGraph (Fin 4)}
     (h : G.IsOrientation CoxeterMatrix.H₄) : ∃ a b c k, G = h₄ a b c k := by
-  have threeEdge (i j : Fin 4) (hne : i ≠ j) (hlen : CoxeterMatrix.H₄ i j = 3) :
-      ∃ d : Bool, G.label i j = (if d then [1, 1, 1] else [0, 0]) ∧
-        G.label j i = (if d then [0, 0] else [1, 1, 1]) := by
-    have hedge := h.edge i j hne
-    rw [hlen] at hedge
-    rcases hedge with ⟨hl, he⟩ | ⟨he, hl⟩
-    · exact ⟨true, (G.isDimensionSequence i j).eq_of_length_eq_three hl, he⟩
-    · exact ⟨false, he, (G.isDimensionSequence j i).eq_of_length_eq_three hl⟩
-  obtain ⟨a, h01, h10⟩ := threeEdge 0 1 (by decide) (by decide)
-  obtain ⟨b, h12, h21⟩ := threeEdge 1 2 (by decide) (by decide)
-  obtain ⟨c, k, h23, h32⟩ : ∃ (c : Bool) (k : Fin 5),
-      G.label 2 3 = (if c then [1, 2, 2, 1, 3].rotate k.val else [0, 0]) ∧
-      G.label 3 2 = (if c then [0, 0] else [1, 2, 2, 1, 3].rotate k.val) := by
-    rcases h.edge 2 3 (by decide) with ⟨hl, he⟩ | ⟨he, hl⟩
-    · obtain ⟨k, hk⟩ := (G.isDimensionSequence 2 3).exists_rotate_of_length_eq_five hl
-      exact ⟨true, k, hk, he⟩
-    · obtain ⟨k, hk⟩ := (G.isDimensionSequence 3 2).exists_rotate_of_length_eq_five hl
-      exact ⟨false, k, he, hk⟩
+  obtain ⟨a, h01, h10⟩ := h.exists_labels_of_eq_three (i := 0) (j := 1) (by decide)
+  obtain ⟨b, h12, h21⟩ := h.exists_labels_of_eq_three (i := 1) (j := 2) (by decide)
+  obtain ⟨c, k, h23, h32⟩ := h.exists_labels_of_eq_five (i := 2) (j := 3) (by decide)
   obtain ⟨h02, h20⟩ := (h.eq_two_iff (i := 0) (j := 2) (by decide)).mp (by decide)
   obtain ⟨h03, h30⟩ := (h.eq_two_iff (i := 0) (j := 3) (by decide)).mp (by decide)
   obtain ⟨h13, h31⟩ := (h.eq_two_iff (i := 1) (j := 3) (by decide)).mp (by decide)
@@ -154,24 +139,7 @@ private theorem admissible_word (s : State) :
 -- of nested finite sums and linear equivalences. The state still changes at every step.
 private abbrev Vec := ℤ × ℤ × ℤ × ℤ
 
-private def vector (x : Vec) : Fin 4 → ℤ := ![x.1, x.2.1, x.2.2.1, x.2.2.2]
-
-private theorem vector_injective : Function.Injective vector := by
-  intro x y he
-  exact Prod.ext (congrFun he 0)
-    (Prod.ext (congrFun he 1) (Prod.ext (congrFun he 2) (congrFun he 3)))
-
-private theorem vector_nonneg {x : Vec} (hx : 0 ≤ x) : 0 ≤ vector x := by
-  intro i
-  fin_cases i
-  · exact hx.1
-  · exact hx.2.1
-  · exact hx.2.2.1
-  · exact hx.2.2.2
-
-private theorem vector_neg (x : Vec) : vector (-x) = -vector x := by
-  funext i
-  fin_cases i <;> rfl
+private abbrev vector := (finFourArrowEquiv ℤ).symm
 
 private def coord : Fin 4 → Vec
   | 0 => (1, 0, 0, 0)
@@ -180,6 +148,7 @@ private def coord : Fin 4 → Vec
   | 3 => (0, 0, 0, 1)
 
 private theorem vector_coord (i : Fin 4) : vector (coord i) = Pi.single i 1 := by
+  rw [vector, finFourArrowEquiv_symm_apply]
   funext j
   decide +revert +kernel
 
@@ -210,7 +179,8 @@ private theorem vector_step (s : State) (i : Fin 4) (hi : @Quiver.IsSink _ (diag
     rw [reflection_apply_self, Finset.sum_erase_eq_sub (Finset.mem_univ _), Fin.sum_univ_four]
     simp only [incoming s i (((diagram s).isSink_iff i).mp hi)]
     fin_cases i <;> simp [step, vector] <;> ring
-  · rw [reflection_apply_of_ne _ hj]
+  · rw [reflection_apply_of_ne _ hj, vector, finFourArrowEquiv_symm_apply,
+      finFourArrowEquiv_symm_apply]
     fin_cases i <;> fin_cases j <;> first | rfl | exact (hj rfl).elim
 
 private def rows (s : State) : List (Fin 4) → List Vec
@@ -254,7 +224,8 @@ private theorem pullbacks_nonneg (s : State) (x : Fin 4 → ℤ)
     (hx : x ∈ (diagram s).pullbacks (word s)) : 0 ≤ x := by
   rw [pullbacks_eq_map] at hx
   obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hx
-  exact vector_nonneg ((candidates_spec s).1 v hv)
+  rw [vector, ← finFourArrowEquiv_symm_zero, finFourArrowEquiv_symm_le_symm]
+  exact (candidates_spec s).1 v hv
 
 private theorem branchSystem_diagram (s : State) :
     (diagram s).branchSystem = {x | x ∈ (diagram s).pullbacks (word s)} := by
@@ -270,7 +241,8 @@ private theorem branchSystem_diagram (s : State) :
     intro x hx
     rw [Set.mem_ofPred, pullbacks_eq_map] at hx
     obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hx
-    rw [Set.mem_ofPred, Set.mem_ofPred, pullbacks_eq_map, ← vector_step t i hi, ← vector_neg]
+    rw [Set.mem_ofPred, Set.mem_ofPred, pullbacks_eq_map, ← vector_step t i hi,
+      ← finFourArrowEquiv_symm_neg]
     exact (candidates_closed t i (((diagram t).isSink_iff i).mp hi) v hv).imp
       (List.mem_map_of_mem (f := vector)) (List.mem_map_of_mem (f := vector))
 
@@ -288,7 +260,7 @@ theorem IsOrientation.exists_branchSystem_eq_pullbacks_H₄
   refine ⟨order a b c, order_perm a b c, admissible_order s, ?_, branchSystem_diagram s⟩
   have hn : ((diagram s).pullbacks (word s)).Nodup := by
     rw [pullbacks_eq_map]
-    exact (candidates_spec s).2.1.map vector_injective
+    exact (candidates_spec s).2.1.map vector.injective
   exact hn
 
 /-- Every dimension-sequence orientation of H₄ has exactly sixty branches. -/
