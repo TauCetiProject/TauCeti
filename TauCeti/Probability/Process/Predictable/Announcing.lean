@@ -195,20 +195,24 @@ end HasAnnouncingSequence
 
 end LinearOrder
 
+section ConditionallyCompleteLattice
+
+variable [ConditionallyCompleteLattice ι] [OrderBot ι] {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι}
+  {σ : ℕ → Ω → WithTop ι}
+
+/-- An announced time `τ ω` which covers no other time is the supremum of its announcing sequence.
+This includes every finite time of a densely ordered index, and also `⊤` on an index without a last
+time, such as `ℝ≥0`. -/
+theorem IsAnnouncingSequence.iSup_eq (h : IsAnnouncingSequence 𝓕 σ τ) {ω : Ω}
+    (hω : ∀ a, ¬ a ⋖ τ ω) : ⨆ n, σ n ω = τ ω :=
+  ((h.announces ω).isLUB hω).iSup_eq
+
+end ConditionallyCompleteLattice
+
 section ConditionallyComplete
 
 variable [ConditionallyCompleteLinearOrderBot ι] {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι}
   {σ : ℕ → Ω → WithTop ι}
-
-/-- On a densely ordered index, an announced time is the supremum of its announcing sequence where
-it is finite. -/
-theorem IsAnnouncingSequence.iSup_eq [DenselyOrdered ι] (h : IsAnnouncingSequence 𝓕 σ τ) {ω : Ω}
-    (hω : τ ω ≠ ⊤) : ⨆ n, σ n ω = τ ω := by
-  refine ((h.announces ω).isLUB fun a ha ↦ ?_).iSup_eq
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hω
-  rw [← ht] at ha
-  obtain ⟨b, rfl⟩ := WithTop.ne_top_iff_exists.1 (ha.lt.trans (WithTop.coe_lt_top t)).ne
-  exact not_covBy_of_denselyOrdered (WithTop.coe_covBy_coe.1 ha)
 
 /-- The diagonal maxima of announcing sequences of countably many times announce their supremum,
 also where some of the times are infinite. -/
