@@ -247,6 +247,16 @@ theorem nonempty (X : A.IntersectionPoset) : (ofDual X.val).Nonempty := by
   obtain ⟨B, hB, hX⟩ := mem_intersectionPoset_iff.1 X.property
   exact hX ▸ hB
 
+/-- The intersection of two elements of the intersection poset belongs to the intersection poset as
+soon as it is nonempty. -/
+theorem toDual_inter_mem {X Y : A.IntersectionPoset} (h : (ofDual X.val ∩ ofDual Y.val).Nonempty) :
+    toDual (ofDual X.val ∩ ofDual Y.val) ∈ A.IntersectionPoset := by
+  classical
+  obtain ⟨B, hB⟩ := exists_flat_eq X
+  obtain ⟨C, hC⟩ := exists_flat_eq Y
+  rw [← hB, ← hC, ← flat_union] at h ⊢
+  exact toDual_flat_mem_intersectionPoset h
+
 /-- The order of the intersection poset is reverse inclusion.
 
 This is not a `simp` lemma: `simp` would turn the right-hand side back into `X ≤ Y` by

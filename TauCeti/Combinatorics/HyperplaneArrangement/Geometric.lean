@@ -51,6 +51,10 @@ semimodular, hence geometric.
 * `TauCeti.Arrangement.height_add_finrank`: height in the intersection poset is codimension.
 * `TauCeti.Arrangement.isLUB_space_covBy`: a flat is the least upper bound of the hyperplanes
   containing it.
+* `TauCeti.Arrangement.IntersectionPoset.isMax_iff_codim_eq`: the maximal elements of the
+  intersection poset are the flats whose codimension is the dimension of the span of all normals.
+* `TauCeti.Arrangement.IntersectionPoset.exists_codim_eq`: there are flats of every codimension up
+  to that dimension.
 * `TauCeti.Arrangement.charPoly_eq_of_orderIso`: arrangements in spaces of the same dimension whose
   intersection posets are isomorphic have the same characteristic polynomial.
 * `TauCeti.Arrangement.exists_geometricLattice_of_isCentral`:
@@ -521,12 +525,12 @@ theorem IntersectionPoset.codim_eq_add_one_of_covBy {X Y : A.IntersectionPoset} 
 
 end FiniteIndices
 
-/-- The intersection poset of any arrangement is strongly coatomic. -/
-instance IntersectionPoset.instIsStronglyCoatomic : IsStronglyCoatomic A.IntersectionPoset := by
-  have : WellFoundedGT A.IntersectionPoset := StrictAnti.wellFoundedGT
+/-- The intersection poset of any arrangement satisfies the ascending chain condition, since the
+dimension of a flat strictly decreases along strict inequalities. -/
+instance IntersectionPoset.instWellFoundedGT : WellFoundedGT A.IntersectionPoset :=
+  StrictAnti.wellFoundedGT
     (f := fun X : A.IntersectionPoset ↦ finrank K (vectorSpan K (ofDual X.val)))
     fun _ _ h ↦ finrank_vectorSpan_lt_of_lt h
-  infer_instance
 
 /-- The intersection poset is graded by codimension. -/
 noncomputable instance IntersectionPoset.instGradeMinOrder : GradeMinOrder ℕ A.IntersectionPoset :=
@@ -547,10 +551,76 @@ theorem IntersectionPoset.codim_eq_finrank_normalSpan (X : A.IntersectionPoset) 
   omega
 
 omit [Finite ι] in
+/-- The codimension of a flat is at most the dimension of the span of all normals. -/
+theorem IntersectionPoset.codim_le_finrank_span_normal (X : A.IntersectionPoset) :
+    codim X ≤ finrank K (span K (Set.range A.normal)) := by
+  obtain ⟨B, hB⟩ := exists_flat_eq X
+  have h := finrank_vectorSpan_flat_add_finrank_span_normal (hB ▸ nonempty X)
+  have hX := codim_add_finrank X
+  have hle := Submodule.finrank_mono (span_mono (R := K) (image_subset_range A.normal B))
+  rw [hB] at h
+  omega
+
+omit [Finite ι] in
+/-- If a flat does not meet the hyperplane `H_i`, then `a i` is orthogonal to the direction of the
+flat. -/
+theorem IntersectionPoset.dotProduct_eq_zero_of_inter_hyperplane_eq_empty
+    {X : A.IntersectionPoset} {i : ι} (h : ofDual X.val ∩ A.hyperplane i = ∅) {v : d → K}
+    (hv : v ∈ vectorSpan K (ofDual X.val)) : A.normal i ⬝ᵥ v = 0 := by
+  by_contra hne
+  obtain ⟨p, hp⟩ := nonempty X
+  -- Starting from `p`, a multiple of `v` leads to `H_i`.
+  refine h.subset ⟨add_mem_of_mem_vectorSpan X hp (Submodule.smul_mem _
+    ((A.offset i - A.normal i ⬝ᵥ p) / (A.normal i ⬝ᵥ v)) hv), ?_⟩
+  rw [mem_hyperplane, dotProduct_add, dotProduct_smul, smul_eq_mul, div_mul_cancel₀ _ hne,
+    add_sub_cancel]
+
+omit [Finite ι] in
+/-- The maximal elements of the intersection poset are the flats whose codimension is the dimension
+of the span of all normals. -/
+theorem IntersectionPoset.isMax_iff_codim_eq {X : A.IntersectionPoset} :
+    IsMax X ↔ codim X = finrank K (span K (Set.range A.normal)) := by
+  classical
+  refine ⟨fun hmax ↦ (codim_le_finrank_span_normal X).antisymm ?_, fun h Y hXY ↦ ?_⟩
+  · obtain ⟨B, hB⟩ := exists_flat_eq X
+    have hBne : (A.flat B).Nonempty := hB ▸ nonempty X
+    have hspan : span K (Set.range A.normal) ≤ span K (A.normal '' (B : Set ι)) := by
+      refine span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
+      by_cases hi : ofDual X.val ⊆ A.hyperplane i
+      · exact normal_mem_span_of_flat_subset hBne (hB ▸ hi)
+      -- By maximality, a hyperplane that does not contain `X` does not meet `X`.
+      refine (normal_mem_span_iff_forall_dotProduct_eq_zero hBne).2 fun v hv ↦
+        dotProduct_eq_zero_of_inter_hyperplane_eq_empty (X := X) ?_ (hB ▸ hv)
+      by_contra hne
+      exact hmax.not_lt (lt_ofFlat_insert hB hi (Set.ne_empty_iff_nonempty.1 hne))
+    have h := finrank_vectorSpan_flat_add_finrank_span_normal hBne
+    have hX := codim_add_finrank X
+    have hle := Submodule.finrank_mono hspan
+    rw [hB] at h
+    omega
+  · refine (hXY.eq_of_not_lt fun hlt ↦ ?_).ge
+    have h₁ := finrank_vectorSpan_lt_of_lt hlt
+    have h₂ := codim_add_finrank X
+    have h₃ := codim_add_finrank Y
+    have h₄ := codim_le_finrank_span_normal Y
+    omega
+
+omit [Finite ι] in
 /-- The grade of a flat is its codimension. -/
 theorem grade_eq_codim (X : A.IntersectionPoset) :
     grade ℕ X = IntersectionPoset.codim X :=
   GradeMinOrder.grade_ofCovBy _ _ _ X
+
+omit [Finite ι] in
+/-- There are flats of every codimension up to the dimension of the span of all normals. -/
+theorem IntersectionPoset.exists_codim_eq {k : ℕ}
+    (hk : k ≤ finrank K (span K (Set.range A.normal))) :
+    ∃ X : A.IntersectionPoset, codim X = k := by
+  obtain ⟨Y, -, hY⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ ↦ True) (space A) trivial
+  have hmax : IsMax Y := fun Z hYZ ↦ hY.le_of_ge trivial hYZ
+  rw [← isMax_iff_codim_eq.1 hmax, ← grade_eq_codim] at hk
+  obtain ⟨X, -, hX⟩ := exists_le_grade_eq hk
+  exact ⟨X, by rw [← grade_eq_codim, hX]⟩
 
 omit [Finite ι] in
 /-- Height of a flat is its codimension. -/
