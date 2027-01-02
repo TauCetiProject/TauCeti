@@ -46,6 +46,8 @@ pretilts of two polynomials `P, P' ≡ X ^ q` is an isomorphism of `O`-algebras
   `O`-algebra map.
 * `TauCeti.TwistedPreTilt.liftOfResidueField`: the lift to the twisted pretilt of an `O`-algebra
   map from a perfect algebra to `R ⧸ π`.
+* `TauCeti.TwistedPreTilt.liftOfResidueFieldEquiv`: the bijection `φ ↦ liftOfResidueField hπ φ`
+  between `O`-algebra maps to `R ⧸ π` and `O`-algebra maps to the twisted pretilt.
 * `TauCeti.TwistedPreTilt.mapOfResidueField`: the `O`-algebra map of twisted pretilts induced by an
   `O`-algebra map of the underlying rings.
 * `TauCeti.TwistedPreTilt.changePolynomialOfResidueField`: the change of polynomial, as an
@@ -246,6 +248,27 @@ theorem eq_liftOfResidueField (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R 
       (DFunLike.congr_fun (h.trans (coeffResidue_comp_liftOfResidueField hπ φ).symm) a).trans
         (hzero _).symm
   exact AlgHom.ext fun a ↦ equivPerfection.injective (RingHom.congr_fun hψ a)
+
+/-- **The universal property of the twisted pretilt.** For a perfect `O`-algebra `A` of
+characteristic `p` in which `π` vanishes, `O`-algebra maps `A → R ⧸ π` correspond to `O`-algebra
+maps from `A` to the twisted pretilt by `liftOfResidueField`. The inverse is the reduction of the
+zeroth coordinate. -/
+noncomputable def liftOfResidueFieldEquiv (hπ : algebraMap O A π = 0) :
+    (A →ₐ[O] R ⧸ 𝔭) ≃ (A →ₐ[O] T) where
+  toFun := liftOfResidueField hπ
+  invFun := (coeffResidue 0).comp
+  left_inv := coeffResidue_comp_liftOfResidueField hπ
+  right_inv _ := (eq_liftOfResidueField hπ _ rfl).symm
+
+@[simp]
+theorem liftOfResidueFieldEquiv_apply (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) :
+    (liftOfResidueFieldEquiv hπ φ : A →ₐ[O] T) = liftOfResidueField hπ φ :=
+  (rfl)
+
+@[simp]
+theorem liftOfResidueFieldEquiv_symm_apply (hπ : algebraMap O A π = 0) (ψ : A →ₐ[O] T) :
+    (liftOfResidueFieldEquiv hπ).symm ψ = (coeffResidue 0).comp ψ :=
+  (rfl)
 
 /-- If `φ : A → R ⧸ π` is bijective, then so is its lift to the twisted pretilt. -/
 theorem liftOfResidueField_bijective (hπ : algebraMap O A π = 0) {φ : A →ₐ[O] R ⧸ 𝔭}
