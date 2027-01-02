@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Embedding
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Action
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Family
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.ConnectingOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.End
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
@@ -76,7 +77,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 In the same namespace:
 
 * `IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy`: every large tilt is admissible, for
-  bounded levels that avoid the actions of the orbits in `Q`.
+  bounded levels that avoid the actions of the orbits in `Q`. It is the case of a one-point
+  parameter space of `IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopy`, where one tilt
+  serves the homotopies of a compact set of parameters.
 * `IsFloerHomotopy.shiftedAction_endCylinder`, `IsFloerHomotopy.tiltedAction_endCylinder`: over an
   end `σ` the action is the action of the end, and the tilted action is this minus `m tanh σ`.
 * `IsTiltedFloerHomotopy.exists_tiltedLevels_mem_Ioo`: the levels separate the tilted actions of
@@ -192,11 +195,49 @@ structure IsNondegenerate.IsTiltedFloerHomotopy [FiniteDimensional ℝ E] (hω :
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {hω : ω.IsNondegenerate}
 
+/-- **Every large tilt is admissible, for a compact set of parameters.** Let `(G_p, J_p)` be a
+smooth family of homotopies of Floer data, which all run from `(H₀, J₀)` to `(H₁, J₁)`, for the
+exact form `ω = dα`. Let the set `K` of parameters and the set `Q` be compact, and let `c₀` and
+`c₁` be bounded families of levels that contain no action of a one-periodic orbit in `Q` of the
+respective end. Then for all large `m` the conditions of
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy` hold for the homotopy of every
+parameter in `K`. -/
+theorem IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopy [T2Space M]
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {G : P → ℝ × ℝ → M → ℝ} {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (h : hω.IsFloerHomotopyFamily r G J) (h₀ : ∀ p, IsFloerEnd r (G p) (J p) ⊥ H₀ J₀)
+    (h₁ : ∀ p, IsFloerEnd r (G p) (J p) ⊤ H₁ J₁) (hα : mextDeriv α.val = ω.val) {K : Set P}
+    (hK : IsCompact K) (hQ : IsCompact Q)
+    (hc₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
+      (∀ t, x t ∈ Q) → ∀ i, c₀ i ≠ exactLoopAction α.val H₀ x)
+    (hc₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+      (∀ t, x t ∈ Q) → ∀ i, c₁ i ≠ exactLoopAction α.val H₁ x)
+    (hb₀ : Bornology.IsBounded (range c₀)) (hb₁ : Bornology.IsBounded (range c₁)) :
+    ∃ m₀, ∀ m > m₀, ∀ p ∈ K, hω.IsTiltedFloerHomotopy α r (G p) (J p) Q H₀ J₀ H₁ J₁ c₀ c₁ m := by
+  have := h.compactSpace_shiftedCylinderFamilySpace hα hK hQ
+  obtain ⟨m₀, hm₀⟩ := h.exists_forall_tiltedAction_lt hα hQ hK
+  -- The tilted action of the family for the tilt `0` is the action.
+  obtain ⟨A, hA⟩ := isCompact_univ.exists_bound_of_continuousOn
+    (h.continuous_familyTiltedAction h₀ h₁ hα hK hQ 0).continuousOn
+  obtain ⟨B₀, hB₀⟩ := hb₀.exists_norm_le
+  obtain ⟨B₁, hB₁⟩ := hb₁.exists_norm_le
+  refine ⟨max m₀ (max A (max B₀ B₁)), fun m hm p hp ↦ ?_⟩
+  simp only [gt_iff_lt, max_lt_iff] at hm
+  refine ⟨h.isFloerHomotopy p, h₀ p, h₁ p, hα, hQ, hc₀, hc₁, hm₀ m hm.1 p hp, fun x ↦ ?_,
+    fun i ↦ (hB₀ _ (mem_range_self i)).trans_lt hm.2.2.1,
+    fun i ↦ (hB₁ _ (mem_range_self i)).trans_lt hm.2.2.2⟩
+  have hx := hA (shiftedCylinderFamilyIncl hp x) (mem_univ _)
+  rw [familyTiltedAction_shiftedCylinderFamilyIncl h₀ h₁, tiltedAction_def, zero_mul,
+    sub_zero] at hx
+  exact hx.trans_lt hm.2.1
+
 /-- **Every large tilt is admissible.** Let `(G, J)` be a homotopy of Floer data from `(H₀, J₀)` to
 `(H₁, J₁)` for the exact form `ω = dα`, let `Q` be compact, and let `c₀` and `c₁` be bounded
 families of levels that contain no action of a one-periodic orbit in `Q` of the respective end. Then
 the conditions of `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy` hold for all large
-`m`. -/
+`m`. This is the case of a one-point parameter space of
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopy`.
+-/
 theorem IsNondegenerate.IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy [T2Space M]
     (h : hω.IsFloerHomotopy r G J) (h₀ : IsFloerEnd r G J ⊥ H₀ J₀) (h₁ : IsFloerEnd r G J ⊤ H₁ J₁)
     (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
@@ -206,17 +247,9 @@ theorem IsNondegenerate.IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy [T2S
       (∀ t, x t ∈ Q) → ∀ i, c₁ i ≠ exactLoopAction α.val H₁ x)
     (hb₀ : Bornology.IsBounded (range c₀)) (hb₁ : Bornology.IsBounded (range c₁)) :
     ∃ m₀, ∀ m > m₀, hω.IsTiltedFloerHomotopy α r G J Q H₀ J₀ H₁ J₁ c₀ c₁ m := by
-  have := h.compactSpace_shiftedCylinderSpace hα hQ
-  obtain ⟨m₀, hm₀⟩ := h.exists_forall_tiltedAction_lt hα hQ
-  obtain ⟨A, hA⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (h.continuous_shiftedAction (Q := Q) hα hQ).continuousOn
-  obtain ⟨B₀, hB₀⟩ := hb₀.exists_norm_le
-  obtain ⟨B₁, hB₁⟩ := hb₁.exists_norm_le
-  refine ⟨max m₀ (max A (max B₀ B₁)), fun m hm ↦ ?_⟩
-  simp only [gt_iff_lt, max_lt_iff] at hm
-  exact ⟨h, h₀, h₁, hα, hQ, hc₀, hc₁, hm₀ m hm.1, fun x ↦ (hA x (mem_univ x)).trans_lt hm.2.1,
-    fun i ↦ (hB₀ _ (mem_range_self i)).trans_lt hm.2.2.1,
-    fun i ↦ (hB₁ _ (mem_range_self i)).trans_lt hm.2.2.2⟩
+  obtain ⟨m₀, hm₀⟩ := (h.isFloerHomotopyFamily (P := Unit)).exists_forall_isTiltedFloerHomotopy
+    (fun _ ↦ h₀) (fun _ ↦ h₁) hα isCompact_univ hQ hc₀ hc₁ hb₀ hb₁
+  exact ⟨m₀, fun m hm ↦ hm₀ m hm () (mem_univ _)⟩
 
 /-- **The action over an end** is the action of the loop at `s = 0` for the Hamiltonians of the
 end. -/
@@ -374,6 +407,10 @@ cylinder `p` over `-∞` to a Floer cylinder `q` over `+∞`, which are stationa
 empty. It is the space of broken orbits of the flow of shifted cylinders, recorded on the levels
 `TauCeti.Floer.tiltedLevels` of the tilted action: a broken orbit consists of Floer trajectories of
 `(H₀, J₀)`, one continuation cylinder, and Floer trajectories of `(H₁, J₁)`. -/
+-- The body is exposed because the module `Compactification.Family` typechecks the inclusions of
+-- the fibers of a family of homotopies, and their composition and boundary lemmas, by unfolding
+-- this space to `Flow.brokenOrbitSpace`, the space that the general broken orbit API uses.
+@[expose]
 noncomputable def brokenContinuationSpace (p : floerCylinderSpace ω H₀ J₀ Q)
     (q : floerCylinderSpace ω H₁ J₁ Q) :
     Set (tiltedLevels c₀ c₁ m ⁻¹' Ioo (tiltedAction α r G m (h.endCylinder h.right q).val)
@@ -430,6 +467,28 @@ noncomputable def brokenContinuationSpaceTargetComp (p : floerCylinderSpace ω H
       h.brokenContinuationSpace p q) :=
   h.isBrokenOrbitEmbedding_right.concatRight h.tiltedAction_lt h.continuous_tilted (h.right_ne z)
     _ q
+
+/-- The composition maps breaking over `-∞` are the concatenation maps of the embedding of this
+end. -/
+theorem brokenContinuationSpaceSourceComp_eq_concatLeft
+    (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}) :
+    h.brokenContinuationSpaceSourceComp p z q =
+      h.isBrokenOrbitEmbedding_left.concatLeft h.tiltedAction_lt
+        (h.continuous_tiltedAction h.mextDeriv_eq h.isCompact m)
+        (h.tiltedLevels_ne _ (h.isBrokenOrbitEmbedding_left.forall_flow_apply_eq_iff.2 z.property))
+        p (h.endCylinder h.right q) :=
+  (rfl)
+
+/-- The composition maps breaking over `+∞` are the concatenation maps of the embedding of this
+end. -/
+theorem brokenContinuationSpaceTargetComp_eq_concatRight
+    (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}) :
+    h.brokenContinuationSpaceTargetComp p z q =
+      h.isBrokenOrbitEmbedding_right.concatRight h.tiltedAction_lt
+        (h.continuous_tiltedAction h.mextDeriv_eq h.isCompact m)
+        (h.tiltedLevels_ne _ (h.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property))
+        (h.endCylinder h.left p) q :=
+  (rfl)
 
 /-- The record of a composite breaking over `-∞` is the concatenation of the two records, the first
 one viewed as a record of shifted cylinders over `-∞`. -/
@@ -645,26 +704,12 @@ theorem brokenContinuationSpaceBoundary_eq_iUnion_range :
     h.brokenContinuationSpaceBoundary p q =
       (⋃ z, range (h.brokenContinuationSpaceSourceComp p z q)) ∪
         ⋃ z, range (h.brokenContinuationSpaceTargetComp p z q) := by
-  have hl z : range (h.brokenContinuationSpaceSourceComp p z q) = _ :=
-    h.isBrokenOrbitEmbedding_left.range_concatLeft h.tiltedAction_lt h.continuous_tilted
-      (h.left_ne z) p _
-  have hr z : range (h.brokenContinuationSpaceTargetComp p z q) = _ :=
-    h.isBrokenOrbitEmbedding_right.range_concatRight h.tiltedAction_lt h.continuous_tilted
-      (h.right_ne z) _ q
-  refine (Flow.brokenOrbitSpaceBoundary_eq_iUnion_range_concat h.tiltedAction_lt
-    h.continuous_tilted h.tiltedLevels_ne
-    (h.exists_tiltedLevels_mem_Ioo hsep₀ hsep₁)).trans (subset_antisymm ?_ ?_)
-  · refine iUnion_subset fun ⟨x, hx⟩ ↦ ?_
-    rcases h.exists_endCylinder_eq_of_forall_eq h.left h.right hx with ⟨z, rfl⟩ | ⟨z, rfl⟩
-    · exact (hl z).ge.trans (subset_union_of_subset_left
-        (subset_iUnion (fun z ↦ range (h.brokenContinuationSpaceSourceComp p z q)) z) _)
-    · exact (hr z).ge.trans (subset_union_of_subset_right
-        (subset_iUnion (fun z ↦ range (h.brokenContinuationSpaceTargetComp p z q)) z) _)
-  · refine union_subset (iUnion_subset fun z ↦ ?_) (iUnion_subset fun z ↦ ?_)
-    · exact (hl z).le.trans (subset_iUnion_of_subset
-        ⟨_, h.isBrokenOrbitEmbedding_left.forall_flow_apply_eq_iff.2 z.property⟩ subset_rfl)
-    · exact (hr z).le.trans (subset_iUnion_of_subset
-        ⟨_, h.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property⟩ subset_rfl)
+  refine Flow.IsBrokenOrbitEmbedding.brokenOrbitSpaceBoundary_eq_iUnion_range_concatLeft_union
+    h.isBrokenOrbitEmbedding_left h.tiltedAction_lt h.continuous_tilted
+    h.isBrokenOrbitEmbedding_right h.tiltedLevels_ne (h.exists_tiltedLevels_mem_Ioo hsep₀ hsep₁)
+    (fun x hx ↦ ?_) p q
+  exact (h.exists_endCylinder_eq_of_forall_eq h.left h.right hx).imp (fun ⟨z, hz⟩ ↦ ⟨z, hz⟩)
+    fun ⟨z, hz⟩ ↦ ⟨z, hz⟩
 
 /-- **The boundary is closed** in the compactified space, if there are countably many levels and
 finitely many one-periodic orbits in `Q` at both ends, and the levels of each end separate the

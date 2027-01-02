@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Stable
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.Family
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Exact
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Topology.CompactOpen
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -42,6 +43,10 @@ point of the flow exactly when its shift does and its loops converge pointwise.
 * `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.mem_unstableSet_iff` and
   `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.mem_stableSet_iff`: a cylinder tends to a rest
   point exactly when its shift does and its loops converge pointwise.
+* `SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily.exists_subseq_tendsto` and
+  `SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily.tendstoLocallyUniformlyOn_fderiv_of_tendsto`:
+  the first and the third result for shifted cylinders of a family of homotopies, if their
+  parameters converge.
 
 ## References
 
@@ -132,49 +137,58 @@ private theorem ConvergesOn.exists_univ [T2Space M] {K : ℝ × ℝ → M → �
       |>.isOpen_inter_preimage (hW i) (isOpen_extChartAt_source x)) fun i ↦
         (h' i).tendsto_fderiv x hx
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] {P : Type*} [NormedAddCommGroup P]
+  [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
-/-- **Compactness for data that converge on bounded windows.** Let `u n` be smooth maps into the
-compact set `Q`, of period one in `t`, which on every window `|s| < A` solve the Floer equation of
-the data `(K, J)` for `n` large. Then a subsequence converges in `C¹` on compact sets to a smooth
-solution of the Floer equation of `(K, J)` on the whole cylinder. -/
+/-- **Compactness for data that converge on bounded windows.** Let `p n → p₀` be parameters of a
+family `(K, J)` of data. Let `u n` be smooth maps into the compact set `Q`, of period one in `t`,
+which on every window `|s| < A` solve the Floer equation of the data at `p n` for `n` large. Then a
+subsequence converges in `C¹` on compact sets to a smooth solution of the Floer equation of the
+data at `p₀` on the whole cylinder. -/
 private theorem IsNondegenerate.exists_subseq_convergesOn (hω : ω.IsNondegenerate)
-    (hα : mextDeriv α.val = ω.val)
-    (hQ : IsCompact Q) {K : ℝ × ℝ → M → ℝ}
-    (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry K))
-    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
+    (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q) {K : P → ℝ × ℝ → M → ℝ}
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hK : ContMDiff (𝓘(ℝ, P × (ℝ × ℝ)).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (uncurry K)))
+    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β (uncurry J))
       (univ ×ˢ (extChartAt I β).target))
-    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
-    (hf : ContMDiff I 𝓘(ℝ, V) 1 f) (hf_inj : InjOn f Q) {u : ℕ → ℝ × ℝ → M}
+    (hJt : ∀ p z x, (hω.symplecticFormAt x).Tames (J p z x))
+    (hf : ContMDiff I 𝓘(ℝ, V) 1 f) (hf_inj : InjOn f Q) {p : ℕ → P} {p₀ : P}
+    (hp : Tendsto p atTop (𝓝 p₀)) {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ n, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n))
     (hper : ∀ n s t, u n (s, t + 1) = u n (s, t)) (huQ : ∀ n z, u n z ∈ Q)
     (hfl : ∀ A : ℝ, ∀ᶠ n in atTop, ∀ z : ℝ × ℝ, |z.1| < A →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u n z))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) K (u n) z).toLinearMap) :
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p n) z (u n z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (K (p n)) (u n) z).toLinearMap) :
     ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M), StrictMono φ ∧ ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) v ∧
-      (∀ s t, v (s, t + 1) = v (s, t)) ∧ ConvergesOn ω K J Q f (u ∘ φ) atTop univ v := by
+      (∀ s t, v (s, t + 1) = v (s, t)) ∧
+        ConvergesOn ω (K p₀) (J p₀) Q f (u ∘ φ) atTop univ v := by
   let W (j : ℕ) : Set (ℝ × ℝ) := {z | |z.1| < j}
   have hW (j : ℕ) : IsOpen (W j) := isOpen_lt (by fun_prop) continuous_const
   have hWU : ⋃ j, W j = univ := eq_univ_of_forall fun z ↦ mem_iUnion.2 (exists_nat_gt |z.1|)
   have hX (β : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤) (U := univ)
-    (fun z _ x ↦ hK (z, x)) β
+    (fun q _ x ↦ hK (q, x)) β
+  have h0 (β : M) : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt β
+      (uncurry fun (_ : P) (_ : ℝ × ℝ) _ ↦ 0)) (univ ×ˢ (extChartAt I β).target) :=
+    contDiffOn_hamiltonianVectorFieldInChartAt_zero ω β
+  have hJp (q : P) (β : M) := Floer.contDiffOn_almostComplexInChartAt_of_uncurry (p := q)
+    (S := univ ×ˢ (extChartAt I β).target) (hJ β) fun _ hz ↦ ⟨mem_univ _, hz.2⟩
   -- A subsequence converges on every window, and the limits glue.
   obtain ⟨φ, hφ, hφv⟩ := TauCeti.extraction_forall_of_antitone
-    (P := fun j l ↦ ∃ v, ConvergesOn ω K J Q f u l (W j) v)
+    (P := fun j l ↦ ∃ v, ConvergesOn ω (K p₀) (J p₀) Q f u l (W j) v)
     (fun j l l' hl ⟨v, hv⟩ ↦ ⟨v, hv.contMDiffOn, hv.mapsTo,
       hv.tendstoLocallyUniformlyOn.mono' hl subset_rfl,
       fun z hz ↦ (hv.tendsto z hz).mono_left hl,
       fun x hx ↦ (hv.tendsto_fderiv x hx).mono' hl subset_rfl, hv.isComplexLinearMap⟩)
     fun j ψ hψ ↦ by
       obtain ⟨N, hN⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually (hfl j))
-      have hsub (β : M) : W j ×ˢ (extChartAt I β).target ⊆ univ ×ˢ (extChartAt I β).target :=
-        prod_mono (subset_univ _) subset_rfl
       obtain ⟨θ, v, hθ, hv, hvQ, hconv, hlim, hd, hvfl, -⟩ :=
-        hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq hα hQ (hW j)
-          (Ks := fun _ _ ↦ 0) (Kt := K) (fun β ↦ ((hJ β).of_le (by simp)).mono (hsub β))
-          (fun β ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω β)
-          (fun β ↦ ((hX β).of_le (by simp)).mono (hsub β)) (fun z _ ↦ hJt z)
-          (fun z _ ↦ Floer.exists_smoothAlmostComplexStructure_apply_eq hJ z) hf hf_inj
+        hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq_parametric hα hQ isOpen_univ
+          (hW j) hp.isCompact_insert_range (subset_univ _) (Ksp := fun _ _ _ ↦ 0) (Ktp := K)
+          (fun β ↦ (hJ β).of_le (by simp)) h0 (fun β ↦ (hX β).of_le (by simp))
+          (fun q _ ↦ hJt q.1 q.2)
+          (fun q _ z _ ↦ Floer.exists_smoothAlmostComplexStructure_apply_eq (hJp q) z) hf hf_inj
+          (p := fun n ↦ p (ψ (n + N))) (fun n ↦ mem_insert_of_mem _ (mem_range_self _))
+          (hp.comp (hψ.tendsto_atTop.comp (tendsto_add_atTop_nat N)))
           (u := fun n ↦ u (ψ (n + N))) (fun n ↦ (hu _).contMDiffOn) (fun n z _ ↦ huQ _ z)
           fun n z hz ↦ hN _ (Nat.le_add_left N n) z hz
       exact ⟨fun n ↦ θ n + N, fun m n hmn ↦ Nat.add_lt_add_right (hθ hmn) N,
@@ -186,11 +200,162 @@ private theorem IsNondegenerate.exists_subseq_convergesOn (hω : ω.IsNondegener
     hv'.tendstoLocallyUniformlyOn.comp_tendsto hφt, fun z hz ↦ (hv'.tendsto z hz).comp hφt,
     fun x hx ↦ (hv'.tendsto_fderiv x hx).comp_tendsto hφt, hv'.isComplexLinearMap⟩
   · rw [← contMDiffOn_univ]
-    exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ hJ
-      (fun β ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω β) hX hv'.contMDiffOn
-      hv'.isComplexLinearMap
+    exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (hJp p₀)
+      (fun β ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω β)
+      (fun β ↦ contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (hX β)
+        fun _ hz ↦ ⟨mem_univ _, hz.2⟩) hv'.contMDiffOn hv'.isComplexLinearMap
   · refine tendsto_nhds_unique (hv'.tendsto (s, t + 1) (mem_univ _)) ?_
     simpa only [hper] using hv'.tendsto (s, t) (mem_univ _)
+
+/-! ### Compactness for families -/
+
+namespace IsNondegenerate.IsFloerHomotopyFamily
+
+variable {hω : ω.IsNondegenerate} {G : P → ℝ × ℝ → M → ℝ}
+  {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {p : ℕ → P} {p₀ : P}
+
+/-- Convergence of pairs of a shift and a map, with convergence of the maps in `C¹` in the charts at
+points of `Q`. -/
+private def TendstoC1 (I : ModelWithCorners ℝ E H) (Q : Set M) (x : ℕ → EReal × C(ℝ × ℝ, M))
+    (y : EReal × C(ℝ × ℝ, M)) : Prop :=
+  Tendsto x atTop (𝓝 y) ∧ ∀ q ∈ Q, TendstoLocallyUniformlyOn
+    (fun n ↦ fderiv ℝ (extChartAt I q ∘ (x n).2)) (fderiv ℝ (extChartAt I q ∘ y.2)) atTop
+      (y.2 ⁻¹' (extChartAt I q).source)
+
+/-- If the shifts of a sequence of cylinders converge to `σ`, and their data agree on larger and
+larger windows with the data of the same parameters shifted by `σ`, then a subsequence converges in
+`C¹`. -/
+private theorem exists_subseq_of_eventually (h : hω.IsFloerHomotopyFamily r G J)
+    (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q) (hp : Tendsto p atTop (𝓝 p₀))
+    {x : ℕ → EReal × C(ℝ × ℝ, M)} (hxS : ∀ n, x n ∈ shiftedCylinderSpace ω r (G (p n)) (J (p n)) Q)
+    (hσ : Tendsto (fun n ↦ (x n).1) atTop (𝓝 σ))
+    (hx : ∀ A : ℝ, ∀ᶠ n in atTop, ∀ z : ℝ × ℝ, |z.1| < A →
+      (fun q ↦ G q (shiftPoint r (x n).1 z)) = (fun q ↦ G q (shiftPoint r σ z)) ∧
+        (fun q ↦ J q (shiftPoint r (x n).1 z)) = fun q ↦ J q (shiftPoint r σ z)) :
+    ∃ (φ : ℕ → ℕ) (y : EReal × C(ℝ × ℝ, M)), StrictMono φ ∧
+      y ∈ shiftedCylinderSpace ω r (G p₀) (J p₀) Q ∧ TendstoC1 I Q (x ∘ φ) y := by
+  obtain ⟨n, f, hf, hf_inj, -⟩ :=
+    hQ.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
+  replace hf := hf.of_le (m := 1) (by simp)
+  have hxS (n : ℕ) := mem_shiftedCylinderSpace.1 (hxS n)
+  obtain ⟨φ, v, hφ, hv, hvper, hvc⟩ := hω.exists_subseq_convergesOn hα
+    hQ (h.contMDiff_shiftPoint σ) (h.contDiffOn_shiftPoint σ) (fun q z ↦ h.tames q _) hf hf_inj hp
+    (u := fun n ↦ (x n).2) (fun n ↦ (hxS n).contMDiff) (fun n ↦ (hxS n).apply_add_one)
+    (fun n ↦ (hxS n).mem) fun A ↦ by
+      filter_upwards [hx A] with n hn z hz
+      have hfl := (hxS n).isComplexLinearMap z
+      rw [isComplexLinearMap_perturbedMFDeriv_zero_left_iff, congrFun (hn z hz).1 (p n),
+        congrFun (hn z hz).2 (p n)] at hfl
+      exact isComplexLinearMap_perturbedMFDeriv_zero_left_iff.2 hfl
+  refine ⟨φ, (σ, ⟨v, hv.continuous⟩), hφ, mem_shiftedCylinderSpace.2 ⟨hv, hvper,
+    fun z ↦ hvc.mapsTo (mem_univ z), fun z ↦ hvc.isComplexLinearMap z (mem_univ z)⟩,
+    (hσ.comp hφ.tendsto_atTop).prodMk_nhds ?_, fun q hq ↦ ?_⟩
+  · -- The maps converge in the compact-open topology, since they do after `f`.
+    let S : Set C(ℝ × ℝ, M) := {u | ∀ z, u z ∈ Q}
+    have hS := ContinuousMap.isInducing_postcomp_of_injOn hQ (e := ⟨f, hf.continuous⟩) hf_inj
+      (S := S) fun _ hu ↦ hu
+    exact (continuous_subtypeVal.tendsto _).comp ((hS.tendsto_nhds_iff
+      (f := fun n ↦ (⟨(x (φ n)).2, (hxS (φ n)).mem⟩ : S))
+      (y := ⟨⟨v, hv.continuous⟩, fun z ↦ hvc.mapsTo (mem_univ z)⟩)).2
+        (ContinuousMap.tendsto_of_tendstoLocallyUniformly
+          (tendstoLocallyUniformlyOn_univ.1 hvc.tendstoLocallyUniformlyOn)))
+  · have hd := hvc.tendsto_fderiv q hq
+    rw [univ_inter] at hd
+    exact hd
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- Convergence in `C¹` is preserved by translations along converging shifts. -/
+private theorem TendstoC1.translationFlow {x : ℕ → EReal × C(ℝ × ℝ, M)} {y : EReal × C(ℝ × ℝ, M)}
+    (hy : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 y.2) (h : TendstoC1 I Q x y) {o : ℕ → ℝ} {o₀ : ℝ}
+    (ho : Tendsto o atTop (𝓝 o₀)) :
+    TendstoC1 I Q
+      (fun n ↦ EReal.translationFlow.prod (translationFlow ((1, 0) : ℝ × ℝ)) (o n) (x n))
+      (EReal.translationFlow.prod (translationFlow ((1, 0) : ℝ × ℝ)) o₀ y) := by
+  refine ⟨(((EReal.translationFlow.prod (TauCeti.translationFlow ((1, 0) : ℝ × ℝ))).continuous
+    continuous_fst continuous_snd).tendsto (o₀, y)).comp (ho.prodMk_nhds h.1), fun q hq ↦ ?_⟩
+  have hcoe (c : ℝ) (w : EReal × C(ℝ × ℝ, M)) : fderiv ℝ (extChartAt I q ∘
+      (EReal.translationFlow.prod (TauCeti.translationFlow ((1, 0) : ℝ × ℝ)) c w).2) =
+        fun z ↦ fderiv ℝ (extChartAt I q ∘ w.2) (z + (c, 0)) := by
+    ext1 z
+    rw [← fderiv_comp_add_right]
+    congr 1
+    ext1 z
+    simp
+  have hS := (isOpen_extChartAt_source (I := I) q).preimage y.2.continuous
+  have hcont : ContinuousOn (fderiv ℝ (extChartAt I q ∘ y.2))
+      (y.2 ⁻¹' (extChartAt I q).source) := by
+    refine ContDiffOn.continuousOn_fderiv_of_isOpen (n := 1) ?_ hS le_rfl
+    exact contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (n := 1)).comp
+      hy.contMDiffOn fun z hz ↦ by simpa only [extChartAt_source] using hz)
+  simp only [hcoe]
+  refine (h.2 q hq).comp_of_tendsto hS hcont ((isOpen_extChartAt_source (I := I) q).preimage
+    (EReal.translationFlow.prod (TauCeti.translationFlow ((1, 0) : ℝ × ℝ)) o₀ y).2.continuous)
+    (g := fun n z ↦ z + (o n, 0)) (g₀ := fun z ↦ z + (o₀, 0)) (by fun_prop)
+    (fun z hz ↦ by simpa using hz) fun z _ ↦ ?_
+  exact tendsto_snd.add ((ho.comp tendsto_fst).prodMk_nhds tendsto_const_nhds)
+
+/-- **Compactness of families of shifted cylinders, in `C¹`.** Let `x n` be shifted cylinders, with
+values in the compact set `Q`, for the data of parameters `p n → p₀` of a family of homotopies. Then
+a subsequence converges to a shifted cylinder for the data at `p₀`, and its maps converge in `C¹` on
+compact sets, in the charts of `M` at the points of `Q`. -/
+theorem exists_subseq_tendsto (h : hω.IsFloerHomotopyFamily r G J) (hα : mextDeriv α.val = ω.val)
+    (hQ : IsCompact Q) (hp : Tendsto p atTop (𝓝 p₀)) {x : ℕ → EReal × C(ℝ × ℝ, M)}
+    (hx : ∀ n, x n ∈ shiftedCylinderSpace ω r (G (p n)) (J (p n)) Q) :
+    ∃ (φ : ℕ → ℕ) (y : EReal × C(ℝ × ℝ, M)), StrictMono φ ∧
+      y ∈ shiftedCylinderSpace ω r (G p₀) (J p₀) Q ∧ Tendsto (x ∘ φ) atTop (𝓝 y) ∧
+        ∀ q ∈ Q, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I q ∘ (x (φ n)).2))
+          (fderiv ℝ (extChartAt I q ∘ y.2)) atTop (y.2 ⁻¹' (extChartAt I q).source) := by
+  obtain ⟨σ, ψ, hψ, hσ⟩ := CompactSpace.tendsto_subseq fun n ↦ (x n).1
+  by_cases hend : σ = ⊥ ∨ σ = ⊤
+  · -- Near an infinite shift the data are those of the end on larger and larger windows.
+    obtain ⟨φ, y, hφ, hyS, hy⟩ := h.exists_subseq_of_eventually hα hQ (hp.comp hψ.tendsto_atTop)
+      (x := x ∘ ψ) (fun n ↦ hx (ψ n)) hσ fun A ↦
+        ((eventually_apply_shiftPoint_eq (D := fun z q ↦ G q z)
+          (fun s t ↦ funext fun q ↦ h.hamiltonian_clamp q s t) hσ hend A).and
+        (eventually_apply_shiftPoint_eq (D := fun z q ↦ J q z)
+          (fun s t ↦ funext fun q ↦ h.almostComplex_clamp q s t) hσ hend A)).mono
+            fun n hn z hz ↦ ⟨hn.1 z hz, hn.2 z hz⟩
+    exact ⟨ψ ∘ φ, y, hψ.comp hφ, hyS, hy⟩
+  · -- Near a finite shift, translate back to solutions at the shift `0`.
+    rw [not_or] at hend
+    lift σ to ℝ using ⟨hend.2, hend.1⟩
+    let o (n : ℕ) : ℝ := (x (ψ n)).1.toReal
+    have ho : Tendsto o atTop (𝓝 σ) := (EReal.tendsto_toReal hend.2 hend.1).comp hσ
+    let Φ := EReal.translationFlow.prod (translationFlow (X := M) ((1, 0) : ℝ × ℝ))
+    let w (n : ℕ) := Φ (-o n) (x (ψ n))
+    have hw : ∀ᶠ n in atTop, (w n).1 = (0 : ℝ) := by
+      filter_upwards [hσ.eventually_ne hend.1, hσ.eventually_ne hend.2] with n h₁ h₂
+      have hn : (o n : EReal) = (x (ψ n)).1 := EReal.coe_toReal h₂ h₁
+      simp only [w, Φ, Flow.prod_apply, EReal.translationFlow_apply]
+      rw [← hn, ← EReal.coe_add, add_neg_cancel]
+    obtain ⟨φ, y, hφ, hyS, hy⟩ := h.exists_subseq_of_eventually hα hQ (hp.comp hψ.tendsto_atTop)
+      (x := w) (fun n ↦ isInvariant_shiftedCylinderSpace (-o n) (hx (ψ n)))
+      (tendsto_const_nhds.congr' (hw.mono fun _ hn ↦ hn.symm)) fun A ↦
+        hw.mono fun n hn z _ ↦ by simp only [hn, and_self]
+    have hlim := hy.translationFlow
+      ((mem_shiftedCylinderSpace.1 hyS).contMDiff.of_le (by simp)) (ho.comp hφ.tendsto_atTop)
+    have hback (n : ℕ) : Φ (o (φ n)) (w (φ n)) = x (ψ (φ n)) := by simp [w, Flow.map_apply_map_neg]
+    simp only [comp_apply] at hlim
+    refine ⟨ψ ∘ φ, Φ σ y, hψ.comp hφ, isInvariant_shiftedCylinderSpace σ hyS, ?_⟩
+    simpa only [TendstoC1, Φ, comp_def, hback] using hlim
+
+/-- **Convergent shifted cylinders of a family converge in `C¹`** on compact sets, in the charts of
+`M` at points of `Q`, if their parameters converge. -/
+theorem tendstoLocallyUniformlyOn_fderiv_of_tendsto (h : hω.IsFloerHomotopyFamily r G J)
+    (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q) (hp : Tendsto p atTop (𝓝 p₀))
+    {x : ℕ → EReal × C(ℝ × ℝ, M)} {y : EReal × C(ℝ × ℝ, M)}
+    (hx : ∀ n, x n ∈ shiftedCylinderSpace ω r (G (p n)) (J (p n)) Q)
+    (hxy : Tendsto x atTop (𝓝 y)) {q : M} (hq : q ∈ Q) :
+    TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I q ∘ (x n).2))
+      (fderiv ℝ (extChartAt I q ∘ y.2)) atTop (y.2 ⁻¹' (extChartAt I q).source) := by
+  refine tendstoLocallyUniformlyOn_of_forall_exists_subseq
+    ((isOpen_extChartAt_source q).preimage y.2.continuous).isLocallyClosed fun ψ hψ ↦ ?_
+  obtain ⟨φ, y', hφ, -, hy', hd⟩ := h.exists_subseq_tendsto hα hQ (hp.comp hψ.tendsto_atTop)
+    (x := x ∘ ψ) fun n ↦ hx (ψ n)
+  obtain rfl := tendsto_nhds_unique hy' ((hxy.comp hψ.tendsto_atTop).comp hφ.tendsto_atTop)
+  exact ⟨φ, hφ, hd q hq⟩
+
+end IsNondegenerate.IsFloerHomotopyFamily
 
 /-! ### Compactness of the space of shifted cylinders -/
 
@@ -198,107 +363,7 @@ namespace IsNondegenerate.IsFloerHomotopy
 
 variable {hω : ω.IsNondegenerate}
 
-/-- Convergence in the space of shifted cylinders, and in `C¹` in the charts at points of `Q`. -/
-private def TendstoC1 (x : ℕ → shiftedCylinderSpace ω r G J Q)
-    (y : shiftedCylinderSpace ω r G J Q) : Prop :=
-  Tendsto x atTop (𝓝 y) ∧ ∀ p ∈ Q, TendstoLocallyUniformlyOn
-    (fun n ↦ fderiv ℝ (extChartAt I p ∘ (x n).val.2)) (fderiv ℝ (extChartAt I p ∘ y.val.2)) atTop
-      (y.val.2 ⁻¹' (extChartAt I p).source)
-
 variable (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
-
-include hα hQ in
-/-- If the shifts of a sequence of cylinders converge to `σ`, and their data converge on bounded
-windows to the data shifted by `σ`, then a subsequence converges in `C¹`. -/
-private theorem exists_subseq_of_eventually (h : hω.IsFloerHomotopy r G J)
-    {x : ℕ → shiftedCylinderSpace ω r G J Q} (hσ : Tendsto (fun n ↦ (x n).val.1) atTop (𝓝 σ))
-    (hx : ∀ A : ℝ, ∀ᶠ n in atTop, ∀ z : ℝ × ℝ, |z.1| < A →
-      G (shiftPoint r (x n).val.1 z) = G (shiftPoint r σ z) ∧
-        J (shiftPoint r (x n).val.1 z) = J (shiftPoint r σ z)) :
-    ∃ (φ : ℕ → ℕ) (y : shiftedCylinderSpace ω r G J Q), StrictMono φ ∧ y.val.1 = σ ∧
-      TendstoC1 (x ∘ φ) y := by
-  obtain ⟨n, f, hf, hf_inj, -⟩ :=
-    hQ.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
-  replace hf := hf.of_le (m := 1) (by simp)
-  obtain ⟨φ, v, hφ, hv, hvper, hvc⟩ := hω.exists_subseq_convergesOn hα
-    hQ (h.contMDiff_shiftPoint σ) (h.contDiffOn_shiftPoint σ) (fun z ↦ h.tames _) hf hf_inj
-    (u := fun n ↦ (x n).val.2) (fun n ↦ (isShiftedFloerCylinder_val (x n)).contMDiff)
-    (fun n ↦ (isShiftedFloerCylinder_val (x n)).apply_add_one)
-    (fun n ↦ (isShiftedFloerCylinder_val (x n)).mem) fun A ↦ by
-      filter_upwards [hx A] with n hn z hz
-      have hfl := (isShiftedFloerCylinder_val (x n)).isComplexLinearMap z
-      rw [isComplexLinearMap_perturbedMFDeriv_zero_left_iff, (hn z hz).1, (hn z hz).2] at hfl
-      exact isComplexLinearMap_perturbedMFDeriv_zero_left_iff.2 hfl
-  refine ⟨φ, ⟨(σ, ⟨v, hv.continuous⟩), mem_shiftedCylinderSpace.2 ⟨hv, hvper,
-    fun z ↦ hvc.mapsTo (mem_univ z), fun z ↦ hvc.isComplexLinearMap z (mem_univ z)⟩⟩, hφ, rfl, ?_,
-    fun p hp ↦ ?_⟩
-  · rw [(isInducing_postcomp_shiftedCylinderSpace hQ hf.continuous hf_inj).tendsto_nhds_iff]
-    exact (hσ.comp hφ.tendsto_atTop).prodMk_nhds (ContinuousMap.tendsto_of_tendstoLocallyUniformly
-      (tendstoLocallyUniformlyOn_univ.1 hvc.tendstoLocallyUniformlyOn))
-  · have hd := hvc.tendsto_fderiv p hp
-    rw [univ_inter] at hd
-    exact hd
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- Convergence in `C¹` is preserved by translations along converging shifts. -/
-private theorem TendstoC1.shiftedCylinderFlow {x : ℕ → shiftedCylinderSpace ω r G J Q}
-    {y : shiftedCylinderSpace ω r G J Q}
-    (h : TendstoC1 x y) {o : ℕ → ℝ} {o₀ : ℝ} (ho : Tendsto o atTop (𝓝 o₀)) :
-    TendstoC1 (fun n ↦ shiftedCylinderFlow ω r G J Q (o n) (x n))
-      (shiftedCylinderFlow ω r G J Q o₀ y) := by
-  refine ⟨(((SmoothTwoForm.shiftedCylinderFlow ω r G J Q).continuous continuous_fst
-    continuous_snd).tendsto (o₀, y)).comp (ho.prodMk_nhds h.1), fun p hp ↦ ?_⟩
-  have hcoe (c : ℝ) (w : shiftedCylinderSpace ω r G J Q) :
-      fderiv ℝ (extChartAt I p ∘ (SmoothTwoForm.shiftedCylinderFlow ω r G J Q c w).val.2) =
-        fun z ↦ fderiv ℝ (extChartAt I p ∘ w.val.2) (z + (c, 0)) := by
-    ext1 z
-    rw [← fderiv_comp_add_right]
-    congr 1
-    ext1 z
-    simp [snd_shiftedCylinderFlow_apply]
-  have hS := (isOpen_extChartAt_source (I := I) p).preimage y.val.2.continuous
-  have hcont : ContinuousOn (fderiv ℝ (extChartAt I p ∘ y.val.2))
-      (y.val.2 ⁻¹' (extChartAt I p).source) := by
-    refine ContDiffOn.continuousOn_fderiv_of_isOpen (n := 1) ?_ hS le_rfl
-    exact contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (n := 1)).comp
-      ((isShiftedFloerCylinder_val y).contMDiff.of_le (by simp)).contMDiffOn fun z hz ↦ by
-        simpa only [extChartAt_source] using hz)
-  simp only [hcoe]
-  refine (h.2 p hp).comp_of_tendsto hS hcont ((isOpen_extChartAt_source (I := I) p).preimage
-    (SmoothTwoForm.shiftedCylinderFlow ω r G J Q o₀ y).val.2.continuous)
-    (g := fun n z ↦ z + (o n, 0)) (g₀ := fun z ↦ z + (o₀, 0)) (by fun_prop)
-    (fun z hz ↦ by simpa [snd_shiftedCylinderFlow_apply] using hz) fun z _ ↦ ?_
-  exact tendsto_snd.add ((ho.comp tendsto_fst).prodMk_nhds tendsto_const_nhds)
-
-include hα hQ in
-/-- **Compactness of the space of shifted cylinders, in `C¹`.** -/
-private theorem exists_subseq_tendstoC1 (h : hω.IsFloerHomotopy r G J)
-    (x : ℕ → shiftedCylinderSpace ω r G J Q) :
-    ∃ (φ : ℕ → ℕ) (y : shiftedCylinderSpace ω r G J Q), StrictMono φ ∧ TendstoC1 (x ∘ φ) y := by
-  obtain ⟨σ, ψ, hψ, hσ⟩ := CompactSpace.tendsto_subseq fun n ↦ (x n).val.1
-  by_cases hend : σ = ⊥ ∨ σ = ⊤
-  · -- Near an infinite shift the data are those of the end on larger and larger windows.
-    obtain ⟨φ, y, hφ, -, hy⟩ := h.exists_subseq_of_eventually hα hQ (x := x ∘ ψ) hσ fun A ↦
-      ((eventually_apply_shiftPoint_eq h.hamiltonian_clamp hσ hend A).and
-        (eventually_apply_shiftPoint_eq h.almostComplex_clamp hσ hend A)).mono
-          fun n hn z hz ↦ ⟨hn.1 z hz, hn.2 z hz⟩
-    exact ⟨ψ ∘ φ, y, hψ.comp hφ, hy⟩
-  · -- Near a finite shift, translate back to solutions for one fixed datum.
-    rw [not_or] at hend
-    lift σ to ℝ using ⟨hend.2, hend.1⟩
-    let o (n : ℕ) : ℝ := (x (ψ n)).val.1.toReal
-    have ho : Tendsto o atTop (𝓝 σ) := (EReal.tendsto_toReal hend.2 hend.1).comp hσ
-    let w (n : ℕ) := shiftedCylinderFlow ω r G J Q (-o n) (x (ψ n))
-    have hw : ∀ᶠ n in atTop, (w n).val.1 = (0 : ℝ) := by
-      filter_upwards [hσ.eventually_ne hend.1, hσ.eventually_ne hend.2] with n h₁ h₂
-      have hn : (o n : EReal) = (x (ψ n)).val.1 := EReal.coe_toReal h₂ h₁
-      rw [fst_shiftedCylinderFlow, ← hn, ← EReal.coe_add, add_neg_cancel]
-    obtain ⟨φ, y, hφ, -, hy⟩ := h.exists_subseq_of_eventually hα hQ (x := w)
-      (tendsto_const_nhds.congr' (hw.mono fun _ hn ↦ hn.symm)) fun A ↦
-        hw.mono fun n hn z _ ↦ by simp only [hn, and_self]
-    refine ⟨ψ ∘ φ, shiftedCylinderFlow ω r G J Q σ y, hψ.comp hφ, ?_⟩
-    convert hy.shiftedCylinderFlow (ho.comp hφ.tendsto_atTop) using 2 with n
-    simp [w, Flow.map_apply_map_neg]
 
 include hα hQ in
 /-- **The space of shifted cylinders with values in a compact set `Q` is compact.** The data shifted
@@ -308,8 +373,10 @@ theorem compactSpace_shiftedCylinderSpace (h : hω.IsFloerHomotopy r G J) :
     CompactSpace (shiftedCylinderSpace ω r G J Q) := by
   have := metrizableSpace_shiftedCylinderSpace (ω := ω) (r := r) (G := G) (J := J) hQ
   refine compactSpace_iff_seqCompactSpace.2 ⟨fun x _ ↦ ?_⟩
-  obtain ⟨φ, y, hφ, hy, -⟩ := h.exists_subseq_tendstoC1 hα hQ x
-  exact ⟨y, mem_univ y, φ, hφ, hy⟩
+  -- A homotopy is a constant family.
+  obtain ⟨φ, y, hφ, hyS, hy, -⟩ := (h.isFloerHomotopyFamily (P := Unit)).exists_subseq_tendsto hα
+    hQ (p := fun _ ↦ ()) tendsto_const_nhds (x := fun n ↦ (x n).val) fun n ↦ (x n).property
+  exact ⟨⟨y, hyS⟩, mem_univ _, φ, hφ, tendsto_subtype_rng.2 hy⟩
 
 include hα hQ in
 /-- **The topology of the space of shifted cylinders** with values in a compact set `Q` is that of
@@ -342,12 +409,9 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_tendsto (h : hω.IsFloerHomotopy r G
     {x : ℕ → shiftedCylinderSpace ω r G J Q} {y : shiftedCylinderSpace ω r G J Q}
     (hx : Tendsto x atTop (𝓝 y)) {p : M} (hp : p ∈ Q) :
     TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I p ∘ (x n).val.2))
-      (fderiv ℝ (extChartAt I p ∘ y.val.2)) atTop (y.val.2 ⁻¹' (extChartAt I p).source) := by
-  refine tendstoLocallyUniformlyOn_of_forall_exists_subseq
-    ((isOpen_extChartAt_source p).preimage y.val.2.continuous).isLocallyClosed fun ψ hψ ↦ ?_
-  obtain ⟨φ, y', hφ, hy'⟩ := h.exists_subseq_tendstoC1 hα hQ (x ∘ ψ)
-  obtain rfl := tendsto_nhds_unique hy'.1 ((hx.comp hψ.tendsto_atTop).comp hφ.tendsto_atTop)
-  exact ⟨φ, hφ, hy'.2 p hp⟩
+      (fderiv ℝ (extChartAt I p ∘ y.val.2)) atTop (y.val.2 ⁻¹' (extChartAt I p).source) :=
+  (h.isFloerHomotopyFamily (P := Unit)).tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ
+    (p := fun _ ↦ ()) tendsto_const_nhds (fun n ↦ (x n).property) (tendsto_subtype_rng.1 hx) hp
 
 /-! ### Convergence to a rest point -/
 
