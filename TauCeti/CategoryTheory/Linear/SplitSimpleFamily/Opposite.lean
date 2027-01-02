@@ -48,8 +48,8 @@ protected theorem op : IsSplitSimpleFamily R fun i ↦ op (S i) where
   exists_iso_biproduct X := by
     obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X.unop
     -- `op` turns the biproduct, as a coproduct, into a product of the opposite objects.
-    exact ⟨κ, inferInstance, f, ⟨e.op.symm ≪≫ (biproduct.isoCoproduct _).op.symm ≪≫
-      opCoproductIsoProduct _ ≪≫ (biproduct.isoProduct _).symm⟩⟩
+    exact ⟨κ, inferInstance, f, ⟨e.op.symm ≪≫ opCoproductIsoProduct'
+      (biproduct.isColimit fun k ↦ S (f k)) (biproduct.isLimit fun k ↦ op (S (f k)))⟩⟩
 
 /-- **Opposite of dual bases.** The dual basis `hS.homToDual c` of `S i ⟶ X` is a basis of
 `op X ⟶ op (S i)`, and its dual basis in the opposite category is `c`, as a basis of

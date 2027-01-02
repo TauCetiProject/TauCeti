@@ -17,8 +17,9 @@ Let `φ` be a fusion basis of a split simple family `S` in a monoidal `R`-linear
 dual splitting bases `ψ^{ab→c}` of `S c ⟶ S a ⊗ S b`. The opposite category `Cᵒᵖ` is monoidal, with
 the same tensor product of objects, and `ψ^{ab→c}`, read as a basis of
 `op (S a) ⊗ op (S b) ⟶ op (S c)`, is a fusion basis of the family `op (S a)`, for the same fusion
-rules. The F-symbols of `Cᵒᵖ` in this basis are the contragredient of those of `C` in `φ`: the
-F-matrices are `((F^{abc}_d)⁻¹)ᵀ`.
+rules. This holds for any set of labels. If there are finitely many labels, the F-symbols of `Cᵒᵖ`
+in this basis are defined, and they are the contragredient of those of `C` in `φ`: the F-matrices
+are `((F^{abc}_d)⁻¹)ᵀ`.
 
 ## Main definitions
 
@@ -26,12 +27,15 @@ F-matrices are `((F^{abc}_d)⁻¹)ᵀ`.
 
 ## Main results
 
+* `TauCeti.FusionBasis.op_basis`: its bases are the splitting bases, transported along
+  `CategoryTheory.Linear.opLinearEquiv`.
 * `TauCeti.FusionBasis.op_left` and `TauCeti.FusionBasis.op_right`: its left and right families are
   the left and right splitting families.
 * `TauCeti.FusionBasis.op_splittingBasis`, `TauCeti.FusionBasis.op_splittingLeft` and
   `TauCeti.FusionBasis.op_splittingRight`: its splitting bases and splitting families are the
   original fusion bases and families.
-* `TauCeti.FusionBasis.op_fSymbols`: its F-symbols are the contragredient F-symbols.
+* `TauCeti.FusionBasis.op_fSymbols`: for finitely many labels, its F-symbols are the contragredient
+  F-symbols.
 
 ## References
 
@@ -72,20 +76,35 @@ protected def op : FusionBasis R (fun a ↦ op (S a)) N where
 @[simp]
 theorem op_unitIso : (φ.op hS).unitIso = φ.unitIso.symm.op := (rfl)
 
+/-- The bases of the opposite fusion basis are the splitting bases, read in `Cᵒᵖ`. This is not a
+simp lemma, since `simp` identifies `op (S a) ⊗ op (S b)` with `op (S a ⊗ S b)` only in the form for
+single vectors, `TauCeti.FusionBasis.op_basis_apply`. -/
+theorem op_basis (a b c : ι) :
+    (φ.op hS).basis a b c =
+      (φ.splittingBasis hS a b c).map (opLinearEquiv R (S c) (S a ⊗ S b)) := (rfl)
+
 /-- The basis vectors of the opposite fusion basis are the splitting basis vectors. -/
 @[simp]
-theorem op_basis (a b c : ι) (i : Fin (N.N a b c)) :
-    (φ.op hS).basis a b c i = (φ.splittingBasis hS a b c i).op := by
-  rw [FusionBasis.op, Module.Basis.map_apply, opLinearEquiv_apply]
+theorem op_basis_apply (a b c : ι) (i : Fin (N.N a b c)) :
+    (φ.op hS).basis a b c i = (φ.splittingBasis hS a b c i).op :=
+  (DFunLike.congr_fun (φ.op_basis hS a b c) i).trans
+    ((Module.Basis.map_apply _ _ _).trans (opLinearEquiv_apply R _))
+
+/-- The splitting bases of the opposite fusion basis are the original fusion bases, read in `Cᵒᵖ`.
+The simp lemma is `TauCeti.FusionBasis.op_splittingBasis_apply`, for the same reason as for
+`TauCeti.FusionBasis.op_basis`. -/
+theorem op_splittingBasis (a b c : ι) :
+    (φ.op hS).splittingBasis hS.op a b c =
+      (φ.basis a b c).map (opLinearEquiv R (S a ⊗ S b) (S c)) := by
+  rw [splittingBasis_eq_homToDual, op_basis, splittingBasis_eq_homToDual]
+  exact hS.homToDual_op (φ.basis a b c)
 
 /-- The splitting basis vectors of the opposite fusion basis are the original fusion basis
 vectors. -/
 @[simp]
-theorem op_splittingBasis (a b c : ι) (i : Fin (N.N a b c)) :
-    (φ.op hS).splittingBasis hS.op a b c i = (φ.basis a b c i).op := by
-  rw [splittingBasis_eq_homToDual, FusionBasis.op]
-  simp only [splittingBasis_eq_homToDual]
-  exact (DFunLike.congr_fun (hS.homToDual_op (φ.basis a b c)) i).trans
+theorem op_splittingBasis_apply (a b c : ι) (i : Fin (N.N a b c)) :
+    (φ.op hS).splittingBasis hS.op a b c i = (φ.basis a b c i).op :=
+  (DFunLike.congr_fun (φ.op_splittingBasis hS a b c) i).trans
     ((Module.Basis.map_apply _ _ _).trans (opLinearEquiv_apply R _))
 
 /-- The left family of the opposite fusion basis is the left splitting family. -/
@@ -118,8 +137,9 @@ theorem op_splittingRight (a b c d : ι) (y : N.Right a b c d) :
 
 variable [MonoidalPreadditive C] [MonoidalLinear R C] [Fintype ι] [DecidableEq ι]
 
-/-- **The contragredient is the F-symbol system of the opposite category**: in the opposite fusion
-basis, the F-symbols of `Cᵒᵖ` are the contragredient of the F-symbols of `C`. -/
+/-- **The contragredient is the F-symbol system of the opposite category**: if there are finitely
+many labels, the F-symbols of `Cᵒᵖ` in the opposite fusion basis are the contragredient of the
+F-symbols of `C`. -/
 @[simp]
 theorem op_fSymbols : (φ.op hS).fSymbols hS.op = (φ.fSymbols hS).contragredient := by
   refine ((φ.op hS).eq_fSymbols_of_left_eq hS.op fun a b c d x ↦ Quiver.Hom.unop_inj ?_).symm

@@ -104,18 +104,20 @@ the identification `φ.unitIso` of the tensor unit with `S u`. -/
 @[simp]
 theorem splittingBasis_unitLeft (a : ι) :
     φ.splittingBasis hS N.unit a a (N.unitLeft a) =
-      (λ_ (S a)).inv ≫ (φ.unitIso.hom ▷ S a) :=
-  (hS.homToDual_eq_inv _ (whiskerRightIso φ.unitIso.symm (S a) ≪≫ λ_ (S a))
-    (by simp [φ.basis_unitLeft])).trans (by simp)
+      (λ_ (S a)).inv ≫ (φ.unitIso.hom ▷ S a) := by
+  rw [splittingBasis_eq_homToDual, hS.homToDual_eq_inv _
+    (whiskerRightIso φ.unitIso.symm (S a) ≪≫ λ_ (S a)) (by simp [φ.basis_unitLeft])]
+  simp
 
 /-- The splitting basis vector of `S a ⟶ S a ⊗ S u` is the inverse right unitor, transported through
 the identification `φ.unitIso` of the tensor unit with `S u`. -/
 @[simp]
 theorem splittingBasis_unitRight (a : ι) :
     φ.splittingBasis hS a N.unit a (N.unitRight a) =
-      (ρ_ (S a)).inv ≫ (S a ◁ φ.unitIso.hom) :=
-  (hS.homToDual_eq_inv _ (whiskerLeftIso (S a) φ.unitIso.symm ≪≫ ρ_ (S a))
-    (by simp [φ.basis_unitRight])).trans (by simp)
+      (ρ_ (S a)).inv ≫ (S a ◁ φ.unitIso.hom) := by
+  rw [splittingBasis_eq_homToDual, hS.homToDual_eq_inv _
+    (whiskerLeftIso (S a) φ.unitIso.symm ≪≫ ρ_ (S a)) (by simp [φ.basis_unitRight])]
+  simp
 
 section Families
 
