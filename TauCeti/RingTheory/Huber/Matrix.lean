@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.Huber.PowerBounded
 public import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 
@@ -25,7 +26,9 @@ carries **no topology**, and `A` need not be commutative, which is what lets it 
 The file also shows, by the Leibniz expansion, that over a ring with a topological additive
 group the determinants of the matrices with entries in a bounded set form a bounded set. Applied
 to the powers of a matrix, this makes the determinant of a matrix with bounded powers
-power-bounded.
+power-bounded. Two further estimates concern matrices with entries in a bounded set `S`: products
+`M * N` with `M` over `S` are uniformly small for `N` near zero, and `ϖ ^ k • s k` tends to zero for
+matrices `s k` over `S` when `ϖ` is topologically nilpotent.
 
 ## Main results
 
@@ -37,6 +40,10 @@ power-bounded.
   `TauCeti.LinearAlgebra.Matrix.Module`.
 * `TauCeti.Huber.isBounded_image_det`: over a ring with a topological additive group, the
   determinants of the matrices with entries in a bounded set form a bounded set.
+* `TauCeti.Huber.IsBounded.eventually_forall_matrix_mul_mem`: for `N` near zero, `M * N` has entries
+  in a given open additive subgroup for every `M` with entries in a bounded set.
+* `TauCeti.Huber.IsBounded.tendsto_matrix_pow_smul`: if `ϖ` is topologically nilpotent and the
+  matrices `s k` have entries in a bounded set, then `ϖ ^ k • s k` tends to zero.
 
 ## References
 
@@ -133,6 +140,40 @@ theorem isBounded_image_det {T : Set A} (hT : IsBounded T) :
   · exact .inr (by simpa [h] using hσ)
 
 end Bounded
+
+/-! ### Matrices with entries in a bounded set -/
+
+section BoundedEntries
+
+open Filter Topology
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] {S : Set A} {l m n : Type*}
+
+/-- If `S` is bounded and `H` is an open additive subgroup, then for all `N` near zero the product
+`M * N` has entries in `H` for every matrix `M` with entries in `S`. -/
+theorem IsBounded.eventually_forall_matrix_mul_mem [Fintype m] [Finite n] (hS : IsBounded S)
+    {H : AddSubgroup A} (hH : IsOpen (H : Set A)) :
+    ∀ᶠ N : Matrix m n A in 𝓝 0, ∀ M : Matrix l m A, (∀ i j, M i j ∈ S) →
+      ∀ i j, (M * N) i j ∈ H := by
+  obtain ⟨V, hV, hVS⟩ := isBounded_iff.mp hS H (hH.mem_nhds H.zero_mem)
+  have hN : ∀ᶠ N : Matrix m n A in 𝓝 0, ∀ i j, N i j ∈ V :=
+    eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦
+      ((continuous_id.matrix_elem i j).tendsto' 0 0 rfl) hV
+  filter_upwards [hN] with N hN M hM i j
+  rw [Matrix.mul_apply]
+  exact H.sum_mem fun k _ ↦ mul_comm (M i k) _ ▸ hVS (Set.mul_mem_mul (hN k j) (hM i k))
+
+/-- If the image of `ϖ` in `A` is topologically nilpotent and the matrices `s k` have entries in a
+bounded set, then `ϖ ^ k • s k` tends to zero. -/
+theorem IsBounded.tendsto_matrix_pow_smul {R : Type*} [CommSemiring R] [Algebra R A]
+    (hS : IsBounded S) {ϖ : R} (hϖ : IsTopologicallyNilpotent (algebraMap R A ϖ))
+    {s : ℕ → Matrix m n A} (hs : ∀ k i j, s k i j ∈ S) :
+    Tendsto (fun k ↦ ϖ ^ k • s k) atTop (𝓝 0) := by
+  -- The topology of matrices is by definition the product topology on the entries.
+  refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
+  simpa [Algebra.smul_def (A := A)] using hS.tendsto_mul hϖ (.of_forall fun k ↦ hs k i j)
+
+end BoundedEntries
 
 /-! ### Invertibility, and Nakayama -/
 
