@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
-public import TauCeti.Algebra.Module.GradedModule.Basis
-public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.RingTheory.Idempotents.Corner.Grading
 public import TauCeti.RingTheory.Morita.Corner.Exact
 
@@ -31,8 +29,6 @@ functors of graded cyclotomic quiver Hecke algebras.
 
 ## Main definitions
 
-* `TauCeti.GradedModuleCat.smulGrading`: the grading of `eM` inherited from `M`, for homogeneous
-  `e`.
 * `IsIdempotentElem.gradedCornerObj`: the graded corner module `eM`.
 * `IsIdempotentElem.gradedCornerFunctor`: the functor `M ↦ eM` on graded modules.
 * `IsIdempotentElem.gradedCornerFunctorCompToModuleCatIso`: forgetting the grading of `eM` gives
@@ -42,14 +38,6 @@ functors of graded cyclotomic quiver Hecke algebras.
 
 ## Main results
 
-* `TauCeti.GradedModuleCat.isHomogeneous_smul_top`: for homogeneous `e`, `eM` is a homogeneous
-  submodule.
-* `TauCeti.GradedModuleCat.mem_smulGrading_piece_iff`: the degree-`p` elements of `eM` are those
-  of degree `p` in `M`.
-* `TauCeti.GradedModuleCat.map_subtype_smulGrading_piece`: the degree-`p` piece of `eM` is
-  `e • Mₚ`.
-* `TauCeti.GradedModuleCat.smulGradedDimension_eq_gradedDimension`: over a field, `gdim_e(M)` is
-  the graded dimension of `eM`.
 * `IsIdempotentElem.mem_gradedCornerObj_piece_iff`: the degree-`p` elements of `eM` are those of
   degree `p` in `M`.
 * `IsIdempotentElem.gradedCornerFunctor_map_exact`: the graded corner functor preserves exact
@@ -72,52 +60,6 @@ universe v uk uA
 
 variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} {e : A}
-
-namespace TauCeti.GradedModuleCat
-
-/-- For homogeneous `e`, the piece `eM` of a graded module is a homogeneous submodule: the
-homogeneous components of `e • y` are the products of `e` with those of `y`. -/
-theorem isHomogeneous_smul_top {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) :
-    DirectSum.SetLike.IsHomogeneous M.grading.piece (e • (⊤ : Submodule k M)) := by
-  rw [Submodule.pointwise_smul_def, Submodule.map_top]
-  exact (isHomogeneous_distribSMul_toLinearMap he M).isHomogeneous_range
-
-/-- For `e` of degree zero, `e • Mₚ` consists of the elements of `eM` of degree `p`. -/
-theorem smul_grading_piece_eq_inf (he₀ : e ∈ 𝒜 0) (M : GradedModuleCat.{v} 𝒜) (p : ℤ) :
-    e • M.grading.piece p = M.grading.piece p ⊓ e • (⊤ : Submodule k M) := by
-  rw [Submodule.pointwise_smul_def, Submodule.pointwise_smul_def, Submodule.map_top]
-  exact (isHomogeneous_distribSMul_toLinearMap he₀ M).map_piece_eq_inf_range_of_degree_zero p
-
-/-- The grading of `eM` inherited from `M`, for homogeneous `e`: its degree-`p` piece consists
-of the elements of `eM` of degree `p` in `M`. -/
-abbrev smulGrading {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) :
-    InternalGrading k ↥(e • (⊤ : Submodule k M)) ℤ :=
-  M.grading.submodule _ (isHomogeneous_smul_top he M)
-
-/-- The degree-`p` elements of `eM` are those of degree `p` in `M`. -/
-theorem mem_smulGrading_piece_iff {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) {p : ℤ}
-    {x : ↥(e • (⊤ : Submodule k M))} :
-    x ∈ (smulGrading he M).piece p ↔ (x : M) ∈ M.grading.piece p :=
-  M.grading.mem_submodule_piece _ _
-
-/-- For `e` of degree zero, the degree-`p` piece of `eM` is `e • Mₚ`. -/
-theorem map_subtype_smulGrading_piece (he₀ : e ∈ 𝒜 0) (M : GradedModuleCat.{v} 𝒜) (p : ℤ) :
-    ((smulGrading he₀ M).piece p).map (e • (⊤ : Submodule k M)).subtype =
-      e • M.grading.piece p := by
-  rw [InternalGrading.submodule_piece, LinearMap.restrictScalars_self, Submodule.map_comap_subtype,
-    smul_grading_piece_eq_inf he₀, inf_comm]
-
-/-- Over a field, the graded dimension of `e • M` is that of `eM` with its inherited grading, for
-`e` of degree zero. -/
-theorem smulGradedDimension_eq_gradedDimension {k : Type uk} [Field k] [Algebra k A]
-    {𝒜 : ℤ → Submodule k A} (he₀ : e ∈ 𝒜 0) (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M] :
-    M.smulGradedDimension e = gradedDimension k (fun p ↦ (smulGrading he₀ M).piece p)
-      (smulGrading he₀ M).hasFiniteLaurentSupport := by
-  ext p
-  rw [coeff_smulGradedDimension, coeff_gradedDimension, ← map_subtype_smulGrading_piece he₀ M p,
-    Submodule.finrank_map_subtype_eq]
-
-end TauCeti.GradedModuleCat
 
 namespace IsIdempotentElem
 

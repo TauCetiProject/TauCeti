@@ -39,8 +39,9 @@ degrees by `d`. Consequently a matrix-unit splitting `Be ⊗_A N ≃ (Bf ⊗_A N
 componentwise, up to the degrees of the `gₐ`. This makes such splittings, for instance
 the divided-power splittings of quiver Hecke algebras, graded direct-sum decompositions.
 
-No flatness, finiteness or field hypothesis is used on the algebras or modules; the matrix-unit
-splittings are indexed by a finite type.
+No flatness or field hypothesis is used on the algebras or modules. Finiteness is assumed only for
+the finiteness of the induced module (`IsIdempotentElem.finite_gradedInductionObj`), and the
+matrix-unit splittings are indexed by a finite type.
 
 The shift comparison and its component lemmas are adapted from
 `TauCeti.GradedModuleCat.extendScalarsShiftIso` and its surrounding shift API in
@@ -61,6 +62,8 @@ The shift comparison and its component lemmas are adapted from
 
 ## Main results
 
+* `IsIdempotentElem.finite_gradedInductionObj`: `Be ⊗_A N` is finite over the base ring if `N` is
+  and `Be` is a finite right `A`-module.
 * `IsIdempotentElem.tmul_mem_gradedInductionObj_piece`: `be ⊗ n` has degree `|b| + |n|`.
 * `IsIdempotentElem.isHomogeneous_tmulLinearMap`: insertion `n ↦ be ⊗ n` of a homogeneous `b`
   raises degrees by `|b|`.
@@ -236,6 +239,13 @@ abbrev gradedInductionObj (N : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{max 
   carrier := he.Induction (RingHomClass.toRingHom φ) N
   grading := inductionGrading he he₀ φ hφ N
   gradedSMul := ⟨fun {_ _} {_ _} hb hz ↦ smul_mem_inductionGrading_piece he he₀ φ hφ N hb hz⟩
+
+/-- The graded induced module `Be ⊗_A N` is finite over the base ring if `N` is and `Be` is a
+finite right `A`-module. -/
+instance finite_gradedInductionObj (N : GradedModuleCat.{v} 𝒜)
+    [Module.Finite Aᵐᵒᵖ (he.InductionBimodule (RingHomClass.toRingHom φ))] [Module.Finite k N] :
+    Module.Finite k (he.gradedInductionObj he₀ φ hφ N) :=
+  Induction.finite_baseModule
 
 /-- The tensor `be ⊗ n` of homogeneous elements has degree `|b| + |n|`. -/
 theorem tmul_mem_gradedInductionObj_piece (N : GradedModuleCat.{v} 𝒜) {p q : ℤ} {b : B}

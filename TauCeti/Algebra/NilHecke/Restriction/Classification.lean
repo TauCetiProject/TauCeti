@@ -17,7 +17,7 @@ Give `NHₙ ⊗ NHₘ` the unsigned total grading, with dots in degree `2` and c
 `-2` in both blocks. The outer tensor product `Polₙ/Λₙ⁺Polₙ ⊗ Polₘ/Λₘ⁺Polₘ` of the two graded
 coinvariant modules, with the external action and the total grading, is the graded module
 `TauCeti.NilHeckeAlgebra.outerCoinvariantModule`. Shifting each factor down by `r(r-1)/2` gives
-the outer tensor product `L(n) ⊠ L(m)` of the normalised simple modules
+the outer tensor product `L(n) ⊠ L(m)` of the normalised coinvariant modules
 `TauCeti.NilHeckeAlgebra.normalizedCoinvariantModule`;
 so the outer coinvariant module is `L(n) ⊠ L(m)` shifted up by `n(n-1)/2 + m(m-1)/2`.
 
@@ -38,7 +38,7 @@ which is defined over every commutative ring.
 
 * `TauCeti.NilHeckeAlgebra.outerCoinvariantModule`: the graded outer coinvariant module.
 * `TauCeti.NilHeckeAlgebra.normalizedOuterCoinvariantModule`: the outer tensor product
-  `L(n) ⊠ L(m)` of the normalised simple modules, whose grading is the tensor product of their
+  `L(n) ⊠ L(m)` of the normalised coinvariant modules, whose grading is the tensor product of their
   gradings (`TauCeti.NilHeckeAlgebra.normalizedOuterCoinvariantModule_grading`).
 * `TauCeti.NilHeckeAlgebra.outerCoinvariantLift`: a vector killed by the crossings and the
   positive symmetric polynomials of both blocks gives a module map out of it, which
@@ -78,7 +78,7 @@ variable {R : Type u} [CommRing R] {n m : ℕ}
 variable (R n m) in
 /-- **The graded outer coinvariant module** `Polₙ/Λₙ⁺Polₙ ⊗ Polₘ/Λₘ⁺Polₘ` over `NHₙ ⊗ NHₘ`, with
 the external action and the total grading, the class of each variable having degree two. It is
-the outer tensor product `L(n) ⊠ L(m)` of the normalised simple modules shifted up by
+the outer tensor product `L(n) ⊠ L(m)` of the normalised coinvariant modules shifted up by
 `n(n-1)/2 + m(m-1)/2`. -/
 abbrev outerCoinvariantModule : GradedModuleCat (tensorProductGrading R n m).piece :=
   GradedModuleCat.outerTensorObj (coinvariantModule R n) (coinvariantModule R m)

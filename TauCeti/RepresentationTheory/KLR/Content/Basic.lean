@@ -444,8 +444,10 @@ theorem val_compress_contentIdempotent (ν : I →₀ ℕ) (z : QuiverHeckeAlgeb
 theorem val_compress_mul_corner (ν : I →₀ ℕ) (z : QuiverHeckeAlgebra P n)
     (y : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
     ((isIdempotentElem_contentIdempotent ν).compress z * y).val = z * y.val := by
-  rw [IsIdempotentElem.Corner.val_mul, val_compress_contentIdempotent,
-    ((isMulCentral_contentIdempotent ν).comm z).eq, mul_assoc, IsIdempotentElem.mul_corner_val]
+  rw [← IsIdempotentElem.compressAlgHom_apply _ ℕ (isMulCentral_contentIdempotent ν)]
+  -- By definition of `cornerCompHomModule`, `z` acts on `R(ν)` through its compression.
+  exact (isIdempotentElem_contentIdempotent ν).cornerCompHomModule_val_smul
+    (isMulCentral_contentIdempotent ν) z y
 
 /-- A sequence idempotent `e(i)`, compressed to `R(ν)`, is idempotent. -/
 theorem isIdempotentElem_compress_e (ν : I →₀ ℕ) (i : Fin n → I) :

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Corner
+public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 public import TauCeti.Algebra.TensorProduct.External.Basic
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
+import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Module.GradedModule.FormalCharacter
 
 /-!
@@ -18,9 +19,9 @@ of a graded `A`-module `M` and a graded `B`-module `N` is `M ⊗[k] N`, with `a 
 `(a ⊗ b) • (m ⊗ n) = am ⊗ bn`, graded by total degree. It is a graded module over `A ⊗[k] B`,
 with its ordinary multiplication and its total degree; no Koszul signs occur.
 
-Over a field, elements `e ∈ A` and `f ∈ B` of degree zero satisfy
-`(e ⊗ f)(M ⊠ N) = eM ⊗ fN`, so `gdim (e ⊗ f)(M ⊠ N) = gdim eM · gdim fN` for finite-dimensional
-`M` and `N`.
+Over a field, homogeneous elements `e ∈ A` and `f ∈ B` satisfy `(e ⊗ f)(M ⊠ N) = eM ⊗ fN`, so
+`gdim (e ⊗ f)(M ⊠ N) = gdim eM · gdim fN` for finite-dimensional `M` and `N`, where `gdim eM`
+denotes `∑ₚ dim(eMₚ) qᵖ`.
 
 ## Main definitions
 
@@ -28,8 +29,9 @@ Over a field, elements `e ∈ A` and `f ∈ B` of degree zero satisfy
 
 ## Main results
 
-* `TauCeti.GradedModuleCat.map_tensorProduct_smulGrading_piece`: for `e` and `f` of degree zero,
-  the homogeneous pieces of `(e ⊗ f)(M ⊠ N)` are the images of those of `eM ⊗ fN`.
+* `TauCeti.GradedModuleCat.map_tensorProduct_smulGrading_piece`: for homogeneous `e` and `f`,
+  the images under `e ⊗ f` of the homogeneous pieces of `M ⊠ N` are those of the pieces of
+  `eM ⊗ fN`.
 * `TauCeti.GradedModuleCat.smulGradedDimension_outerTensorObj`:
   `gdim (e ⊗ f)(M ⊠ N) = gdim eM · gdim fN`.
 
@@ -45,6 +47,7 @@ noncomputable section
 
 namespace TauCeti.GradedModuleCat
 
+open LaurentPolynomial
 open scoped TensorProduct Pointwise TauCeti.Algebra.TensorProduct.External
 
 universe v w
@@ -82,32 +85,30 @@ instance (M : GradedModuleCat.{v} 𝒜) (N : GradedModuleCat.{w} ℬ) [Module.Fi
 variable {e : A} {f : B} (M : GradedModuleCat.{v} 𝒜) (N : GradedModuleCat.{w} ℬ)
 
 /-- The outer tensor product is graded by total degree. -/
+@[simp]
 theorem outerTensorObj_grading :
     (outerTensorObj M N).grading = M.grading.tensorProduct N.grading := (rfl)
 
-/-- For `e` and `f` of degree zero, the degree-`p` piece of `(e ⊗ f)(M ⊠ N)` is the image of that
-of `eM ⊗ fN`. -/
-theorem map_tensorProduct_smulGrading_piece (he₀ : e ∈ 𝒜 0) (hf₀ : f ∈ ℬ 0) (p : ℤ) :
-    (((smulGrading he₀ M).tensorProduct (smulGrading hf₀ N)).piece p).map
-        (TensorProduct.map (e • (⊤ : Submodule k M)).subtype (f • (⊤ : Submodule k N)).subtype) =
+/-- For `e` of degree `s` and `f` of degree `t`, `(e ⊗ f)` carries the degree-`p` piece of `M ⊠ N`
+onto the image of the degree-`(p + (s + t))` piece of `eM ⊗ fN`. -/
+theorem map_tensorProduct_smulGrading_piece {s t : ℤ} (he : e ∈ 𝒜 s) (hf : f ∈ ℬ t) (p : ℤ) :
+    (((smulGrading he M).tensorProduct (smulGrading hf N)).piece (p + (s + t))).map
+        (TensorProduct.mapIncl (e • (⊤ : Submodule k M)) (f • (⊤ : Submodule k N))) =
       (e ⊗ₜ[k] f) • (outerTensorObj M N).grading.piece p := by
+  -- The action on `M ⊠ N` is `tensorPairAction` by definition, as `smul_eq_tensorPairAction`
+  -- records, and `Algebra.lsmul` is defined by the same maps as `DistribSMul.toLinearMap`.
   have hef : DistribSMul.toLinearMap k (outerTensorObj M N) (e ⊗ₜ[k] f) =
       TensorProduct.map (DistribSMul.toLinearMap k M e) (DistribSMul.toLinearMap k N f) :=
-    TensorProduct.ext' fun m n ↦ by
-      rw [DistribSMul.toLinearMap_apply, TensorProduct.map_tmul, DistribSMul.toLinearMap_apply,
-        DistribSMul.toLinearMap_apply, Algebra.TensorProduct.External.tmul_smul_tmul]
-  have hef₀ : e ⊗ₜ[k] f ∈ outerGrading 𝒜 ℬ 0 := by
-    simpa only [add_zero] using
-      InternalGrading.tmul_mem_tensorProduct_ofDecomposition 𝒜 ℬ he₀ hf₀
-  have hincl := (M.grading.isHomogeneous_subtype _ (isHomogeneous_smul_top he₀ M)).tensorProduct
-    (N.grading.isHomogeneous_subtype _ (isHomogeneous_smul_top hf₀ N))
+    BialgebraModule.tensorPairAction_tmul_eq_map k M N e f
+  have hincl := (M.grading.isHomogeneous_subtype _ (isHomogeneous_smul_top he M)).tensorProduct
+    (N.grading.isHomogeneous_subtype _ (isHomogeneous_smul_top hf N))
   rw [add_zero] at hincl
-  -- Both sides are the elements of degree `p` in the image of `eM ⊗ fN`.
-  rw [smul_grading_piece_eq_inf hef₀, hincl.map_piece_eq_inf_range_of_degree_zero,
-    TensorProduct.range_map, Submodule.range_subtype, Submodule.range_subtype,
-    Submodule.pointwise_smul_def (a := e ⊗ₜ[k] f), hef, Submodule.map_top, TensorProduct.range_map,
-    ← Submodule.map_top, ← Submodule.map_top, ← Submodule.pointwise_smul_def,
-    ← Submodule.pointwise_smul_def]
+  -- Both sides are the elements of degree `p + (s + t)` in the image of `eM ⊗ fN`.
+  rw [smul_grading_piece_eq_inf
+      (InternalGrading.tmul_mem_tensorProduct_ofDecomposition 𝒜 ℬ he hf),
+    hincl.map_piece_eq_inf_range_of_degree_zero]
+  simp only [Submodule.pointwise_smul_def, hef, Submodule.map_top, TensorProduct.range_map,
+    Submodule.range_subtype]
 
 end Ring
 
@@ -115,18 +116,20 @@ variable [Field k] [Algebra k A] [Algebra k B] {𝒜 : ℤ → Submodule k A} {�
   [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ] {e : A} {f : B}
   (M : GradedModuleCat.{v} 𝒜) (N : GradedModuleCat.{w} ℬ)
 
-/-- **Graded dimensions are multiplicative on outer tensor products**: for elements `e ∈ A` and
-`f ∈ B` of degree zero, `gdim (e ⊗ f)(M ⊠ N) = gdim eM · gdim fN`. -/
-theorem smulGradedDimension_outerTensorObj (he₀ : e ∈ 𝒜 0) (hf₀ : f ∈ ℬ 0) [Module.Finite k M]
-    [Module.Finite k N] :
+/-- **Graded dimensions are multiplicative on outer tensor products**: for homogeneous elements
+`e ∈ A` and `f ∈ B`, of any degrees, `gdim (e ⊗ f)(M ⊠ N) = gdim eM · gdim fN`. Here `gdim eM`
+counts the dimension of `eMₚ` in degree `p`. -/
+theorem smulGradedDimension_outerTensorObj {s t : ℤ} (he : e ∈ 𝒜 s) (hf : f ∈ ℬ t)
+    [Module.Finite k M] [Module.Finite k N] :
     (outerTensorObj M N).smulGradedDimension (e ⊗ₜ[k] f) =
       M.smulGradedDimension e * N.smulGradedDimension f := by
-  rw [smulGradedDimension_eq_gradedDimension he₀, smulGradedDimension_eq_gradedDimension hf₀,
-    ← InternalGrading.gradedDimension_tensorProduct]
+  rw [smulGradedDimension_eq_T_mul_gradedDimension M he,
+    smulGradedDimension_eq_T_mul_gradedDimension N hf, mul_mul_mul_comm, ← T_add, ← neg_add,
+    ← InternalGrading.gradedDimension_tensorProduct, ← gradedDimension_reindex_add]
   ext p
   rw [coeff_smulGradedDimension, coeff_gradedDimension,
-    ← map_tensorProduct_smulGrading_piece M N he₀ hf₀,
-    ← (Submodule.equivMapOfInjective _ (TensorProduct.map_injective_of_flat_flat _ _
-      (Submodule.subtype_injective _) (Submodule.subtype_injective _)) _).finrank_eq]
+    ← map_tensorProduct_smulGrading_piece M N he hf,
+    ← (Submodule.equivMapOfInjective _
+      (Module.Flat.tensorProduct_mapIncl_injective_of_right _ _) _).finrank_eq]
 
 end TauCeti.GradedModuleCat

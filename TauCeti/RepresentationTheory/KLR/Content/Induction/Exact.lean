@@ -22,7 +22,8 @@ minimal left coset representatives of `Sₙ × Sₘ` in `Sₙ₊ₘ` and `û` an
 (`TauCeti.KLR.QuiverHeckeAlgebra.inductionBimoduleShuffleBasis`). Consequently induction is exact
 (`TauCeti.KLR.QuiverHeckeAlgebra.inductionFunctor_map_exact`): it preserves exact sequences and
 injections. Through the `Module.Free` instance on `R(β + ν) e(β, ν)`, the general instance
-for induction into a corner shows that it preserves finite limits.
+for induction into a corner shows that it preserves finite limits. The same basis gives a
+`Module.Finite` instance, by which induction preserves finiteness over the coefficient ring.
 
 The basis is the fixed-content form of the freeness of `Rₙ₊ₘ` over `Rₙ ⊗ Rₘ`
 (`TauCeti.KLR.QuiverHeckeAlgebra.shuffleConcatEquiv`). An element `z` of `R(β + ν) e(β, ν)` has

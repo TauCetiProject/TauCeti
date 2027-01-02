@@ -51,11 +51,13 @@ variable {k A B : Type*} [CommSemiring k] [Ring A] [Ring B] [Algebra k A] [Algeb
 theorem tmul_base_smul (b : B) (r : k) (n : N) :
     tmul he (RingHomClass.toRingHom φ) b (r • n) =
       r • tmul he (RingHomClass.toRingHom φ) b n := by
-  have hr : (φ (algebraMap k A r)).val = algebraMap k B r * e := by
-    rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, Corner.val_smul, Corner.val_one,
-      Algebra.smul_def]
-  rw [← algebraMap_smul A r n, tmul_smul, ← algebraMap_smul B r, smul_tmul, RingHom.coe_coe, hr,
-    ← mul_assoc, tmul_mul_self, Algebra.commutes]
+  calc
+    _ = tmul he (RingHomClass.toRingHom φ) (b * (φ (algebraMap k A r)).val) n := by
+      rw [← algebraMap_smul A r n, tmul_smul, RingHom.coe_coe]
+    _ = tmul he (RingHomClass.toRingHom φ) (r • b) n := by
+      rw [AlgHom.commutes, Corner.val_algebraMap, mul_smul_comm, ← smul_mul_assoc, tmul_mul_self]
+    _ = r • tmul he (RingHomClass.toRingHom φ) b n := by
+      rw [Algebra.smul_def, ← smul_tmul, algebraMap_smul]
 
 variable (he φ) in
 /-- The map `n ↦ be ⊗ n` into the induced module, linear over the base ring. -/

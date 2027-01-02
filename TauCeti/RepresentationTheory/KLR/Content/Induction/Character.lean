@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction.GradedDimension
 public import TauCeti.RepresentationTheory.KLR.Content.Character
 public import TauCeti.RepresentationTheory.KLR.Content.Induction.Graded
 public import TauCeti.RepresentationTheory.KLR.QuantumShuffle
@@ -99,6 +100,8 @@ theorem smulGradedDimension_gradedInductionObj
             (isIdempotentElem_contentIdempotent (P := P) ν).compress
               (e (q ∘ u.val ∘ Fin.natAdd n))) := by
   simp only [gradedInductionObj_def]
+  -- The idempotent `e(q)` has degree zero.
+  refine Eq.trans ?_ (Finset.sum_congr rfl fun u _ ↦ congrArg (T · * _) (sub_zero _))
   refine (isIdempotentElem_contentConcatIdempotent P n m β ν).smulGradedDimension_gradedInductionObj
     _ _ _ (inductionBimoduleShuffleBasis P β ν (permCoxeterSystem (n + m)).reducedWord
     (fun u _ ↦ (permCoxeterSystem (n + m)).isReduced_reducedWord u)

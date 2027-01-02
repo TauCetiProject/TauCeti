@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction.GradedDimension
+public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction
 public import TauCeti.Algebra.Category.GradedModuleCat.OuterTensor
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Grading
 public import TauCeti.RepresentationTheory.KLR.Content.Grading
@@ -106,23 +106,16 @@ end Crossings
 variable [Fact P.IsHomogeneous]
 
 /-- The total-degree grading of `R(β) ⊗ R(ν)`. -/
--- The semiring structures of the factors are taken from their ring structures, since that is the
+-- The module structures of the factors are taken from their ring structures, since that is the
 -- grading over which outer tensor products of graded modules are formed; instance search finds
 -- others, which agree with these only after unfolding. The type is left to be inferred for the
 -- same reason.
 abbrev contentTensorGrading :=
-  @outerGrading k _ _ _ _ Ring.toSemiring Ring.toSemiring _ _ _ _ (contentGradedPiece P (n := n) β)
+  @outerGrading k _ _ _ _
+    Ring.toSemiring.toNonAssocSemiring.toNonUnitalNonAssocSemiring.toAddCommMonoid
+    Ring.toSemiring.toNonAssocSemiring.toNonUnitalNonAssocSemiring.toAddCommMonoid
+    Algebra.toModule Algebra.toModule _ _ (contentGradedPiece P (n := n) β)
     (contentGradedPiece P (n := m) ν) _ _
-
-variable {P n m β ν} in
-/-- The tensor `x ⊗ y` of elements of `R(β)` and `R(ν)` of degrees `p` and `q` has degree
-`p + q`. -/
-theorem tmul_mem_contentTensorGrading {p q : ℤ}
-    {x : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner}
-    {y : (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner}
-    (hx : x ∈ contentGradedPiece P β p) (hy : y ∈ contentGradedPiece P ν q) :
-    x ⊗ₜ[k] y ∈ contentTensorGrading P n m β ν (p + q) :=
-  InternalGrading.tmul_mem_tensorProduct_ofDecomposition _ _ hx hy
 
 variable {n m β ν} in
 /-- **Concatenation of fixed-content algebras is graded**: `ι : R(β) ⊗ R(ν) → R(β + ν)` preserves

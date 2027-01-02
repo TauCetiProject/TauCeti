@@ -60,17 +60,6 @@ namespace TauCeti
 
 open CategoryTheory
 
-/-- An element of degree zero commutes with the homogeneous projections of a graded module: the
-degree-`i` component of `a • x` is `a` acting on that of `x`. This is the module analogue of
-Mathlib's `DirectSum.coe_decompose_mul_of_left_mem_zero`. -/
-theorem _root_.DirectSum.coe_decompose_smul_of_left_mem_zero {ι A M σA σM : Type*}
-    [DecidableEq ι] [AddZeroClass ι] [SetLike σA A] [AddCommMonoid M] [DistribSMul A M]
-    [SetLike σM M] [AddSubmonoidClass σM M] (𝒜 : ι → σA) (ℳ : ι → σM)
-    [DirectSum.Decomposition ℳ] [SetLike.GradedSMul 𝒜 ℳ] {a : A} (ha : a ∈ 𝒜 0) {x : M} {i : ι} :
-    (DirectSum.decompose ℳ (a • x) i : M) = a • (DirectSum.decompose ℳ x i : M) :=
-  (DirectSum.map_decompose_shift ℳ ℳ (DistribSMul.toAddMonoidHom M a) id Function.injective_id
-    (fun i z hz ↦ by simpa using SetLike.GradedSMul.smul_mem (B := ℳ) ha hz) i x).symm
-
 universe v uk uA
 
 variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
@@ -143,14 +132,6 @@ theorem exists_least_piece_ne_bot (M : GradedModuleCat.{v} 𝒜) [Nontrivial M]
   obtain ⟨e, he, hmin⟩ := Int.exists_least_of_bdd (P := fun p ↦ M.grading.piece p ≠ ⊥)
     ⟨b, fun p hp ↦ not_lt.mp fun hlt ↦ hp (hb p hlt)⟩ ⟨d, fun h ↦ hne (by simpa [h] using hm)⟩
   exact ⟨e, he, fun p hp ↦ by_contra fun h ↦ (hmin p h).not_gt hp⟩
-
-/-- The action of an element of degree `s` on a graded module raises degrees by `s`. -/
-theorem isHomogeneous_distribSMul_toLinearMap {a : A} {s : ℤ} (ha : a ∈ 𝒜 s)
-    (M : GradedModuleCat.{v} 𝒜) :
-    LinearMap.IsHomogeneous (DistribSMul.toLinearMap k M a) M.grading.piece M.grading.piece s :=
-  LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
-    rw [DistribSMul.toLinearMap_apply, add_comm]
-    exact SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hx
 
 /-- If the pieces of a graded module vanish below degree `b`, a homogeneous scalar of degree `i`
 kills every homogeneous vector of degree `j` with `i + j < b`. -/
