@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.NumberTheory.LSeries.GaussianTheta.Basic
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 
 /-!
 # Gaussian theta tail for quadratic twists

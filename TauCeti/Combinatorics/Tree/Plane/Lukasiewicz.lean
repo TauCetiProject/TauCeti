@@ -14,7 +14,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
 import TauCeti.Combinatorics.Enumerative.FirstHit
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # The Łukasiewicz coding of plane forests
@@ -105,7 +105,7 @@ forest.
 * I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.CycleLemma`, theorem
   `BGW.sum_take_rotate`: the source of the explicit rotation formula
   `List.lukasiewiczPath_rotate_of_le`, adapted to degree words; its proof here uses
-  `List.sum_take_add_sum_take_rotate` from `TauCeti.Data.List.Rotate`.
+  `List.sum_take_add_sum_take_rotate` from `TauCeti.Data.List.Rotate.Basic`.
 -/
 
 public section

@@ -432,4 +432,50 @@ theorem exists_pos_closedBall_subset_deltaDomain (hφ : φ < φ') (hR : 1 < R) :
   rw [norm_one, norm_sub_rev] at h2
   linarith
 
+open Filter
+
+/-- Near a point `ζ` on the circle, the intersection of the Δ-domains agrees with the one at
+`ζ`. -/
+theorem nhdsWithin_biInter_deltaDomainAt {Z : Finset ℂ} (hφ : φ ≤ π / 2)
+    {ρ : ℝ} (hZ : ∀ ζ ∈ Z, ‖ζ‖ = ρ) {ζ : ℂ} (hζ : ζ ∈ Z) :
+    𝓝[⋂ ζ' ∈ Z, deltaDomainAt ζ' φ R] ζ = 𝓝[deltaDomainAt ζ φ R] ζ := by
+  refine le_antisymm (nhdsWithin_mono _ (biInter_subset_of_mem hζ)) ?_
+  rw [nhdsWithin_le_iff, biInter_finset_mem]
+  intro ζ' hζ'
+  rcases eq_or_ne ζ' ζ with rfl | hne
+  · exact self_mem_nhdsWithin
+  -- The auxiliary domain supplies the angular conditions, even when R ≤ 1.
+  have hmem : ζ ∈ deltaDomainAt ζ' φ 2 := by
+    refine mem_deltaDomainAt.2 (closedBall_sdiff_singleton_subset_deltaDomain hφ
+      (by norm_num) ⟨?_, ?_⟩)
+    · rw [mem_closedBall_zero_iff, norm_div, hZ ζ hζ, hZ ζ' hζ']
+      exact div_self_le_one ρ
+    · by_cases h0 : ζ' = 0
+      · simp [h0]
+      rw [mem_singleton_iff, div_eq_one_iff_eq h0]
+      exact hne.symm
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds ((isOpen_deltaDomainAt ζ' φ 2).mem_nhds hmem)] with z hz hz'
+  refine ⟨?_, hz'.2⟩
+  simpa only [norm_div, hZ ζ hζ, hZ ζ' hζ'] using hz.1
+
+/-- Dividing by the vertex maps its within-domain filter to the unit vertex. -/
+theorem tendsto_div_nhdsWithin_deltaDomainAt (φ R : ℝ) {ζ : ℂ} (hζ : ζ ≠ 0) :
+    Tendsto (· / ζ) (𝓝[deltaDomainAt ζ φ R] ζ) (𝓝[deltaDomain φ R] 1) := by
+  have h := ((continuous_id.div_const ζ).continuousWithinAt (x := ζ)).tendsto_nhdsWithin
+    fun z (hz : z ∈ deltaDomainAt ζ φ R) ↦ mem_deltaDomainAt.1 hz
+  rwa [id, div_self hζ] at h
+
+/-- Multiplication by the vertex maps the within-domain filter at `1` to the one at `ζ`. -/
+theorem tendsto_mul_nhdsWithin_deltaDomainAt (φ R : ℝ) (ζ : ℂ) :
+    Tendsto (ζ * ·) (𝓝[deltaDomain φ R] 1) (𝓝[deltaDomainAt ζ φ R] ζ) := by
+  have h := ((continuous_const_mul ζ).continuousWithinAt (x := 1)).tendsto_nhdsWithin
+    (t := deltaDomainAt ζ φ R) fun z (hz : z ∈ deltaDomain φ R) ↦ by
+      rcases eq_or_ne ζ 0 with rfl | hζ
+      · rw [deltaDomainAt_zero (hz.2.2.trans_le (abs_arg_le_pi _))
+          ((norm_nonneg z).trans_lt hz.1)]
+        exact mem_univ _
+      exact (mul_mem_deltaDomainAt_iff hζ).2 hz
+  rwa [mul_one] at h
+
 end TauCeti

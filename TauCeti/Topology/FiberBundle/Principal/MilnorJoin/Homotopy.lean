@@ -285,8 +285,7 @@ def reindexHomotopy (hτ : ∀ i, i ≤ τ i) :
         have hi := mem_coordSet_iff.2 (pos_of_mul_pos_right hq (nonneg (dyadicArcParam i z.1)))
         rw [label_reindex τ hi, ← h]
       · -- Otherwise the weight that was at `τ i` has left when weight arrives there.
-        have h0 : 0 < dyadicArcParam i z.1 := by
-          exact_mod_cast pos_of_mul_pos_left hq (weight_nonneg _ _)
+        have h0 : 0 < (dyadicArcParam i z.1 : ℝ) := pos_of_mul_pos_left hq (weight_nonneg _ _)
         simp [dyadicArcParam_eq_one_of_lt_of_pos h h0] at hp
     · simp [arrival_of_notMem_range τ _ h] at hq
   map_zero_left p := combine_eq_left _ _ _ _ _ _ _ (by simp)
@@ -323,7 +322,7 @@ theorem label_reindexHomotopy_of_lt_one (hτ : ∀ i, i ≤ τ i) {i : ℕ} {s :
     {p : MilnorTotalSpace G} (hi : p ∈ coordSet G i) (hs : dyadicArcParam i s < 1) :
     label i (reindexHomotopy τ hτ (s, p)) = label i p := by
   have h : 0 < (1 - (dyadicArcParam i s : ℝ)) * weight i p :=
-    mul_pos (sub_pos.2 hs) (mem_coordSet_iff.1 hi)
+    mul_pos (sub_pos.2 (unitInterval.coe_lt_one.2 hs)) (mem_coordSet_iff.1 hi)
   rw [reindexHomotopy_apply, label_combine _ _ _ _ _ _ _ (add_pos_of_pos_of_nonneg h
     (mul_nonneg (arrival_nonneg τ s i) (weight_nonneg _ _))), ite_eq_left h]
 
@@ -333,13 +332,14 @@ theorem label_reindexHomotopy_of_lt_one (hτ : ∀ i, i ≤ τ i) {i : ℕ} {s :
 theorem label_reindexHomotopy_of_pos (hτ : ∀ i, i ≤ τ i) {i : ℕ} {s : I}
     {p : MilnorTotalSpace G} (hi : p ∈ coordSet G i) (hs : 0 < dyadicArcParam i s) :
     label (τ i) (reindexHomotopy τ hτ (s, p)) = label i p := by
-  have h : 0 < (dyadicArcParam i s : ℝ) * weight i p := mul_pos hs (mem_coordSet_iff.1 hi)
+  have h : 0 < (dyadicArcParam i s : ℝ) * weight i p :=
+    mul_pos (unitInterval.coe_pos.2 hs) (mem_coordSet_iff.1 hi)
   rw [reindexHomotopy_apply, label_combine]
   · split_ifs with h0
     · -- Weight of `p` is left at `τ i` only if `τ` fixes `i`.
       rcases (hτ i).eq_or_lt with h' | h'
       · rw [← h']
-      · simp [dyadicArcParam_eq_one_of_lt_of_pos h' hs] at h0
+      · simp [dyadicArcParam_eq_one_of_lt_of_pos h' (unitInterval.coe_pos.2 hs)] at h0
     · exact label_reindex τ hi
   · refine add_pos_of_nonneg_of_pos
       (mul_nonneg (one_sub_nonneg (dyadicArcParam (τ i) s)) (weight_nonneg _ _)) ?_

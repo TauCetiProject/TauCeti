@@ -13,6 +13,7 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowe
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Lucas
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
+import TauCeti.RingTheory.DividedPowers.Sequence
 
 /-!
 # The Frobenius contraction of a type-1 module
@@ -37,6 +38,9 @@ and semisimple.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.factorial_nsmul_contractionE`,
+  `TauCeti.QuantizedEnvelopingAlgebra.factorial_nsmul_contractionF`: `n! Eᵢ^(ℓᵢ n) = (Eᵢ^(ℓᵢ))ⁿ` on
+  the contraction if `ζᵢ* = 1`, and the same for `Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.contractionE_contractionF_apply`: the relation between
   `Eᵢ^(ℓᵢ a)` and `Fᵢ^(ℓᵢ b)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.sum_contractionE_eq_zero`,
@@ -309,6 +313,34 @@ theorem contractionF_mul_contractionF (hL : 0 < L)
     coe_contractionF_apply, coe_contractionF_apply, ← mul_smul,
     specializedDividedF_mul_specializedDividedF, smul_assoc, ← Nat.mul_add,
     algebraMap_laurentQuantumBinomialAt_mul_frobeniusOrder hL hζ]
+
+omit [DecidableEq ι] [DecidableEq X] in
+/-- `[n + 1 choose n]` at `ζᵢ* = 1` is `n + 1`. -/
+private theorem laurentEval_laurentQuantumBinomial_succ_self {hL : 0 < L} {i : ι}
+    (hone : laurentParameter k ^ (D.modifiedDatum L hL).symmetrizer i = 1) (n : ℕ) :
+    laurentEval (R := ℤ) (laurentParameterUnit k ^ (D.modifiedDatum L hL).symmetrizer i)
+      (laurentQuantumBinomial (n + 1) n) = ((n + 1 : ℕ) : k) := by
+  have h1 : laurentParameterUnit k ^ (D.modifiedDatum L hL).symmetrizer i = 1 :=
+    Units.ext (by simpa using hone)
+  rw [h1, laurentEval_one_laurentQuantumBinomial, Nat.choose_succ_self_right]
+
+/-- If `ζ²` has order `L ≥ 1` and `ζᵢ* = 1`, then `n! Eᵢ^(ℓᵢ n) = (Eᵢ^(ℓᵢ))ⁿ` on the contraction. -/
+theorem factorial_nsmul_contractionE (hL : 0 < L)
+    (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) {i : ι}
+    (hone : laurentParameter k ^ (D.modifiedDatum L hL).symmetrizer i = 1) (n : ℕ) :
+    n.factorial • contractionE L h i n = contractionE L h i 1 ^ n :=
+  factorial_nsmul_eq_pow (contractionE_zero h i) (fun n => by
+    rw [contractionE_mul_contractionE h hL hζ, laurentEval_laurentQuantumBinomial_succ_self hone,
+      Nat.cast_smul_eq_nsmul]) n
+
+/-- If `ζ²` has order `L ≥ 1` and `ζᵢ* = 1`, then `n! Fᵢ^(ℓᵢ n) = (Fᵢ^(ℓᵢ))ⁿ` on the contraction. -/
+theorem factorial_nsmul_contractionF (hL : 0 < L)
+    (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) {i : ι}
+    (hone : laurentParameter k ^ (D.modifiedDatum L hL).symmetrizer i = 1) (n : ℕ) :
+    n.factorial • contractionF L h i n = contractionF L h i 1 ^ n :=
+  factorial_nsmul_eq_pow (contractionF_zero h i) (fun n => by
+    rw [contractionF_mul_contractionF h hL hζ, laurentEval_laurentQuantumBinomial_succ_self hone,
+      Nat.cast_smul_eq_nsmul]) n
 
 /-- The operators `Eᵢ^(ℓᵢ a)` and `Fⱼ^(ℓⱼ b)` commute for `i ≠ j`. -/
 theorem commute_contractionE_contractionF {i j : ι} (hij : i ≠ j) (a b : ℕ) :

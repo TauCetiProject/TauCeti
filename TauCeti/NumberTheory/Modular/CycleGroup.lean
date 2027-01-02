@@ -9,7 +9,7 @@ public import Mathlib.Data.List.Rotate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Relations
 import TauCeti.Algebra.Order.BigOperators.Group.List
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # Quadratic cycle groups

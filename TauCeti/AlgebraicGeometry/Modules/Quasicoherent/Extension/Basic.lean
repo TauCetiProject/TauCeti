@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
@@ -28,7 +32,13 @@ restriction of a quasi-coherent `H` is the restriction of a morphism to `H` from
 `𝒪_X`-module, namely of the projection from the fibre product `H ×_{j_* j^* H} j_* Q`. Over an
 open `V ⊆ X` over whose preimage `q` is an isomorphism, so is this projection.
 
-Submodules are monomorphisms in the abelian category of `𝒪_X`-modules.
+Quasi-coherent quotients extend as well: a quotient `q : j^* G ⟶ Q` is the restriction of the image
+of the adjoint map `G ⟶ j_* Q`, which is a quotient of `G` and a submodule of `j_* Q`. This only
+uses that `j^*` is exact and that `j^* j_* Q ⟶ Q` is an isomorphism, so it is stated for flat
+quasi-compact monomorphisms `j`, such as the embedding of the generic fibre of a morphism.
+
+Submodules are monomorphisms, and quotients are epimorphisms, in the abelian category of
+`𝒪_X`-modules.
 
 ## Main declarations
 
@@ -36,6 +46,8 @@ Submodules are monomorphisms in the abelian category of `𝒪_X`-modules.
   module on `U` is the restriction of a quasi-coherent module on `X`.
 * `AlgebraicGeometry.Scheme.Modules.exists_mono_restrict_iso_of_isQuasicoherent`: every
   quasi-coherent submodule of `j^* G` is the restriction of a quasi-coherent submodule of `G`.
+* `AlgebraicGeometry.Scheme.Modules.exists_epi_pullback_iso_mono_pushforward`: every quasi-coherent
+  quotient `Q` of `j^* G` is the pullback of a quasi-coherent quotient of `G` contained in `j_* Q`.
 * `AlgebraicGeometry.Scheme.Modules.exists_isQuasicoherent_restrictFunctor_map_eq`: every
   morphism from a quasi-coherent module on `U` to `j^* H` is the restriction of a morphism to `H`
   from a quasi-coherent module on `X`.
@@ -53,7 +65,35 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-variable {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
+variable {U X : Scheme.{u}} (j : U ⟶ X)
+
+/-- **Extension of quasi-coherent quotients.** Along a flat quasi-compact monomorphism `j : U ⟶ X`,
+for instance a quasi-compact open immersion or the embedding of a generic fibre, let `G` be a
+quasi-coherent `𝒪_X`-module and `q : j^* G ⟶ Q` a quasi-coherent quotient. Then `q` is the pullback
+of a quasi-coherent quotient `p : G ⟶ Q'`: there is an isomorphism `j^* Q' ≅ Q` carrying `j^* p` to
+`q`. Moreover `Q'` embeds into `j_* Q`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_epi_pullback_iso_mono_pushforward
+    [Mono j] [Flat j] [QuasiCompact j] {G : X.Modules} [G.IsQuasicoherent] {Q : U.Modules}
+    [Q.IsQuasicoherent] (q : (Scheme.Modules.pullback j).obj G ⟶ Q) [Epi q] :
+    ∃ (Q' : X.Modules) (_ : Q'.IsQuasicoherent) (p : G ⟶ Q') (_ : Epi p)
+      (i : Q' ⟶ (Scheme.Modules.pushforward j).obj Q) (_ : Mono i)
+      (e : (Scheme.Modules.pullback j).obj Q' ≅ Q),
+      (Scheme.Modules.pullback j).map p ≫ e.hom = q := by
+  let F := Scheme.Modules.pullback j
+  let adj := Scheme.Modules.pullbackPushforwardAdjunction j
+  let φ : G ⟶ (Scheme.Modules.pushforward j).obj Q := adj.homEquiv _ _ q
+  have := Scheme.Modules.isIso_pullbackPushforwardAdjunction_counit_app_of_mono j Q
+  let e : F.obj (image φ) ⟶ Q := F.map (image.ι φ) ≫ adj.counit.app Q
+  have he : F.map (factorThruImage φ) ≫ e = q := by
+    rw [← Category.assoc, ← F.map_comp, image.fac, ← Adjunction.homEquiv_counit,
+      Equiv.symm_apply_apply]
+  have : Mono e := mono_comp _ _
+  have : Epi e := epi_of_epi_fac he
+  have : IsIso e := isIso_of_mono_of_epi e
+  exact ⟨image φ, inferInstance, factorThruImage φ, inferInstance, image.ι φ, inferInstance,
+    asIso e, he⟩
+
+variable [IsOpenImmersion j]
 
 /-- **Extension of quasi-coherent modules.** Along a quasi-compact open immersion `j : U ⟶ X`,
 every quasi-coherent `𝒪_U`-module `F` is `j^* G` for a quasi-coherent `𝒪_X`-module `G`, namely

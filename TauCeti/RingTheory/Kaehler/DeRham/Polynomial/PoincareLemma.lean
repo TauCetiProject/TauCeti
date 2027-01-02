@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Derivation
+import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.LieDerivative
 
@@ -29,6 +30,11 @@ not exact, and over `𝔽_p` so is `t ^ (p - 1) dt`.
 
 * `TauCeti.KaehlerDeRham.exists_algebraMap_sub_mem_range_extDeriv_mvPolynomial`: every closed form
   is cohomologous to a scalar.
+* `TauCeti.KaehlerDeRham.mem_range_extDeriv_of_algebraMapInv_eq_zero_mvPolynomial`,
+  `TauCeti.KaehlerDeRham.extDeriv_eq_zero_iff_mem_range_of_algebraMapInv_eq_zero_mvPolynomial`:
+  a form with zero degree-zero component is closed precisely when it is exact.
+* `TauCeti.KaehlerDeRham.mem_range_extDeriv_of_mem_exteriorPower_mvPolynomial`: every closed
+  homogeneous `(n + 1)`-form is exact.
 * `TauCeti.KaehlerDeRham.unitHom_cohomologyMap_bijective_mvPolynomial`: the unit
   `R → Ω•_(S/R)` is a quasi-isomorphism.
 
@@ -197,5 +203,51 @@ theorem unitHom_cohomologyMap_bijective_mvPolynomial :
       algebraMap_mem_range_extDeriv_iff, MvPolynomial.algebraMap_eq,
       MvPolynomial.C_eq_zero] at hr
     simp [hr]
+
+/-- Over a `ℚ`-algebra, a closed polynomial form with zero degree-zero component is exact. -/
+theorem mem_range_extDeriv_of_algebraMapInv_eq_zero_mvPolynomial
+    {z : ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]}
+    (hzero : ExteriorAlgebra.algebraMapInv z = 0)
+    (hz : extDeriv R (MvPolynomial σ R) z = 0) :
+    z ∈ LinearMap.range (extDeriv R (MvPolynomial σ R)) := by
+  obtain ⟨r, x, hx⟩ := exists_algebraMap_sub_mem_range_extDeriv_mvPolynomial hz
+  have hinv := congrArg ExteriorAlgebra.algebraMapInv hx
+  rw [IsScalarTower.algebraMap_apply R (MvPolynomial σ R)] at hinv
+  simp only [algebraMapInv_extDeriv, map_sub, hzero, sub_zero] at hinv
+  have hleft := ExteriorAlgebra.algebraMap_leftInverse
+    (R := MvPolynomial σ R) Ω[MvPolynomial σ R⁄R] (algebraMap R (MvPolynomial σ R) r)
+  rw [hleft] at hinv
+  have hr : algebraMap R (ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]) r = 0 := by
+    rw [IsScalarTower.algebraMap_apply R (MvPolynomial σ R), ← hinv, map_zero]
+  exact ⟨-x, by rw [map_neg, hx, hr, zero_sub, neg_neg]⟩
+
+/-- Over a `ℚ`-algebra, a polynomial form with zero degree-zero component is closed iff exact. -/
+theorem extDeriv_eq_zero_iff_mem_range_of_algebraMapInv_eq_zero_mvPolynomial
+    {z : ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]}
+    (hzero : ExteriorAlgebra.algebraMapInv z = 0) :
+    extDeriv R (MvPolynomial σ R) z = 0 ↔
+      z ∈ LinearMap.range (extDeriv R (MvPolynomial σ R)) :=
+  ⟨mem_range_extDeriv_of_algebraMapInv_eq_zero_mvPolynomial hzero,
+    by rintro ⟨y, rfl⟩; exact extDeriv_extDeriv y⟩
+
+/-- **The algebraic Poincaré lemma in positive degree**: over a `ℚ`-algebra `R`, every closed
+homogeneous `(n + 1)`-form on `MvPolynomial σ R` is exact. -/
+theorem mem_range_extDeriv_of_mem_exteriorPower_mvPolynomial {n : ℕ}
+    {z : ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]}
+    (hdeg : z ∈ ⋀[MvPolynomial σ R]^(n + 1) Ω[MvPolynomial σ R⁄R])
+    (hz : extDeriv R (MvPolynomial σ R) z = 0) :
+    z ∈ LinearMap.range (extDeriv R (MvPolynomial σ R)) :=
+  mem_range_extDeriv_of_algebraMapInv_eq_zero_mvPolynomial
+    (ExteriorAlgebra.algebraMapInv_eq_zero_of_mem_exteriorPower (Nat.succ_ne_zero n) hdeg) hz
+
+/-- Over a `ℚ`-algebra `R`, a homogeneous `(n + 1)`-form on `MvPolynomial σ R` is closed if and
+only if it is exact. -/
+theorem extDeriv_eq_zero_iff_mem_range_of_mem_exteriorPower_mvPolynomial {n : ℕ}
+    {z : ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]}
+    (hdeg : z ∈ ⋀[MvPolynomial σ R]^(n + 1) Ω[MvPolynomial σ R⁄R]) :
+    extDeriv R (MvPolynomial σ R) z = 0 ↔
+      z ∈ LinearMap.range (extDeriv R (MvPolynomial σ R)) :=
+  extDeriv_eq_zero_iff_mem_range_of_algebraMapInv_eq_zero_mvPolynomial
+    (ExteriorAlgebra.algebraMapInv_eq_zero_of_mem_exteriorPower (Nat.succ_ne_zero n) hdeg)
 
 end TauCeti.KaehlerDeRham

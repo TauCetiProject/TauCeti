@@ -53,8 +53,9 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
 * `SchwartzMap.fourier_gaussian_pi`: at `b = π`, the Gaussian is fixed by Fourier transform.
 * `SchwartzMap.fourier_gaussian_pi_div`: the Fourier transform `t ^ (n/2) exp (-π t ‖x‖²)` of the
   Gaussian `exp (-π ‖ξ‖² / t)`, `0 < t`.
-* `SchwartzMap.integral_exp_smul_eq_integral_exp_smul_fourier`: pairing a Schwartz function with
-  `exp (-π t ‖x‖²)` equals pairing its Fourier transform with `t ^ (-n/2) exp (-π ‖ξ‖² / t)`.
+* `MeasureTheory.Integrable.integral_exp_smul_eq_integral_exp_smul_fourier`: pairing an integrable
+  function with `exp (-π t ‖x‖²)` equals pairing its Fourier transform with
+  `t ^ (-n/2) exp (-π ‖ξ‖² / t)`.
 * `SchwartzMap.eLpNorm_gaussian`, `SchwartzMap.eLpNorm_gaussian_top`: its `Lᵖ` norms
   `(π / (p b.re))^(n/(2p))`, `0 < p < ∞`, and its `L^∞` norm `1`.
 * `SchwartzMap.eLpNorm_gaussian_pi`: at `b = π`, its `Lʳ` norms `(r^(1/r))^(-n/2)`,
@@ -217,12 +218,12 @@ theorem fourier_gaussian_pi_div [FiniteDimensional ℝ V] [MeasurableSpace V] [B
   ring_nf
 
 open MeasureTheory in
-/-- **Gaussian pairing.** For `0 < t`, pairing a Schwartz function with the Gaussian
+/-- **Gaussian pairing.** For `0 < t`, pairing an integrable function with the Gaussian
 `exp (-π t ‖x‖²)` is the same as pairing its Fourier transform with
 `t ^ (-n/2) exp (-π ‖ξ‖² / t)`, where `n` is the dimension. -/
-theorem integral_exp_smul_eq_integral_exp_smul_fourier [FiniteDimensional ℝ V]
-    [MeasurableSpace V] [BorelSpace V] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    (f : 𝓢(V, F)) {t : ℝ} (ht : 0 < t) :
+theorem _root_.MeasureTheory.Integrable.integral_exp_smul_eq_integral_exp_smul_fourier
+    [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] {f : V → F} (hf : Integrable f) {t : ℝ} (ht : 0 < t) :
     ∫ x, Real.exp (-(Real.pi * ‖x‖ ^ 2 * t)) • f x =
       t ^ (-((Module.finrank ℝ V : ℝ) / 2)) •
         ∫ ξ, Real.exp (-(Real.pi * ‖ξ‖ ^ 2 / t)) • 𝓕 f ξ := by
@@ -232,7 +233,8 @@ theorem integral_exp_smul_eq_integral_exp_smul_fourier [FiniteDimensional ℝ V]
   have hb : 0 < ((Real.pi / t : ℝ) : ℂ).re := by
     rw [ofReal_re]
     exact div_pos Real.pi_pos ht
-  have h := integral_fourier_smul_eq (gaussian hb : 𝓢(V, ℂ)) f
+  have h := (gaussian hb : 𝓢(V, ℂ)).integrable.integral_bilin_fourier_eq hf (.lsmul ℂ ℂ)
+  simp only [ContinuousLinearMap.lsmul_apply, ← fourier_coe] at h
   simp only [fourier_gaussian_pi_div ht, coe_gaussian_ofReal hb, coe_smul, mul_smul] at h
   have hexp : (fun ξ : V ↦ Real.exp (-(Real.pi / t * ‖ξ‖ ^ 2)) • 𝓕 f ξ) =
       fun ξ ↦ Real.exp (-(Real.pi * ‖ξ‖ ^ 2 / t)) • 𝓕 f ξ := by

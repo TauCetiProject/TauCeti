@@ -40,28 +40,30 @@ open MulOpposite TensorProduct Filter Topology
 
 namespace TauCeti
 
-variable {B E : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
-
 namespace InteriorTensor
+
+section SMulMap
+
+variable {B E : Type*} [NonUnitalRing B] [StarRing B] [Module ℂ B] [PartialOrder B] [Norm Bᵐᵒᵖ]
+  [IsScalarTower ℂ B B] [SMulCommClass ℂ B B]
+  [AddCommGroup E] [Module ℂ E] [SMul Bᵐᵒᵖ E] [Norm E] [CStarModule Bᵐᵒᵖ E]
 
 variable (E) in
 /-- The action map `x ⊗ b ↦ x b` from the algebraic tensor product `E ⊗[ℂ] B` to `E`. -/
 noncomputable def smulMap : E ⊗[ℂ] B →ₗ[ℂ] E :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun x b => op b • x)
-    (fun x₁ x₂ b => by
-      simpa only [CStarModule.smulCLM_apply] using
-        (CStarModule.smulCLM (E := E) (op b)).map_add x₁ x₂)
-    (fun c x b => by
-      simpa only [CStarModule.smulCLM_apply] using
-        (CStarModule.smulCLM (E := E) (op b)).map_smul c x)
-    (fun x b₁ b₂ => by rw [op_add, CStarModule.add_smul])
-    (fun c x b => by
-      have := CStarModule.isScalarTower Bᵐᵒᵖ E
-      rw [op_smul, smul_assoc])
+  TensorProduct.lift (CStarModule.rightAction B E).flip
 
 @[simp] theorem smulMap_tmul (x : E) (b : B) : smulMap E (x ⊗ₜ b) = op b • x := by
   simp [smulMap]
+
+end SMulMap
+
+end InteriorTensor
+
+variable {B E : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
+
+namespace InteriorTensor
 
 /-- The form of `E ⊗_B B` is the inner product of `E` transported along `x ⊗ b ↦ x b`:
 `⟨x ⊗ b, x' ⊗ b'⟩ = b* ⟨x, x'⟩ b' = ⟨x b, x' b'⟩`. -/

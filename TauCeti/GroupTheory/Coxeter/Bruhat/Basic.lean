@@ -90,6 +90,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   `CoxeterSystem.BruhatLE.simple_mul_simple_mul_of_isLeftDescent` and
   `CoxeterSystem.BruhatLE.bruhatLE_simple_mul`: the left-multiplication forms of the lifting
   property.
+* `CoxeterSystem.bruhatLE_simple_mul_iff`: the elements below `s * w`, if the simple reflection `s`
+  lengthens `w`.
 * `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_eq` and
   `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_lt`: if `u ≤ w` and `s`, `t`
   are simple reflections, one of `u` and `s * u * t` lies below `s * w * t` when this has the length
@@ -753,6 +755,19 @@ theorem BruhatLE.simple_mul_simple_mul_of_isLeftDescent (h : cs.BruhatLE u w) {i
   · exact (h.simple_mul_of_isLeftDescent i hw).bruhatLE_simple_mul
       (cs.isLeftDescent_iff_not_isLeftDescent_mul.mp hu)
   · exact h.simple_mul_of_not_isLeftDescent i hw
+
+/-- If the simple reflection `s i` lengthens `w` on the left, then the elements below `s i * w` are
+those `u` for which `u` or `s i * u` lies below `w`. -/
+theorem bruhatLE_simple_mul_iff {i : B} (hw : ¬cs.IsLeftDescent w i) :
+    cs.BruhatLE u (cs.simple i * w) ↔ cs.BruhatLE u w ∨ cs.BruhatLE (cs.simple i * u) w := by
+  constructor
+  · intro h
+    by_cases hu : cs.IsLeftDescent u i
+    · exact .inr (by simpa using h.simple_mul_simple_mul_of_isLeftDescent hu)
+    · exact .inl (by simpa using h.bruhatLE_simple_mul hu)
+  · rintro (h | h)
+    · exact h.trans ((cs.bruhatLE_refl w).bruhatLE_simple_mul hw)
+    · simpa using h.simple_mul_of_not_isLeftDescent i hw
 
 /-- At a right descent of the lower endpoint, right multiplication of both endpoints by that
 simple reflection preserves Bruhat order. -/

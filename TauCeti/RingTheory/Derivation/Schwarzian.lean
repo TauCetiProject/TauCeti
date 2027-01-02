@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Derivation.LogDeriv
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The Schwarzian along a derivation
@@ -38,6 +39,8 @@ For analytic functions of a complex variable the Schwarzian is `TauCeti.schwarzi
 * `Derivation.schwarzian_eq`: the formula `u⁻¹ D² u - (3/2) (u⁻¹ D u)²`.
 * `Derivation.schwarzian_map_mul`: the composition law.
 * `Derivation.map_schwarzian`: naturality along homomorphisms of differential rings.
+* `Derivation.sq_mul_map_iterate_three`: the third derivative of the coefficient of a vector field
+  under a change of variable.
 * `Derivation.schwarzian_of_val_eq_one_add`: the Schwarzian of `1 + e w`, for a constant `e` with
   `e² = 0`, is `e D² w`.
 -/
@@ -101,6 +104,27 @@ theorem schwarzian_map_mul {σ : B →+* C} {v : Cˣ} (hσ : ∀ b, D' (σ b) = 
 theorem map_schwarzian {σ : B →+* C} (hσ : ∀ b, σ (D b) = D' (σ b)) (u : Bˣ) :
     σ (D.schwarzian u) = D'.schwarzian (Units.map (σ : B →* C) u) := by
   simpa using (D.schwarzian_map_mul D' (v := 1) (fun b ↦ by simp [hσ]) u).symm
+
+omit [Invertible (2 : B)] in
+/-- **The third derivative of a vector field under a change of variable.** Let `σ` satisfy the chain
+rule `D' (σ b) = v * σ (D b)` for a unit `v`, as the substitution of `g` does with `v = g'`. The
+vector field `a D` pulls back to `c D'` with `c = v⁻¹ σ(a)`, and
+`v² σ(D³ a) = D'³ c + 2 (D' c) {v} + c (D' {v})`: the third derivative of `c`, plus the Lie
+derivative along `c D'` of the quadratic differential given by the Schwarzian `{v}`. -/
+theorem sq_mul_map_iterate_three {σ : B → C} {v : Cˣ} (hσ : ∀ b, D' (σ b) = v * σ (D b)) (a : B) :
+    (v : C) ^ 2 * σ (D (D (D a))) = D' (D' (D' (↑v⁻¹ * σ a))) +
+      2 * D' (↑v⁻¹ * σ a) * D'.schwarzian v + ↑v⁻¹ * σ a * D' (D'.schwarzian v) := by
+  set c := D'.logDeriv (.ofMul v)
+  have hv : D' v = v * c := by simp [c]
+  have hi : D' (↑v⁻¹ : C) = -(↑v⁻¹ * c) := by
+    rw [← D'.val_smul_logDeriv v⁻¹, ofMul_inv, map_neg, smul_neg, smul_eq_mul]
+  set a' := ↑v⁻¹ * σ a with ha'
+  have h1 : D' a' = σ (D a) - c * a' := by
+    simp only [ha', leibniz, hσ, hi, smul_eq_mul]
+    linear_combination σ (D a) * v.inv_mul
+  simp only [schwarzian_def, h1, map_sub, map_add, leibniz, hσ, hv, smul_eq_mul, pow_two,
+    map_invOf_ofNat, mul_zero, add_zero]
+  linear_combination (c * D' c * a' + c * c * (σ (D a) - c * a')) * invOf_mul_self (2 : C)
 
 end Map
 

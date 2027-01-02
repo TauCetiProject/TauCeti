@@ -173,6 +173,24 @@ theorem groupVonNeumannTrace_groupVonNeumannFourierMultiplier
   rw [groupVonNeumannTrace_apply, groupVonNeumannTrace_apply,
     groupVonNeumannCoeff_groupVonNeumannFourierMultiplier]
 
+/-- Fourier multipliers carry strongly convergent increasing nets in `L(Γ)` to strongly convergent
+nets. -/
+theorem tendsto_groupVonNeumannFourierMultiplier_of_monotone {ι : Type*} [Preorder ι]
+    {x : ι → (groupVonNeumannAlgebra Γ).toStarSubalgebra}
+    {y : (groupVonNeumannAlgebra Γ).toStarSubalgebra}
+    (hmono : Monotone fun i ↦
+      (x i : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)))
+    (hlim : ∀ v, Tendsto (fun i ↦
+      (x i : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)) v)
+        atTop (𝓝 ((y : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ]
+          Lp ℂ 2 (Measure.count : Measure Γ)) v))) (v : Lp ℂ 2 (Measure.count : Measure Γ)) :
+    Tendsto (fun i ↦ (groupVonNeumannFourierMultiplier hφ (x i) :
+        Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)) v)
+      atTop (𝓝 ((groupVonNeumannFourierMultiplier hφ y :
+        Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)) v)) := by
+  simp_rw [coe_groupVonNeumannFourierMultiplier_apply]
+  exact (L2.countHilbertBasis ℂ Γ).tendsto_schurMultiplier_apply_of_monotone _ _ hmono hlim v
+
 /-- **Normality of Fourier multipliers.** Composing a normal functional on `L(Γ)` with a Fourier
 multiplier gives a normal functional. -/
 theorem isNormalFunctional_comp_groupVonNeumannFourierMultiplier
@@ -188,8 +206,7 @@ theorem isNormalFunctional_comp_groupVonNeumannFourierMultiplier
   · simp_rw [coe_groupVonNeumannFourierMultiplier_apply]
     exact (OrderHomClass.mono (fourierSchurMultiplier hφ)).comp hmono
   rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]
-  simp_rw [coe_groupVonNeumannFourierMultiplier_apply]
-  exact (L2.countHilbertBasis ℂ Γ).tendsto_schurMultiplier_apply_of_monotone _ _ hmono hlim
+  exact tendsto_groupVonNeumannFourierMultiplier_of_monotone hφ hmono hlim
 
 /-- On the GNS space of the canonical trace, a Fourier multiplier acts diagonally in the canonical
 Hilbert basis `[u_g]`, with entries `φ`. -/

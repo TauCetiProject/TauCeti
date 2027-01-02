@@ -27,8 +27,9 @@ process without negative jumps:
   `-a`, the first-passage time `TauCeti.Cadlag.firstPassage` of the negated path. At a finite
   passage time the path is at most `-a` (`TauCeti.Cadlag.apply_firstPassageBelow_le`). It is
   equal to `-a` there if it starts at least at `-a` and has no negative jump at that time
-  (`TauCeti.Cadlag.apply_firstPassageBelow`). The passage time is nondecreasing and
-  right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
+  (`TauCeti.Cadlag.apply_firstPassageBelow`), and it is then at least `-a` up to and including
+  that time (`TauCeti.Cadlag.le_apply_of_le_firstPassageBelow`). The passage time is nondecreasing
+  and right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
   `TauCeti.Cadlag.isRightContinuous_firstPassageBelow`).
 * `TauCeti.Cadlag.runningInf x` is the running infimum `I t = inf_{s ≤ t} x s` of `x`, the
   negated running supremum of the negated path, again a càdlàg path: its value at `t` is
@@ -215,6 +216,21 @@ theorem firstPassageBelow_eq_zero_of_apply_zero_lt (h : x 0 < -a) : firstPassage
   rw [firstPassageBelow_def]
   exact firstPassage_eq_zero_of_lt_apply_zero (by rwa [negPath_apply, lt_neg])
 
+/-- The path `t ↦ -c * t`, for `c > 0`, first passes below `-a` at time `max (a / c) 0`.
+In particular, it passes immediately when `a ≤ 0`. -/
+theorem firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul {c : ℝ} (hc : 0 < c)
+    (hx : ∀ t, x t = -c * t) : firstPassageBelow a x = ENNReal.ofReal (a / c) := by
+  by_cases ha : 0 ≤ a
+  · let t : ℝ≥0 := ⟨a / c, div_nonneg ha hc.le⟩
+    have ht : (t : ℝ) = a / c := rfl
+    have hiff (s : ℝ≥0) : x s < -a ↔ t < s := by
+      rw [hx s, ← NNReal.coe_lt_coe, ht, div_lt_iff₀ hc]
+      constructor <;> intro h <;> linarith
+    rw [firstPassageBelow_eq_coe_of_forall_apply_lt_iff hiff]
+    exact (ENNReal.ofReal_coe_nnreal (p := t)).symm
+  · rw [ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (le_of_not_ge ha) hc.le)]
+    exact firstPassageBelow_eq_zero_of_apply_zero_lt (by simp [hx, lt_of_not_ge ha])
+
 /-- At a finite first-passage time below `-a` the path is at most `-a`, by right continuity. It
 need not be strictly below `-a` there: `t ↦ -t` passes below `-1` at time `1`, where it equals
 `-1`. -/
@@ -232,6 +248,18 @@ theorem apply_firstPassageBelow
   rw [firstPassageBelow_def] at hx h ⊢
   simpa only [negPath_apply, neg_eq_iff_eq_neg] using
     apply_firstPassage (x := negPath x) (by simpa using hx) (by simpa using neg_le.1 h0) h
+
+/-- Up to and including its first-passage time below `-a`, a path that starts at least at `-a` stays
+at least `-a`, at each time where it has no negative jump. The jump condition is needed only at the
+passage time itself: before it, see `TauCeti.Cadlag.le_apply_of_lt_firstPassageBelow`. -/
+theorem le_apply_of_le_firstPassageBelow (hx : leftLim x t ≤ x t) (h0 : -a ≤ x 0)
+    (h : (t : ℝ≥0∞) ≤ firstPassageBelow a x) : -a ≤ x t := by
+  rcases h.lt_or_eq with hlt | heq
+  · exact le_apply_of_lt_firstPassageBelow hlt
+  · have hpass := apply_firstPassageBelow (a := a) (x := x)
+      (by rw [← heq]; simpa using hx) h0 (by rw [← heq]; exact ENNReal.coe_ne_top)
+    rw [← heq] at hpass
+    simpa using hpass.ge
 
 /-- The first-passage time below `-a` is nondecreasing in `a`. -/
 theorem monotone_firstPassageBelow (x : Cadlag ℝ) : Monotone fun a ↦ firstPassageBelow a x := by

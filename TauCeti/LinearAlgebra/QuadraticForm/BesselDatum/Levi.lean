@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.BesselDatum
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Flag.Levi
 import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 
 /-!
 # The flag stabilizer and Levi subgroup of an orthogonal Bessel datum
@@ -19,16 +18,25 @@ vectors `e₁, …, e_ℓ`, dual vectors `e₋₁, …, e₋ℓ` and middle spac
 `V_ℓ = ⟨e₋ℓ, …, e₋₁, e₁, …, e_ℓ⟩^⊥`. Forgetting the anisotropic vector `w`, the datum still
 determines
 
-* the stabilizer in `SO(V)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩`, the
-  complete-flag parabolic subgroup, whose unipotent radical carries the Bessel character;
-* inside it, the Levi subgroup `GL₁^ℓ × SO(V_ℓ)` of the transformations mapping every line `⟨eᵢ⟩`
-  and every line `⟨e₋ᵢ⟩` into itself.
+* the stabilizer in `SO(V)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩`, whose normal
+  subgroup `N_ℓ` (`TauCeti.OrthogonalBesselDatum.besselUnipotent`) carries the Bessel character;
+* inside it, the Levi subgroup of the transformations mapping every line `⟨eᵢ⟩` and every line
+  `⟨e₋ᵢ⟩` into itself, which is a complement of `N_ℓ`.
 
-The factor `GL₁^ℓ` is the split torus `t ↦ diag(t₁, …, t_ℓ, t_ℓ⁻¹, …, t₁⁻¹)`, acting on `eᵢ` by
-`tᵢ`, on `e₋ᵢ` by `tᵢ⁻¹` and trivially on `V_ℓ`; it is the torus of the hyperbolic family
-`(eᵢ, ⅟2 • e₋ᵢ)`. The factor `SO(V_ℓ)` acts by extension by the identity of the span of the
-`e±ᵢ`. Over a field, in finite dimension, the two factors commute and together make up the Levi
-subgroup.
+For a finite-dimensional nondegenerate quadratic space over a field of characteristic not two, the
+flag stabilizer is a parabolic subgroup, with unipotent radical `N_ℓ` and this Levi subgroup.
+
+Over a field, in finite dimension, the Levi subgroup is `GL₁^ℓ × SO(V_ℓ)`. The factor `GL₁^ℓ` is the
+split torus `t ↦ diag(t₁, …, t_ℓ, t_ℓ⁻¹, …, t₁⁻¹)`, acting on `eᵢ` by `tᵢ`, on `e₋ᵢ` by `tᵢ⁻¹` and
+trivially on `V_ℓ`; it is the torus of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`. The factor `SO(V_ℓ)`
+acts by extension by the identity of the span of the `e±ᵢ`.
+
+The flag stabilizer and the Levi subgroup are those of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`
+(`TauCeti.OrthogonalBesselDatum.isHyperbolicFamily`), so the results on hyperbolic families apply
+to them; in particular
+`QuadraticMap.IsHyperbolicFamily.isLocalComplement_flagUnipotent_leviSubgroup` is the Levi
+decomposition of the flag stabilizer. This file adds the description of the two factors of the Levi
+subgroup and of its action on the vectors `e₋ᵢ` themselves.
 
 ## Main definitions
 
@@ -45,13 +53,12 @@ subgroup.
 
 ## Main results
 
-* `TauCeti.OrthogonalBesselDatum.leviSubgroup_le_flagStabilizer`: the Levi subgroup stabilizes the
-  flag.
+* `TauCeti.OrthogonalBesselDatum.isHyperbolicFamily`: the pairs `(eᵢ, ⅟2 • e₋ᵢ)` form a hyperbolic
+  family.
 * `TauCeti.OrthogonalBesselDatum.besselSubgroup_le_leviSubgroup`: the Bessel subgroup lies in the
   Levi subgroup.
-* `TauCeti.OrthogonalBesselDatum.apply_e_eq_leviUnits_smul`,
-  `TauCeti.OrthogonalBesselDatum.apply_f_eq_leviUnits_inv_smul`: an element of the Levi subgroup
-  scales `eᵢ` by a unit `tᵢ` and `e₋ᵢ` by `tᵢ⁻¹`.
+* `TauCeti.OrthogonalBesselDatum.apply_f_eq_leviUnits_inv_smul`: an element of the Levi subgroup
+  with scalars `tᵢ` on the `eᵢ` scales `e₋ᵢ` by `tᵢ⁻¹`.
 * `TauCeti.OrthogonalBesselDatum.leviUnits_leviTorus`: the torus is a section of `leviUnits`.
 * `TauCeti.OrthogonalBesselDatum.leviSubgroupEquiv_apply`: the Levi decomposition sends `(t, h)`
   to `leviTorus t * leviMiddle h`.
@@ -71,8 +78,6 @@ public section
 
 open Module QuadraticMap TauCeti.QuadraticMap
 
-open scoped Pointwise
-
 namespace TauCeti
 
 namespace OrthogonalBesselDatum
@@ -82,180 +87,7 @@ section CommRing
 variable {R M : Type*} [CommRing R] [Invertible (2 : R)] [AddCommGroup M] [Module R M]
   {Q : QuadraticForm R M} {ℓ : ℕ} (D : OrthogonalBesselDatum Q ℓ)
 
-/-! ### The flag stabilizer -/
-
-/-- The stabilizer in `SO(Q)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩` of a
-Bessel datum: the complete-flag parabolic subgroup. -/
-noncomputable def flagStabilizer : Subgroup (specialOrthogonalGroup Q) :=
-  ⨅ j, MulAction.stabilizer (specialOrthogonalGroup Q) (spanFlag R D.e j)
-
-@[simp]
-theorem mem_flagStabilizer_iff {g : specialOrthogonalGroup Q} :
-    g ∈ D.flagStabilizer ↔
-      ∀ j, (spanFlag R D.e j).map (g : M ≃ₗ[R] M).toLinearMap = spanFlag R D.e j := by
-  -- The pointwise action of `g` on submodules is `Submodule.map` along `g`.
-  have hg : DistribSMul.toLinearMap R M (g : M ≃ₗ[R] M) = (g : M ≃ₗ[R] M).toLinearMap :=
-    LinearMap.ext fun x ↦ by
-      rw [DistribSMul.toLinearMap_apply, LinearEquiv.smul_def, LinearEquiv.coe_toLinearMap]
-  simp only [flagStabilizer, Subgroup.mem_iInf, MulAction.mem_stabilizer_iff]
-  refine forall_congr' fun j ↦ ?_
-  rw [Subgroup.smul_def, Submodule.pointwise_smul_def, hg]
-
-/-! ### The Levi subgroup -/
-
-section Lines
-
-variable {D} {g : M ≃ₗ[R] M} {i : Fin ℓ}
-
-/-- A map sending `eᵢ` into the line `⟨eᵢ⟩` scales it by `B(e₋ᵢ, g eᵢ)`. -/
-private theorem apply_e_eq_smul (he : g (D.e i) ∈ R ∙ D.e i) :
-    g (D.e i) = associated Q (D.f i) (g (D.e i)) • D.e i := by
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp he
-  simp [← ha]
-
-/-- A map sending `e₋ᵢ` into the line `⟨e₋ᵢ⟩` scales it by `B(eᵢ, g e₋ᵢ)`. -/
-private theorem apply_f_eq_smul (hf : g (D.f i) ∈ R ∙ D.f i) :
-    g (D.f i) = associated Q (D.e i) (g (D.f i)) • D.f i := by
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hf
-  simp [← ha]
-
-/-- An orthogonal map scaling `eᵢ` and `e₋ᵢ` scales them by mutually inverse scalars, since it
-preserves `B(eᵢ, e₋ᵢ) = 1`. -/
-private theorem associated_apply_e_mul_associated_apply_f (hg : g ∈ orthogonalGroup Q)
-    (he : g (D.e i) ∈ R ∙ D.e i) (hf : g (D.f i) ∈ R ∙ D.f i) :
-    associated Q (D.f i) (g (D.e i)) * associated Q (D.e i) (g (D.f i)) = 1 := by
-  have h := BilinForm.isIsometry_iff.mp (isIsometry_associated_of_mem_orthogonalGroup hg)
-    (D.e i) (D.f i)
-  simp only [LinearEquiv.coe_toLinearMap] at h
-  rw [apply_e_eq_smul he, apply_f_eq_smul hf] at h
-  simpa [mul_comm] using h
-
-/-- If an orthogonal map scales `eᵢ` and `e₋ᵢ`, its inverse scales `eᵢ`. -/
-private theorem symm_apply_e_mem (hg : g ∈ orthogonalGroup Q) (he : g (D.e i) ∈ R ∙ D.e i)
-    (hf : g (D.f i) ∈ R ∙ D.f i) : g.symm (D.e i) ∈ R ∙ D.e i := by
-  refine Submodule.mem_span_singleton.mpr ⟨associated Q (D.e i) (g (D.f i)), ?_⟩
-  rw [eq_comm, LinearEquiv.symm_apply_eq, map_smul, apply_e_eq_smul he, smul_smul, mul_comm,
-    associated_apply_e_mul_associated_apply_f hg he hf, one_smul]
-
-/-- If an orthogonal map scales `eᵢ` and `e₋ᵢ`, its inverse scales `e₋ᵢ`. -/
-private theorem symm_apply_f_mem (hg : g ∈ orthogonalGroup Q) (he : g (D.e i) ∈ R ∙ D.e i)
-    (hf : g (D.f i) ∈ R ∙ D.f i) : g.symm (D.f i) ∈ R ∙ D.f i := by
-  refine Submodule.mem_span_singleton.mpr ⟨associated Q (D.f i) (g (D.e i)), ?_⟩
-  rw [eq_comm, LinearEquiv.symm_apply_eq, map_smul, apply_f_eq_smul hf, smul_smul,
-    associated_apply_e_mul_associated_apply_f hg he hf, one_smul]
-
-end Lines
-
-/-- The *Levi subgroup* `GL₁^ℓ × SO(V_ℓ)` of the flag stabilizer of a Bessel datum: the special
-orthogonal transformations mapping every line `⟨eᵢ⟩` and every line `⟨e₋ᵢ⟩` into itself. Such a
-transformation scales `eᵢ` by a unit `tᵢ` and `e₋ᵢ` by `tᵢ⁻¹`
-(`apply_e_eq_leviUnits_smul`, `apply_f_eq_leviUnits_inv_smul`), and over a field, in finite
-dimension, it is the product of a torus element and an element of `SO(V_ℓ)`
-(`leviSubgroupEquiv`). -/
-noncomputable def leviSubgroup : Subgroup (specialOrthogonalGroup Q) where
-  carrier := {g | ∀ i, (g : M ≃ₗ[R] M) (D.e i) ∈ R ∙ D.e i ∧ (g : M ≃ₗ[R] M) (D.f i) ∈ R ∙ D.f i}
-  mul_mem' {g h} hg hh i := by
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hh i).1
-    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hh i).2
-    rw [Subgroup.coe_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← ha, ← hb,
-      map_smul, map_smul]
-    exact ⟨Submodule.smul_mem _ _ (hg i).1, Submodule.smul_mem _ _ (hg i).2⟩
-  one_mem' i := by simp [Submodule.mem_span_singleton_self]
-  inv_mem' {g} hg i := by
-    have hO := specialOrthogonalGroup_le_orthogonalGroup Q g.property
-    rw [Subgroup.coe_inv, LinearEquiv.coe_inv]
-    exact ⟨symm_apply_e_mem hO (hg i).1 (hg i).2, symm_apply_f_mem hO (hg i).1 (hg i).2⟩
-
-@[simp]
-theorem mem_leviSubgroup_iff {g : specialOrthogonalGroup Q} :
-    g ∈ D.leviSubgroup ↔
-      ∀ i, (g : M ≃ₗ[R] M) (D.e i) ∈ R ∙ D.e i ∧ (g : M ≃ₗ[R] M) (D.f i) ∈ R ∙ D.f i :=
-  Iff.rfl
-
-/-- The Bessel subgroup, which fixes every `eᵢ` and every `e₋ᵢ`, lies in the Levi subgroup. -/
-theorem besselSubgroup_le_leviSubgroup : D.besselSubgroup ≤ D.leviSubgroup := fun g hg i ↦ by
-  obtain ⟨he, hf, -⟩ := D.mem_besselSubgroup_iff.mp hg
-  rw [he, hf]
-  exact ⟨Submodule.mem_span_singleton_self _, Submodule.mem_span_singleton_self _⟩
-
-/-- The scalars by which an element of the Levi subgroup acts on the vectors `eᵢ`, as a
-homomorphism to `GL₁^ℓ`: `g eᵢ = tᵢ • eᵢ` (`apply_e_eq_leviUnits_smul`) and
-`g e₋ᵢ = tᵢ⁻¹ • e₋ᵢ` (`apply_f_eq_leviUnits_inv_smul`). -/
-noncomputable def leviUnits : D.leviSubgroup →* (Fin ℓ → Rˣ) where
-  toFun g i :=
-    { val := associated Q (D.f i) (((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i))
-      inv := associated Q (D.e i) (((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.f i))
-      val_inv := associated_apply_e_mul_associated_apply_f
-        (specialOrthogonalGroup_le_orthogonalGroup Q (g : specialOrthogonalGroup Q).property)
-        (g.property i).1 (g.property i).2
-      inv_val := by
-        rw [mul_comm]
-        exact associated_apply_e_mul_associated_apply_f
-          (specialOrthogonalGroup_le_orthogonalGroup Q (g : specialOrthogonalGroup Q).property)
-          (g.property i).1 (g.property i).2 }
-  map_one' := by
-    funext i
-    ext
-    simp
-  map_mul' g h := by
-    funext i
-    ext
-    simp only [Subgroup.coe_mul, mul_apply_eq_comp, Pi.mul_apply, Units.val_mul]
-    rw [apply_e_eq_smul (h.property i).1]
-    simp [mul_comm]
-
-theorem coe_leviUnits_apply (g : D.leviSubgroup) (i : Fin ℓ) :
-    (D.leviUnits g i : R) =
-      associated Q (D.f i) (((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i)) :=
-  (rfl)
-
-theorem coe_inv_leviUnits_apply (g : D.leviSubgroup) (i : Fin ℓ) :
-    (((D.leviUnits g i)⁻¹ : Rˣ) : R) =
-      associated Q (D.e i) (((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.f i)) :=
-  (rfl)
-
-/-- An element of the Levi subgroup scales `eᵢ` by the unit `tᵢ`. -/
-@[simp]
-theorem apply_e_eq_leviUnits_smul (g : D.leviSubgroup) (i : Fin ℓ) :
-    ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i) = (D.leviUnits g i : R) • D.e i :=
-  apply_e_eq_smul (g.property i).1
-
-/-- An element of the Levi subgroup scales `e₋ᵢ` by the unit `tᵢ⁻¹`. -/
-@[simp]
-theorem apply_f_eq_leviUnits_inv_smul (g : D.leviSubgroup) (i : Fin ℓ) :
-    ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.f i) =
-      (((D.leviUnits g i)⁻¹ : Rˣ) : R) • D.f i :=
-  apply_f_eq_smul (g.property i).2
-
-/-- An element of the Levi subgroup maps the span of the `eᵢ` and `e₋ᵢ` into itself. -/
-private theorem apply_mem_span_of_mem_leviSubgroup (g : D.leviSubgroup) {x : M}
-    (hx : x ∈ Submodule.span R (Set.range D.e ∪ Set.range D.f)) :
-    ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) x ∈
-      Submodule.span R (Set.range D.e ∪ Set.range D.f) := by
-  refine (Submodule.map_span_le ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M).toLinearMap _ _).mpr
-    ?_ (Submodule.mem_map_of_mem hx)
-  rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-  · rw [LinearEquiv.coe_toLinearMap, apply_e_eq_leviUnits_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (Or.inl ⟨i, rfl⟩))
-  · rw [LinearEquiv.coe_toLinearMap, apply_f_eq_leviUnits_inv_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (Or.inr ⟨i, rfl⟩))
-
-/-- The Levi subgroup stabilizes the isotropic flag. -/
-theorem leviSubgroup_le_flagStabilizer : D.leviSubgroup ≤ D.flagStabilizer := by
-  refine fun g hg ↦ D.mem_flagStabilizer_iff.mpr fun j ↦ ?_
-  -- Each step of the flag adjoins a line `⟨eᵢ⟩`, which `g` maps to `⟨tᵢ • eᵢ⟩ = ⟨eᵢ⟩`.
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    by_cases hj : j < ℓ
-    · have hsucc := spanFlag_succ (R := R) (x := D.e) ⟨j, hj⟩
-      rw [Fin.val_mk] at hsucc
-      rw [hsucc]
-      simp [Submodule.map_sup, ih, Submodule.map_span, D.apply_e_eq_leviUnits_smul ⟨g, hg⟩,
-        Submodule.span_singleton_smul_eq (Units.isUnit _)]
-    · rwa [spanFlag_of_le (Nat.le_succ_of_le (not_lt.mp hj)), ← spanFlag_of_le (not_lt.mp hj)]
-
-/-! ### The split torus of the Levi subgroup -/
+/-! ### The flag stabilizer and the Levi subgroup -/
 
 /-- The pairs `(eᵢ, ⅟2 • e₋ᵢ)` of a Bessel datum form a hyperbolic family: the polar form
 `polar Q = 2 • B` pairs them to `δᵢₖ`. -/
@@ -269,6 +101,76 @@ theorem isHyperbolicFamily : IsHyperbolicFamily Q D.e fun i ↦ (⅟2 : R) • D
   polar_right_right _ _ _ := by
     simp [polar_eq_two_nsmul_associated]
 
+/-- The stabilizer in `SO(Q)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩` of a
+Bessel datum. For a finite-dimensional nondegenerate quadratic space over a field of characteristic
+not two, it is a parabolic subgroup. -/
+noncomputable abbrev flagStabilizer : Subgroup (specialOrthogonalGroup Q) :=
+  QuadraticMap.flagStabilizer Q D.e
+
+/-- The *Levi subgroup* of the flag stabilizer of a Bessel datum, which is that of the hyperbolic
+family `(eᵢ, ⅟2 • e₋ᵢ)`: the special orthogonal transformations mapping every line
+`⟨eᵢ⟩` and every line `⟨e₋ᵢ⟩` into itself (`mem_leviSubgroup_iff`). Such a transformation scales
+`eᵢ` by a unit `tᵢ` and `e₋ᵢ` by `tᵢ⁻¹` (`IsHyperbolicFamily.apply_left_eq_leviUnits_smul`,
+`apply_f_eq_leviUnits_inv_smul`). Over a field, in finite dimension, the Levi subgroup is
+`GL₁^ℓ × SO(V_ℓ)` (`leviSubgroupEquiv`). -/
+noncomputable abbrev leviSubgroup : Subgroup (specialOrthogonalGroup Q) :=
+  D.isHyperbolicFamily.leviSubgroup
+
+theorem mem_leviSubgroup_iff {g : specialOrthogonalGroup Q} :
+    g ∈ D.leviSubgroup ↔
+      ∀ i, (g : M ≃ₗ[R] M) (D.e i) ∈ R ∙ D.e i ∧ (g : M ≃ₗ[R] M) (D.f i) ∈ R ∙ D.f i := by
+  have h2 : IsUnit (⅟2 : R) := isUnit_of_invertible _
+  simp only [IsHyperbolicFamily.mem_leviSubgroup_iff, Submodule.span_singleton_smul_eq h2,
+    map_smul, Submodule.smul_mem_iff_of_isUnit _ h2]
+
+/-- The Bessel subgroup, which fixes every `eᵢ` and every `e₋ᵢ`, lies in the Levi subgroup. -/
+theorem besselSubgroup_le_leviSubgroup : D.besselSubgroup ≤ D.leviSubgroup := fun g hg ↦
+  D.mem_leviSubgroup_iff.mpr fun i ↦ by
+  obtain ⟨he, hf, -⟩ := D.mem_besselSubgroup_iff.mp hg
+  rw [he, hf]
+  exact ⟨Submodule.mem_span_singleton_self _, Submodule.mem_span_singleton_self _⟩
+
+/-- The scalars by which an element of the Levi subgroup acts on the vectors `eᵢ`, as a
+homomorphism to `GL₁^ℓ`: `g eᵢ = tᵢ • eᵢ` (`IsHyperbolicFamily.apply_left_eq_leviUnits_smul`) and
+`g e₋ᵢ = tᵢ⁻¹ • e₋ᵢ` (`apply_f_eq_leviUnits_inv_smul`). -/
+noncomputable abbrev leviUnits : D.leviSubgroup →* (Fin ℓ → Rˣ) :=
+  D.isHyperbolicFamily.leviUnits
+
+theorem coe_leviUnits_apply (g : D.leviSubgroup) (i : Fin ℓ) :
+    (D.leviUnits g i : R) =
+      associated Q (D.f i) (((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i)) := by
+  rw [IsHyperbolicFamily.coe_leviUnits_apply, polar_smul_left, polar_eq_two_nsmul_associated]
+  simp
+
+/-- An element of the Levi subgroup scales `e₋ᵢ` by the unit `tᵢ⁻¹`. -/
+@[simp]
+theorem apply_f_eq_leviUnits_inv_smul (g : D.leviSubgroup) (i : Fin ℓ) :
+    ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.f i) =
+      (((D.leviUnits g i)⁻¹ : Rˣ) : R) • D.f i := by
+  have h := congrArg ((2 : R) • ·) (D.isHyperbolicFamily.apply_right_eq_leviUnits_inv_smul g i)
+  simp only [map_smul, smul_invOf_smul] at h
+  rwa [smul_comm (2 : R) (((D.leviUnits g i)⁻¹ : Rˣ) : R), smul_invOf_smul] at h
+
+theorem coe_inv_leviUnits_apply (g : D.leviSubgroup) (i : Fin ℓ) :
+    (((D.leviUnits g i)⁻¹ : Rˣ) : R) =
+      associated Q (D.e i) (((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.f i)) := by
+  simp
+
+/-- An element of the Levi subgroup maps the span of the `eᵢ` and `e₋ᵢ` into itself. -/
+private theorem apply_mem_span_of_mem_leviSubgroup (g : D.leviSubgroup) {x : M}
+    (hx : x ∈ Submodule.span R (Set.range D.e ∪ Set.range D.f)) :
+    ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) x ∈
+      Submodule.span R (Set.range D.e ∪ Set.range D.f) := by
+  refine (Submodule.map_span_le ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M).toLinearMap _ _).mpr
+    ?_ (Submodule.mem_map_of_mem hx)
+  rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
+  · rw [LinearEquiv.coe_toLinearMap, D.isHyperbolicFamily.apply_left_eq_leviUnits_smul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (Or.inl ⟨i, rfl⟩))
+  · rw [LinearEquiv.coe_toLinearMap, apply_f_eq_leviUnits_inv_smul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (Or.inr ⟨i, rfl⟩))
+
+/-! ### The split torus of the Levi subgroup -/
+
 /-- The torus of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)` scales `e₋ᵢ` by `tᵢ⁻¹`. -/
 private theorem specialTorus_apply_f (t : Fin ℓ → Rˣ) (i : Fin ℓ) :
     (D.isHyperbolicFamily.specialTorus t : M ≃ₗ[R] M) (D.f i) =
@@ -280,11 +182,8 @@ private theorem specialTorus_apply_f (t : Fin ℓ → Rˣ) (i : Fin ℓ) :
 /-- The split torus `GL₁^ℓ` of the Levi subgroup: `t` acts on `eᵢ` by `tᵢ`, on `e₋ᵢ` by `tᵢ⁻¹`,
 and trivially on the middle space. -/
 noncomputable def leviTorus : (Fin ℓ → Rˣ) →* D.leviSubgroup :=
-  D.isHyperbolicFamily.specialTorus.codRestrict D.leviSubgroup fun t ↦
-    D.mem_leviSubgroup_iff.mpr fun i ↦ by
-    rw [IsHyperbolicFamily.specialTorus_apply_left, specialTorus_apply_f]
-    exact ⟨Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
-      Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)⟩
+  D.isHyperbolicFamily.specialTorus.codRestrict D.leviSubgroup
+    D.isHyperbolicFamily.specialTorus_mem_leviSubgroup
 
 /-- The torus of the Levi subgroup is the torus of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`. -/
 private theorem coe_leviTorus (t : Fin ℓ → Rˣ) :
@@ -315,11 +214,8 @@ theorem leviTorus_apply_of_mem_middleSpace (t : Fin ℓ → Rˣ) {x : M} (hx : x
 
 /-- The torus is a section of `leviUnits`: the torus element `t` scales `eᵢ` by `tᵢ`. -/
 @[simp]
-theorem leviUnits_leviTorus (t : Fin ℓ → Rˣ) : D.leviUnits (D.leviTorus t) = t := by
-  funext i
-  ext
-  rw [coe_leviUnits_apply, leviTorus_apply_e]
-  simp
+theorem leviUnits_leviTorus (t : Fin ℓ → Rˣ) : D.leviUnits (D.leviTorus t) = t :=
+  D.isHyperbolicFamily.leviUnits_specialTorus t
 
 end CommRing
 

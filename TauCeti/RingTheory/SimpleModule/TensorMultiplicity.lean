@@ -32,6 +32,10 @@ Frobenius pullback. These generators act on `V` by `0`, so `A` acts on `S ⊗ V`
 `TauCeti.apply_mem_multiplicitySubspace_of_sum_map_mem` deduces from `aₙₙ ≠ 0` that `W` is stable
 under every `cₙ`.
 
+The case where `V` is a division algebra `L` over `k` says that an `L`-subspace of `L ⊗ S` stable
+under `A` is `0` or everything (`TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem`). If `k`
+is a field, then `L ⊗ S` is nonzero, so `S` stays simple after scalar extension to `L`.
+
 ## Main definitions
 
 * `Submodule.multiplicitySubspace`: the submodule of all `v` with `s ⊗ v ∈ P` for every `s`.
@@ -46,6 +50,9 @@ under every `cₙ`.
   operators, from the stability of `S ⊗ W` under a triangular family.
 * `TauCeti.eq_bot_or_eq_top_of_sum_map_mem`: the resulting criterion for `S ⊗ V` to have no
   proper nonzero stable submodule.
+* `TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem`: if `S` is simple with scalar
+  endomorphisms, `L ⊗ S` has no proper nonzero `L`-subspace stable under `A`, for a division algebra
+  `L` over `k`.
 
 ## References
 
@@ -209,6 +216,41 @@ theorem eq_bot_or_eq_top_of_sum_map_mem {I : Type*}
     apply_mem_multiplicitySubspace_of_sum_map_mem (ha i) (hP i) n hv).imp
       (fun h => by rw [h, Submodule.tensorSubmodule_bot])
       fun h => by rw [h, Submodule.tensorSubmodule_top]
+
+/-! ### Scalar extension -/
+
+/-- **The scalar extension of a simple module with scalar endomorphisms has no proper nonzero stable
+subspace.** Let `S` be a simple `A`-module whose endomorphisms are the scalars of `k`, and let `L`
+be a division algebra over `k`. Then `L ⊗ S` has no proper nonzero `L`-subspace stable under the
+action of `A` on `S`. If `k` is a field, then `L ⊗ S` is nonzero, so this says that `S` stays simple
+under scalar extension to `L`.
+
+By the Jacobson density theorem the condition on `S` says that `A` acts on `S` by a dense ring of
+`k`-linear endomorphisms. If `k` is a field, it holds in particular for `A = Module.End k S`. -/
+theorem eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem {L : Type*} [DivisionRing L] [Algebra k L]
+    (hEnd : Function.Surjective (algebraMap k (Module.End A S))) (W : Submodule L (L ⊗[k] S))
+    (hW : ∀ a : A, ∀ x ∈ W, (Algebra.lsmul k k S a).baseChange L x ∈ W) : W = ⊥ ∨ W = ⊤ := by
+  -- With the factors exchanged, `W` is an `A`-submodule `P` of `S ⊗ L`.
+  let P : Submodule A (S ⊗[k] L) :=
+    { W.toAddSubmonoid.comap (TensorProduct.comm k S L).toLinearMap with
+      smul_mem' a x hx := by
+        have h (x : S ⊗[k] L) : TensorProduct.comm k S L (a • x) =
+            (Algebra.lsmul k k S a).baseChange L (TensorProduct.comm k S L x) := by
+          rw [AlgebraTensorModule.smul_eq_lsmul_rTensor, LinearMap.baseChange_eq_lTensor,
+            LinearMap.lTensor_comm]
+        exact (congrArg (· ∈ W) (h x)).mpr (hW a _ hx) }
+  have hP (x : S ⊗[k] L) : x ∈ P ↔ TensorProduct.comm k S L x ∈ W := Iff.rfl
+  by_cases h : P.multiplicitySubspace = ⊥
+  · refine .inl ((Submodule.eq_bot_iff _).2 fun x hx ↦ ?_)
+    rw [← Submodule.tensorSubmodule_multiplicitySubspace hEnd P, h,
+      Submodule.tensorSubmodule_bot] at hP
+    simpa using (hP ((TensorProduct.comm k S L).symm x)).2 (by simpa using hx)
+  · obtain ⟨l, hl, hl0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+    refine .inr (eq_top_iff.2 fun x _ ↦ ?_)
+    induction x with
+    | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
+    | tmul c s =>
+      simpa [smul_tmul', mul_assoc, hl0] using W.smul_mem (c * l⁻¹) ((hP _).1 (hl s))
 
 end Simple
 

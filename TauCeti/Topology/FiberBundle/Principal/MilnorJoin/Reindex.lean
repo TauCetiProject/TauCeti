@@ -33,21 +33,14 @@ namespace TauCeti.MilnorTotalSpace
 
 variable {G : Type*} (τ : ℕ ↪ ℕ)
 
-/-- The map of vertices of the join that moves the index along `τ` and keeps the label. -/
-private def reindexVertex (v : Σ _ : ℕ, G) : Σ _ : ℕ, G := ⟨τ v.1, v.2⟩
-
-private theorem reindexVertex_injective : Injective (reindexVertex (G := G) τ) := by
-  rintro ⟨i, a⟩ ⟨j, b⟩ h
-  obtain ⟨h₁, h₂⟩ := Sigma.mk.inj h
-  exact Sigma.ext (τ.injective h₁) h₂
-
 private def reindexPt (p : MilnorTotalSpace G) : MilnorTotalSpace G :=
   letI := Classical.decEq ℕ; letI := Classical.decEq G
   ofRealization ((indexedJoinMap (A := fun _ : ℕ ↦ G) (B := fun _ : ℕ ↦ G) τ τ.injective
     fun _ ↦ _root_.id).realizationMap p.toRealization)
 
 private theorem val_reindexPt (p : MilnorTotalSpace G) :
-    (reindexPt τ p).val = Finsupp.mapDomain (reindexVertex τ) p.val := by
+    (reindexPt τ p).val =
+      Finsupp.mapDomain (Sigma.map τ fun _ ↦ _root_.id : (Σ _ : ℕ, G) → Σ _ : ℕ, G) p.val := by
   let _ := Classical.decEq ℕ; let _ := Classical.decEq G
   have hp : p.val = p.toRealization.val := val_ofRealization p.toRealization
   rw [reindexPt, val_ofRealization, hp]
@@ -59,7 +52,8 @@ private theorem val_reindexPt (p : MilnorTotalSpace G) :
 
 private theorem weight_reindexPt (p : MilnorTotalSpace G) (i : ℕ) :
     weight i (reindexPt τ p) = extend τ (weight · p) 0 i := by
-  have h : Sigma.fst ∘ reindexVertex (G := G) τ = τ ∘ Sigma.fst := rfl
+  have h : Sigma.fst ∘ (Sigma.map τ fun _ ↦ _root_.id : (Σ _ : ℕ, G) → Σ _ : ℕ, G) =
+      τ ∘ Sigma.fst := rfl
   rw [weight_def, val_reindexPt, ← Finsupp.mapDomain_comp, h, Finsupp.mapDomain_comp,
     Finsupp.coe_mapDomain_eq_extend τ.injective]
   exact congrArg (extend τ · 0 i) (funext fun j ↦ (weight_def j p).symm)
@@ -67,8 +61,9 @@ private theorem weight_reindexPt (p : MilnorTotalSpace G) (i : ℕ) :
 private theorem label_reindexPt {p : MilnorTotalSpace G} {i : ℕ} (hi : 0 < weight i p) :
     label (τ i) (reindexPt τ p) = label i p := by
   refine (eq_label_of_val_pos ?_).symm
-  have h : (⟨τ i, label i p⟩ : Σ _ : ℕ, G) = reindexVertex τ ⟨i, label i p⟩ := rfl
-  rwa [val_reindexPt, h, Finsupp.mapDomain_apply_of_injective (reindexVertex_injective τ),
+  have h : (⟨τ i, label i p⟩ : Σ _ : ℕ, G) = Sigma.map τ (fun _ ↦ _root_.id) ⟨i, label i p⟩ := rfl
+  rwa [val_reindexPt, h, Finsupp.mapDomain_apply_of_injective
+      (τ.injective.sigma_map fun _ ↦ injective_id),
     val_label_eq_weight (mem_coordSet_iff.2 hi)]
 
 variable [TopologicalSpace G]

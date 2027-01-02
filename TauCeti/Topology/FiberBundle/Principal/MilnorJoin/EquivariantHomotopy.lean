@@ -51,6 +51,10 @@ theorem MilnorClassifyingSpace.homotopic_of_equivariant [Group G] [SMul Gᵐᵒ�
   refine ⟨hq.liftHomotopy ((ContinuousMap.Homotopy.refl π).comp K.toHomotopy) ?_ hf' hg'⟩
   intro s x y hxy
   obtain ⟨a, rfl⟩ := hqG x y hxy
-  exact ((congrArg π (K.prop s a x)).trans (milnorClassifyingSpaceProj_smul (op a) _)).symm
+  have h : K.toHomotopy (s, op a • x) = op a • K.toHomotopy (s, x) := by
+    simpa only [ContinuousMap.Homotopy.curry_apply] using K.prop s a x
+  simp only [ContinuousMap.Homotopy.comp_apply, ContinuousMap.Homotopy.refl_apply]
+  rw [h]
+  exact (milnorClassifyingSpaceProj_smul (op a) _).symm
 
 end TauCeti

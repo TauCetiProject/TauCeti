@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+
 /-!
 # Nonnegative real powers with nonnegative rational exponents
 
@@ -42,7 +44,7 @@ theorem rpow_inv_nnratCast_pow_num (x : ℝ≥0) {q : ℚ≥0} (hq : q ≠ 0) :
 /-- For `0 < x < 1` and `q ≠ 0`, the power `x ^ (1 / q)` lies in `(0, 1)`. -/
 theorem rpow_inv_nnratCast_mem_Ioo {x : ℝ≥0} (hx : x ∈ Set.Ioo 0 1) {q : ℚ≥0} (hq : q ≠ 0) :
     x ^ ((q : ℝ)⁻¹) ∈ Set.Ioo 0 1 :=
-  ⟨rpow_pos hx.1, rpow_lt_one hx.2 (inv_pos.mpr (by positivity))⟩
+  rpow_mem_Ioo hx (by positivity)
 
 /-- For `x ≤ 1`, the power `x ^ (1 / q)` is monotone in `q ≠ 0`. -/
 theorem rpow_inv_nnratCast_le_rpow_inv_nnratCast {x : ℝ≥0} (hx : x ≤ 1) {q q' : ℚ≥0}

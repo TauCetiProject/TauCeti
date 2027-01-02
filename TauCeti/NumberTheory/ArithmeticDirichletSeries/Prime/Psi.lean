@@ -165,9 +165,10 @@ theorem primePsi_empty (x : ℝ) : primePsi K (∅ : Set (HeightOneSpectrum (�
   simp [primePsi_apply]
 
 /-- Chebyshev's `ψ` is nonnegative. -/
-theorem primePsi_nonneg (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) : 0 ≤ primePsi K S x :=
-  primePowerSummatory_nonneg K _
-    (fun A ↦ Set.indicator_nonneg (fun A _ ↦ primePowerWeight_nonneg A) A) x
+theorem primePsi_nonneg (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) : 0 ≤ primePsi K S x := by
+  rw [primePsi_apply]
+  exact Finset.sum_nonneg
+    fun A _ ↦ Set.indicator_nonneg (fun A _ ↦ primePowerWeight_nonneg A) A
 
 /-- Chebyshev's `ψ` is monotone in the inclusive cutoff. -/
 theorem primePsi_mono (S : Set (HeightOneSpectrum (𝓞 K))) : Monotone (primePsi K S) :=
@@ -221,7 +222,7 @@ theorem primeTheta_le_primePsi (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) 
     primeTheta K S x ≤ primePsi K S x := by
   rw [← sub_nonneg, primePsi_sub_primeTheta]
   exact primePowerSummatory_nonneg K _
-    (fun A ↦ Set.indicator_nonneg (fun A _ ↦ higherPrimePowerWeight_nonneg A) A) x
+    fun A _ ↦ Set.indicator_nonneg (fun A _ ↦ higherPrimePowerWeight_nonneg A) A
 
 /-! ### Removing the higher prime powers -/
 

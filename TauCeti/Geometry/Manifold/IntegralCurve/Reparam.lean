@@ -46,9 +46,12 @@ field, each with its own period.
 ## Main results
 
 * `IsMIntegralCurve.comp_of_hasDerivAt`: a change of time solving `ψ' = h ∘ ψ` turns an integral
-  curve of `X` into one of `Y`.
+  curve of `X` into one of `Y`; `IsMIntegralCurveOn.comp_of_hasDerivWithinAt` is the version on
+  sets.
 * `IsMIntegralCurve.exists_orderIso_isMIntegralCurve_comp`: reparametrization by an order
   automorphism of `ℝ`, for a continuous positive factor which is bounded above.
+* `IsMIntegralCurveOn.exists_isMIntegralCurveOn_comp_Icc`: reparametrization of an integral curve on
+  a compact interval, for a continuous positive factor.
 * `IsMIntegralCurve.exists_homeomorph_isMIntegralCurve_comp_of_abs_le`: reparametrization by a
   homeomorphism of `ℝ`, for a continuous nonvanishing factor which is bounded.
 * `IsMIntegralCurve.exists_homeomorph_isMIntegralCurve_comp_of_periodic`: reparametrization by a
@@ -73,20 +76,31 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {γ : ℝ → M} {X Y : (x : M) → TangentSpace I x} {T : ℝ} {h : ℝ → ℝ}
 
+/-- **Changing the time of an integral curve on a set.** Let `γ` be an integral curve of `X` on
+`s`, and let `Y (γ r) = h r • X (γ r)` for `r ∈ s`. If `ψ` maps `t` into `s` and solves
+`ψ' = h ∘ ψ` within `t`, then `γ ∘ ψ` is an integral curve of `Y` on `t`. -/
+theorem IsMIntegralCurveOn.comp_of_hasDerivWithinAt {s t : Set ℝ} (hγ : IsMIntegralCurveOn γ X s)
+    (hY : ∀ r ∈ s, Y (γ r) = h r • X (γ r)) {ψ : ℝ → ℝ} (hψs : MapsTo ψ t s)
+    (hψ : ∀ r ∈ t, HasDerivWithinAt ψ (h (ψ r)) t r) : IsMIntegralCurveOn (γ ∘ ψ) Y t :=
+  fun r hr ↦ by
+    have hcomp := (hγ (ψ r) (hψs hr)).comp r (hψ r hr).hasFDerivWithinAt.hasMFDerivWithinAt hψs
+    have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (Y ((γ ∘ ψ) r)) =
+        (1 : ℝ →L[ℝ] ℝ).smulRight (X (γ (ψ r))) ∘L .toSpanSingleton ℝ (h (ψ r)) := by
+      ext
+      simp [hY (ψ r) (hψs hr)]
+    rw [heq]
+    exact hcomp
+
 namespace IsMIntegralCurve
 
 /-- **Changing the time of an integral curve.** Let `γ` be an integral curve of `X`, and let
 `Y (γ t) = h t • X (γ t)` for every `t`. If `ψ` solves `ψ' = h ∘ ψ`, then `γ ∘ ψ` is an integral
 curve of `Y`. -/
 theorem comp_of_hasDerivAt (hγ : IsMIntegralCurve γ X) (hY : ∀ t, Y (γ t) = h t • X (γ t))
-    {ψ : ℝ → ℝ} (hψ : ∀ s, HasDerivAt ψ (h (ψ s)) s) : IsMIntegralCurve (γ ∘ ψ) Y := fun s ↦ by
-  have hcomp := (hγ (ψ s)).comp s (hψ s).hasFDerivAt.hasMFDerivAt
-  have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (Y ((γ ∘ ψ) s)) =
-      (1 : ℝ →L[ℝ] ℝ).smulRight (X (γ (ψ s))) ∘L .toSpanSingleton ℝ (h (ψ s)) := by
-    ext
-    simp [hY]
-  rw [heq]
-  exact hcomp
+    {ψ : ℝ → ℝ} (hψ : ∀ s, HasDerivAt ψ (h (ψ s)) s) : IsMIntegralCurve (γ ∘ ψ) Y :=
+  isMIntegralCurve_iff_isMIntegralCurveOn.2 <|
+    (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ).comp_of_hasDerivWithinAt (fun t _ ↦ hY t)
+      (mapsTo_univ _ _) fun s _ ↦ (hψ s).hasDerivWithinAt
 
 /-- **Reparametrizing an integral curve along a positive multiple of the field.** Let `γ` be an
 integral curve of `X`, and let `Y (γ t) = h t • X (γ t)` for a continuous function `h` with
@@ -101,6 +115,27 @@ theorem exists_orderIso_isMIntegralCurve_comp (hγ : IsMIntegralCurve γ X) (hh 
     (hh.inv₀ fun t ↦ (hpos t).ne') (inv_pos.2 ((hpos 0).trans_le (hc 0)))
     (fun t ↦ inv_anti₀ (hpos t) (hc t)) 0
   exact ⟨ψ, by simpa using hψθ 0, hγ.comp_of_hasDerivAt hY fun s ↦ by simpa using hψd s⟩
+
+/-- **Reparametrizing an integral curve on a compact interval.** Let `γ` be an integral curve of `X`
+on `[a, b]`, `a < b`, and let `Y (γ t) = h t • X (γ t)` there for a continuous positive function
+`h`. After a change of time `ψ` taking `0` to `a` and some `T > 0` to `b`, the curve `γ ∘ ψ` is an
+integral curve of `Y` on `[0, T]`. -/
+theorem _root_.IsMIntegralCurveOn.exists_isMIntegralCurveOn_comp_Icc {a b : ℝ} (hab : a < b)
+    (hγ : IsMIntegralCurveOn γ X (Icc a b)) (hh : ContinuousOn h (Icc a b))
+    (hpos : ∀ t ∈ Icc a b, 0 < h t) (hY : ∀ t ∈ Icc a b, Y (γ t) = h t • X (γ t)) :
+    ∃ T > 0, ∃ ψ : ℝ → ℝ, ψ 0 = a ∧ ψ T = b ∧ IsMIntegralCurveOn (γ ∘ ψ) Y (Icc 0 T) := by
+  -- The new time is `t ↦ ∫ₐᵗ 1 / h`, and `ψ` is its inverse.
+  have hh' : ContinuousOn (fun t ↦ (h t)⁻¹) (Icc a b) := hh.inv₀ fun t ht ↦ (hpos t ht).ne'
+  obtain ⟨ψ, -, -, hψ, hψd⟩ := TauCeti.exists_contDiff_inverse_intervalIntegral hab.le hh'
+    fun t ht ↦ inv_pos.2 (hpos t ht)
+  refine ⟨∫ t in a..b, (h t)⁻¹, intervalIntegral.intervalIntegral_pos_of_pos_on
+    (hh'.intervalIntegrable_of_Icc hab.le)
+    (fun t ht ↦ inv_pos.2 (hpos t (Ioo_subset_Icc_self ht))) hab, ψ,
+    by simpa using hψ a (left_mem_Icc.2 hab.le), hψ b (right_mem_Icc.2 hab.le),
+    hγ.comp_of_hasDerivWithinAt hY (fun r hr ↦ (hψd r hr).1) fun s hs ↦ ?_⟩
+  obtain ⟨-, -, hd⟩ := hψd s hs
+  rw [inv_inv] at hd
+  exact hd.hasDerivWithinAt
 
 /-- **Reparametrizing an integral curve along a nonvanishing multiple of the field.** Let `γ` be an
 integral curve of `X`, and let `Y (γ t) = h t • X (γ t)` for a continuous nowhere vanishing

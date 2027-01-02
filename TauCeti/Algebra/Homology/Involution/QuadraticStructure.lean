@@ -535,7 +535,8 @@ theorem not_surjective_homologyMap_symmetrization {S : Type u} [CommRing S] (h :
       ((single (ModuleCat.{u} S) (down ℤ) 0).obj (.of S S))) 0).hom := by
   intro hs
   obtain ⟨q, hq⟩ := hs (singleFormClass (P := .of S S)
-    ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ LinearMap.mul S S) (by ext; simp))
+    ((formDualEquivDual S (secondAction_trivial S S)).symm.toLinearMap ∘ₗ LinearMap.mul S S)
+    (by ext; simp))
   refine wuClass_singleFormClass_mul_ne_zero h ?_
   rw [← hq, wuClass_homologyMap_symmetrization_eq_zero]
 

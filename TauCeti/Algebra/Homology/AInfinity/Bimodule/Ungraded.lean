@@ -46,7 +46,9 @@ themselves.
 * **Forgetting the left action.** The operations with no left input, `m_{0,1,j}`, form an `A∞`
   right module over `A` (`TauCeti.UngradedAInfinityBimodule.toRightModule`): the relations with
   `i = 0` are those of a right module
-  (`TauCeti.ungradedBimoduleComp_self_zero_left`). In particular, forgetting the left action,
+  (`TauCeti.ungradedBimoduleComp_self_zero_left`). Symmetrically, the operations with no right
+  input satisfy the relations of a left module over `B`
+  (`TauCeti.UngradedAInfinityBimodule.stasheff_left`). In particular, forgetting the left action,
   the box tensor product of the underlying right module with a type `D` structure over `A` is
   available through `TauCeti.TypeDStructure.typeABoxDifferential`; the box tensor product of the
   bimodule itself, with its residual left action, is in
@@ -202,6 +204,64 @@ theorem ungradedFamily_apply_congr
   subst hi hj hm
   simp only [Fin.cast_eq_self] at hb ha
   rw [funext hb, funext ha]
+
+/-- When all the left inputs are taken first, the remaining components have no left input. -/
+theorem ungradedFamily_sub_last
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (i : ℕ) (b : Fin i → B) :
+    (fun n => F (i - Fin.last i) n fun l => b ⟨Fin.last i + l, by omega⟩) =
+      fun n => F 0 n Fin.elim0 :=
+  funext fun n => MultilinearMap.ext fun a => LinearMap.ext fun m =>
+    ungradedFamily_apply_congr F (by simp) rfl (fun l => absurd l.isLt (by simp)) (fun _ => rfl) rfl
+
+/-- When no left input is taken first, the remaining components take all the left inputs. -/
+theorem ungradedFamily_sub_zero
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (i : ℕ) (b : Fin i → B) :
+    (fun n => F (i - (0 : Fin (i + 1))) n fun l => b ⟨(0 : Fin (i + 1)) + l, by omega⟩) =
+      fun n => F i n b :=
+  funext fun _ => MultilinearMap.ext fun _ => LinearMap.ext fun _ =>
+    ungradedFamily_apply_congr F rfl rfl (fun _ => congrArg b (Fin.ext (Nat.zero_add _)))
+      (fun _ => rfl) rfl
+
+/-- **The composite terms of operations with a differential in arity zero.** Let `L` be a family of
+operations with left inputs on `N` which, on the elements `Φ y`, are those of a family `F` on `Y`
+plus, with no left input, a differential `δ` with `Φ (δ (δ y)) = 0`:
+`L i b (Φ y) = Φ (F i b y) + [i = 0] Φ (δ y)`. Then the composite terms of `L` on `Φ y` are those of
+`F`, together with `F_i ∘ δ` (from the split with all the left inputs first) and `δ ∘ F_i` (from
+the split with none). -/
+theorem sum_comp_apply_of_apply_eq_add_ite {C Y : Type*} (L : (i : ℕ) → (Fin i → C) → N →ₗ[R] N)
+    (Φ : Y → N) (F : (i : ℕ) → (Fin i → C) → Y → Y) (δ : Y → Y)
+    (hL : ∀ i b y, L i b (Φ y) = Φ (F i b y) + if i = 0 then Φ (δ y) else 0)
+    (hδ : ∀ y, Φ (δ (δ y)) = 0) (i : ℕ) (b : Fin i → C) (y : Y) :
+    ∑ p : Fin (i + 1), L p (fun l => b ⟨l, by omega⟩)
+        (L (i - p) (fun l => b ⟨p + l, by omega⟩) (Φ y)) =
+      ∑ p : Fin (i + 1), Φ (F p (fun l => b ⟨l, by omega⟩)
+          (F (i - p) (fun l => b ⟨p + l, by omega⟩) y)) +
+        (Φ (F i b (δ y)) + Φ (δ (F i b y))) := by
+  have hp (p : Fin (i + 1)) : L p (fun l => b ⟨l, by omega⟩)
+        (L (i - p) (fun l => b ⟨p + l, by omega⟩) (Φ y)) =
+      Φ (F p (fun l => b ⟨l, by omega⟩) (F (i - p) (fun l => b ⟨p + l, by omega⟩) y)) +
+        ((if p = Fin.last i then Φ (F i b (δ y)) else 0) +
+          if p = 0 then Φ (δ (F i b y)) else 0) := by
+    rw [hL, map_add, hL, add_assoc, add_comm _ (L _ _ _)]
+    congr 2
+    · -- With all the left inputs first, the inner operation is `δ`.
+      by_cases h : p = Fin.last i
+      · subst h
+        rw [ite_eq_left (by simp), ite_eq_left rfl, hL, hδ, ite_self, add_zero]
+        rfl
+      · have := Fin.val_lt_last h
+        rw [ite_eq_right (by omega), ite_eq_right h, map_zero]
+    · -- With no left input first, the outer operation is `δ`.
+      by_cases h : p = 0
+      · subst h
+        rw [ite_eq_left (Fin.val_zero _), ite_eq_left rfl]
+        exact congrArg (fun z => Φ (δ z))
+          (congrFun (congrArg (F i) (funext fun l => congrArg b (Fin.ext (Nat.zero_add _)))) y)
+      · rw [ite_eq_right (Fin.val_ne_zero_iff.mpr h), ite_eq_right h]
+  rw [sum_congr rfl fun p _ => hp p, sum_add_distrib, sum_add_distrib, Finset.sum_ite_eq',
+    Finset.sum_ite_eq', ite_eq_left (mem_univ _), ite_eq_left (mem_univ _)]
 
 end Comp
 
@@ -384,7 +444,7 @@ theorem ungradedBimoduleComp_self_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin
 
 /-- With no left inputs, the bimodule relation is the right-module relation of the operations
 `m_{0,1,j}`: the differential and product terms in the left inputs are empty sums. -/
-private theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (j : ℕ)
+theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (j : ℕ)
     (b : Fin 0 → B) (a : Fin j → A) (m : M) :
     ungradedBimoduleComp act act 0 j b a m +
         ungradedStasheffDiff (ungradedBimoduleLeftFamily act j a) dB 0 b m +
@@ -397,6 +457,28 @@ private theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A 
   rw [ungradedBimoduleComp_self_zero_left, ungradedStasheffMul_zero_apply, add_zero,
     ungradedStasheffDiff_def (ungradedBimoduleLeftFamily act j a), Fin.sum_univ_zero,
     LinearMap.zero_apply, add_zero]
+
+/-- With no right inputs, the composite terms of the bimodule relation are those of the relation of
+a left module for the operations `m_{i,1,0}`, and the differential and product terms in the right
+inputs are empty sums. -/
+theorem ungradedBimoduleStasheff_zero_right (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (i : ℕ)
+    (b : Fin i → B) (m : M) :
+    ungradedBimoduleComp act act i 0 b Fin.elim0 m +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily act 0 Fin.elim0) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily act 0 Fin.elim0) i b m +
+        ungradedStasheffDiff (fun n => act i n b) dA 0 Fin.elim0 m +
+        ungradedStasheffMul (fun n => act i n b) 0 Fin.elim0 m =
+      ∑ p : Fin (i + 1), act p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0
+          (act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 m) +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily act 0 Fin.elim0) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily act 0 Fin.elim0) i b m := by
+  rw [ungradedStasheffMul_zero_apply, add_zero, ungradedStasheffDiff_apply (act i · b),
+    Fin.sum_univ_zero, add_zero, ungradedBimoduleComp_def]
+  congr 2
+  refine sum_congr rfl fun p _ => ?_
+  rw [Fin.sum_univ_one]
+  exact ungradedFamily_apply_congr act rfl rfl (fun _ => rfl) (fun l => l.elim0)
+    (ungradedFamily_apply_congr act rfl rfl (fun _ => rfl) (fun l => l.elim0) rfl)
 
 end Stasheff
 
@@ -555,6 +637,10 @@ theorem toRightModule_act (n : ℕ) (a : Fin n → A) :
     Mm.toRightModule.act n a = Mm.act 0 n Fin.elim0 a :=
   (rfl)
 
+/-- The operations with no left input, as a family, are those of the underlying right module. -/
+theorem act_zero_left : (fun n => Mm.act 0 n Fin.elim0) = Mm.toRightModule.act :=
+  (rfl)
+
 /-- The operation `m_{0,1,0}` squares to zero: the relation with no algebra inputs. -/
 @[simp]
 theorem act_zero_zero_act_zero_zero (b b' : Fin 0 → B) (a a' : Fin 0 → A) (m : M) :
@@ -562,6 +648,16 @@ theorem act_zero_zero_act_zero_zero (b b' : Fin 0 → B) (a a' : Fin 0 → A) (m
   rw [Subsingleton.elim b Fin.elim0, Subsingleton.elim b' Fin.elim0, ← Mm.toRightModule_act,
     ← Mm.toRightModule_act]
   exact Mm.toRightModule.act_zero_act_zero a a' m
+
+/-- The operations with no right input of any `A∞` bimodule satisfy the relations of a left `A∞`
+module over `B`. -/
+theorem stasheff_left (i : ℕ) (b : Fin i → B) (m : M) :
+    ∑ p : Fin (i + 1), Mm.act p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0
+        (Mm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 m) +
+      ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act 0 Fin.elim0) dB i b m +
+      ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act 0 Fin.elim0) i b m = 0 := by
+  rw [← ungradedBimoduleStasheff_zero_right Mm.act dB dA]
+  exact Mm.stasheff i 0 b Fin.elim0 m
 
 /-! ### Strict units -/
 
@@ -824,27 +920,14 @@ private theorem dgBimoduleAct_stasheff_of_three_le [CharP R 2] (hM : IsUngradedD
         rcases le_or_gt 2 ((p : ℕ) + (j - q)) with h | h
         · exact dgBimoduleAct_apply_of_two_le hM h _ _ _
         · rw [dgBimoduleAct_apply_of_two_le hM (by omega) _ _ m, map_zero]
-  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) dB i b m
-      = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  have hdA : ungradedStasheffDiff (fun n => dgBimoduleAct hM i n b) dA j a m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) i b m
-      = 0 := by
-    cases i with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ k =>
-      rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  have hmA : ungradedStasheffMul (fun n => dgBimoduleAct hM i n b) j a m = 0 := by
-    cases j with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ k =>
-      rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  rw [hcomp, hdB, hdA, hmB, hmA, add_zero, add_zero, add_zero, add_zero]
+  rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+      (fun n => dgBimoduleAct hM i n b)
+      fun k _ hk _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _,
+    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+      (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) fun k _ hk _ => by
+        rw [ungradedBimoduleLeftFamily_apply]
+        exact dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _,
+    hcomp]
 
 variable [SMulCommClass B Aᵐᵒᵖ M]
 

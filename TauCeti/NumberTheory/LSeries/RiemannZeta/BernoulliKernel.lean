@@ -17,6 +17,10 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The Bernoulli kernel `t / (exp t - 1)`
@@ -41,6 +45,11 @@ Mellin transform by `Γ(s)` gives `s ζ(s + 1)`, whose removable singularity at 
 
 * `TauCeti.bernoulliKernel_of_ne_zero`, `TauCeti.bernoulliKernel_zero`: its values.
 * `TauCeti.exp_sub_one_mul_bernoulliKernel`: `(exp t - 1) β(t) = t` for every real `t`.
+* `TauCeti.bernoulliKernel_neg`: the reflection identity.
+* `TauCeti.one_sub_div_add_sq_sub_lt_bernoulliKernel`,
+  `TauCeti.bernoulliKernel_lt_one_sub_div_add_sq_sub_add`: strict polynomial bounds for `t ≠ 0`.
+* `TauCeti.one_sub_div_add_sq_sub_le_bernoulliKernel`,
+  `TauCeti.bernoulliKernel_le_one_sub_div_add_sq_sub_add`: polynomial bounds for all real `t`.
 * `TauCeti.analyticOnNhd_bernoulliKernel`: the kernel is real analytic on `ℝ`.
 * `TauCeti.eq_bernoulliKernel_of_continuousAt`: it is the only extension of `t / (exp t - 1)`
   continuous at `0`.
@@ -162,6 +171,224 @@ theorem iteratedDeriv_bernoulliKernel_zero (n : ℕ) :
     apply mul_left_cancel₀ (by positivity : (n + 1 : ℝ) ≠ 0)
     push_cast at h hB
     split_ifs at h hB <;> push_cast at hB <;> linarith
+
+/-! ### Reflection and polynomial bounds
+
+The two polynomial bounds are the degree-four and degree-six cases of the
+Pólya–Szegő inequalities cited by C. Mortici, *On a sum of the psi function
+with a logarithm* (2011), Section 2, equation (2.2).
+-/
+
+/-- Reflection of the Bernoulli kernel: `β(-t) = β(t) + t` for every real `t`. -/
+@[simp] theorem bernoulliKernel_neg (t : ℝ) :
+    bernoulliKernel (-t) = bernoulliKernel t + t := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  have h1 := exp_sub_one_mul_bernoulliKernel t
+  have h2 := exp_sub_one_mul_bernoulliKernel (-t)
+  have h3 : (Real.exp t - 1) * bernoulliKernel (-t) = t * Real.exp t := by
+    rw [Real.exp_sub_one_eq_one_sub_exp_neg_mul t]
+    linear_combination -Real.exp t * h2
+  apply mul_left_cancel₀ (Real.exp_sub_one_ne_zero ht)
+  rw [mul_add, h1, h3]
+  ring
+
+-- auxExp2_(k+1) is the derivative of auxExp2_k, and likewise for auxExp3.
+-- Every function in both chains vanishes at zero. On (0, ∞), auxExp2_5 is negative
+-- and auxExp3_7 is positive; propagating these signs backwards gives both bounds.
+
+private noncomputable def auxExp2_0 (z : ℝ) : ℝ :=
+  Real.exp z * (1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720) - (1 + z / 2 + z ^ 2 / 12 - z ^ 4 / 720)
+
+private noncomputable def auxExp2_1 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 2 - z / 3 + z ^ 2 / 12 - z ^ 3 / 180 - z ^ 4 / 720) - (1 / 2 + z / 6
+      - z ^ 3 / 180)
+
+private noncomputable def auxExp2_2 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 6 - z / 6 + z ^ 2 / 15 - z ^ 3 / 90 - z ^ 4 / 720) - (1 / 6 - z ^ 2 / 60)
+
+private noncomputable def auxExp2_3 (z : ℝ) : ℝ :=
+  Real.exp z * (-z / 30 + z ^ 2 / 30 - z ^ 3 / 60 - z ^ 4 / 720) - (-z / 30)
+
+private noncomputable def auxExp2_4 (z : ℝ) : ℝ :=
+  Real.exp z * (-1 / 30 + z / 30 - z ^ 2 / 60 - z ^ 3 / 45 - z ^ 4 / 720) - (-1 / 30)
+
+private noncomputable def auxExp2_5 (z : ℝ) : ℝ :=
+  Real.exp z * (-z ^ 2 / 12 - z ^ 3 / 36 - z ^ 4 / 720) - (0)
+
+local macro "deriv_by_simp" x:ident " for " f:term
+    " unfolding " "[" fs:ident* "]" "[" gs:ident* "]" : tactic =>
+  `(tactic| (
+    have hd : DifferentiableAt ℝ $f $x := by
+      try unfold $fs*
+      fun_prop
+    refine hd.hasDerivAt.congr_deriv ?_
+    try unfold $fs*
+    try unfold $gs*
+    simp (disch := fun_prop) <;> ring))
+
+private theorem hasDerivAt_auxExp2_0 (z : ℝ) :
+    HasDerivAt auxExp2_0 (auxExp2_1 z) z := by
+  deriv_by_simp z for auxExp2_0 unfolding [auxExp2_0] [auxExp2_1]
+
+private theorem hasDerivAt_auxExp2_1 (z : ℝ) :
+    HasDerivAt auxExp2_1 (auxExp2_2 z) z := by
+  deriv_by_simp z for auxExp2_1 unfolding [auxExp2_1] [auxExp2_2]
+
+private theorem hasDerivAt_auxExp2_2 (z : ℝ) :
+    HasDerivAt auxExp2_2 (auxExp2_3 z) z := by
+  deriv_by_simp z for auxExp2_2 unfolding [auxExp2_2] [auxExp2_3]
+
+private theorem hasDerivAt_auxExp2_3 (z : ℝ) :
+    HasDerivAt auxExp2_3 (auxExp2_4 z) z := by
+  deriv_by_simp z for auxExp2_3 unfolding [auxExp2_3] [auxExp2_4]
+
+private theorem hasDerivAt_auxExp2_4 (z : ℝ) :
+    HasDerivAt auxExp2_4 (auxExp2_5 z) z := by
+  deriv_by_simp z for auxExp2_4 unfolding [auxExp2_4] [auxExp2_5]
+
+private noncomputable def auxExp3_0 (z : ℝ) : ℝ :=
+  Real.exp z * (1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 + z ^ 6 / 30240) - (1 + z / 2 + z ^ 2 / 12
+      - z ^ 4 / 720 + z ^ 6 / 30240)
+
+private noncomputable def auxExp3_1 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 2 - z / 3 + z ^ 2 / 12 - z ^ 3 / 180 - z ^ 4 / 720 + z ^ 5 / 5040
+      + z ^ 6 / 30240) - (1 / 2 + z / 6 - z ^ 3 / 180 + z ^ 5 / 5040)
+
+private noncomputable def auxExp3_2 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 6 - z / 6 + z ^ 2 / 15 - z ^ 3 / 90 - z ^ 4 / 2520 + z ^ 5 / 2520
+      + z ^ 6 / 30240) - (1 / 6 - z ^ 2 / 60 + z ^ 4 / 1008)
+
+private noncomputable def auxExp3_3 (z : ℝ) : ℝ :=
+  Real.exp z * (-z / 30 + z ^ 2 / 30 - (4 * z ^ 3) / 315 + z ^ 4 / 630 + z ^ 5 / 1680
+      + z ^ 6 / 30240) - (-z / 30 + z ^ 3 / 252)
+
+private noncomputable def auxExp3_4 (z : ℝ) : ℝ :=
+  Real.exp z * (-1 / 30 + z / 30 - z ^ 2 / 210 - (2 * z ^ 3) / 315 + (23 * z ^ 4) / 5040
+      + z ^ 5 / 1260 + z ^ 6 / 30240) - (-1 / 30 + z ^ 2 / 84)
+
+private noncomputable def auxExp3_5 (z : ℝ) : ℝ :=
+  Real.exp z * (z / 42 - z ^ 2 / 42 + z ^ 3 / 84 + (43 * z ^ 4) / 5040 + z ^ 5 / 1008
+      + z ^ 6 / 30240) - (z / 42)
+
+private noncomputable def auxExp3_6 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 42 - z / 42 + z ^ 2 / 84 + (29 * z ^ 3) / 630 + (17 * z ^ 4) / 1260
+      + z ^ 5 / 840 + z ^ 6 / 30240) - (1 / 42)
+
+private noncomputable def auxExp3_7 (z : ℝ) : ℝ :=
+  Real.exp z * ((3 * z ^ 2) / 20 + z ^ 3 / 10 + (7 * z ^ 4) / 360 + z ^ 5 / 720 + z ^ 6 / 30240)
+      - (0)
+
+private theorem hasDerivAt_auxExp3_0 (z : ℝ) :
+    HasDerivAt auxExp3_0 (auxExp3_1 z) z := by
+  deriv_by_simp z for auxExp3_0 unfolding [auxExp3_0] [auxExp3_1]
+
+private theorem hasDerivAt_auxExp3_1 (z : ℝ) :
+    HasDerivAt auxExp3_1 (auxExp3_2 z) z := by
+  deriv_by_simp z for auxExp3_1 unfolding [auxExp3_1] [auxExp3_2]
+
+private theorem hasDerivAt_auxExp3_2 (z : ℝ) :
+    HasDerivAt auxExp3_2 (auxExp3_3 z) z := by
+  deriv_by_simp z for auxExp3_2 unfolding [auxExp3_2] [auxExp3_3]
+
+private theorem hasDerivAt_auxExp3_3 (z : ℝ) :
+    HasDerivAt auxExp3_3 (auxExp3_4 z) z := by
+  deriv_by_simp z for auxExp3_3 unfolding [auxExp3_3] [auxExp3_4]
+
+private theorem hasDerivAt_auxExp3_4 (z : ℝ) :
+    HasDerivAt auxExp3_4 (auxExp3_5 z) z := by
+  deriv_by_simp z for auxExp3_4 unfolding [auxExp3_4] [auxExp3_5]
+
+private theorem hasDerivAt_auxExp3_5 (z : ℝ) :
+    HasDerivAt auxExp3_5 (auxExp3_6 z) z := by
+  deriv_by_simp z for auxExp3_5 unfolding [auxExp3_5] [auxExp3_6]
+
+private theorem hasDerivAt_auxExp3_6 (z : ℝ) :
+    HasDerivAt auxExp3_6 (auxExp3_7 z) z := by
+  deriv_by_simp z for auxExp3_6 unfolding [auxExp3_6] [auxExp3_7]
+
+-- Each step uses the mean value theorem and the auxiliary function's value at zero.
+local macro "propagate_deriv_sign " mvt:ident hd:ident f:ident hs:ident : term =>
+  `(fun (z : ℝ) (hz : 0 < z) => by
+    have h := $mvt hz (fun y _ => ($hd y).continuousAt.continuousWithinAt)
+      (fun y _ => $hd y) (fun y hy => $hs y hy.1)
+    have hzero : $f 0 = 0 := by unfold $f; norm_num
+    rwa [hzero] at h)
+
+private theorem one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos {z : ℝ} (hz : 0 < z) :
+    1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 < bernoulliKernel z := by
+  rw [bernoulliKernel_of_ne_zero hz.ne']
+  have h5 : ∀ t : ℝ, 0 < t → auxExp2_5 t < 0 := by
+    intro t ht
+    have hp : 0 < Real.exp t * (t ^ 4 / 720 + t ^ 3 / 36 + t ^ 2 / 12) := by positivity
+    unfold auxExp2_5
+    nlinarith
+  have h4 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_4 auxExp2_4 h5
+  have h3 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_3 auxExp2_3 h4
+  have h2 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_2 auxExp2_2 h3
+  have h1 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_1 auxExp2_1 h2
+  have h0 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_0 auxExp2_0 h1
+  have h := h0 z hz
+  unfold auxExp2_0 at h
+  rw [lt_div_iff₀ (sub_pos.2 (Real.one_lt_exp_iff.2 hz))]
+  nlinarith
+
+private theorem bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos {z : ℝ}
+    (hz : 0 < z) :
+    bernoulliKernel z < 1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 + z ^ 6 / 30240 := by
+  rw [bernoulliKernel_of_ne_zero hz.ne']
+  have k7 : ∀ t : ℝ, 0 < t → 0 < auxExp3_7 t := by
+    intro t ht
+    unfold auxExp3_7
+    rw [sub_zero]
+    positivity
+  have k6 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_6 auxExp3_6 k7
+  have k5 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_5 auxExp3_5 k6
+  have k4 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_4 auxExp3_4 k5
+  have k3 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_3 auxExp3_3 k4
+  have k2 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_2 auxExp3_2 k3
+  have k1 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_1 auxExp3_1 k2
+  have k0 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_0 auxExp3_0 k1
+  have k := k0 z hz
+  unfold auxExp3_0 at k
+  rw [div_lt_iff₀ (sub_pos.2 (Real.one_lt_exp_iff.2 hz))]
+  nlinarith
+
+/-- For every real `t ≠ 0`, the Bernoulli kernel satisfies
+`1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 < bernoulliKernel t`. -/
+theorem one_sub_div_add_sq_sub_lt_bernoulliKernel {t : ℝ} (ht : t ≠ 0) :
+    1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 < bernoulliKernel t := by
+  rcases lt_or_gt_of_ne ht with hneg | hpos
+  · have h := one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos (neg_pos.2 hneg)
+    rw [bernoulliKernel_neg] at h
+    nlinarith
+  · exact one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos hpos
+
+/-- For every real `t ≠ 0`, the Bernoulli kernel satisfies
+`bernoulliKernel t < 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240`. -/
+theorem bernoulliKernel_lt_one_sub_div_add_sq_sub_add {t : ℝ} (ht : t ≠ 0) :
+    bernoulliKernel t < 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240 := by
+  rcases lt_or_gt_of_ne ht with hneg | hpos
+  · have h := bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos (neg_pos.2 hneg)
+    rw [bernoulliKernel_neg] at h
+    nlinarith
+  · exact bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos hpos
+
+/-- The degree-four Taylor polynomial is a lower bound for the Bernoulli kernel
+on all of `ℝ`, with equality at zero. -/
+theorem one_sub_div_add_sq_sub_le_bernoulliKernel (t : ℝ) :
+    1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 ≤ bernoulliKernel t := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · norm_num [bernoulliKernel_zero]
+  · exact (one_sub_div_add_sq_sub_lt_bernoulliKernel ht).le
+
+/-- The degree-six Taylor polynomial is an upper bound for the Bernoulli kernel
+on all of `ℝ`, with equality at zero. -/
+theorem bernoulliKernel_le_one_sub_div_add_sq_sub_add (t : ℝ) :
+    bernoulliKernel t ≤ 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240 := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · norm_num [bernoulliKernel_zero]
+  · exact (bernoulliKernel_lt_one_sub_div_add_sq_sub_add ht).le
 
 /-! ### Exponential decay of the derivatives -/
 

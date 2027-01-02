@@ -26,6 +26,7 @@ import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.SemiDirect.Basic
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 import TauCeti.LinearAlgebra.Semisimple
 
 /-!
@@ -153,7 +154,8 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
 * `TauCeti.isLieAbelian_comap_derivedSeriesProj` and
   `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: the preimage `z(L) ⊕ H` under the
   projection of a subalgebra `H` of `[L, L]` is abelian if `H` is, and is a Cartan subalgebra of
-  `L` if `H` is one of `[L, L]`.
+  `L` if `H` is one of `[L, L]`. Conversely, the image in `[L, L]` of a Cartan subalgebra of `L` is
+  a Cartan subalgebra (`LieSubalgebra.isCartanSubalgebra_map_derivedSeriesProj`).
 
 ## References
 
@@ -667,6 +669,14 @@ instance isCartanSubalgebra_comap_derivedSeriesProj (H : LieSubalgebra K (derive
     have := (LieSubalgebra.mem_normalizer_iff _ x).1 hx y
       (coe_mem_comap_derivedSeriesProj_iff.2 hy)
     rwa [LieSubalgebra.mem_comap, LieHom.map_lie, derivedSeriesProj_derivedSeries] at this
+
+/-- **The Cartan subalgebras of `L` come from those of `[L, L]`**: the image of a Cartan
+subalgebra `C` of `L` under the projection `L → [L, L]` along the centre is a Cartan subalgebra. By
+`LieSubalgebra.comap_map_eq_self_of_ker_le_center`, `C` is its preimage. -/
+instance _root_.LieSubalgebra.isCartanSubalgebra_map_derivedSeriesProj (C : LieSubalgebra K L)
+    [C.IsCartanSubalgebra] : (C.map (derivedSeriesProj K L)).IsCartanSubalgebra :=
+  C.isCartanSubalgebra_map_of_ker_le_center (ker_derivedSeriesProj K L).le
+    (derivedSeriesProj_surjective K L)
 
 variable {K L} {L' : Type w} [LieRing L'] [LieAlgebra K L'] [FiniteDimensional K L']
   [LieAlgebra.HasCentralRadical K L']

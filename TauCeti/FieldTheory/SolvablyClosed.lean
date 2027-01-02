@@ -55,6 +55,9 @@ has no ring homomorphism to `ℝ`, nor to any other semireal ring, such as an or
   has no Galois extension of prime degree.
 * `isSolvablyClosed_iff_forall_finrank_eq_one`: a field is solvably closed if and only if it has
   no nontrivial finite abelian extension.
+* `IsSolvablyClosed.of_ringEquiv`, `Subfield.isSolvablyClosed_toIntermediateField`: being solvably
+  closed passes to isomorphic fields, and from a subfield to the same field viewed as an
+  intermediate field.
 * `IsSolvablyClosed.exists_pow_nat_eq`, `IsSolvablyClosed.hasEnoughRootsOfUnity`: `n`-th roots and
   primitive `n`-th roots of unity, for `n` invertible.
 * `IsSolvablyClosed.isEmpty_ringHom`: a solvably closed field has no ring homomorphism to a
@@ -187,6 +190,13 @@ theorem of_ringEquiv {K : Type*} [Field K] (e : k ≃+* K) : IsSolvablyClosed K 
   ⟨fun p hp _ ↦ by
     simpa [Polynomial.map_map] using (splits_codomain (f := (e.symm : K →+* k)) p hp).map
       (e : k →+* K)⟩
+
+/-- A solvably closed subfield `S` of `L` containing the image of `K` is solvably closed as an
+intermediate field of `L / K`. -/
+theorem _root_.Subfield.isSolvablyClosed_toIntermediateField {K L : Type*} [Field K] [Field L]
+    [Algebra K L] (S : Subfield L) [IsSolvablyClosed S] (h : ∀ x, algebraMap K L x ∈ S) :
+    IsSolvablyClosed (S.toIntermediateField h) :=
+  .of_ringEquiv (RingEquiv.subfieldCongr (S.toIntermediateField_toSubfield h).symm)
 
 /-- In a solvably closed field, every element has an `n`-th root for every `n` invertible in the
 field. -/

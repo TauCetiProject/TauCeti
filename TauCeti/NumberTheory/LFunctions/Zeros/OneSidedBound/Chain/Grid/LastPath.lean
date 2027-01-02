@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Space
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
+import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Interlace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
 /-!
@@ -56,6 +58,9 @@ the box counts of `lastPathColumns`
 * `TauCeti.OneSidedBound.AdmissibleData.abs_lastPathDetExp_le`,
   `TauCeti.OneSidedBound.AdmissibleData.sum_boxesBelow_lastPathColumns_le`: bounds on the
   determinant exponents and total box counts.
+* `TauCeti.OneSidedBound.AdmissibleData.card_filter_lt_gridParam_le_and_le_add_one`: at the middle
+  node `(2 ^ D.e, 2 ^ D.e)` of the last path, `D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ` and
+  `-D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ` interlace in upper tail counts.
 
 ## Attribution
 
@@ -74,7 +79,7 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField
+open Finset IsDedekindDomain NumberField
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -329,5 +334,25 @@ theorem sum_boxesBelow_lastPathColumns_le (z : Bool) {j : ℕ} (hj : j ≤ 2 ^ D
     _ = D.b * (280 * x ^ 13 * 3 ^ D.e') := by ring
     _ ≤ D.b * ((3 ^ D.e') ^ 3 * 3 ^ D.e') := by gcongr
     _ = D.b * (3 ^ D.e') ^ 4 := by ring
+
+/-- **Interlacing at the middle of the last path.** At every infinite place `τ`,
+`D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ` (the negative of the doubled Harish-Chandra parameter
+of the `z = false` last-path weight, i.e., the parameter of its dual) and
+`-D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ` (the doubled Harish-Chandra parameter of the `z = true`
+last-path weight) interlace: for every integer `y`, the number of entries of `-D.gridParam true`
+strictly above `y` is at least that of `D.gridParam false` and exceeds it by at most `1`. -/
+theorem card_filter_lt_gridParam_le_and_le_add_one (τ : InfinitePlace E) (y : ℤ) :
+    #{a : D.LastPathIndex false (2 ^ D.e) | y < D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ a} ≤
+        #{a' : D.LastPathIndex true (2 ^ D.e) | y < -D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ a'} ∧
+      #{a' : D.LastPathIndex true (2 ^ D.e) | y < -D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ a'} ≤
+        #{a : D.LastPathIndex false (2 ^ D.e) |
+          y < D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ a} + 1 := by
+  have hm := D.chainLength_le_rank
+  have hm1 : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+  have hg := D.five_mul_rank_le_halfGap
+  have h5 : 0 < 5 * 3 ^ D.e' := by positivity
+  simp only [D.gridParam_def]
+  exact ThetaLift.card_filter_lt_gridParam_le_and_le_add_one
+    (by omega) (even_sourceRank_of_pow D.e_pos.ne') h5 (by omega) (by omega) y
 
 end TauCeti.OneSidedBound.AdmissibleData

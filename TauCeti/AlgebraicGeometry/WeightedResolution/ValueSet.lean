@@ -11,6 +11,7 @@ public import Mathlib.Data.Rat.Floor
 
 import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Tactic.Positivity
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # The values of the resolution invariant
@@ -311,10 +312,8 @@ theorem isWF_valueSet (n : ℕ) : (valueSet n).IsWF := by
   | zero => simp
   | succ n ih =>
     refine isWF_of_forall_eq_ofList_cons (H := Set.range ((↑) : ℕ → ℚ))
-      (T := fun a => insert ⊤ {t | ((⌊a⌋₊ - 1)! : ℚ) • t ∈ valueSet n}) ?_ (fun a _ => ?_) ?_
-    · simpa [Set.image_univ] using
-        ((Set.isPWO_of_wellQuasiOrderedLE (Set.univ : Set ℕ)).image_of_monotone
-          Nat.mono_cast).isWF
+      (T := fun a => insert ⊤ {t | ((⌊a⌋₊ - 1)! : ℚ) • t ∈ valueSet n})
+      (Set.isPWO_range_natCast ℚ).isWF (fun a _ => ?_) ?_
     · have hf : (0 : ℚ) < ((⌊a⌋₊ - 1)! : ℚ) := by positivity
       refine Set.isWF_insert.mpr ?_
       have h : ((((⌊a⌋₊ - 1)! : ℚ) • ·) '' {t | ((⌊a⌋₊ - 1)! : ℚ) • t ∈ valueSet n}).IsWF :=

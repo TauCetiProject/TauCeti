@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Extension
 public import TauCeti.Analysis.CStarAlgebra.Module.Completion
 public import TauCeti.Analysis.CStarAlgebra.Module.Imprimitivity.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
@@ -461,58 +462,27 @@ private theorem norm_toCompletion_leftAction_le (a : A₀) (x : E₀) :
   refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg (hA a x) (P.rightInner_self_nonneg _)).trans ?_
   rw [norm_smul, Real.norm_of_nonneg (by positivity)]
 
-/-- The operator by which `a : A₀` acts on the completion. -/
-private noncomputable def leftOp (a : A₀) : P.Completion →L[ℂ] P.Completion :=
-  (P.toCompletion ∘ₗ P.leftAction a).extendOfNorm P.toCompletion
-
-include hA in
-private theorem leftOp_toCompletion (a : A₀) (x : E₀) :
-    P.leftOp a (P.toCompletion x) = P.toCompletion (P.leftAction a x) :=
-  LinearMap.extendOfNorm_eq P.denseRange_toCompletion
-    ⟨‖α a‖, P.norm_toCompletion_leftAction_le hA a⟩ x
-
-include hA in
-private theorem inner_leftOp (a : A₀) (u v : P.Completion) :
-    inner Bᵐᵒᵖ (P.leftOp a u) v = inner Bᵐᵒᵖ u (P.leftOp (star a) v) := by
-  refine P.denseRange_toCompletion.induction_on₂ (isClosed_eq
-    (CStarModule.continuous_inner.comp
-      (((P.leftOp a).continuous.comp continuous_fst).prodMk continuous_snd))
-    (CStarModule.continuous_inner.comp
-      (continuous_fst.prodMk ((P.leftOp (star a)).continuous.comp continuous_snd))))
-    (fun x y ↦ ?_) u v
-  rw [P.leftOp_toCompletion hA, P.leftOp_toCompletion hA, inner_toCompletion, inner_toCompletion,
-    P.rightInner_leftAction]
+private theorem inner_toCompletion_leftAction (a : A₀) (x y : E₀) :
+    inner Bᵐᵒᵖ (P.toCompletion (P.leftAction a x)) (P.toCompletion y) =
+      inner Bᵐᵒᵖ (P.toCompletion x) (P.toCompletion (P.leftAction (star a) y)) := by
+  rw [inner_toCompletion, inner_toCompletion, P.rightInner_leftAction]
 
 /-- The action of `A₀` on the completion by adjointable operators. -/
 private noncomputable def leftOpₗ : A₀ →ₗ[ℂ] AdjointableMap Bᵐᵒᵖ P.Completion P.Completion where
-  toFun a := .ofAdjointPair (P.leftOp a) (P.leftOp (star a)) (P.inner_leftOp hA a)
-  map_add' a b := AdjointableMap.ext fun u ↦ by
-    refine P.denseRange_toCompletion.induction_on u
-      (isClosed_eq (by fun_prop) (by fun_prop)) fun x ↦ ?_
-    simp [P.leftOp_toCompletion hA]
-  map_smul' c a := AdjointableMap.ext fun u ↦ by
-    refine P.denseRange_toCompletion.induction_on u
-      (isClosed_eq (by fun_prop) (by fun_prop)) fun x ↦ ?_
-    simp [P.leftOp_toCompletion hA]
-
-/-- The defining equation of `leftOpₗ`. -/
-private theorem leftOpₗ_apply (a : A₀) :
-    P.leftOpₗ hA a =
-      .ofAdjointPair (P.leftOp a) (P.leftOp (star a)) (P.inner_leftOp hA a) :=
-  rfl
+  toFun a := .extendOfAdjointPair P.denseRange_toCompletion P.denseRange_toCompletion
+    (P.inner_toCompletion_leftAction a) ⟨‖α a‖, P.norm_toCompletion_leftAction_le hA a⟩
+  map_add' _ _ := AdjointableMap.extendOfAdjointPair_unique fun _ ↦ by simp
+  map_smul' _ _ := AdjointableMap.extendOfAdjointPair_unique fun _ ↦ by simp
 
 private theorem leftOpₗ_toCompletion (a : A₀) (x : E₀) :
-    P.leftOpₗ hA a (P.toCompletion x) = P.toCompletion (P.leftAction a x) := by
-  rw [leftOpₗ_apply, AdjointableMap.ofAdjointPair_apply, P.leftOp_toCompletion hA]
+    P.leftOpₗ hA a (P.toCompletion x) = P.toCompletion (P.leftAction a x) :=
+  AdjointableMap.extendOfAdjointPair_apply x
 
 private theorem norm_leftOpₗ_le (a : A₀) :
     ‖P.leftOpₗ hA a‖ ≤ 1 * ‖(LinearMap.ofClass α : A₀ →ₗ[ℂ] A) a‖ := by
   rw [one_mul]
-  refine AdjointableMap.opNorm_le_bound _ (norm_nonneg _) fun u ↦ ?_
-  refine P.denseRange_toCompletion.induction_on u
-    (isClosed_le (by fun_prop) (by fun_prop)) fun x ↦ ?_
-  rw [leftOpₗ_toCompletion]
-  exact P.norm_toCompletion_leftAction_le hA a x
+  exact AdjointableMap.norm_extendOfAdjointPair_le (norm_nonneg (α a))
+    (P.norm_toCompletion_leftAction_le hA a)
 
 /-- The extension of the action to `A`, as a continuous linear map. -/
 private noncomputable def leftExt : A →L[ℂ] AdjointableMap Bᵐᵒᵖ P.Completion P.Completion :=
@@ -537,10 +507,9 @@ private theorem leftExt_mul (a b : A) :
 
 private theorem leftExt_star (a : A) : P.leftExt hA (star a) = star (P.leftExt hA a) := by
   refine P.denseRange_left.induction_on a (isClosed_eq (by fun_prop) (by fun_prop)) fun a ↦ ?_
-  refine AdjointableMap.ext fun u ↦ ?_
-  rw [← map_star, leftExt_apply, leftExt_apply, AdjointableMap.star_eq_adjoint, leftOpₗ_apply,
-    leftOpₗ_apply, AdjointableMap.ofAdjointPair_apply,
-    AdjointableMap.adjoint_ofAdjointPair_apply]
+  rw [← map_star, leftExt_apply, leftExt_apply, AdjointableMap.star_eq_adjoint]
+  simp only [leftOpₗ, LinearMap.coe_mk, AddHom.coe_mk,
+    AdjointableMap.adjoint_extendOfAdjointPair, star_star]
 
 /-- The action of `A` on the completion. -/
 private noncomputable def extAction :

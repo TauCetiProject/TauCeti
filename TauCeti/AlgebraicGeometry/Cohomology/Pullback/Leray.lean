@@ -102,6 +102,18 @@ theorem cohomologyMap_homEquiv_symm_cohomologyPullback {M : X.Modules} {N : Y.Mo
   rw [cohomologyPullback_apply, cohomologyMap_eq, cohomologyMap_eq, lerayEdge_eq]
   exact h
 
+/-- Pullback on cohomology is the map induced by the adjunction unit `E ⟶ g_* g^* E`
+followed by the Leray edge map. -/
+theorem cohomologyPullback_eq_lerayEdge_cohomologyMap_unit (E : X.Modules) (n : ℕ)
+    (x : Cohomology E n) :
+    g.cohomologyPullback E n x = g.lerayEdge ((Modules.pullback g).obj E) n
+      (cohomologyMap ((pullbackPushforwardAdjunction g).unit.app E) n x) := by
+  have h := g.cohomologyMap_homEquiv_symm_cohomologyPullback
+    (M := E) (N := (Modules.pullback g).obj E)
+    ((pullbackPushforwardAdjunction g).unit.app E) n x
+  rwa [(pullbackPushforwardAdjunction g).homEquiv_symm_unit E, cohomologyMap_id,
+    AddMonoidHom.id_apply] at h
+
 /-- The Leray edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` is pullback along `g` followed by the map induced
 by the counit `g^* g_* N ⟶ N`. -/
 lemma lerayEdge_apply (N : Y.Modules) (n : ℕ)

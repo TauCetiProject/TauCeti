@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Fourier.RieszDerivative.L2
+import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 
@@ -24,7 +25,9 @@ scales like a derivative of order `s`. On Schwartz functions:
   (`SchwartzMap.rieszDeriv_compCLMOfContinuousLinearEquiv`);
 * dilations: `D^s (f (c • ·)) = |c| ^ s • (D^s f) (c • ·)` for `c ≠ 0`
   (`SchwartzMap.rieszDeriv_dilate`), and so, in dimension `d`,
-  `‖D^s (f (c • ·))‖_p = |c| ^ (s - d / p) * ‖D^s f‖_p` (`SchwartzMap.eLpNorm_rieszDeriv_dilate`).
+  `‖D^s (f (c • ·))‖_p = |c| ^ (s - d / p) * ‖D^s f‖_p` (`SchwartzMap.eLpNorm_rieszDeriv_dilate`);
+* complex conjugation: `D^s f` is real-valued if `f` is
+  (`SchwartzMap.ofReal_re_rieszDeriv_postcompCLM`).
 
 These identities hold at every real order `s`, with no integrability hypothesis.
 
@@ -130,6 +133,22 @@ theorem eLpNorm_rieszDeriv_dilate (f : 𝓢(E, ℂ)) (s : ℝ) {c : ℝ} (hc : c
     rw [Real.rpow_sub hc', abs_inv, Real.inv_rpow hc'.le, ← div_eq_mul_inv]
   rw [hfun, eLpNorm_const_smul, Measure.eLpNorm_comp_inv_smul volume _ (inv_ne_zero hc),
     ← mul_assoc, Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), hexp]
+
+/-- **The Riesz derivative of a real function is real**, at every real order `s`: the transform of a
+real function is conjugate symmetric, and so is its product with the even symbol. -/
+@[simp]
+theorem ofReal_re_rieszDeriv_postcompCLM (f : 𝓢(E, ℝ)) (s : ℝ) (x : E) :
+    (((f.postcompCLM Complex.ofRealCLM).rieszDeriv s x).re : ℂ) =
+      (f.postcompCLM Complex.ofRealCLM).rieszDeriv s x := by
+  set g : 𝓢(E, ℂ) := f.postcompCLM Complex.ofRealCLM
+  rw [rieszDeriv_apply]
+  refine (TauCeti.fourierInv_eq_re_of_map_neg_eq_conj _ (fun ξ ↦ ?_) x).symm
+  have hstar : star (g : E → ℂ) = g := by
+    ext y
+    simp [g]
+  have h := Real.fourier_star_apply (g : E → ℂ) (-ξ)
+  rw [hstar, neg_neg] at h
+  simp only [fourier_coe, h, norm_neg, Complex.real_smul, map_mul, Complex.conj_ofReal]
 
 end SchwartzMap
 

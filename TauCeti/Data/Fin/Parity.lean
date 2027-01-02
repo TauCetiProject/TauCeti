@@ -12,7 +12,8 @@ public import Mathlib.Data.Fintype.Card
 /-!
 # Parity on initial segments
 
-The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. A Boolean sequence
+The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. In particular
+`Fin.oddFinEquiv` numbers the odd elements of `Fin n` by `i / 2`. A Boolean sequence
 on `Fin (k + 1)` whose consecutive values differ takes its initial value exactly at the even
 indices (`Fin.apply_eq_apply_zero_iff_even`). In `Fin 2`, even and odd natural numbers reduce to `0`
 and `1` (`Fin.ofNat_two_mul`, `Fin.ofNat_two_mul_add_one`).
@@ -22,25 +23,43 @@ public section
 
 namespace Fin
 
+/-- The odd elements of `Fin n`, numbered by `(i - 1) / 2`. -/
+def oddFinEquiv (n : ℕ) : {i : Fin n // Odd (i : ℕ)} ≃ Fin (n / 2) where
+  toFun i :=
+    ⟨i.val.val / 2, by
+      have hi : i.val.val < n := i.val.isLt
+      have : i.val.val % 2 = 1 := Nat.odd_iff.1 i.property
+      omega⟩
+  invFun j := ⟨⟨2 * j.val + 1, by have := j.isLt; omega⟩, odd_two_mul_add_one _⟩
+  left_inv i := Subtype.ext <| Fin.ext <| by
+    have : Odd i.val.val := i.property
+    rw [Nat.odd_iff] at this
+    -- By definition, numbering an odd index and going back gives this natural number.
+    change 2 * (i.val.val / 2) + 1 = i.val.val
+    omega
+  right_inv j := Fin.ext <| by
+    -- By definition, the inverse followed by the numbering gives this natural number.
+    change (2 * j.val + 1) / 2 = j.val
+    omega
+
+/-- The numbering of an odd element of `Fin n` is its value divided by two. -/
+@[simp]
+lemma oddFinEquiv_apply (n : ℕ) (i : {i : Fin n // Odd (i : ℕ)}) :
+    (oddFinEquiv n i : ℕ) = (i.val : ℕ) / 2 := by
+  -- This holds by the definition of `oddFinEquiv`.
+  simp [oddFinEquiv]
+
+/-- The odd element of `Fin n` numbered `j` is `2j + 1`. -/
+@[simp]
+lemma oddFinEquiv_symm_apply (n : ℕ) (j : Fin (n / 2)) :
+    (((oddFinEquiv n).symm j).val : ℕ) = 2 * (j : ℕ) + 1 := by
+  -- This holds by the definition of `oddFinEquiv`.
+  simp [oddFinEquiv]
+
 /-- There are `⌊n / 2⌋` odd indices in the zero-based initial segment `Fin n`. -/
 @[simp] theorem card_filter_odd (n : ℕ) :
     (Finset.univ.filter fun i : Fin n ↦ Odd i.val).card = n / 2 := by
-  let e : Fin (n / 2) ↪ Fin n :=
-    ⟨fun i ↦ ⟨2 * i.val + 1, by have := i.isLt; omega⟩,
-      fun i j h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
-  have heval (j : Fin (n / 2)) : (e j).val = 2 * j.val + 1 := rfl
-  have he : Finset.univ.map e = Finset.univ.filter (fun i : Fin n ↦ Odd i.val) := by
-    ext i
-    simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter, Nat.odd_iff]
-    constructor
-    · rintro ⟨j, rfl⟩
-      rw [heval]
-      omega
-    · intro hi
-      refine ⟨⟨i.val / 2, by omega⟩, Fin.ext ?_⟩
-      rw [heval]
-      exact (by omega : 2 * (i.val / 2) + 1 = i.val)
-  rw [← he, Finset.card_map, Finset.card_univ, Fintype.card_fin]
+  rw [← Fintype.card_subtype, Fintype.card_congr (oddFinEquiv n), Fintype.card_fin]
 
 /-- **A Boolean sequence whose consecutive values differ alternates**: it takes its initial value
 exactly at the even indices. -/

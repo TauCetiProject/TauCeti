@@ -12,10 +12,12 @@ public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Analysis.ODE.APrioriBound
 import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
 import TauCeti.Analysis.ODE.LyapunovStability.InvariancePrinciple
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Lyapunov's direct method: asymptotic stability
@@ -24,7 +26,7 @@ Let `f` be a continuously differentiable vector field on a finite-dimensional re
 `E`, and `V : E → ℝ` a function that vanishes at `x₀` and is positive at the other points of a
 ball about `x₀`. Lyapunov's stability theorem `TauCeti.isLyapunovStable_of_lyapunov` makes `x₀`
 Lyapunov stable when the derivative `fderiv ℝ V x (f x)` of `V` along `f` is nonpositive on the
-ball. This file proves three theorems that conclude convergence of solutions to `x₀`.
+ball. This file proves four theorems that conclude convergence of solutions to `x₀`.
 
 * `TauCeti.isAsymptoticallyStable_of_lyapunov_of_completeOrbitSet_subset`: if the derivative of
   `V` along `f` is nonpositive on the ball away from `x₀`, and no point other than `x₀` lies on a
@@ -40,14 +42,19 @@ ball. This file proves three theorems that conclude convergence of solutions to 
   solution keeping the derivative zero starts at a point other than `x₀`
   (`TauCeti.completeOrbitSet_subset_singleton`), and in particular when the derivative is
   negative away from `x₀`.
+* `TauCeti.isGloballyAsymptoticallyStable_of_lyapunov_of_neg`: if `V` is radially unbounded,
+  differentiable at `x₀`, and has negative derivative along `f` away from `x₀`, then `x₀` is
+  globally asymptotically stable. Here `V` need not be assumed positive away from `x₀`: it has a
+  global minimum, where its derivative vanishes, and that can only be `x₀`.
 
-The first and the last follow from LaSalle's invariance principle in the form
+The first and the third follow from LaSalle's invariance principle in the form
 `TauCeti.tendsto_of_completeOrbitSet_subset_singleton`: a bounded solution along which `V` does
 not increase converges to `x₀` once no point other than `x₀`, in a closed set containing the
 solution, lies on a complete solution inside that set keeping the derivative of `V` along `f`
 zero. The second is the special case of the first in which that derivative vanishes on the
-ball only at `x₀`. None of them assumes that the derivative of `V` along `f` is nonpositive at
-`x₀` itself: `x₀` is a minimum of `V`, so the derivative of `V` vanishes there.
+ball only at `x₀`, and the fourth is the corresponding case of the third. None of them assumes
+that the derivative of `V` along `f` is nonpositive at `x₀` itself: `x₀` is a minimum of `V`, so
+the derivative of `V` vanishes there.
 
 ## References
 
@@ -170,5 +177,45 @@ theorem isGloballyAsymptoticallyStable_of_lyapunov [FiniteDimensional ℝ E]
       ((hK _).isBounded.subset (image_subset_iff.2 hmaps)) (fun y _ ↦ hV y)
       (fun t _ ↦ hdec' _) isClosed_univ (mapsTo_univ _ _)
       ((completeOrbitSet_monotone f inter_subset_right).trans hZ)
+
+/-- **Lyapunov's global asymptotic stability theorem.** Let `f` be a continuously differentiable
+vector field on a real normed space `E`. Let `V` be differentiable at `x₀`, tend to infinity along
+`cocompact E` (for every `c`, `V > c` outside some compact set), and have negative derivative
+`fderiv ℝ V x (f x)` along `f` at every `x ≠ x₀`. Then `x₀` is globally asymptotically stable.
+
+If `E` is finite-dimensional, the growth hypothesis says that `V x → ∞` as `‖x‖ → ∞`. In general it
+is stronger, and finite-dimensionality follows from it: the continuous function `V` is bounded
+above near `x₀`, so a compact set contains a neighbourhood of `x₀`.
+
+The usual hypotheses that `V` vanishes at `x₀` and is positive elsewhere are not needed: the others
+make `x₀` the only global minimum of `V`. At the points `x ≠ x₀`, `V` is differentiable because its
+derivative is not zero.
+
+See Sontag, *Mathematical Control Theory*, Theorem 17 with Remark 5.7.2. -/
+theorem isGloballyAsymptoticallyStable_of_lyapunov_of_neg (hf : ContDiff ℝ 1 f)
+    (hV : DifferentiableAt ℝ V x₀) (hV_tendsto : Tendsto V (cocompact E) atTop)
+    (hdec : ∀ x ≠ x₀, fderiv ℝ V x (f x) < 0) : IsGloballyAsymptoticallyStable f x₀ := by
+  have hV' : Differentiable ℝ V := fun x ↦ by
+    rcases eq_or_ne x x₀ with rfl | hne
+    · exact hV
+    · by_contra h
+      simpa [fderiv_zero_of_not_differentiableAt h] using hdec x hne
+  have : FiniteDimensional ℝ E := by
+    have hV_proper : IsProperMap V := isProperMap_iff_tendsto_cocompact.2
+      ⟨hV'.continuous, hV_tendsto.mono_right atTop_le_cocompact⟩
+    have := hV_proper.weaklyLocallyCompactSpace
+    exact .of_locallyCompactSpace ℝ
+  -- A global minimum of `V` is a zero of its derivative, hence is `x₀`.
+  have hmin : ∀ y, (∀ x, V y ≤ V x) → y = x₀ := fun y hy ↦ by_contra fun hne ↦ by
+    have h₀ : fderiv ℝ V y = 0 := IsLocalMin.fderiv_eq_zero (.of_forall hy)
+    simpa [h₀] using hdec y hne
+  obtain ⟨y, hy⟩ := hV'.continuous.exists_forall_le hV_tendsto
+  obtain rfl := hmin y hy
+  refine isGloballyAsymptoticallyStable_of_lyapunov (V := fun x ↦ V x - V y) hf
+    (hV'.sub_const _) (sub_self _) (fun x hx ↦ sub_pos.2 ((hy x).lt_of_ne fun h ↦ ?_))
+    (by simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-V y) hV_tendsto)
+    (fun x hx ↦ by simpa [fderiv_sub_const] using (hdec x hx).le) fun x hx ↦ by_contra fun hne ↦ ?_
+  · exact hx (hmin x (h ▸ hy))
+  · exact (hdec x hne).ne (by simpa [fderiv_sub_const] using completeOrbitSet_subset f _ hx)
 
 end TauCeti

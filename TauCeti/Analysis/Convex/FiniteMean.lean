@@ -101,6 +101,15 @@ theorem finiteMean_eq_inv_smul_sum (z : ι → E) :
     finiteMean R z = (Fintype.card ι : R)⁻¹ • ∑ i, z i := by
   simp [finiteMean_def, centerMass]
 
+/-- Replacing the member `z i` of a finite family by `w` changes its mean by
+`(card ι)⁻¹ • (w - z i)`. -/
+theorem finiteMean_update_sub [DecidableEq ι] (z : ι → E) (i : ι) (w : E) :
+    finiteMean R (Function.update z i w) - finiteMean R z =
+      (Fintype.card ι : R)⁻¹ • (w - z i) := by
+  rw [finiteMean_eq_inv_smul_sum, finiteMean_eq_inv_smul_sum, ← smul_sub,
+    sum_update_of_mem (mem_univ i),
+    sum_eq_add_sum_sdiff_singleton_of_mem (f := z) (mem_univ i), add_sub_add_right_eq_sub]
+
 /-- Taking the mean commutes with a finite sum of families. -/
 theorem finiteMean_sum {κ : Type*} (f : ι → κ → E) (s : Finset κ) :
     finiteMean R (fun i ↦ ∑ j ∈ s, f i j) = ∑ j ∈ s, finiteMean R (fun i ↦ f i j) := by
