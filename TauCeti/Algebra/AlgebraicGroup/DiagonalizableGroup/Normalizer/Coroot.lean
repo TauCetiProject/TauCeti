@@ -39,8 +39,8 @@ torus to be maximal, so it also applies to a maximal split torus of a group that
   predicate in terms of the Weyl group, for a character and for a root of a root datum.
 * `BialgHom.IsCoroot.unique`: a character has at most one coroot, for a closed subgroup `D(X)` of a
   group of finite type over a nonzero ring.
-* `BialgHom.IsCoroot.neg` and `BialgHom.IsCoroot.map_of_mem_weylGroup`: the coroot of the opposite
-  character, and of a conjugate under the Weyl group.
+* `BialgHom.IsCoroot.neg` and `BialgHom.IsCoroot.map_of_conjugatesBy`: the coroot of the opposite
+  character, and of a conjugate under the normalizer of `D(X)`.
 * `BialgHom.IsCoroot.comp`, `BialgHom.IsCoroot.mapDomainBialgHom_comp` and
   `BialgHom.IsCoroot.monoidAlgebraBaseChange`: functoriality in `G`, in `X` and in the base ring.
 * `BialgHom.IsCoroot.ofAdd_sub_smul_mem_nontrivialAdjointWeights_iff`: the reflection in a character
@@ -141,6 +141,22 @@ theorem IsCoroot.ofAdd_sub_smul_mem_nontrivialAdjointWeights_iff
   rwa [mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply, toAdd_ofAdd, reflection_apply]
     at hw
 
+/-- **The normalizer acts on the characters with a coroot.** If `β` is a coroot of `α` and a
+rational point acts on the characters of `D(X)` through `w`, then `β ∘ w⁻¹` is a coroot of `w α`. By
+`mem_weylGroup_iff_exists_conjugatesBy` this applies to every `w` in the Weyl group of `D(X)`. -/
+theorem IsCoroot.map_of_conjugatesBy (h : π.IsCoroot α β) {g : WithConv (H →ₐ[R] R)}
+    {w : X ≃ₗ[ℤ] X} (hg : π.ConjugatesBy g w.toAddEquiv.toAddMonoidHom.toMultiplicative) :
+    π.IsCoroot (w α) (β ∘ₗ w.symm.toLinearMap) := by
+  obtain ⟨s, hs⟩ := h.exists_conjugatesBy
+  have h2 : (β ∘ₗ w.symm.toLinearMap) (w α) = 2 := by simpa using h.apply_self
+  have hw : w.toAddEquiv.toAddMonoidHom.toMultiplicative =
+      w.toAddEquiv.toMultiplicative.toMonoidHom := MonoidHom.ext fun χ ↦ by simp
+  rw [hw] at hg
+  -- The reflection in `w α` is the conjugate by `w` of the reflection in `α`.
+  refine ⟨h2, g⁻¹ * s * g, ?_⟩
+  convert (hg.inv.mul hs).mul hg using 1
+  exact MonoidHom.ext fun χ ↦ toAdd.injective (by simp [reflection_apply])
+
 section WeylGroup
 
 variable [ConnectedSpace (PrimeSpectrum R)]
@@ -171,20 +187,6 @@ theorem isCoroot_coroot'_iff {ι Y : Type*} [AddCommGroup Y] {P : RootDatum ι X
   have hr : P.reflection i = reflection (by simp : P.coroot' i (P.root i) = 2) :=
     LinearEquiv.ext fun χ ↦ by rw [RootPairing.reflection_apply, reflection_apply]
   rw [hr]
-
-/-- **The Weyl group acts on the characters with a coroot.** If `β` is a coroot of `α`, then
-`β ∘ w⁻¹` is a coroot of `w α`, for every `w` in the Weyl group of `D(X)`. -/
-theorem IsCoroot.map_of_mem_weylGroup (h : π.IsCoroot α β) {hπ : Function.Surjective π}
-    {w : X ≃ₗ[ℤ] X}
-    (hw : (mulAutMultiplicativeEquivIntLinearEquiv X).symm w ∈ weylGroup π hπ) :
-    π.IsCoroot (w α) (β ∘ₗ w.symm.toLinearMap) := by
-  have h2 : (β ∘ₗ w.symm.toLinearMap) (w α) = 2 := by simpa using h.apply_self
-  refine (isCoroot_iff_reflection_mem_weylGroup hπ h2).mpr ?_
-  have hr : reflection h2 = w * reflection h.apply_self * w⁻¹ := by
-    ext χ : 1
-    simp [reflection_apply]
-  rw [hr, map_mul, map_mul, map_inv]
-  exact mul_mem (mul_mem hw (h.reflection_mem_weylGroup hπ)) (inv_mem hw)
 
 end WeylGroup
 
