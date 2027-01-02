@@ -46,19 +46,23 @@ theorem coordMap_apply (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, 
     χ.coordMap φ x = χ.symm fun i => φ i (χ x i) := by
   rfl
 
+/-- If the new coordinates `φ i (χ x i)` are those of a point of the chart, then `χ.coordMap φ x` is
+in the source of `χ`. -/
 @[simp]
 theorem coordMap_mem_source (h : (fun i => φ i (χ x i)) ∈ χ.target) :
     χ.coordMap φ x ∈ χ.source := by
   rw [coordMap_apply]
   exact χ.map_target h
 
-/-- The coordinate `i` of `χ.coordMap φ x` is `φ i` of that of `x`. -/
+/-- If the new coordinates `φ i (χ x i)` are in the target of `χ`, then they are the coordinates of
+`χ.coordMap φ x`. -/
 @[simp]
 theorem apply_coordMap (h : (fun i => φ i (χ x i)) ∈ χ.target) (i : ι) :
     χ (χ.coordMap φ x) i = φ i (χ x i) := by
   rw [coordMap_apply, χ.right_inv h]
 
-/-- `χ.coordMap φ` fixes the points whose coordinates are fixed by the `φ i`. -/
+/-- `χ.coordMap φ` fixes the points of the source of `χ` whose coordinates are fixed by the
+`φ i`. -/
 theorem coordMap_eq_self (hx : x ∈ χ.source) (h : ∀ i, φ i (χ x i) = χ x i) :
     χ.coordMap φ x = x := by
   rw [coordMap_apply, funext h, χ.left_inv hx]

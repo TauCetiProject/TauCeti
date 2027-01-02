@@ -87,6 +87,7 @@ theorem HasWeakFDerivOn.eLpNormD1p_le (h : HasWeakFDerivOn μ Ω u D) :
     eLpNormD1p q p Ω u μ ≤ eLpNorm u q (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω) :=
   add_le_add le_rfl (iInf₂_le D h)
 
+/-- The `L^q` norm of a map is at most its Sobolev norm. -/
 theorem eLpNorm_le_eLpNormD1p : eLpNorm u q (μ.restrict Ω) ≤ eLpNormD1p q p Ω u μ :=
   le_self_add
 
@@ -187,7 +188,7 @@ theorem eLpNormD1p_mono (hΩ : Ω' ≤ Ω) : eLpNormD1p q p Ω' u μ ≤ eLpNorm
     (le_iInf₂ fun D hD => (iInf₂_le D (hD.mono hΩ)).trans
       (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl)))
 
-/-- The triangle inequality for the Sobolev norm. -/
+/-- The triangle inequality for the Sobolev norm, for exponents at least `1`. -/
 theorem eLpNormD1p_add_le [OpensMeasurableSpace E] (hq : 1 ≤ q) (hp : 1 ≤ p) :
     eLpNormD1p q p Ω (u + v) μ ≤ eLpNormD1p q p Ω u μ + eLpNormD1p q p Ω v μ := by
   rw [eLpNormD1p, eLpNormD1p, eLpNormD1p, add_add_add_comm]
@@ -195,7 +196,7 @@ theorem eLpNormD1p_add_le [OpensMeasurableSpace E] (hq : 1 ≤ q) (hp : 1 ≤ p)
   -- The type argument is explicit because unifying it through the norm of `E →L[ℝ] F` is slow.
   exact (iInf₂_le _ (hD.add hD')).trans (eLpNorm_add_le (ε := E →L[ℝ] F) (f := D) (g := D') hp)
 
-/-- The triangle inequality for a difference, in the Sobolev norm. -/
+/-- The triangle inequality for a difference, in the Sobolev norm with exponents at least `1`. -/
 theorem eLpNormD1p_sub_le [OpensMeasurableSpace E] (hq : 1 ≤ q) (hp : 1 ≤ p) :
     eLpNormD1p q p Ω (u - v) μ ≤ eLpNormD1p q p Ω u μ + eLpNormD1p q p Ω v μ := by
   rw [sub_eq_add_neg, ← eLpNormD1p_neg (u := v)]
@@ -247,7 +248,8 @@ theorem VectorD1p.eLpNormD1p_valueL [CompleteSpace F] [IsFiniteMeasureOnCompacts
   rw [(hasWeakFDerivOn w).eLpNormD1p_eq, ← Lp.eNorm_def, ← Lp.eNorm_def, ← ofReal_norm w, norm_eq,
     ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _), ofReal_norm, ofReal_norm]
 
-/-- The Sobolev norm on the union of two open sets is at most the sum of the norms on them. -/
+/-- For exponents at least `1`, the Sobolev norm on the union of two open sets is at most the sum of
+the norms on them. -/
 theorem eLpNormD1p_sup_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
     eLpNormD1p q p (Ω ⊔ Ω') u μ ≤ eLpNormD1p q p Ω u μ + eLpNormD1p q p Ω' u μ := by
   refine le_eLpNormD1p_add_of_forall fun D D' hD hD' => ?_

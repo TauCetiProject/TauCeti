@@ -85,12 +85,14 @@ namespace Module.Basis
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [Fintype ι]
 
+/-- The coordinates in the basis `b`, centred at `c`, are smooth. -/
 theorem contDiff_centeredCoords (b : Basis ι 𝕜 E) (c : E) {n : WithTop ℕ∞} :
     ContDiff 𝕜 n (b.centeredCoords c) := by
   have h : ⇑(b.centeredCoords c) = fun x => b.equivFunL (x - c) := by ext; simp
   rw [h]
   exact b.equivFunL.contDiff.comp (contDiff_id.sub contDiff_const)
 
+/-- The inverse of the coordinates in the basis `b`, centred at `c`, is smooth. -/
 theorem contDiff_centeredCoords_symm (b : Basis ι 𝕜 E) (c : E) {n : WithTop ℕ∞} :
     ContDiff 𝕜 n (b.centeredCoords c).symm := by
   have h : ⇑(b.centeredCoords c).symm = fun y => ∑ i, y i • b i + c := funext fun y => by simp

@@ -150,7 +150,8 @@ theorem IsPotentialOn.ae_eq (h : D.IsPotentialOn W T A) (h' : D.IsPotentialOn W 
       fun x hx hi hW => hx ⟨hi, hW⟩
   exact key.mono fun x hx hxW => hx (hW hxW) hxW
 
-/-- **Potentials in gauges which agree on the overlaps glue.** -/
+/-- **Gluing of potentials.** Potentials over open subsets `V k` of `X`, in gauges which agree
+almost everywhere on the overlaps, glue to a potential over the union of the `V k`. -/
 theorem exists_isPotentialOn_iSup {κ : Type*} (V : κ → Opens E) (hV : ∀ k, V k ≤ X)
     {T : κ → P.ι → E → Matrix n n ℂ} {A : κ → E → E →L[ℝ] S.NormedLieAlgebra}
     (hT : ∀ k, D.IsPotentialOn (V k) (T k) (A k))
@@ -166,7 +167,7 @@ theorem exists_isPotentialOn_iSup {κ : Type*} (V : κ → Opens E) (hV : ∀ k,
     (fun i => (hT' k i).mono fun x hx hk hi => (hx hk hi).symm)
     ((hA' k).mono fun x hx hk => (hx hk).symm), hT', hA'⟩
 
-/-- The case of two open sets of
+/-- The case of two open subsets of `X` of
 `TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_isPotentialOn_iSup`. -/
 theorem exists_isPotentialOn_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ : D.IsPotentialOn W₂ T₂ A₂)
     (hW₁ : W₁ ≤ X) (hW₂ : W₂ ≤ X)

@@ -52,9 +52,11 @@ theorem isSolidAlong_iff :
     IsSolidAlong c e Y ↔ ∀ x ∈ Y, ∀ θ ∈ Icc (0 : ℝ) 1, x - (θ * ⟪e, x - c⟫) • e ∈ Y :=
   Iff.rfl
 
+/-- A set which is solid along `e` is solid along `-e`. -/
 theorem IsSolidAlong.neg (h : IsSolidAlong c e Y) : IsSolidAlong c (-e) Y :=
   fun x hx θ hθ => by simpa using h x hx θ hθ
 
+/-- The intersection of two sets which are solid along `e` is solid along `e`. -/
 theorem IsSolidAlong.inter (h : IsSolidAlong c e Y) (h' : IsSolidAlong c e Y') :
     IsSolidAlong c e (Y ∩ Y') :=
   fun x hx θ hθ => ⟨h x hx.1 θ hθ, h' x hx.2 θ hθ⟩
