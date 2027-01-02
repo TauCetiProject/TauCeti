@@ -35,6 +35,7 @@ public section
 
 noncomputable section
 
+open TauCeti.SelfAdjointMatrix
 open MeasureTheory
 
 open scoped Matrix MatrixOrder
@@ -61,7 +62,7 @@ theorem measurable_inverseWishartMeasure :
       nonsingularWishartMeasure q.1 (Matrix.of q.2)⁻¹ := by
     exact measurable_nonsingularWishartMeasure.comp hcoords
   simp only [inverseWishartMeasure_def]
-  exact (Measure.measurable_map _ measurable_symmetricInv).comp hsource
+  exact (Measure.measurable_map _ measurable_hermInv).comp hsource
 
 /-- The inverse-Wishart law is measurable jointly in its real degree and a scale ranging over the
 symmetric-matrix carrier. This is the form used to build a kernel with a random symmetric scale. -/

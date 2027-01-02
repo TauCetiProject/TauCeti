@@ -18,6 +18,10 @@ hermitian matrices as a module over a semiring `F` of scalars fixed by the invol
 it to the congruence action `Matrix.selfAdjointConjugate` and, over a partially ordered field, to
 the positive definite matrices.
 
+The proof of `bijOn_hermInv` adapts the real symmetric case
+`TauCeti.bijOn_symmetricInv` from
+`TauCeti/MeasureTheory/Measure/SymmetricMatrix/Inv.lean` at revision `fedcf53fffc`.
+
 ## Main declarations
 
 * `TauCeti.SelfAdjointMatrix.hermInv`: matrix inversion on the hermitian matrices.

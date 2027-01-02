@@ -18,6 +18,10 @@ Matrix inversion on the real space of self-adjoint matrices over `ℝ` or `ℂ`
 (`TauCeti.SelfAdjointMatrix.hermInv`) is measurable, and at an invertible matrix `X` its derivative
 is `H ↦ -(X⁻¹ * H * X⁻¹)`, minus the congruence by `X⁻¹`.
 
+The proof of `hasFDerivAt_hermInv` adapts the real symmetric case
+`TauCeti.hasFDerivAt_symmetricInv` from
+`TauCeti/MeasureTheory/Measure/SymmetricMatrix/Inv.lean` at revision `fedcf53fffc`.
+
 ## Main results
 
 * `TauCeti.SelfAdjointMatrix.measurable_hermInv`: inversion is measurable.
