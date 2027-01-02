@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Constructions.Pi
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.List.Rotate.Basic
@@ -40,9 +41,9 @@ Mathlib's: reduce a `Fin (n + 1)`-indexed product to a binary product measure al
 `MeasureTheory.lintegral_prod_mul`, and transfer an arbitrary `Fintype` index to `Fin` along
 `MeasureTheory.measurePreserving_piCongrLeft`.
 
-`TauCeti.integral_pi_unique` and `TauCeti.integral_pi_option_unique` identify integrals over one and
-two independent samples, indexed by `ι` and `Option ι` for a type `ι` with one element, with
-integrals for the measure and for its product with itself.
+`MeasureTheory.Measure.integral_pi_unique` and `MeasureTheory.Measure.integral_pi_option_unique`
+identify integrals over one and two independent samples, indexed by `ι` and `Option ι` for a type
+`ι` with one element, with integrals for the measure and for its product with itself.
 
 The coordinate replacement bounds use `TauCeti.measurePreserving_piSplitAt` to isolate one
 coordinate at a time before applying Fubini. For finite products of probability measures,
@@ -102,6 +103,12 @@ summing these bounds controls the difference of the product integrals.
   up to the product of the masses of the other factors.
 * `TauCeti.integral_pi_sum_mul`: Fubini over a sum of index types, for a product of a function of
   each block of coordinates.
+* `MeasureTheory.Integrable.integral_pi_option_sub_smul`: integrating out an additional sample that
+  occurs linearly.
+* `TauCeti.integral_norm_indicator_eval_mem_le`: the integral of a bounded function over the
+  set where one coordinate lies in `A` is bounded by a multiple of the mass of `A`.
+* `MeasureTheory.AEStronglyMeasurable.hasSum_integral_pi_smul_indicator_eval`: for a countable
+  factor, an integral is the sum over the values of this coordinate.
 * `TauCeti.setIntegral_prod_le_exp_mul_pow`: the exponential-moment (Chernoff) bound for the
   integral of `∏ i, g (x i)` over the half-space `∑ i, x i ≤ s`, by the `card ι`-th power of the
   one-dimensional integral of `exp (-(l * x)) * g x`.
@@ -790,24 +797,105 @@ theorem integral_pi_comp_perm {ι β E : Type*} [Fintype ι] [MeasurableSpace β
   exact (Equiv.piCongrLeft_apply_apply (fun _ ↦ β) σ x i).symm
 
 /-- An integral over functions on a type `ι` with one element is an integral over their value. -/
-theorem integral_pi_unique {ι β E : Type*} [Fintype ι] [Unique ι] [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure β) (g : β → E) :
+theorem _root_.MeasureTheory.Measure.integral_pi_unique {ι β E : Type*} [Fintype ι] [Unique ι]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure β) (g : β → E) :
     ∫ x : ι → β, g (x default) ∂Measure.pi (fun _ ↦ ν) = ∫ b, g b ∂ν := by
   obtain rfl : ‹Fintype ι› = Unique.fintype := Subsingleton.elim _ _
-  exact (measurePreserving_funUnique ν ι).integral_comp' g
+  simpa only [MeasurableEquiv.funUnique_apply] using
+    (measurePreserving_funUnique ν ι).integral_comp' g
 
 /-- The mean of a function of two independent samples of `ν`, indexed by `Option ι` for a type `ι`
 with one element, is its integral for the product measure `ν.prod ν`. -/
-theorem integral_pi_option_unique {ι β E : Type*} [Fintype ι] [Unique ι] [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure β) [SigmaFinite ν] (g : β → β → E) :
+theorem _root_.MeasureTheory.Measure.integral_pi_option_unique {ι β E : Type*} [Fintype ι]
+    [Unique ι] [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure β)
+    [SigmaFinite ν] (g : β → β → E) :
     ∫ x : Option ι → β, g (x (some default)) (x none) ∂Measure.pi (fun _ ↦ ν) =
       ∫ p : β × β, g p.1 p.2 ∂ν.prod ν := by
   obtain rfl : ‹Fintype ι› = Unique.fintype := Subsingleton.elim _ _
   rw [← (measurePreserving_piOptionEquivProd_symm (β := fun _ : Option ι ↦ β)
     fun _ ↦ ν).integral_comp (MeasurableEquiv.measurableEmbedding _)]
-  exact ((measurePreserving_funUnique ν ι).prod (.id ν)).integral_comp
-    ((MeasurableEquiv.funUnique ι β).prodCongr (.refl β)).measurableEmbedding
-    fun p : β × β ↦ g p.1 p.2
+  simp only [MeasurableEquiv.piOptionEquivProd_symm_apply_some,
+    MeasurableEquiv.piOptionEquivProd_symm_apply_none]
+  simpa only [Prod.map_fst, Prod.map_snd, MeasurableEquiv.funUnique_apply, id] using
+    ((measurePreserving_funUnique ν ι).prod (.id ν)).integral_comp
+      ((MeasurableEquiv.funUnique ι β).measurableEmbedding.prodMap .id) fun p ↦ g p.1 p.2
+
+/-- Let `ν` have mass `0` or `1`. In the mean of `(∑ i, c (x i) - a c (x none)) φ(x)`, where `φ`
+does not depend on the additional sample `x none`, the value `c (x none)` can be replaced by its mean
+`∫ c dν`. -/
+theorem _root_.MeasureTheory.Integrable.integral_pi_option_sub_smul {ι β E : Type*} [Fintype ι] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {ν : Measure β} [IsZeroOrProbabilityMeasure ν]
+    {c : β → ℝ} (hc : Integrable c ν) {φ : (ι → β) → E}
+    (hφ : Integrable φ (Measure.pi fun _ ↦ ν))
+    (hcφ : Integrable (fun x ↦ (∑ i, c (x i)) • φ x) (Measure.pi fun _ ↦ ν)) (a : ℝ) :
+    ∫ x : Option ι → β, (∑ i, c (x (some i)) - a * c (x none)) • φ (fun i ↦ x (some i))
+        ∂Measure.pi (fun _ ↦ ν) =
+      ∫ x, (∑ i, c (x i) - a * ∫ b, c b ∂ν) • φ x ∂Measure.pi (fun _ : ι ↦ ν) := by
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE]
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · rcases isEmpty_or_nonempty ι with hι | hι <;> simp
+  rw [← (measurePreserving_piOptionEquivProd_symm (β := fun _ : Option ι ↦ β)
+    fun _ ↦ ν).integral_comp (MeasurableEquiv.measurableEmbedding _)]
+  simp only [MeasurableEquiv.piOptionEquivProd_symm_apply_some,
+    MeasurableEquiv.piOptionEquivProd_symm_apply_none]
+  have h : Integrable (fun p : (ι → β) × β ↦ (∑ i, c (p.1 i) - a * c p.2) • φ p.1)
+      ((Measure.pi fun _ ↦ ν).prod ν) := by
+    simpa only [sub_smul, Function.comp_def, Prod.fst_swap, Prod.snd_swap, Pi.sub_def] using
+      (hcφ.comp_fst ν).sub ((hc.const_mul a).smul_prod hφ).swap
+  refine (integral_prod _ h).trans (integral_congr_ae (.of_forall fun x ↦ ?_))
+  simp only
+  rw [integral_smul_const, integral_sub (integrable_const _) (hc.const_mul a), integral_const_mul]
+  simp
+
+/-- For a product of measures `μ j` of mass `0` or `1`, the integral of a function bounded by `M`
+over the set where the coordinate `x i` lies in `A` is at most `|M| (μ i) A`. -/
+theorem integral_norm_indicator_eval_mem_le {ι E : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] [NormedAddCommGroup E] {μ : ∀ i, Measure (α i)}
+    [∀ i, IsZeroOrProbabilityMeasure (μ i)] {φ : (∀ i, α i) → E} {M : ℝ}
+    (hφ : ∀ᵐ x ∂Measure.pi μ, ‖φ x‖ ≤ M) (i : ι) {A : Set (α i)} (hA : MeasurableSet A) :
+    ∫ x, ‖{x | x i ∈ A}.indicator φ x‖ ∂Measure.pi μ ≤ |M| * (μ i).real A := by
+  have hA' : MeasurableSet {x : ∀ i, α i | x i ∈ A} := measurable_pi_apply i hA
+  refine (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
+    ((integrable_const |M|).indicator hA') ?_).trans ?_
+  · filter_upwards [hφ] with x hx
+    rw [norm_indicator_eq_indicator_norm]
+    exact Set.indicator_le_indicator (hx.trans (le_abs_self M))
+  rw [integral_indicator_const _ hA', smul_eq_mul, mul_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg M)
+  rcases eq_zero_or_isProbabilityMeasure (Measure.pi μ) with h0 | h1
+  · simp [h0]
+  have hμ (j : ι) : IsProbabilityMeasure (μ j) :=
+    (eq_zero_or_isProbabilityMeasure (μ j)).resolve_left fun h ↦
+      h1.ne_zero _ (Measure.pi_eq_zero_of_eq_zero h)
+  exact ((measurePreserving_eval μ i).measureReal_preimage hA.nullMeasurableSet).le
+
+/-- **Decomposition by the value of one coordinate.** For a product of measures `μ j` of mass `0` or
+`1` whose factor `α i` is countable, and a bounded function `φ`, the integral of `ξ (x i) φ(x)` is
+the sum over the values `s` of `ξ s` times the integral of `φ` over the set where `x i = s`, if the
+sum of `|ξ s| (μ i) {s}` is finite. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.hasSum_integral_pi_smul_indicator_eval
+    {ι E : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : ∀ i, Measure (α i)} [∀ i, IsZeroOrProbabilityMeasure (μ i)] {φ : (∀ i, α i) → E} {M : ℝ}
+    (hφm : AEStronglyMeasurable φ (Measure.pi μ)) (hφ : ∀ᵐ x ∂Measure.pi μ, ‖φ x‖ ≤ M) (i : ι)
+    [Countable (α i)] [MeasurableSingletonClass (α i)] {ξ : α i → ℝ}
+    (hξ : Summable fun s ↦ |ξ s| * (μ i).real {s}) :
+    HasSum (fun s ↦ ξ s • ∫ x, {x | x i = s}.indicator φ x ∂Measure.pi μ)
+      (∫ x, ξ (x i) • φ x ∂Measure.pi μ) := by
+  have hi (s : α i) :
+      Integrable (fun x ↦ ξ s • {x | x i = s}.indicator φ x) (Measure.pi μ) :=
+    ((Integrable.of_bound hφm M hφ).indicator
+      (measurable_pi_apply i (measurableSet_singleton s))).smul (ξ s)
+  have h := hasSum_integral_of_summable_integral_norm hi <| by
+    refine (hξ.mul_left |M|).of_nonneg_of_le (fun s ↦ by positivity) fun s ↦ ?_
+    simp only [norm_smul, Real.norm_eq_abs, integral_const_mul]
+    exact (mul_le_mul_of_nonneg_left (integral_norm_indicator_eval_mem_le hφ i
+      (measurableSet_singleton s)) (abs_nonneg _)).trans_eq (by ring)
+  simp only [integral_smul] at h
+  convert h using 3 with x
+  rw [tsum_eq_single (x i) fun s hs ↦ by simp [hs.symm]]
+  simp
 
 section Replacement
 

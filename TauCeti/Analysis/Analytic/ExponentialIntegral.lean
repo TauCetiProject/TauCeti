@@ -34,7 +34,8 @@ For an a.e. bounded statistic and an integrable weight with values in a real nor
 weighted exponential integrand is integrable at every parameter
 (`TauCeti.integrable_exp_inner_smul`; for a finite measure and the weight `1`,
 `TauCeti.integrable_exp_inner`), and the integral may be differentiated under the integral sign
-(`TauCeti.hasFDerivAt_integral_exp_inner_smul`). Both are cases of the statements for an a.e.
+(`TauCeti.hasFDerivAt_integral_exp_inner_smul`). For a real parameter and a real statistic, the
+derivative is `MeasureTheory.AEStronglyMeasurable.hasDerivAt_integral_exp_mul_smul`. Both are cases of the statements for an a.e.
 bounded family of continuous linear functionals over `ℝ` or `ℂ`
 (`TauCeti.integrable_exp_apply_smul`, `TauCeti.hasFDerivAt_integral_exp_apply_smul`). For a
 measure that is not finite the exponential is bounded below by a positive constant, so its integral
@@ -353,6 +354,24 @@ theorem hasFDerivAt_integral_exp_inner_smul (hT : AEStronglyMeasurable T ν)
   simpa only [innerSL_apply_apply, real_inner_comm, exp_eq_exp_ℝ] using
     hasFDerivAt_integral_exp_apply_smul ((innerSL ℝ).continuous.comp_aestronglyMeasurable hT)
       (by simpa using hK) hv η
+
+/-- **Differentiation under the integral sign for a bounded real statistic.** For an a.e. strongly
+measurable and a.e. bounded function `g : X → ℝ` and an integrable weight `v` with values in a real
+normed space, the integral `t ↦ ∫ e^{t g x} v x dν` has the derivative `∫ e^{t₀ g x} g x v x dν` at
+every `t₀`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.hasDerivAt_integral_exp_mul_smul {g : X → ℝ}
+    (hg : AEStronglyMeasurable g ν) (hK : ∀ᵐ x ∂ν, |g x| ≤ K) (hv : Integrable v ν) (t₀ : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ ∫ x, exp (t * g x) • v x ∂ν)
+      (∫ x, exp (t₀ * g x) • g x • v x ∂ν) t₀ := by
+  have hi : Integrable (fun x ↦ (innerSL ℝ (g x)).smulRight (v x)) ν := by
+    refine (hv.norm.const_mul K).mono' ((StrongDual.smulRightL ℝ ℝ F).aestronglyMeasurable_comp₂
+      ((innerSL ℝ).continuous.comp_aestronglyMeasurable hg) hv.aestronglyMeasurable) ?_
+    filter_upwards [hK] with x hx
+    rw [ContinuousLinearMap.norm_smulRight_apply, innerSL_apply_norm]
+    exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
+  have h := (hasFDerivAt_integral_exp_inner_smul hg hK hv t₀).hasDerivAt
+  rw [ContinuousLinearMap.integral_apply (integrable_exp_inner_smul hg hK hi t₀)] at h
+  simpa [mul_comm] using h
 
 /-- For an a.e. bounded statistic `T` and a measure `ν` that is not finite, the exponential
 `x ↦ e^{⟪η, T x⟫}` is bounded below by a positive constant, so it is not integrable and its Bochner

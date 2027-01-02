@@ -362,21 +362,24 @@ theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Me
   infer_instance
 
 /-- If `μ` is not σ-finite, then no `exp ∘ f` is `μ`-integrable, so every tilted measure is `0`. -/
+@[simp]
 theorem tilted_of_not_sigmaFinite {α : Type*} [MeasurableSpace α] {μ : Measure α}
     (hμ : ¬SigmaFinite μ) (f : α → ℝ) : μ.tilted f = 0 :=
   tilted_of_not_integrable fun h ↦ hμ (sigmaFinite_of_integrable_exp h)
 
-/-- If `μ {b}` is positive and finite, then the mass of `a` under `μ.tilted f` is at most
+/-- If `μ {b}` is not zero, then the mass of `a` under `μ.tilted f` is at most
 `μ {a} / μ {b} * exp (f a - f b)`. Unlike the exact mass, the bound does not contain the
-normalizing constant. The points need not be measurable. -/
+normalizing constant. The points need not be measurable. If `μ {b}` is infinite, then all tilted
+measures are zero. -/
 theorem measureReal_tilted_singleton_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {b : α}
-    (hb : μ.real {b} ≠ 0) (f : α → ℝ) (a : α) :
+    (hb : μ {b} ≠ 0) (f : α → ℝ) (a : α) :
     (μ.tilted f).real {a} ≤ μ.real {a} / μ.real {b} * exp (f a - f b) := by
-  have _ : 0 < μ.real {b} := measureReal_nonneg.lt_of_ne hb.symm
   by_cases hf : Integrable (fun x ↦ exp (f x)) μ; swap
   · simp only [tilted_of_not_integrable hf, measureReal_zero, Pi.zero_apply]
     positivity
   have : SigmaFinite μ := sigmaFinite_of_integrable_exp hf
+  have _ : 0 < μ.real {b} := measureReal_nonneg.lt_of_ne
+    ((measureReal_ne_zero_iff measure_singleton_lt_top.ne).2 hb).symm
   have hx (x : α) : ∫⁻ y in {x}, ENNReal.ofReal (exp (f y)) ∂μ =
       ENNReal.ofReal (exp (f x)) * μ {x} := by
     rw [← setLIntegral_const]

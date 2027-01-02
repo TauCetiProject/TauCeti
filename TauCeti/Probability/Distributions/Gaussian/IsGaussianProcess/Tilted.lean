@@ -10,7 +10,11 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Gaussian.Tilted
+import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.Moments.Covariance.Sum
 import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
@@ -37,6 +41,8 @@ The statements for Gaussian vectors and real Gaussian variables, `HasGaussianLaw
   `ProbabilityTheory.IsGaussianProcess.integral_tilted`,
   `ProbabilityTheory.IsGaussianProcess.covariance_tilted`: the tilt by a value `X t₀` of the
   process.
+* `ProbabilityTheory.IsGaussianProcess.summable_integral_abs_mul_tilted`: for a measure on the index
+  set, tilted by the process itself, expected means of variables bounded in `L²` are finite.
 * `ProbabilityTheory.isGaussianProcess_withDensity_exp`: the same statements for the explicit
   density.
 
@@ -98,6 +104,49 @@ theorem covariance_tilted (hX : IsGaussianProcess X P) (t₀ s t : T) :
   let e (i : J) : (J → ℝ) →L[ℝ] ℝ := .proj i
   exact (hX.hasGaussianLaw J).map_fun
     (((e ⟨s, by simp [J]⟩).prod (e ⟨t, by simp [J]⟩)).prod (e ⟨t₀, by simp [J]⟩))
+
+/-- Let `y` be a Gaussian process on `S` with variances at most `v`, and let the `X s` be random
+variables with `E (X s)² ≤ c`. If `exp (E y s)` is `μ`-integrable, then the expected mean of `|X s|`
+under the random measure `μ.tilted y` on `S` is finite: its series over `s` converges. The variables
+`X s` and `y s` need not be jointly Gaussian. -/
+theorem summable_integral_abs_mul_tilted {S : Type*} [MeasurableSpace S]
+    [MeasurableSingletonClass S] {μ : Measure S} {y : S → Ω → ℝ} (hy : IsGaussianProcess y P)
+    {X : S → Ω → ℝ} (hX : ∀ s, MemLp (X s) 2 P) {c v : ℝ} (hc : ∀ s, ∫ ω, X s ω ^ 2 ∂P ≤ c)
+    (hv : ∀ s, Var[y s; P] ≤ v) (hμ : Integrable (fun s ↦ exp (P[y s])) μ) :
+    Summable fun s ↦ ∫ ω, |X s ω| * (μ.tilted (y · ω)).real {s} ∂P := by
+  have := hy.isProbabilityMeasure
+  have hyg (s : S) : HasGaussianLaw (y s) P := hy.hasGaussianLaw_eval s
+  by_cases h0 : ∀ a, μ {a} = 0
+  · have h (s : S) (ω : Ω) : (μ.tilted (y · ω)).real {s} = 0 := by
+      rw [measureReal_def, tilted_absolutelyContinuous μ _ (h0 s), ENNReal.toReal_zero]
+    simp [h, summable_zero]
+  push Not at h0
+  obtain ⟨a, ha⟩ := h0
+  have hsum : Summable fun s ↦ μ.real {s} * exp (P[y s]) := by
+    simpa [Real.norm_of_nonneg (exp_pos _).le] using summable_measureReal_mul_norm_of_integrable hμ
+  refine (hsum.mul_right (√c * exp (-P[y a] + 4 * v) / μ.real {a})).of_nonneg_of_le
+    (fun s ↦ integral_nonneg fun ω ↦ by positivity) fun s ↦ ?_
+  have hD : HasGaussianLaw (fun ω ↦ y s ω - y a ω) P := hy.hasGaussianLaw_fun_sub
+  have hDv : Var[fun ω ↦ y s ω - y a ω; P] ≤ 4 * v :=
+    (TauCeti.variance_sub_le_two_mul_add (hyg s).memLp_two (hyg a).memLp_two).trans
+      (by linarith [hv s, hv a])
+  calc ∫ ω, |X s ω| * (μ.tilted (y · ω)).real {s} ∂P
+      ≤ ∫ ω, μ.real {s} / μ.real {a} * (|X s ω| * exp (y s ω - y a ω)) ∂P := by
+        refine integral_mono_of_nonneg (.of_forall fun ω ↦ by positivity)
+          (((hX s).abs.integrable_mul (hD.memLp_exp (p := 2) ENNReal.ofNat_ne_top)).const_mul _)
+          (.of_forall fun ω ↦ ?_)
+        simp only
+        rw [mul_left_comm]
+        exact mul_le_mul_of_nonneg_left (Measure.measureReal_tilted_singleton_le ha _ s)
+          (abs_nonneg _)
+    _ ≤ μ.real {s} / μ.real {a} * (√c * exp (P[y s] - P[y a] + 4 * v)) := by
+        rw [integral_const_mul]
+        gcongr
+        refine (hD.integral_abs_mul_exp_le (hX s)).trans ?_
+        rw [integral_sub (hyg s).integrable (hyg a).integrable]
+        gcongr
+        exact hc s
+    _ = _ := by rw [sub_eq_add_neg, add_assoc, exp_add]; ring
 
 end IsGaussianProcess
 

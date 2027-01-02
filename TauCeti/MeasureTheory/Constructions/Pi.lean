@@ -244,7 +244,7 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
 * `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
-  with no σ-finiteness assumption;
+  with no σ-finiteness assumption; `MeasureTheory.Measure.pi_zero` is the case of zero factors;
 * `MeasureTheory.Measure.sigmaFinite_of_pi` — the factors of a σ-finite product of nonzero measures
   are σ-finite;
 * `MeasureTheory.Measure.isFiniteMeasure_of_pi` — the factors of a finite product of nonzero
@@ -1239,6 +1239,13 @@ theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
   rw [← measure_univ_eq_zero, ← Set.pi_univ univ]
   refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
   exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
+
+/-- A product of zero measures over a nonempty index type is zero. Over an empty index type the
+product is the Dirac measure at the only point. -/
+@[simp]
+theorem pi_zero {ι : Type*} [Fintype ι] [Nonempty ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)] :
+    Measure.pi (fun i ↦ (0 : Measure (α i))) = 0 :=
+  pi_eq_zero_of_eq_zero (k := Classical.arbitrary ι) rfl
 
 /-- **The factors of a σ-finite product measure are σ-finite.** If `Measure.pi μ` is σ-finite and no
 factor is zero, then every factor `μ i` is σ-finite, for arbitrary factors. A zero factor has to be

@@ -18,17 +18,20 @@ import TauCeti.MeasureTheory.Measure.Tilted
 /-!
 # The derivative of the mean under a tilted measure
 
-Let `g` be bounded. The mean of `φ` under the tilted measure `μ.tilted (f + t g)` is differentiable
-in `t`, and its derivative is the covariance of `g` and `φ` under this measure:
+Let `g` be `μ`-almost everywhere strongly measurable and essentially bounded, and let `φ` be
+integrable for the tilted measure `μ.tilted (f + t₀ g)`. Then the mean of `φ` under
+`μ.tilted (f + t g)` is differentiable in `t` at `t₀`, and its derivative is the covariance of `g` and `φ` under this measure:
 `d/dt ⟨φ⟩ = ⟨g φ⟩ - ⟨g⟩ ⟨φ⟩`. For `n` independent samples ("replicas") of the tilted measure and a
-function `φ` of all of them, this becomes `d/dt ⟨φ⟩ = ⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`.
+function `φ` of all of them that is integrable for their joint law at `t₀`, this becomes `d/dt ⟨φ⟩ = ⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`.
 
 If `exp ∘ f` is not integrable, all the tilted measures are zero, and the formulas are still true.
 
 ## Main results
 
-* `MeasureTheory.hasDerivAt_integral_tilted_add_mul`: the derivative of the mean.
-* `MeasureTheory.hasDerivAt_integral_pi_tilted_add_mul`: the derivative of the mean over replicas.
+* `MeasureTheory.AEStronglyMeasurable.hasDerivAt_integral_tilted_add_mul`: the derivative of the
+  mean.
+* `MeasureTheory.AEStronglyMeasurable.hasDerivAt_integral_pi_tilted_add_mul`: the derivative of the
+  mean over replicas.
 -/
 
 public section
@@ -41,39 +44,27 @@ namespace MeasureTheory
 variable {α F : Type*} {mα : MeasurableSpace α} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure α} {f g : α → ℝ} {K : ℝ}
 
-/-- The derivative at `0` of `∫ exp (t g) φ`, for a bounded function `g`. -/
-private theorem hasDerivAt_integral_exp_mul_smul (hg : AEStronglyMeasurable g μ)
-    (hgK : ∀ᵐ x ∂μ, |g x| ≤ K) {φ : α → F} (hφ : Integrable φ μ) :
-    HasDerivAt (fun t : ℝ ↦ ∫ x, exp (t * g x) • φ x ∂μ) (∫ x, g x • φ x ∂μ) 0 := by
-  have hi : Integrable (fun x ↦ (innerSL ℝ (g x)).smulRight (φ x)) μ := by
-    refine (hφ.norm.const_mul K).mono' ((StrongDual.smulRightL ℝ ℝ F).aestronglyMeasurable_comp₂
-      ((innerSL ℝ).continuous.comp_aestronglyMeasurable hg) hφ.aestronglyMeasurable) ?_
-    filter_upwards [hgK] with x hx
-    rw [ContinuousLinearMap.norm_smulRight_apply, innerSL_apply_norm]
-    exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
-  simpa [ContinuousLinearMap.integral_apply hi, mul_comm] using
-    (TauCeti.hasFDerivAt_integral_exp_inner_smul hg hgK hφ 0).hasDerivAt
-
 /-- The derivative at `0` of the mean of `φ` under `μ.tilted (t g)`, for a bounded `g` and a
 probability measure `μ`. -/
 private theorem hasDerivAt_integral_tilted_mul [IsProbabilityMeasure μ]
     (hg : AEStronglyMeasurable g μ) (hgK : ∀ᵐ x ∂μ, |g x| ≤ K) {φ : α → F} (hφ : Integrable φ μ) :
     HasDerivAt (fun t : ℝ ↦ ∫ x, φ x ∂μ.tilted fun x ↦ t * g x)
       (∫ x, g x • φ x ∂μ - (∫ x, g x ∂μ) • ∫ x, φ x ∂μ) 0 := by
-  have hN := hasDerivAt_integral_exp_mul_smul hg hgK hφ
+  have hN := hg.hasDerivAt_integral_exp_mul_smul hgK hφ 0
   have hZ : HasDerivAt (fun t : ℝ ↦ ∫ x, exp (t * g x) ∂μ) (∫ x, g x ∂μ) 0 := by
-    simpa using hasDerivAt_integral_exp_mul_smul hg hgK (integrable_const (1 : ℝ))
+    simpa using hg.hasDerivAt_integral_exp_mul_smul hgK (integrable_const (1 : ℝ)) 0
   have h := (hZ.inv (by simp)).smul hN
   refine (h.congr_deriv ?_).congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
   · simp [sub_eq_add_neg]
   · simp only [integral_tilted, div_eq_inv_mul, mul_smul, integral_smul, Pi.smul_apply',
       Pi.inv_apply]
 
-/-- **The derivative of a mean under a tilted measure.** For a bounded function `g`, the mean of `φ`
-under `μ.tilted (f + t g)` has the derivative `⟨g φ⟩ - ⟨g⟩ ⟨φ⟩` in `t`, where `⟨·⟩` is the mean
-under the same measure. Nothing is assumed on `f`: if `exp ∘ f` is not integrable, all these
+/-- **The derivative of a mean under a tilted measure.** Let `g` be `μ`-almost everywhere
+strongly measurable and essentially bounded, and let `φ` be integrable for `μ.tilted (f + t₀ g)`.
+The mean of `φ` under `μ.tilted (f + t g)` has the derivative `⟨g φ⟩ - ⟨g⟩ ⟨φ⟩` at `t = t₀`, where
+`⟨·⟩` is the mean under `μ.tilted (f + t₀ g)`. Nothing is assumed on `f`: if `exp ∘ f` is not integrable, all these
 measures are zero. -/
-theorem hasDerivAt_integral_tilted_add_mul (hg : AEStronglyMeasurable g μ)
+theorem AEStronglyMeasurable.hasDerivAt_integral_tilted_add_mul (hg : AEStronglyMeasurable g μ)
     (hgK : ∀ᵐ x ∂μ, |g x| ≤ K) {φ : α → F} {t₀ : ℝ}
     (hφ : Integrable φ (μ.tilted fun x ↦ f x + t₀ * g x)) :
     HasDerivAt (fun t : ℝ ↦ ∫ x, φ x ∂μ.tilted fun x ↦ f x + t * g x)
@@ -83,14 +74,8 @@ theorem hasDerivAt_integral_tilted_add_mul (hg : AEStronglyMeasurable g μ)
   set ν := μ.tilted fun x ↦ f x + t₀ * g x with hν
   have hint (s t : ℝ) (h : Integrable (fun x ↦ exp (f x + s * g x)) μ) :
       Integrable (fun x ↦ exp (f x + t * g x)) μ := by
-    have hb : ∀ᵐ x ∂μ, ‖exp ((t - s) * g x)‖ ≤ exp (|t - s| * K) := by
-      filter_upwards [hgK] with x hx
-      rw [norm_of_nonneg (exp_pos _).le, exp_le_exp]
-      calc (t - s) * g x ≤ |t - s| * |g x| := by rw [← abs_mul]; exact le_abs_self _
-        _ ≤ |t - s| * K := by gcongr
-    refine (h.mul_bdd (continuous_exp.comp_aestronglyMeasurable (hg.const_mul (t - s))) hb).congr
-      (.of_forall fun x ↦ ?_)
-    simp only [← exp_add]
+    refine (TauCeti.integrable_exp_inner_smul hg hgK h (t - s)).congr (.of_forall fun x ↦ ?_)
+    simp only [Real.inner_apply, smul_eq_mul, ← exp_add]
     ring_nf
   by_cases h₀ : Integrable (fun x ↦ exp (f x + t₀ * g x)) μ
   · have ht (t : ℝ) : (μ.tilted fun x ↦ f x + t * g x) = ν.tilted fun x ↦ (t - t₀) * g x := by
@@ -113,10 +98,12 @@ theorem hasDerivAt_integral_tilted_add_mul (hg : AEStronglyMeasurable g μ)
 variable {R : Type*} [Fintype R]
 
 /-- **The derivative of a mean over replicas.** Let `⟨·⟩` be the mean over independent samples
-`σ r`, `r : R`, of the tilted measure `μ.tilted (f + t g)`, where `g` is bounded. The derivative of
-`⟨φ⟩` in `t` is `⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`, where `n` is the number of samples. Nothing is assumed
+`σ r`, `r : R`, of the tilted measure `μ.tilted (f + t g)`, where `g` is `μ`-almost everywhere
+strongly measurable and essentially bounded. Let `φ` be integrable for the joint law of the samples
+at `t = t₀`. The derivative of `⟨φ⟩` at `t₀` is `⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`, where `n` is the number
+of samples. Nothing is assumed
 on `f`. -/
-theorem hasDerivAt_integral_pi_tilted_add_mul (hg : AEStronglyMeasurable g μ)
+theorem AEStronglyMeasurable.hasDerivAt_integral_pi_tilted_add_mul (hg : AEStronglyMeasurable g μ)
     (hgK : ∀ᵐ x ∂μ, |g x| ≤ K) {φ : (R → α) → F} {t₀ : ℝ}
     (hφ : Integrable φ (Measure.pi fun _ ↦ μ.tilted fun x ↦ f x + t₀ * g x)) :
     HasDerivAt (fun t : ℝ ↦ ∫ σ, φ σ ∂Measure.pi fun _ ↦ μ.tilted fun x ↦ f x + t * g x)
@@ -124,11 +111,7 @@ theorem hasDerivAt_integral_pi_tilted_add_mul (hg : AEStronglyMeasurable g μ)
         ∂Measure.pi fun _ ↦ μ.tilted fun x ↦ f x + t₀ * g x) t₀ := by
   by_cases hσ : SigmaFinite μ; swap
   · have h0 := Measure.tilted_of_not_sigmaFinite hσ
-    rcases isEmpty_or_nonempty R with hR | ⟨⟨r⟩⟩
-    · simp [h0, hasDerivAt_const]
-    · have hp : (Measure.pi fun _ : R ↦ (0 : Measure α)) = 0 :=
-        Measure.pi_eq_zero_of_eq_zero (k := r) rfl
-      simp [h0, hp, hasDerivAt_const]
+    rcases isEmpty_or_nonempty R with hR | hR <;> simp [h0, hasDerivAt_const]
   set ν := μ.tilted fun x ↦ f x + t₀ * g x with hν
   have hνμ : ν ≪ μ := tilted_absolutelyContinuous _ _
   have hpi (t : ℝ) : (Measure.pi fun _ : R ↦ μ.tilted fun x ↦ f x + t * g x) =
@@ -145,8 +128,8 @@ theorem hasDerivAt_integral_pi_tilted_add_mul (hg : AEStronglyMeasurable g μ)
     simpa using h
   have hG : AEStronglyMeasurable (fun σ : R → α ↦ ∑ r, g (σ r)) (Measure.pi fun _ ↦ μ) :=
     Finset.aestronglyMeasurable_fun_sum _ fun r _ ↦ hgr r
-  have h := hasDerivAt_integral_tilted_add_mul (f := fun σ : R → α ↦ ∑ r, f (σ r)) (t₀ := t₀)
-    hG hGK (φ := φ) (by rwa [← hpi])
+  have h := hG.hasDerivAt_integral_tilted_add_mul (f := fun σ : R → α ↦ ∑ r, f (σ r)) (t₀ := t₀)
+    hGK (φ := φ) (by rwa [← hpi])
   simp only [← hpi] at h
   refine h.congr_deriv ?_
   have hac : (Measure.pi fun _ : R ↦ ν) ≪ Measure.pi fun _ ↦ μ := by

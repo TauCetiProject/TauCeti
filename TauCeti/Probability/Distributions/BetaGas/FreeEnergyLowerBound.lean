@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 import Mathlib.Data.Nat.Choose.Cast
-import Mathlib.Probability.ConditionalProbability
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Integral.Pi

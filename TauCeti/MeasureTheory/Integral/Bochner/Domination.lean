@@ -19,12 +19,15 @@ If a function of two variables is bounded, for the first variable in a set `S` o
 an integrable function of the second variable, then its integral over `S` is an integrable function
 of the second variable as soon as it is almost everywhere strongly measurable.
 
+If `‖u‖ ≤ M` almost everywhere for a measure of mass `0` or `1`, then `‖∫ u‖ ≤ |M|`.
+
 ## Main results
 
 * `MeasureTheory.AEStronglyMeasurable.norm_integral_sub_integral_le_of_norm_sub_le`: the bound
   above.
 * `MeasureTheory.integrable_setIntegral_of_forall_norm_le`: integrability of a dominated parametric
   integral over a set of finite measure.
+* `MeasureTheory.norm_integral_le_abs_of_norm_le_const`: the bound for a measure of mass `0` or `1`.
 -/
 
 public section
@@ -47,6 +50,14 @@ theorem AEStronglyMeasurable.norm_integral_sub_integral_le_of_norm_sub_le {α E 
     (lintegral_mono_ae (h.mono fun x hx ↦ ?_))
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal hx
+
+/-- For a measure of mass `0` or `1`, the integral of a function bounded almost everywhere by `M` is
+bounded by `|M|`. The absolute value is needed for the zero measure, where `M` can be negative. -/
+theorem norm_integral_le_abs_of_norm_le_const {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsZeroOrProbabilityMeasure μ] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E} {M : ℝ}
+    (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ M) : ‖∫ x, f x ∂μ‖ ≤ |M| :=
+  (norm_integral_le_of_norm_le_const (hf.mono fun _ h ↦ h.trans (le_abs_self M))).trans
+    (mul_le_of_le_one_right (abs_nonneg M) measureReal_le_one)
 
 /-- Let `H s ω` depend on a parameter `ω`, and be bounded for `s` in a set `S` of finite measure by
 an integrable function of `ω`. Then the integral of `H` over `S` is an integrable function of `ω`,
