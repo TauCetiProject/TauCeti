@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Diffeomorphism.Group
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -537,6 +538,18 @@ theorem IsOrientationPreservingAt.of_comp_right [IsManifold I 1 M] [IsManifold I
   · rw [ContinuousLinearEquiv.trans_toLinearEquiv, _root_.Orientation.map_trans, ← h',
       ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
       Equiv.symm_apply_apply, h, Function.comp_apply]
+
+/-- Let `φ` be a `C^n` local diffeomorphism at `x`, `n ≠ 0`, which preserves orientations there. A
+map `g` preserves orientations at `φ x` exactly when `g ∘ φ` does at `x`. Differentiability of `g`
+need not be assumed. -/
+theorem IsOrientationPreservingAt.comp_iff_of_isLocalDiffeomorphAt [IsManifold I 1 M]
+    [IsManifold I' 1 M'] [IsManifold I'' 1 M''] {o : Manifold.Orientation I M ι}
+    {o' : Manifold.Orientation I' M' ι} {o'' : Manifold.Orientation I'' M'' ι}
+    {φ : M → M'} {g : M' → M''} {x : M} {n : WithTop ℕ∞}
+    (ho : IsOrientationPreservingAt o o' φ x) (hφ : IsLocalDiffeomorphAt I I' n φ x) (hn : n ≠ 0) :
+    IsOrientationPreservingAt o o'' (g ∘ φ) x ↔ IsOrientationPreservingAt o' o'' g (φ x) :=
+  ⟨fun h ↦ h.of_comp_right ho <| (hφ.mdifferentiableAt_comp_iff hn).1
+    (mdifferentiableAt_of_isInvertible_mfderiv h.isInvertible_mfderiv), fun h ↦ h.comp ho⟩
 
 /-- The inverse of a `C^n` diffeomorphism `e`, `n ≠ 0`, preserves orientations at `y` when `e`
 preserves them at `e.symm y`. -/
