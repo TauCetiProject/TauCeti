@@ -36,9 +36,10 @@ under `fr` for every `i`. Then ordinarity holds if and only if
 ## Main definitions
 
 * `LinearMap.FZip`: a `σ`-zip `(C, D, φ)` on `(M, M', fr)`.
-* `LinearMap.FZip.Hom`: morphisms of `σ`-zips, with identity and composition. Use
-  the base change `Z₁.isSemilinearBaseChange.map fr₂ f.toLinearMap` of the underlying linear map,
-  not extra data.
+* `LinearMap.FZip.Hom`: morphisms of `σ`-zips, with identity and composition. The map
+  `M₁' → M₂'` required to preserve `C` is the base change
+  `Z₁.isSemilinearBaseChange.map fr₂ f.toLinearMap` of the underlying linear map, not a separate
+  field.
 * `LinearMap.FZip.IsOrdinary`: ordinarity `∀ i, IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)`.
 
 ## Main results
@@ -211,7 +212,9 @@ section FaithfullyFlat
 variable {R : Type*} [CommRing R] {σ : R →+* R}
   {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
 
-/-- Ordinary F-zips for a faithfully flat pullback are characterized by complementary flags. -/
+/-- Let `σ` be faithfully flat and suppose that each `C i` is the pullback of a submodule `F i` of
+`M`, i.e. the span of `fr '' F i`. Then `Z` is ordinary if and only if `D (i - 1)` and `F i` are
+complementary in `M` for every `i`. -/
 theorem FZip.isOrdinary_iff_isCompl_of_faithfullyFlat
     {fr : M →ₛₗ[σ] M'} (Z : FZip fr) (hσ : σ.FaithfullyFlat)
     (F : ℤ → Submodule R M)
