@@ -121,7 +121,8 @@ two shorter closed walks, one of them of odd length.
   endomorphism either keeps the colour of every vertex or changes the colour of every vertex.
 * `SimpleGraph.IsRegularOfDegree.nonempty_iso_completeBipartiteGraph`: a `k`-regular bipartite
   graph on `2k` vertices is isomorphic to the complete bipartite graph `K_{k,k}`, which is
-  `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
+  `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`). When both sides are
+  nonempty, `K_{a,b}` has maximum degree `max a b` (`SimpleGraph.maxDegree_completeBipartiteGraph`).
 * `SimpleGraph.connected_completeBipartiteGraph`: `K_{a,b}` is connected for `a, b ≥ 1`.
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
@@ -573,6 +574,18 @@ theorem degree_completeBipartiteGraph_inr (b : β) :
 theorem isRegularOfDegree_completeBipartiteGraph (h : Fintype.card α = Fintype.card β) :
     (completeBipartiteGraph α β).IsRegularOfDegree (Fintype.card α) := by
   rintro (a | b) <;> simp [h]
+
+/-- When both sides are nonempty, the maximum degree of `completeBipartiteGraph α β` is the size
+of its larger side. -/
+@[simp]
+theorem maxDegree_completeBipartiteGraph [Nonempty α] [Nonempty β] :
+    (completeBipartiteGraph α β).maxDegree = max (Fintype.card α) (Fintype.card β) := by
+  obtain ⟨a⟩ := ‹Nonempty α›
+  obtain ⟨b⟩ := ‹Nonempty β›
+  refine le_antisymm (maxDegree_le_of_forall_degree_le _ _ ?_) (max_le ?_ ?_)
+  · rintro (a | b) <;> simp
+  · simpa using (completeBipartiteGraph α β).degree_le_maxDegree (.inr b)
+  · simpa using (completeBipartiteGraph α β).degree_le_maxDegree (.inl a)
 
 end CompleteBipartite
 

@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension.DenseRange
 
 /-!
 # Generic regularity of conformal Floer solutions
@@ -243,19 +243,10 @@ theorem sup_range_conformalHamiltonianVariationL_comp_supportedInCarrierMap_eq_t
     (hR : R ⊔ Submodule.span ℝ (ω.conformalHamiltonianVariationsOn U ρ p u (interior C)) = ⊤) :
     R ⊔ ((ω.conformalHamiltonianVariationL p hρ hCU hu).comp
       (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C)).range = ⊤ := by
-  set T := ω.conformalHamiltonianVariationL p hρ hCU hu
-  set D := R ⊔ (T.comp (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C)).range
-  -- The closure of `D` contains `R` and, the carrier being dense, every variation.
-  have hD : D.topologicalClosure = ⊤ := by
-    refine top_le_iff.1 (hR ▸ sup_le (le_sup_left.trans D.le_topologicalClosure)
-      (Submodule.span_le.2 fun g hg ↦ ?_))
-    obtain ⟨h, rfl⟩ := ω.conformalHamiltonianVariationsOn_interior_subset_range hρ hCU hu hg
-    exact map_mem_closure T.continuous (denseRange_supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h)
-      (t := (D : Set _)) fun _ ⟨q, hq⟩ ↦ hq ▸ Submodule.mem_sup_right ⟨q, rfl⟩
-  -- `R` is closed of finite codimension, so its sum with the dense subspace `D` is everything.
   have : FiniteDimensional ℝ (_ ⧸ R) := hRf
-  exact top_le_iff.1 ((Submodule.sup_eq_top_of_dense hRc
-    (Submodule.dense_iff_topologicalClosure_eq_top.2 hD)).ge.trans (sup_le le_sup_left le_rfl))
+  exact Submodule.sup_range_comp_eq_top_of_denseRange hRc
+    (denseRange_supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C) (top_le_iff.1 (hR ▸ sup_le_sup_left
+      (Submodule.span_le.2 (ω.conformalHamiltonianVariationsOn_interior_subset_range hρ hCU hu)) R))
 
 /-- **The linearized operator and the perturbations of the carrier span `Lᵖ`.** Let `V` be uniformly
 convex, let `U` be connected with a conformal weight `ρ`, and let `1 < p < ∞`. Let `u` be `C²` on

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
+public import TauCeti.Algebra.DirectSum.Algebra
 public import TauCeti.RingTheory.HochschildHomology.Commutative
 public import TauCeti.RingTheory.HochschildHomology.CrossProduct
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -194,48 +194,19 @@ theorem hochschildCommHomologyRestrictScalarsIso_hom_smul_eq_hochschildHomologyM
 
 variable (k A)
 
-/-- The unit `k ⟶ HH₀(A)`, which sends `r` to the class of `r · 1`. -/
-private abbrev hochschildHomologyUnit : 𝟙_ (ModuleCat.{u} k) ⟶ hochschildHomology k A A 0 :=
-  ModuleCat.ofHom (hochschildHomologyZeroMk k A A ∘ₗ Algebra.linearMap k A)
-
-/-- The product `HHₚ(A) ⊗ HH_q(A) ⟶ HH_{p+q}(A)`, as a morphism out of the tensor product. -/
-private abbrev hochschildHomologyMulHom (p q : ℕ) :
-    hochschildHomology k A A p ⊗ hochschildHomology k A A q ⟶ hochschildHomology k A A (p + q) :=
-  ModuleCat.ofHom (TensorProduct.lift (hochschildHomologyMul k A p q (p + q) rfl))
-
-/-- The unit sends `r` to the class of `r · 1`. -/
-private theorem hochschildHomologyUnit_apply (r : k) :
-    (hochschildHomologyUnit k A).hom r = hochschildHomologyZeroMk k A A (algebraMap k A r) :=
-  (ModuleCat.MonoidalCategory.ofHom_apply_tensorUnit _ r).trans <|
-    (LinearMap.comp_apply _ _ r).trans <| congrArg _ (Algebra.linearMap_apply k A r)
-
-/-- The unit sends `1` to the class of `1`. -/
-private theorem hochschildHomologyUnit_one :
-    (hochschildHomologyUnit k A).hom (1 : k) = hochschildHomologyZeroMk k A A 1 := by
-  rw [hochschildHomologyUnit_apply, map_one]
-
 /-- **The graded ring structure on the Hochschild homology of a commutative algebra.** The product
 is `TauCeti.hochschildHomologyMul` and the unit is the class of `1 : A`. -/
 instance hochschildHomologyGRing : DirectSum.GRing fun n ↦ hochschildHomology k A A n :=
-  -- the maps are `hochschildHomologyUnit` and `hochschildHomologyMulHom`, written out because the
-  -- body of an instance is public and cannot mention private declarations
-  ModuleCat.gRingOfHomogeneous _
-    (ModuleCat.ofHom (hochschildHomologyZeroMk k A A ∘ₗ Algebra.linearMap k A))
-    (fun p q ↦ ModuleCat.ofHom (TensorProduct.lift (hochschildHomologyMul k A p q (p + q) rfl)))
-    (fun _ ↦ ModuleCat.one_mul_of_bilinear _ (hochschildHomologyMul k A) fun x ↦ by
-      rw [hochschildHomologyUnit_one, hochschildHomologyMul_one_left])
-    (fun _ ↦ ModuleCat.mul_one_of_bilinear _ (hochschildHomologyMul k A) fun x ↦ by
-      rw [hochschildHomologyUnit_one, hochschildHomologyMul_one_right])
-    (fun _ _ _ ↦ ModuleCat.mul_assoc_of_bilinear (hochschildHomologyMul k A)
-      (hochschildHomologyMul_assoc _ _ _ _))
+  DirectSum.gRingOfBilinear (A := fun n ↦ hochschildHomology k A A n) (hochschildHomologyMul k A)
+    (hochschildHomologyZeroMk k A A 1) hochschildHomologyMul_one_left
+    hochschildHomologyMul_one_right (hochschildHomologyMul_assoc _ _ _ _)
 
 /-- **The graded `k`-algebra structure on the Hochschild homology of a commutative algebra**: the
 structure map sends `r : k` to the class of `r · 1` in `HH₀(A)`. -/
 instance hochschildHomologyGAlgebra : DirectSum.GAlgebra k fun n ↦ hochschildHomology k A A n :=
-  ModuleCat.gAlgebraOfHomogeneous (fun n ↦ hochschildHomology k A A n)
-    (ModuleCat.ofHom (hochschildHomologyZeroMk k A A ∘ₗ Algebra.linearMap k A))
-    (fun p q ↦ ModuleCat.ofHom (TensorProduct.lift (hochschildHomologyMul k A p q (p + q) rfl)))
-    _ _ _
+  DirectSum.gAlgebraOfBilinear (A := fun n ↦ hochschildHomology k A A n) (hochschildHomologyMul k A)
+    (hochschildHomologyZeroMk k A A 1) hochschildHomologyMul_one_left
+    hochschildHomologyMul_one_right (hochschildHomologyMul_assoc _ _ _ _)
 
 /-- **The Hochschild homology algebra** `HH_*(A) = ⨁ n, HHₙ(A)` of a commutative `k`-algebra `A`, a
 `k`-algebra under the product `TauCeti.hochschildHomologyMul`. -/
@@ -249,8 +220,7 @@ theorem hochschildHomologyGRing_gMul {p q : ℕ} (x : hochschildHomology k A A p
     (y : hochschildHomology k A A q) :
     GradedMonoid.GMul.mul (A := fun n ↦ hochschildHomology k A A n) x y =
       hochschildHomologyMul k A p q (p + q) rfl x y :=
-  (ModuleCat.gRingOfHomogeneous_gMul _ (hochschildHomologyUnit k A) (hochschildHomologyMulHom k A)
-    _ _ _ x y).trans (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ x y)
+  (rfl)
 
 variable (k A) in
 /-- The unit of the graded ring `HH_*(A)` is the class of `1 : A`. -/
@@ -258,16 +228,16 @@ variable (k A) in
 theorem hochschildHomologyGRing_gOne :
     GradedMonoid.GOne.one (A := fun n ↦ hochschildHomology k A A n) =
       hochschildHomologyZeroMk k A A 1 :=
-  (ModuleCat.gRingOfHomogeneous_gOne _ (hochschildHomologyUnit k A) (hochschildHomologyMulHom k A)
-    _ _ _).trans (hochschildHomologyUnit_one k A)
+  (rfl)
 
 /-- The structure map of the graded algebra `HH_*(A)` sends `r : k` to the class of `r · 1`. -/
 @[simp]
 theorem hochschildHomologyGAlgebra_toFun (r : k) :
     DirectSum.GAlgebra.toFun (R := k) (A := fun n ↦ hochschildHomology k A A n) r =
-      hochschildHomologyZeroMk k A A (algebraMap k A r) :=
-  (ModuleCat.gAlgebraOfHomogeneous_toFun _ (hochschildHomologyUnit k A)
-    (hochschildHomologyMulHom k A) _ _ _ r).trans (hochschildHomologyUnit_apply k A r)
+      hochschildHomologyZeroMk k A A (algebraMap k A r) := by
+  rw [Algebra.algebraMap_eq_smul_one, map_smul]
+  -- the structure map of `TauCeti.DirectSum.gAlgebraOfBilinear` is `r ↦ r • 1` by definition
+  rfl
 
 /-- The product of homogeneous elements in `⨁ n, HHₙ(A)`, in any degree `n = p + q`. -/
 theorem of_mul_of_hochschildHomology {p q n : ℕ} (h : p + q = n) (x : hochschildHomology k A A p)

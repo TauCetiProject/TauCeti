@@ -86,16 +86,13 @@ protected theorem IsDenselyDefined.lowerEnvelope (hd : IsDenselyDefined τ) :
 
 variable [StarOrderedRing B]
 
-/-- If `ez → z`, then `τ'(z⋆z)` is at most every frequent upper bound of `τ((ez)⋆(ez))`. This holds
-for every map `τ : B → [0, ∞]`. -/
-private theorem lowerEnvelope_le_of_frequently_le {l : Filter B} {z : B}
+/-- If `ez → z`, then `τ'(z⋆z)` is at most every frequent upper bound of `τ((ez)⋆(ez))`. This is
+`TauCeti.lowerEnvelope_le_of_frequently_le` for `(ez)⋆(ez) → z⋆z` in `B₊`. -/
+private theorem lowerEnvelope_star_mul_self_le {l : Filter B} {z : B}
     (hz : Tendsto (· * z) l (𝓝 z)) {c : ℝ≥0∞} (hc : ∃ᶠ e in l, τ (star (e * z) * (e * z)) ≤ c) :
-    {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) ≤ c := by
-  have h : Tendsto (fun e ↦ star (e * z) * (e * z)) l (𝓝[{x : B | 0 ≤ x}] (star z * z)) :=
-    tendsto_nhdsWithin_iff.2
-      ⟨hz.star.mul hz, Eventually.of_forall fun _ ↦ star_mul_self_nonneg _⟩
-  rw [Set.lowerEnvelope_def]
-  exact liminf_le_of_frequently_le' (h.frequently hc)
+    {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) ≤ c :=
+  lowerEnvelope_le_of_frequently_le (tendsto_nhdsWithin_iff.2
+    ⟨hz.star.mul hz, Eventually.of_forall fun _ ↦ star_mul_self_nonneg _⟩) hc
 
 namespace IsTrace
 
@@ -136,8 +133,8 @@ private theorem lowerEnvelope_star_mul_self (hτ : IsTrace τ) (z : B) :
   have h (z : B) : {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) ≤
       {x : B | 0 ≤ x}.lowerEnvelope τ (z * star z) := by
     by_cases hz : z ∈ hτ.closedDomain
-    · obtain ⟨l, hl, hmem, hnorm, hleft⟩ := hτ.exists_tendsto_mul_of_mem_closedDomain
-      refine lowerEnvelope_le_of_frequently_le (hleft z hz) (Eventually.frequently ?_)
+    · obtain ⟨l, hl, hmem, -, hnorm, hlim⟩ := hτ.exists_tendsto_mul_of_mem_closedDomain
+      refine lowerEnvelope_star_mul_self_le (hlim z hz).2 (Eventually.frequently ?_)
       filter_upwards [hmem, hnorm] with e he he₁ using hτ.map_star_mul_mul_mul_le he he₁ z
     · rw [hτ.lowerEnvelope_eq_top
         (mt (TwoSidedIdeal.mul_star_self_mem_iff_of_isClosed _).1 hz)]
@@ -163,7 +160,7 @@ theorem tendsto_map_mul_mul_star (hτ : IsTrace τ) {l : Filter B}
   refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
   · by_contra h
     refine hc.not_ge ?_
-    have h' := lowerEnvelope_le_of_frequently_le hsq
+    have h' := lowerEnvelope_star_mul_self_le hsq
       ((not_eventually.1 h).mono fun e he ↦ not_lt.1 he)
     rwa [hz, hzz] at h'
   · filter_upwards [hmem, hnorm] with e he he₁
@@ -185,9 +182,9 @@ theorem tendsto_lowerEnvelope (hτ : IsTrace τ) {l : Filter B} (hl : l.IsIncrea
 trace. -/
 protected theorem lowerEnvelope (hτ : IsTrace τ) : IsTrace ({x : B | 0 ≤ x}.lowerEnvelope τ) := by
   set I := hτ.closedDomain
-  obtain ⟨l, hl, hmem, hnorm, hleft⟩ := hτ.exists_tendsto_mul_of_mem_closedDomain
+  obtain ⟨l, hl, hmem, -, hnorm, hlim⟩ := hτ.exists_tendsto_mul_of_mem_closedDomain
   have h {x : B} (hx : 0 ≤ x) (hxI : x ∈ I) :=
-    hτ.tendsto_map_mul_mul_star hmem hnorm hx (hleft x hxI)
+    hτ.tendsto_map_mul_mul_star hmem hnorm hx (hlim x hxI).2
   refine ⟨fun x y hx hy ↦ ?_, fun c x hx ↦ ?_, hτ.lowerEnvelope_star_mul_self⟩
   · by_cases hxI : x ∈ I
     · by_cases hyI : y ∈ I

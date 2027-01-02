@@ -41,8 +41,15 @@ of its Newton polytope `[0, e₁]` of dimension `0` are its two vertices, with m
 so that it is properly non-degenerate.
 
 Adding equations to a non-degenerate system keeps it non-degenerate
-(`TauCeti.LaurentRing.IsBKKNondegenerate.of_comp`). The empty system is non-degenerate exactly when
-there are no variables (`TauCeti.LaurentRing.isBKKNondegenerate_of_isEmpty`,
+(`TauCeti.LaurentRing.IsBKKNondegenerate.of_comp`). Over a semiring without zero divisors, a system
+with a product `g * g'` as one of its equations is non-degenerate exactly when the two systems with
+`g` and with `g'` in its place are (`TauCeti.LaurentRing.isBKKNondegenerate_update_mul`). This is
+meant for systems of as many equations as variables over an algebraically closed field: their zeros
+on the torus, counted with multiplicity, add along such a product, and the Newton polytope of
+`g * g'` is the Minkowski sum of those of `g` and `g'`. So once the count of a non-degenerate system
+of this kind is known to depend only on the Newton polytopes, it is additive in each of them. The
+empty system is non-degenerate exactly when there are no variables
+(`TauCeti.LaurentRing.isBKKNondegenerate_of_isEmpty`,
 `TauCeti.LaurentRing.not_isBKKNondegenerate_of_isEmpty`), in agreement with its zero set, the whole
 torus. Over a nontrivial commutative ring, the system `x_i - c_i`, `i ∈ K`, whose only common zero
 is `c`, is non-degenerate and properly non-degenerate
@@ -65,6 +72,8 @@ vanishing on `J` is the whole cube, of dimension `#J`.
 * `TauCeti.LaurentRing.IsProperlyNondegenerate.isBKKNondegenerate`: with at least as many
   equations as variables, or a Minkowski sum of Newton polytopes of dimension less than the number
   of equations, proper non-degeneracy implies non-degeneracy.
+* `TauCeti.LaurentRing.isBKKNondegenerate_update_mul`: non-degeneracy of a system with a product as
+  one of its equations.
 * `TauCeti.LaurentRing.isBKKNondegenerate_X_sub_single`,
   `TauCeti.LaurentRing.isProperlyNondegenerate_X_sub_single`: the system `x_i - c_i` is
   non-degenerate and properly non-degenerate.
@@ -75,7 +84,7 @@ vanishing on `J` is the whole cube, of dimension `#J`.
   §3, for the non-degeneracy condition on the initial systems.
 * P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
   geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
-  Definition 3.6 (non-degeneracy) and §3.4.3 (proper non-degeneracy).
+  Definition 3.6 (non-degeneracy), Claim 3.22 (products) and §3.4.3 (proper non-degeneracy).
 -/
 
 public section
@@ -117,6 +126,21 @@ theorem isBKKNondegenerate_comp_equiv (e : ι' ≃ ι) :
     IsBKKNondegenerate (f ∘ e) ↔ IsBKKNondegenerate f :=
   ⟨IsBKKNondegenerate.of_comp e, fun h ↦ IsBKKNondegenerate.of_comp e.symm (by
     simpa [Function.comp_def] using h)⟩
+
+/-- **Non-degeneracy of products.** Over a semiring without zero divisors, a system with the product
+`g * g'` as one of its members is non-degenerate exactly when the two systems with `g` and with `g'`
+in its place are: the initial form of `g * g'` is the product of those of `g` and `g'`, so it
+vanishes at a point of the torus exactly when one of them does. -/
+theorem isBKKNondegenerate_update_mul [NoZeroDivisors R] [DecidableEq ι] {j : ι}
+    {g g' : LaurentRing R K} :
+    IsBKKNondegenerate (Function.update f j (g * g')) ↔
+      IsBKKNondegenerate (Function.update f j g) ∧ IsBKKNondegenerate (Function.update f j g') := by
+  have key (ν : K → ℤ) (x : K → Rˣ) (h : LaurentRing R K) :
+      (∀ i, aeval x (initialForm ν (Function.update f j h i)) = 0) ↔
+        aeval x (initialForm ν h) = 0 ∧ ∀ i ≠ j, aeval x (initialForm ν (f i)) = 0 :=
+    Function.forall_update_iff f fun _ p ↦ aeval x (initialForm ν p) = 0
+  simp only [IsBKKNondegenerate, key, initialForm_mul, map_mul, mul_eq_zero, or_and_right,
+    exists_or, not_or, imp_and, forall_and]
 
 /-- In no variables there is no nonzero weight, so every system is non-degenerate. -/
 theorem isBKKNondegenerate_of_isEmpty [IsEmpty K] (f : ι → LaurentRing R K) :

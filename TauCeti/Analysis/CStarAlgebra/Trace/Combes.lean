@@ -163,9 +163,8 @@ private theorem notMem_closure_le_of_lt (hτ : IsTrace τ) {x : B} (hx : 0 ≤ x
     (hrx : r < {x : B | 0 ≤ x}.lowerEnvelope τ x) :
     x ∉ closure {y : B | ∃ z, 0 ≤ z ∧ τ z ≤ r ∧ y ≤ z} := by
   intro hmem
-  rw [Set.lowerEnvelope_def] at hrx
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 <|
-    eventually_nhdsWithin_iff.1 (eventually_lt_of_lt_liminf hrx)
+    eventually_nhdsWithin_iff.1 (eventually_lt_of_lt_lowerEnvelope hrx (by isBoundedDefault))
   obtain ⟨y, ⟨z, hz, hzr, hyz⟩, hxy⟩ := Metric.mem_closure_iff.1 hmem (δ / 4) (by positivity)
   obtain ⟨w, hw, hwx, hwz⟩ := hτ.exists_nonneg_norm_sub_le_map_le hx hz hyz (ε := δ / 4)
     (by rw [← dist_eq_norm]; exact hxy.le)

@@ -32,7 +32,8 @@ groups that need not be commutative. Most of them concern a locally compact sour
   compact Hausdorff group is strict as soon as its range is closed: the range is then a locally
   compact, hence Baire, group, and Mathlib's `MonoidHom.isOpenMap_of_sigmaCompact` applies to the
   corestriction. For a locally compact σ-compact source, strictness is equivalent to closedness of
-  the range.
+  the range. In particular a continuous isomorphism from a σ-compact group to a Hausdorff Baire
+  group has a continuous inverse.
 * A continuous homomorphism from a locally compact group to a Hausdorff group is a proper map
   exactly when it is strict with compact kernel. Without local compactness, a strict homomorphism
   with closed range and compact kernel is proper, so a quotient homomorphism is proper exactly when
@@ -58,6 +59,8 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
   strict.
 * `MonoidHom.isStrictMap_iff_isClosed_range`: for a locally compact σ-compact source and a locally
   compact Hausdorff target, a continuous homomorphism is strict if and only if its range is closed.
+* `MulEquiv.continuous_symm_of_sigmaCompact`: the inverse of a continuous isomorphism from a
+  σ-compact group to a Hausdorff Baire group is continuous.
 * `MonoidHom.isProperMap_of_isStrictMap_of_isClosed_range`: a strict homomorphism with closed range
   and compact kernel is proper, with no local compactness.
 * `MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker`: a homomorphism from a weakly locally
@@ -79,6 +82,17 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
 public section
 
 open Filter Topology Set
+
+/-- **The open mapping theorem for isomorphisms.** A continuous isomorphism from a σ-compact group
+to a Hausdorff group that is a Baire space, for instance a locally compact one, has a continuous
+inverse. -/
+@[to_additive /-- **The open mapping theorem for isomorphisms.** A continuous isomorphism from a
+σ-compact additive group to a Hausdorff additive group that is a Baire space, for instance a locally
+compact one, has a continuous inverse. -/]
+theorem MulEquiv.continuous_symm_of_sigmaCompact {G H : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [SigmaCompactSpace G] [Group H] [TopologicalSpace H] [ContinuousMul H]
+    [BaireSpace H] [T2Space H] (e : G ≃* H) (he : Continuous e) : Continuous e.symm :=
+  e.toEquiv.continuous_symm_iff.2 (e.toMonoidHom.isOpenMap_of_sigmaCompact e.surjective he)
 
 namespace MonoidHom
 

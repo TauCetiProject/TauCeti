@@ -11,6 +11,8 @@ import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Tactic.LinearCombination
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
+import TauCeti.LinearAlgebra.Matrix.Manin
 
 /-!
 # Column alternation of quantum minors
@@ -113,18 +115,9 @@ theorem HasMatrixUnitLieRelations.add_diagonal {E : Matrix ι ι A}
     (E + diagonal (fun _ ↦ c)).HasMatrixUnitLieRelations := by
   rw [hasMatrixUnitLieRelations_iff] at hE ⊢
   intro i j k l
-  have hcomm (a b d e : ι) : Commute (E a b) (diagonal (fun _ : ι ↦ c) d e) := by
-    by_cases h : d = e <;> simp [h, hc]
-  have hdiag (a b d e : ι) :
-      Commute (diagonal (fun _ : ι ↦ c) a b) (diagonal (fun _ : ι ↦ c) d e) := by
-    by_cases h : a = b <;> by_cases h' : d = e <;> simp [h, h', Commute.refl]
-  -- The mixed terms cancel on the left, and the two diagonal corrections cancel on the right.
-  have hm : (E i j + diagonal (fun _ ↦ c) i j) * (E k l + diagonal (fun _ ↦ c) k l) -
-      (E k l + diagonal (fun _ ↦ c) k l) * (E i j + diagonal (fun _ ↦ c) i j) =
-      E i j * E k l - E k l * E i j := by
-    simp only [add_mul, mul_add, (hcomm i j k l).eq, (hcomm k l i j).eq, (hdiag i j k l).eq]
-    abel
-  simp only [Matrix.add_apply, hm, hE]
+  -- The two diagonal corrections cancel on the right.
+  rw [add_comm E, diagonal_const_add_apply_mul_sub_mul (hc i j).symm (hc k l).symm, hE]
+  simp only [Matrix.add_apply]
   by_cases h : j = k <;> by_cases h' : i = l <;>
     simp [h, h', Ne.symm]
 
@@ -204,15 +197,8 @@ private theorem quantumMinor_comp_swap_right (E : Matrix ι ι A)
   cases n with
   | zero => rw [Subsingleton.elim e 1]; simp
   | succ n =>
-    induction (mclosure_swap_castSucc_succ n).ge (Submonoid.mem_top e) using
-      Submonoid.closure_induction_left generalizing b with
-    | one => simp
-    | mul_left x hx y _ ih =>
-      obtain ⟨i, rfl⟩ := hx
-      rw [Perm.coe_mul, ← Function.comp_assoc, ih,
-        quantumMinor_comp_swap_right E hE u a b i, sign_mul,
-        sign_swap i.castSucc_lt_succ.ne]
-      simp [Units.smul_def]
+    exact TauCeti.apply_comp_eq_sign_smul_of_comp_swap
+      (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i) e b
 
 /-- Moving column `i` to the end of the tuple multiplies the minor by `(-1)^(n - i)`. -/
 theorem quantumMinor_snoc_removeNth_right (E : Matrix ι ι A)
@@ -246,23 +232,12 @@ private theorem quantumMinor_eq_zero_of_adjacent_eq (E : Matrix ι ι A)
 theorem quantumMinor_eq_zero_of_not_injective_right (E : Matrix ι ι A)
     (hE : E.HasMatrixUnitLieRelations) (u : K) {n : ℕ} (a b : Fin n → ι)
     (h : ¬ Function.Injective b) : E.quantumMinor u a b = 0 := by
-  obtain ⟨i, j, heq, hne⟩ := Function.not_injective_iff.mp h
-  have hn : 2 ≤ n := by omega
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair (Fin.castLE hn)
-    (Fin.cases i fun _ ↦ j) (Fin.castLE_injective hn) (by
-      intro x y hxy
-      fin_cases x <;> fin_cases y
-      · rfl
-      · exact (hne hxy).elim
-      · exact (hne hxy.symm).elim
-      · rfl)
-  have h₀ : e 0 = i := he 0
-  have h₁ : e 1 = j := he 1
-  have hzero := quantumMinor_eq_zero_of_adjacent_eq E hE u a (b ∘ e) 0
-    (by simpa [Function.comp_apply, h₀, h₁] using heq)
-  rw [quantumMinor_comp_perm_right E hE] at hzero
-  simpa [smul_smul] using congrArg (fun x : A ↦ (sign e)⁻¹ • x) hzero
+  cases n with
+  | zero => exact absurd (Function.injective_of_subsingleton b) h
+  | succ n =>
+    exact TauCeti.apply_eq_zero_of_not_injective_of_comp_swap
+      (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i)
+      (fun b i hb ↦ quantumMinor_eq_zero_of_adjacent_eq E hE u a b i hb) h
 
 end Alternation
 

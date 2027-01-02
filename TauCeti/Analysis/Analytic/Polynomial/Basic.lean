@@ -22,6 +22,8 @@ expression `P (y, f y)` is obtained by evaluating the coefficients at `y` and th
 `f y`. This file shows that it is analytic when `f` is, so that such a relation, once satisfied
 near one point of a preconnected set on which `f` is analytic, holds on the whole set.
 
+* `AnalyticAt.eval_map_eval`: substituting analytic functions for the variables of the
+  coefficients and for the main variable gives an analytic function.
 * `AnalyticOnNhd.eval_map_eval`: substituting an analytic function into a polynomial with
   polynomial coefficients gives an analytic function.
 * `AnalyticOnNhd.eval_map_eval_eq_zero_of_isPreconnected`: analytic continuation of a
@@ -37,14 +39,23 @@ open Polynomial Set Topology
 variable {𝕜 σ : Type*} [NontriviallyNormedField 𝕜] [Fintype σ] {f : (σ → 𝕜) → 𝕜}
   {s : Set (σ → 𝕜)}
 
+/-- Evaluating the coefficients of a polynomial with polynomial coefficients at an analytic function
+`f` and its variable at an analytic function `g` gives an analytic function. For the two projections
+this says that the value of the polynomial is jointly analytic in the parameters and the
+variable. -/
+theorem AnalyticAt.eval_map_eval {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f : E → σ → 𝕜} {g : E → 𝕜} {x : E} (hf : AnalyticAt 𝕜 f x) (hg : AnalyticAt 𝕜 g x)
+    (P : (MvPolynomial σ 𝕜)[X]) :
+    AnalyticAt 𝕜 (fun y ↦ (P.map (MvPolynomial.eval (f y))).eval (g y)) x := by
+  simp_rw [eval_map, eval₂_eq_sum_range]
+  exact Finset.analyticAt_fun_sum _ fun i _ ↦
+    (AnalyticAt.aeval_mvPolynomial (analyticAt_pi_iff.1 hf) (P.coeff i)).mul (hg.pow i)
+
 /-- Substituting an analytic function into a polynomial with polynomial coefficients gives an
 analytic function. -/
 theorem AnalyticOnNhd.eval_map_eval (hf : AnalyticOnNhd 𝕜 f s) (P : (MvPolynomial σ 𝕜)[X]) :
-    AnalyticOnNhd 𝕜 (fun y ↦ (P.map (MvPolynomial.eval y)).eval (f y)) s := by
-  have hcoeff (p : MvPolynomial σ 𝕜) : AnalyticOnNhd 𝕜 (fun y ↦ MvPolynomial.eval y p) s :=
-    (AnalyticOnNhd.eval_continuousLinearMap (.id 𝕜 (σ → 𝕜)) p).mono (subset_univ s)
-  simp_rw [eval_map, eval₂_eq_sum_range]
-  exact Finset.analyticOnNhd_fun_sum _ fun i _ ↦ (hcoeff (P.coeff i)).mul (hf.pow i)
+    AnalyticOnNhd 𝕜 (fun y ↦ (P.map (MvPolynomial.eval y)).eval (f y)) s :=
+  fun y hy ↦ analyticAt_id.eval_map_eval (hf y hy) P
 
 /-- **Analytic continuation of a polynomial relation.** If `f` is analytic on a preconnected set
 `s` and satisfies the relation `P (y, f y) = 0` near one point of `s`, it satisfies this relation

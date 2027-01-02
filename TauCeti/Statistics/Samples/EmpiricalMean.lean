@@ -111,11 +111,8 @@ theorem empiricalMean_fin_eq_inv_mul_sum_range (g : Z → ℝ) (ω : ℕ → Z) 
 `(g w - g (z i)) / n`. -/
 theorem empiricalMean_update_sub (g : Z → ℝ) (z : Fin n → Z) (i : Fin n) (w : Z) :
     empiricalMean g (Function.update z i w) - empiricalMean g z = (g w - g (z i)) / n := by
-  rw [empiricalMean_def, empiricalMean_def, ← sub_div]
-  have hu : (fun j ↦ g (Function.update z i w j)) = Function.update (g ∘ z) i (g w) :=
-    Function.comp_update g z i w
-  rw [hu, sum_update_of_mem (mem_univ i), sum_eq_add_sum_sdiff_singleton_of_mem (mem_univ i)]
-  exact congrArg (· / (n : ℝ)) (add_sub_add_right_eq_sub _ _ _)
+  rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean, Function.comp_update,
+    finiteMean_update_sub, Fintype.card_fin, smul_eq_mul, inv_mul_eq_div, Function.comp_apply]
 
 /-- On a nonempty sample, the empirical mean of a function bounded by `M` at the sample points is
 bounded by `M`. -/

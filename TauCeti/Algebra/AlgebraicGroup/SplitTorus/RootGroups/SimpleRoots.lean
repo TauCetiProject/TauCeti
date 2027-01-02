@@ -215,8 +215,7 @@ theorem vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot (E : Type*) [Field E] 
     vanishingIdeal ((D.simpleRootTorusSubgroup b E).map
       (AlgHom.baseChangePointsMulEquiv (k := R) (K := E) (A := H) (R := E)).toMonoidHom) = ⊥ := by
   have := (algebraMap R E).domain_nontrivial
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   choose n hn j hj w hw hwj using D.exists_conjugatesBy_of_base b
   -- The conjugate `n_i x_{j(i)} n_i⁻¹` has the same Lie algebra as `x_i`.
   let x (i : ι) : H →ₐc[R] SymmetricAlgebra R R :=

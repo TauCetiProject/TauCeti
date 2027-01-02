@@ -43,6 +43,8 @@ category is symmetric monoidal, `M.dual` is also a left dual of `M`.
 
 * `TauCeti.FrobeniusModuleCat.dualFrobenius_apply_frobenius`: `F^∨ f (F m) = σ (f m)`.
 * `TauCeti.FrobeniusModuleCat.eq_dualFrobenius_iff`: this formula characterizes `F^∨ f`.
+* `TauCeti.FrobeniusModuleCat.dualFrobenius_dualBasis`: the dual basis of a basis of fixed vectors
+  consists of fixed vectors of `F^∨`.
 * `TauCeti.FrobeniusModuleCat.evaluation_hom_f` and
   `TauCeti.FrobeniusModuleCat.coevaluation_hom_f`: the evaluation and coevaluation of the dual are
   those of the underlying modules.
@@ -100,6 +102,19 @@ theorem eq_dualFrobenius_iff {f g : Module.Dual S M.carrier} :
   ⟨fun h m ↦ h ▸ M.dualFrobenius_apply_frobenius f m, fun h ↦
     LinearMap.ext_on_range M.span_range_frobenius fun m ↦ (h m).trans
       (M.dualFrobenius_apply_frobenius f m).symm⟩
+
+/-- The dual basis of a basis of fixed vectors consists of vectors fixed by the dual Frobenius. -/
+theorem dualFrobenius_dualBasis {ι : Type*} [DecidableEq ι] [Finite ι]
+    (b : Module.Basis ι S M.carrier) (hb : ∀ i, M.frobenius (b i) = b i) (i : ι) :
+    M.dualFrobenius (b.dualBasis i) = b.dualBasis i := by
+  refine ((M.eq_dualFrobenius_iff).2 fun m ↦ ?_).symm
+  -- Both sides are `σ`-semilinear in `m`, and agree on the basis `b`.
+  suffices h : (b.dualBasis i : Module.Dual S M.carrier) ∘ₛₗ M.frobenius =
+      σ.toSemilinearMap ∘ₛₗ (b.dualBasis i : Module.Dual S M.carrier) from LinearMap.congr_fun h m
+  refine b.ext fun j ↦ ?_
+  simp only [LinearMap.comp_apply, hb, Module.Basis.dualBasis_apply_self,
+    RingHom.coe_toSemilinearMap]
+  split_ifs <;> simp
 
 /-- Under the identification of `M ⊗ M^∨` with `End M`, the map `F ⊗ F^∨` is conjugation by `F`:
 if `x` corresponds to `φ`, then `(F ⊗ F^∨) x` sends `F y` to `F (φ y)`. -/

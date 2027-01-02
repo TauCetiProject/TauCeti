@@ -561,6 +561,13 @@ instance applySMulCommClassCoeffRight : SMulCommClass (AdjointableMap A E E) A E
 instance applyIsScalarTowerComplex : IsScalarTower ℂ (AdjointableMap A E E) E :=
   ⟨fun _ _ _ ↦ rfl⟩
 
+/-- The algebra action of an adjointable endomorphism is its underlying linear map. -/
+theorem lsmul_eq_toLinearMap (T : AdjointableMap A E E) :
+    Algebra.lsmul ℂ ℂ E T = T.toContinuousLinearMap.toLinearMap := by
+  exact LinearMap.ext fun x => by
+    rw [Algebra.lsmul_apply, AdjointableMap.smul_def, ContinuousLinearMap.coe_coe,
+      toContinuousLinearMap_apply]
+
 @[simp] theorem algebraMap_apply {R : Type*} [CommSemiring R] [SMul R E]
     [Algebra R (AdjointableMap A E E)] [IsScalarTower R (AdjointableMap A E E) E]
     (r : R) (x : E) :
@@ -880,21 +887,11 @@ theorem mem_range_toContinuousLinearMap_iff {T : E →L[ℂ] F} :
     fun ⟨S, hS⟩ ↦ ?_⟩
   let Sₗ : F →ₗ[ℂ] E :=
     (CStarModule.isAdjointPair_inner_iff.mpr hS).symm_cstarModule.toLinearMapCStarModule
-  have hbound (y : F) : ‖Sₗ y‖ ≤ ‖T‖ * ‖y‖ := by
-    have hsq : ‖S y‖ ^ 2 ≤ (‖T‖ * ‖y‖) * ‖S y‖ := by
-      calc ‖S y‖ ^ 2 = ‖inner A (S y) (S y)‖ := CStarModule.norm_sq_eq A
-        _ = ‖inner A (T (S y)) y‖ := by rw [hS (S y) y]
-        _ ≤ ‖T (S y)‖ * ‖y‖ := CStarModule.norm_inner_le F
-        _ ≤ (‖T‖ * ‖S y‖) * ‖y‖ := by gcongr; exact T.le_opNorm (S y)
-        _ = (‖T‖ * ‖y‖) * ‖S y‖ := by ring
-    have hSy : ‖S y‖ ≤ ‖T‖ * ‖y‖ := by
-      rcases eq_or_lt_of_le (norm_nonneg (S y)) with h0 | hpos
-      · rw [← h0]; positivity
-      · exact le_of_mul_le_mul_right (by simpa only [sq] using hsq) hpos
-    simpa only [Sₗ, LinearMap.IsAdjointPair.toLinearMapCStarModule_apply] using hSy
-  refine ⟨⟨T, Sₗ.mkContinuous ‖T‖ hbound, fun x y ↦ ?_⟩, rfl⟩
-  simpa only [LinearMap.mkContinuous_apply, Sₗ,
-    LinearMap.IsAdjointPair.toLinearMapCStarModule_apply] using hS x y
+  refine ⟨⟨T, Sₗ.mkContinuousOfExistsBound ?_, fun x y ↦ ?_⟩, rfl⟩
+  · simpa only [Sₗ, LinearMap.IsAdjointPair.toLinearMapCStarModule_apply, id_eq] using
+      exists_bound_of_inner_eq (ι := id) (κ := id) (f := T) (g := S) hS ⟨‖T‖, T.le_opNorm⟩
+  · simpa only [LinearMap.mkContinuousOfExistsBound_apply, Sₗ,
+      LinearMap.IsAdjointPair.toLinearMapCStarModule_apply] using hS x y
 
 section Complete
 

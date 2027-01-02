@@ -50,6 +50,8 @@ operation is introduced.
 * `LaurentSeries.lie_smul_laurentSeriesDerivation`: the coefficient formula for the commutator.
 * `LaurentSeries.weightDerivation_intCastAddHom`: the weight derivation of the integer cast is
   the Euler operator `X D`.
+* `LaurentSeries.single_one_mul_derivative_eq_zsmul_iff`: without additive torsion, `X D f = n f`
+  exactly when `f` is a multiple of `Xⁿ`.
 * `LaurentSeries.coeff_neg_one_single_neg_mul_derivative`: `n` times the coefficient of `Xⁿ` in
   `f` is the residue of `X⁻ⁿ D f`.
 * `LaurentSeries.coeff_neg_one_eq_of_eq_add_derivative`: Laurent series which differ by a
@@ -338,6 +340,18 @@ theorem zero_le_orderTop_mul_derivative {R : Type*} [Ring R] {f g : R⸨X⸩} (h
 theorem coeff_single_one_mul_derivative {R : Type*} [Ring R] (f : R⸨X⸩) (n : ℤ) :
     (single (1 : ℤ) (1 : R) * derivative R f).coeff n = n • f.coeff n := by
   rw [coeff_single_mul, one_mul, coeff_derivative_sub_one]
+
+/-- **The eigenvectors of the Euler operator.** Without additive torsion, `X D f = n f` exactly when
+`f` is a multiple of `Xⁿ`. -/
+theorem single_one_mul_derivative_eq_zsmul_iff {R : Type*} [Ring R] [IsAddTorsionFree R]
+    {f : R⸨X⸩} {n : ℤ} :
+    single (1 : ℤ) (1 : R) * derivative R f = n • f ↔ f = single n (f.coeff n) := by
+  simp only [HahnSeries.ext_iff, funext_iff, coeff_single_one_mul_derivative, coeff_smul]
+  refine forall_congr' fun l ↦ ?_
+  obtain rfl | hl := eq_or_ne l n
+  · simp
+  · rw [coeff_single_of_ne hl, ← sub_eq_zero, ← sub_smul,
+      IsAddTorsionFree.zsmul_eq_zero_iff_right (sub_ne_zero.2 hl)]
 
 /-- `n` times the coefficient of `Xⁿ` in `f` is the residue, the coefficient of `X⁻¹`, of
 `X⁻ⁿ D f`. -/

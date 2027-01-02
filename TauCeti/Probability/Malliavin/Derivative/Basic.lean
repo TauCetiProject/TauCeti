@@ -285,6 +285,30 @@ theorem smul_mem_smoothGraph (c : ℝ) {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ 
     simp only [ContinuousLinearMap.fderiv]
     simp [φ]
 
+/-- The product of two pairs of the smooth graph lies in the smooth graph, with the product rule
+for the gradients. -/
+theorem mk_mem_smoothGraph_mul {x y : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ smoothGraph W P)
+    (hy : y ∈ smoothGraph W P) {FG : Lp ℝ 2 P} {D : Lp H 2 P}
+    (hFG : FG =ᵐ[P] fun ω ↦ x.1 ω * y.1 ω)
+    (hD : D =ᵐ[P] fun ω ↦ x.1 ω • y.2 ω + y.1 ω • x.2 ω) :
+    (FG, D) ∈ smoothGraph W P := by
+  have hxy : ∀ i : Fin 2, ![x, y] i ∈ smoothGraph W P := by
+    intro i
+    fin_cases i <;> simp [hx, hy]
+  obtain ⟨N, K, g, hg, h₁, h₂⟩ :=
+    exists_common_cylinder_of_mem_smoothGraph (W := W) hxy
+  refine mem_smoothGraph_iff.2 ⟨N, K, fun v ↦ g 0 v * g 1 v, (hg 0).mul (hg 1), ?_, ?_⟩
+  · filter_upwards [hFG, h₁ 0, h₁ 1] with ω hω hxω hyω
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hxω hyω
+    rw [hω, hxω, hyω]
+  · filter_upwards [hD, h₁ 0, h₁ 1, h₂ 0, h₂ 1] with ω hω hxω hyω hDx hDy
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hxω hyω hDx hDy
+    have hf : DifferentiableAt ℝ (g 0) (wVec W K ω) :=
+      ((hg 0).1.differentiable (by simp)).differentiableAt
+    have hg' : DifferentiableAt ℝ (g 1) (wVec W K ω) :=
+      ((hg 1).1.differentiable (by simp)).differentiableAt
+    rw [hω, cylinderGrad_mul W K hf hg', hxω, hyω, hDx, hDy]
+
 /-- The graph of the Malliavin derivative is the closure of the smooth graph: the span in its
 definition adds nothing, since the smooth graph is already a subspace. -/
 theorem coe_malliavinGraph :

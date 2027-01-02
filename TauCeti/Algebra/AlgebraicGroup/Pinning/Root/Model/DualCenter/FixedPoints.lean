@@ -91,14 +91,14 @@ action by based automorphisms whose dual lifts to a pinned action on the dual gr
 subgroup is `Z(G')^W`: see `PinnedAction.kerOfSurjective_coinvariantsCoordinateMap`.
 
 On characters it is the projection `π₁ → (π₁)_W`, where `π₁` is first written as the quotient by the
-root lattice of `P.flip`, as in `centerCoordinateMap`. -/
+root lattice of `P.flip`, as in `quotientCoordinateMap`. -/
 def coinvariantsCoordinateMap : H →ₐc[k] MonoidAlgebra k
     (Multiplicative (Representation.Coinvariants (P.fundamentalGroupRepresentation μ))) :=
   (MonoidAlgebra.mapDomainBialgHom k
     (Representation.Coinvariants.mk (P.fundamentalGroupRepresentation μ) ∘ₗ
       (Submodule.quotEquivOfEq _ _
         (P.rootSpan_flip ℤ)).toLinearMap).toAddMonoidHom.toMultiplicative).comp
-    N.centerCoordinateMap
+    (N.quotientCoordinateMap (P.flip.rootSpan ℤ))
 
 /-- The definition of `coinvariantsCoordinateMap`: restrict to the subgroup of the dual torus with
 character group `π₁`, then to the one with character group `(π₁)_W`. -/
@@ -107,7 +107,7 @@ theorem coinvariantsCoordinateMap_def : N.coinvariantsCoordinateMap μ =
       (Representation.Coinvariants.mk (P.fundamentalGroupRepresentation μ) ∘ₗ
         (Submodule.quotEquivOfEq _ _
           (P.rootSpan_flip ℤ)).toLinearMap).toAddMonoidHom.toMultiplicative).comp
-      N.centerCoordinateMap :=
+      (N.quotientCoordinateMap (P.flip.rootSpan ℤ)) :=
   (rfl)
 
 /-- The subgroup of the dual torus with character group `(π₁)_W` is closed in the dual group. -/
@@ -118,7 +118,7 @@ theorem coinvariantsCoordinateMap_surjective :
   exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
     ((Representation.Coinvariants.mk_surjective (P.fundamentalGroupRepresentation μ)).comp
       (Submodule.quotEquivOfEq _ _ (P.rootSpan_flip ℤ)).surjective)).comp
-        N.centerCoordinateMap_surjective
+        (N.quotientCoordinateMap_surjective _)
 
 /-- A homomorphism `χ : (π₁)_W → Aˣ`, as an `A`-point of the subgroup of the dual torus with
 character group `(π₁)_W`, is the point `coinvariantsPoints` of the dual group. -/
@@ -128,7 +128,7 @@ theorem mapDomain_coinvariantsCoordinateMap {A : Type*} [CommRing A] [Algebra k 
       N.coinvariantsPoints μ A χ := by
   rw [coinvariantsCoordinateMap_def, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
     ← DiagonalizableGroup.pointsMap, DiagonalizableGroup.pointsMap_pointsMulEquiv_symm_apply,
-    N.mapDomain_centerCoordinateMap, coinvariantsPoints_apply]
+    N.mapDomain_quotientCoordinateMap, coinvariantsPoints_apply]
   congr 1
   ext y
   simp [P.hodgeSharp_apply]

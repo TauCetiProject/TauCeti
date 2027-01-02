@@ -53,6 +53,8 @@ between `U` and `Y` of dimension `dim U + d`, so they number
   `dim U + k` containing a subspace `U` is `[dim V - dim U, k]_q`.
 * `TauCeti.card_submodule_Icc_finrank_eq_gaussianBinomial`: the number of `k`-dimensional
   subspaces between `W` and `U` is `[dim U - dim W, k - dim W]_q`.
+* `TauCeti.card_submodule_le_finrank_quotient_eq_gaussianBinomial`: the number of subspaces of
+  codimension `k` containing a subspace `U` is `[dim V - dim U, k]_q`.
 * `Submodule.natCard_isCompl`: a subspace `p` of `E` has `q ^ (dim p (dim E - dim p))`
   complements.
 * `Submodule.natCard_inf_eq_sup_eq`: the relative complements of `U` in the interval `[S, Y]`.
@@ -202,6 +204,30 @@ theorem card_submodule_Icc_finrank_eq_gaussianBinomial [Finite K]
       Equiv.subtypeEquivRight fun _ ↦ and_left_comm
   rw [← Nat.card_congr e, card_submodule_le_finrank_eq_gaussianBinomial, Nat.card_eq_fintype_card,
     (submoduleOfEquivOfLe hWU).finrank_eq]
+
+omit [Fintype K] [Finite V] in
+/-- **The number of subspaces of a given codimension containing a fixed subspace.** There are
+`[dim V - dim U, k]_q` subspaces of codimension `k` that contain `U`. For `k > dim V - dim U` both
+sides are zero. -/
+theorem card_submodule_le_finrank_quotient_eq_gaussianBinomial [Finite K] [FiniteDimensional K V]
+    (U : Submodule K V) (k : ℕ) :
+    Nat.card {W : Submodule K V // U ≤ W ∧ finrank K (V ⧸ W) = k} =
+      gaussianBinomial (Nat.card K) (finrank K V - finrank K U) k := by
+  have := Fintype.ofFinite K
+  have : Finite V := Module.finite_of_finite K
+  have hU := U.finrank_le
+  rcases le_or_gt k (finrank K V - finrank K U) with hk | hk
+  · rw [← gaussianBinomial_symm _ hk, Nat.card_eq_fintype_card (α := K),
+      ← card_submodule_le_finrank_eq_gaussianBinomial U]
+    refine Nat.card_congr (Equiv.subtypeEquivRight fun W ↦ and_congr_right fun _ ↦ ?_)
+    have := W.finrank_quotient_add_finrank
+    omega
+  · rw [gaussianBinomial_eq_zero_of_lt _ hk, Nat.card_eq_zero]
+    refine .inl ⟨fun W ↦ ?_⟩
+    have := W.val.finrank_quotient_add_finrank
+    have := Submodule.finrank_mono W.property.1
+    have := W.property.2
+    omega
 
 end TauCeti
 
