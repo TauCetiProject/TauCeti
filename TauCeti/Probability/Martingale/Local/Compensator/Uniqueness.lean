@@ -39,10 +39,12 @@ Doléans measures are for real processes and a finite measure.
   `ProbabilityTheory.compensator_add_isLocalMartingale`,
   `ProbabilityTheory.IsPredictableCompensator.compensator_add`: the chosen compensator commutes with
   linear operations and ignores local martingales.
-* `MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasureOfMono_eq`: predictable
-  nondecreasing processes with the same Doléans measure on predictable sets are indistinguishable.
 * `MeasureTheory.StronglyAdapted.compensator_indist_of_trim_doleansMeasureOfMono_eq`: a predictable
-  nondecreasing process with the Doléans measure of `A` on predictable sets is its compensator.
+  nondecreasing process, almost surely zero at `⊥`, with the Doléans measure of `A` on predictable
+  sets is its compensator.
+* `MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasureOfMono_eq`: predictable
+  nondecreasing processes, almost surely zero at `⊥`, with the same Doléans measure on predictable
+  sets are indistinguishable.
 
 ## Provenance
 
@@ -209,38 +211,48 @@ section Doleans
 
 variable [MeasurableSpace ι] [BorelSpace ι] [IsFiniteMeasure P] {A C D : ι → Ω → ℝ}
 
-/-- Let `C` and `D` be predictable processes with nondecreasing right-continuous paths which vanish
-at `⊥`, and let `C` have locally integrable variation. If the Doléans measures of `C` and `D` agree
-on the predictable σ-algebra, then `C` and `D` are indistinguishable. -/
-theorem _root_.MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasureOfMono_eq
-    (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
-    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_bot : C ⊥ = 0)
-    (hC_int : HasLocallyIntegrableVariation C 𝓕 P) (hD : IsStronglyPredictable 𝓕 D)
-    (hD_mono : ∀ ω, Monotone (D · ω)) (hD_rc : ∀ ω, IsRightContinuous (D · ω)) (hD_bot : D ⊥ = 0)
-    (h : (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod
-      = (P.doleansMeasureOfMono D).trim 𝓕.predictable_le_prod) :
-    C ≡ᵐ[P] D := by
-  -- Both `C` and `D` are compensators of `C`.
-  have hCC := hC.isPredictableCompensator_sub_bot (P := P)
-    (hasFiniteVariation_of_monotone hC_mono hC_rc) hC_int
-  rw [hC_bot, ← Pi.zero_def, sub_zero] at hCC
-  exact hCC.indist <| StronglyAdapted.isPredictableCompensator_of_trim_doleansMeasureOfMono_eq
-    hC.stronglyMeasurable_apply hC_mono hC_rc hC_int hD hD_mono hD_rc hD_bot h
-
 /-- Let `A` be adapted, with nondecreasing right-continuous paths and locally integrable variation,
-and let `C` be predictable, with nondecreasing right-continuous paths and `C ⊥ = 0`. If the Doléans
-measures of `A` and `C` agree on the predictable σ-algebra, then `compensator A 𝓕 P` is
-indistinguishable from `C`. -/
+and let `C` be predictable, with nondecreasing right-continuous paths and almost surely zero at `⊥`.
+If the Doléans measures of `A` and `C` agree on the predictable σ-algebra, then `compensator A 𝓕 P`
+is indistinguishable from `C`. -/
 theorem _root_.MeasureTheory.StronglyAdapted.compensator_indist_of_trim_doleansMeasureOfMono_eq
     (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA_int : HasLocallyIntegrableVariation A 𝓕 P)
     (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
-    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_bot : C ⊥ = 0)
+    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_bot : C ⊥ =ᵐ[P] 0)
     (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       = (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod) :
-    compensator A 𝓕 P ≡ᵐ[P] C :=
-  (hA.isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA_mono hA_rc hA_int hC hC_mono
-    hC_rc hC_bot h).compensator_indist
+    compensator A 𝓕 P ≡ᵐ[P] C := by
+  -- `C - C ⊥` vanishes at `⊥` everywhere, and has the same Doléans measure as `C`.
+  have h' : IsPredictableCompensator A (C - fun _ ↦ C ⊥) 𝓕 P :=
+    hA.isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA_mono hA_rc hA_int
+      (hC.sub (isStronglyPredictable_const_bot (hC.stronglyMeasurable_apply ⊥)))
+      (fun ω _ _ hst ↦ sub_le_sub_right (hC_mono ω hst) _)
+      ((hasFiniteVariation_of_monotone hC_mono hC_rc).sub_const (C ⊥)).isRightContinuous
+      (sub_self _) (h.trans (by simp only [← Measure.doleansMeasureOfMono_sub_const P C (C ⊥),
+        Pi.sub_def]))
+  filter_upwards [h'.compensator_indist, hC_bot] with ω hω h0 t
+  simp [hω t, h0]
+
+/-- Let `C` and `D` be predictable processes with nondecreasing right-continuous paths which are
+almost surely zero at `⊥`, and let `C` have locally integrable variation. If the Doléans measures of
+`C` and `D` agree on the predictable σ-algebra, then `C` and `D` are indistinguishable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasureOfMono_eq
+    (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
+    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_bot : C ⊥ =ᵐ[P] 0)
+    (hC_int : HasLocallyIntegrableVariation C 𝓕 P) (hD : IsStronglyPredictable 𝓕 D)
+    (hD_mono : ∀ ω, Monotone (D · ω)) (hD_rc : ∀ ω, IsRightContinuous (D · ω))
+    (hD_bot : D ⊥ =ᵐ[P] 0)
+    (h : (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod
+      = (P.doleansMeasureOfMono D).trim 𝓕.predictable_le_prod) :
+    C ≡ᵐ[P] D := by
+  -- The compensator of `C` is both `D` and `C - C ⊥`.
+  have hC_adapted : StronglyAdapted 𝓕 C := hC.stronglyMeasurable_apply
+  filter_upwards [hC_adapted.compensator_indist_of_trim_doleansMeasureOfMono_eq hC_mono hC_rc
+      hC_int hD hD_mono hD_rc hD_bot h,
+    hC.compensator_indist_sub_bot (hasFiniteVariation_of_monotone hC_mono hC_rc) hC_int, hC_bot]
+    with ω hCD hCC h0 t
+  simp [← hCD t, hCC t, h0]
 
 end Doleans
 
