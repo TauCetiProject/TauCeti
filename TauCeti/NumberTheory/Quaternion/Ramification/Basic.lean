@@ -77,6 +77,9 @@ number of ramified places is even.
   `TauCeti.QuaternionAlgebra.ramifiedPrimes_eq_empty_iff`: over `ℚ`, ramification at a prime `p`
   is ramification at the finite place above `p`, and `ramifiedPrimes` records the corresponding
   finite set of primes.
+* `TauCeti.QuaternionAlgebra.isDomain_adicCompletion_iff_isRamifiedAtPrime`: over `ℚ`, the
+  completion at a prime ideal of `ℤ` is a division algebra exactly when the algebra is ramified at
+  the corresponding prime number.
 
 ## References
 
@@ -395,6 +398,28 @@ theorem isRamifiedAtPrime_natGenerator_iff (v : HeightOneSpectrum (𝓞 ℚ)) :
   rw [isRamifiedAtPrime_iff_isRamifiedAt,
     (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm_apply_eq.2
       (Subtype.ext (Rat.HeightOneSpectrum.coe_primesEquiv v).symm)]
+
+/-- The completion of `ℍ[ℚ,a,b]` at a prime ideal of `ℤ` is a division algebra exactly when
+`ℍ[ℚ,a,b]` is ramified at the corresponding prime number. The parameters are stated up to equality
+because the completion has two `ℚ`-algebra structures, which agree only propositionally. -/
+theorem isDomain_adicCompletion_iff_isRamifiedAtPrime (v : HeightOneSpectrum ℤ)
+    {x y : v.adicCompletion ℚ} (hx : x = ((a : ℚ) : v.adicCompletion ℚ))
+    (hy : y = ((b : ℚ) : v.adicCompletion ℚ)) :
+    IsDomain ℍ[v.adicCompletion ℚ,x,y] ↔
+      IsRamifiedAtPrime a b (Rat.HeightOneSpectrum.natGenerator v) := by
+  let : Invertible (2 : v.adicCompletion ℚ) := invertibleOfNonzero two_ne_zero
+  have e : v.adicCompletion ℚ ≃+* ℚ_[Rat.HeightOneSpectrum.natGenerator v] :=
+    let _ : Algebra ℚ (v.adicCompletion ℚ) :=
+      HeightOneSpectrum.instAlgebraAdicCompletion ℤ ℚ v
+    (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v).toAlgEquiv.toRingEquiv
+  have hx0 : x ≠ 0 := by simp [hx]
+  have hy0 : y ≠ 0 := by simp [hy]
+  rw [_root_.QuaternionAlgebra.isDomain_iff_anisotropic_normForm,
+    _root_.QuaternionAlgebra.anisotropic_normForm_iff, isRamifiedAtPrime_def]
+  refine (hilbertSymbol_eq_neg_one_iff_forall_isUnit (Units.mk0 x hx0) (Units.mk0 y hy0)).symm.trans
+    ?_
+  rw [← hilbertSymbol_units_map_ringEquiv e]
+  congr! 2 <;> ext <;> simp [hx, hy]
 
 /-- The finite set of rational primes at which `ℍ[ℚ,a,b]` is ramified. -/
 def ramifiedPrimes (a b : ℚˣ) : Finset Nat.Primes :=

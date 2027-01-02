@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.DiscriminantIdeal
-public import TauCeti.NumberTheory.Quaternion.Order.Discriminant
 public import TauCeti.NumberTheory.Quaternion.Order.ReducedDiscriminant
 public import TauCeti.NumberTheory.Quaternion.Order.TraceDual
 public import TauCeti.RingTheory.IntegralOrder.Matrix

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Quaternion.Order.GlobalMaximality
-import TauCeti.Algebra.Quaternion.CubicForm
 import TauCeti.NumberTheory.Quaternion.Order.Hurwitz.Basic
 import TauCeti.NumberTheory.Quaternion.Ramification.Examples
 
@@ -31,10 +30,6 @@ open scoped Quaternion
 
 namespace TauCeti.QuaternionAlgebra.GlobalMaximalityExample
 
-/-- The basis `1, i, j, (1 + i + j + k) / 2` of `O₆`. -/
-private def v : Fin 4 → ℍ[ℚ,3,-1] :=
-  ![1, ⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩]
-
 /-- The order `O₆` of `ℍ[ℚ,3,-1]`: the quaternions `p + q i + r j + s (1 + i + j + k) / 2` with
 integers `p, q, r, s`. -/
 def orderSix : Subalgebra ℤ ℍ[ℚ,3,-1] where
@@ -58,44 +53,45 @@ theorem mem_orderSix_iff {x : ℍ[ℚ,3,-1]} :
   Iff.rfl
 
 /-- `O₆` is the lattice with basis `1, i, j, (1 + i + j + k) / 2`. -/
-private theorem toSubmodule_orderSix :
-    Subalgebra.toSubmodule orderSix = span ℤ (Set.range v) := by
+theorem toSubmodule_orderSix :
+    Subalgebra.toSubmodule orderSix = span ℤ (Set.range ![(1 : ℍ[ℚ,3,-1]), ⟨0, 1, 0, 0⟩,
+      ⟨0, 0, 1, 0⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩]) := by
   ext x
   rw [Subalgebra.mem_toSubmodule, mem_orderSix_iff, mem_span_range_iff_exists_fun]
   constructor
   · rintro ⟨p, q, r, s, rfl⟩
-    exact ⟨![p, q, r, s], by ext <;> simp [v, Fin.sum_univ_four, div_eq_mul_inv]⟩
+    exact ⟨![p, q, r, s], by ext <;> simp [Fin.sum_univ_four, div_eq_mul_inv]⟩
   · rintro ⟨c, rfl⟩
-    exact ⟨c 0, c 1, c 2, c 3, by ext <;> simp [v, Fin.sum_univ_four, div_eq_mul_inv]⟩
+    exact ⟨c 0, c 1, c 2, c 3, by ext <;> simp [Fin.sum_univ_four, div_eq_mul_inv]⟩
+
+/-- `O₆` contains the standard order `ℤ⟨i, j⟩`. -/
+theorem standardOrder_le_orderSix : standardOrder ℤ (3 : ℚ) 0 (-1) ≤ orderSix :=
+  standardOrder_le_iff.2 ⟨mem_orderSix_iff.2 ⟨0, 1, 0, 0, by simp⟩,
+    mem_orderSix_iff.2 ⟨0, 0, 1, 0, by simp⟩⟩
 
 /-- `O₆` is an order. -/
 theorem isOrder_orderSix : IsOrder ℚ orderSix := by
-  refine isOrder_iff.2 ⟨(Module.Finite.iff_fg (N := Subalgebra.toSubmodule orderSix)).2 ?_, ?_⟩
-  · rw [toSubmodule_orderSix]
-    exact fg_span (Set.finite_range v)
-  · refine eq_top_iff.2 fun x _ ↦ ?_
-    have hv (i : Fin 4) : v i ∈ span ℚ (orderSix : Set ℍ[ℚ,3,-1]) :=
-      subset_span <| (Subalgebra.mem_toSubmodule _).1 <|
-        toSubmodule_orderSix ▸ subset_span (Set.mem_range_self i)
-    have hx : x = ∑ i, ![x.re - x.imK, x.imI - x.imK, x.imJ - x.imK, 2 * x.imK] i • v i := by
-      ext <;> simp [v, Fin.sum_univ_four] <;> ring
-    rw [hx]
-    exact sum_mem fun i _ ↦ smul_mem _ _ (hv i)
+  have : Module.Finite ℤ orderSix :=
+    (Module.Finite.iff_fg (N := Subalgebra.toSubmodule orderSix)).2 <|
+      toSubmodule_orderSix ▸ fg_span (Set.finite_range _)
+  exact (isOrder_standardOrder ⟨3, by simp⟩ ⟨0, by simp⟩ ⟨-1, by simp⟩).of_le
+    standardOrder_le_orderSix
 
 /-- The reduced discriminant of `O₆` is `6 ℤ`. -/
 theorem latticeCubic_orderSix :
     latticeCubic (Subalgebra.toSubmodule orderSix) = span ℤ {6} := by
-  rw [toSubmodule_orderSix, latticeCubic_span_range (by simp [v]), cubicForm_eq_det,
+  rw [toSubmodule_orderSix, latticeCubic_span_range (by simp), cubicForm_eq_det,
     QuadraticAlgebra.discr_def]
-  norm_num [v, Matrix.det_fin_three]
+  norm_num [Matrix.det_fin_three]
 
-/-- `O₆` is a maximal order of `ℍ[ℚ,3,-1]`: its reduced discriminant `6 ℤ` is that of the
-algebra. -/
-theorem isMaximalOrder_orderSix : IsMaximalOrder ℚ orderSix := by
-  refine (isMaximalOrder_iff_latticeCubic_eq_span_discNat (a := Units.mk0 3 (by norm_num))
-    (b := -1) isOrder_orderSix).2 ?_
-  rw [discNat_three_neg_one]
-  exact_mod_cast latticeCubic_orderSix
+/-- The reduced discriminant of `O₆`, as a natural number, is `6`. -/
+theorem discrdNat_orderSix : discrdNat orderSix = 6 :=
+  (discrdNat_eq_iff isOrder_orderSix).2 (by exact_mod_cast latticeCubic_orderSix)
+
+/-- `O₆` is a maximal order of `ℍ[ℚ,3,-1]`: its reduced discriminant `6` is that of the algebra. -/
+theorem isMaximalOrder_orderSix : IsMaximalOrder ℚ orderSix :=
+  (isMaximalOrder_iff_discrdNat_eq (a := Units.mk0 3 (by norm_num)) (b := -1) isOrder_orderSix).2 <|
+    discrdNat_orderSix.trans discNat_three_neg_one.symm
 
 /-- The Hurwitz order is maximal, by its reduced discriminant. -/
 example : IsMaximalOrder ℚ hurwitzOrder := by

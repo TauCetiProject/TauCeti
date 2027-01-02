@@ -7,11 +7,10 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Order.Maximal
 public import TauCeti.NumberTheory.Quaternion.Order.RamificationIndex
-public import TauCeti.NumberTheory.Quaternion.Order.ReducedDiscriminant
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
-import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Reduced discriminants of maximal orders over a local field
@@ -98,45 +97,43 @@ private theorem latticeCubic_integralElements_le
     have hyz : nrdValuation R c₁ c₂ c₃ (y * z) < 1 := by
       rw [map_mul, hy]
       exact (mul_le_of_le_one_right' hz').trans_lt (by simp [← exp_zero])
-    obtain ⟨s, hs, hsz⟩ :=
-      (IsDiscreteValuationRing.mem_map_maximalIdeal_iff_valuation_lt_one K).2
-        (valuation_reducedTrace_lt_one hyz)
-    rw [hϖ.maximalIdeal_eq] at hs
-    obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton'.1 hs
-    refine ⟨s, ?_⟩
-    rw [smul_mul_assoc, map_smul, ← hsz, Algebra.linearMap_apply, map_mul, smul_eq_mul]
-    field_simp
+    -- the reduced trace of `y z` lies in the maximal ideal, so it is divisible by `ϖ`
+    obtain ⟨s, hs⟩ :=
+      (IsDiscreteValuationRing.integers_valuation_maximalIdeal K).exists_eq_mul_of_le
+      ((lt_one_iff_le_exp_neg_one.1 (valuation_reducedTrace_lt_one hyz)).trans_eq hvϖ.symm)
+    exact ⟨s, by rw [smul_mul_assoc, map_smul, hs, smul_eq_mul, inv_mul_cancel_left₀ hϖ0]⟩
   rw [hdual, Subalgebra.mem_toSubmodule, mem_integralElements_iff_nrdValuation_le_one,
-    Algebra.smul_def, map_mul, nrdValuation_algebraMap, map_inv₀, hvϖ, hy] at hmem
-  revert hmem
-  simp [← exp_nsmul, ← exp_add]
+    nrdValuation_smul, map_inv₀, hvϖ, hy] at hmem
+  simp [← exp_nsmul, ← exp_add] at hmem
 
 variable [Finite (ResidueField R)]
 
 /-- If the reduced characteristic polynomial of an integral element `x` has discriminant zero modulo
 the maximal ideal, then `x` is congruent to an element of `R` modulo the elements whose reduced norm
 lies in the maximal ideal. -/
-private theorem exists_nrdValuation_sub_lt_one
-    (hO : IsOrder K (integralElements R K ℍ[K,c₁,c₂,c₃])) {x : ℍ[K,c₁,c₂,c₃]}
+private theorem exists_nrdValuation_sub_lt_one {x : ℍ[K,c₁,c₂,c₃]}
     (hx : x ∈ integralElements R K ℍ[K,c₁,c₂,c₃])
     (h : (IsDiscreteValuationRing.maximalIdeal R).valuation K
       (reducedTrace c₁ c₂ c₃ x ^ 2 - 4 * normForm c₁ c₂ c₃ x) < 1) :
     ∃ r : R, nrdValuation R c₁ c₂ c₃ (x - algebraMap R K r) < 1 := by
-  obtain ⟨t, ht⟩ := hO.reducedTrace_mem_range hx
-  obtain ⟨n, hn⟩ := hO.normForm_mem_range hx
-  rw [← ht, ← hn, ← map_pow, ← map_ofNat (algebraMap R K) 4, ← map_mul, ← map_sub,
-    (IsDiscreteValuationRing.maximalIdeal R).valuation_lt_one_iff_mem] at h
+  obtain ⟨⟨t, ht⟩, ⟨n, hn⟩⟩ := isIntegral_iff_mem_range.1 ((mem_integralElements K).1 hx)
+  have hdisc : algebraMap R K (t ^ 2 - 4 * n) =
+      reducedTrace c₁ c₂ c₃ x ^ 2 - 4 * normForm c₁ c₂ c₃ x := by
+    simp only [map_sub, map_mul, map_pow, map_ofNat, ht, hn]
+  rw [← hdisc, (IsDiscreteValuationRing.maximalIdeal R).valuation_lt_one_iff_mem] at h
   have h' : residue R t ^ 2 = 4 * residue R n := by
-    have := (residue_eq_zero_iff _).2 h
-    rwa [map_sub, sub_eq_zero, map_pow, map_mul, map_ofNat] at this
+    simpa only [map_sub, sub_eq_zero, map_pow, map_mul, map_ofNat] using (residue_eq_zero_iff _).2 h
   obtain ⟨r, hr, -⟩ :=
     Polynomial.exists_quadratic_eq_zero_and_two_mul_add_eq_zero_of_discrim_eq_zero
       (a := 1) (b := -residue R t) (c := residue R n) one_ne_zero
       (by rw [discrim]; linear_combination h')
   obtain ⟨r, rfl⟩ := residue_surjective r
+  have hval : normForm c₁ c₂ c₃ (x - algebraMap R K r) =
+      algebraMap R K (n - r * t + r ^ 2) := by
+    simp only [normForm_sub_coe, map_add, map_sub, map_mul, map_pow, ht, hn]
   refine ⟨r, ?_⟩
-  rw [nrdValuation_apply, normForm_sub_coe, ← ht, ← hn, ← map_mul, ← map_sub, ← map_pow,
-    ← map_add, (IsDiscreteValuationRing.maximalIdeal R).valuation_lt_one_iff_mem]
+  rw [nrdValuation_apply, hval,
+    (IsDiscreteValuationRing.maximalIdeal R).valuation_lt_one_iff_mem]
   refine (residue_eq_zero_iff _).1 ?_
   simp only [map_add, map_sub, map_mul, map_pow]
   linear_combination hr
@@ -144,20 +141,19 @@ private theorem exists_nrdValuation_sub_lt_one
 /-- If the reduced characteristic polynomials of the integral elements all have discriminant zero
 modulo the maximal ideal, and `y` has a uniformizer as reduced norm, then the valuation ring `O` is
 `R + y O`. -/
-private theorem exists_eq_algebraMap_add_mul
-    (hO : IsOrder K (integralElements R K ℍ[K,c₁,c₂,c₃])) {y : ℍ[K,c₁,c₂,c₃]}
+private theorem exists_eq_algebraMap_add_mul {y : ℍ[K,c₁,c₂,c₃]}
     (hy : nrdValuation R c₁ c₂ c₃ y = exp (-1))
     (hcon : ∀ x ∈ integralElements R K ℍ[K,c₁,c₂,c₃],
       (IsDiscreteValuationRing.maximalIdeal R).valuation K
         (reducedTrace c₁ c₂ c₃ x ^ 2 - 4 * normForm c₁ c₂ c₃ x) ≠ 1)
     {x : ℍ[K,c₁,c₂,c₃]} (hx : x ∈ integralElements R K ℍ[K,c₁,c₂,c₃]) :
     ∃ r : R, ∃ x' ∈ integralElements R K ℍ[K,c₁,c₂,c₃], x = algebraMap R K r + y * x' := by
+  obtain ⟨ht, hn⟩ := isIntegral_iff_mem_range.1 ((mem_integralElements K).1 hx)
   have hle : (IsDiscreteValuationRing.maximalIdeal R).valuation K
       (reducedTrace c₁ c₂ c₃ x ^ 2 - 4 * normForm c₁ c₂ c₃ x) ≤ 1 := by
     rw [← IsDiscreteValuationRing.mem_range_algebraMap_iff_valuation_le_one K]
-    exact sub_mem (pow_mem (hO.reducedTrace_mem_range hx) 2)
-      (mul_mem ⟨4, map_ofNat _ 4⟩ (hO.normForm_mem_range hx))
-  obtain ⟨r, hr⟩ := exists_nrdValuation_sub_lt_one hO hx (hle.lt_of_ne (hcon x hx))
+    exact sub_mem (pow_mem ht 2) (mul_mem ⟨4, map_ofNat _ 4⟩ hn)
+  obtain ⟨r, hr⟩ := exists_nrdValuation_sub_lt_one hx (hle.lt_of_ne (hcon x hx))
   obtain ⟨u, rfl⟩ := FiniteDimensional.isUnit K (x := y) (by
     rintro rfl
     rw [map_zero] at hy
@@ -183,13 +179,13 @@ private theorem exists_valuation_sq_sub_eq_one
   have hle : Subalgebra.toSubmodule O ≤ span R {1, y} := by
     refine le_of_le_smul_of_le_jacobson (I := maximalIdeal R)
       (isOrder_iff_isFullLattice.1 hO).fg (ringJacobson_eq_maximalIdeal R).ge fun x hx ↦ ?_
-    obtain ⟨r, x₁, hx₁, rfl⟩ := exists_eq_algebraMap_add_mul hO hy hcon hx
-    obtain ⟨s, x₂, hx₂, rfl⟩ := exists_eq_algebraMap_add_mul hO hy hcon hx₁
+    obtain ⟨r, x₁, hx₁, rfl⟩ := exists_eq_algebraMap_add_mul hy hcon hx
+    obtain ⟨s, x₂, hx₂, rfl⟩ := exists_eq_algebraMap_add_mul hy hcon hx₁
     have hmem : (algebraMap R K ϖ)⁻¹ • (y * (y * x₂)) ∈ O := by
       rw [mem_integralElements_iff_nrdValuation_le_one] at hx₂ ⊢
-      rw [Algebra.smul_def, map_mul, nrdValuation_algebraMap, map_inv₀, hvϖ, map_mul, map_mul, hy,
-        ← mul_assoc (exp (-1)), ← mul_assoc]
-      simpa [← exp_nsmul, ← exp_add] using hx₂
+      have hexp (g : ℤᵐ⁰) : (exp (-1 : ℤ))⁻¹ ^ 2 * (exp (-1) * (exp (-1) * g)) = g := by
+        field_simp
+      simpa only [nrdValuation_smul, map_mul, map_inv₀, hvϖ, hy, hexp] using hx₂
     have hsplit : (algebraMap R K r : ℍ[K,c₁,c₂,c₃]) + y * (algebraMap R K s + y * x₂) =
         (r • (1 : ℍ[K,c₁,c₂,c₃]) + s • y) + ϖ • ((algebraMap R K ϖ)⁻¹ • (y * (y * x₂))) := by
       have hϖw (w : ℍ[K,c₁,c₂,c₃]) : ϖ • ((algebraMap R K ϖ)⁻¹ • w) = w := by
@@ -212,22 +208,6 @@ private theorem exists_valuation_sq_sub_eq_one
   rw [Finset.coe_pair, Set.finrank, htop, finrank_top, finrank_eq_four] at hrank
   norm_num at hrank
 
-omit [Finite (ResidueField R)] in
-/-- Every nonzero quaternion has a scalar multiple whose reduced norm is a unit or a
-uniformizer. -/
-private theorem exists_nrdValuation_smul_eq {z : ℍ[K,c₁,c₂,c₃]} (hz : z ≠ 0) :
-    ∃ t : K, nrdValuation R c₁ c₂ c₃ (t • z) = 1 ∨
-      nrdValuation R c₁ c₂ c₃ (t • z) = exp (-1) := by
-  have h0 : nrdValuation R c₁ c₂ c₃ z ≠ 0 := by
-    obtain ⟨u, rfl⟩ := FiniteDimensional.isUnit K hz
-    exact (u.isUnit.map (nrdValuation R c₁ c₂ c₃)).ne_zero
-  obtain ⟨k, hk | hk⟩ := Int.even_or_odd' (log (nrdValuation R c₁ c₂ c₃ z))
-  · obtain ⟨t, ht⟩ := (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp (-k))
-    exact ⟨t, .inl (by rw [nrdValuation_smul_eq_exp h0 ht, hk, ← exp_zero]; congr 1; ring)⟩
-  · obtain ⟨t, ht⟩ :=
-      (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp (-(k + 1)))
-    exact ⟨t, .inr (by rw [nrdValuation_smul_eq_exp h0 ht, hk]; congr 1; ring)⟩
-
 /-- If some reduced norm is a uniformizer, the reduced discriminant of the valuation ring is the
 maximal ideal. -/
 private theorem latticeCubic_integralElements_of_nrdValuation_eq
@@ -241,8 +221,8 @@ private theorem latticeCubic_integralElements_of_nrdValuation_eq
   have hx0 : reducedTrace c₁ c₂ c₃ x ^ 2 ≠ 4 * normForm c₁ c₂ c₃ x := fun h ↦ by
     rw [h, sub_self, map_zero] at hxu
     exact zero_ne_one hxu
-  obtain ⟨w, hw⟩ := exists_lie_ne_zero_of_sq_ne c₁ c₂ c₃ (j_sq_ne_zero_of_isDomain c₁ c₂ c₃) hx0
-  obtain ⟨t, ht⟩ := exists_nrdValuation_smul_eq (R := R) hw
+  obtain ⟨w, hw⟩ := exists_lie_ne_zero_of_sq_ne c₁ c₂ c₃ hx0
+  obtain ⟨t, ht⟩ := exists_nrdValuation_smul_eq_one_or_eq_exp R hw
   set z := t • ⁅x, w⁆
   have hz : z ∈ integralElements R K ℍ[K,c₁,c₂,c₃] :=
     mem_integralElements_iff_nrdValuation_le_one.2 <|
@@ -264,14 +244,10 @@ private theorem latticeCubic_integralElements_of_nrdValuation_eq
   -- so it is a uniformizer, and it divides every element of the maximal ideal
   have hs' := lt_one_iff_le_exp_neg_one.1
     ((IsDiscreteValuationRing.mem_map_maximalIdeal_iff_valuation_lt_one K).1 hs)
-  have hm0 : cubicForm c₁ c₂ c₃ x z (x * z) ≠ 0 := fun h ↦ by
-    rw [h, map_zero] at hv
-    exact exp_ne_zero hv.symm
-  obtain ⟨r, hr⟩ := (IsDiscreteValuationRing.mem_range_algebraMap_iff_valuation_le_one K
-    (x := s * (cubicForm c₁ c₂ c₃ x z (x * z))⁻¹)).2 <| by
-      rw [map_mul, map_inv₀, hv]
-      exact mul_inv_le_one_of_le₀ hs' zero_le
-  rw [← inv_mul_cancel_right₀ hm0 s, ← hr, ← Algebra.smul_def]
+  obtain ⟨r, rfl⟩ :=
+    (IsDiscreteValuationRing.integers_valuation_maximalIdeal K).exists_eq_mul_of_le
+      (hs'.trans_eq hv.symm)
+  rw [mul_comm, ← Algebra.smul_def]
   exact smul_mem _ r hmem
 
 end Henselian

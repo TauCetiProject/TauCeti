@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Gluing
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 public import TauCeti.RingTheory.TensorProduct.Maps
-import TauCeti.Algebra.Module.Lattice
-import TauCeti.RingTheory.IntegralOrder.BaseChange
+import TauCeti.Algebra.Module.Submodule.Saturation
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Completions of orders and of the integral closure
@@ -33,12 +33,21 @@ Both results rest on the approximation theorem
 `TauCeti.exists_sub_tmul_mem_baseChange_and_forall_ne`, which reduces a comparison at one place to a
 global element lying in the given order everywhere else. An `𝒪_v`-subalgebra `Γ ⊇ Λ_v` that is
 finitely generated as an `𝒪_v`-module is the completion of the global order of the elements lying in
-`Γ` at `v` and in `Λ_w` at `w ≠ v`. For the integral closure, the local monic relation bounds the
-powers of the global element needed at the remaining place, and adding just these powers to the
-order bounds all powers globally.
+`Γ` at `v` and in `Λ_w` at `w ≠ v` (`TauCeti.IntegralOrder.glueAt`). For the integral closure, the
+local monic relation bounds the powers of the global element needed at the remaining place, and
+adding just these powers to the order bounds all powers globally.
+
+## Main definitions
+
+* `TauCeti.IntegralOrder.glueAt`: the algebra of the elements lying in `Γ` at `v` and in the
+  completion of `Λ` at the other places.
 
 ## Main results
 
+* `TauCeti.IntegralOrder.isOrder_glueAt`: if `Λ` is an order and `Γ` contains `Λ_v` and is finitely
+  generated as an `𝒪_v`-module, the glued algebra is an order. Its completions are `Γ` at `v`
+  (`TauCeti.IntegralOrder.baseChange_glueAt_self`) and those of `Λ` elsewhere
+  (`TauCeti.IntegralOrder.baseChange_glueAt_of_ne`).
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_forall_maximal_baseChange`: an order is maximal exactly
   when all its completions are maximal among the `𝒪_v`-subalgebras that are finitely generated as
   `𝒪_v`-modules.
@@ -144,9 +153,11 @@ variable {A F E : Type*} [CommRing A] [IsDedekindDomain A] [Field F] [Algebra A 
 section Glue
 
 variable (F) in
-/-- The subalgebra of `E` of the elements lying in `Γ` at the place `v` and in the completion of `Λ`
-at every other place. -/
-private noncomputable def glueAt (Λ : Subalgebra A E) (v : HeightOneSpectrum A)
+/-- **Changing an order at one place.** The subalgebra of `E` of the elements lying in `Γ` at the
+place `v` and in the completion of `Λ` at every other place. If `Λ` is an order and `Γ` contains its
+completion, the completion at `v` is `Γ` (`TauCeti.IntegralOrder.baseChange_glueAt_self`) and the
+other completions are those of `Λ` (`TauCeti.IntegralOrder.baseChange_glueAt_of_ne`). -/
+noncomputable def glueAt (Λ : Subalgebra A E) (v : HeightOneSpectrum A)
     (Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E)) :
     Subalgebra A E :=
   (Γ.restrictScalars A).comap Algebra.TensorProduct.includeRight ⊓
@@ -154,48 +165,71 @@ private noncomputable def glueAt (Λ : Subalgebra A E) (v : HeightOneSpectrum A)
       ((Λ.baseChange (w.adicCompletionIntegers F)).restrictScalars A).comap
         Algebra.TensorProduct.includeRight
 
-private theorem mem_glueAt {v : HeightOneSpectrum A}
-    {Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E)} {x : E} :
+variable {v : HeightOneSpectrum A}
+  {Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E)}
+
+/-- An element lies in the glued algebra exactly when it lies in `Γ` at `v` and in the completion of
+`Λ` at every other place. -/
+theorem mem_glueAt {x : E} :
     x ∈ glueAt F Λ v Γ ↔ (1 : v.adicCompletionIntegers F) ⊗ₜ[A] x ∈ Γ ∧
       ∀ w : HeightOneSpectrum A, w ≠ v →
         (1 : w.adicCompletionIntegers F) ⊗ₜ[A] x ∈ Λ.baseChange (w.adicCompletionIntegers F) := by
   simp [glueAt, Algebra.mem_inf, Algebra.mem_iInf]
 
+/-- If `Γ` contains the completion of `Λ` at `v`, the glued algebra contains `Λ`. -/
+theorem le_glueAt (hle : Λ.baseChange (v.adicCompletionIntegers F) ≤ Γ) : Λ ≤ glueAt F Λ v Γ :=
+  fun _ hx ↦ mem_glueAt.2
+    ⟨hle (Subalgebra.tmul_mem_baseChange hx 1), fun _ _ ↦ Subalgebra.tmul_mem_baseChange hx 1⟩
+
+/-- The glued algebra has the same completions as `Λ` at the places other than `v`. -/
+theorem baseChange_glueAt_of_ne (hle : Λ.baseChange (v.adicCompletionIntegers F) ≤ Γ)
+    {w : HeightOneSpectrum A} (hw : w ≠ v) :
+    (glueAt F Λ v Γ).baseChange (w.adicCompletionIntegers F) =
+      Λ.baseChange (w.adicCompletionIntegers F) := by
+  refine le_antisymm ?_ (Subalgebra.baseChange_mono _ (le_glueAt hle))
+  rw [← Subalgebra.toSubmodule.le_iff_le, Subalgebra.toSubmodule_baseChange,
+    baseChange_le_iff_le_comap]
+  exact fun x hx ↦ (mem_glueAt.1 hx).2 w hw
+
 variable [Algebra F E] [IsScalarTower A F E]
+
+/-- The completion at `v` of the algebra glued from an order `Λ` and an algebra `Γ` containing the
+completion of `Λ` is `Γ`. -/
+theorem baseChange_glueAt_self (hΛ : IsOrder F Λ)
+    (hle : Λ.baseChange (v.adicCompletionIntegers F) ≤ Γ) :
+    (glueAt F Λ v Γ).baseChange (v.adicCompletionIntegers F) = Γ := by
+  refine le_antisymm ?_ fun y hy ↦ ?_
+  · rw [← Subalgebra.toSubmodule.le_iff_le, Subalgebra.toSubmodule_baseChange,
+      baseChange_le_iff_le_comap]
+    exact fun x hx ↦ (mem_glueAt.1 hx).1
+  · -- approximate `y` by an element `x` of `E` lying in `Λ` at the other places
+    obtain ⟨x, hxv, hxw⟩ := exists_sub_tmul_mem_baseChange_and_forall_ne
+      (N := Subalgebra.toSubmodule Λ) hΛ.span_eq_top v y
+    simp only [← Subalgebra.toSubmodule_baseChange, Subalgebra.mem_toSubmodule] at hxv hxw
+    have hx : x ∈ glueAt F Λ v Γ := mem_glueAt.2 ⟨by simpa using sub_mem hy (hle hxv), hxw⟩
+    simpa using add_mem (Subalgebra.baseChange_mono _ (le_glueAt hle) hxv)
+      (Subalgebra.tmul_mem_baseChange hx 1)
 
 /-- Gluing an `𝒪_v`-subalgebra that contains the completion of an order and is finitely generated as
 an `𝒪_v`-module gives an order. -/
-private theorem isOrder_glueAt (hΛ : IsOrder F Λ) {v : HeightOneSpectrum A}
-    {Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E)}
-    (hle : Λ.baseChange (v.adicCompletionIntegers F) ≤ Γ) (hΓ : (Subalgebra.toSubmodule Γ).FG) :
-    Λ ≤ glueAt F Λ v Γ ∧ IsOrder F (glueAt F Λ v Γ) := by
-  classical
-  have hΛle : Λ ≤ glueAt F Λ v Γ := fun x hx ↦ mem_glueAt.2
-    ⟨hle (Subalgebra.tmul_mem_baseChange hx 1), fun _ _ ↦ Subalgebra.tmul_mem_baseChange hx 1⟩
+theorem isOrder_glueAt (hΛ : IsOrder F Λ) (hle : Λ.baseChange (v.adicCompletionIntegers F) ≤ Γ)
+    (hΓ : (Subalgebra.toSubmodule Γ).FG) : IsOrder F (glueAt F Λ v Γ) := by
   have hA : ¬IsField A := _root_.Ring.not_isField_of_ne_of_ne v.ne_bot v.isPrime.ne_top
   -- some nonzero `a ∈ A` satisfies `a Γ ⊆ Λ_v`
-  obtain ⟨a, ha, haΓ⟩ : ∃ a : A, a ≠ 0 ∧ ∀ y ∈ Γ,
-      a • y ∈ Λ.baseChange (v.adicCompletionIntegers F) := by
-    obtain ⟨s, hs⟩ := hΓ
-    choose c hc0 hc using fun y ↦
-      (Subalgebra.toSubmodule Λ).exists_ne_zero_smul_mem_baseChange
-        (T := v.adicCompletionIntegers F) F hΛ.span_eq_top y
-    refine ⟨∏ y ∈ s, c y, Finset.prod_ne_zero_iff.2 fun y _ ↦ hc0 y, fun y hy ↦ ?_⟩
-    rw [← Subalgebra.mem_toSubmodule, ← hs] at hy
-    induction hy using span_induction with
-    | mem y hy =>
-      rw [← Finset.prod_erase_mul s c hy, mul_smul]
-      exact (Λ.baseChange _).toSubmodule.smul_of_tower_mem _ (hc y)
-    | zero => simp
-    | add y z _ _ hy hz => simpa using add_mem hy hz
-    | smul t y _ hy =>
-      rw [smul_comm]
-      exact (Λ.baseChange _).smul_mem hy t
+  obtain ⟨_, ⟨a, ha, rfl⟩, haΓ⟩ := hΓ.exists_smul_mem_of_le_saturation
+    (M := Algebra.algebraMapSubmonoid (v.adicCompletionIntegers F) (nonZeroDivisors A))
+    (Q := Subalgebra.toSubmodule (Λ.baseChange (v.adicCompletionIntegers F))) fun y _ ↦ by
+      obtain ⟨a, ha, hay⟩ := (Subalgebra.toSubmodule Λ).exists_ne_zero_smul_mem_baseChange
+        F hΛ.span_eq_top y
+      refine mem_saturation_iff.2 ⟨_, ⟨a, mem_nonZeroDivisors_of_ne_zero ha, rfl⟩, ?_⟩
+      rwa [algebraMap_smul, Subalgebra.toSubmodule_baseChange]
+  simp only [algebraMap_smul] at haΓ
   -- so `a` maps the glued algebra into `Λ`, which is a finitely generated lattice
   have hinj : Function.Injective (LinearMap.lsmul A E a) := fun x y hxy ↦ by
     rw [LinearMap.lsmul_apply, LinearMap.lsmul_apply, ← algebraMap_smul F a x,
       ← algebraMap_smul F a y] at hxy
-    exact smul_right_injective E ((map_ne_zero_iff _ (IsFractionRing.injective A F)).2 ha) hxy
+    exact smul_right_injective E ((map_ne_zero_iff _ (IsFractionRing.injective A F)).2
+      (nonZeroDivisors.ne_zero ha)) hxy
   have : Module.Finite A (glueAt F Λ v Γ) := by
     refine (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (glueAt F Λ v Γ))).2 <|
       fg_of_fg_map_injective _ hinj ((isOrder_iff_isFullLattice.1 hΛ).fg.of_le ?_)
@@ -208,7 +242,7 @@ private theorem isOrder_glueAt (hΛ : IsOrder F Λ) {v : HeightOneSpectrum A}
     · subst hw
       exact haΓ _ hxv
     · exact (Λ.baseChange _).toSubmodule.smul_of_tower_mem _ (hxw w hw)
-  exact ⟨hΛle, hΛ.of_le hΛle⟩
+  exact hΛ.of_le (le_glueAt hle)
 
 end Glue
 
@@ -221,19 +255,14 @@ theorem isMaximalOrder_iff_forall_maximal_baseChange (hΛ : IsOrder F Λ) :
     IsMaximalOrder F Λ ↔ ∀ v : HeightOneSpectrum A,
       Maximal (fun Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E) ↦
         (Subalgebra.toSubmodule Γ).FG) (Λ.baseChange (v.adicCompletionIntegers F)) := by
-  have hfg {Γ : Subalgebra A E} (hΓ : IsOrder F Γ) (v : HeightOneSpectrum A) :=
-    Subalgebra.fg_toSubmodule_baseChange (Module.Finite.iff_fg.1 hΓ.finite)
-      (v.adicCompletionIntegers F)
-  refine ⟨fun h v ↦ ⟨hfg hΛ v, fun Γ hΓ hle y hy ↦ ?_⟩,
-    fun h ↦ ⟨hΛ, fun Γ hΓ hle ↦ ?_⟩⟩
-  · -- approximate `y ∈ Γ` by an element `x` of the global order glued from `Γ` and `Λ`
-    obtain ⟨hΛle, hord⟩ := isOrder_glueAt hΛ hle hΓ
-    obtain ⟨x, hxv, hxw⟩ := exists_sub_tmul_mem_baseChange_and_forall_ne
-      (N := Subalgebra.toSubmodule Λ) hΛ.span_eq_top v y
-    simp only [← Subalgebra.toSubmodule_baseChange, Subalgebra.mem_toSubmodule] at hxv hxw
-    have hx : x ∈ Λ := h.2 hord hΛle <| mem_glueAt.2
-      ⟨by simpa using sub_mem hy (hle hxv), hxw⟩
-    simpa using add_mem hxv (Subalgebra.tmul_mem_baseChange hx 1)
+  have hfg {Γ : Subalgebra A E} (hΓ : IsOrder F Γ) (v : HeightOneSpectrum A) :
+      (Subalgebra.toSubmodule (Γ.baseChange (v.adicCompletionIntegers F))).FG := by
+    rw [Subalgebra.toSubmodule_baseChange]
+    exact (isOrder_iff_isFullLattice.1 hΓ).fg.baseChange _
+  refine ⟨fun h v ↦ ⟨hfg hΛ v, fun Γ hΓ hle ↦ ?_⟩, fun h ↦ ⟨hΛ, fun Γ hΓ hle ↦ ?_⟩⟩
+  · -- `Γ` is the completion of the global order glued from `Γ` and `Λ`, which lies in `Λ`
+    rw [← baseChange_glueAt_self hΛ hle]
+    exact Subalgebra.baseChange_mono _ (h.2 (isOrder_glueAt hΛ hle hΓ) (le_glueAt hle))
   · by_cases hA : IsField A
     · -- over a field every spanning submodule is everything
       have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).2 hA

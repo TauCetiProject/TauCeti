@@ -235,24 +235,25 @@ theorem latticeDiscr_ne_bot (hB : (reducedTraceForm c₁ c₂ c₃).Nondegenerat
 /-- **A sublattice with the same trace discriminant is the whole lattice.** If `I ≤ J` are free
 `R`-lattices in `ℍ[K,c₁,c₂,c₃]` and `disc I = disc J ≠ 0`, then `I = J`: the discriminants differ
 by the square of the determinant of a basis of `I` in a basis of `J`, which is therefore a unit. -/
-theorem eq_of_le_of_latticeDiscr_eq [FaithfulSMul R K] (h : I ≤ J) (bI : Basis (Fin 4) R I)
-    (bJ : Basis (Fin 4) R J) (hJ : latticeDiscr J ≠ ⊥) (heq : latticeDiscr I = latticeDiscr J) :
-    I = J := by
+theorem eq_of_le_of_latticeDiscr_eq (h : I ≤ J) (bI : Basis (Fin 4) R I) (bJ : Basis (Fin 4) R J)
+    (hJ : latticeDiscr J ≠ ⊥) (heq : latticeDiscr I = latticeDiscr J) : I = J := by
+  -- `R` acts faithfully on `K`, since it does on a basis vector
+  have hinj : Function.Injective (algebraMap R K) := fun r s hrs ↦
+    bJ.linearIndependent.smul_left_injective 0 <| Subtype.ext <| by
+      simp only [Submodule.coe_smul]
+      rw [← algebraMap_smul K r, ← algebraMap_smul K s, hrs]
   set x : Fin 4 → J := inclusion h ∘ bI
   set d := discr fun i => (bJ i : ℍ[K,c₁,c₂,c₃])
   have hL := latticeDiscr_eq_span_singleton bJ
   have hd : d ≠ 0 := fun hd => hJ (by rw [hL, span_singleton_eq_bot]; exact hd)
-  have hx : (fun i => (bI i : ℍ[K,c₁,c₂,c₃])) =
-      fun j => ∑ i, bJ.toMatrix x i j • (bJ i : ℍ[K,c₁,c₂,c₃]) := funext fun j => by
-    have hj := congrArg J.subtype (bJ.sum_toMatrix_smul_self x j)
-    rw [map_sum] at hj
-    simpa only [map_smul, subtype_apply, x, Function.comp_apply, coe_inclusion] using hj.symm
   have hdet : discr (fun i => (bI i : ℍ[K,c₁,c₂,c₃])) = algebraMap R K (bJ.det x) ^ 2 * d := by
-    rw [hx, discr_sum_smul, Basis.det_apply]
+    simpa only [d, discr_eq_gramDet, Basis.det_apply, x, Function.comp_def, subtype_apply,
+      coe_inclusion] using
+      BilinForm.gramDet_comp_eq_det_toMatrix_sq_mul (reducedTraceForm c₁ c₂ c₃) J.subtype bJ x
   rw [latticeDiscr_eq_span_singleton bI, hL] at heq
   obtain ⟨r, hr⟩ := mem_span_singleton.1 (heq ▸ mem_span_singleton_self d)
   have hunit : IsUnit (bJ.det x) := by
-    refine IsUnit.of_mul_eq_one (bJ.det x * r) (FaithfulSMul.algebraMap_injective R K ?_)
+    refine IsUnit.of_mul_eq_one (bJ.det x * r) (hinj ?_)
     refine mul_right_cancel₀ hd ?_
     rw [hdet, Algebra.smul_def] at hr
     rw [map_mul, map_mul, map_one]

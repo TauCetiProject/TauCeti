@@ -61,6 +61,8 @@ the normalizer quotients of maximal orders.
 
 * `TauCeti.QuaternionAlgebra.mem_valueGroup_comap_nrdValuation_iff`: the value group of the scalars
   consists of the elements of `ℤᵐ⁰ˣ` with even exponent.
+* `TauCeti.QuaternionAlgebra.exists_nrdValuation_smul_eq_one_or_eq_exp`: every nonzero quaternion
+  has a scalar multiple whose reduced norm is a unit or a uniformizer.
 * `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_one_or_two`: `e(B/K)` is `1` or `2`.
 * `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_two_iff`: `e(B/K) = 2` exactly when
   some reduced norm is a uniformizer.
@@ -157,12 +159,33 @@ theorem nrdValuation_algebraMap (t : K) :
       (IsDiscreteValuationRing.maximalIdeal R).valuation K t ^ 2 := by
   rw [nrdValuation_apply, coe_algebraMap, normForm_coe, map_pow]
 
+/-- Scaling `x` by `t` multiplies the valuation of the reduced norm by `v(t)²`. -/
+theorem nrdValuation_smul (t : K) (x : ℍ[K,c₁,c₂,c₃]) :
+    nrdValuation R c₁ c₂ c₃ (t • x) =
+      (IsDiscreteValuationRing.maximalIdeal R).valuation K t ^ 2 * nrdValuation R c₁ c₂ c₃ x := by
+  rw [Algebra.smul_def, map_mul, nrdValuation_algebraMap]
+
 /-- Scaling `x` by a scalar of valuation `exp k` adds `2 k` to the exponent of `v(nrd x)`. -/
 theorem nrdValuation_smul_eq_exp {x : ℍ[K,c₁,c₂,c₃]} (hx : nrdValuation R c₁ c₂ c₃ x ≠ 0) {t : K}
     {k : ℤ} (ht : (IsDiscreteValuationRing.maximalIdeal R).valuation K t = exp k) :
     nrdValuation R c₁ c₂ c₃ (t • x) = exp (2 * k + log (nrdValuation R c₁ c₂ c₃ x)) := by
-  rw [Algebra.smul_def, map_mul, nrdValuation_algebraMap, ht, exp_add, exp_log hx, ← exp_nsmul,
-    nsmul_eq_mul, Nat.cast_ofNat]
+  rw [nrdValuation_smul, ht, exp_add, exp_log hx, ← exp_nsmul, nsmul_eq_mul, Nat.cast_ofNat]
+
+variable (R) in
+/-- **Normalizing the reduced norm.** Every nonzero quaternion has a scalar multiple whose reduced
+norm has valuation `1` or `exp (-1)`, that is, is a unit or a uniformizer of `R`. -/
+theorem exists_nrdValuation_smul_eq_one_or_eq_exp {z : ℍ[K,c₁,c₂,c₃]} (hz : z ≠ 0) :
+    ∃ t : K, nrdValuation R c₁ c₂ c₃ (t • z) = 1 ∨
+      nrdValuation R c₁ c₂ c₃ (t • z) = exp (-1) := by
+  have h0 : nrdValuation R c₁ c₂ c₃ z ≠ 0 := by
+    obtain ⟨u, rfl⟩ := FiniteDimensional.isUnit K hz
+    exact (u.isUnit.map (nrdValuation R c₁ c₂ c₃)).ne_zero
+  obtain ⟨k, hk | hk⟩ := Int.even_or_odd' (log (nrdValuation R c₁ c₂ c₃ z))
+  · obtain ⟨t, ht⟩ := (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp (-k))
+    exact ⟨t, .inl (by rw [nrdValuation_smul_eq_exp h0 ht, hk, ← exp_zero]; congr 1; ring)⟩
+  · obtain ⟨t, ht⟩ :=
+      (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp (-(k + 1)))
+    exact ⟨t, .inr (by rw [nrdValuation_smul_eq_exp h0 ht, hk]; congr 1; ring)⟩
 
 /-- An element whose reduced norm has valuation less than `1` has reduced trace of valuation less
 than `1`: the reduced trace is the sum of the element and its conjugate. -/

@@ -24,6 +24,9 @@ when some finitely generated submodule of the original module already spans it
 (`Submodule.exists_fg_baseChange_eq_top_iff`). Enlarging the submodule preserves this
 surjectivity.
 
+The base change of a finitely generated submodule is finitely generated
+(`Submodule.FG.baseChange`).
+
 A linear map from a finitely generated module to `P ⊗[R] Q` takes values in the image of `P ⊗[R] N`
 for some finitely generated submodule `N` of `Q`. If a semiring `S` acts on `P`, commuting with `R`,
 this holds for `S`-linear maps from finitely generated `S`-modules.
@@ -68,15 +71,21 @@ theorem _root_.LinearMap.exists_fg_surjective_comp_baseChange_subtype {R S M P :
   refine ⟨y, ?_⟩
   rw [LinearMap.comp_apply, LinearMap.baseChange_eq_lTensor, hy, ht]
 
+/-- The base change of a finitely generated submodule is finitely generated. -/
+theorem _root_.Submodule.FG.baseChange {R M : Type*} (A : Type*) [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] {P : Submodule R M} (hP : P.FG) :
+    (P.baseChange A).FG := by
+  obtain ⟨s, rfl⟩ := hP
+  rw [Submodule.baseChange_span]
+  exact Submodule.fg_span (s.finite_toSet.image _)
+
 /-- A scalar extension is finitely generated if and only if a finitely generated submodule of the
 original module already spans it. No flatness or faithfulness of the scalar extension is
 required. -/
 theorem _root_.Submodule.exists_fg_baseChange_eq_top_iff {R A M : Type*} [CommSemiring R]
     [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] :
     (∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤) ↔ Module.Finite A (A ⊗[R] M) := by
-  refine ⟨fun ⟨P, ⟨s, hs⟩, hP⟩ ↦ ⟨?_⟩, fun _ ↦ ?_⟩
-  · rw [← hP, ← hs, Submodule.baseChange_span]
-    exact Submodule.fg_span (s.finite_toSet.image _)
+  refine ⟨fun ⟨P, hP, hPA⟩ ↦ ⟨hPA ▸ hP.baseChange A⟩, fun _ ↦ ?_⟩
   · obtain ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _)
       |>.exists_fg_surjective_comp_baseChange_subtype Function.surjective_id
     exact ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
