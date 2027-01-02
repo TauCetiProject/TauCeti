@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Pair
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.Algebra.Order.BigOperators.Antitone
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Parameter
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
 
 /-!
 # Column counts of the descent pairs
@@ -33,7 +35,8 @@ These counts bound the exponent `l₁` of the gluing map of the descent pair.
 * `TauCeti.OneSidedBound.AdmissibleData.descentPair_colsMinus_le`: it has at most `2 r ^ 8`
   columns of each height for the sign `-1`.
 * `TauCeti.OneSidedBound.AdmissibleData.colsPlusAt_eq_zero_of_le`,
-  `TauCeti.OneSidedBound.AdmissibleData.colsMinusAt_eq_zero_of_le`: the heights where the counts
+  `TauCeti.OneSidedBound.AdmissibleData.colsMinusAt_eq_zero_of_le`,
+  `TauCeti.OneSidedBound.AdmissibleData.colsMinusAt_eq_zero_of_lt`: the heights where the counts
   vanish.
 
 ## Attribution
@@ -173,6 +176,20 @@ theorem colsMinusAt_eq_zero_of_le (j : ℕ) (τ : InfinitePlace (P.hostField (22
   have := min_le_left (D.targetRow τ (3 ^ D.e' - i))
     (-(D.liftWeight j (P.hostPlaceEquiv (22 * D.e) τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ))
   omega
+
+/-- Above the negative-sign count (`2 ^ D.e < i + j`), the diagram `k⁻` has no columns. -/
+theorem colsMinusAt_eq_zero_of_lt (j : ℕ) (τ : InfinitePlace (P.hostField (22 * D.e))) {i : ℕ}
+    (hi : 2 ^ D.e < i + j) : D.colsMinusAt j τ i = 0 := by
+  by_cases hri : 3 ^ D.e' ≤ i
+  · exact D.colsMinusAt_eq_zero_of_le j τ hri
+  · have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
+    have _ : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+    have hfar := D.le_targetRow_add_liftWeight_of_lt τ (j := j) (q := 3 ^ D.e' - i) (by omega)
+    have htg : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
+    rw [colsMinusAt_def, Int.toNat_eq_zero]
+    have := min_le_right (D.targetRow τ (3 ^ D.e' - i - 1))
+      (-(D.liftWeight j (P.hostPlaceEquiv (22 * D.e) τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ))
+    omega
 
 variable [IsCMField (P.hostField (22 * D.e))] {m : ℕ}
   (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) m)

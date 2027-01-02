@@ -104,13 +104,6 @@ theorem superformCurrent_of_not_locallyIntegrableOn (hα : ¬LocallyIntegrableOn
     (b.superformCurrent h B Ω α : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) = 0 :=
   integralAgainstBilinCLM_eq_zero hα
 
-/-- The coefficient of the product of a locally integrable superform with a test superform is
-integrable. -/
-theorem integrable_pairedWedge_apply_interleave (hα : LocallyIntegrableOn α Ω b.addHaar)
-    (η : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂)) :
-    Integrable (fun x ↦ pairedWedge B B.continuous₂ (α x) (η x) (b.interleave h)) b.addHaar := by
-  simpa using η.integrable_bilin (pairedWedgeApplyCLM B (b.interleave h)) hα
-
 /-- Superforms that agree almost everywhere on `Ω` have the same supercurrent. -/
 theorem superformCurrent_congr_ae (hαβ : α =ᵐ[b.addHaar.restrict Ω] β) :
     (b.superformCurrent h B Ω α : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =

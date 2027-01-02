@@ -7,11 +7,16 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Automorphism
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle
+import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.RatioBound
+import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Symmetry
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThreeForms
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -33,6 +38,10 @@ division by `1 + cos π = 0`.
 * `SimpleGraph.lovaszTheta_cycleGraph`: `ϑ(Cₙ) = n cos (π / n) / (1 + cos (π / n))` for odd
   `n ≥ 3`.
 * `SimpleGraph.lovaszTheta_cycleGraph_five`: `ϑ(C₅) = √5`.
+* `SimpleGraph.lovaszTheta_compl_cycleGraph`: `ϑ(Cₙᶜ) = (1 + cos (π / n)) / cos (π / n)` for odd
+  `n ≥ 3`.
+* `SimpleGraph.lovaszTheta_cycleGraph_mul_two_sub_smallestEigenvalue`: every cycle `Cₙ`, `n ≥ 3`,
+  odd or even, attains the ratio bound `SimpleGraph.lovaszTheta_mul_le`.
 
 ## Implementation notes
 
@@ -54,7 +63,7 @@ Write `c = cos (π / n)` and, for `0 ≤ k < n`, `Cₖ` and `Sₖ` for the vecto
 ## References
 
 * D. E. Knuth, *The sandwich theorem*, Electron. J. Combin. 1 (1994), #A1, §22, (22.2)–(22.17),
-  pp. 24–27.
+  pp. 24–27, where (22.12) is the value on the complement.
 * L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979), 1–7.
 -/
 
@@ -244,5 +253,28 @@ theorem lovaszTheta_cycleGraph_five : (cycleGraph 5).lovaszTheta = √5 := by
   rw [lovaszTheta_cycleGraph (by decide) (by norm_num), Nat.cast_ofNat, cos_pi_div_five]
   field_simp
   linear_combination -h5
+
+/-- **The Lovász theta function of the complement of an odd cycle.** For odd `n ≥ 3`,
+`ϑ(Cₙᶜ) = (1 + cos (π / n)) / cos (π / n)`. -/
+theorem lovaszTheta_compl_cycleGraph (hn : Odd n) (h₃ : 3 ≤ n) :
+    (cycleGraph n)ᶜ.lovaszTheta = (1 + cos (π / n)) / cos (π / n) := by
+  have hc : 0 < cos (π / n) := TauCeti.cos_pi_div_pos (x := n) (by exact_mod_cast h₃)
+  have h := (TauCeti.isVertexTransitive_cycleGraph n).lovaszTheta_mul_compl
+  rw [lovaszTheta_cycleGraph hn h₃, Fintype.card_fin] at h
+  have hn0 : (n : ℝ) ≠ 0 := by positivity
+  field_simp at h ⊢
+  linarith
+
+/-- **Cycles attain the ratio bound.** For `n ≥ 3`, odd or even, the cycle `Cₙ` with smallest
+adjacency eigenvalue `λₙ` satisfies `ϑ(Cₙ) (2 - λₙ) = n (-λₙ)`, so the ratio bound
+`SimpleGraph.lovaszTheta_mul_le` is an equality for `Cₙ`, with the degree `d = 2`. This is the
+equality case for regular edge-transitive graphs. -/
+theorem lovaszTheta_cycleGraph_mul_two_sub_smallestEigenvalue [NeZero n] (h₃ : 3 ≤ n) :
+    (cycleGraph n).lovaszTheta * (2 - (cycleGraph n).smallestEigenvalue) =
+      n * -(cycleGraph n).smallestEigenvalue := by
+  have he : (cycleGraph n).IsEdgeTransitive :=
+    cycleGraph_isDistanceTransitive.isArcTransitive.isEdgeTransitive
+  simpa using (isRegularOfDegree_cycleGraph h₃).lovaszTheta_mul_eq_of_adjMatrix_pow
+    he.exists_adjMatrix_pow_apply_eq
 
 end SimpleGraph

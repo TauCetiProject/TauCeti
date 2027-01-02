@@ -77,7 +77,7 @@ example (π : Kˣ) :
         single ℤ (HeckeCoset.mk (integralGL R K (Fin 1)) (integralGL R K (Fin 1))
           ⟨(minusculeDiag π 1 1)⁻¹, Submonoid.mem_top _⟩) 1 =
       single ℤ (minusculeCoset R π 1 0) 1 :=
-  single_minusculeCoset_self_mul_single_inv ℤ π le_rfl
+  single_minusculeCoset_self_mul_single_inv ℤ π 1
 
 -- `n = 2`, `q = 3`: `(T^{(1)})² = [K diag(π², 1) K] + 4 T^{(2)}`.
 example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 3) :
