@@ -17,24 +17,25 @@ import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 
 /-!
-# Strong continuity from differentiability along one-parameter subgroups
+# Strong continuity from continuity along one-parameter subgroups
 
 Let `π` be a representation of a real Lie group `G` by continuous linear operators on a barrelled
-space `V`, for instance a Fréchet space. If the difference quotients `t⁻¹ (π(exp (t X)) v - v)`
-converge for all `v` in `V` and all `X` in the Lie algebra, then `π` is strongly continuous: every
-orbit map `g ↦ π(g) v` is continuous. No continuity in `g` has to be assumed.
+space `V`, for instance a Fréchet space. If `t ↦ π(exp (t X)) v` is continuous for all `v` in `V`
+and all `X` in the Lie algebra, then `π` is strongly continuous: every orbit map `g ↦ π(g) v` is
+continuous. The hypothesis holds if the difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge.
 
-Indeed `t ↦ π(exp (t X)) v` is continuous, by the Banach–Steinhaus theorem `(t, v) ↦ π(exp (t X)) v`
-is jointly continuous, and so `t ↦ π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) v` is continuous for a basis
-`X₁, …, Xₙ` of the Lie algebra. The product of the exponentials is a local homeomorphism at `0`.
+Indeed, by the Banach–Steinhaus theorem `(t, v) ↦ π(exp (t X)) v` is jointly continuous, and so
+`t ↦ π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) v` is continuous for a basis `X₁, …, Xₙ` of the Lie algebra. The
+product of the exponentials is a local homeomorphism at `0`.
 
 ## Main results
 
 * `ContRepresentation.continuous_apply_mulInvariantExp_smul`: continuity along a one-parameter
   subgroup of the orbit of a vector differentiable at `0`.
 * `ContRepresentation.continuous_uncurry_mulInvariantExp_smul`: joint continuity of
-  `(t, v) ↦ π(exp (t X)) v` if all vectors are differentiable along `X`.
-* `ContRepresentation.continuous_apply_of_forall_exists_tendsto_slope`: strong continuity.
+  `(t, v) ↦ π(exp (t X)) v` from continuity in `t`.
+* `ContRepresentation.continuous_apply_of_forall_continuous_mulInvariantExp_smul`: strong
+  continuity.
 -/
 
 public section
@@ -69,29 +70,27 @@ theorem continuous_apply_mulInvariantExp_smul [CompleteSpace E] {X : GroupLieAlg
     fun t ↦ ?_
   simp [← mul_apply_eq_comp, ← map_mul, ← mulInvariantExp_add_smul]
 
-/-- If the difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge for every vector `v` of a
-barrelled space, then `(t, v) ↦ π(exp (t X)) v` is jointly continuous, by the Banach–Steinhaus
-theorem. -/
+/-- If `t ↦ π(exp (t X)) v` is continuous for every vector `v` of a barrelled space, then
+`(t, v) ↦ π(exp (t X)) v` is jointly continuous, by the Banach–Steinhaus theorem. -/
 theorem continuous_uncurry_mulInvariantExp_smul [CompleteSpace E] [BarrelledSpace ℝ V]
     [LocallyConvexSpace ℝ V] [T2Space V] {X : GroupLieAlgebra I G}
-    (hX : ∀ v, ∃ w, Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v))
-      (𝓝[≠] 0) (𝓝 w)) :
+    (hX : ∀ v, Continuous fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v) :
     Continuous fun q : ℝ × V ↦ π (mulInvariantExp (I := I) (q.1 • X)) q.2 := by
   let U (t : ℝ) : V →L[ℝ] V := (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap
     (π _).continuous
   have hU (t : ℝ) (v : V) : U t v = π (mulInvariantExp (I := I) (t • X)) v := by simp [U]
   have := ContinuousLinearMap.continuous_uncurry_of_barrelledSpace (T := U) fun v ↦ by
-    simpa only [hU] using continuous_apply_mulInvariantExp_smul (hX v).choose_spec
+    simpa only [hU] using hX v
   simpa only [hU] using this
 
-/-- **Strong continuity from differentiability along one-parameter subgroups.** Let `π` be a
-representation of a Lie group on a Hausdorff barrelled space by continuous linear operators. If the
-difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge for all vectors `v` and all `X` in the
-Lie algebra, then all orbit maps are continuous. -/
-theorem continuous_apply_of_forall_exists_tendsto_slope [FiniteDimensional ℝ E] [BarrelledSpace ℝ V]
-    [LocallyConvexSpace ℝ V] [T2Space V]
-    (hX : ∀ (v : V) (X : GroupLieAlgebra I G), ∃ w,
-      Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w))
+/-- **Strong continuity from continuity along one-parameter subgroups.** Let `π` be a
+representation of a Lie group on a Hausdorff barrelled space by continuous linear operators. If
+`t ↦ π(exp (t X)) v` is continuous for all vectors `v` and all `X` in the Lie algebra, then all
+orbit maps are continuous. -/
+theorem continuous_apply_of_forall_continuous_mulInvariantExp_smul [FiniteDimensional ℝ E]
+    [BarrelledSpace ℝ V] [LocallyConvexSpace ℝ V] [T2Space V]
+    (hX : ∀ (v : V) (X : GroupLieAlgebra I G),
+      Continuous fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v)
     (v : V) : Continuous fun g ↦ π g v := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)

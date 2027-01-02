@@ -93,7 +93,8 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
     (π _).continuous
   have hU (t : ℝ) (w : V) : U t w = π (mulInvariantExp (I := I) (t • X)) w := by simp [U]
   have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 := by
-    simpa only [hU] using continuous_uncurry_mulInvariantExp_smul hX
+    simpa only [hU] using continuous_uncurry_mulInvariantExp_smul fun w ↦
+      continuous_apply_mulInvariantExp_smul (hX w).choose_spec
   choose A₀ hA₀ using hX
   let A : V →ₗ[ℝ] V := linearMapOfTendsto A₀
     (fun t : ℝ ↦ t⁻¹ • ((U t).toLinearMap - LinearMap.id))

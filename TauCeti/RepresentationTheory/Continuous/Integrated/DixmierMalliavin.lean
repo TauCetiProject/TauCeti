@@ -28,9 +28,9 @@ import TauCeti.Topology.Algebra.Group.Baire
 Let `π` be a representation of a σ-compact real Lie group `G` by continuous linear operators on a
 complex Fréchet space `V` such that every vector is differentiable: the difference quotients
 `t⁻¹ (π(exp (t X)) v - v)` converge for all `v` in `V` and `X` in the Lie algebra. Strong continuity
-follows (`ContRepresentation.continuous_apply_of_forall_exists_tendsto_slope`). For instance,
-`V` may be the space of smooth vectors of a representation on a Banach space. Then every vector is a
-finite sum
+follows (`ContRepresentation.continuous_apply_of_forall_continuous_mulInvariantExp_smul`). For
+instance, `V` may be the space of smooth vectors of a representation on a Banach space. Then every
+vector is a finite sum
 
 `v = ∑ i, π(aᵢ) wᵢ`, where `π(a) w = ∫ a(g) π(g) w dμ(g)`,
 
@@ -208,7 +208,8 @@ theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMea
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : SeparatingDual ℂ V := inferInstance
   have : BaireSpace V := baireSpace_of_complete_isUniformAddGroup
-  have hπ := continuous_apply_of_forall_exists_tendsto_slope hX
+  have hπ := continuous_apply_of_forall_continuous_mulInvariantExp_smul fun v X ↦
+    continuous_apply_mulInvariantExp_smul (hX v X).choose_spec
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   let c i (t : ℝ) : G := mulInvariantExp (I := I) (t • b i)
