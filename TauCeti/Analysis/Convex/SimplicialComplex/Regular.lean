@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import TauCeti.Analysis.Convex.SimplicialComplex.Map
 public import TauCeti.Geometry.Convex.Polytope.LowerFace
+import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
+import TauCeti.Geometry.Convex.LinearProgramming.ConvexCombination
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
@@ -37,6 +39,9 @@ convex hull.
 
 * `Geometry.SimplicialComplex.IsRegular.map`: the image of a regular complex under an affine map
   injective on the affine span of its vertices is regular.
+* `Geometry.SimplicialComplex.IsRegular.of_refines`: a complex with finitely many faces whose
+  faces, inside each simplex of a regular complex, are lower faces of its vertices there for one
+  common choice of heights, is regular.
 * `Geometry.SimplicialComplex.ofHeights_congr`: `ofHeights` depends only on the heights of the
   points of the given set.
 * `Geometry.SimplicialComplex.space_ofHeights`: the underlying space of `ofHeights` is the convex
@@ -48,7 +53,8 @@ convex hull.
 
 * C. Haase, A. Paffenholz, L. C. Piechnik, F. Santos, *Existence of unimodular triangulations -
   positive results*, Mem. Amer. Math. Soc. 270 (2021), no. 1321; arXiv:1405.1687v3, §1.1 for
-  regular subdivisions and Lemma 2.1 for full regular triangulations, there obtained by pulling.
+  regular subdivisions, Lemma 2.1 for full regular triangulations, there obtained by pulling, and
+  the lemma on regular refinements quoted in the proof of Theorem 4.11.
 * J. A. De Loera, J. Rambau, F. Santos, *Triangulations*, Springer (2010), Chapter 2.
 -/
 
@@ -87,6 +93,71 @@ theorem IsRegular.map {F : Type*} [AddCommGroup F] [Module 𝕜 F] {K : Simplici
   obtain rfl : s.image f = t := Finset.coe_injective (by rw [Finset.coe_image, hst])
   rw [vertices_map]
   exact (hω s hs).image (hr.mono (subset_affineSpan 𝕜 _))
+
+/-- Let `g` be a supporting affine function of a face `σ` of `K` for heights `ω`: below `ω` at the
+vertices of `K`, with equality exactly at those of `σ`. At a convex combination of the points of a
+face `s` of `K`, `g` is at most the combination of the heights, with equality exactly when the point
+lies in the convex hull of `σ`. -/
+private theorem apply_sum_smul_le_sum_mul {K : SimplicialComplex 𝕜 E} {s σ : Finset E}
+    (hs : s ∈ K.faces) (hσ : σ ∈ K.faces) {g : E →ᵃ[𝕜] 𝕜}
+    (hg : ∀ v ∈ K.vertices, g v ≤ ω v ∧ (g v = ω v ↔ v ∈ σ)) {μ : E → 𝕜}
+    (hμ₀ : ∀ v ∈ s, 0 ≤ μ v) (hμ₁ : ∑ v ∈ s, μ v = 1) :
+    g (∑ v ∈ s, μ v • v) ≤ ∑ v ∈ s, μ v * ω v ∧
+      (g (∑ v ∈ s, μ v • v) = ∑ v ∈ s, μ v * ω v ↔
+        ∑ v ∈ s, μ v • v ∈ convexHull 𝕜 (σ : Set E)) := by
+  have hsK (v : E) (hv : v ∈ s) : v ∈ K.vertices := mem_vertices_of_mem_faces hs hv
+  have hgx : g (∑ v ∈ s, μ v • v) = ∑ v ∈ s, μ v * g v := by
+    simp [g.map_sum_smul_of_sum_eq_one _ _ hμ₁]
+  refine ⟨hgx ▸ Finset.sum_le_sum fun v hv =>
+    mul_le_mul_of_nonneg_left (hg v (hsK v hv)).1 (hμ₀ v hv), fun heq => ?_, fun hxσ => ?_⟩
+  · -- The weights vanish at the points of `s` where `g` is below `ω`, which lie outside `σ`.
+    refine convexHull_mono (fun v hv => ?_) (TauCeti.sum_smul_mem_convexHull_of_sum_mul_le hμ₀ hμ₁
+      (fun v hv => (hg v (hsK v hv)).1) heq.ge)
+    exact (hg v (hsK v hv.1)).2.1 hv.2
+  · -- The points of `s` of nonzero weight lie in `σ`, where `g` equals `ω`.
+    refine hgx.trans (Finset.sum_congr rfl fun v hv => ?_)
+    by_cases h0 : μ v = 0
+    · simp [h0]
+    · rw [(hg v (hsK v hv)).2.2 (mem_of_sum_smul_mem_convexHull hs hσ hμ₀ hμ₁ hxσ hv h0)]
+
+/-- **Regular refinements.** Let `K` be a regular complex, and `K'` a complex with finitely many
+faces. Suppose that for some heights `ω'` every face `t` of `K'` is a lower face, for `ω'`, of the
+vertices of `K'` in the convex hull of some face `s` of `K`; in particular `t` lies in that convex
+hull. Then `K'` is regular.
+
+The heights `ω'` are only compared inside one simplex of `K` at a time, and `K'` need not have the
+underlying space of `K`. -/
+theorem IsRegular.of_refines {K K' : SimplicialComplex 𝕜 E} (hK : K.IsRegular)
+    (hK' : K'.faces.Finite) {ω' : E → 𝕜}
+    (h : ∀ t ∈ K'.faces, ∃ s ∈ K.faces, (K'.vertices ∩ convexHull 𝕜 (s : Set E)).IsLowerFace ω' t) :
+    K'.IsRegular := by
+  classical
+  obtain ⟨ω, hω⟩ := hK
+  -- Write every vertex `x` of `K'` as a convex combination, with weights `μ x`, of the points of a
+  -- face `S x` of `K`, and let `φ x` be the corresponding combination of the heights `ω`.
+  have hvert (x : E) (hx : x ∈ K'.vertices) : ∃ s ∈ K.faces, ∃ μ : E → 𝕜, (∀ v ∈ s, 0 ≤ μ v) ∧
+      ∑ v ∈ s, μ v = 1 ∧ ∑ v ∈ s, μ v • v = x := by
+    obtain ⟨s, hs, hxs⟩ := h {x} (mem_vertices.1 hx)
+    exact ⟨s, hs, Finset.mem_convexHull'.1 (hxs.subset (by simp)).2⟩
+  choose! S hS μ hμ₀ hμ₁ hμ using hvert
+  -- The vertices of `K'` in a simplex of `K` form a lower face for `φ`, so each face of `K'` is a
+  -- lower face for `φ + ε * ω'` once `ε > 0` is small; finitely many faces allow one `ε`.
+  have hfin := finite_vertices hK'
+  have := hK'.to_subtype
+  obtain ⟨δ, hδ, hsmall⟩ := TauCeti.exists_pos_forall_of_forall_exists_pos (ι := K'.faces)
+    (p := fun t ε => K'.vertices.IsLowerFace (fun x => ∑ v ∈ S x, μ x v * ω v + ε * ω' x) t)
+    fun ⟨t, ht⟩ => by
+      obtain ⟨σ, hσ, hlow⟩ := h t ht
+      obtain ⟨-, g, hg⟩ := Set.isLowerFace_iff_le.1 (hω σ hσ)
+      have hB := hfin.subset (Set.inter_subset_left (t := convexHull 𝕜 (σ : Set E)))
+      refine Set.IsLowerFace.exists_pos_forall_isLowerFace_add_mul (B := hB.toFinset) ?_ hfin
+        (by rwa [hB.coe_toFinset])
+      refine Set.isLowerFace_iff_le.2 ⟨by simp, g, fun x hx => ?_⟩
+      have := apply_sum_smul_le_sum_mul (hS x hx) hσ hg (hμ₀ x hx) (hμ₁ x hx)
+      rw [hμ x hx] at this
+      simpa [hx] using this
+  obtain ⟨ε, hε, hεδ⟩ := exists_between hδ
+  exact ⟨_, fun t ht => hsmall ε hε hεδ ⟨t, ht⟩⟩
 
 /-- The nonempty lower faces of a finite set `A`, for heights whose lower faces are affinely
 independent, form a geometric simplicial complex. -/
