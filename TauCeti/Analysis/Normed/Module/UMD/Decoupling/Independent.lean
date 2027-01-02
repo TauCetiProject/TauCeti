@@ -19,9 +19,9 @@ conditioning level. Applying a predictable operator field, allowed to depend on 
 to either copy gives sums whose Lᵖ seminorms compare in both directions with the real-sign
 UMD constant of the output space. The input space needs no UMD property.
 
-Fixed-vector evaluations of the operator field must be strongly measurable at the joint
-past and essentially bounded in the strong-operator sense. Exceptional sets in these
-bounds may depend on the input vector. No standard Borel structure on the sample spaces,
+Fixed-vector evaluations of the operator field need only be a.e. strongly measurable for
+the joint past and essentially bounded in the strong-operator sense. Both exceptional
+sets may depend on the input vector. No standard Borel structure on the sample spaces,
 separability of the Banach spaces, or operator-norm measurability is required.
 
 ## References
@@ -37,12 +37,12 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
-variable {𝕜 Ω Ω' E Y : Type*} [RCLike 𝕜]
+variable {𝕜 Ω Ω' E Y : Type*} [NormedField 𝕜]
   {m : MeasurableSpace Ω} {m' : MeasurableSpace Ω'} {μ : Measure Ω} {ν : Measure Ω'}
   [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
   [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
-  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedSpace 𝕜 Y] [IsScalarTower ℝ 𝕜 Y]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedSpace 𝕜 Y]
   [CompleteSpace Y]
   {F : Filtration ℕ m} {G : Filtration ℕ m'} {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
 
@@ -61,13 +61,12 @@ theorem CubeBound.eLpNorm_sum_clm_apply_prod_le_of_indep
     (hind' : ∀ i, Indep (MeasurableSpace.comap (e i) inferInstance) (G i.val) ν)
     (hlaw : ∀ i, IdentDistrib (d i) (e i) μ ν)
     (A : Fin n → Ω × Ω' → E →L[𝕜] Y)
-    (hA : ∀ i x, StronglyMeasurable[(F i.val).prod (G i.val)] fun ω ↦ A i ω x)
+    (hA : ∀ i x, AEStronglyMeasurable[(F i.val).prod (G i.val)] (fun ω ↦ A i ω x) (μ.prod ν))
     (hK : ∀ i, ∃ K : ℝ, ∀ x, ∀ᵐ ω ∂μ.prod ν, ‖A i ω x‖ ≤ K * ‖x‖) :
     eLpNorm (fun ω ↦ ∑ i, A i ω (d i ω.1)) p (μ.prod ν) ≤
         C * eLpNorm (fun ω ↦ ∑ i, A i ω (e i ω.2)) p (μ.prod ν) ∧
       eLpNorm (fun ω ↦ ∑ i, A i ω (e i ω.2)) p (μ.prod ν) ≤
         C * eLpNorm (fun ω ↦ ∑ i, A i ω (d i ω.1)) p (μ.prod ν) := by
-  borelize Y
   let H := F.comap (@measurable_fst Ω Ω' m m') ⊔ G.comap measurable_snd
   have hlevel (j : ℕ) : H j = (F j).prod (G j) := by
     rw [Filtration.coeFn_sup, Pi.sup_apply, Filtration.comap_apply, Filtration.comap_apply]
@@ -82,16 +81,19 @@ theorem CubeBound.eLpNorm_sum_clm_apply_prod_le_of_indep
       (fun ω ↦ (e i ω.2, d i ω.1)) (μ.prod ν) := by
     rw [hlevel]
     exact (hlaw i).condIdentDistrib_prod_swap (F.le i) (G.le i) (hind i) (hind' i)
-  let B (i : Fin n) (ω : Ω × Ω') : E →L[ℝ] Y := (A i ω).restrictScalars ℝ
-  have horbit (i : Fin n) (x : E) : StronglyMeasurable[H i.val] (fun ω ↦ B i ω x) := by
+  let B (i : Fin n) (ω : Ω × Ω') : E →L[ℝ] Y :=
+    (A i ω : E →+ Y).toRealLinearMap (A i ω).continuous
+  have horbit (i : Fin n) (x : E) :
+      AEStronglyMeasurable[H i.val] (fun ω ↦ B i ω x) (μ.prod ν) := by
     rw [hlevel]
-    simpa only [B, ContinuousLinearMap.coe_restrictScalars'] using hA i x
+    simpa only [B, AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using hA i x
   have hbound (i : Fin n) : ∃ K : ℝ, ∀ x, ∀ᵐ ω ∂μ.prod ν, ‖B i ω x‖ ≤ K * ‖x‖ := by
-    simpa only [B, ContinuousLinearMap.coe_restrictScalars'] using hK i
+    simpa only [B, AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using hK i
   have hright := hC.eLpNorm_sum_clm_apply_le_of_exchangeable (A := B)
     hD hE hswap horbit hbound hp hptop
   have hleft := hC.eLpNorm_sum_clm_apply_le_of_exchangeable (A := B)
     hE hD (fun i ↦ (hswap i).symm) horbit hbound hp hptop
-  simpa only [B, ContinuousLinearMap.coe_restrictScalars'] using And.intro hleft hright
+  simpa only [B, AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using
+    And.intro hleft hright
 
 end TauCeti.UMD
