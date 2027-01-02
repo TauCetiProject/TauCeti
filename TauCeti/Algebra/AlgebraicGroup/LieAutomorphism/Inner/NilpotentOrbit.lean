@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Inner.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.ClosureOrder
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.WeightedDiagram
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 
 /-!
 # Finitely many nilpotent orbits of inner automorphisms
@@ -24,7 +25,9 @@ type whose Lie algebra has nondegenerate Killing form
 `G` of `L`. Its Lie algebra is identified with `L`, so it has nondegenerate Killing form, and its
 adjoint action on it with the action of `Int(L)` on `L`, in
 `TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Inner.Tangent`. So rational adjoint orbits of `G`
-are `Int(L)`-orbits in `L` (`TauCeti.LieAutomorphism.mk_innerTangentLieEquiv_eq_mk_iff`).
+are `Int(L)`-orbits in `L` (`TauCeti.LieAutomorphism.mk_innerTangentLieEquiv_eq_mk_iff`), and their
+closure order is the containment of `Int(L)`-orbit closures in `L`
+(`TauCeti.LieAutomorphism.mk_innerTangentLieEquiv_le_mk_iff`).
 
 ## References
 
@@ -71,6 +74,41 @@ theorem mk_innerTangentLieEquiv_eq_mk_iff (x y : L) :
   · rintro ⟨γ, rfl⟩
     refine ⟨(innerPointsMulEquiv b).symm γ, ?_⟩
     rw [basePointsRepresentation_innerTangentLieEquiv, MulEquiv.apply_symm_apply, Subgroup.smul_def]
+
+/-- **The closure order of rational adjoint orbits in terms of `Int(L)`.** Under the identification
+`TauCeti.LieAutomorphism.innerTangentLieEquiv` of `L` with the Lie algebra of the inner automorphism
+group scheme, the orbit of `y` lies in the closure of that of `x` exactly when every polynomial
+function on `L` that vanishes on the `Int(L)`-orbit of `x` vanishes at `y`. -/
+theorem mk_innerTangentLieEquiv_le_mk_iff (x y : L) :
+    letI := Derivation.adjointComodule (R := k)
+      (H := CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))
+    (Comodule.VectorOrbit.mk (innerTangentLieEquiv b y) : Comodule.VectorOrbit k
+        (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))
+        (Module.Dual k (Bialgebra.CotangentSpace k (CommHopfAlgCat.quotient
+          (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))))) ≤
+        Comodule.VectorOrbit.mk (innerTangentLieEquiv b x) ↔
+      ∀ p : SymmetricAlgebra k (Module.Dual k L),
+        (∀ z ∈ MulAction.orbit (intLieAlgebra k L) x,
+          SymmetricAlgebra.lift (Module.Dual.eval k L z) p = 0) →
+        SymmetricAlgebra.lift (Module.Dual.eval k L y) p = 0 := by
+  let _ := Derivation.adjointComodule (R := k)
+    (H := CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))
+  let e := innerTangentLieEquiv b
+  have hcomp (z : L) : e.symm (e z) = z := e.symm_apply_apply z
+  rw [Comodule.VectorOrbit.mk_le_mk_iff_forall_lift_eval_eq_zero]
+  refine ⟨fun h p hp ↦ ?_, fun h q hq ↦ ?_⟩
+  · have := h (SymmetricAlgebra.map k (e.symm : _ →ₗ[k] L).dualMap p) fun g ↦ by
+      rw [SymmetricAlgebra.lift_eval_map_dualMap, basePointsRepresentation_innerTangentLieEquiv]
+      exact hp _ ⟨innerPointsMulEquiv b g, (hcomp _).symm⟩
+    rw [SymmetricAlgebra.lift_eval_map_dualMap] at this
+    exact (congrArg (fun z ↦ SymmetricAlgebra.lift (Module.Dual.eval k L z) p)
+      (hcomp y)).symm.trans this
+  · have := h (SymmetricAlgebra.map k (e : L →ₗ[k] _).dualMap q) <| by
+      rintro _ ⟨γ, rfl⟩
+      rw [SymmetricAlgebra.lift_eval_map_dualMap]
+      have := hq ((innerPointsMulEquiv b).symm γ)
+      rwa [basePointsRepresentation_innerTangentLieEquiv, MulEquiv.apply_symm_apply] at this
+    rwa [SymmetricAlgebra.lift_eval_map_dualMap] at this
 
 end LieAutomorphism
 

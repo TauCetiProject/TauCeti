@@ -14,6 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.ExpSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Tangent
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.AdjointAction.Matrix
+import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
 /-!
 # The group scheme of inner automorphisms of a Lie algebra
@@ -55,6 +57,7 @@ orbit theory of algebraic group actions available for `Int(L)`-orbits on `L`.
 * `TauCeti.LieAutomorphism.smoothCommHopfAlgProperty_quotient_innerHopfIdeal` and
   `TauCeti.LieAutomorphism.geometricallyConnectedCommHopfAlgProperty_quotient_innerHopfIdeal`:
   the inner automorphism group scheme is smooth and geometrically connected.
+* `TauCeti.LieAutomorphism.isDomain_quotient_innerHopfIdeal`: its coordinate ring is a domain.
 * `TauCeti.LieAutomorphism.pointsMulEquiv_mapPointsFunctor_expAdCoordinateMap`: the coordinate
   map sends the parameter `t` to `exp (t M)`, for `M` the matrix of `ad x`.
 * `TauCeti.LieAutomorphism.toMatrixAlgEquiv_ad_mem_map_lieSubalgebra_innerHopfIdeal`: the Lie
@@ -193,6 +196,16 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_innerHopfIdeal :
   geometricallyConnectedCommHopfAlgProperty_commonKernelQuotient_of_geometricallyConnected
     (expAdCoordinateMap b) fun _ ↦
       AdditiveGroup.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k
+
+/-- **The inner automorphism group scheme is integral**: its coordinate ring is a domain, the group
+being connected, and reduced in characteristic zero. -/
+theorem isDomain_quotient_innerHopfIdeal :
+    IsDomain (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n)
+      (innerHopfIdeal b)) := by
+  have := (geometricallyConnectedCommHopfAlgProperty_quotient_innerHopfIdeal b).connectedSpace
+  have := HopfAlgebra.isReduced_of_charZero k
+    (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))
+  exact CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k _
 
 /-- **The rational points of the inner automorphism group scheme are `Int(L)`.** Over an
 algebraically closed field of characteristic zero, the `k`-points of the closed subgroup scheme of
