@@ -7,11 +7,17 @@ module
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AbsoluteRootData
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
+import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.AbsoluteRootData
+import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Pinning.RootModel
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.DualCenter
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.AbsoluteRootData
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Pinning.RootModel
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.AbsoluteRootData
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Pinning.RootModel
 import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
+import TauCeti.RepresentationTheory.Langlands.LGroup.ProjectiveGeneralLinear
 import TauCeti.RepresentationTheory.Langlands.LGroup.Reductive
+import TauCeti.RepresentationTheory.Langlands.LGroup.SpecialLinear
 
 /-!
 # Checks for the L-group of a reductive group
@@ -20,6 +26,8 @@ These checks compare the L-group of a reductive group, which is defined by the p
 action on the dual based root datum, with explicit descriptions.
 
 * The L-group of `GL_{n+1}` is `GL_{n+1}(A) × W`, as a topological group.
+* The L-group of `SL_{n+1}` is `PGL(n+1, A) × W` for a topological field `A`, and the L-group of
+  `PGL_{n+1}` is `SL_{n+1}(A) × W`.
 * The L-group of `GSp₄` is `GSp₄(A) × W`, where `GSp₄` is its own dual group.
 * For the action of a quasi-split unitary group through a sign `ε`, the pinned lift is the action on
   `GL_{n+1}` through `ε` and the graph automorphism `g ↦ Q (g⁻¹)ᵀ Q⁻¹`. An element of sign `-1`
@@ -54,6 +62,27 @@ noncomputable example [TopologicalSpace W] (n : ℕ) (f : W →* Field.absoluteG
   generalLinearContinuousMulEquiv
     (((absoluteRootData k n).pinnedAction_coordinate_eq_one_iff _).mpr (by
       rw [galoisAction_absoluteRootData, MonoidHom.one_comp])) A
+
+/-- The L-group of `SL_{n+1}` is `PGL(n+1, A) × W` for a topological field `A`. The base of the
+absolute root datum is by definition the diagonal base, so `dualRootModel K n` realizes its dual. -/
+noncomputable example [TopologicalSpace W] (n : ℕ) (f : W →* Field.absoluteGaloisGroup k)
+    (A : Type*) [Field A] [Algebra K A] [TopologicalSpace A] [IsTopologicalDivisionRing A]
+    [T1Space A] :
+    (SpecialLinear.absoluteRootData k n).LGroup (ProjectiveGeneralLinear.dualRootModel K n) f A ≃ₜ*
+      Matrix.ProjGenLinGroup (Fin (n + 1)) A × W :=
+  projGenLinGroupContinuousMulEquiv
+    (((SpecialLinear.absoluteRootData k n).pinnedAction_coordinate_eq_one_iff _).mpr (by
+      rw [SpecialLinear.galoisAction_absoluteRootData, MonoidHom.one_comp])) A
+
+/-- The L-group of `PGL_{n+1}` is `SL_{n+1}(A) × W`. The base of the absolute root datum is by
+definition the diagonal base, so `dualRootModel K n` realizes its dual. -/
+noncomputable example [TopologicalSpace W] (n : ℕ) (f : W →* Field.absoluteGaloisGroup k)
+    (A : Type*) [CommRing A] [Algebra K A] [TopologicalSpace A] [IsTopologicalRing A] :
+    (ProjectiveGeneralLinear.absoluteRootData k n).LGroup (SpecialLinear.dualRootModel K n) f A ≃ₜ*
+      Matrix.SpecialLinearGroup (Fin (n + 1)) A × W :=
+  specialLinearContinuousMulEquiv
+    (((ProjectiveGeneralLinear.absoluteRootData k n).pinnedAction_coordinate_eq_one_iff _).mpr (by
+      rw [ProjectiveGeneralLinear.galoisAction_absoluteRootData, MonoidHom.one_comp])) A
 
 /-- The L-group of `GSp₄` is `GSp₄(A) × W`. The base of the absolute root datum is by definition
 `splitBase 2`, so `splitDualRootModel K` realizes its dual. -/

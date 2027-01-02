@@ -14,7 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 The coordinate morphism `O(GLₙ) → O(SLₙ)` over a commutative ring `R` is surjective, so it is a
 closed immersion of `SLₙ` into `GLₙ` in the sense of `TauCeti.GeneralLinear.ClosedImmersion`. On
 points with values in a commutative `R`-algebra `A` it is the inclusion of `SLₙ(A)` into `GLₙ(A)`,
-whose image consists of the matrices of determinant one.
+whose image consists of the matrices of determinant one. A homomorphism `G → GLₙ` of affine groups
+factors through `SLₙ` exactly when its determinant is the trivial character of `G`.
 
 ## Main declarations
 
@@ -22,9 +23,13 @@ whose image consists of the matrices of determinant one.
 * `TauCeti.SpecialLinear.onPoints_closedImmersion`: on points it is
   `TauCeti.SpecialLinear.pointsToGL`, whose image is computed in
   `TauCeti.SpecialLinear.mem_range_pointsToGL_iff`.
+* `TauCeti.SpecialLinear.exists_coordinateMap_comp_eq_iff`: the homomorphisms to `GLₙ` that factor
+  through `SLₙ`.
 -/
 
 public section
+
+open CategoryTheory
 
 namespace TauCeti.SpecialLinear
 
@@ -48,5 +53,19 @@ theorem onPoints_closedImmersion : (closedImmersion R n).onPoints A = pointsToGL
   ext1 x
   rw [GeneralLinear.ClosedImmersion.onPoints_eq, BialgHom.mapDomain_apply, pointsToGL_apply,
     toGL_pointsMulEquiv]
+
+variable {R n} in
+/-- **Homomorphisms to `SLₙ`**: a homomorphism to `GLₙ`, given by `f` on coordinate rings, factors
+through `SLₙ` exactly when its determinant is the trivial character. -/
+theorem exists_coordinateMap_comp_eq_iff {H : _root_.CommHopfAlgCat.{u} R}
+    {f : GeneralLinear.coordinateHopfAlgebra R n ⟶ H} :
+    (∃ g, coordinateMap R n ≫ g = f) ↔
+      f.hom.mapGroupLike (GeneralLinear.determinantGroupLike R n) = 1 := by
+  refine ⟨?_, fun h ↦ ⟨CommHopfAlgCat.liftQuotient _ f
+    ((definingHopfIdeal_toIdeal_le_ker_iff R n _).2 (by simpa using congrArg GroupLike.val h)),
+    CommHopfAlgCat.mkQuotient_comp_liftQuotient ..⟩⟩
+  rintro ⟨g, rfl⟩
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapGroupLike_comp, MonoidHom.comp_apply,
+    mapGroupLike_coordinateMap_determinantGroupLike, map_one]
 
 end TauCeti.SpecialLinear

@@ -28,7 +28,8 @@ from `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Basic`, and identif
 * its image on points with values in a local ring, in particular a field: by the Skolem–Noether
   theorem every automorphism of `Mₙ(K)` over a local ring `K` is inner, so the map on `K`-points
   is surjective. Together with the kernel computation, the `K`-points of `PGLₙ` are Mathlib's
-  `PGL(n, K) = GLₙ(K) / Z(GLₙ(K))` (`Matrix.ProjGenLinGroup.innerAut_bijective`).
+  `PGL(n, K) = GLₙ(K) / Z(GLₙ(K))`
+  (`TauCeti.ProjectiveGeneralLinear.pointsMulEquivProjGenLinGroup`).
 
 The pointwise facts about conjugation (`Matrix.GeneralLinearGroup.innerAut`, its kernel and its
 surjectivity over a local ring) are in
@@ -55,6 +56,8 @@ by `g` has, in the matrix-unit basis, the matrix whose entry at `((p, q), (i, j)
   and `TauCeti.ProjectiveGeneralLinear.kernelHopfIdeal_conjugationMap`: its kernel is the center.
 * `TauCeti.ProjectiveGeneralLinear.mapPointsFunctor_conjugationMap_app_surjective`: it is
   surjective on points with values in a local ring.
+* `TauCeti.ProjectiveGeneralLinear.pointsMulEquivProjGenLinGroup`: over a local ring `B`, the group
+  `PGLₙ(B)` is Mathlib's `PGL(n, B)`.
 
 ## References
 
@@ -287,6 +290,15 @@ theorem pointOfMatrix_eq_one_iff {g : GL (Fin n) B} :
   rw [← Matrix.GeneralLinearGroup.innerAut_eq_one_iff, ← pointsMulEquiv_pointOfMatrix (R := R)]
   exact ((pointsMulEquiv n R (CommAlgCat.of R B)).map_eq_one_iff).symm
 
+/-- Two invertible matrices give the same point of `PGLₙ` exactly when they have the same class
+modulo the centre. -/
+theorem pointOfMatrix_eq_pointOfMatrix_iff {g h : GL (Fin n) B} :
+    pointOfMatrix (R := R) n g = pointOfMatrix n h ↔
+      Matrix.ProjGenLinGroup.mk g = Matrix.ProjGenLinGroup.mk h := by
+  rw [← (pointsMulEquiv n R (CommAlgCat.of R B)).injective.eq_iff, pointsMulEquiv_pointOfMatrix,
+    pointsMulEquiv_pointOfMatrix, ← Matrix.ProjGenLinGroup.innerAut_mk,
+    ← Matrix.ProjGenLinGroup.innerAut_mk, Matrix.ProjGenLinGroup.innerAut_injective.eq_iff]
+
 /-- The homomorphism `GLₙ(B) → PGLₙ(B)` is natural in the coefficient algebra.
 
 This is not a `simp` lemma: `AlgHom.mapValue_apply` already rewrites its left-hand side. -/
@@ -368,6 +380,44 @@ theorem pointOfMatrix_surjective {R : Type u} [CommRing R] {B : Type v} [CommRin
   exact ⟨GeneralLinear.pointsMulEquiv n g, pointOfMatrix_pointsMulEquiv n g⟩
 
 end Kernel
+
+section LocalRing
+
+variable (n : ℕ) {R : Type u} [CommRing R] {B : Type v} [CommRing B] [IsLocalRing B] [Algebra R B]
+
+variable (R B) in
+/-- **Over a local ring, the points of `PGLₙ` are `GLₙ(B) / Z(GLₙ(B))`**, Mathlib's projective
+general linear group. -/
+def pointsMulEquivProjGenLinGroup :
+    WithConv (coordinateHopfAlgebra n R →ₐ[R] B) ≃* Matrix.ProjGenLinGroup (Fin n) B :=
+  (pointsMulEquiv n R (CommAlgCat.of R B)).trans
+    (MulEquiv.ofBijective Matrix.ProjGenLinGroup.innerAut
+      (Matrix.ProjGenLinGroup.innerAut_bijective B)).symm
+
+/-- A point of `PGLₙ` and its class of matrices act in the same way on the matrix algebra. -/
+@[simp]
+theorem innerAut_pointsMulEquivProjGenLinGroup
+    (q : WithConv (coordinateHopfAlgebra n R →ₐ[R] B)) :
+    Matrix.ProjGenLinGroup.innerAut (pointsMulEquivProjGenLinGroup n R B q) =
+      pointsMulEquiv n R (CommAlgCat.of R B) q :=
+  (MulEquiv.ofBijective Matrix.ProjGenLinGroup.innerAut
+    (Matrix.ProjGenLinGroup.innerAut_bijective B)).apply_symm_apply _
+
+/-- The point given by an invertible matrix corresponds to the class of the matrix. -/
+@[simp]
+theorem pointsMulEquivProjGenLinGroup_pointOfMatrix (g : GL (Fin n) B) :
+    pointsMulEquivProjGenLinGroup n R B (pointOfMatrix n g) = .mk g :=
+  Matrix.ProjGenLinGroup.innerAut_injective <| by
+    rw [innerAut_pointsMulEquivProjGenLinGroup, pointsMulEquiv_pointOfMatrix,
+      Matrix.ProjGenLinGroup.innerAut_mk]
+
+/-- The class of an invertible matrix corresponds to the point given by the matrix. -/
+@[simp]
+theorem pointsMulEquivProjGenLinGroup_symm_mk (g : GL (Fin n) B) :
+    (pointsMulEquivProjGenLinGroup n R B).symm (.mk g) = pointOfMatrix n g := by
+  rw [MulEquiv.symm_apply_eq, pointsMulEquivProjGenLinGroup_pointOfMatrix]
+
+end LocalRing
 
 end
 

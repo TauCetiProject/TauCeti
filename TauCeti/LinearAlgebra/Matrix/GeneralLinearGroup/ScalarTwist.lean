@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Twisting a matrix representation by a character
@@ -29,7 +30,8 @@ acts trivially, successive twists multiply their characters, and twisting by `η
 twist by `η`. At each `g` the trace is multiplied by `η g` and the determinant by
 `η g ^ Fintype.card n`. Restriction along a homomorphism, change of coefficients, conjugation
 by an invertible matrix and passage to the associated linear representation all commute with
-twisting, and the projectivization is unchanged. If `η` and `ρ` both have finite image then so
+twisting, and the projectivization is unchanged. Conversely, two representations with the same
+projectivization are twists of each other. If `η` and `ρ` both have finite image then so
 does the twist, with at most `|im η| * |im ρ|` elements; when the character has finite image, the
 twist has finite image exactly when `ρ` does. Over a field, the twist has an invariant line exactly
 when `ρ` does. Entrywise continuity is preserved when the character is continuous.
@@ -47,6 +49,8 @@ when `ρ` does. Entrywise continuity is preserved when the character is continuo
   determinant of a twist.
 * `MonoidHom.map_comp_scalarTwist`: reduction of coefficients commutes with twisting.
 * `MonoidHom.conj_comp_scalarTwist`: conjugation commutes with twisting.
+* `MonoidHom.projGenLinGroupMk_comp_eq_iff`: two representations have the same projectivization
+  exactly when they are twists of each other.
 * `MonoidHom.ncard_range_scalarTwist_le`: the image of the twist has at most
   `|im η| * |im ρ|` elements.
 * `MonoidHom.finite_range_scalarTwist_iff`: for a character with finite image, the twist has
@@ -166,6 +170,23 @@ theorem projGenLinGroupMk_comp_scalarTwist :
     Matrix.ProjGenLinGroup.mk.comp (η.scalarTwist ρ) = Matrix.ProjGenLinGroup.mk.comp ρ := by
   ext g : 1
   simp [Matrix.ProjGenLinGroup.mk_scalar]
+
+/-- **Two matrix representations have the same projectivization exactly when they are twists of each
+other** by a character. -/
+theorem projGenLinGroupMk_comp_eq_iff {ρ ρ' : G →* GL n R} :
+    Matrix.ProjGenLinGroup.mk.comp ρ = Matrix.ProjGenLinGroup.mk.comp ρ' ↔
+      ∃ η : G →* Rˣ, η.scalarTwist ρ = ρ' := by
+  refine ⟨fun h ↦ ?_, fun ⟨η, hη⟩ ↦ hη ▸ (projGenLinGroupMk_comp_scalarTwist η ρ).symm⟩
+  cases isEmpty_or_nonempty n
+  · exact ⟨1, MonoidHom.ext fun _ ↦ Units.ext (Subsingleton.elim _ _)⟩
+  choose η hη using fun g ↦ Matrix.ProjGenLinGroup.mk_eq_mk_iff.1 (DFunLike.congr_fun h g)
+  refine ⟨⟨⟨η, ?_⟩, fun g g' ↦ ?_⟩, MonoidHom.ext fun g ↦ ?_⟩
+  · exact GeneralLinearGroup.scalar_injective (n := n) (by simpa using hη 1)
+  · refine GeneralLinearGroup.scalar_injective (n := n) (mul_left_cancel (a := ρ (g * g')) ?_)
+    rw [hη, map_mul ρ', ← hη, ← hη, map_mul ρ, map_mul, mul_assoc, mul_assoc,
+      ← mul_assoc _ (ρ g'), GeneralLinearGroup.scalar_commute, mul_assoc]
+  · exact (scalarTwist_apply _ ρ g).trans
+      ((GeneralLinearGroup.scalar_commute (η g) (ρ g)).trans (hη g))
 
 /-- The linear representation associated with the twist is the character twist of the linear
 representation associated with `ρ`. -/

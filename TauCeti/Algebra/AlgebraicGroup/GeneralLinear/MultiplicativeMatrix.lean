@@ -307,6 +307,24 @@ theorem coordinateBialgHomOfGroupLike_determinantGroupLike :
     coordinateBialgHomOfGroupLike R (determinantGroupLike R 1) = BialgHom.id R _ := by
   simpa using coordinateBialgHomOfGroupLike_mapGroupLike R (BialgHom.id R _)
 
+/-- **A character is determined by its homomorphism to `GL₁`.** -/
+theorem coordinateBialgHomOfGroupLike_injective :
+    Function.Injective (coordinateBialgHomOfGroupLike R : _root_.GroupLike R S → _) :=
+  fun g h hgh ↦ by
+    rw [← mapGroupLike_coordinateBialgHomOfGroupLike R g, hgh,
+      mapGroupLike_coordinateBialgHomOfGroupLike]
+
+/-- The homomorphism to `GL₁` of the trivial character is trivial. -/
+@[simp]
+theorem coordinateBialgHomOfGroupLike_one :
+    coordinateBialgHomOfGroupLike R (1 : _root_.GroupLike R S) =
+      (Bialgebra.unitBialgHom R S).comp
+        (Bialgebra.counitBialgHom R (coordinateHopfAlgebra R 1)) := by
+  rw [← coordinateBialgHomOfGroupLike_mapGroupLike R ((Bialgebra.unitBialgHom R S).comp _)]
+  congr 1
+  refine GroupLike.val_injective ?_
+  simp
+
 /-- **Naturality of the homomorphism to `GL₁` of a character**: restricting the character `g` along
 `f` restricts its homomorphism to `GL₁`. -/
 @[simp]
