@@ -55,9 +55,12 @@ The divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, t
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.mul_left`: if `ξ₀` lies in the Jacobson radical of
   `A⁺`, the exponent does not change when `ξ` is multiplied by a unit.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.frobenius`: the Frobenius divides the exponent
-  by `q`.
+  by `q`, and `TauCeti.RamifiedWittVector.IsDistinguishedAt.frobenius_pow`: its `n`-th iterate
+  divides the exponent by `qⁿ`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.isUnit_toIntervalRing`: `ξ` is invertible on annuli
-  which do not contain its exponent.
+  which do not contain its exponent;
+  `TauCeti.RamifiedWittVector.IsDistinguishedAt.isUnit_toIntervalRing_frobenius_pow` is the version
+  for the iterates of the Frobenius.
 
 ## References
 
@@ -119,6 +122,11 @@ theorem exponent_pos (h : IsDistinguishedAt f c ρ ξ) (hf : 0 ≤ f (ξ.coeff 0
   rcases hρ.eq_or_lt with rfl | hρ
   · rw [Real.rpow_zero]
   · exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos (h.map_coeff_zero_pos hf hc.1 hρ.ne) h1 hρ.le
+
+/-- `f` is multiplicative on the positive powers of `ξ₀`. -/
+theorem map_coeff_zero_pow (h : IsDistinguishedAt f c ρ ξ) {n : ℕ} (hn : n ≠ 0) :
+    f ((ξ.coeff 0 : A) ^ n) = f (ξ.coeff 0 : A) ^ n := by
+  rw [← pow_sub_one_mul hn, pow_mul_apply_eq_pow_mul f h.map_coeff_zero_mul, pow_sub_one_mul hn]
 
 /-- **The exponent of `ξ` is unique** if `f(ξ₀)` is nonnegative, `0 < c` and `c ≠ 1`. -/
 theorem exponent_unique {ρ' : ℝ} (h : IsDistinguishedAt f c ρ ξ) (h' : IsDistinguishedAt f c ρ' ξ)
@@ -208,14 +216,28 @@ theorem IsDistinguishedAt.frobenius (hπ : algebraMap O A π = 0) {f : A → ℝ
   have h₀ : ((RamifiedWittVector.frobenius ξ).coeff 0 : A) = (ξ.coeff 0 : A) ^ q := by
     simp [coeff_frobenius_of_algebraMap_eq_zero hπ']
   have hmul := pow_mul_apply_eq_pow_mul f h.map_coeff_zero_mul
-  have hq : f ((ξ.coeff 0 : A) ^ q) = f (ξ.coeff 0 : A) ^ q := by
-    rw [← pow_sub_one_mul Nat.card_pos.ne', hmul, pow_sub_one_mul Nat.card_pos.ne']
+  have hq := h.map_coeff_zero_pow (n := q) Nat.card_pos.ne'
   refine ⟨(isDistinguished_frobenius_iff hπ').2 h.isDistinguished, ?_, fun a ↦ ?_, ?_⟩
   · rw [h₀]
     exact h.isUnit_coeff_zero.pow _
   · rw [h₀, hmul, hq]
   · rw [h₀, hq, ← Real.rpow_natCast_mul hf,
       mul_div_cancel₀ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne'), h.map_coeff_zero_rpow]
+
+/-- The `n`-th iterate of the Frobenius divides the exponent of a distinguished element by `qⁿ`, if
+`π = 0` in `A` and `f(ξ₀)` is nonnegative. -/
+theorem IsDistinguishedAt.frobenius_pow (hπ : algebraMap O A π = 0) {f : A → ℝ} {c ρ : ℝ} {ξ : W A'}
+    (h : IsDistinguishedAt f c ρ ξ) (hf : 0 ≤ f (ξ.coeff 0 : A)) (n : ℕ) :
+    IsDistinguishedAt f c (ρ / q ^ n) ((RamifiedWittVector.frobenius ^ n) ξ) := by
+  induction n with
+  | zero => simpa using h
+  | succ n ih =>
+    rw [pow_succ (q : ℝ) n, ← div_div,
+      pow_succ' (RamifiedWittVector.frobenius : W A' →ₐ[O] W A') n, AlgHom.mul_apply]
+    refine ih.frobenius hπ ?_
+    rw [coeff_frobenius_pow_of_algebraMap_eq_zero (Subtype.ext (by simpa using hπ)),
+      Subalgebra.coe_pow, h.map_coeff_zero_pow (pow_pos Nat.card_pos n).ne']
+    exact pow_nonneg hf _
 
 /-- **Multiplication by a unit does not change the exponent.** Let `f` be nonnegative and
 submultiplicative, for instance a ring seminorm, with `f ≤ 1` on `A'`. If `ξ` has exponent `ρ` and
@@ -262,17 +284,7 @@ theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x :
     simpa only [RingHom.coe_rangeRestrict] using
       apply_mul_eq_of_isUnit (M := (algebraMap R A).range) (by rintro _ ⟨a, rfl⟩; exact hR a)
         ((isDistinguished_iff.1 hξ).map (algebraMap R A).rangeRestrict) a
-  have h1 : f (algebraMap R A (ξ.coeff 1)) = f 1 := by rw [← hmul 1, mul_one]
-  rcases hpow.map_one_eq_zero_or_one with h0 | h1'
-  · -- then `f = 0` and `B_[r,s] = 0`
-    have := subsingleton_intervalRing hpow hπ hc hr hs h0
-    simp [Subsingleton.elim x 0]
-  · -- the first term of both Gauss norms of `ξ` is `c`
-    have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ hπ hR ξ : Wᵇ) : W A) 1 = c := by
-      simp [gaussTerm_def, h1, h1']
-    have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ hπ hR ξ)
-      (m := 1) (fun a ↦ by simp [hmul, h1, h1']) x
-    rwa [hterm, hterm, min_self, ← toIntervalRing_apply] at h
+  simpa using pow_mul_norm_le_toIntervalRing_mul hpow hπ hc hr hs hR (m := 1) hmul x
 
 /-- Multiplication by a distinguished element is a closed embedding of `B_[r,s]` into itself. -/
 theorem IsDistinguished.isClosedEmbedding_toIntervalRing_mul (hξ : ξ.IsDistinguished) :
@@ -382,5 +394,14 @@ theorem IsDistinguishedAt.isUnit_toIntervalRing (h : IsDistinguishedAt f c ρ ξ
   · have hgt : max r s < ρ := lt_of_not_ge fun hle ↦ hρ ⟨hge, hle⟩
     exact h.isUnit_toIntervalRing_of_gt hpow hπ hc hr hs hA' ((le_max_left r s).trans_lt hgt)
       ((le_max_right r s).trans_lt hgt)
+
+/-- If `y` is associated to a distinguished element of exponent `ρ`, then `φⁿ(y)` is a unit of
+`B_[r,s]` for `ρ / qⁿ ∉ [r, s]`. -/
+theorem IsDistinguishedAt.isUnit_toIntervalRing_frobenius_pow {y : W A'}
+    (h : IsDistinguishedAt f c ρ ξ) (hy : Associated ξ y) {n : ℕ}
+    (hn : ρ / q ^ n ∉ Set.uIcc r s) :
+    IsUnit (toIntervalRing hpow hπ hc hr hs hA' ((RamifiedWittVector.frobenius ^ n) y)) :=
+  ((hy.map (RamifiedWittVector.frobenius ^ n)).map _).isUnit <|
+    (h.frobenius_pow hπ (apply_nonneg f _) n).isUnit_toIntervalRing hpow hπ hc hr hs hA' hn
 
 end TauCeti.RamifiedWittVector

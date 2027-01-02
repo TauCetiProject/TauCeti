@@ -141,6 +141,15 @@ theorem puncturedDiscToInterval_comp_puncturedDiscRestrict_comp {κ : Type*} (h 
       puncturedDiscToInterval hs hst (htr.trans h) ∘ y :=
   funext fun k ↦ puncturedDiscToInterval_puncturedDiscRestrict h hs hst htr (y k)
 
+/-- On integral Witt vectors, restriction to a smaller punctured disc is the identity. -/
+@[simp]
+theorem puncturedDiscRestrict_toPuncturedDisc {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+    [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1} (h : r' ≤ r)
+    (x : RamifiedWittVector π S) :
+    puncturedDiscRestrict hpow hπ hc h (toPuncturedDisc hpow hπ hc r hS x) =
+      toPuncturedDisc hpow hπ hc r' hS x :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
+
 @[fun_prop]
 theorem continuous_puncturedDiscRestrict (h : r' ≤ r) :
     Continuous (puncturedDiscRestrict hpow hπ hc h) :=
@@ -278,6 +287,14 @@ theorem puncturedDiscFrobenius_algebraMap (x : Wᵇ) :
       algebraMap Wᵇ (D r) (boundedFrobenius _ _ hπ x) :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
 
+/-- On integral Witt vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem puncturedDiscFrobenius_toPuncturedDisc {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+    [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1} (x : RamifiedWittVector π S) :
+    puncturedDiscFrobenius hpow hπ hc r (toPuncturedDisc hpow hπ hc (q * r) hS x) =
+      toPuncturedDisc hpow hπ hc r hS (frobenius x) :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
+
 /-- Every exponent is at least `q s` for some `s ≤ r`. -/
 private theorem exists_mul_le (s : ℝ) (hs : 0 < s) (hsr : s ≤ q * r) :
     ∃ t : Ioc (0 : ℝ) r, q * t.val ≤ s :=
@@ -411,6 +428,17 @@ theorem puncturedDiscMap_algebraMap (x : Wᵇ) :
     puncturedDiscMap hpow hπ hc r hpow' hπ' g hg (algebraMap Wᵇ (D r) x) =
       algebraMap _ (PuncturedPeriodDiscRing hpow' hπ' hc r) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
+
+/-- On integral Witt vectors, the map induced by `g` is the map of ramified Witt vectors induced by
+a compatible map `g₀` of `O`-algebras whose images lie in the unit balls of the seminorms. -/
+theorem puncturedDiscMap_toPuncturedDisc {S S' : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+    [IsScalarTower O S A] [CommRing S'] [Algebra O S'] [Algebra S' A'] [IsScalarTower O S' A']
+    {hS : ∀ a, f (algebraMap S A a) ≤ 1} {hS' : ∀ a, f' (algebraMap S' A' a) ≤ 1} (g₀ : S →ₐ[O] S')
+    (h : ∀ a, algebraMap S' A' (g₀ a) = g (algebraMap S A a)) (x : RamifiedWittVector π S) :
+    puncturedDiscMap hpow hπ hc r hpow' hπ' g hg (toPuncturedDisc hpow hπ hc r hS x) =
+      toPuncturedDisc hpow' hπ' hc r hS' (map g₀ x) :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by
+    simpa using intervalRingMap_toIntervalRing hg g₀ h x
 
 @[simp]
 theorem puncturedDiscMap_id :
