@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Subgroup
+import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 
 /-!
 # The identity component of a parabolic subgroup
@@ -15,6 +20,10 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 The identity component of a parabolic subgroup of an affine group of finite type over a field is
 again a parabolic subgroup (`TauCeti.HopfIdeal.IsParabolic.identityComponent`), because Borel
 subgroups are connected. The ambient group need not be connected.
+
+It follows that a parabolic subgroup `P(λ)` of a smooth affine group `G`, for a cocharacter `λ` of
+the identity component `G°`, gives a parabolic subgroup `P(λ)` of `G°`
+(`BialgHom.isParabolic_parabolicDefiningHopfIdeal_of_comp_mkBialgHom`).
 
 ## References
 
@@ -24,7 +33,7 @@ subgroups are connected. The ambient group need not be connected.
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti TauCeti.Cocharacter
 open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
@@ -61,3 +70,35 @@ theorem IsParabolic.identityComponent (hI : IsParabolic k H.obj I) :
       ((mem_identityComponent I x).mp hx))))
 
 end TauCeti.HopfIdeal
+
+namespace BialgHom
+
+universe u
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+
+/-- Let `λ` be a cocharacter of the identity component `G°` of `G`. If the subgroup `P(λ)` of `G` is
+parabolic, then so is the subgroup `P(λ)` of `G°`. -/
+theorem isParabolic_parabolicDefiningHopfIdeal_of_comp_mkBialgHom [Algebra.Smooth k H]
+    {l : H ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k]
+      LaurentPolynomial k}
+    (hl : HopfIdeal.IsParabolic k (.of k H)
+      (parabolicDefiningHopfIdeal (l.comp (Bialgebra.Quotient.mkBialgHom _)))) :
+    HopfIdeal.IsParabolic k (.of k _) (parabolicDefiningHopfIdeal l) := by
+  have hsmooth : Algebra.Smooth k
+      (H ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) :=
+    FiniteTypeCommHopfAlgCat.smooth_identityComponent (.of k H)
+  set P := parabolicDefiningHopfIdeal (l.comp (Bialgebra.Quotient.mkBialgHom _))
+  have hconn := (HopfIdeal.geometricallyConnected_identityComponent (H := .of k H) P).connectedSpace
+  -- `P(λ)°` is a parabolic subgroup of `G` contained in `G°`, and it is contained in `P(λ) ∩ G°`
+  have hle : HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) ≤
+      HopfIdeal.identityComponent (H := .of k H) P :=
+    (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
+      (CommHopfAlgCat.mkQuotient (.of k H) _).hom).trans_eq (CommHopfAlgCat.mkQuotient_ker _ _)
+  refine ((HopfIdeal.IsParabolic.identityComponent (H := .of k H) hl).map_of_le hle).of_le ?_
+    ((smoothCommHopfAlgProperty_iff _).2 (smooth_quotient_parabolicDefiningHopfIdeal _))
+  rw [parabolicDefiningHopfIdeal_eq_map_of_surjective _
+    (Bialgebra.Quotient.mkBialgHom_surjective _)]
+  exact HopfIdeal.map_mono _ (HopfIdeal.le_identityComponent (H := .of k H) _)
+
+end BialgHom

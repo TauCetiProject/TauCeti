@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
 public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import Mathlib.RingTheory.FiniteStability
 
@@ -47,6 +48,8 @@ are not proved here.
   a stable closed subgroup of finite type of `U(λ)` is geometrically connected.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`:
   `U(λ)` is geometrically connected when `G` is of finite type.
+* `TauCeti.Cocharacter.identityComponentHopfIdeal_le_unipotentDefiningHopfIdeal`: `U(λ)` lies in
+  the identity component of `G`.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal_sup`: so is
   `U(λ) ∩ U(μ)` when `λ` factors through `P(μ)`.
 
@@ -167,6 +170,17 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopf
       (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) l.unipotentDefiningHopfIdeal) :=
   geometricallyConnectedCommHopfAlgProperty_quotient_of_isCocharacterStable le_rfl
     HopfIdeal.isCocharacterStable_unipotentDefiningHopfIdeal
+
+/-- The dynamic unipotent subgroup of a finite-type affine group `G` over a field lies in the
+identity component of `G`. In the order on Hopf ideals the inclusion is reversed. -/
+theorem identityComponentHopfIdeal_le_unipotentDefiningHopfIdeal
+    (l : H →ₐc[k] LaurentPolynomial k) :
+    HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) ≤ l.unipotentDefiningHopfIdeal := by
+  have : ConnectedSpace (PrimeSpectrum (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
+    (geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l).connectedSpace
+  intro x hx
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
+    (Bialgebra.Quotient.mkBialgHom l.unipotentDefiningHopfIdeal.toIdeal) hx
 
 /-- **`U(l) ∩ U(m)` is geometrically connected when `l` factors through `P(m)`**, for instance
 when `l` and `m` are cocharacters of a common torus. The intersection is a closed subgroup of
