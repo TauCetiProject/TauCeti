@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Order.Hom.Set
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
@@ -352,6 +353,16 @@ theorem legendreF_zero_modulus (φ : ℝ) : legendreF φ 0 = φ := by
 /-- For `k ^ 2 < 1`, the complete integral of the first kind `K(k)` is positive. -/
 theorem legendreK_pos {k : ℝ} (hk : k ^ 2 < 1) : 0 < legendreK k :=
   legendreF_pos hk (by positivity)
+
+open Complex in
+/-- For `0 < k² < 1` the real and imaginary quarter periods are independent over `ℝ`. -/
+theorem _root_.TauCeti.linearIndependent_legendreK_I_mul_legendreK_sqrt {k : ℝ} (hk₀ : k ≠ 0)
+    (hk : k ^ 2 < 1) :
+    LinearIndependent ℝ ![(legendreK k : ℂ), I * legendreK √(1 - k ^ 2)] := by
+  have hKpos := legendreK_pos hk
+  have hK'pos := legendreK_pos (Real.sq_sqrt_one_sub_sq_lt_one hk₀)
+  refine LinearIndependent.pair_iff.2 fun a b hab ↦ ?_
+  simpa [hKpos.ne', hK'pos.ne'] using And.intro (congrArg re hab) (congrArg im hab)
 
 /-- An elementary upper bound for the complete elliptic integral of the first kind,
 valid for either sign of the modulus. -/

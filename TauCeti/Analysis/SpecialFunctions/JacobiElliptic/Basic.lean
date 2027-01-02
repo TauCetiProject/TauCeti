@@ -44,6 +44,7 @@ We prove the basic theory:
 * the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
   the principal interval `(-K, K)` into `(-1, 1)` and is strictly increasing on `[-K, K]`, `sn²` is
   strictly increasing on `[0, K]`, `sn` is positive on `(0, 2K)` and `cn` is positive on `(-K, K)`;
+* for `k ≠ 0`, `dn⁻²` is strictly increasing on `[0, K]` and maps `(0, K)` onto `(1, 1/(1 - k²))`;
 * the degeneration at modulus `0`: `am = id`, `sn = sin`, `cn = cos`, `dn = 1`.
 
 Here `K = legendreK k` is the complete integral of the first kind.
@@ -449,6 +450,32 @@ theorem strictMonoOn_jacobiSn_sq {k : ℝ} (hk : k ^ 2 < 1) :
   intro x hx y hy hxy
   refine pow_lt_pow_left₀ (strictMonoOn_jacobiSn hk (hsub hx) (hsub hy) hxy) ?_ two_ne_zero
   simpa using (strictMonoOn_jacobiSn hk).monotoneOn h0 (hsub hx) hx.1
+
+/-- For `k ≠ 0` and `k² < 1`, the function `dn(·, k)⁻²` is strictly increasing on `[0, K]`. -/
+theorem strictMonoOn_inv_jacobiDn_sq {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) :
+    StrictMonoOn (fun x ↦ (jacobiDn k x ^ 2)⁻¹) (Icc 0 (legendreK k)) := fun x hx y hy hxy ↦ by
+  have h := mul_lt_mul_of_pos_left (strictMonoOn_jacobiSn_sq hk hx hy hxy)
+    (pow_pos (abs_pos.2 hk₀) 2)
+  rw [sq_abs] at h
+  refine inv_strictAnti₀ (pow_pos (jacobiDn_pos hk y) 2) ?_
+  rw [jacobiDn_sq hk.le, jacobiDn_sq hk.le]
+  linarith
+
+/-- For `k ≠ 0` and `k² < 1`, the function `dn(·, k)⁻²` maps the open interval `(0, K)` bijectively
+onto `(1, 1/(1 - k²))`. -/
+theorem bijOn_inv_jacobiDn_sq {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) :
+    BijOn (fun x ↦ (jacobiDn k x ^ 2)⁻¹) (Ioo 0 (legendreK k)) (Ioo 1 (1 - k ^ 2)⁻¹) := by
+  have hK := (legendreK_pos hk).le
+  have hmono := strictMonoOn_inv_jacobiDn_sq hk₀ hk
+  have h0 : (jacobiDn k 0 ^ 2)⁻¹ = 1 := by simp
+  have h1 : (jacobiDn k (legendreK k) ^ 2)⁻¹ = (1 - k ^ 2)⁻¹ := by
+    rw [jacobiDn_legendreK hk, sq_sqrt (sub_pos.2 hk).le]
+  refine ⟨?_, hmono.injOn.mono Ioo_subset_Icc_self, ?_⟩
+  · simpa only [h0, h1] using hmono.mapsTo_Ioo
+  · have hc : ContinuousOn (fun x ↦ (jacobiDn k x ^ 2)⁻¹) (Icc 0 (legendreK k)) :=
+      (((continuous_jacobiDn k).pow 2).inv₀
+        fun x ↦ (pow_pos (jacobiDn_pos hk x) 2).ne').continuousOn
+    simpa only [h0, h1, SurjOn] using intermediate_value_Ioo hK hc
 
 /-- For `k ^ 2 < 1`, `sn` is positive on `(0, 2K)`. -/
 theorem jacobiSn_pos {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} (hu : u ∈ Ioo 0 (2 * legendreK k)) :
