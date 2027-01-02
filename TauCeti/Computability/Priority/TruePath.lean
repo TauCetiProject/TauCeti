@@ -281,19 +281,17 @@ end LeftOfPreorder
 
 /-- Any two nodes are comparable: one passes through the other, or one lies strictly left of the
 other. -/
-theorem prefix_or_prefix_or_leftOf_or_leftOf [LinearOrder O] :
-    ∀ γ β : List O, γ <+: β ∨ β <+: γ ∨ LeftOf γ β ∨ LeftOf β γ
-  | [], _ => Or.inl List.nil_prefix
-  | _ :: _, [] => Or.inr (Or.inl List.nil_prefix)
-  | a :: γ, b :: β => by
-    rcases lt_trichotomy a b with hab | rfl | hab
-    · exact Or.inr (Or.inr (Or.inl ⟨[], b, a, hab, by simp, by simp⟩))
-    · rcases prefix_or_prefix_or_leftOf_or_leftOf γ β with h | h | h | h
-      · exact Or.inl ((List.prefix_cons_inj a).2 h)
-      · exact Or.inr (Or.inl ((List.prefix_cons_inj a).2 h))
-      · exact Or.inr (Or.inr (Or.inl (h.cons a)))
-      · exact Or.inr (Or.inr (Or.inr (h.cons a)))
-    · exact Or.inr (Or.inr (Or.inr ⟨[], a, b, hab, by simp, by simp⟩))
+theorem prefix_or_prefix_or_leftOf_or_leftOf [LinearOrder O] (γ β : List O) :
+    γ <+: β ∨ β <+: γ ∨ LeftOf γ β ∨ LeftOf β γ := by
+  by_cases h₁ : γ <+: β
+  · exact Or.inl h₁
+  · by_cases h₂ : β <+: γ
+    · exact Or.inr (Or.inl h₂)
+    · obtain ⟨η, a, b, hab, hγ, hβ⟩ :=
+        IncompRel.exists_commonPrefix_concat (⟨h₁, h₂⟩ : IncompRel (· <+: ·) γ β)
+      rcases lt_or_gt_of_ne hab with hlt | hlt
+      · exact Or.inr (Or.inr (Or.inl ⟨η, b, a, hlt, hγ, hβ⟩))
+      · exact Or.inr (Or.inr (Or.inr ⟨η, a, b, hlt, hβ, hγ⟩))
 
 /-- Two distinct nodes of the same length are comparable left to right. -/
 theorem eq_or_leftOf_or_leftOf_of_length_eq [LinearOrder O] {γ β : List O}

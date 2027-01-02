@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
@@ -25,9 +25,12 @@ fixed smooth function `w` on `M`
 
 `∫ ⟪w, u⟫ dμ = ∫ ⟪b, ψ · (u ∘ e⁻¹)⟫ dy`.
 
-Here `w = (θ b) ∘ e`, extended by `0`, where `ρ θ = ψ` for the density `ρ` of `μ` in the chart. No
-Sobolev space appears: the statement is used to identify the `L²` pairings of chart readings with
-operators and functionals on smooth functions on `M`.
+Here `w = (θ b) ∘ e`, extended by `0`, where `ρ θ = ψ` for the density `ρ` of `μ` in the chart. In
+the other direction, for a cutoff `θ` on the chart target, pairing the pullbacks `(θ f) ∘ e` of
+smooth functions `f` on `ℝⁿ` with `u` is pairing `f` with a reading of `u`
+(`TauCeti.exists_forall_integral_inner_complexCutoffPullback_eq`). No Sobolev space appears: the
+statements are used to identify the `L²` pairings of chart readings with operators and functionals
+on smooth functions on `M`.
 -/
 
 public section
@@ -63,6 +66,25 @@ private theorem integral_inner_complexCutoffPullback_eq
     have h0 (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) : φ y = 0 :=
       image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)
     simp [cutoffPushforwardSchwartz_apply, h0 θ, h0 ψ]
+
+/-- **Pairing with pullbacks from a chart.** Let `μ` have a smooth positive density and `θ` be a
+cutoff in a chart `e`. There is a cutoff `ψ` in the same chart such that pairing the pullback
+`(θ f) ∘ e` of a smooth function `f` on `ℝⁿ` with a smooth function `u` on `M` is pairing `f` with
+the reading `ψ · (u ∘ e⁻¹)` of `u`: `∫ ⟪(θ f) ∘ e, u⟫ dμ = ∫ ⟪f, ψ · (u ∘ e⁻¹)⟫ dy`. Here `ψ = ρ θ`
+for the density `ρ` of `μ` in the chart. -/
+theorem exists_forall_integral_inner_complexCutoffPullback_eq
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    ∃ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ),
+      ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯)
+        (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+        ∫ x, ⟪e.complexCutoffPullback he θ f x, u x⟫_ℂ ∂μ =
+          ∫ y, ⟪f y, e.cutoffPushforwardSchwartz he ψ u y⟫_ℂ := by
+  obtain ⟨ρ, hρ, -, hint⟩ := hasSmoothPositiveDensity_iff.1 hμ e he
+  exact ⟨TestFunction.smulLeftCLMOfContDiffOn hρ θ,
+    integral_inner_complexCutoffPullback_eq he hint _ θ fun y _ ↦ by
+      simp [TestFunction.smulLeftCLMOfContDiffOn_apply]⟩
 
 /-- **Schwartz functions in a chart as smooth functions on `M`.** Let `μ` have a smooth positive
 density and `ψ` be a cutoff in a chart `e`. For every Schwartz function `b` on `ℝⁿ` there is a

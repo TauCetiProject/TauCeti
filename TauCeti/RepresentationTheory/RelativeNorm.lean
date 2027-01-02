@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # The relative norm and the relative transfer of a subgroup
@@ -68,6 +69,8 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   `Representation.inverse_index_smul_relNorm_apply_of_le`: along a tower `H' ≤ H`, on `H`-fixed
   vectors the relative norm of `H'` is `[H : H']` times the relative norm of `H`, so the relative
   norm normalized by the index does not depend on the subgroup.
+* `Representation.relNorm_self_apply`: on `H`-fixed vectors in the same orbit the relative norm
+  takes the same value.
 * `Representation.relNorm_sub_index_nsmul_mem`: modulo the augmentation submodule of `G` the
   relative norm is `[G : H] • ·`.
 * `Representation.relNorm_linHom_apply`, `Representation.relNorm_linHom_apply_comm`,
@@ -334,6 +337,32 @@ theorem inverse_index_smul_relNorm_apply_of_le {H' : Subgroup G} [Fintype (G ⧸
   have hr := ((Nat.cast_commute _ _).isUnit_mul_iff.1 hu).1
   rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hle hx, ← Subgroup.relIndex_mul_index hle,
     Nat.cast_mul, Ring.inverse_mul (Or.inl hr), mul_smul, Ring.inverse_natCast_smul_nsmul hr]
+
+/-- **The relative norm is constant on the `H`-fixed vectors of an orbit.** If `H` fixes both `x`
+and `ρ g x`, their relative norms agree. The element `g` need not normalize `H`. -/
+theorem relNorm_self_apply {x : V} {g : G} (hx : ∀ h : H, ρ h x = x)
+    (hgx : ∀ h : H, ρ h (ρ g x) = ρ g x) : relNorm ρ H (ρ g x) = relNorm ρ H x := by
+  have hS : H ≤ ρ.stabilizer x := fun h hh ↦ mem_stabilizer.2 (hx ⟨h, hh⟩)
+  have hS' : H ≤ ρ.stabilizer (ρ g x) := fun h hh ↦ mem_stabilizer.2 (hgx ⟨h, hh⟩)
+  have : H.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have := Subgroup.finiteIndex_of_le hS
+  have := Subgroup.finiteIndex_of_le hS'
+  have := Fintype.ofFinite (G ⧸ ρ.stabilizer x)
+  have := Fintype.ofFinite (G ⧸ ρ.stabilizer (ρ g x))
+  -- Conjugation by `g` carries the stabilizer of `x` onto that of `ρ g x`, so they have the same
+  -- index.
+  have hindex : H.relIndex (ρ.stabilizer (ρ g x)) = H.relIndex (ρ.stabilizer x) := by
+    refine Nat.eq_of_mul_eq_mul_right
+      (Nat.pos_of_ne_zero (Subgroup.FiniteIndex.index_ne_zero (H := ρ.stabilizer x))) ?_
+    rw [Subgroup.relIndex_mul_index hS, ← Subgroup.relIndex_mul_index hS', stabilizer_conj]
+    simp
+  have hfix (h : ρ.stabilizer x) : ρ h x = x := mem_stabilizer.1 h.property
+  rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hS hfix, ← hindex,
+    relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hS' fun h ↦ mem_stabilizer.1 h.property,
+    ← map_relNorm_of_mulEquiv (MulAut.conj g) (ρ g) (fun u y ↦ ?_) (fun u ↦ ?_) hfix,
+    relNorm_apply_eq_self ρ hfix]
+  · simp [← _root_.mul_apply_eq_comp, ← map_mul]
+  · simp [stabilizer_conj]
 
 end FixedVectors
 

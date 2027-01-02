@@ -44,10 +44,9 @@ The covariance identity, positivity, compactness, diagonal sum and trace norm ne
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
   centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`;
   `TauCeti.inner_centeredCovariance_id_eq_covarianceBilin` is the case of the identity on `H`.
-* `MeasureTheory.Measure.centeredCovariance_id_map`: the centered covariance operator of `X` is
-  that of its law.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
+* `TauCeti.centeredCovariance_map`: the covariance of `X` under the law of `Y` is that of `X ∘ Y`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
 * `TauCeti.integral_rankOne_sub_integral`: `C = E (X - m) ⊗ (X - m)`.
 * `TauCeti.centeredCovariance_const`: a constant random element has covariance `0`.
@@ -93,10 +92,14 @@ without any moment assumption. -/
 theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X).IsPositive :=
   isPositive_covarianceOperator
 
-/-- The centered covariance operator of a random element `X` is that of its law. -/
-theorem _root_.MeasureTheory.Measure.centeredCovariance_id_map {X : Ω → H} (hX : AEMeasurable X μ) :
-    centeredCovariance (μ.map X) id = centeredCovariance μ X := by
-  have h : IdentDistrib id X (μ.map X) μ := ⟨aemeasurable_id, hX, Measure.map_id⟩
+/-- The centered covariance operator of `X` under the law of `Y` is that of `X ∘ Y`. In particular
+the covariance of a random element is that of its law:
+`centeredCovariance (μ.map Y) id = centeredCovariance μ Y`. -/
+theorem centeredCovariance_map {Ω' : Type*} [MeasurableSpace Ω'] {Y : Ω → Ω'} {X : Ω' → H}
+    (hX : AEMeasurable X (μ.map Y)) (hY : AEMeasurable Y μ) :
+    centeredCovariance (μ.map Y) X = centeredCovariance μ (X ∘ Y) := by
+  have h : IdentDistrib X (X ∘ Y) (μ.map Y) μ :=
+    ⟨hX, hX.comp_aemeasurable hY, AEMeasurable.map_map_of_aemeasurable hX hY⟩
   rw [centeredCovariance_def, centeredCovariance_def, h.integral_eq, (h.sub_const _).map_eq]
 
 variable [TopologicalSpace.SeparableSpace H]

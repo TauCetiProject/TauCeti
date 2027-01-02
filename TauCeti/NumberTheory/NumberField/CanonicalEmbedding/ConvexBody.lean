@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
@@ -58,6 +59,8 @@ When `f` is the constant radius `r`, the box coincides with `Metric.closedBall (
 * `TauCeti.NumberField.mixedEmbedding.two_pow_mul_two_pow_le_volume_real_closedBall`:
   `2 ^ nrRealPlaces K * 2 ^ nrComplexPlaces K` is at most
   `volume.real (Metric.closedBall (0 : mixedSpace K) 1)`.
+* `TauCeti.NumberField.mixedEmbedding.norm_le_convexBodySumFun_div_pow`: the norm of `x` is at most
+  `((∑ w, mult w * normAtPlace w x) / n) ^ n`, where `n = [K : ℚ]`.
 -/
 
 public section
@@ -265,5 +268,21 @@ theorem two_pow_mul_two_pow_le_volume_real_closedBall (K : Type*) [Field K] [Num
   simp only [one_pow, Finset.prod_const_one, mul_one]
   gcongr
   exact Real.two_le_pi
+
+/-- **The norm and the weighted sum of the absolute values**: the norm of a point `x` of the mixed
+space is at most `((∑ w, mult w * normAtPlace w x) / n) ^ n` for `n = [K : ℚ]`, by the inequality of
+arithmetic and geometric means. -/
+theorem norm_le_convexBodySumFun_div_pow {K : Type*} [Field K] [NumberField K]
+    (x : mixedSpace K) :
+    mixedEmbedding.norm x ≤ (convexBodySumFun x / Module.finrank ℚ K) ^ Module.finrank ℚ K := by
+  have hn : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
+  have hsum : ∑ w : InfinitePlace K, (mult w : ℝ) = Module.finrank ℚ K := by
+    exact_mod_cast sum_mult_eq
+  have h := Real.geom_mean_le_arith_mean Finset.univ (fun w ↦ (mult w : ℝ))
+    (fun w ↦ normAtPlace w x) (fun _ _ ↦ Nat.cast_nonneg _) (by rwa [hsum])
+    fun w _ ↦ normAtPlace_nonneg w x
+  simp_rw [hsum, Real.rpow_natCast, ← mixedEmbedding.norm_apply] at h
+  exact ((Real.rpow_inv_le_iff_of_pos (mixedEmbedding.norm_nonneg x)
+    (div_nonneg (convexBodySumFun_nonneg x) hn.le) hn).1 h).trans_eq (Real.rpow_natCast _ _)
 
 end TauCeti.NumberField.mixedEmbedding

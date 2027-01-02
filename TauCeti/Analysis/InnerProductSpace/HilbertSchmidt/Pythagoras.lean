@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
-import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Projection
 import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
 
 /-!
@@ -208,7 +207,7 @@ theorem sq_hilbertSchmidtNorm_commutator_starProjection (T : E →L[𝕜] E) (K 
   -- Composing with `P` on the right preserves the finite energy of `P`.
   have hfin (X : E →L[𝕜] E) : (X * K.starProjection).hilbertSchmidtEnergy b ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp)
-      ((K.hilbertSchmidtEnergy_starProjection_ne_top_iff b).2 ‹_›))
+      ((hilbertSchmidtEnergy_starProjection_ne_top_iff K b).2 ‹_›))
       (hilbertSchmidtEnergy_comp_le_left X _ b)
   have hsa : star K.starProjection = K.starProjection := (isSelfAdjoint_starProjection K).star_eq
   -- `P T = (T† P)†` and `T P` have finite energy, hence so does the commutator.

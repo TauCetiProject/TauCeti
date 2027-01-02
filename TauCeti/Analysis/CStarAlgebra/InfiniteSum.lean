@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 
 /-!
 # Series of nonnegative elements of a C⋆-algebra
@@ -16,6 +17,10 @@ C⋆-algebra `A`. The norm of `A` is monotone on nonnegative elements, but the t
 series of nonnegative elements need not have summable norms, so that the comparison test for
 absolutely convergent series does not apply.
 
+* `TauCeti.CStarAlgebra.norm_sum_sub_le`: finite sums of increments of a bounded increasing
+  sequence of positive elements satisfy the same norm bound.
+* `TauCeti.CStarAlgebra.summable_mul_of_nonneg_of_le`: a comparison test after right
+  multiplication, using `TauCeti.CStarAlgebra.norm_mul_sq_le_of_nonneg_of_le`.
 * `TauCeti.CStarAlgebra.summable_of_nonneg_of_le`: the comparison test. If `0 ≤ b i ≤ c i` and
   `∑ i, c i` converges in norm, so does `∑ i, b i`.
 * `TauCeti.CStarAlgebra.summable_sigma_of_nonneg`: a nonnegative family over a sigma type is
@@ -143,5 +148,39 @@ theorem norm_sum_le_one_of_forall_hasSum_mul {b : ι → A} (hb : ∀ i, 0 ≤ b
   rw [CStarRing.norm_star_mul_self] at hn
   by_contra! hlt
   nlinarith
+
+variable {E : Type*} [NonUnitalCStarAlgebra E] [PartialOrder E] [StarOrderedRing E]
+
+/-- Finite sums of increments of an increasing positive sequence satisfy the same uniform
+norm bound as the sequence, even for nonconsecutive indices. -/
+theorem norm_sum_sub_le {v : ℕ → E} {C : ℝ} (hv0 : 0 ≤ v 0) (hv : ∀ n, ‖v n‖ ≤ C)
+    (hmono : ∀ n, v n ≤ v (n + 1)) (s : Finset ℕ) : ‖∑ n ∈ s, (v (n + 1) - v n)‖ ≤ C := by
+  have ht0 : ∀ n, 0 ≤ v (n + 1) - v n := fun n => sub_nonneg.mpr (hmono n)
+  obtain ⟨n, hn⟩ := s.exists_nat_subset_range
+  refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg ?_
+    (Finset.sum_nonneg fun i _ => ht0 i)).trans (hv n)
+  refine (Finset.sum_le_sum_of_subset_of_nonneg hn fun i _ _ => ht0 i).trans ?_
+  rw [Finset.sum_range_sub v]
+  exact sub_le_self _ hv0
+
+/-- A comparison test after right multiplication. If the partial sums of a positive family
+are bounded, summability after multiplication by `y` descends from a dominating family. -/
+theorem summable_mul_of_nonneg_of_le {ι : Type*} {f t : ι → E} (hf0 : ∀ n, 0 ≤ f n)
+    (hft : ∀ n, f n ≤ t n) {C : ℝ} (hf1 : ∀ s : Finset ι, ‖∑ n ∈ s, f n‖ ≤ C) {y : E}
+    (hty : Summable fun n => t n * y) : Summable fun n => f n * y := by
+  rw [summable_iff_vanishing_norm]
+  intro ε hε
+  have hC := (norm_nonneg _).trans (hf1 ∅)
+  obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.mp hty (ε ^ 2 / (C * ‖y‖ + 1)) (by positivity)
+  refine ⟨s, fun u hu => lt_of_pow_lt_pow_left₀ 2 hε.le ?_⟩
+  have h := hs u hu
+  rw [← Finset.sum_mul, lt_div_iff₀ (by positivity)] at h
+  rw [← Finset.sum_mul]
+  refine (norm_mul_sq_le_of_nonneg_of_le (Finset.sum_nonneg fun n _ => hf0 n)
+    (Finset.sum_le_sum fun n _ => hft n) y).trans_lt (lt_of_le_of_lt ?_ h)
+  rw [← mul_assoc, mul_comm]
+  exact mul_le_mul_of_nonneg_left
+    (le_add_of_le_of_nonneg (mul_le_mul_of_nonneg_right (hf1 u) (norm_nonneg _)) zero_le_one)
+    (norm_nonneg _)
 
 end TauCeti.CStarAlgebra
