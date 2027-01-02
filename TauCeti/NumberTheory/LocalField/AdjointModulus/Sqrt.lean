@@ -42,7 +42,7 @@ def adjointModulusSqrt : WithConv (H →ₐ[R] k) →ₜ* ℂˣ :=
 
 /-- The complex character takes the positive real square root at every point. -/
 @[simp]
-theorem coe_adjointModulusSqrt_apply (g : WithConv (H →ₐ[R] k)) :
+theorem _root_.WithConv.coe_adjointModulusSqrt_apply (g : WithConv (H →ₐ[R] k)) :
     (adjointModulusSqrt R H k g : ℂ) = Real.sqrt (adjointModulus R H k g : ℝ) := by
   rw [adjointModulusSqrt, ContinuousMonoidHom.comp_toFun]
   exact Complex.val_ofRealSqrtHom _
@@ -57,11 +57,12 @@ theorem adjointModulusSqrt_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] :
   simp
 
 /-- The square root of the adjoint modulus is trivial on any compact subgroup. -/
-theorem adjointModulusSqrt_eq_one_of_mem_of_isCompact {U : Subgroup (WithConv (H →ₐ[R] k))}
+theorem _root_.IsCompact.adjointModulusSqrt_eq_one_of_mem_of_isCompact
+    {U : Subgroup (WithConv (H →ₐ[R] k))}
     (hU : IsCompact (U : Set (WithConv (H →ₐ[R] k)))) {g : WithConv (H →ₐ[R] k)} (hg : g ∈ U) :
     adjointModulusSqrt R H k g = 1 := by
   apply Units.ext
-  rw [coe_adjointModulusSqrt_apply, adjointModulus_eq_one_of_mem_of_isCompact hU hg]
+  rw [g.coe_adjointModulusSqrt_apply, adjointModulus_eq_one_of_mem_of_isCompact hU hg]
   simp
 
 end
@@ -73,14 +74,14 @@ variable {k H T : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
 attribute [local instance] Derivation.adjointComodule in
 /-- For a homomorphism to a commutative group we may take the adjoint determinant
 on the Lie algebra of its kernel. -/
-theorem coe_adjointModulusSqrt_apply_ker [CommRing T] [HopfAlgebra k T]
+theorem _root_.BialgHom.coe_adjointModulusSqrt_apply_ker [CommRing T] [HopfAlgebra k T]
     [Module.Finite k (Bialgebra.CotangentSpace k T)] [Coalgebra.IsCocomm k T]
     (φ : T →ₐc[k] H) (g : WithConv (H →ₐ[k] k)) :
     (adjointModulusSqrt k H k g : ℂ) =
       Real.sqrt ((normalizedAbsoluteValue k
         (LinearMap.det (M := ↥(φ.dualCotangentIntertwiner.ker.toSubmodule))
         (φ.dualCotangentIntertwiner.ker.toRepresentation g)) : ℚ≥0) : ℝ) := by
-  rw [coe_adjointModulusSqrt_apply, adjointModulus_apply,
+  rw [g.coe_adjointModulusSqrt_apply, adjointModulus_apply,
     BialgHom.det_adjointRepresentation_eq_det_ker φ, ← NNReal.coe_toRealHom, map_nnratCast]
 
 end TauCeti.LocalIntegration
