@@ -63,6 +63,10 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   form on `f(X)`.
 * `TauCeti.Module.Dual.baseChangeEvaluationEquiv`: scalar extension commutes with the dual of a
   finite projective module.
+* `TauCeti.Module.Dual.baseChangeEvaluation_injective`: flat scalar extension gives an
+  injective dual comparison for a finite module.
+* `TauCeti.Module.Dual.baseChangeEvaluation_surjective_of_dualTensorHom`: surjectivity of
+  `dualTensorHom` implies surjectivity of the dual comparison.
 * `TauCeti.Module.Dual.baseChangeLinearMapEquiv`: the scalar extension to `A` of the dual of a
   finite projective module `M` is the module of linear maps `M →ₗ[R] A`.
 * `TauCeti.tangentCharactersEquiv`: flat scalar extension of the integral annihilator of a
@@ -390,6 +394,34 @@ theorem distribBaseChange_symm_lTensor_coevaluationTensor :
     LinearMap.lTensor_id, LinearMap.id_apply, LinearEquiv.symm_apply_apply]
 
 end FiniteProjective
+
+/-- The dual comparison for a finite module is injective under flat scalar extension. -/
+theorem baseChangeEvaluation_injective [Module.Finite R M] [Module.Flat R A] :
+    Function.Injective (baseChangeEvaluation (R := R) (M := M) (A := A)) := by
+  -- Pull back along a finite free cover, where evaluation is an equivalence.
+  obtain ⟨n, q, hq⟩ := Module.Finite.exists_fin' R M
+  apply Function.Injective.of_comp (f := (q.baseChange A).dualMap)
+  rw [← LinearMap.coe_comp, ← q.baseChangeEvaluation_comp_baseChange_dualMap,
+    ← baseChangeEvaluationEquiv_toLinearMap, LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
+  exact baseChangeEvaluationEquiv.injective.comp
+    (Module.Flat.lTensor_preserves_injective_linearMap _
+      (LinearMap.dualMap_injective_of_surjective hq))
+
+/-- The dual comparison is surjective if every linear map from `M` to `A` is a sum of
+scalar multiples of `R`-valued functionals. -/
+theorem baseChangeEvaluation_surjective_of_dualTensorHom
+    (h : Function.Surjective (dualTensorHom R M A)) :
+    Function.Surjective (baseChangeEvaluation (R := R) (M := M) (A := A)) := by
+  intro f
+  obtain ⟨x, rfl⟩ := ((LinearMap.liftBaseChangeEquiv A).surjective.comp h) f
+  refine ⟨TensorProduct.comm R _ _ x, ?_⟩
+  simp only [Function.comp_apply]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul φ a =>
+    apply LinearMap.ext_one_tmul
+    intro m
+    simp [Algebra.smul_def, mul_comm]
 
 /-- Scalar extension of the contraction `φ ⊗ m ↦ φ m` evaluates the product
 `TensorProduct.AlgebraTensorModule.tmulBaseChange` of `y : A ⊗[R] Module.Dual R M` and
