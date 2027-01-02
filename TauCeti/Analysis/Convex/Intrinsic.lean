@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Topology.Algebra.ContinuousAffineEquiv
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.LocallyClosed
 
@@ -67,6 +68,12 @@ intrinsic interiors of two convex sets meet, the intrinsic interior of their int
 intersection of their intrinsic interiors (`TauCeti.intrinsicInterior_inter`; Rockafellar,
 *Convex Analysis*, Theorem 6.5). This computes the intrinsic interiors of the cells `σ ∩ τ` cut
 out by two triangulations.
+
+The intrinsic interior commutes with translations (`TauCeti.intrinsicInterior_vadd`). This is
+adapted from `EnumerativeCombinatorics.intrinsicInterior_vadd`, by Colin Defant, in
+`EnumerativeCombinatorics/Polyhedral/RationalPolytope.lean` of
+[AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics), commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0), which has it for `ℝ^ι`.
 
 An affine map sends intrinsic interior points of any set whose image has finite-dimensional affine
 span to intrinsic interior points of that image (`AffineMap.image_intrinsicInterior_subset`),
@@ -191,6 +198,13 @@ theorem intrinsicInterior_mem_nhdsWithin_affineSpan {x : P} (hx : x ∈ intrinsi
 @[simp]
 theorem intrinsicInterior_univ : intrinsicInterior 𝕜 (univ : Set P) = univ := by
   simp [intrinsicInterior]
+
+open scoped Pointwise in
+/-- The intrinsic interior of a translate is the translate of the intrinsic interior. -/
+@[simp]
+theorem intrinsicInterior_vadd [ContinuousConstVAdd V P] (v : V) (s : Set P) :
+    intrinsicInterior 𝕜 (v +ᵥ s) = v +ᵥ intrinsicInterior 𝕜 s := by
+  simpa [image_vadd] using (ContinuousAffineEquiv.constVAdd 𝕜 P v).intrinsicInterior_image s
 
 /-- The intrinsic interior is monotone on sets with a common affine span. -/
 theorem intrinsicInterior_mono_of_affineSpan_eq (hst : s ⊆ t)

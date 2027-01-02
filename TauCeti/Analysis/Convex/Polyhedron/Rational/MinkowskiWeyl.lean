@@ -33,6 +33,8 @@ directions reduce to the corresponding theorem for cones,
   polyhedron is a lattice-rational cone.
 * `TauCeti.isRationalPolyhedron_iff_exists_eq_add`: the Minkowski–Weyl theorem for rational
   polyhedra.
+* `Submodule.IsRationalPolytope.isToricCone_homogenization`: the cone over a rational polytope is a
+  toric cone.
 * `TauCeti.IsRationalPolyhedron.extremePoints_subset`: the vertices of a rational polyhedron are
   rational points.
 * `Submodule.isRationalPolytope_iff_isRationalPolyhedron_and_isBounded`: the rational polytopes are
@@ -175,6 +177,19 @@ theorem _root_.Submodule.IsRationalPolytope.isRationalPolyhedron
     (hP : (LinearMap.range i.toIntLinearMap).IsRationalPolytope ℝ P) (h : IsIntegralLattice i) :
     IsRationalPolyhedron h P :=
   isRationalPolyhedron_iff_exists_eq_add.2 ⟨P, ⊥, hP, isLatticeRational_bot i, by simp⟩
+
+/-- The homogenization of a rational polytope, the cone over it, is a toric cone for the product of
+the lattice with `ℤ`. -/
+theorem _root_.Submodule.IsRationalPolytope.isToricCone_homogenization
+    (hP : (LinearMap.range i.toIntLinearMap).IsRationalPolytope ℝ P) (h : IsIntegralLattice i) :
+    IsToricCone (i.prodMap (Int.castAddHom ℝ)) P.homogenization := by
+  refine ⟨(hP.isRationalPolyhedron h).isLatticeRational_homogenization, ?_⟩
+  obtain rfl | hne := P.eq_empty_or_nonempty
+  · simpa using (isToricCone_bot (i.prodMap (Int.castAddHom ℝ))).salient
+  have hc := hP.isConvexPolytope.isCompact
+  rw [hP.convex.salient_homogenization_iff hne hc.isClosed,
+    (hc.isVonNBounded ℝ).recessionCone_eq_bot hne]
+  exact (isToricCone_bot i).salient
 
 /-- A point is a rational polyhedron exactly when it is a rational point. -/
 @[simp]
