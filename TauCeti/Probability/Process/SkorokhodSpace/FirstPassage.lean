@@ -91,8 +91,9 @@ probability is `1` if `P (0 < Y t)` does not tend to `0` as `t` decreases to `0`
   times.
 * `TauCeti.Cadlag.monotone_firstPassage`, `TauCeti.Cadlag.isRightContinuous_firstPassage`:
   monotonicity and right continuity in the level.
-* `TauCeti.Cadlag.firstPassage_le_add_firstPassage_restart`: a bound for the passage time by that of
-  the path restarted at a given time.
+* `TauCeti.Cadlag.firstPassage_le_add_firstPassage_restart`,
+  `TauCeti.Cadlag.firstPassage_eq_add_firstPassage_restart`: a bound for the passage time by that of
+  the path restarted at a given time, and the equality if this time is at most the passage time.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
 * `MeasureTheory.Adapted.isStoppingTime_firstPassage`: the stopping-time property, for random
   càdlàg paths.
@@ -262,6 +263,18 @@ theorem firstPassage_le_add_firstPassage_restart (a : ℝ) (x : Cadlag ℝ) (s :
   -- Hitting times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
   rw [add_comm]
   exact (Function.hittingAfter_start_monotone _ _ zero_le).trans_eq h
+
+/-- **Passage after a restart before the passage time.** If the path `x` does not pass above `a`
+before time `s`, then its first-passage time above `a` is `s` plus that of the path restarted at
+time `s` above `a - x s`, the distance left at time `s`. Both passage times may be infinite. -/
+theorem firstPassage_eq_add_firstPassage_restart {s : ℝ≥0} (h : (s : ℝ≥0∞) ≤ firstPassage a x) :
+    firstPassage a x = s + firstPassage (a - x s) (restart s x) := by
+  refine le_antisymm (firstPassage_le_add_firstPassage_restart a x s)
+    (le_firstPassage_iff.2 fun t ht ↦ ?_)
+  obtain ⟨u, rfl⟩ := exists_add_of_le (ENNReal.coe_le_coe.1 (le_firstPassage_iff.1 h t ht))
+  rw [ENNReal.coe_add]
+  gcongr
+  exact firstPassage_le_of_lt_apply (by simpa using ht)
 
 /-- At its first-passage time above a level, every path equals its running supremum. If the passage
 time is infinite, this is the equality of the two at time `0`, the junk value of

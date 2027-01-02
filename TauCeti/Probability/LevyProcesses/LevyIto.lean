@@ -12,7 +12,6 @@ public import TauCeti.Probability.LevyProcesses.Jump.Measure
 public import TauCeti.Probability.LevyProcesses.LargeJumpSum
 public import TauCeti.Probability.LevyProcesses.ShellSum
 import Mathlib.Probability.Independence.CharacteristicFunction
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CharFun
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
@@ -519,28 +518,16 @@ theorem hasLaw_levyGaussianPart (hX : IsLevyProcess X P) (hc : ∀ ω, IsCadlag 
 /-- **The Gaussian part of a Lévy process is a Lévy process.** -/
 theorem isLevyProcess_levyGaussianPart (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hT : HasLevyTriplet (P.map (X 1)) T) :
-    IsLevyProcess (levyGaussianPart X T.levyMeasure) P where
-  measurable := hX.measurable_gaussianPart hc _
-  ae_eval_zero := by simpa using hX.ae_eval_zero
-  hasIndepIncrements :=
-    (hX.hasIndepIncrements_levyGaussianPart_prodMk hc hT (B := Fin.elim0) (fun i ↦ i.elim0)
-      fun i ↦ i.elim0).map' (f := AddMonoidHom.fst ℝ (Fin 0 → ℝ)) measurable_fst
-  identDistrib_eval_add_sub s t := by
-    have hm := hX.measurable_gaussianPart hc T.levyMeasure
+    IsLevyProcess (levyGaussianPart X T.levyMeasure) P := by
+  refine .of_ae_isCadlag (hX.measurable_gaussianPart hc _)
+    ((hX.hasIndepIncrements_levyGaussianPart_prodMk hc hT (B := Fin.elim0) (fun i ↦ i.elim0)
+      fun i ↦ i.elim0).map' (f := AddMonoidHom.fst ℝ (Fin 0 → ℝ)) measurable_fst)
+    (fun s t ↦ ?_) ?_
+  · have hm := hX.measurable_gaussianPart hc T.levyMeasure
     refine ⟨((hm _).sub (hm _)).aemeasurable, (hm t).aemeasurable, ?_⟩
     rw [(hX.hasLaw_levyGaussianPart hc hT t).map_eq]
     simpa using hX.map_levyGaussianPart_sub hc hT (self_le_add_right s t)
-  tendstoInMeasure := by
-    refine tendstoInMeasure_of_charFun_map_sub
-      (φ := fun r u ↦ charFun (gaussianReal (r * T.drift) (r * T.gaussVar)) u)
-      (fun t ↦ (hX.measurable_gaussianPart hc _ t).aemeasurable)
-      (fun s t hst ↦ by rw [hX.map_levyGaussianPart_sub hc hT hst]) fun u ↦ ?_
-    simp only [charFun_gaussianReal]
-    have : Continuous fun r : ℝ≥0 ↦ cexp (u * (r * T.drift : ℝ) * I -
-        (r * T.gaussVar : ℝ≥0) * u ^ 2 / 2) := by fun_prop
-    simpa using this.tendsto 0
-  ae_isCadlag := by
-    have hN := hX.isPoissonRandomMeasure_levyJumpMeasure hc hT
+  · have hN := hX.isPoissonRandomMeasure_levyJumpMeasure hc hT
     filter_upwards [hN.ae_isCadlag_compensatedSmallJumps T.setLIntegral_sq_lt_top,
       (hN.isLevyProcess_largeJumpSum (T.measure_abs_gt_lt_top one_pos)).ae_isCadlag] with ω hM hL
     exact ((hc ω).sub hM).sub hL

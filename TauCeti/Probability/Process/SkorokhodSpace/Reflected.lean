@@ -30,7 +30,11 @@ process without negative jumps:
   (`TauCeti.Cadlag.apply_firstPassageBelow`), and it is then at least `-a` up to and including
   that time (`TauCeti.Cadlag.le_apply_of_le_firstPassageBelow`). The passage time is nondecreasing
   and right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
-  `TauCeti.Cadlag.isRightContinuous_firstPassageBelow`).
+  `TauCeti.Cadlag.isRightContinuous_firstPassageBelow`). If the path is equal to `-a` at the
+  passage time below `-a`, then for `b ≥ 0` the passage time below `-(a + b)` is the sum of this
+  time and of the first-passage time below `-b` of the path restarted at it
+  (`TauCeti.Cadlag.firstPassageBelow_add`). For a restart at any earlier time see
+  `TauCeti.Cadlag.firstPassageBelow_eq_add_firstPassageBelow_restart`.
 * `TauCeti.Cadlag.runningInf x` is the running infimum `I t = inf_{s ≤ t} x s` of `x`, the
   negated running supremum of the negated path, again a càdlàg path: its value at `t` is
   `TauCeti.Cadlag.runningInf_apply` and equals the infimum `TauCeti.Cadlag.pathInf x 0 t` over
@@ -216,6 +220,11 @@ theorem firstPassageBelow_eq_zero_of_apply_zero_lt (h : x 0 < -a) : firstPassage
   rw [firstPassageBelow_def]
   exact firstPassage_eq_zero_of_lt_apply_zero (by rwa [negPath_apply, lt_neg])
 
+/-- A path that starts strictly above `-a` does not pass below `-a` at time `0`. -/
+theorem firstPassageBelow_ne_zero_of_lt_apply_zero (h : -a < x 0) : firstPassageBelow a x ≠ 0 := by
+  rw [firstPassageBelow_def]
+  exact firstPassage_ne_zero_of_apply_zero_lt (by rwa [negPath_apply, neg_lt])
+
 /-- The path `t ↦ -c * t`, for `c > 0`, first passes below `-a` at time `max (a / c) 0`.
 In particular, it passes immediately when `a ≤ 0`. -/
 theorem firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul {c : ℝ} (hc : 0 < c)
@@ -269,6 +278,33 @@ theorem monotone_firstPassageBelow (x : Cadlag ℝ) : Monotone fun a ↦ firstPa
 theorem isRightContinuous_firstPassageBelow (x : Cadlag ℝ) :
     IsRightContinuous fun a ↦ firstPassageBelow a x := by
   simpa only [firstPassageBelow_def] using isRightContinuous_firstPassage (negPath x)
+
+/-- **Passage below a level after a restart.** If the path `x` does not pass below `-a` before time
+`t`, then its first-passage time below `-a` is `t` plus that of the path restarted at time `t` below
+`-(a + x t)`. Both passage times may be infinite. -/
+theorem firstPassageBelow_eq_add_firstPassageBelow_restart
+    (h : (t : ℝ≥0∞) ≤ firstPassageBelow a x) :
+    firstPassageBelow a x = t + firstPassageBelow (a + x t) (restart t x) := by
+  rw [firstPassageBelow_def] at h
+  rw [firstPassageBelow_def, firstPassage_eq_add_firstPassage_restart h, firstPassageBelow_def,
+    restart_negPath, negPath_apply, sub_neg_eq_add]
+
+/-- **Successive passages below two levels.** Let a path be equal to `-a` at its first-passage time
+below `-a`, if this time is finite. Then for `b ≥ 0` its first-passage time below `-(a + b)` is the
+one below `-a` plus that of the path restarted at the latter time below `-b`. All these times may
+be infinite. -/
+theorem firstPassageBelow_add {b : ℝ} (hb : 0 ≤ b)
+    (hx : firstPassageBelow a x ≠ ⊤ → x (firstPassageBelow a x).toNNReal = -a) :
+    firstPassageBelow (a + b) x = firstPassageBelow a x +
+      firstPassageBelow b (restart (firstPassageBelow a x).toNNReal x) := by
+  have hle : firstPassageBelow a x ≤ firstPassageBelow (a + b) x :=
+    monotone_firstPassageBelow x (le_add_of_nonneg_right hb)
+  rcases eq_or_ne (firstPassageBelow a x) ⊤ with h | h
+  · rw [h, top_add, ← top_le_iff, ← h]
+    exact hle
+  · have heq := firstPassageBelow_eq_add_firstPassageBelow_restart
+      ((ENNReal.coe_toNNReal h).trans_le hle)
+    rwa [hx h, add_neg_cancel_comm, ENNReal.coe_toNNReal h] at heq
 
 end FirstPassageBelow
 

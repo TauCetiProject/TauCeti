@@ -10,7 +10,6 @@ public import TauCeti.Probability.InfinitelyDivisible.Poisson
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
@@ -18,7 +17,6 @@ import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Probability.PointProcess.Poisson.CharacteristicFunctional
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Independence
-import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Law
 
 /-!
@@ -42,8 +40,7 @@ and `ν B < ∞`, this is a Lévy process
   `(s, t] × B`, so increments over disjoint intervals are independent;
 * restricting `N` to times `u ≥ s` and shifting them by `-s` gives a Poisson random measure of the
   same intensity, so the increments are stationary;
-* a change between times `u` and `t` forces a point of `N` in a strip of intensity
-  `|t - u| ν B`, which gives continuity in probability.
+* stationary increments and càdlàg paths give continuity in probability.
 
 Since every Lévy measure gives finite mass to `{r | 1 < |r|}`
 (`TauCeti.LevyTriplet.measure_abs_gt_lt_top`), the large-jump sum is a Lévy process
@@ -60,10 +57,10 @@ Since every Lévy measure gives finite mass to `{r | 1 < |r|}`
   independent and stationary increments.
 * `TauCeti.Probability.IsPoissonRandomMeasure.hasIndepIncrements_real_Ioc_prod`: the numbers of
   points with marks in finitely many sets have jointly independent increments.
-* `TauCeti.Probability.IsPoissonRandomMeasure.tendstoInMeasure_setIntegral_Ioc_prod`: continuity
-  in probability.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod`: the sum of `f`
   over the marks in `B` is a Lévy process.
+* `TauCeti.Probability.IsPoissonRandomMeasure.tendstoInMeasure_setIntegral_Ioc_prod`: continuity
+  in probability.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_largeJumpSum`: `L` is a Lévy process.
 * `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_setIntegral_Ioc_prod` and
   `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_largeJumpSum`: the laws of these
@@ -206,34 +203,6 @@ theorem IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub
       (subset_univ B))]
   simp only [comp_apply]
 
-/-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` is
-continuous in probability, when `ν B < ∞`. -/
-theorem IsPoissonRandomMeasure.tendstoInMeasure_setIntegral_Ioc_prod
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hf : Measurable f) (hB : MeasurableSet B)
-    (hν : ν B < ∞) (t : ℝ≥0) :
-    TendstoInMeasure P (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) (𝓝 t)
-      (fun ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) := by
-  refine tendstoInMeasure_of_measure_ne_le_mul hν.ne (fun a b hab ↦ ?_) t
-  -- A change between `a` and `b` forces a point of `N` in the strip `(a, b] × B`, of intensity
-  -- `(b - a) ν B`.
-  have hS : MeasurableSet (Ioc a b ×ˢ B) := measurableSet_Ioc.prod hB
-  calc P {ω | ∫ p in Ioc 0 b ×ˢ B, f p.2 ∂N ω ≠ ∫ p in Ioc 0 a ×ˢ B, f p.2 ∂N ω}
-      ≤ P {ω | 1 ≤ N ω (Ioc a b ×ˢ B)} := by
-        refine measure_mono_ae ?_
-        filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν,
-          hN.ae_exists_eq_natCast hS (by
-            rw [Measure.nnvolume_prod_Ioc]
-            exact ENNReal.mul_lt_top ENNReal.coe_lt_top hν)] with ω hω ⟨k, hk⟩ hne
-        simp only [hk, Nat.one_le_cast]
-        refine Nat.one_le_iff_ne_zero.2 fun hk0 ↦ hne (sub_eq_zero.1 ?_)
-        rw [setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB hab (hω b)]
-        exact setIntegral_measure_zero _ (by rw [hk, hk0, Nat.cast_zero])
-    _ ≤ ∫⁻ ω, N ω (Ioc a b ×ˢ B) ∂P := by
-        simpa using mul_meas_ge_le_lintegral₀
-          ((Measure.measurable_coe hS).comp hN.measurable).aemeasurable 1
-    _ = ((b - a : ℝ≥0) : ℝ≥0∞) * ν B := by
-        rw [hN.lintegral_apply hS, Measure.nnvolume_prod_Ioc]
-
 /-- **The sum of a function of the marks in a set of finite intensity is a Lévy process.** For a
 Poisson random measure `N` on `ℝ≥0 × M` of intensity `ds ⊗ ν`, with `ν` s-finite, a measurable
 set `B` with `ν B < ∞` and a measurable `f : M → ℝ`, the process
@@ -241,14 +210,22 @@ set `B` with `ν B < ∞` and a measurable `f : M → ℝ`, the process
 theorem IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hf : Measurable f) (hB : MeasurableSet B)
     (hν : ν B < ∞) :
-    IsLevyProcess (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) P where
-  measurable t := ((hf.comp measurable_snd).stronglyMeasurable.setIntegral_measure
-    hN.measurable (measurableSet_Ioc.prod hB)).measurable
-  ae_eval_zero := .of_forall fun ω ↦ by simp
-  hasIndepIncrements := hN.hasIndepIncrements_setIntegral_Ioc_prod hf hB hν
-  identDistrib_eval_add_sub := hN.identDistrib_setIntegral_Ioc_prod_add_sub hf hB hν
-  tendstoInMeasure := hN.tendstoInMeasure_setIntegral_Ioc_prod hf hB hν
-  ae_isCadlag := hN.ae_isCadlag_setIntegral_Ioc_prod hf hB hν
+    IsLevyProcess (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) P :=
+  .of_ae_isCadlag
+    (fun _ ↦ ((hf.comp measurable_snd).stronglyMeasurable.setIntegral_measure
+      hN.measurable (measurableSet_Ioc.prod hB)).measurable)
+    (hN.hasIndepIncrements_setIntegral_Ioc_prod hf hB hν)
+    (hN.identDistrib_setIntegral_Ioc_prod_add_sub hf hB hν)
+    (hN.ae_isCadlag_setIntegral_Ioc_prod hf hB hν)
+
+/-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` is
+continuous in probability, when `ν B < ∞`. -/
+theorem IsPoissonRandomMeasure.tendstoInMeasure_setIntegral_Ioc_prod
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hf : Measurable f) (hB : MeasurableSet B)
+    (hν : ν B < ∞) (t : ℝ≥0) :
+    TendstoInMeasure P (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) (𝓝 t)
+      (fun ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) :=
+  (hN.isLevyProcess_setIntegral_Ioc_prod hf hB hν).tendstoInMeasure t
 
 /-- **The law of the sum of a function of the marks is compound Poisson.** For a Poisson random
 measure `N` on `ℝ≥0 × M` of intensity `ds ⊗ ν`, a measurable set `B` with `ν B < ∞` and a
