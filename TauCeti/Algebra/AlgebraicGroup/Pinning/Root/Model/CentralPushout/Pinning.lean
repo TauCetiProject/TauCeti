@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.CentralPushout.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Existence
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.OfSimpleRootVector
 
 /-!
 # The pinning of `(G' × 𝔾ₘ) / μ₂`
