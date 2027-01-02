@@ -27,7 +27,9 @@ which reindex a sum over antidiagonals to a rectangle. The same reindexing multi
 linear order by the rank of each element turns the recurrences of Catalan-type enumerations, such
 as those of noncrossing partitions, into sums over `Finset.range`. Iterating a first-order
 recurrence `aₖ t(k + 1) = bₖ t(k)` over `range m` relates `t(n + m)` to `t(n)` through the
-products of the coefficients, as for Catalan numbers and hypergeometric terms.
+products of the coefficients, as for Catalan numbers and hypergeometric terms. Splitting a sum
+weighted by the powers of a square root of `-1` into its even and odd terms separates the cosine
+and sine parts of Hankel's expansions of Bessel functions.
 
 ## Main results
 
@@ -93,6 +95,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `range (2 * k)` into its even and odd indices.
 * `Finset.prod_range_two_mul_add_one`, `Finset.sum_range_two_mul_add_one`: split a product or sum
   over `range (2 * k + 1)` into its even and odd indices.
+* `Finset.sum_range_pow_mul_of_sq_eq_neg_one`: for `u² = -1`, split a sum `∑_{k < N} uᵏ aₖ`
+  into its even and odd terms.
 * `Finset.prod_range_add_sub_eq`, `Finset.sum_range_add_sub_eq`: reverse the order of `k`
   consecutive factors or terms, `∏_{i<k} f(a+k-i) = ∏_{i<k} f(a+i+1)`.
 * `Finset.prod_range_add_steps_eq`, `Finset.sum_range_add_steps_eq`: the product or sum of
@@ -204,6 +208,26 @@ theorem prod_range_two_mul_add_one {M : Type*} [CommMonoid M] (g : ℕ → M) (k
       prod_range_succ (fun j => g (2 * j)) (k + 1), prod_range_succ (fun j => g (2 * j + 1)) k,
       show 2 * k + 1 + 1 = 2 * (k + 1) by ring]
     ac_rfl
+
+/-- For `u² = -1`, a sum `∑_{k < N} uᵏ aₖ` splits into its even and odd terms,
+`∑_{k < (N+1)/2} (-1)ᵏ a_{2k} + u ∑_{k < N/2} (-1)ᵏ a_{2k+1}`. -/
+theorem sum_range_pow_mul_of_sq_eq_neg_one {R : Type*} [CommRing R] {u : R} (hu : u ^ 2 = -1)
+    (a : ℕ → R) (N : ℕ) :
+    ∑ k ∈ range N, u ^ k * a k =
+      ∑ k ∈ range ((N + 1) / 2), (-1) ^ k * a (2 * k) +
+        u * ∑ k ∈ range (N / 2), (-1) ^ k * a (2 * k + 1) := by
+  have hpow (k : ℕ) : u ^ (2 * k) = (-1) ^ k := by rw [pow_mul, hu]
+  obtain ⟨M, rfl | rfl⟩ := Nat.even_or_odd' N
+  · rw [sum_range_two_mul, show (2 * M + 1) / 2 = M by omega, show 2 * M / 2 = M by omega,
+      mul_sum]
+    simp only [hpow, pow_succ]
+    congr 1
+    exact sum_congr rfl fun k _ ↦ by ring
+  · rw [sum_range_two_mul_add_one, show (2 * M + 1 + 1) / 2 = M + 1 by omega,
+      show (2 * M + 1) / 2 = M by omega, mul_sum]
+    simp only [hpow, pow_succ]
+    congr 1
+    exact sum_congr rfl fun k _ ↦ by ring
 
 /-- Reversing the order of `k` consecutive factors: `∏_{i<k} f(a+k-i) = ∏_{i<k} f(a+i+1)`. -/
 @[to_additive /-- Reversing the order of `k` consecutive terms:

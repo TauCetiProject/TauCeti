@@ -68,6 +68,9 @@ of `hankelCoeff p k`.
 * `Complex.hankelCoeff_eq_ascPochhammer`, `Complex.hankelCoeff_conj`, and
   `TauCeti.ringChoose_sub_half_mul_Gamma_add_half_add`: Hankel's coefficients through Pochhammer
   symbols, at the conjugate order, and through binomial coefficients and Gamma values.
+* `TauCeti.hankelCoeff_natCast_add_inv_two`, `TauCeti.hankelCoeff_add_one_succ` and
+  `TauCeti.hankelCoeff_add_two_succ`: Hankel's coefficients at the half-odd orders as ratios of
+  factorials (DLMF 10.49.1), the shift of their order by one, and their recurrence in the order.
 
 ## References
 
@@ -835,6 +838,52 @@ exponential form of `K_{1/2}`. -/
 @[simp]
 theorem hankelCoeff_inv_two_succ (k : ℕ) : hankelCoeff 2⁻¹ (k + 1) = 0 := by
   simpa using hankelCoeff_natCast_add_inv_two_of_lt (Nat.zero_lt_succ k)
+
+/-- At the half-odd order `n + 2⁻¹`, Hankel's coefficients are the ratios of factorials
+`a_k(n + 1/2) = (n + k)! / (2^k k! (n - k)!)` for `k ≤ n` (DLMF 10.49.1); for `k > n` they vanish
+(`TauCeti.hankelCoeff_natCast_add_inv_two_of_lt`). -/
+theorem hankelCoeff_natCast_add_inv_two {n k : ℕ} (hk : k ≤ n) :
+    hankelCoeff ((n : ℂ) + 2⁻¹) k = ((n + k)! : ℂ) / (2 ^ k * (k ! : ℂ) * ((n - k)! : ℂ)) := by
+  induction k with
+  | zero => simp [Nat.factorial_ne_zero]
+  | succ k ih =>
+    rw [hankelCoeff_succ, ih (by omega)]
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
+    rw [show k + 1 + d - k = d + 1 by omega, show k + 1 + d - (k + 1) = d by omega,
+      show k + 1 + d + (k + 1) = k + 1 + d + k + 1 by omega, Nat.factorial_succ (k + 1 + d + k),
+      Nat.factorial_succ d, Nat.factorial_succ k]
+    push_cast
+    field_simp
+    ring
+
+/-- Shifting the order of Hankel's coefficients by one shifts their index:
+`a_{k+1}(q + 1) = a_k(q) (q + k + 1/2) (q + k + 3/2) / (2 (k + 1))`. -/
+theorem hankelCoeff_add_one_succ (q : ℂ) (k : ℕ) :
+    hankelCoeff (q + 1) (k + 1) =
+      hankelCoeff q k * (q + k + 1 / 2) * (q + k + 3 / 2) / (2 * (k + 1)) := by
+  induction k with
+  | zero => simp [hankelCoeff_one]; ring
+  | succ k ih =>
+    rw [hankelCoeff_succ, ih, hankelCoeff_succ q k]
+    have hk : (k : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
+    have hk' : (k : ℂ) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (k + 1)
+    push_cast
+    field_simp
+    ring
+
+/-- Hankel's coefficients satisfy the recurrence in the order
+`a_{k+1}(p + 2) = a_{k+1}(p) + 2 (p + 1) a_k(p + 1)`. It is the coefficientwise form of the
+recurrence `K_{ν+1}(z) = K_{ν-1}(z) + (2ν/z) K_ν(z)` at `ν = p + 1` in Hankel's expansion of
+`K_ν`. -/
+theorem hankelCoeff_add_two_succ (p : ℂ) (k : ℕ) :
+    hankelCoeff (p + 2) (k + 1) =
+      hankelCoeff p (k + 1) + 2 * (p + 1) * hankelCoeff (p + 1) k := by
+  have h := hankelCoeff_add_one_succ (-(p + 1)) k
+  rw [show -(p + 1) + 1 = -p by ring, hankelCoeff_neg, hankelCoeff_neg] at h
+  rw [show p + 2 = p + 1 + 1 by ring, hankelCoeff_add_one_succ, h]
+  have hk : (k : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
+  field_simp
+  ring
 
 /-- The `k`-th Maclaurin coefficient `2 ^ (-1 / 2 : ℂ) * hankelCoeff p k / (1 / 2)_k` of
 `schlafliAmplitude p` at `w = 0`. -/

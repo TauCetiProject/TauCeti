@@ -64,26 +64,6 @@ namespace Complex
 
 /-! ### The algebra of the two Hankel sums -/
 
-/-- The truncated Hankel sum with the weights `uᵏ`, `u² = -1`, splits into the even and the odd
-coefficients, `∑_{k < N} uᵏ a_k z^{-k} = ∑_{k < (N+1)/2} (-1)ᵏ a_{2k} z^{-2k}
-+ u ∑_{k < N/2} (-1)ᵏ a_{2k+1} z^{-2k-1}`. -/
-private theorem sum_pow_mul_hankelCoeff {u : ℂ} (hu : u ^ 2 = -1) (ν z : ℂ) (N : ℕ) :
-    ∑ k ∈ range N, u ^ k * hankelCoeff ν k / z ^ k =
-      ∑ k ∈ range ((N + 1) / 2), (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) +
-        u * ∑ k ∈ range (N / 2), (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1) := by
-  have hpow (k : ℕ) : u ^ (2 * k) = (-1) ^ k := by rw [pow_mul, hu]
-  obtain ⟨M, rfl | rfl⟩ := Nat.even_or_odd' N
-  · rw [sum_range_two_mul, show (2 * M + 1) / 2 = M by omega, show 2 * M / 2 = M by omega,
-      mul_sum]
-    simp only [hpow, pow_succ]
-    congr 1
-    exact sum_congr rfl fun k _ ↦ by ring
-  · rw [sum_range_two_mul_add_one, show (2 * M + 1 + 1) / 2 = M + 1 by omega,
-      show (2 * M + 1) / 2 = M by omega, mul_sum]
-    simp only [hpow, pow_succ]
-    congr 1
-    exact sum_congr rfl fun k _ ↦ by ring
-
 /-- The combination of the two Hankel expansions that gives the expansion of `J_ν`. -/
 private theorem besselJ_sub_eq (ν z : ℂ) (N : ℕ) :
     besselJ ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
@@ -96,7 +76,10 @@ private theorem besselJ_sub_eq (ν z : ℂ) (N : ℕ) :
         (hankelH2 ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) * cexp (-I * (z - ν * π / 2 - π / 4)) *
           ∑ k ∈ range N, (-I) ^ k * hankelCoeff ν k / z ^ k)) := by
   have hJ := hankelH1_add_hankelH2 ν z
-  rw [sum_pow_mul_hankelCoeff I_sq, sum_pow_mul_hankelCoeff (by rw [neg_sq, I_sq]),
+  have hsplit {u : ℂ} (hu : u ^ 2 = -1) :=
+    sum_range_pow_mul_of_sq_eq_neg_one hu (fun k ↦ hankelCoeff ν k / z ^ k) N
+  simp only [← mul_div_assoc] at hsplit
+  rw [hsplit I_sq, hsplit (by rw [neg_sq, I_sq]),
     mul_comm I, show -I * (z - ν * π / 2 - π / 4) = -(z - ν * π / 2 - π / 4) * I by ring,
     exp_mul_I, exp_mul_I, cos_neg, sin_neg]
   linear_combination (-(1 : ℂ) / 2) * hJ + (2 / (π * z)) ^ (1 / 2 : ℂ) *
@@ -115,7 +98,10 @@ private theorem besselY_sub_eq (ν z : ℂ) (N : ℕ) :
         (hankelH2 ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) * cexp (-I * (z - ν * π / 2 - π / 4)) *
           ∑ k ∈ range N, (-I) ^ k * hankelCoeff ν k / z ^ k)) := by
   have hY := hankelH1_sub_hankelH2 ν z
-  rw [sum_pow_mul_hankelCoeff I_sq, sum_pow_mul_hankelCoeff (by rw [neg_sq, I_sq]),
+  have hsplit {u : ℂ} (hu : u ^ 2 = -1) :=
+    sum_range_pow_mul_of_sq_eq_neg_one hu (fun k ↦ hankelCoeff ν k / z ^ k) N
+  simp only [← mul_div_assoc] at hsplit
+  rw [hsplit I_sq, hsplit (by rw [neg_sq, I_sq]),
     mul_comm I, show -I * (z - ν * π / 2 - π / 4) = -(z - ν * π / 2 - π / 4) * I by ring,
     exp_mul_I, exp_mul_I, cos_neg, sin_neg]
   field_simp
