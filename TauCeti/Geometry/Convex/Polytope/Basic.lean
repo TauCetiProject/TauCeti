@@ -13,7 +13,6 @@ public import Mathlib.Geometry.Convex.Polytope.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import TauCeti.Geometry.Convex.Polytope.Defs
-import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -189,14 +188,9 @@ theorem ncard_extremePoints_eq_two (hP : IsConvexPolytope P)
   obtain ⟨x, hx, y, hy, hxy⟩ := hnt
   refine ncard_eq_two.mpr ⟨x, y, hxy, Subset.antisymm (fun z hz => ?_)
     (insert_subset hx (singleton_subset_iff.mpr hy))⟩
-  -- Of three points on a line, one lies between the other two.
-  have hcol : Collinear ℝ {x, y, z} := (collinear_iff_finrank_le_one.mpr hd.le).subset
-    (by simp [insert_subset_iff, hx.1, hy.1, hz.1])
+  -- Of three vertices on a line, two coincide.
   simp only [mem_insert_iff, mem_singleton_iff]
-  rcases hcol.wbtw_or_wbtw_or_wbtw with h | h | h <;> rw [← mem_segment_iff_wbtw] at h
-  · grind [eq_or_eq_of_mem_extremePoints_of_mem_segment hy hx.1 hz.1 h]
-  · grind [eq_or_eq_of_mem_extremePoints_of_mem_segment hz hy.1 hx.1 h]
-  · grind [eq_or_eq_of_mem_extremePoints_of_mem_segment hx hz.1 hy.1 h]
+  grind [(collinear_iff_finrank_le_one.mpr hd.le).eq_or_eq_or_eq_of_mem_extremePoints hx hy hz]
 
 end IsConvexPolytope
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Convex.Join
 import Mathlib.Analysis.Convex.Strict.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
@@ -45,6 +47,10 @@ subfamily of an affinely independent family spans an extreme subset of its conve
 (`AffineIndependent.isExtreme_convexHull`), with vertex-intersection form
 `AffineIndependent.isExtreme_convexHull_inter`; thus every face of a simplex is extreme without
 topological, field, linear-order, or finite-dimensional assumptions.
+
+Over a linearly ordered field, of three extreme points of a collinear set two coincide
+(`Collinear.eq_or_eq_or_eq_of_mem_extremePoints`), so the extreme points of a collinear set, at
+most its two ends, are affinely independent (`Collinear.affineIndependent_extremePoints`).
 
 Over a linearly ordered field, an extreme subset `B` of `A` absorbs every point with strictly
 positive weight in a nonnegative convex combination that lands in `B`, as long as the convex hull
@@ -559,6 +565,34 @@ theorem AffineIndependent.isExtreme_convexHull_inter {s : Set E}
   simpa only [Subtype.range_coe, him] using hs.isExtreme_convexHull (((↑) : s → E) ⁻¹' B)
 
 end Simplex
+
+section Collinear
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] {A : Set E}
+
+/-- Of three extreme points of a collinear set, two coincide: one of them lies between the other
+two. -/
+theorem Collinear.eq_or_eq_or_eq_of_mem_extremePoints (hA : Collinear 𝕜 A) {x y z : E}
+    (hx : x ∈ A.extremePoints 𝕜) (hy : y ∈ A.extremePoints 𝕜) (hz : z ∈ A.extremePoints 𝕜) :
+    x = y ∨ y = z ∨ z = x := by
+  have hcol : Collinear 𝕜 {x, y, z} :=
+    hA.subset (by simp [insert_subset_iff, hx.1, hy.1, hz.1])
+  rcases hcol.wbtw_or_wbtw_or_wbtw with h | h | h <;> rw [← mem_segment_iff_wbtw] at h
+  · grind [TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment hy hx.1 hz.1 h]
+  · grind [TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment hz hy.1 hx.1 h]
+  · grind [TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment hx hz.1 hy.1 h]
+
+/-- The extreme points of a collinear set, at most its two ends, are affinely independent. -/
+theorem Collinear.affineIndependent_extremePoints (hA : Collinear 𝕜 A) :
+    AffineIndependent 𝕜 ((↑) : A.extremePoints 𝕜 → E) := by
+  rcases (A.extremePoints 𝕜).subsingleton_or_nontrivial with hs | ⟨x, hx, y, hy, hxy⟩
+  · have := hs.coe_sort
+    exact affineIndependent_of_subsingleton 𝕜 _
+  refine AffineIndependent.mono (affineIndepOn_pair 𝕜 x y).affineIndependent fun z hz => ?_
+  grind [hA.eq_or_eq_or_eq_of_mem_extremePoints hx hy hz]
+
+end Collinear
 
 section IntrinsicInterior
 
