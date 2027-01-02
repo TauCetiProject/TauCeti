@@ -237,7 +237,7 @@ theorem integral_mul_right_eq_of_modularCharacter_smul {E : Type*} [NormedAddCom
   rw [P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g, hG, one_apply,
     NNReal.coe_one, one_smul]
 
-omit [MeasurableSpace G] [BorelSpace G] in
+omit [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
 /-- Let `G = P K` with `P` locally compact and `K` compact. Every continuous function on `K` which
 is invariant under left translation by `P ∩ K` extends to a continuous `δ_P`-equivariant function
 on `G`. The extension is unique, as its value at `p * k` is determined. -/

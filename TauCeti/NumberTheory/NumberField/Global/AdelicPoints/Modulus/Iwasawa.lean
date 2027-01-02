@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.LeviDecomposition
-import TauCeti.MeasureTheory.Measure.Haar.Complement
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Iwasawa
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
 import TauCeti.NumberTheory.NumberField.Countable
@@ -99,12 +98,9 @@ theorem isHaarMeasure_map_mul_mul :
     (((ν.prod (μ.withDensity fun m ↦ (modularCharacter (Subgroup.inclusion
         (quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸) m) : ℝ≥0∞)⁻¹)).prod κ).map
       fun x ↦ (x.1.1 * x.1.2 * x.2 : AdelicPoints (𝓞 K) K G)).IsHaarMeasure := by
-  have hc := h.isLocalComplement_quotientPointsSubgroup 𝔸
-  have hMN := hc.right_le.trans (h.quotientPointsSubgroup_le_normalizer 𝔸)
-  simpa only [hc.conjHaarChar_inclusion_eq_div (G := AdelicPoints (𝓞 K) K G) hMN,
-    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive h.reductive, one_apply,
-    div_one] using
-      hc.isHaarMeasure_map_mul_mul (G := AdelicPoints (𝓞 K) K G) hMN hPC ν μ κ
+  simp_rw [← h.conjHaarChar_inclusion_right_eq_modularCharacter]
+  exact (h.isLocalComplement_quotientPointsSubgroup 𝔸).isHaarMeasure_map_mul_mul
+    (G := AdelicPoints (𝓞 K) K G) _ hPC ν μ κ
 
 /-- **The adelic Iwasawa integration formula** for nonnegative measurable functions: if
 `G(𝔸_K) = P(𝔸_K) C` with `C` compact and `P = N ⋊ M`, then
@@ -116,12 +112,9 @@ theorem exists_lintegral_eq_mul_lintegral_mul_mul (μG : Measure (AdelicPoints (
       ∫⁻ x, f x ∂μG = c * ∫⁻ k, ∫⁻ m, (modularCharacter (Subgroup.inclusion
         (quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸) m) : ℝ≥0∞)⁻¹ *
           ∫⁻ n, f (n * m * k) ∂ν ∂μ ∂κ := by
-  have hc := h.isLocalComplement_quotientPointsSubgroup 𝔸
-  have hMN := hc.right_le.trans (h.quotientPointsSubgroup_le_normalizer 𝔸)
-  simpa only [hc.conjHaarChar_inclusion_eq_div (G := AdelicPoints (𝓞 K) K G) hMN,
-    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive h.reductive, one_apply,
-    div_one] using
-      hc.exists_lintegral_eq_mul_lintegral_mul_mul (G := AdelicPoints (𝓞 K) K G) hMN hPC μG ν μ κ
+  simp_rw [← h.conjHaarChar_inclusion_right_eq_modularCharacter]
+  exact (h.isLocalComplement_quotientPointsSubgroup 𝔸).exists_lintegral_eq_mul_lintegral_mul_mul
+    (G := AdelicPoints (𝓞 K) K G) _ hPC μG ν μ κ
 
 /-- **The adelic Iwasawa integration formula** for integrable functions: if `G(𝔸_K) = P(𝔸_K) C` with
 `C` compact and `P = N ⋊ M`, then
@@ -133,13 +126,9 @@ theorem exists_integral_eq_smul_integral_mul_mul {E : Type*} [NormedAddCommGroup
       ∫ x, f x ∂μG = c • ∫ k, ∫ m, (modularCharacter (Subgroup.inclusion
         (quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸) m) : ℝ)⁻¹ •
           ∫ n, f (n * m * k) ∂ν ∂μ ∂κ := by
-  have hc := h.isLocalComplement_quotientPointsSubgroup 𝔸
-  have hMN := hc.right_le.trans (h.quotientPointsSubgroup_le_normalizer 𝔸)
-  simpa only [hc.conjHaarChar_inclusion_eq_div (G := AdelicPoints (𝓞 K) K G) hMN,
-    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive h.reductive, one_apply,
-    div_one] using
-      hc.exists_integral_eq_smul_integral_mul_mul (G := AdelicPoints (𝓞 K) K G) (E := E) hMN hPC
-        μG ν μ κ
+  simp_rw [← h.conjHaarChar_inclusion_right_eq_modularCharacter]
+  exact (h.isLocalComplement_quotientPointsSubgroup 𝔸).exists_integral_eq_smul_integral_mul_mul
+    (G := AdelicPoints (𝓞 K) K G) _ hPC μG ν μ κ
 
 /-- **Right invariance of the Iwasawa integral** of nonnegative measurable functions: for `G`
 connected reductive, `∫_C ∫_{M(𝔸_K)} δ_P(m)⁻¹ ∫_{N(𝔸_K)} f(n m k g) dn dm dk` does not depend on
@@ -152,13 +141,11 @@ theorem lintegral_mul_mul_mul_right_eq (hG : reductiveCommHopfAlgProperty K G)
       ∫⁻ k, ∫⁻ m, (modularCharacter (Subgroup.inclusion
         (quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸) m) : ℝ≥0∞)⁻¹ *
           ∫⁻ n, f (n * m * k) ∂ν ∂μ ∂κ := by
-  have hc := h.isLocalComplement_quotientPointsSubgroup 𝔸
-  have hMN := hc.right_le.trans (h.quotientPointsSubgroup_le_normalizer 𝔸)
-  simpa only [hc.conjHaarChar_inclusion_eq_div (G := AdelicPoints (𝓞 K) K G) hMN,
-    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive h.reductive, one_apply,
-    div_one, AdelicPoints.modularCharacter_adelicPoints_eq_one hG, ENNReal.coe_one, one_mul] using
-      hc.lintegral_mul_mul_mul_right_eq_modularCharacter_mul
-        (G := AdelicPoints (𝓞 K) K G) hMN hPC ν μ κ hf g
+  simp_rw [← h.conjHaarChar_inclusion_right_eq_modularCharacter]
+  refine (Subgroup.IsLocalComplement.lintegral_mul_mul_mul_right_eq_modularCharacter_mul
+    (G := AdelicPoints (𝓞 K) K G) (h.isLocalComplement_quotientPointsSubgroup 𝔸)
+      _ hPC ν μ κ hf g).trans ?_
+  rw [AdelicPoints.modularCharacter_adelicPoints_eq_one hG, one_apply, ENNReal.coe_one, one_mul]
 
 /-- **Right invariance of the Iwasawa integral** of integrable functions, for instance of continuous
 functions with compact support: for `G` connected reductive,
@@ -173,13 +160,11 @@ theorem integral_mul_mul_mul_right_eq {E : Type*} [NormedAddCommGroup E] [Normed
       ∫ k, ∫ m, (modularCharacter (Subgroup.inclusion
         (quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸) m) : ℝ)⁻¹ •
           ∫ n, f (n * m * k) ∂ν ∂μ ∂κ := by
-  have hc := h.isLocalComplement_quotientPointsSubgroup 𝔸
-  have hMN := hc.right_le.trans (h.quotientPointsSubgroup_le_normalizer 𝔸)
-  simpa only [hc.conjHaarChar_inclusion_eq_div (G := AdelicPoints (𝓞 K) K G) hMN,
-    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive h.reductive, one_apply,
-    div_one, AdelicPoints.modularCharacter_adelicPoints_eq_one hG, NNReal.coe_one, one_smul] using
-      hc.integral_mul_mul_mul_right_eq_modularCharacter_smul
-        (G := AdelicPoints (𝓞 K) K G) hMN hPC ν μ κ hf g
+  simp_rw [← h.conjHaarChar_inclusion_right_eq_modularCharacter]
+  refine (Subgroup.IsLocalComplement.integral_mul_mul_mul_right_eq_modularCharacter_smul
+    (G := AdelicPoints (𝓞 K) K G) (h.isLocalComplement_quotientPointsSubgroup 𝔸)
+      _ hPC ν μ κ hf g).trans ?_
+  rw [AdelicPoints.modularCharacter_adelicPoints_eq_one hG, one_apply, NNReal.coe_one, one_smul]
 
 end IsLeviDecomposition
 

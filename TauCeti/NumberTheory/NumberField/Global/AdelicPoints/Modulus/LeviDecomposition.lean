@@ -33,8 +33,10 @@ results for a semidirect product `P = N ⋊ M` which is the whole affine group.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsLeviDecomposition.conjHaarChar_eq_modularCharacter`: conjugation by
-  `p ∈ P(𝔸_K)` scales the Haar measures of `N(𝔸_K)` by `δ_P(p)`.
+* `TauCeti.HopfIdeal.IsLeviDecomposition.conjHaarChar_eq_modularCharacter`,
+  `TauCeti.HopfIdeal.IsLeviDecomposition.conjHaarChar_inclusion_right_eq_modularCharacter`:
+  conjugation by `p ∈ P(𝔸_K)`, and in particular by `m ∈ M(𝔸_K)`, scales the Haar measures of
+  `N(𝔸_K)` by `δ_P(p)`.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.modularCharacter_inclusion_left_eq_one`: `δ_P` is trivial
   on `N(𝔸_K)`.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.adjointModulus_map_mkQuotient_eq_modularCharacter`:
@@ -71,6 +73,19 @@ theorem conjHaarChar_eq_modularCharacter (h : P.IsLeviDecomposition N M)
     (G := AdelicPoints (𝓞 K) K G) _
     (AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive h.reductive) p
 
+/-- Let `P = N ⋊ M` be a Levi decomposition. Conjugation by `m ∈ M(𝔸_K)` scales the Haar measures
+of `N(𝔸_K)` by the modular character `δ_P(m)` of `P(𝔸_K)`. Here `M(𝔸_K)` is included directly in the
+normalizer of `N(𝔸_K)`, as in `Subgroup.IsLocalComplement.isHaarMeasure_map_mul_mul`. -/
+theorem conjHaarChar_inclusion_right_eq_modularCharacter (h : P.IsLeviDecomposition N M)
+    (m : quotientPointsSubgroup G.obj M 𝔸) :
+    Subgroup.conjHaarChar (G := AdelicPoints (𝓞 K) K G) (quotientPointsSubgroup G.obj N 𝔸)
+        (Subgroup.inclusion ((quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸).trans
+          (h.quotientPointsSubgroup_le_normalizer 𝔸)) m) =
+      modularCharacter
+        (Subgroup.inclusion (quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸) m) := by
+  rw [← h.conjHaarChar_eq_modularCharacter]
+  exact congrArg _ <| Subtype.ext <| by simp only [Subgroup.coe_inclusion]
+
 /-- For a Levi decomposition `P = N ⋊ M`, the modular character `δ_P` of `P(𝔸_K)` is trivial on
 `N(𝔸_K)`. So `δ_P(n m) = δ_P(m)` for `n ∈ N(𝔸_K)` and `m ∈ M(𝔸_K)`. -/
 theorem modularCharacter_inclusion_left_eq_one (h : P.IsLeviDecomposition N M)
@@ -96,18 +111,12 @@ theorem adjointModulus_map_mkQuotient_eq_modularCharacter (h : P.IsLeviDecomposi
   have : Algebra.FiniteType K (CommHopfAlgCat.quotient G.obj P) :=
     (FiniteTypeCommHopfAlgCat.quotient G P).property
   let r := CommHopfAlgCat.mkQuotient G.obj P
-  -- As subgroups of the affine group `P`, `N` is unipotent and `M` is reductive.
-  have hN : smoothUnipotentCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.quotient
-      (FiniteTypeCommHopfAlgCat.quotient G P) (N.map r.hom)) :=
-    (smoothUnipotentCommHopfAlgProperty K).prop_of_iso
-      (ObjectProperty.isoMk _ (r.quotientIsoQuotientQuotient rfl h.le_left)) h.smoothUnipotent
+  -- As a subgroup of the affine group `P`, `M` is reductive.
   have hM : reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.quotient G P) (M.map r.hom)) :=
     (reductiveCommHopfAlgProperty K).prop_of_iso
       (ObjectProperty.isoMk _ (r.quotientIsoQuotientQuotient rfl h.le_right)) h.reductive
-  have hN' := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).1 hN).2
   rw [AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_adjointModulus,
-    h.isComplement_map_mkQuotient.adjointModulus_eq_of_unipotent_of_reductive
-      h.isNormal_map_mkQuotient hN' hM]
+    h.isComplement_map_mkQuotient.adjointModulus_eq_of_reductive h.isNormal_map_mkQuotient hM]
 
 end TauCeti.HopfIdeal.IsLeviDecomposition

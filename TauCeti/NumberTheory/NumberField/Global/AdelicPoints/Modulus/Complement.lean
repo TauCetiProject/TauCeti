@@ -58,8 +58,8 @@ the complement is reductive by
 * `TauCeti.HopfIdeal.IsComplement.modularCharacter_mul`,
   `TauCeti.HopfIdeal.IsComplement.modularCharacter_mul_of_unipotent_of_reductive`: the modular
   character in the coordinates `(n, m)`.
-* `TauCeti.HopfIdeal.IsComplement.adjointModulus_eq_of_unipotent_of_reductive`: for `N` unipotent
-  and `M` reductive, the modulus on `N` is the modulus of `P`.
+* `TauCeti.HopfIdeal.IsComplement.adjointModulus_eq_of_reductive`: for `M` reductive, the modulus on
+  `N` is the modulus of `P`.
 * `TauCeti.HopfIdeal.IsComplement.isMulRightInvariant_map_mul_of_unipotent_of_reductive`,
   with `Subgroup.IsComplement'.isFiniteMeasureOnCompacts_map_mul` and
   `Subgroup.IsComplement'.isOpenPosMeasure_map_mul`: the right Haar measure `dn dm`.
@@ -193,24 +193,16 @@ theorem modularCharacter_mul_of_unipotent_of_reductive (hIJ : I.IsComplement J) 
     one_apply, one_mul, one_mul]
 
 /-- **The modulus of a parabolic subgroup is the modulus on its unipotent radical.** Let `P = N ⋊ M`
-with `N` unipotent and `M` connected reductive. Then
-`‖det(Ad(x) | Lie N)‖ = ‖det(Ad(x) | Lie P)‖` for every adelic point `x` of `P`. -/
-theorem adjointModulus_eq_of_unipotent_of_reductive (hIJ : I.IsComplement J) (hI : I.IsNormal)
-    (hN : unipotentCommHopfAlgProperty K (CommHopfAlgCat.quotient P I))
+with `M` connected reductive. Then `‖det(Ad(x) | Lie N)‖ = ‖det(Ad(x) | Lie P)‖` for every adelic
+point `x` of `P`. -/
+theorem adjointModulus_eq_of_reductive (hIJ : I.IsComplement J) (hI : I.IsNormal)
     (hM : reductiveCommHopfAlgProperty K (.of K (P ⧸ J.toIdeal))) :
     hI.adjointModulus = AdelicPoints.adjointModulus K P := by
   ext1 x
   obtain ⟨⟨n, m⟩, rfl⟩ := (hIJ.isComplement'_adelicPoints (𝓞 K) hI).surjective x
   ext1
-  -- The modulus on `N` is trivial at `n`, because `N(𝔸_K)` is unimodular.
-  have hn := hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI
-    (Subgroup.inclusion Subgroup.le_normalizer n)
-  rw [Subgroup.conjHaarChar_inclusion_eq_modularCharacter,
-    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_unipotent hN, one_apply,
-    Subgroup.coe_inclusion] at hn
-  rw [← AdelicPoints.modularCharacter_eq_adjointModulus,
-    hIJ.modularCharacter_mul_of_unipotent_of_reductive hI hN hM, map_mul, Units.val_mul, ← hn,
-    one_mul]
+  rw [hIJ.adelicPoints_adjointModulus_mul_eq_mul_modularCharacter hI,
+    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive hM, one_apply, mul_one]
 
 /-- **The right Haar measure of a parabolic subgroup over the adeles.** Let `P = N ⋊ M` with `N`
 unipotent and `M` connected reductive, and let `ν` and `μ` be Haar measures of `N(𝔸_K)` and
