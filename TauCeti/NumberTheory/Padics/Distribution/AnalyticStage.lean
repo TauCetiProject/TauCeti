@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.Padics.Disc
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.NatLERec
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
+import TauCeti.Data.Nat.Choose.Pascal
 import TauCeti.Data.ZMod.Cast
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 import Mathlib.Algebra.GroupWithZero.Action.Regular
@@ -535,14 +536,8 @@ theorem reexpandScalar_zero_right (s t : ℤ_[p]) (n : ℕ) : reexpandScalar s t
 theorem reexpandScalar_succ_succ (s t : ℤ_[p]) (n j : ℕ) :
     reexpandScalar s t (n + 1) (j + 1) =
       s * reexpandScalar s t n (j + 1) + t * reexpandScalar s t n j := by
-  simp only [reexpandScalar, Nat.add_sub_add_right, Nat.choose_succ_succ', Nat.cast_add]
-  rcases lt_trichotomy j n with hjn | rfl | hjn
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hjn
-    rw [show j + m + 1 - (j + 1) = m by omega, show j + m + 1 - j = m + 1 by omega]
-    ring
-  · simp [Nat.choose_succ_self, pow_succ]
-    ring
-  · simp [Nat.choose_eq_zero_of_lt hjn, Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_lt hjn)]
+  simp only [reexpandScalar, Nat.add_sub_add_right]
+  linear_combination t ^ (j + 1) * Nat.cast_choose_succ_succ_mul_pow n j s
 
 /-- The binomial theorem in re-expansion scalars: `∑ⱼ wʲ R(n, j) = (s + t w)ⁿ`, the sum running
 over the degrees `j ≤ n`. -/

@@ -13,6 +13,7 @@ import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Vandermonde's identity for finitely many groups
@@ -229,13 +230,11 @@ namespace Nat
 `∑_{k ≤ m} C(m, k) C(n, k) = C(m + n, m)`, which for `m = n` is `Nat.sum_range_choose_sq`. -/
 theorem sum_range_choose_mul_choose_add (m n r : ℕ) :
     ∑ k ∈ Finset.range (m + 1), m.choose k * n.choose (k + r) = (m + n).choose (m + r) := by
-  rw [add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    Finset.eventually_constant_sum (u := fun k ↦ m.choose k * n.choose (m + r - k)) (N := m + 1)
-      (fun k hk ↦ by simp [choose_eq_zero_of_lt (succ_le_iff.1 hk)]) (by omega),
-    ← Finset.sum_range_reflect fun k ↦ m.choose k * n.choose (m + r - k)]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-  rw [show m + 1 - 1 - k = m - k by omega, choose_symm hk, show m + r - (m - k) = k + r by omega]
+  have h := Finset.sum_antidiagonal_choose_mul_pow m r n (1 : ℕ)
+  simp only [one_pow, mul_one, cast_id] at h
+  rw [add_choose_eq, h]
+  exact (Finset.eventually_constant_sum
+    (fun k hk ↦ by simp [choose_eq_zero_of_lt (succ_le_iff.1 hk)]) (by omega)).symm
 
 open Polynomial in
 /-- The alternating convolution `∑_{j ≤ n} (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for
