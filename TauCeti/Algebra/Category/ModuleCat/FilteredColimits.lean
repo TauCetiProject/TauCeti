@@ -15,7 +15,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Colimits
 
 The forgetful functor from `ModuleCat.{u} R` to `Type u` preserves filtered colimits with no
 constraint between the ring universe `v` and the module universe `u`
-(`ModuleCat.forget_preservesFilteredColimits`), factoring through `AddCommGrpCat.{u}`.
+(`ModuleCat.forget_preservesFilteredColimits`), factoring through `AddCommGrpCat.{u}`. It also
+preserves the filtered colimits indexed by a category in a smaller universe
+(`ModuleCat.forget_preservesColimitsOfShape`).
 
 It also records a recognition criterion with no universe constraints at all: a cocone of modules
 is colimiting as soon as its legs are jointly surjective and any two elements with the same image
@@ -48,7 +50,7 @@ open CategoryTheory Limits
 
 namespace ModuleCat
 
-universe u v
+universe u v w w'
 
 /-- Forgetting modules preserves filtered colimits with no constraint between the ring universe
 and the module universe. -/
@@ -58,6 +60,16 @@ instance forget_preservesFilteredColimits (R : Type v) [Ring R] :
     Limits.comp_preservesColimitsOfShape
       (CategoryTheory.forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
       (CategoryTheory.forget AddCommGrpCat.{u})
+
+/-- Forgetting modules preserves the filtered colimits indexed by a category whose objects and
+morphisms lie in universes smaller than that of the modules. Use it with explicit universes, as
+unification does not find them. -/
+theorem forget_preservesColimitsOfShape (R : Type v) [Ring R] (J : Type w) [Category.{w'} J]
+    [IsFiltered J] :
+    PreservesColimitsOfShape J (CategoryTheory.forget (ModuleCat.{max u w w'} R)) :=
+  have := preservesFilteredColimitsOfSize_shrink.{w, max u w w', w', max u w w'}
+    (CategoryTheory.forget (ModuleCat.{max u w w'} R))
+  PreservesFilteredColimitsOfSize.preserves_filtered_colimits J
 
 end ModuleCat
 
@@ -91,12 +103,7 @@ theorem ι_apply_eq_zero_iff_of_isDirectedOrder {ι : Type} [Preorder ι] [IsDir
     {F : ι ⥤ ModuleCat.{v} R} {c : Cocone F} (hc : IsColimit c) {i : ι} (x : F.obj i) :
     c.ι.app i x = 0 ↔ ∃ (j : ι) (hij : i ≤ j), F.map (homOfLE hij) x = 0 := by
   have : Nonempty ι := ⟨i⟩
-  -- The forgetful functor preserves filtered colimits in every universe, as it does for abelian
-  -- groups. The instance is supplied by hand, as instance search gets stuck on universe
-  -- constraints.
-  have : PreservesColimitsOfShape ι (forget (ModuleCat.{v} R)) :=
-    inferInstanceAs (PreservesColimitsOfShape ι (forget₂ (ModuleCat.{v} R)
-      AddCommGrpCat.{v} ⋙ forget AddCommGrpCat.{v}))
+  have := ModuleCat.forget_preservesColimitsOfShape.{v} R ι
   exact (hc.ι_apply_eq_zero_iff x).trans
     ⟨fun ⟨j, f, h⟩ ↦ ⟨j, leOfHom f, h⟩, fun ⟨j, hij, h⟩ ↦ ⟨j, homOfLE hij, h⟩⟩
 
