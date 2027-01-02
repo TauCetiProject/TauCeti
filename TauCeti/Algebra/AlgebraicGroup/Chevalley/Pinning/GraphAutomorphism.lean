@@ -134,13 +134,12 @@ private theorem hom_mem_borel {φ : (t.scChevalleyDatum ht).coordinateHopfAlgebr
     (hf : f ∈ (t.scChevalleyDatum ht).pinning.borel) :
     φ.hom f ∈ (t.scChevalleyDatum ht).pinning.borel := by
   rw [ChevalleyDatum.pinning_borel] at hf ⊢
-  -- Test on the universal point of the Borel subgroup.
-  rw [← CommHopfAlgCat.universalPoint_apply_eq_zero_iff, ← BialgHom.mapDomain_apply_apply]
-  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ (.of ℤ _) _).mp ?_ f hf
+  refine HopfIdeal.map_le_iff.mp
+    ((HopfIdeal.le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g hg ↦ ?_) hf
+  rw [ChevalleyDatum.mem_quotientPointsSubgroup_unipotentTorusIdeal_weightDegree_iff] at hg
+  refine (φ.hom.mem_quotientPointsSubgroup_map_iff _ A g).mpr ?_
   exact ((t.scChevalleyDatum ht).mem_quotientPointsSubgroup_unipotentTorusIdeal_weightDegree_iff
-    _).mpr (hφ (.of ℤ _) _ (((t.scChevalleyDatum ht)
-      |>.mem_quotientPointsSubgroup_unipotentTorusIdeal_weightDegree_iff _).mp
-        (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _ _)))
+    _).mpr (hφ A g hg)
 
 /-- An automorphism whose inverse induces the graph automorphism on points is pinned. -/
 private theorem isPinnedIso_of_forall (he : ∀ (A : CommAlgCat.{0} ℤ)
@@ -252,9 +251,8 @@ theorem mapDomain_mapIso_inv_of_isPinnedIso
     (A := CommAlgCat.of ℤ B) |>.surjective g
   have h := mulEquiv_mapDomain_inv_of_isPinnedIso he (A := .of ℤ B) x
   rw [← h, ChevalleyDatum.baseChangePointsMulEquiv_mulEquiv,
-    ChevalleyDatum.baseChangePointsMulEquiv_mulEquiv, BialgHom.baseChangePointsMulEquiv_mapDomain]
-  -- The scalar extension of a morphism is by definition the tensor product with the identity.
-  rfl
+    ChevalleyDatum.baseChangePointsMulEquiv_mulEquiv, BialgHom.baseChangePointsMulEquiv_mapDomain,
+    Functor.mapIso_inv, CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.hom_baseChangeMap]
 
 variable [ConnectedSpace (PrimeSpectrum R)]
   {e' : CommHopfAlgCat.baseChange (K := R) (t.scChevalleyDatum ht).coordinateHopfAlgebra ≅

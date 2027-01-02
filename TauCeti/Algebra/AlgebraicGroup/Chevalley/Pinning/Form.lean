@@ -82,8 +82,8 @@ theorem twistedMapValue_ofIso_mapIso {R : Type} [CommRing R]
           ((t.scChevalleyDatum ht).pointsPresentation B) φ g)) := by
   rw [← mapDomain_mapIso_inv_of_isPinnedIso he, ← ChevalleyDatum.mapValue_baseChangePointsMulEquiv,
     BialgEquiv.twistedMapValue_def, MonoidHom.comp_apply]
-  -- The inverse of `CommHopfAlgCat.ofIso` is by definition the inverse of the isomorphism.
-  rfl
+  exact congrArg (BialgHom.mapDomain · _)
+    (BialgHom.ext fun x ↦ _root_.CommHopfAlgCat.ofIso_symm_apply _ x)
 
 section Form
 
@@ -104,11 +104,13 @@ private theorem symm_one_tmul_eq_smul
     (_root_.CommHopfAlgCat.ofIso f).symm (1 ⊗ₜ _root_.CommHopfAlgCat.ofIso
         ((CommHopfAlgCat.baseChangeFunctor (K := R)).mapIso e) h) =
       s • (_root_.CommHopfAlgCat.ofIso f).symm (1 ⊗ₜ h) := by
-  rw [← Iso.eq_comp_inv] at hf
+  rw [← Iso.eq_comp_inv, Functor.mapIso_hom] at hf
   refine (BialgEquiv.symm_one_tmul_eq_smul_iff _).mpr ?_ h
-  -- Both sides are the homomorphisms underlying `hf`, by the definitions of `CommHopfAlgCat.ofIso`
-  -- and of the scalar extension of a morphism.
-  exact congrArg CommHopfAlgCat.Hom.hom hf
+  have hsymm : (_root_.CommHopfAlgCat.ofIso f).symm.toBialgHom = f.inv.hom :=
+    BialgHom.ext fun x ↦ _root_.CommHopfAlgCat.ofIso_symm_apply f x
+  rw [hsymm, CommHopfAlgCat.coe_ofIso, ← CommHopfAlgCat.hom_baseChangeMap,
+    ← CommHopfAlgCat.baseChangeFunctor_map, ← _root_.CommHopfAlgCat.hom_comp, ← hf,
+    _root_.CommHopfAlgCat.hom_ofHom]
 
 /-- **The points of a quasi-split form are the fixed points of a graph–field endomorphism.** Let `f`
 be a splitting over `S` of a form `G` over `R` of the simply connected Chevalley group `𝒢`, and
