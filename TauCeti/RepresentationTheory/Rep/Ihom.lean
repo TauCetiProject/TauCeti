@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.CategoryTheory.Monoidal.Closed.Kernels
+public import TauCeti.CategoryTheory.Monoidal.Closed.TensorEvaluation
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 import TauCeti.LinearAlgebra.LinearMap.Comp
@@ -60,6 +61,10 @@ Two maps of the closed monoidal structure are evaluated here: precomposition wit
 (`Rep.pre_app_hom_apply`) and the isomorphism `M ≅ Homₖ(k, M)`, which sends `m` to `r ↦ r • m`
 (`Rep.unitNatIso_hom_app_hom_apply`) and whose inverse `MonoidalClosed.unitIsoSelf` evaluates a
 linear map at `1` (`Rep.unitIsoSelf_hom_hom_apply`, with inverse `Rep.unitIsoSelf_inv_hom_apply`).
+
+The evaluation `X ⊗ Homₖ(X, A) ⟶ A` is `x ⊗ ℓ ↦ ℓ x` (`Rep.ihom_ev_app_hom_tmul`), and the
+evaluation with an additional tensor factor on the left, `CategoryTheory.MonoidalClosed.tensorEv`,
+is `(m ⊗ x) ⊗ ℓ ↦ m ⊗ ℓ x` (`Rep.tensorEv_hom_tmul`).
 -/
 
 public section
@@ -296,6 +301,27 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_i
     Representation.IntertwiningMap.comp_apply, hev]
   exact TensorProduct.uncurry_flip_add_uncurry_flip (f := S.f.hom.toLinearMap)
     (g := S.g.hom.toLinearMap) hr hs hrs (LinearMap.congr_fun hb' x) (LinearMap.congr_fun ha' x)
+
+/-- The evaluation of `Rep k G` sends `x ⊗ ℓ` to `ℓ x`. -/
+-- Match before the coercions of the tensor product representation are simplified.
+@[simp↓]
+theorem ihom_ev_app_hom_tmul (X A : Rep.{u} k G) (x : X) (ℓ : (ihom X).obj A) :
+    ((ihom.ev X).app A).hom (x ⊗ₜ[k] ℓ) = DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x := by
+  rw [← Representation.IntertwiningMap.toLinearMap_apply, Rep.ihom_ev_app_hom]
+  -- `rw [TensorProduct.uncurry_apply]` fails here: the domain is `(ihom X ⋙ tensorLeft X).obj A`,
+  -- the tensor product with `X →ₗ[k] A` only after unfolding the functors and the internal hom.
+  exact TensorProduct.uncurry_apply (LinearMap.id (R := k) (M := X.V →ₗ[k] A.V)).flip x ℓ
+
+/-- The evaluation with an additional tensor factor sends `(m ⊗ x) ⊗ ℓ` to `m ⊗ ℓ x`. -/
+-- Match before the coercions of the tensor product representation are simplified.
+@[simp↓]
+theorem tensorEv_hom_tmul (M X A : Rep.{u} k G) (m : M) (x : X) (ℓ : (ihom X).obj A) :
+    (MonoidalClosed.tensorEv M X A).hom ((m ⊗ₜ[k] x) ⊗ₜ[k] ℓ) =
+      m ⊗ₜ[k] DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x := by
+  rw [MonoidalClosed.tensorEv_def, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+    Rep.hom_hom_associator, Rep.hom_whiskerLeft, Representation.Equiv.coe_toIntertwiningMap,
+    Representation.TensorProduct.assoc_apply, Representation.IntertwiningMap.lTensor_apply,
+    ihom_ev_app_hom_tmul]
 
 end Monoidal
 
