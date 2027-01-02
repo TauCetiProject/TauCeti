@@ -467,6 +467,7 @@ theorem exactK0_add_add_eq_add_add_of_exact {M₁ M₂ M₃ M₄ M₅ M₆ : Typ
 
 /-- A morphism of finitely generated projective modules is an inflation exactly when it is injective
 with projective cokernel. -/
+@[simp]
 theorem finiteProjectiveModulesExactStructure_isInflation_iff
     {X Y : (finiteProjectiveModules R).FullSubcategory} (i : X ⟶ Y) :
     (finiteProjectiveModulesExactStructure R).IsInflation i ↔
@@ -491,6 +492,7 @@ theorem finiteProjectiveModulesExactStructure_isInflation_iff
 
 /-- A morphism of finitely generated projective modules is a deflation exactly when it is
 surjective. -/
+@[simp]
 theorem finiteProjectiveModulesExactStructure_isDeflation_iff
     {X Y : (finiteProjectiveModules R).FullSubcategory} (p : X ⟶ Y) :
     (finiteProjectiveModulesExactStructure R).IsDeflation p ↔ Function.Surjective p.hom.hom := by

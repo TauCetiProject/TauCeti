@@ -152,28 +152,34 @@ section Inverse
 
 variable {K} (I : NonemptyInterval (Submodule K V))
 
-/-- The quotient `(W₁ ∩ P) / (W₀ ∩ P)` of subspaces `W₀ ≤ W₁` of `V = K ⊗ P`, as a finitely generated
-projective module. -/
+omit [IsLocalizedModule R⁰ f] in
+/-- For subspaces `W₀ ≤ W₁` of `V = K ⊗ P`, the module `(W₁ ∩ P) / (W₀ ∩ P)` is finitely generated
+and projective. -/
+theorem finiteProjectiveModules_quotient_submoduleOf :
+    finiteProjectiveModules R (.of R ((I.snd.restrictScalars R).comap f ⧸
+      ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f))) := by
+  obtain ⟨N, hN⟩ := ((I.snd.restrictScalars R).comap f).isComplemented_of_projective_quotient
+  have := Module.Finite.of_isCompl hN
+  have : Module.IsTorsionFree R (_ ⧸
+      ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)) := by
+    rw [Submodule.submoduleOf]
+    exact Submodule.isTorsionFree_quotient_comap _ _
+  exact finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (_ ⧸ _)),
+    inferInstanceAs (Module.Projective R (_ ⧸ _))⟩
+
+/-- The quotient `(W₁ ∩ P) / (W₀ ∩ P)` of subspaces `W₀ ≤ W₁` of `V = K ⊗ P`, as a finitely
+generated projective module. -/
 abbrev layerQuotient : (finiteProjectiveModules R).FullSubcategory :=
   ⟨.of R ((I.snd.restrictScalars R).comap f ⧸
       ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)),
-    by
-      have : Module.Finite R ((I.snd.restrictScalars R).comap f) :=
-        (finiteProjectiveModules_iff.1
-          (ofSubmodule _ (Submodule.projective_quotient_comap_restrictScalars f I.snd)).property).1
-      refine finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (_ ⧸ _)),
-        Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors.2
-          (Submodule.isClosed_saturation_iff.2 fun r hr x hx ↦ ?_)⟩
-      rw [Submodule.mem_submoduleOf, Submodule.coe_smul] at hx
-      exact Submodule.mem_submoduleOf.2 (Submodule.isClosed_saturation_iff.1
-        (Submodule.isClosed_saturation_comap K R⁰ f I.fst) r hr x hx)⟩
+    finiteProjectiveModules_quotient_submoduleOf f I⟩
 
 /-- The projection of `W₁ ∩ P` onto the quotient `(W₁ ∩ P) / (W₀ ∩ P)`. -/
 abbrev layerProjection :
-    ofSubmodule _ (Submodule.projective_quotient_comap_restrictScalars f I.snd) ⟶
-      layerQuotient f I :=
+    ofSubmodule ((I.snd.restrictScalars R).comap f) inferInstance ⟶ layerQuotient f I :=
   ObjectProperty.homMk (ModuleCat.ofHom (Submodule.mkQ _))
 
+omit [IsLocalizedModule R⁰ f] in
 /-- The projection of `W₁ ∩ P` onto `(W₁ ∩ P) / (W₀ ∩ P)` is a deflation. -/
 theorem isDeflation_layerProjection :
     (finiteProjectiveModulesExactStructure R).IsDeflation (layerProjection f I) :=
@@ -182,8 +188,7 @@ theorem isDeflation_layerProjection :
 /-- The layer of the span `(W₁ ∩ P) / (W₀ ∩ P) ↞ W₁ ∩ P ↣ P`, seen in `V`, is `(W₀, W₁)`. -/
 theorem map_layer_layerProjection :
     (layer (homMk (layerProjection f I) (isDeflation_layerProjection f I) _
-      (isInflation_ofSubmoduleι _
-        (Submodule.projective_quotient_comap_restrictScalars f I.snd)))).map
+      (isInflation_ofSubmoduleι _ inferInstance))).map
         (OrderHom.ofClass (admissibleSubobjectOrderIsoSubmodule K f)) = I := by
   have h : (I.fst.restrictScalars R).comap f ≤ (I.snd.restrictScalars R).comap f :=
     Submodule.comap_mono I.fst_le_snd
@@ -206,8 +211,7 @@ theorem rankFiltration_layerQuotient : rankFiltration (rankFunction R) m
     (mk (finiteProjectiveModulesExactStructure R) (layerQuotient f J.val)) := by
   refine (rankFiltration_iff_layer_ne_top (rankFunction R) hP
     (homMk (layerProjection f J.val) (isDeflation_layerProjection f J.val) _
-      (isInflation_ofSubmoduleι _
-        (Submodule.projective_quotient_comap_restrictScalars f J.val.snd)))).2
+      (isInflation_ofSubmoduleι _ inferInstance))).2
     fun h ↦ J.property ?_
   rw [← map_layer_layerProjection f J.val, h]
   ext1
@@ -218,7 +222,7 @@ theorem rankFiltration_layerQuotient : rankFiltration (rankFunction R) m
 abbrev spanOfLayer : CostructuredArrow (rankFiltration (rankFunction R) m).ι
     (mk (finiteProjectiveModulesExactStructure R) P) :=
   spanOver (rankFiltration_layerQuotient f hP J) (isDeflation_layerProjection f J.val)
-    (isInflation_ofSubmoduleι _ (Submodule.projective_quotient_comap_restrictScalars f J.val.snd))
+    (isInflation_ofSubmoduleι _ inferInstance)
 
 /-- **The inverse of `toLayerPoset` is `W ↦ W ∩ P`**: the layer of the span
 `(W₁ ∩ P) / (W₀ ∩ P) ↞ W₁ ∩ P ↣ P` is `(W₀, W₁)`. -/

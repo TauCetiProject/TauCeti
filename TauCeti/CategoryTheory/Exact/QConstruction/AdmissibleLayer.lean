@@ -242,7 +242,7 @@ theorem layer_eq_top_iff {X Y : C} (f : mk E X ⟶ mk E Y) : layer f = ⊤ ↔ I
   obtain ⟨K, k, hkp, h⟩ := (E.isDeflation_iff p).1 hp
   have := hi.mono
   have hpair := E.isKernelCokernelPair _ h
-  rw [isIso_homMk_iff, NonemptyInterval.ext_iff, Prod.ext_iff, layer_fst, layer_snd,
+  simp only [isIso_homMk_iff, NonemptyInterval.ext_iff, Prod.ext_iff, layer_fst, layer_snd,
     mapAdmissibleSubobject_homMk_top, mapAdmissibleSubobject_homMk_bot h,
     NonemptyInterval.fst_top, NonemptyInterval.snd_top, AdmissibleSubobject.mk_eq_top_iff,
     AdmissibleSubobject.mk_eq_bot_iff]
@@ -275,10 +275,9 @@ theorem layer_le_layer_iff [E.inflations.HasOfPostcompProperty E.inflations] {X 
   obtain ⟨M', p', hp', i', hi', rfl⟩ := homMk_surjective f'
   obtain ⟨K, k, hkp, h⟩ := (E.isDeflation_iff p).1 hp
   obtain ⟨K', k', hkp', h'⟩ := (E.isDeflation_iff p').1 hp'
-  rw [NonemptyInterval.le_def, layer_fst, layer_fst, layer_snd, layer_snd,
-    mapAdmissibleSubobject_homMk_top, mapAdmissibleSubobject_homMk_top,
+  simp only [NonemptyInterval.le_def, layer_fst, layer_snd, mapAdmissibleSubobject_homMk_top,
     mapAdmissibleSubobject_homMk_bot h, mapAdmissibleSubobject_homMk_bot h',
-    AdmissibleSubobject.mk_le_mk_iff, AdmissibleSubobject.mk_le_mk_iff] at hle
+    AdmissibleSubobject.mk_le_mk_iff] at hle
   obtain ⟨⟨w, hw⟩, t, rfl⟩ := hle
   have := hi'.mono
   have ht : E.IsInflation t := E.inflations.of_postcomp (W' := E.inflations) t i' hi' hi
@@ -296,13 +295,13 @@ theorem layer_le_layer_iff [E.inflations.HasOfPostcompProperty E.inflations] {X 
     ⟨hpair.desc _ hkq, hpair.g_desc _ _⟩
   have hc' : E.IsDeflation c :=
     E.deflations.of_precomp (W' := E.deflations) p' c hp' (hc ▸ hq)
+  have hcp : ofDeflation c hc' ≫ ofDeflation p' hp' = ofDeflation (pushout.inl t p) hq := by
+    simp only [← ofDeflation_comp hp' hc', hc]
   refine ⟨ofInflation _ (E.isStableUnderCobaseChange_inflations.of_isPushout sq.flip ht) ≫
     ofDeflation c hc', ?_⟩
-  rw [← ofDeflation_comp_ofInflation hp', Category.assoc, ← Category.assoc (ofDeflation c hc'),
-    ← ofDeflation_comp hp' hc']
-  simp only [hc]
-  rw [ofInflation_comp_ofDeflation_assoc _ _ (E.isPullback_of_isPushout_of_isInflation ht sq).flip,
-    ← ofInflation_comp ht hi', ofDeflation_comp_ofInflation]
+  simp only [← ofDeflation_comp_ofInflation, Category.assoc, reassoc_of% hcp,
+    ofInflation_comp ht hi',
+    ofInflation_comp_ofDeflation_assoc _ _ (E.isPullback_of_isPushout_of_isInflation ht sq).flip]
 
 /-! ### The comma category -/
 
