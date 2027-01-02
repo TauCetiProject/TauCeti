@@ -1294,14 +1294,11 @@ theorem Function.HasFiniteSupport.hasFiniteMulSupport_fun_rpow {α : Type*} (g :
 support, both sides equal `1`. -/
 theorem Real.rpow_finsum_of_pos {α : Type*} {a : ℝ} (ha : 0 < a) (f : α → ℝ) :
     a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i := by
-  by_cases hf : f.HasFiniteSupport
-  · rw [finsum_eq_sum f hf, finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
-      fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]), Real.rpow_sum_of_pos ha]
-  · rw [finsum_of_infinite_support hf, Real.rpow_zero]
-    rcases eq_or_ne a 1 with rfl | ha1
-    · simp
-    refine (finprod_of_infinite_mulSupport fun h ↦ hf (h.subset fun i hi h1 ↦ hi ?_)).symm
-    rwa [← Real.rpow_right_inj ha ha1, Real.rpow_zero]
+  have hpow (i) : 0 < a ^ f i := Real.rpow_pos_of_pos ha (f i)
+  have hprod : 0 < ∏ᶠ i, a ^ f i := finprod_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos) hpow
+  refine Real.log_injOn_pos (Real.rpow_pos_of_pos ha _) hprod ?_
+  rw [Real.log_rpow ha, Real.log_finprod hpow, finsum_mul]
+  simp only [Real.log_rpow ha]
 
 open scoped NNReal in
 /-- A real power of a `finprod` of nonnegative reals is the `finprod` of the powers, the
@@ -1438,10 +1435,7 @@ theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u ≤ 0) (
       refine ⟨e / (B + 1), by positivity, ?_⟩
       rw [mul_div_assoc', div_le_iff₀ (by positivity)]
       nlinarith
-    have himg : (fun c : ℝ ↦ a * c ^ (0 : ℝ)) '' {c | 0 < c ∧ B * c ≤ e} = {a} := by
-      ext y
-      simp [hne, eq_comm]
-    rw [himg, neg_zero, Real.rpow_zero, mul_one]
+    simp only [neg_zero, Real.rpow_zero, mul_one, hne.image_const]
     exact isGLB_singleton
   rcases hB.eq_or_lt with rfl | hB
   · have hS : {c : ℝ | 0 < c ∧ 0 * c ≤ e} = Set.Ioi 0 := by
