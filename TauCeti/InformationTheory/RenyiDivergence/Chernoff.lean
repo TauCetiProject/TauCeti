@@ -116,8 +116,8 @@ theorem klDiv_renyiMeasure_eq_klDiv_renyiMeasure_iff_isMaxOn (ha₀ : 0 < a) (ha
       IsMaxOn (fun b : ℝ ↦ ENNReal.ofReal (1 - b) * renyiDiv b μ ν) (Ioo 0 1) a := by
   by_cases h : renyiDiv a μ ν = ∞
   · have hs := (renyiDiv_eq_top_iff_mutuallySingular ha₀ ha₁).1 h
-    have hρ : renyiMeasure a μ ν = 0 := Measure.measure_univ_eq_zero.1 <| by
-      rw [renyiMeasure_univ, (hellingerIntegral_eq_zero_iff ha₀ ha₁).2 hs, zero_mul]
+    have hρ : renyiMeasure a μ ν = 0 :=
+      (renyiMeasure_eq_zero_iff_mutuallySingular ha₀ ha₁).2 hs
     refine iff_of_true (by simp [hρ]) (isMaxOn_iff.2 fun b _ ↦ ?_)
     rw [h, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.2 (sub_pos.2 ha₁))]
     exact le_top
