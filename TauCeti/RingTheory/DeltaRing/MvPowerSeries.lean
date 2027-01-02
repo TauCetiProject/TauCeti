@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.DeltaRing.Distinguished
 import TauCeti.RingTheory.DeltaRing.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Adic.Complete
 import TauCeti.RingTheory.MvPowerSeries.Dvd
-import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.RingTheory.MvPowerSeries.Ideal.Basic
 import TauCeti.RingTheory.MvPowerSeries.Units
