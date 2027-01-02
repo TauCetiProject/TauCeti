@@ -52,7 +52,9 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.cycleWalk_real_singleton`: the same, as real numbers, with the forward and
   backward steps `TauCeti.Probability.cycleWalk_real_singleton_add_one` and
   `TauCeti.Probability.cycleWalk_real_singleton_sub_one` on at least three states.
-* `TauCeti.Probability.transitionMatrix_cycleWalk`: the transition matrix is circulant.
+* `TauCeti.Probability.transitionMatrix_cycleStep` and
+  `TauCeti.Probability.transitionMatrix_cycleWalk`: the transition matrices of both walks are
+  circulant.
 * `TauCeti.Probability.transitionMatrix_cycleWalk_mulVec`: one step of the walk on functions.
 * `TauCeti.Probability.conductance_cycleWalk_half`: without drift, every edge of the cycle has
   weight `1 / (4 n)` under the uniform law.
@@ -75,11 +77,14 @@ the initial potential, which is at most `n² / 4`.
   every `t ≥ 1`.
 * `TauCeti.Probability.cycleStep_reaches`: the non-lazy walk reaches every state from every state,
   for every `p`.
-* `TauCeti.Probability.isIrreducible_cycleWalk`: the lazy walk is irreducible, for every drift.
+* `TauCeti.Probability.isIrreducible_cycleStep`, `TauCeti.Probability.isIrreducible_cycleWalk`: both
+  walks are irreducible, for every drift.
 * `TauCeti.Probability.meanHittingTime_dirac_cycleStep`: with uniform steps, the non-lazy walk has
   `E_x τ_y = k (n - k)`, where `k = (x - y).val`.
-* `TauCeti.Probability.meanHittingTime_uniformOn_cycleWalk`: with uniform steps, the lazy walk has
-  `E_π τ_y = (n² - 1) / 3` from the uniform law `π`.
+* `TauCeti.Probability.meanHittingTime_uniformOn_cycleStep`,
+  `TauCeti.Probability.meanHittingTime_uniformOn_cycleWalk`: with uniform steps, from the uniform
+  law `π`, the mean hitting time `E_π τ_y` is `(n² - 1) / 6` for the non-lazy walk and
+  `(n² - 1) / 3` for the lazy walk.
 
 ## References
 
@@ -122,6 +127,19 @@ theorem cycleStep_apply (p : I) (x : ZMod n) :
 /-- Every row of the nearest-neighbour walk on the cycle is a probability measure. -/
 instance (p : I) : IsMarkovKernel (cycleStep n p) :=
   ⟨fun x ↦ by rw [cycleStep_apply]; infer_instance⟩
+
+/-- The transition matrix of the nearest-neighbour walk on the cycle is circulant: its entry at
+`(x, y)` depends only on `x - y`. The two terms are added, so the formula also covers `n ≤ 2`, where
+the two neighbours coincide. -/
+theorem transitionMatrix_cycleStep (p : I) :
+    (cycleStep n p).transitionMatrix =
+      circulant (Pi.single (-1) (p : ℝ) + Pi.single 1 (1 - p : ℝ)) := by
+  ext x y
+  have h₁ : x - y = -1 ↔ y = x + 1 := by constructor <;> intro h <;> linear_combination -h
+  have h₂ : x - y = 1 ↔ y = x - 1 := by constructor <;> intro h <;> linear_combination -h
+  rw [Kernel.transitionMatrix_apply, cycleStep_apply, measureReal_bernoulliMeasure_singleton]
+  simp only [circulant_apply, Pi.add_apply, Pi.single_apply, h₁, h₂, add_apply,
+    Finsupp.single_apply]
 
 /-- The lazy walk on the cycle is the lazy version of the nearest-neighbour walk. -/
 theorem cycleWalk_eq_lazyKernel (p : I) : cycleWalk n p = (cycleStep n p).lazyKernel := by
@@ -510,11 +528,16 @@ theorem cycleStep_reaches (p : I) (x y : ZMod n) : (cycleStep n p).Reaches x y :
       exact bernoulliMeasure_singleton_left_ne_zero (unitInterval.pos_iff_ne_zero.2 hp)
     simpa using key h (y - x).val
 
+/-- The nearest-neighbour walk on the cycle is irreducible, for every drift. -/
+instance isIrreducible_cycleStep (p : I) :
+    Kernel.IsIrreducible Measure.count (cycleStep n p) :=
+  Kernel.isIrreducible_count_iff_forall_reaches.2 (cycleStep_reaches p)
+
 /-- The lazy walk on the cycle is irreducible, for every drift. -/
 instance isIrreducible_cycleWalk (p : I) :
     Kernel.IsIrreducible Measure.count (cycleWalk n p) := by
   rw [cycleWalk_eq_lazyKernel, Kernel.isIrreducible_lazyKernel_iff]
-  exact Kernel.isIrreducible_count_iff_forall_reaches.2 (cycleStep_reaches p)
+  infer_instance
 
 /-- **Hitting times on the cycle.** The mean hitting time from `x` to `y` of the nearest-neighbour
 walk on the cycle with uniform steps is `k (n - k)`, where `k` is the residue of `x - y`. -/
@@ -538,26 +561,34 @@ theorem meanHittingTime_dirac_cycleStep {p : I} (hp : (p : ℝ) = 1 / 2) (x y : 
     push_cast at h
     linarith
 
+/-- From the uniform law, the nearest-neighbour walk on the cycle with uniform steps has mean
+hitting time `(n² - 1) / 6` to every state. -/
+theorem meanHittingTime_uniformOn_cycleStep {p : I} (hp : (p : ℝ) = 1 / 2) (y : ZMod n) :
+    (cycleStep n p).meanHittingTime (uniformOn Set.univ) {y} =
+      ENNReal.ofReal (((n : ℝ) ^ 2 - 1) / 6) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hsum : ((n : ℝ) ^ 2 - 1) / 6 =
+      ((∑ x : ZMod n, (x - y).val * (n - (x - y).val) : ℕ) : ℝ) / n := by
+    rw [ZMod.sum_val_sub_eq_sum_range (fun k ↦ k * (n - k)), Nat.cast_sum,
+      Finset.sum_congr rfl fun k hk ↦ by
+        rw [Nat.cast_mul, Nat.cast_sub (Finset.mem_range.1 hk).le]]
+    simp only [mul_sub, ← sq, Finset.sum_sub_distrib, ← Finset.sum_mul]
+    rw [Finset.sum_range_natCast, Finset.sum_range_natCast_sq, eq_div_iff hn.ne']
+    ring
+  rw [Kernel.meanHittingTime_uniformOn_univ, hsum, ENNReal.ofReal_div_of_pos hn,
+    ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, ENNReal.div_eq_inv_mul, Nat.cast_sum, ZMod.card]
+  simp only [meanHittingTime_dirac_cycleStep hp]
+
 /-- From the uniform law, the lazy walk on the cycle with uniform steps has mean hitting time
 `(n² - 1) / 3` to every state. -/
 theorem meanHittingTime_uniformOn_cycleWalk {p : I} (hp : (p : ℝ) = 1 / 2) (y : ZMod n) :
     (cycleWalk n p).meanHittingTime (uniformOn Set.univ) {y} =
       ENNReal.ofReal (((n : ℝ) ^ 2 - 1) / 3) := by
-  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
-  have hsum : ((n : ℝ) ^ 2 - 1) / 3 =
-      2 * (((∑ x : ZMod n, (x - y).val * (n - (x - y).val) : ℕ) : ℝ) / n) := by
-    rw [ZMod.sum_val_sub_eq_sum_range (fun k ↦ k * (n - k)), Nat.cast_sum,
-      Finset.sum_congr rfl fun k hk ↦ by
-        rw [Nat.cast_mul, Nat.cast_sub (Finset.mem_range.1 hk).le]]
-    simp only [mul_sub, ← sq, Finset.sum_sub_distrib, ← Finset.sum_mul]
-    rw [Finset.sum_range_natCast, Finset.sum_range_natCast_sq, ← mul_div_assoc,
-      eq_div_iff hn.ne']
-    ring
   simp only [cycleWalk_eq_lazyKernel]
   rw [Kernel.meanHittingTime_lazyKernel _ (measurableSet_singleton y),
-    Kernel.meanHittingTime_uniformOn_univ, hsum, ENNReal.ofReal_mul zero_le_two,
-    ENNReal.ofReal_ofNat, ENNReal.ofReal_div_of_pos hn, ENNReal.ofReal_natCast,
-    ENNReal.ofReal_natCast, ENNReal.div_eq_inv_mul, Nat.cast_sum, ZMod.card]
-  simp only [meanHittingTime_dirac_cycleStep hp]
+    meanHittingTime_uniformOn_cycleStep hp, ← ENNReal.ofReal_ofNat,
+    ← ENNReal.ofReal_mul zero_le_two]
+  congr 1
+  ring
 
 end TauCeti.Probability

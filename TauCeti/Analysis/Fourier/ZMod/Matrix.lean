@@ -52,6 +52,8 @@ These identities are what turn a factorization of `F` into a factorization of it
   with first column `a`, with eigenvalue `ZMod.dft a k`.
 * `TauCeti.det_circulant`, `TauCeti.isUnit_circulant_iff`: its determinant is the product of
   those values, so it is invertible exactly when the transform of its first column has no zero.
+* `TauCeti.dft_single_neg_one_add_single_one`: the transform of a vector supported at `-1` and `1`,
+  in terms of the cosine and sine of `2πk/N`.
 * `TauCeti.dftMatrix_mul_shift`: the Fourier matrix intertwines the cyclic shift by `s` with
   the diagonal matrix whose entry at frequency `k` is `ZMod.stdAddChar (-(s * k))`.
 * `TauCeti.dft_mul_eq_addRingConvolution`: `N • dft (a * b) = dft a ⋆ᵣ₊ dft b`.
@@ -125,6 +127,28 @@ theorem dft_single {E : Type*} [AddCommGroup E] [Module ℂ E] (s : ZMod N) (c :
     ZMod.dft (Pi.single s c) = fun k ↦ ZMod.stdAddChar (-(s * k)) • c := by
   funext k
   simp [ZMod.dft_apply, Pi.single_apply]
+
+/-- The discrete Fourier transform of the vector with value `a` at `-1` and `b` at `1` takes at `k`
+the value `(a + b) cos θ + (a - b) i sin θ`, with `θ = 2πk/N`. For `N ≤ 2`, where `-1 = 1`, the two
+values are added. -/
+theorem dft_single_neg_one_add_single_one (a b : ℂ) (k : ZMod N) :
+    ZMod.dft (Pi.single (-1) a + Pi.single 1 b) k =
+      (a + b) * (Real.cos (2 * Real.pi * k.val / N) : ℝ) +
+        (a - b) * (Real.sin (2 * Real.pi * k.val / N) : ℝ) * Complex.I := by
+  set θ : ℝ := 2 * Real.pi * k.val / N with hθ
+  -- The character of index `k` takes the value `exp (i θ)` at `1`.
+  have hexp : ZMod.stdAddChar k = Complex.exp (θ * Complex.I) := by
+    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply, hθ]
+    congr 1
+    push_cast
+    ring
+  have hexp' : ZMod.stdAddChar (-k) = Complex.cos θ - Complex.sin θ * Complex.I := by
+    rw [AddChar.map_neg_eq_inv, hexp, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I,
+      Complex.cos_neg, Complex.sin_neg, neg_mul, sub_eq_add_neg]
+  rw [Complex.exp_mul_I] at hexp
+  simp only [map_add, dft_single, Pi.add_apply, neg_mul, one_mul, neg_neg, hexp, hexp', smul_eq_mul]
+  push_cast
+  ring
 
 /-- The cyclic shift by `s` moves the input at `j` to `j + s` and is diagonalized by the
 Fourier matrix with multiplier `ZMod.stdAddChar (-(s * k))` at frequency `k`. In particular,
