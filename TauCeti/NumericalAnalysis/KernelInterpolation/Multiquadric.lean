@@ -38,6 +38,8 @@ derivative of `φ`, where `m` is the order, is a positive multiple of `(c² + t)
 
 * `TauCeti.isCondPosDef_multiquadric`, `TauCeti.isCondPosDef_power`,
   `TauCeti.isCondPosDef_thinPlate`.
+* `TauCeti.sum_sum_mul_abs_sub_pow_three_mul_pos`: the cubic kernel `|s - t|³` on the line, written
+  out for finitely many sites.
 
 ## References
 
@@ -101,6 +103,34 @@ theorem isCondPosDef_power {β : ℝ} (hβ : 0 < β) (hβn : ∀ n : ℕ, β ≠
   congr 1
   push_cast
   ring
+
+/-- The cubic kernel on the line is conditionally positive definite of order `2`: for pairwise
+distinct sites `yᵢ` and a vector `b ≠ 0` with `∑ bᵢ = 0` and `∑ bᵢ yᵢ = 0`,
+`∑ᵢ ∑ⱼ bᵢ |yᵢ - yⱼ|³ bⱼ > 0`. -/
+theorem sum_sum_mul_abs_sub_pow_three_mul_pos {ι : Type*} [Fintype ι] {b y : ι → ℝ}
+    (hy : Function.Injective y) (hb : b ≠ 0) (h0 : ∑ i, b i = 0) (h1 : ∑ i, b i * y i = 0) :
+    0 < ∑ i, ∑ j, b i * |y i - y j| ^ 3 * b j := by
+  have hceil : ⌈(3 : ℝ) / 2⌉₊ = 2 := (Nat.ceil_eq_iff two_ne_zero).2 (by norm_num)
+  have hK := isCondPosDef_power (d := 1) (β := 3) (by norm_num) fun n hn ↦ by
+    have h3 : 3 = 2 * n := by exact_mod_cast hn
+    lia
+  rw [hceil] at hK
+  have hdist (i j : ι) :
+      ‖EuclideanSpace.single (0 : Fin 1) (y i) - EuclideanSpace.single 0 (y j)‖ = |y i - y j| := by
+    rw [← dist_eq_norm, PiLp.dist_single_same, Real.dist_eq]
+  have hpos := hK.sum_sum_pos (x := fun i ↦ EuclideanSpace.single 0 (y i))
+    (fun i j hij ↦ hy (by simpa using congrArg (fun x ↦ x 0) hij)) hb fun p hp ↦ ?_
+  · simpa [hdist] using hpos
+  · -- A polynomial of degree `< 2` in one variable is a combination of `1` and the coordinate.
+    simp only [MvPolynomial.eval_eq', Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun s hs ↦ ?_
+    have hdeg : s 0 < 2 := by
+      simpa [Finsupp.sum_fintype] using (MvPolynomial.le_totalDegree hs).trans_lt hp
+    simp only [Fin.prod_univ_one, mul_left_comm (b _), ← Finset.mul_sum]
+    interval_cases s 0
+    · simp [h0]
+    · simp [h1]
 
 /-- **Thin-plate splines.** For `k ≥ 1`, the kernel `(-1) ^ (k + 1) ‖x - y‖ ^ (2k) log ‖x - y‖` is
 conditionally positive definite of order `k + 1` on every `ℝᵈ`. The diagonal value is `0`, since
