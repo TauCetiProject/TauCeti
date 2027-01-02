@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.CountableAction
 public import TauCeti.Probability.Exchangeability.PathSpace.HewittSavage
 public import TauCeti.Probability.Process.PathLaw.FinitaryAction
+import TauCeti.Probability.Exchangeability.Family
 
 /-!
 # Exchangeable laws and ergodicity of the finitely supported permutation action
@@ -83,27 +84,15 @@ The converse of `ExchangeableLaw.smulInvariantMeasure`; the sequence form of the
 `jointlyExchangeable_of_smulInvariantMeasure` for arrays in `Arrays/Extreme/Basic.lean`. -/
 theorem exchangeableLaw_of_smulInvariantMeasure {ρ : Measure (ℕ → α)} [IsFiniteMeasure ρ]
     [SMulInvariantMeasure FinitaryPerm (ℕ → α) ρ] : ExchangeableLaw ρ := by
-  have hmeas : ∀ i : ℕ, AEMeasurable (fun x : ℕ → α => x i) ρ :=
-    fun i => (measurable_pi_apply i).aemeasurable
-  have hexch : Exchangeable ρ fun i (x : ℕ → α) => x i := by
-    intro n σ
-    -- a finitely supported permutation of `ℕ` acting as `σ` on `Fin n`
-    obtain ⟨π, hπfin, hπ⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq
-      Fin.valEmbedding (σ.toEmbedding.trans Fin.valEmbedding)
-    have hinv : ρ.map (permReindex (α := α) π) = ρ := by
-      have hπ' : (MulAction.fixedBy ℕ π⁻¹)ᶜ.Finite := by
-        simpa only [MulAction.fixedBy_inv ℕ] using hπfin
-      have h := (measurePreserving_smul (FinitaryPerm.ofPerm π⁻¹ hπ') ρ).map_eq
-      simpa only [finitaryPerm_smul_path_def, FinitaryPerm.toPerm_ofPerm, inv_inv] using h
-    rw [blockLaw_def, prefixLaw_def, blockLaw_def]
-    conv_rhs => rw [← hinv]
-    have hπm : Measurable (permReindex (α := α) π) := measurable_reindex π
-    rw [Measure.map_map (Measurable.of_eval fun i => measurable_pi_apply _) hπm]
-    congr 1
-    funext x i
-    simpa only [Function.comp_apply, permReindex_apply, Fin.valEmbedding_apply,
-      Function.Embedding.trans_apply, Equiv.coe_toEmbedding] using (congrArg x (hπ i)).symm
-  simpa only [pathLaw_coord] using (exchangeable_iff_exchangeableLaw_pathLaw hmeas).1 hexch
+  have hexch : ExchangeableFamily ρ fun i (x : ℕ → α) => x i := by
+    refine exchangeableFamily_of_forall_map_perm_eq aemeasurable_id fun π hπ => ?_
+    have hπ' : (MulAction.fixedBy ℕ π⁻¹)ᶜ.Finite := by rwa [MulAction.fixedBy_inv ℕ]
+    have h := (measurePreserving_smul (FinitaryPerm.ofPerm π⁻¹ hπ') ρ).map_eq
+    have hr : permReindex (α := α) π = fun x i => x (π i) := funext₂ (permReindex_apply π)
+    simpa only [finitaryPerm_smul_path_def, FinitaryPerm.toPerm_ofPerm, inv_inv, hr,
+      Measure.map_id'] using h
+  simpa only [pathLaw_coord] using (exchangeable_iff_exchangeableLaw_pathLaw
+    fun i => (measurable_pi_apply i).aemeasurable).1 hexch.exchangeable
 
 /-- A finite law on `ℕ → α` is exchangeable if and only if it is invariant under the finitary
 permutation action. -/

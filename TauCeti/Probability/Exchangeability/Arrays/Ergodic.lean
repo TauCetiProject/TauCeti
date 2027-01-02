@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.Array.FinitaryAction
 -- Non-public: cylinder approximation and its real-valued measure estimates are proof tools.
 import TauCeti.MeasureTheory.Constructions.Cylinder.Approximation
 import TauCeti.MeasureTheory.Measure.ZeroOne
-import Mathlib.Probability.Process.FiniteDimensionalLaws
+import TauCeti.Probability.Process.FiniteDimensionalLaws
 
 /-!
 # Finitary actions and ergodicity for exchangeable arrays
@@ -263,26 +263,16 @@ private theorem map_pairReindex_eq_self_of_forall_finset
         ∀ p ∈ F, σ' p.1 = σ p.1 ∧ τ' p.2 = τ p.2) :
     (ρ.map fun x : ℕ × ℕ → α => fun p => x (σ p.1, τ p.2)) =
       ρ.map fun x : ℕ × ℕ → α => fun p => x p := by
-  have hmeas : ∀ π π' : Equiv.Perm ℕ,
-      AEMeasurable (fun x : ℕ × ℕ → α => fun p : ℕ × ℕ => x (π p.1, π' p.2)) ρ :=
-    fun π π' => by
-      rw [← pairReindex_def]
-      exact (measurable_pairReindex π π').aemeasurable
-  rw [ProbabilityTheory.map_eq_iff_forall_finset_map_restrict_eq (hmeas σ τ)
-    (Measurable.of_eval fun p => measurable_pi_apply p).aemeasurable]
-  intro F
+  have hmeas (π π' : Equiv.Perm ℕ) :
+      AEMeasurable (fun x : ℕ × ℕ → α => fun p : ℕ × ℕ => x (π p.1, π' p.2)) ρ := by
+    rw [← pairReindex_def]
+    exact (measurable_pairReindex π π').aemeasurable
+  refine (identDistrib_of_forall_finset_exists (hmeas σ τ) fun F => ?_).map_eq
   obtain ⟨σ', τ', hinv, hagree⟩ := h F
-  have hinv' : (ρ.map fun x : ℕ × ℕ → α => fun p => x (σ' p.1, τ' p.2)) =
-      ρ.map fun x : ℕ × ℕ → α => fun p => x p := by
-    simpa only [← pairReindex_def, Measure.map_id'] using hinv
-  have hres := (ProbabilityTheory.map_eq_iff_forall_finset_map_restrict_eq (hmeas σ' τ')
-    (Measurable.of_eval fun p => measurable_pi_apply p).aemeasurable).mp hinv' F
-  have heq : (fun x : ℕ × ℕ → α => F.restrict fun p => x (σ' p.1, τ' p.2)) =
-      fun x : ℕ × ℕ → α => F.restrict fun p => x (σ p.1, τ p.2) := by
-    funext x p
-    obtain ⟨q, hq⟩ := p
-    simp only [Finset.restrict_def, (hagree q hq).1, (hagree q hq).2]
-  rwa [heq] at hres
+  refine ⟨fun p x => x (σ' p.1, τ' p.2), fun p hp => .of_forall fun x => ?_,
+    ⟨hmeas σ' τ', aemeasurable_id, ?_⟩⟩
+  · simp only [hagree p hp]
+  · simpa only [← pairReindex_def, Measure.map_id'] using hinv
 
 /-- A finite law on `ℕ × ℕ → α` invariant under the finitary diagonal action is jointly
 exchangeable: invariant under the diagonal relabelling by every permutation of `ℕ`. -/
