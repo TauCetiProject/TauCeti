@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.Module.LinearMap.Descend
 
 /-!
 # Derivations on quotient algebras
@@ -20,32 +21,29 @@ public section
 
 namespace Derivation
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
   (I : Ideal A) {M : Type*} [AddCommGroup M] [Module R M] [Module A M]
   [Module (A ⧸ I) M] [IsScalarTower A (A ⧸ I) M]
 
 /-- Descend a derivation killing `I` to the quotient algebra `A ⧸ I`. -/
-def liftQuotient (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0) :
-    Derivation R (A ⧸ I) M where
-  __ := ((I.restrictScalars R).liftQ D.toLinearMap (fun x hx ↦
-    LinearMap.mem_ker.mpr (hD x ((I.restrictScalars_mem R x).mp hx)))).comp
-      (Submodule.Quotient.restrictScalarsEquiv R I).symm.toLinearMap
-  map_one_eq_zero' := D.map_one_eq_zero
-  leibniz' x y := by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [← map_mul]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ← Ideal.Quotient.mk_eq_mk, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
-      Submodule.liftQ_apply]
-    exact (D.leibniz a b).trans (congrArg₂ (· + ·)
-      (algebraMap_smul (A ⧸ I) a (D b)).symm (algebraMap_smul (A ⧸ I) b (D a)).symm)
+noncomputable def liftQuotient (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0) :
+    Derivation R (A ⧸ I) M :=
+  let φ : A ⧸ I →ₗ[R] M := (Ideal.Quotient.mkₐ R I).toLinearMap.descend
+    (Ideal.Quotient.mkₐ_surjective R I) D.toLinearMap fun x y h ↦ by
+      rw [coeFn_coe, ← sub_eq_zero, ← map_sub]
+      exact hD _ (Ideal.Quotient.eq.1 (by simpa using h))
+  have hφ (a : A) : φ (Ideal.Quotient.mk I a) = D a := LinearMap.descend_apply ..
+  { toLinearMap := φ
+    map_one_eq_zero' := by simpa using hφ 1
+    leibniz' := Ideal.Quotient.mk_surjective.forall₂.2 fun a b ↦ by
+      simp only [← map_mul, hφ, leibniz]
+      simp only [← Ideal.Quotient.algebraMap_eq, algebraMap_smul] }
 
 /-- Descent preserves the value on every representative. -/
 @[simp]
 theorem liftQuotient_mk (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0) (a : A) :
     D.liftQuotient I hD (Ideal.Quotient.mk I a) = D a :=
-  (rfl)
+  LinearMap.descend_apply ..
 
 /-- A descended derivation is uniquely determined by its values on representatives. -/
 theorem liftQuotient_unique (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0)
@@ -53,6 +51,6 @@ theorem liftQuotient_unique (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0)
     E = D.liftQuotient I hD := by
   ext x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact hE a
+  rw [hE, liftQuotient_mk]
 
 end Derivation

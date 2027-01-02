@@ -108,7 +108,7 @@ section Quotient
 variable (I : Ideal A) (hI : ∀ a, ∀ b ∈ I, π a b ∈ I)
 
 /-- The Hamiltonian derivation of `a` on the quotient by a Poisson ideal. -/
-private def quotientDerivation (a : A) : Derivation R (A ⧸ I) (A ⧸ I) :=
+private noncomputable def quotientDerivation (a : A) : Derivation R (A ⧸ I) (A ⧸ I) :=
   .liftQuotient I ((Algebra.linearMap A (A ⧸ I)).compDer (π a)) fun b hb ↦ by
     simpa [Ideal.Quotient.eq_zero_iff_mem] using hI a b hb
 
@@ -117,7 +117,7 @@ private theorem quotientDerivation_mk (a b : A) :
   simp [quotientDerivation]
 
 /-- The Poisson bracket on the quotient by a **Poisson ideal**, an ideal `I` with `{A, I} ⊆ I`. -/
-def quotient : PoissonBracket R (A ⧸ I) where
+noncomputable def quotient : PoissonBracket R (A ⧸ I) where
   toDerivation := .liftQuotient I
     (.mk' { toFun := π.quotientDerivation I hI
             map_add' a b := Derivation.ext <| Ideal.Quotient.mk_surjective.forall.2 fun c ↦ by
@@ -318,7 +318,7 @@ theorem mem_under_normalizer_iff {b : π.normalizer I} :
   rw [Ideal.mem_under, Subalgebra.algebraMap_apply]
 
 /-- **The reduced Poisson bracket** on `N(I) / (I ∩ N(I))`, with `{[a], [b]} = [{a, b}]`. -/
-def reduction : PoissonBracket R (π.ReducedAlgebra I) :=
+noncomputable def reduction : PoissonBracket R (π.ReducedAlgebra I) :=
   (π.normalizerBracket I).quotient _ fun a b hb ↦ by
     rw [mem_under_normalizer_iff] at hb ⊢
     rw [coe_restrict_apply, π.apply_mem_comm]
