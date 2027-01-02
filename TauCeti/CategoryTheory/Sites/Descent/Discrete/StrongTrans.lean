@@ -22,7 +22,8 @@ is described by its components `cellApp` at the sections `r` of `Q`, or by the m
 when `r` is regarded as an arrow between given sections of `P`; `isoOfCells` builds an invertible
 modification from its components, and `comp_precomp_map_eq_iff` tests on components whether a
 modification `h ⟶ h'` is compatible with such modifications. For a fixed section `x`,
-`sectionEvaluation H x` is the functor `h ↦ objApp h x`.
+`sectionEvaluation H x` is the functor `h ↦ objApp h x`; `sectionEvaluationMapIso` and
+`precomp_comp_sectionEvaluation` describe it at restrictions and at images of sections.
 -/
 
 public noncomputable section
@@ -184,6 +185,8 @@ lemma modApp_precomp_map {Q : Cᵒᵖ ⥤ Type w} (σ : Q ⟶ P) (r : Q.obj a.as
 lemma hom_ext_modApp {m₁ m₂ : h ⟶ h'}
     (w : ∀ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (x : P.obj a.as), modApp m₁ x = modApp m₂ x) : m₁ = m₂ := by
   ext a x
+  -- `x` is an object of the fibre, and `(objEquiv a.as).symm (objEquiv a.as x)` is `x` by
+  -- definition.
   exact w (ofPresheaf.objEquiv a.as x)
 
 end ModApp
@@ -199,6 +202,37 @@ transformations from the discrete pseudofunctor of `P` to `H`: it sends `h` to i
 object of the discrete pseudofunctor given by `x`. -/
 abbrev sectionEvaluation (x : P.obj a.as) : (ofPresheaf.{w'} P ⟶ H) ⥤ H.obj a :=
   evaluation H ((ofPresheaf.objEquiv a.as).symm x)
+
+variable (H) in
+/-- Evaluation at the restriction of a section `x` along `f` is evaluation at `x` followed by the
+functor `H(f)`. The component at `h` is `objAppIso h f x`. -/
+def sectionEvaluationMapIso {b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : P.obj a.as) :
+    sectionEvaluation.{w'} H (P.map f.as x) ≅
+      sectionEvaluation.{w'} H x ⋙ (H.map f).toFunctor :=
+  NatIso.ofComponents (fun h ↦ objAppIso h f x) fun m ↦ modApp_comp_objAppIso_hom m f x
+
+/-- The components of `sectionEvaluationMapIso` are the comparisons with restriction. -/
+@[simp]
+lemma sectionEvaluationMapIso_hom_app {b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : P.obj a.as)
+    (h : ofPresheaf.{w'} P ⟶ H) :
+    (sectionEvaluationMapIso H f x).hom.app h = (objAppIso h f x).hom :=
+  (rfl)
+
+/-- The components of the inverse of `sectionEvaluationMapIso` are the inverses of the comparisons
+with restriction. -/
+@[simp]
+lemma sectionEvaluationMapIso_inv_app {b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : P.obj a.as)
+    (h : ofPresheaf.{w'} P ⟶ H) :
+    (sectionEvaluationMapIso H f x).inv.app h = (objAppIso h f x).inv :=
+  (rfl)
+
+variable (H) in
+/-- Precomposition with the transformation induced by a morphism of presheaves `σ`, followed by
+evaluation at `r`, is evaluation at `σ r`. -/
+lemma precomp_comp_sectionEvaluation {Q : Cᵒᵖ ⥤ Type w} (σ : Q ⟶ P) (r : Q.obj a.as) :
+    precomp H (ofPresheafMap.{w'} σ) ⋙ sectionEvaluation H r =
+      sectionEvaluation H (σ.app a.as r) := by
+  rw [precomp_comp_evaluation, ofPresheafMap_app_toFunctor_obj_objEquiv_symm]
 
 end Evaluation
 
@@ -346,8 +380,15 @@ variable {β₁ β₂ : ofPresheafMap.{w'} s ≫ h ⟶ ofPresheafMap.{w'} t ≫ 
   {h' : ofPresheaf.{w'} P ⟶ H} (l : h ⟶ h')
   (β' : ofPresheafMap.{w'} s ≫ h' ⟶ ofPresheafMap.{w'} t ≫ h')
 
+/-- The components of the identity modification of `h ∘ s` are identities. -/
+@[simp]
+lemma cellApp_id (h : ofPresheaf.{w'} P ⟶ H) (r : Q.obj a.as) :
+    -- The implicit arguments are given because their unification from `𝟙 _` is slow.
+    cellApp (s := s) (t := s) (h := h) (𝟙 _) r = 𝟙 (objApp h (s.app a.as r)) :=
+  (rfl)
+
 /-- The components of a composite `h ∘ s ⟶ h ∘ t ⟶ h ∘ t'` are the composites of the components. -/
-@[reassoc]
+@[simp, reassoc]
 lemma cellApp_comp (r : Q.obj a.as) : cellApp (β ≫ γ) r = cellApp β r ≫ cellApp γ r := by
   rw [cellApp_def, cellApp_def, cellApp_def]
   exact modApp_comp (P := Q) β γ r
@@ -355,7 +396,35 @@ lemma cellApp_comp (r : Q.obj a.as) : cellApp (β ≫ γ) r = cellApp β r ≫ c
 /-- Modifications `h ∘ s ⟶ h ∘ t` with the same components at all sections are equal. -/
 lemma hom_ext_cellApp
     (w : ∀ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (r : Q.obj a.as), cellApp β₁ r = cellApp β₂ r) : β₁ = β₂ :=
+  -- `cellApp` is by definition `modApp`, with its source and target read as values of `h`.
   hom_ext_modApp (P := Q) w
+
+/-- The component at `r` of a modification `β : h ∘ s ⟶ h ∘ t` followed by the restriction of
+`l : h ⟶ h'` along `t`. -/
+lemma modApp_comp_precomp_map (r : Q.obj a.as) :
+    modApp (β ≫ (precomp H (ofPresheafMap.{w'} t)).map l) r =
+      cellApp β r ≫ modApp l (t.app a.as r) :=
+  -- By `modApp_comp` and `modApp_precomp_map`. Since `cellApp` is `modApp` with its source and
+  -- target read as values of `h`, the equation is type-correct only up to unfolding
+  -- `ofPresheafMap`, so these lemmas cannot be used with `rw`.
+  modApp_comp _ _ r
+
+/-- The component at `r` of the restriction of `l : h ⟶ h'` along `s` followed by a modification
+`β' : h' ∘ s ⟶ h' ∘ t`. -/
+lemma modApp_precomp_map_comp (r : Q.obj a.as) :
+    modApp ((precomp H (ofPresheafMap.{w'} s)).map l ≫ β') r =
+      modApp l (s.app a.as r) ≫ cellApp β' r :=
+  -- The same unfolding as in `modApp_comp_precomp_map`.
+  modApp_comp _ _ r
+
+/-- Compatibility of a modification with the images of a section `r`, regarded as an arrow between
+given sections, is compatibility with the components at `r`. -/
+lemma arrowApp_comp_modApp_iff (r : Q.obj a.as) {x y : P.obj a.as} (hs : s.app a.as r = x)
+    (ht : t.app a.as r = y) :
+    arrowApp β r hs ht ≫ modApp l y = modApp l x ≫ arrowApp β' r hs ht ↔
+      cellApp β r ≫ modApp l (t.app a.as r) = modApp l (s.app a.as r) ≫ cellApp β' r := by
+  subst hs ht
+  rw [arrowApp_rfl, arrowApp_rfl]
 
 /-- A modification `l : h ⟶ h'` is compatible with modifications `β : h ∘ s ⟶ h ∘ t` and
 `β' : h' ∘ s ⟶ h' ∘ t` if and only if its components at the sections `s r` and `t r` are compatible
@@ -363,18 +432,11 @@ with the components of `β` and `β'` at `r`. -/
 lemma comp_precomp_map_eq_iff :
     β ≫ (precomp H (ofPresheafMap.{w'} t)).map l = (precomp H (ofPresheafMap.{w'} s)).map l ≫ β' ↔
       ∀ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (r : Q.obj a.as),
-        cellApp β r ≫ modApp l (t.app a.as r) = modApp l (s.app a.as r) ≫ cellApp β' r := by
-  -- The two sides on the right are the components at `r` of the two sides on the left, by
-  -- `modApp_comp` and `modApp_precomp_map`. Since `cellApp` is `modApp` with its source and target
-  -- read as values of `h`, these equalities are type-correct only up to unfolding `ofPresheafMap`.
-  have h₁ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (r : Q.obj a.as) :
-      modApp (β ≫ (precomp H (ofPresheafMap.{w'} t)).map l) r =
-        cellApp β r ≫ modApp l (t.app a.as r) := modApp_comp _ _ r
-  have h₂ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (r : Q.obj a.as) :
-      modApp ((precomp H (ofPresheafMap.{w'} s)).map l ≫ β') r =
-        modApp l (s.app a.as r) ≫ cellApp β' r := modApp_comp _ _ r
-  exact ⟨fun w a r ↦ (h₁ r).symm.trans ((congrArg (modApp · r) w).trans (h₂ r)),
-    fun w ↦ hom_ext_modApp fun a r ↦ (h₁ r).trans ((w r).trans (h₂ r).symm)⟩
+        cellApp β r ≫ modApp l (t.app a.as r) = modApp l (s.app a.as r) ≫ cellApp β' r :=
+  ⟨fun w _ r ↦ (modApp_comp_precomp_map β l r).symm.trans
+      ((congrArg (modApp · r) w).trans (modApp_precomp_map_comp l β' r)),
+    fun w ↦ hom_ext_modApp fun _ r ↦ (modApp_comp_precomp_map β l r).trans
+      ((w r).trans (modApp_precomp_map_comp l β' r).symm)⟩
 
 end Comp
 

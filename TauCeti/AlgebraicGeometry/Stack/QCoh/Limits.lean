@@ -34,16 +34,17 @@ on `U`. This applies to every algebraic stack and every smooth atlas, and to eve
 `x : U ⟶ X` from a scheme which is representable by algebraic spaces, flat, and through which every
 object of `X` factors fppf locally.
 
-Evaluation at an object `x` of `X(T)` for which `T ⟶ X` is not flat does not preserve kernels. On
-the stack of `Spec ℤ` the kernel of multiplication by `2` on the structure sheaf is zero, but the
-value of this morphism at `Spec 𝔽₂ ⟶ Spec ℤ` is zero.
+Evaluation at an object `x` of `X(T)` for which `T ⟶ X` is not flat need not preserve kernels. For
+example, on the stack of `Spec ℤ` the kernel of multiplication by `2` on the structure sheaf is
+zero, but the value of this morphism at `Spec 𝔽₂ ⟶ Spec ℤ` is the zero morphism of the structure
+sheaf of `Spec 𝔽₂`, whose kernel is not zero.
 
 Evaluation at `U ⟶ X` reflects isomorphisms for every presentation, flat or not.
 
 ## Implementation notes
 
 A quasi-coherent module on `X` is a quasi-coherent module on `U` with descent data on `R`, and a
-limit of descent data is the limit of the underlying modules if pullback along `s`, `t` and the
+limit of descent data is the limit of the underlying modules if pullback along `s` and along the
 target of the second arrow on `R ×_U R` preserves it
 (`TauCeti.CategoryTheory.GroupoidObject.Cocone.hasLimit_of_preservesLimit`). If `R` is an algebraic
 space and not a scheme, limits of quasi-coherent modules on `R` are again computed on an étale
@@ -137,15 +138,17 @@ private lemma IsExactAtlas.preservesFiniteLimits_precomp {W V : Scheme.{u}}
     exact QuasicoherentSheaf.preservesFiniteLimits_pullback_of_flat f
   have h₁ : PreservesFiniteLimits (StrongTrans.sectionEvaluation.{u + 1} qcohPseudofunctor.{u}
       (a := .mk (op W)) (Q.map f.op (yonedaEquiv hQ.toIso.hom))) :=
+    -- The target of `eval` is the fibre of `qcohPseudofunctor` by definition, as below.
     have : PreservesFiniteLimits (StrongTrans.sectionEvaluation.{u + 1} qcohPseudofunctor.{u}
         (a := .mk (op V)) (yonedaEquiv hQ.toIso.hom)) := hV
     have := comp_preservesFiniteLimits (StrongTrans.sectionEvaluation.{u + 1}
       qcohPseudofunctor.{u} (a := .mk (op V)) (yonedaEquiv hQ.toIso.hom))
         (qcohPseudofunctor.{u}.map f.op.toLoc).toFunctor
-    preservesFiniteLimits_of_natIso (StrongTrans.evaluationMapIso qcohPseudofunctor.{u} f.op.toLoc
-      ((ofPresheaf.objEquiv (op V)).symm (yonedaEquiv hQ.toIso.hom))).symm
-  rw [← hfV, ← hf] at h₁
-  -- Precomposition with `α` followed by evaluation at `w` is evaluation at `w ≫ α`.
+    preservesFiniteLimits_of_natIso (StrongTrans.sectionEvaluationMapIso qcohPseudofunctor.{u}
+      f.op.toLoc (yonedaEquiv hQ.toIso.hom)).symm
+  rw [← hfV, ← hf, ← StrongTrans.precomp_comp_sectionEvaluation] at h₁
+  -- `eval w` is `sectionEvaluation` at `w`, with its target written as `QuasicoherentSheaf W`. This
+  -- is the fibre of `qcohPseudofunctor` over `W` by definition.
   have : PreservesFiniteLimits
       (precomp qcohPseudofunctor.{u} (ofPresheafMap.{u + 1} α) ⋙ eval w) := h₁
   exact preservesFiniteLimits_of_reflects_of_preserves _ (eval w)
@@ -177,7 +180,6 @@ private lemma exact_cocone {𝒢 : GroupoidObject.{u} Scheme.{u}} {U : Scheme.{u
     rw [← 𝒢.i_comp_s]
     exact (FlatSpace.cancel_left_of_respectsIso _ _).2 hs
   have := hv.preservesFiniteLimits_precomp hX hs
-  have := hv.preservesFiniteLimits_precomp hX ht
   have := hz.preservesFiniteLimits_precomp hX
     ((ht.of_isPullback hpq ⟨_, v, hv.etaleAtlas⟩).comp ht)
   have hU := IsExactAtlas.of_representableBy hX
@@ -433,7 +435,7 @@ private lemma exact_of_presentation (hs : FlatSpace 𝒢.s) :
         ((ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U))))) :=
   have hU := ((IsAlgebraicSpace.yoneda_obj U).of_iso hX.toIso).isSheaf
   exact_of_exact_cocone p hX
-    (exact_cocone_of_isAlgebraicSpace hX (quotient.isAlgebraicSpace_R hU hs) hs)
+    (exact_cocone_of_isAlgebraicSpace hX (quotient.isAlgebraicSpace_R hU (flatSpace_def ▸ hs)) hs)
 
 include p hX in
 /-- **Quasi-coherent modules on a stack with a flat presentation have finite limits**: here

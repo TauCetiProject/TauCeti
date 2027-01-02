@@ -40,8 +40,16 @@ theorem isKernelPair_ofPresheafMap (α : P ⟶ Q) :
   refine IsPullback.of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).2
     ⟨?_, fun r r' ⟨h, h'⟩ ↦ ?_, fun a b hab ↦ ?_⟩
   · ext r
-    exact ofPresheaf.eq_of_hom (IsomArrow.hom r)
+    -- An arrow `r` is a morphism between the values of `α` at its source and target, in a discrete
+    -- fibre.
+    have h := ofPresheaf.eq_of_hom (IsomArrow.hom r)
+    rwa [ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj,
+      ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply] at h
   · exact IsomArrow.ext_of_comp_objAppMap h h' (Subsingleton.elim _ _)
-  · exact ⟨⟨a, b, ofPresheaf.homMk hab⟩, rfl, rfl⟩
+  · refine ⟨⟨a, b, ofPresheaf.homMk ?_⟩, rfl, rfl⟩
+    rwa [ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj,
+      ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply]
 
 end TauCeti.CategoryTheory.GroupoidObject.isom

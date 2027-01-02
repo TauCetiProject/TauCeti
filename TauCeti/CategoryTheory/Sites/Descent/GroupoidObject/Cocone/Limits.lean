@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
 
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
 import TauCeti.CategoryTheory.Sites.GroupoidObject.Comp
 
 /-!
@@ -17,12 +18,13 @@ Let `G = (X, R, s, t, e, c, i)` be a groupoid in presheaves and `H` a pseudofunc
 A cocone under `G` is a strong transformation `h : X ⟶ H` with an invertible modification
 `s^* h ≅ t^* h` which satisfies the cocycle condition, that is, an object of `H` over `X` with
 descent data. Consider a diagram `D` of cocones. If the underlying diagram of strong transformations
-has a limit which is preserved by precomposition with `s` and `t`, and by precomposition with the
-target of the second arrow on the presheaf `R ×_X R` of composable pairs of arrows, then the
-isomorphisms `s^* D_j ≅ t^* D_j` induce one of the limit, and it satisfies the cocycle condition. So
-`D` has a limit, and it is preserved by the functor which forgets the descent data.
+has a limit which is preserved by precomposition with `s`, and by precomposition with the target of
+the second arrow on the presheaf `R ×_X R` of composable pairs of arrows, then the isomorphisms
+`s^* D_j ≅ t^* D_j` induce one of the limit, and it satisfies the cocycle condition. So `D` has a
+limit, and it is preserved by the functor which forgets the descent data. Precomposition with `t`
+preserves the limit too, since `t` is the composite of the inverse, an isomorphism, and `s`.
 
-For quasi-coherent modules the conditions hold for finite limits when `s` and `t` are flat.
+For quasi-coherent modules the conditions hold for finite limits when `s` is flat.
 
 ## Main declarations
 
@@ -108,14 +110,8 @@ private lemma pullIso_hom_comp
     (pullIso β ρ hs' ht').hom ≫ (precomp H (ofPresheafMap.{w'} t')).map l =
       (precomp H (ofPresheafMap.{w'} s')).map l ≫ (pullIso β' ρ hs' ht').hom := by
   refine (comp_precomp_map_eq_iff _ _ _).2 fun a r ↦ ?_
-  have key {x y : G.X.obj a.as} (hx : G.s.app a.as (ρ.app a.as r) = x)
-      (hy : G.t.app a.as (ρ.app a.as r) = y) :
-      arrowApp β.hom _ hx hy ≫ modApp l y = modApp l x ≫ arrowApp β'.hom _ hx hy := by
-    subst hx hy
-    rw [arrowApp_rfl, arrowApp_rfl]
-    exact (comp_precomp_map_eq_iff _ _ _).1 w _
   rw [cellApp_pullIso_hom, cellApp_pullIso_hom]
-  exact key _ _
+  exact (arrowApp_comp_modApp_iff _ _ _ _ _ _).2 ((comp_precomp_map_eq_iff _ _ _).1 w _)
 
 variable {p q : Q ⟶ G.R} (w : p ≫ G.t = q ≫ G.s)
 
@@ -245,19 +241,41 @@ end Limit
 
 section Instances
 
+/-- In a bicategory, if `i` is an involution up to isomorphism and `i ≫ s ≅ t`, then precomposition
+with `t` preserves the limits which precomposition with `s` preserves. -/
+private lemma preservesLimit_precomp_of_involution {B : Type*} [Bicategory B] {a b c : B}
+    {i : a ⟶ a} {s t : a ⟶ b} (e : i ≫ i ≅ 𝟙 a) (e' : i ≫ s ≅ t) {J : Type*} [Category* J]
+    (K : J ⥤ (b ⟶ c)) [PreservesLimit K (precomp c s)] : PreservesLimit K (precomp c t) :=
+  have : (precomp c i).IsEquivalence :=
+    (Equivalence.mkOfAdjointifyCounit e.symm e).isEquivalence_precomp c
+  let φ : precomp c s ⋙ precomp c i ≅ precomp c t :=
+    (associatorNatIsoRight i s c).symm ≪≫ (precomposing a b c).mapIso e'
+  preservesLimit_of_natIso K φ
+
+/-- Precomposition with the target of the arrows preserves the limits which precomposition with the
+source preserves: the target is the composite of the inverse, an involution, and the source. -/
+private lemma preservesLimit_precomp_t {J : Type u₁} [Category.{v₁} J]
+    (K : J ⥤ (ofPresheaf.{w'} G.X ⟶ H))
+    [PreservesLimit K (precomp H (ofPresheafMap.{w'} G.s))] :
+    PreservesLimit K (precomp H (ofPresheafMap.{w'} G.t)) :=
+  preservesLimit_precomp_of_involution (i := ofPresheafMap.{w'} G.i)
+    ((ofPresheafMapComp.{w'} G.i G.i).symm ≪≫ eqToIso (by rw [G.i_comp_i]) ≪≫
+      ofPresheafMapId.{w'} G.R)
+    ((ofPresheafMapComp.{w'} G.i G.s).symm ≪≫ eqToIso (by rw [G.i_comp_s])) K
+
 variable {J : Type u₁} [Category.{v₁} J] (D : J ⥤ Cocone.{w'} G H)
   [HasLimit (D ⋙ forget.{w'} G H)]
   [PreservesLimit (D ⋙ forget.{w'} G H) (precomp H (ofPresheafMap.{w'} G.s))]
-  [PreservesLimit (D ⋙ forget.{w'} G H) (precomp H (ofPresheafMap.{w'} G.t))]
   {Q : Cᵒᵖ ⥤ Type w} {p q : Q ⟶ G.R} (hpq : IsPullback p q G.t G.s)
   [PreservesLimit (D ⋙ forget.{w'} G H) (precomp H (ofPresheafMap.{w'} (q ≫ G.t)))]
 
 include hpq
 
 /-- **Limits of cocones under a groupoid**: a diagram of cocones has a limit if the underlying
-strong transformations have a limit which is preserved by precomposition with the source and the
-target of the arrows and with the target of the second arrow of a composable pair. -/
+strong transformations have a limit which is preserved by precomposition with the source of the
+arrows and with the target of the second arrow of a composable pair. -/
 theorem hasLimit_of_preservesLimit : HasLimit D :=
+  have := preservesLimit_precomp_t (D ⋙ forget.{w'} G H)
   ⟨⟨_, isLimitLimitCone (isLimitOfPreserves _ (limit.isLimit _))
     (isLimitOfPreserves _ (limit.isLimit _)) hpq (isLimitOfPreserves _ (limit.isLimit _))
       (limit.isLimit _)⟩⟩
@@ -265,6 +283,7 @@ theorem hasLimit_of_preservesLimit : HasLimit D :=
 /-- Under the hypotheses of `hasLimit_of_preservesLimit`, the limit of a diagram of cocones is the
 limit of the underlying strong transformations. -/
 theorem preservesLimit_forget : PreservesLimit D (forget.{w'} G H) :=
+  have := preservesLimit_precomp_t (D ⋙ forget.{w'} G H)
   preservesLimit_of_preserves_limit_cone (isLimitLimitCone (isLimitOfPreserves _ (limit.isLimit _))
     (isLimitOfPreserves _ (limit.isLimit _)) hpq (isLimitOfPreserves _ (limit.isLimit _))
       (limit.isLimit _)) (limit.isLimit _)
