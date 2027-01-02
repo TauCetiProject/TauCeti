@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Toeplitz
-public import Mathlib.MeasureTheory.Group.Circle
+public import TauCeti.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.MeasureTheory.Measure.Support
@@ -54,6 +54,12 @@ for moment sequences on the real line.
   consists of the vectors whose polynomial vanishes on the support.
 * `MeasureTheory.Measure.rank_toeplitzSection_circleMoment`: the section of size `n` has rank
   `min n |supp μ|`.
+* `MeasureTheory.Measure.circleMoment_zero_measure`: all moments of the zero measure vanish.
+* `MeasureTheory.Measure.circleMoment_add_measure`: the moments of a sum of two finite measures.
+* `MeasureTheory.Measure.circleMoment_smul_measure` and
+  `MeasureTheory.Measure.circleMoment_smul_nnreal_measure`: the moments of a multiple of a measure.
+* `MeasureTheory.Measure.circleMoment_normalizedCircleArcLength`: the moments of normalized arc
+  length.
 * `MeasureTheory.Measure.circleMoment_finsetSum_smul_dirac`: the moments of `∑_{z ∈ s} w z δ_z`.
 * `TauCeti.rank_toeplitzSection_sum_mul_zpow`: the section of size `n` of
   `k ↦ ∑_{z ∈ s} w z zᵏ`, with weights positive on `s`, has rank `min n |s|`.
@@ -64,7 +70,7 @@ public section
 noncomputable section
 
 open MeasureTheory Polynomial ComplexConjugate TauCeti
-open scoped ComplexOrder Matrix
+open scoped ComplexOrder ENNReal Matrix NNReal
 
 namespace MeasureTheory.Measure
 
@@ -82,6 +88,36 @@ finite measure, and `0` for an infinite one. -/
 theorem circleMoment_zero (μ : Measure Circle) : circleMoment μ 0 = μ.real Set.univ := by
   simp [circleMoment_def]
 
+/-- All moments of the zero measure vanish. -/
+@[simp]
+theorem circleMoment_zero_measure (k : ℤ) : circleMoment (0 : Measure Circle) k = 0 := by
+  simp [circleMoment_def]
+
+/-- The moments of `μ + ν` are the sums of the moments, for finite measures. -/
+@[simp]
+theorem circleMoment_add_measure (μ ν : Measure Circle) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (k : ℤ) :
+    circleMoment (μ + ν) k = circleMoment μ k + circleMoment ν k := by
+  have hcont : Continuous fun z : Circle ↦ (z : ℂ) ^ k :=
+    Continuous.zpow₀ (by fun_prop) k fun z ↦ .inl (Circle.coe_ne_zero z)
+  have hint (ρ : Measure Circle) [IsFiniteMeasure ρ] :
+      Integrable (fun z : Circle ↦ (z : ℂ) ^ k) ρ :=
+    hcont.integrable_of_hasCompactSupport (.of_compactSpace _)
+  simp only [circleMoment_def, integral_add_measure (hint μ) (hint ν)]
+
+/-- The moments of `c • μ` are those of `μ` times `c`, read as `0` for `c = ∞`. -/
+@[simp]
+theorem circleMoment_smul_measure (c : ℝ≥0∞) (μ : Measure Circle) (k : ℤ) :
+    circleMoment (c • μ) k = c.toReal * circleMoment μ k := by
+  rw [circleMoment_def, integral_smul_measure, Complex.real_smul, circleMoment_def]
+
+/-- Scaling a measure by a nonnegative real scales each moment by the same factor. -/
+@[simp]
+theorem circleMoment_smul_nnreal_measure (c : ℝ≥0) (μ : Measure Circle) (k : ℤ) :
+    circleMoment (c • μ) k = c * circleMoment μ k := by
+  rw [ENNReal.smul_def, circleMoment_smul_measure]
+  simp
+
 /-- The moments of a measure that is not finite vanish: no power of `z` is integrable for it,
 and the Bochner integral of a nonintegrable function is `0`. -/
 theorem circleMoment_eq_zero_of_not_isFiniteMeasure {μ : Measure Circle}
@@ -96,7 +132,7 @@ then all its moments vanish. -/
 theorem circleMoment_eq_zero_of_measureReal_univ_eq_zero {μ : Measure Circle}
     (hμ : μ.real Set.univ = 0) (k : ℤ) : circleMoment μ k = 0 := by
   rcases eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero hμ with rfl | hfin
-  · simp [circleMoment_def]
+  · exact circleMoment_zero_measure k
   · exact circleMoment_eq_zero_of_not_isFiniteMeasure hfin k
 
 /-- Moments of opposite orders are complex conjugate, since `z⁻¹ = conj z` on the circle. -/
@@ -259,6 +295,16 @@ theorem rank_toeplitzSection_circleMoment (μ : Measure Circle) [IsFiniteMeasure
 @[simp]
 theorem circleMoment_dirac (z : Circle) (k : ℤ) : circleMoment (dirac z) k = (z : ℂ) ^ k := by
   simp [circleMoment_def]
+
+/-- The moments of normalized arc length are `1` in order `0` and `0` in every other order. -/
+@[simp]
+theorem circleMoment_normalizedCircleArcLength (k : ℤ) :
+    normalizedCircleArcLength.circleMoment k = if k = 0 then 1 else 0 := by
+  have h := integral_circleDensityMeasure (φ := 1) aestronglyMeasurable_const
+    (fun _ _ ↦ zero_le_one) fun z : ℂ ↦ z ^ k
+  have h' := circleAverage_sub_zpow (c := 0) (R := 1) k
+  simp only [sub_zero] at h'
+  simpa [circleMoment_def, circleDensityMeasure_one, h'] using h
 
 /-- The moments of the atomic measure `∑_{z ∈ s} w z δ_z`, with weights nonnegative on `s`, are
 `k ↦ ∑_{z ∈ s} w z zᵏ`. -/
