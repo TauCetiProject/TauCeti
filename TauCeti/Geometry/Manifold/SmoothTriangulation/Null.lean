@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
-public import TauCeti.Geometry.Manifold.Measure
+public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
 import TauCeti.Analysis.Convex.StdSimplex.HausdorffDimension
 import TauCeti.Geometry.Manifold.Sard.Basic
 import TauCeti.Geometry.Manifold.SmoothTriangulation.LocallyFinite
@@ -33,6 +34,9 @@ neighbourhood of a point meets only finitely many closed simplices
 (`AbstractSimplicialComplex.finite_setOf_image_range_faceInclusion_inter_nonempty_of_manifold`).
 When `E` is infinite-dimensional, `dim E = 0` and only the empty vertex set has at most `dim E`
 vertices.
+
+So, when `E` is finite-dimensional, almost every point of `M` lies in the open simplex of a face
+with `dim E + 1` vertices (`TauCeti.IsSmoothTriangulation.ae_card_support_eq`).
 -/
 
 public section
@@ -110,5 +114,19 @@ theorem IsSmoothTriangulation.isNullSet_biUnion_image_range_faceInclusion
   simp only [mem_iUnion] at hy ⊢
   obtain ⟨σ, hσ, hyσ⟩ := hy
   exact ⟨σ, ⟨⟨y, hyσ, hyC⟩, hσ⟩, hyσ⟩
+
+/-- In a smooth triangulation of a manifold modelled on a finite-dimensional space `E`, almost every
+point lies in the open simplex of a face with `dim E + 1` vertices. -/
+theorem IsSmoothTriangulation.ae_card_support_eq [FiniteDimensional ℝ E]
+    {K : AbstractSimplicialComplex ι} {κ : Realization K ≃ₜ M} (h : IsSmoothTriangulation I n κ) :
+    ∀ᶠ y in Manifold.ae I M, (κ.symm y).val.support.card = finrank ℝ E + 1 := by
+  refine Manifold.ae_iff.2 (h.isNullSet_biUnion_image_range_faceInclusion.mono fun y hy ↦ ?_)
+  let := κ.symm.chartedSpace (H := H)
+  have hle := card_le_finrank_add_one I (support_mem K (κ.symm y))
+  refine mem_iUnion₂.2 ⟨carrier K (κ.symm y), ?_, κ.symm y, mem_range_faceInclusion_carrier K _,
+    κ.apply_symm_apply y⟩
+  rw [mem_ofPred_eq, carrier_val]
+  rw [mem_ofPred_eq] at hy
+  omega
 
 end TauCeti

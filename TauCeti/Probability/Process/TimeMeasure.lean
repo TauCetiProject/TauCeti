@@ -24,11 +24,12 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 `TauCeti.Probability.timeMeasure T` is Lebesgue measure on `(0,T]` in nonnegative real
 time, obtained by pulling back real Lebesgue measure along the coercion to `ℝ`.
-The origin has zero mass. Interval masses, monotonicity in the horizon and restriction to
-shorter horizons are recorded explicitly for time-product measures used in stochastic
-integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the Cauchy–Schwarz inequality
-on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
-with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
+The origin has zero mass, and so has every other single time. Interval masses, monotonicity in the
+horizon and restriction to shorter horizons are recorded explicitly for time-product measures used
+in stochastic integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the
+Cauchy–Schwarz inequality on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)`
+agrees almost everywhere with cutting off at `(s, t]`
+(`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
 integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and integrability against it
 is interval integrability (`TauCeti.Probability.integrable_timeMeasure_iff`). A function bounded by
@@ -58,6 +59,9 @@ Lower integrals over `(0, T]` may be computed with the time reversed
 (`TauCeti.Probability.lintegral_sub_coe_timeMeasure`).
 For a function on real time, the integral along the coercion is its interval integral
 (`TauCeti.Probability.integral_coe_timeMeasure`).
+Multiplying the times by `c > 0` stretches the horizon to `c T` and divides the measure by `c`
+(`TauCeti.Probability.map_const_mul_timeMeasure`,
+`TauCeti.Probability.lintegral_const_mul_timeMeasure`).
 Counting times from `t₀` identifies `(t₀, t₀ + T] × E`, with Lebesgue measure in time, with
 `(0, T] × E` (`TauCeti.Probability.measurePreserving_add_timeMeasure_prod`).
 -/
@@ -83,6 +87,11 @@ theorem timeMeasure_def (T : ℝ≥0) :
 theorem timeMeasure_eq_nnvolume_restrict (T : ℝ≥0) :
     timeMeasure T = TauCeti.nnvolume.restrict (Ioc 0 T) := by
   rw [timeMeasure_def, TauCeti.nnvolume_def]
+
+/-- Every single time has zero mass. -/
+instance (T : ℝ≥0) : NullSingletonClass (timeMeasure T) := by
+  rw [timeMeasure_eq_nnvolume_restrict]
+  infer_instance
 
 /-- The mass of a measurable time set is its real Lebesgue mass within the horizon. -/
 theorem timeMeasure_apply (T : ℝ≥0) {s : Set ℝ≥0} (hs : MeasurableSet s) :
@@ -151,6 +160,31 @@ theorem map_coe_timeMeasure (T : ℝ≥0) :
     NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe, NNReal.coe_zero,
     Measure.restrict_restrict measurableSet_Ici,
     inter_eq_right.2 (Ioc_subset_Icc_self.trans Icc_subset_Ici_self)]
+
+/-- Multiplying the times by `c ≠ 0` carries the time measure on `(0, T]` to `c⁻¹` times the time
+measure on `(0, c T]`. -/
+theorem map_const_mul_timeMeasure {c : ℝ≥0} (hc : c ≠ 0) (T : ℝ≥0) :
+    (timeMeasure T).map (c * ·) = (c : ℝ≥0∞)⁻¹ • timeMeasure (c * T) := by
+  have hc' : (c : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hc
+  have hc0 : 0 < (c : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
+  have hme := NNReal.isClosedEmbedding_coe.measurableEmbedding
+  refine hme.map_injective ?_
+  rw [Measure.map_smul _ hme.measurable.aemeasurable, map_coe_timeMeasure,
+    Measure.map_map hme.measurable (by fun_prop)]
+  have hcomp : ((↑) : ℝ≥0 → ℝ) ∘ (c * ·) = ((c : ℝ) * ·) ∘ ((↑) : ℝ≥0 → ℝ) := by ext; simp
+  have hpre : ((c : ℝ) * ·) ⁻¹' Ioc (0 : ℝ) (c * T : ℝ≥0) = Ioc (0 : ℝ) T := by
+    simp [preimage_const_mul_Ioc₀ _ _ hc0, hc']
+  rw [hcomp, ← Measure.map_map (by fun_prop) hme.measurable, map_coe_timeMeasure, ← hpre,
+    ← Measure.restrict_map (by fun_prop) measurableSet_Ioc, Real.map_volume_mul_left hc',
+    Measure.restrict_smul, abs_of_pos (inv_pos.2 hc0), ENNReal.ofReal_inv_of_pos hc0,
+    ENNReal.ofReal_coe_nnreal]
+
+/-- Rescaling the time by `c ≠ 0` in an integral over a finite horizon. The function need not be
+measurable. -/
+theorem lintegral_const_mul_timeMeasure {c : ℝ≥0} (hc : c ≠ 0) (T : ℝ≥0) (f : ℝ≥0 → ℝ≥0∞) :
+    ∫⁻ s, f (c * s) ∂timeMeasure T = (c : ℝ≥0∞)⁻¹ * ∫⁻ s, f s ∂timeMeasure (c * T) := by
+  rw [← (measurableEmbedding_mulLeft₀ hc).lintegral_map, map_const_mul_timeMeasure hc,
+    lintegral_smul_measure, smul_eq_mul]
 
 /-- Counting times from `t₀` carries the time measure on `(0, T]` to Lebesgue measure on
 `(t₀, t₀ + T]`, on products with `E`. -/
@@ -290,11 +324,6 @@ theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c :
 @[simp]
 theorem timeMeasure_zero : timeMeasure 0 = 0 := by
   simp [timeMeasure_def]
-
-/-- The initial time carries no mass, independently of the horizon. -/
-@[simp]
-theorem timeMeasure_singleton_zero (T : ℝ≥0) : timeMeasure T {0} = 0 := by
-  simp [timeMeasure_apply T (measurableSet_singleton 0)]
 
 /-- Restricting time measure again clips the horizon to the smaller endpoint. -/
 @[simp]

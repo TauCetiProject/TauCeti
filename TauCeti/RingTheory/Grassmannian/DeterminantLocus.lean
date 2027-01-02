@@ -35,10 +35,14 @@ change.
 
 * `Module.Grassmannian.quotientDetPoly_eq_projectiveDetPoly`: it can be computed on any module
   identified with the quotient by `N`.
+* `Module.Grassmannian.quotientDetPoly_grassmannianCongr_baseChange`: it is invariant under
+  transport along a linear equivalence of the module.
 * `Module.Grassmannian.quotientDetPoly_map`: the formation of `quotientDetPoly` commutes with base
   change.
 * `Module.Grassmannian.quotientDetPoly_baseChangeEquiv`: it is unchanged by base change of the
   module and of the family of endomorphisms.
+* `IsBaseChange.quotientDetPoly_grassmannianEquiv`: the same for any base change `M → M'` and
+  compatible families of endomorphisms.
 * `Module.Grassmannian.quotientDetPoly_sum_smul`: passing to linear combinations of the family
   substitutes linear forms for the variables.
 * `Module.Grassmannian.determinantLocus_eq_bot_iff`: the determinant locus vanishes exactly when
@@ -102,6 +106,27 @@ theorem quotientDetPoly_eq_projectiveDetPoly {Q : Type*} [AddCommGroup Q] [Modul
   rw [Submodule.mapQ_apply, he, he]
   exact (LinearMap.congr_fun (hψ k) x).symm
 
+/-- **Invariance under transport.** If the linear equivalence `e : M ≃ M'` identifies the family
+`φ` with the family `ψ`, the determinant polynomial of a stable point `N` for `φ` is that of its
+transport along `e` for `ψ`. -/
+theorem quotientDetPoly_grassmannianCongr_baseChange {M' : Type*} [AddCommGroup M'] [Module R M']
+    (e : M ≃ₗ[R] M') {φ : κ → Module.End R M} {ψ : κ → Module.End R M'}
+    (h : ∀ k x, ψ k (e x) = e (φ k x)) (N : G(d, A ⊗[R] M; A))
+    (hN : ∀ k, N.toSubmodule ∈ Module.End.invtSubmodule ((φ k).baseChange A))
+    (hN' : ∀ k, ((e.baseChange R A M M').grassmannianCongr N).toSubmodule ∈
+      Module.End.invtSubmodule ((ψ k).baseChange A)) :
+    quotientDetPoly ((e.baseChange R A M M').grassmannianCongr N) ψ hN' =
+      quotientDetPoly N φ hN := by
+  rw [quotientDetPoly_def N]
+  refine quotientDetPoly_eq_projectiveDetPoly _ _ _
+    (g := N.toSubmodule.mkQ ∘ₗ (e.baseChange R A M M').symm.toLinearMap)
+    (N.toSubmodule.mkQ_surjective.comp (e.baseChange R A M M').symm.surjective) ?_ fun k ↦ ?_
+  · rw [LinearMap.ker_comp, Submodule.ker_mkQ, LinearEquiv.toSubmodule_grassmannianCongr_apply]
+    exact Submodule.map_equiv_eq_comap_symm _ _
+  · ext x
+    obtain ⟨x, rfl⟩ := e.surjective x
+    simp [h]
+
 /-- **The formation of `quotientDetPoly` commutes with base change.** -/
 @[simp]
 theorem quotientDetPoly_map (f : A →ₐ[R] B) (N : G(d, A ⊗[R] M; A)) (φ : κ → Module.End R M)
@@ -120,6 +145,28 @@ theorem quotientDetPoly_map (f : A →ₐ[R] B) (N : G(d, A ⊗[R] M; A)) (φ : 
   exact quotientDetPoly_eq_projectiveDetPoly _ φ _ (baseChangeMkQ_surjective N.toSubmodule)
     (map_toSubmodule f N) hcomp
 
+/-- **`quotientDetPoly` is compatible with base changes of the module.** Let `f : M → M'` be a base
+change along `R → R'`, and let `φ k` and `φ' k` be endomorphisms of `M` and `M'` with
+`φ' k ∘ f = f ∘ φ k`. For a point `N` of the Grassmannian of `M'` over an `R'`-algebra `A`, the
+determinant polynomial of `φ` on the quotient by the corresponding point of the Grassmannian of `M`
+is that of `φ'` on the quotient by `N`. -/
+theorem _root_.IsBaseChange.quotientDetPoly_grassmannianEquiv {R' M' : Type*} [CommRing R']
+    [Algebra R R'] [Algebra R' A] [IsScalarTower R R' A] [AddCommGroup M'] [Module R M']
+    [Module R' M'] [IsScalarTower R R' M'] {f : M →ₗ[R] M'} (hf : IsBaseChange R' f)
+    (N : G(d, A ⊗[R'] M'; A)) {φ : κ → Module.End R M} {φ' : κ → Module.End R' M'}
+    (hφ : ∀ k, (φ' k).restrictScalars R ∘ₗ f = f ∘ₗ φ k)
+    (hN : ∀ k, N.toSubmodule ∈ Module.End.invtSubmodule ((φ' k).baseChange A))
+    (hN' : ∀ k, (hf.grassmannianEquiv A N).toSubmodule ∈
+      Module.End.invtSubmodule ((φ k).baseChange A)) :
+    quotientDetPoly (hf.grassmannianEquiv A N) φ hN' = quotientDetPoly N φ' hN := by
+  rw [quotientDetPoly_def, quotientDetPoly_def]
+  refine (LinearMap.projectiveDetPoly_congr (Submodule.Quotient.equiv _ _
+    (hf.cancelBaseChange A A) (hf.toSubmodule_grassmannianEquiv N).symm) fun k l ↦ ?_).symm
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ l
+  simpa [LinearMap.baseChange_eq_lTensor] using
+    congrArg (Submodule.Quotient.mk (p := (hf.grassmannianEquiv A N).toSubmodule))
+      (hf.cancelBaseChange_lTensor hf A (hφ k) x)
+
 /-- **`quotientDetPoly` is compatible with base change of the module.** For an `R`-algebra `R'` and
 a point `N` of the Grassmannian of `R' ⊗[R] M` over an `R'`-algebra `A`, the determinant polynomial
 of `φ` on the quotient by the image of `N` in `G(d, A ⊗[R] M; A)` is that of the base change of `φ`
@@ -131,18 +178,9 @@ theorem quotientDetPoly_baseChangeEquiv {R' : Type*} [CommRing R'] [Algebra R R'
     quotientDetPoly (baseChangeEquiv R' N) φ hN =
       quotientDetPoly N (fun k ↦ (φ k).baseChange R')
         fun k ↦ (mem_invtSubmodule_baseChangeEquiv_iff N (φ k)).1 (hN k) := by
-  set c := AlgebraTensorModule.cancelBaseChange R R' A A M
-  rw [quotientDetPoly_def (baseChangeEquiv R' N)]
-  refine (quotientDetPoly_eq_projectiveDetPoly N (fun k ↦ (φ k).baseChange R') _
-    (g := (baseChangeEquiv R' N).toSubmodule.mkQ ∘ₗ c.toLinearMap)
-    ((Submodule.mkQ_surjective _).comp c.surjective) ?_ fun k ↦ ?_).symm
-  · rw [LinearMap.ker_comp, Submodule.ker_mkQ, toSubmodule_baseChangeEquiv,
-      Submodule.comap_map_eq_of_injective c.injective]
-  · -- by definition `(φ k).baseChange A` is `AlgebraTensorModule.lTensor A A (φ k)`
-    have h : (φ k).baseChange A ∘ₗ c.toLinearMap =
-        c.toLinearMap ∘ₗ ((φ k).baseChange R').baseChange A :=
-      AlgebraTensorModule.lTensor_comp_cancelBaseChange R R' A (M := A) (φ k)
-    rw [← LinearMap.comp_assoc, Submodule.mapQ_mkQ, LinearMap.comp_assoc, h, LinearMap.comp_assoc]
+  simp only [baseChangeEquiv_eq_grassmannianEquiv] at hN ⊢
+  exact (TensorProduct.isBaseChange R M R').quotientDetPoly_grassmannianEquiv N
+    (fun k ↦ by ext; simp) _ hN
 
 /-- On the quotient by any point of quotient rank `d`, a family of scalars `c k` has determinant
 polynomial `(∑ k, c k X k) ^ d`. -/

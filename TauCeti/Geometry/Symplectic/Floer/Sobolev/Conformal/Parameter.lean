@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
+import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -44,6 +45,10 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `memLp_floerParameterDeriv`: integrability on a measurable set `U` when the parameter derivative
   vanishes on `U` off a compact set.
+* `memLp_inv_sqrt_smul_floerParameterDeriv`: in that case, for a compact set in `U`, integrability
+  in the orthonormal frame of a conformal metric.
+* `floerConformalParameterOperator_congr_data_of_eventuallyEq`: the operator along `u` only depends
+  on the almost complex structures along the graph of `u` and the Hamiltonians near it.
 * `coprod_floerParameterOperator_const`, `injective_coprod_floerParameterOperator_const` and
   `range_coprod_floerParameterOperator_const`: for a constant family of data the extended operator
   `(ξ, μ) ↦ D ξ + S μ` is `D` applied to `ξ`.
@@ -175,6 +180,19 @@ theorem coeFn_floerConformalParameterOperator (ω : SymplecticForm V) {U : Set (
       fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ :=
   coeFn_applyToLpL h μ
 
+/-- The parameter derivative along `u`, as an operator to `Lᵖ` of a conformal metric, only depends,
+for parameters near `q`, on the almost complex structures along the graph of `u` and on the
+Hamiltonians near it. -/
+theorem floerConformalParameterOperator_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} (hU : MeasurableSet U) (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    {J J' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {q : P}
+    (h : ∀ z ∈ U, ∀ᶠ q' in 𝓝 q, J' q' z (u z) = J q' z (u z) ∧
+      Ks' q' z =ᶠ[𝓝 (u z)] Ks q' z ∧ Kt' q' z =ᶠ[𝓝 (u z)] Kt q' z) :
+    ω.floerConformalParameterOperator U ρ p J' Ks' Kt' u q =
+      ω.floerConformalParameterOperator U ρ p J Ks Kt u q :=
+  applyToLpL_congr_ae ((ae_areaMeasure_mem hU).mono fun z hz ↦ by
+    simp only [ω.floerParameterDeriv_congr_data_of_eventuallyEq u (h z hz)])
+
 /-- The parameter derivative of a constant family of data vanishes, as an operator to `Lᵖ` of a
 conformal metric. -/
 @[simp]
@@ -275,6 +293,26 @@ theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ
   by_cases hzL : z ∈ L
   · exact indicator_of_mem hzL _
   · rw [indicator_of_notMem hzL, hvan z hz hzL]
+
+/-- The parameter derivative along a map `u`, in the orthonormal frame of the metric of a weight `ρ`
+on `U`, is in `Lʳ` of the area measure for every `r`, if on `U` it vanishes off a compact set
+`L ⊆ U` near which `u` is `C¹` and over which the data are `C¹` (with `C²` Hamiltonians) in all
+variables. -/
+theorem memLp_inv_sqrt_smul_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ)}
+    {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ) (hL : IsCompact L) (hLU : L ⊆ U)
+    (hJ : ∀ z ∈ L, ContDiffAt ℝ 1 (uncurry (uncurry J)) ((p, z), u z))
+    (hKs : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Ks)) ((p, z), u z))
+    (hKt : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Kt)) ((p, z), u z))
+    (hu : ∀ z ∈ L, ContDiffAt ℝ 1 u z)
+    (hvan : ∀ z ∈ U, z ∉ L → ω.floerParameterDeriv J Ks Kt u p z = 0) (r : ℝ≥0∞) :
+    MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u p z) r (areaMeasure U ρ) := by
+  have hS := MemLp.mono_ac_top (ω.memLp_floerParameterDeriv hρ.isOpen.measurableSet hL hJ hKs hKt hu
+    hvan ∞) (areaMeasure_absolutelyContinuous (ρ := ρ))
+  refine ((memLp_indicator_inv_sqrt hρ hL hLU r).smul (r := r) hS).ae_eq ?_
+  filter_upwards [ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hzU
+  by_cases hzL : z ∈ L
+  · rw [Pi.smul_apply', indicator_of_mem hzL]
+  · rw [Pi.smul_apply', hvan z hzU hzL, smul_zero, smul_zero]
 
 /-- **The linearization in the parameter and the map.** The derivative of the pointwise expression
 at the jet of `u`, in the direction of `μ` and of the jet of `ξ`, is `D_u ξ` plus the parameter

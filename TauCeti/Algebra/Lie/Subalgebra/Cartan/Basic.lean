@@ -16,6 +16,13 @@ the normalizer of its image (`LieSubalgebra.normalizer_map_lieEquiv`), and `H` t
 Lie algebra. Hence `H` is a Cartan subalgebra exactly when its image is
 (`LieSubalgebra.isCartanSubalgebra_map_lieEquiv_iff`).
 
+A Cartan subalgebra of `L` is also a Cartan subalgebra of every subalgebra of `L` which contains it
+(`LieSubalgebra.isCartanSubalgebra_comap_incl`).
+
+The image of a Cartan subalgebra under a surjective homomorphism with central kernel is a Cartan
+subalgebra (`LieSubalgebra.isCartanSubalgebra_map_of_ker_le_center`), of which it is the preimage
+(`LieSubalgebra.comap_map_eq_self_of_ker_le_center`).
+
 A Cartan subalgebra `H` also detects the direct factors of `L`: if `L` is the direct sum of two
 ideals `J` and `J'` and `J` meets `H` trivially, then `J` is zero
 (`LieIdeal.eq_bot_of_isCompl_of_disjoint_cartan`). Indeed the projection to `J` commutes with the
@@ -56,6 +63,55 @@ theorem isCartanSubalgebra_map_lieEquiv_iff :
     ext x
     simpa [mem_map_submodule, Submodule.mem_map_equiv] using SetLike.ext_iff.1 h (e x)
   exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨hnil.1 h₁, hnorm.1 h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨hnil.2 h₁, hnorm.2 h₂⟩⟩
+
+variable {H} in
+/-- **A Cartan subalgebra is a Cartan subalgebra of every intermediate subalgebra.** -/
+theorem isCartanSubalgebra_comap_incl [H.IsCartanSubalgebra] {S : LieSubalgebra R L} (hS : H ≤ S) :
+    (H.comap S.incl).IsCartanSubalgebra where
+  nilpotent := by
+    rw [← ofLe_eq_comap_incl hS]
+    exact (equivOfLe hS).nilpotent_iff_equiv_nilpotent.1 inferInstance
+  self_normalizing := by
+    refine le_antisymm (fun x hx ↦ ?_) (le_normalizer _)
+    rw [mem_comap, ← IsCartanSubalgebra.self_normalizing (H := H), mem_normalizer_iff]
+    exact fun y hy ↦ (mem_normalizer_iff _ x).1 hx ⟨y, hS hy⟩ hy
+
+/-- A self-normalizing subalgebra, such as a Cartan subalgebra, contains the centre, so it is the
+preimage of its image under every homomorphism with central kernel. -/
+theorem comap_map_eq_self_of_ker_le_center (hH : H.normalizer = H) {f : L →ₗ⁅R⁆ L'}
+    (hf : f.ker ≤ LieAlgebra.center R L) : (H.map f).comap f = H := by
+  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ⟨x, hx, rfl⟩
+  obtain ⟨c, hc, hcx⟩ := hx
+  have hz : x - c ∈ LieAlgebra.center R L :=
+    hf (by rw [LieHom.mem_ker, map_sub, sub_eq_zero]; exact hcx.symm)
+  have hzH : x - c ∈ H := by
+    rw [← hH, mem_normalizer_iff]
+    intro y _
+    rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L _).1 hz y, neg_zero]
+    exact zero_mem H
+  simpa using add_mem hzH hc
+
+/-- **Cartan subalgebras of central quotients.** The image of a Cartan subalgebra under a surjective
+homomorphism with central kernel is a Cartan subalgebra. By
+`LieSubalgebra.comap_map_eq_self_of_ker_le_center`, the Cartan subalgebra is its preimage. -/
+theorem isCartanSubalgebra_map_of_ker_le_center [H.IsCartanSubalgebra] {f : L →ₗ⁅R⁆ L'}
+    (hf : f.ker ≤ LieAlgebra.center R L) (hsurj : Function.Surjective f) :
+    (H.map f).IsCartanSubalgebra where
+  nilpotent := by
+    have h : H.map f = (f.comp H.incl).range := by
+      ext x
+      simp
+    rw [h]
+    exact LieHom.isNilpotent_range _
+  self_normalizing := by
+    have hH := IsCartanSubalgebra.self_normalizing (H := H)
+    refine le_antisymm (fun d hd ↦ ?_) (le_normalizer _)
+    obtain ⟨x, rfl⟩ := hsurj d
+    rw [← mem_comap, comap_map_eq_self_of_ker_le_center H hH hf,
+      ← hH, mem_normalizer_iff]
+    intro y hy
+    rw [← comap_map_eq_self_of_ker_le_center H hH hf, mem_comap, LieHom.map_lie]
+    exact (mem_normalizer_iff _ _).1 hd _ ⟨y, hy, rfl⟩
 
 end LieSubalgebra
 

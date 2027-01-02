@@ -34,8 +34,10 @@ connected Noetherian space form a connected intersection graph. Conversely, for 
 preconnected members, the union is preconnected exactly when the members form a connected
 intersection graph (`TauCeti.isPreconnected_iUnion_iff_reflTransGen`). Likewise, open sets
 covering a preconnected set and each meeting it are joined by chains of members overlapping inside
-the set (`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of
-the range of a closed continuous map with preconnected fibres is connected
+the set (`IsPreconnected.reflTransGen_of_subset_biUnion`); in particular, if each member meets
+only countably many others inside the set, then only countably many members meet the set
+(`IsPreconnected.countable_setOf_inter_nonempty_of_isOpen_cover`). The preimage of a connected
+subset of the range of a closed continuous map with preconnected fibres is connected
 (`IsClosedMap.isConnected_preimage`). For an open map with preconnected fibres, the preimage of a
 preconnected subset of the range is preconnected (`IsOpenMap.isPreconnected_preimage`). The fibres
 `V ∩ f ⁻¹' {v}` of a map in a set `V` are all preconnected once those over points of `f '' V` are,
@@ -52,6 +54,8 @@ An open set is not preconnected exactly when it is the union of two disjoint non
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
 Likewise a closed set is preconnected exactly when it is not the union of two disjoint nonempty
 closed sets (`IsClosed.isPreconnected_iff_forall_disjoint`).
+If two disjoint closed sets cover the complement of a set `k`, a preconnected set meeting `k` can
+reach either of them only through `closure k` (`IsPreconnected.disjoint_of_disjoint_closure_inter`).
 In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
 while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`). The same holds for
 compact sets in an R₁ space, for instance in a Hausdorff space
@@ -100,12 +104,21 @@ sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`). Similarly, a dens
 preconnected set `D` is preconnected when every point of `D \ S` has a neighbourhood meeting `S` in
 a preconnected set (`IsPreconnected.of_subset_closure_of_isPreconnected_inter`).
 
+## References
+
+* John M. Lee, *Introduction to Smooth Manifolds*, second edition, Graduate Texts in
+  Mathematics 218, Springer, 2013, Proposition 4.40, for the overlap-chain argument in
+  `IsPreconnected.countable_setOf_inter_nonempty_of_isOpen_cover`.
+
 ## Attribution
 
 The closure lemma is adapted from `Mei/Topology/Connected/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original copyright (c) 2026 Mei contributors; original author: Codex.
+
+`IsPreconnected.disjoint_of_disjoint_closure_inter` is adapted from an earlier Lean development by
+Paulo Duarte.
 -/
 
 public section
@@ -315,6 +328,25 @@ theorem IsClosed.isPreconnected_iff_forall_disjoint {s : Set α} (hs : IsClosed 
     refine H (s ∩ u) (s ∩ v) (hs.inter hu) (hs.inter hv) ?_ ?_ hsu hsv
     · rwa [disjoint_iff_inter_eq_empty, ← inter_inter_distrib_left, ← not_nonempty_iff_eq_empty]
     · rw [← inter_union_distrib_left, inter_eq_left.2 huv]
+
+/-- Let two disjoint closed sets `d` and `e` cover the complement of a set `k`. A preconnected set
+which meets `k` can reach `d` only through `closure k`: if it misses `closure k ∩ d`, it misses
+`d`. -/
+theorem IsPreconnected.disjoint_of_disjoint_closure_inter {r k d e : Set α}
+    (hr : IsPreconnected r) (hd : IsClosed d) (he : IsClosed e) (hde : Disjoint d e)
+    (hk : kᶜ ⊆ d ∪ e) (hrk : (r ∩ k).Nonempty) (h : Disjoint r (closure k ∩ d)) :
+    Disjoint r d := by
+  have hdisj : Disjoint r ((closure k ∪ e) ∩ d) := by
+    rwa [union_inter_distrib_right, hde.symm.inter_eq, union_empty]
+  have hcov : r ⊆ (closure k ∪ e) ∪ d := fun y _ ↦ by
+    by_cases hy : y ∈ k
+    · exact .inl (.inl (subset_closure hy))
+    · exact (hk hy).elim .inr fun hye ↦ .inl (.inr hye)
+  obtain hr' | hr' := isPreconnected_iff_subset_of_disjoint_closed.1 hr _ _
+    (isClosed_closure.union he) hd hcov hdisj.inter_eq
+  · exact disjoint_left.2 fun y hy hyd ↦ disjoint_left.1 hdisj hy ⟨hr' hy, hyd⟩
+  · obtain ⟨y, hy, hyk⟩ := hrk
+    exact (disjoint_left.1 h hy ⟨subset_closure hyk, hr' hy⟩).elim
 
 /-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
 open sets, each meeting it. -/
@@ -553,6 +585,33 @@ theorem _root_.IsPreconnected.reflTransGen_of_subset_biUnion {C : Set α} {T : S
     hi (hne hiC) hj (hne hjC))
   rintro k l ⟨hk, hl, c, hck, hcl⟩
   exact ⟨hk, hl, c, ⟨hck, hcl⟩, c.property⟩
+
+/-- If a preconnected set `s` is covered by open sets `V`, each meeting only countably many
+members of `V` inside `s`, then only countably many members of `V` meet `s`. -/
+theorem _root_.IsPreconnected.countable_setOf_inter_nonempty_of_isOpen_cover {s : Set α}
+    (hs : IsPreconnected s) {V : ι → Set α} (hVo : ∀ i, IsOpen (V i)) (hcover : s ⊆ ⋃ i, V i)
+    (hadj : ∀ i, {j | (s ∩ (V i ∩ V j)).Nonempty}.Countable) :
+    {i | (s ∩ V i).Nonempty}.Countable := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simp
+  obtain ⟨a₀, ha₀⟩ := mem_iUnion.mp (hcover hx₀)
+  let reach : ℕ → Set ι := Nat.rec {a₀} fun _ t ↦ ⋃ a ∈ t, {j | (s ∩ (V a ∩ V j)).Nonempty}
+  have hcount : ∀ k, (reach k).Countable := fun k ↦ by
+    induction k with
+    | zero => exact countable_singleton a₀
+    | succ k ih => exact ih.biUnion fun a _ ↦ hadj a
+  let R : Set ι := ⋃ k, reach k
+  have hstep {a b : ι} (ha : a ∈ R) (hab : (s ∩ (V a ∩ V b)).Nonempty) : b ∈ R := by
+    obtain ⟨k, hk⟩ := mem_iUnion.mp ha
+    exact mem_iUnion.mpr ⟨k + 1, mem_biUnion hk hab⟩
+  refine (countable_iUnion hcount).mono fun i hi ↦ ?_
+  have hchain := hs.reflTransGen_of_subset_biUnion (T := univ) (fun k _ ↦ hVo k)
+    (by simpa only [mem_univ, iUnion_true] using hcover) (mem_univ a₀) ⟨x₀, ha₀, hx₀⟩
+    (mem_univ i) (inter_comm s (V i) ▸ hi)
+  clear hi
+  induction hchain with
+  | refl => exact mem_iUnion.mpr ⟨0, rfl⟩
+  | tail _ hab ih => exact hstep ih (inter_comm (V _ ∩ V _) s ▸ hab.2.2)
 
 /-- Fibres of `f` in `V` over points outside `f '' V` are empty, so it suffices to check that the
 fibres over points of `f '' V` are preconnected. -/

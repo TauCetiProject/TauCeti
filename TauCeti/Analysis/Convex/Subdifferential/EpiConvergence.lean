@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.Analysis.Convex.ClosedProperConvex
-public import TauCeti.Analysis.Convex.Subdifferential.Basic
-public import TauCeti.Topology.Semicontinuity.EpiConvergence
+public import TauCeti.Analysis.Optimization.ProximalMap.EpiConvergence
 import TauCeti.Analysis.Convex.Subdifferential.MaximalMonotone
 import TauCeti.Analysis.Convex.Subdifferential.Uniqueness
 import TauCeti.Analysis.InnerProductSpace.GraphConvergence
-import TauCeti.Analysis.Optimization.ProximalMap.EpiConvergence
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -22,7 +18,10 @@ Let `F n` and `g` be closed proper convex functions on a finite-dimensional real
 space. **Attouch's theorem** says that `F n` epi-converges to `g` exactly when the graphs of the
 subdifferentials `∂F n` converge to the graph of `∂g` in the sense of Painlevé and Kuratowski and
 the values converge along one convergent sequence of graph points. The value condition fixes the
-additive constant, which the subdifferentials do not see.
+additive constant, which the subdifferentials do not see. In terms of proximal maps, for any
+`η > 0`, `F n` epi-converges to `g` exactly when `prox (F n) η` converges to `prox g η` pointwise
+and the Moreau–Yosida approximations with parameter `η` converge along one convergent sequence of
+base points.
 
 If `F n` epi-converges to `g`, the proximal points of `F n` converge to those of `g`, and they
 parametrize the graphs of the subdifferentials: `w ∈ ∂f(u)` exactly when `u` is the proximal point
@@ -37,12 +36,16 @@ zero because of the values.
   that has a subgradient at some point is closed proper convex.
 * `TauCeti.EpiTendsto.exists_tendsto_mem_subdifferential`: every point of the graph of `∂g` is the
   limit of points of the graphs of `∂F n` along which the values converge.
+* `TauCeti.isKuratowskiLimit_subdifferential_iff_tendsto_prox`: the graphs of the subdifferentials
+  converge exactly when the proximal maps converge pointwise, on every real Hilbert space.
 * `TauCeti.EpiTendsto.isKuratowskiLimit_subdifferential`: epi-convergence implies convergence of
   the graphs of the subdifferentials.
 * `TauCeti.EpiTendsto.eq_and_mem_subdifferential_of_tendsto`: limits of subgradients along which the
   values converge are subgradients of the epi-limit.
 * `TauCeti.epiTendsto_iff_isKuratowskiLimit_subdifferential_and_exists_tendsto`:
   **Attouch's theorem**.
+* `TauCeti.epiTendsto_iff_tendsto_prox_and_exists_tendsto_moreauYosida`: epi-convergence through
+  proximal maps and Moreau envelopes.
 
 ## References
 
@@ -96,32 +99,47 @@ theorem exists_tendsto_mem_subdifferential (h : EpiTendsto F g)
   · simpa using inv_smul_sub_prox_mem_subdifferential hn one_pos (x + v)
   · simpa using hu.const_sub (x + v)
 
+end EpiTendsto
+
+/-- **Graphical convergence of subdifferentials and proximal maps.** For eventually closed proper
+convex functions `F i` and a closed proper convex function `g` on a real Hilbert space, and `η > 0`,
+the graphs of the subdifferentials `∂F i` converge to the graph of `∂g` exactly when `prox (F i) η`
+converges to `prox g η` pointwise. -/
+theorem isKuratowskiLimit_subdifferential_iff_tendsto_prox {ι E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {l : Filter ι} {F : ι → E → EReal} {g : E → EReal}
+    {η : ℝ} (hF : ∀ᶠ i in l, ClosedProperConvex (F i)) (hg : ClosedProperConvex g) (hη : 0 < η) :
+    IsKuratowskiLimit l (fun i ↦ {p : E × E | p.2 ∈ subdifferential (innerₗ E) (F i) p.1})
+        {p : E × E | p.2 ∈ subdifferential (innerₗ E) g p.1} ↔
+      ∀ z, Tendsto (fun i ↦ prox (F i) η z) l (𝓝 (prox g η z)) := by
+  have hmax {f : E → EReal} (hf : ClosedProperConvex f) :=
+    maximal_isMonotoneSet_subdifferential hf.convex_epigraph hf.ne_bot hf.exists_ne_top
+      hf.lowerSemicontinuous
+  classical
+  -- Replace the functions that are not closed proper convex by `g`.
+  let G : ι → E → EReal := fun i ↦ if ClosedProperConvex (F i) then F i else g
+  have hG (i : ι) : ClosedProperConvex (G i) := by
+    unfold G
+    split_ifs with hi
+    exacts [hi, hg]
+  have hGF : G =ᶠ[l] F := hF.mono fun i hi ↦ ite_eq_left hi
+  have h := isKuratowskiLimit_iff_tendsto_resolvent (l := l) (fun i ↦ hmax (hG i)) (hmax hg) hη
+  simp only [resolvent_subdifferential_eq_prox (hG _) hη,
+    resolvent_subdifferential_eq_prox hg hη] at h
+  refine Iff.trans ⟨fun hK ↦ hK.congr' ?_, fun hK ↦ hK.congr' ?_⟩ <| h.trans <|
+    forall_congr' fun z ↦ tendsto_congr' (hGF.mono fun i hi ↦ by simp only [hi])
+  · exact hGF.symm.mono fun i hi ↦ by simp only [hi]
+  · exact hGF.mono fun i hi ↦ by simp only [hi]
+
 /-- **Epi-convergence implies graphical convergence of subdifferentials.** If eventually
 closed proper convex functions `F n` epi-converge to a closed proper convex function `g` on a
 finite-dimensional real inner product space, the graphs of the subdifferentials `∂F n` converge to
 the graph of `∂g`. -/
-theorem isKuratowskiLimit_subdifferential (h : EpiTendsto F g)
+theorem EpiTendsto.isKuratowskiLimit_subdifferential (h : EpiTendsto F g)
     (hF : ∀ᶠ n in atTop, ClosedProperConvex (F n)) (hg : ClosedProperConvex g) :
     IsKuratowskiLimit atTop (fun n ↦ {p : H × H | p.2 ∈ subdifferential (innerₗ H) (F n) p.1})
-      {p : H × H | p.2 ∈ subdifferential (innerₗ H) g p.1} := by
-  have hmax {f : H → EReal} (hf : ClosedProperConvex f) :=
-    maximal_isMonotoneSet_subdifferential hf.convex_epigraph hf.ne_bot hf.exists_ne_top
-      hf.lowerSemicontinuous
-  classical
-  -- Replace the finitely many functions that are not closed proper convex by `g`.
-  let G : ℕ → H → EReal := fun n ↦ if ClosedProperConvex (F n) then F n else g
-  have hG (n : ℕ) : ClosedProperConvex (G n) := by
-    unfold G
-    split_ifs with hn
-    exacts [hn, hg]
-  have hGF : G =ᶠ[atTop] F := hF.mono fun n hn ↦ ite_eq_left hn
-  refine IsKuratowskiLimit.congr' ((isKuratowskiLimit_iff_tendsto_resolvent
-    (fun n ↦ hmax (hG n)) (hmax hg) one_pos).2 fun z ↦ ?_) (hGF.mono fun n hn ↦ by simp only [hn])
-  simpa only [resolvent_subdifferential_eq_prox (hG _) one_pos,
-    resolvent_subdifferential_eq_prox hg one_pos] using
-    (h.congr' hGF.symm).tendsto_prox (.of_forall hG) hg one_pos tendsto_const_nhds
-
-end EpiTendsto
+      {p : H × H | p.2 ∈ subdifferential (innerₗ H) g p.1} :=
+  (isKuratowskiLimit_subdifferential_iff_tendsto_prox hF hg one_pos).2 fun _ ↦
+    h.tendsto_prox hF hg one_pos tendsto_const_nhds
 
 /-- **Limits of subgradients are subgradients of the epi-limit.** Let the pairing `B` be jointly
 continuous, let `F n` epi-converge to `f`, and let `w n ∈ ∂F n (u n)` with `u n → x`, `w n → v` and
@@ -191,5 +209,35 @@ theorem epiTendsto_iff_isKuratowskiLimit_subdifferential_and_exists_tendsto
     linarith
   obtain rfl : f = g := funext fun y ↦ by simpa using hc y
   exact ⟨ψ, hψ.tendsto_atTop, epiTendsto_def.1 hf⟩
+
+/-- **Epi-convergence through proximal maps.** On a finite-dimensional real inner product space,
+let `F n` be eventually closed proper convex functions, `g` a closed proper convex function and
+`η > 0`. Then `F n` epi-converges to `g` exactly when `prox (F n) η` converges to `prox g η`
+pointwise and, for some convergent sequence `z n → z₀`, the Moreau–Yosida approximations (Moreau
+envelopes) with parameter `η` of `F n` at `z n` converge to that of `g` at `z₀`. In this case they
+converge along every convergent sequence: `TauCeti.EpiTendsto.tendsto_moreauYosida`. -/
+theorem epiTendsto_iff_tendsto_prox_and_exists_tendsto_moreauYosida {η : ℝ}
+    (hF : ∀ᶠ n in atTop, ClosedProperConvex (F n)) (hg : ClosedProperConvex g) (hη : 0 < η) :
+    EpiTendsto F g ↔
+      (∀ z, Tendsto (fun n ↦ prox (F n) η z) atTop (𝓝 (prox g η z))) ∧
+      ∃ (z : ℕ → H) (z₀ : H), Tendsto z atTop (𝓝 z₀) ∧
+        Tendsto (fun n ↦ moreauYosida (F n) η.toNNReal (z n)) atTop
+          (𝓝 (moreauYosida g η.toNNReal z₀)) := by
+  refine ⟨fun h ↦ ⟨fun z ↦ h.tendsto_prox hF hg hη tendsto_const_nhds, 0, 0, tendsto_const_nhds,
+    h.tendsto_moreauYosida hF hg hη tendsto_const_nhds⟩, fun ⟨hprox, z, z₀, hz, henv⟩ ↦ ?_⟩
+  -- The proximal maps are nonexpansive, so they also converge along `z n → z₀`.
+  have hu : Tendsto (fun n ↦ prox (F n) η (z n)) atTop (𝓝 (prox g η z₀)) := by
+    refine tendsto_of_tendsto_of_dist (hprox z₀) (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg)
+      (hF.mono fun n hn ↦ ?_) (tendsto_iff_dist_tendsto_zero.1 hz))
+    simpa only [NNReal.coe_one, one_mul, dist_comm z₀] using
+      (lipschitzWith_prox hn hη).dist_le_mul z₀ (z n)
+  -- Apply Attouch's theorem to the graph points given by the proximal points of the `z n`.
+  exact (epiTendsto_iff_isKuratowskiLimit_subdifferential_and_exists_tendsto hF hg).2
+    ⟨(isKuratowskiLimit_subdifferential_iff_tendsto_prox hF hg hη).2 hprox, prox g η z₀,
+      η⁻¹ • (z₀ - prox g η z₀), fun n ↦ prox (F n) η (z n),
+      fun n ↦ η⁻¹ • (z n - prox (F n) η (z n)), inv_smul_sub_prox_mem_subdifferential hg hη z₀,
+      hF.mono fun n hn ↦ inv_smul_sub_prox_mem_subdifferential hn hη (z n), hu,
+      (hz.sub hu).const_smul η⁻¹,
+      (tendsto_moreauYosida_iff_tendsto_apply_prox hF hg hη hz hu).1 henv⟩
 
 end TauCeti

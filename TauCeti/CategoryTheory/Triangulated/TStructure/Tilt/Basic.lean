@@ -44,6 +44,8 @@ This is the convention of Juteau. Happel, Reiten and Smalø tilt to the t-struct
   `CategoryTheory.Triangulated.TStructure.ge_le_tilt_ge` and
   `CategoryTheory.Triangulated.TStructure.tilt_ge_le`: the inclusions between the aisles and the
   coaisles of `t` and of its tilt.
+* `CategoryTheory.Triangulated.TStructure.bounded_tilt`: `t` and its tilt have the same bounded
+  objects; in particular the tilt of a bounded t-structure is bounded.
 * `CategoryTheory.Triangulated.TStructure.torsionPair_tilt`: the torsion pair `(F, T[-1])` of the
   heart of the tilt.
 * `CategoryTheory.Triangulated.TStructure.tilt_eq_shift_one`: if `t.le 0 ≤ s.le 0 ≤ t.le 1`, then
@@ -209,6 +211,18 @@ lemma ge_le_tilt_ge (n : ℤ) : t.ge (n + 1) ≤ (t.tilt h).ge n :=
 /-- The coaisle `≥ n` of the tilt is contained in the coaisle `≥ n` of `t`. -/
 lemma tilt_ge_le (n : ℤ) : (t.tilt h).ge n ≤ t.ge n :=
   (t.tilt_ge h n).trans_le inf_le_left
+
+/-- The tilt of `t` and `t` have the same bounded objects. In particular, the tilt of a bounded
+t-structure is bounded. -/
+@[simp]
+theorem bounded_tilt : (t.tilt h).bounded = t.bounded := by
+  ext X
+  refine ⟨fun ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ ↦ ⟨⟨m, ?_⟩, ⟨n + 1, ?_⟩⟩,
+    fun ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ ↦ ⟨⟨m - 1, ?_⟩, ⟨n, ?_⟩⟩⟩
+  · exact ⟨t.tilt_ge_le h m X hm.ge⟩
+  · exact ⟨t.tilt_le_le h n X hn.le⟩
+  · exact ⟨t.ge_le_tilt_ge h (m - 1) X (by simpa using hm.ge)⟩
+  · exact ⟨t.le_le_tilt_le h n X hn.le⟩
 
 /-- **Tilting back.** Let `t` and `s` be t-structures such that `t.le 0 ≤ s.le 0` and
 `t.ge 1 ≤ s.ge 0`, and let `(T, F)` be a torsion pair of the heart of `s`. If `T` contains the

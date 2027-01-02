@@ -49,13 +49,10 @@ theorem IsRelativeEffectiveCartier.flat_mul_subschemeι_comp
     hI.isEffectiveCartier.exists_eq_span_singleton_le (f ⁻¹ᵁ W.val) hxW
   refine ⟨U, hUW, hxU, ?_⟩
   let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
-  have hflatI := (Scheme.Hom.flat_appLE_comp_ofHom_quotient_mk_iff f W U hUW _).mp
-    (I.flat_appLE_comp_ofHom_quotient_mk f W.property U hUW)
+  have hflatI := I.flat_quotient_ideal f W.property U hUW
   rw [hIa] at hflatI
   have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ Ideal.span {a}) := hflatI
-  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ J.ideal U) :=
-    (Scheme.Hom.flat_appLE_comp_ofHom_quotient_mk_iff f W U hUW _).mp
-      (J.flat_appLE_comp_ofHom_quotient_mk f W.property U hUW)
+  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ J.ideal U) := J.flat_quotient_ideal f W.property U hUW
   rw [ideal_mul, Pi.mul_apply, hIa, ← Ideal.smul_eq_mul,
     Submodule.ideal_span_singleton_smul]
   exact Ideal.flat_quotient_smul (R := Γ(S, W)) (J.ideal U) ha

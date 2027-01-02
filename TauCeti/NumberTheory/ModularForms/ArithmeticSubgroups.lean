@@ -78,6 +78,12 @@ theorem projectiveIndex_def (H : Subgroup G) : H.projectiveIndex = H.adjoinNegOn
 instance finiteIndex_adjoinNegOne (H : Subgroup G) [H.FiniteIndex] : H.adjoinNegOne.FiniteIndex :=
   finiteIndex_of_le H.le_adjoinNegOne
 
+/-- Adjoining `-1` preserves and reflects finiteness of the index. -/
+@[simp]
+theorem finiteIndex_adjoinNegOne_iff (H : Subgroup G) :
+    H.adjoinNegOne.FiniteIndex ↔ H.FiniteIndex :=
+  ⟨fun _ ↦ finiteIndex_of_finiteIndex_subgroupOf H H.adjoinNegOne, fun _ ↦ inferInstance⟩
+
 /-- The projective index divides the index. -/
 theorem projectiveIndex_dvd_index (H : Subgroup G) : H.projectiveIndex ∣ H.index :=
   index_dvd_of_le H.le_adjoinNegOne

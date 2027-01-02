@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FiberwiseChart
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberwiseDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
+import TauCeti.Geometry.Manifold.SmoothApprox.Graph
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Riemannian.Pullback
 
@@ -46,6 +49,9 @@ logarithm `TauCeti.Manifold.riemannianLog`. When `M` is compact such radii exist
   the inverse of its differential, for any connection on `u^* TN`.
 * `TauCeti.Manifold.contMDiffAt_uncurry_riemannianExp_smul`: for a section `s` of `u^* TN`, the map
   `(t, y) ↦ exp_{u y} (t s y)` is as smooth as `s`.
+* `ContinuousMap.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target`: every continuous
+  map from a compact manifold has graph in the target of this diffeomorphism for some smooth map `u`
+  homotopic to it.
 
 ## References
 
@@ -226,5 +232,37 @@ theorem fiberwiseChartVertical_riemannianExpGraphTube_zero (hr₀ : 0 < r) {x : 
   exact (congrArg (fun c : E' ↦ (cov.fiberwiseChartVertical J
     (riemannianExpGraphTube hu hU hr) ⟨x, 0⟩ c : E'))
     (fiberwiseDeriv_riemannianExpGraphTube_zero hr hu hU hr₀ hxU b).symm).trans h
+
+section Cover
+
+variable [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M]
+
+variable (I J) in
+/-- **The exponential charts cover.** Let `f` be a continuous map from a compact manifold to a
+Riemannian manifold without boundary. There are a smooth map `u` homotopic to `f` and a radius `r`
+such that the tangent balls of radius `r` at the points of a neighbourhood `U` of `u(M)` are normal
+domains, and `f x` lies in the image of the ball of radius `r` under `exp_{u x}` for all `x`. -/
+theorem _root_.ContinuousMap.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target
+    (f : C(M, N)) :
+    ∃ (u : C(M, N)) (hu : ContMDiff I J ∞ u) (U : Set N) (hU : IsOpen U) (r : ℝ)
+      (hr : ∀ q ∈ U, IsNormalDomain J N q (Metric.ball 0 r)),
+      f.Homotopic u ∧ (∀ x, u x ∈ U) ∧
+        ∀ x, (x, f x) ∈ (riemannianExpGraphTube hu hU hr).target := by
+  obtain ⟨r, hr₀, U, hU, hfU, hr⟩ := (isCompact_range
+    f.continuous).exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball (I := J)
+  -- The pairs `(x, y)` with `y ∈ U` and `f x ∈ exp_y (B(0, r))`.
+  have hW : IsOpen {p : M × N | p.2 ∈ U ∧ f p.1 ∈ riemannianExp J N p.2 ''
+      Metric.ball 0 r} :=
+    (isOpen_setOf_mem_riemannianExp_image_ball hU (fun q hq ↦ (hr q hq).subset_expDomain)
+      fun q hq ↦ (hr q hq).isLocalDiffeomorphOn).preimage
+        (f := fun p : M × N ↦ (p.2, f p.1)) (by fun_prop)
+  obtain ⟨u, hu, K, hK⟩ := f.exists_contMDiff_homotopy_forall_prodMk_mem I J ⊤ hW fun x ↦
+    ⟨hfU (mem_range_self x), 0, Metric.mem_ball_self hr₀, riemannianExp_zero _⟩
+  have huK (x : M) : u x ∈ U ∧ f x ∈ riemannianExp J N (u x) '' Metric.ball 0 r :=
+    K.apply_one x ▸ hK 1 x
+  exact ⟨u, hu, U, hU, r, hr, ⟨K⟩, fun x ↦ (huK x).1, fun x ↦
+    (mem_riemannianExpGraphTube_target hr hu hU).2 (huK x)⟩
+
+end Cover
 
 end TauCeti.Manifold

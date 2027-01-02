@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Descent.ModuleDatum.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Descent
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -59,6 +60,11 @@ diagonal (`TauCeti.DescentDatum.ModuleDatum.pullback_map_sectionAlgebraGluing_ho
 morphisms of graded quasicoherent algebras, since a gluing carried to the canonical gluing of a
 pullback satisfies them
 (`TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.cocycle_of_pullback_map_comp_eq`).
+Since morphisms of graded quasicoherent algebras descend along fpqc covers, the section
+algebra `A'` of the descended polarisation is, up to unique isomorphism, the only graded algebra on
+`S` descending `A` with this gluing
+(`ModuleDatum.existsUnique_iso_pullback_map_hom_comp_pullbackSectionAlgebraIso_hom`, by
+`GradedQuasicoherentAlgebra.existsUnique_iso_pullback_map_hom_comp_eq`).
 
 The descended scheme is recovered from the descended section algebra by relative `Proj`, as in
 SGA 1, Exposé VIII, §7. When `L'` is relatively globally generated, so is `L`
@@ -118,6 +124,10 @@ descends to `u^* L' ≅ L₁'` (`TauCeti.DescentDatum.ModuleDatum.descendMapPull
 * `TauCeti.DescentDatum.ModuleDatum.sectionAlgebraGluing_cocycle` and
   `TauCeti.DescentDatum.ModuleDatum.pullback_map_sectionAlgebraGluing_hom`: **the cocycle and unit
   conditions** for the gluing of the section algebra, as morphisms of graded algebras.
+* `ModuleDatum.existsUnique_iso_pullback_map_hom_comp_pullbackSectionAlgebraIso_hom`, in
+  `TauCeti.DescentDatum`: **uniqueness of the descended section algebra**. Along an fpqc cover, the
+  section algebra of the descended polarisation is the unique descent of the section algebra with
+  its gluing, up to unique isomorphism.
 * `TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`: **base change of
   the morphism to relative `Proj`**. The morphism of `X` to the relative `Proj` of its section
   algebra is the base change of that of the descended scheme `Y`.
@@ -497,6 +507,39 @@ theorem ModuleDatum.pullback_map_sectionAlgebraGluing_hom [IsFpqcCover p]
   exact GradedQuasicoherentAlgebra.pullback_map_eq_of_pullback_map_comp_eq
     (IsPullback.of_hasPullback p p).toCommSq (φ.pullbackSectionAlgebraIso g e)
     (φ.pullbackSectionAlgebraIso_comm g e) h
+
+/-- **The section algebra of the descended polarisation is the descended section algebra.** In
+the situation of `ModuleDatum.pullbackSectionAlgebraIso`, let `p` be an fpqc cover. The section
+algebra `A' = ⨁ₙ (Y ⟶ S)_* Symⁿ L'` of the descended polarisation is, up to unique isomorphism, the
+only graded quasicoherent algebra on `S` descending the section algebra
+`A = ⨁ₙ (X ⟶ S')_* Symⁿ L` with its gluing induced by `φ` (`ModuleDatum.sectionAlgebraGluing`):
+for every graded algebra `B` on `S` and every isomorphism `Ψ : p^* B ≅ A` carrying this gluing to
+the canonical gluing of the pullback, there is a unique isomorphism `b : B ≅ A'` with
+`p^* b ≫ (p^* A' ≅ A) = Ψ`. -/
+theorem ModuleDatum.existsUnique_iso_pullback_map_hom_comp_pullbackSectionAlgebraIso_hom
+    [IsFpqcCover p] {D : DescentDatum p X} {Y : Over S} (g : Hom (baseChange p Y) D) [IsIso g.hom]
+    {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj) {L' : InvertibleSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    [QuasiCompact Y.hom] [QuasiSeparated Y.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom]
+    {B : GradedQuasicoherentAlgebra S}
+    (Ψ : (GradedQuasicoherentAlgebra.pullback p).obj B ≅
+      (InvertibleSheaf.sectionAlgebra X.hom).obj L)
+    (hΨ : (GradedQuasicoherentAlgebra.pullback (pullback.fst p p)).map Ψ.hom ≫
+        φ.sectionAlgebraGluing.hom =
+      (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq
+          (IsPullback.of_hasPullback p p).toCommSq).hom.app B ≫
+        (GradedQuasicoherentAlgebra.pullback (pullback.snd p p)).map Ψ.hom) :
+    ∃! b : B ≅ (InvertibleSheaf.sectionAlgebra Y.hom).obj L',
+      (GradedQuasicoherentAlgebra.pullback p).map b.hom ≫ (φ.pullbackSectionAlgebraIso g e).hom =
+        Ψ.hom :=
+  GradedQuasicoherentAlgebra.existsUnique_iso_pullback_map_hom_comp_eq
+    (IsPullback.of_hasPullback p p)
+    (by
+      rw [Sieve.ofArrows, Presieve.ofArrows_pUnit.{0}]
+      exact ((isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology _).mp ‹_›).2)
+    Ψ (φ.pullbackSectionAlgebraIso g e) hΨ (φ.pullbackSectionAlgebraIso_comm g e)
 
 /-- **The polarisation is relatively globally generated as soon as the descended polarisation
 is.** Let `g : Y ×_S S' ≅ X` make the descent datum `D` effective, and let `L'` be an invertible
