@@ -86,10 +86,24 @@ lemma Hom.homRepMap_comp {A'' B'' : Action C G''} (q : G' →* G) (r : G'' →* 
     (Rep.resFunctor r).map (Hom.homRepMap q a b) ≫ Hom.homRepMap r c d =
       Hom.homRepMap (A := A) (B := B) (q.comp r) (c ≫ (res C r).map a) ((res C r).map b ≫ d) := by
   ext (f : A.V ⟶ B.V)
-  have h {X Y Z X' Y' Z' : C} (c : X ⟶ Y) (a : Y ⟶ Z) (f : Z ⟶ X') (b : X' ⟶ Y') (d : Y' ⟶ Z') :
-      c ≫ (a ≫ f ≫ b) ≫ d = (c ≫ a) ≫ f ≫ b ≫ d := by simp only [Category.assoc]
-  -- Restriction keeps the underlying objects, and both sides reduce to morphisms of `C`.
-  exact h c.hom a.hom f b.hom d.hom
+  refine (Rep.hom_comp_apply_eq
+    ((Rep.resMap_hom_apply r (Hom.homRepMap q a b) f).trans
+      (Hom.homRepMap_hom_apply (A := A) (B := B) q a b f))
+    (Hom.homRepMap_hom_apply (A := A') (B := B') r c d (a.hom ≫ f ≫ b.hom))).trans (.trans ?_
+      (Hom.homRepMap_hom_apply (A := A) (B := B) (q.comp r) (c ≫ (res C r).map a)
+        ((res C r).map b ≫ d) f).symm)
+  have hA : (c ≫ (res C r).map a).hom = c.hom ≫ a.hom :=
+    (Action.comp_hom _ _).trans (congrArg (c.hom ≫ ·) (res_map_hom C r a))
+  have hB : ((res C r).map b ≫ d).hom = b.hom ≫ d.hom :=
+    (Action.comp_hom _ _).trans (congrArg (· ≫ d.hom) (res_map_hom C r b))
+  refine .trans ?_
+    (congrArg₂ (fun (x : A''.V ⟶ A.V) (y : B.V ⟶ B''.V) ↦ x ≫ f ≫ y) hA hB).symm
+  have assoc {X Y Z X' Y' Z' : C} (c : X ⟶ Y) (a : Y ⟶ Z) (f : Z ⟶ X') (b : X' ⟶ Y')
+      (d : Y' ⟶ Z') : c ≫ (a ≫ f ≫ b) ≫ d = (c ≫ a) ≫ f ≫ b ≫ d := by
+    simp only [Category.assoc]
+  -- Associativity in `C`. `simp` does not see it here, because the objects are written as
+  -- underlying objects of restricted actions.
+  exact assoc c.hom a.hom f b.hom d.hom
 
 end Action
 
