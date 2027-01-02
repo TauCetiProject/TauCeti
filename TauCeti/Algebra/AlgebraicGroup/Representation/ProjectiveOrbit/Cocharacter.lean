@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Top
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.LocallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosureOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Subcomodule
 import TauCeti.Algebra.GroupWithZero.Units.Basic
@@ -21,7 +22,14 @@ representation `M`, and let `l` be a cocharacter of `G`. Write `m = ∑ mᵢ` fo
 vector `m` into weight vectors for `l`, and let `n` be the largest weight with `mₙ ≠ 0`. As `c`
 tends to `0`, the line `[l(c⁻¹) m] = [∑ cⁿ⁻ⁱ mᵢ]` tends to `[mₙ]`. So `[mₙ]` lies in the closure of
 the orbit of `[m]` in `P(M)`
-(`BialgHom.projectiveOrbitMap_cocharacterWeightProj_mem_closure`).
+(`BialgHom.projectiveOrbitMap_cocharacterWeightProj_mem_closure`). If this orbit is closed and `G`
+is of finite type over an algebraically closed field, then `[mₙ]` lies in the orbit, so
+`[m]` and `[mₙ]` have the same orbit (`BialgHom.range_projectiveOrbitMap_cocharacterWeightProj`).
+Let moreover `k` be algebraically closed and `G` of finite type, let `M` be nonzero with all weights
+at most `n`, and let `φ` be a linear map which factors through the projection to weight `n` and does
+not vanish on all translates of any nonzero vector. Then some closed orbit has a representative of
+weight `n`
+(`BialgHom.exists_mem_cocharacterWeightSpace_isClosed_range_projectiveOrbitMap`).
 
 This is applied to two cocharacters `l` and `l'` with top weight vectors `v` and `v'` of the same
 weight `n` (`BialgHom.IsTopWeightVector`). Suppose that `k` is algebraically closed, that `G` is
@@ -184,6 +192,50 @@ private theorem mem_closure_of_isTopWeightVector [IsReduced H] (hv : l.IsTopWeig
     (by simpa using hspan)
   rw [TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom] at hpt
   rwa [← hpt]
+
+/-- **The limit of a line with closed orbit has the same orbit.** Let `G` be of finite type over an
+algebraically closed field. Let the line through `m` have closed orbit, and let `n` be the largest
+weight of a component of `m` for the cocharacter `l`. Then the line through the component of weight
+`n` has the same orbit. -/
+theorem _root_.BialgHom.range_projectiveOrbitMap_cocharacterWeightProj
+    (l : H →ₐc[k] LaurentPolynomial k) {m : M} (hm : Module.IsUnimodular k m)
+    (hclosed : IsClosed (Set.range (projectiveOrbitMap (H := H) m hm)))
+    {n : ℤ} (h : ∀ i > n, l.cocharacterWeightProj M i m = 0)
+    (hn : Module.IsUnimodular k (l.cocharacterWeightProj M n m)) :
+    Set.range (projectiveOrbitMap (H := H) (l.cocharacterWeightProj M n m) hn) =
+      Set.range (projectiveOrbitMap (H := H) m hm) := by
+  have hmem := l.projectiveOrbitMap_cocharacterWeightProj_mem_closure hm h hn
+  rw [hclosed.closure_eq] at hmem
+  exact (range_projectiveOrbitMap_eq_iff m hm _ hn).mpr hmem
+
+/-- **Lines of the largest weight with closed orbit.** Let `G` be of finite type over an
+algebraically closed field and `M` nonzero. Let all weights of `M` for the cocharacter `l` be at
+most `n`, and let `φ` be a linear map on `M` which factors through the projection to the weight
+space `Mₙ` and does not vanish on all translates of any nonzero vector. Then there is a vector `m`
+of weight `n` with `φ m ≠ 0` such that the line through `m` has closed orbit. -/
+theorem _root_.BialgHom.exists_mem_cocharacterWeightSpace_isClosed_range_projectiveOrbitMap
+    [Nontrivial M] (l : H →ₐc[k] LaurentPolynomial k) {n : ℤ}
+    (h : ∀ i > n, l.cocharacterWeightSpace M i = ⊥)
+    {N : Type*} [AddCommMonoid N] [Module k N] {φ : M →ₗ[k] N}
+    (hφn : ∀ m, φ (l.cocharacterWeightProj M n m) = φ m)
+    (hφ : ∀ m ≠ 0, ∃ g : WithConv (H →ₐ[k] k), φ (basePointsRepresentation M g m) ≠ 0) :
+    ∃ (m : M) (hm : Module.IsUnimodular k m), m ∈ l.cocharacterWeightSpace M n ∧ φ m ≠ 0 ∧
+      IsClosed (Set.range (projectiveOrbitMap (H := H) m hm)) := by
+  obtain ⟨m₀, hm₀⟩ := exists_ne (0 : M)
+  obtain ⟨m, hm, hmc, -⟩ :=
+    exists_isClosed_range_projectiveOrbitMap_subset_closure (H := H) m₀
+      (Module.isUnimodular_iff.mpr (Module.Projective.exists_dual_eq_one k hm₀))
+  obtain ⟨g, hg⟩ := hφ m hm.ne_zero
+  rw [← hφn] at hg
+  have hv : Module.IsUnimodular k (l.cocharacterWeightProj M n (basePointsRepresentation M g m)) :=
+    Module.isUnimodular_iff.mpr <| Module.Projective.exists_dual_eq_one k fun h0 ↦
+      hg (by rw [h0, map_zero])
+  refine ⟨_, hv, l.cocharacterWeightProj_mem n _, hg, ?_⟩
+  have hgm := (isUnimodular_basePointsRepresentation_iff g m).mpr hm
+  have hgmc : IsClosed (Set.range (projectiveOrbitMap (H := H) _ hgm)) := by
+    rwa [range_projectiveOrbitMap_basePointsRepresentation]
+  rwa [l.range_projectiveOrbitMap_cocharacterWeightProj hgm hgmc (fun i hi ↦
+    (Submodule.mem_bot k).mp (h i hi ▸ l.cocharacterWeightProj_mem i _)) hv]
 
 /-- **Top weight lines with equal multiplicities are conjugate.** Let `v` and `v'` be top weight
 vectors of the same weight `n` for the cocharacters `l` and `l'` of a reduced group `G` of finite

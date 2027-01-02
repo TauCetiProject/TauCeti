@@ -46,6 +46,10 @@ Laurent-polynomial points-to-units equivalence is `TauCeti.laurentEvalEquiv` fro
 * `TauCeti.DiagonalizableGroup.pairing`: the character–cocharacter pairing `⟨m, ψ⟩ : ℤ`.
 * `TauCeti.DiagonalizableGroup.exists_forall_pairing_ne_zero`: finitely many characters, each of
   which pairs to a nonzero integer with some cocharacter, do so with one common cocharacter.
+* `TauCeti.DiagonalizableGroup.exists_pairing_ne_of_ne`: if only the trivial character is trivial on
+  all cocharacters, then any two distinct characters are separated by some cocharacter.
+* `TauCeti.DiagonalizableGroup.exists_injOn_of_finite`: if any two distinct members of a finite set
+  of characters are separated by some cocharacter, then one cocharacter separates all of them.
 * `TauCeti.DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq`: averaging a cocharacter `ψ`
   over a group `W` of automorphisms of `M` gives a `W`-invariant cocharacter, whose pairing with a
   `W`-invariant character `x` is `|W| ⟨x, ψ⟩`.
@@ -265,6 +269,31 @@ theorem exists_forall_pairing_ne_zero {s : Set M} (hs : s.Finite)
     obtain ⟨φ, hφ⟩ := h m m.property
     exact hφ (DFunLike.congr_fun hm (Additive.ofMul φ))
   exact ⟨ψ.toMul, fun m hm ↦ hψ ⟨m, hm⟩⟩
+
+/-- If `1` is the only character of `D(M)` on which all cocharacters are trivial, as for a torus,
+then any two distinct characters are separated by some cocharacter. -/
+theorem exists_pairing_ne_of_ne
+    (hM : ∀ x : M, (∀ ψ : M →* Multiplicative ℤ, pairing x ψ = 0) → x = 1) {x y : M}
+    (hxy : x ≠ y) : ∃ ψ : M →* Multiplicative ℤ, pairing x ψ ≠ pairing y ψ := by
+  by_contra! h
+  exact hxy (div_eq_one.mp (hM _ fun ψ ↦ by rw [pairing_div_left, h, sub_self]))
+
+/-- **Regular cocharacters separate finitely many characters.** Let `s` be a finite set of
+characters of `D(M)`, and suppose that for any two distinct members of `s` some cocharacter takes
+distinct values at them. Then one cocharacter takes distinct values at all members of `s`. If `D(M)`
+is a torus, then this applies to every finite set. -/
+theorem exists_injOn_of_finite {s : Set M} (hs : s.Finite)
+    (h : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → ∃ ψ : M →* Multiplicative ℤ, pairing x ψ ≠ pairing y ψ) :
+    ∃ ψ : M →* Multiplicative ℤ, Set.InjOn ψ s := by
+  obtain ⟨ψ, hψ⟩ := exists_forall_pairing_ne_zero
+    (hs.offDiag.image fun p ↦ p.1 / p.2) fun x hx ↦ by
+      obtain ⟨⟨x, y⟩, hp, rfl⟩ := hx
+      obtain ⟨hx, hy, hxy⟩ := Set.mem_offDiag.mp hp
+      exact (h x hx y hy hxy).imp fun ψ hψ ↦ by rwa [pairing_div_left, sub_ne_zero]
+  refine ⟨ψ, fun x hx y hy hxy ↦ ?_⟩
+  by_contra hne
+  refine hψ (x / y) ⟨(x, y), Set.mem_offDiag.mpr ⟨hx, hy, hne⟩, rfl⟩ ?_
+  rw [pairing_div_left, pairing_def, pairing_def, hxy, sub_self]
 
 /-- **Averaging a cocharacter over a group of automorphisms.** Let the character `x` of `D(M)` be
 fixed by a subgroup `W` of the automorphisms of `M`. For every cocharacter `ψ` of `D(M)` there is a

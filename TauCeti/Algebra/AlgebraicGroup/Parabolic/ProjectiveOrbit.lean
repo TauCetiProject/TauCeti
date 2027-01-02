@@ -96,7 +96,8 @@ theorem exists_conjugate_le_of_isProper_projectiveOrbitToSpec [IsReduced G]
     (Comodule.isProper_projectiveOrbitToSpec_iff_of_fppfHomogeneousQuotient_iso I e e').mp ‹_›
   have hclosed := Comodule.isClosed_range_projectiveOrbitMap_of_isProper (H := G) m' hm'
   exact hJ.exists_conjugate_le fun K _ _ _ ↦
-    exists_conjugate_le_of_isClosed_projectiveOrbit I K m' hm' hclosed hstab
+    exists_conjugate_le_of_isClosed_projectiveOrbit I K m' hm' hclosed fun a ↦
+      (hstab a).mpr
 
 /-- **If `G/N` is proper, `N` contains a Borel subgroup.** Let `I` define a closed subgroup `N`
 of a reduced affine group `G` of finite type over an algebraically closed field. If some projective

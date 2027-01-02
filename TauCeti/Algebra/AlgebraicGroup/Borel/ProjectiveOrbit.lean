@@ -12,10 +12,11 @@ import TauCeti.RingTheory.Smooth.GeometricallyReduced
 /-!
 # Borel conjugacy from a closed projective orbit
 
-Suppose a smooth connected solvable subgroup is the stabilizer of a point in a closed
-projective orbit. Then it is a Borel subgroup, and all Borel subgroups are its conjugates.
-Indeed every Borel subgroup fixes a point of that orbit, so it is contained in a conjugate
-of the stabilizer. Maximality upgrades containment to equality.
+All groups are affine and of finite type over an algebraically closed field. Suppose that a smooth
+connected solvable closed subgroup contains the rational points of the stabilizer of a rational
+point in a closed projective orbit. Then it is a Borel subgroup, and all Borel subgroups are its
+conjugates. Indeed every Borel subgroup fixes a rational point of that orbit, so it is contained in
+a conjugate of the given subgroup. Maximality upgrades containment to equality.
 
 This separates the fixed-point argument from the construction of a closed orbit with
 solvable stabilizer. Closedness of the orbit is an explicit hypothesis; it does not hold
@@ -34,8 +35,8 @@ closed subgroup, which reduces the conjugacy of Borel subgroups to a group of sm
   of every closed subgroup whose conjugates contain all reduced connected solvable closed
   subgroups.
 * `TauCeti.HopfIdeal.isBorelOverAlgClosed_iff_exists_eq_conjugate_of_isClosed_projectiveOrbit`:
-  the stabilizer of a point of a closed projective orbit, if it is a Borel candidate, is a Borel
-  subgroup whose conjugates are all the Borel subgroups.
+  a Borel candidate which contains the rational points of the stabilizer of a point of a closed
+  projective orbit is a Borel subgroup whose conjugates are all the Borel subgroups.
 * `TauCeti.HopfIdeal.exists_ne_bot_forall_isBorelCandidate_exists_conjugate_le_of_not_isSolvable`:
   an affine group that is not solvable has a proper closed subgroup containing a conjugate of
   every Borel candidate.
@@ -79,20 +80,21 @@ theorem IsBorelCandidate.exists_conjugate_le {D J : HopfIdeal k H}
   let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hJ.geometricallySolvable.isSolvable
   exact hD J
 
-/-- If a smooth connected solvable subgroup is the stabilizer of a rational point of a
-closed projective orbit, the Borel subgroups are exactly its conjugates. In particular the
-stabilizer itself is Borel. Neither smoothness nor connectedness of the ambient group is
-needed for this criterion. -/
+/-- If a smooth connected solvable closed subgroup of an affine group of finite type over an
+algebraically closed field contains the rational points of the stabilizer of a rational point of a
+closed projective orbit, the Borel subgroups are exactly its conjugates. In particular the subgroup
+itself is Borel. Neither smoothness nor connectedness of the ambient group is needed for this
+criterion. -/
 theorem isBorelOverAlgClosed_iff_exists_eq_conjugate_of_isClosed_projectiveOrbit
     (D : HopfIdeal k H) (hD : IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H) D)
     (m : M) (hm : Module.IsUnimodular k m)
     (hclosed : IsClosed (Set.range (Comodule.projectiveOrbitMap (H := H) m hm)))
     (hstab : ∀ a : WithConv (H →ₐ[k] k),
-      a ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) D
-          (CommAlgCat.of k k) ↔
-        Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint a.ofConv) =
+      Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint a.ofConv) =
           Comodule.projectiveOrbitMap (H := H) m hm
-            (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)))
+            (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) →
+        a ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) D
+          (CommAlgCat.of k k))
     (I : HopfIdeal k H) :
     IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I ↔
       ∃ g : WithConv (H →ₐ[k] k), I = D.conjugate g := by

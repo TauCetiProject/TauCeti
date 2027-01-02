@@ -120,11 +120,13 @@ theorem basePointsRepresentation_eq_of_matrixCoefficient_eq (μ : G →ₐc[k] L
   -- The line through `w` is a limit of the orbit of `[v]`, which is closed, so it is `g [v]`.
   have := hB.isProper_projectiveOrbitToSpec_of_le hstab
     (fppfHomogeneousQuotientIsoLineOrbitPoints (H := G.obj) v (hun hv0))
-  have hcl := μ.projectiveOrbitMap_cocharacterWeightProj_mem_closure (H := G) hm
+  have hvm := range_projectiveOrbitMap_eq_of_span_basePointsRepresentation_eq (H := G) (hun hv0) hm
+    rfl
+  have hwm := μ.range_projectiveOrbitMap_cocharacterWeightProj hm
+    (hvm ▸ isClosed_range_projectiveOrbitMap_of_isProper v (hun hv0))
     (fun i hi ↦ hproj i (han.trans hi) ▸ hmax i hi) (hun hn)
-  rw [← range_projectiveOrbitMap_eq_of_span_basePointsRepresentation_eq (hun hv0) hm rfl,
-    (isClosed_range_projectiveOrbitMap_of_isProper v (hun hv0)).closure_eq] at hcl
-  obtain ⟨g, hg⟩ := exists_span_basePointsRepresentation_eq_of_mem_range v (hun hv0) w (hun hn) hcl
+  obtain ⟨g, hg⟩ := exists_span_basePointsRepresentation_eq_of_mem_range v (hun hv0) w (hun hn)
+    ((hwm.trans hvm.symm).subset (Set.mem_range_self _))
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hg ▸ Submodule.mem_span_singleton_self w)
   -- Hence `φ` vanishes at `g⁻¹ w = c v`, although `φ v ≠ 0`.
   have hgw : basePointsRepresentation V g⁻¹ w = c • v := by

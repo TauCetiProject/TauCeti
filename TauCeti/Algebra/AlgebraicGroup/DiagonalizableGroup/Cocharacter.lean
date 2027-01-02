@@ -62,6 +62,9 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
   pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
   cocharacter (`BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter`).
+* `BialgHom.exists_forall_exists_cocharacterWeightSpace_le`: if any two weights of a finitely
+  generated representation are separated by some cocharacter of `D(X)`, then for some `ψ` each
+  weight space for the cocharacter of `ψ` lies in one `D(X)`-weight space.
 * `BialgHom.iSup_cocharacterWeightSpace_cocharacter`: the sum of the weight spaces for the
   cocharacter of `ψ` over a set of weights, in terms of the `D(X)`-weight spaces.
 * `BialgHom.weightFiltration_cocharacter`: the steps of the weight filtration for the cocharacter of
@@ -379,18 +382,9 @@ theorem eq_of_forall_cocharacter_id_apply_eq
       (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ b) : a = b := by
   classical
   -- Some cocharacter `ψ` takes distinct values at the finitely many characters in `a` and `b`.
-  let s := a.coeff.support ∪ b.coeff.support
-  obtain ⟨ψ, hψ⟩ := DiagonalizableGroup.exists_forall_pairing_ne_zero
-    (s.offDiag.image fun p ↦ p.1 / p.2).finite_toSet fun x hx ↦ by
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-      by_contra! h
-      exact (Finset.mem_offDiag.mp hp).2.2 (div_eq_one.mp (hX _ h))
-  have hs : Set.InjOn ψ (s : Set X) := fun x hx y hy hxy ↦ by
-    by_contra hne
-    refine hψ (x / y) (Finset.mem_coe.mpr <| Finset.mem_image.mpr
-      ⟨(x, y), Finset.mem_offDiag.mpr ⟨hx, hy, hne⟩, rfl⟩) ?_
-    rw [DiagonalizableGroup.pairing_div_left, DiagonalizableGroup.pairing_def,
-      DiagonalizableGroup.pairing_def, hxy, sub_self]
+  obtain ⟨ψ, hs⟩ := DiagonalizableGroup.exists_injOn_of_finite
+    (a.coeff.support ∪ b.coeff.support).finite_toSet fun _ _ _ _ ↦
+      DiagonalizableGroup.exists_pairing_ne_of_ne hX
   have hc (x : MonoidAlgebra R X) : (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom
       ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ x) = MonoidAlgebra.mapDomain ψ x := by
     rw [← BialgHom.comp_apply, toMultiplicativeBialgEquiv_comp_cocharacter, BialgHom.comp_id,
@@ -410,6 +404,38 @@ theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMo
   rw [cocharacterWeightSpace_cocharacter]
   exact le_iSup₂ (f := fun χ' (_ : DiagonalizableGroup.pairing χ' ψ =
     DiagonalizableGroup.pairing χ ψ) ↦ DiagonalizableGroup.weightSpace V π.toCoalgHom χ') χ rfl
+
+/-- **A regular cocharacter of `D(X)` sees each weight space.** Let `V` be a finitely generated
+representation of `G`, and suppose that for any two distinct weights of `D(X)` in `V` some
+cocharacter of `D(X)` takes distinct values at them, as for a torus. Then there is a cocharacter `ψ`
+of `D(X)` such that each weight space of `V` for `ψ` consists of vectors of one weight for
+`D(X)`. -/
+theorem exists_forall_exists_cocharacterWeightSpace_le
+    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V] [Module.Finite R V]
+    (h : ∀ x y, DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥ →
+      DiagonalizableGroup.weightSpace V π.toCoalgHom y ≠ ⊥ → x ≠ y →
+        ∃ ψ : X →* Multiplicative ℤ,
+          DiagonalizableGroup.pairing x ψ ≠ DiagonalizableGroup.pairing y ψ) :
+    ∃ ψ : X →* Multiplicative ℤ, ∀ n, ∃ χ, (π.cocharacter ψ).cocharacterWeightSpace V n ≤
+      DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
+  obtain ⟨ψ, hψ⟩ := DiagonalizableGroup.exists_injOn_of_finite
+    (DiagonalizableGroup.finite_setOf_weightSpace_ne_bot V π.toCoalgHom)
+    fun x hx y hy ↦ h x y hx hy
+  refine ⟨ψ, fun n ↦ ?_⟩
+  by_cases h : ∃ χ, DiagonalizableGroup.pairing χ ψ = n ∧
+      DiagonalizableGroup.weightSpace V π.toCoalgHom χ ≠ ⊥
+  · obtain ⟨χ, rfl, hχ⟩ := h
+    refine ⟨χ, ?_⟩
+    rw [cocharacterWeightSpace_cocharacter]
+    refine iSup₂_le fun χ' hχ' ↦ ?_
+    by_cases h' : DiagonalizableGroup.weightSpace V π.toCoalgHom χ' = ⊥
+    · exact h' ▸ bot_le
+    · rw [DiagonalizableGroup.pairing_def, DiagonalizableGroup.pairing_def] at hχ'
+      rw [hψ h' hχ (Multiplicative.toAdd.injective hχ')]
+  · push Not at h
+    refine ⟨1, ?_⟩
+    rw [cocharacterWeightSpace_cocharacter]
+    exact iSup₂_le fun χ hχ ↦ (h χ hχ).le.trans bot_le
 
 /-- **An inclusion of weight filtrations compares the pairings with the occurring weights.** If the
 weight filtration of `V` for the cocharacter of `ψ` is contained in that for the cocharacter of

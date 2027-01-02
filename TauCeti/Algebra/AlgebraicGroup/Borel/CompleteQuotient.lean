@@ -118,7 +118,7 @@ private theorem exists_proper_overgroup [IsReduced G] {B : HopfIdeal k G}
   have hBorel := ((isBorelOverAlgClosed_iff k G B).mp hB).2.prop
   obtain ⟨g, hg⟩ := hBorel.exists_conjugate_le fun I _ _ _ ↦
     exists_conjugate_le_of_isClosed_projectiveOrbit (H := G) _ I m hm hclosed
-      (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm)
+      fun a ↦ (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm a).mpr
   let eP := Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints (H := G.obj) m hm
   refine ⟨_, hP, g⁻¹, ?_, _, eP,
     Comodule.isProper_projectiveOrbitToSpec_of_isClosed M m hm hclosed, ?_⟩
