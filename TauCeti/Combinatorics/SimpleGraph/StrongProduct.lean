@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import Mathlib.Combinatorics.SimpleGraph.Prod
+public import Mathlib.Data.Set.Card
 public import Mathlib.Logic.Equiv.Fin.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
@@ -56,6 +58,9 @@ multiplicative.
   when they are adjacent in the complement of `G` or of `H` in some coordinate.
 * `SimpleGraph.top_strongProd_top`, `SimpleGraph.bot_strongProd_bot`: the strong product of
   complete graphs is complete and that of edgeless graphs is edgeless.
+* `SimpleGraph.isContained_strongProd_top_iff`: `G` is contained in the strong product of `H` with a
+  complete graph on `q` vertices exactly when some map from `G` to `H` has fibres of at most `q`
+  elements and sends the ends of every edge to equal or adjacent vertices.
 * `SimpleGraph.degree_strongProd`, `SimpleGraph.IsRegularOfDegree.strongProd`: a vertex `(a, b)`
   of `G ⊠ H` has degree `(deg a + 1)(deg b + 1) - 1`.
 * `SimpleGraph.strongPow_zero`: the strong power `strongPow G 0`, on the one empty word, has no
@@ -147,6 +152,38 @@ theorem bot_strongProd_bot : (⊥ : SimpleGraph V) ⊠ (⊥ : SimpleGraph W) = �
   ext x y
   simp only [strongProd_adj, bot_adj, or_false, iff_false, not_and]
   exact fun hxy h₁ h₂ => hxy (Prod.ext h₁ h₂)
+
+/-- A graph `G` is isomorphic to a subgraph of the strong product of `H` with a finite complete
+graph on `U` exactly when there is a map from the vertices of `G` to those of `H` that sends the
+ends of every edge to equal or adjacent vertices and whose fibres have at most as many elements as
+`U`. -/
+theorem isContained_strongProd_top_iff {U : Type*} [Finite U] :
+    G ⊑ H ⊠ (⊤ : SimpleGraph U) ↔ ∃ f : V → W,
+      (∀ ⦃u v⦄, G.Adj u v → f u = f v ∨ H.Adj (f u) (f v)) ∧
+        ∀ w, (f ⁻¹' {w}).encard ≤ ENat.card U := by
+  constructor
+  · rintro ⟨e⟩
+    refine ⟨fun v ↦ (e v).1, fun u v h ↦ (e.toHom.map_adj h).2.1, fun w ↦ ?_⟩
+    refine ENat.card_le_card_of_injective (f := fun v ↦ (e v).2) fun u v h ↦ ?_
+    exact Subtype.ext (e.injective (Prod.ext (u.property.trans v.property.symm) h))
+  · rintro ⟨f, hadj, hf⟩
+    have key (w : W) : Nonempty (f ⁻¹' {w} ↪ U) := by
+      have := Fintype.ofFinite U
+      have hw := (hf w).trans_eq (ENat.card_eq_coe_fintype_card)
+      have := (Set.finite_of_encard_le_coe hw).fintype
+      refine Function.Embedding.nonempty_of_card_le ?_
+      rwa [← ENat.card_coe_set_eq, ENat.card_eq_coe_fintype_card, Nat.cast_le] at hw
+    let g (w : W) : f ⁻¹' {w} ↪ U := (key w).some
+    have hg' {w w' : W} (h : w = w') {u v : V} (hu : f u = w) (hv : f v = w')
+        (huv : g w ⟨u, hu⟩ = g w' ⟨v, hv⟩) : u = v := by
+      subst h
+      exact congrArg Subtype.val ((g w).injective huv)
+    have hg {u v : V} (h : f u = f v) (huv : g (f u) ⟨u, rfl⟩ = g (f v) ⟨v, rfl⟩) : u = v :=
+      hg' h rfl rfl huv
+    refine ⟨⟨⟨fun v ↦ (f v, g (f v) ⟨v, rfl⟩), fun {u v} h ↦ ?_⟩, fun u v h ↦ ?_⟩⟩
+    · exact strongProd_adj.2 ⟨fun he ↦ h.ne (hg (congrArg Prod.fst he) (congrArg Prod.snd he)),
+        hadj h, em _⟩
+    · exact hg (congrArg Prod.fst h) (congrArg Prod.snd h)
 
 /-- Isomorphisms of the factors give an isomorphism of the strong products. -/
 def Iso.strongProdCongr (e : G ≃g G') (f : H ≃g H') : G ⊠ H ≃g G' ⊠ H' where
