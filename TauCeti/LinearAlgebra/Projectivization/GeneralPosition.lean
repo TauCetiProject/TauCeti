@@ -22,6 +22,9 @@ the projective line this is the whole condition. In the projective plane the con
 points are pairwise distinct and that no three of them are collinear
 (`Projectivization.isGeneralPosition_iff_of_rank_eq_three`).
 
+If `V` has finite dimension `d`, then `d` points in general position span it, so a linear map that
+vanishes at them is zero (`Projectivization.IsGeneralPosition.eq_zero_of_apply_rep_eq_zero`).
+
 A point `p` extends a tuple in general position exactly when `p` avoids the spans of the points of
 the tuple, taken in numbers less than `d` (`Projectivization.isGeneralPosition_cons_iff`).
 If `K` is infinite and `V` is nonzero, finitely many `n`-tuples in general position can be extended
@@ -92,6 +95,20 @@ theorem IsGeneralPosition.independent_comp [Fintype κ] {x : ι → ℙ K V} (hx
   have := isGeneralPosition_iff_linearIndepOn.1 (hx.comp he) Finset.univ h
   rw [Finset.coe_univ, linearIndepOn_univ_iff] at this
   exact independent_iff.2 this
+
+/-- If `V` has finite dimension `d`, a linear map that vanishes at `d` or more points in general
+position, for distinct indices, is zero. -/
+theorem IsGeneralPosition.eq_zero_of_apply_rep_eq_zero [FiniteDimensional K V] {W : Type*}
+    [AddCommMonoid W] [Module K W] [Fintype κ] {x : ι → ℙ K V} (hx : IsGeneralPosition x)
+    (h : Module.finrank K V ≤ Fintype.card κ) {e : κ → ι} (he : Function.Injective e)
+    {f : V →ₗ[K] W} (hf : ∀ k, f (x (e k)).rep = 0) : f = 0 := by
+  obtain ⟨g⟩ : Nonempty (Fin (Module.finrank K V) ↪ κ) :=
+    Function.Embedding.nonempty_of_card_le (by simpa using h)
+  have hli := independent_iff.1 <| hx.independent_comp (by simp [Module.finrank_eq_rank])
+    (he.comp g.injective)
+  refine LinearMap.ext_on (hli.span_eq_top_of_card_eq_finrank' (by simp)) ?_
+  rintro _ ⟨k, rfl⟩
+  exact hf (g k)
 
 /-- If `V` has dimension at least two, points in general position are pairwise distinct. -/
 theorem IsGeneralPosition.injective {x : ι → ℙ K V} (hx : IsGeneralPosition x)

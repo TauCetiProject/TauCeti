@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import TauCeti.LinearAlgebra.Projectivization.GeneralPosition
 public import TauCeti.LinearAlgebra.QuadraticForm.FinThree
-import Mathlib.Algebra.CharP.Two
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.Projectivization.Conic.Points
@@ -61,10 +60,12 @@ def point : Option K → ℙ K (Fin 3 → K)
   | none => mk K ![0, 0, 1] (by simp [funext_iff, Fin.forall_fin_succ])
   | some t => mk K ![1, t, t ^ 2] (by simp [funext_iff, Fin.forall_fin_succ])
 
+@[simp]
 theorem point_none :
     point (none : Option K) = mk K ![0, 0, 1] (by simp [funext_iff, Fin.forall_fin_succ]) :=
   (rfl)
 
+@[simp]
 theorem point_some (t : K) :
     point (some t) = mk K ![1, t, t ^ 2] (by simp [funext_iff, Fin.forall_fin_succ]) :=
   (rfl)
@@ -75,10 +76,12 @@ def tangent : Option K → ℙ K (Fin 3 → K)
   | none => mk K ![1, 0, 0] (by simp [funext_iff, Fin.forall_fin_succ])
   | some t => mk K ![t ^ 2, -2 * t, 1] (by simp [funext_iff, Fin.forall_fin_succ])
 
+@[simp]
 theorem tangent_none :
     tangent (none : Option K) = mk K ![1, 0, 0] (by simp [funext_iff, Fin.forall_fin_succ]) :=
   (rfl)
 
+@[simp]
 theorem tangent_some (t : K) :
     tangent (some t) =
       mk K ![t ^ 2, -2 * t, 1] (by simp [funext_iff, Fin.forall_fin_succ]) :=
@@ -113,11 +116,13 @@ def hyperoval : Option (Option K) → ℙ K (Fin 3 → K)
   | none => mk K ![0, 1, 0] (by simp [funext_iff, Fin.forall_fin_succ])
   | some x => point x
 
+@[simp]
 theorem hyperoval_none :
     hyperoval (none : Option (Option K)) =
       mk K ![0, 1, 0] (by simp [funext_iff, Fin.forall_fin_succ]) :=
   (rfl)
 
+@[simp]
 theorem hyperoval_some (x : Option K) : hyperoval (some x) = point x :=
   (rfl)
 
@@ -126,8 +131,8 @@ theorem isGeneralPosition_point : IsGeneralPosition (point : Option K → ℙ K 
   refine (isGeneralPosition_iff_of_rank_eq_three (by simp)).2 ⟨?_, ?_⟩
   · rintro (_ | s) (_ | t) h
     · rfl
-    · simp [point_none, point_some, mk_eq_mk_iff_crossProduct_eq_zero, cross_apply] at h
-    · simp [point_none, point_some, mk_eq_mk_iff_crossProduct_eq_zero, cross_apply] at h
+    · simp [mk_eq_mk_iff_crossProduct_eq_zero, cross_apply] at h
+    · simp [mk_eq_mk_iff_crossProduct_eq_zero, cross_apply] at h
     · rw [point_some, point_some, mk_eq_mk_iff'] at h
       obtain ⟨a, ha⟩ := h
       have h0 : a = 1 := by simpa using congrFun ha 0
@@ -236,7 +241,8 @@ theorem isGeneralPosition_hyperoval [CharP K 2] :
       exact key hxy
     · exact h₃ x y z hxy hxz hyz
 
-/-- Over `𝔽₄`, the conic `y² = xz` and its nucleus are six points in general position. -/
+/-- Over `𝔽₄` there are six points in general position. For example, the five points of the conic
+`y² = xz` and its nucleus are in general position (`isGeneralPosition_hyperoval`). -/
 theorem exists_isGeneralPosition_galoisField :
     ∃ p : Fin 6 → ℙ (GaloisField 2 2) (Fin 3 → GaloisField 2 2), IsGeneralPosition p := by
   have hcard : Nat.card (Option (Option (GaloisField 2 2))) = 6 := by

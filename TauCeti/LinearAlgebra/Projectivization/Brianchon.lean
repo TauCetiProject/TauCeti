@@ -66,10 +66,7 @@ private theorem polarBilin_rep_ne_zero (hQ : ∀ i, Q (p i).rep = 0)
     · fin_cases j <;> simp [hQ]
     · rw [← polarBilin_apply_apply]
       fin_cases j <;> simp [hB]
-  have hp₀₁ : p 0 ≠ p 1 := ne₁₂_of_not_isCollinear hcol
-  have h01 : t 0 ≠ t 1 := fun h => hp₀₁ (htan 1 _ (h ▸ ht 0) (hQ₀ _))
-  exact hp₀₁ ((htan 0 _ (cross_orthogonal_left h01) (hQ₀ _)).symm.trans
-    (htan 1 _ (cross_orthogonal_right h01) (hQ₀ _)))
+  exact ne_zero_of_forall_orthogonal_imp_eq (by simp) (htan 0) (QuadraticMap.ext hQ₀)
 
 /-- If no three of the points `p i` are collinear and each `p i` is the only point of the line `t i`
 at which `Q` vanishes, then the normals `t i` satisfy the conclusion of Pascal's theorem. -/

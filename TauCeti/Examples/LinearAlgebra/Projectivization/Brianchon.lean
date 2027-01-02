@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Examples.LinearAlgebra.Projectivization.Conic
 public import TauCeti.LinearAlgebra.Projectivization.Brianchon
-import Mathlib.Algebra.Field.Rat
 import TauCeti.LinearAlgebra.Projectivization.Collinear
-import TauCeti.LinearAlgebra.Projectivization.Constructions
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
+import TauCeti.LinearAlgebra.QuadraticForm.TangentHyperplane
 
 /-!
 # Checks for Brianchon's theorem
@@ -72,20 +71,14 @@ theorem not_exists_tangents [Finite K] (hK : Nat.card K ≤ 4) :
       (∀ i j k, i ≠ j → j ≠ k → i ≠ k → ¬ IsCollinear {p i, p j, p k}) ∧
       (∀ i, (p i).orthogonal (t i)) ∧
       ∀ i (x : ℙ K (Fin 3 → K)), x.orthogonal (t i) → Q x.rep = 0 → x = p i := by
-  classical
-  rintro ⟨Q, p, t, hQ, hp, ht, htan⟩
+  rintro ⟨Q, p, t, hQ, hp, -, htan⟩
   have hinj : Function.Injective p := fun i j hij => by
     by_contra hne
     obtain ⟨k, hik, hjk⟩ := (by decide : ∀ i j : Fin 6, ∃ k, i ≠ k ∧ j ≠ k) i j
     exact ne₁₂_of_not_isCollinear (hp i j k hne hjk hik) hij
-  refine not_exists_quadraticForm hK ((isGeneralPosition_iff_of_rank_eq_three (by simp)).2
-    ⟨hinj, fun i j k hij hik hjk => hp i j k hij hjk hik⟩) ⟨Q, ?_, hQ⟩
-  -- If `Q = 0`, then the lines `t 0` and `t 1` have only one point each, but they meet.
-  rintro rfl
-  have h01 : p 0 ≠ p 1 := hinj.ne (by decide)
-  have ht01 : t 0 ≠ t 1 := fun h => h01 (htan 1 _ (h ▸ ht 0) (by simp))
-  exact h01 ((htan 0 _ (cross_orthogonal_left ht01) (by simp)).symm.trans
-    (htan 1 _ (cross_orthogonal_right ht01) (by simp)))
+  exact not_exists_quadraticForm hK ((isGeneralPosition_iff_of_rank_eq_three (by simp)).2
+    ⟨hinj, fun i j k hij hik hjk => hp i j k hij hjk hik⟩)
+    ⟨Q, QuadraticMap.ne_zero_of_forall_orthogonal_imp_eq (by simp) (htan 0), hQ⟩
 
 end Field
 
@@ -99,22 +92,54 @@ def circle : QuadraticForm ℚ (Fin 3 → ℚ) :=
 theorem circle_apply (v : Fin 3 → ℚ) : circle v = v 0 ^ 2 + v 1 ^ 2 - v 2 ^ 2 := by
   simp [circle, sub_eq_add_neg]
 
+/-- Integer coordinates of the points `circlePoint i`. -/
+private def circleCoord : Fin 6 → Fin 3 → ℤ :=
+  ![![1, 0, 1], ![3, 4, 5], ![0, 1, 1], ![-1, 0, 1], ![-4, -3, 5], ![0, -1, 1]]
+
+private theorem circleCoord_two_ne_zero (i : Fin 6) : (circleCoord i 2 : ℚ) ≠ 0 :=
+  Int.cast_ne_zero.2 (by decide +revert)
+
 /-- The points `[1:0:1]`, `[3:4:5]`, `[0:1:1]`, `[-1:0:1]`, `[-4:-3:5]`, `[0:-1:1]` of the conic
 `x² + y² = z²`. -/
 def circlePoint (i : Fin 6) : ℙ ℚ (Fin 3 → ℚ) :=
-  mk ℚ (![![1, 0, 1], ![3, 4, 5], ![0, 1, 1], ![-1, 0, 1], ![-4, -3, 5], ![0, -1, 1]] i)
-    fun h => by fin_cases i <;> simpa using congrFun h 2
+  mk ℚ (fun l => (circleCoord i l : ℚ)) fun h => circleCoord_two_ne_zero i (congrFun h 2)
+
+/-- The points `circlePoint i` in coordinates. -/
+@[simp]
+theorem circlePoint_apply :
+    circlePoint 0 = mk ℚ ![1, 0, 1] (by simp) ∧ circlePoint 1 = mk ℚ ![3, 4, 5] (by simp) ∧
+      circlePoint 2 = mk ℚ ![0, 1, 1] (by simp) ∧ circlePoint 3 = mk ℚ ![-1, 0, 1] (by simp) ∧
+      circlePoint 4 = mk ℚ ![-4, -3, 5] (by simp) ∧ circlePoint 5 = mk ℚ ![0, -1, 1] (by simp) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  · rw [circlePoint]
+    congr 1
+    ext l
+    fin_cases l <;> simp [circleCoord]
 
 /-- The normals `[a:b:-c]` of the tangents of the conic `x² + y² = z²` at the points
 `circlePoint i = [a:b:c]`. -/
 def circleTangent (i : Fin 6) : ℙ ℚ (Fin 3 → ℚ) :=
-  mk ℚ (![![1, 0, -1], ![3, 4, -5], ![0, 1, -1], ![-1, 0, -1], ![-4, -3, -5], ![0, -1, -1]] i)
-    fun h => by fin_cases i <;> simpa using congrFun h 2
+  mk ℚ ![circleCoord i 0, circleCoord i 1, -circleCoord i 2]
+    fun h => circleCoord_two_ne_zero i (by simpa using congrFun h 2)
+
+/-- The normals `circleTangent i` in coordinates. -/
+@[simp]
+theorem circleTangent_apply :
+    circleTangent 0 = mk ℚ ![1, 0, -1] (by simp) ∧ circleTangent 1 = mk ℚ ![3, 4, -5] (by simp) ∧
+      circleTangent 2 = mk ℚ ![0, 1, -1] (by simp) ∧
+      circleTangent 3 = mk ℚ ![-1, 0, -1] (by simp) ∧
+      circleTangent 4 = mk ℚ ![-4, -3, -5] (by simp) ∧
+      circleTangent 5 = mk ℚ ![0, -1, -1] (by simp) := by
+  simp [circleTangent, circleCoord]
 
 /-- A point `[v]` of the conic `x² + y² = z²` on the tangent at a point `[a:b:c]` is `[a:b:c]`. -/
-private theorem cross_eq_zero_of_tangent {v : Fin 3 → ℚ} {a b c : ℚ} (hc : c ≠ 0)
+private theorem cross_eq_zero_of_tangent {v : Fin 3 → ℚ} {a b c : ℚ}
     (h : a ^ 2 + b ^ 2 = c ^ 2) (hv : v 0 * a + v 1 * b + v 2 * -c = 0)
     (hQ : v 0 ^ 2 + v 1 ^ 2 - v 2 ^ 2 = 0) : v ⨯₃ ![a, b, c] = 0 := by
+  obtain rfl | hc := eq_or_ne c 0
+  · obtain rfl : a = 0 := by nlinarith
+    obtain rfl : b = 0 := by nlinarith
+    simp [cross_apply]
   have h₂ : v 0 * b - v 1 * a = 0 := pow_eq_zero_iff two_ne_zero |>.1 <| by
     linear_combination (v 0 ^ 2 + v 1 ^ 2) * h + c ^ 2 * hQ - (v 0 * a + v 1 * b + v 2 * c) * hv
   have h₁ : v 2 * a - v 0 * c = 0 := (mul_eq_zero.1 (by
@@ -132,42 +157,52 @@ theorem circle_hypotheses :
       (∀ i, (circlePoint i).orthogonal (circleTangent i)) ∧
       ∀ i (x : ℙ ℚ (Fin 3 → ℚ)), x.orthogonal (circleTangent i) → circle x.rep = 0 →
         x = circlePoint i := by
+  have hcircle (i : Fin 6) :
+      (circleCoord i 0 : ℚ) ^ 2 + (circleCoord i 1 : ℚ) ^ 2 = (circleCoord i 2 : ℚ) ^ 2 := by
+    have h : ∀ i, circleCoord i 0 ^ 2 + circleCoord i 1 ^ 2 = circleCoord i 2 ^ 2 := by decide
+    exact_mod_cast h i
   refine ⟨fun i => ?_, fun i j k hij hjk hik => ?_, fun i => ?_, fun i x => ?_⟩
-  · rw [circlePoint, QuadraticMap.map_rep_mk_eq_zero_iff, circle_apply]
-    fin_cases i <;> norm_num
-  · rw [circlePoint, circlePoint, circlePoint, isCollinear_mk_iff_det_eq_zero,
-      Matrix.det_fin_three]
-    -- Compute the determinants in `ℤ`.
-    let u : Fin 6 → Fin 3 → ℤ :=
-      ![![1, 0, 1], ![3, 4, 5], ![0, 1, 1], ![-1, 0, 1], ![-4, -3, 5], ![0, -1, 1]]
-    have hu (i : Fin 6) (l : Fin 3) : (![![1, 0, 1], ![3, 4, 5], ![0, 1, 1], ![-1, 0, 1],
-        ![-4, -3, 5], ![0, -1, 1]] : Fin 6 → Fin 3 → ℚ) i l = u i l := by
-      fin_cases i <;> fin_cases l <;> simp [u]
+  · rw [circlePoint, QuadraticMap.map_rep_mk_eq_zero_iff, circle_apply, hcircle, sub_self]
+  · -- Compute the determinants in `ℤ`.
     have hdet : ∀ i j k, i ≠ j → j ≠ k → i ≠ k →
-        u i 0 * u j 1 * u k 2 - u i 0 * u j 2 * u k 1 - u i 1 * u j 0 * u k 2 +
-          u i 1 * u j 2 * u k 0 + u i 2 * u j 0 * u k 1 - u i 2 * u j 1 * u k 0 ≠ 0 := by
+        (Matrix.of ![circleCoord i, circleCoord j, circleCoord k]).det ≠ 0 := by
+      simp only [Matrix.det_fin_three]
       decide
-    simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val, Matrix.cons_val_fin_one, hu]
-    exact_mod_cast hdet i j k hij hjk hik
+    rw [circlePoint, circlePoint, circlePoint, isCollinear_mk_iff_det_eq_zero]
+    convert Int.cast_ne_zero (α := ℚ).2 (hdet i j k hij hjk hik)
+    rw [Int.cast_det]
+    congr 1
+    ext a b
+    fin_cases a <;> rfl
   · rw [circlePoint, circleTangent, orthogonal_mk, Matrix.vec3_dotProduct]
-    fin_cases i <;> norm_num
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    linear_combination hcircle i
   · induction x with | h v hv =>
     rw [circleTangent, orthogonal_mk, Matrix.vec3_dotProduct, QuadraticMap.map_rep_mk_eq_zero_iff,
       circle_apply, circlePoint, mk_eq_mk_iff_crossProduct_eq_zero]
     intro h hQ
-    fin_cases i <;> exact cross_eq_zero_of_tangent (by norm_num) (by norm_num) h hQ
+    convert cross_eq_zero_of_tangent (hcircle i) h hQ using 2
+    ext l
+    fin_cases l <;> rfl
 
 /-- The points `[2:1:2]`, `[1:3:3]`, `[1:-1:-1]`, `[3:1:-3]`, `[1:2:-2]`, `[1:-1:1]`. -/
 def circleVertex (i : Fin 6) : ℙ ℚ (Fin 3 → ℚ) :=
   mk ℚ (![![2, 1, 2], ![1, 3, 3], ![1, -1, -1], ![3, 1, -3], ![1, 2, -2], ![1, -1, 1]] i)
     fun h => by fin_cases i <;> simpa using congrFun h 2
 
+/-- The points `circleVertex i` in coordinates. -/
+@[simp]
+theorem circleVertex_apply :
+    circleVertex 0 = mk ℚ ![2, 1, 2] (by simp) ∧ circleVertex 1 = mk ℚ ![1, 3, 3] (by simp) ∧
+      circleVertex 2 = mk ℚ ![1, -1, -1] (by simp) ∧ circleVertex 3 = mk ℚ ![3, 1, -3] (by simp) ∧
+      circleVertex 4 = mk ℚ ![1, 2, -2] (by simp) ∧ circleVertex 5 = mk ℚ ![1, -1, 1] (by simp) :=
+  ⟨(rfl), (rfl), (rfl), (rfl), (rfl), (rfl)⟩
+
 /-- The vertices of the hexagon with the sides `circleTangent i` are the points `circleVertex i`. -/
 theorem cross_circleTangent (i : Fin 6) :
     cross (circleTangent i) (circleTangent (i + 1)) = circleVertex i := by
   refine cross_mk_eq_mk _ _ _ (r := ![2, 1, -1, -1, -2, 1] i) ?_ ?_ <;> fin_cases i <;>
-    norm_num [cross_apply]
+    norm_num [cross_apply, circleCoord]
 
 /-- The diagonals of the hexagon with the sides `circleTangent i` pass through `[1:-1:-17]`. -/
 theorem isCollinear_diagonals_circle :

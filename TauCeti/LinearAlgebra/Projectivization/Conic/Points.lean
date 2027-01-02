@@ -7,9 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.Projectivization.GeneralPosition
-import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.Projectivization.Constructions
 import TauCeti.LinearAlgebra.QuadraticForm.FinThree
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
@@ -19,8 +17,8 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 A conic of a projective plane over a field `K` is the zero set of a nonzero quadratic form in three
 variables. It can be degenerate, for example a union of two lines.
 
-This file gives two facts on the points of a conic. Two collinear sets of points of
-`ℙ K (Fin 3 → K)` lie on a common conic, the union of two lines. If `K` is finite with `q`
+This file gives two facts on the points of a conic. Two collinear sets of points lie on a common
+conic, the union of two lines. If `K` is finite with `q`
 elements, then a conic has at most `max 4 (q + 1)` points in general position, that is, of which no
 three are collinear. For a union of two lines the bound `4` is clear, and the conic `y² = xz` has
 `q + 1` points, no three of them collinear. Over a field with four elements there are six points in
@@ -29,6 +27,7 @@ general position, so they lie on no conic.
 ## Main statements
 
 * `Projectivization.IsCollinear.exists_quadraticForm`: two collinear sets of points lie on a conic.
+  In this form it holds in every projective space of dimension at least two.
 * `Projectivization.IsGeneralPosition.natCard_le_max_of_quadraticForm`: the bound on the number of
   points of a conic in general position.
 -/
@@ -40,44 +39,33 @@ open scoped LinearAlgebra.Projectivization
 
 namespace Projectivization
 
-variable {K : Type*} [Field K]
+variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- Two collinear sets of points of the projective plane lie on the zero set of one nonzero
-quadratic form, the product of two linear forms. -/
-theorem IsCollinear.exists_quadraticForm {S T : Set (ℙ K (Fin 3 → K))} (hS : IsCollinear S)
-    (hT : IsCollinear T) :
-    ∃ Q : QuadraticForm K (Fin 3 → K), Q ≠ 0 ∧ ∀ x ∈ S ∪ T, Q x.rep = 0 := by
-  obtain ⟨a, ha⟩ := isCollinear_iff_exists_orthogonal.1 hS
-  obtain ⟨b, hb⟩ := isCollinear_iff_exists_orthogonal.1 hT
-  have horth {x c : ℙ K (Fin 3 → K)} (h : x.orthogonal c) :
-      dotProductBilin K K c.rep x.rep = 0 := by
-    rw [← x.mk_rep, ← c.mk_rep, orthogonal_mk] at h
-    rwa [dotProductBilin_apply_apply, dotProduct_comm]
-  refine ⟨linMulLin (dotProductBilin K K a.rep) (dotProductBilin K K b.rep), fun h => ?_, ?_⟩
-  · have hsep : (dotProductBilin K K : (Fin 3 → K) →ₗ[K] (Fin 3 → K) →ₗ[K] K).SeparatingLeft :=
-      fun v hv => dotProduct_eq_zero v hv
-    obtain ⟨w, hwa, hwb⟩ :=
-      hsep.exists_apply_ne_zero_and_apply_ne_zero a.rep_ne_zero b.rep_ne_zero
+/-- If `V` has dimension at least three, for two collinear sets of points of `ℙ K V` there is a
+nonzero quadratic form that vanishes at all their points. So in the projective plane two collinear
+sets lie on one conic.
+
+The form is found as a product of two linear forms, one for each set. -/
+theorem IsCollinear.exists_quadraticForm {S T : Set (ℙ K V)} (hS : IsCollinear S)
+    (hT : IsCollinear T) (hV : 2 < Module.rank K V) :
+    ∃ Q : QuadraticForm K V, Q ≠ 0 ∧ ∀ x ∈ S ∪ T, Q x.rep = 0 := by
+  have key {S : Set (ℙ K V)} (hS : IsCollinear S) :
+      ∃ f : Dual K V, f ≠ 0 ∧ ∀ x ∈ S, f x.rep = 0 := by
+    obtain ⟨M, hM, hSM⟩ := (IsCollinear_iff_rank S).1 hS
+    obtain ⟨f, hf, hle⟩ := M.submodule.exists_le_ker_of_lt_top <| lt_top_iff_ne_top.2 fun h =>
+      (hM.trans_lt hV).ne (by rw [h, rank_top])
+    exact ⟨f, hf, fun x hx => hle ((Subspace.mem_submodule_iff _ x.rep_ne_zero).2
+      (by simpa using hSM hx))⟩
+  obtain ⟨a, ha, haS⟩ := key hS
+  obtain ⟨b, hb, hbT⟩ := key hT
+  refine ⟨linMulLin a b, fun h => ?_, ?_⟩
+  · have hsep : (LinearMap.id : Dual K V →ₗ[K] V →ₗ[K] K).SeparatingLeft :=
+      fun f hf => LinearMap.ext hf
+    obtain ⟨w, hwa, hwb⟩ := hsep.exists_apply_ne_zero_and_apply_ne_zero ha hb
     exact mul_ne_zero hwa hwb (by simpa using congr($h w))
   · rintro x (hx | hx)
-    · rw [linMulLin_apply, horth (ha x hx), zero_mul]
-    · rw [linMulLin_apply, horth (hb x hx), mul_zero]
-
-variable {V ι : Type*} [AddCommGroup V] [Module K V]
-
-/-- In a three-dimensional space, a linear form that vanishes at three points in general position is
-zero. -/
-private theorem IsGeneralPosition.eq_zero_of_apply_rep (hV : finrank K V = 3) {x : ι → ℙ K V}
-    (hx : IsGeneralPosition x) {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    {f : V →ₗ[K] K} (hi : f (x i).rep = 0) (hj : f (x j).rep = 0) (hk : f (x k).rep = 0) :
-    f = 0 := by
-  have : FiniteDimensional K V := .of_finrank_pos (by omega)
-  have he : Function.Injective ![i, j, k] := by
-    simp [Function.Injective, Fin.forall_fin_succ, hij, hik, hjk, hij.symm, hik.symm, hjk.symm]
-  have hli := independent_iff.1 (hx.independent_comp (by simp [← finrank_eq_rank, hV]) he)
-  refine LinearMap.ext_on (hli.span_eq_top_of_card_eq_finrank (by simp [hV])) ?_
-  rintro _ ⟨l, rfl⟩
-  fin_cases l <;> simpa
+    · rw [linMulLin_apply, haS x hx, zero_mul]
+    · rw [linMulLin_apply, hbT x hx, mul_zero]
 
 /-- Let the quadratic form `Q ≠ 0` vanish at the vectors of a basis `B` and at two vectors `v`, `w`
 with nonzero coordinates, such that a linear form vanishing at `v`, `w` and a vector of `B` is zero.
@@ -177,15 +165,21 @@ theorem IsGeneralPosition.natCard_le_max_of_quadraticForm [Finite K] (hV : finra
   have hy (k : Fin 3) (l : ((Set.range y)ᶜ : Set ι)) : y k ≠ l := fun hk => l.property ⟨k, hk⟩
   have hy₃ := Set.ncard_add_ncard_compl (Set.range y)
   rw [Set.ncard_range_of_injective y.injective, Nat.card_fin, ← Nat.card_coe_set_eq] at hy₃
+  have hzero {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) {f : V →ₗ[K] K}
+      (hi : f (x i).rep = 0) (hj : f (x j).rep = 0) (hk : f (x k).rep = 0) : f = 0 :=
+    hx.eq_zero_of_apply_rep_eq_zero (e := ![i, j, k]) (by simp [hV])
+      (by simp [Function.Injective, Fin.forall_fin_succ, hij, hik, hjk, hij.symm, hik.symm,
+        hjk.symm])
+      (by simp [Fin.forall_fin_succ, hi, hj, hk])
   have := natCard_add_two_le hQ B (fun k => by rw [hB, h])
     (v := fun l : ((Set.range y)ᶜ : Set ι) => (x l).rep) (fun l => h l) (fun k l h0 => ?_)
-    (fun k l m hlm f hk hl hm => hx.eq_zero_of_apply_rep hV (hy k l) (hy k m)
+    (fun k l m hlm f hk hl hm => hzero (hy k l) (hy k m)
       (Subtype.coe_injective.ne hlm) (hB k ▸ hk) hl hm) (by omega)
   · omega
   -- If the `k`-th coordinate of a further point is zero, then the `k`-th coordinate form is zero.
   · obtain ⟨i, j, hij, hik, hjk⟩ :=
       (by decide : ∀ k : Fin 3, ∃ i j : Fin 3, i ≠ j ∧ i ≠ k ∧ j ≠ k) k
-    have := hx.eq_zero_of_apply_rep hV (y.injective.ne hij) (hy i l) (hy j l) (f := B.coord k)
+    have := hzero (y.injective.ne hij) (hy i l) (hy j l) (f := B.coord k)
       (by simp [← hB, hik]) (by simp [← hB, hjk]) h0
     simpa using congr($this (B k))
 

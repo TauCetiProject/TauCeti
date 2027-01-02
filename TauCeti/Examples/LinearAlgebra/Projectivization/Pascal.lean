@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Examples.LinearAlgebra.Projectivization.Conic
 public import TauCeti.LinearAlgebra.Projectivization.Pascal
-import Mathlib.Algebra.Field.Rat
 import TauCeti.Examples.LinearAlgebra.Projectivization.CoordinateTriangle
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.Projectivization.Conic.Points
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 
 /-!
 # Checks for Pascal's theorem
@@ -23,8 +21,6 @@ that its hypotheses cannot be dropped.
 
 * `TauCeti.Examples.ProjectivizationPascal.isCollinear_meets_parabola`: the meets are collinear for
   every hexagon of distinct points of the conic `y² = xz`.
-* `TauCeti.Examples.ProjectivizationPascal.isCollinear_meets_of_isCollinear`: if the vertices lie
-  alternately on two lines, this is Pappus' theorem.
 * `TauCeti.Examples.ProjectivizationPascal.not_isCollinear_meets_of_natCard_le_four`: over a field
   with at most four elements, the meets of a hexagon in general position are never collinear. Over
   `𝔽₄` there are such hexagons
@@ -33,10 +29,14 @@ that its hypotheses cannot be dropped.
   `TauCeti.Examples.ProjectivizationPascal.exists_quadraticForm_hexagonRat_iff`: the meets in
   coordinates for a hexagon over `ℚ` with five vertices on the conic `y² = xz`. Its vertices lie on
   a conic exactly if the sixth vertex is on that conic.
-* `TauCeti.Examples.ProjectivizationPascal.exists_not_isCollinear_of_eq`: two consecutive vertices
-  cannot be equal.
-* `TauCeti.Examples.ProjectivizationPascal.exists_not_isCollinear_of_isCollinear_sides`: two
-  opposite sides cannot lie on one line.
+* `TauCeti.Examples.ProjectivizationPascal.exists_not_isCollinear_of_eq`: the theorem fails if two
+  consecutive vertices are equal.
+* `TauCeti.Examples.ProjectivizationPascal.exists_not_isCollinear_of_isCollinear_sides`: the theorem
+  fails if two opposite sides lie on one line.
+
+In the last two examples, equal vertices have no unique side and equal lines have no unique meet.
+The double cross products of the theorem are then defined only by the convention `cross v v = v` of
+`Projectivization.cross_self`, and these three points are not collinear.
 
 The statement of the theorem is invariant under a cyclic shift of the vertices, so the last two
 hexagons show that none of its nine hypotheses can be dropped.
@@ -51,22 +51,6 @@ namespace TauCeti.Examples.ProjectivizationPascal
 
 variable {K : Type*} [Field K]
 
-/-- For a hexagon in general position, the six vertices lie on a conic exactly when the meets of
-opposite sides are collinear. -/
-theorem exists_quadraticForm_iff_of_isGeneralPosition [DecidableEq K]
-    {p : Fin 6 → ℙ K (Fin 3 → K)} (hp : IsGeneralPosition p) :
-    (∃ Q : QuadraticForm K (Fin 3 → K), Q ≠ 0 ∧ ∀ i, Q (p i).rep = 0) ↔
-      IsCollinear {cross (cross (p 0) (p 1)) (cross (p 3) (p 4)),
-        cross (cross (p 1) (p 2)) (cross (p 4) (p 5)),
-        cross (cross (p 2) (p 3)) (cross (p 5) (p 0))} := by
-  obtain ⟨hinj, h₃⟩ := (isGeneralPosition_iff_of_rank_eq_three (by simp)).1 hp
-  have hsub {i j k l : Fin 6} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
-      ¬ IsCollinear {p i, p j, p k, p l} := fun h =>
-    h₃ i j k hij hik hjk (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h)
-  exact exists_quadraticForm_iff_isCollinear p (fun i => hinj.ne (by decide +revert))
-    (hsub (by decide) (by decide) (by decide)) (hsub (by decide) (by decide) (by decide))
-    (hsub (by decide) (by decide) (by decide))
-
 /-- Pascal's theorem for the conic `y² = xz`: for a hexagon whose vertices are distinct points of
 the conic, the meets of opposite sides are collinear. -/
 theorem isCollinear_meets_parabola [DecidableEq K] {x : Fin 6 → Option K}
@@ -74,7 +58,7 @@ theorem isCollinear_meets_parabola [DecidableEq K] {x : Fin 6 → Option K}
     IsCollinear {cross (cross (point (x 0)) (point (x 1))) (cross (point (x 3)) (point (x 4))),
       cross (cross (point (x 1)) (point (x 2))) (cross (point (x 4)) (point (x 5))),
       cross (cross (point (x 2)) (point (x 3))) (cross (point (x 5)) (point (x 0)))} :=
-  (exists_quadraticForm_iff_of_isGeneralPosition (isGeneralPosition_point.comp hx)).1
+  (isGeneralPosition_point.comp hx).exists_quadraticForm_iff_isCollinear.1
     ⟨parabola K, parabola_ne_zero, fun i => parabola_rep_eq_zero_iff.2 ⟨x i, rfl⟩⟩
 
 /-- Over a field with at most four elements, the meets of opposite sides of a hexagon in general
@@ -84,22 +68,7 @@ theorem not_isCollinear_meets_of_natCard_le_four [DecidableEq K] [Finite K] (hK 
     ¬ IsCollinear {cross (cross (p 0) (p 1)) (cross (p 3) (p 4)),
       cross (cross (p 1) (p 2)) (cross (p 4) (p 5)),
       cross (cross (p 2) (p 3)) (cross (p 5) (p 0))} :=
-  (exists_quadraticForm_iff_of_isGeneralPosition hp).not.1 (not_exists_quadraticForm hK hp)
-
-/-- Pappus' theorem as a case of Pascal's theorem: if the vertices of a hexagon lie alternately on
-two lines, consecutive vertices are distinct and opposite sides lie on distinct lines, then the
-meets of opposite sides are collinear. -/
-theorem isCollinear_meets_of_isCollinear [DecidableEq K] {p : Fin 6 → ℙ K (Fin 3 → K)}
-    (hp : ∀ i, p i ≠ p (i + 1))
-    (h₀ : ¬ IsCollinear {p 0, p 1, p 3, p 4}) (h₁ : ¬ IsCollinear {p 1, p 2, p 4, p 5})
-    (h₂ : ¬ IsCollinear {p 2, p 3, p 5, p 0})
-    (heven : IsCollinear {p 0, p 2, p 4}) (hodd : IsCollinear {p 1, p 3, p 5}) :
-    IsCollinear {cross (cross (p 0) (p 1)) (cross (p 3) (p 4)),
-      cross (cross (p 1) (p 2)) (cross (p 4) (p 5)),
-      cross (cross (p 2) (p 3)) (cross (p 5) (p 0))} := by
-  obtain ⟨Q, hQ, h⟩ := heven.exists_quadraticForm hodd
-  exact (exists_quadraticForm_iff_isCollinear p hp h₀ h₁ h₂).1
-    ⟨Q, hQ, fun i => h _ (by fin_cases i <;> simp)⟩
+  hp.exists_quadraticForm_iff_isCollinear.not.1 (not_exists_quadraticForm hK hp)
 
 section Hypotheses
 
@@ -107,30 +76,14 @@ variable (K) in
 /-- The point `[1:1:0]`. -/
 private abbrev e₀₁ : ℙ K (Fin 3 → K) := mk K ![1, 1, 0] (by simp [funext_iff, Fin.forall_fin_succ])
 
-private theorem e₀_ne_e₁ : e₀ K ≠ e₁ K :=
-  ne₁₂_of_not_isCollinear not_isCollinear_e₀_e₁_e₂
-
-private theorem e₀_ne_e₂ : e₀ K ≠ e₂ K :=
-  ne₁₃_of_not_isCollinear not_isCollinear_e₀_e₁_e₂
-
-private theorem e₁_ne_e₂ : e₁ K ≠ e₂ K :=
-  ne₂₃_of_not_isCollinear not_isCollinear_e₀_e₁_e₂
-
 variable [DecidableEq K]
-
-private theorem cross_e₀_e₁ : cross (e₀ K) (e₁ K) = e₂ K :=
-  cross_mk_eq_mk _ _ _ one_ne_zero (by simp [cross_apply])
-
-private theorem cross_e₀_e₂ : cross (e₀ K) (e₂ K) = e₁ K :=
-  cross_mk_eq_mk _ _ _ (neg_ne_zero.2 one_ne_zero) (by simp [cross_apply])
-
-private theorem cross_e₁_e₂ : cross (e₁ K) (e₂ K) = e₀ K :=
-  cross_mk_eq_mk _ _ _ one_ne_zero (by simp [cross_apply])
 
 /-- Consecutive vertices must be distinct in Pascal's theorem. The hexagon `[1:0:0], [1:0:0],
 [0:0:1], [0:1:0], [0:0:1], [0:1:0]` lies on the conic `xy = 0`, its first two vertices are equal,
-and it satisfies every other hypothesis. Its meets, for which Mathlib's `cross v v = v` gives the
-side through the first two vertices a value, are not collinear. -/
+and it satisfies every other hypothesis. There is no unique line through the first two
+vertices, and `cross (p 0) (p 1)` is `[1:0:0]` only by the convention `cross v v = v`
+(`Projectivization.cross_self`). With it, the three double cross products are `[1:0:0]`, `[0:0:1]`
+and `[0:1:0]`, which are not collinear. -/
 theorem exists_not_isCollinear_of_eq :
     ∃ p : Fin 6 → ℙ K (Fin 3 → K),
       (∃ Q : QuadraticForm K (Fin 3 → K), Q ≠ 0 ∧ ∀ i, Q (p i).rep = 0) ∧
@@ -146,15 +99,17 @@ theorem exists_not_isCollinear_of_eq :
     hcoord (by simp), hcoord (by simp),
     hcoord ?_⟩
   · obtain ⟨Q, hQ, h⟩ := (isCollinear_pair (e₀ K) (e₂ K)).exists_quadraticForm
-      (isCollinear_pair (e₁ K) (e₂ K))
+      (isCollinear_pair (e₁ K) (e₂ K)) (by norm_num)
     exact ⟨Q, hQ, fun i => h _ (by fin_cases i <;> simp)⟩
-  · simp [Fin.forall_fin_succ, e₀_ne_e₂, e₁_ne_e₂, e₁_ne_e₂.symm, e₀_ne_e₁.symm]
-  · simp [cross_comm (e₂ K), cross_comm (e₁ K) (e₀ K), cross_e₀_e₁, cross_e₀_e₂, cross_e₁_e₂,
-      Projectivization.cross_self]
+  · simp [Fin.forall_fin_succ, e₁_ne_e₂.symm, e₀_ne_e₁.symm]
+  · simp [cross_comm (e₂ K), cross_comm (e₁ K) (e₀ K), Projectivization.cross_self]
 
 /-- Opposite sides must lie on distinct lines in Pascal's theorem. The hexagon `[1:0:0], [0:1:0],
 [0:0:1], [1:0:0], [0:1:0], [1:1:0]` lies on a conic, its first and fourth side lie on the line
-`z = 0`, and it satisfies every other hypothesis, but its meets are not collinear. -/
+`z = 0`, and it satisfies every other hypothesis. Equal lines have no unique meet, and the first
+double cross product is the normal `[0:0:1]` of this line only by the convention `cross v v = v`
+(`Projectivization.cross_self`). The three double cross products `[0:0:1]`, `[0:1:0]` and `[1:0:0]`
+are not collinear, but every point of the line `z = 0` is collinear with the last two. -/
 theorem exists_not_isCollinear_of_isCollinear_sides :
     ∃ p : Fin 6 → ℙ K (Fin 3 → K),
       (∃ Q : QuadraticForm K (Fin 3 → K), Q ≠ 0 ∧ ∀ i, Q (p i).rep = 0) ∧
@@ -178,15 +133,14 @@ theorem exists_not_isCollinear_of_isCollinear_sides :
     cross_mk_eq_mk _ _ _ (neg_ne_zero.2 one_ne_zero) (by simp [cross_apply])
   refine ⟨![e₀ K, e₁ K, e₂ K, e₀ K, e₁ K, e₀₁ K], ?_, ?_, ?_, ?_, ?_,
     not_isCollinear_of_coordinate_subset ?_ ?_ ?_⟩
-  · obtain ⟨Q, hQ, h⟩ := h₀₁.exists_quadraticForm (isCollinear_pair (e₂ K) (e₀ K))
+  · obtain ⟨Q, hQ, h⟩ := h₀₁.exists_quadraticForm (isCollinear_pair (e₂ K) (e₀ K)) (by norm_num)
     exact ⟨Q, hQ, fun i => h _ (by fin_cases i <;> simp)⟩
-  · simp [Fin.forall_fin_succ, e₀_ne_e₁, e₁_ne_e₂, e₀_ne_e₂.symm,
+  · simp [Fin.forall_fin_succ, e₀_ne_e₂.symm,
       ne₁₃_of_not_isCollinear h₁₂, (ne₂₃_of_not_isCollinear h₂₀).symm]
   · exact isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h₀₁
   · exact fun h => h₁₂ (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h)
   · exact fun h => h₂₀ (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h)
-  all_goals simp [cross_comm (e₂ K), cross_e₀_e₁, cross_e₀_e₂, cross_e₁_e₂, h₀, h₁,
-    Projectivization.cross_self]
+  all_goals simp [cross_comm (e₂ K), h₀, h₁, Projectivization.cross_self]
 
 end Hypotheses
 
@@ -196,6 +150,14 @@ section Rat
 def hexagonRat (c : ℚ) : Fin 6 → ℙ ℚ (Fin 3 → ℚ) :=
   fun i => mk ℚ (![![1, 0, 0], ![1, 1, 1], ![1, 2, 4], ![1, 3, 9], ![1, 4, 16], ![1, 5, c]] i)
     fun h => by fin_cases i <;> simpa using congrFun h 0
+
+/-- The vertices of `hexagonRat c` in coordinates. -/
+@[simp]
+theorem hexagonRat_apply (c : ℚ) :
+    hexagonRat c 0 = mk ℚ ![1, 0, 0] (by simp) ∧ hexagonRat c 1 = mk ℚ ![1, 1, 1] (by simp) ∧
+      hexagonRat c 2 = mk ℚ ![1, 2, 4] (by simp) ∧ hexagonRat c 3 = mk ℚ ![1, 3, 9] (by simp) ∧
+      hexagonRat c 4 = mk ℚ ![1, 4, 16] (by simp) ∧ hexagonRat c 5 = mk ℚ ![1, 5, c] (by simp) :=
+  ⟨(rfl), (rfl), (rfl), (rfl), (rfl), (rfl)⟩
 
 /-- The meets of opposite sides of `hexagonRat c`. For `c = 25`, they are `[1:2:2]`, `[1:3:7]` and
 `[0:1:5]`, on the line `8x - 5y + z = 0`. For `c = 26`, they are `[1:2:2]`, `[7:22:52]` and
