@@ -76,8 +76,8 @@ theorem _root_.TauCeti.Hodge.Conjugation.twist_ofStar_complex_natCast (k : ℕ) 
 /-- Signed conjugation characterizes the real Tate line. -/
 theorem mem_realTateLine_iff_conj_eq (k : ℕ) (z : ℂ) :
     z ∈ realTateLine k ↔ conj z = (-1 : ℂ) ^ k * z := by
-  rw [← twist_ofStar_complex_natCast, mem_twist, ofStar_toEquiv_apply, Units.smul_def,
-    zsmul_eq_mul, Int.cast_negOnePow_natCast, starRingEnd_apply]
+  rw [← twist_ofStar_complex_natCast]
+  simp [Units.smul_def]
 
 /-- Complex conjugation preserves each real Tate line. -/
 theorem conj_mem_realTateLine {k : ℕ} {z : ℂ} (hz : z ∈ realTateLine k) :
@@ -105,9 +105,9 @@ theorem projection_realTateLine_succ_apply (k : ℕ) (z : ℂ) :
     simpa only [range_twistProj, ker_twistProj, ← Nat.cast_succ, twist_ofStar_complex_natCast]
       using LinearMap.IsIdempotentElem.eq_projection
         ((ofStar ℂ).isProj_twistProj k).isIdempotentElem
-  rw [← h, twistProj_apply, ofStar_toEquiv_apply, Units.smul_def, zsmul_eq_mul,
-    Int.cast_negOnePow_natCast, starRingEnd_apply, real_smul, ofReal_inv, ofReal_ofNat,
-    inv_mul_eq_div]
+  rw [← h]
+  simp [twistProj_apply, Units.smul_def]
+  ring
 
 /-- The projection of `ℂ` onto `ℝ(k)` along `ℝ(k + 1)` keeps the real part of the coordinate
 `z / (2πi)^k`: it is `z ↦ Re (z / (2πi)^k) (2πi)^k`. -/

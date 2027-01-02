@@ -22,8 +22,8 @@ and zero in all other twists and degrees. Each of the nonzero groups is a real l
 
 A nonzero complex number `u` has a class in `H¹(pt, 1)`, represented by `log |u|`. It is the class
 in `ℂ / ℝ(1)` of any logarithm of `u`: the logarithms of `u` differ by elements of `2πiℤ ⊆ ℝ(1)`,
-and the real part of each of them is `log |u|`. This is the normalization of the regulator on the
-units of `ℂ`: `u = 2` has the value `log 2`, and `u = i` has the value `0`.
+and the real part of each of them is `log |u|`. For instance `u = 2` has the value `log 2`, and
+`u = i` has the value `0`.
 
 ## Main definitions
 
@@ -83,8 +83,8 @@ theorem finrank_deligneCohomology_pointDolbeaultAlgebra (p n : ℤ) :
     rw [pointDolbeaultAlgebra_conj, Conjugation.finrank_twist_ofStar_complex]
   split_ifs with hpn
   · rcases hpn with ⟨rfl, hp⟩ | ⟨rfl, hp⟩
-    · rw [← (pointDolbeaultAlgebra.deligneCohomologyZeroEquivOfConcentrated h hp).finrank_eq, hfin]
-    · rw [← (pointDolbeaultAlgebra.deligneCohomologyOneEquivOfConcentrated h hp).finrank_eq,
+    · rw [← (twistEquivDeligneCohomologyZeroOfConcentrated _ h hp).finrank_eq, hfin]
+    · rw [← (quotientTwistEquivDeligneCohomologyOneOfConcentrated _ h hp).finrank_eq,
         (pointDolbeaultAlgebra.conj.quotientTwistEquiv p).finrank_eq, hfin]
   · have := ModuleCat.isZero_iff_subsingleton.1
       (pointDolbeaultAlgebra.isZero_deligneCohomology_of_concentrated h (p := p) (n := n)
@@ -96,14 +96,14 @@ noncomputable def realEquivPointDeligneCohomologyZero :
     ℝ ≃ₗ[ℝ] pointDolbeaultAlgebra.deligneCohomology 0 0 :=
   (Complex.selfAdjointEquiv.symm.trans (Conjugation.twistOfStarZeroEquiv ℂ).symm).trans <|
     (LinearEquiv.ofEq _ _ (by rw [pointDolbeaultAlgebra_conj])).trans
-      (pointDolbeaultAlgebra.deligneCohomologyZeroEquivOfConcentrated
+      (pointDolbeaultAlgebra.twistEquivDeligneCohomologyZeroOfConcentrated
         (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) le_rfl)
 
 /-- The isomorphism `ℝ ≃ H⁰(pt, 0)` sends `r` to the class of `r` as a vector of `ℝ(0)`. -/
 @[simp]
 theorem realEquivPointDeligneCohomologyZero_apply (r : ℝ) :
     realEquivPointDeligneCohomologyZero r =
-      pointDolbeaultAlgebra.deligneCohomologyZeroEquivOfConcentrated
+      pointDolbeaultAlgebra.twistEquivDeligneCohomologyZeroOfConcentrated
         (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) le_rfl ⟨r, by simp⟩ := by
   rw [realEquivPointDeligneCohomologyZero, LinearEquiv.trans_apply, LinearEquiv.trans_apply]
   exact congrArg _ (Subtype.ext (by simp))
@@ -112,7 +112,7 @@ theorem realEquivPointDeligneCohomologyZero_apply (r : ℝ) :
 `ℂ / ℝ(1) = ℂ / iℝ`. -/
 noncomputable def pointDeligneCohomologyOneEquivReal :
     pointDolbeaultAlgebra.deligneCohomology 1 1 ≃ₗ[ℝ] ℝ :=
-  (pointDolbeaultAlgebra.deligneCohomologyOneEquivOfConcentrated
+  (pointDolbeaultAlgebra.quotientTwistEquivDeligneCohomologyOneOfConcentrated
       (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos).symm.trans <|
     (pointDolbeaultAlgebra.conj.quotientTwistEquiv 1).trans <|
       (LinearEquiv.ofEq _ _ (by rw [pointDolbeaultAlgebra_conj, sub_self])).trans <|
@@ -123,7 +123,7 @@ noncomputable def pointDeligneCohomologyOneEquivReal :
 @[simp]
 theorem pointDeligneCohomologyOneEquivReal_mk (z : ℂ) :
     pointDeligneCohomologyOneEquivReal
-        (pointDolbeaultAlgebra.deligneCohomologyOneEquivOfConcentrated
+        (pointDolbeaultAlgebra.quotientTwistEquivDeligneCohomologyOneOfConcentrated
           (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos (Submodule.Quotient.mk z)) = z.re := by
   simp only [pointDeligneCohomologyOneEquivReal, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply, Complex.selfAdjointEquiv_apply,
@@ -143,7 +143,7 @@ noncomputable def pointUnitClass :
       rw [toMul_add, Units.val_mul, norm_mul,
         Real.log_mul (norm_ne_zero_iff.2 u.toMul.ne_zero) (norm_ne_zero_iff.2 v.toMul.ne_zero)]
 
-/-- **The regulator of a unit at a point**: under `H¹(pt, 1) ≃ ℝ` the class of `u` has the value
+/-- **The value of the class of a unit**: under `H¹(pt, 1) ≃ ℝ` the class of `u` has the value
 `log |u|`. -/
 @[simp]
 theorem pointDeligneCohomologyOneEquivReal_pointUnitClass (u : ℂˣ) :
@@ -153,7 +153,7 @@ theorem pointDeligneCohomologyOneEquivReal_pointUnitClass (u : ℂˣ) :
 /-- The class of `u` is represented in `D¹(pt, 1)` by the real number `log |u|`. -/
 theorem pointUnitClass_ofMul (u : ℂˣ) :
     pointUnitClass (.ofMul u) =
-      pointDolbeaultAlgebra.deligneCohomologyOneEquivOfConcentrated
+      pointDolbeaultAlgebra.quotientTwistEquivDeligneCohomologyOneOfConcentrated
         (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos
         (Submodule.Quotient.mk (Real.log ‖(u : ℂ)‖ : ℂ)) :=
   pointDeligneCohomologyOneEquivReal.injective (by simp)
@@ -162,7 +162,7 @@ theorem pointUnitClass_ofMul (u : ℂˣ) :
 class of its logarithm `z`. -/
 theorem pointUnitClass_exp (z : ℂ) :
     pointUnitClass (.ofMul (Units.mk0 (Complex.exp z) (Complex.exp_ne_zero z))) =
-      pointDolbeaultAlgebra.deligneCohomologyOneEquivOfConcentrated
+      pointDolbeaultAlgebra.quotientTwistEquivDeligneCohomologyOneOfConcentrated
         (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos (Submodule.Quotient.mk z) :=
   pointDeligneCohomologyOneEquivReal.injective (by simp [Complex.norm_exp])
 
