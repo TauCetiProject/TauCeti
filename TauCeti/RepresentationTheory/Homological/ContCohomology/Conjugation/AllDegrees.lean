@@ -281,7 +281,8 @@ theorem conjMap_eq_id_of_mem [LocallyCompactSpace U] {g : G} (hg : g ∈ U)
 theorem conjNormalMap_eq_id_of_mem [V.Normal] [LocallyCompactSpace V] {g : G} (hg : g ∈ V)
     (n : ℕ) : conjNormalMap V M g n = 𝟙 _ := by
   have hV : V = V.map (MulAut.conj g).toMonoidHom :=
-    (Subgroup.Normal.map_conj_toMonoidHom_eq V g).symm
+    -- `toMonoidHom` is the coercion in Mathlib's lemma by `rfl` (`MulEquiv.toMonoidHom_eq_coe`)
+    (Subgroup.Normal.map_conj_eq V g).symm
   rw [← conjMap_eq_conjNormalMap V M g hV, conjMap_eq_id_of_mem V M hg hV]
 
 section ContinuousAction
@@ -326,7 +327,8 @@ theorem conjNormalMap_comp_corestriction [CompactSpace G] [TotallyDisconnectedSp
     [V.Normal] (hV : IsOpen (V : Set G)) [V.FiniteIndex] (g : G) (n : ℕ) :
     conjNormalMap V M g n ≫ corestriction V M hV n = corestriction V M hV n := by
   have h : V = V.map (MulAut.conj g).toMonoidHom :=
-    (Subgroup.Normal.map_conj_toMonoidHom_eq V g).symm
+    -- `toMonoidHom` is the coercion in Mathlib's lemma by `rfl` (`MulEquiv.toMonoidHom_eq_coe`)
+    (Subgroup.Normal.map_conj_eq V g).symm
   rw [← conjMap_eq_conjNormalMap V M g h, conjMap_comp_corestriction]
 
 end ContinuousAction

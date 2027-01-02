@@ -104,8 +104,10 @@ private theorem traceKerCover_comp_incl_eq_sum (hU : IsOpen (U : Set G)) :
       rfl)
   have h₂ (x : G ⧸ U) : E (coindEvalHom U M x ≫ conjCoind U M x.out⁻¹ - coindEvalHom U M x) =
       DiscreteCoind.conj U U M x.out⁻¹
-        (Subgroup.Normal.map_conj_toMonoidHom_eq U _).ge (φ x) - φ x :=
-    -- As above, `coindEvalHom U M x` evaluates as evaluation at `x`, by `rfl`.
+        (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
+          Subgroup.Normal.map_conj_eq U _).ge (φ x) - φ x :=
+    -- As above, `coindEvalHom U M x` evaluates as evaluation at `x`, by `rfl`. The `show` passes
+    -- from the coercion of `MulAut.conj` to `toMonoidHom`, by `rfl` (`MulEquiv.toMonoidHom_eq_coe`).
     (map_sub E _ _).trans
       (congrArg₂ (· - ·) ((TopRep.comp_apply (coindEvalHom U M x) (conjCoind U M x.out⁻¹) φ).trans
         (conjCoind_hom_apply U M x.out⁻¹ (φ x))) rfl)
@@ -169,8 +171,10 @@ theorem corestrictionCoinvariants_mk (x : continuousCohomology n (ofDiscreteModu
 /-- The map induced on the coinvariants is surjective exactly when corestriction is. -/
 theorem corestrictionCoinvariants_surjective_iff :
     Function.Surjective (corestrictionCoinvariants U M hU n) ↔
-      Function.Surjective (corestriction U M hU n) :=
-  (Coinvariants.mk_surjective _).of_comp_iff (corestrictionCoinvariants U M hU n) |>.symm
+      Function.Surjective (corestriction U M hU n) := by
+  have h : corestrictionCoinvariants U M hU n ∘ Coinvariants.mk _ = corestriction U M hU n :=
+    funext (corestrictionCoinvariants_mk U M hU n)
+  rw [← h, (Coinvariants.mk_surjective _).of_comp_iff]
 
 /-- The map induced on the coinvariants is injective exactly when every class with trivial
 corestriction is a sum of differences `(g)_* w - w`. -/
