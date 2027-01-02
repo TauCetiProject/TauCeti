@@ -22,6 +22,7 @@ residue degrees are one), so restriction sends `n`-cycles to `n`-cycles.
 
 * `Chow.cyclesRestrict k j`: the restriction `Z_n(X) →+ Z_n(U)`, with `Chow.cyclesRestrict_id`
   and `Chow.cyclesRestrict_comp`.
+* `Chow.existsUnique_cyclesRestrict`: compatible cycles on an open cover glue uniquely.
 * `Chow.cyclesRestrict_cyclesMap`: for `j` quasi-compact, restriction is a left inverse of
   pushforward along `j`; hence restriction is surjective (`Chow.cyclesRestrict_surjective`).
 * `Chow.range_cyclesPushforward_eq_ker_cyclesRestrict`: for a closed immersion `i : Z ⟶ X` whose
@@ -72,6 +73,33 @@ lemma cyclesRestrict_apply (j : U ⟶ X) [IsOpenImmersion j] {n : ℤ}
   Function.locallyFinsupp.comap_apply _ _ _ _ _
 
 variable (k)
+
+/-- A family of `n`-cycles on an open cover glues to a unique `n`-cycle when its coefficients
+agree at points with the same image. The degree condition is local because the open immersions
+preserve point heights. The cover may be infinite, with no finiteness condition on the family
+of charts.
+
+Adapted from the GromovWitten contributors' [CycleGluing.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/IntersectionTheory/CycleGluing.lean#L289-L307)
+under Apache 2.0. -/
+theorem existsUnique_cyclesRestrict (𝒰 : X.OpenCover) {n : ℤ}
+    (c : ∀ i, cyclesOfDimension (𝒰.X i) n)
+    (hc : ∀ i j x y, 𝒰.f i x = 𝒰.f j y →
+      (c i : AlgebraicCycle (𝒰.X i) ℤ) x = (c j : AlgebraicCycle (𝒰.X j) ℤ) y) :
+    ∃! d : cyclesOfDimension X n, ∀ i, cyclesRestrict k (𝒰.f i) d = c i := by
+  obtain ⟨d, hd, hu⟩ := Function.locallyFinsupp.existsUnique_comap_eq
+    (fun i ↦ 𝒰.f i) (fun i ↦ (𝒰.f i).isOpenEmbedding) 𝒰.exists_eq
+    (fun i ↦ (c i : AlgebraicCycle (𝒰.X i) ℤ)) hc
+  have hdim : d ∈ cyclesOfDimension X n := by
+    rw [mem_cyclesOfDimension_iff]
+    intro x hx
+    obtain ⟨i, y, rfl⟩ := 𝒰.exists_eq x
+    have hy : y ∈ (c i : AlgebraicCycle (𝒰.X i) ℤ).support := by
+      rw [← hd i, Function.locallyFinsupp.support_comap]
+      exact hx
+    simpa only [mem_pointsOfDimension, height_apply_of_surjectiveOnStalks k (𝒰.f i)] using
+      mem_cyclesOfDimension_iff.mp (c i).property hy
+  refine ⟨⟨d, hdim⟩, fun i ↦ Subtype.ext (hd i), fun b hb ↦ Subtype.ext (hu b.val ?_)⟩
+  exact fun i ↦ congrArg Subtype.val (hb i)
 
 /-- Restriction along the identity is the identity. -/
 @[simp]
