@@ -452,10 +452,10 @@ end Parabolic
 
 /-! ### Irreducible representations of standard Levi subgroups and of `GL_n(F)` -/
 
-/-- **Irreducible smooth representations inflated from a standard Levi subgroup are admissible.** Let
-`F` be a nonarchimedean local field and `k` an uncountable algebraically closed field in which the
-order of the residue field of `F` is nonzero. Let `c` be a ranking of the indices by a linear order,
-with standard parabolic subgroup `P_c = M_c N_c` of `GL_n(F)`. Then every irreducible smooth
+/-- **Irreducible smooth representations inflated from a standard Levi subgroup are admissible.**
+Let `F` be a nonarchimedean local field and `k` an uncountable algebraically closed field in which
+the order of the residue field of `F` is nonzero. Let `c` be a ranking of the indices by a linear
+order, with standard parabolic subgroup `P_c = M_c N_c` of `GL_n(F)`. Then every irreducible smooth
 representation of `P_c` over `k` that is trivial on `N_c` is admissible. For representations of
 `M_c` itself see `Representation.IsIrreducible.isAdmissible_leviSubgroup`. -/
 theorem IsIrreducible.isAdmissible_blockTriangularGroup {I α : Type*} [Fintype I] [DecidableEq I]
