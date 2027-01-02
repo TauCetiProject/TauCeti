@@ -256,6 +256,7 @@ field). -/
 theorem forall_eq_sum_stirlingSecond_iff {R : Type*} [Ring R] (a b : ℕ → R) :
     (∀ n, b n = ∑ k ∈ range (n + 1), (Nat.stirlingSecond n k : R) * a k) ↔
       ∀ n, a n = ∑ k ∈ range (n + 1), (signedStirlingFirst n k : R) * b k := by
+  simp only [← smul_eq_mul]
   refine ⟨fun h ↦ eq_sum_of_eq_sum_of_lowerTriangular (fun k j hkj ↦ ?_) (fun n m _ ↦ ?_) h,
     fun h ↦ eq_sum_of_eq_sum_of_lowerTriangular (fun k j hkj ↦ ?_) (fun n m _ ↦ ?_) h⟩
   · rw [Nat.stirlingSecond_eq_zero_of_lt hkj, Nat.cast_zero]
