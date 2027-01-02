@@ -68,7 +68,7 @@ variable {X : Type u} {Y : Type v} [TopologicalSpace X] [LocallyCompactSpace X] 
 /-- The rank at `∞` of the class in `K⁰(X⁺)` corresponding to `a ∈ K₀(C₀(X, ℂ)⁺)` is the
 augmentation of `a`. -/
 @[simp]
-theorem augmentation_topologicalKZeroEquiv_map_unitizationStarAlgEquiv
+theorem topologicalKZeroAugmentation_projectionKZeroTopologicalKZeroEquiv
     (a : ProjectionKZero (Unitization ℂ C₀(X, ℂ))) :
     TopologicalKZero.augmentation ℂ ∞ (ProjectionKZero.topologicalKZeroEquiv (OnePoint X)
         (ProjectionKZero.map (.ofClass (unitizationStarAlgEquiv X ℂ ℂ)) a)) =
@@ -108,7 +108,7 @@ def topologicalKZeroEquiv :
     (unitizationTopologicalKZeroEquiv X) <| AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun a ↦ by
       rw [Submodule.mem_toAddSubgroup, TopologicalKZero.mem_reduced_iff, mem_iff,
         unitizationTopologicalKZeroEquiv_apply,
-        augmentation_topologicalKZeroEquiv_map_unitizationStarAlgEquiv,
+        topologicalKZeroAugmentation_projectionKZeroTopologicalKZeroEquiv,
         EmbeddingLike.map_eq_zero_iff (f := ProjectionKZero.rankAddEquiv ℂ)]).trans
   (RelativeTopologicalKZero.addEquivReduced ℂ (∞ : OnePoint X)).symm
 

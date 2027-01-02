@@ -39,7 +39,7 @@ the external product of operator `K₀` to the external product of bundles.
 * `TauCeti.ProjectionKZero.topologicalKZeroEquiv_of_mk_of_split`: the class of a projection `p` goes
   to the class of the direct summand of a trivial bundle with projection `p`.
 * `TauCeti.ProjectionKZero.topologicalKZeroEquiv_map`: naturality in `X`.
-* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_externalProduct`: for compact Hausdorff spaces,
+* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_map_externalProduct`: for compact Hausdorff spaces,
   compatibility with external products, under `C(X, ℂ) ⊗min C(Y, ℂ) ≃ C(X × Y, ℂ)`.
 * `TauCeti.ProjectionKZero.topologicalKZeroEquiv_mul_topologicalKZeroEquiv`: for a compact
   Hausdorff space, the product of `K⁰(X)` in terms of the external product.
@@ -81,7 +81,7 @@ def topologicalKZeroEquiv : ProjectionKZero C(X, ℂ) ≃+ TopologicalKZero ℂ 
 /-- The class in `K⁰(X)` corresponding to `a ∈ K₀(C(X, ℂ))` and the class `a` itself have the same
 image in the algebraic `K₀` of `C(X, ℂ)`. -/
 @[simp]
-theorem kZeroEquiv_topologicalKZeroEquiv (a : ProjectionKZero C(X, ℂ)) :
+theorem topologicalKZeroKZeroEquiv_topologicalKZeroEquiv (a : ProjectionKZero C(X, ℂ)) :
     TopologicalKZero.kZeroEquiv ℂ X (topologicalKZeroEquiv X a) = kZeroEquiv C(X, ℂ) a := by
   rw [topologicalKZeroEquiv, AddEquiv.trans_apply, AddEquiv.apply_symm_apply]
 
@@ -152,7 +152,7 @@ theorem rankHom_topologicalKZeroEquiv (a : ProjectionKZero C(X, ℂ)) (x : X) :
 /-- **External products.** Under `C(X, ℂ) ⊗min C(Y, ℂ) ≃ C(X × Y, ℂ)`, the external product of
 operator `K₀` groups corresponds to the external product of bundles, the product in `K⁰(X × Y)` of
 the pullbacks along the two projections. -/
-theorem topologicalKZeroEquiv_externalProduct {X : Type u} {Y : Type v} [TopologicalSpace X]
+theorem topologicalKZeroEquiv_map_externalProduct {X : Type u} {Y : Type v} [TopologicalSpace X]
     [CompactSpace X] [T2Space X] [TopologicalSpace Y] [CompactSpace Y] [T2Space Y]
     (a : ProjectionKZero C(X, ℂ)) (b : ProjectionKZero C(Y, ℂ)) :
     topologicalKZeroEquiv (X × Y) (map (.ofClass (MinTensorProduct.continuousMapProdEquiv X Y))
@@ -192,7 +192,7 @@ theorem topologicalKZeroEquiv_mul_topologicalKZeroEquiv {X : Type u} [Topologica
   have h₂ : ContinuousMap.snd.comp ((ContinuousMap.id X).prodMk (.id X)) = .id X := by
     ext
     simp
-  rw [topologicalKZeroEquiv_map, topologicalKZeroEquiv_externalProduct, pullback_mul,
+  rw [topologicalKZeroEquiv_map, topologicalKZeroEquiv_map_externalProduct, pullback_mul,
     pullback_pullback, pullback_pullback, h₁, h₂, pullback_id, AddMonoidHom.id_apply,
     AddMonoidHom.id_apply]
 
