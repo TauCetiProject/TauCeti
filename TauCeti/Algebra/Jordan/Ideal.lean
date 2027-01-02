@@ -180,16 +180,13 @@ theorem IsMinimalNonzeroIdeal.comap_equiv {J' : Type*} [AddCommMonoid J'] [Modul
     (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
     (I.comap e.toLinearMap).IsMinimalNonzeroIdeal where
   isJordanIdeal := hI.isJordanIdeal.comap _ he
-  ne_bot h := by
-    refine hI.ne_bot (map_injective_of_injective (f := e.symm.toLinearMap) e.symm.injective ?_)
-    rw [← comap_equiv_eq_map_symm, h, Submodule.map_bot]
+  ne_bot := by simpa only [comap_equiv_eq_map_symm, Submodule.map_ne_bot_iff] using hI.ne_bot
   eq_bot_or_eq {L} hL hLI := by
     have hL' := hL.comap e.symm.toLinearMap (MulEquiv.mk e.toEquiv he).symm_map_mul
-    have hLL : (L.comap e.symm.toLinearMap).comap e.toLinearMap = L := by ext; simp
-    rw [← hLL]
-    refine (hI.eq_bot_or_eq hL' fun x hx ↦ ?_).imp (fun h ↦ ?_) fun h ↦ by rw [h]
-    · simpa using hLI hx
-    · rw [h, comap_equiv_eq_map_symm, Submodule.map_bot]
+    rw [← map_equiv_eq_comap_symm] at hL'
+    have h := hI.eq_bot_or_eq hL' (map_le_iff_le_comap.2 hLI)
+    exact h.imp Submodule.map_eq_bot_iff.mp fun heq ↦ by
+      rw [← heq, comap_map_eq_of_injective e.injective]
 
 end Ideals
 
@@ -358,23 +355,27 @@ theorem exists_linearEquiv_pi_of_iSup_eq_top {R J ι : Type*} [CommRing R]
       (NonUnitalSubalgebraClass.subtype (A i)).toLinearMap
   have hS (x : ∀ i, A i) : S x = ∑ i, (x i : J) := by simp [S]
   -- The sum of the components is multiplicative, because different ideals annihilate each other.
-  have hmul (x : ∀ i, A i) (i) (y : A i) : (y : J) * S x = y * x i := by
+  have hmul (x : ∀ i, A i) (i) (y : A i) : (y : J) * S x = (y : J) * (x i : J) := by
     rw [hS, Finset.mul_sum]
     exact Finset.sum_eq_single i (fun j _ hj ↦ (hA i).mul_eq_zero_of_disjoint (hA j) (hd hj.symm)
       y.property (x j).property) (by simp)
   have hSmul (x y : ∀ i, A i) : S (x * y) = S x * S y := by
     rw [hS, hS x, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ (hmul y i (x i)).symm
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [Pi.mul_apply, NonUnitalSubalgebra.coe_mul, hmul]
   have hsurj : Function.Surjective S := by
     rw [← LinearMap.range_eq_top, eq_top_iff, ← htop]
-    exact iSup_le fun i x hx ↦ ⟨Pi.single i ⟨x, hx⟩, LinearMap.lsum_piSingle ..⟩
+    refine iSup_le fun i x hx ↦ ⟨Pi.single i ⟨x, hx⟩, ?_⟩
+    rw [LinearMap.lsum_piSingle]
+    simp
   have hinj : Function.Injective S := by
     -- The kernel argument uses additive inverses from `R`, keeping the original addition.
     let : AddCommGroup (∀ i, A i) := Module.addCommMonoidToAddCommGroup R
     exact (injective_iff_map_eq_zero S).2 fun x hx ↦ funext fun i ↦
       Subtype.ext <| hann _ fun y ↦ by
         obtain ⟨z, rfl⟩ := hsurj y
-        rw [hmul, mul_comm, ← hmul, hx, mul_zero]
+        rw [hmul, mul_comm, ← hmul]
+        simp [hx]
   let e : (∀ i, A i) ≃ₗ[R] J := .ofBijective S ⟨hinj, hsurj⟩
   exact ⟨e.symm, (MulEquiv.mk e.toEquiv hSmul).symm_map_mul,
     fun x ↦ (hS _).symm.trans (e.apply_symm_apply x)⟩

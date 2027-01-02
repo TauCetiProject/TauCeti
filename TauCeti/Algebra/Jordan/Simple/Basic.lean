@@ -20,7 +20,10 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 A Jordan algebra is simple (`TauCeti.Jordan.IsSimpleJordan`) when it is nontrivial and its only
 Jordan ideals are `⊥` and `⊤`, equivalently when the whole algebra is a minimal nonzero ideal.
-A field is simple over itself.
+A field is simple over itself. Isomorphisms preserve simplicity
+(`TauCeti.Jordan.IsSimpleJordan.of_linearEquiv`). The range of a nonzero multiplicative linear
+map out of a simple algebra is a minimal nonzero ideal whenever it is an ideal
+(`TauCeti.Jordan.IsSimpleJordan.isMinimalNonzeroIdeal_range`).
 
 A Jordan ideal with a complementary Jordan ideal annihilates that complement, so its Jordan
 ideals as an algebra are Jordan ideals of the whole algebra
@@ -121,11 +124,13 @@ theorem isMinimalNonzeroIdeal_of_isSimpleJordan {S : NonUnitalSubalgebra R J}
     (hS : S.toSubmodule.IsJordanIdeal) (h : IsSimpleJordan R S) :
     S.toSubmodule.IsMinimalNonzeroIdeal := by
   have := h.nontrivial
-  obtain ⟨y, hy⟩ := exists_ne (0 : S)
   have hr : LinearMap.range S.toSubmodule.subtype = S.toSubmodule := S.toSubmodule.range_subtype
   rw [← hr] at hS ⊢
-  exact h.isMinimalNonzeroIdeal_range (f := S.toSubmodule.subtype) (fun _ _ ↦ rfl)
-    (fun h0 ↦ hy (Subtype.ext (LinearMap.congr_fun h0 y))) hS
+  refine h.isMinimalNonzeroIdeal_range (f := S.toSubmodule.subtype) ?_
+    (LinearMap.ne_zero_of_injective S.toSubmodule.subtype_injective) hS
+  intro x y
+  simp only [S.toSubmodule.subtype_apply]
+  exact S.coe_mul x y
 
 /-- A subalgebra whose underlying submodule is a minimal nonzero Jordan ideal with a
 complementary Jordan ideal is simple as an algebra in its own right. -/
