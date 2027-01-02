@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 public import TauCeti.RepresentationTheory.Dual
+import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Dual
 
 /-!
 # Translation invariance of projective orbit images
@@ -27,7 +28,9 @@ nonclosed points. This is the invariance input for proving that constructible pr
 are locally closed and that full-dimension projective orbits coincide.
 
 The projective coordinates transform by precomposition of linear functionals under left
-translation and by acting on the vector under right translation.
+translation and by acting on the vector under right translation. So the nonvanishing locus of a
+linear form is pulled back to that of its translate in the dual representation
+(`TauCeti.Comodule.projectivePointTranslation_preimage_basicOpen_ι`).
 No smoothness, reducedness, or finite-type hypothesis is required. The scheme equivariance
 holds over an arbitrary commutative base ring. Over a field, the final theorem identifies
 translation of a rational orbit image with the image of the left-multiplied group point.
@@ -360,6 +363,30 @@ theorem range_projectiveOrbitMap_eq_of_span_basePointsRepresentation_eq
   rw [projectiveOrbitMap_units_smul _ c hgm, range_projectiveOrbitMap_basePointsRepresentation]
 
 end Scheme
+
+section Dual
+
+variable {R H M : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [AddCommGroup M] [Module R M] [Comodule R H M] [Module.Finite R M] [Module.Projective R M]
+
+attribute [local instance] Comodule.dual in
+/-- On a finite projective representation over a commutative ring, translation by `g` pulls the
+locus where a linear form does not vanish back to the same locus for the translate of this form by
+`g⁻¹` in the dual representation. -/
+theorem projectivePointTranslation_preimage_basicOpen_ι (g : WithConv (H →ₐ[R] R))
+    (f : Module.Dual R M) :
+    (projectivePointTranslation (M := M) g).hom ⁻¹ᵁ
+        Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M))
+          (SymmetricAlgebra.ι R (Module.Dual R M) f) =
+      Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M))
+        (SymmetricAlgebra.ι R (Module.Dual R M)
+          (basePointsRepresentation (H := H) (Module.Dual R M) g⁻¹ f)) := by
+  rw [projectivePointTranslation_preimage_basicOpen, _root_.SymmetricAlgebra.map_apply_ι]
+  congr 2
+  ext m
+  rw [LinearMap.dualMap_apply, basePointsRepresentation_dual_apply, inv_inv]
+
+end Dual
 
 section Field
 

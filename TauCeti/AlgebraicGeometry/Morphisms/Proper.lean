@@ -11,6 +11,7 @@ public import Mathlib.Topology.KrullDimension
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.RingTheory.KrullDimension.Field
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.RingTheory.KrullDimension.Integral
 
@@ -35,7 +36,9 @@ a field, such as a proper curve, is not affine, and none of its affine opens is 
 (`AlgebraicGeometry.IsAffineOpen.ne_top_of_universallyClosed`). More generally, in a scheme
 universally closed over a field, every closed subset contained in an affine open has Krull dimension
 at most zero (`AlgebraicGeometry.IsAffineOpen.topologicalKrullDim_le_zero_of_subset`): the global
-functions of the closed subscheme it supports are again integral over the field.
+functions of the closed subscheme it supports are again integral over the field. If such a subset
+is preconnected, it has at most one point
+(`AlgebraicGeometry.IsAffineOpen.subsingleton_of_isPreconnected_of_subset`).
 
 A preimmersion `f : X ⟶ Y` into a separated scheme over `S` is a closed immersion when the
 composite `X ⟶ S` is universally closed
@@ -160,10 +163,23 @@ theorem IsAffineOpen.ne_top_of_universallyClosed {K : Type u} [Field K] {X : Sch
     {U : X.Opens} (hU : IsAffineOpen U) (f : X ⟶ Spec (.of K)) [PreconnectedSpace X]
     [UniversallyClosed f] [Nontrivial X] : U ≠ ⊤ := by
   rintro rfl
-  -- `IsAffineOpen ⊤` is by definition `IsAffine ↑⊤`.
-  have : IsAffine (⊤ : X.Opens) := hU
-  have : IsAffine X := IsAffine.of_isIso X.topIso.inv
+  have : IsAffine X := hU.isAffine_of_range_subset (𝟙 X) (by simp)
   exact not_subsingleton X f.subsingleton_of_isAffine_of_universallyClosed
+
+/-- In a scheme universally closed over a field, a preconnected closed subset contained in an affine
+open has at most one point. -/
+theorem IsAffineOpen.subsingleton_of_isPreconnected_of_subset {K : Type u} [Field K]
+    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) (f : X ⟶ Spec (.of K))
+    [UniversallyClosed f] {Z : Set X} (hZ : IsClosed Z) (hconn : _root_.IsPreconnected Z)
+    (hZU : Z ⊆ U) : Z.Subsingleton := by
+  -- The closed subscheme with support `Z` is affine and universally closed over `K`.
+  let ι := (Scheme.IdealSheafData.vanishingIdeal ⟨Z, hZ⟩).subschemeι
+  have hrange : Set.range ι = Z := by simp [ι]
+  have := hU.isAffine_of_range_subset ι (hrange.trans_subset hZU)
+  have : PreconnectedSpace _ := ⟨ι.isClosedEmbedding.isInducing.isPreconnected_image.mp <| by
+    rwa [Set.image_univ, hrange]⟩
+  have := (ι ≫ f).subsingleton_of_isAffine_of_universallyClosed
+  exact hrange ▸ Set.subsingleton_range ι
 
 /-- In a scheme universally closed over a field, a closed subset contained in an affine open has
 Krull dimension at most zero. For instance, a closed subset of a projective space over a field that
@@ -179,15 +195,8 @@ theorem IsAffineOpen.topologicalKrullDim_le_zero_of_subset {K : Type u} [Field K
   let I := Scheme.IdealSheafData.vanishingIdeal ⟨Z, hZ⟩
   let Y := I.subscheme
   let ι : Y ⟶ X := I.subschemeι
-  have hrange : Set.range ι = Z := by
-    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal,
-      TopologicalSpace.Closeds.coe_mk]
-  have htop : ι ⁻¹ᵁ U = ⊤ := by
-    ext y
-    simpa using hZU (hrange ▸ ⟨y, rfl⟩ : ι y ∈ Z)
-  -- `IsAffineOpen ⊤` is by definition `IsAffine ↑⊤`.
-  have : IsAffine (⊤ : Y.Opens) := (htop ▸ hU.preimage ι : IsAffineOpen (⊤ : Y.Opens))
-  have : IsAffine Y := IsAffine.of_isIso Y.topIso.inv
+  have hrange : Set.range ι = Z := by simp [ι, Y, I]
+  have : IsAffine Y := hU.isAffine_of_range_subset ι (hrange.trans_subset hZU)
   let F := (Scheme.ΓSpecIso _).inv ≫ (ι ≫ f).appTop
   have : F.hom.IsIntegral := by
     apply RingHom.isIntegral_respectsIso.2

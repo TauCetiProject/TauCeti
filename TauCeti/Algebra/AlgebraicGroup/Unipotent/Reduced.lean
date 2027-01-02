@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
@@ -33,6 +34,12 @@ commutative algebra over the ground field is unipotent.
   geometric unipotence can be characterized over any algebraically closed extension.
 * `TauCeti.smoothUnipotentCommHopfAlgProperty.isUnipotentPoint`: the smooth finite-type
   specialization, where reducedness follows from smoothness.
+* `geometricallyUnipotentPointsCommHopfAlgProperty.isUnipotentPoint_of_mem_quotientPointsSubgroup`
+  in the namespace `TauCeti`: the points of a reduced closed subgroup of finite type with
+  geometrically unipotent points are unipotent in the ambient group.
+* `TauCeti.smoothUnipotentCommHopfAlgProperty.isUnipotentPoint_of_mem_quotientPointsSubgroup`: the
+  points of a smooth unipotent closed subgroup of an affine group of finite type are unipotent in
+  the ambient group.
 * `TauCeti.smoothUnipotentCommHopfAlgProperty.iff_smooth_and_forall_isUnipotentPoint`:
   the corresponding characterization for smooth unipotence.
 
@@ -111,6 +118,19 @@ theorem isUnipotentPoint
   let b := Module.Free.chooseBasis k M
   exact Comodule.isUnipotent_pointsAction_of_coefficientMatrix_charpoly_eq g b
     (coefficientMatrix_charpoly_eq hA M b)
+
+/-- Let `I` define a closed subgroup of an affine group over a field. If the subgroup is reduced, of
+finite type and has unipotent geometric points, then its points with values in any commutative
+algebra are unipotent in the ambient group. -/
+theorem isUnipotentPoint_of_mem_quotientPointsSubgroup {A : _root_.CommHopfAlgCat.{v} k}
+    {I : HopfIdeal k A} [Algebra.FiniteType k (CommHopfAlgCat.quotient A I)]
+    [IsReduced (CommHopfAlgCat.quotient A I)]
+    (hI : geometricallyUnipotentPointsCommHopfAlgProperty k (CommHopfAlgCat.quotient A I))
+    {L : Type w} [CommRing L] [Algebra k L] {g : WithConv (A →ₐ[k] L)}
+    (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup A I (CommAlgCat.of k L)) :
+    HopfAlgebra.IsUnipotentPoint g := by
+  obtain ⟨q, rfl⟩ := (CommHopfAlgCat.range_mapDomain_mkQuotient A I).superset hg
+  exact (hI.isUnipotentPoint q).mapDomain (CommHopfAlgCat.mkQuotient A I).hom
 
 /-- A reduced finite-type Hopf algebra is geometrically unipotent if and only if every point
 valued in any fixed algebraically closed extension is unipotent. -/
@@ -193,6 +213,18 @@ theorem isUnipotentPoint
     exact hA'.2
   exact geometricallyUnipotentPointsCommHopfAlgProperty.isUnipotentPoint
     (A := A.obj) (L := L) hgeom g
+
+/-- The points of a smooth unipotent closed subgroup of an affine group of finite type over a field,
+with values in any commutative algebra, are unipotent in the ambient group. -/
+theorem isUnipotentPoint_of_mem_quotientPointsSubgroup {I : HopfIdeal k A}
+    (hI : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient A I))
+    {L : Type w} [CommRing L] [Algebra k L] {g : WithConv (A →ₐ[k] L)}
+    (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of k L)) :
+    HopfAlgebra.IsUnipotentPoint g := by
+  obtain ⟨_, hgeom⟩ := (smoothUnipotentCommHopfAlgProperty_iff k _).mp hI
+  have := isReduced_of_smooth k (FiniteTypeCommHopfAlgCat.quotient A I)
+  exact ((geometricallyUnipotentPointsCommHopfAlgProperty_iff k _).mpr hgeom)
+    |>.isUnipotentPoint_of_mem_quotientPointsSubgroup hg
 
 /-- A finite-type Hopf algebra is smooth unipotent if and only if it is smooth and every point
 valued in any fixed algebraically closed extension is unipotent. -/

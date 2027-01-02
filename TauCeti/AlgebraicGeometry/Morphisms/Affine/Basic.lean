@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
-# Morphisms out of one-point schemes are affine
+# Criteria for affine morphisms and affine schemes
 
 A morphism out of a scheme with at most one point is affine
 (`AlgebraicGeometry.isAffineHom_of_subsingleton`), since the inverse image of an open is empty or
 everything. The target need not have affine diagonal. For a point `s` of a scheme `S` this applies
 to `Spec κ(s) ⟶ S`, and to `Spec K ⟶ S` for every field `K`.
+
+If the range of an affine morphism lies in an affine open, then its source is affine
+(`AlgebraicGeometry.IsAffineOpen.isAffine_of_range_subset`).
 -/
 
 public section
@@ -27,5 +31,13 @@ empty or everything. This applies to `Spec κ(s) ⟶ S` and to `Spec K ⟶ S` fo
 instance isAffineHom_of_subsingleton {X Y : Scheme.{u}} [Subsingleton X] (f : X ⟶ Y) :
     IsAffineHom f :=
   ⟨fun _ _ ↦ .of_subsingleton Set.subsingleton_of_subsingleton⟩
+
+/-- If the range of an affine morphism lies in an affine open, then its source is affine. -/
+theorem IsAffineOpen.isAffine_of_range_subset {X Y : Scheme.{u}} {U : Y.Opens}
+    (hU : IsAffineOpen U) (f : X ⟶ Y) [IsAffineHom f] (hf : Set.range f ⊆ U) : IsAffine X := by
+  have htop := (f.preimage_eq_top_iff_range_subset U).mpr hf
+  -- `IsAffineOpen ⊤` is by definition `IsAffine ↑⊤`.
+  have : IsAffine (⊤ : X.Opens) := (htop ▸ hU.preimage f : IsAffineOpen (⊤ : X.Opens))
+  exact .of_isIso X.topIso.inv
 
 end AlgebraicGeometry

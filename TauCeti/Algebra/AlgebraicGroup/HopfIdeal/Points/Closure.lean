@@ -28,9 +28,10 @@ of functions, one vanishing on each coset, vanishes on the original subgroup.
 This works without any assumption that the field is algebraically closed.
 In finite type the identity components of nested finite-index subgroups agree
 after taking their closures. Conjugation by a rational point commutes with
-taking closures. The closure of a normal subgroup is normal in the ambient
-closure, and subgroups with connected closures generate a subgroup with
-connected closure in finite type.
+taking closures. If a subgroup of rational points is normal in a larger one, then its
+closure is normal in the closure of the larger one. If it is normal in the group of all
+rational points and these are schematically dense, then its closure is normal in the whole group.
+Subgroups with connected closures generate a subgroup with connected closure in finite type.
 
 Over an algebraically closed field of characteristic zero, finite relative index of the rational
 points of two closed subgroups can be read on their Lie algebras: `N'(k) ∩ N(k)` has finite index
@@ -287,6 +288,14 @@ theorem isNormal_map_vanishingIdeal_of_normal_subgroupOf
       (vanishingIdeal S)).hom).IsNormal :=
   isNormal_map_vanishingIdeal_of_le_normalizer
     ((Subgroup.normal_subgroupOf_iff_le_normalizer h).mp hn)
+
+/-- If the rational points of an affine group over a field are schematically dense, then the closure
+of a normal subgroup of these points is a normal closed subgroup. -/
+theorem isNormal_vanishingIdeal_of_dense_points
+    (hdense : vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
+    (T : Subgroup (WithConv (H →ₐ[k] k))) [T.Normal] : (vanishingIdeal T).IsNormal :=
+  (normalizer_eq_bot_iff (H := .of k H) _).mp <| le_bot_iff.mp <|
+    (normalizer_vanishingIdeal_le_of_le_normalizer T.normalizer_eq_top.ge).trans_eq hdense
 
 /-- If each of a family of point subgroups has connected closure, the subgroup
 they generate also has connected closure. The subgroups need not be closed. -/

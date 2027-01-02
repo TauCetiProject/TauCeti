@@ -154,6 +154,6 @@ theorem exists_ne_bot_forall_exists_conjugate_le_of_not_isSolvable
   simp only [not_forall] at h
   obtain ⟨M, _, _, _, _, m, hm, hclosed, hD⟩ := h
   exact ⟨_, hD, fun I _ _ _ ↦ exists_conjugate_le_of_isClosed_projectiveOrbit _ I m hm hclosed
-    (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm)⟩
+    fun a ↦ (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm a).mpr⟩
 
 end TauCeti.HopfIdeal
