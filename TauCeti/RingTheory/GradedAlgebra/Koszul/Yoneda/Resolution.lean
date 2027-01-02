@@ -48,7 +48,8 @@ local notation "T" => tower G h
 abbrev differential (n : ℕ) : (T (n + 1)).induced G ⟶ (T n).induced G :=
   (T (n + 1)).cover G ≫ kernelι ((T n).cover G)
 
-/-- The image of each differential is the syzygy at that step. -/
+/-- The image of the `n`th differential is the kernel of the `n`th cover,
+the `(n + 1)`st syzygy. -/
 theorem exact_differential_cover (n : ℕ) :
     Function.Exact (differential G h n).hom ((T n).cover G).hom := by
   have hs := (GradedModuleCat.epi_iff_surjective _).1 ((T (n + 1)).cover_epi G)
@@ -59,26 +60,14 @@ theorem exact_differential_cover (n : ℕ) :
 /-- The projective resolution of the right augmentation module formed from the
 canonical covers. The terms reduce to the induced modules of the syzygy tower. -/
 @[expose] def resolution :
-    GradedProjectiveResolution.{v, u, u, u} G.opposite.piece (H).grading where
-  X n := (T n).induced G
-  addCommGroup n := ((T n).induced G).isAddCommGroup
-  module n := ((T n).induced G).isModule
-  moduleBase n := ((T n).induced G).isModuleBase
-  isScalarTower n := ((T n).induced G).isScalarTower
-  grading n := ((T n).induced G).grading
-  gradedSMul n := ((T n).induced G).gradedSMul
-  projective n := ModuleCat.projective_of_module_projective (toModuleCat.obj ((T n).induced G))
-  d n := (differential G h n).hom
-  π := ((T 0).cover G).hom
-  isHomogeneous_d n := (differential G h n).isHomogeneous
-  isHomogeneous_π := ((T 0).cover G).isHomogeneous
-  surjective_π := (GradedModuleCat.epi_iff_surjective _).1 ((T 0).cover_epi G)
-  exact_d_π := exact_differential_cover G h 0
-  exact_d_d n := by
-    have hi := (GradedModuleCat.mono_iff_injective (kernelι ((T n).cover G))).1
-      ((T n).shortExact G).mono_f
-    exact (hi.comp_exact_iff_exact (f := (differential G h (n + 1)).hom)
-      (g := ((T (n + 1)).cover G).hom)).mpr (exact_differential_cover G h (n + 1))
+    GradedProjectiveResolution.{v, u, u, u} G.opposite.piece (H).grading :=
+  -- The tower starts at the augmentation module and takes the concrete kernel at each step.
+  GradedProjectiveResolution.ofSyzygies (fun n => (T n).obj) (fun n => (T n).induced G)
+    (fun n => kernelι ((T n).cover G)) (fun n => (T n).cover G)
+    (fun n => ModuleCat.projective_of_module_projective (toModuleCat.obj ((T n).induced G)))
+    (fun n => (GradedModuleCat.mono_iff_injective _).1 ((T n).shortExact G).mono_f)
+    (fun n => (GradedModuleCat.epi_iff_surjective _).1 ((T n).cover_epi G))
+    (fun n => GradedModuleCat.exact_iff.mp ((T n).shortExact G).exact)
 
 /-- The terms of the resolution are the projectives induced from the syzygy generators. -/
 @[simp] theorem resolution_X (n : ℕ) : (resolution G h).X n = (T n).induced G := (rfl)
@@ -107,12 +96,12 @@ degree-`n` component of the `n`th syzygy. -/
     (resolution G h).augmentation = (T 0).cover G := (rfl)
 
 /-- Each term is generated in its homological weight. -/
-theorem resolution_isLinear : (resolution G h).IsLinear :=
+theorem isLinear_resolution : (resolution G h).IsLinear :=
   GradedProjectiveResolution.isLinear_iff.2 fun n =>
     isGeneratedInDegree_term G ((T n).generators G) n
 
-/-- The explicit resolution is minimal under the nonnegative grading hypothesis. -/
-theorem resolution_isMinimal : (resolution G h).IsMinimal :=
-  (resolution_isLinear G h).isMinimal (G.opposite_piece_eq_bot_of_neg h.piece_eq_bot_of_neg)
+/-- The explicit resolution is minimal. Right Koszulity supplies the nonnegative grading. -/
+theorem isMinimal_resolution : (resolution G h).IsMinimal :=
+  (isLinear_resolution G h).isMinimal (G.opposite_piece_eq_bot_of_neg h.piece_eq_bot_of_neg)
 
 end TauCeti.InternalGrading.RightInduced
