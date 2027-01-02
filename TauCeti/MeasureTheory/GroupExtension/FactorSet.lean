@@ -101,7 +101,7 @@ theorem measurable_canonicalSection (α : FactorSet G M) : Measurable ⇑α.cano
     (measurableEquivProd α).symm.measurable.comp
       ((measurable_const (a := (1 : M))).prodMk (measurable_id : Measurable (@id G)))
 
-/-- A measure supported on the canonical section projects back to the given base measure. -/
+/-- The pushforward of a base measure `ν` along the canonical section projects back to `ν`. -/
 theorem measurePreserving_right_map_canonicalSection (α : FactorSet G M) (ν : Measure G) :
     MeasurePreserving Extension.right (ν.map α.canonicalSection) ν := by
   have hm : Measurable (Extension.right : α.Extension → G) := by
@@ -126,7 +126,8 @@ theorem measurePreserving_measurableEquivProd (α : FactorSet G M) (μ : Measure
     MeasurePreserving (measurableEquivProd α) (prodMeasure α μ ν) (μ.prod ν) :=
   (measurableEquivProd α).symm.measurePreserving_symm (μ.prod ν)
 
-/-- The extension projects to the base with no change of measure when the fibre has mass one. -/
+/-- For a probability measure `μ` on the coefficients and an s-finite base measure `ν`, the
+projection to the base sends the product measure to `ν`. -/
 theorem measurePreserving_right (α : FactorSet G M) (μ : Measure M) (ν : Measure G)
     [IsProbabilityMeasure μ] [SFinite ν] :
     MeasurePreserving Extension.right (α.prodMeasure μ ν) ν := by

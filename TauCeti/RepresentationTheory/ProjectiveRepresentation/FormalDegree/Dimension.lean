@@ -20,7 +20,7 @@ to the dimension.
 public section
 
 open MeasureTheory
-open scoped ENNReal InnerProductSpace
+open scoped InnerProductSpace
 
 namespace TauCeti.ProjectiveUnitaryLift
 
@@ -32,9 +32,10 @@ namespace HasFormalDegree
 
 variable [OpensMeasurableSpace G]
 
-/-- For a unit window, every unit signal contributes `1 / d` to the integrated energy. -/
+/-- For a unit window and a family of signals with unit norm on a finite set `s`, the integral of
+the summed squared coefficients over `s` is the cardinality of `s` divided by the degree. -/
 theorem lintegral_sum_sq_norm_inner (hd : D.HasFormalDegree μ d) {v : H} (hv : ‖v‖ = 1)
-    {ι : Type*} {e : ι → H} (he : ∀ i, ‖e i‖ = 1) (s : Finset ι) :
+    {ι : Type*} {e : ι → H} (s : Finset ι) (he : ∀ i ∈ s, ‖e i‖ = 1) :
     (∫⁻ x, ENNReal.ofReal (∑ i ∈ s, ‖⟪D x v, e i⟫_ℂ‖ ^ 2) ∂μ) =
       ENNReal.ofReal (s.card / d) := by
   have hsum (x : G) : ENNReal.ofReal (∑ i ∈ s, ‖⟪D x v, e i⟫_ℂ‖ ^ 2) =
@@ -43,17 +44,18 @@ theorem lintegral_sum_sq_norm_inner (hd : D.HasFormalDegree μ d) {v : H} (hv : 
     exact ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sq_nonneg _
   simp_rw [hsum, lintegral_finsetSum' s fun i _ ↦
     (hd.memLp_inner v (e i)).aestronglyMeasurable.eNorm.pow_const 2,
-    hd.lintegral_enorm_inner_sq, hv, he]
-  rw [Finset.sum_const, ← ENNReal.ofReal_nsmul, nsmul_eq_mul]
-  simp [div_eq_mul_inv]
+    hd.lintegral_enorm_inner_sq, hv]
+  rw [Finset.sum_eq_card_nsmul (b := ENNReal.ofReal (1 / d)) fun i hi ↦ by simp [he i hi],
+    ← ENNReal.ofReal_nsmul, nsmul_eq_mul, mul_one_div]
 
-/-- Bessel's inequality bounds the size of every finite orthonormal family by the degree. -/
+/-- For a lift with formal degree `d` for a probability measure, a finite orthonormal family has at
+most `d` elements. -/
 theorem card_le_of_orthonormal [IsProbabilityMeasure μ] (hd : D.HasFormalDegree μ d)
     {ι : Type*} {e : ι → H} (he : Orthonormal ℂ e) (s : Finset ι) : (s.card : ℝ) ≤ d := by
   rcases s.eq_empty_or_nonempty with hs | ⟨j, _⟩
   · simpa [hs] using hd.pos.le
   rw [← div_le_one hd.pos, ← ENNReal.ofReal_le_ofReal_iff zero_le_one,
-    ← hd.lintegral_sum_sq_norm_inner (he.1 j) he.1]
+    ← hd.lintegral_sum_sq_norm_inner (he.1 j) s fun i _ ↦ he.1 i]
   calc
     _ ≤ ∫⁻ _ : G, ENNReal.ofReal 1 ∂μ := lintegral_mono fun x ↦ by
       apply ENNReal.ofReal_le_ofReal
@@ -74,36 +76,11 @@ theorem finiteDimensional_and_eq_finrank [Nontrivial H] [IsProbabilityMeasure μ
   let e := b.toOrthonormalBasis
   refine ⟨Module.Finite.of_basis e.toBasis, ?_⟩
   obtain ⟨v, hv⟩ := exists_norm_eq H zero_le_one
-  have h := hd.lintegral_sum_sq_norm_inner hv e.orthonormal.1 Finset.univ
+  have h := hd.lintegral_sum_sq_norm_inner hv Finset.univ fun i _ ↦ e.orthonormal.1 i
   simp [e.sum_sq_norm_inner_left, hv] at h
   rw [Module.finrank_eq_card_basis e.toBasis, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   exact ((div_eq_one_iff_eq hd.pos.ne').mp (ENNReal.ofReal_eq_one.mp h.symm)).symm
 
 end HasFormalDegree
-
-/-- In dimension one a coefficient of nonzero vectors has constant positive norm. On the
-real line with Lebesgue measure, this rules out even one square-integrable pair for the
-trivial representation. -/
-theorem memLp_inner_iff_measure_univ_lt_top (D : ProjectiveUnitaryLift G ℂ)
-    [OpensMeasurableSpace G] {v u : ℂ} (hv : v ≠ 0) (hu : u ≠ 0) :
-    MemLp (fun x ↦ ⟪D x v, u⟫_ℂ) 2 μ ↔ μ Set.univ < ∞ := by
-  constructor
-  · intro h
-    have hm : MemLp (fun _ : G ↦ ‖v‖ * ‖u‖) 2 μ := by
-      refine h.norm.ae_eq <| Filter.Eventually.of_forall fun x ↦ ?_
-      simp [RCLike.inner_apply, mul_comm]
-    exact ((memLp_const_iff ENNReal.ofNat_ne_top).mp hm).resolve_left (by simp [hv, hu])
-  · intro h
-    let : IsFiniteMeasure μ := ⟨h⟩
-    exact D.memLp_inner_of_isFiniteMeasure μ v u
-
-/-- On a noncompact group no one-dimensional lift has a square-integrable pair of
-nonzero vectors for Haar measure, even if the lift is trivial. -/
-theorem not_memLp_inner_of_noncompactSpace [IsTopologicalGroup G]
-    [BorelSpace G] [WeaklyLocallyCompactSpace G] [NoncompactSpace G]
-    [μ.IsOpenPosMeasure] [μ.IsMulLeftInvariant] (D : ProjectiveUnitaryLift G ℂ)
-    {v u : ℂ} (hv : v ≠ 0) (hu : u ≠ 0) : ¬ MemLp (fun x ↦ ⟪D x v, u⟫_ℂ) 2 μ := by
-  rw [D.memLp_inner_iff_measure_univ_lt_top hv hu, measure_univ_of_isMulLeftInvariant μ]
-  exact lt_irrefl _
 
 end TauCeti.ProjectiveUnitaryLift
