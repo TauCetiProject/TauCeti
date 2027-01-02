@@ -152,7 +152,7 @@ theorem eqOn_schurUnstep_iff {γ : ℂ} (hγ : ‖γ‖ < 1) {f g : ℂ → ℂ}
   refine ⟨fun h z hz ↦ ?_, fun h z hz ↦ by rw [schurUnstep_apply, schurUnstep_apply, h hz]⟩
   -- The Schur step recovers `f` and `g`.
   rw [← eqOn_schurStep_schurUnstep hγ hf hf₀ hz, ← eqOn_schurStep_schurUnstep hγ hg hg₀ hz]
-  exact eqOn_schurStep_of_eqOn isOpen_ball (mem_ball_self one_pos) h hz
+  exact eqOn_schurStep_of_eqOn (ball_mem_nhds 0 one_pos) h hz
 
 /-- At a point `z` where `1 - conj (f 0) * f 0` and `1 - conj (f 0) * f z` do not vanish, the
 inverse Schur step at `f 0` of the Schur step of `f` takes the value `f z`. -/

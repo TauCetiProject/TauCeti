@@ -88,14 +88,15 @@ theorem schurParam_succ (f : ℂ → ℂ) (n : ℕ) :
     schurParam f (n + 1) = schurParam (schurStep f) n := by
   rw [schurParam_apply, schurParam_apply, Function.iterate_succ_apply]
 
+/-- Every Schur parameter of the zero function is `0`. -/
+@[simp]
+theorem schurParam_zero_left (n : ℕ) : schurParam 0 n = 0 := by
+  rw [schurParam_apply, Function.iterate_fixed schurStep_zero, Pi.zero_apply]
+
 /-- Every Schur parameter of positive index of a constant function is `0`. -/
 @[simp]
 theorem schurParam_const_succ (c : ℂ) (n : ℕ) : schurParam (fun _ ↦ c) (n + 1) = 0 := by
-  induction n generalizing c with
-  | zero => rw [schurParam_succ, schurStep_const, schurParam_zero, Pi.zero_apply]
-  | succ n ih =>
-    rw [schurParam_succ, schurStep_const]
-    exact ih 0
+  rw [schurParam_succ, schurStep_const, schurParam_zero_left]
 
 /-- Two functions that agree near `0` have the same Schur parameters. -/
 theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam f = schurParam g := by
@@ -106,9 +107,7 @@ theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam
     rw [schurParam_succ, schurParam_succ]
     refine ih ?_
     filter_upwards [h] with z hz
-    rcases eq_or_ne z 0 with rfl | hne
-    · rw [schurStep_apply_zero, schurStep_apply_zero, h.deriv_eq, hz]
-    · simp only [schurStep_apply_of_ne hne, hz, h.eq_of_nhds]
+    exact schurStep_apply_congr h hz
 
 /-- For `‖γ‖ < 1` and a function `g` that is continuous at `0`, the Schur parameter of index
 `n + 1` of `schurUnstep γ g` is the Schur parameter of index `n` of `g`. -/

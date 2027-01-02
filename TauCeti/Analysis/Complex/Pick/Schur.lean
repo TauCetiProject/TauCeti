@@ -29,7 +29,7 @@ The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pic
 (`schurStep_eq_dslope_schwarzPickConjugate`). It is again a Schur function
 (`IsSchurFunction.schurStep`), using divided-difference closure (`IsSchurFunction.dslope_zero`)
 and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
-On an open set containing zero it depends only on the values there (`eqOn_schurStep_of_eqOn`).
+Its value at `z` depends only on the germ at zero and the value at `z` (`schurStep_apply_congr`).
 The Schur functions form a convex set (`convex_setOf_isSchurFunction`), closed under products
 (`IsSchurFunction.mul`).
 A Schur function composed with a holomorphic self-map of the disc (`IsSchurFunction.comp`), and a
@@ -40,7 +40,7 @@ are Schur functions. Every iterate of the Schur step of a Schur function is a Sc
 
 public section
 
-open Metric Set
+open Filter Metric Set Topology
 
 namespace TauCeti
 
@@ -159,14 +159,18 @@ theorem schurStep_apply_of_ne {f : ℂ → ℂ} {z : ℂ} (hz : z ≠ 0) :
     schurStep f z = ((f z - f 0) / (1 - (starRingEnd ℂ) (f 0) * f z)) / z := by
   rw [schurStep, dslope_of_ne _ hz, slope_def_field, sub_zero, div_right_comm]
 
-/-- Two functions that agree on an open set containing zero have Schur steps that agree on that
-set. -/
-theorem eqOn_schurStep_of_eqOn {f g : ℂ → ℂ} {s : Set ℂ} (hs : IsOpen s) (h₀ : 0 ∈ s)
-    (h : EqOn f g s) : EqOn (schurStep f) (schurStep g) s := by
-  intro z hz
+/-- Two functions that agree near zero and at `z` have Schur steps that agree at `z`. -/
+theorem schurStep_apply_congr {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 0] g) (hz : f z = g z) :
+    schurStep f z = schurStep g z := by
   rcases eq_or_ne z 0 with rfl | hne
-  · rw [schurStep_apply_zero, schurStep_apply_zero, h h₀, h.deriv hs h₀]
-  · rw [schurStep_apply_of_ne hne, schurStep_apply_of_ne hne, h h₀, h hz]
+  · rw [schurStep_apply_zero, schurStep_apply_zero, h.deriv_eq, hz]
+  · rw [schurStep_apply_of_ne hne, schurStep_apply_of_ne hne, h.eq_of_nhds, hz]
+
+/-- Two functions that agree on a neighborhood of zero have Schur steps that agree on that
+neighborhood. -/
+theorem eqOn_schurStep_of_eqOn {f g : ℂ → ℂ} {s : Set ℂ} (hs : s ∈ 𝓝 0) (h : EqOn f g s) :
+    EqOn (schurStep f) (schurStep g) s :=
+  fun _ hz ↦ schurStep_apply_congr (h.eventuallyEq_of_mem hs) (h hz)
 
 /-- The Schur step of a constant function is zero. -/
 @[simp]
@@ -175,6 +179,11 @@ theorem schurStep_const (c : ℂ) : schurStep (fun _ ↦ c) = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp
   · simp [schurStep_apply_of_ne hz]
+
+/-- The Schur step of the zero function is zero. -/
+@[simp]
+theorem schurStep_zero : schurStep 0 = 0 :=
+  schurStep_const 0
 
 /-- The Schur step is the divided difference at zero of the Schwarz–Pick conjugate centered
 at zero, including the totalized derivative at zero. -/
@@ -190,13 +199,9 @@ theorem schurStep_eq_dslope_schwarzPickConjugate (f : ℂ → ℂ) :
 theorem IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one {f : ℂ → ℂ}
     (hf : IsSchurFunction f) (h₀ : ‖f 0‖ = 1) :
     EqOn (schurStep f) 0 (ball 0 1) := by
-  have hc := hf.eqOn_const_of_norm_apply_zero_eq_one h₀
-  intro z hz
-  rcases eq_or_ne z 0 with rfl | hne
-  · have hd : deriv f 0 = 0 := ((hc.deriv isOpen_ball) hz).trans (deriv_const _ _)
-    simp only [schurStep_apply_zero, hd, zero_div, Pi.zero_apply]
-  · simp only [schurStep_apply_of_ne hne, hc hz, Function.const_apply, sub_self, zero_div,
-      Pi.zero_apply]
+  rw [← schurStep_const (f 0)]
+  exact eqOn_schurStep_of_eqOn (ball_mem_nhds 0 one_pos)
+    (hf.eqOn_const_of_norm_apply_zero_eq_one h₀)
 
 /-- The Schur step preserves holomorphic maps from the open unit disc into the closed unit disc.
 For `‖f 0‖ < 1` this is the Schur algorithm step of Simon, *OPUC on one foot*, (3.1);

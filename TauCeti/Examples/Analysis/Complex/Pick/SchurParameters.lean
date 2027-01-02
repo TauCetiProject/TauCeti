@@ -207,7 +207,7 @@ private lemma eqOn_iterate_schurStep_one_add_div_two (n : ℕ) :
   induction n with
   | zero =>
     have hg := isSchurFunction_halfIterate 0
-    exact (eqOn_schurStep_of_eqOn isOpen_ball h0 eqOn_one_add_div_two).trans
+    exact (eqOn_schurStep_of_eqOn (ball_mem_nhds 0 one_pos) eqOn_one_add_div_two).trans
       (eqOn_schurStep_schurUnstep (by norm_num) hg.mapsTo (hg.analyticAt h0).continuousAt)
   | succ n ih =>
     have hg := isSchurFunction_halfIterate (n + 1)
@@ -216,7 +216,7 @@ private lemma eqOn_iterate_schurStep_one_add_div_two (n : ℕ) :
       rw [norm_div, h₃, Complex.norm_two, div_lt_one (by positivity)]
       linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
     rw [Function.iterate_succ_apply']
-    exact (eqOn_schurStep_of_eqOn isOpen_ball h0 (ih.trans (eqOn_halfIterate n))).trans
+    exact (eqOn_schurStep_of_eqOn (ball_mem_nhds 0 one_pos) (ih.trans (eqOn_halfIterate n))).trans
       (eqOn_schurStep_schurUnstep hγ hg.mapsTo (hg.analyticAt h0).continuousAt)
 
 -- The Schur step of `(1 + z) / 2` is `2 / (3 - z)`.

@@ -150,7 +150,7 @@ example {z : Fin 2 → ℂ} (hz : ∀ i, ‖z i‖ < 1) : (pickMatrix z (conj �
     ⟨fun i ↦ by simpa using (hz i).le, (pseudoHyperbolicExpr_conj _ _).le⟩
 
 /-- The Pick matrix of the conjugation at `0`, `1 / 2`, `i / 2` has determinant `-4 / 17`. -/
-theorem det_pickMatrix_conj :
+theorem det_pickMatrix_conj_zero_half_I_div_two :
     (pickMatrix ![0, 1 / 2, I / 2] (conj ∘ ![0, 1 / 2, I / 2])).det = -4 / 17 := by
   have h : (1 + I / 4) * (1 - I / 4) = 17 / 16 := by linear_combination -(1 / 16 : ℂ) * I_sq
   have h₁ : (1 - I / 4) / (1 + I / 4) = 15 / 17 - 8 / 17 * I := by
@@ -176,8 +176,8 @@ theorem det_pickMatrix_conj :
 -- semidefinite.
 example : ¬(pickMatrix ![0, 1 / 2, I / 2] (conj ∘ ![0, 1 / 2, I / 2])).PosSemidef := fun h ↦ by
   have := h.det_nonneg
-  rw [det_pickMatrix_conj, show (-4 / 17 : ℂ) = ((-4 / 17 : ℝ) : ℂ) by norm_num,
-    Complex.zero_le_real] at this
+  rw [det_pickMatrix_conj_zero_half_I_div_two,
+    show (-4 / 17 : ℂ) = ((-4 / 17 : ℝ) : ℂ) by norm_num, Complex.zero_le_real] at this
   norm_num at this
 
 end TauCeti
