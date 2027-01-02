@@ -11,7 +11,9 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Integral.Selberg.Secular
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Order.Interlacing
@@ -70,8 +72,12 @@ of the whole matrix.
 * `TauCeti.Probability.measurePreserving_finCons_tridiagonalEntryLaw`: the entry law is the image
   of the product of the law of the first pair and the entry law of the next smaller size. For
   `β ≥ 0` and `r > 0`, the first pair of entries is independent of the others, which have that law.
+* `TauCeti.Probability.lintegral_tridiagonalEntryLaw_succ`: integrals against the entry law as
+  iterated integrals over the first pair of entries and the others.
 * `TauCeti.Probability.tridiagonalEntryLaw_zero_left`: for `β = 0` the off-diagonal entries vanish,
   and the diagonal ones form the beta ensemble without interaction.
+* `TauCeti.Probability.ae_snd_last_eq_zero_tridiagonalEntryLaw`: the last off-diagonal parameter,
+  which the matrix does not use, is almost surely zero.
 * `TauCeti.Probability.ae_injective_orderedEigenvalues_tridiagonalModel`: the eigenvalues are almost
   surely simple.
 * `TauCeti.Probability.aemeasurable_tridiagonalWeight`: the weights are almost everywhere measurable
@@ -150,10 +156,9 @@ theorem tridiagonalEntryLaw_zero_size (β r : ℝ) : tridiagonalEntryLaw β r 0 
 size. -/
 @[simp]
 theorem tridiagonalEntryLaw_of_nonpos (β : ℝ) (hr : r ≤ 0) (n : ℕ) :
-    tridiagonalEntryLaw β r (n + 1) = 0 := by
-  have h (k : ℝ) : chiMeasure k (√(2 * r))⁻¹ = 0 :=
-    chiMeasure_of_scale_nonpos (by rw [Real.sqrt_eq_zero_of_nonpos (by linarith), _root_.inv_zero])
-  exact Measure.pi_eq_zero_of_eq_zero (k := 0) (by rw [h, Measure.prod_zero])
+    tridiagonalEntryLaw β r (n + 1) = 0 :=
+  Measure.pi_eq_zero_of_eq_zero (k := 0)
+    (by rw [chiMeasure_inv_sqrt_of_nonpos (by linarith), Measure.prod_zero])
 
 /-- For `β < 0` and size at least two, the first chi law has a negative degree and is zero, and so
 is the law of the entries. -/
@@ -184,13 +189,32 @@ theorem ae_snd_castSucc_pos_tridiagonalEntryLaw (hβ : 0 < β) (r : ℝ) (n : �
     (gaussianReal 0 r⁻¹.toNNReal).prod
       (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) i.castSucc).ae h
 
+/-- The last off-diagonal parameter, which the matrix does not use, is almost surely zero, for all
+real `β` and `r`. -/
+theorem ae_snd_last_eq_zero_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
+    ∀ᵐ p ∂tridiagonalEntryLaw β r (n + 1), (p (Fin.last n)).2 = 0 := by
+  have hχ : ∀ᵐ b ∂chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (Fin.last n : ℕ))) (√(2 * r))⁻¹,
+      b = 0 := by
+    rw [Fin.val_last, Nat.cast_add_one, add_sub_cancel_right, sub_self, mul_zero]
+    rcases (inv_nonneg.2 (Real.sqrt_nonneg (2 * r))).eq_or_lt with h | h
+    · rw [chiMeasure_of_scale_nonpos h.ge, ae_zero]
+      exact Filter.eventually_bot
+    · rw [chiMeasure_zero h, ae_dirac_iff (measurableSet_singleton 0)]
+  have h : ∀ᵐ z ∂(gaussianReal 0 r⁻¹.toNNReal).prod
+      (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (Fin.last n : ℕ))) (√(2 * r))⁻¹), z.2 = 0 :=
+    Measure.quasiMeasurePreserving_snd.ae hχ
+  rw [tridiagonalEntryLaw]
+  exact (Measure.quasiMeasurePreserving_eval (fun k : Fin (n + 1) ↦
+    (gaussianReal 0 r⁻¹.toNNReal).prod
+      (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) (Fin.last n)).ae h
+
 /-- **Decomposition of the entry law along the first row.** For all real `β` and `r`, prepending the
-first pair of entries maps the product of the Gaussian law of variance `max (1 / r) 0`, the law of a
-chi variable with `β n` degrees of freedom divided by `√(2r)`, and the entry law of size `n` to the
-entry law of size `n + 1`.
+first pair of entries maps the product of the Gaussian law of variance `max (1 / r) 0`, the measure
+`chiMeasure (β n) (√(2r))⁻¹` and the entry law of size `n` to the entry law of size `n + 1`.
 
 For `β ≥ 0` and `r > 0` these are probability measures
-(`TauCeti.Probability.isProbabilityMeasure_tridiagonalEntryLaw`). Then the statement says that the
+(`TauCeti.Probability.isProbabilityMeasure_tridiagonalEntryLaw`), and the chi measure is the law of
+a chi variable with `β n` degrees of freedom divided by `√(2r)`. Then the statement says that the
 first pair of entries is independent of the others, and that the others have the entry law of the
 next smaller size. For other parameters some of the measures can be zero, and the marginal of the
 other entries need not be the entry law of size `n`. -/
@@ -204,6 +228,16 @@ theorem measurePreserving_finCons_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
       (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)
   simpa only [tridiagonalEntryLaw, Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one,
     Nat.cast_zero, sub_zero, add_sub_cancel_right, sub_add_eq_sub_sub_swap] using h
+
+/-- Integration against the entry law, with the first pair of entries integrated last, for all real
+`β` and `r`. -/
+theorem lintegral_tridiagonalEntryLaw_succ (β r : ℝ) {F : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞}
+    (hF : AEMeasurable F (tridiagonalEntryLaw β r (n + 1))) :
+    ∫⁻ p, F p ∂tridiagonalEntryLaw β r (n + 1) =
+      ∫⁻ a, ∫⁻ b, ∫⁻ p, F (Fin.cons (a, b) p) ∂tridiagonalEntryLaw β r n
+        ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂gaussianReal 0 r⁻¹.toNNReal :=
+  ((measurePreserving_finCons_tridiagonalEntryLaw β r n).lintegral_lintegral_lintegral_comp
+    hF).symm
 
 /-- For `β = 0` the off-diagonal entries vanish and the diagonal ones form the beta ensemble without
 interaction. For `r > 0` they are independent Gaussian variables
@@ -271,10 +305,7 @@ private theorem map_sq_mul_prod_corner (hβ : 0 < β) (hr : 0 < r) (n : ℕ) :
   have hdeg : 2 * ∑ _i : Fin (n + 1), β / 2 = β * (n + 1 : ℕ) := by
     rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
-  have hrate : 1 / (2 * (√(2 * r))⁻¹ ^ 2) = r := by
-    rw [inv_pow, Real.sq_sqrt h2r.le]
-    field_simp
-  rwa [hdeg, hrate] at h
+  rwa [hdeg, Real.one_div_mul_inv_sqrt_mul_sq two_ne_zero h2r.le] at h
 
 /-- Integrals against the joint law of the secular coefficients `(a, b² w)`, where `a` is the first
 diagonal entry, `b` the first off-diagonal entry and `w` an independent Dirichlet vector. -/

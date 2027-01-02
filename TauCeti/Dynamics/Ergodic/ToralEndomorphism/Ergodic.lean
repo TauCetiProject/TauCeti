@@ -29,7 +29,8 @@ of `f ∘ T` at `Aᵀ *ᵥ n` is the coefficient of `f` at `n`. Hence the Fourie
 * If no nonzero frequency has a finite orbit, the coefficients of the indicator of an invariant
   set vanish off `0` by Parseval's identity, so the set has measure `0` or `1`, and `T` is ergodic
   (`TauCeti.ergodic_toralEndomorphism_of_forall_infinite`).
-* If a nonzero frequency `n` has a finite orbit `O`, the trigonometric polynomial
+* If a nonzero frequency `n` has a finite orbit `O`, the frequency map, which is injective for
+  `det A ≠ 0`, permutes `O`. The trigonometric polynomial
   `∑ m ∈ O, mFourier m` is invariant and has Fourier coefficient `1` at `n ≠ 0`, so it is not
   almost everywhere constant, and `T` is not ergodic.
 
@@ -41,7 +42,7 @@ hypothesis.
 
 Together: `T` is ergodic iff every nonzero frequency has an infinite orbit under `Aᵀ`
 (`TauCeti.ergodic_toralEndomorphism_iff`). This is the Fourier criterion of the statement that a
-toral endomorphism is ergodic iff no eigenvalue of `A` is a root of unity.
+toral endomorphism is ergodic iff `det A ≠ 0` and no eigenvalue of `A` is a root of unity.
 
 ## Main results
 
@@ -52,8 +53,8 @@ toral endomorphism is ergodic iff no eigenvalue of `A` is a root of unity.
   probability iff `det A ≠ 0`.
 * `TauCeti.ergodic_toralEndomorphism_of_forall_infinite`,
   `TauCeti.not_ergodic_toralEndomorphism_of_finite`, `TauCeti.ergodic_toralEndomorphism_iff`.
-* `TauCeti.sum_mFourier_comp_toralEndomorphism_of_mapsTo`: a sum of monomials over a finite set of
-  frequencies that the frequency map permutes is invariant.
+* `TauCeti.sum_mFourier_comp_toralEndomorphism_of_mapsTo`: if the frequency map is injective, a sum
+  of monomials over a finite set of frequencies that it maps into itself is invariant.
 
 ## References
 
@@ -163,8 +164,9 @@ theorem ergodic_toralEndomorphism_of_forall_infinite
 
 omit [DecidableEq ι] in
 /-- **Non-ergodicity from a finite frequency orbit.** If some nonzero frequency has a finite orbit
-under `n ↦ Aᵀ *ᵥ n`, the toral endomorphism of `A` is not ergodic: the sum of the monomials over
-the orbit is an invariant function that is not almost everywhere constant. -/
+under `n ↦ Aᵀ *ᵥ n`, the toral endomorphism of `A` is not ergodic. If `det A = 0`, it does not
+preserve the Haar probability. If `det A ≠ 0`, the sum of the monomials over the orbit is an
+invariant function that is not almost everywhere constant. -/
 theorem not_ergodic_toralEndomorphism_of_finite {n : ι → ℤ} (hn : n ≠ 0)
     (hfin : (range fun k : ℕ ↦ (Aᵀ *ᵥ ·)^[k] n).Finite) :
     ¬ Ergodic (toralEndomorphism A) volume := by

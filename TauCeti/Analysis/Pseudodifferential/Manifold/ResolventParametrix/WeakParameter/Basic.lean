@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Expansion.OperatorParametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.WeakParameter
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Analysis.Pseudodifferential.Pseudolocality
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Classical
