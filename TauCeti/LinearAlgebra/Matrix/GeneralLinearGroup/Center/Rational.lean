@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.GroupTheory.Subgroup.NormalizedJoin
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
@@ -284,20 +285,8 @@ theorem centerMulRange_subgroupOf_unitriangularSubgroup (R A : Type*) [CommRing 
       Subgroup.mem_center_iff.1 (TauCeti.scalar_mem_center u⁻¹), key, Matrix.one_apply_eq] at h1
     exact (Units.inv_mul_eq_one.1 h1).symm
   -- So the entries of `u γ` above the diagonal blocks lift to `R`.
-  let M : Matrix n n R := .of fun i j ↦
-    if b i < b j then γ⁻¹ i i * γ i j else (1 : Matrix n n R) i j
-  have hM : M.BlockUnitriangular b := blockUnitriangular_iff_forall_le.2 fun i j h ↦ by
-    simp [M, h.not_gt]
-  refine ⟨SpecialLinearGroup.toGL ⟨M, hM.det_eq_one⟩, Units.ext (Matrix.ext fun i j ↦ ?_)⟩
-  have hMij : map (algebraMap R A) (SpecialLinearGroup.toGL ⟨M, hM.det_eq_one⟩) i j =
-      algebraMap R A (M i j) := map_apply ..
-  rw [hMij]
-  by_cases hij : b i < b j
-  · rw [key, ← hu i, ← map_mul]
-    simp [M, hij]
-  · rw [blockUnitriangular_iff_forall_le.1 ((TauCeti.mem_unitriangularSubgroup b).1 hg) i j
-      (not_lt.1 hij)]
-    simp [M, hij, Matrix.one_apply, apply_ite (algebraMap R A)]
+  exact (TauCeti.mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup hg).2
+    fun i j _ ↦ ⟨γ⁻¹ i i * γ i j, by rw [key, ← hu i, map_mul]⟩
 
 /-- The character `z γ ↦ ω z` of `Z(A) GLₙ(R)` is trivial on block unitriangular matrices. -/
 theorem centerMulRangeCharacter_eq_one_of_mem_unitriangularSubgroup [FaithfulSMul R A]

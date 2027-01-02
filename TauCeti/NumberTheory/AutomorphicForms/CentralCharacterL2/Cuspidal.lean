@@ -70,31 +70,6 @@ open scoped ContRepresentation NumberField.AdeleRing
 
 namespace TauCeti
 
-/-! ### The group `Z(𝔸) GLₙ(K)` and unipotent radicals -/
-
-section Unipotent
-
-variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α)
-  (K : Type*) [Field K] [NumberField K]
-
-/-- `Z(𝔸) GLₙ(K)` meets the block unitriangular group over `𝔸` in a discrete subgroup. -/
-instance discreteTopology_centerMulRange_subgroupOf_unitriangularSubgroup :
-    DiscreteTopology ((centerMulRange m K 𝔸[K]).subgroupOf (unitriangularSubgroup b 𝔸[K])) := by
-  rw [centerMulRange_subgroupOf_unitriangularSubgroup]
-  infer_instance
-
-/-- `Z(𝔸) GLₙ(K)` meets the unipotent radical of a maximal parabolic subgroup over `𝔸` in a
-cocompact subgroup. -/
-instance compactSpace_quotient_centerMulRange_subgroupOf_unitriangularSubgroup (p : m → Prop)
-    [DecidablePred p] :
-    CompactSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K] ⧸
-      (centerMulRange m K 𝔸[K]).subgroupOf
-        (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K])) := by
-  rw [centerMulRange_subgroupOf_unitriangularSubgroup]
-  infer_instance
-
-end Unipotent
-
 /-! ### The cuspidal subspace -/
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {ω χ : 𝔸[K]ˣ →* unitary ℂ}
@@ -179,8 +154,7 @@ private theorem centerMulRangeCharacter_mul_pow
 /-- The character `χ ∘ det` is trivial on unipotent radicals. -/
 private theorem comp_det_apply_eq_one {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
     {b : m → α} {g : GL m 𝔸[K]} (hg : g ∈ unitriangularSubgroup b 𝔸[K]) : (χ.comp det) g = 1 := by
-  have h : det g = 1 := Units.ext ((mem_unitriangularSubgroup b).1 hg).det_eq_one
-  rw [MonoidHom.comp_apply, h, map_one]
+  rw [MonoidHom.comp_apply, MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det b hg), map_one]
 
 include hχ hχK in
 /-- **Twisting the cuspidal spectrum of `GLₙ`**: for idele class characters `ω` and `χ`, the twist

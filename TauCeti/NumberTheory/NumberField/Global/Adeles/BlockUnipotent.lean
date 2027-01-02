@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Rational
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
+import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # The adelic points of a maximal parabolic's unipotent radical modulo its rational points
@@ -22,6 +25,10 @@ is its intersection with the image of `GLₙ(K)`.
   `[[1, X], [0, 1]]` lies in `N(K)` if and only if `X` is rational.
 * `TauCeti.GlobalNumberFields.compactSpace_quotient_unitriangularSubgroup`: the quotient of `N(𝔸)`
   by `N(K)` is compact.
+* `TauCeti.GlobalNumberFields.discreteTopology_centerMulRange_subgroupOf_unitriangularSubgroup`,
+  `TauCeti.GlobalNumberFields.compactSpace_quotient_centerMulRange_subgroupOf_unitriangularSubgroup`:
+  the group `Z(𝔸) GLₙ(K)`, for the centre `Z` of `GLₙ`, also meets `N(𝔸)` in a discrete and
+  cocompact subgroup.
 * `TauCeti.GlobalNumberFields.isFundamentalDomain_preimage_blockUnipotentHomeomorph_symm`: the
   matrices with `X` in the fundamental domain of the rational matrices are a fundamental domain for
   `N(K)` in `N(𝔸)`.
@@ -69,6 +76,23 @@ instance compactSpace_quotient_unitriangularSubgroup :
   refine Set.mem_mul.2 ⟨_, (blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff K p).2
     ((mem_principalMatrixSubgroup K).2 ⟨T, rfl⟩), _, ⟨_, subset_closure hT, rfl⟩, ?_⟩
   rw [← blockUnipotentHomeomorph_add, add_sub_cancel]
+
+/-- `Z(𝔸) GLₙ(K)` meets the block unitriangular group over `𝔸` in a discrete subgroup. -/
+instance discreteTopology_centerMulRange_subgroupOf_unitriangularSubgroup {α : Type*}
+    [LinearOrder α] (b : m → α) :
+    DiscreteTopology ((GeneralLinearGroup.centerMulRange m K 𝔸[K]).subgroupOf
+      (unitriangularSubgroup b 𝔸[K])) := by
+  rw [GeneralLinearGroup.centerMulRange_subgroupOf_unitriangularSubgroup]
+  infer_instance
+
+/-- `Z(𝔸) GLₙ(K)` meets the unipotent radical of a maximal parabolic subgroup over `𝔸` in a
+cocompact subgroup. -/
+instance compactSpace_quotient_centerMulRange_subgroupOf_unitriangularSubgroup :
+    CompactSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K] ⧸
+      (GeneralLinearGroup.centerMulRange m K 𝔸[K]).subgroupOf
+        (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K])) := by
+  rw [GeneralLinearGroup.centerMulRange_subgroupOf_unitriangularSubgroup]
+  infer_instance
 
 /-- **A fundamental domain for `N(K)` in `N(𝔸)`.** Let `N` be the group of the matrices
 `[[1, X], [0, 1]]` for the blocks `p` and `¬ p` of coordinates. Those for which `X` has entries in

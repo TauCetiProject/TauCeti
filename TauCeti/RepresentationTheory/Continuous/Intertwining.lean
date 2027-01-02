@@ -27,6 +27,9 @@ one.
   pointwise.
 * `ContRepresentation.Equiv.toRepresentationEquiv`: the equivalence of algebraic representations
   underlying a continuous one.
+* `ContRepresentation.Equiv.contIntertwiningMapCongr`: equivalences of the source and the target
+  induce a linear equivalence of the spaces of continuous intertwiners, which therefore have the
+  same dimension (`ContRepresentation.Equiv.finrank_contIntertwiningMap_eq`).
 * `ContRepresentation.intertwiningMapEquiv`: continuous intertwiners are linearly equivalent to
   algebraic intertwiners.
 * `ContRepresentation.equivOfEquiv`: an equivalence of the underlying algebraic representations of
@@ -142,6 +145,51 @@ theorem Equiv.toRepresentationEquiv_symm (φ : π.Equiv ρ) :
   (rfl)
 
 end Forget
+
+section Congr
+
+variable {R G V V' W W' : Type*} [CommRing R] [Monoid G]
+  [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [AddCommGroup V'] [Module R V'] [TopologicalSpace V'] [IsTopologicalAddGroup V']
+  [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
+  [ContinuousConstSMul R W]
+  [AddCommGroup W'] [Module R W'] [TopologicalSpace W'] [IsTopologicalAddGroup W']
+  [ContinuousConstSMul R W']
+  {π : ContRepresentation R G V} {π' : ContRepresentation R G V'}
+  {ρ : ContRepresentation R G W} {ρ' : ContRepresentation R G W'}
+
+/-- **Transport of continuous intertwiners along equivalences**: equivalences `e₁ : π ≃ π'` and
+`e₂ : ρ ≃ ρ'` identify the continuous intertwiners `π → ρ` with the continuous intertwiners
+`π' → ρ'` by `f ↦ e₂ ∘ f ∘ e₁⁻¹`. This is `Representation.Equiv.intertwiningMapCongr` for continuous
+maps. -/
+def Equiv.contIntertwiningMapCongr (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ') :
+    ContIntertwiningMap π ρ ≃ₗ[R] ContIntertwiningMap π' ρ' where
+  toFun f := e₂.toContIntertwiningMap.comp (f.comp e₁.symm.toContIntertwiningMap)
+  invFun f := e₂.symm.toContIntertwiningMap.comp (f.comp e₁.toContIntertwiningMap)
+  map_add' _ _ := DFunLike.ext _ _ fun _ ↦ by simp
+  map_smul' _ _ := DFunLike.ext _ _ fun _ ↦ by simp
+  left_inv _ := DFunLike.ext _ _ fun _ ↦ by simp
+  right_inv _ := DFunLike.ext _ _ fun _ ↦ by simp
+
+@[simp]
+theorem Equiv.contIntertwiningMapCongr_apply (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ')
+    (f : ContIntertwiningMap π ρ) (v : V') :
+    e₁.contIntertwiningMapCongr e₂ f v = e₂ (f (e₁.symm v)) :=
+  (rfl)
+
+@[simp]
+theorem Equiv.contIntertwiningMapCongr_symm_apply (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ')
+    (f : ContIntertwiningMap π' ρ') (v : V) :
+    (e₁.contIntertwiningMapCongr e₂).symm f v = e₂.symm (f (e₁ v)) :=
+  (rfl)
+
+/-- The dimension of the space of continuous intertwiners depends only on the equivalence classes of
+the two representations. -/
+theorem Equiv.finrank_contIntertwiningMap_eq (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ') :
+    Module.finrank R (ContIntertwiningMap π ρ) = Module.finrank R (ContIntertwiningMap π' ρ') :=
+  (e₁.contIntertwiningMapCongr e₂).finrank_eq
+
+end Congr
 
 section Intertwiners
 

@@ -12,18 +12,23 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 
 /-!
-# Comparison of `L²(H \ X, ω; ρ)` with `L²` spaces of measures
+# Maps out of `L²(H \ X, ω; ρ)` and bounds by its norm
 
 Let a group `H` act on a measurable space `X`, let `ω` be a unitary character of `H` and `ρ` a
 measure on the orbit space `H \ X`. This file compares the inner product space `L²(H \ X, ω; ρ)` of
-square integrable functions that transform under `ω` with ordinary `L²` spaces.
+square integrable functions that transform under `ω` with ordinary `L²` spaces, with the spaces for
+other characters and measures, and with `L¹` over compact sets.
 
 * If `ρ` is the image of a measure `m` on `X`, then sending the class of a function to its class
   modulo `m`-null sets is an isometric embedding into `L²(X, m)`. In particular the space is
   separable if `m` is and the functions have values in a separable space.
 * For the trivial character the space is `L²(H \ X, ρ)`.
+* Multiplication by a measurable function `a` with unitary values and
+  `a (k • x) * ω k = ω' k * a x` is a unitary equivalence between the spaces for `ω` and `ω'`.
 * Multiplying `ρ` by a constant `c` multiplies the inner product and the squared norm by `c`. If
   `c ≠ 0`, it does not change the functions in the space.
+* If `H` is a closed subgroup of a locally compact group `X`, then the norm bounds the integral of
+  `‖f‖` over compact subsets of `X`, so the functions in the space are locally integrable.
 
 ## Main definitions
 
@@ -40,6 +45,8 @@ square integrable functions that transform under `ω` with ordinary `L²` spaces
   `TauCeti.EquivariantL2.norm_sq_toEquivariantL2_smul_measure`: rescaling the measure.
 * `TauCeti.EquivariantL2.exists_setLIntegral_eNorm_le`: for a closed subgroup `H` of a group `X`,
   the norm bounds the integral of `‖f‖` over a compact subset of `X`.
+* `TauCeti.IsEquivariantL2.locallyIntegrable`: in that case the functions in the space are locally
+  integrable.
 -/
 
 public noncomputable section
@@ -269,6 +276,19 @@ theorem exists_setLIntegral_eNorm_le {G : Type*} [Group G] [TopologicalSpace G]
         rw [eNorm_toEquivariantL2]
         exact (hc _).trans (by gcongr)
     _ = _ := by rw [ENNReal.coe_mul, mul_assoc]
+
+/-- Let `H` be a closed subgroup of a second countable locally compact Hausdorff group `G`, and let
+`ρ` be a nonzero right invariant measure on `H \ G` that is finite on compact sets. The functions in
+`L²(H \ G, ω; ρ)` are locally integrable for every Haar measure on `G`. -/
+theorem _root_.TauCeti.IsEquivariantL2.locallyIntegrable {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+    [MeasurableSpace G] [BorelSpace G] {H : Subgroup G} [IsClosed (H : Set G)]
+    {ω : H →* unitary 𝕜} {ρ : Measure (orbitRel.Quotient H G)} [IsFiniteMeasureOnCompacts ρ]
+    [NeZero ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] {f : G → E}
+    (hf : IsEquivariantL2 ω ρ f) (μ : Measure G) [μ.IsHaarMeasure] : LocallyIntegrable f μ := by
+  refine locallyIntegrable_iff.2 fun K hK ↦ ⟨hf.stronglyMeasurable.aestronglyMeasurable, ?_⟩
+  obtain ⟨c, hc⟩ := exists_setLIntegral_eNorm_le (E := E) ω ρ μ hK
+  exact (hc hf).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
 
 end Subgroup
 

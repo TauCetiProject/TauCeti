@@ -118,12 +118,9 @@ private theorem exists_setLIntegral_constantTerm_le (hN : ∀ h : H, (h : 𝒢) 
 /-- The constant term is integrable over compact sets. -/
 private theorem memLp_constantTerm (hN : ∀ h : H, (h : 𝒢) ∈ N → ω h = 1) (K : Compacts 𝒢)
     (hf : IsEquivariantL2 ω ρ f) :
-    MemLp (H.constantTerm N f) 1 (haar.restrict (K : Set 𝒢)) := by
-  obtain ⟨c, hc⟩ := exists_setLIntegral_constantTerm_le (E := E) (ρ := ρ) hN K.isCompact
-  have hm := (H.stronglyMeasurable_constantTerm N hf.stronglyMeasurable).aestronglyMeasurable
-    (μ := haar.restrict (K : Set 𝒢))
-  rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_one_eq_lintegral_eNorm hm]
-  exact (hc hf).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
+    MemLp (H.constantTerm N f) 1 (haar.restrict (K : Set 𝒢)) :=
+  memLp_one_iff_integrable.2 <| (H.locallyIntegrable_constantTerm N hf.stronglyMeasurable
+    (apply_mul_of_mem_inf hN hf) (hf.locallyIntegrable haar)).integrableOn_isCompact K.isCompact
 
 /-- The constant term along `N`, restricted to a compact set `K`, as a continuous linear map from
 `L²(H \ 𝒢, ω; ρ)` to `L¹(K)`. -/
@@ -132,24 +129,18 @@ private def constantTermCLM (hN : ∀ h : H, (h : 𝒢) ∈ N → ω h = 1) (K :
   have h := exists_setLIntegral_constantTerm_le (E := E) (ρ := ρ) hN K.isCompact
   liftCLM (fun _ hf ↦ (memLp_constantTerm hN K hf).toLp)
     (fun f g hf hg ↦ by
-      have hint {f : 𝒢 → E} (hf : IsEquivariantL2 ω ρ f) : LocallyIntegrable f haar := by
-        refine locallyIntegrable_iff.2 fun L hL ↦ ⟨hf.stronglyMeasurable.aestronglyMeasurable, ?_⟩
-        obtain ⟨c, hc⟩ := exists_setLIntegral_eNorm_le (E := E) ω ρ haar hL
-        exact (hc hf).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
       rw [← MemLp.toLp_add, MemLp.toLp_eq_toLp_iff]
       exact ae_restrict_of_ae (H.constantTerm_add_ae N hf.stronglyMeasurable
-        (apply_mul_of_mem_inf hN hf) (hint hf) hg.stronglyMeasurable
-        (apply_mul_of_mem_inf hN hg) (hint hg)))
+        (apply_mul_of_mem_inf hN hf) (hf.locallyIntegrable haar) hg.stronglyMeasurable
+        (apply_mul_of_mem_inf hN hg) (hg.locallyIntegrable haar)))
     (fun c f hf ↦ by
       have : SMulCommClass ℝ 𝕜 E := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
       rw [← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff, Subgroup.constantTerm_smul])
     h.choose fun f hf ↦ by
       have hm := memLp_constantTerm hN K hf
       have hle := h.choose_spec hf
-      rw [← eLpNorm_one_eq_lintegral_eNorm hm.aestronglyMeasurable, ← Lp.eNorm_toLp hm,
-        ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-        ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)] at hle
-      exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle
+      rw [← eLpNorm_one_eq_lintegral_eNorm hm.aestronglyMeasurable, ← Lp.eNorm_toLp hm] at hle
+      simpa using ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) hle
 
 private theorem constantTermCLM_toEquivariantL2_eq_zero_iff
     (hN : ∀ h : H, (h : 𝒢) ∈ N → ω h = 1) (K : Compacts 𝒢) (hf : IsEquivariantL2 ω ρ f) :
@@ -343,20 +334,14 @@ theorem unitarilyEquivalent_charTwist_cuspidalRightTranslation :
       (cuspidalRightTranslation E ρ hN)).UnitarilyEquivalent
       (cuspidalRightTranslation E ρ hN') := by
   let e : EquivariantL2 ω ρ E ≃ₗᵢ[𝕜] EquivariantL2 ω' ρ E := twist hχ hω
-  have hmap : (cuspidalSubspace E ρ hN).map (e.toLinearEquiv : _ →ₗ[𝕜] _) =
+  have hmap : (cuspidalSubspace E ρ hN).map (e : EquivariantL2 ω ρ E →ₗ[𝕜] EquivariantL2 ω' ρ E) =
       cuspidalSubspace E ρ hN' := by
     ext u
     obtain ⟨u, rfl⟩ := e.surjective u
-    exact (Submodule.mem_map_equiv ..).trans <| (iff_of_eq <|
-      congrArg (· ∈ cuspidalSubspace E ρ hN) (e.symm_apply_apply u)).trans
-        (twist_mem_cuspidalSubspace_iff hχ hω hχN).symm
+    simp [e, twist_mem_cuspidalSubspace_iff hχ hω hχN (hN := hN)]
   refine ContRepresentation.unitarilyEquivalent_iff.2
-    ⟨⟨e.toLinearEquiv.ofSubmodules _ _ hmap, fun u ↦ e.norm_map u⟩, fun g u ↦ Subtype.ext ?_⟩
-  rw [coe_cuspidalRightTranslation_apply, ContRepresentation.charTwist_apply_apply]
-  -- The equivalence of the subspaces is the restriction of `e`.
-  change e ((χ g : 𝕜) • (cuspidalRightTranslation E ρ hN g u : EquivariantL2 ω ρ E)) =
-    rightTranslation 𝒢 E ω' ρ g (e u)
-  rw [map_smul, coe_cuspidalRightTranslation_apply, rightTranslation_twist]
+    ⟨(e.submoduleMap _).trans (.ofEq _ _ hmap), fun g u ↦ Subtype.ext ?_⟩
+  simp [e, rightTranslation_twist]
 
 include hχ hω hχN in
 /-- **Twisting preserves cuspidal multiplicities**: a representation `σ` of `𝒢` has the same

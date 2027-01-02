@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Transport
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
@@ -121,13 +122,7 @@ theorem finrank_contIntertwiningMap_eq {U : Type*} [AddCommGroup U] [Topological
     (τ : ContRepresentation 𝕜 G U) :
     Module.finrank 𝕜 (τ →ⁱL π) = Module.finrank 𝕜 (τ →ⁱL ρ) := by
   obtain ⟨e⟩ := h.nonempty_equiv
-  exact LinearEquiv.finrank_eq
-    { toFun T := e.toContIntertwiningMap.comp T
-      invFun T := e.symm.toContIntertwiningMap.comp T
-      map_add' _ _ := ContIntertwiningMap.comp_add _ _ _
-      map_smul' _ _ := ContIntertwiningMap.comp_smul _ _ _
-      left_inv T := DFunLike.ext _ _ fun v ↦ e.symm_apply_apply (T v)
-      right_inv T := DFunLike.ext _ _ fun v ↦ e.apply_symm_apply (T v) }
+  exact (Equiv.refl τ).finrank_contIntertwiningMap_eq e
 
 /-- Unitary equivalence is preserved by restriction along a monoid homomorphism. -/
 theorem restrict {H : Type*} [Monoid H] (h : π.UnitarilyEquivalent ρ) (φ : H →* G) :
