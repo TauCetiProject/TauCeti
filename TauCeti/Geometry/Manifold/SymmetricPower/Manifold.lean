@@ -23,9 +23,10 @@ distinct points of a tuple, and the transition between any two of them is analyt
 are (`TauCeti.analyticAt_symm_trans`). Hence `Sym α n` is an analytic manifold: this
 is the complex structure of `Sym^g(Σ)` in Ozsváth–Szabó, *Holomorphic disks and topological
 invariants for closed three-manifolds*
-([arXiv:math/0101206](https://arxiv.org/abs/math/0101206)), §2.2, given there by the observation
-that the elementary symmetric functions of local coordinates are holomorphic coordinates on the
-symmetric power.
+([arXiv:math/0101206](https://arxiv.org/abs/math/0101206)), §2.2, specified there by the property
+that the quotient map from `Σ^g` is holomorphic. The elementary symmetric functions of local
+coordinates, which are not used there, give charts for which the quotient map is holomorphic
+(`Sym.contMDiff_ofFn` in `TauCeti/Geometry/Manifold/SymmetricPower/Quotient.lean`).
 
 The statement is phrased with the explicit charted structure `TauCeti.symChartedSpace`, which is
 deliberately not an instance; see its docstring.

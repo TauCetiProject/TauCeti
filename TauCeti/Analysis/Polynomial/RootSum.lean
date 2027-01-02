@@ -33,11 +33,10 @@ with `Fin n → ℂ`, this says that a holomorphic change of coordinate `φ` act
 elementary symmetric coordinates everywhere, including along the diagonal where points collide:
 `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt`. This is the local analytic
 input needed to prove that the transition maps of the elementary symmetric atlas on the symmetric
-power of a Riemann surface are holomorphic (Ozsváth--Szabó,
-[arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1). At tuples of distinct points the
-same local conclusion is
-`Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm`, obtained there from the implicit function
-theorem, which is unavailable once roots collide.
+power of a Riemann surface are holomorphic. The atlas gives charts for the complex structure used by
+Ozsváth--Szabó ([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.2). At tuples of
+distinct points the same local conclusion is `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm`,
+obtained there from the implicit function theorem, which is unavailable once roots collide.
 
 ## The argument
 
@@ -75,12 +74,12 @@ circle is a continuous linear functional on `C(sphere w r, ℂ)`.
 * `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt`: **a holomorphic
   coordinate change acts analytically on elementary symmetric coordinates**, colliding points
   included.
-* `TauCeti.eventually_forall_mem_nthRoots`: for `s` near `0`, all the `m`-th roots of `s` lie in
-  any prescribed neighbourhood of `0`.
+* `TauCeti.eventually_forall_mem_nthRoots`: for `0 < m` and `s` near `0`, all the `m`-th roots of
+  `s` lie in any prescribed neighbourhood of `0`.
 * `TauCeti.analyticAt_sum_map_nthRoots`: the sum of a holomorphic function over the `m`-th roots
   of `s` is analytic in `s` at `0`, where all the roots collide.
 * `TauCeti.analyticAt_prod_map_nthRoots` and `TauCeti.analyticOrderAt_prod_map_nthRoots`: so is
-  the product, and it vanishes at `0` to the order of the function at `0`.
+  the product, and for `0 < m` it vanishes at `0` to the order of the function at `0`.
 -/
 
 public section

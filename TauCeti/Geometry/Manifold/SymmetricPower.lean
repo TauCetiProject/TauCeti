@@ -16,9 +16,10 @@ import TauCeti.Data.Fin.Sum
 
 If a Hausdorff space `α` is charted by a proper algebraically closed normed field `K` — the case of
 interest being a Riemann surface, charted by `ℂ` — then its `n`-th symmetric power `Sym α n` is
-charted by `Fin n → K`. This is the local-coordinate part of the manifold structure on the
-symmetric power of a Riemann surface used by Ozsváth--Szabó
-([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1).
+charted by `Fin n → K`. For a Riemann surface these are local coordinates for the complex structure
+on the symmetric power used by Ozsváth--Szabó
+([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.2), the one for which the quotient map
+from the ordered tuples is holomorphic. The coordinates are not written down there.
 
 The chart at an unordered tuple `s` is assembled from three inputs, each already available:
 
@@ -42,8 +43,8 @@ structure asks for. Over `ℂ`, the transition between any two of the explicit c
 complex curve is a complex analytic manifold for this charted structure
 (`TauCeti.isManifold_symChartedSpace` in `TauCeti/Geometry/Manifold/SymmetricPower/Manifold.lean`).
 `TauCeti/Geometry/Manifold/SymmetricPower/TotallyReal.lean` proves the tangent-space criterion
-for products of locally parametrized immersed curves, which applies to these tori once their
-attaching curves are locally parametrized.
+for products of locally parametrized immersed curves, which applies to the tori `T_α` and `T_β` of a
+Heegaard diagram once the attaching curves are locally parametrized.
 
 ## Main declarations
 

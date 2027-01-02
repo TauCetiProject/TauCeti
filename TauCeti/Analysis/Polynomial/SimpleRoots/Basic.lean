@@ -71,16 +71,15 @@ ordered lift of the (unordered) inverse chart, not analyticity of a preferred ro
   those of the polynomial whose roots are the `φ`-images of its roots; it is analytic at every
   coefficient tuple whose roots are distinct and at which `φ` is analytic.
 
-Following Ozsváth--Szabó
-([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1), a holomorphic coordinate on the
-surface identifies a neighbourhood in `Sym^g(Σ)` with an open subset of `Sym^g(ℂ)`
-(`Sym.isOpenEmbedding_coeffEquiv_comp_map`), and
-`Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm` says that changing that coordinate acts
-analytically on the elementary symmetric coordinates of one such patch, at multiplicity-free
-tuples. That is the analytic ingredient for the transition maps of the atlas of
-`TauCeti/Geometry/Manifold/SymmetricPower.lean`. A chart there splits a tuple into the factors
-lying in `k` disjoint patches, of degrees `m 1, …, m k`, and regroups the resulting blocks of
-coefficients along a bijection `(Σ i, Fin (m i)) ≃ Fin n`; the general blockwise assembly is in
+The symmetric product `Sym^g(Σ)` of a Riemann surface has a complex structure induced by the one of
+`Σ` (Ozsváth--Szabó, [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.2). A holomorphic
+coordinate on the surface identifies a neighbourhood in `Sym^g(Σ)` with an open subset of `Sym^g(ℂ)`
+(`Sym.isOpenEmbedding_coeffEquiv_comp_map`), and `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm`
+says that changing that coordinate acts analytically on the elementary symmetric coordinates of one
+such patch, at multiplicity-free tuples. That is the analytic ingredient for the transition maps of
+the atlas of `TauCeti/Geometry/Manifold/SymmetricPower.lean`. A chart there splits a tuple into the
+factors lying in `k` disjoint patches, of degrees `m 1, …, m k`, and regroups the resulting blocks
+of coefficients along a bijection `(Σ i, Fin (m i)) ≃ Fin n`; the general blockwise assembly is in
 `TauCeti/Analysis/Polynomial/RootSum/Family.lean`. The diagonal, where points collide, is covered
 over `ℂ` by `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt` in
 `TauCeti/Analysis/Polynomial/RootSum.lean`.
