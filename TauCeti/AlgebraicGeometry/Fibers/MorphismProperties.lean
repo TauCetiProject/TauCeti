@@ -8,13 +8,19 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
+public import TauCeti.AlgebraicGeometry.ResidueField
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.CategoryTheory.MorphismProperty.Descent
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -29,6 +35,13 @@ finite type they detect formal unramifiedness, and for flat `f` locally of finit
 they detect étaleness. For finite `f` locally of finite presentation with `X` flat over `S`, they
 detect flatness, by the fibrewise criterion of flatness. For finite flat `f`, they also determine
 its rank at every point of `Y`.
+
+For a property that is stable under base change and satisfies fpqc descent, the map on the fibre
+over `s` can be replaced by the map on the geometric fibre over `s`. In particular the maps on
+geometric fibres detect finiteness of a proper `f`
+(`CategoryTheory.Over.Hom.isFinite_left_iff_forall_pullback_fromSpecAlgebraicClosure`), and a
+proper morphism is finite as soon as its geometric fibres are
+(`AlgebraicGeometry.Scheme.Hom.isFinite_iff_forall_pullback_fromSpecAlgebraicClosure`).
 
 For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the map `Spec κ(y) ⟶ S` is
 locally quasi-finite
@@ -94,6 +107,30 @@ theorem isFinite_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) [Is
       have := h s
       infer_instance
   exact IsFinite.of_isProper_of_locallyQuasiFinite f.left
+
+/-- A property of morphisms that is stable under base change and satisfies fpqc descent holds for
+the map of `f` on the fibre over a point `s` of the base exactly when it holds for the map on the
+geometric fibre over `s`. -/
+theorem pullback_fromSpecAlgebraicClosure_map_left_mem_iff {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
+    (f : X ⟶ Y) (s : S) :
+    P ((Over.pullback (S.fromSpecAlgebraicClosure s)).map f).left ↔
+      P ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
+  have : (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+  have : (@Surjective ⊓ @Flat ⊓ @QuasiCompact :
+    MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+  rw [S.fromSpecAlgebraicClosure_def]
+  exact MorphismProperty.overPullbackMap_comp_iff_of_descendsAlong f
+    (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ _
+
+/-- A proper morphism over a scheme is finite exactly when its maps on all geometric fibres over
+the base are finite. -/
+theorem isFinite_left_iff_forall_pullback_fromSpecAlgebraicClosure (f : X ⟶ Y)
+    [IsProper f.left] :
+    IsFinite f.left ↔
+      ∀ s : S, IsFinite ((Over.pullback (S.fromSpecAlgebraicClosure s)).map f).left := by
+  simp only [f.isFinite_left_iff_forall_pullback_fromSpecResidueField,
+    f.pullback_fromSpecAlgebraicClosure_map_left_mem_iff (P := @IsFinite)]
 
 /-- **The fibrewise criterion of flatness over a base.** A finite morphism over `S` that is
 locally of finite presentation, with flat source over `S`, is flat exactly when its maps on all
@@ -167,6 +204,16 @@ end CategoryTheory.Over.Hom
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {Y Z S : Scheme.{u}}
+
+/-- A proper morphism `q : Z ⟶ S` is finite exactly when its geometric fibres are finite. -/
+theorem isFinite_iff_forall_pullback_fromSpecAlgebraicClosure (q : Z ⟶ S) [IsProper q] :
+    IsFinite q ↔ ∀ s : S, IsFinite (pullback.fst (S.fromSpecAlgebraicClosure s) q) := by
+  let f : Over.mk q ⟶ Over.mk (𝟙 S) := Over.homMk q
+  have hf : f.left = q := Over.homMk_left _ _
+  have : IsProper f.left := by rwa [hf]
+  rw [← hf, f.isFinite_left_iff_forall_pullback_fromSpecAlgebraicClosure]
+  refine forall_congr' fun s ↦ (MorphismProperty.overPullbackMap_homMk_iff @IsFinite q _).trans ?_
+  rw [hf, ← pullbackSymmetry_hom_comp_snd, MorphismProperty.cancel_left_of_respectsIso @IsFinite]
 
 /-- For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the composite
 `Spec κ(y) ⟶ Y ⟶ S` is locally quasi-finite, since `κ(y)` is finite over the residue field of

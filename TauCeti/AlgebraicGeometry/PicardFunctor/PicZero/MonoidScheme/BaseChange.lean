@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.PointMap
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Represented
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.RepresentableTransport
 
@@ -25,6 +26,9 @@ identification compares the universal families.
   group schemes with the represented tensor-product structures.
 * `eq_rigidifiedPicardZeroBaseChangeIso_hom_iff`: the comparison is the unique map that
   identifies the normalized universal families as rigidified line bundles after pullback.
+* `CategoryTheory.Functor.RepresentableBy.homOfNatTrans_baseChangePointMap`: the morphism to the
+  pullback of the representative given by the base change of a map to `Pic⁰` is the base change of
+  the morphism given by that map.
 
 ## References
 
@@ -234,3 +238,46 @@ theorem rigidifiedPicardZeroBaseChangeCommGrpIso_inv_hom_hom_hom :
     (rigidifiedPicardZeroFunctorBaseChangeIso G g) hP hQ
 
 end TauCeti.GroupScheme
+
+namespace CategoryTheory.Functor.RepresentableBy
+
+open TauCeti.GroupScheme
+
+noncomputable section
+
+attribute [local instance] baseChangeMonObj
+
+variable {S : Scheme.{u}} {G H P : Over S} [MonObj G]
+  (hP : (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat).RepresentableBy P)
+  (φ : CategoryTheory.uliftYoneda.{u + 1}.obj H ⟶
+    rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat)
+
+/-- **Base change of the morphism of a map to `Pic⁰`.** Let `P` represent `Pic⁰` of `G`, so that
+`(Over.pullback g).obj P` represents `Pic⁰` of `S' ×_S G`. The morphism given by the base change of
+`φ` along `g : S' ⟶ S` is the base change of the morphism `H ⟶ P` given by `φ`, up to exchanging
+the factors of `S' ×_S H`. -/
+theorem homOfNatTrans_baseChangePointMap {S' : Scheme.{u}} (g : S' ⟶ S) :
+    (Functor.RepresentableBy.uliftYoneda.{u + 1} (Over.mk (pullback.fst g H.hom))).homOfNatTrans
+        (rigidifiedPicardZeroFunctorBaseChangeRepresentableBy G g hP) (baseChangePointMap φ g) =
+      (Over.isoMk (pullbackSymmetry g H.hom) (by simp) :
+        Over.mk (pullback.fst g H.hom) ≅ (Over.pullback g).obj H).hom ≫
+        (Over.pullback g).map
+          ((Functor.RepresentableBy.uliftYoneda.{u + 1} H).homOfNatTrans hP φ) := by
+  let hP' := rigidifiedPicardZeroFunctorBaseChangeRepresentableBy G g hP
+  apply hP'.homEquiv'.injective
+  refine Eq.trans ?_
+    (rigidifiedPicardZeroFunctorBaseChangeRepresentableBy_homEquiv'_apply G g hP _).symm
+  rw [homEquiv', homEquiv_homOfNatTrans, uliftYoneda_homEquiv_apply, baseChangePointMap_app]
+  -- The transpose of the pullback symmetry is the universal point of `S' ×_S H` read in `H`.
+  have h : ((Over.mapPullbackAdj g).homEquiv _ H).symm
+      (Over.isoMk (pullbackSymmetry g H.hom) (by simp) :
+        Over.mk (pullback.fst g H.hom) ≅ (Over.pullback g).obj H).hom =
+      baseChangePointToBase H.hom g (𝟙 (Over.mk (pullback.fst g H.hom))) := by
+    ext1
+    simp
+  rw [Adjunction.homEquiv_naturality_right_symm, h, homEquiv', homEquiv_comp_homOfNatTrans,
+    uliftYoneda_homEquiv_apply]
+
+end
+
+end CategoryTheory.Functor.RepresentableBy

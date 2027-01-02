@@ -259,6 +259,15 @@ lemma rigidifiedPicardZeroFunctorι_app_injective (T : (Over S)ᵒᵖ) :
     Function.Injective ((rigidifiedPicardZeroFunctorι G).app T) :=
   Subtype.val_injective
 
+/-- A section of `Pic⁰` over `T` is determined by its line-bundle class on `T ×_S G`. -/
+lemma toLineBundleClass_rigidifiedPicardZeroFunctorι_app_injective (T : (Over S)ᵒᵖ) :
+    Function.Injective fun x : (rigidifiedPicardZeroFunctor G).obj T ↦
+      RigidifiedLineBundleClass.toLineBundleClass ((rigidifiedPicardZeroFunctorι G).app T x) :=
+  -- The value of the rigidified Picard functor at `T` unfolds to rigidified classes on `T ×_S G`.
+  (RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
+    (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T.unop)).comp
+    (rigidifiedPicardZeroFunctorι_app_injective G T)
+
 /-- The inclusion of `Pic⁰` into the rigidified Picard functor is a monomorphism. -/
 instance rigidifiedPicardZeroFunctorι_mono : Mono (rigidifiedPicardZeroFunctorι G) :=
   suffices ∀ T, Mono ((rigidifiedPicardZeroFunctorι G).app T) from NatTrans.mono_of_mono_app _

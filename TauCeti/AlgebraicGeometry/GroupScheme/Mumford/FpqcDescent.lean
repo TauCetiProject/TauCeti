@@ -47,8 +47,7 @@ theorem mumfordClass_mk_pullback_snd_eq_one_iff_of_hasTrivialRigidifiedAutomorph
     {S' : Scheme.{u}} (b : S' ⟶ S) [IsFpqcCover b] {c : LineBundleClass G.left} :
     mumfordClass (Over.mk (pullback.fst b G.hom))
         (LineBundleClass.pullback (pullback.snd b G.hom) c) = 1 ↔ mumfordClass G c = 1 := by
-  rw [← pullback_map_mumfordClass (H := Over.mk (pullback.fst b G.hom)) b (pullback.snd b G.hom)
-    pullback.condition (baseChangeMonObj_one_left_snd b) (baseChangeMonObj_mul_left_snd b) c]
+  rw [← pullback_map_mumfordClass_snd b c]
   refine ⟨fun hc ↦ ?_, fun hc ↦ by rw [hc, LineBundleClass.pullback_one]⟩
   -- view `S' ×_S G ⟶ G` as an fpqc cover `f` over `S`; its product with `G` over `S` is the square
   -- of `S' ×_S G` over `S'`
