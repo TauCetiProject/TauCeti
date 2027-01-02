@@ -49,6 +49,11 @@ applies to sums in any additive commutative monoid, including coefficient sums f
 The top term of a binomially weighted sum `∑_{i ≤ n} (n choose i) fᵢ`, such as a Leibniz sum, has
 coefficient one, so it splits off as `fₙ`.
 
+For `a + b = 1` the truncated negative binomial sums
+`aᵐ * ∑_{k < n} C(m + k - 1, k) bᵏ` and `bⁿ * ∑_{k < m} C(n + k - 1, k) aᵏ` add up to `1`: in
+independent trials with success probability `a`, either the `m`th success comes before the `n`th
+failure, or the other way around.
+
 ## Main results
 
 * `Nat.sum_antidiagonal_choose_add_mul_choose_add`: the upper-index Vandermonde convolution.
@@ -66,6 +71,9 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ = (k choose n) (1 + t)ᵏ⁻ⁿ` in any semiring.
 * `Finset.sum_antidiagonal_choose_mul_pow`: the reindexing `l = k - t` of
   `∑_{l + r = k + n} C(k, l) aˡ C(e, r)` as `∑_{t ≤ k + e} C(k, t) C(e, t + n) a^(k - t)`.
+* `Finset.pow_mul_sum_range_choose_mul_pow_add_pow_mul_sum_range_choose_mul_pow`: the
+  Chaundy–Bullard identity
+  `aᵐ * ∑_{k < n} C(m + k - 1, k) bᵏ + bⁿ * ∑_{k < m} C(n + k - 1, k) aᵏ = 1` for `a + b = 1`.
 * `Nat.sum_range_sub_add_choose`: the hockey-stick identity summed downwards,
   `∑_{i ≤ N} C(N - i + k, k) = C(N + (k + 1), k + 1)`.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
@@ -103,6 +111,8 @@ coefficient one, so it splits off as `fₙ`.
   (3.62), p. 173.
 * R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley, 1994,
   Section 5.1, equation (5.26).
+* T. H. Koornwinder, M. J. Schlosser, *On an identity by Chaundy and Bullard. I*, Indag. Math.
+  (N.S.) 19 (2008), 239–261.
 -/
 
 public section
@@ -167,6 +177,106 @@ theorem sum_antidiagonal_choose_mul_pow {R : Type*} [Semiring R] (k n e : ℕ) (
   have hidx : k + n - (k - t) = t + n := by omega
   rw [Nat.add_sub_cancel, hidx,
     Nat.choose_symm ht, Nat.cast_mul, mul_assoc, mul_assoc, Nat.cast_comm (e.choose (t + n))]
+
+/-- The geometric sum for `a + b = 1`. The elements `a` and `b` need not commute, so this is not a
+case of `Commute.geom_sum₂_mul_add`. -/
+private theorem mul_sum_range_pow_add_pow {R : Type*} [Semiring R] {a b : R} (hab : a + b = 1)
+    (n : ℕ) : a * ∑ k ∈ range n, b ^ k + b ^ n = 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, mul_add, add_assoc, pow_succ', ← add_mul, hab, one_mul, ih]
+
+/-- If `a + b = 1`, then `b` can be moved past `aᵐ` in front of a combination of powers of `b`, in
+the presence of a summand `aᵐ`. -/
+private theorem pow_add_pow_mul_mul_sum {R : Type*} [Semiring R] {a b : R} (hab : a + b = 1)
+    (m n : ℕ) (f : ℕ → ℕ) :
+    a ^ m + a ^ m * (b * ∑ k ∈ range n, (f k : R) * b ^ k) =
+      a ^ m + b * (a ^ m * ∑ k ∈ range n, (f k : R) * b ^ k) := by
+  have h1 : a + a * b = a + b * a := by
+    have h2 : a * a + a * b = a * a + b * a := by rw [← mul_add, ← add_mul, hab, one_mul, mul_one]
+    calc a + a * b = a * (a + b) + a * b := by rw [hab, mul_one]
+      _ = (a * a + a * b) + a * b := by rw [mul_add]
+      _ = (a * a + a * b) + b * a := by rw [h2, add_right_comm, h2]
+      _ = a + b * a := by rw [← mul_add, hab, mul_one]
+  have hm : a ^ m + a ^ m * b = a ^ m + b * a ^ m := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [pow_succ, mul_assoc, ← mul_add, h1, mul_add, ← mul_assoc, ← add_mul, ih, add_mul,
+        mul_assoc]
+  -- the elements `w` for which `aᵐ + aᵐ b w = aᵐ + b aᵐ w` are closed under addition
+  let S : AddSubmonoid R :=
+    { carrier := {w | a ^ m + a ^ m * (b * w) = a ^ m + b * (a ^ m * w)}
+      zero_mem' := by simp
+      add_mem' := fun {v w} hv hw ↦ by
+        simp only [Set.mem_ofPred_eq, mul_add] at hv hw ⊢
+        rw [← add_assoc, hv, add_right_comm, hw, add_right_comm, add_assoc] }
+  have hS (w : R) : w ∈ S ↔ a ^ m + a ^ m * (b * w) = a ^ m + b * (a ^ m * w) := Iff.rfl
+  -- `aᵐ` has the summand `aᵐ bᵏ`, because `1` has the summand `bᵏ`
+  have hpow (k : ℕ) : b ^ k ∈ S := by
+    have h : a ^ m = a ^ m * (a * ∑ i ∈ range k, b ^ i) + a ^ m * b ^ k := by
+      rw [← mul_add, mul_sum_range_pow_add_pow hab, mul_one]
+    rw [hS]
+    have hk := congrArg (· * b ^ k) hm
+    simp only [add_mul, mul_assoc] at hk
+    calc a ^ m + a ^ m * (b * b ^ k)
+        = a ^ m * (a * ∑ i ∈ range k, b ^ i) + (a ^ m * b ^ k + a ^ m * (b * b ^ k)) := by
+          rw [← add_assoc, ← h]
+      _ = a ^ m + b * (a ^ m * b ^ k) := by rw [hk, ← add_assoc, ← h]
+  refine (hS _).1 (S.sum_mem fun k _ ↦ ?_)
+  simpa only [nsmul_eq_mul] using S.nsmul_mem (hpow k) (f k)
+
+/-- Splitting the first trial off a truncated negative binomial sum. -/
+private theorem pow_succ_mul_sum_range_add_choose_mul_pow {R : Type*} [Semiring R] {a b : R}
+    (hab : a + b = 1) (m n : ℕ) :
+    a ^ (m + 2) * ∑ k ∈ range (n + 2), ((m + 1 + k).choose k : R) * b ^ k =
+      a * (a ^ (m + 1) * ∑ k ∈ range (n + 2), ((m + k).choose k : R) * b ^ k) +
+        b * (a ^ (m + 2) * ∑ k ∈ range (n + 1), ((m + 1 + k).choose k : R) * b ^ k) := by
+  have h (k : ℕ) : ((m + 1 + (k + 1)).choose (k + 1) : R) =
+      (m + 1 + k).choose k + (m + (k + 1)).choose (k + 1) := by
+    rw [← Nat.cast_add, show m + 1 + (k + 1) = m + 1 + k + 1 by omega, Nat.choose_succ_succ,
+      show m + 1 + k = m + (k + 1) by omega]
+  have hb : ∑ k ∈ range (n + 1), ((m + 1 + k).choose k : R) * b ^ (k + 1) =
+      b * ∑ k ∈ range (n + 1), ((m + 1 + k).choose k : R) * b ^ k := by
+    rw [mul_sum]
+    exact sum_congr rfl fun k _ ↦ by rw [pow_succ', ← mul_assoc, ← mul_assoc, Nat.cast_comm]
+  have hswap := pow_add_pow_mul_mul_sum hab (m + 2) (n + 1) fun k ↦ (m + 1 + k).choose k
+  rw [sum_range_succ' _ (n + 1), sum_range_succ' _ (n + 1), ← mul_assoc a, ← pow_succ']
+  simp only [h, add_mul, sum_add_distrib, hb, Nat.choose_zero_right, Nat.cast_one, pow_zero,
+    mul_one, mul_add]
+  rw [add_comm _ (a ^ (m + 2)), add_comm (a ^ (m + 2) * (b * _)), add_left_comm, hswap, add_assoc]
+
+/-- **The Chaundy–Bullard identity.** If `a + b = 1` in a semiring, then
+`aᵐ * ∑_{k < n} C(m + k - 1, k) bᵏ + bⁿ * ∑_{k < m} C(n + k - 1, k) aᵏ = 1`, unless
+`m = n = 0`. The elements `a` and `b` need not commute. -/
+theorem pow_mul_sum_range_choose_mul_pow_add_pow_mul_sum_range_choose_mul_pow {R : Type*}
+    [Semiring R] {a b : R} (hab : a + b = 1) {m n : ℕ} (h : 0 < m ∨ 0 < n) :
+    a ^ m * ∑ k ∈ range n, ((m + k - 1).choose k : R) * b ^ k +
+      b ^ n * ∑ k ∈ range m, ((n + k - 1).choose k : R) * a ^ k = 1 := by
+  -- In the boundary cases only the term `k = 0` of one of the sums survives.
+  have h0 (c : R) (n : ℕ) (hn : 0 < n) :
+      ∑ k ∈ range n, ((0 + k - 1).choose k : R) * c ^ k = 1 := by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one.2 hn
+    simp [sum_range_succ', Nat.choose_succ_self]
+  rcases m with _ | m
+  · simpa using h0 b n (by omega)
+  rcases n with _ | n
+  · simpa using h0 a (m + 1) (by omega)
+  have hs (i k : ℕ) : i + 1 + k - 1 = i + k := by omega
+  simp only [hs]
+  clear h
+  have hba : b + a = 1 := by rwa [add_comm]
+  induction m generalizing n with
+  | zero => simpa using mul_sum_range_pow_add_pow hab (n + 1)
+  | succ m ihm =>
+    induction n with
+    | zero =>
+      rw [add_comm]
+      simpa using mul_sum_range_pow_add_pow hba (m + 2)
+    | succ n ihn =>
+      rw [pow_succ_mul_sum_range_add_choose_mul_pow hab,
+        pow_succ_mul_sum_range_add_choose_mul_pow hba, add_comm (b * _), add_add_add_comm,
+        ← mul_add, ← mul_add, ihm, ihn, mul_one, mul_one, hab]
 
 end Finset
 

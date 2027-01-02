@@ -29,6 +29,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -239,6 +240,11 @@ theorem _root_.Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere {z : ℂ}
 /-- For a point of the circle, `z + z⁻¹ = 2 Re z`. -/
 theorem coe_add_inv_coe (z : Circle) : (z : ℂ) + (z : ℂ)⁻¹ = 2 * (z : ℂ).re := by
   rw [← coe_inv, coe_inv_eq_conj, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
+
+/-- The squared distance of a point of the circle to `-1` is `2 (1 + Re z)`. -/
+theorem norm_coe_add_one_sq (z : Circle) : ‖(z : ℂ) + 1‖ ^ 2 = 2 * (1 + (z : ℂ).re) := by
+  rw [← Complex.ofReal_one, Complex.norm_add_ofReal_sq, norm_coe]
+  ring
 
 /-- A point `z` of the unit circle differs from every `w` off the circle: `z - w ≠ 0`. -/
 theorem coe_sub_ne_zero {w : ℂ} (hw : ‖w‖ ≠ 1) (z : Circle) : (z : ℂ) - w ≠ 0 := by

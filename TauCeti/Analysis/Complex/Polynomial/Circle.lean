@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
--- Proof-only: derivatives of polynomials and of conjugates, split polynomials and the circle
--- (`z * conj z = 1`, its infinitude and `Circle.exp` with its derivative).
+-- Proof-only: derivatives of polynomials and of conjugates, sums over `Icc (-n) n`, split
+-- polynomials, the circle (`z * conj z = 1`, its infinitude and `Circle.exp` with its
+-- derivative) and the cosine polynomial `p (cos θ)`.
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TrigPoly
 
 /-!
 # Complex polynomials on the unit circle
@@ -47,6 +50,8 @@ and the phase of its constant coefficient.
   `Polynomial.eq_of_mul_reflect_map_conj_eq`: two polynomials of degree at most `N` with no zero
   in the open unit disc and the same product `q * reflect N (q.map conj)` have the same root
   multiplicities, and they are equal if `0 < q₁.coeff 0 * conj (q₂.coeff 0)`.
+* `Polynomial.exists_sum_mul_zpow_eq_eval_re`: on the unit circle, a real polynomial in `Re z` of
+  degree at most `n` is a trigonometric polynomial of degree at most `n` with real coefficients.
 -/
 
 public section
@@ -242,6 +247,35 @@ theorem eq_of_mul_reflect_map_conj_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₁ : q�
   have hx := Complex.eq_coe_norm_of_nonneg hc.le
   rw [norm_mul, Complex.norm_conj, hn, Complex.ofReal_mul, ← sq, ← Complex.mul_conj'] at hx
   rw [e₁, e₂, mul_right_cancel₀ ((_root_.map_ne_zero _).2 hc₂) hx]
+
+/-- On the unit circle, a real polynomial in `Re z` of degree at most `n` is a trigonometric
+polynomial `∑_{|k| ≤ n} a k z ^ k` with real coefficients. -/
+theorem exists_sum_mul_zpow_eq_eval_re {n : ℕ} {S : ℝ[X]} (hS : S.natDegree ≤ n) :
+    ∃ a : ℤ → ℝ, ∀ z : Circle,
+      ∑ k ∈ Finset.Icc (-(n : ℤ)) n, (a k : ℂ) * (z : ℂ) ^ k = ((S.eval (z : ℂ).re : ℝ) : ℂ) := by
+  -- `S (cos θ)` is the cosine polynomial with the Chebyshev coefficients `c k` of `S`; each
+  -- `cos (k θ)` with `k ≠ 0` is shared equally between the frequencies `k` and `-k`
+  let c := TauCeti.chebyshevCoeff fun x ↦ S.eval x
+  refine ⟨fun k ↦ if k = 0 then c 0 else c k.natAbs / 2, fun z ↦ ?_⟩
+  obtain ⟨θ, rfl⟩ := Circle.exp_surjective z
+  have hre (t : ℝ) : (Circle.exp t : ℂ).re = Real.cos t := by
+    rw [Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
+  have hcos (k : ℕ) : (Circle.exp θ : ℂ) ^ k + ((Circle.exp θ : ℂ) ^ k)⁻¹ =
+      2 * (Real.cos (k * θ) : ℂ) := by
+    rw [← Circle.coe_pow, ← Circle.exp_natCast_mul, Circle.coe_add_inv_coe, hre]
+  -- fold the sum over `[-n, n]` at `0`, and compare the terms at `k + 1` and at `0`
+  rw [hre, eval_cos_eq_cosinePolynomial hS, TauCeti.cosinePolynomial_def, ← add_left_inj,
+    Finset.sum_Icc_eq_add_sum_range, ← Finset.sum_add_distrib, Finset.sum_range_succ',
+    Finset.sum_range_succ', Complex.ofReal_add, Complex.ofReal_sum, add_assoc]
+  congr 1
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hk : ((k + 1 : ℕ) : ℤ) ≠ 0 := by omega
+    simp only [neg_eq_zero, hk, ite_false, Int.natAbs_neg, Int.natAbs_natCast, zpow_neg,
+      zpow_natCast]
+    rw [← mul_add, hcos]
+    push_cast
+    ring
+  · simp [c]
 
 end Polynomial
 
