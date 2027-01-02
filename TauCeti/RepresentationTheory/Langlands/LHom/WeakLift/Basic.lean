@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RepresentationTheory.Langlands.LHom.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 import TauCeti.Algebra.Group.Conj.Prod
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -53,6 +55,8 @@ replace `φ` and `π`. They apply to weak lifts by
 
 * `TauCeti.Langlands.LHom.isWeakLift_iff_charpoly_eq`: along an admissible L-homomorphism, weak
   lifts are characterized by the characteristic polynomials of the Satake parameters.
+* `TauCeti.Langlands.LHom.isWeakLift_iff_isEigenvalueEnumeration`: the same in terms of the
+  eigenvalues, if `φ` acts on them by a formula.
 * `TauCeti.Langlands.LHom.isWeakLift_id_iff`: `π` is a weak lift of itself along the
   identity exactly if it has Satake parameters at almost all places.
 * `TauCeti.Langlands.LHom.IsWeakLift.comp`: weak lifts compose.
@@ -237,6 +241,31 @@ theorem isWeakLift_iff_charpoly_eq (hφ : φ.IsAdmissible) :
     forall₂_congr fun _ _ ↦ ⟨fun h ↦ ⟨_, h, rfl⟩, fun ⟨_, hs, h⟩ ↦
       hs.congr_charpoly (hφ.isSemisimple_generalLinearHom ht.isSemisimple) h⟩
 
+/-- **Weak lifts along admissible L-homomorphisms and eigenvalues.** Suppose that the eigenvalues of
+`φ(t, w)` are `f α`, for every enumeration `α` of the eigenvalues of `t`. Then `P` is a weak lift of
+`π` exactly if, at almost all places `v`, `π` has a Satake parameter with some eigenvalues `α` and,
+if there are Frobenius elements at `v`, `P` has a Satake parameter with the eigenvalues `f α`. -/
+theorem isWeakLift_iff_isEigenvalueEnumeration (hφ : φ.IsAdmissible)
+    {f : (Fin n → ℂ) → Fin m → ℂ} (hf : ∀ {t : GL (Fin n) ℂ} {α : Fin n → ℂ},
+      t.val.IsEigenvalueEnumeration α → ∀ w,
+        (φ.generalLinearHom (t, w)).val.IsEigenvalueEnumeration (f α)) :
+    φ.IsWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t α,
+      π.HasSatakeParameterAt v t ∧ t.val.IsEigenvalueEnumeration α ∧ ((Φ v).Nonempty →
+        ∃ s, P.HasSatakeParameterAt v s ∧ s.val.IsEigenvalueEnumeration (f α)) := by
+  rw [isWeakLift_iff_charpoly_eq hφ]
+  refine eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦ ⟨fun ⟨ht, h⟩ ↦ ?_,
+    fun ⟨α, ht, hα, h⟩ ↦ ⟨ht, fun w hw ↦ ?_⟩⟩
+  · obtain ⟨α, hα⟩ := exists_isEigenvalueEnumeration t.val
+    refine ⟨α, ht, hα, fun ⟨w, hw⟩ ↦ ?_⟩
+    obtain ⟨s, hs, hst⟩ := h w hw
+    refine ⟨s, hs, ?_⟩
+    rw [isEigenvalueEnumeration_iff_isRootEnumeration, hst,
+      ← isEigenvalueEnumeration_iff_isRootEnumeration]
+    exact hf hα w
+  · obtain ⟨s, hs, hsα⟩ := h ⟨w, hw⟩
+    exact ⟨s, hs, (isEigenvalueEnumeration_iff_charpoly_eq_prod.1 hsα).trans
+      (isEigenvalueEnumeration_iff_charpoly_eq_prod.1 (hf hα w)).symm⟩
+
 /-- **Weak lifts depend only on the conjugacy classes of the Frobenius elements**: if at almost all
 places every element of `Φ' v` is conjugate to an element of `Φ v`, then a weak lift for `Φ` is a
 weak lift for `Φ'`. -/
@@ -363,13 +392,8 @@ theorem isWeakLift_determinantZPow_iff {ω : (FiniteAdeleRing O F)ˣ →* ℂˣ}
   refine ⟨fun h ↦ (isWeakLift_iff_forall.1 h).1, fun h ↦ ?_⟩
   filter_upwards [h] with v ⟨t, ht⟩
   refine ⟨t, ht, fun w _ ↦ ?_⟩
-  obtain ⟨ϖ, π', hϖ, hπ'⟩ :=
-    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers F)
-      (v.adicCompletion F)
-  obtain ⟨hu, hdet⟩ := ht.apply_unitsMap_eq_one_and_det_eq hω hϖ hπ'
-  refine (Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ').2
-    ⟨fun u ↦ ?_, by simp [hdet]⟩
-  simpa using congrArg (· ^ k) (hu u)
+  convert (ht.ofLinearCharacter_centralCharacter hω).ofLinearCharacter_zpow k
+  exact GeneralLinearGroup.det_injective_of_subsingleton (by simp)
 
 /-- **Power maps on `GL₁`**: along `x ↦ x ^ k`, a character `χ` of the finite ideles lifts to
 `χ ^ k` exactly if it is unramified at almost all places. -/

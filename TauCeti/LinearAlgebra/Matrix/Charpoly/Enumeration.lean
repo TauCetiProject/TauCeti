@@ -44,6 +44,7 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
   `Matrix.IsUpperTriangular.isEigenvalueEnumeration_diag`,
   `Matrix.IsLowerTriangular.isEigenvalueEnumeration_diag`: diagonal entries enumerate the
   eigenvalues of diagonal and triangular matrices.
+* `Matrix.isEigenvalueEnumeration_map_iff`: enumerations and injective ring homomorphisms.
 * `Matrix.IsEigenvalueEnumeration.smul`: scaling a matrix scales its eigenvalue enumerations.
 
 Analytic properties of these enumerations are developed in
@@ -174,6 +175,15 @@ theorem isEigenvalueEnumeration_units_conj'_iff (U : (Matrix n n R)ˣ) {A : Matr
     (U.val⁻¹ * A * U.val).IsEigenvalueEnumeration α ↔ A.IsEigenvalueEnumeration α := by
   rw [isEigenvalueEnumeration_iff_isRootEnumeration, charpoly_units_conj',
     isEigenvalueEnumeration_iff_isRootEnumeration]
+
+/-- An injective ring homomorphism between domains preserves and reflects eigenvalue enumerations.
+For instance, an enumeration may be tested over the field of fractions. -/
+theorem isEigenvalueEnumeration_map_iff {S : Type*} [CommRing S] [IsDomain S] {φ : R →+* S}
+    (hφ : Function.Injective φ) {A : Matrix n n R} {α : n → R} :
+    (A.map φ).IsEigenvalueEnumeration (φ ∘ α) ↔ A.IsEigenvalueEnumeration α := by
+  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, isEigenvalueEnumeration_iff_charpoly_eq_prod,
+    charpoly_map, ← (Polynomial.map_injective φ hφ).eq_iff]
+  simp [Polynomial.map_prod]
 
 /-- If `α` enumerates the eigenvalues of `A`, then the characteristic polynomial of `A`
 splits. -/

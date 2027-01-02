@@ -84,21 +84,9 @@ theorem isWeakLift_symmetricPower_iff (e : Sym (Fin n) k ≃ Fin m) :
     (symmetricPower ℂ W e).IsWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t α,
       π.HasSatakeParameterAt v t ∧ t.val.IsEigenvalueEnumeration α ∧ ((Φ v).Nonempty →
         ∃ s, P.HasSatakeParameterAt v s ∧ s.val.IsEigenvalueEnumeration
-          fun j ↦ ((e.symm j : Multiset (Fin n)).map α).prod) := by
-  rw [isWeakLift_iff_charpoly_eq (isAdmissible_symmetricPower e)]
-  refine eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦ ⟨fun ⟨ht, h⟩ ↦ ?_,
-    fun ⟨α, ht, hα, h⟩ ↦ ⟨ht, fun w hw ↦ ?_⟩⟩
-  · obtain ⟨α, hα⟩ := exists_isEigenvalueEnumeration t.val
-    refine ⟨α, ht, hα, fun ⟨w, hw⟩ ↦ ?_⟩
-    obtain ⟨s, hs, hst⟩ := h w hw
-    refine ⟨s, hs, ?_⟩
-    rw [isEigenvalueEnumeration_iff_isRootEnumeration, hst,
-      ← isEigenvalueEnumeration_iff_isRootEnumeration]
-    exact isEigenvalueEnumeration_symmetricPower e hα w
-  · obtain ⟨s, hs, hsα⟩ := h ⟨w, hw⟩
-    exact ⟨s, hs, (isEigenvalueEnumeration_iff_charpoly_eq_prod.1 hsα).trans
-      (isEigenvalueEnumeration_iff_charpoly_eq_prod.1
-        (isEigenvalueEnumeration_symmetricPower e hα w)).symm⟩
+          fun j ↦ ((e.symm j : Multiset (Fin n)).map α).prod) :=
+  isWeakLift_iff_isEigenvalueEnumeration (isAdmissible_symmetricPower e)
+    fun h w ↦ isEigenvalueEnumeration_symmetricPower e h w
 
 /-- **Weak symmetric power lifts from `GL₂`.** The representation `P` of `GL_{k + 1}(𝔸ᶠ)` is a weak
 symmetric power lift of `π` exactly if, at almost all places `v`, `π` has a Satake parameter with

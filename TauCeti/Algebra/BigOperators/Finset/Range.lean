@@ -76,6 +76,9 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 * `sum_range_add_add`: splitting a `range n` sum into a prefix, a block, and a suffix.
 * `sum_sum_range_split_blocks`: splitting a double sum over the blocks of a word at one position
   into the blocks containing it, those before it, and those after it.
+* `Finset.prod_range_prod_range_add`, `Finset.prod_range_prod_range_self_add`: a product of
+  `f (p + q)` over a rectangle, or over the pairs `p < q` in a range, as a product over strings of
+  consecutive values, as in the Clebsch–Gordan rule.
 * `sum_range_min_add_two`: the two-step recurrence satisfied by the sums
   `∑_{i ≤ min j r} c^i a (j + r − 2i)`.
 * `sum_range_min_zero`: the base case `j = 0` of that recurrence, which its `j + 1` cannot state.
@@ -1024,5 +1027,76 @@ theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ 
     sum_range_succ']
   simp only [add_zero, add_assoc, add_comm 1]
   abel
+
+/-- **The Clebsch–Gordan rearrangement of a rectangle.** The pairs `(p, q)` with `p ≤ m` and
+`q ≤ n` split into `min m n + 1` hooks, on the `j`-th of which `p + q` takes every value from `j` to
+`m + n - j` once. So a double product of `f (p + q)` over the rectangle is a product over these
+strings of values. -/
+@[to_additive /-- **The Clebsch–Gordan rearrangement of a rectangle.** The pairs `(p, q)` with
+`p ≤ m` and `q ≤ n` split into `min m n + 1` hooks, on the `j`-th of which `p + q` takes every value
+from `j` to `m + n - j` once. So a double sum of `f (p + q)` over the rectangle is a sum over these
+strings of values. -/]
+theorem prod_range_prod_range_add {M : Type*} [CommMonoid M] (f : ℕ → M)
+    (m n : ℕ) :
+    ∏ p ∈ range (m + 1), ∏ q ∈ range (n + 1), f (p + q) =
+      ∏ j ∈ range (min m n + 1), ∏ l ∈ range (m + n - 2 * j + 1), f (j + l) := by
+  induction m generalizing n f with
+  | zero => simp
+  | succ m ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
+      -- Split off the pairs with `q = 0` or `p = m + 1`, on which `p + q` takes each value once.
+      have h : m + 1 + (n + 1) + 1 = m + 1 + 1 + (n + 1) := by omega
+      have hr : ∏ j ∈ range (min m n + 1), ∏ l ∈ range (m + 1 + (n + 1) - 2 * (j + 1) + 1),
+          f (j + 1 + l) =
+          ∏ p ∈ range (m + 1), ∏ q ∈ range (n + 1), f (p + q + 1) := by
+        rw [ih (fun s ↦ f (s + 1))]
+        refine prod_congr rfl fun j _ ↦ ?_
+        rw [show m + 1 + (n + 1) - 2 * (j + 1) = m + n - 2 * j by omega]
+        exact prod_congr rfl fun l _ ↦ by rw [Nat.add_right_comm]
+      rw [Nat.add_min_add_right, prod_range_succ' _ (min m n + 1), hr, Nat.mul_zero, Nat.sub_zero,
+        h, prod_range_add _ (m + 1 + 1)]
+      simp only [prod_range_succ' _ (n + 1), prod_mul_distrib, ← Nat.add_assoc, Nat.add_zero,
+        Nat.zero_add]
+      rw [prod_range_succ (fun p ↦ ∏ q ∈ range (n + 1), f (p + q + 1)), mul_assoc,
+        mul_comm (∏ q ∈ range (n + 1), f (m + 1 + q + 1))]
+      simp only [Nat.add_right_comm _ 1]
+
+/-- **The Clebsch–Gordan rearrangement of a triangle.** The pairs `p < q` with `q ≤ n` split into
+`(n + 1) / 2` hooks, on the `i`-th of which `p + q` takes every value from `2 i + 1` to
+`2 n - 2 i - 1` once. So a double product of `f (p + q)` over these pairs is a product over these
+strings of values. -/
+@[to_additive /-- **The Clebsch–Gordan rearrangement of a triangle.** The pairs `p < q` with `q ≤ n`
+split into `(n + 1) / 2` hooks, on the `i`-th of which `p + q` takes every value from `2 i + 1` to
+`2 n - 2 i - 1` once. So a double sum of `f (p + q)` over these pairs is a sum over these strings of
+values. -/]
+theorem prod_range_prod_range_self_add {M : Type*} [CommMonoid M] (f : ℕ → M)
+    (n : ℕ) :
+    ∏ q ∈ range (n + 1), ∏ p ∈ range q, f (p + q) =
+      ∏ i ∈ range ((n + 1) / 2), ∏ l ∈ range (2 * (n - 1 - 2 * i) + 1), f (2 * i + 1 + l) := by
+  induction n using Nat.twoStepInduction generalizing f with
+  | zero => simp
+  | one => simp [prod_range_succ]
+  | more n ih _ =>
+    -- Split off the pairs with `p = 0` or `q = n + 2`, on which `p + q` takes each value once.
+    have hr : ∏ i ∈ range ((n + 1) / 2),
+        ∏ l ∈ range (2 * (n + 2 - 1 - 2 * (i + 1)) + 1), f (2 * (i + 1) + 1 + l) =
+        ∏ q ∈ range (n + 1), ∏ p ∈ range q, f (p + q + 2) := by
+      rw [ih (fun s ↦ f (s + 2))]
+      refine prod_congr rfl fun i _ ↦ ?_
+      rw [show n + 2 - 1 - 2 * (i + 1) = n - 1 - 2 * i by omega]
+      exact prod_congr rfl fun l _ ↦ congrArg f (by omega)
+    have hl : ∏ l ∈ range (2 * (n + 2 - 1 - 2 * 0) + 1), f (2 * 0 + 1 + l) =
+        (∏ q ∈ range (n + 1), f (0 + (q + 1))) * ∏ p ∈ range (n + 2), f (p + (n + 2)) := by
+      rw [show 2 * (n + 2 - 1 - 2 * 0) + 1 = n + 1 + (n + 2) by omega, prod_range_add]
+      exact congrArg₂ (· * ·) (prod_congr rfl fun l _ ↦ congrArg f (by omega))
+        (prod_congr rfl fun l _ ↦ congrArg f (by omega))
+    rw [show (n + 2 + 1) / 2 = (n + 1) / 2 + 1 by omega, prod_range_succ' _ ((n + 1) / 2), hr, hl,
+      prod_range_succ _ (n + 2), prod_range_succ' _ (n + 1), prod_range_zero, mul_one,
+      ← mul_assoc, ← prod_mul_distrib]
+    refine congrArg (· * _) (prod_congr rfl fun q _ ↦ ?_)
+    rw [prod_range_succ']
+    exact congrArg (· * _) (prod_congr rfl fun p _ ↦ congrArg f (by omega))
 
 end Finset

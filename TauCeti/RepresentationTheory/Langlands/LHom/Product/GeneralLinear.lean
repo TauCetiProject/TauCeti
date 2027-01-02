@@ -37,6 +37,8 @@ products `GL₂ × GL₂ → GL₄` and `GL₂ × GL₃ → GL₆`.
   `(t, w) ↦ β((φ i (t, w))ᵢ, w)`.
 * `TauCeti.Langlands.LHom.piGeneralLinearHom_apply_of_cocycle_eq`: the matrix part of the
   restriction of `β` along `W' → W`.
+* `TauCeti.Langlands.LHom.IsAdmissible.isSemisimple_piGeneralLinearHom`: the matrix part of an
+  admissible L-homomorphism takes tuples of semisimple matrices to semisimple matrices.
 * `TauCeti.Langlands.LHom.piGeneralLinearHom_blockDiagonal_apply`,
   `TauCeti.Langlands.LHom.piGeneralLinearHom_kroneckerPi_apply`: the matrix parts of the direct sum
   and the tensor product are the block diagonal matrix and the Kronecker product.
@@ -160,6 +162,25 @@ theorem generalLinearHom_comp_pi_apply
         congr($(piProj_pointHom_pi φ ⟨(pointsMulEquiv k).symm x.1, x.2⟩ i).left)
   rw [generalLinearHom_apply, piGeneralLinearHom_apply, ← h]
   simp [BialgHom.mapDomain_comp, mul_assoc, -BialgHom.mapDomain_apply, -pi_hom]
+
+/-- **Admissible L-homomorphisms from products of general linear groups preserve semisimple
+matrices**: if all `t i` are semisimple, then so is `β(t, w)` for every `w`. -/
+theorem IsAdmissible.isSemisimple_piGeneralLinearHom {E : Type u} [Field E] [CharZero E]
+    [TopologicalSpace E] [IsTopologicalRing E]
+    {β : LHom (piAction.{u, u} fun i ↦ (1 : W →* Aut (coordinateHopfAlgebra E (n i))))
+      (1 : W →* Aut (coordinateHopfAlgebra E m))} (hβ : β.IsAdmissible)
+    {x : (∀ i, GL (Fin (n i)) E) × W}
+    (hx : ∀ i, Module.End.IsSemisimple (x.1 i).val.mulVecLin) :
+    Module.End.IsSemisimple (β.piGeneralLinearHom x).val.mulVecLin := by
+  have h := hβ.isSemisimple_pointHom
+    (x := (LGroup.piGeneralLinearContinuousMulEquiv (fun _ ↦ rfl) E).symm x) <|
+    LGroup.isSemisimple_iff_forall_piProj.2 fun i ↦ by
+      rw [LGroup.piProj_piGeneralLinearContinuousMulEquiv_symm,
+        LGroup.isSemisimple_iff_toGeneralLinear rfl]
+      simpa [LGroup.toGeneralLinear_apply] using hx i
+  rwa [LGroup.isSemisimple_iff_toGeneralLinear rfl, ← LGroup.fst_generalLinearContinuousMulEquiv,
+    generalLinearContinuousMulEquiv_pointHom_eq_piGeneralLinearHom,
+    ContinuousMulEquiv.apply_symm_apply] at h
 
 end MatrixPart
 

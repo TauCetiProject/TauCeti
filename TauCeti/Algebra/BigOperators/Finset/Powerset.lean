@@ -70,6 +70,8 @@ over the subsets of a fixed small total.
   disjoint union as a double product or sum over the subsets of its two parts.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
+* `Finset.prod_powersetCard_two`, `Finset.sum_powersetCard_two`: a product or sum over the
+  two-element subsets of `s`, in a linear order, as one over the pairs `p < q` in `s`.
 * `Finset.prod_Icc_eq_prod_powerset_sdiff`, `Finset.sum_Icc_eq_sum_powerset_sdiff`: a product or
   sum over the interval `[s, t]` as one over the subsets of `t \ s`.
 * `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
@@ -211,6 +213,22 @@ theorem prod_powersetCard_succ_insert [DecidableEq α] {s : Finset α} {a : α} 
   · exact insert_erase_invOn.2.injOn.mono fun t ht ↦
       notMem_mono (mem_powersetCard.1 ht).1 ha
   · aesop (add simp [disjoint_left, insert_subset_iff, mem_powersetCard])
+
+/-- In a linear order, a product over the two-element subsets `{p, q}` of `s` is the iterated
+product over `q` and over the `p < q`. -/
+@[to_additive /-- In a linear order, a sum over the two-element subsets `{p, q}` of `s` is the
+iterated sum over `q` and over the `p < q`. -/]
+theorem prod_powersetCard_two [LinearOrder α] (s : Finset α) (f : Finset α → β) :
+    ∏ t ∈ s.powersetCard 2, f t = ∏ q ∈ s, ∏ p ∈ s with p < q, f {p, q} := by
+  induction s using Finset.induction_on_max with
+  | empty => rw [powersetCard_eq_empty.2 (by simp), prod_empty, prod_empty]
+  | insert a s ha ih =>
+    have has : a ∉ s := fun h ↦ (ha a h).false
+    have h : ∏ q ∈ s, ∏ p ∈ insert a s with p < q, f {p, q} =
+        ∏ q ∈ s, ∏ p ∈ s with p < q, f {p, q} :=
+      prod_congr rfl fun q hq ↦ by simp [filter_insert, (ha q hq).not_gt]
+    rw [prod_powersetCard_succ_insert has, prod_powersetCard_one, prod_insert has, h, ih, mul_comm]
+    simp [filter_insert, filter_true_of_mem ha, pair_comm]
 
 /-- For `s ⊆ t`, the interval `[s, t]` is the image of the subsets of `t \ s` under the injection
 `u ↦ s ∪ u`, so a product over `[s, t]` is a product over these subsets. -/

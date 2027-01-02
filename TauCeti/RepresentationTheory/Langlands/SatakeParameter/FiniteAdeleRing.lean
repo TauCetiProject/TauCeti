@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Satake parameters of a representation of `GL_n(𝔸ᶠ)`
@@ -34,6 +35,8 @@ unramified at `v`, and it is the value of the character at a uniformizer.
   finite ideles.
 * `Representation.HasSatakeParameterAt.apply_unitsMap_eq_one_and_det_eq`: the determinant of the
   parameter and the central character.
+* `Representation.HasSatakeParameterAt.ofLinearCharacter_centralCharacter`: the central character
+  has the determinant as Satake parameter.
 -/
 
 public section
@@ -173,5 +176,20 @@ theorem HasSatakeParameterAt.ofLinearCharacter_zpow
       χ.comp (FiniteAdeleRing.unitsOfAdicCompletion F v) ^ k := by
     ext; simp
   exact h' ▸ h.ofLinearCharacter_zpow k
+
+/-- **The Satake parameter of the central character.** If scalar matrices act on `π` through a
+character `ω` of the finite ideles and `π` has the Satake parameter `t` at `v`, then `ω` has the
+Satake parameter `det t` at `v`, as a representation of `GL₁(𝔸ᶠ)`. -/
+theorem HasSatakeParameterAt.ofLinearCharacter_centralCharacter (h : π.HasSatakeParameterAt v t)
+    {ω : (FiniteAdeleRing O F)ˣ →* ℂˣ}
+    (hω : ∀ z x, π (GeneralLinearGroup.scalar (Fin n) z) x = (ω z : ℂ) • x) :
+    (ofLinearCharacter (ω.comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameterAt v
+      (GeneralLinearGroup.scalar (Fin 1) (GeneralLinearGroup.det t)) := by
+  obtain ⟨ϖ, π', hϖ, hπ'⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers F)
+      (v.adicCompletion F)
+  rw [hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ',
+    GeneralLinearGroup.det_scalar, Fintype.card_fin, pow_one]
+  exact h.apply_unitsMap_eq_one_and_det_eq hω hϖ hπ'
 
 end Representation

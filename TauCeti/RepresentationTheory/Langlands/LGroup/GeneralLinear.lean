@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Topology
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -36,6 +37,8 @@ in the same way `(∏ i, GL_{n i}(A)) × W`.
 
 * `TauCeti.Langlands.LGroup.ext_toGeneralLinear`: an element of the L-group is determined by its
   coordinates in `GL_n(A)` and `W`.
+* `TauCeti.Langlands.LGroup.isSemisimple_iff_toGeneralLinear`: an element of the L-group is
+  semisimple exactly when its matrix is.
 * `TauCeti.Langlands.LGroup.fst_generalLinearContinuousMulEquiv`: the projection is the first
   component of the isomorphism with `GL_n(A) × W`.
 
@@ -90,6 +93,17 @@ theorem ext_toGeneralLinear {x y : LGroup σ A} (h : toGeneralLinear hσ x = toG
     (hr : x.right = y.right) : x = y :=
   SemidirectProduct.ext ((GeneralLinear.pointsMulEquiv n).injective
     (by simpa only [toGeneralLinear_apply] using h)) hr
+
+/-- An element of the L-group of `GL_n` over a perfect field is semisimple exactly when its matrix
+is. -/
+theorem isSemisimple_iff_toGeneralLinear {k K : Type u} [Field k] [Field K] [Algebra k K]
+    [PerfectField K] {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} [Finite σ.range]
+    (hσ : σ = 1) {x : LGroup σ K} :
+    IsSemisimple x ↔ Module.End.IsSemisimple (toGeneralLinear hσ x).val.mulVecLin := by
+  obtain rfl := hσ
+  rw [isSemisimple_iff_of_map_right_eq_one (one_apply _), toGeneralLinear_apply,
+    GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin', GeneralLinear.pointsMulEquiv_apply,
+    Matrix.toLin'_apply']
 
 end Projection
 
