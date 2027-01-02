@@ -343,14 +343,6 @@ theorem cTransformSymm_coe [Nonempty Y] (c : X × Y → ℝ) (ψ : Y → ℝ) (x
   simpa only [cTransformSymm_eq_cTransform] using
     cTransform_coe (fun p : Y × X ↦ c (p.2, p.1)) ψ x hbdd
 
-/-- Two real infima of differences with the same subtrahend are at distance at most `r` when the
-minuends are pointwise at distance at most `r`. Empty and unbounded families are allowed. -/
-private theorem abs_iInf_sub_sub_iInf_sub_le {f g φ : X → ℝ} {r : ℝ} (hr : 0 ≤ r)
-    (h : ∀ x, |f x - g x| ≤ r) : |(⨅ x, (f x - φ x)) - ⨅ x, (g x - φ x)| ≤ r := by
-  simpa only [Set.image_univ, sInf_range] using
-    Real.abs_sInf_image_sub_sInf_image_le_of_abs_le (U := Set.univ) (F := fun x ↦ f x - φ x)
-      (G := fun x ↦ g x - φ x) hr fun x _ ↦ by simpa only [sub_sub_sub_cancel_right] using h x
-
 /-- The infimal `c`-transform of a real potential is uniformly continuous when the target-variable
 sections of the cost are uniformly equicontinuous.
 
@@ -362,8 +354,9 @@ theorem _root_.UniformEquicontinuous.iInf_sub [UniformSpace Y]
   refine Metric.uniformity_basis_dist.tendsto_right_iff.2 fun ε hε ↦ ?_
   filter_upwards [hc _ (Metric.dist_mem_uniformity (half_pos hε))] with p hp
   rw [Real.dist_eq]
-  refine (abs_iInf_sub_sub_iInf_sub_le (half_pos hε).le fun x ↦ ?_).trans_lt (half_lt_self hε)
-  rw [← Real.dist_eq]
+  refine (Real.abs_iInf_sub_iInf_le_of_abs_le (half_pos hε).le fun x ↦ ?_).trans_lt
+    (half_lt_self hε)
+  rw [sub_sub_sub_cancel_right, ← Real.dist_eq]
   exact (hp x).le
 
 /-- The infimal `c`-transform of a real potential is uniformly continuous when the cost is. -/
@@ -391,15 +384,15 @@ transform of the other: `φ x = ⨅ y, (c (x, y) - ψ y)` and `ψ y = ⨅ x, (c 
 are bounded and uniformly continuous, so they are bounded continuous functions.
 
 The infima are taken in `ℝ`, where an empty or unbounded infimum takes the junk value `0`.
-Boundedness holds whether or not the infima are bounded below and also when one factor is empty. It
-comes from an estimate on the oscillation of the potentials which is internal to the proof: the
-conclusion gives bounded continuous functions, not an explicit bound. -/
+Boundedness holds whether or not the infima are bounded below and also when one factor is empty. No
+explicit bound is given. -/
 theorem _root_.UniformContinuous.exists_boundedContinuousFunction_of_eq_iInf_sub [UniformSpace X]
     [UniformSpace Y] {c : X × Y → ℝ} (hc : UniformContinuous c)
     {m M : ℝ} (hcm : ∀ z, m ≤ c z) (hcM : ∀ z, c z ≤ M) {φ : X → ℝ} {ψ : Y → ℝ}
     (hφ : ∀ x, φ x = ⨅ y, (c (x, y) - ψ y)) (hψ : ∀ y, ψ y = ⨅ x, (c (x, y) - φ x)) :
     ∃ (φ' : X →ᵇ ℝ) (ψ' : Y →ᵇ ℝ),
       ⇑φ' = φ ∧ ⇑ψ' = ψ ∧ UniformContinuous φ ∧ UniformContinuous ψ := by
+  -- Each potential oscillates by at most `|M - m|`, as the cost does.
   have hosc (z z' : X × Y) : |c z - c z'| ≤ |M - m| :=
     (abs_sub_le_of_le_of_le (hcm z) (hcM z) (hcm z') (hcM z')).trans (le_abs_self _)
   have hψu : UniformContinuous ψ := by
@@ -410,10 +403,14 @@ theorem _root_.UniformContinuous.exists_boundedContinuousFunction_of_eq_iInf_sub
     exact (hc.comp uniformContinuous_swap).iInf_sub
   have hφd (x x' : X) : dist (φ x) (φ x') ≤ |M - m| := by
     rw [Real.dist_eq, hφ x, hφ x']
-    exact abs_iInf_sub_sub_iInf_sub_le (abs_nonneg _) fun y ↦ hosc _ _
+    refine Real.abs_iInf_sub_iInf_le_of_abs_le (abs_nonneg _) fun y ↦ ?_
+    rw [sub_sub_sub_cancel_right]
+    exact hosc _ _
   have hψd (y y' : Y) : dist (ψ y) (ψ y') ≤ |M - m| := by
     rw [Real.dist_eq, hψ y, hψ y']
-    exact abs_iInf_sub_sub_iInf_sub_le (abs_nonneg _) fun x ↦ hosc _ _
+    refine Real.abs_iInf_sub_iInf_le_of_abs_le (abs_nonneg _) fun x ↦ ?_
+    rw [sub_sub_sub_cancel_right]
+    exact hosc _ _
   exact ⟨.mkOfBound ⟨φ, hφu.continuous⟩ _ hφd, .mkOfBound ⟨ψ, hψu.continuous⟩ _ hψd,
     by rw [BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk],
     by rw [BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk], hφu, hψu⟩

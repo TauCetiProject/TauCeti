@@ -299,6 +299,21 @@ private theorem zero_mem_continuousDualValues (hc0 : ∀ z, 0 ≤ c z) :
   ⟨fun _ ↦ 0, fun _ ↦ 0, continuous_const, continuous_const,
     fun x y ↦ by simpa using hc0 (x, y), by simp⟩
 
+/-- The dual value of potentials that factor through finite-valued measurable maps is at most that
+of continuous potentials dominating them. -/
+private theorem kantorovichDualValue_comp_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] {n m : ℕ}
+    {qX : X → Fin n} {qY : Y → Fin m} (hqX : Measurable qX) (hqY : Measurable qY)
+    {a : Fin n → ℝ} {b : Fin m → ℝ} {φ : X → ℝ} {ψ : Y → ℝ} (hφ : Continuous φ)
+    (hψ : Continuous ψ) (hφle : ∀ x, a (qX x) ≤ φ x) (hψle : ∀ y, b (qY y) ≤ ψ y) :
+    kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
+      ≤ kantorovichDualValue μ ν φ ψ := by
+  rw [kantorovichDualValue_def, kantorovichDualValue_def]
+  refine add_le_add
+    (integral_mono ?_ (integrable_of_continuous hφ) hφle)
+    (integral_mono ?_ (integrable_of_continuous hψ) hψle)
+  · exact (Integrable.of_finite (μ := μ.map qX)).comp_measurable hqX
+  · exact (Integrable.of_finite (μ := ν.map qY)).comp_measurable hqY
+
 /-- **Approximate Kantorovich duality on compact spaces.** For probability measures on compact
 pseudometric spaces, a continuous nonnegative cost, and every `ε > 0`, there is a pair of
 *continuous* potentials satisfying the Kantorovich constraint whose value is within `ε` of the
@@ -331,8 +346,7 @@ theorem exists_continuous_forall_add_le_transportCost_le [IsProbabilityMeasure �
   have hC0 : ∀ p, 0 ≤ C p := fun p ↦ le_max_left _ _
   obtain ⟨T, a, b, -, hfeas, hTcost⟩ := exists_cost_eq_finiteDualValue C pμ pν
   -- the step potentials are feasible for the continuous cost
-  have hstepfeas : ∀ x y, a (qX x) + b (qY y) ≤ c (x, y) := by
-    intro x y
+  have hstepfeas : ∀ x y, a (qX x) + b (qY y) ≤ c (x, y) := fun x y ↦ by
     refine (hfeas (qX x) (qY y)).trans (max_le (hc0 _) ?_)
     have := abs_lt.1 (hosc x y)
     linarith [this.1, this.2]
@@ -356,14 +370,7 @@ theorem exists_continuous_forall_add_le_transportCost_le [IsProbabilityMeasure �
       integral_comp_eq_sum_measureReal_preimage_singleton hqX.aemeasurable a,
       integral_comp_eq_sum_measureReal_preimage_singleton hqY.aemeasurable b]
     simp only [hpμ, hpν, measureReal_def, smul_eq_mul]
-  have hmono : kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
-      ≤ kantorovichDualValue μ ν φ ψ := by
-    rw [kantorovichDualValue_def, kantorovichDualValue_def]
-    refine add_le_add
-      (integral_mono ?_ (integrable_of_continuous hφc) hφle)
-      (integral_mono ?_ (integrable_of_continuous hψc) hψle)
-    · exact (Integrable.of_finite (μ := μ.map qX)).comp_measurable hqX
-    · exact (Integrable.of_finite (μ := ν.map qY)).comp_measurable hqY
+  have hmono := kantorovichDualValue_comp_le (μ := μ) (ν := ν) hqX hqY hφc hψc hφle hψle
   rw [hTcost, ← hint]
   linarith
 
