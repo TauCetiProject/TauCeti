@@ -7,6 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+import TauCeti.AlgebraicGeometry.Fibers.Algebraic
+import TauCeti.AlgebraicGeometry.Fibers.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # Finite fibres
@@ -44,6 +47,13 @@ Base change of a quasi-compact, locally quasi-finite morphism to a field is fini
   set-theoretic fibre is finite.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_locallyQuasiFinite`: every point is a
   generic point of its fibre under a locally quasi-finite morphism.
+* `AlgebraicGeometry.Scheme.Hom.eq_of_specializes_of_mem_range`: if `i ≫ f` is locally quasi-finite,
+  then a point in the image of `i` has no proper specialization in its fibre under `f`.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_fiberι_mem_range`: if `i ≫ f` is locally
+  quasi-finite, then the points in the image of `i` are closed in the fibres of `f`.
+* `AlgebraicGeometry.Scheme.Hom.eq_closedPoint_of_fromSpecStalk_mem_range`: in the same situation,
+  the local scheme of `X` at a point `x` has no point other than the closed one in the image of `i`
+  and in the fibre of `f` through `x`.
 -/
 
 public section
@@ -151,5 +161,45 @@ lemma isFiberGenericPoint_of_locallyQuasiFinite (f : X ⟶ Y) [LocallyQuasiFinit
     f.IsFiberGenericPoint x :=
   (f.isFiberGenericPoint_iff_forall_specializes x).mpr fun _ hz hzx ↦
     (f.isDiscrete_preimage_singleton (f x)).eq_of_specializes hzx hz rfl
+
+/-- Let `i : Z ⟶ X` and `f : X ⟶ Y` be morphisms with `i ≫ f` locally quasi-finite, for instance
+`i` the inclusion of a subscheme which is quasi-finite over `Y`. Then a point `x` in the image of
+`i` has no proper specialization in its fibre under `f`, since its residue field is algebraic over
+that of `f x`. -/
+theorem eq_of_specializes_of_mem_range (i : Z ⟶ X) (f : X ⟶ Y) [LocallyQuasiFinite (i ≫ f)]
+    {x y : X} (hx : x ∈ Set.range i) (h : x ⤳ y) (hf : f y = f x) : x = y := by
+  obtain ⟨z, rfl⟩ := hx
+  refine f.eq_of_specializes_of_isAlgebraic h hf ?_
+  have hz : ((i ≫ f).residueFieldMap z).hom.Finite := (i ≫ f).finite_residueField z
+  rw [residueFieldMap_comp] at hz
+  let := (f.residueFieldMap (i z)).hom.toAlgebra
+  exact ⟨fun a ↦ IsIntegral.isAlgebraic (RingHom.IsIntegral.tower_bot _
+    (i.residueFieldMap z).hom (RingHom.injective _) hz.to_isIntegral a)⟩
+
+/-- Let `i : Z ⟶ X` and `f : X ⟶ Y` be morphisms with `i ≫ f` locally quasi-finite. Then every
+point of a fibre of `f` that lies in the image of `i` is closed in this fibre. -/
+theorem isClosed_singleton_of_fiberι_mem_range (i : Z ⟶ X) (f : X ⟶ Y)
+    [LocallyQuasiFinite (i ≫ f)] {y : Y} {x : f.fiber y} (hx : f.fiberι y x ∈ Set.range i) :
+    IsClosed {x} :=
+  isClosed_of_closure_subset fun w hw ↦ ((f.fiberι y).isEmbedding.injective
+    (eq_of_specializes_of_mem_range i f hx
+      ((specializes_iff_mem_closure.2 hw).map (f.fiberι y).continuous)
+      (by rw [f.apply_fiberι, f.apply_fiberι]))).symm
+
+/-- Let `i : Z ⟶ X` and `f : X ⟶ Y` be morphisms with `i ≫ f` locally quasi-finite, and `x` a point
+of `X`. At most the closed point of `Spec 𝒪_{X,x}` lies in the image of `i` and in the fibre of `f`
+through `x`, since such a point specializes to `x`. -/
+theorem eq_closedPoint_of_fromSpecStalk_mem_range (i : Z ⟶ X) (f : X ⟶ Y)
+    [LocallyQuasiFinite (i ≫ f)] {x : X} {p : Spec (X.presheaf.stalk x)}
+    (hp : X.fromSpecStalk x p ∈ Set.range i)
+    (hpf : Spec.map (f.stalkMap x) p = IsLocalRing.closedPoint (Y.presheaf.stalk (f x))) :
+    p = IsLocalRing.closedPoint (X.presheaf.stalk x) := by
+  have hx : X.fromSpecStalk x (IsLocalRing.closedPoint (X.presheaf.stalk x)) = x :=
+    Scheme.fromSpecStalk_closedPoint
+  refine (X.fromSpecStalk x).isEmbedding.injective (eq_of_specializes_of_mem_range i f hp
+    ((IsLocalRing.specializes_closedPoint p).map (X.fromSpecStalk x).continuous) ?_)
+  rw [hx, ← Scheme.Hom.comp_apply, ← Scheme.SpecMap_stalkMap_fromSpecStalk f,
+    Scheme.Hom.comp_apply, hpf]
+  exact Scheme.fromSpecStalk_closedPoint.symm
 
 end AlgebraicGeometry.Scheme.Hom

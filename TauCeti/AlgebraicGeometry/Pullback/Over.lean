@@ -20,6 +20,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
 /-!
 # Base change in the over category of schemes
@@ -57,6 +58,9 @@ relative smooth dimension, and geometric connectedness from `f`.
   separatedness to prove injectivity on morphisms.
 * `Over.universallyClosed_whiskerLeft_left`: left whiskering preserves universal closedness
   on the underlying morphisms.
+* `CategoryTheory.Over.exists_isPullback_lift_map_toUnit_comp_counit`: every point of `X` is a point
+  `a` with values in a field `K`, and the fibre over `a` of the projection `X ×_S Y ⟶ X` is the base
+  change `Y_K`.
 * `TauCeti.AlgebraicGeometry.isFinite_of_isPullback_of_comp_eq`: if `X'` and `Y'` are the base
   changes of `X` and `Y` along `S' ⟶ S`, then the base change `f' : X' ⟶ Y'` of a finite
   `S`-morphism `f : X ⟶ Y` is finite.
@@ -105,6 +109,31 @@ instance CategoryTheory.Over.isOpenImmersion_whiskerLeft_left {S : Scheme.{u}}
     IsOpenImmersion (G ◁ p).left :=
   MorphismProperty.of_isPullback (P := @IsOpenImmersion) (Over.isPullback_whiskerLeft G p)
     inferInstance
+
+/-- **Every point of a scheme is a point with values in a field.** Every point `x` of `X` is the
+image of a point `a : Spec K ⟶ X` over `S` with values in a field `K`, and the base change `Y_K` is
+the fibre of the projection `X ×_S Y ⟶ X` over `a`, by the slice `y ↦ (a, y)`. The underlying
+morphism of `a` is called `b`. -/
+theorem CategoryTheory.Over.exists_isPullback_lift_map_toUnit_comp_counit {S : Scheme.{u}}
+    (X Y : Over S) (x : X.left) :
+    ∃ (K : Type u) (_ : Field K) (s : Spec (.of K) ⟶ S)
+      (a : (Over.map s).obj (𝟙_ (Over (Spec (.of K)))) ⟶ X) (b : Spec (.of K) ⟶ X.left),
+      IsPullback
+        (CartesianMonoidalCategory.lift
+          ((Over.map s).map (SemiCartesianMonoidalCategory.toUnit _) ≫ a)
+          ((Over.mapPullbackAdj s).counit.app Y)).left
+        ((Over.pullback s).obj Y).hom (pullback.fst X.hom Y.hom) b ∧
+      a.left = b ∧ b (IsLocalRing.closedPoint K) = x ∧
+        s (IsLocalRing.closedPoint K) = X.hom x := by
+  obtain ⟨K, _, b, hb⟩ : ∃ (K : Type u) (_ : Field K) (b : Spec (.of K) ⟶ X.left),
+      b (IsLocalRing.closedPoint K) = x :=
+    ⟨_, inferInstance, X.left.fromSpecResidueField x, Scheme.fromSpecResidueField_apply _ _⟩
+  obtain ⟨a, ha⟩ : ∃ a : (Over.map (b ≫ X.hom)).obj (𝟙_ (Over (Spec (.of K)))) ⟶ X, a.left = b :=
+    ⟨Over.homMk b (by simp), Over.homMk_left _ _⟩
+  have H := Over.isPullback_lift_map_toUnit_comp_counit (Y := Y) (b ≫ X.hom) a
+  rw [ha, Over.fst_left] at H
+  exact ⟨K, inferInstance, b ≫ X.hom, a, b, H, ha, hb,
+    (Scheme.Hom.comp_apply _ _ _).trans (congrArg (fun y ↦ X.hom y) hb)⟩
 
 /-- The tensor product of morphisms over `S` with flat underlying morphisms has flat underlying
 morphism. -/

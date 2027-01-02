@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 
 /-!
 # The Mumford correspondence under base change
@@ -19,7 +20,9 @@ preserved by the identification of the base changes along equal morphisms, by th
 base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`
 (`mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd` for the restriction of a class on
 `G_{S₁}`), and by the pullback symmetry
-`S₁ ×_S G ≅ G ×_S S₁` to the base change `(Over.pullback g).obj G`.
+`S₁ ×_S G ≅ G ×_S S₁` to the base change `(Over.pullback g).obj G`. The Mumford class of the
+restriction to `(Over.pullback g).obj G` of a class on `G` is the pullback of that of the class
+(`pullback_map_fst_mumfordClass`).
 -/
 
 public section
@@ -115,6 +118,19 @@ theorem mumfordClass_pullback_pullbackSymmetry_hom_eq_one_iff {S' : Scheme.{u}} 
     (H := Over.mk (pullback.fst s G.hom)) (pullbackSymmetry s G.hom).hom (by simp)
     ((baseChangeMonObj_one_left_comp_pullbackSymmetry_hom s).trans (Category.id_comp _).symm)
     (baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom s) x
+
+/-- The Mumford class commutes with the base change `(Over.pullback s).obj G` of a monoid scheme `G`
+along `s`, whose projection to `G` is the first projection of `G ×_S S'`. -/
+theorem pullback_map_fst_mumfordClass {S' : Scheme.{u}} (s : S' ⟶ S) (c : LineBundleClass G.left) :
+    LineBundleClass.pullback
+        (pullback.map ((Over.pullback s).obj G).hom ((Over.pullback s).obj G).hom G.hom G.hom
+          (pullback.fst G.hom s) (pullback.fst G.hom s) s pullback.condition.symm
+          pullback.condition.symm) (mumfordClass G c) =
+      mumfordClass ((Over.pullback s).obj G)
+        (LineBundleClass.pullback (pullback.fst G.hom s) c) :=
+  pullback_map_mumfordClass (H := (Over.pullback s).obj G) s _ _
+    (Over.one_left_comp_of_isPullback (.of_hasPullback G.hom s) (Over.mul_left_pullback_fst s G))
+    (Over.mul_left_pullback_fst s G) c
 
 end PullbackFunctor
 

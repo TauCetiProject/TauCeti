@@ -18,7 +18,7 @@ integral fibres, a rigidified class belongs to the translation-invariant subgrou
 normalized Mumford class is trivial on every residue fibre. At a field-valued point the
 criterion is triviality of the Mumford class over that field. For a proper, flat and geometrically
 integral monoid scheme over a locally Noetherian base it is triviality of the Mumford class on the
-whole family.
+whole family, and on a connected test scheme it can be checked after one nonempty base change.
 -/
 
 public section
@@ -71,6 +71,31 @@ theorem mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one [IsLocallyNoeth
       fun t ↦ ⟨t, mem_connectedComponent,
         mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mp ha t⟩,
     mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one G⟩
+
+/-- Over a preconnected test scheme `T`, a rigidified line bundle class lies in `Pic⁰` if and only
+if its pullback along one morphism `T' ⟶ T` with `T'` nonempty does. -/
+theorem pullback_mem_rigidifiedPicardZeroSubgroup_iff [IsLocallyNoetherian S]
+    [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom] {T T' : Over S}
+    [PreconnectedSpace T.left] [Nonempty T'.left] (φ : T' ⟶ T)
+    {a : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)} :
+    RigidifiedLineBundleClass.pullback
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ) a ∈
+        rigidifiedPicardZeroSubgroup G T' ↔ a ∈ rigidifiedPicardZeroSubgroup G T := by
+  refine ⟨fun ha ↦ ?_, pullback_mem_rigidifiedPicardZeroSubgroup G φ⟩
+  obtain ⟨t⟩ := ‹Nonempty T'.left›
+  refine mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one G <|
+    mumfordClass_eq_one_of_forall_exists_residueFiber _ fun s ↦ ⟨φ.left t, ?_, ?_⟩
+  · simp [PreconnectedSpace.connectedComponent_eq_univ]
+  · have ht : (T'.left.fromSpecResidueField t ≫ φ.left) (IsLocalRing.closedPoint _) = φ.left t :=
+      (Scheme.Hom.comp_apply _ _ _).trans
+        (congrArg (fun x ↦ φ.left x) (T'.left.fromSpecResidueField_apply t _))
+    have h := (mumfordClass_fiber_eq_one_iff (G := G) (K := T'.left.residueField t)
+      (T'.left.fromSpecResidueField t ≫ φ.left)
+      a.toLineBundleClass).1 <| (mumfordClass_fiber_pullback_eq_one_iff G φ _ a).1 <|
+        mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.1 ha t
+    rw [ht] at h
+    exact (mumfordClass_residueFiber_eq_one_iff (G := G) _ _).2 h
 
 /-- The field-valued points of the translation-invariant rigidified Picard functor are the
 rigidified classes with trivial Mumford class on that field's fibre, when this fibre is

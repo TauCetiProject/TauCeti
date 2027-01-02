@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Exact
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -37,9 +38,9 @@ All three results assume `IsScalarTower R S M` and faithful flatness of `M` over
 Mathlib's `Module.FaithfullyFlat.lTensor_injective_iff_injective` and
 `Module.FaithfullyFlat.lTensor_exact_iff_exact` let us test injectivity and exactness after
 tensoring over `S` with `M`. Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`
-identifies `M ⊗[S] (S ⊗[R] N)` with `M ⊗[R] N` naturally in `N`. The exactness proof uses
-this equivalence directly. For flatness descent, Tau Ceti's
-`LinearMap.injective_lTensor_baseChange_iff` gives the resulting injectivity comparison.
+identifies `M ⊗[S] (S ⊗[R] N)` with `M ⊗[R] N` naturally in `N`. Tau Ceti's
+`LinearMap.injective_lTensor_baseChange_iff` and `LinearMap.exact_lTensor_baseChange_iff` give the
+resulting comparisons of injectivity and exactness.
 
 ## References
 
@@ -85,14 +86,7 @@ theorem lTensor_exact_iff_lTensor_exact [FaithfullyFlat S M]
     {N₁ N₂ N₃ : Type*} [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂]
     [AddCommMonoid N₃] [Module R N₃] (f : N₁ →ₗ[R] N₂) (g : N₂ →ₗ[R] N₃) :
     Function.Exact (f.lTensor M) (g.lTensor M) ↔ Function.Exact (f.lTensor S) (g.lTensor S) := by
-  rw [← AlgebraTensorModule.coe_lTensor (A := S) (M := S) f,
-    ← AlgebraTensorModule.coe_lTensor (A := S) (M := S) g, ← lTensor_exact_iff_exact S M]
-  simp_rw [← AlgebraTensorModule.coe_lTensor (A := S) (M := M)]
-  exact Function.Exact.iff_of_ladder_linearEquiv
-    (e₁ := AlgebraTensorModule.cancelBaseChange R S S M N₁)
-    (e₂ := AlgebraTensorModule.cancelBaseChange R S S M N₂)
-    (e₃ := AlgebraTensorModule.cancelBaseChange R S S M N₃)
-    (AlgebraTensorModule.lTensor_comp_cancelBaseChange R S S (M := M) f)
-    (AlgebraTensorModule.lTensor_comp_cancelBaseChange R S S (M := M) g)
+  rw [← LinearMap.baseChange_eq_lTensor (A := S) f, ← LinearMap.baseChange_eq_lTensor (A := S) g,
+    ← lTensor_exact_iff_exact S M, LinearMap.exact_lTensor_baseChange_iff]
 
 end Module.FaithfullyFlat

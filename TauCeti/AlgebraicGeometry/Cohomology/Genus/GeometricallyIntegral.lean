@@ -29,7 +29,9 @@ importers do not also import the geometric-integrality theory of global sections
 * `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral`:
   `χ(𝒪_X) = 1 - g`;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.finrank_cohomology_zero_eq_one_of_mk_eq_one`:
-  a line bundle of trivial class has one-dimensional global sections.
+  a line bundle of trivial class has one-dimensional global sections;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.finrank_tensorProduct_eq_one_of_mk_eq_one`: if these
+  are the linear maps `Q → k`, then `k ⊗ Q` is one-dimensional.
 
 ## References
 
@@ -41,6 +43,7 @@ public section
 
 open AlgebraicGeometry CategoryTheory
 open Module (finrank)
+open scoped TensorProduct
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -76,5 +79,15 @@ theorem InvertibleSheaf.finrank_cohomology_zero_eq_one_of_mk_eq_one (L : Inverti
   obtain ⟨i⟩ := LineBundleClass.mk_eq_mk_iff.mp h
   rw [Scheme.Modules.finrank_cohomology_congr k i 0]
   exact finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral k
+
+/-- Let `L` be a trivial line bundle on a geometrically integral scheme universally closed over `k`.
+If its global sections are the linear maps `Q → k` from a module `Q` over a ring `A` of which `k` is
+an algebra, then the fibre `k ⊗[A] Q` is one-dimensional. -/
+theorem InvertibleSheaf.finrank_tensorProduct_eq_one_of_mk_eq_one {A Q : Type*} [CommRing A]
+    [Algebra A k] [AddCommGroup Q] [Module A Q] (L : InvertibleSheaf X)
+    (hL : LineBundleClass.mk L = 1) (E : (Q →ₗ[A] k) ≃ₗ[k] Scheme.Modules.Cohomology L.obj 0) :
+    finrank k (k ⊗[A] Q) = 1 := by
+  rw [← Subspace.dual_finrank_eq, ← L.finrank_cohomology_zero_eq_one_of_mk_eq_one k hL]
+  exact ((LinearMap.liftBaseChangeEquiv k).symm ≪≫ₗ E).finrank_eq
 
 end TauCeti.AlgebraicGeometry

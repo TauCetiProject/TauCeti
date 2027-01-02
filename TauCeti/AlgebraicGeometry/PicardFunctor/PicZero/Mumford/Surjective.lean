@@ -89,25 +89,19 @@ theorem exists_mumfordPicardMap_app_eq_of_isAmple {Ω : Type u} [Field Ω] [IsAl
     finite_pairingKernel_of_isRelativelyAmple G' (hL'.isRelativelyAmple G'.hom) (𝟙 _)
   obtain ⟨b, hb⟩ := exists_pairing_eq_of_mem_ker_mumfordClass c' hd'
   -- the rational point `b` of `G'` is a point `a` of `G` over `x`
-  let E (X : Over (Spec (.of Ω))) := (Over.mapPullbackAdj x).homEquiv X G
   let e : Over.mk x ⟶ (Over.map x).obj (𝟙_ (Over (Spec (.of Ω)))) := Over.homMk (𝟙 _)
-  refine ⟨e ≫ (E _).symm b, ?_⟩
-  apply RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
-    (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk x))
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pairing]
-  let j : Over.mk x ⊗ G ⟶ (Over.map x).obj G' := Over.homMk σ.hom
-  have hfst : j ≫ (E _).symm (toUnit G' ≫ b) = fst (Over.mk x) G ≫ e ≫ (E _).symm b := by
-    rw [Adjunction.homEquiv_naturality_left_symm, ← Category.assoc, ← Category.assoc]
-    congr 1
-    ext
-    simp [j, e, σ, G']
-  have hsnd : j ≫ (E _).symm (𝟙 G') = snd (Over.mk x) G := by
-    ext
-    simp [j, E, σ, G']
-  rw [← hfst, ← hsnd, ← LineBundleClass.pullback_pairing, ← LineBundleClass.pairing_pullback_fst,
-    hb]
-  -- the underlying morphism of `j` is `σ.hom`
-  exact hd
+  have h := mumfordPicardMap_app_homEquiv_symm_eq_map (T := Over.mk x) L
+    ((rigidifiedPicardZeroFunctorι G).app (op (Over.mk x)) ξ) b hd <| by
+      have h := congrArg (LineBundleClass.pullback (snd (𝟙_ _) G').left) hb
+      rwa [LineBundleClass.pullback_pairing, Category.comp_id, ← Category.assoc,
+        toUnit_unique (snd (𝟙_ _) G' ≫ toUnit G') (fst _ _)] at h
+  refine ⟨e ≫ ((Over.mapPullbackAdj x).homEquiv _ _).symm b, ?_⟩
+  have he : e ≫ (Over.homMk (𝟙_ (Over (Spec (.of Ω)))).hom : _ ⟶ Over.mk x) = 𝟙 _ := by
+    ext1
+    simp [e]
+  refine ((NatTrans.naturality_apply (mumfordPicardMap L) e.op ⟨_⟩).trans
+    (congrArg ((rigidifiedPicardFunctor G.hom η[G].left _).map e.op) h)).trans ?_
+  rw [← Functor.map_comp_apply, ← op_comp, he, op_id, Functor.map_id_apply]
 
 /-- **`φ_L` is surjective on geometric points for ample `L`.** Let `x : Spec Ω ⟶ S` be a point with
 values in an algebraically closed field such that the fibre of `G` over `x` is proper and

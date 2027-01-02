@@ -20,6 +20,9 @@ the closed set its reduced induced structure.
 Components indexed by the quotient `ConnectedComponents X` carry the same open-subscheme
 structure and connectedness and closed-immersion instances.
 
+A morphism to a locally connected scheme has, near each point of the source, values in a connected
+open subscheme (`AlgebraicGeometry.Scheme.Hom.exists_opens_lift_connectedSpace`).
+
 ## References
 
 * The Stacks Project, Topology, Section 5.7, connected components.
@@ -67,7 +70,22 @@ namespace AlgebraicGeometry.Scheme
 
 universe u
 
+open CategoryTheory
+
 variable {X : Scheme.{u}} [LocallyConnectedSpace X]
+
+/-- Let `j : U ⟶ T` be an open immersion, `c : U ⟶ X` a morphism to a locally connected scheme, and
+`u` a point of `U`. On an open neighbourhood `V` of `j u`, contained in the image of `U`, the
+morphism `c` has values in a connected open subscheme of `X`. -/
+theorem Hom.exists_opens_lift_connectedSpace {T U : Scheme.{u}} (j : U ⟶ T) [IsOpenImmersion j]
+    (c : U ⟶ X) (u : U) :
+    ∃ (V : T.Opens) (X₁ : X.Opens) (k : V.toScheme ⟶ U) (l : V.toScheme ⟶ X₁.toScheme),
+      j u ∈ V ∧ ConnectedSpace X₁.toScheme ∧ k ≫ j = V.ι ∧ l ≫ X₁.ι = k ≫ c := by
+  let X₁ := X.connectedComponentOpen (c u)
+  let e := j.isoImage (c ⁻¹ᵁ X₁)
+  have hu : u ∈ c ⁻¹ᵁ X₁ := (coe_connectedComponentOpen _ _).ge mem_connectedComponent
+  exact ⟨j ''ᵁ (c ⁻¹ᵁ X₁), X₁, e.inv ≫ (c ⁻¹ᵁ X₁).ι, e.inv ≫ c ∣_ X₁, ⟨u, hu, rfl⟩,
+    connectedSpace_connectedComponentOpen X (c u), by simp [e], by simp [e]⟩
 
 /-- The quotient-indexed component of a point agrees with its connected-component open. -/
 @[simp]

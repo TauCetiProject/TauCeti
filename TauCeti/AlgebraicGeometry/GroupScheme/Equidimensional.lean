@@ -7,8 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+public import Mathlib.RingTheory.Depth.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.CohenMacaulay
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
@@ -27,6 +29,8 @@ is assumed.
 
 * `TauCeti.GroupScheme.exists_smoothOfRelativeDimension`: `G` is smooth of relative dimension `n`
   over `k` for some `n`, and `n` is the dimension of `G`.
+* `TauCeti.GroupScheme.depth_stalk_eq_topologicalKrullDim`: the local ring of `G` at a closed point
+  has depth the dimension of `G`.
 
 ## References
 
@@ -89,5 +93,15 @@ theorem exists_smoothOfRelativeDimension (G : Over (Spec (.of k))) [GrpObj G] [S
     MorphismProperty.of_pullback_snd_of_descendsAlong (P := @SmoothOfRelativeDimension n) hs hn
   have : Nonempty G.left := ⟨(1 : 𝟙_ (Over (Spec (.of k))) ⟶ G).left (closedPoint k)⟩
   exact ⟨n, h, AlgebraicGeometry.topologicalKrullDim_eq_of_smoothOfRelativeDimension G.hom⟩
+
+/-- The local ring of a smooth group scheme `G` over a field at a closed point has depth the
+dimension of `G`, since it is Cohen–Macaulay. -/
+theorem depth_stalk_eq_topologicalKrullDim (G : Over (Spec (.of k))) [GrpObj G] [Smooth G.hom]
+    {z : G.left} (hz : IsClosed {z}) :
+    ((depth (ModuleCat.of (G.left.presheaf.stalk z) (G.left.presheaf.stalk z)) : ℕ∞) :
+      WithBot ℕ∞) = topologicalKrullDim G.left := by
+  obtain ⟨n, _, hdim⟩ := exists_smoothOfRelativeDimension G
+  rw [hdim, AlgebraicGeometry.depth_stalk_eq_of_smoothOfRelativeDimension G.hom (n := n) hz,
+    WithBot.coe_natCast]
 
 end TauCeti.GroupScheme
