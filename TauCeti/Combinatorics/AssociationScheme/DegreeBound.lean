@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Cometric
 public import TauCeti.Combinatorics.AssociationScheme.InnerDistribution
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Restriction
-import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
 # The absolute bound for sets with few classes in cometric schemes
@@ -61,19 +60,6 @@ namespace TauCeti
 variable {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ}
   {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
 
-/-- For `j ≤ t`, the function `x ↦ Q_(rel x y, j)` is a multiple of a column of `E_j`, so it lies in
-the column space of the sum of the `E_l` with `l ≤ t`. -/
-private theorem dualEigenmatrix_rel_mem_range (h : IsAssocScheme rel)
-    (hE : IsPrimitiveIdempotents rel E) {t : ℕ} {j : Fin (d + 1)} (hj : (j : ℕ) ≤ t) (y : X) :
-    (fun x ↦ dualEigenmatrix rel E (rel x y) j) ∈ LinearMap.range
-      (∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ t), E l).mulVecLin := by
-  refine ⟨(Fintype.card X : ℝ) • (E j).col y, ?_⟩
-  rw [mulVecLin_apply, mulVec_smul, ← col_mul_eq_mulVec_col,
-    hE.complete.toOrthogonalIdempotents.sum_mul_of_mem (by simpa using hj)]
-  funext x
-  rw [Pi.smul_apply, col_apply, hE.apply_eq_dualEigenmatrix, smul_eq_mul,
-    mul_inv_cancel_left₀ h.natCast_card_ne_zero]
-
 /-- In a cometric scheme, the function `x ↦ ∏_(i ∈ S) (Q_(rel x y, 1) - Q_i1)` lies in the column
 space of the sum of the `E_l` with `l ≤ |S|`. -/
 private theorem prod_dualEigenmatrix_rel_sub_mem_range (h : IsAssocScheme rel)
@@ -81,7 +67,8 @@ private theorem prod_dualEigenmatrix_rel_sub_mem_range (h : IsAssocScheme rel)
     (fun x ↦ ∏ i ∈ S, (dualEigenmatrix rel E (rel x y) 1 - dualEigenmatrix rel E i 1)) ∈
       LinearMap.range
         (∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ #S), E l).mulVecLin := by
-  have hone (t : ℕ) := dualEigenmatrix_rel_mem_range h hE (t := t) (j := 0) (Nat.zero_le _) y
+  have hone (t : ℕ) := hE.dualEigenmatrix_rel_mem_range (j := 0)
+    (s := univ.filter fun l : Fin (d + 1) ↦ (l : ℕ) ≤ t) (by simp) y
   simp only [dualEigenmatrix_apply_zero_right h hE] at hone
   induction S using Finset.induction_on with
   | empty => simpa only [prod_empty] using hone _
@@ -90,8 +77,8 @@ private theorem prod_dualEigenmatrix_rel_sub_mem_range (h : IsAssocScheme rel)
         LinearMap.range
           (∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ 1), E l).mulVecLin := by
       convert Submodule.sub_mem _
-        (dualEigenmatrix_rel_mem_range h hE (j := 1)
-          ((Fin.val_one' (d + 1)).trans_le (Nat.mod_le _ _)) y)
+        (hE.dualEigenmatrix_rel_mem_range (j := 1)
+          (mem_filter.2 ⟨mem_univ _, (Fin.val_one' (d + 1)).trans_le (Nat.mod_le _ _)⟩) y)
         (Submodule.smul_mem _ (dualEigenmatrix rel E i 1) (hone 1)) using 1
       funext x
       simp

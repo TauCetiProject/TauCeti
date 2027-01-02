@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import TauCeti.Combinatorics.AssociationScheme.Krein
 import TauCeti.Data.Fin.Basic
-import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 import TauCeti.LinearAlgebra.Matrix.Hessenberg.LeftEigenvector
 import TauCeti.RingTheory.Idempotents.Combination
 
@@ -139,10 +138,10 @@ theorem IsCometric.injective_dualEigenmatrix_apply_one {X : Type*} [Fintype X] [
   -- the rows of `Q` are distinct, as `Q` is invertible; row `l` is a left eigenvector of `B_1` for
   -- the eigenvalue `Q_l1`, and its first entry is `1`
   refine hH.injective_of_vecMul_eq_smul (linearIndependent_rows_of_isUnit hQ).injective
-    (fun i ↦ funext fun j ↦ ?_) fun i j ↦ by
-      simp only [row_apply, dualEigenmatrix_apply_zero_right h hE]
-  have hQB := congrFun (congrFun (dualEigenmatrix_mul_kreinMatrix h hE 1) i) j
-  rwa [diagonal_mul, Matrix.mul_apply] at hQB
+    (fun i ↦ ?_) fun i j ↦ by simp only [row_apply, dualEigenmatrix_apply_zero_right h hE]
+  rw [← row_mul_eq_vecMul_row, dualEigenmatrix_mul_kreinMatrix h hE]
+  funext j
+  simp only [row_apply, diagonal_mul, Pi.smul_apply, smul_eq_mul]
 
 open Matrix in
 /-- **The Krein parameters of a cometric scheme.** If the scheme is cometric for the order of the

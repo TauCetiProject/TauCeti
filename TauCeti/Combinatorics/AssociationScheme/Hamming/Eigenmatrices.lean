@@ -165,6 +165,7 @@ theorem completeOrthogonalIdempotents_hammingIdempotent :
 
 /-- The multiplicity of the `j`th Hamming idempotent is the number `C(n, j) (q - 1)^j` of words of
 weight `j`. -/
+@[simp]
 theorem trace_hammingIdempotent [Nonempty α] (j : Fin (Fintype.card ι + 1)) :
     (hammingIdempotent (ι := ι) (α := α) j).trace =
       ((Fintype.card ι).choose j * (Fintype.card α - 1) ^ (j : ℕ) : ℕ) := by
