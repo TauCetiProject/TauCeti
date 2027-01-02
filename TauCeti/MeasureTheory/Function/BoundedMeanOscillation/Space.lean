@@ -10,39 +10,44 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Convergence
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason
 
 /-!
 # The spaces BMO and VMO
 
 For a measure `μ` on a second-countable pseudometric space `X` and a real normed space `F`, the
 space `TauCeti.BMO F μ` consists of the classes `f : X →ₘ[μ] F` of functions of bounded mean
-oscillation, with the seminorm `‖f‖ = ‖f‖_{BMO}`. The seminorm vanishes exactly on the classes of
-constant functions, so `BMO F μ` is a seminormed space whose separation quotient
-`SeparationQuotient (BMO F μ)` is the normed space **BMO modulo constants**. Both are complete if
-`F` is, `X` is proper and `μ` is finite on compact sets.
+oscillation, with the seminorm `‖f‖ = ‖f‖_{BMO}`. It is a seminormed space over every field `𝕜` of
+scalars of `F`. If `X` is proper, `μ` is finite on compact sets and `F` is complete, the seminorm
+vanishes exactly on the classes of constant functions, so the separation quotient
+`SeparationQuotient (BMO F μ)` is the normed space **BMO modulo constants**, and both spaces are
+complete.
 
-For a field `𝕜` of scalars of `F`, the functions of vanishing mean oscillation form a closed
-`𝕜`-subspace `TauCeti.VMO F μ 𝕜` of `BMO F μ`. On a nontrivial finite-dimensional space with an
-additive Haar measure it is a proper subspace, the closure of the uniformly continuous functions in
-`BMO F μ`.
+The functions of vanishing mean oscillation form a closed additive subgroup `TauCeti.VMO F μ` of
+`BMO F μ`, a seminormed space over every field of scalars of `F`.
+
+The construction follows that of `MeasureTheory.Lp` in Mathlib and of `TauCeti.Lorentz`: an
+additive subgroup of the almost-everywhere classes `X →ₘ[μ] F`, with the class `MemBMO.toBMO` of a
+function of bounded mean oscillation.
+
+On a finite-dimensional space with an additive Haar measure, VMO is the closure of the uniformly
+continuous functions in BMO (`TauCeti.VMO.eq_closure_uniformContinuous`, in
+`TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason`), and for nontrivial spaces and
+codomains `log ‖x‖` shows that VMO is a proper subspace and that `L^∞ → BMO` is not surjective
+(`TauCeti.VMO.ne_top`, `TauCeti.BMO.not_surjective_ofLpTop`, in
+`TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log`).
 
 ## Main declarations
 
 * `TauCeti.BMO`, `TauCeti.MemBMO.toBMO`: the space BMO and the class of a function in it.
 * `TauCeti.BMO.instSeminormedAddCommGroup`, `TauCeti.BMO.instNormedSpace`: the seminormed space
   structure.
-* `TauCeti.BMO.norm_eq_zero_iff`, `TauCeti.BMO.separationQuotientMk_eq_mk_iff`: the seminorm
-  vanishes exactly on constants, and two classes agree in the quotient if and only if they differ by
-  a constant.
-* `TauCeti.BMO.instCompleteSpace`: **BMO is complete**.
-* `TauCeti.BMO.ofLpTop`, `TauCeti.BMO.not_surjective_ofLpTop`: the continuous linear map
-  `L^∞ → BMO`, of norm at most `2`. It is not surjective, since `log ‖x‖` is not in `L^∞`.
+* `TauCeti.BMO.norm_eq_zero_iff`, `TauCeti.BMO.separationQuotientMk_eq_mk_iff`: if `X` is proper,
+  `μ` is finite on compact sets and `F` is complete, the seminorm vanishes exactly on constants,
+  and two classes agree in the quotient if and only if they differ by a constant.
+* `TauCeti.BMO.instCompleteSpace`: **BMO is complete**, under the same hypotheses.
+* `TauCeti.BMO.ofLpTop`: the continuous linear map `L^∞ → BMO`, of norm at most `2`, for a locally
+  finite measure.
 * `TauCeti.VMO`, `TauCeti.VMO.isClosed`: the closed subspace VMO of BMO.
-* `TauCeti.VMO.eq_closure_uniformContinuous`: **Sarason's theorem**, VMO is the closure of the
-  uniformly continuous functions in BMO.
-* `TauCeti.VMO.ne_top`: VMO is a proper subspace of BMO, since `log ‖x‖` is not in it.
 
 ## References
 
@@ -192,8 +197,19 @@ instance instSeminormedAddCommGroup : SeminormedAddCommGroup (BMO F μ) :=
 theorem eNorm_def (f : BMO F μ) : ‖f‖ₑ = bmoSeminorm f μ := by
   rw [← _root_.ofReal_norm, ofReal_norm]
 
+@[simp]
+theorem eNorm_toBMO {f : X → F} (hf : MemBMO f μ) : ‖hf.toBMO f‖ₑ = bmoSeminorm f μ := by
+  rw [eNorm_def, bmoSeminorm_congr_ae hf.coeFn_toBMO]
+
 theorem edist_def (f g : BMO F μ) : edist f g = bmoSeminorm (⇑f - ⇑g) μ := by
   rw [eDist_eq_eNorm_sub, eNorm_def, bmoSeminorm_congr_ae (coeFn_sub f g)]
+
+theorem dist_def (f g : BMO F μ) : dist f g = (bmoSeminorm (⇑f - ⇑g) μ).toReal := by
+  rw [dist_edist, edist_def]
+
+theorem edist_toBMO_toBMO {f g : X → F} (hf : MemBMO f μ) (hg : MemBMO g μ) :
+    edist (hf.toBMO f) (hg.toBMO g) = bmoSeminorm (f - g) μ := by
+  rw [edist_def, bmoSeminorm_congr_ae (hf.coeFn_toBMO.sub hg.coeFn_toBMO)]
 
 /-! ### Scalar multiplication -/
 
@@ -267,8 +283,7 @@ instance instCompleteSpace : CompleteSpace (BMO F μ) := by
     ⟨fun x => ⟨ball x 1, ball_mem_nhds x one_pos, hgi x 1⟩,
       hgfin.lt_top⟩
   refine ⟨hgmem.toBMO g, tendsto_iff_edist_tendsto_0.2 (hg.congr fun n => ?_)⟩
-  rw [edist_def]
-  exact bmoSeminorm_congr_ae ((ae_eq_refl _).sub hgmem.coeFn_toBMO.symm)
+  simpa using (edist_toBMO_toBMO (BMO.memBMO (u n)) hgmem).symm
 
 end Proper
 
@@ -317,24 +332,19 @@ end BMO
 
 /-! ### The space VMO -/
 
-section VMO
-
-variable (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
-
 variable (F μ) in
-/-- The space **VMO** of functions of vanishing mean oscillation, as a `𝕜`-subspace of
-`BMO F μ`. -/
-def VMO : Submodule 𝕜 (BMO F μ) where
+/-- The space **VMO** of functions of vanishing mean oscillation, as an additive subgroup of
+`BMO F μ`. It is a seminormed space over every field of scalars of `F`
+(`TauCeti.VMO.instNormedSpace`). -/
+def VMO : AddSubgroup (BMO F μ) where
   carrier := {f | MemVMO f μ}
   zero_mem' := memVMO_zero.congr_ae (BMO.coeFn_zero F μ).symm
   add_mem' {f g} hf hg := (MemVMO.add hf hg).congr_ae (BMO.coeFn_add f g).symm
-  smul_mem' c f hf := (MemVMO.const_smul hf c).congr_ae (BMO.coeFn_smul c f).symm
-
-variable {𝕜}
+  neg_mem' {f} hf := (MemVMO.neg hf).congr_ae (BMO.coeFn_neg f).symm
 
 namespace VMO
 
-theorem mem_VMO_iff_memVMO {f : BMO F μ} : f ∈ VMO F μ 𝕜 ↔ MemVMO f μ :=
+theorem mem_VMO_iff_memVMO {f : BMO F μ} : f ∈ VMO F μ ↔ MemVMO f μ :=
   Iff.rfl
 
 /-- The class in BMO of a function of bounded mean oscillation is in VMO if and only if the function
@@ -342,11 +352,34 @@ has vanishing mean oscillation. For instance this holds for uniformly continuous
 bounded mean oscillation (`UniformContinuous.memVMO`) and for continuous functions with compact
 support (`Continuous.memVMO_of_hasCompactSupport`). -/
 @[simp]
-theorem toBMO_mem_VMO_iff {f : X → F} (hf : MemBMO f μ) : hf.toBMO f ∈ VMO F μ 𝕜 ↔ MemVMO f μ :=
+theorem toBMO_mem_VMO_iff {f : X → F} (hf : MemBMO f μ) : hf.toBMO f ∈ VMO F μ ↔ MemVMO f μ :=
   ⟨fun h => h.congr_ae hf.coeFn_toBMO, fun h => h.congr_ae hf.coeFn_toBMO.symm⟩
 
+section SMul
+
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+theorem const_smul_mem (c : 𝕜) {f : BMO F μ} (hf : f ∈ VMO F μ) : c • f ∈ VMO F μ :=
+  (MemVMO.const_smul hf c).congr_ae (BMO.coeFn_smul c f).symm
+
+instance instSMul : SMul 𝕜 (VMO F μ) :=
+  ⟨fun c f => ⟨c • (f : BMO F μ), const_smul_mem c f.property⟩⟩
+
+@[simp, norm_cast]
+theorem coe_smul (c : 𝕜) (f : VMO F μ) : ((c • f : VMO F μ) : BMO F μ) = c • (f : BMO F μ) :=
+  (rfl)
+
+instance instModule : Module 𝕜 (VMO F μ) :=
+  fast_instance% Subtype.val_injective.module 𝕜 (VMO F μ).subtype coe_smul
+
+/-- `VMO F μ` is a seminormed space over the scalars of `F`. -/
+instance instNormedSpace : NormedSpace 𝕜 (VMO F μ) where
+  norm_smul_le c f := norm_smul_le c (f : BMO F μ)
+
+end SMul
+
 /-- **VMO is closed in BMO.** -/
-theorem isClosed : IsClosed (VMO F μ 𝕜 : Set (BMO F μ)) := by
+theorem isClosed : IsClosed (VMO F μ : Set (BMO F μ)) := by
   refine isClosed_of_closure_subset fun f hf => ?_
   obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 hf
   refine memVMO_of_tendsto_bmoSeminorm (BMO.memBMO f).locallyIntegrable hu
@@ -355,50 +388,9 @@ theorem isClosed : IsClosed (VMO F μ 𝕜 : Set (BMO F μ)) := by
 
 /-- **VMO is complete**, as a closed subspace of BMO. -/
 instance instCompleteSpace [ProperSpace X] [IsFiniteMeasureOnCompacts μ] [CompleteSpace F] :
-    CompleteSpace (VMO F μ 𝕜) :=
+    CompleteSpace (VMO F μ) :=
   isClosed.completeSpace_coe
 
 end VMO
-
-end VMO
-
-/-! ### Finite-dimensional spaces -/
-
-section FiniteDimensional
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {ν : Measure E} [ν.IsAddHaarMeasure]
-
-/-- **Sarason's theorem**: on a finite-dimensional space with an additive Haar measure, VMO is the
-closure in BMO of the set of classes of uniformly continuous functions. -/
-theorem VMO.eq_closure_uniformContinuous [CompleteSpace F] {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] :
-    (VMO F ν 𝕜 : Set (BMO F ν)) =
-      closure {f : BMO F ν | ∃ g : E → F, UniformContinuous g ∧ f =ᵐ[ν] g} := by
-  refine Subset.antisymm (fun f hf => ?_) (closure_minimal ?_ VMO.isClosed)
-  · obtain ⟨g, hg, hgb, hlim⟩ := MemVMO.exists_tendsto_bmoSeminorm_sub hf
-    refine mem_closure_of_tendsto (f := fun k => (hgb k).toBMO (g k))
-      (tendsto_iff_edist_tendsto_0.2 (hlim.congr fun k => ?_))
-      (Eventually.of_forall fun k => ⟨g k, hg k, (hgb k).coeFn_toBMO⟩)
-    rw [edist_comm, BMO.edist_def]
-    exact bmoSeminorm_congr_ae ((ae_eq_refl _).sub (hgb k).coeFn_toBMO.symm)
-  · rintro f ⟨g, hg, hfg⟩
-    exact (hg.memVMO ((BMO.memBMO f).congr_ae hfg)).congr_ae hfg.symm
-
-/-- On a nontrivial finite-dimensional space, VMO is a proper subspace of BMO: it does not contain
-`log ‖x‖`. -/
-theorem VMO.ne_top [Nontrivial E] : VMO ℝ ν ℝ ≠ ⊤ := fun h =>
-  not_memVMO_log_norm (μ := ν) <|
-    (VMO.toBMO_mem_VMO_iff (𝕜 := ℝ) memBMO_log_norm).1 (h ▸ Submodule.mem_top)
-
-/-- On a nontrivial finite-dimensional space, the inclusion `L^∞ → BMO` is not surjective: `log ‖x‖`
-is in BMO and is not essentially bounded. -/
-theorem BMO.not_surjective_ofLpTop [Nontrivial E] :
-    ¬ Function.Surjective (BMO.ofLpTop ℝ ν ℝ) := fun h => by
-  obtain ⟨f, hf⟩ := h (memBMO_log_norm.toBMO fun x : E => Real.log ‖x‖)
-  refine not_memLp_top_log_norm (μ := ν) ((Lp.memLp f).ae_eq ?_)
-  exact (BMO.coeFn_ofLpTop ℝ f).symm.trans (hf ▸ memBMO_log_norm.coeFn_toBMO)
-
-end FiniteDimensional
 
 end TauCeti

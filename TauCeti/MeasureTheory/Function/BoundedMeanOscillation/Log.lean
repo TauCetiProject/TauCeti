@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
+public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Space
 import Mathlib.Analysis.Normed.Order.Lattice
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Layercake
@@ -59,6 +60,9 @@ The function `log (1 + log⁺ ‖x‖⁻¹)`, which vanishes for `‖x‖ ≥ 1`
 * `TauCeti.memVMO_log_one_add_posLog_norm_inv`,
   `TauCeti.not_memLp_top_log_one_add_posLog_norm_inv`: `log (1 + log⁺ ‖·‖⁻¹)` has vanishing mean
   oscillation and is not essentially bounded.
+* `TauCeti.VMO.ne_top`, `TauCeti.BMO.not_surjective_ofLpTop`: for a nontrivial complete codomain,
+  `log ‖·‖` times a unit vector shows that the space `TauCeti.VMO` is a proper subspace of
+  `TauCeti.BMO`, and that the map `TauCeti.BMO.ofLpTop` from `L^∞` to BMO is not surjective.
 
 ## The bounds
 
@@ -456,5 +460,37 @@ theorem not_memLp_top_log_one_add_posLog_norm_inv [μ.IsOpenPosMeasure] [NullSin
   refine hpos.ne' (measure_mono_null (fun y hy => ?_) (ae_iff.1 (eventually_map.1 hC)))
   rw [mem_ofPred_eq, not_le, ← NNReal.coe_lt_coe, coe_nnNorm, Real.norm_eq_abs]
   exact (hos ⟨hy.1, hy.2⟩).trans_le (le_abs_self _)
+
+/-! ### The spaces BMO and VMO -/
+
+section Space
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [Nontrivial F]
+
+/-- On a nontrivial finite-dimensional space, with values in a nontrivial Banach space, VMO is a
+proper subspace of BMO: it does not contain `log ‖x‖ • v` for a unit vector `v`. -/
+theorem VMO.ne_top [Nontrivial E] : VMO F μ ≠ ⊤ := fun h => by
+  obtain ⟨v, hv⟩ := exists_norm_eq F zero_le_one
+  set L := LinearIsometry.toSpanSingleton ℝ F hv
+  have hb : MemBMO (L ∘ fun x : E => Real.log ‖x‖) μ := L.memBMO_comp_iff.2 memBMO_log_norm
+  exact not_memVMO_log_norm (μ := μ) <| L.memVMO_comp_iff.1 <|
+    (VMO.toBMO_mem_VMO_iff hb).1 (h ▸ AddSubgroup.mem_top _)
+
+/-- On a nontrivial finite-dimensional space, with values in a nontrivial Banach space, the
+inclusion `L^∞ → BMO` is not surjective: `log ‖x‖ • v`, for a unit vector `v`, is in BMO and is not
+essentially bounded. -/
+theorem BMO.not_surjective_ofLpTop [Nontrivial E] {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] : ¬ Function.Surjective (BMO.ofLpTop F μ 𝕜) := fun h => by
+  obtain ⟨v, hv⟩ := exists_norm_eq F zero_le_one
+  set L := LinearIsometry.toSpanSingleton ℝ F hv
+  have hb : MemBMO (L ∘ fun x : E => Real.log ‖x‖) μ := L.memBMO_comp_iff.2 memBMO_log_norm
+  obtain ⟨f, hf⟩ := h (hb.toBMO _)
+  have hfL : (f : E → F) =ᵐ[μ] L ∘ fun x : E => Real.log ‖x‖ :=
+    (BMO.coeFn_ofLpTop 𝕜 f).symm.trans (hf ▸ hb.coeFn_toBMO)
+  exact not_memLp_top_log_norm (μ := μ) <| ((Lp.memLp f).ae_eq hfL).of_le
+    memBMO_log_norm.locallyIntegrable.aestronglyMeasurable
+    (Eventually.of_forall fun x => (L.norm_map _).ge)
+
+end Space
 
 end TauCeti

@@ -90,8 +90,8 @@ private theorem eNorm_lpTopToBMOFun_le (h : HasStandardKernel T K C δ)
       2 * ((2 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ‖T‖ₑ + C * volume (ball (0 : V) 1) *
         ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1))) * ‖f‖ₑ := by
   obtain ⟨g, hg⟩ := h.exists_isApplyModConst (Lp.memLp f)
-  rw [h.lpTopToBMOFun_eq hg, ← ofReal_norm, SeparationQuotient.norm_mk, ofReal_norm, BMO.eNorm_def,
-    bmoSeminorm_congr_ae (MemBMO.coeFn_toBMO _), Lp.eNorm_def]
+  rw [h.lpTopToBMOFun_eq hg, ← ofReal_norm, SeparationQuotient.norm_mk, ofReal_norm,
+    BMO.eNorm_toBMO, Lp.eNorm_def]
   exact hg.bmoSeminorm_le h (Lp.memLp f)
 
 /-- **Calderón–Zygmund operators map `L^∞` to BMO.** The extension of an operator `T` on `L²` with a
