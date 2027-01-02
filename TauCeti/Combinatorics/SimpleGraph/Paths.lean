@@ -45,6 +45,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
   to a path avoiding it.
 * `SimpleGraph.Walk.IsCycle.exists_isCycle_snd_eq_edges_perm`: a cycle can start with any
   of its edges in either direction, preserving the multiset of edges.
+* `SimpleGraph.Walk.IsCycle.internallyDisjoint_reverse_of_append`: the two arcs of a cycle
+  written as a concatenation share only their ends.
 * `SimpleGraph.Walk.IsCycle.card_support_toFinset`, `SimpleGraph.Walk.IsCycle.isPath_dropUntil`,
   and `SimpleGraph.Walk.IsCycle.exists_two_paths`: basic cardinality and two-arc decomposition
   lemmas for cycles.
@@ -126,27 +128,24 @@ theorem InternallyDisjoint.isCycle_append_reverse (h : p.InternallyDisjoint q) (
     push Not at hlength
     exact hpq (Walk.eq_of_length_le_one hlength.1 (by simpa using hlength.2))
 
+/-- The two arcs of a cycle written as a concatenation are internally disjoint. -/
+theorem IsCycle.internallyDisjoint_reverse_of_append {p : G.Walk s t} {q : G.Walk t s}
+    (hc : (p.append q).IsCycle) : p.InternallyDisjoint q.reverse := by
+  have hnodup := hc.support_nodup
+  rw [tail_support_append, List.nodup_append'] at hnodup
+  intro x hxp hxq
+  rw [support_reverse, List.mem_reverse] at hxq
+  by_contra! hx
+  exact hnodup.2.2 ((p.mem_support_iff.mp hxp).resolve_left hx.1)
+    ((q.mem_support_iff.mp hxq).resolve_left hx.2)
+
 /-- The two arcs obtained by splitting a cycle at a vertex are internally disjoint walks with the
 same endpoints. -/
 theorem IsCycle.takeUntil_internallyDisjoint_dropUntil_reverse [DecidableEq V]
     {c : G.Walk s s} (hc : c.IsCycle)
     (ht : t ∈ c.support) :
-    (c.takeUntil t ht).InternallyDisjoint (c.dropUntil t ht).reverse := by
-  have hdisj : (c.takeUntil t ht).support.tail.Disjoint
-      (c.dropUntil t ht).support.tail := by
-    have hnodup := hc.support_nodup
-    rw [← c.take_spec ht, Walk.tail_support_append, List.nodup_append'] at hnodup
-    exact hnodup.2.2
-  intro x hxp hxq
-  have hxq' : x ∈ (c.dropUntil t ht).support := by simpa using hxq
-  by_cases hxs : x = s
-  · exact .inl hxs
-  by_cases hxt : x = t
-  · exact .inr hxt
-  exfalso
-  apply hdisj
-  · exact ((c.takeUntil t ht).mem_support_iff.mp hxp).resolve_left hxs
-  · exact ((c.dropUntil t ht).mem_support_iff.mp hxq').resolve_left hxt
+    (c.takeUntil t ht).InternallyDisjoint (c.dropUntil t ht).reverse :=
+  IsCycle.internallyDisjoint_reverse_of_append (by rwa [c.take_spec ht])
 
 /-- A walk between distinct nonadjacent vertices visits a vertex other than its endpoints. -/
 theorem exists_mem_support_ne_ne (hst : s ≠ t) (hadj : ¬G.Adj s t) (p : G.Walk s t) :

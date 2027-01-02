@@ -11,7 +11,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Walk.Maps
 # Mapping concatenated walks and induced walks
 
 Walk maps commute with adding a final edge. Mapping a walk from an induced graph back to
-its ambient graph keeps every vertex in the inducing set. These facts let path constructions
+its ambient graph keeps every vertex in the inducing set. Transferring a walk to another graph
+with the same edges keeps the vertex at each position. These facts let path constructions
 transport one-edge extensions and control the vertices used by the transported path.
 -/
 
@@ -26,6 +27,12 @@ variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 theorem map_concat (f : G →g H) {u v w : V} (p : G.Walk u v) (h : G.Adj v w) :
     (p.concat h).map f = (p.map f).concat (f.map_adj h) := by
   simp only [concat_eq_append, map_append, map_cons, map_nil]
+
+/-- Transferring a walk to another graph keeps the vertex at each position. -/
+@[simp]
+theorem getVert_transfer {K : SimpleGraph V} {u v : V} (p : G.Walk u v)
+    (h : ∀ e ∈ p.edges, e ∈ K.edgeSet) (n : ℕ) : (p.transfer K h).getVert n = p.getVert n := by
+  rw [getVert_eq_getD_support, getVert_eq_getD_support, support_transfer]
 
 /-- All vertices of an induced walk mapped to the ambient graph lie in the inducing set. -/
 theorem forall_mem_support_map_induce {s : Set V} {u v : s} (p : (G.induce s).Walk u v) :
