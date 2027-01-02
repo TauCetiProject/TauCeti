@@ -633,6 +633,7 @@ theorem map_extendScalars_of {R S : Type u} [CommRing R] [CommRing S] (φ : R �
         (SplitK0.of.{u} (FiniteProjectiveModules.of R M)) =
       (letI := φ.toAlgebra; SplitK0.of.{u} (FiniteProjectiveModules.of S (S ⊗[R] M))) :=
   letI := φ.toAlgebra
+  -- The structure map of `φ.toAlgebra` is `φ` by definition.
   map_extendScalars_algebraMap_of M
 
 variable (f) in

@@ -149,6 +149,8 @@ theorem conflation_iff (S : ShortComplex (finiteProjectiveActions R G).FullSubca
       (S.map (forget R G)).ShortExact := by
   rw [finiteProjectiveActionsExactStructure, ExactStructure.fullSubcategory_conflation_iff,
     ExactStructure.abelian_conflation]
+  -- `forget R G` is by definition the inclusion into all actions followed by `Action.forget`, and
+  -- mapping a short complex along a composite functor is mapping it twice.
   exact ⟨fun h ↦ h.map_of_exact (Action.forget _ G),
     fun h ↦ ShortExact.reflects_shortExact_of_faithful (Action.forget _ G) h⟩
 
@@ -189,6 +191,7 @@ def homMk {ρ : Representation R G M} {σ : Representation R G N} (φ : M →ₗ
     (h : ∀ g, φ ∘ₗ ρ g = σ g ∘ₗ φ) : of ρ ⟶ of σ :=
   ObjectProperty.homMk ⟨ModuleCat.ofHom φ, fun g ↦ by
     rw [of_obj_ρ_apply, of_obj_ρ_apply]
+    -- `End.of` is the identity, and composition in `ModuleCat` is composition of linear maps.
     exact ModuleCat.hom_ext (h g)⟩
 
 /-- The linear map underlying `homMk φ h` is `φ`. -/
@@ -202,6 +205,7 @@ def isoMk {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[
     (h : ∀ g, e.toLinearMap ∘ₗ ρ g = σ g ∘ₗ e.toLinearMap) : of ρ ≅ of σ :=
   ObjectProperty.isoMk _ (Action.mkIso e.toModuleIso fun g ↦ by
     rw [of_obj_ρ_apply, of_obj_ρ_apply]
+    -- `End.of` is the identity, and composition in `ModuleCat` is composition of linear maps.
     exact ModuleCat.hom_ext (h g))
 
 /-- The linear map underlying `isoMk e h` is `e`. -/
@@ -276,7 +280,9 @@ instance : (finiteProjectiveActions R G).IsMonoidal :=
 
 noncomputable instance : (forget R G).Monoidal := inferInstanceAs (_ ⋙ _).Monoidal
 
--- Conflations split on underlying modules, and tensoring preserves split sequences.
+-- Conflations split on underlying modules, and tensoring preserves split sequences. Mapping a short
+-- complex along a composite functor is by definition mapping it twice, so `s.map` is a splitting of
+-- the image of `S` under `forget R G` followed by the tensor product, as `mapNatIso` requires.
 /-- The tensor product of actions on finite projective modules is biexact. -/
 instance : (finiteProjectiveActionsExactStructure R G).IsMonoidal where
   isConflationExact_tensorLeft X := ⟨fun {S} hS ↦ by
@@ -398,6 +404,7 @@ noncomputable def extendScalarsIso [Algebra R S] {M : Type u} [AddCommGroup M] [
     fun g ↦ by
       rw [extendScalars_obj_obj_ρ_apply, of_obj_ρ_apply, of_obj_ρ_apply,
         Representation.baseChange_apply]
+      -- `End.of` is the identity, and the module underlying `of ρ` is `M` by definition.
       exact ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (ModuleCat.ofHom (ρ g)))
 
 section
