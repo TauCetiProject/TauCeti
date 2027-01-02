@@ -187,10 +187,8 @@ theorem constantTerm_indicatorDoubleCoset_comp_sort (hϖ : Irreducible ϖ)
   rw [constantTerm_eq_apply hϖ hπ fun c hc _ hcb ↦ by_contra fun h ↦
     hcb (eq_comp_sort_of_indicatorDoubleCoset_apply_diagGL_zpow_ne_zero hϖ hπ hc h),
     coe_indicatorDoubleCoset, Set.indicator_of_mem ?_, Pi.one_apply]
-  have h := permutationGL_mul_diagGL_mul_inv (Tuple.sort b)⁻¹ fun i ↦ π ^ b i
-  rw [inv_inv] at h
-  exact DoubleCoset.mem_doubleCoset.2 ⟨_, permutationGL_mem_integralGL _, _,
-    inv_mem (permutationGL_mem_integralGL (Tuple.sort b)⁻¹), h.symm⟩
+  exact doubleCoset_diagGL_comp_perm (algebraMap R K) (fun i ↦ π ^ b i) (Tuple.sort b) ▸
+    DoubleCoset.mem_doubleCoset_self _ _ _
 
 /-- For monotone `b`, the constant term of the indicator function of `GL_n(R) ϖ ^ b GL_n(R)` at `b`
 itself is `1`. -/

@@ -488,13 +488,12 @@ private theorem apply_swap_mul_transvectionUnit_mul_transvectionUnit_symm (hϖ :
 
 end Opposite
 
-/-- **The rank one step.** Let the residue field be finite, and let `Ψ` be left
-invariant under the upper unitriangular matrices, right invariant under `GL_m(R)`, and suppose that
-its values at the matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for the covering pair
-`i ⋖ j`. For every `y`, the sums of `Ψ (s u(e) y)` and of
-`Ψ (v(ϖ e) y)` over the classes `e` modulo `ϖ ^ M` agree if `M` is large. Here `s` is the
-permutation matrix of the transposition of `i` and `j`, and `u` and `v` are the transvections at
-`(i, j)` and `(j, i)`. -/
+/-- **The rank one step.** Let the residue field be finite, and let `Ψ` be left invariant under
+the upper unitriangular matrices, right invariant under `GL_m(R)`, and suppose that its values at
+the matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for the covering pair `i ⋖ j`. For every
+`y`, the sums of `Ψ (s u(e) y)` and of `Ψ (v(ϖ e) y)` over the classes `e` modulo `ϖ ^ M` agree if
+`M` is large. Here `s` is the permutation matrix of the transposition of `i` and `j`, and `u` and
+`v` are the transvections at `(i, j)` and `(j, i)`. -/
 theorem exists_forall_finsum_apply_swap_mul_eq [IsFractionRing R K] [Finite (ResidueField R)]
     [Field V]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)

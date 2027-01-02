@@ -31,7 +31,7 @@ invertible.
 
 * `HeckeRing.GLn.constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood`: Macdonald's
   formula for the constant terms.
-* `zpow_mul_constantTerm_indicatorDoubleCoset_add_const_eq_zpow_mul_coeff_hallLittlewood`:
+* `HeckeRing.GLn.zpow_mul_constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood`:
   the normalized form, over a ring with a square root `s` of `q`. For a decreasing `λ` in `ℕ ^ n`
   and an integer `c`, the coefficient at `a + c`, with `a` in `ℕ ^ n`, of the normalized Satake
   transform of the indicator function of `GL_n(R) ϖ ^ (λ + c) GL_n(R)` is `s ^ ⟨λ, 2ρ⟩` times the
@@ -391,7 +391,7 @@ then one can take `s = q₀` in a ring where `q₀` is a unit. Since the constan
 integral vectors vanish, by `HeckeRing.GLn.majorizes_of_constantTerm_indicatorDoubleCoset_ne_zero`,
 the formula for `c = 0` then says that the normalized Satake transform of the indicator function of
 `GL_n(R) ϖ ^ λ GL_n(R)` is `q₀ ^ ⟨λ, 2ρ⟩ P_λ(x; q₀⁻²)`. -/
-theorem zpow_mul_constantTerm_indicatorDoubleCoset_add_const_eq_zpow_mul_coeff_hallLittlewood
+theorem zpow_mul_constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood
     {A : Type*} [CommRing A] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {s : Aˣ}
     (hs : (s : A) ^ 2 = Nat.card (ResidueField R)) {lam : Fin n → ℕ} (hlam : Antitone lam)
     (a : Fin n → ℕ) (c : ℤ)

@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.B
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.NumberTheory.HeckeRing.Commensurated
-import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
+import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Spherical averages of functions invariant under unitriangular matrices
@@ -215,7 +216,7 @@ private theorem natCast_card_map_toPermHom_ne_zero [Field V]
     (hN : ∀ g ∈ (GeneralLinearGroup.map (n := Fin n)
       (Ideal.Quotient.mk (maximalIdeal R ^ (N + 1)))).ker, g • x₀ = x₀) :
     (Nat.card ((iwahoriOne (Fin n) R).map (MulAction.toPermHom _ X)) : V) ≠ 0 := by
-  have : Finite (ResidueField R) := Nat.finite_of_card_ne_zero fun h ↦ hq (by simp [h])
+  have : Finite (ResidueField R) := finite_of_natCast_card_ne_zero hq
   have := Fintype.ofFinite (ResidueField R)
   obtain ⟨p, hp⟩ := CharP.exists (ResidueField R)
   obtain ⟨k, hprime, hk⟩ := FiniteField.card (ResidueField R) p
@@ -261,7 +262,7 @@ private theorem actionSum_comp_swap_smul [Field V] (hq : (Nat.card (ResidueField
         (fun y ↦ f (permutationGL (k := R) (Equiv.swap i j) • y)) x =
       (iwahoriOne (Fin n) R).actionSum f x := by
   have := Fintype.ofFinite X
-  have : Finite (ResidueField R) := Nat.finite_of_card_ne_zero fun h ↦ hq (by simp [h])
+  have : Finite (ResidueField R) := finite_of_natCast_card_ne_zero hq
   have hlt := hij.1
   choose M hM using fun y : X ↦
     exists_forall_finsum_apply_swap_mul_eq hϖ hπ hN hK hij hrel (r y)
@@ -283,11 +284,8 @@ private theorem finite_of_mk_mem_iff [Finite (ResidueField R)] {D : GL (Fin n) K
     {X : Set (GL (Fin n) K ⧸ integralGL R K (Fin n))}
     (hX : ∀ g : GL (Fin n) K, QuotientGroup.mk g ∈ X ↔ g ∈ DoubleCoset.doubleCoset D
       (integralGL R K (Fin n) : Set (GL (Fin n) K)) (integralGL R K (Fin n))) : X.Finite := by
-  refine (Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset (integralGL R K (Fin n)) ℕ
-    D).isHeckeFunction.finite_support.subset fun x hx ↦ ?_
-  rw [Set.mem_ofPred_eq, ← Function.mem_support,
-    Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset, ← hX, QuotientGroup.out_eq']
-  exact hx
+  refine ((Subgroup.isCosetSystem_out_mul _ _ D).finite_iff.1 inferInstance).subset fun x hx ↦
+    ⟨x.out, (hX _).1 (by rwa [QuotientGroup.out_eq']), QuotientGroup.out_eq' x⟩
 
 /-- Let `Ψ` have values in a field in which the number of elements of the residue field of `R` is
 not zero. Suppose that `Ψ` is left invariant under the upper unitriangular matrices and right
@@ -311,7 +309,7 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Field V] (hq : (Nat.card (ResidueFie
       (integralGL R K (Fin n) : Set (GL (Fin n) K)) (integralGL R K (Fin n))) :
     ∑ᶠ x ∈ X, Ψ x.out = Nat.card X • Ψ (GeneralLinearGroup.diagonal fun l ↦ π ^ lam l) := by
   set D : GL (Fin n) K := GeneralLinearGroup.diagonal fun l ↦ π ^ lam l
-  have : Finite (ResidueField R) := Nat.finite_of_card_ne_zero fun h ↦ hq (by simp [h])
+  have : Finite (ResidueField R) := finite_of_natCast_card_ne_zero hq
   have hmk (g : GL (Fin n) K) :
       Ψ (QuotientGroup.mk g : GL (Fin n) K ⧸ integralGL R K (Fin n)).out = Ψ g :=
     QuotientGroup.apply_out_mk hK g
