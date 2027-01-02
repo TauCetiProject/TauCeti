@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.Ring.Colimits
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Restriction.Monoidal
 
 /-!
 # The rank of a finite locally free sheaf of modules on a topological space
@@ -22,7 +21,7 @@ constant function `X → ℕ`. It is intended for schemes and adic spaces, whose
 ## Main declarations
 
 * `TauCeti.SheafOfModules.natCard_generatingSections_eq_of_mem`: two bases over open neighbourhoods
-  of a point with nonzero stalk have the same number of elements;
+  of a point with nonzero stalk have the same `Nat.card`, with infinite bases counted as `0`;
 * `SheafOfModules.isFiniteLocallyFree.exists_generatingSections`: a finite locally free sheaf has a
   finite basis near every point, and two of them have finite bases over a common neighbourhood
   (`SheafOfModules.isFiniteLocallyFree.exists_generatingSections_pair`);
@@ -136,8 +135,9 @@ theorem rank_apply_eq_natCard (hM : isFiniteLocallyFree (ringCatSheaf R) M) {U :
   rankAt_eq hM hx σ
 
 /-- Isomorphic finite locally free sheaves of modules have the same rank. -/
-theorem rank_eq_of_iso (hM : isFiniteLocallyFree (ringCatSheaf R) M)
-    (hN : isFiniteLocallyFree (ringCatSheaf R) N) (e : M ≅ N) : hM.rank = hN.rank := by
+theorem rank_eq_of_iso (hM : isFiniteLocallyFree (ringCatSheaf R) M) (e : M ≅ N) :
+    hM.rank = ((isFiniteLocallyFree (ringCatSheaf R)).prop_of_iso e hM).rank := by
+  have hN := (isFiniteLocallyFree (ringCatSheaf R)).prop_of_iso e hM
   ext x
   obtain ⟨U, hx, σ, hσ, -⟩ := hM.exists_generatingSections x
   let p := ((overFunctor (ringCatSheaf R) U).mapIso e).hom
@@ -147,20 +147,26 @@ theorem rank_eq_of_iso (hM : isFiniteLocallyFree (ringCatSheaf R) M)
 
 /-- The rank of a tensor product is the product of the ranks of its factors. -/
 theorem rank_tensor (hM : isFiniteLocallyFree (ringCatSheaf R) M)
-    (hN : isFiniteLocallyFree (ringCatSheaf R) N)
-    (hMN : isFiniteLocallyFree (ringCatSheaf R) (M ⊗ N)) : hMN.rank = hM.rank * hN.rank := by
+    (hN : isFiniteLocallyFree (ringCatSheaf R) N) :
+    rank (ObjectProperty.prop_tensor hM hN : isFiniteLocallyFree (ringCatSheaf R) (M ⊗ N)) =
+      hM.rank * hN.rank := by
+  have hMN : isFiniteLocallyFree (ringCatSheaf R) (M ⊗ N) := ObjectProperty.prop_tensor hM hN
   ext x
   obtain ⟨W, hx, σ, τ, hσ, -, hτ, -⟩ := hM.exists_generatingSections_pair hN x
   -- Instance search does not recognize `(ringCatSheaf R).over W` as `ringCatSheaf (R.over W)`.
   let _ : MonoidalCategory (SheafOfModules.{u} ((ringCatSheaf R).over W)) :=
     monoidalCategory (R.over W)
-  -- The basis of the free sheaf on `σ.I × τ.I`, transported to the restricted tensor product.
-  let e : (M ⊗ N).over W ≅ free (R := (ringCatSheaf R).over W) (σ.I × τ.I) :=
-    overTensorIso M N W ≪≫ tensorIso (asIso σ.π).symm (asIso τ.π).symm ≪≫
-      freeTensorFreeIso σ.I τ.I
-  let ρ := GeneratingSections.equivOfIso e.symm (free.generatingSections (σ.I × τ.I))
-  have hρ : Nat.card ρ.I = Nat.card σ.I * Nat.card τ.I := by
-    rw [GeneratingSections.equivOfIso_apply_I, free.generatingSections_I, Nat.card_prod]
+  -- The tensor product of the two bases, transported to the restricted tensor product.
+  -- The restricted sheaf of rings and the instances are given explicitly, as in
+  -- `LocalGeneratorsData.tensor`: elaborating them by unification is very slow.
+  let t := GeneratingSections.tensor (R := R.over W) σ τ
+  have ht : IsIso t.π := @GeneratingSections.isIso_tensor_π _ _ _ (R.over W) _ _ σ τ hσ hτ
+  have : IsIso (overTensorIso M N W).inv := Iso.isIso_inv _
+  let ρ : ((M ⊗ N).over W).GeneratingSections :=
+    @GeneratingSections.ofEpi _ _ _ ((ringCatSheaf R).over W) _ _ _ _ t (overTensorIso M N W).inv
+      (@IsIso.epi_of_iso _ _ _ _ (overTensorIso M N W).inv (Iso.isIso_inv _))
+  have : IsIso ρ.π := GeneratingSections.isIso_ofEpi_π t (overTensorIso M N W).inv ht
+  have hρ : Nat.card ρ.I = Nat.card σ.I * Nat.card τ.I := Nat.card_prod σ.I τ.I
   rw [mul_apply, hMN.rank_apply_eq_natCard hx ρ, hM.rank_apply_eq_natCard hx σ,
     hN.rank_apply_eq_natCard hx τ, hρ]
 
