@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 /-!
 # The divergence function of total variation
 
-The total variation distance of two measures is their `f`-divergence for the function
+The total variation distance of two finite measures is their `f`-divergence for the function
 `x ↦ |1 - x|`. This file defines that divergence function, `TauCeti.tvDivFun`, and computes its
 values, its real function and its right derivative. The right derivative jumps from `-1` to `1` at
 the point `1`, which is the only zero of the function.
@@ -79,6 +79,7 @@ theorem realFun_tvDivFun {x : ℝ} (hx : 0 ≤ x) : tvDivFun.realFun x = |1 - x|
     Real.dist_eq, abs_sub_comm]
 
 /-- The right derivative of `tvDivFun` is `-1` on `[0, 1)`. -/
+@[simp]
 theorem rightDeriv_tvDivFun_of_lt_one {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) :
     tvDivFun.rightDeriv x = -1 := by
   have h : tvDivFun.realFun =ᶠ[𝓝[≥] x] fun y ↦ 1 - y := by
@@ -90,6 +91,7 @@ theorem rightDeriv_tvDivFun_of_lt_one {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) :
   exact ((hasDerivAt_id' x).const_sub 1).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi x)
 
 /-- The right derivative of `tvDivFun` is `1` on `[1, ∞)`. -/
+@[simp]
 theorem rightDeriv_tvDivFun_of_one_le {x : ℝ} (hx : 1 ≤ x) : tvDivFun.rightDeriv x = 1 := by
   have h : EqOn tvDivFun.realFun (fun y ↦ y - 1) (Ici x) := fun y hy ↦ by
     have hy1 : 1 ≤ y := hx.trans hy

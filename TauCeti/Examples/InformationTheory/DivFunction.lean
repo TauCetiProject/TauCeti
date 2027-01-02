@@ -42,15 +42,21 @@ example : tvDivFun (ENNReal.ofReal (1 / 2)) = ENNReal.ofReal (1 / 2) := by
 /-! ### The Kullback–Leibler divergence -/
 
 /-- Without the correction `1 - x`, the function `x * log x` is negative on `(0, 1)`, and its
-divergence function vanishes there. It is not the Kullback–Leibler function. -/
-example {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+divergence function vanishes there. It is not the Kullback–Leibler function. At the points `x ≤ 0`,
+`ENNReal.ofReal x` is `0`, so that no lower bound on `x` is needed. -/
+example {x : ℝ} (hx1 : x < 1) :
     DivFunction.ofReal (fun x ↦ x * Real.log x)
         (Real.convexOn_mul_log.subset (Ioi_subset_Ici le_rfl) (convex_Ioi 0)) (by simp)
         (ENNReal.ofReal x) = 0 ∧
       klDivFun (ENNReal.ofReal x) ≠ 0 := by
   constructor
-  · rw [DivFunction.ofReal_apply_ennrealOfReal hx0, ENNReal.ofReal_eq_zero]
-    exact mul_nonpos_of_nonneg_of_nonpos hx0.le (Real.log_nonpos hx0.le hx1.le)
+  · have h : (ENNReal.ofReal x).toReal ≤ 1 := by
+      rw [ENNReal.toReal_ofReal']
+      exact max_le hx1.le zero_le_one
+    rw [DivFunction.ofReal_apply_of_continuousWithinAt
+      Real.continuous_mul_log.continuousWithinAt ENNReal.ofReal_ne_top, ENNReal.ofReal_eq_zero]
+    exact mul_nonpos_of_nonneg_of_nonpos ENNReal.toReal_nonneg
+      (Real.log_nonpos ENNReal.toReal_nonneg h)
   · rw [Ne, klDivFun_eq_zero_iff, ENNReal.ofReal_eq_one]
     exact hx1.ne
 

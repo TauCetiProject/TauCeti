@@ -75,6 +75,7 @@ theorem klDivFun_eq_zero_iff {x : ℝ≥0∞} : klDivFun x = 0 ↔ x = 1 :=
 
 /-- The right derivative of `klDivFun` is `log` on `[0, ∞)`. At `0`, where the function is not
 differentiable from the right, both are `0`. -/
+@[simp]
 theorem rightDeriv_klDivFun {x : ℝ} (hx : 0 ≤ x) : klDivFun.rightDeriv x = log x := by
   rw [klDivFun_def, DivFunction.rightDeriv_ofReal_of_continuousWithinAt
       continuous_klFun.continuousWithinAt hx

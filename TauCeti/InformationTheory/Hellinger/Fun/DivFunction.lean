@@ -111,14 +111,15 @@ theorem hellingerDivFun_apply_top (ha : 0 < a) : hellingerDivFun a ∞ = ∞ :=
   (hellingerDivFun a).apply_top_eq_zero_or_eq_top.resolve_left
     (by simp [hellingerDivFun_eq_zero_iff ha])
 
-/-- The right derivative of `hellingerDivFun a` on `(0, ∞)`, for an order `a ≠ 1`. At order `1`,
-see `rightDeriv_klDivFun`. -/
-theorem rightDeriv_hellingerDivFun (ha : 0 ≤ a) (ha1 : a ≠ 1) {x : ℝ} (hx : 0 < x) :
+/-- The right derivative of `hellingerDivFun a` at the points `x` of `[0, ∞)` with `x ≠ 0` or
+`1 ≤ a`, for an order `0 ≤ a` with `a ≠ 1`. At order `1`, see `rightDeriv_klDivFun`. -/
+theorem rightDeriv_hellingerDivFun (ha : 0 ≤ a) (ha1 : a ≠ 1) {x : ℝ} (hx : 0 ≤ x)
+    (hxa : x ≠ 0 ∨ 1 ≤ a) :
     (hellingerDivFun a).rightDeriv x = a * (x ^ (a - 1) - 1) / (a - 1) := by
   rw [hellingerDivFun_of_nonneg ha, DivFunction.rightDeriv_ofReal_of_continuousWithinAt
-      (continuous_hellingerFun ha).continuousWithinAt hx.le
-      (eventually_mem_nhdsWithin.mono fun y hy ↦ hellingerFun_nonneg ha (hx.le.trans hy)),
-    (hasDerivAt_hellingerFun ha1 (.inl hx.ne')).hasDerivWithinAt.derivWithin
+      (continuous_hellingerFun ha).continuousWithinAt hx
+      (eventually_mem_nhdsWithin.mono fun y hy ↦ hellingerFun_nonneg ha (hx.trans hy)),
+    (hasDerivAt_hellingerFun ha1 hxa).hasDerivWithinAt.derivWithin
       (uniqueDiffWithinAt_Ioi x)]
 
 @[simp]
