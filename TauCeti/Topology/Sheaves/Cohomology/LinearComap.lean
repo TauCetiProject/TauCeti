@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback.Comap
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution.Pullback.Comap
 public import TauCeti.Topology.Sheaves.Cohomology.Comap
 
 /-!
@@ -24,11 +24,12 @@ over `⊤` with `CategoryTheory.Sheaf.H` it is the additive map `TopCat.Hom.coho
 * `TopCat.Hom.cohomologyComapLinear`: the linear map induced by `φ : G ⟶ f_* F`. It is natural in
   the two sheaves (`cohomologyComapLinear_cohomologyMapLinear`,
   `cohomologyMapLinear_cohomologyComapLinear`) and functorial in the map of spaces
-  (`cohomologyComapLinear_id`, `cohomologyComapLinear_cohomologyComapLinear`).
+  (`cohomologyComapLinear_id`, `cohomologyComapLinear_cohomologyComapLinear`). In degree zero it is
+  the map `φ` on global sections (`cohomologyZeroSectionsLinearEquiv_cohomologyComapLinear`).
 * `TopCat.Hom.cohomologyPresheafObjIsoH_hom_cohomologyComapLinear`: the comparison with
   `TopCat.Hom.cohomologyComap`.
-* `TopCat.Hom.cohomologyComapLinear_resolutionClassLinear`: its value on the class of a global
-  section of a resolution.
+* `TopCat.Hom.cohomologyComapLinear_resolutionClassLinear`: its value on the class of a closed
+  global section of a resolution.
 
 ## References
 
@@ -92,6 +93,16 @@ lemma cohomologyMapLinear_cohomologyComapLinear
   LinearMap.congr_fun
     (CategoryTheory.Sheaf.H'.cohomologyMapLinear_comp_comapLinear (Opens.map f) φ β n ⊤) x
 
+/-- In degree zero, the linear pullback is the map `φ` on global sections. -/
+lemma cohomologyZeroSectionsLinearEquiv_cohomologyComapLinear
+    (φ : G ⟶ (Sheaf.pushforward (ModuleCat.{u} R) f).obj F)
+    (x : ((sheafCompose (Opens.grothendieckTopology Y)
+      (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj G).H'.{u} 0 (⊤ : Opens Y)) :
+    CategoryTheory.Sheaf.cohomologyZeroSectionsLinearEquiv F (⊤ : Opens X)
+        (f.cohomologyComapLinear φ 0 x) =
+      φ.hom.app (op ⊤) (CategoryTheory.Sheaf.cohomologyZeroSectionsLinearEquiv G ⊤ x) :=
+  CategoryTheory.Sheaf.H'.cohomologyZeroSectionsLinearEquiv_comapLinear (Opens.map f) φ ⊤ x
+
 /-- Under the identification of the cohomology over `⊤` with the cohomology of the space, the linear
 pullback is `TopCat.Hom.cohomologyComap` for the underlying abelian sheaves. -/
 theorem cohomologyPresheafObjIsoH_hom_cohomologyComapLinear
@@ -101,16 +112,20 @@ theorem cohomologyPresheafObjIsoH_hom_cohomologyComapLinear
     (((sheafCompose (Opens.grothendieckTopology X)
       (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).cohomologyPresheafObjIsoH n
         (isTerminalTop (α := Opens X))).hom (f.cohomologyComapLinear φ n x) =
-      f.cohomologyComap (CategoryTheory.Sheaf.H'.forgetPushforwardMap (Opens.map f) φ) n
+      f.cohomologyComap ((Opens.map f).forgetPushforwardMap φ) n
         ((((sheafCompose (Opens.grothendieckTopology Y)
           (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj G).cohomologyPresheafObjIsoH n
             (isTerminalTop (α := Opens Y))).hom x) := by
+  rw [cohomologyComapLinear_eq_comapLinear]
   refine (congrArg (((sheafCompose (Opens.grothendieckTopology X)
     (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).cohomologyPresheafObjIsoH n
       (isTerminalTop (α := Opens X))).hom
     (CategoryTheory.Sheaf.H'.comapLinear_apply (Opens.map f) φ n ⊤ x)).trans ?_
+  -- the inverse image of `⊤` is `⊤`, by definition
   refine (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_comap (Opens.map f)
     (isTerminalTop (α := Opens Y)) (isTerminalTop (α := Opens X)) _ n x).trans ?_
+  -- `Sheaf.pullbackPushforwardAdjunction` is `Functor.sheafAdjunctionContinuous` for `Opens.map f`,
+  -- by definition
   refine (CategoryTheory.Sheaf.H.map_homEquiv_symm_pullback
     (Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f) _ _ _).trans ?_
   exact (cohomologyComap_apply f _ n _).symm
@@ -164,10 +179,10 @@ theorem cohomologyComapLinear_cohomologyComapLinear {Z : TopCat.{u}} (g : Y ⟶ 
       (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).map_comp φ
         ((Sheaf.pushforward (ModuleCat.{u} R) g).map ψ)).symm
 
-/-- **The linear pullback on classes of sections.** Let `A` and `B` be resolutions of `G` and `F`,
-and let the morphisms `Ψ i : Aⁱ ⟶ f_* Bⁱ` commute with the differentials and extend `φ : G ⟶ f_* F`.
-Then the pullback along `φ` sends the class of a global section `s` of `Aⁿ` to the class of its
-image in the global sections of `Bⁿ`. -/
+/-- **The linear pullback on classes of closed sections.** Let `A` and `B` be resolutions of `G` and
+`F`, and let the morphisms `Ψ i : Aⁱ ⟶ f_* Bⁱ` commute with the differentials and extend
+`φ : G ⟶ f_* F`. Then the pullback along `φ` sends the class of a global section `s` of `Aⁿ` killed
+by the differential to the class of its image in the global sections of `Bⁿ`. -/
 theorem cohomologyComapLinear_resolutionClassLinear
     [(sheafCompose (Opens.grothendieckTopology Y)
       (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).PreservesHomology]
@@ -184,16 +199,13 @@ theorem cohomologyComapLinear_resolutionClassLinear
     (hΨ : ∀ i, A.d i (i + 1) ≫ Ψ (i + 1) =
       Ψ i ≫ (Sheaf.pushforward (ModuleCat.{u} R) f).map (B.d i (i + 1)))
     (hφ : ι ≫ Ψ 0 = φ ≫ (Sheaf.pushforward (ModuleCat.{u} R) f).map κ) {n : ℕ}
-    (s : LinearMap.ker ((A.d n (n + 1)).hom.app (op ⊤)).hom)
-    (t : LinearMap.ker ((B.d n (n + 1)).hom.app (op ⊤)).hom)
-    (hst : t.val = (Ψ n).hom.app (op ⊤) s.val) :
+    (s : LinearMap.ker ((A.d n (n + 1)).hom.app (op ⊤)).hom) :
     f.cohomologyComapLinear φ n
         (CategoryTheory.Sheaf.H'.resolutionClassLinear ι hι hι' hA ⊤ n s) =
-      CategoryTheory.Sheaf.H'.resolutionClassLinear κ hκ hκ' hB ⊤ n t :=
+      CategoryTheory.Sheaf.H'.resolutionClassLinear κ hκ hκ' hB ⊤ n
+        ⟨(Ψ n).hom.app (op ⊤) s.val,
+          (Opens.map f).d_hom_app_hom_app_eq_zero (CochainComplex.ofHom Ψ hΨ) s.property⟩ :=
   CategoryTheory.Sheaf.H'.comapLinear_resolutionClassLinear (Opens.map f) ι hι hι' hA κ hκ hκ' hB
-    { f := Ψ
-      comm' i j hij := by
-        obtain rfl : i + 1 = j := hij
-        exact (hΨ i).symm } hφ s t hst
+    (CochainComplex.ofHom Ψ hΨ) hφ s
 
 end TopCat.Hom

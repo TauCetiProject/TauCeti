@@ -74,6 +74,9 @@ sheaf with value a zero object.
   counits of the adjunctions between inverse and direct image.
 * `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
   is left exact and additive.
+* `TopCat.Sheaf.preservesFiniteLimits_pushforward`,
+  `TopCat.Sheaf.preservesZeroMorphisms_pushforward`: the direct image preserves finite limits and
+  zero morphisms.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
 * `TopCat.Sheaf.pullback_map_eq_of_forall_app_eq`: morphisms of sheaves which agree over an open set
   have equal inverse images along maps into this open set.
@@ -256,6 +259,31 @@ instance isRightAdjoint_pushforward_ofHom {X Y : Type w} [TopologicalSpace X] [T
 /-- The inverse image of sheaves with values in a preadditive category is additive. -/
 instance pullback_additive [Preadditive A] (f : X ⟶ Y) : (pullback A f).Additive :=
   inferInstanceAs ((Opens.map f).sheafPullback A _ _).Additive
+
+/-- Direct image of sheaves along a continuous map preserves finite limits. -/
+instance preservesFiniteLimits_pushforward {B : Type*} [Category* B] [HasFiniteLimits B]
+    (f : X ⟶ Y) : PreservesFiniteLimits (pushforward B f) :=
+  inferInstanceAs (PreservesFiniteLimits ((Opens.map f).sheafPushforwardContinuous B _ _))
+
+/-- Direct image of sheaves along a continuous map preserves zero morphisms. -/
+instance preservesZeroMorphisms_pushforward {B : Type*} [Category* B] [HasZeroMorphisms B]
+    (f : X ⟶ Y) : (pushforward B f).PreservesZeroMorphisms where
+  map_zero _ _ := rfl
+
+/-- The case of a bundled continuous map of
+`TopCat.Sheaf.preservesFiniteLimits_pushforward`. Instance search does not find it from the general
+case, since the carrier of `TopCat.of X` is unfolded. -/
+instance preservesFiniteLimits_pushforward_ofHom {B : Type*} [Category* B] [HasFiniteLimits B]
+    {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) :
+    PreservesFiniteLimits (pushforward B (TopCat.ofHom f)) :=
+  preservesFiniteLimits_pushforward _
+
+/-- The case of a bundled continuous map of
+`TopCat.Sheaf.preservesZeroMorphisms_pushforward`. -/
+instance preservesZeroMorphisms_pushforward_ofHom {B : Type*} [Category* B] [HasZeroMorphisms B]
+    {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) :
+    (pushforward B (TopCat.ofHom f)).PreservesZeroMorphisms :=
+  preservesZeroMorphisms_pushforward _
 
 /-- The inverse image of sheaves along the identity is the identity functor. -/
 noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=

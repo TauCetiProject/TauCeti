@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Sheaf.Resolution
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+public import TauCeti.Topology.Sheaves.Functors
 
 /-!
 # Pullback of the sheaves of forms of type `(p,q)` along holomorphic maps
@@ -32,6 +31,9 @@ and `M'`. A holomorphic map satisfies both conditions, by `ContMDiff.restrictSca
   (`TauCeti.typeFormsSheaf.globalSectionsEquiv_comap`).
 * `TauCeti.dolbeaultSheafComplex.comapX`: the same morphisms on the terms of the Dolbeault complex
   of sheaves. They commute with the differentials (`TauCeti.dolbeaultSheafComplex.d_comp_comapX`).
+* `TauCeti.Dolbeault.kernelDelBarComap`: the restriction of `TauCeti.typeFormsSheaf.comap` to the
+  kernels of `∂bar` on forms of type `(p,0)`. It is functorial
+  (`TauCeti.Dolbeault.kernelDelBarComap_id`, `TauCeti.Dolbeault.kernelDelBarComap_comp`).
 * `TauCeti.typeFormsSheaf.holomorphicInclusion_comp_comap`: compatibility with the inclusion of the
   sheaf of holomorphic functions.
 
@@ -93,7 +95,9 @@ def comap (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
       naturality U V i := ConcreteCategory.hom_ext _ _ fun s ↦
         have hi : Opens.comap ⟨f, hf.continuous⟩ V.unop ≤ Opens.comap ⟨f, hf.continuous⟩ U.unop :=
           fun _ hx ↦ i.unop.le hx
-        -- both sides are two successive pullbacks, along the sides of a commutative square
+        -- Both sides are two successive pullbacks, along the sides of a commutative square.
+        -- Composites are evaluated on sections one factor at a time, and the restriction map of the
+        -- direct image along `V ⊆ U` is the one along `f⁻¹(V) ⊆ f⁻¹(U)`, both by definition.
         (sectionsEquiv (Opens.comap ⟨f, hf.continuous⟩ V.unop)).injective <|
           (sectionsEquiv_comapApp hf hJ V.unop _).trans <|
           (congrArg (mpullbackType (hf.restrictPreimage V.unop)
@@ -126,6 +130,8 @@ theorem delBar_comp_comap (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
     delBar E' M' F p q ≫ comap hf hJ p (q + 1) = comap hf hJ p q ≫
       (TopCat.Sheaf.pushforward (ModuleCat.{max u v w} ℂ) (TopCat.ofHom ⟨f, hf.continuous⟩)).map
         (delBar E M F p q) :=
+  -- a composite is evaluated on sections one factor at a time, and the direct image of a morphism
+  -- over `U` is the morphism over `f⁻¹(U)`, both by definition
   Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ConcreteCategory.hom_ext _ _ fun s ↦
     (sectionsEquiv (Opens.comap ⟨f, hf.continuous⟩ U.unop)).injective <|
       (sectionsEquiv_comap hf hJ U.unop _).trans <|
@@ -136,6 +142,7 @@ theorem delBar_comp_comap (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
 
 /-- Pullback along the identity is the identity. The direct image along the identity of `M` is the
 sheaf itself, by definition. -/
+@[simp]
 theorem comap_id (p q : ℕ) :
     comap (F := F) contMDiff_id (isPseudoholomorphic_id (ofComplexManifold E M)) p q =
       𝟙 (typeFormsSheaf E M F p q) :=
@@ -161,6 +168,7 @@ theorem comap_comp {E'' : Type v} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ConcreteCategory.hom_ext _ _ fun s ↦
     (sectionsEquiv (Opens.comap ⟨g ∘ f, (hg.comp hf).continuous⟩ U.unop)).injective <| by
       refine (sectionsEquiv_comap (hg.comp hf) (hJ'.comp hJ) U.unop s).trans ?_
+      -- the direct image of a morphism over `U` is the morphism over `g⁻¹(U)`, by definition
       refine Eq.trans ?_ (sectionsEquiv_comap hf hJ (Opens.comap ⟨g, hg.continuous⟩ U.unop) _).symm
       refine Eq.trans ?_ (congrArg _ (sectionsEquiv_comap hg hJ' U.unop s).symm)
       exact LinearMap.congr_fun (mpullbackType_comp (hf.restrictPreimage _)
@@ -178,6 +186,8 @@ theorem globalSectionsEquiv_comap (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞
   rw [LinearEquiv.apply_symm_apply]
   refine ((LinearEquiv.symm_apply_eq _).1 <| (sectionsEquiv ⊤).injective ?_).symm
   refine (sectionsEquiv_globalSectionsEquiv_symm _).trans ?_
+  -- the preimage of `⊤` is `⊤`, so the sections of the direct image over `⊤` are the sections over
+  -- `⊤`, both by definition
   refine Eq.trans ?_ (sectionsEquiv_comap hf hJ ⊤ _).symm
   refine Eq.trans ?_ (congrArg _ (sectionsEquiv_globalSectionsEquiv_symm φ).symm)
   exact mpullbackType_mpullbackType_of_comp_eq (by rfl) _ _ _ _ _ _ _ _ p q φ
@@ -201,7 +211,7 @@ def comapX (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
 
 /-- Under the identification of the terms with the sheaves of forms of type `(p,q)`,
 `TauCeti.dolbeaultSheafComplex.comapX` is `TauCeti.typeFormsSheaf.comap`. -/
-theorem comapX_eq (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+theorem comapX_def (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
     (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p q : ℕ) :
     comapX (F := F) hf hJ p q =
       (dolbeaultSheafComplexXIso p q).hom ≫ typeFormsSheaf.comap hf hJ p q ≫
@@ -220,7 +230,7 @@ theorem d_comp_comapX (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
   have h : (dolbeaultSheafComplexXIso p q).inv ≫ (dolbeaultSheafComplex E M F p).d q (q + 1) =
       typeFormsSheaf.delBar E M F p q ≫ (dolbeaultSheafComplexXIso p (q + 1)).inv := by
     rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, dolbeaultSheafComplex_d]
-  simp only [comapX_eq, Category.assoc, ← Functor.map_comp, h]
+  simp only [comapX_def, Category.assoc, ← Functor.map_comp, h]
   rw [dolbeaultSheafComplex_d_assoc, typeFormsSheaf.delBar_comp_comap_assoc, Functor.map_comp]
 
 /-- On global sections, `TauCeti.dolbeaultSheafComplex.comapX` is the pullback of forms along
@@ -234,11 +244,78 @@ theorem globalSectionsEquiv_comapX (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') �
   refine (globalSectionsEquiv_apply p q _).trans ?_
   refine Eq.trans ?_ (typeFormsSheaf.globalSectionsEquiv_comap hf hJ _)
   refine congrArg (typeFormsSheaf.globalSectionsEquiv E M F p q) ?_
+  rw [comapX_def]
+  -- a composite of morphisms of sheaves is evaluated on sections one factor at a time, and a direct
+  -- image over `⊤` is the morphism over `⊤`, both by definition
   exact congr(($((dolbeaultSheafComplexXIso (E := E) (M := M) (F := F) p q).inv_hom_id)).hom.app
     (op ⊤) ((typeFormsSheaf.comap hf hJ p q).hom.app (op ⊤)
       ((dolbeaultSheafComplexXIso p q).hom.hom.app (op ⊤) s)))
 
 end dolbeaultSheafComplex
+
+/-! ### The kernel of `∂bar` on forms of type `(p,0)` -/
+
+namespace Dolbeault
+
+/-- Pullback of `∂bar`-closed forms of type `(p,0)` along a holomorphic map `f : M → M'`, as a
+morphism from the kernel of `∂bar` on `M'` to the direct image of the kernel of `∂bar` on `M`. -/
+def kernelDelBarComap (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p : ℕ) :
+    Limits.kernel (typeFormsSheaf.delBar E' M' F p 0) ⟶
+      (TopCat.Sheaf.pushforward (ModuleCat.{max u v w} ℂ) (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
+        (Limits.kernel (typeFormsSheaf.delBar E M F p 0)) :=
+  Limits.kernel.map _ _ (typeFormsSheaf.comap hf hJ p 0) (typeFormsSheaf.comap hf hJ p 1)
+      (typeFormsSheaf.delBar_comp_comap hf hJ p 0) ≫
+    (Limits.PreservesKernel.iso _ _).inv
+
+/-- The morphism `TauCeti.Dolbeault.kernelDelBarComap` is the restriction of the pullback of forms
+of type `(p,0)` to the kernels of `∂bar`. -/
+@[reassoc (attr := simp)]
+theorem kernelDelBarComap_comp_map_ι (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p : ℕ) :
+    kernelDelBarComap hf hJ p ≫
+        (TopCat.Sheaf.pushforward (ModuleCat.{max u v w} ℂ) (TopCat.ofHom ⟨f, hf.continuous⟩)).map
+          (Limits.kernel.ι (typeFormsSheaf.delBar E M F p 0)) =
+      Limits.kernel.ι (typeFormsSheaf.delBar E' M' F p 0) ≫ typeFormsSheaf.comap hf hJ p 0 := by
+  rw [kernelDelBarComap, Category.assoc, Limits.PreservesKernel.iso_inv_ι, Limits.kernel.lift_ι]
+
+/-- Pullback along the identity is the identity. The direct image along the identity of `M` is the
+sheaf itself, by definition. -/
+@[simp]
+theorem kernelDelBarComap_id (p : ℕ) :
+    kernelDelBarComap (F := F) contMDiff_id (isPseudoholomorphic_id (ofComplexManifold E M)) p =
+      𝟙 (Limits.kernel (typeFormsSheaf.delBar E M F p 0)) :=
+  (cancel_mono (Limits.kernel.ι (typeFormsSheaf.delBar E M F p 0))).1 <|
+    (kernelDelBarComap_comp_map_ι _ _ p).trans <|
+      (congrArg (Limits.kernel.ι (typeFormsSheaf.delBar E M F p 0) ≫ ·)
+        (typeFormsSheaf.comap_id p 0)).trans <|
+        (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- Pullback along `g ∘ f` is pullback along `g`, followed by the direct image along `g` of pullback
+along `f`. The direct image along `g ∘ f` is the direct image along `g` of that along `f`, by
+definition. -/
+theorem kernelDelBarComap_comp {E'' : Type v} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
+    {M'' : Type u} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℂ, E'') ∞ M'']
+    {g : M' → M''} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f)
+    (hg : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E'') ∞ g)
+    (hJ' : IsPseudoholomorphic (ofComplexManifold E' M') (ofComplexManifold E'' M'') g) (p : ℕ) :
+    kernelDelBarComap (F := F) (hg.comp hf) (hJ'.comp hJ) p = kernelDelBarComap hg hJ' p ≫
+      (TopCat.Sheaf.pushforward (ModuleCat.{max u v w} ℂ) (TopCat.ofHom ⟨g, hg.continuous⟩)).map
+        (kernelDelBarComap hf hJ p) := by
+  let Q := TopCat.Sheaf.pushforward (ModuleCat.{max u v w} ℂ) (TopCat.ofHom ⟨g, hg.continuous⟩)
+  refine (cancel_mono ((TopCat.Sheaf.pushforward (ModuleCat.{max u v w} ℂ)
+    (TopCat.ofHom ⟨g ∘ f, (hg.comp hf).continuous⟩)).map
+      (Limits.kernel.ι (typeFormsSheaf.delBar E M F p 0)))).1 ?_
+  refine (kernelDelBarComap_comp_map_ι (hg.comp hf) (hJ'.comp hJ) p).trans ?_
+  refine (congrArg (Limits.kernel.ι (typeFormsSheaf.delBar E'' M'' F p 0) ≫ ·)
+    (typeFormsSheaf.comap_comp hf hJ hg hJ' p 0)).trans ?_
+  refine (kernelDelBarComap_comp_map_ι_assoc hg hJ' p _).symm.trans ?_
+  refine Eq.trans ?_ (Category.assoc _ _ _).symm
+  exact congrArg (kernelDelBarComap hg hJ' p ≫ ·) <| (Q.map_comp _ _).symm.trans <|
+    (congrArg Q.map (kernelDelBarComap_comp_map_ι hf hJ p).symm).trans (Q.map_comp _ _)
+
+end Dolbeault
 
 end Comap
 
@@ -287,6 +364,7 @@ theorem holomorphicInclusion_comp_comap (hf : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, E
   refine Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_
   refine (sectionsEquiv.{max u v, v, 0} (Opens.comap ⟨f, hf.continuous⟩ U.unop)).injective ?_
   refine (sectionsEquiv_comap.{max u v, v, 0} hfr hJ U.unop _).trans ?_
+  -- the direct image of the inclusion over `U` is the inclusion over `f⁻¹(U)`, by definition
   refine mpullbackType_holomorphicInclusion.{u, v}
     (V := Opens.comap ⟨f, hf.continuous⟩ U.unop) _ _ s
     ((holomorphicStructureSheafModules.sheafHomOfContMDiff hf).hom.app U s) fun x ↦ ?_
