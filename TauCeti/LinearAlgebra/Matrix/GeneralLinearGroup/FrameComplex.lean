@@ -502,8 +502,8 @@ theorem MapsTo.chainComplexMap_f_hom_single {p : ℕ} (A : F.carrier p) (r : k) 
   have h1 : (F.chainComplexXIso k p).inv ≫ (h.chainComplexMap k).f p =
       (h.map p).toRepRes ≫ (Rep.resFunctor g).map (F'.chainComplexXIso k p).inv := by
     rw [chainComplexMap_f, Iso.inv_hom_id_assoc]
-  -- the value of the chain map lies in the restriction of `(F'.chainComplex k).X p`, whose carrier is
-  -- the original one by definition; the statement and the last step use this
+  -- the value of the chain map lies in the restriction of `(F'.chainComplex k).X p`, whose carrier
+  -- is the original one by definition; the statement and the last step use this
   refine (congr(($h1).hom (MonoidAlgebra.single A r))).trans ?_
   rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, MulActionHom.coe_toRepRes_hom,
     MonoidAlgebra.mapDomain_single]

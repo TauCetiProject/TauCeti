@@ -20,9 +20,9 @@ import TauCeti.RepresentationTheory.Invariants
 
 Let `R` be a ring of Bass stable range at most `1`, for instance a semilocal ring
 (`TauCeti.hasStableRangeLE_one_of_isSemilocalRing`). The augmented complex of unimodular frames of
-`Rⁿ` is exact in degrees `< n` and its term in degree `0` is the trivial representation, so that the `n` successive
-connecting homomorphisms (`TauCeti.groupHomology.iteratedδ`) map `Hₙ(GL_n(R), k)` to the
-coinvariants `Sₙ(R)` of its homology in degree `n`. This file defines the resulting homomorphism
+`Rⁿ` is exact in degrees `< n` and its term in degree `0` is the trivial representation, so that the
+`n` successive connecting homomorphisms (`TauCeti.groupHomology.iteratedδ`) map `Hₙ(GL_n(R), k)` to
+the coinvariants `Sₙ(R)` of its homology in degree `n`. This file defines the resulting homomorphism
 `TauCeti.topFrameδ k hR n`, Suslin's `Hₙ(GL_n(R)) → Sₙ(R)`. It vanishes on the image of
 `Hₙ(GL_m(R))` for `m < n`, because `GL_m(R)` fixes a vector of the standard basis. For commutative
 `R` it is natural in the ring, its values for `n ≤ 1` are computed, and `δ₂` is computed on the
@@ -187,7 +187,8 @@ theorem topFrameδ_map_stabilizeGL_eq_zero {m : ℕ} (h : m < n)
       Rep.res (stabilizeGL R h.le) (Rep.trivial k (GL (Fin n) R) k))
     (x : groupHomology (Rep.trivial k (GL (Fin m) R) k) n) :
     topFrameδ k hR n (map (stabilizeGL R h.le) φ n x) = 0 := by
-  refine topFrameδ_map_eq_zero k hR _ ⟨(1 : Matrix (Fin n) (Fin n) R).submatrix id fun _ ↦ ⟨m, h⟩, ?_⟩
+  refine topFrameδ_map_eq_zero k hR _
+    ⟨(1 : Matrix (Fin n) (Fin n) R).submatrix id fun _ ↦ ⟨m, h⟩, ?_⟩
     (fun g ↦ Subtype.ext ?_) φ x
   · rw [frameSystem_carrier]
     exact submatrix_one_mem_unimodularFrames (Function.injective_of_subsingleton _)
@@ -201,8 +202,8 @@ section Naturality
 variable (k : Type u) {R S : Type u} [CommRing k] [CommRing R] [CommRing S]
   (hR : HasStableRangeLE R 1) (hS : HasStableRangeLE S 1) (f : R →+* S) (n : ℕ)
 
-/-- **The connecting homomorphism `δₙ` is natural** in the commutative ring `R` of stable range at most
-`1`. -/
+/-- **The connecting homomorphism `δₙ` is natural** in the commutative ring `R` of stable range at
+most `1`. -/
 theorem topFrameCoinvariantsMap_topFrameδ
     (x : groupHomology (Rep.trivial k (GL (Fin n) R) k) n) :
     topFrameCoinvariantsMap k f n (topFrameδ k hR n x) =
