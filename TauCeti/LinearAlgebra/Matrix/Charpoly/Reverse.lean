@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -79,8 +78,6 @@ the dimension.
 * `Module.Basis.reverse_charpoly_of_apply`: for an endomorphism diagonal in a finite basis with
   eigenvalues `aᵢ`, the reverse of its characteristic polynomial is `∏ᵢ (1 - aᵢ X)`.
 * `LinearMap.reverse_charpoly_smul_id`: `det (1 - X (c • id)) = (1 - c X) ^ rank`.
-* `LinearMap.reverse_charpoly_prodMap`: `det (1 - X f)` is multiplicative on products of
-  endomorphisms.
 * `Matrix.charpolyRev_mul_comm`: `det (1 - X A B) = det (1 - X B A)` for rectangular matrices `A`
   and `B` of transposed shapes. Unlike `Matrix.charpoly_mul_comm'`, no power of `X` corrects for
   the different sizes of `A B` and `B A`.
@@ -623,15 +620,6 @@ theorem reverse_charpoly_smul_id (c : R) :
   nontriviality R
   rw [(Module.Free.chooseBasis R M).reverse_charpoly_of_apply _ (fun _ ↦ c) (by simp),
     Finset.prod_const, Finset.card_univ, Module.finrank_eq_card_chooseBasisIndex]
-
-/-- The polynomial `det (1 - X (f × g))` of a product of endomorphisms is the product of
-`det (1 - X f)` and `det (1 - X g)`. -/
-theorem reverse_charpoly_prodMap {N : Type*} [AddCommGroup N] [Module R N] [Module.Free R N]
-    [Module.Finite R N] (f : Module.End R M) (g : Module.End R N) :
-    (f.prodMap g).charpoly.reverse = f.charpoly.reverse * g.charpoly.reverse := by
-  nontriviality R
-  rw [charpoly_prodMap, reverse_mul (by simp [f.charpoly_monic.leadingCoeff,
-    g.charpoly_monic.leadingCoeff])]
 
 /-- **`det (1 - X g)` for a multiple of an inverse.** If `f g = c` for endomorphisms of a finite
 free module of rank `n`, then `det f * det (1 - X g) = (-1) ^ n * χ_f (c X)`. -/

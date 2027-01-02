@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
 public import TauCeti.RepresentationTheory.Langlands.LGroup.EulerFactor.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Basic
+import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Euler factors of `GL_n`
@@ -32,8 +33,9 @@ L-function in the variable of the Hecke polynomial is shifted by `(n - 1) / 2`.
 
 * `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_stdRep_mk`: the Euler polynomial of the
   standard representation.
-* `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_stdRep_mk_of_charpoly_eq_prod`: the Euler
-  polynomial in terms of the eigenvalues.
+* `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_stdRep_mk_of_charpoly_eq_prod` and
+  `TauCeti.Langlands.LGroup.ConjClass.eulerFactor_stdRep_mk_of_charpoly_eq_prod`: the Euler
+  polynomial and the Euler factor in terms of the eigenvalues.
 * `Representation.HasSatakeParameter.eulerFactor_stdRep_mk`: the Euler factor of a representation
   of `GL_n` in terms of its Hecke eigenvalues.
 
@@ -72,9 +74,19 @@ representation is `∏ᵢ (1 - αᵢ T)`. -/
 theorem eulerPolynomial_stdRep_mk_of_charpoly_eq_prod {x : LGroup σ A} {α : Fin n → A}
     (h : (toGeneralLinear hσ x).val.charpoly = ∏ i, (X - C (α i))) :
     eulerPolynomial ((stdRep A n).comp (toGeneralLinear hσ)) (.mk x) =
-      ∏ i, (1 - C (α i) * X) := by
-  rw [eulerPolynomial_stdRep_mk, ← charpolyRev_diagonal, charpolyRev_eq_charpolyRev_iff rfl, h,
-    charpoly_diagonal]
+      ∏ i, (1 - C (α i) * X) :=
+  eulerPolynomial_mk_of_charpoly_eq_prod <| by
+    rwa [MonoidHom.comp_apply, stdRep_apply, charpoly_mulVecLin]
+
+/-- **The Euler factor in terms of Satake roots**: if the characteristic polynomial of the matrix of
+`x` is `∏ᵢ (X - αᵢ)`, then the Euler factor of the standard representation is
+`∏ᵢ (1 - αᵢ q ^ (-s))⁻¹`. -/
+theorem eulerFactor_stdRep_mk_of_charpoly_eq_prod
+    {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ n)} (hσ : σ = 1) {x : LGroup σ ℂ}
+    {α : Fin n → ℂ} (h : (toGeneralLinear hσ x).val.charpoly = ∏ i, (X - C (α i))) (q : ℕ) (s : ℂ) :
+    eulerFactor ((stdRep ℂ n).comp (toGeneralLinear hσ)) (.mk x) q s =
+      ∏ i, (1 - α i * (q : ℂ) ^ (-s))⁻¹ := by
+  simp [eulerFactor_def, eulerPolynomial_stdRep_mk_of_charpoly_eq_prod hσ h, eval_prod]
 
 end TauCeti.Langlands.LGroup.ConjClass
 
@@ -102,14 +114,10 @@ theorem eulerFactor_stdRep_mk {x : LGroup σ ℂ} (h : ρ.HasSatakeParameter R (
         θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n i)) *
           ((Nat.card (ResidueField R) : ℂ) ^ (-(s + (n - 1 : ℕ) / 2))) ^ (i : ℕ))⁻¹ := by
   have hq : (Nat.card (ResidueField R) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have hsqrt : (√(Nat.card (ResidueField R)) : ℂ) =
-      (Nat.card (ResidueField R) : ℂ) ^ (1 / 2 : ℂ) := by
-    rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow (Nat.cast_nonneg _)]
-    norm_num
   have hs : (√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) *
       (Nat.card (ResidueField R) : ℂ) ^ (-(s + (n - 1 : ℕ) / 2)) =
         (Nat.card (ResidueField R) : ℂ) ^ (-s) := by
-    rw [hsqrt, ← Complex.cpow_nat_mul, ← Complex.cpow_add _ _ hq]
+    rw [← Complex.natCast_cpow_one_half, ← Complex.cpow_nat_mul, ← Complex.cpow_add _ _ hq]
     ring_nf
   have hP := congrArg (eval ((Nat.card (ResidueField R) : ℂ) ^ (-(s + (n - 1 : ℕ) / 2))))
     (h.charpolyRev_smul_eq hθ hϖ hπ)

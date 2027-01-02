@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ConjClass
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.LinearAlgebra.Charpoly.Projective
 import TauCeti.RepresentationTheory.Charpoly
 
@@ -48,10 +49,12 @@ particular the same definition serves for both normalizations of the Frobenius e
 
 * `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_mk_eq_charpolyRev`: the Euler polynomial is
   Mathlib's `Matrix.charpolyRev` of the matrix of `r(t)` in any basis.
-* `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_mk_eq_of_isConj`: elements that are conjugate
-  in the whole L-group have the same Euler polynomial.
+* `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_mk_eq_of_isConj` and
+  `TauCeti.Langlands.LGroup.ConjClass.eulerFactor_mk_eq_of_isConj`: elements that are conjugate in
+  the whole L-group have the same Euler polynomial and the same Euler factor.
 * `TauCeti.Langlands.LGroup.ConjClass.natDegree_eulerPolynomial`: its degree is the rank of `r`.
-* `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_mk_eq_prod_roots`: it is the product of the
+* `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_mk_of_charpoly_eq_prod` and
+  `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_mk_eq_prod_roots`: it is the product of the
   `1 - α T` over the eigenvalues `α` of `r(t)`.
 * `TauCeti.Langlands.LGroup.ConjClass.eulerPolynomial_prod` and
   `TauCeti.Langlands.LGroup.ConjClass.eulerFactor_prod`: multiplicativity on direct sums.
@@ -94,7 +97,6 @@ def eulerPolynomial (r : Representation R (LGroup σ K) V) : ConjClass σ K → 
 
 /-- The Euler polynomial at the class of `x` is the reverse of the characteristic polynomial of
 `r x`. -/
-@[simp]
 theorem eulerPolynomial_mk (r : Representation R (LGroup σ K) V) (x : LGroup σ K) :
     eulerPolynomial r (.mk x) = (r x).charpoly.reverse :=
   InlConjClasses.lift_mk ..
@@ -145,7 +147,7 @@ theorem eulerPolynomial_of_subsingleton [Subsingleton V] (r : Representation R (
 theorem eulerPolynomial_trivial (c : ConjClass σ K) :
     eulerPolynomial (.trivial R (LGroup σ K) V) c = (1 - X) ^ finrank R V := by
   induction c using InlConjClasses.ind with
-  | h x => simp
+  | h x => simp [eulerPolynomial_mk]
 
 /-- Isomorphic representations have the same Euler polynomials. -/
 theorem eulerPolynomial_congr {r : Representation R (LGroup σ K) V}
@@ -163,8 +165,9 @@ theorem eulerPolynomial_prod (r : Representation R (LGroup σ K) V)
   induction c using InlConjClasses.ind with
   | h x =>
     rw [eulerPolynomial_mk, eulerPolynomial_mk, eulerPolynomial_mk,
-      Representation.charpoly_prod_apply, ← LinearMap.charpoly_prodMap,
-      LinearMap.reverse_charpoly_prodMap]
+      Representation.charpoly_prod_apply, ← LinearMap.charpoly_prodMap]
+    simp only [← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly,
+      LinearMap.projectiveCharpolyRev_prodMap]
 
 /-- **The Euler polynomial of a twist** by a character `χ` at the class of `x` is obtained by
 substituting `χ(x) T` for `T`. -/
@@ -177,11 +180,24 @@ theorem eulerPolynomial_charTwist_mk (χ : LGroup σ K →* Rˣ) (r : Representa
     ← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly, LinearMap.projectiveCharpolyRev_smul]
 
 /-- **The Euler polynomial of a character** `χ` at the class of `x` is `1 - χ(x) T`. -/
+@[simp]
 theorem eulerPolynomial_ofLinearCharacter_mk (χ : LGroup σ K →* Rˣ) (x : LGroup σ K) :
     eulerPolynomial (.ofLinearCharacter χ) (.mk x) = 1 - C (χ x : R) * X := by
   nontriviality R
   rw [eulerPolynomial_mk, Representation.ofLinearCharacter_eq_smul_one, End.one_eq_id,
     LinearMap.reverse_charpoly_smul_id, finrank_self, pow_one]
+
+/-- If the characteristic polynomial of `r x` is `∏ᵢ (X - αᵢ)`, then the Euler polynomial is
+`∏ᵢ (1 - αᵢ T)`. -/
+theorem eulerPolynomial_mk_of_charpoly_eq_prod {ι : Type*} [Fintype ι]
+    {r : Representation R (LGroup σ K) V} {x : LGroup σ K} {α : ι → R}
+    (h : (r x).charpoly = ∏ i, (X - C (α i))) :
+    eulerPolynomial r (.mk x) = ∏ i, (1 - C (α i) * X) := by
+  have hα (i : ι) : (X - C (α i)).reverse = 1 - C (α i) * X := by
+    simpa using reverse_X_sub_C_pow (α i) 1
+  rw [eulerPolynomial_mk, h, Finset.prod, reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]),
+    Multiset.map_map, Finset.prod]
+  simp only [Function.comp_def, hα]
 
 /-- **The Euler polynomial and the eigenvalues of `r x`.** If the characteristic polynomial of `r x`
 splits, then the Euler polynomial is the product of the `1 - α T` over its roots `α`, counted with
@@ -233,6 +249,12 @@ theorem eulerFactor_mk (r : Representation ℂ (LGroup σ K) V) (x : LGroup σ K
   rw [eulerFactor_def, eulerPolynomial_mk, ← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly,
     LinearMap.eval_projectiveCharpolyRev, LinearMap.projectiveDet_eq_det]
 
+/-- Elements that are conjugate in the whole L-group have the same Euler factor. -/
+theorem eulerFactor_mk_eq_of_isConj (r : Representation ℂ (LGroup σ K) V) {x y : LGroup σ K}
+    (h : IsConj x y) : eulerFactor r (.mk x) = eulerFactor r (.mk y) := by
+  funext q s
+  rw [eulerFactor_def, eulerFactor_def, eulerPolynomial_mk_eq_of_isConj r h]
+
 /-- The zero representation has the Euler factor `1`. -/
 @[simp]
 theorem eulerFactor_of_subsingleton [Subsingleton V] (r : Representation ℂ (LGroup σ K) V)
@@ -261,9 +283,10 @@ theorem eulerFactor_prod (r : Representation ℂ (LGroup σ K) V)
   simp [eulerFactor_def, mul_comm]
 
 /-- **The Euler factor of a character** `χ` at the class of `x` is `(1 - χ(x) q ^ (-s))⁻¹`. -/
+@[simp]
 theorem eulerFactor_ofLinearCharacter_mk (χ : LGroup σ K →* ℂˣ) (x : LGroup σ K) :
     eulerFactor (.ofLinearCharacter χ) (.mk x) q s = (1 - χ x * (q : ℂ) ^ (-s))⁻¹ := by
-  simp [eulerFactor_def, eulerPolynomial_ofLinearCharacter_mk, -eulerPolynomial_mk]
+  simp [eulerFactor_def]
 
 /-- **Unramified twists shift the Euler factor**: if the character `χ` has the value `q ^ (-z)` at
 `x`, then twisting by `χ` replaces `s` by `s + z`. -/
@@ -280,6 +303,14 @@ theorem eulerFactor_charTwist_mk {χ : LGroup σ K →* ℂˣ} {x : LGroup σ K}
     · rw [← Complex.cpow_add _ _ hq, neg_add_rev]
   rw [eulerFactor_def, eulerFactor_def, eulerPolynomial_charTwist_mk, eval_comp, eval_mul, eval_C,
     eval_X, hχ, h]
+
+/-- If the characteristic polynomial of `r x` is `∏ᵢ (X - αᵢ)`, then the Euler factor is
+`∏ᵢ (1 - αᵢ q ^ (-s))⁻¹`. -/
+theorem eulerFactor_mk_of_charpoly_eq_prod {ι : Type*} [Fintype ι]
+    {r : Representation ℂ (LGroup σ K) V} {x : LGroup σ K} {α : ι → ℂ}
+    (h : (r x).charpoly = ∏ i, (X - C (α i))) :
+    eulerFactor r (.mk x) q s = ∏ i, (1 - α i * (q : ℂ) ^ (-s))⁻¹ := by
+  simp [eulerFactor_def, eulerPolynomial_mk_of_charpoly_eq_prod h, eval_prod]
 
 /-- **The Euler factor and the eigenvalues of `r x`**: it is the product of the
 `(1 - α q ^ (-s))⁻¹` over the eigenvalues `α` of `r x`, counted with multiplicity. -/
@@ -312,14 +343,10 @@ theorem eulerFactor_eq_iff {k' : Type*} [CommRing k'] {H' : _root_.CommHopfAlgCa
   refine ⟨fun h ↦ eq_of_infinite_eval_eq _ _ <|
     (Set.finite_singleton (0 : ℂ)).infinite_compl.mono fun z hz ↦ ?_,
     fun h ↦ funext fun s ↦ by rw [eulerFactor_def, eulerFactor_def, h]⟩
-  -- Every nonzero complex number `z` is a power `q ^ (-s)`.
-  have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by lia)
-  have hlog : Complex.log q ≠ 0 := by
-    rw [← Complex.natCast_log, Complex.ofReal_ne_zero]
-    exact (Real.log_pos (Nat.one_lt_cast.2 hq)).ne'
-  have hs : (q : ℂ) ^ (Complex.log z / Complex.log q) = z := by
-    rw [Complex.cpow_def_of_ne_zero hq0, mul_div_cancel₀ _ hlog, Complex.exp_log hz]
-  simpa [eulerFactor_def, hs] using congrFun h (-(Complex.log z / Complex.log q))
+  obtain ⟨s, hs, -⟩ := exists_cpow_neg_eq_of_ne_zero (q := (q : ℝ))
+    (Nat.cast_pos.2 (zero_lt_one.trans hq)) (Nat.cast_ne_one.2 hq.ne') hz
+  rw [Complex.ofReal_natCast] at hs
+  simpa [eulerFactor_def, hs] using congrFun h s
 
 end EulerFactor
 
