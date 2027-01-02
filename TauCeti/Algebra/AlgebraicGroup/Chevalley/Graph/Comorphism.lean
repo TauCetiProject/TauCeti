@@ -187,9 +187,7 @@ theorem chevalleyGraphBialgEquiv_symm_tmul (s : K)
 theorem chevalleyGraphBialgEquiv_one :
     t.chevalleyGraphBialgEquiv ht t.diagramSymmetry.one_mem K = .refl K _ :=
   BialgEquiv.ext fun x ↦ by
-    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_one, Functor.mapIso_refl,
-      _root_.CommHopfAlgCat.ofIso_apply, Iso.refl_hom, ConcreteCategory.id_apply,
-      BialgEquiv.refl_apply]
+    induction x using TensorProduct.inductionOn <;> simp_all
 
 /-- The automorphism of `K ⊗ ℤ[𝒢]` attached to `σ τ` is that attached to `τ` followed by that
 attached to `σ`. -/
@@ -198,10 +196,12 @@ theorem chevalleyGraphBialgEquiv_mul (hτ : τ ∈ t.diagramSymmetry) :
     t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.mul_mem hσ hτ) K =
       (t.chevalleyGraphBialgEquiv ht hτ K).trans (t.chevalleyGraphBialgEquiv ht hσ K) :=
   BialgEquiv.ext fun x ↦ by
-    rw [BialgEquiv.trans_apply, chevalleyGraphBialgEquiv, chevalleyGraphIso_mul ht hσ hτ,
-      Functor.mapIso_trans, _root_.CommHopfAlgCat.ofIso_apply, Iso.trans_hom,
-      ConcreteCategory.comp_apply, chevalleyGraphBialgEquiv, chevalleyGraphBialgEquiv,
-      _root_.CommHopfAlgCat.ofIso_apply, _root_.CommHopfAlgCat.ofIso_apply]
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | tmul s h =>
+      rw [BialgEquiv.trans_apply, chevalleyGraphBialgEquiv_tmul, chevalleyGraphBialgEquiv_tmul,
+        chevalleyGraphBialgEquiv_tmul]
+      simp [chevalleyGraphIso_mul ht hσ hτ]
 
 /-- The inverse symmetry of the diagram gives the inverse automorphism of `K ⊗ ℤ[𝒢]`. -/
 @[simp]
@@ -209,10 +209,7 @@ theorem chevalleyGraphBialgEquiv_inv :
     t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.inv_mem hσ) K =
       (t.chevalleyGraphBialgEquiv ht hσ K).symm :=
   BialgEquiv.ext fun x ↦ by
-    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_inv_mem_eq_symm ht hσ, Functor.mapIso_symm,
-      chevalleyGraphBialgEquiv, _root_.CommHopfAlgCat.ofIso_apply, Iso.symm_hom]
-    exact (_root_.CommHopfAlgCat.ofIso_symm_apply
-      (CommHopfAlgCat.baseChangeFunctor.mapIso (t.chevalleyGraphIso ht hσ)) x).symm
+    induction x using TensorProduct.inductionOn <;> simp_all
 
 variable {K} {B : Type*} [CommRing B] [Algebra K B]
 

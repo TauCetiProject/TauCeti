@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Comorphism
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.FrobeniusFixedPoints
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
-import TauCeti.NumberTheory.LocalField.Unramified.Cartan
+import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Unramified
 import TauCeti.Topology.Algebra.Group.FixedSubgroup
 
 /-!
