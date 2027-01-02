@@ -194,26 +194,6 @@ end FreeWave
 
 section AntisymmetricTravellingWave
 
-/-- The derivative of a left-moving wave `A(x + t)` along `v` is `(v₁ + v₂) A'(x + t)`. No
-differentiability is needed: otherwise both sides are `0`. -/
-private theorem fderiv_uncurry_comp_add_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (A : ℝ → F) (t x : ℝ) (v : ℝ × ℝ) :
-    fderiv ℝ (uncurry fun s y ↦ A (y + s)) (t, x) v = (v.1 + v.2) • deriv A (x + t) := by
-  have h := (ContinuousLinearMap.snd ℝ ℝ ℝ + .fst ℝ ℝ ℝ).fderiv_comp_right_of_rightInverse
-    (.inr ℝ ℝ ℝ) (fun _ ↦ by simp) A (t, x)
-  refine (DFunLike.congr_fun h v).trans ?_
-  simp [fderiv_eq_smul_deriv, add_smul, add_comm]
-
-/-- The derivative of a right-moving wave `A(x - t)` along `v` is `(v₂ - v₁) A'(x - t)`. No
-differentiability is needed: otherwise both sides are `0`. -/
-private theorem fderiv_uncurry_comp_sub_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (A : ℝ → F) (t x : ℝ) (v : ℝ × ℝ) :
-    fderiv ℝ (uncurry fun s y ↦ A (y - s)) (t, x) v = (v.2 - v.1) • deriv A (x - t) := by
-  have h := (ContinuousLinearMap.snd ℝ ℝ ℝ - .fst ℝ ℝ ℝ).fderiv_comp_right_of_rightInverse
-    (.inr ℝ ℝ ℝ) (fun _ ↦ by simp) A (t, x)
-  refine (DFunLike.congr_fun h v).trans ?_
-  simp [fderiv_eq_smul_deriv, sub_smul]
-
 variable {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸] (v w : ℝ × ℝ) (A B : ℝ → 𝔸) (t x : ℝ)
 
 /-- **Waves travelling to the left do not interact** through the antisymmetric null forms: for any

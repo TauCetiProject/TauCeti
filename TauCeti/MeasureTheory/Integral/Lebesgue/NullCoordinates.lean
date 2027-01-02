@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -78,14 +79,6 @@ theorem lintegral_lintegral_mul_add_mul_sq_le {a b c d : ℝ → ℝ≥0∞} (ha
     (hb : AEMeasurable b) (hc : AEMeasurable c) (hd : AEMeasurable d) :
     ∫⁻ t, ∫⁻ x, (a (x + t) * d (x - t) + c (x + t) * b (x - t)) ^ 2 ≤
       2⁻¹ * ((∫⁻ z, a z ^ 2) + ∫⁻ z, b z ^ 2) * ((∫⁻ z, c z ^ 2) + ∫⁻ z, d z ^ 2) := by
-  have hamgm (x y : ℝ≥0∞) : 2 * x * y ≤ x ^ 2 + y ^ 2 := by
-    rcases eq_or_ne x ⊤ with rfl | hx
-    · simp
-    rcases eq_or_ne y ⊤ with rfl | hy
-    · simp
-    lift x to NNReal using hx
-    lift y to NNReal using hy
-    exact_mod_cast two_mul_le_add_sq x y
   -- Pass to null coordinates and expand the square into three products of a function of `u` and
   -- a function of `v`.
   have hnull := lintegral_lintegral_comp_add_comp_sub
@@ -110,7 +103,7 @@ theorem lintegral_lintegral_mul_add_mul_sq_le {a b c d : ℝ → ℝ≥0∞} (ha
   calc _ ≤ (∫⁻ z, a z ^ 2) * (∫⁻ z, d z ^ 2) + (∫⁻ z, c z ^ 2) * (∫⁻ z, b z ^ 2) +
         ((∫⁻ z, a z ^ 2) * (∫⁻ z, c z ^ 2) + (∫⁻ z, b z ^ 2) * ∫⁻ z, d z ^ 2) := by
         gcongr
-        exact (mul_assoc (2 : ℝ≥0∞) _ _ ▸ hamgm _ _).trans (add_le_add hX hY)
+        exact (mul_assoc (2 : ℝ≥0∞) _ _ ▸ ENNReal.two_mul_le_add_sq _ _).trans (add_le_add hX hY)
     _ = _ := by ring
 
 /-- **The bilinear estimate in null coordinates.** For a.e. strongly measurable `a, b, c, d` on `ℝ`
