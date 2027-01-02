@@ -16,19 +16,20 @@ import TauCeti.Data.ZMod.Two
 Let `E` be a number field containing a primitive `q`-th root of unity `ζ`, such that complex
 conjugation commutes with the action of `Aut(ℂ)` on the complex embeddings of `E`
 (`TauCeti.CMType.StarCompCommute`), for instance `E = ℚ(ζ)`. Let `H / E` be a normal extension, `ι`
-a complex embedding of `H`, and `C` a subgroup of `G = Gal(H/ℚ)` containing an element `c` which
-induces the complex conjugation of `ι`. Let `G` act on a `ℤ/q`-module `M` through the `i`-th power
-of the cyclotomic character modulo `q`, as on the Tate twist `μ_q^{⊗ i}`.
+a complex embedding of `H`, `F` a subfield of `E`, and `C` a subgroup of `G = Gal(H/F)` containing
+an element `c` which induces the complex conjugation of `ι`. Let `G` act on a `ℤ/q`-module `M`
+through the `i`-th power of the cyclotomic character modulo `q`, as on the Tate twist `μ_q^{⊗ i}`.
 
 This file specializes `TauCeti.NumberTheory.NumberField.CMType.HalfTransfer.RelativeHomology`. For a
 CM type `Φ` of `E`, write `S_i(Φ) = ∑_{a ∈ Φ} a ^ i` for the power sum of the exponents of `Φ`
 relative to the root of unity `ι ζ` (`TauCeti.CMType.cyclotomicPowerSum`): the embedding `φ` in `Φ`
-has the exponent `a` with `φ ζ = (ι ζ) ^ a`. If `H / ℚ` is normal and `σ ∈ Aut(ℂ)` induces `s ∈ G`
-through `ι`, the class of the half transfer in `H₁(G, C; M)` is `[F_Φ(σ)] ⊗ m = S_i(Φ) • [s] ⊗ m`.
+has the exponent `a` with `φ ζ = (ι ζ) ^ a`. If `F = ℚ`, the extension `H / ℚ` is normal and
+`σ ∈ Aut(ℂ)` induces `s ∈ G` through `ι`, the class of the half transfer in `H₁(G, C; M)` is
+`[F_Φ(σ)] ⊗ m = S_i(Φ) • [s] ⊗ m`.
 
 If `q` and `i` are odd, then `c` acts as `-1` and `2` is invertible, so the classes of the half
 transfers generate `H₁(G, C; M)`, and a linear map out of `H₁(G, C; M)` is determined by its values
-on them. Two CM types which differ at the place of `ι` are enough, and `H / ℚ` need not be normal.
+on them. Two CM types which differ at the place of `ι` are enough, and `H / F` need not be normal.
 
 In the work of Feng, Galatius and Venkatesh, `H` is the `p`-Hilbert class field of `E = ℚ(ζ_q)`, for
 a power `q` of an odd prime `p`, and `i = 2k - 1`. An automorphism `σ` of `ℂ` carries abelian
@@ -44,7 +45,7 @@ part of this file.
 ## Main results
 
 * `TauCeti.CMType.toAdd_halfTransfer_mkHom_apply_eq_cyclotomicPowerSum_smul`: the formula
-  `[F_Φ(σ)] ⊗ m = S_i(Φ) • [s] ⊗ m`, for `H / ℚ` normal.
+  `[F_Φ(σ)] ⊗ m = S_i(Φ) • [s] ⊗ m`, for `F = ℚ` and `H / ℚ` normal.
 * `TauCeti.CMType.span_toAdd_halfTransfer_mkHom_eq_top_of_odd`: for odd `q` and `i`, the classes of
   the half transfers of two CM types which differ at the place of `ι` generate `H₁(G, C; M)`.
 * `TauCeti.CMType.eq_of_forall_map_cyclotomicPowerSum_smul_eq_map_halfTransfer`: for odd `q` and
@@ -65,6 +66,8 @@ open NumberField NumberField.ComplexEmbedding
 universe v w
 
 namespace TauCeti.CMType
+
+section Rat
 
 variable {E : Type*} {H : Type v} [Field E] [Field H] [Algebra ℚ E] [Algebra ℚ H] [Algebra E H]
   [IsScalarTower ℚ E H] [Normal E H] [StarCompCommute E] {C : Subgroup Gal(H/ℚ)}
@@ -102,17 +105,26 @@ theorem toAdd_halfTransfer_mkHom_apply_eq_cyclotomicPowerSum_smul [Fintype (Infi
     Φ.finsum_mem_eq_sum_embedding fun φ ↦ (hζ.embeddingExponent hξ φ : ZMod q) ^ i]
   simp [hM, hv, Finset.sum_smul]
 
-/-- **The half transfers generate relative homology.** Let `q` and `i` be odd and let `Gal(H/ℚ)` act
+end Rat
+
+variable {F E : Type*} {H : Type v} [Field F] [Field E] [Field H] [Algebra F E] [Algebra F H]
+  [Algebra E H] [IsScalarTower F E H] [Normal E H] [StarCompCommute E] {C : Subgroup Gal(H/F)}
+  {q : ℕ} [NeZero q] {ζ : E} {ξ : ℂ} (Φ : CMType E) (hζ : IsPrimitiveRoot ζ q)
+  (hξ : IsPrimitiveRoot ξ q) {M : Rep.{w} (ZMod q) Gal(H/F)} {i : ℕ}
+  (hM : ∀ (g : Gal(H/F)) (m : M.V), M.ρ g m = (modularCyclotomicCharacter H
+    (hζ.map_of_injective (algebraMap E H).injective).card_rootsOfUnity g : ZMod q) ^ i • m)
+
+/-- **The half transfers generate relative homology.** Let `q` and `i` be odd and let `Gal(H/F)` act
 on `M` through the `i`-th power of the cyclotomic character modulo `q`. Let `Φ'` be obtained from
 the CM type `Φ` of `E` by exchanging its choice in the conjugate pair of the restriction of `ι` to
 `E`. Then the classes `[F_Φ(σ)] ⊗ m` and `[F_Φ'(σ)] ⊗ m`, for all `σ ∈ Aut(ℂ)` and all `m`, span the
-homology of `Gal(H/ℚ)` relative to any subgroup containing the complex conjugation of `ι`. -/
+homology of `Gal(H/F)` relative to any subgroup containing the complex conjugation of `ι`. -/
 theorem span_toAdd_halfTransfer_mkHom_eq_top_of_odd [Finite (InfinitePlace E)] (hq : Odd q)
-    (hi : Odd i) {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C) :
+    (hi : Odd i) {ι : H →+* ℂ} {c : Gal(H/F)} (hc : IsConj ι c) (hcC : c ∈ C) :
     Submodule.span (ZMod q) {x : RelativeBarH1 C M |
       ∃ Ψ ∈ ({Φ, Φ.flipPair (ι.comp (algebraMap E H))} : Set (CMType E)),
         ∃ (σ : RingAut ℂ) (m : M.V), (Ψ.halfTransfer
-          (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ)
+          (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F)
             (hζ.representation_restrictScalarsHom_eq_one hM)) σ).toAdd m = x} = ⊤ := by
   refine Φ.span_toAdd_halfTransfer_mkHom_eq_top _ hc hcC fun m ↦ ?_
   obtain ⟨m, rfl⟩ := (ZMod.isUnit_two_iff.2 hq).smul_bijective.surjective m
@@ -123,21 +135,21 @@ theorem span_toAdd_halfTransfer_mkHom_eq_top_of_odd [Finite (InfinitePlace E)] (
   module
 
 /-- **Identification of maps out of relative homology by CM types.** Let `q` and `i` be odd and let
-`Gal(H/ℚ)` act on `M` through the `i`-th power of the cyclotomic character modulo `q`. Let `Φ'` be
+`Gal(H/F)` act on `M` through the `i`-th power of the cyclotomic character modulo `q`. Let `Φ'` be
 obtained from the CM type `Φ` of `E` by exchanging its choice in the conjugate pair of the
 restriction of `ι` to `E`. Two linear maps `f`, `f'` out of the homology relative to a subgroup
 containing the complex conjugation of `ι` agree if, for both types `Ψ` among `Φ` and `Φ'` and every
-`σ ∈ Aut(ℂ)` inducing `s ∈ Gal(H/ℚ)` through `ι`, the value of `f` at `[s] ⊗ S m`, where `S` is the
+`σ ∈ Aut(ℂ)` inducing `s ∈ Gal(H/F)` through `ι`, the value of `f` at `[s] ⊗ S m`, where `S` is the
 sum of the `i`-th powers of the exponents of `Ψ` relative to the root of unity `ι ζ`, is the value
 of `f'` at the class `[F_Ψ(σ)] ⊗ m` of the half transfer. -/
 theorem eq_of_forall_map_cyclotomicPowerSum_smul_eq_map_halfTransfer [Fintype (InfinitePlace E)]
-    (hq : Odd q) (hi : Odd i) {ι : H →+* ℂ} (hι : ι (algebraMap E H ζ) = ξ) {c : Gal(H/ℚ)}
+    (hq : Odd q) (hi : Odd i) {ι : H →+* ℂ} (hι : ι (algebraMap E H ζ) = ξ) {c : Gal(H/F)}
     (hc : IsConj ι c) (hcC : c ∈ C) {T : Type*} [AddCommMonoid T] [Module (ZMod q) T]
     {f f' : RelativeBarH1 C M →ₗ[ZMod q] T}
     (h : ∀ Ψ ∈ ({Φ, Φ.flipPair (ι.comp (algebraMap E H))} : Set (CMType E)),
-      ∀ (σ : RingAut ℂ) (s : Gal(H/ℚ)), ι.comp s = (σ : ℂ →+* ℂ).comp ι → ∀ m : M.V,
+      ∀ (σ : RingAut ℂ) (s : Gal(H/F)), ι.comp s = (σ : ℂ →+* ℂ).comp ι → ∀ m : M.V,
         f (RelativeBarH1.mk C M s (Ψ.cyclotomicPowerSum hζ hξ i • m)) =
-          f' ((Ψ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ)
+          f' ((Ψ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F)
             (hζ.representation_restrictScalarsHom_eq_one hM)) σ).toAdd m)) : f = f' := by
   -- The statement is symmetric in the two types, and one of them contains the restriction of `ι`.
   wlog hΦ : ι.comp (algebraMap E H) ∈ Φ generalizing Φ
