@@ -27,7 +27,7 @@ Let `γ i` be loops of a space `X` at `x` that generate a perfect normal subgrou
 and let `X → X⁺` be the plus construction (`TauCeti.PlusConstruction γ`), which attaches a 2-cell
 and a 3-cell for every loop. For a Hausdorff space `X` of CW type this file proves that `X → X⁺` is
 acyclic. So it is a plus construction of `X` relative to `P` in the sense of
-`ContinuousMap.IsPlusConstruction`, and it has the universal property of
+`ContinuousMap.IsPlusConstruction`, and if `X` is path-connected, it has the universal property of
 `TauCeti.AlgebraicTopology.Singular.Acyclic.PlusConstruction`. It follows that the perfect normal
 subgroups of `π₁(X, x)` are exactly the subgroups relative to which `X` has a plus construction.
 
@@ -48,7 +48,8 @@ acyclic when this holds for all simply connected coverings of the target
 ## Main results
 
 * `TauCeti.PlusConstruction.isIso_singularHomologyMap_of_isPullback`: if `X` is Hausdorff, the base
-  change of `X → X⁺` to any covering of `X⁺` is a homology isomorphism.
+  change of `X → X⁺` to any covering of `X⁺` is a homology isomorphism, for coefficients in an
+  abelian category in which coproducts indexed by the lifted cells are exact.
 * `TauCeti.PlusConstruction.isAcyclicMap_incl`: **if `X` is a Hausdorff space of CW type, then
   `X → X⁺` is acyclic**.
 * `TauCeti.PlusConstruction.isPlusConstruction_incl`,
@@ -61,7 +62,7 @@ acyclic when this holds for all simply connected coverings of the target
   CW type with perfect fundamental group, the plus construction along the whole fundamental group is
   contractible exactly when `X` is acyclic.
 * `TauCeti.exists_isPlusConstruction_iff`: a space of CW type has a plus construction relative to
-  `P`, with target a CW complex, exactly when `P` is perfect and normal.
+  `P`, with target a Hausdorff CW complex, exactly when `P` is normal and perfect.
 
 ## References
 
@@ -202,8 +203,9 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
   [T2Space X] [HasExactColimitsOfShape (Discrete (ι × q ⁻¹' {incl γ x})) A]
 
 include sqX sqY in
-/-- If `X` is Hausdorff, the relative homology `Hₙ(E, X'; R)` of a covering `E` of `X⁺` vanishes:
-the lifts of the 3-cells cancel the lifts of the 2-cells. -/
+/-- If `X` is Hausdorff and coproducts indexed by the lifted cells are exact in the coefficient
+category, the relative homology `Hₙ(E, X'; R)` of a covering `E` of `X⁺` vanishes: the lifts of the
+3-cells cancel the lifts of the 2-cells. -/
 private theorem isZero_singularHomology_topPairOf_comp (hq : IsCoveringMap q)
     (hr : IsCoveringMap r) (hi : IsEmbedding i) (hj : IsEmbedding j) (n : ℕ) :
     IsZero ((TopPair.of (i ≫ j) (hj.comp hi)).singularHomology R n) := by
@@ -319,7 +321,8 @@ section Existence
 variable {X : Type u} [TopologicalSpace X] [CWType X] {x : X}
 
 /-- **Existence of the plus construction.** A space `X` of CW type has a plus construction relative
-to every perfect normal subgroup `P` of its fundamental group, whose target is a CW complex. -/
+to every perfect normal subgroup `P` of its fundamental group, whose target is a Hausdorff CW
+complex. -/
 theorem exists_isPlusConstruction (P : Subgroup (FundamentalGroup X x)) [P.Normal]
     [Group.IsPerfect P] :
     ∃ (Y : Type u) (_ : TopologicalSpace Y) (_ : T2Space Y) (_ : CWComplex (univ : Set Y))
@@ -337,8 +340,8 @@ theorem exists_isPlusConstruction (P : Subgroup (FundamentalGroup X x)) [P.Norma
   exact ⟨D, inferInstance, inferInstance, cwComplexUniv D, _,
     e'.isWeakHomotopyEquivalence.isPlusConstruction_comp_iff.2 hQ⟩
 
-/-- **A space of CW type has a plus construction relative to `P` exactly when `P` is normal and
-perfect.** -/
+/-- **A space of CW type has a plus construction relative to `P`, with target a Hausdorff CW
+complex, exactly when `P` is normal and perfect.** -/
 theorem exists_isPlusConstruction_iff {P : Subgroup (FundamentalGroup X x)} :
     (∃ (Y : Type u) (_ : TopologicalSpace Y) (_ : T2Space Y) (_ : CWComplex (univ : Set Y))
       (f : C(X, Y)), f.IsPlusConstruction x P) ↔ P.Normal ∧ Group.IsPerfect P :=

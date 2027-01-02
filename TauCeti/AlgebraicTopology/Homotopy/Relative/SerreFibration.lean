@@ -53,9 +53,10 @@ in nonnegative fibre degrees.
 
 ## Main results
 
-* `TauCeti.RelGenLoop.map_surjective_of_mem_serreFibrations`: relative cubes lift through a Serre
-  fibration.
-* `TauCeti.RelHomotopyGroup.map_bijective_of_mem_serreFibrations`: a Serre fibration induces
+* `TauCeti.RelGenLoop.map_surjective_of_mem_serreFibrations`: relative cubes lift through a
+  morphism of based pairs whose ambient map is a Serre fibration and whose source subspace contains
+  every point over the target subspace.
+* `TauCeti.RelHomotopyGroup.map_bijective_of_mem_serreFibrations`: such a morphism induces
   bijections of relative homotopy sets.
 * `TauCeti.TopCat.relHomotopyGroup_map_bijective_of_mem_serreFibrations`: in
   particular `π_{n+1}(E, p⁻¹(A), e) → π_{n+1}(B, A, p e)` is a bijection.
