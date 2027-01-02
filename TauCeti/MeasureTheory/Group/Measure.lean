@@ -153,6 +153,12 @@ compact.
   addition) by `s`, then `μ ((U * s) \ V) = 0` (or `μ ((U + s) \ V) = 0`) for any inner regular
   measure with quasi-measure-preserving right translations, and in particular for any inner
   regular Haar measure on a locally compact group.
+* `measurable_measure_preimage_mul_right_symmDiff`,
+  `measurable_measure_preimage_add_right_symmDiff`: for an s-finite measure, the measure of the
+  symmetric difference of a measurable set and its translate depends measurably on the translation.
+* `two_mul_measureReal_sdiff_preimage_mul_right`, `two_mul_measureReal_sdiff_preimage_add_right`:
+  for a right-invariant measure and a measurable set `s` of finite measure, the measure of the part
+  of `s` outside its translate is half the measure of the symmetric difference of the two.
 * `measure_preimage_monoidHom`, `measure_preimage_addMonoidHom`: for a surjective homomorphism
   `φ : G → F` onto a finite group with measurable kernel and a left-invariant measure `μ` on `G`,
   the preimage of `T ⊆ F` has measure `#T / #F · μ G`.
@@ -190,7 +196,7 @@ compact.
 public section
 
 open MeasureTheory Set
-open scoped ENNReal Finset NNReal Pointwise
+open scoped ENNReal Finset NNReal Pointwise symmDiff
 
 namespace TauCeti
 
@@ -890,6 +896,33 @@ theorem measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace 
     μ ((· * g) ⁻¹' s ∩ t) = μ (s ∩ (· * g) '' t) := by
   rw [← measure_preimage_mul_right μ g (s ∩ (· * g) '' t), preimage_inter,
     preimage_image_eq _ (mul_left_injective g)]
+
+/-- The measure of the symmetric difference of a measurable set `s` and its right translate by `g`
+depends measurably on `g`. -/
+@[to_additive /-- The measure of the symmetric difference of a measurable set `s` and its right
+translate by `g` depends measurably on `g`. -/]
+theorem measurable_measure_preimage_mul_right_symmDiff {G : Type*} [Mul G] [MeasurableSpace G]
+    [MeasurableMul₂ G] {μ : Measure G} [SFinite μ] {s : Set G} (hs : MeasurableSet s) :
+    Measurable fun g : G ↦ μ (((fun x ↦ x * g) ⁻¹' s) ∆ s) :=
+  measurable_measure_prodMk_left (((measurable_snd.mul measurable_fst) hs).symmDiff
+    (measurable_snd hs))
+
+/-- For a right-invariant measure, the measure of the part of a measurable set `s` of finite
+measure outside its right translate by `g` is half the measure of the symmetric difference of `s`
+and the translate. -/
+@[to_additive two_mul_measureReal_sdiff_preimage_add_right /-- For a right-invariant measure, the
+measure of the part of a measurable set `s` of finite measure outside its right translate by `g` is
+half the measure of the symmetric difference of `s` and the translate. -/]
+theorem two_mul_measureReal_sdiff_preimage_mul_right {G : Type*} [Mul G] [MeasurableSpace G]
+    [MeasurableMul G] {μ : Measure G} [μ.IsMulRightInvariant] {s : Set G} (hs : MeasurableSet s)
+    (hμs : μ s ≠ ∞) (g : G) :
+    2 * μ.real (s \ (fun x ↦ x * g) ⁻¹' s) = μ.real (((fun x ↦ x * g) ⁻¹' s) ∆ s) := by
+  have hA : MeasurableSet ((fun x ↦ x * g) ⁻¹' s) := measurable_mul_const g hs
+  have hvol : μ ((fun x ↦ x * g) ⁻¹' s) = μ s :=
+    (measurePreserving_mul_right μ g).measure_preimage hs.nullMeasurableSet
+  rw [measureReal_symmDiff_eq hA hs (hvol ▸ hμs) hμs, measureReal_def, measureReal_def,
+    measure_sdiff_symm hA.nullMeasurableSet hs.nullMeasurableSet hvol
+      (measure_ne_top_of_subset inter_subset_right hμs), two_mul]
 
 /-- **Measure of a preimage under a homomorphism onto a finite group.** If `φ : G →* F` is
 surjective onto a finite group and has measurable kernel, then for every left-invariant measure `μ`
