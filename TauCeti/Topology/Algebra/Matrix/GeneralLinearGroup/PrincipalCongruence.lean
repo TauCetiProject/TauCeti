@@ -196,4 +196,11 @@ theorem isCompact_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ
   h.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ (isOpen_map_ker_map_quotientMk r))
     (SetLike.coe_subset_coe.2 (Subgroup.map_le_range _ _))
 
+/-- Over a nonarchimedean local field, the principal congruence subgroups of `GL_m(F)` are compact
+spaces. -/
+instance compactSpace_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ) :
+    CompactSpace ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
+  isCompact_iff_compactSpace.1 (isCompact_map_ker_map_quotientMk r)
+
 end TauCeti

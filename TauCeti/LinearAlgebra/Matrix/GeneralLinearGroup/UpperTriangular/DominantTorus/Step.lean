@@ -120,8 +120,8 @@ theorem stepTorus_eq_comp_twoBlockPartition {n : ℕ} {G : Type*} [One G] (u : G
   · simp [h]
 
 /-- **Antitone cocharacters are products of step cocharacters and a constant.** For an antitone
-`b : Fin (n + 1) → ℤ`, the tuple `u ^ b k` is the product of the powers of `stepTorus u (j + 1)` with
-exponents `b j - b (j + 1)` and the constant tuple `u ^ b n`. -/
+`b : Fin (n + 1) → ℤ`, the tuple `u ^ b k` is the product of the powers of `stepTorus u (j + 1)`
+with exponents `b j - b (j + 1)` and the constant tuple `u ^ b n`. -/
 theorem prod_stepTorus_pow_toNat_apply_mul_zpow_last {n : ℕ} {G : Type*} [CommGroup G] (u : G)
     {b : Fin (n + 1) → ℤ} (hb : Antitone b) (k : Fin (n + 1)) :
     (∏ j : Fin n, stepTorus u j.succ ^ (b j.castSucc - b j.succ).toNat) k * u ^ b (Fin.last n) =

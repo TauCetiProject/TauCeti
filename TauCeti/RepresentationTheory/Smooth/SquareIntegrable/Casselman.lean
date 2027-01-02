@@ -89,9 +89,6 @@ private noncomputable abbrev level (r : ℕ) : Subgroup (GL m F) :=
   (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
     (GeneralLinearGroup.map (algebraMap 𝒪[F] F))
 
-private instance (r : ℕ) : CompactSpace (level F m r) :=
-  isCompact_iff_compactSpace.1 (isCompact_map_ker_map_quotientMk r)
-
 private theorem hasUnitProOrder_level (r : ℕ) : HasUnitProOrder ℂ (level F m r) :=
   hasUnitProOrder_of_algebra ℂ
 
@@ -124,7 +121,8 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
   have := h.toIsAdmissible
   have hπ0 : ϖ ∈ 𝓂[F] := (IsLocalRing.mem_maximalIdeal _).2 hϖ
   have hπ1 : normalizedAbsoluteValue F (π : F) < 1 :=
-    hπ ▸ (normalizedAbsoluteValue_lt_one_iff _).2 (Valuation.Integer.not_isUnit_iff_valuation_lt_one.1 hϖ)
+    hπ ▸ (normalizedAbsoluteValue_lt_one_iff _).2
+      (Valuation.Integer.not_isUnit_iff_valuation_lt_one.1 hϖ)
   -- The generator is the two-block element `(π, 1)` along the coarser ranking `b`.
   let b : m → Fin 2 := twoBlockPartition (n + 1) j.succ ∘ e
   have hgen : (blockScalar e (stepTorus π j.succ) : GL m F) = blockScalar b ![π, 1] := by
