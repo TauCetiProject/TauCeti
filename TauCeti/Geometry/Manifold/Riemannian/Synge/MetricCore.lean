@@ -40,7 +40,7 @@ The private lemma `false_of_loopLift_of_parallel_normal_field` packages this las
 both parities; `false_of_not_simplyConnected_of_even` and `false_of_not_orientable_of_odd` supply
 the orientation character and the fixed-normal field in the even and odd cases. The free-loop
 form of the orientation-reversing loop is
-`exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const` in
+`exists_freeLoopOrientationCharacter_eq_neg_one_and_notMem_contractibleLoops` in
 `Orientation/Cover/TangentCharacter.lean`.
 
 ## References
@@ -156,9 +156,9 @@ theorem false_of_not_orientable_of_odd [ConnectedSpace M] [CompactSpace M]
         ((CovariantDerivative.leviCivitaConnection I M).curvatureTensor x u v v) u)
     (hnotO : ¬ TauCeti.Orientable I M) : False := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  let x : M := Classical.choice (inferInstance : Nonempty M)
   obtain ⟨f, hfchar, hfnotMem⟩ :=
-    exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const (I := I) (M := M) hnotO x
+    exists_freeLoopOrientationCharacter_eq_neg_one_and_notMem_contractibleLoops
+      (I := I) (M := M) hnotO
   obtain ⟨γ, hγmem, _L, -, -, hgeod, -, hvelne0, -, hminJ, -⟩ :=
     exists_smooth_closed_geodesic_of_noncontractible (I := I) (M := M) f hfnotMem
   let Γ : ℝ → M := loopLift γ

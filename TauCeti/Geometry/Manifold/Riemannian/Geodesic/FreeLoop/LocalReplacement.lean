@@ -10,10 +10,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homot
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
-public import TauCeti.Topology.PathComponent
-public import TauCeti.Topology.Homotopy.Homotopic.With
 public import TauCeti.Algebra.Order.Group.Pointwise.Interval
 public import Mathlib.Topology.Piecewise
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Local replacement of a minimizing loop
@@ -81,7 +80,7 @@ private lemma isGeodesicCurveOn_affine_Icc {σ : ℝ → M} {a b : ℝ} (hab : a
   have hmaps : MapsTo (fun t : ℝ ↦ (1 / (b - a)) * t + (-a / (b - a)))
       (Icc a b) (Icc (0 : ℝ) 1) := by
     rw [hfun]
-    exact mapsTo_sub_div_sub_Icc a b hab
+    exact fun _ ht ↦ sub_div_sub_mem_Icc ht
   have h := hσ.comp_affine (1 / (b - a)) (-a / (b - a)) (uniqueDiffOn_Icc hab) hmaps
   have hcomp : (σ ∘ fun t : ℝ ↦ (1 / (b - a)) * t + (-a / (b - a))) =
       fun t : ℝ ↦ σ ((t - a) / (b - a)) := by
@@ -107,8 +106,8 @@ lemma exists_isGeodesicCurveOn_Icc_eVariationOn_eq_edist {a b : ℝ} (hab : a < 
   have hba : 0 < b - a := sub_pos.2 hab
   let τ : ℝ → ℝ := fun t ↦ (t - a) / (b - a)
   let g : ℝ → M := fun t ↦ σ (τ t)
-  have hτmaps : MapsTo τ (Icc a b) (Icc (0 : ℝ) 1) := mapsTo_sub_div_sub_Icc a b hab
-  have hτmono : MonotoneOn τ (Icc a b) := monotoneOn_sub_div_sub_Icc a b hab
+  have hτmaps : MapsTo τ (Icc a b) (Icc (0 : ℝ) 1) := fun _ ht ↦ sub_div_sub_mem_Icc ht
+  have hτmono : MonotoneOn τ (Icc a b) := monotoneOn_sub_div_sub_Icc a b
   have hτimg : τ '' Icc a b = Icc (0 : ℝ) 1 := image_sub_div_sub_Icc a b hab
   have hg_a : g a = x := by
     simp only [g, τ, sub_self, zero_div]

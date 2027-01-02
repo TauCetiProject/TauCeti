@@ -17,8 +17,8 @@ The periodic lift of a free loop `γ : C(Circle, M)` is the map `loopLift γ : �
 `t ↦ γ (exp (2π i t))`. It is continuous and `1`-periodic, agrees with `γ ∘ unitToCircle` on
 `[0, 1]`, and takes the same value at `0` and `1` (`loopLift_zero_eq_one`).
 
-Rotating the parameter of a loop by an angle `θ` gives `rotateLoop θ γ`. Rotating by `0` and
-composing rotations agree with the additive structure of `ℝ` (`rotateLoop_zero`,
+Rotating the parameter of a loop by `θ` full turns (angle `2πθ`) gives `rotateLoop θ γ`. Rotating
+by `0` and composing rotations agree with the additive structure of `ℝ` (`rotateLoop_zero`,
 `rotateLoop_rotateLoop`), and rotating a loop shifts its periodic lift by `θ`
 (`loopLift_rotateLoop`).
 
@@ -114,7 +114,8 @@ section Rotations
 
 variable {M : Type*} [TopologicalSpace M]
 
-/-- Precomposition of a loop with a rotation of the circle. -/
+/-- Precomposition of a loop with the rotation of the circle by angle `2πθ`, that is,
+`z ↦ γ (exp (2π i θ) * z)`. -/
 def rotateLoop (θ : ℝ) (γ : C(Circle, M)) : C(Circle, M) :=
   γ.comp ⟨fun z ↦ Circle.exp (2 * Real.pi * θ) * z, continuous_const.mul continuous_id⟩
 
@@ -130,7 +131,7 @@ theorem rotateLoop_zero (γ : C(Circle, M)) : rotateLoop 0 γ = γ := by
   ext z
   simp [rotateLoop_apply]
 
-/-- Rotations of the circle compose by adding their angles. -/
+/-- Rotations of the circle compose by adding their parameters. -/
 theorem rotateLoop_rotateLoop (θ φ : ℝ) (γ : C(Circle, M)) :
     rotateLoop θ (rotateLoop φ γ) = rotateLoop (θ + φ) γ := by
   ext z

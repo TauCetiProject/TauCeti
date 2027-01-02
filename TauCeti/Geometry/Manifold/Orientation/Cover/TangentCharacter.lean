@@ -28,7 +28,7 @@ are:
   if `M` is connected, non-orientability is equivalent to the existence of a fundamental group
   element with orientation character `-1`. This is the loop-existence input to the
   odd-dimensional orientation argument.
-* `exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const`: on a connected
+* `exists_freeLoopOrientationCharacter_eq_neg_one_and_notMem_contractibleLoops`: on a connected
   non-orientable manifold there is a free loop of orientation character `-1` which is not
   contractible, that is, not freely homotopic to a constant loop.
 The invariance of the free-loop orientation character under free homotopy is
@@ -106,13 +106,14 @@ theorem not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
 
 /-- On a connected non-orientable manifold there is a free loop with orientation character `-1`
 which is not contractible. -/
-theorem exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const
-    [ConnectedSpace M] (h : ¬ TauCeti.Orientable I M) (x : M) :
+theorem exists_freeLoopOrientationCharacter_eq_neg_one_and_notMem_contractibleLoops
+    [ConnectedSpace M] (h : ¬ TauCeti.Orientable I M) :
     ∃ f : C(Circle, M),
       TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
         (fun x : M => TangentSpace I x)
         (Fintype.card_fin (Module.finrank ℝ E)) f = -1 ∧
       f ∉ TauCeti.contractibleLoops M := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty M)
   obtain ⟨g, hg⟩ :=
     (not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
       (I := I) (M := M) x).mp h

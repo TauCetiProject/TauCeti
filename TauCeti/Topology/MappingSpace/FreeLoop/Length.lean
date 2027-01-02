@@ -16,7 +16,6 @@ import TauCeti.Topology.PathComponent
 import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.Homotopy.Homotopic.With
 import Mathlib.Analysis.ConstantSpeed
-import Mathlib.Topology.Piecewise
 
 /-!
 # Loop length and Lipschitz representatives
@@ -58,9 +57,9 @@ length.
 * `TauCeti.freeLoopLength_eq_eVariationOn_loopLift`: the same length read on the periodic lift.
 * `TauCeti.eVariationOn_loopLift_Icc_eq_of_subinterval`: on any interval of length at most `1`,
   the variation of the periodic lift is the constant-speed formula propagated from `[0, 1]`.
-* `TauCeti.eVariationOn_Icc_eq_edist_of_joined`: if replacing a subarc by an arc of
-  distance-variation yields a freely homotopic loop, the replaced subarc has variation equal to
-  the distance between its endpoints.
+* `TauCeti.eVariationOn_Icc_eq_edist_of_joined`: for a finite-length minimizer `γ` in its free
+  homotopy class, if replacing a subarc by an arc of distance-variation yields a freely homotopic
+  loop, that subarc has variation equal to the distance between its endpoints.
 * `TauCeti.freeLoopLength_rotateLoop`, `TauCeti.freeLoopLength_rotateLoop_le_of_joined`:
   rotation preserves free-loop length and minimality in the free homotopy class.
 * `TauCeti.eq_const_of_freeLoopLength_eq_zero`,
@@ -364,8 +363,7 @@ private lemma hasConstantSpeedOnWith_loopLift_Icc_zero (γ : C(Circle, M)) {L : 
 
 /-- Integer translation invariance of the variation transfers constant speed on `[0, 1]` to
 constant speed on every unit interval `[k, k + 1]`. -/
-private lemma hasConstantSpeedOnWith_loopLift_Icc_add_int (γ : C(Circle, M)) {L : ℝ} {l : ℝ≥0}
-    (hl : (l : ℝ) = L)
+private lemma hasConstantSpeedOnWith_loopLift_Icc_add_int (γ : C(Circle, M)) {l : ℝ≥0}
     (hbase : HasConstantSpeedOnWith (loopLift γ) (Icc (0 : ℝ) 1) l) (k : ℤ) :
     HasConstantSpeedOnWith (loopLift γ) (Icc (k : ℝ) ((k : ℝ) + 1)) l := by
   rw [hasConstantSpeedOnWith_iff_ordered]
@@ -386,7 +384,6 @@ private lemma hasConstantSpeedOnWith_loopLift_Icc_add_int (γ : C(Circle, M)) {L
   rw [hx_eq, hy_eq] at hshift
   rw [← hshift, h]
   congr 1
-  rw [hl]
   ring
 
 /-- The variation of the periodic lift on an arbitrary interval of length at most `1` is
@@ -405,11 +402,11 @@ lemma eVariationOn_loopLift_Icc_eq_of_subinterval (γ : C(Circle, M)) {L : ℝ} 
   have hbase : HasConstantSpeedOnWith (loopLift γ) (Icc (0 : ℝ) 1) l :=
     hasConstantSpeedOnWith_loopLift_Icc_zero γ hl hvar
   have hI : HasConstantSpeedOnWith (loopLift γ) (Icc (k : ℝ) ((k : ℝ) + 2)) l := by
-    have hk := hasConstantSpeedOnWith_loopLift_Icc_add_int γ hl hbase k
+    have hk := hasConstantSpeedOnWith_loopLift_Icc_add_int γ hbase k
     have hk1 : HasConstantSpeedOnWith (loopLift γ)
         (Icc ((k : ℝ) + 1) (((k : ℝ) + 1) + 1)) l := by
       simpa only [Int.cast_add, Int.cast_one] using
-        hasConstantSpeedOnWith_loopLift_Icc_add_int γ hl hbase (k + 1)
+        hasConstantSpeedOnWith_loopLift_Icc_add_int γ hbase (k + 1)
     have h := hk.Icc_Icc hk1
     have h' : Icc (k : ℝ) (((k : ℝ) + 1) + 1) = Icc (k : ℝ) ((k : ℝ) + 2) := by
       congr 1
