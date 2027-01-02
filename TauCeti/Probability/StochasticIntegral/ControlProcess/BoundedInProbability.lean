@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
+import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.LevelLocalizer
@@ -125,26 +127,26 @@ theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
       (fun V ↦ (V.val ●[B] X) t) ⊤ := by
   refine isBoundedInProbabilityAlong_of_forall_measure_le two_pos fun δ hδ ↦ ?_
   -- choose a level `k` which `A t` exceeds with probability at most `δ`
-  obtain ⟨k, -, hk⟩ := isBoundedInProbabilityAlong_iff.1
-    (((hA.adapted t).mono (𝓕.le t) le_rfl).aestronglyMeasurable.isBoundedInProbabilityAlong_const
-      (μ := P) (⊤ : Filter Unit)) δ hδ
-  have hk' : P {ω | k + 1 ≤ A t ω} ≤ ENNReal.ofReal δ := by
-    refine (measure_mono fun ω hω ↦ ?_).trans
-      ((ENNReal.le_ofReal_iff_toReal_le (by finiteness) hδ.le).2 (eventually_top.1 hk ()))
-    exact (lt_add_one k).trans_le (le_trans hω (Real.le_norm_self _))
+  obtain ⟨k, hk⟩ := ((tendsto_measure_dist_ge_atTop (μ := P)
+    ((hA.adapted t).mono (𝓕.le t) le_rfl).aestronglyMeasurable 0).eventually_le_const
+      (ENNReal.ofReal_pos.2 hδ)).exists
+  have hk' : P {ω | k ≤ A t ω} ≤ ENNReal.ofReal δ := by
+    refine (measure_mono fun ω hω ↦ ?_).trans hk
+    rw [mem_ofPred_eq, dist_zero_right]
+    exact le_trans hω (Real.le_norm_self _)
   -- the bound in `L²` before that level gives the tail estimate by Markov's inequality
-  refine ⟨ENNReal.ofReal c ^ 2 * ENNReal.ofReal (k + 1) ^ 2 * P univ, by finiteness,
+  refine ⟨ENNReal.ofReal c ^ 2 * ENNReal.ofReal k ^ 2 * P univ, by finiteness,
     fun R hR ↦ eventually_top.2 fun V ↦ ?_⟩
   rw [ENNReal.rpow_two]
   calc P {ω | R < ‖(V.val ●[B] X) t ω‖}
-      ≤ P {ω | ENNReal.ofReal R ≤ ‖(V.val ●[B] X) t ω‖ₑ} := measure_mono fun ω hω ↦ by
-        simpa only [mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (le_of_lt hω)
-    _ ≤ P {ω | k + 1 ≤ A t ω} +
-          ENNReal.ofReal c ^ 2 * ENNReal.ofReal (k + 1) ^ 2 * P univ / ENNReal.ofReal R ^ 2 :=
+      ≤ P {ω | ENNReal.ofReal R ≤ ‖(V.val ●[B] X) t ω‖ₑ} :=
+        measure_mono fun _ hω ↦ ((ofReal_lt_eNorm_iff hR.le).2 hω).le
+    _ ≤ P {ω | k ≤ A t ω} +
+          ENNReal.ofReal c ^ 2 * ENNReal.ofReal k ^ 2 * P univ / ENNReal.ofReal R ^ 2 :=
         hA.measure_le_eNorm_integral_le hX V.val
           (ae_of_all _ fun ω s ↦ (ofReal_norm _).symm.trans_le
             (ENNReal.ofReal_le_ofReal (V.property s ω)))
-          t (k + 1) (ENNReal.ofReal_pos.2 hR).ne'
+          t k (ENNReal.ofReal_pos.2 hR).ne'
     _ ≤ _ := by gcongr
 
 end IsControlProcess

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.MeasureTheory.Function.Lorentz
+import TauCeti.Analysis.Normed.Group.Basic
 import Mathlib.MeasureTheory.Function.AlmostCompactRange
 
 /-!
@@ -144,9 +145,8 @@ theorem isBoundedInProbabilityAlong_of_eLorentzNorm_top_le {ι : Type*} {Ω : ι
   refine isBoundedInProbabilityAlong_of_forall_measure_le hr fun _ _ ↦
     ⟨C ^ p.toReal, by finiteness, fun R hR ↦ h.mono fun i hi ↦ le_add_left ?_⟩
   calc μ i {ω | R < ‖X i ω‖}
-      ≤ μ i {ω | ENNReal.ofReal R < ‖X i ω‖ₑ} := measure_mono fun ω hω ↦ by
-        simpa only [Set.mem_ofPred_eq, ← ofReal_norm] using
-          (ENNReal.ofReal_lt_ofReal_iff (hR.trans hω)).2 hω
+      ≤ μ i {ω | ENNReal.ofReal R < ‖X i ω‖ₑ} :=
+        measure_mono fun _ hω ↦ (ofReal_lt_eNorm_iff hR.le).2 hω
     _ ≤ (eLorentzNorm (X i) p ∞ (μ i) / ENNReal.ofReal R) ^ p.toReal :=
         measure_gt_le_eLorentzNorm_top_div_rpow hp hp' (ENNReal.ofReal_pos.2 hR).ne'
           ENNReal.ofReal_ne_top

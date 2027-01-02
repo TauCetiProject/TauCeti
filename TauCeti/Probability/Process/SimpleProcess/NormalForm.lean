@@ -270,12 +270,13 @@ theorem integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {
 
 /-- **The elementary integral along a sampling sequence.** For a simple process `V` and a time `t`
 there is a monotone sequence of times `τ` which increases strictly from `⊥` to `t` up to some index
-`n`, such that for every `k < n` the value `V (τ (k + 1))` is known at time `τ k` and, for every
-process `X`, `(V ●[B] X) t = ∑ k ∈ range n, B (V (τ (k + 1))) (X (τ (k + 1)) - X (τ k))`. This
-presents the elementary integral at time `t` as a discrete transform along the filtration sampled at
-`τ`. -/
+`n`, such that for every `k < n` the time `τ (k + 1)` lies in `(⊥, t]`, the value `V (τ (k + 1))` is
+known at time `τ k` and, for every process `X`,
+`(V ●[B] X) t = ∑ k ∈ range n, B (V (τ (k + 1))) (X (τ (k + 1)) - X (τ k))`. This presents the
+elementary integral at time `t` as a discrete transform along the filtration sampled at `τ`. -/
 theorem exists_monotone_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (t : ι) :
     ∃ (τ : ℕ → ι) (n : ℕ), Monotone τ ∧ StrictMonoOn τ (Set.Iic n) ∧ τ 0 = ⊥ ∧ τ n = t ∧
+      (∀ k < n, τ (k + 1) ∈ Set.Ioc ⊥ t) ∧
       (∀ k < n, StronglyMeasurable[𝓕 (τ k)] (V (τ (k + 1)))) ∧
       ∀ (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω → F) (ω : Ω),
         (V ●[B] X) t ω =
@@ -284,8 +285,12 @@ theorem exists_monotone_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (t : ι
     V.endpoints.exists_strictMonoOn_Iic_forall_notMem_Ioo (bot_le (a := t))
   -- freeze the grid after `n`
   have hmin (k : ℕ) (hk : k ≤ n) : τ (min k n) = τ k := by rw [min_eq_left hk]
+  have hmem (k : ℕ) (hk : k < n) : τ (min (k + 1) n) ∈ Set.Ioc ⊥ t := by
+    rw [hmin (k + 1) hk, ← hτ0, ← hτn]
+    exact ⟨hτ (Set.mem_Iic.2 n.zero_le) (Set.mem_Iic.2 hk) k.succ_pos,
+      hτ.monotoneOn (Set.mem_Iic.2 hk) Set.self_mem_Iic hk⟩
   refine ⟨fun k ↦ τ (min k n), n, hτ.monotoneOn.comp_inf_right,
-    hτ.congr fun k hk ↦ (hmin k hk).symm, by simp [hτ0], by simp [hτn], fun k hk ↦ ?_,
+    hτ.congr fun k hk ↦ (hmin k hk).symm, by simp [hτ0], by simp [hτn], hmem, fun k hk ↦ ?_,
     fun B X ω ↦ ?_⟩
   · have h := V.stronglyMeasurable_apply_of_notMem_Ioo (havoid k hk)
     rwa [← hmin k hk.le, ← hmin (k + 1) hk] at h

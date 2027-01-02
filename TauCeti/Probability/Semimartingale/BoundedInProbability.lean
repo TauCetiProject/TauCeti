@@ -69,8 +69,7 @@ theorem IsSemimartingaleDecomposition.isBoundedInProbabilityAlong_integral [IsFi
         (fun s ↦ ((h.stronglyAdapted s).mono (𝓕.le s)).aestronglyMeasurable) t).norm.aemeasurable)
       (ae_of_all _ fun ω ↦ ⟨‖B‖ * c * variationProcess A ⊥ t ω, fun V ↦
         V.val.norm_integral_apply_le_mul_variationProcess B
-          ((h.hasFiniteVariation.locallyBoundedVariationOn ω ⊥ t (Set.mem_univ _)
-            (Set.mem_univ _)).mono (Set.subset_inter (Set.subset_univ _) subset_rfl))
+          (by simpa only [Set.Icc_bot] using h.hasFiniteVariation.boundedVariationOn_Iic ω t)
           fun s _ ↦ V.property s ω⟩)
   have hXMA (V : SimpleProcess E 𝓕) : (V ●[B] X) = (V ●[B] M) + (V ●[B] A) := by
     rw [← V.integral_add_right, ← V.integral_sub_const_right X (X ⊥)]

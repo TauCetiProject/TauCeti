@@ -281,16 +281,13 @@ theorem norm_integral_apply_le_mul_variationProcess (V : SimpleProcess E 𝓕)
   rcases eq_or_lt_of_le (bot_le : ⊥ ≤ t) with rfl | ht
   · simp [integral_bot]
   have hc : 0 ≤ c := (norm_nonneg _).trans (hV t ⟨ht, le_rfl⟩)
-  obtain ⟨τ, n, hτ, hstrict, hτ0, hτn, -, hsum⟩ :=
+  obtain ⟨τ, n, hτ, -, -, hτn, hmem, -, hsum⟩ :=
     V.exists_monotone_integral_apply_eq_sum (F := F) (G := G) t
   have hterm : ∀ k ∈ Finset.range n,
       ‖B (V (τ (k + 1)) ω) (X (τ (k + 1)) ω - X (τ k) ω)‖ ≤
         ‖B‖ * c * dist (X (τ (k + 1)) ω) (X (τ k) ω) := fun k hk ↦ by
-    have hk := Finset.mem_range.1 hk
-    have hVc : ‖V (τ (k + 1)) ω‖ ≤ c :=
-      hV _ ⟨hτ0 ▸ hstrict (Set.mem_Iic.2 n.zero_le) (Set.mem_Iic.2 hk) k.succ_pos, hτn ▸ hτ hk⟩
     rw [dist_eq_norm]
-    exact (B.le_opNorm₂ _ _).trans (by gcongr)
+    exact B.le_of_opNorm₂_le_of_le le_rfl (hV _ (hmem k (Finset.mem_range.1 hk))) le_rfl
   rw [hsum B X ω, variationProcess_of_le bot_le]
   refine (norm_sum_le_of_le _ hterm).trans ?_
   rw [← Finset.mul_sum]

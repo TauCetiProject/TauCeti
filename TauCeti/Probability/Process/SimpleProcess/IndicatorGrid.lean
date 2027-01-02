@@ -196,16 +196,21 @@ theorem exists_monotone_integral_indicator_apply_eq_sum (S : ElementaryPredictab
         (S.indicator e ●[B] X) t ω = ∑ k ∈ range n,
           (A k).indicator (fun ω ↦ B e (X (s (k + 1)) ω - X (s k) ω)) ω := by
   classical
-  obtain ⟨τ, n, hτ, -, hτ0, hτn, hmeas, hsum⟩ :=
+  obtain ⟨τ, n, hτ, -, hτ0, hτn, -, hmeas, hsum⟩ :=
     (S.indicator (1 : ℝ)).exists_monotone_integral_apply_eq_sum (F := F) (G := G) t
-  -- the events are those on which the indicator of `S` equals `1`
-  let A (k : ℕ) : Set Ω := if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))} else ∅
+  -- the events are the slices of `S` at the right endpoints of the grid
+  let Sₖ (k : ℕ) : Set Ω := (fun ω ↦ (τ (k + 1), ω)) ⁻¹' (S : Set (ι × Ω))
+  have hslice (k : ℕ) : S.indicator (1 : ℝ) (τ (k + 1)) = (Sₖ k).indicator fun _ ↦ 1 := by
+    funext ω
+    rw [S.indicator_apply]
+    exact (Set.indicator_comp_right (g := fun _ ↦ (1 : ℝ)) fun ω ↦ (τ (k + 1), ω)).symm
+  let A (k : ℕ) : Set Ω := if k < n then Sₖ k else ∅
   have hA (k : ℕ) : MeasurableSet[𝓕 (τ k)] (A k) := by
     simp only [A]
     split_ifs with hk
-    · refine (congrArg _ (Set.ext fun ω ↦ ?_)).mp
-        ((hmeas k hk).measurable (measurableSet_singleton 1))
-      by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
+    · have h := (hmeas k hk).measurable (measurableSet_singleton 1)
+      rwa [hslice, Set.indicator_preimage_of_notMem _ _ (by simp),
+        Set.preimage_const_of_mem (Set.mem_singleton _), Set.univ_inter] at h
     · exact @MeasurableSet.empty _ (𝓕 _)
   refine ⟨n, τ, A, hτ, hτ0, hτn, hA, fun e B X ω ↦ ?_⟩
   -- the integral of `1_S e` for `B` is that of `1_S` for the pairing `r ↦ r • B e`
@@ -214,8 +219,10 @@ theorem exists_monotone_integral_indicator_apply_eq_sum (S : ElementaryPredictab
     simp [integral_indicator_apply]
   rw [hSe, hsum]
   refine sum_congr rfl fun k hk ↦ ?_
-  simp only [A, mem_range.1 hk, ite_true, S.indicator_apply]
-  by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
+  simp only [A, mem_range.1 hk, ite_true, hslice]
+  refine (congrFun (Set.comp_indicator_const (1 : ℝ)
+    (fun r : ℝ ↦ r • B e (X (τ (k + 1)) ω - X (τ k) ω)) (zero_smul ℝ _)) ω).trans ?_
+  simp only [one_smul, Set.indicator_apply]
 
 /-- The expected elementary integrals at time `t` of the indicators of all elementary predictable
 sets are at most `C` if and only if the expected gains
@@ -258,11 +265,8 @@ theorem integral_integral_le_two_mul_sub (hX : ∀ s ≤ t, Integrable (X s) P)
     (hC : ∀ S : ElementaryPredictableSet 𝓕, ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ C)
     (V : SimpleProcess ℝ 𝓕) (hV : ∀ s ∈ Set.Ioc ⊥ t, ∀ᵐ ω ∂P, |V s ω| ≤ 1) :
     ∫ ω, (V ● X) t ω ∂P ≤ 2 * C - (∫ ω, X t ω ∂P - ∫ ω, X ⊥ ω ∂P) := by
-  obtain ⟨s, n, hs, hstrict, hs0, hsn, hmeas, hsum⟩ :=
+  obtain ⟨s, n, hs, -, hs0, hsn, hsmem, hmeas, hsum⟩ :=
     V.exists_monotone_integral_apply_eq_sum (F := ℝ) (G := ℝ) t
-  -- the right endpoints of the sampling grid lie in `(⊥, t]`
-  have hsmem (k : ℕ) (hk : k < n) : s (k + 1) ∈ Set.Ioc ⊥ t :=
-    ⟨hs0 ▸ hstrict (Set.mem_Iic.2 n.zero_le) (Set.mem_Iic.2 hk) k.succ_pos, hsn ▸ hs hk⟩
   let Z (k : ℕ) (ω : Ω) : ℝ := X (s (k + 1)) ω - X (s k) ω
   have hZ (k : ℕ) (hk : k ∈ range n) : Integrable (Z k) P :=
     have hk := mem_range.1 hk

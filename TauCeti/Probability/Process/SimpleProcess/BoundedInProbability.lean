@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
+import TauCeti.MeasureTheory.Function.Lorentz
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.SimpleProcess.WeakOne
 import TauCeti.Probability.Process.StopIndicator
@@ -61,41 +63,35 @@ theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P] (hM : IsLocalMa
     (B : E →L[ℝ] F →L[ℝ] G) (c : ℝ) (t : ι) :
     IsBoundedInProbabilityAlong (fun _ : {V : SimpleProcess E 𝓕 // ∀ s ω, ‖V s ω‖ ≤ c} ↦ P)
       (fun V ↦ (V.val ●[B] M) t) ⊤ := by
-  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
+  refine isBoundedInProbabilityAlong_of_forall_measure_le one_pos fun δ hδ ↦ ?_
   obtain ⟨τ, hτ, hmart⟩ := locally_iff_stopIndicator.1 (isLocalMartingale_iff.1 hM)
-  -- choose a localizing time which is at most `t` with probability at most `ε / 2`
+  -- choose a localizing time which is at most `t` with probability at most `δ`
   obtain ⟨n, hn⟩ := ((hτ.tendsto_measure_le t).eventually_le_const
-    (ENNReal.ofReal_pos.2 (half_pos hε))).exists
+    (ENNReal.ofReal_pos.2 hδ)).exists
   set N : ι → Ω → F := stopIndicator (τ n) M
-  -- by the weak `L¹` bound, the integrals against the stopped martingale are bounded in probability
-  have hN : IsBoundedInProbabilityAlong
-      (fun _ : {V : SimpleProcess E 𝓕 // ∀ s ω, ‖V s ω‖ ≤ c} ↦ P)
-      (fun V ↦ (V.val ●[B] N) t) ⊤ := by
-    have hNt : eLpNorm (N t - N ⊥) 1 P ≠ ∞ := (memLp_one_iff_integrable.2
-      (((hmart n).1.integrable t).sub ((hmart n).1.integrable ⊥))).eLpNorm_ne_top
-    refine isBoundedInProbabilityAlong_of_eLorentzNorm_top_le one_ne_zero ENNReal.one_ne_top
-      (C := 26 * ‖B‖ₑ * c.toNNReal * eLpNorm (N t - N ⊥) 1 P)
-      (ENNReal.mul_ne_top (by finiteness) hNt) (eventually_top.2 fun V ↦ ?_)
-    exact V.val.eLorentzNorm_integral_apply_le (hmart n).1 t
+  have hNt : eLpNorm (N t - N ⊥) 1 P ≠ ∞ := (memLp_one_iff_integrable.2
+    (((hmart n).1.integrable t).sub ((hmart n).1.integrable ⊥))).eLpNorm_ne_top
+  -- the constant of the weak `L¹` bound for the integrals against the stopped martingale
+  refine ⟨26 * ‖B‖ₑ * c.toNNReal * eLpNorm (N t - N ⊥) 1 P,
+    ENNReal.mul_ne_top (by finiteness) hNt, fun R hR ↦ eventually_top.2 fun V ↦ ?_⟩
+  have htail : P {ω | R < ‖(V.val ●[B] N) t ω‖} ≤
+      26 * ‖B‖ₑ * c.toNNReal * eLpNorm (N t - N ⊥) 1 P / ENNReal.ofReal R := by
+    have hweak := V.val.eLorentzNorm_integral_apply_le (B := B) (P := P) (c := c.toNNReal)
+      (hmart n).1 t
       fun s _ ↦ ae_of_all _ fun ω ↦ (V.property s ω).trans (Real.le_coe_toNNReal c)
-  obtain ⟨R, hR, hbound⟩ := isBoundedInProbabilityAlong_iff.1 hN (ε / 2) (half_pos hε)
-  refine ⟨R, hR, hbound.mono fun V hV ↦ ENNReal.toReal_le_of_le_ofReal hε.le ?_⟩
+    simp_rw [← ofReal_lt_eNorm_iff hR.le]
+    refine (measure_gt_le_eLorentzNorm_top_div_rpow one_ne_zero ENNReal.one_ne_top
+      (ENNReal.ofReal_pos.2 hR).ne' ENNReal.ofReal_ne_top).trans ?_
+    rw [ENNReal.toReal_one, ENNReal.rpow_one]
+    exact ENNReal.div_le_div_right hweak _
   -- strictly before `τ n`, the integrals against `M` and against the stopped process agree
   have hsub : {ω | R < ‖(V.val ●[B] M) t ω‖} ⊆
       {ω | τ n ω ≤ t} ∪ {ω | R < ‖(V.val ●[B] N) t ω‖} := by
     intro ω hω
     refine or_iff_not_imp_left.2 fun ht ↦ ?_
     rw [Set.mem_ofPred_eq, not_le] at ht
-    have heq : (V.val ●[B] N) t ω = (V.val ●[B] M) t ω :=
-      V.val.integral_apply_congr fun s hs ↦
-        stopIndicator_apply_of_lt ((WithTop.coe_le_coe.2 hs).trans_lt ht)
-    rwa [Set.mem_ofPred_eq, heq]
-  calc P {ω | R < ‖(V.val ●[B] M) t ω‖}
-      ≤ P {ω | τ n ω ≤ t} + P {ω | R < ‖(V.val ●[B] N) t ω‖} :=
-        (measure_mono hsub).trans (measure_union_le _ _)
-    _ ≤ ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) :=
-        add_le_add hn ((ENNReal.le_ofReal_iff_toReal_le (by finiteness) (half_pos hε).le).2 hV)
-    _ = ENNReal.ofReal ε := by
-        rw [← ENNReal.ofReal_add (half_pos hε).le (half_pos hε).le, add_halves]
+    rwa [Set.mem_ofPred_eq, ← V.val.stopIndicator_integral M (τ n), stopIndicator_apply_of_lt ht]
+  rw [ENNReal.rpow_one]
+  exact (measure_mono hsub).trans ((measure_union_le _ _).trans (add_le_add hn htail))
 
 end ProbabilityTheory.IsLocalMartingale

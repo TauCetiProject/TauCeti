@@ -69,11 +69,9 @@ a simple process with `‖V s‖ ≤ c` almost surely for every `s` in `(⊥, t]
 theorem eLorentzNorm_integral_apply_le [SigmaFiniteFiltration P 𝓕] (V : SimpleProcess E 𝓕)
     (hM : Martingale M 𝓕 P) {c : ℝ≥0} (t : ι) (hV : ∀ s ∈ Set.Ioc ⊥ t, ∀ᵐ ω ∂P, ‖V s ω‖ ≤ c) :
     eLorentzNorm ((V ●[B] M) t) 1 ∞ P ≤ 26 * ‖B‖ₑ * c * eLpNorm (M t - M ⊥) 1 P := by
-  obtain ⟨τ, n, hτ, hstrict, hτ0, hτn, hmeas, hsum⟩ :=
+  obtain ⟨τ, n, hτ, -, -, hτn, hmem, hmeas, hsum⟩ :=
     V.exists_monotone_integral_apply_eq_sum (F := F) (G := G) t
-  -- the right endpoints of the sampling grid lie in `(⊥, t]`
-  have hVc (k : ℕ) (hk : k < n) : ∀ᵐ ω ∂P, ‖V (τ (k + 1)) ω‖ ≤ c :=
-    hV _ ⟨hτ0 ▸ hstrict (Set.mem_Iic.2 n.zero_le) (Set.mem_Iic.2 hk) k.succ_pos, hτn ▸ hτ hk⟩
+  have hVc (k : ℕ) (hk : k < n) : ∀ᵐ ω ∂P, ‖V (τ (k + 1)) ω‖ ≤ c := hV _ (hmem k hk)
   -- the increments of `M` from `⊥`, sampled at `τ`
   set f : ℕ → Ω → F := fun k ↦ M (τ k) - M ⊥
   have hf : Martingale f (𝓕.comp hτ) P := hM.sub_bot.comp hτ
@@ -89,9 +87,10 @@ theorem eLorentzNorm_integral_apply_le [SigmaFiniteFiltration P 𝓕] (V : Simpl
   have hvL (k : ℕ) (hk : k < n) (x : F) :
       ∀ᵐ ω ∂P, ‖v (k + 1) ω x‖ₑ ≤ (‖B‖₊ * c : ℝ≥0) * ‖x‖ₑ := by
     filter_upwards [hVc k hk] with ω hω
-    simp only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
-      NNReal.coe_mul, coe_nnNorm]
-    exact (B.le_opNorm₂ (V (τ (k + 1)) ω) x).trans (by gcongr)
+    refine (B.le_opENorm₂ (V (τ (k + 1)) ω) x).trans ?_
+    rw [ENNReal.coe_mul, ← eNorm_eq_nnNorm]
+    gcongr
+    rwa [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
   have h := hf.eLorentzNorm_transform_le (m₀ := (𝓕.comp hτ) 0) (z := 0) (v := v) (n := n) (q := 2)
     (K := ‖B‖₊ * c) (L := ‖B‖₊ * c) (hf.stronglyMeasurable 0)
     (fun x ↦ aestronglyMeasurable_const) hvm hvL one_le_two fun g hg _ hgn ↦ by
