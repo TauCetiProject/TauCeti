@@ -63,6 +63,14 @@ theorem inertiaInvariants_def (ρ : ArtinRep F V) (Q : Ideal O) :
   · intro hx
     exact (Representation.mem_invariants _ _).mpr fun s ↦ hx s.val.val s.property
 
+/-- The inertia invariants at a prime are the whole space exactly if the inertia group at that prime
+acts trivially. -/
+theorem inertiaInvariants_eq_top_iff {ρ : ArtinRep F V} {Q : Ideal O} :
+    ρ.inertiaInvariants Q = ⊤ ↔ inertiaGroup F Q ≤ ρ.ker := by
+  simp only [Submodule.eq_top_iff', mem_inertiaInvariants_iff, ← ker_toRepresentation,
+    IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, LinearMap.ext_iff, one_apply_eq_self]
+  exact ⟨fun h _ hs x ↦ h x _ hs, fun h x _ hs ↦ h hs x⟩
+
 /-- The Frobenius operator on the inertia invariants at a chosen prime. -/
 def frobeniusOnInertiaInvariants (ρ : ArtinRep F V) {Q : Ideal O} [Q.IsPrime]
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) :

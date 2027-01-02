@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Positive
 public import Mathlib.Topology.Algebra.Constructions
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Order.OrderClosed
 
@@ -29,6 +30,8 @@ real diagonal factor in the matrix Iwasawa decomposition.
 
 * `TauCeti.continuous_diagGL`: the diagonal embedding of families of units is continuous.
 * `TauCeti.isEmbedding_diagGL`: the diagonal embedding is a topological embedding.
+* `ContinuousMonoidHom.exists_forall_eq_diagonal_of_forall_isDiag`: a continuous homomorphism with
+  diagonal values is given by continuous characters.
 * `TauCeti.isClosedEmbedding_diagGL`: over a semiring with closed points, it is a closed
   embedding.
 * `TauCeti.isClosed_diagonalTorus`: over a semiring with closed points, the diagonal torus is
@@ -71,6 +74,24 @@ theorem isEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semirin
   (Function.LeftInverse.isEmbedding (f := Matrix.diag) (g := (diagonalRingHom ι k).toMonoidHom)
     diag_diagonal continuous_id.matrix_diag continuous_id.matrix_diagonal).units_map.comp
       ContinuousMulEquiv.piUnits.symm.toHomeomorph.isEmbedding
+
+/-- **A continuous homomorphism to `GL ι k` with diagonal values is a family of continuous
+characters**: it is `x ↦ diag(η i x)` for continuous homomorphisms `η i : G → kˣ`. -/
+theorem _root_.ContinuousMonoidHom.exists_forall_eq_diagonal_of_forall_isDiag {ι k G : Type*}
+    [Fintype ι] [DecidableEq ι] [Semiring k] [TopologicalSpace k] [Monoid G] [TopologicalSpace G]
+    (D : G →ₜ* GL ι k) (hD : ∀ x, (D x).val.IsDiag) :
+    ∃ η : ι → (G →ₜ* kˣ), ∀ x, D x = GeneralLinearGroup.diagonal fun i ↦ η i x := by
+  let f : G →* (ι → kˣ) :=
+    (MonoidHom.ofInjective GeneralLinearGroup.diagonal_injective).symm.toMonoidHom.comp
+      (D.toMonoidHom.codRestrict (GeneralLinearGroup.diagonal (R := k) (n := ι)).range
+        fun x ↦ mem_range_diagGL_iff.2 (hD x))
+  have hf (x) : GeneralLinearGroup.diagonal (f x) = D x :=
+    MonoidHom.apply_ofInjective_symm GeneralLinearGroup.diagonal_injective _
+  have hc : Continuous f :=
+    isEmbedding_diagGL.continuous_iff.2 <| (map_continuous D).congr fun x ↦ (hf x).symm
+  -- The value at `x` of the `i`-th character is `f x i` by definition of the composition.
+  exact ⟨fun i ↦ ⟨(Pi.evalMonoidHom _ i).comp f, (continuous_apply i).comp hc⟩,
+    fun x ↦ (hf x).symm⟩
 
 /-- Over a semiring with closed points, the diagonal embedding of families of units into the
 general linear group is a closed embedding. -/
