@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.MinimalParabolic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Cocharacter
 
 /-!
