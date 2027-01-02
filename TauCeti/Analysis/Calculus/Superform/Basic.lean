@@ -209,8 +209,7 @@ private theorem IsSuperformOn.extDerivAlong {P : E × E →L[𝕜] E} {c : 𝕜 
       c s t • P)
     (hc : ∀ s t, c s t * (s ^ p * t ^ q) = s ^ p' * t ^ q') :
     IsSuperformOn p' q' (P.extDerivAlong α) U := by
-  have hd {x : E} (hx : x ∈ U) := hα.contDiffOn.contDiffAt (hU.mem_nhds hx)
-  refine ⟨fun x hx ↦ ((hd hx).extDerivAlong P (by simp)).contDiffWithinAt,
+  refine ⟨hα.contDiffOn.extDerivAlong P hU (by simp),
     fun x hx ↦ mem_bidegree_iff_forall_smul.2 fun s t ↦ ?_⟩
   rw [ContinuousLinearMap.extDerivAlong_compContinuousLinearMap_eq_smul
     ((hU.eventually_mem hx).mono fun y hy ↦

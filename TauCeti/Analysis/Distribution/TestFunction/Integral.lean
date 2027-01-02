@@ -73,6 +73,9 @@ variations. These integrals determine Banach-valued test functions on any real n
 * `TestFunction.integral_smul_congr_of_eqOn`: `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ` whenever `g₁ = g₂` on `Ω`.
 * `TestFunction.integralAgainstBilinCLM_congr_ae`: Mathlib's pairing
   `TestFunction.integralAgainstBilinCLM B μ g` only depends on `g` almost everywhere on `Ω`.
+* `TestFunction.integralAgainstBilinCLM_add`, `TestFunction.integralAgainstBilinCLM_smul`: it is
+  additive in `g` on locally integrable functions, and homogeneous.
+* `TestFunction.integralAgainstBilinCLM_comp_monoCLM`: its restriction to a smaller open set.
 * `TestFunction.integrable_smul_of_continuousOn`: `x ↦ φ x • f x` is integrable for `f` continuous
   on a set containing the topological support of `φ`.
 * `TestFunction.norm_integral_smul_le_of_norm_le`: `‖∫ φ • f ∂μ‖ ≤ C D μ(Ω)` when `φ` and `f` are
@@ -285,7 +288,7 @@ theorem integral_smul_congr_of_eqOn {R : Type*} [NormedAddCommGroup R] [NormedSp
   · simp only [h hx]
   · simp [φ.zero_on_compl hx]
 
-section CongrAE
+section IntegralAgainstBilin
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra ℝ 𝕜] [NormedSpace 𝕜 F]
   [IsScalarTower ℝ 𝕜 F] {F₂ F₃ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
@@ -308,7 +311,64 @@ theorem integralAgainstBilinCLM_congr_ae [OpensMeasurableSpace E] (B : F →L[�
   · rw [integralAgainstBilinCLM_eq_zero hg,
       integralAgainstBilinCLM_eq_zero fun h' ↦ hg (h'.congr h.symm)]
 
-end CongrAE
+/-- Integration against the zero function is zero. -/
+@[simp]
+theorem integralAgainstBilinCLM_zero [OpensMeasurableSpace E] (B : F →L[𝕜] F₂ →L[𝕜] F₃)
+    (μ : Measure E) : (integralAgainstBilinCLM B μ 0 : 𝓓^{n}(Ω, F) →L[𝕜] F₃) = 0 := by
+  ext φ
+  simp
+
+/-- Integration against a sum of functions locally integrable on `Ω` is the sum of the
+functionals. -/
+theorem integralAgainstBilinCLM_add [OpensMeasurableSpace E] (B : F →L[𝕜] F₂ →L[𝕜] F₃)
+    {μ : Measure E} {g₁ g₂ : E → F₂} (h₁ : LocallyIntegrableOn g₁ Ω μ)
+    (h₂ : LocallyIntegrableOn g₂ Ω μ) :
+    (integralAgainstBilinCLM B μ (g₁ + g₂) : 𝓓^{n}(Ω, F) →L[𝕜] F₃) =
+      integralAgainstBilinCLM B μ g₁ + integralAgainstBilinCLM B μ g₂ := by
+  ext φ
+  rw [_root_.add_apply, integralAgainstBilinCLM_eq_integral (h₁.add h₂),
+    integralAgainstBilinCLM_eq_integral h₁, integralAgainstBilinCLM_eq_integral h₂,
+    ← integral_add (φ.integrable_bilin B h₁) (φ.integrable_bilin B h₂)]
+  simp
+
+/-- Integration against a function is homogeneous in the function. This holds for every `g`, since
+Mathlib's `TestFunction.integralAgainstBilinCLM` is zero if `g` is not locally integrable. -/
+@[simp]
+theorem integralAgainstBilinCLM_smul [OpensMeasurableSpace E] (B : F →L[𝕜] F₂ →L[𝕜] F₃)
+    (μ : Measure E) (c : 𝕜) (g : E → F₂) :
+    (integralAgainstBilinCLM B μ (c • g) : 𝓓^{n}(Ω, F) →L[𝕜] F₃) =
+      c • integralAgainstBilinCLM B μ g := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  ext φ
+  by_cases hg : LocallyIntegrableOn g Ω μ
+  · simp [integralAgainstBilinCLM_eq_integral hg, integralAgainstBilinCLM_eq_integral (hg.smul c),
+      integral_smul]
+  · simp [hg, hc]
+
+/-- Integration against the negative of a function is the negative of the functional. This holds for
+every `g`, since Mathlib's `TestFunction.integralAgainstBilinCLM` is zero if `g` is not locally
+integrable. -/
+@[simp]
+theorem integralAgainstBilinCLM_neg [OpensMeasurableSpace E] (B : F →L[𝕜] F₂ →L[𝕜] F₃)
+    (μ : Measure E) (g : E → F₂) :
+    (integralAgainstBilinCLM B μ (-g) : 𝓓^{n}(Ω, F) →L[𝕜] F₃) = -integralAgainstBilinCLM B μ g := by
+  rw [← neg_one_smul 𝕜 g, integralAgainstBilinCLM_smul, neg_one_smul]
+
+/-- **Restriction of integration against a function.** For `g` locally integrable on `Ω` and
+`Ω' ≤ Ω`, the functional of `g` on `Ω` restricts to that of `g` on `Ω'`. The class of the test
+functions may be raised at the same time. -/
+theorem integralAgainstBilinCLM_comp_monoCLM [OpensMeasurableSpace E] (B : F →L[𝕜] F₂ →L[𝕜] F₃)
+    {μ : Measure E} {g : E → F₂} {Ω' : Opens E} {n' : ℕ∞} (hn : n ≤ n') (hΩ : Ω' ≤ Ω)
+    (hg : LocallyIntegrableOn g Ω μ) :
+    (integralAgainstBilinCLM B μ g : 𝓓^{n}(Ω, F) →L[𝕜] F₃) ∘L
+        (monoCLM 𝕜 : 𝓓^{n'}(Ω', F) →L[𝕜] 𝓓^{n}(Ω, F)) =
+      integralAgainstBilinCLM B μ g := by
+  ext φ
+  rw [ContinuousLinearMap.comp_apply, integralAgainstBilinCLM_eq_integral hg,
+    integralAgainstBilinCLM_eq_integral (hg.mono_set hΩ), monoCLM_apply, ite_eq_left ⟨hn, hΩ⟩]
+
+end IntegralAgainstBilin
 
 omit [NormedSpace ℝ F] in
 /-- A test function times a function continuous on a set containing its support is integrable for a

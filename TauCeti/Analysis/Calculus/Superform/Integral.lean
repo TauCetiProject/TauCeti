@@ -216,7 +216,7 @@ theorem superformIntegral_pairedWedge_extDerivAlong {F₁ F₂ : Type*} [NormedA
     (hψ : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ) :
     b.superformIntegral h (fun x ↦ pairedWedge B B.continuous₂ (φ x) (P.extDerivAlong ψ x)) =
       (-1 : ℝ) ^ (k + 1) •
-        b.superformIntegral (by omega)
+        b.superformIntegral (h.trans (by ring))
           fun x ↦ pairedWedge B B.continuous₂ (P.extDerivAlong φ x) (ψ x) := by
   simpa [superformIntegral_def] using P.integral_pairedWedge_extDerivAlong (μ := b.addHaar)
     B hφ hψ hc (b.interleave (show r * 2 = k + l + 1 by omega))

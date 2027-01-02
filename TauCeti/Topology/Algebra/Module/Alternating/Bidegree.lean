@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
+public import TauCeti.LinearAlgebra.Basis.Fin
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import TauCeti.Algebra.Ring.Powers
@@ -33,7 +34,8 @@ torsion-free module, this characterizes them.
 
 * `ContinuousAlternatingMap.bidegree`: the submodule of forms of bidegree `(p, q)`.
 * `ContinuousAlternatingMap.bidegreeComponent`: the component of bidegree `(p, n - p)` of an
-  `n`-form.
+  `n`-form, and `ContinuousAlternatingMap.bidegreeComponentCLM`, the same as a continuous linear map
+  over a normed field.
 
 ## Main results
 
@@ -49,6 +51,8 @@ torsion-free module, this characterizes them.
   `ContinuousAlternatingMap.compContinuousLinearMap_prodComm_mem_bidegree`: pullbacks along products
   of linear maps preserve the bidegree, and exchanging the two factors exchanges `p` and `q`.
 * `ContinuousAlternatingMap.pairedWedge_mem_bidegree`: bidegrees add under wedge products.
+* `Module.Basis.apply_interleave_eq_zero_of_mem_bidegree`: a form on `E × E` of bidegree other than
+  `(r, r)` vanishes on the interleaved basis of a basis of `E` with `r` elements.
 -/
 
 public section
@@ -302,6 +306,36 @@ theorem isInternal_bidegree :
 
 end Semiring
 
+section Continuous
+
+variable {𝕜 E₁ E₂ F ι : Type*} [NormedField 𝕜]
+  [AddCommGroup E₁] [Module 𝕜 E₁] [TopologicalSpace E₁]
+  [AddCommGroup E₂] [Module 𝕜 E₂] [TopologicalSpace E₂]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+
+/-- The projection of the alternating `n`-forms on `E₁ × E₂` onto their components of bidegree
+`(p, n - p)`, as a continuous linear map. -/
+def bidegreeComponentCLM (p : ℕ) :
+    ((E₁ × E₂) [⋀^ι]→L[𝕜] F) →L[𝕜] ((E₁ × E₂) [⋀^ι]→L[𝕜] F) where
+  toLinearMap := bidegreeComponent p
+  cont := by
+    rw [isEmbedding_toContinuousMultilinearMap.continuous_iff]
+    refine (continuous_finsetSum (powersetCard p univ) fun s _ ↦ (map_continuous <|
+      ContinuousMultilinearMap.compContinuousLinearMapL fun i ↦
+        if i ∈ s then (ContinuousLinearMap.fst 𝕜 E₁ E₂).prod 0
+        else (0 : E₁ × E₂ →L[𝕜] E₁).prod (ContinuousLinearMap.snd 𝕜 E₁ E₂)).comp
+          continuous_toContinuousMultilinearMap).congr fun φ ↦ ?_
+    ext v
+    simp [bidegreeComponent]
+
+@[simp]
+theorem bidegreeComponentCLM_apply (p : ℕ) (φ : (E₁ × E₂) [⋀^ι]→L[𝕜] F) :
+    bidegreeComponentCLM p φ = bidegreeComponent p φ :=
+  (rfl)
+
+end Continuous
+
 section Scaling
 
 variable {R E₁ E₂ F ι : Type*} [CommRing R] [IsCancelMulZero R] [Infinite R]
@@ -381,3 +415,31 @@ theorem pairedWedge_mem_bidegree (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
 end Wedge
 
 end ContinuousAlternatingMap
+
+namespace Module.Basis
+
+open ContinuousAlternatingMap
+
+/-- A form on `E × E` of bidegree other than `(r, r)` vanishes on the interleaved basis of a basis
+of `E` with `r` elements, which consists of `r` vectors of `E × 0` and `r` vectors of `0 × E`. -/
+theorem apply_interleave_eq_zero_of_mem_bidegree {R E F : Type*} [CommSemiring R]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace E] [AddCommMonoid F] [Module R F]
+    [TopologicalSpace F] [ContinuousAdd F] [ContinuousConstSMul R F] {r n p q : ℕ}
+    (b : Basis (Fin r) R E) (h : r * 2 = n) {φ : (E × E) [⋀^Fin n]→L[R] F}
+    (hφ : φ ∈ bidegree R E E F (Fin n) p q)
+    (hpq : ¬(p = r ∧ q = r)) : φ (b.interleave h) = 0 := by
+  let e (i : Fin n) : Fin r × Fin 2 := finProdFinEquiv.symm (Fin.cast h.symm i)
+  let s : Finset (Fin n) := Finset.univ.image fun j ↦ Fin.cast h (finProdFinEquiv (j, 0))
+  have hs : #s = r := by
+    rw [Finset.card_image_of_injective _ fun i j hij ↦ by simpa using hij, Finset.card_univ,
+      Fintype.card_fin]
+  have hb : ⇑(b.interleave h) = s.piecewise (fun i ↦ (b (e i).1, 0)) fun i ↦ (0, b (e i).1) := by
+    funext i
+    obtain ⟨⟨j, c⟩, rfl⟩ := ((finProdFinEquiv (m := r) (n := 2)).trans (finCongr h)).surjective i
+    fin_cases c <;> simp [s, e, -finProdFinEquiv_symm_apply]
+  rw [hb]
+  refine mem_bidegree_iff.1 hφ s _ _ fun hc ↦ hpq ⟨hc.1.symm.trans hs, hc.2.symm.trans ?_⟩
+  rw [Finset.card_compl, hs, Fintype.card_fin]
+  omega
+
+end Module.Basis

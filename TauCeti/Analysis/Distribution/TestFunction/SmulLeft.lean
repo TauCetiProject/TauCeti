@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
@@ -49,6 +50,11 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
   that is not `C^n`.
 * `TestFunction.smulLeftCLM_const`, `TestFunction.smulLeftCLM_smul`: multiplication by a constant
   function is scalar multiplication, and multiplication is homogeneous in the multiplier.
+* `TestFunction.bilinLeftCLMOfContDiffOn`: the product `φ ↦ B (φ ·) (g ·)` of test functions on `Ω`
+  with a function `C^n` on `Ω` only, along a continuous bilinear map `B`. It depends only on the
+  values of `g` on `Ω`, is linear in `g`, does not enlarge supports
+  (`TestFunction.tsupport_bilinLeftCLMOfContDiffOn_subset`) and commutes with extension of test
+  functions.
 * `TestFunction.smulLeftCLMOfContDiffOn`: multiplication `φ ↦ g φ` of test functions on `Ω` by a
   function `C^n` on `Ω` only, which depends only on the values of the multiplier on `Ω`
   (`TestFunction.smulLeftCLMOfContDiffOn_congr`).
@@ -61,15 +67,16 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
   functions, with derivative bounds.
 * `TestFunction.hasTemperateGrowth_mul`: the product `χ f` of a test function with a function
   smooth on `Ω` has temperate growth.
-* `TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset`: the pairing `x ↦ A x (φ x)`
-  of a test function on `Ω'` with an operator field `C^n` on `Ω'` is a test function on any open
-  `Ω` containing `tsupport A ∩ Ω'`.
 * `TestFunction.exists_divergenceCLM_smul_eq`: the bounded test field for the divergence
   product rule.
 * `TestFunction.oneFormWedgeCLM`: the wedge `ω ↦ α ∧ ω` of test forms with a smooth one-form.
 * `TestFunction.norm_oneFormWedgeCLM_apply_le`: the pointwise bound
   `‖(α ∧ ω) x‖ ≤ (k + 1) ‖α x‖ ‖ω x‖`, with its extended-norm form
   `TestFunction.enorm_oneFormWedgeCLM_apply_le`.
+* `TestFunction.pairedWedgeLeftCLM`: the wedge `ω ↦ α ∧ ω` with a function `α` smooth on `Ω`, for
+  test functions with values in the alternating forms on a normed space `V`, and
+  `TestFunction.extDerivAlongCLM_pairedWedgeLeftCLM`: its Leibniz rule for the exterior derivative
+  along a linear map `V → E`.
 * `TestFunction.extDerivCLM_smulLeftCLM`: the Leibniz rule `d (f ω) = df ∧ ω + f dω`.
 * `ContinuousLinearMap.comp_smulLeftCLM_comp_extDerivCLM`: the boundary of a smooth multiple of
   a current, `∂(fT) = f ∂T - T ⌞ df`.
@@ -290,59 +297,145 @@ theorem norm_iteratedFDeriv_smulLeftCLM_le {𝕜 : Type*} [NontriviallyNormedFie
 
 end Bounds
 
+section BilinLeftOfContDiffOn
+
+open Set
+
+variable {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+
+/-- A globally `C^n` function that agrees with `g` near the compact set `K ⊆ Ω`. -/
+private noncomputable def extendOn [FiniteDimensional ℝ E] {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) {K : Compacts E} (hK : (K : Set E) ⊆ Ω) : E → F₂ :=
+  (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose
+
+private theorem contDiff_extendOn [FiniteDimensional ℝ E] {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) {K : Compacts E} (hK : (K : Set E) ⊆ Ω) :
+    ContDiff ℝ n (extendOn hg hK) :=
+  (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose_spec.1
+
+private theorem extendOn_eventuallyEq [FiniteDimensional ℝ E] {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) {K : Compacts E} (hK : (K : Set E) ⊆ Ω) {x : E}
+    (hx : x ∈ (K : Set E)) : extendOn hg hK =ᶠ[nhds x] g := by
+  obtain ⟨-, -, -, -, h⟩ :=
+    (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose_spec
+  exact h x hx
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedSpace 𝕜 F₁] [NormedSpace 𝕜 F₂] [NormedSpace 𝕜 F₃]
+
+/-- **The bilinear product with a function `C^n` on `Ω`**, `φ ↦ B (φ ·) (g ·)`, as a continuous
+`𝕜`-linear map between spaces of `C^n` test functions on `Ω`. Nothing is required of `g` off `Ω`;
+when `g` is `C^n` on all of `E` this is Mathlib's `TestFunction.bilinLeftCLM`
+(`TestFunction.bilinLeftCLMOfContDiffOn_eq_bilinLeftCLM`). On a finite-dimensional space, on the
+tests supported in a compact `K ⊆ Ω` it is the product with a globally `C^n` function that agrees
+with `g` near `K`; on an infinite-dimensional space every test function is zero. -/
+noncomputable def bilinLeftCLMOfContDiffOn (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) : 𝓓^{n}(Ω, F₁) →L[𝕜] 𝓓^{n}(Ω, F₃) :=
+  open scoped Classical in
+  if hE : FiniteDimensional ℝ E then
+    TestFunction.limitCLM 𝕜 (fun φ ↦ (exists_coe_eq_bilin_of_contDiffOn B hg φ).choose)
+      (fun K hK ↦ bilinLeftCLM B (contDiff_extendOn hg hK) ∘L ofSupportedInCLM 𝕜 hK)
+      (fun K hK φ ↦ by
+        ext x
+        rw [ContinuousLinearMap.comp_apply, bilinLeftCLM_apply,
+          (exists_coe_eq_bilin_of_contDiffOn B hg _).choose_spec, coe_ofSupportedInCLM]
+        by_cases hx : x ∈ (K : Set E)
+        · simp only [(extendOn_eventuallyEq hg hK hx).eq_of_nhds]
+        · simp [φ.zero_on_compl hx])
+  else 0
+
+@[simp]
+theorem bilinLeftCLMOfContDiffOn_apply (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F₁)) (x : E) :
+    bilinLeftCLMOfContDiffOn B hg φ x = B (φ x) (g x) := by
+  rw [bilinLeftCLMOfContDiffOn]
+  split_ifs with hE
+  · rw [limitCLM_apply, (exists_coe_eq_bilin_of_contDiffOn B hg φ).choose_spec]
+  · simp [eq_zero_of_not_finiteDimensional φ hE]
+
+/-- The bilinear product with a function `C^n` on `Ω`, as a function, is the pointwise product. -/
+theorem coe_bilinLeftCLMOfContDiffOn (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F₁)) :
+    ⇑(bilinLeftCLMOfContDiffOn B hg φ) = fun x ↦ B (φ x) (g x) :=
+  funext (bilinLeftCLMOfContDiffOn_apply B hg φ)
+
+/-- The bilinear product with a function `C^n` on `Ω` does not enlarge the support of a test
+function. -/
+theorem tsupport_bilinLeftCLMOfContDiffOn_subset (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F₁)) :
+    tsupport (bilinLeftCLMOfContDiffOn B hg φ) ⊆ tsupport g ∩ tsupport φ := by
+  refine subset_inter (closure_mono fun x hx ↦ ?_) (closure_mono fun x hx ↦ ?_) <;>
+    contrapose hx <;> simp [Function.notMem_support.1 hx]
+
+/-- For a function `C^n` on all of `E`, the bilinear product with it is
+`TestFunction.bilinLeftCLM`. -/
+theorem bilinLeftCLMOfContDiffOn_eq_bilinLeftCLM (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
+    (hg : ContDiff ℝ n g) :
+    (bilinLeftCLMOfContDiffOn B hg.contDiffOn : 𝓓^{n}(Ω, F₁) →L[𝕜] 𝓓^{n}(Ω, F₃)) =
+      bilinLeftCLM B hg := by
+  ext φ x
+  simp
+
+/-- The bilinear product with a function `C^n` on `Ω` depends only on the values of this function
+on `Ω`. -/
+theorem bilinLeftCLMOfContDiffOn_congr (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {f g : E → F₂}
+    (hf : ContDiffOn ℝ n f Ω) (hg : ContDiffOn ℝ n g Ω) (hfg : EqOn f g Ω) :
+    bilinLeftCLMOfContDiffOn B hf = bilinLeftCLMOfContDiffOn B hg := by
+  ext φ x
+  by_cases hx : x ∈ (Ω : Set E)
+  · simp [hfg hx]
+  · simp [φ.zero_on_compl hx]
+
+/-- The bilinear product with a function `C^n` on `Ω` is additive in this function. -/
+theorem bilinLeftCLMOfContDiffOn_add (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {f g : E → F₂}
+    (hf : ContDiffOn ℝ n f Ω) (hg : ContDiffOn ℝ n g Ω) :
+    bilinLeftCLMOfContDiffOn B (hf.add hg) =
+      bilinLeftCLMOfContDiffOn B hf + bilinLeftCLMOfContDiffOn B hg := by
+  ext φ x
+  simp
+
+/-- The bilinear product with a function `C^n` on `Ω` is homogeneous in this function. -/
+theorem bilinLeftCLMOfContDiffOn_smul (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {f : E → F₂}
+    (hf : ContDiffOn ℝ n f Ω) (c : 𝕜) :
+    bilinLeftCLMOfContDiffOn B (hf.const_smul c) = c • bilinLeftCLMOfContDiffOn B hf := by
+  ext φ x
+  simp
+
+/-- The bilinear product with a function `C^n` on `Ω` commutes with extending test functions from
+`Ω' ≤ Ω` to `Ω`. -/
+@[simp]
+theorem bilinLeftCLMOfContDiffOn_monoCLM {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [Algebra ℝ 𝕜']
+    [NormedSpace 𝕜' F₁] [IsScalarTower ℝ 𝕜' F₁] [NormedSpace 𝕜' F₃] [IsScalarTower ℝ 𝕜' F₃]
+    (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂} (hg : ContDiffOn ℝ n g Ω) (h : Ω' ≤ Ω)
+    (φ : 𝓓^{n}(Ω', F₁)) :
+    bilinLeftCLMOfContDiffOn B hg (monoCLM 𝕜' φ : 𝓓^{n}(Ω, F₁)) =
+      monoCLM 𝕜' (bilinLeftCLMOfContDiffOn B (hg.mono h) φ) := by
+  ext x
+  simp [monoCLM_apply, h]
+
+end BilinLeftOfContDiffOn
+
 section SmulLeftOfContDiffOn
 
 open Set
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {f g : E → 𝕜}
 
-/-- A globally `C^n` function that agrees with `g` near the compact set `K ⊆ Ω`. -/
-private noncomputable def extendOn [FiniteDimensional ℝ E] (hg : ContDiffOn ℝ n g Ω)
-    {K : Compacts E} (hK : (K : Set E) ⊆ Ω) : E → 𝕜 :=
-  (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose
-
-private theorem contDiff_extendOn [FiniteDimensional ℝ E] (hg : ContDiffOn ℝ n g Ω)
-    {K : Compacts E} (hK : (K : Set E) ⊆ Ω) : ContDiff ℝ n (extendOn hg hK) :=
-  (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose_spec.1
-
-private theorem extendOn_eventuallyEq [FiniteDimensional ℝ E] (hg : ContDiffOn ℝ n g Ω)
-    {K : Compacts E} (hK : (K : Set E) ⊆ Ω) {x : E} (hx : x ∈ (K : Set E)) :
-    extendOn hg hK =ᶠ[nhds x] g := by
-  obtain ⟨-, -, -, -, h⟩ :=
-    (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose_spec
-  exact h x hx
-
 /-- **Multiplication by a function `C^n` on `Ω`**, `φ ↦ g φ`, as a continuous `𝕜`-linear map on the
-`C^n` test functions on `Ω`. Nothing is required of `g` off `Ω`; when `g` is `C^n` on all of `E`
-this is `TestFunction.smulLeftCLM` (`TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM`). On a
-finite-dimensional space, on the tests supported in a compact `K ⊆ Ω` it is multiplication by a
-globally `C^n` function that agrees with `g` near `K`; on an infinite-dimensional space every test
-function is zero. -/
+`C^n` test functions on `Ω`: the case of scalar multiplication of
+`TestFunction.bilinLeftCLMOfContDiffOn`. Nothing is required of `g` off `Ω`; when `g` is `C^n` on
+all of `E` this is `TestFunction.smulLeftCLM`
+(`TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM`). -/
 noncomputable def smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) :
     𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F) :=
-  open scoped Classical in
-  if hE : FiniteDimensional ℝ E then
-    letI : NontriviallyNormedField 𝕜 :=
-      { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
-    TestFunction.limitCLM 𝕜 (fun φ ↦ (exists_coe_eq_smul_of_contDiffOn hg φ).choose)
-      (fun K hK ↦ smulLeftCLM Ω F n (extendOn hg hK) ∘L ofSupportedInCLM 𝕜 hK)
-      (fun K hK φ ↦ by
-        ext x
-        rw [ContinuousLinearMap.comp_apply, smulLeftCLM_apply_apply (contDiff_extendOn hg hK),
-          (exists_coe_eq_smul_of_contDiffOn hg _).choose_spec, coe_ofSupportedInCLM]
-        by_cases hx : x ∈ (K : Set E)
-        · rw [(extendOn_eventuallyEq hg hK hx).eq_of_nhds, coe_ofSupportedIn]
-        · simp [φ.zero_on_compl hx])
-  else 0
+  letI : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  bilinLeftCLMOfContDiffOn (ContinuousLinearMap.lsmul 𝕜 𝕜).flip hg
 
 @[simp]
 theorem smulLeftCLMOfContDiffOn_apply (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) (x : E) :
     smulLeftCLMOfContDiffOn hg φ x = g x • φ x := by
-  rw [smulLeftCLMOfContDiffOn]
-  split_ifs with hE
-  · let : NontriviallyNormedField 𝕜 := { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
-    rw [limitCLM_apply, (exists_coe_eq_smul_of_contDiffOn hg φ).choose_spec]
-  · simp [eq_zero_of_not_finiteDimensional φ hE]
+  simp [smulLeftCLMOfContDiffOn]
 
 /-- A multiple of a test function by a function `C^n` on `Ω`, as a function, is the pointwise
 product. -/
@@ -352,8 +445,10 @@ theorem coe_smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(
 
 /-- Multiplying by a function `C^n` on `Ω` does not enlarge the support of a test function. -/
 theorem tsupport_smulLeftCLMOfContDiffOn_subset (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) :
-    tsupport (smulLeftCLMOfContDiffOn hg φ : E → F) ⊆ tsupport g ∩ tsupport φ :=
-  tsupport_subset_inter_of_apply_eq_smul (smulLeftCLMOfContDiffOn_apply hg φ)
+    tsupport (smulLeftCLMOfContDiffOn hg φ : E → F) ⊆ tsupport g ∩ tsupport φ := by
+  unfold smulLeftCLMOfContDiffOn
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  exact tsupport_bilinLeftCLMOfContDiffOn_subset _ hg φ
 
 /-- For a function `C^n` on all of `E`, multiplication by it is `TestFunction.smulLeftCLM`. -/
 theorem smulLeftCLMOfContDiffOn_eq_smulLeftCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -368,24 +463,25 @@ theorem smulLeftCLMOfContDiffOn_eq_smulLeftCLM {𝕜 : Type*} [NontriviallyNorme
 theorem smulLeftCLMOfContDiffOn_congr (hf : ContDiffOn ℝ n f Ω) (hg : ContDiffOn ℝ n g Ω)
     (hfg : EqOn f g Ω) :
     (smulLeftCLMOfContDiffOn hf : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F)) = smulLeftCLMOfContDiffOn hg := by
-  ext φ x
-  by_cases hx : x ∈ (Ω : Set E)
-  · simp [hfg hx]
-  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (φ.tsupport_subset h)]
+  unfold smulLeftCLMOfContDiffOn
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  exact bilinLeftCLMOfContDiffOn_congr _ hf hg hfg
 
 /-- Multiplication by a function `C^n` on `Ω` is additive in the multiplier. -/
 theorem smulLeftCLMOfContDiffOn_add (hf : ContDiffOn ℝ n f Ω) (hg : ContDiffOn ℝ n g Ω) :
     (smulLeftCLMOfContDiffOn (hf.add hg) : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F)) =
       smulLeftCLMOfContDiffOn hf + smulLeftCLMOfContDiffOn hg := by
-  ext φ x
-  simp [add_smul]
+  unfold smulLeftCLMOfContDiffOn
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  exact bilinLeftCLMOfContDiffOn_add _ hf hg
 
 /-- Multiplication by a function `C^n` on `Ω` is homogeneous in the multiplier. -/
 theorem smulLeftCLMOfContDiffOn_smul (hf : ContDiffOn ℝ n f Ω) (c : 𝕜) :
     (smulLeftCLMOfContDiffOn (hf.const_smul c) : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F)) =
       c • smulLeftCLMOfContDiffOn hf := by
-  ext φ x
-  simp [smul_smul]
+  unfold smulLeftCLMOfContDiffOn
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  exact bilinLeftCLMOfContDiffOn_smul _ hf c
 
 /-- Multiplying by two functions `C^n` on `Ω` in turn is multiplying by their product. -/
 @[simp]
@@ -404,37 +500,11 @@ theorem smulLeftCLMOfContDiffOn_monoCLM {𝕜' : Type*} [NontriviallyNormedField
     (φ : 𝓓^{n}(Ω', F)) :
     smulLeftCLMOfContDiffOn hg (monoCLM 𝕜' φ : 𝓓^{n}(Ω, F)) =
       monoCLM 𝕜' (smulLeftCLMOfContDiffOn (hg.mono h) φ) := by
-  ext x
-  simp [monoCLM_apply, h]
+  unfold smulLeftCLMOfContDiffOn
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  exact bilinLeftCLMOfContDiffOn_monoCLM _ hg h φ
 
 end SmulLeftOfContDiffOn
-
-section ClmApply
-
-open Function Set
-open scoped ContDiff
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- **Pairing a test function with a `C^n` operator field from a smaller open set.** If
-`A : E → F →L[𝕜] G` is `C^n` on `Ω'` with `tsupport A ∩ Ω' ⊆ Ω` and `φ` is a `C^n` test function on
-`Ω'`, then `x ↦ A x (φ x)` is a `C^n` test function on `Ω`, whether or not `Ω' ≤ Ω`. This covers a
-scalar multiple `f φ` (take `A x = f x • id`) and the pairing `Df φ` with a derivative. -/
-theorem exists_coe_eq_clm_apply_of_tsupport_inter_subset {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedSpace 𝕜 G] {A : E → F →L[𝕜] G}
-    (hA : ContDiffOn ℝ n A Ω') (h : tsupport A ∩ Ω' ⊆ Ω) (φ : 𝓓^{n}(Ω', F)) :
-    ∃ ψ : 𝓓^{n}(Ω, G), ⇑ψ = fun x => A x (φ x) := by
-  have hsupp : support (fun x => A x (φ x)) ⊆ support A ∩ support φ :=
-    fun x hx => ⟨fun h0 => hx (by simp [h0]), fun h0 => hx (by simp [h0])⟩
-  have hcd : ContDiff ℝ n (fun x => A x (φ x)) :=
-    ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).bilinearRestrictScalars ℝ
-      ℝ).contDiff_of_tsupport_subset_right hA φ.contDiff.contDiffOn Ω'.isOpen φ.tsupport_subset
-  exact ⟨⟨fun x => A x (φ x), hcd,
-    φ.hasCompactSupport.mono fun x hx => (hsupp hx).2,
-    (closure_mono hsupp |>.trans (closure_inter_subset_inter_closure _ _)).trans
-      ((inter_subset_inter_right _ φ.tsupport_subset).trans h)⟩, rfl⟩
-
-end ClmApply
 
 section OneFormWedge
 
@@ -469,10 +539,8 @@ theorem enorm_oneFormWedgeCLM_apply_le (hα : ContDiff ℝ n α)
 theorem tsupport_oneFormWedgeCLM_subset (hα : ContDiff ℝ n α)
     (ω : 𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] F)) :
     tsupport (oneFormWedgeCLM hα ω : E → E [⋀^Fin (k + 1)]→L[ℝ] F) ⊆ tsupport α ∩ tsupport ω := by
-  have h₀ : alternatizeUncurryFin (0 : E →L[ℝ] E [⋀^Fin k]→L[ℝ] F) = 0 :=
-    map_zero (alternatizeUncurryFinCLM ℝ E F)
-  refine Set.subset_inter (closure_mono fun x hx ↦ ?_) (closure_mono fun x hx ↦ ?_) <;>
-    contrapose hx <;> simp [Function.notMem_support.1 hx, h₀]
+  rw [oneFormWedgeCLM, ← bilinLeftCLMOfContDiffOn_eq_bilinLeftCLM]
+  exact tsupport_bilinLeftCLMOfContDiffOn_subset _ hα.contDiffOn ω
 
 /-- The wedge with a smooth one-form commutes with extending test forms from `Ω'` to `Ω`. -/
 @[simp]
@@ -485,6 +553,121 @@ theorem oneFormWedgeCLM_monoCLM (hα : ContDiff ℝ n α) (ω : 𝓓^{n}(Ω', E 
   by_cases h : Ω' ≤ Ω <;> simp [monoCLM_apply, h, h₀]
 
 end OneFormWedge
+
+section PairedWedge
+
+variable {V F₁ F₂ F₃ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+  [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] {l m : ℕ} {s : ℕ∞}
+  {α β : E → V [⋀^Fin k]→L[ℝ] F₁}
+
+/-- The wedge `α ∧ ω` of a function `α`, `C^n` on `Ω` with values in the alternating `k`-forms on
+`V`, with a test function `ω` on `Ω` with values in the alternating `l`-forms on `V`, along a
+bilinear pairing `μ` of the coefficients, as a continuous linear map in `ω`. Nothing is required of
+`α` off `Ω`. The degree of the product is any `m` with a proof that `k + l = m`, so that products
+whose degrees are equal only propositionally can be compared. -/
+noncomputable def pairedWedgeLeftCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) :
+    𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] 𝓓^{n}(Ω, V [⋀^Fin m]→L[ℝ] F₃) :=
+  h ▸ bilinLeftCLMOfContDiffOn (ContinuousAlternatingMap.pairedWedgeCLM μ).flip hα
+
+/-- When the degree of the product is `k + l` itself, the wedge is the bilinear product along
+`ContinuousAlternatingMap.pairedWedgeCLM`. -/
+theorem pairedWedgeLeftCLM_rfl (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω) :
+    (pairedWedgeLeftCLM μ rfl hα : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+      bilinLeftCLMOfContDiffOn (ContinuousAlternatingMap.pairedWedgeCLM μ).flip hα :=
+  (rfl)
+
+@[simp]
+theorem pairedWedgeLeftCLM_apply_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) (x : E) (v : Fin m → V) :
+    pairedWedgeLeftCLM μ h hα ω x v =
+      pairedWedge μ μ.continuous₂ (α x) (ω x) (v ∘ Fin.cast h) := by
+  subst h
+  simp [pairedWedgeLeftCLM_rfl]
+
+/-- When the degree of the product is `k + l` itself, the wedge is pointwise
+`ContinuousAlternatingMap.pairedWedge`. -/
+@[simp]
+theorem pairedWedgeLeftCLM_rfl_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω)
+    (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) (x : E) :
+    pairedWedgeLeftCLM μ rfl hα ω x = pairedWedge μ μ.continuous₂ (α x) (ω x) := by
+  ext v
+  simp
+
+/-- When the degree of the product is `k + l` itself, the wedge, as a function, is the pointwise
+wedge. -/
+theorem coe_pairedWedgeLeftCLM_rfl (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω)
+    (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
+    ⇑(pairedWedgeLeftCLM μ rfl hα ω) = fun x ↦ pairedWedge μ μ.continuous₂ (α x) (ω x) :=
+  funext (pairedWedgeLeftCLM_rfl_apply μ hα ω)
+
+/-- The wedge with a function `C^n` on `Ω` does not enlarge the support of a test function. -/
+theorem tsupport_pairedWedgeLeftCLM_subset (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
+    tsupport (pairedWedgeLeftCLM μ h hα ω) ⊆ tsupport α ∩ tsupport ω := by
+  subst h
+  simpa only [pairedWedgeLeftCLM_rfl] using tsupport_bilinLeftCLMOfContDiffOn_subset _ hα ω
+
+/-- The wedge with a test function on `Ω` depends only on the values of the other factor on `Ω`. -/
+theorem pairedWedgeLeftCLM_congr (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (hβ : ContDiffOn ℝ n β Ω) (hαβ : Set.EqOn α β Ω) :
+    (pairedWedgeLeftCLM μ h hα : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+      pairedWedgeLeftCLM μ h hβ := by
+  subst h
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_congr _ hα hβ hαβ
+
+/-- The wedge with a test function is additive in the other factor. -/
+theorem pairedWedgeLeftCLM_add (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (hβ : ContDiffOn ℝ n β Ω) :
+    (pairedWedgeLeftCLM μ h (hα.add hβ) : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+      pairedWedgeLeftCLM μ h hα + pairedWedgeLeftCLM μ h hβ := by
+  subst h
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_add _ hα hβ
+
+/-- The wedge with a test function is homogeneous in the other factor. -/
+theorem pairedWedgeLeftCLM_smul (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (c : ℝ) :
+    (pairedWedgeLeftCLM μ h (hα.const_smul c) : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+      c • pairedWedgeLeftCLM μ h hα := by
+  subst h
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_smul _ hα c
+
+/-- The wedge with a function `C^n` on `Ω` commutes with extending test functions from `Ω' ≤ Ω` to
+`Ω`. -/
+@[simp]
+theorem pairedWedgeLeftCLM_monoCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (hΩ : Ω' ≤ Ω) (ω : 𝓓^{n}(Ω', V [⋀^Fin l]→L[ℝ] F₂)) :
+    pairedWedgeLeftCLM μ h hα (monoCLM ℝ ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) =
+      monoCLM ℝ (pairedWedgeLeftCLM μ h (hα.mono hΩ) ω) := by
+  subst h
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_monoCLM _ hα hΩ ω
+
+/-- **The Leibniz rule for the exterior derivative along a linear map** `P : V → E`, for the wedge
+of a function `α`, `C^n` on `Ω`, with a `C^n` test function `ω` on `Ω`:
+`D_P (α ∧ ω) = D_P α ∧ ω + (-1) ^ k • α ∧ D_P ω` as `C^s` test functions for `s + 1 ≤ n`, where `k`
+is the degree of `α`. In the first term `ω` is regarded as a `C^s` test function. -/
+theorem extDerivAlongCLM_pairedWedgeLeftCLM (P : V →L[ℝ] E) (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (h : k + l = m) (hs : s + 1 ≤ n) (hα : ContDiffOn ℝ n α Ω)
+    (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
+    (extDerivAlongCLM P (pairedWedgeLeftCLM μ h hα ω) : 𝓓^{s}(Ω, V [⋀^Fin (m + 1)]→L[ℝ] F₃)) =
+      pairedWedgeLeftCLM μ (show k + 1 + l = m + 1 by omega)
+          (hα.extDerivAlong P Ω.isOpen (mod_cast hs)) (monoCLM ℝ ω) +
+        (-1 : ℝ) ^ k • pairedWedgeLeftCLM μ (show k + (l + 1) = m + 1 by omega)
+          (hα.of_le (mod_cast le_self_add.trans hs)) (extDerivAlongCLM P ω) := by
+  subst h
+  have hn : (n : WithTop ℕ∞) ≠ 0 := mod_cast (add_pos_of_right zero_lt_one s).trans_le hs |>.ne'
+  ext x v
+  by_cases hx : x ∈ (Ω : Set E)
+  · have hαx := (hα.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt hn
+    simpa [coe_pairedWedgeLeftCLM_rfl, hs, le_self_add.trans hs] using
+      P.extDerivAlong_pairedWedge μ hαx (ω.contDiff.differentiable hn x) v
+  · have hω : (extDerivAlongCLM P ω : 𝓓^{s}(Ω, V [⋀^Fin (l + 1)]→L[ℝ] F₂)) x = 0 :=
+      TestFunction.zero_on_compl _ hx
+    rw [TestFunction.zero_on_compl _ hx]
+    simp [ω.zero_on_compl hx, hω, le_self_add.trans hs, -coe_extDerivAlongCLM]
+
+end PairedWedge
 
 section Leibniz
 

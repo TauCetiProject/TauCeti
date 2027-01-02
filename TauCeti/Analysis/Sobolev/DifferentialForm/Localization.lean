@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
 import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Sobolev.DifferentialForm.Multiplication
 import TauCeti.MeasureTheory.Function.Lp.Restriction
