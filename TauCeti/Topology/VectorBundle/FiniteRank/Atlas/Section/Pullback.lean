@@ -107,7 +107,7 @@ pullback of `g : A ⟶ D` with `c : E ⟶ E'`. Then `b` sends the pullback of `g
 theorem map_pullback_map_eq {E E' : FiniteRankAtlas 𝕜 X} {g : A ⟶ D} {a : A.pullback f ⟶ E}
     {b : D.pullback f ⟶ E'} {c : E ⟶ E'} (h : pullbackMap f g ≫ b = a ≫ c) (s : A.Section) :
     map b (pullback f (map g s)) = map c (map a (pullback f s)) := by
-  rw [← map_pullback, ← LinearMap.comp_apply, ← map_comp, h, map_comp, LinearMap.comp_apply]
+  rw [← map_pullback, map_map_of_comp_eq_comp h]
 
 variable (A) in
 /-- The comparison map `C(X, 𝕜) ⊗ Γ(Y, A) → Γ(X, f* A)`, `c ⊗ s ↦ c • (s ∘ f)`, from the extension

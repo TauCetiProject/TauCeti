@@ -55,8 +55,8 @@ clutching datum (`TauCeti.FiniteRankAtlas.clutchedSectionEquiv`,
 Conversely, when `A` and `B` are compact and normal, every pair of finitely generated projective
 modules over `C(A, 𝕜)` and `C(B, 𝕜)` with an isomorphism `α` of their extensions to `C(S, 𝕜)` comes
 from a clutching datum (`TauCeti.FiniteRankAtlas.exists_linearEquiv_section_gluing_eq`). If moreover
-`m` is a closed embedding, its patched module is the module of sections of a clutched bundle
-(`TauCeti.FiniteRankAtlas.exists_clutchedSection_linearEquiv_patchedModule`).
+`m` is a closed embedding and `B` is regular, its patched module is the module of sections of a
+clutched bundle (`TauCeti.FiniteRankAtlas.exists_clutchedSection_linearEquiv_patchedModule`).
 
 ## Main definitions
 
@@ -154,9 +154,8 @@ theorem gluing_map {φ : E.pullback m ⟶ F.pullback g} {φ' : E'.pullback m ⟶
     (z : BalancedExtension _ E.Section) :
     gluing φ' (BalancedExtension.map _ (map a) z) =
       BalancedExtension.map _ (map b) (gluing φ z) := by
-  rw [gluing_apply, LinearEquiv.symm_apply_eq, baseChangeEquiv_apply, baseChange_map,
-    baseChange_map, baseChange_gluing, ← LinearMap.comp_apply, ← map_comp, h, map_comp,
-    LinearMap.comp_apply]
+  rw [gluing_apply, LinearEquiv.symm_apply_eq]
+  simpa [baseChange_map] using map_map_of_comp_eq_comp h (baseChange E m z)
 
 /-- The gluing map of a composite of bundle maps over `S` is the composite of the gluing maps. -/
 theorem gluing_comp {C : Type*} [TopologicalSpace C] [CompactSpace C] [NormalSpace C] {k : C(S, C)}
@@ -492,12 +491,13 @@ theorem exists_linearEquiv_section_gluing_eq {𝕜 : Type v} [RCLike 𝕜] {S A 
   let e₂ : F.Section ≃ₗ[C(B, 𝕜)] P₂ := ε₂.toLinearEquiv
   obtain ⟨φ, hφ⟩ := exists_iso_section_map_eq <| (Section.baseChangeEquiv E m).symm.trans <|
     (BalancedExtension.congr _ e₁).trans <| α.trans <|
-      (BalancedExtension.congr _ e₂.symm).trans (Section.baseChangeEquiv F g)
+      (BalancedExtension.congr _ e₂).symm.trans (Section.baseChangeEquiv F g)
   have key (z : BalancedExtension _ E.Section) : α (BalancedExtension.map _ e₁.toLinearMap z) =
       BalancedExtension.map _ e₂.toLinearMap (Section.gluing φ.hom z) := by
     rw [← BalancedExtension.coe_congr, ← BalancedExtension.coe_congr, Section.gluing_apply, hφ,
       ← Section.baseChangeEquiv_apply]
-    simp [← BalancedExtension.congr_symm, -Section.baseChangeEquiv_apply]
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply]
   exact ⟨⟨E, F, φ⟩, e₁, e₂, key⟩
 
 /-- **Patched projective modules are sections of clutched bundles.** Let `X` be the pushout of a
