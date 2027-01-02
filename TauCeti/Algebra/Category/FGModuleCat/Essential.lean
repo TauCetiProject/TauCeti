@@ -137,7 +137,8 @@ the underlying linear map, including injectivity of its codomain. -/
 theorem isInjectiveEnvelope_map_iff (i : X ⟶ I) :
     IsInjectiveEnvelope (e.functor.map i).hom.hom ↔ Injective I ∧ IsEssentialMono i := by
   simp only [isInjectiveEnvelope_iff_injective_and_isEssentialMono, injective_obj_iff,
-    e.map_injective_iff, isEssentialMono_hom_iff, e.functor.isEssentialMono_map_iff]
+    e.map_injective_iff, ObjectProperty.isEssentialMono_hom_iff,
+    e.functor.isEssentialMono_map_iff]
 
 /-- A morphism in a category modelled by finite modules is an injective envelope
 precisely when its image agrees under the source with a chosen ambient envelope.

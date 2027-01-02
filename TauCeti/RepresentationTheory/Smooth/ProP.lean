@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Irreducible
+public import TauCeti.Order.Essential
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import TauCeti.RepresentationTheory.Irreducible
@@ -29,6 +30,8 @@ of a finite group.
 
 * `Representation.invariants_ne_bot_of_isProP`: a nonzero smooth representation of a compact
   pro-`p` group in characteristic `p` has a nonzero invariant vector.
+* `Representation.isEssential_of_invariants_le`: a subrepresentation containing the invariants of a
+  compact pro-`p` subgroup is essential.
 * `Representation.IsIrreducible.apply_eq_one_of_isProP`: a normal compact pro-`p` subgroup acts
   trivially on an irreducible smooth representation in characteristic `p`.
 -/
@@ -58,6 +61,23 @@ theorem invariants_ne_bot_of_isProP [CommRing k] [CharP k p] [Module k V] [Compa
       exact ⟨n, by rw [← map_pow, hn, map_one]⟩
   exact (Submodule.ne_bot_iff _).mpr ⟨w, fun g ↦ congrArg Subtype.val (hw (g : G ⧸ N.toSubgroup)),
     fun h ↦ hw0 (Subtype.ext h)⟩
+
+/-- **A subrepresentation containing the invariants of a pro-`p` subgroup is essential.** Let `ρ` be
+a smooth representation in characteristic `p` and `P` a compact pro-`p` subgroup. A
+subrepresentation which contains every vector fixed by `P` meets every nonzero subrepresentation,
+since the latter has a nonzero vector fixed by `P`. -/
+theorem isEssential_of_invariants_le [CommRing k] [CharP k p] [Module k V]
+    {P : Subgroup G} [CompactSpace P] (hP : IsProP p P) {ρ : Representation k G V} [IsSmooth ρ]
+    {S : Subrepresentation ρ}
+    (hS : invariants (ρ.comp P.subtype) ≤ S.toSubmodule) : IsEssential S := by
+  refine isEssential_iff.2 fun T hT ↦ ?_
+  by_contra hne
+  have : Nontrivial T.toSubmodule := Submodule.nontrivial_iff_ne_bot.2 fun h ↦
+    hne (Subrepresentation.toSubmodule_injective h)
+  refine invariants_ne_bot_of_isProP hP (T.toRepresentation.comp P.subtype)
+    ((Submodule.eq_bot_iff _).2 fun t ht ↦ ?_)
+  have htS : (t : V) ∈ S := hS (Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 ht)
+  exact Subtype.ext (Subrepresentation.mem_bot.1 (hT.le ⟨htS, t.property⟩))
 
 /-- **A normal compact pro-`p` subgroup acts trivially on every irreducible smooth representation
 in characteristic `p`.** The finite case is

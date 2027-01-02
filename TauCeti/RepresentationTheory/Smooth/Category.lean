@@ -48,6 +48,8 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 
 * `TauCeti.SmoothRep.hom_ext_apply`: morphisms that agree on vectors are equal.
 * `TauCeti.SmoothRep.comp_hom_hom_apply`: the value of a composition of morphisms at a vector.
+* `TauCeti.SmoothRep.coe_smoothPartAdjunction_homEquiv_apply_hom_hom_apply`: the corestriction
+  `V ⟶ W^∞` of an intertwining map `f : V → W` has the same values as `f`.
 * `TauCeti.SmoothRep.isIso_counit_app_iff`: the counit `ι (V^∞) ⟶ V` is an isomorphism exactly
   when `V` is smooth.
 * `TauCeti.SmoothRep.coreflectiveι`: over a ring, `SmoothRep A G` is a coreflective subcategory
@@ -218,6 +220,14 @@ noncomputable def smoothPartAdjunction : ι.{w} A G ⊣ smoothPart A G :=
         ext W v
         apply Subtype.ext
         simp }
+
+/-- The morphism `V ⟶ W^∞` corresponding to an intertwining map `f : V → W` under
+`smoothPartAdjunction` is the corestriction of `f`. -/
+theorem coe_smoothPartAdjunction_homEquiv_apply_hom_hom_apply {V : SmoothRep.{w} A G}
+    {W : Rep.{w} A G} (f : (ι A G).obj V ⟶ W) (v : V.obj) :
+    (((smoothPartAdjunction A G).homEquiv V W f).hom.hom v).val = f.hom v := by
+  rw [Adjunction.homEquiv_unit]
+  simp
 
 /-- The counit `ι (W^∞) ⟶ W` of `smoothPartAdjunction` is an isomorphism exactly when `W` is
 smooth. -/
