@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Join
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Topology.Algebra.Affine.Span
 
@@ -33,6 +35,11 @@ is full-dimensional (`Affine.Simplex.interior_closedInterior_nonempty`).
 A convex set symmetric about the origin has `0` in its interior if and only if its interior is
 nonempty. This lets volume arguments obtain the neighbourhood of the origin needed to use the
 gauge of a symmetric convex set.
+
+The interior of a convex set is convex over any partially ordered semiring of scalars, if addition
+is continuous (`Convex.interior_of_continuousAdd`). In a real or complex topological vector space,
+a convex set with nonempty interior is contained in the closure of its interior
+(`Convex.subset_closure_interior_of_nonempty_interior`).
 
 The interior of a sum of two convex sets with nonempty interiors is the sum of their
 interiors. In particular, this describes the interior of the sum of two interval supports.
@@ -108,6 +115,38 @@ theorem Convex.frontier_closure {E : Type*} [AddCommGroup E] [Module ℝ E] [Top
     [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E]
     {s : Set E} (hs : Convex ℝ s) : frontier (closure s) = frontier s := by
   rw [frontier, frontier, closure_closure, hs.interior_closure]
+
+/-- The interior of a convex set is convex, for scalars in any partially ordered semiring and
+without continuity of scalar multiplication. Mathlib's `Convex.interior` assumes a field that acts
+continuously. -/
+theorem Convex.interior_of_continuousAdd {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] {s : Set E}
+    (hs : Convex 𝕜 s) : Convex 𝕜 (interior s) := by
+  intro x hx y hy a b ha hb hab
+  -- For small `v` both `x + v` and `y + v` lie in `s`, hence so does `a • x + b • y + v`.
+  have hmem {z : E} (hz : z ∈ interior s) : ∀ᶠ v in 𝓝 (0 : E), z + v ∈ s :=
+    (continuous_const_add z).tendsto' 0 z (add_zero z) (mem_interior_iff_mem_nhds.mp hz)
+  have hcomb (v : E) : a • (x + v) + b • (y + v) = a • x + b • y + v := by
+    rw [smul_add, smul_add, add_add_add_comm, ← add_smul, hab, one_smul]
+  have hlim : Tendsto (-(a • x + b • y) + ·) (𝓝 (a • x + b • y)) (𝓝 0) :=
+    (continuous_const_add _).tendsto' _ _ (neg_add_cancel _)
+  rw [mem_interior_iff_mem_nhds]
+  filter_upwards [hlim.eventually (hmem hx), hlim.eventually (hmem hy)] with z hxz hyz
+  simpa only [hcomb, add_neg_cancel_left] using hs hxz hyz ha hb hab
+
+open scoped ComplexOrder in
+/-- In a real or complex topological vector space, a convex set with nonempty interior is contained
+in the closure of its interior. -/
+theorem Convex.subset_closure_interior_of_nonempty_interior {𝕜 E : Type*} [RCLike 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    {s : Set E} (hs : Convex 𝕜 s) (hne : (interior s).Nonempty) : s ⊆ closure (interior s) := by
+  have : ContinuousNeg E := .of_continuousConstSMul 𝕜 E
+  have : IsTopologicalAddGroup E := { }
+  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
+  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
+  rw [(convex_RCLike_iff_convex_real.mp hs).closure_interior_eq_closure_of_nonempty_interior hne]
+  exact subset_closure
 
 /-- The interior of a sum of convex sets with nonempty interiors is the sum of their
 interiors. -/

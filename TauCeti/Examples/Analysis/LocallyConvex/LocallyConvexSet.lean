@@ -88,8 +88,8 @@ theorem span_feasible_Icc_prod_singleton {x : ℝ × ℝ} (hx : x ∈ Icc (0 : �
         simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, mul_neg, mul_one, mul_zero, add_zero,
           mem_prod, mem_Icc, mem_singleton_iff, and_true]
         constructor <;> linarith
-    rintro ⟨r, w⟩ ⟨-, hw⟩
-    obtain rfl : w = 0 := by simpa using hw
+    rintro ⟨r, w⟩ hrw
+    obtain rfl : w = 0 := (Submodule.mem_bot ℝ).mp (Submodule.mem_prod.mp hrw).2
     have hr : (r, (0 : ℝ)) = (r / c) • (c, (0 : ℝ)) := by simp [hc]
     rw [hr]
     exact Submodule.smul_mem _ _ (Submodule.subset_span hfeas)

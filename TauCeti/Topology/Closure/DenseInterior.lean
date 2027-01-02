@@ -12,10 +12,10 @@ import Mathlib.Topology.NhdsWithin
 /-!
 # Sets with dense interior
 
-A set `s` has dense interior when `s ⊆ closure (interior s)`. Calculus within a set asks for this
-condition: derivatives at boundary points are then limits of derivatives at interior points. This
-file shows that the condition passes to subsets that are open in the set, to products of two sets,
-and to products of families over a finite index set.
+A set `s` has dense interior when `s ⊆ closure (interior s)`, that is, when every point of `s` is a
+limit of interior points of `s`. Calculus within a set often asks for this condition. This file
+shows that it passes to subsets that are open in the set, to products of two sets, and to products
+of families over a finite index set.
 
 ## Main results
 
@@ -23,8 +23,8 @@ and to products of families over a finite index set.
   has dense interior.
 * `TauCeti.prod_subset_closure_interior`: a product `s ×ˢ t` of sets with dense interior has dense
   interior.
-* `TauCeti.pi_subset_closure_interior`: a product `I.pi s` over a finite set `I` of indices of sets
-  with dense interior has dense interior.
+* `TauCeti.set_pi_subset_closure_interior`: a product `I.pi s` over a finite set `I` of indices of
+  sets with dense interior has dense interior.
 -/
 
 public section
@@ -48,7 +48,7 @@ theorem prod_subset_closure_interior {s : Set X} {t : Set Y} (hs : s ⊆ closure
   exact prod_mono hs ht
 
 /-- The product over a finite set of indices of sets with dense interior has dense interior. -/
-theorem pi_subset_closure_interior {ι : Type*} {Z : ι → Type*} [∀ i, TopologicalSpace (Z i)]
+theorem set_pi_subset_closure_interior {ι : Type*} {Z : ι → Type*} [∀ i, TopologicalSpace (Z i)]
     {I : Set ι} (hI : I.Finite) {s : ∀ i, Set (Z i)}
     (hs : ∀ i ∈ I, s i ⊆ closure (interior (s i))) : I.pi s ⊆ closure (interior (I.pi s)) := by
   rw [interior_pi_set hI, closure_pi_set]

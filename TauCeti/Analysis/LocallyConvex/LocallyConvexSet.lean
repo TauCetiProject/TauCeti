@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Topology.Algebra.Module.Basic
+import TauCeti.Analysis.Convex.Topology
 
 /-!
 # Locally convex subsets
@@ -30,8 +30,8 @@ over `𝕜` is convexity over `ℝ` (`convex_RCLike_iff_convex_real`). Statement
 
 At a point `x` of a locally convex set with dense interior, the feasible directions, along which a
 short segment from `x` stays in the set, span the space
-(`TauCeti.IsLocallyConvexSet.span_feasible_eq_top`). A continuous linear map into a Hausdorff space
-is therefore determined by its values on them, which makes derivatives within such a set unique.
+(`TauCeti.IsLocallyConvexSet.span_feasible_eq_top`). A linear map is therefore determined by its
+values on them. For maps into a Hausdorff space this makes derivatives within such a set unique.
 Neither hypothesis can be dropped: in `ℝ²` the segment `[0, 1] × {0}` is convex, and its feasible
 directions span only a line; the region `{(x, y) | 0 ≤ x, x² ≤ y ≤ 2 x²}` has dense interior, and
 at the origin its only feasible direction is `0`.
@@ -54,13 +54,13 @@ at the origin its only feasible direction is `0`.
   equivalences.
 * `TauCeti.IsLocallyConvexSet.hasBasis_nhdsWithin`: in a locally convex space, every point of a
   locally convex set `s` has a basis of neighbourhoods in `s` that are convex and open in `s`.
-* `Convex.subset_closure_interior`: a convex set with nonempty interior has dense interior.
 * `TauCeti.IsLocallyConvexSet.span_feasible_eq_top`: the feasible directions at a point of a locally
-  convex set with dense interior span the space.
+  convex set that lies in the closure of its interior span the space.
 
-That dense interior passes to products and to relatively open subsets is a statement about
-topological spaces; see `TauCeti.prod_subset_closure_interior` and
-`TauCeti.inter_subset_closure_interior`.
+Convex sets with nonempty interior have dense interior
+(`Convex.subset_closure_interior_of_nonempty_interior`), and dense interior passes to products and
+to relatively open subsets (`TauCeti.prod_subset_closure_interior`,
+`TauCeti.inter_subset_closure_interior`).
 
 ## References
 
@@ -183,22 +183,6 @@ section Basis
 variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [TopologicalSpace E] [ContinuousAdd E] {s : Set E} {x : E}
 
-/-- The interior of a convex set is convex, for scalars in any partially ordered semiring and
-without continuity of scalar multiplication. Mathlib's `Convex.interior` assumes a field that acts
-continuously. -/
-private theorem convex_interior (hs : Convex 𝕜 s) : Convex 𝕜 (interior s) := by
-  intro x hx y hy a b ha hb hab
-  -- For small `v` both `x + v` and `y + v` lie in `s`, hence so does `a • x + b • y + v`.
-  have hmem {z : E} (hz : z ∈ interior s) : ∀ᶠ v in 𝓝 (0 : E), z + v ∈ s :=
-    (continuous_const_add z).tendsto' 0 z (add_zero z) (mem_interior_iff_mem_nhds.mp hz)
-  have hcomb (v : E) : a • (x + v) + b • (y + v) = a • x + b • y + v := by
-    rw [smul_add, smul_add, add_add_add_comm, ← add_smul, hab, one_smul]
-  have hlim : Tendsto (-(a • x + b • y) + ·) (𝓝 (a • x + b • y)) (𝓝 0) :=
-    (continuous_const_add _).tendsto' _ _ (neg_add_cancel _)
-  rw [mem_interior_iff_mem_nhds]
-  filter_upwards [hlim.eventually (hmem hx), hlim.eventually (hmem hy)] with z hxz hyz
-  simpa only [hcomb, add_neg_cancel_left] using hs hxz hyz ha hb hab
-
 /-- In a locally convex space, every point `x` of a locally convex set `s` has a basis of
 neighbourhoods in `s` consisting of convex sets that are open in `s`. They can be taken to be the
 traces `u ∩ s` of convex open neighbourhoods `u` of `x` in the space. -/
@@ -215,7 +199,7 @@ theorem IsLocallyConvexSet.hasBasis_nhdsWithin [LocallyConvexSpace 𝕜 E]
   have heq : interior c ∩ s = interior c ∩ t :=
     Subset.antisymm (subset_inter inter_subset_left (hsub.trans inter_subset_right))
       (inter_subset_inter_right _ hts)
-  have hci := convex_interior hcc
+  have hci := hcc.interior_of_continuousAdd
   exact ⟨interior c, ⟨mem_interior_iff_mem_nhds.mpr hc, isOpen_interior, hci,
     heq ▸ hci.inter htc⟩, hsub.trans inter_subset_left⟩
 
@@ -228,23 +212,12 @@ open scoped ComplexOrder
 variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
   [ContinuousAdd E] [ContinuousSMul 𝕜 E] {s : Set E} {x : E}
 
-/-- A convex set with nonempty interior in a real or complex topological vector space has dense
-interior. -/
-theorem _root_.Convex.subset_closure_interior (hs : Convex 𝕜 s) (hne : (interior s).Nonempty) :
-    s ⊆ closure (interior s) := by
-  have : ContinuousNeg E := .of_continuousConstSMul 𝕜 E
-  have : IsTopologicalAddGroup E := { }
-  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
-  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
-  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  rw [(convex_RCLike_iff_convex_real.mp hs).closure_interior_eq_closure_of_nonempty_interior hne]
-  exact subset_closure
-
-/-- **Feasible directions span.** Let `x` be a point of a locally convex set `s` with dense
-interior. The directions `v` such that `x + t • v` lies in `s` for all sufficiently small
-`t ≥ 0` span the whole space. -/
+/-- **Feasible directions span.** Let `x` be a point of a locally convex set `s` that lies in
+the closure of the interior of `s`; if `s` has dense interior, every point of `s` does. The
+directions `v` such that `x + t • v` lies in `s` for all sufficiently small `t ≥ 0` span the whole
+space. -/
 theorem IsLocallyConvexSet.span_feasible_eq_top (hs : IsLocallyConvexSet 𝕜 s)
-    (hd : s ⊆ closure (interior s)) (hx : x ∈ s) :
+    (hx : x ∈ s) (hxi : x ∈ closure (interior s)) :
     Submodule.span 𝕜 {v : E | ∃ ε : ℝ, 0 < ε ∧ ∀ t : ℝ, 0 ≤ t → t ≤ ε → x + (t : 𝕜) • v ∈ s} =
       ⊤ := by
   obtain ⟨c, hcs, hc, hcc⟩ := hs x hx
@@ -252,7 +225,7 @@ theorem IsLocallyConvexSet.span_feasible_eq_top (hs : IsLocallyConvexSet 𝕜 s)
   -- The interior points of `s` in `u` form a nonempty open subset `w` of `c`.
   let w := u ∩ interior s
   have hwc : w ⊆ c := (inter_subset_inter_right u interior_subset).trans huc
-  obtain ⟨y, hy⟩ : w.Nonempty := mem_closure_iff.mp (hd hx) u huo hxu
+  obtain ⟨y, hy⟩ : w.Nonempty := mem_closure_iff.mp hxi u huo hxu
   -- The differences `z - x` with `z ∈ w` are feasible, and they form an open set.
   refine Submodule.eq_top_of_nonempty_interior' _ ⟨y - x, mem_interior.mpr
     ⟨(x + ·) ⁻¹' w, fun v hv ↦ Submodule.subset_span ⟨1, one_pos, fun t ht₀ ht₁ ↦ hcs ?_⟩,
