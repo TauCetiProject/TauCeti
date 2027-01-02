@@ -19,29 +19,29 @@ import TauCeti.Probability.RandomField.GaussianField.BorellTIS
 /-!
 # The sharp exponential square threshold of a Gaussian vector
 
-Let `X` be a random vector with a Gaussian law in a real seminormed space `E`, centred or not. By
-Fernique's theorem `exp (δ ‖X‖²)` is integrable for some `δ > 0`. This file determines all such
-`δ`: integrability holds exactly when `2 δ σ² < 1`, where `σ² = sup {Var f(X) : ‖f‖ ≤ 1}` is the
-largest variance of a scalar projection of `X` over the dual unit ball. The threshold depends
-neither on the mean of `X` nor on the size of `𝔼 ‖X‖²`, which may be much larger than `σ²`.
+Let `X` be an a.e. strongly measurable random vector with a Gaussian law in a real seminormed
+space `E`, centred or not. By Fernique's theorem `exp (δ ‖X‖²)` is integrable for some `δ > 0`.
+Integrability holds exactly when `2 δ σ² < 1`, where `σ² = sup {Var f(X) : ‖f‖ ≤ 1}` is the
+supremum of the variances of the scalar projections of `X` over the dual unit ball. The threshold
+depends neither on the mean of `X` nor on the size of `𝔼 ‖X‖²`, which may be much larger than `σ²`.
 
 ## Main results
 
 * `TauCeti.two_mul_iSup_variance_mul_lt_one_of_integrable_exp_mul_sq`: if `N` dominates
   every member of a family of real Gaussian variables and `exp (α N²)` is integrable, then
-  `2 σ² α < 1` for the largest variance `σ²` of the family. The family need not be jointly
-  Gaussian.
+  `2 σ² α < 1` for the supremum `σ²` of the variances. The family need not be jointly Gaussian.
 * `ProbabilityTheory.HasGaussianLaw.integrable_exp_mul_norm_sq_iff`: the exact threshold for a
   Gaussian vector.
 
 ## Implementation notes
 
-The norm of `X` is almost surely the supremum of `|f(X)|` over a countable set of functionals in
-the dual unit ball, because `X` almost surely takes values in a separable set. Sufficiency is then
+A.e. strong measurability puts almost all values of `X` in a separable set. Thus `‖X‖` is almost
+surely the supremum of `|f(X)|` over a countable subset of the dual unit ball. Sufficiency is then
 the exponential square bound for bounded Gaussian fields that follows from the Borell–TIS
 inequality (`ProbabilityTheory.IsGaussianProcess.integrable_exp_mul_sq_iSup_abs`).
 
-For necessity, a real Gaussian variable `Y` with variance `v` satisfies
+For necessity, take `α ≥ 0` and a real Gaussian variable `Y` with variance `v` and finite
+exponential moment `𝔼 exp (α Y²)`. Then
 `𝔼 exp (α Y²) ≥ (1 - 2 α v) ^ (-1/2)`, with equality when it is centred. If `M` bounds all these
 moments for the members of a family, then `2 α v ≤ 1 - M⁻²` uniformly, so the argument does not
 need the supremum of the variances to be attained.
@@ -85,9 +85,9 @@ private theorem two_mul_variance_mul_le {Y : Ω → ℝ} (hY : HasGaussianLaw Y 
 
 /-- **Necessity of the variance threshold.** Let `f t` be real Gaussian variables, centred or not
 and not necessarily jointly Gaussian, and let `N` be a random variable with `|f t| ≤ N` almost
-surely for every `t`. If `exp (α N²)` is integrable, then `2 σ² α < 1` for the largest variance
-`σ² = sup_t Var (f t)`. For a countable bounded Gaussian field and `N = sup_t |f t|` the converse
-is `ProbabilityTheory.IsGaussianProcess.integrable_exp_mul_sq_iSup_abs`. -/
+surely for every `t`. If `exp (α N²)` is integrable, then `2 σ² α < 1` for the supremum of the
+variances `σ² = sup_t Var (f t)`. For a countable bounded Gaussian field and `N = sup_t |f t|`
+the converse is `ProbabilityTheory.IsGaussianProcess.integrable_exp_mul_sq_iSup_abs`. -/
 theorem two_mul_iSup_variance_mul_lt_one_of_integrable_exp_mul_sq {T : Type*} {f : T → Ω → ℝ}
     (hf : ∀ t, HasGaussianLaw (f t) P) {N : Ω → ℝ} (hN : ∀ t, ∀ᵐ ω ∂P, |f t ω| ≤ N ω) {α : ℝ}
     (hint : Integrable (fun ω ↦ exp (α * N ω ^ 2)) P) : 2 * (⨆ t, Var[f t; P]) * α < 1 := by
@@ -128,7 +128,7 @@ everywhere strongly measurable random vector with a Gaussian law, centred or not
 seminormed space. Then `exp (δ ‖X‖²)` is integrable exactly when `2 δ σ² < 1`, where
 `σ² = sup {Var f(X) : ‖f‖ ≤ 1}` is the supremum of the variances of the scalar projections of `X`,
 which is finite. The space need not be complete or separable, and `δ` may be any real number. In a
-second countable space strong measurability follows from `hX`. -/
+second countable space a.e. strong measurability follows from `hX`. -/
 theorem HasGaussianLaw.integrable_exp_mul_norm_sq_iff {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {X : Ω → E}
     (hX : HasGaussianLaw X P) (hXm : AEStronglyMeasurable X P) (δ : ℝ) :
