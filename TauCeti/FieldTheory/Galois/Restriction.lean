@@ -61,12 +61,19 @@ restriction, and conjugation transport properties.
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_injective`).
 * `IntermediateField.continuous_restrictRestrictAlgEquivMapHom`: this restriction is continuous for
   the Krull topologies.
+* `IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom`: restricting through a
+  normal intermediate extension does not change the restriction.
+* `IntermediateField.restrictNormalHom_mul_restrictRestrictAlgEquivMapHom`: an automorphism `φ` of
+  `L` that extends an automorphism of `K` conjugates the restriction of `γ ∈ Gal(L/K)` to the
+  restriction of the conjugate of `γ` by `φ`.
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
   restriction.
 * `AlgHom.restrictNormalHom_restrictNormalHom`: restriction along a composite of embeddings is
   the composite of the restrictions.
+* `AlgHom.restrictNormalHom_restrictScalars`: restriction along an embedding commutes with
+  restriction of scalars to a smaller base field.
 * `IntermediateField.restrictNormalHom_inclusion`: restricting through a larger normal
   intermediate field agrees with direct restriction.
 * `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
@@ -309,6 +316,20 @@ theorem AlgHom.restrictNormalHom_restrictNormalHom {N : Type*} [Field N] [Algebr
     rw [AlgHom.comp_apply, AlgHom.comp_apply, h.restrictNormalHom_commutes,
       f.restrictNormalHom_commutes]).symm
 
+/-- **Restriction commutes with restriction of scalars**: for a tower `k ⊆ F`, restricting
+`σ ∈ Gal(K/F)` along `f : M →ₐ[F] K` and then restricting scalars to `k` is restricting
+`σ.restrictScalars k` along `f.restrictScalars k`. -/
+@[simp]
+theorem AlgHom.restrictNormalHom_restrictScalars {k : Type*} [Field k] [Algebra k F]
+    [Algebra k K] [Algebra k M] [IsScalarTower k F K] [IsScalarTower k F M] [Normal F M]
+    [Normal k M] (f : M →ₐ[F] K) (σ : Gal(K/F)) :
+    (f.restrictScalars k).restrictNormalHom (σ.restrictScalars k) =
+      (f.restrictNormalHom σ).restrictScalars k := by
+  rw [AlgHom.restrictNormalHom_eq_iff]
+  intro x
+  rw [AlgHom.restrictScalars_apply, AlgEquiv.restrictScalars_apply, AlgEquiv.restrictScalars_apply,
+    AlgHom.restrictScalars_apply, AlgHom.restrictNormalHom_commutes]
+
 /-- Restricting first to a normal intermediate field and then along an inclusion is the same
 as restricting directly to the smaller field. -/
 @[simp]
@@ -498,6 +519,46 @@ theorem IntermediateField.restrictRestrictAlgEquivMapHom_self_injective [Normal 
   AlgEquiv.ext fun x ↦ by
     rw [← IntermediateField.restrictRestrictAlgEquivMapHom_self_apply (F := F), h,
       IntermediateField.restrictRestrictAlgEquivMapHom_self_apply]
+
+/-- **Restriction through a normal intermediate extension.** For a tower `K ⊆ L ⊆ L'` with `L / K`
+normal and `H` contained in `L`, restricting `σ ∈ Gal(L'/K)` to `Gal(H/F)` is the same as first
+restricting `σ` to `Gal(L/K)`. -/
+@[simp]
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom {L' : Type*}
+    [Field L'] [Algebra F L'] [Algebra K L'] [Algebra L L'] [Algebra H L'] [IsScalarTower F K L']
+    [IsScalarTower F H L'] [IsScalarTower K L L'] [IsScalarTower H L L'] [Normal K L] :
+    (IntermediateField.restrictRestrictAlgEquivMapHom F H K L).comp
+        (AlgEquiv.restrictNormalHom (F := K) (K₁ := L') L) =
+      IntermediateField.restrictRestrictAlgEquivMapHom F H K L' :=
+  MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ (algebraMap H L').injective <| by
+    rw [MonoidHom.comp_apply, IsScalarTower.algebraMap_apply H L L',
+      IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply,
+      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
+      ← IsScalarTower.algebraMap_apply,
+      IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply]
+
+/-- Restricting `σ ∈ Gal(L'/K)` first to `Gal(L/K)`, for a normal intermediate extension `L`, and
+then to `Gal(H/F)` is restricting `σ` to `Gal(H/F)`. -/
+@[simp]
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_restrictNormalHom {L' : Type*}
+    [Field L'] [Algebra F L'] [Algebra K L'] [Algebra L L'] [Algebra H L'] [IsScalarTower F K L']
+    [IsScalarTower F H L'] [IsScalarTower K L L'] [IsScalarTower H L L'] [Normal K L]
+    (σ : L' ≃ₐ[K] L') :
+    IntermediateField.restrictRestrictAlgEquivMapHom F H K L (AlgEquiv.restrictNormalHom L σ) =
+      IntermediateField.restrictRestrictAlgEquivMapHom F H K L' σ :=
+  DFunLike.congr_fun IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom σ
+
+/-- **Restriction of a conjugate.** Let `φ` be an automorphism of `L` over `F` that extends an
+automorphism `σ` of `K`. For `γ ∈ Gal(L/K)`, the restriction to `H` of the conjugate `φ γ φ⁻¹`
+(`RingEquiv.algAutCongr`) is the conjugate of the restriction of `γ` by the restriction of `φ`. -/
+theorem IntermediateField.restrictNormalHom_mul_restrictRestrictAlgEquivMapHom {σ : K ≃ₐ[F] K}
+    {φ : L ≃ₐ[F] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x)) (γ : L ≃ₐ[K] L) :
+    AlgEquiv.restrictNormalHom H φ * IntermediateField.restrictRestrictAlgEquivMapHom F H K L γ =
+      IntermediateField.restrictRestrictAlgEquivMapHom F H K L
+          (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ γ) *
+        AlgEquiv.restrictNormalHom H φ :=
+  AlgEquiv.ext fun x ↦ (algebraMap H L).injective <| by
+    simp [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes]
 
 end RestrictRestrict
 

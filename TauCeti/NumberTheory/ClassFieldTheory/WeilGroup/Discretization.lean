@@ -53,7 +53,8 @@ product.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.map_ofWild_comap_wildInertiaToWeil`: the preimage in
   `W_K⁰` of a subgroup `P` of wild inertia in `W_K` is the image of `P` under `ofWild`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.toTame_pow_mul_mul_inv`: the tame relation for
-  powers of an arithmetic Frobenius lift.
+  powers of an arithmetic Frobenius lift. For a geometric Frobenius lift it is
+  `toTame_pow_inv_mul_mul`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isCompact_range_ofWild` and `isProP_range_ofWild`:
   the image of wild inertia in `W_K⁰` is a compact pro-`p` subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpenEmbedding_ofWild` and `topology_unique`: the
@@ -111,6 +112,13 @@ theorem ker_weilToTameQuotient :
     (weilToTameQuotient K).ker = (wildInertiaSubgroup K).comap (weilToAbsolute K) := by
   ext w
   rw [MonoidHom.mem_ker, weilToTameQuotient_apply, toTameQuotient_eq_one_iff, Subgroup.mem_comap]
+
+variable (K) in
+/-- Wild inertia, the kernel of `W_K → G_K / P_K`, has trivial degree. -/
+theorem ker_weilToTameQuotient_le_ker_weilDegree :
+    (weilToTameQuotient K).ker ≤ (weilDegree K).ker := by
+  rw [ker_weilToTameQuotient, ker_weilDegree]
+  exact Subgroup.comap_mono (wildInertiaSubgroup_le_inertiaSubgroup K)
 
 variable (K) in
 /-- Wild inertia, as a subgroup of the Weil group, is the image of the wild inertia subgroup of the
@@ -309,6 +317,17 @@ theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
     Subtype.ext <| by
       simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
   simpa using pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h s
+
+variable {Δ} in
+/-- **The tame relation for powers of a geometric Frobenius lift** `σ`, as an equality of tame
+classes: `(σ ^ s)⁻¹ x σ ^ s = x ^ (q ^ s)` for `x` in inertia. For `s = 1` it is
+`σ⁻¹ x σ = x ^ q`. -/
+theorem toTame_pow_inv_mul_mul {σ x : WeilDiscretization Δ}
+    (hσ : weilGeometricDegree K (toWeil Δ σ) = .ofAdd 1)
+    (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) (s : ℕ) :
+    toTame Δ ((σ ^ s)⁻¹ * x * σ ^ s) = toTame Δ (x ^ Nat.card 𝓀[K] ^ s) := by
+  rw [weilGeometricDegree_eq_ofAdd_one_iff, ← map_inv (toWeil Δ)] at hσ
+  simpa using toTame_pow_mul_mul_inv hσ hx s
 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/

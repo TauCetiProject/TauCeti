@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
-public import Mathlib.Topology.Order.MonotoneContinuity
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Order.LinearContinuum
 import Mathlib.Data.Rat.Encodable
-import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Topology.Order.Compact
 
 /-!
@@ -37,7 +35,8 @@ and among ordered spaces.
   `TauCeti.nonempty_homeomorph_real_of_separableSpace`), since a dense subset of a densely ordered
   space with its order topology is order-dense.
 * *The arc among ordered spaces.* A nontrivial linear order with its order topology that is
-  compact, connected and separable is homeomorphic to the unit interval
+  compact, connected and separable is order isomorphic to the unit interval
+  (`TauCeti.nonempty_orderIso_unitInterval_of_compactSpace`), and so homeomorphic to it
   (`TauCeti.nonempty_homeomorph_unitInterval_of_compactSpace`). Compactness gives every set a least
   upper bound, connectedness makes the order dense, and a countable dense set is then
   order-dense.
@@ -129,17 +128,25 @@ theorem nonempty_homeomorph_unitInterval_of_separableSpace [CompleteLinearOrder 
   let ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
   nonempty_homeomorph_unitInterval hD (forall_lt_exists_mem_of_dense hDd)
 
-/-- **The arc among ordered spaces.** A nontrivial linear order with its order topology that is
-compact, connected and separable is homeomorphic to the unit interval. Preconnectedness suffices,
-since the space is nonempty. -/
+/-- **The arc among ordered spaces.** A nontrivial linear order that is compact, connected and
+separable for its order topology is order isomorphic to the unit interval. Such an isomorphism is a
+homeomorphism and sends the least element to `0` and the greatest element to `1`. Preconnectedness
+suffices, since the space is nonempty. -/
+theorem nonempty_orderIso_unitInterval_of_compactSpace [LinearOrder α] [Nontrivial α]
+    [OrderTopology α] [CompactSpace α] [PreconnectedSpace α] [TopologicalSpace.SeparableSpace α] :
+    Nonempty (α ≃o unitInterval) :=
+  have := denselyOrdered_of_preconnectedSpace (X := α)
+  let ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
+  nonempty_orderIso_Icc_of_isLUB (fun _ ↦ exists_isLUB_of_compactSpace) hD
+    (forall_lt_exists_mem_of_dense hDd)
+
+/-- A nontrivial linear order with its order topology that is compact, connected and separable is
+homeomorphic to the unit interval. Preconnectedness suffices, since the space is nonempty. -/
 theorem nonempty_homeomorph_unitInterval_of_compactSpace [LinearOrder α] [Nontrivial α]
     [OrderTopology α] [CompactSpace α] [PreconnectedSpace α] [TopologicalSpace.SeparableSpace α] :
-    Nonempty (α ≃ₜ unitInterval) := by
-  have := denselyOrdered_of_preconnectedSpace (X := α)
-  obtain ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
-  obtain ⟨e⟩ := nonempty_orderIso_Icc_of_isLUB (fun _ ↦ exists_isLUB_of_compactSpace) hD
-    (forall_lt_exists_mem_of_dense hDd)
-  exact ⟨e.toHomeomorph⟩
+    Nonempty (α ≃ₜ unitInterval) :=
+  let ⟨e⟩ := nonempty_orderIso_unitInterval_of_compactSpace (α := α)
+  ⟨e.toHomeomorph⟩
 
 omit [TopologicalSpace α] in
 /-- A nontrivial linear order that is a monotone image of the unit interval with closed fibres

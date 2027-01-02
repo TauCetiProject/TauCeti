@@ -23,13 +23,18 @@ trivial on an open subgroup of inertia, and a `Λ`-point `N` of the nilpotent co
 
   `Ad (c w) (w • N) = q ^ (-deg w) • N`
 
-for the geometric degree `deg`, which is the negative of the arithmetic degree
-`TauCeti.ClassFieldTheory.weilDegree`. The file `TauCeti.RepresentationTheory.WeilDeligne.Crossed`
-defines such pairs for an arbitrary representation, cone and character. Here these data are the
-actual ones: the adjoint representation of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic
-nilpotent cone and the Tate character `w ↦ q ^ (-deg w)` of `W_K`, which is
-`TauCeti.GaloisRep.weilUnramifiedHom K q`. So the hypotheses of the general constructions hold. If
-`Q` is discrete, then `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
+for the geometric degree `deg`, which is `TauCeti.ClassFieldTheory.weilGeometricDegree`. The file
+`TauCeti.RepresentationTheory.WeilDeligne.Crossed` defines such pairs for an arbitrary
+representation, cone and character. Here these data are the actual ones: the adjoint representation
+of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic nilpotent cone and the Tate character
+`w ↦ q ^ (-deg w)` of `W_K`. So the hypotheses of the general constructions hold. If `Q` is
+discrete, then `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
+
+The order `q` is a unit of every `k`-algebra, so the Tate character is written here as the
+unramified homomorphism `TauCeti.GaloisRep.weilUnramifiedHom` of the unit
+`TauCeti.residueCardUnit`, with no hypothesis on `q`. By
+`TauCeti.ClassFieldTheory.weilTateCharacter_eq_weilUnramifiedHom_residueCardUnit` it is equal to
+`TauCeti.ClassFieldTheory.weilTateCharacter`.
 
 ## The cone condition is automatic
 
@@ -48,6 +53,8 @@ a commutative group, such as the dual group of a torus, it says that `N = 0`
 * `TauCeti.LocalCrossedWeilDeligneParameter.instMulAction`: the gauge action of `G(Λ)`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.ofCocycle`: the parameter with monodromy zero.
 * `TauCeti.LocalCrossedWeilDeligneParameter.mapAlgHom`: change of coefficients.
+* `TauCeti.LocalCrossedWeilDeligneParameter.congrAction`: the parameters depend only on the action
+  of `W_K` on `G`, and not on the group `Q` through which it factors.
 * `TauCeti.LocalCrossedWeilDeligneParameter.equivCocycleMonodromy`: the parameters are the pairs
   `(c, N)` that satisfy the eigenvalue equation, with no condition on the cone.
 
@@ -132,14 +139,13 @@ theorem exists_openSubgroup_inertia (D : LocalCrossedWeilDeligneParameter K ρ �
   (exists_openSubgroup_forall_iff_inertia K).mp D.exists_openSubgroup
 
 /-- The equation of a Weil–Deligne parameter, with its action written out:
-`Ad (c w) (w • N) = q ^ (-deg w) • N` for the geometric degree. The exponent is the arithmetic
-degree `TauCeti.ClassFieldTheory.weilDegree`, which is the negative of the geometric degree. -/
+`Ad (c w) (w • N) = q ^ (-deg w) • N` for the geometric degree. -/
 theorem endOfPoint_monodromy (D : LocalCrossedWeilDeligneParameter K ρ η Λ) (w : WeilGroup K) :
     letI := Derivation.adjointComodule (R := k) (H := H)
     Comodule.endOfPoint 𝔤 (D.cocycle w).ofConv
         ((tangentAction ρ (η w)).baseChange Λ D.monodromy) =
-      ((residueCardUnit K k Λ ^ (weilDegree K w).toAdd : Λˣ) : Λ) • D.monodromy := by
-  simp only [← weilUnramifiedHom_apply, ← D.apply_monodromy w, semidirectAdjoint_apply,
+      ((residueCardUnit K k Λ ^ (-(weilGeometricDegree K w).toAdd) : Λˣ) : Λ) • D.monodromy := by
+  simp only [← weilUnramifiedHom_apply_eq_zpow_neg, ← D.apply_monodromy w, semidirectAdjoint_apply,
     CrossedCocycle.left_toSemidirectHom, CrossedCocycle.right_toSemidirectHom,
     ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
@@ -353,6 +359,97 @@ theorem mapAlgHom_ofCocycle (f : Λ →ₐ[k] Λ')
   ext <;> simp
 
 end Map
+
+/-! ### Change of the acting group -/
+
+section CongrAction
+
+variable {Q' : Type*} [Group Q'] [TopologicalSpace Q'] {ρ' : Q' →* Aut H} {η' : WeilGroup K →ₜ* Q'}
+
+/-- The underlying map of `TauCeti.LocalCrossedWeilDeligneParameter.congrAction`. -/
+private def congrActionAux (h : ∀ w, ρ' (η' w) = ρ (η w))
+    (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
+    LocalCrossedWeilDeligneParameter K ρ' η' Λ where
+  cocycle := D.cocycle.comapOfEq (MonoidHom.id _) <|
+    MonoidHom.ext fun w ↦ (pointsAction_congr (h w) Λ).symm
+  exists_openSubgroup := by simpa using D.exists_openSubgroup
+  monodromy := D.monodromy
+  monodromy_mem := D.monodromy_mem
+  apply_monodromy w := by
+    rw [← D.apply_monodromy w]
+    exact DFunLike.congr_fun (semidirectAdjoint_congr (by simp) (by simpa using h w)) _
+
+/-- **Change of the acting group.** If `W_K` acts on `Spec H` in the same way through `η : W_K → Q`
+and through `η' : W_K → Q'`, then the parameters for the two actions correspond, with the same
+cocycle and the same monodromy. For example `Q'` can be a larger finite quotient of `W_K`. -/
+def congrAction (h : ∀ w, ρ' (η' w) = ρ (η w)) :
+    LocalCrossedWeilDeligneParameter K ρ η Λ ≃ LocalCrossedWeilDeligneParameter K ρ' η' Λ where
+  toFun := congrActionAux h
+  invFun := congrActionAux fun w ↦ (h w).symm
+  left_inv D := by ext <;> simp [congrActionAux]
+  right_inv D := by ext <;> simp [congrActionAux]
+
+variable (h : ∀ w, ρ' (η' w) = ρ (η w)) (D : LocalCrossedWeilDeligneParameter K ρ η Λ)
+
+/-- The cocycle of `congrAction h D` is that of `D`, for the equal action of `W_K`. -/
+@[simp]
+theorem cocycle_congrAction : (congrAction h D).cocycle =
+    D.cocycle.comapOfEq (MonoidHom.id _)
+      (MonoidHom.ext fun w ↦ (pointsAction_congr (h w) Λ).symm) :=
+  (rfl)
+
+/-- The cocycle of `congrAction h D` has the same values as that of `D`. -/
+theorem cocycle_congrAction_apply (w : WeilGroup K) :
+    (congrAction h D).cocycle w = D.cocycle w :=
+  CrossedCocycle.comapOfEq_apply _ _ _ w
+
+/-- The monodromy of `congrAction h D` is that of `D`. -/
+@[simp]
+theorem monodromy_congrAction : (congrAction h D).monodromy = D.monodromy :=
+  (rfl)
+
+/-- The inverse of a change of the acting group is the change in the other direction. -/
+@[simp]
+theorem congrAction_symm :
+    (congrAction (Λ := Λ) h).symm = congrAction fun w ↦ (h w).symm :=
+  (rfl)
+
+/-- For a single action, change of the acting group does nothing. -/
+@[simp]
+theorem congrAction_self (h : ∀ w, ρ (η w) = ρ (η w)) : congrAction h D = D := by
+  ext <;> simp
+
+/-- Successive changes of the acting group are one change. -/
+@[simp]
+theorem congrAction_congrAction {Q'' : Type*} [Group Q''] [TopologicalSpace Q'']
+    {ρ'' : Q'' →* Aut H} {η'' : WeilGroup K →ₜ* Q''} (h' : ∀ w, ρ'' (η'' w) = ρ' (η' w)) :
+    congrAction h' (congrAction h D) = congrAction (fun w ↦ (h' w).trans (h w)) D := by
+  ext <;> simp
+
+/-- Change of the acting group commutes with gauge. -/
+@[simp]
+theorem congrAction_smul [DiscreteTopology Q] [DiscreteTopology Q'] (g : WithConv (H →ₐ[k] Λ)) :
+    congrAction h (g • D) = g • congrAction h D := by
+  refine CrossedWeilDeligneParameter.ext ?_ (by simp)
+  rw [cocycle_congrAction, cocycle_smul, cocycle_smul, cocycle_congrAction]
+  exact CrossedCocycle.comapOfEq_smul _ _ _ g
+
+/-- Change of the acting group commutes with change of coefficients. -/
+@[simp]
+theorem mapAlgHom_congrAction {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] (f : Λ →ₐ[k] Λ') :
+    (congrAction h D).mapAlgHom f = congrAction h (D.mapAlgHom f) := by
+  ext <;> simp
+
+/-- Change of the acting group preserves parameters with monodromy zero. -/
+@[simp]
+theorem congrAction_ofCocycle (c : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom))
+    (hc : ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, c (inertiaToWeil K σ) = 1) :
+    congrAction h (ofCocycle c hc) =
+      ofCocycle (c.comapOfEq (MonoidHom.id _)
+        (MonoidHom.ext fun w ↦ (pointsAction_congr (h w) Λ).symm)) (by simpa using hc) := by
+  ext <;> simp
+
+end CongrAction
 
 end LocalCrossedWeilDeligneParameter
 
