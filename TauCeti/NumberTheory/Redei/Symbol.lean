@@ -289,9 +289,9 @@ end Congr
 /-- A triple `(a, b, c)` of integers is *Rédei admissible* when `a`, `b`, `c` are squarefree and
 different from `1`, the three conics `a x² + b y² = 1`, `a x² + c y² = 1` and `b x² + c y² = 1`
 have rational points, and the fundamental discriminants of `a`, `b` and `c` have greatest common
-divisor `1`. The Rédei symbol `[a, b, c]` of an admissible triple is intended to be the Rédei value
-`TauCeti.redeiValue F c` for a field `F` minimally ramified for `(a, b)`; its independence of the
-choice of `F` is not proved here. -/
+divisor `1`. The Rédei symbol `[a, b, c]` of an admissible triple is the Rédei value
+`TauCeti.redeiValue F c` for a field `F` minimally ramified for `(a, b)`, which does not depend on
+the choice of `F` (`TauCeti.IsRedeiAdmissible.redeiValue_eq_of_isMinRamified`). -/
 structure IsRedeiAdmissible (a b c : ℤ) : Prop where
   /-- The first entry is squarefree. -/
   squarefree₁ : Squarefree a
