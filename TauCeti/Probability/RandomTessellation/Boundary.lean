@@ -10,7 +10,7 @@ public import TauCeti.Probability.RandomTessellation.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
 public import TauCeti.Probability.RandomClosedSet.Invariance
 
-import TauCeti.Geometry.Convex.Tessellation.Measure
+import Mathlib.Analysis.Convex.Measure
 import TauCeti.Probability.RandomClosedSet.Operations
 import TauCeti.Topology.Algebra.Closeds
 import TauCeti.Topology.Algebra.Module.SecondCountable
@@ -287,7 +287,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem IsTessellation.addHaar_tessellationBoundary [MeasurableSpace E] [BorelSpace E]
     {T : Set (NonemptyCompacts E)} (hT : IsTessellation T) (μ : Measure E) [μ.IsAddHaarMeasure] :
     μ (T.tessellationBoundary : Set E) = 0 := by
-  rw [hT.coe_tessellationBoundary, hT.addHaar_biUnion_frontier μ]
+  have := hT.finiteDimensional
+  rw [hT.coe_tessellationBoundary, measure_biUnion_null_iff hT.countable]
+  exact fun K hK ↦ (hT.convex K hK).addHaar_frontier μ
 
 end Haar
 

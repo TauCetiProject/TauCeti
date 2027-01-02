@@ -91,7 +91,7 @@ theorem Monovary.lintegral_mul_lintegral_le {α : Type*} [MeasurableSpace α] (�
         _ ≤ ∫⁻ y, f x * g x + f y * g y ∂μ := by
             refine lintegral_mono fun y ↦ ?_
             rw [mul_comm (g x)]
-            exact h.mul_add_mul_le x y
+            exact h.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd x y
         _ = f x * g x * μ univ + I := by
             rw [lintegral_add_left measurable_const, lintegral_const]
     have h2 : 2 * (F * G) ≤ 2 * (μ univ * I) :=

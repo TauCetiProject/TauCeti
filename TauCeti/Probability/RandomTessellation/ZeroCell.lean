@@ -60,11 +60,12 @@ volume of cells centred in the window, equal to the window's volume.
   volume against the centred face measure gives the window volume, one for the unit cube.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_typicalFace`: the typical cell has mean
   volume `1 / γ^(d)`.
-* `TauCeti.IsStationaryTessellation.zeroCellLaw_setOf_volume_le_le_typicalFace`,
+* `TauCeti.IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw`:
+  the volume of the zero cell stochastically dominates that of the typical cell.
+  The distribution-function, monotone-function and moment forms are
+  `TauCeti.IsStationaryTessellation.zeroCellLaw_setOf_volume_le_le_typicalFace`,
   `TauCeti.IsStationaryTessellation.lintegral_comp_volume_typicalFace_le` and
-  `TauCeti.IsStationaryTessellation.lintegral_volume_pow_typicalFace_le_zeroCellLaw`: the volume of
-  the zero cell stochastically dominates that of the typical cell, and its moments are at least as
-  large.
+  `TauCeti.IsStationaryTessellation.lintegral_volume_pow_typicalFace_le_zeroCellLaw`.
 
 ## References
 
@@ -441,9 +442,9 @@ private theorem IsStationaryTessellation.lintegral_setLIntegral_centredFaceMeasu
   simp only [hμA, lintegral_mul_const _ hf, mul_comm (μ U)]
 
 /-- **Volume bias and translation to a uniform point** (compare Schneider–Weil, proof of
-Theorem 10.4.1). Assume the base measure `P` is s-finite. For `f` a.e. measurable under the
-zero-cell law, integrate `f (K - x)` over `x ∈ K`, then over the centred face measure for
-the window `U`.
+Theorem 10.4.1). For a stationary random tessellation under an s-finite base measure `P`
+and `f` a.e. measurable under the zero-cell law, integrate `f (K - x)` over `x ∈ K`, then
+over the centred face measure for the window `U`.
 The result is `μ U` times the integral against the zero-cell law. Neither side need be finite
 and `U` need not be measurable. -/
 theorem IsStationaryTessellation.lintegral_setLIntegral_centredFaceMeasure [SFinite P]
@@ -530,17 +531,6 @@ theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank [S
   simpa [hs.zeroCellLaw_univ hX] using
     hs.lintegral_mul_measure_centredFaceMeasure hX hc μ U (f := fun _ ↦ 1) fun _ _ ↦ rfl
 
-/-- Normalize the volume bias by the finite positive measure of the window. -/
-theorem IsStationaryTessellation.lintegral_zeroCellLaw_eq_inv_mul [SFinite P]
-    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
-    (μ : Measure E) [μ.IsAddHaarMeasure] {U : Set E} (hU : μ U ≠ 0) (hμU : μ U ≠ ∞)
-    {f : NonemptyCompacts E → ℝ≥0∞}
-    (hfi : ∀ x K, f (NonemptyCompacts.shift (x, K)) = f K) :
-    ∫⁻ K, f K ∂zeroCellLaw P X =
-      (μ U)⁻¹ * ∫⁻ K, f K * μ (K : Set E) ∂centredFaceMeasure P X c (finrank ℝ E) U := by
-  rw [hs.lintegral_mul_measure_centredFaceMeasure hX hc μ U hfi,
-    ENNReal.inv_mul_cancel_left hU hμU]
-
 end VolumeBias
 
 section Euclidean
@@ -596,7 +586,8 @@ theorem IsStationaryTessellation.lintegral_div_volume_zeroCellLaw
   rw [← smul_eq_mul, ← lintegral_smul_measure, faceIntensity_smul_typicalFace hfin]
   simpa using (hs.lintegral_centredFaceMeasure_finrank hX hc volume (unitCube d) hfi).symm
 
-/-- **The cell intensity is the mean inverse volume of the zero cell**, `γ^(d) = 𝔼 [V_d(Z₀)⁻¹]`
+/-- For a stationary random tessellation, **the cell intensity is the mean inverse volume of
+the zero cell**, `γ^(d) = 𝔼 [V_d(Z₀)⁻¹]`
 (Last–Penrose, (9.21)), finite or not. -/
 theorem IsStationaryTessellation.lintegral_inv_volume_zeroCellLaw
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c) :
@@ -636,8 +627,9 @@ theorem IsStationaryTessellation.lintegral_typicalFace_eq_div
   rw [hs.lintegral_inv_volume_zeroCellLaw hX hc, typicalFace_def, lintegral_smul_measure, h,
     smul_eq_mul, ENNReal.div_eq_inv_mul]
 
-/-- **The volume of the zero cell stochastically dominates that of the typical cell**
-(Schneider–Weil, Theorem 10.4.2): `𝔼 φ(V_d(Z)) ≤ 𝔼 φ(V_d(Z₀))` for every monotone
+/-- For a stationary random tessellation under a probability measure, **the volume of the zero
+cell stochastically dominates that of the typical cell** (Schneider–Weil, Theorem 10.4.2).
+Thus `𝔼 φ(V_d(Z)) ≤ 𝔼 φ(V_d(Z₀))` for every monotone
 `φ : [0, ∞] → [0, ∞]`. For infinite cell intensity the left side is `0`. -/
 theorem IsStationaryTessellation.lintegral_comp_volume_typicalFace_le [IsProbabilityMeasure P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)

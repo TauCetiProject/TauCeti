@@ -304,9 +304,9 @@ theorem IsRandomTessellation.sFinite_intensity_faceMeasure [SFinite P]
     obtain ⟨n, hn⟩ := exists_mem_compactCovering x
     exact mem_iUnion.2 ⟨n, x, hx, hn⟩
 
-/-- A finite integral against the `k`-face intensity implies σ-finiteness of the base measure
-if almost surely some `k`-face has a nonempty open set of translations on which the integrand
-is nonzero. -/
+/-- For a stationary random tessellation, suppose `g` is a.e. measurable and has finite integral
+against the `k`-face intensity. The base measure is σ-finite if almost surely some `k`-face has
+a nonempty open set of translations on which `g` is nonzero. -/
 theorem IsStationaryTessellation.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
     {k : ℕ} {g : NonemptyCompacts E → ℝ≥0∞}
@@ -341,8 +341,8 @@ theorem IsStationaryTessellation.sigmaFinite_of_lintegral_intensity_faceMeasure_
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {c : NonemptyCompacts E → E}
 
-/-- For `k` at most the dimension, a finite mean number of `k`-faces with centre in a window
-with nonempty interior implies that the base measure is σ-finite. -/
+/-- For a stationary random tessellation and `k` at most the dimension, the base measure is
+σ-finite if the mean number of `k`-faces centred in a window with nonempty interior is finite. -/
 theorem IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
     {k : ℕ} (hk : k ≤ finrank ℝ E) {U : Set E} (hU : (interior U).Nonempty)

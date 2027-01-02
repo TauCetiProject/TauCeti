@@ -17,15 +17,13 @@ Two distinct cells of a tessellation of a finite-dimensional real normed space a
 disjoint interiors, so they meet in a null set for every additive Haar measure `μ`
 (`Convex.aedisjoint_of_disjoint_interior`). The cells cover the space and are countably many, so
 they partition `μ` up to null sets: for every set `S`, the measures `μ (S ∩ K)` over the cells
-`K` add up to `μ S`. Likewise almost every point lies in the interior of a cell, as the boundaries
-of the cells are null sets.
+`K` add up to `μ S`. This is the deterministic input of the mean volume of the typical cell of a
+stationary random tessellation.
 
 ## Main results
 
 * `TauCeti.IsTessellation.tsum_measure_inter`: the measures of the parts of a set in the cells of
   a tessellation add up to its measure.
-* `TauCeti.IsTessellation.addHaar_biUnion_frontier` shows that the union of all cell boundaries
-  has Haar measure zero.
 -/
 
 public section
@@ -56,12 +54,5 @@ theorem tsum_measure_inter (hT : IsTessellation T) (S : Set E) :
       inter_subset_right
   · exact fun K ↦ ((measurableSet_toMeasurable μ S).inter K.val.isCompact.measurableSet)
       |>.nullMeasurableSet
-
-omit [FiniteDimensional ℝ E] in
-/-- The union of the frontiers of the cells of a tessellation is Haar-null. -/
-theorem addHaar_biUnion_frontier (hT : IsTessellation T) :
-    μ (⋃ K ∈ T, frontier (K : Set E)) = 0 := by
-  have := hT.finiteDimensional
-  exact (measure_biUnion_null_iff hT.countable).2 fun K hK ↦ (hT.convex K hK).addHaar_frontier μ
 
 end TauCeti.IsTessellation

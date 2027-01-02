@@ -23,7 +23,8 @@ gain is at least `|b i - b (w i)|` for every index `i`.
 
 * `TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd` gives binary rearrangement
   without additive cancellation, in particular for extended nonnegative reals.
-* `Monovary.mul_add_mul_le` applies binary rearrangement to two functions that vary together.
+* `Monovary.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd`
+  applies binary rearrangement to two functions that vary together.
   Pairing values at the same point gives at least as large a sum of products as swapping them.
 * `TauCeti.dotProduct_add_abs_sub_le_comp_perm`: rearrangement with a gain; if `o` strictly
   reverses the order of `b`, then `o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ (b ∘ w)`.
@@ -73,7 +74,8 @@ end TauCeti
 
 /-- The rearrangement inequality `f x g y + f y g x ≤ f x g x + f y g y` for functions with values
 in a linearly and canonically ordered semiring that monovary. -/
-theorem Monovary.mul_add_mul_le {α R : Type*} [NonUnitalNonAssocSemiring R]
+theorem Monovary.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd {α R : Type*}
+    [NonUnitalNonAssocSemiring R]
     [LinearOrder R] [CanonicallyOrderedAdd R] {f g : α → R} (h : Monovary f g) (x y : α) :
     f x * g y + f y * g x ≤ f x * g x + f y * g y := by
   rcases lt_trichotomy (g x) (g y) with hxy | hxy | hxy
