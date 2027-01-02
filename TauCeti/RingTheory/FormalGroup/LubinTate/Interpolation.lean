@@ -109,7 +109,8 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
 * `TauCeti.IsLubinTateSeries.map_eq_X_pow`: a Lubin–Tate series becomes `X ^ q` along every ring
   homomorphism that kills the maximal ideal.
 * `TauCeti.IsLubinTateSeries.C_dvd_subst_sub_pow`: substituting a Lubin–Tate series `g` lifts the
-  Frobenius, `p(g(X)) ≡ p(X) ^ q` modulo `π` for every power series `p`.
+  Frobenius, `p(g(X)) ≡ p(X) ^ q` modulo `π` for every power series `p`, if `q` is the cardinality
+  of the residue field and the maximal ideal is contained in `(π)`.
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions for `g` and `h`, where
   `h(0) = 0`, into a solution for `f` and `g` in finitely many variables.
 * `TauCeti.IsSemilinearLubinTateInterpolant.map` and `TauCeti.IsLubinTateInterpolant.map`: change of

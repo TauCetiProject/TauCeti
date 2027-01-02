@@ -55,6 +55,9 @@ identity is specialized from there along `X ↦ a`.
 * `TauCeti.RamifiedWittVector.diagonal_teichmuller`: `Δ([a]) = [[a]]`.
 * `TauCeti.RamifiedWittVector.map_ghostComponent_zero_diagonal` and
   `TauCeti.RamifiedWittVector.map_diagonal_diagonal`: the counit and coassociativity laws.
+* `TauCeti.RamifiedWittVector.map_ghostComponent_zero_comp_dworkLift`: homomorphisms to `W_π(A)`
+  which commute with Frobenius lifts are determined by their zeroth coordinate, if `π` is a
+  nonzerodivisor of `W_π(A)`.
 
 ## References
 
@@ -252,6 +255,23 @@ theorem map_ghostComponent_zero_diagonal (x : W A) :
     (fun _ ↦ ?_) (map_ghostComponent_zero_diagonal_of_mem
       (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out))
   rfl
+
+/-- **Lifts to Witt vectors that commute with the Frobenius are determined by their zeroth
+coordinate.** Let `σ` be a Frobenius lift on a `π`-torsion-free algebra `B`, and suppose that `π` is
+a nonzerodivisor of `W_π(A)`. If `u : B → W_π(A)` satisfies `F ∘ u = u ∘ σ`, then `u` is the
+canonical lift `B → W_π(B)` of `σ` followed by `W_π(w_0 ∘ u)`. -/
+theorem map_ghostComponent_zero_comp_dworkLift
+    (hA : algebraMap O (W A) π ∈ nonZeroDivisors (W A)) (hB : algebraMap O B π ∈ nonZeroDivisors B)
+    (σ : B →ₐ[O] B) (hσ : ∀ b, algebraMap O B π ∣ σ b - b ^ q) {u : B →ₐ[O] W A}
+    (hu : ∀ b, frobenius (u b) = u (σ b)) (b : B) :
+    map ((ghostComponent 0).comp u) (dworkLift hB σ hσ b) = u b := by
+  -- The images of `b` in `W_π(W_π(A))` under `W_π(u)` and under the diagonal have the same ghosts.
+  have h : map u (dworkLift hB σ hσ b) = diagonal (u b) :=
+    ghostMap_injective hA <| funext fun n ↦ by
+      have hn : Function.Semiconj u σ frobenius := fun b ↦ (hu b).symm
+      simpa only [ghostMap_apply, ghostComponent_map, ghostComponent_dworkLift,
+        ghostComponent_diagonal, AlgHom.coe_pow] using hn.iterate_right n b
+  rw [map_comp, AlgHom.comp_apply, h, map_ghostComponent_zero_diagonal]
 
 private theorem map_diagonal_diagonal_of_mem (h : algebraMap O A π ∈ nonZeroDivisors A)
     (x : W A) : map diagonal (diagonal x) = diagonal (diagonal x) := by

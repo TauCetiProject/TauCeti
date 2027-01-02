@@ -13,6 +13,7 @@ import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.WittVector.Ramified.Diagonal
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
@@ -47,6 +48,8 @@ and `ξ = 1 + [x] + ⋯ + [x] ^ (p - 1)`.
 ## Main results
 
 * `TauCeti.IsLubinTateSeries.frobenius_wittLift`: `F(λ(p)) = λ(p(g(X)))`.
+* `TauCeti.IsLubinTateSeries.eq_wittLift`: `λ` is the only lift of `ε` with this property, if `π` is
+  a nonzerodivisor of `W_π(A)`.
 * `TauCeti.IsLubinTateSeries.distinguishedElement_eq_wittLift`: `ξ = λ(k)` if `g = X k`.
 * `TauCeti.IsLubinTateSeries.frobenius_wittLift_X`: `F(u) = u ξ`.
 * `TauCeti.IsLubinTateSeries.isDistinguished_distinguishedElement`: `ξ` is distinguished.
@@ -119,6 +122,19 @@ theorem frobenius_wittLift (p : O⟦X⟧) :
     frobenius (hg.wittLift ε p) = hg.wittLift ε (p.subst g) := by
   rw [wittLift, AlgHom.comp_apply, ← map_frobenius, universalWittLift, frobenius_dworkLift,
     coe_substAlgHom, AlgHom.comp_apply]
+
+/-- **Uniqueness of the lift.** If `π` is a nonzerodivisor of `W_π(A)`, then `λ` is the only
+homomorphism of `O`-algebras `u : O⟦X⟧ → W_π(A)` with zeroth coordinate `ε` and with
+`F(u(p)) = u(p(g(X)))`. -/
+theorem eq_wittLift (hA : algebraMap O (W A) π ∈ nonZeroDivisors (W A)) {u : O⟦X⟧ →ₐ[O] W A}
+    (h₀ : ∀ p, (u p).coeff 0 = ε p) (hF : ∀ p, frobenius (u p) = u (p.subst g)) :
+    u = hg.wittLift ε := by
+  have hε : (ghostComponent 0).comp u = ε := AlgHom.ext fun p ↦ by
+    rw [AlgHom.comp_apply, ghostComponent_zero, h₀]
+  ext1 p
+  rw [wittLift, AlgHom.comp_apply, universalWittLift, ← hε,
+    map_ghostComponent_zero_comp_dworkLift hA]
+  exact fun p ↦ by rw [hF, coe_substAlgHom]
 
 /-- The constant coefficient maps the universal lift of `p` to the constant `p(0)`. -/
 private theorem map_constantCoeff_universalWittLift (p : O⟦X⟧) :

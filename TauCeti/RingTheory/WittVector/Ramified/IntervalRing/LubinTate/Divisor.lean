@@ -41,7 +41,8 @@ Let `g` be the Lubin–Tate series with logarithm `ℓ = ∑ X ^ qⁿ / πⁿ`, 
 (`TauCeti.IsLubinTateSeries.distinguishedElement`). Let `ρ` be the exponent of `ξ`, which means that
 `f(y) ^ ((q - 1) ρ)` is the value `c` of `π`.
 
-* `Θ(y) = ℓ(u)`. Both sides solve `φ(b) = π b`, and their difference is bounded on all annuli.
+* `Θ(y) = ℓ(u)`. Both sides solve `φ(b) = π b`, and their difference is bounded on all annuli. Here
+  `A⁺` can be any `O`-algebra whose image in `A` lies in `{f ≤ 1}`.
 * `u` is invertible for exponents smaller than `q ρ`. This is clear for exponents close to zero,
   and `φ(u) = u ξ` extends it, since `ξ` is invertible away from the exponent `ρ`.
 * `Θ(y)` is a unit times `u` for exponents larger than `ρ`: for exponents at least `q ρ` the norm of
@@ -83,17 +84,13 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1}
-  {hr : 0 < r} {hs : 0 < s} {A' : Subalgebra O A} (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1)
-  {g : PowerSeries O}
+  {hr : 0 < r} {hs : 0 < s} {g : PowerSeries O}
 
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
 /-- The interval ring with the given positive exponents. -/
 local notation "B[" hr ", " hs "]" => IntervalRing hpow hπ hc hr hs
-
-/-- The map from integral Witt vectors to the interval ring. -/
-local notation "ι[" hr ", " hs "]" => toIntervalRing hpow hπ hc hr hs hA'
 
 /-- The Teichmüller series in the interval ring. -/
 local notation "Θ[" hr ", " hs "]" => teichmullerSeries hpow hπ hc hr hs
@@ -102,7 +99,110 @@ local notation "Θ[" hr ", " hs "]" => teichmullerSeries hpow hπ hc hr hs
 local notation "q*" hr:max =>
   mul_pos (Iff.mpr Nat.cast_pos (Nat.card_pos (α := ResidueField O))) hr
 
-/-! ### The function `u` -/
+/-! ### The function `u` and its logarithm
+
+Here `ε` has values in an arbitrary `O`-algebra `R` whose image in `A` lies in `{f ≤ 1}`, and `y` is
+the image of `ε(X)` in `A`. -/
+
+section Logarithm
+
+variable {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
+  (hR : ∀ a, f (algebraMap R A a) ≤ 1) (ε : PowerSeries O →ₐ[O] R)
+
+/-- The map from integral Witt vectors to the interval ring. -/
+local notation "ι[" hr ", " hs "]" => toIntervalRing hpow hπ hc hr hs hR
+
+section Variable
+
+variable (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)
+
+/-- The relation `φ(u) = u ξ` for functions on annuli. -/
+theorem intervalRingFrobenius_wittLift_X :
+    intervalRingFrobenius hpow hπ hc hr hs (ι[q*hr, q*hs] (hg.wittLift ε .X)) =
+      ι[hr, hs] (hg.wittLift ε .X) * ι[hr, hs] (hg.distinguishedElement ε) := by
+  rw [intervalRingFrobenius_toIntervalRing, hg.frobenius_wittLift_X, map_mul]
+
+/-- If `f(y) < 1`, then `‖u‖ < 1` on every annulus. -/
+theorem norm_toIntervalRing_wittLift_X_lt_one (hy : f (algebraMap R A (ε .X)) < 1) :
+    ‖ι[hr, hs] (hg.wittLift ε .X)‖ < 1 := by
+  refine (norm_toIntervalRing_le_max ..).trans_lt (max_lt hc.2 ?_)
+  rw [toIntervalRing_teichmuller, hg.coeff_zero_wittLift]
+  exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
+
+end Variable
+
+variable (hlog : HasRamifiedHondaLog π (Nat.card (ResidueField O)) g)
+
+/-- The series `g` is a Lubin–Tate series. -/
+local notation "hg₀" => hlog.isLubinTateSeries_natCard_residueField Fact.out Fact.out
+
+/-- The logarithm of `u` is a solution of `φ(b) = π b`. -/
+theorem intervalRingFrobenius_ramifiedHondaLog_wittLift_X (hy : f (algebraMap R A (ε .X)) < 1) :
+    intervalRingFrobenius hpow hπ hc hr hs
+        ((intervalRingUniformizer hpow hπ hc (q*hr) (q*hs)).ramifiedHondaLog q
+          (ι[q*hr, q*hs] (IsLubinTateSeries.wittLift hg₀ ε .X))) =
+      algebraMap O B[hr, hs] π * (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q
+        (ι[hr, hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
+  have hg : IsLubinTateSeries π q g := hg₀
+  let φ : B[q*hr, q*hs] →+* B[hr, hs] := intervalRingFrobenius hpow hπ hc hr hs
+  have hφ (b : B[q*hr, q*hs]) : φ b = intervalRingFrobenius hpow hπ hc hr hs b := by
+    simp only [φ, RingHom.coe_coe]
+  have hunif : Units.map (φ : B[q*hr, q*hs] →* B[hr, hs])
+      (intervalRingUniformizer hpow hπ hc _ _) = intervalRingUniformizer hpow hπ hc hr hs :=
+    Units.ext (by simp [coe_intervalRingUniformizer, hφ])
+  -- `φ(ℓ(u)) = ℓ(φ(u)) = ℓ(λ(g))`, and `ℓ(λ(g)) = π ℓ(λ(X))`.
+  have hmap := Units.map_ramifiedHondaLog (φ := φ) continuous_intervalRingFrobenius
+    (Units.summable_ramifiedHondaLog (intervalRingUniformizer hpow hπ hc _ _)
+      (Finite.one_lt_card (α := ResidueField O))
+      (norm_toIntervalRing_wittLift_X_lt_one (hr := q*hr) (hs := q*hs) hR ε hg hy))
+  rw [hunif, hφ, hφ, intervalRingFrobenius_toIntervalRing, hg.frobenius_wittLift,
+    PowerSeries.subst_X hg.hasSubst] at hmap
+  rw [hmap, ← coe_intervalRingUniformizer]
+  simpa only [AlgHom.comp_apply] using hlog.ramifiedHondaLog_algHom_apply (B := B[hr, hs])
+    (coe_intervalRingUniformizer hpow hπ hc hr hs).symm Finite.one_lt_card
+    (κ := (ι[hr, hs]).comp (hg.wittLift ε))
+    (fun p ↦ by rw [AlgHom.comp_apply]; exact norm_toIntervalRing_le_one ..)
+    (by rw [AlgHom.comp_apply]; exact norm_toIntervalRing_wittLift_X_lt_one hR ε hg hy)
+
+variable [PerfectRing A (Nat.card (ResidueField O))] in
+/-- **The Teichmüller series is the logarithm of `u`**: `Θ(y) = ℓ(u)` for `f(y) < 1`, where
+`ℓ(b) = ∑ₙ π⁻ⁿ b ^ qⁿ` is the logarithm of the formal group of `g`. -/
+theorem teichmullerSeries_eq_ramifiedHondaLog (hy : f (algebraMap R A (ε .X)) < 1) :
+    Θ[hr, hs] (algebraMap R A (ε .X)) =
+      (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q (ι[hr, hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
+  have hg : IsLubinTateSeries π q g := hg₀
+  have hmem : π ∈ maximalIdeal O :=
+    (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π
+  -- Both sides satisfy `φ(b) = π b`, and their difference has norm at most `c` on all annuli.
+  refine sub_eq_zero.1 <| eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq (C := c) hmem
+    (b := fun hr hs ↦ Θ[hr, hs] (algebraMap R A (ε .X)) -
+      (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q
+        (ι[hr, hs] (hg.wittLift ε .X))) (fun {r s} hr hs ↦ ?_) (fun {r s} hr hs ↦ ?_) hr hs
+  · refine (IsUltrametricDist.norm_sub_le_max_norm_sub _ _ _).trans
+      (max_le (hpow.norm_teichmullerSeries_sub_ramifiedHondaLog_le hπ hc hr hs _) ?_)
+    refine Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le (fun b ↦ ?_) Finite.one_lt_card
+      ?_ (.all _ _) (norm_toIntervalRing_wittLift_X_lt_one hR ε hg hy) ?_ ?_
+    · rw [coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]
+    · obtain ⟨d, hd⟩ := dvd_natCard_residueField (Fact.out : maximalIdeal O = Ideal.span {π}).le
+      rw [← map_natCast (algebraMap O B[hr, hs]), hd, map_mul,
+        norm_algebraMap_self_mul_intervalRing]
+      exact mul_le_of_le_one_right hc.1.le (norm_algebraMap_intervalRing_le_one d)
+    · rw [teichmullerMonomial_zero_left]
+      exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
+    · rw [teichmullerMonomial_zero_left, ← toIntervalRing_teichmuller hpow hπ hc hr hs hR]
+      simpa only [hg.coeff_zero_wittLift] using
+        norm_toIntervalRing_sub_teichmuller_coeff_zero_le hpow hπ hc hr hs hR (hg.wittLift ε .X)
+  · rw [map_sub, intervalRingFrobenius_teichmullerSeries, mul_sub,
+      intervalRingFrobenius_ramifiedHondaLog_wittLift_X hR ε hlog hy]
+
+end Logarithm
+
+/-! ### The zeros of the function `u` -/
+
+variable {A' : Subalgebra O A} (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1)
+
+/-- The map from integral Witt vectors to the interval ring. -/
+local notation "ι[" hr ", " hs "]" => toIntervalRing hpow hπ hc hr hs hA'
 
 section Variable
 
@@ -131,30 +231,18 @@ theorem isDistinguishedAt_distinguishedElement_iff (hpow : IsPowMul f)
   · rw [h₀, pow_mul_apply_eq_pow_mul f h₂, hfp]
   · rw [h₀, hρ, h₃]
 
-/-- The relation `φ(u) = u ξ` for functions on annuli. -/
-theorem intervalRingFrobenius_wittLift_X :
-    intervalRingFrobenius hpow hπ hc hr hs (ι[q*hr, q*hs] (hg.wittLift ε .X)) =
-      ι[hr, hs] (hg.wittLift ε .X) * ι[hr, hs] (hg.distinguishedElement ε) := by
-  rw [intervalRingFrobenius_toIntervalRing, hg.frobenius_wittLift_X, map_mul]
-
-/-- If `f(y) < 1`, then `‖u‖ < 1` on every annulus. -/
-theorem norm_toIntervalRing_wittLift_X_lt_one (hy : f (ε .X : A) < 1) :
-    ‖ι[hr, hs] (hg.wittLift ε .X)‖ < 1 := by
-  refine (norm_toIntervalRing_le_max ..).trans_lt (max_lt hc.2 ?_)
-  rw [toIntervalRing_teichmuller, hg.coeff_zero_wittLift]
-  exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
-
 variable {ε}
 
 /-- **The function `u` has no zeros for exponents smaller than `q ρ`.** -/
 theorem isUnit_toIntervalRing_wittLift_X (h : IsDistinguishedAt f c ρ (hg.distinguishedElement ε))
     (hrρ : r < q * ρ) (hsρ : s < q * ρ) : IsUnit (ι[hr, hs] (hg.wittLift ε .X)) := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
+  have hρ := h.exponent_pos (apply_nonneg f _)
+    (by simpa using hA' ((hg.distinguishedElement ε).coeff 0)) hc
   -- The function is invertible if the exponents are smaller than some `R > 0`.
   obtain ⟨R, hR, hlt⟩ := exists_pos_forall_isUnit_toIntervalRing hpow hπ hc hA'
     (x := hg.wittLift ε .X) (by
-      rw [hg.coeff_zero_wittLift]
+      rw [hg.coeff_zero_wittLift, Subalgebra.algebraMap_apply]
       exact ((isDistinguishedAt_distinguishedElement_iff hg ε hpow hπ).1 h).1)
   -- Apply the Frobenius repeatedly to enlarge this range up to `q ρ`.
   have key (n : ℕ) : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), r < (q : ℝ) ^ n * R →
@@ -186,7 +274,8 @@ theorem isUnit_toIntervalRing_wittLift_X (h : IsDistinguishedAt f c ρ (hg.disti
 theorem IsDistinguishedAt.apply_X_lt_one (h : IsDistinguishedAt f c ρ (hg.distinguishedElement ε))
     (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1)
     (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) : f (ε .X : A) < 1 := by
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
+  have hρ := h.exponent_pos (apply_nonneg f _)
+    (by simpa using hA' ((hg.distinguishedElement ε).coeff 0)) hc
   by_contra! hlt
   refine hc.2.not_ge ?_
   rw [← ((isDistinguishedAt_distinguishedElement_iff hg ε hpow hπ).1 h).2.2]
@@ -197,7 +286,8 @@ theorem IsDistinguishedAt.apply_X_lt_one (h : IsDistinguishedAt f c ρ (hg.disti
 theorem norm_toIntervalRing_wittLift_X_lt (h : IsDistinguishedAt f c ρ (hg.distinguishedElement ε))
     (hrρ : q * ρ ≤ r) (hsρ : q * ρ ≤ s) : ‖ι[hr, hs] (hg.wittLift ε .X)‖ < c := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
+  have hρ := h.exponent_pos (apply_nonneg f _)
+    (by simpa using hA' ((hg.distinguishedElement ε).coeff 0)) hc
   obtain ⟨r, rfl⟩ : ∃ r', q * r' = r := ⟨r / q, mul_div_cancel₀ r hq.ne'⟩
   obtain ⟨s, rfl⟩ : ∃ s', q * s' = s := ⟨s / q, mul_div_cancel₀ s hq.ne'⟩
   have hr' := pos_of_mul_pos_right hr hq.le
@@ -207,14 +297,15 @@ theorem norm_toIntervalRing_wittLift_X_lt (h : IsDistinguishedAt f c ρ (hg.dist
   have h₁ := (h.map_coeff_zero_lt_one hc.2 hρ.le).le
   have hξ : ‖ι[hr', hs'] (hg.distinguishedElement ε)‖ ≤ c := by
     refine (norm_toIntervalRing_le_max ..).trans (max_le le_rfl ?_)
-    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
+    rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply, norm_teichmuller_intervalRing]
     conv_rhs => rw [← h.map_coeff_zero_rpow]
     exact max_le (Real.rpow_le_rpow_of_exponent_ge h₀ h₁ hrρ)
       (Real.rpow_le_rpow_of_exponent_ge h₀ h₁ hsρ)
   rw [← norm_intervalRingFrobenius (hr := hr') (hs := hs'), intervalRingFrobenius_wittLift_X]
   refine (norm_mul_le _ _).trans_lt ?_
   exact (mul_le_mul_of_nonneg_left hξ (norm_nonneg _)).trans_lt (mul_lt_of_lt_one_left hc.1
-    (norm_toIntervalRing_wittLift_X_lt_one hA' hg ε (h.apply_X_lt_one hg hpow hπ hc hA')))
+    (norm_toIntervalRing_wittLift_X_lt_one hA' ε hg
+      (by simpa using h.apply_X_lt_one hg hpow hπ hc hA')))
 
 end Variable
 
@@ -225,64 +316,6 @@ variable [PerfectRing A (Nat.card (ResidueField O))]
 
 /-- The series `g` is a Lubin–Tate series. -/
 local notation "hg₀" => hlog.isLubinTateSeries_natCard_residueField Fact.out Fact.out
-
-omit [PerfectRing A (Nat.card (ResidueField O))] in
-/-- The logarithm of `u` is a solution of `φ(b) = π b`. -/
-theorem intervalRingFrobenius_ramifiedHondaLog_wittLift_X (hy : f (ε .X : A) < 1) :
-    intervalRingFrobenius hpow hπ hc hr hs
-        ((intervalRingUniformizer hpow hπ hc (q*hr) (q*hs)).ramifiedHondaLog q
-          (ι[q*hr, q*hs] (IsLubinTateSeries.wittLift hg₀ ε .X))) =
-      algebraMap O B[hr, hs] π * (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q
-        (ι[hr, hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
-  have hg : IsLubinTateSeries π q g := hg₀
-  let φ : B[q*hr, q*hs] →+* B[hr, hs] := (intervalRingFrobenius hpow hπ hc hr hs).toRingHom
-  have hφ (b : B[q*hr, q*hs]) : φ b = intervalRingFrobenius hpow hπ hc hr hs b := rfl
-  have hunif : Units.map (φ : B[q*hr, q*hs] →* B[hr, hs])
-      (intervalRingUniformizer hpow hπ hc _ _) = intervalRingUniformizer hpow hπ hc hr hs :=
-    Units.ext (by simp [coe_intervalRingUniformizer, hφ])
-  -- `φ(ℓ(u)) = ℓ(φ(u)) = ℓ(λ(g))`, and `ℓ(λ(g)) = π ℓ(λ(X))`.
-  have hmap := Units.map_ramifiedHondaLog (φ := φ) continuous_intervalRingFrobenius
-    (Units.summable_ramifiedHondaLog (intervalRingUniformizer hpow hπ hc _ _)
-      (Finite.one_lt_card (α := ResidueField O))
-      (norm_toIntervalRing_wittLift_X_lt_one (hr := q*hr) (hs := q*hs) hA' hg ε hy))
-  rw [hunif, hφ, hφ, intervalRingFrobenius_toIntervalRing, hg.frobenius_wittLift,
-    PowerSeries.subst_X hg.hasSubst] at hmap
-  rw [hmap, ← coe_intervalRingUniformizer]
-  exact hlog.ramifiedHondaLog_algHom_apply (B := B[hr, hs])
-    (coe_intervalRingUniformizer hpow hπ hc hr hs).symm Finite.one_lt_card
-    (κ := (ι[hr, hs]).comp (hg.wittLift ε)) (fun _ ↦ norm_toIntervalRing_le_one ..)
-    (norm_toIntervalRing_wittLift_X_lt_one hA' hg ε hy)
-
-/-- **The Teichmüller series is the logarithm of `u`**: `Θ(y) = ℓ(u)` for `f(y) < 1`, where
-`ℓ(b) = ∑ₙ π⁻ⁿ b ^ qⁿ` is the logarithm of the formal group of `g`. -/
-theorem teichmullerSeries_eq_ramifiedHondaLog (hy : f (ε .X : A) < 1) :
-    Θ[hr, hs] (ε .X : A) = (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q
-      (ι[hr, hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
-  have hg : IsLubinTateSeries π q g := hg₀
-  have hmem : π ∈ maximalIdeal O :=
-    (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π
-  -- Both sides satisfy `φ(b) = π b`, and their difference has norm at most `c` on all annuli.
-  refine sub_eq_zero.1 <| eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq (C := c) hmem
-    (b := fun hr hs ↦ Θ[hr, hs] (ε .X : A) -
-      (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q
-        (ι[hr, hs] (hg.wittLift ε .X))) (fun {r s} hr hs ↦ ?_) (fun {r s} hr hs ↦ ?_) hr hs
-  · refine (IsUltrametricDist.norm_sub_le_max_norm_sub _ _ _).trans
-      (max_le (hpow.norm_teichmullerSeries_sub_ramifiedHondaLog_le hπ hc hr hs _) ?_)
-    refine Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le (fun b ↦ ?_) Finite.one_lt_card
-      ?_ (.all _ _) (norm_toIntervalRing_wittLift_X_lt_one hA' hg ε hy) ?_ ?_
-    · rw [coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]
-    · obtain ⟨d, hd⟩ := dvd_natCard_residueField (Fact.out : maximalIdeal O = Ideal.span {π}).le
-      rw [← map_natCast (algebraMap O B[hr, hs]), hd, map_mul,
-        norm_algebraMap_self_mul_intervalRing]
-      exact mul_le_of_le_one_right hc.1.le (norm_algebraMap_intervalRing_le_one d)
-    · rw [teichmullerMonomial_zero_left]
-      exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
-    · rw [teichmullerMonomial_zero_left, ← Subalgebra.algebraMap_apply,
-        ← toIntervalRing_teichmuller hpow hπ hc hr hs hA']
-      simpa only [hg.coeff_zero_wittLift] using
-        norm_toIntervalRing_sub_teichmuller_coeff_zero_le hpow hπ hc hr hs hA' (hg.wittLift ε .X)
-  · rw [map_sub, intervalRingFrobenius_teichmullerSeries, mul_sub,
-      intervalRingFrobenius_ramifiedHondaLog_wittLift_X hA' hlog ε hy]
 
 /-- If `Θ(y)` is a unit times `u` for the exponents `q r` and `q s`, then it is a unit times `u ξ`
 for the exponents `r` and `s`. -/
@@ -306,7 +339,8 @@ theorem associated_teichmullerSeries_wittLift_X
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
   have h' : Associated (Θ[q*hr, q*hs] (ε .X : A))
       (ι[q*hr, q*hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
-    rw [teichmullerSeries_eq_ramifiedHondaLog hA' hlog ε (h.apply_X_lt_one _ hpow hπ hc hA')]
+    rw [← Subalgebra.algebraMap_apply, teichmullerSeries_eq_ramifiedHondaLog hA' ε hlog
+      (by simpa using h.apply_X_lt_one _ hpow hπ hc hA')]
     refine Units.associated_ramifiedHondaLog hc.2.le (fun b ↦ ?_) Finite.one_lt_card
       (norm_toIntervalRing_wittLift_X_lt hA' _ h (by gcongr) (by gcongr))
     rw [coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]

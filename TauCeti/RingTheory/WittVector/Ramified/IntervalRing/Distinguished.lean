@@ -356,8 +356,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
     rw [Real.inv_rpow h0.le, inv_lt_inv₀ (Real.rpow_pos_of_pos h0 σ) hc.1,
       ← h.map_coeff_zero_rpow]
     exact Real.rpow_lt_rpow_of_exponent_gt h0 h1 hσρ
-  exact isUnit_toIntervalRing_of_coeff_zero_mul_eq_one hpow hπ hc hr hs hA' hb (hlt hr hrρ)
-    (hlt hs hsρ)
+  exact isUnit_toIntervalRing_of_coeff_zero_mul_eq_one hpow hπ hc hr hs hA'
+    (by rwa [Subalgebra.algebraMap_apply]) (hlt hr hrρ) (hlt hs hsρ)
 
 /-- **The divisor of `ξ` lies on the circle whose exponent is that of `ξ`**: if `ξ` has exponent
 `ρ ∉ [r, s]`, then `ξ` is a unit of `B_[r,s]`. The order of `r` and `s` does not matter. -/

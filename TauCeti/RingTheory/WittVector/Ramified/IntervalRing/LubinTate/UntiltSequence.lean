@@ -143,7 +143,7 @@ omit [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
 private theorem exists_lt_lt_mul {x : RamifiedWittVector π A'} (h : IsDistinguishedAt f c ρ x)
     (hc : c ∈ Set.Ioo 0 1) : ∃ t : ℝ, 0 < t ∧ t < ρ ∧ ρ < q * t := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (x.coeff 0)) hc
   obtain ⟨t, ht, htρ⟩ := exists_between (div_lt_self hρ hq)
   exact ⟨t, (div_pos hρ (one_pos.trans hq)).trans ht, htρ,
     (div_lt_iff₀' (one_pos.trans hq)).1 ht⟩

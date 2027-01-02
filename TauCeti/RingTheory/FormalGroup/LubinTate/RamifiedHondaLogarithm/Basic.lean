@@ -48,8 +48,8 @@ between the formal and the ordinary sum of two points are of second order. So th
 * `Units.summable_ramifiedHondaLog`: the logarithm series converges for `‖b‖ < 1` and `q > 1`.
 * `Units.ramifiedHondaLog_eq_add`: the recursion `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`.
 * `Units.map_ramifiedHondaLog`: continuous ring homomorphisms commute with the logarithm.
-* `Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le`: `‖a - b‖ ≤ c` implies
-  `‖ℓ(a) - ℓ(b)‖ ≤ c`.
+* `Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le`: if `‖q‖ ≤ c`, then
+  `‖a - b‖ ≤ c` implies `‖ℓ(a) - ℓ(b)‖ ≤ c` for commuting `a` and `b` in the open unit ball.
 * `Units.associated_ramifiedHondaLog`: `ℓ(b)` is a unit times `b` for `‖b‖ < c`.
 * `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply`: if `ℓ(g(X)) = π ℓ(X)`, then
   `ℓ(κ(g)) = ϖ ℓ(κ(X))` for every homomorphism `κ` from `O⟦X⟧` to the closed unit ball with

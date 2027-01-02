@@ -52,7 +52,9 @@ For `a = π` the eigenspace is determined in
   restriction to `[r, s]` is a nonzerodivisor.
 * `TauCeti.RamifiedWittVector.exact_frobeniusEigenspaceMul_frobeniusEigenspaceMk`,
   `TauCeti.RamifiedWittVector.frobeniusEigenspaceMk_surjective`: multiplication by an eigenvector
-  `ϑ` and reduction modulo `ϑ` form an exact sequence, and the last map is surjective if `φ - a` is.
+  `ϑ` and reduction modulo `ϑ` form an exact sequence if the restriction of `ϑ` to `[r, s]` is a
+  nonzerodivisor, and the last map is surjective if this restriction is a unit and `φ - a` is
+  surjective.
 * `TauCeti.RamifiedWittVector.associated_iff_exists_units_mem_frobeniusEigenspace`: eigenvectors
   with the same divisor.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_of_mem_frobeniusEigenspace`: an eigenvector
