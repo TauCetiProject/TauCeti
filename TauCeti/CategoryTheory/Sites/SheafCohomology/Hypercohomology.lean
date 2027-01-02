@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
+public import TauCeti.Algebra.Homology.DerivedCategory.RingAction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
@@ -15,7 +16,10 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 
 The degree-zero hypercohomology of an object `K` of the derived category of abelian sheaves is
 `Hom(ℤ[0], K)`, the morphisms from the constant integral sheaf placed in degree zero. Its shifts
-are the higher hypercohomology groups. On degree-zero objects they recover ordinary sheaf
+are the higher hypercohomology groups.
+An action on a cochain complex induces the scalar action
+on these groups by applying `RingHom.derivedHomAction` to the source `hypercohomologySource`.
+On degree-zero objects they recover ordinary sheaf
 cohomology `Sheaf.functorH`. Along an exact left adjoint with a specified isomorphism between
 the constant integral sheaf and its image, they commute with the total right derived functor of
 the right adjoint.
@@ -32,12 +36,17 @@ namespace TauCeti.CategoryTheory
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
 
+/-- The constant integral sheaf in degree zero, representing hypercohomology. -/
+noncomputable abbrev hypercohomologySource : DerivedCategory (Sheaf J AddCommGrpCat.{v}) :=
+  (singleFunctor _ 0).obj ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))
+
 /-- Degree-zero hypercohomology, the functor `Hom(ℤ[0], -)` on the derived category of abelian
-sheaves. Its shifts `(hypercohomology (J := J)).shift n` are the higher hypercohomology groups. -/
+sheaves. Its shifts `(hypercohomology (J := J)).shift n` are the higher hypercohomology groups.
+An action on a cochain complex induces the scalar action
+on these groups by applying `RingHom.derivedHomAction` to the source `hypercohomologySource`. -/
 noncomputable abbrev hypercohomology :
     DerivedCategory (Sheaf J AddCommGrpCat.{v}) ⥤ AddCommGrpCat.{w} :=
-  preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
-    ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))))
+  preadditiveCoyoneda.obj (Opposite.op hypercohomologySource)
 
 variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 

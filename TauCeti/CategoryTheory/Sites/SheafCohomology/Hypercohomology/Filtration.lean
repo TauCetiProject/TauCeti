@@ -25,9 +25,14 @@ stand: the filtration is decreasing, it is everything for `p ≤ q` when `K` van
 `< q`, and since `ℤ[0]` lies in degree `0` it vanishes for `p > n` with no condition on `K`
 (`DerivedCategory.homStupidFiltration_singleFunctor_eq_bot`).
 
+If a semiring acts on the complex by cochain endomorphisms, it acts on hypercohomology and the
+filtration consists of submodules. This applies to complex scalars on a holomorphic de Rham
+complex viewed as a complex of abelian sheaves, even though the category of all abelian sheaves
+is not complex linear.
+
 ## References
 
-Adapted from `hodgeFiltration` in
+Adapted from `hodgeFiltration` and `hodgeFiltrationComplexSubmodule` in
 [HodgeConjecture, Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean),
 which defines the Hodge filtration as this image for the holomorphic de Rham complex on the
 complex points of a smooth complex variety.
@@ -60,3 +65,28 @@ theorem mem_homStupidFiltration_iff_hypercohomology
   mem_homStupidFiltration
 
 end TauCeti.CategoryTheory
+
+namespace RingHom
+
+open TauCeti.CategoryTheory
+
+variable {R : Type*} [Semiring R]
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
+  {K' : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
+  (ρ' : R →+* End K') (n' : ℤ)
+
+/-- A class belongs to the hypercohomology filtration exactly when it lifts to the truncation. -/
+theorem mem_hypercohomologyFiltration_iff {p : ℤ}
+    (x : ((hypercohomology (J := J)).shift n').obj (Q.obj K')) :
+    letI := ρ'.derivedHomModule (hypercohomologySource (J := J)) n'
+    x ∈ ρ'.derivedHomFiltration (hypercohomologySource (J := J)) n' p ↔
+      ∃ y, ((hypercohomology (J := J)).shift n').map
+        (Q.map (K'.ιStupidTrunc (ComplexShape.embeddingUpIntGE p))) y = x := by
+  let := ρ'.derivedHomModule (hypercohomologySource (J := J)) n'
+  refine (Submodule.mem_toAddSubmonoid
+    (ρ'.derivedHomFiltration (hypercohomologySource (J := J)) n' p) x).symm.trans ?_
+  rw [derivedHomFiltration_toAddSubmonoid]
+  exact TauCeti.CategoryTheory.mem_homStupidFiltration_iff_hypercohomology x
+
+end RingHom
