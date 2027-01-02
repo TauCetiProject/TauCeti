@@ -221,10 +221,6 @@ theorem freeLoopRegionPullbackIso_hom_comp_ι :
 
 variable (R : Type u) [CommRing R] (m : ℕ)
 
-/-- Normalized cubical homology in degree `m`, as a functor. -/
-private abbrev cubicalHomology : TopCat.{u} ⥤ ModuleCat.{u} R :=
-  normalizedCubicalChainComplex R ⋙ HomologicalComplex.homologyFunctor _ _ m
-
 /-- The maps which the maps repeating the base vertex induce in the homology of the homotopy
 pullbacks to the regions are those of the base changes: the homotopy is constant, so its tracks can
 be left out. -/
@@ -252,7 +248,7 @@ theorem nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion (h
         (fun n ↦ .ofHomotopy _ (repeatFirstVertexHomotopy hr hc n S)) p))) := by
   have := quasiIso_normalizedCubicalChainComplex_map_proj R p
   have hq : IsIso ((cubicalHomology R m).map (TopCat.ofHom (MooreReplacement.proj p))) := by
-    rw [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+    rw [cubicalHomology_map]
     infer_instance
   refine ((isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone hr m hc hpos
     (serreFibrations_cyclicDiscreteEnergyCoconeEndpoint hr hc p)

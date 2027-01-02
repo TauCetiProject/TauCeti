@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RepresentationTheory.AsGroupHom
 import TauCeti.RepresentationTheory.OfGL.ConjugateSelfDual
 
 /-!

@@ -201,6 +201,13 @@ theorem Matrix.baseChange_toBilin'_apply {R A n : Type*} [CommSemiring R] [CommS
         LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def, smul_eq_mul, smul_eq_mul]
       ring
 
+/-- The flip of the bilinear form of a matrix is the bilinear form of its transpose. -/
+theorem Matrix.flip_toBilin' {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) : (toBilin' A).flip = toBilin' A.transpose :=
+  LinearMap.BilinForm.toMatrix'.injective <| by
+    ext i j
+    simp [LinearMap.BilinForm.toMatrix'_apply, toBilin'_single]
+
 namespace LinearMap.BilinForm
 
 open Matrix Module
