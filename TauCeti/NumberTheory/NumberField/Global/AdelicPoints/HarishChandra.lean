@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Basic
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne.Basic
 
 /-!
 # The Harish-Chandra map of an adelic group

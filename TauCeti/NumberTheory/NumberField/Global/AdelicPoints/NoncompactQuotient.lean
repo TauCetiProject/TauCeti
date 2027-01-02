@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.JacobsonMorozov

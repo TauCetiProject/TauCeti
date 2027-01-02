@@ -16,10 +16,16 @@ subgroup `K`. When `M` is a subgroup of `G` acting by left multiplication, the o
 `M \ (G ⧸ K)` is `M \ G`: this file gives the homeomorphism. No continuity of the actions or of the
 multiplication of `G` is needed.
 
+The second part compares right coset spaces. If a homomorphism `f : G → G'` is a quotient map of
+topological spaces and `Δ` is the preimage of a subgroup `Δ'` of `G'`, then `f` induces a
+homeomorphism `Δ \ G ≃ₜ Δ' \ G'`, compatible with right translation.
+
 ## Main definitions
 
 * `TauCeti.MulAction.orbitRelQuotientQuotientBotHomeomorph`: the homeomorphism
   `M \ G ≃ₜ M \ (G ⧸ ⊥)`, `[g] ↦ [g ⊥]`.
+* `Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq`: the homeomorphism
+  `Δ \ G ≃ₜ Δ' \ G'`, `[g] ↦ [f g]`.
 -/
 
 public section
@@ -65,5 +71,51 @@ theorem MulAction.orbitRelQuotientQuotientBotHomeomorph_symm_mk
     (MulAction.orbitRelQuotientQuotientBotHomeomorph h).symm
         (Quotient.mk _ (g : G ⧸ (⊥ : Subgroup G))) = Quotient.mk _ g := by
   rw [Homeomorph.symm_apply_eq, MulAction.orbitRelQuotientQuotientBotHomeomorph_mk]
+
+/-! ### Right cosets and quotient homomorphisms -/
+
+section Hom
+
+variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
+  {f : G →* G'} (hf : IsQuotientMap f) {Δ : Subgroup G} {Δ' : Subgroup G'} (h : Δ'.comap f = Δ)
+
+/-- **Right cosets and a quotient homomorphism.** Let `f : G → G'` be a homomorphism which is a
+quotient map of topological spaces, and let `Δ` be the preimage of a subgroup `Δ'` of `G'`. Then `f`
+induces a homeomorphism `Δ \ G ≃ₜ Δ' \ G'`. -/
+noncomputable def _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq :
+    orbitRel.Quotient Δ G ≃ₜ orbitRel.Quotient Δ' G' :=
+  have hq : IsQuotientMap (Quotient.mk (orbitRel Δ' G')) := isQuotientMap_quotient_mk'
+  (hq.comp hf).orbitRelQuotientHomeomorph fun g g' ↦ by
+    rw [Function.comp_apply, Function.comp_apply, Quotient.eq]
+    -- `QuotientGroup.rightRel` is by definition the orbit relation of left multiplication.
+    change QuotientGroup.rightRel Δ' (f g) (f g') ↔ QuotientGroup.rightRel Δ g g'
+    rw [QuotientGroup.rightRel_apply, QuotientGroup.rightRel_apply, ← h, Subgroup.mem_comap,
+      map_mul, map_inv]
+
+@[simp]
+theorem _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_mk (g : G) :
+    hf.orbitRelQuotientHomeomorphOfComapEq h (Quotient.mk _ g) = Quotient.mk _ (f g) := by
+  rw [IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq,
+    IsQuotientMap.orbitRelQuotientHomeomorph_mk, Function.comp_apply]
+
+@[simp]
+theorem _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_symm_mk (g : G) :
+    (hf.orbitRelQuotientHomeomorphOfComapEq h).symm (Quotient.mk _ (f g)) = Quotient.mk _ g := by
+  rw [Homeomorph.symm_apply_eq, hf.orbitRelQuotientHomeomorphOfComapEq_mk h]
+
+/-- The homeomorphism `Δ \ G ≃ₜ Δ' \ G'` carries right translation by `g` to right translation by
+`f g`. -/
+@[simp]
+theorem _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_op_smul (g : G)
+    (q : orbitRel.Quotient Δ G) :
+    hf.orbitRelQuotientHomeomorphOfComapEq h (MulOpposite.op g • q) =
+      MulOpposite.op (f g) • hf.orbitRelQuotientHomeomorphOfComapEq h q := by
+  induction q using Quotient.inductionOn with
+  | h x =>
+    rw [orbitRel.Quotient.smul_mk, hf.orbitRelQuotientHomeomorphOfComapEq_mk h,
+      hf.orbitRelQuotientHomeomorphOfComapEq_mk h, orbitRel.Quotient.smul_mk, op_smul_eq_mul,
+      op_smul_eq_mul, map_mul]
+
+end Hom
 
 end TauCeti
