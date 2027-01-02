@@ -9,10 +9,10 @@ public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.Coweight
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+import TauCeti.LinearAlgebra.RootSystem.DominantCone
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 
 /-!
 # The root bound of the minuscule test weights
@@ -115,8 +115,7 @@ theorem testGaps_nonempty_iff : (L.testGaps ω μ lam S).Nonempty ↔
 variable (L ω μ lam S) in
 /-- There are finitely many gaps, because the Weyl group is finite. -/
 theorem finite_testGaps [Finite ι] : (L.testGaps ω μ lam S).Finite := by
-  have := b.isReduced
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   refine (Set.finite_range fun p : b.support × P.weylGroup ↦
     P.toLinearMap (ω p.1) μ - P.toLinearMap (p.2 • ω p.1) lam).subset ?_
   rintro _ ⟨i, -, _, ⟨w, rfl⟩, -, rfl⟩
@@ -233,7 +232,6 @@ theorem testGaps_coroot'_eq_neg_one_nonempty (hω : L.IsMinusculeTestFamily ω) 
       rw [map_neg, map_zero]
       omega
   -- But `0` is the only dominant coweight below `0`, and it is not in the orbit of `-α^∨`.
-  have : P.flip.flip.IsReduced := b.isReduced
   have h0 := eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone P.flip b.flip
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip (-P.coroot α))
     (by simpa [rootLE_iff_sub_mem_posRootCone] using hle)

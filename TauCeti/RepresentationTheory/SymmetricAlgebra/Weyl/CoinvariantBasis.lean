@@ -278,7 +278,7 @@ theorem Base.dividedDifference_longestElement_prod_posRootsFinset_ne_zero :
     b.dividedDifference (longestElement P b)
         (∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α)) ≠ 0 := by
   classical
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let := Fintype.ofFinite P.weylGroup
   set cs := weylCoxeterSystem P b
   set Δ := ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α)
@@ -374,7 +374,7 @@ theorem Base.linearIndependent_mk_dividedDifference_prod_posRootsFinset :
         (b.dividedDifference w
           (∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α))) := by
   classical
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let := Fintype.ofFinite P.weylGroup
   set w₀ := longestElement P b
   have h₀ : (weylCoxeterSystem P b).IsLongest w₀ := isLongest_longestElement P b
@@ -428,7 +428,7 @@ group, and its member at `w` is the image of `∂_w ∏_{α > 0} α^∨`, homoge
 noncomputable def Base.coinvariantBasis :
     Basis P.weylGroup K
       (SymmetricAlgebra K (Dual K M) ⧸ P.weylGroupRootRep.dual.symmetricAlgebraHilbertIdeal) :=
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let := Fintype.ofFinite P.weylGroup
   basisOfLinearIndependentOfCardEqFinrank
     b.linearIndependent_mk_dividedDifference_prod_posRootsFinset <| by
@@ -443,7 +443,7 @@ theorem Base.coinvariantBasis_apply (w : P.weylGroup) :
       Ideal.Quotient.mk P.weylGroupRootRep.dual.symmetricAlgebraHilbertIdeal
         (b.dividedDifference w
           (∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α))) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let := Fintype.ofFinite P.weylGroup
   rw [Base.coinvariantBasis, coe_basisOfLinearIndependentOfCardEqFinrank]
 

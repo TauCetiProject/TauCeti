@@ -97,8 +97,6 @@ positive coroot is not merely positive but at least `1`, being a positive intege
   is strictly dominant, with no inverse of `2` needed; hence `TauCeti.openDominantChamber_nonempty`:
   the open dominant chamber has a point, the witness being `2ρ`.
 * `TauCeti.toLinearMap_twoWeylVector_nonneg`: `0 ≤ ⟨2ρ, x⟩` for every dominant coweight `x`.
-* `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
-  in the positive root cone is `0`, for a reduced root pairing that need not be a root system.
 * `TauCeti.add_weylVector_mem_openDominantChamber` and
   `TauCeti.weylVector_mem_openDominantChamber`: over a partially ordered domain the `ρ`-shift of a
   dominant weight is strictly dominant, and `ρ` itself is a regular weight. So
@@ -603,38 +601,6 @@ coroot, so it is strictly dominant. -/
 theorem openDominantChamber_nonempty : (openDominantChamber P b).Nonempty :=
   ⟨twoWeylVector P b, twoWeylVector_mem_openDominantChamber P b⟩
 
-omit [CharZero R] in
-/-- **A dominant weight in the negative of the positive root cone is zero**: if `y` is dominant and
-`-y` is a nonnegative integer combination of the simple roots, then `y = 0`. The sum `2ρ^∨` of the
-positive coroots pairs to `2` with every simple root and nonnegatively with every dominant weight,
-so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
-
-This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
-reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
-That lemma needs `[P.IsRootSystem]`, and this one does not. The two reducedness hypotheses follow
-from the base and the other hypotheses (`RootPairing.Base.isReduced`). -/
-theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
-    (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
-  obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone
-  have hnonneg : 0 ≤ P.toLinearMap y (twoWeylVector P.flip b.flip) := by
-    rw [twoWeylVector_def, map_sum]
-    refine Finset.sum_nonneg fun β hβ ↦ coroot'_nonneg_of_mem_posRoots P b hy ?_
-    rw [mem_posRootsFinset, mem_posRoots, Base.isPos_flip_iff] at hβ
-    exact (mem_posRoots P b β).mpr hβ
-  have hval : P.toLinearMap (-y) (twoWeylVector P.flip b.flip) =
-      2 * ∑ j ∈ b.support, (c j : R) := by
-    rw [hc, map_sum, LinearMap.sum_apply, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [map_nsmul, LinearMap.smul_apply, P.toLinearMap_root_twoWeylVector_flip b hj, nsmul_eq_mul,
-      mul_comm]
-  have hsum : ∑ j ∈ b.support, (c j : R) = 0 := by
-    rw [map_neg, LinearMap.neg_apply] at hval
-    have : 0 ≤ ∑ j ∈ b.support, (c j : R) := Finset.sum_nonneg fun _ _ ↦ by positivity
-    linarith
-  have hc0 := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Nat.cast_nonneg _).mp hsum
-  rw [← neg_neg y, hc, Finset.sum_eq_zero fun j hj ↦ by simp [Nat.cast_eq_zero.mp (hc0 j hj)],
-    neg_zero]
-
 end OrderedTwoWeylVector
 
 section Ordered
@@ -656,7 +622,6 @@ variable {P b} in
 simple coroots this is `TauCeti.add_weylVector_mem_openDominantChamber`. -/
 theorem coroot'_add_weylVector_pos {x : M} (hx : x ∈ dominantChamber P b) {j : ι}
     (hj : b.IsPos j) : 0 < P.coroot' j (x + weylVector P b) :=
-  have := P.flip_isReduced
   coroot'_pos_of_mem_posRoots P b (add_weylVector_mem_openDominantChamber P b hx)
     ((mem_posRoots P b j).mpr hj)
 
@@ -681,14 +646,16 @@ theorem _root_.RootPairing.coroot'_sub_weylVector_nonneg {i : ι} (hi : i ∈ b.
 `RootPairing.coroot'_pos_of_mem_posRoots` at `ρ` from a strict inequality to an integral one: the
 pairing is the height of the coroot, a positive integer. It is the positivity of the denominators
 of the Weyl dimension formula. -/
-theorem one_le_coroot'_weylVector_of_mem_posRoots [P.flip.IsReduced] {i : ι}
+theorem one_le_coroot'_weylVector_of_mem_posRoots {i : ι}
     (hi : i ∈ posRoots P b) : 1 ≤ P.coroot' i (weylVector P b) := by
+  have := P.flip_isReduced
   rw [coroot'_weylVector_eq_height_flip]
   exact_mod_cast one_le_height_of_mem_posRoots P.flip b.flip (by rwa [posRoots_flip])
 
 /-- **The Weyl vector pairs to at most `-1` with the coroot of every negative root.** -/
-theorem coroot'_weylVector_le_neg_one_of_mem_negRoots [P.flip.IsReduced] {i : ι}
+theorem coroot'_weylVector_le_neg_one_of_mem_negRoots {i : ι}
     (hi : i ∈ negRoots P b) : P.coroot' i (weylVector P b) ≤ -1 := by
+  have := P.flip_isReduced
   rw [coroot'_weylVector_eq_height_flip]
   have h : b.flip.height i ≤ -1 := by
     have := height_neg_of_mem_negRoots P.flip b.flip (by rwa [negRoots_flip])

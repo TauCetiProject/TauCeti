@@ -218,7 +218,7 @@ an element of which every simple reflection is a left descent. -/
 theorem _root_.RootPairing.exists_isReduced_forall_isLeftDescent :
     ∃ ω : List b.support, (weylCoxeterSystem P b).IsReduced ω ∧
       ∀ i, (weylCoxeterSystem P b).IsLeftDescent ((weylCoxeterSystem P b).wordProd ω) i := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨w, hw⟩ := (weylCoxeterSystem P b).exists_forall_isLeftDescent
   obtain ⟨ω, hω, rfl⟩ := (weylCoxeterSystem P b).exists_isReduced w
   exact ⟨ω, hω, hw⟩

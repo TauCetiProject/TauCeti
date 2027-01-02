@@ -202,7 +202,6 @@ theorem exists_curve_positiveLoopPerm_loopPoint (D : T.RootGroups P) {lam μ : Y
             (positiveLoopOrbit (loopPoint k (T.cocharacter P ν))).obj A ↔ IsUnit a := by
   have := D.finite_index
   have := b.flip.isReduced
-  have : P.flip.flip.IsReduced := b.isReduced
   obtain ⟨i, hi, hν, hνμ⟩ := P.flip.stembridge_step b.flip hlam hμ hne
     ((P.flip.rootLE_iff_sub_mem_posRootCone b.flip).mp hle)
   have hipos : i ∈ posRoots P.flip b.flip := (mem_posRoots _ _ _).mpr hi

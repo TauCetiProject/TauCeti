@@ -74,7 +74,7 @@ theorem formalCharacter_crystal_eq_prod_map_demazureOperator_single
     [Fintype (LSPath P b lam)] :
     (crystal hlam).formalCharacter =
       (ω.map fun i : b.support ↦ P.demazureOperator i).prod (AddMonoidAlgebra.single lam 1) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have := Fintype.ofFinite P.weylGroup
   exact (isRegular_weylDenominator P b).left
     ((weylDenominator_mul_formalCharacter_crystal hlam).trans

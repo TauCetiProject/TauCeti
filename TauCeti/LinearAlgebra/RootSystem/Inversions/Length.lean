@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
-
-import Mathlib.Data.Set.Finite.List
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 
 /-!
 # Length equals inversions
@@ -165,15 +164,13 @@ theorem isLeast_ncard_inversions (w : P.weylGroup) :
   exact ncard_inversions_wordProd_le_length P b l
 
 include b in
-/-- **The Weyl group of a base with finitely many roots is finite.** Each element is spelled by a
-word in the finitely many simple reflections with as many letters as it has inversions, and there
-are at most as many inversions as positive roots. The roots need not span. -/
-theorem _root_.RootPairing.finite_weylGroup_of_base : Finite P.weylGroup := by
-  refine Set.finite_univ_iff.mp
-    (((List.finite_length_le b.support (posRoots P b).ncard).image (wordProd P b)).subset ?_)
-  rintro w -
-  obtain ⟨l, hl, hlen⟩ := exists_wordProd_eq_and_length_eq_ncard_inversions P b w
-  exact ⟨l, hlen.trans_le (ncard_inversions_le P b w), hl⟩
+omit [P.IsCrystallographic] [P.IsReduced] in
+/-- **The Weyl group of a base with finitely many roots is finite.** The roots need not span. This
+is `RootPairing.finite_weylGroup_of_isCrystallographic` for a root pairing with a base, which is
+crystallographic by `RootPairing.Base.isCrystallographic`. -/
+theorem _root_.RootPairing.finite_weylGroup_of_base : Finite P.weylGroup :=
+  have := b.isCrystallographic
+  P.finite_weylGroup_of_isCrystallographic
 
 /-- **The inversion count is subadditive**: concatenating shortest words for `v` and `w` spells
 `v * w`. -/

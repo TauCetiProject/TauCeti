@@ -77,7 +77,7 @@ private theorem bipartiteCoxeterElement_card_inversions :
   obtain ⟨l₁, l₂, -, -, hnd, hall, hprod⟩ :=
     (weylCoxeterSystem P b).exists_wordProd_eq_bipartiteCoxeterElement c
   rw [weylCoxeterSystem_wordProd] at hprod
-  obtain ⟨t, ⟨ht, e, he⟩, -⟩ := (isFiniteType_cartanMatrix b).existsUnique_dynkinType hconn
+  obtain ⟨t, ⟨ht, e, he⟩, -⟩ := b.isFiniteType_cartanMatrix.existsUnique_dynkinType hconn
   have htype := (hasCartanType_iff b t).mpr ⟨e, he⟩
   have h2 : 2 ≤ orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c) := by
     rw [← hprod, htype.orderOf_wordProd ht hnd hall]

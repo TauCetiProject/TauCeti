@@ -20,9 +20,9 @@ import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 The Coxeter matrix of a base `b` of a finite crystallographic root pairing has entry `2` at a pair
 of simple roots exactly when they are orthogonal, that is, when their Cartan entries vanish. Its
 Coxeter graph is therefore the Dynkin diagram of `b` with edge multiplicities forgotten
-(`RootPairing.graph_coxeterMatrixOfBase`). For a root system this diagram is a forest, because the
-Cartan matrix is of finite type, so it admits a two-colouring by `Bool`; for an irreducible
-reduced root system it is a tree, so the two-colouring is unique up to exchanging the colours.
+(`RootPairing.graph_coxeterMatrixOfBase`). This diagram is a forest, because the Cartan matrix is of
+finite type, so it admits a two-colouring by `Bool`; for an irreducible reduced root system it is a
+tree, so the two-colouring is unique up to exchanging the colours.
 
 Consequently the bipartite Coxeter element `CoxeterSystem.bipartiteCoxeterElement` of the Coxeter
 system `TauCeti.weylCoxeterSystem` of the Weyl group is available for every colouring of the
@@ -35,8 +35,8 @@ two colourings are mutually inverse and conjugate
 
 * `RootPairing.graph_coxeterMatrixOfBase`: the Coxeter graph of a base is its Dynkin diagram.
 * `RootPairing.isAcyclic_graph_coxeterMatrixOfBase` and
-  `RootPairing.nonempty_coloring_graph_coxeterMatrixOfBase`: for a root system it is a forest, and
-  so has a two-colouring.
+  `RootPairing.nonempty_coloring_graph_coxeterMatrixOfBase`: it is a forest, and so has a
+  two-colouring.
 * `RootPairing.preconnected_graph_coxeterMatrixOfBase`: for an irreducible reduced root pairing it
   is connected.
 * `RootPairing.colorClassProd_smul`: the product of the simple reflections of one colour subtracts
@@ -71,15 +71,15 @@ theorem graph_coxeterMatrixOfBase :
   simp only [CoxeterMatrix.graph_adj, diagramGraph_adj, ne_eq, coxeterMatrixOfBase_eq_two_iff,
     ← cartanMatrix_mul_cartanMatrix_eq_zero_iff_isOrthogonal, mul_eq_zero, not_or]
 
-/-- **The Coxeter graph of a base of a root system is a forest.** -/
-theorem isAcyclic_graph_coxeterMatrixOfBase [P.IsRootSystem] :
+/-- **The Coxeter graph of a base of a finite root pairing is a forest.** -/
+theorem isAcyclic_graph_coxeterMatrixOfBase :
     (coxeterMatrixOfBase P b).graph.IsAcyclic := by
   rw [graph_coxeterMatrixOfBase]
-  exact (isFiniteType_cartanMatrix b).isAcyclic_diagramGraph
+  exact b.isFiniteType_cartanMatrix.isAcyclic_diagramGraph
 
-/-- **The Dynkin diagram of a root system has a two-colouring**: its simple roots can be coloured
-by `Bool` so that simple roots of the same colour are orthogonal. -/
-theorem nonempty_coloring_graph_coxeterMatrixOfBase [P.IsRootSystem] :
+/-- **The Dynkin diagram of a finite root pairing has a two-colouring**: its simple roots can be
+coloured by `Bool` so that simple roots of the same colour are orthogonal. -/
+theorem nonempty_coloring_graph_coxeterMatrixOfBase :
     Nonempty ((coxeterMatrixOfBase P b).graph.Coloring Bool) :=
   Nonempty.map ((coxeterMatrixOfBase P b).graph.recolorOfEquiv finTwoEquiv)
     (isAcyclic_graph_coxeterMatrixOfBase P b).isBipartite

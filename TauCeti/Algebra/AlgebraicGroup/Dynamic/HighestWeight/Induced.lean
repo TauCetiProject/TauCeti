@@ -366,7 +366,6 @@ theorem toLinearMap_longestElement_smul_le_of_weightSpace_oppositeParabolicInduc
     (hy : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd y) ≠ ⊥) :
     P.toLinearMap (longestElement P b • ν) μ ≤ P.toLinearMap y μ := by
   have := b.flip.isReduced
-  have := b.flip.flip.isReduced
   let w₀ := longestElement P b
   -- The weight `w₀ y` satisfies the upper bound for the coweight `-w₀ μ`.
   have hy' := (weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW w₀ y).not.mpr hy

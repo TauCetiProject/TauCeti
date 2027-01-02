@@ -90,7 +90,7 @@ variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)] [P.IsCryst
 
 /-- **The dot orbit of minus a sum of positive roots meets the open dot chamber only through the
 elements inverting exactly that set.** -/
-private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylGroup)
+private lemma eq_inversionsFinset_of_dotAction_mem (w : P.weylGroup)
     {S : Finset ι} (hS : S ⊆ posRootsFinset P b)
     (h : dotAction P b w (-∑ i ∈ S, P.root i) ∈ openDotDominantChamber P b) :
     S = inversionsFinset P b w := by
@@ -102,7 +102,7 @@ private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylG
       (by simpa using sum_root_mem_posRootCone_of_subset P b hA) h
   exact hA₀.mp ((sum_root_eq_zero_iff_of_subset P b hA).mp hzero)
 
-variable [P.IsRootSystem] [Fintype P.weylGroup]
+variable [Fintype P.weylGroup]
 
 /-- **The Weyl numerator of minus the sum of an inversion set** is the Weyl denominator times the
 sign: `N(-∑_{α > 0, w α < 0} α) = sgn(w) Δ`. -/
@@ -145,7 +145,7 @@ private lemma prod_one_sub_mul_map_single [CharZero R] {A : Type*} [CommRing A]
 section Macdonald
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)] [P.IsCrystallographic]
-  [P.IsReduced] [P.IsRootSystem]
+  [P.IsReduced]
 
 /-- **Macdonald's identity**: for every ring homomorphism `φ` out of `ℤ[M]` and every `q`,
 
@@ -190,7 +190,6 @@ theorem sum_weylSign_smul_map_mul_prod_eq [Fintype P.weylGroup] {A : Type*} [Com
     intro S hS hS'
     rw [weylNumerator_neg_sum_eq_zero P b (Finset.mem_powerset.mp hS)
       fun w hw ↦ hS' (Finset.mem_image.mpr ⟨w, Finset.mem_univ w, hw⟩), map_zero, mul_zero]
-  have := P.flip_isReduced
   rw [← Finset.sum_subset hsub hzero,
     Finset.sum_image (g := fun w ↦ inversionsFinset P b w)
       (inversionsFinset_injective P b).injOn, Finset.sum_mul]
@@ -207,14 +206,14 @@ height relative to the base,
 `(∑_{w ∈ W} X^{ℓ(w)}) ∏_{α > 0} (1 - X^{ht α}) = ∏_{α > 0} (1 - X^{ht α + 1})`,
 
 that is, `∑_w X^{ℓ(w)} = ∏_{α>0} (1 - X^{ht α + 1}) / (1 - X^{ht α})`. The Weyl group is finite
-by `RootPairing.finite_weylGroup_of_base`. -/
-theorem poincarePolynomial_weylCoxeterSystem_mul_prod_eq_prod :
-    letI := P.finite_weylGroup_of_base b
+by `RootPairing.finite_weylGroup_of_isCrystallographic`. -/
+theorem poincarePolynomial_weylCoxeterSystem_mul_prod_eq_prod [P.IsRootSystem] :
+    letI := P.finite_weylGroup_of_isCrystallographic
     poincarePolynomial (weylCoxeterSystem P b) *
         ∏ i ∈ posRootsFinset P b, (1 - Polynomial.X ^ (b.height i).toNat) =
       ∏ i ∈ posRootsFinset P b, (1 - Polynomial.X ^ ((b.height i).toNat + 1)) := by
   classical
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have := Fintype.ofFinite P.weylGroup
   let := P.indexNeg
   -- Specialize `e^x ↦ q^{-ht x}` and `t ↦ q`, with `q = e^1` in `ℤ[R]`. Polynomials over `ℤ` are

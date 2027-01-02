@@ -156,8 +156,7 @@ theorem exists_mem_dominantChamber_hasRelativePosition
     ∃ ν ∈ dominantChamber P.flip b.flip, ν - μ ∈ P.flip.rootSpan ℤ ∧
       HasRelativePosition O (π.cocharacter (P.coweightCocharacter ν)) g := by
   have := b.flip.isReduced
-  have := P.flip.finite_weylGroup_of_base b.flip
-  obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip μ
+  obtain ⟨w, hw⟩ := exists_mem_dominantChamber P.flip b.flip μ
   exact ⟨w • μ, hw, weylGroup.smul_sub_mem_rootSpan w μ,
     (hasRelativePosition_coweightCocharacter_smul_iff hW w μ).mpr h⟩
 
@@ -176,7 +175,6 @@ of `g` is at most `λ`. -/
 theorem hasRelativePositionLE_neg_longestElement_smul_inv_iff [P.flip.IsReduced] :
     HasRelativePositionLE O π b (-(longestElement P.flip b.flip • lam)) g⁻¹ ↔
       HasRelativePositionLE O π b lam g := by
-  have : P.flip.flip.IsReduced := b.flip.flip.isReduced
   have h {lam : Y} {g : WithConv (H →ₐ[R] K)} (h : HasRelativePositionLE O π b lam g) :
       HasRelativePositionLE O π b (-(longestElement P.flip b.flip • lam)) g⁻¹ := by
     obtain ⟨μ, hμ, hle, hg⟩ := h

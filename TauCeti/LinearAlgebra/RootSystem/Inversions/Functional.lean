@@ -109,7 +109,7 @@ theorem existsUnique_inversions_eq_setOf_isPos_and_map_root_neg [Finite ι] [IsD
     [P.IsCrystallographic] (b : P.Base) (f : M →+ A) :
     ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ f (P.root i) < 0} := by
   have := b.isReduced
-  have := finite_weylGroup_of_base P b
+  have := P.finite_weylGroup_of_isCrystallographic
   -- Take `w` with the most inversions among the elements all of whose inversions are negative.
   obtain ⟨w, hw, hmax⟩ := Set.exists_max_image
     {w : P.weylGroup | inversions P b w ⊆ {i | b.IsPos i ∧ f (P.root i) < 0}}

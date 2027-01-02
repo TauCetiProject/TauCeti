@@ -103,8 +103,7 @@ not. -/
 theorem exists_smul_mem_dominantChamber_and_rootLE_smul_of_coeff_weylCharacter_ne_zero
     (h : (weylCharacter P b lam).coeff mu ≠ 0) :
     ∃ v w : P.weylGroup, v • mu ∈ dominantChamber P b ∧ P.rootLE b (v • mu) (w • lam) := by
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨v, hv⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b mu
+  obtain ⟨v, hv⟩ := exists_mem_dominantChamber P b mu
   rw [← (isWeylInvariant_weylCharacter P b lam).coeff_smul v] at h
   obtain ⟨w, hw⟩ := exists_rootLE_smul_of_coeff_weylCharacter_ne_zero h
   exact ⟨v, w, hv, hw⟩

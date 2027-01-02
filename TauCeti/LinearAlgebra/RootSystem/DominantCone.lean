@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+public import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Bounded
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -12,7 +15,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 /-!
 # The weight cone below a weight is finite once it is stable under the simple reflections
 
-Fix a base `b` of a finite crystallographic root system `P` and a weight `lam`. The set of weights
+Fix a base `b` of a finite crystallographic root pairing `P` and a weight `lam`. The set of weights
 lying **below** `lam`, that is those `mu` with `lam - mu` in the positive root cone `Q⁺`, is
 infinite: it is a whole translated cone. This file proves that two further conditions cut it down
 to a finite set.
@@ -22,20 +25,22 @@ to a finite set.
   dominant weight below `lam` is bounded, and it comes straight from positive definiteness of the
   symmetrized Cartan matrix, in the form given in
   `TauCeti/LinearAlgebra/RootSystem/FiniteType/Bounded.lean`.
-* **Stability under the simple reflections.** A set of weights below `lam` on which every simple
-  coroot takes integer values and which is carried into itself by every simple reflection is
-  finite (`TauCeti.finite_of_forall_reflection_mem_of_sub_mem_posRootCone`). Stability replaces
+* **Stability under the simple reflections.** A set of weights below `lam` which is carried into
+  itself by every simple reflection is finite
+  (`TauCeti.finite_of_forall_reflection_mem_of_sub_mem_posRootCone`). Stability replaces
   dominance: a non-dominant member is raised by a simple reflection to another member strictly
   closer to `lam`, so it is a Weyl translate of a dominant member, and the Weyl group is finite.
 
 The second statement is the shape the representation theory needs. The weights of an irreducible
-highest weight module of dominant integral highest weight `lam` lie in `lam - Q⁺`, take integer
-values on the simple coroots and are stable under the simple reflections, none of which presupposes
-that the module is finite-dimensional; the theorem below turns those three facts into finiteness of
-the weight support.
+highest weight module of dominant integral highest weight `lam` lie in `lam - Q⁺` and are stable
+under the simple reflections, neither of which presupposes that the module is finite-dimensional;
+the theorem below turns those two facts into finiteness of the weight support. The two facts also
+force the weights to be integral on the simple coroots: `mu` and `sᵢ mu` both lie below `lam`, so
+`⟨mu, αᵢ^∨⟩ αᵢ = mu - sᵢ mu` is an integral combination of the simple roots, which are linearly
+independent (`TauCeti.exists_intCast_eq_coroot'_of_sub_reflection_mem_posRootCone`).
 
 The raising step is itself worth naming, because a Weyl translate carries more information than a
-cardinality: under the same three hypotheses every member has a Weyl-group element taking it to a
+cardinality: under the same two hypotheses every member has a Weyl-group element taking it to a
 dominant member of the set
 (`TauCeti.exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone`).
 Finiteness is the corollary obtained by forgetting which translate was used.
@@ -47,19 +52,24 @@ Finiteness is the corollary obtained by forgetting which translate was used.
 
 ## Main results
 
+* `TauCeti.exists_intCast_eq_coroot'_of_sub_reflection_mem_posRootCone`: a simple coroot takes
+  an integer value on a weight `mu` if `mu` and its reflection in the simple root both lie below
+  some weight.
 * `TauCeti.finite_setOf_dominant_sub_mem_posRootCone`: **only finitely many dominant weights lie
   below a given weight.**
 * `TauCeti.exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone`: **a
-  member of a set of weights below `lam`, integral on the simple coroots and stable under the
-  simple reflections, has a dominant Weyl translate in the set.**
+  member of a set of weights below `lam`, stable under the simple reflections, has a dominant Weyl
+  translate in the set.**
 * `TauCeti.finite_of_forall_reflection_mem_of_sub_mem_posRootCone`: **a set of weights below `lam`,
-  integral on the simple coroots and stable under the simple reflections, is finite.**
+  stable under the simple reflections, is finite.**
 * `RootPairing.dominantWeightsBelow_ssubset_of_mem_of_ne`: a dominant weight strictly below a
   dominant weight `lam` has strictly fewer dominant weights below it, the well-foundedness of the
   dominance order.
 * `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos`: **the only antidominant member of
   the positive root cone is zero**, the case `lam = 0` of the first statement applied to all the
   natural multiples of a member at once.
+* `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
+  in the positive root cone is `0`.
 
 ## The argument
 
@@ -93,9 +103,9 @@ universe u v w x
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsRootSystem] [P.IsCrystallographic] (b : P.Base)
+  [P.IsCrystallographic] (b : P.Base)
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] in
+omit [Finite ι] [CharZero R] [IsDomain R] in
 /-- The value of a simple coroot on a natural combination of the simple roots, as an integer read
 off the Cartan matrix. -/
 private theorem coroot'_sum_nsmul_root (f : ι → ℕ) (i : ι) :
@@ -112,7 +122,7 @@ private theorem coroot'_sum_nsmul_root (f : ι → ℕ) (i : ι) :
   ring
 
 /-- **Only finitely many dominant weights lie below a given weight.** For a base `b` of a finite
-crystallographic root system and a weight `lam`, only finitely many `mu` satisfy both that
+crystallographic root pairing and a weight `lam`, only finitely many `mu` satisfy both that
 `lam - mu` is a nonnegative integer combination of the simple roots and that every simple coroot
 takes a natural value on `mu`.
 
@@ -146,7 +156,7 @@ theorem finite_setOf_dominant_sub_mem_posRootCone (lam : M) :
     simp only [hydef]
     push_cast
     ring
-  obtain ⟨d, hd, hpd⟩ := (isFiniteType_cartanMatrix b).transpose.exists_symmetrizer
+  obtain ⟨d, hd, hpd⟩ := b.isFiniteType_cartanMatrix.transpose.exists_symmetrizer
   refine Set.Finite.subset
     ((finite_setOf_forall_sum_mul_le d hd hpd y).image
       fun c : b.support → ℕ ↦ lam - ∑ j : b.support, c j • P.root j) ?_
@@ -170,13 +180,38 @@ theorem finite_setOf_dominant_sub_mem_posRootCone (lam : M) :
     rw [← hf]
     abel
 
-omit [Finite ι] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic] in
+omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] in
+/-- If two members of the positive root cone differ by a scalar multiple `c • αᵢ` of a simple root,
+then `c` is an integer. -/
+theorem exists_intCast_eq_of_sub_eq_smul_root_of_mem_posRootCone {i : ι} (hi : i ∈ b.support)
+    {u v : M} {c : R} (hu : u ∈ posRootCone P b) (hv : v ∈ posRootCone P b)
+    (h : u - v = c • P.root i) : ∃ z : ℤ, c = (z : R) := by
+  have hspan : posRootCone P b ≤ (Submodule.span ℤ (P.root '' b.support)).toAddSubmonoid := by
+    rw [posRootCone_def]
+    exact AddSubmonoid.closure_le.mpr Submodule.subset_span
+  have hmem : c • P.root i ∈ Submodule.span ℤ (P.root '' b.support) :=
+    h ▸ sub_mem (hspan hu) (hspan hv)
+  rw [Set.image_eq_range] at hmem
+  exact LinearIndependent.exists_algebraMap_eq_of_smul_mem_span b.linearIndepOn_root
+    (i := ⟨i, hi⟩) hmem
+
+omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] in
+/-- **A simple coroot is integral on a weight which lies below `lam` together with its reflection**:
+if `lam - mu` and `lam - sᵢ mu` are in the positive root cone, then `⟨mu, αᵢ^∨⟩` is an integer. -/
+theorem exists_intCast_eq_coroot'_of_sub_reflection_mem_posRootCone {i : ι}
+    (hi : i ∈ b.support) {lam mu : M} (h : lam - mu ∈ posRootCone P b)
+    (hrefl : lam - P.reflection i mu ∈ posRootCone P b) :
+    ∃ z : ℤ, P.coroot' i mu = (z : R) :=
+  exists_intCast_eq_of_sub_eq_smul_root_of_mem_posRootCone b hi hrefl h <| by
+    rw [P.reflection_apply]
+    abel
+
+omit [Finite ι] [IsDomain R] [P.IsCrystallographic] in
 /-- **A reflection-stable set containing the dominant members contains everything below `lam`.**
 The induction is on the height `∑ j, f j` of `lam - mu`: a member on which some simple coroot is
 negative is moved by that reflection strictly closer to `lam`. -/
 private theorem mem_of_sub_eq_sum_nsmul_root_of_reflection_stable {lam : M} {S T : Set M}
     (hcone : ∀ mu ∈ S, lam - mu ∈ posRootCone P b)
-    (hint : ∀ mu ∈ S, ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i mu = (z : R))
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S)
     (hTrefl : ∀ (i : ι) (x : M), x ∈ T → P.reflection i x ∈ T)
     (hdomMem : ∀ mu ∈ S, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i mu = (n : R)) → mu ∈ T) :
@@ -194,14 +229,15 @@ private theorem mem_of_sub_eq_sum_nsmul_root_of_reflection_stable {lam : M} {S T
     · exact hdomMem mu hmu hdom
     push Not at hdom
     obtain ⟨i, hi, hnotnat⟩ := hdom
-    obtain ⟨z, hz⟩ := hint mu hmu i hi
+    have hnu : P.reflection i mu ∈ S := hrefl mu hmu i hi
+    obtain ⟨z, hz⟩ :=
+      exists_intCast_eq_coroot'_of_sub_reflection_mem_posRootCone b hi (hcone mu hmu) (hcone _ hnu)
     have hzneg : z < 0 := by
       by_contra hc
       push Not at hc
       refine hnotnat z.toNat ?_
       rw [hz, ← Int.cast_natCast (R := R) z.toNat, Int.toNat_of_nonneg hc]
     -- Reflecting in `αᵢ` raises `mu`, so it lowers the height of `lam - mu`.
-    have hnu : P.reflection i mu ∈ S := hrefl mu hmu i hi
     obtain ⟨g, hg⟩ := (mem_posRootCone P b).mp (hcone _ hnu)
     have hrel : ∑ j ∈ b.support, (g j : ℤ) • P.root j
         = ∑ j ∈ b.support, (f j : ℤ) • P.root j + z • P.root i := by
@@ -234,15 +270,16 @@ private theorem mem_of_sub_eq_sum_nsmul_root_of_reflection_stable {lam : M} {S T
     have hback : P.reflection i (P.reflection i mu) = mu := P.reflection_same i mu
     exact hback ▸ hTrefl i _ hmem
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic] in
+omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] in
 /-- **A member of a reflection-stable set of weights below a weight has a dominant Weyl
 translate in the set.** Let `S` be a set of weights with `lam - mu` in the positive root cone for
-every `mu ∈ S`, on which every simple coroot takes integer values, and which every simple
-reflection carries into itself. Then every `mu ∈ S` has a Weyl-group element `w` for which `w • mu`
-again lies in `S` and every simple coroot takes a natural value on it.
+every `mu ∈ S`, which every simple reflection carries into itself. Then every simple coroot takes
+integer values on `S` (`TauCeti.exists_intCast_eq_coroot'_of_sub_reflection_mem_posRootCone`), and
+every `mu ∈ S` has a Weyl-group element `w` for which `w • mu` again lies in `S` and every simple
+coroot takes a natural value on it.
 
 In positive characteristic `p` every integer cast equals the natural cast of its residue mod `p`,
-so the integrality hypothesis already makes `mu` itself dominant and `w = 1` works. In
+so this integrality already makes `mu` itself dominant and `w = 1` works. In
 characteristic zero, a member on which some simple coroot is negative is moved by the corresponding
 reflection strictly closer to `lam`, so the induction on the height of `lam - mu` stops exactly at
 a dominant member; the set of weights admitting such a `w` is reflection stable, which is what lets
@@ -257,7 +294,6 @@ closed field does not carry. Here dominance is instead the order-free condition 
 theorem exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone
     {lam : M} {S : Set M}
     (hcone : ∀ mu ∈ S, lam - mu ∈ posRootCone P b)
-    (hint : ∀ mu ∈ S, ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i mu = (z : R))
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S)
     {mu : M} (hmu : mu ∈ S) :
     ∃ w : P.weylGroup, w • mu ∈ S ∧
@@ -271,7 +307,9 @@ theorem exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRo
       rintro rfl
       exact hc (CharP.charP_to_charZero R)
     refine ⟨1, by rwa [one_smul], fun i hi ↦ ?_⟩
-    obtain ⟨z, hz⟩ := hint mu hmu i hi
+    obtain ⟨z, hz⟩ :=
+      exists_intCast_eq_coroot'_of_sub_reflection_mem_posRootCone b hi (hcone mu hmu)
+        (hcone _ (hrefl mu hmu i hi))
     refine ⟨(z % p).toNat, ?_⟩
     rw [one_smul, hz, ← Int.cast_natCast,
       Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hp0))]
@@ -288,13 +326,13 @@ theorem exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRo
     rintro i x ⟨w, hw, hdom⟩
     exact ⟨w * RootPairing.weylGroup.ofIdx P i, by rwa [hsmul], by rw [hsmul]; exact hdom⟩
   obtain ⟨f, hf⟩ := (mem_posRootCone P b).mp (hcone mu hmu)
-  exact mem_of_sub_eq_sum_nsmul_root_of_reflection_stable b hcone hint hrefl hTrefl
+  exact mem_of_sub_eq_sum_nsmul_root_of_reflection_stable b hcone hrefl hTrefl
     (fun nu hnu hdom ↦ ⟨1, by rwa [one_smul], by simpa only [one_smul] using hdom⟩)
     _ mu hmu f hf rfl
 
 /-- **A reflection-stable set of weights below a weight is finite.** Let `S` be a set of weights
-with `lam - mu` in the positive root cone for every `mu ∈ S`, on which every simple coroot takes
-integer values, and which every simple reflection carries into itself. Then `S` is finite.
+with `lam - mu` in the positive root cone for every `mu ∈ S`, which every simple reflection carries
+into itself. Then `S` is finite.
 
 Stability is what replaces dominance in
 `TauCeti.finite_setOf_dominant_sub_mem_posRootCone`: every member is a Weyl translate of a
@@ -303,20 +341,18 @@ dominant member by
 the dominant members and the Weyl group are finite. -/
 theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone {lam : M} {S : Set M}
     (hcone : ∀ mu ∈ S, lam - mu ∈ posRootCone P b)
-    (hint : ∀ mu ∈ S, ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i mu = (z : R))
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S) :
     S.Finite := by
   classical
-  have : Finite P.weylGroup := RootPairing.finite_weylGroup P
+  have := P.finite_weylGroup_of_isCrystallographic
   refine Set.Finite.subset (Set.finite_iUnion fun w : P.weylGroup ↦
     (finite_setOf_dominant_sub_mem_posRootCone b lam).image fun x ↦ w⁻¹ • x)
     fun mu hmu ↦ Set.mem_iUnion.mpr ?_
   obtain ⟨w, hwS, hwdom⟩ :=
-    exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone b hcone hint
-      hrefl hmu
+    exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone b hcone hrefl hmu
   exact ⟨w, w • mu, ⟨hcone _ hwS, hwdom⟩, inv_smul_smul w mu⟩
 
-omit [IsDomain R] [CharZero R] in
+omit [P.IsCrystallographic] in
 /-- **The only antidominant member of the positive root cone is zero.** A nonnegative integer
 combination `nu` of the simple roots on which every simple coroot takes a nonpositive value is
 zero.
@@ -324,15 +360,16 @@ zero.
 The pairings of a member of `Q⁺` with the simple coroots are Cartan integers
 (`TauCeti.exists_intCast_eq_coroot'_of_mem_posRootCone`), so nonpositivity makes every natural
 multiple of `-nu` a dominant weight below `0`. There are only finitely many of those by
-`TauCeti.finite_setOf_dominant_sub_mem_posRootCone`, while the multiples of a nonzero member of
-`Q⁺` are pairwise distinct because their heights are.
+`TauCeti.finite_setOf_dominant_sub_mem_posRootCone`, while the multiples of a nonzero weight
+are pairwise distinct because the weight space `M` is torsion-free.
 
 This is the statement that separates the dot orbit of `0` from the rest of the negative cone: it
 is what forces the Weyl denominator to be supported on that orbit alone. -/
-theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
-    [IsStrictOrderedRing R] {nu : M} (hnu : nu ∈ posRootCone P b)
+theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [PartialOrder R]
+    [IsOrderedAddMonoid R] [ZeroLEOneClass R] {nu : M} (hnu : nu ∈ posRootCone P b)
     (h : ∀ i ∈ b.support, P.coroot' i nu ≤ 0) : nu = 0 := by
   by_contra hne
+  have := b.isCrystallographic
   -- Nonpositive Cartan integers: every simple coroot takes the value `-n` on `nu` for some `n : ℕ`.
   have hnat : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i nu = -(n : R) := by
     intro i hi
@@ -345,11 +382,7 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
     rw [hm, ← Int.cast_natCast (R := R) (-m).toNat, Int.toNat_of_nonneg (by omega)]
     push_cast
     ring
-  -- The height of `nu` is a positive natural number.
-  obtain ⟨k, hk⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone P b hnu
-  have hk0 : k ≠ 0 := fun hzero =>
-    hne (eq_zero_of_mem_posRootCone_of_heightLinearMap_eq_zero P b hnu (by rw [hk, hzero]; simp))
-  -- All natural multiples of `-nu` are dominant weights below `0`, and they are pairwise distinct.
+  -- All natural multiples of `-nu` are dominant weights below `0`.
   have hmem : ∀ j : ℕ, -(j • nu) ∈ {mu : M | (0 : M) - mu ∈ posRootCone P b ∧
       ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i mu = (n : R)} := by
     intro j
@@ -359,13 +392,25 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
     rw [map_neg, map_nsmul, hn]
     push_cast
     ring
-  have hinj : Function.Injective fun j : ℕ => -(j • nu) := by
-    intro p q hpq
-    have hh := congrArg (heightLinearMap P b) hpq
-    simp only [map_neg, map_nsmul, hk, nsmul_eq_mul, neg_inj] at hh
-    exact_mod_cast mul_right_cancel₀ (Nat.cast_ne_zero.mpr hk0) hh
+  -- They are pairwise distinct: `M` is reflexive, hence torsion-free.
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have := HasUniqueDiv.of_isTorsionFree R M
+  have hinj : Function.Injective fun j : ℕ => -(j • nu) :=
+    neg_injective.comp (IsAddTorsionFree.nsmul_left_injective hne)
   exact Set.infinite_of_injective_forall_mem hinj hmem
     (finite_setOf_dominant_sub_mem_posRootCone b 0)
+
+omit [P.IsCrystallographic] in
+variable (P) in
+/-- **A dominant weight in the negative of the positive root cone is zero**: if `y` is dominant and
+`-y` is a nonnegative integer combination of the simple roots, then `y = 0`. This is
+`TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for `-y`. -/
+theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [PartialOrder R]
+    [IsOrderedAddMonoid R] [ZeroLEOneClass R] {y : M} (hy : y ∈ RootPairing.dominantChamber P b)
+    (hcone : -y ∈ posRootCone P b) : y = 0 :=
+  neg_eq_zero.mp <| eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos b hcone fun i hi ↦ by
+    rw [map_neg]
+    exact neg_nonpos.mpr ((RootPairing.mem_dominantChamber P b y).mp hy i hi)
 
 end TauCeti
 
@@ -376,7 +421,7 @@ open TauCeti
 variable {ι : Type*} {R : Type*} {M : Type*} {N : Type*}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : RootPairing ι R M N) [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsRootSystem] [P.IsCrystallographic] (b : P.Base)
+  [P.IsCrystallographic] (b : P.Base)
 
 /-- The **dominant integral weights below `lam`**: the weights `mu` with `lam - mu` in the positive
 root cone of `b`, on which every simple coroot takes a natural value. There are only finitely many

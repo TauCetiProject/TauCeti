@@ -343,15 +343,15 @@ theorem cartanMatrix_ne_zero_of_card_support_eq_two [Finite ι] [CharZero R] [Is
 them.** This is the rank-two case of the Cartan-Killing classification: existence and uniqueness of
 a valid Dynkin type for an irreducible reduced crystallographic finite root system. -/
 theorem existsUnique_dynkinType_of_card_support_eq_two [Finite ι] [CharZero R] [IsDomain R]
-    [P.IsRootSystem] [P.IsReduced] [P.IsIrreducible] (b : P.Base) (hb : b.support.card = 2) :
+    [P.IsReduced] [P.IsIrreducible] (b : P.Base) (hb : b.support.card = 2) :
     ∃! t : DynkinType, t.Valid ∧ HasCartanType P b t := by
   simp only [hasCartanType_iff]
-  exact (isFiniteType_cartanMatrix b).existsUnique_dynkinType_of_card_eq_two (by simpa using hb)
+  exact b.isFiniteType_cartanMatrix.existsUnique_dynkinType_of_card_eq_two (by simpa using hb)
     fun i j hij ↦ cartanMatrix_ne_zero_of_card_support_eq_two b hb hij
 
 /-- **The rank-two classification, as a three-way disjunction.** -/
 theorem hasCartanType_of_card_support_eq_two [Finite ι] [CharZero R] [IsDomain R]
-    [P.IsRootSystem] [P.IsReduced] [P.IsIrreducible] (b : P.Base) (hb : b.support.card = 2) :
+    [P.IsReduced] [P.IsIrreducible] (b : P.Base) (hb : b.support.card = 2) :
     HasCartanType P b (.A 2) ∨ HasCartanType P b (.B 2) ∨ HasCartanType P b .G2 := by
   obtain ⟨t, ⟨htv, ht⟩, -⟩ := existsUnique_dynkinType_of_card_support_eq_two b hb
   have hrank : t.rank = 2 := by simpa [hb] using ht.card_support.symm

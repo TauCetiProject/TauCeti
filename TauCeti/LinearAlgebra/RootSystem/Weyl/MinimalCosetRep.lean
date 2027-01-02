@@ -100,7 +100,7 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 
 /-! ### Minimal coset representatives -/
 
-variable [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] {lam : M}
+variable [P.IsCrystallographic] [P.IsReduced] {lam : M}
 
 /-- **Minimal coset representatives are detected by their inversions.** For a dominant weight `λ`,
 a Weyl-group element `w` is the minimal representative of its coset `w W_λ` exactly when no
@@ -132,7 +132,6 @@ theorem isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero
       hlam).le ((weylCoxeterSystem P b).simple_mem_parabolic hj))]
     exact (coroot'_smul_nonpos_of_mem_inversions_inv P b hlam hi).lt_of_ne (h i hi)
 
-omit [P.flip.IsReduced] in
 /-- **Minimal coset representatives for the stabilizer of a coweight.** Let `x` be a dominant
 coweight and let `I` be the set of the simple roots vanishing on `x`. A Weyl-group element `w` is
 minimal in its coset `w W_I` exactly when no inversion of `w` vanishes on `x`. -/
@@ -214,7 +213,7 @@ theorem ncard_setOf_isPos_and_mul_coroot'_smul_pos_of_neg_mem_openDominantChambe
 
 section ToDominant
 
-omit [P.IsReduced] [P.flip.IsReduced]
+omit [P.IsReduced]
 
 omit [Finite ι] [P.IsCrystallographic] in
 /-- **The inversions of `w` are the positive roots pairing negatively with the coweight `x`**

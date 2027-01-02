@@ -127,7 +127,7 @@ theorem finsum_mul_finsum_eq_finsum_finsum_of_minHeight {𝕜 V : Type*} [Field 
           ∀ i : b.support, -(P.coroot' i lam : 𝕜) ≤ (η.toPLPath 𝕜 f).minHeight (F i)},
         ∑ᶠ π : LSPath P b (lam + η.val.weight), AddMonoidAlgebra.single π.weight (1 : ℤ) := by
   classical
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have := Fintype.ofFinite P.weylGroup
   have := finite hmu
   have := Fintype.ofFinite (LSPath P b mu)

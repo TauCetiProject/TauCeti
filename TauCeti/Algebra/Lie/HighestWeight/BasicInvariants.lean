@@ -38,7 +38,7 @@ The proof combines Chevalley's restriction theorem with Chevalley's theorem for 
   (`TauCeti.linearInvariants_eq_symmetricAlgebraInvariants`), which the root pairing identifies with
   the Weyl invariant polynomials on the weight space
   (`RootPairing.weylGroupCorootRepInvariantsEquiv`). These form a polynomial algebra on `dim H`
-  generators (`RootPairing.exists_bijective_aeval_weylGroupCorootRep_of_base`).
+  generators (`RootPairing.exists_bijective_aeval_weylGroupCorootRep_of_isCrystallographic`).
 
 So every system of basic invariants of the Weyl invariants `Sym(M*)^W` of `R` gives a system of
 basic invariants of `S(L)^L` with exactly the same degrees
@@ -149,9 +149,10 @@ theorem exists_bijective_aeval_lieInvariants :
     ∃ f : Fin (LieAlgebra.rank K L) → lieInvariants K L L,
       (∀ i, ∃ d, 0 < d ∧ (f i : _root_.SymmetricAlgebra K L) ∈ homogeneousSubmodule K L d) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) f) := by
-  obtain ⟨H, _, ⟨b⟩⟩ := exists_isCartanSubalgebra_base K L
+  obtain ⟨H, _, -⟩ := exists_isCartanSubalgebra_base K L
   rw [H.rank_eq_finrank_cartan]
-  obtain ⟨f, hf, hbij⟩ := (rootSystem H).exists_bijective_aeval_weylGroupCorootRep_of_base b
+  obtain ⟨f, hf, hbij⟩ :=
+    (rootSystem H).exists_bijective_aeval_weylGroupCorootRep_of_isCrystallographic
   choose d hd hfd using hf
   obtain ⟨g, hg, hgbij⟩ := H.exists_bijective_aeval_lieInvariants_of_weylGroupCorootRep hfd hbij
   exact ⟨g, fun i ↦ ⟨d i, hd i, hg i⟩, hgbij⟩
@@ -188,7 +189,8 @@ theorem exists_bijective_aeval_lieInvariants_dual_two_mul_sum_eq :
         2 * ∑ i, d i = finrank K L + LieAlgebra.rank K L := by
   obtain ⟨H, _, ⟨b⟩⟩ := exists_isCartanSubalgebra_base K L
   rw [H.rank_eq_finrank_cartan, ← Subspace.dual_finrank_eq (K := K) (V := H)]
-  obtain ⟨f, hf, hbij⟩ := (rootSystem H).exists_bijective_aeval_weylGroupRootRep_dual_of_base b
+  obtain ⟨f, hf, hbij⟩ :=
+    (rootSystem H).exists_bijective_aeval_weylGroupRootRep_dual_of_isCrystallographic
   choose d hd hfd using hf
   obtain ⟨g, hg, hgbij⟩ :=
     H.exists_bijective_aeval_lieInvariants_of_weylGroupRootRep_dual hfd hbij

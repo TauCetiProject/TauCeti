@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.GroupTheory.Coxeter.ChainProperty
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The Weyl orbit of a dominant weight as a parabolic quotient
@@ -329,7 +328,6 @@ pairs negatively with the dominant weight `λ` and so is a negative root. -/
 theorem bruhatStep_ofIdx_mul_of_coroot'_neg (hlam : lam ∈ dominantChamber P b)
     {w : P.weylGroup} {β : ι} (hβ : b.IsPos β) (hneg : P.coroot' β (w • lam) < 0) :
     (weylCoxeterSystem P b).BruhatStep (RootPairing.weylGroup.ofIdx P β * w) w := by
-  have := P.flip_isReduced
   exact (P.bruhatStep_ofIdx_mul_iff_mem_inversions b w hβ).mpr
     (mem_inversions_inv_of_coroot'_smul_neg P b hlam hβ hneg)
 
@@ -609,7 +607,7 @@ end Ordered
 section Dominant
 
 variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
-  [P.flip.IsReduced] [Preorder R] [IsOrderedAddMonoid R] {J : Set b.support}
+  [Preorder R] [IsOrderedAddMonoid R] {J : Set b.support}
 
 /-- **An element moving a strictly `J`-dominant weight into the dominant chamber is a minimal coset
 representative.** If every simple coroot of `J` is positive on `x` and `u x` is dominant, then `u`

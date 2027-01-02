@@ -72,9 +72,9 @@ every weight in the orbit occurs, and occurs simply.
 * `TauCeti.formalCharacter_coeff_weylGroup_smul_eq_one_of_isHighestWeightVector_of_lieSpan_eq_top`:
   **the whole Weyl orbit of the highest weight carries the coefficient `1`**.
 * `TauCeti.formalCharacter_mul_weylDenominator_eq_of_forall_coeff_isDominantIntegral_eq`: **that
-  product is determined by its coefficients at the dominant integral weights**, with
-  `TauCeti.exists_intCast_eq_coroot'_of_sub_mem_posRootCone` the integrality of the weights below
-  `lam` that the determination consumes.
+  product is determined by its coefficients at the dominant integral weights**.
+* `TauCeti.exists_intCast_eq_coroot'_of_sub_mem_posRootCone`: the weights below `lam` are integral
+  on the simple coroots.
 
 ## References
 
@@ -230,8 +230,7 @@ omit hgen in
 (`TauCeti.exists_intCast_eq_coroot'_of_mem_posRootCone`), and `lam` itself takes natural values on
 the simple coroots, being the weight of a highest weight vector in a finite-dimensional module.
 
-This is the integrality that `TauCeti.IsDotAlternating.eq_of_forall_coeff_dominantIntegral_eq`
-consumes, and it applies to `ch M · Δ` through
+It applies to `ch M · Δ` through
 `TauCeti.sub_mem_posRootCone_of_coeff_formalCharacter_mul_weylDenominator_ne_zero`. -/
 theorem exists_intCast_eq_coroot'_of_sub_mem_posRootCone {chi : Dual K H}
     (hchi : lam - chi ∈ posRootCone (IsKilling.rootSystem H) b)
@@ -254,8 +253,7 @@ dominant integral weights alone: the two sides are alternating for the dot actio
 soon as their dominant integral coefficients agree. The two hypotheses on the comparison element
 `g` are exactly the two properties of `ch M · Δ` proved above, so the statement is symmetric in the
 two sides; beyond the dot alternation `hgalt`, no Weyl-orbit and no Weyl-group finiteness
-hypothesis is asked of `g`. Its integrality on the simple coroots is not asked either: it already
-follows from `hgcone`, by `TauCeti.exists_intCast_eq_coroot'_of_sub_mem_posRootCone`. -/
+hypothesis is asked of `g`. -/
 theorem formalCharacter_mul_weylDenominator_eq_of_forall_coeff_isDominantIntegral_eq
     {g : AddMonoidAlgebra ℤ (Dual K H)} (hgalt : IsDotAlternating (IsKilling.rootSystem H) b g)
     (hgcone : ∀ chi : Dual K H, g.coeff chi ≠ 0 →
@@ -268,10 +266,6 @@ theorem formalCharacter_mul_weylDenominator_eq_of_forall_coeff_isDominantIntegra
     (isDotAlternating_formalCharacter_mul_weylDenominator b) hgalt
     (fun _ hchi ↦
       sub_mem_posRootCone_of_coeff_formalCharacter_mul_weylDenominator_ne_zero hv hgen hchi)
-    hgcone
-    (fun _ hchi _ hi ↦ exists_intCast_eq_coroot'_of_sub_mem_posRootCone hv
-      (sub_mem_posRootCone_of_coeff_formalCharacter_mul_weylDenominator_ne_zero hv hgen hchi) hi)
-    (fun _ hchi _ hi ↦ exists_intCast_eq_coroot'_of_sub_mem_posRootCone hv (hgcone _ hchi) hi)
-    fun nu hnu ↦ hagree nu (isDominantIntegral_iff_forall_coroot'.mpr hnu)
+    hgcone fun nu hnu ↦ hagree nu (isDominantIntegral_iff_forall_coroot'.mpr hnu)
 
 end TauCeti

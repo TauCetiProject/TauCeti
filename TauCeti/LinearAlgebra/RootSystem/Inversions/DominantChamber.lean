@@ -63,7 +63,7 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : _root_.RootPairing ι R M N) [LinearOrder R] [IsStrictOrderedRing R] (b : P.Base)
 
-variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] {x : M}
+variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] {x : M}
 
 /-- A Weyl-group element carrying a weight interior to the dominant chamber back into the closed
 dominant chamber keeps every positive root positive. -/

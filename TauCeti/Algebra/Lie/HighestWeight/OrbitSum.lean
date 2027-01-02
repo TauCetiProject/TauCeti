@@ -93,15 +93,8 @@ theorem formalCharacter_eq_orbitSum_add_lower (hv : IsHighestWeightVector b lam 
         (formalCharacter K H M).coeff mu • (IsKilling.rootSystem H).weightOrbitSum mu := by
   have hlam : lam ∈ (IsKilling.rootSystem H).dominantWeightsBelow b lam :=
     mem_dominantWeightsBelow_iff_isDominantIntegral.mpr ⟨by simp, hv.isDominantIntegral⟩
-  have hint : ∀ chi : Dual K H, (formalCharacter K H M).coeff chi ≠ 0 →
-      ∀ i ∈ b.support, ∃ z : ℤ, (IsKilling.rootSystem H).coroot' i chi = (z : K) :=
-    fun chi hchi i _ ↦ by
-      obtain ⟨z, hz⟩ :=
-        (isIntegralWeight_of_formalCharacter_coeff_ne_zero hchi).exists_int_apply_coroot
-          (i : Weight K H L)
-      exact ⟨z, by rw [rootSystem_coroot'_apply, IsKilling.rootSystem_coroot_apply, hz]⟩
   conv_lhs => rw [isWeylInvariant_formalCharacter.eq_sum_coeff_smul_weightOrbitSum
-    (fun _ ↦ sub_mem_posRootCone_of_formalCharacter_coeff_ne_zero hv hgen) hint]
+    fun _ ↦ sub_mem_posRootCone_of_formalCharacter_coeff_ne_zero hv hgen]
   rw [← Finset.add_sum_erase _ _ hlam,
     formalCharacter_coeff_eq_one_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen, one_smul]
 

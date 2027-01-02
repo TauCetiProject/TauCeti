@@ -137,7 +137,7 @@ theorem rank_fixedSubmodule_coweightMap_mul_le (hδ : δ ∈ b.basedAut)
       Module.rank ℤ (LinearMap.fixedSubmodule δ.coweightMap) := by
   have := b.isReduced
   have := P.flip_isReduced
-  have : Finite P.flip.weylGroup := P.flip.finite_weylGroup_of_base b.flip
+  have := P.flip.finite_weylGroup_of_isCrystallographic
   have := Fintype.ofFinite P.flip.weylGroup
   set S := LinearMap.fixedSubmodule (u * δ : P.Aut).coweightMap with hS
   set T := LinearMap.fixedSubmodule δ.coweightMap with hT

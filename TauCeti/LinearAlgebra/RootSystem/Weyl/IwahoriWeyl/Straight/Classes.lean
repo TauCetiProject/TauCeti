@@ -259,7 +259,7 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_isStraight (hb : μ φ ∈ b.basedAut
   · simpa using congrArg (twistedConjClassesToCoinvariants hκ) h
   have := b.flip.isReduced
   -- Some twisted norms of `v` and `w` are translations; pass to a common exponent.
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨n, x₁, x₂, h₁, h₂⟩ := MonoidHom.exists_isNormTranslation_and
     (exists_isNormTranslation (hper v)) (exists_isNormTranslation (hper w))
   -- The translations have the same dominant representative `y`.
@@ -297,7 +297,7 @@ theorem twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight
   intro hν
   -- the images of the Kottwitz classes in the scalar extension to `ℚ` agree
   have := b.flip.isReduced
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have hex (f) := exists_isNormTranslation
     (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ f)
   have hκ (f) : P.extendedAffineWeylGroupToCoinvariants μ (σ f) =

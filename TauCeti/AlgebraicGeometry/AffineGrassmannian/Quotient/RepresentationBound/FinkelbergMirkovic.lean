@@ -160,7 +160,6 @@ all dominant weights `ν`. -/
 theorem finkelbergMirkovicBound_mono
     (h : ∀ ν ∈ dominantChamber P b, P.toLinearMap ν lam ≤ P.toLinearMap ν μ) :
     finkelbergMirkovicBound b π ψ lam ≤ finkelbergMirkovicBound b π ψ μ := by
-  have := b.flip.isReduced
   simp_rw [finkelbergMirkovicBound_def]
   refine iInf₂_mono fun ν hν ↦ iInf₂_mono fun χ _ ↦
     representationBound_anti k H _ ?_ (neg_le_neg (h ν hν))
@@ -222,7 +221,6 @@ theorem finkelbergMirkovicBound_eq_iInf_dual
           MonoidAlgebra.single (.ofAdd (-(longestElement P b • ν))) 1),
       representationBound k H (Module.Dual k (π.oppositeParabolicInduced ψ χ))
         (P.toLinearMap (longestElement P b • ν) μ) (-P.toLinearMap ν μ) := by
-  have := b.flip.isReduced
   simp_rw [finkelbergMirkovicBound_def, representationBound_dual]
   -- Both sides agree after the substitution `ν ↦ -w₀ ν`, an involution of the dominant weights.
   refine (Function.Involutive.surjective fun ν ↦ ?_).iInf_congr (fun ν ↦ -(longestElement P b • ν))

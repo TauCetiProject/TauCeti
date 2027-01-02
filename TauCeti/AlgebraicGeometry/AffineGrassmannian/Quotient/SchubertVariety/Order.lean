@@ -147,7 +147,6 @@ theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_of_rootLE
     positiveLoopOrbitClosure (loopPoint k (T.cocharacter P lam)) ≤
       positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)) := by
   have := b.flip.isReduced
-  have : P.flip.flip.IsReduced := b.isReduced
   -- Replace `μ` by its dominant Weyl conjugate, which lies above `μ`.
   obtain ⟨w, hw : w • μ = _⟩ := P.flip.dominantRepresentative_mem_orbit b.flip μ
   rw [← D.positiveLoopOrbitClosure_loopPoint_cocharacter_weylGroup_smul μ w, hw]

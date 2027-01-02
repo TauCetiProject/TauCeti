@@ -622,7 +622,6 @@ theorem IsMinimalInFiniteCoset.iwahoriWeylLength_mul_eq_add_of_mem_dominantChamb
   obtain ⟨hr, hy⟩ :=
     b.isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff.1 h
   have := b.flip.isReduced
-  have := b.flip.flip.isReduced
   let := P.indexNeg
   have hW (w : P.weylGroup) (j) : b.alcoveShift (P.weylGroupToExtendedAffine w) j =
       (if b.IsPos (P.weylGroupToPerm w⁻¹ j) then 0 else -1) - if b.IsPos j then 0 else -1 := by

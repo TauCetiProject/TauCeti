@@ -604,7 +604,6 @@ theorem root'_dominantRepresentative_eq_zero_of_root'_hodgeDiamond_eq_zero {x : 
     (h : (P.baseChange ℚ).root' j (b.hodgeDiamond μ x) = 0) :
     P.root' j (P.flip.dominantRepresentative b.flip x) = 0 := by
   have := b.isReduced
-  have := b.flip.flip.isReduced
   wlog hj : b.IsPos j generalizing j
   · simpa using this (j := P.reflectionPerm j j) (by simpa using h) (by simpa using hj)
   set y := P.flip.dominantRepresentative b.flip x

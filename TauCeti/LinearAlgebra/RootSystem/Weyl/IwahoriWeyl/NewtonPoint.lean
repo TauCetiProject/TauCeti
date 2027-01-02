@@ -512,7 +512,7 @@ theorem baseChange_hodgeSharp_twistedConjClassesNewtonPoint (hp : ∀ g, g ∈ p
     (P.hodgeSharp μ).baseChange ℚ (b.twistedConjClassesNewtonPoint hp c) =
       1 ⊗ₜ twistedConjClassesToCoinvariants hσ c := by
   have : P.IsReduced := P.flip.flip_isReduced
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨w, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective σ c
   rw [twistedConjClassesNewtonPoint_mk, twistedConjClassesToCoinvariants_mk,
     b.baseChange_hodgeSharp_dominantNewtonPoint hσ (exists_isNormTranslation (hp w))]
@@ -719,8 +719,7 @@ theorem Base.rootConeLE_dominantNewtonPoint_hodgeDiamond {Γ : Type*} [Group Γ]
     (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (b.dominantNewtonPoint σ w)
       (b.hodgeDiamond μ (w.val 0)) := by
   have hμ (γ : Γ) : μ γ ∈ b.basedAut := Subgroup.zpowers_le.mpr hb (hφ γ)
-  have := b.isReduced
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have : Module.Finite ℤ N := .equiv P.flip.toLinearMap.toPerfPair.symm
   obtain ⟨n, y, h⟩ := exists_isNormTranslation (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
     (P.isOfFinOrder_of_isSmooth μ φ) hσ w)

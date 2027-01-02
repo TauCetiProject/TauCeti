@@ -98,7 +98,7 @@ theorem dominantNewtonPoint_eq_of_hasNewtonSlopes {Γ₀ : Type*}
       (u : L) s) :
     b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w) =
       b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w') := by
-  have := (diagonalRootDatum.{v} n).finite_weylGroup_of_base b
+  have := (diagonalRootDatum.{v} n).finite_weylGroup_of_isCrystallographic
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} n
   obtain ⟨m, x, x', hx, hx'⟩ := exists_isNormTranslation_and
     (RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp))
@@ -131,7 +131,7 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint
     (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).HasNewtonSlopes
       (u : L) fun i ↦ -TensorProduct.piScalarRight ℤ ℚ ℚ (ULift.{v} (Fin n))
         (b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w)) (.up i) := by
-  have := (diagonalRootDatum.{v} n).finite_weylGroup_of_base b
+  have := (diagonalRootDatum.{v} n).finite_weylGroup_of_isCrystallographic
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} n
   obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp)
   rw [b.dominantNewtonPoint_eq_tmul hx]
@@ -212,7 +212,7 @@ theorem newtonLE_mk_iwahoriWeylLift_iff {n : ℕ} {L : Type*} [Field L] {σ : L 
           (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
         ((diagonalRootBase n).dominantNewtonPoint (.id _)
           (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w')) := by
-  have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
+  have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_isCrystallographic
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)
   obtain ⟨m, x, x', hx, hx'⟩ := exists_isNormTranslation_and
     (RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp))

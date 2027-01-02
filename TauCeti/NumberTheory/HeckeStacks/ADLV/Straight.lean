@@ -107,7 +107,7 @@ Iwahori subgroup `I`: every element of `I m I` is `σ`-conjugate to `m` by an el
 theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight {x : GL (Fin (n + 1)) L}
     (hx : x ∈ DoubleCoset.doubleCoset (iwahoriWeylLift u w) I I) :
     ∃ g ∈ I, (GeneralLinearGroup.map σ).twistedConjugate x g = iwahoriWeylLift u w := by
-  have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
+  have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_isCrystallographic
   -- `y` is a positive multiple of the Newton point of `w`
   obtain ⟨m, y, h⟩ := RootPairing.exists_isNormTranslation (σ := .id _)
     (w := diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) (by simp)

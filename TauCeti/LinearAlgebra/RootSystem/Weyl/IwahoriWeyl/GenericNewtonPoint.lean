@@ -112,7 +112,7 @@ theorem IwahoriWeylBruhatLE.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal
         (b.componentAffineWeylCoxeterSystem.simple s)) w) :
     (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (b.dominantNewtonPoint (.id _) v)
         (b.dominantNewtonPoint (.id _) w) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have := P.flip_isReduced
   have hex (f : P.extendedAffineWeylGroup) := exists_isNormTranslation (σ := .id _) (w := f)
     (mk_mem_periodicPts one_pos (is_periodic_id 1 _))

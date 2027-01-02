@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 public import Mathlib.Data.Set.Card
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.CorootForm
 
 /-!
@@ -122,7 +121,7 @@ theorem admissibleSet_eq_of_mem_orbit {μ ν : N}
 
 /-- **The admissible set is finite.** -/
 theorem finite_admissibleSet (μ : N) : (b.admissibleSet μ).Finite := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have h : b.admissibleSet μ = ⋃ ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ,
       {f | b.IwahoriWeylBruhatLE f (P.cocharacterTranslation (.ofAdd ν))} := by
     ext f
