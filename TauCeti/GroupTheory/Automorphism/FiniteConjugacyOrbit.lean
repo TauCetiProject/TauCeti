@@ -115,6 +115,14 @@ theorem comp (h : HasFiniteConjugacyOrbitUnder H ρ) (f : K →* K') :
   have hx := DFunLike.congr_fun hk x
   simpa [map_mul, map_inv] using congrArg f hx
 
+/-- A homomorphism whose class is fixed by every automorphism in `H` fixing the class of `ρ` has
+finite orbit whenever `ρ` does: its stabilizer contains one of finite index. -/
+theorem of_stabilizer_le (h : HasFiniteConjugacyOrbitUnder H ρ) {τ : G →* K'}
+    (hτ : stabilizer H ρ.conjugacyClass ≤ stabilizer H τ.conjugacyClass) :
+    HasFiniteConjugacyOrbitUnder H τ := by
+  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex] at h ⊢
+  exact Subgroup.finiteIndex_of_le hτ
+
 /-- Transport the source and its automorphism subgroup along a multiplicative equivalence. -/
 theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
     HasFiniteConjugacyOrbitUnder (H.map (e.mulAutCongr).toMonoidHom)
@@ -146,6 +154,13 @@ theorem exists_pow_comp_eq [IsMulCommutative K] (h : HasFiniteConjugacyOrbitUnde
   simpa using (DFunLike.congr_fun hfix ((φ ^ n) x)).symm
 
 end HasFiniteConjugacyOrbitUnder
+
+/-- Postcomposition by an isomorphism of target groups preserves and reflects finiteness of
+conjugacy orbits. -/
+theorem hasFiniteConjugacyOrbitUnder_comp_mulEquiv_iff (f : K ≃* K') :
+    HasFiniteConjugacyOrbitUnder H (f.toMonoidHom.comp ρ) ↔ HasFiniteConjugacyOrbitUnder H ρ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp _⟩
+  simpa [← MonoidHom.comp_assoc] using h.comp f.symm.toMonoidHom
 
 /-- Pullback along a source isomorphism preserves and reflects finiteness of conjugacy orbits
 after transporting the automorphism subgroup. -/
