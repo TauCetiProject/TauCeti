@@ -351,9 +351,9 @@ theorem mem_intrinsicInterior_minExposedFace
 
 variable [ContinuousAdd E] [ContinuousSMul ℝ E]
 
-/-- In a convex polyhedron with continuous addition and real scalar multiplication, an exposed
-face has a point `x` of the polyhedron in its relative interior exactly when it is the minimal
-exposed face at `x`. -/
+/-- In a convex polyhedron with continuous addition and real scalar multiplication, a set
+`F` is exposed in the polyhedron and contains its point `x` in its relative interior exactly
+when `F` is the minimal exposed face at `x`. -/
 theorem isExposed_and_mem_intrinsicInterior_iff_eq_minExposedFace
     (hP : IsConvexPolyhedron P) {F : Set E} {x : E} (hx : x ∈ P) :
     IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F ↔ F = P.minExposedFace ℝ x := by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Convex.Polytope.Basic
 public import TauCeti.Geometry.Convex.Tessellation.Basic
 
 import TauCeti.Analysis.Convex.Exposed
@@ -459,6 +460,61 @@ private theorem IsCell.sum_mul_neg_one_pow_finrank_direction_of_subsingleton
   rw [heval]
   simp only [Set.indicator_apply, Pi.one_apply, Subsingleton.mem_iff_nonempty]
 
+open Classical in
+/-- The slice identities for the compact convex set `K` give its alternating cell count. -/
+private theorem euler_cells_step {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] {ι : Type*} [Fintype ι] {C : ι → Set V}
+    {A : ι → AffineSubspace ℝ V} {n : ι → ℤ} (hcell : ∀ i, IsCell (C i) (A i))
+    {K : Set V} (hKc : Convex ℝ K) (hKk : IsCompact K)
+    (f : V →L[ℝ] ℝ) {e : V} (he : f e = 1)
+    (hSlices : ∀ t, (∑ i : {i // (slice f e t (C i)).Nonempty}, n i *
+        (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) (A i)).direction) =
+      if (slice f e t K).Nonempty then 1 else 0) :
+    ∑ i, n i * (-1 : ℤ) ^ finrank ℝ (A i).direction = if K.Nonempty then 1 else 0 := by
+  let p : ι → V := fun i => (hcell i).nonempty.choose
+  have hp : ∀ i, p i ∈ C i := fun i => (hcell i).nonempty.choose_spec
+  let cst : ι → Prop := fun i => ∀ v ∈ (A i).direction, f v = 0
+  let a : ι → ℝ := fun i => sInf (f '' C i)
+  let b : ι → ℝ := fun i => sSup (f '' C i)
+  let c : ι → ℝ := fun i => f (p i)
+  let hw : ι → ℝ → ℤ := fun i t =>
+    if cst i then (-1 : ℤ) ^ finrank ℝ (A i).direction * Set.indicator {c i} 1 t
+    else (-1 : ℤ) ^ (finrank ℝ (A i).direction - 1) * Set.indicator (Ioo (a i) (b i)) 1 t
+  have hab : ∀ i, ¬ cst i → a i < b i := fun i hi =>
+    ((hcell i).image_eq_Ioo f hi).2
+  have hslice : ∀ t, ∑ i, n i * hw i t = Set.indicator (f '' K) 1 t := by
+    intro t
+    -- rewrite the subtype sum as a sum over all indices of n i * hw i t
+    have hsub : ∑ i : {i // (slice f e t (C i)).Nonempty}, n i *
+        (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) (A i)).direction =
+        ∑ i, n i * hw i t := by
+      have hweight (i : ι) : hw i t =
+          if (slice f e t (C i)).Nonempty then
+            (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) (A i)).direction
+          else 0 := by
+        simpa only [hw, cst, a, b, c] using
+          ((hcell i).ite_neg_one_pow_finrank_direction_comap_sliceMap f he t (hp i)).symm
+      symm
+      refine Finset.sum_congr_set {i | (slice f e t (C i)).Nonempty} _ _
+        (fun i hi => ?_) (fun i hi => ?_)
+      · have hs : (slice f e t (C i)).Nonempty := hi
+        rw [hweight, ite_eq_left hs]
+      · have hs : ¬ (slice f e t (C i)).Nonempty := hi
+        rw [hweight, ite_eq_right hs, mul_zero]
+    rw [← hsub, hSlices t]
+    by_cases hne : (slice f e t K).Nonempty
+    · rw [ite_eq_left hne, Set.indicator_of_mem ((slice_nonempty_iff f he t K).1 hne),
+        Pi.one_apply]
+    · rw [ite_eq_right hne,
+        Set.indicator_of_notMem (fun h => hne ((slice_nonempty_iff f he t K).2 h))]
+  simpa only [Set.image_nonempty] using
+      sum_mul_neg_one_pow_eq_ite (fun i => finrank ℝ (A i).direction) n cst a b c (f '' K)
+        (hKc.linear_image f.toLinearMap).isPreconnected (hKk.image f.continuous) hab
+        (fun i hi h0 => hi (by
+          dsimp only [cst]
+          rw [Submodule.finrank_eq_zero.mp h0]
+          simp)) hslice
+
 /-- If an integer combination of the indicators of finitely many cells is the indicator of a
 compact convex set `K`, the same combination of the signs `(-1) ^ dim` is `1` when `K` is
 nonempty and `0` otherwise. -/
@@ -494,63 +550,20 @@ private theorem euler_cells_aux : ∀ m : ℕ,
       have h := Module.Dual.finrank_ker_add_one_of_ne_zero hf
       dsimp only [W]
       omega
-    let p : ι → V := fun i => (hcell i).nonempty.choose
-    have hp : ∀ i, p i ∈ C i := fun i => (hcell i).nonempty.choose_spec
-    let cst : ι → Prop := fun i => ∀ v ∈ (A i).direction, f v = 0
-    let a : ι → ℝ := fun i => sInf (f '' C i)
-    let b : ι → ℝ := fun i => sSup (f '' C i)
-    let c : ι → ℝ := fun i => f (p i)
-    let hw : ι → ℝ → ℤ := fun i t =>
-      if cst i then (-1 : ℤ) ^ finrank ℝ (A i).direction * Set.indicator {c i} 1 t
-      else (-1 : ℤ) ^ (finrank ℝ (A i).direction - 1) * Set.indicator (Ioo (a i) (b i)) 1 t
-    have hab : ∀ i, ¬ cst i → a i < b i := fun i hi =>
-      ((hcell i).image_eq_Ioo f hi).2
-    -- the slice identity
-    have hslice : ∀ t, ∑ i, n i * hw i t = Set.indicator (f '' K) 1 t := by
-      intro t
-      let ι' := {i : ι // (slice f e t (C i)).Nonempty}
-      have hIH := ih m (Nat.lt_succ_self m) hW
-        (fun i : ι' => slice f e t (C i))
-        (fun i : ι' => AffineSubspace.comap (sliceMap f e t) (A i))
-        (fun i : ι' => n i)
-        (fun i => IsCell.preimage_of_nonempty (sliceMap f e t) (injective_sliceMap f e t)
-          (hcell i) i.property)
-        (slice f e t K)
-        (hKc.affine_preimage _)
-        ((ContinuousAffineMap.isClosedEmbedding_of_injective
-            (f := ⟨sliceMap f e t, (sliceMap f e t).continuous_of_finiteDimensional⟩)
-            (injective_sliceMap f e t)).isCompact_preimage hKk)
-        (sum_indicator_slice C n K hsum f e t)
-      -- rewrite the subtype sum as a sum over all indices of n i * hw i t
-      have hsub : ∑ i : ι', n i *
-          (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) (A i)).direction =
-          ∑ i, n i * hw i t := by
-        have hweight (i : ι) : hw i t =
-            if (slice f e t (C i)).Nonempty then
-              (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) (A i)).direction
-            else 0 := by
-          simpa only [hw, cst, a, b, c] using
-            ((hcell i).ite_neg_one_pow_finrank_direction_comap_sliceMap f he t (hp i)).symm
-        symm
-        refine Finset.sum_congr_set {i | (slice f e t (C i)).Nonempty} _ _
-          (fun i hi => ?_) (fun i hi => ?_)
-        · have hs : (slice f e t (C i)).Nonempty := hi
-          rw [hweight, ite_eq_left hs]
-        · have hs : ¬ (slice f e t (C i)).Nonempty := hi
-          rw [hweight, ite_eq_right hs, mul_zero]
-      rw [← hsub, hIH]
-      by_cases hne : (slice f e t K).Nonempty
-      · rw [ite_eq_left hne, Set.indicator_of_mem ((slice_nonempty_iff f he t K).1 hne),
-          Pi.one_apply]
-      · rw [ite_eq_right hne,
-          Set.indicator_of_notMem (fun h => hne ((slice_nonempty_iff f he t K).2 h))]
-    simpa only [Set.image_nonempty] using
-      sum_mul_neg_one_pow_eq_ite (fun i => finrank ℝ (A i).direction) n cst a b c (f '' K)
-        (hKc.linear_image f.toLinearMap).isPreconnected (hKk.image f.continuous) hab
-        (fun i hi h0 => hi (by
-          dsimp only [cst]
-          rw [Submodule.finrank_eq_zero.mp h0]
-          simp)) hslice
+    apply euler_cells_step hcell hKc hKk f he
+    intro t
+    exact ih m (Nat.lt_succ_self m) hW
+      (fun i : {i // (slice f e t (C i)).Nonempty} => slice f e t (C i))
+      (fun i => AffineSubspace.comap (sliceMap f e t) (A i))
+      (fun i => n i)
+      (fun i => IsCell.preimage_of_nonempty (sliceMap f e t) (injective_sliceMap f e t)
+        (hcell i) i.property)
+      (slice f e t K)
+      (hKc.affine_preimage _)
+      ((ContinuousAffineMap.isClosedEmbedding_of_injective
+          (f := ⟨sliceMap f e t, (sliceMap f e t).continuous_of_finiteDimensional⟩)
+          (injective_sliceMap f e t)).isCompact_preimage hKk)
+      (sum_indicator_slice C n K hsum f e t)
 
 end MainProof
 
@@ -558,13 +571,14 @@ section Faces
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The relative interior of a nonempty convex polytope is a cell in its affine span. -/
-private theorem isCell_intrinsicInterior {F : Set E} (hFp : IsConvexPolytope F)
+/-- The relative interior of a nonempty bounded convex set with finite-dimensional vector
+span is a cell in its affine span. -/
+private theorem isCell_intrinsicInterior {F : Set E}
+    [FiniteDimensional ℝ (vectorSpan ℝ F)] (hFc : Convex ℝ F) (hFb : IsBounded F)
     (hne : F.Nonempty) : IsCell (intrinsicInterior ℝ F) (affineSpan ℝ F) := by
-  have : FiniteDimensional ℝ (vectorSpan ℝ F) := hFp.finiteDimensional_vectorSpan
-  refine ⟨intrinsicInterior_subset_affineSpan, ?_, hFp.convex.intrinsicInterior,
-    hFp.isCompact.isBounded.subset intrinsicInterior_subset, ?_⟩
-  · exact (hFp.convex.intrinsicInterior_nonempty).2 hne
+  refine ⟨intrinsicInterior_subset_affineSpan, ?_, hFc.intrinsicInterior,
+    hFb.subset intrinsicInterior_subset, ?_⟩
+  · exact (hFc.intrinsicInterior_nonempty).2 hne
   · intro x hx
     exact intrinsicInterior_mem_nhdsWithin_affineSpan hx
 
@@ -624,7 +638,9 @@ private theorem sum_exposed_eq_one_of_finiteDimensional {K : Set E} (hK : IsConv
   have hcell : ∀ F : SF, IsCell (C F) (A F) := by
     intro F
     have hF := (mem_toFinset_finite_nonemptyExposedFaces hK).1 F.property
-    exact isCell_intrinsicInterior (hK.of_isExposed hF.1) hF.2
+    have hFp := hK.of_isExposed hF.1
+    have := hFp.finiteDimensional_vectorSpan
+    exact isCell_intrinsicInterior hFp.convex hFp.isCompact.isBounded hF.2
   have hsum := sum_indicator_intrinsicInterior hK
   have hmain := euler_cells_aux (finrank ℝ E) (V := E) rfl C A (fun _ => 1) hcell K
     hK.convex hK.isCompact hsum
@@ -693,8 +709,8 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
 
 /-- The **Euler relation** for a nonempty compact convex polytope `K` in a real normed
 space: the alternating sum of its `k`-dimensional face counts over `0 ≤ k ≤ dim K` is `1`.
-Each count is the cardinality of a finite set by `Set.IsConvexPolytope.finite_faces`.
-The top-dimensional faces include `K` itself by `TauCeti.self_mem_faces`. -/
+Each count is the cardinality of a finite set by `TauCeti.IsConvexPolyhedron.finite_faces`,
+since a convex polytope is a convex polyhedron. -/
 theorem _root_.Set.IsConvexPolytope.sum_neg_one_pow_mul_ncard_faces_eq_one
     {K : TopologicalSpace.NonemptyCompacts E}
     (hK : IsConvexPolytope (K : Set E)) :

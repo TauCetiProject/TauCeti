@@ -97,7 +97,7 @@ end AffineMap
 
 namespace AffineEquiv
 
-/-- An affine equivalence preserves the dimension of the vector span of a set. -/
+/-- An affine equivalence preserves the finrank of the vector span of a set. -/
 @[simp]
 theorem finrank_vectorSpan_image {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCommGroup V₁] [Module k V₁]
     [AddTorsor V₁ P₁] [AddCommGroup V₂] [Module k V₂] [AddTorsor V₂ P₂] (e : P₁ ≃ᵃ[k] P₂)
