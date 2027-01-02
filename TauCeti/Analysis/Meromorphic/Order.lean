@@ -37,7 +37,9 @@ meromorphic order to every point of `closedBall c R`.
   translation by a period.
 
 * `MeromorphicAt.meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul`: a nonzero residue limit
-  forces meromorphic order exactly `-1`.
+  forces meromorphic order exactly `-1`, and
+  `MeromorphicAt.meromorphicOrderAt_lt_zero_iff_of_tendsto_sub_smul`: if the residue limit exists,
+  there is a pole if and only if it is nonzero.
 * `Filter.BoundedAtFilter.meromorphicOrderAt_nonneg`: boundedness on a punctured neighbourhood
   forces nonnegative meromorphic order.
 * `exists_meromorphicOrderAt_eq_neg_succ_of_lt_zero`: a negative meromorphic order is `-(m + 1)`
@@ -160,8 +162,10 @@ theorem AnalyticAt.meromorphicOrderAt_eq_sub_of_neg
 
 open Filter Metric Topology
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {f : 𝕜 → E} {c : 𝕜} {R : ℝ}
+section SimplePole
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {f : 𝕜 → E} {c : 𝕜}
 
 /-- A meromorphic function has an exact simple pole if multiplying by the displacement from
 that point gives a nonzero punctured limit. -/
@@ -175,6 +179,29 @@ theorem MeromorphicAt.meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul
   rw [meromorphicOrderAt_smul hm hf, meromorphicOrderAt_id_sub_const] at h
   exact (WithTop.add_left_inj (by simp : (1 : WithTop ℤ) ≠ ⊤)).mp
     (h.trans (by norm_num : (0 : WithTop ℤ) = 1 + (-1 : ℤ)))
+
+/-- **Detecting a pole by its residue.** Let `f` be meromorphic at `c` and let `(z - c) • f z` have
+a punctured limit `a` at `c`, so that `f` has at most a simple pole there. Then `f` has a pole at
+`c` if and only if `a ≠ 0`. -/
+theorem MeromorphicAt.meromorphicOrderAt_lt_zero_iff_of_tendsto_sub_smul
+    (hf : MeromorphicAt f c) {a : E}
+    (hlim : Tendsto (fun z ↦ (z - c) • f z) (𝓝[≠] c) (𝓝 a)) :
+    meromorphicOrderAt f c < 0 ↔ a ≠ 0 := by
+  refine ⟨?_, fun ha ↦ ?_⟩
+  · rintro hneg rfl
+    have hm : MeromorphicAt (fun z : 𝕜 ↦ z - c) c := by fun_prop
+    have h := (tendsto_zero_iff_meromorphicOrderAt_pos (hm.smul hf)).mp hlim
+    rw [meromorphicOrderAt_smul hm hf, meromorphicOrderAt_id_sub_const] at h
+    lift meromorphicOrderAt f c to ℤ using hneg.ne_top with n
+    norm_cast at h hneg
+    omega
+  · rw [hf.meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul ha hlim]
+    exact_mod_cast (by norm_num : (-1 : ℤ) < 0)
+
+end SimplePole
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {f : 𝕜 → E} {c : 𝕜} {R : ℝ}
 
 /-- If `f` is meromorphic on `closedBall c R` and has finite meromorphic order at every point of
 the bounding sphere `sphere c R`, then `f` has finite meromorphic order throughout

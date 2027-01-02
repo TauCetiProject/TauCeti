@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.Height.Local.GeneralLinear
 public import TauCeti.NumberTheory.Height.Adelic.Tuple
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.Height.Matrix
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
@@ -37,6 +39,8 @@ norm of the empty matrix is `0`.
 
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_le`: the height is submultiplicative.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_inv`: it is invariant under inversion.
+* `Matrix.GeneralLinearGroup.dualAugmentedHeight_inverseTranspose`: it is invariant under
+  `g ↦ (g⁻¹)ᵀ`.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_conj_le`: the height of `k * g * k⁻¹` is at most
   the height of `g` times the square of the height of `k`.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_le_of_map_snd_eq_one`: replacing the finite
@@ -53,6 +57,10 @@ norm of the empty matrix is `0`.
 * `Matrix.GeneralLinearGroup.exists_row_eq_hasModerateGrowth_dualAugmentedHeight`: nonzero vectors
   over `K` are rows of invertible matrices over `K` whose height is bounded by a power of the affine
   height of the vector.
+* `Matrix.GeneralLinearGroup.hasModerateGrowth_ideleNorm_det_rpow`: every real power of
+  `|det g|` is bounded by a multiple of a power of the height of `g`, and
+  `Matrix.GeneralLinearGroup.exists_forall_ideleNorm_det_rpow_le`: this is uniform for exponents in
+  a bounded interval.
 * `Matrix.GeneralLinearGroup.exists_dualAugmentedHeight_transvectionUnit_le`: elementary matrices
   with parameter in a compact set of adeles have bounded height.
 
@@ -65,7 +73,7 @@ norm of the empty matrix is `0`.
 public section
 
 open Function Height IsDedekindDomain NumberField TauCeti TauCeti.GlobalNumberFields
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing NNReal
 
 namespace Matrix.GeneralLinearGroup
 
@@ -111,6 +119,18 @@ theorem continuous_dualAugmentedHeight : Continuous (dualAugmentedHeight : GL ι
 theorem dualAugmentedHeight_inv (g : GL ι 𝔸[K]) :
     dualAugmentedHeight g⁻¹ = dualAugmentedHeight g := by
   rw [dualAugmentedHeight, entriesAndInv_inv, adelicTupleHeight_comp_equiv, dualAugmentedHeight]
+
+/-- **The dual-augmented height is invariant under the inverse transpose.** -/
+@[simp]
+theorem dualAugmentedHeight_inverseTranspose (g : GL ι 𝔸[K]) :
+    dualAugmentedHeight (inverseTranspose g) = dualAugmentedHeight g := by
+  have h : (inverseTranspose g).entriesAndInv = g.entriesAndInv ∘
+      ((Equiv.prodComm ι ι).sumCongr (Equiv.prodComm ι ι)).trans (Equiv.sumComm _ _) := by
+    ext (p | p)
+    · simp [coe_inverseTranspose]
+    · rw [entriesAndInv_inr, coe_inv_inverseTranspose]
+      simp
+  rw [dualAugmentedHeight, h, adelicTupleHeight_comp_equiv, dualAugmentedHeight]
 
 /-- If the finite component of `g` is `1`, the local factors of the height of `g` at the finite
 places are `1`. -/
@@ -256,6 +276,45 @@ theorem exists_row_eq_hasModerateGrowth_dualAugmentedHeight (i : ι) :
   refine (mulHeightAff_le_prod_mulHeight₁ _).trans ?_
   refine (Finset.prod_le_prod₀ (fun _ _ ↦ mulHeight₁_nonneg _) fun s _ ↦ hh ξ s).trans_eq ?_
   rw [Finset.prod_const, Finset.card_univ, pow_mul]
+
+/-- **Every real power of `|det g|` has moderate growth** in `g ∈ GL_ι(𝔸_K)`: it is at most a
+multiple of a power of the height of `g`. -/
+theorem hasModerateGrowth_ideleNorm_det_rpow (r : ℝ) :
+    HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ)
+      fun g ↦ ((ideleNorm (det g) : ℝ≥0) : ℝ) ^ r := by
+  have h0 (g : GL ι 𝔸[K]) : 0 ≤ dualAugmentedHeight g := (dualAugmentedHeight_pos g).le
+  -- the determinant is a polynomial in the entries
+  have h1 : HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ)
+      fun g ↦ ((ideleNorm (det g) : ℝ≥0) : ℝ) := by
+    let p : MvPolynomial ((ι × ι) ⊕ (ι × ι)) K :=
+      MvPolynomial.rename Sum.inl (Matrix.mvPolynomialX ι ι K).det
+    obtain ⟨C, -, hC⟩ := exists_adelicTupleHeight_aeval_le (κ := Unit) (p := fun _ ↦ p)
+      fun _ ↦ le_rfl
+    refine (HasModerateGrowth.iff_nat one_le_dualAugmentedHeight).2 ⟨C, p.totalDegree, fun g ↦ ?_⟩
+    rw [Real.norm_of_nonneg (NNReal.coe_nonneg _)]
+    refine (coe_ideleNorm_le_adelicTupleHeight (i := ()) ?_).trans (hC g.entriesAndInv)
+    have he : g.entriesAndInv ∘ Sum.inl = fun p ↦ (g : Matrix ι ι 𝔸[K]) p.1 p.2 :=
+      funext (entriesAndInv_inl g)
+    rw [MvPolynomial.aeval_rename, he, AlgHom.map_det, Matrix.mvPolynomialX_mapMatrix_aeval,
+      val_det_apply]
+  obtain hr | hr := le_total 0 r
+  · exact h1.rpow_const h0 hr
+  · have h2 := (h1.comp (φ := fun g ↦ g⁻¹) (F := dualAugmentedHeight)
+      (by simpa only [Function.comp_def, dualAugmentedHeight_inv] using .height h0) h0).rpow_const
+        h0 (neg_nonneg.2 hr)
+    exact h2.of_norm_le fun g ↦ by simp [Real.rpow_neg, Real.inv_rpow]
+
+variable (K ι) in
+/-- The powers `|det g| ^ r` with `r` in a bounded interval are at most `C H(g) ^ N`, with the same
+`C` and `N` for all `r`, where `H(g)` is the height of `g`. -/
+theorem exists_forall_ideleNorm_det_rpow_le (a b : ℝ) :
+    ∃ (C : ℝ) (N : ℕ), 0 ≤ C ∧ ∀ r ∈ Set.Icc a b, ∀ g : GL ι 𝔸[K],
+      ((ideleNorm (det g) : ℝ≥0) : ℝ) ^ r ≤ C * dualAugmentedHeight g ^ N := by
+  obtain ⟨C, N, hC, h⟩ := ((hasModerateGrowth_ideleNorm_det_rpow (ι := ι) (K := K) a).add
+    (hasModerateGrowth_ideleNorm_det_rpow b) one_le_dualAugmentedHeight).exists_nonneg_nat
+      one_le_dualAugmentedHeight
+  exact ⟨C, N, hC, fun r hr g ↦ (Real.rpow_le_rpow_add_rpow_of_mem_Icc
+    (coe_ideleNorm_pos _) hr).trans ((Real.le_norm_self _).trans (h g))⟩
 
 variable (ι) in
 /-- The elementary matrices with parameter in a compact set of adeles have bounded height. -/

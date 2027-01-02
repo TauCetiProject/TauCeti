@@ -33,7 +33,9 @@ These series are used in the Rankin–Selberg integrals for `GL_n × GL_n`; thei
 over the rational points of a maximal parabolic subgroup, is in
 `TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Unfolding`. The continuation in `s`,
 the functional equation and the residues are in
-`TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Continuation`.
+`TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Continuation`, the growth in `g` is in
+`TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Growth`, and integrals against the
+series are in `TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Integral`.
 
 ## Main definitions
 

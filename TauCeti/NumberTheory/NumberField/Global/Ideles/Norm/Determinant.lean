@@ -34,6 +34,7 @@ the second for complex powers `|det g| ^ s`.
   `z`, read as a scalar matrix of size `n`.
 * `Matrix.GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow`:
   `|det ᵗg⁻¹| ^ s = |det g| ^ (-s)`.
+* `Matrix.GeneralLinearGroup.continuous_ideleNorm_det_cpow`: `|det g| ^ s` is continuous in `g`.
 -/
 
 public section
@@ -87,5 +88,12 @@ theorem ideleNorm_det_inverseTranspose_cpow (g : GL ι 𝔸[K]) (s : ℂ) :
       (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ (-s) := by
   rw [det_inverseTranspose, map_inv, Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
     Complex.inv_cpow_ofReal_nonneg (NNReal.coe_nonneg _), ← Complex.cpow_neg]
+
+/-- The complex power `|det g| ^ s` is continuous in `g ∈ GL_ι(𝔸)`. -/
+theorem continuous_ideleNorm_det_cpow (s : ℂ) :
+    Continuous fun g : GL ι 𝔸[K] ↦ (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s :=
+  (Complex.continuous_ofReal.comp (continuous_coe_ideleNorm.comp
+    Matrix.GeneralLinearGroup.continuous_det)).cpow continuous_const fun _ ↦
+      Complex.ofReal_mem_slitPlane.2 (coe_ideleNorm_pos _)
 
 end Matrix.GeneralLinearGroup
