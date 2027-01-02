@@ -42,6 +42,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   is finitely generated.
 * `Representation.finite_asModule_lift`: the module of a representation of a free monoid is finitely
   generated if a finite set lies in no proper submodule stable under the generators.
+* `Representation.IntertwiningMap.equivAlgEnd_apply`: on elements, Mathlib's algebra equivalence
+  `equivAlgEnd` is `equivLinearMapAsModule`.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff`: the kernel of the attached
@@ -292,6 +294,15 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply
     (f : ρ.asModule →ₗ[k[G]] σ.asModule) (v : V) :
     ((_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ).symm f) v =
       σ.asModuleEquiv (f (ρ.asModuleEquiv.symm v)) :=
+  (rfl)
+
+/-- On elements, the algebra equivalence `Representation.IntertwiningMap.equivAlgEnd` is the linear
+equivalence `Representation.IntertwiningMap.equivLinearMapAsModule`. -/
+@[simp]
+theorem _root_.Representation.IntertwiningMap.equivAlgEnd_apply
+    (f : _root_.Representation.IntertwiningMap ρ ρ) :
+    _root_.Representation.IntertwiningMap.equivAlgEnd ρ f =
+      _root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ ρ f :=
   (rfl)
 
 /-- **Surjectivity transfers across the module dictionary.** The `k[G]`-linear map that

@@ -68,13 +68,6 @@ private theorem exists_nonempty_linearEquiv_of_isSimpleModule
   exact ⟨i, ⟨(TauCeti.Representation.asModuleLinearEquivOfEquiv e).symm.trans
     U.asModuleEquivAsSubmodule⟩⟩
 
-omit [ρ.IsSemisimpleRepresentation] in
-/-- On elements, the algebra equivalence `IntertwiningMap.equivAlgEnd` is the linear equivalence
-`IntertwiningMap.equivLinearMapAsModule`. This unfolds the definition of the former. -/
-private theorem equivAlgEnd_apply (T : IntertwiningMap ρ ρ) :
-    IntertwiningMap.equivAlgEnd ρ T = IntertwiningMap.equivLinearMapAsModule ρ ρ T :=
-  rfl
-
 variable (ρ) in
 /-- **The commutant of a semisimple representation.** Let `σ i` be pairwise inequivalent
 irreducible representations whose endomorphisms are scalars, for instance absolutely irreducible
@@ -107,8 +100,8 @@ theorem commutantEquiv_apply_apply (hσ : ∀ i, (σ i).IsIrreducible)
     ρ.commutantEquiv hσ hEnd hσσ hρ T i f = T.comp f := by
   simp only [commutantEquiv, AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply,
     LinearEquiv.conjAlgEquiv_apply_apply, LinearEquiv.symm_symm]
-  rw [LinearEquiv.symm_apply_eq, IntertwiningMap.equivLinearMapAsModule_comp, equivAlgEnd_apply,
-    TauCeti.endAlgEquivPiEnd_apply]
+  rw [LinearEquiv.symm_apply_eq, IntertwiningMap.equivLinearMapAsModule_comp,
+    IntertwiningMap.equivAlgEnd_apply, TauCeti.endAlgEquivPiEnd_apply]
 
 /-- The endomorphism of `ρ` with given actions `a i` on the multiplicity spaces sends `f w`, for an
 equivariant map `f : σ i → ρ`, to `a i f w`. This determines it, by
