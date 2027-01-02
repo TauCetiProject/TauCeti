@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -161,8 +159,7 @@ theorem weylPoint_adDerivationLieEquiv (t : IsSl2Triple h e f) (g : WithConv (H 
 
 omit [Algebra.FiniteType k H] in
 /-- Two homomorphisms from `SL₂` agree on root subgroups `x_ij` and `x_i'j'` if they send the unit
-tangent vectors of these to the same vector, because a homomorphism from `𝔾ₐ` is determined by its
-differential. -/
+tangent vectors of these to the same vector. -/
 private theorem mapDomain_rootSubgroupPoints_eq
     {φ ψ : CommHopfAlgCat.of k H ⟶ SpecialLinear.coordinateHopfAlgebra k 2}
     {i j i' j' : Fin 2} {hij : i ≠ j} {hij' : i' ≠ j'}
@@ -174,12 +171,8 @@ private theorem mapDomain_rootSubgroupPoints_eq
     BialgHom.mapDomain φ.hom (SpecialLinear.rootSubgroupPoints hij p) =
       BialgHom.mapDomain ψ.hom (SpecialLinear.rootSubgroupPoints hij' p) := by
   have h : φ ≫ SpecialLinear.rootSubgroupCoordinateMap hij =
-      ψ ≫ SpecialLinear.rootSubgroupCoordinateMap hij' := by
-    refine CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
-      (AdditiveGroup.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k) _ _
-      (LieHom.ext fun d ↦ ?_)
-    rw [derivationCompLieHom_apply, derivationCompLieHom_apply,
-      AdditiveGroup.derivationComp_eq_smul, hφψ, ← AdditiveGroup.derivationComp_eq_smul]
+      ψ ≫ SpecialLinear.rootSubgroupCoordinateMap hij' :=
+    CommHopfAlgCat.hom_ext (BialgHom.eq_of_derivationComp_gaTangentLinearEquiv_symm_one_eq hφψ)
   rw [← SpecialLinear.mapDomain_rootSubgroupCoordinateMap,
     ← SpecialLinear.mapDomain_rootSubgroupCoordinateMap, ← MonoidHom.comp_apply,
     ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp,

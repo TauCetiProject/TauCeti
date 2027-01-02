@@ -8,11 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
-import TauCeti.Algebra.Group.UniqueProds.TorsionFree
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Tangent vectors of a torus determine homomorphisms, conjugations and cocharacters
@@ -23,15 +24,16 @@ is an affine group and `D(X)` is the diagonalizable group with character group `
 character `x` of `D(X)` to `c x`.
 
 A rational point `g` of `G` that acts on `D(X)` through an endomorphism `w` of `X` acts on these
-tangent vectors by `c ↦ c ∘ w`. Over a field of characteristic zero a homomorphism from a connected
-group is determined by its differential, so for a torus `D(X)` the converse holds: whether `g`
-normalizes the torus, and how it acts on the characters, can be read off from the adjoint action of
-`g` on the tangent vectors. For the same reason, a cocharacter of `G` whose tangent vector is
+tangent vectors by `c ↦ c ∘ w`. Over a domain of characteristic zero a homomorphism from a torus is
+determined by its differential, so for a torus `D(X)` the converse holds: whether `g` normalizes the
+torus, and how it acts on the characters, can be read off from the adjoint action of `g` on the
+tangent vectors. Over a field of characteristic zero, a cocharacter of `G` whose tangent vector is
 tangent to a closed subgroup `D(X)` takes values in `D(X)`.
 
 ## Main results
 
-* `BialgHom.tangentVector_left_inj`: a homomorphism from a torus is determined by its tangent vectors.
+* `BialgHom.tangentVector_left_inj`: a homomorphism from a torus is determined by its tangent
+  vectors.
 * `BialgHom.conjugatesBy_iff_forall_basePointsRepresentation_tangentVector`: a point acts on a torus
   through `w` exactly when it acts on the tangent vectors by `c ↦ c ∘ w`.
 * `BialgHom.exists_cocharacter_eq_of_cotangentLinearEquiv_tangentVector_eq`: a cocharacter of `G`
@@ -52,46 +54,63 @@ universe u
 
 namespace BialgHom
 
-attribute [local instance] Derivation.adjointComodule
+section Torus
 
-variable {k H X : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H] [AddCommGroup X]
-  [Module.Finite ℤ X] [Module.IsTorsionFree ℤ X]
-  {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
+variable {R H X : Type*} [CommRing R] [IsDomain R] [CharZero R] [CommRing H] [AddCommGroup X]
+  [Module.Free ℤ X]
 
 /-- **A homomorphism from a torus is determined by its tangent vectors** in characteristic zero: two
-homomorphisms `D(X) → G` with the same differentials agree, if `X` is finitely generated and torsion
-free. -/
+homomorphisms `D(X) → G` with the same differentials agree, if `X` is free. This holds over every
+domain over which the coordinate ring of `G` is torsion-free. -/
 @[simp]
-theorem tangentVector_left_inj {π' : H →ₐc[k] MonoidAlgebra k (Multiplicative X)} :
+theorem tangentVector_left_inj [Bialgebra R H] [Module.IsTorsionFree R H]
+    {π π' : H →ₐc[R] MonoidAlgebra R (Multiplicative X)} :
     tangentVector π = tangentVector π' ↔ π = π' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  have : Group.FG (Multiplicative X) :=
-    AddGroup.fg_iff_mul_fg.mp (Module.Finite.iff_addGroup_fg.mp inferInstance)
-  have : Algebra.FiniteType k (CommHopfAlgCat.of k (MonoidAlgebra k (Multiplicative X))) :=
-    inferInstanceAs (Algebra.FiniteType k (MonoidAlgebra k (Multiplicative X)))
-  refine congrArg CommHopfAlgCat.Hom.hom
-    (_root_.CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
-      (DiagonalizableGroup.geometricallyConnected_coordinateRing k
-        (FGCommGrpCat.of (Multiplicative X)))
-      (CommHopfAlgCat.ofHom π) (CommHopfAlgCat.ofHom π') (LieHom.ext fun d ↦ ?_))
-  obtain ⟨c, rfl⟩ := (tangentLinearEquiv k X k).symm.surjective d
-  simpa using congrArg (Derivation.cotangentLinearEquiv (B := k)) (LinearMap.congr_fun h c)
+  -- The additive maps `X → R` separate the characters. So the weight spaces of `D(X)` on the
+  -- functions on `G` are the joint eigenspaces of the differentiated action, and these weight
+  -- spaces determine the homomorphism.
+  have hinj : Function.Injective fun (x : Multiplicative X) (c : X →ₗ[ℤ] R) ↦ c x.toAdd := by
+    refine fun x y h ↦ Multiplicative.toAdd.injective (sub_eq_zero.mp
+      ((Module.forall_dual_apply_eq_zero_iff ℤ _).mp fun β ↦ ?_))
+    simpa [sub_eq_zero] using congrFun h (Algebra.linearMap ℤ R ∘ₗ β)
+  have key (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)) (x : Multiplicative X) :
+      weightSpace H π.toCoalgHom x =
+        ⨅ c : X →ₗ[ℤ] R, (Comodule.differential (R := R) (H := H) (M := H)
+          (Derivation.cotangentLinearEquiv (B := R) (tangentVector π c))).eigenspace
+            (c x.toAdd) := by
+    classical
+    refine (iInf_eigenspace_eq_of_iSup_eq_top _ (fun y ↦ le_iInf fun c ↦ ?_)
+      (isInternal_weightSpace H π.toCoalgHom).submodule_iSup_eq_top hinj x).symm
+    have hy := weightSpace_le_eigenspace_differential H π ((tangentLinearEquiv R X R).symm c) y
+    rwa [← cotangentLinearEquiv_tangentVector, ← ofAdd_toAdd y,
+      algEquivSelf_tangentLinearEquiv_symm_single] at hy
+  have hπ : π.toCoalgHom = π'.toCoalgHom :=
+    eq_of_forall_weightSpace_self_eq fun x ↦ by rw [key, key, h]
+  exact BialgHom.ext fun x ↦ DFunLike.congr_fun hπ x
 
+attribute [local instance] Derivation.adjointComodule in
 /-- **The action of a rational point on a torus is determined by its adjoint action on the tangent
 vectors**, in characteristic zero: `g` acts on the characters of `D(X)` through `w` if and only if
 `Ad(g)` sends the tangent vector that differentiates `x` to `c x` to the one that differentiates `x`
 to `c (w x)`. -/
-theorem conjugatesBy_iff_forall_basePointsRepresentation_tangentVector
-    [Module.Finite k (Bialgebra.CotangentSpace k H)] {g : WithConv (H →ₐ[k] k)} {w : X →+ X} :
-    π.ConjugatesBy g w.toMultiplicative ↔ ∀ c : X →ₗ[ℤ] k,
-      Comodule.basePointsRepresentation (H := H) (Dual k (Bialgebra.CotangentSpace k H)) g
+theorem conjugatesBy_iff_forall_basePointsRepresentation_tangentVector [HopfAlgebra R H]
+    [Module.IsTorsionFree R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)} {g : WithConv (H →ₐ[R] R)} {w : X →+ X} :
+    π.ConjugatesBy g w.toMultiplicative ↔ ∀ c : X →ₗ[ℤ] R,
+      Comodule.basePointsRepresentation (H := H) (Dual R (Bialgebra.CotangentSpace R H)) g
         (tangentVector π c) = tangentVector π (c ∘ₗ w.toIntLinearMap) := by
   refine ⟨fun h c ↦ h.basePointsRepresentation_tangentVector c, fun h ↦ ?_⟩
   rw [conjugatesBy_iff_comp_pointConjugationBialgEquiv, ← tangentVector_left_inj]
   refine LinearMap.ext fun c ↦ ?_
   rw [← basePointsRepresentation_tangentVector, h, tangentVector_mapDomainBialgHom_comp]
 
-omit [Module.Finite ℤ X] [Module.IsTorsionFree ℤ X] in
+end Torus
+
+variable {k H X : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H] [AddCommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
+
 /-- **A cocharacter of `G` whose tangent vector is tangent to a closed subgroup `D(X)` is a
 cocharacter of `D(X)`**, in characteristic zero. In particular, if the tangent vector differentiates
 each character `x` to `c x`, then the numbers `c x` are integers. -/

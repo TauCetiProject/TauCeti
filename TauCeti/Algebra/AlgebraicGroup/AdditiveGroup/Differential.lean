@@ -37,6 +37,8 @@ of their coefficients in degree `n` is a tangent vector
 (`BialgHom.exists_comp_cotangentMap_eq_coeff_sub`).
 In particular, if all coefficients of a homomorphism in the positive degrees below `n` vanish, then
 those of degree `n ≥ 1` define a tangent vector (`BialgHom.exists_dual_cotangentSpace_eq_coeff`).
+Over a ring without additive torsion, the image of the unit tangent vector determines the
+homomorphism (`BialgHom.eq_of_derivationComp_gaTangentLinearEquiv_symm_one_eq`).
 
 The tangent normalization is `TauCeti.AdditiveGroup.gaTangentLinearEquiv`. The application to
 root subgroups follows `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint`. The
@@ -234,6 +236,32 @@ end TauCeti.AdditiveGroup
 namespace BialgHom
 
 open TauCeti TauCeti.AdditiveGroup WithConv
+
+/-- **A homomorphism from the additive group is determined by its unit tangent differential** over a
+ring without additive torsion. -/
+theorem eq_of_derivationComp_gaTangentLinearEquiv_symm_one_eq {R H : Type*} [CommRing R]
+    [HasUniqueDiv R] [CommRing H] [Bialgebra R H] {φ ψ : H →ₐc[R] SymmetricAlgebra R R}
+    (h : derivationComp (B := R) φ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) =
+      derivationComp (B := R) ψ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) : φ = ψ := by
+  have hd : dividedPower H φ.toCoalgHom 1 = dividedPower H ψ.toCoalgHom 1 := by
+    rw [dividedPower_one_eq_differential, h, ← dividedPower_one_eq_differential]
+  -- The counit takes the divided-power operators on the functions on the group to the coefficients.
+  have hc (χ : H →ₐc[R] SymmetricAlgebra R R) (n : ℕ) (x : H) :
+      Coalgebra.counit (R := R) (dividedPower H χ.toCoalgHom n x) = coeff R n (χ x) := by
+    let r := Coalgebra.Repr.arbitrary R x
+    rw [dividedPower_apply, Comodule.instSelf_coact, ← r.eq]
+    conv_rhs => rw [← Coalgebra.sum_counit_smul r]
+    simp [mul_comm]
+  -- Up to the factor `n!`, the `n`-th operator is the `n`-th power of the first one.
+  have key (χ : H →ₐc[R] SymmetricAlgebra R R) (n : ℕ) (x : H) : n.factorial • coeff R n (χ x) =
+      Coalgebra.counit (R := R) ((dividedPower H χ.toCoalgHom 1 ^ n) x) := by
+    rw [(isDividedPowerFamily_dividedPower H χ.toCoalgHom).apply_one_pow, LinearMap.smul_apply,
+      map_nsmul, hc]
+  refine BialgHom.ext fun x ↦ (monomialBasis R).ext_elem fun n ↦
+    nsmul_right_injective n.factorial_ne_zero ?_
+  have hn := key φ n x
+  rw [hd, ← key ψ n x] at hn
+  simpa only [coeff_eq_coord, Module.Basis.coord_apply] using hn
 
 /-- **The first difference of two homomorphisms `𝔾ₐ → G` is a tangent vector.** Let `x` and `x'` be
 homomorphisms from `𝔾ₐ` to an affine monoid `G`. If their coefficients agree in all degrees less

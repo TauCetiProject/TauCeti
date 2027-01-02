@@ -22,7 +22,7 @@ Let `(h, x, y)` be an `sl₂`-triple in `Lie G` such that `x` has weight `α`, `
 
 If `D(X)` is a closed subgroup, then the numbers `c χ` are integers: `c` comes from a cocharacter
 `β` of `D(X)` with `⟨α, β⟩ = 2`, which is the restriction of the homomorphism `SL₂ → G` of the
-triple to the diagonal torus. If `X` is a lattice, then the Weyl element of the triple, the image of
+triple to the diagonal torus. If `X` is free, then the Weyl element of the triple, the image of
 `[[0, -1], [1, 0]]`, normalizes the torus `D(X)` and acts on its characters as the reflection
 `χ ↦ χ - ⟨χ, β⟩ α`. All these objects are defined over `k`, which need not be algebraically closed.
 
@@ -71,7 +71,7 @@ attribute [local instance] Derivation.adjointComodule in
 tangent vector of a cocharacter `β` of a torus `D(X) → G`, and `x` and `y` are vectors of weights
 `α` and `-α` with `⟨α, β⟩ = 2`. Then the Weyl element of the triple acts on the characters of the
 torus as the reflection `χ ↦ χ - ⟨χ, β⟩ α`. -/
-theorem conjugatesBy_weylPoint [Module.Finite ℤ X] [Module.IsTorsionFree ℤ X] {β : X →ₗ[ℤ] ℤ}
+theorem conjugatesBy_weylPoint [Module.Free ℤ X] {β : X →ₗ[ℤ] ℤ}
     (hβ : β α = 2)
     (t : IsSl2Triple (Derivation.cotangentLinearEquiv (B := k)
       (BialgHom.tangentVector π (Algebra.linearMap ℤ k ∘ₗ β)))
