@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
+public import TauCeti.Combinatorics.CombinatorialMap.Component
 public import TauCeti.Combinatorics.CombinatorialMap.Graph
 import TauCeti.GroupTheory.Perm.PermCongr
 
@@ -53,6 +53,8 @@ symmetry**. The type of darts can be infinite in this statement.
   of faces of each degree.
 * `TauCeti.CombinatorialMap.transport_eq_iff`: the transport of `M` along `e` is `N` iff `e` is an
   isomorphism from `M` to `N`.
+* `TauCeti.CombinatorialMap.componentOf_transport_eq_iff`: two darts lie in the same component of
+  the transported map iff their preimages do so in the map.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
   `TauCeti.CombinatorialMap.card_connectedComponent_transport`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
@@ -301,6 +303,16 @@ theorem cartographicGroup_transport :
 theorem isConnected_transport_iff : (M.transport e).IsConnected ↔ M.IsConnected := by
   rw [isConnected_iff, isConnected_iff, cartographicGroup_transport,
     isPretransitive_map_permCongrHom_iff, e.nonempty_congr]
+
+/-- Two darts lie in the same component of the transported map iff their preimages lie in the same
+component of the map. -/
+@[simp]
+theorem componentOf_transport_eq_iff {d d' : D'} :
+    (M.transport e).componentOf d = (M.transport e).componentOf d' ↔
+      M.componentOf (e.symm d) = M.componentOf (e.symm d') := by
+  simp only [componentOf_eq_componentOf_iff, cartographicGroup_transport, MulAction.mem_orbit_iff,
+    Subtype.exists, Subgroup.mk_smul, Perm.smul_def, Subgroup.mem_map, exists_prop]
+  simp [permCongrHom_coe, ← e.eq_symm_apply]
 
 /-- The triple of the transported map for a numbering `f` of the new darts is the triple of the
 map for the numbering `e.trans f`. -/

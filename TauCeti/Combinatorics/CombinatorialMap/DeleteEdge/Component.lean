@@ -20,6 +20,8 @@ components are represented by the next darts at the two ends of the edge, when p
 * `componentOf_deleteEdge_eq_iff_of_ne`: every other component stays intact.
 * `componentOf_deleteEdge_eq_of_faceOf_ne`: surviving darts in the affected component
   stay connected when the faces differ.
+* `componentOf_deleteEdge_eq_iff`: when the faces differ, the surviving darts have the same
+  components as before.
 * `card_connectedComponent_deleteEdge_add_one_of_σ_mem`: deleting a whole component
   removes one component.
 * `card_connectedComponent_deleteEdge`, `card_connectedComponent_deleteEdge_bounds`:
@@ -135,6 +137,16 @@ theorem componentOf_deleteEdge_eq_iff_of_ne (hx : M.componentOf x ≠ M.componen
     · exact ⟨_, coe_deleteEdge_α_apply w, ((M.deleteEdge r).componentOf_α w).trans hw⟩
   obtain ⟨w, hw, he⟩ := horb (M.componentOf_eq_componentOf_iff.mp h.symm)
   exact he.symm.trans (congrArg _ (Subtype.ext hw))
+
+/-- **Deleting an edge between two different faces keeps the connected components**: two remaining
+darts lie in the same component after the deletion iff they did before. -/
+theorem componentOf_deleteEdge_eq_iff (hr : M.faceOf r ≠ M.faceOf (M.α r)) :
+    (M.deleteEdge r).componentOf x = (M.deleteEdge r).componentOf y ↔
+      M.componentOf x = M.componentOf y := by
+  by_cases hx : M.componentOf x = M.componentOf r
+  · exact ⟨(M.isSubmapOn_deleteEdge r).componentOf_eq,
+      fun h ↦ componentOf_deleteEdge_eq_of_faceOf_ne hr hx (h.symm.trans hx)⟩
+  · exact componentOf_deleteEdge_eq_iff_of_ne hx
 
 private def pieces (M : CombinatorialMap D) (r : D) : Set (M.deleteEdge r).ConnectedComponent :=
   {c | M.componentOf c.out = M.componentOf r}
