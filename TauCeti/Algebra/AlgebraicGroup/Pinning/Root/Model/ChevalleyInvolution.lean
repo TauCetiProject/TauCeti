@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.ChevalleyInvolution
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.ChevalleyInvolution.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Integration
