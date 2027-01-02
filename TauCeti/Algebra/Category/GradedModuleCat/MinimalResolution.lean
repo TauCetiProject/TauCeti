@@ -118,23 +118,15 @@ theorem exists_isMinimal_of_forall_cover (S T : GradedModuleCat.{v} 𝒜 → Pro
   choose P π hP hπ hmin hT hS using fun N : {N // S N} => hcover N.val N.property
   -- The successive kernels, starting from `M`.
   let K : ℕ → {N // S N} := fun n => Nat.rec ⟨M, hM⟩ (fun _ N => ⟨kernelObj (π N), hS N⟩) n
-  refine ⟨{
-    X := fun n => P (K n)
-    grading := fun n => (P (K n)).grading
-    projective := fun n => hP (K n)
-    d := fun n => (π (K (n + 1)) ≫ kernelι (π (K n))).hom
-    π := (π (K 0)).hom
-    isHomogeneous_d := fun n => (π (K (n + 1)) ≫ kernelι (π (K n))).isHomogeneous
-    isHomogeneous_π := (π (K 0)).isHomogeneous
-    surjective_π := hπ (K 0)
-    exact_d_π := by
-      rw [GradedModuleCat.hom_comp, hom_kernelι]
-      exact (hπ (K (0 + 1))).comp_exact_iff_exact.mpr (LinearMap.exact_subtype_ker_map _)
-    exact_d_d := fun n => by
-      rw [GradedModuleCat.hom_comp, hom_kernelι, GradedModuleCat.hom_comp, hom_kernelι,
-        (Submodule.injective_subtype _).comp_exact_iff_exact]
-      exact (hπ (K (n + 2))).comp_exact_iff_exact.mpr (LinearMap.exact_subtype_ker_map _) },
+  -- Each successor of `K` is the concrete kernel of the preceding cover.
+  refine ⟨ofSyzygies (fun n => (K n).val) (fun n => P (K n))
+      (fun n => kernelι (π (K n))) (fun n => π (K n)) (fun n => hP (K n))
+      (fun n => ?_) (fun n => hπ (K n)) (fun n => ?_),
     isMinimal_iff.mpr fun n x => hmin (K n) _ (π (K (n + 1)) |>.hom x).property, fun n => hT (K n)⟩
+  · rw [hom_kernelι]
+    exact Submodule.injective_subtype _
+  · rw [hom_kernelι]
+    exact LinearMap.exact_subtype_ker_map _
 
 /-- The underlying complex of a graded projective resolution is minimal precisely when the
 resolution is minimal. Adapted from Richard Eager's unpublished Lean formalization of
