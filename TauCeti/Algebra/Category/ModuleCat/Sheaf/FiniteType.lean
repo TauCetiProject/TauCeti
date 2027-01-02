@@ -41,6 +41,7 @@ similarly pairs local generators on a common refinement, mirroring
   type is of finite type.
 * `SheafOfModules.isFiniteType_iff_exists_span_germ_eq_top`: on a topological space, finite type
   means that near every point the stalks are spanned by the germs of finitely many sections.
+* `SheafOfModules.IsFiniteType.of_epi`: on a topological space, finite type passes to quotients.
 * `SheafOfModules.finite_stalk`: every stalk of a finite-type sheaf of modules is finite.
 -/
 
@@ -160,6 +161,22 @@ theorem isFiniteType_iff_exists_span_germ_eq_top :
     exact ⟨Y i, hi, n, s, (locallyGenerates_iff_forall_span_germ_eq_top s).mp hs⟩
   · obtain ⟨U, hx, n, s, hs⟩ := h x
     exact ⟨U, hx, _, inferInstance, s, hs⟩
+
+/-- A quotient of a sheaf of modules of finite type is of finite type. -/
+theorem IsFiniteType.of_epi {N : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)}
+    (p : M ⟶ N) [Epi p] [hM : M.IsFiniteType] : N.IsFiniteType := by
+  refine isFiniteType_iff_exists_span_germ_eq_top.mpr fun x ↦ ?_
+  obtain ⟨U, hx, n, s, hs⟩ := isFiniteType_iff_exists_span_germ_eq_top.mp hM x
+  refine ⟨U, hx, n, fun i ↦ p.val.app _ (s i), fun y hy ↦ ?_⟩
+  let g := PresheafOfModules.stalkMapCommRing (S := R.obj) y p.val
+  have hg : (fun i ↦ TopCat.Presheaf.germ N.val.presheaf U y hy (p.val.app _ (s i))) =
+      g ∘ fun i ↦ TopCat.Presheaf.germ M.val.presheaf U y hy (s i) :=
+    funext fun i ↦ (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) y p.val U hy (s i)).symm
+  have hp : LinearMap.range g = ⊤ :=
+    LinearMap.range_eq_top.mpr (stalkMapCommRing_surjective_of_epi p y)
+  exact (congrArg _ ((congrArg Set.range hg).trans (Set.range_comp g _))).trans <|
+    (Submodule.map_span g _).symm.trans <| (congrArg _ (hs y hy)).trans <|
+      (Submodule.map_top g).trans hp
 
 /-- Every stalk of a finite-type sheaf of modules is finite over the corresponding ring stalk. -/
 theorem finite_stalk (M : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R))

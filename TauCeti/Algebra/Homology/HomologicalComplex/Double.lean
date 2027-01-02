@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
-import Mathlib.Algebra.Homology.SingleHomology
+public import Mathlib.Algebra.Homology.SingleHomology
 
 /-!
 # Maps of two-term complexes
@@ -43,8 +43,9 @@ isomorphism, need a preadditive category with a zero object.
 * `HomologicalComplex.doubleToSingle`: the map `(X₀ ⟶ X₁) ⟶ Z[i₁]` given by a morphism `X₁ ⟶ Z`
   which vanishes on `X₀`, compatible with `doubleι₁` and `doubleMap`
   (`HomologicalComplex.doubleι₁_doubleToSingle`, `HomologicalComplex.doubleMap_doubleToSingle`).
-  It is a quasi-isomorphism for a short exact sequence `X₀ ⟶ X₁ ⟶ Z` in an
-  abelian category (`HomologicalComplex.quasiIso_doubleToSingle`).
+  It is a quasi-isomorphism if `X₀ ⟶ X₁` is a monomorphism with cokernel `X₁ ⟶ Z`
+  (`HomologicalComplex.quasiIso_doubleToSingle`), for instance for a short exact sequence in an
+  abelian category (`CategoryTheory.ShortComplex.ShortExact.quasiIso_doubleToSingle`).
 * `HomologicalComplex.doubleHomologyIso₀` and `HomologicalComplex.doubleHomologyIso₁`: the
   homology of `X₀ ⟶ X₁` in degree `i₀` is the point of any limit kernel fork of `g`, and in degree
   `i₁` the point of any colimit cokernel cofork of `g`, compatibly with the inclusion into `X₀`
@@ -394,33 +395,42 @@ theorem doubleMap_doubleToSingle {Y₀ Y₁ Z' : C} {g' : Y₀ ⟶ Y₁} {π' : 
   apply to_single_hom_ext
   simp [single_map_f_self, reassoc_of% hσ]
 
+/-- **A monomorphism with cokernel `Z` gives a two-term resolution of `Z`**: if `g : X₀ ⟶ X₁` is a
+monomorphism and `π : X₁ ⟶ Z` is a cokernel of `g`, the map from the two-term complex `X₀ ⟶ X₁` to
+`Z` in degree `i₁` is a quasi-isomorphism. -/
+theorem quasiIso_doubleToSingle [∀ k, (double g hi₀₁).HasHomology k] [Mono g]
+    (hπ : IsColimit (CokernelCofork.ofπ π w)) : QuasiIso (doubleToSingle hi₀₁ h g π w) where
+  quasiIsoAt k := by
+    by_cases h₁ : k = i₁
+    · subst h₁
+      -- in degree `i₁` the homology of `X₀ ⟶ X₁` is its cokernel, which is `Z`
+      let e : (double g hi₀₁).homology k ≅ Z := doubleHomologyIso₁ h hπ
+      have he : homologyMap (doubleToSingle hi₀₁ h g π w) k ≫
+          (singleObjHomologySelfIso c k Z).hom = e.hom := by
+        rw [← cancel_epi ((double g hi₀₁).homologyπ k)]
+        refine Eq.trans ?_ (homologyπ_doubleHomologyIso₁_hom h hπ).symm
+        simp [singleObjCyclesSelfIso_hom]
+      have : IsIso (homologyMap (doubleToSingle hi₀₁ h g π w) k ≫
+        (singleObjHomologySelfIso c k Z).hom) := he ▸ inferInstance
+      rw [quasiIsoAt_iff_isIso_homologyMap]
+      exact IsIso.of_isIso_comp_right _ (singleObjHomologySelfIso c k Z).hom
+    · rw [quasiIsoAt_iff_exactAt' _ _ (exactAt_single_obj _ _ _ _ h₁)]
+      by_cases h₀ : k = i₀
+      · subst h₀
+        exact (exactAt_iff_isZero_homology _ _).mpr <|
+          (KernelFork.IsLimit.isZero_of_mono (doubleCyclesIsKernel g hi₀₁ h)).of_iso
+            (doubleHomologyIso₀ h (doubleCyclesIsKernel g hi₀₁ h))
+      · exact .of_isZero (isZero_double_X _ _ k h₀ h₁)
+
 end
 
 /-- **A short exact sequence `X ⟶ Y ⟶ Z` gives a two-term resolution of `Z`**: the map from the
 two-term complex `X ⟶ Y` to `Z` in degree `i₁` is a quasi-isomorphism. -/
-theorem quasiIso_doubleToSingle {C : Type u} [Category.{v} C] [Abelian C] {S : ShortComplex C}
-    (hS : S.ShortExact) : QuasiIso (doubleToSingle hi₀₁ h S.f S.g S.zero) where
-  quasiIsoAt k := by
-    have := hS.mono_f
-    by_cases h₁ : k = i₁
-    · subst h₁
-      -- in degree `i₁` the homology of `X ⟶ Y` is its cokernel, which is `Z`
-      let e : (double S.f hi₀₁).homology k ≅ S.X₃ := doubleHomologyIso₁ h hS.gIsCokernel
-      have he : homologyMap (doubleToSingle hi₀₁ h S.f S.g S.zero) k ≫
-          (singleObjHomologySelfIso c k S.X₃).hom = e.hom := by
-        rw [← cancel_epi ((double S.f hi₀₁).homologyπ k)]
-        refine Eq.trans ?_ (homologyπ_doubleHomologyIso₁_hom h hS.gIsCokernel).symm
-        simp [singleObjCyclesSelfIso_hom]
-      have : IsIso (homologyMap (doubleToSingle hi₀₁ h S.f S.g S.zero) k ≫
-        (singleObjHomologySelfIso c k S.X₃).hom) := he ▸ inferInstance
-      rw [quasiIsoAt_iff_isIso_homologyMap]
-      exact IsIso.of_isIso_comp_right _ (singleObjHomologySelfIso c k S.X₃).hom
-    · rw [quasiIsoAt_iff_exactAt' _ _ (exactAt_single_obj _ _ _ _ h₁)]
-      by_cases h₀ : k = i₀
-      · subst h₀
-        exact (exactAt_iff_isZero_homology _ _).mpr <| (isZero_kernel_of_mono S.f).of_iso
-          (doubleHomologyIso₀ h (limit.isLimit _))
-      · exact .of_isZero (isZero_double_X _ _ k h₀ h₁)
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.quasiIso_doubleToSingle {C : Type u}
+    [Category.{v} C] [Abelian C] {S : ShortComplex C} (hS : S.ShortExact) (hi₀₁ : c.Rel i₀ i₁)
+    (h : i₀ ≠ i₁) : QuasiIso (doubleToSingle hi₀₁ h S.f S.g S.zero) :=
+  have := hS.mono_f
+  HomologicalComplex.quasiIso_doubleToSingle hi₀₁ h S.f S.g S.zero hS.gIsCokernel
 
 end Augmentation
 

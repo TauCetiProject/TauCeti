@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
-public import TauCeti.Algebra.Homology.CochainComplex.Double
+public import TauCeti.Algebra.Homology.ComplexShape.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 
 /-!
 # Two-term resolutions in the derived category
@@ -35,7 +36,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 the derived category to the two-term complex `X ⟶ Y` in the degrees `i` and `j = i + 1`. -/
 noncomputable def singleIsoDouble (hS : S.ShortExact) (hij : (ComplexShape.up ℤ).Rel i j) :
     (singleFunctor C j).obj S.X₃ ≅ Q.obj (HomologicalComplex.double S.f hij) :=
-  have := quasiIso_doubleToSingle hij (ComplexShape.ne_of_up_rel hij) hS
+  have := hS.quasiIso_doubleToSingle hij (ComplexShape.ne_of_up_rel hij)
   (singleFunctorIsoCompQ C j).app S.X₃ ≪≫
     (asIso (Q.map (doubleToSingle hij (ComplexShape.ne_of_up_rel hij) S.f S.g S.zero))).symm
 
@@ -54,10 +55,17 @@ theorem singleIsoDouble_hom_naturality (hS : S.ShortExact) (hS' : S'.ShortExact)
     (singleFunctor C j).map φ.τ₃ ≫ (hS'.singleIsoDouble hij).hom =
       (hS.singleIsoDouble hij).hom ≫
         Q.map (doubleMap hij (ComplexShape.ne_of_up_rel hij) φ.τ₁ φ.τ₂ φ.comm₁₂) := by
-  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv, singleIsoDouble_inv,
-    singleIsoDouble_inv, ← Functor.map_comp_assoc,
-    doubleMap_doubleToSingle hij (ComplexShape.ne_of_up_rel hij) S.f S.g S.zero S'.zero φ.τ₁ φ.τ₂
-      φ.comm₁₂ φ.τ₃ φ.comm₂₃, Functor.map_comp_assoc, Category.assoc]
-  exact congrArg _ ((singleFunctorIsoCompQ C j).inv.naturality φ.τ₃).symm
+  have hne := ComplexShape.ne_of_up_rel hij
+  -- the inverses are natural, since `doubleToSingle` and `singleFunctorIsoCompQ` are
+  have h : (hS.singleIsoDouble hij).inv ≫ (singleFunctor C j).map φ.τ₃ =
+      Q.map (doubleMap hij hne φ.τ₁ φ.τ₂ φ.comm₁₂) ≫ (hS'.singleIsoDouble hij).inv := by
+    have hs : (singleFunctorIsoCompQ C j).inv.app S.X₃ ≫ (singleFunctor C j).map φ.τ₃ =
+        Q.map ((single C (.up ℤ) j).map φ.τ₃) ≫ (singleFunctorIsoCompQ C j).inv.app S'.X₃ :=
+      ((singleFunctorIsoCompQ C j).inv.naturality φ.τ₃).symm
+    rw [singleIsoDouble_inv, singleIsoDouble_inv, Category.assoc, hs, ← Functor.map_comp_assoc,
+      ← doubleMap_doubleToSingle hij hne S.f S.g S.zero S'.zero φ.τ₁ φ.τ₂ φ.comm₁₂ φ.τ₃ φ.comm₂₃,
+      Functor.map_comp_assoc]
+  rw [← cancel_epi (hS.singleIsoDouble hij).inv, reassoc_of% h]
+  simp only [Iso.inv_hom_id, Iso.inv_hom_id_assoc, Category.comp_id]
 
 end CategoryTheory.ShortComplex.ShortExact

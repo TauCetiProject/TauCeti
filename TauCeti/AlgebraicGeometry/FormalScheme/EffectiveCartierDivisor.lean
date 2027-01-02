@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.LocalEquation
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.Pullback
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.RegularImmersion
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Pullback
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.Flat.NonZeroDivisors
@@ -215,8 +216,8 @@ theorem IsEffectiveCartier.mono_pullback_map_ι_iff (h : 𝒥.IsEffectiveCartier
   refine forall_congr' fun z ↦ ?_
   have key {t : X.presheaf.stalk (f.hom.base z)} (ht : t ∈ nonZeroDivisors _)
       (hspan : 𝒥.stalkIdeal (R := X.sheaf) (f.hom.base z) = Ideal.span {t}) :=
-    injective_stalkMapCommRing_pullback_map_ι_iff (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
-      (toRingCatSheafHom f) 𝒥 z ht hspan
+    injective_stalkMapCommRing_pullback_map_ι_iff (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) 𝒥
+      (toRingCatSheafHom f) z ht hspan
   simp only [ringStalkMap_toRingCatSheafHom] at key
   obtain ⟨t, ht, hspan⟩ := h.exists_stalkIdeal_eq_span_singleton (f.hom.base z)
   exact ⟨fun h' t ht hspan ↦ (key ht hspan).mp h', fun h' ↦ (key ht hspan).mpr (h' t ht hspan)⟩
@@ -396,8 +397,7 @@ theorem isEffectiveCartier_extension_ker_ofSpfMap_quotientMk_span_singleton {B :
     ((ker (ofSpfMap (Ideal.Quotient.mk (Ideal.span {a}))
         (QuotientRing.isOpenQuotientMap_mk _).continuous)).extension
           (ofSpfMap φ hφ)).IsEffectiveCartier := by
-  rw [extension_ker_ofSpfMap_quotientMk, isEffectiveCartier_ker_ofSpfMap_quotientMk_iff,
-    Ideal.map_span, Set.image_singleton, ← isEffectiveCartier_ker_ofSpfMap_quotientMk_iff]
+  rw [extension_ker_ofSpfMap_quotientMk, Ideal.map_span, Set.image_singleton]
   exact isEffectiveCartier_ker_ofSpfMap_quotientMk_span_singleton ha
 
 end Spf

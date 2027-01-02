@@ -585,11 +585,11 @@ theorem extension_ker_ofSpfMap_quotientMk {B : Type u} [CommRing B] [Topological
     rw [sectionsHom_apply, forgetToLocallyRingedSpace_map] at h
     exact (LocallyRingedSpace.stalkMap_germ_apply (ofSpfMap φ hφ).hom ⊤ q trivial _).trans
       (congrArg _ h)
-  refine congrArg Ideal.span (Set.Subset.antisymm ?_ ?_)
-  · rintro _ ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, rfl⟩
-    exact ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, (key a).symm⟩
-  · rintro _ ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, rfl⟩
-    exact ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, key a⟩
+  have himage {α β γ δ : Type u} (g₁ : γ → δ) (g₂ : β → γ) (g₃ : α → β) (s : Set α) :
+      g₁ '' (g₂ '' (g₃ '' s)) = (fun a ↦ g₁ (g₂ (g₃ a))) '' s := by
+    rw [Set.image_image, Set.image_image]
+  exact congrArg Ideal.span <| (himage ..).trans <|
+    (Set.image_congr fun a _ ↦ key a).trans (himage ..).symm
 
 /-- Passing from ideals to the kernel sheaves cutting out their formal spectra preserves
 and reflects inclusion. -/

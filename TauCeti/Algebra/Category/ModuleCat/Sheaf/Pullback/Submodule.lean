@@ -17,7 +17,7 @@ a submodule of `φ^* M` containing all of them is everything
 (`SheafOfModules.Submodule.eq_top_of_forall_unit_app_mem`). This gives a way to prove that every
 section of `φ^* M` has a property without a formula for the sections of `φ^* M`. Likewise a morphism
 out of `φ^* M` lands in a submodule of its target as soon as it sends the images of the sections of
-`M` there (`SheafOfModules.Submodule.val_app_mem_of_forall_unit_app_mem`).
+`M` there (`SheafOfModules.Submodule.val_app_mem_of_forall_val_app_unit_mem`).
 -/
 
 public section
@@ -34,46 +34,69 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D]
   (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
   [(pushforward.{v} φ).IsRightAdjoint]
 
+omit [(pushforward.{v} φ).IsRightAdjoint] in
+/-- On sections, the direct image of a morphism `ψ` is `ψ`. -/
+private lemma pushforward_map_val_app_apply {P Q : SheafOfModules.{v} R} (ψ : P ⟶ Q) (U : Cᵒᵖ)
+    (s : P.val.obj (op (F.obj U.unop))) :
+    ((pushforward φ).map ψ).val.app U s = ψ.val.app (op (F.obj U.unop)) s := by
+  rw [pushforward_map_val]
+  exact PresheafOfModules.pushforward_map_app_apply φ.hom ψ.val U s
+
+omit [(pushforward.{v} φ).IsRightAdjoint] in
+/-- A morphism to the direct image of `P` whose sections lie in the submodule `N` of `P` factors
+through the direct image of `N`. -/
+private lemma exists_comp_pushforward_map_ι_eq {M : SheafOfModules.{v} S} {P : SheafOfModules.{v} R}
+    (N : P.Submodule) (η : M ⟶ (pushforward φ).obj P)
+    (h : ∀ (U : Cᵒᵖ) (m : M.val.obj U), η.val.app U m ∈ N.toSubmodule.obj (op (F.obj U.unop))) :
+    ∃ g : M ⟶ (pushforward φ).obj N.toSheafOfModules, g ≫ (pushforward φ).map N.ι = η := by
+  -- the direct image of `N`, as a submodule `N'` of the direct image of `P`
+  let j := ((pushforward φ).map N.ι).val
+  have hj (U : Cᵒᵖ) (s) : j.app U s = s.val := pushforward_map_val_app_apply φ N.ι U s
+  let N' : ((pushforward φ).obj P).val.Submodule :=
+    { obj U := LinearMap.range (j.app U).hom
+      map := by
+        rintro U V i _ ⟨s, rfl⟩
+        exact ⟨_, PresheafOfModules.naturality_apply j i s⟩ }
+  have hj' (U : Cᵒᵖ) (s) : j.app U s ∈ N'.obj U := ⟨s, rfl⟩
+  have : IsIso (N'.lift j hj') :=
+    N'.isIso_lift j _ (fun U a b hab ↦ Subtype.ext (by rwa [hj, hj] at hab)) fun _ _ ↦ id
+  refine ⟨⟨N'.lift η.val (fun U m ↦ ⟨⟨_, h U m⟩, hj U _⟩) ≫ inv (N'.lift j hj')⟩, hom_ext ?_⟩
+  have h₁ : inv (N'.lift j hj') ≫ j = N'.ι := by rw [IsIso.inv_comp_eq, N'.lift_ι]
+  rw [comp_val, Category.assoc, h₁]
+  exact N'.lift_ι η.val _
+
+variable {φ}
+
 /-- A morphism `ψ` out of the inverse image `φ^* M` has all its sections in a submodule `N` of its
 target as soon as it sends the images of the sections of `M` into `N`. -/
-lemma val_app_mem_of_forall_unit_app_mem {M : SheafOfModules.{v} S} {P : SheafOfModules.{v} R}
-    (ψ : (pullback φ).obj M ⟶ P) (N : P.Submodule)
+lemma val_app_mem_of_forall_val_app_unit_mem {M : SheafOfModules.{v} S} {P : SheafOfModules.{v} R}
+    (N : P.Submodule) (ψ : (pullback φ).obj M ⟶ P)
     (h : ∀ (U : Cᵒᵖ) (m : M.val.obj U),
       ψ.val.app (op (F.obj U.unop)) (((pullbackPushforwardAdjunction φ).unit.app M).val.app U m) ∈
         N.toSubmodule.obj (op (F.obj U.unop)))
     (U : Dᵒᵖ) (s : ((pullback φ).obj M).val.obj U) : ψ.val.app U s ∈ N.toSubmodule.obj U := by
-  let η := (pullbackPushforwardAdjunction φ).homEquiv _ _ ψ
-  -- on sections, `η` is the unit followed by `ψ`
-  have hη : η = (pullbackPushforwardAdjunction φ).unit.app M ≫ (pushforward φ).map ψ :=
-    Adjunction.homEquiv_unit ..
-  have hmem (U : Cᵒᵖ) (m : M.val.obj U) :
-      η.val.app U m ∈ N.toSubmodule.obj (op (F.obj U.unop)) := by
-    rw [hη]
-    exact h U m
-  -- the adjoint of `ψ` factors through the direct image of `N`
-  let g : M ⟶ (pushforward φ).obj N.toSheafOfModules :=
-    ⟨PresheafOfModules.homMk
-      { app U := AddCommGrpCat.ofHom ((η.val.app U).hom.toAddMonoidHom.codRestrict _ (hmem U))
-        naturality U V f := by
-          ext x
-          exact Subtype.ext (PresheafOfModules.naturality_apply η.val f x) }
-      fun U r m ↦ Subtype.ext ((η.val.app U).hom.map_smul r m)⟩
-  -- by definition: on sections, corestricting `η` to `N` and then including `N` gives `η` back
-  have hg : g ≫ (pushforward φ).map N.ι = η := rfl
-  have h₁ : ((pullbackPushforwardAdjunction φ).homEquiv _ _).symm g ≫ N.ι = ψ := by
+  let adj := pullbackPushforwardAdjunction φ
+  -- the adjoint of `ψ` is the unit followed by `ψ`, so it factors through the direct image of `N`
+  obtain ⟨g, hg⟩ := exists_comp_pushforward_map_ι_eq φ N (adj.homEquiv _ _ ψ) fun U m ↦ by
+    rw [Adjunction.homEquiv_unit, comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply]
+    exact (pushforward_map_val_app_apply φ ψ U _).symm ▸ h U m
+  have hψ : (adj.homEquiv _ _).symm g ≫ N.ι = ψ := by
     rw [← Adjunction.homEquiv_naturality_right_symm, hg, Equiv.symm_apply_apply]
-  have hs : N.ι.val.app U ((((pullbackPushforwardAdjunction φ).homEquiv _ _).symm g).val.app U s) =
-      ψ.val.app U s := congr($(congrArg Hom.val h₁).app U s)
-  rw [← hs]
+  rw [← hψ, comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply]
   exact N.toSubmodule.ι_app_mem U _
 
+variable (φ) in
 /-- The inverse image `φ^* M` is generated by the images of the sections of `M`: a submodule of
 `φ^* M` containing them all is everything. -/
 lemma eq_top_of_forall_unit_app_mem {M : SheafOfModules.{v} S}
     (N : ((pullback φ).obj M).Submodule)
     (h : ∀ (U : Cᵒᵖ) (m : M.val.obj U),
       ((pullbackPushforwardAdjunction φ).unit.app M).val.app U m ∈
-        N.toSubmodule.obj (op (F.obj U.unop))) : N = ⊤ :=
-  top_le_iff.mp (le_iff.mpr fun U s _ ↦ val_app_mem_of_forall_unit_app_mem φ (𝟙 _) N h U s)
+        N.toSubmodule.obj (op (F.obj U.unop))) : N = ⊤ := by
+  have hid (U : Dᵒᵖ) (s : ((pullback φ).obj M).val.obj U) :
+      (Hom.val (𝟙 ((pullback φ).obj M))).app U s = s := by
+    rw [id_val, PresheafOfModules.id_app, ModuleCat.id_apply]
+  refine top_le_iff.mp (le_iff.mpr fun U s _ ↦ hid U s ▸ ?_)
+  exact N.val_app_mem_of_forall_val_app_unit_mem (𝟙 _) (fun U m ↦ (hid _ _).symm ▸ h U m) U s
 
 end SheafOfModules.Submodule

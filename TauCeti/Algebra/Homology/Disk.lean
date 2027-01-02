@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.CochainComplex.Double
+public import TauCeti.Algebra.Homology.ComplexShape.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 
 /-!
 # The disk complex of an object

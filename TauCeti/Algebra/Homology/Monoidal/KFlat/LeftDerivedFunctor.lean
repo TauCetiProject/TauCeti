@@ -37,7 +37,9 @@ quasi-isomorphisms between K-flat complexes to quasi-isomorphisms. Then (the fir
   isomorphism on K-flat complexes
   (`CategoryTheory.Functor.isIso_app_quotient_obj_of_isKFlat`), so that `LF` is `F` applied
   termwise on K-flat complexes (`CategoryTheory.Functor.leftDerivedKFlatIso`), naturally in maps of
-  K-flat complexes (`CategoryTheory.Functor.leftDerivedKFlatIso_hom_naturality`).
+  K-flat complexes (`CategoryTheory.Functor.leftDerivedKFlatIso_hom_naturality`). On an arbitrary
+  cochain complex `K` the comparison is a natural map `LF K ⟶ F K`
+  (`CategoryTheory.Functor.leftDerivedComparison`).
 
 The derived functor is taken on the homotopy category, so that it can be compared with right
 derived functors defined there; the passage between cochain complexes and the homotopy category
@@ -145,7 +147,39 @@ theorem isLeftDerivedFunctor_of_isIso_app_quotient_obj_of_isKFlat [HasDerivedCat
 
 variable [HasDerivedCategory.{w} C] {F} {LF : DerivedCategory C ⥤ DerivedCategory D}
   (α : Qh ⋙ LF ⟶ F.mapHomotopyCategory (.up ℤ) ⋙ Qh)
-  [LF.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ))]
+
+omit [MonoidalCategory C] [MonoidalPreadditive C]
+  [∀ K L : CochainComplex C ℤ, HomologicalComplex.HasTensor K L]
+  [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure] in
+/-- The comparison `LF K ⟶ F K` of a left derived functor with `F` applied termwise, for cochain
+complexes `K`. It is the comparison `α` on the homotopy category, between the identifications of
+`DerivedCategory.Q` with the quotient functor followed by `DerivedCategory.Qh`. -/
+noncomputable def leftDerivedComparison : Q ⋙ LF ⟶ F.mapHomologicalComplex (.up ℤ) ⋙ Q where
+  app K := LF.map ((quotientCompQhIso _).inv.app K) ≫
+    α.app ((HomotopyCategory.quotient _ _).obj K) ≫
+    Qh.map ((F.mapHomotopyCategoryFactors (.up ℤ)).inv.app K) ≫
+    (quotientCompQhIso _).hom.app ((F.mapHomologicalComplex (.up ℤ)).obj K)
+  naturality K K' φ := by
+    have h₁ := (quotientCompQhIso C).inv.naturality φ
+    have h₂ := α.naturality ((HomotopyCategory.quotient _ _).map φ)
+    have h₃ := Qh.congr_map ((F.mapHomotopyCategoryFactors (.up ℤ)).inv.naturality φ)
+    have h₄ := (quotientCompQhIso D).hom.naturality ((F.mapHomologicalComplex (.up ℤ)).map φ)
+    simp only [Functor.map_comp] at h₃
+    dsimp at h₁ h₂ h₃ h₄ ⊢
+    simp only [Category.assoc]
+    rw [← LF.map_comp_assoc, h₁, LF.map_comp_assoc, reassoc_of% h₂, reassoc_of% h₃, h₄]
+
+omit [MonoidalCategory C] [MonoidalPreadditive C]
+  [∀ K L : CochainComplex C ℤ, HomologicalComplex.HasTensor K L]
+  [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure] in
+lemma leftDerivedComparison_app (K : CochainComplex C ℤ) :
+    (leftDerivedComparison α).app K = LF.map ((quotientCompQhIso _).inv.app K) ≫
+      α.app ((HomotopyCategory.quotient _ _).obj K) ≫
+      Qh.map ((F.mapHomotopyCategoryFactors (.up ℤ)).inv.app K) ≫
+      (quotientCompQhIso _).hom.app ((F.mapHomologicalComplex (.up ℤ)).obj K) :=
+  (rfl)
+
+variable [LF.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ))]
 
 include hF in
 /-- **K-flat left derived functors are absolute.** If `F` sends quasi-isomorphisms between K-flat
@@ -225,13 +259,7 @@ lemma leftDerivedKFlatIso_hom_naturality {P P' : CochainComplex C ℤ} [P.IsKFla
     (φ : P ⟶ P') :
     LF.map (Q.map φ) ≫ (leftDerivedKFlatIso hF α P').hom =
       (leftDerivedKFlatIso hF α P).hom ≫ Q.map ((F.mapHomologicalComplex (.up ℤ)).map φ) := by
-  have h₁ := (quotientCompQhIso C).inv.naturality φ
-  have h₂ := α.naturality ((HomotopyCategory.quotient _ _).map φ)
-  have h₃ := Qh.congr_map ((F.mapHomotopyCategoryFactors (.up ℤ)).inv.naturality φ)
-  have h₄ := (quotientCompQhIso D).hom.naturality ((F.mapHomologicalComplex (.up ℤ)).map φ)
-  simp only [Functor.map_comp] at h₃
-  dsimp at h₁ h₂ h₃ h₄
-  simp only [leftDerivedKFlatIso_hom, Category.assoc]
-  rw [← LF.map_comp_assoc, h₁, LF.map_comp_assoc, reassoc_of% h₂, reassoc_of% h₃, h₄]
+  simpa only [leftDerivedKFlatIso_hom, ← leftDerivedComparison_app, comp_map] using
+    (leftDerivedComparison α).naturality φ
 
 end CategoryTheory.Functor

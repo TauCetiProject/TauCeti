@@ -22,6 +22,10 @@ cone, assume that every index of the complex shape is the target of a relation. 
 related from `c.prev i` (`ComplexShape.rel_prev_of_forall_exists_rel`). Dually, if every index is
 the source of a relation, then every index `i` is related to `c.next i`
 (`ComplexShape.rel_next_of_forall_exists_rel`).
+
+Adjacent degrees of the cohomological complex shape `ComplexShape.up` are distinct
+(`ComplexShape.ne_of_up_rel`). Two-term cochain complexes are placed in the adjacent degrees `0`,
+`1` (`ComplexShape.up_rel_zero_one`) or `-1`, `0` (`ComplexShape.up_rel_neg_one_zero`).
 -/
 
 public section
@@ -48,3 +52,15 @@ theorem ComplexShape.rel_next_of_forall_exists_rel {ι : Type*} {c : ComplexShap
 next degree. -/
 theorem ComplexShape.down_nat_exists_rel (j : ℕ) : ∃ i, (ComplexShape.down ℕ).Rel i j :=
   ⟨j + 1, rfl⟩
+
+/-- Degrees `0` and `1` are adjacent for the cohomological complex shape on `ℤ`. -/
+theorem ComplexShape.up_rel_zero_one : (ComplexShape.up ℤ).Rel 0 1 := by simp
+
+/-- Degrees `-1` and `0` are adjacent for the cohomological complex shape on `ℤ`. -/
+theorem ComplexShape.up_rel_neg_one_zero : (ComplexShape.up ℤ).Rel (-1) 0 := by simp
+
+/-- Adjacent degrees of the cohomological complex shape are distinct. -/
+theorem ComplexShape.ne_of_up_rel {α : Type*} [AddCancelMonoid α] [One α] [NeZero (1 : α)]
+    {i j : α} (h : (ComplexShape.up α).Rel i j) : i ≠ j := by
+  rintro rfl
+  exact one_ne_zero (add_eq_left.1 h)

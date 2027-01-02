@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+public import Mathlib.Algebra.Homology.SingleHomology
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.KFlat
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedFunctor
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat.Stalk
+import TauCeti.Algebra.Homology.Functor.RightExact
 
 /-!
 # Derived pullback of module sheaves on ringed spaces
@@ -19,6 +24,14 @@ is an isomorphism on K-flat complexes (`derivedPullbackKFlatIso`).
 Pullback preserves quasi-isomorphisms between K-flat complexes. This suffices even
 when pullback is not exact.
 
+For a complex `K` which vanishes in degrees `> n`, the comparison `Lf^* K ⟶ f^* K`
+(`CategoryTheory.Functor.leftDerivedComparison`) is an isomorphism on homology in degree `n`,
+without any flatness (`isIso_homology_map_leftDerivedComparison_app_of_isStrictlyLE`). It also is
+in degree `n - 1` if the term of `K` in degree `n` is flat
+(`isIso_homology_map_leftDerivedComparison_app_of_flat`). In particular the homology of `Lf^* M` in
+degree `0` is `f^* M` for every sheaf of modules `M`
+(`homologyZeroDerivedPullbackSingleIso`).
+
 ## References
 
 * [Stacks Project, Lemma 20.27.1](https://stacks.math.columbia.edu/tag/06YJ)
@@ -30,7 +43,8 @@ noncomputable section
 
 universe u w₁ w₂
 
-open CategoryTheory DerivedCategory TopologicalSpace
+open CategoryTheory DerivedCategory MonoidalCategory TopologicalSpace
+open CategoryTheory.Limits (PreservesFiniteLimits)
 open SheafOfModules (pullback)
 
 namespace TauCeti.SheafOfModules
@@ -125,5 +139,89 @@ lemma derivedPullbackKFlatIso_hom_naturality
       (derivedPullbackKFlatIso φ P).hom ≫
         Q.map (((pullback φ).mapHomologicalComplex (.up ℤ)).map g) :=
   Functor.leftDerivedKFlatIso_hom_naturality _ _ g
+
+/-! ### Homology in the top degrees -/
+
+/-- If `π : P ⟶ K` is a quasi-isomorphism from a K-flat complex, the comparison `Lf^* K ⟶ f^* K` is
+an isomorphism on homology in degree `n` as soon as `f^* π` is a quasi-isomorphism in degree `n`. -/
+private lemma isIso_homology_map_leftDerivedComparison_app
+    {P K : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ} [P.IsKFlat] (π : P ⟶ K)
+    [QuasiIso π] (n : ℤ)
+    (h : QuasiIsoAt (((pullback φ).mapHomologicalComplex (.up ℤ)).map π) n) :
+    IsIso ((homologyFunctor _ n).map
+      ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app K)) := by
+  have : IsIso (Q.map π) := inferInstance
+  have h₁ : IsIso ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app P) := by
+    rw [Functor.leftDerivedComparison_app, ← derivedPullbackKFlatIso_hom]
+    infer_instance
+  have h₂ : IsIso ((homologyFunctor _ n).map
+      (Q.map (((pullback φ).mapHomologicalComplex (.up ℤ)).map π))) := by
+    rw [← Functor.comp_map, NatIso.isIso_map_iff (homologyFunctorFactors _ n)]
+    exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 h
+  have hnat := (homologyFunctor _ n).congr_map
+    ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).naturality π)
+  rw [Functor.map_comp, Functor.map_comp, Functor.comp_map, Functor.comp_map] at hnat
+  refine IsIso.of_isIso_fac_left hnat
+
+/-- For a complex `K` which vanishes in degrees `> n`, the comparison `Lf^* K ⟶ f^* K` is an
+isomorphism on homology in degree `n`. -/
+theorem isIso_homology_map_leftDerivedComparison_app_of_isStrictlyLE
+    (K : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ) (n : ℤ) [K.IsStrictlyLE n] :
+    IsIso ((homologyFunctor _ n).map
+      ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app K)) := by
+  obtain ⟨P, π, _, -, _, _⟩ :=
+    CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE K n
+  exact isIso_homology_map_leftDerivedComparison_app φ π n
+    (CochainComplex.quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE _ π n)
+
+/-- Let `K` be a complex which vanishes in degrees `> m = n + 1`. If the term `K.X m` is flat, the
+comparison `Lf^* K ⟶ f^* K` is an isomorphism on homology in degree `n`. -/
+theorem isIso_homology_map_leftDerivedComparison_app_of_flat
+    (K : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ) {n m : ℤ} (hnm : n + 1 = m)
+    [K.IsStrictlyLE m] [PreservesFiniteLimits (tensorLeft (K.X m))] :
+    IsIso ((homologyFunctor _ n).map
+      ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app K)) := by
+  obtain ⟨P, π, _, -, _, _⟩ :=
+    CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE K m
+  refine isIso_homology_map_leftDerivedComparison_app φ π n
+    (CochainComplex.quasiIsoAt_mapHomologicalComplex_map_of_mono _ π hnm fun A B i p w hS ↦ ?_)
+  exact (shortExact_map_pullback_of_flat_X₃ φ hS fun y ↦
+    SheafOfModules.flat_stalkFunctor_obj 𝒪X (f y) (K.X m)).mono_f
+
+/-- **The derived pullback in degree `0` is the pullback**: for a sheaf of modules `M`, the homology
+sheaf of `Lf^* M` in degree `0` is `f^* M`. The isomorphism is induced by the comparison of the
+derived with the termwise pullback, and it is natural in `M`. -/
+def homologyZeroDerivedPullbackSingleIso :
+    DerivedCategory.singleFunctor (SheafOfModules.{u} (ringCatSheaf 𝒪X)) 0 ⋙ derivedPullback φ ⋙
+      homologyFunctor _ 0 ≅ pullback φ :=
+  let H := homologyFunctor (SheafOfModules.{u} (ringCatSheaf 𝒪Y)) 0
+  let S := HomologicalComplex.single (SheafOfModules.{u} (ringCatSheaf 𝒪X)) (.up ℤ) 0
+  let F := (pullback φ).mapHomologicalComplex (.up ℤ)
+  have (M : SheafOfModules.{u} (ringCatSheaf 𝒪X)) : IsIso ((Functor.whiskerLeft S
+      (Functor.whiskerRight (Functor.leftDerivedComparison (derivedPullbackCounit φ)) H)).app M) :=
+    isIso_homology_map_leftDerivedComparison_app_of_isStrictlyLE φ (S.obj M) 0
+  have := NatIso.isIso_of_isIso_app (Functor.whiskerLeft S
+      (Functor.whiskerRight (Functor.leftDerivedComparison (derivedPullbackCounit φ)) H))
+  Functor.isoWhiskerRight (singleFunctorIsoCompQ _ 0) (derivedPullback φ ⋙ H) ≪≫
+    asIso (Functor.whiskerLeft S
+      (Functor.whiskerRight (Functor.leftDerivedComparison (derivedPullbackCounit φ)) H)) ≪≫
+    Functor.isoWhiskerLeft (S ⋙ F) (homologyFunctorFactors _ 0) ≪≫
+    Functor.isoWhiskerRight (HomologicalComplex.singleMapHomologicalComplex (pullback φ) (.up ℤ) 0)
+      (HomologicalComplex.homologyFunctor _ _ 0) ≪≫
+    Functor.isoWhiskerLeft (pullback φ) (HomologicalComplex.homologyFunctorSingleIso _ _ 0)
+
+/-- The isomorphism `homologyZeroDerivedPullbackSingleIso` is the homology in degree `0` of the
+comparison `Lf^* K ⟶ f^* K` for `K` the complex with the single term `M` in degree `0`. -/
+lemma homologyZeroDerivedPullbackSingleIso_hom_app
+    (M : SheafOfModules.{u} (ringCatSheaf 𝒪X)) :
+    (homologyZeroDerivedPullbackSingleIso φ).hom.app M =
+      (homologyFunctor _ 0).map ((derivedPullback φ).map ((singleFunctorIsoCompQ _ 0).hom.app M) ≫
+        (Functor.leftDerivedComparison (derivedPullbackCounit φ)).app
+          ((HomologicalComplex.single _ (.up ℤ) 0).obj M)) ≫
+      (homologyFunctorFactors _ 0).hom.app _ ≫
+      HomologicalComplex.homologyMap
+        ((HomologicalComplex.singleMapHomologicalComplex (pullback φ) (.up ℤ) 0).hom.app M) 0 ≫
+      (HomologicalComplex.homologyFunctorSingleIso _ _ 0).hom.app _ := by
+  simp [homologyZeroDerivedPullbackSingleIso]
 
 end TauCeti.SheafOfModules
