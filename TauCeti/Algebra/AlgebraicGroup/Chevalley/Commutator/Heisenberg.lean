@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Subsystem
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Hom
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
-import TauCeti.LinearAlgebra.RootSystem.Finite.LinearIndependent
+import TauCeti.LinearAlgebra.Dual.Torsionless
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 /-!
@@ -166,7 +166,9 @@ theorem heisenbergHom_injective (hN : IsLeftRegular ((t.structureConstant ht α 
   have := t.isReduced_simplyConnectedRootDatum ht
   have hli := (t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' ⟨γ, hγ⟩
   -- Two linearly independent roots have positive degree for a common additive degree map.
-  obtain ⟨f, hfα, hfβ⟩ := (t.simplyConnectedRootDatum ht).exists_dual_pos_of_linearIndependent hli
+  obtain ⟨f, hfα, hfβ⟩ := (Module.exists_dual_pos_and_pos_iff (Module.eval_apply_injective ℤ)
+    ((t.simplyConnectedRootDatum ht).ne_zero α) ((t.simplyConnectedRootDatum ht).ne_zero β)).mpr
+    fun a b ha _ h ↦ ha.ne' (LinearIndependent.pair_iff.mp hli a b h).1
   let degree : (Fin t.rank → ℤ) →+ ℚ := (Int.castAddHom ℚ).comp f.toAddMonoidHom
   have hdα : 0 < degree ((t.simplyConnectedRootDatum ht).root α) := Int.cast_pos.mpr hfα
   have hdβ : 0 < degree ((t.simplyConnectedRootDatum ht).root β) := Int.cast_pos.mpr hfβ
