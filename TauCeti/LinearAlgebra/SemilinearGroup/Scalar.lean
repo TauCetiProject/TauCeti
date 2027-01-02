@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SemilinearGroup.Basic
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.Algebra.Ring.Action.End
 
@@ -66,6 +67,11 @@ variable {K V}
   mem_scalarInt_iff.2 ⟨u, fun v ↦ by simp⟩
 
 variable (K V)
+
+/-- If the units of the scalar semiring form a cyclic group, so do the scalar automorphisms. -/
+instance isCyclic_scalarInt [IsCyclic Kˣ] : IsCyclic (scalarInt K V) := by
+  rw [← range_toModuleAut_eq_scalarInt]
+  exact isCyclic_of_surjective _ (MonoidHom.rangeRestrict_surjective _)
 
 /-- Multiplication by a unit `u` is semilinear for the inner automorphism `c ↦ u * c * u⁻¹`. -/
 theorem scalarInt_le_semilinearGroup : scalarInt K V ≤ semilinearGroup K V := by
