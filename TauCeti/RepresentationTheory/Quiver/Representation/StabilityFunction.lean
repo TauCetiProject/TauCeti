@@ -45,10 +45,10 @@ followed by the linear combination of the `zᵢ`. -/
 private def quiverRepCharge (z : Q → ℂ) :
     AbelianK0.{t} (ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q)) →+ ℂ :=
   (Fintype.linearCombination ℤ z).toAddMonoidHom.comp
-    ((quiverRepDimensionVectorK0 k Q).comp ((ExactK0.ofLE fun S hS ↦
-      (IsFinDim.exactStructure_conflation_iff k Q S).2
+    ((quiverRepDimensionVectorK0 k Q).comp ((ExactK0.ofLE.{t} fun S hS ↦
+      (IsFinDim.exactStructure_conflation_iff.{u, v, w, t} k Q S).2
         ((ShortExact.shortExact_map_iff _).2 ((ExactStructure.abelian_conflation S).1 hS))).comp
-      (AbelianK0.toExactK0 _).toAddMonoidHom))
+      (AbelianK0.toExactK0.{t} _).toAddMonoidHom))
 
 variable {k Q} in
 private theorem quiverRepCharge_of (z : Q → ℂ)
