@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.Normalizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Coordinate
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
@@ -346,9 +347,8 @@ variable {K} in
 theorem mk_eq_weilFrobenius_iff {w : WeilGroup K} :
     (w : WeilGroup K ⧸ (weilDegree K).ker) = weilFrobenius K ↔
       IsArithFrobeniusLift K (weilToAbsolute K w) := by
-  rw [weilFrobenius, MulEquiv.eq_symm_apply, ← weilDegree_eq_ofAdd_one_iff]
-  -- The isomorphism `W_K / ker ≃ ℤ` sends the class of `w` to the degree of `w` by definition.
-  exact Iff.rfl
+  rw [weilFrobenius, MulEquiv.eq_symm_apply,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk, weilDegree_eq_ofAdd_one_iff]
 
 /-! ### The geometric degree -/
 

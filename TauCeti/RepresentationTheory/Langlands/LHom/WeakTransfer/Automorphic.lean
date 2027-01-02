@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Absolute
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.JointModule
-public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.GeneralLinear
-public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.JointModule
+public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.JointModule
+public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Automorphic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 
 /-!
@@ -21,9 +18,9 @@ principle of functoriality of Langlands, in its weak form, asserts for `GL_n`, `
 for every automorphic representation `π` of `GL_n(𝔸_F)` there is an automorphic representation `Π`
 of `GL_m(𝔸_F)` such that at almost all finite places `v` the following holds: `π` and `Π` are
 spherical at `v`, the restriction `φ_v` of `φ` to `v` is unramified, and `c_v(Π) = φ_v(c_v(π))` for
-the Satake classes `c_v`. This file states the principle as a proposition,
-`TauCeti.Langlands.LHom.GLFunctorialityW`. It is a definition and not a theorem: the principle is a
-conjecture.
+the Satake classes `c_v` (`TauCeti.AdelicPoints.AutomorphicData.automorphicSatakeSystems`). This
+file states the principle as a proposition, `TauCeti.Langlands.LHom.GLFunctorialityW`. It is a
+definition and not a theorem: the principle is a conjecture.
 
 For other reductive groups the statement needs the spherical parameters that come from the Satake
 isomorphism. They are not treated here. For `GL_n` the class `c_v(π)` is the class of `(t, Fr_v)`,
@@ -51,8 +48,6 @@ all places.
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.AutomorphicData.automorphicSatakeSystems`: the systems of Satake classes of
-  all automorphic representations of `GL_n`.
 * `TauCeti.Langlands.LHom.GLFunctorialityW`, `TauCeti.Langlands.LHom.GLFunctorialityΓ`: weak
   functoriality between general linear groups, for the Weil form and the Galois form of the L-group.
 
@@ -68,6 +63,10 @@ all places.
   admissible.
 * `TauCeti.Langlands.LHom.glFunctorialityW_iff_forall_exists_isWeakLift`: functoriality is the
   existence of weak lifts in the sense of `TauCeti.Langlands.LHom.IsWeakLift`.
+* `TauCeti.Langlands.LHom.glFunctorialityΓ_smul_iff`,
+  `TauCeti.Langlands.LHom.glFunctorialityΓ_localEmbeddings_iff`,
+  `TauCeti.Langlands.LHom.glFunctorialityΓ_id` and `TauCeti.Langlands.LHom.GLFunctorialityΓ.comp`:
+  the formal properties for the Galois form.
 
 ## References
 
@@ -81,77 +80,16 @@ public section
 
 noncomputable section
 
-open CategoryTheory Filter IsDedekindDomain Matrix NumberField TauCeti.AdelicPoints
-  TauCeti.ClassFieldTheory TauCeti.GKModule.CommutingAction
-open TauCeti.Langlands.LGroup (LocalClasses)
-open scoped SemidirectProduct TauCeti.CommHopfAlgCat
+open CategoryTheory Filter IsDedekindDomain NumberField TauCeti.AdelicPoints
+  TauCeti.AdelicPoints.AutomorphicData TauCeti.ClassFieldTheory
+open scoped SemidirectProduct
 open TauCeti.GeneralLinear (coordinateHopfAlgebra)
-open scoped NumberField
 
-namespace TauCeti
+namespace TauCeti.Langlands.LHom
 
 open PointTopology
 
 variable {F : Type} [Field F] [NumberField F] {n m k : ℕ}
-
-/-! ### The Satake systems of automorphic representations -/
-
-variable (F) in
-/-- At every finite place an embedding of the separable closure of `F` in that of `F_v`. -/
-abbrev Langlands.LocalEmbeddings : Type :=
-  ∀ v : HeightOneSpectrum (𝓞 F), SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)
-
-variable (n) in
-/-- The families of local classes at the finite places of `F` for the trivial action of `W_F` on
-`GL_n(ℂ)`. The homomorphisms are the local Weil maps of the embeddings `j v`, and the inertia groups
-are the kernels of the degree. -/
-abbrev Langlands.GLLocalClasses (j : Langlands.LocalEmbeddings F) : Type :=
-  ∀ v : HeightOneSpectrum (𝓞 F),
-    LocalClasses (1 : GlobalWeilGroup F →* Aut (coordinateHopfAlgebra ℂ n))
-      ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F)
-      (weilDegree (v.adicCompletion F)).ker ℂ
-
-namespace AdelicPoints.AutomorphicData
-
-variable {d : AutomorphicData F (coordinateHopfAlgebra F n)} (hd : d.HasReductiveCartanDatum)
-  (j : Langlands.LocalEmbeddings F)
-
-/-- **The Satake systems of all automorphic representations** of `GL_n`: the families
-`v ↦ c_v(π)`, where `π` runs through the irreducible admissible subquotients of the joint module of
-automorphic forms. The classes lie over the arithmetic Frobenius elements. -/
-def automorphicSatakeSystems : Set (Langlands.GLLocalClasses n j) :=
-  (d.automorphicFormsAction hd).satakeSystems
-    (fun v ↦ ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F))
-    (fun v ↦ (weilDegree (v.adicCompletion F)).ker) fun v ↦ weilFrobenius (v.adicCompletion F)
-
-/-- The systems of all automorphic representations are the Satake systems of the joint module of
-automorphic forms. -/
-theorem automorphicSatakeSystems_def :
-    d.automorphicSatakeSystems hd j = (d.automorphicFormsAction hd).satakeSystems
-      (fun v ↦ ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F))
-      (fun v ↦ (weilDegree (v.adicCompletion F)).ker)
-      fun v ↦ weilFrobenius (v.adicCompletion F) :=
-  (rfl)
-
-variable {j} in
-/-- **Transport to conjugates.** If the local Weil map of `j' v` is the conjugate of the one of
-`j v` by `u v`, then the transports of the Satake systems for `j` are the Satake systems for
-`j'`. -/
-theorem conj_automorphicSatakeSystems {j' : Langlands.LocalEmbeddings F}
-    {u : HeightOneSpectrum (𝓞 F) → GlobalWeilGroup F}
-    (hu : ∀ v w, ((j' v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F) w =
-      u v * ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F) w *
-        (u v)⁻¹) :
-    (fun c v ↦ (c v).conj (hu v)) '' d.automorphicSatakeSystems hd j =
-      d.automorphicSatakeSystems hd j' := by
-  rw [automorphicSatakeSystems_def, automorphicSatakeSystems_def]
-  exact conj_satakeSystems hu
-
-end AdelicPoints.AutomorphicData
-
-namespace Langlands.LHom
-
-open AutomorphicData
 
 variable {d : AutomorphicData F (coordinateHopfAlgebra F n)}
   {d' : AutomorphicData F (coordinateHopfAlgebra F m)}
@@ -215,11 +153,12 @@ theorem GLFunctorialityW.comp (hψ : ψ.GLFunctorialityW hd' hd'' j)
 
 /-- **Functoriality along the identity of `GL_n`** holds, with `Π = π`, because an automorphic
 representation is spherical at almost all places. -/
+@[simp]
 theorem glFunctorialityW_id :
     (LHom.id (1 : GlobalWeilGroup F →* Aut (coordinateHopfAlgebra ℂ n))).GLFunctorialityW
       hd hd j := by
-  rw [glFunctorialityW_iff, isWeaklyFunctorial_id_iff, automorphicSatakeSystems_def]
-  exact fun _ hc ↦ eventually_nonempty_of_mem_satakeSystems hc
+  rw [glFunctorialityW_iff, automorphicSatakeSystems_def]
+  exact isWeaklyFunctorial_id_satakeSystems
 
 /-- **The image of a Satake class along a functorial L-homomorphism is semisimple** at almost all
 places, because it is the Satake class of an automorphic representation. An admissible
@@ -229,11 +168,8 @@ theorem GLFunctorialityW.eventually_isSemisimple_mapConjClass (h : φ.GLFunctori
     {c : GLLocalClasses n j} (hc : c ∈ d.automorphicSatakeSystems hd j) :
     ∀ᶠ v in cofinite, ∃ hσ hτ hφ, (c v hσ).Nonempty ∧
       ∀ x ∈ c v hσ, ((φ.atPlace hσ hτ hφ).mapConjClass x).IsSemisimple := by
-  obtain ⟨c', hc', hcc'⟩ := isWeaklyFunctorial_iff.1 (glFunctorialityW_iff.1 h) c hc
-  rw [automorphicSatakeSystems_def] at hc'
-  filter_upwards [isWeakTransfer_iff.1 hcc'] with v hv
-  obtain ⟨hσ, hτ, hφ, hne, hm⟩ := isLocalTransfer_iff_exists.1 hv
-  exact ⟨hσ, hτ, hφ, hne, fun x hx ↦ isSemisimple_of_mem_satakeSystems hc' (hm hx)⟩
+  rw [glFunctorialityW_iff, automorphicSatakeSystems_def (d := d')] at h
+  exact h.eventually_isSemisimple_mapConjClass hc
 
 /-- **Functoriality for general linear groups is the existence of weak lifts.** It holds along `φ`
 exactly if for every automorphic representation `π` of `GL_n(𝔸_F)` there is an automorphic
@@ -258,18 +194,9 @@ theorem glFunctorialityW_iff_forall_exists_isWeakLift :
             (((d.automorphicFormsAction hd).submodule U hU).quotient T hT).matrixRepresentation
             (((d'.automorphicFormsAction hd').submodule U' hU').quotient
               T' hT').matrixRepresentation := by
-  simp only [← mk_eq_weilFrobenius_iff, ← isWeakTransfer_satakeClasses_iff]
-  rw [glFunctorialityW_iff, isWeaklyFunctorial_iff, automorphicSatakeSystems_def,
-    automorphicSatakeSystems_def]
-  constructor
-  · intro h U hU T hT hX
-    obtain ⟨_, hc, hXY⟩ := h _ (mem_satakeSystems_iff.2 ⟨U, hU, T, hT, hX, rfl⟩)
-    obtain ⟨U', hU', T', hT', hY, rfl⟩ := mem_satakeSystems_iff.1 hc
-    exact ⟨U', hU', T', hT', hY, hXY⟩
-  · intro h c hc
-    obtain ⟨U, hU, T, hT, hX, rfl⟩ := mem_satakeSystems_iff.1 hc
-    obtain ⟨U', hU', T', hT', hY, hXY⟩ := h U hU T hT hX
-    exact ⟨_, mem_satakeSystems_iff.2 ⟨U', hU', T', hT', hY, rfl⟩, hXY⟩
+  simp only [← mk_eq_weilFrobenius_iff]
+  rw [glFunctorialityW_iff, automorphicSatakeSystems_def, automorphicSatakeSystems_def,
+    isWeaklyFunctorial_satakeSystems_iff]
 
 end Weil
 
@@ -286,16 +213,52 @@ def GLFunctorialityΓ (φ : LHom (1 : AbsoluteGaloisGroup F →* Aut (coordinate
     Prop :=
   GLFunctorialityW (φ.comap (globalWeilToAbsolute F)) hd hd' j
 
+variable {φ : LHom (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ n))
+    (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ m))}
+  {ψ : LHom (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ m))
+    (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ k))}
+
 /-- The definition of functoriality for the Galois form. -/
-theorem glFunctorialityΓ_iff
-    {φ : LHom (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ n))
-      (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ m))} :
+theorem glFunctorialityΓ_iff :
     φ.GLFunctorialityΓ hd hd' j ↔
       GLFunctorialityW (φ.comap (globalWeilToAbsolute F)) hd hd' j :=
   .rfl
 
+/-- **Functoriality for the Galois form depends only on the equivalence class** of the
+L-homomorphism. -/
+@[simp]
+theorem glFunctorialityΓ_smul_iff (g : WithConv (coordinateHopfAlgebra ℂ m →ₐ[ℂ] ℂ)) :
+    (g • φ).GLFunctorialityΓ hd hd' j ↔ φ.GLFunctorialityΓ hd hd' j := by
+  have : SeparatelyContinuousMul (LGroup
+      ((1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ m)).comp
+        (globalWeilToAbsolute F : GlobalWeilGroup F →* _)) ℂ) := by
+    rw [MonoidHom.one_comp]
+    infer_instance
+  rw [glFunctorialityΓ_iff, glFunctorialityΓ_iff, comap_smul]
+  exact glFunctorialityW_smul_iff g
+
+/-- **Functoriality for the Galois form does not depend on the embeddings `j v`** of separable
+closures. -/
+theorem glFunctorialityΓ_localEmbeddings_iff (j j' : LocalEmbeddings F) :
+    φ.GLFunctorialityΓ hd hd' j ↔ φ.GLFunctorialityΓ hd hd' j' := by
+  rw [glFunctorialityΓ_iff, glFunctorialityΓ_iff]
+  exact glFunctorialityW_localEmbeddings_iff j j'
+
+/-- **Functoriality for the Galois form along composites.** -/
+theorem GLFunctorialityΓ.comp (hψ : ψ.GLFunctorialityΓ hd' hd'' j)
+    (hφ : φ.GLFunctorialityΓ hd hd' j) : (ψ.comp φ).GLFunctorialityΓ hd hd'' j := by
+  rw [glFunctorialityΓ_iff] at hψ hφ ⊢
+  rw [comp_comap]
+  exact hψ.comp hφ
+
+/-- **Functoriality for the Galois form along the identity of `GL_n`** holds. -/
+@[simp]
+theorem glFunctorialityΓ_id :
+    (LHom.id (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ n))).GLFunctorialityΓ
+      hd hd j := by
+  rw [glFunctorialityΓ_iff, id_comap]
+  exact glFunctorialityW_id
+
 end Galois
 
-end Langlands.LHom
-
-end TauCeti
+end TauCeti.Langlands.LHom

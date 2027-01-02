@@ -163,6 +163,13 @@ theorem eventually_nonempty_of_mem_satakeSystems
   filter_upwards [h.isIrreducible.eventually_exists_hasSatakeParameterAt h.isAdmissible] with v hv
   exact ⟨fun _ _ ↦ by simp, satakeClasses_nonempty_iff.2 hv⟩
 
+/-- **The Satake systems of a joint module have at most one class at each place.** -/
+theorem subsingleton_of_mem_satakeSystems
+    {c : ∀ v, LocalClasses (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (ι v) (I v) ℂ}
+    (hc : c ∈ A.satakeSystems ι I Fr) {v} {h} : (c v h).Subsingleton := by
+  obtain ⟨_, _, _, _, _, rfl⟩ := hc
+  exact subsingleton_satakeClasses
+
 /-- The classes in the Satake systems of a joint module are semisimple. -/
 theorem isSemisimple_of_mem_satakeSystems
     {c : ∀ v, LocalClasses (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (ι v) (I v) ℂ}
