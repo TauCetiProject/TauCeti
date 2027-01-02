@@ -165,7 +165,8 @@ theorem _root_.MulEquiv.nonempty_twistedChainComplexHomotopy_classifyingSpaceMap
   rw [← cancel_epi ((HomotopyCategory.quotient _ _).map (twistedChainComplexMap p L)),
     ← Functor.map_comp, ← Functor.map_comp]
   simp only [twistedChainComplexMap_comp, TopCat.hom_ofHom,
-    ← twistedChainComplexCoefficientMap_comp_assoc, Category.assoc, Iso.inv_hom_id_app] at Hchain
+    ← twistedChainComplexCoefficientMap_comp_assoc, Category.assoc, Iso.inv_hom_id_app,
+    Functor.comp_obj, Category.comp_id] at Hchain
   rw [twistedChainComplexMap_naturality_assoc p, twistedChainComplexMap_naturality_assoc p]
   exact HomotopyCategory.eq_of_homotopy _ _ Hchain
 
@@ -189,7 +190,7 @@ theorem twistedHomologyIsoGroupHomology_hom_naturality_over (n : ℕ) :
   rw [twistedHomologyIsoGroupHomology_hom, twistedHomologyIsoGroupHomology_hom,
     Category.assoc, Category.assoc,
     ← φ.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality,
-    MonoidHom.classifyingSpaceTwistedHomologyMap_def]
+    MonoidHom.classifyingSpaceTwistedHomologyMap_def, Category.assoc]
   -- Coefficient change and pushforward are the homology maps of the corresponding chain maps.
   exact (reassoc_of% h.symm) _
 

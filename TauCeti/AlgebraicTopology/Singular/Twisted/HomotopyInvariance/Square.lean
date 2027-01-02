@@ -51,7 +51,7 @@ theorem nonempty_twistedChainComplexHomotopy_square (H : TopCat.Homotopy (a ≫ 
   rw [← twistedChainComplexCoefficientMap_comp_assoc, h] at K
   -- Expand both composites and cancel the identifications of iterated pullbacks.
   simp only [twistedChainComplexMap_comp, ← twistedChainComplexCoefficientMap_comp_assoc,
-    Category.assoc, Iso.inv_hom_id_app] at K
+    Category.assoc, Iso.inv_hom_id_app, Functor.comp_obj, Category.comp_id] at K
   simp only [twistedChainComplexMap_naturality_assoc,
     ← twistedChainComplexCoefficientMap_comp_assoc]
   exact ⟨K⟩
