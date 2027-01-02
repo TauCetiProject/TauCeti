@@ -17,6 +17,11 @@ public import Mathlib.Order.SuccPred.Int
 /-!
 # Split maps between (co)products, and cokernels of maps between coproducts
 
+## Products of epimorphisms
+
+If the product functor preserves epimorphisms, a product map of epimorphisms is an epimorphism
+(`CategoryTheory.Limits.epi_piMap_of_preservesEpimorphisms`).
+
 ## Products of split epimorphisms are split
 
 A product `Limits.Pi.map p : ∏ᶜ f ⟶ ∏ᶜ g` of split epimorphisms `p b : f b ⟶ g b`, indexed by a
@@ -140,6 +145,27 @@ epimorphy of a finite family to a family indexed by `Fin n`.
 public section
 
 open CategoryTheory Limits
+
+namespace CategoryTheory.Limits
+
+variable {C J : Type*} [Category* C] [HasProductsOfShape J C]
+
+/-- If the product functor preserves epimorphisms, the product map of a family of
+epimorphisms is an epimorphism. -/
+instance epi_piMap_of_preservesEpimorphisms
+    [(lim (J := Discrete J) (C := C)).PreservesEpimorphisms]
+    {X Y : J → C} (f : ∀ j, X j ⟶ Y j)
+    [∀ j, Epi (f j)] : Epi (Limits.Pi.map f) := by
+  have (j : Discrete J) : Epi ((Discrete.natTrans fun j ↦ f j.as :
+      Discrete.functor X ⟶ Discrete.functor Y).app j) := inferInstanceAs (Epi (f j.as))
+  have := NatTrans.epi_of_epi_app (Discrete.natTrans fun j ↦ f j.as :
+    Discrete.functor X ⟶ Discrete.functor Y)
+  -- `Limits.Pi.map f` is by definition `limMap` of this transformation, that is, its image
+  -- under the functor `lim`.
+  exact (lim.map_epi (Discrete.natTrans fun j ↦ f j.as :
+    Discrete.functor X ⟶ Discrete.functor Y) :)
+
+end CategoryTheory.Limits
 
 namespace TauCeti
 

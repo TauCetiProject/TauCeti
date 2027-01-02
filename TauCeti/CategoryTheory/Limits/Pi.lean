@@ -19,12 +19,15 @@ limits and colimits of arbitrary size without universe restrictions on the index
 category (complementing `Mathlib.CategoryTheory.Limits.Pi`), the evaluation functors are jointly
 faithful (`CategoryTheory.Pi.jointlyFaithful_eval`), and epimorphisms in `∀ i, C i` are
 characterized componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functors also jointly
-reflect colimits, again without universe restrictions
-(`CategoryTheory.Limits.Cocone.isColimitOfPiEval`). So a diagram in `∀ i, C i` has a colimit when
-all its components do (`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`), and a functor
-into `∀ i, C i` preserves the colimits that all its components preserve
-(`CategoryTheory.Functor.preservesColimitsOfShape_pi'`); so does a product of functors
-(`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
+reflect limits and colimits without universe restrictions
+(`CategoryTheory.Limits.Cone.isLimitOfPiEval`, `CategoryTheory.Limits.Cocone.isColimitOfPiEval`).
+So a diagram in `∀ i, C i` has a colimit when
+all its components do (`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`). A functor
+into `∀ i, C i` preserves the limits and colimits that all its components preserve
+(`CategoryTheory.Functor.preservesLimitsOfShape_pi'`,
+`CategoryTheory.Functor.preservesColimitsOfShape_pi'`). The same holds for a product of functors
+(`CategoryTheory.Functor.preservesLimitsOfShape_pi`,
+`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
 -/
 
 public section
@@ -80,6 +83,19 @@ def Limits.Cocone.isColimitOfPiEval {I : Type w} {C : I → Type u} [∀ i, Cate
   uniq s m w := funext fun i ↦
     (t i).uniq ((Pi.eval C i).mapCocone s) (m i) fun j ↦ congrFun (w j) i
 
+/-- **Pointwise recognition of limits in product categories**: a cone in an indexed product
+of categories is a limit as soon as each of its components is.
+
+This is the dual of `Limits.Cocone.isColimitOfPiEval` and the universe-unrestricted version of
+Mathlib's `CategoryTheory.pi.coneOfConeEvalIsLimit`. -/
+def Limits.Cone.isLimitOfPiEval {I : Type w} {C : I → Type u} [∀ i, Category.{v} (C i)]
+    {J : Type*} [Category* J] {F : J ⥤ ∀ i, C i} (c : Cone F)
+    (t : ∀ i, IsLimit ((Pi.eval C i).mapCone c)) : IsLimit c where
+  lift s i := (t i).lift ((Pi.eval C i).mapCone s)
+  fac s j := funext fun i ↦ (t i).fac ((Pi.eval C i).mapCone s) j
+  uniq s m w := funext fun i ↦
+    (t i).uniq ((Pi.eval C i).mapCone s) (m i) fun j ↦ congrFun (w j) i
+
 namespace Pi
 
 variable {I : Type w} {C : I → Type u} [∀ i, Category.{v} (C i)]
@@ -126,6 +142,17 @@ instance hasColimitsOfShape {I : Type w} {C : I → Type u} [∀ i, Category.{v}
 
 end Pi
 
+/-- A functor into a product category preserves limits of a given shape when every component
+does. -/
+instance Functor.preservesLimitsOfShape_pi' {I : Type w} {C : I → Type u}
+    [∀ i, Category.{v} (C i)] {A : Type*} [Category* A] (F : ∀ i, A ⥤ C i)
+    (J : Type*) [Category* J] [∀ i, PreservesLimitsOfShape J (F i)] :
+    PreservesLimitsOfShape J (Functor.pi' F) := by
+  refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
+  -- By definition of `Functor.pi'`, component `i` of `(Functor.pi' F).mapCone c` is
+  -- `(F i).mapCone c`.
+  exact ⟨((Functor.pi' F).mapCone c).isLimitOfPiEval fun i => isLimitOfPreserves (F i) hc⟩
+
 /-- A functor into a product category preserves colimits of a given shape when every component
 does. -/
 instance Functor.preservesColimitsOfShape_pi' {I : Type w} {C : I → Type u}
@@ -136,6 +163,14 @@ instance Functor.preservesColimitsOfShape_pi' {I : Type w} {C : I → Type u}
   -- By definition of `Functor.pi'`, component `i` of `(Functor.pi' F).mapCocone c` is
   -- `(F i).mapCocone c`.
   exact ⟨((Functor.pi' F).mapCocone c).isColimitOfPiEval fun i => isColimitOfPreserves (F i) hc⟩
+
+/-- A product of functors that preserve limits of a given shape preserves them as well. -/
+instance Functor.preservesLimitsOfShape_pi {I : Type w} {C : I → Type u} {D : I → Type u'}
+    [∀ i, Category.{v} (C i)] [∀ i, Category.{v'} (D i)] (F : ∀ i, C i ⥤ D i)
+    (J : Type*) [Category* J] [∀ i, PreservesLimitsOfShape J (F i)] :
+    PreservesLimitsOfShape J (Functor.pi F) :=
+  -- By definition `Functor.pi F` is the functor with components `Pi.eval C i ⋙ F i`.
+  inferInstanceAs (PreservesLimitsOfShape J (Functor.pi' fun i => Pi.eval C i ⋙ F i))
 
 /-- A product of functors that preserve colimits of a given shape preserves them as well. -/
 instance Functor.preservesColimitsOfShape_pi {I : Type w} {C : I → Type u} {D : I → Type u'}
