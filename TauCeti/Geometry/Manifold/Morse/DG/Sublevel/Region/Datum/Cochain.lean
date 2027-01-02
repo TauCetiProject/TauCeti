@@ -15,46 +15,70 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 # DG Morse cochains and relative chains of a region
 
 Let `D` be a DG Morse datum of a region `W` of a closed manifold `M` of dimension `n`, for a map
-`φ : W → Y` to a based space, and let `𝓕` be a DG local system on `Y`. The DG Morse complex of `D`
-computes the homology of `W` with coefficients in `φ^* 𝓕`. This file defines the two complexes which
-compute the cohomology of `W` and the homology of `W` relative to its boundary, and the duality
-between them.
+`φ : W → Y` to a based space, and let `𝓕` be a DG local system on `Y`. This file defines two
+complexes dual to the DG Morse complex of `D`, the cochains and the relative chains, and the
+algebraic form of Lefschetz duality between them. The constructions are algebraic operations on the
+Barraud–Cornea cocycle of `D`, and apply to every datum. Their topological meaning needs hypotheses
+on `D`, stated below.
 
 **Cochains.** The transpose of the Barraud–Cornea cocycle `m` of `D` has the entry
 `± m x y` from `y` to `x`, and runs up the Morse function. It takes values in the opposite of the
 algebra `C_*(Ω_{y₀} Y)`, and the reversal of loops carries it back to `C_*(Ω_{y₀} Y)`. The twisted
 complexes of this **cochain cocycle** (`TauCeti.DGMorseRegionDatum.cochainCocycle`) are the DG Morse
-cochains of `W` (`TauCeti.DGMorseRegionDatum.cochainComplexFunctor`). A critical point of index `i`
+cochains of `D` (`TauCeti.DGMorseRegionDatum.cochainComplexFunctor`). A critical point of index `i`
 is a generator of cohomological degree `i`.
 
-**Relative chains.** The critical points of `f` in `W` are also those of `-f`, with the index
-`n - i`, and a trajectory of `-f` is one of `f` read backwards. So the cochain cocycle, with its
-generators graded by `n - i` instead of `-i`, is the cocycle of `-f` on `W`
-(`TauCeti.DGMorseRegionDatum.relativeCocycle`). On a sublevel
-`W` of `f` the function `-f` is smallest on the boundary, so the twisted complexes of this cocycle
-are DG Morse chains of `W` relative to its boundary
-(`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`).
-
-**Orientations.** The signs in the relative cocycle come from the trajectory spaces of `f`, whose
-orientations are given by orientations of the unstable manifolds of `f`. The chains of `-f` with the
-coefficients `φ^* 𝓕` need orientations of the unstable manifolds of `-f`, and the two differ by the
-orientation of `W`. So the relative complex computes the homology `H_*(W, ∂W; φ^* 𝓕 ⊗ or_W)`, where
-`or_W` is the orientation local system of `W`. An orientation of `W` trivialises the factor `or_W`,
-and it disappears when `1` is the only unit of the coefficients. Here the relative complex is always
-the one with this factor, no orientation of `W` is assumed, and the splitting of the factor `or_W`
-from the coefficients is not formalised.
-
-**Lefschetz duality.** The two complexes differ only by the grading of their generators, so the
-relative chains are the cochains shifted by `n`
-(`TauCeti.DGMorseRegionDatum.relativeComplexFunctorIso`). In homology this is
-`H_k(W, ∂W; φ^* 𝓕 ⊗ or_W) ≅ H^{n - k}(W; φ^* 𝓕)`
-(`TauCeti.DGMorseRegionDatum.lefschetzDualityIso`), natural in `𝓕`, where `H_k` is the cohomology in
-degree `-k`. For the region `univ` of a closed manifold, the relative complex is the DG Morse
-complex of the opposite datum, whose chain system is read backwards in the same way
-(`TauCeti.DGMorseDatum.relativeComplexFunctorIsoNeg`, in
+**Relative chains.** A critical point of `f` of index `i` is a critical point of `-f` of index
+`n - i`, and a trajectory of `-f` is one of `f` read backwards. The **relative cocycle**
+(`TauCeti.DGMorseRegionDatum.relativeCocycle`) is the cochain cocycle with its generators graded by
+`n - i` instead of `-i`, where `n` is always the dimension of `M`. Its twisted complexes are the
+relative complexes of `D` (`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`). For the region
+`univ` they are the DG Morse complexes of the opposite datum, whose chain system is read backwards
+in the same way (`TauCeti.DGMorseDatum.relativeComplexFunctorIsoNeg`, in
 `TauCeti.Geometry.Manifold.Morse.DG.Datum.Relative`).
 
-**Continuation cocycles.** A continuation cocycle `D₀.cocycle → D₁.cocycle` induces a morphism of
+**Duality.** The two complexes differ only by the grading of their generators, so the relative
+complex is the cochain complex shifted by `n`
+(`TauCeti.DGMorseRegionDatum.relativeComplexFunctorIso`). In homology this identifies the homology
+of the relative complex in degree `i` with that of the cochains in degree `n + i`, naturally in `𝓕`
+(`TauCeti.DGMorseRegionDatum.lefschetzDualityIso`).
+
+## Topological meaning
+
+Assume that
+
+* the chain system of `D` extends to the Latour cells
+  (`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`), and
+* `W` is a sublevel region (`TauCeti.DGMorseRegionDatum.IsSublevelRegion`), that is, a union of path
+  components of a strict sublevel `{f < b}`.
+
+Then the DG Morse cochains are a model of the cohomology `H^*(W; φ^* 𝓕)`. For `c < b` such that `f`
+has no critical value in `[c, b)`, the set `W_c = W ∩ {f ≤ c}` is a compact manifold of dimension
+`n` with boundary `∂W_c = W ∩ {f = c}`, and its inclusion in `W` is a homotopy equivalence. The
+function `-f` is smallest on `∂W_c`, and the relative complex is a model of the homology
+`H_*(W_c, ∂W_c; φ^* 𝓕 ⊗ or)`, where `or` is the orientation local system of `W_c`. The factor `or`
+appears because the signs in the relative cocycle come from orientations of the unstable manifolds
+of `f`, and not of `-f`; an orientation of `W_c` trivialises it, and it disappears when `1` is the
+only unit of the coefficients. With these identifications, the duality above is Lefschetz duality
+`H_k(W_c, ∂W_c; φ^* 𝓕 ⊗ or) ≅ H^{n - k}(W_c; φ^* 𝓕)`, where `H_k` is the cohomology in degree `-k`.
+These two identifications with topological invariants motivate the names in this file. They are not
+formalised here, and no declaration of this file asserts them.
+
+Neither hypothesis can be omitted.
+
+* A datum only requires the chain system to represent fundamental classes of the trajectory spaces.
+  Over `ℤ`, take a Morse function on the circle with one minimum and one maximum. The signs of the
+  two trajectories can be chosen independently. If they are opposite, the cochains with constant
+  coefficients compute the cohomology of the circle. If they are equal, the cochains compute its
+  cohomology with coefficients in the nontrivial local system of rank one, and the chain system does
+  not extend to the Latour cells.
+* The region `W = {x}` for a minimum `x` of `f` is saturated, so a datum may have this region. If
+  `n > 0`, it is not a sublevel region, and its relative complex has its generator in homological
+  degree `n`, unlike the homology of a point.
+
+## Continuation cocycles
+
+A continuation cocycle `D₀.cocycle → D₁.cocycle` induces a morphism of
 DG Morse complexes (`TauCeti.DGMorseRegionDatum.cocycleHom`). Its transpose induces a morphism of
 cochains in the opposite direction (`TauCeti.DGMorseRegionDatum.cochainCocycleHom`),
 contravariantly functorial, and cocycles joined by a parametrized cocycle induce the same map in
@@ -64,11 +88,11 @@ cohomology (`TauCeti.DGMorseRegionDatum.homologyMap_cochainCocycleHom_app_eq`).
 
 In the namespace `TauCeti.DGMorseRegionDatum`:
 
-* `cochainCocycle`, `cochainComplexFunctor`: the DG Morse cochains of a region.
-* `relativeCocycle`, `relativeComplexFunctor`: the DG Morse chains of a region relative to its
-  boundary, twisted by the orientation local system.
-* `relativeComplexFunctorIso`, `lefschetzDualityIso`: Lefschetz duality, on complexes and in
-  homology.
+* `cochainCocycle`, `cochainComplexFunctor`: the DG Morse cochains of a datum.
+* `relativeCocycle`, `relativeComplexFunctor`: the relative complexes of a datum, the cochains
+  regraded by the dimension of the manifold.
+* `relativeComplexFunctorIso`, `lefschetzDualityIso`: the algebraic form of Lefschetz duality, on
+  complexes and in homology.
 * `cochainCocycleHom`: the morphism of cochains induced by a continuation cocycle.
 
 ## Main results
@@ -144,7 +168,9 @@ theorem cochainCocycle_m (y x : criticalPointsIn 𝓘(ℝ, E) D.morseFunction W)
     map_zsmul_unit, loopChainOpReversal_op]
 
 /-- **The DG Morse cochains of a DG Morse datum**, as a functor of the DG local system: the twisted
-complexes of the cochain cocycle. Their cohomology is that of the region. -/
+complexes of the cochain cocycle. They are defined for every datum. They are a model of the
+cohomology of the region when the chain system extends to the Latour cells and the region is a
+sublevel region; see the module docstring. -/
 @[expose] def cochainComplexFunctor :
     DGLocalSystem.{uM} Y y₀ k ⥤ CochainComplex (ModuleCat k) ℤ :=
   D.cochainCocycle.twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ k)
@@ -174,12 +200,12 @@ theorem quasiIso_cochainComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y�
     (hψ : DGRightModuleCat.IsQuasiIso ψ) : QuasiIso (D.cochainComplexFunctor.map ψ) :=
   D.cochainCocycle.quasiIso_twistedCochainComplexMap _ _ hψ
 
-/-! ### Chains relative to the boundary -/
+/-! ### Relative chains -/
 
-/-- **The relative cocycle of a DG Morse datum** of a region of a manifold of dimension `n`: the
+/-- **The relative cocycle of a DG Morse datum** of a region of a manifold `M` of dimension `n`: the
 cochain cocycle, with a critical point of index `i` in degree `n - i`, its index for the opposite
-Morse function. The body is exposed so that Lefschetz duality can be stated as the isomorphism of a
-regrading. -/
+Morse function on `M`. The body is exposed so that Lefschetz duality can be stated as the
+isomorphism of a regrading. -/
 @[expose] def relativeCocycle :
     TwistingCocycle (R := k) (A := loopChainAlgebra Y y₀ k)
       (cubicalChainGrading (MooreLoopSpace Y y₀) k)
@@ -198,70 +224,71 @@ theorem relativeCocycle_def :
 theorem relativeCocycle_m : D.relativeCocycle.m = D.cochainCocycle.m := by
   rw [relativeCocycle_def, TwistingCocycle.regrade_m]
 
-/-- **The DG Morse chains of a region relative to its boundary**, as a functor of the DG local
-system: the twisted complexes of the relative cocycle, that is, of the cocycle of the opposite Morse
-function on the critical points in the region, with the signs of the trajectories of the Morse
-function. Their homology is that of the region relative to its boundary, with coefficients twisted
-by the orientation local system of the region. -/
+/-- **The relative complexes of a DG Morse datum**, as a functor of the DG local system: the twisted
+complexes of the relative cocycle. They are defined for every datum, by regrading the cochains with
+the dimension of the ambient manifold. They are a model of the homology of a compact sublevel
+relative to its boundary, twisted by the orientation local system, when the chain system extends to
+the Latour cells and the region is a sublevel region; see the module docstring. -/
 @[expose] def relativeComplexFunctor :
     DGLocalSystem.{uM} Y y₀ k ⥤ CochainComplex (ModuleCat k) ℤ :=
   D.relativeCocycle.twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ k)
 
-/-- The relative DG Morse chains are the twisted complexes of the relative cocycle. -/
+/-- The relative complexes are the twisted complexes of the relative cocycle. -/
 theorem relativeComplexFunctor_def :
     D.relativeComplexFunctor.{uM} =
       D.relativeCocycle.twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ k) :=
   (rfl)
 
-/-- The relative DG Morse chains at a DG local system are a twisted complex of the relative
-cocycle. -/
+/-- The relative complex at a DG local system is a twisted complex of the relative cocycle. -/
 @[simp]
 theorem relativeComplexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
     D.relativeComplexFunctor.obj 𝓕 =
       D.relativeCocycle.twistedCochainComplex 𝓕.differential 𝓕.isDGRightModule :=
   (rfl)
 
-/-- A morphism of DG local systems acts on the relative DG Morse chains through the
-coefficients. -/
+/-- A morphism of DG local systems acts on the relative complexes through the coefficients. -/
 @[simp]
 theorem relativeComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} (ψ : 𝓕 ⟶ 𝓖) :
     D.relativeComplexFunctor.map ψ =
       D.relativeCocycle.twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule ψ :=
   (rfl)
 
-/-- A quasi-isomorphism of DG local systems induces a quasi-isomorphism of relative DG Morse
-chains. -/
+/-- A quasi-isomorphism of DG local systems induces a quasi-isomorphism of relative complexes. -/
 theorem quasiIso_relativeComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} {ψ : 𝓕 ⟶ 𝓖}
     (hψ : DGRightModuleCat.IsQuasiIso ψ) : QuasiIso (D.relativeComplexFunctor.map ψ) :=
   D.relativeCocycle.quasiIso_twistedCochainComplexMap _ _ hψ
 
 /-! ### Lefschetz duality -/
 
-/-- **Lefschetz duality for DG Morse complexes**: the relative DG Morse chains of a region of a
-manifold of dimension `n` are its DG Morse cochains shifted by `n`, naturally in the DG local
-system. In degree `i` the isomorphism is the identity of the coefficients times `(-1)^(n i)`. -/
+/-- **The algebraic form of Lefschetz duality for DG Morse complexes**: the relative complex of a DG
+Morse datum on a manifold of dimension `n` is its complex of DG Morse cochains shifted by `n`,
+naturally in the DG local system. In degree `i` the isomorphism is the identity of the
+coefficients times `(-1)^(n i)`. -/
 def relativeComplexFunctorIso :
     D.relativeComplexFunctor.{uM} ≅
       D.cochainComplexFunctor ⋙ CategoryTheory.shiftFunctor _ (Module.finrank ℝ E : ℤ) :=
   D.cochainCocycle.twistedCochainComplexRegradeNatIso (loopChain_isDGAlgebra Y y₀ k) _ _
 
-/-- At a DG local system, Lefschetz duality is the isomorphism of a regrading of the generators. -/
+/-- At a DG local system, the duality of complexes is the isomorphism of a regrading of the
+generators. -/
 @[simp]
 theorem relativeComplexFunctorIso_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
     D.relativeComplexFunctorIso.app 𝓕 =
       D.cochainCocycle.twistedCochainComplexRegradeIso 𝓕 (Module.finrank ℝ E) fun _ ↦ rfl :=
   D.cochainCocycle.twistedCochainComplexRegradeNatIso_app 𝓕 _ _
 
-/-- **Lefschetz duality in DG Morse homology**, `H_{-i}(W, ∂W; 𝓕 ⊗ or_W) ≅ H^{n + i}(W; 𝓕)` for a
-region `W` of a manifold of dimension `n`, naturally in the DG local system `𝓕`. The orientation
-local system `or_W` is part of the relative complex. -/
+/-- **The algebraic form of Lefschetz duality in DG Morse homology**: for a DG Morse datum on a
+manifold of dimension `n`, the homology of the relative complex in degree `i` is that of the DG
+Morse cochains in degree `l = n + i`, naturally in the DG local system. The module docstring says
+for which data this is the duality between the homology of a compact manifold relative to its
+boundary and its cohomology. -/
 def lefschetzDualityIso (i l : ℤ) (h : Module.finrank ℝ E + i = l) :
     D.relativeComplexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ i ≅
       D.cochainComplexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ l :=
   Functor.isoWhiskerRight D.relativeComplexFunctorIso _ ≪≫ Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _ (CochainComplex.ShiftSequence.shiftIso _ _ i l h)
 
-/-- At a DG local system, Lefschetz duality in homology is the duality of complexes followed by the
+/-- At a DG local system, the duality in homology is the duality of complexes followed by the
 identification of the homology of a shifted complex. -/
 theorem lefschetzDualityIso_hom_app (i l : ℤ) (h : Module.finrank ℝ E + i = l)
     (𝓕 : DGLocalSystem.{uM} Y y₀ k) :

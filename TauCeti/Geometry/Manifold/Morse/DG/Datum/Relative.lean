@@ -12,16 +12,20 @@ import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
 /-!
 # The relative DG Morse complex of a closed manifold
 
-Let `D` be a DG Morse datum of a closed manifold `M`, that is, of the region `univ` of `M`. The
-boundary of this region is empty, and its DG Morse complex relative to the boundary
-(`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`) is the DG Morse complex of the opposite datum
-`D.neg`: the Morse function is `-f`, and the trajectory spaces of `f` are read backwards
-(`TauCeti.DGMorseDatum.relativeComplexFunctorIsoNeg`). The isomorphism relabels the critical points
-of `-f` as those of `f`, without signs. So Lefschetz duality for the region `univ`
-(`TauCeti.DGMorseRegionDatum.lefschetzDualityIso`) is Poincaré duality
-`H_k(M; 𝓕 ⊗ or_M) ≅ H^{n - k}(M; 𝓕)`, where the homology is that of the opposite datum. The
-orientation local system `or_M` is part of the opposite datum, whose signs are those of the
-trajectories of `f`.
+Let `D` be a DG Morse datum of a closed manifold `M` of dimension `n`, that is, of the region `univ`
+of `M`. Its relative complex (`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`) is the DG Morse
+complex of the opposite datum `D.neg`: the Morse function is `-f`, and the trajectory spaces of `f`
+are read backwards (`TauCeti.DGMorseDatum.relativeComplexFunctorIsoNeg`). The isomorphism relabels
+the critical points of `-f` as those of `f`, without signs. So the duality
+`TauCeti.DGMorseRegionDatum.lefschetzDualityIso` for the region `univ` is a duality between the DG
+Morse homology of `D.neg` and the DG Morse cohomology of `D`. This holds for every datum `D`.
+
+The topological meaning of the two sides needs a hypothesis on `D`. If its chain system extends to
+the Latour cells (`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`), the two sides are models
+of `H_k(M; 𝓕 ⊗ or_M)` and `H^{n - k}(M; 𝓕)`, and the duality is Poincaré duality. The orientation
+local system `or_M` appears because the signs of `D.neg` are those of the trajectories of `f`. These
+identifications are not formalised here, and they fail for general chain systems over `ℤ`; see
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Cochain`.
 
 ## Main definitions
 

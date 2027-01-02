@@ -16,19 +16,17 @@ Let `W₀` and `W₁` be regions of closed manifolds of dimensions `n₀` and `n
 ring `k`. A map `j : W₀ → W₁` over `Y` induces the direct maps
 `j_* : H_*(W₀; φ₀^* 𝓕) → H_*(W₁; φ₁^* 𝓕)` of
 `TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap`, when `W₁` is a
-union of path components of a strict sublevel. This file constructs the two maps in the opposite
-direction, for every commutative ring `k`:
+union of path components of a strict sublevel. This file constructs two maps in the opposite
+direction, for every commutative ring `k` and for data with cell chains
+(`TauCeti.DGMorseRegionDatum.CellChains`):
 
-* the **pullback** `j^* : H^*(W₁; φ₁^* 𝓕) → H^*(W₀; φ₀^* 𝓕)`
+* the **pullback** `j^*` from the cohomology of the DG Morse cochains of `D₁` to that of `D₀`
   (`TauCeti.DGMorseRegionDatum.CellChains.pullbackCohomologyMap`);
-* the **Umkehr map**
-  `j_! : H_*(W₁, ∂W₁; φ₁^* 𝓕 ⊗ or_{W₁}) → H_{* + n₀ - n₁}(W₀, ∂W₀; φ₀^* 𝓕 ⊗ or_{W₀})`
-  (`TauCeti.DGMorseRegionDatum.CellChains.umkehrHomologyMap`), the conjugate of the pullback by
-  Lefschetz duality.
-
-The orientation local systems `or_{W₁}` and `or_{W₀}` are part of the DG Morse complexes relative to
-the boundary (`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`). Orientations of `W₀` and `W₁`
-trivialise them, but none are assumed.
+* the **Umkehr map** `j_!` from the homology of the relative complex of `D₁`
+  (`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`) to that of `D₀`, which changes the
+  homological degree by `n₀ - n₁` (`TauCeti.DGMorseRegionDatum.CellChains.umkehrHomologyMap`). It is
+  the conjugate of the pullback by the duality
+  `TauCeti.DGMorseRegionDatum.lefschetzDualityIso`.
 
 Both are natural in the DG local system `𝓕`, depend only on the homotopy class of `j` over `Y`, and
 are contravariantly functorial.
@@ -49,11 +47,29 @@ For closed manifolds there is also an Umkehr morphism of DG Morse complexes,
 needs such a chain system as an input, and it allows a change of the base space `Y`. The two
 constructions are not compared here.
 
-The map `j` is defined on `W₀` only, and it need not send the boundary of `W₀` to that of `W₁`.
-Geometrically, and up to the orientation local systems, for the inclusion `j` of a region `W₀` in a
-closed manifold `W₁` the Umkehr map is the restriction `H_*(W₁) → H_*(W₀, ∂W₀)`, and for the
-projection `j` of the unit disc bundle of a vector bundle of rank `r` over a closed manifold it
-raises the degree by `r`, as the Thom isomorphism does.
+## Topological meaning
+
+The relative complex is a regrading of the cochains by the dimension of the ambient manifold, and
+the constructions and the functorial laws of this file are statements about these algebraic models.
+They assume that `W₁` is a sublevel region (`TauCeti.DGMorseRegionDatum.IsSublevelRegion`), and ask
+of `W₀` only that it has a datum with cell chains.
+
+Suppose that both `W₀` and `W₁` are sublevel regions. Let `V₀ ⊆ W₀` and `V₁ ⊆ W₁` be the compact
+sublevels, with boundary, described in
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Cochain`. Since the data have cell chains,
+the complexes are models of the topological invariants, and the two maps read
+
+* `j^* : H^*(W₁; φ₁^* 𝓕) → H^*(W₀; φ₀^* 𝓕)`,
+* `j_! : H_*(V₁, ∂V₁; φ₁^* 𝓕 ⊗ or_{V₁}) → H_{* + n₀ - n₁}(V₀, ∂V₀; φ₀^* 𝓕 ⊗ or_{V₀})`,
+
+with the orientation local systems `or_{V₁}` and `or_{V₀}`. Orientations of `V₀` and `V₁` trivialise
+them, but none are assumed. Up to these local systems, for the inclusion `j` of a sublevel region
+`W₀` in a closed manifold `W₁` the Umkehr map is then the restriction `H_*(W₁) → H_*(V₀, ∂V₀)`, and
+for the projection `j` of the unit disc bundle of a vector bundle of rank `r` over a closed manifold
+it raises the degree by `r`, as the Thom isomorphism does. The map `j` is defined on `W₀` only, and
+it need not send `∂V₀` to `∂V₁`. These comparisons with singular homology are not formalised here.
+Without the hypothesis on `W₀` the description of the target of `j_!` fails: when `W₀` is a single
+minimum, its relative complex has its generator in homological degree `n₀`.
 
 ## The kernel of the Umkehr map of a composite
 
@@ -70,8 +86,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
 * `pullbackCohomologyMap`, `pullbackCohomologyIso`: the pullback in DG Morse cohomology, and its
   isomorphism for a homotopy equivalence over `Y`.
-* `umkehrHomologyMap`, `umkehrHomologyIso`: the Umkehr map in DG Morse homology relative to the
-  boundary, and its isomorphism for a homotopy equivalence over `Y`.
+* `umkehrHomologyMap`, `umkehrHomologyIso`: the Umkehr map in the homology of the relative
+  complexes, and its isomorphism for a homotopy equivalence over `Y`.
 
 ## Main results
 
@@ -89,8 +105,9 @@ In the namespace `TauCeti.DGMorseRegionDatum`:
 * `DirectMapDatum.whiskerRight_cochainCocycleHom`: when `1` is the only unit, the continuation
   trajectories of a direct map datum compute the pullback.
 * `nonempty_cochainComplexFunctor_comp_homologyFunctor_iso`,
-  `nonempty_relativeComplexFunctor_comp_homologyFunctor_iso`: the DG Morse cohomology of a region,
-  and its DG Morse homology relative to the boundary, do not depend on the datum.
+  `nonempty_relativeComplexFunctor_comp_homologyFunctor_iso`: for a sublevel region and chain
+  systems which extend to the Latour cells, the DG Morse cohomology and the homology of the relative
+  complex do not depend on the datum.
 
 ## References
 
@@ -219,15 +236,16 @@ theorem pullbackCohomologyIso_inv (h₀ : D₀.IsSublevelRegion) (h₁ : D₁.Is
       Γ₁.pullbackCohomologyMap Γ₀ h₀ i l :=
   (rfl)
 
-/-! ### Umkehr maps in homology relative to the boundary -/
+/-! ### Umkehr maps in the homology of the relative complexes -/
 
 variable (Γ₀ Γ₁) in
-/-- **The Umkehr map in DG Morse homology**
-`j_! : H_*(W₁, ∂W₁; 𝓕 ⊗ or_{W₁}) → H_{* + n₀ - n₁}(W₀, ∂W₀; 𝓕 ⊗ or_{W₀})` of a map `j`
-over `Y` from `φ₀ : W₀ → Y` to `φ₁ : W₁ → Y`, into a sublevel region, for regions of manifolds of
-dimensions `n₀` and `n₁`, over every commutative ring and for given cell chains: the pullback in
-cohomology, read through Lefschetz duality. It goes from cohomological degree `i` to
-degree `i'`, where `n₁ + i = n₀ + i'`, and is natural in the DG local system. -/
+/-- **The Umkehr map** `j_!` of a map `j` over `Y` from `φ₀ : W₀ → Y` to `φ₁ : W₁ → Y`, into a
+sublevel region, for regions of manifolds of dimensions `n₀` and `n₁`, over every commutative ring
+and for given cell chains: the map from the homology of the relative complex of `D₁` to that of `D₀`
+which is the pullback in cohomology, read through the duality `lefschetzDualityIso`. It goes from
+cohomological degree `i` to degree `i'`, where `n₁ + i = n₀ + i'`, and is natural in the DG local
+system. When `W₀` is a sublevel region too, it is a model of the topological Umkehr map between the
+homologies of compact sublevels relative to their boundaries; see the module docstring. -/
 def umkehrHomologyMap (h₁ : D₁.IsSublevelRegion) (j : MooreOverMap φ₀ φ₁) (i i' : ℤ)
     (hi : (Module.finrank ℝ E' : ℤ) + i = Module.finrank ℝ E + i') :
     D₁.relativeComplexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ i ⟶
@@ -235,7 +253,7 @@ def umkehrHomologyMap (h₁ : D₁.IsSublevelRegion) (j : MooreOverMap φ₀ φ�
   (D₁.lefschetzDualityIso i _ hi).hom ≫ Γ₀.pullbackCohomologyMap Γ₁ h₁ j _ ≫
     (D₀.lefschetzDualityIso i' _ rfl).inv
 
-/-- The Umkehr map is the conjugate of the pullback in cohomology by Lefschetz duality, in any
+/-- The Umkehr map is the conjugate of the pullback in cohomology by `lefschetzDualityIso`, in any
 degree `l` equal to `n₁ + i` and `n₀ + i'`. -/
 theorem umkehrHomologyMap_def (h₁ : D₁.IsSublevelRegion) (i i' l : ℤ)
     (hl : (Module.finrank ℝ E' : ℤ) + i = l) (hl' : (Module.finrank ℝ E : ℤ) + i' = l) :
@@ -245,7 +263,7 @@ theorem umkehrHomologyMap_def (h₁ : D₁.IsSublevelRegion) (i i' l : ℤ)
   subst hl'
   rfl
 
-/-- **The Umkehr map corresponds to the pullback** under Lefschetz duality. -/
+/-- **The Umkehr map corresponds to the pullback** under `lefschetzDualityIso`. -/
 @[reassoc]
 theorem umkehrHomologyMap_comp_lefschetzDualityIso_hom (h₁ : D₁.IsSublevelRegion) (i i' l : ℤ)
     (hl : (Module.finrank ℝ E' : ℤ) + i = l) (hl' : (Module.finrank ℝ E : ℤ) + i' = l) :
@@ -280,9 +298,10 @@ theorem umkehrHomologyMap_comp (h₁ : D₁.IsSublevelRegion) (h₂ : D₂.IsSub
     Category.assoc, Category.assoc, Iso.inv_hom_id_assoc, pullbackCohomologyMap_comp_assoc]
 
 /-- **The kernel of the Umkehr map of a composite contains that of the second map**: for maps
-`u : W₀ → W₁` and `j : W₁ → W₂` over `Y` into sublevel regions, a class of `W₂` killed by `j_!` is
-killed by `(j ∘ u)_!` (Barraud–Damian–Humilière–Oancea, *Floer homology with DG coefficients*, proof
-of Proposition 5.13). -/
+`u : W₀ → W₁` and `j : W₁ → W₂` over `Y` into sublevel regions, a class in the homology of the
+relative complex of `D₂` killed by `j_!` is killed by `(j ∘ u)_!`
+(Barraud–Damian–Humilière–Oancea, *Floer homology with DG coefficients*, proof of
+Proposition 5.13). -/
 theorem ker_umkehrHomologyMap_app_le (h₁ : D₁.IsSublevelRegion) (h₂ : D₂.IsSublevelRegion)
     (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) (Γ₂ : D₂.CellChains)
     (u : MooreOverMap φ₀ φ₁) (j : MooreOverMap φ₁ φ₂) (i i' i'' : ℤ)
@@ -296,8 +315,8 @@ theorem ker_umkehrHomologyMap_app_le (h₁ : D₁.IsSublevelRegion) (h₂ : D₂
   exact LinearMap.ker_le_ker_comp _ _
 
 variable (Γ₀ Γ₁) in
-/-- **Homotopy equivalences over `Y` between sublevel regions induce isomorphisms in DG Morse
-homology relative to the boundary**, natural in the DG local system. The dimensions of the regions
+/-- **Homotopy equivalences over `Y` between sublevel regions induce isomorphisms in the homology of
+the relative complexes**, natural in the DG local system. The dimensions of the ambient manifolds
 may differ, and the degree changes by their difference. -/
 def umkehrHomologyIso (h₀ : D₀.IsSublevelRegion) (h₁ : D₁.IsSublevelRegion)
     (j : MooreOverMap φ₀ φ₁) (e : MooreOverMap φ₁ φ₀) (hej : (e.comp j).Homotopic (.id φ₀))
@@ -370,8 +389,8 @@ theorem nonempty_cochainComplexFunctor_comp_homologyFunctor_iso
   exact ⟨Γ'.pullbackCohomologyIso Γ h' h (.id φ₀) (.id φ₀)
     (by rw [MooreOverMap.id_comp]) (by rw [MooreOverMap.id_comp]) l⟩
 
-/-- **The DG Morse homology of a region relative to its boundary does not depend on the datum**,
-over every commutative ring, under the hypotheses of
+/-- **The homology of the relative complex of a region does not depend on the datum**, over every
+commutative ring, under the hypotheses of
 `TauCeti.DGMorseRegionDatum.nonempty_cochainComplexFunctor_comp_homologyFunctor_iso`. -/
 theorem nonempty_relativeComplexFunctor_comp_homologyFunctor_iso
     (h : D.IsSublevelRegion) (h' : D'.IsSublevelRegion)
