@@ -169,12 +169,6 @@ determinant and its inverse. -/
 private theorem exists_groupHeight_le (H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ])) :
     ∃ H' : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ]), (∀ R : ℝ, IsCompact {x | H' x ≤ R}) ∧
       (∀ x, H x ≤ H' x) ∧ ∀ x, max (absDet (Fin n) x) (absDet (Fin n) x)⁻¹ ≤ H' x := by
-  have : LocallyCompactSpace (GL (Fin n) ℝ) := Units.isOpenEmbedding_val.locallyCompactSpace
-  have : LocallyCompactSpace (GL (Fin n) 𝔸ᶠ[ℤ, ℚ]) :=
-    (isCompact_range_integralGL (R := ℤ) ℚ (Fin n)).locallyCompactSpace_of_mem_nhds_of_group
-      ((isOpen_range_integralGL (R := ℤ) ℚ (Fin n)).mem_nhds (one_mem _))
-  have : SecondCountableTopology (GL (Fin n) ℝ) := inferInstance
-  have : SecondCountableTopology (GL (Fin n) 𝔸ᶠ[ℤ, ℚ]) := inferInstance
   obtain ⟨H₀, hH₀⟩ :=
     GroupHeight.exists_forall_isCompact_setOf_le (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ])
   let K : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ]) :=
