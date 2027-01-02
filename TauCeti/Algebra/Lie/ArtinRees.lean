@@ -128,10 +128,8 @@ theorem iInf_lowerCentralSeries_eq_bot_iff_forall_lowerCentralSeries_one_ne_top
     exact map_lowerCentralSeries_le n (W.incl.restrictLie H)
       (LieSubmodule.mem_map_of_mem (m := ⟨w, hw⟩) (hn n ▸ LieSubmodule.mem_top _))
   · by_contra hne
-    have : LieRing.IsNilpotent H :=
-      Function.Injective.lieModuleIsNilpotent (f := (LieHom.id : H →ₗ⁅R⁆ H))
-        (g := H.toSubmodule.subtype) (fun x y ↦ (H.coe_bracket x y).symm) Subtype.val_injective
-    have : LieModule.IsNilpotent H (⊤ : LieIdeal R H) := isNilpotent_of_top_iff'.2 this
+    have : LieModule.IsNilpotent H (⊤ : LieIdeal R H) :=
+      isNilpotent_of_top_iff'.2 H.lieRing_isNilpotent_of_lieModule_isNilpotent
     have hK := (⊤ : LieIdeal R H).lie_iInf_lcs hV
     simp only [LieIdeal.lcs_top] at hK
     let W := H.iInfLowerCentralSeries V

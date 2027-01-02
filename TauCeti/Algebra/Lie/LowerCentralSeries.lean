@@ -19,7 +19,8 @@ contains every bracket `⁅x, m⁆` with `m` in the `k`-th term
 (`TauCeti.toSubmodule_lowerCentralSeries_succ_le`). The lower central series of a Lie ideal on a
 submodule is computed in the ambient module by `LieIdeal.map_incl_lcs`.
 
-Let `H` be a subalgebra of `L` whose adjoint action on `L` is nilpotent. For an `L`-module `V` the
+Let `H` be a subalgebra of `L` whose adjoint action on `L` is nilpotent. Then `H` is a nilpotent Lie
+algebra (`LieSubalgebra.lieRing_isNilpotent_of_lieModule_isNilpotent`). For an `L`-module `V` the
 single terms `Hⁿ V` are only `H`-submodules, but their intersection is an `L`-submodule,
 `LieSubalgebra.iInfLowerCentralSeries`. The reason is that an element of `L` killed by `j`
 successive brackets with `H` maps `Hᵏ⁺ʲ V` to `Hᵏ V`
@@ -291,6 +292,11 @@ theorem lie_mem_lowerCentralSeries_of_mem_ucs {j k : ℕ} {x : L}
 section Nilpotent
 
 variable [IsNilpotent H L]
+
+/-- A subalgebra `H` of `L` whose adjoint action on `L` is nilpotent is a nilpotent Lie algebra. -/
+theorem lieRing_isNilpotent_of_lieModule_isNilpotent : LieRing.IsNilpotent H :=
+  Function.Injective.lieModuleIsNilpotent (f := (LieHom.id : H →ₗ⁅R⁆ H))
+    (g := H.toSubmodule.subtype) (fun x y ↦ (H.coe_bracket x y).symm) Subtype.val_injective
 
 /-- **The intersection of the submodules `Hⁿ V`** of an `L`-module `V`, for a subalgebra `H` whose
 adjoint action on `L` is nilpotent. It is stable under `L`, although the submodules `Hⁿ V` are
