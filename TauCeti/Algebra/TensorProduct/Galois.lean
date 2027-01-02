@@ -74,7 +74,9 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
 * `Ideal.map_comap_includeRight_eq_of_forall_smul_mem`: a left ideal of the scalar extension of
   an algebra that is stable under a group with fixed field `k` is extended from its
   contraction.
-* `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for the tensor product with the
+* `Ideal.map_comap_includeRight_eq_of_forall_algEquiv_smul_mem`: the same for a single automorphism
+  with fixed field `k`.
+* `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for a group and the tensor product with the
   algebra as the left factor.
 * `Algebra.IsPushout.mem_range_algebraMap_iff_forall_apply_eq` and
   `Ideal.map_comap_algebraMap_eq_of_forall_apply_mem`: the descriptions of fixed elements and of
@@ -381,6 +383,34 @@ open TauCeti.GaloisDescent
 
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
 variable [Ring A] [Algebra k A]
+
+/-- As subspaces of `L ⊗[k] A`, the extension of the contraction of an ideal `I` to `A` is the
+scalar extension of the subspace of the vectors `a` with `1 ⊗ a` in `I`. -/
+private theorem restrictScalars_map_comap_includeRight (I : Ideal (L ⊗[k] A)) :
+    ((I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
+      (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).restrictScalars k =
+        ((((I.restrictScalars L).restrictScalars k).comap
+          (TensorProduct.mk k L A 1)).baseChange L).restrictScalars k := by
+  have hcomap : (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom
+      ).restrictScalars k =
+        ((I.restrictScalars L).restrictScalars k).comap (TensorProduct.mk k L A 1) := by
+    ext a
+    simp
+  rw [← Ideal.rightTensorIdeal_def, Ideal.restrictScalars_rightTensorIdeal_eq_baseChange, hcomap]
+
+/-- Let `σ` be an automorphism of the field `L` over `k` with fixed field `k`, for instance a
+Frobenius. An ideal of the scalar extension `L ⊗[k] A` of an algebra which `σ` maps into itself is
+extended from its contraction to `A`. -/
+theorem map_comap_includeRight_eq_of_forall_algEquiv_smul_mem {σ : L ≃ₐ[k] L}
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap k L)) (I : Ideal (L ⊗[k] A))
+    (hI : ∀ x ∈ I, σ • x ∈ I) :
+    (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
+      (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
+  apply Submodule.restrictScalars_injective k
+  rw [restrictScalars_map_comap_includeRight,
+    Submodule.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ _ hI,
+    Submodule.restrictScalars_restrictScalars]
+
 variable (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G k L]
   [Algebra.IsInvariant k L G]
 
@@ -393,14 +423,8 @@ theorem map_comap_includeRight_eq_of_forall_smul_mem (I : Ideal (L ⊗[k] A))
     (hI : ∀ g : G, ∀ x ∈ I, g • x ∈ I) :
     (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
       (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
-  -- As subspaces of `A`, the contraction of `I` and the vectors `a` with `1 ⊗ a` in `I` agree.
-  have hcomap : (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom
-      ).restrictScalars k =
-        ((I.restrictScalars L).restrictScalars k).comap (TensorProduct.mk k L A 1) := by
-    ext a
-    simp
   apply Submodule.restrictScalars_injective k
-  rw [← Ideal.rightTensorIdeal_def, Ideal.restrictScalars_rightTensorIdeal_eq_baseChange, hcomap,
+  rw [restrictScalars_map_comap_includeRight,
     Submodule.baseChange_comap_eq_of_forall_smul_mem G _ hI,
     Submodule.restrictScalars_restrictScalars]
 

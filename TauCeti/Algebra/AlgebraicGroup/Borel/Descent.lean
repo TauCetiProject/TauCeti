@@ -113,7 +113,7 @@ theorem IsBorel.exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {E Ω : Type 
       (B.conjugate (AlgHom.baseChangePointsMulEquiv h)) =
         B.conjugate (AlgHom.baseChangePointsMulEquiv h) := by
     rw [CommHopfAlgCat.mapScalarsHopfIdeal_conjugate, hc, ← conjugate_mul, ← map_mul, hh]
-  obtain ⟨I, hI⟩ := CommHopfAlgCat.exists_mapScalarsHopfIdeal_toAlgHom_eq hφ hstable
+  obtain ⟨I, hI⟩ := CommHopfAlgCat.exists_mapScalarsHopfIdeal_toAlgHom_eq hφ hstable.le
   refine ⟨I, (isBorel_mapScalarsHopfIdeal_iff (IsScalarTower.toAlgHom k E Ω)).mp ?_⟩
   rw [hI]
   exact hB.conjugate _
