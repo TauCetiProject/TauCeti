@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Examples.LinearAlgebra.Eigenspace.Dominant
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
+import TauCeti.Analysis.InnerProductSpace.BasisSpan
+import TauCeti.Analysis.InnerProductSpace.PowerIteration.Basic
 import TauCeti.Analysis.Normed.Operator.PowerIteration
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
 
 /-!
@@ -52,7 +52,7 @@ Worked cases and counterexamples for `Module.End.exists_norm_inv_pow_smul_pow_ap
 
 ## Main statements
 
-* `TauCeti.Examples.PowerIteration.pow_two_mul_norm_inv_pow_smul_pow_strictnessOp_sub` and
+* `TauCeti.Examples.PowerIteration.two_pow_mul_norm_inv_pow_smul_pow_strictnessOp_sub` and
   `TauCeti.Examples.PowerIteration.not_exists_norm_inv_pow_smul_pow_strictnessOp_le_half`: the
   sup-norm error at `r = 1/2` grows as `k 2⁻ᵏ` and is not `O(2⁻ᵏ)`.
 * `TauCeti.Examples.PowerIteration.exists_norm_inv_pow_smul_pow_strictnessOp_le`: the error is
@@ -106,6 +106,7 @@ theorem charpoly_strictnessOp : strictnessOp.charpoly = (X - C 2) * (X - C 1) ^ 
     fin_cases i <;> fin_cases j <;> simp_all
 
 /-- The eigenvalues of `strictnessOp` are `2` and `1`. -/
+@[simp]
 theorem hasEigenvalue_strictnessOp_iff (μ : ℂ) : strictnessOp.HasEigenvalue μ ↔ μ = 2 ∨ μ = 1 := by
   rw [hasEigenvalue_iff_isRoot_charpoly, charpoly_strictnessOp, IsRoot.def]
   simp [sub_eq_zero]
@@ -148,9 +149,8 @@ theorem eigenspace_strictnessOp_two :
 theorem maxGenEigenspace_strictnessOp_two :
     strictnessOp.maxGenEigenspace 2 = strictnessOp.eigenspace 2 := by
   have hspan : Submodule.span ℂ (Set.range (Pi.single · (1 : ℂ) : Fin 3 → Fin 3 → ℂ)) = ⊤ := by
-    convert (Pi.basisFun ℂ (Fin 3)).span_eq
-    ext x
-    simp
+    rw [← funext (Pi.basisFun_apply ℂ (Fin 3))]
+    exact (Pi.basisFun ℂ (Fin 3)).span_eq
   have heig (i : Fin 3) :
       Pi.single i (1 : ℂ) ∈ strictnessOp.maxGenEigenspace (![(2 : ℂ), 1, 1] i) := by
     fin_cases i
@@ -199,7 +199,7 @@ theorem inv_pow_smul_pow_strictnessOp_sub (k : ℕ) :
   ring
 
 /-- In the sup norm on `Fin 3 → ℂ`, `2ᵏ ‖2⁻ᵏ Tᵏ (1, 0, 1) - e₀‖ = k` for every `k ≥ 1`. -/
-theorem pow_two_mul_norm_inv_pow_smul_pow_strictnessOp_sub {k : ℕ} (hk : 1 ≤ k) :
+theorem two_pow_mul_norm_inv_pow_smul_pow_strictnessOp_sub {k : ℕ} (hk : 1 ≤ k) :
     (2 : ℝ) ^ k * ‖(2 : ℂ)⁻¹ ^ k • (strictnessOp ^ k) ![1, 0, 1] - ![1, 0, 0]‖ = k := by
   rw [inv_pow_smul_pow_strictnessOp_sub]
   have hnorm : ‖(![0, (k : ℂ) * (2 : ℂ)⁻¹ ^ k, (2 : ℂ)⁻¹ ^ k] : Fin 3 → ℂ)‖ =
@@ -223,7 +223,7 @@ theorem not_exists_norm_inv_pow_smul_pow_strictnessOp_le_half :
   have hk1 : 1 ≤ k := le_max_left _ _
   have hCk : C < k := (Nat.lt_floor_add_one C).trans_le (by exact_mod_cast le_max_right 1 _)
   have hle := mul_le_mul_of_nonneg_left (hC k) (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ k)
-  rw [pow_two_mul_norm_inv_pow_smul_pow_strictnessOp_sub hk1] at hle
+  rw [two_pow_mul_norm_inv_pow_smul_pow_strictnessOp_sub hk1] at hle
   have hmul : (2 : ℝ) ^ k * (C * (1 / 2 : ℝ) ^ k) = C := by
     rw [one_div, inv_pow]
     field_simp
@@ -244,27 +244,13 @@ theorem exists_norm_inv_pow_smul_pow_strictnessOp_le {r : ℝ} (hr : 1 / 2 < r) 
       simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith) hr'1).const_mul C
   have he_lim :
       Tendsto (fun k : ℕ ↦ (2 : ℂ)⁻¹ ^ k • (strictnessOp ^ k) ![1, 0, 1]) atTop (𝓝 ![1, 0, 0]) := by
-    rw [tendsto_pi_nhds]
-    intro i
-    have hsub (k : ℕ) : ((2 : ℂ)⁻¹ ^ k • (strictnessOp ^ k) ![1, 0, 1]) i =
-        (![1, 0, 0] : Fin 3 → ℂ) i +
-          (![0, (k : ℂ) * (2 : ℂ)⁻¹ ^ k, (2 : ℂ)⁻¹ ^ k] : Fin 3 → ℂ) i := by
-      have := congrFun (inv_pow_smul_pow_strictnessOp_sub k) i
-      simp only [Pi.sub_apply] at this
-      linear_combination this
-    simp_rw [hsub]
-    have h2 : Tendsto (fun k : ℕ ↦ ((2 : ℂ)⁻¹) ^ k) atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_norm_lt_one (by norm_num)
-    fin_cases i
-    · simp
-    · have hk2 : Tendsto (fun k : ℕ ↦ (k : ℂ) * (2 : ℂ)⁻¹ ^ k) atTop (𝓝 0) := by
-        refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
-        have h : ∀ k : ℕ, ‖(k : ℂ) * (2 : ℂ)⁻¹ ^ k‖ = (k : ℝ) * (1 / 2 : ℝ) ^ k := fun k ↦ by
-          simp [one_div]
-        simp_rw [h]
-        exact tendsto_self_mul_const_pow_of_lt_one (by norm_num) (by norm_num)
-      simpa using hk2
-    · simpa using h2
+    refine tendsto_iff_norm_sub_tendsto_zero.2 ?_
+    refine (tendsto_self_mul_const_pow_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+      (by norm_num)).congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with k hk
+    have hmul := two_pow_mul_norm_inv_pow_smul_pow_strictnessOp_sub hk
+    rw [one_div, inv_pow, ← div_eq_mul_inv, div_eq_iff (by positivity)]
+    linarith
   have hu : u = ![1, 0, 0] := tendsto_nhds_unique hu_lim he_lim
   subst hu
   refine ⟨max C 0, fun k ↦ (hC k).trans ?_⟩
@@ -278,30 +264,32 @@ theorem exists_norm_inv_pow_smul_pow_strictnessOp_le {r : ℝ} (hr : 1 / 2 < r) 
 /-- The eigenvalue `1` of `jordanOp` is not semisimple. -/
 theorem maxGenEigenspace_jordanOp_one_ne_eigenspace :
     jordanOp.maxGenEigenspace 1 ≠ jordanOp.eigenspace 1 := by
-  rw [maxGenEigenspace_jordanOp_one, eigenspace_jordanOp_one]
   intro h
-  have hmem : EuclideanSpace.single (1 : Fin 2) (1 : ℂ) ∈
-      ℂ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℂ) := h ▸ Submodule.mem_top
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hmem
-  have h1 := congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ v 1) hc
-  simp at h1
+  have hnot := not_isCompl_iSup_eigenspace_subdominantSubspace_jordanOp_one
+  rw [iSup_eigenspace_jordanOp_one, ← eigenspace_jordanOp_one, ← h,
+    maxGenEigenspace_jordanOp_one, subdominantSubspace_jordanOp_one] at hnot
+  exact hnot isCompl_top_bot
+
+private theorem pow_jordanOp_apply (k : ℕ) (x : EuclideanSpace ℂ (Fin 2)) :
+    (jordanOp ^ k) x = x + ((k : ℂ) * x 1) • EuclideanSpace.single (0 : Fin 2) (1 : ℂ) := by
+  have hv : jordanOp x = (1 : ℂ) • x + x 1 • EuclideanSpace.single (0 : Fin 2) (1 : ℂ) := by
+    ext i
+    fin_cases i <;> simp
+  have hu : jordanOp (x 1 • EuclideanSpace.single (0 : Fin 2) (1 : ℂ)) =
+      (1 : ℂ) • (x 1 • EuclideanSpace.single (0 : Fin 2) (1 : ℂ)) := by
+    ext i
+    fin_cases i <;> simp
+  simpa [smul_smul] using smul_pow_apply_of_apply_eq_smul_add hv hu k
 
 @[simp]
 theorem pow_jordanOp_apply_one (k : ℕ) (x : EuclideanSpace ℂ (Fin 2)) :
     (jordanOp ^ k) x 1 = x 1 := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ', mul_apply_eq_comp, jordanOp_apply_one, ih]
+  simp [pow_jordanOp_apply]
 
 @[simp]
 theorem pow_jordanOp_apply_zero (k : ℕ) (x : EuclideanSpace ℂ (Fin 2)) :
     (jordanOp ^ k) x 0 = x 0 + (k : ℂ) * x 1 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, jordanOp_apply_zero, ih, pow_jordanOp_apply_one]
-    push_cast
-    ring
+  simp [pow_jordanOp_apply]
 
 /-- For the Jordan block `[[1, 1], [0, 1]]`, `(jordanOp ^ k) e₁ = k • e₀ + e₁`. -/
 theorem pow_jordanOp_single_one (k : ℕ) :
@@ -401,6 +389,7 @@ theorem charpoly_rotationOp :
   linear_combination hI
 
 /-- The eigenvalues of `rotationOp` are `i` and `-i`. -/
+@[simp]
 theorem hasEigenvalue_rotationOp_iff (μ : ℂ) :
     rotationOp.HasEigenvalue μ ↔ μ = Complex.I ∨ μ = -Complex.I := by
   rw [hasEigenvalue_iff_isRoot_charpoly, charpoly_rotationOp, IsRoot.def]
@@ -494,6 +483,13 @@ theorem not_tendsto_inv_pow_smul_pow_rotationOp :
 
 /-! ### Starting in the complementary generalized eigenspaces: `diag(2, 1)` -/
 
+private theorem toEuclideanLin_diagonal_basisFun {n : ℕ} (d : Fin n → ℂ) (i : Fin n) :
+    ((Matrix.diagonal d).toEuclideanLin : End ℂ (EuclideanSpace ℂ (Fin n)))
+        (EuclideanSpace.basisFun (Fin n) ℂ i) =
+      d i • EuclideanSpace.basisFun (Fin n) ℂ i := by
+  rw [Matrix.toEuclideanLin_eq_toLin_orthonormal]
+  exact (hasEigenvector_toLin_diagonal d i _).apply_eq_smul
+
 /-- For `T = diag(2, 1)`, the vector `e₁` lies in the sum of the generalized eigenspaces of
 eigenvalues other than `2`. -/
 theorem mem_iSup_maxGenEigenspace_ne_two_diagTwoOne :
@@ -502,19 +498,24 @@ theorem mem_iSup_maxGenEigenspace_ne_two_diagTwoOne :
         maxGenEigenspace ((Matrix.diagonal ![(2 : ℂ), 1]).toEuclideanLin :
           End ℂ (EuclideanSpace ℂ (Fin 2))) μ := by
   refine Submodule.mem_iSup_of_mem 1 (Submodule.mem_iSup_of_mem (by norm_num) ?_)
-  refine eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 ?_)
-  ext i
-  fin_cases i <;> simp [Matrix.toLpLin_apply]
+  exact eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 <| by
+    simpa using toEuclideanLin_diagonal_basisFun ![(2 : ℂ), 1] 1)
+
+/-- For `T = diag(2, 1)`, every power fixes `e₁`. -/
+theorem pow_diagTwoOne_single_one (k : ℕ) :
+    ((Matrix.diagonal ![(2 : ℂ), 1]).toEuclideanLin ^ k)
+        (EuclideanSpace.single (1 : Fin 2) (1 : ℂ)) =
+      EuclideanSpace.single (1 : Fin 2) (1 : ℂ) := by
+  have h := (hasEigenvector_toLin_diagonal ![(2 : ℂ), 1] 1
+    (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis).pow_apply k
+  simpa [← Matrix.toEuclideanLin_eq_toLin_orthonormal] using h
 
 /-- For `T = diag(2, 1)` and `v = e₁`, the scaled power iterates are `2⁻ᵏ • e₁`. -/
 theorem inv_pow_smul_pow_diagTwoOne_single_one (k : ℕ) :
     (2 : ℂ)⁻¹ ^ k • ((Matrix.diagonal ![(2 : ℂ), 1]).toEuclideanLin ^ k)
         (EuclideanSpace.single (1 : Fin 2) (1 : ℂ)) =
       (2 : ℂ)⁻¹ ^ k • EuclideanSpace.single (1 : Fin 2) (1 : ℂ) := by
-  rw [← Matrix.toLpLin_pow, Matrix.diagonal_pow]
-  congr 1
-  ext i
-  fin_cases i <;> simp [Matrix.toLpLin_apply]
+  rw [pow_diagTwoOne_single_one]
 
 /-- For `T = diag(2, 1)` and `v = e₁`, the scaled power iterates `2⁻ᵏ Tᵏ e₁` converge to `0`. -/
 theorem tendsto_inv_pow_smul_pow_diagTwoOne_single_one :
@@ -551,7 +552,7 @@ example :
 /-! ### `λ ≠ 0` is needed: `T = 0` on `ℂ` -/
 
 /-- For `T = 0` on `ℂ`, the scaled iterates at `λ = 0` and `v = 1` are `1, 0, 0, …`. -/
-theorem inv_pow_smul_pow_zero_apply_one (k : ℕ) :
+theorem inv_pow_smul_zero_pow_apply_one (k : ℕ) :
     (0 : ℂ)⁻¹ ^ k • ((0 : End ℂ ℂ) ^ k) (1 : ℂ) = if k = 0 then 1 else 0 := by
   cases k <;> simp
 
@@ -569,17 +570,14 @@ theorem not_exists_powerIteration_zero :
   have heig : (0 : End ℂ ℂ).eigenspace 0 = ⊤ := by simp [eigenspace_zero]
   have hss : (0 : End ℂ ℂ).maxGenEigenspace 0 = (0 : End ℂ ℂ).eigenspace 0 :=
     le_antisymm (heig ▸ le_top) eigenspace_le_maxGenEigenspace
-  have hr : ∀ μ, (0 : End ℂ ℂ).HasEigenvalue μ → μ ≠ 0 → ‖μ‖ < (1 / 2 : ℝ) * ‖(0 : ℂ)‖ := by
-    intro μ hμ hne
-    rw [hasEigenvalue_iff, zero_eigenspace_eq_bot hne] at hμ
-    exact (hμ rfl).elim
-  have hbot : (⨆ (μ : ℂ) (_ : μ ≠ 0), (0 : End ℂ ℂ).maxGenEigenspace μ) = ⊥ := by
-    refine le_antisymm (iSup₂_le fun μ hμ x hx ↦ ?_) bot_le
-    obtain ⟨n, hn⟩ := (mem_maxGenEigenspace (0 : End ℂ ℂ) μ x).1 hx
-    have hpow : ((0 : End ℂ ℂ) - μ • 1) ^ n = (-μ) ^ n • (1 : End ℂ ℂ) := by
-      rw [zero_sub, ← neg_smul, smul_pow, one_pow]
-    rw [hpow, LinearMap.smul_apply, one_apply_eq_self, smul_eq_zero] at hn
-    exact (Submodule.mem_bot ℂ).2 (hn.resolve_left (pow_ne_zero n (neg_ne_zero.2 hμ)))
+  have hne_eig {μ : ℂ} (hμ : μ ≠ 0) : ¬ (0 : End ℂ ℂ).HasEigenvalue μ := by
+    rw [hasEigenvalue_iff, zero_eigenspace_eq_bot hμ]
+    exact not_not.2 rfl
+  have hr : ∀ μ, (0 : End ℂ ℂ).HasEigenvalue μ → μ ≠ 0 → ‖μ‖ < (1 / 2 : ℝ) * ‖(0 : ℂ)‖ :=
+    fun μ hμ hne ↦ (hne_eig hne hμ).elim
+  have hbot : (⨆ (μ : ℂ) (_ : μ ≠ 0), (0 : End ℂ ℂ).maxGenEigenspace μ) = ⊥ :=
+    iSup₂_eq_bot.2 fun μ hμ ↦
+      not_not.1 (Module.End.maxGenEigenspace_ne_bot_iff.not.2 (hne_eig hμ))
   have hv : (1 : ℂ) ∉ ⨆ (μ : ℂ) (_ : μ ≠ 0), (0 : End ℂ ℂ).maxGenEigenspace μ := by
     rw [hbot]
     simp
@@ -624,36 +622,30 @@ theorem notMem_iSup_maxGenEigenspace_ne_three_diagThreeTwoOne_iff
     v ∉ (⨆ (μ : ℂ) (_ : μ ≠ 3),
         maxGenEigenspace ((Matrix.diagonal ![(3 : ℂ), 2, 1]).toEuclideanLin :
           End ℂ (EuclideanSpace ℂ (Fin 3))) μ) ↔ v 0 ≠ 0 := by
-  set T : End ℂ (EuclideanSpace ℂ (Fin 3)) :=
-    (Matrix.diagonal ![(3 : ℂ), 2, 1]).toEuclideanLin with hT
-  have hmem : v ∈ (⨆ (μ : ℂ) (_ : μ ≠ 3), T.maxGenEigenspace μ) ↔ v 0 = 0 := by
-    constructor
-    · intro hv
-      have hle : (⨆ (μ : ℂ) (_ : μ ≠ 3), T.maxGenEigenspace μ) ≤
-          LinearMap.ker (PiLp.proj (p := 2) (fun _ : Fin 3 ↦ ℂ) 0).toLinearMap := by
-        refine iSup₂_le fun μ hμ x hx ↦ ?_
-        rw [hT, Matrix.toEuclideanLin_eq_toLin_orthonormal,
-          Matrix.maxGenEigenspace_toLin_diagonal_eq_eigenspace, mem_eigenspace_iff] at hx
-        have h0 := congrArg (fun w : EuclideanSpace ℂ (Fin 3) ↦ w 0) hx
-        simp only [← Matrix.toEuclideanLin_eq_toLin_orthonormal, Matrix.toLpLin_apply,
-          Matrix.mulVec_diagonal, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, PiLp.proj_apply,
-          PiLp.smul_apply, smul_eq_mul, Matrix.cons_val_zero] at h0 ⊢
-        exact (mul_left_cancel₀ (sub_ne_zero.2 (Ne.symm hμ)) (by linear_combination h0))
-      exact hle hv
-    · intro hv0
-      have hv : v = v 1 • EuclideanSpace.single (1 : Fin 3) (1 : ℂ) +
-          v 2 • EuclideanSpace.single (2 : Fin 3) (1 : ℂ) := by
-        ext i
-        fin_cases i <;> simp [hv0]
-      rw [hv]
-      refine Submodule.add_mem _ ?_ ?_
-      · refine Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem 2 (Submodule.mem_iSup_of_mem
-          (by norm_num) (eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 ?_))))
-        ext i; fin_cases i <;> simp [hT, Matrix.toLpLin_apply]
-      · refine Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem 1 (Submodule.mem_iSup_of_mem
-          (by norm_num) (eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 ?_))))
-        ext i; fin_cases i <;> simp [hT, Matrix.toLpLin_apply]
-  exact hmem.not
+  set b := EuclideanSpace.basisFun (Fin 3) ℂ
+  set d : Fin 3 → ℂ := ![(3 : ℂ), 2, 1]
+  set T : End ℂ (EuclideanSpace ℂ (Fin 3)) := (Matrix.diagonal d).toEuclideanLin with hT
+  have hbd : ∀ i, T (b.toBasis i) = d i • b.toBasis i := fun i ↦ by
+    rw [OrthonormalBasis.coe_toBasis]
+    exact toEuclideanLin_diagonal_basisFun d i
+  have hgen (μ : ℂ) : T.maxGenEigenspace μ = Submodule.span ℂ (b '' {i | d i = μ}) := by
+    rw [hT, Matrix.toEuclideanLin_eq_toLin_orthonormal,
+      Matrix.maxGenEigenspace_toLin_diagonal_eq_eigenspace,
+      ← Matrix.toEuclideanLin_eq_toLin_orthonormal, ← hT,
+      b.toBasis.eigenspace_eq_span_image hbd μ, b.coe_toBasis]
+  have hsup : (⨆ (μ : ℂ) (_ : μ ≠ 3), T.maxGenEigenspace μ) = b.spanIndices {i | d i ≠ 3} := by
+    simp_rw [hgen, ← Submodule.span_iUnion₂, ← Set.image_iUnion₂, b.spanIndices_eq_span]
+    congr 2
+    ext i
+    simp
+  refine not_congr ?_
+  rw [hsup, b.mem_spanIndices_iff]
+  simp only [Set.mem_ofPred_eq, not_not]
+  constructor
+  · intro h
+    simpa [b, d] using h 0 (by simp [d])
+  · intro h0 i hi
+    fin_cases i <;> simp [b, d, h0] at hi ⊢
 
 /-- Power iteration for `diag(3, 2, 1)` on `ℂ³` at `λ = 3` gives an `O(rᵏ)` error to a vector `u`
 of the `3`-eigenspace for every `r ≥ 2 / 3`, with `u ≠ 0` exactly when `v 0 ≠ 0`. For `r > 2 / 3`
@@ -666,8 +658,9 @@ theorem exists_norm_inv_pow_smul_pow_diagThreeTwoOne_le {r : ℝ} (hr : 2 / 3 �
       ∃ C : ℝ, ∀ k : ℕ,
         ‖(3 : ℂ)⁻¹ ^ k • ((Matrix.diagonal ![(3 : ℂ), 2, 1]).toEuclideanLin ^ k) v - u‖ ≤
           C * r ^ k := by
-  set T : End ℂ (EuclideanSpace ℂ (Fin 3)) :=
-    (Matrix.diagonal ![(3 : ℂ), 2, 1]).toEuclideanLin with hT
+  set b := EuclideanSpace.basisFun (Fin 3) ℂ
+  set d : Fin 3 → ℂ := ![(3 : ℂ), 2, 1]
+  set T : End ℂ (EuclideanSpace ℂ (Fin 3)) := (Matrix.diagonal d).toEuclideanLin with hT
   rcases hr.lt_or_eq with hrlt | rfl
   · have hss : T.maxGenEigenspace 3 = T.eigenspace 3 := by
       rw [hT, Matrix.toEuclideanLin_eq_toLin_orthonormal,
@@ -675,27 +668,29 @@ theorem exists_norm_inv_pow_smul_pow_diagThreeTwoOne_le {r : ℝ} (hr : 2 / 3 �
     obtain ⟨u, hu, hiff, C, hC⟩ := T.exists_norm_inv_pow_smul_pow_apply_sub_le (lam := 3) (r := r)
       (by norm_num) hss ((forall_hasEigenvalue_lt_diagThreeTwoOne_iff r).2 hrlt) v
     exact ⟨u, hu, hiff.trans (notMem_iSup_maxGenEigenspace_ne_three_diagThreeTwoOne_iff v), C, hC⟩
-  · refine ⟨v 0 • EuclideanSpace.single (0 : Fin 3) (1 : ℂ), mem_eigenspace_iff.2 ?_, by simp,
-      ‖v‖, fun k ↦ le_of_sq_le_sq ?_ (by positivity)⟩
-    · ext i; fin_cases i <;> simp [hT, Matrix.toLpLin_apply, mul_comm]
-    · rw [EuclideanSpace.norm_sq_eq, mul_pow, EuclideanSpace.norm_sq_eq, Finset.sum_mul,
-        Fin.sum_univ_three, Fin.sum_univ_three]
-      have hcoord (i : Fin 3) :
-          ((3 : ℂ)⁻¹ ^ k • (T ^ k) v - v 0 • EuclideanSpace.single (0 : Fin 3) (1 : ℂ)) i =
-            ((3 : ℂ)⁻¹ * ![(3 : ℂ), 2, 1] i) ^ k * v i - if i = 0 then v 0 else 0 := by
-        rw [hT, ← Matrix.toLpLin_pow, Matrix.diagonal_pow]
-        simp [Matrix.toLpLin_apply, Matrix.mulVec_diagonal, mul_pow, mul_assoc]
-      have h0 : ‖((3 : ℂ)⁻¹ * 3) ^ k * v 0 - v 0‖ ^ 2 = 0 := by norm_num
-      have h1 : ‖((3 : ℂ)⁻¹ * 2) ^ k * v 1 - 0‖ ^ 2 = ‖v 1‖ ^ 2 * ((2 / 3 : ℝ) ^ k) ^ 2 := by
-        rw [sub_zero, norm_mul, norm_pow, norm_mul, norm_inv]
-        norm_num [div_eq_inv_mul]; ring
-      have h2 : ‖((3 : ℂ)⁻¹ * 1) ^ k * v 2 - 0‖ ^ 2 ≤ ‖v 2‖ ^ 2 * ((2 / 3 : ℝ) ^ k) ^ 2 := by
-        rw [sub_zero, norm_mul, norm_pow, norm_mul, norm_inv, mul_pow]
-        have hle : ((1 / 3 : ℝ) ^ k) ^ 2 ≤ ((2 / 3 : ℝ) ^ k) ^ 2 :=
-          pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by norm_num) (by norm_num) k) 2
-        norm_num; nlinarith [sq_nonneg ‖v 2‖]
-      simp only [hcoord, Fin.isValue, Matrix.cons_val_zero, ↓reduceIte, Matrix.cons_val_one,
-        Fin.one_eq_zero_iff, OfNat.ofNat_ne_one, Matrix.cons_val, Fin.reduceEq]
-      nlinarith [sq_nonneg (‖v 0‖ * (2 / 3 : ℝ) ^ k)]
+  · have hbd : ∀ i, T (b i) = d i • b i := toEuclideanLin_diagonal_basisFun d
+    set u : EuclideanSpace ℂ (Fin 3) := (T.eigenspace 3).starProjection v
+    have hne : u ≠ 0 ↔ v 0 ≠ 0 := by
+      refine not_congr ?_
+      rw [← b.repr.map_eq_zero_iff, PiLp.ext_iff]
+      simp only [u, b.repr_starProjection_eigenspace_apply_of_eigenbasis hbd, PiLp.zero_apply]
+      constructor
+      · intro h
+        simpa [b, d] using h 0
+      · intro h0 i
+        fin_cases i <;> simp [b, d, h0]
+    refine ⟨u, (T.eigenspace 3).starProjection_apply_mem v, hne, ‖v - u‖, fun k ↦ ?_⟩
+    have hsub : (3 : ℂ)⁻¹ ^ k • (T ^ k) v - u =
+        (3 : ℂ)⁻¹ ^ k • ((T ^ k) v - (T.eigenspace 3).starProjection ((T ^ k) v)) := by
+      rw [smul_sub, b.starProjection_eigenspace_pow_apply_apply_of_eigenbasis hbd 3 k v,
+        smul_smul, ← mul_pow, inv_mul_cancel₀ (by norm_num), one_pow, one_smul]
+    have hres := LinearMap.norm_pow_apply_sub_starProjection_le T b hbd (lam := 3) (r := 2)
+      (fun i hi ↦ by fin_cases i <;> simp [d] at hi ⊢) v k
+    rw [hsub, norm_smul, norm_pow, norm_inv]
+    calc (‖(3 : ℂ)‖⁻¹) ^ k * ‖(T ^ k) v - (T.eigenspace 3).starProjection ((T ^ k) v)‖
+        ≤ (‖(3 : ℂ)‖⁻¹) ^ k * ((2 : ℝ) ^ k * ‖v - u‖) := by gcongr
+      _ = ‖v - u‖ * (2 / 3 : ℝ) ^ k := by
+        rw [show ‖(3 : ℂ)‖ = 3 by norm_num, div_eq_mul_inv, mul_pow]
+        ring
 
 end TauCeti.Examples.PowerIteration

@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.LinearAlgebra.Eigenspace.Dominant
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 /-!
 # Checks for dominant and subdominant subspaces
@@ -83,6 +80,7 @@ theorem charpoly_shearOp : shearOp.charpoly = (X - C 2) * (X - C 1) := by
   ring
 
 /-- The eigenvalues of `shearOp` are `2` and `1`. -/
+@[simp]
 theorem hasEigenvalue_shearOp_iff (μ : ℂ) : shearOp.HasEigenvalue μ ↔ μ = 2 ∨ μ = 1 := by
   rw [hasEigenvalue_iff_isRoot_charpoly, charpoly_shearOp, IsRoot.def]
   simp [sub_eq_zero]
@@ -178,6 +176,7 @@ theorem charpoly_jordanOp : jordanOp.charpoly = (X - C 1) ^ 2 := by
   ring
 
 /-- The only eigenvalue of `jordanOp` is `1`. -/
+@[simp]
 theorem hasEigenvalue_jordanOp_iff (μ : ℂ) : jordanOp.HasEigenvalue μ ↔ μ = 1 := by
   rw [hasEigenvalue_iff_isRoot_charpoly, charpoly_jordanOp, IsRoot.def]
   simp [sub_eq_zero]
@@ -199,17 +198,20 @@ theorem eigenspace_jordanOp_one :
     fin_cases i <;> simp
 
 /-- The generalized `1`-eigenspace of `jordanOp` is the whole space. -/
+@[simp]
 theorem maxGenEigenspace_jordanOp_one : jordanOp.maxGenEigenspace 1 = ⊤ := by
   refine eq_top_iff.2 fun x _ ↦ (mem_maxGenEigenspace jordanOp 1 x).2 ⟨2, ?_⟩
   ext i
   fin_cases i <;> simp [sq]
 
 /-- The dominant subspace of `jordanOp` at level `1` is the whole space. -/
+@[simp]
 theorem dominantSubspace_jordanOp_one : jordanOp.dominantSubspace 1 = ⊤ :=
   top_unique <| maxGenEigenspace_jordanOp_one ▸
     jordanOp.maxGenEigenspace_le_dominantSubspace (by norm_num)
 
 /-- The subdominant subspace of `jordanOp` at level `1` is `⊥`. -/
+@[simp]
 theorem subdominantSubspace_jordanOp_one : jordanOp.subdominantSubspace 1 = ⊥ := by
   have hdisj := jordanOp.disjoint_dominantSubspace_subdominantSubspace 1
   rw [dominantSubspace_jordanOp_one] at hdisj
