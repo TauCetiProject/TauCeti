@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Uncurry
 public import TauCeti.RepresentationTheory.Species.Tensor.Ring
+public import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Vertex spaces of a module over the tensor ring of a species
@@ -35,6 +36,7 @@ universe u v w w'
 
 namespace TauCeti.Species
 
+open scoped Pointwise
 open BalancedTensorProduct
 
 attribute [local instance 100] BalancedTensorProduct.leftModule OppositeDual.homModule
@@ -47,17 +49,18 @@ section Module
 variable (N : Type w) [AddCommGroup N] [Module S.TensorRing N]
 
 /-- The vectors fixed by the vertex idempotent at `i`. -/
-def vertexSpace (i : ι) : AddSubgroup N where
-  carrier := {x | S.coefficient i 1 • x = x}
-  zero_mem' := smul_zero _
-  add_mem' hx hy := (smul_add _ _ _).trans (congrArg₂ _ hx hy)
-  neg_mem' hx := (smul_neg _ _).trans (congrArg _ hx)
+@[expose]
+def vertexSpace (i : ι) : AddSubgroup N :=
+  (S.coefficient i 1 • (⊤ : Submodule ℤ N)).toAddSubgroup
 
 variable {N} in
 /-- A vector lies in the vertex space when the vertex idempotent fixes it. -/
 @[simp]
 theorem mem_vertexSpace_iff {i : ι} {x : N} :
-    x ∈ S.vertexSpace N i ↔ S.coefficient i 1 • x = x := Iff.rfl
+    x ∈ S.vertexSpace N i ↔ S.coefficient i 1 • x = x := by
+  have he : IsIdempotentElem (S.coefficient i 1) := by
+    rw [IsIdempotentElem, ← map_mul, one_mul]
+  exact he.mem_smul_top_iff_smul_eq_self (S := ℤ)
 
 variable {N} in
 /-- The coefficients at a vertex take values in its vertex space. -/
@@ -113,7 +116,7 @@ theorem arrow_smul_coe_vertexSpace_of_ne {i j k : ι} (h : k ≠ i) (m : S.M k j
 variable {N} in
 /-- For finitely many vertices a vector is the sum of its components in the vertex spaces. -/
 theorem sum_coefficient_one_smul [Fintype ι] (x : N) : ∑ i, (S.coefficient i 1 • x) = x := by
-  rw [← Finset.sum_smul, sum_coefficient_one, one_smul]
+  exact sum_smul_eq_self_of_sum_eq_one S.sum_coefficient_one x
 
 /-- The structure map of an arrow on vertex spaces, out of the balanced tensor product. -/
 def vertexArrow (i j : ι) :
@@ -147,14 +150,20 @@ variable {N : Type w} [AddCommGroup N] [Module S.TensorRing N]
 /-- A linear map over the tensor ring restricts to a linear map on each vertex space. -/
 def vertexSpaceMap (f : N →ₗ[S.TensorRing] N') (i : ι) :
     S.vertexSpace N i →ₗ[S.D i] S.vertexSpace N' i where
-  toFun x := ⟨f x, by rw [mem_vertexSpace_iff, ← map_smul, (S.mem_vertexSpace_iff).mp x.property]⟩
-  map_add' x y := Subtype.ext (by simp)
-  map_smul' d x := Subtype.ext (by simp)
+  toFun := smulTopMap ℤ (S.coefficient i 1) f
+  map_add' := map_add _
+  map_smul' d x := Subtype.ext <|
+    (coe_smulTopMap_apply (S := ℤ) (S.coefficient i 1) f (d • x : S.vertexSpace N i)).trans <|
+      (congrArg f (S.coe_smul_vertexSpace N i d x)).trans <|
+        (f.map_smul _ _).trans <| (congrArg (S.coefficient i d • ·)
+          (coe_smulTopMap_apply (S := ℤ) (S.coefficient i 1) f x).symm).trans <|
+            (S.coe_smul_vertexSpace N' i d (smulTopMap ℤ (S.coefficient i 1) f x)).symm
 
 /-- The restriction to a vertex space has the same values. -/
 @[simp]
 theorem coe_vertexSpaceMap_apply (f : N →ₗ[S.TensorRing] N') (i : ι) (x : S.vertexSpace N i) :
-    (S.vertexSpaceMap f i x : N') = f x := (rfl)
+    (S.vertexSpaceMap f i x : N') = f x :=
+  coe_smulTopMap_apply (S := ℤ) _ f _
 
 /-- A surjection of modules is surjective on vertex spaces. -/
 theorem vertexSpaceMap_surjective {f : N →ₗ[S.TensorRing] N'} (hf : Function.Surjective f)
@@ -173,7 +182,8 @@ def vertexSpaceCongr (e : N ≃ₗ[S.TensorRing] N') (i : ι) :
 /-- The restriction of an isomorphism to a vertex space has the same values. -/
 @[simp]
 theorem coe_vertexSpaceCongr_apply (e : N ≃ₗ[S.TensorRing] N') (i : ι)
-    (x : S.vertexSpace N i) : (S.vertexSpaceCongr e i x : N') = e x := (rfl)
+    (x : S.vertexSpace N i) : (S.vertexSpaceCongr e i x : N') = e x :=
+  S.coe_vertexSpaceMap_apply e.toLinearMap i x
 
 end Map
 

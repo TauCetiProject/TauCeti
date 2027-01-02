@@ -52,19 +52,13 @@ variable (X : S.Rep)
 
 /-- The action of an arrow element of a representation, from the space at the source to the
 space at the target. -/
-def arrowAction (i j : ι) : S.M i j →+ X.obj i →+ X.obj j where
-  toFun m :=
-    { toFun x := (X.hom (i, j)).hom.hom (tmul ℤ (S.D i) m x)
-      map_zero' := by rw [tmul_zero, map_zero]
-      map_add' x y := by rw [tmul_add, map_add] }
-  map_zero' := AddMonoidHom.ext fun x ↦
-    (congrArg (X.hom (i, j)).hom.hom (zero_tmul (k := ℤ) (A := S.D i) x)).trans (map_zero _)
-  map_add' m m' := AddMonoidHom.ext fun x ↦
-    (congrArg (X.hom (i, j)).hom.hom (add_tmul (k := ℤ) (A := S.D i) m m' x)).trans (map_add _ _ _)
+def arrowAction (i j : ι) : S.M i j →+ X.obj i →+ X.obj j :=
+  curryAddHom (X.hom (i, j)).hom.hom.toAddMonoidHom
 
 /-- An arrow element acts by the structure map on the corresponding pure tensor. -/
 theorem arrowAction_apply (i j : ι) (m : S.M i j) (x : X.obj i) :
-    S.arrowAction X i j m x = (X.hom (i, j)).hom.hom (tmul ℤ (S.D i) m x) := (rfl)
+    S.arrowAction X i j m x = (X.hom (i, j)).hom.hom (tmul ℤ (S.D i) m x) :=
+  curryAddHom_apply _ m x
 
 /-- The target ring acts on the arrow factor. -/
 @[simp]
@@ -83,6 +77,7 @@ theorem arrowAction_op_smul (i j : ι) (d : S.D i) (m : S.M i j) (x : X.obj i) :
 theorem hom_arrowAction {X Y : S.Rep} (f : X ⟶ Y) (i j : ι) (m : S.M i j) (x : X.obj i) :
     (f.hom j).hom.hom (S.arrowAction X i j m x) =
       S.arrowAction Y i j m ((f.hom i).hom.hom x) := by
+  rw [arrowAction_apply, arrowAction_apply]
   have h := congrArg (fun g ↦ g.hom.hom (tmul ℤ (S.D i) m x)) (S.comm f i j)
   refine h.symm.trans (congrArg (Y.hom (i, j)).hom.hom ?_)
   exact Arrow.tensorFunctor_map_tmul (S.arrowAt i j) _ (f.hom i) m x
@@ -92,30 +87,25 @@ attribute [local instance low] Classical.decEq
 /-- An arrow element as an endomorphism of the product of the vertex spaces. It reads the
 coordinate at the source and writes to the coordinate at the target. -/
 private def arrowEnd (i j : ι) : S.M i j →+ AddMonoid.End (∀ i, X.obj i) :=
-  AddMonoidHom.mk' (fun m ↦ AddMonoidHom.mk' (fun x ↦ Pi.single j (S.arrowAction X i j m (x i)))
-    fun x y ↦ by rw [Pi.add_apply, map_add, Pi.single_add]) fun m m' ↦ AddMonoidHom.ext fun x ↦
-      (congrArg (Pi.single j) (by rw [map_add, add_apply])).trans
-        (Pi.single_add (f := fun i ↦ X.obj i) j _ _)
+  ((S.arrowAction X i j).compl₂ (Pi.evalAddMonoidHom _ i)).compr₂
+    (AddMonoidHom.single (fun i ↦ X.obj i) j)
 
 private theorem arrowEnd_apply (i j : ι) (m : S.M i j) (x : ∀ i, X.obj i) :
     S.arrowEnd X i j m x = Pi.single j (S.arrowAction X i j m (x i)) := rfl
-
-private theorem toAddMonoidEnd_apply (s : ∀ i, S.D i) (x : ∀ i, X.obj i) :
-    Module.toAddMonoidEnd (∀ i, S.D i) (∀ i, X.obj i) s x = fun i ↦ s i • x i := rfl
 
 /-- The action of the tensor ring on the product of the vertex spaces. -/
 private def totalAction : S.TensorRing →+* AddMonoid.End (∀ i, X.obj i) :=
   TensorRing.lift S (Module.toAddMonoidEnd (∀ i, S.D i) (∀ i, X.obj i)) (S.arrowEnd X)
     (fun s i j m ↦ DFunLike.ext _ _ fun x ↦ by
-      rw [AddMonoid.End.coe_mul, Function.comp_apply, arrowEnd_apply, arrowEnd_apply,
-        arrowAction_smul, toAddMonoidEnd_apply]
+      erw [AddMonoid.End.coe_mul, Function.comp_apply, arrowEnd_apply, arrowEnd_apply,
+        arrowAction_smul, Module.toAddMonoidEnd_apply_apply, Pi.smul_def']
       funext k
       obtain rfl | hk := eq_or_ne k j
       · simp
       · simp [hk])
     (fun s i j m ↦ DFunLike.ext _ _ fun x ↦ by
-      rw [AddMonoid.End.coe_mul, Function.comp_apply, arrowEnd_apply, arrowEnd_apply,
-        arrowAction_op_smul, toAddMonoidEnd_apply])
+      erw [AddMonoid.End.coe_mul, Function.comp_apply, arrowEnd_apply, arrowEnd_apply,
+        arrowAction_op_smul, Module.toAddMonoidEnd_apply_apply, Pi.smul_def'])
 
 /-- The module over the tensor ring carried by a representation. Its elements are the families
 of vectors at all vertices, accessed through `totalEquiv`. -/
@@ -137,7 +127,8 @@ private theorem totalEquiv_smul (r : S.TensorRing) (x : S.TotalSpace X) :
 @[simp]
 theorem totalEquiv_base_smul (s : ∀ i, S.D i) (x : S.TotalSpace X) (i : ι) :
     S.totalEquiv X (S.base s • x) i = s i • S.totalEquiv X x i := by
-  rw [totalEquiv_smul, totalAction, TensorRing.lift_base, toAddMonoidEnd_apply]
+  erw [totalEquiv_smul, totalAction, TensorRing.lift_base,
+    Module.toAddMonoidEnd_apply_apply, Pi.smul_def']
 
 /-- An arrow reads the coordinate at its source and writes to the coordinate at its target. -/
 @[simp]
@@ -216,11 +207,11 @@ def totalMap (f : X ⟶ Y) : S.TotalSpace X →ₗ[S.TensorRing] S.TotalSpace Y 
     map_smul' := TensorRing.map_smul_of_generators S φ
       (fun s x ↦ (S.totalEquiv Y).injective <| funext fun i ↦ by
         simp [φ])
-      (fun i j m x ↦ (S.totalEquiv Y).injective <| funext fun k ↦ by
+      (fun i j m x ↦ (S.totalEquiv Y).injective <| by
         classical
-        obtain rfl | hk := eq_or_ne k j
-        · simp [φ, hom_arrowAction]
-        · simp [φ, hk]) }
+        simp only [φ, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+          AddEquiv.apply_symm_apply, totalEquiv_arrow_smul, AddMonoidHom.piMap_single,
+          LinearMap.toAddMonoidHom_coe, AddMonoidHom.piMap_apply, hom_arrowAction]) }
 
 /-- The coordinates of the image are the images of the coordinates. -/
 @[simp]
@@ -251,6 +242,7 @@ theorem totalMap_surjective : Function.Surjective (S.totalMap (X := X) (Y := Y))
     apply (S.vertexSpaceEquiv Y j).symm.injective
     apply Subtype.ext
     rw [← arrow_smul_vertexSpaceEquiv_symm, hφ, hφ, ← map_smul, arrow_smul_vertexSpaceEquiv_symm]
+  simp only [arrowAction_apply] at hφ'
   refine ⟨S.homMk (fun i ↦ FGModuleCat.ofHom (φ i)) fun i j ↦ ?_, ?_⟩
   · refine FGModuleCat.hom_ext (LinearMap.toAddMonoidHom_injective (addHom_ext fun m v ↦ ?_))
     exact (congrArg (Y.hom (i, j)).hom.hom (Arrow.tensorFunctor_map_tmul (S.arrowAt i j) _
@@ -270,40 +262,29 @@ variable [Fintype ι] {N : Type w} [AddCommGroup N] [Module S.TensorRing N]
   (e : ∀ i, X.obj i ≃ₗ[S.D i] S.vertexSpace N i)
 
 /-- Add up the images of the coordinates in the vertex spaces of a module. -/
-private def sumCoordinates : S.TotalSpace X →+ N :=
-  ∑ i, (S.vertexSpace N i).subtype.comp ((e i).toAddEquiv.toAddMonoidHom.comp
-    ((Pi.evalAddMonoidHom _ i).comp (S.totalEquiv X).toAddMonoidHom))
+private def sumCoordinates : S.TotalSpace X ≃+ N :=
+  (S.totalEquiv X).trans ((AddEquiv.piCongrRight fun i ↦ (e i).toAddEquiv).trans
+    (S.completeOrthogonalIdempotents.smulTopPiEquiv (S := ℤ) (M := N)).symm.toAddEquiv)
 
 private theorem sumCoordinates_apply (x : S.TotalSpace X) :
-    S.sumCoordinates e x = ∑ i, (e i (S.totalEquiv X x i) : N) := by
-  simp [sumCoordinates]
-
-private theorem sumCoordinates_bijective : Function.Bijective (S.sumCoordinates e) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun n ↦ ?_⟩
-  · refine (S.totalEquiv X).injective (funext fun i ↦ (e i).injective (Subtype.ext ?_))
-    have h := congrArg (S.coefficient i 1 • ·) hx
-    simp only [sumCoordinates_apply, Finset.smul_sum, smul_zero] at h
-    rw [Finset.sum_eq_single i (fun k _ hk ↦ S.coefficient_smul_coe_vertexSpace_of_ne hk.symm 1 _)
-      (by simp), (S.mem_vertexSpace_iff).mp (e i (S.totalEquiv X x i)).property] at h
-    simpa using h
-  · refine ⟨(S.totalEquiv X).symm fun i ↦
-      (e i).symm ⟨S.coefficient i 1 • n, S.coefficient_smul_mem_vertexSpace i 1 n⟩, ?_⟩
-    simp only [sumCoordinates_apply, AddEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
-    exact S.sum_coefficient_one_smul n
+    S.sumCoordinates e x = ∑ i, (e i (S.totalEquiv X x i) : N) :=
+  S.completeOrthogonalIdempotents.smulTopPiEquiv_symm_apply (S := ℤ)
+    (fun i ↦ (e i (S.totalEquiv X x i) : S.vertexSpace N i))
 
 /-- A module is the total space of a representation whose spaces are its vertex spaces, with the
 matching action of the arrows. -/
 private def totalSpaceEquivOfVertexSpaces
     (he : ∀ i j m v, (e j (S.arrowAction X i j m v) : N) = S.arrow i j m • (e i v : N)) :
     S.TotalSpace X ≃ₗ[S.TensorRing] N :=
-  (AddEquiv.ofBijective _ (S.sumCoordinates_bijective e)).toLinearEquiv <|
-    TensorRing.map_smul_of_generators S (S.sumCoordinates e)
+  (S.sumCoordinates e).toLinearEquiv <|
+    TensorRing.map_smul_of_generators S (S.sumCoordinates e).toAddMonoidHom
       (fun s x ↦ by
-        simp only [sumCoordinates_apply, Finset.smul_sum, totalEquiv_base_smul, map_smul,
-          base_smul_coe_vertexSpace])
+        simp only [AddEquiv.coe_toAddMonoidHom, sumCoordinates_apply, Finset.smul_sum,
+          totalEquiv_base_smul, map_smul, base_smul_coe_vertexSpace])
       (fun i j m x ↦ by
         classical
-        rw [sumCoordinates_apply, sumCoordinates_apply, Finset.smul_sum, totalEquiv_arrow_smul,
+        rw [AddEquiv.coe_toAddMonoidHom, sumCoordinates_apply, sumCoordinates_apply,
+          Finset.smul_sum, totalEquiv_arrow_smul,
           Finset.sum_eq_single j (fun k _ hk ↦ by simp [hk]) (by simp),
           Finset.sum_eq_single i
             (fun k _ hk ↦ S.arrow_smul_coe_vertexSpace_of_ne hk.symm m _) (by simp),
@@ -366,8 +347,8 @@ abbrev finiteModuleFunctor :
 
 /-- For finitely many vertices `finiteModuleFunctor` is an equivalence. -/
 instance [Finite ι] : S.finiteModuleFunctor.IsEquivalence where
-  faithful := .of_comp_iso (S.finiteVertexSpaces.liftCompιIso S.moduleFunctor _)
-  full := .of_comp_faithful_iso (S.finiteVertexSpaces.liftCompιIso S.moduleFunctor _)
+  faithful := ObjectProperty.instFaithfulFullSubcategoryLift _ S.moduleFunctor _
+  full := ObjectProperty.instFullFullSubcategoryLift _ S.moduleFunctor _
   essSurj := (S.finiteVertexSpaces.essSurj_lift_iff S.moduleFunctor _).mpr
     S.essImage_moduleFunctor.ge
 
