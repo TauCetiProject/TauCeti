@@ -21,7 +21,7 @@ vectors that tend to `0`.
 
 ## Main results
 
-* `MeasureTheory.LocallyIntegrable.tendsto_setLIntegral_comp_add_sub`: if `w i → v` in `L¹` on
+* `MeasureTheory.LocallyIntegrable.tendsto_setLIntegral_eNorm_comp_add_sub`: if `w i → v` in `L¹` on
   compact sets, `v` is locally integrable and `c i → 0`, then `w i (· + c i) → v` in `L¹` on compact
   sets.
 -/
@@ -37,7 +37,7 @@ namespace MeasureTheory
 converge to a locally integrable `v` in `L¹` on every compact set, and the vectors `c i` tend to
 `0`, then the translates `w i (· + c i)` converge to `v` in `L¹` on every compact set. The functions
 `w i` need not be measurable. -/
-theorem LocallyIntegrable.tendsto_setLIntegral_comp_add_sub
+theorem LocallyIntegrable.tendsto_setLIntegral_eNorm_comp_add_sub
     {G E ι : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup E]
     {μ : Measure G} [μ.IsAddRightInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]

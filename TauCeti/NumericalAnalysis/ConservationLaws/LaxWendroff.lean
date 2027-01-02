@@ -328,7 +328,7 @@ variable {ι : Type*} {l : Filter ι} {p q : ℕ} {F : (Fin (p + q + 1) → ℝ)
 
 /-- Convergence of the approximate solutions on the boxes `(0, T) × [-R, R]` is convergence in
 `L¹_loc` of the plane of their extensions by `0` to `t < 0`. -/
-private theorem tendsto_setLIntegral_indicator_sub
+private theorem tendsto_setLIntegral_eNorm_indicator_sub
     (hu : AEStronglyMeasurable (Function.uncurry u) ((volume.restrict (Ioi 0)).prod volume))
     (hlim : ∀ T R : ℝ, Tendsto (fun k ↦ ∫⁻ t in Ioo 0 T, ∫⁻ x in Icc (-R) R,
       ‖schemeApprox p q F μ (Δx k) u₀ t x - u t x‖ₑ) l (𝓝 0)) {K : Set (ℝ × ℝ)}
@@ -374,7 +374,7 @@ private theorem locallyIntegrable_indicator_of_tendsto [l.NeBot]
   have hvm : AEStronglyMeasurable ((Ici 0 ×ˢ univ).indicator (Function.uncurry u)) :=
     (aestronglyMeasurable_indicator_iff hH).2 (by rwa [restrict_Ici_prod_univ])
   refine locallyIntegrable_iff.2 fun K hK ↦ ?_
-  obtain ⟨k, hk⟩ := ((tendsto_setLIntegral_indicator_sub hu hlim hK).eventually_lt_const
+  obtain ⟨k, hk⟩ := ((tendsto_setLIntegral_eNorm_indicator_sub hu hlim hK).eventually_lt_const
     ENNReal.zero_lt_top).exists
   have h2 := ((locallyIntegrable_uncurry_schemeApprox p q F μ (Δx k) u₀
     (ν := volume)).indicator hH).integrableOn_isCompact hK
@@ -383,7 +383,7 @@ private theorem locallyIntegrable_indicator_of_tendsto [l.NeBot]
 
 /-- The vectors of the values of the approximate solution, extended by `0` to `t < 0`, at the
 points of the stencil converge in `L¹_loc` to the constant vectors of the values of the limit. -/
-private theorem tendsto_setLIntegral_stencil_sub (hΔx : Tendsto Δx l (𝓝 0))
+private theorem tendsto_setLIntegral_eNorm_stencil_sub (hΔx : Tendsto Δx l (𝓝 0))
     (hu : AEStronglyMeasurable (Function.uncurry u) ((volume.restrict (Ioi 0)).prod volume))
     (hlim : ∀ T R : ℝ, Tendsto (fun k ↦ ∫⁻ t in Ioo 0 T, ∫⁻ x in Icc (-R) R,
       ‖schemeApprox p q F μ (Δx k) u₀ t x - u t x‖ₑ) l (𝓝 0)) {K : Set (ℝ × ℝ)}
@@ -400,8 +400,8 @@ private theorem tendsto_setLIntegral_stencil_sub (hΔx : Tendsto Δx l (𝓝 0))
     rw [← Prod.mk_zero_zero]
     simpa using (tendsto_const_nhds (x := (0 : ℝ))).prodMk_nhds (hΔx.const_mul ((i : ℝ) - p))
   have h := tendsto_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
-    hv.tendsto_setLIntegral_comp_add_sub
-      (fun K hK ↦ tendsto_setLIntegral_indicator_sub hu hlim hK) (hc i) hK
+    hv.tendsto_setLIntegral_eNorm_comp_add_sub
+      (fun K hK ↦ tendsto_setLIntegral_eNorm_indicator_sub hu hlim hK) (hc i) hK
   rw [Finset.sum_const_zero] at h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
     fun k ↦ ?_
@@ -440,7 +440,7 @@ private theorem exists_seq_ae_tendsto_stencil [l.NeBot] [l.IsCountablyGenerated]
         (measurable_add_const (0, ((i : ℝ) - p) * Δx (ms m)))).aestronglyMeasurable)
     ((continuous_pi fun _ ↦ continuous_id).comp_aestronglyMeasurable
       (locallyIntegrable_indicator_of_tendsto hu hlim).aestronglyMeasurable)
-    fun K hK ↦ (tendsto_setLIntegral_stencil_sub hΔx hu hlim hK).comp hms
+    fun K hK ↦ (tendsto_setLIntegral_eNorm_stencil_sub hΔx hu hlim hK).comp hms
   refine ⟨ms ∘ ns, hms.comp hns.tendsto_atTop, ?_⟩
   filter_upwards [ae_restrict_of_ae hae, ae_restrict_mem hH] with z hz hzH i
   have h := tendsto_pi_nhds.1 hz i
