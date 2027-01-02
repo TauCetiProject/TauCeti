@@ -117,6 +117,16 @@ theorem BoundedAutomorphicFunction.rationalPoint_mul (f : V.BoundedAutomorphicFu
     f (γ * g) = f g :=
   ((V.mem_boundedAutomorphicFunctions_iff f.val).1 f.property).1 γ hγ g
 
+/-- If `F` is left invariant under the rational points `Γ_V`, then `x ↦ F (g * x)` is left invariant
+under the rational points `Γ_{V · g} = g⁻¹ Γ_V g` of the moved space. -/
+theorem rationalPoint_mul_op_smul {X : Type*} {F : adelicUnitaryGroup E s → X}
+    (hF : ∀ γ ∈ V.rationalPoints, ∀ x, F (γ * x) = F x) (g : adelicUnitaryGroup E s) :
+    ∀ γ ∈ (MulOpposite.op g • V).rationalPoints, ∀ x, F (g * (γ * x)) = F (g * x) := by
+  intro γ hγ x
+  rw [V.rationalPoints_smul] at hγ
+  obtain ⟨ν, hν, rfl⟩ := Subgroup.mem_map.1 hγ
+  simpa [mul_assoc] using hF ν hν (g * x)
+
 /-- A function `f` on the adelic unitary group `G(s)` is **automorphic** for `V` if it is
 continuous and left invariant under the rational points `Γ_V`, that is a continuous function on
 `Γ_V \ G(s)`. No level, smoothness or growth condition is asked. -/

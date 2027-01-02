@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 public import TauCeti.Probability.Distributions.SetBernoulli
+public import TauCeti.Probability.Percolation.CriticalParameter
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 
@@ -221,28 +222,28 @@ theorem percolationProb_zero_left (p : I) : percolationProb 0 p = 0 := by
 /-- The critical probability `p_c(d)`: the supremum of the parameters `p ∈ [0, 1]` with
 `θ(p) = 0`. -/
 noncomputable def criticalProb (d : ℕ) : ℝ :=
-  sSup (Subtype.val '' {p : I | percolationProb d p = 0})
+  criticalParam (percolationProb d)
 
 theorem criticalProb_def (d : ℕ) :
     criticalProb d = sSup (Subtype.val '' {p : I | percolationProb d p = 0}) :=
-  (rfl)
+  criticalParam_def _
 
 /-- Every parameter with `θ(p) = 0` is at most `p_c(d)`. -/
 theorem le_criticalProb {p : I} (hp : percolationProb d p = 0) : (p : ℝ) ≤ criticalProb d :=
-  le_csSup ⟨1, by rintro _ ⟨q, -, rfl⟩; exact unitInterval.le_one q⟩ ⟨p, hp, rfl⟩
+  le_criticalParam hp
 
 /-- `p_c(d)` is at most every bound on the parameters with `θ(p) = 0`. -/
 theorem criticalProb_le {a : ℝ} (h : ∀ p : I, percolationProb d p = 0 → (p : ℝ) ≤ a) :
     criticalProb d ≤ a :=
-  csSup_le ⟨0, 0, percolationProb_zero_right d, rfl⟩ (by rintro _ ⟨p, hp, rfl⟩; exact h p hp)
+  criticalParam_le (percolationProb_zero_right d) h
 
 /-- The critical probability is nonnegative: `0 ≤ p_c(d)`. -/
 theorem criticalProb_nonneg (d : ℕ) : 0 ≤ criticalProb d :=
-  le_criticalProb (p := 0) (percolationProb_zero_right d)
+  criticalParam_nonneg _
 
 /-- The critical probability is at most one: `p_c(d) ≤ 1`. -/
 theorem criticalProb_le_one (d : ℕ) : criticalProb d ≤ 1 :=
-  criticalProb_le fun p _ => unitInterval.le_one p
+  criticalParam_le_one _
 
 /-- `θ` vanishes identically on the single point `ℤ^0`, so `p_c(0) = 1`. -/
 @[simp]

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.NumberTheory.Padics.Measure.MahlerDuality
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 import Mathlib.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Data.Nat.Digits
 import TauCeti.NumberTheory.Padics.Basic
@@ -61,10 +62,14 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
 
 ## Main results
 
-* `TauCeti.inv_lt_amiceRadius_zero_iff`: `p⁻¹ < r_0` exactly when `p ≠ 2`, and
-  `TauCeti.zpow_neg_lt_amiceRadius_zero`: `p ^ (-i) < r_0` whenever `1 < (p - 1) i`.
+* `TauCeti.inv_lt_amiceRadius_zero_iff`: `p⁻¹ < r_0` exactly when `p ≠ 2`,
+  `TauCeti.rpow_neg_div_lt_amiceRadius_zero_iff`: `p ^ (-r / e) < r_0` exactly when
+  `e < (p - 1) r`, and `TauCeti.zpow_neg_lt_amiceRadius_zero`: `p ^ (-i) < r_0` whenever
+  `1 < (p - 1) i`.
 * `TauCeti.eventually_norm_sub_one_lt_amiceRadius_zero`: near `1` the values of a continuous
   multiplicative map from a topological monoid to a normed ring are within `r_0` of `1`.
+* `TauCeti.exists_forall_norm_sub_one_lt_amiceRadius_of_generators`: a common radius for a
+  compact family of characters controlled on finitely many topological generators.
 * `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial`: the sharp bound `r_0 ^ (n - 1) ≤ ‖n!‖`
   for `n ≠ 0`, in every normed algebra over `ℚ_[p]`, and its consequence
   `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_natCast`: `r_0 ^ (n - 1) ≤ ‖n‖`.
@@ -161,6 +166,16 @@ theorem inv_lt_amiceRadius_zero_iff : (p : ℝ)⁻¹ < amiceRadius p 0 ↔ p ≠
   rw [h]
   omega
 
+/-- For `e > 0`, the radius `p ^ (-r / e)` lies strictly inside the disc of convergence
+`r_0 = p ^ (-1 / (p - 1))` of the `p`-adic exponential exactly when `e < (p - 1) r`. In a finite
+extension of `ℚ_[p]` with absolute ramification index `e`, `p ^ (-r / e)` is the `p`-adic norm of
+the elements of normalised valuation `r`. -/
+theorem rpow_neg_div_lt_amiceRadius_zero_iff {e : ℝ} (he : 0 < e) (r : ℝ) :
+    (p : ℝ) ^ (-r / e) < amiceRadius p 0 ↔ e < ((p : ℝ) - 1) * r := by
+  rw [amiceRadius_def, Real.rpow_lt_rpow_left_iff one_lt_natCast_p, pow_zero, mul_one, neg_div,
+    neg_lt_neg_iff, div_lt_div_iff₀ sub_one_pos he]
+  constructor <;> intro h <;> linarith
+
 /-- For a depth `i` with `1 < (p - 1) i`, the closed disc of radius `p ^ (-i)` lies inside the
 open disc of radius `r_0 = p ^ (-1 / (p - 1))`: `p ^ (-i) < r_0`. -/
 theorem zpow_neg_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
@@ -169,11 +184,8 @@ theorem zpow_neg_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
     have h := (Nat.cast_lt (α := ℝ)).mpr hi
     push_cast [Nat.cast_sub hp.out.one_le] at h
     exact h
-  rw [← Real.rpow_intCast, amiceRadius_def]
-  refine Real.rpow_lt_rpow_of_exponent_lt one_lt_natCast_p ?_
-  push_cast
-  rw [neg_lt_neg_iff, pow_zero, mul_one, div_lt_iff₀ sub_one_pos]
-  linarith
+  rw [← Real.rpow_intCast, Int.cast_neg, Int.cast_natCast, ← div_one (-(i : ℝ))]
+  exact (rpow_neg_div_lt_amiceRadius_zero_iff one_pos (i : ℝ)).mpr hi'
 
 /-- For a depth `i` with `1 < (p - 1) i`, the power `pⁱ` lies in the disc of convergence of the
 `p`-adic exponential: `‖pⁱ‖ < r_0`. -/
@@ -233,6 +245,22 @@ omit hp in
 /-- Every radius below `1` is exceeded by some radius `r_h`. -/
 theorem exists_lt_amiceRadius {r : ℝ} (hr : r < 1) : ∃ h, r < amiceRadius p h :=
   (tendsto_amiceRadius.eventually (lt_mem_nhds hr)).exists
+
+omit hp in
+/-- A compact family of continuous characters admits a common Amice bound if the distances
+from one on finitely many topological generators vary continuously and are less than one. -/
+theorem exists_forall_norm_sub_one_lt_amiceRadius_of_generators
+    {G R ι X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [SeminormedRing R] [IsUltrametricDist R] [Finite ι] [TopologicalSpace X] [CompactSpace X]
+    {u : ι → G} (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    (χ : X → G →* R) (hχ : ∀ x, Continuous (χ x))
+    (hc : ∀ i, Continuous fun x ↦ ‖χ x (u i) - 1‖)
+    (hlt : ∀ i x, ‖χ x (u i) - 1‖ < 1) :
+    ∃ h, ∀ x g, ‖χ x g - 1‖ < amiceRadius p h := by
+  obtain ⟨B, _, hB, hbound⟩ :=
+    exists_forall_norm_sub_one_le_of_generators hu χ hχ hc hlt
+  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p) hB
+  exact ⟨h, fun x g ↦ (hbound x g).trans_lt hh⟩
 
 /-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 

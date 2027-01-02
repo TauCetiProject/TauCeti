@@ -21,7 +21,9 @@ which finiteness of the dimension usually arises, from a computation `dim R = n`
 
 A surjection from a domain of finite Krull dimension is injective exactly when its target has at
 least the same dimension: a nonzero kernel element would be a nonzerodivisor and so would lower the
-dimension, while an injective surjection is an isomorphism.
+dimension, while an injective surjection is an isomorphism. More generally, a homomorphism from a
+domain of finite Krull dimension to a ring of at least the same dimension is injective if it induces
+a strictly monotone map on prime spectra, as integral and quasi-finite homomorphisms do.
 
 In a domain of dimension at most one, a nonunit has finite multiplicity in every nonzero element.
 This Krull intersection statement needs no Noetherian hypothesis; for valuation rings of rank at
@@ -35,10 +37,14 @@ all maximal when `R ⧸ q` has dimension at most one.
 * `TauCeti.ringKrullDim_le_of_forall_fg` extends a uniform dimension bound from finitely generated
   subalgebras to the whole algebra. It shares the contraction lemma
   `LTSeries.exists_strictMono_comap_adjoin` with `TauCeti.ringKrullDim_le_toENat_trdeg`.
+* `TauCeti.ringKrullDim_ne_bot_of_nontrivial`: a nontrivial semiring has Krull dimension `≠ ⊥`.
 * `FiniteRingKrullDim.of_ringKrullDim_eq_natCast`: a semiring of Krull dimension `n : ℕ` has
   finite Krull dimension.
 * `RingHom.injective_iff_ringKrullDim_le_of_surjective`: a surjection from a domain of finite
   Krull dimension is injective if and only if its target has at least the same dimension.
+* `RingHom.injective_of_strictMono_comap_of_ringKrullDim_le`: a homomorphism from a domain of
+  finite Krull dimension that is strictly monotone on prime spectra is injective if its target has
+  at least the same dimension.
 * `FiniteMultiplicity.of_not_isUnit_of_krullDimLE_one`: in a domain of dimension at most one, a
   nonunit has finite multiplicity in every nonzero element.
 * `Ideal.isMaximal_of_lt_of_krullDimLE_one`: if `R ⧸ q` has dimension at most one, every prime
@@ -71,6 +77,11 @@ theorem TauCeti.ringKrullDim_le_of_forall_fg (R : Type*) {A : Type*} [CommSemiri
   obtain ⟨x, hx⟩ := l.exists_strictMono_comap_adjoin R
   exact (Order.LTSeries.length_le_krullDim (LTSeries.mk _ _ hx)).trans
     (h _ (Subalgebra.fg_def.mpr ⟨_, Set.finite_range x, rfl⟩))
+
+/-- A nontrivial semiring has Krull dimension `≠ ⊥`: it has a prime ideal. -/
+theorem TauCeti.ringKrullDim_ne_bot_of_nontrivial (R : Type*) [CommSemiring R] [Nontrivial R] :
+    ringKrullDim R ≠ ⊥ :=
+  mt ringKrullDim_eq_bot_iff_subsingleton.mp (not_subsingleton R)
 
 /-- A semiring whose Krull dimension is a natural number `n` has finite Krull dimension. -/
 theorem FiniteRingKrullDim.of_ringKrullDim_eq_natCast {R : Type*} [CommSemiring R] {n : ℕ}
@@ -108,6 +119,25 @@ theorem RingHom.injective_iff_ringKrullDim_le_of_surjective {R S : Type*} [CommR
   lift ringKrullDim R to ℕ∞ using ringKrullDim_ne_bot with d hd
   lift d to ℕ using by simpa [← hd] using ringKrullDim_ne_top (R := R)
   exact (ENat.WithBot.add_one_le_natCast_iff.mp hlt).not_ge hdim
+
+/-- Let `f : R →+* S` be a ring homomorphism from a domain of finite Krull dimension such that
+contraction of primes along `f` is strictly monotone, for instance an integral or a quasi-finite
+homomorphism. If `S` has at least the dimension of `R`, then `f` is injective. -/
+theorem RingHom.injective_of_strictMono_comap_of_ringKrullDim_le {R S : Type*} [CommRing R]
+    [IsDomain R] [FiniteRingKrullDim R] [CommRing S] (f : R →+* S)
+    (hf : StrictMono (PrimeSpectrum.comap f)) (hdim : ringKrullDim R ≤ ringKrullDim S) :
+    Function.Injective f := by
+  -- Contraction along `f` factors through contraction along `R ⧸ ker f → S`, which is therefore
+  -- strictly monotone, so `R ⧸ ker f` has at least the dimension of `S`.
+  have hcomp : f.kerLift.comp (Ideal.Quotient.mk (RingHom.ker f)) = f :=
+    RingHom.ext f.kerLift_mk
+  have hlift : StrictMono (PrimeSpectrum.comap f.kerLift) := fun P Q h ↦
+    lt_of_le_of_ne (Ideal.comap_mono h.le) fun heq ↦ (hf h).ne <| by
+      rw [← hcomp, PrimeSpectrum.comap_comp_apply, PrimeSpectrum.comap_comp_apply, heq]
+  -- So the surjection `R → R ⧸ ker f` is injective, that is, `ker f = 0`.
+  have hquot := (RingHom.injective_iff_ringKrullDim_le_of_surjective _
+    Ideal.Quotient.mk_surjective).mpr (hdim.trans (Order.krullDim_le_of_strictMono _ hlift))
+  rwa [RingHom.injective_iff_ker_eq_bot, Ideal.mk_ker, ← RingHom.injective_iff_ker_eq_bot] at hquot
 
 /-- In a domain of dimension at most one, a nonunit `t` has finite multiplicity in every nonzero
 element `a`: some power of `t` does not divide `a`. -/

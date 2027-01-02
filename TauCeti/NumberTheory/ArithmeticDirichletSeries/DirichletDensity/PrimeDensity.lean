@@ -52,10 +52,13 @@ higher degree, and these are at most `5 [K : ℚ]` uniformly in `s`
 * `TauCeti.hasPrimeDensity_of_tendsto`: the density from the order of the Euler product at `1`.
 * `TauCeti.HasPrimeDensity.add`, `TauCeti.HasPrimeDensity.const_mul`,
   `TauCeti.HasPrimeDensity.sum`: densities are linear.
+* `TauCeti.HasPrimeDensity.re_le_of_eventually_re_degreeOnePrimeSum_le`: an upper bound for the
+  series near `1` bounds the density.
 * `TauCeti.HasPrimeDensity.re_le_re`: densities are monotone in real parts, and
   `TauCeti.HasPrimeDensity.unique`: a function has at most one density.
 * `TauCeti.HasPrimeDensity.congr_cofinite`: changing a function at finitely many primes of degree
   one does not change its density.
+* `TauCeti.hasPrimeDensity_zero_of_summable`: a function with `∑ ‖a(𝔭)‖ / N(𝔭) < ∞` has density `0`.
 * `TauCeti.hasPrimeDensity_const`: the constant `c` has density `c`.
 * `TauCeti.infinite_setOf_prime_absNorm`: infinitely many primes have prime norm.
 * `TauCeti.hasPrimeDensity_mul_ncard_setOf_under_eq_and_absNorm_eq`: for a finite extension
@@ -264,6 +267,23 @@ private theorem neg_sum_le_re_degreeOnePrimeSum {E : Finset (HeightOneSpectrum (
   rw [degreeOnePrimeSum_def]
   exact hasSum_le hterm hfin (hasSum_re hsum.hasSum)
 
+/-- **A bound for the density from a bound for the series.** If near `1` the real part of the series
+over the primes of degree one is at most `c · log (1 / (s - 1)) + C`, then the real part of the
+density is at most `c`. -/
+theorem HasPrimeDensity.re_le_of_eventually_re_degreeOnePrimeSum_le (ha : HasPrimeDensity a l)
+    {c C : ℝ}
+    (h : ∀ᶠ s : ℝ in 𝓝[>] 1, (degreeOnePrimeSum a s).re ≤ c * Real.log (1 / (s - 1)) + C) :
+    l.re ≤ c := by
+  by_contra! hlt
+  obtain ⟨C', hC'⟩ := ha.2.bound
+  -- `Re (l - c) · log (1 / (s - 1)) → ∞`
+  have hlim := (Real.tendsto_log_one_div_sub_atTop 1).const_mul_atTop (sub_pos.mpr hlt)
+  obtain ⟨s, hs, hsC, hslt⟩ := (h.and (hC'.and (hlim.eventually_gt_atTop (C + C')))).exists
+  have hre : (l * Real.log (1 / (s - 1)) - degreeOnePrimeSum a s).re ≤ C' :=
+    (re_le_norm _).trans (by rw [norm_sub_rev]; simpa using hsC)
+  simp only [sub_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero] at hre
+  linarith
+
 /-- **Densities are monotone in real parts.** If `a` has density `l`, `b` has density `l'`, and
 `Re a(𝔭) ≤ Re b(𝔭)` at all but finitely many primes of degree one, then `Re l ≤ Re l'`. -/
 theorem HasPrimeDensity.re_le_re (ha : HasPrimeDensity a l) (hb : HasPrimeDensity b l')
@@ -271,26 +291,21 @@ theorem HasPrimeDensity.re_le_re (ha : HasPrimeDensity a l) (hb : HasPrimeDensit
       (Ideal.absNorm 𝔭.asIdeal).Prime → (a 𝔭).re ≤ (b 𝔭).re) :
     l.re ≤ l'.re := by
   classical
-  by_contra! hlt
-  -- `b - a` has density `l' - l`, of negative real part
-  obtain ⟨hsum, hO⟩ := hb.sub ha
-  obtain ⟨C, hC⟩ := hO.bound
   set E := (eventually_cofinite.mp h).toFinset
   have hE (𝔭 : HeightOneSpectrum (𝓞 K)) (h𝔭E : 𝔭 ∉ E) (h𝔭 : 𝔭 ∉ higherDegreePrimes K) :
       0 ≤ ((b - a) 𝔭).re := by
     have := eventually_cofinite_of_notMem_toFinset h h𝔭E
     have hp := notMem_higherDegreePrimes_iff_prime_absNorm.mp h𝔭
     simpa using this hp
-  -- `Re (l' - l) · log (1 / (s - 1)) → -∞`
-  have hlim := (Real.tendsto_log_one_div_sub_atTop 1).const_mul_atTop_of_neg
-    (sub_neg.mpr hlt : l'.re - l.re < 0)
-  obtain ⟨s, hsC, hssum, hs1, hslt⟩ := (hC.and (hsum.and (eventually_mem_nhdsWithin.and
-    (hlim.eventually_lt_atBot (-∑ 𝔭 ∈ E, ‖(b - a) 𝔭‖ - C))))).exists
-  have hlow := neg_sum_le_re_degreeOnePrimeSum (a := b - a) hE (le_of_lt hs1) hssum
-  have hre : (degreeOnePrimeSum (b - a) s - (l' - l) * Real.log (1 / (s - 1))).re ≤ C :=
-    (re_le_norm _).trans (by simpa using hsC)
-  simp only [sub_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero] at hre
-  linarith
+  -- the series of `a - b`, of density `l - l'`, is bounded above
+  have hle := (ha.sub hb).re_le_of_eventually_re_degreeOnePrimeSum_le (c := 0)
+    (C := ∑ 𝔭 ∈ E, ‖(b - a) 𝔭‖) <| by
+      filter_upwards [(hb.sub ha).1, eventually_mem_nhdsWithin] with s hsum (hs : 1 < s)
+      have hneg : degreeOnePrimeSum (a - b) s = -degreeOnePrimeSum (b - a) s := by
+        simpa [Pi.sub_def] using degreeOnePrimeSum_const_mul (-1) (b - a) s
+      rw [hneg, neg_re, zero_mul, zero_add]
+      exact neg_le.mp (neg_sum_le_re_degreeOnePrimeSum hE hs.le hsum)
+  simpa using hle
 
 /-- **Densities are unique.** Compare the real parts of the densities of `a` and of `I a` with
 `TauCeti.HasPrimeDensity.re_le_re`. -/
@@ -335,6 +350,22 @@ theorem HasPrimeDensity.congr_cofinite (ha : HasPrimeDensity a l)
     HasPrimeDensity b l := by
   simpa using ha.add (hasPrimeDensity_zero_of_eventually_eq_zero (a := b - a)
     (h.mono fun 𝔭 h𝔭 hp ↦ by rw [Pi.sub_apply, h𝔭 hp, sub_self]))
+
+/-- A function `a` with `∑ ‖a(𝔭)‖ / N(𝔭) < ∞` has prime density `0`: its series stays bounded. -/
+theorem hasPrimeDensity_zero_of_summable
+    (h : Summable fun 𝔭 : HeightOneSpectrum (𝓞 K) ↦ ‖a 𝔭‖ / Ideal.absNorm 𝔭.asIdeal) :
+    HasPrimeDensity a 0 := by
+  have hle {s : ℝ} (hs : 1 < s) (𝔭 : HeightOneSpectrum (𝓞 K)) :
+      ‖(higherDegreePrimes K)ᶜ.indicator a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (s : ℂ)‖ ≤
+        ‖a 𝔭‖ / Ideal.absNorm 𝔭.asIdeal := by
+    have hN : (1 : ℝ) ≤ Ideal.absNorm 𝔭.asIdeal := one_le_two.trans (two_le_absNorm_asIdeal_real 𝔭)
+    rw [𝔭.norm_div_absNorm_cpow, ofReal_re, div_eq_mul_inv, ← Real.rpow_neg_one]
+    gcongr
+    exact norm_indicator_le_norm_self a 𝔭
+  refine hasPrimeDensity_iff.mpr ⟨?_, IsBigO.of_bound (∑' 𝔭, ‖a 𝔭‖ / Ideal.absNorm 𝔭.asIdeal) ?_⟩
+  · filter_upwards [self_mem_nhdsWithin] with s hs using .of_norm_bounded h (hle hs)
+  · filter_upwards [self_mem_nhdsWithin] with s hs
+    simpa [degreeOnePrimeSum_def] using tsum_of_norm_bounded h.hasSum (hle hs)
 
 /-! ### Constants, primes of degree one, and comparison with Dirichlet density -/
 

@@ -38,6 +38,8 @@ any two complete decompositions of `f` have the same length and the same degrees
   composite is the product of the degrees.
 * `Polynomial.indecomposable_of_natDegree_prime`: over a domain, a polynomial of prime degree is
   indecomposable.
+* `Polynomial.isCompleteDecomposition_append_iff`: a concatenation is a complete decomposition of
+  `f` exactly when `f` is a composite of polynomials with the two parts as complete decompositions.
 * `Polynomial.exists_isCompleteDecomposition`: over a domain, every polynomial of degree at
   least `2` has a complete decomposition.
 * `Polynomial.indecomposable_comp_iff_left`, `Polynomial.indecomposable_comp_iff_right`: over a
@@ -190,6 +192,28 @@ theorem IsCompleteDecomposition.append {l₁ l₂ : List R[X]} (h₁ : IsComplet
     (h₂ : IsCompleteDecomposition h l₂) : IsCompleteDecomposition (g.comp h) (l₁ ++ l₂) :=
   ⟨fun p hp ↦ (List.mem_append.mp hp).elim (h₁.indecomposable) (h₂.indecomposable), by
     rw [compList_append, h₁.compList_eq, h₂.compList_eq]⟩
+
+/-- `l₁ ++ l₂` is a complete decomposition of `f` exactly when `f = g ∘ h` where `l₁` and `l₂` are
+complete decompositions of `g` and `h`. -/
+theorem isCompleteDecomposition_append_iff {l₁ l₂ : List R[X]} :
+    IsCompleteDecomposition f (l₁ ++ l₂) ↔ ∃ g h : R[X], IsCompleteDecomposition g l₁ ∧
+      IsCompleteDecomposition h l₂ ∧ g.comp h = f := by
+  refine ⟨fun H ↦ ⟨compList l₁, compList l₂, ⟨fun p hp ↦ ?_, rfl⟩, ⟨fun p hp ↦ ?_, rfl⟩, ?_⟩, ?_⟩
+  · exact H.indecomposable (List.mem_append_left l₂ hp)
+  · exact H.indecomposable (List.mem_append_right l₁ hp)
+  · rw [← compList_append, H.compList_eq]
+  · rintro ⟨g, h, h₁, h₂, rfl⟩
+    exact h₁.append h₂
+
+/-- Over a domain, a complete decomposition of a polynomial of degree one is empty. -/
+theorem IsCompleteDecomposition.eq_nil_of_natDegree_eq_one [NoZeroDivisors R] {l : List R[X]}
+    (hl : IsCompleteDecomposition f l) (hf : f.natDegree = 1) : l = [] := by
+  rcases l with - | ⟨g, l⟩
+  · rfl
+  · rw [← hl.compList_eq, compList_cons, natDegree_comp] at hf
+    have := (hl.indecomposable List.mem_cons_self).two_le_natDegree
+    have := Nat.eq_one_of_mul_eq_one_right hf
+    omega
 
 /-- Over a domain, every polynomial of degree at least `2` has a complete decomposition. -/
 theorem exists_isCompleteDecomposition [NoZeroDivisors R] (hf : 2 ≤ f.natDegree) :

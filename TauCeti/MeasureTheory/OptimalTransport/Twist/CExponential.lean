@@ -66,6 +66,9 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
 * `TauCeti.hasStrictFDerivAt_cExp` and `ContDiffAt.hasStrictFDerivAt_cExp` — the derivative of
   the `c`-exponential of a twisted nondegenerate cost is minus the inverse of the mixed derivative,
   when the momentum map is strictly differentiable, respectively when the cost is `C²`;
+* `Set.InjOn.cExp_eventuallyEq_of_mem_nhds` — near the momentum of a point `y` where the momentum
+  map is strictly differentiable with invertible derivative, the `c`-exponential is the same for all
+  neighbourhoods `V` of `y` on which the cost is twisted;
 * `TauCeti.contDiffAt_cExp` and `ContDiffAt.eventually_cExp_mem_and_neg_fderiv_cExp` — the
   `c`-exponential of a `C^(n + 1)` (`n ≠ 0`) twisted nondegenerate cost is `C^n` jointly in the
   source point and the momentum, and inverts the momentum map nearby;
@@ -320,6 +323,25 @@ theorem _root_.ContDiffAt.hasStrictFDerivAt_cExp (hc : ContDiffAt ℝ 2 c (x, y)
       (L : F →L[ℝ] StrongDual ℝ E) y :=
     hL ▸ hg.hasStrictFDerivAt_fderiv one_ne_zero
   exact TauCeti.hasStrictFDerivAt_cExp htw hV hgd
+
+/-- **Locality of the `c`-exponential in the target set.** Let `V` and `V'` be neighbourhoods of
+`y`, on each of which the cost is twisted at `x`, and let the cost be nondegenerate at `(x, y)`: the
+map `y' ↦ Dₓ c (x, y')` is strictly differentiable at `y`, with derivative an isomorphism `L`. Then
+the `c`-exponentials with respect to `V` and to `V'` agree near the momentum `-Dₓ c (x, y)` of
+`y`. -/
+theorem _root_.Set.InjOn.cExp_eventuallyEq_of_mem_nhds {V' : Set F}
+    (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V) (hV : V ∈ 𝓝 y)
+    (htw' : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V') (hV' : V' ∈ 𝓝 y)
+    {L : F ≃L[ℝ] StrongDual ℝ E}
+    (hL : HasStrictFDerivAt (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x)
+      (L : F →L[ℝ] StrongDual ℝ E) y) :
+    cExp c V x =ᶠ[𝓝 (-fderiv ℝ (fun x' ↦ c (x', y)) x)] cExp c V' x := by
+  have : CompleteSpace F := ContinuousLinearMap.completeSpace_of_isInvertible
+    (ContinuousLinearMap.isInvertible_equiv (f := L))
+  rw [EventuallyEq, nhds_neg, ← hL.map_nhds_eq_of_equiv, ← Filter.map_neg, eventually_map,
+    eventually_map]
+  filter_upwards [hV, hV'] with y' hy hy'
+  rw [cExp_neg_fderiv htw hy, cExp_neg_fderiv htw' hy']
 
 variable [CompleteSpace F]
 

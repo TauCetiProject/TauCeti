@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 import TauCeti.Analysis.Calculus.Gradient.GraphNormal
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Topology.Frontier
 
 /-!
 # Kress's estimates for the normal of a `C²` domain
@@ -38,6 +39,11 @@ the cover glue the local constants; boundary points far apart are handled by `�
   a `C²` domain with bounded boundary, `E` finite-dimensional.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_sub_le`: for a compact boundary, the bound
   `|⟪ν(y), z - y⟫| ≤ dist(z, ∂Ω) + L ‖z - y‖²` for a boundary point `y` and any point `z`.
+* `Set.IsC2Domain.exists_norm_sub_le_two_mul_norm_add_smul_sub`: for a compact boundary, the
+  points `x + t ν(x)` on the normal line through a boundary point `x` with `|t|` small satisfy
+  `‖x - y‖ ≤ 2 ‖x + t ν(x) - y‖` for every boundary point `y`.
+* `Set.IsC2Domain.eventually_mapsTo_sub_and_add_smul_outerUnitNormal`: sufficiently short inward
+  and outward normal steps land in the domain and outside its closure, uniformly on the boundary.
 
 ## References
 
@@ -206,5 +212,82 @@ theorem exists_abs_inner_outerUnitNormal_sub_le {Ω : Set (WithLp 2 (ℝ × E))}
         h2.trans (by gcongr; exact Real.le_coe_toNNReal L)
     _ ≤ ‖z - x‖ + L.toNNReal * (2 * ‖z - y‖) ^ 2 := by gcongr
     _ = _ := by push_cast; ring
+
+/-- **Distances to the boundary along a short normal segment.** On a `C²` domain with compact
+frontier there is `t₀ > 0` such that `‖x - y‖ ≤ 2 ‖x + t ν(x) - y‖` for all boundary points `x`,
+`y` and all `|t| ≤ t₀`, where `ν` is the outer unit normal: moving from `x` along the normal by at
+most `t₀` brings no boundary point closer than half its distance to `x`. -/
+theorem exists_norm_sub_le_two_mul_norm_add_smul_sub {Ω : Set (WithLp 2 (ℝ × E))}
+    (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
+    ∃ t₀ > 0, ∀ x ∈ frontier Ω, ∀ y ∈ frontier Ω, ∀ t : ℝ, |t| ≤ t₀ →
+      ‖x - y‖ ≤ 2 * ‖x + t • Ω.outerUnitNormal x - y‖ := by
+  obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier hc
+  refine ⟨1 / (4 * (|L| + 1)), by positivity, fun x hx y hy t ht ↦ ?_⟩
+  -- A compact nonempty boundary forces the dimension to be finite.
+  have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+    |>.finiteDimensional_of_isCompact_frontier hc ⟨x, hx⟩
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  set a := ‖x - y‖
+  set p := ⟪x - y, Ω.outerUnitNormal x⟫
+  have hp : |p| ≤ |L| * a ^ 2 := by
+    have h1 := (hL x hx y hy).1
+    rw [real_inner_comm] at h1
+    exact h1.trans (by gcongr; exact le_abs_self L)
+  -- `|x + t ν x - y|² = a² + 2 t p + t² ≥ a² / 4`, since `|2 t p| ≤ a² / 2`.
+  have hsq : ‖x + t • Ω.outerUnitNormal x - y‖ ^ 2 = a ^ 2 + 2 * (t * p) + t ^ 2 := by
+    rw [show x + t • Ω.outerUnitNormal x - y = (x - y) + t • Ω.outerUnitNormal x by abel,
+      norm_add_sq_real, real_inner_smul_right, norm_smul, hΩ.norm_outerUnitNormal hx, mul_one,
+      Real.norm_eq_abs, sq_abs]
+  have htp : |t * p| ≤ a ^ 2 / 4 := by
+    rw [abs_mul]
+    calc |t| * |p| ≤ 1 / (4 * (|L| + 1)) * (|L| * a ^ 2) :=
+          mul_le_mul ht hp (abs_nonneg _) (by positivity)
+      _ ≤ a ^ 2 / 4 := by
+          rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith [sq_nonneg a, abs_nonneg L]
+  have hw := norm_nonneg (x + t • Ω.outerUnitNormal x - y)
+  nlinarith [abs_le.1 htp, sq_nonneg t, norm_nonneg (x - y)]
+
+open Filter Topology
+
+/-- For all sufficiently small positive steps, uniformly on a compact `C²` boundary, moving
+against the outer unit normal lands in the domain and moving along it lands outside the closure.
+This allows one to take one-sided limits along the normals with a common step size. -/
+theorem eventually_mapsTo_sub_and_add_smul_outerUnitNormal {Ω : Set (WithLp 2 (ℝ × E))}
+    (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ),
+      MapsTo (fun x ↦ x - t • Ω.outerUnitNormal x) (frontier Ω) Ω ∧
+      MapsTo (fun x ↦ x + t • Ω.outerUnitNormal x) (frontier Ω) (closure Ω)ᶜ := by
+  obtain ⟨δ, hδ, hdist⟩ := hΩ.exists_norm_sub_le_two_mul_norm_add_smul_sub hc
+  filter_upwards [Ioc_mem_nhdsGT hδ] with t ht
+  have both (x) (hx : x ∈ frontier Ω) :
+      x - t • Ω.outerUnitNormal x ∈ Ω ∧ x + t • Ω.outerUnitNormal x ∉ closure Ω := by
+    have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+      |>.finiteDimensional_of_isCompact_frontier hc ⟨x, hx⟩
+    have hn := hΩ.isOuterUnitNormalAt_outerUnitNormal hx
+    have side (σ : ℝ) (hσ : |σ| = 1) (U : Set (WithLp 2 (ℝ × E))) (hU : frontier U ⊆ frontier Ω)
+        (hstart : ∀ᶠ s in 𝓝[>] (0 : ℝ), x + (σ * s) • Ω.outerUnitNormal x ∈ U) :
+        x + (σ * t) • Ω.outerUnitNormal x ∈ U := by
+      let f (s : ℝ) := x + (σ * s) • Ω.outerUnitNormal x
+      have hconn := (isPreconnected_Ioc (a := 0) (b := t)).image f (by unfold f; fun_prop)
+      obtain ⟨s, hsU, hs⟩ := (hstart.and (eventually_mem_set.mpr (Ioc_mem_nhdsGT ht.1))).exists
+      refine hconn.subset_of_disjoint_frontier ?_ ⟨f s, mem_image_of_mem f hs, hsU⟩
+        (mem_image_of_mem f (right_mem_Ioc.mpr ht.1))
+      rw [Set.disjoint_left]
+      rintro _ ⟨r, ⟨hr, hrt⟩, rfl⟩ hy
+      -- At a second boundary point the distance estimate would force the step to vanish.
+      have habs : |σ * r| = r := by rw [abs_mul, hσ, one_mul, abs_of_pos hr]
+      have h := hdist x hx (f r) (hU hy) (σ * r) (habs.trans_le (hrt.trans ht.2))
+      simp only [f, sub_self, norm_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at h
+      apply hr.ne'
+      simpa only [f, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, habs, hn.norm_eq_one,
+        mul_one, sub_self, norm_zero] using congrArg (fun y ↦ ‖y - x‖) h.symm
+    constructor
+    · simpa [sub_eq_add_neg] using side (-1) (by simp) Ω Subset.rfl
+        (by simpa [sub_eq_add_neg] using hn.eventually_sub_smul_mem)
+    · simpa using side 1 (by simp) (closure Ω)ᶜ
+        (by rw [frontier_compl]; exact frontier_closure_subset)
+        (by simpa using hn.eventually_add_smul_notMem_closure)
+  exact ⟨fun x hx ↦ (both x hx).1, fun x hx ↦ (both x hx).2⟩
 
 end Set.IsC2Domain

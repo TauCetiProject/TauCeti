@@ -325,7 +325,7 @@ theorem integral_norm_normalizedResolventTrace_add_smul_gaussianEnsemble_sub_le
     (hF.continuous.sub continuous_const).norm.aestronglyMeasurable
   simp only [Function.comp_def] at hmean hdev
   have hsq := (poincareInequality_stdGaussian (EuclideanSpace ℝ (Fin n × Fin n)))
-    |>.integral_norm_sub_integral_sq_le_of_lipschitzWith zero_le_one hF hL
+    |>.integral_norm_sub_integral_sq_le_of_lipschitzWith zero_le_one hF
   have hcs := Integrable.abs_integral_le_sqrt_integral_sq
     (hL.sub (memLp_const (∫ y, F y ∂stdGaussian _))).norm.integrable_sq prob_le_one
   refine (Eq.trans ?_ hdev).trans_le
@@ -559,13 +559,16 @@ theorem tendsto_integral_normalizedResolventTrace_add_smul_gaussianEnsemble
   have him (n : ℕ) := (hG n)
     |>.im_integral_normalizedResolventTrace_add_smul_gaussianEnsemble_pos (β := β) (hD n)
       √(t : ℝ) hz
-  refine hm.tendsto_of_tendsto_sub hz hν (.of_forall fun n ↦ (him n).le) ?_
+  refine hm.tendsto_of_tendsto_sub (ν := ν.toFiniteMeasure) hz
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 hν)
+    tendsto_const_nhds tendsto_const_nhds (.of_forall fun n ↦ (him n).le) ?_
   refine squeeze_zero_norm (fun n ↦ ?_) (tendsto_error_bound t z)
   have h := (hG n).norm_integral_normalizedResolventTrace_add_smul_gaussianEnsemble_sub_le (β := β)
     (hD n) √(t : ℝ) hz
   have hw : 0 < (z + t * ∫ ω, (D n + √(t : ℝ) • gaussianEnsemble β (n + 1)
       (G n ω)).normalizedResolventTrace z ∂P).im :=
     hz.trans_le (im_le_im_add_mul_of_nonneg (him n).le)
+  simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure]
   rw [resolventTransform_spectralMeasure _ _ ((hD n).notMem_spectrum_of_im_ne_zero hw.ne')]
   rwa [← Complex.ofReal_pow, Real.sq_sqrt t.coe_nonneg] at h
 

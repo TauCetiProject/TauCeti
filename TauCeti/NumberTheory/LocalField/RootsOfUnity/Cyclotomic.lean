@@ -45,43 +45,18 @@ theorem finrank_cyclotomic_prime_pow_ratPadic :
 /-- There are no additional `p`-power roots of unity in `ℚ_p(μ_{p^(n+1)})`. -/
 theorem pPowerRootsOfUnity_eq_rootsOfUnity_cyclotomic_prime_pow_ratPadic :
     pPowerRootsOfUnity p K = rootsOfUnity (p ^ (n + 1)) K := by
-  have : Module.Finite ℚ_[p] K := IsCyclotomicExtension.finiteDimensional {p ^ (n + 1)} ℚ_[p] K
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  ext x
-  constructor
-  · intro hx
-    obtain ⟨m, hm⟩ := (mem_pPowerRootsOfUnity_iff p K x).mp hx
-    obtain ⟨k, -, hk⟩ := (Nat.dvd_prime_pow (Fact.out : p.Prime)).mp
-      (orderOf_dvd_of_pow_eq_one hm)
-    have hkn : k ≤ n + 1 := by
-      by_contra h
-      have hkpos : 0 < k := by omega
-      have hζ : IsPrimitiveRoot (x : K) (p ^ k) := by
-        rw [IsPrimitiveRoot.iff_orderOf, orderOf_units, hk]
-      have hdeg : (p ^ k).totient ≤ Module.finrank ℚ_[p] K := by
-        simpa only [Nat.lcm_self] using hζ.lcm_totient_le_finrank hζ
-          (by simpa only [Nat.lcm_self] using irreducible_cyclotomic_prime_pow_ratPadic p k)
-      rw [finrank_cyclotomic_prime_pow_ratPadic p K n,
-        Nat.totient_prime_pow (Fact.out : p.Prime) hkpos] at hdeg
-      have hexp : p ^ (k - 1) ≤ p ^ n :=
-        (mul_le_mul_iff_left₀ (Nat.sub_pos_of_lt (Fact.out : p.Prime).one_lt)).mp hdeg
-      have := (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).mp hexp
-      omega
-    rw [mem_rootsOfUnity, ← orderOf_dvd_iff_pow_eq_one, hk]
-    exact pow_dvd_pow p hkn
-  · intro hx
-    exact (mem_pPowerRootsOfUnity_iff p K x).mpr ⟨n + 1, (mem_rootsOfUnity _ x).mp hx⟩
-
-include n in
-/-- The `p`-power roots of unity in a positive level of the local cyclotomic tower are finite. -/
-theorem finite_pPowerRootsOfUnity_cyclotomic_prime_pow_ratPadic :
-    Finite (pPowerRootsOfUnity p K) := by
-  rw [pPowerRootsOfUnity_eq_rootsOfUnity_cyclotomic_prime_pow_ratPadic p K n]
-  have : NeZero (p ^ (n + 1) : ℕ) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
-  infer_instance
+  have hp : p.Prime := Fact.out
+  have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  refine pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot hp <|
+    IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (F := ℚ_[p])
+      (m := p ^ (n + 1))
+      (irreducible_cyclotomic_prime_pow_ratPadic p (n + 2)) ?_ K
+  rw [Module.finrank_self, one_mul, Nat.totient_prime_pow_succ hp, Nat.totient_prime_pow_succ hp]
+  exact Nat.mul_lt_mul_of_pos_right (Nat.pow_lt_pow_succ hp.one_lt) (Nat.sub_pos_of_lt hp.one_lt)
 
 /-- The root-of-unity invariant of `ℚ_p(μ_{p^(n+1)})` is `p^(n+1)`. The formula holds for any
-finiteness witness, in particular the finiteness theorem for this cyclotomic tower. -/
+finiteness witness. -/
 theorem localRootOfUnityOrder_cyclotomic_prime_pow_ratPadic
     (h : Finite (pPowerRootsOfUnity p K)) : localRootOfUnityOrder p K h = p ^ (n + 1) := by
   have : NeZero (p ^ (n + 1) : ℕ) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩

@@ -58,6 +58,8 @@ In Lean a letter is `a : ℕ × Fin d`, the pair `(A, j - 1)`, and `γ_j` is `li
   `γ_{n-1}^A γ_j y = y_n q_a (w) (F_a (w), 1)`, which identifies `F_a` as the projective action
   of `γ_{n-1}^A γ_j` and `q_a` as the growth factor of the last coordinate, and preservation of the
   hyperplane `coneSpan d`.
+* `TauCeti.accelMove_apply_castSucc_castSucc`, `TauCeti.accelMove_apply_penultimate`,
+  `TauCeti.accelMove_apply_last`: the coordinates of `γ_{n-1}^A γ_j y` for `y` in `coneSpan d`.
 * `TauCeti.branchMap_mem_orderedSimplex`, `TauCeti.mapsTo_branchMap`,
   `TauCeti.unaccelBranchMap_mem_orderedSimplex`, `TauCeti.simplexPoint_unaccelBranchMap_last`,
   `TauCeti.simplexChart_linearMove`: each accelerated or unaccelerated branch maps the ordered
@@ -614,6 +616,19 @@ theorem norm_fderiv_branchDelay_lt_two (a : ℕ × Fin d) {x : Fin d → ℝ}
   rw [div_lt_iff₀ (by positivity)]
   linarith
 
+/-- The within-simplex derivative of a branch delay has norm at most two at every evaluation
+point. Away from the closed simplex the within-derivative is zero. -/
+theorem norm_fderivWithin_branchDelay_le_two (a : ℕ × Fin d) {x : Fin d → ℝ} :
+    ‖fderivWithin ℝ (branchDelay a) (orderedSimplex d) x‖ ≤ 2 := by
+  by_cases hx : x ∈ orderedSimplex d
+  · have h := hasFDerivAt_branchDelay a (branchDenom_pos_of_mem_orderedSimplex a hx).ne'
+    rw [h.hasFDerivWithinAt.fderivWithin (uniqueDiffOn_orderedSimplex d x hx), ← h.fderiv]
+    exact (norm_fderiv_branchDelay_lt_two a (le_one_half_of_mem_orderedSimplex hx a.2)).le
+  · have hnot : x ∉ closure (orderedSimplex d) := by
+      simpa only [(isClosed_orderedSimplex d).closure_eq] using hx
+    rw [fderivWithin_zero_of_notMem_closure hnot, norm_zero]
+    norm_num
+
 /-- The chart-variable derivative of `branchWeight a s` at a point with nonzero denominator,
 expressed using `branchWeight` and the derivative of `branchDelay`. -/
 theorem hasFDerivAt_branchWeight (a : ℕ × Fin d) (s : ℂ) {x : Fin d → ℝ}
@@ -915,45 +930,55 @@ theorem accelMove_succ (A : ℕ) (j : Fin d) :
     accelMove (A + 1, j) = (linearMove (Fin.last d)).comp (accelMove (A, j)) := by
   ext y k; simp [accelMove, pow_succ']
 
-/-- The image of the lift `(w, 1)` under `γ_j` for `j ≤ n - 2`. -/
-private theorem linearMove_castSucc_simplexLift (x : Fin d → ℝ) (j : Fin d) :
-    linearMove j.castSucc (simplexLift x) =
-      Fin.snoc (Fin.snoc (fun i => simplexPoint x (j.castSucc.succAbove i)) 1 :
-        Fin (d + 1) → ℝ) (2 - x j) := by
+/-- For `j ≤ n - 2`, `γ_j y = (u, y_n, y_n + ∑ u)`, where `u` collects the coordinates
+`y₁, …, y_{n-1}` with `y_j` deleted. -/
+private theorem linearMove_castSucc_eq_snoc_snoc (j : Fin d) (y : Fin (d + 2) → ℝ) :
+    linearMove j.castSucc y =
+      Fin.snoc (Fin.snoc (fun i => y (j.castSucc.succAbove i).castSucc) (y (Fin.last (d + 1))) :
+        Fin (d + 1) → ℝ)
+        (y (Fin.last (d + 1)) + ∑ i, y (j.castSucc.succAbove i).castSucc) := by
   ext i
   induction i using Fin.lastCases with
   | last =>
-    rw [linearMove_apply_last, Fin.sum_univ_castSucc]
-    simp only [simplexLift_castSucc, simplexLift_last, sum_simplexPoint, simplexPoint_castSucc,
-      Fin.snoc_last]
+    rw [linearMove_apply_last, Fin.sum_univ_castSucc,
+      Fin.sum_univ_succAbove (fun k : Fin (d + 1) => y k.castSucc) j.castSucc, Fin.snoc_last]
     ring
   | cast i => induction i using Fin.lastCases with
-    | last =>
-      simp only [Fin.snoc_castSucc, Fin.snoc_last]
-      rw [linearMove_penultimate, simplexLift_last]
+    | last => rw [linearMove_penultimate, Fin.snoc_castSucc, Fin.snoc_last]
     | cast i => simp
+
+/-- `γ_{n-1}^A γ_j y = (u, y_n + A ∑ u, y_n + (A + 1) ∑ u)`, where `u` collects the coordinates
+`y₁, …, y_{n-1}` with `y_j` deleted. -/
+private theorem accelMove_eq_snoc_snoc (a : ℕ × Fin d) (y : Fin (d + 2) → ℝ) :
+    accelMove a y =
+      Fin.snoc (Fin.snoc (fun i => y (a.2.castSucc.succAbove i).castSucc)
+        (y (Fin.last (d + 1)) + a.1 * ∑ i, y (a.2.castSucc.succAbove i).castSucc) :
+        Fin (d + 1) → ℝ)
+        (y (Fin.last (d + 1)) + (a.1 + 1) * ∑ i, y (a.2.castSucc.succAbove i).castSucc) := by
+  rw [accelMove_def, LinearMap.comp_apply, linearMove_castSucc_eq_snoc_snoc,
+    linearMove_last_pow_snoc_snoc _ _ (add_sub_cancel_right _ _).symm]
+  congr 1
+  · congr 1
+    ring
+  · ring
 
 /-- **The homogeneous identity** in chart coordinates: `γ_a (w, 1) = q_a (w) (F_a (w), 1)` for
 the letter `a = (A, j)`, wherever `q_a (w) ≠ 0`. -/
 theorem accelMove_simplexLift (a : ℕ × Fin d) {x : Fin d → ℝ} (hx : branchDenom a x ≠ 0) :
     accelMove a (simplexLift x) = branchDenom a x • simplexLift (branchMap a x) := by
   have hsum := sum_simplexPoint_succAbove x a.2
-  have hp : (1 : ℝ) = 2 - x a.2 - ∑ i, simplexPoint x (a.2.castSucc.succAbove i) := by
-    rw [hsum]; ring
-  rw [accelMove, LinearMap.comp_apply, linearMove_castSucc_simplexLift,
-    linearMove_last_pow_snoc_snoc _ _ hp, hsum]
+  rw [accelMove_eq_snoc_snoc]
+  simp only [simplexLift_castSucc, simplexLift_last, hsum]
   ext i
   induction i using Fin.lastCases with
   | last =>
     simp only [Fin.snoc_last, branchDenom_def, Pi.smul_apply, simplexLift_last, smul_eq_mul,
       mul_one]
-    ring
   | cast i => induction i using Fin.lastCases with
     | last =>
       simp only [Fin.snoc_castSucc, Fin.snoc_last, Pi.smul_apply, simplexLift_castSucc,
         smul_eq_mul]
       rw [simplexPoint_branchMap_last a hx, mul_div_cancel₀ _ hx]
-      ring
     | cast i => simp [mul_div_cancel₀ _ hx]
 
 /-- **The homogeneous identity** on the ordered cone: for `y ∈ H_n` over `w`,
@@ -1013,6 +1038,33 @@ theorem accelMove_mem_coneSpan (a : ℕ × Fin d) (y : Fin (d + 2) → ℝ) :
     exact linearMove_mem_coneSpan j.castSucc y
   · rw [accelMove_succ]
     exact linearMove_mem_coneSpan (Fin.last d) _
+
+/-- On `coneSpan d` the coordinates `y₁, …, y_{n-1}` with `y_j` deleted sum to `y_n - y_j`. -/
+private theorem sum_succAbove_of_mem_coneSpan (j : Fin d) {y : Fin (d + 2) → ℝ}
+    (hy : y ∈ coneSpan d) :
+    ∑ i, y (j.castSucc.succAbove i).castSucc = y (Fin.last (d + 1)) - y j.castSucc.castSucc := by
+  rw [← mem_coneSpan_iff.1 hy,
+    Fin.sum_univ_succAbove (fun k : Fin (d + 1) => y k.castSucc) j.castSucc, add_sub_cancel_left]
+
+/-- On `coneSpan d` the last coordinate of `γ_{n-1}^A γ_j y` is `y_n + (A + 1) (y_n - y_j)`. -/
+theorem accelMove_apply_last (a : ℕ × Fin d) {y : Fin (d + 2) → ℝ} (hy : y ∈ coneSpan d) :
+    accelMove a y (Fin.last (d + 1)) =
+      y (Fin.last (d + 1)) + (a.1 + 1) * (y (Fin.last (d + 1)) - y a.2.castSucc.castSucc) := by
+  rw [accelMove_eq_snoc_snoc, Fin.snoc_last, sum_succAbove_of_mem_coneSpan a.2 hy]
+
+/-- On `coneSpan d` the last but one coordinate of `γ_{n-1}^A γ_j y` is `y_n + A (y_n - y_j)`. -/
+theorem accelMove_apply_penultimate (a : ℕ × Fin d) {y : Fin (d + 2) → ℝ} (hy : y ∈ coneSpan d) :
+    accelMove a y (Fin.last d).castSucc =
+      y (Fin.last (d + 1)) + a.1 * (y (Fin.last (d + 1)) - y a.2.castSucc.castSucc) := by
+  rw [accelMove_eq_snoc_snoc, Fin.snoc_castSucc, Fin.snoc_last,
+    sum_succAbove_of_mem_coneSpan a.2 hy]
+
+/-- The first `d` coordinates of `γ_{n-1}^A γ_j y` are the coordinates `y₁, …, y_{n-1}` with `y_j`
+deleted. -/
+@[simp]
+theorem accelMove_apply_castSucc_castSucc (a : ℕ × Fin d) (y : Fin (d + 2) → ℝ) (i : Fin d) :
+    accelMove a y i.castSucc.castSucc = y (a.2.castSucc.succAbove i).castSucc := by
+  rw [accelMove_eq_snoc_snoc, Fin.snoc_castSucc, Fin.snoc_castSucc]
 
 /-- The restriction of `accelMove a` to the invariant hyperplane `coneSpan d`. -/
 noncomputable def accelMoveConeSpan (a : ℕ × Fin d) : Module.End ℝ (coneSpan d) :=

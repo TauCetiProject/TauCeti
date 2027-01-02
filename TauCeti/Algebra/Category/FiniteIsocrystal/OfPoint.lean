@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -102,13 +102,10 @@ private noncomputable def ofPointεIso :
     𝟙_ (FiniteIsocrystal.{u} σ) ≅ (ofPoint σ b).obj (𝟙_ (FGComoduleCat.{u, v, u} E H)) :=
   isoMk (D := 𝟙_ _) (D' := (ofPoint σ b).obj (𝟙_ _)) (AlgebraTensorModule.rid E L L).symm
     fun a ↦ by
-      -- The tensor unit carries the trivial coaction, so the point acts trivially on it.
-      have h : Comodule.endOfPoint (𝟙_ (FGComoduleCat.{u, v, u} E H)) b.ofConv = LinearMap.id :=
-        Comodule.endOfPoint_trivial (V := E) _
-      have hr (c : L) : (AlgebraTensorModule.rid E L L).symm c = c ⊗ₜ[E] (1 : E) :=
-        AlgebraTensorModule.rid_symm_apply ..
-      rw [tensorUnit_frobenius_apply]
-      rw [hr, hr, ofPoint_obj_frobenius_tmul, h, LinearMap.id_apply]
+      -- The tensor unit carries the trivial coaction, so the point acts as `σ` on `L ⊗[E] E ≅ L`.
+      rw [tensorUnit_frobenius_apply, LinearEquiv.symm_apply_eq]
+      exact ((Comodule.rid_semilinearEndOfPoint_trivial (H := H) (σ : L →ₐ[E] L) b _).trans
+        (congrArg σ (LinearEquiv.apply_symm_apply _ a))).symm
 
 private theorem ofPointεIso_hom_hom :
     (ofPointεIso σ b : _ ≅ (ofPoint σ b).obj (𝟙_ (FGComoduleCat.{u, v, u} E H))).hom.hom =

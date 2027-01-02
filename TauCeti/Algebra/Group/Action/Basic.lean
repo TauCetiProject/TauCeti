@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Group.Units.Defs
+public import Mathlib.Algebra.Notation.Pi.Defs
+public import Mathlib.Logic.Function.Iterate
+import Mathlib.Algebra.Group.Action.Basic
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # Basic identities for group actions
@@ -20,6 +25,10 @@ public import Mathlib.Algebra.Group.Action.Defs
   action of the conjugate `g * n * g⁻¹`.
 * `TauCeti.smul_smul_eq_of_smul_eq`: the translate by `g` of a point that `e x` fixes is fixed by
   `e (g • x)`, for a family of scalars with `g • e x = e (g • x)`.
+* `TauCeti.map_one_of_mul_smul_cocycle`: a cocycle `c (g * h) = c g * g • c h` with values in
+  the units of a monoid is trivial at the identity.
+* `Function.Bijective.of_smul_iterate`: a self-map is bijective if a translate `g • f^[n]` of a
+  positive iterate by a group action is.
 -/
 
 public section
@@ -54,4 +63,21 @@ theorem smul_smul_eq_of_smul_eq {G S M X : Type*} [SMul G X] [SMul G S] [SMul G 
     (hm : e x • m = m) (g : G) : e (g • x) • g • m = g • m := by
   rw [← hG, ← smul_distrib_smul, hm]
 
+/-- A function `c : G → Mˣ` satisfying the cocycle law `c (g * h) = c g * g • c h` is trivial at
+the identity. -/
+theorem map_one_of_mul_smul_cocycle {G M : Type*} [Monoid G] [Monoid M] [MulAction G M]
+    {c : G → Mˣ} (hc : ∀ g h, (c (g * h) : M) = c g * g • (c h : M)) : c 1 = 1 := by
+  have h := hc 1 1
+  rw [one_smul, mul_one] at h
+  exact Units.ext (by simpa using (c 1).isUnit.mul_left_cancel (h.symm.trans (mul_one _).symm))
+
 end TauCeti
+
+/-- A self-map `f` of a set with a group action is bijective if a translate `g • f^[n]` of a
+positive iterate is. -/
+theorem Function.Bijective.of_smul_iterate {G α : Type*} [Group G] [MulAction G α] {g : G}
+    {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective (g • f^[n])) : Bijective f := by
+  have hcomp : g • f^[n] = (g • · : α → α) ∘ f^[n] := funext fun x ↦ by
+    rw [Pi.smul_apply, comp_apply]
+  rw [hcomp, (MulAction.bijective g).of_comp_iff'] at h
+  exact h.of_iterate hn

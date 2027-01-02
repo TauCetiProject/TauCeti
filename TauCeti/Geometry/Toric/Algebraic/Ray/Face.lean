@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
+public import TauCeti.Geometry.Convex.Cone.LatticePoints
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Generation
 
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.Convex.Cone.Basis
+import TauCeti.Geometry.Toric.Algebraic.Cone.Finiteness
 
 /-!
 # The faces of a regular cone are indexed by subsets of its rays
@@ -80,6 +82,8 @@ rays are indexed by those vectors, which are primitive, and the basis extends th
 The cone of a lattice basis is the positive orthant in its scalar extension.
 * `IsIntegralLattice.hull_basis_eq_hull_range` identifies the two cones.
 * `IsIntegralLattice.mem_hull_basis_iff` tests nonnegativity in all basis coordinates.
+* `IsRegularCone.latticePoints_eq_closure`: the lattice points of a regular cone are the
+  combinations of its primitive ray generators with natural coefficients.
 * `IsIntegralLattice.finrank_span_hull_basis` computes the dimension for a finite basis.
 * `IsIntegralLattice.isFaceOf_hull_basis_singleton` gives the coordinate rays as faces.
 
@@ -484,6 +488,40 @@ theorem IsIntegralLattice.mem_hull_basis_iff (hi : IsIntegralLattice i)
     simpa using hi.isBaseChange.basis_repr_comp_apply b w j
   rw [hi.hull_basis_eq_hull_range, Module.Basis.mem_pointedCone_hull_range_iff]
   simp only [hr, Int.cast_nonneg_iff]
+
+/-- The lattice points of a regular cone are the combinations of its primitive ray generators with
+natural coefficients. -/
+theorem IsRegularCone.latticePoints_eq_closure (hi : IsIntegralLattice i)
+    (hσ : IsRegularCone i σ) : σ.latticePoints i =
+      AddSubmonoid.closure (Set.range (primitiveGenerator hi hσ.toIsToricCone)) := by
+  refine le_antisymm (fun p hp ↦ ?_) (AddSubmonoid.closure_le.2 ?_)
+  · obtain ⟨m, b, r, hb⟩ := hσ.exists_basis
+    have hprim (ρ : ToricRay σ) : primitiveGenerator hi hσ.toIsToricCone ρ = b (r ρ) :=
+      ((hb.isPrimitiveGenerator_apply ρ).eq_primitiveGenerator hi _).symm
+    rw [PointedCone.mem_latticePoints, ← hσ.hull_primitiveGenerator hi] at hp
+    -- The coordinates of `p` are nonnegative, and those off the rays of `σ` vanish.
+    have hsub : i '' Set.range (primitiveGenerator hi hσ.toIsToricCone) ⊆
+        Set.range fun j ↦ i (b j) := by
+      rintro _ ⟨_, ⟨ρ, rfl⟩, rfl⟩
+      exact ⟨r ρ, by rw [hprim]⟩
+    have h₀ := (hi.mem_hull_basis_iff b p).1 (Submodule.span_mono hsub hp)
+    have h₁ (j) (hj : j ∉ Set.range r) : b.repr p j = 0 := by
+      refine (h₀ j).antisymm' (neg_nonneg.1 ?_)
+      refine hi.apply_nonneg_of_mem_hull_image (u := (-b.coord j).toAddMonoidHom) ?_ hp
+      rintro _ ⟨ρ, rfl⟩
+      simp [hprim, Finsupp.single_eq_of_ne fun h : j = r ρ ↦ hj ⟨ρ, h.symm⟩]
+    rw [← b.sum_repr p]
+    refine sum_mem fun j _ ↦ ?_
+    by_cases hj : j ∈ Set.range r
+    · obtain ⟨ρ, rfl⟩ := hj
+      obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (h₀ (r ρ))
+      rw [hk, natCast_zsmul, ← hprim]
+      exact nsmul_mem (AddSubmonoid.subset_closure (Set.mem_range_self ρ)) k
+    · rw [h₁ j hj, zero_smul]
+      exact zero_mem _
+  · rintro _ ⟨ρ, rfl⟩
+    exact PointedCone.mem_latticePoints.2 <|
+      ρ.val.isFaceOf.le (isPrimitiveGenerator_primitiveGenerator hi hσ.toIsToricCone ρ).mem
 
 /-- Each basis vector spans a face of the cone of the basis. -/
 theorem IsIntegralLattice.isFaceOf_hull_basis_singleton (hi : IsIntegralLattice i)

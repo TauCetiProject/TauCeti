@@ -24,6 +24,9 @@ file studies the modules over `R ⊗[k] Λ` which are discrete as `Λ`-modules
 ## Main definitions
 
 * `TauCeti.relativeDiscreteModules k Λ R`: the modules over `R ⊗[k] Λ` which are discrete over `Λ`.
+* `CommAlgCat.discreteForgetCoefficients Λ R` and `CommAlgCat.discreteReduction Λ f`: the underlying
+  `Λ`-module and the base change along `f` of a relatively discrete module, as functors to the
+  discrete `Λ`-modules.
 
 ## Main results
 
@@ -33,6 +36,9 @@ file studies the modules over `R ⊗[k] Λ` which are discrete as `Λ`-modules
 * `TauCeti.relativeDiscreteModules_restrictScalars`: restriction of scalars along a ring
   homomorphism `R ⊗[k] Λ → S ⊗[k] Λ'` which is coefficientwise continuous on `Λ`
   (`TauCeti.IsCoefficientwiseContinuous`) preserves relative discreteness.
+* `TauCeti.isCoefficientwiseContinuous_symm_of_one_tmul`: the inverse of an automorphism of
+  `R ⊗[k] Λ` which extends an automorphism of `Λ` with continuous inverse is coefficientwise
+  continuous on `Λ`.
 * `CommAlgCat.isCoefficientwiseContinuous_symm_of_semiconj`: coefficientwise continuity on `Λ` of
   inverses of automorphisms passes from `R ⊗[k] Λ` to `S ⊗[k] Λ` along a morphism `R ⟶ S` which
   intertwines the automorphisms.
@@ -142,6 +148,16 @@ theorem relativeDiscreteModules_restrictScalars {S : Type*} [CommRing S] [Algebr
   -- `ModuleCat.restrictScalars.smul_def`.
   exact ho
 
+/-- If an automorphism `e` of `R ⊗[k] Λ` is given by an automorphism `f` of `Λ` on the tensors
+`1 ⊗ l`, and the inverse of `f` is continuous, then the inverse of `e` is coefficientwise continuous
+on `Λ`. -/
+theorem isCoefficientwiseContinuous_symm_of_one_tmul {e : RingAut (R ⊗[k] Λ)} {f : Λ ≃ₐ[k] Λ}
+    (hf : Continuous f.symm) (he : ∀ l, e ((1 : R) ⊗ₜ[k] l) = 1 ⊗ₜ[k] f l) :
+    IsCoefficientwiseContinuous fun l => e.symm ((1 : R) ⊗ₜ[k] l) := by
+  have h (l : Λ) : e.symm ((1 : R) ⊗ₜ[k] l) = 1 ⊗ₜ[k] f.symm l :=
+    (RingEquiv.symm_apply_eq e).2 (by rw [he, AlgEquiv.apply_symm_apply])
+  simpa only [h] using .tmul (1 : R) hf
+
 end TauCeti
 
 namespace CommAlgCat
@@ -155,19 +171,89 @@ theorem relativeDiscreteModules_moduleCatBaseChange (f : R ⟶ S)
     relativeDiscreteModules k Λ S ((moduleCatBaseChange Λ f).obj M) := by
   rw [relativeDiscreteModules_iff] at hM ⊢
   -- The base change is spanned by the images of the `Λ`-linear maps `m ↦ s ⊗ m`, for `s` in `S`.
-  let g (s : S) : (ModuleCat.restrictScalars
-      (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom).obj M →ₗ[Λ]
-      (ModuleCat.restrictScalars (Algebra.TensorProduct.includeRight :
-        Λ →ₐ[k] S ⊗[k] Λ).toRingHom).obj ((moduleCatBaseChange Λ f).obj M) :=
-    { toFun m := moduleCatBaseChangeTmul Λ f s m
-      map_add' := moduleCatBaseChangeTmul_add_right Λ f s
-      -- By `ModuleCat.restrictScalars.smul_def`, `l` acts on both restrictions as `1 ⊗ l`.
-      map_smul' l m := ((tmul_smul_moduleCatBaseChangeTmul Λ f 1 s l (N := M) m).trans
-        (congrArg (moduleCatBaseChangeTmul Λ f · _) (one_mul s))).symm }
+  let g (s : S) :=
+    ((moduleCatBaseChangeUnit Λ f).app M ≫ (forgetCoefficients Λ S).map (s • 𝟙 _)).hom
+  have hg (s : S) (m : M) : g s m = moduleCatBaseChangeTmul Λ f s m := by
+    have hs : s • moduleCatBaseChangeTmul Λ f 1 m = moduleCatBaseChangeTmul Λ f s m := by
+      rw [← algebraMap_smul (S ⊗[k] Λ), algebraMap_smul_moduleCatBaseChangeTmul, mul_one]
+    exact (congrArg ((forgetCoefficients Λ S).map (s • 𝟙 _)).hom
+      (moduleCatBaseChangeUnit_app_hom_apply Λ f M m)).trans
+        ((forgetCoefficients_map_smul_id_hom_apply Λ _ s _).trans hs)
   refine discreteModules_of_iSup_range_eq_top g (eq_top_iff.2 fun x _ => ?_) fun _ => hM
   induction x using moduleCatBaseChange_obj_inductionOn with
-  | tmul s m => exact Submodule.mem_iSup_of_mem s ⟨m, rfl⟩
+  | tmul s m => exact Submodule.mem_iSup_of_mem s ⟨m, hg s m⟩
   | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
+
+variable (Λ R) in
+/-- The discrete `Λ`-module underlying a relatively discrete module over `R ⊗[k] Λ`. -/
+@[expose] noncomputable def discreteForgetCoefficients :
+    (relativeDiscreteModules.{u} k Λ R).FullSubcategory ⥤
+      (discreteModules.{u} Λ).FullSubcategory :=
+  (discreteModules Λ).lift ((relativeDiscreteModules k Λ R).ι ⋙ forgetCoefficients Λ R)
+    fun Y ↦ (relativeDiscreteModules_iff Y.obj).1 Y.property
+
+/-- The module underlying `discreteForgetCoefficients` is the underlying `Λ`-module. -/
+@[simp]
+theorem discreteForgetCoefficients_obj_obj
+    (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory) :
+    ((discreteForgetCoefficients Λ R).obj Y).obj = (forgetCoefficients Λ R).obj Y.obj :=
+  rfl
+
+/-- The map underlying `discreteForgetCoefficients` is the underlying `Λ`-linear map. -/
+@[simp]
+theorem discreteForgetCoefficients_map_hom
+    {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) :
+    ((discreteForgetCoefficients Λ R).map φ).hom = (forgetCoefficients Λ R).map φ.hom :=
+  rfl
+
+variable (Λ) in
+/-- The reduction `S ⊗[R] Y` of a relatively discrete module `Y` over `R ⊗[k] Λ` along
+`f : R ⟶ S`, as a discrete `Λ`-module. -/
+@[expose] noncomputable def discreteReduction (f : R ⟶ S) :
+    (relativeDiscreteModules.{u} k Λ R).FullSubcategory ⥤
+      (discreteModules.{u} Λ).FullSubcategory :=
+  (discreteModules Λ).lift
+    ((relativeDiscreteModules k Λ R).ι ⋙ moduleCatBaseChange Λ f ⋙ forgetCoefficients Λ S)
+    fun Y ↦ (relativeDiscreteModules_iff _).1
+      (relativeDiscreteModules_moduleCatBaseChange f Y.property)
+
+/-- The module underlying `discreteReduction` is the base change. -/
+@[simp]
+theorem discreteReduction_obj_obj (f : R ⟶ S)
+    (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory) :
+    ((discreteReduction Λ f).obj Y).obj =
+      (forgetCoefficients Λ S).obj ((moduleCatBaseChange Λ f).obj Y.obj) :=
+  rfl
+
+/-- The map underlying `discreteReduction` is the base change of the map. -/
+@[simp]
+theorem discreteReduction_map_hom (f : R ⟶ S)
+    {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) :
+    ((discreteReduction Λ f).map φ).hom =
+      (forgetCoefficients Λ S).map ((moduleCatBaseChange Λ f).map φ.hom) :=
+  rfl
+
+/-- The reduction of a map `φ` sends `s ⊗ y` to `s ⊗ φ y`. -/
+theorem discreteReduction_map_hom_hom_tmul (f : R ⟶ S)
+    {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) (s : S) (y : Y.obj) :
+    ((discreteReduction Λ f).map φ).hom.hom (moduleCatBaseChangeTmul Λ f s y) =
+      moduleCatBaseChangeTmul Λ f s (φ.hom.hom y) :=
+  -- By `discreteReduction_map_hom` the map is a base change, regarded as `Λ`-linear. This does not
+  -- change the elements or the underlying map, by definition.
+  moduleCatBaseChange_map_hom_tmul Λ f φ.hom s y
+
+/-- Two morphisms of discrete `Λ`-modules out of a reduction are equal if they agree on the tensors
+`s ⊗ y`. -/
+theorem discreteReduction_hom_ext (f : R ⟶ S)
+    {Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory}
+    {N : (discreteModules.{u} Λ).FullSubcategory} {φ ψ : (discreteReduction Λ f).obj Y ⟶ N}
+    (h : ∀ (s : S) (y : Y.obj), φ.hom.hom (moduleCatBaseChangeTmul Λ f s y) =
+      ψ.hom.hom (moduleCatBaseChangeTmul Λ f s y)) : φ = ψ := by
+  refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+  -- By `discreteReduction_obj_obj` the reduction is the base change, regarded as a `Λ`-module. This
+  -- does not change the elements or their addition, by definition.
+  exact moduleCatBaseChange_obj_inductionOn Λ f (N := Y.obj) x h fun x y hx hy ↦
+    (map_add φ.hom.hom x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add ψ.hom.hom x y).symm)
 
 /-- If `f ⊗ id` intertwines automorphisms `e` of `R ⊗[k] Λ` and `e'` of `S ⊗[k] Λ`, and the inverse
 of `e` is coefficientwise continuous on `Λ`, so is the inverse of `e'`. -/

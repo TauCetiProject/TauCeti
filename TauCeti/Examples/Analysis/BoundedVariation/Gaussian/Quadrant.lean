@@ -9,7 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Convex
 public import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Geometry.Manifold.Instances.Real
-import Mathlib.Geometry.Euclidean.Volume.Measure
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # The Gaussian perimeter of the open quadrant
@@ -51,10 +51,8 @@ private theorem setLIntegral_density_preimage
 
 /-- Two sets of `ℝ²` meeting at most at the origin have intersection of zero `μHE[1]`-measure. -/
 private theorem euclideanHausdorffMeasure_inter_eq_zero {s t : Set (EuclideanSpace ℝ (Fin 2))}
-    (h : s ∩ t ⊆ {0}) : μHE[1] (s ∩ t) = 0 := by
-  have := Measure.nullSingletonClass_hausdorff (EuclideanSpace ℝ (Fin 2))
-    (d := ((1 : ℕ) : ℝ)) (by norm_num)
-  exact measure_mono_null h (Measure.euclideanHausdorffMeasure_eq_zero_iff.2 (measure_singleton 0))
+    (h : s ∩ t ⊆ {0}) : μHE[1] (s ∩ t) = 0 :=
+  ((countable_singleton 0).mono h).euclideanHausdorffMeasure_eq_zero one_ne_zero
 
 /-- The open quadrant is nonempty. -/
 theorem quadrant_nonempty : quadrant.Nonempty :=

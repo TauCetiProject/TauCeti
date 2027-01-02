@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -71,8 +72,12 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `LinearMap.map_range_baseChange_dualMap_eq`: when the target module is finitely generated and
   projective, `baseChangeEvaluation` maps the range of a base-changed dual map onto the range
   of the dual of the base-changed map.
+* `LinearMap.map_range_baseChange_dualMap_eq_of_range_le`: these ranges agree for a linear map
+  with projective target whose range lies in a finitely generated submodule.
 * `TauCeti.Module.Dual.baseChange_coord`: base-changed dual basis elements recover the
   coordinates in the base-changed basis.
+* `TauCeti.Module.Dual.sum_baseChange_smul_one_tmul`: a dual basis `bⱼ`, `ψⱼ` of `M` extends to
+  the dual basis `1 ⊗ bⱼ`, `A ⊗ ψⱼ` of `A ⊗[R] M`.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
 * `TauCeti.Module.Dual.eq_of_rTensor_baseChange_eq`: they also separate tensors of the scalar
@@ -431,6 +436,33 @@ theorem _root_.LinearMap.map_range_baseChange_dualMap_eq
     ← baseChangeEvaluationEquiv_toLinearMap,
     LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
 
+/-- For a linear map `f : M → N` with `N` projective whose range lies in a finitely generated
+submodule, `baseChangeEvaluation` maps the range of the base-changed dual map onto the range of the
+dual of the base-changed map. If the range of `f` is itself finitely generated, for instance if `M`
+is, take `Submodule.FG.of_finite` and `le_rfl` for the hypotheses. If `N` is finitely generated,
+then the range can be arbitrary (`LinearMap.map_range_baseChange_dualMap_eq`). -/
+theorem _root_.LinearMap.map_range_baseChange_dualMap_eq_of_range_le
+    {N : Type*} [AddCommMonoid N] [Module R N] [Module.Projective R N] (f : M →ₗ[R] N)
+    {P : Submodule R N} (hP : P.FG) (hf : LinearMap.range f ≤ P) :
+    (LinearMap.range (f.dualMap.baseChange A)).map
+        (baseChangeEvaluation (R := R) (M := M) (A := A)) =
+      LinearMap.range (f.baseChange A).dualMap := by
+  refine le_antisymm f.map_range_baseChange_dualMap_le ?_
+  have := Module.Finite.iff_fg.2 hP
+  -- an endomorphism `N → Rⁿ → N` fixes `P`, and so it fixes the range of `f`
+  obtain ⟨n, b, a, hab⟩ := P.subtype.exists_comp_comp_eq_self_of_projective
+  have hf' : a ∘ₗ b ∘ₗ f = f := LinearMap.ext fun m ↦ by
+    simpa using LinearMap.congr_fun hab ⟨f m, hf ⟨m, rfl⟩⟩
+  calc LinearMap.range (f.baseChange A).dualMap
+      = LinearMap.range (((b ∘ₗ f).baseChange A).dualMap ∘ₗ (a.baseChange A).dualMap) := by
+        rw [LinearMap.dualMap_comp_dualMap, ← LinearMap.baseChange_comp, hf']
+    _ ≤ LinearMap.range ((b ∘ₗ f).baseChange A).dualMap := LinearMap.range_comp_le_range _ _
+    _ = (LinearMap.range ((b ∘ₗ f).dualMap.baseChange A)).map baseChangeEvaluation :=
+        (b ∘ₗ f).map_range_baseChange_dualMap_eq.symm
+    _ ≤ _ := Submodule.map_mono <| by
+        rw [← LinearMap.dualMap_comp_dualMap, LinearMap.baseChange_comp]
+        exact LinearMap.range_comp_le_range _ _
+
 /-- A coordinate in a base-changed basis is evaluation against the base change of the
 corresponding element of the dual basis. -/
 @[simp]
@@ -451,6 +483,21 @@ theorem baseChange_coord {ι : Type*} (b : Module.Basis ι R M) (i : ι) (z : A 
             (IsBaseChange.basis_repr_comp_apply b (TensorProduct.isBaseChange R M A) m i)
         _ = Module.Dual.baseChange A (b.coord i) (a ⊗ₜ[R] m) := by
           simp [Module.Basis.coord_apply, Algebra.smul_def, mul_comm]
+
+/-- **Base change of a dual basis.** If `x = ∑ⱼ ψⱼ(x) • bⱼ` for every `x : M`, as for the dual
+basis of a finite projective module (`TauCeti.exists_sum_dual_smul_eq`), then
+`z = ∑ⱼ (A ⊗ ψⱼ)(z) • (1 ⊗ bⱼ)` for every `z : A ⊗[R] M`. -/
+theorem sum_baseChange_smul_one_tmul {κ : Type*} [Fintype κ] {b : κ → M}
+    {ψ : κ → Module.Dual R M} (hb : ∀ x, ∑ j, ψ j x • b j = x) (z : A ⊗[R] M) :
+    ∑ j, Module.Dual.baseChange A (ψ j) z • ((1 : A) ⊗ₜ[R] b j) = z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul a m =>
+    conv_rhs => rw [← hb m]
+    simp only [Module.Dual.baseChange_apply_tmul, TensorProduct.tmul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.tmul_smul,
+      TensorProduct.smul_tmul']
+  | add z w hz hw => simp only [map_add, add_smul, Finset.sum_add_distrib, hz, hw]
 
 /-- If `M` is projective, the base changes of its `R`-linear functionals jointly separate vectors
 in `A ⊗[R] M`.

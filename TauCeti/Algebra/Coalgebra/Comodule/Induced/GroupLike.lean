@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
-public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
@@ -64,9 +64,14 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 * `TauCeti.Comodule.inducedGroupLikeHom` and `TauCeti.Comodule.inducedGroupLikeInv`: the mutually
   inverse comodule morphisms between the comodule induced from `χ` and
   `GroupLike.leftWeightSubcomodule`, given by `r ⊗ c ↦ r • c` and `c ↦ 1 ⊗ c`.
+* `TauCeti.Comodule.inducedFunctorObjGroupLikeIso`: these morphisms as an isomorphism in the
+  category of comodules.
 * `TauCeti.Comodule.counit_inducedGroupLikeHom`: evaluation at the identity is the counit.
 * `GroupLike.mul_mem_leftWeightSubcomodule` and `GroupLike.pow_mem_leftWeightSubcomodule`: weights
   add under multiplication of functions.
+* `GroupLike.leftWeightSubcomodule_mul_ne_bot` and `GroupLike.leftWeightSubcomodule_pow_ne_bot`:
+  products of characters with a nonzero weight space have a nonzero weight space when `C` has no
+  zero divisors, and powers when `C` is reduced.
 * `GroupLike.val_mem_leftWeightSubcomodule_mapGroupLike`: a character of `C`, as a function, has
   left weight its restriction along `f`.
 
@@ -235,6 +240,25 @@ theorem pow_mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₐc[R] D} 
     rw [pow_succ, pow_succ]
     exact mul_mem_leftWeightSubcomodule ih ha
 
+/-- If there are nonzero functions of left weights `χ` and `ψ`, then there is one of left weight
+`χ * ψ`, provided that `C` has no zero divisors. -/
+theorem leftWeightSubcomodule_mul_ne_bot [NoZeroDivisors C] {χ ψ : GroupLike R D} {f : C →ₐc[R] D}
+    (hχ : χ.leftWeightSubcomodule f.toCoalgHom ≠ ⊥)
+    (hψ : ψ.leftWeightSubcomodule f.toCoalgHom ≠ ⊥) :
+    (χ * ψ).leftWeightSubcomodule f.toCoalgHom ≠ ⊥ := by
+  obtain ⟨a, ha, ha₀⟩ := Subcomodule.ne_bot_iff.mp hχ
+  obtain ⟨b, hb, hb₀⟩ := Subcomodule.ne_bot_iff.mp hψ
+  exact Subcomodule.ne_bot_iff.mpr
+    ⟨a * b, mul_mem_leftWeightSubcomodule ha hb, mul_ne_zero ha₀ hb₀⟩
+
+/-- If there is a nonzero function of left weight `χ`, then there is one of left weight `χ ^ n`,
+provided that `C` is reduced. -/
+theorem leftWeightSubcomodule_pow_ne_bot [IsReduced C] {χ : GroupLike R D} {f : C →ₐc[R] D}
+    (hχ : χ.leftWeightSubcomodule f.toCoalgHom ≠ ⊥) (n : ℕ) :
+    (χ ^ n).leftWeightSubcomodule f.toCoalgHom ≠ ⊥ := by
+  obtain ⟨a, ha, ha₀⟩ := Subcomodule.ne_bot_iff.mp hχ
+  exact Subcomodule.ne_bot_iff.mpr ⟨a ^ n, pow_mem_leftWeightSubcomodule ha n, pow_ne_zero n ha₀⟩
+
 /-- **Characters are weight functions.** A character `g` of `C`, as a function, has left weight
 its restriction `f g` along `f`: it satisfies `g(b x) = g(b) g(x)`. -/
 theorem val_mem_leftWeightSubcomodule_mapGroupLike (g : GroupLike R C) (f : C →ₐc[R] D) :
@@ -369,5 +393,43 @@ theorem counit_inducedGroupLikeHom
   induction s using TensorProduct.inductionOn with
   | tmul r c => simp [mul_comm]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+section
+
+variable {R : Type u} [CommRing R] {C : Type max u v} [AddCommMonoid C] [Module R C]
+  [Coalgebra R C] [Module.Flat R C] {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+  (f : C →ₗc[R] D) (χ : GroupLike R D)
+
+/-- **Induction of a character, as an isomorphism of comodules.** The induction functor sends the
+base ring, on which `D` coacts through the group-like element `χ`, to the comodule of functions of
+left weight `χ`. -/
+noncomputable def inducedFunctorObjGroupLikeIso :
+    letI := groupLike (R := R) (C := D) (M := R) χ
+    (ComoduleCat.inducedFunctor f).obj (.of R D R) ≅ .of R C (χ.leftWeightSubcomodule f) :=
+  letI := groupLike (R := R) (C := D) (M := R) χ
+  { hom := inducedGroupLikeHom f χ
+    inv := inducedGroupLikeInv f χ
+    hom_inv_id := by
+      apply ComoduleCat.hom_ext
+      intro t
+      rw [ComoduleCat.comp_apply, ComoduleCat.id_apply]
+      exact inducedGroupLikeInv_inducedGroupLikeHom f χ t
+    inv_hom_id := by
+      apply ComoduleCat.hom_ext
+      intro c
+      rw [ComoduleCat.comp_apply, ComoduleCat.id_apply]
+      exact inducedGroupLikeHom_inducedGroupLikeInv f χ c }
+
+/-- The isomorphism `inducedFunctorObjGroupLikeIso` is the morphism `inducedGroupLikeHom`. -/
+@[simp]
+theorem inducedFunctorObjGroupLikeIso_hom :
+    (inducedFunctorObjGroupLikeIso.{u, v, w} f χ).hom = inducedGroupLikeHom f χ := (rfl)
+
+/-- The inverse of `inducedFunctorObjGroupLikeIso` is the morphism `inducedGroupLikeInv`. -/
+@[simp]
+theorem inducedFunctorObjGroupLikeIso_inv :
+    (inducedFunctorObjGroupLikeIso.{u, v, w} f χ).inv = inducedGroupLikeInv f χ := (rfl)
+
+end
 
 end TauCeti.Comodule

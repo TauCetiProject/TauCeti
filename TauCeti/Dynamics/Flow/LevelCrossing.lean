@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Flow.TimeSlice
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
 # Level slices of connecting orbits
@@ -28,7 +29,8 @@ The crossing time is a global time coordinate on `S`, so:
 
 * `S` is the product of `ℝ` with the level slice `S ∩ {f = c}`, the flow acting by translation
   of the first factor (`Flow.homeomorphProdLevelSlice`);
-* the action of time translation on `S` is proper (`Flow.isProperMap_restrict_pair`);
+* if `X` is Hausdorff, the action of time translation on `S` is proper
+  (`Flow.isProperMap_restrict_pair`);
 * the space of unparametrized orbits in `S`, the quotient of `S` by time translation
   (`Flow.orbitRelOn`), is homeomorphic to the level slice
   (`Flow.orbitQuotientHomeomorphLevelSlice`);
@@ -46,10 +48,19 @@ level. They use neither smoothness nor transversality.
 * `Flow.orbitQuotientHomeomorphLevelSlice`: the orbit quotient of `S` is homeomorphic to
   `S ∩ {f = c}`.
 * `Flow.levelSliceHomeomorph`: `S ∩ {f = c} ≃ₜ S ∩ {f = c'}`.
+* `Flow.connectingOrbitHomeomorphLevelSlice`: for a continuous strict Lyapunov function, the
+  unparametrized orbits from `p` to `q ≠ p` are homeomorphic to their points on a level.
 
 ## Main results
 
-* `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`.
+* `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`, and so, for a
+  continuous `f`, on all points whose orbits cross the level with `f` strictly decreasing along
+  them (`Flow.continuousOn_levelCrossingTime_of_continuous`).
+* `Flow.exists_tendsto_flow_of_apply_eq_of_mem`: so the points on the level of convergent orbits
+  converge to the point on the level of the limit orbit.
+* `Flow.exists_tendsto_flow_of_apply_eq`: for a continuous strict Lyapunov function, the points on
+  a level of orbits converging to a point that is not a rest point converge to the point on that
+  level of its orbit.
 * `Flow.exists_apply_flow_eq_of_mem_unstableSet`, `Flow.exists_apply_flow_eq_of_mem_stableSet`:
   an orbit leaving or arriving at a point meets the levels between its value and that point's.
 * `Flow.lt_levelCrossingTime_iff`, `Flow.levelCrossingTime_lt_iff`: the orbit lies above the level
@@ -60,7 +71,7 @@ level. They use neither smoothness nor transversality.
   orbit lies above the level exactly when it crosses later.
 * `Flow.levelCrossingTime_flow`: flowing for time `t` subtracts `t` from the crossing time.
 * `Flow.flow_levelCrossingTime_flow`: all points of one orbit cross the level at the same point.
-* `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action.
+* `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action, for Hausdorff `X`.
 * `Flow.bijOn_flow_levelCrossingTime`: following the flow is a bijection between two level slices.
 
 ## References
@@ -91,6 +102,14 @@ theorem exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet
       (eventually_lt_nhds hc.1)).exists.imp fun _ h ↦ h.le)
     (((hfp.tendsto.comp (mem_unstableSet.mp hx.1)).eventually
       (eventually_gt_nhds hc.2)).exists.imp fun _ h ↦ h.le)
+
+/-- **An orbit from `p` to `q` meets every level strictly between `f q` and `f p`**, for a
+continuous `f`. -/
+theorem exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet_of_continuous (hf : Continuous f)
+    (hx : x ∈ unstableSet φ p ∩ stableSet φ q) (hc : c ∈ Ioo (f q) (f p)) :
+    ∃ t : ℝ, f (φ t x) = c :=
+  exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet
+    (hf.comp (φ.continuous continuous_id continuous_const)) hf.continuousAt hf.continuousAt hx hc
 
 /-- A connecting orbit along which `f` is continuous and strictly decreasing, with `f` continuous
 at the two ends, crosses every value strictly between `f q` and `f p` at exactly one time. -/
@@ -241,6 +260,25 @@ theorem continuousOn_levelCrossingTime : ContinuousOn (levelCrossingTime φ f c)
     by_contra hle
     exact (ht y).symm.trans_le ((hanti y y.property).antitone (not_lt.1 hle)) |>.not_gt hy
 
+include hS hf hanti hex in
+/-- **Points on a level of convergent orbits converge.** Let the points `v a`, eventually in `S`,
+tend to a point `x` of `S`, and let `w a` be a point of the orbit of `v a` on the level `c`. Then
+the `w a` tend to the point of the orbit of `x` on this level. -/
+theorem exists_tendsto_flow_of_apply_eq_of_mem {α : Type*} {l : Filter α} {v w : α → X}
+    (hx : x ∈ S) (hv : ∀ᶠ a in l, v a ∈ S) (hlim : Tendsto v l (𝓝 x))
+    (hw : ∀ a, f (w a) = c ∧ ∃ t, φ t (v a) = w a) :
+    ∃ t, f (φ t x) = c ∧ Tendsto w l (𝓝 (φ t x)) := by
+  -- The orbits cross the level at times that depend continuously on the point.
+  have hτ : Tendsto (fun a ↦ levelCrossingTime φ f c (v a)) l (𝓝 (levelCrossingTime φ f c x)) :=
+    (continuousOn_levelCrossingTime hS hf hanti hex x hx).tendsto.comp
+      (tendsto_nhdsWithin_iff.2 ⟨hlim, hv⟩)
+  refine ⟨_, apply_flow_levelCrossingTime (hex x hx),
+    (((φ.continuous continuous_fst continuous_snd).tendsto (_, x)).comp
+      (hτ.prodMk_nhds hlim)).congr' (hv.mono fun a ha ↦ ?_)⟩
+  obtain ⟨hwc, t, ht⟩ := hw a
+  have ht' := (eq_levelCrossingTime_iff (hanti _ ha) (hex _ ha)).2 ((congrArg f ht).trans hwc)
+  simp only [Function.comp_apply, ← ht', ht]
+
 /-- The negative crossing time, a time coordinate on the invariant set `S`. -/
 private def levelTimeCoord (φ : _root_.Flow ℝ X) (f : X → ℝ) (S : Set X) (c : ℝ) (x : ↥S) : ℝ :=
   -levelCrossingTime φ f c x
@@ -321,9 +359,9 @@ theorem homeomorphProdLevelSlice_flow (t : ℝ) (x : ↥S) :
       sub_add_cancel]
 
 include hS hf hanti hex in
-/-- **Time translation on the invariant set is proper.** This is properness of the action map
-`(t, x) ↦ (φ t x, x)` for the subspace topology of `S`, such as the connecting set
-`Wᵘ(p) ∩ Wˢ(q)`, not properness of an individual trajectory in `X`. -/
+/-- **Time translation on the invariant set is proper**, for a Hausdorff space `X`. This is
+properness of the action map `(t, x) ↦ (φ t x, x)` for the subspace topology of `S`, such as the
+connecting set `Wᵘ(p) ∩ Wˢ(q)`, not properness of an individual trajectory in `X`. -/
 theorem isProperMap_restrict_pair [T2Space X] :
     IsProperMap fun tx : ℝ × ↥S ↦ ((φ.restrict hS) tx.1 tx.2, tx.2) :=
   isProperMap_flow_pair_of_timeCoordinate _ _ (continuous_levelTimeCoord hS hf hanti hex)
@@ -436,5 +474,89 @@ theorem bijOn_flow_levelCrossingTime (hex' : ∀ x ∈ S, ∃ t, f (φ t x) = c'
       (by rw [φ.map_zero_apply]; exact hy.2) t).trans (φ.map_zero_apply y)
 
 end InvariantSet
+
+/-- The points whose orbits cross the level `c`, with `f` strictly decreasing along them, form an
+invariant set: flowing shifts the parametrization of the orbit. -/
+theorem isInvariant_setOf_strictAnti_and_exists_apply_eq (φ : _root_.Flow ℝ X) (f : X → ℝ) (c : ℝ) :
+    IsInvariant φ {x | (StrictAnti fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c} := by
+  refine fun t x hx ↦ ⟨fun a b hab ↦ ?_, ?_⟩
+  · simpa only [← φ.map_add] using hx.1 (add_lt_add_left hab t)
+  · obtain ⟨s, hs⟩ := hx.2
+    exact ⟨s - t, by rwa [← φ.map_add, sub_add_cancel]⟩
+
+/-- For a continuous `f`, the crossing time of a level `c` is continuous on the points whose orbits
+cross `c` with `f` strictly decreasing along them. -/
+theorem continuousOn_levelCrossingTime_of_continuous (hf : Continuous f) :
+    ContinuousOn (levelCrossingTime φ f c)
+      {x | (StrictAnti fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c} :=
+  continuousOn_levelCrossingTime (isInvariant_setOf_strictAnti_and_exists_apply_eq φ f c)
+    hf.continuousOn (fun _ hx ↦ hx.1) fun _ hx ↦ hx.2
+
+/-! ### Strict Lyapunov functions -/
+
+section Lyapunov
+
+variable (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x) (hf : Continuous f)
+
+include hlt hf
+
+/-- **Points on a level of convergent orbits converge.** Let `f` be a continuous strict Lyapunov
+function, and let the points `v a` tend to a point `x` that is not a rest point and whose orbit
+meets the level `b`. If `w a` is a point of the orbit of `v a` on this level, then the `w a` tend to
+the point of the orbit of `x` on this level. The orbits of the `v a` and of `x` may have different
+ends, as they do when the `v a` converge to a component of a broken orbit. -/
+theorem exists_tendsto_flow_of_apply_eq {α : Type*} {l : Filter α} {v w : α → X} {b : ℝ}
+    (hx : ¬ ∀ t, φ t x = x) (hxb : ∃ t, f (φ t x) = b) (hlim : Tendsto v l (𝓝 x))
+    (hw : ∀ a, f (w a) = b ∧ ∃ t, φ t (v a) = w a) :
+    ∃ t, f (φ t x) = b ∧ Tendsto w l (𝓝 (φ t x)) := by
+  refine exists_tendsto_flow_of_apply_eq_of_mem
+    (isInvariant_setOf_strictAnti_and_exists_apply_eq φ f b) hf.continuousOn (fun _ h ↦ h.1)
+    (fun _ h ↦ h.2) ⟨strictAnti_apply_of_not_forall_eq hlt hx, hxb⟩ ?_ hlim hw
+  -- As `f` drops from `x` to `φ 1 x`, it eventually drops from `v a` to `φ 1 (v a)`, so the `v a`
+  -- are eventually not rest points.
+  have h₁ : Tendsto (fun a ↦ f (φ 1 (v a))) l (𝓝 (f (φ 1 x))) :=
+    ((hf.comp (φ.continuous continuous_const continuous_id)).tendsto x).comp hlim
+  filter_upwards [h₁.eventually_lt ((hf.tendsto x).comp hlim)
+    (apply_lt_of_not_forall_eq hlt hx one_pos)] with a ha
+  obtain ⟨hwb, t, ht⟩ := hw a
+  exact ⟨strictAnti_apply_of_not_forall_eq hlt fun h ↦ ha.ne (by rw [h, Function.comp_apply]), t,
+    by rw [ht, hwb]⟩
+
+end Lyapunov
+
+section Connecting
+
+variable [T1Space X]
+
+/-- **The unparametrized orbits from `p` to `q ≠ p` are a level slice.** For a continuous strict
+Lyapunov function `f` and a level `b` strictly between `f q` and `f p`, the space of orbits from `p`
+to `q` modulo translation of time is homeomorphic to the points of these orbits on the level `b`. -/
+def connectingOrbitHomeomorphLevelSlice (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x)
+    (hf : Continuous f) (hpq : p ≠ q) {b : ℝ} (hb : b ∈ Ioo (f q) (f p)) :
+    Quotient (φ.connectingOrbitSetoid p q) ≃ₜ
+      ↥(unstableSet φ p ∩ stableSet φ q ∩ {x | f x = b}) :=
+  orbitQuotientHomeomorphLevelSlice (isInvariant_unstableSet_inter_stableSet φ p q) hf.continuousOn
+    (fun _ hx ↦ strictAnti_apply_of_mem_unstableSet_inter_stableSet hlt hpq hx)
+    fun _ hx ↦ exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet_of_continuous hf hx hb
+
+variable (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x) (hf : Continuous f) (hpq : p ≠ q)
+  {b : ℝ} (hb : b ∈ Ioo (f q) (f p))
+
+/-- A point on the level represents the class of its orbit. -/
+@[simp]
+theorem connectingOrbitHomeomorphLevelSlice_symm_apply
+    (x : ↥(unstableSet φ p ∩ stableSet φ q ∩ {x | f x = b})) :
+    (connectingOrbitHomeomorphLevelSlice hlt hf hpq hb).symm x =
+      Quotient.mk _ ⟨x.val, x.property.1⟩ := by
+  rw [connectingOrbitHomeomorphLevelSlice, orbitQuotientHomeomorphLevelSlice_symm_apply]
+
+/-- The class of the orbit of `x` is represented by its point at the crossing time of the level. -/
+@[simp]
+theorem coe_connectingOrbitHomeomorphLevelSlice_mk (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
+    (connectingOrbitHomeomorphLevelSlice hlt hf hpq hb (Quotient.mk _ x) : X) =
+      φ (levelCrossingTime φ f b x) x := by
+  rw [connectingOrbitHomeomorphLevelSlice, coe_orbitQuotientHomeomorphLevelSlice_mk]
+
+end Connecting
 
 end Flow

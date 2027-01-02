@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Range and codomain restrictions of `⋆`-algebra homomorphisms, and suprema of `⋆`-subalgebras
@@ -37,6 +38,8 @@ image of a group homomorphism into the unitary group is the linear span of that 
 * `NonUnitalStarAlgHom.ker_codRestrict`, `NonUnitalStarAlgHom.ker_rangeRestrict`,
   `StarAlgHom.ker_codRestrict`, and `StarAlgHom.ker_rangeRestrict`: restricting the codomain or
   range preserves `TwoSidedIdeal.ker`.
+* `NonUnitalStarAlgHom.comap_ker`: the preimage of the kernel of `g` under `f` is the kernel of
+  `g.comp f`.
 * `NonUnitalStarAlgHom.exists_comp_eq_of_range_le`: if `φ.range ≤ ψ.range` with `ψ` injective,
   then `φ` factors as `ψ.comp g`.
 * `StarSubalgebra.iSup_toSubalgebra`: `(⨆ i, S i).toSubalgebra = ⨆ i, (S i).toSubalgebra`.
@@ -109,6 +112,20 @@ theorem ker_rangeRestrict (f : A →⋆ₙₐ[R] B) :
   f.ker_codRestrict f.range f.mem_range_self
 
 end Ker
+
+section Comap
+
+variable {R A B C : Type*} [Monoid R] [NonUnitalNonAssocRing A] [DistribMulAction R A] [Star A]
+  [NonUnitalNonAssocRing B] [DistribMulAction R B] [Star B]
+  [NonUnitalNonAssocRing C] [DistribMulAction R C] [Star C]
+
+/-- The preimage under `f` of the kernel of `g` is the kernel of `g.comp f`. -/
+theorem comap_ker (g : B →⋆ₙₐ[R] C) (f : A →⋆ₙₐ[R] B) :
+    TwoSidedIdeal.comap f (TwoSidedIdeal.ker g) = TwoSidedIdeal.ker (g.comp f) := by
+  ext x
+  rw [TwoSidedIdeal.mem_comap, TwoSidedIdeal.mem_ker, TwoSidedIdeal.mem_ker, comp_apply]
+
+end Comap
 
 end NonUnitalStarAlgHom
 
@@ -188,7 +205,28 @@ theorem iSup_toSubalgebra {ι : Sort*} (S : ι → StarSubalgebra R A) :
 
 end StarSubalgebra
 
+/-- Adjoining the unit along with the generators gives the underlying nonunital
+`⋆`-subalgebra of the unital `⋆`-subalgebra they generate. -/
+@[simp]
+theorem NonUnitalStarAlgebra.adjoin_insert_one (R : Type*) {A : Type*} [CommSemiring R]
+    [StarRing R] [Semiring A] [Algebra R A] [StarRing A] [StarModule R A] (s : Set A) :
+    NonUnitalStarAlgebra.adjoin R (insert 1 s) =
+      (StarAlgebra.adjoin R s).toNonUnitalStarSubalgebra := by
+  refine le_antisymm (NonUnitalStarAlgebra.adjoin_le
+    (Set.insert_subset (one_mem (StarAlgebra.adjoin R s)) (StarAlgebra.subset_adjoin R s))) ?_
+  let S := NonUnitalStarAlgebra.adjoin R (insert 1 s)
+  have h : insert 1 s ⊆ S := NonUnitalStarAlgebra.subset_adjoin R _
+  exact StarAlgebra.adjoin_le (S := S.toStarSubalgebra (h (Set.mem_insert _ _)))
+    ((Set.subset_insert _ _).trans h)
+
 namespace StarAlgebra
+
+/-- A set generating the entire algebra also generates it as a star algebra. -/
+theorem adjoin_eq_top_of_algebra_adjoin_eq_top {R A : Type*} [CommSemiring R] [StarRing R]
+    [Semiring A] [Algebra R A] [StarRing A] [StarModule R A] {s : Set A}
+    (hs : Algebra.adjoin R s = ⊤) : adjoin R s = ⊤ := by
+  rw [← StarSubalgebra.toSubalgebra_eq_top, adjoin_toSubalgebra, eq_top_iff, ← hs]
+  exact Algebra.adjoin_mono Set.subset_union_left
 
 open scoped Pointwise
 

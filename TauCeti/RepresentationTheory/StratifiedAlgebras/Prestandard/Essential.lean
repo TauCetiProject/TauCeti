@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Flags
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.SingletonStrata
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Criterion
+import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Orthogonality
 
 /-!
 # Standard stratification and the essential order
@@ -15,11 +17,23 @@ Standard stratification passes to every adapted order with the same labelled sta
 The essential order is the least presentation of the structure. Its refinements
 are exactly the standardly stratified orders with the same standard-filtered class.
 
+For a standard stratification on a partial order with injective-envelope marks,
+maps out of projective covers detect the same labels for proper and ordinary
+costandards. Thus the essential relation on singleton strata agrees with the
+one on individual labels.
+
 ## References
 
 * M. Flores, Y. Kimura and B. Rognerud,
   [Combinatorics of quasi-hereditary structures](https://arxiv.org/abs/2004.04726),
   Proposition 2.9 and Lemma 2.18 for the quasihereditary case.
+* V. Mazorchuk and E. Persson Westin,
+  *Essential orders on stratified algebras with duality and S-subcategories in 𝒪*,
+  [preprint](https://arxiv.org/abs/2011.11492), J. Pure Appl. Algebra 226 (2022),
+  §2.2, for the two support conditions.
+* T. Conde and J. Külshammer, *Exact Borel subalgebras, idempotent quotients
+  and idempotent subalgebras*, [Definition 2.5](https://doi.org/10.1007/s00209-026-04005-8),
+  for the essential order on individual labels.
 -/
 
 public section
@@ -42,6 +56,15 @@ variable (h : IsStandardlyStratified D)
   [∀ i, Injective (E i)]
 
 include h hι
+
+/-- For a standard stratification on a partial order with injective-envelope marks,
+the essential relation on singleton strata agrees with the one defined using
+ordinary costandards. -/
+theorem stratumEssentialLE_id : stratumEssentialLE D ι id = essentialLE D E :=
+  stratumEssentialLE_id_of_same_support fun i j ↦
+    h.isAdapted.exists_hom_properCostandard_ne_zero_iff j
+      (fun _ ↦ (hι j).mono) (fun k _ ↦ ⟨ι k, hι k⟩) (fun _ _ ↦ inferInstance)
+      (fun _ _ ↦ le_antisymm) (h.hasFiniteFlag_P i)
 
 /-- A partial order refines the essential order exactly when it is standardly stratified
 and gives the same standard-filtered class for the chosen exact structure. -/

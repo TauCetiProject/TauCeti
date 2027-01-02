@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.DualNumber
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Products, nilpotency and ring homomorphisms out of trivial square-zero extensions
@@ -42,7 +43,12 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 * `TrivSqZeroExt.snd_mul_of_isCentralScalar`: the `M`-component of a product when the two actions
   of `R` on `M` agree.
 * `TrivSqZeroExt.fstHom_comp_inlAlgHom`: `(fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R`.
+* `TrivSqZeroExt.fstHom_comp_map_restrictScalars`: the map `R ⊕ M → R ⊕ N` induced by a linear map
+  commutes with the projections to `R`, over any ring of scalars `k`.
 * `TrivSqZeroExt.isNilpotent_sub_inl_fst`: `y - inl y.fst` is nilpotent.
+* `TrivSqZeroExt.kerIdeal_le_nilradical`: the ideal `M` consists of nilpotent elements.
+* `TrivSqZeroExt.algHom_eq_fstHom`: over a reduced `R`, the projection is the only `R`-algebra
+  homomorphism `TrivSqZeroExt R M → R`.
 * `Ideal.kerIdeal_sup_map_inlHom`: `M ⊔ I.map inlHom = I ⊕ M`.
 * `TrivSqZeroExt.liftOfMulEqZero_apply`: the value of the lift at `(b, v)` is
   `φ b + ∑ j, φ (v j) * L j`.
@@ -54,6 +60,14 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 public section
 
 namespace TrivSqZeroExt
+
+/-- The first inclusion is not surjective when the second factor is nontrivial. -/
+@[simp] theorem not_surjective_inl (R M : Type*) [Nonempty R] [Zero M] [Nontrivial M] :
+    ¬ Function.Surjective (inl : R → TrivSqZeroExt R M) := by
+  intro h
+  have hs := snd_surjective.comp h
+  rw [snd_comp_inl] at hs
+  exact not_subsingleton M (hs.isConst_iff.mp (fun _ _ ↦ rfl))
 
 /-- The sequence `M → TrivSqZeroExt R M → R` is exact. -/
 theorem exact_inr_fst (R M : Type*) [Zero R] :
@@ -104,6 +118,19 @@ theorem fstHom_comp_inlAlgHom (k R M : Type*) [CommSemiring k] [Semiring R] [Add
   ext
   simp
 
+/-- The algebra homomorphism `R ⊕ M → R ⊕ N` induced by a linear map, with scalars restricted to
+`k`, commutes with the projections to `R`. This is Mathlib's `TrivSqZeroExt.fstHom_comp_map` over a
+smaller ring of scalars. -/
+@[simp]
+theorem fstHom_comp_map_restrictScalars (k : Type*) {R M N : Type*} [CommSemiring k]
+    [CommSemiring R] [Algebra k R]
+    [AddCommMonoid M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M] [Module k M]
+    [IsScalarTower k R M] [IsScalarTower k Rᵐᵒᵖ M]
+    [AddCommMonoid N] [Module R N] [Module Rᵐᵒᵖ N] [IsCentralScalar R N] [Module k N]
+    [IsScalarTower k R N] [IsScalarTower k Rᵐᵒᵖ N] (f : M →ₗ[R] N) :
+    (fstHom k R N).comp ((map f).restrictScalars k) = fstHom k R M :=
+  AlgHom.ext (fst_map f)
+
 /-- Every element `y : TrivSqZeroExt R M` differs from `inl y.fst` by a nilpotent element. -/
 theorem isNilpotent_sub_inl_fst {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [Module Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M] (y : TrivSqZeroExt R M) :
@@ -111,6 +138,25 @@ theorem isNilpotent_sub_inl_fst {R M : Type*} [Ring R] [AddCommGroup M] [Module 
   have hy : y - inl y.fst = inr y.snd := by ext <;> simp
   rw [hy]
   exact isNilpotent_inr y.snd
+
+section CommSemiring
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Module Rᵐᵒᵖ M]
+  [IsCentralScalar R M]
+
+variable (R M) in
+/-- The ideal `M` of `TrivSqZeroExt R M`, the kernel of the projection to `R`, consists of nilpotent
+elements. -/
+theorem kerIdeal_le_nilradical : kerIdeal R M ≤ nilradical (TrivSqZeroExt R M) := fun x hx ↦ by
+  rw [(mem_kerIdeal_iff_inr R M x).1 hx]
+  exact isNilpotent_inr x.snd
+
+/-- Over a reduced commutative semiring `R`, the projection is the only `R`-algebra homomorphism
+`TrivSqZeroExt R M → R`. -/
+theorem algHom_eq_fstHom [IsReduced R] (φ : TrivSqZeroExt R M →ₐ[R] R) : φ = fstHom R R M :=
+  algHom_ext fun m ↦ by simpa using ((isNilpotent_inr m).map φ).eq_zero
+
+end CommSemiring
 
 variable {B C ι : Type*} [CommRing B] [CommRing C] [Fintype ι]
 

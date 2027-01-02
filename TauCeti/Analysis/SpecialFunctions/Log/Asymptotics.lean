@@ -12,7 +12,7 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
-# Asymptotics of the scale `x / log x`
+# Logarithmic asymptotics at zero and infinity
 
 The Chebyshev scale `x / log x` (and more generally `x / log x ^ n`) diverges, and it can be
 inverted asymptotically: if `u → ∞` and `u / log u ∼ v`, then taking logarithms gives
@@ -24,11 +24,18 @@ see a constant factor in `f`, and how a scale separation `log Y * (log m + log Y
 controls `log m` and `log Y` by `log U` once `Y` is large. For the scale `√(x log x)`, which also
 tends to infinity, `log √(x log x) ∼ log x / 2`.
 
+As `t → 0⁺`, we compare `log t` with constants and with affine functions of `log t`.
+
 ## Main declarations
+
+* `Real.isLittleO_const_log_nhdsGT_zero` — every constant is `o(log t)` as `t → 0⁺`.
+* `Real.isBigO_log_const_mul_log_add_const_nhdsGT_zero` — for `r ≠ 0`,
+  `log t = O(r * log t + c)` as `t → 0⁺`.
 
 * `TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop` — for `a < b` and `k : ℕ`,
   `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`.
 * `TauCeti.Real.isLittleO_sqrt_mul_log_sq` — `√x * log x ^ 2 = o(x)` as `x → +∞`.
+* `TauCeti.Real.isLittleO_log_div_log_sq_div` — `log x / x = o(log x ^ 2 / x)` as `x → +∞`.
 * `TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop` — a positive multiple of a
   positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
@@ -41,6 +48,8 @@ tends to infinity, `log √(x log x) ∼ log x / 2`.
 * `TauCeti.Real.tendsto_div_log_atTop` — `x / log x → ∞` as `x → ∞`.
 * `TauCeti.Real.tendsto_sqrt_mul_log_atTop`, `TauCeti.Real.tendsto_log_sqrt_mul_log_div_log` — as
   `x → ∞`, `√(x * log x) → ∞` and `log √(x * log x) / log x → 1 / 2`.
+* `TauCeti.Real.tendsto_sub_mul_log_mul` — if `f → ∞` and `f * g → c`, then
+  `(f - a * log f) * g → c` for every real `a`.
 * `TauCeti.Real.eventually_log_bounds_of_log_mul_log_add_log_le_log` — the scale separation
   `log Y * (log m + log Y) ≤ log U` eventually bounds `log m` by `δ * log U` and
   `max 1 D * log Y` by `log U`.
@@ -63,6 +72,23 @@ tends to infinity, `log √(x log x) ∼ log x / 2`.
 public section
 
 open Asymptotics Filter Topology
+
+namespace Real
+
+/-- Every constant is negligible compared with the logarithm as the argument tends to
+zero from the right. -/
+theorem isLittleO_const_log_nhdsGT_zero {c : ℝ} :
+    (fun _ : ℝ ↦ c) =o[𝓝[>] 0] Real.log :=
+  isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
+
+/-- Near zero on the right, any nonzero multiple of the logarithm plus a constant
+dominates the logarithm. -/
+theorem isBigO_log_const_mul_log_add_const_nhdsGT_zero {r : ℝ} (hr : r ≠ 0) (c : ℝ) :
+    Real.log =O[𝓝[>] 0] fun t ↦ r * Real.log t + c :=
+  ((isBigO_refl _ _).const_mul_right hr).trans
+    (isLittleO_const_log_nhdsGT_zero.const_mul_right hr).right_isBigO_add'
+
+end Real
 
 namespace TauCeti.Real
 
@@ -91,6 +117,13 @@ theorem isLittleO_sqrt_mul_log_sq :
     (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
   simpa [Real.sqrt_eq_rpow] using
     isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
+
+/-- As `x → ∞`, `log x / x` is of lower order than `log x ^ 2 / x`. -/
+theorem isLittleO_log_div_log_sq_div :
+    (fun x : ℝ ↦ Real.log x / x) =o[atTop] fun x ↦ Real.log x ^ 2 / x := by
+  refine ((Real.isLittleO_const_log_atTop (c := 1)).mul_isBigO
+    (isBigO_refl (fun x : ℝ ↦ Real.log x / x) atTop)).congr (fun x ↦ one_mul _) fun x ↦ ?_
+  ring
 
 /-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
 theorem tendsto_const_mul_abs_rpow_div_log_abs_atTop {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :
@@ -234,6 +267,19 @@ theorem tendsto_div_log_log_div_div_log_log_of_tendsto_div {α : Type*} {l : Fil
   have h := hfg.div (tendsto_log_log_div_log_log_of_tendsto_div hc hfg hg) one_ne_zero
   rw [div_one] at h
   exact h.congr fun x ↦ div_div_div_comm ..
+
+/-- A logarithmic shift of a factor that tends to infinity does not change the limit of a product:
+if `f → ∞` and `f * g → c`, then `(f - a * log f) * g → c` for every real `a`. -/
+theorem tendsto_sub_mul_log_mul {α : Type*} {l : Filter α} {f g : α → ℝ} {c : ℝ}
+    (hf : Tendsto f l atTop) (hfg : Tendsto (fun x ↦ f x * g x) l (𝓝 c)) (a : ℝ) :
+    Tendsto (fun x ↦ (f x - a * Real.log (f x)) * g x) l (𝓝 c) := by
+  have hlog : Tendsto (fun x ↦ Real.log (f x) / f x) l (𝓝 0) :=
+    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hf
+  have h := hfg.sub ((hlog.mul hfg).const_mul a)
+  rw [zero_mul, mul_zero, sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [hf.eventually_ne_atTop 0] with x hx
+  field_simp
 
 end TauCeti.Real
 

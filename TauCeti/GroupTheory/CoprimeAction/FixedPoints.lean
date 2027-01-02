@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Frattini
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Conj
+public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Algebra.Group.End
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Supplement
@@ -43,6 +46,17 @@ needs only `|H|` coprime to `|S|` and `S` or `H` solvable. Passing to the larges
 subgroup of `H`, so does every coset `g H` of any subgroup `H` with `s • g ∈ g H` for all `s`.
 These counts are what compare the `S`-invariant characters of `Γ` with the characters of `C`.
 
+For subgroups acting by conjugation in a finite group `Γ` there is a consequence for the Frattini
+subgroup `Φ(Γ)`. If `⁅A, P⁆ ≤ Φ(Γ)` has order coprime to `|A|`, then every element of `P` is the
+product of an element of `C_Γ(A)` and one of `Φ(Γ)`. If moreover `P` and the normalizer of `A`
+generate `Γ`, this normalizer is therefore `Γ`, so `⁅A, P⁆ ≤ A` is trivial and `A` centralizes `P`.
+
+For a coprime action of `S` on `Γ` with `S` or `Γ` solvable, an `S`-invariant conjugacy class of
+subgroups of `Γ` contains an `S`-invariant subgroup. Suppose `N` is an `S`-invariant subgroup of
+order coprime to `|S|`, with `S` or `N` solvable. Two `S`-invariant subgroups conjugate by an
+element of `N` are then conjugate by an element of `N ⊓ C`. If `N` is also normal, `C` maps onto
+the fixed points of `Γ ⧸ N`.
+
 ## Main results
 
 * `TauCeti.exists_forall_inr_smul_inl_smul_eq_of_coprime`: an `S`-invariant `X`-orbit contains an
@@ -56,9 +70,24 @@ These counts are what compare the `S`-invariant characters of `Γ` with the char
 * `TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`: a left coset `g H` of a
   subgroup of order coprime to `|S|` with `s • g ∈ g H` for all `s` (for `S`-invariant `H`, an
   `S`-invariant coset) meets `C_Γ(S)`.
+* `TauCeti.exists_mem_centralizer_inv_mul_mem_of_coprime`: the same for a subgroup `K` acting by
+  conjugation, whose fixed points are the centralizer of `K`.
+* `TauCeti.le_centralizer_of_commutator_le_frattini_of_coprime`: in a finite group, if
+  `⁅A, P⁆ ≤ Φ(Γ)` has order coprime to `|A|`, and `P` and the normalizer of `A` generate `Γ`, then
+  `A` centralizes `P`.
 * `TauCeti.bijOn_conjClasses_map_subtype_fixedPoints_subgroup_of_coprime` and
   `TauCeti.natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime`:
   the conjugacy classes of `C_Γ(S)` correspond to the `S`-invariant conjugacy classes of `Γ`.
+* `TauCeti.exists_forall_smul_conj_smul_eq_of_coprime`: an `S`-invariant conjugacy class of
+  subgroups of `Γ` contains an `S`-invariant subgroup when the action is coprime and `S` or `Γ`
+  is solvable.
+* `TauCeti.exists_mem_inf_fixedPoints_subgroup_conj_smul_eq_of_coprime`: `S`-invariant subgroups
+  conjugate in an `S`-invariant `N` of order coprime to `|S|` are conjugate by an element of
+  `N ⊓ C_Γ(S)` if `S` or `N` is solvable.
+* `TauCeti.map_fixedPoints_subgroup_of_coprime`,
+  `QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime`:
+  an equivariant surjection maps the fixed points of its domain onto those of its codomain if
+  its kernel has order coprime to `|S|` and `S` or the kernel is solvable.
 
 ## References
 
@@ -249,6 +278,31 @@ theorem natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasse
     (Nat.card_congr ((bijOn_conjClasses_map_subtype_fixedPoints_subgroup_of_coprime hcop
       hsolv).equiv _))
 
+/-- **An `S`-invariant conjugacy class of subgroups of `Γ` contains an `S`-invariant subgroup**, for
+an action of `S` on `Γ` of coprime order with `S` or `Γ` solvable: if `s • H` is conjugate to `H`
+for every `s`, then some conjugate of `H` is `S`-invariant. -/
+theorem exists_forall_smul_conj_smul_eq_of_coprime
+    (hcop : Nat.Coprime (Nat.card S) (Nat.card Γ))
+    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable Γ) {H : Subgroup Γ}
+    (hH : ∀ s : S, ∃ x : Γ, s • H = MulAut.conj x • H) :
+    ∃ x : Γ, ∀ s : S, s • MulAut.conj x • H = MulAut.conj x • H := by
+  -- `Γ ⋊ S` acts on the subgroups of `Γ`, `Γ` by conjugation and `S` through its action.
+  let _ : MulAction (Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) (Subgroup Γ) :=
+    MulAction.compHom (Subgroup Γ) conjMulAut
+  have hinl (x : Γ) (K : Subgroup Γ) :
+      (inl x : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • K = MulAut.conj x • K := by
+    rw [MulAction.compHom_smul_def, conjMulAut, lift_inl]
+  have hinr (s : S) (K : Subgroup Γ) :
+      (inr s : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • K = s • K := by
+    rw [MulAction.compHom_smul_def, conjMulAut, lift_inr]
+    ext y
+    simp only [Subgroup.mem_smul_pointwise_iff_exists, MulAut.smul_def,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
+  obtain ⟨x, hx⟩ := exists_forall_inr_smul_inl_smul_eq_of_coprime
+    (φ := MulDistribMulAction.toMulAut S Γ) hcop hsolv (ω := H) fun s => by
+      simpa only [hinl, hinr] using hH s
+  exact ⟨x, fun s => by simpa only [hinl, hinr] using hx s⟩
+
 end Conjugation
 
 section Translation
@@ -313,6 +367,118 @@ theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime {H : Subgroup Γ}
       Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hle))
     hg₀
   exact ⟨c, hc, hle hgc⟩
+
+/-- **Coprime centralizers cover fixed cosets.** Let `K` and `H` be subgroups of coprime order, one
+of them solvable. If `g⁻¹ * (k * g * k⁻¹) ∈ H` for every `k ∈ K`, then the coset `g H` contains an
+element centralizing `K`. This is `exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime` for the
+conjugation action of `K`. -/
+theorem exists_mem_centralizer_inv_mul_mem_of_coprime {K H : Subgroup Γ}
+    (hcop : Nat.Coprime (Nat.card K) (Nat.card H))
+    (hsolv : Group.IsSolvable K ∨ Group.IsSolvable H)
+    {g : Γ} (hg : ∀ k ∈ K, g⁻¹ * (k * g * k⁻¹) ∈ H) :
+    ∃ c ∈ Subgroup.centralizer (K : Set Γ), g⁻¹ * c ∈ H := by
+  let S : Subgroup (ConjAct Γ) := K.map ((ConjAct.toConjAct : Γ ≃* ConjAct Γ) : Γ →* ConjAct Γ)
+  let e : K ≃* S := (ConjAct.toConjAct : Γ ≃* ConjAct Γ).subgroupMap K
+  have he (k : K) (x : Γ) : e k • x = k * x * (k : Γ)⁻¹ := by
+    rw [Subgroup.smul_def, MulEquiv.coe_subgroupMap_apply, ConjAct.toConjAct_smul]
+  obtain ⟨c, hc, hgc⟩ := exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime (S := S) (g := g)
+    (Nat.card_congr e.toEquiv ▸ hcop)
+    (hsolv.imp_left fun (_ : Group.IsSolvable K) ↦
+      Group.isSolvable_of_isSolvable_injective (f := e.symm.toMonoidHom)
+        (by simpa using e.symm.injective))
+    fun s ↦ by
+      obtain ⟨k, rfl⟩ := e.surjective s
+      rw [he]
+      exact hg k k.property
+  refine ⟨c, Subgroup.mem_centralizer_iff.mpr fun k hk ↦ mul_inv_eq_iff_eq_mul.mp ?_, hgc⟩
+  rw [← he ⟨k, hk⟩]
+  exact (FixedPoints.mem_subgroup S Γ c).mp hc _
+
+/-- **Coprime action modulo the Frattini subgroup.** Let `A` and `P` be subgroups of a finite group
+`Γ` such that `P` and the normalizer of `A` generate `Γ`. If the subgroup `⁅A, P⁆` lies in the
+Frattini subgroup of `Γ` and has order coprime to that of `A`, then `A` centralizes `P`. -/
+theorem le_centralizer_of_commutator_le_frattini_of_coprime [Finite Γ] {A P : Subgroup Γ}
+    (hcop : Nat.Coprime (Nat.card A) (Nat.card (⁅A, P⁆ : Subgroup Γ)))
+    (hP : P ⊔ Subgroup.normalizer (A : Set Γ) = ⊤) (hAP : ⁅A, P⁆ ≤ frattini Γ) :
+    A ≤ Subgroup.centralizer (P : Set Γ) := by
+  have := frattini_nilpotent (G := Γ)
+  have hsolv : Group.IsSolvable (⁅A, P⁆ : Subgroup Γ) :=
+    Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hAP)
+  -- By coprime action the centralizer of `A` covers `P` modulo the Frattini subgroup.
+  have hle : P ≤ Subgroup.normalizer (A : Set Γ) ⊔ frattini Γ := fun x hx ↦ by
+    obtain ⟨c, hc, hxc⟩ := exists_mem_centralizer_inv_mul_mem_of_coprime hcop (.inr hsolv)
+      (g := x) fun k hk ↦ by
+        rw [Subgroup.commutator_comm A P]
+        simpa [commutatorElement_def, mul_assoc] using
+          Subgroup.commutator_mem_commutator (inv_mem hx) hk
+    have hx' : x = c * (x⁻¹ * c)⁻¹ := by simp
+    rw [hx']
+    exact Subgroup.mul_mem_sup (Subgroup.centralizer_le_normalizer _ hc) (hAP (inv_mem hxc))
+  -- So `A` is normal, and `⁅A, P⁆` is a subgroup of `A` of order coprime to that of `A`.
+  have hA : A.Normal := Subgroup.normalizer_eq_top_iff.mp <| frattini_nongenerating <|
+    top_le_iff.mp (hP.ge.trans (sup_le hle le_sup_left))
+  exact Subgroup.commutator_eq_bot_iff_le_centralizer.mp
+    ((Subgroup.disjoint_of_coprime_natCard hcop).eq_bot_of_ge (Subgroup.commutator_le_left A P))
+
+/-- **`S`-invariant subgroups that are conjugate by an element of `N` are conjugate by an element of
+`N` fixed by `S`**, for an action of `S` on `Γ` and an `S`-invariant subgroup `N` of order coprime
+to `|S|`, with `S` or `N` solvable. Nothing is assumed about the order of `Γ`. -/
+theorem exists_mem_inf_fixedPoints_subgroup_conj_smul_eq_of_coprime {N H K : Subgroup Γ}
+    (hcop : Nat.Coprime (Nat.card S) (Nat.card N))
+    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable N) (hN : ∀ s : S, s • N = N)
+    (hH : ∀ s : S, s • H = H) (hK : ∀ s : S, s • K = K) (h : ∃ g ∈ N, MulAut.conj g • H = K) :
+    ∃ c ∈ N ⊓ FixedPoints.subgroup S Γ, MulAut.conj c • H = K := by
+  obtain ⟨g, hgN, hg⟩ := h
+  -- The elements of `N` conjugating `H` to `K` form a coset of the normalizer `M` of `H` in `N`.
+  let M : Subgroup Γ := N ⊓ (stabilizer (MulAut Γ) H).comap MulAut.conj
+  have hMN : M ≤ N := inf_le_left
+  have hM {x : Γ} : x ∈ M ↔ x ∈ N ∧ MulAut.conj x • H = H := by
+    simp only [M, Subgroup.mem_inf, Subgroup.mem_comap, mem_stabilizer_iff]
+  have hmem (s : S) : g⁻¹ * (s • g) ∈ M := by
+    refine hM.2 ⟨N.mul_mem (N.inv_mem hgN) ?_, ?_⟩
+    · exact hN s ▸ Subgroup.smul_mem_pointwise_smul g s N hgN
+    · have hs : MulAut.conj (s • g) • H = K := by
+        simpa only [Subgroup.smul_conj_smul, hH, hK] using congrArg (s • ·) hg
+      rw [map_mul, mul_smul, hs, ← hg, map_inv, inv_smul_smul]
+  obtain ⟨c, hc, hcM⟩ := exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime
+    (hcop.coprime_dvd_right (Subgroup.card_dvd_of_le hMN))
+    (hsolv.imp_right fun (_ : Group.IsSolvable N) =>
+      Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hMN)) hmem
+  refine ⟨c, ⟨?_, hc⟩, ?_⟩
+  · simpa using N.mul_mem hgN (hMN hcM)
+  · have := (hM.1 hcM).2
+    rwa [map_mul, mul_smul, map_inv, inv_smul_eq_iff, hg] at this
+
+/-- **The fixed points of a quotient are the images of fixed points**: for an action of `S` on `Γ`
+and an `S`-equivariant surjection `f : Γ →* Γ'` whose kernel has order coprime to `|S|`, with `S` or
+the kernel solvable, `f` maps `C_Γ(S)` onto `C_Γ'(S)`. -/
+theorem map_fixedPoints_subgroup_of_coprime {Γ' : Type*} [Group Γ'] [MulDistribMulAction S Γ']
+    {f : Γ →* Γ'} (hf : Function.Surjective f) (hfS : ∀ (s : S) (x : Γ), f (s • x) = s • f x)
+    (hcop : Nat.Coprime (Nat.card S) (Nat.card f.ker))
+    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable f.ker) :
+    (FixedPoints.subgroup S Γ).map f = FixedPoints.subgroup S Γ' := by
+  refine le_antisymm ?_ fun y hy => ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    exact (FixedPoints.mem_subgroup S Γ' _).2 fun s => by
+      rw [← hfS, (FixedPoints.mem_subgroup S Γ x).1 hx s]
+  · obtain ⟨g, rfl⟩ := hf y
+    obtain ⟨c, hc, hgc⟩ := exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime hcop hsolv
+      (g := g) fun s => by
+        rw [MonoidHom.mem_ker, map_mul, map_inv, hfS, (FixedPoints.mem_subgroup S Γ' _).1 hy s,
+          inv_mul_cancel]
+    exact ⟨c, hc, (inv_mul_eq_one.1 (by simpa [MonoidHom.mem_ker] using hgc)).symm⟩
+
+/-- **The fixed points of `Γ ⧸ N` are the images of the fixed points of `Γ`**, for an action of `S`
+on `Γ` and an `S`-invariant normal subgroup `N` of order coprime to `|S|`, with `S` or `N`
+solvable. Nothing is assumed about the order of `Γ`. -/
+theorem _root_.QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime (N : Subgroup Γ) [N.Normal]
+    [QuotientAction S N]
+    (hcop : Nat.Coprime (Nat.card S) (Nat.card N))
+    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable N) :
+    (FixedPoints.subgroup S Γ).map (QuotientGroup.mk' N) = FixedPoints.subgroup S (Γ ⧸ N) :=
+  map_fixedPoints_subgroup_of_coprime (QuotientGroup.mk'_surjective N)
+    (fun s x => (MulAction.Quotient.smul_mk N s x).symm)
+    (by rwa [QuotientGroup.ker_mk']) (by rwa [QuotientGroup.ker_mk'])
 
 end Translation
 

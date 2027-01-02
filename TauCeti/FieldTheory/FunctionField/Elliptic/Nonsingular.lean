@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Singular
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Singular
 public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import TauCeti.FieldTheory.FunctionField.Elliptic.NormalForm
 
@@ -15,7 +16,8 @@ public import TauCeti.FieldTheory.FunctionField.Elliptic.NormalForm
 Let `x` and `y` be Weierstrass coordinates at a place `P` of degree one of a function field
 `F / k`: they have pole divisors `2P` and `3P` and satisfy the equation of a Weierstrass curve
 `W` over `k`.  This file shows that `W` has no singular point over `k` unless `F` has genus
-zero; over a perfect field this makes `W` an elliptic curve.
+zero; over a perfect field, or if `2` and `3` are invertible in `k`, this makes `W` an elliptic
+curve.
 
 The argument is the classical one.  If `(x₀, y₀) ∈ k²` is a singular point of `W`, then the
 Taylor expansion of the Weierstrass equation at it reads `Y² + a₁XY = X³ + (3x₀ + a₂)X²` for
@@ -25,7 +27,8 @@ generate `F`, so does `z`, and `F` has genus zero.
 
 Over a perfect field a singular Weierstrass curve always has a rational singular point
 (`WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero`), so the Weierstrass curve of a
-genus-one function field is elliptic.  Over an imperfect field a singular point need not be
+genus-one function field is elliptic.  The same holds over every field in which `2` and `3` are
+invertible.  Over an imperfect field of characteristic two or three a singular point need not be
 rational (for `y² = x³ + t` over `𝔽₂(t)` it is `(0, √t)`), and the argument gives no information
 there.  For two of the normal forms, nonsingularity has a form that needs no perfectness: the
 cubic of `Y² = X³ + a₂X² + a₄X + a₆` is squarefree, because a double root of it is a rational
@@ -36,12 +39,11 @@ singular.
 
 * `TauCeti.Place.IsWeierstrassCoordinates.adjoin_div_eq_top_of_isSingular`: at a rational
   singular point `(x₀, y₀)` of `W`, the slope `(y - y₀) / (x - x₀)` generates `F`.
-* `TauCeti.Place.IsWeierstrassCoordinates.transcendental_div_of_isSingular`: that slope is
-  transcendental, since `x ∈ k(z)` and `x` is transcendental. For a function field `F` with a place
-  of degree one, together with the previous theorem this makes `F` a rational function field.
 * `TauCeti.Place.IsWeierstrassCoordinates.genus_eq_zero_of_isSingular`: so `F` has genus zero.
 * `TauCeti.Place.IsWeierstrassCoordinates.isElliptic`: over a perfect field, the Weierstrass
   curve of a function field of nonzero genus is elliptic.
+* `TauCeti.Place.IsWeierstrassCoordinates.isElliptic_of_two_ne_zero_of_three_ne_zero`: the same
+  over a field in which `2` and `3` are invertible.
 * `TauCeti.Place.IsWeierstrassCoordinates.squarefree_of_isCharNeTwoNF` and
   `TauCeti.Place.IsWeierstrassCoordinates.a₆_ne_zero_of_isCharTwoJNeZeroNF`: the
   nonsingularity conditions of the normal forms `Y² = X³ + a₂X² + a₄X + a₆` and
@@ -74,63 +76,13 @@ variable {P : Place k F} {W : WeierstrassCurve k} {x y : F}
   (h : P.IsWeierstrassCoordinates W x y)
 include h
 
-/-- At a rational singular point, `x` and `y` lie in `k(z)` for the slope
-`z = (y - y₀) / (x - x₀)`. -/
-private theorem mem_adjoin_div_of_isSingular {x₀ y₀ : k} (hs : W.toAffine.IsSingular x₀ y₀) :
-    x ∈ k⟮(y - algebraMap k F y₀) / (x - algebraMap k F x₀)⟯ ∧
-      y ∈ k⟮(y - algebraMap k F y₀) / (x - algebraMap k F x₀)⟯ := by
-  set X := x - algebraMap k F x₀ with hXdef
-  set z := (y - algebraMap k F y₀) / X
-  have hX0 : X ≠ 0 := sub_ne_zero.mpr fun hx ↦
-    h.transcendental_x (hx ▸ isAlgebraic_algebraMap x₀)
-  have hY : y - algebraMap k F y₀ = z * X := (div_mul_cancel₀ _ hX0).symm
-  -- The equation expanded at the singular point, divided by `X²`, gives
-  -- `X = z² + a₁z - (3x₀ + a₂)`; together with `y - y₀ = zX` this puts `x` and `y` in `k(z)`.
-  have hXz : X = z ^ 2 + algebraMap k F W.a₁ * z - algebraMap k F (3 * x₀ + W.a₂) := by
-    have key := (Affine.equation_iff_of_isSingular (hs.map (algebraMap k F)) x y).mp h.equation
-    simp only [Affine.map, map_a₁, map_a₂, ← map_ofNat (algebraMap k F) 3, ← map_mul,
-      ← map_add] at key
-    rw [← hXdef, hY] at key
-    have : X ^ 2 * (X - (z ^ 2 + algebraMap k F W.a₁ * z - algebraMap k F (3 * x₀ + W.a₂))) =
-        0 := by
-      linear_combination -key
-    exact sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_left (pow_ne_zero 2 hX0))
-  set K := k⟮z⟯
-  have hz : z ∈ K := IntermediateField.mem_adjoin_simple_self k z
-  have hXK : X ∈ K := by
-    rw [hXz]
-    exact K.sub_mem (K.add_mem (pow_mem hz 2) (K.mul_mem (K.algebraMap_mem _) hz))
-      (K.algebraMap_mem _)
-  have hxK : x ∈ K := by
-    have hx : x = X + algebraMap k F x₀ := (sub_add_cancel x _).symm
-    rw [hx]
-    exact K.add_mem hXK (K.algebraMap_mem x₀)
-  have hyK : y ∈ K := by
-    have hy : y = z * X + algebraMap k F y₀ := eq_add_of_sub_eq hY
-    rw [hy]
-    exact K.add_mem (K.mul_mem hz hXK) (K.algebraMap_mem y₀)
-  exact ⟨hxK, hyK⟩
-
 /-- **At a rational singular point the slope generates the function field**: if `(x₀, y₀)` is
 a singular point of `W` over `k`, then `F = k(z)` for `z = (y - y₀) / (x - x₀)`. -/
 theorem adjoin_div_eq_top_of_isSingular (hF : IsFunctionField k F) (hP : P.degree = 1)
     {x₀ y₀ : k} (hs : W.toAffine.IsSingular x₀ y₀) :
-    k⟮(y - algebraMap k F y₀) / (x - algebraMap k F x₀)⟯ = ⊤ := by
-  obtain ⟨hxK, hyK⟩ := h.mem_adjoin_div_of_isSingular hs
-  rw [eq_top_iff, ← h.adjoin_eq_top hF hP, IntermediateField.adjoin_le_iff]
-  exact Set.insert_subset_iff.mpr ⟨hxK, Set.singleton_subset_iff.mpr hyK⟩
-
-/-- At a rational singular point `(x₀, y₀)` of `W`, the slope `(y - y₀) / (x - x₀)` is
-transcendental over `k`: the transcendental `x` lies in `k(z)` for the slope `z`. -/
-theorem transcendental_div_of_isSingular
-    {x₀ y₀ : k} (hs : W.toAffine.IsSingular x₀ y₀) :
-    Transcendental k ((y - algebraMap k F y₀) / (x - algebraMap k F x₀)) := by
-  set z := (y - algebraMap k F y₀) / (x - algebraMap k F x₀)
-  -- `x` lies in `k(z)`, so `z` is transcendental together with `x`.
-  refine fun hz ↦ h.transcendental_x ?_
-  have := IntermediateField.isAlgebraic_adjoin_simple hz.isIntegral
-  have hx : x ∈ k⟮z⟯ := (h.mem_adjoin_div_of_isSingular hs).1
-  exact (Algebra.IsAlgebraic.isAlgebraic (⟨x, hx⟩ : k⟮z⟯)).algHom k⟮z⟯.val
+    k⟮(y - algebraMap k F y₀) / (x - algebraMap k F x₀)⟯ = ⊤ :=
+  Affine.adjoin_div_eq_top_of_isSingular hs h.equation
+    (h.adjoin_eq_top hF hP)
 
 /-- **A Weierstrass equation with a rational singular point defines a rational function
 field**: if `W` has a singular point over `k`, then `F` has genus zero. -/
@@ -146,6 +98,16 @@ theorem isElliptic [PerfectField k] (hF : IsFunctionField k F) (hP : P.degree = 
   -- Over a perfect field a vanishing discriminant produces a rational singular point.
   intro hΔ
   obtain ⟨x₀, y₀, hs⟩ := Affine.exists_isSingular_of_Δ_eq_zero W.toAffine hΔ
+  exact hg (h.genus_eq_zero_of_isSingular hF hP hs)
+
+/-- **The Weierstrass curve of a function field of nonzero genus is elliptic**, over a field in
+which `2` and `3` are invertible. The field need not be perfect. -/
+theorem isElliptic_of_two_ne_zero_of_three_ne_zero (hF : IsFunctionField k F) (hP : P.degree = 1)
+    (hg : genus k F ≠ 0) (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0) : W.IsElliptic := by
+  rw [isElliptic_iff, isUnit_iff_ne_zero]
+  intro hΔ
+  obtain ⟨x₀, y₀, hs⟩ :=
+    Affine.exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero W.toAffine h2 h3 hΔ
   exact hg (h.genus_eq_zero_of_isSingular hF hP hs)
 
 /-- **The nonsingularity condition of the normal form `Y² = X³ + a₂X² + a₄X + a₆`**: for a

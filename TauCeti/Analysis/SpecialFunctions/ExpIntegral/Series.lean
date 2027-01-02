@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
 import TauCeti.NumberTheory.Harmonic.Basic
 
@@ -41,7 +43,9 @@ origin. Throughout, `z` ranges over `slitPlane`, where `E_p` is the principal br
 * `TauCeti.tendsto_mul_expIntegralE_zero`: `z E_q(z) → 0` as `z → 0` for `Re q > 0`;
 * `TauCeti.tendsto_expIntegralE_zero` and `TauCeti.continuousOn_update_expIntegralE_zero`:
   DLMF 8.19.6, `E_p(z) → 1/(p − 1)` as `z → 0` for `Re p > 1`, so that the extension of `E_p` by
-  `E_p(0) = 1/(p − 1)` is continuous on `slitPlane ∪ {0}`.
+  `E_p(0) = 1/(p − 1)` is continuous on `slitPlane ∪ {0}`;
+* `TauCeti.update_expIntegralE_zero_eq_integral`: for `Re p > 1`, that extension is
+  `∫₁^∞ e^{−zt} t^{−p} dt` on the closed half-plane `Re z ≥ 0`.
 
 The remaining special values of the section, DLMF 8.19.5 (`E₀(z) = e^{−z}/z`), 8.4.4
 (`Γ(0, z) = E₁(z)`) and 8.4.13 (`Γ(1 − n, z) = z^{1−n} E_n(z)`), are
@@ -553,5 +557,40 @@ theorem continuousOn_update_expIntegralE_zero {p : ℂ} (hp : 1 < p.re) :
     refine ((continuousAt_update_of_ne hz0).2 ?_).continuousWithinAt
     exact (differentiableOn_expIntegralE p).continuousOn.continuousAt
       (isOpen_slitPlane.mem_nhds hz')
+
+/-- **DLMF 8.19.3 on the closed half-plane**: for `Re p > 1` and `Re z ≥ 0`, the extension of `E_p`
+by `E_p(0) = 1/(p − 1)` is `∫₁^∞ e^{−zt} t^{−p} dt`. For `Re z > 0` and every `p` see
+`TauCeti.expIntegralE_eq_integral`. -/
+theorem update_expIntegralE_zero_eq_integral {p z : ℂ} (hp : 1 < p.re) (hz : 0 ≤ z.re) :
+    Function.update (expIntegralE p) 0 (p - 1)⁻¹ z =
+      ∫ t in Ioi (1 : ℝ), cexp (-(z * t)) * (t : ℂ) ^ (-p) := by
+  -- both sides are the limits of their values at `z + ε` as `ε → 0+`
+  have hre {ε : ℝ} (hε : 0 < ε) : 0 < (z + ε).re := by
+    rw [add_re, ofReal_re]
+    exact add_pos_of_nonneg_of_pos hz hε
+  have hshift : Tendsto (fun ε : ℝ => z + ε) (𝓝[>] 0) (𝓝 z) := by
+    have h : Continuous fun ε : ℝ => z + ε := by fun_prop
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hmem : z ∈ insert 0 slitPlane := by
+    rw [mem_insert_iff, or_iff_not_imp_left]
+    exact mem_slitPlane_of_re_nonneg_of_ne_zero hz
+  have hleft := (continuousOn_update_expIntegralE_zero hp z hmem).tendsto.comp
+    (tendsto_nhdsWithin_iff.2 ⟨hshift, by
+      filter_upwards [self_mem_nhdsWithin] with ε hε
+      exact mem_insert_of_mem _ (mem_slitPlane_iff.2 (Or.inl (hre hε)))⟩)
+  have hright : Tendsto (fun ε : ℝ => ∫ t in Ioi (1 : ℝ), cexp (-((z + ε) * t)) * (t : ℂ) ^ (-p))
+      (𝓝[>] 0) (𝓝 (∫ t in Ioi (1 : ℝ), cexp (-(z * t)) * (t : ℂ) ^ (-p))) := by
+    refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence (fun t : ℝ => t ^ (-p.re))
+      (.of_forall fun ε => by fun_prop) ?_
+      (integrableOn_Ioi_rpow_of_lt (by linarith) one_pos) (.of_forall fun t => ?_)
+    · filter_upwards [self_mem_nhdsWithin] with ε hε
+      filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioi] with t ht
+      simpa only [mul_comm, neg_re] using
+        Complex.norm_cpow_mul_exp_neg_mul_le (-p) (hre hε).le (one_pos.trans ht)
+    · exact ((hshift.mul_const (t : ℂ)).neg.cexp).mul_const _
+  refine tendsto_nhds_unique (hleft.congr' ?_) hright
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have h0 : z + ε ≠ 0 := fun h => (hre hε).ne' (by rw [h, zero_re])
+  rw [Function.comp_apply, Function.update_of_ne h0, expIntegralE_eq_integral p (hre hε)]
 
 end TauCeti

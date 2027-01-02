@@ -292,6 +292,20 @@ def higherDirectImageBaseChangeTranspose :
       ((congrArg (· ≫ _) h₁).trans (Category.assoc _ _ _))).trans
       ((congrArg (_ ≫ ·) (h₂.symm.trans h₃)).trans (Category.assoc _ _ _).symm)
 
+-- Adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
+/-- On sections, the transposed base change map is natural in the coefficient module. -/
+lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_app_app_map
+    (w : CommSq g' f' f g) (q : ℕ) {N K : X.Modules} (k : N ⟶ K)
+    {V : Y.Opens} (x : Γ((f.higherDirectImage q).obj N, V)) :
+    ((higherDirectImageBaseChangeTranspose w.w q).app K).app V
+        (((f.higherDirectImage q).map k).app V x) =
+      ((f'.higherDirectImage q).map ((pullback g').map k)).app (g ⁻¹ᵁ V)
+        (((higherDirectImageBaseChangeTranspose w.w q).app N).app V x) := by
+  rw [Scheme.Modules.Hom.app_app_eq_of_comp_eq
+      ((higherDirectImageBaseChangeTranspose w.w q).naturality k) x,
+    Functor.comp_map, Functor.comp_map]
+  exact ConcreteCategory.congr_hom (pushforward_map_app g _ V) _
+
 /-- The transposed base change map restricts, on the presheaf `V ↦ H^q(f⁻¹ V, M)`, to the base
 change map of presheaves: it is the sheafification of pullback on cohomology. -/
 lemma higherDirectImagePresheafToSheaf_comp_higherDirectImageBaseChangeTranspose (M : X.Modules) :
@@ -320,6 +334,19 @@ def higherDirectImageBaseChange :
   Functor.whiskerRight (higherDirectImageBaseChangeTranspose h q) (Scheme.Modules.pullback g) ≫
     Functor.whiskerLeft (Scheme.Modules.pullback g' ⋙ f'.higherDirectImage q)
       (Scheme.Modules.pullbackPushforwardAdjunction g).counit
+
+/-- The higher direct image base change maps for two commutative squares with the same
+vertical arrows and equal horizontal arrows agree under the pullback identifications. -/
+@[reassoc]
+lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChange_congr
+    {g₁ g₂ : Y' ⟶ Y} {g₁' g₂' : X' ⟶ X}
+    (w₁ : CommSq g₁' f' f g₁) (w₂ : CommSq g₂' f' f g₂) (hg : g₁ = g₂) (hg' : g₁' = g₂')
+    (q : ℕ) (M : X.Modules) :
+    (pullbackCongr hg).hom.app _ ≫ (higherDirectImageBaseChange w₂.w q).app M =
+      (higherDirectImageBaseChange w₁.w q).app M ≫
+        (f'.higherDirectImage q).map ((pullbackCongr hg').hom.app M) := by
+  subst hg hg'
+  simp
 
 /-- The base change map is adjoint to `higherDirectImageBaseChangeTranspose`. -/
 lemma higherDirectImageBaseChange_app (M : X.Modules) :
@@ -408,18 +435,9 @@ theorem higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv 
   rw [higherDirectImageBaseChange_app_app_pullbackSectionsLE,
     higherDirectImageSectionsAddEquiv_eq_presheafToSheaf,
     higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf,
-    higherDirectImageSectionsAddEquiv_eq_presheafToSheaf]
-  -- Restriction from `g⁻¹ U` to `V` commutes with the passage from cohomology to sections of the
-  -- sheafification.
-  have h₁ := PresheafOfModules.naturality_apply
-    ((f'.higherDirectImagePresheafToSheaf q).app ((Scheme.Modules.pullback g').obj M))
-    (homOfLE hVU).op
-  have h₂ := NatTrans.naturality_apply
-    (f'.higherDirectImagePresheafToPresheafIso ((Scheme.Modules.pullback g').obj M) q).inv
-    (homOfLE hVU).op
-  rw [← cohomologyOnRes_comp _ q (f'.preimage_mono hVU) (preimage_preimage_eq_of_comp_eq h U).le,
+    ← cohomologyOnRes_comp _ q (f'.preimage_mono hVU) (preimage_preimage_eq_of_comp_eq h U).le,
     ConcreteCategory.comp_apply]
-  exact ((congrArg _ (h₂ _)).trans (h₁ _)).symm
+  exact (f'.higherDirectImageSectionsAddEquiv_cohomologyOnRes _ q hV hVU _).symm
 
 /-- For quasi-compact quasi-separated `f` and `f'`, quasi-coherent `M`, affine opens `U` of `Y` and
 `V ≤ g⁻¹ U` of `Y'` and a class `c ∈ H^q(f⁻¹ U, M)`,

@@ -48,6 +48,8 @@ with the markings, is canonically isomorphic to the chosen base change.
   isomorphisms for base change along the identity and along a composite.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.isoPullback`: the canonical isomorphism from
   a pointed family over `T` presented by a fibre product to the chosen base change.
+* `CategoryTheory.IsPullback.ofPrestableFamilyIsoPullback`: the same isomorphism for a pullback of
+  a prestable family, regarded as a pointed family without markings.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.reindexFunctor`: reindexing as a functor.
 
 ## Main results
@@ -403,6 +405,24 @@ theorem isoPullback_inv_hom (P : PointedPrestableFamily S n) (g : T ⟶ S)
     (isoPullback P g Q a ha hm).inv.hom = ha.isoPullback.inv := by
   unfold isoPullback
   rfl
+
+variable {X Y : Scheme.{u}} {fst : Y ⟶ X} {snd : Y ⟶ T} {f : X ⟶ S} {g : T ⟶ S}
+  [PrestableFamily f] [PrestableFamily snd] (h : IsPullback fst snd f g)
+
+/-- A pullback `snd` of a prestable family `f` along `g`, regarded as a pointed family without
+markings, is canonically isomorphic to the chosen base change of `f` along `g`. -/
+def _root_.CategoryTheory.IsPullback.ofPrestableFamilyIsoPullback :
+    ofPrestableFamily snd ≅ (ofPrestableFamily f).pullback g :=
+  -- `(ofPrestableFamily f).toBase` is `f` by definition (`ofPrestableFamily_toBase`), as for `snd`.
+  isoPullback _ g _ fst h fun i ↦ i.elim0
+
+@[simp]
+theorem _root_.CategoryTheory.IsPullback.ofPrestableFamilyIsoPullback_hom_hom :
+    h.ofPrestableFamilyIsoPullback.hom.hom = h.isoPullback.hom := isoPullback_hom_hom ..
+
+@[simp]
+theorem _root_.CategoryTheory.IsPullback.ofPrestableFamilyIsoPullback_inv_hom :
+    h.ofPrestableFamilyIsoPullback.inv.hom = h.isoPullback.inv := isoPullback_inv_hom ..
 
 /-- Reindexing the markings along an injection `e : Fin m ↪ Fin n` as a functor; a morphism of
 pointed families preserves in particular the reindexed markings. -/

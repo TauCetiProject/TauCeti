@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 public import TauCeti.NumberTheory.MulChar.LiftNorm
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
-import TauCeti.RingTheory.Norm.Minpoly
+import TauCeti.RingTheory.Norm.Minpoly.Basic
 
 /-!
 # The Hasse–Davenport lifting relation for Gauss sums

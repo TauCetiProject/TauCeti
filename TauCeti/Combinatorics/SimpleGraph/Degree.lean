@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Order.Lattice.Nat
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
@@ -37,6 +38,9 @@ The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate pa
 sequence. Its partial sums are `d*₁ + ⋯ + d*ₜ = ∑ₓ min(t, d(x))`, and its sum over
 `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
 
+The largest degree sum along an edge, `max_{xy ∈ E} (d(x) + d(y))`, is at most twice the maximum
+degree; it bounds the largest Laplacian eigenvalue from above (Anderson and Morley).
+
 For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
 closed neighbourhood of `v` yields the identity
 `∑ u ∈ G.neighborFinset v, d(u) + ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, (d(u) - 1) = 2m - n + 1`
@@ -45,10 +49,16 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
 ## Main definitions
 
 * `SimpleGraph.conjDegree G i`: the number of vertices of degree at least `i`.
+* `SimpleGraph.maxEdgeDegreeSum G`: the largest `d(x) + d(y)` over the edges `xy`, `0` without
+  edges.
 
 ## Main results
 
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
+* `SimpleGraph.maxEdgeDegreeSum_le_iff`: `maxEdgeDegreeSum` is at most `k` exactly when every edge
+  has degree sum at most `k`; it is at most `2Δ`
+  (`SimpleGraph.maxEdgeDegreeSum_le_two_mul_maxDegree`) and vanishes exactly without edges
+  (`SimpleGraph.maxEdgeDegreeSum_eq_zero_iff`).
 * `SimpleGraph.sum_conjDegree_eq_sum_min`: `d*₁ + ⋯ + d*ₜ = ∑ₓ min(t, d(x))`.
 * `SimpleGraph.conjDegree_eq_card`: `d*_q = #K` when exactly the vertices of `K` have degree at
   least `q`.
@@ -74,6 +84,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
   bounded.
 * `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
   least `k + 1` vertices.
+* `SimpleGraph.IsRegularOfDegree.eq_top_iff`: a `k`-regular graph is complete exactly when it has
+  `k + 1` vertices or no vertex.
 * `SimpleGraph.Connected.isRegularOfDegree_one_iff`: a connected graph is regular of degree one
   exactly when it has two vertices.
 * `SimpleGraph.card_filter_adj_le_degree`, `SimpleGraph.card_filter_adj_lt_degree`: a vertex has
@@ -226,6 +238,20 @@ theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype 
     [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (v : V) :
     k + 1 ≤ Fintype.card V :=
   h.degree_eq v ▸ G.degree_lt_card_verts v
+
+/-- A `k`-regular graph is complete exactly when it has `k + 1` vertices or no vertex. -/
+theorem IsRegularOfDegree.eq_top_iff {V : Type*} {G : SimpleGraph V} [Fintype V]
+    [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) :
+    G = ⊤ ↔ (0 < Fintype.card V → k + 1 = Fintype.card V) := by
+  rw [eq_top_iff_forall_isUniversal]
+  refine ⟨fun hG hn ↦ ?_, fun hk v ↦ ?_⟩
+  · obtain ⟨v⟩ := Fintype.card_pos_iff.1 hn
+    have hv := (G.degree_eq_card_sub_one v).2 (hG v)
+    rw [h.degree_eq] at hv
+    omega
+  · rw [← degree_eq_card_sub_one, h.degree_eq]
+    have := hk (Fintype.card_pos_iff.2 ⟨v⟩)
+    omega
 
 open Set in
 /-- A connected graph is regular of degree one exactly when it has two vertices. -/
@@ -458,6 +484,87 @@ theorem conjDegree_compl_add {i j : ℕ} (h : i + j = Fintype.card V) :
 
 end ConjDegree
 
+/-! ### The largest degree sum along an edge -/
+
+section MaxEdgeDegreeSum
+
+open Finset
+
+variable {V : Type*} (G : SimpleGraph V) [G.LocallyFinite] [Fintype G.edgeSet]
+
+/-- The largest value of `d(x) + d(y)` over the edges `xy` of `G`, and `0` for a graph without
+edges. The vertex set may be infinite. -/
+def maxEdgeDegreeSum : ℕ :=
+  G.edgeFinset.sup (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v))
+
+theorem maxEdgeDegreeSum_def : G.maxEdgeDegreeSum =
+    G.edgeFinset.sup (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v)) := (rfl)
+
+/-- `maxEdgeDegreeSum` is at most `k` exactly when `d(x) + d(y) ≤ k` for every edge `xy`. -/
+theorem maxEdgeDegreeSum_le_iff {k : ℕ} :
+    G.maxEdgeDegreeSum ≤ k ↔ ∀ x y, G.Adj x y → G.degree x + G.degree y ≤ k := by
+  simp only [maxEdgeDegreeSum_def, Finset.sup_le_iff, Sym2.forall, mem_edgeFinset, mem_edgeSet,
+    Function.comp_apply, Sym2.map_mk, Sym2.add_mk]
+
+/-- Every edge `xy` has `d(x) + d(y)` at most `maxEdgeDegreeSum`. -/
+theorem degree_add_degree_le_maxEdgeDegreeSum {x y : V} (h : G.Adj x y) :
+    G.degree x + G.degree y ≤ G.maxEdgeDegreeSum :=
+  (G.maxEdgeDegreeSum_le_iff.1 le_rfl) x y h
+
+/-- A graph with an edge has an edge `xy` attaining `d(x) + d(y) = maxEdgeDegreeSum`. -/
+theorem exists_adj_degree_add_degree_eq_maxEdgeDegreeSum (hG : G ≠ ⊥) :
+    ∃ x y, G.Adj x y ∧ G.degree x + G.degree y = G.maxEdgeDegreeSum := by
+  obtain ⟨x, y, he, hmax⟩ := Sym2.exists.mp (G.edgeFinset.exists_mem_eq_sup
+    (edgeFinset_nonempty.mpr hG)
+    (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v)))
+  exact ⟨x, y, by simpa using he, by simpa [maxEdgeDegreeSum_def] using hmax.symm⟩
+
+/-- `maxEdgeDegreeSum` is positive exactly when the graph has an edge. -/
+theorem maxEdgeDegreeSum_pos_iff : 0 < G.maxEdgeDegreeSum ↔ G ≠ ⊥ := by
+  rw [ne_bot_iff_exists_adj]
+  constructor
+  · contrapose!
+    intro hn
+    exact G.maxEdgeDegreeSum_le_iff.mpr fun x y h ↦ (hn x y h).elim
+  · rintro ⟨x, y, h⟩
+    exact (Nat.add_pos_left h.degree_pos_left _).trans_le
+      (G.degree_add_degree_le_maxEdgeDegreeSum h)
+
+/-- `maxEdgeDegreeSum` vanishes exactly on the graph without edges. -/
+@[simp]
+theorem maxEdgeDegreeSum_eq_zero_iff : G.maxEdgeDegreeSum = 0 ↔ G = ⊥ := by
+  exact not_iff_not.mp (Nat.pos_iff_ne_zero.symm.trans G.maxEdgeDegreeSum_pos_iff)
+
+variable {G} in
+/-- Isomorphic graphs have the same `maxEdgeDegreeSum`. -/
+theorem Iso.maxEdgeDegreeSum_eq {W : Type*} {H : SimpleGraph W} [H.LocallyFinite]
+    [Fintype H.edgeSet] (f : G ≃g H) : G.maxEdgeDegreeSum = H.maxEdgeDegreeSum := by
+  refine le_antisymm (G.maxEdgeDegreeSum_le_iff.2 fun x y h ↦ ?_)
+    (H.maxEdgeDegreeSum_le_iff.2 fun x y h ↦ ?_)
+  · rw [← f.degree_eq x, ← f.degree_eq y]
+    exact H.degree_add_degree_le_maxEdgeDegreeSum (f.map_adj_iff.2 h)
+  · rw [← f.symm.degree_eq x, ← f.symm.degree_eq y]
+    exact G.degree_add_degree_le_maxEdgeDegreeSum (f.symm.map_adj_iff.2 h)
+
+variable {G} in
+/-- On a nonempty regular graph the maximum edge degree sum is twice the regular degree. -/
+theorem IsRegularOfDegree.maxEdgeDegreeSum_eq [Nonempty V] {d : ℕ}
+    (h : G.IsRegularOfDegree d) : G.maxEdgeDegreeSum = 2 * d := by
+  by_cases hG : G = ⊥
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have hv := (G.degree_eq_zero_iff_notMem_support v).mpr (by simp [hG])
+    rw [G.maxEdgeDegreeSum_eq_zero_iff.mpr hG, ← h v, hv, mul_zero]
+  obtain ⟨x, y, _, heq⟩ := G.exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hG
+  rw [← heq, h x, h y, two_mul]
+
+end MaxEdgeDegreeSum
+
+/-- `maxEdgeDegreeSum` is at most twice the maximum degree. -/
+theorem maxEdgeDegreeSum_le_two_mul_maxDegree {V : Type*} (G : SimpleGraph V) [Fintype V]
+    [DecidableRel G.Adj] : G.maxEdgeDegreeSum ≤ 2 * G.maxDegree := by
+  rw [two_mul]
+  exact G.maxEdgeDegreeSum_le_iff.mpr fun x y _ ↦
+    Nat.add_le_add (G.degree_le_maxDegree x) (G.degree_le_maxDegree y)
 
 open Finset in
 /-- The degrees of the neighbours of `v` add up to `2m - n + 1` minus the sum of `d(u) - 1`

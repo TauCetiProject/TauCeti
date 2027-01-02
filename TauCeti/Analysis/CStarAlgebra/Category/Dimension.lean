@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal.Biproduct
 public import TauCeti.CategoryTheory.Dagger.RigidBiproduct
 import TauCeti.Analysis.CStarAlgebra.Category.Biproduct
 import TauCeti.Analysis.CStarAlgebra.Category.Idempotent
+import TauCeti.Analysis.CStarAlgebra.Category.Order
 
 /-!
 # Intrinsic dimension in C*-tensor categories
@@ -34,8 +35,9 @@ dimension is subadditive on finite biproducts.
 
 For an object with scalar endomorphisms, all these norm products agree. Consequently
 any pairing computes the intrinsic dimension. For arbitrary objects, a standard pairing attains
-the infimum with its squared coevaluation norm. If both the object and the tensor unit have
-scalar endomorphisms, a positive rescaling supplies such a standard pairing.
+the infimum with its squared coevaluation norm, and over a scalar tensor unit both of its loop
+values `coev† coev` and `ev ev†` are the intrinsic dimension. If both the object and the tensor
+unit have scalar endomorphisms, a positive rescaling supplies such a standard pairing.
 
 ## References
 
@@ -143,6 +145,11 @@ theorem TauCeti.one_le_intrinsicDimension [HasRightDual X] (hX : ¬IsZero X) :
   (le_intrinsicDimension_iff 1).2 fun _ _ ↦
     CStarCategory.one_le_norm_coevaluation_mul_norm_evaluation hX
 
+/-- The intrinsic dimension of a nonzero object with a right dual is positive. -/
+theorem TauCeti.intrinsicDimension_pos [HasRightDual X] (hX : ¬IsZero X) :
+    0 < intrinsicDimension X :=
+  zero_lt_one.trans_le (one_le_intrinsicDimension hX)
+
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
 /-- Zero objects have intrinsic dimension zero. -/
 theorem TauCeti.intrinsicDimension_eq_zero_of_isZero (hX : IsZero X) :
@@ -229,6 +236,23 @@ theorem CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_eq_norm_coeval
   rw [← hv, ← CStarCategory.norm_dagger v,
     ← CStarCategory.norm_self_comp_dagger η, ← hcross]
   exact CStarCategory.norm_comp_le _ _
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- For a standard pairing over a scalar tensor unit, `coev† coev` is the intrinsic dimension. -/
+theorem CategoryTheory.ExactPairing.IsStandard.coevaluation_comp_dagger_coevaluation
+    {P : ExactPairing X Y} (hP : P.IsStandard)
+    (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) :
+    η_ X Y ≫ dagger (η_ X Y) = (intrinsicDimension X : ℂ) • 𝟙 (𝟙_ C) := by
+  rw [CStarCategory.self_comp_dagger_eq_norm_sq_smul_id _ hC,
+    hP.intrinsicDimension_eq_norm_coevaluation_sq, Complex.ofReal_pow]
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- For a standard pairing over a scalar tensor unit, `ev ev†` is the intrinsic dimension. -/
+theorem CategoryTheory.ExactPairing.IsStandard.dagger_evaluation_comp_evaluation
+    {P : ExactPairing X Y} (hP : P.IsStandard)
+    (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) :
+    dagger (ε_ X Y) ≫ ε_ X Y = (intrinsicDimension X : ℂ) • 𝟙 (𝟙_ C) := by
+  rw [← hP.coevaluation_comp_dagger, hP.coevaluation_comp_dagger_coevaluation hC]
 
 /-- Over a scalar tensor unit, an object with scalar endomorphisms paired with `Y` admits
 a standard pairing with `Y` attaining intrinsic dimension with squared coevaluation norm. -/

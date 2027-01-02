@@ -9,12 +9,8 @@ public import TauCeti.Analysis.Fourier.Haar.Grid.Multiplier
 public import TauCeti.Analysis.Fourier.Haar.Randomized
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
-import TauCeti.Analysis.Fourier.Multiplier.Bidual
-import TauCeti.Analysis.Normed.Module.UMD.Duality
-import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
-import TauCeti.Analysis.Normed.Module.UMD.ScalarField
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Projection
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
@@ -101,6 +97,45 @@ theorem ae_existsUnique_mem_dyadicLineBand : ∀ᵐ ξ : ℝ, ∃! b, ξ ∈ dya
     · simpa [hξ', abs_of_neg (not_le.mp hξ')] using ht
   exact ⟨_, hm, fun _ hb ↦ pairwise_disjoint_dyadicLineBand.eq fun hd ↦
     disjoint_left.mp hd hb hm⟩
+
+/-- Each signed band is an interval, including on the negative half-line. -/
+theorem ordConnected_dyadicLineBand (b : Bool × ℤ) : (dyadicLineBand b).OrdConnected := by
+  have he : dyadicLineBand b = (fun x : ℝ ↦ if b.1 then x else -x) ⁻¹'
+      Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by ext; simp
+  rw [he]
+  by_cases hs : b.1 = true <;> simp only [hs, ↓reduceIte]
+  · exact ordConnected_Ioo.preimage_mono monotone_id
+  · exact ordConnected_Ioo.preimage_anti (f := fun x : ℝ ↦ -x) (fun _ _ h ↦ neg_le_neg h)
+
+/-- The absolute frequency of a point in a signed band lies strictly between
+the two dyadic radii of that scale. -/
+theorem abs_mem_Ioo_of_mem_dyadicLineBand {ξ : ℝ} {b : Bool × ℤ} (h : ξ ∈ dyadicLineBand b) :
+    |ξ| ∈ Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by
+  rw [mem_dyadicLineBand] at h
+  have hpos : 0 < (2 : ℝ) ^ b.2 := by positivity
+  split at h
+  · rwa [abs_of_pos (hpos.trans h.1)]
+  · rwa [abs_of_neg (neg_pos.mp (hpos.trans h.1))]
+
+/-- Finitely many signed bands cover almost all of a compact set avoiding zero. -/
+theorem _root_.IsCompact.exists_finset_dyadicLineBand {K : Set ℝ} (hc : IsCompact K) (h0 : 0 ∉ K) :
+    ∃ s : Finset (Bool × ℤ), ∀ᵐ ξ, ξ ∈ K → ∃ b ∈ s, ξ ∈ dyadicLineBand b := by
+  rcases K.eq_empty_or_nonempty with rfl | hK
+  · exact ⟨∅, by simp⟩
+  obtain ⟨x, hx, hmin⟩ := hc.exists_isMinOn hK continuous_abs.continuousOn
+  obtain ⟨y, hy, hmax⟩ := hc.exists_isMaxOn hK continuous_abs.continuousOn
+  have hpos : ∀ z ∈ K, 0 < |z| := fun z hz ↦ abs_pos.mpr (ne_of_mem_of_not_mem hz h0)
+  obtain ⟨l, hl⟩ := exists_mem_Ico_zpow (hpos x hx) (one_lt_two : (1 : ℝ) < 2)
+  obtain ⟨u, hu⟩ := exists_mem_Ico_zpow (hpos y hy) (one_lt_two : (1 : ℝ) < 2)
+  refine ⟨Finset.univ ×ˢ Finset.Icc l u, ?_⟩
+  filter_upwards [ae_existsUnique_mem_dyadicLineBand] with ξ hξ
+  intro hk
+  obtain ⟨b, hb, -⟩ := hξ
+  have ha := abs_mem_Ioo_of_mem_dyadicLineBand hb
+  have hmono := zpow_right_strictMono₀ (one_lt_two : (1 : ℝ) < 2)
+  have hlo := hmono.lt_iff_lt.mp ((hl.1.trans (hmin hk)).trans_lt ha.2)
+  have hhi := hmono.lt_iff_lt.mp ((ha.1.trans_le (hmax hk)).trans hu.2)
+  exact ⟨b, Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_Icc.mpr (by omega)⟩, hb⟩
 
 variable {ι X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {B C : ℝ≥0} {g : ℝ → X}
@@ -243,24 +278,48 @@ theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyad
         (fun i ↦ 𝓕⁻ (a i) x)) (.ofReal p) volume := by
   let q := Real.conjExponent p
   have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp
-  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
-  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hpq.symm.lt.le⟩
-  have hdual : FourierMultiplierBound (.ofReal q)
-      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X)) C := by
-    rw [fourierMultiplierBound_iff_norm_le,
-      fourierMultiplierNorm_scalar_dual (p := .ofReal p)
-        (measurable_rieszSymbol _).aestronglyMeasurable ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top]
-    exact h.norm_le
+  obtain ⟨hdual, hBdual⟩ := h.hilbert_and_cubeBound_dual hB hpq
   refine eLpNorm_sum_fourierInv_le_of_dual_randomized_bound hpq
     (fun i ↦ (isOpen_dyadicLineBand (b i)).measurableSet) ?_ ha hs hap
   intro v hv _ hvq
   simp_rw [neg_dyadicLineBand]
   refine hdual.eLpNorm_steinhausMoment_dyadicLineBand_le
-    (UMD.cubeBound_dual_iff.mpr hB) hpq.symm.lt.le ?_ hv hvq
+    hBdual hpq.symm.lt.le ?_ hv hvq
   intro i j hij
   apply hb
   simpa [Prod.ext_iff] using hij
+
+/-- A finite projection onto any selection of signed bands costs at most the product
+of the analysis and synthesis constants, independently of the number of bands. -/
+theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_dyadicLineBand_le {p : ℝ}
+    (h : FourierMultiplierBound (.ofReal p)
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hB : UMD.CubeBound ℂ X (.ofReal p) B) (hp : 1 < p)
+    (s : Finset (Bool × ℤ)) {a : ℝ → X} (ha : Integrable a)
+    (hap : MemLp (𝓕⁻ a) (ENNReal.ofReal p) volume) :
+    eLpNorm (∑ b ∈ s, 𝓕⁻ ((dyadicLineBand b).indicator a)) (.ofReal p) volume ≤
+      ((18 * C * B) ^ 2 : ℝ≥0) * eLpNorm (𝓕⁻ a) (.ofReal p) volume := by
+  let b : Fin s.card → Bool × ℤ := fun i ↦ s.equivFin.symm i
+  have hb : Injective b := Subtype.val_injective.comp s.equivFin.symm.injective
+  let g (i : Fin s.card) := (dyadicLineBand (b i)).indicator a
+  have hi (i) : Integrable (g i) := ha.indicator (isOpen_dyadicLineBand _).measurableSet
+  have hs (i) : ∀ᵐ ξ, ξ ∉ dyadicLineBand (b i) → g i ξ = 0 :=
+    .of_forall fun _ hξ ↦ indicator_of_notMem hξ _
+  have hm (i) : MemLp (𝓕⁻ (g i)) (.ofReal p) := by
+    have hproj := h.indicator_ordConnected_id (ENNReal.one_le_ofReal.mpr hp.le)
+      (ordConnected_dyadicLineBand (b i))
+    have he : (fun ξ ↦ ((dyadicLineBand (b i)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ) (a ξ)) = g i := by
+      funext ξ
+      by_cases hξ : ξ ∈ dyadicLineBand (b i) <;> simp [g, hξ]
+    exact he ▸ (hproj.memLp_and_eLpNorm_le ha hap).1
+  have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyadicLineBand hB hp hb hi hs hm
+  have hu := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb ha hap
+  have he : (∑ i, 𝓕⁻ (g i)) = ∑ j ∈ s, 𝓕⁻ ((dyadicLineBand j).indicator a) :=
+    (s.equivFin.symm.sum_comp (fun j : s ↦ 𝓕⁻ ((dyadicLineBand j.val).indicator a))).trans
+      (s.sum_coe_sort fun j ↦ 𝓕⁻ ((dyadicLineBand j).indicator a))
+  rw [← he, Finset.sum_fn, sq, ENNReal.coe_mul, mul_assoc]
+  exact hl.trans (mul_le_mul_right hu _)
 
 /-- **Sharp Littlewood–Paley inequality on the line.** For a UMD space and `1 < p < ∞`,
 a finite sum of inverse transforms of data supported in distinct signed dyadic bands and
@@ -277,26 +336,16 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_dyadicLineBa
     let S := eLpNorm (fun x ↦ ∑ i, 𝓕⁻ (a i) x) (.ofReal p) volume
     let R := eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (a i) x)) (.ofReal p) volume
     S ≤ K * R ∧ R ≤ K * S := by
-  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hp1⟩
-  have hβ := (UMD.beta_complex_ne_top_iff_real hp1).mpr hX
-  have hB := UMD.cubeBound_beta_toNNReal hβ
-  have hr := hB.randomBound hp1 ENNReal.ofReal_ne_top
-  have hH := (fourierMultiplierBound_hilbert_two_mul_of_randomBound
-    (hr false) (hr true) ENNReal.ofReal_ne_top).norm_le.trans_lt ENNReal.coe_lt_top
-  have h := fourierMultiplierBound_norm_toNNReal hH.ne
-  have hi : Integrable (∑ i, a i) := integrable_finsetSum' _ fun i _ ↦ ha i
-  have he := Real.fourierInv_finsetSum Finset.univ (g := a) (fun i _ ↦ ha i)
-  have hm : MemLp (𝓕⁻ (∑ i, a i)) (.ofReal p) volume := by
-    rw [he]
-    exact memLp_finsetSum' _ fun i _ ↦ hap i
-  have hu := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb hi hm
+  obtain ⟨hβ, hB, hH, h⟩ := cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top
+    (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
+  have hd : Pairwise (Disjoint on fun i ↦ dyadicLineBand (b i)) :=
+    pairwise_disjoint_dyadicLineBand.comp_of_injective hb
+  have hu := hd.eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound ha hs
+    (memLp_finsetSum' _ fun i _ ↦ hap i)
+    (fun _ hg hgp ↦ h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb hg hgp)
   have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyadicLineBand hB hp hb ha hs hap
-  simp only [Real.fourierInv_indicator_sum_of_pairwise_disjoint
-    (B := fun i ↦ dyadicLineBand (b i))
-    (pairwise_disjoint_dyadicLineBand.comp_of_injective hb) hs, he] at hu
-  simp only [Finset.sum_fn, ENNReal.coe_mul, ENNReal.coe_ofNat,
-    ENNReal.coe_toNNReal hH.ne, ENNReal.coe_toNNReal hβ] at hu hl
+  simp only [ENNReal.coe_mul, ENNReal.coe_ofNat,
+    ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ] at hu hl
   exact ⟨hl, hu⟩
 
 end TauCeti

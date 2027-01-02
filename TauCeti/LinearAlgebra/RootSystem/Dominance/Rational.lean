@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+public import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.Geometry.Convex.Cone.Saturation
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -41,6 +44,10 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
   torsion (`RootPairing.Base.rootLE_iff_ratLE`).
 * `RootPairing.Base.ratLE_iff_exists_nonneg`: for a root pairing over `ℤ`, rational dominance
   through nonnegative rational coefficients and the pairings with the coweights.
+* `RootPairing.Base.rootConeLE_iff_ratLE`: for a root pairing over `ℚ`, cone dominance is rational
+  dominance.
+* `RootPairing.Base.rootConeLE_baseChange_one_tmul_iff`: for a root datum, rational dominance is
+  cone dominance after base change to `ℚ`.
 
 ## References
 
@@ -49,7 +56,7 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
 
 public section
 
-open TauCeti
+open TauCeti TensorProduct
 
 namespace RootPairing.Base
 
@@ -200,5 +207,28 @@ theorem ratLE_iff_exists_nonneg {M N : Type*} [AddCommGroup M] [AddCommGroup N]
       Int.cast_sum, Int.cast_natCast, h, add_sub_cancel_left, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i hi ↦ by
       rw [← hd i hi, zsmul_eq_mul, RootPairing.root']; ring
+
+/-- **For a root pairing over `ℚ`, cone dominance is rational dominance**: a nonnegative rational
+combination of simple roots has a positive multiple with natural coefficients. -/
+theorem rootConeLE_iff_ratLE {M N : Type*} [AddCommGroup M] [Module ℚ M] [AddCommGroup N]
+    [Module ℚ N] {P : RootPairing ι ℚ M N} (b : P.Base) {x y : M} :
+    P.rootConeLE b x y ↔ b.RatLE x y := by
+  rw [rootConeLE_iff_sub_mem_hull, ratLE_iff_sub_mem_nsmulSaturation, posRootCone_def]
+  exact PointedCone.mem_hull_rat_iff_mem_nsmulSaturation_closure _
+
+/-- **Rational dominance is cone dominance over `ℚ`**: for a root datum, `x ≤_ℚ y` exactly when
+`1 ⊗ y - 1 ⊗ x` lies in the rational cone spanned by the simple roots of the base change. -/
+theorem rootConeLE_baseChange_one_tmul_iff {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    [Module.Free ℤ N] [Module.Finite ℤ N] {P : RootPairing ι ℤ M N} (b : P.Base) {x y : M} :
+    (P.baseChange ℚ).rootConeLE (b.baseChange ℚ) (1 ⊗ₜ x) (1 ⊗ₜ y) ↔ b.RatLE x y := by
+  rw [rootConeLE_iff_exists_nonneg, ratLE_iff_exists_nonneg, support_baseChange]
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
+  rw [← (P.baseChange ℚ).toLinearMap.toPerfPair.injective.eq_iff]
+  -- Both sides compare the values of functionals on the vectors `1 ⊗ n`.
+  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
+  · have h := LinearMap.congr_fun h (1 ⊗ₜ n)
+    simpa [LinearMap.sum_apply, root', mul_comm, sub_eq_iff_eq_add'] using h
+  · ext n
+    simp [LinearMap.sum_apply, root', mul_comm, h]
 
 end RootPairing.Base

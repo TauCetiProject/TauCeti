@@ -37,8 +37,8 @@ suffices to compare them on that loop. On `πₘ(Sᵐ)` the cubical Hurewicz map
 loop generates `Hₘ(Sᵐ; ℤ) ≅ ℤ` (`TauCeti.isIso_hurewicz_sphereGenLoop`,
 `TauCeti.isIso_hurewicz_diskBoundaryGenLoop`). An additive map `ℤ → ℤ` whose image contains a
 generator is multiplication by a unit, so the two maps differ by a unit of `ℤ` on `πₘ(Sᵐ)`, and
-hence everywhere. The unit is `(-1)^(n(n+1)/2)` in degree `n + 1`
-(`HomotopyGroup.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`).
+hence everywhere. In `Type 0` the unit is `1`
+(`HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewicz`).
 
 ## Main results
 
@@ -61,6 +61,8 @@ hence everywhere. The unit is `(-1)^(n(n+1)/2)` in degree `n + 1`
   `HomotopyGroup.isIso_hurewicz_ulift_iff_bijective_zmultiplesHom`: in that range, the Hurewicz
   class of a generalized loop generates `Hₙ₊₂(X; ℤ)` freely exactly when its homotopy class
   generates `πₙ₊₂(X, x)` freely.
+* `TauCeti.bijective_zmultiplesHom_sphereGenLoopClass`: the class of the collapse `Iⁿ → Sⁿ`
+  freely generates `πₙ(Sⁿ)` for `n ≥ 2`.
 
 ## References
 
@@ -285,6 +287,17 @@ theorem isIso_hurewicz_iff_bijective_zmultiplesHom
     rw [zmultiplesHom_apply, ← map_zsmul, smul_eq_mul, mul_one]
   rw [ConcreteCategory.isIso_iff_bijective, h,
     ← (hurewiczAddEquiv hX).bijective_zmultiplesHom_apply_iff, hurewiczAddEquiv_ofMul_mk]
+
+/-- **The collapse `Iⁿ → Sⁿ` freely generates `πₙ(Sⁿ)`** for `n ≥ 2`: `k ↦ ιₙᵏ` is a bijection
+`ℤ → πₙ(Sⁿ)`, where `ιₙ` is the class of the collapse `Iⁿ → Sⁿ` of the boundary of the cube. -/
+theorem _root_.TauCeti.bijective_zmultiplesHom_sphereGenLoopClass (n : ℕ) :
+    Function.Bijective (zmultiplesHom
+      (Additive (HomotopyGroup (Fin (n + 2)) (sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)
+        (sphereNorthPole (n + 2)))) (Additive.ofMul (sphereGenLoopClass (n + 2)))) := by
+  rw [sphereGenLoopClass_def]
+  exact (isIso_hurewicz_iff_bijective_zmultiplesHom (fun k hk ↦
+    subsingleton_homotopyGroup_sphere_of_lt (n := n + 2) (by simp) (by simpa using hk) _)
+      (sphereGenLoop (n + 2))).1 inferInstance
 
 end Small
 

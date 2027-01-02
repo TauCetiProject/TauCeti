@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -60,6 +61,10 @@ at most the total mass divided by the size of the family.
   when its real total mass is nonzero, and `0` or infinite when it is `0`;
 * `MeasureTheory.hasSum_measureReal_singleton` — on a countable type with measurable singletons,
   the point masses of a finite measure sum to its total mass;
+* `TauCeti.map_volume_mul_add` — the image of Lebesgue measure under an invertible affine map;
+* `TauCeti.map_restrict_mul_add_prod_mul_add_le` — an invertible affine map of the plane acting on
+  each coordinate, which maps `S` into `T`, pushes Lebesgue measure on `S` forward to at most a
+  multiple of Lebesgue measure on `T`;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
@@ -77,6 +82,13 @@ at most the total mass divided by the size of the family.
   undoes squaring.
 * `MeasureTheory.Measure.map_sq_map_sqrt` — on the nonnegative half-line, squaring undoes
   taking square roots.
+* `MeasureTheory.Measure.sqrtSymmetrization_univ` — symmetrization preserves total mass.
+* `MeasureTheory.Measure.sqrtSymmetrization_map_sq` — symmetrization undoes squaring for a
+  reflection-invariant measure.
+* `MeasureTheory.Measure.sqrtSymmetrization`, `MeasureTheory.Measure.map_neg_sqrtSymmetrization`,
+  `MeasureTheory.Measure.map_sq_sqrtSymmetrization` — the image of a measure under `x ↦ ±√x`
+  with equal weights is reflection invariant, and squaring maps it back to the measure when that
+  is carried by the nonnegative half-line.
 -/
 
 public section
@@ -282,6 +294,65 @@ theorem map_sq_map_sqrt (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
   filter_upwards [hμ] with t ht
   exact Real.sq_sqrt ht
 
+/-- The **square-root symmetrization** of a measure `μ` on `ℝ`: the image of `μ` under
+`x ↦ ±√x`, with equal weights `1 / 2`. For `μ` carried by `[0, ∞)` it is the reflection-invariant
+measure whose image under squaring is `μ` (`map_sq_sqrtSymmetrization`), and its moments of
+order `2 n` are the moments of order `n` of `μ`. -/
+noncomputable def sqrtSymmetrization (μ : Measure ℝ) : Measure ℝ :=
+  (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x)
+
+/-- The defining equation of the square-root symmetrization. -/
+theorem sqrtSymmetrization_def (μ : Measure ℝ) :
+    μ.sqrtSymmetrization = (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x) := (rfl)
+
+/-- Square-root symmetrization preserves total mass. -/
+@[simp]
+theorem sqrtSymmetrization_univ (μ : Measure ℝ) : μ.sqrtSymmetrization univ = μ univ := by
+  rw [sqrtSymmetrization_def, _root_.smul_apply, _root_.add_apply,
+    Measure.map_apply (by fun_prop) MeasurableSet.univ,
+    Measure.map_apply (by fun_prop) MeasurableSet.univ, preimage_univ, preimage_univ,
+    smul_eq_mul, ← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero (by finiteness),
+    one_mul]
+
+instance (μ : Measure ℝ) [IsFiniteMeasure μ] : IsFiniteMeasure μ.sqrtSymmetrization :=
+  ⟨by rw [sqrtSymmetrization_univ]; exact measure_lt_top μ univ⟩
+
+instance (μ : Measure ℝ) [IsProbabilityMeasure μ] : IsProbabilityMeasure μ.sqrtSymmetrization :=
+  ⟨by rw [sqrtSymmetrization_univ, measure_univ]⟩
+
+/-- The square-root symmetrization is invariant under the reflection `x ↦ -x`. -/
+theorem map_neg_sqrtSymmetrization (μ : Measure ℝ) :
+    μ.sqrtSymmetrization.map (fun x ↦ -x) = μ.sqrtSymmetrization := by
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop),
+    add_comm]
+  simp [Function.comp_def]
+
+instance (μ : Measure ℝ) : IsNegInvariant μ.sqrtSymmetrization :=
+  ⟨map_neg_sqrtSymmetrization μ⟩
+
+/-- A measure carried by `[0, ∞)` is the image of its square-root symmetrization under
+`x ↦ x ^ 2`. -/
+@[simp]
+theorem map_sq_sqrtSymmetrization (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
+    μ.sqrtSymmetrization.map (fun x ↦ x ^ 2) = μ := by
+  have hneg : (μ.map fun x ↦ -√x).map (fun x : ℝ ↦ x ^ 2) = μ := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    refine (Measure.map_congr ?_).trans Measure.map_id
+    filter_upwards [hμ] with t ht
+    simp [Real.sq_sqrt ht]
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    map_sq_map_sqrt μ hμ, hneg]
+  simp [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel]
+
+/-- Square-root symmetrization recovers a reflection-invariant measure from its squared image. -/
+@[simp]
+theorem sqrtSymmetrization_map_sq (μ : Measure ℝ) (hμ : μ.map (fun x ↦ -x) = μ) :
+    (μ.map fun x ↦ x ^ 2).sqrtSymmetrization = μ := by
+  refine eq_of_map_sq_eq_of_map_neg_eq_self _ _ (map_neg_sqrtSymmetrization _) hμ
+    (map_sq_sqrtSymmetrization _ ?_)
+  exact (ae_map_iff (by fun_prop) measurableSet_Ici).2 (.of_forall fun x ↦ sq_nonneg x)
+
 end MeasureTheory.Measure
 
 namespace MeasureTheory
@@ -376,6 +447,26 @@ theorem map_volume_mul_add {c : ℝ} (hc : c ≠ 0) (d : ℝ) :
   rw [hcomp, ← Measure.map_map (measurable_add_const d) (measurable_const_mul c),
     Real.map_volume_mul_left hc, Measure.map_smul, map_add_right_eq_self]
   exact (measurable_add_const d).aemeasurable
+
+/-- An invertible affine map `(s, t) ↦ (a s + b, c t + d)` of the plane which maps `S` into `T`
+pushes Lebesgue measure on `S` forward to at most `|a⁻¹| |c⁻¹|` times Lebesgue measure on `T`.
+The set `S` need not be measurable; for nonlinear maps see
+`MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`. -/
+theorem map_restrict_mul_add_prod_mul_add_le {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b d : ℝ)
+    {S T : Set (ℝ × ℝ)} (hT : MeasurableSet T)
+    (hST : MapsTo (fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d)) S T) :
+    (volume.restrict S).map (fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d)) ≤
+      (ENNReal.ofReal |a⁻¹| * ENNReal.ofReal |c⁻¹|) • volume.restrict T := by
+  have hm : Measurable fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d) := by fun_prop
+  have hmap : (volume : Measure (ℝ × ℝ)).map (fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d)) =
+      (ENNReal.ofReal |a⁻¹| * ENNReal.ofReal |c⁻¹|) • volume := by
+    have h := Measure.map_prod_map (volume : Measure ℝ) (volume : Measure ℝ)
+      (f := fun s ↦ a * s + b) (g := fun t ↦ c * t + d) (by fun_prop) (by fun_prop)
+    rw [map_volume_mul_add ha, map_volume_mul_add hc, Measure.prod_smul_left,
+      Measure.prod_smul_right, smul_smul, ← Measure.volume_eq_prod] at h
+    exact h.symm
+  refine (Measure.map_mono (Measure.restrict_mono_set volume hST.subset_preimage) hm).trans ?_
+  rw [← Measure.restrict_map hm hT, hmap, Measure.restrict_smul]
 
 /-- For `c ≤ a` and `b ≤ d`, the part of `Ioc a b` lying in the open interval `Ioo c d` has the
 full length `b - a`: the two sets differ at most at the endpoint `d`. -/

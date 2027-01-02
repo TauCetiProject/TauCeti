@@ -110,8 +110,6 @@ theorem variance_id_map_cast_poissonBinomialMeasure (p : ι → unitInterval) :
     intro i _
     exact variance_of_hasLaw_bernoulliMeasure (hasLaw_natCast_bernoulliMeasure (p i))
   · intro i
-    exact (hasLaw_natCast_bernoulliMeasure (p i)).memLp
-      ((memLp_two_iff_integrable_sq (by fun_prop)).2
-        (integrable_bernoulliMeasure (1 : ℝ) 0 (p i) (fun x ↦ x ^ 2)))
+    exact (hasLaw_natCast_bernoulliMeasure (p i)).memLp_comp_bernoulliMeasure id 2
 
 end TauCeti.Probability

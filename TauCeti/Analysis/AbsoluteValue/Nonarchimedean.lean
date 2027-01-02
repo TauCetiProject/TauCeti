@@ -18,6 +18,7 @@ import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Analysis.AbsoluteValue.Rpow
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -64,8 +65,10 @@ absolute value of a finite place of the extension.
   integrality bound above.
 * `AbsoluteValue.under_liesOver_of_liesOver`: in a tower `L / M / K`, the restriction to `M` of an
   absolute value lying over `v` lies over `v`.
-* `NormedField.isNonarchimedean_toAbsoluteValue`: the norm of a nonarchimedean normed field is a
-  nonarchimedean absolute value.
+* `IsUltrametricDist.isNonarchimedean_toAbsoluteValue_norm`: the multiplicative norm of an
+  ultrametric normed ring is a nonarchimedean absolute value;
+  `NormedField.isNonarchimedean_toAbsoluteValue`: the same for the bundled absolute value
+  `NormedField.toAbsoluteValue` of a normed field.
 
 ## References
 
@@ -242,12 +245,8 @@ variable {R : Type*} [Semiring R] (v : AbsoluteValue R ℝ) (hv : IsNonarchimede
 absolute value. The strong triangle inequality is what makes it subadditive; for an archimedean
 `v` and `t > 1` it is in general not an absolute value. -/
 noncomputable def nonarchRpow : AbsoluteValue R ℝ :=
-  v.rpow ht fun x y ↦ by
-    have hmax : v (x + y) ^ t ≤ max (v x ^ t) (v y ^ t) := by
-      rw [← Real.rpow_max (v.nonneg x) (v.nonneg y) ht.le]
-      exact Real.rpow_le_rpow (v.nonneg _) (hv x y) ht.le
-    exact hmax.trans (max_le_add_of_nonneg (Real.rpow_nonneg (v.nonneg x) t)
-      (Real.rpow_nonneg (v.nonneg y) t))
+  v.rpow ht fun x y ↦ (hv.rpow v.nonneg ht.le x y).trans
+    (max_le_add_of_nonneg (Real.rpow_nonneg (v.nonneg x) t) (Real.rpow_nonneg (v.nonneg y) t))
 
 @[simp]
 theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
@@ -255,8 +254,7 @@ theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
 
 /-- A real power of a nonarchimedean absolute value is nonarchimedean. -/
 theorem isNonarchimedean_nonarchRpow : IsNonarchimedean (v.nonarchRpow hv ht) := fun x y ↦ by
-  simpa [Real.rpow_max (v.nonneg x) (v.nonneg y) ht.le] using
-    Real.rpow_le_rpow (v.nonneg _) (hv x y) ht.le
+  simpa using hv.rpow v.nonneg ht.le x y
 
 /-- A nonarchimedean absolute value is equivalent to each of its positive real powers. -/
 theorem isEquiv_nonarchRpow : v.IsEquiv (v.nonarchRpow hv ht) :=
@@ -305,6 +303,13 @@ theorem isNontrivial_iff_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra 
   exact hx.not_ge (hna.apply_le_one_of_isIntegral hle (Algebra.IsIntegral.isIntegral x))
 
 end AbsoluteValue
+
+/-- The multiplicative norm of an ultrametric normed ring, as an absolute value, is
+nonarchimedean. -/
+theorem IsUltrametricDist.isNonarchimedean_toAbsoluteValue_norm {R : Type*} [NormedRing R]
+    [NormMulClass R] [IsUltrametricDist R] :
+    IsNonarchimedean (IsAbsoluteValue.toAbsoluteValue (norm : R → ℝ)) := fun x y ↦ by
+  simpa only [IsAbsoluteValue.toAbsoluteValue_apply] using isNonarchimedean_norm x y
 
 namespace NormedField
 

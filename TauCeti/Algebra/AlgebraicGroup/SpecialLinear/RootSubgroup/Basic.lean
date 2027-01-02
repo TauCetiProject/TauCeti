@@ -9,6 +9,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 -- The special-linear scheme supplies the group scheme, inclusion, and scheme points.
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 
 /-!
 # The root subgroups of the special linear group
@@ -44,9 +46,13 @@ the type-A root subgroup lands in determinant one, over every base ring.
 
 * `TauCeti.SpecialLinear.pointsMulEquiv_rootSubgroupPoints`: under the special-linear point
   equivalence, the root subgroup point is the elementary transvection of its additive parameter.
+* `TauCeti.SpecialLinear.mapDomain_rootSubgroupCoordinateMap`: precomposition by the coordinate
+  map on points.
 * `TauCeti.SpecialLinear.rootSubgroupPoints_injective`: the root subgroup is injective on points.
 * `TauCeti.SpecialLinear.mapValue_rootSubgroupPoints`: the root subgroup on points is natural in the
   value algebra.
+* `TauCeti.SpecialLinear.isUnipotentPoint_rootSubgroupPoints`: the points of a root subgroup are
+  unipotent.
 * `TauCeti.SpecialLinear.coordinateMap_comp_rootSubgroupCoordinateMap`: the coordinate-level
   factorization of the general-linear root subgroup.
 * `TauCeti.SpecialLinear.schemePointsMulEquiv_rootSubgroup`: the root subgroup is the elementary
@@ -69,14 +75,14 @@ namespace TauCeti
 
 namespace SpecialLinear
 
-universe u w
+universe u w x
 
 variable {R : Type u} [CommRing R] {N : ℕ} {i j : Fin N}
 
 section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
-variable {B : Type w} [CommRing B] [Algebra R B]
+variable {B : Type x} [CommRing B] [Algebra R B]
 
 /-- The root subgroup homomorphism on `A`-points, sending the additive parameter to its
 determinant-one elementary matrix. -/
@@ -97,6 +103,13 @@ theorem pointsMulEquiv_rootSubgroupPoints (hij : i ≠ j)
         (Multiplicative.toAdd (AdditiveGroup.gaPointsMulEquiv (R := R) (A := A) f)) := by
   rw [rootSubgroupPoints]
   simp
+
+/-- The point of `SLₙ` given by a transvection is the root subgroup point of its parameter. -/
+theorem pointsMulEquiv_symm_transvection (hij : i ≠ j) (c : A) :
+    (pointsMulEquiv (R := R) (A := A) N).symm (Matrix.SpecialLinearGroup.transvection hij c) =
+      rootSubgroupPoints hij ((AdditiveGroup.gaPointsMulEquiv (R := R)).symm (.ofAdd c)) := by
+  rw [MulEquiv.symm_apply_eq, pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply,
+    toAdd_ofAdd]
 
 /-- The special-linear root subgroup is a monomorphism on algebra-valued points. -/
 theorem rootSubgroupPoints_injective (hij : i ≠ j) :
@@ -164,17 +177,40 @@ theorem mapPointsFunctor_rootSubgroupCoordinateMap (hij : i ≠ j) :
           HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R N)) :=
   CommHopfAlgCat.mapPointsFunctor_homOfPointsMap _
 
-/-- On a same-universe algebra, the coordinate morphism induces the previously constructed
+/-- Over any value-algebra universe, the coordinate morphism induces the previously constructed
 special-linear root subgroup map. -/
 @[simp]
 theorem mapPointsFunctor_rootSubgroupCoordinateMap_app (hij : i ≠ j)
-    (A : CommAlgCat.{u} R)
+    (A : CommAlgCat.{w} R)
     (f : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
     (CommHopfAlgCat.Hom.mapPointsFunctor
       (rootSubgroupCoordinateMap (R := R) (N := N) hij)).app A f =
       rootSubgroupPoints hij f := by
-  rw [mapPointsFunctor_rootSubgroupCoordinateMap, rootSubgroupPointsMap_app]
-  rfl
+  rw [rootSubgroupCoordinateMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app,
+    rootSubgroupPointsMap_app]
+  -- Applying `GrpCat.ofHom (rootSubgroupPoints hij)` is applying `rootSubgroupPoints hij`;
+  -- `GrpCat.ofHom_apply` does not fire because the source is spelled `pointsFunctor.obj`.
+  refine (mapValue_rootSubgroupPoints f.ofConv hij _).trans ?_
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+
+/-- Precomposition by the root-subgroup coordinate map of `SLₙ` sends a point of `𝔾ₐ` to the
+corresponding point of the root subgroup. -/
+@[simp]
+theorem mapDomain_rootSubgroupCoordinateMap (hij : i ≠ j) {A : Type w}
+    [CommRing A] [Algebra R A] :
+    BialgHom.mapDomain (rootSubgroupCoordinateMap (R := R) hij).hom =
+      rootSubgroupPoints (A := A) hij := by
+  refine MonoidHom.ext fun f ↦ ?_
+  exact (CommHopfAlgCat.mapDomain_eq_pointsFunctor_map
+    (rootSubgroupCoordinateMap (R := R) hij) (.of R A) f).trans
+      (mapPointsFunctor_rootSubgroupCoordinateMap_app hij (.of R A) f)
+
+/-- **The points of a root subgroup of `SLₙ` are unipotent.** -/
+theorem isUnipotentPoint_rootSubgroupPoints (hij : i ≠ j) {A : Type w} [CommRing A] [Algebra R A]
+    (f : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    HopfAlgebra.IsUnipotentPoint (rootSubgroupPoints (N := N) hij f) := by
+  rw [← mapDomain_rootSubgroupCoordinateMap]
+  exact (AdditiveGroup.isUnipotentPoint R f).mapDomain _
 
 /-- The quotient coordinate map followed by the special-linear root coordinate map is the
 general-linear root coordinate map. -/

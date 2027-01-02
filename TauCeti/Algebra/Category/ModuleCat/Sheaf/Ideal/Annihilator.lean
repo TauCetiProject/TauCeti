@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Functor.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
@@ -44,6 +44,8 @@ schemes, such as formal schemes.
   killed by the annihilator of `M`, and extensions by the product of the annihilators;
 * `SheafOfModules.annihilator_unit` and `SheafOfModules.annihilator_cokernel_ι`: the annihilators of
   `R` and `R ⧸ N` are `⊥` and `N`;
+* `SheafOfModules.le_annihilator_toSheafOfModules_iff`: an ideal sheaf `N` kills an ideal sheaf `N'`
+  exactly when `N * N' = ⊥`;
 * `SheafOfModules.ofSections_singleton_le_annihilator_kernel` and
   `SheafOfModules.ofSections_singleton_le_annihilator_cokernel`: a global section `a` kills the
   kernel and the cokernel of multiplication by `a` on `R`, which is the endomorphism
@@ -53,7 +55,8 @@ schemes, such as formal schemes.
 * `SheafOfModules.mem_annihilator_sections_pushforward` and
   `SheafOfModules.app_mem_annihilator_sections_pullback`: direct and inverse images;
 * `SheafOfModules.mem_annihilator_sections_iff_forall_germ_smul`: on a topological space, a section
-  kills `M` exactly when its germs kill the stalks of `M`;
+  kills `M` exactly when its germs kill the stalks of `M`, and hence
+  `SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le` for ideal sheaves;
 * `SheafOfModules.mem_annihilator_homology_sections_iff`: on a topological space, a section kills
   the homology of a complex of sheaves of modules exactly when its germs carry the cycles of the
   stalk complexes to boundaries.
@@ -263,6 +266,19 @@ lemma annihilator_unit : (unit (ringCatSheaf R)).annihilator = ⊥ :=
     have h : s * 1 = 0 := smul_eq_zero_of_mem_annihilator hs (1 : R.obj.obj U)
     rwa [mul_one] at h
 
+/-- An ideal sheaf `N` kills the sheaf of modules of an ideal sheaf `N'` exactly when `N * N'` is
+zero. -/
+@[simp]
+lemma le_annihilator_toSheafOfModules_iff {N N' : (unit (ringCatSheaf R)).Submodule} :
+    N ≤ N'.toSheafOfModules.annihilator ↔ N * N' = ⊥ := by
+  rw [← le_bot_iff, Submodule.mul_le_iff_sections, le_annihilator_iff]
+  simp only [Ideal.mul_le, Submodule.bot_sections, Ideal.mem_bot]
+  exact forall₃_congr fun U s _ ↦
+    ⟨fun h m hm ↦ (N'.val_toSheafOfModules_smul s ⟨m, Submodule.mem_sections.mp hm⟩).symm.trans
+      (congrArg _ (h ⟨m, _⟩)),
+      fun h m ↦ Subtype.ext <| (N'.val_toSheafOfModules_smul s m).trans
+        (h m.val (Submodule.mem_sections.mpr m.property))⟩
+
 section Exact
 
 variable [HasSheafify J AddCommGrpCat.{v}]
@@ -466,6 +482,20 @@ theorem mem_annihilator_sections_iff_forall_germ_smul {X : TopCat.{u}}
       (h x (f.unop.le hx) _).trans (map_zero _).symm
 
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
+
+/-- On a topological space, an ideal sheaf `N` kills a sheaf of modules `M` exactly when its stalks
+kill the stalks of `M`. -/
+theorem le_annihilator_iff_forall_stalkIdeal_le {M : SheafOfModules.{u} (ringCatSheaf R)}
+    {N : (SheafOfModules.unit (ringCatSheaf R)).Submodule} :
+    N ≤ annihilator (R := R) M ↔
+      ∀ x : X, N.stalkIdeal x ≤ Module.annihilator ↑(stalk R.obj x) ↑(stalk M.val.presheaf x) := by
+  rw [Submodule.le_iff_sections (R := R)]
+  refine ⟨fun h x a ha ↦ ?_, fun h U s hs ↦ ?_⟩
+  · obtain ⟨U, hx, s, hs, rfl⟩ := Submodule.mem_stalkIdeal_iff.mp ha
+    exact Module.mem_annihilator.mpr <|
+      mem_annihilator_sections_iff_forall_germ_smul.mp (h _ hs) x hx
+  · exact mem_annihilator_sections_iff_forall_germ_smul.mpr fun x hx ↦
+      Module.mem_annihilator.mp (h x (Submodule.germ_mem_stalkIdeal hs hx))
 
 /-- A section `s` of `R` over `U` kills the homology of a short complex `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
 modules exactly when, at every point `x` of `U`, the germ of `s` carries the kernel of

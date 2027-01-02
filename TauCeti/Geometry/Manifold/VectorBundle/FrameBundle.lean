@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
@@ -188,5 +189,34 @@ theorem contMDiff_smul :
   rw [comp_apply, ← Trivialization.frameBundle_smul e σ hq q.2,
     (by simp [t] : (t q.1).1 = (op q.2 • q.1).proj)]
   exact (t.symm_apply_mk_proj hq').symm
+
+omit [ContMDiffVectorBundle k F E IB] in
+/-- **Smooth maps into the frame bundle.** A map `f` from a manifold into the frames of `E` is
+`C^k` at `y₀` exactly when its base point is `C^k` at `y₀` and so is each of its frame vectors
+`y ↦ f y w`, as a map into the total space of `E`. -/
+theorem contMDiffAt_iff {EM HM M : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM]
+    [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M]
+    [ChartedSpace HM M] {f : M → FrameBundle 𝕜 n F E} {y₀ : M} :
+    ContMDiffAt IM (IB.prod 𝓘(𝕜, (Fin n → 𝕜) →L[𝕜] F)) k f y₀ ↔
+      ContMDiffAt IM IB k (fun y ↦ (f y).proj) y₀ ∧
+        ∀ w : Fin n → 𝕜, ContMDiffAt IM (IB.prod 𝓘(𝕜, F)) k
+          (fun y ↦ TotalSpace.mk' F (f y).proj ((f y).frameEquiv w)) y₀ := by
+  rw [← ContMDiffAt.subtypeVal_comp_iff, contMDiffAt_hom_bundle]
+  refine and_congr_right fun hb ↦ ?_
+  rw [TauCeti.contMDiffAt_clm_apply]
+  refine forall_congr' fun w ↦ ?_
+  rw [contMDiffAt_totalSpace_iff]
+  refine Iff.trans ?_ (and_iff_right hb).symm
+  let e := trivializationAt F E (f y₀).proj
+  -- Near `y₀` the base point stays in the base set of `e`, where the coordinate expression of the
+  -- frame, read with the identity trivialization of the trivial source, is `e` applied to the
+  -- frame vectors.
+  refine Filter.EventuallyEq.contMDiffAt_iff ?_
+  filter_upwards [hb.continuousAt.preimage_mem_nhds
+    (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E (f y₀).proj))] with y hy
+  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+    Trivial.symmL_trivialization, ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_apply,
+    Function.comp_apply, frameEquiv_apply]
+  exact e.continuousLinearMapAt_apply_of_mem 𝕜 hy _
 
 end TauCeti.FrameBundle

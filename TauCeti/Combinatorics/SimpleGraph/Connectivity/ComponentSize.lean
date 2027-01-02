@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 public import Mathlib.Data.Set.Card
 
 /-!
@@ -36,6 +37,8 @@ containing `v` and closed under adjacency bounds it from above.
 * `SimpleGraph.Iso.componentSize_eq`: graph isomorphisms preserve component sizes.
 * `SimpleGraph.card_le_ncard_setOf_exists_reachable`: at least `#A` vertices are reachable from a
   set `A` of vertices.
+* `SimpleGraph.sum_componentSize_eq_sum_mul_indicator`: a sum over the vertices of a function of the
+  component size, as a sum over the vertex sets of the components.
 -/
 
 public section
@@ -126,5 +129,30 @@ theorem componentSize_deleteEdges_of_not_reachable {G : SimpleGraph V} {v w : V}
 theorem Iso.componentSize_eq {W : Type*} {G' : SimpleGraph W} (φ : G ≃g G') (v : V) :
     G'.componentSize (φ v) = G.componentSize v :=
   (Nat.card_congr (φ.bijOn_supp (G.connectedComponentMk v)).equiv).symm
+
+/-- A sum over the vertices of a function `g` of the component size is a sum over the vertex sets
+`A` of the components, with weight `#A * g #A`. Being the vertex set of a component is written as
+an indicator over graphs, so that only the indicators on the right side depend on `G`. -/
+theorem sum_componentSize_eq_sum_mul_indicator [Fintype V] {R : Type*} [NonAssocSemiring R]
+    (g : ℕ → R) (G : SimpleGraph V) :
+    ∑ v, g (G.componentSize v) = ∑ A : Finset V, #A * g #A *
+      {G : SimpleGraph V | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)}.indicator
+        (1 : SimpleGraph V → R) G := by
+  classical
+  rw [← sum_fiberwise univ (fun v ↦ (G.connectedComponentMk v).supp.toFinset)]
+  refine sum_congr rfl fun A _ ↦ ?_
+  by_cases hA : ∃ C : G.ConnectedComponent, C.supp = (A : Set V)
+  · obtain ⟨C, hC⟩ := hA
+    have hmem (v : V) : (G.connectedComponentMk v).supp.toFinset = A ↔ v ∈ A := by
+      rw [← Finset.coe_inj, Set.coe_toFinset, ← hC, ConnectedComponent.supp_inj, ← mem_coe, ← hC,
+        ConnectedComponent.mem_supp_iff]
+    have hsize {v : V} (hv : v ∈ A) : G.componentSize v = #A := by
+      rw [componentSize_def, Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card', (hmem v).2 hv]
+    simp only [hmem, filter_univ_mem]
+    rw [sum_congr rfl fun v hv ↦ by rw [hsize hv], Set.indicator_of_mem (by exact ⟨C, hC⟩)]
+    simp
+  · rw [Set.indicator_of_notMem (by exact hA), mul_zero]
+    refine sum_eq_zero fun v hv ↦ (hA ⟨G.connectedComponentMk v, ?_⟩).elim
+    simp [← (mem_filter_univ _).1 hv]
 
 end SimpleGraph

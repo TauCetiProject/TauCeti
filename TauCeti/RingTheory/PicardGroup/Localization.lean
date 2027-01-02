@@ -32,7 +32,7 @@ theorem exists_bijective_localizedModuleMap_toSpanSingleton {R N : Type*}
   let P := LocalizedModule S N
   let j := LocalizedModule.mkLinearMap S N
   obtain ⟨b⟩ := Module.Invertible.free_iff_linearEquiv.mp (inferInstance : Module.Free A P)
-  obtain ⟨h, hh⟩ := Module.FinitePresentation.exists_bijective_map_of_isLocalizedModule
+  obtain ⟨h, -, -, hh⟩ := Module.FinitePresentation.exists_bijective_map_of_isLocalizedModule
     S (Algebra.linearMap R A) j (b.symm.restrictScalars R)
   have he : h = LinearMap.toSpanSingleton R N (h 1) := by
     exact LinearMap.ext_ring (by simp)

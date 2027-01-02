@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.TensorProduct.Compatible
+import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
 # The pushout of two algebra homomorphisms
@@ -21,11 +26,17 @@ of the two different actions needs the homomorphisms as arguments.
 
 * `AlgHom.Pushout`: the pushout, with its maps `AlgHom.Pushout.inl` and `AlgHom.Pushout.inr`.
 * `AlgHom.Pushout.lift`: the homomorphism that a compatible pair defines.
+* `AlgHom.Pushout.piEquiv` identifies the pushout of `f : B →ₐ[k] A₁` along the constant functions
+  `B →ₐ[k] (ι → B)` with `ι → A₁` for finite `ι`.
 
 ## Main results
 
 * `AlgHom.Pushout.inl_mul_inr`: the pure tensors in terms of the two maps.
 * `AlgHom.Pushout.hom_ext`: a homomorphism from the pushout is determined by its two restrictions.
+* `AlgHom.Pushout.finite_inl`, `AlgHom.Pushout.finite_inr`: the first (second) map to the pushout
+  is finite if the second (first) homomorphism is.
+* `AlgHom.Pushout.inl_surjective`, `AlgHom.Pushout.inr_surjective`: the first (second) map to the
+  pushout is surjective if the second (first) homomorphism is.
 -/
 
 public section
@@ -114,6 +125,39 @@ end
 
 variable {f : B →ₐ[k] A₁} {g : B →ₐ[k] A₂}
 
+/-- **Finiteness is stable under pushout.** If `g : B → A₂` is finite, then so is the first map
+`A₁ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem finite_inl (hg : g.Finite) : (inl f g).Finite := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  have : Module.Finite B A₂ := hg
+  -- `inl f g` is the algebra map of the base change `A₁ ⊗[B] A₂` of `A₂` to `A₁`.
+  exact RingHom.finite_algebraMap.mpr (inferInstance : Module.Finite A₁ (A₁ ⊗[B] A₂))
+
+/-- **Finiteness is stable under pushout.** If `f : B → A₁` is finite, then so is the second map
+`A₂ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem finite_inr (hf : f.Finite) : (inr f g).Finite := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  have : Module.Finite B A₁ := hf
+  -- `inr f g` is the algebra map of `A₁ ⊗[B] A₂` as an `A₂`-algebra, the base change of `A₁`.
+  let : Algebra A₂ (A₁ ⊗[B] A₂) := Algebra.TensorProduct.rightAlgebra
+  exact RingHom.finite_algebraMap.mpr (Module.Finite.of_isPushout B A₁ A₂ (A₁ ⊗[B] A₂))
+
+/-- **Surjectivity is stable under pushout.** If `g : B → A₂` is surjective, then so is the first
+map `A₁ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem inl_surjective (hg : Function.Surjective g) : Function.Surjective (inl f g) := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  exact Algebra.TensorProduct.includeLeft_surjective (R := B) (T := A₂) B A₁ hg
+
+/-- **Surjectivity is stable under pushout.** If `f : B → A₁` is surjective, then so is the
+second map `A₂ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem inr_surjective (hf : Function.Surjective f) : Function.Surjective (inr f g) := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  exact Algebra.TensorProduct.includeRight_surjective A₂ hf
+
 /-- The homomorphism from the pushout that a pair of homomorphisms defines, if they agree on `B`. -/
 def lift (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) : Pushout f g →ₐ[k] R :=
   letI := f.toRingHom.toAlgebra
@@ -169,6 +213,48 @@ theorem comp_lift (φ : R →ₐ[k] S) (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k
     φ.comp (lift u v h) = lift (φ.comp u) (φ.comp v)
       (by rw [AlgHom.comp_assoc, h, AlgHom.comp_assoc]) := by
   ext1 <;> simp only [AlgHom.comp_assoc, lift_comp_inl, lift_comp_inr]
+
+section Pi
+
+variable (f : B →ₐ[k] A₁) (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- Pushing out the constant functions along `f` replaces each copy of `B` by `A₁`. -/
+def piEquiv : Pushout f (Pi.constAlgHom k ι B) ≃ₐ[k] (ι → A₁) :=
+  letI := f.toRingHom.toAlgebra
+  haveI : IsScalarTower k B A₁ := .of_algebraMap_eq' f.comp_algebraMap.symm
+  (Algebra.TensorProduct.piScalarRight B B A₁ ι).restrictScalars k
+
+@[simp]
+theorem piEquiv_inl_apply (x : A₁) (i : ι) :
+    piEquiv f ι (inl f (Pi.constAlgHom k ι B) x) i = x := by
+  let := f.toRingHom.toAlgebra
+  rw [inl_apply]
+  -- Use the tensor description of the pushout and the underlying map of the scalar restriction.
+  change Algebra.TensorProduct.piScalarRight B B A₁ ι (x ⊗ₜ[B] (1 : ι → B)) i = x
+  rw [Algebra.TensorProduct.piScalarRight_tmul_apply, Pi.one_apply, one_smul]
+
+@[simp]
+theorem piEquiv_inr_apply (y : ι → B) (i : ι) :
+    piEquiv f ι (inr f (Pi.constAlgHom k ι B) y) i = f (y i) := by
+  let := f.toRingHom.toAlgebra
+  rw [inr_apply]
+  -- The left factor has scalar map `f` in the tensor description of the pushout.
+  change Algebra.TensorProduct.piScalarRight B B A₁ ι ((1 : A₁) ⊗ₜ[B] y) i = f (y i)
+  simp only [Algebra.TensorProduct.piScalarRight_tmul_apply, Algebra.smul_def, mul_one,
+    RingHom.algebraMap_toAlgebra]
+  exact congrFun (AlgHom.coe_toRingHom f) (y i)
+
+@[simp]
+theorem piEquiv_symm_single (x : A₁) (i : ι) :
+    (piEquiv f ι).symm (Pi.single i x) =
+      inl f (Pi.constAlgHom k ι B) x * inr f (Pi.constAlgHom k ι B) (Pi.single i 1) := by
+  let := f.toRingHom.toAlgebra
+  rw [inl_mul_inr]
+  -- Unfold `Pushout` to the tensor product and `piEquiv` to the scalar restriction of
+  -- `piScalarRight`. Unfolding `symm` and `restrictScalars` gives the same inverse function.
+  exact Algebra.TensorProduct.piScalarRight_symm_single B B A₁ x i
+
+end Pi
 
 end Pushout
 

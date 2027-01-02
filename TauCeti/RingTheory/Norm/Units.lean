@@ -37,6 +37,9 @@ finiteness where the value is computed.
 
 * `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
   norm, for passing between the two forms.
+* `TauCeti.Algebra.normUnits_eq_one_of_not_module_finite`: the norm is trivial if the algebra is not
+  module-finite.
+* `Function.Surjective.normUnits`: the norm on units is surjective if the norm is.
 * `TauCeti.mem_normGroup_of_norm_eq` accepts a norm witness that need not be given as a unit.
 * `TauCeti.normGroup_eq_bot_of_not_exists_basis` gives the trivial group if `L` has no finite
   basis over `K`, in particular if `L/K` is not finite
@@ -74,12 +77,23 @@ theorem Algebra.unitsMap_norm_eq_normUnits :
 theorem Algebra.coe_normUnits (x : Sˣ) : (Algebra.normUnits R x : R) = Algebra.norm R (x : S) := by
   simp [Algebra.normUnits]
 
+variable {R} in
+/-- The norm on the units of an algebra that is not module-finite is trivial. -/
+theorem Algebra.normUnits_eq_one_of_not_module_finite (h : ¬Module.Finite R S) (x : Sˣ) :
+    Algebra.normUnits R x = 1 :=
+  Units.ext (by simp [Algebra.norm_eq_one_of_not_module_finite h])
+
 /-- **The norm of a scalar.** In a free `R`-algebra `S`, the norm of a unit `a` of `R`, viewed in
 `S`, is `a ^ finrank R S`. -/
 @[simp]
 theorem Algebra.normUnits_unitsMap_algebraMap [Module.Free R S] (a : Rˣ) :
     Algebra.normUnits R (Units.map (algebraMap R S : R →* S) a) = a ^ Module.finrank R S :=
   Units.ext <| by simp
+
+/-- The norm on units of the extension `R` of `R` is the identity. -/
+@[simp]
+theorem Algebra.normUnits_self (a : Rˣ) : Algebra.normUnits R a = a :=
+  Units.ext <| by simp [Algebra.norm_self]
 
 /-- **Transitivity of the norm on units.** In a tower `B/A/R` of free algebras, the norm from `B`
 to `R` is the norm from `A` to `R` after the norm from `B` to `A`. -/
@@ -101,6 +115,12 @@ noncomputable def normGroup : Subgroup Kˣ :=
 theorem normGroup_def :
     normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
   (rfl)
+
+/-- The `ℤ`-module structure of the additive group `Kˣ / N(Lˣ)`. Instance search does not find it by
+itself, because it does not unify the two forms of the group structure on `Kˣ`. -/
+noncomputable instance instModuleIntAdditiveUnitsQuotientNormGroup :
+    Module ℤ (Additive (Kˣ ⧸ normGroup K L)) :=
+  AddCommGroup.toIntModule (Additive (Kˣ ⧸ normGroup K L))
 
 variable {K L} in
 /-- The norm group is the whole unit group exactly when the norm on units is surjective. -/
@@ -141,6 +161,12 @@ theorem mem_normGroup_of_norm_eq {a : Kˣ} {x : L} (hx : Algebra.norm K x = a) :
     exact mem_normGroup_iff.mpr ⟨hu.unit, by rw [hu.unit_spec, hx]⟩
   · rw [Algebra.norm_eq_one_of_not_exists_basis K h] at hx
     exact Units.val_eq_one.mp hx.symm ▸ Subgroup.one_mem _
+
+/-- If the norm of an algebra is surjective, so is the norm on units. -/
+theorem _root_.Function.Surjective.normUnits {K L : Type*} [CommRing K] [Ring L]
+    [Algebra K L] (h : Function.Surjective (Algebra.norm K : L → K)) :
+    Function.Surjective (Algebra.normUnits K : Lˣ →* Kˣ) :=
+  normGroup_eq_top_iff.1 <| top_unique fun a _ ↦ (h a).elim fun _ ↦ mem_normGroup_of_norm_eq
 
 /-- **The norm of the split algebra `K × K` is onto**: `(a, 1)` has norm `a`. -/
 @[simp]
@@ -189,7 +215,7 @@ theorem normGroup_eq_top_of_finrank_eq_one [Module.Free K L] (h : Module.finrank
 /-- The identity extension has the whole unit group as its norm group. -/
 @[simp]
 theorem normGroup_self (K : Type*) [CommRing K] : normGroup K K = ⊤ :=
-  top_unique fun a _ ↦ mem_normGroup_of_norm_eq (x := (a : K)) (by simp [Algebra.norm_self])
+  top_unique fun a _ ↦ ⟨a, Algebra.normUnits_self K a⟩
 
 /-- If the unit group is divisible, every unit is a norm from any nonzero finite free algebra.
 For example, this applies over an algebraically closed field. -/

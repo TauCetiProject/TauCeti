@@ -42,8 +42,12 @@ rings, `q` is the pair of `θ` and of a point `g` of `G` with values in `T`, and
   `S`, the Galois map of `S ⊗[R] H` over `S` is bijective.
 * `TauCeti.ComoduleAlgebra.isTorsor_cofree`: the trivial torsor of a flat affine group.
 * `TauCeti.ComoduleAlgebra.translate_comp_translate`: the composite of two translations.
+* `TauCeti.ComoduleAlgebra.IsTorsor.nonempty_algHom_of_coact_eq`: a torsor with an equivariant map
+  to the group has a section.
 * `TauCeti.ComoduleAlgebra.existsUnique_eq_translate`: every equivariant map between trivial torsors
   is the translation by a unique point.
+* `AlgHom.pointAct_lift`: the action of the points of `Spec H` on those of `Spec S × Spec H` is the
+  multiplication on the second factor.
 
 ## References
 
@@ -73,6 +77,12 @@ private theorem toLinearMap_cofreeCoactAlgHom :
     (cofreeCoactAlgHom R H S).toLinearMap = Comodule.cofreeCoact R H S := by
   ext
   simp [cofreeCoactAlgHom, TensorProduct.AlgebraTensorModule.assoc_eq]
+
+/-- The coaction of the cofree comodule as a composite of algebra maps. -/
+theorem cofreeCoact_apply (x : S ⊗[R] H) :
+    Comodule.cofreeCoact R H S x = (Algebra.TensorProduct.assoc R R R S H H).symm
+      (Algebra.TensorProduct.map (AlgHom.id R S) (Bialgebra.comulAlgHom R H) x) :=
+  (LinearMap.congr_fun (toLinearMap_cofreeCoactAlgHom R H S) x).symm
 
 /-- The comodule algebra `S ⊗[R] H`, on the cofree comodule. For commutative `S` and `H` it is the
 action of `Spec H` on `Spec S × Spec H` by right translation of the second factor. It is not a
@@ -113,7 +123,7 @@ theorem coact_cofreeLift (q : A →ₐ[R] S) (a : A) :
     coact (R := R) (C := H) (cofreeLift (H := H) q a) =
       Algebra.TensorProduct.map (cofreeLift q) (AlgHom.id R H) (coact (R := R) (C := H) a) :=
   letI := cofree R H S
-  coact_apply_of_toLinearMap_eq (toLinearMap_cofreeLift q).symm a
+  AlgHom.coact_apply_of_toLinearMap_eq _ (toLinearMap_cofreeLift q).symm a
 
 variable (R H S) in
 /-- The counit projection `s ⊗ h ↦ ε(h) s`, as an algebra map: the restriction of functions on
@@ -141,6 +151,12 @@ theorem cofreeCounitAlgHom_comp_cofreeLift (q : A →ₐ[R] S) :
     rw [AlgHom.comp_toLinearMap, toLinearMap_cofreeCounitAlgHom, toLinearMap_cofreeLift,
       Comodule.Hom.cofreeCounit_comp_cofreeLift]
 
+/-- An algebra map `A → S` is determined by its lift `A → S ⊗[R] H`. -/
+theorem cofreeLift_injective :
+    Function.Injective (cofreeLift : (A →ₐ[R] S) → (A →ₐ[R] S ⊗[R] H)) :=
+  Function.LeftInverse.injective (g := (cofreeCounitAlgHom R H S).comp)
+    cofreeCounitAlgHom_comp_cofreeLift
+
 /-- An algebra map to `S ⊗[R] H` that respects the coactions is the lift of its restriction to the
 unit section. -/
 theorem cofreeLift_cofreeCounitAlgHom_comp (φ : A →ₐ[R] S ⊗[R] H)
@@ -150,10 +166,8 @@ theorem cofreeLift_cofreeCounitAlgHom_comp (φ : A →ₐ[R] S ⊗[R] H)
     cofreeLift ((cofreeCounitAlgHom R H S).comp φ) = φ := by
   let := cofree R H S
   refine AlgHom.toLinearMap_injective ?_
-  rw [toLinearMap_cofreeLift, AlgHom.comp_toLinearMap, toLinearMap_cofreeCounitAlgHom]
-  have h : (toComoduleHom φ hφ).toLinearMap = φ.toLinearMap :=
-    LinearMap.ext (toComoduleHom_apply φ hφ)
-  rw [← h, Comodule.Hom.cofreeLift_cofreeCounit_comp]
+  rw [toLinearMap_cofreeLift, AlgHom.comp_toLinearMap, toLinearMap_cofreeCounitAlgHom,
+    ← φ.toComoduleHom_toLinearMap hφ, Comodule.Hom.cofreeLift_cofreeCounit_comp]
 
 variable (R H A S) in
 /-- **The universal property of the cofree comodule algebra**: the algebra maps `A → S ⊗[R] H` that
@@ -227,6 +241,47 @@ theorem lid_comp_cofreeLift {R H A : Type*} [CommSemiring R] [CommSemiring H] [B
   induction coact (R := R) (C := H) a with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a h => simp
+
+/-! ### The action of points on the cofree comodule algebra -/
+
+section PointAct
+
+variable {R H S T : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Semiring S] [Algebra R S] [CommSemiring T] [Algebra R T]
+
+/-- The value of `cofreeLift q` at the point `(p, g)` of `Spec S × Spec H` is the translate by `g`
+of the point `p.comp q`. -/
+theorem lift_comp_cofreeLift {A : Type*} [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
+    (q : A →ₐ[R] S) (p : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) :
+    (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).comp (cofreeLift q) =
+      (p.comp q).pointAct g := by
+  have h : (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).comp
+      (Algebra.TensorProduct.map q (AlgHom.id R H)) =
+      Algebra.TensorProduct.lift (p.comp q) g.ofConv fun _ _ ↦ .all _ _ :=
+    Algebra.TensorProduct.ext' fun _ _ ↦ by simp
+  rw [AlgHom.pointAct_def, ← h, cofreeLift, AlgHom.comp_assoc]
+
+/-- The composite of the counit projection `S ⊗[R] H → S` with `p` is the point of
+`Spec S × Spec H` given by `p` and the unit point of `Spec H`. -/
+theorem comp_cofreeCounitAlgHom (p : S →ₐ[R] T) :
+    p.comp (cofreeCounitAlgHom R H S) =
+      Algebra.TensorProduct.lift p (1 : WithConv (H →ₐ[R] T)).ofConv fun _ _ ↦ .all _ _ :=
+  Algebra.TensorProduct.ext' fun s h ↦ by
+    simp [AlgHom.convOne_apply, Algebra.smul_def, mul_comm]
+
+attribute [local instance] cofree in
+/-- A point `g'` of `Spec H` sends the point `(p, g)` of `Spec S × Spec H` to `(p, g * g')`. -/
+@[simp]
+theorem _root_.AlgHom.pointAct_lift (p : S →ₐ[R] T) (g g' : WithConv (H →ₐ[R] T)) :
+    (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).pointAct g' =
+      Algebra.TensorProduct.lift p (g * g').ofConv fun _ _ ↦ .all _ _ := by
+  have h (g : WithConv (H →ₐ[R] T)) :
+      Algebra.TensorProduct.lift p g.ofConv (fun _ _ ↦ .all _ _) =
+        (p.comp (cofreeCounitAlgHom R H S)).pointAct g := by
+    rw [← lift_comp_cofreeLift, cofreeLift_cofreeCounitAlgHom, AlgHom.comp_id]
+  rw [h, h, AlgHom.pointAct_mul]
+
+end PointAct
 
 /-! ### The trivial torsor -/
 
@@ -318,12 +373,48 @@ theorem coact_equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →
 
 end Section
 
+section EquivariantMap
+
+variable {R H B A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommRing A]
+  [Algebra R A] [ComoduleAlgebra R H A] [CommRing B] [Algebra R B] [Algebra B A]
+  [IsScalarTower R B A]
+
+/-- **A torsor with an equivariant map to the group has a section.** Let `A` be a torsor over `B`
+under `G = Spec H`, and let `φ : H → A` respect the coactions, where `H` coacts on itself by its
+comultiplication: `Spec A → G` is equivariant for the action of `G` by right translation. Then
+`Spec A → Spec B` has a section: the torsor is trivial. -/
+theorem IsTorsor.nonempty_algHom_of_coact_eq (hA : IsTorsor R H B A) (φ : H →ₐ[R] A)
+    (hφ : ∀ h, coact (R := R) (C := H) (φ h) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Coalgebra.comul (R := R) h)) :
+    Nonempty (A →ₐ[B] B) := by
+  let := cofree R H B
+  let ψ : B ⊗[R] H →ₐ[B] A :=
+    Algebra.TensorProduct.lift (Algebra.ofId B A) φ fun _ _ ↦ .all _ _
+  have hψ : Function.Bijective ψ := by
+    refine hA.bijective_of_coact_eq (galoisMap_cofree_bijective R H B) ψ fun x ↦ ?_
+    induction x with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul b h =>
+      rw [Comodule.cofree_coact_tmul]
+      simp only [ψ, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, coact_mul,
+        hA.coact_algebraMap, hφ]
+      induction Coalgebra.comul (R := R) h with
+      | add x y hx hy => simp only [map_add, mul_add, TensorProduct.tmul_add, hx, hy]
+      | tmul h₁ h₂ => simp
+  exact ⟨(Bialgebra.counitAlgHom B (B ⊗[R] H)).comp (AlgEquiv.ofBijective ψ hψ).symm.toAlgHom⟩
+
+end EquivariantMap
+
 /-! ### Translations -/
 
 section Translate
 
 variable {R H S T U : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-  [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T] [CommSemiring U] [Algebra R U]
+  [CommSemiring T] [Algebra R T] [CommSemiring U] [Algebra R U]
+
+section Semiring
+
+variable [Semiring S] [Algebra R S]
 
 attribute [local instance] cofree
 
@@ -350,16 +441,8 @@ theorem translate_tmul (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (s : 
 @[simp]
 theorem translate_one (θ : S →ₐ[R] T) :
     translate θ (1 : WithConv (H →ₐ[R] T)) = Algebra.TensorProduct.map θ (AlgHom.id R H) := by
-  have h : Algebra.TensorProduct.lift θ (1 : WithConv (H →ₐ[R] T)).ofConv
-      (fun _ _ ↦ .all _ _) = θ.comp (cofreeCounitAlgHom R H S) := by
-    refine Algebra.TensorProduct.ext' fun s h ↦ ?_
-    simp [AlgHom.convOne_apply, Algebra.smul_def, mul_comm]
-  rw [translate_def, h, ← map_comp_cofreeLift, cofreeLift_cofreeCounitAlgHom, AlgHom.comp_id]
-
-/-- A translation covers the map `θ` of base rings. -/
-theorem translate_algebraMap (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (s : S) :
-    translate θ g (algebraMap S _ s) = algebraMap T _ (θ s) := by
-  simp [Algebra.TensorProduct.algebraMap_apply]
+  rw [translate_def, ← comp_cofreeCounitAlgHom, ← map_comp_cofreeLift,
+    cofreeLift_cofreeCounitAlgHom, AlgHom.comp_id]
 
 /-- A translation respects the coactions. -/
 theorem coact_translate (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (x : S ⊗[R] H) :
@@ -367,20 +450,16 @@ theorem coact_translate (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (x :
       Algebra.TensorProduct.map (translate θ g) (AlgHom.id R H) (coact (R := R) (C := H) x) :=
   coact_cofreeLift _ x
 
-/-- The point of `Spec S × G` given by `θ'` and `g'`, translated by `g`. -/
-private theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
+/-- Translation by `g` over `θ` sends the `U`-point `(θ', g')` of `Spec T × G` to the point
+`(θ'.comp θ, AlgHom.mapValue θ' g * g')` of `Spec S × G`. -/
+theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
     (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) :
     (Algebra.TensorProduct.lift θ' g'.ofConv fun _ _ ↦ .all _ _).comp (translate θ g) =
       Algebra.TensorProduct.lift (θ'.comp θ) (AlgHom.mapValue θ' g * g').ofConv
         fun _ _ ↦ .all _ _ := by
-  refine Algebra.TensorProduct.ext' fun s h ↦ ?_
-  rw [AlgHom.comp_apply, translate_tmul, map_mul, Algebra.TensorProduct.lift_tmul,
-    Algebra.TensorProduct.lift_tmul, map_one, mul_one, AlgHom.convMul_apply,
-    AlgHom.translatedAlgHom_apply, AlgHom.comp_apply]
+  rw [translate_def, lift_comp_cofreeLift, ← AlgHom.pointAct_lift]
   congr 1
-  induction Coalgebra.comul (R := R) h with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul x y => simp
+  exact Algebra.TensorProduct.ext' fun s h ↦ by simp
 
 /-- **The composite of two translations** is the translation by the product. -/
 @[simp]
@@ -411,6 +490,23 @@ theorem translate_injective (θ : S →ₐ[R] T) : Function.Injective (translate
 theorem translate_inj {θ : S →ₐ[R] T} {g g' : WithConv (H →ₐ[R] T)} :
     translate θ g = translate θ g' ↔ g = g' :=
   (translate_injective θ).eq_iff
+
+end Semiring
+
+variable [CommSemiring S] [Algebra R S]
+
+attribute [local instance] cofree
+
+-- This lemma is not `@[simp]`, since `simp` rewrites `algebraMap S (S ⊗[R] H) s` to `s ⊗ₜ 1` first.
+/-- The counit projection `S ⊗[R] H → S` is the identity on the scalars from `S`. -/
+theorem cofreeCounitAlgHom_algebraMap (s : S) :
+    cofreeCounitAlgHom R H S (algebraMap S (S ⊗[R] H) s) = s := by
+  simp [Algebra.TensorProduct.algebraMap_apply]
+
+/-- A translation covers the map `θ` of base rings. -/
+theorem translate_algebraMap (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (s : S) :
+    translate θ g (algebraMap S _ s) = algebraMap T _ (θ s) := by
+  simp [Algebra.TensorProduct.algebraMap_apply]
 
 /-- The translation by `g` over `θ` intertwines the translation by `b⁻¹` over `σ` with the
 translation by `c⁻¹` over `σ'` if and only if `g * c * (σ' g)⁻¹` is the image `θ(b)` of `b`. -/

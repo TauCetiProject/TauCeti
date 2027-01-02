@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.CoordinateBall
 
 /-!
@@ -24,8 +25,12 @@ that the space is a topological surface without boundary without choosing an atl
 
 ## Main results
 
+* `TauCeti.IsLocallyPlanar.exists_isOpenEmbedding_range_subset`: openly embedded planes in a given
+  open set.
 * `TauCeti.isLocallyPlanar_of_chartedSpace`: a space charted on a two-dimensional real normed
   space, for instance on `ℂ` or on the Euclidean plane, is locally planar.
+* `TauCeti.isLocallyPlanar_iff_nonempty_chartedSpace`: a space is locally planar exactly when it can
+  be charted on `ℂ`.
 -/
 
 public section
@@ -45,6 +50,18 @@ theorem isLocallyPlanar_iff {X : Type*} [TopologicalSpace X] :
     IsLocallyPlanar X ↔ ∀ x : X, ∃ e : ℂ → X, IsOpenEmbedding e ∧ e 0 = x :=
   Iff.rfl
 
+/-- In a locally planar space, every point of an open set `U` is the centre of a plane that is
+openly embedded in `U`. -/
+theorem IsLocallyPlanar.exists_isOpenEmbedding_range_subset {X : Type*} [TopologicalSpace X]
+    (hX : IsLocallyPlanar X) {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U) :
+    ∃ e : ℂ → X, IsOpenEmbedding e ∧ e 0 = x ∧ Set.range e ⊆ U := by
+  obtain ⟨e, he, rfl⟩ := hX x
+  have hV : IsOpen (e ⁻¹' U) := hU.preimage he.continuous
+  obtain ⟨κ, hκ, hκ0⟩ := hV.exists_isOpenEmbedding_apply_zero_eq (E := ℂ) hx
+  refine ⟨fun z ↦ e (κ z), he.comp (hV.isOpenEmbedding_subtypeVal.comp hκ), by simp only [hκ0], ?_⟩
+  rintro _ ⟨z, rfl⟩
+  exact (κ z).property
+
 /-- A space charted on a two-dimensional real normed space, that is, a topological surface without
 boundary, is locally planar. -/
 theorem isLocallyPlanar_of_chartedSpace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -57,5 +74,14 @@ theorem isLocallyPlanar_of_chartedSpace {E : Type*} [NormedAddCommGroup E] [Norm
   refine ⟨fun z ↦ κ (L z), isOpen_univ.isOpenEmbedding_subtypeVal.comp
     (hκ.comp L.toHomeomorph.isOpenEmbedding), ?_⟩
   simp only [L.map_zero, hκ0]
+
+/-- A space is locally planar exactly when it can be charted on `ℂ`. -/
+theorem isLocallyPlanar_iff_nonempty_chartedSpace {X : Type*} [TopologicalSpace X] :
+    IsLocallyPlanar X ↔ Nonempty (ChartedSpace ℂ X) := by
+  -- The inverses of the openly embedded planes are charts.
+  refine ⟨fun h ↦ nonempty_chartedSpace_of_forall_exists_mem_source fun x ↦ ?_,
+    fun ⟨_⟩ ↦ isLocallyPlanar_of_chartedSpace Complex.finrank_real_complex X⟩
+  obtain ⟨e, he, he0⟩ := h x
+  exact ⟨(he.toOpenPartialHomeomorph e).symm, by simpa using ⟨0, he0⟩⟩
 
 end TauCeti

@@ -55,8 +55,13 @@ The sign is the positive one, matching `ContCohomology.d1`. The boundary used by
   defect of any continuous lift of any representative.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_eq_zero_iff`: a class lies in the zero fibre
   of `δ` exactly when it comes from `H¹(G, B)`.
+* `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_obstruction_mk_iff`: two classes have
+  the same obstruction exactly when their cocycles have continuous lifts with the same defect.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_neg`: Kim's sign convention gives
   `-δ`.
+* `TauCeti.NonabelianH1.IsGroupExtension.map_surjective_of_subsingleton_H2`: if `H²(G, M)`
+  vanishes and every continuous cocycle with values in `C` has a continuous lift to a cochain with
+  values in `B`, then `H¹(G, B) → H¹(G, C)` is surjective.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_map`: naturality of `δ`.
 
 ## References
@@ -232,11 +237,46 @@ theorem obstruction_eq_zero_iff {x : NonabelianH1 G C} :
     obtain ⟨u, rfl⟩ := hE.surjective a
     exact ⟨c'.twist u, fun g ↦ by simp [ha, hE.map_smul_right]⟩
 
+/-- **The fibres of the obstruction map**: let `b` be a continuous lift of `c`. The classes of `c`
+and `c'` have the same obstruction exactly when `c'` has a continuous lift with the same defect as
+`b`. -/
+theorem obstruction_mk_eq_obstruction_mk_iff {c c' : Cocycle G C} {b : G → B} (hb : Continuous b)
+    (hbc : ∀ g, p (b g) = c g) :
+    hE.obstruction hcent hlift (NonabelianH1.mk c) =
+        hE.obstruction hcent hlift (NonabelianH1.mk c') ↔
+      ∃ b' : G → B, Continuous b' ∧ (∀ g, p (b' g) = c' g) ∧ defect b' = defect b := by
+  obtain ⟨f, hf⟩ := hE.exists_Z2_eq_defect hcent hb hbc
+  rw [hE.obstruction_mk_eq hcent hlift hb hbc hf]
+  constructor
+  · intro h
+    obtain ⟨b₀, hb₀, hbc₀⟩ := hlift c'
+    obtain ⟨f₀, hf₀⟩ := hE.exists_Z2_eq_defect hcent hb₀ hbc₀
+    rw [hE.obstruction_mk_eq hcent hlift hb₀ hbc₀ hf₀, ContCohomology.H2pi_eq_iff,
+      ContCohomology.mem_B2_iff] at h
+    obtain ⟨a, ha, had⟩ := h
+    -- Correct the lift `b₀` of `c'` by the central cochain `a`.
+    have hfa := (eq_add_d1_iff_forall_eq_defect_central_mul (i := i.toMonoidHom)
+      hE.isEmbedding.injective hE.map_smul_left hcent hf₀).1 (eq_add_of_sub_eq' had.symm)
+    exact ⟨fun g ↦ i (ofAdd (a g)) * b₀ g,
+      (i.continuous.comp (continuous_ofAdd.comp ha)).mul hb₀,
+      fun g ↦ by rw [map_mul, hE.mulExact.apply_apply_eq_one, one_mul, hbc₀],
+      funext fun x ↦ (hfa x).symm.trans (hf x)⟩
+  · rintro ⟨b', hb', hbc', hd⟩
+    exact (hE.obstruction_mk_eq hcent hlift hb' hbc' fun x ↦ by rw [hf, hd]).symm
+
 /-- The composite `H¹(G, B) → H¹(G, C) → H²(G, M)` is zero. -/
 @[simp]
 theorem obstruction_map_eq_zero (y : NonabelianH1 G B) :
     hE.obstruction hcent hlift (map (ContinuousMonoidHom.id G) p hE.compatible_right y) = 0 :=
   (hE.obstruction_eq_zero_iff hcent hlift).2 ⟨y, rfl⟩
+
+include hlift in
+/-- **Lifting classes through a central extension**: if `H²(G, M)` vanishes and every
+continuous cocycle with values in `C` has a continuous lift to a cochain with values in `B`, then
+every class of `H¹(G, C)` comes from `H¹(G, B)`. -/
+theorem map_surjective_of_subsingleton_H2 [Subsingleton (ContCohomology.H2 G M)] :
+    Function.Surjective (map (ContinuousMonoidHom.id G) p hE.compatible_right) :=
+  fun _ ↦ (hE.obstruction_eq_zero_iff hcent hlift).1 (Subsingleton.elim _ _)
 
 /-- **Naturality of the obstruction map**: let a compatible pair `ψ : G' →ₜ* G`, together with
 continuous maps `α : B → B'`, `β : C → C'` and `μ : M → M'`, form a morphism from the central

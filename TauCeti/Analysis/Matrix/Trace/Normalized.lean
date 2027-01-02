@@ -15,7 +15,8 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 
 The trace divided by the matrix dimension defines a continuous linear functional on square
 matrices with the Euclidean operator norm. Subtracting the normalized trace, times the identity,
-from a matrix makes its trace zero and at most doubles its norm.
+from a matrix makes its trace zero and at most doubles its norm. The trace of the product of two
+matrices centred in this way is the trace of their product minus `tr M tr N / n`.
 -/
 
 public section
@@ -62,6 +63,16 @@ theorem trace_sub_normalizedTraceCLM_smul_one [DecidableEq n] (M : Matrix n n �
   · exact trace_eq_zero_of_isEmpty _
   · simp only [trace_sub, trace_smul, trace_one, normalizedTraceCLM_apply, smul_eq_mul, sub_eq_zero]
     field_simp
+
+/-- If two `n × n` matrices `M` and `N` are centred by subtracting their normalized traces, times
+the identity, then the trace of the product is `tr (M N) - tr M tr N / n`. -/
+theorem trace_sub_normalizedTraceCLM_smul_one_mul_sub [DecidableEq n] (M N : Matrix n n 𝕜) :
+    ((M - normalizedTraceCLM M • 1) * (N - normalizedTraceCLM N • 1)).trace =
+      (M * N).trace - M.trace * N.trace / Fintype.card n := by
+  rw [Matrix.sub_mul, trace_sub, smul_one_mul, trace_smul, trace_sub_normalizedTraceCLM_smul_one,
+    smul_zero, sub_zero, Matrix.mul_sub, trace_sub, mul_smul_one, trace_smul,
+    normalizedTraceCLM_apply, smul_eq_mul]
+  ring
 
 /-- Subtracting its normalized trace, times the identity, from a matrix at most doubles its
 Euclidean operator norm. -/

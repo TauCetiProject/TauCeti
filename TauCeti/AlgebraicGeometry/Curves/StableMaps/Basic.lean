@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.PointedPrestable.Basic
 
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
+
 /-!
 # Prestable maps
 
@@ -164,9 +166,8 @@ theorem pullback_ev_fst (g : T ⟶ S) (i : Fin n) :
 first projection `V ×_S T ⟶ V`. -/
 theorem isPullback_pullback_ev (g : T ⟶ S) (i : Fin n) :
     IsPullback ((F.pullback g).ev i) g (Limits.pullback.fst q g) (F.ev i) :=
-  -- Paste with the pullback square of `q` and `g`; both horizontal composites are identities.
-  .of_right (by simpa only [ev_comp] using IsPullback.id_horiz g) (F.pullback_ev_fst g i)
-    (IsPullback.of_hasPullback q g).flip
+  (IsPullback.of_hasPullback q g).of_sections (F.ev_comp i) ((F.pullback g).ev_comp i)
+    (F.pullback_ev_fst g i)
 
 /-- Reindex the markings of a prestable map along an injection `e : Fin m ↪ Fin n`, keeping the
 map. Reindexing along an equivalence reorders the markings, and reindexing along

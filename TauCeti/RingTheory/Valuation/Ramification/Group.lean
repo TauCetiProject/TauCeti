@@ -7,8 +7,9 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.ValuationSubring
+import Mathlib.Data.FunLike.Fintype
 import TauCeti.FieldTheory.Galois.GaloisClosure
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The action of a decomposition group on its valuation subring
@@ -28,6 +29,8 @@ translate `c • A` exactly when `g` lies in that of `A`.
 
 * `ValuationSubring.coe_decompositionSubgroup_smul`: the action on `A` is the restriction of the
   action on `L`.
+* `ValuationSubring.smulCommClass_decompositionSubgroup_comap`: the decomposition group acts on
+  `A` by automorphisms over `A ∩ K`.
 * `ValuationSubring.decompositionSubgroup_apply_mem_iff`: the decomposition group preserves `A`
   and its complement in `L`.
 * `ValuationSubring.apply_mem_nonunits_iff_of_mem_decompositionSubgroup`: the decomposition group
@@ -59,6 +62,8 @@ translate `c • A` exactly when `g` lies in that of `A`.
   that fixes `E` pointwise.
 * `ValuationSubring.mem_map_inertiaSubgroup_iff`: the inertia group, read in `Gal(L/K)`, consists
   of the elements of the decomposition group moving every element of `A` by a nonunit.
+* `ValuationSubring.finiteIndex_map_inertiaSubgroup`: with finite residue field, the inertia group
+  has finite index in `Gal(L/K)` as soon as the decomposition group does.
 * `ValuationSubring.restrictNormalHom_mem_decompositionSubgroup` and
   `ValuationSubring.restrictNormalHom_mem_map_inertiaSubgroup`: restriction to a normal
   intermediate field `E` carries the decomposition and inertia groups of `A` into those of `A ∩ E`.
@@ -88,6 +93,14 @@ theorem coe_decompositionSubgroup_smul (A : ValuationSubring L)
     (g : A.decompositionSubgroup K) (x : A) :
     ((g • x : A) : L) = (g : L ≃ₐ[K] L) (x : L) :=
   rfl
+
+/-- The decomposition group of `A` acts on `A` by automorphisms over `A ∩ K`, for the algebra
+structure `ValuationSubring.algebraComap`: its elements fix `K` pointwise. Scoped, like that algebra
+structure. -/
+scoped instance smulCommClass_decompositionSubgroup_comap (A : ValuationSubring L) :
+    SMulCommClass (A.decompositionSubgroup K) (A.comap (algebraMap K L)) A :=
+  smulCommClass_comap_of_coe_smul A fun g x ↦ by
+    rw [coe_decompositionSubgroup_smul, Subgroup.smul_def, AlgEquiv.smul_def]
 
 /-- An element of the decomposition group of a valuation subring `A` maps an element of the
 ambient field into `A` exactly when that element lies in `A`. -/
@@ -246,6 +259,19 @@ theorem mem_map_inertiaSubgroup_iff (A : ValuationSubring L) {σ : L ≃ₐ[K] L
     refine ⟨⟨σ, hσ⟩, (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A _).mpr fun x ↦ ?_, rfl⟩
     rw [← coe_mem_nonunits_iff]
     simpa using h x x.property
+
+/-- **An inertia group with finite residue field has finite index**: if the decomposition group of
+`A` has finite index in `Gal(L/K)` and the residue field of `A` is finite, then the inertia group
+of `A`, read in `Gal(L/K)`, has finite index. -/
+theorem finiteIndex_map_inertiaSubgroup (A : ValuationSubring L)
+    [hD : (A.decompositionSubgroup K).FiniteIndex] [Finite (IsLocalRing.ResidueField A)] :
+    ((A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype).FiniteIndex := by
+  -- The inertia group is the kernel of the action on the finite residue field.
+  have : Finite (IsLocalRing.ResidueField A ≃+* IsLocalRing.ResidueField A) := DFunLike.finite _
+  have hI : (A.inertiaSubgroup K).FiniteIndex := by
+    rw [inertiaSubgroup]
+    infer_instance
+  exact ⟨by rw [Subgroup.index_map_subtype]; exact mul_ne_zero hI.index_ne_zero hD.index_ne_zero⟩
 
 section Normal
 

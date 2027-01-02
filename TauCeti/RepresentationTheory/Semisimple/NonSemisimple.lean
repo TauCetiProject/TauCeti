@@ -20,7 +20,8 @@ of a trivial representation by a trivial one, such as the action of `(1 a; 0 1)`
 
 Both rest on `Subrepresentation.apply_eq_self_of_disjoint`: a vector `c` of a subrepresentation
 `C` disjoint from `W` with `ρ g c - c ∈ W` is fixed by `ρ g`. The same step shows that the
-regular representation in modular characteristic is not semisimple
+left regular representation of a group is not semisimple if the group is infinite or its
+finite order vanishes in the field
 (`Representation.not_isSemisimpleRepresentation_leftRegular`, in
 `TauCeti.RepresentationTheory.Augmentation.Semisimple`).
 
