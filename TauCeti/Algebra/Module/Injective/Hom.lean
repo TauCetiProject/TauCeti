@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Injective
 public import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Algebra.Module.Shrink
+import Mathlib.LinearAlgebra.Pi
 
 /-!
 # Exactness of Hom into an injective module
@@ -47,6 +48,22 @@ theorem exists_comp_eq_iff_ker_le (f : P →ₗ[R] Q) (g : P →ₗ[R] I) :
     refine ⟨h, LinearMap.ext fun x ↦ ?_⟩
     have hx := LinearMap.congr_fun hh ⟨f x, mem_range_self f x⟩
     simpa [g', quotKerEquivRange_symm_apply_image] using hx
+
+/-- A map into an injective module kills the common kernel of a finite family exactly
+when it is a sum of maps factoring through the family members. -/
+theorem iInf_ker_le_iff_exists_eq_sum {ι : Type*} [Fintype ι] {Q' : ι → Type*}
+    [∀ i, AddCommGroup (Q' i)] [∀ i, Module R (Q' i)]
+    (f : (i : ι) → P →ₗ[R] Q' i) (g : P →ₗ[R] I) :
+    (⨅ i, ker (f i)) ≤ ker g ↔
+      ∃ h : (i : ι) → Q' i →ₗ[R] I, ∀ x, g x = ∑ i, h i (f i x) := by
+  classical
+  rw [← ker_pi, ← exists_comp_eq_iff_ker_le,
+    ← (lsum R Q' ℕ (M := I)).toEquiv.exists_congr_right]
+  refine exists_congr fun h => ?_
+  simp only [LinearMap.ext_iff, LinearEquiv.coe_toEquiv, lsum_apply, comp_apply, eq_comm]
+  refine forall_congr' fun x => ?_
+  rw [LinearMap.sum_apply]
+  simp only [comp_apply, proj_apply, pi_apply]
 
 variable {k : Type s} [Semiring k] [Module k I] [SMulCommClass R k I]
 

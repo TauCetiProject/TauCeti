@@ -51,8 +51,8 @@ theorem Nat.not_exists_relativeBarWeight_eq_of_length_succ (p : ℕ) :
   omega
 
 /-- At one below diagonal length one degree is doubled and all other degrees are one. -/
-theorem List.exists_replicate_append_one_of_relativeBarWeight_eq_length_add_one (l : List ℕ)
-    (h : l.relativeBarWeight = l.length + 1) :
+theorem List.exists_eq_replicate_append_cons_replicate_of_relativeBarWeight_eq_length_add_one
+    (l : List ℕ) (h : l.relativeBarWeight = l.length + 1) :
     ∃ i j : ℕ, l = List.replicate i 0 ++ 1 :: List.replicate j 0 := by
   have hs : l.sum = 1 := by unfold List.relativeBarWeight at h; omega
   clear h
@@ -72,6 +72,26 @@ namespace Nat
 /-- Excesses of the factors after multiplying at the given position. -/
 abbrev relativeBarFaceDegrees (n : ℕ) (i : Fin (n + 1)) : List ℕ :=
   List.replicate i.val 0 ++ 1 :: List.replicate (n - i.val) 0
+
+/-- The diagonal degree list split at a given adjacent pair. -/
+abbrev relativeBarSplitDegrees (n : ℕ) (i : Fin (n + 1)) : List ℕ :=
+  List.replicate i.val 0 ++ 0 :: 0 :: List.replicate (n - i.val) 0
+
+/-- Extending the prefix of a split degree list prepends a degree-one entry. -/
+theorem relativeBarSplitDegrees_succ (n : ℕ) (i : Fin (n + 1)) :
+    (n + 1).relativeBarSplitDegrees i.succ = 0 :: n.relativeBarSplitDegrees i := by
+  simp only [relativeBarSplitDegrees, Fin.val_succ, Nat.add_sub_add_right, List.replicate_succ,
+    List.cons_append]
+
+/-- The first face doubles the leading letter. -/
+theorem relativeBarFaceDegrees_zero (n : ℕ) :
+    n.relativeBarFaceDegrees 0 = 1 :: List.replicate n 0 := rfl
+
+/-- Extending the prefix leaves its new leading letter in degree one. -/
+theorem relativeBarFaceDegrees_succ (n : ℕ) (i : Fin (n + 1)) :
+    (n + 1).relativeBarFaceDegrees i.succ = 0 :: n.relativeBarFaceDegrees i := by
+  simp only [relativeBarFaceDegrees, Fin.val_succ, Nat.add_sub_add_right, List.replicate_succ,
+    List.cons_append]
 
 -- Apply before `List.length_append` expands the two blocks of the face index.
 /-- Adjacent multiplication shortens the original word by one. -/
@@ -98,7 +118,7 @@ theorem relativeBarFaceDegrees_injective (n : ℕ) :
 theorem existsUnique_relativeBarFaceDegrees (n : ℕ) (l : List ℕ) (hl : l.length = n + 1)
     (hw : l.relativeBarWeight = n + 2) : ∃! i, n.relativeBarFaceDegrees i = l := by
   obtain ⟨i, j, rfl⟩ :=
-    l.exists_replicate_append_one_of_relativeBarWeight_eq_length_add_one (by omega)
+    l.exists_eq_replicate_append_cons_replicate_of_relativeBarWeight_eq_length_add_one (by omega)
   simp only [List.length_append, List.length_replicate, List.length_cons] at hl
   have he : n.relativeBarFaceDegrees ⟨i, by omega⟩ =
       List.replicate i 0 ++ 1 :: List.replicate j 0 := by
@@ -109,11 +129,12 @@ end Nat
 
 namespace TauCeti.InternalGrading.RelativeBar
 
-universe u v
+universe u v w
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 
 local notation "S₀" => G.piece 0
+local notation "V₁" => G.piece 1
 
 /-- All-one tensor word in a fixed length. -/
 abbrev diagonalWord (p : ℕ) := (word G (List.replicate p 0)).space
@@ -125,7 +146,7 @@ abbrev faceWord (n : ℕ) (i : Fin (n + 1)) :=
 /-- Expose the indicated adjacent pair of degree-one factors in the diagonal word. -/
 def diagonalAt (n : ℕ) (i : Fin (n + 1)) :
     diagonalWord G (n + 2) ≃ₗ[S₀ᵐᵒᵖ]
-      (word G (List.replicate i.val 0 ++ 0 :: 0 :: List.replicate (n - i.val) 0)).space :=
+      ↥(word G (n.relativeBarSplitDegrees i)).space :=
   LinearEquiv.cast (R := S₀ᵐᵒᵖ) (M := fun l => (word G l).space)
     (List.replicate_eq_replicate_append_cons_cons 0 n i)
 
@@ -134,6 +155,29 @@ theorem diagonalAt_apply (n : ℕ) (i : Fin (n + 1)) (x : diagonalWord G (n + 2)
     diagonalAt G n i x = cast (congrArg (fun l => ↥(word G l).space)
       (List.replicate_eq_replicate_append_cons_cons 0 n i)) x := by
   rw [diagonalAt, LinearEquiv.cast_apply]
+
+/-- Exposing the leading pair leaves the displayed word unchanged. -/
+@[simp↓] theorem diagonalAt_zero_apply (n : ℕ) (x : diagonalWord G (n + 2)) :
+    diagonalAt G n 0 x = x := by
+  rw [diagonalAt_apply]
+  rfl
+
+private theorem cast_word_cons {l l' : List ℕ} (h : l = l') (v : V₁)
+    (t : (word G l).space) :
+    cast (congrArg (fun l => ↥(word G (0 :: l)).space) h)
+        (cons G (a := 0) (T := word G l) v t) =
+      cons G (a := 0) (T := word G l') v (cast (congrArg (fun l => ↥(word G l).space) h) t) := by
+  cases h
+  rfl
+
+/-- Exposing a successor position leaves the leading letter in place. -/
+@[simp↓] theorem diagonalAt_succ_cons (n : ℕ) (i : Fin (n + 1)) (v : V₁)
+    (t : diagonalWord G (n + 2)) :
+    diagonalAt G (n + 1) i.succ (cons G (a := 0) (T := word G (List.replicate (n + 2) 0)) v t) =
+      cast (congrArg (fun l => ↥(word G l).space) (n.relativeBarSplitDegrees_succ i).symm)
+        (cons G (a := 0) (T := word G (n.relativeBarSplitDegrees i)) v (diagonalAt G n i t)) := by
+  simp only [diagonalAt_apply]
+  rw [← cast_word_cons G (List.replicate_eq_replicate_append_cons_cons 0 n i) v t, cast_cast]
 
 /-- The left action on a word is unchanged by exposing any adjacent pair. -/
 theorem diagonalAt_smul_left (n : ℕ) (i : Fin (n + 1)) (s : S₀)
@@ -144,59 +188,101 @@ theorem diagonalAt_smul_left (n : ℕ) (i : Fin (n + 1)) (s : S₀)
       (List.replicate_eq_replicate_append_cons_cons 0 n i)).map_smul s x
 
 /-- The `i`th unsummed adjacent multiplication on the diagonal tensor word. -/
-def adjacent (n : ℕ) (i : Fin (n + 1)) :
+def diagonalFace (n : ℕ) (i : Fin (n + 1)) :
     diagonalWord G (n + 2) →ₗ[S₀ᵐᵒᵖ] faceWord G n i :=
   (rightFace G 0 0 (List.replicate (n - i.val) 0) (List.replicate i.val 0)).comp
     (diagonalAt G n i).toLinearMap
 
 /-- Computing an adjacent coordinate after exposing the multiplication position. -/
-theorem adjacent_apply (n : ℕ) (i : Fin (n + 1)) (x : diagonalWord G (n + 2)) :
-    adjacent G n i x =
+theorem diagonalFace_apply (n : ℕ) (i : Fin (n + 1)) (x : diagonalWord G (n + 2)) :
+    diagonalFace G n i x =
       face G 0 0 (List.replicate (n - i.val) 0) (List.replicate i.val 0) (diagonalAt G n i x) := by
-  rw [adjacent, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, rightFace_apply]
+  rw [diagonalFace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, rightFace_apply]
+
+/-- The first face multiplies the first two letters of a pure diagonal word. -/
+@[simp↓] theorem diagonalFace_zero_cons (n : ℕ) (x y : V₁) (t : diagonalWord G n) :
+    diagonalFace G n 0 (cons G (a := 0) (T := word G (List.replicate (n + 1) 0)) x
+        (cons G (a := 0) (T := word G (List.replicate n 0)) y t)) =
+      cons G (a := 1) (T := word G (List.replicate n 0)) (multiply G (a := 0) (b := 0) x y) t := by
+  rw [diagonalFace_apply, diagonalAt_zero_apply]
+  exact face_nil_cons G 0 0 (List.replicate n 0) x y t
+
+private theorem face_cast_suffix (pre : List ℕ) {l l' : List ℕ} (h : l = l')
+    (z : ↥(word G (pre ++ 0 :: 0 :: l)).space) :
+    face G 0 0 l' pre (cast (congrArg (fun l => ↥(word G (pre ++ 0 :: 0 :: l)).space) h) z) =
+      cast (congrArg (fun l => ↥(word G (pre ++ 1 :: l)).space) h) (face G 0 0 l pre z) := by
+  cases h
+  rfl
+
+/-- A face in a successor position preserves the leading letter and multiplies in the suffix. -/
+@[simp↓] theorem diagonalFace_succ_cons (n : ℕ) (i : Fin (n + 1)) (v : V₁)
+    (t : diagonalWord G (n + 2)) :
+    diagonalFace G (n + 1) i.succ (cons G (a := 0) (T := word G (List.replicate (n + 2) 0)) v t) =
+      cast (congrArg (fun l => ↥(word G l).space) (n.relativeBarFaceDegrees_succ i).symm)
+        (cons G (a := 0) (T := word G (n.relativeBarFaceDegrees i)) v (diagonalFace G n i t)) := by
+  obtain ⟨j, hj⟩ := i
+  rw [diagonalFace_apply G (n + 1), diagonalAt_succ_cons, diagonalFace_apply G n]
+  let pre := List.replicate j 0
+  have hs : List.replicate (n - j) 0 = List.replicate (n + 1 - (j + 1)) 0 := by
+    rw [Nat.add_sub_add_right]
+  let hd := congrArg (fun l => pre ++ 0 :: 0 :: l) hs
+  let hf := congrArg (fun l => pre ++ 1 :: l) hs
+  let d := diagonalAt G n ⟨j, hj⟩ t
+  -- Both lists start with zero. Expose the common cons and the transported suffix
+  -- so the same face can be applied before and after the length identification.
+  change face G 0 0 _ (0 :: pre)
+      (cast (congrArg (fun l => ↥(word G (0 :: l)).space) hd) (cons G (a := 0) v d)) =
+    cast (congrArg (fun l => ↥(word G (0 :: l)).space) hf)
+      (cons G (a := 0) v (face G 0 0 (List.replicate (n - j) 0) pre d))
+  rw [cast_word_cons G hd, cast_word_cons G hf, face_cons_apply, face_cast_suffix G pre hs]
 
 /-- Each adjacent multiplication preserves the outer left action. -/
-theorem adjacent_smul_left (n : ℕ) (i : Fin (n + 1)) (s : S₀)
+theorem diagonalFace_smul_left (n : ℕ) (i : Fin (n + 1)) (s : S₀)
     (x : diagonalWord G (n + 2)) :
-    adjacent G n i (s • x) = s • adjacent G n i x := by
-  rw [adjacent_apply, adjacent_apply, diagonalAt_smul_left, map_smul]
+    diagonalFace G n i (s • x) = s • diagonalFace G n i x := by
+  rw [diagonalFace_apply, diagonalFace_apply, diagonalAt_smul_left, map_smul]
 
 /-- The signed `i`th coordinate of the outgoing reduced bar differential. -/
-def signedAdjacent (n : ℕ) (i : Fin (n + 1)) :
+def signedDiagonalFace (n : ℕ) (i : Fin (n + 1)) :
     diagonalWord G (n + 2) →ₗ[S₀ᵐᵒᵖ] faceWord G n i :=
-  if Even i.val then adjacent G n i else -adjacent G n i
+  if Even i.val then diagonalFace G n i else -diagonalFace G n i
 
 /-- The signs alternate from a positive first face. -/
-@[simp] theorem signedAdjacent_apply (n : ℕ) (i : Fin (n + 1)) (x : diagonalWord G (n + 2)) :
-    signedAdjacent G n i x = if Even i.val then adjacent G n i x else -adjacent G n i x := by
-  by_cases h : Even i.val <;> simp [signedAdjacent, h]
+@[simp] theorem signedDiagonalFace_apply (n : ℕ) (i : Fin (n + 1)) (x : diagonalWord G (n + 2)) :
+    signedDiagonalFace G n i x =
+      if Even i.val then diagonalFace G n i x else -diagonalFace G n i x := by
+  by_cases h : Even i.val <;> simp [signedDiagonalFace, h]
 
 /-- The outgoing differential in weight equal to length, in its distinct multiweight coordinates. -/
-def outgoing (n : ℕ) : diagonalWord G (n + 2) →ₗ[S₀ᵐᵒᵖ] ((i : Fin (n + 1)) → faceWord G n i) :=
-  LinearMap.pi (signedAdjacent G n)
+def diagonalDifferential (n : ℕ) :
+    diagonalWord G (n + 2) →ₗ[S₀ᵐᵒᵖ] ((i : Fin (n + 1)) → faceWord G n i) :=
+  LinearMap.pi (signedDiagonalFace G n)
 
 /-- The signed coordinate at a prescribed position. -/
-@[simp] theorem outgoing_apply (n : ℕ) (x : diagonalWord G (n + 2)) (i : Fin (n + 1)) :
-    outgoing G n x i = if Even i.val then adjacent G n i x else -adjacent G n i x := by
-  rw [outgoing, LinearMap.pi_apply, signedAdjacent_apply]
+@[simp] theorem diagonalDifferential_apply (n : ℕ) (x : diagonalWord G (n + 2)) (i : Fin (n + 1)) :
+    diagonalDifferential G n x i =
+      if Even i.val then diagonalFace G n i x else -diagonalFace G n i x := by
+  rw [diagonalDifferential, LinearMap.pi_apply, signedDiagonalFace_apply]
 
 /-- The common kernel of the actual adjacent multiplication maps. -/
-def cycles (n : ℕ) : Submodule S₀ᵐᵒᵖ (diagonalWord G (n + 2)) := LinearMap.ker (outgoing G n)
+def cycles (n : ℕ) : Submodule S₀ᵐᵒᵖ (diagonalWord G (n + 2)) :=
+  LinearMap.ker (diagonalDifferential G n)
 
 /-- Diagonal cycles are precisely the kernel of the signed outgoing map. -/
-theorem cycles_eq_ker_outgoing (n : ℕ) : cycles G n = LinearMap.ker (outgoing G n) := by
+theorem cycles_eq_ker_diagonalDifferential (n : ℕ) :
+    cycles G n = LinearMap.ker (diagonalDifferential G n) := by
   rw [cycles]
 
 /-- The alternation of signs causes no cancellation between distinct multiweights. -/
-theorem cycles_eq_iInf (n : ℕ) : cycles G n = ⨅ i, LinearMap.ker (adjacent G n i) := by
-  rw [cycles_eq_ker_outgoing, outgoing, LinearMap.ker_pi]
+theorem cycles_eq_iInf (n : ℕ) : cycles G n = ⨅ i, LinearMap.ker (diagonalFace G n i) := by
+  rw [cycles_eq_ker_diagonalDifferential, diagonalDifferential, LinearMap.ker_pi]
   refine iInf_congr fun i => ?_
-  unfold signedAdjacent
+  unfold signedDiagonalFace
   split <;> simp
 
 /-- A diagonal cycle is killed by each unsigned adjacent multiplication. -/
 @[simp] theorem mem_cycles_iff (n : ℕ) (x : diagonalWord G (n + 2)) :
-    x ∈ cycles G n ↔ ∀ i, adjacent G n i x = 0 := by
+    x ∈ cycles G n ↔ ∀ i, diagonalFace G n i x = 0 := by
   rw [cycles_eq_iInf]
   simp
 
@@ -204,24 +290,20 @@ theorem cycles_eq_iInf (n : ℕ) : cycles G n = ⨅ i, LinearMap.ker (adjacent G
 theorem smul_mem_cycles (n : ℕ) (s : S₀) {x : diagonalWord G (n + 2)}
     (hx : x ∈ cycles G n) : s • x ∈ cycles G n := by
   simp only [mem_cycles_iff] at hx ⊢
-  simp [adjacent_smul_left, hx]
+  simp [diagonalFace_smul_left, hx]
 
 /-- With injective right-module coefficients, the annihilator of the common kernel
 consists exactly of sums of face functionals. -/
-theorem vanishes_on_cycles_iff_sum_faces {I : Type u} [AddCommGroup I]
-    [Module S₀ᵐᵒᵖ I] [Module.Injective S₀ᵐᵒᵖ I] (n : ℕ)
+theorem forall_mem_cycles_eq_zero_iff_exists_eq_sum {I : Type w} [AddCommGroup I]
+    [Module S₀ᵐᵒᵖ I] [Small.{w} S₀ᵐᵒᵖ] [Module.Injective S₀ᵐᵒᵖ I] (n : ℕ)
     (f : diagonalWord G (n + 2) →ₗ[S₀ᵐᵒᵖ] I) :
     (∀ x ∈ cycles G n, f x = 0) ↔
       ∃ g : (i : Fin (n + 1)) → faceWord G n i →ₗ[S₀ᵐᵒᵖ] I,
-        ∀ x, f x = ∑ i, g i (signedAdjacent G n i x) := by
-  rw [cycles_eq_ker_outgoing]
-  -- Pointwise vanishing is inclusion of the corresponding kernels.
-  change LinearMap.ker (outgoing G n) ≤ LinearMap.ker f ↔ _
-  rw [← LinearMap.exists_comp_eq_iff_ker_le,
-    ← (LinearMap.lsum S₀ᵐᵒᵖ (fun i => ↥(faceWord G n i)) ℕ (M := I)).toEquiv.exists_congr_right]
-  refine exists_congr fun g => ?_
-  simp only [LinearMap.ext_iff, LinearEquiv.coe_toEquiv, LinearMap.lsum_apply,
-    LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.proj_apply, outgoing,
-    LinearMap.pi_apply, eq_comm]
+        ∀ x, f x = ∑ i, g i (signedDiagonalFace G n i x) := by
+  rw [cycles_eq_ker_diagonalDifferential, diagonalDifferential]
+  -- Vanishing on a submodule means inclusion in the kernel of the functional.
+  change LinearMap.ker (LinearMap.pi (signedDiagonalFace G n)) ≤ LinearMap.ker f ↔ _
+  rw [LinearMap.ker_pi]
+  exact LinearMap.iInf_ker_le_iff_exists_eq_sum (signedDiagonalFace G n) f
 
 end TauCeti.InternalGrading.RelativeBar

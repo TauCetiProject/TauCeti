@@ -8,7 +8,7 @@ Authors: The Tau Ceti contributors
 
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.PieceActions
+public import TauCeti.RingTheory.GradedAlgebra.MultiplicationStrand
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Associator
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions.LeftTensor
@@ -113,27 +113,36 @@ abbrev cons {a : ℕ} {T : Strand k S₀} (x : P[a]) (t : T.space) :
 theorem word_cons (a : ℕ) (l : List ℕ) : word G (a :: l) = prepend G a (word G l) := by
   rw [word]
 
-/-- The adjacent product descends to a balanced product over degree zero. -/
+/-- The balanced product of two letters, expressed in the excess indexing convention. -/
 def balancedMul (a b : ℕ) : BalancedTensorProduct k S₀ P[a] P[b] →ₗ[k] P[a + b + 1] :=
-  lift (multiply G) (fun s x y => Subtype.ext (by simp [mul_assoc]))
+  (LinearEquiv.ofEq _ _ (congrArg G.piece (by omega))).toLinearMap.comp
+    (G.pieceMulBalanced ((a : ℤ) + 1) ((b : ℤ) + 1))
 
 /-- Balanced multiplication evaluates to the ordered homogeneous product. -/
 @[simp] theorem balancedMul_tmul {a b : ℕ} (x : P[a]) (y : P[b]) :
     balancedMul G a b (tmul k S₀ x y) = multiply G x y := by
-  rw [balancedMul, lift_tmul]
+  apply Subtype.ext
+  simp [balancedMul, DirectSum.gMulLHom]
+
+/-- The diagonal bar product is the first-letter strand product in suffix degree one. -/
+theorem balancedMul_zero_zero : balancedMul G 0 0 = G.firstLetterMul 1 := by
+  apply BalancedTensorProduct.hom_ext
+  intro x y
+  apply Subtype.ext
+  exact (congrArg Subtype.val (balancedMul_tmul G (a := 0) (b := 0) x y)).trans
+    ((multiply_val G (a := 0) (b := 0) x y).trans (G.firstLetterMul_tmul x y).symm)
 
 /-- Left multiplication by a degree-zero element acts on the first input. -/
 theorem balancedMul_smul_left (a b : ℕ) (s : S₀) (z : BalancedTensorProduct k S₀ P[a] P[b]) :
     balancedMul G a b (s • z) = s • balancedMul G a b z := by
-  unfold balancedMul
-  exact lift_smul_left S₀ _ _ (fun t x y => Subtype.ext (by simp [mul_assoc])) s z
+  apply Subtype.ext
+  simp [balancedMul, pieceMulBalanced_smul_left]
 
 /-- Right multiplication by a degree-zero element acts on the second input. -/
 theorem balancedMul_smul_right (a b : ℕ) (s : S₀) (z : BalancedTensorProduct k S₀ P[a] P[b]) :
     balancedMul G a b (op s • z) = op s • balancedMul G a b z := by
-  unfold balancedMul
-  exact lift_smul_right S₀ᵐᵒᵖ _ _ (MulOpposite.rec' fun t x y =>
-    Subtype.ext (by simp [mul_assoc])) (op s) z
+  apply Subtype.ext
+  simp [balancedMul, pieceMulBalanced_smul_right]
 
 /-- The first bar face reassociates the word and tensors balanced multiplication
 with the identity on the suffix. -/
@@ -215,7 +224,8 @@ theorem face_smul_right (a b : ℕ) (suf : List ℕ) (pre : List ℕ) (s : S₀�
     exact merge_smul_right G a b (word G suf) s z
   | cons c l ih =>
     rw [face]
-    exact lTensorLeft_smul_right k P[c] S₀ S₀ᵐᵒᵖ (face G a b suf l) ih s z
+    rw [lTensorLeft_apply, lTensorLeft_apply]
+    exact lTensor_smul_right k P[c] S₀ᵐᵒᵖ (face G a b suf l) ih s z
 
 /-- The right-linear form of the bar face. -/
 def rightFace (a b : ℕ) (suf pre : List ℕ) :

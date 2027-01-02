@@ -21,19 +21,18 @@ variable (k : Type*) {A : Type*} (M : Type*) {N : Type*} [CommRing k] [Semiring 
   [AddCommGroup M] [Module k M] [Module Aᵐᵒᵖ M]
   [AddCommGroup N] [Module k N] [Module A N]
 
-attribute [local instance 100] leftModule rightModule
+attribute [local instance 100] rightModule
 
 /-- Tensoring on the left carries equivariance of the second factor over to the
-outer right action, while retaining linearity over the outer left scalars. -/
-theorem lTensorLeft_smul_right (S T : Type*) [Semiring S] [Semiring T] [Module S M]
-    [SMulCommClass S k M] [SMulCommClass S Aᵐᵒᵖ M]
+outer right action. -/
+theorem lTensor_smul_right (T : Type*) [Semiring T]
     {N' : Type*} [AddCommGroup N'] [Module k N'] [Module A N']
     [Module T N] [SMulCommClass T k N] [SMulCommClass A T N]
     [Module T N'] [SMulCommClass T k N'] [SMulCommClass A T N']
     [LinearMap.CompatibleSMul N N' k A] (g : N →ₗ[A] N')
     (hg : ∀ (t : T) n, g (t • n) = t • g n) (t : T) (z : BalancedTensorProduct k A M N) :
-    lTensorLeft k M S g (t • z) = t • lTensorLeft k M S g z := by
-  rw [lTensorLeft_apply, lTensorLeft_apply, lTensor_eq_map]
+    lTensor k M g (t • z) = t • lTensor k M g z := by
+  rw [lTensor_eq_map]
   exact map_smul_right T LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul hg t z
 
 end TauCeti.BalancedTensorProduct
