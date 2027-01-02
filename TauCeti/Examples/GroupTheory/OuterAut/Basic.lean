@@ -59,12 +59,7 @@ instance subsingleton_outerAut_perm_fin_three : Subsingleton (OuterAut (Equiv.Pe
     simp only [Nat.card_eq_fintype_card]
     decide
   have hbij := hconj.bijective_of_nat_card_le hcard
-  refine ⟨fun a b ↦ ?_⟩
-  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
-  obtain ⟨ψ, rfl⟩ := QuotientGroup.mk_surjective b
-  obtain ⟨g, rfl⟩ := hbij.2 φ
-  obtain ⟨h, rfl⟩ := hbij.2 ψ
-  rw [OuterAut.mk_conj, OuterAut.mk_conj]
+  exact OuterAut.subsingleton_iff.2 hbij.2
 
 /-- **`OuterAut ℤ² ≅ GL₂(ℤ)`**: the outer automorphisms of the abelian group `ℤ²` are its
 automorphisms, the invertible `2 × 2` integer matrices. -/

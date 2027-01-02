@@ -192,10 +192,9 @@ theorem card_range_conj : Nat.card (MulAut.conj : Q₈ →* MulAut Q₈).range =
 
 /-- `OuterAut Q₈` has order `24 / 4 = 6`. -/
 theorem card_outerAut : Nat.card (OuterAut Q₈) = 6 := by
-  have h : Nat.card (MulAut Q₈) =
-      Nat.card (OuterAut Q₈) * Nat.card (MulAut.conj : Q₈ →* MulAut Q₈).range :=
-    Subgroup.card_eq_card_quotient_mul_card_subgroup _
-  rw [card_mulAut, card_range_conj] at h
+  have h := OuterAut.card_mul_card_quotient_center (G := Q₈)
+  rw [← Subgroup.index_eq_card (Subgroup.center Q₈)] at h
+  rw [index_center_quaternionGroup (by decide), card_mulAut] at h
   omega
 
 section Discrete
