@@ -33,6 +33,8 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   `isOpenSubfunctor_iff_preimage` and `isClosedSubfunctor_iff_preimage`.
 * Stability: `IsOpenSubfunctor.preimage`, `IsOpenSubfunctor.inf`, `isOpenSubfunctor_top` and their
   closed analogues; `IsClosedSubfunctor.iInf` for arbitrary intersections of closed subfunctors;
+  `TauCeti.FunctorOfPoints.exists_ideal_map_mem_iInf_iff` for intersections of closed conditions
+  on a functor on any category;
   `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
   for the affine subfunctors `D(I)` and `V(I)` of `h_A`. `IsOpenSubfunctor.mem_of_map_mem`: an
   open subfunctor is detected modulo a surjection with nil kernel.
@@ -146,25 +148,49 @@ theorem IsOpenSubfunctor.inf {G G' : Subfunctor F} (hG : IsOpenSubfunctor G)
     openSubfunctor_mul, Subfunctor.min_obj, Set.mem_inter_iff, mem_openSubfunctor_iff,
     mem_openSubfunctor_iff]
 
-/-- The intersection of two closed subfunctors is closed: at a point it is `V(I ⊔ J)`. -/
-theorem IsClosedSubfunctor.inf {G G' : Subfunctor F} (hG : IsClosedSubfunctor G)
-    (hG' : IsClosedSubfunctor G') : IsClosedSubfunctor (G ⊓ G') := by
-  intro A x
-  obtain ⟨I, hI⟩ := hG A x
-  obtain ⟨J, hJ⟩ := hG' A x
-  refine ⟨I ⊔ J, fun B φ ↦ ?_⟩
-  rw [Subfunctor.min_obj, Set.mem_inter_iff, hI, hJ, ← mem_closedSubfunctor_iff (I := I ⊔ J) φ,
-    closedSubfunctor_sup, Subfunctor.min_obj, Set.mem_inter_iff, mem_closedSubfunctor_iff,
-    mem_closedSubfunctor_iff]
+/-- **Intersections of closed conditions are closed.** Let `F` be a functor on any category and
+`x ∈ F(X)`, and let `J f` be an ideal of a fixed semiring `A` for every map `f : X ⟶ Y`. For
+functors on a category of rings over `X` this is the kernel of `f`. Suppose that for each subfunctor
+`G i` there is an ideal `I` of `A` such that `f` carries `x` into `G i` exactly when `I ≤ J f`. Then
+there is also such an ideal for `⨅ i, G i`. -/
+theorem exists_ideal_map_mem_iInf_iff {C : Type*} [Category* C] {F : C ⥤ Type*} {ι : Sort*}
+    {G : ι → Subfunctor F} {X : C} {x : F.obj X} {A : Type*} [Semiring A]
+    {J : ∀ ⦃Y : C⦄, (X ⟶ Y) → Ideal A}
+    (hG : ∀ i, ∃ I : Ideal A, ∀ {Y : C} (f : X ⟶ Y), F.map f x ∈ (G i).obj Y ↔ I ≤ J f) :
+    ∃ I : Ideal A, ∀ {Y : C} (f : X ⟶ Y), F.map f x ∈ (⨅ i, G i).obj Y ↔ I ≤ J f := by
+  choose I hI using hG
+  exact ⟨⨆ i, I i, fun f ↦ by simp only [Subfunctor.iInf_obj, Set.mem_iInter, hI, iSup_le_iff]⟩
+
+/-- The intersection of two closed conditions is closed: this is the binary case of
+`TauCeti.FunctorOfPoints.exists_ideal_map_mem_iInf_iff`. -/
+theorem exists_ideal_map_mem_inf_iff {C : Type*} [Category* C] {F : C ⥤ Type*}
+    {G G' : Subfunctor F} {X : C} {x : F.obj X} {A : Type*} [Semiring A]
+    {J : ∀ ⦃Y : C⦄, (X ⟶ Y) → Ideal A}
+    (hG : ∃ I : Ideal A, ∀ {Y : C} (f : X ⟶ Y), F.map f x ∈ G.obj Y ↔ I ≤ J f)
+    (hG' : ∃ I : Ideal A, ∀ {Y : C} (f : X ⟶ Y), F.map f x ∈ G'.obj Y ↔ I ≤ J f) :
+    ∃ I : Ideal A, ∀ {Y : C} (f : X ⟶ Y), F.map f x ∈ (G ⊓ G').obj Y ↔ I ≤ J f := by
+  rw [inf_eq_iInf]
+  exact exists_ideal_map_mem_iInf_iff (Bool.forall_bool.2 ⟨hG', hG⟩)
 
 /-- The intersection of a family of closed subfunctors is closed: at a point it is `V(⨆ Iᵢ)`. -/
 theorem IsClosedSubfunctor.iInf {ι : Sort*} {G : ι → Subfunctor F}
     (hG : ∀ i, IsClosedSubfunctor (G i)) : IsClosedSubfunctor (⨅ i, G i) := by
   intro A x
-  choose I hI using fun i ↦ hG i A x
-  refine ⟨⨆ i, I i, fun B φ ↦ ?_⟩
-  rw [Subfunctor.iInf_obj, Set.mem_iInter]
-  simp_rw [hI, ← mem_closedSubfunctor_iff, mem_closedSubfunctor_iff_le_ker, iSup_le_iff]
+  have hker {B : CommAlgCat.{u} R} (φ : A ⟶ B) (I : Ideal A) :
+      (∀ a ∈ I, φ.hom a = 0) ↔ I ≤ RingHom.ker (φ.hom : A →+* B) :=
+    (mem_closedSubfunctor_iff φ).symm.trans (mem_closedSubfunctor_iff_le_ker φ)
+  -- `F` is a functor on the double opposite category, where every map `f` is `f.unop.unop.op.op`.
+  obtain ⟨I, hI⟩ := exists_ideal_map_mem_iInf_iff (x := x)
+    (J := fun Y f ↦ RingHom.ker (f.unop.unop.hom : A →+* Y.unop.unop)) fun i ↦
+      (hG i A x).imp fun I hI Y f ↦ by
+        simpa only [Opposite.op_unop, Quiver.Hom.op_unop, hker] using hI Y.unop.unop f.unop.unop
+  exact ⟨I, fun B φ ↦ (hI φ.op.op).trans (hker φ I).symm⟩
+
+/-- The intersection of two closed subfunctors is closed: at a point it is `V(I ⊔ J)`. -/
+theorem IsClosedSubfunctor.inf {G G' : Subfunctor F} (hG : IsClosedSubfunctor G)
+    (hG' : IsClosedSubfunctor G') : IsClosedSubfunctor (G ⊓ G') := by
+  rw [inf_eq_iInf]
+  exact .iInf (Bool.forall_bool.2 ⟨hG', hG⟩)
 
 /-- Let `G` be a closed subfunctor of `F`, and let `H` consist of the points none of whose values in
 fields lies in `G`. Then `H` is open: for a point `x ∈ F(A)` and the ideal `J` of `A` cutting out

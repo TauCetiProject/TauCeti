@@ -60,8 +60,14 @@ of the ideals of those `ν`.
   `TauCeti.AffineGrassmannian.HasWittRelativePosition.hasWittRelativePositionLE_iff_majorizes`: over
   a nonzero ring with `p = 0`, the relative position is unique up to permutation, and it determines
   the bounds which hold.
-* `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff`: over a perfect ring with
-  `p = 0`, relative position zero is equality.
+* `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff` and
+  `TauCeti.AffineGrassmannian.hasWittRelativePosition_const_iff`: over a perfect ring with `p = 0`,
+  relative position zero is equality, and relative position `(m, …, m)` is the equation
+  `Λ' = p ^ m Λ`. So is relative position at most `(m, …, m)`
+  (`TauCeti.AffineGrassmannian.hasWittRelativePositionLE_const_iff`). This equation can be tested at
+  the perfect field points (`TauCeti.AffineGrassmannian.eq_scalar_smul_iff_forall_perfectField`).
+* `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with
+  entries `m` and `m + 1`, relative position at most `μ` is relative position `μ`.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`,
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_standard_natCast_iff`: relative to the
   standard lattice, a natural bound is a bound on the type of the quotient, and a natural relative
@@ -362,6 +368,50 @@ theorem hasWittRelativePositionLE_zero_iff [PerfectRing A p] (hA : (p : A) = 0) 
     HasWittRelativePositionLE 0 Λ Λ' ↔ Λ = Λ' := by
   simp only [← hasWittRelativePosition_zero_iff hA, hasWittRelativePositionLE_iff,
     hasWittRelativePosition_iff, hasRelativePositionLE_zero_iff_hasRelativePosition_zero]
+
+/-- Over a perfect ring with `p = 0`, two lattices `Λ` and `Λ'` are in relative position `(m, …, m)`
+exactly when `Λ' = p ^ m Λ`. -/
+theorem hasWittRelativePosition_const_iff [PerfectRing A p] (hA : (p : A) = 0) (m : ℤ) :
+    HasWittRelativePosition (fun _ ↦ m) Λ Λ' ↔
+      Λ' = GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ := by
+  obtain ⟨Λ', rfl⟩ := MulAction.surjective (GeneralLinearGroup.scalar ι
+    ((IsLocalization.Away.algebraMap_isUnit
+      (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m)) Λ'
+  rw [smul_left_cancel_iff, eq_comm, ← hasWittRelativePosition_zero_iff hA,
+    ← hasWittRelativePosition_scalar_smul_iff (μ := 0) m]
+  simp
+
+/-- Over a perfect ring with `p = 0`, the equation `Λ' = p ^ m Λ` can be tested at the perfect field
+points. -/
+theorem eq_scalar_smul_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) (m : ℤ) :
+    Λ' = GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+        Λ'.awayNatCastBaseChange (WittVector.map φ) =
+          GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+            (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit ^ m) •
+              Λ.awayNatCastBaseChange (WittVector.map φ) := by
+  rw [eq_iff_forall_perfectField hA]
+  refine forall₅_congr fun K _ _ _ φ ↦ ?_
+  rw [awayNatCastBaseChange_scalar_smul _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))]
+
+/-- If the entries of `μ` are all `m` or `m + 1`, relative position at most `μ` is relative position
+`μ`. -/
+theorem hasWittRelativePositionLE_iff_of_forall_eq_or_eq {m : ℤ}
+    (hμ : ∀ i, μ i = m ∨ μ i = m + 1) :
+    HasWittRelativePositionLE μ Λ Λ' ↔ HasWittRelativePosition μ Λ Λ' := by
+  simp only [hasWittRelativePositionLE_iff, hasWittRelativePosition_iff,
+    hasRelativePositionLE_iff_of_forall_eq_or_eq hμ]
+
+/-- Over a perfect ring with `p = 0`, two lattices `Λ` and `Λ'` are in relative position at most
+`(m, …, m)` exactly when `Λ' = p ^ m Λ`. -/
+theorem hasWittRelativePositionLE_const_iff [PerfectRing A p] (hA : (p : A) = 0) (m : ℤ) :
+    HasWittRelativePositionLE (fun _ ↦ m) Λ Λ' ↔
+      Λ' = GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ :=
+  (hasWittRelativePositionLE_iff_of_forall_eq_or_eq fun _ ↦ .inl rfl).trans
+    (hasWittRelativePosition_const_iff hA m)
 
 section Uniqueness
 

@@ -18,6 +18,7 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -649,16 +650,30 @@ protected theorem smul_le_smul_iff (g : GL ι K) {Λ Λ' : ProjectiveLattice B K
   map_le_map_iff _
 
 open scoped Pointwise in
+/-- For a unit `u` of `K`, the submodule underlying the lattice `u Λ` is the pointwise multiple
+`u • Λ`. -/
+theorem toSubmodule_scalar_units_smul (u : Kˣ) (Λ : ProjectiveLattice B K (ι → K)) :
+    (GeneralLinearGroup.scalar ι u • Λ).toSubmodule = u • Λ.toSubmodule := by
+  rw [toSubmodule_GL_smul, Units.smul_def, Submodule.pointwise_smul_def]
+  congr 1
+  ext v i
+  simp [mulVec_diagonal]
+
+open scoped Pointwise in
 /-- For a natural number `m`, the submodule underlying the lattice `ξ^m Λ` is the pointwise multiple
 `ξ ^ m • Λ`. -/
 theorem toSubmodule_scalar_smul {ξ : B} (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
     (Λ : ProjectiveLattice B K (ι → K)) :
     (GeneralLinearGroup.scalar ι (hξ.unit ^ (m : ℤ)) • Λ).toSubmodule =
       ξ ^ m • Λ.toSubmodule := by
-  rw [toSubmodule_GL_smul, Submodule.pointwise_smul_def]
-  congr 1
-  ext v i
-  simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
+  rw [toSubmodule_scalar_units_smul]
+  exact Submodule.units_smul_eq_smul_of_val_eq (by simp) _
+
+/-- Multiplying a lattice by `u ^ (m + m')` is multiplying it by `u ^ m'` and then by `u ^ m`. -/
+theorem scalar_zpow_add_smul (u : Kˣ) (m m' : ℤ) (Λ : ProjectiveLattice B K (ι → K)) :
+    GeneralLinearGroup.scalar ι (u ^ (m + m')) • Λ =
+      GeneralLinearGroup.scalar ι (u ^ m) • GeneralLinearGroup.scalar ι (u ^ m') • Λ := by
+  rw [_root_.zpow_add, map_mul, mul_smul]
 
 /-- For a natural number `m`, the lattice `ξ^m Λ` lies in a lattice `Λ'` exactly when `ξ ^ m`
 multiplies `Λ` into `Λ'`. -/

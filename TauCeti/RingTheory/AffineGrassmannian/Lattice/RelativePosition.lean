@@ -17,6 +17,7 @@ import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
+import TauCeti.Algebra.Order.BigOperators.Majorization.TwoValued
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
@@ -72,6 +73,8 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   between `-(N + N')` and `N + N'`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
+* `TauCeti.ProjectiveLattice.hasRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with entries `m`
+  and `m + 1`, relative position at most `μ` is relative position `μ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.minorSpan_le_span_singleton_zpow`: a bound on the
   minors of a lattice in relative position `a` to the standard lattice.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
@@ -160,6 +163,24 @@ theorem hasRelativePosition_standard_diagonal :
 theorem hasRelativePosition_diagonal_diagonal (a b : n → ℤ) :
     HasRelativePosition hξ (b - a) (diagonal a hξ) (diagonal b hξ) :=
   ⟨_, diagGL_smul_standard a hξ, by rw [diagGL_smul_diagonal, add_sub_cancel]⟩
+
+/-- Two lattices in some relative position are translates of each other. -/
+theorem HasRelativePosition.exists_smul_eq (h : HasRelativePosition hξ a Λ Λ') :
+    ∃ g : GL n K, g • Λ = Λ' := by
+  obtain ⟨g, rfl, rfl⟩ := hasRelativePosition_iff.1 h
+  exact ⟨g * (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ a i) * g⁻¹, by
+    rw [mul_smul, inv_smul_smul, mul_smul, diagGL_smul_standard]⟩
+
+/-- If `Λ` and `Λ'` are in some relative position, then there are infinitely many lattices `M` such
+that `Λ` and `M` are in relative position `b` exactly when this holds for `Λ'`. -/
+theorem HasRelativePosition.infinite_setOf_iff (h : HasRelativePosition hξ a Λ Λ') :
+    {M | HasRelativePosition hξ b Λ M}.Infinite ↔ {M | HasRelativePosition hξ b Λ' M}.Infinite := by
+  obtain ⟨g, rfl⟩ := h.exists_smul_eq
+  rw [← Set.infinite_image_iff (MulAction.injective g).injOn]
+  congr! 1
+  ext M
+  obtain ⟨M, rfl⟩ := MulAction.surjective g M
+  simp
 
 /-- Exchanging the two lattices negates the relative position. -/
 theorem HasRelativePosition.symm (h : HasRelativePosition hξ a Λ Λ') :
@@ -470,6 +491,17 @@ theorem HasRelativePositionLE.awayNatCastBaseChange {B B' : Type*} [CommRing B] 
 theorem hasRelativePositionLE_comp_perm_iff (σ : Equiv.Perm n) :
     HasRelativePositionLE hξ (μ ∘ σ) Λ Λ' ↔ HasRelativePositionLE hξ μ Λ Λ' := by
   simp only [hasRelativePositionLE_iff, majorizes_comp_perm_right_iff]
+
+/-- If the entries of `μ` are all `m` or `m + 1`, relative position at most `μ` is relative position
+`μ`. -/
+theorem hasRelativePositionLE_iff_of_forall_eq_or_eq {m : ℤ}
+    (hμ : ∀ i, μ i = m ∨ μ i = m + 1) :
+    HasRelativePositionLE hξ μ Λ Λ' ↔ HasRelativePosition hξ μ Λ Λ' := by
+  refine ⟨?_, HasRelativePosition.hasRelativePositionLE⟩
+  rw [hasRelativePositionLE_iff]
+  rintro ⟨a, ha, haμ⟩
+  obtain ⟨σ, rfl⟩ := haμ.exists_perm_eq_comp (by omega) hμ fun i ↦ by omega
+  exact (hasRelativePosition_comp_perm_iff σ).1 ha
 
 /-- Rescaling the second lattice by `ξ ^ m` adds `m` to every entry of the bound. -/
 theorem hasRelativePositionLE_scalar_smul_iff (m : ℤ) :
