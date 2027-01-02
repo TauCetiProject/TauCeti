@@ -13,9 +13,9 @@ public import TauCeti.Data.Finset.Update
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
-import Mathlib.Analysis.Calculus.TangentCone.Pi
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Probability.HasLaw
+import TauCeti.Analysis.Calculus.TangentCone.Pi
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import TauCeti.MeasureTheory.Integral.Pi
@@ -113,9 +113,7 @@ theorem smoothVariation_eq_sum (f : (Fin s → ℝ) → ℝ) :
 theorem _root_.ContDiffOn.continuousOn_faceDerivative {u : Finset (Fin s)}
     (hf : ContDiffOn ℝ u.card f (Icc 0 1)) :
     ContinuousOn (faceDerivative f u) (Icc 0 1) := by
-  have hd : UniqueDiffOn ℝ (Icc (0 : Fin s → ℝ) 1) := by
-    rw [← pi_univ_Icc]
-    exact UniqueDiffOn.univ_pi fun _ ↦ uniqueDiffOn_Icc_zero_one
+  have hd : UniqueDiffOn ℝ (Icc (0 : Fin s → ℝ) 1) := uniqueDiffOn_pi_Icc fun _ ↦ zero_lt_one
   unfold faceDerivative
   exact (ContinuousMultilinearMap.apply ℝ _ ℝ _).continuous.comp_continuousOn
     (hf.continuousOn_iteratedFDerivWithin le_rfl hd)
@@ -164,9 +162,7 @@ theorem _root_.ContDiffOn.hasDerivWithinAt_faceDerivative_update {u : Finset (Fi
     {t : ℝ} (ht : t ∈ Icc 0 1) :
     HasDerivWithinAt (fun r ↦ faceDerivative f u (update x i r))
       (faceDerivative f (insert i u) (update x i t)) (Icc 0 1) t := by
-  have hd : UniqueDiffOn ℝ (Icc (0 : Fin s → ℝ) 1) := by
-    rw [← pi_univ_Icc]
-    exact UniqueDiffOn.univ_pi fun _ ↦ uniqueDiffOn_Icc_zero_one
+  have hd : UniqueDiffOn ℝ (Icc (0 : Fin s → ℝ) 1) := uniqueDiffOn_pi_Icc fun _ ↦ zero_lt_one
   have hm : MapsTo (update x i) (Icc 0 1) (Icc 0 1) := by
     rw [← pi_univ_Icc] at hx ⊢
     exact fun _ hr ↦ (update_mem_pi_iff_of_mem hx).mpr fun _ ↦ hr
