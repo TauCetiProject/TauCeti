@@ -86,11 +86,11 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 * `TauCeti.Place.restrict_self` and `TauCeti.Place.ramificationIdx_self`: along the identity
   extension, a place restricts to itself with ramification index `1`;
   `TauCeti.Place.valuation_restrict_self` keeps the valuation when the constant field shrinks.
-* `TauCeti.Place.isFractionRing_integralClosure`,
-  `TauCeti.Place.isLocalization_integralClosure`,
-  `TauCeti.Place.isDedekindDomain_integralClosure`,
-  `TauCeti.Place.moduleFinite_integralClosure`, and
-  `TauCeti.Place.isSeparable_fractionRing_integralClosure`: the fraction-field, localization,
+* `TauCeti.Place.isFractionRing_integralClosure` and `TauCeti.Place.isLocalization_integralClosure`:
+  for `F' / F` finite, `F'` is the fraction field of the local integral closure `𝒪'_P` and its
+  localization at `(𝒪_P)⁰`.
+* `TauCeti.Place.isDedekindDomain_integralClosure`, `TauCeti.Place.moduleFinite_integralClosure`,
+  and `TauCeti.Place.isSeparable_fractionRing_integralClosure`: for `F' / F` finite separable, the
   Dedekind, finiteness, and separability properties of the local integral closure `𝒪'_P`.
 * `TauCeti.Place.isIntegral_algebraMap_iff_mem_integers`: the local integral closure `𝒪'_P`
   contracts to `𝒪_P`.
@@ -197,15 +197,16 @@ variable [FiniteDimensional F F']
 
 omit [Field k'] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
   [IsScalarTower k F F'] in
-/-- The local model `𝒪'_P` — the integral closure of `𝒪_P` in `F'` — has fraction field `F'`. -/
+/-- For `F' / F` finite, the local model `𝒪'_P` — the integral closure of `𝒪_P` in `F'` — has
+fraction field `F'`. -/
 instance isFractionRing_integralClosure :
     IsFractionRing (integralClosure (P.integers) F') F' :=
   IsIntegralClosure.isFractionRing_of_finite_extension (P.integers) F F' _
 
 omit [Field k'] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
   [IsScalarTower k F F'] in
-/-- More precisely, `F'` is the localization of the local model `𝒪'_P` at the nonzero divisors
-of `𝒪_P`. -/
+/-- More precisely, for `F' / F` finite, `F'` is the localization of the local model `𝒪'_P` at the
+nonzero divisors of `𝒪_P`. -/
 theorem isLocalization_integralClosure :
     IsLocalization
       (Algebra.algebraMapSubmonoid (integralClosure (P.integers) F') (P.integers)⁰) F' :=
@@ -215,22 +216,22 @@ variable [Algebra.IsSeparable F F']
 
 omit [Field k'] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
   [IsScalarTower k F F'] in
-/-- The local model `𝒪'_P` is a Dedekind domain. -/
+/-- For `F' / F` finite separable, the local model `𝒪'_P` is a Dedekind domain. -/
 instance isDedekindDomain_integralClosure :
     IsDedekindDomain (integralClosure (P.integers) F') :=
   integralClosure.isDedekindDomain (A := P.integers) (K := F) (L := F')
 
 omit [Field k'] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
   [IsScalarTower k F F'] in
-/-- The local model `𝒪'_P` is module-finite over `𝒪_P`. -/
+/-- For `F' / F` finite separable, the local model `𝒪'_P` is module-finite over `𝒪_P`. -/
 instance moduleFinite_integralClosure :
     Module.Finite (P.integers) (integralClosure (P.integers) F') :=
   IsIntegralClosure.finite (A := P.integers) (K := F) (L := F') _
 
 omit [Field k'] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
   [IsScalarTower k F F'] in
-/-- Separability of `F' / F`, transported to the canonical fraction fields used by the
-integral-closure API. -/
+/-- Separability of a finite separable extension `F' / F`, transported to the canonical fraction
+fields used by the integral-closure API. -/
 instance isSeparable_fractionRing_integralClosure :
     Algebra.IsSeparable (FractionRing (P.integers))
       (FractionRing (integralClosure (P.integers) F')) := by
@@ -251,8 +252,8 @@ variable (P : Place k F) [Algebra.IsIntegral k k']
 
 attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExtension
 
-/-- **The constants `k'` lie in the local model** `𝒪'_P`, the integral closure of `𝒪_P` in `F'`:
-they are integral over `k ⊆ 𝒪_P`. -/
+/-- **The constants `k'` lie in the local model** `𝒪'_P`, the integral closure of `𝒪_P` in `F'`,
+when `k' / k` is integral: they are then integral over `k ⊆ 𝒪_P`. -/
 theorem algebraMap_mem_integralClosure (c : k') :
     algebraMap k' F' c ∈ integralClosure P.integers F' :=
   -- The scalar tower `k → 𝒪_P → F'` under `TauCeti.Place.algebraIntegersExtension`.
@@ -261,7 +262,7 @@ theorem algebraMap_mem_integralClosure (c : k') :
       ← IsScalarTower.algebraMap_apply k P.integers F, ← IsScalarTower.algebraMap_apply k F F']
   (IsIntegral.algebraMap (Algebra.IsIntegral.isIntegral (R := k) c)).tower_top
 
-/-- The constants `k'` act on the local model `𝒪'_P`, through `F'`.
+/-- For `k' / k` integral, the constants `k'` act on the local model `𝒪'_P`, through `F'`.
 
 This is not a global instance. Install it where the `k'`-structure of `𝒪'_P` is needed, together
 with `TauCeti.Place.isScalarTower_constants_integralClosure`. -/
@@ -344,8 +345,8 @@ private theorem ordIndex_comap_ne_zero [Algebra.IsIntegral F F'] :
 variable [Algebra.IsIntegral F F']
 
 /-- **The place of `F / k` that a place of `F' / k'` lies over**: the normalization of the
-restriction of its valuation to `F` (Stichtenoth, Definition 3.1.2). Every place of `F'` lies
-over exactly one place of `F`; which place is characterized in
+restriction of its valuation to `F` (Stichtenoth, Definition 3.1.3). Every place of `F'` lies over
+exactly one place of `F`; which place is characterized in
 `TauCeti.Place.restrict_eq_iff_integers_le`. -/
 noncomputable def restrict : Place k F where
   valuation := (P'.valuation.comap (algebraMap F F')).normalization
