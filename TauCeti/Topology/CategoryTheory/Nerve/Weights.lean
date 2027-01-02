@@ -82,16 +82,29 @@ theorem ofWeights_map (G : J ⥤ C) {g : I → J} (hg : StrictMono g) (w : StdSi
   rw [ofWeights_map_of_ne_zero _ hf hw₀, StdSimplex.map_map]
   exact ofWeights_map_of_ne_zero G (hg.comp hf) hw₀
 
+/-- The operator of the topological nerve given by a strictly monotone map `f` restricts strings of
+composable arrows along `f`. -/
+private theorem topologicalNerve_map_ofStrictMono {k n : ℕ} {f : Fin (k + 1) → Fin (n + 1)}
+    (hf : StrictMono f) (F : ComposableArrows C n) :
+    (SemiSimplexCategory.toSimplexCategory.op ⋙ topologicalNerve C).map
+        (SemiSimplexCategory.homEquiv.symm (OrderEmbedding.ofStrictMono f hf) : ⦋k⦌ₛ ⟶ ⦋n⦌ₛ).op F =
+      hf.monotone.functor ⋙ F :=
+  -- The simplicial operators of the nerve are defined by whiskering with the functor of `f`.
+  rfl
+
 /-- For a string of composable arrows, `ofWeights` is the characteristic map of the fat realization,
 also when some weights vanish. -/
 theorem ofWeights_eq_ι {n : ℕ} (F : ComposableArrows C n) (w : StdSimplex ℝ (Fin (n + 1))) :
     ofWeights F w = fatRealization.ι _ ⦋n⦌ₛ (F, ⟨w⟩) := by
   obtain ⟨k, f, w₀, hf, hw₀, rfl⟩ := w.exists_strictMono_map_eq
+  have hw : SemiSimplexCategory.toTop.map (SemiSimplexCategory.homEquiv.symm
+      (OrderEmbedding.ofStrictMono f hf) : ⦋k⦌ₛ ⟶ ⦋n⦌ₛ) ⟨w₀⟩ = ⟨w₀.map f⟩ :=
+    ULift.ext <| (SemiSimplexCategory.toTop_map_down _ _).trans <|
+      congrArg (fun g ↦ w₀.map g) (by simp)
   rw [ofWeights_map_of_ne_zero _ hf hw₀]
-  refine (fatRealization.ι_map (SemiSimplexCategory.toSimplexCategory.op ⋙ topologicalNerve C)
-    (SemiSimplexCategory.homEquiv.symm (OrderEmbedding.ofStrictMono f hf) : ⦋k⦌ₛ ⟶ ⦋n⦌ₛ) F
-      ⟨w₀⟩).trans ?_
-  rfl
+  exact (congrArg (fun G ↦ fatRealization.ι _ ⦋k⦌ₛ (G, ⟨w₀⟩))
+    (topologicalNerve_map_ofStrictMono hf F).symm).trans <|
+      (fatRealization.ι_map ..).trans (congrArg _ (congrArg (Prod.mk _) hw))
 
 /-- Every point of the fat classifying space is given by a string of composable arrows with
 weights. -/
@@ -101,6 +114,7 @@ theorem exists_ofWeights_eq (p : fatClassifyingSpace C) :
   exact ⟨n.len, F, t.down, ofWeights_eq_ι F t.down⟩
 
 /-- The map of fat classifying spaces induced by a functor applies the functor to the diagram. -/
+@[simp]
 theorem _root_.TauCeti.fatClassifyingSpaceMap_ofWeights {D : Type u} [Category.{v} D]
     [TopologicalSpace (Quiver.Total D)] (Φ : C ⥤ D) (hΦ : Continuous Φ.toPrefunctor.mapTotal)
     (G : I ⥤ C) (w : StdSimplex ℝ I) :

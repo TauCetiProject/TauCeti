@@ -41,12 +41,6 @@ variable {G M X : Type u} [Group G] [MulAction G M] [TopologicalSpace G] [Topolo
   [TopologicalSpace X] [IsTopologicalGroup G] [ContinuousSMul G M] [NormalSpace M]
   [ParacompactSpace M] {σ : X → M}
 
-private instance : NormalSpace (ActionCategory G M) :=
-  (objectHomeomorph G M).symm.normalSpace
-
-private instance : ParacompactSpace (ActionCategory G M) :=
-  (objectHomeomorph G M).isClosedEmbedding.paracompactSpace
-
 /-- **The classifying space of a slice presentation.** If the slice map `(h, y) ↦ h • σ y` is a
 local homeomorphism `G × X → M` and every orbit meets the image of `σ`, the fat classifying space of
 the pullback of `G ⋉ M` along `σ` is homotopy equivalent to that of `G ⋉ M`. -/

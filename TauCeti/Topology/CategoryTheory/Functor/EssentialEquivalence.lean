@@ -32,8 +32,9 @@ When the target map of `D` is a local homeomorphism, as for an étale groupoid, 
 choices exist as soon as `F` is essentially surjective and its object map is a local
 homeomorphism (`CategoryTheory.Functor.isTopologicallyEssSurj_of_isLocalHomeomorph`).
 In both cases the choices are continuous on a whole neighbourhood of `y`, and not only at `y`. This
-stronger condition is `CategoryTheory.Functor.HasContinuousLocalLifts`; it is what gluing the local
-choices by a partition of unity requires.
+stronger condition is `CategoryTheory.Functor.HasContinuousLocalLifts`, stated with the predicate
+`CategoryTheory.Functor.HasContinuousLiftsOn` for a given set of objects; it is what gluing the
+local choices by a partition of unity requires.
 Conversely, a topologically essentially surjective functor into a groupoid is essentially
 surjective (`CategoryTheory.Functor.IsTopologicallyEssSurj.essSurj`). When every object of `C`
 has a compact neighbourhood, the continuous local choices also reach compact sets from compact
@@ -85,16 +86,21 @@ structure IsTopologicallyEssSurj (F : C ⥤ D) : Prop where
   exists_local_section : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
     ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y'
 
-/-- A functor *has continuous local lifts of objects* when every object of the target has a
-neighbourhood `U` on which an object `c y` of the source and an arrow `α y : F (c y) ⟶ y`
-can be chosen continuously on all of `U`. This strengthens
-`CategoryTheory.Functor.IsTopologicallyEssSurj`, which asks for continuity at one point of `U`. For
+/-- A functor *has continuous lifts on* a set `U` of objects of the target when for `y ∈ U` an
+object `c y` of the source and an arrow `α y : F (c y) ⟶ y` can be chosen continuously on all
+of `U`. -/
+structure HasContinuousLiftsOn (F : C ⥤ D) (U : Set D) : Prop where
+  /-- Choices of a preimage object and of an arrow from its image, continuous on `U`. -/
+  exists_continuousOn : ∃ (c : D → C) (α : D → Quiver.Total D),
+    ContinuousOn c U ∧ ContinuousOn α U ∧ ∀ y ∈ U, (α y).left = F.obj (c y) ∧ (α y).right = y
+
+/-- A functor *has continuous local lifts of objects* when it has continuous lifts on a
+neighbourhood of every object of the target. This strengthens
+`CategoryTheory.Functor.IsTopologicallyEssSurj`, which asks for continuity at that object only. For
 Lie groupoids both hold when `(x, g) ↦ t g` is a surjective submersion, by local sections. -/
 structure HasContinuousLocalLifts (F : C ⥤ D) : Prop where
-  /-- Local choices of a preimage object and of an arrow from its image, continuous on a
-  neighbourhood. -/
-  exists_continuousOn : ∀ y₀ : D, ∃ U ∈ 𝓝 y₀, ∃ (c : D → C) (α : D → Quiver.Total D),
-    ContinuousOn c U ∧ ContinuousOn α U ∧ ∀ y ∈ U, (α y).left = F.obj (c y) ∧ (α y).right = y
+  /-- Every object has a neighbourhood with continuous lifts. -/
+  exists_mem_nhds : ∀ y₀ : D, ∃ U ∈ 𝓝 y₀, F.HasContinuousLiftsOn U
 
 /-- A functor is a *topological essential equivalence* when it is topologically full and
 topologically essentially surjective. Faithfulness, which Moerdijk and Mrčun also ask for, is not
@@ -103,11 +109,28 @@ structure IsTopologicalEssentialEquivalence (F : C ⥤ D) : Prop
     extends F.IsTopologicallyFull, F.IsTopologicallyEssSurj
 
 omit [TopologicalSpace (Quiver.Total C)] in
+/-- Continuous lifts on a set restrict to its subsets. -/
+theorem HasContinuousLiftsOn.mono {F : C ⥤ D} {U V : Set D} (hF : F.HasContinuousLiftsOn U)
+    (hVU : V ⊆ U) : F.HasContinuousLiftsOn V where
+  exists_continuousOn :=
+    let ⟨c, α, hc, hα, h⟩ := hF.exists_continuousOn
+    ⟨c, α, hc.mono hVU, hα.mono hVU, fun y hy ↦ h y (hVU hy)⟩
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- If a functor into a groupoid has continuous lifts on `U`, the objects in `U` are isomorphic to
+objects in its image. -/
+theorem HasContinuousLiftsOn.mem_essImage [IsGroupoid D] {F : C ⥤ D} {U : Set D}
+    (hF : F.HasContinuousLiftsOn U) {y : D} (hy : y ∈ U) : F.essImage y :=
+  let ⟨c, α, _, _, h⟩ := hF.exists_continuousOn
+  ⟨c y, ⟨asIso (Quiver.homOfEq (α y).hom (h y hy).1 (h y hy).2)⟩⟩
+
+omit [TopologicalSpace (Quiver.Total C)] in
 /-- A functor with continuous local lifts of objects is topologically essentially surjective. -/
 theorem HasContinuousLocalLifts.isTopologicallyEssSurj {F : C ⥤ D}
     (hF : F.HasContinuousLocalLifts) : F.IsTopologicallyEssSurj where
   exists_local_section y₀ :=
-    let ⟨_, hU, c, α, hc, hα, h⟩ := hF.exists_continuousOn y₀
+    let ⟨_, hU, hFU⟩ := hF.exists_mem_nhds y₀
+    let ⟨c, α, hc, hα, h⟩ := hFU.exists_continuousOn
     ⟨c, α, hc.continuousAt hU, hα.continuousAt hU, mem_of_superset hU h⟩
 
 omit [TopologicalSpace (Quiver.Total C)] in

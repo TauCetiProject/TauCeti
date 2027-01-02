@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Topology.Homotopy.Basic
+public import TauCeti.CategoryTheory.IndexedCopies
 public import TauCeti.Geometry.Convex.ConvexSpace.CompProd
 public import TauCeti.Topology.CategoryTheory.Functor.Continuous
 public import TauCeti.Topology.CategoryTheory.InducedCategory
@@ -37,21 +37,21 @@ family of functors defined locally on `C` and compared by arrows of `E` on overl
 
 If `G` is isomorphic to a functor `P : C ⥤ E` defined on all of `C`, continuously over each `V a`,
 then `subdivide G ρ` is homotopic to the map induced by `P`
-(`TauCeti.fatClassifyingSpace.homotopic_subdivide`): add to `A` a least index `⊥` at which `G` is
-`P`, and move the weight of each object continuously from `⊥` to the indices in `A`. For a single
-index this says that continuously isomorphic functors induce homotopic maps of fat classifying
-spaces (`TauCeti.fatClassifyingSpaceMap_homotopic_of_iso`).
+(`TauCeti.fatClassifyingSpace.fatClassifyingSpaceMap_homotopic_subdivide`): add to `A` a least index
+`⊥` at which `G` is `P`, and move the weight of each object continuously from `⊥` to the indices in
+`A`. For a single index this says that continuously isomorphic functors induce homotopic maps of fat
+classifying spaces (`TauCeti.fatClassifyingSpaceMap_homotopic_of_iso`).
 
 ## Main declarations
 
-* `TauCeti.IndexedCopies A C`: pairs of an index and an object of `C`, with the arrows of `C`.
 * `TauCeti.IsContinuousOver G V`: continuity of a functor on `IndexedCopies A C` over the pairs
   `(a, x)` with `x ∈ V a`.
 * `TauCeti.fatClassifyingSpace.subdivide G ρ`: the map of fat classifying spaces defined by `G` and
   a family of weights `ρ`.
 * `TauCeti.fatClassifyingSpace.continuous_uncurry_subdivide`: its continuity, jointly in a
   parameter of the weights.
-* `TauCeti.fatClassifyingSpace.homotopic_subdivide`: its homotopy with the map induced by a functor.
+* `TauCeti.fatClassifyingSpace.fatClassifyingSpaceMap_homotopic_subdivide`: its homotopy with the
+  map induced by a functor.
 * `TauCeti.fatClassifyingSpaceMap_homotopic_of_iso`: isomorphic functors induce homotopic maps.
 
 ## References
@@ -69,24 +69,9 @@ universe v u w
 
 namespace TauCeti
 
-/-- The category whose objects are pairs `(a, x)` of an index `a : A` and an object `x` of `C`, and
-whose arrows `(a, x) ⟶ (b, y)` are the arrows `x ⟶ y` of `C`. -/
-abbrev IndexedCopies (A : Type*) (C : Type*) : Type _ :=
-  InducedCategory C (Prod.snd : A × C → C)
-
-/-- The copy of the object `x` with index `a`. -/
-abbrev IndexedCopies.mk {A C : Type*} (a : A) (x : C) : IndexedCopies A C := (a, x)
-
-/-- An arrow `x ⟶ y` of `C`, read as an arrow from the copy of `x` with index `a` to the copy of
-`y` with index `b`. -/
-abbrev IndexedCopies.homMk {A C : Type*} [Category C] (a b : A) {x y : C} (h : x ⟶ y) :
-    mk a x ⟶ mk b y :=
-  InducedCategory.homMk h
-
 /-- A functor `G` on `IndexedCopies A C` is *continuous over* a family `V` of sets of objects of `C`
 when, for all indices `a` and `b`, the image under `G` of an arrow `(a, x) ⟶ (b, y)` depends
 continuously on the underlying arrow `x ⟶ y` of `C` as long as `x ∈ V a` and `y ∈ V b`. -/
-@[expose]
 def IsContinuousOver {A C E : Type*} [Category C] [Category E]
     [TopologicalSpace (Quiver.Total C)] [TopologicalSpace (Quiver.Total E)]
     (G : IndexedCopies A C ⥤ E) (V : A → Set C) : Prop :=
@@ -100,6 +85,12 @@ variable {A C E D : Type*} [Category C] [Category E] [Category D]
   [TopologicalSpace (Quiver.Total D)]
   {G : IndexedCopies A C ⥤ E} {V : A → Set C}
 
+/-- The defining property of `IsContinuousOver`. -/
+theorem isContinuousOver_iff : IsContinuousOver G V ↔ ∀ a b, ContinuousOn
+    (fun h : Quiver.Total C ↦ G.toPrefunctor.mapTotal ⟨_, _, IndexedCopies.homMk a b h.hom⟩)
+      {h | h.left ∈ V a ∧ h.right ∈ V b} :=
+  Iff.rfl
+
 /-- Continuity over a family of sets is preserved by composition with a continuous functor. -/
 theorem IsContinuousOver.comp (hG : IsContinuousOver G V) {Φ : E ⥤ D}
     (hΦ : Continuous Φ.toPrefunctor.mapTotal) : IsContinuousOver (G ⋙ Φ) V :=
@@ -109,26 +100,7 @@ end IsContinuousOver
 
 namespace IndexedCopies
 
-variable {A I : Type*} [LinearOrder I] {C : Type*} [Category C]
-
-/-- The diagram of copies of the objects of a diagram `F : I ⥤ C` on a linear order: the object at
-`(i, a)` is the copy of `F i` with index `a`. The pairs `(i, a)` are ordered lexicographically, and
-the arrow from `(i, a)` to `(j, b)` is that of `F` from `i` to `j`. -/
-@[expose, simps]
-def lexDiagram (A : Type*) [LinearOrder A] (F : I ⥤ C) : Lex (I × A) ⥤ IndexedCopies A C where
-  obj p := ((ofLex p).2, F.obj (ofLex p).1)
-  map h := InducedCategory.homMk (F.map (homOfLE (Prod.Lex.monotone_fst _ _ (leOfHom h))))
-  map_id _ := InducedCategory.hom_ext (F.map_id _)
-  map_comp _ _ := InducedCategory.hom_ext (F.map_comp _ _)
-
-/-- The functor `(a, x) ↦ (a, Φ x)` induced by a functor `Φ`. -/
-@[expose, simps]
-def map (A : Type*) {D : Type*} [Category D] (Φ : C ⥤ D) :
-    IndexedCopies A C ⥤ IndexedCopies A D where
-  obj m := (m.1, Φ.obj m.2)
-  map h := InducedCategory.homMk (Φ.map h.hom)
-  map_id _ := InducedCategory.hom_ext (Φ.map_id _)
-  map_comp _ _ := InducedCategory.hom_ext (Φ.map_comp _ _)
+variable {A : Type*} {C : Type*} [Category C]
 
 /-- Continuity over `V` pulls back along a continuous functor `Φ` to continuity over the preimages
 of the sets `V a`. -/
@@ -156,6 +128,9 @@ isomorphic to `G`. -/
 private def extendBot (β : inducedFunctor _ ⋙ P ≅ G) : IndexedCopies (WithBot A) C ⥤ E :=
   (inducedFunctor _ ⋙ P).copyObj _ (extendBotIso β)
 
+private theorem extendBot_obj_coe (β : inducedFunctor _ ⋙ P ≅ G) (a : A) (x : C) :
+    (extendBot β).obj (mk (a : WithBot A) x) = G.obj (mk a x) := rfl
+
 private theorem extendBot_map_bot (β : inducedFunctor _ ⋙ P ≅ G) {x y : C} (h : x ⟶ y) :
     (extendBot β).map (homMk ⊥ ⊥ h) = P.map h :=
   (Category.id_comp _).trans (Category.comp_id _)
@@ -163,6 +138,12 @@ private theorem extendBot_map_bot (β : inducedFunctor _ ⋙ P ≅ G) {x y : C} 
 private theorem extendBot_map_coe (β : inducedFunctor _ ⋙ P ≅ G) (a b : A) {x y : C} (h : x ⟶ y) :
     (extendBot β).map (homMk (a : WithBot A) b h) = G.map (homMk a b h) :=
   NatIso.naturality_1 β (homMk a b h)
+
+/-- On the copies with index `⊥`, the extension of `G` is the functor `P`. -/
+private theorem inclusion_bot_comp_extendBot (β : inducedFunctor _ ⋙ P ≅ G) :
+    inclusion ⊥ ⋙ extendBot β = P :=
+  -- Both functors are `P` on objects, by definition of `extendBotIso` at `⊥`.
+  Functor.hext (fun _ ↦ rfl) fun _ _ h ↦ heq_of_eq (extendBot_map_bot β h)
 
 end ExtendBot
 
@@ -175,38 +156,20 @@ namespace fatClassifyingSpace
 variable {C E : Type u} [Category.{v} C] [Category.{v} E] [TopologicalSpace (Quiver.Total C)]
   [TopologicalSpace (Quiver.Total E)] {A : Type w} [LinearOrder A]
 
-/-- The weights `tᵢ rᵢ(a)` on the lexicographic product `I × A`, for weights `t` on `I` and a family
-of weights `rᵢ` on `A`. -/
-def lexWeights {I : Type*} (t : StdSimplex ℝ I) (r : I → StdSimplex ℝ A) :
-    StdSimplex ℝ (Lex (I × A)) :=
-  (t.compProd r).map toLex
-
-omit [LinearOrder A] in
-@[simp]
-theorem weights_lexWeights_apply {I : Type*} (t : StdSimplex ℝ I) (r : I → StdSimplex ℝ A)
-    (p : Lex (I × A)) :
-    (lexWeights t r).weights p = t.weights (ofLex p).1 * (r (ofLex p).1).weights (ofLex p).2 :=
-  (StdSimplex.weights_map_apply_of_injective toLex.injective _ (ofLex p)).trans
-    (StdSimplex.weights_compProd_apply ..)
-
 omit [TopologicalSpace (Quiver.Total C)] in
 /-- Subdividing is compatible with reindexing along a strictly monotone map `f`: both sides use the
 copies `(f i, a)`. For a face inclusion `f` this is the compatibility with face identifications. -/
 private theorem ofWeights_lexDiagram_map {I J : Type*} [LinearOrder I] [LinearOrder J]
     (G : IndexedCopies A C ⥤ E) {f : I → J} (hf : StrictMono f) (F : J ⥤ C)
     (t : StdSimplex ℝ I) (r : J → StdSimplex ℝ A) :
-    ofWeights (lexDiagram A F ⋙ G) (lexWeights (t.map f) r) =
-      ofWeights (lexDiagram A (hf.monotone.functor ⋙ F) ⋙ G) (lexWeights t (r ∘ f)) := by
+    ofWeights (lexDiagram A F ⋙ G) ((t.map f).lexWeights r) =
+      ofWeights (lexDiagram A (hf.monotone.functor ⋙ F) ⋙ G) (t.lexWeights (r ∘ f)) := by
   have hg : StrictMono fun p : Lex (I × A) ↦ toLex (f (ofLex p).1, (ofLex p).2) := by
     intro p q h
     rw [Prod.Lex.lt_iff] at h ⊢
     exact h.imp (fun h ↦ hf h) fun h ↦ ⟨congrArg f h.1, h.2⟩
-  have hw : lexWeights (t.map f) r = (lexWeights t (r ∘ f)).map
-      fun p : Lex (I × A) ↦ toLex (f (ofLex p).1, (ofLex p).2) := by
-    rw [lexWeights, StdSimplex.map_compProd, lexWeights, StdSimplex.map_map, StdSimplex.map_map]
-    rfl
-  rw [hw, ofWeights_map _ hg]
-  rfl
+  rw [StdSimplex.map_lexWeights, ofWeights_map _ hg, ← Functor.assoc,
+    functor_comp_lexDiagram hf.monotone hg.monotone]
 
 /-- The map of fat classifying spaces defined by a functor `G` on indexed copies of the objects of
 `C` and a family `ρ` of weights on the indices. It sends the string `F` with weights `t` to the
@@ -215,7 +178,7 @@ def subdivide (G : IndexedCopies A C ⥤ E) (ρ : C → StdSimplex ℝ A) :
     fatClassifyingSpace C → fatClassifyingSpace E :=
   fatRealization.lift (X := SemiSimplexCategory.toSimplexCategory.op ⋙ topologicalNerve C)
     (fun _ p ↦ ofWeights (lexDiagram A (p.1 : ComposableArrows C _) ⋙ G)
-      (lexWeights p.2.down ((ρ ∘ (p.1 : ComposableArrows C _).obj :)))) <| by
+      (p.2.down.lexWeights ((ρ ∘ (p.1 : ComposableArrows C _).obj :)))) <| by
     intro m n f F t
     have := (ofWeights_lexDiagram_map G (SemiSimplexCategory.homEquiv f).strictMono F t.down
       (ρ ∘ (F : ComposableArrows C _).obj)).symm
@@ -223,13 +186,23 @@ def subdivide (G : IndexedCopies A C ⥤ E) (ρ : C → StdSimplex ℝ A) :
     exact this
 
 /-- The value of `subdivide G ρ` at the point given by a diagram on any linear order. -/
+@[simp]
 theorem subdivide_ofWeights {I : Type*} [LinearOrder I] (G : IndexedCopies A C ⥤ E)
     (ρ : C → StdSimplex ℝ A) (F : I ⥤ C) (t : StdSimplex ℝ I) :
     subdivide G ρ (ofWeights F t) =
-      ofWeights (lexDiagram A F ⋙ G) (lexWeights t (ρ ∘ F.obj)) := by
+      ofWeights (lexDiagram A F ⋙ G) (t.lexWeights (ρ ∘ F.obj)) := by
   obtain ⟨k, f, t, hf, -, rfl⟩ := t.exists_strictMono_map_eq
   rw [ofWeights_map _ hf, ofWeights_eq_ι (hf.monotone.functor ⋙ F), ofWeights_lexDiagram_map _ hf]
   exact fatRealization.lift_ι ..
+
+/-- If all the weight of each object is at one index `a`, the subdivision map applies the functor
+`x ↦ G (a, x)` to the diagram. -/
+theorem subdivide_const_single_ofWeights {I : Type*} [LinearOrder I] (G : IndexedCopies A C ⥤ E)
+    (a : A) (F : I ⥤ C) (t : StdSimplex ℝ I) :
+    subdivide G (fun _ ↦ .single a) (ofWeights F t) = ofWeights (F ⋙ inclusion a ⋙ G) t := by
+  have ha : StrictMono fun i : I ↦ toLex (i, a) := fun _ _ h ↦ Prod.Lex.lt_iff.2 (.inl h)
+  rw [subdivide_ofWeights, Function.comp_def, StdSimplex.lexWeights_single, ofWeights_map _ ha,
+    ← Functor.assoc, functor_comp_lexDiagram_eq_comp_inclusion ha.monotone, Functor.assoc]
 
 section Continuity
 
@@ -245,7 +218,7 @@ private theorem continuous_ofWeights_lexDiagram
     (hG : IsContinuousOver G V)
     (hρ : IsSubordinateWeights (fun p : T × C ↦ ρ p.1 p.2) fun a ↦ Prod.snd ⁻¹' V a) (n : ℕ) :
     Continuous fun q : T × ComposableArrows C n × StdSimplex ℝ (Fin (n + 1)) ↦
-      ofWeights (lexDiagram A q.2.1 ⋙ G) (lexWeights q.2.2 (ρ q.1 ∘ q.2.1.obj)) := by
+      ofWeights (lexDiagram A q.2.1 ⋙ G) (q.2.2.lexWeights (ρ q.1 ∘ q.2.1.obj)) := by
   classical
   refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
   have hp (i : Fin (n + 1)) :
@@ -261,9 +234,9 @@ private theorem continuous_ofWeights_lexDiagram
   refine continuousAt_ofWeights L ?_ (fun p _ ↦ ?_) fun p hp' q hq' hpq ↦ ?_
   · filter_upwards [Filter.eventually_all.2 fun i ↦ (hp i).continuousAt.eventually (hK i)]
       with q hq p hpq
-    rw [Finsupp.mem_support_iff, weights_lexWeights_apply] at hpq
+    rw [Finsupp.mem_support_iff, StdSimplex.weights_lexWeights_apply] at hpq
     exact (hL p).2 (hq _ (Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hpq)))
-  · simp only [weights_lexWeights_apply]
+  · simp only [StdSimplex.weights_lexWeights_apply]
     have ht := (StdSimplex.continuous_weights_apply ℝ (ofLex p).1).comp
       (continuous_snd.comp (continuous_snd (X := T) (Y := ComposableArrows C n × _)))
     exact (ht.mul ((hρ.continuous_weights _).comp (hp _))).continuousAt
@@ -291,7 +264,7 @@ theorem continuous_uncurry_subdivide [LocallyCompactSpace T]
   refine (fatRealization.isQuotientMap_sigma _).continuous_lift_prod_right ?_
   have : Continuous fun q : Σ n : SemiSimplexCategory,
       (ComposableArrows C n.len × SemiSimplexCategory.toTop.{max u v}.obj n) × T ↦
-        ofWeights (lexDiagram A q.2.1.1 ⋙ G) (lexWeights q.2.1.2.down (ρ q.2.2 ∘ q.2.1.1.obj)) :=
+        ofWeights (lexDiagram A q.2.1.1 ⋙ G) (q.2.1.2.down.lexWeights (ρ q.2.2 ∘ q.2.1.1.obj)) :=
     continuous_sigma fun n ↦ (continuous_ofWeights_lexDiagram hs hV hG hρ n.len).comp <|
       continuous_snd.prodMk <| (continuous_fst.comp continuous_fst).prodMk
         (continuous_uliftDown.comp (continuous_snd.comp continuous_fst))
@@ -319,8 +292,7 @@ theorem fatClassifyingSpaceMap_subdivide (G : IndexedCopies A C ⥤ E) (ρ : C �
     (Φ : E ⥤ D) (hΦ : Continuous Φ.toPrefunctor.mapTotal) (p : fatClassifyingSpace C) :
     fatClassifyingSpaceMap Φ hΦ (subdivide G ρ p) = subdivide (G ⋙ Φ) ρ p := by
   obtain ⟨n, F, t, rfl⟩ := exists_ofWeights_eq p
-  rw [subdivide_ofWeights, subdivide_ofWeights, fatClassifyingSpaceMap_ofWeights]
-  rfl
+  rw [subdivide_ofWeights, subdivide_ofWeights, fatClassifyingSpaceMap_ofWeights, Functor.assoc]
 
 /-- Subdivision is natural in the source category: the weights and the indexed copies pull back. -/
 theorem subdivide_fatClassifyingSpaceMap (G : IndexedCopies A C ⥤ E) (ρ : C → StdSimplex ℝ A)
@@ -328,8 +300,9 @@ theorem subdivide_fatClassifyingSpaceMap (G : IndexedCopies A C ⥤ E) (ρ : C �
     subdivide G ρ (fatClassifyingSpaceMap Φ hΦ p) =
       subdivide (IndexedCopies.map A Φ ⋙ G) (ρ ∘ Φ.obj) p := by
   obtain ⟨n, F, t, rfl⟩ := exists_ofWeights_eq p
-  rw [fatClassifyingSpaceMap_ofWeights, subdivide_ofWeights, subdivide_ofWeights]
-  rfl
+  rw [fatClassifyingSpaceMap_ofWeights, subdivide_ofWeights, subdivide_ofWeights, lexDiagram_comp,
+    Functor.assoc]
+  simp only [Function.comp_def, Functor.comp_obj]
 
 end Functoriality
 
@@ -363,15 +336,9 @@ private theorem subdivide_extendBot_zero (β : inducedFunctor _ ⋙ P ≅ G) (ρ
   obtain ⟨n, F, t, rfl⟩ := exists_ofWeights_eq p
   have h (r : StdSimplex ℝ A) : coneWeights r 0 = .single ⊥ := by
     ext; simp [coneWeights]
-  have hw : lexWeights t ((fun x ↦ coneWeights (ρ x) 0) ∘ F.obj) =
-      t.map fun i ↦ toLex (i, (⊥ : WithBot A)) := by
-    simp only [h, lexWeights, Function.comp_def]
-    rw [StdSimplex.compProd_single, StdSimplex.map_map]
-  have hf : StrictMono fun i : Fin (n + 1) ↦ toLex (i, (⊥ : WithBot A)) := fun i j hij ↦
-    Prod.Lex.lt_iff.2 (.inl hij)
-  have hF : hf.monotone.functor ⋙ lexDiagram (WithBot A) F ⋙ extendBot β = F ⋙ P :=
-    Functor.hext (fun _ ↦ by rfl) fun _ _ _ ↦ heq_of_eq (extendBot_map_bot β _)
-  rw [subdivide_ofWeights, hw, ofWeights_map _ hf, hF, fatClassifyingSpaceMap_ofWeights]
+  simp only [h]
+  rw [subdivide_const_single_ofWeights, inclusion_bot_comp_extendBot,
+    fatClassifyingSpaceMap_ofWeights]
 
 private theorem subdivide_extendBot_one (β : inducedFunctor _ ⋙ P ≅ G) (ρ : C → StdSimplex ℝ A)
     (p : fatClassifyingSpace C) :
@@ -379,18 +346,17 @@ private theorem subdivide_extendBot_one (β : inducedFunctor _ ⋙ P ≅ G) (ρ 
   obtain ⟨n, F, t, rfl⟩ := exists_ofWeights_eq p
   have h (r : StdSimplex ℝ A) : coneWeights r 1 = r.map (↑) := by
     ext; simp [coneWeights]
-  have hw : lexWeights t ((fun x ↦ coneWeights (ρ x) 1) ∘ F.obj) =
-      (lexWeights t (ρ ∘ F.obj)).map
+  have hw : t.lexWeights ((fun x ↦ coneWeights (ρ x) 1) ∘ F.obj) =
+      (t.lexWeights (ρ ∘ F.obj)).map
         fun p ↦ toLex ((ofLex p).1, ((ofLex p).2 : WithBot A)) := by
-    simp only [h, lexWeights, Function.comp_def]
-    rw [StdSimplex.compProd_map, StdSimplex.map_map, StdSimplex.map_map]
-    rfl
+    simp only [h, Function.comp_def, StdSimplex.lexWeights_map]
   have hf : StrictMono fun p : Lex (Fin (n + 1) × A) ↦
       toLex ((ofLex p).1, ((ofLex p).2 : WithBot A)) := fun p q h ↦ by
     rw [Prod.Lex.lt_iff] at h ⊢
     exact h.imp_right fun h ↦ ⟨h.1, WithBot.coe_lt_coe.2 h.2⟩
   have hF : hf.monotone.functor ⋙ lexDiagram (WithBot A) F ⋙ extendBot β = lexDiagram A F ⋙ G :=
-    Functor.hext (fun _ ↦ by rfl) fun _ _ _ ↦ heq_of_eq (extendBot_map_coe β _ _ _)
+    Functor.hext (fun _ ↦ extendBot_obj_coe β _ _) fun _ _ _ ↦
+      heq_of_eq (extendBot_map_coe β _ _ _)
   rw [subdivide_ofWeights, subdivide_ofWeights, hw, ofWeights_map _ hf, hF]
 
 /-- The family `V` with the whole space added at the extra index `⊥`. -/
@@ -454,7 +420,7 @@ over an open family `V` to which the weights `ρ` are subordinate. If `G` is iso
 functor `(a, x) ↦ P x` for a continuous functor `P : C ⥤ E` into a topological groupoid, by an
 isomorphism which depends continuously on `x ∈ V a` for each `a`, then `subdivide G ρ` is homotopic
 to the map of fat classifying spaces induced by `P`. -/
-theorem homotopic_subdivide
+theorem fatClassifyingSpaceMap_homotopic_subdivide
     (hs : Continuous (Quiver.Total.left : Quiver.Total C → C))
     (ht : Continuous (Quiver.Total.right : Quiver.Total C → C))
     (hP : P.IsTopologicallyContinuous) {V : A → Set C} (hV : ∀ a, IsOpen (V a))
@@ -498,22 +464,16 @@ theorem fatClassifyingSpaceMap_homotopic_of_iso
       fun _ ↦ Set.univ :=
     ⟨fun _ ↦ continuous_const, fun _ ↦ ⟨Finset.univ, fun _ _ ↦ Set.mem_univ _,
       .of_forall fun _ ↦ Finset.subset_univ _⟩⟩
-  have h := homotopic_subdivide hs ht hP (fun _ ↦ isOpen_univ) hρ
+  have h := fatClassifyingSpaceMap_homotopic_subdivide hs ht hP (fun _ ↦ isOpen_univ) hρ
     (G := inducedFunctor _ ⋙ Q) (fun _ _ ↦ hQ.continuousOn)
     (Functor.isoWhiskerLeft (inducedFunctor _) β) fun _ ↦ hβ.continuousOn
   convert h using 1
   ext p
   obtain ⟨n, F, t, rfl⟩ := exists_ofWeights_eq p
-  have hf : StrictMono fun i : Fin (n + 1) ↦ toLex (i, PUnit.unit.{1}) := fun i j hij ↦
-    Prod.Lex.lt_iff.2 (.inl hij)
-  have hw : lexWeights t ((fun _ ↦ StdSimplex.single (R := ℝ) PUnit.unit.{1}) ∘ F.obj) =
-      t.map fun i ↦ toLex (i, PUnit.unit.{1}) := by
-    simp only [lexWeights, Function.comp_def]
-    rw [StdSimplex.compProd_single, StdSimplex.map_map]
-  refine (fatClassifyingSpaceMap_ofWeights Q hQ F t).trans (.trans ?_
-    (subdivide_ofWeights _ _ F t).symm)
-  rw [hw, ofWeights_map _ hf]
-  rfl
+  have hF : F ⋙ inclusion PUnit.unit.{1} ⋙ inducedFunctor _ ⋙ Q = F ⋙ Q := by
+    rw [← Functor.assoc (inclusion _), inclusion_comp_inducedFunctor, Functor.id_comp]
+  exact (fatClassifyingSpaceMap_ofWeights Q hQ F t).trans <| .symm <|
+    (subdivide_const_single_ofWeights _ _ F t).trans (by rw [hF])
 
 end NatIso
 

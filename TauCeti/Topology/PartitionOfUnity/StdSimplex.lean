@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.Topology.PartitionOfUnity
+import TauCeti.Geometry.Convex.ConvexSpace.Defs
 
 /-!
 # Partitions of unity as families of points of a standard simplex
@@ -55,6 +56,14 @@ theorem IsSubordinateWeights.comp {A X Y : Type*} [TopologicalSpace X] [Topologi
   exists_finset y :=
     let ⟨K, hK, h⟩ := hρ.exists_finset (f y)
     ⟨K, hK, hf.continuousAt.eventually h⟩
+
+/-- The sets to which a family of weights is subordinate cover the space, since the weights at each
+point have sum `1`. -/
+theorem IsSubordinateWeights.exists_mem {A X : Type*} [TopologicalSpace X] {ρ : X → StdSimplex ℝ A}
+    {V : A → Set X} (hρ : IsSubordinateWeights ρ V) (x : X) : ∃ a, x ∈ V a :=
+  let ⟨_, hK, h⟩ := hρ.exists_finset x
+  let ⟨a, ha⟩ := (ρ x).support_weights_nonempty
+  ⟨a, hK a (h.self_of_nhds ha)⟩
 
 end TauCeti
 

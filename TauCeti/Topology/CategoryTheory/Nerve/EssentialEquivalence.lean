@@ -10,17 +10,26 @@ public import TauCeti.Topology.CategoryTheory.Functor.EssentialEquivalence
 public import TauCeti.Topology.CategoryTheory.Nerve.Subdivision
 
 /-!
-# Essentially equivalent topological groupoids have the same classifying space
+# Morita invariance of the fat classifying space
 
-Let `φ : E ⥤ C` be an essential equivalence of topological groupoids: it is fully faithful, the
-arrows of `E` carry the topology induced from those of `C` and from their endpoints
-(`CategoryTheory.Functor.IsTopologicallyFull`), and near every object of `C` a preimage up to
-isomorphism can be chosen continuously (`CategoryTheory.Functor.HasContinuousLocalLifts`). If the
-objects of `C` form a paracompact normal space, then `φ` induces a homotopy equivalence of fat
-classifying spaces (`TauCeti.fatClassifyingSpaceHomotopyEquiv`). Two Morita equivalent groupoids are
-joined by such functors, so the homotopy type of the fat classifying space depends only on the
-Morita class. In particular the classifying space of an étale groupoid does not change when its
-space of objects is refined along a local homeomorphism meeting every orbit
+Let `φ : E ⥤ C` be a functor of topological groupoids which is faithful and topologically full (the
+arrows of `E` carry the topology induced from those of `C` and from their endpoints, see
+`CategoryTheory.Functor.IsTopologicallyFull`), and suppose that the objects of `C` have a numerable
+cover on whose members a preimage up to isomorphism can be chosen continuously
+(`CategoryTheory.Functor.HasContinuousLiftsOn`): an open cover with a family of weights subordinate
+to it (`TauCeti.IsSubordinateWeights`). Then `φ` induces a homotopy equivalence of fat classifying
+spaces (`TauCeti.fatClassifyingSpaceHomotopyEquivOfIsSubordinateWeights`). If the objects of `C`
+form a paracompact normal space, a partition of unity gives such weights as soon as `φ` has
+continuous local lifts (`CategoryTheory.Functor.HasContinuousLocalLifts`,
+`TauCeti.fatClassifyingSpaceHomotopyEquiv`).
+
+These hypotheses are stronger than `CategoryTheory.Functor.IsTopologicalEssentialEquivalence`, which
+does not ask `φ` to be faithful and asks for local lifts continuous at one point only. So the
+homotopy type of the fat classifying space is the same for two groupoids joined by a span, or a
+zigzag, of functors as above, in which each groupoid that is the target of a functor satisfies the
+hypothesis on its objects, for instance has a paracompact normal space of objects. In particular the
+classifying space of an étale groupoid with paracompact normal space of objects does not change when
+its space of objects is refined along a local homeomorphism meeting every orbit
 (`TauCeti.fatClassifyingSpaceInducedCategoryHomotopyEquiv`), for instance along a refinement of an
 orbifold atlas.
 
@@ -32,7 +41,7 @@ map from the fat classifying space of `C` to that of `E`
 (`TauCeti.fatClassifyingSpace.subdivide`). Both composites with the map induced by `φ` are again of
 this form, for functors which the arrows `γ_a(x)` and their lifts to `E` compare with the identity
 functors, so they are homotopic to the identity
-(`TauCeti.fatClassifyingSpace.homotopic_subdivide`).
+(`TauCeti.fatClassifyingSpace.fatClassifyingSpaceMap_homotopic_subdivide`).
 
 ## References
 
@@ -48,7 +57,7 @@ open CategoryTheory Convexity Topology
 
 open scoped ContinuousMap
 
-universe v u
+universe v u w
 
 namespace TauCeti
 
@@ -98,7 +107,7 @@ private theorem isContinuousOver_liftCopies (hφ : φ.IsTopologicallyFull)
     (hc : ∀ a, ContinuousOn (c a) (V a))
     (hγ : ∀ a, ContinuousOn (fun x ↦ (⟨_, _, (γ a x).hom⟩ : Quiver.Total C)) (V a)) :
     IsContinuousOver (liftCopies γ) V := by
-  intro a b
+  refine isContinuousOver_iff.2 fun a b ↦ ?_
   have hs := (IsTopologicalGroupoid.continuous_source (C := C)).continuousOn
     (s := {h | h.left ∈ V a ∧ h.right ∈ V b})
   have ht := (IsTopologicalGroupoid.continuous_target (C := C)).continuousOn
@@ -121,28 +130,28 @@ variable {C E : Type u} [Category.{v} C] [Category.{v} E] [IsGroupoid C] [IsGrou
 
 omit [TopologicalSpace (Quiver.Total E)] [IsGroupoid E] [IsTopologicalGroupoid E]
   [IsTopologicalGroupoid C] in
-/-- Local lifts of objects, extended to all of `C` by essential surjectivity. -/
-private theorem exists_localSection (hφ : φ.HasContinuousLocalLifts) (y : C) :
-    ∃ (U : Set C) (c : C → E) (γ : ∀ x, φ.obj (c x) ≅ x), IsOpen U ∧ y ∈ U ∧
-      ContinuousOn c U ∧ ContinuousOn (fun x ↦ (⟨_, _, (γ x).hom⟩ : Quiver.Total C)) U := by
+/-- Lifts of the objects in `U`, extended to all of `C` by essential surjectivity. -/
+private theorem exists_liftOn [φ.EssSurj] {U : Set C} (hU : φ.HasContinuousLiftsOn U) :
+    ∃ (c : C → E) (γ : ∀ x, φ.obj (c x) ≅ x), ContinuousOn c U ∧
+      ContinuousOn (fun x ↦ (⟨_, _, (γ x).hom⟩ : Quiver.Total C)) U := by
   classical
-  have := hφ.isTopologicallyEssSurj.essSurj
-  obtain ⟨U, hU, c, α, hc, hα, h⟩ := hφ.exists_continuousOn y
+  obtain ⟨c, α, hc, hα, h⟩ := hU.exists_continuousOn
   let s (x : C) : Σ e : E, φ.obj e ≅ x := if hx : x ∈ U then
     ⟨c x, asIso (Quiver.homOfEq (α x).hom (h x hx).1 (h x hx).2)⟩
     else ⟨φ.objPreimage x, φ.objObjPreimageIso x⟩
-  refine ⟨interior U, fun x ↦ (s x).1, fun x ↦ (s x).2, isOpen_interior,
-    mem_interior_iff_mem_nhds.2 hU, (hc.mono interior_subset).congr fun x hx ↦ ?_,
-    (hα.mono interior_subset).congr fun x hx ↦ ?_⟩
-  · simp [s, interior_subset hx]
-  · have hs : s x = ⟨c x, asIso (Quiver.homOfEq (α x).hom (h x (interior_subset hx)).1
-        (h x (interior_subset hx)).2)⟩ := by simp [s, interior_subset hx]
+  refine ⟨fun x ↦ (s x).1, fun x ↦ (s x).2, hc.congr fun x hx ↦ ?_, hα.congr fun x hx ↦ ?_⟩
+  · simp [s, hx]
+  · have hs : s x = ⟨c x, asIso (Quiver.homOfEq (α x).hom (h x hx).1 (h x hx).2)⟩ := by
+      simp [s, hx]
     exact (congrArg (fun t : Σ e : E, φ.obj e ≅ x ↦ (⟨_, x, t.2.hom⟩ : Quiver.Total C)) hs).trans
       (Quiver.Total.mk_homOfEq (α x) _ _)
 
-/-- A homotopy inverse of the map induced by an essential equivalence. -/
-private theorem exists_homotopyInverse_fatClassifyingSpaceMap [NormalSpace C] [ParacompactSpace C]
-    [φ.Faithful] (hφ : φ.IsTopologicallyFull) (hφ' : φ.HasContinuousLocalLifts) :
+/-- A homotopy inverse of the map induced by a faithful, topologically full functor with continuous
+lifts on the members of a numerable cover. -/
+private theorem exists_homotopyInverse_fatClassifyingSpaceMap [φ.Faithful]
+    (hφ : φ.IsTopologicallyFull) {A : Type w} {V : A → Set C} {ρ : C → StdSimplex ℝ A}
+    (hV : ∀ a, IsOpen (V a)) (hρ : IsSubordinateWeights ρ V)
+    (hφV : ∀ a, φ.HasContinuousLiftsOn (V a)) :
     ∃ g : C(fatClassifyingSpace C, fatClassifyingSpace E),
       (g.comp (fatClassifyingSpaceMap φ
         hφ.isTopologicallyContinuous.continuous_mapTotal).hom).Homotopic (.id _) ∧
@@ -151,42 +160,77 @@ private theorem exists_homotopyInverse_fatClassifyingSpaceMap [NormalSpace C] [P
   classical
   have := hφ.full
   have hφt := hφ.isTopologicallyContinuous.continuous_mapTotal
-  choose U c γ hU hyU hc hγ using exists_localSection hφ'
-  -- The cover by the sets `U y` is indexed by the objects themselves, in some linear order.
-  obtain ⟨A, _, e, he⟩ : ∃ (A : Type u) (_ : LinearOrder A) (e : A → C), Function.Surjective e :=
-    ⟨Shrink.{u} C, linearOrderOfSTO WellOrderingRel, (equivShrink C).symm,
-      (equivShrink C).symm.surjective⟩
-  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ (fun a ↦ U (e a))
-    (fun a ↦ hU _) fun y _ ↦ let ⟨a, ha⟩ := he y; Set.mem_iUnion.2 ⟨a, ha ▸ hyU y⟩
-  have hρ' := hρ.isSubordinateWeights_toStdSimplex
-  let G : IndexedCopies A C ⥤ E := liftCopies fun a x ↦ γ (e a) x
-  have hG : IsContinuousOver G fun a ↦ U (e a) :=
-    isContinuousOver_liftCopies hφ (fun a ↦ hc (e a)) fun a ↦ hγ (e a)
+  have : φ.EssSurj := ⟨fun y ↦ let ⟨a, ha⟩ := hρ.exists_mem y; (hφV a).mem_essImage ha⟩
+  choose c γ hc hγ using fun a ↦ exists_liftOn (hφV a)
+  -- Subdividing uses some linear order of the indices.
+  let _ : LinearOrder A := linearOrderOfSTO WellOrderingRel
+  let G : IndexedCopies A C ⥤ E := liftCopies γ
+  have hG : IsContinuousOver G V := isContinuousOver_liftCopies hφ hc hγ
   have hsC := IsTopologicalGroupoid.continuous_source (C := C)
   have htC := IsTopologicalGroupoid.continuous_target (C := C)
-  refine ⟨⟨_, fatClassifyingSpace.continuous_subdivide hsC (fun _ ↦ hU _) hG hρ'⟩, ?_, ?_⟩
-  · have h := fatClassifyingSpace.homotopic_subdivide (P := 𝟭 E)
+  refine ⟨⟨_, fatClassifyingSpace.continuous_subdivide hsC hV hG hρ⟩, ?_, ?_⟩
+  · have h := fatClassifyingSpace.fatClassifyingSpaceMap_homotopic_subdivide (P := 𝟭 E)
       IsTopologicalGroupoid.continuous_source IsTopologicalGroupoid.continuous_target
       Functor.isTopologicallyContinuous_id
-      (V := fun a ↦ φ.obj ⁻¹' U (e a)) (fun a ↦ (hU _).preimage hφ.continuous_obj)
-      (hρ'.comp hφ.continuous_obj) (hG.map_comp hφt)
-      (mapCompLiftCopiesIso fun a x ↦ γ (e a) x) fun a ↦ ?_
+      (V := fun a ↦ φ.obj ⁻¹' V a) (fun a ↦ (hV a).preimage hφ.continuous_obj)
+      (hρ.comp hφ.continuous_obj) (hG.map_comp hφt)
+      (mapCompLiftCopiesIso γ) fun a ↦ ?_
     · rw [fatClassifyingSpaceMap_id] at h
       convert h.symm using 1
       ext p
       exact fatClassifyingSpace.subdivide_fatClassifyingSpaceMap G _ φ hφt p
     · refine hφ.isInducing.continuousOn_iff.2 (ContinuousOn.prodMk ?_
-        (continuousOn_id.prodMk ((hc (e a)).comp hφ.continuous_obj.continuousOn fun _ h ↦ h)))
-      refine ((hγ (e a)).totalMk_iso_inv.comp hφ.continuous_obj.continuousOn fun _ h ↦ h).congr
+        (continuousOn_id.prodMk ((hc a).comp hφ.continuous_obj.continuousOn fun _ h ↦ h)))
+      refine ((hγ a).totalMk_iso_inv.comp hφ.continuous_obj.continuousOn fun _ h ↦ h).congr
         fun x _ ↦ ?_
       exact congrArg (fun g ↦ (⟨_, _, g⟩ : Quiver.Total C)) (φ.map_preimage _)
-  · have h := fatClassifyingSpace.homotopic_subdivide (P := 𝟭 C) hsC htC
-      Functor.isTopologicallyContinuous_id (fun _ ↦ hU _) hρ' (hG.comp hφt)
-      (liftCopiesCompIso fun a x ↦ γ (e a) x) fun a ↦ (hγ (e a)).totalMk_iso_inv
+  · have h := fatClassifyingSpace.fatClassifyingSpaceMap_homotopic_subdivide (P := 𝟭 C) hsC htC
+      Functor.isTopologicallyContinuous_id hV hρ (hG.comp hφt)
+      (liftCopiesCompIso γ) fun a ↦ (hγ a).totalMk_iso_inv
     rw [fatClassifyingSpaceMap_id] at h
     convert h.symm using 1
     ext p
     exact fatClassifyingSpace.fatClassifyingSpaceMap_subdivide G _ φ hφt p
+
+variable (φ) in
+/-- **Morita invariance of the fat classifying space**, for a numerable cover. Let `φ : E ⥤ C` be a
+faithful and topologically full functor of topological groupoids, and let `V` be an open family of
+sets of objects of `C` with continuous lifts of objects on each `V a`. If a family `ρ` of weights is
+subordinate to `V`, as for a partition of unity, then the map of fat classifying spaces induced by
+`φ` is a homotopy equivalence. -/
+def fatClassifyingSpaceHomotopyEquivOfIsSubordinateWeights [φ.Faithful]
+    (hφ : φ.IsTopologicallyFull) {A : Type w} {V : A → Set C} {ρ : C → StdSimplex ℝ A}
+    (hV : ∀ a, IsOpen (V a)) (hρ : IsSubordinateWeights ρ V)
+    (hφV : ∀ a, φ.HasContinuousLiftsOn (V a)) :
+    fatClassifyingSpace E ≃ₕ fatClassifyingSpace C where
+  toFun := (fatClassifyingSpaceMap φ hφ.isTopologicallyContinuous.continuous_mapTotal).hom
+  invFun := (exists_homotopyInverse_fatClassifyingSpaceMap hφ hV hρ hφV).choose
+  left_inv := (exists_homotopyInverse_fatClassifyingSpaceMap hφ hV hρ hφV).choose_spec.1
+  right_inv := (exists_homotopyInverse_fatClassifyingSpaceMap hφ hV hρ hφV).choose_spec.2
+
+/-- The homotopy equivalence of a functor with continuous lifts on a numerable cover is the map it
+induces. -/
+@[simp]
+theorem coe_fatClassifyingSpaceHomotopyEquivOfIsSubordinateWeights [φ.Faithful]
+    (hφ : φ.IsTopologicallyFull) {A : Type w} {V : A → Set C} {ρ : C → StdSimplex ℝ A}
+    (hV : ∀ a, IsOpen (V a)) (hρ : IsSubordinateWeights ρ V)
+    (hφV : ∀ a, φ.HasContinuousLiftsOn (V a)) :
+    ⇑(fatClassifyingSpaceHomotopyEquivOfIsSubordinateWeights φ hφ hV hρ hφV) =
+      fatClassifyingSpaceMap φ hφ.isTopologicallyContinuous.continuous_mapTotal :=
+  (rfl)
+
+omit [IsGroupoid C] [IsGroupoid E] [TopologicalSpace (Quiver.Total E)] [IsTopologicalGroupoid C]
+  [IsTopologicalGroupoid E] in
+/-- Over a paracompact normal space of objects, continuous local lifts exist on the members of an
+open cover with a subordinate partition of unity. -/
+private theorem exists_isSubordinate_hasContinuousLiftsOn [NormalSpace C] [ParacompactSpace C]
+    (hφ : φ.HasContinuousLocalLifts) :
+    ∃ (V : C → Set C) (ρ : PartitionOfUnity C C), (∀ y, IsOpen (V y)) ∧ ρ.IsSubordinate V ∧
+      ∀ y, φ.HasContinuousLiftsOn (V y) := by
+  choose U hU hφU using hφ.exists_mem_nhds
+  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ (fun y ↦ interior (U y))
+    (fun _ ↦ isOpen_interior) fun y _ ↦ Set.mem_iUnion.2 ⟨y, mem_interior_iff_mem_nhds.2 (hU y)⟩
+  exact ⟨_, ρ, fun _ ↦ isOpen_interior, hρ, fun y ↦ (hφU y).mono interior_subset⟩
 
 variable (φ) in
 /-- **Morita invariance of the fat classifying space.** Let `φ : E ⥤ C` be a faithful and
@@ -195,13 +239,12 @@ suppose that the objects of `C` form a paracompact normal space. Then the map of
 spaces induced by `φ` is a homotopy equivalence. -/
 def fatClassifyingSpaceHomotopyEquiv [NormalSpace C] [ParacompactSpace C] [φ.Faithful]
     (hφ : φ.IsTopologicallyFull) (hφ' : φ.HasContinuousLocalLifts) :
-    fatClassifyingSpace E ≃ₕ fatClassifyingSpace C where
-  toFun := (fatClassifyingSpaceMap φ hφ.isTopologicallyContinuous.continuous_mapTotal).hom
-  invFun := (exists_homotopyInverse_fatClassifyingSpaceMap hφ hφ').choose
-  left_inv := (exists_homotopyInverse_fatClassifyingSpaceMap hφ hφ').choose_spec.1
-  right_inv := (exists_homotopyInverse_fatClassifyingSpaceMap hφ hφ').choose_spec.2
+    fatClassifyingSpace E ≃ₕ fatClassifyingSpace C :=
+  have h := (exists_isSubordinate_hasContinuousLiftsOn hφ').choose_spec.choose_spec
+  fatClassifyingSpaceHomotopyEquivOfIsSubordinateWeights φ hφ h.1
+    h.2.1.isSubordinateWeights_toStdSimplex h.2.2
 
-/-- The homotopy equivalence of an essential equivalence is the map it induces. -/
+/-- The homotopy equivalence of a functor with continuous local lifts is the map it induces. -/
 @[simp]
 theorem coe_fatClassifyingSpaceHomotopyEquiv [NormalSpace C] [ParacompactSpace C] [φ.Faithful]
     (hφ : φ.IsTopologicallyFull) (hφ' : φ.HasContinuousLocalLifts) :

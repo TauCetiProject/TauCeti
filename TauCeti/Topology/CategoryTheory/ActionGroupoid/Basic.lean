@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.IsLocalHomeomorph
 
 /-!
@@ -91,6 +92,15 @@ instance instT2SpaceObjects [T2Space X] : T2Space (ActionCategory G X) :=
 instance instSecondCountableTopologyObjects [SecondCountableTopology X] :
     SecondCountableTopology (ActionCategory G X) :=
   (objectHomeomorph G X).isInducing.secondCountableTopology
+
+/-- The objects of the action category of a normal space form a normal space. -/
+instance instNormalSpaceObjects [NormalSpace X] : NormalSpace (ActionCategory G X) :=
+  (objectHomeomorph G X).symm.normalSpace
+
+/-- The objects of the action category of a paracompact space form a paracompact space. -/
+instance instParacompactSpaceObjects [ParacompactSpace X] :
+    ParacompactSpace (ActionCategory G X) :=
+  (objectHomeomorph G X).isClosedEmbedding.paracompactSpace
 
 variable [TopologicalSpace G]
 
