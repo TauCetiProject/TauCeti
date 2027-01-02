@@ -631,11 +631,13 @@ theorem differentiableAt_mellinContAtTop
 `f(t) - ∑_{k<n} b_k t^{-β_k} = O(t^{-Re β_n})` as `t → +∞`, and let `t ^ (σ - 1) f(t)` be
 integrable on `(0, 1]`, which makes the integral over `(0, 1]` converge on the closed half-plane
 `σ ≤ Re z` but possibly nowhere to its left. Let `β_j`, `j < n`, satisfy
-`σ ≤ Re β_j < Re β_n`, and let no other `β_k`, `k < n`, equal it. Then removing the principal part
+`Re β_j < Re β_n`, and let no other `β_k`, `k < n`, equal it. Then removing the principal part
 `-b_j/(z - β_j)` from the continuation at `+∞` leaves a function that tends to
-`mellinContAtTop f b β n β_j` as `z → β_j` within `σ ≤ Re z`. The integrals in `mellinContAtTop`
-are Bochner integrals, which are `0` when `E` is not complete; for complete `E` this limit is the
-finite part of the continued Mellin transform. -/
+`mellinContAtTop f b β n β_j` as `z → β_j` within `σ ≤ Re z`. If `Re β_j < σ`, this limit
+is vacuous since `β_j` lies outside the closed half-plane. The integrals in `mellinContAtTop`
+are Bochner integrals, which are `0` when `E` is not complete. For complete `E` and locally
+integrable `f` on `(0, ∞)`, the nonvacuous limit gives the finite part when the formula
+continues the Mellin transform. -/
 theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-β n))
@@ -670,33 +672,32 @@ theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn
       (fun z _ ↦ hsplit z) (hsplit _)
   simpa only [sub_self, inv_zero, zero_smul, add_zero] using h.tendsto
 
-/-- **The finite part at a candidate pole** (DLMF 2.5.27, 2.6.29). Let `f` be locally integrable
-on `(0, ∞)` with `f(t) - ∑_{k<n} b_k t^{-β_k} = O(t^{-Re β_n})` as `t → +∞` and `f = O(t^c)` at
+/-- **The finite part at a candidate pole** (DLMF 2.5.27, 2.6.29). Suppose
+`f(t) - ∑_{k<n} b_k t^{-β_k} = O(t^{-Re β_n})` as `t → +∞` and `f = O(t^c)` at
 `0+`. Let `β_j`, `j < n`, lie in the strip `-c < Re z < Re β_n`, and let no other `β_k`, `k < n`,
 equal it; it is a simple pole when `b_j ≠ 0`. Removing the principal part `-b_j/(z - β_j)` from
 the continuation at `+∞` leaves a function that tends to `mellinContAtTop f b β n β_j` as
 `z → β_j`: at `z = β_j` the defining formula drops the singular term, since
 `(β_j - β_j)⁻¹ = 0`. As for `TauCeti.tendsto_mellinContAtTop_add_inv_smul_of_integrableOn`, this is
 a statement about the Bochner integrals in `mellinContAtTop`, which is the finite part of
-DLMF 2.6.29 for complete `E`. -/
-theorem tendsto_mellinContAtTop_add_inv_smul (hf : LocallyIntegrableOn f (Ioi 0))
+DLMF 2.6.29 for complete `E` when the formula continues the Mellin transform. -/
+theorem tendsto_mellinContAtTop_add_inv_smul
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-β n))
     {c : ℝ} (hc : f =O[𝓝[>] 0] (· ^ c)) {j : ℕ} (hj : j < n) (hjc : -c < (β j).re)
     (hjn : (β j).re < (β n).re) (hβ : ∀ k < n, k ≠ j → β k ≠ β j) :
     Tendsto (fun z ↦ mellinContAtTop f b β n z + (z - β j)⁻¹ • b j) (𝓝 (β j))
       (𝓝 (mellinContAtTop f b β n (β j))) := by
-  -- a closed half-plane `σ ≤ Re z` with `-c < σ < Re β_j` is a neighbourhood of `β_j`
-  set σ := (-c + (β j).re) / 2 with hσ_def
-  have hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • f t) (Ioc 0 1) :=
-    integrableOn_Ioc_cpow_smul_of_isBigO (b := -c) (z := σ) hf (by rwa [neg_neg])
-      (by rw [ofReal_re]; linarith)
-  have hσj : σ < (β j).re := by linarith
-  have hmem : {z : ℂ | σ ≤ z.re} ∈ 𝓝 (β j) :=
-    mem_of_superset ((isOpen_lt continuous_const continuous_re).mem_nhds hσj)
-      fun z hz ↦ le_of_lt hz
-  simpa only [nhdsWithin_eq_nhds.mpr hmem] using
-    tendsto_mellinContAtTop_add_inv_smul_of_integrableOn hn hσ hj hjn hβ
+  have hopen : IsOpen {z : ℂ | -c < z.re ∧ z.re < (β n).re} :=
+    (isOpen_lt continuous_const continuous_re).inter (isOpen_lt continuous_re continuous_const)
+  have h₁ := (differentiableOn_mellinContAtTop_add_sum hn hc).differentiableAt
+    (hopen.mem_nhds (x := β j) ⟨hjc, hjn⟩)
+  have h₂ := ((Finset.range n).erase j).continuousAt_sum_sub_inv_smul β b (z₀ := β j)
+    fun k hk ↦ hβ k (Finset.mem_range.mp (Finset.mem_of_mem_erase hk))
+      (Finset.ne_of_mem_erase hk)
+  simpa only [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hj), ← add_assoc,
+    add_sub_cancel_right, sub_self, inv_zero, zero_smul, add_zero] using
+    (h₁.continuousAt.fun_sub h₂).tendsto
 
 /-- A nonzero coefficient `b_k` of an expansion of `f` at `+∞` with strictly increasing `Re β_k`
 bounds the strip of absolute convergence of the Mellin transform of `f`: if it converges at `z`,

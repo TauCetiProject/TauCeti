@@ -652,15 +652,13 @@ theorem differentiableAt_mellin_of_isBigO_rpow {f : ℝ → E} {a b : ℝ} {s : 
   · rw [mellin_eq_zero_of_not_locallyIntegrableOn hf]
     exact differentiableAt_const 0
 
-variable {g : ℝ → E}
+section
 
-omit [NormedSpace ℂ E] in
-/-- The restriction of `g` to `(0, 1]` keeps the power bound of `g` at `0+` and has every
-power decay at `+∞`. -/
-theorem isBigO_indicator_Ioc_rpow {b : ℝ}
-    (hg0 : g =O[𝓝[>] 0] (· ^ (-b))) (a : ℝ) :
-    (Ioc 0 1).indicator g =O[atTop] (· ^ (-a)) ∧
-      (Ioc 0 1).indicator g =O[𝓝[>] 0] (· ^ (-b)) := by
+variable {V F G : Type*} [SeminormedAddCommGroup V] [Norm F] [Norm G] {g : ℝ → V}
+
+/-- Truncation to `(0, 1]` preserves any bound at `0+` and vanishes eventually at `+∞`. -/
+theorem isBigO_indicator_Ioc {u : ℝ → F} (hg0 : g =O[𝓝[>] 0] u) (v : ℝ → G) :
+    (Ioc 0 1).indicator g =O[atTop] v ∧ (Ioc 0 1).indicator g =O[𝓝[>] 0] u := by
   constructor
   · refine (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl
     filter_upwards [eventually_gt_atTop 1] with t ht
@@ -669,13 +667,9 @@ theorem isBigO_indicator_Ioc_rpow {b : ℝ}
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
     exact (indicator_of_mem (Ioo_subset_Ioc_self ht) g).symm
 
-omit [NormedSpace ℂ E] in
-/-- The restriction of `g` to `(1, ∞)` keeps the power bound of `g` at `+∞` and has every
-power bound at `0+`. -/
-theorem isBigO_indicator_Ioi_rpow {a : ℝ}
-    (hg1 : g =O[atTop] (· ^ (-a))) (b : ℝ) :
-    (Ioi 1).indicator g =O[atTop] (· ^ (-a)) ∧
-      (Ioi 1).indicator g =O[𝓝[>] 0] (· ^ (-b)) := by
+/-- Truncation to `(1, ∞)` preserves any bound at `+∞` and vanishes eventually at `0+`. -/
+theorem isBigO_indicator_Ioi {v : ℝ → G} (hg1 : g =O[atTop] v) (u : ℝ → F) :
+    (Ioi 1).indicator g =O[atTop] v ∧ (Ioi 1).indicator g =O[𝓝[>] 0] u := by
   constructor
   · refine hg1.congr' ?_ EventuallyEq.rfl
     filter_upwards [eventually_gt_atTop 1] with t ht
@@ -683,6 +677,10 @@ theorem isBigO_indicator_Ioi_rpow {a : ℝ}
   · refine (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
     exact (indicator_of_notMem (fun (h : 1 < t) ↦ ht.2.not_gt h) g).symm
+
+end
+
+variable {g : ℝ → E}
 
 /-- The Mellin integral over `(0, 1]` converges absolutely on `b < Re z` when the function is
 locally integrable on `(0, ∞)` and `O(t^{-b})` as `t → 0+`. -/
@@ -692,7 +690,7 @@ theorem integrableOn_Ioc_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0)
   have h₁ : LocallyIntegrableOn ((Ioc 0 1).indicator g) (Ioi 0) := by
     rw [locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed] at hg ⊢
     exact fun k hk hkc ↦ (hg k hk hkc).indicator measurableSet_Ioc
-  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioc_rpow hg0 (z.re + 1)
+  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioc hg0 (fun t ↦ t ^ (-(z.re + 1)))
   exact (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc Ioc_subset_Ioi_self).mp
     (mellinConvergent_of_isBigO_rpow h₁ h₂ (lt_add_one _) h₃ hz)
 
@@ -704,7 +702,7 @@ theorem integrableOn_Ioi_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0)
   have h₁ : LocallyIntegrableOn ((Ioi 1).indicator g) (Ioi 0) := by
     rw [locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed] at hg ⊢
     exact fun k hk hkc ↦ (hg k hk hkc).indicator measurableSet_Ioi
-  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioi_rpow hg1 (z.re - 1)
+  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioi hg1 (fun t ↦ t ^ (-(z.re - 1)))
   exact (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioi
     (Ioi_subset_Ioi zero_le_one)).mp (mellinConvergent_of_isBigO_rpow h₁ h₂ hz h₃ (sub_one_lt _))
 
@@ -731,7 +729,7 @@ theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} (hf : LocallyIn
 theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO
     {b : ℝ} (hg0 : g =O[𝓝[>] 0] (· ^ (-b))) {z : ℂ} (hz : b < z.re) :
     DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (w - 1) • g t) z := by
-  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioc_rpow hg0 (z.re + 1)
+  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioc hg0 (fun t ↦ t ^ (-(z.re + 1)))
   have h := differentiableAt_mellin_of_isBigO_rpow h₂ (lt_add_one _) h₃ hz
   rwa [show mellin ((Ioc 0 1).indicator g) = _ from
     funext (mellin_indicator_of_subset_Ioi g measurableSet_Ioc Ioc_subset_Ioi_self)] at h
@@ -779,7 +777,7 @@ theorem continuousOn_integral_Ioc_cpow_smul {σ : ℝ}
 theorem differentiableAt_integral_Ioi_cpow_smul_of_isBigO
     {a : ℝ} (hg1 : g =O[atTop] (· ^ (-a))) {z : ℂ} (hz : z.re < a) :
     DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (w - 1) • g t) z := by
-  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioi_rpow hg1 (z.re - 1)
+  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioi hg1 (fun t ↦ t ^ (-(z.re - 1)))
   have h := differentiableAt_mellin_of_isBigO_rpow h₂ hz h₃ (sub_one_lt _)
   rwa [show mellin ((Ioi 1).indicator g) = _ from
     funext (mellin_indicator_Ioi g zero_le_one)] at h
