@@ -55,6 +55,11 @@ index.
 * `TauCeti.ContinuationCocycle.indexSpectralSequenceIsoOfIsUnit_refl`,
   `TauCeti.ContinuationCocycle.indexSpectralSequenceIsoOfIsUnit_comp`: compatibility with the
   Kronecker cocycle and with composites.
+* `TauCeti.ContinuationCocycle.indexSpectralSequenceNatTrans_refl`,
+  `TauCeti.ContinuationCocycle.indexSpectralSequenceNatTrans_comp`,
+  `TauCeti.ContinuationCocycle.indexSpectralSequenceNatIsoOfIsUnit_refl`,
+  `TauCeti.ContinuationCocycle.indexSpectralSequenceNatIsoOfIsUnit_comp`: the same for the natural
+  transformations and the natural isomorphisms.
 
 ## References
 
@@ -140,6 +145,26 @@ theorem indexSpectralSequenceNatTrans_app (ν : ContinuationCocycle mP mQ)
     (ν.indexSpectralSequenceNatTrans h hν).app M =
       ν.indexSpectralSequenceMap M.isDGRightModule hν :=
   (rfl)
+
+/-- The Kronecker continuation cocycle induces the identity natural transformation of index spectral
+sequences. -/
+@[simp]
+theorem indexSpectralSequenceNatTrans_refl [DecidableEq P]
+    (hν : ∀ x y, ind x < ind y → (refl h.map_one_eq_zero mP).ν x y = 0) :
+    (refl h.map_one_eq_zero mP).indexSpectralSequenceNatTrans.{uR, uA, uM} h hν = 𝟙 _ := by
+  ext M : 2
+  exact indexSpectralSequenceMap_refl M.isDGRightModule hν
+
+/-- The composite of continuation cocycles induces the composite of the natural transformations of
+index spectral sequences. -/
+theorem indexSpectralSequenceNatTrans_comp (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mS) (hν₁ : ∀ x y, ind x < indQ y → ν₁.ν x y = 0)
+    (hν₂ : ∀ x y, indQ x < indS y → ν₂.ν x y = 0)
+    (hν : ∀ x y, ind x < indS y → (ν₁.comp h ν₂).ν x y = 0) :
+    (ν₁.comp h ν₂).indexSpectralSequenceNatTrans.{uR, uA, uM} h hν =
+      ν₁.indexSpectralSequenceNatTrans h hν₁ ≫ ν₂.indexSpectralSequenceNatTrans h hν₂ := by
+  ext M : 2
+  exact indexSpectralSequenceMap_comp M.isDGRightModule ν₁ ν₂ hν₁ hν₂ hν
 
 /-! ### The isomorphism of an invertible continuation cocycle -/
 
@@ -325,6 +350,27 @@ theorem indexSpectralSequenceNatIsoOfIsUnit_inv (ν : ContinuationCocycle m₁ m
       (ν.inverse h ↑hν.unit⁻¹ hν.mul_val_inv hν.val_inv_mul).indexSpectralSequenceNatTrans h
         fun _ _ ↦ ν_eq_zero_of_lt_of_nonpos _ h𝒜 :=
   (rfl)
+
+/-- The Kronecker continuation cocycle induces the identity natural isomorphism of index spectral
+sequences. -/
+@[simp]
+theorem indexSpectralSequenceNatIsoOfIsUnit_refl
+    (hν : IsUnit (Matrix.of (refl h.map_one_eq_zero m₁).ν)) :
+    (refl h.map_one_eq_zero m₁).indexSpectralSequenceNatIsoOfIsUnit.{uR, uA, uM} h h𝒜 hν =
+      Iso.refl _ := by
+  ext : 1
+  rw [indexSpectralSequenceNatIsoOfIsUnit_hom, indexSpectralSequenceNatTrans_refl, Iso.refl_hom]
+
+/-- The composite of invertible continuation cocycles induces the composite of their natural
+isomorphisms of index spectral sequences. -/
+theorem indexSpectralSequenceNatIsoOfIsUnit_comp (ν₁ : ContinuationCocycle m₁ m₂)
+    (ν₂ : ContinuationCocycle m₂ m₃) (hν : IsUnit (Matrix.of (ν₁.comp h ν₂).ν))
+    (hν₁ : IsUnit (Matrix.of ν₁.ν)) (hν₂ : IsUnit (Matrix.of ν₂.ν)) :
+    (ν₁.comp h ν₂).indexSpectralSequenceNatIsoOfIsUnit.{uR, uA, uM} h h𝒜 hν =
+      ν₁.indexSpectralSequenceNatIsoOfIsUnit h h𝒜 hν₁ ≪≫
+        ν₂.indexSpectralSequenceNatIsoOfIsUnit h h𝒜 hν₂ := by
+  ext : 1
+  exact indexSpectralSequenceNatTrans_comp ν₁ ν₂ _ _ _
 
 end IsUnit
 

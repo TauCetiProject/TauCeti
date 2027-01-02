@@ -85,6 +85,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   Floer homology where the second page vanishes.
 * `isIso_dgFloerSpectralSequenceFunctor_map`: invariance under quasi-isomorphisms of DG local
   systems.
+* `dgFloerSpectralSequenceFunctorIsoOfHomotopy_refl`,
+  `dgFloerSpectralSequenceFunctorIsoOfHomotopy_trans`: the natural isomorphisms of the zero homotopy
+  and of a composite of homotopies.
 
 ## References
 
@@ -552,6 +555,33 @@ theorem dgFloerSpectralSequenceFunctorIsoOfHomotopy_inv_app (T : S.Homotopy S')
         T 𝓕).inv :=
   congrArg Iso.inv (dgFloerSpectralSequenceFunctorIsoOfHomotopy_app hω hωe hH hHper hJ hJper hJt hJ₀
     hc hnd hdense hθ T 𝓕)
+
+variable (S) in
+/-- The natural isomorphism of spectral sequences of the zero homotopy is the identity. -/
+@[simp]
+theorem dgFloerSpectralSequenceFunctorIsoOfHomotopy_refl :
+    dgFloerSpectralSequenceFunctorIsoOfHomotopy.{uM} hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense
+        hθ (TwistingChainSystem.Homotopy.refl S) =
+      Iso.refl _ := by
+  simp only [dgFloerSpectralSequenceFunctorIsoOfHomotopy,
+    floerBarraudCorneaContinuationCocycle_refl]
+  exact ContinuationCocycle.indexSpectralSequenceNatIsoOfIsUnit_refl _ _
+
+/-- **The natural isomorphisms of spectral sequences compose**: the natural isomorphism of a
+composite of homotopies of chain systems is the composite of their natural isomorphisms. -/
+@[simp]
+theorem dgFloerSpectralSequenceFunctorIsoOfHomotopy_trans (T : S.Homotopy S')
+    (T' : S'.Homotopy S'') :
+    dgFloerSpectralSequenceFunctorIsoOfHomotopy.{uM} hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense
+        hθ (T.trans T'
+          (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)) =
+      dgFloerSpectralSequenceFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+          T ≪≫
+        dgFloerSpectralSequenceFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense
+          hθ T' := by
+  simp only [dgFloerSpectralSequenceFunctorIsoOfHomotopy,
+    floerBarraudCorneaContinuationCocycle_trans]
+  exact ContinuationCocycle.indexSpectralSequenceNatIsoOfIsUnit_comp ..
 
 end Homotopy
 
