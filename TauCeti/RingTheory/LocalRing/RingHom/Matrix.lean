@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Defs
-import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Jacobson.Matrix
 
 /-!
 # Local homomorphisms and matrices over noncommutative rings

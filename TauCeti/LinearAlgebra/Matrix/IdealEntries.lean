@@ -13,12 +13,10 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import Mathlib.LinearAlgebra.Matrix.Ideal
 
 /-!
 # Matrix entries lying in an ideal
@@ -60,8 +58,6 @@ closure proof performs when it propagates a relation through a matrix identity.
   at the same prescribed entries.
 * `RingHom.natCard_ker_mapMatrix`: so the kernel of `f` applied entrywise to `n × n` matrices
   has `|ker f| ^ (n * n)` elements.
-* `RingHom.ker_mapMatrix_le_jacobson`: when `ker f` lies in the Jacobson radical, so does the kernel
-  of `f` applied entrywise to square matrices.
 * `Ideal.Quotient.ker_mapMatrix_mkₐ`: entrywise reduction modulo `I` has kernel `I • M_n(R)`.
 * `Matrix.map_mk_eq_map_mk_iff`: two matrices agree modulo `r` exactly when they differ by `r`
   times a matrix.
@@ -198,18 +194,6 @@ theorem _root_.RingHom.natCard_ker_mapMatrix {R : Type*} [Semiring R] [Semiring 
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [Nat.card_congr e, card_matrix, Nat.card_eq_fintype_card (α := n)]
-
-/-- **Matrices over a kernel in the radical.** If the kernel of a homomorphism of rings, not
-necessarily commutative, lies in the Jacobson radical, then so does the kernel of the induced
-homomorphism of square matrices. -/
-theorem _root_.RingHom.ker_mapMatrix_le_jacobson {R : Type*} [Ring R] [Semiring S] [Fintype n]
-    [DecidableEq n] {f : R →+* S} (hf : RingHom.ker f ≤ Ring.jacobson R) :
-    RingHom.ker (f.mapMatrix : Matrix n n R →+* Matrix n n S) ≤ Ring.jacobson (Matrix n n R) := by
-  intro M hM
-  rw [← Ideal.jacobson_bot, ← Ideal.matrix_bot n]
-  refine Ideal.matrix_jacobson_le _ fun i j ↦ ?_
-  rw [Ideal.jacobson_bot]
-  exact hf (forall_mem_ker_iff_map_eq_zero.mpr (by simpa using hM) i j)
 
 /-- Entrywise reduction modulo an ideal `I` has kernel `I • M_n(R)`. -/
 theorem _root_.Ideal.Quotient.ker_mapMatrix_mkₐ {R : Type*} [CommRing R] [Fintype n]
