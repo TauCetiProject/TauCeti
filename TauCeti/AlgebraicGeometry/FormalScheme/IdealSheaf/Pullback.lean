@@ -118,19 +118,17 @@ theorem pullbackToExtension_val_app_unit_coe (U : Opens X)
 instance epi_pullbackToExtension : Epi (pullbackToExtension 𝒥 f) := by
   let ψ := (Modules.pullback f).map 𝒥.ι ≫ (Modules.pullbackObjUnitIso f).hom
   let N : (SheafOfModules.unit Z.ringCatSheaf).val.Submodule :=
-    { obj U := LinearMap.range (ψ.val.app U).hom
-      map := by
-        rintro U V i _ ⟨s, rfl⟩
-        exact ⟨_, PresheafOfModules.naturality_apply ψ.val i s⟩ }
+    PresheafOfModules.Submodule.range ψ.val
   have hle : 𝒥.extension f ≤ N.sheafify := extension_le_iff.mpr fun U s hs ↦
-    (mem_sections (R := Z.sheaf)).mpr <| N.le_sheafify _
-      ⟨_, pullback_map_ι_pullbackObjUnitIso_hom_val_app_unit 𝒥 f U
-        ⟨s, (mem_sections (R := X.sheaf)).mp hs⟩⟩
+    (mem_sections (R := Z.sheaf)).mpr <| N.le_sheafify _ <|
+      PresheafOfModules.Submodule.mem_range_obj.mpr
+        ⟨_, pullback_map_ι_pullbackObjUnitIso_hom_val_app_unit 𝒥 f U
+          ⟨s, (mem_sections (R := X.sheaf)).mp hs⟩⟩
   rw [SheafOfModules.epi_iff_isLocallySurjective]
   refine ⟨fun {U} s ↦ ?_⟩
   obtain ⟨S, hS, h⟩ := N.mem_sheafify_iff.mp (le_iff.mp hle _ s.property)
   refine GrothendieckTopology.superset_covering _ (fun V i hi ↦ ?_) hS
-  obtain ⟨t, ht⟩ := h i hi
+  obtain ⟨t, ht⟩ := PresheafOfModules.Submodule.mem_range_obj.mp (h i hi)
   exact ⟨t, Subtype.ext ((lift_val_app_coe _ _ _ _ t).trans ht)⟩
 
 /-- If `𝒥` is of finite type, so is `𝒥 𝒪_Z`, a quotient of `f^* 𝒥`. -/
@@ -138,7 +136,7 @@ instance isFiniteType_extension [𝒥.toSheafOfModules.IsFiniteType] :
     (𝒥.extension f).toSheafOfModules.IsFiniteType :=
   have : ((Modules.pullback f).obj 𝒥.toSheafOfModules).IsFiniteType :=
     TauCeti.SheafOfModules.isFiniteType_pullback (toRingCatSheafHom f) _
-  .of_epi (R := Z.sheaf) (pullbackToExtension 𝒥 f)
+  .of_epi (R := Z.ringCatSheaf) (pullbackToExtension 𝒥 f)
 
 /-- The ideal sheaf `𝒥 𝒪_Z` is the image of `f^* 𝒥 ⟶ f^* 𝒪_X ≅ 𝒪_Z`. -/
 noncomputable def extensionIsoImage : (𝒥.extension f).toSheafOfModules ≅

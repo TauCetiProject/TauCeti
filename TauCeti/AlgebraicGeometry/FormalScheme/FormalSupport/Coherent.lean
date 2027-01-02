@@ -36,8 +36,9 @@ in `Y`.
 * `cohSupported_anti`, `cohSupported_bot`: the dependence on `Y`.
 * `cohSupported_cokernel_ι`: the structure sheaf of `V(𝒥)` lies in `Coh_Y(X)` if `𝒥` is of finite
   type.
-* `cohSupported_kernel_pullback_map_ι`: the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X` lies in `Coh_Y(Z)` for every
-  `Y` containing `f⁻¹ V(𝒥)`.
+* `cohSupported_kernel_pullback_map_ι`: if `𝒥` is of finite presentation and `𝒪_Z` is a coherent
+  sheaf of rings, the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X` lies in `Coh_Y(Z)` for every `Y` containing
+  `f⁻¹ V(𝒥)`.
 * The instances for zero, finite products, cokernels, extensions and, if `𝒪_X` is a coherent sheaf
   of rings, kernels, which make the full subcategory of `cohSupported 𝒥` abelian.
 

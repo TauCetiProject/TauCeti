@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Derived
 public import TauCeti.Algebra.Homology.DerivedCategory.Double
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.Pullback
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
+import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 
 /-!
 # Derived inverse images of structure sheaves of closed formal subschemes
@@ -24,9 +25,9 @@ in the derived category. It need not be an isomorphism, but it is one on homolog
 `Lf^* (𝒪_X ⧸ 𝒥)` in degree `-1`, is the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X`, and the homology in degree `0`
 is the structure sheaf `𝒪_Z ⧸ 𝒥 𝒪_Z` of `f⁻¹ V(𝒥)`.
 
-If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is the ideal sheaf of an effective Cartier
-divisor, the comparison is an isomorphism, and so the sheaves `Torₙ(𝒪_X ⧸ 𝒥, 𝒪_Z)` vanish for
-`n ≠ 0, 1`.
+If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is flat
+(`TauCeti.FormalScheme.IdealSheafData.isKFlat_double_ι`), the comparison is an isomorphism, and so
+the sheaves `Torₙ(𝒪_X ⧸ 𝒥, 𝒪_Z)` vanish for `n ≠ 0, 1`.
 
 ## Main definitions
 
@@ -59,6 +60,42 @@ namespace TauCeti.FormalScheme.IdealSheafData
 open _root_.SheafOfModules.Submodule TauCeti.SheafOfModules
 
 variable {X Z : FormalScheme.{u}} {𝒥 : X.IdealSheafData} {f : Z ⟶ X}
+
+/-- A finite locally free module is flat. -/
+private lemma preservesFiniteLimits_tensorLeft {M : X.Modules}
+    (hM : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf M) :
+    PreservesFiniteLimits (tensorLeft M) :=
+  have : PreservesLimits (tensorLeft M) :=
+    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) M hM
+  inferInstance
+
+/-- The term `𝒪_X` of the complex `𝒥 ⟶ 𝒪_X` in degree `0` is flat. -/
+private lemma preservesFiniteLimits_tensorLeft_double_ι_X_zero :
+    PreservesFiniteLimits (tensorLeft ((double 𝒥.ι ComplexShape.up_rel_neg_one_zero).X 0)) :=
+  preservesFiniteLimits_tensorLeft <|
+    (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).prop_of_iso
+      (doubleXIso₁ 𝒥.ι ComplexShape.up_rel_neg_one_zero (by lia)).symm (isFiniteLocallyFree_unit X)
+
+/-- If the ideal sheaf `𝒥` is flat, for instance if it is the ideal sheaf of an effective Cartier
+divisor, the complex `𝒥 ⟶ 𝒪_X` is K-flat. -/
+instance isKFlat_double_ι [PreservesFiniteLimits (tensorLeft 𝒥.toSheafOfModules)] :
+    CochainComplex.IsKFlat (double 𝒥.ι ComplexShape.up_rel_neg_one_zero) := by
+  let K : CochainComplex X.Modules ℤ := double 𝒥.ι ComplexShape.up_rel_neg_one_zero
+  have : K.IsStrictlyGE (-1) := (CochainComplex.isStrictlyGE_iff K _).mpr fun i hi ↦
+    isZero_double_X _ _ i (by lia) (by lia)
+  have : K.IsStrictlyLE 0 := (CochainComplex.isStrictlyLE_iff K _).mpr fun i hi ↦
+    isZero_double_X _ _ i (by lia) (by lia)
+  have (i : ℤ) : PreservesFiniteLimits (tensorLeft (K.X i)) := by
+    by_cases h₀ : i = -1
+    · subst h₀
+      exact preservesFiniteLimits_of_natIso
+        ((curriedTensor X.Modules).mapIso (doubleXIso₀ 𝒥.ι ComplexShape.up_rel_neg_one_zero).symm)
+    by_cases h₁ : i = 0
+    · exact h₁ ▸ preservesFiniteLimits_tensorLeft_double_ι_X_zero
+    · exact preservesFiniteLimits_tensorLeft <|
+        (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).prop_of_isZero
+          (isZero_double_X _ _ i h₀ h₁)
+  exact CochainComplex.isKFlat_of_bounded_flat K (-1) 0
 
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Z.Modules]
 
@@ -116,18 +153,14 @@ theorem map_singleCokernelιIso_inv_comp_derivedPullbackCokernelιHom :
 
 /-- The comparison `derivedPullbackCokernelιHom` is an isomorphism on homology in degree `-1`, since
 the term `𝒪_X` of the resolution `𝒥 ⟶ 𝒪_X` in degree `0` is flat. -/
-instance isIso_homologyFunctor_map_derivedPullbackCokernelιHom :
+instance isIso_homologyFunctor_neg_one_map_derivedPullbackCokernelιHom :
     IsIso ((DerivedCategory.homologyFunctor Z.Modules (-1)).map
       (derivedPullbackCokernelιHom 𝒥 f)) := by
   let K : CochainComplex X.Modules ℤ := double 𝒥.ι ComplexShape.up_rel_neg_one_zero
   have : K.IsStrictlyLE 0 := (CochainComplex.isStrictlyLE_iff K 0).mpr fun i hi ↦
     isZero_double_X _ _ i (by lia) (by lia)
-  have : PreservesFiniteLimits (tensorLeft (K.X 0)) := by
-    have := SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) (K.X 0)
-      ((SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).prop_of_iso
-        (doubleXIso₁ 𝒥.ι ComplexShape.up_rel_neg_one_zero (by lia)).symm
-        (isFiniteLocallyFree_unit X))
-    infer_instance
+  have : PreservesFiniteLimits (tensorLeft (K.X 0)) :=
+    preservesFiniteLimits_tensorLeft_double_ι_X_zero
   have h := isIso_homology_map_leftDerivedComparison_app_of_flat (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
     (toRingCatSheafHom f) K (neg_add_cancel (1 : ℤ))
   rw [derivedPullbackCokernelιHom, Functor.map_comp, Functor.map_comp]
@@ -141,11 +174,8 @@ isomorphism. -/
 instance isIso_derivedPullbackCokernelιHom
     [CochainComplex.IsKFlat (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)] :
     IsIso (derivedPullbackCokernelιHom 𝒥 f) := by
-  have h : IsIso ((Functor.leftDerivedComparison (derivedPullbackCounit (𝒪X := X.sheaf)
-      (𝒪Y := Z.sheaf) (toRingCatSheafHom f))).app
-        (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)) := by
-    rw [Functor.leftDerivedComparison_app, ← derivedPullbackKFlatIso_hom]
-    infer_instance
+  have h := isIso_leftDerivedComparison_derivedPullbackCounit_app (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
+    (toRingCatSheafHom f) (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)
   rw [derivedPullbackCokernelιHom]
   let e := asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
     ComplexShape.up_rel_neg_one_zero (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))
@@ -153,9 +183,8 @@ instance isIso_derivedPullbackCokernelιHom
     IsIso.comp_isIso' h (DerivedCategory.Q.mapIso e).isIso_inv
 
 variable (𝒥 f) in
-/-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is the ideal sheaf of an effective
-Cartier divisor, then `Lf^* (𝒪_X ⧸ 𝒥)` is represented by the complex `f^* 𝒥 ⟶ f^* 𝒪_X` in degrees
-`-1` and `0`. -/
+/-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is flat, then
+`Lf^* (𝒪_X ⧸ 𝒥)` is represented by the complex `f^* 𝒥 ⟶ f^* 𝒪_X` in degrees `-1` and `0`. -/
 noncomputable def derivedPullbackCokernelιIso
     [CochainComplex.IsKFlat (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)] :
     (derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).obj
@@ -234,8 +263,8 @@ theorem map_π_derivedPullbackCokernelιHomologyZeroIsoCokernel_hom :
     (congrArg (· ≫ (pullbackCokernelιIso 𝒥 f).hom) h).trans <|
       (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (map_π_pullbackCokernelιIso_hom 𝒥 f))
 
-/-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is the ideal sheaf of an effective
-Cartier divisor, the sheaves `Torₙ(𝒪_X ⧸ 𝒥, 𝒪_Z)` vanish for `n ≠ 0, 1`. -/
+/-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is flat, the sheaves
+`Torₙ(𝒪_X ⧸ 𝒥, 𝒪_Z)` vanish for `n ≠ 0, 1`. -/
 theorem isZero_homology_derivedPullback_cokernel_ι_of_ne
     [CochainComplex.IsKFlat (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)]
     {n : ℤ} (hn₁ : n ≠ -1) (hn₀ : n ≠ 0) :

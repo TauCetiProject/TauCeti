@@ -52,8 +52,8 @@ ideal sheaf `ker i` of `Y`. For `𝒥 = ker i` the hypothesis is `rfl`, and for 
 * `TauCeti.FormalScheme.hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator`: the filtration.
 * `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_eq_sum` and
   `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_of_ker_le_annihilator`: the inverse.
-* `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_cokernel_ι`: the class of `𝒪_X ⧸ ker i` is
-  `[𝒪_Y]`.
+* `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_cokernel_ker_ι`: the class of `𝒪_X ⧸ ker i`
+  is `[𝒪_Y]`.
 * `TauCeti.FormalScheme.map_ιOfLE_isFinitePresentation_cohK0EquivCohSupported`: after forgetting the
   support, the dévissage isomorphism is the direct image `K′₀(Y) → K′₀(X)`.
 * `TauCeti.FormalScheme.of_mem_range_cohK0Pushforward`: the class in `K′₀(X)` of a coherent module
@@ -204,7 +204,7 @@ theorem cohK0EquivCohSupported_symm_of_of_ker_le_annihilator (F : 𝒥.cohSuppor
 /-- The class in `K′₀(Y)` of the structure sheaf `𝒪_X ⧸ ker i` of `Y`, as an `𝒪_X`-module, is
 `[𝒪_Y]`. -/
 @[simp]
-theorem cohK0EquivCohSupported_symm_of_cokernel_ι :
+theorem cohK0EquivCohSupported_symm_of_cokernel_ker_ι :
     (cohK0EquivCohSupported i h).symm
         (.of ⟨cokernel (IdealSheafData.ker i).ι, cohSupported_cokernel_ker_ι i h.le⟩) =
       (.of (𝟙_ Y.Coh) : CohK0 Y) :=

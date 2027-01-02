@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.CategoryTheory.Abelian.Exact
@@ -16,12 +17,13 @@ import TauCeti.CategoryTheory.Abelian.Exact
 Let `F` be a right exact functor between abelian categories and `u : K ⟶ L` a quasi-isomorphism of
 cochain complexes which vanish in degrees `> n`. Applying `F` termwise need not give a
 quasi-isomorphism, but it does so in degree `n`
-(`CochainComplex.quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE`). It also does so in degree
-`n - 1` if `F` keeps the first map of every short exact sequence with last term `Lⁿ` injective
-(`CochainComplex.quasiIsoAt_mapHomologicalComplex_map_of_mono`), for instance if `F` is a tensor
-product and `Lⁿ` is flat. Both are seen on the mapping cone `N` of `u`, which is acyclic: `F` keeps
-`N` exact in degree `i` as soon as it keeps the inclusion of the cycles `Zⁱ⁺¹ ⟶ Nⁱ⁺¹` injective
-(`CochainComplex.exactAt_mapHomologicalComplex_obj`).
+(`CategoryTheory.Functor.quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE`). It also does so in
+degree `n - 1` if `F` keeps the first map of every short exact sequence with last term `Lⁿ`
+injective (`CategoryTheory.Functor.quasiIsoAt_mapHomologicalComplex_map_of_mono`), for instance if
+`F` is a tensor product and `Lⁿ` is flat. Both are seen on the mapping cone `N` of `u`, which is
+acyclic: `F` keeps `N` exact in degree `i` as soon as it keeps the inclusion of the cycles
+`Zⁱ⁺¹ ⟶ Nⁱ⁺¹` injective
+(`CategoryTheory.Functor.exactAt_mapHomologicalComplex_obj_of_mono_map_iCycles`).
 
 In degree `n - 1` the extra condition is needed: for `F = - ⊗ ℤ/2` on abelian groups and the
 quasi-isomorphism from `ℤ ⟶ ℤ`, multiplication by `2`, in degrees `-1` and `0`, to `ℤ/2` in degree
@@ -32,15 +34,17 @@ public section
 
 open CategoryTheory Limits HomologicalComplex
 
-namespace CochainComplex
+namespace CategoryTheory.Functor
+
+open CochainComplex
 
 variable {C D : Type*} [Category* C] [Abelian C] [Category* D] [Abelian D]
   (F : C ⥤ D) [PreservesFiniteColimits F] [F.Additive]
 
 /-- Let `N` be a complex which is exact in degrees `n` and `m = n + 1`. A right exact functor which
 keeps the inclusion of the cycles in degree `m` injective keeps `N` exact in degree `n`. -/
-theorem exactAt_mapHomologicalComplex_obj {N : CochainComplex C ℤ} {n m : ℤ} (hnm : n + 1 = m)
-    (hn : N.ExactAt n) (hm : N.ExactAt m) [Mono (F.map (N.iCycles m))] :
+theorem exactAt_mapHomologicalComplex_obj_of_mono_map_iCycles {N : CochainComplex C ℤ} {n m : ℤ}
+    (hnm : n + 1 = m) (hn : N.ExactAt n) (hm : N.ExactAt m) [Mono (F.map (N.iCycles m))] :
     ((F.mapHomologicalComplex (.up ℤ)).obj N).ExactAt n := by
   rw [exactAt_iff' _ (n - 1) n m (by simp) (by simp [hnm])] at hn ⊢
   have := epi_toCycles_of_exactAt hm (i := n) (by simp [← hnm])
@@ -49,10 +53,10 @@ theorem exactAt_mapHomologicalComplex_obj {N : CochainComplex C ℤ} {n m : ℤ}
   let ψ : T ⟶ N.sc' (n - 1) n m := { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := N.iCycles m }
   have hT : T.Exact := (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).2 hn
   let ψ' : T.map F ⟶ ((F.mapHomologicalComplex (.up ℤ)).obj N).sc' (n - 1) n m :=
-    F.mapShortComplex.map ψ
-  have : Epi ψ'.τ₁ := inferInstanceAs (Epi (F.map (𝟙 _)))
-  have : IsIso ψ'.τ₂ := inferInstanceAs (IsIso (F.map (𝟙 _)))
-  have : Mono ψ'.τ₃ := inferInstanceAs (Mono (F.map (N.iCycles m)))
+    { τ₁ := 𝟙 _
+      τ₂ := 𝟙 _
+      τ₃ := F.map (N.iCycles m)
+      comm₂₃ := by simp [T, ← F.map_comp] }
   exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ').1
     (hT.map_of_epi_of_preservesCokernel F ‹_› inferInstance)
 
@@ -67,7 +71,7 @@ private lemma quasiIsoAt_map_of_mono_map_iCycles (hm : Mono (F.map ((mappingCone
   have hN := (quasiIso_iff_acyclic_mappingCone u).1 inferInstance
   have h {i j : ℤ} (hij : i + 1 = j) (_ : Mono (F.map ((mappingCone u).iCycles j))) :
       (mappingCone ((F.mapHomologicalComplex (.up ℤ)).map u)).ExactAt i :=
-    (exactAt_mapHomologicalComplex_obj F hij (hN i) (hN j)).of_iso
+    (F.exactAt_mapHomologicalComplex_obj_of_mono_map_iCycles hij (hN i) (hN j)).of_iso
       (mappingCone.mapHomologicalComplexIso u F)
   have h₁ := ((exactAt_mappingCone_iff _ _).1 (h (sub_add_cancel m 1) hm)).2
   have h₂ := ((exactAt_mappingCone_iff _ _).1 (h rfl hm')).1
@@ -75,19 +79,14 @@ private lemma quasiIsoAt_map_of_mono_map_iCycles (hm : Mono (F.map ((mappingCone
   rw [quasiIsoAt_iff_isIso_homologyMap]
   exact isIso_of_mono_of_epi _
 
-/-- In degrees `≥ n`, all elements of a complex which vanishes in degrees `> n` are cycles. -/
-private lemma isIso_iCycles_of_isStrictlyLE (N : CochainComplex C ℤ) [N.IsStrictlyLE n]
-    (hm : n ≤ m) : IsIso (N.iCycles m) :=
-  N.isIso_iCycles m (m + 1) (by simp) ((N.isZero_of_isStrictlyLE n (m + 1)).eq_of_tgt _ _)
-
 variable (n) in
 /-- A right exact functor takes a quasi-isomorphism between complexes which vanish in degrees `> n`
 to a quasi-isomorphism in degree `n`. -/
 theorem quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE [K.IsStrictlyLE n]
     [L.IsStrictlyLE n] : QuasiIsoAt ((F.mapHomologicalComplex (.up ℤ)).map u) n := by
   have := isStrictlyLE_mappingCone u n n n
-  have := isIso_iCycles_of_isStrictlyLE (mappingCone u) (le_refl n)
-  have := isIso_iCycles_of_isStrictlyLE (mappingCone u) (show n ≤ n + 1 by lia)
+  have := (mappingCone u).isIso_iCycles_of_isStrictlyLE n (le_refl n)
+  have := (mappingCone u).isIso_iCycles_of_isStrictlyLE n (show n ≤ n + 1 by lia)
   exact quasiIsoAt_map_of_mono_map_iCycles F u inferInstance inferInstance
 
 /-- Let `u : K ⟶ L` be a quasi-isomorphism between complexes which vanish in degrees `> m`, where
@@ -101,7 +100,7 @@ theorem quasiIsoAt_mapHomologicalComplex_map_of_mono (hnm : n + 1 = m) [K.IsStri
   let N := mappingCone u
   have : N.IsStrictlyLE m := isStrictlyLE_mappingCone u m m m
   have hN : N.ExactAt m := (quasiIso_iff_acyclic_mappingCone u).1 inferInstance m
-  have := N.isIso_iCycles_of_isStrictlyLE (le_refl m)
+  have := N.isIso_iCycles_of_isStrictlyLE m (le_refl m)
   -- in degree `m` the mapping cone `N` is `L`, and `Zⁿ ⟶ Nⁿ ⟶ Nᵐ` is short exact
   have : IsIso ((mappingCone.inr u).f m) :=
     mappingCone.isIso_inr_f_of_isZero u m (K.isZero_of_isStrictlyLE m (m + 1))
@@ -112,8 +111,8 @@ theorem quasiIsoAt_mapHomologicalComplex_map_of_mono (hnm : n + 1 = m) [K.IsStri
     .mk' (ShortComplex.exact_of_f_is_kernel _ (N.cyclesIsKernel n m (by simp [hnm])))
       inferInstance this
   refine quasiIsoAt_map_of_mono_map_iCycles F u ?_ (hnm ▸ inferInstanceAs (Mono (F.map _)))
-  exact hF (N.iCycles n) (N.d n m ≫ inv ((mappingCone.inr u).f m)) (by simp)
+  exact hF (N.iCycles n) (N.d n m ≫ CategoryTheory.inv ((mappingCone.inr u).f m)) (by simp)
     (ShortComplex.shortExact_of_iso (ShortComplex.isoMk (S₁ := S) (Iso.refl _) (Iso.refl _)
       (asIso ((mappingCone.inr u).f m)).symm) hS)
 
-end CochainComplex
+end CategoryTheory.Functor

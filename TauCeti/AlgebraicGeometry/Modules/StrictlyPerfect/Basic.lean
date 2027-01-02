@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Retract
-import TauCeti.Algebra.Homology.CochainComplex.Double
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact

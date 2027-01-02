@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Basic
-import TauCeti.Algebra.Homology.CochainComplex.Double
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # The Gillet–Soulé group of a formal scheme with supports

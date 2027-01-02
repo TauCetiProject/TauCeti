@@ -36,6 +36,7 @@ generators and local presentations can be carried along `φ`.
   identifies the transpose of `ψ` as a section of the coefficient map `φ`.
 * `Adjunction.sheafPushforwardContinuous_coefficient_hom_app_surjective_of_counit_compatibility`
   gives surjectivity of `φ.hom.app U` for each object `U`.
+* `SheafOfModules.pushforward_map_val_app_apply` gives the direct image of a morphism on sections.
 * `SheafOfModules.preservesColimitsOfSize_pushforward_overPost_comp_overMap`: the induced
   pushforward functors between modules on slice sites preserve colimits.
 
@@ -108,6 +109,25 @@ end SheafOfModules
 end
 
 end TauCeti
+
+namespace SheafOfModules
+
+open Opposite
+
+universe v
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] {J : GrothendieckTopology C}
+  {K : GrothendieckTopology D} {F : C ⥤ D} [F.IsContinuous J K] {S : Sheaf J RingCat.{u}}
+  {R : Sheaf K RingCat.{u}} (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
+
+/-- On sections, the direct image of a morphism `ψ` of sheaves of modules is `ψ`. -/
+lemma pushforward_map_val_app_apply {P Q : SheafOfModules.{v} R} (ψ : P ⟶ Q) (U : Cᵒᵖ)
+    (s : P.val.obj (op (F.obj U.unop))) :
+    ((pushforward φ).map ψ).val.app U s = ψ.val.app (op (F.obj U.unop)) s := by
+  rw [pushforward_map_val]
+  exact PresheafOfModules.pushforward_map_app_apply φ.hom ψ.val U s
+
+end SheafOfModules
 
 namespace CategoryTheory.Adjunction
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.EffectiveCartierDivisor
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.DerivedPullback
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
-import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 
 /-!
 # Derived inverse images of structure sheaves of effective Cartier divisors
@@ -19,11 +18,11 @@ formal schemes. The sheaf `Tor₁(𝒪_D, 𝒪_Z)`, the homology in degree `-1` 
 it vanishes exactly when `f⁻¹ D` is one (`isZero_homology_neg_one_derivedPullback_iff`, in the
 namespace `TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier`).
 
-The ideal sheaf of `D` is a line bundle, so the two-term complex `𝒥 ⟶ 𝒪_X` is K-flat
-(`TauCeti.FormalScheme.IdealSheafData.isKFlat_double_ι`). Therefore it computes the whole of
-`Lf^* 𝒪_D` (`TauCeti.FormalScheme.IdealSheafData.derivedPullbackCokernelιIso`), and
-`Torₙ(𝒪_D, 𝒪_Z) = 0` for `n ≠ 0, 1`
-(`TauCeti.FormalScheme.IdealSheafData.isZero_homology_derivedPullback_cokernel_ι_of_ne`).
+The ideal sheaf of `D` is a line bundle, hence flat
+(`TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.preservesFiniteLimits_tensorLeft`), so the
+two-term complex `𝒥 ⟶ 𝒪_X` is K-flat. Therefore it computes the whole of `Lf^* 𝒪_D`
+(`TauCeti.FormalScheme.IdealSheafData.derivedPullbackCokernelιIso`), and `Torₙ(𝒪_D, 𝒪_Z) = 0` for
+`n ≠ 0, 1` (`TauCeti.FormalScheme.IdealSheafData.isZero_homology_derivedPullback_cokernel_ι_of_ne`).
 
 ## References
 
@@ -33,7 +32,7 @@ The ideal sheaf of `D` is a line bundle, so the two-term complex `𝒥 ⟶ 𝒪_
 
 public section
 
-open CategoryTheory Limits HomologicalComplex MonoidalCategory
+open CategoryTheory Limits MonoidalCategory
 
 universe w w' u
 
@@ -43,27 +42,13 @@ open _root_.SheafOfModules.Submodule TauCeti.SheafOfModules
 
 variable {X Z : FormalScheme.{u}} {𝒥 : X.IdealSheafData}
 
-/-- If the ideal sheaf `𝒥` is a finite locally free module, for instance if it is the ideal sheaf of
-an effective Cartier divisor, the complex `𝒥 ⟶ 𝒪_X` is K-flat. -/
-theorem isKFlat_double_ι
-    (h : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf 𝒥.toSheafOfModules) :
-    CochainComplex.IsKFlat (double 𝒥.ι ComplexShape.up_rel_neg_one_zero) := by
-  let K : CochainComplex X.Modules ℤ := double 𝒥.ι ComplexShape.up_rel_neg_one_zero
-  have hne := ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero
-  have : K.IsStrictlyGE (-1) := (CochainComplex.isStrictlyGE_iff K _).mpr fun i hi ↦
-    isZero_double_X _ _ i (by lia) (by lia)
-  have : K.IsStrictlyLE 0 := (CochainComplex.isStrictlyLE_iff K _).mpr fun i hi ↦
-    isZero_double_X _ _ i (by lia) (by lia)
-  let P := SheafOfModules.isFiniteLocallyFree X.ringCatSheaf
-  have hK (i : ℤ) : P (K.X i) := by
-    by_cases h₀ : i = -1
-    · exact h₀ ▸ P.prop_of_iso (doubleXIso₀ 𝒥.ι _).symm h
-    by_cases h₁ : i = 0
-    · exact h₁ ▸ P.prop_of_iso (doubleXIso₁ 𝒥.ι _ hne).symm (isFiniteLocallyFree_unit X)
-    · exact P.prop_of_isZero (isZero_double_X _ _ i h₀ h₁)
-  have (i : ℤ) : PreservesLimits (tensorLeft (K.X i)) :=
-    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) (K.X i) (hK i)
-  exact CochainComplex.isKFlat_of_bounded_flat K (-1) 0
+/-- The ideal sheaf of an effective Cartier divisor is flat. -/
+theorem IsEffectiveCartier.preservesFiniteLimits_tensorLeft (h : 𝒥.IsEffectiveCartier) :
+    PreservesFiniteLimits (tensorLeft 𝒥.toSheafOfModules) :=
+  have : PreservesLimits (tensorLeft 𝒥.toSheafOfModules) :=
+    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) _
+      h.isFiniteLocallyFree
+  inferInstance
 
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Z.Modules]
 

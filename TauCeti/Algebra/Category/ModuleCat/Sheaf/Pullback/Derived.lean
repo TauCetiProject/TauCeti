@@ -103,17 +103,19 @@ def derivedPullbackKFlatIso
   Functor.leftDerivedKFlatIso (quasiIso_mapHomologicalComplex_pullback_of_isKFlat φ)
     (derivedPullbackCounit φ) P
 
-/-- The forward morphism of `derivedPullbackKFlatIso` is the comparison `Lf^* P ⟶ f^* P`, between
-the identifications of `DerivedCategory.Q` with the quotient functor followed by
-`DerivedCategory.Qh`. -/
+/-- On a K-flat complex `P`, the comparison `Lf^* P ⟶ f^* P` is an isomorphism. -/
+instance isIso_leftDerivedComparison_derivedPullbackCounit_app
+    (P : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ) [P.IsKFlat] :
+    IsIso ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app P) :=
+  Functor.isIso_leftDerivedComparison_app_of_isKFlat
+    (quasiIso_mapHomologicalComplex_pullback_of_isKFlat φ) _ P
+
+/-- The forward morphism of `derivedPullbackKFlatIso` is the comparison `Lf^* P ⟶ f^* P`. -/
 @[simp]
 lemma derivedPullbackKFlatIso_hom
     (P : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ) [P.IsKFlat] :
     (derivedPullbackKFlatIso φ P).hom =
-      (derivedPullback φ).map ((quotientCompQhIso _).inv.app P) ≫
-        (derivedPullbackCounit φ).app ((HomotopyCategory.quotient _ _).obj P) ≫
-        Qh.map (((pullback φ).mapHomotopyCategoryFactors (.up ℤ)).inv.app P) ≫
-        (quotientCompQhIso _).hom.app (((pullback φ).mapHomologicalComplex (.up ℤ)).obj P) :=
+      (Functor.leftDerivedComparison (derivedPullbackCounit φ)).app P :=
   Functor.leftDerivedKFlatIso_hom _ _ P
 
 /-- The inverse morphism of `derivedPullbackKFlatIso` is the inverse of the comparison
@@ -151,9 +153,6 @@ private lemma isIso_homology_map_leftDerivedComparison_app
     IsIso ((homologyFunctor _ n).map
       ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app K)) := by
   have : IsIso (Q.map π) := inferInstance
-  have h₁ : IsIso ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app P) := by
-    rw [Functor.leftDerivedComparison_app, ← derivedPullbackKFlatIso_hom]
-    infer_instance
   have h₂ : IsIso ((homologyFunctor _ n).map
       (Q.map (((pullback φ).mapHomologicalComplex (.up ℤ)).map π))) := by
     rw [← Functor.comp_map, NatIso.isIso_map_iff (homologyFunctorFactors _ n)]
@@ -172,7 +171,7 @@ theorem isIso_homology_map_leftDerivedComparison_app_of_isStrictlyLE
   obtain ⟨P, π, _, -, _, _⟩ :=
     CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE K n
   exact isIso_homology_map_leftDerivedComparison_app φ π n
-    (CochainComplex.quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE _ π n)
+    ((pullback φ).quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE π n)
 
 /-- Let `K` be a complex which vanishes in degrees `> m = n + 1`. If the term `K.X m` is flat, the
 comparison `Lf^* K ⟶ f^* K` is an isomorphism on homology in degree `n`. -/
@@ -184,7 +183,7 @@ theorem isIso_homology_map_leftDerivedComparison_app_of_flat
   obtain ⟨P, π, _, -, _, _⟩ :=
     CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE K m
   refine isIso_homology_map_leftDerivedComparison_app φ π n
-    (CochainComplex.quasiIsoAt_mapHomologicalComplex_map_of_mono _ π hnm fun A B i p w hS ↦ ?_)
+    ((pullback φ).quasiIsoAt_mapHomologicalComplex_map_of_mono π hnm fun A B i p w hS ↦ ?_)
   exact (shortExact_map_pullback_of_flat_X₃ φ hS fun y ↦
     SheafOfModules.flat_stalkFunctor_obj 𝒪X (f y) (K.X m)).mono_f
 

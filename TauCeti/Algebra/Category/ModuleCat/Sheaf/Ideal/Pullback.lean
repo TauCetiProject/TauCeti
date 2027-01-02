@@ -9,7 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 import TauCeti.Algebra.Regular.SMul
-import TauCeti.LinearAlgebra.TensorProduct.Cyclic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # Inverse images of the inclusion of an ideal sheaf
@@ -96,9 +97,14 @@ theorem app_mem_annihilator_sections_kernel_pullback_map_ι {U : Opens X}
       (hn.trans ((congrArg _ hx).trans hz))
     exact (LinearMap.congr_fun he x).trans ((congrArg e hx₁).trans (map_zero e))
   let m : N.toSheafOfModules.val.obj (op U) := ⟨s, (mem_sections (R := 𝒪X)).mp hs⟩
+  let n := TopCat.Presheaf.germ N.toSheafOfModules.val.presheaf U (f y) hy m
+  -- multiplication by the germ of `s` on `N_{f(y)}` factors through its embedding in `𝒪_{X,f(y)}`
+  have hfac : LinearMap.toSpanSingleton _ _ n ∘ₗ N.stalkToRing (f y) =
+      N.stalkToRing (f y) n • LinearMap.id :=
+    LinearMap.ext fun n' ↦ stalkToRing_injective N (f y) (by simp [mul_comm])
   have key : TopCat.Presheaf.germ 𝒪X.obj U (f y) hy s • x = 0 :=
     (congrArg (· • x) (stalkToRing_germ N hy m)).symm.trans <|
-      LinearMap.smul_eq_zero_of_baseChange_eq_zero _ (stalkToRing_injective N (f y)) hx₀ _
+      LinearMap.smul_eq_zero_of_lTensor_eq_zero _ hfac hx₀
   rw [← algebraMap_smul ↑(stalk 𝒪Y.obj y)] at key
   refine hi (Eq.trans ?_ (map_zero i).symm)
   refine (map_smul i _ z).trans (hx ▸ ((pullbackStalkEquiv φ _ y).map_smul _ x).symm.trans ?_)

@@ -249,7 +249,7 @@ variable [Z.sheaf.IsCoherentRing] [W.IsLocallyNoetherian] [CompactSpace W]
   [EssentiallySmall.{w''} W.Coh] (i : W ⟶ Z) [IsClosedImmersion i]
 
 /-- If `W = V(𝒜)`, the class of `𝒪_Z ⧸ 𝒜` in `K′₀(W)` is `[𝒪_W]`. -/
-private lemma cohK0EquivCohSupported_symm_of_cokernel_ι_of_ker_eq {𝒜 : Z.IdealSheafData}
+private lemma cohK0EquivCohSupported_symm_of_cokernel_ker_ι_of_ker_eq {𝒜 : Z.IdealSheafData}
     (hs : (ker i).formallySupported = 𝒦.formallySupported) (hi : ker i = 𝒜)
     (h𝒜 : 𝒦.cohSupported (cokernel 𝒜.ι))
     [EssentiallySmall.{w'''} 𝒦.cohSupported.FullSubcategory] :
@@ -257,7 +257,7 @@ private lemma cohK0EquivCohSupported_symm_of_cokernel_ι_of_ker_eq {𝒜 : Z.Ide
       (.of ⟨_, h𝒜⟩ : AbelianK0.{w'''} 𝒦.cohSupported.FullSubcategory) =
         (.of (𝟙_ W.Coh) : CohK0 W) := by
   subst hi
-  exact cohK0EquivCohSupported_symm_of_cokernel_ι i hs
+  exact cohK0EquivCohSupported_symm_of_cokernel_ker_ι i hs
 
 namespace IsEffectiveCartier
 
@@ -267,8 +267,8 @@ variable [EssentiallySmall.{w'} 𝒦.strictComplexes.FullSubcategory]
 inclusion of the inverse image `W = f⁻¹ D` of an effective Cartier divisor `D` on `X`. Under the
 dévissage isomorphism, the homology class of `f^* [K(D)]` is `[𝒪_W] - [i^* Tor₁(𝒪_D, 𝒪_Z)]`. The
 ideal sheaf of `W` kills `Tor₁(𝒪_D, 𝒪_Z)`, so this sheaf is the direct image of its inverse image
-`i^* Tor₁(𝒪_D, 𝒪_Z)`. The support may be any `V(𝒦)` with the same formally supported modules as `W`,
-such as `W` itself. -/
+`i^* Tor₁(𝒪_D, 𝒪_Z)`. The support may be any `V(𝒦)` containing `W` with the same formally supported
+modules as `W`, such as `W` itself. -/
 theorem cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback
     (h : 𝒥.IsEffectiveCartier) (hi : ker i = 𝒥.extension f)
     (hle : 𝒦 ≤ 𝒥.extension f) (hs : (ker i).formallySupported = 𝒦.formallySupported) :
@@ -278,7 +278,7 @@ theorem cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback
         have := h.isFiniteLocallyFree.2
         (cohSupported_iff.mp (cohSupported_kernel_pullback_map_ι hle)).1⟩) : CohK0 W) := by
   rw [h.homologyClass_strictK0Pullback_strictK0Class, map_sub,
-    cohK0EquivCohSupported_symm_of_cokernel_ι_of_ker_eq i hs hi,
+    cohK0EquivCohSupported_symm_of_cokernel_ker_ι_of_ker_eq i hs hi,
     cohK0EquivCohSupported_symm_of_of_ker_le_annihilator i hs _
       (hi.trans_le (extension_le_annihilator_kernel_pullback_map_ι 𝒥 f))]
 
@@ -293,7 +293,7 @@ theorem cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback_of_isEffectiv
         (homologyClass 𝒦 (strictK0Pullback f hle h.strictK0Class)) =
       (.of (𝟙_ W.Coh) : CohK0 W) := by
   rw [h.homologyClass_strictK0Pullback_strictK0Class_of_isEffectiveCartier h',
-    cohK0EquivCohSupported_symm_of_cokernel_ι_of_ker_eq i hs hi]
+    cohK0EquivCohSupported_symm_of_cokernel_ker_ι_of_ker_eq i hs hi]
 
 end IsEffectiveCartier
 

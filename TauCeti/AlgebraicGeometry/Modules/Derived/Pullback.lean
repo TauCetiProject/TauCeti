@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
 public import TauCeti.Algebra.Homology.Adjunction
+public import TauCeti.Algebra.Homology.DerivedCategory.LeftDerivedFunctor
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Tensor
 public import TauCeti.AlgebraicGeometry.Modules.Derived.TotalDirectImage
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.KFlat
@@ -154,16 +155,11 @@ def derivedPullbackKFlatIso (P : CochainComplex Y.Modules ℤ) [P.IsKFlat] :
   Functor.leftDerivedKFlatIso (quasiIso_mapHomologicalComplex_pullback_of_isKFlat f)
     f.derivedPullbackCounit P
 
-/-- The forward morphism of `derivedPullbackKFlatIso` is the comparison `Lf^* P ⟶ f^* P`, between
-the identifications of `DerivedCategory.Q` with the quotient functor followed by
-`DerivedCategory.Qh`. -/
+/-- The forward morphism of `derivedPullbackKFlatIso` is the comparison `Lf^* P ⟶ f^* P`. -/
 @[simp]
 lemma derivedPullbackKFlatIso_hom (P : CochainComplex Y.Modules ℤ) [P.IsKFlat] :
     (f.derivedPullbackKFlatIso P).hom =
-      f.derivedPullback.map ((quotientCompQhIso _).inv.app P) ≫
-        f.derivedPullbackCounit.app ((HomotopyCategory.quotient _ _).obj P) ≫
-        Qh.map (((pullback f).mapHomotopyCategoryFactors (.up ℤ)).inv.app P) ≫
-        (quotientCompQhIso _).hom.app (((pullback f).mapHomologicalComplex (.up ℤ)).obj P) :=
+      (Functor.leftDerivedComparison f.derivedPullbackCounit).app P :=
   Functor.leftDerivedKFlatIso_hom _ _ P
 
 /-- The inverse morphism of `derivedPullbackKFlatIso` is the inverse of the comparison

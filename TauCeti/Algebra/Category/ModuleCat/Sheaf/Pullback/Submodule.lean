@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 
 /-!
 # Submodules of inverse images of sheaves of modules
@@ -35,14 +36,6 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D]
   [(pushforward.{v} φ).IsRightAdjoint]
 
 omit [(pushforward.{v} φ).IsRightAdjoint] in
-/-- On sections, the direct image of a morphism `ψ` is `ψ`. -/
-private lemma pushforward_map_val_app_apply {P Q : SheafOfModules.{v} R} (ψ : P ⟶ Q) (U : Cᵒᵖ)
-    (s : P.val.obj (op (F.obj U.unop))) :
-    ((pushforward φ).map ψ).val.app U s = ψ.val.app (op (F.obj U.unop)) s := by
-  rw [pushforward_map_val]
-  exact PresheafOfModules.pushforward_map_app_apply φ.hom ψ.val U s
-
-omit [(pushforward.{v} φ).IsRightAdjoint] in
 /-- A morphism to the direct image of `P` whose sections lie in the submodule `N` of `P` factors
 through the direct image of `N`. -/
 private lemma exists_comp_pushforward_map_ι_eq {M : SheafOfModules.{v} S} {P : SheafOfModules.{v} R}
@@ -52,15 +45,15 @@ private lemma exists_comp_pushforward_map_ι_eq {M : SheafOfModules.{v} S} {P : 
   -- the direct image of `N`, as a submodule `N'` of the direct image of `P`
   let j := ((pushforward φ).map N.ι).val
   have hj (U : Cᵒᵖ) (s) : j.app U s = s.val := pushforward_map_val_app_apply φ N.ι U s
-  let N' : ((pushforward φ).obj P).val.Submodule :=
-    { obj U := LinearMap.range (j.app U).hom
-      map := by
-        rintro U V i _ ⟨s, rfl⟩
-        exact ⟨_, PresheafOfModules.naturality_apply j i s⟩ }
-  have hj' (U : Cᵒᵖ) (s) : j.app U s ∈ N'.obj U := ⟨s, rfl⟩
+  let N' : ((pushforward φ).obj P).val.Submodule := PresheafOfModules.Submodule.range j
+  have hj' (U : Cᵒᵖ) (s) : j.app U s ∈ N'.obj U :=
+    PresheafOfModules.Submodule.mem_range_obj.mpr ⟨s, rfl⟩
   have : IsIso (N'.lift j hj') :=
-    N'.isIso_lift j _ (fun U a b hab ↦ Subtype.ext (by rwa [hj, hj] at hab)) fun _ _ ↦ id
-  refine ⟨⟨N'.lift η.val (fun U m ↦ ⟨⟨_, h U m⟩, hj U _⟩) ≫ inv (N'.lift j hj')⟩, hom_ext ?_⟩
+    N'.isIso_lift j _ (fun U a b hab ↦ Subtype.ext (by rwa [hj, hj] at hab)) fun _ _ ↦
+      PresheafOfModules.Submodule.mem_range_obj.mp
+  have hη (U : Cᵒᵖ) (m) : η.val.app U m ∈ N'.obj U :=
+    PresheafOfModules.Submodule.mem_range_obj.mpr ⟨⟨_, h U m⟩, hj U _⟩
+  refine ⟨⟨N'.lift η.val hη ≫ inv (N'.lift j hj')⟩, hom_ext ?_⟩
   have h₁ : inv (N'.lift j hj') ≫ j = N'.ι := by rw [IsIso.inv_comp_eq, N'.lift_ι]
   rw [comp_val, Category.assoc, h₁]
   exact N'.lift_ι η.val _

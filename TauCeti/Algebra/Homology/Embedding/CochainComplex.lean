@@ -48,7 +48,8 @@ differential.
   indexed by `ℕ` that is zero above degree `n` is strictly bounded above by `n`;
   `CochainComplex.isZero_extend_embeddingUpNat_X`: its terms outside `0, …, n` are zero.
 * `CochainComplex.d_eq_zero_of_isStrictlyLE`: the differentials of a complex strictly bounded
-  above by `n` vanish out of degrees `≥ n`.
+  above by `n` vanish out of degrees `≥ n`, so that the cycles in these degrees are the whole terms
+  (`CochainComplex.isIso_iCycles_of_isStrictlyLE`).
 * `CochainComplex.isStrictlyLE_truncGE`: the truncation `K.truncGE a` is strictly bounded above
   by any strict upper bound of `K`.
 * `CochainComplex.isZero_truncLE_X_of_ne`, `CochainComplex.truncLEXIsoHomology`: if `K` is
@@ -154,6 +155,12 @@ lemma d_eq_zero_of_isStrictlyLE (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrict
   by_cases hij : (ComplexShape.up ℤ).Rel i j
   · exact (K.isZero_of_isStrictlyLE n j (by simp at hij; omega)).eq_of_tgt _ _
   · exact K.shape _ _ hij
+
+/-- In degrees `i ≥ n`, the cycles of a cochain complex strictly bounded above by `n` are the whole
+term. -/
+lemma isIso_iCycles_of_isStrictlyLE (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrictlyLE n] {i : ℤ}
+    [K.HasHomology i] (hi : n ≤ i) : IsIso (K.iCycles i) :=
+  K.isIso_iCycles i (i + 1) (by simp) (K.d_eq_zero_of_isStrictlyLE n hi _)
 
 /-- The canonical truncation `K.truncGE a` of a complex strictly bounded above by `b` is still
 strictly bounded above by `b`: its terms are those of `K` in degrees `> a`, a quotient of `K.X a`

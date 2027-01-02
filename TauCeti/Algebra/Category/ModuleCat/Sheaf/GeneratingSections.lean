@@ -39,7 +39,8 @@ refinement. It is adapted from
 * `SheafOfModules.GeneratingSections.exists_sieve_sum_smul_eq`: finitely many generating sections
   generate every section locally;
 * `SheafOfModules.LocallyGenerates`: finitely many sections over an object locally generate a sheaf
-  of modules there, characterized by `SheafOfModules.locallyGenerates_iff_epi`.
+  of modules there, characterized by `SheafOfModules.locallyGenerates_iff_epi`. Their images under
+  an epimorphism locally generate its target (`SheafOfModules.LocallyGenerates.map`).
 -/
 
 public section
@@ -349,6 +350,40 @@ theorem _root_.SheafOfModules.LocallyGenerates.comp_equiv {I' : Type*} [Fintype 
   obtain ⟨a, ha⟩ := hf
   refine ⟨a ∘ e, ?_⟩
   exact (e.sum_comp fun k ↦ a k • M.val.map (f ≫ g).op (s k)).trans ha
+
+/-- If `m` is a lift along `p : M ⟶ N` of the restriction of `n`, and `m` restricts to a linear
+combination of the sections `s`, then `n` restricts to the same combination of their images. -/
+private lemma sum_smul_map_val_app {N : SheafOfModules.{u} R} {s : I → M.val.obj (Opposite.op Y)}
+    (p : M ⟶ N) {Z W V : C} {g : Z ⟶ Y} {f : W ⟶ Z} {f' : V ⟶ W} {n : N.val.obj (Opposite.op Z)}
+    {m : M.val.obj (Opposite.op W)} (hm : p.val.app _ m = N.val.map f.op n)
+    {a : I → R.obj.obj (Opposite.op V)}
+    (ha : ∑ k, a k • M.val.map (f' ≫ f ≫ g).op (s k) = M.val.map f'.op m) :
+    ∑ k, a k • N.val.map ((f' ≫ f) ≫ g).op (p.val.app _ (s k)) = N.val.map (f' ≫ f).op n := by
+  have h₁ : p.val.app (Opposite.op V) (M.val.map f'.op m) = N.val.map (f' ≫ f).op n :=
+    (PresheafOfModules.naturality_apply p.val f'.op m).trans <|
+      (congrArg (N.val.map f'.op) hm).trans
+        (PresheafOfModules.map_comp_apply N.val f.op f'.op n).symm
+  refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans <|
+    (map_sum (p.val.app (Opposite.op V)).hom _ _).symm.trans <| (congrArg _ ha).trans h₁
+  rw [Category.assoc]
+  exact (congrArg (a k • ·)
+    (PresheafOfModules.naturality_apply p.val (f' ≫ f ≫ g).op (s k)).symm).trans
+      ((p.val.app (Opposite.op V)).hom.map_smul _ _).symm
+
+/-- The images of locally generating sections of `M` under an epimorphism `p : M ⟶ N` locally
+generate `N`. -/
+theorem _root_.SheafOfModules.LocallyGenerates.map [HasWeakSheafify J AddCommGrpCat.{u}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u}] {N : SheafOfModules.{u} R}
+    {s : I → M.val.obj (Opposite.op Y)} (h : M.LocallyGenerates s) (p : M ⟶ N) [Epi p] :
+    N.LocallyGenerates fun k ↦ p.val.app (Opposite.op Y) (s k) := by
+  have hp := (epi_iff_isLocallySurjective p).mp inferInstance
+  refine locallyGenerates_iff.mpr fun Z g n ↦ ?_
+  refine J.transitive (hp.imageSieve_mem n) _ fun W f hf ↦ ?_
+  obtain ⟨m, hm⟩ := hf
+  refine J.superset_covering (fun V f' hf' ↦ ?_) (locallyGenerates_iff.mp h (f ≫ g) m)
+  obtain ⟨a, ha⟩ := combinationSieve_apply.mp hf'
+  rw [Sieve.pullback_apply, combinationSieve_apply]
+  exact ⟨a, sum_smul_map_val_app p hm ha⟩
 
 /-- The values over any object `Y` of finitely many generating sections of `M` locally generate `M`
 over `Y`. -/
