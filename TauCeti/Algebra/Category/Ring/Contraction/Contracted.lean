@@ -115,7 +115,7 @@ theorem isLaurentAcyclic_iff_forall_exists {F : RingCat.{u} ⥤ AddCommGrpCat.{v
   rw [isLaurentAcyclic_iff_forall_isPullback]
   refine forall_congr' fun R ↦ ?_
   have w := (F.commSq_toPolynomial_app R).w
-  have h := F.toPolynomial_app_evalPolynomial_app_apply R
+  have h := F.toPolynomial_app_polynomialConstantCoeff_app_apply R
   rw [← IsPullback.map_iff (forget AddCommGrpCat.{v}) w, Types.isPullback_iff,
     ← Functor.map_comp, ← Functor.map_comp, w]
   simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, and_self, true_and]

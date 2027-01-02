@@ -34,7 +34,7 @@ hence at each ring.
 
 ## Main definitions
 
-* `CategoryTheory.Functor.toPolynomial`, `CategoryTheory.Functor.evalPolynomial`,
+* `CategoryTheory.Functor.toPolynomial`, `CategoryTheory.Functor.polynomialConstantCoeff`,
   `CategoryTheory.Functor.polynomialToLaurent`, `CategoryTheory.Functor.polynomialToLaurentInv`: the
   maps `F(R) → F(R[X])`, `F(R[X]) → F(R)` and `F(R[X]) ⇉ F(R[T;T⁻¹])`.
 * `TauCeti.nilPart`: the functor `F ↦ NF`, with its projection `CategoryTheory.Functor.nilPartπ` and
@@ -55,8 +55,8 @@ hence at each ring.
 * `CategoryTheory.Functor.nilPartπ_app_eq_zero_iff`,
   `CategoryTheory.Functor.contractionπ_app_eq_zero_iff`: for functors to abelian groups, the
   elements that vanish in `NF(R)` and in `LF(R)`.
-* `CategoryTheory.Functor.evalPolynomial_app_eq_zero_iff`: for functors to abelian groups, `NF(R)`
-  is the subgroup of the elements of `F(R[X])` that vanish under evaluation at zero.
+* `CategoryTheory.Functor.polynomialConstantCoeff_app_eq_zero_iff`: for functors to abelian groups,
+  `NF(R)` is the subgroup of the elements of `F(R[X])` that vanish under evaluation at zero.
 
 ## References
 
@@ -92,12 +92,12 @@ theorem toPolynomial_app (R : RingCat.{u}) :
   (rfl)
 
 /-- The map `F(R[X]) → F(R)` induced by evaluation at zero. -/
-def evalPolynomial : polynomialFunctor ⋙ F ⟶ F where
-  app R := F.map (polynomialConstantCoeff.app R)
-  naturality _ _ f := (whiskerRight polynomialConstantCoeff F).naturality f
+def polynomialConstantCoeff : polynomialFunctor ⋙ F ⟶ F where
+  app R := F.map (RingCat.polynomialConstantCoeff.app R)
+  naturality _ _ f := (whiskerRight RingCat.polynomialConstantCoeff F).naturality f
 
-theorem evalPolynomial_app (R : RingCat.{u}) :
-    F.evalPolynomial.app R = F.map (polynomialConstantCoeff.app R) :=
+theorem polynomialConstantCoeff_app (R : RingCat.{u}) :
+    F.polynomialConstantCoeff.app R = F.map (RingCat.polynomialConstantCoeff.app R) :=
   (rfl)
 
 /-- The map `F(R[X]) → F(R[T;T⁻¹])` induced by the chart `X ↦ T`. -/
@@ -109,19 +109,20 @@ abbrev polynomialToLaurentInv : polynomialFunctor ⋙ F ⟶ laurentPolynomialFun
   whiskerRight RingCat.polynomialToLaurentInv F
 
 @[reassoc (attr := simp)]
-theorem toPolynomial_evalPolynomial : F.toPolynomial ≫ F.evalPolynomial = 𝟙 F := by
+theorem toPolynomial_polynomialConstantCoeff :
+    F.toPolynomial ≫ F.polynomialConstantCoeff = 𝟙 F := by
   ext R
-  simp [toPolynomial_app, evalPolynomial_app, ← F.map_comp]
+  simp [toPolynomial_app, polynomialConstantCoeff_app, ← F.map_comp]
 
 /-- At each ring, evaluation at zero is a retraction of `F(R) → F(R[X])`. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
-theorem toPolynomial_app_evalPolynomial_app (R : RingCat.{u}) :
-    dsimp% F.toPolynomial.app R ≫ F.evalPolynomial.app R = 𝟙 _ :=
-  congr_app F.toPolynomial_evalPolynomial R
+theorem toPolynomial_app_polynomialConstantCoeff_app (R : RingCat.{u}) :
+    dsimp% F.toPolynomial.app R ≫ F.polynomialConstantCoeff.app R = 𝟙 _ :=
+  congr_app F.toPolynomial_polynomialConstantCoeff R
 
 /-- The map `F(R) → F(R[X])` is a split monomorphism: evaluation at zero is a retraction. -/
 instance : IsSplitMono F.toPolynomial :=
-  .mk' ⟨F.evalPolynomial, F.toPolynomial_evalPolynomial⟩
+  .mk' ⟨F.polynomialConstantCoeff, F.toPolynomial_polynomialConstantCoeff⟩
 
 /-- The two charts agree on the constants. -/
 theorem commSq_toPolynomial : CommSq F.toPolynomial F.toPolynomial F.polynomialToLaurent
@@ -144,10 +145,11 @@ theorem toPolynomial_naturality :
   simp [toPolynomial_app]
 
 @[reassoc (attr := simp)]
-theorem evalPolynomial_naturality :
-    whiskerLeft polynomialFunctor α ≫ G.evalPolynomial = F.evalPolynomial ≫ α := by
+theorem polynomialConstantCoeff_naturality :
+    whiskerLeft polynomialFunctor α ≫ G.polynomialConstantCoeff =
+      F.polynomialConstantCoeff ≫ α := by
   ext R
-  simp [evalPolynomial_app]
+  simp [polynomialConstantCoeff_app]
 
 end Maps
 
@@ -226,11 +228,11 @@ theorem nilPartπ_app_nilPartDesc_app (k : polynomialFunctor ⋙ F ⟶ G) (h : F
 
 /-- The inclusion `NF(R) → F(R[X])`, whose image is the kernel of evaluation at zero. -/
 def nilPartι : (nilPart A).obj F ⟶ polynomialFunctor ⋙ F :=
-  nilPartDesc F (𝟙 _ - F.evalPolynomial ≫ F.toPolynomial) (by simp)
+  nilPartDesc F (𝟙 _ - F.polynomialConstantCoeff ≫ F.toPolynomial) (by simp)
 
 @[reassoc]
 theorem nilPartπ_nilPartι :
-    nilPartπ F ≫ nilPartι F = 𝟙 _ - F.evalPolynomial ≫ F.toPolynomial :=
+    nilPartπ F ≫ nilPartι F = 𝟙 _ - F.polynomialConstantCoeff ≫ F.toPolynomial :=
   nilPartπ_nilPartDesc _ _ _
 
 @[reassoc (attr := simp)]
@@ -238,7 +240,7 @@ theorem nilPartι_nilPartπ : nilPartι F ≫ nilPartπ F = 𝟙 _ := by
   simp [← cancel_epi (nilPartπ F), nilPartπ_nilPartι_assoc]
 
 @[reassoc (attr := simp)]
-theorem nilPartι_evalPolynomial : nilPartι F ≫ F.evalPolynomial = 0 := by
+theorem nilPartι_polynomialConstantCoeff : nilPartι F ≫ F.polynomialConstantCoeff = 0 := by
   simp [← cancel_epi (nilPartπ F), nilPartπ_nilPartι_assoc]
 
 /-- At each ring, the image of `F(R)` vanishes in `NF(R)`. -/
@@ -255,9 +257,9 @@ theorem nilPartι_app_nilPartπ_app (R : RingCat.{u}) :
 
 /-- At each ring, evaluation at zero vanishes on `NF(R)`. -/
 @[reassoc (attr := simp)]
-theorem nilPartι_app_evalPolynomial_app (R : RingCat.{u}) :
-    dsimp% (nilPartι F).app R ≫ F.evalPolynomial.app R = 0 :=
-  congr_app (nilPartι_evalPolynomial F) R
+theorem nilPartι_app_polynomialConstantCoeff_app (R : RingCat.{u}) :
+    dsimp% (nilPartι F).app R ≫ F.polynomialConstantCoeff.app R = 0 :=
+  congr_app (nilPartι_polynomialConstantCoeff F) R
 
 /-- The projection `F(R[X]) → NF(R)` is a split epimorphism, with section `nilPartι`. -/
 instance : IsSplitEpi (nilPartπ F) :=
@@ -285,12 +287,12 @@ theorem nilPartι_app_naturality (R : RingCat.{u}) :
 /-- Evaluation at zero splits the sequence `0 → F(R) → F(R[X]) → NF(R) → 0`. -/
 def nilPartSplitting :
     (ShortComplex.mk F.toPolynomial (nilPartπ F) (toPolynomial_nilPartπ F)).Splitting where
-  r := F.evalPolynomial
+  r := F.polynomialConstantCoeff
   s := nilPartι F
   id := by simp [nilPartπ_nilPartι]
 
 @[simp]
-theorem nilPartSplitting_r : (nilPartSplitting F).r = F.evalPolynomial :=
+theorem nilPartSplitting_r : (nilPartSplitting F).r = F.polynomialConstantCoeff :=
   (rfl)
 
 @[simp]
@@ -300,7 +302,8 @@ theorem nilPartSplitting_s : (nilPartSplitting F).s = nilPartι F :=
 /-- The sequence `0 → NF(R) → F(R[X]) → F(R) → 0`, in which the second map is evaluation at zero,
 is split by the inclusion of the constants. In particular `NF(R)` is the kernel of evaluation. -/
 def nilPartKernelSplitting :
-    (ShortComplex.mk (nilPartι F) F.evalPolynomial (nilPartι_evalPolynomial F)).Splitting where
+    (ShortComplex.mk (nilPartι F) F.polynomialConstantCoeff
+      (nilPartι_polynomialConstantCoeff F)).Splitting where
   r := nilPartπ F
   s := F.toPolynomial
   id := by simp [nilPartπ_nilPartι]
@@ -528,15 +531,16 @@ theorem nilPartπ_app_toPolynomial_app (x : F.obj R) :
 its value at zero. -/
 theorem nilPartι_app_nilPartπ_app_eq_sub (x : F.obj (polynomialFunctor.obj R)) :
     (nilPartι F).app R ((nilPartπ F).app R x) =
-      x - dsimp% F.toPolynomial.app R (F.evalPolynomial.app R x) := by
+      x - dsimp% F.toPolynomial.app R (F.polynomialConstantCoeff.app R x) := by
   have h := ConcreteCategory.congr_hom (congr_app (nilPartπ_nilPartι F) R) x
   simpa using h
 
 /-- Evaluation at zero vanishes on the elements of `NF(R)`. -/
 @[simp]
-theorem evalPolynomial_app_nilPartι_app (y : ((nilPart _).obj F).obj R) :
-    dsimp% F.evalPolynomial.app R ((nilPartι F).app R y) = 0 := by
-  rw [← ConcreteCategory.comp_apply, nilPartι_app_evalPolynomial_app, AddCommGrpCat.zero_apply]
+theorem polynomialConstantCoeff_app_nilPartι_app (y : ((nilPart _).obj F).obj R) :
+    dsimp% F.polynomialConstantCoeff.app R ((nilPartι F).app R y) = 0 := by
+  rw [← ConcreteCategory.comp_apply, nilPartι_app_polynomialConstantCoeff_app,
+    AddCommGrpCat.zero_apply]
 
 /-- Every element of `NF(R)` is the class of an element of `F(R[X])`. -/
 theorem nilPartπ_app_surjective : Function.Surjective ((nilPartπ F).app R) :=
@@ -560,8 +564,8 @@ theorem nilPartι_app_injective : Function.Injective ((nilPartι F).app R) :=
   (AddCommGrpCat.mono_iff_injective _).1 inferInstance
 
 /-- An element of `F(R[X])` is zero under evaluation at zero exactly when it lies in `NF(R)`. -/
-theorem evalPolynomial_app_eq_zero_iff (x : F.obj (polynomialFunctor.obj R)) :
-    F.evalPolynomial.app R x = 0 ↔
+theorem polynomialConstantCoeff_app_eq_zero_iff (x : F.obj (polynomialFunctor.obj R)) :
+    F.polynomialConstantCoeff.app R x = 0 ↔
       ∃ y : ((nilPart _).obj F).obj R, (nilPartι F).app R y = x :=
   (ShortComplex.exact_iff_forall_function_exact _).1 (nilPartKernelSplitting F).exact R x
 

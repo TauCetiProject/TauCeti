@@ -95,20 +95,21 @@ theorem whiskerLeft_toPolynomial_addMonoidAlgebraComm_hom :
 /-- Exchanging variables turns evaluation at zero for `F` at `R[M]` into that for
 `R ↦ F(R[M])`. -/
 @[reassoc (attr := simp)]
-theorem addMonoidAlgebraComm_hom_whiskerLeft_evalPolynomial :
-    (F.addMonoidAlgebraComm ℕ M).hom ≫ whiskerLeft (addMonoidAlgebraFunctor M) F.evalPolynomial =
-      (addMonoidAlgebraFunctor M ⋙ F).evalPolynomial := by
+theorem addMonoidAlgebraComm_hom_whiskerLeft_polynomialConstantCoeff :
+    (F.addMonoidAlgebraComm ℕ M).hom ≫
+        whiskerLeft (addMonoidAlgebraFunctor M) F.polynomialConstantCoeff =
+      (addMonoidAlgebraFunctor M ⋙ F).polynomialConstantCoeff := by
   ext R
-  simpa [evalPolynomial_app] using congrArg F.map
+  simpa [polynomialConstantCoeff_app] using congrArg F.map
     (addMonoidAlgebraComm_hom_app_comp_polynomialConstantCoeff_app M R)
 
 /-- Exchanging variables turns evaluation at zero for `R ↦ F(R[M])` into that for `F`. -/
 @[reassoc (attr := simp)]
-theorem addMonoidAlgebraComm_hom_evalPolynomial :
-    (F.addMonoidAlgebraComm M ℕ).hom ≫ (addMonoidAlgebraFunctor M ⋙ F).evalPolynomial =
-      whiskerLeft (addMonoidAlgebraFunctor M) F.evalPolynomial := by
-  rw [← F.addMonoidAlgebraComm_hom_whiskerLeft_evalPolynomial, ← F.addMonoidAlgebraComm_symm ℕ M,
-    Iso.symm_hom, Iso.inv_hom_id_assoc]
+theorem addMonoidAlgebraComm_hom_polynomialConstantCoeff :
+    (F.addMonoidAlgebraComm M ℕ).hom ≫ (addMonoidAlgebraFunctor M ⋙ F).polynomialConstantCoeff =
+      whiskerLeft (addMonoidAlgebraFunctor M) F.polynomialConstantCoeff := by
+  rw [← F.addMonoidAlgebraComm_hom_whiskerLeft_polynomialConstantCoeff,
+    ← F.addMonoidAlgebraComm_symm ℕ M, Iso.symm_hom, Iso.inv_hom_id_assoc]
 
 variable {N} in
 /-- The exchange of variables `F(R[N][M]) ≅ F(R[M][N])` is natural in the inner monoid `N`. In
@@ -237,11 +238,12 @@ theorem map_toPolynomial_contractionAddMonoidAlgebraIso_hom :
 /-- The exchange of variables for the contraction turns evaluation at zero for `LF` into the map
 induced by evaluation at zero `F(R[X]) → F(R)`. -/
 @[reassoc (attr := simp)]
-theorem contractionAddMonoidAlgebraIso_hom_evalPolynomial :
-    (contractionAddMonoidAlgebraIso F ℕ).hom ≫ ((contraction A).obj F).evalPolynomial =
-      (contraction A).map F.evalPolynomial := by
+theorem contractionAddMonoidAlgebraIso_hom_polynomialConstantCoeff :
+    (contractionAddMonoidAlgebraIso F ℕ).hom ≫ ((contraction A).obj F).polynomialConstantCoeff =
+      (contraction A).map F.polynomialConstantCoeff := by
   rw [← cancel_epi (contractionπ _), contractionπ_contractionAddMonoidAlgebraIso_hom_assoc,
-    Functor.evalPolynomial_naturality, F.addMonoidAlgebraComm_hom_evalPolynomial_assoc,
+    Functor.polynomialConstantCoeff_naturality,
+    F.addMonoidAlgebraComm_hom_polynomialConstantCoeff_assoc,
     contractionπ_naturality]
 
 end Comm

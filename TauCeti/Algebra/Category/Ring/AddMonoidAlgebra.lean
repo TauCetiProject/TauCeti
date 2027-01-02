@@ -330,7 +330,7 @@ variable {N : Type} [AddMonoid N] (R : RingCat.{u})
 
 /-- The map `R[X] → R[N]` of a homomorphism `ℕ → N` fixes the constants. -/
 @[simp]
-theorem addMonoidAlgebraMap_app_polynomial_C (g : ℕ →+ N) (r : R) :
+theorem addMonoidAlgebraMap_app_polynomialC (g : ℕ →+ N) (r : R) :
     dsimp% (addMonoidAlgebraMap g).app R (Polynomial.C r) = (addMonoidAlgebraC N).app R r := by
   rw [addMonoidAlgebraC_app_apply, ← Polynomial.monomial_zero_left, ← Polynomial.single_eq_monomial,
     addMonoidAlgebraMap_app_single, map_zero]
@@ -344,7 +344,7 @@ theorem addMonoidAlgebraMap_app_X (g : ℕ →+ N) :
 
 /-- The map `R[T;T⁻¹] → R[N]` of a homomorphism `ℤ → N` fixes the constants. -/
 @[simp]
-theorem addMonoidAlgebraMap_app_laurentPolynomial_C (g : ℤ →+ N) (r : R) :
+theorem addMonoidAlgebraMap_app_laurentPolynomialC (g : ℤ →+ N) (r : R) :
     dsimp% (addMonoidAlgebraMap g).app R (LaurentPolynomial.C r) =
       (addMonoidAlgebraC N).app R r := by
   rw [addMonoidAlgebraC_app_apply, ← LaurentPolynomial.single_eq_C,
@@ -380,7 +380,7 @@ variable {M : Type} [AddMonoid M] (R : RingCat.{u})
 /-- On the constants of the polynomial variable, the exchange `R[M][X] ≅ R[X][M]` is induced by the
 constants `R → R[X]`. -/
 @[simp]
-theorem addMonoidAlgebraComm_hom_app_polynomial_C (x : AddMonoidAlgebra R M) :
+theorem addMonoidAlgebraComm_hom_app_polynomialC (x : AddMonoidAlgebra R M) :
     dsimp% (addMonoidAlgebraComm M ℕ).hom.app R
         (Polynomial.C x : Polynomial (AddMonoidAlgebra R M)) =
       (addMonoidAlgebraFunctor M).map ((addMonoidAlgebraC ℕ).app R) x := by
@@ -400,7 +400,7 @@ theorem addMonoidAlgebraComm_hom_app_X :
 /-- On the constants of the Laurent variable, the exchange `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]` is induced by
 the constants `R → R[T;T⁻¹]`. -/
 @[simp]
-theorem addMonoidAlgebraComm_hom_app_laurentPolynomial_C (x : AddMonoidAlgebra R M) :
+theorem addMonoidAlgebraComm_hom_app_laurentPolynomialC (x : AddMonoidAlgebra R M) :
     dsimp% (addMonoidAlgebraComm M ℤ).hom.app R
         (LaurentPolynomial.C x : LaurentPolynomial (AddMonoidAlgebra R M)) =
       (addMonoidAlgebraFunctor M).map ((addMonoidAlgebraC ℤ).app R) x := by
@@ -420,11 +420,11 @@ theorem addMonoidAlgebraComm_hom_app_T (n : ℤ) :
 /-- On the constants of the polynomial variable, the inverse exchange `R[M][X] ≅ R[X][M]` is induced
 by the constants `R → R[X]`. -/
 @[simp]
-theorem addMonoidAlgebraComm_inv_app_polynomial_C (x : AddMonoidAlgebra R M) :
+theorem addMonoidAlgebraComm_inv_app_polynomialC (x : AddMonoidAlgebra R M) :
     dsimp% (addMonoidAlgebraComm ℕ M).inv.app R
         (Polynomial.C x : Polynomial (AddMonoidAlgebra R M)) =
       (addMonoidAlgebraFunctor M).map ((addMonoidAlgebraC ℕ).app R) x := by
-  rw [← Iso.symm_hom, addMonoidAlgebraComm_symm, addMonoidAlgebraComm_hom_app_polynomial_C]
+  rw [← Iso.symm_hom, addMonoidAlgebraComm_symm, addMonoidAlgebraComm_hom_app_polynomialC]
 
 /-- The inverse exchange `R[M][X] ≅ R[X][M]` sends `X` to the constant `X`. -/
 @[simp]
@@ -437,12 +437,12 @@ theorem addMonoidAlgebraComm_inv_app_X :
 /-- On the constants of the Laurent variable, the inverse exchange `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]` is
 induced by the constants `R → R[T;T⁻¹]`. -/
 @[simp]
-theorem addMonoidAlgebraComm_inv_app_laurentPolynomial_C (x : AddMonoidAlgebra R M) :
+theorem addMonoidAlgebraComm_inv_app_laurentPolynomialC (x : AddMonoidAlgebra R M) :
     dsimp% (addMonoidAlgebraComm ℤ M).inv.app R
         (LaurentPolynomial.C x : LaurentPolynomial (AddMonoidAlgebra R M)) =
       (addMonoidAlgebraFunctor M).map ((addMonoidAlgebraC ℤ).app R) x := by
   rw [← Iso.symm_hom, addMonoidAlgebraComm_symm,
-    addMonoidAlgebraComm_hom_app_laurentPolynomial_C]
+    addMonoidAlgebraComm_hom_app_laurentPolynomialC]
 
 /-- The inverse exchange `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]` sends `T ^ n` to the constant `T ^ n`. -/
 @[simp]
