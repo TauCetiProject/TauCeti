@@ -155,6 +155,7 @@ theorem exists_commute_comp_eq_of_map_univ_eq {κ : Type*} [Fintype α] {r : Per
       exacts [hri hx, hri (r.injective hx), hrj hx, hrj (r.injective hx)])
     (by rw [← h, ← Multiset.map_map, Multiset.map_univ_val_equiv]) rfl
   exact ⟨τ * σ, hτ.mul_left hσ, by rw [← hσ', coe_mul, Function.comp_assoc]⟩
+
 /-! ### Permutations whose descents are descents by one -/
 
 section Step

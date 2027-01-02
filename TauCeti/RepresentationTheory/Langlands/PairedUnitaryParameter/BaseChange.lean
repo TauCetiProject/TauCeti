@@ -215,11 +215,6 @@ theorem mk_diagGL_eq_mk_diagGL_iff_of_isAlgClosed [Field A] [IsAlgClosed A]
           ((typeAGraphAutomorphism r A).toMonoidHom.twistedNorm 2
             (GeneralLinearGroup.diagonal e)).val.charpoly := by
   refine mk_diagGL_eq_mk_diagGL_iff.trans (and_iff_left ?_)
-  generalize (GeneralLinearGroup.diagonal d).det / (GeneralLinearGroup.diagonal e).det = u
-  obtain ⟨z, hz⟩ := IsAlgClosed.isSquare (u : A)
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp at hz
-  exact ⟨Units.mk0 z hz0, Units.ext (by simpa using hz)⟩
+  exact Units.isSquare_coe_iff.1 (IsAlgClosed.isSquare _)
 
 end TauCeti

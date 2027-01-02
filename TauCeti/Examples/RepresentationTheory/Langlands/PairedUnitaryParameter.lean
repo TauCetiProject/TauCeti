@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.PairedUnitaryParameter.BaseChange
 public import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.NormNum.IsSquare
 
@@ -59,7 +60,7 @@ example {N : ℕ} {α : Fin N → Lˣ} (hα : α ∈ pairedUnitaryParameters N L
       (-LaurentPolynomial.T 1) ^ N *
         aeval (LaurentPolynomial.T (-1) : LaurentPolynomial L) (∏ i, (X - C (α i : L))) := by
   have h : (LaurentPolynomial.T 1 * LaurentPolynomial.T (-1) : LaurentPolynomial L) = 1 := by
-    rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero]
+    rw [← LaurentPolynomial.invOf_T, mul_invOf_self]
   exact aeval_prod_X_sub_C_of_mem_pairedUnitaryParameters hα h
 
 end CommRing
@@ -69,8 +70,9 @@ example : (X - 1 : ℤ[X]).reverse = -(X - 1) := by
     (one_mem (pairedUnitaryParameters 1 ℤ))
   simpa using h
 
-theorem reverse_quadratic {R : Type*} [CommRing R] [Nontrivial R] :
+theorem reverse_quadratic {R : Type*} [Ring R] :
     (X ^ 2 - 3 * X + 1 : R[X]).reverse = X ^ 2 - 3 * X + 1 := by
+  nontriviality R
   have h : (X ^ 2 - 3 * X + 1 : R[X]).natDegree = 2 := by compute_degree!
   ext n
   rw [reverse, h, coeff_reflect]
@@ -84,26 +86,23 @@ example : (X ^ 2 - 3 * X + 1 : ℤ[X]).reverse = X ^ 2 - 3 * X + 1 :=
   reverse_quadratic
 
 theorem not_isRoot_quadratic (x : ℚ) : ¬ (X ^ 2 - 3 * X + 1 : ℚ[X]).IsRoot x := by
-  intro h
-  have h5 : IsSquare (5 : ℚ) := ⟨2 * x - 3, by
-    simp only [IsRoot.def, eval_add, eval_sub, eval_pow, eval_X, eval_mul, eval_one,
-      eval_ofNat] at h
-    linear_combination -4 * h⟩
-  norm_num at h5
+  have h5 : ¬ IsSquare (5 : ℚ) := by norm_num
+  have h := quadratic_ne_zero_of_discrim_ne_sq (a := (1 : ℚ)) (b := -3) (c := 1)
+    (fun s hs ↦ h5 ⟨s, by rw [← sq, ← hs]; norm_num [discrim]⟩) x
+  simpa [IsRoot.def, sq, sub_eq_add_neg] using h
 
 example (α : Fin 2 → ℚˣ) : ∏ i, (X - C (α i : ℚ)) ≠ X ^ 2 - 3 * X + 1 := fun h ↦
   not_isRoot_quadratic (α 0) (h ▸ by simp [IsRoot.def, Fin.prod_univ_two])
 
-/-- The unit `2` of `ℚ`. -/
-abbrev two : ℚˣ := .mk0 2 (by norm_num)
-
 example :
+    let two : ℚˣ := .mk0 2 two_ne_zero
     (typeAGraphAutomorphism 0 ℚ).toMonoidHom.twistedNorm 2 (GeneralLinearGroup.diagonal ![two]) =
         (typeAGraphAutomorphism 0 ℚ).toMonoidHom.twistedNorm 2 (GeneralLinearGroup.diagonal ![1]) ∧
       TwistedConjClasses.mk (typeAGraphAutomorphism 0 ℚ).toMonoidHom
           (GeneralLinearGroup.diagonal ![two]) ≠
         TwistedConjClasses.mk (typeAGraphAutomorphism 0 ℚ).toMonoidHom
           (GeneralLinearGroup.diagonal ![1]) := by
+  intro two
   constructor
   · rw [twistedNorm_typeAGraphAutomorphism_diagGL, twistedNorm_typeAGraphAutomorphism_diagGL]
     congr 1
@@ -112,7 +111,7 @@ example :
     simp [hi]
   · intro h
     have h2 : IsSquare two := by simpa [det_diagGL] using isSquare_det_div_det_of_mk_eq h
-    have h2' : IsSquare (2 : ℚ) := by simpa using h2.map (Units.coeHom ℚ)
-    norm_num at h2'
+    rw [← Units.isSquare_coe_iff, Units.val_mk0] at h2
+    norm_num at h2
 
 end TauCeti.Examples.PairedUnitaryParameter

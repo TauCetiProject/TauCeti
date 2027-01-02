@@ -196,18 +196,14 @@ algebra, for example for the variable `T` of the Laurent polynomials. -/
 theorem aeval_prod_X_sub_C_of_mem_pairedUnitaryParameters {A : Type*} [CommRing A] [Algebra L A]
     (hα : α ∈ pairedUnitaryParameters N L) {t s : A} (hts : t * s = 1) :
     aeval t (∏ i, (X - C (α i : L))) = (-t) ^ N * aeval s (∏ i, (X - C (α i : L))) := by
-  conv_lhs => rw [← prod_X_sub_C_inv_of_mem_pairedUnitaryParameters hα]
-  have h (i : Fin N) : t - algebraMap L A ↑(α i)⁻¹ =
-      -t * (s - algebraMap L A (α i)) * algebraMap L A ↑(α i)⁻¹ := by
-    have hα' : algebraMap L A (α i) * algebraMap L A ↑(α i)⁻¹ = 1 := by
-      rw [← map_mul, Units.mul_inv, map_one]
-    linear_combination (-t) * hα' + algebraMap L A ↑(α i)⁻¹ * hts
-  have h1 : ∏ i, algebraMap L A ↑(α i)⁻¹ = 1 := by
-    rw [← map_prod, ← Units.coe_prod, Finset.prod_inv_distrib,
-      prod_eq_one_of_mem_pairedUnitaryParameters hα, inv_one, Units.val_one, map_one]
-  simp only [map_prod, map_sub, aeval_X, aeval_C]
-  rw [Finset.prod_congr rfl fun i _ ↦ h i, Finset.prod_mul_distrib, h1, mul_one,
-    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  nontriviality A
+  have := (algebraMap L A).domain_nontrivial
+  let := invertibleOfRightInverse t s hts
+  have h := eval₂_reverse_mul_pow (algebraMap L A) t (∏ i, (X - C (α i : L)))
+  rw [reverse_prod_X_sub_C_of_mem_pairedUnitaryParameters hα, invOf_eq_right_inv hts,
+    natDegree_finsetProd_X_sub_C_eq_card, Finset.card_fin, ← aeval_def, ← aeval_def, map_mul,
+    map_pow, map_neg, map_one] at h
+  rw [← h, neg_pow t, mul_right_comm]
 
 /-- **The polynomial determines a paired parameter up to permutations of the pairs.** Over a domain
 two paired parameters have the same polynomial if and only if they differ by a permutation that
