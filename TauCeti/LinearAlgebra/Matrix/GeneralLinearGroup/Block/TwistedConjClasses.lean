@@ -62,4 +62,11 @@ theorem blockDiagonal_mk (g : ∀ i, GL (κ i) R) :
   simp only [← RingHom.toMonoidHom_eq_coe]
   rw [blockDiagonal_def, Function.comp_apply, piEquiv_symm_mk, map_mk]
 
+/-- The representative formula for classes twisted by `GeneralLinearGroup.map`. -/
+@[simp]
+theorem blockDiagonal_mk_map {R : Type*} [CommRing R] (σ : R →+* R) (g : ∀ i, GL (κ i) R) :
+    blockDiagonal κ σ (fun i ↦ mk (GeneralLinearGroup.map σ) (g i)) =
+      mk (GeneralLinearGroup.map σ) (TauCeti.blockDiagonal'GL R κ g) :=
+  blockDiagonal_mk σ g
+
 end MonoidHom.TwistedConjClasses

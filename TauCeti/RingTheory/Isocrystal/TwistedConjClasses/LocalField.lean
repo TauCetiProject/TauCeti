@@ -166,8 +166,6 @@ theorem acceptableClasses_eq_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible
   simp only [GeneralLinear.mem_acceptableClasses,
     twistedConjClasses_hasNewtonSlopes_iff_of_irreducible hπ hϖ]
 
-open MonoidHom.TwistedConjClasses
-
 variable {κ : ι → Type*}
   [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
   {b : (GeneralLinearGroup.map (n := Sigma κ)
@@ -182,12 +180,7 @@ theorem existsUnique_blockDiagonal_iff {π : 𝒪[E]} (hπ : Irreducible π) {q 
       ∀ i, q.den ∣ Fintype.card (κ i) := by
   have hu := hπ.algebraMap_integer_breve.isUniformizer_valuation (K := Breve E)
   rw [Valuation.HasExtension.val_algebraMap] at hu
-  have hper := fun n ↦ exists_minimalPeriod_frobenius_eq E (n := n)
-  have hσπ : (frobenius E : Breve E →+* Breve E) (algebraMap E (Breve E) π) =
-      algebraMap E (Breve E) π := by simp
-  rw [← mem_range_blockDiagonal_iff_of_hasNewtonSlopes_const hσπ hper
-    (frobenius_valuation_eq (E := E)) hu hq]
-  have hb := (isBasic_iff.mpr ⟨q, hq⟩).subsingleton_fiber_blockDiagonal hσπ hper
-  exact ⟨fun h ↦ h.exists, fun ⟨c, hc⟩ ↦ ⟨c, hc, fun _ hd ↦ hb hd hc⟩⟩
+  exact TwistedConjClasses.existsUnique_blockDiagonal_iff (by simp)
+    (fun _ ↦ exists_minimalPeriod_frobenius_eq E) (frobenius_valuation_eq (E := E)) hu hq
 
 end TauCeti.MaxUnramifiedCompletion

@@ -40,9 +40,6 @@ variable {L : Type*} [Field L] {σ : L →+* L} {π : L}
   {c : ∀ i, (GeneralLinearGroup.map (n := κ i) σ).TwistedConjClasses}
   {b : (GeneralLinearGroup.map (n := Σ i, κ i) σ).TwistedConjClasses}
 
--- The representative formulas below use `erw` because over a field `GeneralLinearGroup.map σ`
--- unfolds to the semiring map `Units.map σ.mapMatrix.toMonoidHom` in `blockDiagonal_mk`.
-
 /-- The slopes of a block diagonal class are obtained by concatenating the slope tuples of
 its blocks, in any order within each block. -/
 theorem hasNewtonSlopes_blockDiagonal (hσπ : σ π = π) {η : ι → Type*} {s : ∀ i, η i → ℚ}
@@ -50,7 +47,8 @@ theorem hasNewtonSlopes_blockDiagonal (hσπ : σ π = π) {η : ι → Type*} {
     (blockDiagonal κ σ c).HasNewtonSlopes π (Sigma.uncurry s) := by
   obtain ⟨g, rfl⟩ := Function.Surjective.piMap
     (fun i ↦ mk_surjective (GeneralLinearGroup.map (n := κ i) σ)) c
-  erw [blockDiagonal_mk σ g, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL]
+  unfold Pi.map
+  rw [blockDiagonal_mk_map σ g, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL]
   exact hasNewtonSlopes_mulVecSemilinear_blockDiagonal' hσπ fun i ↦
     hasNewtonSlopes_mk.mp (hs i)
 
@@ -61,7 +59,8 @@ theorem exists_embedding_hasNewtonSlopes_of_blockDiagonal {α : Type*} {t : α �
     ∃ e : κ i ↪ α, (c i).HasNewtonSlopes π (t ∘ e) := by
   obtain ⟨g, rfl⟩ := Function.Surjective.piMap
     (fun i ↦ mk_surjective (GeneralLinearGroup.map (n := κ i) σ)) c
-  erw [blockDiagonal_mk σ g, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL] at ht
+  unfold Pi.map at ht
+  rw [blockDiagonal_mk_map σ g, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL] at ht
   obtain ⟨u, hu⟩ := exists_set_hasNewtonSlopes_of_blockDiagonal' ht i
   have hi := hasNewtonSlopes_mk.mpr hu
   obtain ⟨e⟩ := hi.nonempty_equiv
@@ -159,6 +158,15 @@ theorem mem_range_blockDiagonal_iff_of_hasNewtonSlopes_const [v.IsRankOneDiscret
     simpa using h i
   · simp [hr]
 
+/-- A class of constant slope `q` has a unique lift to the block Levi exactly when
+the denominator of `q` divides every block size. -/
+theorem existsUnique_blockDiagonal_iff [v.IsRankOneDiscrete] (hπ : v.IsUniformizer π)
+    {q : ℚ} (hq : b.HasNewtonSlopes π fun _ : Sigma κ ↦ q) :
+    (∃! c, blockDiagonal κ σ c = b) ↔ ∀ i, q.den ∣ Fintype.card (κ i) := by
+  rw [← mem_range_blockDiagonal_iff_of_hasNewtonSlopes_const hσπ hper hv hπ hq]
+  have hb := (isBasic_iff.mpr ⟨q, hq⟩).subsingleton_fiber_blockDiagonal hσπ hper
+  exact ⟨fun h ↦ h.exists, fun ⟨c, hc⟩ ↦ ⟨c, hc, fun _ hd ↦ hb hd hc⟩⟩
+
 end Classification
 
 open scoped WithZero
@@ -186,7 +194,8 @@ theorem exists_blockDiagonal_eq_and_kottwitzInvariant_ne {v : Valuation L ℤᵐ
     simpa [c, kottwitzInvariant_mk_diagonal, μ, hxy, ϖ, apply_ite] using hvπ
   have hc (a : Sigma κ) : blockDiagonal κ σ (c a) = mk (GeneralLinearGroup.map σ)
       (GeneralLinearGroup.diagonal fun z ↦ ϖ ^ (if z = a then (1 : ℤ) else 0)) := by
-    erw [blockDiagonal_mk σ (fun i ↦ GeneralLinearGroup.diagonal fun j ↦ ϖ ^ μ a i j)]
+    unfold c
+    rw [blockDiagonal_mk_map]
     apply congrArg
     apply Units.ext
     simp only [TauCeti.coe_blockDiagonal'GL, GeneralLinearGroup.coe_diagonal_apply,

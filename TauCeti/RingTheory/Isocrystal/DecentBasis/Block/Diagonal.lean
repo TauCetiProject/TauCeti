@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Data.Matrix.Block
-import TauCeti.LinearAlgebra.Pi.Semilinear
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
 
@@ -38,14 +36,16 @@ theorem hasNewtonSlopes_mulVecSemilinear_blockDiagonal' (hσπ : σ π = π)
     {η : ι → Type*} {s : ∀ i, η i → ℚ}
     (hs : ∀ i, ((M i).mulVecSemilinear σ).HasNewtonSlopes π (s i)) :
     ((blockDiagonal' M).mulVecSemilinear σ).HasNewtonSlopes π (Sigma.uncurry s) := by
-  let Ψ := LinearMap.piMapSemilinear fun i ↦ (M i).mulVecSemilinear σ
-  refine (LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hσπ (fun _ _ ↦ rfl) hs).of_linearEquiv
-    (LinearEquiv.piCurry L fun i (_ : κ i) ↦ L).symm fun x ↦ ?_
-  funext ⟨i, j⟩
-  rw [LinearEquiv.piCurry_symm_apply, LinearEquiv.piCurry_symm_apply,
-    mulVecSemilinear_apply, blockDiagonal'_mulVec_apply]
-  simp only [Sigma.uncurry, Ψ, LinearMap.piMapSemilinear_apply, mulVecSemilinear_apply]
-  rfl
+  let e := LinearEquiv.piCurry L fun i (_ : κ i) ↦ L
+  let Ψ := e.toLinearMap ∘ₛₗ (blockDiagonal' M).mulVecSemilinear σ ∘ₛₗ e.symm.toLinearMap
+  refine (LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hσπ ?_ hs).of_linearEquiv e.symm ?_
+  · intro x i
+    funext j
+    simp only [Ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e,
+      LinearEquiv.piCurry_apply, LinearEquiv.piCurry_symm_apply, Sigma.curry, Sigma.uncurry,
+      mulVecSemilinear_apply, blockDiagonal'_mulVec_apply, Function.comp_def]
+  · intro x
+    simp only [Ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
 
 /-- Each diagonal block has a tuple of Newton slopes indexed by a subset of the indices
 of any given tuple for the full matrix. -/
