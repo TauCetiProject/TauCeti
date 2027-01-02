@@ -11,6 +11,7 @@ public import TauCeti.Topology.EMetricSpace.LocalLipschitzConstant
 import TauCeti.MeasureTheory.Function.Coarea.MinkowskiContent
 import TauCeti.MeasureTheory.Function.LocalLipschitzConstant
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.PositivePart
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Median
 import TauCeti.Probability.Moments.Variance.SecondMoment
@@ -138,6 +139,11 @@ theorem le_cheegerConstant_iff [IsFiniteMeasure μ] {c : ℝ≥0∞} :
   simp only [ne_eq, h0, h1, not_false_eq_true, forall_const,
     ENNReal.le_div_iff_mul_le (.inl hmin) (.inl htop)]
 
+/-- The zero measure has infinite Cheeger constant, since no set has nonzero mass. -/
+@[simp]
+theorem cheegerConstant_zero : cheegerConstant (0 : Measure X) = ∞ := by
+  simp [cheegerConstant_def]
+
 /-- For a probability measure, the Cheeger constant is the infimum of
 `μ⁺(A) / min (μ(A), 1 - μ(A))` over the measurable sets `A` with `0 < μ(A) < 1`, where
 `μ⁺(A) = liminf_{r → 0⁺} (μ(A_r) - μ(A)) / r` and `A_r` is the open `r`-neighborhood of `A`. For
@@ -147,7 +153,7 @@ theorem cheegerConstant_eq_iInf_liminf_sub [IsZeroOrProbabilityMeasure μ] :
       liminf (fun r : ℝ ↦ (μ (thickening r s) - μ s) / ENNReal.ofReal r) (𝓝[>] 0) /
         min (μ s) (1 - μ s) := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
-  · simp [cheegerConstant_def]
+  · simp
   rw [cheegerConstant_def]
   refine iInf_congr fun s ↦ iInf_congr fun hs ↦ ?_
   rw [hs.nullMeasurableSet.lowerOuterMinkowskiContent_eq_liminf_sub (measure_ne_top μ s),
@@ -177,15 +183,15 @@ theorem cheegerConstant_mul_lintegral_ofReal_le [IsFiniteMeasure μ] (hf : Lipsc
     cheegerConstant μ * ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≤ ∫⁻ x, localLipschitzConstant f x ∂μ := by
   have hmeas : Measurable fun t : ℝ ↦ μ {x | t < f x} :=
     Antitone.measurable fun s t hst ↦ measure_mono fun x (hx : t < f x) ↦ hst.trans_lt hx
+  have hfm : Measurable f := hf.continuous.measurable
+  have hlayer : ∫⁻ x, ENNReal.ofReal (f x) ∂μ = ∫⁻ t in Ioi (0 : ℝ), μ {x | t < f x} := by
+    have h := (μ.map f).lintegral_Ioi_measure_Ioi 0
+    simp only [sub_zero, Measure.map_apply hfm measurableSet_Ioi] at h
+    rw [lintegral_map ENNReal.measurable_ofReal hfm] at h
+    exact h.symm
   calc cheegerConstant μ * ∫⁻ x, ENNReal.ofReal (f x) ∂μ
-      = cheegerConstant μ * ∫⁻ x, ENNReal.ofReal (max (f x) 0) ∂μ := by simp
-    _ = ∫⁻ t in Ioi (0 : ℝ), cheegerConstant μ * μ {x | t < f x} := by
-        rw [lintegral_const_mul _ hmeas, lintegral_eq_lintegral_meas_lt μ
-          (f := fun x ↦ max (f x) 0) (.of_forall fun x ↦ le_max_right _ _)
-          (hf.continuous.max continuous_const).measurable.aemeasurable]
-        congr 1
-        refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-        simp [lt_max_iff, ht.not_gt]
+      = ∫⁻ t in Ioi (0 : ℝ), cheegerConstant μ * μ {x | t < f x} := by
+        rw [lintegral_const_mul _ hmeas, hlayer]
     _ ≤ ∫⁻ t in Ioi (0 : ℝ), lowerOuterMinkowskiContent μ {x | t < f x} := by
         refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
         have hsub : {x | t < f x} ⊆ {x | 0 < f x} := fun x hx ↦ ht.trans hx

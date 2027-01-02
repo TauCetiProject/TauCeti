@@ -133,9 +133,10 @@ theorem two_mul_boundaryIntegral_add_le_of_section (hν : ‖ν‖ = 1) {w c d :
     filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
     exact div_nonneg (sub_nonneg.2 (measureReal_mono (self_subset_cthickening C))) hh.le
   apply (ENNReal.ofReal_le_ofReal_iff hd0).1
-  refine (hA.two_mul_boundaryIntegral_add_le_liminf_stdGaussian_thickening_sdiff hw
+  refine (hA.two_mul_boundaryIntegral_add_le_lowerOuterMinkowskiContent_stdGaussian hw
     (fun z hz ↦ (abs_lt.2 hz.1).le) (fun x hx y ↦ by simp [hx.1, hx.2]) heven hlim).trans ?_
-  rw [← (ENNReal.tendsto_ofReal hd).liminf_eq]
+  rw [TauCeti.MeasureTheory.lowerOuterMinkowskiContent_def,
+    ← (ENNReal.tendsto_ofReal hd).liminf_eq]
   obtain ⟨R, hR, hsmall⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hsec
   refine liminf_le_liminf ?_
   filter_upwards [Ioo_mem_nhdsGT hR] with r hr

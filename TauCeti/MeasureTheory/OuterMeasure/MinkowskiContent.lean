@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Module
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Measure.Basic
@@ -37,8 +38,8 @@ without any null-boundary hypothesis on the distance levels.
 
 * `MeasureTheory.NullMeasurableSet.lowerOuterMinkowskiContent_eq_liminf_sub`: for a null-measurable
   set of finite measure, `μ⁺(s) = liminf_{r → 0⁺} (μ(s_r) - μ(s)) / r`.
-* `TauCeti.MeasureTheory.liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div`: open and
-  closed neighborhoods give the same content.
+* `TauCeti.MeasureTheory.lowerOuterMinkowskiContent_eq_liminf_cthickening`: closed neighborhoods
+  give the same content as open ones.
 -/
 
 public section
@@ -75,6 +76,12 @@ theorem lowerOuterMinkowskiContent_univ [OuterMeasureClass F X] (μ : F) :
     lowerOuterMinkowskiContent μ (univ : Set X) = 0 := by
   simp [lowerOuterMinkowskiContent_def]
 
+/-- The zero measure gives every set lower outer Minkowski content `0`. -/
+@[simp]
+theorem lowerOuterMinkowskiContent_zero [MeasurableSpace X] (s : Set X) :
+    lowerOuterMinkowskiContent (0 : Measure X) s = 0 := by
+  simp [lowerOuterMinkowskiContent_def]
+
 /-- For a null-measurable set `s` of finite measure, the lower outer Minkowski content is
 `liminf_{r → 0⁺} (μ(s_r) - μ(s)) / r`. -/
 theorem _root_.MeasureTheory.NullMeasurableSet.lowerOuterMinkowskiContent_eq_liminf_sub
@@ -88,16 +95,17 @@ theorem _root_.MeasureTheory.NullMeasurableSet.lowerOuterMinkowskiContent_eq_lim
 
 end Defs
 
-/-- The lower outer Minkowski content of any set is the same for open and closed
-neighborhoods. This holds for any outer measure, without a measurable space on the ambient type. -/
-theorem liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div
+/-- The lower outer Minkowski content of any set can be computed with closed neighborhoods in place
+of open ones. This holds for any outer measure, without a measurable space on the ambient type. -/
+theorem lowerOuterMinkowskiContent_eq_liminf_cthickening
     {X F : Type*} [PseudoEMetricSpace X] [FunLike F (Set X) ℝ≥0∞] [OuterMeasureClass F X]
     (μ : F) (s : Set X) :
-    liminf (fun r : ℝ ↦ μ (cthickening r s \ s) / ENNReal.ofReal r) (𝓝[>] 0) =
-      liminf (fun r : ℝ ↦ μ (thickening r s \ s) / ENNReal.ofReal r) (𝓝[>] 0) := by
-  refine le_antisymm ?_ (liminf_le_liminf (.of_forall fun r ↦
+    lowerOuterMinkowskiContent μ s =
+      liminf (fun r : ℝ ↦ μ (cthickening r s \ s) / ENNReal.ofReal r) (𝓝[>] 0) := by
+  rw [lowerOuterMinkowskiContent_def]
+  refine le_antisymm (liminf_le_liminf (.of_forall fun r ↦
     ENNReal.div_le_div_right (measure_mono
-      (sdiff_subset_sdiff_left (thickening_subset_cthickening r s))) _))
+      (sdiff_subset_sdiff_left (thickening_subset_cthickening r s))) _)) ?_
   -- Compare the closed shell at scale a r with the open shell at r, then let a ↑ 1.
   let L := liminf (fun r : ℝ ↦ μ (cthickening r s \ s) / ENNReal.ofReal r) (𝓝[>] 0)
   have ht : Tendsto (fun a : ℝ ↦ ENNReal.ofReal a * L) (𝓝[<] 1) (𝓝 L) := by

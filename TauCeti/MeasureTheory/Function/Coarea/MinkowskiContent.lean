@@ -30,8 +30,8 @@ about `x`. Fatou's lemma on the left and monotone convergence on the right then 
 
 ## Main results
 
-* `Continuous.lintegral_measure_thickening_sdiff_le`: the coarea inequality at a fixed radius, for a
-  continuous function and an s-finite measure.
+* `Measurable.lintegral_measure_thickening_sdiff_le`: the coarea inequality at a fixed radius, for a
+  measurable function and an s-finite measure.
 * `LipschitzWith.lintegral_lowerOuterMinkowskiContent_le`: the coarea inequality.
 
 ## References
@@ -50,23 +50,23 @@ variable {X : Type*} [PseudoEMetricSpace X] {f : X → ℝ}
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
 
-/-- **The coarea inequality at a fixed radius.** For a continuous function `f`, an s-finite measure
+/-- **The coarea inequality at a fixed radius.** For a measurable function `f`, an s-finite measure
 `μ` and a radius `r`, the integral over the levels `t` of the mass of the shell of radius `r` around
 `{f > t}` is at most `r` times the integral of the supremum of the difference quotients of `f` at
 distance less than `r`. -/
--- The prefix `_root_` keeps `edist` from resolving to `Continuous.edist` in the statement.
-theorem _root_.Continuous.lintegral_measure_thickening_sdiff_le [SFinite μ] (hf : Continuous f)
+-- The prefix `_root_` keeps `edist` from resolving to `Measurable.edist` in the statement.
+theorem _root_.Measurable.lintegral_measure_thickening_sdiff_le [SFinite μ] (hf : Measurable f)
     (r : ℝ) :
     ∫⁻ t : ℝ, μ (thickening r {x | t < f x} \ {x | t < f x}) ≤
       (∫⁻ x, ⨆ (y : X) (_ : edist y x < ENNReal.ofReal r), edist (f y) (f x) / edist y x ∂μ) *
         ENNReal.ofReal r := by
-  have hS := hf.measurable.measurableSet_setOf_mem_thickening_sdiff r
+  have hS := hf.measurableSet_setOf_mem_thickening_sdiff r
   calc ∫⁻ t : ℝ, μ (thickening r {x | t < f x} \ {x | t < f x})
       = ∫⁻ x, volume {t : ℝ | x ∈ thickening r {y | t < f y} \ {y | t < f y}} ∂μ :=
         (Measure.prod_apply_symm (μ := μ) (ν := volume) hS).symm.trans (Measure.prod_apply hS)
     _ ≤ _ := by
-        rw [← lintegral_mul_const _ (hf.lowerSemicontinuous_iSup_edist_div _).measurable]
-        exact lintegral_mono fun x ↦ hf.volume_setOf_mem_thickening_sdiff_le r x
+        rw [← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+        exact lintegral_mono fun x ↦ volume_setOf_mem_thickening_sdiff_le f r x
 
 /-- **The coarea inequality for the lower outer Minkowski content.** For a Lipschitz function `f`
 and a finite Borel measure `μ`, the integral over the levels `t` of the lower outer Minkowski
@@ -113,7 +113,7 @@ theorem LipschitzWith.lintegral_lowerOuterMinkowskiContent_le [IsFiniteMeasure �
         simp only [div_eq_mul_inv]
         rw [lintegral_mul_const' _ _ (by simpa using hρ0 n), ← div_eq_mul_inv]
         refine ENNReal.div_le_of_le_mul ?_
-        simpa only [hρE] using hfc.lintegral_measure_thickening_sdiff_le (μ := μ) (ρ n)
+        simpa only [hρE] using hfc.measurable.lintegral_measure_thickening_sdiff_le (μ := μ) (ρ n)
     _ = ∫⁻ x, localLipschitzConstant f x ∂μ := by
         simp_rw [hlocal]
         rw [lintegral_iInf hLmeas hLanti hLfin]

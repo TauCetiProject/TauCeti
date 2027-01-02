@@ -50,8 +50,8 @@ Lipschitz constant of a continuous map a Borel function, so that it can be integ
   `d(f y, f x) ≤ C d(y, x)` for `y` near `x`.
 * `LipschitzWith.localLipschitzConstant_comp_le` and `ContinuousAt.localLipschitzConstant_mul_le`:
   composition with a Lipschitz map, and the Leibniz rule for products.
-* `TauCeti.localLipschitzConstant_min_max_zero_mul_self_le`: the chain rule for the square of the
-  truncation of a real function to `[0, N]`.
+* `TauCeti.localLipschitzConstant_min_max_zero_mul_self_le`: the bound `|D(w²)| ≤ 2 w |Df|` for the
+  truncation `w = min (max f 0) N` of a real function `f` to `[0, N]`, where `|Df|` is finite.
 * `TauCeti.localLipschitzConstant_eq_iInf_iSup` and
   `Continuous.lowerSemicontinuous_iSup_edist_div`: the local Lipschitz constant of a continuous map
   is a countable infimum of lower semicontinuous functions.
@@ -256,8 +256,8 @@ theorem _root_.ContinuousAt.localLipschitzConstant_mul_le {R : Type*}
         rw [mul_comm ‖g x‖ₑ]
         gcongr
 
-/-- The chain rule for the square of the truncation of a real function to `[0, N]`, at a point where
-the local Lipschitz constant is finite. -/
+/-- With `w = min (max f 0) N` the truncation of a real function `f` to `[0, N]`,
+`|D(w²)| ≤ 2 w |Df|` at a point where the local Lipschitz constant of `f` is finite. -/
 theorem localLipschitzConstant_min_max_zero_mul_self_le {f : X → ℝ}
     (hf : localLipschitzConstant f x ≠ ∞) (N : ℝ≥0) :
     localLipschitzConstant (fun y ↦ min (max (f y) 0) N * min (max (f y) 0) N) x ≤

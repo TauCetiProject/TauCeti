@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Calculus.Deriv.NormalShift
@@ -12,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -297,23 +297,23 @@ private theorem mem_closure_side_of_cdf_lt {y c : ℝ} (hw : 0 < w)
     mem_closure_of_tendsto ((hp.comp continuous_neg).continuousWithinAt) (he.mono fun _ h ↦ h.2)⟩
 
 /-- **Gaussian lower Minkowski content with limiting side mass.** For an even hypograph in
-a strip of half-width `w`, the lower growth rate of its open neighborhoods is at least twice
-the half-boundary integral plus `2 φ(w) c`, where `c` is the limiting Gaussian mass of a
+a strip of half-width `w`, the lower outer Gaussian Minkowski content is at least twice the
+half-boundary integral plus `2 φ(w) c`, where `c` is the limiting Gaussian mass of a
 vertical section. The endpoint sections themselves need not belong to the set. This also
 covers `c = 0`, when the profile tends to minus infinity at the sides. -/
-theorem _root_.MeasurableSet.two_mul_boundaryIntegral_add_le_liminf_stdGaussian_thickening_sdiff
+theorem _root_.MeasurableSet.two_mul_boundaryIntegral_add_le_lowerOuterMinkowskiContent_stdGaussian
     (hA : MeasurableSet A) (hw : 0 < w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
     (hf : ∀ x ∈ Ioo (-w) w, ∀ y, !₂[x, y] ∈ A ↔ y ≤ f x)
     (heven : ∀ x ∈ Ioo (-w) w, f (-x) = f x) {c : ℝ}
     (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c)) :
     ENNReal.ofReal (2 * (boundaryIntegral w f 0 + c * gaussianPDFReal 0 1 w)) ≤
-      liminf (fun h : ℝ ↦ stdGaussian _ (thickening h A \ A) / ENNReal.ofReal h) (𝓝[>] 0) := by
+      TauCeti.MeasureTheory.lowerOuterMinkowskiContent (stdGaussian _) A := by
   have hc : c ≤ 1 := le_of_tendsto hlim (.of_forall fun _ ↦ cdf_le_one _ _)
   have ht : Continuous fun b : ℝ ↦
       ENNReal.ofReal (2 * (boundaryIntegral w f 0 + b * gaussianPDFReal 0 1 w)) :=
     ENNReal.continuous_ofReal.comp (by fun_prop : Continuous fun b : ℝ ↦
       2 * (boundaryIntegral w f 0 + b * gaussianPDFReal 0 1 w))
-  rw [← TauCeti.MeasureTheory.liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div]
+  rw [TauCeti.MeasureTheory.lowerOuterMinkowskiContent_eq_liminf_cthickening]
   refine le_of_tendsto (ht.continuousWithinAt (x := c) (s := Iio c)) ?_
   filter_upwards [self_mem_nhdsWithin] with b (hb : b < c)
   let S := {y | cdf (gaussianReal 0 1) y ≤ b}

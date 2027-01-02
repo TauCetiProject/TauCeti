@@ -23,8 +23,8 @@ integral over `X`.
 
 * `Measurable.measurableSet_setOf_mem_thickening_sdiff`: joint measurability of the shells, for a
   measurable function with values in a second-countable linear order.
-* `Continuous.volume_setOf_mem_thickening_sdiff_le`: for a continuous real function, the levels `t`
-  for which `x` lies in the shell around `{f > t}` have length at most `r` times the supremum of the
+* `TauCeti.volume_setOf_mem_thickening_sdiff_le`: for any real function, the levels `t` for which
+  `x` lies in the shell around `{f > t}` have length at most `r` times the supremum of the
   difference quotients of `f` at `x` at distance less than `r`.
 -/
 
@@ -55,10 +55,9 @@ theorem _root_.Measurable.measurableSet_setOf_mem_thickening_sdiff {α : Type*} 
 
 /-- The levels `t` for which `x` lies in the shell of radius `r` around `{f > t}` fill a set of
 length at most `r` times the supremum of the difference quotients of `f` at `x` at distance less
-than `r`. -/
--- The prefix `_root_` keeps `edist` from resolving to `Continuous.edist` in the statement.
-theorem _root_.Continuous.volume_setOf_mem_thickening_sdiff_le {f : X → ℝ}
-    (hf : Continuous f) (r : ℝ) (x : X) :
+than `r`. No regularity of `f` is needed: the supremum is infinite if `f y ≠ f x` for some `y` at
+distance `0` from `x`. -/
+theorem TauCeti.volume_setOf_mem_thickening_sdiff_le (f : X → ℝ) (r : ℝ) (x : X) :
     volume {t : ℝ | x ∈ thickening r {y | t < f y} \ {y | t < f y}} ≤
       (⨆ (y : X) (_ : edist y x < ENNReal.ofReal r), edist (f y) (f x) / edist y x) *
         ENNReal.ofReal r := by
@@ -70,15 +69,22 @@ theorem _root_.Continuous.volume_setOf_mem_thickening_sdiff_le {f : X → ℝ}
     have hxt : f x ≤ t := not_lt.1 ht.2
     have hty : t' < f y := hy
     rw [edist_comm] at hxy
+    have hL : edist (f y) (f x) / edist y x ≤ L :=
+      le_iSup₂ (f := fun y (_ : edist y x < ENNReal.ofReal r) ↦
+        edist (f y) (f x) / edist y x) y hxy
     calc edist t t' ≤ edist (f y) (f x) := by
           simp only [edist_comm (f y), edist_dist]
           exact ENNReal.ofReal_le_ofReal (dist_le_dist_of_le hxt htt' hty.le)
-      _ ≤ edist (f y) (f x) / edist y x * edist y x := by
-          rw [ENNReal.div_mul_cancel' (fun h ↦ ((EMetric.inseparable_iff.2 h).map hf).edist_eq_zero)
-            fun h ↦ absurd h hxy.ne_top]
-      _ ≤ L * ENNReal.ofReal r :=
-          mul_le_mul' (le_iSup₂ (f := fun y (_ : edist y x < ENNReal.ofReal r) ↦
-            edist (f y) (f x) / edist y x) y hxy) hxy.le
+      _ ≤ edist (f y) (f x) / edist y x * ENNReal.ofReal r := by
+          rcases eq_or_ne (edist (f y) (f x)) 0 with h0 | h0
+          · simp [h0]
+          rcases eq_or_ne (edist y x) 0 with h | h
+          · rw [h, ENNReal.div_zero h0, ENNReal.top_mul (pos_of_gt hxy).ne']
+            exact le_top
+          · calc edist (f y) (f x) = edist (f y) (f x) / edist y x * edist y x :=
+                  (ENNReal.div_mul_cancel h hxy.ne_top).symm
+              _ ≤ _ := by gcongr
+      _ ≤ L * ENNReal.ofReal r := by gcongr
   refine (Real.volume_le_diam _).trans (ediam_le fun t ht t' ht' ↦ ?_)
   rcases le_total t t' with h | h
   · exact key ht ht' h
