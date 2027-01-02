@@ -62,9 +62,6 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
   objects over a preorder of families.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectAbutmentIso`: for `ι' = EInt` and `Φ.obj ⊥`
   zero, the abutment is the total Čech cohomology of `Φ.obj ⊤`.
-* `TauCeti.CategoryTheory.cechTotalSpectralSequenceDiagramIso Φ E hE`: for `ι' = EInt`, the diagram
-  of spectral sequences is the diagram of spectral objects followed by the spectral sequence
-  functor.
 * `TauCeti.CategoryTheory.cechTotalSpectralSequence Φ E hE`: for `ι' = EInt`, the colimit of the
   spectral sequences over the preorder of families.
 
@@ -543,18 +540,20 @@ end Abutment
 
 open Abelian.SpectralObject in
 /-- The spectral sequences of the total Čech complexes of `Φ : EInt ⥤ (Cᵒᵖ ⥤ CochainComplex A ℤ)`
-on a preorder of families, ordered towards refinements. Transition maps are induced by any raw
-refinement, on every page. -/
-@[expose, implicit_reducible, simps obj]
-def cechTotalSpectralSequenceDiagram : J ⥤ E₂CohomologicalSpectralSequence A where
-  obj j := (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence
-  map f := spectralSequenceMap coreE₂Cohomological ((cechTotalSpectralObjectDiagram Φ E hE).map f)
-  map_id j := by
-    rw [CategoryTheory.Functor.map_id]
-    exact spectralSequenceMap_id _
-  map_comp f g := by
-    rw [CategoryTheory.Functor.map_comp]
-    exact spectralSequenceMap_comp _ _ _
+on a preorder of families, ordered towards refinements: the diagram of spectral objects
+`cechTotalSpectralObjectDiagram` followed by the functor sending a spectral object to its spectral
+sequence. Transition maps are induced by any raw refinement, on every page. -/
+@[expose, implicit_reducible]
+def cechTotalSpectralSequenceDiagram : J ⥤ E₂CohomologicalSpectralSequence A :=
+  cechTotalSpectralObjectDiagram Φ E hE ⋙ spectralSequenceFunctor coreE₂Cohomological
+
+/-- The spectral sequence of a family in the diagram `cechTotalSpectralSequenceDiagram` is the
+spectral sequence of the spectral object of its total Čech complexes. -/
+@[simp]
+lemma cechTotalSpectralSequenceDiagram_obj (j : J) :
+    (cechTotalSpectralSequenceDiagram Φ E hE).obj j =
+      (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence :=
+  rfl
 
 open Abelian.SpectralObject in
 /-- Any refinement between comparable families computes the transition maps of the diagram of
@@ -562,30 +561,8 @@ spectral sequences, on every page. -/
 lemma cechTotalSpectralSequenceDiagram_map {i j : J} (f : i ⟶ j) (φ : E j ⟶ E i) :
     (cechTotalSpectralSequenceDiagram Φ E hE).map f =
       spectralSequenceMap coreE₂Cohomological (cechTotalSpectralObjectMap Φ φ) := by
-  dsimp only [cechTotalSpectralSequenceDiagram]
+  dsimp only [cechTotalSpectralSequenceDiagram, Functor.comp_map, spectralSequenceFunctor_map]
   rw [cechTotalSpectralObjectDiagram_map Φ E hE f φ]
-
-open Abelian.SpectralObject in
-/-- The diagram of spectral sequences `cechTotalSpectralSequenceDiagram` is the diagram of spectral
-objects `cechTotalSpectralObjectDiagram` followed by the functor sending a spectral object to its
-spectral sequence. Its components are identities. -/
-def cechTotalSpectralSequenceDiagramIso :
-    cechTotalSpectralSequenceDiagram Φ E hE ≅
-      cechTotalSpectralObjectDiagram Φ E hE ⋙ spectralSequenceFunctor coreE₂Cohomological :=
-  NatIso.ofComponents (fun j ↦ Iso.refl (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence)
-    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
-
-@[simp]
-lemma cechTotalSpectralSequenceDiagramIso_hom_app (j : J) :
-    (cechTotalSpectralSequenceDiagramIso Φ E hE).hom.app j =
-      𝟙 (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence :=
-  (rfl)
-
-@[simp]
-lemma cechTotalSpectralSequenceDiagramIso_inv_app (j : J) :
-    (cechTotalSpectralSequenceDiagramIso Φ E hE).inv.app j =
-      𝟙 (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence :=
-  (rfl)
 
 variable [HasColimitsOfShape J A] [HasExactColimitsOfShape J A]
 

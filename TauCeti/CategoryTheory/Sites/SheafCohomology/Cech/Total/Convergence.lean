@@ -155,9 +155,8 @@ def cechTotalSpectralSequenceIso (Φ : EInt ⥤ (Cᵒᵖ ⥤ CochainComplex A �
     (E : J → FormalCoproduct.{w} C) (hE : ∀ ⦃i j : J⦄, i ≤ j → Nonempty (E j ⟶ E i)) :
     cechTotalSpectralSequence Φ E hE ≅
       (cechHypercohomologySpectralObject Φ E hE).spectralSequence coreE₂Cohomological :=
-  HasColimit.isoOfNatIso (cechTotalSpectralSequenceDiagramIso Φ E hE) ≪≫
-    (preservesColimitIso (spectralSequenceFunctor coreE₂Cohomological)
-      (cechTotalSpectralObjectDiagram Φ E hE)).symm
+  (preservesColimitIso (spectralSequenceFunctor coreE₂Cohomological)
+    (cechTotalSpectralObjectDiagram Φ E hE)).symm
 
 /-- The identification `cechTotalSpectralSequenceIso` is compatible with the structure maps from
 the families: after the inclusion of the spectral sequence of a family into the pagewise colimit,
@@ -170,10 +169,8 @@ lemma ι_cechTotalSpectralSequenceIso_hom (Φ : EInt ⥤ (Cᵒᵖ ⥤ CochainCom
         (cechTotalSpectralSequenceIso Φ E hE).hom =
       spectralSequenceMap coreE₂Cohomological
         (colimit.ι (cechTotalSpectralObjectDiagram Φ E hE) j) := by
-  rw [cechTotalSpectralSequenceIso, Iso.trans_hom, Iso.symm_hom,
-    HasColimit.ι_isoOfNatIso_hom_assoc, ι_preservesColimitIso_inv, spectralSequenceFunctor_map,
-    cechTotalSpectralSequenceDiagramIso_hom_app]
-  exact Category.id_comp _
+  rw [cechTotalSpectralSequenceIso, Iso.symm_hom]
+  exact ι_preservesColimitIso_inv _ _ j
 
 variable {E : J → FormalCoproduct.{w} C} {hE : ∀ ⦃i j : J⦄, i ≤ j → Nonempty (E j ⟶ E i)}
   {Φ : EInt ⥤ (Cᵒᵖ ⥤ CochainComplex A ℤ)} (hΦ : IsZero (Φ.obj ⊥))

@@ -37,10 +37,6 @@ colimit of the spectral sequences. This is how the spectral sequence of a direct
 filtered complexes with uniformly bounded filtrations, such as the Čech hypercohomology of a
 bounded-below complex as a colimit over covers, is shown to converge.
 
-## Main definitions
-
-* `CategoryTheory.Abelian.SpectralObject.hFunctor n`: the functor `X ↦ X.H n`.
-
 ## Main results
 
 * `CategoryTheory.Abelian.SpectralObject.hasColimitsOfShape`: spectral objects have colimits of
@@ -64,13 +60,6 @@ variable {C : Type*} [Category* C] [Abelian C]
 section Category
 
 variable {ι : Type*} [Category* ι]
-
-/-- The functor sending a spectral object `X` to its functor `H^n`, and a morphism of spectral
-objects to its component in degree `n`. -/
-@[expose, simps]
-def hFunctor (n : ℤ) : SpectralObject C ι ⥤ ComposableArrows ι 1 ⥤ C where
-  obj X := X.H n
-  map φ := φ.hom n
 
 section Colimit
 
@@ -230,17 +219,11 @@ theorem HasConvergenceBounds.of_isColimit {n a b : ℤ}
   -- the map of colimits induced by the isomorphisms `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)`
   let α := twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ j)) (homOfLE (le_top : (j : EInt) ≤ ⊤))
     (homOfLE bot_le) (Subsingleton.elim _ _)
-  have (k : J) : IsIso (((F.obj k).H n).map α) := (h k).isIso_H_map j hj
-  let e₀ (k : J) := asIso (((F.obj k).H n).map α)
-  let e := IsColimit.coconePointsIsoOfNatIso (hsD n _) (hsD n _)
-    (NatIso.ofComponents e₀
-      fun f ↦ (((F.map f).hom n).naturality α).symm)
-  have : e.hom = (s.pt.H n).map α :=
-    (hsD n _).hom_ext fun k ↦ by
-      rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
-      exact ((s.ι.app k).hom n).naturality _
-  rw [← this]
-  exact e.isIso_hom
+  exact MorphismProperty.IsStableUnderColimitsOfShape.condition
+    (W := MorphismProperty.isomorphisms C) _ _ _ _ (hsD n _) (hsD n _)
+    { app k := ((F.obj k).H n).map α
+      naturality _ _ f := (((F.map f).hom n).naturality α).symm }
+    (fun k ↦ (h k).isIso_H_map j hj) _ fun k ↦ (((s.ι.app k).hom n).naturality α).symm
 
 end Convergence
 
