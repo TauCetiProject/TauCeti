@@ -61,7 +61,8 @@ open MvPolynomial
 
 namespace Module.Basis
 
-variable {ι κ μ A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] [Fintype μ] [Nonempty μ]
+variable {ι κ μ A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+  [Fintype μ] [Nonempty μ]
 
 /-- Let `e` be a finite nonempty basis of the commutative `A`-algebra `B`. Suppose that finitely
 many polynomials `q_j` over `A` without constant term, in more than `∑ (deg q_j) ^ n` variables,
