@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.NumberTheory.Quaternion.Adelic.FinitePlace
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.GroupTheory.DoubleCoset.Mass
 import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 
@@ -47,6 +48,7 @@ classes,
 * `TauCeti.QuaternionAlgebra.levelArithmetic_mul_of_mem`,
   `TauCeti.QuaternionAlgebra.levelArithmetic_finiteAdelicUnitEmbedding_mul`: dependence on the
   double coset.
+* `TauCeti.QuaternionAlgebra.levelArithmetic_conj_smul`: conjugating the level.
 * `TauCeti.QuaternionAlgebra.comap_unitsMap_algebraMap_levelArithmetic`:
   `Kˣ ∩ Γ_{x,U} = Kˣ ∩ U`.
 * `TauCeti.QuaternionAlgebra.relIndex_mul_natCard_levelUnits_levelScalars`: the order of `Γ_{x,U}`
@@ -131,6 +133,32 @@ theorem levelArithmetic_one :
   ext; simp
 
 variable (x) in
+/-- The whole group as level gives all rational units. -/
+@[simp]
+theorem levelArithmetic_top : levelArithmetic x ⊤ = ⊤ := by
+  ext; simp
+
+variable (x) in
+/-- When `R` is not a field, the trivial level gives only the identity. -/
+theorem levelArithmetic_bot (hR : ¬IsField R) : levelArithmetic x ⊥ = ⊥ := by
+  ext γ
+  simp [mul_assoc, inv_mul_eq_one,
+    map_eq_one_iff _ (finiteAdelicUnitEmbedding_injective R a b hR)]
+
+/-- Every finite idele is a scalar of the whole group. -/
+@[simp]
+theorem levelScalars_top : levelScalars (⊤ : Subgroup
+    ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]ˣ) = ⊤ :=
+  Subgroup.comap_top _
+
+/-- The trivial level has only the trivial scalar. -/
+@[simp]
+theorem levelScalars_bot : levelScalars (⊥ : Subgroup
+    ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]ˣ) = ⊥ := by
+  rw [levelScalars_def, MonoidHom.comap_bot, MonoidHom.ker_eq_bot_iff]
+  exact Units.map_injective algebraMap_injective
+
+variable (x) in
 /-- `Γ_{x,U}` is monotone in the level. -/
 @[gcongr]
 theorem levelArithmetic_mono (h : U' ≤ U) : levelArithmetic x U' ≤ levelArithmetic x U :=
@@ -156,6 +184,25 @@ theorem levelArithmetic_finiteAdelicUnitEmbedding_mul (γ : ℍ[K,a,b]ˣ) :
   simp [Subgroup.map_equiv_eq_comap_symm, mul_assoc]
 
 variable (x U) in
+/-- **Conjugating the level.** `Γ_{x, yUy⁻¹} = Γ_{xy,U}`. -/
+@[simp]
+theorem levelArithmetic_conj_smul
+    (y : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]ˣ) :
+    levelArithmetic x (MulAut.conj y • U) = levelArithmetic (x * y) U := by
+  rw [levelArithmetic, levelArithmetic, conj_mul_smul]
+
+variable (U) in
+/-- Conjugate levels have the same scalars. -/
+@[simp]
+theorem levelScalars_conj_smul
+    (y : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]ˣ) :
+    levelScalars (MulAut.conj y • U) = levelScalars U := by
+  ext z
+  rw [mem_levelScalars_iff, mem_levelScalars_iff, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
+    ← map_inv, MulAut.smul_def, MulAut.conj_apply, inv_inv, mul_assoc,
+    (Algebra.commute_unitsMap_algebraMap_left z y).eq, inv_mul_cancel_left]
+
+variable (x U) in
 /-- The diagonal image of `Γ_{x,U}` is the intersection of the diagonal image of `Dˣ` with
 `x U x⁻¹`. -/
 theorem map_levelArithmetic :
@@ -169,12 +216,9 @@ theorem comap_unitsMap_algebraMap_levelArithmetic :
     (levelArithmetic x U).comap (Units.map (algebraMap K ℍ[K,a,b] : K →* _)) =
       (levelScalars U).comap (FiniteAdeleRing.unitEmbedding R K) := by
   ext c
-  have h : Commute (Units.map (algebraMap (FiniteAdeleRing R K)
-      ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b] : FiniteAdeleRing R K →* _)
-        (FiniteAdeleRing.unitEmbedding R K c)) x :=
-    Units.ext (Algebra.commutes _ _)
   rw [Subgroup.mem_comap, Subgroup.mem_comap, mem_levelArithmetic_iff, mem_levelScalars_iff,
-    finiteAdelicUnitEmbedding_unitsMap_algebraMap, mul_assoc, h.eq, inv_mul_cancel_left]
+    finiteAdelicUnitEmbedding_unitsMap_algebraMap, mul_assoc,
+    (Algebra.commute_unitsMap_algebraMap_left _ x).eq, inv_mul_cancel_left]
 
 /-- If the scalars of `U` are integral units, for instance if `U` is compact, then
 `Kˣ ∩ Γ_{x,U}` consists of units of `R`, and the order of `Γ_{x,U}` is the product of
@@ -252,12 +296,10 @@ theorem relIndex_mul_finsum_inv_relIndex_levelArithmetic (hle : U' ≤ U) [U'.Is
   let s : Kˣ →* ℍ[K,a,b]ˣ := Units.map (algebraMap K ℍ[K,a,b] : K →* _)
   let ι := finiteAdelicUnitEmbedding R a b
   have hι : Function.Injective ι := finiteAdelicUnitEmbedding_injective R a b hR
-  have hN : (s.range.map ι).Normal := ⟨by
-    rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩ g
-    convert Subgroup.mem_map_of_mem ι (MonoidHom.mem_range.2 ⟨z, rfl⟩) using 1
-    rw [mul_inv_eq_iff_eq_mul]
-    simp only [ι, s, finiteAdelicUnitEmbedding_unitsMap_algebraMap]
-    exact Units.ext (Algebra.commutes _ _).symm⟩
+  have hN : (s.range.map ι).Normal := Subgroup.normal_of_le_center <| by
+    rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
+    rw [finiteAdelicUnitEmbedding_unitsMap_algebraMap]
+    exact Subgroup.range_unitsMap_algebraMap_le_center _ _ ⟨_, rfl⟩
   have key := relIndex_mul_finsum_doubleCoset_inv_relIndex (Subgroup.map_le_range ι s.range) hle
     c hc c' hc'
   have hidx (V : Subgroup ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]ˣ) (x) :

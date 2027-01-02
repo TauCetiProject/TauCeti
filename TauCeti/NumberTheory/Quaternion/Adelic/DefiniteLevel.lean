@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Adelic.LevelArithmetic
 public import TauCeti.NumberTheory.Quaternion.Definite
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Algebra.Central.Conjugation
+import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
@@ -63,29 +65,6 @@ variable {F : Type*} [Field F] [NumberField F] {a b : F}
     ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ a,algebraMap F _ b]]
   {U : Subgroup ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ a,algebraMap F _ b]ˣ}
 
-/-- If `a, b < 0`, the real quaternions of `ℍ[ℝ,a,b]` of reduced norm at most `c` have bounded
-coordinates. -/
-private theorem exists_forall_abs_equivTuple_le {a b : ℝ} (ha : a < 0) (hb : b < 0) (c : ℝ) :
-    ∃ r : ℝ, ∀ x : ℍ[ℝ,a,b], normForm a 0 b x ≤ c → ∀ k, |equivTuple a 0 b x k| ≤ r := by
-  have hab := mul_pos_of_neg_of_neg ha hb
-  refine ⟨√c + √(c / -a) + √(c / -b) + √(c / (a * b)), fun x hx k ↦ ?_⟩
-  rw [normForm_apply_coordinates] at hx
-  have h₀ := sq_nonneg x.re
-  have h₁ := mul_nonneg (neg_nonneg.2 ha.le) (sq_nonneg x.imI)
-  have h₂ := mul_nonneg (neg_nonneg.2 hb.le) (sq_nonneg x.imJ)
-  have h₃ := mul_nonneg hab.le (sq_nonneg x.imK)
-  have hre : |x.re| ≤ √c := Real.abs_le_sqrt (by linarith)
-  have hI : |x.imI| ≤ √(c / -a) :=
-    Real.abs_le_sqrt ((le_div_iff₀ (neg_pos.2 ha)).2 (by linarith))
-  have hJ : |x.imJ| ≤ √(c / -b) :=
-    Real.abs_le_sqrt ((le_div_iff₀ (neg_pos.2 hb)).2 (by linarith))
-  have hK : |x.imK| ≤ √(c / (a * b)) := Real.abs_le_sqrt ((le_div_iff₀ hab).2 (by linarith))
-  have := Real.sqrt_nonneg c
-  have := Real.sqrt_nonneg (c / -a)
-  have := Real.sqrt_nonneg (c / -b)
-  have := Real.sqrt_nonneg (c / (a * b))
-  fin_cases k <;> simp <;> linarith
-
 /-- **Discreteness for a totally definite quaternion algebra.** Only finitely many elements of a
 totally definite quaternion algebra `D` have bounded reduced norm at every real embedding and finite
 adelic image in a given compact subset of `D(𝔸ᶠ)`. -/
@@ -121,12 +100,8 @@ theorem IsTotallyDefinite.isFiniteRelIndex_levelArithmetic (h : IsTotallyDefinit
     (Units.map (algebraMap F ℍ[F,a,b] : F →* _)).range.IsFiniteRelIndex (levelArithmetic x U) := by
   have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F (FiniteAdeleRing (𝓞 F) F) a) 0
     (algebraMap F (FiniteAdeleRing (𝓞 F) F) b)
-  have hb : b ≠ 0 := by
-    obtain ⟨σ⟩ := (isTotallyDefinite_iff.1 h).2.1
-    rintro rfl
-    simpa using (isHamiltonAtAllRealEmbeddings_iff_forall_neg.1 h.isHamiltonAtAllRealEmbeddings σ).2
-  have : Algebra.IsCentral F ℍ[F,a,b] := isCentral_of_isLeftRegular_j_sq_or_isLeftRegular_discr
-    (IsRegular.of_ne_zero two_ne_zero).left (.inl (IsRegular.of_ne_zero hb).left)
+  have := isDomain_of_isTotallyDefinite h
+  have : Algebra.IsCentral F ℍ[F,a,b] := isCentral_of_isDomain
   refine Subgroup.isFiniteRelIndex_range_unitsMap_algebraMap_of_finite_conj fun d ↦ ?_
   let f := map a 0 b (algebraMap F (FiniteAdeleRing (𝓞 F) F)) rfl (map_zero _) rfl
   -- The conjugates have the reduced norm of `d`, and finite parts in the image of `U` under `g`.
@@ -151,10 +126,8 @@ theorem IsTotallyDefinite.finiteIndex_center_levelArithmetic (h : IsTotallyDefin
     (x : ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ a,algebraMap F _ b]ˣ) :
     (Subgroup.center (levelArithmetic x U)).FiniteIndex := by
   have := (h.isFiniteRelIndex_levelArithmetic hU x).to_finiteIndex_subgroupOf
-  refine Subgroup.finiteIndex_of_le
-    (H := (Units.map (algebraMap F ℍ[F,a,b] : F →* _)).range.subgroupOf (levelArithmetic x U)) ?_
-  rintro ⟨_, _⟩ ⟨z, rfl⟩
-  exact Subgroup.mem_center_iff.2 fun γ ↦ Subtype.ext (Units.ext (Algebra.commutes _ _).symm)
+  exact Subgroup.finiteIndex_of_le
+    (Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center (R := F) (levelArithmetic x U))
 
 variable (x : ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ a,algebraMap F _ b]ˣ)
 

@@ -11,11 +11,12 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.FiniteType
 import Mathlib.Algebra.Central.Basic
 import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Groups of units with finite conjugation orbits
 
-Let `D` be a finitely generated algebra whose centre is the commutative ring `K`, for example a
+Let `D` be a finitely generated algebra whose centre is the commutative semiring `K`, for example a
 finite-dimensional central algebra over a field. A subgroup `Γ` of `Dˣ` acts on `D` by conjugation,
 and the elements acting trivially are the scalars in `Γ`. If every orbit is finite, then `Γ` is
 finite modulo scalars (`Subgroup.isFiniteRelIndex_range_unitsMap_algebraMap_of_finite_conj`): the
@@ -27,28 +28,24 @@ public section
 open MulAction
 
 /-- **Finite conjugation orbits give a group finite modulo scalars.** Let `D` be a finitely
-generated faithful central algebra over a commutative ring `K`, and let `Γ` be a subgroup of `Dˣ`
-such that every `d : D` has finitely many conjugates `γ d γ⁻¹` with `γ ∈ Γ`. Then the scalars in `Γ`
-have finite index in `Γ`. -/
+generated faithful central algebra over a commutative semiring `K`, and let `Γ` be a subgroup of
+`Dˣ` such that every `d : D` has finitely many conjugates `γ d γ⁻¹` with `γ ∈ Γ`. Then the scalars
+in `Γ` have finite index in `Γ`. -/
 theorem Subgroup.isFiniteRelIndex_range_unitsMap_algebraMap_of_finite_conj {K D : Type*}
-    [CommRing K] [Ring D] [Algebra K D] [FaithfulSMul K D] [Algebra.IsCentral K D]
+    [CommSemiring K] [Semiring D] [Algebra K D] [FaithfulSMul K D] [Algebra.IsCentral K D]
     [Algebra.FiniteType K D] {Γ : Subgroup Dˣ}
     (h : ∀ d : D, {x | ∃ γ ∈ Γ, (γ : D) * d * (γ⁻¹ : Dˣ) = x}.Finite) :
     (Units.map (algebraMap K D : K →* D)).range.IsFiniteRelIndex Γ := by
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := K) (A := D)
   let S (d : D) : Subgroup Dˣ := (stabilizer (ConjAct Dˣ) d).comap ConjAct.toConjAct.toMonoidHom
   have hS (d : D) : (S d).IsFiniteRelIndex Γ := by
-    -- The index of the stabilizer of `d` in `Γ` is the number of conjugates of `d` under `Γ`.
     let T : Subgroup (ConjAct Dˣ) := Γ.map ConjAct.toConjAct.toMonoidHom
     have hfin : (orbit T d).Finite := (h d).subset <| by
       rintro _ ⟨⟨_, γ, hγ, rfl⟩, rfl⟩
       exact ⟨γ, hγ, (ConjAct.units_smul_def _ _).symm⟩
-    have := hfin.to_subtype
-    have hne : (stabilizer T d).index ≠ 0 := by
-      rw [index_stabilizer]
-      exact (Set.ncard_pos hfin).2 (nonempty_orbit d) |>.ne'
-    rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.relIndex_comap]
-    exact hne
+    rwa [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.relIndex_comap,
+      ← Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.isFiniteRelIndex_iff_finiteIndex,
+      stabilizer_subgroupOf, ← finite_orbit_iff_finiteIndex_stabilizer]
   have hinf : (⨅ d : s, S d).IsFiniteRelIndex Γ :=
     ⟨Subgroup.relIndex_iInf_ne_zero fun d ↦ (hS d).relIndex_ne_zero⟩
   refine Subgroup.isFiniteRelIndex_of_le_left (H := ⨅ d : s, S d) Γ fun u hu ↦ ?_
