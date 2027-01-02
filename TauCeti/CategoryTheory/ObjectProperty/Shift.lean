@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
+public import Mathlib.CategoryTheory.Shift.ShiftSequence
 import Mathlib.CategoryTheory.Shift.Adjunction
 
 /-!
@@ -21,6 +22,10 @@ functor commuting with shifts is stable under shifts
 triangulated subcategory structure on the essential image of a full triangle functor. It is enough
 that an adjoint of the functor commutes with shifts by an additive group.
 
+For a functor `G` with a shift sequence and a property `P` closed under isomorphisms, `P` holds for
+`(G.shift n).obj (X⟦a⟧)` if and only if it holds for `(G.shift (a + n)).obj X`
+(`CategoryTheory.Functor.prop_shift_obj_shift_iff`).
+
 ## Main results
 
 * `CategoryTheory.ObjectProperty.map_shiftClosure`: images commute with shift closures.
@@ -28,6 +33,9 @@ that an adjoint of the functor commutes with shifts by an additive group.
   shifts is stable under shifts.
 * `CategoryTheory.Functor.essImage_isStableUnderShift`: the essential image of a functor
   commuting with shifts is stable under shifts.
+* `CategoryTheory.Functor.prop_shift_obj_shift_iff` and
+  `CategoryTheory.Functor.prop_shift_zero_obj_iff`: a property of the values of a shift sequence,
+  for a shifted object and in degree `0`.
 * `CategoryTheory.Adjunction.essImage_leftAdjoint_isStableUnderShift`,
   `CategoryTheory.Adjunction.essImage_rightAdjoint_isStableUnderShift`: the essential image of an
   adjoint of such a functor is stable under shifts.
@@ -75,6 +83,25 @@ instance essImage_isStableUnderShift (F : C ⥤ D) [F.CommShift A] :
     F.essImage.IsStableUnderShift A := by
   rw [← ObjectProperty.map_top]
   infer_instance
+
+section ShiftSequence
+
+variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddMonoid A] [HasShift C A]
+  (G : C ⥤ D) [G.ShiftSequence A] (P : ObjectProperty D) [P.IsClosedUnderIsomorphisms]
+
+/-- For a functor `G` with a shift sequence, the value of `G.shift n` at `X⟦a⟧` satisfies a property
+closed under isomorphisms if and only if the value of `G.shift (a + n)` at `X` does. -/
+lemma prop_shift_obj_shift_iff {a n n' : A} (h : a + n = n') (X : C) :
+    P ((G.shift n).obj (X⟦a⟧)) ↔ P ((G.shift n').obj X) :=
+  -- `(shiftFunctor C a ⋙ G.shift n).obj X` is `(G.shift n).obj (X⟦a⟧)` by definition.
+  P.prop_iff_of_iso ((G.shiftIso a n n' h).app X)
+
+/-- For a functor `G` with a shift sequence, the value of `G.shift 0` at `X` satisfies a property
+closed under isomorphisms if and only if the value of `G` does. -/
+lemma prop_shift_zero_obj_iff (X : C) : P ((G.shift (0 : A)).obj X) ↔ P (G.obj X) :=
+  P.prop_iff_of_iso ((G.isoShiftZero A).app X)
+
+end ShiftSequence
 
 end CategoryTheory.Functor
 

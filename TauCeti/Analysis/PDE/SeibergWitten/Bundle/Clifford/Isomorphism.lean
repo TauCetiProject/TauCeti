@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -62,8 +64,12 @@ The fibre maps `C_x` and `τ_x` are smooth bundle maps
 ## Main results
 
 * `TauCeti.SpinCStructure.fiberOrientation_map_repr`,
-  `TauCeti.SpinCStructure.map_vectorFrame_hodgeStar`: the fibre orientation in a frame, and the
-  Hodge stars in a frame.
+  `TauCeti.SpinCStructure.map_vectorFrame_fiberOrientation`,
+  `TauCeti.SpinCStructure.map_vectorFrame_hodgeStar`,
+  `TauCeti.SpinCStructure.hodgeStar_map_vectorFrame_of_mem_selfDualForms`: the fibre
+  orientation in a frame, the Hodge stars in a frame, and self-dual forms in a frame.
+* `TauCeti.SpinCStructure.inner_map_vectorFrame_alternatingFormEquiv_symm_ιMulti`: an alternating
+  form in a frame.
 * `TauCeti.SpinCStructure.smul_add_hodgeStar_mem_selfDualForms`: `(α + ⋆α) / 2` is self-dual.
 * `TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`: the quadratic two-form is
   self-dual.
@@ -143,6 +149,15 @@ theorem fiberOrientation_map_repr (s : SpinCStructure F E 4) {x : X} (p : s.P x)
   ext v
   simp
 
+omit [Fact (finrank ℝ V = 4)] in
+/-- The frame `κ_p : E x ≃ V` of a point `p` over `x` carries the orientation of `E x` induced by
+`s` to the model orientation `o`. -/
+theorem map_vectorFrame_fiberOrientation (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
+    Orientation.map (Fin 4) (s.vectorFrame b p).toLinearEquiv
+      (s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x) = o := by
+  rw [fiberOrientation_map_repr s p]
+  exact (Orientation.map (Fin 4) (s.vectorFrame b p).toLinearEquiv).apply_symm_apply o
+
 variable [∀ x, Fact (finrank ℝ (E x) = 4)]
 
 /-- The dimension `Fact` makes the fibres finite-dimensional. -/
@@ -208,12 +223,31 @@ theorem inner_map_vectorFrame_map_vectorFrame (s : SpinCStructure F E 4) {x : X}
       exteriorPower.map 2 (s.vectorFrame b p).toLinearMap z⟫_ℝ = ⟪y, z⟫_ℝ :=
   exteriorPower.inner_map_map (s.vectorFrame b p).toLinearIsometry y z
 
+/-- **An alternating form in a frame**: the two-vector representing an alternating form `α` on
+`E x`, carried to `V` by `⋀² κ_p`, pairs with `κ_p u ∧ κ_p w` to `α (u, w)`. -/
+theorem inner_map_vectorFrame_alternatingFormEquiv_symm_ιMulti (s : SpinCStructure F E 4) {x : X}
+    (p : s.P x) (α : E x [⋀^Fin 2]→L[ℝ] ℝ) (u w : E x) :
+    ⟪exteriorPower.map 2 (s.vectorFrame b p).toLinearMap ((alternatingFormEquiv (E x) 2).symm α),
+      exteriorPower.ιMulti ℝ 2 ![s.vectorFrame b p u, s.vectorFrame b p w]⟫_ℝ = α ![u, w] := by
+  rw [← Matrix.comp_vec2]
+  refine (congrArg _ (exteriorPower.map_apply_ιMulti (s.vectorFrame b p).toLinearMap
+    ![u, w]).symm).trans ?_
+  rw [inner_map_vectorFrame_map_vectorFrame, inner_alternatingFormEquiv_symm_ιMulti]
+
+/-- `⋀² κ_p` carries a self-dual form of `E x` to a fixed point of the Hodge star of `V`:
+`⋆ (⋀² κ_p α) = ⋀² κ_p α`. -/
+theorem hodgeStar_map_vectorFrame_of_mem_selfDualForms (s : SpinCStructure F E 4) {x : X}
+    (p : s.P x) {α : ⋀[ℝ]^2 (E x)} (hα : α ∈ Λ⁺[s, x]) :
+    o.hodgeStar hkl (exteriorPower.map 2 (s.vectorFrame b p).toLinearMap α) =
+      exteriorPower.map 2 (s.vectorFrame b p).toLinearMap α := by
+  rw [← map_vectorFrame_hodgeStar, (mem_selfDualForms_iff s).1 hα]
+
 /-- `⋀² κ_p` maps the self-dual forms of `E x` to those of `V`. -/
 theorem map_vectorFrame_mem_eigenspace_hodgeStar (s : SpinCStructure F E 4) {x : X}
     (p : s.P x) {α : ⋀[ℝ]^2 (E x)} (hα : α ∈ Λ⁺[s, x]) :
     exteriorPower.map 2 (s.vectorFrame b p).toLinearMap α ∈ Λ⁺V := by
-  rw [mem_selfDualForms_iff] at hα
-  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap, ← map_vectorFrame_hodgeStar, hα]
+  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap,
+    hodgeStar_map_vectorFrame_of_mem_selfDualForms s p hα]
 
 /-- `⋀² κ_p⁻¹` maps the self-dual forms of `V` to those of `E x`. -/
 theorem map_vectorFrame_symm_mem_selfDualForms (s : SpinCStructure F E 4) {x : X}
@@ -266,8 +300,7 @@ theorem norm_cliffordRestriction_apply_of_mem_selfDualForms (s : SpinCStructure 
     {α : ⋀[ℝ]^2 (E x)} (hα : α ∈ Λ⁺[s, x]) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     ‖s.cliffordRestriction o hQ b ρ hρ x α ψ‖ = √2 * ‖α‖ * ‖ψ‖ := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  have hα' := map_vectorFrame_mem_eigenspace_hodgeStar s p hα
-  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap] at hα'
+  have hα' := hodgeStar_map_vectorFrame_of_mem_selfDualForms s p hα
   rw [cliffordRestriction_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
     LinearIsometryEquiv.norm_map, ← (toPositiveHalfSpinors o hQ b ρ hρ).norm_map ψ,
     ← exteriorPower.norm_map_linearIsometryEquiv (s.vectorFrame b p) α]

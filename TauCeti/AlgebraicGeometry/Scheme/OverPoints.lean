@@ -15,9 +15,10 @@ public import Mathlib.CategoryTheory.Comma.Over.Basic
 For a scheme `X` with structure morphism `f : X ⟶ Spec k` and a `k`-algebra `R`, the `R`-points of
 `X` are the morphisms `Spec R ⟶ X` over `Spec k`
 (`TauCeti.SchemePointTopology.Points`). They are the morphisms from `Spec R` to `X` in the category
-`Over (Spec k)` (`TauCeti.SchemePointTopology.overHomEquiv`). A morphism over `Spec k` acts on the
-`R`-points by composition (`TauCeti.SchemePointTopology.map`); monomorphisms act injectively, and
-the image of an open immersion consists of the points that land in the open subscheme
+`Over (Spec k)` (`TauCeti.SchemePointTopology.overHomEquiv`). For an object `X` of `Over (Spec k)`,
+the type of these morphisms is `CategoryTheory.Over.AlgPoints X R`. A morphism over `Spec k` acts
+on the `R`-points by composition (`TauCeti.SchemePointTopology.map`); monomorphisms act injectively,
+and the image of an open immersion consists of the points that land in the open subscheme
 (`TauCeti.SchemePointTopology.mem_range_map_iff`).
 
 This file needs no topology on `R`: the chart topology on these points is built in
@@ -30,6 +31,12 @@ public section
 open CategoryTheory AlgebraicGeometry
 
 universe u
+
+/-- The `L`-valued points of a scheme `X` over `K`, for a commutative `K`-algebra `L`: the morphisms
+`Spec L ⟶ X` over `K`. -/
+abbrev CategoryTheory.Over.AlgPoints {K : Type u} [CommRing K] (X : Over (Spec (.of K)))
+    (L : Type u) [CommRing L] [Algebra K L] : Type u :=
+  Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X
 
 namespace TauCeti.SchemePointTopology
 

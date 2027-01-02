@@ -24,8 +24,8 @@ import TauCeti.Data.Nat.Factorial.Basic
 # Multinomial coefficients
 
 * Successively choosing the parts of a multinomial coefficient lets us apply the binomial
-  multiplicity bound from Kummer's theorem to each choice. The resulting size bound is useful
-  for clearing multinomial denominators in a local ring.
+  multiplicity bound at a prime from Kummer's theorem to each choice. The resulting size bound is
+  useful for clearing multinomial denominators in a local ring.
 * Grouping the ordered `k`-tuples `t` with entries in a finite set `s` by their occurrence counts
   `i ↦ #{j | t j = i}` turns a sum over tuples of a function of these counts into a sum over the
   antidiagonal `s.piAntidiag k`, in which the count vector `α` has multiplicity
@@ -36,13 +36,14 @@ import TauCeti.Data.Nat.Factorial.Basic
   and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Likewise the maps from a finite
   type `N` with fibres of prescribed sizes `v b` number `Nat.multinomial univ v` when
   `∑ b, v b = card N` (`Nat.card_subtype_card_fiber_eq_multinomial`). If `N` is divided into classes
-  and the fibre sizes are prescribed on each class, the number of maps is the product of the
-  multinomial coefficients of the classes
+  and the fibre sizes are prescribed on each class, with the size of the class as their sum, the
+  number of maps is the product of the multinomial coefficients of the classes
   (`TauCeti.card_filter_forall_card_filter_and_eq_prod_multinomial`). Summing `∏ j, f (t j)` over
   the `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
   `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
-  sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
+  sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks when
+  `∑ c, d i c = D i` for every `i`
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
 * Multiplied by the factorials of its parts, the multinomial coefficient of a multiset of natural
   numbers is the factorial of their sum (`Multiset.multinomial_mul_prod_factorial`).
@@ -62,9 +63,9 @@ import TauCeti.Data.Nat.Factorial.Basic
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
-* Among count vectors with a given total, `l ↦ multinomial s l * ∏ i ∈ s, k i ^ l i` is largest at
-  `l = k` (`Nat.multinomial_mul_prod_pow_le`). For a positive total this says that the type
-  class of a count vector is most likely under its own empirical law. The maximal term is at
+* Among count vectors `l` with the same total as `k`, `multinomial s l * ∏ i ∈ s, k i ^ l i` is
+  largest at `l = k` (`Nat.multinomial_mul_prod_pow_le`). For a positive total this says that the
+  type class of a count vector is most likely under its own empirical law. The maximal term is at
   least `N ^ N` divided by `(N + 1) ^ #s`, an upper bound on the number of vectors with
   total `N = ∑ i ∈ s, k i` (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
 * A multinomial coefficient of three parts is a product of two binomial coefficients
@@ -87,8 +88,9 @@ public section
 
 namespace Finset
 
-/-- The multiplicity of `p` in a multinomial coefficient for `s.card` parts is bounded by
-`s.card - 1` times the base-`p` logarithm of the sum of the parts. -/
+/-- The exponent of `p` in the prime factorization of a multinomial coefficient for `s.card` parts
+is at most `s.card - 1` times the base-`p` logarithm of the sum of the parts. For `p` prime this
+exponent is the multiplicity of `p`; for `p` not prime it is `0`. -/
 theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : ι → ℕ) (p : ℕ) :
     (Nat.multinomial s a).factorization p ≤ (s.card - 1) * Nat.log p (∑ i ∈ s, a i) := by
   induction s using Finset.cons_induction with
@@ -235,6 +237,12 @@ theorem card_subtype_card_fiber_eq_multinomial {N X : Type*} [Fintype N] [Fintyp
       simp [Equiv.arrowCongr_apply]
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype,
     card_filter_forall_card_filter_eq, ite_eq_left hv]
+
+/-- A zero exponent may be removed from a multinomial coefficient. -/
+theorem multinomial_univ_eq_comp_succAbove {n : ℕ} {a : Fin (n + 1) → ℕ} {k : Fin (n + 1)}
+    (hk : a k = 0) : Nat.multinomial univ a = Nat.multinomial univ (a ∘ k.succAbove) := by
+  simp only [Nat.multinomial, Fin.sum_univ_succAbove _ k, Fin.prod_univ_succAbove _ k, hk,
+    Function.comp_apply, zero_add, Nat.factorial_zero, one_mul]
 
 /-- **Pascal's rule for multinomial coefficients.** Unless all parts are `0`, a multinomial
 coefficient is the sum of those obtained by lowering one nonzero part by `1`. In terms of words

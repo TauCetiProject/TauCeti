@@ -71,6 +71,8 @@ open MvPolynomial
 
 namespace TauCeti.LieRinehartAlgebra.EnvelopingAlgebra
 
+open IsAlmostCommutative
+
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (R A L : Type*) [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
@@ -186,7 +188,8 @@ private theorem pbwAssociatedGradedMap_injective_of_basis :
   -- Symbols of distinct degrees are independent.
   have hsymbol : ∀ n ∈ Finset.range (P.totalDegree + 1), symbol R A L n (v n) = 0 :=
     (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
-      ((isInternal_gradedPiece R A L).submodule_iSupIndep.comp (Nat.cast_injective (R := ℤ))) _ _
+      ((isInternal_gradedPiece (isAlmostCommutative_filtration R A L)).submodule_iSupIndep.comp
+        (Nat.cast_injective (R := ℤ))) _ _
       (fun n _ ↦ symbol_mem_gradedPiece n (v n)) hsum
   have hzero (n : ℕ) (hn : n ∈ Finset.range (P.totalDegree + 1)) :
       homogeneousComponent n P = 0 := by

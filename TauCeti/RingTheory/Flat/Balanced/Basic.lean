@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Order.Filter.Finite
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Vanishing
 
 /-!
 # Flat modules over noncommutative rings
@@ -33,12 +35,20 @@ Since the criterion concerns finitely many elements at a time, flatness can be c
 modules over subalgebras which exhaust `M` and `A`
 (`TauCeti.Module.BalancedFlat.of_eventually_mem`).
 
+For a right module `N`, a left module over `Aᵐᵒᵖ`, the criterion shows that `N` is flat if
+`N ⊗_A I → N ⊗_A A` is injective for every finitely generated left ideal `I`
+(`TauCeti.Module.balancedFlat_mulOpposite_of_injective_lTensor`).
+
+The criterion also shows that a retract of a flat module is flat
+(`TauCeti.Module.BalancedFlat.of_retract`), so that flatness is invariant under linear equivalence
+(`TauCeti.Module.BalancedFlat.equiv_iff`), and that `A` is flat as a left module.
+
 ## Implementation notes
 
-The criterion is proved without right exactness of `⊗_A`. For `I` spanned by `a 1, …, a n`,
-every element of `I ⊗_A M` is `∑ j, a j ⊗ x j`. Sending `y ⊗ m` to the class of `(c j • m)_j`,
-for any coefficients `c` with `y = ∑ j, a j * c j`, is well defined modulo the trivial relation
-vectors, and sends `∑ j, a j ⊗ x j` to the class of `x`.
+For a right ideal `I` spanned by `a 1, …, a n`, every element of `I ⊗_A M` is `∑ j, a j ⊗ x j`. The
+criterion follows from the vanishing criterion for such sums
+(`TauCeti.BalancedTensorProduct.sum_tmul_eq_zero_iff`), applied over `Aᵐᵒᵖ` to the reversed tensors
+`∑ j, x j ⊗ a j` in `M ⊗ I`.
 
 ## References
 
@@ -66,33 +76,6 @@ namespace BalancedFlat
 
 variable {n : ℕ} (a : Fin n → A)
 
-/-- The vectors `(b j • z)_j` with `∑ j, a j * b j = 0` span the trivial relations for the row
-`a`. -/
-private def trivialRelations : Submodule ℤ (Fin n → M) :=
-  Submodule.span ℤ {v | ∃ (b : Fin n → A) (z : M), ∑ j, a j * b j = 0 ∧ v = fun j ↦ b j • z}
-
-/-- Every vector in the span of the trivial relations is a combination of trivial relations
-with coefficients annihilating the row `a`. -/
-private theorem exists_of_mem_trivialRelations {x : Fin n → M}
-    (hx : x ∈ trivialRelations (M := M) a) :
-    ∃ (m : ℕ) (b : Fin n → Fin m → A) (z : Fin m → M),
-      (∀ j, x j = ∑ i, b j i • z i) ∧ ∀ i, ∑ j, a j * b j i = 0 := by
-  obtain ⟨m, c, v, rfl⟩ := Submodule.mem_span_set'.mp hx
-  choose b z hb hv using fun i ↦ (v i).property
-  refine ⟨m, fun j i ↦ b i j, fun i ↦ c i • z i, fun j ↦ ?_, hb⟩
-  simp only [Finset.sum_apply, Pi.smul_apply, hv, smul_comm (c _) (b _ j)]
-
-/-- Two coefficient rows for the same element of the right ideal differ by a trivial relation. -/
-private theorem mkQ_eq_of_sum_smul_eq {c c' : Fin n → Aᵐᵒᵖ}
-    (h : ∑ i, c i • a i = ∑ i, c' i • a i) (y : M) :
-    (trivialRelations a).mkQ (fun j ↦ unop (c j) • y) =
-      (trivialRelations a).mkQ (fun j ↦ unop (c' j) • y) := by
-  rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-  refine Submodule.subset_span ⟨fun j ↦ unop (c j) - unop (c' j), y, ?_, ?_⟩
-  · simp only [mul_sub, Finset.sum_sub_distrib, ← MulOpposite.smul_eq_mul_unop, h, sub_self]
-  · ext j
-    simp only [Pi.sub_apply, sub_smul]
-
 /-- The right ideal spanned by the row `a`, viewed as an `Aᵐᵒᵖ`-submodule. -/
 private abbrev rowIdeal : Submodule Aᵐᵒᵖ A := Submodule.span Aᵐᵒᵖ (Set.range a)
 
@@ -113,69 +96,24 @@ private theorem exists_eq_sum_tmul_gen (z : BalancedTensorProduct ℤ A (rowIdea
     obtain ⟨x', rfl⟩ := hz'
     exact ⟨x + x', by simp only [Pi.add_apply, tmul_add, Finset.sum_add_distrib]⟩
 
-/-- Chosen coefficients expressing an element of the right ideal spanned by `a`. -/
-private noncomputable def coeffs (x : rowIdeal a) : Fin n → Aᵐᵒᵖ :=
-  ((Submodule.mem_span_range_iff_exists_fun Aᵐᵒᵖ).mp x.property).choose
-
-/-- The chosen coefficients express the element. -/
-private theorem sum_coeffs_smul (x : rowIdeal a) : ∑ i, coeffs a x i • a i = x :=
-  ((Submodule.mem_span_range_iff_exists_fun Aᵐᵒᵖ).mp x.property).choose_spec
-
-variable (M) in
-/-- For `x = ∑ i, a i * c i`, the class of `(c j • y)_j` modulo the trivial relations. -/
-private noncomputable def relationClass (x : rowIdeal a) :
-    M →ₗ[ℤ] (Fin n → M) ⧸ trivialRelations (M := M) a :=
-  (trivialRelations a).mkQ ∘ₗ
-    LinearMap.pi fun j ↦ (DistribSMul.toAddMonoidHom M (unop (coeffs a x j))).toIntLinearMap
-
-/-- The class `relationClass a x y` may be computed from any coefficients of `x`. -/
-private theorem relationClass_apply {x : rowIdeal a} (c : Fin n → Aᵐᵒᵖ)
-    (hc : ∑ i, c i • a i = x) (y : M) :
-    relationClass M a x y = (trivialRelations a).mkQ (fun j ↦ unop (c j) • y) :=
-  mkQ_eq_of_sum_smul_eq a ((sum_coeffs_smul a x).trans hc.symm) y
-
-variable (M) in
-/-- `relationClass` is additive in the element of the right ideal. -/
-private noncomputable def relationClassHom :
-    rowIdeal a →+ M →ₗ[ℤ] (Fin n → M) ⧸ trivialRelations (M := M) a where
-  toFun := relationClass M a
-  map_zero' := LinearMap.ext fun y ↦ by
-    rw [relationClass_apply a 0 (by simp)]
-    simp only [Pi.zero_apply, unop_zero, zero_smul]
-    exact map_zero _
-  map_add' x x' := LinearMap.ext fun y ↦ by
-    rw [LinearMap.add_apply, relationClass_apply a _ (sum_coeffs_smul a x),
-      relationClass_apply a _ (sum_coeffs_smul a x'),
-      relationClass_apply a (coeffs a x + coeffs a x') (by
-        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib, sum_coeffs_smul,
-          Submodule.coe_add]), ← map_add (trivialRelations (M := M) a).mkQ]
-    congr 1
-    ext j
-    simp only [Pi.add_apply, unop_add, add_smul]
-
-/-- `relationClassHom` evaluates to `relationClass`. -/
-private theorem relationClassHom_apply (x : rowIdeal a) :
-    relationClassHom M a x = relationClass M a x := (rfl)
-
-variable (M) in
-/-- The map `I ⊗_A M → Mⁿ ⧸ (trivial relations)`, `x ⊗ y ↦ [(c j • y)_j]` for any coefficients
-`c` with `x = ∑ j, a j * c j`. -/
-private noncomputable def relationTensorMap :=
-  lift (relationClassHom M a).toIntLinearMap fun (b : A) x y ↦ by
-    rw [AddMonoidHom.coe_toIntLinearMap, relationClassHom_apply, relationClassHom_apply,
-      relationClass_apply a (fun i ↦ op b * coeffs a x i) (by
-        simp only [mul_smul, ← Finset.smul_sum, sum_coeffs_smul, Submodule.coe_smul]),
-      relationClass_apply a _ (sum_coeffs_smul a x)]
-    simp only [unop_mul, unop_op, mul_smul]
-
-/-- `relationTensorMap` sends the pure tensor `a k ⊗ y` to the class of `y` in coordinate `k`. -/
-private theorem relationTensorMap_tmul_gen (k : Fin n) (y : M) :
-    relationTensorMap M a (tmul ℤ A (gen a k) y) = (trivialRelations a).mkQ (Pi.single k y) := by
-  rw [relationTensorMap, lift_tmul, AddMonoidHom.coe_toIntLinearMap, relationClassHom_apply]
-  refine (relationClass_apply a (Pi.single k 1) ?_ y).trans (congrArg _ ?_)
-  · simp [Pi.single_apply, ite_smul, gen]
-  · ext j
-    rcases eq_or_ne j k with rfl | hj <;> simp [*]
+/-- The vanishing criterion for `∑ j, a j ⊗ x j` in `I ⊗_A M`, for the right ideal `I` spanned by
+`a`. -/
+private theorem sum_tmul_gen_eq_zero_iff (x : Fin n → M) :
+    ∑ j, tmul ℤ A (gen a j) (x j) = 0 ↔ ∃ (m : ℕ) (b : Fin n → Fin m → A) (z : Fin m → M),
+      (∀ j, x j = ∑ i, b j i • z i) ∧ ∀ i, ∑ j, a j * b j i = 0 := by
+  let _ : Module Aᵐᵒᵖᵐᵒᵖ M := opOpModule A M
+  have hM (s : A) (m : M) : op (op s) • m = s • m := opOpModule_smul _ m
+  have hgen : Submodule.span Aᵐᵒᵖ (Set.range (gen a)) = ⊤ :=
+    (Submodule.span_range_subtype_eq_top_iff _ _).mpr rfl
+  rw [← map_eq_zero_iff _ (reverseEquiv ℤ A (V := rowIdeal a) hM).injective, map_sum]
+  simp only [reverseEquiv_tmul]
+  rw [sum_tmul_eq_zero_iff hgen]
+  have hb (c : Fin n → Aᵐᵒᵖ) : ∑ j, c j • gen a j = 0 ↔ ∑ j, a j * unop (c j) = 0 := by
+    simp [← Subtype.coe_inj, gen, MulOpposite.smul_eq_mul_unop]
+  -- On the left the relations for the `x j` have scalars in `Aᵐᵒᵖᵐᵒᵖ`, on the right in `A`.
+  simp only [opOpModule_smul, unop_op]
+  exact ⟨fun ⟨m, b, z, hx, h⟩ ↦ ⟨m, fun j i ↦ unop (b i j), z, hx, fun i ↦ (hb _).mp (h i)⟩,
+    fun ⟨m, b, z, hx, h⟩ ↦ ⟨m, fun i j ↦ op (b j i), z, hx, fun i ↦ (hb _).mpr (h i)⟩⟩
 
 /-- The inclusion `I → A` sends `∑ j, a j ⊗ x j` to `1 ⊗ ∑ j, a j • x j`. -/
 private theorem rTensor_sum_tmul_gen (x : Fin n → M) :
@@ -197,29 +135,32 @@ theorem balancedFlat_iff_equational_criterion :
       ∃ (m : ℕ) (b : Fin n → Fin m → A) (z : Fin m → M),
         (∀ j, x j = ∑ i, b j i • z i) ∧ ∀ i, ∑ j, a j * b j i = 0 := by
   open BalancedFlat in
-  refine ⟨fun h n a x hx ↦ exists_of_mem_trivialRelations a ?_, fun H ↦ ⟨fun I hI ↦ ?_⟩⟩
-  · have hz : ∑ j, tmul ℤ A (gen a j) (x j) = 0 := by
-      refine h.injective_rTensor_subtype (Submodule.fg_span (Set.finite_range a)) ?_
-      rw [rTensor_sum_tmul_gen, hx, tmul_zero, map_zero]
-    have := congrArg (relationTensorMap M a) hz
-    simp only [map_sum, relationTensorMap_tmul_gen, map_zero] at this
-    rw [← map_sum, Finset.univ_sum_single] at this
-    exact (Submodule.Quotient.mk_eq_zero _).mp this
+  refine ⟨fun h n a x hx ↦ (sum_tmul_gen_eq_zero_iff a x).mp ?_, fun H ↦ ⟨fun I hI ↦ ?_⟩⟩
+  · refine h.injective_rTensor_subtype (Submodule.fg_span (Set.finite_range a)) ?_
+    rw [rTensor_sum_tmul_gen, hx, tmul_zero, map_zero]
   · obtain ⟨n, a, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
     rw [injective_iff_map_eq_zero]
     intro z hz
     obtain ⟨x, rfl⟩ := exists_eq_sum_tmul_gen a z
-    have hx : ∑ j, a j • x j = 0 := by
-      have := congrArg (lid ℤ A M) hz
-      rwa [rTensor_sum_tmul_gen, lid_tmul, one_smul, map_zero] at this
-    obtain ⟨m, b, z, hxz, hb⟩ := H hx
-    have hgen (i : Fin m) : ∑ j, op (b j i) • gen a j = 0 :=
-      Subtype.ext (by simpa [gen, op_smul_eq_mul] using hb i)
-    calc ∑ j, tmul ℤ A (gen a j) (x j)
-        = ∑ i, tmul ℤ A (∑ j, op (b j i) • gen a j) (z i) := by
-          simp only [hxz, tmul_sum, sum_tmul, balance]
-          exact Finset.sum_comm
-      _ = 0 := by simp [hgen]
+    refine (sum_tmul_gen_eq_zero_iff a x).mpr (H ?_)
+    have := congrArg (lid ℤ A M) hz
+    rwa [rTensor_sum_tmul_gen, lid_tmul, one_smul, map_zero] at this
+
+/-- A right module `N` is flat if `N ⊗_A I → N ⊗_A A` is injective for every finitely generated
+left ideal `I`. -/
+theorem balancedFlat_mulOpposite_of_injective_lTensor {N : Type*} [AddCommGroup N] [Module Aᵐᵒᵖ N]
+    (h : ∀ I : Ideal A, I.FG → Function.Injective (lTensor ℤ N I.subtype)) :
+    BalancedFlat Aᵐᵒᵖ N := by
+  refine (balancedFlat_iff_equational_criterion Aᵐᵒᵖ N).mpr fun {n a x} hx ↦ ?_
+  have hsum : ∑ j, tmul ℤ A (x j) (unop (a j)) = 0 := by
+    have hj (j : Fin n) : tmul ℤ A (x j) (unop (a j)) = tmul ℤ A (a j • x j) 1 := by
+      rw [← op_unop (a j), balance, unop_op, smul_eq_mul, mul_one]
+    simp only [hj, ← sum_tmul, hx, zero_tmul]
+  obtain ⟨r, b, z, hz, hb⟩ := (sum_tmul_eq_zero_iff_of_injective_lTensor
+    (h _ (Submodule.fg_span (Set.finite_range _)))).mp hsum
+  refine ⟨r, fun j i ↦ op (b i j), z, hz, fun i ↦ ?_⟩
+  rw [← unop_inj]
+  simpa using hb i
 
 namespace BalancedFlat
 
@@ -229,6 +170,26 @@ the single element `1`. -/
 instance self : BalancedFlat A A :=
   (balancedFlat_iff_equational_criterion A A).mpr fun {_ _ x} hx ↦
     ⟨1, fun j _ ↦ x j, fun _ ↦ 1, fun j ↦ by simp, fun _ ↦ by simpa using hx⟩
+
+/-- A retract of a flat module is flat: a relation in `N` is trivialized in `M`. -/
+theorem of_retract {N : Type*} [AddCommGroup N] [Module A N] [BalancedFlat A M] (i : N →ₗ[A] M)
+    (r : M →ₗ[A] N) (h : r ∘ₗ i = LinearMap.id) : BalancedFlat A N := by
+  refine (balancedFlat_iff_equational_criterion A N).mpr fun {n a x} hx ↦ ?_
+  obtain ⟨m, b, z, hz, hb⟩ := (balancedFlat_iff_equational_criterion A M).mp ‹_›
+    (show ∑ j, a j • i (x j) = 0 by simp only [← map_smul, ← map_sum, hx, map_zero])
+  refine ⟨m, b, r ∘ z, fun j ↦ ?_, hb⟩
+  rw [← LinearMap.id_apply (R := A) (x j), ← h, LinearMap.comp_apply, hz]
+  simp
+
+/-- A module linearly equivalent to a flat module is flat. -/
+theorem of_linearEquiv {N : Type*} [AddCommGroup N] [Module A N] [BalancedFlat A M]
+    (e : N ≃ₗ[A] M) : BalancedFlat A N :=
+  of_retract e.toLinearMap e.symm.toLinearMap (LinearMap.ext e.symm_apply_apply)
+
+/-- Flatness is invariant under linear equivalence. -/
+theorem equiv_iff {N : Type*} [AddCommGroup N] [Module A N] (e : M ≃ₗ[A] N) :
+    BalancedFlat A M ↔ BalancedFlat A N :=
+  ⟨fun _ ↦ of_linearEquiv e.symm, fun _ ↦ of_linearEquiv e⟩
 
 /-- Let `p` be a map from a free module to a flat module, and let `p x = 0`. Then `p` factors
 through a map `q` to a free module with `q x = 0`. Its analogue for a commutative ring and

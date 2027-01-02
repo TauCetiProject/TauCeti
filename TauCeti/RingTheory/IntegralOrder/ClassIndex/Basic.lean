@@ -174,6 +174,19 @@ theorem isFullLattice_map_equivMapPiSemilinear_iff {E : Type*} [Ring E] [Algebra
       LinearMap.restrictScalars_apply, h_apply]
   rw [heq, Submodule.isFullLattice_map_iff]
 
+/-- Reading a stable lattice in `D ^ ι`, for a one-element index type `ι`, as a stable lattice in
+`D` through `LinearEquiv.funUnique` preserves and reflects full lattices after restriction to the
+integers. -/
+theorem isFullLattice_map_funUnique_iff {ι : Type*} [Unique ι] (M : Submodule O (ι → D)) :
+    ((M.map (LinearEquiv.funUnique ι O D).toLinearMap).restrictScalars ℤ).IsFullLattice ℚ ↔
+      (M.restrictScalars ℤ).IsFullLattice ℚ := by
+  have h : (M.map (LinearEquiv.funUnique ι O D).toLinearMap).restrictScalars ℤ =
+      (M.restrictScalars ℤ).map ((LinearEquiv.funUnique ι ℚ D).toLinearMap.restrictScalars ℤ) := by
+    ext x
+    simp only [Submodule.restrictScalars_mem, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      LinearMap.restrictScalars_apply, LinearEquiv.funUnique_apply]
+  rw [h, Submodule.isFullLattice_map_iff]
+
 /-- Transporting an order by a rational algebra equivalence preserves its class index. -/
 theorem classIndex_map {E : Type*} [Ring E] [Algebra ℚ E] (f : D ≃ₐ[ℚ] E) :
     (O.map (f.restrictScalars ℤ).toAlgHom).classIndex e = O.classIndex e := by

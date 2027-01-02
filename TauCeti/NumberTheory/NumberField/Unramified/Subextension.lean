@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Unramified.Locus
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.Lift
 import TauCeti.RingTheory.Unramified.AlgEquiv
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 
 /-!
@@ -25,7 +26,9 @@ unramifiedness of an ideal `p` of `𝓞 K` in the finite subextensions of `Ω / 
 * `IntermediateField.isUnramifiedIn_sup_iff`: `p` is unramified in a compositum `L₁ ⊔ L₂` exactly
   when it is unramified in `L₁` and in `L₂`;
 * `IntermediateField.isUnramifiedIn_of_le`: unramifiedness descends to subextensions;
-* `IntermediateField.isUnramifiedIn_bot`: every ideal of `𝓞 K` is unramified in `⊥`.
+* `IntermediateField.isUnramifiedIn_bot`: every ideal of `𝓞 K` is unramified in `⊥`;
+* `IntermediateField.isUnramifiedIn_of_forall_finiteDimensional`: unramifiedness in every finite
+  subextension implies unramifiedness in `Ω`, even for an arbitrary base field `K`.
 
 Invariance under `K`-embeddings, in particular under conjugation, is
 `Ideal.isUnramifiedIn_map_iff`. Together these show that the finite subextensions of `Ω / K`
@@ -118,5 +121,34 @@ theorem isUnramifiedIn_bot (p : Ideal (𝓞 K)) :
   have : Algebra.FormallyUnramified (𝓞 K) (𝓞 (⊥ : IntermediateField K Ω)) :=
     .of_surjective (Algebra.ofId (𝓞 K) _) (mapAlgEquiv (botEquiv K Ω)).symm.surjective
   exact inferInstance
+
+omit [NumberField K] in
+/-- An ideal is unramified in an arbitrary field extension if it is unramified in every
+finite subextension. Each algebraic integer belongs to such a subextension. -/
+theorem isUnramifiedIn_of_forall_finiteDimensional {P : Ideal (𝓞 K)}
+    (hfin : ∀ (N : IntermediateField K Ω) [FiniteDimensional K N],
+      Algebra.IsUnramifiedIn (𝓞 N) P) :
+    Algebra.IsUnramifiedIn (𝓞 Ω) P := by
+  -- Uniqueness of lifts can be tested one algebraic integer at a time.
+  intro Q hQ hQv
+  apply Algebra.FormallyUnramified.iff_comp_injective.mpr
+  intro B _ _ I hI f g hfg
+  apply IsLocalization.algHom_ext Q.primeCompl
+  refine AlgHom.ext fun x ↦ ?_
+  let N := K⟮(x : Ω)⟯
+  have : FiniteDimensional K N := adjoin.finiteDimensional x.isIntegral_coe.tower_top
+  obtain ⟨y, hy⟩ :=
+    (NumberField.RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range (K := N) x).mpr
+      ⟨⟨x, mem_adjoin_simple_self K _⟩, rfl⟩
+  have := hfin N (Q.under (𝓞 N)) inferInstance (Ideal.LiesOver.tower_bot Q _ _)
+  let ψ := Localization.localAlgHom (Q.under (𝓞 N)) Q
+    (IsScalarTower.toAlgHom (𝓞 K) (𝓞 N) (𝓞 Ω)) rfl
+  have heq : f.comp ψ = g.comp ψ :=
+    Algebra.FormallyUnramified.comp_injective I hI (congrArg (fun k ↦ k.comp ψ) hfg)
+  have hψ : ψ (algebraMap (𝓞 N) _ y) = algebraMap (𝓞 Ω) (Localization.AtPrime Q) x := by
+    rw [← hy]
+    exact Localization.localRingHom_to_map _ _ _ rfl y
+  simpa only [AlgHom.comp_apply, hψ] using!
+    DFunLike.congr_fun heq (algebraMap (𝓞 N) _ y)
 
 end IntermediateField

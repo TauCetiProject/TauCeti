@@ -105,9 +105,12 @@ be an elliptic operator of order at most `m` which intertwines almost complex st
 `D : H^(t + m)(V) → H^t(W)` is oriented by the complex orientation of `D₁`, transported along the
 segment of Fredholm operators from `D₁` to `D`
 (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). -/
-def sobolevCanonicalDetLineOrientation :=
-  (A.isComplexLinearMap_sobolevDifferentialOperatorCLM B hJ hJ' hD₁ hD₁J
-    h.le).canonicalDetLineOrientation (hD₁e.isFredholm_sobolevDifferentialOperatorCLM A B h)
+def sobolevCanonicalDetLineOrientation :
+    ContinuousLinearMap.DetLineOrientation (E := A.sobolevSpace s) (F := B.sobolevSpace t)
+      (A.sobolevDifferentialOperatorCLM B hD h.le) :=
+  IsComplexLinearMap.canonicalDetLineOrientation (E := A.sobolevSpace s) (F := B.sobolevSpace t)
+    (A.isComplexLinearMap_sobolevDifferentialOperatorCLM B hJ hJ' hD₁ hD₁J h.le)
+    (hD₁e.isFredholm_sobolevDifferentialOperatorCLM A B h)
     (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD₁ hD hsub h.le h.le
       (by rw [← h]; gcongr))
 
@@ -116,8 +119,9 @@ def sobolevCanonicalDetLineOrientation :=
 as a compact perturbation of the extension of `D₁`. -/
 theorem sobolevCanonicalDetLineOrientation_def :
     hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h =
-      (A.isComplexLinearMap_sobolevDifferentialOperatorCLM B hJ hJ' hD₁ hD₁J
-        h.le).canonicalDetLineOrientation (hD₁e.isFredholm_sobolevDifferentialOperatorCLM A B h)
+      IsComplexLinearMap.canonicalDetLineOrientation (E := A.sobolevSpace s) (F := B.sobolevSpace t)
+        (A.isComplexLinearMap_sobolevDifferentialOperatorCLM B hJ hJ' hD₁ hD₁J h.le)
+        (hD₁e.isFredholm_sobolevDifferentialOperatorCLM A B h)
         (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD₁ hD hsub h.le h.le
           (by rw [← h]; gcongr)) :=
   (rfl)
@@ -132,20 +136,8 @@ theorem sobolevCanonicalDetLineOrientation_congr
     hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h =
       hD₂e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₂J hD hsub' hk' h :=
   IsComplexLinearMap.canonicalDetLineOrientation_congr
+    (E := A.sobolevSpace s) (F := B.sobolevSpace t)
     (A.continuous_sobolevSpaceComplexStructure hJ s) _ _ _ _ _ _
-
-omit [CompactSpace M] [FiniteDimensional ℝ G]
-  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)] in
-include hD₁e hD hsub hk in
-/-- The operators on the segment from `D₁` to `D` are elliptic of order at most `m`. -/
-private theorem exists_isSectionElliptic_add_smul_sub (r : ℝ) :
-    ∃ hr : D₁ + r • (D - D₁) ∈
-      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m,
-      IsSectionElliptic ⟨D₁ + r • (D - D₁), hr⟩ := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hk)
-  have hr := Submodule.smul_mem _ r (sub_mem hD hD₁)
-  exact ⟨add_mem hD₁ hr, hD₁e.add (Q := ⟨r • (D - D₁), hr⟩)
-    (Submodule.smul_mem _ r (differentialOperators_mono (Nat.le_of_lt_succ hk) hsub))⟩
 
 /-- **The canonical orientation along an invertible segment.** If every operator `D₁ + r (D - D₁)`,
 `0 ≤ r ≤ 1`, is bijective on smooth sections, the canonical orientation of the determinant line of
@@ -153,14 +145,10 @@ private theorem exists_isSectionElliptic_add_smul_sub (r : ℝ) :
 theorem detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective
     (hb : ∀ r ∈ Icc (0 : ℝ) 1, Function.Bijective (D₁ + r • (D - D₁))) :
     (hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h).detLineSign = 1 := by
-  refine IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective _ _ _
-    fun r hr ↦ ?_
-  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
-  have hsub₁ := sub_mem hD hD₁
-  have hseg := Submodule.smul_mem _ r hsub₁
-  rw [← A.sobolevDifferentialOperatorCLM_sub B hD hD₁ hsub₁ h.le h.le h.le,
-    ← A.sobolevDifferentialOperatorCLM_smul B r hsub₁ hseg h.le h.le,
-    ← A.sobolevDifferentialOperatorCLM_add B hD₁ hseg hDr h.le h.le h.le]
+  refine IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective
+    (E := A.sobolevSpace s) (F := B.sobolevSpace t) _ _ _ fun r hr ↦ ?_
+  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub hk r
+  rw [← A.sobolevDifferentialOperatorCLM_add_smul_sub B r hD₁ hD hDr h.le h.le h.le]
   exact (hDre.bijective_sobolevDifferentialOperatorCLM_iff A B h).2 (hb r hr)
 
 /-- **The canonical orientation along an injective segment of index zero.** If
@@ -173,7 +161,7 @@ theorem detLineSign_sobolevCanonicalDetLineOrientation_of_forall_injective
     (hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h).detLineSign = 1 := by
   refine hD₁e.detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective A B hJ hJ' hD₁J hD
     hsub hk h fun r hr ↦ ?_
-  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
+  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub hk r
   have := (hDre.isFredholm_sobolevDifferentialOperatorCLM A B h).finite_coker
   refine (hDre.bijective_sobolevDifferentialOperatorCLM_iff A B h).1 <|
     ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _

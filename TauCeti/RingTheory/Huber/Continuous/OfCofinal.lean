@@ -31,7 +31,7 @@ with `v b ≠ 0` the task is to find one `n` with `v < v b` on the image of `I�
 
 Only **one** generator has to be cofinal: one whose value dominates the others. Cofinality there
 produces an `n` with `v t₀ ⁿ < v b`, the valuation bound on a power of a spanned ideal
-(`Valuation.map_le_pow_of_mem_span_pow_succ`) gives `v ≤ v t₀ ⁿ` on `Iⁿ⁺¹`, and the two
+(`Valuation.map_le_mul_pow_of_mem_span_pow_succ`) gives `v ≤ v t₀ ⁿ` on `Iⁿ⁺¹`, and the two
 inequalities compose. That is `isContinuous_of_forall_le_of_cofinalValue`, which asks for no
 finiteness at all.
 
@@ -105,7 +105,7 @@ theorem isContinuous_of_forall_le_of_cofinalValue [SeparatelyContinuousAdd A]
     rw [hgen]
     simpa only [hw, _root_.Valuation.comap_apply, Subring.coe_subtype] using h1
   have hbound : w y ≤ v ((t₀ : P.ringOfDefinition) : A) ^ n :=
-    _root_.Valuation.map_le_pow_of_mem_span_pow_succ w hsw h1w (by rwa [hgen])
+    (w.map_le_mul_pow_of_mem_span_pow_succ h1w hsw (by rwa [hgen])).trans_eq (one_mul _)
   exact lt_of_le_of_lt
     (by simpa only [hw, _root_.Valuation.comap_apply, Subring.coe_subtype] using hbound) hlt
 

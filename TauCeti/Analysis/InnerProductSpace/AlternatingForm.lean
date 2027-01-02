@@ -581,11 +581,29 @@ theorem alternatingFormInner_self_eq_zero {k : ℕ} {α : V [⋀^Fin k]→L[ℝ]
     alternatingFormInner V k α α = 0 ↔ α = 0 := by
   rw [alternatingFormInner_apply, inner_self_eq_zero, LinearEquiv.map_eq_zero_iff]
 
+/-- The square norm `⟨α, α⟩` of a form is the square norm of the element of `⋀ᵏ V` representing
+it. -/
+theorem _root_.ContinuousAlternatingMap.alternatingFormInner_self_eq_norm_sq {k : ℕ}
+    (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    alternatingFormInner V k α α = ‖(alternatingFormEquiv V k).symm α‖ ^ 2 := by
+  rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq]
+
 /-- The Hilbert norm `√⟨α, α⟩` of a form is the norm of the element of `⋀ᵏ V` representing it. -/
 theorem _root_.ContinuousAlternatingMap.sqrt_alternatingFormInner_self {k : ℕ}
     (α : V [⋀^Fin k]→L[ℝ] ℝ) :
     √(alternatingFormInner V k α α) = ‖(alternatingFormEquiv V k).symm α‖ := by
-  rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
+  rw [α.alternatingFormInner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
+
+/-- **The triangle inequality for the Hilbert norm of forms**:
+`√⟨α + β, α + β⟩ ≤ √⟨α, α⟩ + √⟨β, β⟩`. -/
+theorem _root_.ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le {k : ℕ}
+    (α β : V [⋀^Fin k]→L[ℝ] ℝ) :
+    √(alternatingFormInner V k (α + β) (α + β)) ≤
+      √(alternatingFormInner V k α α) + √(alternatingFormInner V k β β) := by
+  rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self,
+    ContinuousAlternatingMap.sqrt_alternatingFormInner_self,
+    ContinuousAlternatingMap.sqrt_alternatingFormInner_self, map_add]
+  exact norm_add_le _ _
 
 /-- **Cauchy–Schwarz for forms**: `|⟨α, β⟩| ≤ √⟨α, α⟩ √⟨β, β⟩`. -/
 theorem _root_.ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt {k : ℕ}

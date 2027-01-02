@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Data.NNRat.Encodable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.Topology.Instances.Rat
+import TauCeti.Probability.Process.Kolmogorov.Basic
 import TauCeti.Probability.Process.Kolmogorov.Edges
 import TauCeti.Topology.Instances.NNRat
 import TauCeti.Topology.Instances.NNReal.Dyadic.Grid
@@ -43,6 +44,8 @@ The construction builds on Mathlib's `ProbabilityTheory.IsKolmogorovProcess` and
   on `ℝ≥0`.
 * `TauCeti.exists_continuous_modification_of_local_isAEKolmogorovProcess`: local
   Kolmogorov–Chentsov modification theorem on `ℝ≥0` for locally `IsAEKolmogorovProcess` processes.
+* `TauCeti.exists_continuous_modification_real_of_local_isAEKolmogorovProcess`: the local theorem
+  for processes indexed by `ℝ`, by gluing the modifications on the two half-lines.
 * `ProbabilityTheory.IsKolmogorovProcess.exists_continuous_modification` and
   `ProbabilityTheory.IsAEKolmogorovProcess.exists_continuous_modification`: global specializations.
 
@@ -437,6 +440,53 @@ theorem exists_continuous_modification_of_local_isAEKolmogorovProcess
     ((hY_cont ω).tendsto t).comp (tendsto_approxDyadicNNRat t) |>.congr hYX
   exact tendsto_nhds_unique hY_tend hX_tend
 
+/-- **Local Kolmogorov–Chentsov theorem on the line.** A process indexed by `ℝ`, with values in a
+complete extended metric Borel space, that satisfies the Kolmogorov condition with exponents `p > 0`
+and `q > 1` on every interval `[-N, N]` has a coordinatewise measurable modification with almost
+surely continuous paths. -/
+theorem exists_continuous_modification_real_of_local_isAEKolmogorovProcess
+    {Ω E : Type*} {_ : MeasurableSpace Ω} [EMetricSpace E] [CompleteSpace E]
+    [MeasurableSpace E] [BorelSpace E] {P : Measure Ω} {X : ℝ → Ω → E} {p q : ℝ} {M : ℕ → ℝ≥0}
+    (hq : 1 < q)
+    (hX : ∀ N : ℕ, IsAEKolmogorovProcess (fun a : Icc (-(N : ℝ)) N ↦ X a) P p q (M N)) :
+    ∃ Y : ℝ → Ω → E, (∀ a, Measurable (Y a)) ∧ (∀ᵐ ω ∂P, Continuous (Y · ω)) ∧
+      ∀ a, Y a =ᵐ[P] X a := by
+  -- The two halves of the line, glued at the origin.
+  have hpos (N : ℕ) : IsAEKolmogorovProcess (fun t : Iic (N : ℝ≥0) ↦ X (t : ℝ≥0)) P p q (M N) :=
+    (hX N).comp_isometry (f := fun t : Iic (N : ℝ≥0) ↦
+      ⟨((t : ℝ≥0) : ℝ), by have : (0 : ℝ) ≤ N := N.cast_nonneg
+                           linarith [(t : ℝ≥0).coe_nonneg], by exact_mod_cast t.property⟩)
+      fun s t ↦ by
+        rw [Subtype.edist_mk_mk, NNReal.isometry_coe.edist_eq, Subtype.edist_eq]
+  have hneg (N : ℕ) :
+      IsAEKolmogorovProcess (fun t : Iic (N : ℝ≥0) ↦ X (-(t : ℝ≥0))) P p q (M N) :=
+    (hX N).comp_isometry (f := fun t : Iic (N : ℝ≥0) ↦
+      ⟨-((t : ℝ≥0) : ℝ), neg_le_neg (by exact_mod_cast t.property), by
+        have : (0 : ℝ) ≤ N := N.cast_nonneg
+        linarith [(t : ℝ≥0).coe_nonneg]⟩)
+      fun s t ↦ by
+        rw [Subtype.edist_mk_mk, edist_neg_neg, NNReal.isometry_coe.edist_eq, Subtype.edist_eq]
+  obtain ⟨Y₁, hm₁, hc₁, hY₁, -⟩ := exists_continuous_modification_of_local_isAEKolmogorovProcess
+    (X := fun t : ℝ≥0 ↦ X t) hq hpos
+  obtain ⟨Y₂, hm₂, hc₂, hY₂, -⟩ := exists_continuous_modification_of_local_isAEKolmogorovProcess
+    (X := fun t : ℝ≥0 ↦ X (-t)) hq hneg
+  refine ⟨fun a ω ↦ if 0 ≤ a then Y₁ a.toNNReal ω else Y₂ (-a).toNNReal ω, fun a ↦ ?_, ?_,
+    fun a ↦ ?_⟩
+  · by_cases ha : 0 ≤ a
+    · simpa only [ha, ↓reduceIte] using hm₁ _
+    · simpa only [ha, ↓reduceIte] using hm₂ _
+  · filter_upwards [hY₁ 0, hY₂ 0] with ω h₁ h₂
+    refine Continuous.if_le ((hc₁ ω).comp continuous_real_toNNReal)
+      ((hc₂ ω).comp (continuous_real_toNNReal.comp continuous_neg)) continuous_const continuous_id
+      fun a ha ↦ ?_
+    subst ha
+    simp_all
+  · by_cases ha : 0 ≤ a
+    · filter_upwards [hY₁ a.toNNReal] with ω hω
+      simpa only [ha, ↓reduceIte, Real.coe_toNNReal a ha] using hω
+    · filter_upwards [hY₂ (-a).toNNReal] with ω hω
+      simpa only [ha, ↓reduceIte, Real.coe_toNNReal (-a) (by linarith), neg_neg] using hω
+
 end StochasticExtension
 
 end TauCeti
@@ -456,13 +506,7 @@ theorem IsAEKolmogorovProcess.exists_continuous_modification
       (∀ (ω : Ω) (γ : ℝ≥0), (γ : ℝ) < (q - 1) / p → ∀ T : ℝ≥0,
         ∃ C : ℝ≥0, HolderOnWith C γ (Y · ω) (Iic T)) :=
   TauCeti.exists_continuous_modification_of_local_isAEKolmogorovProcess (M := fun _ ↦ M) hq
-    fun _ ↦
-      ⟨fun t ↦ hX.mk X t.val,
-        { measurablePair := fun s t ↦ hX.IsKolmogorovProcess_mk.measurablePair s.val t.val
-          kolmogorovCondition := fun s t ↦ hX.IsKolmogorovProcess_mk.kolmogorovCondition s.val t.val
-          p_pos := hX.p_pos
-          q_pos := hX.q_pos },
-        fun t ↦ hX.ae_eq_mk t.val⟩
+    fun _ ↦ hX.comp_isometry isometry_subtypeVal
 
 /-- **One-dimensional Kolmogorov–Chentsov theorem** for `IsKolmogorovProcess` on `ℝ≥0`. -/
 theorem IsKolmogorovProcess.exists_continuous_modification

@@ -34,6 +34,8 @@ nilpotent both sides are zero (`HomogeneousLocalization.subsingleton`).
 ## Main definitions
 
 * `TauCeti.eigenspaceRingAwayLift`: the homomorphism `P_(f Xᵈ) → L^{φ' = 1}`.
+* `TauCeti.eigenspaceRingAwayToFixed`: the same homomorphism with values in a ring `S` with a given
+  isomorphism `S ≃ L^{φ' = 1}`.
 * `TauCeti.eigenspaceRingAwayEquiv`: the isomorphism `P_(f Xᵈ) ≃ B[1/f]^{φ = 1}`.
 
 ## Main results
@@ -42,6 +44,9 @@ nilpotent both sides are zero (`HomogeneousLocalization.subsingleton`).
 * `TauCeti.eigenspaceRingAwayLift_awayMap`: compatibility with the overlap maps
   `P_(f) → P_(fg)`.
 * `TauCeti.eigenspaceRingAwayLift_map`: compatibility with homomorphisms `(B, φ) → (C, ρ)`.
+* `TauCeti.map_eigenspaceRingAwayToFixed`, `TauCeti.eigenspaceRingAwayToFixed_awayMap`:
+  compatibility of `TauCeti.eigenspaceRingAwayToFixed` with homomorphisms `L → L'` and with the
+  overlap maps.
 * `TauCeti.mem_powEigenspace_iff_of_away`: the description of `B[1/f]^{φ = πᵐ}`.
 
 For the powers of `f`, `HomogeneousLocalization.awayMap_pow_bijective` identifies `P_(f)` with
@@ -195,6 +200,91 @@ theorem eigenspaceRingAwayLift_map {C L' : Type*} [CommRing C] [CommRing L'] [Al
   rw [coe_eigenspaceRingAwayLift, coe_eigenspaceRingAwayLift]
   exact coeffSubalgebra.awayLift_map (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom ψ'
     (fun n x _ ↦ by simpa using hψ' ((x : B[X]).coeff n)) hf hu hu' z
+
+/-! ### Homomorphisms to a ring identified with the fixed elements -/
+
+section ToFixed
+
+variable {S : Type*} [CommRing S] (e : S ≃+* AlgHom.equalizer φ' (AlgHom.id E L))
+
+/-- The homomorphism `TauCeti.eigenspaceRingAwayLift` followed by the inverse of an isomorphism
+`e : S ≃ L^{φ' = 1}`: it sends `b Xⁿᵈ / (f Xᵈ)ⁿ` to the element of `S` corresponding to `b / fⁿ`.
+In the applications `S` is the ring of functions on an open of a quotient by Frobenius. -/
+noncomputable def eigenspaceRingAwayToFixed
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) :
+    Away (φ.eigenspaceRingGrade π) f →+* S :=
+  (e.symm : _ →+* S).comp (eigenspaceRingAwayLift hφ' hf hu).toRingHom
+
+@[simp]
+theorem apply_eigenspaceRingAwayToFixed
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    (z : Away (φ.eigenspaceRingGrade π) f) :
+    e (eigenspaceRingAwayToFixed e hφ' hf hu z) = eigenspaceRingAwayLift hφ' hf hu z :=
+  e.apply_symm_apply _
+
+/-- The value `s` of `TauCeti.eigenspaceRingAwayToFixed` at `b Xⁿᵈ / (f Xᵈ)ⁿ` is characterized by
+`s fⁿ = b` in `L`. -/
+theorem eigenspaceRingAwayToFixed_mk_eq_iff
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    {n : ℕ} {x : φ.eigenspaceRing π} (hx : x ∈ φ.eigenspaceRingGrade π (n • d)) {s : S} :
+    eigenspaceRingAwayToFixed e hφ' hf hu (Away.mk _ hf n x hx) = s ↔
+      (e s : L) * algebraMap B L ((f : B[X]).coeff d) ^ n =
+        algebraMap B L ((x : B[X]).coeff (n • d)) := by
+  rw [← e.injective.eq_iff, apply_eigenspaceRingAwayToFixed, eigenspaceRingAwayLift_mk_eq_iff]
+
+/-- On the degree-zero part `B^{φ = 1}`, the homomorphism `TauCeti.eigenspaceRingAwayToFixed` is
+the map `B → L`. -/
+theorem eigenspaceRingAwayToFixed_algebraMap_eq_iff
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    (a : φ.eigenspaceRingGrade π 0) {s : S} :
+    eigenspaceRingAwayToFixed e hφ' hf hu
+        ((algebraMap (φ.eigenspaceRingGrade π 0) (Away (φ.eigenspaceRingGrade π) f) : _ →+* _)
+          a) = s ↔
+      (e s : L) = algebraMap B L (((a : φ.eigenspaceRing π) : B[X]).coeff 0) := by
+  rw [← e.injective.eq_iff, apply_eigenspaceRingAwayToFixed, Subtype.ext_iff,
+    coe_eigenspaceRingAwayLift_algebraMap, eq_comm]
+
+/-- **Change of target.** Let `ψ : L → L'` be a homomorphism of rings over `B` and let `σ : S → S'`
+be the homomorphism corresponding to it under isomorphisms `S ≃ L^{φ' = 1}` and `S' ≃ L'^{φ'' = 1}`.
+Then `P_(f) → S` followed by `σ` is `P_(f) → S'`. In the applications `σ` is the restriction of
+functions to a smaller open. -/
+theorem map_eigenspaceRingAwayToFixed {L' S' : Type*} [CommRing L'] [Algebra B L'] [Algebra E L']
+    [IsScalarTower E B L'] [CommRing S'] {φ'' : L' →ₐ[E] L'}
+    (e' : S' ≃+* AlgHom.equalizer φ'' (AlgHom.id E L'))
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hφ'' : ∀ b, φ'' (algebraMap B L' b) = algebraMap B L' (φ b)) (ψ : L →+* L')
+    (hψ : ∀ b, ψ (algebraMap B L b) = algebraMap B L' b) (σ : S →+* S')
+    (hσ : ∀ s, (e' (σ s) : L') = ψ (e s))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    (z : Away (φ.eigenspaceRingGrade π) f) :
+    σ (eigenspaceRingAwayToFixed e hφ' hf hu z) =
+      eigenspaceRingAwayToFixed e' hφ'' hf (by simpa only [hψ] using hu.map ψ) z := by
+  refine e'.injective (Subtype.ext ?_)
+  rw [hσ, apply_eigenspaceRingAwayToFixed, apply_eigenspaceRingAwayToFixed,
+    coe_eigenspaceRingAwayLift, coe_eigenspaceRingAwayLift]
+  exact coeffSubalgebra.map_awayLift { ψ with commutes' := hψ } hf hu z
+
+/-- **Overlaps.** For a product `x = f * g` that is invertible in `L`, the homomorphisms
+`TauCeti.eigenspaceRingAwayToFixed` for `f` and `x` are compatible with the overlap map
+`P_(f) → P_(x)`. -/
+theorem eigenspaceRingAwayToFixed_awayMap {k m : ℕ} {g x : φ.eigenspaceRing π}
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hg : g ∈ φ.eigenspaceRingGrade π k)
+    (hxm : x ∈ φ.eigenspaceRingGrade π m) (hx : x = f * g)
+    (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    (hux : IsUnit (algebraMap B L ((x : B[X]).coeff m)))
+    (z : Away (φ.eigenspaceRingGrade π) f) :
+    eigenspaceRingAwayToFixed e hφ' hxm hux (awayMap (φ.eigenspaceRingGrade π) hg hx z) =
+      eigenspaceRingAwayToFixed e hφ' hf hu z := by
+  refine e.injective (Subtype.ext ?_)
+  rw [apply_eigenspaceRingAwayToFixed, apply_eigenspaceRingAwayToFixed]
+  exact eigenspaceRingAwayLift_awayMap hφ' hφ' (AlgHom.id B L) hf hg hxm hx hu hux z
+
+end ToFixed
 
 section IsLocalization
 

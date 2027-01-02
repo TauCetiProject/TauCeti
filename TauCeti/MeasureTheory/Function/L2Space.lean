@@ -56,6 +56,11 @@ function is the integral of their pointwise inner product (`MeasureTheory.L2.inn
 in the other order for an L² function given by an almost-everywhere representative
 (`MeasureTheory.L2.toLp_inner_of_ae_eq`), and it is bounded by the `L¹` seminorm of any function
 dominating the product of the pointwise norms (`MeasureTheory.L2.enorm_inner_le_eLpNorm_of_ae_le`).
+In particular, that integral is zero for representatives of orthogonal classes
+(`MeasureTheory.L2.integral_inner_eq_zero_of_forall_ae_eq`).
+For `a, b ∈ L²`, the absolute value of the imaginary part of `⟪a, b⟫` is at most
+`‖a - c‖_r ‖b‖_{r'} + ‖c‖_r ‖b - d‖_{r'}` for any functions `c` and `d` whose pointwise inner
+product is real (`MeasureTheory.L2.enorm_im_inner_le_of_ae_im_inner_eq_zero`).
 Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
@@ -379,6 +384,15 @@ theorem L2.toLp_inner_of_ae_eq {g : α → E} (hg : MemLp g 2 μ) {f : Lp E 2 μ
   filter_upwards [hg.coeFn_toLp, hfw] with x hx hx'
   rw [hx, hx']
 
+/-- Let `w` represent the `L²` function `v`, and let `φ` be a square-integrable function whose
+`L²` class is orthogonal to `v`. Then `∫ ⟪φ, w⟫ = 0`. The orthogonality is assumed for every `L²`
+function `c` represented by `φ`, which is the form given by membership of `c` in a set of `L²`
+functions described by representatives. -/
+theorem L2.integral_inner_eq_zero_of_forall_ae_eq {v : Lp E 2 μ} {φ w : α → E} (hvw : v =ᵐ[μ] w)
+    (hφ : MemLp φ 2 μ) (h : ∀ c : Lp E 2 μ, c =ᵐ[μ] φ → ⟪c, v⟫_𝕜 = 0) :
+    ∫ x, ⟪φ x, w x⟫_𝕜 ∂μ = 0 :=
+  (L2.toLp_inner_of_ae_eq hφ hvw).symm.trans (h _ hφ.coeFn_toLp)
+
 /-- The L² inner product of `u₁` and `u₂` is bounded by the `L¹` seminorm of any function `g`
 dominating almost everywhere the product `‖f₁‖ ‖f₂‖` of the norms of their representatives. -/
 theorem L2.enorm_inner_le_eLpNorm_of_ae_le {u₁ u₂ : Lp E 2 μ} {f₁ f₂ : α → E} {g : α → ℝ}
@@ -390,6 +404,37 @@ theorem L2.enorm_inner_le_eLpNorm_of_ae_le {u₁ u₂ : Lp E 2 μ} {f₁ f₂ : 
   filter_upwards [h₁, h₂, hg] with x hx₁ hx₂ hx
   rw [hx₁, hx₂, eNorm_le_iff_norm_le]
   exact (norm_inner_le_norm _ _).trans (hx.trans (le_abs_self _))
+
+/-- **The imaginary part of an `L²` pairing near a real one.** Let `a, b ∈ L²` and let `c`, `d` be
+functions with `⟪c(x), d(x)⟫` real almost everywhere. Then
+
+`|Im ⟪a, b⟫| ≤ ‖a - c‖_r ‖b‖_{r'} + ‖c‖_r ‖b - d‖_{r'}`
+
+for Hölder conjugate exponents `r` and `r'`. The seminorms on the right may be infinite. -/
+theorem L2.enorm_im_inner_le_of_ae_im_inner_eq_zero {r r' : ℝ≥0∞} [r.HolderTriple r' 1]
+    (a b : Lp E 2 μ) {c d : α → E} (hc : AEStronglyMeasurable c μ)
+    (hd : AEStronglyMeasurable d μ) (hcd : ∀ᵐ x ∂μ, RCLike.im ⟪c x, d x⟫_𝕜 = 0) :
+    ‖RCLike.im ⟪a, b⟫_𝕜‖ₑ ≤
+      eLpNorm (⇑a - c) r μ * eLpNorm b r' μ + eLpNorm c r μ * eLpNorm (⇑b - d) r' μ := by
+  have ha := Lp.aestronglyMeasurable a
+  have hb := Lp.aestronglyMeasurable b
+  -- Pointwise, `⟪a, b⟫ = ⟪a - c, b⟫ + ⟪c, b - d⟫ + ⟪c, d⟫`, and the last term is real.
+  have hpt {a b c d : E} (hcd : RCLike.im ⟪c, d⟫_𝕜 = 0) :
+      ‖RCLike.im ⟪a, b⟫_𝕜‖ₑ ≤ ‖a - c‖ₑ * ‖b‖ₑ + ‖c‖ₑ * ‖b - d‖ₑ := by
+    have hsplit : RCLike.im ⟪a, b⟫_𝕜 = RCLike.im (⟪a - c, b⟫_𝕜 + ⟪c, b - d⟫_𝕜) := by
+      simp [inner_sub_left, inner_sub_right, hcd]
+    rw [hsplit]
+    exact (eNorm_le_iff_norm_le.2 (RCLike.norm_im_le_norm _)).trans ((eNorm_add_le _ _).trans
+      (add_le_add (eNorm_inner_le_eNorm _ _) (eNorm_inner_le_eNorm _ _)))
+  rw [L2.inner_def, ← integral_im (L2.integrable_inner a b)]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  calc ∫⁻ x, ‖RCLike.im ⟪a x, b x⟫_𝕜‖ₑ ∂μ
+      ≤ ∫⁻ x, ‖(⇑a - c) x‖ₑ * ‖b x‖ₑ + ‖c x‖ₑ * ‖(⇑b - d) x‖ₑ ∂μ :=
+        lintegral_mono_ae (hcd.mono fun x hx ↦ hpt hx)
+    _ = (∫⁻ x, ‖(⇑a - c) x‖ₑ * ‖b x‖ₑ ∂μ) + ∫⁻ x, ‖c x‖ₑ * ‖(⇑b - d) x‖ₑ ∂μ :=
+        lintegral_add_left' ((ha.sub hc).eNorm.mul hb.eNorm) _
+    _ ≤ _ := add_le_add (TauCeti.lintegral_enorm_mul_enorm_le (ha.sub hc) hb)
+        (TauCeti.lintegral_enorm_mul_enorm_le hc (hb.sub hd))
 
 /-- For a square-integrable real function `h`, integration against `h` is Lipschitz on
 `Lp ℝ 2 μ`, with constant the `L²` norm of `h`: it is the inner product with `h`. -/

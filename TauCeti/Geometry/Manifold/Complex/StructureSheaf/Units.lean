@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Sites.Units.Basic
+public import TauCeti.Geometry.Manifold.Algebra.Units
+public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
+
+/-!
+# The sheaf of nowhere vanishing holomorphic functions
+
+Let `X` be a complex manifold with structure sheaf `𝒪`. A holomorphic function on an open set `U` is
+a unit of the ring `𝒪(U)` exactly when it vanishes nowhere, since its pointwise inverse is then
+holomorphic. The sheaf `𝒪ˣ` of units of `𝒪` is therefore the sheaf of nowhere vanishing holomorphic
+functions, or of holomorphic maps to the complex Lie group `ℂˣ`. It is written additively, as a
+sheaf of abelian groups, so that its cohomology is available as `CategoryTheory.Sheaf.H`.
+
+## Main definitions
+
+* `TauCeti.holomorphicUnitsSheaf I X`: the sheaf `𝒪ˣ` of abelian groups.
+* `TauCeti.holomorphicStructureSheaf.unitsLift I X U`: the group of holomorphic maps `U → ℂˣ` is
+  `𝒪(U)ˣ`.
+* `TauCeti.holomorphicUnitsSheaf.comap`: the pullback `𝒪_Yˣ ⟶ f_* 𝒪_Xˣ` along a holomorphic map.
+
+## Main results
+
+* `TauCeti.holomorphicStructureSheaf.isUnit_iff_forall_ne_zero`: a holomorphic function is a unit
+  exactly when it vanishes nowhere.
+* `TauCeti.holomorphicUnitsSheaf.comap_id`, `TauCeti.holomorphicUnitsSheaf.comap_comp_map_comap`:
+  functoriality of the pullback.
+
+## References
+
+* O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, Springer, 1981,
+  §6.
+-/
+
+public noncomputable section
+
+open CategoryTheory Opposite TopologicalSpace
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
+  (X : Type) [TopologicalSpace X] [ChartedSpace H X]
+
+/-- The sheaf `𝒪ˣ` of nowhere vanishing holomorphic functions on `X`, as a sheaf of abelian groups:
+its sections over `U` are the units of the ring of holomorphic functions on `U`, written
+additively. -/
+abbrev holomorphicUnitsSheaf : TopCat.Sheaf AddCommGrpCat (TopCat.of X) :=
+  (Sheaf.additiveUnitsFunctor (Opens.grothendieckTopology (TopCat.of X))).obj
+    (holomorphicStructureSheaf I X)
+
+namespace holomorphicStructureSheaf
+
+variable {U : Opens X}
+
+variable (U) in
+/-- The holomorphic maps from `U` to the complex Lie group `ℂˣ` are the units of the ring of
+holomorphic functions on `U`. -/
+def unitsLift :
+    C^ω⟮I, U; 𝓘(ℂ), ℂˣ⟯ ≃* ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ :=
+  ContMDiffMap.unitsLift.trans (Units.mapEquiv (sectionsRingEquiv I X U).symm.toMulEquiv)
+
+variable {I X}
+
+/-- The unit given by a holomorphic map `g : U → ℂˣ` is the function `x ↦ g x`. -/
+@[simp]
+theorem val_unitsLift_apply (g : C^ω⟮I, U; 𝓘(ℂ), ℂˣ⟯) (x : U) :
+    toFun I X (op U) (unitsLift I X U g).val x = g x := by
+  rw [unitsLift, MulEquiv.trans_apply, Units.coe_mapEquiv]
+  exact (sectionsRingEquiv_symm_apply_apply _ x).trans (ContMDiffMap.val_unitsLift_apply g x)
+
+/-- The holomorphic map `U → ℂˣ` given by a unit takes the value of the unit at each point. -/
+@[simp]
+theorem val_unitsLift_symm_apply (u : ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ) (x : U) :
+    ((unitsLift I X U).symm u x : ℂ) = toFun I X (op U) u.val x := by
+  rw [← val_unitsLift_apply, MulEquiv.apply_symm_apply]
+
+/-- A holomorphic function is a unit exactly when it vanishes nowhere. -/
+theorem isUnit_iff_forall_ne_zero (s : (holomorphicStructureSheaf I X).obj.obj (op U)) :
+    IsUnit s ↔ ∀ x, s x ≠ 0 := by
+  rw [← MulEquiv.isUnit_map (sectionsRingEquiv I X U), ContMDiffMap.isUnit_iff_forall_isUnit]
+  exact forall_congr' fun x ↦ by rw [isUnit_iff_ne_zero, sectionsRingEquiv_apply_apply]
+
+/-- A unit of the ring of holomorphic functions on `U` vanishes nowhere on `U`. -/
+theorem unit_apply_ne_zero (u : ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ) (x : U) :
+    toFun I X (op U) u.val x ≠ 0 :=
+  (isUnit_iff_forall_ne_zero _).1 u.isUnit x
+
+/-- The inverse of a unit of the ring of holomorphic functions is its pointwise inverse. -/
+@[simp]
+theorem val_inv_unit_apply (u : ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ) (x : U) :
+    toFun I X (op U) (u⁻¹).val x = (toFun I X (op U) u.val x)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_left ?_
+  rw [← mul_apply, Units.inv_mul, one_apply]
+
+end holomorphicStructureSheaf
+
+namespace holomorphicUnitsSheaf
+
+open holomorphicStructureSheaf
+
+variable {I X}
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'}
+  {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y] {f : X → Y} (hf : ContMDiff I J ω f)
+
+/-- Pullback of nowhere vanishing holomorphic functions along `f`, as a morphism `𝒪_Yˣ ⟶ f_* 𝒪_Xˣ`
+of sheaves of abelian groups. -/
+def comap : holomorphicUnitsSheaf J Y ⟶
+    (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
+      (holomorphicUnitsSheaf I X) :=
+  (Sheaf.additiveUnitsFunctor _).map (homOfContMDiff I X f hf)
+
+/-- Over an open set `U` of `Y`, the morphism `comap hf` is precomposition with `f` on units. -/
+@[simp]
+theorem comap_app (U : (Opens (TopCat.of Y))ᵒᵖ) : (comap hf).hom.app U =
+    AddCommGrpCat.ofHom (Units.map (precomp I X f hf U).toMonoidHom).toAdditive :=
+  -- By definition, `Sheaf.additiveUnitsFunctor` applies `CommRingCat.additiveUnits` to components,
+  -- and that functor sends a ring homomorphism to its restriction to units. Neither side displays
+  -- `additiveUnits.map`, so `rw` has nothing to match.
+  congrArg CommRingCat.additiveUnits.map (homOfContMDiff_app I X f hf U)
+
+/-- The pullback of a nowhere vanishing holomorphic function `g` takes the value `g (f x)` at
+`x`. -/
+theorem comap_app_apply {U : Opens Y} (g : ((holomorphicStructureSheaf J Y).obj.obj (op U))ˣ)
+    (x : (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) :
+    toFun I X (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U))
+      ((@Additive.toMul ((holomorphicStructureSheaf I X).obj.obj
+        (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U)))ˣ)
+          ((comap hf).hom.app (op U) (Additive.ofMul g))).val x =
+      toFun J Y (op U) g.val ⟨f x.val, x.property⟩ :=
+  -- `(comap hf).hom.app` unfolds to `homOfContMDiff`, through `Sheaf.additiveUnitsFunctor`, which
+  -- `rw` does not see.
+  (congrArg (fun φ : (holomorphicStructureSheaf J Y).obj.obj (op U) ⟶
+      (holomorphicStructureSheaf I X).obj.obj
+        (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U)) ↦
+      toFun I X _ (φ.hom g.val) x) (homOfContMDiff_app I X f hf (op U))).trans
+    (precomp_apply I X f hf (op U) g.val x)
+
+/-- Pullback along the identity is the identity. The direct image along the identity of `X` is the
+sheaf itself, by definition. -/
+@[simp]
+theorem comap_id : comap (contMDiff_id (I := I) (M := X)) = 𝟙 (holomorphicUnitsSheaf I X) := by
+  exact (congrArg (Sheaf.additiveUnitsFunctor _).map (homOfContMDiff_id I X)).trans
+    (CategoryTheory.Functor.map_id _ _)
+
+variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
+  {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
+  {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z] {g : Y → Z} (hg : ContMDiff J K ω g)
+
+/-- Pullback along `g ∘ f` is pullback along `g` followed by pullback along `f`. The direct image
+along `g ∘ f` is the direct image along `g` of that along `f`, by definition. -/
+theorem comap_comp_map_comap :
+    comap hg ≫ (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨g, hg.continuous⟩)).map
+      (comap hf) = comap (hg.comp hf) := by
+  exact ((congrArg (Sheaf.additiveUnitsFunctor _).map (homOfContMDiff_comp I X g hg f hf)).trans
+    (CategoryTheory.Functor.map_comp _ _ _)).symm
+
+end holomorphicUnitsSheaf
+
+end TauCeti

@@ -8,6 +8,10 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Rigid
 public import TauCeti.CategoryTheory.Semisimple.GrothendieckRing
 public import TauCeti.CategoryTheory.Simple.Rigid
+import TauCeti.CategoryTheory.Monoidal.Preadditive.OfRigid
+import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
+import TauCeti.CategoryTheory.Retract.Basic
+import TauCeti.CategoryTheory.Simple.Endomorphism
 
 /-!
 # Duality in a finite semisimple rigid category
@@ -19,10 +23,13 @@ object is simple (`TauCeti.simple_rightDual`), so duality acts on the simple iso
 ring as a based ring, and that the fusion coefficients satisfy Frobenius reciprocity with respect
 to it.
 
-* **The involution.** If the category is moreover finite semisimple with simple tensor unit, then
-  every simple object `X` is isomorphic to its double dual `Xᘁᘁ`. The coevaluation
-  `𝟙_ C ⟶ X ⊗ Xᘁ` is nonzero, hence split by some `X ⊗ Xᘁ ⟶ 𝟙_ C`, and Frobenius reciprocity
-  turns that splitting into a nonzero morphism `X ⟶ Xᘁᘁ` between simple objects. So the duality
+* **The involution.** If the category is moreover finite semisimple, then every simple object `X` is
+  isomorphic to its double dual `Xᘁᘁ`. The coevaluation `𝟙_ C ⟶ X ⊗ Xᘁ` is nonzero, so by
+  semisimplicity there is a nonzero morphism `X ⊗ Xᘁ ⟶ 𝟙_ C`, and Frobenius reciprocity turns it
+  into a nonzero morphism `X ⟶ Xᘁᘁ` between simple objects. The tensor unit need not be simple, and
+  right duals suffice. Since duals
+  commute with finite biproducts, every object is isomorphic to its double dual, and its left and
+  right duals are isomorphic. No naturality is claimed for these isomorphisms. So the duality
   on simple classes is an involution, and the duality `[X] ↦ [Xᘁ]` of the Grothendieck ring is an
   involutive anti-automorphism permuting the basis of simple classes.
 * **Frobenius reciprocity.** Over an algebraically closed field, with finite-dimensional morphism
@@ -43,7 +50,10 @@ No pivotal structure is used: the dual class is formed with right duals througho
 
 ## Main declarations
 
-* `TauCeti.nonempty_iso_rightDual_rightDual`: a simple object is isomorphic to its double dual.
+* `TauCeti.simple_rightDual_of_isFiniteSemisimpleCategory`: in a finite semisimple monoidal
+  category, a right dual of a simple object is simple.
+* `TauCeti.nonempty_iso_rightDual_rightDual`: every object is isomorphic to its double right dual.
+* `TauCeti.nonempty_iso_leftDual_rightDual`: the left and right duals of an object are isomorphic.
 * `TauCeti.SimpleClasses.dual_dual`: duality of simple classes is an involution.
 * `TauCeti.exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple` and
   `TauCeti.exists_nonzero_rightDual_of_nonzero_from_simple`: Frobenius reciprocity and duality
@@ -77,35 +87,101 @@ namespace TauCeti
 
 universe w w' v u
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [RigidCategory C]
+/-- Right duality preserves simple constituents: if `U` is simple, `Y` is semisimple and both have
+right duals, a nonzero morphism `U ⟶ Y` gives a nonzero morphism `Uᘁ ⟶ Yᘁ`. -/
+theorem exists_nonzero_rightDual_of_nonzero_from_simple {C : Type*} [Category* C] [Preadditive C]
+    [HasKernels C] [MonoidalCategory C] {U Y : C} [HasRightDual U] [HasRightDual Y] [Simple U]
+    (hY : IsSemisimpleObject Y) {f : U ⟶ Y} (hf : f ≠ 0) : ∃ g : Uᘁ ⟶ Yᘁ, g ≠ 0 := by
+  obtain ⟨r⟩ := nonempty_retract_of_nonzero_from_simple hY hf
+  -- The mates of the two morphisms of `r` make `Uᘁ` a retract of `Yᘁ`.
+  let r' : Retract Uᘁ Yᘁ := ⟨r.rᘁ, r.iᘁ, by
+    rw [← comp_rightAdjointMate, r.retract, rightAdjointMate_id]⟩
+  exact ⟨r'.i, r'.i_ne_zero fun h ↦ Simple.not_isZero U (isZero_left_of_isZero_right h)⟩
 
 section DoubleDual
 
-variable [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
+  [IsFiniteSemisimpleCategory C]
 
-/-- In a finite semisimple rigid category with simple tensor unit, every simple object is
-isomorphic to its double right dual. -/
-theorem nonempty_iso_rightDual_rightDual (X : C) [Simple X] : Nonempty (X ≅ (Xᘁ)ᘁ) := by
-  -- The coevaluation is nonzero, by the zigzag identity, so it has a retraction `r`.
-  have := isSplitMono_of_nonzero_from_simple
-    (IsFiniteSemisimpleCategory.isSemisimpleObject (X ⊗ Xᘁ))
-    (coevaluation_ne_zero (Y := Xᘁ) (Simple.not_isZero X))
-  -- Frobenius reciprocity turns `r : X ⊗ Xᘁ ⟶ 𝟙_ C` into `g : X ⟶ Xᘁᘁ`, nonzero since `r` is.
-  let r := retraction (η_ X Xᘁ)
+open ExactPairing in
+/-- In a finite semisimple monoidal category, a right dual of a simple object is simple. Unlike in
+`TauCeti.simple_rightDual`, no other object is assumed to have a dual. -/
+theorem simple_rightDual_of_isFiniteSemisimpleCategory (X : C) [HasRightDual X] [Simple X] :
+    Simple Xᘁ := by
+  let p : ExactPairing X Xᘁ := HasRightDual.exact
+  have h0 : rightMate p p (0 : X ⟶ X) = 0 := by
+    rw [← rightAdjointMate_eq_rightMate, rightAdjointMate_zero]
+  -- Taking mates is an anti-isomorphism between the endomorphism rings of `X` and `Xᘁ`.
+  have hne : 𝟙 Xᘁ ≠ 0 := fun h ↦ CategoryTheory.id_ne_zero X <| by
+    rw [← leftMate_rightMate p p (𝟙 X), rightMate_id, h, ← h0, leftMate_rightMate]
+  have : Nontrivial (End Xᘁ) := ⟨1, 0, fun h ↦ hne (by simpa using congrArg End.asHom h)⟩
+  refine simple_of_nontrivial_end_of_isUnit Xᘁ (fun _ f _ ↦ isSplitMono_of_mono f) fun f hf ↦ ?_
+  let g : X ⟶ X := leftMate p p f.asHom
+  have hg : rightMate p p g = f.asHom := rightMate_leftMate p p f.asHom
+  have : IsIso g := isIso_of_hom_simple fun h ↦ hf (End.ext (by rw [← hg, h, h0, End.zero_asHom]))
+  refine (isUnit_iff_isIso _).2 ⟨rightMate p p (inv g), ?_, ?_⟩
+  · rw [← hg, ← comp_rightMate, IsIso.inv_hom_id, rightMate_id]
+  · rw [← hg, ← comp_rightMate, IsIso.hom_inv_id, rightMate_id]
+
+section RightRigid
+
+variable [RightRigidCategory C]
+
+/-- The case of a simple object in `nonempty_iso_rightDual_rightDual`. -/
+private theorem nonempty_iso_rightDual_rightDual_of_simple (X : C) [Simple X] :
+    Nonempty (X ≅ (Xᘁ)ᘁ) := by
+  have := simple_rightDual_of_isFiniteSemisimpleCategory X
+  have := simple_rightDual_of_isFiniteSemisimpleCategory Xᘁ
+  -- The coevaluation is nonzero, by the zigzag identity, so by semisimplicity there is a nonzero
+  -- morphism `r` in the other direction.
+  obtain ⟨S, _, a, ha, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)
+    (coevaluation_ne_zero (Y := (Xᘁ : C)) (Simple.not_isZero X))
+  let r : X ⊗ Xᘁ ⟶ 𝟙_ C := retraction (a ≫ η_ X Xᘁ) ≫ a
+  have hr : r ≠ 0 := fun h ↦ ha <| by
+    rw [← IsSplitMono.id_assoc (a ≫ η_ X Xᘁ) a]
+    exact (congrArg ((a ≫ η_ X Xᘁ) ≫ ·) h).trans comp_zero
+  -- Frobenius reciprocity turns `r` into `g : X ⟶ Xᘁᘁ`, nonzero since `r` is.
   let g : X ⟶ (Xᘁ)ᘁ := tensorRightHomEquiv X Xᘁ (Xᘁ)ᘁ (𝟙_ C) r ≫ (λ_ _).hom
   have hg : g ≠ 0 := by
     intro h
     have h' : tensorRightHomEquiv X Xᘁ (Xᘁ)ᘁ (𝟙_ C) r = 0 := by simpa [g] using h =≫ (λ_ _).inv
-    have hr : r = 0 := by
-      rw [← (tensorRightHomEquiv X Xᘁ (Xᘁ)ᘁ (𝟙_ C)).symm_apply_apply r, h']
-      simp [tensorRightHomEquiv]
-    have h0 : η_ X Xᘁ ≫ r = 0 := by rw [hr, comp_zero]
-    exact CategoryTheory.id_ne_zero (𝟙_ C) (by rw [← IsSplitMono.id (η_ X Xᘁ)]; exact h0)
+    apply hr
+    rw [← (tensorRightHomEquiv X Xᘁ (Xᘁ)ᘁ (𝟙_ C)).symm_apply_apply r, h']
+    simp [tensorRightHomEquiv, zero_whiskerRight_of_hasRightDual]
   have := isIso_of_hom_simple hg
   exact ⟨asIso g⟩
 
+attribute [local instance] Abelian.hasFiniteBiproducts in
+/-- In a finite semisimple right rigid category, every object is isomorphic to its double right
+dual. -/
+theorem nonempty_iso_rightDual_rightDual (X : C) : Nonempty (X ≅ (Xᘁ)ᘁ) := by
+  have := monoidalPreadditive_of_rightRigid C
+  obtain ⟨ι, _, S, _, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
+  have i (j : ι) : S j ≅ ((S j)ᘁ)ᘁ := (nonempty_iso_rightDual_rightDual_of_simple (S j)).some
+  -- Both `X` and `Xᘁᘁ` are right duals of `Xᘁ`, which is the biproduct of the duals of the `S j`.
+  let (j : ι) : ExactPairing (S j)ᘁ (S j) := exactPairingCongrRight (i j)
+  let p : ExactPairing X (⨁ fun j ↦ (S j)ᘁ) := exactPairingCongrLeft e
+  let q : ExactPairing Xᘁ X := exactPairingCongr (rightDualIso HasRightDual.exact p) e
+  exact ⟨rightDualIso q HasRightDual.exact⟩
+
+end RightRigid
+
+/-- In a finite semisimple rigid category, the left and right duals of every object are
+isomorphic. -/
+theorem nonempty_iso_leftDual_rightDual [RigidCategory C] (X : C) :
+    Nonempty ((ᘁX : C) ≅ Xᘁ) := by
+  obtain ⟨e⟩ := nonempty_iso_rightDual_rightDual (ᘁX : C)
+  -- The right dual of `ᘁX` is `X`, so its double right dual is `Xᘁ`.
+  exact ⟨e ≪≫ (rightDualIso HasLeftDual.exact
+    (RightRigidCategory.rightDual (ᘁX : C)).exact).rightAdjointMate⟩
+
 end DoubleDual
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C]
 
 section Constituents
 
@@ -125,30 +201,21 @@ theorem exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple {U X Y : C} [S
   rw [← (tensorRightHomEquiv X Y Yᘁ U).symm_apply_apply g, h]
   simp [tensorRightHomEquiv, h0]
 
-omit [MonoidalPreadditive C] in
-/-- Right duality preserves simple constituents: a nonzero morphism from a simple object `U` to
-`Y` gives a nonzero morphism `Uᘁ ⟶ Yᘁ`. -/
-theorem exists_nonzero_rightDual_of_nonzero_from_simple {U Y : C} [Simple U] {f : U ⟶ Y}
-    (hf : f ≠ 0) : ∃ g : Uᘁ ⟶ Yᘁ, g ≠ 0 := by
-  have := isSplitMono_of_nonzero_from_simple
-    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
-  refine ⟨(retraction f)ᘁ, fun h ↦ CategoryTheory.id_ne_zero Uᘁ ?_⟩
-  rw [← rightAdjointMate_id, ← IsSplitMono.id f, comp_rightAdjointMate, h, zero_comp]
-
 end Constituents
 
 namespace SimpleClasses
 
-variable [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+variable [IsFiniteSemisimpleCategory C]
 
-/-- In a finite semisimple rigid category with simple tensor unit, duality of simple classes is
-an involution. -/
+omit [MonoidalPreadditive C] in
+/-- In a finite semisimple rigid category, duality of simple classes is an involution. -/
 @[simp]
 theorem dual_dual (S : SimpleClasses C) : S.dual.dual = S := by
   obtain ⟨e⟩ := nonempty_iso_rightDual_rightDual S.repr
   rw [eq_iff_nonempty_iso]
   exact ⟨dualReprIso S.dual ≪≫ (dualReprIso S).rightAdjointMate.symm ≪≫ e.symm⟩
 
+omit [MonoidalPreadditive C] in
 /-- Duality of simple classes is an involution. -/
 theorem dual_involutive : Function.Involutive (dual : SimpleClasses C → SimpleClasses C) :=
   dual_dual
@@ -174,10 +241,7 @@ theorem dual_simpleBasis (S : SimpleClasses C) :
     dual (simpleBasis C S) = simpleBasis C S.dual := by
   simp
 
-variable [Simple (𝟙_ C)]
-
-/-- In a finite semisimple rigid category with simple tensor unit, the duality of the Grothendieck
-ring is an involution. -/
+/-- In a finite semisimple rigid category, the duality of the Grothendieck ring is an involution. -/
 @[simp]
 theorem dual_dual (x : SplitK0 C) : dual (dual x) = x := by
   have h : (dual.comp dual : SplitK0 C →+ SplitK0 C).toIntLinearMap = LinearMap.id :=

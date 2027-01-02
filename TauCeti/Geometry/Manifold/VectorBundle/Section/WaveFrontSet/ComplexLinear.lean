@@ -26,12 +26,13 @@ holds on the `H^s` scale, and that `u` and `u_ℂ` have the same singular suppor
 `WF(u_ℂ)` always implies the symmetrized bound for `WF(u)`.
 
 The proof is that `Re u_ℂ = u` and `Im u_ℂ = (-i) u`, that the bundle isomorphism `v ↦ -i v` changes
-no wave front set, and that the wave front sets of the real and imaginary parts of a functional
-together form its symmetrized wave front set
-(`TauCeti.BundleTest.waveFrontSet_re_union_waveFrontSet_im`).
+no wave front set, and that a functional whose real and imaginary parts have the same wave front set
+has the symmetrization of its own as that set
+(`TauCeti.BundleTest.waveFrontSet_re_postcomp_of_waveFrontSet_im_postcomp_eq`).
 
 The same remark for functionals `T` on the bundle tests of a complex bundle with `T (i s) = -i T s`:
-the imaginary part of `T` is its real part composed with `i`, so `T` is microlocally regular
+the imaginary part of `T` is its real part composed with `i`, a nonzero multiple of it
+(`TauCeti.BundleTest.isMicrolocallyAt_precompSMulCLM_iff`), so `T` is microlocally regular
 wherever its real part is (`TauCeti.BundleTest.IsMicrolocallyAt.of_re_of_conjLinear`).
 
 The normal set of a smooth map is symmetric under `ξ ↦ -ξ`, so the wave front condition for pulling
@@ -75,25 +76,17 @@ theorem IsMicrolocallyAt.of_re_of_conjLinear {P : (Ω : Opens E) → 𝓓'(Ω, �
     (hT : ∀ s, T (Complex.I • s) = -(Complex.I * T s)) {x : M} {ξ : TangentSpace I x →L[ℝ] ℝ}
     (h : IsMicrolocallyAt P (Complex.reCLM.postcompCompactConvergenceCLM _ T) x ξ) :
     IsMicrolocallyAt P T x ξ := by
-  have (x : M) : IsTopologicalAddGroup (V x) := VectorBundle.isTopologicalAddGroup ℂ F V x
-  have (x : M) : ContinuousSMul ℝ (V x) := VectorBundle.continuousSMul ℝ F V x
-  -- Multiplication by `i` is a smooth bundle map, and `Im T = Re T ∘ i`.
-  have hI : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞ fun p : TotalSpace F V ↦
-      (⟨p.proj, (fiberSMulCLM F V Complex.I p.proj).toLinearMap p.snd⟩ : TotalSpace F V) :=
-    ((contMDiff_fiberSMulCLM F V Complex.I).comp (Bundle.contMDiff_proj V)).clm_bundle_apply
-      (v := fun p : TotalSpace F V ↦ p.snd) contMDiff_id
-  have him : Complex.imCLM.postcompCompactConvergenceCLM _ T = localOperatorDualCLM
-      (ContMDiffSection.mapLinearMap (fun x ↦ (fiberSMulCLM F V Complex.I x).toLinearMap) hI)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-      (Complex.reCLM.postcompCompactConvergenceCLM _ T) := by
+  -- `Im T = Re T ∘ i` is a nonzero multiple of `Re T`.
+  have him : Complex.imCLM.postcompCompactConvergenceCLM _ T =
+      CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) ℝ Complex.I
+        (Complex.reCLM.postcompCompactConvergenceCLM _ T) := by
     ext s
-    have hs : mapCLM (fun x ↦ (fiberSMulCLM F V Complex.I x).toLinearMap) hI s = Complex.I • s :=
-      BundleTest.ext fun x ↦ by simp
-    simp only [localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM, hs,
+    rw [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+      CompactConvergenceCLM.precompSMulCLM_apply,
       ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply, hT]
     simp
   exact ((isMicrolocallyAt_re_and_im_iff hP).1
-    ⟨h, him ▸ h.localOperatorDualCLM_mapLinearMap hI hP⟩).1
+    ⟨h, him ▸ (isMicrolocallyAt_precompSMulCLM_iff hP Complex.I_ne_zero).2 h⟩).1
 
 end TauCeti.BundleTest
 
@@ -143,11 +136,10 @@ complex-linear extension**: `WF(u) = WF(u_ℂ) ∪ -WF(u_ℂ)`. -/
 theorem waveFrontSet_eq_waveFrontSet_extendComplexCLM_union (u : BundleDistribution I M F V) :
     waveFrontSet I u = waveFrontSet I (extendComplexCLM u) ∪
       {p | TotalSpace.mk p.proj (-p.snd) ∈ waveFrontSet I (extendComplexCLM u)} := by
-  have h := waveFrontSet_re_union_waveFrontSet_im (extendComplexCLM u)
-  rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
-    waveFrontSet_constSMulCLM (neg_ne_zero.2 Complex.I_ne_zero), union_self] at h
-  rw [h]
-  exact congrArg _ (ext fun p ↦ mem_waveFrontSet_conj_postcomp_iff)
+  have h := waveFrontSet_re_postcomp_of_waveFrontSet_im_postcomp_eq (T := extendComplexCLM u)
+    (by rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
+      waveFrontSet_constSMulCLM (neg_ne_zero.2 Complex.I_ne_zero)])
+  rwa [re_postcomp_extendComplexCLM] at h
 
 /-- The wave front set of the complex-linear extension `u_ℂ` lies in that of `u`. -/
 theorem waveFrontSet_extendComplexCLM_subset (u : BundleDistribution I M F V) :
@@ -188,20 +180,20 @@ theorem sobolevWaveFrontSet_eq_sobolevWaveFrontSet_extendComplexCLM_union (s : �
     (u : BundleDistribution I M F V) :
     sobolevWaveFrontSet I s u = sobolevWaveFrontSet I s (extendComplexCLM u) ∪
       {p | TotalSpace.mk p.proj (-p.snd) ∈ sobolevWaveFrontSet I s (extendComplexCLM u)} := by
-  have h := sobolevWaveFrontSet_re_union_sobolevWaveFrontSet_im s (extendComplexCLM u)
-  rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
-    sobolevWaveFrontSet_constSMulCLM s (neg_ne_zero.2 Complex.I_ne_zero), union_self] at h
-  rw [h]
-  exact congrArg _ (ext fun p ↦ mem_sobolevWaveFrontSet_conj_postcomp_iff)
+  have h := sobolevWaveFrontSet_re_postcomp_of_sobolevWaveFrontSet_im_postcomp_eq s
+    (T := extendComplexCLM u) (by rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
+      sobolevWaveFrontSet_constSMulCLM s (neg_ne_zero.2 Complex.I_ne_zero)])
+  rwa [re_postcomp_extendComplexCLM] at h
 
 /-- A distributional section of a complex bundle and its complex-linear extension have the same
 singular support. -/
 @[simp]
 theorem singularSupport_extendComplexCLM (u : BundleDistribution I M F V) :
     singularSupport I (extendComplexCLM u) = singularSupport I u := by
-  rw [← singularSupport_re_union_singularSupport_im, re_postcomp_extendComplexCLM,
-    im_postcomp_extendComplexCLM, ← proj_image_waveFrontSet, ← proj_image_waveFrontSet,
-    waveFrontSet_constSMulCLM (neg_ne_zero.2 Complex.I_ne_zero), union_self]
+  have h := singularSupport_re_postcomp_of_singularSupport_im_postcomp_eq (T := extendComplexCLM u)
+    (by rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM, ← proj_image_waveFrontSet,
+      ← proj_image_waveFrontSet, waveFrontSet_constSMulCLM (neg_ne_zero.2 Complex.I_ne_zero)])
+  rw [← h, re_postcomp_extendComplexCLM]
 
 end
 

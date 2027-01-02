@@ -165,6 +165,8 @@ end Pullback
 
 namespace IsMorseSmale
 
+universe u
+
 /-- **Lifts of maps out of a DG Morse complex exist**, over every commutative ring. Let `θ : M → Y`
 be a weak homotopy equivalence sending the critical points of the Morse function `f` to `y₀`, and
 `S` a chain system on the trajectory spaces extending to the Latour cells. For every map
@@ -172,7 +174,12 @@ be a weak homotopy equivalence sending the critical points of the Morse function
 of `S` is the cocycle of a Brown model `N` of `Y`, and some continuation cocycle `ψ` from its image
 under `C_*(Ωφ)` to the cocycle of `N'` lifts `φ` up to a homotopy `k`. These are the data of
 `homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom`. -/
-theorem exists_brownModel_rowFiniteContinuationCocycle_map_homotopy {ι : Type} [Countable ι]
+theorem exists_brownModel_rowFiniteContinuationCocycle_map_homotopy
+    {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {Y Y' : Type u} [TopologicalSpace Y] [TopologicalSpace Y'] {θ : C(M, Y)} {y₀ : Y} {y' : Y'}
+    {K : Type*} {P : Type u} {indP : P → ℤ} {R : Type u} [CommRing R]
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] {ι : Type u} [Countable ι]
     {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 
 /-!
 # The normalizer of the diagonal torus
@@ -47,6 +48,7 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   preserves its double coset for the image of `GL ι R → GL ι S`.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
   permutation.
+* `TauCeti.det_diagGL_mul_permutationGL`: the determinant of a monomial matrix.
 * `TauCeti.vecMul_permutationGL_mul_diagGL`: the row action of a permutation matrix times a
   diagonal matrix permutes and rescales the coordinates.
 * `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`,
@@ -61,6 +63,8 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   `permutationGL σ * GeneralLinearGroup.diagonal v`.
 * `TauCeti.permutationGL_mem_diagonalTorus_iff`: over a nontrivial semiring a permutation matrix
   is diagonal only for the trivial permutation.
+* `TauCeti.permutationGL_mem_normalizer_range_diagonal`, `TauCeti.permutationGL_mem_normalizer`:
+  permutation matrices normalize the group of diagonal matrices.
 * `TauCeti.exists_eq_diagGL_mul_permutationGL_of_forall_ne`: an invertible matrix whose
   conjugation keeps a coordinate-separating family of diagonal matrices diagonal is monomial.
 * `TauCeti.mem_normalizer_diagonalTorus_iff_exists`: normalizing matrices are precisely products
@@ -238,7 +242,8 @@ theorem permutationGL_mul_diagGL_mulSingle {ι : Type*} [Fintype ι] [DecidableE
 
 /-- Conjugating a diagonal matrix by a permutation matrix relabels its diagonal entries. -/
 @[simp]
-theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
+theorem permutationGL_mul_diagGL_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) (t : ι → kˣ) :
     permutationGL (k := k) σ * GeneralLinearGroup.diagonal t * (permutationGL (k := k) σ)⁻¹ =
       GeneralLinearGroup.diagonal (fun i ↦ t (σ⁻¹ i)) := by
   rw [permutationGL_mul_diagGL, mul_inv_cancel_right]
@@ -303,28 +308,22 @@ theorem permutationGL_mem_diagonalTorus_iff [Nontrivial k] {σ : Equiv.Perm (Fin
     rw [map_one, one_mul, map_one, mul_one, hd]
   exact (diagGL_mul_permutationGL_inj.1 hfactor).2
 
+/-- Permutation matrices normalize the group of diagonal matrices, for any finite index type. For
+`Fin n` this is `TauCeti.permutationGL_mem_normalizer`. -/
+theorem permutationGL_mem_normalizer_range_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) :
+    permutationGL (k := k) σ ∈ Subgroup.normalizer
+      ((GeneralLinearGroup.diagonal (n := ι) (R := k)).range : Set (GL ι k)) :=
+  MonoidHom.mem_normalizer_range_of_surjective _ (σ⁻¹).injective.surjective_comp_right
+    fun t ↦ by rw [permutationGL_mul_diagGL, mul_inv_cancel_right, Function.comp_def]
+
 /-- Permutation matrices normalize the diagonal torus. -/
 theorem permutationGL_mem_normalizer (σ : Equiv.Perm (Fin n)) :
     permutationGL (k := k) σ ∈
       Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)) := by
-  rw [Subgroup.mem_normalizer_iff]
-  intro d
-  constructor
-  · rw [mem_diagonalTorus_iff_exists_diagGL]
-    rintro ⟨t, rfl⟩
-    rw [permutationGL_mul_diagGL_mul_inv]
-    exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨fun i ↦ t (σ⁻¹ i), rfl⟩
-  · intro hd
-    obtain ⟨t, ht⟩ := mem_diagonalTorus_iff_exists_diagGL.mp hd
-    have hback := permutationGL_mul_diagGL_mul_inv (k := k) (n := n) σ⁻¹ t
-    rw [map_inv, inv_inv] at hback
-    have hback' : (permutationGL (k := k) σ)⁻¹ * GeneralLinearGroup.diagonal t *
-        permutationGL (k := k) σ = GeneralLinearGroup.diagonal (fun i ↦ t (σ i)) := by
-      simpa only [inv_inv] using hback
-    rw [ht] at hback'
-    group at hback'
-    rw [mem_diagonalTorus_iff_exists_diagGL]
-    exact ⟨fun i ↦ t (σ i), hback'.symm⟩
+  have h : diagonalTorus k n = (GeneralLinearGroup.diagonal (n := Fin n) (R := k)).range :=
+    Subgroup.ext fun _ ↦ mem_diagonalTorus_iff_exists_diagGL.trans MonoidHom.mem_range.symm
+  exact h ▸ permutationGL_mem_normalizer_range_diagonal σ
 
 end Permutation
 
@@ -359,11 +358,19 @@ theorem det_permutationGL {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] [De
   ext
   simp [permutationGL_coe, Matrix.det_permutation]
 
+/-- The determinant of a monomial matrix is the sign of its permutation times the product of its
+nonzero entries. -/
+theorem det_diagGL_mul_permutationGL {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (d : ι → Rˣ) (σ : Equiv.Perm ι) :
+    (GeneralLinearGroup.diagonal d * permutationGL σ).val.det =
+      (Equiv.Perm.sign σ : ℤ) * ∏ i, (d i : R) := by
+  simp [permutationGL_coe, Matrix.det_permutation, mul_comm]
+
 /-- Conjugating a diagonal matrix by a monomial matrix
 `GeneralLinearGroup.diagonal d * permutationGL σ` relabels its
 diagonal entries along `σ`: the diagonal factor commutes with the diagonal matrix. -/
-theorem diagGL_mul_permutationGL_mul_diagGL_mul_inv [CommSemiring k] (d : Fin n → kˣ)
-    (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
+theorem diagGL_mul_permutationGL_mul_diagGL_mul_inv [CommSemiring k] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (d : ι → kˣ) (σ : Equiv.Perm ι) (t : ι → kˣ) :
     GeneralLinearGroup.diagonal d * permutationGL (k := k) σ * GeneralLinearGroup.diagonal t *
         (GeneralLinearGroup.diagonal d * permutationGL (k := k) σ)⁻¹ =
       GeneralLinearGroup.diagonal (fun i ↦ t (σ⁻¹ i)) := by

@@ -37,10 +37,13 @@ For `q ≠ 1` and in the presence of a geometric Frobenius lift, it follows that
 most one essentially tempered completion `(φ, N)` at `ι`, up to conjugation by the points of any
 closed subgroup with the full Lie algebra, such as the dual group in an L-group
 (`TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_conj_eq`). Neither reductivity of
-`G`, nor semisimplicity of `φ`, nor finiteness of the inertia image is needed for this. For `q = 1`
-uniqueness fails: a trivial `φ` with values in `SL₂` has essentially tempered completions with
-`N = 0` and with `N ≠ 0`. A parameter whose adjoint composite is pure of weight `0` in the sense of
-Weil numbers is essentially tempered at every `ι`
+`G`, nor semisimplicity of `φ`, nor finiteness of the inertia image is needed for this. The
+completion does not depend on `ι` either: completions that are essentially tempered at different
+embeddings are conjugate. For `q = 1` uniqueness fails: a trivial `φ` with values in `SL₂` has
+essentially tempered completions with `N = 0` and with `N ≠ 0`.
+
+If `Ad ∘ φ` is Frobenius semisimple with finite inertia image, and the adjoint composite is pure of
+weight `0` in the sense of Weil numbers, then the parameter is essentially tempered at every `ι`
 (`TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp`). Conversely,
 essential temperedness at one `ι` does not imply that the eigenvalues are algebraic.
 
@@ -59,6 +62,8 @@ essential temperedness at one `ι` does not imply that the eigenvalues are algeb
   twisting by a homomorphism to the centre of `G`.
 * `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp`: the comparison
   with purity in the sense of Weil numbers.
+* `TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.iotaWeightPart_le_comap`: the
+  `ι`-weight parts of an essentially tempered parameter are stable under `Ad ∘ φ`.
 * `TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_conj_eq` and
   `TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_conj_eq_iff`: uniqueness of the
   essentially tempered completion.
@@ -184,6 +189,20 @@ theorem IsEssentiallyTempered.isMonodromyGrading [IsAlgClosed E] (h : D.IsEssent
   rw [adjointComp_def]
   exact isMonodromyGrading_ofArthurHom _ hq hΦ hb
 
+/-- **Weight parts of an essentially tempered parameter are stable.** Let `(φ, N)` be essentially
+tempered at `ι`, let `q ≠ 1`, and let `Φ` be a geometric Frobenius lift. Then the `ι`-weight parts
+of `Ad(φ(Φ))` at the integers are stable under `Ad ∘ φ`. The inertia image can be infinite. -/
+theorem IsEssentiallyTempered.iotaWeightPart_le_comap [IsAlgClosed E]
+    (h : D.IsEssentiallyTempered ι) (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
+    (k : ℤ) (w : W) :
+    iotaWeightPart ι q k (D.adjointComp.r Φ) ≤
+      (iotaWeightPart ι q k (D.adjointComp.r Φ)).comap (D.adjointComp.r w) := by
+  -- The `ι`-weight parts are the weight spaces of a cocharacter that commutes with `φ`.
+  obtain ⟨ψ, χ, hχ, hψ, rfl, hb⟩ := h
+  rw [adjointComp_def, ← cocharacterWeightSpace_eq_iotaWeightPart_ofArthurHom _ hq hΦ hb,
+    algebraicComp_r, ofArthurHom_φ]
+  exact fun _ hv ↦ ψ.mapsTo_basePointsRepresentation_langlandsHom_cocharacterWeightSpace χ w _ hv
+
 end Definition
 
 variable [SeparatelyContinuousMul W] [Algebra.FiniteType E H] [IsAlgClosed E]
@@ -252,31 +271,27 @@ theorem isEssentiallyTempered_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjoi
     hgr.isInternal.submodule_iSup_eq_top).1 fun k ↦
       weightPart_le_iotaWeightPart (ι := ι) (IsAlgClosed.splits _) k] at hgr
 
-variable {J : HopfIdeal E H}
+variable {J : HopfIdeal E H} {ι' : E →+* ℂ}
 
 /-- **Uniqueness of the essentially tempered completion.** Let `q ≠ 1`, and suppose that there is a
-geometric Frobenius lift `Φ`. Then two parameters `(φ, N)` and `(φ, N')` with the same `φ` that are
-essentially tempered at the same `ι` are conjugate by a point of the group. The point can be taken
-in any closed subgroup with the full Lie algebra, such as the dual group in an L-group. The
-homomorphism `φ` need not be semisimple. -/
+geometric Frobenius lift `Φ`. Then two essentially tempered parameters `(φ, N)` and `(φ, N')` with
+the same `φ` are conjugate by a point of the group. The point can be taken in any closed subgroup
+with the full Lie algebra, such as the dual group in an L-group. The homomorphism `φ` need not be
+semisimple, and the parameters can be essentially tempered at different embeddings. -/
 theorem IsEssentiallyTempered.exists_conj_eq (h : D.IsEssentiallyTempered ι)
-    (h' : D'.IsEssentiallyTempered ι) (hφ : D'.φ = D.φ) (hq : q ≠ 1)
+    (h' : D'.IsEssentiallyTempered ι') (hφ : D'.φ = D.φ) (hq : q ≠ 1)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hJ : J.lieSubalgebra (B := E) = ⊤) :
-    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of E E), D.conj g = D' := by
-  refine exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap ι hq
-    (h.isMonodromyGrading hq hΦ) (h'.isMonodromyGrading hq hΦ) hφ (fun k w ↦ ?_) hΦ hJ
-  -- The `ι`-weight parts are the weight spaces of a cocharacter that commutes with `φ`.
-  obtain ⟨ψ, χ, hχ, hψ, rfl, hb⟩ := h
-  rw [adjointComp_def, ← cocharacterWeightSpace_eq_iotaWeightPart_ofArthurHom _ hq hΦ hb,
-    algebraicComp_r, ofArthurHom_φ]
-  exact fun _ hv ↦ ψ.mapsTo_basePointsRepresentation_langlandsHom_cocharacterWeightSpace χ w _ hv
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of E E), D.conj g = D' :=
+  exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap ι ι' hq
+    (h.isMonodromyGrading hq hΦ) (h'.isMonodromyGrading hq hΦ) hφ
+    (h.iotaWeightPart_le_comap hq hΦ) (h'.iotaWeightPart_le_comap hq hΦ) hΦ hJ
 
 /-- **An essentially tempered parameter is determined by its homomorphism.** Let `q ≠ 1`, and
 suppose that there is a geometric Frobenius lift `Φ`. Then two parameters that are essentially
-tempered at the same `ι` are conjugate by a point of a closed subgroup with the full Lie algebra
-exactly when their homomorphisms are. -/
+tempered, possibly at different embeddings, are conjugate by a point of a closed subgroup with the
+full Lie algebra exactly when their homomorphisms are. -/
 theorem IsEssentiallyTempered.exists_conj_eq_iff (h : D.IsEssentiallyTempered ι)
-    (h' : D'.IsEssentiallyTempered ι) (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
+    (h' : D'.IsEssentiallyTempered ι') (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
     (hJ : J.lieSubalgebra (B := E) = ⊤) :
     (∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of E E), D.conj g = D') ↔
       ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of E E),

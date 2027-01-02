@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.AutomorphismGroup.Functoriality
+public import TauCeti.CategoryTheory.Sites.Descent.PullHomMapObj
 public import TauCeti.CategoryTheory.Sites.Descent.Representation.Basic
 
 /-!
@@ -31,6 +32,9 @@ up to the composition isomorphism of `F`, with pulling back along the composite 
   its action `pullback_obj_action_hom`.
 * `CategoryTheory.Pseudofunctor.Representation.pullbackCompIso`: compatibility of the pullback with
   composition, for morphisms with `p₁ ≫ p = p₂`.
+
+* `CategoryTheory.Pseudofunctor.Representation.pullHom_pullHomMapObj_comp_action_hom`:
+  transport of an action identity for a local morphism.
 
 ## References
 
@@ -101,6 +105,16 @@ lemma pullback_obj_obj (V : F.Representation G) :
 @[simp]
 lemma pullback_map_hom {V W : F.Representation G} (ψ : V ⟶ W) :
     ((pullback p φ).map ψ).hom = (F.map p.op.toLoc).toFunctor.map ψ.hom := (rfl)
+
+/-- Pullback along a base map and a compatible group map preserves zero morphisms when the
+fibres have zero morphisms and the transition functors preserve them. -/
+instance [∀ X, Limits.HasZeroMorphisms (F.obj X)]
+    [∀ ⦃X Y : LocallyDiscrete Cᵒᵖ⦄ (f : X ⟶ Y), (F.map f).toFunctor.PreservesZeroMorphisms] :
+    (pullback (F := F) p φ).PreservesZeroMorphisms where
+  map_zero _ _ := hom_ext <| by
+    simp only [pullback_map_hom, zero_hom]
+    -- The underlying objects agree by definition (`pullback_obj_obj`).
+    exact (F.map p.op.toLoc).toFunctor.map_zero _ _
 
 /-- A section `g` of `G'` over `q : Y ⟶ S'` acts on `q^* p^* V` as the section `φ g` of `G` acts on
 `(q ≫ p)^* V`. -/
@@ -206,6 +220,34 @@ lemma pullbackCompIso_inv_app_hom (V : F.Representation G) :
   exact pullbackCompIsoApp_inv_hom p φ p₁ φ₁ hp φ₂ h V
 
 end Comp
+
+section
+
+variable {P : Over S} {Q : Over S'} (t : (Over.map p).obj Q ⟶ P)
+  {M : F.obj (.mk (op S))}
+
+/-- Let `g` be a section of `G'` and `x₁`, `x₂` points
+of `Q`. If the pullbacks of `a` at the images of `x₁` and `x₂` in `P` differ by the action of `φ g`
+on `V`, then the restrictions of `pullHomMapObj` along `x₁` and `x₂` differ by the action of `g` on
+`p^* V`. -/
+lemma pullHom_pullHomMapObj_comp_action_hom (V : F.Representation G)
+    (a : (F.map P.hom.op.toLoc).toFunctor.obj M ⟶ (F.map P.hom.op.toLoc).toFunctor.obj V.obj)
+    {T : C} (q : T ⟶ S') (x₁ x₂ : Over.mk q ⟶ Q) (g : G'.obj (op (Over.mk q)))
+    (ha : pullHom a ((Over.map p).map x₁ ≫ t).left (q ≫ p) (q ≫ p)
+          (Over.w ((Over.map p).map x₁ ≫ t)) (Over.w ((Over.map p).map x₁ ≫ t)) ≫
+            (V.action (q ≫ p) (φ.app (op (Over.mk q)) g)).hom =
+        pullHom a ((Over.map p).map x₂ ≫ t).left (q ≫ p) (q ≫ p)
+          (Over.w ((Over.map p).map x₂ ≫ t)) (Over.w ((Over.map p).map x₂ ≫ t))) :
+    pullHom (pullHomMapObj p a t.left Q.hom Q.hom (Over.w t) (Over.w t))
+        x₁.left q q (Over.w x₁) (Over.w x₁) ≫
+        (((pullback p φ).obj V).action q g).hom =
+      pullHom (pullHomMapObj p a t.left Q.hom Q.hom (Over.w t) (Over.w t))
+        x₂.left q q (Over.w x₂) (Over.w x₂) := by
+  rw [pullback_obj_action_hom, pullHom_pullHomMapObj_overMap p t a x₁,
+    pullHom_pullHomMapObj_overMap p t a x₂, ← ha]
+  exact (overMapCompPresheafHomIso_hom_app_comp p (op (Over.mk q)) _ _).symm
+
+end
 
 end Representation
 
