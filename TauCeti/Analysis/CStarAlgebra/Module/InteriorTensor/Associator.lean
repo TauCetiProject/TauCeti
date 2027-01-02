@@ -134,12 +134,7 @@ private theorem denseRange_preAssociator : DenseRange (preAssociator E φ ψ) :=
     | tmul y z =>
       refine Submodule.le_topologicalClosure _ ⟨Pre.ofTensor (tmul E φ x y ⊗ₜ z), ?_⟩
       simp [preAssociator_ofTensor_tmul, assocCreation, assocBilin]
-  have htop : K = ⊤ := by
-    refine eq_top_iff.2 ((topologicalClosure_span_range_tmul E _).ge.trans ?_)
-    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
-      (LinearMap.range (preAssociator E φ ψ)).isClosed_topologicalClosure
-    rintro _ ⟨⟨x, v⟩, rfl⟩
-    exact h x v
+  have htop : K = ⊤ := eq_top_of_tmul_mem (Submodule.isClosed_topologicalClosure _) h
   exact Submodule.dense_iff_topologicalClosure_eq_top.2 htop
 
 /-- **The associativity unitary** `(E ⊗_B F) ⊗_C G ≅ E ⊗_B (F ⊗_C G)`,

@@ -64,9 +64,6 @@ theorem IsCountablyGenerated.interiorTensorProduct (hE : IsCountablyGenerated B�
     rintro _ ⟨b, x, hx, rfl⟩
     rw [tmulRight_apply, ← op_unop b, op_smul_tmul]
     exact h₁ x hx _
-  rw [← topologicalClosure_span_range_tmul E φ]
-  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hPc
-  rintro _ ⟨⟨x, y⟩, rfl⟩
-  exact h₂ x y
+  exact (eq_top_of_tmul_mem hPc h₂).ge
 
 end CStarModule
