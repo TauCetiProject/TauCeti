@@ -193,8 +193,7 @@ private theorem fixed_of_common_limit (H : LimitOrder ψ D) (hab : (a, b) ∉ D)
     _ (subset_closure (ψ.mem_orbit p s))
   exact hd ⟨hs, hsδ⟩ (H.related_of_backward_limit h s (Ne.symm hne) hr)
 
-/-- A point of the core in the second orbit closure forces the two backward limits to
-coincide. Otherwise comparison would extend from near that point to the entire orbit. -/
+/-- If the core is nonempty, simultaneous backward limits of two unrelated points coincide. -/
 private theorem eq_of_backward_limit (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty)
     (hab : (a, b) ∉ D) (h : MapClusterPt (p, q) atBot fun t ↦ (ψ t a, ψ t b)) : p = q := by
   by_contra hpq
@@ -203,6 +202,7 @@ private theorem eq_of_backward_limit (H : LimitOrder ψ D) (hne : (core ψ D).No
     apply hab
     simpa using H.related_of_backward_limit h 0 (by simpa using hpq) (by simpa using hr)
   obtain ⟨z, hz⟩ := hne
+  -- Comparison near a core point in the orbit closure of `q` extends to the whole orbit.
   have hzq := H.core_subset (a := q) (fun hq ↦ hn (H.symm (rel_of_mem_core hq p))) hz
   have hpz : p ≠ z := fun he ↦ hn (he ▸ rel_of_mem_core hz q)
   have hnear : {y | (p, y) ∈ D} ∈ 𝓝 z :=
@@ -238,8 +238,8 @@ private theorem backward (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty)
     (fun he ↦ hab (mem_singleton_iff.1 he ▸ H.symm hq)) (by simpa using hr)
     (mem_singleton r)
 
-/-- A point unrelated to `b` is eventually related to the negative orbit of `b`.
-Advancing both points shows that the forward limit set is related to `b`. -/
+/-- If the core is nonempty and `a` is unrelated to `b`, the forward limit set of `a`
+lies in the core. -/
 private theorem forward (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty)
     (hab : (a, b) ∉ D) : ω atTop ψ {a} ⊆ core ψ D := by
   have ha : a ∉ core ψ D := fun ha ↦ hab (rel_of_mem_core ha b)
@@ -249,6 +249,7 @@ private theorem forward (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty)
     exact H.interior_of_mem_core hzc (fun he ↦ ha (he ▸ hzc))
   have ho : IsOpen {z | (a, z) ∈ interior D} := isOpen_interior.preimage (by fun_prop)
   have hev := eventually_mapsTo_of_isOpen_of_omegaLimit_subset atBot ψ {b} ho hsub
+  -- Advance both points in the comparison of `a` with the negative orbit of `b`.
   have hr : ∀ᶠ t in atTop, (ψ t a, b) ∈ D := by
     filter_upwards [tendsto_neg_atTop_atBot.eventually hev, eventually_ge_atTop 0] with t ht ht₀
     have h : (a, ψ (-t) b) ∈ D := interior_subset (ht (mem_singleton b))
@@ -262,11 +263,12 @@ private theorem forward (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty)
   exact fun z hz ↦ H.symm (hc.mem_of_mapClusterPt
     ((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hz) hr)
 
-/-- Outside the core one can first shift along the orbit to find an unrelated pair.
-Both limit sets are unchanged by the shift. -/
+/-- If the core is nonempty, both limit sets of every point outside it lie in the core,
+and all its backward limits are equilibria. -/
 private theorem limits (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty) (ha : a ∉ core ψ D) :
     ω atBot ψ {a} ⊆ core ψ D ∧ ω atTop ψ {a} ⊆ core ψ D ∧
       ∀ p ∈ ω atBot ψ {a}, ∀ t, ψ t p = p := by
+  -- Shift to an unrelated pair without changing either limit set.
   simp only [mem_core, not_forall] at ha
   obtain ⟨s, b, hab⟩ := ha
   have hbot := ψ.omegaLimit_image_eq atBot {a}
@@ -312,8 +314,8 @@ private theorem mem_closure_of_related (H : LimitOrder ψ D) (hem : core ψ D = 
   have hin := H.core_of_related isClosed_closure (hi q) hn hall
   exact hem q (hin (subset_closure (ψ.mem_orbit_self q)))
 
-/-- For an empty core, the orbit closure of a moving point is open as well as closed,
-so it fills the connected limit space (Feng–Wang–Wu, Proposition 4.8). -/
+/-- If the core is empty and some point moves, every pair of points in the connected
+limit space is related (Feng–Wang–Wu, Proposition 4.8). -/
 private theorem ordered_of_moving [PreconnectedSpace Y] (H : LimitOrder ψ D)
     (hem : core ψ D = ∅) {s : ℝ} (ha : ψ s a ≠ a) : ∀ p q, (p, q) ∈ D := by
   have hint : (a, ψ s a) ∈ interior D := by
@@ -325,6 +327,7 @@ private theorem ordered_of_moving [PreconnectedSpace Y] (H : LimitOrder ψ D)
       (continuous_id.prodMk continuous_const).continuousAt (mem_interior_iff_mem_nhds.1 hint)
     filter_upwards [hnear] with z hz
     simpa using H.mem_closure_of_related hem hz
+  -- The orbit closure is clopen, so it fills the connected limit space.
   have ho : IsOpen (closure (ψ.orbit a)) := by
     refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
     have haz := H.mem_closure_of_related hem
@@ -379,8 +382,9 @@ private theorem limitOrder (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous
 
 /-- **Feng–Wang–Wu's Theorem B.** For a precompact pseudo-ordered forward orbit whose
 ω-limit set carries a flow extension, that limit set is ordered, is an unordered set of
-equilibria, or has a proper nonempty closed ordered invariant subset containing both limit
-sets of every point outside it, with only equilibria in their backward limit sets. -/
+equilibria, or has a proper nonempty closed invariant subset `B`. In the third case, every
+point of `B` is related to the entire ω-limit set, so `B` is ordered. Both limit sets of
+each point outside `B` lie in `B`, and all its backward limits are equilibria. -/
 public theorem omegaLimit_trichotomy (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e)
     (hC : IsClosed C) (hneg : ∀ v ∈ C, -v ∈ C) (hK : IsCompact K)
     (hxK : ∀ᶠ t in atTop, φ t x ∈ K) (hx : IsPseudoOrdered φ e C x)
@@ -388,7 +392,7 @@ public theorem omegaLimit_trichotomy (hφ : IsStronglyMonotoneWrt φ e C) (he : 
     (hψ : ∀ (t : AddSubmonoid.nonneg ℝ) (p : ω atTop φ {x}), (ψ t p : X) = φ t p) :
     (∀ p ∈ ω atTop φ {x}, ∀ q ∈ ω atTop φ {x}, e p - e q ∈ C) ∨
       ((ω atTop φ {x}).Pairwise (fun p q ↦ e p - e q ∉ C) ∧ ∀ p t, ψ t p = p) ∨
-      ∃ B : Set (ω atTop φ {x}), (∀ p ∈ B, ∀ q ∈ B, e p - e q ∈ C) ∧
+      ∃ B : Set (ω atTop φ {x}), (∀ p ∈ B, ∀ q : ω atTop φ {x}, e p - e q ∈ C) ∧
         IsInvariant ψ B ∧ B.Nonempty ∧ IsClosed B ∧ B ≠ univ ∧
         ∀ p ∉ B, ω atBot ψ {p} ⊆ B ∧ ω atTop ψ {p} ⊆ B ∧
           ∀ q ∈ ω atBot ψ {p}, ∀ t, ψ t q = q := by
@@ -415,7 +419,7 @@ public theorem omegaLimit_trichotomy (hφ : IsStronglyMonotoneWrt φ e C) (he : 
     have heq : ψ.orbit ⟨q, hq⟩ = {⟨q, hq⟩} := by simp [orbit_eq_range, hf]
     rw [heq, closure_singleton, mem_singleton_iff] at hm
     exact hpq (congrArg Subtype.val hm)
-  · refine .inr ⟨LimitOrder.core ψ D, fun p hp q _ ↦ ?_, ?_, hne,
+  · refine .inr ⟨LimitOrder.core ψ D, fun p hp q ↦ ?_, ?_, hne,
       H.core_closed, ?_, fun _ hp ↦ H.limits hne hp⟩
     · exact mem_ofPred.1 (LimitOrder.rel_of_mem_core hp q)
     · rw [LimitOrder.core]
