@@ -63,8 +63,8 @@ union of links has the orthogonal sum of the linking matrices of its parts.
   `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inl_inr`,
   `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inr_inl`: over-linking numbers in a
   disjoint union.
-* `TauCeti.OrientedPDCode.reindex_of_overLinkingNumber_disjointUnion`: the over-linking matrix of
-  a disjoint union is block diagonal.
+* `TauCeti.OrientedPDCode.reindex_overLinkingNumber_disjointUnion_eq_fromBlocks`: the
+  over-linking matrix of a disjoint union is block diagonal.
 
 ## References
 
@@ -438,7 +438,7 @@ theorem overLinkingNumber_disjointUnion_inr_inl (a : E.Component) (b : D.Compone
 /-- **The over-linking matrix of a disjoint union is block diagonal.** Indexed by the components
 of the two summands, the matrix of over-linking numbers of `D.disjointUnion E` is the orthogonal
 sum of those of `D` and `E`. -/
-theorem reindex_of_overLinkingNumber_disjointUnion :
+theorem reindex_overLinkingNumber_disjointUnion_eq_fromBlocks :
     Matrix.reindex (D.disjointUnionComponentEquiv E) (D.disjointUnionComponentEquiv E)
         (Matrix.of (D.disjointUnion E).overLinkingNumber) =
       Matrix.fromBlocks (Matrix.of D.overLinkingNumber) 0 0 (Matrix.of E.overLinkingNumber) := by
