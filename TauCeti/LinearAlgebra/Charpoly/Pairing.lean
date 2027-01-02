@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
@@ -29,7 +30,9 @@ variety of dimension `d` over `𝔽_q`, `c = q ^ d`. Over a field and for `c ≠
 statement that the eigenvalues of `F'` are the `c / α` for the eigenvalues `α` of `F`
 (`LinearMap.roots_charpoly_eq_map_div_of_compl₁₂_eq_smul`) to an identity of polynomials, and its
 coefficients in degree `n` give the two-space determinant identity
-`LinearMap.det_mul_det_eq_of_compl₁₂_eq_smul`.
+`LinearMap.det_mul_det_eq_of_compl₁₂_eq_smul`. Its value at `X = 1` is the relation
+`det F * det (1 - F') = (-1) ^ n * det (c - F)`
+(`LinearMap.det_mul_det_one_sub_of_compl₁₂_eq_smul`).
 
 ## References
 
@@ -63,5 +66,20 @@ theorem C_det_mul_reverse_charpoly_of_compl₁₂_eq_smul (B : M →ₗ[R] M' �
   have := C_det_mul_reverse_charpoly_of_mul_eq_smul_one key
   rwa [det_dualMap, charpoly_dualMap, LinearEquiv.charpoly_conj,
     (Free.chooseBasis R M).toDualEquiv.finrank_eq.symm] at this
+
+omit [Module.Free R M'] [Module.Finite R M'] in
+/-- **Reciprocity of `det (1 - F)` under a pairing with a multiplier.** If `B` identifies `M'` with
+the dual of the finite free module `M` of rank `n` and `B (F x) (F' y) = c • B x y`, then
+`det F * det (1 - F') = (-1) ^ n * det (c - F)`. -/
+theorem det_mul_det_one_sub_of_compl₁₂_eq_smul (B : M →ₗ[R] M' →ₗ[R] R)
+    (hB : Function.Bijective B.flip) {F : End R M} {F' : End R M'} {c : R}
+    (h : B.compl₁₂ F F' = c • B) :
+    LinearMap.det F * LinearMap.det (1 - F') =
+      (-1) ^ finrank R M * LinearMap.det (c • 1 - F) := by
+  have := Module.Free.of_equiv (LinearEquiv.ofBijective B.flip hB).symm
+  have := Module.Finite.equiv (LinearEquiv.ofBijective B.flip hB).symm
+  simpa only [eval_mul, eval_C, eval_one_reverse, eval_pow, eval_neg, eval_one, eval_comp, eval_X,
+    mul_one, eval_charpoly, Algebra.algebraMap_eq_smul_one, one_smul] using
+    congr(eval 1 $(B.C_det_mul_reverse_charpoly_of_compl₁₂_eq_smul hB h))
 
 end LinearMap

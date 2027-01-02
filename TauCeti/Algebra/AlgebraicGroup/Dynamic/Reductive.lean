@@ -14,6 +14,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+public import Mathlib.Algebra.Lie.Killing
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
+import TauCeti.Algebra.Lie.Reductive.Basic
 
 /-!
 # Dynamic subgroups of reductive groups
@@ -67,6 +70,8 @@ all of them. Thus no cocharacter is positive on some root without being negative
   `TauCeti.reductiveCommHopfAlgProperty.nontrivialAdjointWeights_eq_empty_iff_forall_pos`: a
   cocharacter of a reductive group has no nontrivial adjoint weights if and only if it has no
   negative ones, and if and only if it has no positive ones.
+* `TauCeti.reductiveCommHopfAlgProperty.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal`:
+  in characteristic zero, the radical of the Killing form of a reductive group lies in `Lie Z(λ)`.
 * `TauCeti.reductiveCommHopfAlgProperty.unipotentDefiningHopfIdeal_eq_augmentation_iff`: in a
   reductive group, `U(λ)` is trivial if and only if `P(λ) = G`.
 * `unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_bot`, in the same
@@ -311,6 +316,20 @@ theorem exists_pairing_neg_iff_exists_pairing_pos (hH : reductiveCommHopfAlgProp
   have h := not_congr (h₁.trans h₂.symm)
   push Not at h
   exact h
+
+/-- For a reductive group over a field of characteristic zero, the radical of the Killing form lies
+in the Lie algebra of the centralizer of every cocharacter. -/
+theorem ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal [CharZero k]
+    (hH : reductiveCommHopfAlgProperty k H) (l : H →ₐc[k] LaurentPolynomial k) :
+    LinearMap.ker (killingForm k (Derivation k H (Bialgebra.CounitAlgebra k H k))) ≤
+      ((leviDefiningHopfIdeal l).lieSubalgebra (B := k)).toSubmodule := by
+  have := hH.hasCentralRadical_lieAlgebra
+  intro x hx
+  have hx' : x ∈ LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k)) := by
+    rw [← killingCompl_top_eq_center]
+    exact (LieIdeal.coe_killingCompl_top k _).ge hx
+  rw [l.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace, Module.End.mem_eigenspace_iff, zero_smul]
+  exact (LieModule.mem_maxTrivSubmodule _ _ _ x).mp hx' _
 
 end Lie
 

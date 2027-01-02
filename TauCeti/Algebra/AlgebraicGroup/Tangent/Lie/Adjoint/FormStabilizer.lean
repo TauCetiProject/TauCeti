@@ -9,6 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+public import TauCeti.RepresentationTheory.InvariantForm
+public import Mathlib.Algebra.Lie.Killing
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 import Mathlib.RingTheory.LocalProperties.Basic
 
 /-!
@@ -26,7 +29,8 @@ can be checked over a larger ring
 at its maximal ideals (`Derivation.mem_adjointFormStabilizer_of_localization_maximal`).
 
 The condition is not implied by invariance of `Φ` under the Lie algebra: that says nothing about
-a disconnected group.
+a disconnected group. The Killing form is invariant under all points
+(`Derivation.isInvariantForm_killingForm`).
 -/
 
 public section
@@ -43,6 +47,18 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   {B : Type*} [CommRing B] [Algebra R B]
   {Φ Ψ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
+
+variable (R H B) in
+omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- The Killing form of the Lie algebra of an affine group, with values in an algebra `B`, is
+invariant under the adjoint action of the `B`-valued points. -/
+theorem isInvariantForm_killingForm :
+    Representation.IsInvariantForm (adjointRepresentation R H B)
+      (killingForm B (Derivation R H (Bialgebra.CounitAlgebra R H B))) :=
+  Representation.isInvariantForm_iff.mpr fun g x y ↦ by
+    rw [← adDerivationLieEquiv_pointInCounitAlgebra, ← adDerivationLieEquiv_pointInCounitAlgebra,
+      LieAlgebra.killingForm_of_equiv_apply]
 
 variable (B Φ) in
 /-- The points `g ∈ G(B)` whose adjoint action preserves the `B`-bilinear extension of a bilinear
