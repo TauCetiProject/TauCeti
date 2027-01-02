@@ -12,7 +12,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 
 /-!
 # Summatory functions weighted by a power of the logarithm

@@ -10,7 +10,7 @@ import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.Totient
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.FactoredIndicator
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.SmoothNumbers.Basic

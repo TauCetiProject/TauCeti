@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.Basic
-public import TauCeti.NumberTheory.AbelSummation
+public import TauCeti.NumberTheory.AbelSummation.Basic
 
 /-!
 # Summability at `s = 1` of a logarithmically damped Dirichlet series

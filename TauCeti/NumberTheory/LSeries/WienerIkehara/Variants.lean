@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.AbelSummation
+public import TauCeti.NumberTheory.AbelSummation.Basic
 public import TauCeti.NumberTheory.LSeries.WienerIkehara.SharpCutoff
 
 /-!
