@@ -50,14 +50,15 @@ values in `[0, 1]` and `B ≥ 0` this is at most `∫₀¹ B`, uniformly over st
 The standard interpolation from `H₀` to `H₁` is the *continuation homotopy*
 `H_{(s, t)} = H₀(t) + β(s) (H₁(t) - H₀(t))` (`TauCeti.Floer.continuationHomotopy`), the linear
 homotopy with `β` the smooth transition function from `0` on `s ≤ 0` to `1` on `s ≥ 1`. Its
-curvature is `β'(s) (H₁ - H₀)(t)`, so, since `β' ≥ 0` has total integral one, its integrated
-curvature along any map is at most `∫₀¹ h` whenever `|H₁ - H₀| ≤ h`, however long the cylinder
-(`SymplecticForm.integral_abs_hamiltonianCurvature_continuationHomotopy_le`). If only
-`H₀ - H₁ ≤ h`, then the energy is at most the change of action plus `∫₀¹ h`
-(`SymplecticForm.integral_floerEnergyDensity_continuationHomotopy_le`). As the energy of a
-solution is nonnegative, the action at the end `s → -∞` of a continuation cylinder exceeds the
-action at the end `s → ∞` by at most `∫₀¹ h`: if `A_{H₀}(u(s, ·)) → A₁` as `s → -∞` and
-`A_{H₁}(u(s, ·)) → A₂` as `s → ∞`, then
+curvature is `β'(s) (H₁ - H₀)(t)` where `H₀` and `H₁` are differentiable in time, so, since `β' ≥ 0`
+has total integral one, its integrated absolute curvature over `[a, b] × [0, 1]` along any map is at
+most `∫₀¹ h` whenever `|H₁ - H₀| ≤ h` for an integrable `h`, for all `a` and `b`
+(`SymplecticForm.integral_abs_hamiltonianCurvature_continuationHomotopy_le`). If only `H₀ - H₁ ≤ h`,
+then the energy is at most the change of action plus `∫₀¹ h`
+(`SymplecticForm.integral_floerEnergyDensity_continuationHomotopy_le`). As the energy of a solution
+is nonnegative, the action at the end `s → -∞` of a continuation cylinder exceeds the action at the
+end `s → ∞` by at most `∫₀¹ h`: if `A_{H₀}(u(s, ·)) → A₁` as `s → -∞` and `A_{H₁}(u(s, ·)) → A₂` as
+`s → ∞`, then
 
 `A₁ ≤ A₂ + ∫₀¹ h`
 
@@ -87,23 +88,24 @@ existence, compactness and counting of continuation cylinders are not treated he
 * `TauCeti.Floer.continuationHomotopy_eq_left_of_nonpos`,
   `TauCeti.Floer.continuationHomotopy_eq_right_of_one_le`: the continuation homotopy is `H₀` for
   `s ≤ 0` and `H₁` for `s ≥ 1`.
-* `TauCeti.Floer.fderiv_linearHomotopy_stdComplexLineReal`: the `s`-derivative of the linear
-  homotopy with profile `β` is `β'(s) (H₁ - H₀)`.
+* `TauCeti.Floer.fderiv_linearHomotopy_stdComplexLineReal`: for `H₀` and `H₁` differentiable in
+  time, the `s`-derivative of the linear homotopy with profile `β` is `β'(s) (H₁ - H₀)`.
 * `SymplecticForm.integral_floerEnergyDensity_linearHomotopy_le`,
   `SymplecticForm.hamiltonianAction_le_hamiltonianAction_add_of_linearHomotopy`: the energy bound
   and the action shift of a linear homotopy with a monotone profile over a rectangle.
 * `TauCeti.Floer.abs_continuationHomotopy_le`: a common bound for `H₀` and `H₁` bounds the
   continuation homotopy.
 * `TauCeti.Floer.fderiv_continuationHomotopy_stdComplexLineReal`,
-  `SymplecticForm.hamiltonianCurvature_continuationHomotopy`: the `s`-derivative and the curvature
-  of the continuation homotopy are `β'(s) (H₁ - H₀)`.
+  `SymplecticForm.hamiltonianCurvature_continuationHomotopy`: for `H₀` and `H₁` differentiable in
+  time, the `s`-derivative and the curvature of the continuation homotopy are `β'(s) (H₁ - H₀)`.
 * `SymplecticForm.eqOn_floerOperator_of_continuationHomotopy`: a solution of the Floer equation of
   the continuation homotopy solves the Floer equation of `H₀(t) dt` where `s ≤ 0`.
 * `SymplecticForm.floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq`: a map that is near
   `ζ` a translate of such a solution by `c` solves at `ζ` the Floer equation of the continuation
   homotopy frozen at the height `ζ.1 - c`.
 * `SymplecticForm.integral_abs_hamiltonianCurvature_continuationHomotopy_le`: its integrated
-  curvature is at most `∫₀¹ h` for `|H₁ - H₀| ≤ h`, uniformly in the rectangle.
+  absolute curvature over `[a, b] × [c, d]` is at most `∫_c^d h` if `|H₁ - H₀| ≤ h` on `[c, d]` for
+  an integrable `h`, uniformly in `a` and `b`.
 * `SymplecticForm.integral_floerEnergyDensity_continuationHomotopy_le`,
   `SymplecticForm.lintegral_floerEnergyDensity_continuationHomotopy_le`: the energy is at most the
   change of action plus `∫₀¹ h` for `H₀ - H₁ ≤ h`, over a rectangle and over the whole cylinder.
@@ -208,8 +210,10 @@ theorem fderiv_linearHomotopy_stdComplexLineReal_of_differentiableAt {β : ℝ �
     field_simp
   rw [deriv_const_add, deriv_mul_const hβ]
 
-/-- The `s`-derivative of the linear homotopy `H₀ + β(s) (H₁ - H₀)` with profile `β`, its
-derivative along the direction `1` of the domain, is `β'(s) (H₁ - H₀)(t)`. -/
+/-- Where `H₀` and `H₁` are differentiable in time, the `s`-derivative of the linear homotopy
+`H₀ + β(s) (H₁ - H₀)` with profile `β`, its derivative along the direction `1` of the domain, is
+`β'(s) (H₁ - H₀)(t)`. The profile need not be differentiable: where it is not, both sides are zero.
+-/
 theorem fderiv_linearHomotopy_stdComplexLineReal {β : ℝ → ℝ} {z : ℝ × ℝ} {x : V}
     (hH₀ : DifferentiableAt ℝ (fun t ↦ H₀ t x) z.2)
     (hH₁ : DifferentiableAt ℝ (fun t ↦ H₁ t x) z.2) :
@@ -336,8 +340,8 @@ theorem contDiff_uncurry_continuationHomotopy_family [NormedAddCommGroup V] [Nor
   exact (contDiff_uncurry_continuationHomotopy (V := ℝ × V) (hH₀.comp hswap)
     (hH₁.comp hswap)).comp (contDiff_fst.snd.prodMk (contDiff_fst.fst.prodMk contDiff_snd))
 
-/-- The `s`-derivative of the continuation homotopy, its derivative along the direction `1` of
-the domain, is `β'(s) (H₁ - H₀)(t)`. -/
+/-- Where `H₀` and `H₁` are differentiable in time, the `s`-derivative of the continuation homotopy,
+its derivative along the direction `1` of the domain, is `β'(s) (H₁ - H₀)(t)`. -/
 theorem fderiv_continuationHomotopy_stdComplexLineReal {z : ℝ × ℝ} {x : V}
     (hH₀ : DifferentiableAt ℝ (fun t ↦ H₀ t x) z.2)
     (hH₁ : DifferentiableAt ℝ (fun t ↦ H₁ t x) z.2) :
@@ -357,8 +361,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 section ContinuationHomotopy
 
-/-- **The curvature of the continuation homotopy.** The perturbation `K = H_{(s, t)} dt` of the
-continuation homotopy `H = H₀ + β(s) (H₁ - H₀)` has curvature `β'(s) (H₁ - H₀)(t)`. -/
+/-- **The curvature of the continuation homotopy.** Where `H₀` and `H₁` are differentiable in time,
+the perturbation `K = H_{(s, t)} dt` of the continuation homotopy `H = H₀ + β(s) (H₁ - H₀)` has
+curvature `β'(s) (H₁ - H₀)(t)`. -/
 theorem hamiltonianCurvature_continuationHomotopy (ω : SymplecticForm V) {z : ℝ × ℝ} {x : V}
     (hH₀ : DifferentiableAt ℝ (fun t ↦ H₀ t x) z.2)
     (hH₁ : DifferentiableAt ℝ (fun t ↦ H₁ t x) z.2) :
@@ -395,9 +400,12 @@ theorem floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq (ω : Symplec
   -- At `(ζ.1 - c, ζ.2)` the frozen datum is the continuation datum.
   exact ω.floerOperator_congr_data v rfl rfl rfl
 
-/-- **Uniform curvature bound for the continuation homotopy.** Let `h` bound `|H₁ - H₀|` on
-`[c, d]`, uniformly on the target. Over any rectangle `[a, b] × [c, d]`, the integrated curvature of
-the continuation homotopy along any map `u` is at most `∫_c^d h`, independently of `a` and `b`. -/
+/-- **Uniform curvature bound for the continuation homotopy.** Let `h` be integrable on `[c, d]` and
+bound `|H₁ - H₀|` there, uniformly on the target. Over any rectangle `[a, b] × [c, d]`, the
+integrated absolute curvature of the continuation homotopy along any map `u` is at most `∫_c^d h`,
+independently of `a` and `b`. The Hamiltonians need not be differentiable in time: the curvature is
+defined with `fderiv`, which is zero by convention where the homotopy is not differentiable in the
+point of the cylinder. -/
 theorem integral_abs_hamiltonianCurvature_continuationHomotopy_le (ω : SymplecticForm V)
     {c d : ℝ} (u : ℝ × ℝ → V)
     {h : ℝ → ℝ} (hh : ∀ t ∈ Icc c d, ∀ x, |H₁ t x - H₀ t x| ≤ h t)
