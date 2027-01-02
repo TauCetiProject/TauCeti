@@ -31,6 +31,10 @@ and has a simple pole for odd `n` (`Complex.meromorphicOrderAt_Gammaℝ_one_sub_
 integer `k`, `Γ_ℝ` has order `-1` exactly when `k` is nonpositive and even, and `Γ_ℂ` has order
 `-1` exactly when `k ≤ 0`; the order is `0` otherwise.
 
+For `h` complex differentiable at `-n` with `h (-n) = 0`, `HasDerivAt.tendsto_Gamma_mul` gives
+the limit of `Γ h` there. `ContinuousAt.eq_of_eq_Gamma_mul` evaluates any continuous extension
+for complex differentiable `h`, deriving vanishing from local agreement.
+
 The total values at poles are zero by Mathlib's convention. The zero-order characterizations
 therefore use nonzero total values, while the negative-order characterizations identify the
 pole lattices. `Complex.gammaPolesRightOf` packages the finite set of poles of `t ↦ Γ(a + t)`
@@ -251,6 +255,11 @@ theorem eventually_Gamma_ne_zero_nhdsNE (s : ℂ) : ∀ᶠ c in 𝓝[≠] s, Gam
   (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (Meromorphic.Gamma s)).mp
     (ne_top_of_le_ne_top WithTop.zero_ne_top (meromorphicOrderAt_Gamma_nonpos s))
 
+/-- A punctured neighborhood of any complex number avoids all nonpositive integers. -/
+theorem eventually_ne_neg_natCast_nhdsNE (a : ℂ) :
+    ∀ᶠ b in 𝓝[≠] a, ∀ m : ℕ, b ≠ -(m : ℂ) := by
+  simpa only [Ne, Gamma_eq_zero_iff, not_exists] using eventually_Gamma_ne_zero_nhdsNE a
+
 /-- The real archimedean factor has simple poles exactly at the nonpositive even integers. -/
 theorem meromorphicOrderAt_Gammaℝ_eq_neg_one_iff (s : ℂ) :
     meromorphicOrderAt Gammaℝ s = -1 ↔ ∃ n : ℕ, s = -(2 * (n : ℂ)) := by
@@ -454,3 +463,34 @@ theorem add_ne_neg_natCast_of_notMem_gammaPolesRightOf_union_sdiff {a b t : ℂ}
     hpole fun m hm ↦ ⟨m, .inr (by linear_combination hm)⟩⟩
 
 end Complex
+
+/-- If `h` is complex differentiable at `-n` and vanishes there,
+then `Γ(b) h(b) → (-1)ⁿ h′(-n) / n!` as `b → -n`. -/
+theorem HasDerivAt.tendsto_Gamma_mul {n : ℕ} {h : ℂ → ℂ} {h' : ℂ}
+    (hd : HasDerivAt h h' (-n)) (h0 : h (-n) = 0) :
+    Tendsto (fun b ↦ Gamma b * h b) (𝓝[≠] (-n)) (𝓝 ((-1) ^ n / n.factorial * h')) := by
+  refine ((tendsto_add_natCast_mul_Gamma n).mul hd.tendsto_slope).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with b hb
+  have hb' : b + n ≠ 0 := fun h ↦ hb (eq_neg_of_add_eq_zero_left h)
+  rw [slope_def_field, h0, sub_zero, sub_neg_eq_add]
+  field_simp
+
+/-- If `h` is complex differentiable and `F` continuous at `-n`, and `F b = Γ(b) h(b)` in a
+punctured neighborhood of `-n`, then
+`F (-n) = (-1)ⁿ h′(-n) / n!`. -/
+theorem ContinuousAt.eq_of_eq_Gamma_mul {n : ℕ} {F h : ℂ → ℂ} {h' : ℂ} (hF : ContinuousAt F (-n))
+    (hFh : ∀ᶠ b in 𝓝[≠] (-(n : ℂ)), F b = Gamma b * h b) (hd : HasDerivAt h h' (-n)) :
+    F (-n) = (-1) ^ n / n.factorial * h' := by
+  have hF' := hF.tendsto.mono_left (nhdsWithin_le_nhds (s := {-(n : ℂ)}ᶜ))
+  -- `h` vanishes at `-n`, since `(b + n) Γ(b) h(b) = (b + n) F(b) → 0`
+  have h0 : h (-n) = 0 := by
+    have h₁ := (tendsto_add_natCast_mul_Gamma n).mul
+      (hd.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {-(n : ℂ)}ᶜ)))
+    have h₂ : Tendsto (fun b : ℂ ↦ b + n) (𝓝[≠] (-(n : ℂ))) (𝓝 0) := by
+      simpa using ((continuous_add_const (n : ℂ)).tendsto (-(n : ℂ))).mono_left nhdsWithin_le_nhds
+    have h₃ := tendsto_nhds_unique (h₁.congr' (hFh.mono fun b hb ↦ by rw [hb, mul_assoc]))
+      (h₂.mul hF')
+    rw [zero_mul, mul_eq_zero] at h₃
+    exact h₃.resolve_left (div_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
+      (Nat.cast_ne_zero.2 n.factorial_ne_zero))
+  exact tendsto_nhds_unique (hF'.congr' hFh) (hd.tendsto_Gamma_mul h0)

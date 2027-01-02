@@ -12,6 +12,8 @@ import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+
 /-!
 # The upper incomplete Gamma function for large argument
 
@@ -309,5 +311,47 @@ example {x : ℝ} (hx : 0 < x) :
       ∑ k ∈ range 1, (descPochhammer ℝ k).eval ((2 : ℝ) - 1) / x ^ k = 1 / x := by
   rw [exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_eq 2 hx 2]
   norm_num [sum_range_succ, descPochhammer_succ_eval]
+
+/-- For `Re a < 1`, `Γ(a, (z + t) e^{c}) → 0` as `t → ∞` for `|Im c| ≤ π/2`. -/
+theorem tendsto_upperIncompleteGammaLog_log_add_ofReal {a : ℂ} (ha : a.re < 1) (z : ℂ)
+    {c : ℂ} (hc : |c.im| ≤ π / 2) :
+    Tendsto (fun t : ℝ ↦ upperIncompleteGammaLog a (Complex.log (z + t) + c)) atTop (𝓝 0) := by
+  have hre := tendsto_re_log_add_ofReal_atTop z
+  have him := tendsto_im_log_add_ofReal_atTop z
+  have hc' : 0 ≤ (cexp c).re := by
+    rw [Complex.exp_re]
+    exact mul_nonneg (Real.exp_pos _).le (Real.cos_nonneg_of_mem_Icc (abs_le.mp hc))
+  have hr := tendsto_atTop_add_const_right _ c.re hre
+  have hw : Tendsto (fun t : ℝ ↦ Complex.log (z + t) + c) atTop
+      (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 3 * π / 2 - π / 2}) := by
+    refine tendsto_inf.2 ⟨tendsto_comap_iff.2 (by simpa [Function.comp_def] using hr),
+      tendsto_principal.2 ?_⟩
+    filter_upwards [him.eventually (Metric.ball_mem_nhds 0 (half_pos Real.pi_pos))] with t ht
+    rw [dist_zero_right, Real.norm_eq_abs] at ht
+    rw [add_im]
+    linarith [abs_add_le (Complex.log (z + t)).im c.im]
+  -- `e^{(1−a)w + e^w} Γ(a, e^w)` is bounded, and `e^{−(1−a)w − e^w}` tends to `0`
+  have hbdd := ((hasAsymptoticExpansion_upperIncompleteGammaLog a (half_pos Real.pi_pos)).isBigO
+    0).comp_tendsto hw
+  have hexp : Tendsto (fun t : ℝ ↦ cexp (-((1 - a) * (Complex.log (z + t) + c) +
+      cexp (Complex.log (z + t) + c)))) atTop (𝓝 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    simp only [Complex.norm_exp]
+    refine Real.tendsto_exp_atBot.comp ?_
+    have h₁ := hr.const_mul_atTop (sub_pos.2 ha)
+    have h₂ : Tendsto (fun t : ℝ ↦ a.im * ((Complex.log (z + t)).im + c.im) + (z * cexp c).re)
+        atTop (𝓝 (a.im * (0 + c.im) + (z * cexp c).re)) :=
+      ((him.add_const c.im).const_mul a.im).add_const _
+    refine tendsto_neg_atTop_atBot.comp (tendsto_atTop_mono' _ ?_ (h₁.atTop_add h₂))
+    filter_upwards [hre.eventually_gt_atTop 0, eventually_ge_atTop 0] with t ht ht'
+    have hz : z + t ≠ 0 := fun h ↦ by simp [h] at ht
+    simp only [Complex.exp_add, Complex.exp_log hz, add_mul, add_re, re_ofReal_mul,
+      mul_re (1 - a), sub_re, sub_im, one_re, one_im, add_im]
+    linarith [mul_nonneg ht' hc']
+  simp only [Function.comp_def, Finset.range_zero, Finset.sum_empty, sub_zero, Nat.cast_zero,
+    zero_mul, neg_zero, Complex.exp_zero] at hbdd
+  refine ((hbdd.mul (Asymptotics.isBigO_refl _ _)).trans_tendsto
+    (by simpa only [one_mul] using hexp)).congr fun t ↦ ?_
+  rw [mul_right_comm, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
 
 end Complex

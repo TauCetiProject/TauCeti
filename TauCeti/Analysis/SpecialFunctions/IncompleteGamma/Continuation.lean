@@ -14,6 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+
 /-!
 # The upper incomplete Gamma function on the logarithmic plane
 
@@ -389,44 +391,22 @@ theorem upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I (n : ℕ) (w : ℂ)
       ring
     rw [h, exp_int_mul_two_pi_mul_I]
   -- `φ a = Γ(a, e^{w + c}) − e^{ca} Γ(a, e^w)` is continuous in `a`
-  have hφ : Tendsto (fun a => upperIncompleteGammaLog a (w + c) -
-      cexp (c * a) * upperIncompleteGammaLog a w) (𝓝[≠] (-n : ℂ))
-      (𝓝 (upperIncompleteGammaLog (-n) (w + c) - upperIncompleteGammaLog (-n) w)) := by
-    have hcont : Continuous fun a => upperIncompleteGammaLog a (w + c) -
-        cexp (c * a) * upperIncompleteGammaLog a w :=
-      (differentiable_upperIncompleteGammaLog_left (w + c)).continuous.sub
-        ((by fun_prop : Continuous fun a : ℂ => cexp (c * a)).mul
-          (differentiable_upperIncompleteGammaLog_left w).continuous)
-    have h := (hcont.tendsto (-n : ℂ)).mono_left (nhdsWithin_le_nhds (s := {(-n : ℂ)}ᶜ))
-    rwa [hc₁, one_mul] at h
-  -- `(1 − e^{ca}) Γ(a) = −(slope of e^{c·} at −n) ((a + n) Γ(a)) → −c (−1)ⁿ/n!`
+  have hcont : Continuous fun a => upperIncompleteGammaLog a (w + c) -
+      cexp (c * a) * upperIncompleteGammaLog a w :=
+    (differentiable_upperIncompleteGammaLog_left (w + c)).continuous.sub
+      ((by fun_prop : Continuous fun a : ℂ => cexp (c * a)).mul
+        (differentiable_upperIncompleteGammaLog_left w).continuous)
   have hd : HasDerivAt (fun a : ℂ => cexp (c * a)) c (-n) := by
     have h := ((hasDerivAt_id (-n : ℂ)).const_mul c).cexp
     simp only [id_eq] at h
     rwa [hc₁, one_mul, mul_one] at h
-  have hlim : Tendsto (fun a => (1 - cexp (c * a)) * Gamma a) (𝓝[≠] (-n : ℂ))
-      (𝓝 (-(c * ((-1) ^ n / (n ! : ℂ))))) := by
-    refine ((hasDerivAt_iff_tendsto_slope.1 hd).mul (tendsto_add_natCast_mul_Gamma n)).neg.congr'
-      ?_
-    filter_upwards [self_mem_nhdsWithin] with a ha
-    have ha' : a + n ≠ 0 := fun h => ha (eq_neg_of_add_eq_zero_left h)
-    rw [slope_def_field, hc₁, sub_neg_eq_add]
-    field_simp
-    ring
-  -- off `−ℕ`, `φ a = (1 − e^{ca}) Γ(a)` by DLMF 8.2.9
-  have hreg : ∀ᶠ a : ℂ in 𝓝[≠] (-n : ℂ), ∀ k : ℕ, a ≠ -k := by
-    filter_upwards [(tendsto_add_natCast_mul_Gamma n).eventually_ne
-      (div_ne_zero (pow_ne_zero n (neg_ne_zero.2 one_ne_zero))
-        (by exact_mod_cast n.factorial_ne_zero))]
-      with a ha k hk
-    rw [hk, Gamma_neg_nat_eq_zero, mul_zero] at ha
-    exact ha rfl
-  have h := tendsto_nhds_unique hφ (hlim.congr' (hreg.mono fun a ha => by
-    beta_reduce
-    rw [hc, upperIncompleteGammaLog_add_two_pi_mul_I ha]
-    ring))
-  rw [hc] at h ⊢
+  have h := (hcont.continuousAt (x := -(n : ℂ))).eq_of_eq_Gamma_mul
+    ((eventually_ne_neg_natCast_nhdsNE _).mono fun a ha => by
+      rw [hc, upperIncompleteGammaLog_add_two_pi_mul_I ha]
+      ring) (hd.const_sub 1)
+  rw [hc₁, one_mul] at h
   linear_combination h
+
 
 /-- The closed form of `Complex.upperIncompleteGammaLog` at a shift of the principal logarithm:
 `Γ(a, e^{log z + t}) = Γ(a) (1 − z^a e^{at} γ*(a, z e^t))` for `a ∉ −ℕ`, `z ≠ 0` and every
@@ -558,5 +538,28 @@ theorem tendsto_upperIncompleteGamma_neg_sub_mul_I (a : ℂ) {x : ℝ} (hx : 0 <
       nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with y hy
     simpa using hy
+
+/-- On the slit plane the derivative in `z` of `e^{ca} Γ(a, z e^{-c})` is
+`−z^{a−1} e^{−z e^{−c}}`, with Γ evaluated on the logarithmic plane at `log z − c`. -/
+theorem hasDerivAt_exp_mul_upperIncompleteGammaLog_log_sub (a c : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    HasDerivAt (fun u ↦ cexp (c * a) * upperIncompleteGammaLog a (Complex.log u - c))
+      (-(z ^ (a - 1) * cexp (-(z * cexp (-c))))) z := by
+  have hz0 := slitPlane_ne_zero hz
+  have h := ((hasDerivAt_upperIncompleteGammaLog a (Complex.log z - c)).comp z
+    ((Complex.hasDerivAt_log hz).sub_const c)).const_mul (cexp (c * a))
+  refine h.congr_deriv ?_
+  have hexp : cexp (Complex.log z - c) = z * cexp (-c) := by
+    rw [sub_eq_add_neg, Complex.exp_add, Complex.exp_log hz0]
+  have hsplit : cexp (a * (Complex.log z - c) - z * cexp (-c)) =
+      cexp (-(c * a)) * z ^ a * cexp (-(z * cexp (-c))) := by
+    rw [cpow_def_of_ne_zero hz0, ← Complex.exp_add, ← Complex.exp_add]
+    ring_nf
+  have hc : cexp (c * a) * cexp (-(c * a)) = 1 := by
+    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  have hpow : z ^ (a - 1) = z ^ a * z⁻¹ := by
+    rw [cpow_sub _ _ hz0, cpow_one, div_eq_mul_inv]
+  rw [hexp, hsplit, hpow]
+  linear_combination -(z ^ a * cexp (-(z * cexp (-c))) * z⁻¹) * hc
 
 end Complex

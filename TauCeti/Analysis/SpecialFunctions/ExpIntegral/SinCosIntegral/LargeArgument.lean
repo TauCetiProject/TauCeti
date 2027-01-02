@@ -10,7 +10,7 @@ public import TauCeti.Analysis.LaplaceTransform.Ray
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Auxiliary
 import TauCeti.Analysis.LaplaceTransform.OneAddSqKernel
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
-import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Generalized
+import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Generalized.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 
 /-!

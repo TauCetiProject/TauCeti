@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.Complex.ReImTopology
+import Mathlib.Analysis.SpecificLimits.RCLike
+import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -57,6 +59,9 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
 * `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
+* `Complex.tendsto_re_log_add_ofReal_atTop`, `Complex.tendsto_im_log_add_ofReal_atTop`: along a
+  horizontal ray `z + t`, `t → +∞`, the real part of `log` tends to `+∞` and its imaginary part
+  tends to `0`.
 * `Complex.tendsto_log_cobounded_strip`: as `z → ∞`, `log z` also stays in every strip
   `|Im ζ| ≤ β` with `π ≤ β`.
 * `Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector`: for `r > 0`, as `z → ∞` in the
@@ -252,6 +257,29 @@ theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
 theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := by
   rw [← comap_exp_cobounded, tendsto_comap_iff]
   exact tendsto_id.congr' ((eventually_ne_cobounded 0).mono fun z hz => (exp_log hz).symm)
+
+/-- The real part of `log (z + t)` tends to `+∞` as `t → +∞`. -/
+theorem tendsto_re_log_add_ofReal_atTop (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ (log (z + t)).re) atTop atTop := by
+  have h : Tendsto (fun t : ℝ ↦ z + t) atTop (cobounded ℂ) :=
+    (tendsto_const_add_cobounded z).comp (RCLike.tendsto_ofReal_atTop_cobounded ℂ)
+  exact tendsto_comap_iff.1 (tendsto_log_cobounded.comp h)
+
+/-- The imaginary part of `log (z + t)` tends to `0` as `t → +∞`. -/
+theorem tendsto_im_log_add_ofReal_atTop (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ (log (z + t)).im) atTop (𝓝 0) := by
+  have h : Tendsto (fun t : ℝ ↦ 1 + z * ((t⁻¹ : ℝ) : ℂ)) atTop (𝓝 1) := by
+    simpa using (((continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero).const_mul
+      z).const_add 1
+  simp only [log_im]
+  rw [← arg_one]
+  refine tendsto_arg_of_tendsto_ofReal_mul (c := fun t ↦ t⁻¹) one_mem_slitPlane
+    ((eventually_gt_atTop 0).mono fun _ ht ↦ inv_pos.mpr ht) (h.congr' ?_)
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
+  rw [ofReal_inv]
+  field_simp
+  ring
 
 /-- As `z → ∞` without restriction, `log z` tends to `∞` in every strip `|Im ζ| ≤ β` with
 `π ≤ β`. -/
