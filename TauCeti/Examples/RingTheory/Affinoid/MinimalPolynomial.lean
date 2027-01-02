@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Affinoid.MinimalPolynomial
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.RingTheory.Affinoid.Integral.Basic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UniqueFactorization
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Minimal equations with zero divisors and nilpotents
@@ -47,12 +49,10 @@ local notation "T" => IsRestricted.subring (R := K) (fun _ : Fin 1 ↦ 1)
 local notation "D" => AdjoinRoot ((X : T[X]) ^ 2)
 
 -- The generator is nonzero, so this is a nonreduced target, not a zero-algebra check.
-example : AdjoinRoot.root ((X : T[X]) ^ 2) ≠ 0 := by
-  simpa only [AdjoinRoot.mk_X] using
-    AdjoinRoot.mk_ne_zero_of_natDegree_lt (monic_X_pow 2) (X_ne_zero (R := T)) (by simp)
+example : AdjoinRoot.root ((X : T[X]) ^ 2) ≠ 0 :=
+  AdjoinRoot.root_X_pow_ne_zero (by decide)
 
-example : AdjoinRoot.root ((X : T[X]) ^ 2) ^ 2 = 0 := by
-  rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]
+example : AdjoinRoot.root ((X : T[X]) ^ 2) ^ 2 = 0 := AdjoinRoot.root_X_pow_pow_eq_zero 2
 
 /-- The dual-number generator retains its minimal equation of degree two and has
 supremum seminorm zero. -/

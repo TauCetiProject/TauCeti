@@ -380,6 +380,24 @@ theorem IsReducedOrderFilterCompatible.mono (h : M.IsReducedOrderFilterCompatibl
   encard_lt_eRank := (encard_le_encard hJI).trans_lt h.encard_lt_eRank
   encard_lt_eRk F hF := (encard_le_encard hJI).trans_lt (h.encard_lt_eRk F (hDC hF))
 
+/-- Inserting a flat of the order filter into `C` preserves reduced compatibility if the flat
+contains `I`, has rank strictly greater than the cardinality of `I`, and is comparable with
+every member of `C`. -/
+theorem IsReducedOrderFilterCompatible.insert_flat (h : M.IsReducedOrderFilterCompatible P I C)
+    (hP : M.IsOrderFilter P) {F : Set α} (hFP : F ∈ P)
+    (hIF : I ⊆ F) (hr : I.encard < M.eRk F) (hc : ∀ G ∈ C, F ⊆ G ∨ G ⊆ F) :
+    M.IsReducedOrderFilterCompatible P I (insert F C) where
+  isChain := h.isChain.insert fun G hG _ ↦ hc G hG
+  subset_ground := h.subset_ground
+  subset_filter := insert_subset hFP h.subset_filter
+  isFlat G hG := hP.isFlat G (insert_subset hFP h.subset_filter hG)
+  subset_of_mem := forall_mem_insert.mpr ⟨hIF, h.subset_of_mem⟩
+  ssubset_ground_of_mem G hG := hP.ssubset_ground G (insert_subset hFP h.subset_filter hG)
+  closure_notMem := h.closure_notMem
+  closure_ne_ground := h.closure_ne_ground
+  encard_lt_eRank := h.encard_lt_eRank
+  encard_lt_eRk := forall_mem_insert.mpr ⟨hr, h.encard_lt_eRk⟩
+
 /-- The reduced fan of an order filter, the subfan of the unreduced fan whose compatible
 pairs satisfy the additional strict rank inequalities. -/
 def reducedOrderFilterFan (M : Matroid α) [M.Finite] (P : Set (Set α)) (hP : M.IsOrderFilter P) :
@@ -399,6 +417,41 @@ def reducedOrderFilterFan (M : Matroid α) [M.Finite] (P : Set (Set α)) (hP : M
     {σ : PointedCone ℝ (QuotientByConstants ℝ M.E)} :
     σ ∈ (M.reducedOrderFilterFan P hP).cones ↔
       ∃ I C, M.IsReducedOrderFilterCompatible P I C ∧ σ = M.orderFilterCone I C := (Iff.rfl)
+
+/-- For a finite matroid, the zero cone belongs to the reduced order-filter fan exactly
+when the flat of loops lies outside the filter and the matroid has positive rank. -/
+theorem IsOrderFilter.bot_mem_reducedOrderFilterFan_cones_iff [M.Finite]
+    (hP : M.IsOrderFilter P) :
+    ⊥ ∈ (M.reducedOrderFilterFan P hP).cones ↔ M.loops ∉ P ∧ 0 < M.eRank := by
+  rw [mem_reducedOrderFilterFan_cones_iff]
+  constructor
+  · rintro ⟨I, C, h, -⟩
+    have h₀ := h.mono hP (empty_subset _) (empty_subset _)
+    exact ⟨by simpa only [closure_empty] using h₀.closure_notMem,
+      encard_empty.symm.trans_lt h₀.encard_lt_eRank⟩
+  · rintro ⟨hloops, hr⟩
+    refine ⟨∅, ∅, ?_, M.orderFilterCone_empty.symm⟩
+    exact {
+      isChain := IsChain.empty
+      subset_ground := empty_subset _
+      subset_filter := empty_subset _
+      isFlat := by simp
+      subset_of_mem := by simp
+      ssubset_ground_of_mem := by simp
+      closure_notMem := by rwa [closure_empty]
+      closure_ne_ground := fun he ↦
+        hr.ne' (eRank_eq_zero_iff.mpr (closure_empty_eq_ground_iff.mp he))
+      encard_lt_eRank := encard_empty.trans_lt hr
+      encard_lt_eRk := by simp }
+
+/-- For a loopless matroid on a finite nonempty ground set, the reduced order-filter
+fan contains the zero cone, even in rank one. -/
+theorem IsOrderFilter.bot_mem_reducedOrderFilterFan_cones [M.Finite] [M.Loopless]
+    (hP : M.IsOrderFilter P) (hE : M.E.Nonempty) :
+    ⊥ ∈ (M.reducedOrderFilterFan P hP).cones := by
+  have : M.Nonempty := M.ground_nonempty_iff.mp hE
+  exact hP.bot_mem_reducedOrderFilterFan_cones_iff.mpr
+    ⟨fun h ↦ (hP.nonempty _ h).ne_empty M.loops_eq_empty, zero_lt_one.trans_le M.one_le_eRank⟩
 
 /-- Every reduced order-filter cone belongs to the unreduced fan. -/
 theorem reducedOrderFilterFan_cones_subset [M.Finite] (hP : M.IsOrderFilter P) :

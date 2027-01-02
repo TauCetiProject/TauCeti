@@ -18,7 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.MinMax
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Order.Northcott.Basic
+import TauCeti.Order.Northcott.Topology
 
 /-!
 # The eigenvalue counting function of a self-adjoint operator
@@ -170,7 +170,7 @@ theorem lt_eigenvalueCount_iff (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent
     intro hn
     by_contra hns
     have : Northcott fun k ↦ |lam k| := ⟨hfin⟩
-    obtain ⟨R', hRR', hR'⟩ := Northcott.exists_gt_forall_lt_imp_le (fun k ↦ |lam k|) R
+    obtain ⟨R', hRR', hR'⟩ := Northcott.exists_gt_forall_lt_imp_le (fun k ↦ |lam k|) (exists_gt R)
     have hC : ∀ k ∉ s, ‖m k‖₊ ≤ (√(1 + R' ^ 2))⁻¹.toNNReal := fun k hk ↦ by
       rw [Real.le_toNNReal_iff_coe_le (by positivity), coe_nnNorm, hm,
         Real.inv_sqrt_one_add_sq_le_iff,
