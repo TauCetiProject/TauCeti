@@ -94,34 +94,10 @@ theorem universalTwist_comp_subtype_of_le_ker (hU : U ≤ κ.ker) :
   rw [universalTwist, baseChange_comp,
     charTwist_comp_subtype_of_le_ker _ _ (hU.trans (κ.ker_le_ker_tautologicalCharacter A))]
 
-end CommSemiring
-
-variable {A G Λ V : Type*} [CommRing A] [Group G] [CommGroup Λ] [AddCommGroup V] [Module A V]
-  {κ : G →* Λ} (ρ : Representation A G V) {U : Subgroup G}
-
-/-- **Invariants of the universal twist.** For a subgroup `U` of the kernel of `κ`, the invariants
-of `U` in the universal twist of `ρ` are `A[Λ] ⊗ ρ^U`. -/
-noncomputable def invariantsUniversalTwistEquiv (hU : U ≤ κ.ker) :
-    MonoidAlgebra A Λ ⊗[A] invariants (ρ.comp U.subtype) ≃ₗ[MonoidAlgebra A Λ]
-      invariants ((ρ.universalTwist κ).comp U.subtype) :=
-  (invariantsBaseChangeEquivOfFree (ρ.comp U.subtype)).trans
-    (.ofEq _ _ (congrArg invariants (ρ.universalTwist_comp_subtype_of_le_ker hU).symm))
-
-/-- The equivalence of `A[Λ] ⊗ ρ^U` with the invariants of the universal twist sends `a ⊗ v` to
-`a ⊗ v`. -/
-@[simp]
-theorem coe_invariantsUniversalTwistEquiv_tmul (hU : U ≤ κ.ker) (a : MonoidAlgebra A Λ)
-    (v : invariants (ρ.comp U.subtype)) :
-    (ρ.invariantsUniversalTwistEquiv hU (a ⊗ₜ v) : MonoidAlgebra A Λ ⊗[A] V) = a ⊗ₜ (v : V) := by
-  simp [invariantsUniversalTwistEquiv]
-
-section Finite
-
-variable (κ)
-
-/-- Let `T` be a transversal of the image of `κ` in `Λ`, and let `p` be the projection of `A[Λ]` onto
-the span of `T`. Since `Λ` is the disjoint union of the translates of `T` by the image of `κ`, the
-conjugates of `p ⊗ id` by representatives of `G ⧸ ker κ` add up to the identity. -/
+variable (κ) in
+/-- Let `T` be a transversal of the image of `κ` in `Λ`, and let `p` be the projection of `A[Λ]`
+onto the span of `T`. Since `Λ` is the disjoint union of the translates of `T` by the image of `κ`,
+the conjugates of `p ⊗ id` by representatives of `G ⧸ ker κ` add up to the identity. -/
 private theorem sum_universalTwist_rTensor_restrictProj [Fintype (G ⧸ κ.ker)] {T : Set Λ}
     [DecidablePred (· ∈ T)] (hT : Subgroup.IsComplement (κ.range : Set Λ) T)
     (x : MonoidAlgebra A Λ ⊗[A] V) :
@@ -160,6 +136,31 @@ private theorem sum_universalTwist_rTensor_restrictProj [Fintype (G ⧸ κ.ker)]
         have h : κ q.out = κ g := congrArg Subtype.val (huniq ⟨_, q.out, rfl⟩ hqT)
         refine QuotientGroup.kerLift_injective κ ?_
         rw [← q.out_eq', QuotientGroup.kerLift_mk, QuotientGroup.kerLift_mk, h]
+
+end CommSemiring
+
+variable {A G Λ V : Type*} [CommRing A] [Group G] [CommGroup Λ] [AddCommGroup V] [Module A V]
+  {κ : G →* Λ} (ρ : Representation A G V) {U : Subgroup G}
+
+/-- **Invariants of the universal twist.** For a subgroup `U` of the kernel of `κ`, the invariants
+of `U` in the universal twist of `ρ` are `A[Λ] ⊗ ρ^U`. -/
+noncomputable def invariantsUniversalTwistEquiv (hU : U ≤ κ.ker) :
+    MonoidAlgebra A Λ ⊗[A] invariants (ρ.comp U.subtype) ≃ₗ[MonoidAlgebra A Λ]
+      invariants ((ρ.universalTwist κ).comp U.subtype) :=
+  (invariantsBaseChangeEquivOfFree (ρ.comp U.subtype)).trans
+    (.ofEq _ _ (congrArg invariants (ρ.universalTwist_comp_subtype_of_le_ker hU).symm))
+
+/-- The equivalence of `A[Λ] ⊗ ρ^U` with the invariants of the universal twist sends `a ⊗ v` to
+`a ⊗ v`. -/
+@[simp]
+theorem coe_invariantsUniversalTwistEquiv_tmul (hU : U ≤ κ.ker) (a : MonoidAlgebra A Λ)
+    (v : invariants (ρ.comp U.subtype)) :
+    (ρ.invariantsUniversalTwistEquiv hU (a ⊗ₜ v) : MonoidAlgebra A Λ ⊗[A] V) = a ⊗ₜ (v : V) := by
+  simp [invariantsUniversalTwistEquiv]
+
+section Finite
+
+variable (κ)
 
 -- An invariant vector `x` is the relative norm of `(p ⊗ id) x`, for the projection `p` of
 -- `sum_universalTwist_rTensor_restrictProj`.

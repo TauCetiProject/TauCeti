@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Character.Twist.Universal
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
-public import TauCeti.RepresentationTheory.Smooth.UniversalTwist.Basic
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Projection
 
 /-!
