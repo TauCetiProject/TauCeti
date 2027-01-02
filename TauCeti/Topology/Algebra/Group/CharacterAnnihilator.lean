@@ -48,6 +48,8 @@ smooth Stone–von Neumann theorem.
 * `LinearMap.HasCharacterReflexiveSubgroups`: character-reflexive subgroups exist inside every
   neighbourhood of `0`, with annihilator inside every neighbourhood of `0`, and with annihilator
   containing any compact set.
+* `LinearMap.IsAveragingPairing`: there are enough character-reflexive subgroups, `ψ (L v w)` is
+  locally constant in `w`, and distinct values of `ψ` differ by units of a ring.
 
 ## Main results
 
@@ -216,6 +218,18 @@ structure HasCharacterReflexiveSubgroups (L : V →ₗ[R] W →ₗ[R] R) (ψ : A
     ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ (U.characterAnnihilator ψ L : Set W) ⊆ N
   exists_subset_characterAnnihilator_of_isCompact {K : Set W} (hK : IsCompact K) :
     ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ K ⊆ U.characterAnnihilator ψ L
+
+/-- A pairing `L` of topological groups `V` and `W` and a character `ψ` with values in the units of
+a ring `A` are **adapted to averaging** when vectors of a smooth representation of `V` over `A` can
+be averaged against the characters `v ↦ ψ (L v w)`: there are enough character-reflexive subgroups,
+`ψ (L v w)` is locally constant in `w`, and distinct values of `ψ` differ by units. Then the compact
+subgroups of `V` have invertible pro-order in `A`
+(`LinearMap.HasCharacterReflexiveSubgroups.hasUnitProOrder`). -/
+structure IsAveragingPairing {A : Type*} [Ring A] (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R Aˣ) :
+    Prop where
+  hasCharacterReflexiveSubgroups : L.HasCharacterReflexiveSubgroups ψ
+  setOf_apply_eq_one_mem_nhds (v : V) : {w | ψ (L v w) = 1} ∈ nhds 0
+  isUnit_sub_one (r : R) (hr : ψ r ≠ 1) : IsUnit ((ψ r : A) - 1)
 
 /-- With enough character-reflexive subgroups in a T1 space `V`, the characters `v ↦ ψ (L v w)`
 separate the points of `V`: a vector `v` with `ψ (L v w) = 1` for every `w` is `0`. -/

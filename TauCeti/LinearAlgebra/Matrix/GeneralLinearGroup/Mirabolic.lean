@@ -435,8 +435,8 @@ theorem mem_rowStabilizer_iff {y : Fin n → F} {g : mirabolicGL F n} :
   rw [rowStabilizer, Subgroup.mem_comap, mem_embRowStabilizer_iff]
   simp [mem_columnRowFixingSubgroup_iff, ← replicateRow_vecMul, replicateRow_inj]
 
-/-- The stabilizer of the last standard row in the mirabolic subgroup of `GL (n + 2)` consists of the
-matrices `[[a, x], [0, 1]]` whose block `a` lies in the mirabolic subgroup of `GL (n + 1)`. -/
+/-- The stabilizer of the last standard row in the mirabolic subgroup of `GL (n + 2)` consists of
+the matrices `[[a, x], [0, 1]]` whose block `a` lies in the mirabolic subgroup of `GL (n + 1)`. -/
 theorem rowStabilizer_single_last :
     rowStabilizer (Pi.single (Fin.last n) (1 : F)) = (mirabolicGL F n).comap (block F (n + 1)) := by
   ext g

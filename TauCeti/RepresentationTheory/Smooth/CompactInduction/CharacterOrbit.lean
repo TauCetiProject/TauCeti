@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
-public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
-public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers.Basic
+public import TauCeti.RepresentationTheory.Coinvariants.Whittaker
+public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
@@ -21,8 +21,8 @@ are then given by points of `Y`: conjugation by `g` carries `θ` to the characte
 Let `H` be the stabilizer of `θ`, and suppose that the orbit map `q : G → Y` is continuous and open
 (`LinearMap.IsOpenCharacterOrbit`).
 
-For a smooth representation `V` of `G`, write `V_{N,θ}` for the twisted coinvariants
-(`Representation.toTwistedCoinvariants`), a representation of `H`. This file shows that the map
+For a smooth representation `V` of `G`, write `V_{N,θ}` for the Whittaker coinvariants
+(`Representation.toWhittakerCoinvariants`), a representation of `H`. This file shows that the map
 `v ↦ (g ↦ [ρ g v])` identifies the vectors of `V` supported on the orbit with the compact induction
 `c-Ind_H^G V_{N,θ}`, if the pairing is adapted to averaging (`LinearMap.IsAveragingPairing`). If the
 orbit consists of all nonzero points of `Y`, then the vectors supported on it are those which die in
@@ -33,7 +33,7 @@ the coinvariants `V_N`, and we obtain the exact sequence
 of Bernstein and Zelevinsky. No finiteness condition is imposed on `V`.
 
 The class of `ρ g v` in `V_{N,θ}` vanishes exactly when `v` dies in the fibre of `V` at `q g`, so
-the results of `TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers.Basic` apply: the
+the results of `TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers` apply: the
 support of a vector is compact, a vector is determined by its fibres, and a function in the compact
 induction defines a locally constant family of classes with compact support, which comes from a
 vector.
@@ -110,8 +110,8 @@ theorem apply_conjNormal_of_mem (h : IsOpenCharacterOrbit L ψ θ e H q) :
   rw [map_one, MulAut.one_apply] at h1
   rw [h.apply_conjNormal, h1, (h.orbit_eq_iff g 1).2 (by simpa using hg)]
 
-/-- The vector `ρ g v` dies in the twisted coinvariants `V_{N,θ}` exactly when `v` dies in the fibre
-at the point `q g` of the orbit. -/
+/-- The vector `ρ g v` dies in the Whittaker coinvariants `V_{N,θ}` exactly when `v` dies in the
+fibre at the point `q g` of the orbit. -/
 theorem apply_mem_coinvariantsKer_iff (h : IsOpenCharacterOrbit L ψ θ e H q)
     (ρ : Representation A G V) {g : G} {v : V} :
     ρ g v ∈ Coinvariants.ker (charTwist θ⁻¹ (ρ.comp N.subtype)) ↔
@@ -148,12 +148,12 @@ variable (h : IsOpenCharacterOrbit L ψ θ e H q) (ρ : Representation A G V)
 
 /-- The map `v ↦ (g ↦ [ρ g v])` from `V` to the functions on `G` with values in `V_{N,θ}`. -/
 noncomputable def toCoind :
-    ρ.IntertwiningMap ((ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).coind H.subtype) :=
-  (ρ.toTwistedCoinvariantsMkQ h.apply_conjNormal_of_mem).coindLift
+    ρ.IntertwiningMap ((ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).coind H.subtype) :=
+  (ρ.toWhittakerCoinvariantsMkQ h.apply_conjNormal_of_mem).coindLift
 
 @[simp]
 theorem toCoind_apply_apply (v : V) (g : G) :
-    (h.toCoind ρ v).val g = Coinvariants.mk _ (ρ g v) := by
+    (h.toCoind ρ v).val g = WhittakerCoinvariants.mk _ θ (ρ g v) := by
   simp [toCoind]
 
 /-- The function `g ↦ [ρ g v]` vanishes at `g` exactly when `v` dies in the fibre at `q g`. -/
@@ -165,7 +165,7 @@ theorem toCoind_apply_apply_eq_zero_iff {v : V} {g : G} :
 /-- A function `f` in the coinduction can be lifted to vectors: there is a family `w : Y → V` with
 `[ρ g (w (q g))] = f g` for all `g`, which vanishes outside the orbit. -/
 private theorem exists_forall_toCoind_apply_eq
-    (f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).coindV H.subtype) :
+    (f : (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).coindV H.subtype) :
     ∃ w : Y → V, (∀ g, (h.toCoind ρ (w (q g))).val g = f.val g) ∧ ∀ y ∉ Set.range q, w y = 0 := by
   have hw (y : Y) : ∃ w : V, (∀ g, q g = y → (h.toCoind ρ w).val g = f.val g) ∧
       (y ∉ Set.range q → w = 0) := by
@@ -175,7 +175,8 @@ private theorem exists_forall_toCoind_apply_eq
       refine ⟨ρ g₀⁻¹ u, fun g hg ↦ ?_, fun hy ↦ (hy ⟨g₀, rfl⟩).elim⟩
       have hm : g * g₀⁻¹ ∈ H := (h.orbit_eq_iff g g₀).1 hg
       have hc := f.property ⟨_, hm⟩ g₀
-      rw [Subgroup.subtype_apply, inv_mul_cancel_right, ← hu, toTwistedCoinvariants_apply_mk] at hc
+      rw [Subgroup.subtype_apply, inv_mul_cancel_right, ← hu,
+        toWhittakerCoinvariants_apply_mk] at hc
       rw [hc, toCoind_apply_apply, ← mul_apply_eq_comp, ← map_mul]
     · exact ⟨0, fun g hg ↦ (hy ⟨g, hg⟩).elim, fun _ ↦ rfl⟩
   choose w hwf hw0 using hw
@@ -192,17 +193,16 @@ theorem isSmooth_comp : IsSmooth (ρ.comp (N.subtype.comp e)) :=
 /-- If `v` dies in the fibres at all points outside the orbit, then `g ↦ [ρ g v]` lies in the
 compact induction. -/
 theorem toCoind_apply_mem_compactInduction [ContinuousSub Y]
-    (hL : L.HasCharacterReflexiveSubgroups ψ)
-    (hLψ : ∀ x, {y | ψ (L x y) = 1} ∈ 𝓝 0) (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) {v : V}
+    (hL : L.IsAveragingPairing ψ) {v : V}
     (hv : ∀ y ∉ Set.range q, v ∈ Coinvariants.ker
       (charTwist (L.pairingChar ψ y)⁻¹ (ρ.comp (N.subtype.comp e)))) :
-    h.toCoind ρ v ∈ (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction := by
+    h.toCoind ρ v ∈ (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction := by
   have := h.isSmooth_comp ρ
   obtain ⟨r, hr, hrq⟩ := h.exists_isOpenEmbedding
   refine mem_compactInduction_iff.2 ⟨(h.toCoind ρ).apply_mem_smoothVectors
     (mem_smoothVectors_iff.2 (IsSmooth.isOpen_stabilizer v)), ?_⟩
   have hc := isCompact_setOf_notMem_coinvariantsKer_charTwist_inv
-    (τ := ρ.comp (N.subtype.comp e)) hL hLψ hψ v
+    (τ := ρ.comp (N.subtype.comp e)) hL v
   convert hr.isInducing.isCompact_preimage' hc fun y hy ↦ ?_ using 1
   · ext x
     obtain ⟨g, rfl⟩ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := H)).surjective x
@@ -216,14 +216,13 @@ variable [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
 omit [IsTopologicalGroup G] in
 /-- A vector `v` which dies in the fibres at all points outside the orbit is determined by the
 function `g ↦ [ρ g v]`. -/
-theorem eq_zero_of_toCoind_apply_eq_zero (hL : L.HasCharacterReflexiveSubgroups ψ)
-    (hLψ : ∀ x, {y | ψ (L x y) = 1} ∈ 𝓝 0) (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) {v : V}
+theorem eq_zero_of_toCoind_apply_eq_zero (hL : L.IsAveragingPairing ψ) {v : V}
     (hv : ∀ y ∉ Set.range q, v ∈ Coinvariants.ker
       (charTwist (L.pairingChar ψ y)⁻¹ (ρ.comp (N.subtype.comp e))))
     (h0 : h.toCoind ρ v = 0) : v = 0 := by
   have := h.isSmooth_comp ρ
   refine eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv (τ := ρ.comp (N.subtype.comp e))
-    hL hLψ hψ fun y ↦ ?_
+    hL fun y ↦ ?_
   by_cases hy : y ∈ Set.range q
   · obtain ⟨g, rfl⟩ := hy
     rw [← h.toCoind_apply_apply_eq_zero_iff, h0, Submodule.coe_zero, Pi.zero_apply]
@@ -233,8 +232,8 @@ theorem eq_zero_of_toCoind_apply_eq_zero (hL : L.HasCharacterReflexiveSubgroups 
 at all points outside the orbit. -/
 theorem exists_toCoind_apply_eq (hL : L.HasCharacterReflexiveSubgroups ψ)
     (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1))
-    {f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).coindV H.subtype}
-    (hf : f ∈ (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction) :
+    {f : (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).coindV H.subtype}
+    (hf : f ∈ (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction) :
     ∃ v, (∀ y ∉ Set.range q, v ∈ Coinvariants.ker
       (charTwist (L.pairingChar ψ y)⁻¹ (ρ.comp (N.subtype.comp e)))) ∧ h.toCoind ρ v = f := by
   classical
@@ -302,12 +301,11 @@ omit [IsTopologicalAddGroup X] in
 /-- The map `v ↦ (g ↦ [ρ g v])` from `V(N)` to the compact induction. -/
 private noncomputable def kerToCompactInduction :
     (ρ.toCoinvariantsKer N).IntertwiningMap
-      (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation :=
+      (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation :=
   ((h.toCoind ρ).comp
     (Rep.subtype (Rep.of ρ) _ (Coinvariants.le_comap_ker ρ N)).hom).codRestrict _ fun v ↦ by
     rw [IntertwiningMap.comp_apply, Rep.subtype_hom_toFun]
-    exact h.toCoind_apply_mem_compactInduction ρ hL.hasCharacterReflexiveSubgroups
-      hL.setOf_apply_eq_one_mem_nhds hL.isUnit_sub_one
+    exact h.toCoind_apply_mem_compactInduction ρ hL
       ((h.mem_coinvariantsKer_iff ρ hq).1 v.property)
 
 omit [IsTopologicalAddGroup X] in
@@ -319,8 +317,7 @@ private theorem coe_kerToCompactInduction_apply (v : Coinvariants.ker (ρ.comp N
 private theorem kerToCompactInduction_bijective :
     Bijective (h.kerToCompactInduction ρ hL hq) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ Subtype.ext ?_, fun f ↦ ?_⟩
-  · refine h.eq_zero_of_toCoind_apply_eq_zero ρ hL.hasCharacterReflexiveSubgroups
-      hL.setOf_apply_eq_one_mem_nhds hL.isUnit_sub_one
+  · refine h.eq_zero_of_toCoind_apply_eq_zero ρ hL
       ((h.mem_coinvariantsKer_iff ρ hq).1 v.property) ?_
     rw [← h.coe_kerToCompactInduction_apply ρ hL hq, hv, Submodule.coe_zero]
   · obtain ⟨v, hv, hvf⟩ := h.exists_toCoind_apply_eq ρ hL.hasCharacterReflexiveSubgroups
@@ -332,7 +329,7 @@ private theorem kerToCompactInduction_bijective :
 isomorphism from the kernel of `V → V_N` to the compact induction `c-Ind_H^G V_{N,θ}`. -/
 noncomputable def coinvariantsKerEquivCompactInduction :
     (ρ.toCoinvariantsKer N).Equiv
-      (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation :=
+      (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation :=
   (h.kerToCompactInduction ρ hL hq).ofBijective
     (h.kerToCompactInduction_bijective ρ hL hq)
 
@@ -341,7 +338,7 @@ noncomputable def coinvariantsKerEquivCompactInduction :
 theorem coinvariantsKerEquivCompactInduction_apply_apply
     (v : Coinvariants.ker (ρ.comp N.subtype)) (g : G) :
     (h.coinvariantsKerEquivCompactInduction ρ hL hq v).val.val g =
-      Coinvariants.mk _ (ρ g v) := by
+      WhittakerCoinvariants.mk _ θ (ρ g v) := by
   rw [coinvariantsKerEquivCompactInduction, IntertwiningMap.coe_ofBijective,
     coe_kerToCompactInduction_apply, toCoind_apply_apply]
 
@@ -350,7 +347,7 @@ induction `c-Ind_H^G V_{N,θ}` into `V`. It sends a function `f` to the vector `
 `V → V_N` with `[ρ g v] = f g` for all `g`. -/
 noncomputable def compactInductionInclusion :
     IntertwiningMap
-      (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation ρ :=
+      (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation ρ :=
   (Rep.subtype (Rep.of ρ) _ (Coinvariants.le_comap_ker ρ N)).hom.comp
     (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toIntertwiningMap
 
@@ -366,8 +363,9 @@ theorem compactInductionInclusion_coinvariantsKerEquivCompactInduction
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
 theorem coinvariantsMk_apply_compactInductionInclusion
-    (f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule) (g : G) :
-    Coinvariants.mk (charTwist θ⁻¹ (ρ.comp N.subtype))
+    (f : (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule)
+    (g : G) :
+    WhittakerCoinvariants.mk (ρ.comp N.subtype) θ
       (ρ g (h.compactInductionInclusion ρ hL hq f)) = f.val.val g := by
   obtain ⟨v, rfl⟩ := EquivLike.surjective (h.coinvariantsKerEquivCompactInduction ρ hL hq) f
   rw [compactInductionInclusion_coinvariantsKerEquivCompactInduction,
@@ -376,9 +374,10 @@ theorem coinvariantsMk_apply_compactInductionInclusion
 /-- The image of `f` in `V` is the only vector `v` with zero class in `V_N` and `[ρ g v] = f g` for
 all `g`. -/
 theorem compactInductionInclusion_eq_iff
-    {f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule} {v : V} :
+    {f : (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule}
+    {v : V} :
     h.compactInductionInclusion ρ hL hq f = v ↔ v ∈ Coinvariants.ker (ρ.comp N.subtype) ∧
-      ∀ g, Coinvariants.mk (charTwist θ⁻¹ (ρ.comp N.subtype)) (ρ g v) = f.val.val g := by
+      ∀ g, WhittakerCoinvariants.mk (ρ.comp N.subtype) θ (ρ g v) = f.val.val g := by
   refine ⟨?_, fun ⟨hv, hf⟩ ↦ ?_⟩
   · rintro rfl
     refine ⟨?_, h.coinvariantsMk_apply_compactInductionInclusion ρ hL hq f⟩
@@ -394,7 +393,8 @@ theorem compactInductionInclusion_eq_iff
 theorem compactInductionInclusion_injective :
     Injective (h.compactInductionInclusion ρ hL hq) := fun f f' hf ↦
   Subtype.ext <| Subtype.ext <| funext fun g ↦ by
-    rw [← h.coinvariantsMk_apply_compactInductionInclusion ρ hL hq, hf, coinvariantsMk_apply_compactInductionInclusion]
+    rw [← h.coinvariantsMk_apply_compactInductionInclusion ρ hL hq, hf,
+      coinvariantsMk_apply_compactInductionInclusion]
 
 /-- **The Bernstein–Zelevinsky exact sequence**: if the orbit of `θ` consists of the nonzero points
 of `Y`, then the image of `c-Ind_H^G V_{N,θ}` in `V` is the kernel of `V → V_N`. -/

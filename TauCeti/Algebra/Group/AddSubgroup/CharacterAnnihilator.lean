@@ -48,8 +48,9 @@ separated by these characters has order invertible in `A`.
 * `TauCeti.isUnit_natCard_quotient_of_forall_notMem`: a finite subquotient whose points are
   separated by the characters `v ↦ ψ (L v w)` has order invertible in `A`, if distinct values of
   `ψ` differ by units of `A`.
-* `AddSubgroup.mem_characterAnnihilator`, `AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker`:
-  the membership criterion, by values and by the kernel of `LinearMap.pairingChar`.
+* `AddSubgroup.mem_characterAnnihilator`,
+  `AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker`: the membership criterion, by values
+  and by the kernel of `LinearMap.pairingChar`.
 * `AddSubgroup.characterAnnihilator_bot`, `AddSubgroup.characterAnnihilator_zero`,
   `AddSubgroup.characterAnnihilator_one`: the trivial subgroup, the zero pairing and the trivial
   character have the whole group as annihilator.

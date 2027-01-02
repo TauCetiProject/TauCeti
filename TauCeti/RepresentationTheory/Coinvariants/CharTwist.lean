@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Coinvariants
-public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # The coinvariant kernel of a character twist
@@ -17,17 +16,6 @@ Let `ρ` be a representation of a monoid `G` on a module `V` over a commutative 
 submodule of `V` spanned by the elements `ρ g v - χ(g) v`. It is the smallest `G`-stable submodule
 `B` of `V` such that `G` acts on `V ⧸ B` through `χ`, so `V ⧸ B` is the largest quotient of `V` on
 which `G` acts through `χ`.
-
-If `N` is a normal subgroup of `G` and `θ` a character of `N`, then `G` permutes the coinvariant
-kernels of the twists of `V` by the conjugates of `θ`. So a subgroup `H` of `G` whose elements fix
-`θ` acts on the twisted coinvariants `V_{N,θ}`, the largest quotient of `V` on which `N` acts by
-`θ`.
-
-## Main definitions
-
-* `Representation.toTwistedCoinvariants`: the representation of `H` on `V_{N,θ}`.
-* `Representation.toTwistedCoinvariantsMkQ`: the quotient map `V → V_{N,θ}`.
-* `Representation.toTwistedCoinvariantsLift`: its universal property.
 
 ## Main results
 
@@ -127,7 +115,7 @@ theorem mem_coinvariantsKer_charTwist_inv_of_apply_eq {k V : Type*} [Field k] [A
   mem_coinvariantsKer_charTwist_inv_of_apply_eq_smul (c := 1) (by rw [hv, one_smul])
     (sub_ne_zero.2 fun h ↦ hχ (Units.val_eq_one.1 h.symm)).isUnit
 
-/-! ### Twisted coinvariants of a normal subgroup -/
+/-! ### Characters of a normal subgroup -/
 
 section Normal
 
@@ -150,80 +138,6 @@ theorem apply_mem_coinvariantsKer_charTwist_inv_iff {θ θ' : N →* kˣ} {g : G
   refine ⟨fun hv ↦ ?_, fun hv ↦ key h hv⟩
   have := key (θ := θ') (θ' := θ) (g := g⁻¹) (fun n ↦ by rw [h, map_inv, MulAut.apply_inv_self]) hv
   simpa using this
-
-variable {θ : N →* kˣ} {H : Subgroup G}
-  (hθ : ∀ h ∈ H, ∀ n, θ (MulAut.conjNormal h n) = θ n)
-
-/-- The coinvariant kernel of the twist by `θ⁻¹` of the restriction of `ρ` to `N`, as a
-subrepresentation of the restriction of `ρ` to a subgroup `H` whose elements fix `θ`. -/
-private noncomputable def twistedCoinvariantsKer : Subrepresentation (ρ.comp H.subtype) where
-  toSubmodule := Coinvariants.ker (charTwist θ⁻¹ (ρ.comp N.subtype))
-  apply_mem_toSubmodule h _ hv :=
-    (ρ.apply_mem_coinvariantsKer_charTwist_inv_iff fun n ↦ (hθ h h.property n).symm).2 hv
-
-/-- **The twisted coinvariants** `V_{N,θ}` of a representation of `G`, for a character `θ` of a
-normal subgroup `N`, as a representation of a subgroup `H` whose elements fix `θ`. For `θ = 1` this
-is the restriction to `H` of Mathlib's `Representation.toCoinvariants`. -/
-noncomputable def toTwistedCoinvariants :
-    Representation k H (Coinvariants (charTwist θ⁻¹ (ρ.comp N.subtype))) :=
-  -- `Coinvariants σ` is `V ⧸ Coinvariants.ker σ` by definition, and `Coinvariants.mk σ` is the
-  -- quotient map `Submodule.mkQ`. The lemmas below on `Coinvariants.mk` rest on this.
-  (ρ.twistedCoinvariantsKer hθ).quotient
-
-/-- The quotient map from the restriction of `ρ` to `H` to the twisted coinvariants. -/
-noncomputable def toTwistedCoinvariantsMkQ :
-    IntertwiningMap (ρ.comp H.subtype) (ρ.toTwistedCoinvariants hθ) :=
-  (ρ.twistedCoinvariantsKer hθ).mkQ
-
-@[simp]
-theorem toTwistedCoinvariantsMkQ_apply (v : V) :
-    ρ.toTwistedCoinvariantsMkQ hθ v = Coinvariants.mk _ v :=
-  congrFun (Subrepresentation.coe_mkQ _) v
-
-/-- The quotient map to the twisted coinvariants is surjective. -/
-theorem toTwistedCoinvariantsMkQ_surjective :
-    Function.Surjective (ρ.toTwistedCoinvariantsMkQ hθ) :=
-  (ρ.twistedCoinvariantsKer hθ).mkQ_surjective
-
-@[simp]
-theorem toTwistedCoinvariants_apply_mk (h : H) (v : V) :
-    ρ.toTwistedCoinvariants hθ h (Coinvariants.mk _ v) = Coinvariants.mk _ (ρ h v) :=
-  (ρ.twistedCoinvariantsKer hθ).quotient_apply_mk h v
-
-/-- The elements of `N` in `H` act on the twisted coinvariants by the character `θ`. -/
-theorem toTwistedCoinvariants_apply_of_mem {h : H} (hh : (h : G) ∈ N)
-    (x : Coinvariants (charTwist θ⁻¹ (ρ.comp N.subtype))) :
-    ρ.toTwistedCoinvariants hθ h x = (θ ⟨h, hh⟩ : k) • x := by
-  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
-  rw [toTwistedCoinvariants_apply_mk, ← map_smul, ← sub_eq_zero, ← map_sub,
-    Coinvariants.mk_eq_zero]
-  exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv (ρ := ρ.comp N.subtype) ⟨h, hh⟩ v
-
-variable {ρ} in
-/-- **The universal property of the twisted coinvariants**: a map of representations of `H` on which
-`N` acts by `θ` factors through `V_{N,θ}`. -/
-noncomputable def toTwistedCoinvariantsLift {W : Type*} [AddCommGroup W] [Module k W]
-    {σ : Representation k H W} (f : IntertwiningMap (ρ.comp H.subtype) σ)
-    (hf : ∀ (n : N) v, f (ρ n v) = (θ n : k) • f v) :
-    IntertwiningMap (ρ.toTwistedCoinvariants hθ) σ :=
-  (ρ.twistedCoinvariantsKer hθ).liftQ f <| coinvariantsKer_charTwist_inv_le_iff.2 fun n v ↦ by
-    simp [hf]
-
-@[simp]
-theorem toTwistedCoinvariantsLift_apply_mk {W : Type*} [AddCommGroup W] [Module k W]
-    {σ : Representation k H W} (f : IntertwiningMap (ρ.comp H.subtype) σ)
-    (hf : ∀ (n : N) v, f (ρ n v) = (θ n : k) • f v) (v : V) :
-    toTwistedCoinvariantsLift hθ f hf (Coinvariants.mk _ v) = f v :=
-  Subrepresentation.liftQ_mk _ f _ v
-
-/-- Two maps of representations out of the twisted coinvariants agree if they agree on classes. -/
-@[ext high]
-theorem toTwistedCoinvariants_hom_ext {W : Type*} [AddCommGroup W] [Module k W]
-    {σ : Representation k H W} {f f' : IntertwiningMap (ρ.toTwistedCoinvariants hθ) σ}
-    (h : ∀ v, f (Coinvariants.mk _ v) = f' (Coinvariants.mk _ v)) : f = f' :=
-  have h' : f.comp (ρ.toTwistedCoinvariantsMkQ hθ) = f'.comp (ρ.toTwistedCoinvariantsMkQ hθ) :=
-    DFunLike.ext _ _ fun v ↦ by simpa using h v
-  (ρ.twistedCoinvariantsKer hθ).quotient_hom_ext h'
 
 end Normal
 

@@ -29,7 +29,8 @@ the coinvariant kernel of the twist of `V` by the inverse character.
 
 This file shows that `V` is the space of compactly supported, locally constant sections of its
 fibres over `Y`. In detail, if the pairing is adapted to averaging
-(`LinearMap.IsAveragingPairing`), then
+(`LinearMap.IsAveragingPairing`; for a local field see
+`LinearMap.BilinForm.Nondegenerate.isAveragingPairing`), then
 
 * the set of `y` at which a vector `v` has nonzero class is closed and compact,
 * a vector with zero class in every fibre is zero, and
@@ -46,11 +47,6 @@ only on the class of `y` modulo `C^⊥`. A vector `v` fixed by such a subgroup `
 `U^⊥`. If `v` dies in every fibre, then by compactness one `C` serves all `y` in `U^⊥`, so the
 averages of `v` against all characters of `C / U` vanish, and Fourier inversion on the finite group
 `C / U` gives `v = 0`.
-
-## Main definitions
-
-* `LinearMap.IsAveragingPairing`: the conditions on the pairing and the character under which
-  vectors can be averaged against the characters `x ↦ ψ (L x y)`.
 
 ## Main results
 
@@ -72,27 +68,6 @@ averages of `v` against all characters of `C / U` vanish, and Fourier inversion 
 public section
 
 open Multiplicative TauCeti Topology
-
-namespace LinearMap
-
-variable {R X Y : Type*} [CommSemiring R] [AddCommGroup X] [Module R X] [AddCommGroup Y]
-  [Module R Y] {L : X →ₗ[R] Y →ₗ[R] R}
-
-/-- A pairing `L` of topological groups `X` and `Y` and a character `ψ` with values in the units of
-`A` are **adapted to averaging** when vectors of a smooth representation of `X` over `A` can be
-averaged against the characters `x ↦ ψ (L x y)`: there are enough character-reflexive subgroups,
-`ψ (L x y)` is locally constant in `y`, and distinct values of `ψ` differ by units. Then the compact
-subgroups of `X` have invertible pro-order in `A`
-(`LinearMap.HasCharacterReflexiveSubgroups.hasUnitProOrder`). If `A` is a field, these conditions
-hold for a nondegenerate form on a finite-dimensional space over a nonarchimedean local field and a
-nontrivial locally constant `ψ`. -/
-structure IsAveragingPairing {A : Type*} [CommRing A] [TopologicalSpace X] [TopologicalSpace Y]
-    (L : X →ₗ[R] Y →ₗ[R] R) (ψ : AddChar R Aˣ) : Prop where
-  hasCharacterReflexiveSubgroups : L.HasCharacterReflexiveSubgroups ψ
-  setOf_apply_eq_one_mem_nhds (x : X) : {y | ψ (L x y) = 1} ∈ 𝓝 0
-  isUnit_sub_one (r : R) (hr : ψ r ≠ 1) : IsUnit ((ψ r : A) - 1)
-
-end LinearMap
 
 namespace Representation
 
@@ -189,14 +164,15 @@ private theorem exists_isCharacterReflexive_forall_apply_eq
 /-- **The support of a vector is compact**: the set of `y` such that `v` does not die in the
 fibre at `y` is compact. -/
 theorem isCompact_setOf_notMem_coinvariantsKer_charTwist_inv [ContinuousSub Y]
-    (hL : L.HasCharacterReflexiveSubgroups ψ) (hLψ : ∀ x, {y | ψ (L x y) = 1} ∈ 𝓝 0)
-    (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) (v : V) :
+    (hL : L.IsAveragingPairing ψ) (v : V) :
     IsCompact {y | v ∉ Coinvariants.ker (charTwist (L.pairingChar ψ y)⁻¹ τ)} := by
-  obtain ⟨U, hU, hUv⟩ := exists_isCharacterReflexive_forall_apply_eq hL τ v
+  obtain ⟨U, hU, hUv⟩ :=
+    exists_isCharacterReflexive_forall_apply_eq hL.hasCharacterReflexiveSubgroups τ v
   refine hU.isCompact_characterAnnihilator.of_isClosed_subset
-    (isOpen_setOf_mem_coinvariantsKer_charTwist_inv hLψ v).isClosed_compl fun y hy ↦ ?_
+    (isOpen_setOf_mem_coinvariantsKer_charTwist_inv
+      hL.setOf_apply_eq_one_mem_nhds v).isClosed_compl fun y hy ↦ ?_
   by_contra h
-  exact hy (mem_ker_of_forall_apply_eq_smul hψ (C := U) (t := 0)
+  exact hy (mem_ker_of_forall_apply_eq_smul hL.isUnit_sub_one (C := U) (t := 0)
     (fun x hx ↦ by simp [hUv x hx]) (by simpa using h))
 
 variable [IsTopologicalAddGroup X]
@@ -278,12 +254,12 @@ private theorem sum_inv_smul_apply_out_eq_zero (hL : L.HasCharacterReflexiveSubg
     rw [ofAdd_toAdd] at h2
     rw [charTwist_apply_apply, inv_apply, h1, h2, inv_one, Units.val_one, one_smul]
 
-include hL hLψ hψ in
 /-- **A vector is determined by its fibres**: a vector of a smooth representation which dies in
 every fibre is zero. -/
-theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv {v : V}
+theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv (hL : L.IsAveragingPairing ψ) {v : V}
     (hv : ∀ y, v ∈ Coinvariants.ker (charTwist (L.pairingChar ψ y)⁻¹ τ)) : v = 0 := by
   classical
+  obtain ⟨hL, hLψ, hψ⟩ := hL
   obtain ⟨U, hU, hUv⟩ := exists_isCharacterReflexive_forall_apply_eq hL τ v
   obtain ⟨C, hC, hCv⟩ :=
     exists_forall_mem_ker_comp hL hLψ hU.isCompact_characterAnnihilator hv

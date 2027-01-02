@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.CharacterOrbit
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Mirabolic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
-import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers.LocalField
+import TauCeti.NumberTheory.LocalField.AddChar.CharacterReflexive
 
 /-!
 # The Bernstein–Zelevinsky exact sequence for the mirabolic subgroup
@@ -27,20 +27,21 @@ smooth representation `V` of `P` has an exact sequence
 
 `0 → c-Ind_H^P V_{U,ψ} → V → V_U → 0`,
 
-where `V_{U,ψ}` are the twisted coinvariants for the character of `y₀`. If `y₀` is the last
+where `V_{U,ψ}` are the Whittaker coinvariants for the character of `y₀`. If `y₀` is the last
 standard row, then `H` consists of the matrices `[[a, x], [0, 1]]` with `a` in the mirabolic
-subgroup of `GL n` (`TauCeti.mirabolicGL.rowStabilizer_single_last`), and this is the exact sequence `0 → Φ⁺ Φ⁻ V → V → Ψ⁺ Ψ⁻ V → 0` of Bernstein and Zelevinsky, up to the
-normalization of the functors. For `n = 1` we have `H = U`
-(`TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`). In this case the sequence lies behind
-the description of the Kirillov model of an irreducible infinite-dimensional complex representation
-of `GL₂`, where `V_{U,ψ}` has dimension one: the model contains the locally constant functions with
-compact support on `Fˣ`, with quotient the Jacquet module.
+subgroup of `GL n` (`TauCeti.mirabolicGL.rowStabilizer_single_last`), and this is the exact sequence
+`0 → Φ⁺ Φ⁻ V → V → Ψ⁺ Ψ⁻ V → 0` of Bernstein and Zelevinsky, up to the normalization of the
+functors. For `n = 1` we have `H = U` (`TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`). In
+this case the sequence lies behind the description of the Kirillov model of an irreducible
+infinite-dimensional complex representation of `GL₂`, where `V_{U,ψ}` has dimension one: the model
+contains the locally constant functions with compact support on `Fˣ`, with quotient the Jacquet
+module.
 
 The coefficients are any commutative ring `A` such that the values of `ψ` other than `1` differ from
 `1` by units. This is automatic if `A` is a field, and it implies that the residue characteristic of
 `F` is invertible in `A`. It cannot be dropped: for the product of two fields and a character `ψ`
-that is trivial in the second, the twisted coinvariants do not see the nontrivial characters of `U`
-with values in the second field.
+that is trivial in the second, the Whittaker coinvariants do not see the nontrivial characters of
+`U` with values in the second field.
 
 ## Main definitions
 
@@ -109,11 +110,11 @@ variable (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : F)) (h1 : ψ ≠ 1)
   {V : Type*} [AddCommGroup V] [Module A V] (ρ : Representation A (mirabolicGL F n) V) [ρ.IsSmooth]
 
 /-- For a smooth representation `V` of the mirabolic subgroup over a nonarchimedean local field, the
-embedding into `V` of the compact induction of the twisted coinvariants `V_{U,ψ}` from the
+embedding into `V` of the compact induction of the Whittaker coinvariants `V_{U,ψ}` from the
 stabilizer of the character of a nonzero row `y₀`. It sends a function `f` to the vector `v` with
 zero class in `V_U` and `[ρ g v] = f g` for all `g`. -/
 noncomputable def compactInductionInclusion :
-    (ρ.toTwistedCoinvariants
+    (ρ.toWhittakerCoinvariants
         (isOpenCharacterOrbit ψ hy₀).apply_conjNormal_of_mem).compactInduction.toRepresentation
       |>.IntertwiningMap ρ :=
   (isOpenCharacterOrbit ψ hy₀).compactInductionInclusion ρ
@@ -122,24 +123,22 @@ noncomputable def compactInductionInclusion :
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
 theorem coinvariantsMk_apply_compactInductionInclusion
-    (f : (ρ.toTwistedCoinvariants
+    (f : (ρ.toWhittakerCoinvariants
       (isOpenCharacterOrbit ψ hy₀).apply_conjNormal_of_mem).compactInduction.toSubmodule)
     (g : mirabolicGL F n) :
-    Representation.Coinvariants.mk
-      (Representation.charTwist (unipotentChar ψ y₀)⁻¹ (ρ.comp (block F n).ker.subtype))
+    Representation.WhittakerCoinvariants.mk (ρ.comp (block F n).ker.subtype) (unipotentChar ψ y₀)
       (ρ g (compactInductionInclusion h0 h1 hψ hy₀ ρ f)) = f.val.val g :=
   (isOpenCharacterOrbit ψ hy₀).coinvariantsMk_apply_compactInductionInclusion ρ _ _ f g
 
 /-- The image of `f` in `V` is the only vector `v` with zero class in `V_U` and `[ρ g v] = f g` for
 all `g`. -/
 theorem compactInductionInclusion_eq_iff
-    {f : (ρ.toTwistedCoinvariants
+    {f : (ρ.toWhittakerCoinvariants
       (isOpenCharacterOrbit ψ hy₀).apply_conjNormal_of_mem).compactInduction.toSubmodule} {v : V} :
     compactInductionInclusion h0 h1 hψ hy₀ ρ f = v ↔
       v ∈ Representation.Coinvariants.ker (ρ.comp (block F n).ker.subtype) ∧
-        ∀ g, Representation.Coinvariants.mk
-          (Representation.charTwist (unipotentChar ψ y₀)⁻¹ (ρ.comp (block F n).ker.subtype))
-          (ρ g v) = f.val.val g :=
+        ∀ g, Representation.WhittakerCoinvariants.mk (ρ.comp (block F n).ker.subtype)
+          (unipotentChar ψ y₀) (ρ g v) = f.val.val g :=
   (isOpenCharacterOrbit ψ hy₀).compactInductionInclusion_eq_iff ρ _ _
 
 /-- The embedding of the compact induction `c-Ind_H^P V_{U,ψ}` into `V` is injective. -/
