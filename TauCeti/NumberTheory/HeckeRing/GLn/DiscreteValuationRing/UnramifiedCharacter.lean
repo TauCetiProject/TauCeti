@@ -9,8 +9,8 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.UnramifiedCharacter
 
 /-!
 # Unramified characters of the upper triangular group
@@ -34,7 +34,6 @@ representation at the matrices `ϖ ^ a`, for `a : m → ℤ`, can be prescribed 
 public section
 
 open Matrix TauCeti HeckeRing.GLn
-open scoped WithZero
 
 namespace Representation
 
@@ -49,35 +48,18 @@ theorem exists_apply_diagonalHom_zpow_eq (hϖ : Irreducible ϖ) (hπ : algebraMa
     ∃ σ : Representation A (upperTriangularGroup m K) A,
       (∀ b : upperTriangularGroup m K, (b : GL m K) ∈ integralGL R K m → σ b = 1) ∧
         ∀ a : m → ℤ, σ (UpperTriangularGroup.diagonalHom fun i ↦ π ^ a i) 1 = ψ (.ofAdd a) := by
-  let v : Kˣ →* Multiplicative ℤ := WithZero.unitsWithZeroEquiv.toMonoidHom.comp
-    (Units.map (Ring.ordFrac R : K →*₀ ℤᵐ⁰).toMonoidHom)
-  have hv (x : Kˣ) : (v x : ℤᵐ⁰) = Ring.ordFrac R (x : K) := by simp [v]
-  let L : (m → Kˣ) →* Multiplicative (m → ℤ) :=
-    (MulEquiv.funMultiplicative m ℤ).symm.toMonoidHom.comp (v.compLeft m)
-  have hL {x : m → Kˣ} {a : m → ℤ} (h : ∀ i, v (x i) = .ofAdd (a i)) : L x = .ofAdd a := by
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_eq]
-    funext i
-    rw [MonoidHom.compLeft_apply, Function.comp_apply, h, MulEquiv.piMultiplicative_apply,
-      toAdd_ofAdd]
-  refine ⟨ofLinearCharacter (ψ.comp (L.comp UpperTriangularGroup.diag)), fun b hb ↦ ?_, fun a ↦ ?_⟩
+  obtain ⟨χ, hχ, hχψ⟩ := IsDiscreteValuationRing.exists_monoidHom_apply_zpow_eq hϖ hπ ψ
+  refine ⟨ofLinearCharacter (χ.comp UpperTriangularGroup.diag), fun b hb ↦ ?_, fun a ↦ ?_⟩
   · refine (ofLinearCharacter_apply_eq_one_iff _).2 ?_
     obtain ⟨g, hg⟩ := hb
     have hgT : g ∈ upperTriangularGroup m R := UpperTriangularGroup.mem_iff.2 fun i j hij ↦
       FaithfulSMul.algebraMap_injective R K <| by
         rw [map_zero, ← GeneralLinearGroup.map_apply, hg]
         exact UpperTriangularGroup.isUpperTriangular b hij
-    have hb : L (UpperTriangularGroup.diag b) = .ofAdd 0 := hL fun i ↦ WithZero.coe_injective <| by
-      have hi : (UpperTriangularGroup.diag b i : K) =
-          algebraMap R K (UpperTriangularGroup.diag ⟨g, hgT⟩ i : Rˣ) := by
-        rw [UpperTriangularGroup.diag_apply_val, UpperTriangularGroup.diag_apply_val, ← hg,
-          GeneralLinearGroup.map_apply]
-      rw [hv, hi, Ring.ordFrac_of_isUnit (Units.isUnit _), Pi.zero_apply, ofAdd_zero,
-        WithZero.coe_one]
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hb, ofAdd_zero, map_one]
-  · have hvπ : v π = .ofAdd 1 := WithZero.coe_injective <| by
-      rw [hv, ← hπ, Ring.ordFrac_irreducible hϖ, WithZero.exp_eq_coe_ofAdd]
-    have ha : L (fun i ↦ π ^ a i) = .ofAdd a := hL fun i ↦ by
-      rw [map_zpow, hvπ, ← ofAdd_zsmul, smul_eq_mul, mul_one]
-    simp [ha]
+    rw [MonoidHom.comp_apply, ← hχ (UpperTriangularGroup.diag ⟨g, hgT⟩)]
+    refine congrArg χ (funext fun i ↦ Units.ext ?_)
+    rw [Units.coe_map, MonoidHom.coe_ofClass, UpperTriangularGroup.diag_apply_val,
+      UpperTriangularGroup.diag_apply_val, ← hg, GeneralLinearGroup.map_apply]
+  · simp [hχψ]
 
 end Representation

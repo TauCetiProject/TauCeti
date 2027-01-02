@@ -245,9 +245,7 @@ private theorem exists_conj_torusPoints_zpow_eq (c : Kˣ) {m : Fin t.rank → �
   · have h := hX.map_apply fun i ↦ c ^ m i
     rw [MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv,
       ChevalleyDatum.coe_weylSubgroupMap] at h
-    rw [h]
-    refine congrArg _ (funext fun i ↦ ?_)
-    rw [torusPointMap_apply, torusCharacter_zpow]
+    rw [h, torusPointMap_zpow]
     simp [Matrix.vecMul, dotProduct, LinearMap.toMatrix'_apply]
 
 end Dominant

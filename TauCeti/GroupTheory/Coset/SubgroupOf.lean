@@ -35,6 +35,10 @@ modulo `H ∩ K`, does not change when `g` is multiplied on the right by an elem
 normalizes `H` (`Subgroup.finsum_apply_mul_mul_out_of_mem_normalizer`). For `H = 1` it is the value
 at `g` (`Subgroup.finsum_apply_mul_out_bot`).
 
+If `G` is the union of the sets `H (t i) K` for elements `t i` that normalize `H`, and the cosets
+`t i H` are told apart by the left cosets of `K` that they meet, then the left cosets of `K` are
+indexed by pairs of an index `i` and a coset in `H` (`Subgroup.bijective_mk_mul_out`).
+
 Let `φ : M →* G` be a homomorphism whose image normalizes a subgroup `N`, as for the Levi subgroup
 and the unipotent radical of a parabolic subgroup, and suppose that `φ m * n ∈ K` only if `φ m ∈ K`.
 Then the cosets of `K` that meet `φ(M) N` are indexed by pairs of a coset in `M` and one in `N`
@@ -143,6 +147,26 @@ theorem finsum_apply_mul_out_bot {A : Type*} [AddCommMonoid A] (L : Subgroup (�
   have hu (u : (⊥ : Subgroup G) ⧸ L) : (u.out : G) = 1 := mem_bot.1 u.out.property
   rw [finsum_eq_single _ ((1 : (⊥ : Subgroup G)) : _ ⧸ L)
     fun u h ↦ (h (by rw [← u.out_eq', Subsingleton.elim u.out 1])).elim, hu, mul_one]
+
+/-- **Cosets in Iwasawa coordinates.** Let `t i` be elements of `G` that normalize a subgroup `H`,
+such that every element of `G` lies in `H (t i) K` for some `i`, and such that `t i H` and `t j H`
+meet a common left coset of `K` only if `i = j`. Then every left coset of `K` contains `t i * u` for
+exactly one `i` and one coset `u` of `H ∩ K` in `H`. -/
+theorem bijective_mk_mul_out {ι : Type*} {t : ι → G} {H K : Subgroup G}
+    (ht : ∀ i, t i ∈ normalizer (H : Set G))
+    (hsurj : ∀ g, ∃ u ∈ H, ∃ i, ∃ k ∈ K, g = u * t i * k)
+    (hinj : ∀ i j, ∀ u ∈ H, ∀ v ∈ H, (t i * u)⁻¹ * (t j * v) ∈ K → i = j) :
+    Function.Bijective fun p : ι × (H ⧸ K.subgroupOf H) ↦
+      ((t p.1 * (p.2.out : G) : G) : G ⧸ K) := by
+  refine ⟨fun ⟨i, u⟩ ⟨j, v⟩ h ↦ ?_, fun q ↦ ?_⟩
+  · have h := QuotientGroup.eq.1 h
+    obtain rfl : i = j := hinj i j _ u.out.property _ v.out.property h
+    exact Prod.ext rfl (QuotientGroup.eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using h))
+  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    obtain ⟨u, hu, i, k, hk, rfl⟩ := hsurj g
+    obtain ⟨v, hv⟩ := QuotientGroup.exists_out_inv_mul_mem
+      (Set.mul_mem_mul ((mem_normalizer_iff''.1 (ht i) u).1 hu) hk)
+    exact ⟨(i, v), QuotientGroup.eq.2 (by simpa [mul_assoc] using hv)⟩
 
 /-- Let `f` be right `K`-invariant. The sum of `f` over `g H`, modulo `H ∩ K`, does not change when
 `g` is multiplied on the right by an element of `K` that normalizes the subgroup `H`. -/

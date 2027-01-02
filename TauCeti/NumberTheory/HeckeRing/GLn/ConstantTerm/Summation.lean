@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
+import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
 
 /-!
 # Sums of Hecke functions on `GL_m` in terms of constant terms
@@ -54,17 +55,8 @@ theorem finsum_mul_eq_finsum_constantTerm_mul (hϖ : Irreducible ϖ) (hπ : alge
       w (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u * k) = c a) :
     ∑ᶠ q : GL m K ⧸ integralGL R K m, f q.out * w q.out =
       ∑ᶠ a : m → ℤ, constantTerm π f a * c a := by
-  have hbij := bijective_mk_diagGL_zpow_mul_out (m := m) hϖ hπ
-  have hfin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out * w q.out).Finite :=
-    f.isHeckeFunction.finite_support.subset fun q hq ↦ left_ne_zero_of_mul hq
-  rw [← finsum_comp _ hbij, finsum_curry _ (hfin.preimage hbij.injective.injOn)]
-  refine finsum_congr fun a ↦ ?_
-  rw [constantTerm_apply, finsum_mul' _ _ (f.finite_support_apply_mul_out _ _)]
-  refine finsum_congr fun u ↦ ?_
-  obtain ⟨⟨k, hk⟩, hq⟩ := QuotientGroup.mk_out_eq_mul (integralGL R K m)
-    (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL m K))
-  dsimp only
-  rw [hq, hw a _ u.out.property k hk, f.isHeckeFunction.mul_right _ hk]
+  simpa only [constantTerm_apply] using
+    f.finsum_mul_eq_finsum_finsum_mul (bijective_mk_diagGL_zpow_mul_out hϖ hπ) hw
 
 /-- The sum of a Hecke function over the left cosets of `GL_m(R)` is the sum of its constant
 terms. -/

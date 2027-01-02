@@ -25,11 +25,19 @@ The point is that the values of `f` are arbitrary, while sums in `ℝ≥0∞` ca
 analytic means. For each value `c` of `f`, the indicator function of `f(x⁻¹ y) = c` is an invariant
 kernel, and its constant terms count the cosets `n` with `f(g n) = c`.
 
+Suppose that the left cosets of `K` are indexed by pairs of an index `i` and a coset `n` of `K ∩ H`
+in `H`, through `t i * n` for elements `t i` of `G`. The Iwasawa decomposition of a reductive group
+gives such an indexing, with `H` the unipotent radical of a Borel subgroup and `t i` in a maximal
+torus. Then a sum over `G ⧸ K` is a sum over `i` of constant terms along `H`.
+
 ## Main results
 
 * `Subgroup.HeckeFunctionAlgebra.natCast_mul_finsum_apply_mul_out_eq`: a relation `a S(g) = b S(g')`
   with natural coefficients that holds for the constant terms of all invariant kernels holds for the
   constant terms of `f`.
+* `Subgroup.HeckeFunctionAlgebra.finsum_mul_eq_finsum_finsum_mul`: the sum over `G ⧸ K` of `f` times
+  a function that depends only on `i` on the cosets of `t i * n` is a sum over `i` of constant
+  terms.
 
 ## References
 
@@ -105,5 +113,25 @@ theorem natCast_mul_finsum_apply_mul_out_eq (f : K.HeckeFunctionAlgebra A) (H : 
   have := congrArg (Nat.cast (R := A)) (hcard c)
   push_cast at this
   rw [nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc, ← mul_assoc, this]
+
+/-- **Summation of a Hecke function through its constant terms.** Let the left cosets of `K` be
+indexed by pairs of an index `i` and a coset `n` of `K ∩ H` in `H`, through `t i * n`, and let `w`
+be a function on `G` with the value `c i` on `t i H K`. The sum of `f * w` over the left cosets of
+`K` is the sum over `i` of `c i` times the constant term of `f` along `H` at `t i`. -/
+theorem finsum_mul_eq_finsum_finsum_mul (f : K.HeckeFunctionAlgebra A) {H : Subgroup G} {ι : Type*}
+    {t : ι → G} (ht : Function.Bijective fun p : ι × (H ⧸ K.subgroupOf H) ↦
+      ((t p.1 * (p.2.out : G) : G) : G ⧸ K)) {w : G → A} {c : ι → A}
+    (hw : ∀ i, ∀ n ∈ H, ∀ k ∈ K, w (t i * n * k) = c i) :
+    ∑ᶠ q : G ⧸ K, f q.out * w q.out =
+      ∑ᶠ i, (∑ᶠ n : H ⧸ K.subgroupOf H, f (t i * (n.out : G))) * c i := by
+  have hfin : (Function.support fun q : G ⧸ K ↦ f q.out * w q.out).Finite :=
+    f.isHeckeFunction.finite_support.subset fun q hq ↦ left_ne_zero_of_mul hq
+  rw [← finsum_comp _ ht, finsum_curry _ (hfin.preimage ht.injective.injOn)]
+  refine finsum_congr fun i ↦ ?_
+  rw [finsum_mul' _ _ (f.finite_support_apply_mul_out _ _)]
+  refine finsum_congr fun n ↦ ?_
+  obtain ⟨⟨k, hk⟩, hq⟩ := QuotientGroup.mk_out_eq_mul K (t i * (n.out : G))
+  dsimp only
+  rw [hq, hw i _ n.out.property k hk, f.isHeckeFunction.mul_right _ hk]
 
 end Subgroup.HeckeFunctionAlgebra

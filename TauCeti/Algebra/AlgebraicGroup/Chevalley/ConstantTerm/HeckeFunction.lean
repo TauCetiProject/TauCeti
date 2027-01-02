@@ -176,21 +176,6 @@ theorem even_sum_dotProduct_coordinateRoot_sub {ϖ : Kˣ} {ϖ' : R} (hϖ : Irred
 
 variable {A : Type*} [CommSemiring A]
 
-/-- If `T(ϖ ^ l) u`, with `u ∈ U(K)`, comes from a point over `R`, then `l = 0`. -/
-private theorem eq_zero_of_torusPoints_zpow_mul_mem_range {ϖ : Kˣ} {ϖ' : R} (hϖ : Irreducible ϖ')
-    (h : algebraMap R K ϖ' = ϖ) {l : Fin t.rank → ℤ} {u : D.points K} (hu : u ∈ D.positivePoints K)
-    (hmem : D.torusPoints K (fun i ↦ ϖ ^ l i) * u ∈ G(R)) : l = 0 := by
-  obtain ⟨k, hk⟩ := hmem
-  obtain ⟨r, hr⟩ := (D.exists_mul_torusPoints_mul_map_eq_iff (IsFractionRing.injective R K)
-    (s := 1) (s' := fun i ↦ ϖ ^ l i)).mp ⟨_, inv_mem <| (Subgroup.mem_normalizer_iff.mp
-      (D.range_torusPoints_le_normalizer_positivePoints K ⟨fun i ↦ ϖ ^ l i, rfl⟩) u).mp hu, k,
-        by rw [map_one, hk]; group⟩
-  funext i
-  have hi : algebraMap R K ϖ' ^ l i = algebraMap R K (r i) := by
-    simpa [h] using congrArg Units.val (congrFun hr i)
-  have hlog := TauCeti.Ring.log_ordFrac_zpow_of_prime (K := K) hϖ.prime (l i)
-  rwa [hi, TauCeti.Ring.isUnit_iff_ordFrac_one.mp (r i).isUnit, WithZero.log_one, eq_comm] at hlog
-
 /-- If the residue field is infinite, then the constant terms at `l ≠ 0` vanish. -/
 private theorem finsum_apply_torusPoints_eq_zero_of_infinite [Infinite (ResidueField R)]
     (f : Subgroup.HeckeFunctionAlgebra G(R) A) {ϖ : Kˣ} {ϖ' : R} (hϖ : Irreducible ϖ')
@@ -199,8 +184,8 @@ private theorem finsum_apply_torusPoints_eq_zero_of_infinite [Infinite (ResidueF
       f (D.torusPoints K (fun i ↦ ϖ ^ l i) * (u.out : D.points K)) = 0 := by
   refine (finsum_congr fun u ↦ ?_).trans finsum_zero
   by_contra hne
-  exact hl (D.eq_zero_of_torusPoints_zpow_mul_mem_range hϖ h u.out.property
-    (D.mem_range_of_heckeFunction_apply_ne_zero f hne))
+  exact hl (D.eq_zero_of_torusPoints_zpow_mul_mem_range (IsFractionRing.injective R K)
+    hϖ.not_isUnit h u.out.property (D.mem_range_of_heckeFunction_apply_ne_zero f hne))
 
 /-- **Twisted Weyl invariance of the Satake transform of a Chevalley group, over any
 coefficients.** Write `S_f(l)` for the sum of `f (T(ϖ ^ l) * u)` over `u ∈ U ⧸ U(R)`, and suppose
@@ -224,8 +209,8 @@ theorem pow_mul_finsum_apply_torusPoints_eq_of_conj
   obtain hinf | hfin := (finite_or_infinite (ResidueField R)).symm
   · -- if the residue field is infinite, then both sums vanish unless `l = l' = 0`
     have hzero {l : Fin t.rank → ℤ} (h1 : D.torusPoints K (fun i ↦ ϖ ^ l i) = 1) : l = 0 :=
-      D.eq_zero_of_torusPoints_zpow_mul_mem_range hϖ h (one_mem _)
-        (by rw [h1, one_mul]; exact one_mem _)
+      D.eq_zero_of_torusPoints_zpow_mul_mem_range (IsFractionRing.injective R K) hϖ.not_isUnit h
+        (one_mem _) (by rw [h1, one_mul]; exact one_mem _)
     by_cases hl₀ : l = 0
     · subst hl₀
       obtain rfl := hzero (l := l') (by rw [← hl]; simp [← Pi.one_def])

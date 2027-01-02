@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
-import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
@@ -130,18 +130,14 @@ theorem bijective_mk_diagGL_zpow_mul_out [IsFractionRing R K] {m : Type*} [Finty
         (integralGL R K m).subgroupOf (upperUnitriangularGroup m K)) ↦
       ((GeneralLinearGroup.diagonal (fun i ↦ π ^ p.1 i) * (p.2.out : GL m K) : GL m K) :
         GL m K ⧸ integralGL R K m) := by
-  refine ⟨fun ⟨a, u⟩ ⟨b, v⟩ h ↦ ?_, fun q ↦ ?_⟩
-  · have h := QuotientGroup.eq.1 h
-    obtain rfl : a = b := eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ.not_isUnit hπ
-      u.out.property v.out.property h
-    exact Prod.ext rfl (QuotientGroup.eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using h))
-  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨u, hu, a, k, hk, rfl⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hπ g
-    set d := GeneralLinearGroup.diagonal fun i ↦ π ^ a i
-    obtain ⟨v, hv⟩ := QuotientGroup.exists_out_inv_mul_mem (Set.mul_mem_mul
-      ((Subgroup.mem_normalizer_iff''.1 (UpperUnitriangularGroup.diagGL_mem_normalizer _) u).1 hu :
-        d⁻¹ * u * d ∈ upperUnitriangularGroup m K) hk)
-    exact ⟨(a, v), QuotientGroup.eq.2 (by simpa [d, mul_assoc] using hv)⟩
+  have hnorm : ∀ a : m → ℤ, GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) ∈
+      Subgroup.normalizer (upperUnitriangularGroup m K : Set (GL m K)) :=
+    fun _ ↦ UpperUnitriangularGroup.diagGL_mem_normalizer _
+  have hinj : ∀ a b : m → ℤ, ∀ u ∈ upperUnitriangularGroup m K, ∀ v ∈ upperUnitriangularGroup m K,
+      (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u)⁻¹ *
+        (GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * v) ∈ integralGL R K m → a = b :=
+    fun _ _ _ hu _ hv h ↦ eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ.not_isUnit hπ hu hv h
+  exact Subgroup.bijective_mk_mul_out hnorm (exists_eq_mul_diagonal_zpow_mul hϖ hπ) hinj
 
 end HeckeRing.GLn
 
