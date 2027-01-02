@@ -18,7 +18,8 @@ import TauCeti.LinearAlgebra.Exact
 For an exact pair `A → B → C` of modules over a ring with `StrongRankCondition` and
 `HasRankNullity`, for instance a division ring, with `A` and `C` finitely generated, the rank of
 `B` is at most the sum of the ranks of `A` and `C`
-(`Function.Exact.finrank_le_finrank_add_finrank`).
+(`Function.Exact.finrank_le_finrank_add_finrank`). For the cardinal rank this needs no finiteness
+(`Function.Exact.rank_le_rank_add_rank`).
 The second map need not be surjective. More generally, the range of a map `W → B` has rank at most
 that of its image in `C` plus the rank of `A` (`Function.Exact.finrank_range_le`). When `A` and `C`
 are Noetherian, `B` is Noetherian too (`isNoetherian_of_range_eq_ker`), hence finitely generated.
@@ -32,6 +33,15 @@ universe v
 
 variable {R A C : Type*} {B : Type v} [Ring R] [AddCommGroup A] [Module R A] [AddCommGroup B]
   [Module R B] [AddCommGroup C] [Module R C] {f : A →ₗ[R] B} {g : B →ₗ[R] C}
+
+/-- In an exact pair `A → B → C` of modules over a ring with `HasRankNullity`, the rank of `B`, as a
+cardinal, is at most the sum of the ranks of `A` and `C`. No module has to be finitely generated. -/
+theorem Function.Exact.rank_le_rank_add_rank [HasRankNullity.{v} R] {A B C : Type v}
+    [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
+    {f : A →ₗ[R] B} {g : B →ₗ[R] C} (h : Function.Exact f g) :
+    Module.rank R B ≤ Module.rank R A + Module.rank R C := by
+  rw [← g.rank_range_add_rank_ker, h.linearMap_ker_eq, add_comm]
+  exact add_le_add (rank_range_le f) (Submodule.rank_le _)
 
 /-- In an exact pair `A → B → C` of modules over a ring with `StrongRankCondition` and
 `HasRankNullity`, with `A` and `C` finitely generated, the rank of `B` is at most the sum of the

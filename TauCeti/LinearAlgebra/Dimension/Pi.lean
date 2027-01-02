@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.BigOperators.Finset.SDiff
+import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
@@ -24,6 +26,10 @@ Over a ring `R` with the strong rank condition (for instance a division ring), l
 (`TauCeti.finite_pi_of_finrank_eq_one`) and has dimension the number of lines
 (`TauCeti.finrank_pi_eq_card_of_finrank_eq_one`). This is the form in which Krull–Schmidt
 multiplicities show up as dimensions over residue division rings.
+
+Without freeness, the `finrank` of a finite product of finitely generated modules is still the sum
+of those of the factors over any ring with the strong rank condition and the rank-nullity property,
+for instance any domain (`Module.finrank_pi_of_hasRankNullity`).
 
 Over a domain `R`, a finite product of nonzero ideals has rank the number of factors
 (`Module.rank_pi_ideal`): it sits between `Rⁿ` and a copy of `Rⁿ` scaled into it. Hence so does
@@ -52,6 +58,8 @@ coordinate vectors indexed by `s` (`LinearMap.range_eq_spanSubset_of_injective`)
 -/
 
 public section
+
+universe u
 
 open Module (finrank)
 
@@ -90,6 +98,24 @@ theorem finrank_pi_eq_card_of_finrank_eq_one (h₁ : ∀ j, p j → finrank R (M
   simp [hdim, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 end TauCeti
+
+/-- Over a ring with the strong rank condition and the rank-nullity property, for instance a domain,
+the `finrank` of a finite product of finitely generated modules is the sum of the `finrank`s. The
+modules need not be free, as they are in `Module.finrank_pi_fintype`. -/
+theorem Module.finrank_pi_of_hasRankNullity {R ι : Type*} [Ring R] [StrongRankCondition R]
+    [HasRankNullity.{u} R] [Fintype ι] {M : ι → Type u} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module R (M i)] [∀ i, Module.Finite R (M i)] :
+    finrank R (Π i, M i) = ∑ i, finrank R (M i) := by
+  have key (n : ℕ) (N : Fin n → Type u) [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
+      [∀ i, Module.Finite R (N i)] : finrank R (Π i, N i) = ∑ i, finrank R (N i) := by
+    induction n with
+    | zero => exact finrank_zero_of_subsingleton
+    | succ n ih =>
+      rw [← (Fin.consLinearEquiv R N).finrank_eq, Fin.sum_univ_succ, ← ih fun i ↦ N i.succ]
+      exact finrank_prod_of_hasRankNullity (rank_lt_aleph0 R _) (rank_lt_aleph0 R _)
+  let e := Fintype.equivFin ι
+  rw [(LinearEquiv.piCongrLeft' R M e).finrank_eq, key]
+  exact e.symm.sum_comp fun i ↦ finrank R (M i)
 
 /-- Over a semiring with the strong rank condition, the functions from `ι` to a free module `M` have
 `finrank` equal to `Nat.card ι` times that of `M`, for any index type `ι`: for infinite `ι` both

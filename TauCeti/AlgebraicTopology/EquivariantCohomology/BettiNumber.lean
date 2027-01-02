@@ -128,9 +128,11 @@ private theorem finite_and_finrank_borel_le (n m : ℕ)
   let := cwComplex n
   have := finite_cwComplex (n := n)
   -- The coefficients `𝟙_ (ModuleCat k)` are `ModuleCat.of k k` by definition.
-  refine ⟨TopCat.finite_singularCohomology_totalSpace k k (𝟙_ (ModuleCat.{0} k)) fun q _ ↦ hM q,
+  refine ⟨TopCat.finite_singularCohomology_totalSpace k k (𝟙_ (ModuleCat.{0} k))
+      (fun i _ ↦ RelCWComplex.FiniteType.finite_cell i)
+      fun q _ ↦ have := hM q; inferInstance,
     (TopCat.finrank_singularCohomology_totalSpace_le_sum k k (𝟙_ (ModuleCat.{0} k))
-      fun q _ ↦ hM q).trans ?_⟩
+      (fun i _ ↦ RelCWComplex.FiniteType.finite_cell i) fun q _ ↦ hM q).trans ?_⟩
   rw [Finset.sum_filter]
   refine Finset.sum_le_sum fun x _ ↦ ?_
   rw [nat_card_cell_cwComplex]
