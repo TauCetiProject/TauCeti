@@ -123,7 +123,6 @@ theorem AEMeasurable.integrable_measureReal_le_and_le_sub_mul_self_iff {Ω : Typ
     have hF (x : ℝ) : P.real {ω | X ω ≤ x} = (P.map X).real (Iic x) :=
       (map_measureReal_apply_of_aemeasurable hX measurableSet_Iic).symm
     have hmul (a b : ℝ) : a - a * b = a * (1 - b) := by ring
-    rw [hs, hF, hF, hmul, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic, eNorm_mul,
-      Real.eNorm_of_nonneg measureReal_nonneg, Real.eNorm_of_nonneg measureReal_nonneg,
-      ofReal_measureReal, ofReal_measureReal]
+    simp only [hs, hF, hmul, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic]
+    simp [measureReal_def]
   exact (memLp_map_measure_iff aestronglyMeasurable_id hX).1 hμ

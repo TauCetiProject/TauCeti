@@ -7,9 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Moments.Covariance
+public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.MeasureTheory.Function.L1Space.Division
+import TauCeti.MeasureTheory.Integral.Bochner.Support
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.Hoeffding
 import TauCeti.Probability.Moments.Covariance.Quadrant
 import TauCeti.Probability.Moments.Variance.Hoeffding
@@ -29,10 +32,10 @@ hypotheses can be dropped.
   (`AEMeasurable.integrable_measureReal_le_and_le_sub_mul_self_iff`). Otherwise the pair is
   positively quadrant dependent and not independent, while its covariance is `0` by convention. An
   integrable example is `u ↦ u ^ (-1 / 2)` under the uniform law on `(0, 1)`.
-* **One of the variables.** Let `Z ≥ 1` have infinite mean and take `X = Z`, `Y = -Z⁻¹`. Then `Y`
-  and `X * Y = -1` are integrable but the integrand is not. The pair is positively quadrant
-  dependent and not independent, and its covariance is `0` by convention. An example is
-  `u ↦ max 1 u⁻¹` under the uniform law on `(0, 1)`.
+* **One of the variables.** Let `Z ≥ 1` almost surely have infinite mean and take `X = Z`,
+  `Y = -Z⁻¹`. Then `Y` and `X * Y = -1` are integrable but the integrand is not. The pair is
+  positively quadrant dependent and not independent, and its covariance is `0` by convention. An
+  example is `u ↦ u⁻¹` under the uniform law on `(0, 1)`.
 * **Quadrant dependence.** For `X` uniform on `{-1, 0, 1}`, the variables `X` and `X ^ 2` are
   uncorrelated and not independent.
 * **Zero covariance.** The indicator of an event of probability `p`, paired with itself, is
@@ -59,8 +62,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsZeroOrProbability
 /-- Without integrability of the product the independence criterion fails: a variable without a
 second moment, for instance an integrable one, paired with itself is positively quadrant dependent
 and has covariance `0` by convention, but it is not independent of itself. -/
-theorem pqd_and_covariance_eq_zero_and_not_indepFun_self (hX : AEMeasurable X P)
-    (hX2 : ¬ MemLp X 2 P) :
+theorem _root_.AEMeasurable.pqd_and_covariance_eq_zero_and_not_indepFun_self
+    (hX : AEMeasurable X P) (hX2 : ¬ MemLp X 2 P) :
     (∀ x y, P.real {ω | X ω ≤ x} * P.real {ω | X ω ≤ y} ≤ P.real {ω | X ω ≤ x ∧ X ω ≤ y}) ∧
       cov[X, X; P] = 0 ∧ ¬ IndepFun X X P := by
   refine ⟨(monovary_self X).measureReal_le_mul_measureReal_le_le, ?_, fun h ↦ hX2 ?_⟩
@@ -77,17 +80,12 @@ theorem integrable_rpow_neg_half :
 moment. -/
 theorem not_memLp_two_rpow_neg_half :
     ¬ MemLp (fun u : ℝ ↦ u ^ (-1 / 2 : ℝ)) 2 (volume.restrict (Ioo 0 1)) := by
-  intro h
-  have h2 : IntegrableOn (fun u : ℝ ↦ u ^ (-1 : ℝ)) (Ioo 0 1) := by
-    refine ((memLp_two_iff_integrable_sq integrable_rpow_neg_half.1).1 h).congr ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hu.1.le]
-    norm_num
-  exact lt_irrefl _ ((intervalIntegral.integrableOn_Ioo_rpow_iff one_pos).1 h2)
+  rw [memLp_rpow_restrict_Ioo_iff one_pos ENNReal.ofNat_ne_top]
+  norm_num
 
 /-- Without integrability of the product Hoeffding's identity fails: for `X = Y` the integrable
 variable `u ↦ u ^ (-1 / 2)` on `(0, 1)`, the integrand is not integrable. -/
-theorem not_integrable_rpow_neg_half :
+theorem not_integrable_measureReal_le_and_le_sub_mul_rpow_neg_half :
     ¬ Integrable (fun p : ℝ × ℝ ↦
       (volume.restrict (Ioo 0 1)).real {u : ℝ | u ^ (-1 / 2 : ℝ) ≤ p.1 ∧ u ^ (-1 / 2 : ℝ) ≤ p.2} -
         (volume.restrict (Ioo 0 1)).real {u : ℝ | u ^ (-1 / 2 : ℝ) ≤ p.1} *
@@ -99,64 +97,57 @@ theorem not_integrable_rpow_neg_half :
 /-! ### Both variables must be integrable -/
 
 omit [IsZeroOrProbabilityMeasure P] in
-/-- The negative reciprocal of a variable `Z ≥ 1` is integrable. -/
-theorem integrable_neg_inv [IsFiniteMeasure P] (hZ : AEMeasurable Z P) (h1 : ∀ ω, 1 ≤ Z ω) :
-    Integrable (fun ω ↦ -(Z ω)⁻¹) P := by
-  refine .of_bound (by fun_prop) 1 (ae_of_all _ fun ω ↦ ?_)
-  rw [norm_neg, norm_inv, Real.norm_of_nonneg (zero_le_one.trans (h1 ω))]
-  exact inv_le_one_of_one_le₀ (h1 ω)
-
-omit [IsZeroOrProbabilityMeasure P] in
-/-- The mean of `-Z⁻¹` is negative for `Z ≥ 1`. -/
-private theorem integral_neg_inv_neg [IsProbabilityMeasure P] (hZ : AEMeasurable Z P)
-    (h1 : ∀ ω, 1 ≤ Z ω) : ∫ ω, -(Z ω)⁻¹ ∂P < 0 := by
-  have hpos (ω : Ω) : 0 < (Z ω)⁻¹ := inv_pos.2 (zero_lt_one.trans_le (h1 ω))
-  have hint : Integrable (fun ω ↦ (Z ω)⁻¹) P := by simpa using (integrable_neg_inv hZ h1).neg
-  rw [integral_neg, neg_lt_zero, integral_pos_iff_support_of_nonneg (fun ω ↦ (hpos ω).le) hint,
-    Function.support_eq_univ fun ω ↦ (hpos ω).ne', measure_univ]
-  exact one_pos
-
-omit [IsZeroOrProbabilityMeasure P] in
-/-- The product of `Z ≥ 1` and `-Z⁻¹` is the constant `-1`, so it is integrable even if `Z` is
-not. -/
-theorem integrable_mul_neg_inv [IsFiniteMeasure P] (h1 : ∀ ω, 1 ≤ Z ω) :
+/-- The product of `Z` and `-Z⁻¹` is bounded, so it is integrable even if `Z` is not. It is the
+constant `-1` if `Z` has no zeros. -/
+theorem _root_.AEMeasurable.integrable_mul_neg_inv [IsFiniteMeasure P] (hZ : AEMeasurable Z P) :
     Integrable (Z * fun ω ↦ -(Z ω)⁻¹) P := by
-  refine (integrable_const (-1 : ℝ)).congr (ae_of_all _ fun ω ↦ ?_)
-  simp [(zero_lt_one.trans_le (h1 ω)).ne']
+  refine .of_bound (hZ.mul hZ.inv.neg).aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ ?_)
+  by_cases h : Z ω = 0 <;> simp [h]
 
-/-- Without integrability of one variable Hoeffding's identity fails: for `Z ≥ 1` with infinite
-mean, the integrand for the pair `Z`, `-Z⁻¹` is not integrable, although `-Z⁻¹` and the product are
-integrable. -/
-theorem not_integrable_neg_inv (hZ : AEMeasurable Z P) (h1 : ∀ ω, 1 ≤ Z ω)
-    (hZi : ¬ Integrable Z P) :
+omit [IsZeroOrProbabilityMeasure P] in
+/-- Without integrability of one variable Hoeffding's identity fails: if `Z` has no finite mean, the
+integrand for the pair `Z`, `-Z⁻¹` is not integrable. The product of the pair is integrable
+(`AEMeasurable.integrable_mul_neg_inv`), and so is `-Z⁻¹` if `Z ≥ 1` almost surely
+(`MeasureTheory.AEStronglyMeasurable.integrable_inv_of_ae_le_norm`). -/
+theorem _root_.AEMeasurable.not_integrable_measureReal_le_and_le_sub_mul_neg_inv
+    [IsFiniteMeasure P] (hZ : AEMeasurable Z P) (hZi : ¬ Integrable Z P) :
     ¬ Integrable (fun p : ℝ × ℝ ↦ P.real {ω | Z ω ≤ p.1 ∧ -(Z ω)⁻¹ ≤ p.2} -
       P.real {ω | Z ω ≤ p.1} * P.real {ω | -(Z ω)⁻¹ ≤ p.2}) := by
-  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
-  · exact absurd (by simp) hZi
-  rwa [hZ.integrable_measureReal_le_and_le_sub_mul_iff_of_integral_ne_zero
-    (integrable_mul_neg_inv h1) (integral_neg_inv_neg hZ h1).ne]
+  refine fun h ↦ hZi (hZ.integrable_of_integrable_measureReal_le_and_le_sub_mul hZ.inv.neg
+    hZ.integrable_mul_neg_inv (fun h0 ↦ hZi ?_) h)
+  exact (integrable_zero Ω ℝ P).congr (h0.mono fun ω hω ↦ by simpa [eq_comm] using hω)
 
-/-- Without integrability of one variable the independence criterion fails: for `Z ≥ 1` with
-infinite mean, the pair `Z`, `-Z⁻¹` is positively quadrant dependent and has covariance `0` by
-convention, but it is not independent. -/
-theorem pqd_and_covariance_eq_zero_and_not_indepFun_neg_inv (hZ : AEMeasurable Z P)
-    (h1 : ∀ ω, 1 ≤ Z ω) (hZi : ¬ Integrable Z P) :
+/-- Without integrability of one variable the independence criterion fails: if `Z ≥ 1` almost surely
+and `Z` has infinite mean, the pair `Z`, `-Z⁻¹` is positively quadrant dependent and has covariance
+`0` by convention, but it is not independent. -/
+theorem _root_.AEMeasurable.pqd_and_covariance_eq_zero_and_not_indepFun_neg_inv
+    (hZ : AEMeasurable Z P) (h1 : ∀ᵐ ω ∂P, 1 ≤ Z ω) (hZi : ¬ Integrable Z P) :
     (∀ x y, P.real {ω | Z ω ≤ x} * P.real {ω | -(Z ω)⁻¹ ≤ y} ≤
       P.real {ω | Z ω ≤ x ∧ -(Z ω)⁻¹ ≤ y}) ∧
       cov[Z, fun ω ↦ -(Z ω)⁻¹; P] = 0 ∧ ¬ IndepFun Z (fun ω ↦ -(Z ω)⁻¹) P := by
   rcases eq_zero_or_isProbabilityMeasure P with rfl | _
   · exact absurd (by simp) hZi
-  have hZ0 (ω : Ω) : 0 < Z ω := zero_lt_one.trans_le (h1 ω)
-  refine ⟨Monovary.measureReal_le_mul_measureReal_le_le fun ω η h ↦ ?_, ?_, fun h ↦ hZi ?_⟩
-  · exact ((inv_lt_inv₀ (hZ0 η) (hZ0 ω)).1 (neg_lt_neg_iff.1 h)).le
+  have hZ0 : ∀ᵐ ω ∂P, 0 < Z ω := h1.mono fun ω hω ↦ zero_lt_one.trans_le hω
+  refine ⟨fun x y ↦ ?_, ?_, fun h ↦ hZi ?_⟩
+  · -- Replace `Z` by `max 1 Z`, which is at least `1` everywhere.
+    have hcongr (q : ℝ → Prop) : P.real {ω | q (Z ω)} = P.real {ω | q (max 1 (Z ω))} :=
+      measureReal_congr (h1.mono fun ω hω ↦ iff_of_eq (congrArg q (max_eq_right hω).symm))
+    have hpos (ω : Ω) : 0 < max 1 (Z ω) := zero_lt_one.trans_le (le_max_left _ _)
+    have hmono : Monovary (fun ω ↦ max 1 (Z ω)) fun ω ↦ -(max 1 (Z ω))⁻¹ := fun ω η h ↦
+      ((inv_lt_inv₀ (hpos η) (hpos ω)).1 (neg_lt_neg_iff.1 h)).le
+    rw [hcongr (· ≤ x), hcongr (-·⁻¹ ≤ y), hcongr fun z ↦ z ≤ x ∧ -z⁻¹ ≤ y]
+    exact hmono.measureReal_le_mul_measureReal_le_le x y
   · -- The covariance integrand is a constant plus a nonzero multiple of `Z`.
-    have hq := integral_neg_inv_neg hZ h1
-    rw [covariance, integral_undef hZi]
-    generalize ∫ ω, -(Z ω)⁻¹ ∂P = q at hq ⊢
+    have hinv : Integrable (fun ω ↦ (Z ω)⁻¹) P :=
+      hZ.aestronglyMeasurable.integrable_inv_of_ae_le_norm one_pos
+        (h1.mono fun ω hω ↦ hω.trans (le_abs_self _))
+    have hq := integral_pos_of_ae_pos (hZ0.mono fun ω hω ↦ inv_pos.2 hω) hinv
+    rw [covariance, integral_undef hZi, integral_neg]
+    generalize ∫ ω, (Z ω)⁻¹ ∂P = q at hq ⊢
     refine integral_undef fun h ↦ hZi ?_
-    refine ((h.add (integrable_const 1)).div_const (-q)).congr (ae_of_all _ fun ω ↦ ?_)
-    have := (hZ0 ω).ne'
-    have := hq.ne
+    refine ((h.add (integrable_const 1)).div_const q).congr (hZ0.mono fun ω hω ↦ ?_)
+    have := hω.ne'
+    have := hq.ne'
     simp only [Pi.add_apply]
     field_simp
     ring
@@ -166,48 +157,49 @@ theorem pqd_and_covariance_eq_zero_and_not_indepFun_neg_inv (hZ : AEMeasurable Z
     obtain ⟨c, hc⟩ := hself.exists_ae_eq_const
     exact (integrable_const c).congr hc.symm
 
-/-- Under the uniform law on `(0, 1)` the variable `u ↦ max 1 u⁻¹` has infinite mean. -/
-theorem not_integrable_max_one_inv :
-    ¬ Integrable (fun u : ℝ ↦ max 1 u⁻¹) (volume.restrict (Ioo 0 1)) := by
-  intro h
-  have h2 : IntegrableOn (fun u : ℝ ↦ u ^ (-1 : ℝ)) (Ioo 0 1) := by
-    refine h.congr ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    rw [Real.rpow_neg_one, max_eq_right ((one_le_inv₀ hu.1).2 hu.2.le)]
-  exact lt_irrefl _ ((intervalIntegral.integrableOn_Ioo_rpow_iff one_pos).1 h2)
+/-- Under the uniform law on `(0, 1)` the variable `u ↦ u⁻¹`, which is almost surely at least `1`,
+has infinite mean. -/
+theorem not_integrable_inv_restrict_Ioo :
+    ¬ Integrable (fun u : ℝ ↦ u⁻¹) (volume.restrict (Ioo 0 1)) := by
+  have h := (intervalIntegral.integrableOn_Ioo_rpow_iff (s := -1) one_pos).not.2 (lt_irrefl _)
+  simpa only [IntegrableOn, Real.rpow_neg_one] using h
 
 /-! ### Positive quadrant dependence is needed -/
 
 /-- The uniform law on `{-1, 0, 1}`. -/
 noncomputable def threePoint : Measure ℝ :=
-  (3⁻¹ : ENNReal) • (Measure.dirac (-1) + Measure.dirac 0 + Measure.dirac 1)
+  (Probability.empiricalFiniteMeasure ![-1, 0, 1] : FiniteMeasure ℝ)
 
 /-- Unfolding lemma for `TauCeti.Examples.HoeffdingCovariance.threePoint`. -/
 theorem threePoint_def :
-    threePoint = (3⁻¹ : ENNReal) • (Measure.dirac (-1) + Measure.dirac 0 + Measure.dirac 1) :=
+    threePoint = (Probability.empiricalFiniteMeasure ![-1, 0, 1] : FiniteMeasure ℝ) :=
   (rfl)
 
 instance : IsProbabilityMeasure threePoint := by
-  refine ⟨?_⟩
   rw [threePoint_def]
-  simp only [smul_apply, add_apply, measure_univ, smul_eq_mul, one_add_one_eq_two,
-    two_add_one_eq_three]
-  exact ENNReal.inv_mul_cancel (by simp) (by simp)
+  infer_instance
 
 /-- Every real function is integrable under the uniform law on `{-1, 0, 1}`. -/
+@[simp]
 theorem integrable_threePoint (f : ℝ → ℝ) : Integrable f threePoint := by
   rw [threePoint_def]
-  exact (((integrable_dirac (by simp)).add_measure (integrable_dirac (by simp))).add_measure
-    (integrable_dirac (by simp))).smul_measure (by simp)
+  exact Probability.integrable_empiricalFiniteMeasure f
 
 /-- The mean of a function under the uniform law on `{-1, 0, 1}`. -/
 theorem integral_threePoint (f : ℝ → ℝ) :
     ∫ x, f x ∂threePoint = (f (-1) + f 0 + f 1) / 3 := by
-  have h (a : ℝ) : Integrable f (Measure.dirac a) := integrable_dirac (by simp)
-  rw [threePoint_def, integral_smul_measure, integral_add_measure ((h _).add_measure (h _)) (h _),
-    integral_add_measure (h _) (h _)]
-  simp only [integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
-  ring
+  rw [threePoint_def, Probability.integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+  simp [Fin.sum_univ_three, div_eq_inv_mul]
+
+/-- The probability of an event under the uniform law on `{-1, 0, 1}` is a third of the number of
+these points that it contains. The event need not be measurable. -/
+theorem threePoint_real_apply (s : Set ℝ) :
+    threePoint.real s =
+      (s.indicator (1 : ℝ → ℝ) (-1) + s.indicator 1 0 + s.indicator 1 1) / 3 := by
+  have hs : NullMeasurableSet s threePoint :=
+    (aemeasurable_indicator_const_iff (1 : ℝ)).1 (integrable_threePoint _).aemeasurable
+  rw [← integral_threePoint, integral_indicator₀ hs]
+  simp
 
 /-- Without quadrant dependence the independence criterion fails: for `X` uniform on `{-1, 0, 1}`
 the variables `X` and `X ^ 2` have covariance `0`, but quadrant dependence fails at `(-1, 0)` and
@@ -219,10 +211,7 @@ theorem covariance_eq_zero_and_not_indepFun_threePoint :
       ¬ IndepFun id (fun x ↦ x ^ 2) threePoint := by
   have hlt : threePoint.real {x | id x ≤ -1 ∧ x ^ 2 ≤ 0} <
       threePoint.real {x | id x ≤ -1} * threePoint.real {x | x ^ 2 ≤ 0} := by
-    have hreal {s : Set ℝ} (hs : MeasurableSet s) : threePoint.real s =
-        (s.indicator 1 (-1) + s.indicator 1 0 + s.indicator 1 1) / 3 := by
-      rw [← integral_indicator_one hs, integral_threePoint]
-    rw [hreal (by measurability), hreal (by measurability), hreal (by measurability)]
+    rw [threePoint_real_apply, threePoint_real_apply, threePoint_real_apply]
     norm_num [indicator_apply]
   refine ⟨?_, hlt, fun h ↦ hlt.ne ?_⟩
   · rw [covariance, integral_threePoint, integral_threePoint, integral_threePoint]
@@ -234,7 +223,8 @@ theorem covariance_eq_zero_and_not_indepFun_threePoint :
 
 /-- For the indicator of an event of probability `p`, paired with itself, the integrand of
 Hoeffding's identity is `p (1 - p)` on `[0, 1) × [0, 1)` and `0` elsewhere. -/
-theorem measureReal_indicator_le_and_le_sub_mul {A : Set Ω} (hA : NullMeasurableSet A P)
+theorem _root_.MeasureTheory.NullMeasurableSet.measureReal_indicator_le_and_le_sub_mul
+    {A : Set Ω} (hA : NullMeasurableSet A P)
     (p : ℝ × ℝ) :
     P.real {ω | A.indicator (1 : Ω → ℝ) ω ≤ p.1 ∧ A.indicator (1 : Ω → ℝ) ω ≤ p.2} -
         P.real {ω | A.indicator (1 : Ω → ℝ) ω ≤ p.1} *
@@ -255,7 +245,8 @@ theorem measureReal_indicator_le_and_le_sub_mul {A : Set Ω} (hA : NullMeasurabl
 /-- Without zero covariance the independence criterion fails: the indicator of an event of
 probability `p` strictly between `0` and `1`, paired with itself, is positively quadrant dependent
 with covariance `p (1 - p)`, and it is not independent of itself. -/
-theorem pqd_and_covariance_and_not_indepFun_indicator {A : Set Ω} (hA : NullMeasurableSet A P)
+theorem _root_.MeasureTheory.NullMeasurableSet.pqd_and_covariance_and_not_indepFun_indicator
+    {A : Set Ω} (hA : NullMeasurableSet A P)
     (h0 : P.real A ≠ 0) (h1 : P.real A ≠ 1) :
     (∀ x y, P.real {ω | A.indicator (1 : Ω → ℝ) ω ≤ x} *
         P.real {ω | A.indicator (1 : Ω → ℝ) ω ≤ y} ≤

@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 # Division of integrable functions
 
 An a.e. strongly measurable denominator with norm bounded away from zero almost surely
-has an essentially bounded inverse.
+has an essentially bounded inverse. So dividing by it preserves integrability, and on a finite
+measure the inverse itself is integrable.
 -/
 
 public section
@@ -28,3 +29,13 @@ theorem MeasureTheory.Integrable.div_of_ae_le_norm {α 𝕜 : Type*} [Measurable
   refine hf.mul_bdd (c := δ⁻¹) hg.inv₀ (hb.mono fun x hx ↦ ?_)
   rw [norm_inv]
   exact inv_anti₀ hδ hx
+
+/-- On a finite measure, the inverse of an a.e. strongly measurable function whose norm is bounded
+away from zero almost everywhere is integrable. -/
+theorem MeasureTheory.AEStronglyMeasurable.integrable_inv_of_ae_le_norm {α 𝕜 : Type*}
+    [MeasurableSpace α] {μ : MeasureTheory.Measure α} [MeasureTheory.IsFiniteMeasure μ]
+    [NormedDivisionRing 𝕜] {g : α → 𝕜} (hg : MeasureTheory.AEStronglyMeasurable g μ)
+    {δ : ℝ} (hδ : 0 < δ) (hb : ∀ᵐ x ∂μ, δ ≤ ‖g x‖) :
+    MeasureTheory.Integrable (fun x ↦ (g x)⁻¹) μ := by
+  simpa only [one_div] using
+    (MeasureTheory.integrable_const (1 : 𝕜)).div_of_ae_le_norm hg hδ hb

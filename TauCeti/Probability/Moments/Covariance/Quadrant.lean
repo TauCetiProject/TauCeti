@@ -40,10 +40,12 @@ public section
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
 
-/-- Two real functions that vary together are positively quadrant dependent: one of the events
-`{X ≤ x}` and `{Y ≤ y}` contains the other. No measurability is required. -/
+/-- Two functions into ordered types that vary together are positively quadrant dependent: one of
+the events `{X ≤ x}` and `{Y ≤ y}` contains the other. No measurability is required, and the values
+of `X` need only be preordered. -/
 theorem Monovary.measureReal_le_mul_measureReal_le_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsZeroOrProbabilityMeasure P] {X Y : Ω → ℝ} (h : Monovary X Y) (x y : ℝ) :
+    {P : Measure Ω} [IsZeroOrProbabilityMeasure P] {α β : Type*} [Preorder α] [LinearOrder β]
+    {X : Ω → α} {Y : Ω → β} (h : Monovary X Y) (x : α) (y : β) :
     P.real {ω | X ω ≤ x} * P.real {ω | Y ω ≤ y} ≤ P.real {ω | X ω ≤ x ∧ Y ω ≤ y} := by
   have hnested : {ω | X ω ≤ x} ⊆ {ω | Y ω ≤ y} ∨ {ω | Y ω ≤ y} ⊆ {ω | X ω ≤ x} := by
     by_contra! hne
