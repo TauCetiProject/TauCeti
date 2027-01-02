@@ -12,12 +12,13 @@ import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Basic
 /-!
 # Transparency in R-symbols
 
-Let `S : ι → C` be a split simple family in a braided monoidal `R`-linear category, with a fusion
-basis `φ` for fusion rules `N`. The double braiding of `S a` and `S b` is the identity if and only
-if it fixes the fusion basis `φ^{ab→c}` for every `c`. In terms of the extracted R-symbols, for
-finitely many labels, this says that the matrices `(R^{ba}_c)⁻¹ (R^{ab}_c)⁻¹` are identity matrices.
-If the category is balanced, with the twist acting on `S a` by the unit `θ_a`, it says that
-`θ_c = θ_a θ_b` for all `c` with `N_{ab}^c ≠ 0`. Here the set of labels may be infinite.
+Let `S : ι → C` be a split simple family in a braided monoidal `R`-linear category whose tensor
+product is `R`-linear in each variable, with a fusion basis `φ` for fusion rules `N`. The double
+braiding of `S a` and `S b` is the identity if and only if it fixes the fusion basis `φ^{ab→c}` for
+every `c`. In terms of the extracted R-symbols, for finitely many labels, this says that the
+matrices `(R^{ba}_c)⁻¹ (R^{ab}_c)⁻¹` are identity matrices. If the category is balanced, with the
+twist acting on `S a` by the unit `θ_a`, it says that `θ_c = θ_a θ_b` for all `c` with
+`N_{ab}^c ≠ 0`. Here the set of labels may be infinite.
 
 The object `S a` is transparent, that is, its double braiding with every object is the identity, if
 and only if these conditions hold for all `b`.

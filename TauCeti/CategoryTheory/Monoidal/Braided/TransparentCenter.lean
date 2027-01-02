@@ -29,7 +29,8 @@ centralizes the chosen representative of every simple class. Since the transpare
 closed under retracts and finite products, an object is also transparent if and only if all its
 simple subobjects are (`CategoryTheory.ObjectProperty.prop_iff_forall_simple_mono`). So the
 transparent center is determined by its transparent simple classes. For a split simple family over a
-commutative semiring it is enough to test the members of the family.
+commutative semiring it is enough to test an object `X` on the members of the family, if tensoring
+on the right by `X` is additive.
 
 ## Main declarations
 
@@ -41,7 +42,7 @@ commutative semiring it is enough to test the members of the family.
 * `TauCeti.transparentCenter_iff_forall_simpleClasses`: the characterization of the transparent
   center by transparent simple classes;
 * `TauCeti.IsSplitSimpleFamily.transparentCenter_iff`: the same for the members of a split simple
-  family.
+  family, for an object `X` such that tensoring on the right by `X` is additive.
 
 ## References
 
@@ -135,8 +136,8 @@ theorem transparentCenter_iff_forall_simpleClasses {X : C} :
 end Semisimple
 
 /-- **Transparency on a split simple family.** If every object is a finite biproduct of members of a
-split simple family, an object is transparent if and only if its double braiding with every member
-is the identity. The family may be infinite. -/
+split simple family, and tensoring on the right by `X` is additive, then `X` is transparent if and
+only if its double braiding with every member is the identity. The family may be infinite. -/
 theorem IsSplitSimpleFamily.transparentCenter_iff {R : Type*} [CommSemiring R] [Preadditive C]
     [Linear R C] [HasFiniteBiproducts C] {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
     {X : C} [(tensorRight X).Additive] :
