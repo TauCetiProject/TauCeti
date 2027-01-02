@@ -205,6 +205,7 @@ noncomputable def inverse (f : Λ.Hom Λ') (hf : Function.Bijective f) : Λ'.Hom
 @[simp]
 theorem apply_inverse_apply (f : Λ.Hom Λ') (hf : Function.Bijective f) (x : Q') :
     f (f.inverse hf x) = x :=
+  -- By the definition of `inverse`, its underlying map is `(AddEquiv.ofBijective f hf).symm`.
   (AddEquiv.ofBijective f hf).apply_symm_apply x
 
 @[simp]

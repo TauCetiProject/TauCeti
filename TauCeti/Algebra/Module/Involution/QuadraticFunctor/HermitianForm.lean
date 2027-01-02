@@ -51,6 +51,8 @@ variable {Q : Type w} [AddCommGroup Q] (Λ : J.FormParameter Q)
 exposed so that the elements of its value at `P` are seen to be hermitian forms on `P`. -/
 @[expose]
 def hermitianFormFunctor : QuadraticFunctor.{max t v w} J S where
+  -- By definition, the linear maps underlying `𝟙 P` and `u ≫ v` are `LinearMap.id` and the
+  -- composite, and `AddCommGrpCat.ofHom f` has the values of `f`. So the lemmas on `comap` apply.
   functor :=
     { obj P := AddCommGrpCat.of (Λ.HermitianForm P.unop.obj)
       map u := AddCommGrpCat.ofHom (HermitianForm.comap u.unop.hom.hom)

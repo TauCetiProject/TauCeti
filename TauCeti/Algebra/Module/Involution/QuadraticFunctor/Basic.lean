@@ -290,7 +290,8 @@ theorem isIso_iff_bijective_app {F G : QuadraticFunctor.{w} J S} (α : F ⟶ G) 
       { hom := inv α.hom
         app_transfer P φ := (h P).injective <| by rw [hinv, α.app_transfer]
         restriction_app P y := by rw [← α.restriction_app, hinv] }
-    exact ⟨β, hom_ext (IsIso.hom_inv_id α.hom), hom_ext (IsIso.inv_hom_id α.hom)⟩
+    exact ⟨β, hom_ext (by rw [comp_hom, IsIso.hom_inv_id, id_hom]),
+      hom_ext (by rw [comp_hom, IsIso.inv_hom_id, id_hom])⟩
 
 /-! ### Restriction to a smaller class of modules -/
 

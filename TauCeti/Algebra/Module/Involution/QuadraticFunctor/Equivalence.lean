@@ -118,6 +118,8 @@ def toHermitianFormFunctor (F : QuadraticFunctor.{max u v w} J S) :
         -- The value of a composite at `x` is the composite of the values, by definition. `simp`
         -- does not see that the values of `hermitianFormFunctor` are hermitian forms.
         exact F.str.toHermitianForm_map hR u.unop x }
+  -- The next two fields use the definition of `hermitianFormFunctor`, and that by definition
+  -- `AddCommGrpCat.ofHom f` has the values of `f`. Here `rw` fails for the reason given above.
   app_transfer P φ := F.str.toHermitianForm_transfer hR P φ
   restriction_app P x := (HermitianForm.pairingHom_apply _).trans
     (F.str.pairing_toHermitianForm hR P x)
@@ -135,11 +137,12 @@ theorem isIso_toHermitianFormFunctor (hS : S ≤ finiteProjectiveModules R)
   refine (isIso_iff_bijective_app_self hR hS _).2 ?_
   -- At `R`, this is the inverse of the evaluation of hermitian forms at `1`.
   have h (x : F.functor.obj (op ⟨ModuleCat.of R R, hR⟩)) :
-      F.str.toHermitianForm hR ⟨ModuleCat.of R R, hR⟩ x =
+      (toHermitianFormFunctor.{w} hR F).hom.app (op ⟨ModuleCat.of R R, hR⟩) x =
         (HermitianForm.selfEquiv (F.str.formParameter hR)).symm x :=
-    (AddEquiv.eq_symm_apply _).2 <|
+    (toHermitianFormFunctor_hom_app_apply hR F _ x).trans <| (AddEquiv.eq_symm_apply _).2 <|
       (HermitianForm.selfEquiv_apply _).trans (F.str.toHermitianForm_self_apply_one hR x)
-  exact (congrArg Function.Bijective (funext h)).mpr (AddEquiv.bijective _)
+  rw [funext h]
+  exact AddEquiv.bijective _
 
 /-! ### Evaluation of hermitian forms at `1`
 
@@ -192,12 +195,17 @@ def hermitianFormFunctorEvalSelf : ((Λ.hermitianFormFunctor S).str.formParamete
 @[simp]
 theorem hermitianFormFunctorEvalSelf_apply (h : Λ.HermitianForm R) :
     hermitianFormFunctorEvalSelf hR (S := S) Λ h = h 1 :=
+  -- By the definition of `hermitianFormFunctorEvalSelf`, its map is `HermitianForm.selfEquiv Λ`.
   HermitianForm.selfEquiv_apply h
 
 /-- A hermitian form on `R` is determined by its value at `1`, which is arbitrary. -/
 theorem hermitianFormFunctorEvalSelf_bijective :
-    Function.Bijective (hermitianFormFunctorEvalSelf hR (S := S) Λ) :=
-  (HermitianForm.selfEquiv Λ).bijective
+    Function.Bijective (hermitianFormFunctorEvalSelf hR (S := S) Λ) := by
+  have e (h : Λ.HermitianForm R) :
+      hermitianFormFunctorEvalSelf hR (S := S) Λ h = HermitianForm.selfEquiv Λ h := by
+    rw [hermitianFormFunctorEvalSelf_apply, HermitianForm.selfEquiv_apply]
+  rw [funext e]
+  exact (HermitianForm.selfEquiv Λ).bijective
 
 private theorem hermitianFormFunctorEvalSelf_formParameter_map {Λ Λ' : FormParameterCat.{w} J}
     (f : Λ ⟶ Λ') (h : Λ.formParameter.HermitianForm R) :
