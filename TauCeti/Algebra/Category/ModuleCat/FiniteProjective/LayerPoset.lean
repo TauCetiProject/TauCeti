@@ -156,8 +156,15 @@ variable {K} (I : NonemptyInterval (Submodule K V))
 generated projective module. -/
 abbrev layerQuotient : (finiteProjectiveModules R).FullSubcategory :=
   ⟨.of R ((I.snd.restrictScalars R).comap f ⧸
-      ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)),
-    finiteProjectiveModules_quotient_submoduleOf _ _⟩
+      ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)), by
+      have := (finiteProjectiveModules_iff.1
+        (ofSubmodule ((I.snd.restrictScalars R).comap f) inferInstance).property).1
+      have : Module.IsTorsionFree R ((I.snd.restrictScalars R).comap f ⧸
+          ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)) := by
+        rw [Submodule.submoduleOf]
+        exact Submodule.isTorsionFree_quotient_comap _ _
+      exact finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (_ ⧸ _)),
+        inferInstanceAs (Module.Projective R (_ ⧸ _))⟩⟩
 
 /-- The projection of `W₁ ∩ P` onto the quotient `(W₁ ∩ P) / (W₀ ∩ P)`. -/
 abbrev layerProjection :

@@ -55,6 +55,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 
 /-- The subobject represented by a monomorphism `i` is admissible exactly when `i` is an
 inflation. -/
+@[simp]
 theorem isInflation_arrow_mk_iff {X Y : C} (i : X ⟶ Y) [Mono i] :
     E.IsInflation (Subobject.mk i).arrow ↔ E.IsInflation i := by
   rw [← Subobject.underlyingIso_hom_comp_eq_mk]
@@ -123,12 +124,14 @@ theorem coe_top : ((⊤ : E.AdmissibleSubobject X) : Subobject X) = ⊤ :=
 
 /-- The admissible subobject represented by an inflation `i` is the zero subobject exactly when
 `i = 0`. -/
+@[simp]
 theorem mk_eq_bot_iff {i : X ⟶ Y} {hi : E.IsInflation i} : mk i hi = ⊥ ↔ i = 0 := by
   have := hi.mono
   rw [← Subtype.coe_inj, coe_mk, coe_bot, Subobject.mk_eq_bot_iff_zero]
 
 /-- The admissible subobject represented by an inflation `i` is the whole object exactly when `i` is
 an isomorphism. -/
+@[simp]
 theorem mk_eq_top_iff {i : X ⟶ Y} {hi : E.IsInflation i} : mk i hi = ⊤ ↔ IsIso i := by
   have := hi.mono
   rw [← Subtype.coe_inj, coe_mk, coe_top, Subobject.isIso_iff_mk_eq_top]

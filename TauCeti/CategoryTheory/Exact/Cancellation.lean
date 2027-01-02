@@ -12,6 +12,7 @@ import TauCeti.CategoryTheory.Exact.BaseChange
 import TauCeti.CategoryTheory.Exact.Biproduct
 import TauCeti.CategoryTheory.Exact.Split
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
+import TauCeti.CategoryTheory.Semisimple.EndRing
 
 /-!
 # Cancellation of inflations and deflations
@@ -25,7 +26,8 @@ composite are inflations, but `X ⟶ Y` is not.
 This file studies the exact categories in which inflations can be cancelled.
 
 * If every split epimorphism of the category has a kernel, then `f` is an inflation as soon as some
-  composite `f ≫ g` is. This includes the idempotent complete categories.
+  composite `f ≫ g` is. This includes the idempotent complete categories. Dually,
+  in an idempotent complete category `g` is a deflation as soon as some composite `f ≫ g` is.
 * If `f` is an inflation whenever `f ≫ g` and `g` are, then dually `g` is a deflation whenever
   `f ≫ g` and `f` are.
 
@@ -35,7 +37,8 @@ Both properties are expressed by Mathlib's classes `MorphismProperty.HasOfPostco
 ## Main results
 
 * `TauCeti.ExactStructure.hasOfPostcompProperty_inflations_top`: cancellation of inflations if the
-  split epimorphisms have kernels, with an instance for idempotent complete categories.
+  split epimorphisms have kernels, with an instance for idempotent complete categories and a dual
+  instance for deflations.
 * `TauCeti.ExactStructure.hasOfPrecompProperty_deflations_iff`: cancellation of deflations among
   deflations is equivalent to cancellation of inflations among inflations.
 
@@ -95,11 +98,15 @@ theorem hasOfPostcompProperty_inflations_top
 /-- In an exact category which is idempotent complete, a morphism `f` is an inflation as soon as
 some composite `f ≫ g` is one. -/
 instance [IsIdempotentComplete C] : E.inflations.HasOfPostcompProperty ⊤ :=
-  E.hasOfPostcompProperty_inflations_top fun X Y p _ ↦ by
-    have := (Idempotents.isIdempotentComplete_iff_idempotents_have_kernels C).1 inferInstance X
-      (p ≫ section_ p) (by simp)
-    exact ⟨⟨_, isKernelOfComp (section_ p) _ (kernelIsKernel (p ≫ section_ p))
-      (by simp [← cancel_mono (section_ p)]) rfl⟩⟩
+  E.hasOfPostcompProperty_inflations_top fun _ _ p _ ↦
+    hasKernel_of_comp_comp_eq_self (g := section_ p) (by simp)
+
+/-- In an exact category which is idempotent complete, a morphism `g` is a deflation as soon as
+some composite `f ≫ g` is one. -/
+instance [IsIdempotentComplete C] : E.deflations.HasOfPrecompProperty ⊤ where
+  of_precomp f g _ h := by
+    have hop : E.op.IsInflation (g.op ≫ f.op) := (E.op_isInflation_iff _).2 h
+    exact (E.op_isInflation_iff _).1 (E.op.inflations.of_postcomp (W' := ⊤) _ _ trivial hop)
 
 /-- In an exact category which is idempotent complete, inflations can be cancelled among
 inflations. -/

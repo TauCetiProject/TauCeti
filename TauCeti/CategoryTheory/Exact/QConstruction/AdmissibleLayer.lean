@@ -237,6 +237,7 @@ theorem layer_comp_le {X Y Z : C} (f : mk E X ⟶ mk E Y) (g : mk E Y ⟶ mk E Z
 
 /-- The layer of a Q-morphism `X ⟶ Y` is all of `Y` exactly when the Q-morphism is an
 isomorphism. -/
+@[simp]
 theorem layer_eq_top_iff {X Y : C} (f : mk E X ⟶ mk E Y) : layer f = ⊤ ↔ IsIso f := by
   obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
   obtain ⟨K, k, hkp, h⟩ := (E.isDeflation_iff p).1 hp
