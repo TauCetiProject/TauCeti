@@ -134,7 +134,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
         (2 + 4 / Module.finrank ℝ E) volume ≤ C * ‖f‖ₑ := by
   have hp : ((2 + 4 / Module.finrank ℝ E : ℝ≥0∞)⁻¹).toReal =
       Module.finrank ℝ E / (Module.finrank ℝ E + 2) / 2 := by
-    simp [ENNReal.inv_two_add_four_div_natCast hE.ne', ENNReal.toReal_ofReal (by positivity :
+    simp [ENNReal.inv_two_add_four_div_natCast, ENNReal.toReal_ofReal (by positivity :
       (0 : ℝ) ≤ Module.finrank ℝ E / (Module.finrank ℝ E + 2))]
     ring
   refine exists_eLpNorm_eLpNorm_schrodingerPropagator_le hE le_self_add

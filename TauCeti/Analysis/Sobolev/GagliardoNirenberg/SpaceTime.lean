@@ -230,7 +230,7 @@ theorem eLpNorm_toLpTwoAddFourDivL_comp_le (hd : 2 ≤ finrank ℝ E)
     (by simpa only [weakFDerivL_apply] using
       (weakFDerivL _).continuous.comp_aestronglyMeasurable hu)
     (.of_forall fun t ↦ eNorm_toLpTwoAddFourDivL_apply_le hd (u t))
-  rw [ENNReal.inv_top, mul_zero, zero_add, ENNReal.inv_two_add_four_div_natCast (by omega)]
+  rw [ENNReal.inv_top, mul_zero, zero_add, ENNReal.inv_two_add_four_div_natCast]
 
 /-- **The energy class lies in `L^{2 + 4 / d}(L^{2 + 4 / d})`** in dimension `d ≥ 2`: an almost
 everywhere strongly measurable family in `H¹(E, F)` with `u ∈ L^∞(L²)` and `∇u ∈ L²(L²)` lies in

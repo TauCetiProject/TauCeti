@@ -160,7 +160,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_six_le_of_finrank_eq_one
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 6 volume) 6 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 6 := by
-    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 1) (m := 6) (by norm_num) rfl
+    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 1) (m := 6) rfl
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
 
@@ -173,7 +173,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_four_le_of_finrank_eq_two
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 4 volume) 4 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 4 := by
-    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 2) (m := 4) (by norm_num) rfl
+    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 2) (m := 4) rfl
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
 
@@ -186,7 +186,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_three_le_of_finrank_eq_four
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 3 volume) 3 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 3 := by
-    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 4) (m := 3) (by norm_num) rfl
+    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 4) (m := 3) rfl
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
 

@@ -659,11 +659,13 @@ private theorem exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_
 omit [Fact (1 ≤ q)] in
 /-- One step of the bootstrap behind
 `exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_locallyLipschitz_fderiv_graph`
-(in the `TauCeti` namespace). If the
-value of `u` is that of some `v₀ ∈ W^{2,r₀}(Ω)`, then `u ∈ W^{2,r}(Ω)` for every `1 < r ≤ q` with
-`1/r₀ ≤ 1/r + 1/n`, `n = dim (ℝ × E)`. The Sobolev embedding `W^{2,r₀}(Ω) → W^{1,r}(Ω)` when
-`r₀ ≤ r`, and the inclusion `L^{r₀}(Ω) ⊆ L^r(Ω)` when `r ≤ r₀`, place the value and the weak
-gradient of `u` in `L^r(Ω)`. -/
+(in the `TauCeti` namespace), under its hypotheses: `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves the
+elliptic equation with right-hand side `f ∈ L^q(Ω)`. If the value of `u` is also that of some
+`v₀ ∈ W^{2,r₀}(Ω)`, then `u ∈ W^{2,r}(Ω)` for every `1 < r ≤ q` with `1/r₀ ≤ 1/r + 1/n`,
+`n = dim (ℝ × E)`. The Sobolev theorem
+`TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`, applied to `v₀`,
+only puts the value and the weak gradient of `u` in `L^r(Ω)`; the second derivatives are then
+controlled by the equation and the zero boundary values. -/
 private theorem exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hq_top : q ≠ ⊤)
     {Omega : Opens (WithLp 2 (ℝ × E))}
@@ -705,24 +707,11 @@ private theorem exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le (hp : 1 < p) (hp
   obtain ⟨huq, hgq⟩ : MemLp (Wkp.value 2 u) r (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) ∧
       MemLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) r
         (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) := by
-    rcases le_total r⁻¹ r₀⁻¹ with h | h
-    · obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) 1 hr_top
-        (by simpa using hr₀) h hL.isLipschitzDomain hΩ
-      have hTu := (hT v₀).trans hv₀
-      -- `T v₀ ∈ W^{1,r}(Ω)` is a first-order Sobolev function, whose value is `W1p.value`.
-      have h₁ : (Wkp.value 1 (T v₀ : Wkp volume Omega r 1) : WithLp 2 (ℝ × E) → ℝ)
-          =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] Wkp.value 2 u := by
-        have h1 : Wkp.value (p := r) 1 (T v₀) = W1p.value (T v₀) := Wkp.value_one (T v₀)
-        rw [h1]
-        exact hTu
-      have hg := iteratedGradient_ae_eq_of_value_ae_eq 0 (z₁ := (T v₀ : Wkp volume Omega r 1))
-        (z₂ := lowerOrder 1 u) (h₁.trans (by rw [value_one, value_lowerOrder_one]))
-      exact ⟨(Lp.memLp _).ae_eq hTu, (Lp.memLp _).ae_eq hg⟩
-    · have hg := iteratedGradient_ae_eq_of_value_ae_eq 0 (z₁ := lowerOrder 1 v₀)
-        (z₂ := lowerOrder 1 u)
-        (by rwa [value_one, value_one, value_lowerOrder_one, value_lowerOrder_one])
-      exact ⟨((Lp.memLp _).ae_eq hv₀).mono_exponent (ENNReal.inv_le_inv.1 h),
-        ((Lp.memLp _).ae_eq hg).mono_exponent (ENNReal.inv_le_inv.1 h)⟩
+    obtain ⟨h₀, h₁⟩ := Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain 1 hr_top
+      (by simpa using hr₀) hL.isLipschitzDomain hΩ v₀
+    rw [gradient_firstOrder_one] at h₁
+    exact ⟨h₀.ae_eq hv₀, h₁.ae_eq (iteratedGradient_ae_eq_of_value_ae_eq 0
+      (by rwa [value_one, value_one, value_lowerOrder_one, value_lowerOrder_one]))⟩
   obtain ⟨v, hv, -⟩ := exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memLp hp
     hp_top hr hr_top hΩ hbdry hcont hell hb hbβ hc hcγ u hu (hf.mono_exponent hrq) huq hgq heq
   exact ⟨v, hv⟩

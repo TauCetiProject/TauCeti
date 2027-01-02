@@ -50,8 +50,9 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.toReal_inv_lt_toReal_inv`: for `0 < a < b`, the reciprocal exponents satisfy
   `b.toReal⁻¹ < a.toReal⁻¹`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_sub_toReal_inv_le_one`,
-  `ENNReal.toReal_inv_sub_toReal_inv_lt_one`: bounds in `[0, 1]` and `[0, 1)` on the reciprocal
-  exponent gap `p.toReal⁻¹ - q.toReal⁻¹`.
+  `ENNReal.toReal_inv_sub_toReal_inv_lt_one`: the reciprocal exponent gap
+  `p.toReal⁻¹ - q.toReal⁻¹` is nonnegative for `0 < p ≤ q`, at most `1` for `1 ≤ p`, and less than
+  `1` for `1 ≤ p` and `q ≠ 0` unless `p = 1` and `q = ∞`.
 * `ENNReal.inv_lt_inv_add_inv_of_le`: `b⁻¹ < c⁻¹ + a⁻¹` for `0 < a ≤ b` and finite `c`.
 * `ENNReal.natCast_div_toReal_mem_Icc`: for `n ≤ p`, the exponent `n / p.toReal`, such as `d / p`
   for the dimension `d`, lies in `[0, 1]`.
@@ -66,7 +67,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `((1 - a / b).toNNReal : ℝ) = 1 - a.toReal / b.toReal`, which is positive when `a < b`.
 * `ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv`: for `n ≤ (j + 1) p`, the exponent
   `q = (j + 1) p` satisfies `1/p ≤ 1/q + j/n` and `1/q ≤ 1/p`.
-* `ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one`: for `r > 1` and `n > 0` with
+* `ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one`: for finite `r > 1` and `n > 0` with
   `n (2 - r) < 2 r`, a finite exponent `t ≥ 2` with `1/2 - 1/t < 1/n` and `1/r + 1/t ≤ 1`.
 * `ENNReal.exists_inv_lt_inv_add_inv_two_and_inv_add_inv_le_iff`: for `0 < q < 2`, an exponent
   `s` with `q⁻¹ < s⁻¹ + 2⁻¹` and `p⁻¹ + s⁻¹ ≤ q⁻¹` exists exactly when `2 < p`.
@@ -75,7 +76,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.le_mul_two_of_le_add_div_two`: the absorption step `a ≤ b + a / 2 → a ≤ 2 b` for
   finite `a`, as used in elliptic estimates.
 * `ENNReal.ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul`: the cancellation
-  `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` nonzero.
+  `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `0 < n`, `0 ≤ d` and
+  `m` nonzero.
 * `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
 * `ENNReal.inv_four_div_natCast`, `ENNReal.inv_eight_div_natCast`: the reciprocals of the
   exponents `4 / d` and `8 / d` are `d / 4` and `(d / 4) / 2`.
@@ -355,27 +357,31 @@ theorem le_mul_two_of_le_add_div_two {a b : ℝ≥0∞} (ha : a ≠ ∞) (h : a 
   rw [← ENNReal.div_le_iff two_ne_zero ofNat_ne_top, ← ENNReal.sub_half ha]
   exact tsub_le_iff_right.2 h
 
+/-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
+`(p * c)⁻¹` add up to the reciprocal exponent `p⁻¹`. -/
+theorem inv_mul_inv_mul_cancel {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (p : ℝ≥0∞) :
+    (c * (p * c)⁻¹)⁻¹ = p := by
+  rw [ENNReal.mul_inv (.inr hc) (.inr hc₀), mul_left_comm, ENNReal.mul_inv_cancel hc₀ hc, mul_one,
+    inv_inv]
+
 /-- **The equal-step exponent ladder.** For `n ≤ (j + 1) p`, the exponent `q = (j + 1) p`
 satisfies `1/p ≤ 1/q + j/n` and `1/q ≤ 1/p`: the ladder from `1/p` down to `1/q` in `j` equal
-steps `1/q` has every step at most `1/n`. These are the exponent hypotheses of the Sobolev
-embedding `W^{j+1,p} → W^{1,q}`. -/
-theorem inv_le_inv_mul_add_and_inv_mul_le_inv {n j : ℕ} {p : ℝ≥0}
-    (hkp : (n : ℝ≥0) ≤ (j + 1 : ℕ) * p) :
-    (p : ℝ≥0∞)⁻¹ ≤ (((j + 1 : ℕ) * p : ℝ≥0) : ℝ≥0∞)⁻¹ + j * (n : ℝ≥0∞)⁻¹ ∧
-      (((j + 1 : ℕ) * p : ℝ≥0) : ℝ≥0∞)⁻¹ ≤ (p : ℝ≥0∞)⁻¹ := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · simp
-  have hkp0 : ((j + 1 : ℕ) * p : ℝ≥0) ≠ 0 := mul_ne_zero (by positivity) hp0
-  have heq : (((j + 1 : ℕ) * p : ℝ≥0) : ℝ≥0∞)⁻¹ + j * (((j + 1 : ℕ) * p : ℝ≥0) : ℝ≥0∞)⁻¹ =
-      (p : ℝ≥0∞)⁻¹ := by
-    rw [← ENNReal.coe_inv hkp0, ← ENNReal.coe_inv hp0]
-    norm_cast
-    field_simp
-    push_cast
-    ring
+steps `1/q` has every step at most `1/n`. For `1 ≤ p < ∞` these are the bounds on the reciprocal
+exponents in the Sobolev embedding `W^{j+1,p} → W^{1,q}`, whose target exponent is finite. For
+`p = ∞` also `q = ∞` and the reciprocals `1/p` and `1/q` are `0`; the map
+`W^{j+1,∞} → W^{1,∞}` is then the projection to the first-order part. -/
+theorem inv_le_inv_mul_add_and_inv_mul_le_inv {n j : ℕ} {p : ℝ≥0∞}
+    (hkp : (n : ℝ≥0∞) ≤ (j + 1 : ℕ) * p) :
+    p⁻¹ ≤ ((j + 1 : ℕ) * p)⁻¹ + j * (n : ℝ≥0∞)⁻¹ ∧ ((j + 1 : ℕ) * p)⁻¹ ≤ p⁻¹ := by
+  have hj : ((j + 1 : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 j.succ_ne_zero
+  have heq : ((j + 1 : ℕ) * p)⁻¹ + j * ((j + 1 : ℕ) * p)⁻¹ = p⁻¹ := by
+    calc ((j + 1 : ℕ) * p)⁻¹ + j * ((j + 1 : ℕ) * p)⁻¹ = (j + 1 : ℕ) * (p * (j + 1 : ℕ))⁻¹ := by
+          rw [mul_comm p]
+          push_cast
+          ring
+      _ = p⁻¹ := inv_eq_iff_eq_inv.1 (inv_mul_inv_mul_cancel hj (natCast_ne_top _) p)
   refine ⟨heq.symm.le.trans ?_, le_self_add.trans_eq heq⟩
   gcongr
-  exact_mod_cast hkp
 
 /-- **A finite exponent `t ≥ 2` complementing `r`.** For `n > 0` and `r > 1` with
 `n (2 - r) < 2 r`, there is a finite exponent `t ≥ 2` with `1/2 - 1/t < 1/n` and `1/r + 1/t ≤ 1`:
@@ -431,8 +437,8 @@ theorem exists_inv_lt_inv_add_inv_two_and_inv_add_inv_le_iff {p q : ℝ≥0∞} 
 
 /-- **An exponent between two bounds.** If `a ≤ 1`, `ν < 1`, `b ≠ 0` and `a < b + ν`, some `t`
 with `a ≤ t ≤ 1` lies strictly between `ν` and `b + ν`. Read through `t = p'⁻¹`, this lowers an
-exponent `p` to an exponent `p'` with a finite Sobolev exponent, losing none of the margin
-`p⁻¹ < q⁻¹ + ν`. -/
+exponent `p` to an exponent `1 ≤ p' ≤ p` with a finite Sobolev exponent, and the strict inequality
+`p⁻¹ < q⁻¹ + ν` still holds for `p'`. -/
 theorem exists_le_lt_lt_add {a b ν : ℝ≥0∞} (ha : a ≤ 1) (hν : ν < 1) (hb : b ≠ 0)
     (hab : a < b + ν) : ∃ t, a ≤ t ∧ t ≤ 1 ∧ ν < t ∧ t < b + ν := by
   rcases lt_or_ge ν a with h | h
@@ -449,9 +455,9 @@ theorem inv_lt_inv_add_inv_of_le {a b c : ℝ≥0∞} (hab : a ≤ b) (ha : a �
   (ENNReal.inv_le_inv.2 hab).trans_lt
     (add_comm a⁻¹ c⁻¹ ▸ ENNReal.lt_add_right (ENNReal.inv_ne_top.2 ha) (ENNReal.inv_ne_zero.2 hc))
 
-/-- Cancelling the factor `n` of a product against the denominator `n` over a nonzero `m`:
-`ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)`. For `m = ∞` both sides
-are `0`. -/
+/-- Cancelling the factor `n` of a product against the denominator `n` over a nonzero `m`: for
+`0 < n` and `0 ≤ d`, `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)`. For
+`m = ∞` both sides are `0`. -/
 theorem ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul {n : ℕ} {d a : ℝ} {m : ℝ≥0∞}
     (hn : 0 < n) (hd : 0 ≤ d) (hm₀ : m ≠ 0) :
     ENNReal.ofReal (d ^ n / n) / m * ENNReal.ofReal (n * a) =
@@ -483,23 +489,30 @@ theorem inv_eight_div_natCast (n : ℕ) : (8 / n : ℝ≥0∞)⁻¹ = ENNReal.of
   simp [div_eq_mul_inv, mul_assoc, ← ENNReal.mul_inv]
   norm_num
 
-/-- The reciprocal of the exponent `2 + 4 / d`, `d ≠ 0`, is `(d / (d + 2)) / 2`: the interpolation
-parameter `d / (d + 2)` times the reciprocal of `2`. -/
-theorem inv_two_add_four_div_natCast {n : ℕ} (hn : n ≠ 0) :
+/-- The reciprocal of the exponent `2 + 4 / d` is `(d / (d + 2)) / 2`: the interpolation
+parameter `d / (d + 2)` times the reciprocal of `2`. For `d = 0` the exponent is `∞` and both sides
+are `0`. -/
+theorem inv_two_add_four_div_natCast (n : ℕ) :
     (2 + 4 / n : ℝ≥0∞)⁻¹ = ENNReal.ofReal (n / (n + 2)) * 2⁻¹ := by
-  have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_ofNat 4,
-    ← ENNReal.ofReal_div_of_pos hn', ← ENNReal.ofReal_add zero_le_two (by positivity),
-    ← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_inv_of_pos two_pos,
-    ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  field_simp
-  ring
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [ENNReal.div_zero]
+  have hfactor : (2 + 4 / n : ℝ≥0∞) = 2 * ((n + 2) / n) := by
+    rw [ENNReal.add_div, ENNReal.div_self (Nat.cast_ne_zero.2 hn) (natCast_ne_top n), mul_add,
+      mul_one, ← mul_div_assoc]
+    norm_num
+  have hreal : ENNReal.ofReal (n / (n + 2)) = n / (n + 2) := by
+    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_add n.cast_nonneg zero_le_two]
+    simp
+  rw [hfactor, hreal, ENNReal.mul_inv (by simp) (by simp), mul_comm,
+    ENNReal.inv_div (by simp) (by simp)]
 
 /-- The exponent `2 + 4 / n` equals the natural number `m` when `2 n + 4 = m n`, as for the
 diagonal Strichartz exponents `6`, `4` and `3` in dimensions `1`, `2` and `4`. -/
-theorem two_add_four_div_natCast_eq {n m : ℕ} (hn : n ≠ 0) (h : 2 * n + 4 = m * n) :
+theorem two_add_four_div_natCast_eq {n m : ℕ} (h : 2 * n + 4 = m * n) :
     (2 + 4 / n : ℝ≥0∞) = m := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at h
   rw [← ENNReal.toReal_eq_toReal_iff' (by simp [hn]) (by simp),
     ENNReal.toReal_add (by simp) (by simp [hn])]
   simp
@@ -514,13 +527,6 @@ theorem one_lt_one_add_two_div_natCast (n : ℕ) : 1 < 1 + 2 / (n : ℝ≥0∞) 
 /-- The exponent `1 + 2 / d` is finite for `d ≠ 0`. -/
 theorem one_add_two_div_natCast_ne_top {n : ℕ} (hn : n ≠ 0) : 1 + 2 / (n : ℝ≥0∞) ≠ ∞ :=
   add_ne_top.2 ⟨one_ne_top, div_ne_top ofNat_ne_top (Nat.cast_ne_zero.2 hn)⟩
-
-/-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
-`(p * c)⁻¹` add up to the reciprocal exponent `p⁻¹`. -/
-theorem inv_mul_inv_mul_cancel {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (p : ℝ≥0∞) :
-    (c * (p * c)⁻¹)⁻¹ = p := by
-  rw [ENNReal.mul_inv (.inr hc) (.inr hc₀), mul_left_comm, ENNReal.mul_inv_cancel hc₀ hc, mul_one,
-    inv_inv]
 
 /-- An upper bound in `ℝ≥0∞` may be checked against the finite values above it: `x ≤ y` follows
 from `x ≤ r` for every `r : ℝ≥0` with `y < r`. This is the dual of

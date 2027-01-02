@@ -11,7 +11,7 @@ import TauCeti.Analysis.Sobolev.Wkp.HolderRepresentative
 /-!
 # Hölder derivatives up to the boundary
 
-Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space
+Let `Ω` be a bounded Lipschitz domain in a finite-dimensional real inner product space
 of dimension `n`, and let `n < p < ∞`. Every `u ∈ W^{j+1,p}(Ω)` agrees almost everywhere on `Ω`
 with a function `g` that is `Cʲ` on `Ω` and whose derivatives of every order `i ≤ j` are bounded and
 Hölder of exponent `1 - n/p` on `Ω`, with bounds linear in the norm of `u`. Since they are
@@ -53,12 +53,11 @@ open scoped ENNReal NNReal ContDiff
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-  [Nontrivial F]
 
 namespace Wkp
 
 /-- **Hölder derivatives up to the boundary of a Lipschitz domain.** Let `Ω` be a bounded Lipschitz
-domain in a nontrivial finite-dimensional real inner product space `F` of dimension `n`, and let
+domain in a finite-dimensional real inner product space `F` of dimension `n`, and let
 `n < p < ∞`. There is a constant `K` such that every `u ∈ W^{j+1,p}(Ω)` agrees almost everywhere on
 `Ω` with a function `g` that is `Cʲ` on `Ω`, and whose derivatives of order `i ≤ j` are bounded by
 `K ‖u‖` and Hölder of exponent `1 - n/p` with constant `K ‖u‖` on `Ω`. In particular they extend
@@ -74,7 +73,7 @@ theorem exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomain {p : 
     (tsub_pos_of_lt ((div_lt_one (pos_of_gt hp)).2 hp))
     (fun k => exists_morreyEmbeddingL_of_isLipschitzDomain k hp le_self_add le_rfl hΩ hb) j
 
-/-- **Continuous representatives are `Cʲ`.** Let `Ω` be a bounded Lipschitz domain in a nontrivial
+/-- **Continuous representatives are `Cʲ`.** Let `Ω` be a bounded Lipschitz domain in a
 finite-dimensional real inner product space `F` of dimension `n`, and let `n < p < ∞`. If the value
 of `u ∈ W^{j+1,p}(Ω)` agrees almost everywhere on `Ω` with a function `g` continuous on `Ω`, then
 `g` is `Cʲ` on `Ω`. -/
