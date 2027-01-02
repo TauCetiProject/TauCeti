@@ -60,9 +60,10 @@ The integer `2` in the Bézout identity is a numeral of `R`, never inverted.
 * `TauCeti.awayEquivOfIsCoprime_pinchInfinityPoly_symm_invSelf`: that isomorphism sends `1 / Q∞`
   to `D∞`.
 * `TauCeti.root_eq_pinchInfinityInv_mul`: `z = D∞ u ^ 3` in the chart ring.
-* `TauCeti.isUnit_map_root_iff`: under any ring map out of the chart ring, `z` becomes a unit
-  exactly when `u` does.
-* `TauCeti.basicOpen_root_eq`: `D(z) = D(u)` in the spectrum of the chart ring.
+* `TauCeti.isUnit_map_root_pinchInfinityChart_iff`: under any ring map out of the chart ring, `z`
+  becomes a unit exactly when `u` does.
+* `TauCeti.basicOpen_root_pinchInfinityChart_eq_basicOpen_X`: `D(z) = D(u)` in the spectrum of the
+  chart ring.
 * `TauCeti.isLocalization_away_X_mul_pinchInfinityPoly`: a localization of the chart ring at `u`
   is a localization of `R[u]` away from `u Q∞(u)`.
 
@@ -206,7 +207,8 @@ theorem root_eq_pinchInfinityInv_mul :
 /-- **On the chart at infinity, `z` is invertible exactly where `u` is.** Under any ring map
 `φ` out of the chart ring, `φ z` is a unit if and only if `φ u` is, because `z = D∞ u ^ 3` with
 `D∞` a unit (`TauCeti.root_eq_pinchInfinityInv_mul`). -/
-theorem isUnit_map_root_iff {S : Type*} [CommRing S] (φ : pinchInfinityChart a b →+* S) :
+theorem isUnit_map_root_pinchInfinityChart_iff {S : Type*} [CommRing S]
+    (φ : pinchInfinityChart a b →+* S) :
     IsUnit (φ (AdjoinRoot.root (C (pinchInfinityPoly a b) * X - C (X ^ 3)))) ↔
       IsUnit (φ (AdjoinRoot.of _ X)) := by
   rw [root_eq_pinchInfinityInv_mul, map_mul, map_pow φ, IsUnit.mul_iff,
@@ -215,7 +217,7 @@ theorem isUnit_map_root_iff {S : Type*} [CommRing S] (φ : pinchInfinityChart a 
 /-- **`D(z) = D(u)` on the chart at infinity**: in the spectrum of the chart ring, the root `z`
 and the coordinate `u` cut out the same principal open. This holds over any coefficient ring,
 reduced or not. -/
-theorem basicOpen_root_eq :
+theorem basicOpen_root_pinchInfinityChart_eq_basicOpen_X :
     PrimeSpectrum.basicOpen (AdjoinRoot.root (C (pinchInfinityPoly a b) * X - C (X ^ 3))) =
       PrimeSpectrum.basicOpen (AdjoinRoot.of (C (pinchInfinityPoly a b) * X - C (X ^ 3)) X) := by
   have hD : PrimeSpectrum.basicOpen (pinchInfinityInv a b) = ⊤ := by
@@ -228,7 +230,7 @@ theorem basicOpen_root_eq :
 /-- **The overlap ring of the chart at infinity.** A localization `M` of the chart ring at the
 coordinate `u` is a localization of `R[u]` away from `u Q∞(u)`: the chart is already the
 localization of `R[u]` away from `Q∞` (`TauCeti.isLocalization_away_pinchInfinityPoly`). By
-`TauCeti.basicOpen_root_eq` the same open `D(u)` is also `D(z)`. -/
+`TauCeti.basicOpen_root_pinchInfinityChart_eq_basicOpen_X` the same open `D(u)` is also `D(z)`. -/
 instance isLocalization_away_X_mul_pinchInfinityPoly (M : Type*) [CommRing M]
     [Algebra (pinchInfinityChart a b) M] [Algebra R[X] M]
     [IsScalarTower R[X] (pinchInfinityChart a b) M]

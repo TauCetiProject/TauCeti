@@ -24,10 +24,10 @@ They overlap in the open set where `t`, `q(t)`, `u` and `z` are all invertible. 
 side this is the principal open `D(t q)` of `Spec A_q`: because `t q` lies in the conductor of
 `R[t]` over `A_q`, the localization `A_q[1 / (t q)]` is the localization `R[t, 1 / (t q)]`
 (`Polynomial.isLocalization_away_mul_pinch`). On the infinity side it is the principal open
-`D(u) = D(z)` of the chart (`TauCeti.basicOpen_root_eq`), whose ring is `R[u, 1 / (u Q∞)]`
-(`TauCeti.isLocalization_away_X_mul_pinchInfinityPoly`). Since `Q∞` is the reflection of `q`, the
-substitution `t ↦ 1 / u` identifies the two (`Polynomial.awayReflectEquiv`). This file packages
-the resulting **chart transition**
+`D(u) = D(z)` of the chart (`TauCeti.basicOpen_root_pinchInfinityChart_eq_basicOpen_X`), whose
+ring is `R[u, 1 / (u Q∞)]` (`TauCeti.isLocalization_away_X_mul_pinchInfinityPoly`). Since `Q∞`
+is the reflection of `q`, the substitution `t ↦ 1 / u` identifies the two
+(`Polynomial.awayReflectEquiv`). This file packages the resulting **chart transition**
 
 `A_q[1 / (t q)] = R[t, 1 / (t q)] ≃ₐ[R] R[u][z] / (Q∞(u) z - u ^ 3) [1 / u]`,
 
@@ -52,8 +52,8 @@ nonsplit node and the cusp alike.
   transition and its inverse evaluate polynomials at `1 / u` and at `1 / t`.
 * `TauCeti.pinchChartTransition_algebraMap_pinch`: on an element `f` of the pinch it is evaluation
   at `1 / u`.
-* `TauCeti.pinchChartTransition_symm_algebraMap_root`: the inverse transition sends `z` to
-  `1 / (t q)`.
+* `TauCeti.pinchChartTransition_invSelf`, `TauCeti.pinchChartTransition_symm_algebraMap_root`:
+  the transition sends `1 / (t q)` to `z`, and its inverse sends `z` to `1 / (t q)`.
 * `TauCeti.pinchChartTransition_algebraMap_X_mul_mul_algebraMap_root`,
   `TauCeti.pinchChartTransition_algebraMap_mul_algebraMap_root`: in the overlap, `t q · z = 1` and
   `q · z = u`, that is `y = 1 / z` and `x = u / z`.
@@ -85,7 +85,7 @@ variable (L M : Type*) [CommRing L] [Algebra R L] [Algebra R[X] L] [IsScalarTowe
 localization of the pinch `A_q` away from `t q` (`Polynomial.isLocalization_away_mul_pinch`), to a
 localization `M` of the chart at infinity `R[u][z] / (Q∞(u) z - u ^ 3)` at `u`. It is the
 substitution `t ↦ 1 / u` (`Polynomial.awayReflectEquiv`), and sends `1 / (t q)` to `z`
-(`TauCeti.pinchChartTransition_symm_algebraMap_root`). -/
+(`TauCeti.pinchChartTransition_invSelf`). -/
 def pinchChartTransition : L ≃ₐ[R] M :=
   awayReflectEquiv L M (by compute_degree) (reflect_two_X_sq_add_C_mul_X_add_C a b)
 
@@ -118,6 +118,7 @@ theorem pinchChartTransition_symm_awayInvX :
 
 /-- **The chart transition on the pinch.** An element `f` of the pinch `A_q`, viewed in the
 overlap `A_q[1 / (t q)] = L`, is sent to its evaluation at `1 / u`. -/
+@[simp]
 theorem pinchChartTransition_algebraMap_pinch (f : pinch (X ^ 2 + C a * X + C b)) :
     pinchChartTransition a b L M (algebraMap (pinch (X ^ 2 + C a * X + C b)) L f) =
       aeval (awayInvX (pinchInfinityPoly a b) M) (f : R[X]) := by
@@ -152,6 +153,15 @@ theorem pinchChartTransition_symm_algebraMap_root :
   rw [map_mul]
   linear_combination t ^ 3 * h - (t * algebraMap R[X] L q * Z * (t * v + 1) -
     (t ^ 2 * v ^ 2 + t * v + 1)) * hv
+
+/-- **The chart transition sends `1 / (t q)` to `z`**, the inverse of
+`TauCeti.pinchChartTransition_symm_algebraMap_root`. -/
+@[simp]
+theorem pinchChartTransition_invSelf :
+    pinchChartTransition a b L M (IsLocalization.Away.invSelf (X * (X ^ 2 + C a * X + C b))) =
+      algebraMap (pinchInfinityChart a b) M
+        (AdjoinRoot.root (C (pinchInfinityPoly a b) * X - C (X ^ 3))) :=
+  ((AlgEquiv.symm_apply_eq _).mp (pinchChartTransition_symm_algebraMap_root a b L M)).symm
 
 /-- **`y = 1 / z` on the overlap.** The affine coordinate `y = t q` of the finite chart and the
 coordinate `z` of the chart at infinity are mutually inverse: `[q : t q : 1] = [u : 1 : z]`. -/
