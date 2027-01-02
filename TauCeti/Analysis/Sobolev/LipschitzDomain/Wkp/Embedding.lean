@@ -149,31 +149,6 @@ private theorem exists_lipschitzWkpW1pEmbedding [Nontrivial F]
       hrinv.symm
     exact ⟨T.comp S, fun u ↦ (hT (S u)).trans (hS u)⟩
 
-/-- **Higher-order Sobolev embedding into `W^{1,q}` on bounded Lipschitz domains.** If `Ω` is a
-bounded Lipschitz domain in a nontrivial `F` of dimension `n` with an additive Haar measure `μ`,
-`1 ≤ p` and
-`1/p - k/n ≤ 1/q ≤ 1/p` with `q < ∞`, then inclusion is a continuous linear map
-`W^{k+1,p}(Ω) → W^{1,q}(Ω)`, preserving the value. At `1/q = 1/p - k/n` this is the iterated exact
-Sobolev embedding; the other exponents also reach targets with `k p ≥ n`. -/
-theorem Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain [Nontrivial F] (k : ℕ) {q : ℝ≥0∞}
-    [Fact (1 ≤ q)]
-    (hq : q ≠ ∞) (hq₁ : p⁻¹ ≤ q⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹)
-    (hq₂ : q⁻¹ ≤ p⁻¹)
-    (hΩ : (Ω : Set F).IsLipschitzDomain E)
-    (hb : IsBounded (Ω : Set F)) :
-    ∃ T : Wkp mu Ω p (k + 1) →L[ℝ] W1p mu Ω q,
-      ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)]
-        Wkp.value (k + 1) u := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · refine exists_lipschitzWkpW1pEmbedding hΩ hb zero_le 0 hq ?_
-    simpa using hq₂.antisymm (by simpa using hq₁)
-  -- The ladder with equal steps `t = (1/p - 1/q)/k ≤ 1/n`.
-  refine exists_lipschitzWkpW1pEmbedding hΩ hb (t := (p⁻¹ - q⁻¹) / k) ?_ k hq ?_
-  · refine ENNReal.div_le_of_le_mul ?_
-    rwa [tsub_le_iff_left, mul_comm]
-  · rw [ENNReal.mul_div_cancel (Nat.cast_ne_zero.2 hk) (ENNReal.natCast_ne_top k),
-      add_tsub_cancel_of_le hq₂]
-
 omit [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] in
 /-- In dimension zero every function is constant, so for a finite measure its `L^q` norm is at most
 a constant multiple of its `L^p` norm, for all `q` and all `p ≠ 0`. -/
@@ -210,14 +185,41 @@ private theorem exists_w1pEmbeddingL_of_subsingleton [Subsingleton F] (k : ℕ) 
   rw [ContinuousLinearMap.comp_apply, Wkp.firstOrderL_apply, Wkp.value_firstOrder]
   exact hT u
 
+/-- **Higher-order Sobolev embedding into `W^{1,q}` on bounded Lipschitz domains.** If `Ω` is a
+bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`, `1 ≤ p` and
+`1/p - k/n ≤ 1/q ≤ 1/p` with `q < ∞`, then inclusion is a continuous linear map
+`W^{k+1,p}(Ω) → W^{1,q}(Ω)`, preserving the value. At `1/q = 1/p - k/n` this is the iterated exact
+Sobolev embedding; the other exponents also reach targets with `k p ≥ n`. For `n = 0` and `k ≥ 1`
+the lower bound on `1/q` is vacuous (`k/n = ∞`): every function is constant, and all the `L^q` norms
+are equivalent. -/
+theorem Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (k : ℕ) {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : q ≠ ∞) (hq₁ : p⁻¹ ≤ q⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹)
+    (hq₂ : q⁻¹ ≤ p⁻¹)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hb : IsBounded (Ω : Set F)) :
+    ∃ T : Wkp mu Ω p (k + 1) →L[ℝ] W1p mu Ω q,
+      ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)]
+        Wkp.value (k + 1) u := by
+  rcases k with _ | k
+  · obtain rfl : q = p := inv_inj.1 (hq₂.antisymm (by simpa using hq₁))
+    exact ⟨Wkp.firstOrderL 0, fun u ↦ by rw [Wkp.firstOrderL_apply, Wkp.value_firstOrder]⟩
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · exact exists_w1pEmbeddingL_of_subsingleton k
+  -- The ladder with equal steps `t = (1/p - 1/q)/(k + 1) ≤ 1/n`.
+  refine exists_lipschitzWkpW1pEmbedding hΩ hb (t := (p⁻¹ - q⁻¹) / (k + 1 : ℕ)) ?_
+    (k + 1) hq ?_
+  · refine ENNReal.div_le_of_le_mul ?_
+    rwa [tsub_le_iff_left, mul_comm]
+  · rw [ENNReal.mul_div_cancel (Nat.cast_ne_zero.2 k.succ_ne_zero) (ENNReal.natCast_ne_top _),
+      add_tsub_cancel_of_le hq₂]
+
 /-- **The embedding `W^{k+1,p}(Ω) → W^{1,(k+1)p}(Ω)` on bounded Lipschitz domains.** If `Ω` is a
 bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`, `1 ≤ p ≤ ∞`
 and `n ≤ (k + 1) p`, then inclusion is a continuous linear map
 `W^{k+1,p}(Ω) → W^{1,(k+1)p}(Ω)`, preserving the value. The instance `1 ≤ (k + 1) p` of the target
-space is part of the statement and is derived from `1 ≤ p`. For `n > 0` and `p < ∞` this is the case
+space is part of the statement and is derived from `1 ≤ p`. For `p < ∞` this is the case
 `q = (k + 1) p` of `TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain`; for `p = ∞` it
-forgets the derivatives of order greater than one; and for `n = 0` every function is constant and
-all the `L^q` norms are equivalent. -/
+forgets the derivatives of order greater than one. -/
 theorem Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain (k : ℕ)
     (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
     (hΩ : (Ω : Set F).IsLipschitzDomain E)
@@ -235,11 +237,6 @@ theorem Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain (k : ℕ)
   rcases eq_or_ne p ∞ with rfl | hp
   · obtain rfl : q = ∞ := by rw [hq, ENNReal.mul_top (by simp)]
     exact ⟨Wkp.firstOrderL k, fun u ↦ by rw [Wkp.firstOrderL_apply, Wkp.value_firstOrder]⟩
-  rcases subsingleton_or_nontrivial F with hF | hF
-  · rcases k with _ | k
-    · obtain rfl : q = p := by simpa using hq
-      exact ⟨Wkp.firstOrderL 0, fun u ↦ by rw [Wkp.firstOrderL_apply, Wkp.value_firstOrder]⟩
-    · exact exists_w1pEmbeddingL_of_subsingleton k
   rw [← Nat.cast_add_one] at hkp hq
   subst hq
   obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp
@@ -262,9 +259,6 @@ theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain (k : 
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   rcases le_total q p with hqp | hpq
   · exact ⟨(Lp.memLp _).mono_exponent hqp, (Lp.memLp _).mono_exponent hqp⟩
-  rcases subsingleton_or_nontrivial F with hF | hF
-  · -- In dimension zero the space is finite.
-    exact ⟨.of_discrete, .of_discrete⟩
   let _ : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans hpq⟩
   obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) k hq hq₁
     (ENNReal.inv_le_inv.2 hpq) hΩ hb
@@ -319,11 +313,6 @@ theorem Wkp.exists_lpEmbeddingL_of_isLipschitzDomain (k : ℕ) {q : ℝ≥0∞} 
     exact ⟨ContinuousLinearMap.id ℝ _, fun u ↦ by simp⟩
   -- The ladder with steps `1/n` down to `W^{1,r}`, `1/r = 1/q + 1/n`, then the first-order
   -- Sobolev embedding `W^{1,r}(Ω) → L^q(Ω)`.
-  -- The exponent relation forces `n ≥ 1`, since `p ≠ 0`.
-  have : Nontrivial F := by
-    refine Module.nontrivial_of_finrank_pos (R := ℝ) (Nat.pos_of_ne_zero fun h => ?_)
-    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-    simpa [h, hp0] using hexp.symm
   set n : ℝ≥0∞ := (finrank ℝ F : ℝ≥0∞)
   obtain ⟨r, hr, hrinv⟩ := exists_inv_eq_inv_add_of_ne_top hq n⁻¹
   have hrexp : r⁻¹ + k * n⁻¹ = p⁻¹ := by
