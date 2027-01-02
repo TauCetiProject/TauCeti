@@ -104,7 +104,7 @@ theorem eq_of_mem_neighborEquiv (hV : finrank K V ≤ 2) {L : fullLattices O K V
     (neighborEquiv L y).property.2 (neighborEquiv L z).property.1.le
     (neighborEquiv L z).property.2 hne ⟨hy, hz⟩
 
-/-- **No leaves.** If `dim_K V ≥ 2`, every lattice class has a neighbour. -/
+/-- **No isolated vertices.** If `dim_K V ≥ 2`, every lattice class has a neighbour. -/
 theorem neighborSet_nonempty (hV : 2 ≤ finrank K V) (x : LatticeClass O K V) :
     ((graph O K V).neighborSet x).Nonempty := by
   induction x using ind with | h L => ?_
