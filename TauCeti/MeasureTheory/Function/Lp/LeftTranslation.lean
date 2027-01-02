@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 public import Mathlib.MeasureTheory.Group.Integral
-public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Indicator

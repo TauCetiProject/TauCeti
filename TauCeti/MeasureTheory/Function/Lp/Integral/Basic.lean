@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -111,11 +110,9 @@ theorem lipschitzWith_integral_L1_smul_of_norm_le {α 𝕜 E : Type*} [Measurabl
     [IsBoundedSMul 𝕜 E] {F : α → E} (hF : AEStronglyMeasurable F μ) {C : ℝ≥0}
     (hC : ∀ᵐ u ∂μ, ‖F u‖ ≤ C) :
     LipschitzWith C (fun k : Lp 𝕜 1 μ => ∫ u, k u • F u ∂μ) := by
-  have hle : eLpNorm F ∞ μ ≤ C := by
-    rw [eLpNorm_exponent_top hF]
-    simpa using eLpNormEssSup_le_of_ae_bound hC
-  obtain ⟨hmem, hnorm⟩ := memLp_and_lpNorm_le_of_eLpNorm_le ENNReal.top_ne_zero
-    ENNReal.coe_ne_top hle
+  obtain ⟨hmem, hnorm⟩ :=
+    memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound hF (NNReal.coe_nonneg C) hC
+  rw [toReal_eLpNorm] at hnorm
   exact hmem.lipschitzWith_integral_L1_smul.weaken (Real.toNNReal_le_iff_le_coe.2 hnorm)
 
 end MeasureTheory

@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Average
-public import Mathlib.Probability.ConditionalProbability
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Averages and indicators
@@ -63,6 +62,6 @@ theorem integral_indicatorConstLp_inv_smul {α 𝕜 E : Type*} [MeasurableSpace 
     filter_upwards [Lp.coeFn_smul ((μ.real V)⁻¹ : 𝕜) (indicatorConstLp p hV hμV (1 : 𝕜))] with x hx
     rw [hx, Pi.smul_apply, smul_assoc, RCLike.real_smul_eq_coe_smul (K := 𝕜), RCLike.ofReal_inv]
   rw [hsmul, integral_smul, TauCeti.integral_indicatorConstLp_one_smul hV hμV,
-    ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv, measureReal_def]
+    ProbabilityTheory.integral_cond_eq_setAverage, setAverage_eq]
 
 end MeasureTheory

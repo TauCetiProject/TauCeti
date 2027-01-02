@@ -5,20 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.MeasureTheory.Measure.Regular
-public import Mathlib.Topology.CompactOpen
 public import TauCeti.GroupTheory.PositiveDefinite.PositiveType
 public import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.Convex.Mul
-import Mathlib.Probability.ConditionalProbability
-import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.MeasureTheory.Integral.Average.Continuous
+import TauCeti.GroupTheory.PositiveDefinite.Integral
 import TauCeti.MeasureTheory.Integral.Average.Indicator
-import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
-import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Raikov's theorem
@@ -34,18 +28,16 @@ assumed. The statement fails on the larger set `P≤1(G)`: on the circle the cha
 
 ## Main results
 
-* `Matrix.PosSemidef.norm_apply_sub_integral_apply_mul_sq_le`: for a measurable positive-definite
-  function `φ` and a probability measure `ν`,
-  `‖φ x - ∫ φ (x * y) dν(y)‖ ^ 2 ≤ 2 re (φ 1) (re (φ 1) - re (∫ φ dν))`.
 * `TauCeti.tendsto_iff_forall_tendsto_integral_mul_of_mem_positiveTypeOne`: **Raikov's theorem**.
 
 ## Implementation notes
 
 Uniform convergence on compact sets implies convergence of the integrals for every uniformly bounded
-family, by `TauCeti.tendsto_integral_smul_of_tendsto_of_norm_le`. For the converse, a normalized
-function `χ` of positive type is compared with its smoothing `x ↦ ∫ χ (x * y) dν(y)`, where `ν` is
-normalized Haar measure on a compact neighbourhood `V` of `1`. The integrated estimate bounds their
-distance, uniformly on `G`, by `√(2 (1 - re ∫ χ dν))`, and the average `∫ χ dν` is close to `1` for
+family, by `TauCeti.MeasureTheory.tendsto_integral_smul_of_tendsto_of_norm_le`. For the converse, a
+normalized function `χ` of positive type is compared with its smoothing `x ↦ ∫ χ (x * y) dν(y)`,
+where `ν` is normalized Haar measure on a compact neighbourhood `V` of `1`. The integrated estimate
+`Matrix.PosSemidef.norm_apply_sub_integral_apply_mul_sq_le` bounds their distance, uniformly on
+`G`, by `√(2 (1 - re ∫ χ dν))`, and the average `∫ χ dν` is close to `1` for
 the limit, by `ContinuousAt.tendsto_setAverage_shrinkingCompactNhds`, and hence eventually for the
 members of a convergent family. The smoothings are the pairings of `χ` with the left translates of
 the normalized indicator of `V`, so they converge uniformly on compact sets by
@@ -61,50 +53,6 @@ public section
 
 open Filter MeasureTheory Topology
 open scoped ComplexOrder ENNReal
-
-namespace Matrix.PosSemidef
-
-variable {𝕜 G : Type*} [RCLike 𝕜] [Group G] [MeasurableSpace G] [MeasurableMul G] {φ : G → 𝕜}
-
-/-- The integrated form of `Matrix.PosSemidef.norm_apply_sub_apply_sq_le`: averaging the left
-translate `y ↦ φ (x * y)` of a measurable positive-definite function `φ` against a probability
-measure `ν` moves the value `φ x` by at most `√(2 re (φ 1) (re (φ 1) - re (∫ φ dν)))`. -/
-theorem norm_apply_sub_integral_apply_mul_sq_le
-    (hφ : (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef) (hm : Measurable φ)
-    (ν : Measure G) [IsProbabilityMeasure ν] (x : G) :
-    ‖φ x - ∫ y, φ (x * y) ∂ν‖ ^ 2 ≤
-      2 * RCLike.re (φ 1) * (RCLike.re (φ 1) - RCLike.re (∫ y, φ y ∂ν)) := by
-  set A := RCLike.re (φ 1)
-  have hb (z : G) : ‖φ z‖ ≤ A := hφ.norm_apply_le_re_apply_one z
-  have hint : Integrable φ ν := .of_bound hm.aestronglyMeasurable A (.of_forall hb)
-  have hintx : Integrable (fun y ↦ φ (x * y)) ν :=
-    .of_bound (hm.comp (measurable_const_mul x)).aestronglyMeasurable A (.of_forall fun y ↦ hb _)
-  set t : G → ℝ := fun y ↦ ‖φ x - φ (x * y)‖
-  have hti : Integrable t ν := ((integrable_const (φ x)).sub hintx).norm
-  have ht2 : Integrable (fun y ↦ t y ^ 2) ν :=
-    .of_bound (hti.aestronglyMeasurable.pow 2) ((2 * A) ^ 2) (.of_forall fun y ↦ by
-      simp only [t, norm_pow, Real.norm_eq_abs, abs_norm]
-      gcongr
-      exact (norm_sub_le _ _).trans (by linarith [hb x, hb (x * y)]))
-  have h₁ : φ x - ∫ y, φ (x * y) ∂ν = ∫ y, (φ x - φ (x * y)) ∂ν := by
-    rw [integral_sub (integrable_const _) hintx, integral_const, probReal_univ, one_smul]
-  -- Jensen's inequality for the square, then the pointwise estimate at `x` and `x * y`.
-  have h₂ : (∫ y, t y ∂ν) ^ 2 ≤ ∫ y, t y ^ 2 ∂ν :=
-    even_two.convexOn_pow.map_integral_le (continuous_pow 2).continuousOn isClosed_univ
-      (.of_forall fun _ ↦ Set.mem_univ _) hti ht2
-  have h₃ : ∫ y, t y ^ 2 ∂ν ≤ ∫ y, 2 * A * (A - RCLike.re (φ y)) ∂ν := by
-    refine integral_mono ht2 (((integrable_const _).sub hint.re).const_mul _) fun y ↦ ?_
-    simpa [t] using hφ.norm_apply_sub_apply_sq_le x (x * y)
-  have h₄ : ∫ y, 2 * A * (A - RCLike.re (φ y)) ∂ν = 2 * A * (A - RCLike.re (∫ y, φ y ∂ν)) := by
-    rw [integral_const_mul, integral_sub (integrable_const _) hint.re, integral_const,
-      probReal_univ, one_smul, integral_re hint]
-  calc ‖φ x - ∫ y, φ (x * y) ∂ν‖ ^ 2 ≤ (∫ y, t y ∂ν) ^ 2 := by
-        rw [h₁]
-        gcongr
-        exact norm_integral_le_integral_norm _
-    _ ≤ _ := h₂.trans (h₃.trans h₄.le)
-
-end Matrix.PosSemidef
 
 namespace TauCeti
 
@@ -160,9 +108,9 @@ private theorem tendsto_of_forall_tendsto_integral_mul_of_mem_positiveTypeOne {�
   set F₀ : Lp 𝕜 1 μ := indicatorConstLp 1 hVm hVtop ((μ.real V)⁻¹ : 𝕜) with hF₀
   have hψF : ‖∫ z, F₀ z * ψ z ∂μ - 1‖ < η := by
     have h := hUψ V hVU hVc hV1
-    rw [(mem_positiveTypeOne.mp hψ).2.2, dist_eq_norm, average, Measure.restrict_apply_univ] at h
+    rw [(mem_positiveTypeOne.mp hψ).2.2, dist_eq_norm] at h
     simp_rw [← smul_eq_mul, hF₀]
-    rwa [integral_indicatorConstLp_inv_smul, ProbabilityTheory.cond]
+    rwa [integral_indicatorConstLp_inv_smul, ProbabilityTheory.integral_cond_eq_setAverage]
   have hunif := Lp.tendstoUniformlyOn_integral_leftTranslation_smul (C := 1)
     (.of_forall fun i ↦ (φ i).continuous.aestronglyMeasurable)
     (hφ.mono fun i hi ↦ .of_forall fun z ↦ by
@@ -201,7 +149,7 @@ theorem tendsto_iff_forall_tendsto_integral_mul_of_mem_positiveTypeOne {ι : Typ
     (hψ : ⇑ψ ∈ positiveTypeOne 𝕜 G) :
     Tendsto φ l (𝓝 ψ) ↔
       ∀ f : Lp 𝕜 1 μ, Tendsto (fun i ↦ ∫ g, f g * φ i g ∂μ) l (𝓝 (∫ g, f g * ψ g ∂μ)) := by
-  exact ⟨fun hT f ↦ tendsto_integral_smul_of_tendsto_of_norm_le hT
+  exact ⟨fun hT f ↦ MeasureTheory.tendsto_integral_smul_of_tendsto_of_norm_le hT
     (hφ.mono fun _ hi ↦ norm_apply_le_one_of_mem_positiveTypeOne hi) (L1.integrable_coeFn f),
     tendsto_of_forall_tendsto_integral_mul_of_mem_positiveTypeOne hφ hψ⟩
 

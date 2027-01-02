@@ -45,8 +45,6 @@ representations on Hilbert spaces.
 * `Matrix.PosSemidef.gnsRepresentation`: the GNS unitary representation of a positive-definite
   function, with `Matrix.PosSemidef.isUnitary_gnsRepresentation` and
   `Matrix.PosSemidef.inner_gnsVector_one_gnsRepresentation`.
-* `Matrix.PosSemidef.norm_apply_sub_apply_sq_le`: the estimate
-  `‖φ g - φ h‖ ^ 2 ≤ 2 re (φ 1) (re (φ 1) - re (φ (g⁻¹ * h)))`, from the GNS vectors.
 * `Matrix.PosSemidef.tendsto_inner_gnsRepresentation_cofinite`: the GNS representation of a
   positive-definite function vanishing at infinity has coefficients vanishing at infinity.
 * `Matrix.PosSemidef.continuous_gnsRepresentation_apply` and
@@ -194,22 +192,6 @@ theorem norm_gnsVector_sub_sq (g h : G) :
 /-- Every GNS vector has norm square `re (φ 1)`. -/
 theorem norm_gnsVector_sq (g : G) : ‖hφ.gnsVector g‖ ^ 2 = RCLike.re (φ 1) := by
   rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel]
-
-include hφ in
-/-- The difference of two values of a positive-definite function is controlled by its real part at
-their quotient: `‖φ g - φ h‖ ^ 2 ≤ 2 re (φ 1) (re (φ 1) - re (φ (g⁻¹ * h)))`. -/
-theorem norm_apply_sub_apply_sq_le (g h : G) :
-    ‖φ g - φ h‖ ^ 2 ≤
-      2 * RCLike.re (φ 1) * (RCLike.re (φ 1) - RCLike.re (φ (g⁻¹ * h))) := by
-  have hgh : φ g - φ h = ⟪hφ.gnsVector 1, hφ.gnsVector g - hφ.gnsVector h⟫_𝕜 := by
-    simp [inner_sub_right]
-  calc ‖φ g - φ h‖ ^ 2 ≤ (‖hφ.gnsVector 1‖ * ‖hφ.gnsVector g - hφ.gnsVector h‖) ^ 2 := by
-        rw [hgh]
-        gcongr
-        exact norm_inner_le_norm _ _
-    _ = _ := by
-        rw [mul_pow, hφ.norm_gnsVector_sq, hφ.norm_gnsVector_sub_sq]
-        ring
 
 /-- For a positive-definite function normalized by `φ 1 = 1`, the GNS vector at the identity is a
 unit vector. -/
