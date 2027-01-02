@@ -10,7 +10,6 @@ public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 import TauCeti.LinearAlgebra.RootSystem.Base.RankOne
-import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.StandardCoweight
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Pairing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
