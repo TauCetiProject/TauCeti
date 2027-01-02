@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.AsymptoticMorphism.Basic
+public import TauCeti.Analysis.CStarAlgebra.Homotopy.Basic
 public import TauCeti.Topology.ContinuousMap.Star
 import TauCeti.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Convex.Segment
@@ -100,13 +101,15 @@ private theorem exists_concat (Φ Ψ : AsymptoticMorphism A C(I, B))
     by_cases hs : (s : ℝ) ≤ 1 / 2
     · refine .inl ⟨⟨2 * s, (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨s.property.1, hs⟩⟩,
         fun t a ↦ ?_⟩
-      exact ((γ a t).trans_apply (δ a t) s).trans (dite_eq_left hs)
+      simp only [θ, Path.coe_toContinuousMap, Path.trans_apply, dite_eq_left hs]
+      simp [γ]
     · have h2 : 2 * (s : ℝ) - 1 ∈ I :=
         unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 hs).le, s.property.2⟩
       refine .inr ⟨⟨_, h2⟩, fun t a ↦ ?_⟩
-      exact ((γ a t).trans_apply (δ a t) s).trans (dite_eq_right hs)
+      simp only [θ, Path.coe_toContinuousMap, Path.trans_apply, dite_eq_right hs]
+      simp [δ]
   refine ⟨⟨θ, hθ, fun a b ↦ ?_, fun z a ↦ ?_, fun a b ↦ ?_, fun a ↦ ?_⟩,
-    fun t a ↦ ((γ a t).trans (δ a t)).source, fun t a ↦ ((γ a t).trans (δ a t)).target⟩
+    fun t a ↦ by simp [θ], fun t a ↦ by simp [θ]⟩
   · refine ContinuousMap.tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_)
       (Φ.tendsto_add a b) (Ψ.tendsto_add a b)
     all_goals exact fun ⟨y, hy⟩ ↦ ⟨y, fun t ↦ by simp [hy]⟩
@@ -133,6 +136,13 @@ theorem Homotopic.postcomp (h : φ.Homotopic ψ) (g : B →⋆ₙₐ[ℂ] C) :
   exact ⟨Φ.postcomp (compNonUnitalStarAlgHom I g (map_continuous g)),
     fun t a ↦ by simp [h0], fun t a ↦ by simp [h1]⟩
 
+/-- Homotopic `⋆`-homomorphisms give homotopic asymptotic morphisms. -/
+theorem _root_.NonUnitalStarAlgHom.Homotopic.toAsymptoticMorphism {φ₀ φ₁ : A →⋆ₙₐ[ℂ] B}
+    (h : φ₀.Homotopic φ₁) :
+    φ₀.toAsymptoticMorphism.Homotopic φ₁.toAsymptoticMorphism := by
+  obtain ⟨H⟩ := h
+  exact ⟨H.toHom.toAsymptoticMorphism, fun _ a ↦ by simp, fun _ a ↦ by simp⟩
+
 theorem Homotopic.precomp (h : φ.Homotopic ψ) (g : A' →⋆ₙₐ[ℂ] A) :
     (φ.precomp g).Homotopic (ψ.precomp g) := by
   obtain ⟨Φ, h0, h1⟩ := h
@@ -152,6 +162,33 @@ def reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 :
 theorem reparam_apply (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
     (hr : Tendsto r atTop atTop) (t : Set.Ici (1 : ℝ)) (a : A) :
     φ.reparam r hr t a = φ (r t) a := (rfl)
+
+@[simp]
+theorem reparam_id (φ : AsymptoticMorphism A B) :
+    φ.reparam (ContinuousMap.id _) (by simpa only [ContinuousMap.coe_id] using tendsto_id) =
+      φ := by
+  ext
+  simp
+
+theorem reparam_reparam (φ : AsymptoticMorphism A B)
+    (r r' : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ))) (hr : Tendsto r atTop atTop)
+    (hr' : Tendsto r' atTop atTop) :
+    (φ.reparam r hr).reparam r' hr' =
+      φ.reparam (r.comp r') (by simpa only [ContinuousMap.coe_comp] using hr.comp hr') := by
+  ext
+  simp
+
+theorem postcomp_reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
+    (hr : Tendsto r atTop atTop) (g : B →⋆ₙₐ[ℂ] C) :
+    (φ.reparam r hr).postcomp g = (φ.postcomp g).reparam r hr := by
+  ext
+  simp
+
+theorem precomp_reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
+    (hr : Tendsto r atTop atTop) (g : A' →⋆ₙₐ[ℂ] A) :
+    (φ.reparam r hr).precomp g = (φ.precomp g).reparam r hr := by
+  ext
+  simp
 
 /-- Reparametrizing does not change the homotopy class (Blackadar, Proposition 25.1.5). -/
 theorem homotopic_reparam (φ : AsymptoticMorphism A B)
@@ -173,12 +210,14 @@ theorem homotopic_reparam (φ : AsymptoticMorphism A B)
       (hG : ∀ t s, G t s = d (τ (t, s))) (hd : Tendsto d atTop (𝓝 0)) : Tendsto G atTop (𝓝 0) :=
     ContinuousMap.tendsto_const_of_forall_apply_eq_comp hτ hG hd
   refine ⟨⟨fun t a ↦ (F a).curry t, fun a ↦ (F a).curry.continuous,
-    fun a b ↦ hF (fun _ _ ↦ rfl) (φ.tendsto_add a b),
-    fun z a ↦ hF (fun _ _ ↦ rfl) (φ.tendsto_smul z a),
-    fun a b ↦ hF (fun _ _ ↦ rfl) (φ.tendsto_mul a b),
-    fun a ↦ hF (fun _ _ ↦ rfl) (φ.tendsto_star a)⟩, fun t a ↦ ?_, fun t a ↦ ?_⟩
-  · exact congrArg (φ · a) (Subtype.ext (by simp [τ]))
-  · exact congrArg (φ · a) (Subtype.ext (by simp [τ]))
+    fun a b ↦ hF (fun _ _ ↦ by simp [F]) (φ.tendsto_add a b),
+    fun z a ↦ hF (fun _ _ ↦ by simp [F]) (φ.tendsto_smul z a),
+    fun a b ↦ hF (fun _ _ ↦ by simp [F]) (φ.tendsto_mul a b),
+    fun a ↦ hF (fun _ _ ↦ by simp [F]) (φ.tendsto_star a)⟩, fun t a ↦ ?_, fun t a ↦ ?_⟩
+  · have h0 : τ (t, 0) = t := Subtype.ext (by simp [τ])
+    simp [F, h0]
+  · have h1 : τ (t, 1) = r t := Subtype.ext (by simp [τ])
+    simp [F, h1]
 
 variable (A B) in
 /-- The setoid of homotopy of asymptotic morphisms. -/

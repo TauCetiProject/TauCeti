@@ -34,7 +34,7 @@ the `⋆`-homomorphisms from `A` into the asymptotic algebra.
 * `TauCeti.AsymptoticMorphism.limsup_norm_apply_le`: asymptotic contractivity.
 * `TauCeti.AsymptoticAlgebra`: the asymptotic algebra of `B`, and
   `TauCeti.AsymptoticAlgebra.map`, its functoriality.
-* `TauCeti.AsymptoticMorphism.toAsymptoticHom`: the induced `⋆`-homomorphism.
+* `TauCeti.AsymptoticMorphism.toNonUnitalStarAlgHom`: the induced `⋆`-homomorphism.
 * `TauCeti.AsymptoticMorphism.Equivalent`: asymptotic equivalence, and
   `TauCeti.AsymptoticMorphism.equivalenceClassesEquiv` identifying its classes with
   `⋆`-homomorphisms into the asymptotic algebra.
@@ -90,10 +90,14 @@ theorem mk_eq_mkStarAlgHom :
       TwoSidedIdeal.Quotient.mkStarAlgHom (tendstoZeroIdeal B (atTop : Filter (Set.Ici (1 : ℝ)))) :=
   (rfl)
 
+theorem mk_apply (f : Set.Ici (1 : ℝ) →ᵇ B) :
+    mk f = TwoSidedIdeal.Quotient.mk
+      (tendstoZeroIdeal B (atTop : Filter (Set.Ici (1 : ℝ)))) f := by
+  rw [mk_eq_mkStarAlgHom, TwoSidedIdeal.Quotient.mkStarAlgHom_apply]
+
 theorem mk_eq_mk_iff {f g : Set.Ici (1 : ℝ) →ᵇ B} :
     mk f = mk g ↔ Tendsto (fun t ↦ f t - g t) atTop (𝓝 0) := by
-  simp only [mk, TwoSidedIdeal.Quotient.mkStarAlgHom_apply, TwoSidedIdeal.Quotient.eq,
-    mem_tendstoZeroIdeal, FunLike.coe_sub, Pi.sub_def]
+  simp only [mk_apply, TwoSidedIdeal.Quotient.eq, mem_tendstoZeroIdeal, FunLike.coe_sub, Pi.sub_def]
 
 @[simp]
 theorem mk_eq_zero_iff {f : Set.Ici (1 : ℝ) →ᵇ B} : mk f = 0 ↔ Tendsto f atTop (𝓝 0) := by
@@ -116,8 +120,7 @@ theorem map_mk (g : B →⋆ₙₐ[ℂ] C) (f : Set.Ici (1 : ℝ) →ᵇ B) :
     map g (mk f) =
       mk (g.compLeftContinuousBounded (Set.Ici (1 : ℝ))
         (LipschitzWith.mk_one (NonUnitalStarAlgHom.dist_apply_le g)) f) := by
-  rw [show mk f = TwoSidedIdeal.Quotient.mk _ f from TwoSidedIdeal.Quotient.mkStarAlgHom_apply _ f]
-  exact TwoSidedIdeal.Quotient.liftStarAlgHom_mk _ _ _ f
+  rw [map, mk_apply f, TwoSidedIdeal.Quotient.liftStarAlgHom_mk, NonUnitalStarAlgHom.comp_apply]
 
 @[simp]
 theorem map_id : map (.id ℂ B) = .id ℂ (AsymptoticAlgebra B) :=
@@ -235,27 +238,27 @@ theorem trajectory_apply (a : A) (t : Set.Ici (1 : ℝ)) : φ.trajectory a t = �
 
 /-- The `⋆`-homomorphism into the asymptotic algebra induced by an asymptotic morphism
 (Blackadar, Proposition 25.1.4(a)). -/
-noncomputable def toAsymptoticHom : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B where
+noncomputable def toNonUnitalStarAlgHom : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B where
   toFun a := AsymptoticAlgebra.mk (φ.trajectory a)
   map_smul' z a := by
     rw [MonoidHom.id_apply, ← map_smul, AsymptoticAlgebra.mk_eq_mk_iff]
-    exact φ.tendsto_smul z a
+    simpa using φ.tendsto_smul z a
   map_zero' := by
     rw [← map_zero (AsymptoticAlgebra.mk (B := B)), AsymptoticAlgebra.mk_eq_mk_iff]
     simpa using φ.tendsto_apply_zero
   map_add' a b := by
     rw [← map_add, AsymptoticAlgebra.mk_eq_mk_iff]
-    exact φ.tendsto_add a b
+    simpa using φ.tendsto_add a b
   map_mul' a b := by
     rw [← map_mul, AsymptoticAlgebra.mk_eq_mk_iff]
-    exact φ.tendsto_mul a b
+    simpa using φ.tendsto_mul a b
   map_star' a := by
     rw [← map_star, AsymptoticAlgebra.mk_eq_mk_iff]
-    exact φ.tendsto_star a
+    simpa using φ.tendsto_star a
 
 @[simp]
-theorem toAsymptoticHom_apply (a : A) :
-    φ.toAsymptoticHom a = AsymptoticAlgebra.mk (φ.trajectory a) := (rfl)
+theorem toNonUnitalStarAlgHom_apply (a : A) :
+    φ.toNonUnitalStarAlgHom a = AsymptoticAlgebra.mk (φ.trajectory a) := (rfl)
 
 /-- A family of bounded continuous functions lifting a `⋆`-homomorphism into the asymptotic
 algebra is an asymptotic morphism. -/
@@ -264,14 +267,22 @@ def _root_.NonUnitalStarAlgHom.liftAsymptoticMorphism (F : A →⋆ₙₐ[ℂ] A
     (hf : ∀ a, AsymptoticAlgebra.mk (f a) = F a) : AsymptoticMorphism A B where
   toFun t a := f a t
   continuous_toFun a := (f a).continuous
-  tendsto_add_toFun a b := (AsymptoticAlgebra.mk_eq_mk_iff (g := f a + f b)).1 <| by
-    simp only [map_add, hf]
-  tendsto_smul_toFun z a := (AsymptoticAlgebra.mk_eq_mk_iff (g := z • f a)).1 <| by
-    simp only [map_smul, hf]
-  tendsto_mul_toFun a b := (AsymptoticAlgebra.mk_eq_mk_iff (g := f a * f b)).1 <| by
-    simp only [map_mul, hf]
-  tendsto_star_toFun a := (AsymptoticAlgebra.mk_eq_mk_iff (g := star (f a))).1 <| by
-    simp only [map_star, hf]
+  tendsto_add_toFun a b := by
+    have h : AsymptoticAlgebra.mk (f (a + b)) = AsymptoticAlgebra.mk (f a + f b) := by
+      simp only [map_add, hf]
+    simpa using AsymptoticAlgebra.mk_eq_mk_iff.1 h
+  tendsto_smul_toFun z a := by
+    have h : AsymptoticAlgebra.mk (f (z • a)) = AsymptoticAlgebra.mk (z • f a) := by
+      simp only [map_smul, hf]
+    simpa using AsymptoticAlgebra.mk_eq_mk_iff.1 h
+  tendsto_mul_toFun a b := by
+    have h : AsymptoticAlgebra.mk (f (a * b)) = AsymptoticAlgebra.mk (f a * f b) := by
+      simp only [map_mul, hf]
+    simpa using AsymptoticAlgebra.mk_eq_mk_iff.1 h
+  tendsto_star_toFun a := by
+    have h : AsymptoticAlgebra.mk (f (star a)) = AsymptoticAlgebra.mk (star (f a)) := by
+      simp only [map_star, hf]
+    simpa using AsymptoticAlgebra.mk_eq_mk_iff.1 h
 
 @[simp]
 theorem _root_.NonUnitalStarAlgHom.liftAsymptoticMorphism_apply (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B)
@@ -279,16 +290,16 @@ theorem _root_.NonUnitalStarAlgHom.liftAsymptoticMorphism_apply (F : A →⋆ₙ
     (t : Set.Ici (1 : ℝ)) (a : A) : F.liftAsymptoticMorphism f hf t a = f a t := (rfl)
 
 @[simp]
-theorem _root_.NonUnitalStarAlgHom.toAsymptoticHom_liftAsymptoticMorphism
+theorem _root_.NonUnitalStarAlgHom.toNonUnitalStarAlgHom_liftAsymptoticMorphism
     (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B)
     (f : A → (Set.Ici (1 : ℝ) →ᵇ B)) (hf : ∀ a, AsymptoticAlgebra.mk (f a) = F a) :
-    (F.liftAsymptoticMorphism f hf).toAsymptoticHom = F :=
-  NonUnitalStarAlgHom.ext fun a ↦ (congrArg AsymptoticAlgebra.mk (by ext t; rfl)).trans (hf a)
+    (F.liftAsymptoticMorphism f hf).toNonUnitalStarAlgHom = F :=
+  NonUnitalStarAlgHom.ext fun a ↦ (congrArg AsymptoticAlgebra.mk (by ext t; simp)).trans (hf a)
 
-theorem toAsymptoticHom_surjective :
-    Function.Surjective (toAsymptoticHom : AsymptoticMorphism A B → _) := fun F ↦ by
+theorem toNonUnitalStarAlgHom_surjective :
+    Function.Surjective (toNonUnitalStarAlgHom : AsymptoticMorphism A B → _) := fun F ↦ by
   choose f hf using fun a ↦ AsymptoticAlgebra.mk_surjective (F a)
-  exact ⟨F.liftAsymptoticMorphism f hf, F.toAsymptoticHom_liftAsymptoticMorphism f hf⟩
+  exact ⟨F.liftAsymptoticMorphism f hf, F.toNonUnitalStarAlgHom_liftAsymptoticMorphism f hf⟩
 
 /-- Asymptotic equivalence: the difference tends to `0` at every point. -/
 def Equivalent : Prop := ∀ a, Tendsto (fun t ↦ φ t a - ψ t a) atTop (𝓝 0)
@@ -296,27 +307,28 @@ def Equivalent : Prop := ∀ a, Tendsto (fun t ↦ φ t a - ψ t a) atTop (𝓝 
 theorem equivalent_def : φ.Equivalent ψ ↔ ∀ a, Tendsto (fun t ↦ φ t a - ψ t a) atTop (𝓝 0) :=
   Iff.rfl
 
-theorem equivalent_iff_toAsymptoticHom_eq :
-    φ.Equivalent ψ ↔ φ.toAsymptoticHom = ψ.toAsymptoticHom := by
-  simp only [DFunLike.ext_iff, toAsymptoticHom_apply, AsymptoticAlgebra.mk_eq_mk_iff,
+theorem equivalent_iff_toNonUnitalStarAlgHom_eq :
+    φ.Equivalent ψ ↔ φ.toNonUnitalStarAlgHom = ψ.toNonUnitalStarAlgHom := by
+  simp only [DFunLike.ext_iff, toNonUnitalStarAlgHom_apply, AsymptoticAlgebra.mk_eq_mk_iff,
     trajectory_apply, equivalent_def]
 
 @[refl]
 protected theorem Equivalent.refl : φ.Equivalent φ :=
-  (equivalent_iff_toAsymptoticHom_eq φ φ).2 rfl
+  (equivalent_iff_toNonUnitalStarAlgHom_eq φ φ).2 rfl
 
 variable {φ ψ χ}
 
 @[symm]
 protected theorem Equivalent.symm (h : φ.Equivalent ψ) : ψ.Equivalent φ :=
-  (equivalent_iff_toAsymptoticHom_eq ψ φ).2 ((equivalent_iff_toAsymptoticHom_eq φ ψ).1 h).symm
+  (equivalent_iff_toNonUnitalStarAlgHom_eq ψ φ).2
+    ((equivalent_iff_toNonUnitalStarAlgHom_eq φ ψ).1 h).symm
 
 @[trans]
 protected theorem Equivalent.trans (h : φ.Equivalent ψ) (h' : ψ.Equivalent χ) :
     φ.Equivalent χ :=
-  (equivalent_iff_toAsymptoticHom_eq φ χ).2
-    (((equivalent_iff_toAsymptoticHom_eq φ ψ).1 h).trans
-      ((equivalent_iff_toAsymptoticHom_eq ψ χ).1 h'))
+  (equivalent_iff_toNonUnitalStarAlgHom_eq φ χ).2
+    (((equivalent_iff_toNonUnitalStarAlgHom_eq φ ψ).1 h).trans
+      ((equivalent_iff_toNonUnitalStarAlgHom_eq ψ χ).1 h'))
 
 variable (A B) in
 /-- The setoid of asymptotic equivalence. -/
@@ -332,12 +344,12 @@ variable (A B) in
 algebra. -/
 noncomputable def equivalenceClassesEquiv :
     Quotient (equivalentSetoid A B) ≃ (A →⋆ₙₐ[ℂ] AsymptoticAlgebra B) :=
-  (Quotient.congrRight fun φ ψ ↦ equivalent_iff_toAsymptoticHom_eq φ ψ).trans
-    (Setoid.quotientKerEquivOfSurjective _ toAsymptoticHom_surjective)
+  (Quotient.congrRight fun φ ψ ↦ equivalent_iff_toNonUnitalStarAlgHom_eq φ ψ).trans
+    (Setoid.quotientKerEquivOfSurjective _ toNonUnitalStarAlgHom_surjective)
 
 @[simp]
 theorem equivalenceClassesEquiv_mk (φ : AsymptoticMorphism A B) :
-    equivalenceClassesEquiv A B (Quotient.mk _ φ) = φ.toAsymptoticHom := (rfl)
+    equivalenceClassesEquiv A B (Quotient.mk _ φ) = φ.toNonUnitalStarAlgHom := (rfl)
 
 private theorem exists_forall_norm_le_of_tendsto_sub (φ : AsymptoticMorphism A B)
     (f : Set.Ici (1 : ℝ) → A → B) (a : A) (hf : Continuous fun t ↦ f t a)
@@ -353,11 +365,13 @@ private theorem exists_forall_norm_le_of_tendsto_sub (φ : AsymptoticMorphism A 
 noncomputable def ofTendstoSub (φ : AsymptoticMorphism A B) (f : Set.Ici (1 : ℝ) → A → B)
     (hf : ∀ a, Continuous fun t ↦ f t a)
     (h : ∀ a, Tendsto (fun t ↦ f t a - φ t a) atTop (𝓝 0)) : AsymptoticMorphism A B :=
-  φ.toAsymptoticHom.liftAsymptoticMorphism
+  φ.toNonUnitalStarAlgHom.liftAsymptoticMorphism
     (fun a ↦ .ofNormedAddCommGroup (fun t ↦ f t a) (hf a)
       (exists_forall_norm_le_of_tendsto_sub φ f a (hf a) (h a)).choose
       (exists_forall_norm_le_of_tendsto_sub φ f a (hf a) (h a)).choose_spec)
-    fun a ↦ AsymptoticAlgebra.mk_eq_mk_iff.2 (h a)
+    fun a ↦ by
+      rw [toNonUnitalStarAlgHom_apply, AsymptoticAlgebra.mk_eq_mk_iff]
+      simpa using h a
 
 @[simp]
 theorem ofTendstoSub_apply (φ : AsymptoticMorphism A B) (f : Set.Ici (1 : ℝ) → A → B)
@@ -389,10 +403,10 @@ theorem postcomp_apply (φ : AsymptoticMorphism A B) (g : B →⋆ₙₐ[ℂ] C)
     (a : A) : φ.postcomp g t a = g (φ t a) := (rfl)
 
 @[simp]
-theorem toAsymptoticHom_postcomp (φ : AsymptoticMorphism A B) (g : B →⋆ₙₐ[ℂ] C) :
-    (φ.postcomp g).toAsymptoticHom = (AsymptoticAlgebra.map g).comp φ.toAsymptoticHom :=
+theorem toNonUnitalStarAlgHom_postcomp (φ : AsymptoticMorphism A B) (g : B →⋆ₙₐ[ℂ] C) :
+    (φ.postcomp g).toNonUnitalStarAlgHom = (AsymptoticAlgebra.map g).comp φ.toNonUnitalStarAlgHom :=
   NonUnitalStarAlgHom.ext fun _ ↦ by
-    rw [NonUnitalStarAlgHom.comp_apply, toAsymptoticHom_apply, toAsymptoticHom_apply,
+    rw [NonUnitalStarAlgHom.comp_apply, toNonUnitalStarAlgHom_apply, toNonUnitalStarAlgHom_apply,
       AsymptoticAlgebra.map_mk]
     exact congrArg _ (BoundedContinuousFunction.ext fun _ ↦ by simp)
 
@@ -410,9 +424,36 @@ theorem precomp_apply (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A)
     (a : A') : φ.precomp g t a = φ t (g a) := (rfl)
 
 @[simp]
-theorem toAsymptoticHom_precomp (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A) :
-    (φ.precomp g).toAsymptoticHom = φ.toAsymptoticHom.comp g :=
-  NonUnitalStarAlgHom.ext fun _ ↦ congrArg AsymptoticAlgebra.mk (by ext t; rfl)
+theorem toNonUnitalStarAlgHom_precomp (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A) :
+    (φ.precomp g).toNonUnitalStarAlgHom = φ.toNonUnitalStarAlgHom.comp g :=
+  NonUnitalStarAlgHom.ext fun _ ↦ congrArg AsymptoticAlgebra.mk (by ext t; simp)
+
+@[simp]
+theorem postcomp_id (φ : AsymptoticMorphism A B) : φ.postcomp (.id ℂ B) = φ := by
+  ext
+  simp
+
+theorem postcomp_postcomp {D : Type*} [NonUnitalCStarAlgebra D] (φ : AsymptoticMorphism A B)
+    (g : B →⋆ₙₐ[ℂ] C) (g' : C →⋆ₙₐ[ℂ] D) :
+    (φ.postcomp g).postcomp g' = φ.postcomp (g'.comp g) := by
+  ext
+  simp
+
+@[simp]
+theorem precomp_id (φ : AsymptoticMorphism A B) : φ.precomp (.id ℂ A) = φ := by
+  ext
+  simp
+
+theorem precomp_precomp {A'' : Type*} [NonUnitalCStarAlgebra A''] (φ : AsymptoticMorphism A B)
+    (g : A' →⋆ₙₐ[ℂ] A) (g' : A'' →⋆ₙₐ[ℂ] A') :
+    (φ.precomp g).precomp g' = φ.precomp (g.comp g') := by
+  ext
+  simp
+
+theorem precomp_postcomp (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A) (g' : B →⋆ₙₐ[ℂ] C) :
+    (φ.precomp g).postcomp g' = (φ.postcomp g').precomp g := by
+  ext
+  simp
 
 theorem Equivalent.postcomp (h : φ.Equivalent ψ) (g : B →⋆ₙₐ[ℂ] C) :
     (φ.postcomp g).Equivalent (ψ.postcomp g) := fun a ↦ by

@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Bounded sets and functions at infinity in a seminormed group
@@ -157,17 +159,11 @@ theorem _root_.Continuous.exists_forall_norm_le_of_eventually_eq {α F : Type*} 
 /-- A continuous function on `[a, ∞)`, in a linear order with compact closed intervals, into a
 seminormed group which is eventually bounded at `+∞` is bounded. -/
 theorem _root_.Continuous.exists_forall_norm_le_of_eventually_le {α F : Type*} [TopologicalSpace α]
-    [LinearOrder α] [CompactIccSpace α] [ClosedIciTopology α] [SeminormedAddGroup F] {a : α}
-    {f : Set.Ici a → F} (hf : Continuous f) {M : ℝ} (h : ∀ᶠ t in atTop, ‖f t‖ ≤ M) :
-    ∃ C, ∀ t, ‖f t‖ ≤ C := by
-  obtain ⟨T, hT⟩ := eventually_atTop.1 h
-  have hK : IsCompact (Subtype.val ⁻¹' Set.Icc a (T : α) : Set (Set.Ici a)) :=
-    isClosed_Ici.isClosedEmbedding_subtypeVal.isCompact_preimage isCompact_Icc
-  obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
-  refine ⟨max M N, fun t ↦ ?_⟩
-  rcases le_total T t with ht | ht
-  · exact (hT t ht).trans (le_max_left _ _)
-  · exact (hN t ⟨t.property, ht⟩).trans (le_max_right _ _)
+    [LinearOrder α] [CompactIccSpace α] [SeminormedAddCommGroup F] {a : α} {f : Set.Ici a → F}
+    (hf : Continuous f) {M : ℝ} (h : ∀ᶠ t in atTop, ‖f t‖ ≤ M) : ∃ C, ∀ t, ‖f t‖ ≤ C := by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 <| hf.isBounded_range_iff_isBigO.2 <|
+    ((Asymptotics.isBigO_one_iff ℝ).2 (isBoundedUnder_of_eventually_le h)).mono cocompact_le_atTop
+  exact ⟨C, fun t ↦ hC _ (Set.mem_range_self t)⟩
 
 variable {E : Type*} [SeminormedAddGroup E] {g : E → ℝ}
 
