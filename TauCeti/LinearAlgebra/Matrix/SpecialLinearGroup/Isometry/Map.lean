@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
 # Special isometry groups under change of rings
@@ -33,12 +34,9 @@ variable {n K L M : Type*} [Fintype n] [DecidableEq n] [CommRing K] [CommRing L]
 theorem map_mem_specialIsometryGroup (f : K →+* L) (hf : ∀ x, f (σ x) = τ (f x))
     (hQ : Q.map f = Q') {g : SpecialLinearGroup n K} (hg : g ∈ Q.specialIsometryGroup σ) :
     SpecialLinearGroup.map f g ∈ Q'.specialIsometryGroup τ := by
-  have hστ : ((g : Matrix n n K).map f).map τ = ((g : Matrix n n K).map σ).map f := by
-    ext i j
-    simp [hf]
-  rw [mem_specialIsometryGroup_iff] at hg ⊢
-  rw [SpecialLinearGroup.map_apply_coe, hστ, ← transpose_map, ← hQ,
-    ← Matrix.map_mul, ← Matrix.map_mul, hg]
+  rw [← toGL_mem_isometryGroup_iff] at hg ⊢
+  rw [SpecialLinearGroup.toGL_map]
+  exact map_mem_isometryGroup f hf hQ hg
 
 /-- The homomorphism of special isometry groups that applies `f` to the entries of a matrix. -/
 def specialIsometryGroupMap (f : K →+* L) (hf : ∀ x, f (σ x) = τ (f x)) (hQ : Q.map f = Q') :

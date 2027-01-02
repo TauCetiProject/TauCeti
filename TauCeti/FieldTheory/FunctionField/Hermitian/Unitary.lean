@@ -8,12 +8,12 @@ module
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Translation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Isometry
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.FunctionField.Hermitian.Genus
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -60,8 +60,9 @@ The proofs use that `x, y, 1` are linearly independent over `K`
 (`TauCeti.IsHermitianCoordinates.isIntegrallyClosedIn`). The first makes `(g v)₂` nonzero; the
 second makes `u` transcendental, since a constant `u = c` would give the relation
 `(g v)₀ = c (g v)₂`. For the kernel, an automorphism fixing `x` and `y` has `g v = d v` with
-`d = (g v)₂`; multiplication by `d` preserves the `K`-span of `x, y, 1`, so `d` is integral over
-`K` and hence a constant `c`, and independence gives `g = c · 1`.
+`d = (g v)₂`; the eigenvalue `d` of the matrix over `K` is integral over `K`
+(`Matrix.isIntegral_of_hasEigenvalue_map`) and hence a constant `c`, and independence gives
+`g = c · 1`.
 
 ## Main definitions
 
@@ -78,6 +79,9 @@ second makes `u` transcendental, since a constant `u = c` would give the relatio
   Hermitian form is `z₀ ^ (q + 1) - z₁ ^ q z₂ - z₂ ^ q z₁`.
 * `TauCeti.hermitianForm_map_mulVec`: the unitary group preserves the homogeneous Hermitian
   polynomial of degree `q + 1`.
+* `TauCeti.IsHermitianCoordinates.unitaryAutHom_apply_x` and
+  `TauCeti.IsHermitianCoordinates.unitaryAutHom_apply_y`: the action of `g` is the substitution
+  `(x, y) ↦ ((g⁻¹ v)₀ / (g⁻¹ v)₂, (g⁻¹ v)₁ / (g⁻¹ v)₂)`.
 * `TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_apply_x` and
   `TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_apply_y`: the inverse of the action of `g` is
   the substitution `(x, y) ↦ ((g v)₀ / (g v)₂, (g v)₁ / (g v)₂)`.
@@ -162,15 +166,12 @@ theorem hermitianForm_map_mulVec {A : Type*} [CommRing A] [Algebra K A] [ExpChar
           ((g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K A) *ᵥ z) 1 =
       z 0 ^ (p ^ n + 1) - z 1 ^ p ^ n * z 2 - z 2 ^ p ^ n * z 1 := by
   have hA := map_mem_isometryGroup (algebraMap K A) (τ := iterateFrobenius A p n)
-    (fun t ↦ by simp [iterateFrobenius_def]) hg
-  rw [mem_isometryGroup_iff, GeneralLinearGroup.val_map_apply, map_hermitianGramMatrix] at hA
+    (fun t ↦ by simp [iterateFrobenius_def]) (map_hermitianGramMatrix _)
+    (mem_isometryGroup_iff.mpr (mem_hermitianUnitaryGroup_iff.mp hg))
+  rw [mem_isometryGroup_iff, GeneralLinearGroup.val_map_apply] at hA
   rw [← iterateFrobenius_comp_dotProduct_hermitianGramMatrix_mulVec,
     ← iterateFrobenius_comp_dotProduct_hermitianGramMatrix_mulVec,
     comp_mulVec_dotProduct_mulVec_mulVec hA]
-
-section Field
-
-variable {K : Type*} [Field K] {p n : ℕ} [ExpChar K p]
 
 /-- **The unitary matrix of a translation**: for `a ^ (q ^ 2) = a` and `b ^ q + b = a ^ (q + 1)`,
 `q = p ^ n`, the matrix `!![1, 0, a; a ^ q, 1, b; 0, 0, 1]` of determinant one lies in the unitary
@@ -179,21 +180,23 @@ group of the Hermitian curve. Pullback along it, that is, the inverse of its act
 `y ↦ y + a ^ q x + b`
 (`TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_unitaryTranslation`). -/
 noncomputable def unitaryTranslation {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) : hermitianUnitaryGroup K p n :=
-  ⟨GeneralLinearGroup.mkOfDetNeZero !![1, 0, a; a ^ p ^ n, 1, b; 0, 0, 1]
-    (by simp [det_fin_three]), by
-    have hq : p ^ n ≠ 0 := (expChar_pow_pos K p n).ne'
-    have ha' : (a ^ p ^ n) ^ p ^ n = a := pow_pow_eq_self_of_pow_sq_eq_self ha
-    rw [mem_hermitianUnitaryGroup_iff, GeneralLinearGroup.val_mkOfDetNeZero]
-    have hmap : ((!![1, 0, a; a ^ p ^ n, 1, b; 0, 0, 1] : Matrix (Fin 3) (Fin 3) K).map
-        (iterateFrobenius K p n))ᵀ = !![1, a, 0; 0, 1, 0; a ^ p ^ n, b ^ p ^ n, 1] := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [iterateFrobenius_def, ha', zero_pow hq]
-    rw [hmap, hermitianGramMatrix_def]
-    -- Compare entries; only the `(2, 2)` entry uses the condition `hb` on `(a, b)`.
+    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) : hermitianUnitaryGroup K p n := by
+  let g : SpecialLinearGroup (Fin 3) K :=
+    ⟨!![1, 0, a; a ^ p ^ n, 1, b; 0, 0, 1], by simp [det_fin_three]⟩
+  refine ⟨SpecialLinearGroup.toGL g, ?_⟩
+  have hq : p ^ n ≠ 0 := (expChar_pow_pos K p n).ne'
+  have ha' : (a ^ p ^ n) ^ p ^ n = a := pow_pow_eq_self_of_pow_sq_eq_self ha
+  rw [mem_hermitianUnitaryGroup_iff, SpecialLinearGroup.coe_GL_coe_matrix]
+  dsimp only [g]
+  have hmap : ((!![1, 0, a; a ^ p ^ n, 1, b; 0, 0, 1] : Matrix (Fin 3) (Fin 3) K).map
+      (iterateFrobenius K p n))ᵀ = !![1, a, 0; 0, 1, 0; a ^ p ^ n, b ^ p ^ n, 1] := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp
-    linear_combination -hb⟩
+    fin_cases i <;> fin_cases j <;> simp [iterateFrobenius_def, ha', zero_pow hq]
+  rw [hmap, hermitianGramMatrix_def]
+  -- Compare entries; only the `(2, 2)` entry uses the condition `hb` on `(a, b)`.
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+  linear_combination -hb
 
 /-- The matrix of `TauCeti.unitaryTranslation ha hb` is `!![1, 0, a; a ^ q, 1, b; 0, 0, 1]`. -/
 @[simp]
@@ -201,9 +204,7 @@ theorem coe_unitaryTranslation {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
     (((unitaryTranslation ha hb : hermitianUnitaryGroup K p n) : GL (Fin 3) K) :
       Matrix (Fin 3) (Fin 3) K) = !![1, 0, a; a ^ p ^ n, 1, b; 0, 0, 1] :=
-  GeneralLinearGroup.val_mkOfDetNeZero _ _
-
-end Field
+  SpecialLinearGroup.coe_GL_coe_matrix _
 
 namespace IsHermitianCoordinates
 
@@ -347,6 +348,26 @@ theorem unitaryAutHom_symm_apply_y (g : hermitianUnitaryGroup K p n) :
   rw [unitaryAutHom_symm_apply]
   exact h.projectiveAlgHom_apply hq g 1
 
+/-- The action of `g` sends `x` to `(g⁻¹ v)₀ / (g⁻¹ v)₂`, where `v = (x, y, 1)`. -/
+@[simp]
+theorem unitaryAutHom_apply_x (g : hermitianUnitaryGroup K p n) :
+    h.unitaryAutHom hq g x =
+      (((g⁻¹ : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 0 /
+        (((g⁻¹ : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ
+          ![x, y, 1]) 2 := by
+  simpa only [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_symm, Subgroup.coe_inv] using
+    h.unitaryAutHom_symm_apply_x hq g⁻¹
+
+/-- The action of `g` sends `y` to `(g⁻¹ v)₁ / (g⁻¹ v)₂`, where `v = (x, y, 1)`. -/
+@[simp]
+theorem unitaryAutHom_apply_y (g : hermitianUnitaryGroup K p n) :
+    h.unitaryAutHom hq g y =
+      (((g⁻¹ : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 1 /
+        (((g⁻¹ : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ
+          ![x, y, 1]) 2 := by
+  simpa only [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_symm, Subgroup.coe_inv] using
+    h.unitaryAutHom_symm_apply_y hq g⁻¹
+
 /-- **The kernel of the action**: the pullback along `g` is the identity exactly when `g` is a
 scalar matrix. -/
 private theorem projectiveAlgHom_eq_id_iff (g : hermitianUnitaryGroup K p n) :
@@ -364,19 +385,16 @@ private theorem projectiveAlgHom_eq_id_iff (g : hermitianUnitaryGroup K p n) :
       have := h.projectiveAlgHom_apply hq g i
       rw [hφ, AlgHom.id_apply] at this
       rw [this, mul_div_cancel₀ _ h2]
-    -- `d = (g v)₂` is integral: multiplication by `d` preserves the span of `x, y, 1`.
+    -- `d = (g v)₂` is an eigenvalue of a matrix over `K`, hence integral over `K`.
     have hd : IsIntegral K (w 2) := by
-      refine isIntegral_of_smul_mem_submodule (Submodule.span K (Set.range ![x, y, 1]))
-        ((Submodule.ne_bot_iff _).mpr ⟨1, Submodule.subset_span ⟨2, rfl⟩, one_ne_zero⟩)
-        (Submodule.fg_span (Set.finite_range _)) (w 2) fun m hm ↦ ?_
-      induction hm using Submodule.span_induction with
-      | mem m hm =>
-        obtain ⟨i, rfl⟩ := hm
-        rw [smul_eq_mul, ← hwv, hrow]
-        exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-      | zero => simp
-      | add m m' _ _ hm hm' => exact (smul_add (w 2) m m').symm ▸ add_mem hm hm'
-      | smul a m _ hm => exact (smul_comm (w 2) a m).symm ▸ Submodule.smul_mem _ a hm
+      have hv : ![x, y, 1] ≠ (0 : Fin 3 → F) := by
+        intro hv
+        simpa using congrFun hv 2
+      apply isIntegral_of_hasEigenvalue_map (M := M)
+      apply Module.End.hasEigenvalue_of_hasEigenvector (x := ![x, y, 1])
+      refine ⟨Module.End.mem_eigenspace_iff.mpr ?_, hv⟩
+      ext i
+      simpa only [mulVecLin_apply, Pi.smul_apply, smul_eq_mul] using hwv i
     have := h.isIntegrallyClosedIn hq
     obtain ⟨c, hc⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hd
     refine ⟨c, ?_⟩
@@ -437,7 +455,7 @@ theorem hermitianTranslations_le_range_unitaryAutHom :
   intro σ hσ
   obtain ⟨a, b, ha, hb, rfl⟩ := h.exists_translation_eq hq hσ
   exact ⟨(unitaryTranslation ha hb)⁻¹, by
-    rw [map_inv]
+    rw [map_inv, AlgEquiv.aut_inv]
     exact h.unitaryAutHom_symm_unitaryTranslation hq ha hb⟩
 
 end Action

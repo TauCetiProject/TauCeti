@@ -33,6 +33,7 @@ isometry with entries in `K` also preserves the form over every `K`-algebra on w
 ## Main results
 
 * `Matrix.mem_isometryGroup_iff`: the defining matrix equation.
+* `Matrix.isometryGroup_starRingEnd`: for the conjugation of a star ring, this is `unitaryGroupOf`.
 * `Matrix.map_mem_isometryGroup`: change of rings along a homomorphism intertwining the twists.
 
 ## References
@@ -64,13 +65,22 @@ theorem mem_isometryGroup_iff {g : GL n K} :
     g ∈ Q.isometryGroup σ ↔ ((g : Matrix n n K).map σ)ᵀ * Q * g = Q :=
   mk_one_mem_similitudeGroupOf_iff
 
+/-- For the conjugation of a star ring, the isometry group is the unitary group of the form. -/
+theorem isometryGroup_starRingEnd [StarRing K] (Q : Matrix n n K) :
+    Q.isometryGroup (starRingEnd K) = unitaryGroupOf Q := by
+  ext g
+  rw [mem_isometryGroup_iff, mem_unitaryGroupOf_iff, transpose_map_starRingEnd,
+    star_eq_conjTranspose]
+
 /-- **Change of rings.** Applying a ring homomorphism `f` with `f ∘ σ = τ ∘ f` to the entries of
-an isometry of `Q` gives an isometry of `Q.map f` for the twist `τ`. -/
-theorem map_mem_isometryGroup {τ : L →+* L} (f : K →+* L) (hf : ∀ x, f (σ x) = τ (f x))
+an isometry of `Q` gives an isometry of `Q' = Q.map f` for the twist `τ`. -/
+theorem map_mem_isometryGroup {τ : L →+* L} {Q' : Matrix n n L}
+    (f : K →+* L) (hf : ∀ x, f (σ x) = τ (f x)) (hQ : Q.map f = Q')
     {g : GL n K} (hg : g ∈ Q.isometryGroup σ) :
-    GeneralLinearGroup.map f g ∈ (Q.map f).isometryGroup τ := by
-  have hmap := (similitudeGroupOf.map f f (fun _ ↦ rfl) hf rfl
-    (⟨(g, 1), hg⟩ : similitudeGroupOf K σ Q)).property
+    GeneralLinearGroup.map f g ∈ Q'.isometryGroup τ := by
+  have hmap := (similitudeGroupOf.map f f (fun _ ↦ rfl) hf hQ
+    (⟨(g, 1), mk_one_mem_similitudeGroupOf_iff.mpr (mem_isometryGroup_iff.mp hg)⟩ :
+      similitudeGroupOf K σ Q)).property
   rw [mem_isometryGroup_iff, ← mk_one_mem_similitudeGroupOf_iff (K := L)]
   simpa only [similitudeGroupOf.coe_map, map_one] using hmap
 
