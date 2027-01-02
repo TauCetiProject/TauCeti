@@ -62,7 +62,7 @@ theorem JointlyFaithfullyFlat.cech_eq_iff (hf : JointlyFaithfullyFlat f) (hP : P
   let : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
   have : IsAdicComplete P.idealOfDefinition A := hP.isAdicComplete
   have (i : ι) : IsAdicComplete P.idealOfDefinition (S i) :=
-    (f i).isAdicComplete_of_bounded ((hf.isFlat i).isBounded hP)
+    (f i).isAdicComplete_of_isBounded ((hf.isFlat i).isBounded hP)
   refine ⟨fun h ↦ ?_, fun ⟨a, ha, _⟩ i j ↦ ?_⟩
   · simpa only [RingHom.algebraMap_toAlgebra, coe_toRingHom] using
       Ideal.existsUnique_of_adicCompletion_eq_pi P.idealOfDefinition
@@ -77,23 +77,23 @@ family over a bounded prism `(A, I)`, sections of the quotients `S i/J i` match 
 completed overlaps modulo `I` exactly when they come from a unique element of `A/I`. -/
 theorem JointlyFaithfullyFlat.cech_quotient_eq_iff (hf : JointlyFaithfullyFlat f)
     (hP : P.IsBounded) (b : ∀ i, S i ⧸ (U i).ideal) :
-    (∀ i j, (f i).quotientTo ((f i).cechLeft (f j)) (b i) =
-      (f j).quotientTo ((f i).cechRight (f j)) (b j)) ↔
+    (∀ i j, (f i).quotientMap ((f i).cechLeft (f j)) (b i) =
+      (f j).quotientMap ((f i).cechRight (f j)) (b j)) ↔
       ∃! a : A ⧸ P.ideal, ∀ i, (f i).reductionMap a = b i := by
   let : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
   have := hP.isAdicComplete_quotient
   have (i : ι) : IsAdicComplete P.idealOfDefinition (S i ⧸ P.ideal.map (algebraMap A (S i))) :=
-    (f i).isAdicComplete_quotient_of_bounded ((hf.isFlat i).isBounded hP)
+    (f i).isAdicComplete_quotient_of_isBounded ((hf.isFlat i).isBounded hP)
   refine ⟨?_, fun ⟨a, ha, _⟩ i j ↦ ?_⟩
   · choose x hx using fun i ↦ Ideal.Quotient.mk_surjective (b i)
     intro h
-    simp only [← hx, reductionMap_eq_iff, quotientTo_mk, cechLeft_apply, cechRight_apply] at h ⊢
+    simp only [← hx, reductionMap_eq_iff, quotientMap_mk, cechLeft_apply, cechRight_apply] at h ⊢
     exact Ideal.existsUnique_quotient_of_adicCompletion_eq_pi P.idealOfDefinition P.ideal
       (fun n ↦ hf.faithfullyFlat_quotient_tensorProduct_pi
         (fun i ↦ (RingHom.algebraMap_toAlgebra (f i).toRingHom).symm)
         (le_sup_left : P.idealOfDefinition ^ n ≤ _ ⊔ P.ideal)) x
       fun i j ↦ Ideal.Quotient.eq.mp (h i j)
-  · rw [← ha i, ← ha j, quotientTo_reductionMap, quotientTo_reductionMap]
+  · rw [← ha i, ← ha j, quotientMap_reductionMap, quotientMap_reductionMap]
 
 end Family
 
@@ -111,7 +111,7 @@ theorem IsFaithfullyFlat.cech_eq_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat)
 /-- **Descent of Hodge–Tate sections along a faithfully flat map** of prisms with bounded source. -/
 theorem IsFaithfullyFlat.cech_quotient_eq_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat)
     (hP : P.IsBounded) (b : B ⧸ Q.ideal) :
-    f.quotientTo (f.cechLeft f) b = f.quotientTo (f.cechRight f) b ↔
+    f.quotientMap (f.cechLeft f) b = f.quotientMap (f.cechRight f) b ↔
       ∃! a : A ⧸ P.ideal, f.reductionMap a = b := by
   simpa only [forall_const] using
     (jointlyFaithfullyFlat_iff_of_unique (f := fun _ : Unit ↦ f)).2 hf

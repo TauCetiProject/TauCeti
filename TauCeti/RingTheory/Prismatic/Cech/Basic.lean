@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Prismatic.Hom
 
 For maps of prisms `f : (A, I) → (B, J)` and `g : (A, I) → (C, K)`, the overlap of `f` and `g` is
 the completed tensor product `D` of `B` and `C` over `A` along `(p, I)`
-(`Ideal.completedTensorProduct`). The maps `f.cechLeft g : B → D` and `f.cechRight g : C → D` are
+(`Ideal.CompletedTensorProduct`). The maps `f.cechLeft g : B → D` and `f.cechRight g : C → D` are
 the `A`-algebra maps `b ↦ b ⊗ 1` and `c ↦ 1 ⊗ c`. Two sections `b : B` and `c : C` *match* when they
 have the same image in `D`. No boundedness is required to define these maps, and `D` is only a ring
 here; `TauCeti.RingTheory.Prismatic.Cech.Pushout` makes it a prism.
@@ -50,7 +50,7 @@ namespace Hom
 noncomputable def cechLeft (f : Hom P Q) (g : Hom P R) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
-    B →ₐ[A] P.idealOfDefinition.completedTensorProduct B C := by
+    B →ₐ[A] P.idealOfDefinition.CompletedTensorProduct B C := by
   let := f.toRingHom.toAlgebra
   let := g.toRingHom.toAlgebra
   exact (IsScalarTower.toAlgHom A (B ⊗[A] C) _).comp includeLeft
@@ -59,7 +59,7 @@ noncomputable def cechLeft (f : Hom P Q) (g : Hom P R) :
 noncomputable def cechRight (f : Hom P Q) (g : Hom P R) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
-    C →ₐ[A] P.idealOfDefinition.completedTensorProduct B C := by
+    C →ₐ[A] P.idealOfDefinition.CompletedTensorProduct B C := by
   let := f.toRingHom.toAlgebra
   let := g.toRingHom.toAlgebra
   exact (IsScalarTower.toAlgHom A (B ⊗[A] C) _).comp includeRight
@@ -69,7 +69,7 @@ noncomputable def cechRight (f : Hom P Q) (g : Hom P R) :
 theorem cechLeft_apply (f : Hom P Q) (g : Hom P R) (b : B) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
-    f.cechLeft g b = algebraMap (B ⊗[A] C) (P.idealOfDefinition.completedTensorProduct B C)
+    f.cechLeft g b = algebraMap (B ⊗[A] C) (P.idealOfDefinition.CompletedTensorProduct B C)
       (b ⊗ₜ[A] (1 : C)) := by
   simp only [cechLeft, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, includeLeft_apply]
 
@@ -78,7 +78,7 @@ theorem cechLeft_apply (f : Hom P Q) (g : Hom P R) (b : B) :
 theorem cechRight_apply (f : Hom P Q) (g : Hom P R) (c : C) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
-    f.cechRight g c = algebraMap (B ⊗[A] C) (P.idealOfDefinition.completedTensorProduct B C)
+    f.cechRight g c = algebraMap (B ⊗[A] C) (P.idealOfDefinition.CompletedTensorProduct B C)
       ((1 : B) ⊗ₜ[A] c) := by
   simp only [cechRight, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, includeRight_apply]
 

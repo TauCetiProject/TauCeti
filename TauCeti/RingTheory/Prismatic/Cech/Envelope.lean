@@ -58,7 +58,7 @@ theorem exists_isEnvelope_tensorProduct_hom_completedTensorProduct
     letI := g.toRingHom.toAlgebra
     letI := tensorProduct p f.isDeltaMap_algebraMap g.isDeltaMap_algebraMap
     let T := B ⊗[A] C
-    let D := P.idealOfDefinition.completedTensorProduct B C
+    let D := P.idealOfDefinition.CompletedTensorProduct B C
     ∃ (E : Type u) (_ : CommRing E) (_ : DeltaRing p E) (_ : Algebra T E) (W : Prism p E),
       IsEnvelope.{u,u,u} (P.ideal.map (algebraMap A T)) W ∧ W.IsOrientable ∧
       ∃ (_ : DeltaRing p D) (V : Prism p D) (k : Hom W V), V.IsBounded ∧
@@ -70,8 +70,10 @@ theorem exists_isEnvelope_tensorProduct_hom_completedTensorProduct
   have hg' : IsDeltaMap p (algebraMap A C) := g.isDeltaMap_algebraMap
   let := tensorProduct p hf' hg'
   let T := B ⊗[A] C
-  let D := P.idealOfDefinition.completedTensorProduct B C
-  have hi : IsDeltaMap p (algebraMap B T) := isDeltaMap_includeLeft_tensorProduct hf' hg'
+  let D := P.idealOfDefinition.CompletedTensorProduct B C
+  have hB : algebraMap B T = includeLeftRingHom := by
+    rw [algebraMap_def, Algebra.algebraMap_self, RingHom.comp_id]
+  have hi : IsDeltaMap p (algebraMap B T) := hB ▸ isDeltaMap_includeLeft_tensorProduct hf' hg'
   have hJ : Q.ideal.map (algebraMap B T) = P.ideal.map (algebraMap A T) := by
     rw [← f.map_ideal_algebraMap (RingHom.algebraMap_toAlgebra _).symm,
       Ideal.map_algebraMap_map_algebraMap]
@@ -81,7 +83,7 @@ theorem exists_isEnvelope_tensorProduct_hom_completedTensorProduct
     have := Q.isOrientable_iff.mp ho
     infer_instance
   obtain ⟨_, V, _, _, hv, _, hvI, _, _, _, ht, -⟩ :=
-    f.exists_bounded_pushout.{u,u,u} g hb ho hg
+    f.exists_bounded_pushout.{u,u,u} g hb hg
   have hle : (P.ideal.map (algebraMap A T)).map (algebraMap T D) ≤ V.ideal := by
     rw [Ideal.map_algebraMap_map_algebraMap, hvI]
   have hAT : IsDeltaMap p (algebraMap A T) :=

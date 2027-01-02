@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.DeltaRing.TensorProduct.Basic
 # Completed tensor products of `δ`-rings
 
 Let `A → B` and `A → C` be `δ`-maps and let `J` be an ideal of `A` whose extension to `B ⊗[A] C`
-contains `p`. The completed tensor product `J.completedTensorProduct B C` carries the `δ`-structure
+contains `p`. The completed tensor product `J.CompletedTensorProduct B C` carries the `δ`-structure
 of the completion (`TauCeti.DeltaRing.adicCompletion`) of the pushout `B ⊗[A] C` of `δ`-rings. A
 pair of `δ`-maps out of `B` and `C` that agree on `A` and carry `J` into the ideal of a complete
 `δ`-ring extends to a `δ`-map out of the completed tensor product. When `J` is finitely generated
@@ -53,8 +53,8 @@ theorem exists_isDeltaMap_completedTensorProduct
     (hle : J.map (a.comp (algebraMap A B)) ≤ L) :
     letI := tensorProduct p hf hg
     letI := DeltaRing.adicCompletion hp
-    let φ := algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)
-    ∃ q : J.completedTensorProduct B C →+* E, IsDeltaMap p q ∧
+    let φ := algebraMap (B ⊗[A] C) (J.CompletedTensorProduct B C)
+    ∃ q : J.CompletedTensorProduct B C →+* E, IsDeltaMap p q ∧
       q.comp (φ.comp includeLeftRingHom) = a ∧ q.comp (φ.comp includeRight.toRingHom) = b := by
   let := tensorProduct p hf hg
   let := DeltaRing.adicCompletion hp
@@ -81,8 +81,8 @@ theorem existsUnique_isDeltaMap_completedTensorProduct (hJ : J.FG)
     (hle : J.map (a.comp (algebraMap A B)) ≤ L) :
     letI := tensorProduct p hf hg
     letI := DeltaRing.adicCompletion hp
-    let φ := algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)
-    ∃! q : J.completedTensorProduct B C →+* E, IsDeltaMap p q ∧
+    let φ := algebraMap (B ⊗[A] C) (J.CompletedTensorProduct B C)
+    ∃! q : J.CompletedTensorProduct B C →+* E, IsDeltaMap p q ∧
       q.comp (φ.comp includeLeftRingHom) = a ∧ q.comp (φ.comp includeRight.toRingHom) = b := by
   let := tensorProduct p hf hg
   let := DeltaRing.adicCompletion hp
@@ -90,11 +90,11 @@ theorem existsUnique_isDeltaMap_completedTensorProduct (hJ : J.FG)
     exists_isDeltaMap_completedTensorProduct hf hg hp ha hb hab hle
   refine ⟨q, ⟨hq, hqa, hqb⟩, fun r ⟨_, hra, hrb⟩ ↦ ?_⟩
   -- A map out of the completion that restricts to `a` on `B` carries the extension of `J` into `L`.
-  have hcont {s : J.completedTensorProduct B C →+* E} (hs : s.comp
-      ((algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)).comp includeLeftRingHom) = a) :
+  have hcont {s : J.CompletedTensorProduct B C →+* E} (hs : s.comp
+      ((algebraMap (B ⊗[A] C) (J.CompletedTensorProduct B C)).comp includeLeftRingHom) = a) :
       (J.map (algebraMap A (B ⊗[A] C))).map
-        (algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)) ≤ L.comap s := by
-    have h : (s.comp (algebraMap (B ⊗[A] C) (J.completedTensorProduct B C))).comp
+        (algebraMap (B ⊗[A] C) (J.CompletedTensorProduct B C)) ≤ L.comap s := by
+    have h : (s.comp (algebraMap (B ⊗[A] C) (J.CompletedTensorProduct B C))).comp
         (algebraMap A (B ⊗[A] C)) = a.comp (algebraMap A B) := 
       RingHom.ext fun x ↦ by
         simpa only [RingHom.comp_apply, includeLeftRingHom_apply, algebraMap_apply] using

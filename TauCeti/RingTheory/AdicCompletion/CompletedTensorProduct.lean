@@ -20,7 +20,11 @@ algebra structures, and the API of `AdicCompletion`, apply to it.
 
 ## Main definitions
 
-* `Ideal.completedTensorProduct`: the `J`-adic completion of `B ⊗[A] C`.
+* `Ideal.CompletedTensorProduct`: the `J`-adic completion of `B ⊗[A] C`.
+
+## Main results
+
+* `Ideal.algebraMap_completedTensorProduct_left`: its structure map over `B` is `b ↦ b ⊗ 1`.
 -/
 
 public section
@@ -33,8 +37,19 @@ variable {A : Type*} [CommRing A]
 
 /-- The completed tensor product of two `A`-algebras: the completion of `B ⊗[A] C` along the
 extension of the ideal `J` of `A`. -/
-abbrev completedTensorProduct (J : Ideal A) (B C : Type*) [CommRing B] [CommRing C]
+abbrev CompletedTensorProduct (J : Ideal A) (B C : Type*) [CommRing B] [CommRing C]
     [Algebra A B] [Algebra A C] :=
   AdicCompletion (J.map (algebraMap A (B ⊗[A] C))) (B ⊗[A] C)
+
+/-- The structure map from `B` to the completed tensor product factors through `b ↦ b ⊗ 1`. -/
+theorem algebraMap_completedTensorProduct_left (J : Ideal A) (B C : Type*) [CommRing B]
+    [CommRing C] [Algebra A B] [Algebra A C] :
+    algebraMap B (J.CompletedTensorProduct B C) =
+      (algebraMap (B ⊗[A] C) (J.CompletedTensorProduct B C)).comp
+        Algebra.TensorProduct.includeLeftRingHom := by
+  ext b
+  rw [IsScalarTower.algebraMap_apply B (B ⊗[A] C), Algebra.TensorProduct.algebraMap_apply,
+    Algebra.algebraMap_self_apply, RingHom.comp_apply,
+    Algebra.TensorProduct.includeLeftRingHom_apply]
 
 end Ideal

@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DeltaRing.TensorProduct.Basic
 public import TauCeti.RingTheory.Prismatic.Cech.Basic
 public import TauCeti.RingTheory.Prismatic.Flat.Basic
-public import TauCeti.RingTheory.Prismatic.Orientation
 import TauCeti.RingTheory.DeltaRing.TensorProduct.Completion
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Prismatic.Bounded.Basic
@@ -18,13 +17,13 @@ import TauCeti.RingTheory.Prismatic.Flat.TensorProduct
 /-!
 # Pushouts of bounded prisms along flat maps
 
-Let `(A, I) → (B, J)` be a map to an orientable bounded prism and `(A, I) → (C, K)` a flat map of
-prisms. The `(p, I)`-adic completion of `B ⊗[A] C` is an orientable bounded prism, and it is the
-pushout of the two maps among bounded prisms.
+Let `(A, I) → (B, J)` be a map to a bounded prism and `(A, I) → (C, K)` a flat map of prisms. The
+`(p, I)`-adic completion of `B ⊗[A] C` is a bounded prism, and it is the pushout of the two maps
+among bounded prisms.
 
 Flatness modulo each power of `(p, I)` survives base change from `A` to `B`, although `B ⊗[A] C`
-need not be flat over `B`. Consequently a generator of `J` stays regular on the completion, and the
-quotient by this generator has bounded `p`-power torsion. The universal property is that of the
+need not be flat over `B`. Consequently the completion has no `J`-torsion, and its quotient by the
+extension of `J` has bounded `p`-power torsion. The universal property is that of the
 completed tensor product of `δ`-rings.
 
 ## Main results
@@ -55,19 +54,18 @@ variable {A C : Type u} {B : Type*} [CommRing A] [CommRing B] [CommRing C] [Delt
 
 namespace Hom
 
-/-- **Bounded pushout along a flat map.** Let `f : (A, I) → (B, J)` be a map to an orientable
-bounded prism, not assumed flat, and `g : (A, I) → (C, K)` a flat map of prisms. The `(p, I)`-adic
-completion `D` of `B ⊗[A] C` carries a `δ`-structure for which `B ⊗[A] C → D` is a `δ`-map, and
-`(D, I D)` is an orientable bounded prism. With the maps `f.cechLeft g` and `f.cechRight g` it is
-the pushout of `f` and `g` among bounded prisms. -/
-theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
-    (hb : Q.IsBounded) (ho : Q.IsOrientable) (hg : g.IsFlat) :
+/-- **Bounded pushout along a flat map.** Let `f : (A, I) → (B, J)` be a map to a bounded prism, not
+assumed flat, and `g : (A, I) → (C, K)` a flat map of prisms. The `(p, I)`-adic completion `D` of
+`B ⊗[A] C` carries a `δ`-structure for which `B ⊗[A] C → D` is a `δ`-map, and `(D, I D)` is a
+bounded prism, orientable if `(B, J)` is. With the maps `f.cechLeft g` and `f.cechRight g` it is the
+pushout of `f` and `g` among bounded prisms. -/
+theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R) (hb : Q.IsBounded) (hg : g.IsFlat) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
     letI := tensorProduct p f.isDeltaMap_algebraMap g.isDeltaMap_algebraMap
-    let D := P.idealOfDefinition.completedTensorProduct B C
+    let D := P.idealOfDefinition.CompletedTensorProduct B C
     ∃ (_ : DeltaRing p D) (U : Prism p D) (i : Hom Q U) (j : Hom R U),
-      U.IsBounded ∧ U.IsOrientable ∧ U.ideal = P.ideal.map (algebraMap A D) ∧
+      U.IsBounded ∧ (Q.IsOrientable → U.IsOrientable) ∧ U.ideal = P.ideal.map (algebraMap A D) ∧
       i.toRingHom = (f.cechLeft g).toRingHom ∧ j.toRingHom = (f.cechRight g).toRingHom ∧
       i.comp f = j.comp g ∧ IsDeltaMap p (algebraMap (B ⊗[A] C) D) ∧
       ∀ {E : Type w} [CommRing E] [DeltaRing p E] (V : Prism p E), V.IsBounded →
@@ -80,7 +78,7 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
   let := tensorProduct p hf' hg'
   let J := P.idealOfDefinition
   let T := B ⊗[A] C
-  let D := J.completedTensorProduct B C
+  let D := J.CompletedTensorProduct B C
   let φ := algebraMap T D
   have hK : Q.idealOfDefinition.map (algebraMap B T) = J.map (algebraMap A T) := by
     rw [← f.map_idealOfDefinition_algebraMap (RingHom.algebraMap_toAlgebra _).symm,
@@ -90,17 +88,18 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
     exact Submodule.mem_sup_left (Ideal.mem_span_singleton_self _)
   let := DeltaRing.adicCompletion hp
   have hc : IsDeltaMap p φ := isDeltaMap_algebraMap_adicCompletion hp
-  have hl := hc.comp (isDeltaMap_includeLeft_tensorProduct hf' hg')
+  let l : B →+* D := φ.comp includeLeftRingHom
+  let r : C →+* D := φ.comp includeRight.toRingHom
+  have hl : IsDeltaMap p l := hc.comp (isDeltaMap_includeLeft_tensorProduct hf' hg')
+  have hBD : algebraMap B D = l := J.algebraMap_completedTensorProduct_left B C
   obtain ⟨U, hu, hou, hI⟩ :=
-    hb.exists_prism_adicCompletion ho (hg.flat_quotient_tensorProduct f) hK hl
+    hb.exists_prism_adicCompletion (hg.flat_quotient_tensorProduct f) hK (hBD ▸ hl)
   have hI' : U.ideal = P.ideal.map (algebraMap A D) := by
     rw [hI, ← f.map_ideal_algebraMap (RingHom.algebraMap_toAlgebra _).symm,
       Ideal.map_algebraMap_map_algebraMap]
-  let l : B →+* D := φ.comp includeLeftRingHom
-  let r : C →+* D := φ.comp includeRight.toRingHom
-  have hcomm : l.comp f.toRingHom = r.comp g.toRingHom :=
-    congrArg (φ.comp ·) (includeLeftRingHom_comp_algebraMap (R := A) (A := B) (B := C))
-  let i : Hom Q U := ⟨l, hl, hI.ge⟩
+  have hcomm : l.comp f.toRingHom = r.comp g.toRingHom := RingHom.ext fun a ↦ by
+    simpa [l, r, φ, T, D, J] using f.cechLeft_map_eq_cechRight_map g a
+  let i : Hom Q U := ⟨l, hl, (hBD ▸ hI).ge⟩
   let j := Hom.ofComp g (i.comp f) r
     (hc.comp (isDeltaMap_includeRight_tensorProduct hf' hg'))
     (hcomm.symm.trans (comp_toRingHom i f).symm)

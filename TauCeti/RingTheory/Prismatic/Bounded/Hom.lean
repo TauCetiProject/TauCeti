@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Prismatic.Bounded.Basic
 public import TauCeti.RingTheory.Prismatic.Hom
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 
 /-!
 # Relative completeness of bounded prisms
@@ -24,7 +23,7 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
   [DeltaRing p A] [DeltaRing p B] {P : Prism p A} {Q : Prism p B}
 
 /-- The bounded target is complete over the source. -/
-theorem isAdicComplete_of_bounded (f : Hom P Q) (hQ : Q.IsBounded) :
+theorem isAdicComplete_of_isBounded (f : Hom P Q) (hQ : Q.IsBounded) :
     letI := f.toRingHom.toAlgebra
     IsAdicComplete P.idealOfDefinition B := by
   let := f.toRingHom.toAlgebra
@@ -33,7 +32,7 @@ theorem isAdicComplete_of_bounded (f : Hom P Q) (hQ : Q.IsBounded) :
   exact hQ.isAdicComplete
 
 /-- The Hodge–Tate quotient is complete over the source. -/
-theorem isAdicComplete_quotient_of_bounded (f : Hom P Q) (hQ : Q.IsBounded) :
+theorem isAdicComplete_quotient_of_isBounded (f : Hom P Q) (hQ : Q.IsBounded) :
     letI := f.toRingHom.toAlgebra
     IsAdicComplete P.idealOfDefinition (B ⧸ P.ideal.map (algebraMap A B)) := by
   let := f.toRingHom.toAlgebra

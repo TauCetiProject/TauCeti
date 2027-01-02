@@ -20,7 +20,7 @@ import TauCeti.RingTheory.TensorProduct.IncludeLeftSubRightPi
 Let `J` be an ideal of `A` and `S i` a finite family of `A`-algebras whose product is faithfully
 flat modulo every power of `J`; none of the `S i` has to be flat over `A`. Suppose that `A` is
 `J`-adically complete and every `S i` is `J`-adically separated. A family of elements `b i : S i`
-whose images agree in every completed tensor product `J.completedTensorProduct (S i) (S j)` comes
+whose images agree in every completed tensor product `J.CompletedTensorProduct (S i) (S j)` comes
 from a unique element of `A`.
 
 For a second ideal `K` the same holds for families in the quotients `S i ⧸ K S i`, matching modulo
@@ -90,8 +90,8 @@ theorem existsUnique_of_adicCompletion_eq_pi (J : Ideal A) [IsAdicComplete J A]
     [∀ i, IsHausdorff J (S i)]
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ J ^ n) ((A ⧸ J ^ n) ⊗[A] (∀ i, S i)))
     (b : ∀ i, S i)
-    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (b i ⊗ₜ[A] 1) =
-      algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (1 ⊗ₜ[A] b j)) :
+    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (J.CompletedTensorProduct (S i) (S j)) (b i ⊗ₜ[A] 1) =
+      algebraMap (S i ⊗[A] S j) (J.CompletedTensorProduct (S i) (S j)) (1 ⊗ₜ[A] b j)) :
     ∃! a : A, ∀ i, algebraMap A (S i) a = b i := by
   apply existsUnique_of_mem_smul J ⊥ _root_.id Function.surjective_id _ _ b _ _ _
   · intro n x y
@@ -117,9 +117,9 @@ theorem existsUnique_quotient_of_adicCompletion_eq_pi (J K : Ideal A)
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ (J ^ n ⊔ K))
       ((A ⧸ (J ^ n ⊔ K)) ⊗[A] (∀ i, S i)))
     (b : ∀ i, S i)
-    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (b i ⊗ₜ[A] 1) -
-      algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (1 ⊗ₜ[A] b j) ∈
-      K.map (algebraMap A (J.completedTensorProduct (S i) (S j)))) :
+    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (J.CompletedTensorProduct (S i) (S j)) (b i ⊗ₜ[A] 1) -
+      algebraMap (S i ⊗[A] S j) (J.CompletedTensorProduct (S i) (S j)) (1 ⊗ₜ[A] b j) ∈
+      K.map (algebraMap A (J.CompletedTensorProduct (S i) (S j)))) :
     ∃! a : A ⧸ K, ∀ i, algebraMap (A ⧸ K) (S i ⧸ K.map (algebraMap A (S i))) a =
       Ideal.Quotient.mk _ (b i) := by
   apply existsUnique_of_mem_smul J K (Ideal.Quotient.mk K) Ideal.Quotient.mk_surjective
@@ -153,8 +153,8 @@ theorem existsUnique_of_adicCompletion_eq (J : Ideal A) [IsAdicComplete J A]
     [IsHausdorff J B]
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ J ^ n) ((A ⧸ J ^ n) ⊗[A] B))
     (b : B)
-    (h : algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (b ⊗ₜ[A] 1) =
-      algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (1 ⊗ₜ[A] b)) :
+    (h : algebraMap (B ⊗[A] B) (J.CompletedTensorProduct B B) (b ⊗ₜ[A] 1) =
+      algebraMap (B ⊗[A] B) (J.CompletedTensorProduct B B) (1 ⊗ₜ[A] b)) :
     ∃! a : A, algebraMap A B a = b := by
   simpa only [forall_const] using
     existsUnique_of_adicCompletion_eq_pi (S := fun _ : Unit ↦ B) J (fun n ↦ by
@@ -167,9 +167,9 @@ theorem existsUnique_quotient_of_adicCompletion_eq (J K : Ideal A) [IsAdicComple
     [IsHausdorff J (B ⧸ K.map (algebraMap A B))]
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ (J ^ n ⊔ K)) ((A ⧸ (J ^ n ⊔ K)) ⊗[A] B))
     (b : B)
-    (h : algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (b ⊗ₜ[A] 1) -
-      algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (1 ⊗ₜ[A] b) ∈
-      K.map (algebraMap A (J.completedTensorProduct B B))) :
+    (h : algebraMap (B ⊗[A] B) (J.CompletedTensorProduct B B) (b ⊗ₜ[A] 1) -
+      algebraMap (B ⊗[A] B) (J.CompletedTensorProduct B B) (1 ⊗ₜ[A] b) ∈
+      K.map (algebraMap A (J.CompletedTensorProduct B B))) :
     ∃! a : A ⧸ K, algebraMap (A ⧸ K) (B ⧸ K.map (algebraMap A B)) a =
       Ideal.Quotient.mk _ b := by
   simpa only [forall_const] using
