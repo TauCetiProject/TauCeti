@@ -10,9 +10,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Tame
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.ResidueReduction
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.U1ClassGroup
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel.Scalar
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Twisted class sums on the finite adelic points of `U(1)`
@@ -40,6 +42,10 @@ reduction at `S`, so it is the product of residue characters at the places of `S
   `χ ∘ det` for a weight-zero tame character `χ` at `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_norm_le_norm_twistedClassSum`: the twisted class-sum
   bound.
+* `TauCeti.GlobalNumberFields.NormOneTameCharacter.exists_apply_ideleDivConj_ofFiniteIdele`: a
+  complex character of finite order of the norm-one class group `Cl_Q`
+  (`TauCeti.GlobalNumberFields.U1ClassGroup Q`) is `y ↦ ξ(y / star y)` for a weight-zero tame
+  character `ξ` of modulus `Q`.
 
 ## References
 
@@ -49,6 +55,9 @@ This follows `New.exists_norm_le_norm_twisted_classSum` and
 in `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean`, of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
+`NormOneTameCharacter.exists_apply_ideleDivConj_ofFiniteIdele` is the step of
+`New.Selmer.exists_tameChar_invAvatar_eq` in `grh/src/New/Congruences/Selmer/ClassSums.lean`
+there that reads a character of `U(1)(𝔸) ⧸ (rationalU1 ⊔ integralU1 I)` as a tame character.
 -/
 
 public section
@@ -145,3 +154,64 @@ theorem exists_norm_le_norm_twistedClassSum {F : Type*} [NormedField F] [IsUltra
   exact ⟨z, ξ, by simpa only [hξ] using hle⟩
 
 end TauCeti.finiteAdelicUnitaryGroup
+
+namespace TauCeti.GlobalNumberFields.NormOneTameCharacter
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+open finiteAdelicUnitaryGroup in
+/-- **Characters of `Cl_Q` come from tame characters.** A complex character `χ` of the norm-one
+class group `Cl_Q` with finitely many values is `y ↦ ξ(y / star y)` on the finite ideles, for a
+weight-zero tame character `ξ` of modulus `Q`. The finiteness hypothesis is only needed because
+`Cl_Q` is not yet known to be finite here (there is no `Finite (U1ClassGroup Q)` instance). -/
+theorem exists_apply_ideleDivConj_ofFiniteIdele {Q : Finset (HeightOneSpectrum (𝓞 E))}
+    (χ : U1ClassGroup (Q : Set (HeightOneSpectrum (𝓞 E))) →* ℂˣ) (hχ : (Set.range χ).Finite) :
+    ∃ ξ : NormOneTameCharacter (maximalRealSubfield E) E Q, ∀ y : (𝔸ᶠ[E])ˣ,
+      (ξ.toContinuousMonoidHom (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)) : ℂ) =
+        χ (divConjClass Q y) := by
+  -- The determinant `g ↦ det g` from `U(1)(𝔸_f)` to the norm-one finite ideles.
+  let φ : finiteAdelicUnitaryGroup E Unit →* unitarySubgroup (𝔸ᶠ[E])ˣ :=
+    ((IdeleGroup.toFiniteIdele (𝓞 E) E).comp
+      ((normOneIdeles _ E).subtype.comp (detNormOneIdele E))).codRestrict _ fun g ↦
+        mem_unitary_units_iff.2
+          (toFiniteIdele_mem_unitary_of_mem_normOneIdeles (detNormOneIdele E g).property)
+  have hφ (g) : (φ g : (𝔸ᶠ[E])ˣ) = Matrix.GeneralLinearGroup.det (g : GL Unit 𝔸ᶠ[E]) := by
+    change IdeleGroup.toFiniteIdele (𝓞 E) E (detNormOneIdele E g : IdeleGroup (𝓞 E) E) = _
+    rw [coe_detNormOneIdele, coe_detNormOne, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+  let χ' := χ.comp ((QuotientGroup.mk' _).comp φ)
+  have : Finite (finiteAdelicUnitaryGroup E Unit ⧸ χ'.ker) :=
+    (QuotientGroup.quotientKerEquivRange χ').finite_iff.2 <| Set.Finite.to_subtype <|
+      hχ.subset fun _ ⟨g, hg⟩ ↦ ⟨_, hg⟩
+  have hker (g) (hg : φ g ∈ u1ClassSubgroup Q) : g ∈ χ'.ker := by
+    simp [χ', (QuotientGroup.eq_one_iff _).2 hg]
+  -- `χ'` kills the rational points and the principal level of `Q`.
+  have hΓ (γ : Eˣ) (g : finiteAdelicUnitaryGroup E Unit)
+      (hg : (g : GL Unit 𝔸ᶠ[E]) = Matrix.GeneralLinearGroup.scalar Unit
+        (FiniteAdeleRing.unitEmbedding _ E γ)) : g ∈ χ'.ker :=
+    hker g (mem_u1ClassSubgroup_of_mem_range ⟨γ, by simp [hφ, hg]⟩)
+  have hK : principalUnitaryLevel E Unit (∏ v ∈ Q, v.asIdeal) ≤ χ'.ker := fun g hg ↦ by
+    obtain ⟨hint, hval⟩ := mem_principalUnitaryLevel_iff_forall_valued_le.1 hg
+    refine hker g (mem_u1ClassSubgroup_of_mem_integralUnits ?_ fun w hw ↦ ?_)
+    · rw [hφ]
+      exact integralAdelicUnitaryGroup.det_mem_integralUnits ⟨g, hint⟩
+    · have h := hval w 1 one_pos (by
+        rw [pow_one]
+        exact Ideal.prod_le_inf.trans (Finset.inf_le (f := HeightOneSpectrum.asIdeal) hw)) () ()
+      rw [ValuationSubring.mem_principalUnitGroup_iff,
+        ← (Valued.v.isEquiv_valuation_valuationSubring).lt_one_iff_lt_one,
+        FiniteAdeleRing.coe_unitsProj_apply, hφ, ← val_det_proj,
+        Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_unique]
+      exact h.trans_lt (by simp)
+  obtain ⟨ξ, hξ⟩ := exists_normOneTameCharacter_apply_detNormOneIdele hΓ hK χ' le_rfl
+  refine ⟨ξ, fun y ↦ ?_⟩
+  set x := ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)
+  have hx : detNormOneIdele E (ofNormOne E x) = x := Subtype.ext <| by
+    rw [coe_detNormOneIdele, coe_detNormOne, coe_ofNormOne, coe_ideleDivConj_ofFiniteIdele]
+    simp
+  have hy : φ (ofNormOne E x) = finiteIdeleDivConj E y := Subtype.ext <| by
+    rw [hφ, coe_ofNormOne, coe_ideleDivConj_ofFiniteIdele]
+    simp
+  rw [← hx, hξ]
+  simp [χ', hy]
+
+end TauCeti.GlobalNumberFields.NormOneTameCharacter
