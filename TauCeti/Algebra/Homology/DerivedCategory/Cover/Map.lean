@@ -40,8 +40,6 @@ square at `G' M` with the map at `M` of the square precomposed with `G`.
 * `CategoryTheory.Functor.derivedCoverMap_id`: the identity square acts by the identity.
 * `CategoryTheory.Functor.derivedCoverMap_comp_apply`: pasting two squares gives the composite
   map, `(h ∘ h')^♯ = h'^♯ ∘ h^♯`.
-* `CategoryTheory.Functor.derivedCoverMap_paste`: the same for squares whose targets are composite
-  covers `G ⋙ P'` and `G' ⋙ P''`.
 * `CategoryTheory.Functor.derivedCoverMap_congr`: isomorphic top functors give the same map.
 * `CategoryTheory.Functor.derivedCoverMap_congr_target`: changing `Q` along an isomorphism.
 * `CategoryTheory.Functor.derivedCoverMap_naturality`: naturality for shifted morphisms of the
@@ -62,7 +60,7 @@ public section
 
 open CategoryTheory Limits DerivedCategory
 
-universe w₁ w₂ w₃ w₄ w₅ w₆
+universe w₁ w₂ w₃ w₄
 
 namespace CategoryTheory.Functor
 
@@ -288,69 +286,5 @@ lemma derivedCoverMap_comp_mapDerivedCategoryCompIso_inv (M : DerivedCategory C)
   simp only [Category.assoc, ← Functor.map_comp, h']
 
 end CompLeft
-
-section Paste
-
-variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w₁} C]
-  {C' : Type*} [Category* C'] [Abelian C'] [HasDerivedCategory.{w₂} C']
-  {C'' : Type*} [Category* C''] [Abelian C''] [HasDerivedCategory.{w₃} C'']
-  {D : Type*} [Category* D] [Abelian D] [HasDerivedCategory.{w₄} D]
-  {D' : Type*} [Category* D'] [Abelian D'] [HasDerivedCategory.{w₅} D']
-  {D'' : Type*} [Category* D''] [Abelian D''] [HasDerivedCategory.{w₆} D'']
-  (P : C ⥤ D) [P.Additive] [PreservesFiniteLimits P] [PreservesFiniteColimits P]
-  (P' : C' ⥤ D') [P'.Additive] [PreservesFiniteLimits P'] [PreservesFiniteColimits P']
-  (P'' : C'' ⥤ D'') [P''.Additive] [PreservesFiniteLimits P''] [PreservesFiniteColimits P'']
-  (G : C ⥤ C') [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
-  (G' : C' ⥤ C'') [G'.Additive] [PreservesFiniteLimits G'] [PreservesFiniteColimits G']
-  {G₂ : C ⥤ C''} [G₂.Additive] [PreservesFiniteLimits G₂] [PreservesFiniteColimits G₂]
-  (Hf : D ⥤ D') [Hf.Additive] [PreservesFiniteLimits Hf] [PreservesFiniteColimits Hf]
-  (Hf' : D' ⥤ D'') [Hf'.Additive] [PreservesFiniteLimits Hf'] [PreservesFiniteColimits Hf']
-  {U : C} {U' : C'} {V : D} {V' : D'} {V'' : D''} (ε : V ≅ P.obj U) (ε' : V' ≅ P'.obj U')
-  (ε'' : V'' ≅ (G' ⋙ P'').obj U') (εG : U' ≅ G.obj U)
-  (e : P ⋙ Hf ≅ G ⋙ P') (e' : P' ⋙ Hf' ≅ G' ⋙ P'') (κ : G ⋙ G' ≅ G₂)
-
-/-- **Pasting squares with composite targets composes the maps.** For squares
-`e : P ⋙ Hf ≅ G ⋙ P'` and `e' : P' ⋙ Hf' ≅ G' ⋙ P''` and an identification `κ : G ⋙ G' ≅ G₂`, the
-map of the pasted square `P ⋙ Hf ⋙ Hf' ≅ G₂ ⋙ P''`, with values in
-`Hⁿ(Y'', P''.mapDerivedCategory.obj (G₂.mapDerivedCategory.obj M))`, is the map of `e` followed by
-the map of `e'` at `G.mapDerivedCategory.obj M` and by `P''.mapDerivedCategory` of the derived
-comparison `G ⋙ G' ≅ G₂` at `M`. Here the functors are written out in full, because `G'` and `P'`
-name functors of the square rather than derived functors. -/
-lemma derivedCoverMap_paste (M : DerivedCategory C) {n : ℤ}
-    (x : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n) :
-    P.derivedCoverMap ε (G₂ ⋙ P'') ((ε'' ≪≫ (G' ⋙ P'').mapIso εG) ≪≫ P''.mapIso (κ.app U))
-          (Hf ⋙ Hf') (((associator P Hf Hf').symm ≪≫ isoWhiskerRight e Hf' ≪≫
-            associator G P' Hf' ≪≫ isoWhiskerLeft G e') ≪≫
-              (associator G G' P'').symm ≪≫ isoWhiskerRight κ P'') M n x ≫
-        ((mapDerivedCategoryCompIso G₂ P'').inv.app M)⟦n⟧' =
-      (P'.derivedCoverMap ε' (G' ⋙ P'') ε'' Hf' e' (G.mapDerivedCategory.obj M) n
-          (P.derivedCoverMap ε (G ⋙ P') (ε' ≪≫ P'.mapIso εG) Hf e M n x ≫
-            ((mapDerivedCategoryCompIso G P').inv.app M)⟦n⟧') ≫
-          ((mapDerivedCategoryCompIso G' P'').inv.app (G.mapDerivedCategory.obj M))⟦n⟧') ≫
-        (P''.mapDerivedCategory.map ((mapDerivedCategoryCompIso G G').hom.app M ≫
-          (NatTrans.mapDerivedCategory κ.hom).app M))⟦n⟧' := by
-  let ψ : G ⋙ G' ⋙ P'' ≅ G₂ ⋙ P'' := (associator G G' P'').symm ≪≫ isoWhiskerRight κ P''
-  have hψ : P''.mapIso (κ.app U) = ψ.app U := by
-    ext
-    simp [ψ]
-  -- The derived comparisons agree, by associativity of `mapDerivedCategoryCompIso`.
-  have h := congr_app (mapDerivedCategoryCompIso_associativity G G' P'' κ.hom (𝟙 _) (𝟙 _) ψ.hom
-    (by ext; simp [ψ])) M
-  simp only [NatTrans.mapDerivedCategory_id, Category.comp_id, NatTrans.comp_app,
-    whiskerRight_app, whiskerLeft_app, associator_hom_app, Category.id_comp] at h
-  have hM : (NatTrans.mapDerivedCategory ψ.hom).app M ≫
-      (mapDerivedCategoryCompIso G₂ P'').inv.app M =
-      (mapDerivedCategoryCompIso G (G' ⋙ P'')).inv.app M ≫
-        (mapDerivedCategoryCompIso G' P'').inv.app (G.mapDerivedCategory.obj M) ≫
-          P''.mapDerivedCategory.map ((mapDerivedCategoryCompIso G G').hom.app M ≫
-            (NatTrans.mapDerivedCategory κ.hom).app M) := by
-    rw [← cancel_mono ((mapDerivedCategoryCompIso G₂ P'').hom.app M)]
-    simp only [Category.assoc, Iso.inv_hom_id_app, h, Iso.inv_hom_id_app_assoc]
-    exact Category.comp_id _
-  rw [hψ, derivedCoverMap_comp_mapDerivedCategoryCompIso_inv, ← derivedCoverMap_comp_apply]
-  refine (congrArg (· ≫ _) (P.derivedCoverMap_congr_target ε _ _ _ _ ψ M x)).trans ?_
-  simp only [Category.assoc, ← Functor.map_comp, hM]
-
-end Paste
 
 end CategoryTheory.Functor

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Derived
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Intertwine
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Exchange.Composition
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Assoc
 
 /-!
@@ -26,11 +27,14 @@ the derived pullback along `h` followed by the coefficient identification
 `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap`, the instance on small étale sites of the
 general construction `CategoryTheory.Functor.derivedCoverMap`, and the analogue for complexes of
 `Λ`-modules of `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap`, which acts on the cohomology of
-abelian sheaves. No fibre product is assumed.
+abelian sheaves. No fibre product is assumed. Equivalently, `h^♯` is the pullback `h^*` of
+`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback` followed by the derived square
+comparison `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedPullbackSquareIso`.
 
 The map is natural in `M` for all shifted morphisms `M ⟶ M'⟦m⟧` of `D(X_ét, Λ)`, in particular it
 commutes with the connecting morphisms of distinguished triangles, and it is `Λ`-linear when `Λ` is
-commutative. For endomorphisms `a` of `Y` over `X` and `a'` of `Y'` over `X'` with `h ∘ a' = a ∘ h`,
+commutative; for any ring `Λ` it commutes with right multiplication by `Λ` on the constant
+sheaves. For endomorphisms `a` of `Y` over `X` and `a'` of `Y'` over `X'` with `h ∘ a' = a ∘ h`,
 it intertwines the actions of `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction`:
 `a'^♮ ∘ h^♯ = h^♯ ∘ a^♮`
 (`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_smallEtaleDerivedCoverMap`).
@@ -42,10 +46,14 @@ squares composes the maps, `(h ∘ h')^♯ = h'^♯ ∘ h^♯`, up to `g'⁻¹ g
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap`: the map `h^♯`.
-* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap_apply`: `h^♯` is the general map
-  `CategoryTheory.Functor.derivedCoverMap`, followed by the identification
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap_apply`: `h^♯` is the pullback `h^*`,
+  followed by the derived square comparison `h⁻¹ p⁻¹ M ≅ p'⁻¹ g⁻¹ M`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap`: `h^♯` is the
+  general map `CategoryTheory.Functor.derivedCoverMap`, followed by the identification
   `(g⁻¹ ⋙ p'⁻¹)' M ≅ p'⁻¹' (g⁻¹' M)`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap_naturality`: naturality in `M`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap_singleFunctor_map_comp`: compatibility
+  with right multiplication by `Λ` on the constant sheaves, for any ring `Λ`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap_eq_map_smallEtaleDerivedCoverAction`,
   `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverMap_id`: for `g = 𝟙 X`, the map `a^♯` is
   `a^♮`, and `(𝟙 Y)^♯` is the identity.
@@ -114,10 +122,10 @@ def smallEtaleDerivedCoverMap (M : D[X, Λ]) (n : ℤ) :
   map_zero' := by simp
   map_add' x y := by simp
 
-/-- `h^♯` is the general map `CategoryTheory.Functor.derivedCoverMap` of the square of inverse
-images with comparison `smallEtalePullbackSquareIso`, followed by the identification
+/-- `h^♯` unfolds to the general map `CategoryTheory.Functor.derivedCoverMap` of the square of
+inverse images with comparison `smallEtalePullbackSquareIso`, followed by the identification
 `(g⁻¹ ⋙ p'⁻¹)' M ≅ p'⁻¹' (g⁻¹' M)` of `mapDerivedCategoryCompIso`. -/
-lemma smallEtaleDerivedCoverMap_apply (M : D[X, Λ]) {n : ℤ}
+lemma smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap (M : D[X, Λ]) {n : ℤ}
     (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) n) :
     smallEtaleDerivedCoverMap p p' g h w Λ M n x =
       (p.smallEtalePullback (ModuleCat.{u} Λ)).derivedCoverMap
@@ -132,6 +140,33 @@ lemma smallEtaleDerivedCoverMap_apply (M : D[X, Λ]) {n : ℤ}
           (p'.smallEtalePullback (ModuleCat.{u} Λ))).inv.app M)⟦n⟧' :=
   (rfl)
 
+/-- **The map of a square is a pullback.** `h^♯` is the pullback `h^*` of
+`smallEtaleDerivedCohomologyPullback`, followed by the derived square comparison
+`h⁻¹ p⁻¹ M ≅ p'⁻¹ g⁻¹ M` of `smallEtaleDerivedPullbackSquareIso`. -/
+theorem smallEtaleDerivedCoverMap_apply (M : D[X, Λ]) {n : ℤ}
+    (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) n) :
+    smallEtaleDerivedCoverMap p p' g h w Λ M n x =
+      h.smallEtaleDerivedCohomologyPullback Λ _ n x ≫
+        ((g.smallEtaleDerivedPullbackSquareIso (Λ := Λ) p h p' w).hom.app M)⟦n⟧' := by
+  -- The comparison of constant sheaves transported from the square is that of `h`.
+  have hκ : ((p'.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm ≪≫
+      (p'.smallEtalePullback (ModuleCat.{u} Λ)).mapIso
+        (g.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm).hom ≫
+      (g.smallEtalePullbackSquareIso p h p' (ModuleCat.{u} Λ) w).inv.app _ ≫
+      (h.smallEtalePullback (ModuleCat.{u} Λ)).map
+        (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm.inv =
+      (h.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).inv := by
+    rw [← cancel_mono (h.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ)
+      (ModuleCat.of Λ Λ)).hom]
+    simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.symm_inv, Category.assoc,
+      smallEtalePullbackSquareIso_inv_app_constantSheaf, Iso.inv_hom_id]
+    rw [← Functor.map_comp_assoc, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
+      Category.id_comp, Iso.inv_hom_id]
+  rw [smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap, Functor.derivedCoverMap_apply, hκ,
+    smallEtaleDerivedCohomologyPullback_apply, Category.assoc, ← Functor.map_comp,
+    smallEtaleDerivedPullbackSquareIso_hom, TwoSquare.mapDerivedCategory_def]
+  simp only [NatTrans.comp_app, Category.assoc]
+
 /-- **Naturality in the coefficient complex.** `h^♯` commutes with composition by the inverse
 images of any shifted morphism `f : M ⟶ M'⟦m⟧` of `D(X_ét, Λ)`, for instance a connecting
 morphism of a distinguished triangle. -/
@@ -142,12 +177,29 @@ theorem smallEtaleDerivedCoverMap_naturality {M M' : D[X, Λ]} {n m n' : ℤ}
         (x.comp (f.map (p.smallEtaleDerivedPullback Λ)) hn) =
       (smallEtaleDerivedCoverMap p p' g h w Λ M n x).comp
         ((f.map (g.smallEtaleDerivedPullback Λ)).map (p'.smallEtaleDerivedPullback Λ)) hn := by
-  rw [smallEtaleDerivedCoverMap_apply, smallEtaleDerivedCoverMap_apply,
+  rw [smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap,
+    smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap,
     Functor.derivedCoverMap_naturality, ← ShiftedHom.comp_mk₀ _ 0 rfl,
     ← ShiftedHom.comp_mk₀ _ 0 rfl, ShiftedHom.comp_assoc _ _ _ hn (zero_add m) (by omega),
     ShiftedHom.comp_assoc _ _ _ (zero_add n) (add_zero m) (by omega)]
   congr 1
   rw [ShiftedHom.map_naturality, ShiftedHom.comp_map]
+
+/-- **Compatibility with the coefficient ring.** For any ring `Λ`, `h^♯` commutes with
+precomposition by the endomorphisms of the constant sheaves `Λ_Y` and `Λ_{Y'}` induced by an
+endomorphism `r` of `Λ` as a left module over itself, placed in degree `0`. Such an `r` is right
+multiplication by `r 1`; for commutative `Λ`, see also `smallEtaleDerivedCoverMap_smul`. -/
+theorem smallEtaleDerivedCoverMap_singleFunctor_map_comp (M : D[X, Λ])
+    (r : ModuleCat.of Λ Λ ⟶ ModuleCat.of Λ Λ) {n : ℤ}
+    (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) n) :
+    smallEtaleDerivedCoverMap p p' g h w Λ M n ((singleFunctor _ 0).map
+        ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).map r) ≫ x) =
+      (singleFunctor _ 0).map ((constantSheaf (smallEtaleTopology Y') (ModuleCat.{u} Λ)).map r) ≫
+        smallEtaleDerivedCoverMap p p' g h w Λ M n x := by
+  rw [smallEtaleDerivedCoverMap_apply, smallEtaleDerivedCoverMap_apply,
+    smallEtaleDerivedCohomologyPullback_apply, smallEtaleDerivedCohomologyPullback_apply,
+    Functor.mapShiftedHomSingle_singleFunctor_map_comp _ _ _ _ _
+      (Functor.sheafPullbackConstantSheafIso_inv_naturality (f := r) ..).symm, Category.assoc]
 
 end Ring
 
@@ -186,8 +238,7 @@ theorem smallEtaleDerivedCoverMap_eq_map_smallEtaleDerivedCoverAction (a : Y ⟶
     ext1
     simp only [ψ, ι, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom,
       NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-      Functor.leftUnitor_inv_app, Iso.app_inv]
-    exact congrArg (_ ≫ ·) (Category.id_comp _).symm
+      Functor.leftUnitor_inv_app, Iso.app_inv, Category.id_comp]
   have hM : (NatTrans.mapDerivedCategory ψ.hom).app M ≫
       (Functor.mapDerivedCategoryCompIso _ P).inv.app M =
         P.mapDerivedCategory.map ((X.smallEtaleDerivedPullbackId (Λ := Λ)).inv.app M) := by
@@ -199,14 +250,15 @@ theorem smallEtaleDerivedCoverMap_eq_map_smallEtaleDerivedCoverAction (a : Y ⟶
         NatTrans.mapDerivedCategory_id, NatTrans.id_app]
     rw [← smallEtaleDerivedPullbackId_hom] at h
     simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app] at h
-    replace h := h.trans (Category.comp_id _)
+    dsimp only [Functor.comp_obj, Functor.id_obj] at h
+    rw [Category.comp_id] at h
     rw [← cancel_epi (P.mapDerivedCategory.map
       ((X.smallEtaleDerivedPullbackId (Λ := Λ)).hom.app M)), ← Functor.map_comp,
       Iso.hom_inv_id_app, CategoryTheory.Functor.map_id, ← h, Category.assoc, reassoc_of% hψ,
       Iso.hom_inv_id_app]
-    rfl
-  rw [smallEtaleDerivedCoverMap_apply, he, hε, Functor.derivedCoverMap_congr_target,
-    ← Functor.derivedCoverAction_eq_derivedCoverMap,
+    dsimp only [Functor.comp_obj]
+  rw [smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap, he, hε,
+    Functor.derivedCoverMap_congr_target, ← Functor.derivedCoverAction_eq_derivedCoverMap,
     ← smallEtaleDerivedCoverAction_eq_derivedCoverAction, Category.assoc, ← Functor.map_comp, hM]
 
 /-- **The identity square acts by the identity**, up to the identification `(𝟙 X)⁻¹ M ≅ M` of
@@ -244,32 +296,16 @@ theorem smallEtaleDerivedCoverMap_comp (M : D[X, Λ]) {n : ℤ}
           (smallEtaleDerivedCoverMap p p' g h w Λ M n x) ≫
         ((p''.smallEtaleDerivedPullback Λ).map
           ((g'.smallEtaleDerivedPullbackComp (Λ := Λ) g).inv.app M))⟦n⟧' := by
-  let P'' := p''.smallEtalePullback (ModuleCat.{u} Λ)
-  let κ := (g'.smallEtalePullbackComp g (ModuleCat.{u} Λ)).symm
-  let εg := (g.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm
-  let ε'' := (p''.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm ≪≫
-    P''.mapIso (g'.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm
-  let e := g.smallEtalePullbackSquareIso p h p' (ModuleCat.{u} Λ) w
-  let e' := g'.smallEtalePullbackSquareIso p' h' p'' (ModuleCat.{u} Λ) w'
-  have he : (g' ≫ g).smallEtalePullbackSquareIso p (h' ≫ h) p'' (ModuleCat.{u} Λ) w'' =
-      Functor.isoWhiskerLeft _ (h'.smallEtalePullbackComp h (ModuleCat.{u} Λ)) ≪≫
-        ((Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight e _ ≪≫
-          Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ e') ≪≫
-            (Functor.associator _ _ P'').symm ≪≫ Functor.isoWhiskerRight κ P'' := by
-    ext F
-    simp [smallEtalePullbackSquareIso_hom_app_comp _ p p' p'' g h w g' h' w' w'', e, e', κ, P'']
-  have hε : (p''.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm ≪≫
-      P''.mapIso ((g' ≫ g).smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ)
-        (ModuleCat.of Λ Λ)).symm =
-      (ε'' ≪≫ (g'.smallEtalePullback (ModuleCat.{u} Λ) ⋙ P'').mapIso εg) ≪≫
-        P''.mapIso (κ.app _) := by
-    rw [smallEtalePullbackConstantSheafIso_comp]
-    ext1
-    simp [κ, ε'', εg]
+  -- The derived comparison of the pasted square is the paste of the two comparisons.
+  have hS := NatTrans.congr_app (smallEtaleDerivedPullbackSquareIso_hom_comp (Λ := Λ) g' g h' h
+    p'' p' p w' w) M
+  simp only [TwoSquare.whiskerLeft_app, TwoSquare.whiskerRight_app, TwoSquare.vComp_app] at hS
   rw [smallEtaleDerivedCoverMap_apply, smallEtaleDerivedCoverMap_apply,
-    smallEtaleDerivedCoverMap_apply, he, hε, Functor.derivedCoverMap_congr,
-    smallEtaleDerivedPullbackComp_inv, NatTrans.comp_app]
-  exact Functor.derivedCoverMap_paste _ _ P'' _ _ _ _ _ _ ε'' εg e e' κ M x
+    smallEtaleDerivedCoverMap_apply, hS,
+    ← ShiftedHom.comp_mk₀ (h.smallEtaleDerivedCohomologyPullback Λ _ n x) 0 rfl,
+    smallEtaleDerivedCohomologyPullback_naturality, ShiftedHom.map_mk₀, ShiftedHom.comp_mk₀,
+    ← smallEtaleDerivedCohomologyPullback_comp_apply]
+  simp only [Category.assoc, Functor.map_comp]
 
 end Comp
 
@@ -286,7 +322,8 @@ theorem smallEtaleDerivedCoverMap_smul (M : D[X, Λ]) {n : ℤ} (r : Λ)
     (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) n) :
     smallEtaleDerivedCoverMap p p' g h w Λ M n (r • x) =
       r • smallEtaleDerivedCoverMap p p' g h w Λ M n x := by
-  rw [smallEtaleDerivedCoverMap_apply, smallEtaleDerivedCoverMap_apply,
+  rw [smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap,
+    smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap,
     Functor.derivedCoverMap_smul, Linear.smul_comp]
 
 end CommRing
@@ -308,7 +345,8 @@ theorem smallEtaleDerivedCoverAction_smallEtaleDerivedCoverMap (a : Y ⟶ Y) (ha
     p'.smallEtaleDerivedCoverAction Λ a' ha' ((g.smallEtaleDerivedPullback Λ).obj M) n
         (smallEtaleDerivedCoverMap p p' g h w Λ M n x) =
       smallEtaleDerivedCoverMap p p' g h w Λ M n (p.smallEtaleDerivedCoverAction Λ a ha M n x) := by
-  rw [smallEtaleDerivedCoverMap_apply, smallEtaleDerivedCoverMap_apply,
+  rw [smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap,
+    smallEtaleDerivedCoverMap_apply_eq_derivedCoverMap,
     smallEtaleDerivedCoverAction_eq_derivedCoverAction,
     smallEtaleDerivedCoverAction_eq_derivedCoverAction,
     Functor.derivedCoverAction_comp_mapDerivedCategoryCompIso_inv _ _
