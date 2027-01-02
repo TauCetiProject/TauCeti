@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -21,13 +23,15 @@ operations on the function `f`.
   `V j` to `V' (σ j)`, then `L_{V, w} (f ∘ φ) = (L_{V', σ w} f) ∘ φ`.
 * `TauCeti.frameDerivWord_frameDerivWord_comp`: the same for iterated derivatives along two
   families of vector fields.
-* `TauCeti.frameDeriv_const`: the derivative of a constant function is zero.
+* `TauCeti.frameDeriv_const`, `IsLocallyConstant.frameDeriv_eq_zero`: the derivative of a constant
+  or locally constant function is zero.
 * `TauCeti.frameDeriv_zero`, `TauCeti.frameDerivWord_zero`: derivatives of the zero function.
 * `TauCeti.frameDeriv_add`, `TauCeti.frameDerivWord_add`: derivatives of a sum.
 * `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: derivatives of a difference.
 * `TauCeti.frameDeriv_clm_comp`, `TauCeti.frameDerivWord_clm_comp`: derivatives commute with
   postcomposition with a continuous linear map.
-* `TauCeti.frameDeriv_mul`: the product rule.
+* `TauCeti.frameDeriv_clm_comp₂`, `TauCeti.frameDeriv_mul`: the product rule, for a continuous
+  bilinear map and for the product of a normed algebra.
 * `TauCeti.frameDeriv_const_smul`, `TauCeti.frameDerivWord_const_smul`: derivatives commute with
   multiplication by a constant; `TauCeti.frameDeriv_const_smul_field` needs no differentiability
   for a scalar from a division semiring.
@@ -105,6 +109,11 @@ theorem frameDeriv_const (V : ι → Π x : M, TangentSpace I x) (j : ι) (c : F
   funext x
   rw [frameDeriv_apply, mvfderiv_const, zero_apply, Pi.zero_apply]
 
+/-- The derivative of a locally constant function along a vector field is zero. -/
+theorem _root_.IsLocallyConstant.frameDeriv_eq_zero {f : M → F} (hf : IsLocallyConstant f)
+    (V : ι → Π x : M, TangentSpace I x) (j : ι) : frameDeriv I V j f = 0 :=
+  funext fun x ↦ by rw [frameDeriv_apply, hf.mvfderiv_eq_zero, zero_apply, Pi.zero_apply]
+
 /-- The derivative of the zero function along a vector field is zero. -/
 @[simp]
 theorem frameDeriv_zero (V : ι → Π x : M, TangentSpace I x) (j : ι) :
@@ -142,6 +151,20 @@ theorem frameDeriv_clm_comp (V : ι → Π x : M, TangentSpace I x) (j : ι) (L 
     frameDeriv I V j (L ∘ f) = L ∘ frameDeriv I V j f :=
   funext fun x ↦ by
     rw [comp_apply, frameDeriv_apply, frameDeriv_apply, L.mvfderiv_comp_apply (hf x)]
+
+/-- **The product rule** for the derivative along a vector field of a continuous bilinear map `L`
+applied to two functions: `L_j (L(f, g)) = L(f, L_j g) + L(L_j f, g)`. -/
+theorem frameDeriv_clm_comp₂ {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace 𝕜 F'']
+    (V : ι → Π x : M, TangentSpace I x) (j : ι) (L : F →L[𝕜] F' →L[𝕜] F'') {f : M → F}
+    {g : M → F'} (hf : MDifferentiable I 𝓘(𝕜, F) f) (hg : MDifferentiable I 𝓘(𝕜, F') g) :
+    frameDeriv I V j (fun x ↦ L (f x) (g x)) =
+      (fun x ↦ L (f x) (frameDeriv I V j g x)) + fun x ↦ L (frameDeriv I V j f x) (g x) := by
+  funext x
+  have hLf : MDifferentiableAt I 𝓘(𝕜, F' →L[𝕜] F'') (L ∘ f) x :=
+    L.differentiableAt.comp_mdifferentiableAt (hf x)
+  have h := mvfderiv_clm_apply hLf (hg x) (V j x)
+  rw [L.mvfderiv_comp_apply (hf x), add_comm] at h
+  simpa only [Pi.add_apply, frameDeriv_apply, comp_apply] using h
 
 /-- **The product rule** for the derivative along a vector field, for functions with values in a
 normed algebra. -/

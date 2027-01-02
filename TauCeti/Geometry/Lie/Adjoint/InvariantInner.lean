@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Spectral
 import TauCeti.Topology.Algebra.Module.BilinearForm
+import Mathlib.FieldTheory.IsRealClosed.Real
 
 /-!
 # Adjoint-invariant inner products on the Lie algebra of a Lie group
@@ -32,6 +34,8 @@ by averaging an inner product over the group (`TauCeti.nonempty_adInvariantInner
 * `TauCeti.AdInvariantInner.isSymm_toBilinForm`,
   `TauCeti.AdInvariantInner.nondegenerate_toBilinForm`: the underlying bilinear form is symmetric
   and nondegenerate.
+* `TauCeti.AdInvariantInner.exists_basis_orthonormal`: a finite-dimensional Lie algebra has an
+  orthonormal basis for every `Ad`-invariant inner product.
 * `TauCeti.nonempty_adInvariantInner`: a compact Lie group, connected or not, has an `Ad`-invariant
   inner product.
 
@@ -82,6 +86,16 @@ theorem nondegenerate_toBilinForm : B.form.toBilinForm.Nondegenerate :=
   B.form.toBilinForm.nondegenerate_of_anisotropic
     ((LinearMap.BilinForm.anisotropic_toQuadraticMap_iff _).2 fun X h ↦ by_contra fun hX ↦
       (B.pos X hX).ne' (by rwa [ContinuousLinearMap.toBilinForm_apply] at h))
+
+/-- **An invariant inner product has an orthonormal basis.** -/
+theorem exists_basis_orthonormal [FiniteDimensional ℝ (GroupLieAlgebra I G)] :
+    ∃ b : Module.Basis (Fin (Module.finrank ℝ (GroupLieAlgebra I G))) ℝ (GroupLieAlgebra I G),
+      ∀ i j, B.form (b i) (b j) = if i = j then 1 else 0 := by
+  -- Every basis consists of eigenvectors of the zero endomorphism.
+  obtain ⟨b, -, hb, -⟩ := LinearMap.IsSelfAdjoint.exists_orthonormal_eigenbasis
+    (B := B.form.toBilinForm) (f := 0) (fun X Y ↦ by simp) B.isSymm_toBilinForm
+    (fun X hX ↦ by simpa using B.pos X hX) (Fintype.card_fin _)
+  exact ⟨b, fun i j ↦ by simpa only [ContinuousLinearMap.toBilinForm_apply] using hb i j⟩
 
 end AdInvariantInner
 

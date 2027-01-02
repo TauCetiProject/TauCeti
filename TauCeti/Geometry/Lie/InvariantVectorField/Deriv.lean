@@ -46,6 +46,10 @@ reorder iterated derivatives, such as that for inversion, are stated over `ℝ` 
 * `TauCeti.frameDeriv_mulInvariantVectorField_eq_sum_basis`,
   `TauCeti.frameDeriv_mulRightInvariantVectorField_eq_sum_basis`: `R_X f` and `L_X f` are linear in
   `X`, and expand in a basis of the Lie algebra.
+* `TauCeti.frameDeriv_mulInvariantVectorField_apply_eq_adjoint`: `R_X f (g) = L_{Ad(g) X} f (g)`.
+* `TauCeti.frameDeriv_mulInvariantVectorField_comp_inv`,
+  `TauCeti.frameDeriv_mulRightInvariantVectorField_comp_inv`: `R_X (f (·⁻¹)) = -(L_X f) (·⁻¹)` and
+  `L_X (f (·⁻¹)) = -(R_X f) (·⁻¹)` for differentiable `f`.
 * `TauCeti.invariantDeriv_frameDeriv_mulRightInvariantVectorField`,
   `TauCeti.invariantDeriv_frameDeriv_mulInvariantVectorField`: the derivatives `L_w R_v` of `L_X f`
   and `R_X f`.
@@ -136,6 +140,48 @@ theorem frameDeriv_mulRightInvariantVectorField_eq_sum_basis (X : GroupLieAlgebr
   simpa only [b.sum_repr, map_smul, IsLinearMap.mk'_apply] using h
 
 end Linear
+
+/-! ### Exchanging left and right differentiation -/
+
+section Exchange
+
+omit [LieGroup I ∞ G]
+variable [LieGroup I 1 G]
+
+/-- **Right differentiation through the adjoint action**: at each point `g`, the right derivative
+along `X` is the left derivative along `Ad(g) X`, for every function `f`. -/
+theorem frameDeriv_mulInvariantVectorField_apply_eq_adjoint (X : GroupLieAlgebra I G) (f : G → F)
+    (g : G) :
+    frameDeriv I mulInvariantVectorField X f g =
+      frameDeriv I mulRightInvariantVectorField (adjointContinuousLinearMap (I := I) g X) f g := by
+  rw [frameDeriv_apply, frameDeriv_apply,
+    mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
+
+/-- **Inversion exchanges right and left differentiation**: `R_X (f (·⁻¹)) = -(L_X f) (·⁻¹)`. -/
+theorem frameDeriv_mulInvariantVectorField_comp_inv {f : G → F}
+    (hf : MDifferentiable I 𝓘(𝕜, F) f) (X : GroupLieAlgebra I G) :
+    frameDeriv I mulInvariantVectorField X (fun x ↦ f x⁻¹) =
+      fun x ↦ -frameDeriv I mulRightInvariantVectorField X f x⁻¹ := by
+  have h := frameDeriv_comp (V := mulInvariantVectorField) (V' := mulRightInvariantVectorField)
+    (j := X) (j' := (-1 : 𝕜) • X) hf ((contMDiff_inv I 1).mdifferentiable one_ne_zero) fun x ↦ by
+      rw [GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField, neg_one_smul,
+        mulRightInvariantVectorField_neg, Pi.neg_apply]
+  rw [frameDeriv_mulRightInvariantVectorField_smul, neg_one_smul] at h
+  simpa only [comp_def, Pi.neg_apply] using h
+
+/-- **Inversion exchanges left and right differentiation**: `L_X (f (·⁻¹)) = -(R_X f) (·⁻¹)`. -/
+theorem frameDeriv_mulRightInvariantVectorField_comp_inv {f : G → F}
+    (hf : MDifferentiable I 𝓘(𝕜, F) f) (X : GroupLieAlgebra I G) :
+    frameDeriv I mulRightInvariantVectorField X (fun x ↦ f x⁻¹) =
+      fun x ↦ -frameDeriv I mulInvariantVectorField X f x⁻¹ := by
+  have h := frameDeriv_comp (V := mulRightInvariantVectorField) (V' := mulInvariantVectorField)
+    (j := X) (j' := (-1 : 𝕜) • X) hf ((contMDiff_inv I 1).mdifferentiable one_ne_zero) fun x ↦ by
+      rw [GroupLieAlgebra.mfderiv_inv_mulRightInvariantVectorField, neg_one_smul,
+        mulInvariantVectorField_neg, Pi.neg_apply]
+  rw [frameDeriv_mulInvariantVectorField_smul, neg_one_smul] at h
+  simpa only [comp_def, Pi.neg_apply] using h
+
+end Exchange
 
 /-! ### Brackets -/
 
