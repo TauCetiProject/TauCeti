@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
-import TauCeti.Algebra.Module.Equiv.AddMonoidHom
 
 /-!
 # Tangent vectors at the counit of a monoid algebra
@@ -201,9 +200,6 @@ def tangentAddHomEquiv : Derivation R A C ≃ₗ[B] (Additive X →+ B) :=
 @[simp]
 theorem tangentAddHomEquiv_apply (d : Derivation R A C) (m : Additive X) :
     tangentAddHomEquiv d m = characterToTangentDual R B m d := by
-  unfold tangentAddHomEquiv
-  -- The constructor stores the two components of Function.Bijective as a conjunction.
-  erw [LinearEquiv.ofBijective_apply]
   exact monomialValues_apply d m
 
 /-- The tangent vector associated to an additive function differentiates each
@@ -231,9 +227,8 @@ algebra `B`, is the group of additive maps `X → B`: a tangent vector `d` corre
 noncomputable def tangentLinearEquiv :
     Derivation R (MonoidAlgebra R (Multiplicative X))
       (CounitAlgebra R (MonoidAlgebra R (Multiplicative X)) B) ≃ₗ[B] (X →ₗ[ℤ] B) :=
-  (tangentAddHomEquiv.trans
-    ((AddEquiv.additiveMultiplicative X).addMonoidHomCongrLeftLinearEquiv B (B := B))).trans
-      (addMonoidHomLequivInt B)
+  (tangentAddHomEquiv.trans (addMonoidHomLequivInt B)).trans
+    (LinearEquiv.congrLeft B B (AddEquiv.additiveMultiplicative X).toIntLinearEquiv)
 
 variable {R X B}
 
@@ -245,14 +240,7 @@ theorem tangentLinearEquiv_apply
     tangentLinearEquiv R X B d x =
       CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
         (d (MonoidAlgebra.single (.ofAdd x) 1)) := by
-  rw [tangentLinearEquiv, LinearEquiv.trans_apply]
-  -- The second composition uses the additive structure on Additive (Multiplicative X).
-  erw [LinearEquiv.trans_apply]
-  simp only [addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap]
-  -- The same mismatch occurs when evaluating the change of domain. After removing the
-  -- type tags, the monomial evaluation in tangentAddHomEquiv is definitional.
-  erw [AddEquiv.addMonoidHomCongrLeftLinearEquiv_apply,
-    AddEquiv.additiveMultiplicative_symm_apply]
+  exact tangentAddHomEquiv_apply d (.ofMul (.ofAdd x))
 
 /-- The tangent vector of an additive map `c` differentiates the character `x` to `c x`. -/
 -- Apply before the underlying algebra equivalence is unfolded.

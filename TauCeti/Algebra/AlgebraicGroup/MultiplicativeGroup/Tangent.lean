@@ -157,10 +157,7 @@ noncomputable def tangentLinearEquiv : Derivation R H C ≃ₗ[B] B :=
 theorem tangentLinearEquiv_apply (d : Derivation R H C) :
     tangentLinearEquiv d =
       CounitAlgebra.algEquivSelf R H B (d (LaurentPolynomial.T 1)) := by
-  unfold tangentLinearEquiv
-  -- Matching the constructor unfolds Function.Bijective. Its forward map tangentCoordinate
-  -- evaluates on the Laurent generator by definition.
-  erw [LinearEquiv.ofBijective_apply]
+  exact tangentCoordinate_apply d
 
 /-- The derivation corresponding to `b : B` takes the Laurent monomial `Tⁿ` to `n • b`.
 Values are transported to `B` through `CounitAlgebra.algEquivSelf`; in particular, the values

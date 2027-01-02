@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Cocharacter
 import TauCeti.Algebra.Group.Hom.Avoidance
-import TauCeti.Algebra.Module.Equiv.AddMonoidHom
 
 /-!
 # Tangent coordinates of a split torus
@@ -127,13 +126,13 @@ theorem derivation_ext {d e : Derivation R A C}
     (h : ∀ i, d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1) =
       e (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) : d = e := by
   apply tangentAddHomEquiv.injective
-  apply ((AddEquiv.additiveMultiplicative (I →₀ ℤ)).addMonoidHomCongrLeftLinearEquiv
-    B (B := B)).injective
+  apply ((AddEquiv.additiveMultiplicative (I →₀ ℤ)).addMonoidHomCongrLeft (N := B)).injective
   apply Finsupp.addHom_ext'
   intro i
   apply AddMonoidHom.ext_int
   simp only [AddMonoidHom.comp_apply, Finsupp.singleAddHom_apply,
-    AddEquiv.addMonoidHomCongrLeftLinearEquiv_apply, AddEquiv.additiveMultiplicative_symm_apply,
+    AddEquiv.addMonoidHomCongrLeft_apply, AddMonoidHom.coe_ofClass,
+    AddEquiv.additiveMultiplicative_symm_apply,
     tangentAddHomEquiv_apply, characterToTangentDual_apply, toMul_ofMul, h i]
 
 end
@@ -262,9 +261,9 @@ theorem algEquivSelf_tangentBasis_single [Finite I] (i : I) (x : Multiplicative 
   rw [tangentBasis_apply]
   exact algEquivSelf_coordinateDerivation_single i x
 
-/-- In finite rank and characteristic zero the values on the coordinate cocharacters
-determine whether a functional is the differential of a character. The integer values
-reconstruct its unique exponent vector. -/
+/-- In finite rank and characteristic zero, a linear functional on the tangent space
+is the differential of a unique character if and only if its value on every coordinate
+cocharacter differential lies in the image of ℤ in the coefficient ring. -/
 theorem existsUnique_characterToTangentDual_eq_iff [Finite I] [CharZero B]
     (φ : Module.Dual B (Derivation R A C)) :
     (∃! m, characterToTangentDual R B m = φ) ↔

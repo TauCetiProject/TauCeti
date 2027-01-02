@@ -33,6 +33,8 @@ semiring for any exponent monoid. We use this form in the cocharacter differenti
   `u` over two base rings correspond to each other.
 * `BialgHom.cocharacter`: the cocharacter `𝔾ₘ → D(X) → G` of a cocharacter of `D(X)`, with
   point formula `BialgHom.pointsHom_cocharacter`.
+* `BialgHom.cocharacter_eq_iff`: the cocharacters of `G` that come from `ψ`, in terms of group
+  algebras.
 * `BialgHom.cocharacter_id_single`: evaluation of a cocharacter on a group-algebra monomial.
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
@@ -125,6 +127,25 @@ noncomputable def cocharacter (ψ : X →* Multiplicative ℤ) : H →ₐc[R] La
   (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toBialgHom.comp
     ((MonoidAlgebra.mapDomainBialgHom R ψ).comp π)
 
+/-- In the group-algebra presentation of `𝔾ₘ`, the cocharacter of `ψ` is `π` followed by the map
+of group algebras induced by `ψ`. -/
+@[simp]
+theorem toMultiplicativeBialgEquiv_comp_cocharacter (ψ : X →* Multiplicative ℤ) :
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ) =
+      (MonoidAlgebra.mapDomainBialgHom R ψ).comp π := by
+  ext h
+  simp [cocharacter]
+
+variable {π} in
+/-- A cocharacter `l` of `G` is the cocharacter of `ψ` through `D(X)` exactly when `π` followed by
+the map of group algebras induced by `ψ` is `l`, in the group-algebra presentation of `𝔾ₘ`. -/
+theorem cocharacter_eq_iff {ψ : X →* Multiplicative ℤ} {l : H →ₐc[R] LaurentPolynomial R} :
+    π.cocharacter ψ = l ↔ (MonoidAlgebra.mapDomainBialgHom R ψ).comp π =
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l := by
+  rw [← π.toMultiplicativeBialgEquiv_comp_cocharacter]
+  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ BialgHom.ext fun x ↦ ?_⟩
+  exact (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective (DFunLike.congr_fun h x)
+
 /-- The map induced by `ψ` sends a monoid algebra monomial to the Laurent monomial
 with the same coefficient and the exponent specified by the cocharacter. -/
 @[simp]
@@ -146,15 +167,6 @@ end
 
 variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [Bialgebra R H]
   [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
-
-/-- In the group-algebra presentation of `𝔾ₘ`, the cocharacter of `ψ` is `π` followed by the map
-of group algebras induced by `ψ`. -/
-@[simp]
-theorem toMultiplicativeBialgEquiv_comp_cocharacter (ψ : X →* Multiplicative ℤ) :
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ) =
-      (MonoidAlgebra.mapDomainBialgHom R ψ).comp π := by
-  ext h
-  simp [cocharacter]
 
 /-- Composition with a homomorphism `G → G'`, presented by `f`: the cocharacter `𝔾ₘ → D(X) → G`
 followed by `G → G'` is the cocharacter of `G'` through `D(X) → G → G'`. -/
