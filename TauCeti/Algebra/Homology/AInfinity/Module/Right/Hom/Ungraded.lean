@@ -410,6 +410,27 @@ private theorem sum_strictMap {N : Type*} [AddCommGroup N] [Module R N] (L : M �
   -- The arity `n - 0` is `n` by definition.
   rfl
 
+/-- The composite, differential and product terms of the relation of length `n` of the components
+of a strict morphism add up to `L (m_{n+1}(m, a…)) + m'_{n+1}(L m, a…)`: only `f₁` contributes, to
+the first sum at `i = n` and to the second at `i = 0`. -/
+private theorem strictMap_stasheff (L : M →ₗ[R] M') (n : ℕ) (a : Fin n → A) (m : M) :
+    ∑ k : Fin (n + 1), strictMap L (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ∑ k : Fin (n + 1), Mm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (strictMap L k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ungradedStasheffDiff (strictMap L) d n a m + ungradedStasheffMul (strictMap L) n a m =
+    L (Mm.act n a m) + Mm'.act n a (L m) := by
+  have h₁ : ∑ k : Fin (n + 1), strictMap L (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+      (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) =
+        L (Mm.act n a m) := by
+    rw [sum_eq_single (Fin.last n) (fun k _ hk => by
+      rw [strictMap_eq_zero L (by have := Fin.val_lt_last hk; omega), zero_apply,
+        LinearMap.zero_apply]) (by simp), strictMap_apply_of_eq_zero L (by simp)]
+    rfl
+  rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (strictMap L)
+    fun k hk _ _ => by rw [strictMap_eq_zero L hk, zero_apply, LinearMap.zero_apply],
+    h₁, sum_strictMap L Mm'.act n a m]
+
 variable (Mm Mm') in
 /-- A **strict morphism**: over a ring of characteristic two, a linear map `L` commuting with all
 the operations, `L (m_{n+1}(m, a…)) = m'_{n+1}(L m, a…)`, is a morphism with `f₁ = L` and
@@ -419,18 +440,7 @@ noncomputable def ofLinearMap [CharP R 2] (L : M →ₗ[R] M')
     UngradedAInfinityRightModuleHom Mm Mm' where
   map := strictMap L
   stasheff n a m := by
-    -- Only `f₁` contributes: to the first sum at `i = n`, and to the second at `i = 0`.
-    have h₁ : ∑ k : Fin (n + 1), strictMap L (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-        (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) =
-          L (Mm.act n a m) := by
-      rw [sum_eq_single (Fin.last n) (fun k _ hk => by
-        rw [strictMap_eq_zero L (by have := Fin.val_lt_last hk; omega), zero_apply,
-          LinearMap.zero_apply]) (by simp), strictMap_apply_of_eq_zero L (by simp)]
-      rfl
-    have h₂ := sum_strictMap L Mm'.act n a m
-    rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (strictMap L)
-      fun k hk _ _ => by rw [strictMap_eq_zero L hk, zero_apply, LinearMap.zero_apply],
-      h₁, h₂, hL, add_self_eq_zero_of_charTwo R]
+    rw [strictMap_stasheff, hL, add_self_eq_zero_of_charTwo R]
 
 @[simp]
 theorem ofLinearMap_map_zero [CharP R 2] (L : M →ₗ[R] M')
@@ -443,6 +453,40 @@ theorem ofLinearMap_map_add_one [CharP R 2] (L : M →ₗ[R] M')
     (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m)) (n : ℕ) :
     (ofLinearMap Mm Mm' L hL).map (n + 1) = 0 :=
   (rfl)
+
+/-- A morphism whose components `f_{n+1}`, `n ≥ 1`, vanish has the components of the strict
+morphism of its linear part `f₁`. -/
+private theorem map_eq_strictMap_of_map_add_one_eq_zero (hf : ∀ n, f.map (n + 1) = 0)
+    (b : Fin 0 → A) : f.map = strictMap (f.map 0 b) := by
+  funext k
+  cases k with
+  | zero =>
+    ext c x
+    rw [strictMap_apply_of_eq_zero _ rfl, Subsingleton.elim c b]
+  | succ k => rw [hf, strictMap_eq_zero _ k.succ_ne_zero]
+
+/-- **The linear part of a strict morphism commutes with the operations.** Over a ring of
+characteristic two, if the components `f_{n+1}`, `n ≥ 1`, of a morphism vanish, then
+`f₁ (m_{n+1}(m, a…)) = m'_{n+1}(f₁ m, a…)` for every `n`, so that `f` is the strict morphism
+`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap` of `f₁`
+(`TauCeti.UngradedAInfinityRightModuleHom.eq_ofLinearMap_of_map_add_one_eq_zero`). -/
+theorem map_zero_act_of_map_add_one_eq_zero [CharP R 2] (hf : ∀ n, f.map (n + 1) = 0)
+    (b : Fin 0 → A) (n : ℕ) (a : Fin n → A) (m : M) :
+    f.map 0 b (Mm.act n a m) = Mm'.act n a (f.map 0 b m) := by
+  have hmap := f.map_eq_strictMap_of_map_add_one_eq_zero hf b
+  have h := f.stasheff n a m
+  generalize f.map 0 b = L at hmap ⊢
+  simp only [hmap] at h
+  rw [strictMap_stasheff] at h
+  exact (add_eq_zero_iff_eq_of_charTwo R).mp h
+
+/-- **A morphism without higher components is strict.** Over a ring of characteristic two, if the
+components `f_{n+1}`, `n ≥ 1`, of a morphism vanish, then `f` is the strict morphism
+`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap` of its linear part `f₁`. -/
+theorem eq_ofLinearMap_of_map_add_one_eq_zero [CharP R 2] (hf : ∀ n, f.map (n + 1) = 0)
+    (b : Fin 0 → A) :
+    f = ofLinearMap Mm Mm' (f.map 0 b) (f.map_zero_act_of_map_add_one_eq_zero hf b) :=
+  UngradedAInfinityRightModuleHom.ext (f.map_eq_strictMap_of_map_add_one_eq_zero hf b)
 
 variable (Mm) in
 /-- The **identity morphism** of an `A∞` module, over a ring of characteristic two: `f₁ = id` and

@@ -129,6 +129,18 @@ theorem IsIntGraded.act_one_mem (hMm : Mm.IsIntGraded 𝒜 ℳ) {a : Fin 1 → A
     (ha : a 0 ∈ 𝒜 q) {p : ℤ} {x : M} (hx : x ∈ ℳ p) : Mm.act 1 a x ∈ ℳ (p + q) := by
   simpa using hMm.act_mem (n := 1) (e := fun _ ↦ q) (fun i ↦ by rwa [Subsingleton.elim i 0]) hx
 
+/-- Let a submodule `P` of an integer graded `A∞` module `M` carry an `A∞` module structure whose
+operations are those of `M`, such as the restriction
+`TauCeti.UngradedAInfinityRightModule.restrict`. Then `P` is integer graded by the traces of the
+pieces of `M`. -/
+theorem IsIntGraded.submoduleOf (hMm : Mm.IsIntGraded 𝒜 ℳ) {P : Submodule R M}
+    {Pm : UngradedAInfinityRightModule d P}
+    (hPm : ∀ n (a : Fin n → A) (m : P), (Pm.act n a m : M) = Mm.act n a m) :
+    Pm.IsIntGraded 𝒜 fun n ↦ (ℳ n).submoduleOf P := fun _ _ _ _ _ ha hx ↦ by
+  rw [Submodule.mem_submoduleOf] at hx ⊢
+  rw [hPm]
+  exact hMm.act_mem ha hx
+
 end IsIntGraded
 
 /-! ### The `ℤ`-graded module -/
