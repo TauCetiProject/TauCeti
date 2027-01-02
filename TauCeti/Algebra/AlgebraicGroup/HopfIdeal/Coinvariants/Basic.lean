@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 public import TauCeti.Algebra.Bialgebra.BiInvariant
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
@@ -57,6 +58,10 @@ This file sets up that candidate and proves its Hopf-algebraic closure propertie
   `TauCeti.HopfIdeal.mem_coinvariants_iff_comul_sub_mem_rightTensorIdeal`: membership criteria.
 * `TauCeti.HopfIdeal.ofConv_mul_apply_of_mem_coinvariants` and
   `TauCeti.HopfIdeal.mem_coinvariants_iff_forall_mul`: the functor-of-points characterization.
+* `TauCeti.HopfIdeal.range_le_coinvariants_of_constant_on_cosets`: a map constant on cosets
+  pulls back to coinvariants.
+* `TauCeti.HopfIdeal.coinvariants_eq_range_of_isEffective`: an effective map whose fibres
+  are the cosets of `N` gives all the coinvariants.
 * `TauCeti.HopfIdeal.sub_algebraMap_counit_mem_of_mem_coinvariants` and
   `TauCeti.HopfIdeal.span_coinvariants_counit_eq_zero_le`: coinvariants are constant on `N`.
 * `IsGroupLikeElem.mem_coinvariants_iff`: a group-like element is coinvariant exactly when it is
@@ -355,6 +360,52 @@ theorem mem_coinvariants_iff_forall_mul :
   rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv] at key
   rw [coinvariants_eq_rightInvariants]
   exact AlgHom.mem_rightInvariants_iff_convMul_includeLeft_includeRight.mpr key
+
+/-- If points in the same coset of the subgroup cut out by `I` have equal images,
+then functions pulled back along the map are coinvariants. -/
+theorem range_le_coinvariants_of_constant_on_cosets {A : Type*} [CommRing A] [Algebra R A]
+    (f : A →ₐ[R] H)
+    (hfiber : ∀ (S : CommAlgCat.{v} R) (g h : HopfAlgebra.points (R := R) (H := H) S),
+      g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H I S → g.ofConv.comp f = h.ofConv.comp f) :
+    f.range ≤ I.coinvariants := by
+  rintro _ ⟨a, rfl⟩
+  apply mem_coinvariants_iff_forall_mul.mpr
+  intro S g n hn
+  have he := hfiber S g (g * n) (by rwa [inv_mul_cancel_left])
+  exact (AlgHom.congr_fun he a).symm
+
+-- Not a simp rule: the choice of the effective map is not determined by the Hopf ideal.
+/-- If the fibres on points are the orbits of right translation by the subgroup cut out by
+`I` and the coordinate map is effective, its image is the algebra of coinvariants. -/
+theorem coinvariants_eq_range_of_isEffective {A : Type*} [CommRing A] [Algebra R A]
+    (f : A →ₐ[R] H) (hf : letI := f.toAlgebra; Algebra.IsEffective A H)
+    (hfiber : ∀ (S : CommAlgCat.{v} R) (g h : HopfAlgebra.points (R := R) (H := H) S),
+      g.ofConv.comp f = h.ofConv.comp f ↔ g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H I S) :
+    I.coinvariants = f.range := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    (range_le_coinvariants_of_constant_on_cosets f fun S g h ↦ (hfiber S g h).mpr)
+  let : Algebra A H := f.toAlgebra
+  have : IsScalarTower R A H := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
+  let S : CommAlgCat.{v} R := CommAlgCat.of R (H ⊗[A] H)
+  let g : HopfAlgebra.points (R := R) (H := H) S := toConv Algebra.TensorProduct.includeLeft
+  let h : HopfAlgebra.points (R := R) (H := H) S :=
+    toConv (Algebra.TensorProduct.includeRight.restrictScalars R)
+  have hn := (hfiber S g h).mp (by
+    apply AlgHom.ext
+    intro a
+    exact RingHom.congr_fun
+      (Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap (R := A) (A := H) (B := H)) a)
+  have heq := (ofConv_mul_apply_of_mem_coinvariants hx g hn).symm
+  rw [mul_inv_cancel_left] at heq
+  dsimp only [g, h, S, ofConv_toConv, AlgHom.restrictScalars_apply] at heq
+  have hx' : x ∈ Set.range (algebraMap A H) := by
+    rw [← Algebra.IsEffective.eqLocus_includeLeft_includeRight hf]
+    apply RingHom.mem_eqLocus.mpr
+    simpa only [Algebra.TensorProduct.includeLeft_apply,
+      Algebra.TensorProduct.includeLeftRingHom_apply,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using heq
+  simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    Set.mem_range, AlgHom.mem_range] using hx'
 
 /-- Points agreeing on the coinvariants still agree there after left multiplication by any point:
 the coinvariants form a left coideal, so `(f * g)(h)` only involves the values of `g` on

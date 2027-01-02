@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Equalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.GroupTheory.FixedSubgroup
+import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 
 /-!
 # Fixed-point closed subgroup schemes of affine group schemes
@@ -22,6 +24,9 @@ For a commutative Hopf algebra `H` over `R` and endomorphisms `f : ι → (H ⟶
 
 * `TauCeti.CommHopfAlgCat.fixedPointsHopfIdeal`, `fixedPoints`, `mkFixedPoints`, `liftFixedPoints`:
   fixed-point Hopf ideal, coordinate Hopf algebra, quotient morphism, and coequalizer lift.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_equalizerHopfIdeal`,
+  `baseChangeHopfIdeal_fixedPointsHopfIdeal`: equalizer and fixed-point Hopf ideals commute with
+  extension of scalars.
 * `TauCeti.CommHopfAlgCat.fixedPointsIsoOfEqId`, `fixedPointsIsoOfEqOne`: canonical isomorphisms
   `fixedPoints f ≅ H` for identity families and trivial monoid actions.
 * `TauCeti.CommHopfAlgCat.range_mapDomain_mkFixedPoints`, `fixedPointsMulEquiv`: `A`-points of
@@ -81,6 +86,39 @@ theorem sub_mem_fixedPointsHopfIdeal (f : ι → (H ⟶ H)) (i : ι) (a : H) :
 theorem fixedPointsHopfIdeal_le_iff {f : ι → (H ⟶ H)} {J : HopfIdeal R H} :
     fixedPointsHopfIdeal f ≤ J ↔ ∀ i a, (f i).hom a - a ∈ J := by
   simp [fixedPointsHopfIdeal_def, iSup, sSup_le_iff, equalizerHopfIdeal_le_iff]
+
+/-- Extending scalars in the equalizer Hopf ideal of two morphisms gives the equalizer Hopf ideal
+of their scalar extensions. -/
+@[simp]
+theorem baseChangeHopfIdeal_equalizerHopfIdeal {S : Type w'} [CommRing S] [Algebra R S]
+    (f g : H ⟶ K) :
+    baseChangeHopfIdeal (K := S) (equalizerHopfIdeal f g) =
+      equalizerHopfIdeal (baseChangeMap (K := S) f) (baseChangeMap (K := S) g) := by
+  ext x
+  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal,
+    equalizerHopfIdeal_toIdeal, equalizerHopfIdeal_toIdeal, HopfIdeal.equalizerIdeal_eq_span,
+    HopfIdeal.equalizerIdeal_eq_span]
+  exact Ideal.ext_iff.mp (AlgHom.map_includeRight_span_range_sub
+    (f := f.hom.toAlgHom) (g := g.hom.toAlgHom)
+    (F := (baseChangeMap (K := S) f).hom.toAlgHom) (G := (baseChangeMap (K := S) g).hom.toAlgHom)
+    (baseChangeMap_apply_tmul f 1) (baseChangeMap_apply_tmul g 1)) x
+
+/-- Extending scalars in the fixed-point Hopf ideal gives the fixed-point Hopf ideal
+of the scalar extensions of the endomorphisms. -/
+@[simp]
+theorem baseChangeHopfIdeal_fixedPointsHopfIdeal {S : Type w'} [CommRing S] [Algebra R S]
+    (f : ι → (H ⟶ H)) :
+    baseChangeHopfIdeal (K := S) (fixedPointsHopfIdeal f) =
+      fixedPointsHopfIdeal fun i ↦ baseChangeMap (K := S) (f i) := by
+  ext x
+  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal,
+    fixedPointsHopfIdeal_def, fixedPointsHopfIdeal_def, HopfIdeal.iSup_toIdeal,
+    HopfIdeal.iSup_toIdeal, Ideal.map_iSup]
+  have h (i : ι) : baseChangeHopfIdeal (K := S) (equalizerHopfIdeal (f i) (𝟙 H)) =
+      equalizerHopfIdeal (baseChangeMap (K := S) (f i)) (𝟙 _) := by
+    rw [baseChangeHopfIdeal_equalizerHopfIdeal, baseChangeMap_id]
+  exact Ideal.ext_iff.mp (iSup_congr fun i ↦
+    (baseChangeHopfIdeal_toIdeal _).symm.trans (congrArg HopfIdeal.toIdeal (h i))) x
 
 /-- `φ : H →+* A` kills `fixedPointsHopfIdeal f` iff it equalizes every `f i` with `𝟙 H`. -/
 theorem fixedPointsHopfIdeal_le_ker_iff {A : Type*} [Ring A] (f : ι → (H ⟶ H)) (φ : H →+* A) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Ideal.ActionCongruence
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -187,20 +188,11 @@ theorem fixedPointIdeal_rightTensor [CommSemiring R] [Algebra R S] [Algebra R A]
     fixedPointIdeal Γ (S ⊗[R] A) =
       (fixedPointIdeal Γ A).map
         (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A) : A →+* S ⊗[R] A) := by
-  let J := (fixedPointIdeal Γ A).map
-    (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A) : A →+* S ⊗[R] A)
-  refine le_antisymm (fixedPointIdeal_le_iff.mpr fun γ z ↦ ?_) (Ideal.map_le_iff_le_comap.mpr ?_)
-  · induction z using TensorProduct.inductionOn with
-    | tmul s a =>
-      have h : γ • (s ⊗ₜ[R] a) - s ⊗ₜ[R] a =
-          (s ⊗ₜ[R] 1) * Algebra.TensorProduct.includeRight (γ • a - a) := by
-        simp only [Algebra.TensorProduct.rightMulSemiringAction_smul_tmul, ← TensorProduct.tmul_sub,
-          Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-          one_mul]
-      exact h ▸ J.mul_mem_left _ (Ideal.mem_map_of_mem _ (smul_sub_mem_fixedPointIdeal γ a))
-    | add _ _ hx hy => rw [smul_add, add_sub_add_comm]; exact add_mem hx hy
-  · refine fixedPointIdeal_le_iff.mpr fun γ a ↦ Ideal.mem_comap.mpr ?_
-    simpa [TensorProduct.tmul_sub] using smul_sub_mem_fixedPointIdeal γ (1 ⊗ₜ[R] a : S ⊗[R] A)
+  rw [fixedPointIdeal_eq_iSup, fixedPointIdeal_eq_iSup, Ideal.map_iSup]
+  exact iSup_congr fun γ ↦ (AlgHom.map_includeRight_span_range_sub
+    (f := MulSemiringAction.toAlgHom R A γ) (g := AlgHom.id R A)
+    (F := MulSemiringAction.toAlgHom S (S ⊗[R] A) γ) (G := AlgHom.id S _)
+    (by simp) (by simp)).symm
 
 variable [CommRing R] [Algebra R S] [Algebra R A] [SMulCommClass Γ R A]
 
