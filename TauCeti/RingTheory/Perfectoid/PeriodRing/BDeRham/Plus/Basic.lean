@@ -47,6 +47,8 @@ with the map obtained by evaluating divided-power series in `ξ`.
   `ACris.toBDeRhamPlus_injective`: injectivity.
 * `BMaxPlus.toBDeRhamPlus_pow_dvd_toBDeRhamPlus_iff`: divisibility by powers of a generator of
   `ker θ`.
+* `BMaxPlus.algebraMap_toBDeRhamPlus_mem_bDeRhamFil_one_iff_theta_eq_zero`: an element of `B⁺_max`
+  lands in `Fil¹ B_dR` if and only if `θ` kills it.
 * `BMaxPlus.exists_toBDeRhamPlus_pow_dvd_sub`: every element of `B_dR⁺` is congruent modulo
   `ξ ^ n` to the image of an element of `B⁺_max`.
 * `BMaxPlus.eq_toBDeRhamPlus`: uniqueness.
@@ -245,6 +247,18 @@ theorem fontaineThetaBDeRhamPlus_toBDeRhamPlus (hp : IsSMulRegular R (p : R)) (y
   exact RingHom.congr_fun (periodMaxEnvelopeOfIdeal.Completion.ringHom_ext_of_isHausdorff hξ ⊥
     (g₁ := (fontaineThetaBDeRhamPlus R p).comp (toBDeRhamPlus p h : _ →+* BDeRhamPlus R p))
     (g₂ := theta p hp) (by simp [hθ]) fun w ↦ by simp) y
+
+/-- Let `t` generate the kernel of `θ` on `B_dR⁺`. The image of `y ∈ B⁺_max` in `B_dR` lies in
+`Fil¹ = t B_dR⁺` if and only if `θ y = 0`. -/
+theorem algebraMap_toBDeRhamPlus_mem_bDeRhamFil_one_iff_theta_eq_zero
+    (hp : IsSMulRegular R (p : R)) {t : BDeRhamPlus R p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
+    (htker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (y : BMaxPlus p R) :
+    algebraMap (BDeRhamPlus R p) (BDeRham R p) (toBDeRhamPlus p h y) ∈ bDeRhamFil ht 1 ↔
+      theta p hp y = 0 := by
+  rw [algebraMap_mem_bDeRhamFil_one_iff_fontaineThetaBDeRhamPlus_eq_zero ht htker
+      (algebraMap_bDeRhamPlus_injective_of_isWeaklyRegular R p h.choose_spec.1 h.choose_spec.2),
+    fontaineThetaBDeRhamPlus_toBDeRhamPlus]
 
 variable (h' : ∃ ξ : WittVector p (PreTilt S p), RingHom.ker (fontaineTheta S p) = span {ξ} ∧
   IsWeaklyRegular (WittVector p (PreTilt S p)) [(p : WittVector p (PreTilt S p)), ξ])
