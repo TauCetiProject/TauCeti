@@ -71,18 +71,7 @@ private theorem exists_mem_edges_mem_image_wiredLiftPair [DecidableEq V] {N : El
   obtain ⟨d, hd, ⟨x, hx, hax⟩, hdK⟩ := p.exists_boundary_dart
     {v | ∃ x : S, some x = v ∧ (N.graph.deleteEdges (cut : Set (Sym2 V))).Reachable a x}
     ⟨⟨a, ha⟩, rfl, .rfl⟩ (by simp)
-  obtain ⟨y, hxy, hy⟩ : ∃ y, N.graph.Adj x y ∧
-      (if h : y ∈ S then some ⟨y, h⟩ else none) = d.snd := by
-    have hadj := d.adj
-    rw [← hx, graph_adj] at hadj
-    rcases hz : d.snd with _ | z
-    · rw [hz, wired_cond_some_none] at hadj
-      obtain ⟨y, hyS, hy⟩ := exists_ne_zero_of_finsum_mem_ne_zero hadj.2.ne'
-      exact ⟨y, N.graph_adj.2 ⟨fun h => hyS (h ▸ x.property), (N.nonneg _ _).lt_of_ne' hy⟩,
-        dite_eq_right hyS⟩
-    · rw [hz, wired_cond_some_some] at hadj
-      exact ⟨z, N.graph_adj.2 ⟨fun h => hadj.1 (congrArg some (Subtype.ext h)), hadj.2⟩,
-        dite_eq_left z.property⟩
+  obtain ⟨y, hxy, hy⟩ := exists_adj_of_wired_adj (by rw [hx]; exact d.adj)
   by_contra! hno
   have hcut : s(↑x, y) ∉ cut := fun h =>
     hno d.edge (SimpleGraph.Walk.edge_mem_edges_of_mem_darts hd) <| Finset.mem_image.2 ⟨_, h, by
@@ -134,8 +123,8 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
     _ ≤ ENNReal.ofReal (N.wiredResistance S a) := by
         rw [N.wiredResistance_of_mem ha]
         exact ENNReal.ofReal_le_ofReal <| (N.wired S).sum_inv_le_effResistance
-          (connected_wired hconn (fun x => N.isLocallyFiniteNetwork_def.1 hlf x)
-            S.exists_notMem).preconnected _ hdisjS fun k p =>
+          (connected_wired hconn (fun x => hlf.summable_cond x) S.exists_notMem).preconnected _
+            hdisjS fun k p =>
               exists_mem_edges_mem_image_wiredLiftPair ha (hreach k) p
     _ ≤ N.resistanceToInfty a := N.ofReal_wiredResistance_le_resistanceToInfty S a
 

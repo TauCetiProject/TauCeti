@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Order.Fin.Clamp
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
+import TauCeti.Probability.ProbabilityMassFunction.Integrals
 
 /-!
 # Hidden Markov models and their joint densities
@@ -133,10 +134,7 @@ theorem coe_ofPMF_dens (s : S) (y : Y) : ((ofPMF init trans emit).dens s y : ℝ
 theorem withDensity_ofPMF_dens (s : S) :
     (ofPMF init trans emit).ref.withDensity (fun y ↦ ((ofPMF init trans emit).dens s y : ℝ≥0∞)) =
       (emit s).toMeasure := by
-  ext t ht
-  rw [withDensity_apply _ ht, PMF.toMeasure_apply _ ht, ← lintegral_indicator ht, ofPMF_ref,
-    lintegral_count]
-  simp
+  simp only [ofPMF_ref, coe_ofPMF_dens, PMF.toMeasure_eq_withDensity_count]
 
 end OfPMF
 

@@ -202,7 +202,7 @@ theorem isLeast_spectralGap (h : ∃ x y, x ≠ y ∧ 0 < N.weight x ∧ 0 < N.w
   · simp [← hw, N.weight_eq_zero_iff.1 hw.symm]
   · simp only [hw, true_imp_iff, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       Kernel.transitionMatrix_mulVec]
-    rw [N.sub_integral_walk_eq_iff hw, finsum_eq_sum_of_fintype]
+    rw [N.sub_integral_walk_eq_iff hw, tsum_fintype]
 
 /-- **The spectral gap of a preconnected network is an eigenvalue.** On a finite preconnected
 network with at least two vertices, the spectral gap of the walk is the least `l` for which some

@@ -338,9 +338,8 @@ theorem IsReversible.isLumpableFrom_iff (hrev : κ.IsReversible π) :
   · intro hblock
     refine isLumpableFrom_of_reversal hrev.invariant fun y y' hy t ↦ ?_
     -- By reversibility the flow from a block into `y` is the flow from `y` into the block.
-    have hflow (z : S) : ∫⁻ x in f ⁻¹' {t}, κ x {z} ∂π = κ z (f ⁻¹' {t}) * π {z} := by
-      rw [hrev .of_discrete (measurableSet_singleton z), lintegral_singleton]
-    rw [hflow, hflow]
+    rw [← hrev.measure_singleton_mul_apply y .of_discrete,
+      ← hrev.measure_singleton_mul_apply y' .of_discrete]
     by_cases h0 : π {y} = 0
     · simp [h0]
     by_cases h0' : π {y'} = 0
