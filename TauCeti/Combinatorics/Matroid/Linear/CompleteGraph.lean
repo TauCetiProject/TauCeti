@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Setoid
+public import TauCeti.InformationTheory.Coding.Elementary.Basic
 public import TauCeti.Order.Partition.Setoid
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Combinatorics.Enumerative.Stirling.Setoid
@@ -47,6 +48,8 @@ compared with set partitions by `Matroid.Flat.braidOrderIso`.
 
 ## Main results
 
+* `TauCeti.span_range_completeGraphVector`: the vectors `e_i - e_j` span the space of the vectors
+  with coordinate sum zero.
 * `Matroid.IsLinearMatroid.mem_closure_completeGraphVector_iff`: closure is connectedness.
 * `TauCeti.linearIndepOn_completeGraphVector_iff`: the linearly independent subfamilies are the
   forests; hence `TauCeti.isLinearMatroid_completeGraphVector_iff`: the matroid does not depend on
@@ -84,6 +87,27 @@ def completeGraphVector (K : Type*) [Ring K] (α : Type*) [LinearOrder α]
 theorem completeGraphVector_def (K : Type*) [Ring K] {α : Type*} [LinearOrder α]
     (p : {p : α × α // p.1 < p.2}) :
     completeGraphVector K α p = Pi.single p.val.1 1 - Pi.single p.val.2 1 := (rfl)
+
+/-- **The span of the vectors `e_i - e_j`**, for all pairs `i < j` in a finite type `α`, is the
+space of the vectors of `α → K` with coordinate sum zero. -/
+theorem span_range_completeGraphVector (K : Type*) [Ring K] (α : Type*) [LinearOrder α]
+    [Fintype α] :
+    Submodule.span K (range (completeGraphVector K α)) = singleParityCheckCode K α := by
+  refine le_antisymm (Submodule.span_le.2 ?_) ?_
+  · rintro _ ⟨p, rfl⟩
+    exact single_sub_single_mem_singleParityCheckCode p.val.1 p.val.2
+  · cases isEmpty_or_nonempty α with
+    | inl _ => simp [singleParityCheckCode_eq_bot_of_subsingleton]
+    | inr hα =>
+      obtain ⟨q⟩ := hα
+      rw [← span_range_single_sub_single K q, Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      obtain h | rfl | h := lt_trichotomy i q
+      · exact Submodule.subset_span ⟨⟨(i, q), h⟩, rfl⟩
+      · simp
+      · simpa [completeGraphVector_def] using
+          neg_mem (Submodule.subset_span (R := K) (mem_range_self (f := completeGraphVector K α)
+            ⟨(q, i), h⟩))
 
 /-- The edge `{i, j}` of the complete graph on `α` given by the pair `i < j`. -/
 def completeGraphEdge {α : Type*} [LinearOrder α] (p : {p : α × α // p.1 < p.2}) : Sym2 α :=

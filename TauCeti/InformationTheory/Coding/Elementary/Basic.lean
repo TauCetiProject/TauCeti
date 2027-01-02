@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.EuclideanDual
 import TauCeti.Data.Finset.Card
+import TauCeti.LinearAlgebra.Basis.SumCoords
 
 /-!
 # Repetition and single-parity-check codes
@@ -16,7 +17,7 @@ words whose coordinate sum is zero. They are Euclidean duals. A positive-length 
 code has as many words as its alphabet; at length zero it has only one word.
 Over a finite field with `q` elements, the parity-check code has `q^(n - 1)` words at length `n`,
 including length zero, where the natural-number subtraction gives exponent zero. Over any
-division ring it has dimension `n - 1`.
+division ring, and over any ring with the strong rank condition, it has dimension `n - 1`.
 
 Their weight enumerators are computed in
 `TauCeti.InformationTheory.Coding.Elementary.WeightEnumerator`.
@@ -60,6 +61,23 @@ variable {R ι} in
 theorem single_sub_single_mem_singleParityCheckCode [Ring R] [Fintype ι] [DecidableEq ι]
     (i j : ι) : (Pi.single i 1 - Pi.single j 1 : ι → R) ∈ singleParityCheckCode R ι := by
   simp [mem_singleParityCheckCode, sum_sub_distrib]
+
+/-- The single-parity-check code is the kernel of the sum of the coordinates in the standard
+basis. -/
+theorem singleParityCheckCode_eq_ker_sumCoords [Semiring R] [Fintype ι] :
+    singleParityCheckCode R ι = LinearMap.ker (Pi.basisFun R ι).sumCoords := by
+  ext x
+  rw [mem_singleParityCheckCode, LinearMap.mem_ker, Module.Basis.coe_sumCoords_of_fintype]
+  simp
+
+variable {ι} in
+/-- The differences `e_i - e_q` of coordinate vectors, for a fixed coordinate `q`, span the
+single-parity-check code. -/
+theorem span_range_single_sub_single [Ring R] [Fintype ι] [DecidableEq ι] (q : ι) :
+    Submodule.span R (Set.range fun i ↦ (Pi.single i 1 - Pi.single q 1 : ι → R)) =
+      singleParityCheckCode R ι := by
+  simpa [singleParityCheckCode_eq_ker_sumCoords] using
+    ((Pi.basisFun R ι).ker_sumCoords_eq_span q).symm
 
 /-- If `d = #ι * r` whenever `ι` is nonempty, there is a permutation-equivariant family
 of parity-check words `f i` such that `d • u = ∑ i, u i • f i` for every parity-check word `u`. -/
@@ -167,20 +185,13 @@ theorem natCard_singleParityCheckCode [Field R] [Finite R] [Fintype ι] :
     simpa only [natCard_repetitionCode, euclideanDual_repetitionCode] using
       Submodule.natCard_mul_natCard_euclideanDual (repetitionCode R ι)
 
-/-- Over a division ring, the parity-check code has dimension `n - 1` at length `n`, including at
-length zero, where the natural-number subtraction gives dimension zero. -/
+/-- Over a division ring, and more generally over a ring with the strong rank condition, the
+parity-check code has dimension `n - 1` at length `n`, including at length zero, where the
+natural-number subtraction gives dimension zero. -/
 @[simp]
-theorem finrank_singleParityCheckCode [DivisionRing R] [Fintype ι] :
+theorem finrank_singleParityCheckCode [Ring R] [StrongRankCondition R] [Fintype ι] :
     Module.finrank R (singleParityCheckCode R ι) = Fintype.card ι - 1 := by
-  cases isEmpty_or_nonempty ι with
-  | inl hι => simp [Fintype.card_eq_zero, Module.finrank_zero_of_subsingleton]
-  | inr hι =>
-    obtain ⟨i₀⟩ := hι
-    classical
-    have hs : (∑ i, LinearMap.proj i : Module.Dual R (ι → R)) ≠ 0 := fun h ↦ by
-      simpa [LinearMap.sum_apply] using LinearMap.congr_fun h (Pi.single i₀ 1)
-    have := Module.Dual.finrank_ker_add_one_of_ne_zero hs
-    rw [Module.finrank_fintype_fun_eq_card] at this
-    exact Nat.eq_sub_of_add_eq this
+  rw [singleParityCheckCode_eq_ker_sumCoords, Module.Basis.finrank_ker_sumCoords,
+    Nat.card_eq_fintype_card]
 
 end TauCeti
