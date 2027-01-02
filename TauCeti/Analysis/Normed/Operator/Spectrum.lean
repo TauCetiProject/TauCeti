@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -19,7 +20,8 @@ An eigenvalue belongs to the spectrum even without completeness
 
 If `T` intertwines `A` with `B` and `S` intertwines `B` with `A`, then the spectrum of `B` lies
 in the union of the spectra of `A` and `B - T S`
-(`ContinuousLinearMap.spectrum_subset_union_spectrum_sub_comp`).
+(`ContinuousLinearMap.spectrum_subset_union_spectrum_sub_comp`), also for spectra over smaller
+scalars such as the real spectra of complex operators.
 
 A bounded operator `A` on a normed space whose endomorphism algebra has summable geometric series,
 for instance a Banach space, has its spectrum in the closed ball of radius `‖A‖`. So every shift
@@ -45,11 +47,9 @@ theorem mem_spectrum_of_apply_eq_algebraMap_smul {R S M : Type*} [Ring R] [CommS
   refine spectrum.mem_iff.mpr fun h ↦ hx ((isInvertible_iff_isUnit.mpr h).injective ?_)
   simp [he]
 
-/-- If `T` and `S` intertwine `A` and `B` in opposite directions, any spectral point of `B`
-outside the spectrum of `A` remains in the spectrum after subtracting `T S`. Indeed, for
-`z ∉ spectrum 𝕜 A`, multiplying `z - B` on either side by `1 + T (z - A)⁻¹ S` gives
-`z - B + T S`. -/
-theorem spectrum_subset_union_spectrum_sub_comp {𝕜 E F : Type*} [CommRing 𝕜]
+/-- The spectral inclusion `spectrum_subset_union_spectrum_sub_comp` over the scalars of the
+operators. -/
+private theorem spectrum_subset_union_spectrum_sub_comp_aux {𝕜 E F : Type*} [CommRing 𝕜]
     [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
     [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module 𝕜 F]
     [ContinuousConstSMul 𝕜 E] [ContinuousConstSMul 𝕜 F]
@@ -69,21 +69,36 @@ theorem spectrum_subset_union_spectrum_sub_comp {𝕜 E F : Type*} [CommRing �
     ext x
     simp
   set C := 1 + (T ∘L (↑u⁻¹ : E →L[𝕜] E)) ∘L S
-  have hu (x : E) : (u : E →L[𝕜] E) ((↑u⁻¹ : E →L[𝕜] E) x) = x := by
-    rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
-  have hu' (x : E) : (↑u⁻¹ : E →L[𝕜] E) ((u : E →L[𝕜] E) x) = x := by
-    rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
-  have ht' (x : E) : D (T x) = T ((u : E →L[𝕜] E) x) := DFunLike.congr_fun ht x
-  have hs' (y : F) : S (D y) = (u : E →L[𝕜] E) (S y) := DFunLike.congr_fun hs y
+  have ht' (x : E) : D (T x) = T ((u : E →L[𝕜] E) x) := by
+    simpa only [comp_apply] using DFunLike.congr_fun ht x
+  have hs' (y : F) : S (D y) = (u : E →L[𝕜] E) (S y) := by
+    simpa only [comp_apply] using DFunLike.congr_fun hs y
   have h₁ : D * C = D + T ∘L S := by
     ext y
-    simp [C, ht', hu]
+    simp [C, ht']
   have h₂ : C * D = D + T ∘L S := by
     ext y
-    simp [C, hs', hu']
+    simp [C, hs']
   have hc : Commute D C := h₁.trans h₂.symm
   rw [spectrum.mem_iff, ← sub_add, ← h₁, hc.isUnit_mul_iff]
   exact fun h ↦ spectrum.mem_iff.mp hz h.1
+
+/-- If `T` and `S` intertwine `A` and `B` in opposite directions, any spectral point of `B`
+outside the spectrum of `A` remains in the spectrum after subtracting `T S`. Indeed, for
+`z ∉ spectrum 𝕜 A`, multiplying `z - B` on either side by `1 + T (z - A)⁻¹ S` gives
+`z - B + T S`. The spectra may be taken over any scalars `R` acting through `𝕜`, for instance
+the real spectra of complex-linear operators. -/
+theorem spectrum_subset_union_spectrum_sub_comp {R 𝕜 E F : Type*} [CommSemiring R] [CommRing 𝕜]
+    [Algebra R 𝕜] [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
+    [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module 𝕜 F]
+    [ContinuousConstSMul 𝕜 E] [ContinuousConstSMul 𝕜 F]
+    [Algebra R (E →L[𝕜] E)] [IsScalarTower R 𝕜 (E →L[𝕜] E)]
+    [Algebra R (F →L[𝕜] F)] [IsScalarTower R 𝕜 (F →L[𝕜] F)]
+    (T : E →L[𝕜] F) (S : F →L[𝕜] E) {A : E →L[𝕜] E} {B : F →L[𝕜] F}
+    (hT : T ∘L A = B ∘L T) (hS : S ∘L B = A ∘L S) :
+    spectrum R B ⊆ spectrum R A ∪ spectrum R (B - T ∘L S) := by
+  simp only [← spectrum.preimage_algebraMap (R := R) 𝕜, ← Set.preimage_union]
+  exact Set.preimage_mono (spectrum_subset_union_spectrum_sub_comp_aux T S hT hS)
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [HasSummableGeomSeries (E →L[𝕜] E)]

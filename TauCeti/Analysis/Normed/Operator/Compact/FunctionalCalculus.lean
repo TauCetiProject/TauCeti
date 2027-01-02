@@ -40,7 +40,7 @@ namespace IsCompactOperator
 section CompactPerturbation
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
+  [Algebra ℝ (E →L[𝕜] E)] [ContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint]
 
 open Filter Topology in
 /-- **The functional calculus preserves compact perturbations.** If `S` and `T` are self-adjoint

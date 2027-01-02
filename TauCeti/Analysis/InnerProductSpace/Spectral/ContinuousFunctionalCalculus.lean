@@ -14,7 +14,6 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 import Mathlib.Analysis.InnerProductSpace.Positive
 import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Analysis.CStarAlgebra.Spectrum
-import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Topology.Algebra.Indicator
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -230,18 +229,13 @@ theorem re_inner_apply_self_neg_of_mem_range_cfc_indicator (hΩ : Ω ⊆ Iio 0)
     obtain ⟨y, rfl⟩ := hx
     exact absurd (by simp) hx0
   obtain ⟨hS, hf⟩ := h
-  -- `S E = -R²` for the spectral projection `E` and `R = cfc (√(-·) ⬝ 1_Ω) S`, and `E = R' R` for
-  -- `R' = cfc ((√(-·))⁻¹ ⬝ 1_Ω) S`; both functions are continuous on the spectrum, since near a
-  -- spectral value the spectrum lies either in `Ω`, where `√(-·)` does not vanish, or outside it.
+  -- `S E = -R²` for the spectral projection `E` and `R = cfc (√(-·) ⬝ 1_Ω) S`, which is
+  -- continuous on the spectrum. Since `√(-·)` vanishes only outside `Ω`, the inverse of `R` off
+  -- `Ωᶜ` gives `E = R' R` (`TauCeti.cfc_indicator_compl_inv_mul_cfc`).
   set r : ℝ → ℝ := Ω.indicator fun y ↦ √(-y)
-  set k : ℝ → ℝ := Ω.indicator fun y ↦ (√(-y))⁻¹
   have hr : ContinuousOn r (spectrum ℝ S) :=
     hf.continuousOn_indicator_of_continuousOn_indicator_one fun _ _ ↦
       (continuous_neg.sqrt).continuousWithinAt
-  have hk : ContinuousOn k (spectrum ℝ S) :=
-    hf.continuousOn_indicator_of_continuousOn_indicator_one fun y hy ↦
-      ((continuous_neg.sqrt.continuousAt).inv₀
-        (Real.sqrt_pos.2 (neg_pos.2 (hΩ hy.1))).ne').continuousWithinAt
   have hSE : S * cfc (Ω.indicator (1 : ℝ → ℝ)) S = -(cfc r S * cfc r S) := by
     calc S * cfc (Ω.indicator (1 : ℝ → ℝ)) S
         = cfc (fun y ↦ y * Ω.indicator (1 : ℝ → ℝ) y) S := (TauCeti.cfc_id_mul _ S hf hS).symm
@@ -250,18 +244,25 @@ theorem re_inner_apply_self_neg_of_mem_range_cfc_indicator (hΩ : Ω ⊆ Iio 0)
           · simp [r, hy, Real.mul_self_sqrt (neg_nonneg.2 (hΩ hy).le)]
           · simp [r, hy]
       _ = -(cfc r S * cfc r S) := by rw [cfc_neg _ S, cfc_mul r r S hr hr]
-  have hEk : cfc (Ω.indicator (1 : ℝ → ℝ)) S = cfc k S * cfc r S := by
-    rw [← cfc_mul k r S hk hr]
-    refine cfc_congr fun y _ ↦ ?_
-    by_cases hy : y ∈ Ω
-    · simp [k, r, hy, inv_mul_cancel₀ (Real.sqrt_pos.2 (neg_pos.2 (hΩ hy))).ne']
-    · simp [k, r, hy]
+  have hEk : cfc (Ω.indicator fun y ↦ (r y)⁻¹) S * cfc r S = cfc (Ω.indicator (1 : ℝ → ℝ)) S := by
+    have hc : ContinuousOn (Ωᶜ.indicator (1 : ℝ → ℝ)) (spectrum ℝ S) := by
+      rw [Set.indicator_compl]
+      exact continuousOn_const.sub hf
+    have h := TauCeti.cfc_indicator_compl_inv_mul_cfc S r (Ω := Ωᶜ)
+      (fun y _ hy ↦ Set.mem_compl fun hyΩ ↦ (Real.sqrt_pos.2 (neg_pos.2 (hΩ hyΩ))).ne'
+        (by simpa only [r, Set.indicator_of_mem hyΩ] using hy)) hc hr hS
+    calc cfc (Ω.indicator fun y ↦ (r y)⁻¹) S * cfc r S
+        = 1 - cfc (Ωᶜ.indicator (1 : ℝ → ℝ)) S := by simpa only [compl_compl] using h
+      _ = cfc (fun y ↦ 1 - Ωᶜ.indicator (1 : ℝ → ℝ) y) S := by
+        rw [cfc_sub _ _ S continuousOn_const hc, cfc_const_one ℝ S hS]
+      _ = cfc (Ω.indicator (1 : ℝ → ℝ)) S := cfc_congr fun y _ ↦ by
+        by_cases hy : y ∈ Ω <;> simp [hy]
   obtain ⟨y, hy⟩ := hx
   rw [ContinuousLinearMap.coe_coe] at hy
   subst hy
   set E := cfc (Ω.indicator (1 : ℝ → ℝ)) S
   have hrx : cfc r S (E y) ≠ 0 := fun h ↦ hx0 <| by
-    rw [← cfc_indicator_cfc_indicator_apply, congr($hEk (E y)), mul_def,
+    rw [← cfc_indicator_cfc_indicator_apply, ← congr($hEk (E y)), mul_def,
       ContinuousLinearMap.comp_apply, h, map_zero]
   have hR := (cfc_predicate r S : IsSelfAdjoint (cfc r S)).isSymmetric
   calc RCLike.re ⟪S (E y), E y⟫_𝕜 = RCLike.re ⟪(S * E) (E y), E y⟫_𝕜 := by
@@ -302,24 +303,6 @@ theorem eventually_rank_range_cfc_indicator_eq (hT : IsSelfAdjoint T) {Ω : Set 
   exact Metric.mem_ball.1 hS
 
 end IsSelfAdjoint
-
-/-- Let `A` be continuous at `t₀` and self-adjoint in a neighborhood of `t₀`. If the frontier
-of `Ω` misses the spectrum at `t₀`, its indicator remains continuous on nearby spectra and
-`Module.finrank` of the spectral projection range is constant near `t₀`. -/
-theorem ContinuousAt.eventually_continuousOn_indicator_and_finrank_range_cfc_indicator_eq
-    {X : Type*} [TopologicalSpace X] {t₀ : X} {A : X → H →L[𝕜] H}
-    (hA : ContinuousAt A t₀) (hsa : ∀ᶠ t in 𝓝 t₀, IsSelfAdjoint (A t)) {Ω : Set ℝ}
-    (hΩ : Disjoint (frontier Ω) (spectrum ℝ (A t₀))) :
-    ∀ᶠ t in 𝓝 t₀, ContinuousOn (Ω.indicator (1 : ℝ → ℝ)) (spectrum ℝ (A t)) ∧
-      Module.finrank 𝕜 (cfc (Ω.indicator (1 : ℝ → ℝ)) (A t)).range =
-        Module.finrank 𝕜 (cfc (Ω.indicator (1 : ℝ → ℝ)) (A t₀)).range := by
-  have ht : Tendsto A (𝓝 t₀) (𝓝[{S | IsSelfAdjoint S}] (A t₀)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨hA, hsa⟩
-  filter_upwards [hA.eventually
-    (spectrum.eventually_disjoint_of_isClosed isClosed_frontier hΩ),
-    ht.eventually (hsa.self_of_nhds.eventually_rank_range_cfc_indicator_eq hΩ)] with t hdisj heq
-  exact ⟨continuousOn_const.continuousOn_indicator_of_disjoint_frontier hdisj,
-    congrArg Cardinal.toNat heq⟩
 
 /-- The rank of the spectral projection for a set `Ω` is constant along a continuous path of
 self-adjoint operators over a preconnected parameter set, as long as no spectrum along the path

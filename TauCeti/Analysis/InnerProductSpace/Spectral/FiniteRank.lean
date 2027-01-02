@@ -106,8 +106,6 @@ theorem finrank_range_cfc_indicator_union (T : H →L[𝕜] H) {Ω₁ Ω₂ : Se
 
 end ContinuousLinearMap
 
-variable [IsScalarTower ℝ 𝕜 (H →L[𝕜] H)]
-
 /-- The spectral projection of a compact operator for a set excluding zero has finite rank.
 No continuity of the indicator is required, since the functional calculus returns zero when
 it is undefined. -/
@@ -118,6 +116,8 @@ theorem IsCompactOperator.finiteDimensional_range_cfc_indicator {T : H →L[𝕜
   exact hc.isClosed_range_iff_finiteDimensional.mp
     (ContinuousLinearMap.IsIdempotentElem.isClosed_range
       (TauCeti.isStarProjection_cfc_indicator T Ω).isIdempotentElem)
+
+variable [IsScalarTower ℝ 𝕜 (H →L[𝕜] H)]
 
 namespace IsSelfAdjoint
 
