@@ -64,8 +64,9 @@ integrability of the summands and mean zero are consequences of convergence.
   summands bounded below and a nondegenerate limit whose Lévy triplet charges `(r, ∞)`
   (`r > 0`), `B n > 0` eventually.
 * `ProbabilityTheory.iIndepFun.eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution`:
-  for the same limit, the norming is eventually positive and tends to infinity, and the summands
-  are integrable with mean zero.
+  for i.i.d. summands bounded below whose uncentered sums divided by `B n` converge in distribution
+  to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, the norming is eventually positive and tends to
+  infinity, and the summands are integrable with mean zero.
 
 ## References
 
