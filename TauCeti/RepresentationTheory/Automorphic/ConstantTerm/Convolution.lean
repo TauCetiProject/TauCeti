@@ -17,11 +17,11 @@ import TauCeti.MeasureTheory.Measure.QuasiMeasurePreserving
 Let `Γ` and `N` be subgroups of a second countable locally compact Hausdorff group `𝒢`, with `Γ ∩ N`
 discrete and cocompact in `N`, and let `f` be continuous of compact support on `𝒢` and *strongly
 cuspidal* along `N`: the integrals `∫ n : N, f (x * n * y)` vanish for all `x`, `y`
-(`MeasureTheory.Measure.IsStronglyCuspidal`). This file shows that for every locally integrable left
-`Γ ∩ N`-invariant `φ` the constant term along `N` of the right convolution
-`x ↦ ∫ y, f y • φ (x * y)` is zero.
+(`MeasureTheory.Measure.IsStronglyCuspidal`). Let `μ` be an s-finite left invariant measure on `𝒢`.
+This file shows that for every locally integrable left `Γ ∩ N`-invariant `φ` the constant term along
+`N` of the right convolution `x ↦ ∫ y, f y • φ (x * y) ∂μ` is zero.
 
-After exchanging the integrals, the constant term is `∫ y, f y • φ_N (x * y)`, for `φ_N` the
+After exchanging the integrals, the constant term is `∫ y, f y • φ_N (x * y) ∂μ`, for `φ_N` the
 constant term of `φ`. As `φ_N` is left `N`-invariant, this is zero
 (`MeasureTheory.Measure.IsStronglyCuspidal.integral_smul_comp_mul_eq_zero`).
 
@@ -115,10 +115,10 @@ private theorem constantTerm_integral_smul_comp_mul_eq_zero_of_stronglyMeasurabl
   exact hcusp.integral_smul_comp_mul_eq_zero
     (fun n hn ↦ Γ.constantTerm_mul_left N hn hφ.measurable hinv) x
 
-/-- **Right convolution by a strongly cuspidal function kills constant terms.** Let `f` be
-continuous of compact support on `𝒢` and strongly cuspidal along `N`, and let `φ` be locally
-integrable on `𝒢` and left invariant under `Γ ∩ N`. The constant term along `N` of
-`x ↦ ∫ y, f y • φ (x * y)` is zero. -/
+/-- **Right convolution by a strongly cuspidal function kills constant terms.** Let `μ` be an
+s-finite left invariant measure on `𝒢`, let `f` be continuous of compact support on `𝒢` and strongly
+cuspidal along `N`, and let `φ` be locally integrable for `μ` and left invariant under `Γ ∩ N`. The
+constant term along `N` of `x ↦ ∫ y, f y • φ (x * y) ∂μ` is zero. -/
 theorem constantTerm_integral_smul_comp_mul_eq_zero (hf : Continuous f) (hc : HasCompactSupport f)
     (hcusp : lam.IsStronglyCuspidal f) (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, φ (γ * x) = φ x)
     (hφi : LocallyIntegrable φ μ) :
