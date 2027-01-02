@@ -40,7 +40,7 @@ into `B`.
 ## Main declarations
 
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.synthesis`: synthesis `L¹(E × E) → S₀(E)`,
-  with `norm_synthesis_le` and `toL2_synthesis_eq_adjoint_analysis`.
+  with `norm_synthesis` and `toL2_synthesis_eq_adjoint_analysis`.
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.analysisL1`: analysis `S₀(E) → L¹(E × E)`
   with a window in `S₀(E)`.
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.synthesis_analysisL1` and
@@ -63,7 +63,7 @@ public section
 noncomputable section
 
 open MeasureTheory TauCeti
-open scoped InnerProductSpace ENNReal
+open scoped InnerProductSpace ENNReal ComplexConjugate
 
 namespace TauCeti.TimeFrequencyAnalysis
 
@@ -97,10 +97,10 @@ def synthesis (g : FeichtingerAlgebra E) : M →L[ℂ] FeichtingerAlgebra E :=
 /-- Synthesis may be computed with any representative of the coefficient function. -/
 theorem synthesis_eq_integral (g : FeichtingerAlgebra E) (F : M) {a : E × E → ℂ}
     (ha : ⇑F =ᵐ[volume] a) : synthesis g F = ∫ z, a z • shift z g := by
-  rw [synthesis, representableOperatorMap_apply]
-  apply integral_congr_ae
-  filter_upwards [ha, (memLp_top_shift g).coeFn_toLp] with z hz hr
-  rw [hz, hr]
+  rw [synthesis, representableOperatorMap_toLp]
+  refine integral_congr_ae ?_
+  filter_upwards [ha] with z hz
+  rw [hz]
 
 /-- Synthesis integrates the coefficient function against the shifted window. -/
 theorem synthesis_apply (g : FeichtingerAlgebra E) (F : M) :
@@ -119,6 +119,32 @@ theorem norm_synthesis_apply_le (g : FeichtingerAlgebra E) (F : M) :
 theorem norm_synthesis_le (g : FeichtingerAlgebra E) : ‖synthesis g‖ ≤ ‖g‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) (norm_synthesis_apply_le g)
 
+/-- Synthesis has exactly the norm of its window, since its representing density
+has that norm everywhere. -/
+@[simp] theorem norm_synthesis (g : FeichtingerAlgebra E) : ‖synthesis g‖ = ‖g‖ := by
+  rw [synthesis, norm_representableOperatorMap_of_mem_linftySigma
+    (by rw [linftySigma_eq_top]; exact Submodule.mem_top), Lp.norm_toLp,
+    ← eLpNorm_norm _ (memLp_top_shift g).aestronglyMeasurable]
+  simp_rw [LinearIsometry.norm_map]
+  rw [eLpNorm_exponent_top aestronglyMeasurable_const, eLpNormEssSup_const _ (NeZero.ne _)]
+  simp
+
+@[simp] theorem synthesis_zero : synthesis (0 : FeichtingerAlgebra E) = 0 :=
+  norm_eq_zero.mp (by simp)
+
+theorem synthesis_add (g h : FeichtingerAlgebra E) :
+    synthesis (g + h) = synthesis g + synthesis h := by
+  ext1 a
+  simp only [FunLike.coe_add, Pi.add_apply, synthesis_apply, map_add, smul_add,
+    integral_add (integrable_smul_shift (L1.integrable_coeFn a) g)
+      (integrable_smul_shift (L1.integrable_coeFn a) h)]
+
+@[simp] theorem synthesis_smul (c : ℂ) (g : FeichtingerAlgebra E) :
+    synthesis (c • g) = c • synthesis g := by
+  ext1 a
+  simp only [FunLike.coe_smul, Pi.smul_apply, synthesis_apply, map_smul,
+    smul_comm _ c, integral_smul]
+
 /-- The underlying signal of a synthesized element is the same integral computed in `L²(E)`. -/
 theorem toL2_synthesis (g : FeichtingerAlgebra E) (F : M) :
     (synthesis g F).toL2 = ∫ z, F z • TimeFrequencyAnalysis.shift z g.toL2 := by
@@ -130,20 +156,13 @@ theorem toL2_synthesis (g : FeichtingerAlgebra E) (F : M) :
 coefficients against the conjugate of `V_g k`. -/
 theorem inner_toL2_synthesis (g : FeichtingerAlgebra E) (F : M) (k : H) :
     ⟪k, (synthesis g F).toL2⟫_ℂ = ∫ z, ⟪stft g.toL2 k z, F z⟫_ℂ := by
-  have hint := toL2CLM.integrable_comp (integrable_smul_shift (L1.integrable_coeFn F) g)
-  simp only [map_smul, toL2CLM_apply, toL2_shift] at hint
-  rw [toL2_synthesis, ← integral_inner hint]
-  refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  simp only [inner_smul_right, stft_apply, inner_conj_symm, RCLike.inner_apply]
+  rw [toL2_synthesis, inner_integral_smul_shift _ _ (L1.integrable_coeFn F)]
 
 /-- On `L¹ ∩ L²` synthesis in Feichtinger's algebra is the Hilbert adjoint of analysis. -/
 theorem toL2_synthesis_eq_adjoint_analysis (g : FeichtingerAlgebra E) {F : M} {G : K}
-    (hFG : ⇑F =ᵐ[volume] ⇑G) : (synthesis g F).toL2 = (analysis g.toL2).adjoint G := by
-  refine ext_inner_left ℂ fun k ↦ ?_
-  rw [inner_toL2_synthesis, inner_adjoint_analysis]
-  refine integral_congr_ae ?_
-  filter_upwards [hFG] with z hz
-  rw [hz]
+    (hFG : ⇑F =ᵐ[volume] ⇑G) : (synthesis g F).toL2 = (analysis g.toL2).adjoint G :=
+  (toL2_synthesis g F).trans
+    (integral_smul_shift_eq_adjoint_analysis g.toL2 (L1.integrable_coeFn F) hFG.symm)
 
 /-! ### Analysis into `L¹` -/
 
@@ -185,6 +204,29 @@ theorem norm_analysisL1 (g f : FeichtingerAlgebra E) :
 theorem norm_analysisL1_le (g : FeichtingerAlgebra E) : ‖analysisL1 g‖ ≤ ‖g‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) fun f ↦
     (norm_analysisL1 g f).trans_le (integral_norm_stft_toL2_le g f)
+
+@[simp] theorem analysisL1_zero : analysisL1 (0 : FeichtingerAlgebra E) = 0 := by
+  apply norm_le_zero_iff.mp
+  simpa using norm_analysisL1_le (0 : FeichtingerAlgebra E)
+
+theorem analysisL1_add (g h : FeichtingerAlgebra E) :
+    analysisL1 (g + h) = analysisL1 g + analysisL1 h := by
+  ext1 f
+  rw [FunLike.coe_add, Pi.add_apply]
+  apply Lp.ext
+  filter_upwards [coeFn_analysisL1 (g + h) f, Lp.coeFn_add (analysisL1 g f) (analysisL1 h f),
+    coeFn_analysisL1 g f, coeFn_analysisL1 h f] with z h₁ h₂ h₃ h₄
+  simp only [h₁, h₂, Pi.add_apply, h₃, h₄, toL2_add, stft_add_left]
+
+/-- Analysis is conjugate-linear in its window. -/
+@[simp] theorem analysisL1_smul (c : ℂ) (g : FeichtingerAlgebra E) :
+    analysisL1 (c • g) = conj c • analysisL1 g := by
+  ext1 f
+  rw [FunLike.coe_smul, Pi.smul_apply]
+  apply Lp.ext
+  filter_upwards [coeFn_analysisL1 (c • g) f, Lp.coeFn_smul (conj c) (analysisL1 g f),
+    coeFn_analysisL1 g f] with z h₁ h₂ h₃
+  simp only [h₁, h₂, Pi.smul_apply, h₃, toL2_smul, stft_smul_left, smul_eq_mul]
 
 /-- Analysis with the unit Gaussian window is the isometric coefficient map defining the norm
 of Feichtinger's algebra. -/
@@ -258,12 +300,12 @@ theorem exists_injective_comp_eq_toL2CLM {B : Type*} [NormedAddCommGroup B] [Nor
     -- `ι` carries the integral of the lifted orbit to synthesis in `S₀(E)`.
     have hι : ι (representableOperatorMap ℂ (hu.toLp _) (analysisL1 g f)) =
         (synthesis g (analysisL1 g f)).toL2 := by
-      have hint : Integrable fun z ↦ analysisL1 g f z • hu.toLp u z :=
-        (L1.integrable_coeFn _).smul_of_top_left (Lp.memLp _)
-      rw [representableOperatorMap_apply, ← ι.integral_comp_comm hint, toL2_synthesis]
+      have hint : Integrable fun z ↦ analysisL1 g f z • u z :=
+        (L1.integrable_coeFn _).smul_of_top_left hu
+      rw [representableOperatorMap_toLp, ← ι.integral_comp_comm hint, toL2_synthesis]
       refine integral_congr_ae ?_
-      filter_upwards [hu.coeFn_toLp, hιu] with z hz hιz
-      rw [map_smul, hz, hιz]
+      filter_upwards [hιu] with z hιz
+      rw [map_smul, hιz]
     simp [-synthesis_analysisL1, j, hι, ← toL2_smul, inv_sq_norm_toL2_smul_synthesis_analysisL1 hg]
   refine ⟨j, fun f₁ f₂ h ↦ toL2CLM_injective ?_, hj⟩
   rw [← hj, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h]

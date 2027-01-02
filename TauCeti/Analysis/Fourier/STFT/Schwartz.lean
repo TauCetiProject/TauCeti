@@ -69,6 +69,12 @@ variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
 /-- The short-time Fourier transform as a Schwartz function on phase space. -/
 def stftSchwartz (g f : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) := partialFourierSnd (sliceKernel 0 f g)
 
+/-- For a fixed Schwartz window the STFT is continuous in the Schwartz topology. -/
+@[fun_prop]
+theorem continuous_stftSchwartz (g : 𝓢(E, ℂ)) : Continuous (stftSchwartz g) := by
+  unfold stftSchwartz sliceKernel
+  fun_prop
+
 /-- The Schwartz STFT agrees everywhere with the Hilbert space coefficient. -/
 theorem stftSchwartz_apply (g f : 𝓢(E, ℂ)) (x ω : E) :
     stftSchwartz g f (WithLp.toLp 2 (x, ω)) =
@@ -80,6 +86,13 @@ theorem stftSchwartz_apply (g f : 𝓢(E, ℂ)) (x ω : E) :
       (g.coeFn_toLp two_ne_zero)] with t hf hg
   simp only [Function.comp_apply] at hg
   simp [sliceKernel_apply, hf, hg]
+
+/-- A Schwartz signal has integrable STFT against any Schwartz window. -/
+theorem integrable_stft_toLp (g f : 𝓢(E, ℂ)) :
+    Integrable (stft (g.toLp 2 volume) (f.toLp 2 volume)) := by
+  refine ((WithLp.volume_preserving_toLp E E).integrable_comp_of_integrable
+    (stftSchwartz g f).integrable).congr ?_
+  exact Filter.Eventually.of_forall fun z ↦ stftSchwartz_apply g f z.1 z.2
 
 /-- The cross-ambiguity function in Schwartz space. -/
 def ambiguitySchwartz (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=

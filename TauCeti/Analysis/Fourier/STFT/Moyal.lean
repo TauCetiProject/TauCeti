@@ -11,15 +11,17 @@ import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Mixed-window Moyal identity and weak STFT reconstruction
+# Mixed-window Moyal identity and STFT reconstruction
 
 Plancherel applies to the windowed product for almost every position. Integrating over
 positions gives Moyal's identity, with conjugate-linearity in the window. The resulting
-bounded analysis map has a Hilbert adjoint implementing weak synthesis.
+bounded analysis map has a Hilbert adjoint implementing weak synthesis. For an integrable
+coefficient, the synthesis integral converges in L².
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Theorem 3.2.1.
 
 Combined with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`, the energy form of Moyal's identity
@@ -215,6 +217,35 @@ theorem adjoint_analysis_analysis (g h f : H) :
   apply ext_inner_left ℂ
   intro k
   rw [ContinuousLinearMap.adjoint_inner_right, inner_analysis, inner_smul_right, mul_comm]
+
+/-- An integrable weight gives an absolutely convergent superposition of shifts. -/
+theorem integrable_smul_shift {a : E × E → ℂ} (ha : Integrable a) (g : H) :
+    Integrable fun z ↦ a z • shift z g :=
+  ha.smul_bdd_of_continuous ‖g‖ (continuous_shift g) (.of_forall fun z ↦ ((shift z).norm_map g).le)
+
+/-- Testing a superposition of shifts against a signal `k` integrates the weight against the
+conjugate of `V_g k`. -/
+theorem inner_integral_smul_shift (g k : H) {a : E × E → ℂ} (ha : Integrable a) :
+    ⟪k, ∫ z, a z • shift z g⟫_ℂ = ∫ z, ⟪stft g k z, a z⟫_ℂ := by
+  rw [← integral_inner (integrable_smul_shift ha g)]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [inner_smul_right, stft_apply, inner_conj_symm, RCLike.inner_apply]
+
+/-- On L¹ ∩ L², integrating the shifted window agrees with the adjoint analysis map. -/
+theorem integral_smul_shift_eq_adjoint_analysis (g : H) {a : E × E → ℂ}
+    (ha : Integrable a)
+    {F : Lp ℂ 2 (volume : Measure (E × E))} (hF : ⇑F =ᵐ[volume] a) :
+    (∫ z, a z • shift z g) = (analysis g).adjoint F := by
+  refine ext_inner_left ℂ fun k ↦ ?_
+  rw [inner_integral_smul_shift g k ha, inner_adjoint_analysis]
+  refine integral_congr_ae ?_
+  filter_upwards [hF] with z hz
+  rw [hz]
+
+/-- Strong mixed-window reconstruction in L² for integrable coefficients. -/
+theorem integral_stft_smul_shift {g f : H} (hgf : Integrable (stft g f)) (h : H) :
+    (∫ z, stft g f z • shift z h) = ⟪g, h⟫_ℂ • f := by
+  rw [integral_smul_shift_eq_adjoint_analysis _ hgf (coeFn_analysis _ _), adjoint_analysis_analysis]
 
 /-- **The commutant of the shifts consists of scalars.** A bounded operator `T` on `L²(E)` with
 `T (shift z f) = shift z (T f)` for every `z` and `f` is the scalar `⟪g, T g⟫` for every unit
