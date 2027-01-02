@@ -14,11 +14,13 @@ import TauCeti.Analysis.Convolution.Basic
 /-!
 # Convolutions of functions with conjugate exponents
 
-Let `G` be a commutative topological group with its Borel sets, and `μ` a measure on `G` invariant
-under translations and negation. If `μ` is moreover locally finite and inner regular for compact
-sets, then the convolution of `f ∈ Lᵖ` and `g ∈ L^q`, for conjugate exponents `1 ≤ p, q ≤ ∞`, is
-continuous. One of the two exponents is finite, say `q`. Then the translates of `g` move
-continuously in `L^q`, and Hölder's inequality pairs them continuously with the fixed function `f`.
+Let `G` be a topological additive group, not necessarily commutative, with its Borel sets, and `μ` a
+left- and negation-invariant measure on `G`. If `μ` is moreover locally finite and inner regular for
+compact sets, then the convolution of `f ∈ Lᵖ` and `g ∈ L^q`, for conjugate exponents
+`1 ≤ p, q ≤ ∞`, is continuous. One of the two exponents is finite. If it is `q`, then the functions
+`t ↦ g (x - t)` move continuously with `x` in `L^q`, and Hölder's inequality pairs them continuously
+with the fixed function `f`. If it is `p`, the substitution `t = -u + x` moves the variable `x` to
+`f`, and the same argument applies.
 
 If `f` has compact support, then the values of the convolution on a compact set of observation
 points only involve the values of `g` on a compact set, so it is enough that `g` is locally `L^q`.
@@ -43,7 +45,7 @@ open scoped Convolution ENNReal
 variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
-  [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [MeasurableSpace G]
+  [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [MeasurableSpace G]
   [BorelSpace G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
   {p q : ℝ≥0∞} [p.HolderConjugate q] {f : G → E} {g : G → E'}
 
@@ -51,20 +53,21 @@ namespace MeasureTheory
 
 variable [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ]
 
-/-- The case of a finite exponent `q`: the translates of `g` move continuously in `L^q`. -/
-private theorem MemLp.continuous_convolution_of_ne_top (L : E →L[𝕜] E' →L[𝕜] F) (hq : q ≠ ∞)
-    (hf : MemLp f p μ) (hg : MemLp g q μ) : Continuous (f ⋆[L, μ] g) := by
+omit [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
+/-- Hölder's inequality pairs a fixed `f ∈ Lᵖ` continuously with the functions `g ∘ T x`, for
+`g ∈ L^q` with `q` finite and a continuous family `T` of measure-preserving maps. -/
+private theorem MemLp.continuous_integral_comp_of_ne_top (L : E →L[𝕜] E' →L[𝕜] F) (hq : q ≠ ∞)
+    (hf : MemLp f p μ) (hg : MemLp g q μ) {T : G → G → G}
+    (hT : Continuous fun z : G × G ↦ T z.1 z.2) (hTμ : ∀ x, MeasurePreserving (T x) μ μ) :
+    Continuous fun x ↦ ∫ t, L (f t) (g (T x t)) ∂μ := by
   have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  let T : G → C(G, G) := fun x ↦ ⟨(x - ·), by fun_prop⟩
-  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
-    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
-    fun_prop
-  have hTμ (x : G) : MeasurePreserving (T x) μ μ := μ.measurePreserving_sub_left x
-  have htrans : Continuous fun x ↦ Lp.compMeasurePreserving (T x) (hTμ x) (hg.toLp g) :=
-    continuous_const.compMeasurePreservingLp hT hTμ hq
+  let T' : G → C(G, G) := fun x ↦ ⟨T x, hT.comp (.prodMk_right x)⟩
+  have hT' : Continuous T' := ContinuousMap.continuous_of_continuous_uncurry T' hT
+  have hcomp : Continuous fun x ↦ Lp.compMeasurePreserving (T x) (hTμ x) (hg.toLp g) :=
+    continuous_const.compMeasurePreservingLp hT' hTμ hq
   refine (continuous_integral.comp
-    ((L.holderL μ p q 1 (hf.toLp f)).continuous.comp htrans)).congr fun x ↦ integral_congr_ae ?_
+    ((L.holderL μ p q 1 (hf.toLp f)).continuous.comp hcomp)).congr fun x ↦ integral_congr_ae ?_
   filter_upwards [L.coeFn_holder (r := 1) (hf.toLp f)
     (Lp.compMeasurePreserving (T x) (hTμ x) (hg.toLp g)),
     hf.coeFn_toLp, Lp.coeFn_compMeasurePreserving (hg.toLp g) (hTμ x),
@@ -72,7 +75,6 @@ private theorem MemLp.continuous_convolution_of_ne_top (L : E →L[𝕜] E' →L
     with t ht hft hTt hgt
   simp only [Function.comp_apply, ContinuousLinearMap.holderL_apply_apply]
   rw [ht, hft, hTt, Function.comp_apply, hgt]
-  simp only [T, ContinuousMap.coe_mk]
 
 /-- **Continuity of the convolution for conjugate exponents.** If `f ∈ Lᵖ` and `g ∈ L^q` with
 `1/p + 1/q = 1` and `1 ≤ p, q ≤ ∞`, then `f ⋆[L] g` is continuous. -/
@@ -82,9 +84,14 @@ theorem MemLp.continuous_convolution (L : E →L[𝕜] E' →L[𝕜] F) (hf : Me
   · have hp : p ≠ ∞ := by
       rw [(ENNReal.HolderConjugate.eq_top_iff_eq_one q p).1 hq]
       exact ENNReal.one_ne_top
-    rw [← convolution_flip]
-    exact hg.continuous_convolution_of_ne_top L.flip hp hf
-  · exact hf.continuous_convolution_of_ne_top L hq hg
+    -- Substitute `t = -(-x + u) = -u + x`, so that `x - t = u`.
+    refine (hg.continuous_integral_comp_of_ne_top L.flip hp hf
+      (T := fun x u ↦ -(-x + u)) (by fun_prop) (μ.measurePreserving_add_right_neg <| -·)).congr
+      fun x ↦ ?_
+    rw [convolution_def, ← integral_sub_left_eq_self _ μ x]
+    simp [sub_eq_add_neg]
+  · exact hf.continuous_integral_comp_of_ne_top L hq hg (T := fun x t ↦ x - t) (by fun_prop)
+      μ.measurePreserving_sub_left
 
 end MeasureTheory
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.ConjugateExponent
 import TauCeti.Analysis.Convolution.Convergence
 import TauCeti.MeasureTheory.Integral.Dilation
 
@@ -52,10 +53,10 @@ function `M_φ f` is lower semicontinuous. -/
 theorem _root_.MeasureTheory.MemLp.lowerSemicontinuous_smoothMaximalFunction (hφ : MemLp φ ∞ μ)
     {f : E → F} (hf : Integrable f μ) : LowerSemicontinuous (smoothMaximalFunction μ φ f) := by
   rw [funext (smoothMaximalFunction_def μ φ f)]
-  exact lowerSemicontinuous_biSup fun t _ ↦ (continuous_convolution_of_ae_norm_le_of_integrable _
-    (hφ.aestronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul t)
+  exact lowerSemicontinuous_biSup fun t _ ↦ ((memLp_top_of_bound
+    (hφ.aestronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul t) _
     (ae_norm_inv_pow_finrank_smul_comp_inv_smul_le (ae_le_lpNorm_exponent_top hφ) t)
-    hf).eNorm.lowerSemicontinuous
+    ).continuous_convolution _ (memLp_one_iff_integrable.2 hf)).eNorm.lowerSemicontinuous
 
 /-- For an additive Haar measure `μ`, essentially bounded `φ` and integrable `f`, the smooth maximal
 function `M_φ f` is measurable. -/
