@@ -21,8 +21,8 @@ of `Φ_∞` is positive and nonincreasing on `[0, ∞)`, smooth on `(0, ∞)`, a
 
 ## Main statements
 
-* `TauCeti.mem_isotropicClassInf_of_eq_integral_exp`: a mixture of the Gaussians `e^{-r² t²}` with a
-  random real `r` lies in `Φ_∞`.
+* `AEMeasurable.mem_isotropicClassInf_of_eq_integral_exp`: a mixture of Gaussians `e^{-r² t²}`
+  with a random real `r` lies in `Φ_∞`.
 * `TauCeti.mem_isotropicClassInf_iff_gaussianMixture`: Schoenberg's theorem for `Φ_∞`.
 * `TauCeti.pos_of_mem_isotropicClassInf`, `TauCeti.antitoneOn_of_mem_isotropicClassInf`,
   `TauCeti.strictAntiOn_of_mem_isotropicClassInf`, `TauCeti.contDiffOn_of_mem_isotropicClassInf`:
@@ -53,7 +53,8 @@ variable {φ : ℝ → ℝ}
 
 /-- **Gaussian scale mixtures lie in `Φ_∞`**: if `φ(t) = ∫ e^{-r² t²} dμ` for `t ≥ 0`, with a
 real random variable `r` on a probability space, then `φ ∈ Φ_∞`. -/
-theorem mem_isotropicClassInf_of_eq_integral_exp {α : Type*} {mα : MeasurableSpace α}
+theorem _root_.AEMeasurable.mem_isotropicClassInf_of_eq_integral_exp
+    {α : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} [IsProbabilityMeasure μ] {r : α → ℝ} (hr : AEMeasurable r μ)
     (hφ : ∀ t, 0 ≤ t → φ t = ∫ x, Real.exp (-(r x ^ 2 * t ^ 2)) ∂μ) : φ ∈ isotropicClassInf := by
   refine mem_isotropicClassInf_of_completelyMonotone_sqrt
@@ -67,7 +68,7 @@ theorem mem_isotropicClassInf_iff_gaussianMixture :
     φ ∈ isotropicClassInf ↔ ∃ F : Measure ℝ, IsProbabilityMeasure F ∧ F (Iio 0) = 0 ∧
       ∀ t, 0 ≤ t → φ t = ∫ r, Real.exp (-(r ^ 2 * t ^ 2)) ∂F := by
   refine ⟨fun h ↦ ?_,
-    fun ⟨_, _, _, hF⟩ ↦ mem_isotropicClassInf_of_eq_integral_exp aemeasurable_id hF⟩
+    fun ⟨_, _, _, hF⟩ ↦ aemeasurable_id.mem_isotropicClassInf_of_eq_integral_exp hF⟩
   obtain ⟨h0, hcm⟩ := mem_isotropicClassInf_iff_completelyMonotone_sqrt.1 h
   have := isProbabilityMeasure_bernsteinMeasure hcm (by simpa using h0)
   -- `F` is the image of the Bernstein measure of `φ(√·)` under the square root
