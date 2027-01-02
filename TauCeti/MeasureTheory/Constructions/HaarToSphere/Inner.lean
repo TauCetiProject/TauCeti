@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -29,8 +30,13 @@ maps with values in other normed spaces the formula can fail. If `L` is a linear
 and `p > 0`, then `‖L v‖ = 1` for every unit vector `v`, so the integral is `σ(S)`, whereas
 `‖L‖^p A = A < σ(S)`.
 
+For `w ≠ 0` the functional `⟪w, ·⟫` vanishes at almost no direction: the great subsphere orthogonal
+to `w` is `σ`-null.
+
 ## Main results
 
+* `MeasureTheory.Measure.ae_toSphere_inner_ne_zero`: for `w ≠ 0`, almost every direction `v`
+  satisfies `⟪w, v⟫ ≠ 0`.
 * `TauCeti.lintegral_toSphere_eNorm_inner_rpow_congr`: the integral depends only on `‖w‖`.
 * `TauCeti.lintegral_toSphere_eNorm_inner_rpow`: it is `‖w‖^p` times its value at a unit vector;
   `TauCeti.lintegral_toSphere_eNorm_apply_rpow` is the form for a continuous linear functional.
@@ -55,6 +61,19 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {p : ℝ} {e : E}
+
+/-- The great subsphere orthogonal to a nonzero vector `w` is null for the surface measure: almost
+every direction `v` satisfies `⟪w, v⟫ ≠ 0`. -/
+theorem _root_.MeasureTheory.Measure.ae_toSphere_inner_ne_zero (μ : Measure E)
+    [μ.IsAddHaarMeasure] {w : E} (hw : w ≠ 0) :
+    ∀ᵐ v : sphere (0 : E) 1 ∂μ.toSphere, ⟪w, (v : E)⟫ ≠ 0 := by
+  have : Nontrivial E := nontrivial_of_ne w 0 hw
+  have hnull : ∀ᵐ z ∂μ, ⟪z, w⟫ ≠ 0 := by simpa [ae_iff] using μ.addHaar_setOf_inner_eq hw 0
+  filter_upwards [μ.ae_toSphere_ae_Ioi_of_ae hnull] with v hv h
+  -- Otherwise the whole ray of direction `v` would lie in the hyperplane orthogonal to `w`.
+  have hray : ∀ᵐ t : ℝ, t ∉ Ioi 0 :=
+    hv.mono fun t ht h0 ↦ ht h0 (by rw [real_inner_smul_left, real_inner_comm, h, mul_zero])
+  simpa using measure_eq_zero_iff_ae_notMem.2 hray
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem continuous_eNorm_inner_rpow (p : ℝ) (w : E) :
