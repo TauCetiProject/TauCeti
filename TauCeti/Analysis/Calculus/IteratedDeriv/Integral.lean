@@ -7,30 +7,35 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
-# Affine changes of time in integrals of iterated derivatives
+# Affine changes of time in iterated derivatives and their integrals
 
-The squared integral norm of an iterated derivative transforms under an affine change
-of the argument by a power of its slope.
+Under an affine change of the argument, the `m`th derivative is multiplied by the `m`th power of
+the slope (`TauCeti.iteratedDeriv_comp_add_mul`), and the squared integral norm of an iterated
+derivative by a power of the slope.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- For `u` of class `C^m`, `k` times the oriented integral over `[b, c]` of the squared
-norm of the `m`th derivative of `s ↦ u (a + k * s)` equals `k^(2m)` times the oriented
-integral over `[a + k * b, a + k * c]` of the squared norm of the `m`th derivative of `u`. -/
+/-- The `m`th derivative of `s ↦ u (a + k * s)` at `t` is `k ^ m` times the `m`th derivative of `u`
+at `a + k * t`, with no differentiability assumption on `u`. -/
+theorem iteratedDeriv_comp_add_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (m : ℕ) (u : 𝕜 → E) (a k t : 𝕜) :
+    iteratedDeriv m (fun s ↦ u (a + k * s)) t = k ^ m • iteratedDeriv m u (a + k * t) := by
+  rw [iteratedDeriv_comp_mul_left m k fun s ↦ u (a + s), iteratedDeriv_comp_const_add]
+
+/-- `k` times the oriented integral over `[b, c]` of the squared norm of the `m`th derivative of
+`s ↦ u (a + k * s)` equals `k^(2m)` times the oriented integral over `[a + k * b, a + k * c]` of
+the squared norm of the `m`th derivative of `u`, with no differentiability assumption on `u`. -/
 theorem mul_integral_norm_iteratedDeriv_comp_add_mul_sq
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (m : ℕ) {u : ℝ → E}
-    (hu : ContDiff ℝ m u) (a k b c : ℝ) :
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (m : ℕ) (u : ℝ → E) (a k b c : ℝ) :
     k * (∫ t in b..c, ‖iteratedDeriv m (fun s ↦ u (a + k * s)) t‖ ^ 2) =
       k ^ (2 * m) * ∫ t in (a + k * b)..(a + k * c), ‖iteratedDeriv m u t‖ ^ 2 := by
-  have huv : ContDiff ℝ m (fun t ↦ u (a + t)) := hu.comp (by fun_prop)
-  have heq := iteratedDeriv_comp_const_smul huv k
-  simp_rw [heq, iteratedDeriv_comp_const_add, norm_smul, mul_pow, Real.norm_eq_abs,
-    sq_abs, ← pow_mul]
+  simp_rw [iteratedDeriv_comp_add_mul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, ← pow_mul]
   rw [intervalIntegral.integral_const_mul, mul_left_comm k, mul_comm m 2]
   congr 1
   simpa only [smul_eq_mul] using

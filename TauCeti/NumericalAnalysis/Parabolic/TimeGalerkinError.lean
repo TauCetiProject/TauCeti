@@ -31,9 +31,11 @@ bound of order `2q - 1` in the nodal norm for degree bound `q ≥ 2`.
 Between the nodes, the difference of the DG step and the right Radau projection solves a
 DG step whose load is the incoming nodal error and the scaled projection defect. Its values
 are bounded, uniformly in the scaled eigenvalue, by those data
-(`TauCeti.exists_sq_eval_le_of_forall_dgHeatForm_eq_load`), so on each step the error is
-bounded by `C` times the sum of the incoming nodal error and `k^q` times a bound for the `q`th
-derivative of the exact solution there (`TauCeti.exists_norm_dgPoly_sub_le`).
+(`TauCeti.exists_sq_eval_le_of_forall_dgHeatForm_eq_load`), so on each step the squared error is
+bounded by `C` times the sum of the squared incoming nodal error and `k^(2q-1)` times the integral
+of the squared `q`th derivative of the exact solution there
+(`TauCeti.exists_norm_dgPoly_sub_sq_le`). The estimate in terms of the maximum of that derivative,
+for accretive operators, is in `TauCeti.NumericalAnalysis.Parabolic.UniformTimeError`.
 
 ## Main results
 
@@ -42,10 +44,6 @@ derivative of the exact solution there (`TauCeti.exists_norm_dgPoly_sub_le`).
   for `q ≥ 2`.
 * `TauCeti.exists_norm_dgPoly_sub_sq_le`: the squared error at every point of one step, in
   terms of the incoming error and the integral of the squared `q`th derivative.
-* `TauCeti.exists_norm_dgPoly_sub_le`: the error at every point of one step,
-  `C (‖x - u(a)‖ + k^q M)`, where `M` bounds the `q`th derivative on the step.
-* `TauCeti.exists_norm_dgPoly_sub_le_of_isDGSolution`: the error between the nodes of a DG
-  solution, `C (‖U^n - u(nk)‖ + k^q M)` on the `n`th step.
 
 ## References
 
@@ -260,7 +258,7 @@ private theorem exists_dgStep_sq_inner_error_le_of_reference (m r : ℕ) {B : �
   have h := hc.sq_inner_sub_le_of_reference hbound hmode (mul_nonneg hk.le hlam) hv' heq'
   have hp := mul_le_mul_of_nonneg_left (hproj v hv)
     (mul_nonneg hB (pow_nonneg (mul_nonneg hk.le hlam) (r + 1)))
-  have hs := mul_integral_norm_iteratedDeriv_comp_add_mul_sq (m + 1) hu a k 0 1
+  have hs := mul_integral_norm_iteratedDeriv_comp_add_mul_sq (m + 1) u a k 0 1
   simp only [Real.norm_eq_abs, sq_abs, mul_zero, add_zero, mul_one] at hs
   have hsc : B * (k * lam) ^ (r + 1) *
       (C * ∫ t in (0 : ℝ)..1, (iteratedDeriv (m + 1) v t) ^ 2) =
@@ -518,7 +516,7 @@ theorem exists_sq_inner_dgPoly_sub_le (m : ℕ) :
   have hP : (P : ℝ[X]).eval τ = ⟪ψ, dgPoly c τ⟫_ℝ := by
     rw [real_inner_comm, dgPoly_inner_eq_eval]
     simp only [P, real_inner_comm ψ]
-  have hs := mul_integral_norm_iteratedDeriv_comp_add_mul_sq (m + 1) hu a k 0 1
+  have hs := mul_integral_norm_iteratedDeriv_comp_add_mul_sq (m + 1) u a k 0 1
   simp only [Real.norm_eq_abs, sq_abs, mul_zero, add_zero, mul_one] at hs
   have hscale : ∫ t in (0 : ℝ)..1, (iteratedDeriv (m + 1) v t) ^ 2 =
       k ^ (2 * m + 1) * ∫ t in a..(a + k), (iteratedDeriv (m + 1) u t) ^ 2 := by
@@ -574,72 +572,5 @@ theorem exists_norm_dgPoly_sub_sq_le (q : ℕ) :
           have := hu.continuous_iteratedDeriv' (m + 1)
           fun_prop)]
       simp only [← hsum, show 2 * (m + 1) - 1 = 2 * m + 1 by omega]
-
-/-- **Thomée's estimate between the nodes, for one step.** For DG degree bound `q`, a positive
-step length `k`, a symmetric positive semidefinite operator `A` on a finite-dimensional real inner
-product space and a `C^q` function `u` solving `u' + A u = f` on the step `[a, a + k]`, the error
-of a DG step from `x` is bounded at every point of the step by `C (‖x - u(a)‖ + k^q M)`, where `M`
-bounds the norm of the `q`th derivative of `u` on the step. The constant `C` depends only on `q`,
-not on the operator, the dimension, the incoming value or the step. -/
-theorem exists_norm_dgPoly_sub_le (q : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
-      [FiniteDimensional ℝ S] (A : S →L[ℝ] S), (A : S →ₗ[ℝ] S).IsSymmetric →
-      (∀ x, 0 ≤ ⟪A x, x⟫_ℝ) → ∀ a k : ℝ, 0 < k → ∀ f u : ℝ → S, ContDiff ℝ q u →
-      (∀ t ∈ Icc a (a + k), deriv u t + A (u t) = f t) → ∀ (x : S) (c : Fin q → S),
-      IsDGStep A k (fun t ↦ f (a + k * t)) x c → ∀ M : ℝ,
-      (∀ t ∈ Icc a (a + k), ‖iteratedDeriv q u t‖ ≤ M) → ∀ τ ∈ Icc (0 : ℝ) 1,
-        ‖dgPoly c τ - u (a + k * τ)‖ ≤ C * (‖x - u a‖ + k ^ q * M) := by
-  obtain ⟨C, hC, hstep⟩ := exists_norm_dgPoly_sub_sq_le q
-  refine ⟨√C, Real.sqrt_nonneg _, fun S _ _ _ A hA hpos a k hk f u hu heq x c hc M hM τ hτ ↦ ?_⟩
-  have h := hstep S A hA hpos a k hk f u hu heq x c hc τ hτ
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM a ⟨le_rfl, by linarith⟩)
-  -- The integral over the step is at most `k M²`.
-  have hint : ∫ t in a..(a + k), ‖iteratedDeriv q u t‖ ^ 2 ≤ k * M ^ 2 := by
-    calc
-      _ ≤ ∫ _ in a..(a + k), M ^ 2 :=
-        intervalIntegral.integral_mono_on (by linarith)
-          (((hu.continuous_iteratedDeriv' q).norm.pow 2).intervalIntegrable _ _)
-          intervalIntegrable_const fun t ht ↦ pow_le_pow_left₀ (norm_nonneg _) (hM t ht) 2
-      _ = k * M ^ 2 := by simp
-  set E := ‖x - u a‖
-  have hq : 0 < q := (isDGStep_iff.1 hc).1
-  have hpow : k ^ (2 * q - 1) * (k * M ^ 2) = (k ^ q * M) ^ 2 := by
-    rw [mul_pow, ← pow_mul, ← mul_assoc, ← pow_succ, show 2 * q - 1 + 1 = q * 2 by omega]
-  have hsq : ‖dgPoly c τ - u (a + k * τ)‖ ^ 2 ≤ (√C * (E + k ^ q * M)) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt hC]
-    calc
-      _ ≤ C * (E ^ 2 + k ^ (2 * q - 1) * (k * M ^ 2)) :=
-        h.trans (mul_le_mul_of_nonneg_left (add_le_add le_rfl
-          (mul_le_mul_of_nonneg_left hint (by positivity))) hC)
-      _ ≤ _ := by
-        have hE : 0 ≤ E := norm_nonneg _
-        have hkM : 0 ≤ k ^ q * M := mul_nonneg (pow_nonneg hk.le q) hM0
-        rw [hpow]
-        exact mul_le_mul_of_nonneg_left (by nlinarith only [hE, hkM]) hC
-  exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq
-
-/-- **Thomée's estimate between the nodes.** For DG degree bound `q`, a positive uniform step
-length `k`, a symmetric positive semidefinite operator `A` on a finite-dimensional real inner
-product space and a `C^q` function `u` solving `u' + A u = f` on the `n`th step
-`[nk, (n + 1)k]`, the error of a DG solution on that step is bounded at every point by
-`C (‖U^n - u(nk)‖ + k^q M)`, where `U^n` is the incoming nodal value and `M` bounds the norm of
-the `q`th derivative of `u` on that step. The constant `C` depends only on `q`, not on the
-operator, the dimension, the initial value or the step. -/
-theorem exists_norm_dgPoly_sub_le_of_isDGSolution (q : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
-      [FiniteDimensional ℝ S] (A : S →L[ℝ] S), (A : S →ₗ[ℝ] S).IsSymmetric →
-      (∀ x, 0 ≤ ⟪A x, x⟫_ℝ) → ∀ k : ℝ, 0 < k → ∀ f u : ℝ → S, ContDiff ℝ q u →
-      ∀ (v : S) (c : ℕ → Fin q → S), IsDGSolution A k f v c → ∀ (n : ℕ) (M : ℝ),
-      (∀ t ∈ Icc (n * k) ((n + 1) * k), deriv u t + A (u t) = f t) →
-      (∀ t ∈ Icc (n * k) ((n + 1) * k), ‖iteratedDeriv q u t‖ ≤ M) → ∀ τ ∈ Icc (0 : ℝ) 1,
-        ‖dgPoly (c n) τ - u ((n + τ) * k)‖ ≤ C * (‖dgNodal v c n - u (n * k)‖ + k ^ q * M) := by
-  obtain ⟨C, hC, hstep⟩ := exists_norm_dgPoly_sub_le q
-  refine ⟨C, hC, fun S _ _ _ A hA hpos k hk f u hu v c hc n M heq hM τ hτ ↦ ?_⟩
-  have hc' : IsDGStep A k (fun t ↦ f (n * k + k * t)) (dgNodal v c n) (c n) := by
-    simpa [add_mul, mul_comm k] using (isDGSolution_iff.1 hc) n
-  have hIcc : Icc (n * k) (n * k + k) = Icc (n * k) ((n + 1) * k) := by rw [add_mul, one_mul]
-  rw [show ((n : ℝ) + τ) * k = n * k + k * τ by ring]
-  exact hstep S A hA hpos (n * k) k hk f u hu (fun t ht ↦ heq t (hIcc ▸ ht)) (dgNodal v c n)
-    (c n) hc' M (fun t ht ↦ hM t (hIcc ▸ ht)) τ hτ
 
 end TauCeti

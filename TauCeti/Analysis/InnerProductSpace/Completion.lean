@@ -25,7 +25,9 @@ This computes adjoints of operators on completed tensor products of Hilbert spac
 algebraic tensor product is not complete. For the same reason, the norm of an operator between
 completions is bounded by its matrix coefficients between vectors of the uncompleted spaces
 (`ContinuousLinearMap.opNorm_le_of_forall_inner_coe_le`). The extension of a positive operator is
-positive (`ContinuousLinearMap.IsPositive.completion`).
+positive (`ContinuousLinearMap.IsPositive.completion`), and without symmetry a lower bound for the
+quadratic form of an operator passes to its extension
+(`ContinuousLinearMap.mul_norm_sq_le_re_inner_completion_apply`).
 -/
 
 public section
@@ -58,6 +60,16 @@ theorem IsPositive.completion {T : E →L[𝕜] E} (hpos : T.IsPositive) : T.com
   · induction x using Completion.induction_on with
     | hp => exact isClosed_le continuous_const (by unfold reApplyInnerSelf; fun_prop)
     | ih x => simpa [reApplyInnerSelf] using hpos.re_inner_nonneg_left x
+
+/-- A lower bound `c ‖x‖² ≤ re ⟪T x, x⟫` for the quadratic form of an operator passes to its
+extension to the completion. For `c = 0`, the extension of an accretive operator is accretive. -/
+theorem mul_norm_sq_le_re_inner_completion_apply {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (T : E →L[𝕜] E) {c : ℝ}
+    (hT : ∀ x, c * ‖x‖ ^ 2 ≤ RCLike.re ⟪T x, x⟫_𝕜) (x : Completion E) :
+    c * ‖x‖ ^ 2 ≤ RCLike.re ⟪T.completion x, x⟫_𝕜 := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x => simpa only [completion_apply_coe, Completion.inner_coe, Completion.norm_coe] using hT x
 
 /-- For a submodule `M` of finite codimension in a seminormed inner product space `E` over `ℝ` or
 `ℂ`, the orthogonal complement in `Completion E` of the image of `M` has dimension at most the
