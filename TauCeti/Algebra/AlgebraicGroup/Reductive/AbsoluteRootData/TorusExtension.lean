@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.FundamentalGroup
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Extension
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Extension
 public import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 public import TauCeti.LinearAlgebra.RootSystem.Sublattice
@@ -61,8 +61,9 @@ of `Tt`.
 * `TauCeti.AbsoluteRootData.extensionKernelToFundamentalGroup_cocharacterGaloisRepresentation` and
   `TauCeti.AbsoluteRootData.torusExtensionFundamentalGroupMap_fundamentalGroupRepresentation`: its
   maps commute with the Galois actions.
-* `TauCeti.IsZExtension.exists_cocharacterMap_torusMap_eq`: for a z-extension, invariant
-  cocharacters lift to invariant cocharacters.
+
+For a z-extension, invariant cocharacters of `T` lift to invariant cocharacters of `Tt` by
+`TauCeti.IsZExtension.exists_cocharacterMap_quotientMap_eq`.
 
 ## References
 
@@ -203,6 +204,7 @@ Such a `T` exists by `TauCeti.HopfIdeal.IsMaximalTorus.map_comap`. This is the a
 of `G` with torus `T`. Its weights are the characters of `T`, its roots pull back to the roots of
 `D`, and its coroots are the restrictions of the coroots of `D`. The base and the splitting field
 are those of `D`. The group `G` is reductive because `Gt` is. -/
+-- Exposed because the statement of `characterEquiv_descend` needs `torus` to reduce to `J`.
 @[expose]
 noncomputable def descend : AbsoluteRootData H ι
     (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj J))
@@ -329,15 +331,9 @@ variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] (D' : AbsoluteR
 
 /-- The coordinate map of the homomorphism `Tt → T` between the tori of absolute root data of `Gt`
 and `G` given by a homomorphism `Gt → G` which maps `Tt` to `T`. -/
-noncomputable def torusMap (h : D'.torus.map f.hom.hom ≤ D.torus) : D'.torusObj ⟶ D.torusObj :=
-  ObjectProperty.homMk (ObjectProperty.homMk
-    (CommHopfAlgCat.quotientMap D'.torus D.torus f.hom h))
-
-/-- The Hopf algebra morphism underlying `Tt → T` is the one induced by `f` on the quotients. -/
-@[simp]
-theorem hom_hom_torusMap (h : D'.torus.map f.hom.hom ≤ D.torus) :
-    (D.torusMap D' h).hom.hom = CommHopfAlgCat.quotientMap D'.torus D.torus f.hom h :=
-  (rfl)
+noncomputable abbrev torusMap (h : D'.torus.map f.hom.hom ≤ D.torus) :
+    D'.torusObj ⟶ D.torusObj :=
+  TorusCommHopfAlgCat.quotientMap D'.isTorus D.isTorus h
 
 include hf hker in
 /-- The pullback of characters is the weight map of a morphism of root data. -/
@@ -389,6 +385,10 @@ theorem cocharacterEquiv_torusExtensionHom_coweightMap (y : Y) :
         (LinearMap.congr_fun (φ.weight_coweight_transpose_apply _ _ y) x).symm
     _ = _ := (D.cocharacterLatticeLinearEquivDual_cocharacterEquiv _ y).symm
     _ = _ := congrArg _ (D.characterEquiv_torusExtensionHom_weightMap hf hker D' h x)
+    _ = _ := congrArg (fun m ↦ MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
+          D.torusObj.toMultiplicativeTypeCommHopfAlgCat (D.cocharacterEquiv y)
+            (CommHopfAlgCat.additiveCharacterMap m (D'.characterEquiv x)))
+        (TorusCommHopfAlgCat.hom_hom_quotientMap D'.isTorus D.isTorus h.le).symm
     _ = _ := .symm <|
         MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual_cocharacterMap_apply
           (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.torusMap D' h.le)) _ _
@@ -404,28 +404,9 @@ theorem torusExtensionHom_weightMap_torusGaloisAction_smul (σ : Field.absoluteG
     characterEquiv_torusExtensionHom_weightMap]
 
 /-- The coordinate map of the inclusion of the kernel `Z` of `Gt → G` into the torus `Tt` of `D`. -/
-noncomputable def extensionKernelι : D.torusObj ⟶ .ofKernel hker :=
-  ObjectProperty.homMk (ObjectProperty.homMk (CommHopfAlgCat.liftQuotient D.torus
-    (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom))
-    (CommHopfAlgCat.le_ker_mkQuotient_kernelHopfIdeal_of_le_map
-      (D.isMaximalTorus.map_comap hf hker).ge)))
-
-/-- The Hopf algebra morphism underlying `Z → Tt` is the factorization of the coordinate map of
-`Z → Gt` through the coordinate ring of `Tt`. -/
-@[simp]
-theorem hom_hom_extensionKernelι :
-    (D.extensionKernelι hf hker).hom.hom = CommHopfAlgCat.liftQuotient D.torus
-      (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom))
-      (CommHopfAlgCat.le_ker_mkQuotient_kernelHopfIdeal_of_le_map
-        (D.isMaximalTorus.map_comap hf hker).ge) :=
-  (rfl)
-
-/-- **The maximal tori form a short exact sequence** `1 → Z → Tt → T → 1`. -/
-theorem isShortExact_torusMap_extensionKernelι :
-    CommHopfAlgCat.IsShortExact (D.torusMap D' h.le).hom.hom
-      (D.extensionKernelι hf hker).hom.hom := by
-  rw [hom_hom_torusMap, hom_hom_extensionKernelι]
-  exact CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h
+noncomputable abbrev extensionKernelι : D.torusObj ⟶ .ofHopfIdeal hker :=
+  TorusCommHopfAlgCat.kernelι hker D.isTorus
+    (CommHopfAlgCat.le_kernelHopfIdeal_of_le_map (D.isMaximalTorus.map_comap hf hker).ge)
 
 include h in
 /-- **The sequence `0 → X_*(Z) → X_*(Tt) → X_*(T) → 0` is exact.** Its maps commute with the Galois
@@ -442,7 +423,7 @@ theorem cocharacterMap_shortExact :
       Function.Surjective (MultiplicativeTypeCommHopfAlgCat.cocharacterMap
         (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.torusMap D' h.le))) :=
   (TorusCommHopfAlgCat.isShortExact_iff_cocharacterMap _ _).mp
-    (D.isShortExact_torusMap_extensionKernelι hf hker D' h)
+    (TorusCommHopfAlgCat.isShortExact_quotientMap_kernelι hf hker D'.isTorus D.isTorus h)
 
 /-- The morphism of root data is surjective on coweights. -/
 theorem torusExtensionHom_coweightMap_surjective :
@@ -522,7 +503,8 @@ theorem torusExtensionFundamentalGroupMap_fundamentalGroupRepresentation
 `Z`, regarded as a cocharacter of `Tt`. -/
 noncomputable def extensionKernelToFundamentalGroup :
     MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      (TorusCommHopfAlgCat.ofKernel hker).toMultiplicativeTypeCommHopfAlgCat →ₗ[ℤ] D.fundamentalGroup :=
+      (TorusCommHopfAlgCat.ofHopfIdeal hker).toMultiplicativeTypeCommHopfAlgCat →ₗ[ℤ]
+        D.fundamentalGroup :=
   D.cocharacterToFundamentalGroup ∘ₗ MultiplicativeTypeCommHopfAlgCat.cocharacterMap
     (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.extensionKernelι hf hker))
 
@@ -591,30 +573,5 @@ theorem extensionKernelToFundamentalGroup_cocharacterGaloisRepresentation
 end Hom
 
 end AbsoluteRootData
-
-/-! ### z-extensions -/
-
-namespace IsZExtension
-
-/-- **Lifting invariant cocharacters along a z-extension.** Let `Gt → G` be a z-extension, and let
-`D` and `D'` be absolute root data of `Gt` and `G` such that the torus `Tt` of `D` is the inverse
-image of the torus `T` of `D'`. For every subgroup `S` of the absolute Galois group, every
-`S`-invariant cocharacter of `T` is the image of an `S`-invariant cocharacter of `Tt`, because the
-kernel is an induced torus. -/
-theorem exists_cocharacterMap_torusMap_eq (hz : IsZExtension f) (D : AbsoluteRootData K ι X Y)
-    {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] (D' : AbsoluteRootData H ι' X' Y')
-    (h : D'.torus.map f.hom.hom = D.torus) (S : Subgroup (Field.absoluteGaloisGroup k))
-    {y : MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      D'.torusObj.toMultiplicativeTypeCommHopfAlgCat} (hy : ∀ σ ∈ S, σ • y = y) :
-    ∃ x : MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-        D.torusObj.toMultiplicativeTypeCommHopfAlgCat,
-      (∀ σ ∈ S, σ • x = x) ∧ MultiplicativeTypeCommHopfAlgCat.cocharacterMap
-        (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.torusMap D' h.le)) x = y :=
-  have ⟨hker, hind⟩ := hz.exists_isInduced_kernel
-  TorusCommHopfAlgCat.IsInduced.exists_cocharacterMap_eq
-    (Z := TorusCommHopfAlgCat.ofKernel hker) hind
-    (D.isShortExact_torusMap_extensionKernelι hz.faithfullyFlat hker D' h) S hy
-
-end IsZExtension
 
 end TauCeti

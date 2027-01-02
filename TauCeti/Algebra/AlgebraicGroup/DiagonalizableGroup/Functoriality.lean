@@ -37,6 +37,8 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   induced by a group homomorphism `φ : G →* G'`, contravariantly.
 * `TauCeti.DiagonalizableGroup.pointsMap_id`, `TauCeti.DiagonalizableGroup.pointsMap_comp`:
   the contravariant functoriality of `pointsMap`.
+* `BialgHom.mapDomain_mapDomainBialgHom_comp`: a composite `D(G') → D(G) → H` acts on points through
+  `pointsMap`.
 * `TauCeti.DiagonalizableGroup.mapValue_pointsMap`: `pointsMap` is natural in the value
   algebra, commuting with `AlgHom.mapValue`.
 * `TauCeti.DiagonalizableGroup.charOfPoint_comp`: reading off the character of a precomposed
@@ -109,6 +111,15 @@ theorem pointsMap_comp (φ : G →* G') (ψ : G' →* G'') :
       (pointsMap (R := R) (A := A) φ).comp (pointsMap (R := R) (A := A) ψ) := by
   rw [pointsMap, pointsMap, pointsMap, MonoidAlgebra.mapDomainBialgHom_comp,
     BialgHom.mapDomain_comp]
+
+/-- Let `π` be the coordinate map of a homomorphism `D(G) → H`. The composite `D(G') → D(G) → H`
+with the homomorphism of `φ : G → G'` maps a point of `D(G')` to the image in `H` of its image in
+`D(G)`. -/
+-- Not `@[simp]`: `BialgHom.mapDomain_apply` already simplifies the left-hand side.
+theorem _root_.BialgHom.mapDomain_mapDomainBialgHom_comp {H : Type*} [Semiring H] [Bialgebra R H]
+    (π : H →ₐc[R] MonoidAlgebra R G) (φ : G →* G') (t : WithConv (MonoidAlgebra R G' →ₐ[R] A)) :
+    ((MonoidAlgebra.mapDomainBialgHom R φ).comp π).mapDomain t = π.mapDomain (pointsMap φ t) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, pointsMap]
 
 /-- **Naturality in the value algebra.** The contravariant points homomorphism `pointsMap φ`
 commutes with the value-algebra functoriality `AlgHom.mapValue χ`: pre-composition by the

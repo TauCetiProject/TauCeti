@@ -215,13 +215,6 @@ theorem ConjugatesBy.mul {m : WithConv (H →ₐ[R] B)} {w' : X →* X} (hn : π
     rw [map_mul, mul_assoc, hm.mapValue_mul_mapDomain, ← mul_assoc, hn.mapValue_mul_mapDomain,
       mul_assoc, pointsMap_comp, MonoidHom.comp_apply]
 
-/-- The composite `D(X') → D(X) → G` maps a point of `D(X')` to the image in `G` of its image in
-`D(X)`. -/
-private theorem mapDomain_mapDomainBialgHom_comp {X' : Type*} [CommGroup X'] (q : X →* X')
-    (t : WithConv (MonoidAlgebra R X' →ₐ[R] A)) :
-    ((MonoidAlgebra.mapDomainBialgHom R q).comp π).mapDomain t = π.mapDomain (pointsMap q t) := by
-  rw [mapDomain_comp, MonoidHom.comp_apply, pointsMap]
-
 /-- Let `f : D(X') → G` be the composite of the map induced by `q : X → X'` with `D(X) → G`.
 If `n` acts through `w` along `D(X) → G` and `q ∘ w = w' ∘ q`, then `n f(t) = f(w'(t)) n`
 for all points `t` of `D(X')` over commutative `B`-algebras. -/
@@ -338,7 +331,7 @@ theorem ConjugatesBy.comp_eq_comp_of_mapDomain [Nontrivial B] (hπ : Function.Su
   -- On the points of `D(X')` the homomorphism `σ` is `pointsMap f`.
   have hf (s : WithConv (MonoidAlgebra R X' →ₐ[R] MonoidAlgebra B X')) :
       (π'.comp σ).mapDomain s = π.mapDomain (pointsMap f s) := by
-    rw [hσ, mapDomain_comp, MonoidHom.comp_apply, pointsMap]
+    rw [hσ, mapDomain_mapDomainBialgHom_comp]
   -- Compare the image under `σ` of `n t = w(t) n` with `σ(n) σ(t) = w'(σ(t)) σ(n)`.
   have h₁ := conjugatesBy_iff_groupLikePoint.mp (h.comp σ)
   rw [hf, hf, h'.mapValue_mul_mapDomain] at h₁

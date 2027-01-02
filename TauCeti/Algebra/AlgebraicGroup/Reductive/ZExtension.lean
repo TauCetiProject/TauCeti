@@ -49,6 +49,8 @@ is the closed subgroup of `Gt` cut out by `TauCeti.CommHopfAlgCat.kernelHopfIdea
   the kernel is trivial over every field `F` over `k`.
 * `TauCeti.IsZExtension.galoisH1Map_eq_one_iff`: a class of `H¹(k, Z)` that becomes trivial in
   `H¹(k, Gt)` is the image of a rational point of `G` under the connecting map.
+* `TauCeti.IsZExtension.exists_cocharacterMap_quotientMap_eq`: for a torus of `G` and its inverse
+  image in `Gt`, Galois-invariant cocharacters lift to invariant cocharacters.
 * `TauCeti.isZExtension_iso_iff`: invariance under isomorphisms of `G` and `Gt`.
 * `TauCeti.isZExtension_id_iff`: the identity of `G` is a z-extension exactly when `G` is reductive
   with simply connected derived subgroup.
@@ -116,12 +118,12 @@ variable {f : G ⟶ Gt} (h : IsZExtension f)
 
 /-- The kernel `Z` of a z-extension `Gt → G`, as a torus. -/
 noncomputable def kernelTorus : TorusCommHopfAlgCat k :=
-  .ofKernel h.exists_isInduced_kernel.choose
+  .ofHopfIdeal h.exists_isInduced_kernel.choose
 
 /-- The kernel of a z-extension is the kernel of the underlying homomorphism, as a torus. -/
-theorem kernelTorus_eq_ofKernel (hker : torusCommHopfAlgProperty k
+theorem kernelTorus_eq_ofHopfIdeal (hker : torusCommHopfAlgProperty k
     (FiniteTypeCommHopfAlgCat.quotient Gt (CommHopfAlgCat.kernelHopfIdeal f.hom))) :
-    h.kernelTorus = .ofKernel hker :=
+    h.kernelTorus = .ofHopfIdeal hker :=
   (rfl)
 
 /-- The coordinate Hopf algebra of the kernel of a z-extension is the quotient by the kernel Hopf
@@ -158,6 +160,27 @@ theorem kernelι_comp_eqToHom :
 /-- A z-extension is a short exact sequence `1 → Z → Gt → G → 1`. -/
 theorem isShortExact : CommHopfAlgCat.IsShortExact f.hom h.kernelι :=
   CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom h.faithfullyFlat
+
+include h in
+/-- **Lifting invariant cocharacters along a z-extension.** Let `T` be a torus of `G`, cut out by
+`J`, whose inverse image in `Gt` is the torus `Tt` cut out by `I`. For every subgroup `S` of the
+absolute Galois group, every `S`-invariant cocharacter of `T` is the image of an `S`-invariant
+cocharacter of `Tt`, because the kernel is an induced torus. -/
+theorem exists_cocharacterMap_quotientMap_eq {J : HopfIdeal k G.obj} {I : HopfIdeal k Gt.obj}
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J))
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient Gt I))
+    (hJI : J.map f.hom.hom = I) (S : Subgroup (Field.absoluteGaloisGroup k))
+    {y : MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
+      (TorusCommHopfAlgCat.ofHopfIdeal hJ).toMultiplicativeTypeCommHopfAlgCat}
+    (hy : ∀ σ ∈ S, σ • y = y) :
+    ∃ x : MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
+        (TorusCommHopfAlgCat.ofHopfIdeal hI).toMultiplicativeTypeCommHopfAlgCat,
+      (∀ σ ∈ S, σ • x = x) ∧ MultiplicativeTypeCommHopfAlgCat.cocharacterMap
+        (TorusCommHopfAlgCat.toMultiplicativeTypeMap
+          (TorusCommHopfAlgCat.quotientMap hJ hI hJI.le)) x = y :=
+  have ⟨hker, hind⟩ := h.exists_isInduced_kernel
+  TorusCommHopfAlgCat.IsInduced.exists_cocharacterMap_eq (Z := .ofHopfIdeal hker) hind
+    (TorusCommHopfAlgCat.isShortExact_quotientMap_kernelι h.faithfullyFlat hker hJ hI hJI) S hy
 
 /-- **The first Galois cohomology of the kernel of a z-extension is trivial**: `H¹(Gal(M/F), Z(M))`
 is trivial for every field `F` over `k` and every Galois extension `M/F`. -/

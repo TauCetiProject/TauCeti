@@ -72,10 +72,10 @@ theorem augmentation_eq_bot_of_kernelHopfIdeal_eq_bot (p : H ⟶ K)
 
 /-- A closed subgroup of `Spec G` which contains the inverse image along `π : Q ⟶ G` of a closed
 subgroup of `Spec Q` contains the kernel. Here the subgroups are cut out by `I` and `J`. -/
-theorem le_ker_mkQuotient_kernelHopfIdeal_of_le_map {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
+theorem le_kernelHopfIdeal_of_le_map {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
     {J : HopfIdeal R Q} {I : HopfIdeal R G} (h : I ≤ J.map π.hom) :
-    I.toIdeal ≤ RingHom.ker (mkQuotient G (kernelHopfIdeal π)).hom.toAlgHom.toRingHom := by
-  rw [mkQuotient_ker, kernelHopfIdeal_def]
+    I ≤ kernelHopfIdeal π := by
+  rw [kernelHopfIdeal_def]
   exact h.trans (HopfIdeal.map_mono _ (HopfIdeal.le_augmentation _ _ _))
 
 /-- **The inverse image of a closed subgroup is an extension by the kernel.** Let `Spec G → Spec Q`
@@ -86,7 +86,7 @@ theorem isShortExact_quotientMap {Q G : _root_.CommHopfAlgCat.{v} R} (π : Q ⟶
     (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) (J : HopfIdeal R Q) :
     IsShortExact (quotientMap J (J.map π.hom) π le_rfl)
       (liftQuotient (J.map π.hom) (mkQuotient G (kernelHopfIdeal π))
-        (le_ker_mkQuotient_kernelHopfIdeal_of_le_map le_rfl)) := by
+        (by rw [mkQuotient_ker]; exact le_kernelHopfIdeal_of_le_map le_rfl)) := by
   refine ⟨?_, liftQuotient_surjective_of_surjective _ _ _ (mkQuotient_surjective _ _), ?_⟩
   · exact quotientMap_property_of_eq_map RingHom.FaithfullyFlat.isStableUnderBaseChange
       J (J.map π.hom) π rfl hπ
@@ -106,7 +106,7 @@ theorem isShortExact_quotientMap_of_map_eq {Q G : _root_.CommHopfAlgCat.{v} R} {
     (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal R Q} {I : HopfIdeal R G}
     (h : J.map π.hom = I) :
     IsShortExact (quotientMap J I π h.le) (liftQuotient I (mkQuotient G (kernelHopfIdeal π))
-      (le_ker_mkQuotient_kernelHopfIdeal_of_le_map h.ge)) := by
+      (by rw [mkQuotient_ker]; exact le_kernelHopfIdeal_of_le_map h.ge)) := by
   subst h
   exact isShortExact_quotientMap π hπ J
 
