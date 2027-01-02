@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
@@ -30,6 +30,8 @@ invariant, although `0` is the only value fixed by the adjoint action.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.forall_smul_eq_self_iff_forall_gaugePullback_eq_self`: invariance under
+  the left action of the gauge group on forms is invariance under pullback.
 * `TauCeti.PrincipalBundle.gaugePullback_eq_self_of_forall_adjointContinuousLinearMap_eq`: a form
   with values fixed by the adjoint action is gauge invariant.
 * `TauCeti.PrincipalBundle.apply_mem_center_of_forall_gaugePullback_eq_self`: a gauge-invariant form
@@ -60,6 +62,15 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
   {k : ℕ} {η : adTensorialForms G P IB IG k}
+
+/-- A tensorial form is fixed by the left action `u • η = (Φ_{u⁻¹})^* η` of the gauge group on forms
+if and only if it is fixed by the pullbacks `Φ_u^*`. -/
+theorem forall_smul_eq_self_iff_forall_gaugePullback_eq_self :
+    (∀ u : gaugeGroup G P IB IG, u • η.val = η.val) ↔
+      ∀ u : gaugeGroup G P IB IG, gaugePullback u η = η := by
+  rw [inv_surjective.forall]
+  refine forall_congr' fun u ↦ ?_
+  rw [inv_smul_eq_mpullback, ← coe_gaugePullback, Subtype.coe_inj]
 
 /-- **Forms with values fixed by the adjoint action are gauge invariant**: if the values of a
 tensorial form `η` are fixed by `Ad(g)` for every `g ∈ G`, then `Φ_u^* η = η` for every gauge

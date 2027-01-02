@@ -55,6 +55,10 @@ The action of `d_∇` on Sobolev spaces of distributional sections is
   `d_∇ a + Q (a, a) = f`, `∇* a = g`.
 * `CovariantDerivative.exists_ofContMDiffSection_eq_of_sobolevCurvature_eq`: a perturbation with
   smooth curvature and smooth `∇* a` is smooth.
+* `CovariantDerivative.continuous_ofContMDiffSection_of_coulombGauge`,
+  `CovariantDerivative.continuous_ofContMDiffSection_of_sobolevCurvature_eq`: on the smooth
+  solutions of these equations, with fixed right-hand sides, continuity in `H^s` implies continuity
+  in every `H^q`.
 
 ## References
 
@@ -316,6 +320,59 @@ theorem exists_ofContMDiffSection_eq_of_sobolevCurvature_eq
     ∃ α, B.ofContMDiffSection s α = a := by
   rw [sobolevCurvature_def, add_assoc, ← eq_sub_iff_add_eq', ← map_sub] at hf
   exact cov.exists_ofContMDiffSection_eq_of_coulombGauge A B C covT _ hs ht hf hg
+
+/-- **On solutions in Coulomb gauge, continuity in `H^s` implies continuity in every `H^q`.** Let
+`∇` be a smooth connection on a vector bundle `V` over a compact Riemannian manifold `M` of
+dimension `n` and `Q` a smooth fibrewise bilinear map from pairs of `V`-valued one-forms to
+`V`-valued two-forms.
+If a family `α x` of smooth solutions of `d_∇ α + Q (α, α) = f`, `∇* α = g`, with fixed smooth `f`
+and `g`, is continuous in `H^s`, `n < 2 s`, then it is continuous in `H^q` for every `q`. -/
+theorem continuous_ofContMDiffSection_of_coulombGauge
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {X : Type*} [TopologicalSpace X]
+    {α : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n →L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] V x⟯}
+    {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin 2]→L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 2]→L[ℝ] V x⟯}
+    {g : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
+    (hf : ∀ x, cov.smoothExteriorCovDeriv (α x) + (Q.clmApply (α x)).clmApply (α x) = f)
+    (hg : ∀ x, cov.smoothFormalAdjoint covT (α x) = g)
+    (hc : Continuous fun x ↦ B.ofContMDiffSection s (α x)) (q : ℝ) :
+    Continuous fun x ↦ B.ofContMDiffSection q (α x) := by
+  refine (cov.isSectionLaplaceType_smoothOneFormLaplacian
+    covT).isSectionElliptic.continuous_ofContMDiffSection_of_add_bilin B Q
+    (cov.smoothExteriorCodifferential_mem_differentialOperators_one covT) one_lt_two hs
+    (f := cov.smoothExteriorCodifferential covT f + cov.smoothCovariantDerivative g)
+    (fun x ↦ ?_) hc q
+  rw [smoothOneFormLaplacian_apply, hg, add_right_comm, ← map_add, hf]
+
+/-- **Curvature form of the comparison of topologies.** If a family `α x` of smooth `V`-valued
+one-forms with fixed smooth curvature `Ω + d_∇ α + ½ [α ∧ α]`
+(`CovariantDerivative.sobolevCurvature`) and fixed smooth `∇* α` is continuous in `H^s`, `n < 2 s`,
+then it is continuous in `H^q` for every `q`. -/
+theorem continuous_ofContMDiffSection_of_sobolevCurvature_eq
+    {Ω : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin 2]→L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 2]→L[ℝ] V x⟯}
+    {μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F →L[ℝ] F →L[ℝ] F,
+      fun x : M ↦ V x →L[ℝ] V x →L[ℝ] V x⟯}
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+    {X : Type*} [TopologicalSpace X]
+    {α : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n →L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] V x⟯}
+    {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin 2]→L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 2]→L[ℝ] V x⟯}
+    {g : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
+    (hf : ∀ x, cov.sobolevCurvature B C Ω μ hs ht (B.ofContMDiffSection s (α x)) =
+      C.ofContMDiffSection t f)
+    (hg : ∀ x, cov.smoothFormalAdjoint covT (α x) = g)
+    (hc : Continuous fun x ↦ B.ofContMDiffSection s (α x)) (q : ℝ) :
+    Continuous fun x ↦ B.ofContMDiffSection q (α x) := by
+  refine cov.continuous_ofContMDiffSection_of_coulombGauge B covT
+    (SmoothBundleForm.wedgeOneSection ((2⁻¹ : ℝ) • μ)) hs (f := f - Ω) (fun x ↦ ?_) hg hc q
+  have h := hf x
+  rw [sobolevCurvature_def, sobolevExteriorCovDerivCLM_ofContMDiffSection,
+    SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection,
+    SquareChartPartition.inclusion_ofContMDiffSection, ← map_add, ← map_add, add_assoc] at h
+  exact eq_sub_of_add_eq' (C.ofContMDiffSection_injective t h)
 
 end Regularity
 
