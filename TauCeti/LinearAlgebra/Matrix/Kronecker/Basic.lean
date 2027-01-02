@@ -34,6 +34,8 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
 * `Matrix.kronecker_sum`: `A ⊗ₖ ∑ j ∈ s, B j = ∑ j ∈ s, A ⊗ₖ B j`.
+* `Matrix.sum_one_kronecker_mul_kronecker_mul_conjTranspose`: the family `1 ⊗ₖ K j` maps `A ⊗ₖ B`
+  to `A ⊗ₖ ∑ j, K j * B * (K j)ᴴ`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
 * `Matrix.kronecker_pow`: `(A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k)` over a commutative semiring.
 * `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
@@ -339,6 +341,36 @@ theorem sum_sum_kronecker {R l m n p : Type*} [NonUnitalNonAssocSemiring R] [Fin
     [Fintype m] [Fintype n] [Fintype p] (A : Matrix l m R) (B : Matrix n p R) :
     ∑ x, ∑ y, (A ⊗ₖ B) x y = (∑ i, ∑ j, A i j) * ∑ k, ∑ k', B k k' := by
   simp only [Fintype.sum_prod_type, kroneckerMap_apply, Finset.sum_mul_sum]
+
+/-- The `(i, i')` block of `(1 ⊗ₖ K) * Y * (1 ⊗ₖ L)` is `K * Yᵢᵢ' * L`, where `Yᵢᵢ'` is the
+`(i, i')` block of `Y`. -/
+theorem one_kronecker_mul_mul_one_kronecker_apply {R ι κ μ ι' κ' ν : Type*}
+    [NonAssocSemiring R] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [Fintype ι'] [DecidableEq ι'] [Fintype κ']
+    (K : Matrix μ κ R) (Y : Matrix (ι × κ) (ι' × κ') R) (L : Matrix κ' ν R)
+    (i : ι) (i' : ι') (a : μ) (a' : ν) :
+    ((1 : Matrix ι ι R) ⊗ₖ K * Y * (1 : Matrix ι' ι' R) ⊗ₖ L) (i, a) (i', a') =
+      (K * Y.submatrix (i, ·) (i', ·) * L) a a' := by
+  simp [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply]
+
+/-- The conjugate transpose of `1 ⊗ₖ K` is `1 ⊗ₖ Kᴴ`. -/
+theorem conjTranspose_one_kronecker {R ι κ μ : Type*} [NonAssocSemiring R] [StarAddMonoid R]
+    [DecidableEq ι] (K : Matrix μ κ R) :
+    ((1 : Matrix ι ι R) ⊗ₖ K)ᴴ = (1 : Matrix ι ι R) ⊗ₖ Kᴴ := by
+  ext ⟨i, a⟩ ⟨i', a'⟩
+  obtain rfl | h := eq_or_ne i i'
+  · simp
+  · simp [h, h.symm]
+
+/-- The family `1 ⊗ₖ K j` maps a Kronecker product `A ⊗ₖ B` to `A ⊗ₖ ∑ j, K j * B * (K j)ᴴ`. -/
+theorem sum_one_kronecker_mul_kronecker_mul_conjTranspose {R ι ι' κ μ J : Type*}
+    [CommSemiring R] [StarAddMonoid R] [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
+    [Fintype κ] [Fintype J]
+    (K : J → Matrix μ κ R) (A : Matrix ι ι' R) (B : Matrix κ κ R) :
+    ∑ j, ((1 : Matrix ι ι R) ⊗ₖ K j) * (A ⊗ₖ B) * ((1 : Matrix ι' ι' R) ⊗ₖ K j)ᴴ =
+      A ⊗ₖ ∑ j, K j * B * (K j)ᴴ := by
+  simp only [conjTranspose_one_kronecker, ← mul_kronecker_mul, Matrix.one_mul,
+    Matrix.mul_one, kronecker_sum]
 
 variable {R l m : Type*} [Semiring R] [Fintype l] [DecidableEq l] [Fintype m] [DecidableEq m]
 

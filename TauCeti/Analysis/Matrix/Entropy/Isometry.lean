@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Entropy
-import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
@@ -41,9 +40,6 @@ the `EReal` convention `0 · ⊤ = 0`.
   them;
 * `Matrix.IsHermitian.vonNeumannEntropy_kronecker` —
   `S(ρ₁ ⊗ ρ₂) = Tr ρ₂ · S(ρ₁) + Tr ρ₁ · S(ρ₂)`;
-* `Matrix.IsHermitian.relativeEntropy_kronecker_of_ker_le` —
-  `D(ρ ‖ σ ⊗ τ) = -S(ρ) - Tr (ρ_A log σ) - Tr (ρ_B log τ)` for a bipartite `ρ` with partial traces
-  `ρ_A` and `ρ_B`, under the support condition;
 * `Matrix.relativeEntropy_kronecker` —
   `D(ρ₁ ⊗ ρ₂ ‖ σ₁ ⊗ σ₂) = Tr ρ₂ · D(ρ₁ ‖ σ₁) + Tr ρ₁ · D(ρ₂ ‖ σ₂)`.
 
@@ -124,28 +120,6 @@ private theorem coe_mul_relativeEntropy_ne_bot {t : ℝ} (ht : 0 ≤ t) (ρ σ :
     (t : EReal) * relativeEntropy ρ σ ≠ ⊥ :=
   (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _), .inr (relativeEntropy_ne_bot ρ σ),
     .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.mpr ht)⟩
-
-/-- **The relative entropy with respect to a Kronecker product.** For a matrix `ρ` on `ι × κ` and
-Hermitian `σ` and `τ` with the kernel of `σ ⊗ τ` contained in that of `ρ`,
-`D(ρ ‖ σ ⊗ τ) = -S(ρ) - Tr (ρ_A log σ) - Tr (ρ_B log τ)`, where `ρ_A = Tr₂ ρ` and `ρ_B = Tr₁ ρ`. -/
-theorem IsHermitian.relativeEntropy_kronecker_of_ker_le {σ : Matrix ι ι 𝕜} {τ : Matrix κ κ 𝕜}
-    (hσ : σ.IsHermitian) (hτ : τ.IsHermitian) {ρ : Matrix (ι × κ) (ι × κ) 𝕜}
-    (h : LinearMap.ker (σ ⊗ₖ τ).mulVecLin ≤ LinearMap.ker ρ.mulVecLin) :
-    relativeEntropy ρ (σ ⊗ₖ τ) =
-      ((-ρ.vonNeumannEntropy - RCLike.re (ρ.partialTraceRight * cfc Real.log σ).trace -
-        RCLike.re (ρ.partialTraceLeft * cfc Real.log τ).trace : ℝ) : EReal) := by
-  have hD : relativeEntropy ρ (σ ⊗ₖ τ) =
-      ((-ρ.vonNeumannEntropy - RCLike.re (ρ * cfc Real.log (σ ⊗ₖ τ)).trace : ℝ) : EReal) := by
-    by_cases hρ : ρ.IsHermitian
-    · exact hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub h
-    · -- The functional calculus of a non-Hermitian matrix is zero.
-      have hρ' : ¬IsSelfAdjoint ρ := hρ
-      rw [relativeEntropy_of_ker_le h, vonNeumannEntropy_def, cfc_apply_of_not_predicate _ hρ',
-        cfc_apply_of_not_predicate _ hρ']
-      simp
-  rw [hD, hσ.mul_cfc_log_kronecker hτ h, Matrix.mul_add, trace_add, map_add,
-    ← trace_partialTraceRight (ρ * _), partialTraceRight_mul_kronecker_one,
-    ← trace_partialTraceLeft (ρ * _), partialTraceLeft_mul_one_kronecker, sub_sub]
 
 /-- The Kronecker product formula against a pair of real diagonal matrices. -/
 private theorem relativeEntropy_kronecker_diagonal {ρ₁ : Matrix ι ι 𝕜} {ρ₂ : Matrix κ κ 𝕜}

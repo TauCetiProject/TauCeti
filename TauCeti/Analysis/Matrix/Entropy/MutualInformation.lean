@@ -9,9 +9,7 @@ public import TauCeti.Analysis.Matrix.Entropy
 public import TauCeti.Analysis.Matrix.PosSemidef.PartialTrace
 import TauCeti.Analysis.Matrix.Entropy.DataProcessing
 import TauCeti.Analysis.Matrix.Entropy.Isometry
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Stinespring
 
 /-!

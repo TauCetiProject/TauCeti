@@ -10,7 +10,6 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 import TauCeti.Topology.Instances.Matrix
 
 /-!

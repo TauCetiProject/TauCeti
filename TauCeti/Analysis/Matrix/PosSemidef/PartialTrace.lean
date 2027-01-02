@@ -45,30 +45,46 @@ variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] {ρ : Matrix (
 /-- A positive semidefinite `ρ` annihilates `X ⊗ₖ 1` exactly when its partial trace over the second
 factor annihilates `X`. -/
 theorem PosSemidef.mul_kronecker_one_eq_zero_iff [DecidableEq n] (hρ : ρ.PosSemidef)
-    {X : Matrix m m 𝕜} :
+    {p : Type*} {X : Matrix m p 𝕜} :
     ρ * (X ⊗ₖ (1 : Matrix n n 𝕜)) = 0 ↔ ρ.partialTraceRight * X = 0 := by
-  refine ⟨fun h ↦ by rw [← partialTraceRight_mul_kronecker_one, h, partialTraceRight_zero],
-    fun h ↦ ?_⟩
-  -- The trace of `ρ * (X ⊗ₖ 1) * (X ⊗ₖ 1)ᴴ` is that of `Tr₂ ρ * X * Xᴴ`.
-  rw [← mul_self_mul_conjTranspose_eq_zero, ← hρ.re_trace_mul_eq_zero_iff
-    (posSemidef_self_mul_conjTranspose _), conjTranspose_kronecker, conjTranspose_one,
-    ← mul_kronecker_mul, Matrix.mul_one, ← trace_partialTraceRight,
-    partialTraceRight_mul_kronecker_one, ← Matrix.mul_assoc, h, Matrix.zero_mul, trace_zero,
-    map_zero]
+  have col (Z : Matrix m Unit 𝕜) :
+      ρ * (Z ⊗ₖ (1 : Matrix n n 𝕜)) = 0 ↔ ρ.partialTraceRight * Z = 0 := by
+    rw [← mul_self_mul_conjTranspose_eq_zero Z, ← mul_self_mul_conjTranspose_eq_zero _ ρ,
+      ← hρ.re_trace_mul_eq_zero_iff (posSemidef_self_mul_conjTranspose _),
+      ← hρ.partialTraceRight.re_trace_mul_eq_zero_iff (posSemidef_self_mul_conjTranspose _),
+      conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.mul_one,
+      ← trace_partialTraceRight (ρ * _), partialTraceRight_mul_kronecker_one]
+  constructor
+  · intro h
+    ext a j
+    exact Matrix.ext_iff.mpr ((col (X.submatrix id (fun _ ↦ j))).mp
+      (by ext a ⟨_, b⟩; exact Matrix.ext_iff.mpr h a (j, b))) a ()
+  · intro h
+    ext a ⟨j, b⟩
+    exact Matrix.ext_iff.mpr ((col (X.submatrix id (fun _ ↦ j))).mpr
+      (by ext a _; exact Matrix.ext_iff.mpr h a j)) a ((), b)
 
 /-- A positive semidefinite `ρ` annihilates `1 ⊗ₖ X` exactly when its partial trace over the first
 factor annihilates `X`. -/
 theorem PosSemidef.mul_one_kronecker_eq_zero_iff [DecidableEq m] (hρ : ρ.PosSemidef)
-    {X : Matrix n n 𝕜} :
+    {p : Type*} {X : Matrix n p 𝕜} :
     ρ * ((1 : Matrix m m 𝕜) ⊗ₖ X) = 0 ↔ ρ.partialTraceLeft * X = 0 := by
-  refine ⟨fun h ↦ by rw [← partialTraceLeft_mul_one_kronecker, h, partialTraceLeft_zero],
-    fun h ↦ ?_⟩
-  -- The trace of `ρ * (1 ⊗ₖ X) * (1 ⊗ₖ X)ᴴ` is that of `Tr₁ ρ * X * Xᴴ`.
-  rw [← mul_self_mul_conjTranspose_eq_zero, ← hρ.re_trace_mul_eq_zero_iff
-    (posSemidef_self_mul_conjTranspose _), conjTranspose_kronecker, conjTranspose_one,
-    ← mul_kronecker_mul, Matrix.mul_one, ← trace_partialTraceLeft,
-    partialTraceLeft_mul_one_kronecker, ← Matrix.mul_assoc, h, Matrix.zero_mul, trace_zero,
-    map_zero]
+  have col (Z : Matrix n Unit 𝕜) :
+      ρ * ((1 : Matrix m m 𝕜) ⊗ₖ Z) = 0 ↔ ρ.partialTraceLeft * Z = 0 := by
+    rw [← mul_self_mul_conjTranspose_eq_zero Z, ← mul_self_mul_conjTranspose_eq_zero _ ρ,
+      ← hρ.re_trace_mul_eq_zero_iff (posSemidef_self_mul_conjTranspose _),
+      ← hρ.partialTraceLeft.re_trace_mul_eq_zero_iff (posSemidef_self_mul_conjTranspose _),
+      conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.mul_one,
+      ← trace_partialTraceLeft (ρ * _), partialTraceLeft_mul_one_kronecker]
+  constructor
+  · intro h
+    ext a j
+    exact Matrix.ext_iff.mpr ((col (X.submatrix id (fun _ ↦ j))).mp
+      (by ext a ⟨b, _⟩; exact Matrix.ext_iff.mpr h a (b, j))) a ()
+  · intro h
+    ext a ⟨b, j⟩
+    exact Matrix.ext_iff.mpr ((col (X.submatrix id (fun _ ↦ j))).mpr
+      (by ext a _; exact Matrix.ext_iff.mpr h a j)) a (b, ())
 
 /-- The kernel of the Kronecker product of the two partial traces of a positive semidefinite `ρ` is
 contained in the kernel of `ρ`. -/
