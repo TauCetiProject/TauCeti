@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
@@ -39,6 +40,10 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
   functions on `G` whose linear coefficients along the root groups are dual to the root vectors.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_eq_iff_rootVector_eq` and
+  `TauCeti.SplitMaximalTorus.RootGroups.ext_rootVector`: for a reduced root datum and a projective
+  cotangent space at the identity, a root group, and a system of root groups, is determined by its
+  root vectors.
 * `TauCeti.SplitMaximalTorus.RootGroups.lieSubalgebra_le_iff`: over a field, the Lie algebras of
   closed subgroups that contain `T` are compared through the root vectors which they contain.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
@@ -189,6 +194,29 @@ theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :
       (congrArg Subtype.val hc).symm.trans (D.coe_rootSpaceEquiv_apply i c)
     rw [hx', map_smul, LinearEquiv.apply_symm_apply]
     exact B.lieSubalgebra.smul_mem c h
+
+section Unique
+
+variable [P.IsReduced] {D D' : T.RootGroups P}
+
+/-- **A root group is determined by its root vector**, in every characteristic. Let the root datum
+be reduced and let the cotangent space of `G` at the identity be projective. Then two systems of
+root groups for the same torus and root datum have the same root group for `α_i` if and only if they
+have the same root vector `X_i`. -/
+theorem rootHom_eq_iff_rootVector_eq {i : ι} :
+    D.rootHom i = D'.rootHom i ↔ D.rootVector i = D'.rootVector i := by
+  refine ⟨fun h ↦ by rw [rootVector_def, rootVector_def, h], fun h ↦ CommHopfAlgCat.hom_ext <|
+    (D.hasConjugationWeight i).eq_of_coeff_one (D'.hasConjugationWeight i)
+      (fun n hn ↦ D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn) fun a ↦ ?_⟩
+  rw [← cotangentLinearEquiv_symm_rootVector_apply_cotangentMap, h,
+    cotangentLinearEquiv_symm_rootVector_apply_cotangentMap]
+
+/-- **A system of root groups is determined by its root vectors**, in every characteristic, if the
+root datum is reduced and the cotangent space of `G` at the identity is projective. -/
+theorem ext_rootVector (h : ∀ i, D.rootVector i = D'.rootVector i) : D = D' :=
+  RootGroups.ext (funext fun i ↦ rootHom_eq_iff_rootVector_eq.mpr (h i))
+
+end Unique
 
 /-- **Closed subgroups containing the torus are compared through root vectors**, on the level of Lie
 algebras over a field. If `B` and `C` contain `T`, then `Lie B ≤ Lie C` exactly when `Lie C`

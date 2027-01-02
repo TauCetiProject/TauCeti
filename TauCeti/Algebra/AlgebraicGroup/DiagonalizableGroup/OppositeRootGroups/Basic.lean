@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.Group.RankOne.Gauss
+import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.RingTheory.AdjoinRoot.FaithfullyFlat
 
 /-!
@@ -34,9 +36,12 @@ Square roots exist after a faithfully flat extension. Since `V` is a nonzerodivi
 `B[U, V][(1 + a U V)⁻¹]`, the equation extends to all `v`. Setting `v = 0` shows that the extra
 scalar leaves the points of `x` unchanged.
 
-## Main result
+## Main results
 
 * `BialgHom.HasConjugationWeight.hasOppositeRootRelation_of_eq_mul`: the relation from a point `n`.
+* `BialgHom.HasOppositeRootRelation.pairing_eq_neg`: conversely, if `x` and `y` have the weights `α`
+  and `β` and satisfy the relation over an infinite field, with a nonzero constant, and if `x` is
+  injective on the points over this field, then `⟨β, ψ⟩ = -⟨α, ψ⟩` for every `ψ`.
 
 ## References
 
@@ -181,5 +186,28 @@ theorem _root_.BialgHom.HasConjugationWeight.hasOppositeRootRelation_of_eq_mul
   rwa [oppositeRootRelationAt_iff, ← h0] at h1
 
 end Points
+
+/-- **Root groups which satisfy the relation of `SL₂` have opposite weights.** Let `x` and `y` be
+homomorphisms `𝔾ₐ → G` that a diagonalizable group `D(X)` normalizes through `α` and `β`, and
+suppose that they satisfy the relation of `SL₂`, with any cocharacter `l` of `G` and a nonzero
+constant, on the points with values in an infinite field. If `x` is injective on these points, then
+`⟨β, ψ⟩ = -⟨α, ψ⟩` for every cocharacter `ψ` of `D(X)`. -/
+theorem _root_.BialgHom.HasOppositeRootRelation.pairing_eq_neg {R H X F : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [Field F] [Infinite F] [Algebra R F]
+    {π : H →ₐc[R] MonoidAlgebra R X} {x y : H →ₐc[R] SymmetricAlgebra R R} {α β : X}
+    {l : H →ₐc[R] LaurentPolynomial R} {a : F} (h : x.HasOppositeRootRelation y l a) (ha : a ≠ 0)
+    (hxi : Function.Injective (x.mapDomain (A := F)))
+    (hx : x.HasConjugationWeight π α) (hy : y.HasConjugationWeight π β)
+    (ψ : X →* Multiplicative ℤ) : pairing β ψ = -pairing α ψ := by
+  refine eq_neg_of_add_eq_zero_right (Units.val_zpow_injective_of_infinite F (funext fun s ↦ ?_))
+  dsimp only
+  rw [zpow_add, zpow_zero]
+  exact congrArg Units.val <| mul_eq_one_of_gauss (l := pointsHom F l)
+    (x := fun u ↦ x.mapDomain (gaPointsMulEquiv.symm (.ofAdd u)))
+    (y := fun v ↦ y.mapDomain (gaPointsMulEquiv.symm (.ofAdd v)))
+    (hxi.comp (gaPointsMulEquiv.symm.injective.comp Multiplicative.ofAdd.injective))
+    (fun u v ↦ by simp only [ofAdd_add, map_mul])
+    (fun u v ↦ by simp only [ofAdd_add, map_mul]) ha (BialgHom.hasOppositeRootRelation_iff.mp h)
+    (hx.pointsHom_mul_mapDomain ψ s) (hy.pointsHom_mul_mapDomain ψ s)
 
 end TauCeti

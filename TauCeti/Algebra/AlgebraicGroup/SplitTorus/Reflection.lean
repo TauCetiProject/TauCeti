@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.GroupAction.TypeTags
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 
 /-!
 # The reflections of a root datum on the points of a split maximal torus
@@ -22,6 +23,8 @@ in terms of the coroot `α_i^∨ : 𝔾ₘ → T`:
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.mapDomain_pointsMap_reflection`: the reflection `s_i` on the points of
+  `T`.
+* `TauCeti.SplitMaximalTorus.cocharacter_coreflection`: the reflection `s_i` on the cocharacters of
   `T`.
 
 ## References
@@ -41,6 +44,16 @@ namespace TauCeti.SplitMaximalTorus
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable (T : SplitMaximalTorus R H r) (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y)
+
+/-- **The reflection of a root on the cocharacters of the torus.** The cocharacter `λ_{s_i y}` of
+`T` is `λ_y`, composed with the action of the reflection `s_i` on the characters. -/
+theorem cocharacter_coreflection (i : ι) (y : Y) :
+    T.cocharacter P (P.coreflection i y) = T.coordinateMap.hom.cocharacter
+      ((P.toLinearMap.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut
+        (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom) := by
+  rw [cocharacter_def, ← P.coweightCocharacter_eq_toLinearMap,
+    ← P.coweightCocharacter_eq_toLinearMap, P.coweightCocharacter_comp_reflection]
+
 variable {A : Type*} [CommRing A] [Algebra R A]
 
 /-- **The reflection of a root on the points of the torus.** The reflection `s_i` of `P` sends a

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 
 /-!
 # Scaling the additive group
@@ -22,7 +24,14 @@ through the same character.
 * `TauCeti.AdditiveGroup.scaleBialgHom`: the bialgebra endomorphism `x ↦ c x`.
 * `TauCeti.AdditiveGroup.mapDomain_scaleBialgHom_gaPointsMulEquiv_symm`: on points it is `a ↦ c a`.
 * `TauCeti.AdditiveGroup.scaleBialgHom_surjective`: it is surjective for a unit `c`.
+* `TauCeti.AdditiveGroup.coeff_scaleBialgHom`: it multiplies the coefficient of `xⁿ` by `cⁿ`.
+* `TauCeti.AdditiveGroup.scaleBialgHom_comp_injective`: for a closed immersion `x : 𝔾ₐ → G` the
+  homomorphism `a ↦ x(c a)` determines `c`.
+* `BialgHom.eq_scaleBialgHom_comp_iff`: the relation `y(a) = x(c a)` between two homomorphisms
+  `𝔾ₐ → G` can be checked on points.
 * `BialgHom.HasConjugationWeight.scale`: scaling preserves the weight of a torus action.
+* `BialgHom.HasOppositeRootRelation.scale`: scaling two opposite root groups by `c` and `d`
+  multiplies the constant in the relation of `SL₂` by `c d`.
 -/
 
 public section
@@ -71,6 +80,26 @@ theorem scaleBialgHom_surjective {c : R} (hc : IsUnit c) :
   rw [← BialgHom.comp_apply, scaleBialgHom_comp_scaleBialgHom, Units.mul_inv, scaleBialgHom_one,
     BialgHom.id_apply]
 
+/-- Multiplication by `c` on `𝔾ₐ` multiplies the coefficient of `xⁿ` in a function by `cⁿ`. -/
+@[simp]
+theorem coeff_scaleBialgHom (c : R) (n : ℕ) (a : SymmetricAlgebra R R) :
+    coeff R n (scaleBialgHom c a) = c ^ n * coeff R n a := by
+  suffices h : coeff R n ∘ₗ (scaleBialgHom c : SymmetricAlgebra R R →ₗ[R] SymmetricAlgebra R R) =
+      c ^ n • coeff R n from LinearMap.congr_fun h a
+  refine (monomialBasis R).ext fun m ↦ ?_
+  have hι : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+  obtain rfl | hm := eq_or_ne m n <;> simp [*, smul_pow]
+
+/-- If `x : 𝔾ₐ → G` is a closed immersion, then `c` is determined by the homomorphism
+`a ↦ x(c a)`. -/
+theorem scaleBialgHom_comp_injective {H : Type*} [Semiring H] [Bialgebra R H]
+    {x : H →ₐc[R] SymmetricAlgebra R R} (hx : Function.Surjective x) :
+    Function.Injective fun c : R ↦ (scaleBialgHom c).comp x := fun c d h ↦ by
+  obtain ⟨a, ha⟩ := hx (ι R R 1)
+  have h := congrArg (coeff R 1) (DFunLike.congr_fun h a)
+  simpa only [BialgHom.comp_apply, ha, coeff_scaleBialgHom, coeff_ι, ite_true, pow_one,
+    mul_one] using h
+
 /-- **On points, `scaleBialgHom c` is `a ↦ c a`.** -/
 theorem mapDomain_scaleBialgHom_gaPointsMulEquiv_symm {A : Type v} [CommSemiring A] [Algebra R A]
     (c : R) (a : A) :
@@ -96,6 +125,8 @@ end TauCeti.AdditiveGroup
 
 namespace BialgHom
 
+universe u
+
 open TauCeti TauCeti.AdditiveGroup
 
 variable {R H X : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommMonoid X]
@@ -108,5 +139,31 @@ theorem HasConjugationWeight.scale (h : x.HasConjugationWeight π α) (c : R) :
   refine hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
   rw [mapDomain_scaleBialgHom_comp, mapDomain_scaleBialgHom_comp, h.mapDomain_mul_mapDomain,
     mul_left_comm]
+
+/-- **Scaling opposite root groups.** If `x` and `y` satisfy the relation of `SL₂` with the
+cocharacter `l` and the constant `a`, then `u ↦ x(c u)` and `v ↦ y(d v)` satisfy it with `l` and the
+constant `a c d`. In particular the constant does not change if `d = c⁻¹`. -/
+theorem HasOppositeRootRelation.scale {A : Type*} [CommSemiring A] [Algebra R A]
+    {y : H →ₐc[R] SymmetricAlgebra R R} {l : H →ₐc[R] LaurentPolynomial R} {a : A}
+    (h : x.HasOppositeRootRelation y l a) (c d : R) :
+    ((scaleBialgHom c).comp x).HasOppositeRootRelation ((scaleBialgHom d).comp y) l
+      (a * algebraMap R A (c * d)) := by
+  refine hasOppositeRootRelation_iff.mpr fun u v p hp ↦ ?_
+  simp only [mapDomain_scaleBialgHom_comp, mul_left_comm _ (↑p⁻¹ : A)]
+  refine hasOppositeRootRelation_iff.mp h _ _ p ?_
+  rw [hp, map_mul]
+  ring
+
+/-- Two homomorphisms `x, y : 𝔾ₐ → G` satisfy `y(a) = x(c a)` if they do so on the points with
+values in the algebras in the universe of the base ring. -/
+theorem eq_scaleBialgHom_comp_iff {R : Type u} [CommSemiring R] [Bialgebra R H]
+    {x y : H →ₐc[R] SymmetricAlgebra R R} {c : R} :
+    y = (scaleBialgHom c).comp x ↔ ∀ (A : Type u) [CommSemiring A] [Algebra R A] (a : A),
+      y.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) =
+        x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (algebraMap R A c * a))) := by
+  refine ⟨fun h A _ _ a ↦ by rw [h, mapDomain_scaleBialgHom_comp], fun h ↦ ?_⟩
+  apply eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq
+  rw [mapDomain_scaleBialgHom_comp]
+  exact h (Polynomial R) .X
 
 end BialgHom

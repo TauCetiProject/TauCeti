@@ -1,0 +1,229 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Homomorphism
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+
+/-!
+# Rescaling a system of root groups
+
+Let `T` be a split maximal torus of an affine group `G` of finite type over a commutative ring `R`,
+and let `x_i : 𝔾ₐ → G` be a system of root groups for `T` and a root datum `P`
+(`TauCeti.SplitMaximalTorus.RootGroups`). If `c_i` are units of `R` with `c_{-i} = c_i⁻¹`, then the
+homomorphisms `a ↦ x_i(c_i a)` are again a system of root groups for `T` and `P`. This file shows
+that there are no others, if `P` is reduced and the cotangent space of `G` at the identity is
+projective: the systems of root groups for `T` and `P` are permuted simply transitively by these
+families of units.
+
+The reason is that every homomorphism `𝔾ₐ → G` on which `T` acts through the root `α_i` is
+`a ↦ x_i(c a)` for a unique `c` in `R`. This holds in every characteristic: such a homomorphism is
+determined by its differential, because the multiples `n α_i` with `n ≥ 2` are not weights of `T` on
+`Lie G`.
+
+## Main definitions
+
+* `TauCeti.SplitMaximalTorus.RootGroups.rescale`: the root groups `a ↦ x_i(c_i a)`.
+
+## Main results
+
+* `TauCeti.SplitMaximalTorus.RootGroups.existsUnique_eq_scaleBialgHom_comp_rootHom`: **uniqueness
+  of root groups**, for homomorphisms `𝔾ₐ → G` on which `T` acts through a root.
+* `TauCeti.SplitMaximalTorus.RootGroups.existsUnique_rescale_eq`: two systems of root groups for the
+  same torus and root datum differ by a unique family of units. Both results assume that `P` is
+  reduced and that the cotangent space of `G` at the identity is projective.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_rescale_eq_iff` and
+  `TauCeti.SplitMaximalTorus.RootGroups.rescale_eq_rescale_iff`: a system whose root groups are
+  `a ↦ x_i(c_i a)` is the rescaling by the `c_i`, and the rescaled system determines the `c_i`.
+  These need no hypothesis on `P` or on the cotangent space.
+* `TauCeti.SplitMaximalTorus.RootGroups.rescale_weylElement`,
+  `TauCeti.SplitMaximalTorus.RootGroups.rescale_rootVector` and
+  `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rescale`: the Weyl elements, the root vectors and
+  the base change of the rescaled system.
+
+## References
+
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXII, Théorème 1.1 and
+  Notations 1.3.
+* B. Conrad, *Reductive group schemes*, Theorem 4.1.4.
+-/
+
+public section
+
+open CategoryTheory TauCeti.AdditiveGroup WithConv
+open scoped TensorProduct
+
+universe u v w
+
+namespace TauCeti.SplitMaximalTorus.RootGroups
+
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
+variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
+variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+
+section Rescale
+
+variable (D : T.RootGroups P) (c : ι → Rˣ) (hc : ∀ i, c (P.reflectionPerm i i) = (c i)⁻¹)
+
+/-- **Rescaling a system of root groups** by units `c_i` with `c_{-i} = c_i⁻¹`: the root groups
+`a ↦ x_i(c_i a)`. The condition on `c` is what the relation of `SL₂` between opposite root groups
+requires. -/
+noncomputable def rescale : T.RootGroups P where
+  rootHom i := CommHopfAlgCat.ofHom ((scaleBialgHom (c i : R)).comp (D.rootHom i).hom)
+  rootHom_surjective i := by
+    rw [CommHopfAlgCat.hom_ofHom, BialgHom.coe_comp]
+    exact (scaleBialgHom_surjective (c i).isUnit).comp (D.rootHom_surjective i)
+  hasConjugationWeight i := by
+    rw [CommHopfAlgCat.hom_ofHom]
+    exact (D.hasConjugationWeight i).scale _
+  range_sup_iSup_range_eq_top := by
+    rw [← D.range_sup_iSup_range_eq_top]
+    congr! 3 with i
+    -- Multiplication by the unit `c i` is an automorphism of `𝔾ₐ`.
+    rw [CommHopfAlgCat.hom_ofHom, ← BialgEquiv.toBialgHom_ofBialgHom (scaleBialgHom (c i : R))
+      (scaleBialgHom (↑(c i)⁻¹ : R)) (by simp) (by simp),
+      BialgHom.range_dualCotangentMap_bialgEquiv_comp]
+  mapDomain_mul_opposite i A _ _ a b u hu := by
+    have h := (D.hasOppositeRootRelation i A).scale (c i) ↑(c i)⁻¹
+    rw [Units.mul_inv, map_one, mul_one] at h
+    rw [CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom, hc, corootPoints_def]
+    exact BialgHom.hasOppositeRootRelation_one_iff.mp h a b u hu
+
+/-- The root groups of the rescaled system, on coordinate rings. -/
+@[simp]
+theorem hom_rescale_rootHom (i : ι) :
+    ((D.rescale c hc).rootHom i).hom = (scaleBialgHom (c i : R)).comp (D.rootHom i).hom :=
+  (rfl)
+
+variable {A : Type*} [CommRing A] [Algebra R A]
+
+/-- On points, the root groups of the rescaled system are `a ↦ x_i(c_i a)`. -/
+@[simp]
+theorem rescale_rootPoints (i : ι) (a : A) :
+    (D.rescale c hc).rootPoints i (.ofAdd a) =
+      D.rootPoints i (.ofAdd (algebraMap R A (c i) * a)) := by
+  rw [rootPoints_ofAdd, hom_rescale_rootHom, mapDomain_scaleBialgHom_comp, rootPoints_ofAdd]
+
+/-- The Weyl elements of the rescaled system: `n_i(u)` is replaced by `n_i(c_i u)`. -/
+@[simp]
+theorem rescale_weylElement (i : ι) (u : Aˣ) :
+    (D.rescale c hc).weylElement i u =
+      D.weylElement i (Units.map (algebraMap R A : R →* A) (c i) * u) := by
+  simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply] using
+    (D.rescale c hc).mapDomain_weylElement D (f := .id R H) (BialgHom.comp_id _)
+      ((BialgHom.comp_id _).trans (D.hom_rescale_rootHom c hc i)) u
+
+/-- The root vectors of the rescaled system are `c_i X_i`. -/
+@[simp]
+theorem rescale_rootVector (i : ι) :
+    (D.rescale c hc).rootVector i = (c i : R) • D.rootVector i := by
+  apply Derivation.cotangentLinearEquiv.symm.injective
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨a, rfl⟩ := Bialgebra.cotangentMap_surjective R H x
+  rw [map_smul, LinearMap.smul_apply, cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
+    cotangentLinearEquiv_symm_rootVector_apply_cotangentMap]
+  simp only [hom_rescale_rootHom, BialgHom.comp_apply, coeff_scaleBialgHom, pow_one, smul_eq_mul]
+
+/-- **Rescaling commutes with base change**: the base change of the system rescaled by `c` is the
+base change of the system, rescaled by the images of the `c_i`. -/
+@[simp]
+theorem baseChange_rescale [Module.Projective R (Bialgebra.CotangentSpace R H)] (S : Type u)
+    [CommRing S] [Algebra R S] :
+    (D.rescale c hc).baseChange S =
+      (D.baseChange S).rescale (fun i ↦ Units.map (algebraMap R S : R →* S) (c i))
+        fun i ↦ by rw [hc, map_inv] :=
+  ext_rootPoints fun i A _ _ a ↦ by
+    let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
+    have : IsScalarTower R S A := .of_algebraMap_eq (Algebra.compHom_algebraMap_apply _ _)
+    rw [rescale_rootPoints, baseChange_rootPoints, baseChange_rootPoints, rescale_rootPoints]
+    simp only [Units.coe_map, MonoidHom.coe_ofClass, ← IsScalarTower.algebraMap_apply]
+
+end Rescale
+
+/-- Rescaling by the trivial family changes nothing. -/
+@[simp]
+theorem rescale_one (D : T.RootGroups P) : D.rescale 1 (by simp) = D :=
+  ext_rootPoints fun i A _ _ a ↦ by simp
+
+/-- Rescaling by `c` and then by `d` is rescaling by `c d`. -/
+@[simp]
+theorem rescale_rescale (D : T.RootGroups P) (c d : ι → Rˣ)
+    (hc : ∀ i, c (P.reflectionPerm i i) = (c i)⁻¹) (hd : ∀ i, d (P.reflectionPerm i i) = (d i)⁻¹) :
+    (D.rescale c hc).rescale d hd = D.rescale (c * d) fun i ↦ by
+      rw [Pi.mul_apply, Pi.mul_apply, hc, hd, mul_inv] :=
+  ext_rootPoints fun i A _ _ a ↦ by simp [mul_assoc]
+
+section Unique
+
+variable (D : T.RootGroups P) {D' : T.RootGroups P}
+
+/-- Two rescalings of a system of root groups are equal only if the families of units are. -/
+@[simp]
+theorem rescale_eq_rescale_iff {c d : ι → Rˣ} (hc : ∀ i, c (P.reflectionPerm i i) = (c i)⁻¹)
+    (hd : ∀ i, d (P.reflectionPerm i i) = (d i)⁻¹) :
+    D.rescale c hc = D.rescale d hd ↔ c = d := by
+  refine ⟨fun h ↦ funext fun i ↦ Units.ext <|
+    scaleBialgHom_comp_injective (D.rootHom_surjective i) ?_, fun h ↦ by subst h; rfl⟩
+  simpa only [hom_rescale_rootHom] using congrArg (fun E ↦ (E.rootHom i).hom) h
+
+variable {D} in
+/-- A system of root groups is the rescaling of `D` by the units `c_i` if and only if its root
+groups are `a ↦ x_i(c_i a)`. The condition `c_{-i} = c_i⁻¹` of `rescale` is then automatic. -/
+theorem exists_rescale_eq_iff {c : ι → Rˣ} :
+    (∃ hc, D.rescale c hc = D') ↔
+      ∀ i, (D'.rootHom i).hom = (scaleBialgHom (c i : R)).comp (D.rootHom i).hom := by
+  refine ⟨fun ⟨hc, h⟩ i ↦ by rw [← h, hom_rescale_rootHom], fun h ↦ ⟨fun i ↦ Units.ext ?_, ?_⟩⟩
+  · have h' := D'.rootHom_opposite_comp_eq D (i := i) (f := .id R H) (BialgHom.comp_id _)
+      ((BialgHom.comp_id _).trans (h i))
+    rw [BialgHom.comp_id, h] at h'
+    exact scaleBialgHom_comp_injective (D.rootHom_surjective _) h'
+  · ext i : 2
+    exact CommHopfAlgCat.hom_ext ((D.hom_rescale_rootHom c _ i).trans (h i).symm)
+
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)] [P.IsReduced]
+
+/-- **Uniqueness of root groups.** Let the root datum be reduced and let the cotangent space of `G`
+at the identity be projective. Then every homomorphism `x : 𝔾ₐ → G` on which `T` acts through the
+root `α_i` is `a ↦ x_i(c a)` for a unique `c` in the base ring. -/
+theorem existsUnique_eq_scaleBialgHom_comp_rootHom {i : ι} {x : H →ₐc[R] SymmetricAlgebra R R}
+    (hx : x.HasConjugationWeight T.coordinateMap.hom (.ofAdd (P.root i))) :
+    ∃! c : R, x = (scaleBialgHom c).comp (D.rootHom i).hom := by
+  refine existsUnique_of_exists_of_unique ?_ fun c d hc hd ↦
+    scaleBialgHom_comp_injective (D.rootHom_surjective i) (hc.symm.trans hd)
+  -- The differential of `x` maps the unit tangent vector to a multiple `c X_i` of the root vector.
+  obtain ⟨c, hcx⟩ := (D.rootSpaceEquiv i).surjective
+    ⟨_, hx.range_dualCotangentMap_le ⟨Derivation.cotangentLinearEquiv.symm
+      (gaTangentLinearEquiv.symm (1 : R)), rfl⟩⟩
+  refine ⟨c, hx.eq_of_coeff_one ((D.hasConjugationWeight i).scale c)
+    (fun n hn ↦ D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn) fun a ↦ ?_⟩
+  have h := LinearMap.congr_fun (congrArg Subtype.val hcx) (Bialgebra.cotangentMap R H a)
+  rw [rootSpaceEquiv_apply_cotangentMap, Derivation.dualCotangentMap_apply_cotangentMap,
+    cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap] at h
+  simpa only [BialgHom.comp_apply, coeff_scaleBialgHom, pow_one, smul_eq_mul, mul_one,
+    mul_comm c] using h.symm
+
+/-- **Two systems of root groups for the same torus and root datum differ by a unique family of
+units.** The root datum is reduced and the cotangent space of `G` at the identity is projective. -/
+theorem existsUnique_rescale_eq (D' : T.RootGroups P) :
+    ∃! c : ι → Rˣ, ∃ hc, D.rescale c hc = D' := by
+  choose c hc using fun i ↦
+    (D.existsUnique_eq_scaleBialgHom_comp_rootHom (D'.hasConjugationWeight i)).exists
+  choose d hd using fun i ↦
+    (D'.existsUnique_eq_scaleBialgHom_comp_rootHom (D.hasConjugationWeight i)).exists
+  -- The scalars `c_i` and `d_i` are inverse to each other.
+  have hdc (i : ι) : d i * c i = 1 := scaleBialgHom_comp_injective (D.rootHom_surjective i) <| by
+    dsimp only
+    rw [← scaleBialgHom_comp_scaleBialgHom, BialgHom.comp_assoc, ← hc, ← hd, scaleBialgHom_one,
+      BialgHom.id_comp]
+  lift c to ι → Rˣ using fun i ↦ .of_mul_eq_one (d i) ((mul_comm _ _).trans (hdc i))
+  obtain ⟨hc', h⟩ := exists_rescale_eq_iff.mpr hc
+  exact ⟨c, ⟨hc', h⟩, fun e ⟨he, heD⟩ ↦ (D.rescale_eq_rescale_iff he hc').mp (heD.trans h.symm)⟩
+
+end Unique
+
+end TauCeti.SplitMaximalTorus.RootGroups

@@ -68,6 +68,8 @@ picking out the coefficient of a character, this says how the weight projections
   after composition with a homomorphism `D(X) → D(Y)` given by an injective map `Y → X`.
 * `BialgHom.HasConjugationWeight.pointsHom_mul_mapDomain`: if `X` is a group, then a cocharacter `ψ`
   of `D(X)` acts on `x` through its pairing with `α`, by `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)`.
+* `BialgHom.HasConjugationWeight.eq_of_surjective`: over a nonzero ring, a closed immersion
+  `𝔾ₐ → G` is normalized through at most one character.
 * `BialgHom.HasConjugationWeight.conjugate_mapDomain`: conjugation by the generic point of the
   cocharacter `λ` of `ψ` is `λ(t) x(a) λ(t)⁻¹ = x(t ^ ⟨α, ψ⟩ a)` over Laurent polynomials.
 * `BialgHom.HasConjugationWeight.comp_pointConjugationBialgEquiv`: if `n⁻¹` acts on `D(X)` through
@@ -311,6 +313,25 @@ theorem HasConjugationWeight.comp_pointConjugationBialgEquiv {R H X : Type*} [Co
       MonoidAlgebra.coe_mapDomainBialgHom] using (AlgHom.congr_fun h a).symm
   simpa only [hπ] using
     (hx.mapDomainBialgHom_comp w).comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom
+
+/-- **The weight of a closed immersion is unique.** If `x : 𝔾ₐ → G` is a closed immersion over a
+nonzero ring and `D(X)` normalizes `x` through `α` and through `β`, then `α = β`. -/
+theorem HasConjugationWeight.eq_of_surjective {R H X : Type*} [CommSemiring R] [Nontrivial R]
+    [Semiring H] [HopfAlgebra R H] [CommMonoid X] {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H →ₐc[R] MonoidAlgebra R X} {α β : X} (hα : x.HasConjugationWeight π α)
+    (hβ : x.HasConjugationWeight π β) (hx : Function.Surjective x) : α = β := by
+  -- Compare the two relations at the universal points, and cancel the point of `D(X)`.
+  have h := (Group.isUnit (π.mapDomain (toConv (Algebra.TensorProduct.includeLeft :
+    MonoidAlgebra R X →ₐ[R] MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R)))).mul_right_cancel
+      ((hasConjugationWeight_iff.mp hα).symm.trans (hasConjugationWeight_iff.mp hβ))
+  have h' := Multiplicative.ofAdd.injective
+    (gaPointsMulEquiv.symm.injective (mapDomain_injective_of_surjective x hx h))
+  -- The coefficient of `s` on the right factor of `R[X] ⊗ R[s]` recovers the character.
+  have h'' := congrArg
+    (TensorProduct.rid R _ ∘ LinearMap.lTensor (MonoidAlgebra R X) (coeff R 1)) h'
+  simp only [Function.comp_apply, LinearMap.lTensor_tmul, coeff_ι, ite_true,
+    TensorProduct.rid_tmul, one_smul] at h''
+  exact MonoidAlgebra.of_injective h''
 
 section Distribution
 

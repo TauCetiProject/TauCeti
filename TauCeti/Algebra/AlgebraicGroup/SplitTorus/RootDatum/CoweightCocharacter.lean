@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import Mathlib.LinearAlgebra.RootSystem.Base
+public import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
@@ -20,6 +21,8 @@ gives the cocharacter `P.coweightCocharacter y`, which pairs with a character `m
 
 * `RootPairing.coweightCocharacter`: the cocharacter of `D(M)` given by a coweight.
 * `RootPairing.pairing_ofAdd_coweightCocharacter`: its pairings with the characters.
+* `RootPairing.coweightCocharacter_comp_reflection`: a reflection of the characters acts on the
+  cocharacters of coweights through the coreflection.
 * `RootPairing.coweightCocharacter_bijective`: every cocharacter comes from exactly one coweight.
 * `RootPairing.pairing_ofAdd_root_ne_zero_of_forall_mem_support`: a cocharacter which is positive on
   the simple roots is regular.
@@ -93,6 +96,14 @@ theorem coweightCocharacter_neg (y : N) :
 theorem coweightCocharacter_sub (y z : N) :
     P.coweightCocharacter (y - z) = P.coweightCocharacter y / P.coweightCocharacter z := by
   rw [sub_eq_add_neg, coweightCocharacter_add, coweightCocharacter_neg, div_eq_mul_inv]
+
+/-- Precomposing the cocharacter of a coweight `y` with the reflection `s_i` on characters gives the
+cocharacter of `s_i y`, since the pairing is invariant: `⟨s_i m, y⟩ = ⟨m, s_i y⟩`. -/
+theorem coweightCocharacter_comp_reflection (i : ι) (y : N) :
+    (P.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
+      (Equiv.reflection P i)).toMonoidHom = P.coweightCocharacter (P.coreflection i y) := by
+  ext m
+  simp [reflection_apply, coreflection_apply, mul_comm]
 
 /-- **The coweights are the cocharacters of `D(M)`**, because the root pairing is perfect. -/
 theorem coweightCocharacter_bijective : Function.Bijective P.coweightCocharacter := by

@@ -122,6 +122,13 @@ theorem coeff_pow (m n : ℕ) :
     coeff R n ((ι R R 1 : SymmetricAlgebra R R) ^ m) = if m = n then 1 else 0 := by
   rw [coeff, ← monomialBasis_apply R m, Basis.coord_apply, Basis.repr_self_apply]
 
+/-- The element `r x` of degree one has the linear coefficient `r`, and no other coefficient. -/
+@[simp]
+theorem coeff_ι (n : ℕ) (r : R) : coeff R n (ι R R r) = if n = 1 then r else 0 := by
+  have h : ι R R r = r • ι R R 1 ^ 1 := by rw [pow_one, ← map_smul, smul_eq_mul, mul_one]
+  rw [h, map_smul, coeff_pow, smul_ite, smul_eq_mul, mul_one, smul_zero]
+  simp only [eq_comm]
+
 /-- The coefficient of `x⁰` is the counit. -/
 theorem coeff_zero_eq_counit :
     coeff R 0 = Coalgebra.counit (R := R) (A := SymmetricAlgebra R R) := by
