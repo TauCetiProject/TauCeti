@@ -13,7 +13,8 @@ import TauCeti.Analysis.Fourier.LittlewoodPaley.Projection
 import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.Analysis.Fourier.Multiplier.Whitney
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Sharp Littlewood–Paley estimates for Whitney cubes and shells
@@ -74,10 +75,8 @@ theorem FourierMultiplierBound.randomized_dyadicWhitney_le
     (ContinuousLinearMap.id ℂ X)).mono ContinuousLinearMap.nnNorm_id_le
   have hu := hid.randomized_whitney_cutoff_inv_fourier_shiftCorrelation_haarStep_pow_le
     (ν := ν) (.inl h) hp ht 0 hj k (fun _ ↦ g) hi hm
-  have he (S : Set (EuclideanSpace ℝ d)) (ξ : EuclideanSpace ℝ d) :
-      (S.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ) (g ξ) = S.indicator g ξ := by
-    by_cases hξ : ξ ∈ S <;> simp [hξ]
-  simp only [pow_zero, one_smul, he, zero_add, pow_one, mul_one] at hu
+  simp only [pow_zero, one_smul, Set.indicator_continuousLinearMap_id_apply, zero_add,
+    pow_one, mul_one] at hu
   rw [ENNReal.coe_mul (9 * C ^ Fintype.card d), mul_assoc]
   exact hu.trans (mul_le_mul_right hb _)
 
@@ -105,25 +104,6 @@ private theorem FourierMultiplierBound.randomized_dyadicWhitney_subsum_le
   simp_rw [← Finset.sum_coe_sort t]
   exact eLpNorm_comp_measurePreserving hc'.aestronglyMeasurable he
 
-omit [CompleteSpace X] in
-private theorem fourierInv_biUnion_dyadicWhitney (k : ℤ)
-    (S : Finset (d → Fin 4)) (hS : S ⊆ dyadicWhitneyShapes) (hg : Integrable g)
-    (x : EuclideanSpace ℝ d) :
-    𝓕⁻ ((WithLp.ofLp ⁻¹' ⋃ s ∈ S, dyadicCube k (dyadicWhitneyPosition s)).indicator g) x =
-      ∑ s ∈ dyadicWhitneyShapes, if s ∈ S then
-        𝓕⁻ ((WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)).indicator g) x else 0 := by
-  let Q (s : d → Fin 4) : Set (EuclideanSpace ℝ d) :=
-    WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)
-  have hd : (S : Set (d → Fin 4)).PairwiseDisjoint Q := fun _ _ _ _ h ↦
-    Disjoint.preimage _ (disjoint_dyadicCube.mpr (dyadicWhitneyPosition_injective.ne h))
-  have hi (s) : Integrable ((Q s).indicator g) :=
-    hg.indicator ((measurableSet_dyadicCube _ _).preimage (PiLp.continuous_ofLp 2 _).measurable)
-  have he := Finset.indicator_biUnion S Q (f := g) hd
-  rw [← Finset.sum_fn] at he
-  simp only [preimage_iUnion]
-  rw [he, Real.fourierInv_finsetSum S (fun s _ ↦ hi s), Finset.sum_apply, ← Finset.sum_filter]
-  rw [Finset.filter_mem_eq_of_subset hS]
-
 /-- Randomize disjoint groups of Whitney cubes, each group lying in one shell. A shape
 can occur in different groups only at distinct scales. The constant counts the shapes
 and is independent of the number and sizes of the groups. -/
@@ -146,9 +126,11 @@ theorem FourierMultiplierBound.randomized_biUnion_dyadicWhitney_le
       𝓕⁻ ((WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)).indicator g)
         z.1) = ∑ s ∈ dyadicWhitneyShapes, F s := by
     funext z
-    simp only [fun i ↦ fourierInv_biUnion_dyadicWhitney (k i) _ (hS i) hg,
-      Finset.smul_sum, smul_ite, smul_zero, Finset.sum_apply, F, Finset.sum_filter]
+    simp only [fourierInv_biUnion_dyadicWhitney _ _ hg.integrableOn, Finset.smul_sum,
+      Finset.sum_apply, F, Finset.sum_filter]
     rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [← Finset.sum_filter, Finset.filter_mem_eq_of_subset (hS i)]
   rw [he]
   refine (eLpNorm_sum_le hp).trans ?_
   have hb (s) (hs : s ∈ dyadicWhitneyShapes) :=

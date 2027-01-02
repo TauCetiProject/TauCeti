@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Prod
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Rectangular frequency projections from Hilbert transforms
@@ -57,8 +58,7 @@ theorem rectangleProjectionSymbol_apply_eq_indicator (a b : d → ℝ)
     (g : EuclideanSpace ℝ d → X) :
     (fun ξ ↦ rectangleProjectionSymbol X a b ξ (g ξ)) =
       {ξ : EuclideanSpace ℝ d | ∀ j, a j < ξ j ∧ ξ j < b j}.indicator g := by
-  ext ξ
-  by_cases hξ : ∀ j, a j < ξ j ∧ ξ j < b j <;> simp [rectangleProjectionSymbol, hξ]
+  rw [rectangleProjectionSymbol, Set.indicator_continuousLinearMap_id_apply]
 
 /-- Composing an operator with the rectangle symbol restricts the constant operator
 family to the open rectangle. -/
@@ -125,6 +125,23 @@ theorem stronglyMeasurable_rectangleProjectionSymbol [Countable d] (a b : d → 
   exact (measurableSet_lt measurable_const hm).inter (measurableSet_lt hm measurable_const)
 
 variable [Fintype d]
+
+/-- The half-open and open rectangle projection symbols agree almost everywhere.
+This allows exact partitions by half-open boxes without changing multiplier bounds. -/
+theorem rectangleProjectionSymbol_ae_eq_indicator_pi_Ico (a b : d → ℝ) :
+    rectangleProjectionSymbol X a b =ᵐ[volume]
+      (WithLp.ofLp ⁻¹' Set.pi univ fun i ↦ Ico (a i) (b i)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X) := by
+  have he : Set.pi univ (fun i ↦ Ioo (a i) (b i)) =ᵐ[volume]
+      Set.pi univ (fun i ↦ Ico (a i) (b i)) :=
+    Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico
+  have hopen : {ξ : EuclideanSpace ℝ d | ∀ i, a i < ξ i ∧ ξ i < b i} =
+      WithLp.ofLp ⁻¹' Set.pi univ fun i ↦ Ioo (a i) (b i) := by
+    ext ξ
+    simp
+  rw [rectangleProjectionSymbol, hopen]
+  exact indicator_ae_eq_of_ae_eq_set
+    ((PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq he)
 
 /-- Rectangular projection symbols are uniformly essentially bounded and measurable on
 each vector, whether or not the projection is bounded on the chosen `Lᵖ` space. -/
@@ -212,6 +229,18 @@ theorem FourierMultiplierBound.rectangleProjection_of_hilbert
     (C := fun _ ↦ C) (fun i _ ↦ by simpa only [intervalProjectionSymbol_one_smul_id] using hi i)
   simpa only [← rectangleProjectionSymbol_eq_prod, Finset.prod_const,
     Finset.card_univ] using hb
+
+/-- A line Hilbert bound controls the projection onto any product of half-open intervals
+by its dimension-th power. -/
+theorem FourierMultiplierBound.indicator_pi_Ico_of_hilbert
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (a b : d → ℝ) :
+    FourierMultiplierBound p
+      (((WithLp.ofLp ⁻¹' Set.pi univ fun i ↦ Ico (a i) (b i)) : Set (EuclideanSpace ℝ d)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X)) (C ^ Fintype.card d) :=
+  (h.rectangleProjection_of_hilbert hp a b).congr
+    (rectangleProjectionSymbol_ae_eq_indicator_pi_Ico a b)
 
 /-- Every rectangular frequency projection has multiplier norm at most the dimension-th
 power of the line Hilbert norm, allowing infinite norms and dimension zero. -/
