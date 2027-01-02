@@ -82,6 +82,8 @@ open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
 
 attribute [local instance 1100] HahnSeries.instAlgebra
+-- The action of derivations on the vacuum module is a morphism for the commutator bracket.
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
 
@@ -101,13 +103,11 @@ that is `h ∈ R[[t]]`, the vector field `h d/dt` acts on `V = U / I₀` by `u |
 `δ_h` is the derivation of `U = U(ĝ) / (ι K - a)` acting by `h d/dt` on the currents. -/
 def vacuumVectorField (h : R⸨X⸩) (hh : 0 ≤ h.orderTop) :
     Module.End R (VacuumModule Φ hΦ hΦs a) :=
-  (Submodule.Quotient.restrictScalarsEquiv R I₀).toLinearMap ∘ₗ
-    (Submodule.restrictScalars R I₀).mapQ (Submodule.restrictScalars R I₀)
-      (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK)
-      (fun x hx ↦ (Submodule.restrictScalars_mem R I₀ _).2
-        (vectorFieldEnvelopingDerivation_mem_orderLeftIdeal_zero Φ hΦ hΦs a hh
-          ((Submodule.restrictScalars_mem R I₀ x).1 hx))) ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv R I₀).symm.toLinearMap
+  derivationQuotientEndHom R I₀
+    ⟨vectorFieldEnvelopingDerivation Φ hΦ hΦs a h,
+      (mem_stableDerivations R _ _).2 fun _ hx ↦ (Submodule.restrictScalars_mem R I₀ _).2 <|
+        vectorFieldEnvelopingDerivation_mem_orderLeftIdeal_zero Φ hΦ hΦs a hh
+          ((Submodule.restrictScalars_mem R I₀ _).1 hx)⟩
 
 variable {Φ hΦ hΦs a}
 
@@ -123,10 +123,7 @@ theorem vacuumVectorField_congr {f g : R⸨X⸩} (hf : 0 ≤ f.orderTop) (hg : 0
 theorem vacuumVectorField_smul_vacuum {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) (u : UK) :
     vacuumVectorField Φ hΦ hΦs a h hh (u • vacuum Φ hΦ hΦs a) =
       (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK) u • vacuum Φ hΦ hΦs a := by
-  rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum]
-  simp only [vacuumVectorField, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply,
-    Submodule.Quotient.restrictScalarsEquiv_mk]
+  rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum, vacuumVectorField, derivationQuotientEndHom_apply_mk]
 
 /-- **Vector fields kill the vacuum.** -/
 @[simp]
@@ -140,10 +137,8 @@ theorem vacuumVectorField_smul {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) (u : UK)
     (v : VacuumModule Φ hΦ hΦs a) :
     vacuumVectorField Φ hΦ hΦs a h hh (u • v) =
       (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK) u • v +
-        u • vacuumVectorField Φ hΦ hΦs a h hh v := by
-  obtain ⟨w, rfl⟩ := exists_smul_vacuum_eq v
-  rw [smul_smul, vacuumVectorField_smul_vacuum, vacuumVectorField_smul_vacuum,
-    derivationLieAlgebra.leibniz, add_smul, smul_smul, smul_smul]
+        u • vacuumVectorField Φ hΦ hΦs a h hh v :=
+  derivationQuotientEndHom_apply_smul R I₀ _ u v
 
 /-- **Uniqueness of the action of a vector field.** A map of the vacuum module which kills the
 vacuum and satisfies the Leibniz rule along `δ_h` is the action of `h d/dt`. -/
@@ -152,10 +147,8 @@ theorem eq_vacuumVectorField {h : R⸨X⸩} (hh : 0 ≤ h.orderTop)
     (hf : ∀ (u : UK) v,
       f (u • v) = (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK) u • v + u • f v)
     (hf₀ : f (vacuum Φ hΦ hΦs a) = 0) :
-    f = vacuumVectorField Φ hΦ hΦs a h hh := by
-  funext v
-  obtain ⟨u, rfl⟩ := exists_smul_vacuum_eq v
-  rw [hf, hf₀, smul_zero, add_zero, vacuumVectorField_smul_vacuum]
+    f = vacuumVectorField Φ hΦ hΦs a h hh :=
+  eq_derivationQuotientEndHom hf (by rwa [mk_eq_smul_vacuum, one_smul])
 
 /-- **Commutation with the currents**: `[D_h, u] = h u'` for every current `u`. -/
 theorem lie_vacuumVectorField_envelopingAction {h : R⸨X⸩} (hh : 0 ≤ h.orderTop)
@@ -176,16 +169,8 @@ theorem lie_vacuumVectorField {h₁ h₂ : R⸨X⸩} (hh₁ : 0 ≤ h₁.orderTo
         (HahnSeries.min_orderTop_le_orderTop_sub.trans'
           (le_min (LaurentSeries.zero_le_orderTop_mul_derivative hh₁ hh₂)
             (LaurentSeries.zero_le_orderTop_mul_derivative hh₂ hh₁))) := by
-  refine LinearMap.coe_injective (eq_vacuumVectorField _ (fun u v ↦ ?_) ?_)
-  · -- The lift of the commutator of vector fields is the commutator of the lifts.
-    have hδ := congrArg (fun D : derivationLieAlgebra R UK ↦ (D : Module.End R UK) u)
-      (lie_vectorFieldEnvelopingDerivation Φ hΦ hΦs a h₁ h₂)
-    simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply,
-      mul_apply_eq_comp] at hδ
-    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, vacuumVectorField_smul,
-      map_add, ← hδ, sub_smul, smul_sub]
-    abel
-  · simp [Ring.lie_def]
+  refine ((derivationQuotientEndHom R I₀).map_lie _ _).symm.trans (congrArg _ (Subtype.ext ?_))
+  rw [LieSubalgebra.coe_bracket, lie_vectorFieldEnvelopingDerivation]
 
 end VectorField
 

@@ -240,34 +240,30 @@ order at least `0`, that is `h ∈ R[[t]]`, the vector field `h d/dt` acts on `W
 the derivation `δ_h` of `U(ĝ)` which acts by `h d/dt` on currents and kills `K`. -/
 def universalLevelVacuumVectorField (h : R⸨X⸩) (hh : 0 ≤ h.orderTop) :
     Module.End R (UniversalLevelVacuumModule Φ hΦ hΦs) :=
-  ((cyclicMk J₀).restrictScalars R).liftOfSurjective (cyclicMk_surjective J₀)
-    ⟨(cyclicMk J₀).restrictScalars R ∘ₗ δ[h], fun x hx ↦ by
-      rw [LinearMap.mem_ker, LinearMap.restrictScalars_apply, cyclicMk_eq_zero_iff] at hx
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        cyclicMk_eq_zero_iff]
-      exact envelopingDerivation_mem_extensionOrderLeftIdeal_zero Φ hΦ hΦs hh hx⟩
+  cyclicDerivationEndHom J₀
+    ⟨envelopingDerivation R (ofTwoCocycle c) (vectorFieldExtensionDerivation Φ hΦ hΦs h),
+      (mem_stableDerivations R _ _).2 fun _ hx ↦ (Submodule.restrictScalars_mem R J₀ _).2 <|
+        envelopingDerivation_mem_extensionOrderLeftIdeal_zero Φ hΦ hΦs hh
+          ((Submodule.restrictScalars_mem R J₀ _).1 hx)⟩
 
 /-- The vector field `h d/dt` sends the class of `x` to the class of `δ_h(x)`. -/
 @[simp]
 theorem universalLevelVacuumVectorField_cyclicMk {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) (x : UE) :
     universalLevelVacuumVectorField Φ hΦ hΦs h hh (cyclicMk J₀ x) = cyclicMk J₀ (δ[h] x) :=
-  LinearMap.equivOfSurjective_apply (f := (cyclicMk J₀).restrictScalars R) _ _
+  cyclicDerivationEndHom_cyclicMk _ x
 
 /-- Vector fields kill the vacuum. -/
 @[simp]
 theorem universalLevelVacuumVectorField_universalLevelVacuum {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) :
-    universalLevelVacuumVectorField Φ hΦ hΦs h hh (universalLevelVacuum Φ hΦ hΦs) = 0 := by
-  rw [universalLevelVacuum, ← cyclicMk_one, universalLevelVacuumVectorField_cyclicMk,
-    derivationLieAlgebra.apply_one_eq_zero, map_zero]
+    universalLevelVacuumVectorField Φ hΦ hΦs h hh (universalLevelVacuum Φ hΦ hΦs) = 0 :=
+  cyclicDerivationEndHom_cyclicGenerator _
 
 /-- The Leibniz rule for vector fields: `D_h (x v) = δ_h(x) v + x D_h(v)`. -/
 theorem universalLevelVacuumVectorField_smul {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) (x : UE)
     (v : UniversalLevelVacuumModule Φ hΦ hΦs) :
     universalLevelVacuumVectorField Φ hΦ hΦs h hh (x • v) =
-      δ[h] x • v + x • universalLevelVacuumVectorField Φ hΦ hΦs h hh v := by
-  obtain ⟨y, rfl⟩ := cyclicMk_surjective _ v
-  simp only [smul_cyclicMk, universalLevelVacuumVectorField_cyclicMk, envelopingDerivation_mul,
-    map_add]
+      δ[h] x • v + x • universalLevelVacuumVectorField Φ hΦ hΦs h hh v :=
+  cyclicDerivationEndHom_smul _ x v
 
 /-- **Uniqueness of the action of a vector field.** A map of the vacuum module of universal level
 which kills the vacuum and satisfies the Leibniz rule along `δ_h` is the action of `h d/dt`. -/
@@ -275,11 +271,8 @@ theorem eq_universalLevelVacuumVectorField {h : R⸨X⸩} (hh : 0 ≤ h.orderTop
     {f : UniversalLevelVacuumModule Φ hΦ hΦs → UniversalLevelVacuumModule Φ hΦ hΦs}
     (hf : ∀ (x : UE) v, f (x • v) = δ[h] x • v + x • f v)
     (hf₀ : f (universalLevelVacuum Φ hΦ hΦs) = 0) :
-    f = universalLevelVacuumVectorField Φ hΦ hΦs h hh := by
-  funext v
-  obtain ⟨x, rfl⟩ := cyclicMk_surjective _ v
-  rw [← smul_cyclicGenerator, hf, hf₀, universalLevelVacuumVectorField_smul,
-    universalLevelVacuumVectorField_universalLevelVacuum]
+    f = universalLevelVacuumVectorField Φ hΦ hΦs h hh :=
+  eq_cyclicDerivationEndHom hf hf₀
 
 /-- Vector fields commute with the central element. -/
 theorem commute_universalLevelCentralAction_universalLevelVacuumVectorField {h : R⸨X⸩}
@@ -313,13 +306,9 @@ theorem lie_universalLevelVacuumVectorField {h₁ h₂ : R⸨X⸩} (hh₁ : 0 �
         (HahnSeries.min_orderTop_le_orderTop_sub.trans'
           (le_min (LaurentSeries.zero_le_orderTop_mul_derivative hh₁ hh₂)
             (LaurentSeries.zero_le_orderTop_mul_derivative hh₂ hh₁))) := by
-  refine LinearMap.coe_injective (eq_universalLevelVacuumVectorField _ (fun x v ↦ ?_) ?_)
-  · rw [← lie_vectorFieldExtensionDerivation, ← envelopingDerivationHom_apply, LieHom.map_lie]
-    simp only [envelopingDerivationHom_apply, LieSubalgebra.coe_bracket, Ring.lie_def,
-      LinearMap.sub_apply, mul_apply_eq_comp, universalLevelVacuumVectorField_smul, map_add,
-      sub_smul, smul_sub]
-    abel
-  · simp [Ring.lie_def]
+  refine ((cyclicDerivationEndHom J₀).map_lie _ _).symm.trans (congrArg _ (Subtype.ext ?_))
+  simp only [LieSubalgebra.coe_bracket, ← envelopingDerivationHom_apply, ← LieHom.map_lie,
+    lie_vectorFieldExtensionDerivation]
 
 variable (Φ hΦ hΦs) in
 /-- The **translation operator** `T = -d/dt` on the vacuum module of universal level, the action of

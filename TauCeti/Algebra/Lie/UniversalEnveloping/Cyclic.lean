@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Derivation.Quotient
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
@@ -44,6 +45,8 @@ the original quotient construction of the finite-type Verma module.
   generator to a vector annihilated by `J`.
 * `TauCeti.UniversalEnvelopingAlgebra.cyclicModuleHomEquiv`: the universal property for
   `U(L)`-linear maps, as an equivalence.
+* `TauCeti.UniversalEnvelopingAlgebra.cyclicDerivationEndHom`: the action on `U(L) ⧸ J` of the
+  derivations of `U(L)` preserving `J`.
 
 ## Main results
 
@@ -241,6 +244,48 @@ theorem cyclicModuleHomEquiv_symm_apply (v : {v : N // ∀ u ∈ J, u • v = 0}
   (rfl)
 
 end Lift
+
+/-! ### The action of derivations -/
+
+section Derivation
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **Derivations of `U(L)` preserving `J` act on the cyclic module** `U(L) ⧸ J`, by sending the
+class of `u` to the class of `D u`. This is `TauCeti.derivationQuotientEndHom` for `U(L)`. -/
+noncomputable def cyclicDerivationEndHom :
+    stableDerivations R (J.restrictScalars R) →ₗ⁅R⁆ Module.End R (CyclicModule J) :=
+  derivationQuotientEndHom R J
+
+variable {J} (D : stableDerivations R (J.restrictScalars R))
+
+/-- A derivation preserving `J` acts on the class of `u` by applying the derivation to `u`. -/
+@[simp]
+theorem cyclicDerivationEndHom_cyclicMk (u : U) :
+    cyclicDerivationEndHom J D (cyclicMk J u) = cyclicMk J ((D : Module.End R U) u) :=
+  derivationQuotientEndHom_apply_mk R J D u
+
+/-- Derivations preserving `J` kill the canonical generator. -/
+@[simp]
+theorem cyclicDerivationEndHom_cyclicGenerator :
+    cyclicDerivationEndHom J D (cyclicGenerator J) = 0 :=
+  derivationQuotientEndHom_apply_mk_one R J D
+
+/-- The Leibniz rule for the action of a derivation preserving `J`. -/
+theorem cyclicDerivationEndHom_smul (u : U) (m : CyclicModule J) :
+    cyclicDerivationEndHom J D (u • m) =
+      (D : Module.End R U) u • m + u • cyclicDerivationEndHom J D m :=
+  derivationQuotientEndHom_apply_smul R J D u m
+
+variable {D} in
+/-- A map of the cyclic module which kills the canonical generator and satisfies the Leibniz rule
+along `D` is the action of `D`. -/
+theorem eq_cyclicDerivationEndHom {f : CyclicModule J → CyclicModule J}
+    (hf : ∀ (u : U) m, f (u • m) = (D : Module.End R U) u • m + u • f m)
+    (hf₀ : f (cyclicGenerator J) = 0) : f = cyclicDerivationEndHom J D :=
+  eq_derivationQuotientEndHom hf hf₀
+
+end Derivation
 
 section UniversalProperty
 
