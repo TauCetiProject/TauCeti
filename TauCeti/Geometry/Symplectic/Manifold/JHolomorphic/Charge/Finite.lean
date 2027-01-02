@@ -12,6 +12,8 @@ import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.CountablePreimage
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
+import TauCeti.Topology.Homotopy.Affine
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Small pseudoholomorphic discs meet the support of a cohomology assignment finitely often
@@ -87,14 +89,8 @@ private theorem charge_eq_of_segment (hZc : IsClosed Z) {V u : ℂ → E} {ρ : 
   have hmem (z : 𝔻) : (z : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 z.norm_lt_one
   have hVc : Continuous fun z : 𝔻 ↦ V z := hV.comp_continuous continuous_coe hmem
   have huc : Continuous fun z : 𝔻 ↦ u z := hu.comp_continuous continuous_coe hmem
-  let F : σ.Homotopy τ :=
-    { toFun := fun p ↦ (extChartAt I y).symm (V p.2 + (p.1 : ℝ) • (u p.2 - V p.2))
-      continuous_toFun := (continuousOn_extChartAt_symm y).comp_continuous
-        ((hVc.comp continuous_snd).add ((continuous_subtypeVal.comp continuous_fst).smul
-          ((huc.comp continuous_snd).sub (hVc.comp continuous_snd))))
-        fun p ↦ (hseg p.2 (hmem p.2) p.1 p.1.property).1
-      map_zero_left := fun z ↦ by simp [hσ]
-      map_one_left := fun z ↦ by simp [hτ] }
+  obtain ⟨F, hF⟩ := (continuousOn_extChartAt_symm (I := I) y).exists_homotopy_forall_apply_eq
+    hVc huc (fun z t ht ↦ (hseg z (hmem z) t ht).1) hσ hτ
   have hK := Complex.UnitDisc.isCompact_setOf_norm_le hρ
   have hτK : IsCompact (τ ⁻¹' Z) := hK.of_isClosed_subset (hZc.preimage τ.continuous)
     fun z hz ↦ (hseg z (hmem z) 1 (by simp)).2 (by
@@ -102,33 +98,27 @@ private theorem charge_eq_of_segment (hZc : IsClosed Z) {V u : ℂ → E} {ρ : 
       exact hz)
   refine ⟨hτK, A.charge_eq_of_homotopy F ?_ hσK hτK⟩
   exact (isCompact_univ.prod hK).of_isClosed_subset (hZc.preimage F.continuous)
-    fun p hp ↦ ⟨trivial, (hseg p.2 (hmem p.2) p.1 p.1.property).2 hp⟩
+    fun p hp ↦ ⟨trivial, (hseg p.2 (hmem p.2) p.1 p.1.property).2 (by
+      rw [← hF]
+      exact hp)⟩
 
 omit [I.Boundaryless] [IsManifold I ∞ Y] in
-/-- Discs close to `V`, in a chart, are joined to `V` by segments that stay in the chart and meet
-the closed set `Z` only near the points where `V` does. -/
-private theorem exists_pos_forall_segment (hZc : IsClosed Z) {V : ℂ → E} {r s₀ s₁ : ℝ}
-    (hr : ball (extChartAt I y y) r ⊆ (extChartAt I y).target)
+/-- Discs close to `V`, in a chart, stay in the chart and meet the closed set `Z` only near the
+points where `V` does. -/
+private theorem exists_pos_forall_segment [LocallyCompactSpace E] (hZc : IsClosed Z) {V : ℂ → E}
+    {r s₀ s₁ : ℝ} (hr : ball (extChartAt I y y) r ⊆ (extChartAt I y).target)
     (hV : ContinuousOn V (closedBall 0 s₁))
     (hVr : ∀ z ∈ closedBall (0 : ℂ) s₁, V z ∈ ball (extChartAt I y y) r)
     (hVZ : ∀ z ∈ closedBall (0 : ℂ) s₁, (extChartAt I y).symm (V z) ∈ Z → ‖z‖ < s₀) :
     ∃ δ > 0, ∀ z ∈ closedBall (0 : ℂ) s₁, ∀ x, dist x (V z) ≤ δ →
       x ∈ ball (extChartAt I y y) r ∧ ((extChartAt I y).symm x ∈ Z → ‖z‖ ≤ s₀) := by
-  have hsymm := (continuousOn_extChartAt_symm (I := I) y).mono hr
-  have hO : IsOpen (ball (extChartAt I y y) r ∩ (extChartAt I y).symm ⁻¹' Zᶜ) :=
-    hsymm.isOpen_inter_preimage isOpen_ball hZc.isOpen_compl
-  obtain ⟨δ₁, hδ₁, h₁⟩ := ((isCompact_closedBall (0 : ℂ) s₁).image_of_continuousOn
-    hV).exists_cthickening_subset_open isOpen_ball (image_subset_iff.2 hVr)
-  have hK : IsCompact (closedBall (0 : ℂ) s₁ ∩ {z | s₀ ≤ ‖z‖}) :=
-    (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_norm)
-  obtain ⟨δ₂, hδ₂, h₂⟩ := (hK.image_of_continuousOn
-    (hV.mono inter_subset_left)).exists_cthickening_subset_open hO
-    (image_subset_iff.2 fun z hz ↦ ⟨hVr z hz.1, fun h ↦ (hVZ z hz.1 h).not_ge hz.2⟩)
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun z hz x hx ↦ ⟨h₁ (mem_cthickening_of_dist_le _ _ _ _
-    (mem_image_of_mem V hz) (hx.trans (min_le_left _ _))), fun hxZ ↦ ?_⟩⟩
-  by_contra! hlt
-  exact (h₂ (mem_cthickening_of_dist_le _ _ _ _ (mem_image_of_mem V ⟨hz, hlt.le⟩)
-    (hx.trans (min_le_right _ _)))).2 hxZ
+  obtain ⟨δ, hδ, C, -, hCZ, hC⟩ := exists_pos_exists_isCompact_forall_dist_le
+    (isCompact_closedBall (0 : ℂ) s₁) ((isCompact_closedBall (0 : ℂ) s₁).inter_right
+      (isClosed_le continuous_const continuous_norm)) inter_subset_left hV isOpen_ball hVr
+    ((continuousOn_extChartAt_symm (I := I) y).mono hr) hZc
+    (K' := closedBall 0 s₁ ∩ {z | s₀ ≤ ‖z‖}) fun z hz hzZ ↦ hz.2.not_gt (hVZ z hz.1 hzZ)
+  exact ⟨δ, hδ, fun z hz x hx ↦ (hC z hz x hx).imp_right fun h hxZ ↦ le_of_not_ge fun hle ↦
+    disjoint_left.1 hCZ (h ⟨hz, hle⟩) hxZ⟩
 
 omit [I.Boundaryless] in
 /-- A disc `u` close to `V` for `‖z‖ ≤ s`, where points close to `V z` lie in the chart and lie in
@@ -271,6 +261,8 @@ theorem exists_pos_forall_finite_preimage_of_chart (hE : 4 ≤ finrank ℝ E) (h
   obtain ⟨s₁, hs₀₁, hs₁1⟩ := exists_between hs₀1
   have hs₁ : 0 < s₁ := hs₀.trans hs₀₁
   have hsub : closedBall (0 : ℂ) s₁ ⊆ ball 0 1 := closedBall_subset_ball hs₁1
+  -- Discs close to `V` stay in the chart, and meet `Z` only for `|z| ≤ s₀`.
+  have : ProperSpace E := FiniteDimensional.proper_real E
   obtain ⟨δ, hδ, hseg⟩ := exists_pos_forall_segment hZc (hball.trans inter_subset_left)
     (hV.continuousOn.mono hsub)
     (fun z hz ↦ mem_ball_iff_norm.2 ((hVr z (hsub hz)).trans_le (min_le_right _ _)))
@@ -365,6 +357,8 @@ theorem exists_pos_forall_eventually_finite_preimage_and_charge_eq (hE : 4 ≤ f
   have hσK := isCompact_preimage_of_forall_norm_le hZc (f := (extChartAt I y).symm ∘ V) hs hs₀
     (fun z hz hzZ ↦ (hVZ z (hsub hz) hzZ).le) hσ
   refine ⟨hσK, ?_⟩
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  have : ProperSpace E := FiniteDimensional.proper_real E
   obtain ⟨δ, hδ, hseg⟩ := exists_pos_forall_segment hZc (hball.trans inter_subset_left)
     (hV.continuousOn.mono hsub)
     (fun z hz ↦ mem_ball_iff_norm.2 ((hVr z (hsub hz)).trans_le (min_le_right _ _)))

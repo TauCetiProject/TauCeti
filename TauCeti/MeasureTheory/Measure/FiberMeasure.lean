@@ -13,6 +13,7 @@ public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Measures below a fiber measure
@@ -208,10 +209,8 @@ theorem trans {ν'' : Measure B'} {π₂ : X → B'} {b' : B'} [SFinite ν''] [O
   obtain ⟨W, hW, W', hW', h_prod⟩ := mem_nhds_prod_iff.1 hV
   refine hl' K hK C ((eventually_smallSets_subset.2 hW').mono fun S' hS' hS'_open ↦ ?_)
   have h_open : IsOpen (π₂ ⁻¹' S') := hS'_open.preimage hπ₂
-  have h_lsc : LowerSemicontinuous ((π₂ ⁻¹' S').indicator K) := fun x c hc ↦ by
-    have hx : x ∈ π₂ ⁻¹' S' := mem_of_indicator_ne_zero hc.ne_zero
-    filter_upwards [hK x c (by simpa [hx] using hc), h_open.mem_nhds hx] with y hy hy_mem
-    simpa [hy_mem] using hy
+  have h_lsc : LowerSemicontinuous ((π₂ ⁻¹' S').indicator K) :=
+    (hK.lowerSemicontinuousOn _).lowerSemicontinuous_indicator h_open fun _ _ ↦ zero_le
   rw [← lintegral_indicator h_open.measurableSet]
   refine hl _ h_lsc _ ((eventually_smallSets_subset.2 hW).mono fun S hS hS_open ↦ ?_)
   calc

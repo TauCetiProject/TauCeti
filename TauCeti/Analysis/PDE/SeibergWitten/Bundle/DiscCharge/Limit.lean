@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Continuous
+public import TauCeti.Geometry.Manifold.Current.FormCurrent
 public import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge
+import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.Circle.Normalize
 import TauCeti.Topology.Compactness.Compact
@@ -30,6 +32,9 @@ a section zero-charge limit with support `Z`
 `TauCeti.IsSectionZeroChargeLimit`): on every compact set missing `Z` they eventually vanish
 nowhere, and the zero charges `ContinuousMap.sectionZeroCharge` of every disc `σ ∘ D_ρ` cut off at
 radius `ρ < 1` are eventually constant, when `σ` sends no point of norm at least `ρ₀ < ρ` into `Z`.
+On an oriented manifold the first hypothesis follows from the weak convergence of the currents
+`∫ Θₖ ∧ ·`, and the second from eventual vacuum on the compact sets missing a closed set `Z`
+(`CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto_formCurrent`).
 
 The framed charges of Taubes's reconstruction are degrees of boundary loops of `αₖ` in a unit frame
 `(e, J e)` of `V`, and they stabilize for continuous discs
@@ -55,6 +60,8 @@ on pseudoholomorphic discs is neither used nor asserted. This is the manifold fo
 * `CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto`: Hermitian lines whose
   cutoff currents converge as distributions, with vacuum off `Z`, have framing sections forming a
   section zero-charge limit with support `Z`.
+* `CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto_formCurrent`: the same
+  when the currents of the cutoff currents converge weakly and `Z` is closed.
 
 ## References
 
@@ -249,5 +256,33 @@ theorem isSectionZeroChargeLimit_of_tendsto [FiniteDimensional ℝ E] [T2Space M
     (hα k).continuous (τ := τ) hr hr₁ (fun z hz ↦ (hkc z hz).trans hρ₀r)
   rw [hz]
   exact hk e he.continuousOn (fun w _ ↦ he₁ w) d hd
+
+/-- **Framing sections whose cutoff currents converge weakly are a section zero-charge limit.** Let
+`(V, J, ∇ₖ)` be Hermitian lines as in
+`CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto`, over an oriented
+manifold, and let the currents `∫ Θₖ ∧ ·` of the cutoff currents converge on every test form.
+If the sections are eventually in the vacuum region `{χ(|αₖ|²) = 1}` on every compact set missing
+a closed set `Z`, then they form a section zero-charge limit with support `Z`. -/
+theorem isSectionZeroChargeLimit_of_tendsto_formCurrent [FiniteDimensional ℝ E] [T2Space M]
+    [I.Boundaryless] [SigmaCompactSpace M] {ι : Type*} {l : Filter ι}
+    {cov : ι → CovariantDerivative I ℂ V} [∀ k, ContMDiffCovariantDerivative (cov k) ∞]
+    (hL : ∀ k, (cov k).IsHermitianLine J) (hJ : ∀ x (v : V x), J x v = Complex.I • v)
+    {α : ι → Π x : M, V x}
+    (hα : ∀ k, ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞ fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x))
+    {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {Z : Set M} (hZ : IsClosed Z)
+    (hvac : ∀ K, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, χ (‖α k y‖ ^ 2) = 1)
+    {m : ℕ} {o : Manifold.Orientation I M (Fin (2 + m))}
+    (hT : ∀ ζ, ∃ L, Tendsto (fun k ↦ o.formCurrent (j := 2) (l := m)
+      ((cov k).cutoffCurrent J χ (α k)) ζ) l (𝓝 L)) :
+    IsSectionZeroChargeLimit l
+      (fun k ↦ ⟨fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x), (hα k).continuous⟩) Z := by
+  borelize E
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  refine isSectionZeroChargeLimit_of_tendsto hL hJ hα hχ hχ₀ (ν := Measure.addHaar)
+    (fun y φ hφ hφc hφs v ↦ o.exists_tendsto_integral_mul_inChartAt (fun k ↦
+      ((isSmoothForm_def ∞ _).1 ((hL k).isSmoothForm_cutoffCurrent (hα k) hχ hχ₀)).continuous)
+      hT _ y hφ hφc hφs v) fun y hy ↦ ?_
+  obtain ⟨K, hK, hyK, hKZ⟩ := exists_compact_subset hZ.isOpen_compl hy
+  exact ⟨K, mem_interior_iff_mem_nhds.1 hyK, hvac K hK (subset_compl_iff_disjoint_right.1 hKZ)⟩
 
 end CovariantDerivative.IsHermitianLine

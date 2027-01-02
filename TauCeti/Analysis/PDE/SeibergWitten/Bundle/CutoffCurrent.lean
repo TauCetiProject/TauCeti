@@ -36,7 +36,8 @@ exact form (`CovariantDerivative.IsHermitianLine.`
 `cutoffCurrent_add_lineCurvatureForm_mem_exactForms`). Where `χ = 1` near `s` and `α ≠ 0`,
 `χ(s) τ` is the phase form of the unit section `α / |α|`, whose exterior derivative is `f`, so `Θ`
 vanishes there
-(`CovariantDerivative.IsHermitianLine.cutoffCurrent_eq_zero`). For a smooth section `α`, if
+(`CovariantDerivative.IsHermitianLine.cutoffCurrent_eq_zero`); if `χ 0 = 0`, then `χ = 1` at `s`
+already forces `α ≠ 0` (`TauCeti.ne_zero_of_apply_norm_sq_eq_one`). For a smooth section `α`, if
 `χ = 1` on `(c, ∞)` with `c ≥ 0`, `Θ` is therefore supported in `{s ≤ c}`
 (`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`). A cutoff vanishing near `0`
 and equal to `1` on `(c, ∞)` already forces `c ≥ 0`, so for such a cutoff `Θ` is supported in
@@ -271,6 +272,13 @@ private theorem exists_cutoffPhaseForm_eventuallyEq_smul (hL : cov.IsHermitianLi
   rw [hv] at hθv
   rw [cutoffPhaseForm_apply, smul_apply, smul_eq_mul, hθv]
   ring
+
+/-- A section has no zero where a cutoff `χ` with `χ 0 = 0` takes the value `1` at its norm
+squared. -/
+theorem _root_.TauCeti.ne_zero_of_apply_norm_sq_eq_one {W : Type*} [SeminormedAddGroup W]
+    {χ : ℝ → ℝ} (hχ₀ : χ 0 = 0) {v : W} (hv : χ (‖v‖ ^ 2) = 1) : v ≠ 0 := by
+  rintro rfl
+  simp [hχ₀] at hv
 
 /-- **The cutoff current vanishes where `χ = 1`**: for a smooth section `α` of a Hermitian line, the
 cutoff current vanishes at a point `x` with `α x ≠ 0` where `χ` is `1` near `|α x|²`. -/

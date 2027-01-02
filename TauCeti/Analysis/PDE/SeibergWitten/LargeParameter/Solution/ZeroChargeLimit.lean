@@ -16,12 +16,14 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Topology.MetricSpace.Closeds
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Limit
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Positivity
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.SupportLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.WeakLimit
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
-import TauCeti.Geometry.Manifold.Current.Coefficients
+import TauCeti.Geometry.Manifold.Current.Boundary
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
 import TauCeti.Topology.MapClusterPt
@@ -50,8 +52,15 @@ set `Z₀` in the Hausdorff distance.
   stabilizes, and the `α n` are a section zero-charge limit with support `Z₀`
   (`TauCeti.IsSectionZeroChargeLimit`).
 
+* **Positivity.** In the same situation, `Z₀` is the support of `T`. The cone defects of `Θ` tend to
+  zero in `L¹`, so near a `j`-holomorphic disc through a point of `Z₀` there are `j`-holomorphic
+  discs on which `Θ` has positive integral. Therefore the limit zero charge of a `C¹`
+  `j`-holomorphic disc whose preimage of `Z₀` is nonempty, compact and countable is positive.
+
 Here `Z₀` is a closed set of finite two-dimensional Hausdorff measure. It is not shown to be a
-`j`-holomorphic curve, and the limit charges are not shown to be positive.
+`j`-holomorphic curve, and the limit charges are not shown to be positive on `j`-holomorphic discs
+whose preimage of `Z₀` is uncountable, or on discs that are only assumed to be differentiable and
+not `C¹`.
 
 ## Main results
 
@@ -61,6 +70,8 @@ Here `Z₀` is a closed set of finite two-dimensional Hausdorff measure. It is n
   the support of the limit current.
 * `TauCeti.SeibergWitten.isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution`: the
   stabilization of the zero charges.
+* `TauCeti.SeibergWitten.limitSectionZeroCharge_pos_of_tendsto_of_isLargeParameterSolution`: the
+  positivity of the limit charges.
 * `TauCeti.SeibergWitten.`
   `exists_forall_exists_strictMono_isSectionZeroChargeLimit_of_isLargeParameterSolution`: a
   subsequence along which the currents, the zero sets and the zero charges all converge.
@@ -77,7 +88,7 @@ noncomputable section
 
 open Bundle CliffordAlgebra Filter Module MeasureTheory Metric TauCeti.Manifold CovariantDerivative
   Set TopologicalSpace Topology
-open scoped ContDiff InnerProductSpace Manifold NNReal Real RealInnerProductSpace
+open scoped Complex.UnitDisc ContDiff InnerProductSpace Manifold NNReal Real RealInnerProductSpace
 
 namespace TauCeti.SeibergWitten
 
@@ -91,6 +102,12 @@ private theorem exists_vacuum_cutoff {δ : ℝ} (hδ : 0 < δ) :
     monotone_smoothStep hab.le, smoothStep_mem_Icc _ _,
     (gt_mem_nhds (by positivity)).mono fun s hs ↦ smoothStep_of_le_left hab.le hs.le,
     smoothStep_of_right_le hab (min_le_right _ _), fun s hs ↦ smoothStep_of_right_le hab hs⟩
+
+/-- A cutoff that is `1` from `min (δ ^ 2) 1` on is `1` near `x ^ 2` for `x > δ`. -/
+private theorem eventuallyEq_one_of_lt {δ : ℝ} (hδ : 0 < δ) {ψ : ℝ → ℝ}
+    (hψδ : ∀ s, min (δ ^ 2) 1 ≤ s → ψ s = 1) {x : ℝ} (hx : δ < x) : ψ =ᶠ[𝓝 (x ^ 2)] 1 :=
+  (lt_mem_nhds ((min_le_left _ _).trans_lt (pow_lt_pow_left₀ hx hδ.le two_ne_zero))).mono
+    fun s hs ↦ hψδ s hs.le
 
 attribute [local instance] finiteDimensional_of_finrank_four
 
@@ -298,10 +315,8 @@ theorem dsupport_subset_of_mapClusterPt_of_tendsto_of_isLargeParameterSolution {
     refine (congrArg _ (funext fun x ↦ ?_)).trans (integralTopForm_zero oM)
     rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply']
     by_cases hx : x ∈ closure {x | ζ x ≠ 0}
-    · have hδx : min (δ ^ 2) 1 < ‖α n x‖ ^ 2 :=
-        (min_le_left _ _).trans_lt (pow_lt_pow_left₀ (hn x hx) hδ.le two_ne_zero)
-      rw [hLθ.cutoffCurrent_eq_zero (hα n) (norm_pos_iff.1 (hδ.trans (hn x hx)))
-        ((lt_mem_nhds hδx).mono fun s hs ↦ hψδ s hs.le)]
+    · rw [hLθ.cutoffCurrent_eq_zero (hα n) (norm_pos_iff.1 (hδ.trans (hn x hx)))
+        (eventuallyEq_one_of_lt hδ hψδ (hn x hx))]
       exact ContinuousAlternatingMap.pairedWedge_zero_left _ _ _
     · rw [show TestForm.formEquiv ζ x = 0 from TestForm.formEquiv_apply_eq_zero_iff.2
         (not_not.1 fun h ↦ hx (subset_closure h))]
@@ -359,21 +374,68 @@ theorem isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution {Λ : �
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
   obtain ⟨ψ, hψ, hψm, hψI, hψ₀, hψ₁, hψδ⟩ := exists_vacuum_cutoff hδ
-  have hLθ (n : ι) := hL.addOneForm_smulRightOneForm (θ n)
-  borelize E
-  refine CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto hLθ hJL hα hψ hψ₀
-    (ν := (finBasis ℝ E).addHaar) (fun y φ hφ hφc hφs m ↦
-      oM.exists_tendsto_integral_mul_inChartAt (fun n ↦ ((isSmoothForm_def ∞ _).1
-        ((hLθ n).isSmoothForm_cutoffCurrent (hα n) hψ hψ₀)).continuous)
-        (fun ζ ↦ ⟨_, tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ
-          hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT ζ⟩)
-        _ y hφ hφc hφs m) fun y hy ↦ ?_
-  -- A compact neighbourhood of `y` which misses `Z₀` is eventually in the vacuum.
-  obtain ⟨K, hKy, hKZ, hK⟩ := local_compact_nhds (Z₀.isClosed.isOpen_compl.mem_nhds hy)
-  refine ⟨K, hKy, ?_⟩
-  filter_upwards [hvac hr (.of_forall h) (.of_forall hαχ) hZ hlim K hK
-    (subset_compl_iff_disjoint_right.1 hKZ)] with n hn x hx
-  exact hψδ _ ((min_le_left _ _).trans (pow_le_pow_left₀ hδ.le (hn x hx).le 2))
+  exact CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto_formCurrent
+    (fun n ↦ hL.addOneForm_smulRightOneForm (θ n)) hJL hα hψ hψ₀ Z₀.isClosed
+    (fun K hK hKZ ↦ (hvac hr (.of_forall h) (.of_forall hαχ) hZ hlim K hK hKZ).mono
+      fun n hn y hy ↦ (eventuallyEq_one_of_lt hδ hψδ (hn y hy)).self_of_nhds)
+    fun ζ ↦ ⟨_, tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP
+      hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT ζ⟩
+
+/-- **The limit charges of large-parameter solutions are positive.** Take solutions with forcing
+bounded by `Λ` along a filter with `r → ∞`, and let `α` be the sections of the Hermitian line `L`
+with `ν α = P χ`. Suppose that the currents `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` converge on every test form,
+and that the zero sets `Z n` of `α n` converge to `Z₀` in the Hausdorff distance. Let `σ` be a
+`C¹` `j`-holomorphic disc whose preimage of `Z₀` is compact, countable and nonempty. Then the limit
+zero charge of `σ` is positive. -/
+theorem limitSectionZeroCharge_pos_of_tendsto_of_isLargeParameterSolution {Λ : ℝ} (hΛ : 0 ≤ Λ)
+    {ι : Type*} {l : Filter ι} [l.NeBot] {r : ι → ℝ} (hr : Tendsto r l atTop)
+    {θ : ι → SmoothForm I M ℝ 1} {η : ι → SmoothForm I M ℝ 2} {χ : ι → Π y : M, V y}
+    (h : ∀ n, IsLargeParameterSolution o ρ oM cov c J κ
+      (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n))
+    {α : ι → Π y : M, L y} (hα : ∀ n, ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞
+      fun x ↦ TotalSpace.mk' ℂ (E := L) x (α n x))
+    (hαχ : ∀ n y, ν y (α n y) = P y (χ n y)) {Z : ι → Closeds M} {Z₀ : Closeds M}
+    (hZ : ∀ n, (Z n : Set M) = {y | α n y = 0}) (hlim : Tendsto Z l (𝓝 Z₀)) {T : Current I M 2}
+    (hT :
+      haveI := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
+      ∀ ζ, Tendsto (fun n ↦ ((2 * π)⁻¹ • oM.formCurrent
+        (-(covL.addOneForm (smulRightOneForm (θ n) JL)).lineCurvatureForm JL)) ζ) l (𝓝 (T ζ)))
+    {σ : C(𝔻, M)} {u : ℂ → M} (hσu : ∀ z : 𝔻, u z = σ z)
+    (hu : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u (ball 0 1))
+    (hju : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth j u
+      (ball 0 1)) (hσ : IsCompact (σ ⁻¹' Z₀)) (hcount : (σ ⁻¹' Z₀).Countable)
+    (hne : (σ ⁻¹' Z₀).Nonempty) :
+    0 < limitSectionZeroCharge l
+      (fun n ↦ ⟨fun x ↦ TotalSpace.mk' ℂ x (α n x), (hα n).continuous⟩) Z₀ σ := by
+  have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
+  have hZ' : ∀ᶠ n in l, {y | α n y = 0} ⊆ Z n := .of_forall fun n ↦ (hZ n).ge
+  obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
+    hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
+  obtain ⟨ψ, hψ, hψm, hψI, hψ₀, hψ₁, hψδ⟩ := exists_vacuum_cutoff hδ
+  obtain ⟨C, r₀, -, hC⟩ :=
+    exists_forall_lintegral_coneDefect_cutoffCurrent_le_and_mass_le_of_isLargeParameterSolution o hQ
+      hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁
+      hψ₀ hΛ
+  have hdef := tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using ENNReal.tendsto_ofReal ((Real.tendsto_div_sqrt_atTop (C : ℝ)).comp hr))
+    (.of_forall fun _ ↦ zero_le) ((hr.eventually_ge_atTop r₀).mono fun n hn ↦
+      (hC (r n) hn (h n) (hα n) (hαχ n)).1)
+  have hsupp : BundleTest.dsupport T = Z₀ :=
+    dsupport_eq_of_mapClusterPt_formCurrent_lineCurvatureForm o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo
+      hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hr h hα hαχ
+      (by simpa only [← hZ] using hlim.isKuratowskiLimit) (tendsto_pi_nhds.2 hT).mapClusterPt
+  refine CovariantDerivative.IsHermitianLine.limitSectionZeroCharge_pos_of_countable
+    (fun n ↦ hL.addOneForm_smulRightOneForm (θ n)) hJL hα hψ hψ₀ Z₀.isClosed (fun K hK hKZ ↦ ?_) hjo
+    (fun K _ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hdef
+      (fun _ ↦ zero_le) fun n ↦ setLIntegral_le_lintegral _ _)
+    (T := (2 * π) • T) (tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc
+      hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT)
+    hσu hu hju hσ hcount hne ?_
+  · filter_upwards [hvac hr (.of_forall h) (.of_forall hαχ) hZ' hlim K hK hKZ] with n hn y hy
+    exact eventuallyEq_one_of_lt hδ hψδ (hn y hy)
+  · rw [Current.dsupport_smul_of_ne_zero (by positivity), hsupp]
 
 /-- **Limits of large-parameter solutions with their zero charges.** On a closed symplectic
 four-manifold `(M, ω)` with a compatible almost complex structure `j`, take a sequence of solutions

@@ -26,6 +26,10 @@ point `x` where `f x` is closer to `g x` than `0` is
 (`ContinuousMap.Homotopy.affine_apply_ne_zero_of_norm_sub_lt`): this is the homotopy behind
 Rouché's principle.
 
+A map `g` continuous on a set containing the segments from `V z` to `u z` carries the
+straight-line homotopy to a homotopy from `g ∘ V` to `g ∘ u`
+(`ContinuousOn.exists_homotopy_forall_apply_eq`), for instance for `g` the inverse of a chart.
+
 ## Main declarations
 
 * `ContinuousMap.Homotopy.affineOfConvex`: straight-line homotopy between two continuous maps into
@@ -37,6 +41,8 @@ Rouché's principle.
   of locally Lipschitz maps is locally Lipschitz into a normed space.
 * `ContinuousMap.Homotopy.affine_apply_ne_zero_of_norm_sub_lt`: the straight-line homotopy avoids
   `0` where `‖f x - g x‖ < ‖g x‖`.
+* `ContinuousOn.exists_homotopy_forall_apply_eq`: the straight-line homotopy composed with a map
+  continuous on a set containing the segments.
 -/
 
 public section
@@ -86,6 +92,20 @@ theorem affineOfConvex_eq_of_eq {s : Set E} (hs : Convex ℝ s) {f g : C(X, s)}
     affineOfConvex hs f g (t, x) = f x := by
   ext
   simp [hx]
+
+/-- **The straight-line homotopy through a parametrization.** Let `g` be continuous on a set `U`
+that contains the segments from `V z` to `u z`. Then `(t, z) ↦ g (V z + t (u z - V z))` is a
+homotopy from `g ∘ V` to `g ∘ u`. For `g` the inverse of an extended chart of a manifold, this is
+the homotopy along segments in the chart between two maps close to each other. -/
+theorem _root_.ContinuousOn.exists_homotopy_forall_apply_eq {M : Type*} [TopologicalSpace M]
+    {g : E → M} {U : Set E} (hg : ContinuousOn g U) {V u : X → E} (hV : Continuous V)
+    (hu : Continuous u) (hseg : ∀ z, ∀ t ∈ Set.Icc (0 : ℝ) 1, V z + t • (u z - V z) ∈ U)
+    {φ ψ : C(X, M)} (hφ : ∀ z, φ z = g (V z)) (hψ : ∀ z, ψ z = g (u z)) :
+    ∃ F : φ.Homotopy ψ, ∀ p : I × X, F p = g (V p.2 + (p.1 : ℝ) • (u p.2 - V p.2)) :=
+  ⟨{ toFun := fun p ↦ g (V p.2 + (p.1 : ℝ) • (u p.2 - V p.2))
+     continuous_toFun := hg.comp_continuous (by fun_prop) fun p ↦ hseg p.2 p.1 p.1.property
+     map_zero_left := fun z ↦ by simp [hφ]
+     map_one_left := fun z ↦ by simp [hψ] }, fun _ ↦ rfl⟩
 
 section NormedSpace
 
