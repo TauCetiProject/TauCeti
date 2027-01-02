@@ -65,6 +65,8 @@ commutative groups.
 * `TauCeti.CrossedModule.H0.mk_eq_mk_iff`: two `0`-cocycles have the same class exactly when they
   differ by the boundary and the twist of one `t : T`.
 * `TauCeti.CrossedModule.H0.ofFixedPoints_eq_one_iff`: exactness at `Hᴳ`.
+* `TauCeti.CrossedModule.H0.subsingleton_of_bijective`: `H⁰(G, T → H)` is trivial when the boundary
+  is bijective.
 * `TauCeti.CrossedModule.H0.toH1_eq_toH1_iff`: the fibres of `H⁰(G, T → H) → H¹(G, T)` are the
   `Hᴳ`-orbits; in particular `TauCeti.CrossedModule.H0.toH1_eq_one_iff` gives exactness at
   `H⁰(G, T → H)`.
@@ -379,6 +381,16 @@ theorem mk_eq_one_iff {z : ZeroCocycle G M} :
     mk z = 1 ↔ ∃ t : T, z.elem = M.boundary t ∧ z.cocycle = (1 : Cocycle G T).twist t := by
   rw [← _root_.map_one mk, eq_comm, mk_eq_mk_iff]
   simp only [ZeroCocycle.one_elem, one_mul, ZeroCocycle.one_cocycle]
+
+/-- When the boundary is bijective, for instance for the identity crossed module `H → H`, the group
+`H⁰(G, T → H)` is trivial. -/
+theorem subsingleton_of_bijective (hM : Function.Bijective M.boundary) :
+    Subsingleton (H0 G M) := by
+  refine subsingleton_of_forall_eq 1 fun x ↦ ?_
+  induction x using induction_on with | mk z =>
+  obtain ⟨t, ht⟩ := hM.surjective z.elem
+  refine mk_eq_one_iff.mpr ⟨t, ht.symm, Cocycle.ext fun g ↦ hM.injective ?_⟩
+  simp [z.boundary_cocycle, ht]
 
 variable (G M) in
 /-- The homomorphism `Hᴳ →* H⁰(G, T → H)`, `h ↦ [(h, 1)]`. -/

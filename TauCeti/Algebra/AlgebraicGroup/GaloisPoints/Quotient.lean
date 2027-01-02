@@ -30,6 +30,7 @@ class of `H¹(Γ, Z(L))`.
 
 * `CommHopfAlgCat.quotientGaloisPointsHom`: the inclusion on points of a closed subgroup.
 * `CommHopfAlgCat.galoisPointsMap_eq_one_iff`: the kernel on points of any morphism.
+* `CommHopfAlgCat.ker_galoisPointsMap_le_center`: a central kernel has central points.
 * `CommHopfAlgCat.galoisPointsMap_coinvariantsι_eq_one_iff`: the kernel of the quotient on points.
 * `TauCeti.CommHopfAlgCat.IsShortExact.range_galoisPointsMap_le_center`: the points of a central
   kernel are central.
@@ -130,6 +131,15 @@ theorem galoisPointsMap_eq_one_iff {k : Type u} [CommRing k]
   rw [map_equiv, MulEquiv.symm_apply_apply, map_eq_one_iff _ (equiv k _ L).injective,
     BialgHom.mapDomain_apply]
   exact CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff f (CommAlgCat.of k L) p
+
+/-- If the kernel of a homomorphism of affine groups is central, then so is the kernel of the
+homomorphism on points over any value algebra. -/
+theorem ker_galoisPointsMap_le_center {k : Type u} [CommRing k] {B H : _root_.CommHopfAlgCat.{v} k}
+    (L : Type w) [CommRing L] [Algebra k L] (f : B ⟶ H)
+    (hf : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
+    (map L f.hom).ker ≤ Subgroup.center (GaloisPoints k H L) := fun g hg ↦
+  range_quotientGaloisPointsHom_le_center H _ L hf <|
+    (mem_range_quotientGaloisPointsHom_iff H _ L g).2 ((galoisPointsMap_eq_one_iff L f g).1 hg)
 
 section Kernel
 
