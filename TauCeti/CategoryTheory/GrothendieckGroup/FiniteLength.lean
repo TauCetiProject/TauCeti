@@ -43,6 +43,8 @@ group of finitely generated modules over an Artinian ring (`TauCeti.simpleClassB
   objects are linearly independent.
 * `TauCeti.AbelianK0.span_range_of_eq_top`: the classes of representatives of all simple objects
   span `AbelianK0 A`.
+* `TauCeti.AbelianK0.simpleClassBasis_repr_of_self`: the basis sends `[Θ i]` to the `i`-th
+  standard basis vector.
 * `TauCeti.AbelianK0.simpleClassBasis_repr_of`: the coordinates of the class of `X` in the basis are
   its Jordan–Hölder multiplicities.
 
@@ -144,6 +146,12 @@ noncomputable def simpleClassBasis : Module.Basis ι ℤ (AbelianK0.{w} A) :=
 @[simp]
 theorem simpleClassBasis_apply (i : ι) : simpleClassBasis Θ hnoniso hexhaustive i = of (Θ i) :=
   Module.Basis.mk_apply _ _ i
+
+/-- The simple-class basis sends the class of `Θ i` to the `i`-th standard basis vector. -/
+@[simp]
+theorem simpleClassBasis_repr_of_self (i : ι) :
+    (simpleClassBasis Θ hnoniso hexhaustive).repr (of (Θ i)) = Finsupp.single i 1 := by
+  rw [← simpleClassBasis_apply Θ hnoniso hexhaustive i, Module.Basis.repr_self]
 
 /-- The coordinate at `i` in `simpleClassBasis` is the Jordan–Hölder coordinate of `Θ i`; on the
 class of an object it is a multiplicity (`simpleClassBasis_repr_of`). -/
