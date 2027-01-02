@@ -20,6 +20,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Coalgebra.BaseChange
@@ -200,16 +201,12 @@ theorem exists_finset_forall_apply_mem.{w} (f : H) :
       ∀ b : WithConv (H →ₐ[k] A),
         (∀ χ : CharacterGroup k L H, (splitPointsMulEquiv A hsplit b χ : A) ∈ C) →
           b.ofConv f ∈ C := by
-  classical
-  -- The coefficients of the expansion of `f` in characters suffice.
-  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
-    (hsplit ▸ Submodule.mem_top : (1 : L) ⊗ₜ[k] f ∈ Submodule.span L _)
-  refine ⟨c.support.image c, fun {A} _ _ _ _ C hC b hb ↦ ?_⟩
-  have hf : b.ofConv f = AlgHom.liftEquiv k L H A b.ofConv (1 ⊗ₜ f) := by simp
-  rw [hf, ← hc, Finsupp.sum, map_sum]
-  refine C.sum_mem fun χ hχ ↦ ?_
-  rw [map_smul, Algebra.smul_def, ← val_splitPointsMulEquiv_apply A hsplit]
-  exact C.mul_mem (hC _ (Finset.mem_image_of_mem c hχ)) (hb χ)
+  -- The characters generate the algebra `L ⊗[k] H` over `L`.
+  obtain ⟨s, hs⟩ := AlgHom.exists_finset_forall_baseChangePointsMulEquiv_apply_mem (K := L)
+    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hsplit) (1 ⊗ₜ[L] ((1 : L) ⊗ₜ[k] f))
+  exact ⟨s, fun C hC b hb ↦ by
+    simpa using hs _ C hC (AlgHom.baseChangePointsMulEquiv b)
+      (Set.forall_mem_range.mpr fun χ ↦ by simpa using hb χ)⟩
 
 variable {A} in
 /-- **Semilinear naturality.** Suppose that the coefficient map `q` agrees on `L` with
