@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
@@ -15,7 +16,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.RootSystem.Base.Basic
-import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
 /-!
@@ -48,9 +49,10 @@ sending `g` to it is a homomorphism `RootPairing.Base.basedPart : P.Aut →* b.b
 a Galois action on the root datum of a maximal torus, which need not preserve any base, gives an
 action on the based root datum.
 
-For a root system (roots and coroots both spanning), every permutation of the simple roots
-preserving the Cartan matrix extends uniquely to a based automorphism
-(`RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`).
+If the roots span the weights or the coroots span the coweights, every permutation of the simple
+roots preserving the Cartan matrix extends uniquely to a based automorphism
+(`RootPairing.Base.basedAutEquivMatrixSymmetryGroup`, in
+`TauCeti.LinearAlgebra.RootSystem.Isomorphism.CartanMatrix`).
 
 ## Main definitions
 
@@ -68,6 +70,13 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 * `RootPairing.Base.mem_basedAut_iff`, `RootPairing.Base.mem_basedAut_iff_forall_mem_support`
   and `RootPairing.Base.mem_basedAut_iff_map_eq`: an automorphism is based exactly when it carries
   the simple roots onto, or into, themselves, and exactly when it fixes the base.
+* `RootPairing.Base.basedAutSupportPerm_injective`: the based automorphisms of a semisimple root
+  datum act faithfully on the simple roots.
+* `RootPairing.Base.mem_range_basedAutSupportPerm_iff_existsUnique`: the permutations of the simple
+  roots given by based automorphisms of a semisimple root datum are those which extend to exactly
+  one automorphism.
+* `RootPairing.Base.basedAutSupportPerm_mem_matrixSymmetryGroup`: a based automorphism permutes the
+  simple roots by a symmetry of the Cartan matrix.
 * `RootPairing.Base.exists_mem_root'_ne_zero_of_reachable`: if a based automorphism `σ` permutes the
   components of the Dynkin diagram transitively, a coweight that is not orthogonal to all roots is
   not orthogonal to any nonempty `σ`-stable union of components.
@@ -90,8 +99,6 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   the positive roots.
 * `RootPairing.Base.isComplement'_weylGroup_basedAut`: **the Weyl group complements the based
   automorphisms**.
-* `RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`: for a root system, each symmetry of
-  the Cartan matrix extends uniquely to a based automorphism.
 * `RootPairing.Base.conjWeylGroup_ofIdx`: a based automorphism `δ` conjugates the reflection in `αᵢ`
   to the reflection in `α_{δ i}`.
 * `RootPairing.Base.coe_mul_left`: the product formula `(w, δ) (v, η) = (w δ v δ⁻¹, δ η)` in the
@@ -182,6 +189,35 @@ theorem coe_basedAutSupportPerm_apply (δ : b.basedAut) (i : b.support) :
 theorem coe_basedAutSupportPerm_symm_apply (δ : b.basedAut) (i : b.support) :
     ((b.basedAutSupportPerm δ).symm i : ι) = (δ : P.Aut).indexEquiv.symm i := by
   rw [basedAutSupportPerm_apply, coe_supportPerm_symm_apply]
+
+/-- The based automorphisms of a semisimple root datum act faithfully on the simple roots. -/
+theorem basedAutSupportPerm_injective (hP : P.corootKer = ⊥) :
+    Function.Injective b.basedAutSupportPerm := fun δ η h ↦
+  Subtype.ext <| b.equiv_ext hP fun i hi ↦ by
+    rw [← coe_basedAutSupportPerm_apply δ ⟨i, hi⟩, h, coe_basedAutSupportPerm_apply]
+
+/-- A permutation of the simple roots of a semisimple root datum is given by a based automorphism
+exactly when it extends to exactly one automorphism of the root datum. -/
+theorem mem_range_basedAutSupportPerm_iff_existsUnique (hP : P.corootKer = ⊥)
+    {σ : Equiv.Perm b.support} :
+    σ ∈ b.basedAutSupportPerm.range ↔ ∃! g : P.Aut, ∀ i : b.support, g.indexEquiv i = σ i := by
+  refine ⟨?_, fun ⟨g, hg, _⟩ ↦ ?_⟩
+  · rintro ⟨δ, rfl⟩
+    exact ⟨δ, fun i ↦ (coe_basedAutSupportPerm_apply δ i).symm, fun g hg ↦
+      b.equiv_ext hP fun i hi ↦ (hg ⟨i, hi⟩).trans (coe_basedAutSupportPerm_apply δ ⟨i, hi⟩)⟩
+  · refine ⟨⟨g, mem_basedAut_iff_forall_mem_support.mpr fun i hi ↦ ?_⟩, _root_.Equiv.ext fun i ↦ ?_⟩
+    · rw [hg ⟨i, hi⟩]
+      exact (σ ⟨i, hi⟩).property
+    · exact Subtype.ext ((coe_basedAutSupportPerm_apply _ i).trans (hg i))
+
+/-- A based automorphism permutes the simple roots by a symmetry of the Cartan matrix. -/
+theorem basedAutSupportPerm_mem_matrixSymmetryGroup [P.IsCrystallographic] (δ : b.basedAut) :
+    b.basedAutSupportPerm δ ∈ matrixSymmetryGroup b.cartanMatrix := by
+  have h := b.mem_support_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp δ.property)
+  have hδ : b.basedAutSupportPerm δ = Equiv.Perm.subtypePerm (δ : P.Aut).indexEquiv h :=
+    _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+  rw [hδ]
+  exact b.subtypePerm_mem_matrixSymmetryGroup (δ : P.Aut) h
 
 /-- Every set of simple roots is stable under a trivial based action. -/
 theorem mapsTo_basedAutSupportPerm_of_eq_one {W : Type*} [Monoid W] {a : W →* b.basedAut}
@@ -395,25 +431,6 @@ theorem isComplement'_weylGroup_basedAut (b : P.Base) :
     refine Set.mem_mul.mpr ⟨w, w.property, (w : P.Aut)⁻¹ * g, ?_, mul_inv_cancel_left _ _⟩
     rw [SetLike.mem_coe, mem_basedAut_iff_map_eq, Base.map_mul, ← hw, ← Base.map_mul,
       inv_mul_cancel, Base.map_one]
-
-/-- **Every symmetry of the Cartan matrix extends uniquely to a based automorphism.** For a finite
-reduced crystallographic root system over a characteristic-zero domain, every permutation `σ` of
-the simple roots of `b` preserving the Cartan matrix is the action on the simple roots of exactly
-one based automorphism. -/
-theorem existsUnique_basedAut_of_cartanMatrix [P.IsRootSystem] (b : P.Base)
-    (σ : Equiv.Perm b.support) (hσ : ∀ i j, b.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j) :
-    ∃! g : b.basedAut, ∀ i : b.support, (g : P.Aut).indexEquiv i = σ i := by
-  -- Existence: the automorphism built from the Cartan-matrix symmetry fixes `b`.
-  let e : P.Aut := b.equivOfCartanMatrixEq b σ hσ
-  have he (i : b.support) : e.indexEquiv i = σ i :=
-    equivOfCartanMatrixEq_indexEquiv_apply b b σ hσ i
-  refine ⟨⟨e, mem_basedAut_iff_map_eq.mpr (map_equivOfCartanMatrixEq b b σ hσ)⟩, he, ?_⟩
-  -- Uniqueness: two such automorphisms differ by one fixing every simple root, the identity.
-  rintro ⟨g, _⟩ hg
-  have h : e⁻¹ * g = 1 := b.eq_one_of_forall_indexEquiv_eq fun i hi ↦ by
-    have hgi : g.indexEquiv i = e.indexEquiv i := (hg ⟨i, hi⟩).trans (he ⟨i, hi⟩).symm
-    simp [hgi]
-  exact Subtype.ext (inv_mul_eq_one.mp h).symm
 
 /-- **The automorphism group is the semidirect product of the Weyl group and the based
 automorphisms**, the based automorphisms acting on the normal subgroup `W` by conjugation. The

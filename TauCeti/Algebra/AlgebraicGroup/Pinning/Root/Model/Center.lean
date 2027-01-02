@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Group.Equiv.Pow
@@ -67,6 +68,11 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
   exactly when `X ⧸ ℤΦ` is.
 * `TauCeti.SplitMaximalTorus.RootModel.torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff`:
   the centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free.
+* `TauCeti.SplitMaximalTorus.RootModel.centerDefiningIdeal_eq_augmentation_iff`: the centre is
+  trivial exactly when `X = ℤΦ`.
+  `TauCeti.SplitMaximalTorus.RootModel.centerDefiningIdeal_eq_augmentation_iff_of_reductive` is the
+  case of a reductive group over a field of characteristic zero, where the torus contains the
+  centre.
 
 ## References
 
@@ -270,6 +276,48 @@ theorem mapValue_centerPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] 
       M.centerPointsMulEquiv hZ A' ((Units.map f.toMonoidHom).comp χ) := by
   simpa only [coe_centerPointsMulEquiv_apply, coe_quotientPointsMulEquiv_apply] using
     M.mapValue_quotientPointsMulEquiv _ f χ
+
+/-- **The centre is trivial exactly when the roots span the character lattice**, if the split
+maximal torus contains the centre. If the centre is trivial, the torus does contain it: see
+`rootSpan_eq_top_of_centerDefiningIdeal_eq_augmentation`. -/
+theorem centerDefiningIdeal_eq_augmentation_iff :
+    CommHopfAlgCat.centerDefiningIdeal H = HopfIdeal.augmentation k H ↔ P.rootSpan ℤ = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · refine (Submodule.eq_top_iff').mpr fun x ↦ ?_
+    obtain ⟨f, hf⟩ := M.centerCoordinateMap_surjective
+      (MonoidAlgebra.of k _ (.ofAdd ((P.rootSpan ℤ).mkQ x)))
+    -- The function `f` restricts to a constant function on the trivial group.
+    have hmem : f - algebraMap k H (Coalgebra.counit f) ∈
+        HopfIdeal.kerOfSurjective M.centerCoordinateMap M.centerCoordinateMap_surjective := by
+      rw [M.kerOfSurjective_centerCoordinateMap hZ, h]
+      simp
+    rw [HopfIdeal.mem_kerOfSurjective, map_sub, sub_eq_zero, hf, AlgHomClass.commutes] at hmem
+    have hx : x ∈ P.rootSpan ℤ ∧ 1 = Coalgebra.counit (R := k) f := by
+      simpa [MonoidAlgebra.single_inj] using hmem
+    exact hx.1
+  · refine (CommHopfAlgCat.centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one
+      H).mpr fun A g hg ↦ ?_
+    have : Subsingleton (X ⧸ P.rootSpan ℤ) := Submodule.Quotient.subsingleton_iff.mpr h
+    have h1 : (M.centerPointsMulEquiv hZ A).symm ⟨g, HopfAlgebra.mem_center.mpr hg⟩ = 1 :=
+      MonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 1, map_one, map_one]
+    exact congrArg Subtype.val ((MulEquiv.symm_apply_eq _).mp h1 |>.trans (map_one _))
+
+omit hZ in
+/-- **If the centre is trivial, the roots span the character lattice.** -/
+theorem rootSpan_eq_top_of_centerDefiningIdeal_eq_augmentation
+    (h : CommHopfAlgCat.centerDefiningIdeal H = HopfIdeal.augmentation k H) :
+    P.rootSpan ℤ = ⊤ :=
+  (M.centerDefiningIdeal_eq_augmentation_iff (h ▸ HopfIdeal.le_augmentation k H _)).mp h
+
+omit [ConnectedSpace (PrimeSpectrum H)] hZ in
+/-- **A split reductive group has trivial centre exactly when the roots span the characters of the
+torus**, over a field of characteristic zero. -/
+theorem centerDefiningIdeal_eq_augmentation_iff_of_reductive [CharZero k]
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
+    CommHopfAlgCat.centerDefiningIdeal H = HopfIdeal.augmentation k H ↔ P.rootSpan ℤ = ⊤ :=
+  have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
+  M.centerDefiningIdeal_eq_augmentation_iff
+    (definingIdeal_le_of_isCentral hH T (CommHopfAlgCat.isCentral_centerDefiningIdeal H))
 
 /-- **The centre of the abstract group of points.** If the split maximal torus contains the centre
 and the rational points are Zariski dense, then for every `k`-algebra `A` the centre of the abstract
