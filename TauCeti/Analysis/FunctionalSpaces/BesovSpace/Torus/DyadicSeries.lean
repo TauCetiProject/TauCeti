@@ -19,25 +19,28 @@ import TauCeti.Analysis.SpecificLimits.DyadicSum
 Let `fⱼ ∈ Lᵖ(𝕋ᵈ)`, `j ∈ ℕ`, be functions on the torus `𝕋ᵈ = UnitAddTorus d` whose weighted norms
 `2^{js} ‖fⱼ‖_p` are bounded by a sequence `w ∈ ℓ^q`. This file shows that `∑ⱼ fⱼ` converges, in the
 sense that every Fourier coefficient of the partial sums converges, to an element of the periodic
-Besov space `B^s_{p,q}(𝕋ᵈ)` of norm at most `C ‖w‖`, in two cases:
+Besov space `B^s_{p,q}(𝕋ᵈ)` of norm at most `C ‖w‖`, in three cases:
 
+* the Littlewood–Paley blocks `Δₖ fⱼ` vanish for `|j - k| ≥ L`, and `s` is any real number
+  (`UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_eq_zero`);
 * the frequencies of `fⱼ` lie in the annulus `2^j a ≤ ‖n‖ ≤ 2^j b` with `a > 0` (only the upper
   bound is needed for `j = 0`), and `s` is any real number
   (`TauCeti.UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_annulus`);
 * the frequencies of `fⱼ` lie in the ball `‖n‖ ≤ 2^j b`, and `s > 0`
   (`TauCeti.UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_ball`).
 
-The constant `C` depends only on the bump function, on `s` and on the radii, not on `p` or `q`.
-These are the periodic counterparts of
+The constant `C` depends only on the bump function, on `s` and on `L` or the radii, not on `p` or
+`q`. These are the periodic counterparts of
+`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero`,
 `TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_annulus` and
 `TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_ball`, with convergence in the tempered
 distributions replaced by convergence of the Fourier coefficients.
 
 In the first case only the `fⱼ` with `|j - k| < L` contribute to the block `Δₖ ∑ⱼ fⱼ`, so this is a
 case of the reconstruction from almost diagonal pieces
-(`TauCeti.UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le`).
-In the second case all `fⱼ` with `j > k - L` contribute, and `s > 0` makes their contributions
-`2^{ks} ‖fⱼ‖_p ≤ 2^{-(j - k)s} wⱼ` summable.
+(`TauCeti.UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le`);
+the second case is an instance of the first. In the third case all `fⱼ` with `j > k - L`
+contribute, and `s > 0` makes their contributions `2^{ks} ‖fⱼ‖_p ≤ 2^{-(j - k)s} wⱼ` summable.
 
 When the frequencies of a function are only almost localized in such an annulus, its blocks far from
 the annulus do not vanish but decay
@@ -145,6 +148,32 @@ namespace BesovSpace
 variable [Fact (1 ≤ q)]
 
 variable (φ) in
+/-- **Series of functions with almost disjoint blocks.** For `s : ℝ` and `L : ℕ` there is `C ≥ 0`,
+depending only on `φ`, `s` and `L`, with the following property for all `1 ≤ p, q ≤ ∞`. Let
+`fⱼ ∈ Lᵖ(𝕋ᵈ)` satisfy `Δₖ fⱼ = 0` whenever `|j - k| ≥ L`, and let `w ∈ ℓ^q` bound their weighted
+norms, `2^{js} ‖fⱼ‖_p ≤ wⱼ`. Then the Fourier coefficients of `∑ⱼ fⱼ` converge to those of an
+element `v` of `B^s_{p,q}(𝕋ᵈ)` with `‖v‖ ≤ C ‖w‖`. -/
+theorem exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_eq_zero (s : ℝ) (L : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+      (f : ℕ → Lp ℂ p (volume : Measure (UnitAddTorus d))) (w : lp (fun _ : ℕ ↦ ℝ) q),
+      (∀ j k : ℕ, k + L ≤ j ∨ j + L ≤ k →
+        littlewoodPaleyBlockLp φ p k (mFourierCoeff (f j)) = 0) →
+      (∀ j : ℕ, 2 ^ (s * j) * ‖f j‖ ≤ w j) →
+      ∃ v : BesovSpace φ s p q, HasSum (fun j ↦ mFourierCoeff (f j)) v.coeff ∧
+        ‖v‖ ≤ C * ‖w‖ := by
+  obtain ⟨K, hK, hKf⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
+  set K' := K * 2 ^ ((|s| + 1) * L)
+  refine ⟨K' * ∑' d : ℤ, ((2 : ℝ) ^ (|s| - (|s| + 1))) ^ d.natAbs,
+    mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity), fun {p q} _ _ f w hL hw ↦
+    exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le (lt_add_one |s|)
+      (by positivity) _ w fun k j ↦ ?_⟩
+  refine Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (by positivity) hK (norm_nonneg _)
+    (fun hjk ↦ ?_) (hKf p k (f j)) (hw j)
+  -- Only the pieces with `|j - k| < L` contribute to the block `Δₖ`.
+  rw [norm_eq_zero]
+  exact hL j k (by exact_mod_cast hjk)
+
+variable (φ) in
 /-- **Series with spectra in dyadic annuli.** For `s : ℝ`, `a > 0` and `b` there is `C ≥ 0`,
 depending only on `φ`, `s`, `a` and `b`, with the following property for all `1 ≤ p, q ≤ ∞`. Let
 `fⱼ ∈ Lᵖ(𝕋ᵈ)` have frequencies in the annulus `2^j a ≤ ‖n‖ ≤ 2^j b`, where the lower bound is not
@@ -161,19 +190,10 @@ theorem exists_hasSum_coeff_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0 <
         ‖v‖ ≤ C * ‖w‖ := by
   obtain ⟨N₁, hN₁⟩ := exists_littlewoodPaleyBlockLp_eq_zero_of_ball φ b
   obtain ⟨N₂, hN₂⟩ := exists_littlewoodPaleyBlockLp_eq_zero_of_compl_ball φ ha
-  obtain ⟨K, hK, hKf⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
-  set L := max N₁ (N₂ + 1)
-  set K' := K * 2 ^ ((|s| + 1) * L)
-  refine ⟨K' * ∑' d : ℤ, ((2 : ℝ) ^ (|s| - (|s| + 1))) ^ d.natAbs,
-    mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity), fun {p q} _ _ f w hb hlow hw ↦
-    exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le (lt_add_one |s|)
-      (by positivity) _ w fun k j ↦ ?_⟩
-  refine Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (by positivity) hK (norm_nonneg _)
-    (fun hjk ↦ ?_) (hKf p k (f j)) (hw j)
-  -- Only the pieces with `|j - k| < L` contribute to the block `Δₖ`.
-  replace hjk : k + L ≤ j ∨ j + L ≤ k := by exact_mod_cast hjk
-  rw [norm_eq_zero]
-  rcases hjk with hj | hj
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_eq_zero φ s (max N₁ (N₂ + 1))
+  refine ⟨C, hC0, fun {p q} _ _ f w hb hlow hw ↦ hC f w (fun j k hjk ↦ ?_) hw⟩
+  rcases hjk with hjk | hjk
   · exact hN₂ p (fun n ↦ hlow j n (by omega)) (by omega)
   · exact hN₁ p (hb j) (by omega)
 

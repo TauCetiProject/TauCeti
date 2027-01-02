@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.SelbergSieve
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.NatDivisors
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 
 /-!
 # Normalized finite Selberg weights

@@ -84,6 +84,16 @@ theorem hasModerateGrowth_rightTranslate [Monoid G] [ContMDiffMul I ∞ G]
   rw [e]
   exact hf.comp (φ := fun x ↦ x * y) hy h
 
+/-- Translation by `y = (a, t)` takes the functions that are finite under right translation by `K`
+to those that are finite under right translation by `a K a⁻¹`. -/
+theorem isGFinite_rightTranslate [Group G] [ContMDiffMul I ∞ G] {K : Subgroup G}
+    (hf : Representation.IsGFinite ((R).comp ((MonoidHom.inl G D).comp K.subtype)) f)
+    (y : G × D) :
+    Representation.IsGFinite
+      ((R).comp ((MonoidHom.inl G D).comp (MulAut.conj y.1 • K).subtype)) (R y f) :=
+  hf.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj y.1) K).symm fun u ↦ by
+    ext <;> simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
+
 variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
 
 variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
@@ -149,13 +159,10 @@ theorem one : IsAutomorphicForm Γ K height (1 : V) := by
 and a nonnegative `H'` when `HasModerateGrowth H' (fun x ↦ height (x * y))` holds. -/
 theorem rightTranslate (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ H' x)
     (y : G × D) (hy : HasModerateGrowth H' (fun x ↦ height (x * y))) :
-    IsAutomorphicForm Γ (MulAut.conj y.1 • K) H' (R y f) := by
-  obtain ⟨a, t⟩ := y
-  refine ⟨rightTranslate_mem_leftInvariant hf.left _, ?_,
+    IsAutomorphicForm Γ (MulAut.conj y.1 • K) H' (R y f) :=
+  ⟨rightTranslate_mem_leftInvariant hf.left _, isGFinite_rightTranslate hf.compactFinite y,
     isCenterFinite_rightTranslate hf.centerFinite _,
     hasModerateGrowth_rightTranslate hf.growth h _ hy⟩
-  exact hf.compactFinite.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj a) K).symm fun u ↦ by
-    simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
 
 /-- When `a` normalizes `K`, translation by `(a, t)` keeps `K` and changes the height
 to any nonnegative `H'` with `HasModerateGrowth H' (fun x ↦ height (x * (a, t)))`.
@@ -191,6 +198,16 @@ theorem mem_automorphicForms {h : ∀ x, 1 ≤ height x} :
   (Iff.rfl)
 
 /-! ### The action by right translation -/
+
+/-- Right translation by an element `t` of `D` preserves the space of automorphic forms, if the
+translate of the height by `t` has moderate growth in the height. -/
+theorem finiteRightTranslate_mem_automorphicForms {h : ∀ x, 1 ≤ height x} {t : D}
+    (ht : HasModerateGrowth height fun x ↦ height (x * (1, t)))
+    (hf : f ∈ automorphicForms I Γ K h) :
+    finiteRightTranslate I G D t f ∈ automorphicForms I Γ K h := by
+  rw [← rightTranslate_one_mk]
+  exact mem_automorphicForms.2 <|
+    (mem_automorphicForms.1 hf).rightTranslate_mk (fun x ↦ zero_le_one.trans (h x)) 1 t ht
 
 /-- Suppose that the right translates of the height by `y` and `y⁻¹` have moderate growth in the
 height. Then right translation by `y` carries the forms for `K` onto the forms for the conjugate

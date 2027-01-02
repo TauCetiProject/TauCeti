@@ -67,14 +67,19 @@ theorem indexPairing_eq_zero_of_commute {e : A} (he : IsIdempotentElem e)
     M.indexPairing e = 0 := by
   have hE := he.map M.rep
   rw [indexPairing_eq_index, indexCompression_eq_compress]
-  exact index_compress_eq_zero (S := M.operator) (M.isIdempotentElem_rep_mul_halfOneAdd_grading he)
-    (M.isIdempotentElem_rep_mul_halfOneAdd_neg_grading he)
-    (mul_mul_mul_mul_eq hE (isIdempotentElem_halfOneAdd ℂ M.grading_mul_grading)
+  refine index_compress_eq_zero (S := M.operator) ?_ ?_
+  · have h := mul_mul_mul_mul_eq hE (isIdempotentElem_halfOneAdd ℂ M.grading_mul_grading)
       (commute_halfOneAdd ℂ (M.commute_grading_rep e)).symm hc hF
-      M.operator_mul_halfOneAdd_neg_grading)
-    (mul_mul_mul_mul_eq hE (isIdempotentElem_halfOneAdd_neg ℂ M.grading_mul_grading)
+      M.operator_mul_halfOneAdd_neg_grading
+    have hp := M.isIdempotentElem_rep_mul_halfOneAdd_grading he
+    simpa only [← mul_def, ← mul_assoc] using
+      (congrArg (fun x ↦ M.rep e * halfOneAdd ℂ M.grading * x) h).trans hp.eq
+  · have h := mul_mul_mul_mul_eq hE (isIdempotentElem_halfOneAdd_neg ℂ M.grading_mul_grading)
       (commute_halfOneAdd ℂ (M.commute_grading_rep e).neg_left).symm hc hF
-      M.operator_mul_halfOneAdd_grading)
+      M.operator_mul_halfOneAdd_grading
+    have hq := M.isIdempotentElem_rep_mul_halfOneAdd_neg_grading he
+    simpa only [← mul_def, ← mul_assoc] using
+      (congrArg (fun x ↦ M.rep e * halfOneAdd ℂ (-M.grading) * x) h).trans hq.eq
 
 end EvenFredholmModule
 
@@ -97,11 +102,13 @@ theorem oddIndexPairing_eq_zero_of_commute (hF : M.operator * M.operator = 1) {u
   have hPV : Commute (halfOneAdd ℂ M.operator) (M.unitizedRep ↑u⁻¹) := by
     simpa using Commute.units_inv_right (u := Units.map M.unitizedRep u) hPU
   rw [oddIndexPairing_eq_index, oddIndexCompression_eq_compress]
-  refine index_compress_eq_zero (S := M.unitizedRep ↑u⁻¹) hP hP ?_ ?_
-  · rw [mul_assoc _ _ (M.unitizedRep u), hPU.eq, ← mul_assoc, ← map_mul, Units.inv_mul,
-      map_one, one_mul, hP.eq]
-  · rw [mul_assoc _ _ (M.unitizedRep ↑u⁻¹), hPV.eq, ← mul_assoc, ← map_mul, Units.mul_inv,
-      map_one, one_mul, hP.eq]
+  refine index_compress_eq_zero (S := M.unitizedRep ↑u⁻¹) ?_ ?_
+  · simp only [← mul_def]
+    rw [← mul_assoc _ (M.unitizedRep u), hPU.eq, mul_assoc (M.unitizedRep u), hP.eq,
+      ← mul_assoc (M.unitizedRep ↑u⁻¹), ← map_mul, Units.inv_mul, map_one, one_mul, hP.eq]
+  · simp only [← mul_def]
+    rw [← mul_assoc _ (M.unitizedRep ↑u⁻¹), hPV.eq, mul_assoc (M.unitizedRep ↑u⁻¹), hP.eq,
+      ← mul_assoc (M.unitizedRep u), ← map_mul, Units.mul_inv, map_one, one_mul, hP.eq]
 
 end FredholmModule
 

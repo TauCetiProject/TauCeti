@@ -24,6 +24,8 @@ form is the energy `ContinuousLinearMap.bilinearHilbertSchmidtEnergy`. For two-f
 ## Main statements
 
 * `ContinuousLinearMap.bilinearHilbertSchmidtInner_eq_sum`: the formula in orthonormal bases.
+* `ContinuousLinearMap.bilinearHilbertSchmidtInner_bilinearComp_linearIsometryEquiv`: invariance
+  under linear isometric equivalences of the two input spaces.
 * `ContinuousLinearMap.bilinearHilbertSchmidtInner_self`: the diagonal is the energy.
 * `ContinuousLinearMap.continuous_bilinearHilbertSchmidtInner` and
   `ContinuousLinearMap.abs_bilinearHilbertSchmidtInner_le`: joint continuity and the bound by the
@@ -65,6 +67,22 @@ theorem bilinearHilbertSchmidtInner_eq_sum {ι₁ ι₂ : Type*} [Fintype ι₁]
   simp only [bilinearHilbertSchmidtInner_def, LinearMap.BilinMap.metricTrace_eq_sum _ b₁,
     toLinearMap₁₂_apply_apply_apply, bilinearComp_apply, hilbertSchmidtInnerSL_apply,
     hilbertSchmidtInnerL_apply, hilbertSchmidtInner_eq_sum _ _ b₂]
+
+/-- Precomposing the arguments of two bilinear maps with linear isometric equivalences preserves
+their two-slot inner product. -/
+@[simp]
+theorem bilinearHilbertSchmidtInner_bilinearComp_linearIsometryEquiv {E' E₂' : Type*}
+    [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
+    [NormedAddCommGroup E₂'] [InnerProductSpace ℝ E₂'] [FiniteDimensional ℝ E₂']
+    (T T' : E →L[ℝ] E₂ →L[ℝ] F) (e₁ : E' ≃ₗᵢ[ℝ] E) (e₂ : E₂' ≃ₗᵢ[ℝ] E₂) :
+    (T.bilinearComp (e₁ : E' →L[ℝ] E) (e₂ : E₂' →L[ℝ] E₂)).bilinearHilbertSchmidtInner
+      (T'.bilinearComp (e₁ : E' →L[ℝ] E) (e₂ : E₂' →L[ℝ] E₂)) =
+        T.bilinearHilbertSchmidtInner T' := by
+  let b₁ := stdOrthonormalBasis ℝ E'
+  let b₂ := stdOrthonormalBasis ℝ E₂'
+  rw [bilinearHilbertSchmidtInner_eq_sum b₁ b₂,
+    bilinearHilbertSchmidtInner_eq_sum (b₁.map e₁) (b₂.map e₂)]
+  simp
 
 /-- The two-slot inner product is symmetric. -/
 theorem bilinearHilbertSchmidtInner_comm (T T' : E →L[ℝ] E₂ →L[ℝ] F) :
