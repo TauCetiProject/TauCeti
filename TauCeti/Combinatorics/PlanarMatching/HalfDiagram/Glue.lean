@@ -332,6 +332,15 @@ theorem exists_eq_mk_id_glue_of_through_eq {g : TLDiagram k m} (h : g.through = 
   · rw [HalfDiagram.bottomHalf_glue_val, HalfDiagram.id_val, HalfDiagram.val_eq_one_iff.mpr h]
   · rw [HalfDiagram.topHalf_glue_val]
 
+/-- A diagram `n → k` all of whose `k` top points lie on through strands is the
+string-surjective diagram glued from its bottom half-diagram and the identity. -/
+theorem exists_eq_mk_glue_id_of_through_eq {g : TLDiagram n k} (h : g.through = k) :
+    ∃ B : HalfDiagram n k, g = ⟨B.glue (HalfDiagram.id k), g.circles⟩ := by
+  refine ⟨⟨g.bottomHalf.val, g.bottomHalf.property.1, g.bottomHalf.property.2.trans h⟩,
+    ext_halves ?_ ?_ rfl⟩
+  · rw [HalfDiagram.bottomHalf_glue_val]
+  · rw [HalfDiagram.topHalf_glue_val, HalfDiagram.id_val, HalfDiagram.val_eq_one_iff.mpr h]
+
 /-- Turning a glued diagram upside down exchanges its two half-diagrams. -/
 @[simp]
 theorem verticalReflect_mk_glue (B : HalfDiagram n k) (T : HalfDiagram m k) (c : ℕ) :

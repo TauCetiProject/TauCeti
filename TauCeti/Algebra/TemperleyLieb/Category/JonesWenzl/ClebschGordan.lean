@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Hom
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Basic
+import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
 
 /-!
 # The Clebsch–Gordan rule for tensoring with one strand
@@ -54,8 +55,11 @@ passes through both forms, lemmas are therefore applied as terms.
   `[1], …, [n + 1]` are units.
 * `TauCeti.TLCat.jonesWenzlHom_whiskerRight_eq_add`:
   `f_(n+1) ⊗ 1 = ([n + 1] / [n + 2]) p ≫ i + f_(n+2)`.
-* `TauCeti.TLCat.dagger_fusionCap`, `TauCeti.TLCat.dagger_fusionCup`: vertical reflection exchanges
-  `p` and `i`.
+* `TauCeti.TLCat.verticalReflectHom_fusionCap`, `TauCeti.TLCat.verticalReflectHom_fusionCup`:
+  vertical reflection exchanges `p` and `i`.
+* `TauCeti.TLCat.whiskerRight_comp_fusionCap`, `TauCeti.TLCat.fusionCup_comp_whiskerRight`: `p` and
+  `i` absorb an endomorphism of `of (n + 1)` up to its coefficient at the identity diagram, when
+  `[1], …, [n + 1]` are units.
 * `TauCeti.TLCat.clebschGordanIsBilimit`: the bicone is a bilimit.
 
 ## References
@@ -102,17 +106,29 @@ theorem fusionCup_def (n : ℕ) :
   (rfl)
 
 /-- The vertical reflection of `p` is `i`, at every loop value. -/
-theorem dagger_fusionCap (n : ℕ) : dagger (fusionCap δ n) = fusionCup δ n := by
-  have hcap : dagger (cap : (of 2 : TLCat R δ) ⟶ of 0) = cup :=
-    (dagger_eq_verticalReflectHom _).trans verticalReflectHom_cap
-  rw [fusionCap_def, fusionCup_def, dagger_comp, DaggerMonoidalCategory.dagger_whiskerRight,
-    dagger_eq_verticalReflectHom (jonesWenzlHom δ (n + 1)), verticalReflectHom_jonesWenzlHom]
-  exact congrArg (· ≫ jonesWenzlHom δ (n + 1) ▷ of 1)
-    ((DaggerMonoidalCategory.dagger_whiskerLeft _ cap).trans (congrArg (of n ◁ ·) hcap))
+@[simp]
+theorem verticalReflectHom_fusionCap (n : ℕ) :
+    verticalReflectHom (n + 2) n (fusionCap δ n) = fusionCup δ n := by
+  have h : dagger (fusionCap δ n) = fusionCup δ n := by
+    rw [fusionCap_def, fusionCup_def, dagger_comp, DaggerMonoidalCategory.dagger_whiskerRight,
+      dagger_eq_verticalReflectHom (jonesWenzlHom δ (n + 1)), verticalReflectHom_jonesWenzlHom]
+    exact congrArg (· ≫ jonesWenzlHom δ (n + 1) ▷ of 1) (dagger_whiskerLeft_cap n)
+  exact (dagger_eq_verticalReflectHom (n := n + 2) (fusionCap δ n)).symm.trans h
 
-/-- The vertical reflection of `i` is `p`, the companion of `dagger_fusionCap`. -/
-theorem dagger_fusionCup (n : ℕ) : dagger (fusionCup δ n) = fusionCap δ n := by
-  rw [← dagger_fusionCap, dagger_dagger]
+/-- The vertical reflection of `i` is `p`, at every loop value. -/
+@[simp]
+theorem verticalReflectHom_fusionCup (n : ℕ) :
+    verticalReflectHom n (n + 2) (fusionCup δ n) = fusionCap δ n := by
+  rw [← verticalReflectHom_fusionCap]
+  exact verticalReflectHom_verticalReflectHom _ _ _
+
+/-- The dagger of `p` is `i`; see `verticalReflectHom_fusionCap`. -/
+theorem dagger_fusionCap (n : ℕ) : dagger (fusionCap δ n) = fusionCup δ n :=
+  (dagger_eq_verticalReflectHom (n := n + 2) _).trans (verticalReflectHom_fusionCap n)
+
+/-- The dagger of `i` is `p`; see `verticalReflectHom_fusionCup`. -/
+theorem dagger_fusionCup (n : ℕ) : dagger (fusionCup δ n) = fusionCap δ n :=
+  (dagger_eq_verticalReflectHom (m := n + 2) _).trans (verticalReflectHom_fusionCup n)
 
 /-- **Wenzl's recursion as a splitting**: `f_(n+1) ⊗ 1 = ([n + 1] / [n + 2]) p ≫ i + f_(n+2)`,
 over every commutative ring. -/
@@ -149,6 +165,22 @@ theorem fusionCup_comp_jonesWenzlHom_whiskerRight
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
     fusionCup δ n ≫ jonesWenzlHom δ (n + 1) ▷ of 1 = fusionCup δ n := by
   rw [fusionCup_def, Category.assoc, whiskerRight_comp_self h]
+
+/-- An endomorphism `g` of `of (n + 1)` next to a straight strand, followed by `p`, is `p`
+multiplied by the coefficient of the identity diagram in `g`, when `[1], …, [n + 1]` are units. -/
+theorem whiskerRight_comp_fusionCap (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k))
+    (g : (of (n + 1) : TLCat R δ) ⟶ of (n + 1)) :
+    g ▷ of 1 ≫ fusionCap δ n = g.coeff (PlanarMatching.nested (n + 1)) • fusionCap δ n := by
+  rw [fusionCap_def, ← Category.assoc, ← comp_whiskerRight, comp_jonesWenzlHom_eq_coeff_smul h,
+    MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
+
+/-- `i` followed by an endomorphism `g` of `of (n + 1)` next to a straight strand is `i` multiplied
+by the coefficient of the identity diagram in `g`, when `[1], …, [n + 1]` are units. -/
+theorem fusionCup_comp_whiskerRight (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k))
+    (g : (of (n + 1) : TLCat R δ) ⟶ of (n + 1)) :
+    fusionCup δ n ≫ g ▷ of 1 = g.coeff (PlanarMatching.nested (n + 1)) • fusionCup δ n := by
+  rw [fusionCup_def, Category.assoc, ← comp_whiskerRight, jonesWenzlHom_comp_eq_coeff_smul h,
+    MonoidalLinear.smul_whiskerRight, Linear.comp_smul]
 
 /-- **The composite through `n + 2` points**: `i ≫ p = ([n + 2] / [n + 1]) f_n`, when
 `[1], …, [n + 1]` are units. This is the partial trace of `f_(n+1)`. -/

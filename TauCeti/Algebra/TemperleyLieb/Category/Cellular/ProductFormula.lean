@@ -10,7 +10,6 @@ public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Gram
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.QuantumGroups.QuantumInteger.Indeterminate
-import Mathlib.RingTheory.Localization.FractionRing
 
 /-!
 # The Gram determinants of the Temperley–Lieb cell forms
@@ -23,16 +22,12 @@ one integral polynomial `TauCeti.TLAlg.gramPoly n k`. We compute it: with
 
 in `ℤ[X]`, where no quantum integer `[j]` with `1 ≤ j` vanishes, so that the identity determines
 the polynomial. The identity follows from the branching recursion of
-`TauCeti.Algebra.TemperleyLieb.Category.Cellular.Branching`, which over `ℤ[X]` is read in the field
-of fractions. Both the recursion, with its denominator cleared, and the product formula then hold at
-every loop value of every commutative ring. There they are weaker than the polynomial identity: at
-`δ = 0`, `n = 4` and `k = 0` both sides of the product formula vanish.
+`TauCeti.Algebra.TemperleyLieb.Category.Cellular.Branching`. The product formula then holds at every
+loop value of every commutative ring. There it is weaker than the polynomial identity: at `δ = 0`,
+`n = 4` and `k = 0` both sides vanish.
 
 ## Main results
 
-* `TauCeti.TLCat.qInt_pow_mul_det_halfGram_succ_succ`: the branching recursion over every ring.
-* `TauCeti.TLCat.det_halfGram_succ_succ`: the recursion solved for the larger determinant, when
-  `[k + 2]` is a unit.
 * `TauCeti.TLAlg.gramPoly_mul_prod_qInt`: the product formula.
 * `TauCeti.TLAlg.eq_gramPoly_iff`: the product formula determines the Gram polynomial.
 * `TauCeti.TLAlg.det_gramMatrix_cellularBasis_mul_prod_qInt`: the product formula at a loop value.
@@ -55,44 +50,6 @@ namespace TauCeti
 
 namespace TLCat
 
-/-- The branching recursion at the indeterminate loop value. -/
-private theorem qInt_pow_mul_det_halfGram_X (n k : ℕ) :
-    qInt ℤ[X] X (k + 2) ^ halfCount n (k + 2) * (halfGram (X : ℤ[X]) (n + 1) (k + 1)).det =
-      qInt ℤ[X] X (k + 3) ^ halfCount n (k + 2) *
-        ((halfGram (X : ℤ[X]) n k).det * (halfGram (X : ℤ[X]) n (k + 2)).det) := by
-  let φ := algebraMap ℤ[X] (FractionRing ℤ[X])
-  have hφ : Function.Injective φ := IsFractionRing.injective ℤ[X] (FractionRing ℤ[X])
-  have hu {j : ℕ} (hj : j ≠ 0) : IsUnit (qInt (FractionRing ℤ[X]) (φ X) j) := by
-    rw [← RingHom.map_qInt, isUnit_iff_ne_zero]
-    exact (map_ne_zero_iff φ hφ).mpr (qInt_X_ne_zero ℤ hj)
-  have h := det_halfGram_succ_succ_of_forall_isUnit (δ := φ X) n (k := k) fun j hj ↦
-    hu (by have := (Finset.mem_Icc.mp hj).1; omega)
-  refine hφ ?_
-  simp only [map_mul, map_pow, RingHom.map_qInt, RingHom.map_det, RingHom.mapMatrix_apply,
-    map_halfGram]
-  refine ((Ring.inverse_pow_mul_eq_iff_eq_mul _ _ (hu (by omega))).1 (Eq.trans ?_ h.symm)).symm
-  ring
-
-/-- **The branching recursion for the Gram determinants**, with its denominator cleared, at every
-loop value. -/
-theorem qInt_pow_mul_det_halfGram_succ_succ {R : Type*} [CommRing R] (δ : R) (n k : ℕ) :
-    qInt R δ (k + 2) ^ halfCount n (k + 2) * (halfGram δ (n + 1) (k + 1)).det =
-      qInt R δ (k + 3) ^ halfCount n (k + 2) *
-        ((halfGram δ n k).det * (halfGram δ n (k + 2)).det) := by
-  obtain ⟨φ, hφ⟩ : ∃ φ : ℤ[X] →+* R, φ X = δ := ⟨eval₂RingHom (Int.castRingHom R) δ, by simp⟩
-  simpa only [map_mul, map_pow, RingHom.map_qInt, RingHom.map_det, RingHom.mapMatrix_apply,
-    map_halfGram, hφ] using congrArg φ (qInt_pow_mul_det_halfGram_X n k)
-
-/-- **The branching recursion for the Gram determinants with defects**, when `[k + 2]` is a unit. -/
-theorem det_halfGram_succ_succ {R : Type*} [CommRing R] {δ : R} (n : ℕ) {k : ℕ}
-    (h : IsUnit (qInt R δ (k + 2))) :
-    (halfGram δ (n + 1) (k + 1)).det = (halfGram δ n k).det *
-      ((qInt R δ (k + 3) * Ring.inverse (qInt R δ (k + 2))) ^ halfCount n (k + 2) *
-        (halfGram δ n (k + 2)).det) := by
-  rw [← (Ring.inverse_pow_mul_eq_iff_eq_mul _ _ h).2
-    (qInt_pow_mul_det_halfGram_succ_succ δ n k).symm]
-  ring
-
 /-- A product of powers of consecutive quantum integers, with its first factor split off. -/
 private theorem qInt_pow_mul_prod_halfCount (a b n N : ℕ) (h : n < b + 2 * N) :
     qInt ℤ[X] X a ^ halfCount n b *
@@ -112,12 +69,9 @@ private def HasProductFormula (n k N : ℕ) : Prop :=
 
 private theorem hasProductFormula_zero (k N : ℕ) : HasProductFormula 0 k N := by
   have hdet : (halfGram (X : ℤ[X]) 0 k).det = 1 := by
-    rcases k with _ | k
-    · exact (congrArg Matrix.det (TLAlg.gramMatrix_cellularBasis_eq_halfGram (Fin.last 0))).symm
-        |>.trans (TLAlg.det_gramMatrix_cellularBasis_last X)
-    · have : IsEmpty (HalfDiagram 0 (k + 1)) := Fintype.card_eq_zero_iff.mp
-        ((card_halfDiagram 0 (k + 1)).trans (halfCount_zero_succ k))
-      exact Matrix.det_isEmpty
+    rcases k.eq_zero_or_pos with rfl | hk
+    · exact det_halfGram_self X 0
+    · exact det_halfGram_of_lt X hk
   have hc (j : ℕ) : halfCount 0 (k + 2 + 2 * j) = 0 := halfCount_eq_zero_of_lt (by omega)
   simp only [HasProductFormula, hdet, hc, pow_zero, Finset.prod_const_one, mul_one]
 
@@ -145,7 +99,7 @@ private theorem HasProductFormula.succ_succ {n k N : ℕ} (h₁ : HasProductForm
     HasProductFormula (n + 1) (k + 1) N := by
   have ha := qInt_pow_mul_prod_halfCount (k + 2) (k + 2) n N hN
   have hb := qInt_pow_mul_prod_halfCount (k + 3) (k + 2) n N hN
-  have hr := qInt_pow_mul_det_halfGram_X n k
+  have hr := qInt_pow_mul_det_halfGram_succ_succ (X : ℤ[X]) n k
   have hc (j : ℕ) : halfCount (n + 1) (k + 1 + 2 + 2 * j) =
       halfCount n (k + 2 + 2 * j) + halfCount n (k + 2 + 2 + 2 * j) := by
     rw [show k + 1 + 2 + 2 * j = k + 2 + 2 * j + 1 by omega, halfCount_succ_succ,

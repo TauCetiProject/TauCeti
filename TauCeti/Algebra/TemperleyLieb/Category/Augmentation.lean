@@ -41,7 +41,8 @@ the comparison map `TauCeti.TemperleyLieb.toTLAlg` carries one to the other
 * `TauCeti.TemperleyLieb.basisPlanarMatching_repr_nested`: the augmentation of the presented
   algebra is the coordinate at the identity diagram.
 * `TauCeti.TemperleyLieb.aug_presentedTLEquiv_symm`: the augmentation of the element of the
-  presented algebra that corresponds to a diagram.
+  presented algebra that corresponds to an element `x` of the diagram algebra is the coefficient of
+  the identity diagram in `x`.
 -/
 
 public section
@@ -174,11 +175,9 @@ theorem coeff_linearize_map_nested {n : ℕ} (f : TLDiagCat.of n ⟶ .of n) :
     ((linearize R δ).map f).coeff (PlanarMatching.nested n) =
       if f.diagram.through = n then δ ^ f.diagram.circles else 0 := by
   classical
-  have h := TLAlg.aug_diagBasis (R := R) (δ := δ) f.diagram.matching
-  rw [TLAlg.aug_apply] at h
-  rw [linearize_map, coeff_smul, smul_apply, smul_eq_mul]
-  refine (congrArg (δ ^ f.diagram.circles * ·) h).trans ?_
-  simp only [TLDiagram.matching_eq_nested_iff_through_eq, mul_ite, mul_one, mul_zero]
+  rw [linearize_map, coeff_smul, smul_apply, smul_eq_mul, coeff_diagBasis, Finsupp.single_apply,
+    if_congr (eq_comm.trans TLDiagram.matching_eq_nested_iff_through_eq) rfl rfl, mul_ite, mul_one,
+    mul_zero]
 
 end TLCat
 
