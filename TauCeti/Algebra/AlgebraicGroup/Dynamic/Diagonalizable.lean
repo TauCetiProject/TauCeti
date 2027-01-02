@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
+import Mathlib.Tactic.Group
 
 /-!
 # Dynamic subgroups of cocharacters through a diagonalizable subgroup
@@ -58,6 +59,8 @@ projective.
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff`: the point `x(a)` lies in
   `P_G(λ)` if and only if `0 ≤ ⟨α, ψ⟩` or `a = 0`.
+* `BialgHom.conjugate_cocharacter_mul_of_mem_levi`: multiplying `ψ` by a cocharacter that
+  centralizes a point does not change the conjugate of this point by `λ`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
@@ -108,6 +111,18 @@ theorem mapDomain_mem_levi_cocharacter {A : Type*} [CommRing A] [Algebra R A]
     (ψ : X →* Multiplicative ℤ) (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
     BialgHom.mapDomain π t ∈ Cocharacter.levi A (π.cocharacter ψ) :=
   (conjugatesBy_mapDomain t).mem_levi ψ.comp_id
+
+/-- Multiplying a cocharacter of `D(X)` by one that centralizes the point `g` does not change the
+conjugate of `g`. -/
+theorem conjugate_cocharacter_mul_of_mem_levi {A : Type*} [CommRing A] [Algebra R A]
+    (ψ : X →* Multiplicative ℤ) {ψ' : X →* Multiplicative ℤ} {g : WithConv (H →ₐ[R] A)}
+    (hg : g ∈ Cocharacter.levi A (π.cocharacter ψ')) :
+    Cocharacter.conjugate A (π.cocharacter (ψ * ψ')) g =
+      Cocharacter.conjugate A (π.cocharacter ψ) g := by
+  rw [Cocharacter.mem_levi_iff, Cocharacter.conjugate_apply] at hg
+  rw [Cocharacter.conjugate_apply, Cocharacter.conjugate_apply, genericPoint_cocharacter_mul]
+  conv_rhs => rw [← hg]
+  group
 
 /-- The homomorphism `D(X) → G` factors through the dynamic Levi subgroup of each cocharacter
 through `D(X)`: the functions vanishing there restrict to zero on `D(X)`. No surjectivity of `π` is

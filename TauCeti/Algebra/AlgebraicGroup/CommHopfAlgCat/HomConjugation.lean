@@ -115,20 +115,19 @@ theorem Hom.mem_stabilizer_iff_commute_universal (h : H ⟶ L)
     g ∈ MulAction.stabilizer _ h ↔
       Commute (HopfAlgebra.extendPoint H (CommAlgCat.of R L) g)
         (BialgHom.mapDomain (A := CommAlgCat.of R L) h.hom (WithConv.toConv (AlgHom.id R L))) := by
-  rw [MulAction.mem_stabilizer_iff]
-  let A := CommAlgCat.of R L
-  let s : HopfAlgebra.points (R := R) (H := L) A := WithConv.toConv (AlgHom.id R L)
-  constructor
-  · intro hg
-    exact mul_inv_eq_iff_eq_mul.mp (by rw [← Hom.mapDomain_smul_apply, hg])
-  · intro hg
-    have heval : BialgHom.mapDomain (A := A) (g • h).hom s = BialgHom.mapDomain h.hom s :=
-      (h.mapDomain_smul_apply g A s).trans (mul_inv_eq_iff_eq_mul.mpr hg.eq)
-    apply CommHopfAlgCat.hom_ext
-    apply BialgHom.ext
-    intro x
-    simpa only [BialgHom.mapDomain_apply_apply, s, WithConv.ofConv_toConv, AlgHom.id_apply] using
-      congrArg (fun p : HopfAlgebra.points (R := R) (H := H) A ↦ p.ofConv x) heval
+  -- The value of `h` at the universal point is `h` itself.
+  have hx : BialgHom.mapDomain (A := L) h.hom (WithConv.toConv (AlgHom.id R L)) =
+      WithConv.toConv h.hom.toAlgHom := by
+    rw [BialgHom.mapDomain_toConv, AlgHom.mapValue_id, MonoidHom.id_apply]
+  -- In coordinates, `g` acts on `h` by precomposition with the conjugation by `g`.
+  have hsmul : (g • h).hom.toAlgHom =
+      h.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g) := by
+    rw [smul_hom_def, hom_comp, BialgHom.comp_toAlgHom, innerConjugationIso_hom_toAlgHom]
+  rw [hx, HopfAlgebra.extendPoint_apply, ← AlgHom.mapValue_apply,
+    HopfAlgebra.commute_mapValue_iff_comp_pointConjugationAlgHom_eq, WithConv.ofConv_toConv,
+    ← hsmul]
+  exact ⟨fun hg ↦ by rw [MulAction.mem_stabilizer_iff.mp hg],
+    fun hg ↦ hom_ext (BialgHom.coe_toAlgHom_injective hg)⟩
 
 /-- A ground-ring point stabilizes an algebraic homomorphism exactly when its extensions
 commute with the image on every algebra of points. The universal source point already

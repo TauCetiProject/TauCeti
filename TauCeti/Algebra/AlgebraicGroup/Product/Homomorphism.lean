@@ -28,6 +28,8 @@ trivial, the homomorphism factors through the projection to the other factor.
 * `TauCeti.AffineGroup.Product.includeRight_comp_projectRight_comp_eq` and
   `TauCeti.AffineGroup.Product.includeLeft_comp_projectLeft_comp_eq`: a homomorphism that is
   trivial on one factor factors through the projection to the other.
+* `TauCeti.AffineGroup.Product.commute_mapDomain_of_commute`: two homomorphisms commute over every
+  algebra if they commute at the universal point of the product.
 * `TauCeti.AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`:
   two homomorphisms whose images commute are the restrictions of a unique homomorphism out of the
   product.
@@ -120,6 +122,19 @@ section OfCommute
 variable {R H₁ H₂ Q : Type*} [CommSemiring R]
 variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
 variable [Semiring Q] [_root_.Bialgebra R Q]
+
+/-- If `f y₁` and `g y₂` commute for the universal point `(y₁, y₂)` of `G₁ × G₂`, then the images of
+`f` and `g` commute over every algebra. -/
+theorem commute_mapDomain_of_commute {A : Type*} [CommSemiring A] [Algebra R A] {f : Q →ₐc[R] H₁}
+    {g : Q →ₐc[R] H₂}
+    (h : Commute
+      (BialgHom.mapDomain f (toConv (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom))
+      (BialgHom.mapDomain g (toConv (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom)))
+    (y : WithConv (H₁ →ₐ[R] A)) (z : WithConv (H₂ →ₐ[R] A)) :
+    Commute (BialgHom.mapDomain f y) (BialgHom.mapDomain g z) := by
+  convert h.map (AlgHom.mapValue (Algebra.TensorProduct.productMap y.ofConv z.ofConv)) using 1 <;>
+  · ext x
+    simp [AlgHom.mapValue_apply]
 
 /-- A homomorphism to the right factor of a product, followed by the projection to the left factor,
 is trivial. -/

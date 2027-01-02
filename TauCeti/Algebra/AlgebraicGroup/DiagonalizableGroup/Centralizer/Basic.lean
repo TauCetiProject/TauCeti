@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
-public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.TensorProduct.MapLinear
@@ -61,8 +60,6 @@ instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
   the centralizer are the kernel of the normalizer action on characters.
 * `BialgHom.ker_normalizerCharacterHom`: the same statement as an equality of subgroups of the
   rational normalizer.
-* `BialgHom.toCentralizer`: the factorization `D(X) → Z_G(D(X))` of `D(X) → G`, for an arbitrary
-  homomorphism, with central image (`BialgHom.isCentralPoint_toCentralizer`).
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective`: an injective map of
   character groups preserves the centralizer.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_shrink_comp`: the case of a small model of the
@@ -290,43 +287,6 @@ instance normal_centralizerPointsSubgroup_subgroupOf_normalizerPoints
     [ConnectedSpace (PrimeSpectrum R)] (hπ : Function.Surjective π) :
     ((centralizerPointsSubgroup π (CommAlgCat.of R R)).subgroupOf (normalizerPoints π hπ)).Normal :=
   ker_normalizerCharacterHom π hπ ▸ (normalizerCharacterHom π hπ).normal_ker
-
-/-! ## The factorization through the centralizer -/
-
-/-- The homomorphism `D(X) → Z_G(D(X))` through which the homomorphism `D(X) → G` with coordinate
-map `π` factors, as the map induced by `π` on the coordinate ring of the centralizer. -/
-noncomputable def toCentralizer :
-    H ⧸ (centralizerHopfIdeal π).toIdeal →ₐc[R] MonoidAlgebra R X :=
-  Bialgebra.Quotient.liftBialgHom _ π (centralizerHopfIdeal_toIdeal_le_ker π)
-
-/-- `π.toCentralizer` sends the class of `h` to `π h`. -/
-@[simp]
-theorem toCentralizer_mk (h : H) :
-    toCentralizer π (Ideal.Quotient.mk (centralizerHopfIdeal π).toIdeal h) = π h :=
-  Bialgebra.Quotient.liftBialgHom_mk ..
-
-/-- Composing `D(X) → Z_G(D(X))` with the inclusion of the centralizer gives `D(X) → G`. -/
-@[simp]
-theorem toCentralizer_comp_mkBialgHom :
-    (toCentralizer π).comp (Bialgebra.Quotient.mkBialgHom (centralizerHopfIdeal π).toIdeal) = π :=
-  Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
-
-/-- **`D(X)` is central in its centralizer.** -/
-theorem isCentralPoint_toCentralizer :
-    HopfAlgebra.IsCentralPoint (toConv (toCentralizer π).toAlgHom) := by
-  let q := Bialgebra.Quotient.mkBialgHom (R := R) (centralizerHopfIdeal π).toIdeal
-  rw [HopfAlgebra.isCentralPoint_def]
-  intro B _ _ φ h
-  have hq : (centralizerHopfIdeal π).toIdeal ≤
-      RingHom.ker ((mapDomain q h).ofConv : H →+* B) := fun x hx ↦ by
-    simp [q, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2 hx]
-  have hc := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hq (.id R B) (toConv φ)
-  have hφ : mapDomain π (toConv φ) =
-      mapDomain q (AlgHom.mapValue φ (toConv (toCentralizer π).toAlgHom)) := by
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    simp [q, AlgHom.mapValue_apply]
-  rw [hφ, AlgHom.mapValue_id, MonoidHom.id_apply, commute_iff_eq, ← map_mul, ← map_mul] at hc
-  exact (mapDomain_injective_of_surjective q (Bialgebra.Quotient.mkBialgHom_surjective _) hc).symm
 
 /-! ## Composites `D(Y) → D(X) → G` -/
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.Borel
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
 
 /-!
 # Nagata's theorem: smooth connected linearly reductive groups in characteristic `p` are tori

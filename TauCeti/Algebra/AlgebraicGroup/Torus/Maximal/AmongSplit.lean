@@ -165,13 +165,9 @@ theorem IsMaximalTorus.isMaximalSplitTorus {I : HopfIdeal k H.obj} (hI : IsMaxim
 are reversed. -/
 theorem exists_isMaximalSplitTorus_le {I : HopfIdeal k H.obj}
     (hI : splitTorusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
-    ∃ J ≤ I, IsMaximalSplitTorus k H.obj J := by
-  obtain ⟨J, ⟨hJ, hJI⟩, hmin⟩ := exists_minimal_of_smooth_of_connected
-    (fun J : HopfIdeal k H ↦
-      splitTorusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ J ≤ I)
-    (fun hJ ↦ hJ.1.torus.smooth)
-    (fun hJ ↦ (hJ.1.torus.geometricallyConnected).connectedSpace) ⟨I, hI, le_rfl⟩
-  exact ⟨J, hJI, hJ, fun L hL hLJ ↦ hmin ⟨hL, hLJ.trans hJI⟩ hLJ⟩
+    ∃ J ≤ I, IsMaximalSplitTorus k H.obj J :=
+  exists_minimal_le_of_smooth_of_connected _ (fun hJ ↦ hJ.torus.smooth)
+    (fun hJ ↦ hJ.torus.geometricallyConnected.connectedSpace) hI
 
 /-- **Every homomorphism from a split torus factors through a maximal split torus.** Let `f` present
 a homomorphism `D(Y) → G` from a split torus. Then there are a maximal split torus `D(ℤⁿ)` of `G`,
