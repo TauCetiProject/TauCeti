@@ -37,8 +37,9 @@ By `TauCeti.SplitMaximalTorus.RootGroups.unipotentAlgEquiv` the two outer factor
 cell is the dynamic big cell
 `U(-ψ) × Z(ψ) × U(ψ)`, whose multiplication map is an open immersion. The identification
 with the dynamic big cell does not need smoothness, only that the cotangent space at the identity is
-projective. The uniqueness of the factorization and the description of the points of the open cell
-need neither smoothness nor connectedness.
+projective. The uniqueness of the factorization and the description of the points that factor
+through the multiplication map need neither smoothness nor connectedness, and `⟨α_i, ψ⟩` may be
+zero.
 
 ## Main declarations
 
@@ -47,10 +48,11 @@ need neither smoothness nor connectedness.
 * `TauCeti.SplitMaximalTorus.RootGroups.toConv_comp_openCellCoordinateMap`: its value on points.
 * `TauCeti.SplitMaximalTorus.RootGroups.baseChange_openCellCoordinateMap`: its compatibility with
   base change.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootProd_mul_mapDomain_mul_rootProd_inj`: the factors of a
-  point of the open cell are unique.
-* `TauCeti.SplitMaximalTorus.RootGroups.exists_comp_openCellCoordinateMap_eq_iff`: the points of the
-  open cell are the products of points of `U(-ψ)`, `T` and `U(ψ)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootProd_mul_mapDomain_mul_rootProd_inj`: in a product of
+  root group points for distinct roots that pair negatively with `ψ`, a point of `T` and root group
+  points for distinct roots that pair positively, the parameters and the point of `T` are unique.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_comp_openCellCoordinateMap_eq_iff`: the points that
+  factor through the multiplication map are the products of points of `U(-ψ)`, `T` and `U(ψ)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.isOpenImmersion_specMap_openCellCoordinateMap`: the
   multiplication map is an open immersion.
 * `TauCeti.SplitMaximalTorus.RootGroups.range_specMap_openCellCoordinateMap`: its image does not
@@ -69,6 +71,7 @@ need neither smoothness nor connectedness.
 public section
 
 open AlgebraicGeometry CategoryTheory TauCeti.Cocharacter WithConv
+open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv)
 open scoped TensorProduct
 
 universe u v w
@@ -81,7 +84,7 @@ variable {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {A : Type*} [CommRi
 variable {m n : ℕ} {f : Fin m → ι} {e : Fin n → ι}
   {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
 
-/-! ### The multiplication map -/
+/-! ### The coordinate map of multiplication -/
 
 variable (R r m n) in
 /-- The coordinate ring of `𝔸ᵐ × T × 𝔸ⁿ`, for a split torus `T` of rank `r`. -/
@@ -96,34 +99,34 @@ variable [Algebra.FiniteType R H] {T : SplitMaximalTorus R H r} (D : T.RootGroup
 
 variable (f e) in
 /-- **The coordinate map of the open cell**: the homomorphism of coordinate rings of the map
-`𝔸ᵐ × T × 𝔸ⁿ → G` that sends `(a, t, b)` to `x_{f 0}(a_0) x_{f 1}(a_1) ⋯ t x_{e 0}(b_0) ⋯`. -/
+`𝔸ᵐ × T × 𝔸ⁿ → G` that sends `(a, t, b)` to `x_{f 0}(a_0) x_{f 1}(a_1) ⋯ t x_{e 0}(b_0) ⋯`. It is
+defined for all lists `f` and `e` of roots. For the hypotheses under which the map is an open
+immersion, see `isOpenImmersion_specMap_openCellCoordinateMap`. -/
 noncomputable def openCellCoordinateMap : H →ₐ[R] OpenCellRing R r m n :=
-  (Algebra.TensorProduct.map ((Algebra.TensorProduct.map (D.rootProdCoordinateMap f)
-    T.coordinateMap.hom.toAlgHom).comp (Bialgebra.comulAlgHom R H))
-      (D.rootProdCoordinateMap e)).comp (Bialgebra.comulAlgHom R H)
+  (D.rootProdCoordinateMap f).tripleCoordinateMap T.coordinateMap.hom.toAlgHom
+    (D.rootProdCoordinateMap e)
 
-/-- The coordinate map of the open cell is comultiplication, then comultiplication on the left
-factor, followed by restriction to the three factors. -/
-theorem openCellCoordinateMap_apply (h : H) :
-    D.openCellCoordinateMap f e h =
-      Algebra.TensorProduct.map ((Algebra.TensorProduct.map (D.rootProdCoordinateMap f)
-        T.coordinateMap.hom.toAlgHom).comp (Bialgebra.comulAlgHom R H)) (D.rootProdCoordinateMap e)
-          (Coalgebra.comul (R := R) h) := (rfl)
+/-- The coordinate map of the open cell is the triple coordinate map of the two ordered products of
+root groups and the inclusion of `T`. -/
+theorem openCellCoordinateMap_eq_tripleCoordinateMap :
+    D.openCellCoordinateMap f e =
+      (D.rootProdCoordinateMap f).tripleCoordinateMap T.coordinateMap.hom.toAlgHom
+        (D.rootProdCoordinateMap e) := by
+  rw [openCellCoordinateMap]
 
-/-- **The open cell on points.** Composing a point `φ` of `𝔸ᵐ × T × 𝔸ⁿ` with the coordinate map of
-the open cell multiplies, in the point group of `G`, the ordered products of root group points at
-the two affine factors of `φ` and the point of `T` given by its middle factor. -/
+/-- **The multiplication map on points.** Composing a point `φ` of `𝔸ᵐ × T × 𝔸ⁿ` with
+`openCellCoordinateMap` multiplies, in the point group of `G`, the ordered products of root group
+points at the two affine factors of `φ` and the point of `T` given by its middle factor. -/
 theorem toConv_comp_openCellCoordinateMap (φ : OpenCellRing R r m n →ₐ[R] A) :
     toConv (φ.comp (D.openCellCoordinateMap f e)) =
       D.rootProd f (fun k ↦ φ ((.X k ⊗ₜ 1) ⊗ₜ 1)) *
         T.coordinateMap.hom.mapDomain (toConv ((φ.comp Algebra.TensorProduct.includeLeft).comp
           Algebra.TensorProduct.includeRight)) *
         D.rootProd e (fun k ↦ φ (1 ⊗ₜ .X k)) := by
-  rw [openCellCoordinateMap, AlgHom.toConv_comp_map_comp_comulAlgHom,
-    AlgHom.toConv_comp_map_comp_comulAlgHom, toConv_comp_rootProdCoordinateMap,
-    toConv_comp_rootProdCoordinateMap, BialgHom.mapDomain_apply]
-  simp only [Function.comp_def, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply]
+  rw [openCellCoordinateMap_eq_tripleCoordinateMap, AlgHom.toConv_comp_tripleCoordinateMap,
+    BialgHom.mapDomain_apply, ofConv_toConv]
+  simp only [toConv_comp_rootProdCoordinateMap, Function.comp_def, AlgHom.comp_apply,
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
 
 /-! ### Base change -/
 
@@ -160,44 +163,39 @@ of `G_S` it is the scalar extension of the coordinate map for `G`. -/
 theorem baseChange_openCellCoordinateMap (s : S) (h : H) :
     (D.baseChange S).openCellCoordinateMap f e (s ⊗ₜ[R] h) =
       s • openCellRingMap R r m n S (D.openCellCoordinateMap f e h) := by
-  -- At every point `φ` of the cell of `G_S` both sides are the product of the same three points.
-  suffices key : ∀ (A : Type u) [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
-      (φ : OpenCellRing S r m n →ₐ[S] A),
-      φ ((D.baseChange S).openCellCoordinateMap f e (s ⊗ₜ[R] h)) =
-        s • φ (openCellRingMap R r m n S (D.openCellCoordinateMap f e h)) from
-    key (OpenCellRing S r m n) (.id S _)
-  intro A _ _ _ _ φ
-  let φ' := (φ.restrictScalars R).comp (openCellRingMap R r m n S)
-  have hφ' x : φ' x = φ (openCellRingMap R r m n S x) := by simp [φ']
-  have hf k : φ' ((.X k ⊗ₜ 1) ⊗ₜ 1) = φ ((.X k ⊗ₜ 1) ⊗ₜ 1) := by
-    rw [hφ', openCellRingMap_tmul]
-    simp
-  have he k : φ' (1 ⊗ₜ .X k) = φ (1 ⊗ₜ .X k) := by
-    rw [hφ', Algebra.TensorProduct.one_def, openCellRingMap_tmul]
-    simp [Algebra.TensorProduct.one_def]
-  have ht : (T.baseChange S).coordinateMap.hom.mapDomain (toConv ((φ.comp
-      Algebra.TensorProduct.includeLeft).comp Algebra.TensorProduct.includeRight)) =
-      AlgHom.baseChangePointsMulEquiv (K := S) (T.coordinateMap.hom.mapDomain
-        (toConv ((φ'.comp Algebra.TensorProduct.includeLeft).comp
-          Algebra.TensorProduct.includeRight))) := by
-    ext x
-    have hx : φ' ((1 ⊗ₜ T.coordinateMap.hom x) ⊗ₜ 1) = _ :=
-      (hφ' _).trans (congrArg φ (openCellRingMap_tmul S _ _ _))
-    simp [hx, BialgHom.mapDomain_apply]
-  have h₁ := (D.baseChange S).toConv_comp_openCellCoordinateMap (f := f) (e := e) φ
-  have h₂ := D.toConv_comp_openCellCoordinateMap (f := f) (e := e) φ'
-  simp only [hf, he] at h₂
-  rw [ht, baseChange_rootProd, baseChange_rootProd, ← map_mul, ← map_mul, ← h₂] at h₁
-  simpa [hφ'] using congr(($h₁).ofConv (s ⊗ₜ h))
+  let g₁ (k : ℕ) := (MvPolynomial.algebraTensorAlgEquiv (σ := Fin k) R S).toAlgHom
+  let g₂ := (MonoidAlgebra.scalarTensorBialgEquiv
+    (G := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) R S).toBialgHom.toAlgHom
+  -- The coordinate ring of the base change is `S ⊗[R] H`, so pure tensors determine its maps.
+  have h₁ {k : ℕ} (e : Fin k → ι) : (D.baseChange S).rootProdCoordinateMap e =
+      (g₁ k).comp (Algebra.TensorProduct.map (.id S S) (D.rootProdCoordinateMap e)) :=
+    Algebra.TensorProduct.ext' fun s x ↦
+      (D.baseChange_rootProdCoordinateMap e S s x).trans (by simp [g₁])
+  have h₂ : (T.baseChange S).coordinateMap.hom.toAlgHom =
+      g₂.comp (Algebra.TensorProduct.map (.id S S) T.coordinateMap.hom.toAlgHom) := by
+    simp only [g₂, hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
+      BialgHom.comp_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom]
+  have h₃ : (Algebra.TensorProduct.map (Algebra.TensorProduct.map (g₁ m) g₂) (g₁ n)).comp
+      ((Algebra.TensorProduct.map (baseChangeTensorAlgEquiv R S _ _).toAlgHom (.id S _)).comp
+        (baseChangeTensorAlgEquiv R S _ _).toAlgHom) =
+      AlgHom.liftEquiv R S _ _ (openCellRingMap R r m n S) :=
+    Algebra.TensorProduct.ext_ring <| AlgHom.toLinearMap_injective <|
+      TensorProduct.ext_threefold fun p t q ↦ by
+        simpa [g₁, g₂] using (openCellRingMap_tmul S p t q).symm
+  simp only [openCellCoordinateMap_eq_tripleCoordinateMap, h₁, h₂, AlgHom.tripleCoordinateMap_comp,
+    AlgHom.tripleCoordinateMap_baseChange]
+  rw [← AlgHom.comp_assoc, h₃]
+  simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.liftEquiv_tmul,
+    AlgHom.id_apply]
 
 end BaseChange
 
 /-! ### Points -/
 
-/-- **The factorization of a point of the open cell is unique.** Let the roots `α_{f k}` be distinct
-and pair negatively with `ψ`, and let the roots `α_{e k}` be distinct and pair positively with `ψ`.
-Then a product of root group points for `f`, a point of `T` and root group points for `e` determines
-the parameters of the root group points and the point of `T`. -/
+/-- **The factorization into root group points and a point of `T` is unique.** Let the roots
+`α_{f k}` be distinct and pair negatively with `ψ`, and let the roots `α_{e k}` be distinct and pair
+positively with `ψ`. Then a product of root group points for `f`, a point of `T` and root group
+points for `e` determines the parameters of the root group points and the point of `T`. -/
 theorem rootProd_mul_mapDomain_mul_rootProd_inj (hf : Function.Injective f)
     (hneg : ∀ k, DiagonalizableGroup.pairing (.ofAdd (P.root (f k))) ψ < 0)
     (he : Function.Injective e)
@@ -221,10 +219,12 @@ theorem rootProd_mul_mapDomain_mul_rootProd_inj (hf : Function.Injective f)
     BialgHom.mapDomain_injective_of_surjective _ T.surjective h₂, D.rootProd_injective he hpos h₃⟩
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-/-- **The points of the open cell**, with values in any `R`-algebra, are the products of a point of
-`U(-ψ)`, a point of `T` and a point of `U(ψ)`. Here `f` lists the roots that pair negatively with
-`ψ`, and `e` those that pair positively, each once. The description does not depend on the
-orders. -/
+/-- **Points that factor through the multiplication map.** A point of `G` with values in a
+commutative `R`-algebra factors through `openCellCoordinateMap` if and only if it is the ordered
+product of a point of `U(-ψ)`, a point of `T` and a point of `U(ψ)`. Here `f` lists the roots that
+pair negatively with `ψ`, and `e` those that pair positively, each once, and the cotangent space of
+`G` at the identity is projective. Roots may pair to zero with `ψ`. For the hypotheses under which
+the multiplication map is an open immersion, see `isOpenImmersion_specMap_openCellCoordinateMap`. -/
 theorem exists_comp_openCellCoordinateMap_eq_iff
     (hf : Set.BijOn f .univ {i | DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ < 0})
     (he : Set.BijOn e .univ {i | 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ})
@@ -235,17 +235,21 @@ theorem exists_comp_openCellCoordinateMap_eq_iff
           v * T.coordinateMap.hom.mapDomain t * u = toConv g := by
   have hf' : Set.BijOn f .univ {i | 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ⁻¹} := by
     simpa [DiagonalizableGroup.pairing_inv_right] using hf
+  -- The points that factor are the products of three points pulled back to the factors. A point of
+  -- affine space is evaluation at its coordinates, so the outer two are products of root groups.
+  rw [openCellCoordinateMap_eq_tripleCoordinateMap, AlgHom.exists_comp_tripleCoordinateMap_eq_iff]
   simp_rw [← BialgHom.cocharacter_inv, D.mem_unipotent_iff_exists_rootProd he,
     D.mem_unipotent_iff_exists_rootProd hf']
-  constructor
-  · rintro ⟨φ, rfl⟩
-    rw [toConv_comp_openCellCoordinateMap]
-    exact ⟨_, ⟨_, rfl⟩, _, _, ⟨_, rfl⟩, rfl⟩
-  · rintro ⟨_, ⟨a, rfl⟩, t, _, ⟨b, rfl⟩, h⟩
-    refine ⟨Algebra.TensorProduct.lift (Algebra.TensorProduct.lift (MvPolynomial.aeval a) t.ofConv
-      fun _ _ ↦ .all _ _) (MvPolynomial.aeval b) fun _ _ ↦ .all _ _, ?_⟩
-    rw [← toConv_injective.eq_iff, toConv_comp_openCellCoordinateMap, ← h]
-    simp
+  have hX {l : ℕ} (a : Fin l → A) : MvPolynomial.aevalEquiv (Fin l) R A a ∘ .X = a := by
+    ext; simp
+  have hT (t) : T.coordinateMap.hom.mapDomain (A := A) (toConv t) =
+      toConv (t.comp T.coordinateMap.hom.toAlgHom) := by
+    rw [BialgHom.mapDomain_apply, ofConv_toConv]
+  -- First replace `v` and `u` by products of root group points. The second call can then turn the
+  -- other quantifiers, over parameters and points of `T`, into quantifiers over algebra maps.
+  simp only [exists_exists_eq_and]
+  simp only [(MvPolynomial.aevalEquiv _ R A).surjective.exists, toConv_surjective.exists,
+    toConv_comp_rootProdCoordinateMap, hX, hT]
 
 end FiniteType
 
@@ -304,36 +308,22 @@ theorem openCellAlgEquiv_tripleBigCellCoordinateMap (h : H) :
     D.openCellAlgEquiv hconn hψ hf he
       ((T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap h) =
       D.openCellCoordinateMap f e h := by
-  let E : (T.coordinateMap.hom.cocharacter ψ).TripleBigCellRing →ₐ[R] OpenCellRing R r m n :=
-    (D.openCellAlgEquiv hconn hψ hf he).toAlgHom
-  suffices E.comp (T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap =
-    D.openCellCoordinateMap f e from congr($this h)
-  -- Both sides are products of three points, which agree on the images of functions on `G`.
-  have hE (x y z : H) := D.openCellAlgEquiv_mk_tmul_mk_tmul_mk hconn hψ hf he x y z
-  have h₁ := (T.coordinateMap.hom.cocharacter ψ).toConv_comp_tripleBigCellCoordinateMap
-    (A := OpenCellRing R r m n) E
-  have h₂ := D.toConv_comp_openCellCoordinateMap (A := OpenCellRing R r m n) (f := f) (e := e)
-    (.id R _)
-  have hf₂ : (fun k ↦ AlgHom.id R (OpenCellRing R r m n) ((MvPolynomial.X k ⊗ₜ 1) ⊗ₜ 1)) =
-      (Algebra.TensorProduct.includeLeft.comp Algebra.TensorProduct.includeLeft :
-        _ →ₐ[R] OpenCellRing R r m n) ∘ MvPolynomial.X := by
-    ext1 k
-    simp
-  have he₂ : (fun k ↦ AlgHom.id R (OpenCellRing R r m n) (1 ⊗ₜ MvPolynomial.X k)) =
-      (Algebra.TensorProduct.includeRight : _ →ₐ[R] OpenCellRing R r m n) ∘ MvPolynomial.X := by
-    ext1 k
-    simp
-  rw [AlgHom.id_comp, hf₂, he₂, ← toConv_comp_rootProdCoordinateMap,
-    ← toConv_comp_rootProdCoordinateMap] at h₂
-  refine toConv_injective (h₁.trans (.trans ?_ h₂.symm))
-  congr 1
-  · congr 1
-    · ext x
-      simpa [E] using hE x 1 1
-    · ext x
-      simpa [E] using hE 1 x 1
-  · ext x
-    simpa [E, Algebra.TensorProduct.one_def] using hE 1 1 x
+  -- Both sides factor through the triple coordinate map of three copies of `H`.
+  have hE : (D.openCellAlgEquiv hconn hψ hf he).toAlgHom.comp
+      (Algebra.TensorProduct.map (Algebra.TensorProduct.map
+        (Bialgebra.Quotient.mkBialgHom _).toAlgHom (Bialgebra.Quotient.mkBialgHom _).toAlgHom)
+          (Bialgebra.Quotient.mkBialgHom _).toAlgHom) =
+      Algebra.TensorProduct.map (Algebra.TensorProduct.map (D.rootProdCoordinateMap f)
+        T.coordinateMap.hom.toAlgHom) (D.rootProdCoordinateMap e) :=
+    -- On `x ⊗ y ⊗ z` both composites are the two sides of `openCellAlgEquiv_mk_tmul_mk_tmul_mk`.
+    AlgHom.toLinearMap_injective <| TensorProduct.ext_threefold <|
+      D.openCellAlgEquiv_mk_tmul_mk_tmul_mk hconn hψ hf he
+  have h₁ := AlgHom.tripleCoordinateMap_eq_map_comp (D.rootProdCoordinateMap f)
+    T.coordinateMap.hom.toAlgHom (D.rootProdCoordinateMap e)
+  have h₂ := (T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap_eq_tripleCoordinateMap
+  rw [AlgHom.tripleCoordinateMap_eq_map_comp] at h₂
+  rw [h₂, openCellCoordinateMap_eq_tripleCoordinateMap, h₁, ← hE]
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
 
 include hconn hψ hf he
 
