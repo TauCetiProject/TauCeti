@@ -11,7 +11,7 @@ public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.ExpNegHyperbola
 import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.Probability.MarkovChain.DirichletForm
 import TauCeti.Probability.Moments.Variance
 
