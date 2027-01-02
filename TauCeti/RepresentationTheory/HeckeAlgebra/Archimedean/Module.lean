@@ -347,8 +347,8 @@ private theorem exists_apply_eq (φ : Module.Dual ℂ (archimedeanHeckeAlgebra I
     (mem_archimedeanHeckeAlgebra_iff.1 T.property).2.1
   obtain ⟨g, hg, h⟩ := Module.Dual.exists_mem_span_eqOn φ'
     (S := LinearMap.range (eval (I := I) (G := G)))
-    (fun R hR ↦ (exists_eval_ne_zero hR).imp' eval fun F hF ↦ ⟨⟨F, rfl⟩, hF⟩)
     (Submodule.span ℂ (Set.range fun k ↦ ((leftTranslation I G).comp K.subtype) k T) ⊔ ℂ ∙ ↑S)
+    fun R _ hR ↦ (exists_eval_ne_zero hR).imp' eval fun F hF ↦ ⟨⟨F, rfl⟩, hF⟩
   rw [Submodule.span_eq] at hg
   obtain ⟨F, rfl⟩ := hg
   refine ⟨F, ?_, fun k ↦ ?_⟩

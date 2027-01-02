@@ -449,11 +449,10 @@ private theorem exists_hyperplane_system_and_basepoint [Finite σ]
       (LinearMap.mem_ker.mpr h0')
 
 /-- Every hyperplane `ker φ` (`φ ∈ Φ`) and every span-plus-codimension-2 subspace
-`span {p₁} ⊔ (ker φ₁ ⊓ ker φ₂)` (`ker φ₁ ≠ ker φ₂`) is a proper subspace when `p₁` avoids `Φ`. -/
+`span {p₁} ⊔ (ker φ₁ ⊓ ker φ₂)` (`ker φ₁ ≠ ker φ₂`) is a proper subspace. -/
 private theorem hyperplane_or_pair_ne_top
     {Φ eqFuncs : Finset (Module.Dual ℚ (σ → ℚ))}
-    (heq_sub : eqFuncs ⊆ Φ) (hΦ_ne_zero : ∀ φ ∈ Φ, φ ≠ 0)
-    {p₁ : σ → ℚ} (hp₁_out : ∀ φ ∈ Φ, φ p₁ ≠ 0) :
+    (heq_sub : eqFuncs ⊆ Φ) (hΦ_ne_zero : ∀ φ ∈ Φ, φ ≠ 0) (p₁ : σ → ℚ) :
     ∀ K ∈ (Φ.image LinearMap.ker) ∪
       (((eqFuncs.image LinearMap.ker ×ˢ eqFuncs.image LinearMap.ker).filter
           fun P => P.fst ≠ P.snd).image fun P =>
@@ -467,9 +466,8 @@ private theorem hyperplane_or_pair_ne_top
     obtain ⟨h12, hne⟩ := Finset.mem_filter.mp hP
     obtain ⟨φ₁, hφ₁, rfl⟩ := Finset.mem_image.mp (Finset.mem_product.mp h12).left
     obtain ⟨φ₂, hφ₂, rfl⟩ := Finset.mem_image.mp (Finset.mem_product.mp h12).right
-    exact Module.Dual.span_sup_inf_ker_ne_top hne
-      (LinearMap.mem_ker.not.mpr (hp₁_out φ₁ (heq_sub hφ₁)))
-      (LinearMap.mem_ker.not.mpr (hp₁_out φ₂ (heq_sub hφ₂)))
+    exact Module.Dual.span_sup_inf_ker_ne_top
+      (hΦ_ne_zero φ₁ (heq_sub hφ₁)) (hΦ_ne_zero φ₂ (heq_sub hφ₂)) hne p₁
 
 /-- Perturb `g • p₁` into a point `q₁ ∈ g • C` whose segment to `p₁` meets at most one
 coordinate-equality hyperplane at a time. -/
@@ -503,7 +501,7 @@ private theorem exists_generic_endpoint [Finite σ]
       Submodule.span ℚ {p₁} ⊔ (P.fst ⊓ P.snd)
   let ℬ : Finset (Submodule ℚ (σ → ℚ)) := ℋ ∪ pairSubs
   have hℬ_ne_top : ∀ K ∈ ℬ, K ≠ ⊤ :=
-    hyperplane_or_pair_ne_top heq_sub hΦ_ne_zero hp₁_out
+    hyperplane_or_pair_ne_top heq_sub hΦ_ne_zero p₁
   -- 2. Verify strict positivity of the coordinate and `g`-translated cone functionals at `q₀`.
   let Lpos : Finset (Module.Dual ℚ (σ → ℚ)) :=
     (Finset.univ.image fun i : σ => (LinearMap.proj i : (σ → ℚ) →ₗ[ℚ] ℚ)) ∪

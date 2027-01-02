@@ -234,10 +234,10 @@ theorem exists_isDistributionFrameOn_kerDistribution [FiniteDimensional ℝ E] {
       Submodule.span ℝ (range fun i ↦ Y i y) = α.kerDistribution y := by
     have hf (v : TangentSpace I y) := degreeOneEquiv_coe_apply α y v
     have hFy := hF.linearIndependent hy.1
-    have hjy : (degreeOneEquiv α y : TangentSpace I y →ₗ[ℝ] ℝ) (F j y) ≠ 0 := by
-      rw [hf]
-      exact hy.2
-    have h := Module.Dual.span_sub_div_smul_eq_ker _ hFy (Fintype.card_fin _) hjy
+    have hjy : (degreeOneEquiv α y : TangentSpace I y →ₗ[ℝ] ℝ) (F j y) ≠ 0 :=
+      (hf _).trans_ne hy.2
+    have h := Module.Dual.span_sub_div_smul_eq_ker _
+      (hFy.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)) hjy
     have h' := Module.Dual.linearIndependent_sub_div_smul
       (degreeOneEquiv α y : TangentSpace I y →ₗ[ℝ] ℝ) hFy j
     simp only [hf, ← kerDistribution_def] at h h'

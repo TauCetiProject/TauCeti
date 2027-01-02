@@ -147,7 +147,8 @@ functionals. The scalars of `V` may be a larger field than that of the manifold.
 theorem contMDiffWithinAt_dual_apply_of_forall_mem (hS : ∀ v ≠ 0, ∃ ℓ ∈ S, ℓ v ≠ 0)
     (hg : ∀ ℓ ∈ S, ContMDiffWithinAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) s x) (ℓ : Dual 𝕜' V) :
     ContMDiffWithinAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) s x := by
-  obtain ⟨ℓ', hℓ', h⟩ := ℓ.exists_mem_span_eqOn hS (Submodule.span 𝕜' (Set.range g))
+  obtain ⟨ℓ', hℓ', h⟩ :=
+    ℓ.exists_mem_span_eqOn (Submodule.span 𝕜' (Set.range g)) fun v _ hv ↦ hS v hv
   rw [← funext fun y ↦ h (Submodule.subset_span ⟨y, rfl⟩)]
   clear h
   induction hℓ' using Submodule.span_induction with

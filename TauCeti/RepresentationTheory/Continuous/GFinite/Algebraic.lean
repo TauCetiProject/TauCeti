@@ -97,7 +97,8 @@ theorem of_separating [Field 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
   isGFinite := hfin
   continuous_dual_apply f v := by
     have := (ρ.isGFinite_iff v).1 (hfin v)
-    obtain ⟨f', hf', h⟩ := f.exists_mem_span_eqOn hS (Submodule.span 𝕜 (Set.range fun g ↦ ρ g v))
+    obtain ⟨f', hf', h⟩ :=
+      f.exists_mem_span_eqOn (Submodule.span 𝕜 (Set.range fun g ↦ ρ g v)) fun w _ hw ↦ hS w hw
     simp only [← h (Submodule.subset_span (Set.mem_range_self _))]
     clear h
     induction hf' using Submodule.span_induction with
