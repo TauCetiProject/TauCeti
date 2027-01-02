@@ -63,13 +63,8 @@ theorem flat_restrictedMvPowerSeriesSubring :
   have : CompleteSpace I := (isClosed_of_isNoetherian I).completeSpace_coe
   have : Module.Finite A I := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian I)
   have : IsModuleTopology A I := IsTateRing.isModuleTopology
-  have hι : ContinuousAt (I.subtype : I → A) 0 := continuous_subtypeVal.continuousAt
-  intro x y hxy
-  apply (restrictedMvPowerSeriesBaseChange_bijective (k := k) (A := A) (M := I)).injective
-  apply restrictedMvPowerSeriesSubmoduleMap_injective (k := k) I.subtype hι I.injective_subtype
-  rw [restrictedMvPowerSeriesSubmoduleMap_baseChange,
-    restrictedMvPowerSeriesSubmoduleMap_baseChange]
-  exact congrArg _ hxy
+  exact rTensor_restrictedMvPowerSeriesSubring_injective continuous_subtypeVal.continuousAt
+    I.injective_subtype restrictedMvPowerSeriesBaseChange_bijective.injective
 
 /-- **`A⟨T₁, …, Tₖ⟩` is faithfully flat over a complete noetherian Tate ring** (Wedhorn,
 Lemma 8.31(1)). -/

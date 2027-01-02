@@ -9,8 +9,9 @@ public import TauCeti.RingTheory.Huber.DenseSubmodule
 public import TauCeti.Topology.Algebra.Module.Noetherian
 public import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 public import Mathlib.Algebra.Exact.Basic
-import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
@@ -20,10 +21,12 @@ A submodule of a complete, metrisable module over a complete Tate ring whose top
 is module-finite is itself closed. This is Bosch–Güntzer–Remmert §3.7.2/1 in its closure form. It
 gives the *only if* direction of Wedhorn's Proposition 6.17, that every submodule of a noetherian
 module is closed; with the converse `TauCeti.isNoetherian_of_forall_isClosed`
-this file proves Proposition 6.17 in both directions. Its consequence for a
-noetherian ring — every submodule of a finitely generated module is closed — is what makes a finite
-presentation of a finite module *strict*, which is the form in which Wedhorn's Remark 8.29 consumes
-Proposition 6.18(2).
+this file proves Proposition 6.17 in both directions.
+
+A finite presentation of a module is *strict* as soon as the module is Hausdorff for its module
+topology, because its relations then form a closed submodule. This is the form in which Wedhorn's
+Remark 8.29 consumes Proposition 6.18(2). Over a noetherian ring every finite module is such a
+module.
 
 The proof is one application of `TauCeti.Huber.eq_top_of_dense_of_module_finite`, made inside the
 closure `N.topologicalClosure` rather than inside the ambient module. That closure is closed in a
@@ -43,10 +46,10 @@ the closure, that is `N.topologicalClosure = N`, and `N` is closed because its c
   Hausdorff first-countable module over a complete Tate ring is noetherian exactly when all of its
   submodules are closed. The ring specialization assumes a Hausdorff ring. The converse direction is
   `TauCeti.isNoetherian_of_forall_isClosed`.
-* `TauCeti.Huber.IsTateRing.exists_presentation_isStrictMap_isOpenMap`: over a complete
-  noetherian Tate ring, a finite module with its module topology has a presentation
-  `Aⁿ →[u] Aᵐ →[p] M → 0` with `u` strict and `p` open — Wedhorn's Remark 8.29's use of
-  Proposition 6.18(2).
+* `TauCeti.Huber.IsTateRing.exists_presentation_isStrictMap_isOpenMap`: over a complete Hausdorff
+  Tate ring, a finitely presented module that is Hausdorff for its module topology has a
+  presentation `Aⁿ →[u] Aᵐ →[p] M → 0` with `u` strict and `p` open — Wedhorn's Remark 8.29's use
+  of Proposition 6.18(2).
 
 ## References
 
@@ -150,44 +153,40 @@ theorem isNoetherianRing_iff_forall_isClosed [T0Space A] :
   have : (𝓤 A).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
   isNoetherian_iff_forall_isClosed
 
-section ModuleFinite
+section FinitePresentation
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-  [T0Space A] [NonarchimedeanRing A] [IsTateRing A]
-  [IsNoetherianRing A]
-  {M : Type*} [AddCommGroup M] [Module A M] [Module.Finite A M] [TopologicalSpace M]
-  [IsModuleTopology A M]
+  [T0Space A] [IsTopologicalRing A] [IsTateRing A]
+  {M : Type*} [AddCommGroup M] [Module A M] [Module.FinitePresentation A M] [TopologicalSpace M]
+  [IsModuleTopology A M] [T2Space M]
 
-/-- **A finite module over a complete noetherian Tate ring has a strict finite presentation.**
-This is the sentence Wedhorn's Remark 8.29 opens with: "we find a presentation
-`Aⁿ →[u] Aᵐ →[p] M → 0` (because `A` is noetherian). Proposition 6.18(2) shows that `u` and `p`
-are continuous and open onto its image."
+/-- **A finitely presented Hausdorff module over a complete Tate ring has a strict finite
+presentation.** Let `M` be a finitely presented module that is Hausdorff for its module topology.
+Then there is a presentation `Aⁿ →[u] Aᵐ →[p] M → 0` whose maps are continuous and open onto their
+images.
 
-`M` carries its canonical topology, which is Mathlib's module topology: every complete
-first-countable module topology on a finite module is the module topology
-(`TauCeti.Huber.IsTateRing.isModuleTopology`), so `IsModuleTopology A M` is the topology
-Proposition 6.18(1) speaks of, and nothing else is asked of `M`. The presentation is Mathlib's
-`Module.FinitePresentation.exists_fin'`, available because a finite module over a noetherian ring
-is finitely presented. Both maps are continuous by `IsModuleTopology.continuous_of_linearMap`,
-`p` is open by `IsModuleTopology.isOpenMap_of_surjective` — the module topology on `M` is the
-quotient topology along any linear surjection from `Aᵐ` — and `u` is strict by
-`LinearMap.isStrictMap_of_isClosed_range_of_isTateRing`, its range being closed in `Aᵐ` by
-`TauCeti.Huber.isClosed_of_isNoetherian`. That closedness is the one place, beyond the existence
-of the presentation, where `A` being noetherian enters, and the open mapping theorem is spent on
-the free module `Aᵐ`, not on `M`. -/
+For a finite module over a noetherian `A` this is the sentence Wedhorn's Remark 8.29 opens with:
+"we find a presentation `Aⁿ →[u] Aᵐ →[p] M → 0` (because `A` is noetherian). Proposition 6.18(2)
+shows that `u` and `p` are continuous and open onto its image." Such a module is finitely presented
+by `Module.finitePresentation_of_finite`, and Hausdorff by
+`TauCeti.Huber.IsTateRing.t2Space_moduleTopology`. Without the noetherian hypothesis, `T2Space M`
+says that `M` is complete and Hausdorff for its natural topology
+(`TauCeti.Huber.isNaturallyComplete_iff_t2Space`). -/
 theorem IsTateRing.exists_presentation_isStrictMap_isOpenMap :
     ∃ (n m : ℕ) (u : (Fin n → A) →ₗ[A] (Fin m → A)) (p : (Fin m → A) →ₗ[A] M),
       Continuous u ∧ Continuous p ∧ Function.Surjective p ∧ Function.Exact u p ∧
         Topology.IsStrictMap u ∧ IsOpenMap p := by
   have : (𝓤 A).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
-  have := Module.finitePresentation_of_finite A M
   have := IsModuleTopology.toContinuousAdd A M
   obtain ⟨m, n, p, u, hsurj, hexact⟩ := Module.FinitePresentation.exists_fin' A M
   have hu : Continuous u := IsModuleTopology.continuous_of_linearMap u
+  have hker : IsClosed (LinearMap.ker p : Set (Fin m → A)) :=
+    (t2Space_moduleTopology_iff_isClosed_ker hsurj).mp (eq_moduleTopology A M ▸ ‹T2Space M›)
+  rw [hexact.linearMap_ker_eq] at hker
   exact ⟨n, m, u, p, hu, IsModuleTopology.continuous_of_linearMap p, hsurj, hexact,
-    u.isStrictMap_of_isClosed_range_of_isTateRing hu.continuousAt (isClosed_of_isNoetherian _),
+    u.isStrictMap_of_isClosed_range_of_isTateRing hu.continuousAt hker,
     IsModuleTopology.isOpenMap_of_surjective hsurj⟩
 
-end ModuleFinite
+end FinitePresentation
 
 end TauCeti.Huber
