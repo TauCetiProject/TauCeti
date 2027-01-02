@@ -37,8 +37,8 @@ is its adjoint if and only if it is surjective and preserves the `A`-valued inne
   operator with `U.toAdjointableMap.adjoint = U.symm.toAdjointableMap`.
 * `TauCeti.CStarModuleUnitary.toCoeffLinearEquiv`: over a unital coefficient ring, a module unitary
   as an isomorphism of `A`-modules.
-* `TauCeti.AdjointableMap.conjIsometry`: conjugation `T ↦ V ∘ T ∘ V*` by an adjointable isometry,
-  as a `⋆`-homomorphism `AdjointableMap A E E →⋆ₙₐ[ℂ] AdjointableMap A F F`.
+* `TauCeti.AdjointableMap.conjNonUnitalStarAlgHom`: conjugation `T ↦ V ∘ T ∘ V*` by an adjointable
+  isometry, as a `⋆`-homomorphism `AdjointableMap A E E →⋆ₙₐ[ℂ] AdjointableMap A F F`.
 * `TauCeti.CStarModuleUnitary.conjStarAlgEquiv`: conjugation `T ↦ U ∘ T ∘ U*` as a unital
   `⋆`-algebra isomorphism `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F`.
 * `TauCeti.CStarModuleUnitary.ofSurjective`: upgrades any plain surjective inner-product-preserving
@@ -157,7 +157,7 @@ theorem isClosed_range_of_adjoint_comp_self_eq_id {V : AdjointableMap A E F}
 /-- Conjugation `T ↦ V ∘ T ∘ V*` by an adjointable isometry `V : AdjointableMap A E F`, as a
 `⋆`-homomorphism `AdjointableMap A E E →⋆ₙₐ[ℂ] AdjointableMap A F F`. It is unital only when `V` is
 unitary, and is then `TauCeti.CStarModuleUnitary.conjStarAlgEquiv`. -/
-def conjIsometry {V : AdjointableMap A E F} (hV : V.adjoint.comp V = .id A E) :
+def conjNonUnitalStarAlgHom {V : AdjointableMap A E F} (hV : V.adjoint.comp V = .id A E) :
     AdjointableMap A E E →⋆ₙₐ[ℂ] AdjointableMap A F F where
   toFun T := V.comp (T.comp V.adjoint)
   map_smul' c T := ext fun y ↦ by simp
@@ -167,13 +167,14 @@ def conjIsometry {V : AdjointableMap A E F} (hV : V.adjoint.comp V = .id A E) :
     simp [mul_def, adjoint_apply_apply_of_adjoint_comp_self_eq_id hV]
   map_star' T := ext fun y ↦ by simp [star_eq_adjoint]
 
-theorem conjIsometry_apply {V : AdjointableMap A E F} (hV : V.adjoint.comp V = .id A E)
-    (T : AdjointableMap A E E) : conjIsometry hV T = V.comp (T.comp V.adjoint) := (rfl)
+theorem conjNonUnitalStarAlgHom_apply {V : AdjointableMap A E F} (hV : V.adjoint.comp V = .id A E)
+    (T : AdjointableMap A E E) : conjNonUnitalStarAlgHom hV T = V.comp (T.comp V.adjoint) := (rfl)
 
 @[simp]
-theorem conjIsometry_apply_apply {V : AdjointableMap A E F} (hV : V.adjoint.comp V = .id A E)
-    (T : AdjointableMap A E E) (y : F) : conjIsometry hV T y = V (T (V.adjoint y)) := by
-  simp [conjIsometry_apply]
+theorem conjNonUnitalStarAlgHom_apply_apply {V : AdjointableMap A E F}
+    (hV : V.adjoint.comp V = .id A E) (T : AdjointableMap A E E) (y : F) :
+    conjNonUnitalStarAlgHom hV T y = V (T (V.adjoint y)) := by
+  simp [conjNonUnitalStarAlgHom_apply]
 
 /-- For a rectangular adjointable isometry `V : AdjointableMap A E F` (`V* ∘ V = id_E`),
 `V ∘ V* = id_F` holds if and only if `V` is surjective. -/

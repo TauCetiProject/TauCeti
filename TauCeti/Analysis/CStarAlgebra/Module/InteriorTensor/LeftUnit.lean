@@ -23,8 +23,8 @@ module, so nondegeneracy cannot be dropped.
 
 ## Main declarations
 
-* `TauCeti.InteriorTensor.actionLift`: `b ⊗ y ↦ φ b y` on the algebraic tensor product, with
-  `innerForm_eq_inner_actionLift`.
+* `TauCeti.InteriorTensor.innerForm_eq_inner_actionLift`: the form of `B ⊗_B F` is the inner product
+  of `F` transported along `TauCeti.InteriorTensor.actionLift φ`, `b ⊗ y ↦ φ b y`.
 * `TauCeti.InteriorTensorProduct.leftUnitor φ hφ : CStarModuleUnitary A (B ⊗_B F) F` for a
   nondegenerate action (`NonUnitalStarAlgHom.IsNondegenerateAction`), with `leftUnitor_ofTensor`,
   `leftUnitor_tmul` and `leftUnitor_symm_apply`.
@@ -47,27 +47,6 @@ variable {A B F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
 namespace InteriorTensor
-
-section ActionLift
-
-variable {A M F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [AddCommMonoid M] [Module ℂ M]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-  {Φ : Type*} [FunLike Φ M (AdjointableMap A F F)] [LinearMapClass Φ ℂ M (AdjointableMap A F F)]
-  (φ : Φ)
-
-/-- The map `m ⊗ y ↦ φ m y` from the algebraic tensor product `M ⊗[ℂ] F` to `F`, for a linear map
-`φ : M → L_A(F)` from a complex module `M`. -/
-noncomputable def actionLift : M ⊗[ℂ] F →ₗ[ℂ] F :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun m y => φ m y)
-    (fun m₁ m₂ y => by rw [map_add, add_apply])
-    (fun c m y => by rw [map_smul, smul_apply])
-    (fun m y₁ y₂ => map_add (φ m) y₁ y₂)
-    (fun c m y => map_smul (φ m) c y)
-
-@[simp] theorem actionLift_tmul (m : M) (y : F) : actionLift φ (m ⊗ₜ y) = φ m y := by
-  simp [actionLift]
-
-end ActionLift
 
 omit [StarOrderedRing A] in
 /-- The form of `B ⊗_B F` is the inner product of `F` transported along `b ⊗ y ↦ φ b y`:

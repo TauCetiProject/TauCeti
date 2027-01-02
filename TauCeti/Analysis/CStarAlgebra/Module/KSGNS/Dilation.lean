@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.KSGNS.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 public import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Range
-public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.LeftUnit
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 
 /-!
@@ -225,8 +224,10 @@ theorem dense_span_range_ksgnsHom_ksgnsOp :
 
 /-- For a strict map `φ` the operators `φ e` converge pointwise to `V⋆ V` along every left
 approximate unit of `A`, so the limit does not depend on the approximate unit. -/
-theorem tendsto_apply {l : Filter A} [l.NeBot] (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (x : E) :
+theorem tendsto_apply {l : Filter A} (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (x : E) :
     Tendsto (fun e ↦ φ e x) l (𝓝 (hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp x)) := by
+  obtain rfl | _ := l.eq_or_neBot
+  · exact tendsto_bot
   have h := (NonUnitalStarAlgHom.isNondegenerateAction_iff_tendsto hl).mp
     φ.isNondegenerateAction_ksgnsHom (hφ.ksgnsOp x)
   simpa [Function.comp_def] using (φ.ksgnsEval.continuous.tendsto _).comp h

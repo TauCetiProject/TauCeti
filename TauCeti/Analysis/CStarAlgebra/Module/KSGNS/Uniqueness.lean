@@ -22,7 +22,7 @@ related by exactly one such unitary. Minimality already forces `φ` to be strict
 ## Main declarations
 
 * `CompletelyPositiveMap.ksgnsUnitary`: the unitary `φ.KSGNS ≅ G` of a minimal dilation, with
-  `ksgnsUnitary_ksgnsHom` and `ksgnsUnitary_ksgnsOp`.
+  `ksgnsUnitary_intertwines` and `ksgnsUnitary_ksgnsOp`.
 * `CompletelyPositiveMap.existsUnique_unitary_of_dense_span`: uniqueness of minimal dilations.
 
 ## References
@@ -89,11 +89,10 @@ noncomputable def ksgnsUnitary : CStarModuleUnitary C φ.KSGNS G :=
 /-- The unitary of a minimal dilation on elementary tensors. -/
 @[simp] theorem ksgnsUnitary_toKSGNS (a : A) (x : E) :
     ksgnsUnitary hW hd (φ.toKSGNS a x) = ρ a (W x) := by
-  rw [ksgnsUnitary, ← toKSGNSLinearMap_tmul, KSGNS.unitaryOfInner_toKSGNSLinearMap,
-    dilationLift_tmul]
+  rw [ksgnsUnitary, KSGNS.unitaryOfInner_toKSGNS, dilationLift_tmul]
 
 /-- The unitary of a minimal dilation intertwines the representations. -/
-@[simp] theorem ksgnsUnitary_ksgnsHom (a : A) (z : φ.KSGNS) :
+@[simp] theorem ksgnsUnitary_intertwines (a : A) (z : φ.KSGNS) :
     ksgnsUnitary hW hd (φ.ksgnsHom a z) = ρ a (ksgnsUnitary hW hd z) := by
   have h : (ksgnsUnitary hW hd).toAdjointableMap.comp (φ.ksgnsHom a) =
       (ρ a).comp (ksgnsUnitary hW hd).toAdjointableMap :=
@@ -111,11 +110,18 @@ noncomputable def ksgnsUnitary : CStarModuleUnitary C φ.KSGNS G :=
     (hφ.tendsto_toKSGNS x)) ?_
   simpa [Function.comp_def] using h
 
-@[simp] theorem ksgnsUnitary_symm_apply (a : A) (z : G) :
+/-- The inverse unitary on the vectors `ρ(a) W x`. -/
+theorem ksgnsUnitary_symm_apply (a : A) (x : E) :
+    (ksgnsUnitary hW hd).symm (ρ a (W x)) = φ.toKSGNS a x :=
+  (ksgnsUnitary hW hd).symm_apply_eq.mpr (by simp)
+
+/-- The inverse unitary intertwines the representations. -/
+@[simp] theorem ksgnsUnitary_symm_intertwines (a : A) (z : G) :
     (ksgnsUnitary hW hd).symm (ρ a z) = φ.ksgnsHom a ((ksgnsUnitary hW hd).symm z) :=
   (ksgnsUnitary hW hd).symm_apply_eq.mpr (by simp)
 
-@[simp] theorem ksgnsUnitary_symm_apply_ksgnsOp (x : E) :
+/-- The inverse unitary carries `W` to `V`. -/
+@[simp] theorem ksgnsUnitary_symm_apply_op (x : E) :
     (ksgnsUnitary hW hd).symm (W x) = (IsStrict.of_dense_span hW hd).ksgnsOp x :=
   (ksgnsUnitary hW hd).symm_apply_eq.mpr (by simp)
 

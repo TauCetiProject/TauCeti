@@ -14,8 +14,9 @@ import TauCeti.Topology.Algebra.Module.Span
 
 The KSGNS module of a completely positive map `φ : A →CP AdjointableMap C E E` is countably
 generated when `A` is separable and `E` is countably generated. For the interior tensor product of
-a `⋆`-homomorphism it suffices that the first factor is countably generated
-(`CStarModule.IsCountablyGenerated.interiorTensorProduct`), because the tensor product is balanced.
+a `⋆`-homomorphism it suffices that both factors are countably generated
+(`CStarModule.IsCountablyGenerated.interiorTensorProduct`): that tensor product is balanced, so the
+first factor need not be separable.
 
 ## Main statements
 

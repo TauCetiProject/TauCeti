@@ -117,7 +117,8 @@ theorem innerForm_rTensor_left (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[�
     | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul x' y' => simp [AdjointableMap.unop_adjoint_inner_right]
 
-variable [StarOrderedRing A] [StarOrderedRing B] [IsCompletelyPositive φ] [CompleteSpace E]
+variable [StarOrderedRing A] [StarOrderedRing B] [AdjointableMap.IsCompletelyPositive φ]
+  [CompleteSpace E]
 
 /-- **The `‖T‖²` bound.** For an adjointable `T : E → E'`,
 `⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` on the algebraic tensor product. -/

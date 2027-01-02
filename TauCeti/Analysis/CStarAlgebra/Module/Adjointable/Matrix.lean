@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.FiniteProjective
 public import TauCeti.Analysis.CStarAlgebra.Module.Gram
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.Matrix.Order
-import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Form
 
 /-!
 # Matrices as adjointable operators, and finitely generated modules as `pBⁿ`
@@ -18,8 +15,7 @@ This file writes the adjointable maps between standard Hilbert C⋆-modules as m
 over a C⋆-algebra `B` is an adjointable map between standard modules, and every adjointable map
 `Bⁿ → Bᵐ` is such a matrix when `B` is unital. So projections in `L_B(Bⁿ)` become projection
 matrices, and the Gram matrix of a Parseval frame of `E` is an explicit projection matrix `p` with
-`E ≅ pBⁿ`. It also characterizes the positive matrices whose entries are adjointable operators on a
-Hilbert C⋆-module `E`, by their quadratic forms on `Eⁿ`.
+`E ≅ pBⁿ`.
 
 Conventions: a right Hilbert `B`-module is a `CStarModule Bᵐᵒᵖ`; the standard module `Bⁿ` is
 `C⋆ᵐᵒᵈ(Bᵐᵒᵖ, n → Bᵐᵒᵖ)`; matrices act on column vectors by left multiplication; and `pBⁿ` is
@@ -30,8 +26,6 @@ Conventions: a right Hilbert `B`-module is a `CStarModule Bᵐᵒᵖ`; the stand
 * `CStarMatrix.toAdjointableMap`: left multiplication by a matrix, as an adjointable map.
 * `CStarMatrix.toAdjointableMapStarAlgEquiv`: for unital `B`, the `⋆`-isomorphism
   `Mₙ(B) ≃⋆ₐ[ℂ] L_B(Bⁿ)`.
-* `CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg`: a matrix `M` of adjointable
-  operators on `E` is positive if and only if `0 ≤ ∑ᵢⱼ ⟨xᵢ, Mᵢⱼ xⱼ⟩` for all `x : n → E`.
 * `CStarModule.IsParsevalFrame.gramUnitary`: the unitary `E ≅ pBⁿ` given by the analysis map,
   where `p` is the Gram matrix.
 * `CStarMatrix.exists_isStarProjection_nonempty_cStarModuleUnitary_iff_moduleFinite`: for unital
@@ -43,8 +37,7 @@ Conventions: a right Hilbert `B`-module is a `CStarModule Bᵐᵒᵖ`; the stand
 ## References
 
 * John Roe, *Lectures on K-Theory and Operator Algebras*, Proposition 10.2.
-* E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Chapter 1 and
-  Lemma 4.1.
+* E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Chapter 1.
 -/
 
 public section
@@ -237,26 +230,6 @@ theorem toAdjointableMapStarAlgEquiv_symm_apply_apply [DecidableEq n]
   simp [Pi.single_apply, apply_ite unop]
 
 end Unital
-
-section AdjointableEntries
-
-/-- A matrix of adjointable operators on a complete Hilbert C⋆-module `E` is positive in the
-C⋆-algebra `CStarMatrix n n (AdjointableMap A E E)` if and only if all of its quadratic forms
-`∑ i, ∑ j, ⟪x i, M i j (x j)⟫_A` are positive in `A`. This is the Hilbert-module form of
-`CStarMatrix.nonneg_iff_forall_sum_inner_nonneg`. -/
-theorem nonneg_iff_forall_sum_inner_adjointableMap_nonneg {A E n : Type*} [Fintype n]
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [SMul A E] [CStarModule A E] [CompleteSpace E]
-    {M : CStarMatrix n n (AdjointableMap A E E)} :
-    0 ≤ M ↔ ∀ x : n → E, 0 ≤ ∑ i, ∑ j, inner A (x i) (M i j (x j)) := by
-  refine ⟨fun hM ↦ InteriorTensor.sum_inner_map_nonneg 
-    (NonUnitalStarAlgHom.id ℂ (AdjointableMap A E E)) hM,
-    fun h ↦ nonneg_iff_forall_sum_nonneg.mpr fun T ↦
-      AdjointableMap.nonneg_iff_forall_inner_nonneg.mpr fun x ↦ ?_⟩
-  simpa only [_root_.sum_apply, CStarModule.inner_sum_right, mul_apply_eq_comp, star_eq_adjoint,
-    adjoint_inner_right] using h fun i ↦ T i x
-
-end AdjointableEntries
 
 end CStarMatrix
 

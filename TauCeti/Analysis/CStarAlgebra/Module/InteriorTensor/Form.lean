@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.CompletelyPositive
 public import TauCeti.Analysis.CStarAlgebra.Module.Gram
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
@@ -25,13 +25,12 @@ product `E ⊗[ℂ] F` with the `A`-valued form
 
 (Raeburn–Williams, Chapter 2). This file constructs the form, conjugate-linear in the first variable
 and linear in the second. It is conjugate symmetric when `φ` preserves `star`, and positive when `φ`
-is completely positive (`TauCeti.InteriorTensor.IsCompletelyPositive`). Compatibility with a right
+is completely positive (`TauCeti.AdjointableMap.IsCompletelyPositive`). Compatibility with a right
 `A`-action is not established in this file. Positivity is deduced from Gram-matrix positivity
 (Raeburn–Williams, Lemma 2.65): for `t = ∑ᵢ xᵢ ⊗ yᵢ` the Gram matrix `(⟨xᵢ, xⱼ⟩_B)` is positive
 (`CStarMatrix.gram_nonneg`), and `⟨t, t⟩ = ∑ᵢ ∑ⱼ ⟨yᵢ, φ (⟨xᵢ, xⱼ⟩_B) yⱼ⟩_A`.
 
-A `⋆`-homomorphism is completely positive: a positive matrix is `R⋆R`, and its quadratic form is
-`∑ₖ ⟨zₖ, zₖ⟩_A` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. For a `⋆`-homomorphism the form also satisfies the
+Every `⋆`-homomorphism is completely positive. For a `⋆`-homomorphism the form also satisfies the
 balancing identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ b y` is a null vector.
 
 ## Main declarations
@@ -40,12 +39,12 @@ balancing identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y -
   sesquilinear map `E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A`, with `innerForm_tmul_tmul` and
   `innerForm_sum_tmul_sum_tmul`.
 * `TauCeti.InteriorTensor.star_innerForm`: conjugate symmetry.
-* `TauCeti.InteriorTensor.IsCompletelyPositive`: complete positivity of `φ`, by quadratic forms,
-  which every `⋆`-homomorphism satisfies (`TauCeti.InteriorTensor.sum_inner_map_nonneg`).
 * `TauCeti.InteriorTensor.innerForm_self_nonneg`: positivity.
 * `TauCeti.InteriorTensor.innerForm_smul_tmul_left`, `innerForm_smul_tmul_right`,
   `innerForm_smul_tmul_sub_tmul_apply_left`, `innerForm_smul_tmul_sub_tmul_apply_right`:
   the balancing identity.
+* `TauCeti.InteriorTensor.actionLift`: the map `m ⊗ y ↦ φ m y` of a linear map `φ : M → L_A(F)` from
+  any complex module `M`.
 
 ## References
 
@@ -134,47 +133,17 @@ variable [StarHomClass Φ B (AdjointableMap A F F)] in
       -- `← unop_star` turns `star (unop ⟨x, x'⟩)` back into `unop ⟨x', x⟩` via `star_inner`.
       simp [CStarModule.star_inner, AdjointableMap.inner_map_apply_left, ← unop_star]
 
-variable [StarOrderedRing B] in
-/-- A map `φ : B → L_A(F)` is *completely positive* when, for every positive matrix `(bᵢⱼ)` over `B`
-and all `yᵢ : F`, the sum `∑ᵢ ∑ⱼ ⟨yᵢ, φ bᵢⱼ yⱼ⟩_A` is positive. For complete `F` this says that `φ`
-maps positive matrices to positive matrices
-(`CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg`). In this form it makes sense for
-every `F`, and it holds for every `⋆`-homomorphism. -/
-class IsCompletelyPositive (φ : Φ) : Prop where
-  /-- The quadratic forms of the image of a positive matrix are positive. -/
-  sum_inner_nonneg (φ) {n : ℕ} {M : CStarMatrix (Fin n) (Fin n) B} (hM : 0 ≤ M) (y : Fin n → F) :
-    0 ≤ ∑ i, ∑ j, inner A (y i) (φ (M i j) (y j))
-
-variable [StarOrderedRing B] [IsCompletelyPositive φ] in
+variable [StarOrderedRing B] [AdjointableMap.IsCompletelyPositive φ] in
 /-- Positivity of the interior tensor product form of a completely positive map, deduced from
 Gram-matrix positivity (Raeburn–Williams, Lemma 2.65). -/
 theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
   obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
   simpa only [innerForm_sum_tmul_sum_tmul, CStarMatrix.gram_apply] using
-    IsCompletelyPositive.sum_inner_nonneg φ (CStarMatrix.gram_nonneg (A := B) x) y
+    AdjointableMap.IsCompletelyPositive.sum_inner_nonneg φ (CStarMatrix.gram_nonneg (A := B) x) y
 
 end LinearMapClass
 
 variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
-
-variable [StarOrderedRing A] [StarOrderedRing B] in
-/-- For a `⋆`-homomorphism `φ` into the adjointable operators, the quadratic form of the image of a
-positive matrix `R⋆R` is positive: it is `∑ₖ ⟨zₖ, zₖ⟩` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. -/
-theorem sum_inner_map_nonneg {n : Type*} [Fintype n] {M : CStarMatrix n n B} (hM : 0 ≤ M)
-    (y : n → F) : 0 ≤ ∑ i, ∑ j, inner A (y i) (φ (M i j) (y j)) := by
-  obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
-  have h : ∑ i, ∑ j, inner A (y i) (φ ((star R * R) i j) (y j)) =
-      ∑ k, inner A (∑ i, φ (R k i) (y i)) (∑ j, φ (R k j) (y j)) := by
-    simp_rw [CStarMatrix.mul_apply, CStarMatrix.star_apply, map_sum, sum_apply,
-      CStarModule.inner_sum_left, CStarModule.inner_sum_right, map_mul, mul_apply_eq_comp,
-      ← AdjointableMap.inner_map_apply_left]
-    exact (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans Finset.sum_comm
-  rw [h]
-  exact Finset.sum_nonneg fun k _ => CStarModule.inner_self_nonneg
-
-variable [StarOrderedRing A] [StarOrderedRing B] in
-instance : IsCompletelyPositive φ where
-  sum_inner_nonneg hM y := sum_inner_map_nonneg φ hM y
 
 /-- The balancing identity in the first variable: `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`. -/
 theorem innerForm_smul_tmul_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
@@ -200,5 +169,26 @@ vector. -/
 theorem innerForm_smul_tmul_sub_tmul_apply_right (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
     innerForm φ t ((op b • x) ⊗ₜ y - x ⊗ₜ φ b y) = 0 := by
   rw [← star_innerForm, innerForm_smul_tmul_sub_tmul_apply_left, star_zero]
+
+section ActionLift
+
+variable {A M F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [AddCommMonoid M] [Module ℂ M]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  {Φ : Type*} [FunLike Φ M (AdjointableMap A F F)] [LinearMapClass Φ ℂ M (AdjointableMap A F F)]
+  (φ : Φ)
+
+/-- The map `m ⊗ y ↦ φ m y` from the algebraic tensor product `M ⊗[ℂ] F` to `F`, for a linear map
+`φ : M → L_A(F)` from a complex module `M`. -/
+noncomputable def actionLift : M ⊗[ℂ] F →ₗ[ℂ] F :=
+  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun m y => φ m y)
+    (fun m₁ m₂ y => by rw [map_add, add_apply])
+    (fun c m y => by rw [map_smul, smul_apply])
+    (fun m y₁ y₂ => map_add (φ m) y₁ y₂)
+    (fun c m y => map_smul (φ m) c y)
+
+@[simp] theorem actionLift_tmul (m : M) (y : F) : actionLift φ (m ⊗ₜ y) = φ m y := by
+  simp [actionLift]
+
+end ActionLift
 
 end TauCeti.InteriorTensor

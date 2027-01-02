@@ -9,7 +9,6 @@ public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
-import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Matrix
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 
 /-!
@@ -31,8 +30,9 @@ positivity and the bound for left multiplication are the general statements for 
 
 ## Main declarations
 
-* `CompletelyPositiveMap.toPreKSGNS`: the algebraic tensor product with the form, with
-  `inner_toPreKSGNS` and `smul_toPreKSGNS`.
+* `CompletelyPositiveMap.PreKSGNS`: the algebraic tensor product with the form, and the linear
+  equivalence `CompletelyPositiveMap.toPreKSGNS` from `A ⊗[ℂ] E` to it, with `inner_toPreKSGNS` and
+  `smul_toPreKSGNS`.
 * `CompletelyPositiveMap.KSGNS`: the KSGNS module, a complete Hilbert `C`-module.
 * `CompletelyPositiveMap.toKSGNS`: the bounded bilinear map `(a, x) ↦ a ⊗ x` into it, with
   `inner_toKSGNS`, `smul_toKSGNS`, `norm_toKSGNS_le` and `dense_span_range_toKSGNS`.
@@ -68,12 +68,6 @@ variable {A C E : Type*}
   (φ : A →CP AdjointableMap C E E)
 
 /-! ### The algebraic tensor product with the KSGNS form -/
-
-/-- A completely positive map into the adjointable operators is completely positive in the sense of
-quadratic forms, so `TauCeti.InteriorTensor.innerForm φ` is positive. -/
-instance : IsCompletelyPositive φ where
-  sum_inner_nonneg hM := CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg.mp
-    (φ.map_cstarMatrix_nonneg _ hM)
 
 /-- The algebraic tensor product `A ⊗[ℂ] E` equipped with the semi-inner product
 `⟨a ⊗ x, b ⊗ y⟩ = ⟨x, φ (a⋆ b) y⟩` of a completely positive map `φ : A →CP L(E)`. -/
@@ -238,13 +232,16 @@ theorem KSGNS.induction_on {φ : A →CP AdjointableMap C E E} {p : φ.KSGNS →
     (hp : IsClosed {z | p z}) (h : ∀ t, p (φ.toKSGNSLinearMap t)) : p z :=
   φ.denseRange_toKSGNSLinearMap.induction_on z hp h
 
+section UnitaryOfInner
+
+variable {φ} {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul C G] [CStarModule C G]
+  [CompleteSpace G] (f : A ⊗[ℂ] E →ₗ[ℂ] G) (hf : ∀ t t', inner C (f t) (f t') = innerForm φ t t')
+  (hd : DenseRange f)
+
 /-- A linear map `f` from `A ⊗[ℂ] E` to a complete Hilbert `C`-module `G` that carries the form
 `⟨a ⊗ x, b ⊗ y⟩ = ⟨x, φ (a⋆ b) y⟩` to the inner product of `G` and has dense range extends to a
 module unitary `φ.KSGNS ≅ G`. -/
-noncomputable def KSGNS.unitaryOfInner {φ : A →CP AdjointableMap C E E} {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul C G] [CStarModule C G] [CompleteSpace G]
-    (f : A ⊗[ℂ] E →ₗ[ℂ] G) (hf : ∀ t t', inner C (f t) (f t') = innerForm φ t t')
-    (hd : DenseRange f) : CStarModuleUnitary C φ.KSGNS G :=
+noncomputable def KSGNS.unitaryOfInner : CStarModuleUnitary C φ.KSGNS G :=
   have hf' (s s' : φ.PreKSGNS) : inner C ((f ∘ₗ φ.toPreKSGNS.symm.toLinearMap) s)
       ((f ∘ₗ φ.toPreKSGNS.symm.toLinearMap) s') = inner C s s' := by
     obtain ⟨t, rfl⟩ := φ.toPreKSGNS.surjective s
@@ -257,13 +254,23 @@ noncomputable def KSGNS.unitaryOfInner {φ : A →CP AdjointableMap C E E} {G : 
       IsPosSemidefCStarModuleAlong.equivOfInner (NonUnitalStarAlgHom.id ℂ C) _ hf' hd'
     inner_map_map' := IsPosSemidefCStarModuleAlong.inner_equivOfInner denseRange_id _ hf' hd' }
 
-@[simp] theorem KSGNS.unitaryOfInner_toKSGNSLinearMap {φ : A →CP AdjointableMap C E E} {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul C G] [CStarModule C G] [CompleteSpace G]
-    (f : A ⊗[ℂ] E →ₗ[ℂ] G) (hf : ∀ t t', inner C (f t) (f t') = innerForm φ t t')
-    (hd : DenseRange f) (t : A ⊗[ℂ] E) :
+/-- `CompletelyPositiveMap.KSGNS.unitaryOfInner f` extends `f`. -/
+@[simp] theorem KSGNS.unitaryOfInner_toKSGNSLinearMap (t : A ⊗[ℂ] E) :
     KSGNS.unitaryOfInner f hf hd (φ.toKSGNSLinearMap t) = f t := by
   rw [toKSGNSLinearMap_apply]
   exact (IsPosSemidefCStarModuleAlong.equivOfInner_coe ..).trans (by simp)
+
+/-- `CompletelyPositiveMap.KSGNS.unitaryOfInner f` on elementary tensors. -/
+@[simp] theorem KSGNS.unitaryOfInner_toKSGNS (a : A) (x : E) :
+    KSGNS.unitaryOfInner f hf hd (φ.toKSGNS a x) = f (a ⊗ₜ x) :=
+  KSGNS.unitaryOfInner_toKSGNSLinearMap f hf hd _
+
+/-- The inverse of `CompletelyPositiveMap.KSGNS.unitaryOfInner f` sends `f t` back to `t`. -/
+@[simp] theorem KSGNS.unitaryOfInner_symm_apply (t : A ⊗[ℂ] E) :
+    (KSGNS.unitaryOfInner f hf hd).symm (f t) = φ.toKSGNSLinearMap t :=
+  (KSGNS.unitaryOfInner f hf hd).symm_apply_eq.mpr (by simp)
+
+end UnitaryOfInner
 
 /-! ### The representation by left multiplication -/
 
