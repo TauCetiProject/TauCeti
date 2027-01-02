@@ -238,6 +238,16 @@ theorem continuous_mapTotal_iff {C : Type*} [Quiver C] [TopologicalSpace (Quiver
     Prefunctor.mapTotal_right] using
     (arrowHomeomorph X).isInducing.continuous_iff (f := F.mapTotal)
 
+/-- The functor of pair groupoids induced by a continuous map is continuous on total arrows. -/
+theorem continuous_mapTotal_functorOfFun {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} (hf : Continuous f) :
+    Continuous (Codiscrete.functorOfFun f).toPrefunctor.mapTotal := by
+  apply (continuous_mapTotal_iff Y _).mpr
+  simpa only [Function.comp_def, arrowHomeomorph_apply, Functor.toPrefunctor_obj,
+    Codiscrete.functorOfFun_obj] using
+    (hf.comp (continuous_fst.comp (arrowHomeomorph X).continuous)).prodMk
+      (hf.comp (continuous_snd.comp (arrowHomeomorph X).continuous))
+
 /-- The pair groupoid on any topological space is a topological groupoid. -/
 instance isTopologicalGroupoid : IsTopologicalGroupoid (Codiscrete X) where
   continuous_source := (objectHomeomorph X).symm.continuous.comp
@@ -265,6 +275,9 @@ instance instT2SpaceObjects [T2Space X] : T2Space (Codiscrete X) :=
 
 instance instT2SpaceArrows [T2Space X] : T2Space (Quiver.Total (Codiscrete X)) :=
   (arrowHomeomorph X).symm.t2Space
+
+instance instCompactSpaceArrows [CompactSpace X] : CompactSpace (Quiver.Total (Codiscrete X)) :=
+  (arrowHomeomorph X).symm.compactSpace
 
 instance instSecondCountableTopologyObjects [SecondCountableTopology X] :
     SecondCountableTopology (Codiscrete X) :=

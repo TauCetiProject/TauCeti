@@ -190,14 +190,12 @@ variable {M N P : Type u} [TopologicalSpace M] [TopologicalSpace N] [Topological
 /-- The map of thin classifying spaces of pair groupoids induced by a continuous map. -/
 def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Codiscrete M) ⟶
     TauCeti.thinClassifyingSpace (Codiscrete N) :=
-  TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f) (by
-    apply (TauCeti.PairGroupoid.continuous_mapTotal_iff N _).mpr
-    simpa only [Function.comp_def, TauCeti.PairGroupoid.arrowHomeomorph_apply,
-      Functor.toPrefunctor_obj, Codiscrete.functorOfFun_obj] using
-      (f.continuous.comp
-        (continuous_fst.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous)).prodMk
-        (f.continuous.comp
-          (continuous_snd.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous)))
+  TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f)
+    (TauCeti.PairGroupoid.continuous_mapTotal_functorOfFun f.continuous)
+
+theorem pairThinClassifyingSpaceMap_eq (f : C(M, N)) :
+    f.pairThinClassifyingSpaceMap = TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f)
+      (TauCeti.PairGroupoid.continuous_mapTotal_functorOfFun f.continuous) := (rfl)
 
 @[simp] theorem pairThinClassifyingSpaceMap_ι (f : C(M, N)) (n : ℕ)
     (F : ComposableArrows (Codiscrete M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
