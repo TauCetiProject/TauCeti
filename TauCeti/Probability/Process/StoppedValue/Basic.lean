@@ -83,7 +83,13 @@ norm of the process up to time `min t τ` (`MeasureTheory.biSup_eNorm_stoppedPro
 
 For a strongly progressive process on a second-countable linear order, the stopped value at any
 stopping time is strongly measurable for the σ-algebra of that stopping time
-(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). Two processes which are
+(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). If only the process
+stopped at a stopping time `τ` is strongly adapted, with pseudo-metrizable values on a linear order,
+then the value of the process at `min τ σ` is strongly measurable for the σ-algebra of `min τ σ`,
+for every finite stopping time `σ` with countable range
+(`MeasureTheory.StronglyAdapted.stronglyMeasurable_stoppedValue_min_of_stoppedProcess`).
+
+Two processes which are
 almost everywhere equal at each time have almost everywhere equal values at a random time with
 countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`). If the process has almost
 everywhere strongly measurable values and the level sets of such a time are null-measurable, then
@@ -844,6 +850,41 @@ theorem StronglyAdapted.stoppedProcess_of_countable_range
     ((isStoppingTime_const ℱ t).min hτ) hct).mono
       (((isStoppingTime_const ℱ t).min hτ).measurableSpace_le_of_le_const
         (fun _ ↦ min_le_left _ _))
+
+/-- If the stopped process `X^τ` is strongly adapted, then the value `X_{τ ∧ σ}` is strongly
+measurable for the σ-algebra of the stopping time `τ ∧ σ`, for every finite stopping time `σ` with
+countable range. Neither adaptedness of `X` itself nor a topology on time is required. -/
+theorem StronglyAdapted.stronglyMeasurable_stoppedValue_min_of_stoppedProcess
+    {E : Type*} [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [LinearOrder ι]
+    {ℱ : Filtration ι m} {X : ι → Ω → E} {σ : Ω → WithTop ι}
+    (hX : StronglyAdapted ℱ (MeasureTheory.stoppedProcess X τ)) (hτ : IsStoppingTime ℱ τ)
+    (hσ : IsStoppingTime ℱ σ) (hc : (Set.range σ).Countable) (hσ_top : ∀ ω, σ ω ≠ ⊤) :
+    StronglyMeasurable[(hτ.min hσ).measurableSpace]
+      (stoppedValue X fun ω ↦ min (τ ω) (σ ω)) := by
+  borelize E
+  have heq {ρ : Ω → WithTop ι} {ω : Ω} (hρ : ρ ω ≠ ⊤) :
+      stoppedValue (MeasureTheory.stoppedProcess X τ) ρ ω =
+        stoppedValue X (fun ω ↦ min (τ ω) (ρ ω)) ω := by
+    rw [stoppedValue_stoppedProcess_apply hρ]
+    simp only [min_comm]
+  have h := hX.stronglyMeasurable_stoppedValue_of_countable_range hσ hc
+  rw [show stoppedValue (MeasureTheory.stoppedProcess X τ) σ = _ from
+    funext fun ω ↦ heq (hσ_top ω)] at h
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun B hB ↦ ?_, h.isSeparable_range⟩
+  -- `h` gives measurability at time `σ`, so it remains to prove it at time `τ`
+  refine (hτ.measurableSet_min_iff hσ _).2
+    ⟨(hτ.measurableSet _).2 ⟨(h.measurable hB).1, fun u ↦ ?_⟩, h.measurable hB⟩
+  -- on `{τ ≤ u}`, the variable is the value of `X^τ` at `σ ∧ u`, which is known at time `u`
+  have hu := (hX.stronglyMeasurable_stoppedValue_of_countable_range (hσ.min_const u)
+    (hc.range_comp₂ ((Set.countable_singleton (u : WithTop ι)).mono Set.range_const_subset)
+      min)).mono ((hσ.min_const u).measurableSpace_le_of_le_const fun _ ↦ min_le_right _ _)
+  convert (hu.measurable hB).inter (hτ u) using 1
+  ext ω
+  refine and_congr_left fun hω ↦ ?_
+  have hω' : τ ω ≤ u := hω
+  rw [Set.mem_preimage, Set.mem_preimage,
+    heq (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_right (σ ω) (u : WithTop ι)))]
+  simp only [stoppedValue, min_comm (σ ω), ← min_assoc, min_eq_left hω']
 
 /-- Evaluating an everywhere-continuous, coordinatewise strongly measurable process at a measurable
 random time yields a strongly measurable random variable. -/
