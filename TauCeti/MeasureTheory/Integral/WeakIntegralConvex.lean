@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 /-!
 # Weak integrals in closed convex sets
 
-Let `f : α → X` be a function into a real or complex normed space whose scalar evaluations
+Let `f : α → X` be a function into a real or complex locally convex space whose scalar evaluations
 `a ↦ ℓ (f a)`, for continuous linear functionals `ℓ`, are integrable. A vector `x ∈ X` is a *weak
 integral* of `f` when `ℓ x = ∫ a, ℓ (f a) ∂μ` for every `ℓ`. This file proves the two convexity
 statements about weak integrals that need only scalar tests, so that both the Bochner integral
@@ -29,7 +29,7 @@ statements about weak integrals that need only scalar tests, so that both the Bo
   (`Convex.mem_of_forall_strongDual_apply_eq_integral`), and similarly for weak averages over a
   finite nonzero measure or over a set of finite positive measure. Neither measurability of `f`
   nor completeness of `X` is needed.
-* **Convex detection:** on a semifinite measure space, an a.e. strongly measurable, weakly
+* **Convex detection:** for a normed space `X`, on a semifinite measure space, an a.e. strongly measurable, weakly
   integrable `f` takes values almost everywhere in a closed convex set `C` as soon as, on every
   measurable set of finite positive measure, `f` has a weak average in `C`
   (`TauCeti.ae_mem_of_weak_set_averages`). On an arbitrary measure space the same holds when
@@ -58,15 +58,18 @@ public section
 open MeasureTheory Set RCLike TopologicalSpace
 open scoped ENNReal
 
-variable {𝕜 α X : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [NormedAddCommGroup X]
-  [NormedSpace 𝕜 X] [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]
-  {μ : Measure α} {f : α → X} {C : Set X} {x : X}
-
 /-! ### Membership in closed convex sets -/
 
+section LocallyConvexSpace
+
+variable {𝕜 α X : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [AddCommGroup X] [Module 𝕜 X]
+  [Module ℝ X] [IsScalarTower ℝ 𝕜 X] [TopologicalSpace X] [IsTopologicalAddGroup X]
+  [ContinuousSMul 𝕜 X] [LocallyConvexSpace ℝ X]
+  {μ : Measure α} {f : α → X} {C : Set X} {x : X}
+
 /-- A weak integral, against a probability measure, of a function with values almost everywhere
-in a closed convex set `C` lies in `C`. Neither measurability of `f` nor completeness of `X` is
-needed. -/
+in a closed convex set `C` lies in `C`. Here `X` is any locally convex space, and neither
+measurability of `f` nor completeness of `X` is needed. -/
 theorem Convex.mem_of_forall_strongDual_apply_eq_integral [IsProbabilityMeasure μ]
     (hC : Convex ℝ C) (hCc : IsClosed C) (hfC : ∀ᵐ a ∂μ, f a ∈ C)
     (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ)
@@ -99,9 +102,15 @@ theorem Convex.mem_of_forall_strongDual_apply_eq_setAverage {t : Set α} (hC : C
   have := NeZero.mk h0
   hC.mem_of_forall_strongDual_apply_eq_average hCc hfC hf hx
 
+end LocallyConvexSpace
+
 /-! ### Detecting convex constraints by weak set averages -/
 
 namespace TauCeti
+
+variable {𝕜 α X : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X] [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]
+  {μ : Measure α} {f : α → X} {C : Set X}
 
 /-- Convex detection by weak set averages on a finite measure space. -/
 private theorem ae_mem_of_weak_set_averages_finite [IsFiniteMeasure μ]

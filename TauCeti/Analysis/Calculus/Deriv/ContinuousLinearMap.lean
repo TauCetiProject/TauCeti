@@ -17,7 +17,7 @@ import Mathlib.Analysis.Normed.Operator.Prod
 A curve whose derivative on a closed interval is killed by a continuous linear map has constant
 image under that map on that interval. The derivative of the image of a curve under a continuous
 linear equivalence is the image of its derivative, with no differentiability hypothesis. The
-`HasDerivAt` chain rule for a continuous linear map applied to a curve holds in seminormed spaces.
+chain rule for a continuous linear map applied to a curve holds in topological vector spaces.
 Bordering a curve of operators by fixed maps differentiates through the curve, and the curve
 of products `(T t).prod (g t)` of two curves of operators differentiates factorwise.
 Running a curve `G` of operators backwards in time and extending it off the range of a projection
@@ -29,8 +29,8 @@ Running a curve `G` of operators backwards in time and extending it off the rang
   linear map of such a curve agrees with its value at the left endpoint.
 * `ContinuousLinearEquiv.comp_deriv`: `deriv (L ∘ f) x = L (deriv f x)` for a continuous linear
   equivalence `L`, whether or not `f` is differentiable at `x`.
-* `ContinuousLinearMap.comp_hasDerivAt`: the `HasDerivAt` chain rule for a continuous linear map
-  applied to a curve, valid for seminormed groups.
+* `ContinuousLinearMap.comp_hasDerivWithinAt`, `ContinuousLinearMap.comp_hasDerivAt`: the chain
+  rule for a continuous linear map applied to a curve, valid for topological vector spaces.
 * `HasDerivWithinAt.clm_apply_derivWithin_eq`: derivatives within a set agree after applying a
   continuous linear map into a Hausdorff space.
 * `HasDerivAt.clm_prod_coprod_const`: the derivative of the bordered operators
@@ -70,16 +70,27 @@ theorem ContinuousLinearEquiv.comp_deriv {𝕜 G G' : Type*} [NontriviallyNormed
   rw [← fderiv_apply_one_eq_deriv, ← fderiv_apply_one_eq_deriv, L.comp_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
-/-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between seminormed
-spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
-theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
-    {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
+section TopologicalVectorSpace
+
+variable {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [ContinuousSMul 𝕜 G]
+  [AddCommGroup G'] [Module 𝕜 G'] [TopologicalSpace G'] [ContinuousSMul 𝕜 G']
+  {g : 𝕜 → G} {c : G} {t : 𝕜}
+
+/-- Chain rule for a continuous linear map composed with a curve that has a derivative within a set,
+in topological vector spaces (where Mathlib's `HasFDerivAt.comp_hasDerivWithinAt` requires
+`[NormedAddCommGroup]`). -/
+theorem ContinuousLinearMap.comp_hasDerivWithinAt (φ : G →L[𝕜] G') {s : Set 𝕜}
+    (hg : HasDerivWithinAt g c s t) : HasDerivWithinAt (fun u ↦ φ (g u)) (φ c) s t := by
+  simpa [Function.comp_def] using (φ.comp_hasFDerivWithinAt hg.hasFDerivWithinAt).hasDerivWithinAt
+
+/-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between topological
+vector spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
+theorem ContinuousLinearMap.comp_hasDerivAt (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
     HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
-  have h : HasFDerivAt (φ ∘ g) (φ ∘L ContinuousLinearMap.toSpanSingleton 𝕜 c) t :=
-    .of_isLittleOTVS <| by
-      simpa [Function.comp_def] using φ.isBigOTVS_comp.trans_isLittleOTVS hg.isLittleOTVS
-  simpa [Function.comp_def] using h.hasDerivAt
+  simpa [Function.comp_def] using (φ.comp_hasFDerivAt hg.hasFDerivAt).hasDerivAt
+
+end TopologicalVectorSpace
 
 /-- The source `G` need not be Hausdorff, so its derivatives may not be unique. Their images
 under `L` in the Hausdorff target `G'` agree if `s` has unique directions at `x`. -/
