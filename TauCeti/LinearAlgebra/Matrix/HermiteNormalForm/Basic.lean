@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Hermite normal form of integer matrices
@@ -50,6 +51,8 @@ determinant.
   matrix in Hermite normal form is upper triangular with positive diagonal;
   `Matrix.IsHermiteNormalForm.det_eq_prod_diag` and `Matrix.IsHermiteNormalForm.det_pos`: so its
   determinant is the product of the pivots, and is positive.
+* `Matrix.IsHermiteNormalForm.natCard_quotient_range_mulVecLin`: the index of the column lattice of
+  a square matrix in Hermite normal form is the product of its pivots.
 * `Matrix.IsHermiteNormalForm.one`: the identity matrix is in Hermite normal form.
 * `Matrix.isHermitePivotedBy_of_succ`, `Matrix.isHermitePivotedBy_cons`: a matrix in Hermite normal
   form extends to one with an extra top row, and also with an extra first column whose pivot is in
@@ -186,6 +189,12 @@ theorem det_pos (hH : H.IsHermiteNormalForm) : 0 < H.det := by
   rw [hH.det_eq_prod_diag]
   exact Finset.prod_pos fun i _ ↦ hH.diag_pos i
 
+/-- **The index of a full sublattice is the product of its Hermite pivots.** The column lattice of
+a square matrix in Hermite normal form has index `∏ i, H i i = det H` in `ℤ^m`. -/
+theorem natCard_quotient_range_mulVecLin (hH : H.IsHermiteNormalForm) :
+    Nat.card ((Fin m → ℤ) ⧸ LinearMap.range H.mulVecLin) = ∏ i, (H i i).natAbs := by
+  rw [H.natCard_quotient_range_mulVecLin_eq_natAbs_det, hH.det_eq_prod_diag, Int.natAbs_prod]
+
 /-- The identity matrix is in Hermite normal form. -/
 theorem one : (1 : Matrix (Fin m) (Fin m) ℤ).IsHermiteNormalForm :=
   isHermitePivotedBy_one.isHermiteNormalForm
@@ -257,6 +266,19 @@ theorem isHermitePivotedBy_cons {H' : Matrix (Fin m) (Fin k) ℤ} {p : Fin k →
 /-- The matrix with columns `(3, 0)` and `(2, 1)` is in Hermite normal form. -/
 example : !![(3 : ℤ), 2; 0, 1].IsHermiteNormalForm :=
   ⟨id, strictMono_id, by decide, by decide, by decide, by decide⟩
+
+/-- The lattice spanned by `(3, 0)` and `(2, 1)` has index `3 · 1 = 3` in `ℤ²`. -/
+example : Nat.card ((Fin 2 → ℤ) ⧸ LinearMap.range !![(3 : ℤ), 2; 0, 1].mulVecLin) = 3 := by
+  rw [IsHermiteNormalForm.natCard_quotient_range_mulVecLin
+    ⟨id, strictMono_id, by decide, by decide, by decide, by decide⟩]
+  decide
+
+/-- The lattice `m ℤ^k` of the scalar matrix `m • 1` has index `|m| ^ k` in `ℤ^k`. -/
+example (k : ℕ) (m : ℤ) :
+    Nat.card ((Fin k → ℤ) ⧸ LinearMap.range (m • (1 : Matrix (Fin k) (Fin k) ℤ)).mulVecLin) =
+      m.natAbs ^ k := by
+  rw [natCard_quotient_range_mulVecLin_eq_natAbs_det, det_smul, det_one, mul_one,
+    Fintype.card_fin, Int.natAbs_pow]
 
 /-- The matrix with columns `(3, 0)` and `(4, 1)` is not in Hermite normal form: the entry `4` is
 not reduced modulo the pivot `3`. -/

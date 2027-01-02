@@ -7,19 +7,27 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Ideal.Operations
+import Mathlib.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
-# Ideal multiples of the span of a basis over a smaller ring
+# Ideals and the span of a basis over a smaller ring
 
 Let `S` be an algebra over a commutative semiring `R`, and let `b` be a basis of an `S`-module `M`
 with `R`-span `L`. For an ideal `I` of `R`, the submodule `I L` consists of the vectors whose
 coordinates with respect to `b` lie in the image of `I`. For `I = R` and a torsion-free algebra over
 a domain this is Mathlib's `Module.Basis.mem_span_iff_repr_mem`.
 
+In the other direction, when `S` itself has an `R`-basis `ω`, an `R`-submodule of `S` is (the
+restriction of scalars of) an ideal of `S` as soon as it is stable under multiplication by the
+finitely many basis vectors `ω i`. This is how a lattice in the ring of integers of a number field,
+given by a matrix in an integral basis, is recognised as an ideal.
+
 ## Main results
 
 * `Module.Basis.mem_smul_span_iff_repr_mem`: membership in `I L` is read off the coordinates.
+* `Module.Basis.exists_ideal_restrictScalars_eq_iff`: an `R`-submodule of `S` is an ideal if and
+  only if it is stable under multiplication by each vector of an `R`-basis of `S`.
 -/
 
 public section
@@ -46,5 +54,27 @@ theorem mem_smul_span_iff_repr_mem (I : Ideal R) (m : M) :
     obtain ⟨a, ha, hai⟩ := hm i
     simpa only [← hai, algebraMap_smul] using
       Submodule.smul_mem_smul ha (Submodule.subset_span (Set.mem_range_self i))
+
+end Module.Basis
+
+namespace Module.Basis
+
+/-- **Ideals among submodules over a smaller ring.** Let `ω` be an `R`-basis of an `R`-algebra `S`.
+An `R`-submodule `N` of `S` is the restriction of scalars of an ideal of `S` if and only if it is
+stable under left multiplication by every basis vector `ω i`. -/
+theorem exists_ideal_restrictScalars_eq_iff {ι R S : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] (ω : Basis ι R S) {N : Submodule R S} :
+    (∃ I : Ideal S, I.restrictScalars R = N) ↔ ∀ i, ∀ x ∈ N, ω i * x ∈ N := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨I, rfl⟩ i x hx
+    exact I.mul_mem_left (ω i) hx
+  -- Every element of `S` is an `R`-combination of the `ω i`, so `N` is stable under all of `S`.
+  have hmul (r : S) {x : S} (hx : x ∈ N) : r * x ∈ N := by
+    induction ω.mem_span r using Submodule.span_induction with
+    | mem y hy => obtain ⟨i, rfl⟩ := hy; exact h i x hx
+    | zero => simp
+    | add y z _ _ hy hz => rw [add_mul]; exact N.add_mem hy hz
+    | smul c y _ hy => rw [smul_mul_assoc]; exact N.smul_mem c hy
+  exact ⟨{ N.toAddSubmonoid with smul_mem' := fun r x hx ↦ hmul r hx }, rfl⟩
 
 end Module.Basis
