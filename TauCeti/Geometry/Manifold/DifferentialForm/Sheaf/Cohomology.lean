@@ -235,12 +235,6 @@ variable {E : Type} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fini
   [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
-/-- The terms of the de Rham complex of sheaves have no cohomology in positive degrees. -/
-private theorem subsingleton_H'_smoothDeRhamSheafComplex_X (j k : ℕ) :
-    Subsingleton (((smoothDeRhamSheafComplex I M F).X j).H' (k + 1) (⊤ : Opens (TopCat.of M))) :=
-  -- The terms are the sheaves of forms by definition (`smoothDeRhamSheafComplex_X`).
-  TopCat.Sheaf.IsFine.subsingleton_H'_top_of_pos (F := smoothFormSheaf I M F j) (k + 1) k.succ_pos
-
 variable [CompleteSpace F]
   [HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}]
   [HasExt.{0} (Sheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0})]
@@ -256,7 +250,8 @@ theorem sheafClass_surjective (n : ℕ) : Function.Surjective (sheafClass I M F 
     (smoothDeRhamSheafComplex.augmentation_comp_d I M F)
     (smoothDeRhamSheafComplex.exact_augmentation_d I M F)
     (exactAt_smoothDeRhamSheafComplex_succ I M F) ⊤
-    (subsingleton_H'_smoothDeRhamSheafComplex_X I M F) (e.inv x)
+    (fun j k ↦ smoothDeRhamSheafComplex.subsingleton_H'_X_top_of_pos I M F j (k + 1) k.succ_pos)
+    (e.inv x)
   obtain ⟨φ, rfl⟩ := (smoothDeRhamSheafComplex.globalSectionsEquiv I M F n).symm.surjective s
   refine ⟨⟨φ, ?_⟩, ?_⟩
   · exact (smoothDeRhamSheafComplex.d_hom_app_globalSectionsEquiv_symm_eq_zero_iff I M F).1 hs
@@ -271,7 +266,7 @@ theorem sheafClass_succ_eq_zero_iff {n : ℕ} (φ : LinearMap.ker
     sheafClass I M F (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M F n, mextDerivₗ I n ψ = φ.val := by
   rw [sheafClass_apply, map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).injective,
     Sheaf.H'.resolutionClass_succ_eq_zero_iff _ _ _ _ _
-      (subsingleton_H'_smoothDeRhamSheafComplex_X I M F),
+      (fun j k ↦ smoothDeRhamSheafComplex.subsingleton_H'_X_top_of_pos I M F j (k + 1) k.succ_pos),
     (smoothDeRhamSheafComplex.globalSectionsEquiv I M F n).symm.surjective.exists]
   exact exists_congr fun ψ ↦ (Eq.congr_left
     (smoothDeRhamSheafComplex.d_hom_app_globalSectionsEquiv_symm I M F n ψ)).trans

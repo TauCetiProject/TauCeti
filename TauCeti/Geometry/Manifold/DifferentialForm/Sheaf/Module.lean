@@ -33,6 +33,8 @@ the sheaves of modules constructed here.
 * `TauCeti.smoothFormModuleSheaf.sectionsEquiv`: its sections over `U` are the forms on `U`.
 * `TauCeti.smoothFormSheaf.isFine`: the sheaf of smooth `k`-forms is fine.
 * `TauCeti.smoothFormSheaf.subsingleton_H_of_pos`: it has no cohomology in positive degrees.
+* `TauCeti.smoothDeRhamSheafComplex.subsingleton_H'_X_top_of_pos`: the terms of the de Rham complex
+  of sheaves have no cohomology over `M` in positive degrees.
 
 ## References
 
@@ -162,4 +164,17 @@ theorem subsingleton_H_of_pos {E : Type} {H : Type*} [NormedAddCommGroup E] [Nor
   TopCat.Sheaf.IsFine.subsingleton_H_of_pos n hn
 
 end smoothFormSheaf
+
+/-- **Acyclicity of the terms of the de Rham complex of sheaves.** On a finite-dimensional,
+Hausdorff and `σ`-compact smooth manifold `M`, possibly with boundary or corners, the terms of the
+de Rham complex of sheaves have no cohomology over `M` in positive degrees. -/
+theorem smoothDeRhamSheafComplex.subsingleton_H'_X_top_of_pos {E : Type} {H : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+    (I : ModelWithCorners ℝ E H) (M : Type) [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M] (F : Type) [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (k n : ℕ) (hn : 0 < n) :
+    Subsingleton (((smoothDeRhamSheafComplex I M F).X k).H' n (⊤ : Opens (TopCat.of M))) :=
+  -- The terms are the sheaves of forms by definition (`smoothDeRhamSheafComplex_X`).
+  TopCat.Sheaf.IsFine.subsingleton_H'_top_of_pos (F := smoothFormSheaf I M F k) n hn
+
 end TauCeti

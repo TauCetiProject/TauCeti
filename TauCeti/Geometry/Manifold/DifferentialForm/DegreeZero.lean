@@ -159,18 +159,18 @@ variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolo
 
 /-- The pullback of the smooth `0`-form of a function `g` along `f` is the `0`-form of `g ∘ f`. -/
 @[simp]
-theorem mpullback_ofFunction (f : M → M') (hf : ContMDiff I I' ∞ f)
-    (g : C^∞⟮I', M'; 𝓘(ℝ, F), F⟯) :
-    mpullback f hf (ofFunction g) = ofFunction (g.comp ⟨f, hf⟩) :=
+theorem mpullback_ofFunction (f : C^∞⟮I, M; I', M'⟯) (g : C^∞⟮I', M'; 𝓘(ℝ, F), F⟯) :
+    mpullback f f.contMDiff (ofFunction g) = ofFunction (g.comp f) :=
   Subtype.ext <| by
-    rw [coe_mpullback, coe_ofFunction, coe_ofFunction, TauCeti.mpullback_ofFunction]
-    exact congrArg _ (ContMDiffMap.coe_comp g ⟨f, hf⟩).symm
+    rw [coe_mpullback, coe_ofFunction, coe_ofFunction, TauCeti.mpullback_ofFunction,
+      ContMDiffMap.coe_comp]
 
-/-- The pullback of the constant `0`-form `c` is the constant `0`-form `c`. Not `@[simp]`, as
-`simp` proves it from `TauCeti.SmoothForm.mpullback_ofFunction` and `ContMDiffMap.const_comp`. -/
+/-- The pullback of the constant `0`-form `c` is the constant `0`-form `c`. -/
+@[simp]
 theorem mpullback_ofFunction_const (f : M → M') (hf : ContMDiff I I' ∞ f) (c : F) :
-    mpullback f hf (ofFunction (ContMDiffMap.const c)) = ofFunction (ContMDiffMap.const c) := by
-  rw [mpullback_ofFunction, ContMDiffMap.const_comp]
+    mpullback f hf (ofFunction (ContMDiffMap.const c)) = ofFunction (ContMDiffMap.const c) :=
+  -- The bundled map `⟨f, hf⟩` is `f` as a function, by definition (`ContMDiffMap.coeFn_mk`).
+  (mpullback_ofFunction ⟨f, hf⟩ _).trans (congrArg _ (ContMDiffMap.const_comp c ⟨f, hf⟩))
 
 end Pullback
 
