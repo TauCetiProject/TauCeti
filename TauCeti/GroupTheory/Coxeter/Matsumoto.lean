@@ -143,9 +143,9 @@ theorem matsumoto {G : Type*} [Monoid G] (f : B → G)
   (braidEquivalent_of_isReduced_wordProd_eq cs hω hω' hprod).prod_map_eq f hbraid
 
 /-- **Values along reduced words fixed by an endomorphism.** Let `f` be a family in a monoid that
-satisfies the braid relations, and let `φ` be an endomorphism of the monoid with `φ (f i) = f (e i)`.
-If the letterwise image of a reduced word `l` under `e` represents the same element as `l`, then `φ`
-fixes the product of `f` along `l`. -/
+satisfies the braid relations, and let `φ` be an endomorphism of the monoid with
+`φ (f i) = f (e i)`. If the letterwise image of a reduced word `l` under `e` represents the same
+element as `l`, then `φ` fixes the product of `f` along `l`. -/
 theorem _root_.CoxeterSystem.map_prod_map_eq_self_of_wordProd_map_eq {G F : Type*} [Monoid G]
     [FunLike F G G] [MonoidHomClass F G G] {f : B → G}
     (hf : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod) {φ : F}

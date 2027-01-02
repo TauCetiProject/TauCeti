@@ -12,9 +12,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Nilpotence
 public import TauCeti.Algebra.Lie.Sl2.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Sl2.Centralizer
+import TauCeti.Algebra.Lie.Sl2.RangeKer
 import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
-import TauCeti.RepresentationTheory.Lie.AdNilpotent
 
 /-!
 # The Weyl point of an `sl₂`-triple
@@ -134,7 +135,8 @@ theorem basePointsRepresentation_weylPoint {M : Type*} [AddCommGroup M] [Module 
 
 attribute [local instance] Derivation.adjointComodule in
 /-- **The reflection formula for the adjoint action of the Weyl point.** If `⁅y, e⁆ = c • e` and
-`⁅y, f⁆ = -(c • f)`, then the Weyl point of `(h, e, f)` carries `y` to `y - c • h`. The triple is given in the model of the Lie algebra by linear forms on the cotangent space. -/
+`⁅y, f⁆ = -(c • f)`, then the Weyl point of `(h, e, f)` carries `y` to `y - c • h`. The
+triple is given in the model of the Lie algebra by linear forms on the cotangent space. -/
 theorem basePointsRepresentation_adjoint_weylPoint [Module.Finite k (CotangentSpace k H)]
     {h e f y : Module.Dual k (CotangentSpace k H)} (t : IsSl2Triple h e f) {c : k}
     (hye : ⁅y, e⁆ = c • e) (hyf : ⁅y, f⁆ = -(c • f)) :
@@ -142,12 +144,12 @@ theorem basePointsRepresentation_adjoint_weylPoint [Module.Finite k (CotangentSp
       (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).weylPoint y =
         y - c • h := by
   let _ : LieAlgebra ℚ (Module.Dual k (CotangentSpace k H)) := ratLieAlgebra k _
-  have he : IsNilpotent (LieAlgebra.ad k (Module.Dual k (CotangentSpace k H)) e) :=
-    isNilpotent_apply_of_lie_eq_smul (ρ := LieAlgebra.ad k _) (two_ne_zero (α := k))
-      (t.lie_h_e_smul k)
-  have hf : IsNilpotent (LieAlgebra.ad k (Module.Dual k (CotangentSpace k H)) f) :=
-    isNilpotent_apply_of_lie_eq_smul (ρ := LieAlgebra.ad k _) (two_ne_zero (α := k))
-      (t.symm.lie_h_e_smul k)
+  have he : IsNilpotent (LieAlgebra.ad k (Module.Dual k (CotangentSpace k H)) e) := by
+    rw [LieAlgebra.ad_eq_toEnd]
+    exact t.isNilpotent_toEnd_e
+  have hf : IsNilpotent (LieAlgebra.ad k (Module.Dual k (CotangentSpace k H)) f) := by
+    rw [LieAlgebra.ad_eq_toEnd]
+    exact t.isNilpotent_toEnd_f
   rw [← weylAut_apply_of_lie_eq_smul he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero t
     hye hyf, weylAut_apply, expAd_apply _ he, expAd_apply _ (by simpa using hf.neg),
     expAd_apply _ he, basePointsRepresentation_weylPoint]
@@ -171,17 +173,7 @@ theorem conjugatesBy_weylPoint {k H : Type u} [Field k] [CharZero k] [CommRing H
       (Module.preReflection α β).toAddMonoidHom.toMultiplicative := by
   refine conjugatesBy_iff_basePointsRepresentation_tangentVector.mpr fun c ↦ ?_
   have hye := lie_tangentVector π c he
-  -- The vector `y - (c α / 2) • h` commutes with `h` and `e`, hence also with `f`.
-  have hyf : ⁅tangentVector π c, f⁆ = -(c α • f) := by
-    have h0 : ⁅f, tangentVector π c - (c α / 2) • h⁆ = 0 :=
-      t.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (K := k) <| Submodule.mem_inf.mpr
-        ⟨by simp [hh], by
-          rw [LinearMap.mem_ker, LieModule.toEnd_apply_apply, ← lie_skew, sub_lie, smul_lie, hye,
-            t.lie_h_e_smul k]
-          module⟩
-    rw [← lie_skew, sub_lie, smul_lie, t.lie_lie_smul_f k, neg_eq_zero, sub_eq_zero] at h0
-    rw [h0]
-    module
+  have hyf := t.lie_f_eq_neg_smul_of_lie_e_eq_smul (by simp [hh]) hye
   rw [t.basePointsRepresentation_adjoint_weylPoint hye hyf, hh, ← map_smul, ← map_sub]
   refine congrArg _ (LinearMap.ext fun χ ↦ ?_)
   simp [Module.preReflection_apply, mul_comm]

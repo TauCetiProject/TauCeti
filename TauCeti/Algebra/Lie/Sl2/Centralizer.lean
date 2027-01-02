@@ -73,6 +73,8 @@ Noetherian torsion-free module over a domain of characteristic zero.
   `dim ker e = dim M(0) + dim M(1)`.
 * `IsSl2Triple.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f`: a vector killed by `h` and `e` is
   killed by `f`.
+* `IsSl2Triple.lie_f_eq_neg_smul_of_lie_e_eq_smul`: an element of the Lie algebra that commutes with
+  `h` and acts on `e` by the scalar `c` acts on `f` by `-c`.
 * `IsSl2Triple.ker_toEnd_e_eq_sup` and `IsSl2Triple.finrank_ker_toEnd_e_eq_add`: the kernel of
   `e` is the direct sum of the invariants of the triple and of its part of positive weight.
 * `IsSl2Triple.exists_basis_ker_toEnd_e`: the kernel of `e` has a basis of eigenvectors of `h`
@@ -143,6 +145,26 @@ theorem ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (t : IsSl2Triple h e f) :
     _ hefm hfm
   have : (n : ℤ) = -2 := by exact_mod_cast hn.symm.trans (zero_sub (2 : K))
   omega
+
+omit [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] [IsNoetherian K M]
+  [IsTorsionFree K M] in
+/-- **The action on `f` of an element that commutes with `h`.** In a Noetherian torsion-free Lie
+algebra over a domain of characteristic zero, if `y` commutes with `h` and acts on `e` by the scalar
+`c`, then it acts on `f` by `-c`. -/
+theorem lie_f_eq_neg_smul_of_lie_e_eq_smul [IsNoetherian K L] [IsTorsionFree K L]
+    (t : IsSl2Triple h e f) {y : L} {c : K} (hyh : ⁅y, h⁆ = 0) (hye : ⁅y, e⁆ = c • e) :
+    ⁅y, f⁆ = -(c • f) := by
+  -- The vector `2 • y - c • h` is killed by `h` and `e`, hence also by `f`.
+  have h0 : ⁅f, (2 : K) • y - c • h⁆ = 0 :=
+    t.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (K := K) <| Submodule.mem_inf.mpr <| by
+      simp only [LinearMap.mem_ker, toEnd_apply_apply, lie_sub, lie_smul, ← lie_skew _ y, hyh, hye,
+        ← lie_skew e h, t.lie_h_e_smul K, lie_self]
+      constructor <;> module
+  rw [lie_sub, lie_smul, lie_smul, ← lie_skew f y, ← lie_skew f h, t.lie_lie_smul_f K] at h0
+  have h2 : (2 : K) • (⁅y, f⁆ + c • f) = 0 := by
+    rw [← neg_eq_zero, ← h0]
+    module
+  exact eq_neg_of_add_eq_zero_left ((smul_eq_zero.mp h2).resolve_left two_ne_zero)
 
 end Domain
 
