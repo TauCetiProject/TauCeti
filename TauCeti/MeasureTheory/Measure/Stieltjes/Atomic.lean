@@ -107,40 +107,18 @@ theorem setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic
     (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞) (f : ι → ℝ≥0∞) (S : Set ι) :
     ∫⁻ s in S, f s ∂stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) =
       ∑' s : (S \ botSet : Set ι), φ s * f s := by
-  set μ := stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) with hμ
-  have hμ' : μ = (Measure.sum fun s ↦ φ s • Measure.dirac s).restrict botSetᶜ :=
-    stieltjesMeasureOfMono_toReal_tsum_Iic hφ
-  -- The atoms of the measure are countably many, and it is concentrated on them.
-  set D : Set ι := Function.support φ \ botSet
-  have hD : D.Countable := by
-    refine (Measure.countable_meas_pos_of_disjoint_iUnion (μ := μ)
+  -- The weights are countably supported: the measure has countably many atoms.
+  have hc : (Function.support φ).Countable := by
+    refine Countable.of_sdiff ?_ (subsingleton_botSet (R := ι)).countable
+    refine (Measure.countable_meas_pos_of_disjoint_iUnion
+      (μ := stieltjesMeasureOfMono fun t : ι ↦ (∑' s : Iic t, φ s).toReal)
       (fun s : ι ↦ measurableSet_singleton s) fun _ _ h ↦ disjoint_singleton.2 h).mono
-      fun s (hs : s ∈ Function.support φ \ botSet) ↦ ?_
-    rw [mem_ofPred_eq, hμ, stieltjesMeasureOfMono_toReal_tsum_Iic_singleton hφ hs.2]
+      fun s hs ↦ ?_
+    rw [mem_ofPred_eq, stieltjesMeasureOfMono_toReal_tsum_Iic_singleton hφ hs.2]
     exact pos_iff_ne_zero.2 hs.1
-  have hae : D ∈ ae μ := by
-    rw [mem_ae_iff, hμ', Measure.restrict_apply hD.measurableSet.compl,
-      Measure.sum_apply _ (hD.measurableSet.compl.inter measurableSet_botSet.compl),
-      tsum_eq_zero_iff]
-    intro s
-    rw [smul_apply, smul_eq_mul, mul_eq_zero, or_iff_not_imp_left,
-      Measure.dirac_apply' _ (hD.measurableSet.compl.inter measurableSet_botSet.compl)]
-    exact fun hs ↦ indicator_of_notMem (fun h : s ∈ Dᶜ ∩ botSetᶜ ↦ h.1 ⟨hs, h.2⟩) _
-  have hS : (S ∩ D : Set ι) =ᵐ[μ] S := by
-    filter_upwards [hae] with s hs
-    exact and_iff_left (a := s ∈ S) hs
-  have hSD : MeasurableSet (S ∩ D) := (hD.mono inter_subset_right).measurableSet
-  have hbot : S ∩ D ⊆ botSetᶜ := fun s hs ↦ hs.2.2
-  rw [← Measure.restrict_congr_set hS, hμ', Measure.restrict_restrict hSD, inter_eq_left.2 hbot,
-    setLIntegral_sum_smul_dirac _ _ _ hSD, preimage_id',
-    tsum_subtype (S ∩ D) fun s ↦ φ s * f s, tsum_subtype (S \ botSet) fun s ↦ φ s * f s]
-  refine tsum_congr fun s ↦ ?_
-  by_cases hs : φ s = 0
-  · have h0 (T : Set ι) : T.indicator (fun s ↦ φ s * f s) s = 0 :=
-      indicator_apply_eq_zero.2 fun _ ↦ by simp [hs]
-    rw [h0, h0]
-  · have : s ∈ S ∩ D ↔ s ∈ S \ botSet := and_congr_right fun _ ↦ and_iff_right hs
-    classical simp only [indicator_apply, this]
+  rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ,
+    Measure.restrict_restrict' measurableSet_botSet.compl, ← sdiff_eq,
+    setLIntegral_sum_smul_dirac_of_countable_support hc, preimage_id']
 
 /-- The integral over `(a, b]` of any function `f` against the Stieltjes measure of the cumulative
 sum of `φ` is the sum of `φ s * f s` over `(a, b]`. -/

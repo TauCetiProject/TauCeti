@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.Probability.Martingale.Local.SquareIntegrable
 public import TauCeti.Probability.Process.Jump.SqSum
+import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Martingale.Difference.Hilbert
@@ -290,15 +291,17 @@ variable {ι Ω H : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
 of the squared jumps up to time `t` is finite for every `t`. -/
 theorem ae_forall_jumpSqSum_lt_top (hM : IsLocallySquareIntegrable M ℱ P) :
     ∀ᵐ ω ∂P, ∀ t, jumpSqSum M t ω < ∞ := by
-  obtain ⟨τ, hτ, hτM⟩ := locally_iff_stopIndicator.1 (isLocallySquareIntegrable_iff.1 hM)
-  have h (n : ℕ) : ∀ᵐ ω ∂P, ∀ t, jumpSqSum (stopIndicator (τ n) M) t ω < ∞ :=
-    (hτM n).martingale.ae_forall_jumpSqSum_lt_top ℝ
-      (fun t ↦ ((hτM n).memLp_two t).sub ((hτM n).memLp_two ⊥)) (ae_of_all _ (hτM n).isCadlag)
-  filter_upwards [ae_all_iff.2 h, hτ.tendsto_top] with ω hω htop t
-  obtain ⟨n, hn⟩ := (htop.eventually_const_lt (WithTop.coe_lt_top t)).exists
-  have hbot : ω ∈ {ω | ⊥ < τ n ω} := (WithTop.coe_le_coe.2 bot_le).trans_lt hn
-  have := hω n t
-  rwa [jumpSqSum_stopIndicator, stopIndicator_eq_indicator, indicator_of_mem hbot,
-    stoppedProcess_eq_of_le hn.le] at this
+  have hcongr (N : ι → Ω → H) (ω : Ω) (t : ι) :
+      jumpSqSum (fun s (_ : Unit) ↦ N s ω) t () = jumpSqSum N t ω :=
+    jumpSqSum_congr (X := fun s (_ : Unit) ↦ N s ω) (Y := N) (ω := ()) (ω' := ω) fun _ _ ↦ rfl
+  have h : ProbabilityTheory.Locally
+      (fun N : ι → Ω → H ↦ ∀ᵐ ω ∂P, ∀ t, jumpSqSum (fun s (_ : Unit) ↦ N s ω) t () < ∞) ℱ M P :=
+    (isLocallySquareIntegrable_iff.1 hM).mono fun N hN ↦ by
+      simp only [hcongr]
+      exact hN.martingale.ae_forall_jumpSqSum_lt_top ℝ
+        (fun t ↦ (hN.memLp_two t).sub (hN.memLp_two ⊥)) (ae_of_all _ hN.isCadlag)
+  simpa only [hcongr] using h.ae_of_ae (p := fun f t ↦ jumpSqSum (fun s (_ : Unit) ↦ f s) t () < ∞)
+    fun k ↦ ⟨k, fun f g hfg hf ↦
+      (jumpSqSum_congr (Y := fun s (_ : Unit) ↦ g s) fun _ hs ↦ hfg hs).symm.trans_lt hf⟩
 
 end TauCeti.IsLocallySquareIntegrable

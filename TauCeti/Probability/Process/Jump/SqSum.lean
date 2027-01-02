@@ -10,13 +10,14 @@ public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+public import TauCeti.Probability.Process.AEStronglyAdapted
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.MeasureTheory.Measure.Stieltjes.Atomic
-import TauCeti.Probability.Process.AEStronglyAdapted
 import TauCeti.Probability.Process.Filtration.Version
 import TauCeti.Probability.Process.Jump.Adapted
+import TauCeti.Probability.Process.Stieltjes.Basic
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Cumulative
 import TauCeti.Topology.Order.Cadlag
@@ -60,8 +61,8 @@ defines a Stieltjes measure.
   isometries of the values, for a path with left limits at all times up to `t`.
 * `MeasureTheory.monotone_jumpSqSumReal`, `MeasureTheory.isCadlag_jumpSqSumReal`: every path of the
   real-valued sum is nondecreasing and càdlàg.
-* `MeasureTheory.StronglyAdapted.adapted_jumpSqSumReal`: it is adapted when `X` is strongly adapted,
-  almost surely has càdlàg paths with finite sums, and the filtration is complete.
+* `TauCeti.AEStronglyAdapted.adapted_jumpSqSumReal`: it is adapted when `X` is a.e. strongly
+  adapted, almost surely has càdlàg paths with finite sums, and the filtration is complete.
 * `MeasureTheory.stieltjesMeasureOfMono_jumpSqSumReal`: when the sums are finite, its Stieltjes
   measure is atomic, with mass `‖X s - X₋ s‖²` at each time `s`.
 
@@ -117,8 +118,9 @@ theorem eNorm_sub_leftLimProcess_sq_le_jumpSqSum (X : ι → Ω → E) (t : ι) 
     ‖X t ω - leftLimProcess X t ω‖ₑ ^ 2 ≤ jumpSqSum X t ω :=
   le_tsum (fun s : Iic t ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) ⟨t, le_rfl⟩
 
-/-- The sum of the squared jumps up to time `t` depends only on the path up to time `t`. -/
-theorem jumpSqSum_congr {Y : ι → Ω → E} {ω' : Ω} (h : ∀ s ≤ t, X s ω = Y s ω') :
+/-- The sum of the squared jumps up to time `t` depends only on the path up to time `t`, even for
+processes on different sample spaces. -/
+theorem jumpSqSum_congr {Ω' : Type*} {Y : ι → Ω' → E} {ω' : Ω'} (h : ∀ s ≤ t, X s ω = Y s ω') :
     jumpSqSum X t ω = jumpSqSum Y t ω' :=
   tsum_congr fun s ↦ by
     rw [h s s.property, leftLimProcess_congr fun u hu ↦ h u (hu.trans s.property)]
@@ -375,6 +377,12 @@ value, and on the other paths it is `0` at all times, so that every path is nond
 noncomputable def jumpSqSumReal (X : ι → Ω → E) (t : ι) (ω : Ω) : ℝ :=
   if ∀ u, jumpSqSum X u ω ≠ ∞ then (jumpSqSum X t ω).toReal else 0
 
+open Classical in
+/-- The definition of `jumpSqSumReal` as the real value of `jumpSqSum`, on the paths where all the
+sums are finite. -/
+theorem jumpSqSumReal_def (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    jumpSqSumReal X t ω = if ∀ u, jumpSqSum X u ω ≠ ∞ then (jumpSqSum X t ω).toReal else 0 := (rfl)
+
 /-- On a path whose sums of squared jumps are finite at all times, `jumpSqSumReal` is the real value
 of `jumpSqSum`. -/
 theorem jumpSqSumReal_of_forall_ne_top (h : ∀ u, jumpSqSum X u ω ≠ ∞) :
@@ -386,6 +394,7 @@ theorem jumpSqSumReal_of_eq_top (h : jumpSqSum X u ω = ∞) : jumpSqSumReal X t
   ite_eq_right fun h' ↦ h' u h
 
 /-- The real-valued sum of the squared jumps is nonnegative. -/
+@[simp]
 theorem jumpSqSumReal_nonneg (X : ι → Ω → E) (t : ι) (ω : Ω) : 0 ≤ jumpSqSumReal X t ω := by
   unfold jumpSqSumReal
   split_ifs
@@ -475,6 +484,23 @@ theorem jumpSqSumReal_sub_leftLimProcess (h : ∀ u, jumpSqSum X u ω ≠ ∞) :
 
 end RealValues
 
+section Atom
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SeminormedAddCommGroup E]
+  {X : ι → Ω → E} {ω : Ω}
+
+/-- On a path whose sums of squared jumps are finite, the Stieltjes measure of `jumpSqSumReal` has
+mass `‖X s - X₋ s‖²` at the time `s`. -/
+theorem stieltjesMeasureOfMono_jumpSqSumReal_singleton (h : ∀ u, jumpSqSum X u ω ≠ ∞) (s : ι) :
+    TauCeti.stieltjesMeasureOfMono (jumpSqSumReal X · ω) {s} =
+      ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2 := by
+  rw [(monotone_jumpSqSumReal X ω).stieltjesMeasureOfMono_singleton_eq_ofReal_sub_leftLimProcess
+    (A := jumpSqSumReal X) (isRightContinuous_jumpSqSumReal X ω),
+    jumpSqSumReal_sub_leftLimProcess h, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+end Atom
+
 section Stieltjes
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
@@ -491,13 +517,6 @@ theorem stieltjesMeasureOfMono_jumpSqSumReal (h : ∀ u, jumpSqSum X u ω ≠ �
     (φ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) h fun b hb ↦ ?_
   simp [leftLimProcess_of_isMin hb.isMin]
 
-/-- On a path whose sums of squared jumps are finite, the Stieltjes measure of `jumpSqSumReal` has
-mass `‖X s - X₋ s‖²` at the time `s`. -/
-theorem stieltjesMeasureOfMono_jumpSqSumReal_singleton (h : ∀ u, jumpSqSum X u ω ≠ ∞) (s : ι) :
-    TauCeti.stieltjesMeasureOfMono (jumpSqSumReal X · ω) {s} =
-      ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2 := by
-  rw [stieltjesMeasureOfMono_jumpSqSumReal h, Measure.sum_smul_dirac_singleton]
-
 /-- **Integrals against the sum of the squared jumps are sums over the jumps**: on a path whose sums
 of squared jumps are finite, the integral of `g` over a set `S` of times against the Stieltjes
 measure of `jumpSqSumReal` is `∑_{s ∈ S} ‖X s - X₋ s‖² g s`. -/
@@ -508,18 +527,10 @@ theorem setLIntegral_stieltjesMeasureOfMono_jumpSqSumReal (h : ∀ u, jumpSqSum 
   set φ : ι → ℝ≥0∞ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2 with hφ
   have hJ : (jumpSqSumReal X · ω) = fun t ↦ (∑' s : Iic t, φ s).toReal :=
     funext fun _ ↦ jumpSqSumReal_of_forall_ne_top h
-  rw [hJ, TauCeti.setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic (φ := φ) h,
-    tsum_subtype (S \ botSet) fun s ↦ φ s * g s, tsum_subtype S fun s ↦ φ s * g s]
+  rw [hJ, TauCeti.setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic (φ := φ) h]
   -- There is no jump at a bottom element.
-  refine tsum_congr fun s ↦ ?_
-  by_cases hs : φ s = 0
-  · have h0 (T : Set ι) : T.indicator (fun s ↦ φ s * g s) s = 0 :=
-      indicator_apply_eq_zero.2 fun _ ↦ by simp [hs]
-    rw [h0, h0]
-  · have hbot : s ∉ botSet := fun h ↦ hs (by
-      simp [hφ, leftLimProcess_of_isMin (IsBot.isMin h)])
-    have : s ∈ S \ botSet ↔ s ∈ S := and_iff_left hbot
-    classical simp only [indicator_apply, this]
+  exact (tsum_setElem_eq_tsum_setElem_sdiff (f := fun s ↦ φ s * g s) S botSet fun b hb ↦ by
+    simp [hφ, leftLimProcess_of_isMin (IsBot.isMin hb)]).symm
 
 end Stieltjes
 
@@ -529,16 +540,21 @@ variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topological
   [OrderTopology ι] [SecondCountableTopology ι] [SeminormedAddCommGroup E] {mΩ : MeasurableSpace Ω}
   {X : ι → Ω → E}
 
-/-- **The real-valued sum of the squared jumps is adapted** if `X` is strongly adapted, almost
+/-- **The real-valued sum of the squared jumps is adapted** if `X` is a.e. strongly adapted, almost
 surely has càdlàg paths with finite sums of squared jumps, and the filtration is complete. -/
-theorem StronglyAdapted.adapted_jumpSqSumReal {ℱ : Filtration ι mΩ} {P : Measure Ω}
-    [ℱ.IsComplete P] (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω))
-    (h : ∀ᵐ ω ∂P, ∀ u, jumpSqSum X u ω ≠ ∞) : Adapted ℱ (jumpSqSumReal X) := by
-  -- Replace `X` by an indistinguishable process all of whose paths are càdlàg.
-  obtain ⟨Y, hY, hYc, hXY⟩ := hX.exists_indist_forall_of_ae ⟨fun _ ↦ 0, .const⟩ hc
+theorem _root_.TauCeti.AEStronglyAdapted.adapted_jumpSqSumReal {ℱ : Filtration ι mΩ}
+    {P : Measure Ω} [ℱ.IsComplete P] (hX : TauCeti.AEStronglyAdapted X ℱ P)
+    (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (h : ∀ᵐ ω ∂P, ∀ u, jumpSqSum X u ω ≠ ∞) :
+    Adapted ℱ (jumpSqSumReal X) := by
+  -- Replace `X` by an indistinguishable adapted process all of whose paths are càdlàg.
+  have hcZ : ∀ᵐ ω ∂P, IsCadlag (hX.mk X · ω) := by
+    filter_upwards [hc, hX.indist_mk] with ω hω hω'
+    simpa only [hω'] using hω
+  obtain ⟨Y, hY, hYc, hZY⟩ :=
+    hX.stronglyAdapted_mk.exists_indist_forall_of_ae ⟨fun _ ↦ 0, .const⟩ hcZ
   intro t s hs
   have heq : jumpSqSumReal X t =ᵐ[P] fun ω ↦ (jumpSqSum Y t ω).toReal := by
-    filter_upwards [h, hXY.jumpSqSum] with ω hω hω'
+    filter_upwards [h, (hX.indist_mk.trans hZY).jumpSqSum] with ω hω hω'
     rw [jumpSqSumReal_of_forall_ne_top hω, hω' t]
   exact Filtration.IsComplete.measurableSet_of_ae_eq
     ((hY.adapted_jumpSqSum hYc t).ennreal_toReal hs) (heq.preimage s)

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.Probability.Kernel.Finite
+public import TauCeti.Probability.Process.LeftLimProcess
 public import Mathlib.Probability.Process.Adapted
 
 /-!
@@ -27,6 +28,10 @@ on every path; no unproved repair on a future-measurable null event is used.
 These positive random measures are the integrators for the increasing parts of finite-variation
 processes.
 
+The atom at `s` of the Stieltjes measure of an increasing right-continuous path is its jump
+`A s - A₋ s` from the left-limit process `A₋ = MeasureTheory.leftLimProcess A`. This needs no
+compactness of closed intervals.
+
 ## References
 
 * P. Protter, *Stochastic Integration and Differential Equations*, second edition, Chapter I.
@@ -36,6 +41,19 @@ public section
 
 open MeasureTheory ProbabilityTheory Set TauCeti
 open scoped ENNReal
+
+/-- The Stieltjes measure of an increasing right-continuous path gives mass `A s - A₋ s` to the
+time `s`, where `A₋` is the left-limit process. -/
+theorem Monotone.stieltjesMeasureOfMono_singleton_eq_ofReal_sub_leftLimProcess {Ω R : Type*}
+    [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [MeasurableSpace R] [BorelSpace R]
+    [SecondCountableTopology R] {A : R → Ω → ℝ} {ω : Ω} (hA : Monotone (A · ω))
+    (hA_rc : IsRightContinuous (A · ω)) (s : R) :
+    stieltjesMeasureOfMono (A · ω) {s} = ENNReal.ofReal (A s ω - leftLimProcess A s ω) := by
+  by_cases hcov : ∃ p, p ⋖ s
+  · obtain ⟨p, hp⟩ := hcov
+    rw [leftLimProcess_of_covBy hp, hA.stieltjesMeasureOfMono_singleton_of_covBy hA_rc hp]
+  · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov),
+      hA.stieltjesMeasureOfMono_singleton_of_forall_not_covBy hA_rc (not_exists.1 hcov)]
 
 namespace MeasureTheory
 

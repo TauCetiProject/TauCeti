@@ -15,7 +15,8 @@ Lebesgue integral against `Measure.dirac a` is bounded above by `f a`. Moreover,
 measurable function integrates against a finite sum of point masses by summing its values at the
 corresponding points, with multiplicities retained. When singletons are measurable, any function
 integrates over a measurable set against an arbitrary weighted sum of point masses by summing its
-weighted values at the points in the set.
+weighted values at the points in the set. If the weights have countable support, the set need not be
+measurable.
 
 Over any set, a function that is finite at `a` has a finite integral against a finite multiple of
 `Measure.dirac a`, and additional mass at `a`, even infinite, does not change the integral of a
@@ -56,6 +57,39 @@ theorem setLIntegral_sum_smul_dirac {ι X : Type*} [MeasurableSpace X] [Measurab
     tsum_subtype (x ⁻¹' A) fun i ↦ c i * f (x i)]
   refine tsum_congr fun i ↦ ?_
   by_cases hi : x i ∈ A <;> simp [setLIntegral_dirac, hi]
+
+/-- Integrating over any set `A` against a weighted sum of Dirac measures whose weights have
+countable support sums the weighted values at the points in `A`. Neither the function nor the set
+need be measurable. -/
+theorem setLIntegral_sum_smul_dirac_of_countable_support {ι X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {c : ι → ℝ≥0∞} (hc : (Function.support c).Countable) (x : ι → X)
+    (f : X → ℝ≥0∞) (A : Set X) :
+    ∫⁻ y in A, f y ∂(Measure.sum fun i ↦ c i • Measure.dirac (x i)) =
+      ∑' i : x ⁻¹' A, c i * f (x i) := by
+  set μ := Measure.sum fun i ↦ c i • Measure.dirac (x i) with hμ
+  -- The measure is concentrated on the countably many points of positive weight.
+  set D : Set X := x '' Function.support c
+  have hD : D.Countable := hc.image x
+  have hae : ∀ᵐ y ∂μ, y ∈ D := by
+    refine (Measure.ae_sum_iff' hD.measurableSet).2 fun i ↦ ?_
+    by_cases hi : c i = 0
+    · simp [hi]
+    · exact Measure.ae_smul_measure
+        ((ae_dirac_iff hD.measurableSet).2 (Set.mem_image_of_mem x hi)) _
+  have hA : (A ∩ D : Set X) =ᵐ[μ] A := by
+    filter_upwards [hae] with y hy
+    exact and_iff_left (a := y ∈ A) hy
+  have h (s : Set ι) : ∑' i : s, c i * f (x i) =
+      ∑' i : (s \ (Function.support c)ᶜ : Set ι), c i * f (x i) :=
+    tsum_setElem_eq_tsum_setElem_sdiff (f := fun i ↦ c i * f (x i)) s (Function.support c)ᶜ
+      fun i hi ↦ by simp [Function.notMem_support.1 hi]
+  have hset : x ⁻¹' (A ∩ D) \ (Function.support c)ᶜ = x ⁻¹' A \ (Function.support c)ᶜ := by
+    rw [Set.sdiff_compl, Set.sdiff_compl]
+    ext i
+    exact and_congr_left fun hi ↦ and_iff_left (Set.mem_image_of_mem x hi)
+  rw [← Measure.restrict_congr_set hA, hμ,
+    setLIntegral_sum_smul_dirac _ _ _ (hD.mono Set.inter_subset_right).measurableSet, h,
+    h (x ⁻¹' A), hset]
 
 /-- A function which is finite at `a` has a finite integral over every set against a finite multiple
 of `Measure.dirac a`. Neither the function nor the set need be measurable. -/

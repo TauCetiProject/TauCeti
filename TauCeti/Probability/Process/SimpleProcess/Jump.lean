@@ -17,10 +17,11 @@ jumps of the elementary integral `V ●[B] X` are those of `X` transformed by `V
 `Δ(V ●[B] X)_s = B(V_s, ΔX_s)`. The left value of a path is that of
 `MeasureTheory.leftLimProcess`, so that on `ℕ` this is a statement about increments.
 
-Consequently the squared jumps of the integral are controlled by the sum `J` of the squared jumps of
-the integrator: over every set `S` of times,
-`∑_{s ∈ S} ‖Δ(V ●[B] X)_s‖² ≤ ‖B‖² ∫_S ‖V‖² dJ`. The set `{s | s < τ}` of the times strictly before
-a random time `τ` gives the jump term in the control processes of square-integrable martingales.
+Consequently, when the sums of the squared jumps of the integrator are finite at all times, the
+squared jumps of the integral are controlled by their real-valued sum `J = jumpSqSumReal X`: over
+every set `S` of times, `∑_{s ∈ S} ‖Δ(V ●[B] X)_s‖² ≤ ‖B‖² ∫_S ‖V‖² dJ`. The set `{s | s < τ}` of
+the times strictly before a random time `τ` gives the jump term in the control processes of
+square-integrable martingales.
 
 ## Main statements
 
