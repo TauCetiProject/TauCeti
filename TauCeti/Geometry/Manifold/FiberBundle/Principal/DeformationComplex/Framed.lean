@@ -119,9 +119,9 @@ the space of first-order deformations of `A` among the connections with the same
 the infinitesimal action of the gauge transformations equal to `1` at `x₀`. -/
 abbrev adFramedDeformationSpace (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
     Type _ :=
-  LinearMap.ker (adCovariantExtDeriv hβ hA) ⧸
+  LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) ⧸
     ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
-      (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
+      (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype
 
 /-- The additive group structure of the framed deformation space, the one of a quotient module.
 Recorded as an instance because finding it through the quotient of the kernel exhausts the
@@ -142,10 +142,10 @@ variable (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P)
 
 /-- The **class** in the framed deformation space of a tensorial one-form `b` with `d_A b = 0`. -/
 def mk :
-    LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] adFramedDeformationSpace hβ hA x₀ :=
+    LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) →ₗ[ℝ] adFramedDeformationSpace hβ hA x₀ :=
   Submodule.mkQ _
 
-theorem mk_apply (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem mk_apply (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     mk hβ hA x₀ b = Submodule.Quotient.mk b :=
   (rfl)
 
@@ -156,7 +156,7 @@ theorem mk_surjective : Surjective (mk hβ hA x₀) :=
 /-- A closed tensorial one-form has zero class in the framed deformation space exactly when it is
 the covariant derivative `d_A ξ` of a section `ξ` of the adjoint bundle with `ξ(x₀) = 0`. -/
 @[simp]
-theorem mk_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem mk_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     mk hβ hA x₀ b = 0 ↔
       ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv hβ hA ξ = b := by
   rw [mk_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
@@ -166,7 +166,7 @@ theorem mk_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
 /-- Two closed tensorial one-forms have the same class in the framed deformation space exactly when
 they differ by the covariant derivative `d_A ξ` of a section `ξ` of the adjoint bundle with
 `ξ(x₀) = 0`. -/
-theorem mk_eq_mk_iff (a b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem mk_eq_mk_iff (a b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     mk hβ hA x₀ a = mk hβ hA x₀ b ↔
       ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧
         adCovariantDeriv hβ hA ξ = (a : adTensorialForms G P IB IG 1) - b := by
@@ -176,9 +176,9 @@ theorem mk_eq_mk_iff (a b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
 deformation space lies in the one quotiented out by `H¹_A(B; ad P)`. -/
 private theorem comap_map_le_comap_range :
     ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
-        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype ≤
+        (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype ≤
       (LinearMap.range (adCovariantDeriv hβ hA)).comap
-        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype :=
+        (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype :=
   Submodule.comap_mono (LinearMap.map_le_range)
 
 /-- The **projection of the framed deformation space onto the first cohomology**
@@ -187,7 +187,7 @@ def toCohomologyOne : adFramedDeformationSpace hβ hA x₀ →ₗ[ℝ] adCohomol
   Submodule.factor (comap_map_le_comap_range hβ hA x₀)
 
 @[simp]
-theorem toCohomologyOne_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem toCohomologyOne_mk (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     toCohomologyOne hβ hA x₀ (mk hβ hA x₀ b) = adCohomologyOne.mk hβ hA b := by
   rw [mk_apply, adCohomologyOne.mk_apply]
   exact Submodule.factor_mk (comap_map_le_comap_range hβ hA x₀) b

@@ -104,7 +104,7 @@ namespace adCohomologyOne
 
 /-- The class in `H¹(B; 𝔷_P)` of the central part of a one-form `b` with `d_A b = 0`. -/
 private def kerCenterClass :
-    LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] adCenterCohomology G P IB IG 1 :=
+    LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) →ₗ[ℝ] adCenterCohomology G P IB IG 1 :=
   adCenterCohomology.mk G P IB IG 1 ∘ₗ (adCenterProjection G P IB IG 1).restrict
     fun _ hb ↦ adCenterProjection_mem_adCenterClosedForms_one_of_mem_ker hβ hA hb
 
@@ -118,7 +118,7 @@ def centerClass : adCohomologyOne hβ hA →ₗ[ℝ] adCenterCohomology G P IB I
       ⟨ξ, by rw [← adCenterProjection_adCovariantDeriv, hξ, LinearMap.restrict_apply]⟩
 
 @[simp]
-theorem centerClass_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem centerClass_mk (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     centerClass hβ hA (mk hβ hA b) =
       adCenterCohomology.mk G P IB IG 1 ⟨adCenterProjection G P IB IG 1 b,
         adCenterProjection_mem_adCenterClosedForms_one_of_mem_ker hβ hA b.property⟩ := by
@@ -187,7 +187,7 @@ algebra**, the one-forms `b` with `d_A b = 0` and `p_𝔷 b = 0`
 (`TauCeti.PrincipalBundle.adCenterProjection_eq_zero_iff`). -/
 theorem mem_adDerivedCohomologyOne_iff {c : adCohomologyOne hβ hA} :
     c ∈ adDerivedCohomologyOne hβ hA ↔
-      ∃ b : LinearMap.ker (adCovariantExtDeriv hβ hA),
+      ∃ b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA),
         adCenterProjection G P IB IG 1 b = 0 ∧ adCohomologyOne.mk hβ hA b = c := by
   constructor
   · obtain ⟨b, rfl⟩ := adCohomologyOne.mk_surjective hβ hA c
@@ -286,7 +286,7 @@ end adCohomologyTwo
 `b ↦ d_A b` of the curvature at a connection form `A` misses the closed central two-forms which
 are not exact. -/
 theorem range_adCovariantExtDeriv_ne_top [Nontrivial (adCenterCohomology G P IB IG 2)] :
-    LinearMap.range (adCovariantExtDeriv hβ hA) ≠ ⊤ := fun h ↦ by
+    LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) ≠ ⊤ := fun h ↦ by
   obtain ⟨c, hc⟩ := exists_ne (0 : adCenterCohomology G P IB IG 2)
   refine hc (adCohomologyTwo.ofCenter_injective hβ hA ?_)
   obtain ⟨η, rfl⟩ := adCenterCohomology.mk_surjective 2 c
@@ -300,7 +300,7 @@ theorem range_adCovariantExtDeriv_ne_top_of_forall_adjoint
     (hZ : ∀ (g : G), ∀ X ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G),
       Lie.adjointContinuousLinearMap (I := IG) g X = X)
     [Nontrivial (Lie.centerSubmodule IG G)] [Nontrivial (deRhamCohomology IB B 2)] :
-    LinearMap.range (adCovariantExtDeriv hβ hA) ≠ ⊤ :=
+    LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) ≠ ⊤ :=
   have := nontrivial_adCenterCohomology P IB hZ 2
   range_adCovariantExtDeriv_ne_top hβ hA
 

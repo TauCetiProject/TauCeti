@@ -130,7 +130,7 @@ theorem mem_range_adCovariantExtDeriv_iff {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hA : IsConnectionForm A) (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
     {η : adTensorialForms G P IB IG 2} :
-    η ∈ LinearMap.range (adCovariantExtDeriv hβ hA) ↔
+    η ∈ LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) ↔
       adCenterProjection G P IB IG 2 η ∈ adCenterExactForms G P IB IG 2 ∧
         ∀ ξ ∈ adDerivedCohomologyZero hβ hA,
           SmoothForm.integralTopFormₗ o (adPairing κ hκ η ξ) = 0 := by
@@ -157,7 +157,7 @@ include o in
 map at `A` is onto the direction of the central-curvature level, the space of the two-forms with
 exact central part, then `H⁰_A(𝔨_ss, P) = 0`. -/
 theorem adDerivedCohomologyZero_eq_bot_of_range_adCovariantExtDeriv_eq (hA : IsConnectionForm A)
-    (h : LinearMap.range (adCovariantExtDeriv hβ hA) =
+    (h : LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) =
       (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2)) :
     adDerivedCohomologyZero hβ hA = ⊥ := by
   -- The Lie algebra of the compact group `K` carries an `Ad`-invariant inner product.
@@ -171,7 +171,8 @@ theorem adDerivedCohomologyZero_eq_bot_of_range_adCovariantExtDeriv_eq (hA : IsC
   obtain ⟨c, rfl⟩ := adCohomologyTwo.mk_surjective hβ hA x
   rw [adCohomologyTwo.poincarePairing_mk_apply, ← SmoothForm.integralTopFormₗ_apply]
   -- Indeed `c - p_𝔷 c` lies in the image of `d_A`, and `p_𝔷 c` is orthogonal to `ξ`.
-  have hm : c - adCenterProjection G P IB IG 2 c ∈ LinearMap.range (adCovariantExtDeriv hβ hA) := by
+  have hm : c - adCenterProjection G P IB IG 2 c ∈
+      LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) := by
     rw [h, Submodule.mem_comap, map_sub, adCenterProjection_adCenterProjection, sub_self]
     exact zero_mem _
   obtain ⟨b, hb⟩ := hm
@@ -188,7 +189,7 @@ holds for every connection form
 (`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot_of_range_adCovariantExtDeriv_eq`). -/
 theorem range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
-    LinearMap.range (adCovariantExtDeriv hβ hA) =
+    LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) =
         (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2) ↔
       adDerivedCohomologyZero hβ hA = ⊥ := by
   refine ⟨adDerivedCohomologyZero_eq_bot_of_range_adCovariantExtDeriv_eq hβ o hA, fun h ↦ ?_⟩
@@ -207,7 +208,7 @@ the stabilizer `Stab(A)`. -/
 theorem
     finiteIndex_gaugeIneffectiveKernel_subgroupOf_gaugeStabilizer_of_range_adCovariantExtDeriv_eq
     [ConnectedSpace B] (hA : IsConnectionForm A)
-    (h : LinearMap.range (adCovariantExtDeriv hβ hA) =
+    (h : LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) =
       (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2)) :
     ((gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer A)).FiniteIndex :=
   have : T2Space G := IG.t2Space_of_lieGroup ∞
@@ -225,7 +226,7 @@ the namespace `TauCeti.PrincipalBundle`). -/
 theorem range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff_finiteIndex
     [ConnectedSpace B] (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
-    LinearMap.range (adCovariantExtDeriv hβ hA) =
+    LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) =
         (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2) ↔
       ((gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer A)).FiniteIndex :=
   have : T2Space G := IG.t2Space_of_lieGroup ∞

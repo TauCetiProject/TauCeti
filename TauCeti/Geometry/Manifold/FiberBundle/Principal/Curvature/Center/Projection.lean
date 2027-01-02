@@ -316,7 +316,7 @@ theorem adCenterProjection_adCovariantExtDeriv (hA : IsConnectionForm A)
   Subtype.ext <| by
     rw [coe_adCovariantExtDeriv_adCenterProjection, coe_adCenterProjection,
       coe_adCovariantExtDeriv]
-    exact mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ (F := EG) β _
+    exact mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ (F := EG) (k := 1) β _
       (centerProjection_bracket hβ) A b
 
 omit [IB.Boundaryless] in

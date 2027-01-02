@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Stabilizer
 public import TauCeti.Geometry.Symplectic.AtiyahBott.PrincipalBundle
 import Mathlib.LinearAlgebra.Quotient.Bilinear
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Integration
 
 /-!
 # The Atiyah–Bott form on the first cohomology of a connection
@@ -26,10 +26,10 @@ descended form is the wedge-and-integration pairing `([a], [b]) ↦ ∫_Σ κ(a 
 
 * **Integration by parts.** For a tensorial one-form `b` and a section `ξ` of the adjoint bundle,
   `∫_Σ κ(d_A b, ξ) = -Ω(d_A ξ, b)`
-  (`TauCeti.PrincipalBundle.integralTopFormₗ_adPairing_adCovariantExtDeriv`): the covariant
-  Leibniz rule `κ(d_A b, ξ) = d κ(b, ξ) - κ(d_A ξ ∧ b)`
-  (`TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`) and Stokes' theorem on the closed
-  surface.
+  (`TauCeti.PrincipalBundle.integralTopFormₗ_adPairing_adCovariantExtDeriv`): the case of a
+  one-form and a section of integration by parts in all degrees
+  (`TauCeti.PrincipalBundle.integralTopFormₗ_cast_adPairing_adCovariantExtDeriv`), as `κ` is
+  symmetric.
 * **The infinitesimal gauge directions are Ω-orthogonal to the closed forms.** If `d_A b = 0`,
   then `Ω(d_A ξ, b) = 0`
   (`TauCeti.PrincipalBundle.atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker`). Dually, if
@@ -112,21 +112,28 @@ variable {B G : Type*}
 
 /-- **Integration by parts for the covariant derivative** on a closed oriented surface: for a
 tensorial one-form `b` and a section `ξ` of the adjoint bundle,
-`∫_Σ κ(d_A b, ξ) = -Ω(d_A ξ, b)`. -/
+`∫_Σ κ(d_A b, ξ) = -Ω(d_A ξ, b)`. This is the case `k = 1`, `l = 0` of
+`TauCeti.PrincipalBundle.integralTopFormₗ_cast_adPairing_adCovariantExtDeriv`, with the last pairing
+swapped by the symmetry of `κ`. -/
 theorem integralTopFormₗ_adPairing_adCovariantExtDeriv (hκs : ∀ u v, κ u v = κ v u)
     (hA : IsConnectionForm A)
     (b : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) :
     SmoothForm.integralTopFormₗ o (adPairing κ hκ (adCovariantExtDeriv hβ hA b) ξ) =
       -atiyahBottForm hκ o (adCovariantDeriv hβ hA ξ) b := by
-  rw [adPairing_adCovariantExtDeriv hβ hκ hκs hA, map_add,
-    SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero, zero_add, map_neg, LinearMap.neg_apply,
-    map_neg, atiyahBottForm_apply, SmoothForm.integralTopFormₗ_apply]
+  -- Integration by parts for `k = 1` and `l = 0`, where the degree transports are trivial.
+  have h := integralTopFormₗ_cast_adPairing_adCovariantExtDeriv (k := 1) (l := 0) hκ o hβ hA b ξ
+  rw [adCovariantExtDeriv_eq_adCovariantDeriv,
+    adPairing_swap hκs (adCovariantDeriv hβ hA ξ) b] at h
+  simp only [LinearEquiv.cast_apply, cast_eq] at h
+  refine h.trans ?_
+  rw [map_neg, atiyahBottForm_apply, SmoothForm.integralTopFormₗ_apply]
+  ring
 
 /-- **The infinitesimal gauge directions are Ω-orthogonal to the closed one-forms**: if
 `d_A b = 0`, then `Ω(d_A ξ, b) = 0` for every section `ξ` of the adjoint bundle. -/
 theorem atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker (hκs : ∀ u v, κ u v = κ v u)
     (hA : IsConnectionForm A)
-    {b : adTensorialForms G P IB IG 1} (hb : b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
+    {b : adTensorialForms G P IB IG 1} (hb : b ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (ξ : adTensorialForms G P IB IG 0) :
     atiyahBottForm hκ o (adCovariantDeriv hβ hA ξ) b = 0 := by
   have h := integralTopFormₗ_adPairing_adCovariantExtDeriv hκ o hβ hκs hA b ξ
@@ -156,8 +163,8 @@ antisymmetric. -/
 def atiyahBottForm (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A) :
     LinearMap.BilinForm ℝ (adCohomologyOne hβ hA) :=
   ((PrincipalBundle.atiyahBottForm hκ o).compl₁₂
-      (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
-      (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype).liftQ₂ _ _
+      (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype
+      (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype).liftQ₂ _ _
     (fun a ha ↦ by
       obtain ⟨ξ, hξ⟩ := (mem_comap_range_adCovariantDeriv_iff hβ hA).1 ha
       refine LinearMap.mem_ker.2 (LinearMap.ext fun b ↦ ?_)
@@ -175,7 +182,7 @@ def atiyahBottForm (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A) :
 `Ω([a], [b]) = Ω(a, b)`. -/
 @[simp]
 theorem atiyahBottForm_mk_mk (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A)
-    (a b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (a b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     atiyahBottForm hκ o hβ hκs hA (mk hβ hA a) (mk hβ hA b) =
       PrincipalBundle.atiyahBottForm hκ o (a : adTensorialForms G P IB IG 1) b := by
   rw [mk_apply, mk_apply, atiyahBottForm, LinearMap.liftQ₂_mk, LinearMap.compl₁₂_apply,

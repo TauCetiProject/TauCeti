@@ -112,7 +112,7 @@ def adCohomologyOneEquivH1 :
 
 /-- The class of a form `b` is sent to the class of its period cocycle. -/
 @[simp]
-theorem adCohomologyOneEquivH1_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem adCohomologyOneEquivH1_mk (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     adCohomologyOneEquivH1 hβ hA hF hp x₀ hx₀ (adCohomologyOne.mk hβ hA b) =
       groupCohomology.H1π (adHolonomyRep hp x₀ hx₀) (periodCocycle hβ hA hF hp x₀ hx₀ b) := by
   rw [adCohomologyOneEquivH1, LinearEquiv.trans_apply, adCohomologyOne.mk_apply,
@@ -190,7 +190,8 @@ theorem adCohomologyOneEquivAdHolonomyH1_toCohomologyOne
 /-- The class of a form `b` is sent to the class of the cocycle of its class in the framed
 deformation space. -/
 @[simp]
-theorem adCohomologyOneEquivAdHolonomyH1_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem adCohomologyOneEquivAdHolonomyH1_mk
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     adCohomologyOneEquivAdHolonomyH1 hβ hA hF' x₀ hx₀ (adCohomologyOne.mk hβ hA b) =
       groupCohomology.H1π (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀))
         (adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF' x₀ hx₀

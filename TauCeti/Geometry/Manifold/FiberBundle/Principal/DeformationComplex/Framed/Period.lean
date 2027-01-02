@@ -97,12 +97,12 @@ variable {B G : Type*}
 
 /-- The periods of closed tensorial one-forms along a `C²` path, as a linear map. -/
 private def horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (s t : ℝ) :
-    LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] EG :=
+    LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) →ₗ[ℝ] EG :=
   hA.horizontalPeriodₗ hγ s t x₀ ∘ₗ (adTensorialForms G P IB IG 1).subtype ∘ₗ
-    (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
+    (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype
 
 private theorem horizontalPeriodKer_apply (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (t : ℝ) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (t : ℝ) (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     horizontalPeriodKer hβ hA x₀ hγ s t b =
       horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   rw [horizontalPeriodKer, LinearMap.comp_apply, LinearMap.comp_apply,
@@ -112,7 +112,7 @@ private theorem horizontalPeriodKer_apply (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 �
 private theorem le_ker_horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hts : γ t = γ s) :
     ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
-        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype ≤
+        (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype ≤
       LinearMap.ker (horizontalPeriodKer hβ hA x₀ hγ s t) := by
   rintro b ⟨ξ, hξ, hξb⟩
   have hb : (b : adTensorialForms G P IB IG 1) = adCovariantDeriv hβ hA ξ := hξb.symm
@@ -137,7 +137,7 @@ def horizontalPeriod (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
 horizontal lift of the `C²` loop through `x₀`. -/
 @[simp]
 theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hts : γ t = γ s) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (hts : γ t = γ s) (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     horizontalPeriod hβ hA x₀ hγ hts (mk hβ hA x₀ b) =
       PrincipalBundle.horizontalPeriod A
         (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by

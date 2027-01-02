@@ -90,14 +90,14 @@ when `a = d_A ξ` for a section `ξ` of `ad P`, a tangent vector of the gauge or
 theorem forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
-    (a : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
-    (∀ b : LinearMap.ker (adCovariantExtDeriv hβ hA),
+    (a : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
+    (∀ b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA),
         atiyahBottForm hκ o (a : adTensorialForms G P IB IG 1) b = 0) ↔
       ∃ ξ, adCovariantDeriv hβ hA ξ = a := by
   refine ⟨fun h ↦ ?_, fun ⟨ξ, hξ⟩ b ↦ ?_⟩
   · -- `Ω(a, ·)` kills `ker d_A`, so it factors through `d_A`.
     have hmem : atiyahBottForm hκ o (a : adTensorialForms G P IB IG 1) ∈
-        LinearMap.range (adCovariantExtDeriv hβ hA).dualMap := by
+        LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA).dualMap := by
       rw [LinearMap.range_dualMap_eq_dualAnnihilator_ker, Submodule.mem_dualAnnihilator]
       exact fun b hb ↦ h ⟨b, hb⟩
     obtain ⟨l, hl⟩ := hmem

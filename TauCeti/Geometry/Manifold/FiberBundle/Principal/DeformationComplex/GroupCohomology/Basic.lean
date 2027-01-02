@@ -203,7 +203,7 @@ variable [T2Space B]
 
 /-- On the universal cover, the pullback of a tensorial one-form `b` with `d_A b = 0` along the
 horizontal lift has exactly one primitive vanishing at the constant path. -/
-private theorem existsUnique_primitive (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+private theorem existsUnique_primitive (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     ∃! f : SmoothForm IB (UniversalCover b₀) EG 0,
       mextDerivₗ IB 0 f = pull hA hF hp x₀ hx₀ 1 b.val ∧ f.val (basepointLift b₀) 0 = 0 := by
   have hb : mextDerivₗ IB 1 (pull hA hF hp x₀ hx₀ 1 b.val) = 0 := by
@@ -231,7 +231,7 @@ private theorem existsUnique_primitive (b : LinearMap.ker (adCovariantExtDeriv h
 /-- The **horizontal primitive** of a tensorial one-form `b` with `d_A b = 0`, for a flat connection
 `A`: the unique function `f : X → 𝔤` on the universal cover with `df = s^* b` which vanishes at the
 constant path, where `s` is the horizontal lift of the universal cover based at `x₀`. -/
-def horizontalPrimitive : LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
+def horizontalPrimitive : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) →ₗ[ℝ]
     SmoothForm IB (UniversalCover b₀) EG 0 where
   toFun b := (existsUnique_primitive hβ hA hF hp x₀ hx₀ b).choose
   map_add' b b' := by
@@ -248,7 +248,7 @@ def horizontalPrimitive : LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
 
 /-- The differential of the horizontal primitive of `b` is the pullback of `b` along the horizontal
 lift. -/
-theorem mextDerivₗ_horizontalPrimitive (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem mextDerivₗ_horizontalPrimitive (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     mextDerivₗ IB 0 (horizontalPrimitive hβ hA hF hp x₀ hx₀ b) =
       SmoothForm.mpullback (universalCoverLift hp x₀ hx₀)
         (contMDiff_universalCoverLift hA hF hp x₀ hx₀)
@@ -259,13 +259,13 @@ theorem mextDerivₗ_horizontalPrimitive (b : LinearMap.ker (adCovariantExtDeriv
 /-- The horizontal primitive vanishes at the constant path. Not `@[simp]`: `simp` rewrites the
 left-hand side first, both the constant path (`TauCeti.UniversalCover.basepointLift_coe`) and the
 empty tuple `0` (`Matrix.zero_empty`). -/
-theorem horizontalPrimitive_basepointLift (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem horizontalPrimitive_basepointLift (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     (horizontalPrimitive hβ hA hF hp x₀ hx₀ b).val (basepointLift b₀) 0 = 0 :=
   (existsUnique_primitive hβ hA hF hp x₀ hx₀ b).choose_spec.1.2
 
 /-- The values of the horizontal primitive of `b` are the increments from the constant path of any
 primitive of the pullback of `b` along the horizontal lift. -/
-theorem horizontalPrimitive_apply_eq_sub {b : LinearMap.ker (adCovariantExtDeriv hβ hA)}
+theorem horizontalPrimitive_apply_eq_sub {b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)}
     {f : SmoothForm IB (UniversalCover b₀) EG 0}
     (hf : mextDerivₗ IB 0 f = SmoothForm.mpullback (universalCoverLift hp x₀ hx₀)
       (contMDiff_universalCoverLift hA hF hp x₀ hx₀) ((b : adTensorialForms G P IB IG 1) :
@@ -279,7 +279,7 @@ theorem horizontalPrimitive_apply_eq_sub {b : LinearMap.ker (adCovariantExtDeriv
 
 /-- **Equivariance of the horizontal primitive**: `f (γ • e) = Ad(ρ γ) f(e) + f (γ • e₀)`, where
 `ρ` is the holonomy representation based at `x₀` and `e₀` is the constant path. -/
-theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
+theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (γ : FundamentalGroup B b₀) (e : UniversalCover b₀) :
     (horizontalPrimitive hβ hA hF hp x₀ hx₀ b).val (γ • e) 0 =
       HAdd.hAdd (α := EG) (β := EG)
@@ -310,7 +310,7 @@ theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv hβ hA)
 /-- The **period cocycle** of a tensorial one-form `b` with `d_A b = 0`, for a flat connection `A`:
 the one-cocycle `γ ↦ f (γ • e₀)` of the fundamental group with values in `𝔤_(Ad ρ)`, where `f` is
 the horizontal primitive of `b` and `e₀` is the constant path. -/
-def periodCocycle : LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
+def periodCocycle : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) →ₗ[ℝ]
     groupCohomology.cocycles₁ (adHolonomyRep hp x₀ hx₀) where
   toFun b := ⟨fun γ ↦ (horizontalPrimitive hβ hA hF hp x₀ hx₀ b).val
       (γ • (basepointLift b₀ : UniversalCover b₀)) 0,
@@ -331,7 +331,7 @@ def periodCocycle : LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
 
 /-- The period cocycle is the value of the horizontal primitive on the orbit of the constant
 path. -/
-theorem periodCocycle_apply (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
+theorem periodCocycle_apply (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (γ : FundamentalGroup B b₀) :
     periodCocycle hβ hA hF hp x₀ hx₀ b γ = (horizontalPrimitive hβ hA hF hp x₀ hx₀ b).val
       (γ • (basepointLift b₀ : UniversalCover b₀)) 0 :=
@@ -340,7 +340,7 @@ theorem periodCocycle_apply (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
 /-- **The period cocycle on loops**: on the class of a `C¹` loop `c` with holonomy `h` based at
 `x₀`, the period cocycle of `b` takes the value `-Ad(h) v`, where `v` is the horizontal period of
 `b` along `c`, the line integral of `b` along the horizontal lift of `c` through `x₀`. -/
-theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {c : ℝ → B}
+theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     periodCocycle hβ hA hF hp x₀ hx₀ b (FundamentalGroup.ofCurve hc.continuous hs ht) =
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
@@ -402,7 +402,7 @@ variable [PathConnectedSpace B]
 /-- A tensorial one-form `b` with `d_A b = 0` whose horizontal primitive is equivariant,
 `f (γ • e) = Ad(ρ γ) f(e)`, is the covariant derivative of a section of the adjoint bundle which
 vanishes at `x₀`: the section whose pullback along the horizontal lift is `f`. -/
-private theorem exists_adCovariantDeriv_eq (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
+private theorem exists_adCovariantDeriv_eq (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (hb : periodCocycle hβ hA hF hp x₀ hx₀ b = 0) :
     ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv hβ hA ξ = b := by
   have hs := contMDiff_universalCoverLift hA hF hp x₀ hx₀
@@ -428,7 +428,7 @@ private theorem exists_adCovariantDeriv_eq (b : LinearMap.ker (adCovariantExtDer
 
 /-- **The period cocycle of `b` vanishes exactly when `b` is based exact**: `b = d_A ξ` for a
 section `ξ` of the adjoint bundle with `ξ(x₀) = 0`. -/
-theorem periodCocycle_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem periodCocycle_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     periodCocycle hβ hA hF hp x₀ hx₀ b = 0 ↔
       ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv hβ hA ξ = b := by
   refine ⟨exists_adCovariantDeriv_eq hβ hA hF hp x₀ hx₀ b, fun ⟨ξ, hξ, hξb⟩ ↦ ?_⟩
@@ -443,7 +443,7 @@ theorem periodCocycle_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv hβ hA
 /-- **The period cocycle of `b` is a coboundary exactly when `b` is exact**: `b = d_A ξ` for a
 section `ξ` of the adjoint bundle. -/
 theorem coe_periodCocycle_mem_coboundaries₁_iff
-    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     ⇑(periodCocycle hβ hA hF hp x₀ hx₀ b) ∈
         groupCohomology.coboundaries₁ (adHolonomyRep hp x₀ hx₀) ↔
       ∃ ξ, adCovariantDeriv hβ hA ξ = b := by
@@ -470,7 +470,7 @@ theorem coe_periodCocycle_mem_coboundaries₁_iff
 cocycle. -/
 private theorem comap_map_eq_ker_periodCocycle :
     ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
-        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype =
+        (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype =
       LinearMap.ker (periodCocycle hβ hA hF hp x₀ hx₀) := by
   ext b
   rw [LinearMap.mem_ker, periodCocycle_eq_zero_iff, Submodule.mem_comap, Submodule.mem_map]
@@ -490,7 +490,7 @@ def adFramedDeformationSpaceToCocycles₁ :
 /-- The cocycle of the class of a form `b` is the period cocycle of `b`. -/
 @[simp]
 theorem adFramedDeformationSpaceToCocycles₁_mk
-    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     adFramedDeformationSpaceToCocycles₁ hβ hA hF hp x₀ hx₀
         (adFramedDeformationSpace.mk hβ hA x₀ b) = periodCocycle hβ hA hF hp x₀ hx₀ b := by
   rw [adFramedDeformationSpaceToCocycles₁, adFramedDeformationSpace.mk_apply,
@@ -546,7 +546,7 @@ theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hF hp x₀ h
       rw [← SmoothForm.mextDerivₗ_mpullback, h, map_add, mextDerivₗ_ofFunction_const,
         add_zero, SmoothForm.mextDerivₗ_mapCoeff]
   have hb' : (⟨b, mem_adTensorialForms.2 hb⟩ : adTensorialForms G P IB IG 1) ∈
-      LinearMap.ker (adCovariantExtDeriv hβ hA) := by
+      LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) := by
     refine LinearMap.mem_ker.2 (Subtype.ext ?_)
     rw [coe_adCovariantExtDeriv]
     refine (hA.isAdTensorialForm_gaugeCovariantExtDeriv hβ hb).eq_of_mpullback_eq
@@ -588,7 +588,7 @@ def adFramedDeformationSpaceEquivCocycles₁ :
 /-- The cocycle of the class of a form `b` is the period cocycle of `b`. -/
 @[simp]
 theorem adFramedDeformationSpaceEquivCocycles₁_mk
-    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀
         (adFramedDeformationSpace.mk hβ hA x₀ b) = periodCocycle hβ hA hF hp x₀ hx₀ b := by
   rw [adFramedDeformationSpaceEquivCocycles₁]

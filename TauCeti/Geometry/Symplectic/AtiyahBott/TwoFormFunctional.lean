@@ -104,7 +104,7 @@ neighbourhood `U` with a frame `v ↦ ζ_v` of `ad P` and a section `ξ` of `ad 
 private theorem exists_frame_forall_apply_baseFormSMul_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
-    {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
+    {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (l : Module.Dual ℝ (adTensorialForms G P IB IG 2))
     (hl : ∀ b, l (adCovariantExtDeriv hβ hA b) = -atiyahBottForm hκ o a b) (b₀ : B) :
     ∃ U : Set B, IsOpen U ∧ b₀ ∈ U ∧ ∃ Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0,
@@ -168,7 +168,7 @@ continuity of `λ` is assumed. -/
 theorem exists_adCovariantDeriv_eq_forall_apply_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
-    {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
+    {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (l : Module.Dual ℝ (adTensorialForms G P IB IG 2))
     (hl : ∀ b, l (adCovariantExtDeriv hβ hA b) = -atiyahBottForm hκ o a b) :
     ∃ ξ : adTensorialForms G P IB IG 0, adCovariantDeriv hβ hA ξ = a ∧
