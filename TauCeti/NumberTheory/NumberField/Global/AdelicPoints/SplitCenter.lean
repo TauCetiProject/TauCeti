@@ -57,6 +57,8 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
   `A_G(ℝ)^0`.
 * `TauCeti.AdelicPoints.harishChandra_surjective`: the Harish-Chandra map is surjective.
 * `TauCeti.AdelicPoints.splitComponentEquiv`: the isomorphism `A_G(ℝ)^0 ≃ₜ* a_G`.
+* `TauCeti.AdelicPoints.splitComponentProj`: the continuous projection `G(𝔸_K) → A_G(ℝ)^0` with
+  kernel `G(𝔸_K)^1`.
 * `TauCeti.AdelicPoints.normOneProdSplitComponentEquiv`: the decomposition
   `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)`.
 
@@ -413,14 +415,40 @@ theorem coe_splitComponentEquiv_symm_apply (a : Multiplicative (RealCharacterSpa
 
 /-! ### The decomposition of the adelic points -/
 
-/-- The projection of `G(𝔸_K)` to the split component along `G(𝔸_K)^1`. -/
-private def splitComponentProj : AdelicPoints (𝓞 K) K H →ₜ* splitComponent H where
+/-- For a connected reductive group `G`, the **projection `G(𝔸_K) → A_G(ℝ)^0`** along `G(𝔸_K)^1`. It
+sends `x` to the element of the split component at which the Harish-Chandra map takes the value
+`H_G(x)`. -/
+def splitComponentProj : AdelicPoints (𝓞 K) K H →ₜ* splitComponent H where
   toMonoidHom := (splitComponentEquiv hH).symm.toMonoidHom.comp (harishChandra K H)
   continuous_toFun := (splitComponentEquiv hH).symm.continuous.comp (continuous_harishChandra K H)
 
-private theorem splitComponentProj_apply (x : AdelicPoints (𝓞 K) K H) :
-    splitComponentProj hH x = (splitComponentEquiv hH).symm (harishChandra K H x) :=
-  rfl
+/-- The projection of `x` to the split component is the value of the section of the Harish-Chandra
+map at `H_G(x)`. -/
+@[simp]
+theorem coe_splitComponentProj_apply (x : AdelicPoints (𝓞 K) K H) :
+    (splitComponentProj hH x : AdelicPoints (𝓞 K) K H) =
+      splitComponentSection hH (harishChandra K H x) :=
+  coe_splitComponentEquiv_symm_apply hH _
+
+/-- The projection to the split component is the identity on the split component. -/
+@[simp]
+theorem splitComponentProj_coe (a : splitComponent H) : splitComponentProj hH a = a :=
+  Subtype.ext <| (coe_splitComponentProj_apply hH _).trans <|
+    splitComponentSection_harishChandra hH a.property
+
+/-- The kernel of the projection to the split component is `G(𝔸_K)^1`. -/
+@[simp]
+theorem splitComponentProj_eq_one_iff {x : AdelicPoints (𝓞 K) K H} :
+    splitComponentProj hH x = 1 ↔ x ∈ normOne K H := by
+  rw [← OneMemClass.coe_eq_one, coe_splitComponentProj_apply,
+    map_eq_one_iff _ (Function.LeftInverse.injective (harishChandra_splitComponentSection hH)),
+    ← ker_harishChandra, MonoidHom.mem_ker]
+
+/-- The kernel of the projection to the split component is `G(𝔸_K)^1`. -/
+@[simp]
+theorem ker_splitComponentProj :
+    (splitComponentProj hH : AdelicPoints (𝓞 K) K H →* splitComponent H).ker = normOne K H :=
+  Subgroup.ext fun _ ↦ splitComponentProj_eq_one_iff hH
 
 /-- **The decomposition `G(𝔸_K) = G(𝔸_K)^1 × A_G(ℝ)^0`.** For a connected reductive group `G` over a
 number field, multiplication is an isomorphism of topological groups from the product of the
@@ -429,14 +457,11 @@ def normOneProdSplitComponentEquiv :
     normOne K H × splitComponent H ≃ₜ* AdelicPoints (𝓞 K) K H :=
   (ContinuousMulEquiv.kerProdOfRightInverseOfCommute (splitComponentProj hH)
     (ContinuousMonoidHom.subgroupSubtype (splitComponent H))
-    (fun x ↦ by rw [splitComponentProj_apply, ContinuousMonoidHom.subgroupSubtype_apply,
-      ← splitComponentEquiv_apply hH, ContinuousMulEquiv.symm_apply_apply])
+    (fun a ↦ by rw [ContinuousMonoidHom.subgroupSubtype_apply, splitComponentProj_coe])
     (fun x y ↦ by
       rw [ContinuousMonoidHom.subgroupSubtype_apply]
       exact (Subgroup.mem_center_iff.1 (splitComponent_le_center H y.property) x).symm)
-    fun x ↦ by
-      rw [splitComponentProj_apply, map_eq_one_iff _ (splitComponentEquiv hH).symm.injective,
-        ← ker_harishChandra, MonoidHom.mem_ker]).symm
+    fun _ ↦ (splitComponentProj_eq_one_iff hH).symm).symm
 
 /-- The decomposition `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)` is multiplication. -/
 @[simp]
@@ -451,8 +476,7 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_snd (x : AdelicPoints (�
     (((normOneProdSplitComponentEquiv hH).symm x).2 : AdelicPoints (𝓞 K) K H) =
       splitComponentSection hH (harishChandra K H x) := by
   rw [normOneProdSplitComponentEquiv, ContinuousMulEquiv.symm_symm,
-    ContinuousMulEquiv.kerProdOfRightInverseOfCommute_apply_snd, splitComponentProj_apply,
-    coe_splitComponentEquiv_symm_apply]
+    ContinuousMulEquiv.kerProdOfRightInverseOfCommute_apply_snd, coe_splitComponentProj_apply]
 
 /-- The norm-one component of `x` is `x` times the inverse of the value of the section at
 `H_G(x)`. -/
@@ -461,7 +485,7 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_fst (x : AdelicPoints (�
     (((normOneProdSplitComponentEquiv hH).symm x).1 : AdelicPoints (𝓞 K) K H) =
       x * (splitComponentSection hH (harishChandra K H x))⁻¹ := by
   rw [normOneProdSplitComponentEquiv, ContinuousMulEquiv.symm_symm,
-    ContinuousMulEquiv.coe_kerProdOfRightInverseOfCommute_apply_fst, splitComponentProj_apply,
-    ContinuousMonoidHom.subgroupSubtype_apply, coe_splitComponentEquiv_symm_apply]
+    ContinuousMulEquiv.coe_kerProdOfRightInverseOfCommute_apply_fst,
+    ContinuousMonoidHom.subgroupSubtype_apply, coe_splitComponentProj_apply]
 
 end TauCeti.AdelicPoints

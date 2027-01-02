@@ -7,9 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.SplitComponent
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Covering
+import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 
 /-!
@@ -23,10 +26,10 @@ of topological groups
 
 `(K_∞ ∩ G(𝔸_K)^1) × A_G(ℝ)^0 ≃ K_∞`.
 
-So `K_∞ / A_G(ℝ)^0` is homeomorphic to `K_∞ ∩ G(𝔸_K)^1`, and one is compact exactly when the other
-is. If they are compact, then `K_∞` is closed in `G(K_∞)`, as the preimage of a compact subset of
-`G(K_∞)/A_G(ℝ)^0`. This need not be assumed. The levels with this property are the products
-`C A_G(ℝ)^0` for the compact subgroups `C` of `G(K_∞)`.
+So `K_∞ / A_G(ℝ)^0` is isomorphic to `K_∞ ∩ G(𝔸_K)^1` as a topological group, and one is compact
+exactly when the other is. If they are compact, then `K_∞` is closed in `G(K_∞)`, as the preimage of
+a compact subset of `G(K_∞)/A_G(ℝ)^0`. This need not be assumed. The levels with this property are
+the products `C A_G(ℝ)^0` for the compact subgroups `C` of `G(K_∞)`.
 
 These levels include those used for the arithmetic locally symmetric spaces of `G`, which are
 obtained by taking `C` maximal compact. They satisfy the three conditions on `K_∞` under which
@@ -36,34 +39,34 @@ obtained by taking `C` maximal compact. They satisfy the three conditions on `K_
 `G(𝔸_K)^1` generate `G(𝔸_K)`. So for a compact level `U` the rational points act properly
 discontinuously on `G(𝔸_K)/K_∞U` and `X_U` is Hausdorff. If moreover `U` is neat and `U' ≤ U` is
 open, then the level map `X_{U'} → X_U` with the same `K_∞` at both levels is a finite covering of
-degree `[U : U']`. The proper discontinuity and the degree formula pass to the subgroups of `K_∞`,
-and the other results to its closed subgroups, for instance to every compact subgroup of `G(K_∞)`.
+degree `[U : U']`. More generally, the Hausdorff property holds for every closed `K_∞` which is
+compact modulo `K_∞ ∩ A_G(ℝ)^0`, for instance for every compact subgroup of `G(K_∞)`, and the other
+results hold also if `K_∞` is not closed.
 
-The condition `A_G(ℝ)^0 ≤ K_∞` is needed for the decomposition and for the generation of `G(𝔸_K)`:
-the trivial subgroup of `𝔾ₘ(ℝ) = ℝ^×` is compact, but `𝔾ₘ(𝔸_ℚ)^1` is not all of `𝔾ₘ(𝔸_ℚ)`.
+The decomposition requires `A_G(ℝ)^0 ≤ K_∞`. If `K_∞` does not contain `A_G(ℝ)^0`, then `K_∞` and
+`G(𝔸_K)^1` can fail to generate `G(𝔸_K)`: the trivial subgroup of `𝔾ₘ(ℝ) = ℝ^×` is compact, but
+`𝔾ₘ(𝔸_ℚ)^1` is not all of `𝔾ₘ(𝔸_ℚ)`.
 
 ## Main declarations
 
 * `TauCeti.AdelicPoints.infNormOneProdInfiniteSplitComponentEquiv`: the decomposition
   `(K_∞ ∩ G(𝔸_K)^1) × A_G(ℝ)^0 ≃ₜ* K_∞`.
-* `TauCeti.AdelicPoints.quotientInfiniteSplitComponentHomeomorph`: the homeomorphism
-  `K_∞ / A_G(ℝ)^0 ≃ₜ K_∞ ∩ G(𝔸_K)^1`.
+* `TauCeti.AdelicPoints.quotientInfiniteSplitComponentEquiv`: the isomorphism of topological groups
+  `K_∞ / A_G(ℝ)^0 ≃ₜ* K_∞ ∩ G(𝔸_K)^1`.
 * `TauCeti.AdelicPoints.isCompact_inf_comap_normOne_iff`: `K_∞ ∩ G(𝔸_K)^1` is compact exactly when
   `K_∞ / A_G(ℝ)^0` is.
 * `TauCeti.AdelicPoints.exists_isCompact_sup_infiniteSplitComponent_eq_iff`: the levels which are
   compact modulo `A_G(ℝ)^0` are the products `C A_G(ℝ)^0` with `C` compact.
-* `isCompact_levelSubgroup_bot_inf_normOne_of_infiniteSplitComponent_le_of_compactSpace_quotient`
-  (in the namespace `TauCeti.AdelicPoints`),
-  `TauCeti.AdelicPoints.isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient` and
-  `TauCeti.AdelicPoints.levelSubgroup_bot_sup_normOne_eq_top_of_infiniteSplitComponent_le`: the
-  three conditions on `K_∞`.
-* `TauCeti.AdelicPoints.properlyDiscontinuousSMul_of_compactSpace_quotient_infiniteSplitComponent`,
-  `TauCeti.AdelicPoints.LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent`,
+* `isCompact_levelSubgroup_bot_inf_normOne_of_infiniteSplitComponent_le_of_compactSpace_quotient`,
+  `isClosed_archimedeanLevel_of_infiniteSplitComponent_le_of_compactSpace_quotient` and
+  `levelSubgroup_bot_sup_normOne_eq_top_of_infiniteSplitComponent_le` (in the namespace
+  `TauCeti.AdelicPoints`): the three conditions on `K_∞`.
+* The consequences for the level quotients (in the namespace `TauCeti.AdelicPoints`):
+  `properlyDiscontinuousSMul_quotient_levelSubgroup_of_compactSpace_quotient_infiniteSplitComponent`,
+  `LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent`,
   `LevelQuotient.isFiniteCover_levelMap_of_compactSpace_quotient_infiniteSplitComponent`,
   `LevelQuotient.natCard_preimage_levelMap_of_compactSpace_quotient_infiniteSplitComponent` and
-  `LevelQuotient.isQuotientCoveringMap_levelMap_of_compactSpace_quotient_infiniteSplitComponent`
-  (the last three in the namespace `TauCeti.AdelicPoints`): the consequences for the level
-  quotients.
+  `LevelQuotient.isQuotientCoveringMap_levelMap_of_compactSpace_quotient_infiniteSplitComponent`.
 
 ## References
 
@@ -143,33 +146,56 @@ theorem coe_infNormOneProdInfiniteSplitComponentEquiv_symm_apply_fst (k : Kinf) 
       k * (infiniteSplitComponentProj hH k : InfinitePoints K H)⁻¹ := by
   simp [infNormOneProdInfiniteSplitComponentEquiv]
 
-/-- **The quotient of `K_∞` by the split component is `K_∞ ∩ G(𝔸_K)^1`.** For `G` connected
-reductive and `K_∞` containing `A_G(ℝ)^0`, sending `k` to its norm-one component is a homeomorphism
-`K_∞ / A_G(ℝ)^0 ≃ₜ K_∞ ∩ G(𝔸_K)^1`. -/
-def quotientInfiniteSplitComponentHomeomorph :
-    Kinf ⧸ (infiniteSplitComponent H).subgroupOf Kinf ≃ₜ
-      ↥(Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H)) :=
-  (ContinuousMonoidHom.quotientRangeHomeomorphOfRightInverse _ _
-    (rightInverse_subgroupInclusion hH hA) (mem_subgroupOf_iff_proj_eq_one hH)
-    (by rw [ContinuousMonoidHom.coe_subgroupInclusion, Subgroup.inclusion_range])).trans
-    (Subgroup.subgroupOfContinuousMulEquivOfLe inf_le_left).toHomeomorph
+/-- The projection of `K_∞` to its norm-one part. -/
+private def normOneComponent :
+    Kinf →ₜ* ↥(Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H)) :=
+  (ContinuousMonoidHom.fst _ _).comp
+    (infNormOneProdInfiniteSplitComponentEquiv hH hA).symm.toContinuousMonoidHom
 
-/-- The homeomorphism `K_∞ / A_G(ℝ)^0 ≃ₜ K_∞ ∩ G(𝔸_K)^1` sends the class of `k` to `k` times the
+private theorem coe_normOneComponent_apply (k : Kinf) :
+    (normOneComponent hH hA k : InfinitePoints K H) =
+      k * (infiniteSplitComponentProj hH k : InfinitePoints K H)⁻¹ :=
+  coe_infNormOneProdInfiniteSplitComponentEquiv_symm_apply_fst hH hA k
+
+/-- **The quotient of `K_∞` by the split component is `K_∞ ∩ G(𝔸_K)^1`.** For `G` connected
+reductive and `K_∞` containing `A_G(ℝ)^0`, sending `k` to its norm-one component is an isomorphism
+of topological groups `K_∞ / A_G(ℝ)^0 ≃ₜ* K_∞ ∩ G(𝔸_K)^1`. -/
+def quotientInfiniteSplitComponentEquiv :
+    Kinf ⧸ (infiniteSplitComponent H).subgroupOf Kinf ≃ₜ*
+      ↥(Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H)) :=
+  ContinuousMulEquiv.quotientKerEquivOfRightInverse (normOneComponent hH hA)
+    (ContinuousMonoidHom.subgroupInclusion inf_le_left) (ContinuousMonoidHom.continuous_toFun _)
+    (fun k ↦ Subtype.ext <| by
+      rw [coe_normOneComponent_apply, ContinuousMonoidHom.subgroupInclusion_apply,
+        Subgroup.coe_inclusion,
+        (infiniteSplitComponentProj_eq_one_iff hH).2 (Subgroup.mem_inf.1 k.property).2,
+        OneMemClass.coe_one, inv_one, mul_one])
+    (Subgroup.ext fun k ↦ by
+      rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass, ← OneMemClass.coe_eq_one,
+        coe_normOneComponent_apply, mul_inv_eq_one, Subgroup.mem_subgroupOf]
+      exact ⟨fun hk ↦ (congrArg Subtype.val (infiniteSplitComponentProj_coe hH ⟨_, hk⟩)).symm,
+        fun hk ↦ hk ▸ Subtype.property _⟩)
+
+/-- The isomorphism `K_∞ / A_G(ℝ)^0 ≃ₜ* K_∞ ∩ G(𝔸_K)^1` sends the class of `k` to `k` times the
 inverse of its projection to the split component. -/
 @[simp]
-theorem coe_quotientInfiniteSplitComponentHomeomorph_mk (k : Kinf) :
-    (quotientInfiniteSplitComponentHomeomorph hH hA
+theorem coe_quotientInfiniteSplitComponentEquiv_mk (k : Kinf) :
+    (quotientInfiniteSplitComponentEquiv hH hA
       (k : Kinf ⧸ (infiniteSplitComponent H).subgroupOf Kinf) : InfinitePoints K H) =
       k * (infiniteSplitComponentProj hH k : InfinitePoints K H)⁻¹ := by
-  simp [quotientInfiniteSplitComponentHomeomorph]
+  rw [quotientInfiniteSplitComponentEquiv,
+    ContinuousMulEquiv.quotientKerEquivOfRightInverse_apply_mk, coe_normOneComponent_apply]
 
-/-- The inverse of the homeomorphism `K_∞ / A_G(ℝ)^0 ≃ₜ K_∞ ∩ G(𝔸_K)^1` sends `k` to its class. -/
+/-- The inverse of the isomorphism `K_∞ / A_G(ℝ)^0 ≃ₜ* K_∞ ∩ G(𝔸_K)^1` sends `k` to its class. -/
 @[simp]
-theorem quotientInfiniteSplitComponentHomeomorph_symm_apply
+theorem quotientInfiniteSplitComponentEquiv_symm_apply
     (k : ↥(Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H))) :
-    (quotientInfiniteSplitComponentHomeomorph hH hA).symm k =
+    (quotientInfiniteSplitComponentEquiv hH hA).symm k =
       ((⟨k, k.property.1⟩ : Kinf) : Kinf ⧸ (infiniteSplitComponent H).subgroupOf Kinf) := by
-  simp [quotientInfiniteSplitComponentHomeomorph]
+  rw [quotientInfiniteSplitComponentEquiv,
+    ContinuousMulEquiv.quotientKerEquivOfRightInverse_symm_apply,
+    ContinuousMonoidHom.subgroupInclusion_apply]
+  exact congrArg _ (Subtype.ext (Subgroup.coe_inclusion _ k))
 
 include hH hA in
 /-- **Compactness modulo the split component.** For `G` connected reductive and `K_∞` containing
@@ -180,8 +206,8 @@ theorem isCompact_inf_comap_normOne_iff :
       Subgroup (InfinitePoints K H)) : Set (InfinitePoints K H)) ↔
         CompactSpace (Kinf ⧸ (infiniteSplitComponent H).subgroupOf Kinf) :=
   isCompact_iff_compactSpace.trans
-    ⟨fun _ ↦ (quotientInfiniteSplitComponentHomeomorph hH hA).symm.compactSpace,
-      fun _ ↦ (quotientInfiniteSplitComponentHomeomorph hH hA).compactSpace⟩
+    ⟨fun _ ↦ (quotientInfiniteSplitComponentEquiv hH hA).symm.toHomeomorph.compactSpace,
+      fun _ ↦ (quotientInfiniteSplitComponentEquiv hH hA).toHomeomorph.compactSpace⟩
 
 end Decomposition
 
@@ -202,22 +228,27 @@ variable (hH : reductiveCommHopfAlgProperty K H) (hA : infiniteSplitComponent H 
 
 include hH hA
 
-/-- A level `K_∞` which contains `A_G(ℝ)^0` is generated by `K_∞ ∩ G(𝔸_K)^1` and `A_G(ℝ)^0`. -/
+/-- For `G` connected reductive, a level `K_∞` which contains `A_G(ℝ)^0` is generated by
+`K_∞ ∩ G(𝔸_K)^1` and `A_G(ℝ)^0`. -/
 theorem inf_comap_normOne_sup_infiniteSplitComponent :
     Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H) ⊔ infiniteSplitComponent H = Kinf := by
-  refine le_antisymm (sup_le inf_le_left hA) fun k hk ↦ ?_
+  refine Subgroup.inf_sup_eq_of_subset_mul hA fun k hk ↦ ?_
   obtain ⟨x, hx⟩ := (infNormOneProdInfiniteSplitComponentEquiv hH hA).surjective ⟨k, hk⟩
-  rw [← Subtype.coe_mk k hk, ← hx, coe_infNormOneProdInfiniteSplitComponentEquiv_apply]
-  exact Subgroup.mul_mem_sup x.1.property x.2.property
+  have h := coe_infNormOneProdInfiniteSplitComponentEquiv_apply hH hA x
+  rw [hx] at h
+  exact Set.mem_mul.2 ⟨x.1, x.1.property.2, x.2, x.2.property, h.symm⟩
 
-/-- **A level which contains `A_G(ℝ)^0` generates `G(𝔸_K)` together with `G(𝔸_K)^1`.** -/
+/-- **A level which contains `A_G(ℝ)^0` generates `G(𝔸_K)` together with `G(𝔸_K)^1`**, for `G`
+connected reductive. -/
 theorem levelSubgroup_bot_sup_normOne_eq_top_of_infiniteSplitComponent_le :
     levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤ := by
-  refine top_unique fun x _ ↦ ?_
-  obtain ⟨y, rfl⟩ := (normOneProdSplitComponentEquiv hH).surjective x
-  rw [normOneProdSplitComponentEquiv_apply, sup_comm]
-  exact Subgroup.mul_mem_sup y.1.property
-    ((splitComponent_le_levelSubgroup_iff H).2 hA y.2.property)
+  have h := (⊤ : Subgroup _).comap_eq_ker_sup_map_of_rightInverse (f := harishChandra K H)
+    (s := (splitComponentSection hH :
+      Multiplicative (RealCharacterSpace K H) →* AdelicPoints (𝓞 K) K H))
+    (harishChandra_splitComponentSection hH)
+  rw [Subgroup.comap_top, ker_harishChandra, ← MonoidHom.range_eq_map,
+    range_splitComponentSection, sup_comm] at h
+  exact top_unique (h.le.trans (sup_le_sup_right ((splitComponent_le_levelSubgroup_iff H).2 hA) _))
 
 omit hA in
 /-- **The levels which are compact modulo the split component.** For `G` connected reductive, a
@@ -253,16 +284,9 @@ theorem
 omit hH in
 /-- **A level which contains the split component and is compact modulo it is closed in `G(K_∞)`.**
 This holds for every affine group `G` of finite type over `K`; it need not be reductive. -/
-theorem isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient :
-    IsClosed (Kinf : Set (InfinitePoints K H)) := by
-  -- `K_∞` is the preimage of a compact subset of the Hausdorff space `G(K_∞)/A_G(ℝ)^0`.
-  have := isClosed_infiniteSplitComponent H
-  have hc := isCompact_range (Subgroup.continuous_quotientSubgroupOfToQuotient
-    (infiniteSplitComponent H) Kinf)
-  rw [← QuotientGroup.mk_surjective.range_comp, Subgroup.quotientSubgroupOfToQuotient_comp_mk,
-    Set.range_comp, Subtype.range_coe] at hc
-  have h := hc.isClosed.preimage QuotientGroup.continuous_mk
-  rwa [QuotientGroup.preimage_image_mk_eq_mul, ← Subgroup.mul_normal, sup_eq_left.2 hA] at h
+theorem isClosed_archimedeanLevel_of_infiniteSplitComponent_le_of_compactSpace_quotient :
+    IsClosed (Kinf : Set (InfinitePoints K H)) :=
+  Subgroup.isClosed_of_compactSpace_quotient_subgroupOf hA (isClosed_infiniteSplitComponent H)
 
 /-! ### Level quotients of connected reductive groups -/
 
@@ -275,7 +299,8 @@ omit hA in
 /-- **The rational points of a connected reductive group act properly discontinuously on
 `G(𝔸_K)/K_∞U`** if `U` is compact and `K_∞` is compact modulo `K_∞ ∩ A_G(ℝ)^0`. This covers the
 compact `K_∞` and the `K_∞` which contain `A_G(ℝ)^0` and are compact modulo it. -/
-theorem properlyDiscontinuousSMul_of_compactSpace_quotient_infiniteSplitComponent :
+theorem
+  properlyDiscontinuousSMul_quotient_levelSubgroup_of_compactSpace_quotient_infiniteSplitComponent :
     ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
       (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
   -- The action maps to the one for the larger level `A_G(ℝ)^0 K_∞`, which contains `A_G(ℝ)^0`.
@@ -284,7 +309,7 @@ theorem properlyDiscontinuousSMul_of_compactSpace_quotient_infiniteSplitComponen
       (infiniteSplitComponent H).subgroupOf (infiniteSplitComponent H ⊔ Kinf)) :=
     Subgroup.compactSpace_quotient_subgroupOf_sup Subgroup.le_normalizer_of_normal
   have := properlyDiscontinuousSMul_quotient_levelSubgroup hU
-    (isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
+    (isClosed_archimedeanLevel_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
     (isCompact_levelSubgroup_bot_inf_normOne_of_infiniteSplitComponent_le_of_compactSpace_quotient
       hH hA)
     (levelSubgroup_bot_sup_normOne_eq_top_of_infiniteSplitComponent_le hH hA)
@@ -296,11 +321,12 @@ namespace LevelQuotient
 omit hA in
 /-- **Level quotients of connected reductive groups are Hausdorff** if `U` is compact and `K_∞` is
 closed and compact modulo `K_∞ ∩ A_G(ℝ)^0`. If `K_∞` contains `A_G(ℝ)^0`, then it is closed by
-`TauCeti.AdelicPoints.isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient`. -/
+`isClosed_archimedeanLevel_of_infiniteSplitComponent_le_of_compactSpace_quotient`. -/
 theorem t2Space_of_compactSpace_quotient_infiniteSplitComponent
     (hKc : IsClosed (Kinf : Set (InfinitePoints K H))) : T2Space (LevelQuotient U Kinf) := by
-  have := properlyDiscontinuousSMul_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (Kinf := Kinf)
+  have :=
+    properlyDiscontinuousSMul_quotient_levelSubgroup_of_compactSpace_quotient_infiniteSplitComponent
+      hH hU (Kinf := Kinf)
   exact t2Space_of_properlyDiscontinuousSMul hU.isClosed hKc
 
 variable (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U)) (h : U' ≤ U)
@@ -310,31 +336,32 @@ include htf
 omit hA in
 /-- **The degree of a level map of a connected reductive group is `[U : U']`.** Let `U' ≤ U` be
 levels with `U` compact, such that the arithmetic groups `Γ_{x,U}` are torsion free. If `K_∞` is
-compact modulo `K_∞ ∩ A_G(ℝ)^0`, then every fibre of `X_{U'} → X_U` has `[U : U']` points. If the
-index is infinite, both sides are `0`. -/
+compact modulo `K_∞ ∩ A_G(ℝ)^0`, then the `Nat.card` of every fibre of `X_{U'} → X_U` is
+`U'.relIndex U`. If the index is infinite, both sides are `0` by convention. -/
 theorem natCard_preimage_levelMap_of_compactSpace_quotient_infiniteSplitComponent
     (q : LevelQuotient U Kinf) :
     Nat.card (levelMap h (le_refl Kinf) ⁻¹' {q}) = U'.relIndex U :=
-  have := properlyDiscontinuousSMul_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (Kinf := Kinf)
+  have :=
+    properlyDiscontinuousSMul_quotient_levelSubgroup_of_compactSpace_quotient_infiniteSplitComponent
+      hH hU (Kinf := Kinf)
   natCard_preimage_levelMap_of_properlyDiscontinuousSMul htf h q
 
 variable (hU' : IsOpen (U' : Set (FiniteAdelicPoints (𝓞 K) K H)))
-  (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
 
-include hU' hKc
+include hU'
 
 omit hA in
 /-- **Level maps of connected reductive groups are finite coverings.** Let `U' ≤ U` be levels with
 `U` compact and `U'` open, such that the arithmetic groups `Γ_{x,U}` are torsion free, for instance
-with `U` neat. If `K_∞` is closed and compact modulo `K_∞ ∩ A_G(ℝ)^0`, then `X_{U'} → X_U` is a
-finite covering map. If `K_∞` contains `A_G(ℝ)^0`, then it is closed by
-`TauCeti.AdelicPoints.isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient`. -/
+with `U` neat. If `K_∞` is compact modulo `K_∞ ∩ A_G(ℝ)^0`, then `X_{U'} → X_U` is a finite covering
+map. Here `K_∞` need not be closed. -/
 theorem isFiniteCover_levelMap_of_compactSpace_quotient_infiniteSplitComponent :
     IsFiniteCover (levelMap h (le_refl Kinf) (R := 𝓞 K)) :=
-  have := properlyDiscontinuousSMul_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (Kinf := Kinf)
-  isFiniteCover_levelMap_of_properlyDiscontinuousSMul htf h hU hU' hKc
+  have :=
+    properlyDiscontinuousSMul_quotient_levelSubgroup_of_compactSpace_quotient_infiniteSplitComponent
+      hH hU (Kinf := Kinf)
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hU' hU
+  isFiniteCover_levelMap_of_properlyDiscontinuousSMul htf h hU'
 
 omit hA in
 /-- **Level maps of connected reductive groups are principal coverings at normal levels.** In the
@@ -344,9 +371,10 @@ theorem isQuotientCoveringMap_levelMap_of_compactSpace_quotient_infiniteSplitCom
     [(U'.subgroupOf U).Normal] :
     letI := mulActionQuotientSubgroupOf Kinf h
     IsQuotientCoveringMap (levelMap h (le_refl Kinf) (R := 𝓞 K)) (U ⧸ U'.subgroupOf U) :=
-  have := properlyDiscontinuousSMul_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (Kinf := Kinf)
-  isQuotientCoveringMap_levelMap_of_properlyDiscontinuousSMul htf h hU' hKc
+  have :=
+    properlyDiscontinuousSMul_quotient_levelSubgroup_of_compactSpace_quotient_infiniteSplitComponent
+      hH hU (Kinf := Kinf)
+  isQuotientCoveringMap_levelMap_of_properlyDiscontinuousSMul htf h hU'
 
 end LevelQuotient
 

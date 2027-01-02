@@ -140,39 +140,47 @@ theorem infiniteSplitComponent_eq_bot [Subsingleton (GroupLike K H)] :
 variable (hH : reductiveCommHopfAlgProperty K H)
 
 /-- For a connected reductive group `G`, the **projection `G(K_∞) → A_G(ℝ)^0`** along
-`G(K_∞) ∩ G(𝔸_K)^1`. It sends `y` to the element of the split component at which the Harish-Chandra
-map takes the value `H_G(y, 1)`. -/
+`G(K_∞) ∩ G(𝔸_K)^1`: the restriction of `TauCeti.AdelicPoints.splitComponentProj`. It sends `y` to
+the element of the split component at which the Harish-Chandra map takes the value `H_G(y, 1)`. -/
 def infiniteSplitComponentProj : InfinitePoints K H →ₜ* infiniteSplitComponent H where
-  toMonoidHom := ((infiniteProjection (𝓞 K) K H).comp <|
-      (splitComponentSection hH : _ →* AdelicPoints (𝓞 K) K H).comp <|
-        (harishChandra K H).comp (infiniteEmbed (𝓞 K) K H)).codRestrict _
-    fun _ ↦ infiniteProjection_mem_infiniteSplitComponent (splitComponentSection_mem hH _)
-  continuous_toFun := (continuous_infiniteProjection.comp <|
-    (splitComponentSection hH).continuous.comp <|
-      (continuous_harishChandra K H).comp continuous_infiniteEmbed).subtype_mk _
+  toMonoidHom := ((infiniteProjection (𝓞 K) K H).comp <| (splitComponent H).subtype.comp <|
+      (splitComponentProj hH : AdelicPoints (𝓞 K) K H →* _).comp
+        (infiniteEmbed (𝓞 K) K H)).codRestrict _
+    fun y ↦ infiniteProjection_mem_infiniteSplitComponent
+      (splitComponentProj hH (infiniteEmbed (𝓞 K) K H y)).property
+  continuous_toFun := (continuous_infiniteProjection.comp <| continuous_subtypeVal.comp <|
+    (splitComponentProj hH).continuous.comp continuous_infiniteEmbed).subtype_mk _
 
-/-- As an adelic point, the projection of `y` to the split component is the value of the section of
-the Harish-Chandra map at `H_G(y, 1)`. -/
+/-- As an adelic point, the projection of `y` to the split component of `G(K_∞)` is the projection
+of `(y, 1)` to the split component of `G(𝔸_K)`. -/
 @[simp]
 theorem infiniteEmbed_infiniteSplitComponentProj (y : InfinitePoints K H) :
     infiniteEmbed (𝓞 K) K H (infiniteSplitComponentProj hH y) =
-      splitComponentSection hH (harishChandra K H (infiniteEmbed (𝓞 K) K H y)) :=
-  infiniteEmbed_infiniteProjection_of_mem_splitComponent (splitComponentSection_mem hH _)
+      splitComponentProj hH (infiniteEmbed (𝓞 K) K H y) :=
+  infiniteEmbed_infiniteProjection_of_mem_splitComponent (Subtype.property _)
 
 /-- The projection to the split component is the identity on the split component. -/
 @[simp]
 theorem infiniteSplitComponentProj_coe (a : infiniteSplitComponent H) :
     infiniteSplitComponentProj hH a = a :=
   Subtype.ext <| infiniteEmbed_injective (R := 𝓞 K) <| by
-    rw [infiniteEmbed_infiniteSplitComponentProj, splitComponentSection_harishChandra hH a.property]
+    rw [infiniteEmbed_infiniteSplitComponentProj]
+    exact congrArg Subtype.val (splitComponentProj_coe hH ⟨_, a.property⟩)
 
 /-- The kernel of the projection to the split component is `G(K_∞) ∩ G(𝔸_K)^1`. -/
+@[simp]
 theorem infiniteSplitComponentProj_eq_one_iff {y : InfinitePoints K H} :
     infiniteSplitComponentProj hH y = 1 ↔ infiniteEmbed (𝓞 K) K H y ∈ normOne K H := by
-  have hs : Function.Injective (splitComponentSection hH) :=
-    Function.LeftInverse.injective (harishChandra_splitComponentSection hH)
-  rw [← ker_harishChandra, MonoidHom.mem_ker, ← map_eq_one_iff _ hs,
+  rw [← splitComponentProj_eq_one_iff hH,
+    ← OneMemClass.coe_eq_one (x := splitComponentProj hH _),
     ← infiniteEmbed_infiniteSplitComponentProj, map_eq_one_iff _ infiniteEmbed_injective,
     OneMemClass.coe_eq_one]
+
+/-- The kernel of the projection to the split component is `G(K_∞) ∩ G(𝔸_K)^1`. -/
+@[simp]
+theorem ker_infiniteSplitComponentProj :
+    (infiniteSplitComponentProj hH : InfinitePoints K H →* infiniteSplitComponent H).ker =
+      (normOne K H).comap (infiniteEmbed (𝓞 K) K H) :=
+  Subgroup.ext fun _ ↦ infiniteSplitComponentProj_eq_one_iff hH
 
 end TauCeti.AdelicPoints

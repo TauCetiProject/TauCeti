@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Algebra.Group.Subgroup.SplitKernel
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Splitting a topological group along a continuous section
@@ -30,9 +29,6 @@ its own name can be used directly.
   section `s` which commutes with the kernel.
 * `ContinuousMulEquiv.kerProdOfRightInverse` and `ContinuousAddEquiv.kerProdOfRightInverse`: the
   splitting for a commutative group `G`.
-* `ContinuousMonoidHom.quotientRangeHomeomorphOfRightInverse` and
-  `ContinuousAddMonoidHom.quotientRangeHomeomorphOfRightInverse`: the homeomorphism `G ⧸ A ≃ₜ N`,
-  where `A` is the image of `s`. Here the values of `s` need not commute with the kernel.
 
 ## References
 
@@ -141,55 +137,3 @@ theorem kerProdOfRightInverse_symm_apply (p : N × H) :
   kerProdOfRightInverseOfCommute_symm_apply f s hs _ hN p
 
 end ContinuousMulEquiv
-
-namespace ContinuousMonoidHom
-
-variable {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpace H]
-  [IsTopologicalGroup G] (f : G →ₜ* H) (s : H →ₜ* G) (hs : Function.RightInverse s f)
-  {N A : Subgroup G} (hN : ∀ x, x ∈ N ↔ f x = 1) (hA : (s : H →* G).range = A)
-
-/-- **The quotient by the image of the section is the kernel.** For a continuous homomorphism
-`f : G →ₜ* H` of topological groups with kernel `N` and a continuous homomorphic right inverse `s`,
-the map `x A ↦ x · s(f x)⁻¹` is a homeomorphism from the coset space of the image `A` of `s` to `N`.
-Its inverse is induced by the inclusion of `N`. The subgroup `A` need not be normal: `G` is the
-semidirect product of `N` and `A`. -/
-@[to_additive /-- **The quotient by the image of the section is the kernel.** For a continuous
-homomorphism `f : G →ₜ+ H` of topological additive groups with kernel `N` and a continuous
-homomorphic right inverse `s`, the map `x + A ↦ x - s(f x)` is a homeomorphism from the coset space
-of the image `A` of `s` to `N`. Its inverse is induced by the inclusion of `N`. The subgroup `A`
-need not be normal: `G` is the semidirect product of `N` and `A`. -/]
-noncomputable def quotientRangeHomeomorphOfRightInverse : G ⧸ A ≃ₜ N :=
-  let p : C(G, N) := ⟨fun x ↦ ⟨x * (s (f x))⁻¹, (hN _).2 (by simp [hs (f x)])⟩, by fun_prop⟩
-  have hp : Function.RightInverse Subtype.val p :=
-    fun n ↦ Subtype.ext (by simp [p, (hN n).1 n.property])
-  -- This is `Topology.IsQuotientMap.quotientGroupHomeomorph`, which has no additive version. As
-  -- there, `G ⧸ A` is by definition the orbit space of the right action of `A` on `G`.
-  (Topology.IsQuotientMap.of_inverse continuous_subtypeVal p.continuous hp
-    ).orbitRelQuotientHomeomorph (G := A.op) fun x y ↦ by
-    rw [← MulAction.orbitRel_apply, ← QuotientGroup.leftRel, Setoid.comm',
-      QuotientGroup.leftRel_apply, ← hA]
-    simp only [p, ContinuousMap.coe_mk, Subtype.ext_iff]
-    constructor
-    · intro h
-      refine ⟨(f y)⁻¹ * f x, ?_⟩
-      rw [MonoidHom.coe_ofClass, map_mul, map_inv, eq_inv_mul_iff_mul_eq, ← mul_assoc,
-        ← h, inv_mul_cancel_right]
-    · rintro ⟨t, ht⟩
-      obtain rfl : x = y * s t := eq_mul_of_inv_mul_eq ht.symm
-      simp [hs t]
-
-/-- The homeomorphism `G ⧸ A ≃ₜ N` sends the coset of `x` to `x · s(f x)⁻¹`. -/
-@[to_additive (attr := simp) /-- The homeomorphism `G ⧸ A ≃ₜ N` sends the coset of `x` to
-`x - s(f x)`. -/]
-theorem coe_quotientRangeHomeomorphOfRightInverse_mk (x : G) :
-    (f.quotientRangeHomeomorphOfRightInverse s hs hN hA (x : G ⧸ A) : G) = x * (s (f x))⁻¹ :=
-  congrArg Subtype.val (Topology.IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ x)
-
-/-- The inverse of the homeomorphism `G ⧸ A ≃ₜ N` sends an element of the kernel to its coset. -/
-@[to_additive (attr := simp) /-- The inverse of the homeomorphism `G ⧸ A ≃ₜ N` sends an element of
-the kernel to its coset. -/]
-theorem quotientRangeHomeomorphOfRightInverse_symm_apply (n : N) :
-    (f.quotientRangeHomeomorphOfRightInverse s hs hN hA).symm n = ((n : G) : G ⧸ A) :=
-  (Homeomorph.symm_apply_eq _).2 <| Subtype.ext <| by simp [(hN n).1 n.property]
-
-end ContinuousMonoidHom

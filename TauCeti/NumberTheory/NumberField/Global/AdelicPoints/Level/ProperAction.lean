@@ -10,11 +10,14 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithme
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Algebra.ProperAction.Coset
 
 /-!
@@ -66,7 +69,8 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
   `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`: `G(K)` acts properly
   discontinuously on `G(𝔸_K)/K_∞U`. This passes to smaller levels
-  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_of_le`).
+  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_of_le`) and to the closure
+  of `K_∞` (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_closure`).
 * `TauCeti.AdelicPoints.LevelQuotient.t2Space`: `X_U` is Hausdorff. It is locally compact without
   any condition on the levels, by the instance `DoubleCoset.instLocallyCompactSpaceQuotient`.
 
@@ -109,6 +113,22 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le (hU : U' ≤ U) (
   (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))
     (levelSubgroup_mono hU hK)).properlyDiscontinuousSMul Function.injective_id
       (by simpa using Subgroup.continuous_quotientMapOfLE (levelSubgroup_mono hU hK))
+
+/-- If the rational points act properly discontinuously on `G(𝔸_K)/K_∞U`, then they do so on
+`G(𝔸_K)/K_∞'U`, where `K_∞'` is the closure of `K_∞`. -/
+theorem properlyDiscontinuousSMul_quotient_levelSubgroup_closure
+    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)] :
+    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+      (AdelicPoints R K H ⧸ levelSubgroup U Kinf.topologicalClosure) := by
+  have hle := levelSubgroup_mono (le_refl U) Kinf.le_topologicalClosure
+  -- `K_∞'U` lies in the closure of `K_∞U`, so the projection of coset spaces is proper.
+  have := Subgroup.compactSpace_quotient_subgroupOf_of_le_topologicalClosure hle
+    (topologicalClosure_levelSubgroup.ge.trans' (levelSubgroup_mono U.le_topologicalClosure le_rfl))
+  have hp := Subgroup.isProperMap_quotientMapOfLE hle
+  rw [← Subgroup.coe_quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))] at hp
+  refine hp.properlyDiscontinuousSMul_of_surjective ?_ (map_smul _)
+  simpa using Subgroup.quotientMapOfLE_surjective hle
 
 end Stabilizer
 

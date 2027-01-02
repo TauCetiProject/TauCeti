@@ -130,6 +130,15 @@ theorem levelSubgroup_bot_eq_map :
   · rintro ⟨y, hy, rfl⟩
     simpa using hy
 
+/-- The closure of `K_∞ × U` is the product of the closures of `K_∞` and `U`. -/
+theorem topologicalClosure_levelSubgroup :
+    (levelSubgroup U Kinf).topologicalClosure =
+      levelSubgroup U.topologicalClosure Kinf.topologicalClosure := by
+  refine SetLike.coe_injective ?_
+  rw [Subgroup.topologicalClosure_coe, coe_levelSubgroup, coe_levelSubgroup,
+    Subgroup.topologicalClosure_coe, Subgroup.topologicalClosure_coe, ← closure_prod_eq]
+  exact ((prodContinuousMulEquiv R K H).toHomeomorph.preimage_closure _).symm
+
 /-- `K_∞ × U` is closed when `K_∞` and `U` are. -/
 theorem isClosed_levelSubgroup (hU : IsClosed (U : Set (FiniteAdelicPoints R K H)))
     (hK : IsClosed (Kinf : Set (InfinitePoints K H))) :

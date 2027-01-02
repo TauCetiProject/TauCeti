@@ -63,8 +63,9 @@ example : IsCompact {y : InfinitePoints ℚ ℚ[T;T⁻¹] |
   simp_rw [infiniteEmbed_mem_normOne_laurentPolynomial_rat_iff, ← MulEquiv.eq_symm_apply]
   exact (Set.toFinite {pointsMulEquiv.symm 1, pointsMulEquiv.symm (-1)}).isCompact
 
-/-- **The level has to contain the split component.** The level `K_∞ = {±1}` of `𝔾ₘ` over `ℚ`, the
-group of infinite points of norm one, does not generate `𝔾ₘ(𝔸_ℚ)` together with `𝔾ₘ(𝔸_ℚ)^1`. -/
+/-- **Generation can fail for a level which does not contain the split component.** The level
+`K_∞ = {±1}` of `𝔾ₘ` over `ℚ`, the group of infinite points of norm one, does not generate
+`𝔾ₘ(𝔸_ℚ)` together with `𝔾ₘ(𝔸_ℚ)^1`. -/
 example : levelSubgroup ⊥ ((normOne ℚ ℚ[T;T⁻¹]).comap (infiniteEmbed (𝓞 ℚ) ℚ ℚ[T;T⁻¹])) ⊔
     normOne ℚ ℚ[T;T⁻¹] ≠ ⊤ := by
   rw [levelSubgroup_bot_eq_map, sup_eq_right.2 (Subgroup.map_comap_le _ _)]
@@ -92,6 +93,6 @@ example {H : FiniteTypeCommHopfAlgCat.{u, u} K} (hH : reductiveCommHopfAlgProper
     T2Space (LevelQuotient U (C ⊔ infiniteSplitComponent H)) := by
   obtain ⟨hA, _⟩ := (exists_isCompact_sup_infiniteSplitComponent_eq_iff hH).1 ⟨C, hC, rfl⟩
   exact LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
+    (isClosed_archimedeanLevel_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
 
 end TauCeti.AdelicPoints
