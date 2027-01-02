@@ -131,6 +131,11 @@ theorem exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq {X : Type u} {Y :
   ⟨Quotient (Setoid.ker f), Quotient.mk _, Quotient.mk_surjective,
     lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective f), fun _ _ ↦ Quotient.eq⟩
 
+lemma mk_iUnion_le_of_infinite {α ι : Type v} {κ : Cardinal.{v}} (hκ : ℵ₀ ≤ κ)
+    (f : ι → Set α) (hι : #ι ≤ κ) (hf : ∀ i, #(f i) ≤ κ) : #(⋃ i, f i) ≤ κ :=
+  (mk_iUnion_le f).trans <| (mul_le_mul' hι (ciSup_le' hf)).trans_eq
+    (by rw [mul_eq_max hκ hκ, max_self])
+
 end TauCeti
 
 end

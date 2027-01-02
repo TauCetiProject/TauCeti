@@ -273,4 +273,50 @@ lemma isZero_categoryHomology_of_hasTerminal (M : C ⥤ A) [HasTerminal C] {n : 
 
 end Homology
 
+/-- The inclusion of `X` as a preorder into `J`. -/
+abbrev categoryChainComplexSetIncl {J : Type v} [Preorder J] (X : Set J) : X ⥤ J :=
+  Monotone.functor (f := (Subtype.val : X → J)) fun _ _ h ↦ h
+
+/-- When `X ⊆ J` is bounded above by `z`, the map `opcyclesMap (pushforward X) (m + 1)` factors
+through `fromOpcycles (m + 1) m`. -/
+lemma exists_comp_fromOpcycles_eq_opcyclesMap {J : Type v} [Preorder J]
+    {B : Type*} [Category* B] [Preadditive B] [HasCoproducts.{v} B] [HasZeroObject B]
+    [CategoryWithHomology B]
+    (D : J ⥤ B) (m : ℕ) (X : Set J) {z : J} (hz : ∀ x ∈ X, x ≤ z) :
+    ∃ u : (categoryChainComplex (categoryChainComplexSetIncl X ⋙ D)).X m ⟶
+        (categoryChainComplex D).opcycles (m + 1),
+      (categoryChainComplex (categoryChainComplexSetIncl X ⋙ D)).fromOpcycles (m + 1) m ≫ u =
+        HomologicalComplex.opcyclesMap
+          (categoryChainComplexPushforward (categoryChainComplexSetIncl X) D) (m + 1) := by
+  let K_X := categoryChainComplex (categoryChainComplexSetIncl X ⋙ D)
+  let ι₁ : X ⥤ Set.Iic z :=
+    Monotone.functor (f := fun x : X ↦ (⟨x.val, hz x.val x.property⟩ : Set.Iic z)) fun _ _ h ↦ h
+  let ι₂ : Set.Iic z ⥤ J := categoryChainComplexSetIncl (Set.Iic z)
+  let K_z := categoryChainComplex (ι₂ ⋙ D)
+  let f₁ : K_X ⟶ K_z := categoryChainComplexPushforward ι₁ (ι₂ ⋙ D)
+  let f₂ : K_z ⟶ categoryChainComplex D := categoryChainComplexPushforward ι₂ D
+  let ht : IsTerminal (⟨z, le_rfl⟩ : Set.Iic z) := IsTerminal.ofUniqueHom
+    (fun y ↦ homOfLE y.property) fun _ _ ↦ Subsingleton.elim _ _
+  let H₀ := categoryChainComplexContractingHomotopy (ι₂ ⋙ D) ht
+  have hcomm := H₀.comm (m + 1)
+  rw [HomologicalComplex.comp_f, categoryChainComplexFromSingle₀_f_succ, comp_zero, add_zero,
+    dNext_eq H₀.hom (rfl : (ComplexShape.down ℕ).Rel (m + 1) m),
+    prevD_eq H₀.hom (rfl : (ComplexShape.down ℕ).Rel (m + 2) (m + 1))] at hcomm
+  refine ⟨f₁.f m ≫ H₀.hom m (m + 1) ≫ f₂.f (m + 1) ≫ (categoryChainComplex D).pOpcycles (m + 1), ?_⟩
+  have hj_eq : categoryChainComplexPushforward (categoryChainComplexSetIncl X) D = f₁ ≫ f₂ :=
+    categoryChainComplexPushforward_comp ι₁ ι₂ D
+  rw [← cancel_epi (K_X.pOpcycles (m + 1)), HomologicalComplex.p_fromOpcycles_assoc,
+    HomologicalComplex.p_opcyclesMap, hj_eq, HomologicalComplex.comp_f]
+  have h1 := congrArg
+    (fun v ↦ f₁.f (m + 1) ≫ v ≫ f₂.f (m + 1) ≫ (categoryChainComplex D).pOpcycles (m + 1)) hcomm
+  rw [HomologicalComplex.id_f, Category.id_comp] at h1
+  rw [Category.assoc, h1]
+  symm
+  have hzero_term : (categoryChainComplex (ι₂ ⋙ D)).d (m + 1 + 1) (m + 1) ≫
+      f₂.f (m + 1) ≫ (categoryChainComplex D).pOpcycles (m + 1) = 0 := by
+    rw [← f₂.comm_assoc, HomologicalComplex.d_pOpcycles, comp_zero]
+  simp only [Preadditive.comp_add, Preadditive.add_comp, Category.assoc]
+  rw [hzero_term, comp_zero, comp_zero, add_zero,
+    ← Category.assoc (f₁.f (m + 1)) (K_z.d (m + 1) m), f₁.comm (m + 1) m, Category.assoc]
+
 end TauCeti

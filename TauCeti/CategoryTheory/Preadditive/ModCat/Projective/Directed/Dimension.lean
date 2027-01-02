@@ -20,7 +20,6 @@ import Mathlib.CategoryTheory.Presentable.IsCardinalFiltered
 import Mathlib.Order.Shrink
 import Mathlib.SetTheory.Cardinal.Regular
 import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
-import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.DerivedColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Terminal
 import TauCeti.CategoryTheory.Abelian.LeftDerived
@@ -34,6 +33,9 @@ import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.Limits
 import TauCeti.Order.CompactlyGenerated
 import TauCeti.Order.SupIndep
+import TauCeti.SetTheory.Cardinal.Arithmetic
+import TauCeti.SetTheory.Cardinal.Regular
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Coproduct
 
 /-!
 # Lower bound on the projective dimension of directed functors
@@ -86,58 +88,11 @@ open CategoryTheory Limits Opposite Cardinal
 
 namespace TauCeti.ModCat
 
+open TauCeti renaming categoryChainComplexSetIncl → setIncl
+
 section ChainResolution
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- The image of a map out of a representable module is a compact subobject. -/
-private lemma isCompactElement_imageSubobject_yoneda
-    {M : ModCat.{v} C} {X : C} (f : (yoneda C).obj X ⟶ M) :
-    IsCompactElement (imageSubobject f) := by
-  rw [← Submodule.orderIsoSubobject_range, Submodule.range_yoneda]
-  exact (Submodule.orderIsoSubobject M).isCompactElement
-    (Submodule.isCompactElement_spanSingleton _)
-
-private lemma range_le_of_mk_le {M : ModCat.{v} C} {A B : ModCat.{v} C} {f : A ⟶ M} {g : B ⟶ M}
-    [Mono f] [Mono g] (h : Subobject.mk f ≤ Subobject.mk g) :
-    Submodule.range f ≤ Submodule.range g := by
-  have h' := (Submodule.orderIsoSubobject M).symm.monotone h
-  rwa [← imageSubobject_mono f, ← imageSubobject_mono g, ← Submodule.orderIsoSubobject_range,
-    ← Submodule.orderIsoSubobject_range, OrderIso.symm_apply_apply, OrderIso.symm_apply_apply] at h'
-
-/-- Isomorphism between `(categoryChainComplex D).X n` and the explicit coproduct
-`∐ fun σ : ComposableArrows J n ↦ D.obj (σ.obj 0)`. -/
-private def categoryChainComplexSigmaIso {J : Type v} [Category.{v} J]
-    (D : J ⥤ ModCat.{v} C) (n : ℕ) :
-    (categoryChainComplex D).X n ≅ ∐ fun σ : ComposableArrows J n ↦ D.obj (σ.obj 0) where
-  hom := descCategoryChainComplex D fun σ ↦
-    Sigma.ι (fun τ : ComposableArrows J n ↦ D.obj (τ.obj 0)) σ
-  inv := Sigma.desc fun σ ↦ ιCategoryChainComplex D σ
-  hom_inv_id := categoryChainComplex_hom_ext fun σ ↦ by simp
-  inv_hom_id := Sigma.hom_ext _ _ fun σ ↦ by simp
-
-@[reassoc (attr := simp)]
-private lemma ι_categoryChainComplexSigmaIso_inv {J : Type v} [Category.{v} J]
-    (D : J ⥤ ModCat.{v} C) (n : ℕ) (σ : ComposableArrows J n) :
-    Sigma.ι (fun τ : ComposableArrows J n ↦ D.obj (τ.obj 0)) σ ≫
-        (categoryChainComplexSigmaIso D n).inv = ιCategoryChainComplex D σ := by
-  simp [categoryChainComplexSigmaIso]
-
-/-- The image of a map out of `(categoryChainComplex D).X n` is the supremum of the images of its
-restrictions to the simplex summands. -/
-private lemma iSup_imageSubobject_ιCategoryChainComplex_comp {J : Type v} [Category.{v} J]
-    [EssentiallySmall.{v} C] (D : J ⥤ ModCat.{v} C) {n : ℕ} {A : ModCat.{v} C}
-    (p : (categoryChainComplex D).X n ⟶ A) :
-    ⨆ σ : ComposableArrows J n, imageSubobject (ιCategoryChainComplex D σ ≫ p) =
-      imageSubobject p := by
-  have h := (Subobject.isLUB_imageSubobject_cofan (coproductIsCoproduct _)
-    ((categoryChainComplexSigmaIso D n).inv ≫ p)).iSup_eq
-  rw [imageSubobject_comp_eq_of_epi] at h
-  simpa only [cofan_mk_inj, ι_categoryChainComplexSigmaIso_inv_assoc] using h
-
-/-- The inclusion of `X` as a preorder into `J`. -/
-private abbrev setIncl {J : Type v} [LinearOrder J] (X : Set J) : X ⥤ J :=
-  Monotone.functor (f := (Subtype.val : X → J)) fun _ _ h ↦ h
 
 /-- A simplex with vertices in `X` lifts to a simplex of `X`. -/
 private lemma exists_mapComposableArrows_setIncl_eq {J : Type v} [LinearOrder J] {X : Set J} {n : ℕ}
@@ -150,23 +105,6 @@ private lemma mapComposableArrows_setIncl_injective {J : Type v} [LinearOrder J]
     (n : ℕ) : Function.Injective ((setIncl X).mapComposableArrows n).obj := fun _ _ h ↦
   ComposableArrows.ext (fun l ↦ Subtype.ext (congrArg (fun σ ↦ σ.obj l) h))
     fun _ _ ↦ Subsingleton.elim _ _
-
-/-- On the coproduct presentations of the simplex summands, the pushforward along `X ↪ J` is the
-reindexing map of the simplices. -/
-private lemma pushforward_setIncl_f_eq {J : Type v} [LinearOrder J] (D : J ⥤ ModCat.{v} C)
-    (X : Set J) (n : ℕ) :
-    (categoryChainComplexPushforward (setIncl X) D).f n =
-      (categoryChainComplexSigmaIso (setIncl X ⋙ D) n).hom ≫
-        Sigma.map' ((setIncl X).mapComposableArrows n).obj
-          (fun τ ↦ 𝟙 (D.obj ((((setIncl X).mapComposableArrows n).obj τ).obj 0))) ≫
-        (categoryChainComplexSigmaIso D n).inv := by
-  rw [← Iso.inv_comp_eq]
-  refine Sigma.hom_ext _ _ fun τ ↦ ?_
-  rw [ι_categoryChainComplexSigmaIso_inv_assoc, ιCategoryChainComplex_pushforward_f]
-  symm
-  refine (Sigma.ι_comp_map'_assoc (f := fun σ : ComposableArrows J n ↦ D.obj (σ.obj 0))
-    (g := fun τ : ComposableArrows X n ↦ D.obj (τ.obj 0).val) _ _ τ _).trans ?_
-  exact (Category.id_comp _).trans (ι_categoryChainComplexSigmaIso_inv D n _)
 
 /-- A chain of representable subobjects indexed by a linearly ordered type `J` gives a functor
 `J ⥤ ModCat.{v} C` sending each `j` to `Hom(-, Y j)`. -/
@@ -183,44 +121,21 @@ private def chainDiagram {M : ModCat.{v} C} {J : Type v} [LinearOrder J] {Y : J 
 monomorphism in every degree. -/
 private lemma isSplitMono_pushforward_f {J : Type v} [LinearOrder J] (D : J ⥤ ModCat.{v} C)
     (X : Set J) (n : ℕ) :
-    IsSplitMono ((categoryChainComplexPushforward (setIncl X) D).f n) := by
-  have := isSplitMono_sigmaMap' (fun σ : ComposableArrows J n ↦ D.obj (σ.obj 0)) _
+    IsSplitMono ((categoryChainComplexPushforward (setIncl X) D).f n) :=
+  isSplitMono_categoryChainComplexPushforward_f (setIncl X) D n
     (mapComposableArrows_setIncl_injective X n)
-  rw [pushforward_setIncl_f_eq]
-  infer_instance
 
 /-- For `X = Set.univ`, the pushforward along `setIncl Set.univ` is an isomorphism of chain
 complexes. -/
 private lemma isIso_pushforward_univ {J : Type v} [LinearOrder J] (D : J ⥤ ModCat.{v} C) :
     IsIso (categoryChainComplexPushforward (setIncl (Set.univ : Set J)) D) := by
-  have (n : ℕ) : IsIso ((categoryChainComplexPushforward (setIncl (Set.univ : Set J)) D).f n) := by
-    let ε := Equiv.ofBijective _ ⟨mapComposableArrows_setIncl_injective (Set.univ : Set J) n,
-      fun σ ↦ exists_mapComposableArrows_setIncl_eq σ fun _ ↦ Set.mem_univ _⟩
-    let F (σ : ComposableArrows J n) : ModCat.{v} C := D.obj (σ.obj 0)
-    have h : Sigma.map' ε (fun τ ↦ 𝟙 (F (ε τ))) = (Sigma.reindex ε F).hom :=
-      Sigma.hom_ext _ _ fun τ ↦ (Sigma.ι_comp_map' _ _ τ).trans <|
-        (Category.id_comp _).trans (Sigma.ι_reindex_hom ε F τ).symm
-    have : IsIso (Sigma.map' ε fun τ ↦ 𝟙 (F (ε τ))) := by rw [h]; infer_instance
-    rw [pushforward_setIncl_f_eq]
-    exact IsIso.comp_isIso' inferInstance (IsIso.comp_isIso' this inferInstance)
-  exact HomologicalComplex.Hom.isIso_of_components _
-
-/-- If `f : A ⟶ B` is a monomorphism whose image equals the supremum of a subset `K` of an
-independent family `t` spanning `⊤`, then `f` is a split monomorphism. -/
-private lemma isSplitMono_of_sSupIndep_eq [EssentiallySmall.{v} C] {B A : ModCat.{v} C}
-    (f : A ⟶ B) [Mono f] {t : Set (Subobject B)} (ht_ind : sSupIndep t) (ht_sup : sSup t = ⊤)
-    {K : Set (Subobject B)} (hKt : K ⊆ t) (hf : imageSubobject f = sSup K) :
-    IsSplitMono f := by
-  let s : Set t := {x : t | x.val ∈ K}
-  have hs_sup : (⨆ x ∈ s, x.val) = sSup K :=
-    le_antisymm (iSup₂_le fun S hS ↦ le_sSup hS)
-      (sSup_le fun S hS ↦ le_iSup₂_of_le ⟨S, hKt hS⟩ hS le_rfl)
-  have hT : IsCompl (sSup K) (⨆ x ∈ sᶜ, x.val) := by
-    rw [← hs_sup]
-    exact ((sSupIndep_iff _).1 ht_ind).isCompl_biSup_biSup_compl
-      (by simpa [sSup_eq_iSup'] using ht_sup) s
-  rw [← hf, imageSubobject_mono] at hT
-  exact Quiver.Hom.isSplitMono_of_isCompl_subobject f hT
+  let i := setIncl (Set.univ : Set J)
+  let g : J ⥤ (Set.univ : Set J) :=
+    Monotone.functor (f := fun j ↦ (⟨j, trivial⟩ : (Set.univ : Set J))) fun _ _ h ↦ h
+  exact ⟨categoryChainComplexPushforward g (i ⋙ D),
+    (categoryChainComplexPushforward_comp i g (i ⋙ D)).symm.trans
+      (categoryChainComplexPushforward_id _),
+    (categoryChainComplexPushforward_comp g i D).symm.trans (categoryChainComplexPushforward_id D)⟩
 
 variable [EssentiallySmall.{v} C]
 
@@ -393,11 +308,6 @@ private lemma exists_finset_le_opcyclesSubobject {J : Type v} [LinearOrder J]
     hG.trans (iSup₂_le fun σ hσ ↦ le_iSup₂_of_le σ
       (fun l ↦ Set.mem_biUnion hσ (Set.mem_range_self l)) le_rfl)⟩
 
-private lemma mk_iUnion_le_of_infinite {α ι : Type v} {κ : Cardinal.{v}} (hκ : ℵ₀ ≤ κ)
-    (f : ι → Set α) (hι : #ι ≤ κ) (hf : ∀ i, #(f i) ≤ κ) : #(⋃ i, f i) ≤ κ :=
-  (mk_iUnion_le f).trans <| (mul_le_mul' hι (ciSup_le' hf)).trans_eq
-    (by rw [mul_eq_max hκ hκ, max_self])
-
 /-- A countably generated subobject of `opcyclesObj D m` lies in `opcyclesSubobject D m A` for some
 countable set `A : Set J`. -/
 private lemma exists_countable_le_opcyclesSubobject {J : Type v} [LinearOrder J]
@@ -454,6 +364,21 @@ private lemma card_composableArrows_in_le {J : Type v} [LinearOrder J] {X : Set 
     fun _ _ h ↦ Subtype.ext (ComposableArrows.ext
       (fun l ↦ congrArg Subtype.val (congrFun h l)) fun _ _ ↦ Subsingleton.elim _ _)).trans hpow
 
+private lemma chainSubobject_ne_top_of_card_le {M : ModCat.{v} C} {J : Type v} [LinearOrder J]
+    {Y : J → C} (φ : ∀ j, (yoneda C).obj (Y j) ⟶ M) [∀ j, Mono (φ j)]
+    {m : ℕ} {X : Set J} (hX_card : #X ≤ ℵ_ m)
+    (hcard : ∀ (α : Type v) (f : α → Subobject M),
+      (∀ a, IsCompactElement (f a)) → ⨆ a, f a = ⊤ → ℵ_ (m + 1) ≤ #α) :
+    chainSubobject φ X ≠ ⊤ := by
+  intro htop
+  have hcomp (x : X) : IsCompactElement (Subobject.mk (φ x.val)) := by
+    rw [← imageSubobject_mono]
+    exact isCompactElement_imageSubobject_yoneda (φ x.val)
+  have hsupX : ⨆ x : X, Subobject.mk (φ x.val) = ⊤ := by
+    simpa [chainSubobject, iSup_subtype'] using htop
+  have hle := (hcard X (fun x ↦ Subobject.mk (φ x.val)) hcomp hsupX).trans hX_card
+  exact (aleph_lt_aleph.mpr (by exact_mod_cast Nat.lt_succ_self m)).not_ge hle
+
 /-- One step of Mitchell's Lemma 36.4 transfinite closure. -/
 private lemma closure_step {M : ModCat.{v} C} {J : Type v} [LinearOrder J]
     {Y : J → C} (φ : ∀ j, (yoneda C).obj (Y j) ⟶ M) [∀ j, Mono (φ j)]
@@ -470,12 +395,7 @@ private lemma closure_step {M : ModCat.{v} C} {J : Type v} [LinearOrder J]
       opcyclesSubobject (chainDiagram φ hmono) m X ≤ sSup K ∧
       sSup K ≤ opcyclesSubobject (chainDiagram φ hmono) m X' := by
   classical
-  have hlt_top : chainSubobject φ X ≠ ⊤ := fun htop ↦
-    (aleph_lt_aleph.mpr (by exact_mod_cast Nat.lt_succ_self m)).not_ge
-      ((hcard X (fun x ↦ Subobject.mk (φ x.val))
-        (fun x ↦ by
-          rw [← imageSubobject_mono]; exact isCompactElement_imageSubobject_yoneda (φ x.val))
-        (by simpa [chainSubobject, iSup_subtype'] using htop)).trans hX)
+  have hlt_top := chainSubobject_ne_top_of_card_le φ hX hcard
   obtain ⟨x₀, hx₀⟩ : ∃ x₀ : J, ¬ (Subobject.mk (φ x₀) ≤ chainSubobject φ X) := by
     by_contra hall; push Not at hall; exact hlt_top (eq_top_iff.mpr (hsup ▸ iSup_le hall))
   let D := chainDiagram φ hmono
@@ -516,14 +436,6 @@ private lemma closure_step {M : ModCat.{v} C} {J : Type v} [LinearOrder J]
     sSup_le fun _ ⟨x, hx, heq⟩ ↦ heq ▸ (hA_le ⟨x, hx⟩).trans
       (opcyclesSubobject_mono D m ((Set.subset_iUnion A ⟨x, hx⟩).trans Set.subset_union_right))⟩
 
-/-- Every cardinal `ℵ_ m` is regular (as `m : ℕ`). -/
-private lemma isRegular_aleph_nat (m : ℕ) : Cardinal.IsRegular (ℵ_ m : Cardinal.{v}) := by
-  cases m with
-  | zero => simpa using isRegular_aleph0.{v}
-  | succ k =>
-    rw [Nat.cast_add, Nat.cast_one]
-    exact isRegular_aleph_add_one (k : Ordinal.{v})
-
 /-- A strictly increasing `(ℵ_ m).ord`-indexed chain of subsets `X_α` of `J` cannot have its union
 generated by fewer than `ℵ_ m` compact subobjects. -/
 private lemma aleph_le_of_strict_chain {M : ModCat.{v} C} {J : Type v}
@@ -539,6 +451,7 @@ private lemma aleph_le_of_strict_chain {M : ModCat.{v} C} {J : Type v}
   let eSub := Subobject.subobjectOrderIso (chainSubobject φ X)
   have hval (Z : Subobject (chainSubobject φ X : ModCat.{v} C)) :
       (eSub Z).val = (Subobject.map (chainSubobject φ X).arrow).obj Z := by
+    -- No apply lemma exposes the arrow defining Subobject.subobjectOrderIso.
     change Subobject.mk (Z.arrow ≫ (chainSubobject φ X).arrow) = _
     rw [← Subobject.map_mk Z.arrow (chainSubobject φ X).arrow, Subobject.mk_arrow]
   have : Nonempty I := Ordinal.nonempty_toType_iff.mpr (by
@@ -683,7 +596,7 @@ private lemma exists_subset_isSplitMono_opcyclesMap
   have := mono_opcyclesMap_pushforward φ hmono X m
   exact ⟨X, hX_ne,
     mk_iUnion_le_of_infinite (aleph0_le_aleph m) X_α (by rw [mk_ord_toType]) hXα_card,
-    isSplitMono_of_sSupIndep_eq _ ht_ind ht_sup (Set.iUnion_subset hKα_sub)
+    Quiver.Hom.isSplitMono_of_sSupIndep_eq _ ht_ind ht_sup (Set.iUnion_subset hKα_sub)
       (by rw [← opcyclesSubobject_eq_imageSubobject_opcyclesMap D m X,
         opcyclesSubobject_iUnion_eq_sSup D m hX_mono hXKα hKαX]),
     aleph_le_of_strict_chain φ hX_mono hstrict⟩
@@ -693,46 +606,6 @@ end KaplanskyClosure
 section DimensionDrop
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
-
-omit [EssentiallySmall.{v} C] in
-/-- When `X ⊆ J` is bounded above by `z`, the map `opcyclesMap (pushforward X) (m + 1)` factors
-through `fromOpcycles (m + 1) m`. -/
-private lemma exists_comp_fromOpcycles_eq_opcyclesMap {J : Type v} [LinearOrder J]
-    (D : J ⥤ ModCat.{v} C) (m : ℕ) (X : Set J) {z : J} (hz : ∀ x ∈ X, x ≤ z) :
-    ∃ u : (categoryChainComplex (setIncl X ⋙ D)).X m ⟶ (categoryChainComplex D).opcycles (m + 1),
-      (categoryChainComplex (setIncl X ⋙ D)).fromOpcycles (m + 1) m ≫ u =
-        HomologicalComplex.opcyclesMap (categoryChainComplexPushforward (setIncl X) D) (m + 1) := by
-  let K_X := categoryChainComplex (setIncl X ⋙ D)
-  let K := categoryChainComplex D
-  let ι₁ : X ⥤ Set.Iic z :=
-    Monotone.functor (f := fun x : X ↦ (⟨x.val, hz x.val x.property⟩ : Set.Iic z)) fun _ _ h ↦ h
-  let ι₂ : Set.Iic z ⥤ J := setIncl (Set.Iic z)
-  let K_z := categoryChainComplex (ι₂ ⋙ D)
-  let f₁ : K_X ⟶ K_z := categoryChainComplexPushforward ι₁ (ι₂ ⋙ D)
-  let f₂ : K_z ⟶ K := categoryChainComplexPushforward ι₂ D
-  let ht : IsTerminal (⟨z, le_rfl⟩ : Set.Iic z) := IsTerminal.ofUniqueHom
-    (fun y ↦ homOfLE y.property) fun _ _ ↦ Subsingleton.elim _ _
-  let H₀ := categoryChainComplexContractingHomotopy (ι₂ ⋙ D) ht
-  have hcomm := H₀.comm (m + 1)
-  rw [HomologicalComplex.comp_f, categoryChainComplexFromSingle₀_f_succ, comp_zero, add_zero,
-    dNext_eq H₀.hom (rfl : (ComplexShape.down ℕ).Rel (m + 1) m),
-    prevD_eq H₀.hom (rfl : (ComplexShape.down ℕ).Rel (m + 2) (m + 1))] at hcomm
-  refine ⟨f₁.f m ≫ H₀.hom m (m + 1) ≫ f₂.f (m + 1) ≫ K.pOpcycles (m + 1), ?_⟩
-  have hj_eq : categoryChainComplexPushforward (setIncl X) D = f₁ ≫ f₂ :=
-    categoryChainComplexPushforward_comp ι₁ ι₂ D
-  rw [← cancel_epi (K_X.pOpcycles (m + 1)), HomologicalComplex.p_fromOpcycles_assoc,
-    HomologicalComplex.p_opcyclesMap, hj_eq, HomologicalComplex.comp_f]
-  have h1 := congrArg (fun v ↦ f₁.f (m + 1) ≫ v ≫ f₂.f (m + 1) ≫ K.pOpcycles (m + 1)) hcomm
-  rw [HomologicalComplex.id_f, Category.id_comp] at h1
-  rw [Category.assoc,
-    show K.pOpcycles (m + 1) = (categoryChainComplex D).pOpcycles (m + 1) from rfl, h1]
-  symm
-  have hzero_term : K_z.d (m + 2) (m + 1) ≫ f₂.f (m + 1) ≫ K.pOpcycles (m + 1) = 0 := by
-    rw [← f₂.comm_assoc, K.d_pOpcycles, comp_zero]
-  simp only [Preadditive.comp_add, Preadditive.add_comp, Category.assoc]
-  rw [show (categoryChainComplex (ι₂ ⋙ D)).d (m + 1 + 1) (m + 1) = K_z.d (m + 2) (m + 1) from rfl,
-    hzero_term, comp_zero, comp_zero, add_zero,
-    ← Category.assoc (f₁.f (m + 1)) (K_z.d (m + 1) m), f₁.comm (m + 1) m, Category.assoc]
 
 /-- **Mitchell's Lemma 36.5**: if `X ⊆ J` is nonempty, bounded above by `z : J`, and
 `opcyclesMap (pushforward X) (m + 1)` is a split monomorphism, then `chainSubobject φ X` has
@@ -777,13 +650,7 @@ private lemma exists_bddAbove_of_card_le {M : ModCat.{v} C} {J : Type v} [Linear
   have htop : chainSubobject φ X = ⊤ := eq_top_iff.mpr (hsup ▸ iSup_le fun j ↦ by
     obtain ⟨x, hxX, hlt⟩ := hnot j
     exact (hmono hlt.le).trans (le_biSup (fun y ↦ Subobject.mk (φ y)) hxX))
-  have hcomp (x : X) : IsCompactElement (Subobject.mk (φ x.val)) := by
-    rw [← imageSubobject_mono]
-    exact isCompactElement_imageSubobject_yoneda (φ x.val)
-  have hsupX : ⨆ x : X, Subobject.mk (φ x.val) = ⊤ := by
-    simpa [chainSubobject, iSup_subtype'] using htop
-  have hle := (hcard X (fun x ↦ Subobject.mk (φ x.val)) hcomp hsupX).trans hX_card
-  exact (aleph_lt_aleph.mpr (by exact_mod_cast Nat.lt_succ_self m)).not_ge hle
+  exact chainSubobject_ne_top_of_card_le φ hX_card hcard htop
 
 /-- Inductive form of Mitchell's Theorem 36.8 for a linearly ordered index type in `Type v`. -/
 private theorem not_hasProjectiveDimensionLE_of_chain_yoneda_linearOrder (n : ℕ) :
@@ -800,8 +667,8 @@ private theorem not_hasProjectiveDimensionLE_of_chain_yoneda_linearOrder (n : �
     intro M J _ Y φ _ hmono hsup hepi hcard hpd
     have : Projective M := (projective_iff_hasProjectiveDimensionLE_zero M).2 hpd
     have hdir : Directed (· ≤ ·) fun j ↦ Submodule.range (φ j) := fun i j ↦
-      ⟨max i j, range_le_of_mk_le (hmono (le_max_left i j)),
-        range_le_of_mk_le (hmono (le_max_right i j))⟩
+      ⟨max i j, Submodule.range_le_range_iff_mk_le_mk.mpr (hmono (le_max_left i j)),
+        Submodule.range_le_range_iff_mk_le_mk.mpr (hmono (le_max_right i j))⟩
     have hsup' : ⨆ j, Submodule.range (φ j) = ⊤ := (Submodule.orderIsoSubobject M).injective <| by
       rw [map_iSup, map_top, ← hsup]
       exact iSup_congr fun j ↦ by rw [Submodule.orderIsoSubobject_range, imageSubobject_mono]
@@ -861,8 +728,9 @@ theorem not_hasProjectiveDimensionLE_of_chain_yoneda
   choose idx hidx using fun j : J ↦ (e.symm j).property
   let φJ (j : J) : (yoneda C).obj (Y (idx j)) ⟶ M := φ (idx j)
   have hmonoJ {a b : J} (h : a ≤ b) : Subobject.mk (φJ a) ≤ Subobject.mk (φJ b) := by
-    change (e.symm a).val ≤ (e.symm b).val at h
-    simpa [φJ, hidx] using h
+    have h' := (orderIsoShrink.{v} S).symm.monotone h
+    have hval : ((orderIsoShrink.{v} S).symm a).val ≤ ((orderIsoShrink.{v} S).symm b).val := h'
+    simpa only [φJ, hidx, orderIsoShrink_symm_apply, e] using hval
   have hsupJ : ⨆ j : J, Subobject.mk (φJ j) = ⊤ := by
     refine eq_top_iff.mpr (hsup ▸ iSup_le fun i ↦ ?_)
     let j : J := e ⟨Subobject.mk (φ i), Set.mem_range_self i⟩

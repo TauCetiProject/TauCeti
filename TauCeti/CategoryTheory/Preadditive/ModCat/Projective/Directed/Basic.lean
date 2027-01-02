@@ -12,7 +12,6 @@ import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import Mathlib.Data.Fintype.Order
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
-import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -46,46 +45,6 @@ open CategoryTheory Limits Opposite
 
 namespace TauCeti.ModCat
 
-section Helpers
-
-variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- A morphism from a finitely generated module into a coproduct equals a finite sum of
-projections followed by coproduct inclusions. -/
-private lemma exists_finset_eq_sum_π
-    {ι' : Type v} [DecidableEq ι'] (F : ι' → ModCat.{v} C) {U : ModCat.{v} C}
-    (hU : IsFinitelyGeneratedFunctor U.obj) (f : U ⟶ ∐ F) :
-    ∃ G : Finset ι', f = ∑ j ∈ G, (f ≫ Sigma.π F j) ≫ Sigma.ι F j := by
-  obtain ⟨G, g, hg⟩ := exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor
-    F hU f
-  have hincl : Sigma.map' Subtype.val (fun a : G ↦ 𝟙 (F a.val)) ≫
-      ∑ j ∈ G, Sigma.π F j ≫ Sigma.ι F j = Sigma.map' Subtype.val fun a : G ↦ 𝟙 (F a.val) :=
-    Sigma.hom_ext _ _ fun a ↦ by
-      rw [Sigma.ι_comp_map'_assoc, Category.id_comp, Sigma.ι_comp_sum_π_comp_ι F a.property,
-        Sigma.ι_comp_map', Category.id_comp]
-  refine ⟨G, ?_⟩
-  simp_rw [Category.assoc]
-  rw [← Preadditive.comp_sum, ← hg, Category.assoc, hincl]
-
-/-- The range of a finite sum of morphisms is contained in the supremum of their ranges. -/
-private lemma range_sum_le_iSup {A M : ModCat.{v} C} {α : Type*} (s : Finset α)
-    (g : α → (A ⟶ M)) :
-    Submodule.range (∑ i ∈ s, g i) ≤ ⨆ i ∈ s, Submodule.range (g i) := by
-  have h {f : A ⟶ M} {N : Submodule M} :
-      Submodule.range f ≤ N ↔ (Submodule.orderIsoSubobject M N).Factors f := by
-    rw [← (Submodule.orderIsoSubobject M).le_iff_le, Submodule.orderIsoSubobject_range,
-      imageSubobject_le_iff_factors]
-  exact h.2 <| Finset.sum_induction g _ (fun f₁ f₂ ↦ Subobject.factors_add f₁ f₂)
-    Subobject.factors_zero fun i hi ↦ h.1 (le_biSup (fun i ↦ Submodule.range (g i)) hi)
-
-private lemma isZero_of_bot_eq_top_submodule {M : ModCat.{v} C}
-    (h : (⊥ : Submodule M) = ⊤) : IsZero M := by
-  have h2 : Submodule.range (𝟙 M) = ⊥ := by
-    rw [(Submodule.range_eq_top_iff (𝟙 M)).2 inferInstance, h]
-  exact (IsZero.iff_id_eq_zero M).mpr ((Submodule.range_eq_bot_iff _).1 h2)
-
-end Helpers
-
 section BaseCase
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
@@ -99,15 +58,12 @@ private lemma eq_zero_of_comp_eq_zero_of_directed_yoneda
     (hsup : ⨆ i, Submodule.range (φ i) = ⊤)
     (hepi : ∀ {i j : ι} (r : Y i ⟶ Y j), (yoneda C).map r ≫ φ j = φ i → Epi r)
     {i₀ : ι} {Z : C} {f : M ⟶ (yoneda C).obj Z} (hf : φ i₀ ≫ f = 0) : f = 0 := by
-  have hle_mk {i j : ι} (h : Submodule.range (φ i) ≤ Submodule.range (φ j)) :
-      Subobject.mk (φ i) ≤ Subobject.mk (φ j) := by
-    let e := (Submodule.orderIsoSubobject M).monotone h
-    rwa [Submodule.orderIsoSubobject_range, Submodule.orderIsoSubobject_range, imageSubobject_mono,
-      imageSubobject_mono] at e
   have hall (i : ι) : φ i ≫ f = 0 := by
     obtain ⟨j, h₀, hi⟩ := hdir i₀ i
-    obtain ⟨r₀, hr₀⟩ := (yoneda C).map_surjective (Subobject.ofMkLEMk _ _ (hle_mk h₀))
-    obtain ⟨r, hr⟩ := (yoneda C).map_surjective (Subobject.ofMkLEMk _ _ (hle_mk hi))
+    obtain ⟨r₀, hr₀⟩ := (yoneda C).map_surjective
+      (Subobject.ofMkLEMk _ _ (Submodule.range_le_range_iff_mk_le_mk.mp h₀))
+    obtain ⟨r, hr⟩ := (yoneda C).map_surjective
+      (Subobject.ofMkLEMk _ _ (Submodule.range_le_range_iff_mk_le_mk.mp hi))
     have hr₀_eq : (yoneda C).map r₀ ≫ φ j = φ i₀ := by rw [hr₀, Subobject.ofMkLEMk_comp]
     have hr_eq : (yoneda C).map r ≫ φ j = φ i := by rw [hr, Subobject.ofMkLEMk_comp]
     have : Epi r₀ := hepi r₀ hr₀_eq
@@ -172,7 +128,7 @@ theorem isZero_or_exists_isIso_of_projective_of_directed_yoneda
                 symm; exact Finset.sum_subset Finset.inter_subset_left fun j hj hnot ↦ by
                   rw [hzero j fun h ↦ hnot (Finset.mem_inter.mpr ⟨hj, h⟩), comp_zero, zero_comp]
       rw [hφi_eq]
-      exact (range_sum_le_iSup (G ∩ G₀) _).trans (iSup₂_le fun j hj ↦
+      exact (Submodule.range_sum_le_iSup (G ∩ G₀) _).trans (iSup₂_le fun j hj ↦
         (Submodule.range_comp_le _ _).trans
           (le_biSup (fun j ↦ Submodule.range (φ (e.symm j))) (Finset.mem_inter.mp hj).2))
     obtain ⟨m, hm⟩ := hdir.finite_le fun j : G₀ ↦ e.symm j.val
@@ -180,7 +136,7 @@ theorem isZero_or_exists_isIso_of_projective_of_directed_yoneda
       (eq_top_iff.mpr (htop.trans (iSup₂_le fun j hj ↦ hm ⟨j, hj⟩)))
     exact Or.inr ⟨m, isIso_of_mono_of_epi (φ m)⟩
   · left; have : IsEmpty ι := not_nonempty_iff.mp hne
-    rw [iSup_of_empty] at hsup; exact isZero_of_bot_eq_top_submodule hsup
+    rw [iSup_of_empty] at hsup; exact Submodule.isZero_of_bot_eq_top hsup
 
 /-- Under the hypotheses of `isZero_or_exists_isIso_of_projective_of_directed_yoneda`, the top
 submodule of `M` is compact. -/

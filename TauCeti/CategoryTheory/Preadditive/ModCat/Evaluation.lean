@@ -172,4 +172,21 @@ theorem exists_factorization_through_countableSubcoproduct_of_isFinitelyGenerate
         simp only [Category.assoc]
     _ = Sigma.ι U k ≫ f := by rw [← hg k, Category.assoc, hS]
 
+/-- A morphism from a finitely generated module into a coproduct equals a finite sum of
+projections followed by coproduct inclusions. -/
+lemma exists_finset_eq_sum_π
+    {ι' : Type v} [DecidableEq ι'] (F : ι' → ModCat.{v} C) {U : ModCat.{v} C}
+    (hU : IsFinitelyGeneratedFunctor U.obj) (f : U ⟶ ∐ F) :
+    ∃ G : Finset ι', f = ∑ j ∈ G, (f ≫ Sigma.π F j) ≫ Sigma.ι F j := by
+  obtain ⟨G, g, hg⟩ := exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor
+    F hU f
+  have hincl : Sigma.map' Subtype.val (fun a : G ↦ 𝟙 (F a.val)) ≫
+      ∑ j ∈ G, Sigma.π F j ≫ Sigma.ι F j = Sigma.map' Subtype.val fun a : G ↦ 𝟙 (F a.val) :=
+    Sigma.hom_ext _ _ fun a ↦ by
+      rw [Sigma.ι_comp_map'_assoc, Category.id_comp, Sigma.ι_comp_sum_π_comp_ι F a.property,
+        Sigma.ι_comp_map', Category.id_comp]
+  refine ⟨G, ?_⟩
+  simp_rw [Category.assoc]
+  rw [← Preadditive.comp_sum, ← hg, Category.assoc, hincl]
+
 end TauCeti.ModCat

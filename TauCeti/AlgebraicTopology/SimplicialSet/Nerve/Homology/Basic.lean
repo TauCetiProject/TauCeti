@@ -284,8 +284,9 @@ lemma ιCategoryChainComplex_congr (M : C ⥤ A) {n : ℕ} {σ₁ σ₂ : Compos
   ιCategorySimplicial_congr M h h0
 
 /-- The cofan presenting `(categoryChainComplex M).X n` as a coproduct over `n`-simplices. -/
-def categoryChainComplexXCofan (M : C ⥤ A) (n : ℕ) :
-    Cofan (fun (σ : ComposableArrows C n) ↦ M.obj (σ.obj 0)) := categorySimplicialObjectXCofan M n
+@[expose] def categoryChainComplexXCofan (M : C ⥤ A) (n : ℕ) :
+    Cofan (fun (σ : ComposableArrows C n) ↦ M.obj (σ.obj 0)) :=
+  Cofan.mk ((categoryChainComplex M).X n) (ιCategoryChainComplex M)
 
 /-- `(categoryChainComplex M).X n` is the coproduct of `M.obj (σ.obj 0)` over `n`-simplices `σ`. -/
 def isColimitCategoryChainComplexXCofan (M : C ⥤ A) (n : ℕ) :
