@@ -222,47 +222,33 @@ theorem _root_.IsSl2Triple.coe_f_apply_succ_ne_zero {e f : sl (Fin (r + 1)) K}
     (t : IsSl2Triple ((twoWeylVector (rootSystem (specialLinearDiagonalCartan r K)).flip
       (specialLinearPositiveBase r K).flip : specialLinearDiagonalCartan r K) :
         sl (Fin (r + 1)) K) e f) (k : Fin r) : f.val k.succ k.castSucc ≠ 0 := by
+  obtain ⟨x, hx, hxf⟩ := t.exists_mem_rootSpace_lie_eq_coroot
+    ⟨specialLinearSimpleRootIndex r K k, specialLinearSimpleRootIndex_mem_support k⟩
+  -- The root vector `x` is a multiple of the matrix unit `Eₖ,ₖ₊₁`.
+  let y : rootSpace (specialLinearDiagonalCartan r K)
+      (specialLinearRoot r K k.castSucc k.succ Fin.castSucc_lt_succ.ne) :=
+    ⟨single k.castSucc k.succ Fin.castSucc_lt_succ.ne 1, single_mem_rootSpace_specialLinearRoot _ 1⟩
+  have hy : y ≠ 0 := fun h ↦ by
+    simpa [y] using congrArg (fun z ↦ z.val.val k.castSucc k.succ) h
+  simp only [specialLinearSimpleRootIndex_def, coe_specialLinearRootIndex] at hx
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one
+    (finrank_rootSpace_eq_one _ (specialLinearRoot_isNonZero _)) hy ⟨x, hx⟩
+  have hcx : c • single k.castSucc k.succ Fin.castSucc_lt_succ.ne 1 = x := congrArg Subtype.val hc
   intro h0
-  -- Otherwise the matrix unit `x = Eₖ,ₖ₊₁`, which has weight `2`, commutes with `f`. This is
-  -- impossible, because a vector killed by `f` has weight at most `0`.
-  let x : sl (Fin (r + 1)) K := single k.castSucc k.succ Fin.castSucc_lt_succ.ne 1
-  have hx (i j) : x.val i j = if k.castSucc = i ∧ k.succ = j then 1 else 0 := by
-    simp [x, Matrix.single_apply]
-  have hprim : t.symm.HasPrimitiveVectorWith x (-2 : K) := {
-    ne_zero h := by simpa [hx] using congrArg (fun z ↦ z.val k.castSucc k.succ) h
-    lie_h := Subtype.ext <| Matrix.ext fun i j ↦ by
-      rw [neg_lie, NegMemClass.coe_neg, Matrix.neg_apply,
-        lie_twoWeylVector_flip_specialLinearPositiveBase_apply, SetLike.val_smul,
-        Matrix.smul_apply, hx]
-      split_ifs with h
-      · simp [← h.1, ← h.2]
-      · simp
-    lie_e := Subtype.ext <| Matrix.ext fun i j ↦ by
-      have h1 : f.val i k.castSucc = 0 := by
-        by_cases hi : (i : ℕ) = k + 1
-        · exact (Fin.ext hi : i = k.succ) ▸ h0
-        · exact t.coe_f_apply_of_ne_succ hi
-      have h2 : f.val k.succ j = 0 := by
-        by_cases hj : (j : ℕ) = k
-        · exact (Fin.ext hj : j = k.castSucc) ▸ h0
-        · exact t.coe_f_apply_of_ne_succ (by simpa [eq_comm] using hj)
-      rw [LieSubalgebra.coe_bracket, Ring.lie_def, Matrix.sub_apply, Matrix.mul_apply,
-        Matrix.mul_apply]
-      simp [hx, ite_and, h1, h2] }
-  obtain ⟨n, hn⟩ := hprim.exists_nat
-  have : (-2 : ℤ) = n := by exact_mod_cast hn
-  omega
+  have h := congrArg (fun z : sl (Fin (r + 1)) K ↦ z.val k.castSucc k.castSucc) hxf
+  simp [← hcx, h0, Ring.lie_def, Matrix.mul_apply, Matrix.single_apply, val_singleSubSingle,
+    (Fin.castSucc_lt_succ (i := k)).ne'] at h
 
-/-- **Normalization of the principal triple by the torus.** For every `sl₂` triple `(2ρ^∨, e, f)` in
-`sl (Fin (r + 1)) K` there is an automorphism of `sl (Fin (r + 1)) K`, the conjugation by a diagonal
-matrix, which fixes the diagonal Cartan subalgebra and carries `f` to a unit upper Hessenberg
-matrix. -/
+/-- **Normalization of the principal triple.** For every `sl₂` triple `(2ρ^∨, e, f)` in
+`sl (Fin (r + 1)) K` there is an automorphism of `sl (Fin (r + 1)) K` which fixes every element of
+the diagonal Cartan subalgebra and carries `f` to a unit upper Hessenberg matrix. -/
 theorem _root_.IsSl2Triple.exists_lieEquiv_isUnitUpperHessenberg {e f : sl (Fin (r + 1)) K}
     (t : IsSl2Triple ((twoWeylVector (rootSystem (specialLinearDiagonalCartan r K)).flip
       (specialLinearPositiveBase r K).flip : specialLinearDiagonalCartan r K) :
         sl (Fin (r + 1)) K) e f) :
     ∃ φ : sl (Fin (r + 1)) K ≃ₗ⁅K⁆ sl (Fin (r + 1)) K,
       (∀ x : specialLinearDiagonalCartan r K, φ x = x) ∧ (φ f).val.IsUnitUpperHessenberg := by
+  -- The automorphism is the conjugation by the diagonal matrix with entries `d`.
   let d : Fin (r + 1) → Kˣ :=
     Fin.partialProd fun k ↦ (Units.mk0 _ (t.coe_f_apply_succ_ne_zero k))⁻¹
   have hφ (x : sl (Fin (r + 1)) K) (i j) :
