@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Valuation.Integers
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -22,7 +23,8 @@ uniqueness statements for derivations of the valuation ring pass to such derivat
 
 If `K` is a field and such a `D` also satisfies `v (D t) ≤ v t` for some `t`, that is, `D` is
 logarithmic along `t = 0`, then `v (D x) ≤ v x` for every `x` whose value is a power of that of `t`.
-For a discrete valuation and a uniformizer `t` these are all nonzero `x`.
+For a normalized discrete valuation and an element `t` of order one these are all nonzero `x`, so
+`v (D x) ≤ v x` for all `x`.
 
 ## Main definitions
 
@@ -33,8 +35,17 @@ For a discrete valuation and a uniformizer `t` these are all nonzero `x`.
 * `Derivation.algebraMap_restrictIntegers`: the restriction agrees with `D` on `O`.
 * `Derivation.valuation_apply_le_of_eq_zpow`: a derivation that preserves `O` and satisfies
   `v (D t) ≤ v t` satisfies `v (D x) ≤ v x` whenever `v x` is a power of `v t`.
+* `Derivation.valuation_apply_le_of_ord_eq_one`: a derivation that preserves the valuation ring of a
+  normalized discrete valuation and satisfies `v (D t) ≤ v t` for an element `t` of order one
+  satisfies `v (D x) ≤ v x` for all `x`.
 * `Derivation.valuation_iterate_lt`: if `v (D y) ≤ v y` for all `y` and `v (D x) < v x`, then
   `v (D^[n] x) < v x` for `n ≠ 0`.
+* `Derivation.valuation_apply_le_of_pow`: if `v (D (x ^ n)) ≤ v (x ^ n)` and `v n = 1`, then
+  `v (D x) ≤ v x`.
+
+## References
+
+* `Derivation.valuation_apply_le_of_pow` is adapted from Tau Ceti pull request #75534 by roy7.
 -/
 
 public section
@@ -82,7 +93,7 @@ theorem algebraMap_restrictIntegers (D : Derivation R K K) (hv : v.Integers O)
 /-- **Logarithmic derivations do not increase the valuation.** Let `D` be a derivation of a valued
 field that maps elements of valuation at most `1` to elements of valuation at most `1`. If
 `v (D t) ≤ v t`, then `v (D x) ≤ v x` for every `x` whose value is a power of that of `t`. -/
-theorem valuation_apply_le_of_eq_zpow {R K Γ₀ : Type*} [CommRing R] [Field K]
+theorem valuation_apply_le_of_eq_zpow {R K Γ₀ : Type*} [CommSemiring R] [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [Algebra R K] (D : Derivation R K K)
     (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) {t : K} (ht : v (D t) ≤ v t) {x : K} {n : ℤ}
     (hx : v x = v t ^ n) : v (D x) ≤ v x := by
@@ -99,14 +110,45 @@ theorem valuation_apply_le_of_eq_zpow {R K Γ₀ : Type*} [CommRing R] [Field K]
   have hu : v u = 1 := by
     rwa [map_mul, ← map_zpow₀, mul_eq_left₀ htn] at hx
   have hn : v (n : K) ≤ 1 := v.map_intCast_le_one n
+  -- `leibniz_zpow` needs a ring of scalars, so read `D` as a derivation over `ℤ`.
+  have hz : D (t ^ n) = n • t ^ (n - 1) • D t := by
+    simpa only [restrictScalars_apply] using (D.restrictScalars ℤ).leibniz_zpow t n
   have h : D (t ^ n * u) = t ^ n * (D u + n * (t⁻¹ * D t) * u) := by
-    rw [leibniz, leibniz_zpow, zpow_sub_one₀ ht0]
+    rw [leibniz, hz, zpow_sub_one₀ ht0]
     simp only [smul_eq_mul, zsmul_eq_mul]
     ring
   rw [h, map_mul, map_mul, hu]
   refine mul_le_mul_right (v.map_add_le (hD u hu.le) ?_) _
   rw [map_mul, map_mul, map_mul, map_inv₀, hu, mul_one]
   exact mul_le_one hn (inv_mul_le_one_of_le₀ ht zero_le)
+
+open scoped WithZero in
+/-- **Logarithmic derivations of a discretely valued field.** Let `v` be a normalized discrete
+valuation of a field and `t` an element of order one. If a derivation `D` preserves the valuation
+ring and satisfies `v (D t) ≤ v t`, then `v (D x) ≤ v x` for every `x`. -/
+theorem valuation_apply_le_of_ord_eq_one {R K : Type*} [CommSemiring R] [Field K] [Algebra R K]
+    {v : Valuation K ℤᵐ⁰} (D : Derivation R K K) (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) {t : K}
+    (ht : v.ord t = 1) (hDt : v (D t) ≤ v t) (x : K) : v (D x) ≤ v x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have ht0 : v t ≠ 0 := v.valuation_ne_zero_of_ord_ne_zero (by simp [ht])
+  refine D.valuation_apply_le_of_eq_zpow hD hDt (n := v.ord x) ?_
+  rw [v.valuation_eq_exp_neg_ord (v.ne_zero_iff.2 hx), v.valuation_eq_exp_neg_ord ht0, ht,
+    ← WithZero.exp_zsmul]
+  simp
+
+/-- Let `v` be a valuation of a field and `n` a natural number with `v n = 1`. If
+`v (D (x ^ n)) ≤ v (x ^ n)`, then `v (D x) ≤ v x`. -/
+theorem valuation_apply_le_of_pow {R K Γ₀ : Type*} [CommSemiring R] [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [Algebra R K] (D : Derivation R K K)
+    {x : K} {n : ℕ} (hn : v (n : K) = 1) (hx : v (D (x ^ n)) ≤ v (x ^ n)) : v (D x) ≤ v x := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := n) (by rintro rfl; simp at hn)
+  have hx0 : 0 < v (x ^ m) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 (pow_ne_zero m h0))
+  rw [leibniz_pow, nsmul_eq_mul, map_mul, hn, one_mul, smul_eq_mul, map_mul, Nat.succ_sub_one,
+    pow_succ, map_mul] at hx
+  exact le_of_mul_le_mul_left hx hx0
 
 /-- If a derivation `D` does not increase the valuation and `v (D x) < v x`, then
 `v (D^[n] x) < v x` for every `n ≠ 0`. -/

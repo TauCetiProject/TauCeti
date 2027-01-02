@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
@@ -57,12 +58,16 @@ of `L` lies in `K`.
   separated from them by an element.
 * `ValuationSubring.finite_setOf_comap_eq`, `ValuationSubring.ncard_setOf_comap_eq_le_finrank`:
   for `L / K` finite, `O` has finitely many, indeed at most `[L : K]`, extensions to `L`.
+* `Valuation.IsEquiv.eq_of_forall_map_algebraMap_eq`: equivalent valuations of an algebraic algebra
+  over a field `K`, with values in the same group, are equal if they agree on `K`.
 
 ## References
 
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §3.2,
   for the extensions of a valuation to an algebraic extension, their incomparability and the
   bound on their number by the degree.
+* The proof of `Valuation.IsEquiv.eq_of_forall_map_algebraMap_eq` is adapted from Tau Ceti pull
+  request #75534 by roy7.
 -/
 
 public section
@@ -295,6 +300,19 @@ end Finite
 end ValuationSubring
 
 namespace Valuation
+
+/-- Let `L` be an algebraic algebra over a field `K`. Two equivalent valuations of `L` with values
+in the same group are equal if they agree on `K`. -/
+theorem IsEquiv.eq_of_forall_map_algebraMap_eq {K L Δ : Type*} [Field K] [Ring L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] [LinearOrderedCommGroupWithZero Δ] {v w : Valuation L Δ}
+    (h : v.IsEquiv w) (hK : ∀ a : K, v (algebraMap K L a) = w (algebraMap K L a)) : v = w := by
+  -- Some positive power of `w x` is the value of an element of `K`.
+  ext x
+  obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
+    (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
+  have hx : v (x ^ n) = v (algebraMap K L r) := h.eq_iff.2 (by rw [map_pow, hr])
+  rw [hK, ← hr, map_pow] at hx
+  exact (pow_left_inj₀ zero_le zero_le hn.ne').1 hx
 
 /-- **Separating a valuation from finitely many others.** Let `L / K` be algebraic and let `u j` be
 finitely many valuations on `L` whose restrictions to `K` are equivalent. If `u i` is not equivalent
