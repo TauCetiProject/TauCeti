@@ -62,7 +62,8 @@ the two defining ideals are known to agree, the comparisons below are the instan
   `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.baseChange_iff`: descent and field-extension
   invariance of unipotent-radical candidates.
 * `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.mapScalarsHopfIdeal_iff`: invariance of
-  unipotent-radical candidates under base change along a homomorphism of extension fields.
+  unipotent-radical candidates under base change along a homomorphism of fields over a commutative
+  ring.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isRadicalFamily_unipotentRadicalDefiningIdeal`: the defining
   ideals of the unipotent radicals form a radical family.
 * `TauCeti.FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_unipotentRadicalDefiningIdeal`:
@@ -134,10 +135,10 @@ theorem baseChange_iff :
   ⟨of_baseChange, baseChange⟩
 
 /-- Being a unipotent-radical candidate is invariant under base change along a homomorphism of
-extension fields. -/
+fields over a commutative ring `k`. -/
 @[simp]
-theorem mapScalarsHopfIdeal_iff {K₁ K₂ : Type u} [Field K₁] [Field K₂]
-    [Algebra k K₁] [Algebra k K₂] (f : K₁ →ₐ[k] K₂)
+theorem mapScalarsHopfIdeal_iff {k : Type u} [CommRing k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {K₁ K₂ : Type u} [Field K₁] [Field K₂] [Algebra k K₁] [Algebra k K₂] (f : K₁ →ₐ[k] K₂)
     {I : HopfIdeal K₁ (FiniteTypeCommHopfAlgCat.baseChange (K := K₁) H)} :
     IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.baseChange (K := K₂) H)
         (CommHopfAlgCat.mapScalarsHopfIdeal f I) ↔
@@ -189,11 +190,13 @@ theorem baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_surjective
       unipotentRadicalDefiningIdeal (baseChange (K := K) H) :=
   isRadicalFamily_unipotentRadicalDefiningIdeal.baseChangeHopfIdeal_eq_of_surjective H h
 
-/-- A `k`-algebra equivalence between extension fields transports the defining ideal of the
-unipotent radical to the defining ideal of the unipotent radical over the target field. -/
+/-- A `k`-algebra equivalence between fields over a commutative ring `k` transports the defining
+ideal of the unipotent radical to the defining ideal of the unipotent radical over the target
+field. -/
 @[simp]
 theorem mapScalarsHopfIdeal_algEquiv_unipotentRadicalDefiningIdeal
-    (e : K ≃ₐ[k] E) (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    {k : Type u} [CommRing k] [Algebra k K] [Algebra k E] (e : K ≃ₐ[k] E)
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[k] E)
         (unipotentRadicalDefiningIdeal (baseChange (K := K) H)) =
       unipotentRadicalDefiningIdeal (baseChange (K := E) H) :=

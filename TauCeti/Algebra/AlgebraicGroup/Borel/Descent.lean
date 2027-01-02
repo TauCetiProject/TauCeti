@@ -17,9 +17,10 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 /-!
 # Descent of Borel subgroups
 
-Let `G` be an affine group of finite type over a field `k`. This file studies Borel subgroups of the
-base changes `G_K` under homomorphisms `f : K → L` of extensions of `k`, where `K` and `L` may be
-the same field and `f` an automorphism.
+Let `G` be an affine group of finite type over a commutative ring `k`, for instance a field or the
+base of an integral model. This file studies Borel subgroups of the base changes `G_K` to fields `K`
+over `k`, under `k`-algebra homomorphisms `f : K → L` of such fields. Here `K` and `L` may be the
+same field and `f` an automorphism.
 
 A closed subgroup of `G_K` is a Borel subgroup exactly when its base change along `f` is one. So a
 Borel subgroup of `G_Ω` which is fixed by an automorphism `φ` of `Ω` comes from a Borel subgroup
@@ -27,14 +28,14 @@ over the fixed field `E` of `φ`. If `φ` only carries `B` to a conjugate `c B c
 `φ(h) c = h` has a solution `h ∈ G(Ω)`, then `h B h⁻¹` is fixed by `φ`, and `G_E` still has a Borel
 subgroup. When `φ` is a Frobenius automorphism, the solution `h` comes from Lang's theorem.
 
-Any two Borel subgroups over an algebraically closed field are conjugate. Hence, if `k` is perfect
-and `G` has a Borel subgroup over a finite extension of `k`, there is a Borel subgroup over a finite
-Galois extension `L` whose Galois conjugates are all conjugate to it by points of `G(L)`.
+Any two Borel subgroups over an algebraically closed field are conjugate. Hence, if `k` is a perfect
+field and `G` has a Borel subgroup over a finite extension of `k`, there is a Borel subgroup over a
+finite Galois extension `L` whose Galois conjugates are all conjugate to it by points of `G(L)`.
 
 ## Main results
 
 * `TauCeti.HopfIdeal.isBorel_mapScalarsHopfIdeal_iff`: being a Borel subgroup is invariant under
-  base change along a homomorphism of extensions of `k`.
+  base change along a homomorphism of fields over `k`.
 * `TauCeti.HopfIdeal.IsBorel.exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate`: descent of a
   Borel subgroup along one automorphism which carries it to a conjugate.
 * `TauCeti.HopfIdeal.IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate`: a Borel subgroup
@@ -54,11 +55,13 @@ namespace TauCeti.HopfIdeal
 
 universe u
 
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+section CommRing
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
 
 /-- **Borel subgroups are detected after any extension of fields.** A closed subgroup of `G_K` is a
-Borel subgroup exactly when its base change along a homomorphism `f : K → L` of extensions of `k`
-is a Borel subgroup of `G_L`.
+Borel subgroup exactly when its base change along a homomorphism `f : K → L` of fields over the
+commutative ring `k` is a Borel subgroup of `G_L`.
 
 As a `simp` lemma this is tried before the subterms are simplified, because `isBorel_iff` unfolds
 `IsBorel` afterwards. -/
@@ -78,7 +81,7 @@ theorem isBorel_mapScalarsHopfIdeal_iff {K L : Type u} [Field K] [Field L] [Alge
   rw [← isBorelOver_iff_isBorel, h]
   exact ⟨fun hB ↦ hB.isBorel_of_baseChange, fun hB ↦ hB.isBorelOver.baseChange L⟩
 
-/-- The base change of a Borel subgroup of `G_K` along a homomorphism `f : K → L` of extensions of
+/-- The base change of a Borel subgroup of `G_K` along a homomorphism `f : K → L` of fields over
 `k` is a Borel subgroup of `G_L`. -/
 theorem IsBorel.mapScalarsHopfIdeal {K L : Type u} [Field K] [Field L] [Algebra k K] [Algebra k L]
     (f : K →ₐ[k] L) {B : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)}
@@ -109,12 +112,15 @@ theorem IsBorel.exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {E Ω : Type 
   rw [hI]
   exact hB.conjugate _
 
+end CommRing
+
 /-- **A Borel subgroup over a finite Galois extension whose Galois conjugates are conjugate.** Let
 `G` be an affine group of finite type over a perfect field `k` which has a Borel subgroup over some
 finite extension of `k`. Then there are a finite Galois extension `L / k` and a Borel subgroup `B`
 of `G_L` such that for every `σ ∈ Gal(L / k)`, the Borel subgroup `σ(B)` is the conjugate of `B` by
 a point of `G(L)`. -/
-theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate [PerfectField k] {K : Type u}
+theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate {k : Type u} [Field k]
+    [PerfectField k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {K : Type u}
     [Field K] [Algebra k K] [FiniteDimensional k K]
     {B₀ : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)}
     (hB₀ : IsBorel K (CommHopfAlgCat.baseChange (K := K) H) B₀) :

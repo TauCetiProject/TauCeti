@@ -177,11 +177,13 @@ theorem baseChangeHopfIdeal_solvableRadicalDefiningIdeal_of_surjective
       solvableRadicalDefiningIdeal (baseChange (K := K) H) :=
   isRadicalFamily_solvableRadicalDefiningIdeal.baseChangeHopfIdeal_eq_of_surjective H h
 
-/-- A `k`-algebra equivalence between extension fields transports the defining ideal of the
-solvable radical to the defining ideal of the solvable radical over the target field. -/
+/-- A `k`-algebra equivalence between fields over a commutative ring `k` transports the defining
+ideal of the solvable radical to the defining ideal of the solvable radical over the target
+field. -/
 @[simp]
 theorem mapScalarsHopfIdeal_algEquiv_solvableRadicalDefiningIdeal
-    (e : K ≃ₐ[k] E) (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    {k : Type u} [CommRing k] [Algebra k K] [Algebra k E] (e : K ≃ₐ[k] E)
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[k] E)
         (solvableRadicalDefiningIdeal (baseChange (K := K) H)) =
       solvableRadicalDefiningIdeal (baseChange (K := E) H) :=
