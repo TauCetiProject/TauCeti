@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import TauCeti.Statistics.EValue.Class
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.Analysis.Convex.CountableDomination
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.ENNReal
@@ -143,8 +142,10 @@ private theorem exists_seq_lintegral_div_le [IsFiniteMeasure P] (h𝓔 : Convex 
     have h_fin : ∫⁻ ω, Y ω / X k ω * a k ω ∂P ≠ ∞ :=
       ne_top_of_le_ne_top (measure_ne_top P univ)
         ((h_le k hY).trans ((lintegral_mono (ha_one k)).trans_eq lintegral_one))
-    filter_upwards [hXk.ae_eq_zero_imp_eq_zero_and_eq_top_imp_eq_top_of_lintegral_div_mul_ne_top
-      (h_meas _ hY) (by fun_prop : AEMeasurable (a k) P) h_fin] with ω h
+    have hY_meas := h_meas _ hY
+    have h_ratio : AEMeasurable (fun ω ↦ Y ω / X k ω * a k ω) P := by fun_prop
+    filter_upwards [h_ratio.ae_eq_zero_imp_eq_zero_and_eq_top_imp_eq_top_of_lintegral_div_mul_ne_top
+      h_fin] with ω h
     by_cases hX_top : X k ω = ∞
     · simp [hX_top]
     exact h (by simp [a, ENNReal.mul_eq_top, hX_top, h4' k])
@@ -202,8 +203,7 @@ theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 
   have h_int {Y : Ω → ℝ≥0∞} (hY : Y ∈ 𝓔) : ∫⁻ ω in T, Y ω / Z ω ∂P ≤ P T :=
     (MeasureTheory.lintegral_div_le_liminf_lintegral_div
       (Y := fun n ω ↦ Y ω * a (φ n) ω) (X := fun n ↦ X (φ n))
-      (fun n ↦ ((h_meas Y hY).mul (ha_meas (φ n))).restrict)
-      (fun n ↦ (hX_meas (φ n)).restrict)
+      (fun n ↦ (((h_meas Y hY).mul (ha_meas (φ n))).div (hX_meas (φ n))).restrict)
       (ha_lim.mono fun ω hω ↦ by
         simpa using ENNReal.Tendsto.const_mul (hω.comp hφ.tendsto_atTop) (.inl one_ne_zero))
       (h_ae.mono fun ω ⟨l, hl⟩ ↦ by simpa [Z, hl.liminf_eq] using hl)).trans
@@ -216,8 +216,9 @@ theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 
   rw [← lintegral_add_compl _ hT, h_compl, add_zero]
   -- the limit is positive and finite almost everywhere on `T`
   refine (h_int hY).trans (measure_mono_ae ?_)
-  have h_fin := (h_meas _ hZ).restrict.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top
-    (h_meas _ h_one).restrict (ne_top_of_le_ne_top (measure_ne_top P T) (h_int h_one))
+  have h_fin := ((h_meas _ h_one).div (h_meas _ hZ)).restrict
+    |>.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top
+      (ne_top_of_le_ne_top (measure_ne_top P T) (h_int h_one))
   filter_upwards [(ae_restrict_iff' hT).1 h_fin, hT_top Z hZ] with ω h1 h2 hωT
   exact ⟨fun h0 ↦ one_ne_zero (h1 hωT h0), fun h ↦ h2 h hωT⟩
 

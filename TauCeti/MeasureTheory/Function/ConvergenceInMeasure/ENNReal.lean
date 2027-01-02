@@ -18,14 +18,16 @@ import TauCeti.Topology.Instances.ENNReal
 
 The map `x ↦ (1 + x)⁻¹` is a decreasing homeomorphism from `[0, ∞]` to `[0, 1]`, so
 `|(1 + x)⁻¹ - (1 + y)⁻¹|` is a bounded distance on `[0, ∞]` which defines its topology. If a
-sequence of almost everywhere measurable functions `X n` with values in `[0, ∞]` is Cauchy in mean
-of order `p` for this distance, then a subsequence of `X n` converges in `[0, ∞]` almost everywhere.
-The limit may be infinite, and no integrability of the functions `X n` is assumed.
+sequence of functions `X n` with values in `[0, ∞]` is Cauchy in mean of order `p` for this
+distance, then a subsequence of `X n` converges in `[0, ∞]` almost everywhere. The limit may be
+infinite, and no integrability of the functions `X n` is assumed. Measurability is only needed for
+the `p`-th powers of the distances between `X n` and `X m`, for large `n` and `m`.
 
-For a finite measure `μ` and positive finite functions, this applies if the integrals of all the
-ratios `X j / X k` are at most the mass of `μ`, possibly with weights which tend to `1`: since
-`x / y + y / x` is at least `2`, with equality only for `x = y`, the functions are then close to
-each other.
+For a finite measure `μ` and almost everywhere measurable functions which are positive and finite
+almost everywhere, this applies if the integrals of all the weighted ratios `X j / X k * a k` are at
+most the mass of `μ`, for almost everywhere measurable weights `a k` which tend to `1` almost
+everywhere: since `x / y + y / x` is at least `2`, with equality only for `x = y`, the functions are
+then close to each other.
 
 ## Main results
 
@@ -44,11 +46,13 @@ namespace TauCeti.MeasureTheory
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
 
-/-- Let `X n` be almost everywhere measurable functions with values in `[0, ∞]`. If the integral of
-`|(1 + X n)⁻¹ - (1 + X m)⁻¹| ^ p` tends to `0` as `n, m → ∞`, for some natural number `p`, then a
-subsequence of `X` converges almost everywhere in `[0, ∞]`. The measure need not be finite. -/
-theorem exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral {X : ℕ → α → ℝ≥0∞}
-    (hX : ∀ n, AEMeasurable (X n) μ) {p : ℕ}
+/-- Let `X n` be functions with values in `[0, ∞]` such that `|(1 + X n)⁻¹ - (1 + X m)⁻¹| ^ p` is
+almost everywhere measurable for large `n` and `m`, for some natural number `p`. If its integral
+tends to `0` as `n, m → ∞`, then a subsequence of `X` converges almost everywhere in `[0, ∞]`. The
+measure need not be finite. -/
+theorem exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral {X : ℕ → α → ℝ≥0∞} {p : ℕ}
+    (hX : ∀ᶠ q : ℕ × ℕ in atTop,
+      AEMeasurable (fun a ↦ ‖(1 + X q.1 a)⁻¹.toReal - (1 + X q.2 a)⁻¹.toReal‖ₑ ^ p) μ)
     (h : Tendsto (fun q : ℕ × ℕ ↦
       ∫⁻ a, ‖(1 + X q.1 a)⁻¹.toReal - (1 + X q.2 a)⁻¹.toReal‖ₑ ^ p ∂μ) atTop (𝓝 0)) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ a ∂μ, ∃ l, Tendsto (fun n ↦ X (φ n) a) atTop (𝓝 l) := by
@@ -59,8 +63,8 @@ theorem exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral {X : ℕ → α
     rw [prod_atTop_atTop_eq]
     simp_rw [eDist_eq_eNorm_sub]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendsto_measure_ge_of_tendsto_lintegral (.of_forall fun q ↦ by fun_prop) h
-        (ENNReal.pow_pos hε p)) (fun _ ↦ zero_le) fun q ↦ ?_
+      (tendsto_measure_ge_of_tendsto_lintegral hX h (ENNReal.pow_pos hε p))
+      (fun _ ↦ zero_le) fun q ↦ ?_
     exact measure_mono (ofPred_subset_ofPred.2 fun a ha ↦ pow_le_pow_left₀ zero_le ha p)
   obtain ⟨φ, hφ, h_ae⟩ := exists_strictMono_ae_exists_tendsto_of_cauchy h_meas
   refine ⟨φ, hφ, h_ae.mono fun a ⟨g, hg⟩ ↦ ?_⟩
@@ -91,10 +95,11 @@ theorem exists_strictMono_ae_exists_tendsto_of_lintegral_div_mul_le [IsFiniteMea
           (ENNReal.Tendsto.sub tendsto_const_nhds hω (Or.inl ENNReal.one_ne_top))
           (Or.inr ENNReal.ofNat_ne_top))
     simpa using this
-  refine exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral (p := 2) hX
+  refine exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral (p := 2)
+    (.of_forall fun q ↦ by have := hX q.1; have := hX q.2; fun_prop)
     (prod_atTop_atTop_eq (α := ℕ) (β := ℕ) ▸
-      ENNReal.tendsto_prod_nhds_zero_of_le_add hb hb (.of_forall fun ⟨j, k⟩ ↦ ?_))
-  exact lintegral_sq_eNorm_toReal_inv_one_add_sub_le (hX j) (hX k) (ha j) (ha k) (hX_ne j)
+      hb.prod_nhds_zero_of_le_add hb (.of_forall fun ⟨j, k⟩ ↦ ?_))
+  exact (hX j).lintegral_sq_eNorm_toReal_inv_one_add_sub_le (hX k) (ha j) (ha k) (hX_ne j)
     (h_le k j) (h_le j k)
 
 end TauCeti.MeasureTheory

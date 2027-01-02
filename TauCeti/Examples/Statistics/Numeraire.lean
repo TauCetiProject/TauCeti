@@ -52,8 +52,8 @@ example :
   refine ⟨by simp [X], fun Y hY ↦ ?_⟩
   rw [lintegral_dirac] at hY
   have hP : P univ = 1 := by
-    rw [← lintegral_one, lintegral_smul_measure, lintegral_count, tsum_bool, one_add_one_eq_two,
-      smul_eq_mul, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
+    rw [smul_apply, Measure.count_univ]
+    simp [ENNReal.inv_mul_cancel]
   rw [hP, lintegral_smul_measure, lintegral_count, tsum_bool]
   simpa [X, div_eq_mul_inv, mul_left_comm, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
     using hY

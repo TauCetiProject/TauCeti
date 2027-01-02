@@ -26,6 +26,8 @@ a measure, this holds almost everywhere.
   set.
 * `Convex.exists_forall_le_two_pow_mul_of_liminf_mem`: the domination of a sequence, in a convex set
   closed under lower limits.
+* `Convex.exists_forall_eq_top_of_liminf_mem`: for a sequence in such a set, an element of the set
+  is infinite wherever a term of the sequence is.
 * `Convex.exists_forall_tendsto_mul_zero_of_liminf_mem`: the convergence of `c n * X n` to `0`
   wherever a particular element `W` of the set, which dominates the sequence `X`, is finite.
 -/
@@ -75,6 +77,15 @@ theorem exists_forall_le_two_pow_mul_of_liminf_mem (h𝓔 : Convex ℝ≥0∞ �
   rw [← ENNReal.liminf_const_mul_of_ne_top (by finiteness)]
   exact le_liminf_of_le (by isBoundedDefault)
     ((eventually_ge_atTop n).mono fun m hm ↦ hXV m n hm a)
+
+/-- For a sequence `X` in a convex set of functions which is closed under the lower limit of
+sequences, an element of the set is infinite wherever a term of `X` is. -/
+theorem exists_forall_eq_top_of_liminf_mem (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (h_liminf : ∀ X : ℕ → α → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
+    {X : ℕ → α → ℝ≥0∞} (hX : ∀ n, X n ∈ 𝓔) :
+    ∃ Z ∈ 𝓔, ∀ n ω, X n ω = ∞ → Z ω = ∞ := by
+  obtain ⟨W, hW, hXW⟩ := h𝓔.exists_forall_le_two_pow_mul_of_liminf_mem h_liminf hX
+  exact ⟨W, hW, fun n ω hω ↦ by simpa [hω, ENNReal.mul_eq_top] using hXW n ω⟩
 
 /-- Let `X` be a sequence in a convex set `𝓔` of functions with values in `[0, ∞]` which is closed
 under the lower limit of sequences, and `c` a sequence of weights such that `2 ^ n * c n` tends to

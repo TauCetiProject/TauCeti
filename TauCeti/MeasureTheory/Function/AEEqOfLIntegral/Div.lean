@@ -53,17 +53,17 @@ theorem ae_eq_of_lintegral_div_le [IsFiniteMeasure μ] {X Y : Ω → ℝ≥0∞}
       (hX.nullMeasurable (measurableSet_singleton ∞).compl)
   -- `X` is positive and finite where `Y` is, and the two functions are equal elsewhere
   have h_ae : ∀ᵐ ω ∂μ, (ω ∈ T ↔ Y ω ≠ 0 ∧ Y ω ≠ ∞) ∧ (ω ∉ T → X ω = Y ω) := by
-    filter_upwards [hX.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hY hXY_top,
-      hX.ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hY hXY_top,
-      hY.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hX hYX_top,
-      hY.ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hX hYX_top] with ω h1 h2 h3 h4
+    filter_upwards [(hY.div hX).ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hXY_top,
+      (hY.div hX).ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hXY_top,
+      (hX.div hY).ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hYX_top,
+      (hX.div hY).ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hYX_top] with ω h1 h2 h3 h4
     simp only [hT_def, mem_ofPred_eq]
     grind
   have hT_eq : μ {ω | Y ω ≠ 0 ∧ Y ω ≠ ∞} = μ T :=
     measure_congr <| eventuallyEqSet_iff.2 <| h_ae.mono fun ω hω ↦ hω.1.symm
   -- on `T`, the integral of the squared distance vanishes
   have h_zero : ∫⁻ ω in T, ‖(1 + X ω)⁻¹.toReal - (1 + Y ω)⁻¹.toReal‖ₑ ^ 2 ∂μ = 0 := by
-    have h := TauCeti.MeasureTheory.lintegral_sq_eNorm_toReal_inv_one_add_sub_le
+    have h := lintegral_sq_eNorm_toReal_inv_one_add_sub_le
       (μ := μ.restrict T) (a := 1) (b := 1) hX.restrict hY.restrict aemeasurable_const
       aemeasurable_const (ae_restrict_mem₀ hT)
       (by simpa using (setLIntegral_le_lintegral T _).trans hXY)

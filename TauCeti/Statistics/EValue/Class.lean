@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.EValue.Basic
+import TauCeti.Analysis.Convex.CountableDomination
 import TauCeti.Analysis.Convex.Liminf
 
 /-!

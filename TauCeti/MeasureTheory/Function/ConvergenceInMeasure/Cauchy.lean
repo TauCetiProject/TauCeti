@@ -122,14 +122,19 @@ theorem tendstoInMeasure_of_cauchy_of_ae_tendsto [PseudoEMetricSpace E]
   tendstoInMeasure_of_cauchy_of_ae_edist_le_liminf hf hφ <|
     hg.mono fun _ hx _ ↦ (tendsto_const_nhds.edist hx).liminf_eq.ge
 
+section OuterMeasure
+
+variable {F : Type*} [FunLike F (Set α) ℝ≥0∞] [OuterMeasureClass F α] {ν : F}
+
 /-- A sequence of functions with values in a complete space which is Cauchy in measure has a
-subsequence which converges almost everywhere. No measurability is assumed. -/
+subsequence which converges almost everywhere. This holds for every outer measure, and no
+measurability is assumed. -/
 theorem exists_strictMono_ae_exists_tendsto_of_cauchy [PseudoEMetricSpace E] [CompleteSpace E]
     {f : ℕ → α → E} (hf : ∀ ε : ℝ≥0∞, 0 < ε →
-      Tendsto (fun p : ℕ × ℕ ↦ μ {x | ε ≤ edist (f p.1 x) (f p.2 x)}) (atTop ×ˢ atTop) (𝓝 0)) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ x ∂μ, ∃ y, Tendsto (fun n ↦ f (φ n) x) atTop (𝓝 y) := by
+      Tendsto (fun p : ℕ × ℕ ↦ ν {x | ε ≤ edist (f p.1 x) (f p.2 x)}) (atTop ×ˢ atTop) (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ x ∂ν, ∃ y, Tendsto (fun n ↦ f (φ n) x) atTop (𝓝 y) := by
   -- a fast subsequence, whose increments are eventually at most `2⁻¹ ^ j`
-  obtain ⟨φ, hφ, h_lt⟩ := TauCeti.MeasureTheory.exists_strictMono_ae_eventually_lt (μ := μ)
+  obtain ⟨φ, hφ, h_lt⟩ := TauCeti.MeasureTheory.exists_strictMono_ae_eventually_lt (μ := ν)
     (Q := fun _ n m x ↦ edist (f n x) (f m x)) (e := fun j ↦ 2⁻¹ ^ j) fun j ↦ by
       rw [← prod_atTop_atTop_eq]
       exact hf _ (ENNReal.pow_pos (by simp) j)
@@ -143,5 +148,7 @@ theorem exists_strictMono_ae_exists_tendsto_of_cauchy [PseudoEMetricSpace E] [Co
     exact (hN (n + N) le_add_self).le
   obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete h_cauchy
   exact ⟨y, (tendsto_add_atTop_iff_nat N).1 hy⟩
+
+end OuterMeasure
 
 end MeasureTheory
