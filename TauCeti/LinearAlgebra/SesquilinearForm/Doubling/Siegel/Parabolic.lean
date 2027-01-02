@@ -7,9 +7,11 @@ module
 
 public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.Module.Equiv.Basic
+public import TauCeti.LinearAlgebra.Dual.Contragredient.Pairing
 public import TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
 
 /-!
 # The Siegel parabolic of a doubled space and its Levi decomposition
@@ -42,7 +44,9 @@ The restriction of an element of `P` to `D` is a group morphism `Δ : P → GL(M
 `B` is left-separating (`LinearMap.eq_of_mem_siegelLevi`). On a signed hermitian space, `m(a, d)`
 with multiplier `c` fixed by the involution lies in `L` as soon as `h (a x) (d y) = c h x y`
 (`TauCeti.SignedHermitianSpace.siegelLeviHom_mem_siegelLevi`); this needs no field, so it covers
-split algebras such as `F × F`. On a finite-dimensional space over a field the adjoint provides
+split algebras such as `F × F`. When the form identifies the space with its dual,
+`TauCeti.SignedHermitianSpace.siegelLeviAntidiag` transports the inverse dual action to construct
+the antidiagonal block. In particular, on a finite-dimensional space over a field this gives
 such an `a` for every `d`, so the image of `(Δ, ν)` on `L` contains every pair `(d, c)` with `c`
 fixed by the involution (`TauCeti.SignedHermitianSpace.exists_siegelLeviHom_mem_siegelLevi`).
 
@@ -627,6 +631,97 @@ theorem siegelLeviHom_mem_siegelLevi (H : SignedHermitianSpace K V σ ε) (S : T
   refine LinearMap.mem_siegelLevi_iff_exists_siegelLeviHom.2 ⟨a, d, rfl, h, fun x y ↦ ?_⟩
   rw [H.form_swap (a y), h, hsmul, map_mul, hc, hsmul, H.form_swap y x, mul_smul_comm]
 
+variable [RingHomInvPair σ σ] (H : SignedHermitianSpace K V σ ε)
+  (hH : Function.Bijective H.form)
+
+omit [Invertible (2 : K)] in
+/-- The scaled inverse adjoint `k (d*)⁻¹`, the antidiagonal Siegel Levi block when `k` is
+fixed by the involution. It is obtained by transporting the
+contragredient of the diagonal block through the form and scaling by the unit `k`.
+This only needs the form to identify the space with its dual. -/
+noncomputable def siegelLeviAntidiag (d : V ≃ₗ[K] V) (k : Kˣ) : V ≃ₗ[K] V :=
+  LinearEquiv.smulOfUnit k *
+    H.form.flip.pairingContragredient (by simpa only [LinearMap.flip_flip] using hH) d
+
+omit [Invertible (2 : K)] in
+theorem siegelLeviAntidiag_def (d : V ≃ₗ[K] V) (k : Kˣ) :
+    H.siegelLeviAntidiag hH d k = LinearEquiv.smulOfUnit k *
+      H.form.flip.pairingContragredient (by simpa only [LinearMap.flip_flip] using hH) d :=
+  (rfl)
+
+omit [Invertible (2 : K)] in
+/-- The cross pairing reads off the scaled inverse adjoint. -/
+@[simp]
+theorem form_siegelLeviAntidiag (d : V ≃ₗ[K] V) (k : Kˣ) (x y : V) :
+    H.form (H.siegelLeviAntidiag hH d k x) y = σ k * H.form x (d.symm y) := by
+  rw [siegelLeviAntidiag_def, mul_apply_eq_comp, LinearEquiv.smulOfUnit_apply,
+    LinearMap.map_smulₛₗ₂, smul_eq_mul, ← H.form.flip_apply,
+    LinearMap.pairingContragredient_apply_right, LinearMap.flip_apply]
+
+omit [Invertible (2 : K)] in
+/-- In the second argument the antidiagonal block scales the pairing by `k` itself. -/
+@[simp]
+theorem form_siegelLeviAntidiag_right (d : V ≃ₗ[K] V) (k : Kˣ) (x y : V) :
+    H.form x (H.siegelLeviAntidiag hH d k y) = k * H.form (d.symm x) y := by
+  rw [H.form_swap _ x, H.form_siegelLeviAntidiag, map_mul, RingHomInvPair.comp_apply_eq₂,
+    ← mul_smul_comm, ← H.form_swap]
+
+omit [Invertible (2 : K)] in
+/-- The cross pairing characterizes the antidiagonal block. -/
+theorem eq_siegelLeviAntidiag_iff (a d : V ≃ₗ[K] V) (k : Kˣ) :
+    a = H.siegelLeviAntidiag hH d k ↔ ∀ x y, H.form (a x) (d y) = σ k * H.form x y := by
+  rw [siegelLeviAntidiag_def, ← inv_mul_eq_iff_eq_mul,
+    LinearMap.eq_pairingContragredient_iff, forall_comm]
+  simp only [LinearMap.flip_apply, mul_apply_eq_comp, LinearEquiv.coe_inv,
+    LinearEquiv.smulOfUnit_symm_apply, LinearMap.map_smulₛₗ₂, smul_eq_mul]
+  exact forall_congr' fun x ↦ forall_congr' fun y ↦
+    Units.inv_mul_eq_iff_eq_mul (Units.map (σ : K →* K) k)
+
+omit [Invertible (2 : K)] in
+@[simp]
+theorem siegelLeviAntidiag_one : H.siegelLeviAntidiag hH 1 1 = 1 := by
+  ext x
+  simp [siegelLeviAntidiag_def, LinearEquiv.one_eq_refl, mul_apply_eq_comp]
+
+omit [Invertible (2 : K)] in
+/-- The antidiagonal block is multiplicative in the pair of Levi coordinates. -/
+@[simp]
+theorem siegelLeviAntidiag_mul (d d' : V ≃ₗ[K] V) (k k' : Kˣ) :
+    H.siegelLeviAntidiag hH (d * d') (k * k') =
+      H.siegelLeviAntidiag hH d k * H.siegelLeviAntidiag hH d' k' := by
+  ext x
+  simp only [siegelLeviAntidiag_def, LinearEquiv.mul_eq_trans,
+    LinearMap.pairingContragredient_trans,
+    LinearEquiv.trans_apply, LinearEquiv.smulOfUnit_apply, Units.val_mul, mul_smul, map_smul]
+  rw [smul_comm]
+
+omit [Invertible (2 : K)] in
+/-- Inverting both Levi coordinates inverts the antidiagonal block. -/
+@[simp]
+theorem siegelLeviAntidiag_inv (d : V ≃ₗ[K] V) (k : Kˣ) :
+    H.siegelLeviAntidiag hH d⁻¹ k⁻¹ = (H.siegelLeviAntidiag hH d k)⁻¹ := by
+  rw [eq_inv_iff_mul_eq_one, ← siegelLeviAntidiag_mul, inv_mul_cancel, inv_mul_cancel,
+    siegelLeviAntidiag_one]
+
+omit [Invertible (2 : K)] in
+/-- Exchanging blocks twice recovers the diagonal block when the second scaling unit is
+the conjugate of the first. -/
+@[simp]
+theorem siegelLeviAntidiag_siegelLeviAntidiag (d : V ≃ₗ[K] V) (k : Kˣ) :
+    H.siegelLeviAntidiag hH (H.siegelLeviAntidiag hH d k) (Units.map σ k) = d := by
+  symm
+  simp [eq_siegelLeviAntidiag_iff]
+
+/-- The two blocks `c (d*)⁻¹` and `d` give a Levi element with multiplier `c` whenever the
+involution fixes its image in the coefficient ring. -/
+theorem siegelLeviAntidiag_mem_siegelLevi (S : Type*) [CommSemiring S] [Algebra S K]
+    (d : V ≃ₗ[K] V) (c : Sˣ) (hc : σ (algebraMap S K c) = algebraMap S K c) :
+    (siegelLeviHom K V (H.siegelLeviAntidiag hH d (Units.map (algebraMap S K) c), d), c) ∈
+      H.form.siegelLevi S := by
+  apply H.siegelLeviHom_mem_siegelLevi S _ _ c hc
+  intro x y
+  simp [hc, Units.smul_def, Algebra.smul_def]
+
 end CommRing
 
 section Field
@@ -644,29 +739,12 @@ theorem exists_siegelLeviHom_mem_siegelLevi (H : SignedHermitianSpace K V σ ε)
     [CommSemiring S] [Algebra S K] (d : V ≃ₗ[K] V) (c : Sˣ)
     (hc : σ (algebraMap S K c) = algebraMap S K c) :
     ∃ a : V ≃ₗ[K] V, (siegelLeviHom K V (a, d), c) ∈ H.form.siegelLevi S := by
-  set k : Kˣ := Units.map (algebraMap S K : S →* K) c
-  have hk : σ k = k := by simpa [k] using hc
-  have hsmul (z : K) : c • z = k * z := by
-    simp [k, Units.smul_def, Algebra.smul_def]
-  -- The adjoints of `d⁻¹` and of `d` are mutually inverse.
-  have h₁ :
-      signedHermitianAdjoint H (d.symm : Module.End K V) * signedHermitianAdjoint H d = 1 := by
-    rw [← signedHermitianAdjoint_mul, ← signedHermitianAdjoint_one H]
-    congr 1
-    exact LinearMap.ext fun x ↦ d.apply_symm_apply x
-  have h₂ :
-      signedHermitianAdjoint H d * signedHermitianAdjoint H (d.symm : Module.End K V) = 1 := by
-    rw [← signedHermitianAdjoint_mul, ← signedHermitianAdjoint_one H]
-    congr 1
-    exact LinearMap.ext fun x ↦ d.symm_apply_apply x
-  let a : V ≃ₗ[K] V := LinearEquiv.ofLinearMap
-    ((k : K) • signedHermitianAdjoint H (d.symm : Module.End K V))
-    ((k : K)⁻¹ • signedHermitianAdjoint H d)
-    (LinearMap.ext fun x ↦ by
-      simpa [smul_smul, k.ne_zero, mul_apply_eq_comp] using LinearMap.congr_fun h₁ x)
-    (LinearMap.ext fun x ↦ by
-      simpa [smul_smul, k.ne_zero, mul_apply_eq_comp] using LinearMap.congr_fun h₂ x)
-  exact ⟨a, H.siegelLeviHom_mem_siegelLevi S a d c hc fun x y ↦ by simp [a, hsmul, hk]⟩
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · refine ⟨1, H.siegelLeviHom_mem_siegelLevi S 1 d c hc fun x y ↦ ?_⟩
+    simp [Subsingleton.elim x (0 : V)]
+  have hσ : σ.comp σ = RingHom.id K := RingHom.ext H.map_map_eq_of_nontrivial
+  have : RingHomInvPair σ σ := ⟨hσ, hσ⟩
+  exact ⟨_, H.siegelLeviAntidiag_mem_siegelLevi H.form_bijective S d c hc⟩
 
 end Field
 
