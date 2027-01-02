@@ -205,16 +205,16 @@ private theorem conormalDualMap_dualMap_cotangentComplex
 
 /-- **The dual of the differential is the Fox derivative of the relator.** Let `Spec A` be the locus
 in `G × G` where the relator `r` has the value one, and let `I` be the kernel of the presentation of
-`A`. A linear form on `I/I²` is the restriction of a linear form on `A ⊗ Ω` if and only if it is the
-value at `r` of a one-cocycle of the free group, for the adjoint representation of `c`. Here linear
+`A`. A linear form `φ` on `I/I²` is the restriction of a linear form on `A ⊗ Ω` if and only if it is
+the value at `r` of a one-cocycle of the free group, for the adjoint representation of `c`. Here linear
 maps `ω → A` and elements of `A ⊗ 𝔤` are compared as tangent vectors at the identity with values
 in `A`. -/
 theorem mem_range_dualMap_cotangentComplex_iff
     (h : Function.Surjective (presentationHom f c)) {r : FreeGroup Bool}
     (hI : (presentationRelator f h r).identityIdeal = (presentationExtension f h).ker)
-    (ω : Module.Dual A (presentationExtension f h).Cotangent) :
-    ω ∈ LinearMap.range (presentationExtension f h).cotangentComplex.dualMap ↔
-      ∃ v : Bool → A ⊗[k] 𝔤, cotangentLinearEquiv (conormalDualMap hI.le ω) =
+    (φ : Module.Dual A (presentationExtension f h).Cotangent) :
+    φ ∈ LinearMap.range (presentationExtension f h).cotangentComplex.dualMap ↔
+      ∃ v : Bool → A ⊗[k] 𝔤, cotangentLinearEquiv (conormalDualMap hI.le φ) =
         tangentScalarExtensionEquiv
           (Representation.freeCocycle (c.adjointRepresentation.comp f) v r) := by
   constructor

@@ -96,7 +96,9 @@ def infinitesimalDeformation (f : Δ →* Γ) (c : CrossedCocycle (pointsAction 
 
 variable {f : Δ →* Γ} {c : CrossedCocycle (pointsAction ρ A)}
 
-/-- The value of the deformation at `w` is `(1 + ε z(w)) c(f w)`. -/
+/-- The value of the deformation at `w` is `(1 + ε z(w)) c(f w)`. This is not a `simp` lemma,
+because `simp` could then not apply `fstHom_comp_infinitesimalDeformation`, and it does not compute
+the reduction at `ε = 0` from the product. -/
 theorem infinitesimalDeformation_apply {z : Δ → A ⊗[k] 𝔤}
     (hz : ∀ w w', z (w * w') = c.adjointRepresentation.comp f w (z w') + z w) (w : Δ) :
     infinitesimalDeformation f c z hz w = (tangentScalarExtensionEquiv (z w)).dualNumberPoint *
