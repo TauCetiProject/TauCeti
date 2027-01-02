@@ -64,6 +64,7 @@ theorem conjSetoid_apply {φ φ' : G →ₜ* A} :
   Iff.rfl
 
 /-- Only the trivial homomorphism is conjugate to the trivial homomorphism. -/
+@[simp]
 theorem mk_conjSetoid_eq_mk_one_iff {φ : G →ₜ* A} :
     (Quotient.mk (conjSetoid G A) φ) = Quotient.mk _ 1 ↔ φ = 1 := by
   rw [eq_comm, Quotient.eq, conjSetoid_apply]

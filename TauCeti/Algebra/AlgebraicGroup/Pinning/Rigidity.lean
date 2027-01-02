@@ -46,6 +46,8 @@ simple roots of `P` is a hypothesis too.
   its action on the characters of `T`.
 * `TauCeti.Pinning.baseChange_characterAction_injective_of_rootGroups`: the same for the base change
   of a pinning to a Noetherian ring with connected spectrum.
+* `TauCeti.Pinning.subsingleton_pinnedAut_baseChange_of_rootGroups`: a pinned group of rank one
+  which is not a torus has no nontrivial pinned automorphisms.
 
 ## References
 
@@ -135,5 +137,21 @@ theorem baseChange_characterAction_injective_of_rootGroups (P : Pinning R L r)
   (P.baseChange S).characterAction_injective_of_rootGroups
     ((P.baseChange_torus S).symm ▸ D.baseChange S) b
     fun i hi ↦ (P.isSimpleRoot_baseChange_iff S _).mpr (hb i hi)
+
+omit [IsNoetherianRing R] in
+/-- **A pinned group of rank one with root groups has no nontrivial pinned automorphisms**, in every
+characteristic, also after base change to a Noetherian ring with connected spectrum. The simple
+roots of the pinning are those of a base `b`, which is not empty. Examples are `SL₂` and `PGL₂`. -/
+theorem subsingleton_pinnedAut_baseChange_of_rootGroups (P : Pinning R L 1)
+    {Q : RootDatum ι (ULift.{u} (Fin 1) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
+    (hb : ∀ i, P.torus.IsSimpleRoot P.borel (Q.root i) ↔ i ∈ b.support) {i : ι}
+    (hi : i ∈ b.support) (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+    [IsNoetherianRing S] : Subsingleton (P.baseChange S).pinnedAut := by
+  refine (P.baseChange S).subsingleton_pinnedAut_of_characterAction_injective
+    (P.baseChange_characterAction_injective_of_rootGroups D b (fun j ↦ (hb j).2) S)
+    ((P.isSimpleRoot_baseChange_iff S _).2 ((hb i).2 hi)) fun h ↦ ?_
+  rw [isSimpleRoot_baseChange_iff, ← Q.root_reflectionPerm_self, hb] at h
+  exact not_isPos_of_root_eq_neg (b.isPos_of_mem_support hi) (Q.root_reflectionPerm_self i)
+    (b.isPos_of_mem_support h)
 
 end TauCeti.Pinning

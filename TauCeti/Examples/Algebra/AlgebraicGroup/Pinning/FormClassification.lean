@@ -57,7 +57,8 @@ example (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅
     IsInnerTwist e :=
   (ProjectiveGeneralLinear.standardPinning k 1).isInnerTwist_of_subsingleton_pinnedAut e
 
-/-- The only pinned twist of `SL₂` is `SL₂`. -/
+omit [CharZero L] [IsAlgClosed L] in
+/-- The only pinned twist of `SL₂` is `SL₂`, for every Galois extension, in any characteristic. -/
 example : (SpecialLinear.standardPinning k 1).pinnedForms L = {1} :=
   (SpecialLinear.standardPinning k 1).pinnedForms_eq_singleton_of_subsingleton_pinnedAut
 

@@ -55,8 +55,8 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
-* `TauCeti.Pinning.subsingleton_pinnedAut_of_isPositiveRoot`: over a domain of characteristic zero,
-  a pinned group of rank one which is not a torus has no nontrivial pinned automorphisms.
+* `TauCeti.Pinning.subsingleton_pinnedAut_of_isSimpleRoot`: over a domain of characteristic zero, a
+  pinned group of rank one with a simple root has no nontrivial pinned automorphisms.
 * `TauCeti.Pinning.pinnedAut_eq_top_of_isCocomm`: every automorphism of a commutative group over a
   field with a pinning is pinned.
 * `TauCeti.Pinning.pinnedAutBaseChange`: base change of pinned automorphisms. It does not change the
@@ -220,36 +220,35 @@ theorem characterAction_injective [IsDomain R] [CharZero R] :
     Function.Injective P.characterAction :=
   P.characterAction_injective_of_comapOfIso_injective P.comapOfIso_injective
 
-/-- **A pinned group of rank one which is not a torus has no nontrivial pinned automorphisms**, over
-a domain of characteristic zero. Examples are `SL₂` and `PGL₂`. -/
-theorem subsingleton_pinnedAut_of_isPositiveRoot {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
-    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] (P : Pinning R H 1)
-    {α : ULift.{u} (Fin 1) →₀ ℤ} (hα : P.torus.IsPositiveRoot P.borel α) :
+/-- **A pinned group of rank one has no nontrivial pinned automorphisms**, if a pinned automorphism
+is determined by its action on characters, and there is a simple root `α` such that `-α` is not
+simple. -/
+theorem subsingleton_pinnedAut_of_characterAction_injective (P : Pinning R H 1)
+    (hP : Function.Injective P.characterAction) {α : ULift.{u} (Fin 1) →₀ ℤ}
+    (hα : P.torus.IsSimpleRoot P.borel α) (hneg : ¬ P.torus.IsSimpleRoot P.borel (-α)) :
     Subsingleton P.pinnedAut := by
-  refine subsingleton_of_forall_eq 1 fun σ ↦ P.characterAction_injective ?_
+  refine subsingleton_of_forall_eq 1 fun σ ↦ hP ?_
   -- The characters form an infinite cyclic group, so `σ` acts on them by the identity or by the
-  -- negation, and the negation does not preserve the positive root `α`.
+  -- negation, and the negation does not preserve the simple root `α`.
   obtain h | h := MulAut.eq_one_or_apply_eq_inv_of_mulEquiv_int
     (Finsupp.uniqueAddEquiv default).toMultiplicative
     (AddEquiv.toMultiplicative (P.characterAction σ).toAdd)
   · rw [map_one]
     exact Multiplicative.toAdd.injective <| AddEquiv.ext fun x ↦ by
       simpa using congrArg Multiplicative.toAdd (DFunLike.congr_fun h (.ofAdd x))
-  · have hneg : (P.characterAction σ).toAdd α = -α := by
+  · have hσ : (P.characterAction σ).toAdd α = -α := by
       simpa using congrArg Multiplicative.toAdd (h (.ofAdd α))
-    have hα' := (P.isPositiveRoot_characterAction_iff σ α).2 hα
-    rw [hneg] at hα'
-    exact absurd hα ((P.torus.isPositiveRoot_neg_iff P.reductive P.isBorel P.borel_le_torus
-      ((P.torus.isPositiveRoot_iff _ _).1 hα).1).1 hα')
+    exact absurd (hσ ▸ (P.isSimpleRoot_characterAction_iff σ α).2 hα) hneg
 
-/-- After base change to a domain of characteristic zero, a pinned group of rank one with a simple
-root has no nontrivial pinned automorphisms. -/
-theorem subsingleton_pinnedAut_baseChange_of_isSimpleRoot (P : Pinning R H 1)
-    (S : Type u) [CommRing S] [IsDomain S] [CharZero S] [Algebra R S]
-    {α : ULift.{u} (Fin 1) →₀ ℤ} (hα : P.torus.IsSimpleRoot P.borel α) :
-    Subsingleton (P.baseChange S).pinnedAut :=
-  (P.baseChange S).subsingleton_pinnedAut_of_isPositiveRoot
-    ((P.isSimpleRoot_baseChange_iff S α).2 hα).isPositiveRoot
+/-- **A pinned group of rank one with a simple root has no nontrivial pinned automorphisms**, over
+a domain of characteristic zero. For groups with root groups, the theorem
+`TauCeti.Pinning.subsingleton_pinnedAut_baseChange_of_rootGroups` holds in every characteristic. -/
+theorem subsingleton_pinnedAut_of_isSimpleRoot [IsDomain R] [CharZero R]
+    (P : Pinning R H 1) {α : ULift.{u} (Fin 1) →₀ ℤ} (hα : P.torus.IsSimpleRoot P.borel α) :
+    Subsingleton P.pinnedAut :=
+  P.subsingleton_pinnedAut_of_characterAction_injective P.characterAction_injective hα fun h ↦
+    (P.torus.isPositiveRoot_neg_iff P.reductive P.isBorel P.borel_le_torus
+      ((P.torus.isPositiveRoot_iff _ _).1 hα.isPositiveRoot).1).1 h.isPositiveRoot hα.isPositiveRoot
 
 /-- Every automorphism of a commutative group over a field with a pinning is pinned: such a group is
 equal to its split maximal torus, and it has no roots. -/

@@ -136,8 +136,9 @@ section OuterClass
 variable [IsAlgClosed L] [CharZero L]
 
 /-- The outer actions of two forms are conjugate if and only if there is an inner twist between
-them. -/
-theorem mk_outerAction_eq_iff
+them. This makes `TauCeti.Pinning.outerClass` well defined. The public form is
+`TauCeti.Pinning.outerClass_mk_eq_iff`. -/
+private theorem mk_outerAction_eq_iff
     {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H}
     {f : CommHopfAlgCat.baseChange (K := L) H₂ ≅ CommHopfAlgCat.baseChange (K := L) H} :
     (Quotient.mk (NonabelianH1.conjSetoid _ _) (P.outerAction e)) =

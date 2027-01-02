@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Borel
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Rigidity
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.RootGroups
 
 /-!
 # The standard pinning of the special linear group
@@ -228,13 +230,15 @@ theorem standardPinning_rootVector (i : Fin r) :
   -- The pinning and special-linear formulas use indexed cotangent presentations.
   erw [Pinning.rootVector_def, standardPinning_rootSpaceEquiv_apply_coe, one_smul]
 
-/-- The standard pinning of `SL₂` has no nontrivial automorphisms after base change to a domain of
-characteristic zero. -/
+/-- The standard pinning of `SL₂` has no nontrivial automorphisms after base change to a
+Noetherian ring with connected spectrum, for instance to a field of any characteristic. -/
 instance subsingleton_pinnedAut_baseChange_standardPinning_one (S : Type u) [CommRing S]
-    [IsDomain S] [CharZero S] [Algebra R S] :
+    [Algebra R S] [ConnectedSpace (PrimeSpectrum S)] [IsNoetherianRing S] :
     Subsingleton ((standardPinning R 1).baseChange S).pinnedAut :=
-  (standardPinning R 1).subsingleton_pinnedAut_baseChange_of_isSimpleRoot S
-    (standardPinningSimpleRootEquiv 0).property
+  (standardPinning R 1).subsingleton_pinnedAut_baseChange_of_rootGroups
+    ((standardPinning_torus (R := R)).symm ▸ rootGroups R 1) (diagonalRootBase 1)
+    (fun i ↦ by rw [standardPinning_torus, standardPinning_borel, isSimpleRoot_diagonalRoot_iff])
+    ((mem_diagonalRootBase_support 1 _).2 ⟨0, rfl⟩) S
 
 end
 
