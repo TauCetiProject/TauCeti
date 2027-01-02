@@ -139,7 +139,7 @@ structure IsDiscreteSeriesBessel {ϱ k : ℕ}
   hasSchurType : HasSchurType B diagram detExp
   /-- The full Bessel function is fixed by right convolution with
   `B.deg · conj (flenstedJensen ε l)` transported from `U(diag ε)` along `frameEquiv hp`. -/
-  integral_conj_flenstedJensen_mul_full
+  integral_deg_mul_conj_flenstedJensen_mul_full
       (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))
       (i : B.Index) :
     ∫ z : unitaryGroupOf (Fock.signMatrix ε),
@@ -150,7 +150,7 @@ structure IsDiscreteSeriesBessel {ϱ k : ℕ}
       B.full y i
   /-- The full Bessel function is a real multiple of a convergent Bessel average of
   `flenstedJensenInFrame ε l hp` along `besselS` for some unit vector `v`. -/
-  exists_eq_besselAverage :
+  exists_full_eq_smul_besselAverage :
     ∃ (c : ℝ) (x : unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))
       (v : EuclideanSpace ℂ B.Index),
       ‖v‖ = 1 ∧
