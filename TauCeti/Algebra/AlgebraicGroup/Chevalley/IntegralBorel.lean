@@ -51,13 +51,6 @@ universe v w
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {A : Type v} [CommRing A]
   {O : Type w} [CommRing O] {f : O →+* A}
 
-/-- Conjugation by `T(s)⁻¹` carries the inverse of a positive point to a positive point. -/
-private theorem inv_mul_inv_mul_mem_positivePoints {u : D.points A} (hu : u ∈ D.positivePoints A)
-    (s : Fin t.rank → Aˣ) :
-    (D.torusPoints A s)⁻¹ * u⁻¹ * D.torusPoints A s ∈ D.positivePoints A := by
-  simpa using (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_positivePoints A
-    (inv_mem ⟨s, rfl⟩)) u⁻¹).mp (inv_mem hu)
-
 /-- If `u T(s)`, with `u ∈ U(A)`, comes from a point over `O`, then the coordinates of `s` come from
 units of `O`. -/
 private theorem exists_units_of_mul_torusPoints_mem_range (hf : Function.Injective f)
@@ -75,8 +68,8 @@ private theorem exists_units_of_mul_torusPoints_mem_range (hf : Function.Injecti
       GeneralLinear.IntegralPointsPresentation.coe_map_apply]
     exact ⟨_, rfl⟩
   -- The inverse of `u T(s)` is `u' T(s⁻¹)` with `u' = T(s)⁻¹ u⁻¹ T(s) ∈ U(A)`.
-  have h' := hchar (D.inv_mul_inv_mul_mem_positivePoints hu s) (s := s⁻¹)
-    (by simpa [map_inv] using inv_mem h)
+  have h' := hchar ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff s).mpr (inv_mem hu))
+    (s := s⁻¹) (by simpa [map_inv] using inv_mem h)
   have hmem (i : Fin t.rank) : s i ∈ (Units.map f.toMonoidHom).range :=
     apply_mem_of_span_eq_top_of_torusCharacter_mem D.span_range_coordinateWeight_eq_top
       (fun j ↦ exists_units_map_eq_of_mem_range hf (hchar hu h j)
@@ -124,7 +117,7 @@ theorem exists_mul_torusPoints_mul_map_eq_iff (hf : Function.Injective f)
   · rintro ⟨u, hu, k, h⟩
     -- `k = T(s)⁻¹ u⁻¹ T(s')` is `(T(s)⁻¹ u⁻¹ T(s)) T(s⁻¹ s')`.
     obtain ⟨r, hr⟩ := D.exists_units_of_mul_torusPoints_mem_range hf
-      (D.inv_mul_inv_mul_mem_positivePoints hu s) (s := s⁻¹ * s')
+      ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff s).mpr (inv_mem hu)) (s := s⁻¹ * s')
       ⟨k, by rw [map_mul, map_inv, ← h]; group⟩
     exact ⟨r, by rw [hr, mul_inv_cancel_left]⟩
   · rintro ⟨r, rfl⟩

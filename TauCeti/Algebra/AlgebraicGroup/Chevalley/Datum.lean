@@ -206,20 +206,21 @@ theorem coordinateWeight_eq_of_coe_weightLatticeBasis
   rw [D.coordinateWeight_def]
   exact D.weightLatticeBasis_repr_of_coe_weightLatticeBasis hb _ i
 
+/-- The weights, as elements of the weight lattice, span it. -/
+theorem span_range_mk_weight_eq_top : Submodule.span ℤ (Set.range fun j ↦
+    (⟨D.weight j, D.weight_mem_weightLattice j⟩ : D.weightLattice)) = ⊤ := by
+  convert Submodule.span_span_coe_preimage (R := ℤ) (s := Set.range D.weight)
+  ext μ
+  simp [Subtype.ext_iff]
+
 /-- **The coordinate weights span the character lattice.** The weights span `Λ(D)` by definition,
 and reading `Λ(D)` in the chosen basis is a linear isomorphism onto `Fin t.rank → ℤ`. -/
 theorem span_range_coordinateWeight_eq_top :
     Submodule.span ℤ (Set.range D.coordinateWeight) = ⊤ := by
-  have hrange : Set.range D.coordinateWeight =
-      D.weightLatticeBasis.equivFun '' ((↑) ⁻¹' Set.range D.weight) := by
-    ext μ
-    constructor
-    · rintro ⟨j, rfl⟩
-      exact ⟨⟨D.weight j, D.weight_mem_weightLattice j⟩, ⟨j, rfl⟩,
-        D.weightLatticeBasis.equivFun_apply _⟩
-    · rintro ⟨⟨_, _⟩, ⟨j, rfl⟩, rfl⟩
-      exact ⟨j, (D.weightLatticeBasis.equivFun_apply _).symm⟩
-  rw [hrange, Submodule.span_image_linearEquiv, Submodule.span_span_coe_preimage,
+  have h : D.coordinateWeight = D.weightLatticeBasis.equivFun ∘ fun j ↦
+      (⟨D.weight j, D.weight_mem_weightLattice j⟩ : D.weightLattice) :=
+    funext fun _ ↦ (D.weightLatticeBasis.equivFun_apply _).symm
+  rw [h, Set.range_comp, Submodule.span_image_linearEquiv, span_range_mk_weight_eq_top,
     Submodule.map_top, LinearEquiv.range]
 
 /-! ## The roots in the weight lattice -/
@@ -577,14 +578,22 @@ theorem coe_torusPoints (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
       UniversalEnvelopingAlgebra.kostantTorusMatrix D.lattice D.basis D.coordinateWeight s :=
   (rfl)
 
+/-- The underlying matrix of a torus point of a Chevalley datum is diagonal, with the values of the
+coordinate weights as entries. -/
+theorem coe_torusPoints_eq_diagonal (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
+    ((D.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+      Matrix (Fin D.dim) (Fin D.dim) A) =
+        Matrix.diagonal fun j ↦ (torusCharacter s (D.coordinateWeight j) : A) := by
+  rw [coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+    Matrix.GeneralLinearGroup.coe_diagonal_apply]
+
 /-- Actual torus points are block upper triangular for every block indexing, since they
 are diagonal in the datum's original weight basis. -/
 theorem blockTriangular_torusPoints (A : Type v) [CommRing A] {α : Type*} [Preorder α]
     (b : Fin D.dim → α) (s : Fin t.rank → Aˣ) :
     ((D.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular b := by
-  rw [D.coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-      Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  rw [D.coe_torusPoints_eq_diagonal]
   exact Matrix.blockTriangular_diagonal _
 
 /-- Maps of value rings carry actual torus parameters coordinatewise to their images. -/

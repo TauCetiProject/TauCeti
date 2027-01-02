@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Weyl representatives normalize the actual Chevalley torus
@@ -28,7 +30,9 @@ full weight lattice.
 The `ℤ`-linear map `D.simpleReflectionCharacterMap i` represents the simple reflection `sᵢ`
 on `D.weightLattice`, induces `D.simpleReflectionTorusParameter i A` on torus points, is the
 character map of conjugation by the simple Weyl element `D.weylElement (t.simpleIndex ht i) A 1`,
-and equals `-1` in rank one.
+and equals `-1` in rank one. It permutes the coordinate weights of the representation
+(`TauCeti.DynkinType.ChevalleyDatum.exists_perm_coordinateWeight_eq`), whose sum is therefore zero
+(`TauCeti.DynkinType.ChevalleyDatum.sum_coordinateWeight`).
 
 ## References
 
@@ -266,6 +270,47 @@ theorem isCharacterMap_conj_weylElement (i : Fin t.rank) (A : Type v) [CommRing 
       (D.simpleReflectionCharacterMap i) := isCharacterMap_iff.mpr fun _ => by
   rw [MonoidHom.coe_ofClass, MulAut.conj_apply, D.weylElement_conj_torusPoints,
     D.torusPointMap_simpleReflectionCharacterMap]
+
+/-- **The simple reflections permute the coordinate weights.** For each simple reflection `sᵢ` there
+is a permutation `e` of the weight basis such that the coordinate weight of `e j` is `sᵢ` applied to
+that of `j`. In other words, `sᵢ` preserves the coordinate weights with multiplicity. -/
+theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
+    ∃ e : Equiv.Perm (Fin D.dim),
+      ∀ j, D.coordinateWeight (e j) = D.simpleReflectionCharacterMap i (D.coordinateWeight j) := by
+  -- Let `s` be the generic torus point, over the ring of Laurent polynomials. The simple Weyl
+  -- representative conjugates it to its reflection, so the two diagonal matrices have the same
+  -- entries up to a permutation.
+  let A := MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))
+  let q : WithConv (A →ₐ[ℤ] A) := .toConv (AlgHom.id ℤ A)
+  let s : Fin t.rank → Aˣ := SplitTorus.pointsMulEquiv q
+  have hs (μ : Fin t.rank → ℤ) :
+      (torusCharacter s μ : A) = MonoidAlgebra.single (SplitTorus.weightCharacter μ) 1 := by
+    rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe]
+    rw [WithConv.ofConv_toConv, AlgHom.id_apply]
+  have h := congrArg (fun g : D.points A ↦ g.val.val)
+    (mul_inv_eq_iff_eq_mul.mp (D.weylElement_conj_torusPoints i A s))
+  simp only [Subgroup.coe_mul, Units.val_mul, coe_torusPoints_eq_diagonal,
+    ← torusPointMap_simpleReflectionCharacterMap, torusCharacter_torusPointMap] at h
+  obtain ⟨e, he⟩ := exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul
+    (Matrix.GeneralLinearGroup.det_ne_zero _) h
+  refine ⟨e, fun j ↦ ?_⟩
+  have hj := he j
+  rw [hs, hs] at hj
+  rw [← SplitTorus.weightCharacter_injective (MonoidAlgebra.single_left_injective one_ne_zero hj),
+    simpleReflectionCharacterMap_simpleReflectionCharacterMap]
+
+/-- The coordinate weights, counted with multiplicity, sum to zero. -/
+@[simp]
+theorem sum_coordinateWeight : ∑ j, D.coordinateWeight j = 0 := by
+  refine D.weightLatticeEmbedding_injective (funext fun i ↦ ?_)
+  obtain ⟨e, he⟩ := D.exists_perm_coordinateWeight_eq i
+  have h : D.simpleReflectionCharacterMap i (∑ j, D.coordinateWeight j) =
+      ∑ j, D.coordinateWeight j := by
+    rw [map_sum, ← Equiv.sum_comp e D.coordinateWeight]
+    exact Finset.sum_congr rfl fun j _ ↦ (he j).symm
+  rw [simpleReflectionCharacterMap_apply, sub_eq_self, smul_eq_zero] at h
+  rw [map_zero, Pi.zero_apply]
+  exact h.resolve_right (D.linearIndependent_coordinateRoot_simpleIndex.ne_zero i)
 
 end
 end TauCeti.DynkinType.ChevalleyDatum

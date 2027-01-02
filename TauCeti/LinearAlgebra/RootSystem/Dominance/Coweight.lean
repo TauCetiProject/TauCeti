@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Dominance
+public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
+import TauCeti.RingTheory.Localization.TensorProduct
 
 /-!
 # Cone dominance through coweights
@@ -20,10 +21,15 @@ with coweights because the root pairing is perfect. The coweights vanishing on t
 are among them, together with their negatives, so the test includes the equality of central
 components (`RootPairing.toLinearMap_apply_eq_of_rootConeLE`).
 
+For a root pairing over `ℤ` the same test, with integral coweights, detects rational dominance
+`x ≤_ℚ y` (`RootPairing.Base.RatLE`).
+
 ## Main results
 
 * `RootPairing.rootConeLE_iff_forall_toLinearMap_apply_le`: over an ordered field, cone dominance
   is detected by the coweights nonnegative on the simple roots.
+* `RootPairing.Base.ratLE_iff_forall_toLinearMap_apply_le`: for a root pairing over `ℤ`, rational
+  dominance is detected by the integral coweights nonnegative on the simple roots.
 
 ## References
 
@@ -32,6 +38,8 @@ components (`RootPairing.toLinearMap_apply_eq_of_rootConeLE`).
 -/
 
 public section
+
+open TauCeti TensorProduct
 
 namespace RootPairing
 
@@ -60,5 +68,44 @@ theorem rootConeLE_iff_forall_toLinearMap_apply_le {x y : M} :
   rw [hc, hc] at hle
   rw [map_sub] at hlt
   linarith
+
+/-- **Rational dominance is detected by the integral coweights nonnegative on the simple roots**:
+for a root pairing over `ℤ`, `x ≤_ℚ y` exactly when `⟨x, c⟩ ≤ ⟨y, c⟩` for every coweight `c` with
+`⟨αᵢ, c⟩ ≥ 0` for all simple roots `αᵢ`. -/
+theorem Base.ratLE_iff_forall_toLinearMap_apply_le {ι M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    {P : RootPairing ι ℤ M N} (b : P.Base) {x y : M} :
+    b.RatLE x y ↔
+      ∀ c : N, (∀ i ∈ b.support, 0 ≤ P.root' i c) → P.toLinearMap x c ≤ P.toLinearMap y c := by
+  classical
+  rw [Base.ratLE_iff_exists_nonneg]
+  refine ⟨fun ⟨d, hd, h⟩ c hc ↦ ?_, fun h ↦ ?_⟩
+  · rw [← Int.cast_le (R := ℚ), h c, le_add_iff_nonneg_right]
+    exact Finset.sum_nonneg fun i hi ↦ smul_nonneg (hc i hi) (hd i hi)
+  · -- The functional on `ℚ ⊗ N` induced by an integral functional on `N`.
+    let F (f : N →ₗ[ℤ] ℤ) : Module.Dual ℚ (ℚ ⊗[ℤ] N) :=
+      (Algebra.linearMap ℤ ℚ ∘ₗ f).liftBaseChange ℚ
+    have hF (f : N →ₗ[ℤ] ℤ) (q : ℚ) (c : N) : F f (q ⊗ₜ c) = q * f c := by simp [F]
+    obtain ⟨μ, hμ, _, hsum⟩ := (forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun i : b.support ↦ -F (P.root' i)) (fun i : Empty ↦ i.elim)
+      (F (P.toLinearMap x) - F (P.toLinearMap y))).mp fun d hd _ ↦ by
+        -- Write `d` as a positive multiple of an integral coweight `c`.
+        obtain ⟨n, c, hn, rfl⟩ := exists_eq_inv_natCast_tmul d
+        have hpos : (0 : ℚ) < (n : ℚ)⁻¹ := by positivity
+        simp only [LinearMap.sub_apply, LinearMap.neg_apply, hF, neg_nonpos] at hd ⊢
+        rw [sub_nonpos, mul_le_mul_iff_right₀ hpos, Int.cast_le]
+        exact h c fun i hi ↦ Int.cast_nonneg_iff.mp (nonneg_of_mul_nonneg_right (hd ⟨i, hi⟩) hpos)
+    refine ⟨fun i ↦ if hi : i ∈ b.support then μ ⟨i, hi⟩ else 0, fun i hi ↦ ?_, fun c ↦ ?_⟩
+    · simpa [hi] using hμ ⟨i, hi⟩
+    · -- Evaluate the identity of functionals at `1 ⊗ c`.
+      have h1 : ∑ i : b.support, μ i * -(P.root' i c : ℚ) =
+          P.toLinearMap x c - P.toLinearMap y c := by
+        simpa only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
+          LinearMap.neg_apply, LinearMap.sub_apply, hF, one_mul, smul_eq_mul, Finset.univ_eq_empty,
+          Finset.sum_empty, LinearMap.zero_apply, add_zero] using LinearMap.congr_fun hsum (1 ⊗ₜ c)
+      rw [← Finset.sum_coe_sort b.support, ← sub_eq_iff_eq_add', ← neg_sub, ← h1,
+        ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      beta_reduce
+      rw [dite_eq_left i.property, zsmul_eq_mul, mul_neg, neg_neg, mul_comm]
 
 end RootPairing
