@@ -106,6 +106,39 @@ theorem IsMixedPoissonSolution.flux_eq_inner (h : M.IsMixedPoissonSolution k C g
   obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp hv
   exact ((integrableOn_and_flux_eq_iff τ).mp ⟨h.integrableOn_compliance τ hτ, h.flux_eq τ hτ⟩).2
 
+/-- Subtracting two discrete solutions for the same compliance gives a solution
+for the difference of their loads, even for unbounded compliance. -/
+theorem IsMixedPoissonSolution.sub {g' : E → ℝ} {σ' : Fin M.numCells → Fin d → P}
+    {p' : Fin M.numCells → P} (h : M.IsMixedPoissonSolution k C g σ p)
+    (h' : M.IsMixedPoissonSolution k C g' σ' p') :
+    M.IsMixedPoissonSolution k C (g - g') (σ - σ') (p - p') := by
+  have hs := (M.rtFamilies k).sub_mem h.flux_mem h'.flux_mem
+  have ht (τ) (hτ : τ ∈ M.rtFamilies k) := (integrableOn_and_flux_eq_iff
+      (C := C) (σ := σ - σ') (p := p - p') τ).mpr (by
+    have hv := M.brokenPolyFieldToL2_mem_rtFamiliesL2.mpr hτ
+    have hd := M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr ⟨hτ, rfl⟩
+    have hi := h.integrableOn_matrixBilinearForm hv
+    have hi' := h'.integrableOn_matrixBilinearForm hv
+    let F (u : V) (x : E) := matrixBilinearForm (C x) (M.brokenPolyFieldToL2 τ x) (u x)
+    have he : F (M.brokenPolyFieldToL2 (σ - σ')) =ᵐ[μ]
+        F (M.brokenPolyFieldToL2 σ) - F (M.brokenPolyFieldToL2 σ') := by
+      rw [map_sub]
+      filter_upwards [Lp.coeFn_sub (M.brokenPolyFieldToL2 σ) (M.brokenPolyFieldToL2 σ')]
+        with x hx
+      simp only [F, hx, Pi.sub_apply, map_sub]
+    refine ⟨(integrable_congr he).mpr (hi.sub hi'), ?_⟩
+    rw [integral_congr_ae he]
+    simp only [Pi.sub_apply, F]
+    rw [integral_sub hi hi', map_sub, inner_sub_right,
+      ← h.flux_eq_inner hd, ← h'.flux_eq_inner hd])
+  refine ⟨hs, (M.brokenPoly k).sub_mem h.pressure_mem h'.pressure_mem, h.memLp.sub h'.memLp,
+    fun τ hτ ↦ (ht τ hτ).1, fun τ hτ ↦ (ht τ hτ).2, ?_⟩
+  apply (M.starProjection_brokenPolyLp_eq_iff (h.memLp.sub h'.memLp)
+    (M.polyDivergence_mem_brokenPoly (M.mem_rtFamilies.mp hs).1)).mp
+  rw [MemLp.toLp_sub h.memLp h'.memLp, map_sub, h.starProjection_eq_polyDivergence,
+    h'.starProjection_eq_polyDivergence]
+  simp only [Pi.sub_apply, map_sub, ← Pi.sub_def]
+
 /-- For essentially bounded measurable compliance and an L² load, the two mixed
 equations can be tested entirely by L² pairings of assembled polynomials. -/
 theorem isMixedPoissonSolution_iff (hmeas : AEStronglyMeasurable C μ) {Lam : ℝ}

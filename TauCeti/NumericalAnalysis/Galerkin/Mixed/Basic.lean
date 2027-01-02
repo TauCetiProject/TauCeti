@@ -314,25 +314,16 @@ section WellPosedness
 variable {𝕜 V Q : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
 
-/-- **Discrete well-posedness, sufficiency.** Let `V_h` and `Q_h` be finite-dimensional, let `a`
-satisfy the inf-sup condition with constant `α_h > 0` on the discrete kernel `K_h` and `b` the
-discrete inf-sup condition with constant `β_h > 0` on `V_h × Q_h`. Then the discrete problem has
-exactly one solution for all data. Ern–Guermond II, Proposition 50.1. -/
-theorem existsUnique_isDiscreteMixedSolution_of_infSup (A : V →L[𝕜] StrongDual 𝕜 V)
-    (B : V →L[𝕜] StrongDual 𝕜 Q) {Vh : Submodule 𝕜 V} {Qh : Submodule 𝕜 Q}
-    [FiniteDimensional 𝕜 Vh] [FiniteDimensional 𝕜 Qh] {αh βh : ℝ} (hαh : 0 < αh)
-    (hβh : 0 < βh)
-    (hA : ∀ v : discreteKernel B Vh Qh,
-      αh * ‖v‖ ≤ ‖(A v).comp (discreteKernel B Vh Qh).subtypeL‖)
-    (hB : ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) (f : StrongDual 𝕜 V)
-    (g : StrongDual 𝕜 Q) :
+/-- On finite-dimensional trial spaces, injectivity of the first pairing on the
+discrete kernel and of the transposed constraint pairing on the pressure space
+give a unique discrete mixed solution for every pair of loads. -/
+theorem existsUnique_isDiscreteMixedSolution_of_injective {A : V →L[𝕜] StrongDual 𝕜 V}
+    {B : V →L[𝕜] StrongDual 𝕜 Q} {Vh : Submodule 𝕜 V} {Qh : Submodule 𝕜 Q}
+    [FiniteDimensional 𝕜 Vh] [FiniteDimensional 𝕜 Qh]
+    (hA : ∀ w ∈ discreteKernel B Vh Qh, (∀ v ∈ discreteKernel B Vh Qh, A w v = 0) → w = 0)
+    (hB : ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0)
+    (f : StrongDual 𝕜 V) (g : StrongDual 𝕜 Q) :
     ∃! up : V × Q, IsDiscreteMixedSolution A B Vh Qh f g up.1 up.2 := by
-  -- The two inf-sup conditions give the injectivity hypotheses of the uniqueness theorem.
-  have hA' : ∀ w ∈ discreteKernel B Vh Qh,
-      (∀ v ∈ discreteKernel B Vh Qh, A w v = 0) → w = 0 := fun w hw h ↦ by
-    simpa using eq_zero_of_mul_norm_le_norm hαh (hA ⟨w, hw⟩) (by ext v; exact h v v.property)
-  have hB' : ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := fun q hq h ↦ by
-    simpa using eq_zero_of_mul_norm_le_norm hβh (hB ⟨q, hq⟩) (by ext v; exact h v v.property)
   -- The discrete operator `(u, p) ↦ (a(u, ·) + b(·, p), b(u, ·))` from `V_h × Q_h` to
   -- `V_h⋆ × Q_h⋆` is injective, hence onto, since both sides have the same dimension.
   let L : (Vh × Qh) →ₗ[𝕜] StrongDual 𝕜 Vh × StrongDual 𝕜 Qh :=
@@ -352,7 +343,7 @@ theorem existsUnique_isDiscreteMixedSolution_of_infSup (A : V →L[𝕜] StrongD
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro x hx
     have h0 := (hL 0 0 x).1 (by simp [hx, Prod.zero_eq_mk])
-    obtain ⟨h₁, h₂⟩ := h0.unique hA' hB' (uh' := 0) (ph' := 0)
+    obtain ⟨h₁, h₂⟩ := h0.unique hA hB (uh' := 0) (ph' := 0)
       ⟨Vh.zero_mem, Qh.zero_mem, by simp, by simp⟩
     exact Prod.ext (Subtype.ext h₁) (Subtype.ext h₂)
   have hdim : Module.finrank 𝕜 (Vh × Qh) =
@@ -361,8 +352,29 @@ theorem existsUnique_isDiscreteMixedSolution_of_infSup (A : V →L[𝕜] StrongD
   obtain ⟨x, hx⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj
     (f.comp Vh.subtypeL, g.comp Qh.subtypeL)
   exact ⟨((x.1 : V), (x.2 : Q)), (hL f g x).1 hx, fun y hy ↦ by
-    obtain ⟨h₁, h₂⟩ := hy.unique hA' hB' ((hL f g x).1 hx)
+    obtain ⟨h₁, h₂⟩ := hy.unique hA hB ((hL f g x).1 hx)
     exact Prod.ext h₁ h₂⟩
+
+/-- **Discrete well-posedness, sufficiency.** Let `V_h` and `Q_h` be finite-dimensional, let `a`
+satisfy the inf-sup condition with constant `α_h > 0` on the discrete kernel `K_h` and `b` the
+discrete inf-sup condition with constant `β_h > 0` on `V_h × Q_h`. Then the discrete problem has
+exactly one solution for all data. Ern–Guermond II, Proposition 50.1. -/
+theorem existsUnique_isDiscreteMixedSolution_of_infSup (A : V →L[𝕜] StrongDual 𝕜 V)
+    (B : V →L[𝕜] StrongDual 𝕜 Q) {Vh : Submodule 𝕜 V} {Qh : Submodule 𝕜 Q}
+    [FiniteDimensional 𝕜 Vh] [FiniteDimensional 𝕜 Qh] {αh βh : ℝ} (hαh : 0 < αh)
+    (hβh : 0 < βh)
+    (hA : ∀ v : discreteKernel B Vh Qh,
+      αh * ‖v‖ ≤ ‖(A v).comp (discreteKernel B Vh Qh).subtypeL‖)
+    (hB : ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) (f : StrongDual 𝕜 V)
+    (g : StrongDual 𝕜 Q) :
+    ∃! up : V × Q, IsDiscreteMixedSolution A B Vh Qh f g up.1 up.2 := by
+  -- The two inf-sup conditions give the injectivity hypotheses of the uniqueness theorem.
+  have hA' : ∀ w ∈ discreteKernel B Vh Qh,
+      (∀ v ∈ discreteKernel B Vh Qh, A w v = 0) → w = 0 := fun w hw h ↦ by
+    simpa using eq_zero_of_mul_norm_le_norm hαh (hA ⟨w, hw⟩) (by ext v; exact h v v.property)
+  have hB' : ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := fun q hq h ↦ by
+    simpa using eq_zero_of_mul_norm_le_norm hβh (hB ⟨q, hq⟩) (by ext v; exact h v v.property)
+  exact existsUnique_isDiscreteMixedSolution_of_injective hA' hB' f g
 
 end WellPosedness
 
