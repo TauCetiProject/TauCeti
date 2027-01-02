@@ -96,6 +96,12 @@ theorem liftSemilinear_D (d : S →+ Q) (d_mul : ∀ s t, d (s * t) = g s • d 
     liftSemilinear d d_mul d_algebraMap (D R S s) = d s :=
   (exists_liftSemilinear d d_mul d_algebraMap).choose_spec s
 
+/-- `liftSemilinear d` is the only semilinear map along `g` with `D s ↦ d s`. -/
+theorem liftSemilinear_unique (d : S →+ Q) (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0) {f : Ω[S⁄R] →ₛₗ[g] Q}
+    (hD : ∀ s, f (D R S s) = d s) : f = liftSemilinear d d_mul d_algebraMap :=
+  LinearMap.ext_on_range (span_range_derivation R S) (by simp [hD])
+
 end LiftSemilinear
 
 open scoped TensorProduct in

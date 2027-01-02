@@ -57,7 +57,7 @@ ordinary Kähler differentials as logarithmic differentials.
 ## Main results
 
 * `TauCeti.LogKaehlerDifferential.D_apply_eq_smul_dlog`: `d (β n) = β n • dlog n`.
-* `TauCeti.LogKaehlerDifferential.linearMap_ext`: linear maps out of `ω¹` agreeing on `d` and on
+* `TauCeti.LogKaehlerDifferential.linearMap_ext`: semilinear maps out of `ω¹` agreeing on `d` and on
   `dlog` are equal.
 * `TauCeti.LogKaehlerDifferential.linearMapEquivLogDerivation`: the universal property.
 * `TauCeti.LogKaehlerDifferential.span_range_D_union_range_dlog`: `ω¹` is spanned by the `d s`
@@ -232,31 +232,28 @@ theorem dlog_eq_smul_of_mul_eq_one {n : N} {c : S} (h : c * β n = 1) :
 
 variable {R β T}
 
-/-- **Extensionality.** Two `S`-linear maps out of the logarithmic Kähler differentials agreeing
-on every `d s` and every `dlog n` are equal. -/
-@[ext]
-theorem linearMap_ext {P : Type*} [AddCommGroup P] [Module S P]
-    {f g : LogKaehlerDifferential R β T →ₗ[S] P} (hD : ∀ s, f (D R β T s) = g (D R β T s))
-    (hdlog : ∀ n, f (dlog R β T (.ofMul n)) = g (dlog R β T (.ofMul n))) : f = g := by
-  have hinl : f ∘ₗ mk R β T ∘ₗ LinearMap.inl S _ _ = g ∘ₗ mk R β T ∘ₗ LinearMap.inl S _ _ :=
-    LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation R S) hD
-  have hinr : f ∘ₗ mk R β T ∘ₗ LinearMap.inr S _ _ = g ∘ₗ mk R β T ∘ₗ LinearMap.inr S _ _ := by
-    refine Finsupp.lhom_ext fun n s ↦ ?_
-    have hs : ((0 : Ω[S⁄R]), single n s) = s • ((0 : Ω[S⁄R]), single n (1 : S)) := by
-      simp [Prod.smul_mk]
-    simp only [LinearMap.comp_apply, LinearMap.inr_apply, hs, map_smul, ← dlog_ofMul_eq_mk]
-    exact congrArg (s • ·) (hdlog n)
-  exact Submodule.linearMap_qext _ (LinearMap.prod_ext hinl hinr)
-
 /-- The logarithmic Kähler differentials are spanned by the `d s` and the `dlog n`. -/
 theorem span_range_D_union_range_dlog :
     Submodule.span S (Set.range (D R β T) ∪ Set.range (dlog R β T)) = ⊤ := by
   set W := Submodule.span S (Set.range (D R β T) ∪ Set.range (dlog R β T))
-  have h : W.mkQ = 0 :=
-    linearMap_ext
-      (fun s ↦ by simpa using Submodule.subset_span (Or.inl ⟨s, rfl⟩))
-      (fun n ↦ by simpa using Submodule.subset_span (Or.inr ⟨.ofMul n, rfl⟩))
-  rw [← Submodule.ker_mkQ W, h, LinearMap.ker_zero]
+  have h : W.mkQ ∘ₗ mk R β T = 0 :=
+    LinearMap.prod_ext
+      (LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation R S) fun s ↦ by
+        simpa [← D_apply_eq_mk] using Submodule.subset_span (Or.inl ⟨s, rfl⟩))
+      (Finsupp.lhom_ext' fun n ↦ LinearMap.ext_ring <| by
+        simpa [← dlog_ofMul_eq_mk] using Submodule.subset_span (Or.inr ⟨.ofMul n, rfl⟩))
+  have h' : W.mkQ = 0 := Submodule.linearMap_qext _ h
+  rw [← Submodule.ker_mkQ W, h', LinearMap.ker_zero]
+
+/-- **Extensionality.** Two semilinear maps out of the logarithmic Kähler differentials, along the
+same ring homomorphism, are equal if they agree on every `d s` and every `dlog n`. -/
+@[ext]
+theorem linearMap_ext {E P : Type*} [Semiring E] [AddCommMonoid P] [Module E P] {σ : S →+* E}
+    {f g : LogKaehlerDifferential R β T →ₛₗ[σ] P} (hD : ∀ s, f (D R β T s) = g (D R β T s))
+    (hdlog : ∀ n, f (dlog R β T (.ofMul n)) = g (dlog R β T (.ofMul n))) : f = g :=
+  LinearMap.ext_on span_range_D_union_range_dlog <| by
+    rintro _ (⟨s, rfl⟩ | ⟨n, rfl⟩)
+    exacts [hD s, hdlog n.toMul]
 
 /-- **Induction on logarithmic differentials**: a property of elements of `ω¹` closed under sums and
 multiples holds for all of them if it holds for the `d s` and the `dlog n`. -/
@@ -511,6 +508,17 @@ theorem liftSemilinear_dlog (d : S →+ Q) (δ : Additive N →+ Q)
     liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem (dlog R β T n) = δ n :=
   (exists_liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem).choose_spec.2 n
 
+/-- `liftSemilinear d δ` is the only semilinear map along `g` with `D s ↦ d s` and
+`dlog n ↦ δ n`. -/
+theorem liftSemilinear_unique (d : S →+ Q) (δ : Additive N →+ Q)
+    (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0)
+    (d_apply : ∀ n, d (β n) = g (β n) • δ (.ofMul n)) (δ_of_mem : ∀ t ∈ T, δ (.ofMul t) = 0)
+    {f : LogKaehlerDifferential R β T →ₛₗ[g] Q} (hD : ∀ s, f (D R β T s) = d s)
+    (hdlog : ∀ n, f (dlog R β T (.ofMul n)) = δ (.ofMul n)) :
+    f = liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem :=
+  linearMap_ext (by simp [hD]) (by simp [hdlog])
+
 end LiftSemilinear
 
 section Map
@@ -645,7 +653,7 @@ theorem mapSemilinear_toAlgHom_apply [Algebra S S'] [IsScalarTower R S S'] (φ :
   have h : mapSemilinear (IsScalarTower.toAlgHom R S S') φ hφ hT =
       (map R R φ (fun n ↦ (hφ n).trans (IsScalarTower.toAlgHom_apply R S S' (β n)))
         hT).toSemilinearMapOfCompHom (by simp) :=
-    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T) <| by rintro (s | n) <;> simp
+    linearMap_ext (fun s ↦ by simp) fun n ↦ by simp
   simpa using congr($h ω)
 
 /-- The identity of `(S, N)` induces the identity. -/
@@ -657,11 +665,11 @@ theorem mapSemilinear_id_apply (ω : LogKaehlerDifferential R β T) :
       (fun _ ↦ by rw [MonoidHom.id_apply, AlgHom.id_apply]) T.comap_id.ge =
       (.id : LogKaehlerDifferential R β T →ₗ[S] LogKaehlerDifferential R β T).changeRingHom
         (AlgHom.id R S : S →+* S) fun _ _ ↦ by rw [AlgHom.id_toRingHom] :=
-    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T) <| by
-      rintro (s | n)
-      · rw [LinearMap.changeRingHom_apply, LinearMap.id_apply, Sum.elim_inl, mapSemilinear_D,
-          AlgHom.id_apply]
-      · rw [LinearMap.changeRingHom_apply, LinearMap.id_apply, Sum.elim_inr, mapSemilinear_dlog,
+    linearMap_ext
+      (fun s ↦ by
+        rw [LinearMap.changeRingHom_apply, LinearMap.id_apply, mapSemilinear_D, AlgHom.id_apply])
+      fun n ↦ by
+        rw [LinearMap.changeRingHom_apply, LinearMap.id_apply, mapSemilinear_dlog,
           MonoidHom.id_apply]
   rw [h, LinearMap.changeRingHom_apply, LinearMap.id_apply]
 
@@ -678,7 +686,7 @@ theorem mapSemilinear_mapSemilinear (g : S' →ₐ[R] S'') (ψ : N' →* N'')
   have h : mapSemilinear g ψ hψ hT' ∘ₛₗ mapSemilinear f φ hφ hT =
       mapSemilinear (β' := β'') (T' := T'') (g.comp f) (ψ.comp φ)
         (fun n ↦ (hψ (φ n)).trans (congrArg g (hφ n))) (hT.trans fun _ h ↦ hT' h) :=
-    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T) <| by rintro (s | n) <;> simp
+    linearMap_ext (fun s ↦ by simp) fun n ↦ by simp
   exact congr($h ω)
 
 end MapSemilinear
