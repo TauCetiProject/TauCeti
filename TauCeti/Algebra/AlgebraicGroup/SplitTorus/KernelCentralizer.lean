@@ -42,7 +42,9 @@ Both centralizers contain `T`, and the inclusions `T_α ⊆ ker α ⊆ T` give
 
 Classically, when `G` is connected reductive over an algebraically closed field and `α` is a root,
 `Z_G(T_α)` is the connected reductive subgroup of semisimple rank one inside which the root group
-`U_α` and the coroot of `α` are constructed; that theory is not developed here.
+`U_α` and the coroot of `α` are constructed; that theory is not developed here. In characteristic
+zero, the reflection of `α` is found in `Z_G(ker α)` without it, in
+`TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.Reductive`.
 Nothing here assumes a field, smoothness, reductivity, or that `α` is a root; the Lie-algebra
 statements assume only that the augmentation cotangent module of `H` is finite projective.
 
