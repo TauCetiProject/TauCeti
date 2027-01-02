@@ -66,7 +66,7 @@ to the boundary point `0` hits `Z` with zero derivative. Here `F` restricted to 
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
-  Springer, 2013, Theorem 6.35 (the parametric transversality theorem, for sources with
+  Springer, 2013, Theorem 6.35 (the parametric transversality theorem, for manifolds without
   boundary).
 -/
 
