@@ -59,8 +59,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (the proof of `∂² = 0` over `ℤ` writes the coefficient of
-  `r` in `∂ (∂ p)` as a signed count of broken trajectories).
+  pseudoholomorphic curves)*, 2002, §2.4, Lemma 2.2 (the proof of `∂² = 0` over `ℤ` writes the
+  coefficient of `r` in `∂ (∂ p)` as a signed count of broken trajectories).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (the Morse complex with integer coefficients).
 -/
