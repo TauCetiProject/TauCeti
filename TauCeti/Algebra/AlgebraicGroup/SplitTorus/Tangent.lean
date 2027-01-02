@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Tangent coordinates of a split torus
@@ -43,6 +44,11 @@ the vectors with finitely many nonzero coordinates.
   differentials.
 * `linearIndependent_derivationCompLieHom_cocharacter`: independence under injective differentials,
   in any rank.
+* `dualCotangentSpaceEquiv`: the coordinates on the Lie algebra, written as the dual of the
+  cotangent space.
+* `dualCotangentSpaceEquiv_symm_apply_cotangentMap_single`: the value on a character of the vector
+  with given coordinates.
+* `finrank_dual_cotangentSpace`: the rank of the Lie algebra is that of the torus.
 -/
 
 public section
@@ -160,6 +166,47 @@ theorem algEquivSelf_apply_single [Fintype I] (d : Derivation R A C)
   rw [algEquivSelf_tangentLinearEquiv_symm_single,
     Finsupp.sum_fintype _ _ fun i ↦ zero_smul ℤ (tangentLinearEquiv d i)]
   simp only [zsmul_eq_mul]
+
+/-- Coordinates on the Lie algebra of a split torus, written as the dual of its cotangent space.
+This is `tangentLinearEquiv` under `Derivation.cotangentLinearEquiv`. -/
+def dualCotangentSpaceEquiv : Module.Dual R (CotangentSpace R A) ≃ₗ[R] (I → R) :=
+  Derivation.cotangentLinearEquiv (B := R) ≪≫ₗ tangentLinearEquiv
+
+/-- The coordinates are the values on the cotangent classes of the standard characters. -/
+@[simp]
+theorem dualCotangentSpaceEquiv_apply (f : Module.Dual R (CotangentSpace R A)) (i : I) :
+    dualCotangentSpaceEquiv f i =
+      f (cotangentMap R A (MonoidAlgebra.single (.ofAdd (Finsupp.single i 1)) 1)) := by
+  rw [dualCotangentSpaceEquiv, LinearEquiv.trans_apply, tangentLinearEquiv_apply,
+    Derivation.algEquivSelf_cotangentLinearEquiv_apply]
+
+/-- The tangent vector of a split torus with coordinates `v` takes the cotangent class of the
+character `x` to `∑ᵢ xᵢ vᵢ`. -/
+@[simp]
+theorem dualCotangentSpaceEquiv_symm_apply_cotangentMap_single (v : I → R)
+    (x : Multiplicative (I →₀ ℤ)) :
+    (dualCotangentSpaceEquiv (R := R)).symm v (cotangentMap R A (MonoidAlgebra.single x 1)) =
+      x.toAdd.sum fun i c ↦ c • v i := by
+  rw [dualCotangentSpaceEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    ← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+    algEquivSelf_tangentLinearEquiv_symm_single]
+
+/-- The Lie algebra of a split torus of finite rank is a finite module. -/
+instance finite_dual_cotangentSpace [Finite I] :
+    Module.Finite R (Module.Dual R (CotangentSpace R A)) :=
+  .equiv dualCotangentSpaceEquiv.symm
+
+/-- The Lie algebra of a split torus of finite rank is a free module. -/
+instance free_dual_cotangentSpace [Finite I] :
+    Module.Free R (Module.Dual R (CotangentSpace R A)) :=
+  .of_equiv dualCotangentSpaceEquiv.symm
+
+variable (R I) in
+/-- **The Lie algebra of a split torus has the rank of the torus.** In infinite rank both sides are
+zero, by the conventions for `Module.finrank` and `Nat.card`. -/
+theorem finrank_dual_cotangentSpace [Nontrivial R] :
+    Module.finrank R (Module.Dual R (CotangentSpace R A)) = Nat.card I := by
+  rw [dualCotangentSpaceEquiv.finrank_eq, Module.finrank_fun_eq_nat_card]
 
 /-- Every nontrivial character of a split torus has nonzero differential on some tangent vector,
 when the coefficients have characteristic zero. -/

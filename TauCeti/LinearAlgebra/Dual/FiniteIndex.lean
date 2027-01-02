@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Dual.Basic
 # Integer duals and rational characters along finite-index maps
 
 Every element has a multiple in a finite-index submodule, so an integer-valued linear functional
-is determined by its restriction to that submodule.
+is determined by its restriction to that submodule. So the transpose of a linear map whose image has
+finite index is injective (`LinearMap.dualMap_injective_of_finiteIndex`).
 
 More generally, an injective additive homomorphism with finite-index image induces a linear
 equivalence on characters valued in a rational vector space carrying an independent semiring action.
@@ -46,6 +47,14 @@ theorem dualRestrict_injective_of_finiteIndex {N : Type*} [AddCommGroup N]
     exact P.toAddSubgroup.nsmul_index_mem x
 
 end Submodule
+
+/-- **Precomposition with a map whose image has finite index is injective on integer-valued linear
+functionals.** The map need not be injective. -/
+theorem LinearMap.dualMap_injective_of_finiteIndex {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    (f : M →ₗ[ℤ] N) [f.range.toAddSubgroup.FiniteIndex] : Function.Injective f.dualMap :=
+  fun v w h ↦ f.range.dualRestrict_injective_of_finiteIndex <| LinearMap.ext <| by
+    rintro ⟨_, x, rfl⟩
+    exact LinearMap.congr_fun h x
 
 noncomputable section
 

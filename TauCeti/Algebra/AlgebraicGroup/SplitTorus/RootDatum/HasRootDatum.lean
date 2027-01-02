@@ -8,10 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Reindex
+import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
@@ -55,6 +58,8 @@ compose the inverse of the first isomorphism with the second.
   is `Lie T`.
 * `TauCeti.SplitMaximalTorus.HasRootDatum.nontrivialAdjointWeights_eq_range_root`: over a
   nonzero ring the roots are exactly the nontrivial adjoint weights.
+* `TauCeti.SplitMaximalTorus.HasRootDatum.finrank_dual_cotangentSpace`: over a nonzero ring
+  `Lie G` has rank `r + |Φ|`, where `r` is the rank of `T` and `Φ` is the set of roots.
 * `TauCeti.SplitMaximalTorus.HasRootDatum.exists_conjugatesBy_reflection`: for every ring map
   `R → K` to an algebraically closed field in any universe, a point of the geometric fibre `G_K`
   normalizes `T_K` and induces a given reflection.
@@ -162,6 +167,39 @@ theorem finrank_adjointWeightSpace_root (h : T.HasRootDatum P) (i : ι) :
       1 := by
   obtain ⟨e⟩ := h.nonempty_linearEquiv_adjointWeightSpace_root i
   exact e.finrank_eq.symm.trans (CommSemiring.finrank_self R)
+
+/-- **The rank of the Lie algebra of a group with a root datum** is `r + |ι|`, where `r` is the rank
+of the torus and `|ι|` is the number of roots. -/
+theorem finrank_dual_cotangentSpace [Nontrivial R] (h : T.HasRootDatum P) :
+    Module.finrank R (Module.Dual R (Bialgebra.CotangentSpace R H)) = r + Nat.card ι := by
+  classical
+  have := h.finite_index
+  have := Fintype.ofFinite ι
+  -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
+  let := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
+  let π := T.coordinateMap.hom
+  let V (i : Option ι) := Derivation.adjointWeightSpace π (i.elim 1 fun i ↦ .ofAdd (P.root i))
+  have hind : iSupIndep V := (Derivation.isInternal_adjointWeightSpace π).submodule_iSupIndep.comp
+    P.option_elim_ofAdd_root_injective
+  have htop : iSup V = ⊤ := by
+    rw [eq_top_iff, ← Derivation.sup_iSup_adjointWeightSpace_eq_top π]
+    refine sup_le (le_iSup V none) (iSup₂_le fun α hα ↦ ?_)
+    obtain ⟨i, rfl⟩ := h.nontrivialAdjointWeights_subset_range_root hα
+    exact le_iSup V (some i)
+  have hinj := π.dualCotangentMap_injective_of_surjective T.surjective
+  have h1 : V none = (Derivation.dualCotangentMap π).range := h.adjointWeightSpace_one
+  have hfree : ∀ i, Module.Free R (V i) := by
+    rintro (_ | i)
+    · rw [h1]
+      exact .of_equiv (LinearEquiv.ofInjective _ hinj)
+    · exact h.free_adjointWeightSpace_root i
+  have hfinite (i) : Module.Finite R (V i) := π.finite_adjointWeightSpace _
+  have h2 (i : ι) : Module.finrank R (V (some i)) = 1 := h.finrank_adjointWeightSpace_root i
+  rw [finrank_eq_sum_finrank_of_isInternal
+    (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind htop), Fintype.sum_option, h1,
+    LinearMap.finrank_range_of_inj hinj, SplitTorus.finrank_dual_cotangentSpace, Nat.card_ulift,
+    Nat.card_fin]
+  simp [h2]
 
 /-- **Reflections come from geometric points.** For every ring map `R → K` to an algebraically
 closed field in any universe, a point of the geometric fibre `G_K` normalizes `T_K` and induces the

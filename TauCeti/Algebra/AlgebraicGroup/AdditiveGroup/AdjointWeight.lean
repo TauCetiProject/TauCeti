@@ -53,6 +53,9 @@ root of a split reductive group over a base with connected spectrum.
 * `BialgHom.HasConjugationWeight.dualCotangentMap_injective`: over a domain, a nontrivial
   `x : 𝔾ₐ → G` of weight `α` has an injective differential if no `α ^ n` with `n ≥ 2` is a weight of
   `Lie G`.
+* `BialgHom.HasConjugationWeight.eq_of_forall_le_coeff_eq`: two homomorphisms `𝔾ₐ → G` of weight `α`
+  are equal if their coefficients agree in the degrees up to `N` and no `αⁿ` with `n > N` is a
+  weight on `Lie G`.
 * `BialgHom.HasConjugationWeight.eq_of_coeff_one`: **two homomorphisms `𝔾ₐ → G` of weight `α` with
   the same differential are equal if no `αⁿ` with `n ≥ 2` is a weight on `Lie G`**.
 
@@ -139,20 +142,13 @@ theorem dualCotangentMap_injective [IsDomain R] (hx : x.HasConjugationWeight π 
     (h : ∀ n ≥ 2, Derivation.adjointWeightSpace π (α ^ n) = ⊥)
     (hne : x ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
     Function.Injective (Derivation.dualCotangentMap x) := by
-  classical
-  have hex : ∃ n ≠ 0, ∃ a, coeff R n (x a) ≠ 0 := by
-    simpa only [ne_eq, BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero, not_forall,
-      exists_prop] using hne
-  obtain ⟨hn, a, ha⟩ := Nat.find_spec hex
-  obtain ⟨D, hD⟩ := x.exists_dual_cotangentSpace_eq_coeff hn fun m hm hlt a ↦ by
-    by_contra hc
-    exact Nat.find_min hex hlt ⟨hm, a, hc⟩
-  have hn1 : Nat.find hex = 1 := by
+  obtain ⟨n, hn, ⟨a, ha⟩, hlt⟩ := BialgHom.exists_coeff_ne_zero_and_forall_lt hne
+  obtain ⟨D, hD⟩ := x.exists_dual_cotangentSpace_eq_coeff hn hlt
+  obtain rfl : n = 1 := by
     by_contra hn1
     have := hx.mem_adjointWeightSpace_pow hD
     rw [h _ (by lia), Submodule.mem_bot] at this
     exact ha (by rw [← hD, this, LinearMap.zero_apply])
-  rw [hn1] at ha
   refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
   obtain ⟨c, rfl⟩ := (Derivation.cotangentLinearEquiv (B := R)).symm.surjective.comp
     gaTangentLinearEquiv.symm.surjective y
@@ -166,18 +162,17 @@ end BialgHom.HasConjugationWeight
 
 namespace BialgHom
 
-/-- **A homomorphism from `𝔾ₐ` is determined by its weight and its differential**, if the higher
-powers of the weight do not occur in `Lie G`. Let `x` and `x'` be homomorphisms `𝔾ₐ → G` of weight
-`α` for a homomorphism `D(X) → G`, such that `αⁿ` is not a weight on `Lie G` for `n ≥ 2`. If the
-linear coefficients of `x` and `x'` agree, that is, if they have the same differential, then
-`x = x'`. This holds in every characteristic. -/
-theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommRing H]
+/-- **A homomorphism from `𝔾ₐ` is determined by its weight and its coefficients in low degrees.**
+Let `x` and `x'` be homomorphisms `𝔾ₐ → G` of weight `α` for a homomorphism `D(X) → G`, such that
+`αⁿ` is not a weight on `Lie G` for `n > N`. If the coefficients of `x` and `x'` agree in the
+degrees up to `N`, then `x = x'`. -/
+theorem HasConjugationWeight.eq_of_forall_le_coeff_eq {R H X : Type*} [CommRing R] [CommRing H]
     [HopfAlgebra R H] [CommGroup X] {x x' : H →ₐc[R] SymmetricAlgebra R R}
     [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
-    (hx : x.HasConjugationWeight π α) (hx' : x'.HasConjugationWeight π α)
-    (hα : ∀ n ≥ 2, Derivation.adjointWeightSpace π (α ^ n) = ⊥)
-    (h : ∀ a, coeff R 1 (x a) = coeff R 1 (x' a)) : x = x' := by
+    (hx : x.HasConjugationWeight π α) (hx' : x'.HasConjugationWeight π α) {N : ℕ}
+    (hα : ∀ n > N, Derivation.adjointWeightSpace π (α ^ n) = ⊥)
+    (h : ∀ n ≤ N, ∀ a, coeff R n (x a) = coeff R n (x' a)) : x = x' := by
   suffices ∀ n a, coeff R n (x a) = coeff R n (x' a) by
     ext a
     exact (monomialBasis R).ext_elem fun n ↦ by
@@ -185,10 +180,8 @@ theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommR
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-  obtain rfl | rfl | hn : n = 0 ∨ n = 1 ∨ 2 ≤ n := by lia
-  · intro a
-    rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply, CoalgHomClass.counit_comp_apply]
-  · exact h
+  obtain hn | hn := le_or_gt n N
+  · exact h n hn
   · obtain ⟨D, hD⟩ := exists_comp_cotangentMap_eq_coeff_sub ih
     have hmem : D ∈ Derivation.adjointWeightSpace π (α ^ n) := by
       refine π.mem_adjointWeightSpace_of_convPrecomp _ _ fun φ ↦ ?_
@@ -206,5 +199,22 @@ theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommR
     have hDa := LinearMap.congr_fun hD a
     rw [hmem, LinearMap.zero_comp] at hDa
     exact sub_eq_zero.mp (hDa.symm.trans (LinearMap.zero_apply _))
+
+/-- **A homomorphism from `𝔾ₐ` is determined by its weight and its differential**, if the higher
+powers of the weight do not occur in `Lie G`. Let `x` and `x'` be homomorphisms `𝔾ₐ → G` of weight
+`α` for a homomorphism `D(X) → G`, such that `αⁿ` is not a weight on `Lie G` for `n ≥ 2`. If the
+linear coefficients of `x` and `x'` agree, that is, if they have the same differential, then
+`x = x'`. This holds in every characteristic. -/
+theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommGroup X] {x x' : H →ₐc[R] SymmetricAlgebra R R}
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (hx : x.HasConjugationWeight π α) (hx' : x'.HasConjugationWeight π α)
+    (hα : ∀ n ≥ 2, Derivation.adjointWeightSpace π (α ^ n) = ⊥)
+    (h : ∀ a, coeff R 1 (x a) = coeff R 1 (x' a)) : x = x' := by
+  refine hx.eq_of_forall_le_coeff_eq hx' hα fun n hn a ↦ ?_
+  obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.mp hn
+  · rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply, CoalgHomClass.counit_comp_apply]
+  · exact h a
 
 end BialgHom

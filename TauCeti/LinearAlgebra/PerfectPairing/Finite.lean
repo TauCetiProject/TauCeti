@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Finiteness of perfect pairings
@@ -18,6 +20,12 @@ Over a field, perfectly paired spaces are finite-dimensional
 and have equal dimension.
 Thus a linear map between them is bijective exactly when it is injective
 (`LinearMap.bijective_iff_injective_of_isPerfPair`).
+
+Over `ℤ`, the two lattices of a perfect pairing have the same rank. So if `M × N → ℤ` and
+`M' × N' → ℤ` are perfect pairings of finitely generated abelian groups, then injective maps
+`M → M'` and `N' → N` have images of finite index
+(`LinearMap.finiteIndex_range_left_of_isPerfPair` and
+`LinearMap.finiteIndex_range_right_of_isPerfPair`).
 -/
 
 public section
@@ -58,5 +66,36 @@ theorem bijective_iff_injective_of_isPerfPair (f : M →ₗ[K] N)
   have := h.finiteDimensional_right
   have hd := (Module.finrank_of_isPerfPair B).symm
   rw [Function.Bijective, ← injective_iff_surjective_of_finrank_eq_finrank hd, and_self]
+
+section Int
+
+variable {M N M' N' : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M'] [AddCommGroup N']
+  [Module.Finite ℤ M'] (p : M →ₗ[ℤ] N →ₗ[ℤ] ℤ) [p.IsPerfPair] (q : M' →ₗ[ℤ] N' →ₗ[ℤ] ℤ)
+  [q.IsPerfPair] {u : M →ₗ[ℤ] M'} {v : N' →ₗ[ℤ] N}
+
+include p q
+
+/-- Let `M × N → ℤ` and `M' × N' → ℤ` be perfect pairings with `M'` finitely generated. If
+`u : M → M'` and some map `N' → N` are injective, then the image of `u` has finite index. -/
+theorem finiteIndex_range_left_of_isPerfPair (hu : Function.Injective u)
+    (hv : Function.Injective v) : u.range.toAddSubgroup.FiniteIndex := by
+  have : Module.IsReflexive ℤ M := .of_isPerfPair p
+  have : Module.IsReflexive ℤ M' := .of_isPerfPair q
+  have : Module.Finite ℤ M := .of_injective u hu
+  have : Module.Finite ℤ N := .equiv p.flip.toPerfPair.symm
+  refine finiteIndex_range_of_injective hu ((finrank_le_finrank_of_injective hu).antisymm ?_)
+  rw [Module.finrank_of_isPerfPair p, Module.finrank_of_isPerfPair q]
+  exact finrank_le_finrank_of_injective hv
+
+/-- Let `M × N → ℤ` and `M' × N' → ℤ` be perfect pairings with `M'` finitely generated. If some map
+`M → M'` and `v : N' → N` are injective, then the image of `v` has finite index. -/
+theorem finiteIndex_range_right_of_isPerfPair (hu : Function.Injective u)
+    (hv : Function.Injective v) : v.range.toAddSubgroup.FiniteIndex := by
+  have : Module.IsReflexive ℤ M := .of_isPerfPair p
+  have : Module.Finite ℤ M := .of_injective u hu
+  have : Module.Finite ℤ N := .equiv p.flip.toPerfPair.symm
+  exact finiteIndex_range_left_of_isPerfPair q.flip p.flip hv hu
+
+end Int
 
 end LinearMap
