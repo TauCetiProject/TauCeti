@@ -118,7 +118,7 @@ theorem finprod_under_asIdeal_eq_ite [IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L)] 
   simp only [under_asIdeal_eq_iff_eq_or_eq_smul R v hτ]
   split_ifs with h
   · simp only [h, or_self, finprod_cond_eq_left]
-  · exact finprod_mem_pair (Ne.symm h)
+  · simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using finprod_mem_pair (Ne.symm h)
 
 variable {R} in
 /-- `IsDedekindDomain.HeightOneSpectrum.finprod_under_asIdeal_eq_ite` for the product over the

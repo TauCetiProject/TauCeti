@@ -54,8 +54,6 @@ from that of the `S`-ideles and the `S`-units.
 * `TauCeti.GlobalNumberFields.ideleClassMulDistribMulAction`: the action of `Aut(L/K)` on `C_L`.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv e`: the transport `C_L ≃* C_M` along a field
   isomorphism `e : L ≃+* M`.
-* `TauCeti.GlobalNumberFields.conjCharacter σ θ`: the conjugate `θ ∘ σ` of a character `θ` of
-  `C_L`.
 * `TauCeti.GlobalNumberFields.sIdeles L S`: the `S`-ideles of `L`.
 
 ## Main results
@@ -619,63 +617,6 @@ jointly continuous. -/
 instance [TopologicalSpace (L ≃ₐ[K] L)] [DiscreteTopology (L ≃ₐ[K] L)] :
     ContinuousSMul (L ≃ₐ[K] L) (IdeleClassGroup (𝓞 L) L) :=
   ⟨continuous_prod_of_discrete_left.mpr continuous_ideleClass_smul⟩
-
-/-- **Conjugate characters.** For `σ ∈ Aut(L/K)` and a continuous homomorphism `θ` on the idele
-class group of `L`, for instance a Hecke character, this is `θ ∘ σ`. -/
-def conjCharacter {A : Type*} [Monoid A] [TopologicalSpace A] (σ : L ≃ₐ[K] L)
-    (θ : IdeleClassGroup (𝓞 L) L →ₜ* A) : IdeleClassGroup (𝓞 L) L →ₜ* A :=
-  θ.comp ⟨MulDistribMulAction.toMonoidHom _ σ, continuous_ideleClass_smul σ⟩
-
-section ConjCharacter
-
-variable {A : Type*} [TopologicalSpace A]
-
-/-- The values of the conjugate character `θ ∘ σ`. -/
-@[simp]
-theorem conjCharacter_apply [Monoid A] (σ : L ≃ₐ[K] L) (θ : IdeleClassGroup (𝓞 L) L →ₜ* A)
-    (c : IdeleClassGroup (𝓞 L) L) : conjCharacter σ θ c = θ (σ • c) :=
-  (rfl)
-
-/-- Conjugation by the identity does nothing. -/
-@[simp]
-theorem conjCharacter_one_left [Monoid A] (θ : IdeleClassGroup (𝓞 L) L →ₜ* A) :
-    conjCharacter (1 : L ≃ₐ[K] L) θ = θ :=
-  ContinuousMonoidHom.ext fun c ↦ by simp
-
-/-- Conjugating by `τ` and then by `σ` is conjugating by `τ σ`, as `θ ∘ τ ∘ σ = θ ∘ (τ σ)`. -/
-@[simp]
-theorem conjCharacter_conjCharacter [Monoid A] (σ τ : L ≃ₐ[K] L)
-    (θ : IdeleClassGroup (𝓞 L) L →ₜ* A) :
-    conjCharacter σ (conjCharacter τ θ) = conjCharacter (τ * σ) θ :=
-  ContinuousMonoidHom.ext fun c ↦ by simp [mul_smul]
-
-/-- The conjugate of the trivial character is trivial. -/
-@[simp]
-theorem conjCharacter_one_right [Monoid A] (σ : L ≃ₐ[K] L) :
-    conjCharacter σ (1 : IdeleClassGroup (𝓞 L) L →ₜ* A) = 1 :=
-  ContinuousMonoidHom.ext fun c ↦ by simp
-
-/-- Conjugation is compatible with products of characters. -/
-@[simp]
-theorem conjCharacter_mul [CommMonoid A] [ContinuousMul A] (σ : L ≃ₐ[K] L)
-    (θ η : IdeleClassGroup (𝓞 L) L →ₜ* A) :
-    conjCharacter σ (θ * η) = conjCharacter σ θ * conjCharacter σ η :=
-  ContinuousMonoidHom.ext fun c ↦ by simp
-
-/-- Conjugation is compatible with powers of characters. -/
-@[simp]
-theorem conjCharacter_pow [CommMonoid A] [ContinuousMul A] (σ : L ≃ₐ[K] L)
-    (θ : IdeleClassGroup (𝓞 L) L →ₜ* A) (n : ℕ) :
-    conjCharacter σ (θ ^ n) = conjCharacter σ θ ^ n :=
-  ContinuousMonoidHom.ext fun c ↦ by simp
-
-/-- Conjugation is compatible with inverses of characters. -/
-@[simp]
-theorem conjCharacter_inv [CommGroup A] [IsTopologicalGroup A] (σ : L ≃ₐ[K] L)
-    (θ : IdeleClassGroup (𝓞 L) L →ₜ* A) : conjCharacter σ θ⁻¹ = (conjCharacter σ θ)⁻¹ :=
-  ContinuousMonoidHom.ext fun c ↦ by simp
-
-end ConjCharacter
 
 end Continuity
 

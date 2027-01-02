@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
 
 import TauCeti.Analysis.Complex.Sqrt

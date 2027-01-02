@@ -243,17 +243,6 @@ theorem prod_range_reflect_steps {α M : Type*} [CommMonoid M] (f : α → α �
   simpa only [zero_add, Nat.sub_sub, Nat.add_sub_cancel] using
     prod_range_add_sub_eq (fun i ↦ f (d i) (d (i - 1))) 0 l
 
-/-- A product over `range (2 * k + 1)` splits into the products over the pairs of indices `i` and
-`2 * k - i` with `i < k`, and the factor at the middle index `k`. -/
-@[to_additive sum_range_two_mul_add_one_eq_sum_add_add /-- A sum over `range (2 * k + 1)` splits
-into the sums over the pairs of indices `i` and `2 * k - i` with `i < k`, and the term at the middle
-index `k`. -/]
-theorem prod_range_two_mul_add_one_eq_prod_mul_mul {M : Type*} [CommMonoid M] (f : ℕ → M)
-    (k : ℕ) : ∏ i ∈ range (2 * k + 1), f i = (∏ i ∈ range k, (f i * f (2 * k - i))) * f k := by
-  rw [prod_mul_distrib, two_mul, prod_range_add_sub_eq, add_assoc, prod_range_add,
-    prod_range_succ']
-  simp only [add_zero, add_assoc, mul_assoc]
-
 /-- A product over `i ≤ k` splits into the products over the pairs of indices `i` and `k - i` with
 `2 * i < k` and, if `k` is even, the factor at the middle index `k / 2`. -/
 @[to_additive /-- A sum over `i ≤ k` splits into the sums over the
@@ -262,13 +251,28 @@ pairs of indices `i` and `k - i` with `2 * i < k` and, if `k` is even, the term 
 theorem prod_range_succ_eq_prod_mul_mul_ite {M : Type*} [CommMonoid M] (f : ℕ → M) (k : ℕ) :
     ∏ i ∈ range (k + 1), f i =
       (∏ i ∈ range ((k + 1) / 2), (f i * f (k - i))) * if Even k then f (k / 2) else 1 := by
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
-  · rw [prod_range_two_mul_add_one_eq_prod_mul_mul, show (2 * m + 1) / 2 = m by lia,
-      ite_eq_left (even_two_mul m), Nat.mul_div_cancel_left _ two_pos]
-  · rw [show (2 * m + 1 + 1) / 2 = m + 1 by lia, ite_eq_right (by simp), mul_one,
-      prod_mul_distrib, show 2 * m + 1 = m + (m + 1) by ring, prod_range_add_sub_eq,
-      show m + (m + 1) + 1 = m + 1 + (m + 1) by ring, prod_range_add]
-    simp only [add_right_comm]
+  obtain ⟨m, hm⟩ : ∃ m, m = (k + 1) / 2 := ⟨_, rfl⟩
+  rw [← hm]
+  -- The indices from `m` on are the middle one, if `k` is even, and `k - i` for `i < m`.
+  have hmid : ∏ i ∈ range (k + 1 - 2 * m), f (m + i) = if Even k then f (k / 2) else 1 := by
+    split_ifs with hk <;> rw [Nat.even_iff] at hk
+    · rw [show k + 1 - 2 * m = 1 by omega, prod_range_one, show m + 0 = k / 2 by omega]
+    · rw [show k + 1 - 2 * m = 0 by omega, prod_range_zero]
+  have htop : ∏ i ∈ range m, f (m + (k + 1 - 2 * m) + i) = ∏ i ∈ range m, f (k - i) := by
+    rw [← prod_range_reflect]
+    exact prod_congr rfl fun i hi ↦ congrArg f (by have := mem_range.1 hi; omega)
+  rw [show k + 1 = m + (k + 1 - 2 * m) + m by omega, prod_range_add, prod_range_add, hmid, htop,
+    prod_mul_distrib, mul_right_comm]
+
+/-- A product over `range (2 * k + 1)` splits into the products over the pairs of indices `i` and
+`2 * k - i` with `i < k`, and the factor at the middle index `k`. -/
+@[to_additive sum_range_two_mul_add_one_eq_sum_add_add /-- A sum over `range (2 * k + 1)` splits
+into the sums over the pairs of indices `i` and `2 * k - i` with `i < k`, and the term at the middle
+index `k`. -/]
+theorem prod_range_two_mul_add_one_eq_prod_mul_mul {M : Type*} [CommMonoid M] (f : ℕ → M)
+    (k : ℕ) : ∏ i ∈ range (2 * k + 1), f i = (∏ i ∈ range k, (f i * f (2 * k - i))) * f k := by
+  rw [prod_range_succ_eq_prod_mul_mul_ite, ite_eq_left (even_two_mul k),
+    show (2 * k + 1) / 2 = k by omega, Nat.mul_div_cancel_left _ two_pos]
 
 /-- The product of the factors of even index `2k`, `k < (N + 1) / 2`, among the first `N`. -/
 @[to_additive /-- The sum of the terms of even index `2k`, `k < (N + 1) / 2`, among the first

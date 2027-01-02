@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.PrimeIdele
 
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -59,6 +60,10 @@ conductor.
   `χ_v` is trivial on `U(K_v, n)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.eventually_conductorExponent_eq_zero`: `χ` is
   unramified at all but finitely many finite places.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass`: where `χ`
+  is unramified, `χ_v` takes at every uniformizer the value of `χ` at the prime idele class.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.coe_normPow_primeIdeleClass`: the norm power
+  `‖·‖ ^ s` has the value `N(v) ^ (-s)` at the prime idele class.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.pow_dvd_finiteConductor_iff`: `v ^ n` divides the
   finite conductor exactly when `n ≤ a_v(χ)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_conductor`: for a character of finite
@@ -299,6 +304,16 @@ theorem conductorExponent_zpow_eq_zero (χ : HeckeCharacter K) (n : ℤ)
   rw [finiteComponent_apply, ContinuousMonoidHom.zpow_apply, ← finiteComponent_apply,
     (conductorExponent_eq_zero_iff χ v).mp hχ u hu, one_zpow]
 
+/-- At a place where a Hecke character `μ` is unramified, its component takes the same value at
+every uniformizer, namely the value of `μ` on the prime idele class. -/
+theorem finiteComponent_eq_apply_primeIdeleClass
+    {μ : HeckeCharacter K} {v : HeightOneSpectrum (𝓞 K)} (hv : μ.conductorExponent v = 0)
+    {π : (v.adicCompletion K)ˣ} (hπ : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1)) :
+    μ.finiteComponent v π = μ (ClassFieldTheory.primeIdeleClass K v) := by
+  simp only [conductorExponent_eq_zero_iff, finiteComponent_apply] at hv ⊢
+  exact ClassFieldTheory.apply_ofAdicCompletion_eq_apply_primeIdeleClass hv
+    (v.isUniformizer_iff_valued_eq_exp_neg_one.2 hπ)
+
 /-! ### The finite conductor -/
 
 /-- The **finite conductor** of a Hecke character `χ`: the integral ideal `∏_v v ^ a_v(χ)`, whose
@@ -537,6 +552,15 @@ theorem coe_finiteComponent_normPow_of_valued_eq_exp_neg_one (s : ℂ)
   simp [IdeleClassGroup.ofAdicCompletion_apply,
     coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hϖ, Complex.inv_cpow _ _ harg,
     Complex.cpow_neg]
+
+/-- The norm power `‖·‖ ^ s` takes the value `N(v) ^ (-s)` on the prime idele class at `v`. -/
+theorem coe_normPow_primeIdeleClass (s : ℂ) (v : HeightOneSpectrum (𝓞 K)) :
+    (normPow K s (ClassFieldTheory.primeIdeleClass K v) : ℂ) =
+      (v.asIdeal.absNorm : ℂ) ^ (-s) := by
+  obtain ⟨π, hπ, h⟩ := ClassFieldTheory.exists_isUniformizer_primeIdeleClass_eq K v
+  rw [h, ← finiteComponent_apply]
+  exact coe_finiteComponent_normPow_of_valued_eq_exp_neg_one s v
+    (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ)
 
 /-- **Every norm-power Hecke character is unramified at every finite place.** -/
 @[simp]

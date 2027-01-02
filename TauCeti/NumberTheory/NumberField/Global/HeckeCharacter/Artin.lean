@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
@@ -14,7 +13,6 @@ public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import Mathlib.Analysis.Complex.Circle
 import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Complex.Circle.RestrictTorsion
-import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -23,13 +21,6 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 Pullback identifies circle-valued Galois characters with Hecke characters trivial
 on the Artin kernel. At unramified places a prime idele evaluates at arithmetic Frobenius.
-
-Any Hecke character `μ` takes on the class of a prime idele at `v` the value of its component `μ_v`
-at a uniformizer, if `μ` is unramified at `v`
-(`GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass`), which is the case at
-almost all places. For the norm power
-`‖·‖ ^ s` this value is `N(v) ^ (-s)`
-(`GlobalNumberFields.HeckeCharacter.coe_normPow_primeIdeleClass`).
 -/
 
 public noncomputable section
@@ -41,45 +32,6 @@ open _root_.NumberField _root_.NumberField.Chebotarev
 open scoped _root_.NumberField
 
 variable {K : Type} [Field K] [NumberField K]
-
-section PrimeIdeleClass
-
-/-- At a place where a Hecke character `μ` is unramified, its component takes the same value at
-every uniformizer, namely the value of `μ` on the prime idele class. -/
-theorem GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass
-    {μ : HeckeCharacter K} {v : HeightOneSpectrum (𝓞 K)} (hv : μ.conductorExponent v = 0)
-    {π : (v.adicCompletion K)ˣ} (hπ : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1)) :
-    μ.finiteComponent v π = μ (primeIdeleClass K v) := by
-  obtain ⟨π', hπ', h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
-  rw [h, ← finiteComponent_apply]
-  exact μ.finiteComponent_eq_of_valued_eq hv
-    (hπ.trans (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ').symm)
-
-/-- **A Hecke character is unramified above almost all places.** Let `μ` be a Hecke character of an
-extension `K` of `k`. For almost all places `v` of `k` and all places `w` of `K` above `v`, `μ`
-takes the same value at the classes of all uniformizers at `w`. -/
-theorem GlobalNumberFields.HeckeCharacter.eventually_forall_liesOver_apply_eq_apply_primeIdeleClass
-    (k : Type*) [Field k] [Algebra k K] (μ : HeckeCharacter K) :
-    ∀ᶠ v : HeightOneSpectrum (𝓞 k) in Filter.cofinite, ∀ w : HeightOneSpectrum (𝓞 K),
-      w.asIdeal.LiesOver v.asIdeal → ∀ x : (w.adicCompletion K)ˣ,
-        IsUniformizer (w.adicCompletion K) x →
-          μ (IdeleClassGroup.ofAdicCompletion (𝓞 K) K w x) = μ (primeIdeleClass K w) :=
-  HeightOneSpectrum.eventually_forall_liesOver <|
-    μ.eventually_conductorExponent_eq_zero.mono fun w hw x hx ↦ by
-      rw [← finiteComponent_apply]
-      exact finiteComponent_eq_apply_primeIdeleClass hw
-        (w.isUniformizer_iff_valued_eq_exp_neg_one.1 hx)
-
-/-- The norm power `‖·‖ ^ s` takes the value `N(v) ^ (-s)` on the prime idele class at `v`. -/
-theorem GlobalNumberFields.HeckeCharacter.coe_normPow_primeIdeleClass (s : ℂ)
-    (v : HeightOneSpectrum (𝓞 K)) :
-    (HeckeCharacter.normPow K s (primeIdeleClass K v) : ℂ) = (v.asIdeal.absNorm : ℂ) ^ (-s) := by
-  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
-  rw [h, ← finiteComponent_apply]
-  exact coe_finiteComponent_normPow_of_valued_eq_exp_neg_one s v
-    (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ)
-
-end PrimeIdeleClass
 
 section Pullback
 

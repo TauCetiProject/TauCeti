@@ -254,13 +254,10 @@ theorem eventually_forall_liesOver {p : HeightOneSpectrum B → Prop}
     (h : ∀ᶠ w in Filter.cofinite, p w) :
     ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite, ∀ w : HeightOneSpectrum B,
       w.asIdeal.LiesOver v.asIdeal → p w := by
-  -- An exceptional `v` is determined by one of the finitely many exceptional `w`.
-  refine Filter.eventually_cofinite.2 <|
-    (((Filter.eventually_cofinite.1 h).image fun w ↦ w.asIdeal.under R).preimage
-      fun _ _ _ _ ↦ HeightOneSpectrum.ext).subset fun v hv ↦ ?_
-  simp only [Set.mem_ofPred_eq, not_forall] at hv
-  obtain ⟨w, hw, hp⟩ := hv
-  exact ⟨w, hp, hw.over.symm⟩
+  have hR := Filter.eventually_comap.1 <|
+    h.filter_mono (Filter.comap_cofinite_le fun w : HeightOneSpectrum B ↦ w.asIdeal.under R)
+  exact (HeightOneSpectrum.asIdeal_injective.tendsto_cofinite.eventually hR).mono
+    fun v hv w hw ↦ hv w hw.over.symm
 
 end HeightOneSpectrum
 
