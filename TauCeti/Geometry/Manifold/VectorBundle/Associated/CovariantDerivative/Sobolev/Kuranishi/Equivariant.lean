@@ -99,9 +99,9 @@ theorem sobolevStabilizerRepresentation_mem_sobolevHarmonicOneForms (u : gaugeSt
     (a : B.sobolevSpace s) (ha : a ∈ sobolevHarmonicOneForms hΘ B s) :
     sobolevStabilizerRepresentation hΘ B s u a ∈ sobolevHarmonicOneForms hΘ B s := by
   obtain ⟨η, hη, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 ha
-  rw [sobolevStabilizerRepresentation_apply, sobolevGaugeTransform_ofContMDiffSection,
-    ofContMDiffSection_mem_sobolevHarmonicOneForms_iff,
-    gaugeTransform_eq_gaugePullback_inv_of_mem_gaugeStabilizer hΘ u.property]
+  rw [sobolevStabilizerRepresentation_apply,
+    sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s u.property,
+    ofContMDiffSection_mem_sobolevHarmonicOneForms_iff]
   exact (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer hΘ _
     (inv_mem u.property)).2 hη
 

@@ -82,33 +82,6 @@ variable [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
   (hj : ContMDiff IK IG ∞ ((evalGaugeStabilizer Θ x₀).comp j))
 
 include hj in
-/-- On smooth one-forms, `exp ξ` acts as the gauge transformation by the exponential of the parallel
-section of `ξ`. -/
-private theorem sobolevGaugeTransform_mulInvariantExp (s : ℝ) (ξ : GroupLieAlgebra IK K)
-    (η : adTensorialForms G P 𝓘(ℝ, E) IG 1) :
-    haveI : T2Space K := IK.t2Space_of_lieGroup ∞
-    sobolevGaugeTransform hΘ B s (j (mulInvariantExp ξ))
-        (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection
-        (expGaugeTransform hΘ (-(hΘ.gaugeStabilizerLieMap hβ j x₀ ξ).val) η)) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : T2Space K := IK.t2Space_of_lieGroup ∞
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  set ζ := (hΘ.gaugeStabilizerLieMap hβ j x₀ ξ).val
-  -- The gauge function `exp(-ζ)` is the inverse of `j(exp ξ) = exp ζ`.
-  have hu : (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 (-ζ).property)⟩ :
-      gaugeGroup G P 𝓘(ℝ, E) IG)⁻¹ = j (mulInvariantExp ξ) := by
-    rw [hΘ.coe_apply_mulInvariantExp hβ hj, inv_eq_iff_eq_inv]
-    refine Subtype.ext (funext fun x ↦ ?_)
-    simp only [Submodule.coe_neg, Pi.neg_apply, neg_apply,
-      Subgroup.coe_inv, Pi.inv_apply]
-    exact mulInvariantExp_neg (I := IG) (G := G) (ζ.val.val x 0)
-  rw [sobolevGaugeTransform_ofContMDiffSection]
-  refine congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
-    (Subtype.ext (add_left_cancel (a := Θ) ?_))
-  rw [add_coe_expGaugeTransform_eq_inv_smul, hu, coe_gaugeTransform, add_sub_cancel]
-
-include hj in
 /-- The velocity of `t ↦ exp(t ξ)` at a smooth one-form. -/
 private theorem hasDerivAt_sobolevGaugeTransform_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
     (ξ : GroupLieAlgebra IK K) (η : adTensorialForms G P 𝓘(ℝ, E) IG 1) :
@@ -118,13 +91,10 @@ private theorem hasDerivAt_sobolevGaugeTransform_ofContMDiffSection (hs : finran
       (sobolevInfinitesimalAction B hs (hΘ.gaugeStabilizerLieMap hβ j x₀ ξ).val
         (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))) 0 := by
   have : T2Space K := IK.t2Space_of_lieGroup ∞
-  have h := hasDerivAt_ofContMDiffSection_expGaugeTransform_smul hβ hΘ B hs
-    (-(hΘ.gaugeStabilizerLieMap hβ j x₀ ξ).val) η
-  rw [LinearMap.map_neg, ← sobolevInfinitesimalAction_ofContMDiffSection_of_parallel hβ hΘ B hs
-    (LinearMap.mem_ker.1 (hΘ.gaugeStabilizerLieMap hβ j x₀ ξ).property)] at h
-  refine h.congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
-  beta_reduce
-  rw [sobolevGaugeTransform_mulInvariantExp hΘ B hβ hj, map_smul, Submodule.coe_smul, smul_neg]
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  simpa only [hΘ.coe_apply_mulInvariantExp hβ hj, map_smul, Submodule.coe_smul] using
+    hasDerivAt_sobolevGaugeTransform_mulInvariantExp_ofContMDiffSection_of_parallel hΘ B hβ hs
+      (LinearMap.mem_ker.1 (hΘ.gaugeStabilizerLieMap hβ j x₀ ξ).property) η
 
 include hj in
 /-- **The derivative of a Lie group acting through the stabilizer**, in the operator norm. Let

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Geometry.Lie.Adjoint.Smooth
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.Stabilizer
 import TauCeti.RepresentationTheory.Continuous.InvariantNeighborhood
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -48,9 +47,10 @@ the norm of `𝔤`, the operator of `u ∈ Z_Θ` depends smoothly on the value `
   arbitrarily small open neighbourhoods in `H^s(T*M ⊗ ad P)` invariant under the stabilizer of `Θ`.
 * `TauCeti.AssociatedBundle.isBounded_range_sobolevStabilizerRepresentation`: the operators of the
   representation form a bounded set.
-* `TauCeti.AssociatedBundle.exists_hasDerivAt_sobolevStabilizerRepresentation`: for a parallel
-  section `ξ` of `ad(P)` there is a curve in the stabilizer through `1` whose action on each smooth
-  one-form has the velocity `sobolevInfinitesimalAction ξ`, that is, `a ↦ -[a, ξ]`, at `0`.
+* `hasDerivAt_sobolevGaugeTransform_mulInvariantExp_ofContMDiffSection_of_parallel`, in the
+  namespace `TauCeti.AssociatedBundle`: for a parallel section `ξ` of `ad(P)`, the action of
+  `exp(t ξ)` on each smooth one-form has the velocity `sobolevInfinitesimalAction ξ`, that is,
+  `a ↦ -[a, ξ]`, at `t = 0`.
 
 ## Implementation notes
 
@@ -285,34 +285,40 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 omit [PreconnectedSpace M] in
 /-- **The infinitesimal action of the stabilizer on `H^s`.** Let `ξ` be a parallel section of
-`ad(P)`, an element of the Lie algebra of the stabilizer of `Θ`, and let `dim M < 2 s`. There is a
-curve in the stabilizer, with the value `1` at `0`, whose action on every smooth one-form has the
-velocity `a ↦ -[a, ξ]` at `0`. -/
-theorem exists_hasDerivAt_sobolevStabilizerRepresentation [IG.Boundaryless]
-    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {s : ℝ}
+`ad(P)`, an element of the Lie algebra of the stabilizer of `Θ`, and let `dim M < 2 s`. The curve
+`t ↦ exp(t ξ)` in the stabilizer acts on every smooth one-form with the velocity `a ↦ -[a, ξ]` at
+`0`. -/
+theorem hasDerivAt_sobolevGaugeTransform_mulInvariantExp_ofContMDiffSection_of_parallel
+    [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {s : ℝ}
     (hs : finrank ℝ E < 2 * s) {ξ : adTensorialForms G P 𝓘(ℝ, E) IG 0}
-    (hξ : adCovariantDeriv hβ hΘ ξ = 0) :
-    ∃ c : ℝ → gaugeStabilizer Θ, c 0 = 1 ∧ ∀ η : adTensorialForms G P 𝓘(ℝ, E) IG 1,
-      HasDerivAt (fun t ↦ sobolevStabilizerRepresentation hΘ B s (c t)
-          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)))
-        (sobolevInfinitesimalAction B hs ξ
-          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))) 0 := by
+    (hξ : adCovariantDeriv hβ hΘ ξ = 0) (η : adTensorialForms G P 𝓘(ℝ, E) IG 1) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    HasDerivAt (fun t : ℝ ↦ sobolevGaugeTransform hΘ B s
+        (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 (t • ξ).property)⟩ :
+          gaugeGroup G P 𝓘(ℝ, E) IG)
+        (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)))
+      (sobolevInfinitesimalAction B hs ξ
+        (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))) 0 := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have hξ' (t : ℝ) : adCovariantDeriv hβ hΘ (t • -ξ) = 0 := by
-    rw [LinearMap.map_smul, LinearMap.map_neg, hξ, neg_zero, smul_zero]
-  -- `Φ_{exp ζ}^*` is the action of `(exp ζ)⁻¹`, so the curve is `t ↦ (exp (-t ξ))⁻¹`.
-  let c (t : ℝ) : gaugeStabilizer Θ :=
-    ⟨_, inv_mem (hΘ.mulInvariantExp_mem_gaugeStabilizer hβ (hξ' t))⟩
-  have hc (t : ℝ) (η : adTensorialForms G P 𝓘(ℝ, E) IG 1) :
-      gaugeTransform hΘ (c t) η = expGaugeTransform hΘ (t • -ξ) η := by
-    refine Subtype.ext (add_left_cancel (a := Θ) ?_)
-    rw [add_coe_expGaugeTransform_eq_inv_smul, coe_gaugeTransform, add_sub_cancel]
-  refine ⟨c, ?_, fun η ↦ ?_⟩
-  · exact Subtype.ext (inv_eq_one.2 (mk_mulInvariantExp_eq_one_of_eq_zero
-      (mem_adTensorialForms.1 ((0 : ℝ) • -ξ).property) (by rw [zero_smul, ZeroMemClass.coe_zero])))
-  · simp only [sobolevStabilizerRepresentation_apply, sobolevGaugeTransform_ofContMDiffSection, hc]
-    rw [sobolevInfinitesimalAction_ofContMDiffSection_of_parallel hβ hΘ B hs hξ,
-      ← LinearMap.map_neg]
-    exact hasDerivAt_ofContMDiffSection_expGaugeTransform_smul hβ hΘ B hs (-ξ) η
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have h := hasDerivAt_ofContMDiffSection_expGaugeTransform_smul hβ hΘ B hs (-ξ) η
+  rw [LinearMap.map_neg,
+    ← sobolevInfinitesimalAction_ofContMDiffSection_of_parallel hβ hΘ B hs hξ] at h
+  refine h.congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+  beta_reduce
+  -- The gauge function `exp(-t ξ)` is the inverse of `exp(t ξ)`.
+  have hu : (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 (t • -ξ).property)⟩ :
+      gaugeGroup G P 𝓘(ℝ, E) IG)⁻¹ =
+        ⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 (t • ξ).property)⟩ := by
+    rw [inv_eq_iff_eq_inv]
+    refine Subtype.ext (funext fun x ↦ ?_)
+    simp only [smul_neg, Submodule.coe_neg, Pi.neg_apply, neg_apply, Subgroup.coe_inv,
+      Pi.inv_apply]
+    exact mulInvariantExp_neg (I := IG) (G := G) ((t • ξ).val.val x 0)
+  rw [sobolevGaugeTransform_ofContMDiffSection]
+  refine congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
+    (Subtype.ext (add_left_cancel (a := Θ) ?_))
+  rw [add_coe_expGaugeTransform_eq_inv_smul, hu, coe_gaugeTransform, add_sub_cancel]
 
 end TauCeti.AssociatedBundle

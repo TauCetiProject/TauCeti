@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 import TauCeti.Geometry.Manifold.ModelTransport.EuclideanSpace
@@ -239,21 +238,17 @@ theorem depthNeg_of_nonneg {t : signedDepth} (ht : 0 ≤ (t : ℝ)) :
 
 /-- At a positive signed depth, `depthPos` is a local diffeomorphism. -/
 theorem isLocalDiffeomorphAt_depthPos {t : signedDepth} (ht : 0 < (t : ℝ)) :
-    IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k depthPos t := by
-  have h : IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k (Subtype.val ∘ depthPos) t :=
-    (isLocalDiffeomorph_subtype_val t).comp (hg := isLocalDiffeomorphAt_normalRay ht)
-  exact h.of_comp_left (isLocalDiffeomorph_subtype_val _) continuous_depthPos.continuousAt
+    IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k depthPos t :=
+  (isLocalDiffeomorphAt_normalRay ht).restrict_of_val_eq coe_depthPos
 
 /-- At a negative signed depth, `depthNeg` is a local diffeomorphism. -/
 theorem isLocalDiffeomorphAt_depthNeg {t : signedDepth} (ht : (t : ℝ) < 0) :
     IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k depthNeg t := by
-  have hneg : IsLocalDiffeomorphAt 𝓘(ℝ) 𝓘(ℝ) k (fun s : signedDepth ↦ -(s : ℝ)) t :=
-    ((isLocalDiffeomorph_subtype_val t).comp
-      (hg := ((ContinuousLinearEquiv.neg ℝ).toContDiffDiffeomorph k).isLocalDiffeomorph _)
+  have hneg : IsLocalDiffeomorphAt 𝓘(ℝ) 𝓘(ℝ) k (fun s : ℝ ↦ -s) t :=
+    (((ContinuousLinearEquiv.neg ℝ).toContDiffDiffeomorph k).isLocalDiffeomorph _
       ).congr_of_eventuallyEq (Eventually.of_forall fun s ↦ by simp)
-  have h : IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k (Subtype.val ∘ depthNeg) t :=
-    hneg.comp (hg := isLocalDiffeomorphAt_normalRay (neg_pos.2 ht))
-  exact h.of_comp_left (isLocalDiffeomorph_subtype_val _) continuous_depthNeg.continuousAt
+  exact (hneg.comp (hg := isLocalDiffeomorphAt_normalRay (neg_pos.2 ht))).restrict_of_val_eq
+    coe_depthNeg
 
 /-- At nonnegative depth, `depthPos` is the interval reading of the depth. -/
 private theorem depthPos_eq (t : signedDepth) (ht : 0 ≤ (t : ℝ)) :

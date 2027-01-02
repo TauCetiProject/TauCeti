@@ -199,8 +199,8 @@ theorem sobolevAtiyahBottForm_sobolevGaugeTransform {u : gaugeGroup G P I₀ IG}
     (by fun_prop) (by fun_prop) (fun σ τ ↦ ?_) a b
   obtain ⟨η, rfl⟩ := adTensorialOneFormsEquivSection.surjective σ
   obtain ⟨η', rfl⟩ := adTensorialOneFormsEquivSection.surjective τ
-  simp only [sobolevGaugeTransform_ofContMDiffSection, sobolevAtiyahBottForm_ofContMDiffSection,
-    gaugeTransform_eq_gaugePullback_inv_of_mem_gaugeStabilizer hΘ hu, atiyahBottForm_gaugePullback]
+  simp only [sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s hu,
+    sobolevAtiyahBottForm_ofContMDiffSection, atiyahBottForm_gaugePullback]
 
 omit [IG.Boundaryless] in
 /-- The quadratic function `a ↦ ½ Ω(-[a, ξ], a)` on `H^s(T^*Σ ⊗ ad P)`, for a smooth section `ξ` of

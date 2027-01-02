@@ -98,10 +98,7 @@ theorem isLocalDiffeomorph_punctureMap {B : Type*} [NormedAddCommGroup B]
     {e : B → M} {e' : B → M'} {φ : M → M'} (hφ : Injective φ) (h0 : φ (e 0) = e' 0)
     (dφ : IsLocalDiffeomorph I J n φ) :
     IsLocalDiffeomorph I J n (punctureMap φ hφ h0) :=
-  fun x ↦ IsLocalDiffeomorphAt.of_comp_left
-    (subtypeVal_comp_punctureMap hφ h0 ▸ (isLocalDiffeomorph_subtype_val x).comp (hg := dφ x))
-    (isLocalDiffeomorph_subtype_val _)
-    (continuous_punctureMap hφ h0 dφ.contMDiff.continuous).continuousAt
+  fun x ↦ (dφ x).restrict_of_val_eq (coe_punctureMap hφ h0)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

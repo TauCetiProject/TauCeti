@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi.Equivariant
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Kuranishi.Symplectic
 public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart.EquivariantDarboux
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 import TauCeti.Geometry.Symplectic.AtiyahBott.ZeroLevelQuotient
 
 /-!
@@ -97,7 +98,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
       DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {s : ℝ}
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-  IsContMDiffRiemannianBundle.tangentOneOfInfty
+  IsContMDiffRiemannianBundle.tangentOneOfInfty LieGroup.minSmoothness_of_isRCLikeNormedField
 
 -- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms, and
 -- the continuity of addition needed for the module structure on such fibrewise bilinear maps.
@@ -170,8 +171,7 @@ theorem subrepresentation_apply_mem_sobolevHarmonicZeroLevel
       LinearMap.zero_apply]
   intro ξ
   rw [ContRepresentation.coe_subrepresentation_apply, sobolevStabilizerRepresentation_apply, ← hη,
-    sobolevGaugeTransform_ofContMDiffSection,
-    gaugeTransform_eq_gaugePullback_inv_of_mem_gaugeStabilizer hΘ u.property,
+    sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s u.property,
     sobolevStabilizerMoment_ofContMDiffSection hκ o B hs hβ hΘ hκs,
     (stabilizerMoment_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer hβ hΘ hκ o hκs
       (inv_mem u.property) η).2 h, LinearMap.zero_apply]
@@ -259,8 +259,21 @@ theorem stabilizerMoment_oneForm_eq (hD : D.IsLinearModel) (y : D.source)
     (ξ : LinearMap.ker (adCovariantDeriv (G := G) (P := P) (IB := I₀) hβ hΘ)) :
     stabilizerMoment hβ hΘ hκ o hκs (D.oneForm y) ξ = sobolevStabilizerMoment hκ o B hs ξ y := by
   rw [stabilizerMoment_oneForm]
-  obtain ⟨c, hc0, hc⟩ := exists_hasDerivAt_sobolevStabilizerRepresentation hΘ B hβ hs
-    (LinearMap.mem_ker.1 ξ.property)
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  -- The curve `t ↦ exp(t ξ)` in the stabilizer.
+  let c (t : ℝ) : gaugeStabilizer Θ :=
+    ⟨_, hΘ.mulInvariantExp_mem_gaugeStabilizer hβ (LinearMap.mem_ker.1 (t • ξ).property)⟩
+  have hc0 : c 0 = 1 := Subtype.ext (mk_mulInvariantExp_eq_one_of_eq_zero
+    (mem_adTensorialForms.1 ((0 : ℝ) • ξ).val.property)
+    (by rw [zero_smul, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero]))
+  have hc (η : adTensorialForms G P I₀ IG 1) :
+      HasDerivAt (fun t ↦ sobolevStabilizerRepresentation hΘ B s (c t)
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)))
+        (sobolevInfinitesimalAction B hs ξ
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))) 0 := by
+    simp only [sobolevStabilizerRepresentation_apply]
+    exact hasDerivAt_sobolevGaugeTransform_mulInvariantExp_ofContMDiffSection_of_parallel hΘ B hβ
+      hs (LinearMap.mem_ker.1 ξ.property) η
   refine hD.comp_apply_eq (fun a _ ↦ hasFDerivAt_sobolevStabilizerMoment hκ o B hs ξ a) hc0
     (fun a ha ↦ ?_) y
   rcases ha with ⟨z, rfl⟩ | ⟨z, -, rfl⟩

@@ -145,15 +145,9 @@ theorem val_comp_normalIioOpensScale :
 
 /-- The depth rescaling is a `C^k` local diffeomorphism. -/
 theorem isLocalDiffeomorph_normalIioOpensScale :
-    IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) k (normalIioOpensScale hε hε1) := fun t ↦ by
-  have hval : IsLocalDiffeomorphAt (𝓡∂ 1) (𝓡∂ 1) k
-      (Subtype.val ∘ normalIioOpensScale hε hε1) t := by
-    rw [val_comp_normalIioOpensScale k]
-    exact (isLocalDiffeomorph_subtype_val t).comp _ _
-      ((smulDiffeomorph 1 k hε).isLocalDiffeomorph _)
-  exact hval.of_comp_left (isLocalDiffeomorph_subtype_val _)
-    (((smulDiffeomorph 1 ⊤ hε).continuous.comp continuous_subtypeVal).subtype_mk
-      (smul_mem_normalIio hε hε1)).continuousAt
+    IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) k (normalIioOpensScale hε hε1) := fun _ ↦
+  ((smulDiffeomorph 1 k hε).isLocalDiffeomorph _).restrict_of_val_eq
+    (congrFun (val_comp_normalIioOpensScale k hε hε1))
 
 /-- The depth rescaling is injective. -/
 theorem normalIioOpensScale_injective : Injective (normalIioOpensScale hε hε1) := fun _ _ h ↦
