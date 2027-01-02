@@ -119,9 +119,9 @@ private theorem exists_intermediateField :
       refine (coe_fontaineTheta_padicIntHom a).trans ?_
       rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
         ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
-    · exact ⟨c.z, c.z_mem_S, hπ⟩
+    · exact ⟨c.z, c.z_mem_S, hπ.trans (PadicComplex.coe_eq p _)⟩
     · obtain ⟨s, hs, hsy⟩ := exists_mem_S_coe_fontaineTheta_eq_of_pow_eq_one c hy
-      exact ⟨s, hs, hsy⟩
+      exact ⟨s, hs, hsy.trans (PadicComplex.coe_eq p y)⟩
   -- every element of `L` is in this `ℤ_p`-algebra up to a power of `p`
   have hL : L.toSubalgebra = Algebra.adjoin ℚ_[p] (insert π R) :=
     IntermediateField.adjoin_toSubalgebra_of_isAlgebraic fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x
