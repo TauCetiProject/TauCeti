@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Stalk
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -204,6 +205,17 @@ theorem isIso_toBase_restrict {T : BlowupTower X n Y} (hT : IsPointTowerOver X Z
       subst hzI
       exact Set.disjoint_left.mp hU hz hpZ
     exact IsIso.comp_isIso' (I.isIso_blowupToBase_restrict_of_disjoint_support hle) ih
+
+/-- The projection `T.toBase` of a point tower over `Z` is an isomorphism outside the closure
+of `Z`: its centre `T.toBase.centre`, the set of base points over which it is not an isomorphism,
+is contained in `closure Z`. -/
+theorem centre_toBase_subset_closure {T : BlowupTower X n Y} (hT : IsPointTowerOver X Z T) :
+    T.toBase.centre ⊆ closure Z := by
+  have h := T.toBase.disjoint_centre_iff.mpr
+    ((hT.mono subset_closure).isIso_toBase_restrict
+      (U := ⟨(closure Z)ᶜ, isClosed_closure.isOpen_compl⟩)
+      (Set.disjoint_left.mpr fun _ hx hz ↦ hx hz))
+  exact Set.disjoint_compl_left_iff_subset.mp h
 
 variable {S S' : Scheme.{u}} {ι : S' ⟶ S} [Flat ι] [IsPreimmersion ι]
 
