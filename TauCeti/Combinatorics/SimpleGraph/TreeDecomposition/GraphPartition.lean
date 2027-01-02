@@ -109,6 +109,17 @@ theorem IsRootedPartition.hasRootedPartition {P : _root_.Partition s} {H : Simpl
     (h : G.IsRootedPartition k q P H R) : G.HasRootedPartition k q s R :=
   ⟨P, H, h⟩
 
+/-- A rooted partition stays one, with the same parts and the same graph on them, when roots are
+dropped and the bounds are raised. -/
+theorem IsRootedPartition.mono {P : _root_.Partition s} {H : SimpleGraph P}
+    (h : G.IsRootedPartition k q P H R) (hkl : k ≤ l) (hq : q ≤ q') (hR : R' ⊆ R) :
+    G.IsRootedPartition l q' P H R' where
+  isGraphPartition := h.isGraphPartition
+  encard_le X hX := (h.encard_le X hX).trans (mod_cast hq)
+  hasTreewidthLE := h.hasTreewidthLE.mono hkl
+  subset := hR.trans h.subset
+  isClique := h.isClique.subset (preimage_mono hR)
+
 /-- The parts of a rooted partition may be bounded by an element `p` of an ordered semiring, such as
 a real number, in place of a natural number. -/
 theorem hasRootedPartition_floor_iff {α : Type*} [Semiring α] [LinearOrder α]
@@ -130,9 +141,8 @@ namespace HasRootedPartition
 /-- The roots may be dropped, and the bounds may be raised. -/
 theorem mono (h : G.HasRootedPartition k q s R) (hkl : k ≤ l) (hq : q ≤ q') (hR : R' ⊆ R) :
     G.HasRootedPartition l q' s R' := by
-  obtain ⟨P, H, hPH, hP, hH, hRP, hRH⟩ := h
-  exact ⟨P, H, hPH, fun X hX ↦ (hP X hX).trans (mod_cast hq), hH.mono hkl, hR.trans hRP,
-    hRH.subset (preimage_mono hR)⟩
+  obtain ⟨P, H, hP⟩ := h
+  exact (hP.mono hkl hq hR).hasRootedPartition
 
 theorem nonempty_of_mem (h : G.HasRootedPartition k q s R) (hX : X ∈ R) : X.Nonempty := by
   obtain ⟨P, -, -, -, -, hRP, -⟩ := h
@@ -168,7 +178,9 @@ theorem isRootedPartition_top {P : _root_.Partition s} (hcard : (P : Set (Set V)
   exact (Nat.card_coe_set_eq (P : Set (Set V))).trans_le (mod_cast hcard)
 
 /-- At most `k + 1` disjoint nonempty sets of at most `q` vertices are the parts of a rooted
-partition of their union, all of them roots: take the complete graph on the parts. -/
+partition of their union, and all of them are roots.
+
+`SimpleGraph.isRootedPartition_top` describes the graph on the parts. -/
 theorem hasRootedPartition_sUnion (hR : R.PairwiseDisjoint id) (hne : ∀ X ∈ R, X.Nonempty)
     (hcard : R.encard ≤ k + 1) (hq : ∀ X ∈ R, X.encard ≤ q) :
     G.HasRootedPartition k q (⋃₀ R) R :=
@@ -271,14 +283,19 @@ theorem exists_insert (h : G.IsRootedPartition k q P H R) (hR : R.encard ≤ k) 
       bot_notMem' := fun h0 ↦ h0.elim (fun h0 ↦ hX.ne_empty h0.symm)
         fun h0 ↦ P.bot_notMem (h.subset h0)
       sSup_eq' := sUnion_insert X R }
-  have hQ : G.IsRootedPartition k q Q ⊤ (insert X R) :=
-    isRootedPartition_top ((encard_insert_le R X).trans (by gcongr))
-      (forall_mem_insert.2 ⟨hXq, fun Y hY ↦ h.encard_le Y (h.subset hY)⟩)
+  have hQcoe : (Q : Set (Set V)) = insert X R := rfl
+  have hQ : G.IsRootedPartition k q Q ⊤ (insert X R) := by
+    rw [← hQcoe]
+    refine isRootedPartition_top ?_ fun Y hY ↦ ?_
+    · rw [hQcoe]
+      exact (encard_insert_le R X).trans (by gcongr)
+    · obtain rfl | hY := hQcoe.subset hY
+      exacts [hXq, h.encard_le Y (h.subset hY)]
   have hgraph : spanningCoe (s := P) H ⊔ spanningCoe (s := Q) ⊤ =
       spanningCoe (s := P) H ⊔ (⊤ : SimpleGraph (Set V)).between {X} R := by
     refine le_antisymm (sup_le le_sup_left ?_) (sup_le_sup_left ?_ _)
     · rintro _ _ ⟨-, ⟨Y, hY⟩, ⟨Z, hZ⟩, hYZ, rfl, rfl⟩
-      obtain rfl | hYR := hY <;> obtain rfl | hZR := hZ
+      obtain rfl | hYR := hQcoe.subset hY <;> obtain rfl | hZR := hQcoe.subset hZ
       exacts [(hYZ rfl).elim, .inr ⟨Subtype.coe_ne_coe.2 hYZ, .inl ⟨rfl, hZR⟩⟩,
         .inr ⟨Subtype.coe_ne_coe.2 hYZ, .inr ⟨hYR, rfl⟩⟩,
         .inl (h.isClique_spanningCoe hYR hZR (Subtype.coe_ne_coe.2 hYZ))]
@@ -294,8 +311,7 @@ theorem exists_insert (h : G.IsRootedPartition k q P H R) (hR : R.encard ≤ k) 
     rintro u hu v (hv | hv) huv
     exacts [.inl (.inr (hG hv hu huv.symm)), .inr (hRs hv)]
   refine ⟨PX, hPX.trans ?_, hPXG⟩
-  change (P : Set (Set V)) ∪ insert X R = _
-  rw [union_insert, union_eq_left.2 h.subset]
+  rw [hQcoe, union_insert, union_eq_left.2 h.subset]
 
 end IsRootedPartition
 
@@ -334,8 +350,9 @@ end HasRootedPartition
 
 /-! ### Strong products and treewidth -/
 
-/-- A subgraph of the strong product of a graph of treewidth at most `k` with a complete graph on
-`q` vertices has a partition into the fibres of the first coordinate. -/
+/-- If the subgraph of `G` induced on `s` is isomorphic to a subgraph of the strong product
+`H ⊠ K_q`, where `H` has treewidth at most `k`, then it has a graph-partition into parts of at most
+`q` vertices, with a graph of treewidth at most `k` on the parts. -/
 theorem HasTreewidthLE.hasRootedPartition {H : SimpleGraph W} (hH : H.HasTreewidthLE k)
     (h : G.induce s ⊑ H ⊠ (⊤ : SimpleGraph (Fin q))) : G.HasRootedPartition k q s ∅ := by
   obtain ⟨f, hadj, hf⟩ := isContained_strongProd_top_iff.1 h
@@ -408,14 +425,21 @@ theorem HasRootedPartition.hasTreewidthLE_induce (h : G.HasRootedPartition k q s
   obtain ⟨f, hadj, hf⟩ := isContained_strongProd_top_iff.1 hGH
   exact hH.blowUp (q := q) (by simpa using hf) hadj hl
 
-/-- A graph has a graph-partition into single vertices with a graph of treewidth at most `k` on the
-parts exactly when it has treewidth at most `k`. -/
+/-- The subgraph of `G` induced on `s` has a graph-partition into single vertices, with a graph of
+treewidth at most `k` on the parts, exactly when it has treewidth at most `k`. -/
+theorem hasRootedPartition_one_empty_iff :
+    G.HasRootedPartition k 1 s ∅ ↔ (G.induce s).HasTreewidthLE k := by
+  refine ⟨fun h ↦ h.hasTreewidthLE_induce (by simp), fun h ↦ h.hasRootedPartition ?_⟩
+  refine isContained_strongProd_top_iff.2 ⟨id, fun _ _ h ↦ .inr h, fun w ↦ ?_⟩
+  simp
+
+/-- A graph has a graph-partition into single vertices, with a graph of treewidth at most `k` on the
+parts, exactly when it has treewidth at most `k`. -/
 @[simp]
 theorem hasRootedPartition_one_univ_empty_iff :
-    G.HasRootedPartition k 1 univ ∅ ↔ G.HasTreewidthLE k := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.hasRootedPartition ?_⟩
-  · exact (h.hasTreewidthLE_induce (by simp)).of_isContained ⟨(induceUnivIso G).symm.toCopy⟩
-  · refine isContained_strongProd_top_iff.2 ⟨Subtype.val, fun _ _ h ↦ .inr h, fun w ↦ ?_⟩
-    simp [encard_le_one_iff]
+    G.HasRootedPartition k 1 univ ∅ ↔ G.HasTreewidthLE k :=
+  hasRootedPartition_one_empty_iff.trans
+    ⟨fun h ↦ h.of_isContained ⟨(induceUnivIso G).symm.toCopy⟩,
+      fun h ↦ h.of_isContained ⟨(induceUnivIso G).toCopy⟩⟩
 
 end SimpleGraph

@@ -11,7 +11,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Prod
 public import Mathlib.Data.Set.Card
 public import Mathlib.Logic.Equiv.Fin.Basic
 
-import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
