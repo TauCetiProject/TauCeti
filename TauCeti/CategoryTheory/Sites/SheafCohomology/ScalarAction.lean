@@ -68,7 +68,7 @@ noncomputable def evaluatedCohomology (n : ℕ) (X : C) :
 
 /-- Restriction of cohomology along `i : X ⟶ Y`, as a natural transformation of additive functors of
 the coefficient sheaf. -/
-noncomputable def evaluatedCohomologyRestrict (n : ℕ) {X Y : C} (i : X ⟶ Y) :
+private noncomputable def evaluatedCohomologyRestrict (n : ℕ) {X Y : C} (i : X ⟶ Y) :
     evaluatedCohomology (J := J) (R := R) n Y ⟶ evaluatedCohomology.{u, v, w, w'} n X :=
   ⟨Functor.whiskerLeft (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ⋙
     cohomologyPresheafFunctor J n) ((evaluation Cᵒᵖ AddCommGrpCat.{w'}).map i.op)⟩
