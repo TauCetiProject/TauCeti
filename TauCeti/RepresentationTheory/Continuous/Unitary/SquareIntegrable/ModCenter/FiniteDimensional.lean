@@ -73,7 +73,6 @@ theorem finiteDimensional_of_isFiniteMeasure [CompleteSpace V] (μ : Measure (G 
     FiniteDimensional ℂ V := by
   have := hirr.nontrivial
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hcont (w : V) := h.continuous_eNorm_normCoeffMod_sq hπ v w
   obtain ⟨C, -, hint⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h hv
     ((h.memLp_normCoeffMod_iff hπ v v).1 ((hu.isSquareIntegrableMod (μ := μ) hπ h).memLp v v))
   -- The constant is not zero, since the coefficient of `v` with itself is not zero at `1`.
@@ -84,15 +83,10 @@ theorem finiteDimensional_of_isFiniteMeasure [CompleteSpace V] (μ : Measure (G 
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℂ V
   by_contra hV
   have := b.infinite_iff_not_finiteDimensional.2 hV
-  let e := Infinite.natEmbedding ι
-  -- The integrals for the vectors `b (e n)` have the same positive value, and a finite sum.
-  refine (?_ : ∑' n, ∫⁻ x, ‖h.normCoeffMod v (b (e n)) x‖ₑ ^ 2 ∂μ < ∞).ne ?_
-  · rw [← lintegral_tsum fun n ↦ (hcont _).measurable.aemeasurable]
-    refine (lintegral_mono (g := fun _ ↦ ‖v‖ₑ ^ 2) fun x ↦ ?_).trans_lt
-      (by simpa using ENNReal.mul_lt_top (by simp) (measure_lt_top μ _))
-    exact (tsum_comp_le_tsum_of_injective e.injective
-      fun i ↦ ‖h.normCoeffMod v (b i) x‖ₑ ^ 2).trans_eq (h.tsum_eNorm_normCoeffMod_sq hu b v x)
-  · simpa [hint, b.orthonormal.norm_eq_one] using ENNReal.top_mul hC
+  -- The integrals for the vectors `b i` have the same positive value, and a finite sum.
+  refine ((h.tsum_lintegral_normCoeffMod_sq_le (μ := μ) hu hπ b v).trans_lt
+    (ENNReal.mul_lt_top (measure_lt_top μ _) (by simp))).ne ?_
+  simpa [hint, b.orthonormal.norm_eq_one] using ENNReal.tsum_const_eq_top_of_ne_zero (α := ι) hC
 
 /-- **The formal degree of a finite-dimensional representation modulo `Z`.** Let `π` be a strongly
 continuous, irreducible unitary representation on a finite-dimensional space `V` in which the normal
@@ -110,10 +104,7 @@ theorem lintegral_normCoeffMod_sq_eq_div_finrank [FiniteDimensional ℂ V] (μ :
   let b := stdOrthonormalBasis ℂ V
   -- Parseval's identity for the vectors `π(g) v`.
   have hsum : ∑ i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ = μ Set.univ * ‖v‖ₑ ^ 2 := by
-    rw [← lintegral_finsetSum _ fun i _ ↦
-      (h.continuous_eNorm_normCoeffMod_sq hπ v (b i)).measurable, mul_comm, ← lintegral_const]
-    refine lintegral_congr fun x ↦ ?_
-    simpa [tsum_fintype] using h.tsum_eNorm_normCoeffMod_sq hu b.toHilbertBasis v x
+    simpa [tsum_fintype] using h.tsum_lintegral_normCoeffMod_sq (μ := μ) hu hπ b.toHilbertBasis v
   rcases eq_or_ne w 0 with rfl | hw
   · have h0 (x) : h.normCoeffMod v 0 x = 0 := by
       induction x using QuotientGroup.induction_on with

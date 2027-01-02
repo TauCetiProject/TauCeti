@@ -46,7 +46,8 @@ that are not unitary in `ModCenter/Essential.lean`.
 ## Main statements
 
 * `ContRepresentation.HasUnitaryCentralCharacter.tsum_eNorm_normCoeffMod_sq`: Parseval's identity
-  for the functions `normCoeffMod`.
+  for the functions `normCoeffMod`, integrated over `G ⧸ Z` in
+  `ContRepresentation.HasUnitaryCentralCharacter.tsum_lintegral_normCoeffMod_sq`.
 * `ContRepresentation.IsSquareIntegrableMod.of_surjective`,
   `ContRepresentation.Equiv.isSquareIntegrableMod_iff`: invariance under surjective intertwining
   maps and under equivalence.
@@ -159,6 +160,29 @@ theorem lintegral_normCoeffMod_sq_self_pos [TopologicalSpace G] [MeasurableSpace
   have hcont := h.continuous_eNorm_normCoeffMod_sq hπ v v
   exact (lintegral_pos_iff_support hcont.measurable).2 <| hcont.isOpen_support.measure_pos μ
     ⟨((1 : G) : G ⧸ Z), by rw [Function.mem_support, h.normCoeffMod_mk]; simpa using hv⟩
+
+/-- The sum of the integrals of `|⟪π(g) v, bᵢ⟫|²` over a Hilbert basis `b` is at most
+`μ(G ⧸ Z) ‖v‖²`. For a countable basis this is an equality, see
+`ContRepresentation.HasUnitaryCentralCharacter.tsum_lintegral_normCoeffMod_sq`. -/
+theorem tsum_lintegral_normCoeffMod_sq_le [TopologicalSpace G] [MeasurableSpace G]
+    [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} {ι : Type*} (hu : π.IsUnitary)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (b : HilbertBasis ι 𝕜 V) (v : V) :
+    ∑' i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ ≤ μ Set.univ * ‖v‖ₑ ^ 2 := by
+  refine CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ ?_
+  rw [← lintegral_finsetSum _ fun i _ ↦
+    (h.continuous_eNorm_normCoeffMod_sq hπ v (b i)).measurable, mul_comm, ← lintegral_const]
+  exact lintegral_mono fun x ↦
+    (sum_le_tsum s).trans_eq (h.tsum_eNorm_normCoeffMod_sq hu b v x)
+
+/-- **Parseval's identity, integrated over `G ⧸ Z`**: for a strongly continuous unitary
+representation and a countable Hilbert basis `b`, the sum of the integrals of `|⟪π(g) v, bᵢ⟫|²` is
+`μ(G ⧸ Z) ‖v‖²`. -/
+theorem tsum_lintegral_normCoeffMod_sq [TopologicalSpace G] [MeasurableSpace G]
+    [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} {ι : Type*} [Countable ι]
+    (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) (b : HilbertBasis ι 𝕜 V) (v : V) :
+    ∑' i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ = μ Set.univ * ‖v‖ₑ ^ 2 := by
+  rw [← lintegral_tsum fun i ↦ (h.continuous_eNorm_normCoeffMod_sq hπ v (b i)).aemeasurable]
+  simp only [h.tsum_eNorm_normCoeffMod_sq hu, lintegral_const, mul_comm]
 
 /-- Twisting by a character with values of absolute value one does not change the absolute values
 of the coefficients. -/

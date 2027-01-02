@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Continuous.Char.Twist
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -32,8 +32,8 @@ of `Z`.
 * `ContRepresentation.IsTopologicallyIrreducible.hasUnitaryCentralCharacter`: central subgroups act
   through unitary characters in topologically irreducible unitary representations on complex Hilbert
   spaces.
-* `ContRepresentation.IsTopologicallyIrreducible.exists_norm_eq_one_forall_apply_eq_smul_of_equiv`:
-  the same for an algebraic representation equivalent to such a representation.
+* `ContRepresentation.hasUnitaryCentralCharacter_iff_toRepresentation`: comparison with
+  `Representation.HasIotaUnitaryCentralCharacter` for the underlying algebraic representation.
 * `ContRepresentation.HasUnitaryCentralCharacter.inner_mul_inner_mul_right`,
   `ContRepresentation.HasUnitaryCentralCharacter.norm_inner_mul_right`: invariance under `Z`.
 
@@ -143,18 +143,15 @@ theorem IsTopologicallyIrreducible.hasUnitaryCentralCharacter {G V : Type*} [Gro
     rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 (hZ hz) g]
   exact ⟨c, fun v ↦ by simp [hc]⟩
 
-/-- If a representation `ρ` without any topology is equivalent to a topologically irreducible
-unitary representation on a complex Hilbert space, then central elements act in `ρ` by scalars of
-absolute value one. -/
-theorem IsTopologicallyIrreducible.exists_norm_eq_one_forall_apply_eq_smul_of_equiv {G V W : Type*}
-    [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-    {π : ContRepresentation ℂ G V} (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
-    [AddCommGroup W] [Module ℂ W] {ρ : Representation ℂ G W} (e : ρ.Equiv π.toRepresentation)
-    {z : G} (hz : z ∈ Subgroup.center G) : ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ w, ρ z w = c • w := by
-  obtain ⟨ψ, hψ⟩ := hirr.hasUnitaryCentralCharacter hu le_rfl
-  refine ⟨ψ ⟨z, hz⟩, CStarRing.norm_coe_unitary _, fun w ↦ e.injective ?_⟩
-  have h := e.toIntertwiningMap.isIntertwining _ _ z w
-  rw [toRepresentation_apply, hψ ⟨z, hz⟩] at h
-  simpa using h
+/-- A subgroup acts through a unitary character in a complex representation exactly when it does so
+in the underlying algebraic representation. -/
+theorem hasUnitaryCentralCharacter_iff_toRepresentation {G V : Type*} [Group G]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {π : ContRepresentation ℂ G V} {Z : Subgroup G} :
+    π.HasUnitaryCentralCharacter Z ↔
+      π.toRepresentation.HasIotaUnitaryCentralCharacter (RingHom.id ℂ) Z.subtype := by
+  rw [Representation.hasIotaUnitaryCentralCharacter_iff]
+  refine ⟨fun ⟨ψ, hψ⟩ ↦ ⟨Unitary.toUnits.comp ψ, hψ, fun z ↦ CStarRing.norm_coe_unitary (ψ z)⟩,
+    fun ⟨ω, hω, hω1⟩ ↦ ⟨((Units.coeHom ℂ).comp ω).codRestrict (unitary ℂ) fun z ↦
+      TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 (hω1 z), hω⟩⟩
 
 end ContRepresentation

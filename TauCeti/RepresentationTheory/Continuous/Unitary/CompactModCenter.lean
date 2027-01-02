@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
@@ -144,31 +145,35 @@ variable [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ G V}
 /-- **The unitary representations among the irreducible ones.** Let `G` be compact modulo its
 centre, and let `ρ` be an irreducible representation of dimension `n` with continuous matrix
 coefficients. Then `ρ` is equivalent to a continuous unitary representation on
-`EuclideanSpace ℂ (Fin n)` if and only if the centre of `G` acts by scalars of absolute value one.
+`EuclideanSpace ℂ (Fin n)` if and only if its central character is unitary.
 If `V` is infinite-dimensional, then `n = 0` and both sides are false. -/
 theorem exists_isUnitary_nonempty_equiv_iff (hirr : ρ.IsIrreducible)
     (hρ : ∀ (φ : Module.Dual ℂ V) v, Continuous fun g ↦ φ (ρ g v)) {n : ℕ}
     (hn : Module.finrank ℂ V = n) :
     (∃ π : ContRepresentation ℂ G (EuclideanSpace ℂ (Fin n)),
         Continuous π ∧ π.IsUnitary ∧ Nonempty (ρ.Equiv π.toRepresentation)) ↔
-      ∀ z ∈ Subgroup.center G, ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v := by
-  refine ⟨fun ⟨π, _, hu, ⟨e⟩⟩ z hz ↦ ?_, fun h ↦ ?_⟩
+      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center G).subtype := by
+  refine ⟨fun ⟨π, _, hu, ⟨e⟩⟩ ↦ ?_, fun h ↦ ?_⟩
   · have hirr' : π.IsTopologicallyIrreducible :=
       ContRepresentation.isTopologicallyIrreducible_iff_isIrreducible.2 (e.isIrreducible hirr)
-    exact hirr'.exists_norm_eq_one_forall_apply_eq_smul_of_equiv hu e hz
-  · have := hirr.finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul _ hρ h
-    exact ρ.exists_isUnitary_nonempty_equiv _ hρ h hn
+    exact e.hasIotaUnitaryCentralCharacter_iff.2 <|
+      ContRepresentation.hasUnitaryCentralCharacter_iff_toRepresentation.1 <|
+        hirr'.hasUnitaryCentralCharacter hu le_rfl
+  · have hc (z) (hz : z ∈ Subgroup.center G) : ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v :=
+      hasIotaUnitaryCentralCharacter_iff_forall_exists.1 h ⟨z, hz⟩
+    have := hirr.finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul _ hρ hc
+    exact ρ.exists_isUnitary_nonempty_equiv _ hρ hc hn
 
 /-- **The unitary representations among the irreducible smooth ones.** Let `G` be a group with
 continuous left translations that is compact modulo its centre, and let `ρ` be an irreducible smooth
 representation of dimension `n`. Then `ρ` is equivalent to a continuous unitary representation on
-`EuclideanSpace ℂ (Fin n)` if and only if the centre of `G` acts by scalars of absolute value one.
+`EuclideanSpace ℂ (Fin n)` if and only if its central character is unitary.
 If `V` is infinite-dimensional, then `n = 0` and both sides are false. -/
 theorem exists_isUnitary_nonempty_equiv_iff_of_isSmooth [ContinuousConstSMul G G] [ρ.IsSmooth]
     (hirr : ρ.IsIrreducible) {n : ℕ} (hn : Module.finrank ℂ V = n) :
     (∃ π : ContRepresentation ℂ G (EuclideanSpace ℂ (Fin n)),
         Continuous π ∧ π.IsUnitary ∧ Nonempty (ρ.Equiv π.toRepresentation)) ↔
-      ∀ z ∈ Subgroup.center G, ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v :=
+      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center G).subtype :=
   hirr.exists_isUnitary_nonempty_equiv_iff
     (fun φ v ↦ ((ρ.isLocallyConstant_orbit v).comp φ).continuous) hn
 

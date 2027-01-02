@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 public import TauCeti.RepresentationTheory.Smooth.Basic
@@ -155,15 +156,15 @@ end ContRepresentation.IsTopologicallyIrreducible
 include K in
 /-- **The unitary representations among the irreducible smooth representations of the units of a
 division algebra.** An irreducible smooth complex representation `ρ` of `Dˣ`, of dimension `n`, is
-equivalent to a continuous unitary representation on `EuclideanSpace ℂ (Fin n)` if and only if the
-centre of `Dˣ` acts by scalars of absolute value one. The dimension is finite by
+equivalent to a continuous unitary representation on `EuclideanSpace ℂ (Fin n)` if and only if its
+central character is unitary. The dimension is finite by
 `Representation.finiteDimensional_of_isIrreducible_of_isSmooth_units`. -/
 theorem Representation.IsIrreducible.exists_isUnitary_nonempty_equiv_units_iff [AddCommGroup V]
     [Module ℂ V] {ρ : Representation ℂ Dˣ V} [ρ.IsSmooth] (hirr : ρ.IsIrreducible) {n : ℕ}
     (hn : Module.finrank ℂ V = n) :
     (∃ π : ContRepresentation ℂ Dˣ (EuclideanSpace ℂ (Fin n)),
         Continuous π ∧ π.IsUnitary ∧ Nonempty (ρ.Equiv π.toRepresentation)) ↔
-      ∀ z ∈ Subgroup.center Dˣ, ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v := by
+      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center Dˣ).subtype := by
   have := IsModuleTopology.isTopologicalRing K D
   have := TauCeti.compactSpace_units_quotient_center K D
   exact hirr.exists_isUnitary_nonempty_equiv_iff_of_isSmooth hn

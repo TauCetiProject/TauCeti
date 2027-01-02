@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Unitary central characters at a complex embedding
@@ -33,6 +34,8 @@ a character `ω` with `|ι (ω z)| = 1` for all `z`. For `E = ℂ` and `ι = Rin
 
 * `Representation.hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul`: if `Z` acts on a
   nonzero representation through `ω`, the condition says that `|ι (ω z)| = 1` for all `z`.
+* `Representation.hasIotaUnitaryCentralCharacter_iff_forall_exists`: the condition says that every
+  element of `Z` acts by a scalar whose image under `ι` has absolute value `1`.
 * `Representation.HasIotaUnitaryCentralCharacter.of_surjective`,
   `Representation.HasIotaUnitaryCentralCharacter.of_injective`: the condition passes to quotients
   and to subrepresentations.
@@ -86,6 +89,22 @@ theorem hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul [Nontrivial V
   refine ⟨fun ⟨ω', hω', h⟩ z ↦ ?_, fun h ↦ ⟨ω, hω, h⟩⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   rw [smul_left_injective E hv ((hω z v).symm.trans (hω' z v)), h]
+
+/-- The central character is `ι`-unitary exactly when every element of `Z` acts by a scalar `c` with
+`|ι c| = 1`: these scalars form a character. -/
+theorem hasIotaUnitaryCentralCharacter_iff_forall_exists : HasIotaUnitaryCentralCharacter ι ρ ζ ↔
+    ∀ z, ∃ c : E, ‖ι c‖ = 1 ∧ ∀ v, ρ (ζ z) v = c • v := by
+  refine ⟨fun ⟨ω, hω, hω1⟩ z ↦ ⟨ω z, hω1 z, hω z⟩, fun h ↦ ?_⟩
+  cases subsingleton_or_nontrivial V with
+  | inl _ => exact hasIotaUnitaryCentralCharacter_of_subsingleton
+  | inr _ =>
+    choose c hc1 hc using h
+    have h0 (z : Z) : c z ≠ 0 := fun h0 ↦ by simpa [h0] using hc1 z
+    exact ⟨
+      { toFun z := Units.mk0 (c z) (h0 z)
+        map_one' := Units.ext (map_one_of_forall_apply_eq_smul (ρ.comp ζ) hc)
+        map_mul' z z' := Units.ext (map_mul_of_forall_apply_eq_smul (ρ.comp ζ) hc z z') },
+      hc, hc1⟩
 
 /-- An `ι`-unitary central character passes to quotients. -/
 theorem HasIotaUnitaryCentralCharacter.of_surjective (h : HasIotaUnitaryCentralCharacter ι ρ ζ)
