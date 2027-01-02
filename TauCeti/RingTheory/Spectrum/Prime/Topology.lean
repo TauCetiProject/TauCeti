@@ -73,6 +73,11 @@ complement `(zeroLocus s)ᶜ` (`PrimeSpectrum.eq_compl_zeroLocus_of_iff_exists_n
 A reduced commutative ring whose prime spectrum is irreducible is a domain
 (`PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace`), the converse of Mathlib's instance
 `PrimeSpectrum.irreducibleSpace`.
+
+In a commutative semiring of Krull dimension at most zero every prime ideal is maximal, so the prime
+spectrum is a `T₁` space. Hence basic open sets are closed
+(`PrimeSpectrum.isClopen_basicOpen_of_krullDimLE_zero`), and the spectrum is totally separated
+(`PrimeSpectrum.totallySeparatedSpace_of_krullDimLE_zero`).
 -/
 
 public section
@@ -426,5 +431,30 @@ theorem maximalIdeal_le_asIdeal_iff [IsLocalRing R] (x : PrimeSpectrum R) :
   rw [PrimeSpectrum.ext_iff, closedPoint]
   exact ⟨fun h ↦ ((maximalIdeal.isMaximal R).eq_of_le x.isPrime.ne_top h).symm,
     fun h ↦ h.symm.le⟩
+
+section KrullDimLEZero
+
+variable [Ring.KrullDimLE 0 R]
+
+/-- In the spectrum of a commutative semiring of Krull dimension at most zero, basic open sets are
+closed. -/
+theorem isClopen_basicOpen_of_krullDimLE_zero (a : R) :
+    IsClopen (basicOpen a : Set (PrimeSpectrum R)) := by
+  have : T1Space (PrimeSpectrum R) :=
+    ⟨fun p ↦ (isClosed_singleton_iff_isMaximal p).mpr inferInstance⟩
+  refine ⟨?_, isOpen_basicOpen⟩
+  -- the basic open set is the image of the spectrum of a localization
+  rw [← localization_away_comap_range (Localization.Away a) a]
+  exact isClosed_range_of_stableUnderSpecialization _ fun _ _ h hp ↦ h.eq ▸ hp
+
+/-- The spectrum of a commutative semiring of Krull dimension at most zero is totally separated. -/
+instance totallySeparatedSpace_of_krullDimLE_zero : TotallySeparatedSpace (PrimeSpectrum R) :=
+  have : ZeroDimensionalSpace (PrimeSpectrum R) :=
+    .of_isTopologicalBasis (by
+      rintro _ ⟨a, rfl⟩
+      exact isClopen_basicOpen_of_krullDimLE_zero a) isTopologicalBasis_basic_opens
+  inferInstance
+
+end KrullDimLEZero
 
 end PrimeSpectrum

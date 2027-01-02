@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
-import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 
 /-!
@@ -126,25 +125,12 @@ lemma comp (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (f ≫ g) :=
 end IsIsogeny
 
 /-- A homomorphism of abelian varieties is an isogeny exactly when its base change along a field
-extension is an isogeny. Finiteness descends by
-`IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact`. -/
+extension is an isogeny. -/
 @[simp high]
 lemma isIsogeny_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
     (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) ↔ IsIsogeny f := by
-  rw [isIsogeny_iff, isIsogeny_iff]
-  let P : MorphismProperty Scheme.{u} := @IsFinite ⊓ @Surjective
-  let Q : MorphismProperty Scheme.{u} := @Surjective ⊓ @Flat ⊓ @QuasiCompact
-  have : P.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
-  have : P.DescendsAlong Q :=
-    MorphismProperty.DescendsAlong.inf (P := @IsFinite) (W := @Surjective)
-  have : (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
-    MorphismProperty.IsStableUnderBaseChange.inf
-  have : Q.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
-  have hcover : Q (B.baseChangeπ L) :=
-    Q.of_isPullback (isPullback_baseChangeπ B L).flip
-      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
-  exact MorphismProperty.iff_of_isPullback (P := P) (Q := Q)
-    (isPullback_toSchemeHom_baseChange f L) hcover
+  rw [isIsogeny_iff, isIsogeny_iff, isFinite_toSchemeHom_baseChange_iff,
+    property_toSchemeHom_baseChange_iff f L @Surjective]
 
 /-- Extending the ground field preserves isogenies. -/
 lemma IsIsogeny.baseChange {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsogeny f)

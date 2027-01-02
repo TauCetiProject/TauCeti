@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.QuasiFinite.Height
 
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -40,12 +41,19 @@ of the chart is mapped into a hypersurface.
   locally of finite type is locally quasi-finite.
 * `AlgebraicGeometry.IsSeparated.of_locallyQuasiFinite_of_discreteTopology`: a locally quasi-finite
   morphism to a scheme with discrete underlying space is separated.
+* `AlgebraicGeometry.Scheme.Hom.totallyDisconnectedSpace_of_locallyQuasiFinite`: the source of a
+  locally quasi-finite morphism to a totally disconnected scheme is totally disconnected.
 * `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage`: a proper morphism is
   quasi-finite at points lying over an affine open whose inverse image is affine.
 * `AlgebraicGeometry.Scheme.Hom.QuasiFiniteAt.finite_residueField`: the residue field extension
   at a point where a morphism is quasi-finite is finite;
   `AlgebraicGeometry.Scheme.Hom.finite_residueField` is the instance for a locally
   quasi-finite morphism.
+* `AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_locallyQuasiFinite`: `K(X)` is finite
+  over `K(Y)` for a locally quasi-finite dominant morphism of irreducible schemes, if the local ring
+  `K(Y)` is Artinian, for instance if `Y` is integral. It is enough that the morphism be
+  quasi-finite at the generic point
+  (`AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_quasiFiniteAt`).
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_locallyQuasiFinite`: a point over a closed
@@ -137,6 +145,13 @@ instance (priority := low) LocallyQuasiFinite.of_formallyUnramified {X Y : Schem
   algebraize [(f.appLE U V e).hom]
   exact RingHom.quasiFinite_algebraMap.mpr inferInstance
 
+/-- The source of a locally quasi-finite morphism to a totally disconnected scheme is totally
+disconnected, since the fibres are discrete. -/
+theorem Scheme.Hom.totallyDisconnectedSpace_of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] [TotallyDisconnectedSpace Y] : TotallyDisconnectedSpace X :=
+  .of_isTotallyDisconnected_preimage_singleton f.continuous fun y ↦
+    (f.isDiscrete_preimage_singleton y).isTotallyDisconnected
+
 /-- A locally quasi-finite morphism to a scheme with discrete underlying space, for instance to the
 spectrum of a field, is separated: its source and the fibre product of two copies of the source are
 discrete too. -/
@@ -182,6 +197,33 @@ instance Scheme.Hom.finite_residueField {X Y : Scheme.{u}} (f : X ⟶ Y)
     letI := (f.residueFieldMap x).hom.toAlgebra
     Module.Finite (Y.residueField (f x)) (X.residueField x) :=
   (f.quasiFiniteAt x).finite_residueField
+
+/-- Let `f : X ⟶ Y` be a dominant morphism of irreducible schemes that is quasi-finite at the
+generic point, and suppose that the local ring `K(Y)` of `Y` at its generic point is Artinian, for
+instance that `Y` is integral or locally Noetherian. Then the pullback `f^* : K(Y) → K(X)` of germs
+at the generic points is finite. -/
+theorem Scheme.Hom.finite_functionFieldMap_of_quasiFiniteAt {X Y : Scheme.{u}} [IrreducibleSpace X]
+    [IrreducibleSpace Y] [IsArtinianRing Y.functionField] (f : X ⟶ Y) [IsDominant f]
+    (hf : f.QuasiFiniteAt (genericPoint X)) : f.functionFieldMap.hom.Finite := by
+  have h : f.functionFieldMap.hom.QuasiFinite := by
+    rw [← f.stalkCongr_hom_stalkMap_genericPoint, CommRingCat.hom_comp]
+    exact RingHom.QuasiFinite.comp hf (.of_finite (.of_surjective _
+      (ConcreteCategory.bijective_of_isIso _).2))
+  let := f.functionFieldMap.hom.toAlgebra
+  have : Algebra.QuasiFinite Y.functionField X.functionField :=
+    RingHom.quasiFinite_algebraMap.mp (by rwa [RingHom.algebraMap_toAlgebra])
+  have h' := RingHom.finite_algebraMap.mpr (Module.Finite.of_quasiFinite (R := Y.functionField)
+    (S := X.functionField))
+  rwa [RingHom.algebraMap_toAlgebra] at h'
+
+/-- Let `f : X ⟶ Y` be a locally quasi-finite dominant morphism of irreducible schemes, for instance
+a finite one, and suppose that the local ring `K(Y)` of `Y` at its generic point is Artinian, for
+instance that `Y` is integral. Then the pullback `f^* : K(Y) → K(X)` of germs at the generic points
+is finite. -/
+theorem Scheme.Hom.finite_functionFieldMap_of_locallyQuasiFinite {X Y : Scheme.{u}}
+    [IrreducibleSpace X] [IrreducibleSpace Y] [IsArtinianRing Y.functionField] (f : X ⟶ Y)
+    [IsDominant f] [LocallyQuasiFinite f] : f.functionFieldMap.hom.Finite :=
+  f.finite_functionFieldMap_of_quasiFiniteAt (f.quasiFiniteAt _)
 
 /-- A quasi-compact scheme with a separated, locally quasi-finite morphism locally of finite type
 to an affine scheme is quasi-affine (a consequence of Zariski's main theorem). -/

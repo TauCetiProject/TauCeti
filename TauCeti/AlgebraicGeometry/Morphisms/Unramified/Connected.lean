@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.EqualizerCarrier
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 
@@ -23,18 +23,20 @@ connected, `f` and `g` are therefore equal as soon as they agree on one nonempty
 `W ⟶ X`, for instance at one residue field point of `X`
 (`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). In particular a
 connected separated unramified scheme with a section is the base
-(`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). More generally,
-uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial
-open and closed subset stable under `φ`
+(`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). Also, lifts of a point
+with values in a separably closed field `Ω` along an unramified morphism, separated or not, do not
+change when they are pulled back to a connected scheme over `Ω`
+(`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_connectedSpace_of_formallyUnramified`). Hence the
+points of an unramified scheme with values in `Ω` do not change when `Ω` is replaced by an
+`Ω`-algebra with connected spectrum
+(`CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed`).
+
+More generally, uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has
+no nontrivial open and closed subset stable under `φ`
 (`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`), since the subset where `f`
 and `g` agree is stable. Under a cancellation hypothesis, this subset is also stable for morphisms
 commuting with `φ` and an endomorphism of `Y`
 (`TauCeti.AlgebraicGeometry.preimage_eq_self_of_forall_comp_eq_iff_range_subset`).
-
-The equalizer is open also if `s` is not separated. Therefore the points of an unramified scheme,
-separated or not, with values in a separably closed field `Ω` do not change when `Ω` is replaced by
-an `Ω`-algebra with connected spectrum
-(`CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed`).
 
 ## References
 
@@ -114,56 +116,6 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
   ext_of_comp_eq_self_of_formallyUnramified (φ := 𝟙 X) (fun _ hE _ ↦ isClopen_iff.mp hE) s h
     (Category.id_comp f) (Category.id_comp g) q hq
 
-/-- **The points of an unramified `K`-scheme do not change beyond a separably closed field.** Let
-`X` be unramified and locally of finite type over `Spec K`, for example étale, and let `τ : Ω → M`
-be a homomorphism of `K`-algebras from a separably closed field `Ω` to a ring `M` with connected
-spectrum, for example a domain. Then the map `X(Ω) → X(M)` is bijective. For a field `M` this is
-`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`. -/
-theorem _root_.CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed {K Ω M : Type u}
-    [CommRing K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω] [CommRing M] [Algebra K M]
-    [ConnectedSpace (Spec (.of M))] (X : Over (Spec (.of K))) [FormallyUnramified X.hom]
-    [LocallyOfFiniteType X.hom] (τ : Ω →ₐ[K] M) :
-    Function.Bijective fun P : X.AlgPoints Ω ↦ (specOverMap τ ≫ P : X.AlgPoints M) := by
-  let j (p : PrimeSpectrum M) : M →ₐ[K] p.asIdeal.ResidueField := IsScalarTower.toAlgHom K M _
-  have h (p : PrimeSpectrum M) : Function.Bijective fun P : X.AlgPoints Ω ↦
-      (specOverMap (j p) ≫ specOverMap τ ≫ P : X.AlgPoints p.asIdeal.ResidueField) := by
-    simpa only [Over.homMk_eta, specOverMap_comp, Category.assoc] using
-      bijective_homMk_comp_of_formallyUnramified X (specOverMap ((j p).comp τ)).left
-        (Spec.algebraMap K Ω) (Over.w (specOverMap ((j p).comp τ)))
-  let p₀ : PrimeSpectrum M := Classical.arbitrary (Spec (.of M))
-  refine ⟨fun P Q hPQ ↦ (h p₀).injective congr(specOverMap (j p₀) ≫ $hPQ), fun Q ↦ ?_⟩
-  -- `P p` is the point in `Ω` that agrees with `Q` at `p`.
-  choose P hP using fun p ↦ (h p).surjective (specOverMap (j p) ≫ Q)
-  -- A point `R` in `Ω` agrees with `Q` on an open subset `E R`, on which `P` has the value `R`.
-  let E (R : X.AlgPoints Ω) : Set (PrimeSpectrum M) :=
-    Set.range (equalizer.ι (specOverMap τ ≫ R) Q).left
-  have hE (R : X.AlgPoints Ω) : IsOpen (E R) :=
-    (equalizer.ι (specOverMap τ ≫ R) Q).left.isOpenEmbedding.isOpen_range
-  have hPE (R : X.AlgPoints Ω) : P ⁻¹' {R} = E R := by
-    ext p
-    have hp : Set.range (specOverMap (j p)).left = {p} := by
-      rw [specOverMap_left, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom,
-        funext (Spec.map_apply _)]
-      exact PrimeSpectrum.residueField_comap p
-    have hEp : (specOverMap (j p)).left ≫ (specOverMap τ ≫ R).left =
-        (specOverMap (j p)).left ≫ Q.left ↔ p ∈ E R :=
-      (comp_left_eq_iff_range_subset_equalizer _ Q _).trans <|
-        ⟨fun H ↦ H (hp ▸ Set.mem_singleton p),
-          fun H ↦ hp.subset.trans (Set.singleton_subset_iff.2 H)⟩
-    refine Iff.trans ⟨?_, fun hR ↦ (h p).injective ((hP p).trans (Over.OverMorphism.ext hR.symm))⟩
-      hEp
-    rintro rfl
-    exact congr(($(hP p)).left)
-  have : PreconnectedSpace (PrimeSpectrum M) :=
-    inferInstanceAs (PreconnectedSpace (Spec (.of M)))
-  have hconst : IsLocallyConstant P := IsLocallyConstant.iff_isOpen_fiber.2 fun R ↦ hPE R ▸ hE R
-  have huniv : E (P p₀) = Set.univ := by
-    rw [← hPE]
-    exact Set.eq_univ_of_forall fun p ↦ hconst.apply_eq_of_preconnectedSpace p p₀
-  refine ⟨P p₀, Over.OverMorphism.ext ?_⟩
-  simpa using (comp_left_eq_iff_range_subset_equalizer (specOverMap τ ≫ P p₀) Q (𝟙 _)).2
-    ((Set.subset_univ _).trans huniv.symm.subset)
-
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -182,4 +134,59 @@ theorem isIso_of_preconnectedSpace_of_comp_eq_id [PreconnectedSpace X] (f : X �
   · exact ⟨σ, ext_of_preconnectedSpace_of_formallyUnramified f (by simp [hσ]) σ
       (by simp [reassoc_of% hσ]), hσ⟩
 
+/-- **Lifts of a separably closed point along an unramified morphism do not change when they are
+pulled back to a connected scheme.** Let `f : X ⟶ Y` be formally unramified and locally of finite
+type (for instance étale), `s : Spec Ω ⟶ Y` with `Ω` separably closed and `φ : T ⟶ Spec Ω` with `T`
+connected. Then `u ↦ φ ≫ u` is a bijection from the lifts of `s` to `X` onto the lifts of `φ ≫ s`.
+Here `T` need not be reduced and `f` need not be separated. For `T` the spectrum of a field this is
+`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`. -/
+theorem bijective_comp_of_connectedSpace_of_formallyUnramified (f : X ⟶ Y) [FormallyUnramified f]
+    [LocallyOfFiniteType f] {Ω : Type u} [Field Ω] [IsSepClosed Ω] {T : Scheme.{u}}
+    [ConnectedSpace T] (φ : T ⟶ Spec (.of Ω)) (s : Spec (.of Ω) ⟶ Y) :
+    Function.Bijective fun u : {u : Spec (.of Ω) ⟶ X // u ≫ f = s} ↦
+      (⟨φ ≫ u.val, by simp [u.property]⟩ : {v : T ⟶ X // v ≫ f = φ ≫ s}) := by
+  -- restrict to the residue field at a point of `T`
+  let i : Spec (.of (T.residueField (Classical.arbitrary T))) ⟶ T := T.fromSpecResidueField _
+  have hb := f.bijective_comp_of_formallyUnramified (i ≫ φ) s
+  refine ⟨fun u v h ↦ hb.injective (Subtype.ext ?_), fun ⟨v, hv⟩ ↦ ?_⟩
+  · simpa only [Category.assoc] using congr(i ≫ ($h).val)
+  obtain ⟨⟨u, hu⟩, hu'⟩ := hb.surjective ⟨i ≫ v, by rw [Category.assoc, Category.assoc, hv]⟩
+  have hiu : i ≫ φ ≫ u = i ≫ v := by simpa only [Category.assoc] using congrArg Subtype.val hu'
+  -- `φ ≫ u` and `v` are morphisms into the fibre of `f` over `s`, which is separated over `Spec Ω`
+  have : FormallyUnramified (pullback.snd f s) :=
+    MorphismProperty.of_isPullback (P := @FormallyUnramified.{u}) (.of_hasPullback f s) ‹_›
+  have : IsSeparated (pullback.snd f s) := .of_locallyQuasiFinite_of_discreteTopology _
+  have h : pullback.lift (φ ≫ u) φ (by rw [Category.assoc, hu]) = pullback.lift v φ hv :=
+    ext_of_preconnectedSpace_of_formallyUnramified (pullback.snd f s) (by simp) i
+      (by ext1 <;> simp [hiu])
+  exact ⟨⟨u, hu⟩, Subtype.ext (by simpa using congr($h ≫ pullback.fst f s))⟩
+
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over
+
+open TauCeti.AlgebraicGeometry
+
+/-- **The points of an unramified `K`-scheme do not change beyond a separably closed field.** Let
+`X` be unramified and locally of finite type over `Spec K`, for example étale, and let `τ : Ω → M`
+be a homomorphism of `K`-algebras from a separably closed field `Ω` to a ring `M` with connected
+spectrum, for example a domain. Then the map `X(Ω) → X(M)` is bijective. This is
+`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_connectedSpace_of_formallyUnramified` for the
+structure morphism of `X`, stated for schemes over `Spec K`. For a field `M` it is
+`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`. -/
+theorem specOverMap_comp_bijective_of_isSepClosed {K Ω M : Type u}
+    [CommRing K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω] [CommRing M] [Algebra K M]
+    [ConnectedSpace (Spec (.of M))] (X : Over (Spec (.of K))) [FormallyUnramified X.hom]
+    [LocallyOfFiniteType X.hom] (τ : Ω →ₐ[K] M) :
+    Function.Bijective fun P : X.AlgPoints Ω ↦ (specOverMap τ ≫ P : X.AlgPoints M) := by
+  have hb := X.hom.bijective_comp_of_connectedSpace_of_formallyUnramified (T := Spec (.of M))
+    (specOverMap τ).left (Spec.algebraMap K Ω)
+  refine ⟨fun P Q h ↦ Over.OverMorphism.ext ?_, fun Q ↦ ?_⟩
+  · exact congrArg Subtype.val <| hb.injective (a₁ := ⟨P.left, by simp⟩) (a₂ := ⟨Q.left, by simp⟩)
+      (Subtype.ext <| by simpa using congrArg CommaMorphism.left h)
+  · obtain ⟨⟨l, hl⟩, h⟩ :=
+      hb.surjective ⟨Q.left, by simpa using (Over.w (specOverMap τ)).symm⟩
+    exact ⟨Over.homMk l (by simpa using hl), Over.OverMorphism.ext <| by
+      simpa using congrArg Subtype.val h⟩
+
+end CategoryTheory.Over

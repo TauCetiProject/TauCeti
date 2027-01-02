@@ -42,6 +42,8 @@ particular it is countable.
   underlying element of the ambient field.
 * `RingEquiv.coe_subfieldCongr_apply`: `RingEquiv.subfieldCongr` keeps the underlying element
   of the ambient field.
+* `RingHom.algebraMap_fieldRange_comp_rangeRestrictField`: a homomorphism to a field is its
+  corestriction to its image followed by the inclusion of the image.
 * `RingHom.botSubfieldEquiv_apply_coe`: the induced prime-subfield equivalence acts by the
   original homomorphism on underlying elements.
 * `Subfield.subsingleton_subfield_bot`: the prime subfield is a prime field, its only subfield
@@ -133,6 +135,13 @@ noncomputable def RingHom.botSubfieldEquiv {K L : Type*} [DivisionRing K] [Divis
         congrArg (Subfield.map f) (Subfield.fieldRange_subtype _)
       _ = ⊥ := Subfield.map_bot f
   g.rangeRestrictFieldEquiv.trans (RingEquiv.subfieldCongr hrange)
+
+/-- A homomorphism `f : K →+* L` of fields is its corestriction to the image `f K` followed by the
+structure map of `L` as an algebra over `f K`. -/
+@[simp]
+theorem RingHom.algebraMap_fieldRange_comp_rangeRestrictField {K L : Type*} [DivisionRing K]
+    [Field L] (f : K →+* L) : (algebraMap f.fieldRange L).comp f.rangeRestrictField = f :=
+  RingHom.ext fun x ↦ by simp [Subfield.algebraMap_ofSubfield]
 
 /-- The prime-subfield equivalence induced by `f` acts by `f` on underlying elements. -/
 @[simp]
