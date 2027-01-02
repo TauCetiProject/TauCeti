@@ -251,19 +251,9 @@ lemma lineHomotopy_self : lineHomotopy f f = 𝔸(ULift.{u} (Fin 1); X) ↘ X �
 @[reassoc]
 lemma map_lineHomotopy (h : Y ⟶ X) :
     map (ULift.{u} (Fin 1)) h ≫ lineHomotopy f g = lineHomotopy (h ≫ f) (h ≫ g) := by
-  have H (x : Γ(X, ⊤)) : (map (ULift.{u} (Fin 1)) h).appTop
-      ((𝔸(ULift.{u} (Fin 1); X) ↘ X).appTop x) =
-        (𝔸(ULift.{u} (Fin 1); Y) ↘ Y).appTop (h.appTop x) := by
-    simp only [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, map_over]
   refine hom_ext (by simp) fun j ↦ ?_
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, lineHomotopy_appTop_coord, map_add,
-    map_mul, map_sub, map_one, map_appTop_coord, H]
-
-/-- A section of an affine space pulls the functions from the base back to themselves. -/
-private lemma homOfVector_id_appTop_over_appTop (c : σ → Γ(X, ⊤)) (x : Γ(X, ⊤)) :
-    (homOfVector (𝟙 X) c).appTop ((𝔸(σ; X) ↘ X).appTop x) = x := by
-  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, homOfVector_over, Scheme.Hom.id_appTop,
-    CommRingCat.id_apply]
+    map_mul, map_sub, map_one, map_appTop_coord, map_appTop_over_appTop]
 
 /-- The straight-line homotopy starts at `f`. -/
 @[reassoc (attr := simp)]
@@ -271,7 +261,8 @@ lemma homOfVector_zero_lineHomotopy :
     homOfVector (𝟙 X) (fun _ ↦ 0) ≫ lineHomotopy f g = f := by
   refine hom_ext (by simp) fun j ↦ ?_
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, lineHomotopy_appTop_coord, map_add,
-    map_mul, map_sub, map_one, homOfVector_appTop_coord, homOfVector_id_appTop_over_appTop]
+    map_mul, map_sub, map_one, homOfVector_appTop_coord, homOfVector_appTop_over_appTop,
+    Scheme.Hom.id_appTop, CommRingCat.id_apply]
   ring
 
 variable {f g} in
@@ -282,7 +273,8 @@ lemma homOfVector_one_lineHomotopy (h : f ≫ 𝔸(σ; S) ↘ S = g ≫ 𝔸(σ;
     homOfVector (𝟙 X) (fun _ ↦ 1) ≫ lineHomotopy f g = g := by
   refine hom_ext (by simp [h]) fun j ↦ ?_
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, lineHomotopy_appTop_coord, map_add,
-    map_mul, map_sub, map_one, homOfVector_appTop_coord, homOfVector_id_appTop_over_appTop]
+    map_mul, map_sub, map_one, homOfVector_appTop_coord, homOfVector_appTop_over_appTop,
+    Scheme.Hom.id_appTop, CommRingCat.id_apply]
   ring
 
 instance (B : Scheme.{u}) [S.Over B] [X.Over B] [f.IsOver B] : (lineHomotopy f g).IsOver B where

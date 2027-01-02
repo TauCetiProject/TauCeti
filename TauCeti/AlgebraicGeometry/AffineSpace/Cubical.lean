@@ -361,8 +361,7 @@ lemma map_appTop_cubeFaceEquation (i : Fin (n + 1)) (a : Γ(T, ⊤)) (f : S ⟶ 
     (map (ULift.{u} (Fin (n + 1))) f).appTop (cubeFaceEquation T i a) =
       cubeFaceEquation S i (f.appTop a) := by
   rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, map_appTop_coord,
-    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, map_over, Scheme.Hom.comp_appTop,
-    CommRingCat.comp_apply]
+    map_appTop_over_appTop]
 
 /-- Let `s` be a section of the projection forgetting the coordinate `x_i`. A morphism to the cube
 factors through `s`, by forgetting that coordinate, if the equation of `s` vanishes along it: this

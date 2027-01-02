@@ -448,9 +448,8 @@ the single preimage `j` under the map of vertices. -/
 lemma map_simplexMap_appTop_mixedSimplexCoord_of_iff (σ : Type u) {φ : Fin (m + 1) → Fin (n + 1)}
     {i : Fin (n + 1)} {j : Fin (m + 1)} (h : ∀ l, φ l = i ↔ l = j) :
     (map σ (simplexMap S φ)).appTop (mixedSimplexCoord σ S n i) = mixedSimplexCoord σ S m j := by
-  rw [mixedSimplexCoord_def, mixedSimplexCoord_def,
-    ← simplexMap_appTop_simplexCoord_of_iff (S := S) h, ← CommRingCat.comp_apply,
-    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, map_over]
+  rw [mixedSimplexCoord_def, mixedSimplexCoord_def, map_appTop_over_appTop,
+    simplexMap_appTop_simplexCoord_of_iff h]
 
 /-- For affine spaces over the simplex, the face opposite to the vertex `i` is cut out by the
 pullback of the barycentric coordinate `t_i`. -/

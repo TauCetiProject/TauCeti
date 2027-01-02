@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Homotopy
 public import TauCeti.AlgebraicTopology.CubicalModule.Normalized
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # Cubical homotopies
@@ -154,34 +155,26 @@ private def normalizedHomotopyHom (n : ℕ) :
 
 /-- A cubical homotopy induces a **chain homotopy** between the maps of normalized complexes. -/
 def normalizedComplexHomotopy :
-    Homotopy (normalizedComplexFunctor.map φ) (normalizedComplexFunctor.map ψ) where
-  hom i j := if h : i + 1 = j then
-    H.normalizedHomotopyHom i ≫ eqToHom (congrArg (normalizedComplexFunctor.obj B).X h) else 0
-  zero _ _ h := dite_eq_right h
-  comm n := by
-    rw [Homotopy.prevD_chainComplex, dite_eq_left rfl, eqToHom_refl, Category.comp_id]
-    -- In both cases `ModuleCat.hom_comp` does not rewrite the composites of `ofHom`s: their terms
-    -- are `A.normalizedComplex.X _`, equal to `ModuleCat.of R (A.normalized _)` only by unfolding.
-    cases n with
-    | zero =>
-      rw [Homotopy.dNext_zero_chainComplex, zero_add,
-        show (normalizedComplexFunctor.obj B).d (0 + 1) 0 = _ from B.normalizedComplex_d 0]
+    Homotopy (normalizedComplexFunctor.map φ) (normalizedComplexFunctor.map ψ) :=
+  -- In both identities `ModuleCat.hom_comp` does not rewrite the composites of `ofHom`s: their terms
+  -- are `A.normalizedComplex.X _`, equal to `ModuleCat.of R (A.normalized _)` only by unfolding.
+  Homotopy.equivSubZero.symm <| Homotopy.mkChainComplex _ H.normalizedHomotopyHom
+    (by
+      rw [show (normalizedComplexFunctor.obj B).d 1 0 = _ from B.normalizedComplex_d 0]
       refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext ?_)
-      exact sub_eq_iff_eq_add.mp (H.normalizedBoundary_normalizedHomotopy_zero x).symm
-    | succ n =>
-      rw [Homotopy.dNext_succ_chainComplex, dite_eq_left rfl, eqToHom_refl, Category.comp_id,
-        show (normalizedComplexFunctor.obj A).d (n + 1) n = _ from A.normalizedComplex_d n,
-        show (normalizedComplexFunctor.obj B).d (n + 1 + 1) (n + 1) = _ from
+      exact (H.normalizedBoundary_normalizedHomotopy_zero x).symm)
+    fun n ↦ by
+      rw [show (normalizedComplexFunctor.obj A).d (n + 1) n = _ from A.normalizedComplex_d n,
+        show (normalizedComplexFunctor.obj B).d (n + 2) (n + 1) = _ from
           B.normalizedComplex_d (n + 1)]
       refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext ?_)
-      exact (sub_eq_iff_eq_add.mp (H.normalizedBoundary_normalizedHomotopy_succ n x).symm).trans
-        (congrArg (· + _) (add_comm _ _))
+      exact (H.normalizedBoundary_normalizedHomotopy_succ n x).symm.trans (add_comm _ _)
 
 @[simp]
 theorem normalizedComplexHomotopy_hom_apply (n : ℕ) (x : A.normalized n) :
     H.normalizedComplexHomotopy.hom n (n + 1) x = H.normalizedHomotopy n x := by
   have : H.normalizedComplexHomotopy.hom n (n + 1) = H.normalizedHomotopyHom n :=
-    (dite_eq_left rfl).trans (Category.comp_id _)
+    Homotopy.mkChainComplex_hom_succ ..
   rw [this]
   -- The two sides differ only in the module instances on the carrier of `ModuleCat.of`.
   rfl

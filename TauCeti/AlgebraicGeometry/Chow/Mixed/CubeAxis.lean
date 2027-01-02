@@ -76,8 +76,8 @@ variable [IsLocallyNoetherian X]
 
 namespace IsAdmissibleMixedSupport
 
-/-- The bound on dimensions in `Chow.IsAdmissibleMixedSupport.preimage_cubeHomotopy_faceHomotopy`,
-for the whole cube. -/
+/-- The bound on dimensions, for the whole cube, in
+`Chow.IsAdmissibleMixedSupport.isAdmissibleCubeSupport_preimage_cubeHomotopy_faceHomotopy`. -/
 private lemma exists_height_le_of_cubeHomotopy_faceHomotopy_mem
     {W : Set 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin (l + 1)); X))}
     (hW : IsAdmissibleMixedSupport X j n (l + 1) W)
@@ -112,7 +112,7 @@ private lemma exists_height_le_of_cubeHomotopy_faceHomotopy_mem
 /-- The inverse image of an admissible support in the `n`-cube over the `(l + 1)`-simplex, under the
 homotopy between the faces opposite to the vertices `1` and `0`, is an admissible support in the
 `(n + 1)`-cube over the `l`-simplex. -/
-lemma preimage_cubeHomotopy_faceHomotopy
+lemma isAdmissibleCubeSupport_preimage_cubeHomotopy_faceHomotopy
     {W : Set 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin (l + 1)); X))}
     (hW : IsAdmissibleMixedSupport X j n (l + 1) W) :
     IsAdmissibleCubeSupport 𝔸(ULift.{u} (Fin l); X) (j + l) (n + 1)
@@ -159,7 +159,7 @@ lemma preimage_cubeHomotopy_mergeHomotopy
         | succ a =>
           obtain ⟨b, rfl⟩ := Fin.exists_succ_eq.mpr ((Fin.succ_pos a).trans_le hab).ne'
           simpa using Fin.predAbove_right_monotone 0 (φ.monotone (Fin.succ_le_succ_iff.mp hab))⟩
-    exact (hZ.preimage_simplexMap χ).preimage_cubeHomotopy_faceHomotopy
+    exact (hZ.preimage_simplexMap χ).isAdmissibleCubeSupport_preimage_cubeHomotopy_faceHomotopy
   · have hφ (i) : φ i ≠ 0 := fun h ↦ h₀ (Fin.le_zero_iff.mp (h ▸ φ.monotone i.zero_le))
     rw [map_simplexMap_mergeHomotopy_of_ne hφ, cubeHomotopy_over_comp]
     exact (isAdmissibleMixedSupport_iff.mp hZ φ).preimage_cubeForget 0
