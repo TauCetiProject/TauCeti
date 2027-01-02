@@ -50,9 +50,11 @@ It combines the independence of `B_dR⁺` of the coefficient ring for `ℤ_[p] �
 ## Implementation notes
 
 The statements use that `(ℤ_[p], p)`, with residue degree `1` and the polynomial `X ^ p`, satisfies
-the hypotheses on `(O, π)`, and that `R[1/p]` is `R[1/π]`. These facts are instances scoped to the
-namespace `TauCeti.RamifiedWittVector`. To state results that also involve the ring over `ℤ_[p]`,
-make `charP_quotient_span_algebraMap` and `isAdicComplete_span_algebraMap` local instances, as here.
+the hypotheses on `(O, π)`, and that `R[1/p]` is `R[1/π]`. The congruence for `X ^ p` is the
+instance `TauCeti.TwistedPreTilt.fact_map_X_pow`, scoped to `TauCeti.TwistedPreTilt`. The other
+facts are instances scoped to the namespace `TauCeti.RamifiedWittVector`. To state results that also
+involve the ring over `ℤ_[p]`, make `charP_quotient_span_algebraMap` and
+`isAdicComplete_span_algebraMap` local instances, as here.
 
 ## References
 
@@ -99,12 +101,6 @@ scoped instance fact_mem_nonZeroDivisors_padicInt :
 scoped instance fact_card_residueField_padicInt :
     Fact (Nat.card (ResidueField ℤ_[p]) = p ^ 1) :=
   ⟨(PadicInt.card_residueField p).trans (pow_one p).symm⟩
-
-/-- The polynomial `X ^ p` over `ℤ_[p]` satisfies the congruence required of `Q`. -/
-scoped instance fact_map_X_pow_padicInt :
-    Fact ((X ^ Nat.card (ResidueField ℤ_[p]) : ℤ_[p][X]).map
-      (Ideal.Quotient.mk (Ideal.span {(p : ℤ_[p])})) = X ^ Nat.card (ResidueField ℤ_[p])) :=
-  ⟨by simp⟩
 
 /-- The residue degree `1` of `ℤ_[p]` is nonzero. -/
 scoped instance fact_one_ne_zero : Fact (1 ≠ 0) := ⟨one_ne_zero⟩

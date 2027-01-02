@@ -55,6 +55,12 @@ variable {R : Type*} [CommRing R] {I : Ideal R} {p f : ℕ} {Q : R[X]}
 local notation "res" => Ideal.Quotient.mk I
 local notation "T" => TwistedPreTilt I p f Q
 
+/-- The power polynomial `X ^ n` reduces to `X ^ n` modulo every ideal. For `n = p ^ f` this is the
+congruence required of the polynomial `Q`. -/
+scoped instance fact_map_X_pow (I : Ideal R) (n : ℕ) :
+    Fact ((X ^ n : R[X]).map (Ideal.Quotient.mk I) = X ^ n) :=
+  ⟨by rw [Polynomial.map_pow, map_X]⟩
+
 /-- The `m`-fold polynomial iterate carries the `(n + m)`-th coordinate to the `n`-th. -/
 theorem iterate_eval_coeff (x : T) (n m : ℕ) : (Q.eval)^[m] (x.coeff (n + m)) = x.coeff n := by
   induction m with
@@ -411,8 +417,6 @@ end Ring
 section Monomial
 
 variable [Fact p.Prime] [Fact (f ≠ 0)] [CharP (R ⧸ I) p] [IsAdicComplete I R]
-
-local instance : Fact (((X : R[X]) ^ (p ^ f)).map res = X ^ (p ^ f)) := ⟨by simp⟩
 
 /-- For the power polynomial, the zeroth lifted coordinate is Mathlib's multiplicative
 Teichmüller lift from the perfection of the residue ring. -/

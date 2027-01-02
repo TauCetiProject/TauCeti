@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import TauCeti.RingTheory.Huber.Pair.Uniform
 import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.Ideal.Span.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Completeness of rings of integral elements
@@ -37,6 +40,9 @@ in the integral tilt and Fontaine's map.
 * `TauCeti.Huber.IsRingOfIntegralElements.not_isUnit_of_isTopologicallyNilpotent`: exclusion of
   topologically nilpotent units in the plus ring, such as `p`
   (`not_isUnit_natCast_of_isTopologicallyNilpotent`).
+* `TauCeti.Huber.IsRingOfIntegralElements.charP_quotient_span_singleton`: if `A⁺` is an algebra over
+  a local ring `O` whose maximal ideal lies in `(π)`, and `π` is topologically nilpotent in `A`,
+  then `A⁺ ⧸ π` has the characteristic of the residue field of `O`.
 
 ## References
 
@@ -70,6 +76,24 @@ theorem IsRingOfIntegralElements.not_isUnit_natCast_of_isTopologicallyNilpotent
     (h : IsRingOfIntegralElements Aplus) (p : ℕ) (hp : IsTopologicallyNilpotent (p : A)) :
     ¬ IsUnit (p : Aplus) :=
   h.not_isUnit_of_isTopologicallyNilpotent (by simpa using hp)
+
+omit [IsUniform A] in
+/-- Let `O` be a local ring whose maximal ideal is contained in `(π)`, and let `A⁺` be a ring of
+integral elements with an `O`-algebra structure, in a nonarchimedean ring `A` whose topology is not
+indiscrete. If `π` is topologically nilpotent in `A`, then `A⁺ ⧸ π` has the characteristic of the
+residue field of `O`. -/
+theorem IsRingOfIntegralElements.charP_quotient_span_singleton [NontrivialTopology A]
+    (h : IsRingOfIntegralElements Aplus) {O : Type*} [CommRing O] [IsLocalRing O]
+    [Algebra O Aplus] {π : O} (hO : IsLocalRing.maximalIdeal O ≤ Ideal.span {π})
+    (hπ : IsTopologicallyNilpotent (algebraMap O Aplus π : A)) (p : ℕ)
+    [CharP (IsLocalRing.ResidueField O) p] :
+    CharP (Aplus ⧸ Ideal.span {algebraMap O Aplus π}) p := by
+  have : Nontrivial (Aplus ⧸ Ideal.span {algebraMap O Aplus π}) :=
+    Ideal.Quotient.nontrivial_iff.2 fun hu ↦
+      h.not_isUnit_of_isTopologicallyNilpotent hπ (Ideal.span_singleton_eq_top.1 hu)
+  exact charP_of_maximalIdeal_le_ker (f := algebraMap O _)
+    (Ideal.le_ker_of_le_span_singleton hO (by
+      rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.mk_singleton_self])) p
 
 end TauCeti.Huber
 
