@@ -7,7 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
+public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.FiniteType
@@ -17,7 +17,8 @@ import TauCeti.Topology.Algebra.Group.FiniteType
 
 Let `G` be a group with separately continuous multiplication and `H` a closed subgroup
 with compact `G ⧸ H`.
-The coefficient ring may be any commutative ring.
+The coefficient ring may be any commutative ring, except for the induction twisted by a character,
+where it is noetherian.
 
 ## Main results
 
@@ -25,6 +26,9 @@ The coefficient ring may be any commutative ring.
   preserves admissibility.
 * `TauCeti.SmoothRep.isAdmissible_parabolicInd_obj`: unnormalised parabolic induction
   preserves admissibility when the continuous homomorphism from `H` is open.
+* `TauCeti.SmoothRep.isAdmissible_twistedParabolicInd_obj`: over a noetherian ring so does
+  parabolic induction twisted by a smooth character of `H`, for instance normalized parabolic
+  induction.
 
 ## References
 
@@ -75,5 +79,19 @@ theorem isAdmissible_parabolicInd_obj {M : Type v'} [Group M] [TopologicalSpace 
   have : IsAdmissible ((resFunctor A φ).obj W).obj.ρ :=
     IsAdmissible.comp (ρ := W.obj.ρ) (φ := φ.toMonoidHom) φ.continuous hφ
   exact isAdmissible_indFunctor_obj ((resFunctor A φ).obj W) hH
+
+/-- Over a noetherian ring, parabolic induction twisted by a smooth character, from a closed
+subgroup with compact quotient, preserves admissibility when the continuous homomorphism to the
+inducing group is open. Normalized parabolic induction is a special case. -/
+theorem isAdmissible_twistedParabolicInd_obj [IsNoetherianRing A] {M : Type v'} [Group M]
+    [TopologicalSpace M] (W : SmoothRep.{max v w} A M) [IsAdmissible W.obj.ρ]
+    (hH : IsClosed (H : Set G)) {φ : H →ₜ* M} (hφ : IsOpenMap φ) {δ : H →* Aˣ}
+    (hδ : IsSmoothCharacter δ) :
+    IsAdmissible ((twistedParabolicInd.{u, v, v', w} A H φ hδ).obj W).obj.ρ := by
+  have : IsAdmissible ((resFunctor A φ).obj W).obj.ρ :=
+    IsAdmissible.comp (ρ := W.obj.ρ) (φ := φ.toMonoidHom) φ.continuous hφ
+  have : IsAdmissible ((twist δ hδ).obj ((resFunctor A φ).obj W)).obj.ρ :=
+    hδ.isAdmissible_charTwist _
+  exact isAdmissible_indFunctor_obj _ hH
 
 end TauCeti.SmoothRep

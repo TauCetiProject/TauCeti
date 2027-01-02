@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.CharacterTable.GL2.PrincipalSeries.Basic
+public import TauCeti.RepresentationTheory.Smooth.GL2.PrincipalSeries
+
+/-!
+# Examples of irreducible principal series of `GL₂` over a local field
+
+The criterion `TauCeti.SmoothRep.isIrreducible_normalizedParabolicIndGL_fin_two_iff` for the
+character `χ₁ ⊗ χ₂` of the diagonal matrices, and its case `χ₁ = χ₂`. The local field may have any
+characteristic.
+-/
+
+public section
+
+open Matrix ValuativeRel TauCeti TauCeti.SmoothRep
+
+variable {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+  {r : ℂˣ} (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
+
+/-- The restriction of `GL2Borel.linearChar χ₁ χ₂` to the diagonal matrices has the components `χ₁`
+and `χ₂`, so that the criterion applies to every pair of characters. -/
+example (χ₁ χ₂ : Fˣ →* ℂˣ) (hT : leviSubgroup (id : Fin 2 → Fin 2) F ≤ GL2Borel F) (a d : Fˣ)
+    (ht : GL2Borel.mk a d 0 ∈ leviSubgroup (id : Fin 2 → Fin 2) F) :
+    (GL2Borel.linearChar χ₁ χ₂).comp (Subgroup.inclusion hT) ⟨_, ht⟩ = χ₁ a * χ₂ d :=
+  (GL2Borel.linearChar_apply χ₁ χ₂ _).trans <|
+    congrArg (fun p ↦ χ₁ p.fst * χ₂ p.snd) (GL2Borel.diag_mk a d 0)
+
+include hr in
+/-- The unramified principal series `I(1, 1)` is irreducible. -/
+example (h1 : IsSmoothCharacter (1 : leviSubgroup (id : Fin 2 → Fin 2) F →* ℂˣ)) :
+    ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj h1.smoothRep).obj.ρ.IsIrreducible :=
+  isIrreducible_normalizedParabolicIndGL_fin_two_of_norm_eq (χ₁ := 1) (χ₂ := 1) h1 hr
+    (fun _ _ _ ↦ (mul_one 1).symm) fun _ ↦ rfl
+
+include hr in
+/-- For a smooth character `χ` of `Fˣ` the principal series `I(χ, χ)` is irreducible. -/
+example {χ : Fˣ →* ℂˣ}
+    (hχ : IsSmoothCharacter ((χ.comp GeneralLinearGroup.det).comp
+      (leviSubgroup (id : Fin 2 → Fin 2) F).subtype)) :
+    ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj hχ.smoothRep).obj.ρ.IsIrreducible :=
+  isIrreducible_normalizedParabolicIndGL_fin_two_of_norm_eq (χ₁ := χ) (χ₂ := χ) hχ hr
+    (fun a d _ ↦ (congrArg χ (GL2Borel.det_mk a d 0)).trans (map_mul χ a d)) fun _ ↦ rfl

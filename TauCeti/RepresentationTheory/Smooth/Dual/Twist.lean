@@ -14,11 +14,13 @@ public import TauCeti.RepresentationTheory.Smooth.Twist
 Let `χ` be a smooth character of a topological group `G` with values in a commutative ring `A`. A
 linear form on a representation `V` of `G` is smooth for `V` exactly when it is smooth for the twist
 `V ⊗ χ`, since `χ` is trivial on an open subgroup. So the smooth dual of `V ⊗ χ` is `V^∨ ⊗ χ⁻¹`,
-with the same underlying module of linear forms, naturally in `V`.
+with the same underlying module of linear forms, naturally in `V`. The smooth dual of the line
+`A(χ)` is the line `A(χ⁻¹)`.
 
 ## Main definitions
 
 * `TauCeti.SmoothRep.smoothDualTwistIso`: the isomorphism `(V ⊗ χ)^∨ ≅ V^∨ ⊗ χ⁻¹`.
+* `TauCeti.IsSmoothCharacter.smoothDualSmoothRepIso`: the isomorphism `A(χ)^∨ ≅ A(χ⁻¹)`.
 
 ## Main results
 
@@ -96,3 +98,37 @@ theorem smoothDualObjMap_twist_comp_smoothDualTwistIso_hom {V W : SmoothRep.{max
       smoothDualTwistIso_hom_hom_hom_apply_val.{w}]
 
 end TauCeti.SmoothRep
+
+namespace TauCeti.IsSmoothCharacter
+
+universe u v
+
+variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+
+/-- **The smooth dual of a character line** `A(χ)` is the line `A(χ⁻¹)`. The isomorphism sends a
+linear form to its value at `1`. -/
+noncomputable def smoothDualSmoothRepIso :
+    SmoothRep.smoothDualObj.{u} hχ.smoothRep ≅ hχ.inv.smoothRep :=
+  have : IsSmooth (ofLinearCharacter χ) := isSmooth_ofLinearCharacter_iff.2 hχ
+  SmoothRep.mkIso
+    ((LinearEquiv.ofTop _ (congrArg Subrepresentation.toSubmodule smoothVectors_dual_eq_top)).trans
+      (LinearMap.ringLmapEquivSelf A A A)) fun g ↦ by
+    refine LinearMap.ext fun l ↦ ?_
+    -- Both sides are `χ g⁻¹ * l 1`.
+    change l.val (ofLinearCharacter χ g⁻¹ 1) = ofLinearCharacter χ⁻¹ g (l.val 1)
+    rw [ofLinearCharacter_apply, ofLinearCharacter_apply, ← smul_eq_mul, map_smul, smul_eq_mul,
+      map_inv, inv_apply]
+
+/-- The isomorphism `A(χ)^∨ ≅ A(χ⁻¹)` sends a linear form to its value at `1`. -/
+theorem smoothDualSmoothRepIso_hom_hom_hom_apply
+    (l : (SmoothRep.smoothDualObj.{u} hχ.smoothRep).obj) :
+    hχ.smoothDualSmoothRepIso.hom.hom.hom l = l.val (1 : A) :=
+  (rfl)
+
+/-- The inverse of the isomorphism `A(χ)^∨ ≅ A(χ⁻¹)` sends `x` to the multiplication by `x`. -/
+theorem smoothDualSmoothRepIso_inv_hom_hom_apply_val_apply (x y : A) :
+    (hχ.smoothDualSmoothRepIso.inv.hom.hom x).val y = y * x :=
+  (rfl)
+
+end TauCeti.IsSmoothCharacter
