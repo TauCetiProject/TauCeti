@@ -61,9 +61,10 @@ theorem CommutingAction.IsIrreducible.of_externalTensor_left
   have hp' : P.toLieSubmodule.toSubmodule ≠ ⊥ := by
     simpa only [Ne, LieSubmodule.toSubmodule_eq_bot, GKSubmodule.toLieSubmodule_bot] using
       GKSubmodule.toLieSubmodule_injective.ne hp
-  refine top_le_iff.mp fun v _ ↦ mem_of_quotient h
-    (P.mkQ.isIntertwiningMap_externalTensor (Representation.IntertwiningMap.id σ)) hp'
-    (fun x ↦ x ⊗ₜ[k] u) (fun _ hx ↦ tmul_ne_zero hx hu) ?_ v
+  refine top_le_iff.mp fun v _ ↦ GKSubmodule.mem_toLieSubmodule.mp
+    ((LieSubmodule.mem_toSubmodule P.toLieSubmodule).mp (mem_of_quotient h
+      (P.mkQ.isIntertwiningMap_externalTensor (Representation.IntertwiningMap.id σ)) hp'
+      (fun x ↦ x ⊗ₜ[k] u) (fun _ hx ↦ tmul_ne_zero hx hu) ?_ v))
   intro x
   suffices LieSubmodule.Quotient.mk (N := P.toLieSubmodule) x ⊗ₜ[k] u = 0 ↔ x ∈ P by
     simpa [Hom.id_apply] using this
@@ -83,16 +84,17 @@ theorem CommutingAction.IsIrreducible.of_externalTensor_right
   have hp' : P.toSubmodule ≠ ⊥ := by
     simpa only [Subrepresentation.toSubmodule_bot] using
       Subrepresentation.toSubmodule_injective.ne hp
-  refine top_le_iff.mp fun u _ ↦ mem_of_quotient h
-    ((Hom.id M).isIntertwiningMap_externalTensor P.mkQ) hp'
-    (fun x ↦ v ⊗ₜ[k] (TrivialLieModule.equiv k L U).symm x)
-    (fun _ hx ↦ tmul_ne_zero hv ((TrivialLieModule.equiv k L U).symm.map_ne_zero_iff.mpr hx)) ?_ u
+  refine top_le_iff.mp fun u _ ↦ Subrepresentation.mem_toSubmodule.mp
+    (mem_of_quotient h ((Hom.id M).isIntertwiningMap_externalTensor P.mkQ) hp'
+      (fun x ↦ v ⊗ₜ[k] (TrivialLieModule.equiv k L U).symm x)
+      (fun _ hx ↦ tmul_ne_zero hv ((TrivialLieModule.equiv k L U).symm.map_ne_zero_iff.mpr hx))
+      ?_ u)
   intro x
   suffices v ⊗ₜ[k] (TrivialLieModule.equiv k L (U ⧸ P.toSubmodule)).symm
       (Submodule.Quotient.mk x) = 0 ↔ x ∈ P by
     simpa [Hom.id_apply] using this
   have hq : Submodule.Quotient.mk (p := P.toSubmodule) x = 0 ↔ x ∈ P :=
-    Submodule.Quotient.mk_eq_zero P.toSubmodule
+    (Submodule.Quotient.mk_eq_zero P.toSubmodule).trans Subrepresentation.mem_toSubmodule
   rw [tmul_eq_zero_iff, or_iff_right hv, LinearEquiv.map_eq_zero_iff, hq]
 
 end TauCeti.GKModule

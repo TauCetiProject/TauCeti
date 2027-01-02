@@ -64,7 +64,8 @@ def tensorFixed (J : Subgroup D) :
       ((M.externalTensor σ).invariants J) fun v ↦ by
         rw [Hom.tmulRight_apply, CommutingAction.mem_invariants]
         intro g
-        have hg : σ g.val u.val = u.val := u.property g
+        have hg : σ g.val u.val = u.val := by
+          simpa using (Representation.mem_invariants _ _).mp u.property g
         rw [externalTensor_ρ_apply_tmul, LinearEquiv.apply_symm_apply, hg]).toIntertwiningMap
   have hf (u : Representation.invariants (σ.comp J.subtype)) (v : V) :
       (f u v).val = v ⊗ₜ[k] (TrivialLieModule.equiv k L U).symm u.val := by
