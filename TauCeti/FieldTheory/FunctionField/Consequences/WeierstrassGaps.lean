@@ -8,8 +8,7 @@ module
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 public import TauCeti.NumberTheory.NumericalSemigroup.Basic
--- Proof-only: a rational place forces the constant field to be exact.
-import TauCeti.FieldTheory.FunctionField.Place.ConstantField
+public import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 -- Proof-only: the places over the field of constants are the places over the base field.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 
@@ -64,6 +63,8 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
 * `TauCeti.Place.isGap_iff_exists_mem_riemannRochSpace_ord_eq`: for a divisor `W` satisfying the
   Riemann--Roch identity, `n` is a gap at a rational place `P` exactly when some nonzero section of
   `L(W)` has order `n - 1 - W(P)` at `P`.
+* `TauCeti.Place.isGap_two_mul_genus_sub_one_iff`: at a rational place `P` of positive genus `g`,
+  `2g - 1` is a gap exactly when `(2g - 2) P` is canonical.
 * `TauCeti.Place.IsGap.sub_one_le_two_mul_card_gapNumbersUpTo`: below a gap `n` at least
   `(n - 1) / 2` numbers are gaps, so the `j`-th gap is at most `2j - 1`.
 * `TauCeti.Place.weierstrassWeight_le_genus_choose_two`: the weight of a rational place is at most
@@ -76,7 +77,7 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
 ## References
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
-  Theorem 1.6.8.
+  Proposition 1.6.2 and Theorem 1.6.8.
 * H. M. Farkas and I. Kra, *Riemann Surfaces*, 2nd ed., GTM 71, Springer, 1992, Section III.5,
   for the Weierstrass weight, its bound `g (g - 1) / 2`, and gaps as orders of regular
   differentials.
@@ -464,6 +465,30 @@ theorem isGap_iff_exists_mem_riemannRochSpace_ord_eq (hF : IsFunctionField k F)
       rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self, hEP, hford] at hPord
       omega
     exact lt_iff_le_and_exists_mem_notMem.mpr ⟨hle, f, hfE, hfnot⟩
+
+/-- **The largest possible gap and the canonical class**: at a rational place `P` of a function
+field of positive genus `g`, the number `2g - 1` is a gap exactly when
+`(2g - 2) P` is a canonical divisor. Both conditions say `ℓ((2g - 2) P) = ℓ((2g - 1) P) = g`
+(Stichtenoth, Proposition 1.6.2 and Theorem 1.6.8). -/
+theorem isGap_two_mul_genus_sub_one_iff (hF : IsFunctionField k F)
+    {P : Place k F} (hP : P.degree = 1) (hg : 0 < genus k F) :
+    P.IsGap (2 * genus k F - 1) ↔
+      (Place.orderSystem hF).divisorClass ((2 * (genus k F : ℤ) - 2) • WeilDivisor.ofPoint P) =
+        canonicalClass hF (P.isIntegrallyClosedIn_of_degree_eq_one hP) := by
+  have hex := P.isIntegrallyClosedIn_of_degree_eq_one hP
+  have h₁ : ((2 * genus k F - 1 : ℕ) : ℤ) = 2 * genus k F - 1 := by omega
+  have h₂ : ((2 * genus k F - 1 - 1 : ℕ) : ℤ) = 2 * genus k F - 2 := by omega
+  -- `ℓ((2g - 1) P) = g` by Riemann's theorem, and `ℓ((2g - 2) P) ≤ ℓ((2g - 1) P)`.
+  have hdim := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
+    (D := (2 * (genus k F : ℤ) - 1) • WeilDivisor.ofPoint P) (by
+      rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, hP]; simp)
+  have hmono := Divisor.dim_mono hF (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P)
+    (by omega : 2 * (genus k F : ℤ) - 2 ≤ 2 * genus k F - 1))
+  rw [P.isGap_iff_dim_eq hF (by omega), h₁, h₂, divisorClass_eq_canonicalClass_iff,
+    Divisor.degree_zsmul, Divisor.degree_ofPoint, hP]
+  rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, hP] at hdim
+  push_cast at hdim ⊢
+  omega
 
 /-! ### Gaps below a gap -/
 
