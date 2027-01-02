@@ -111,12 +111,6 @@ theorem permutationGL_coe {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv
     rw [permutationGL, MonoidHom.coe_toHomUnits]
     rfl
 
-/-- The conjugate transpose of `permutationGL σ` is `permutationGL σ⁻¹`. -/
-theorem conjTranspose_coe_permutationGL [StarRing k] {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (σ : Equiv.Perm ι) :
-    (permutationGL (k := k) σ : Matrix ι ι k)ᴴ = permutationGL (k := k) σ⁻¹ := by
-  rw [permutationGL_coe, permutationGL_coe, conjTranspose_permMatrix]
-
 /-- Right multiplication by `permutationGL σ` permutes the columns: the `(i, j)` entry of
 `g * permutationGL σ` is the `(i, σ j)` entry of `g`. -/
 @[simp]

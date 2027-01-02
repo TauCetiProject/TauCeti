@@ -11,7 +11,6 @@ public import TauCeti.Data.Matrix.Block
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Permutation
-import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Simple isometries of split quadratic forms
@@ -36,6 +35,8 @@ hyperbolic form `(0 1; 0 0)`.
   block sum is commutative and associative up to simple isometry.
 * `TauCeti.isSimplyIsometric_fromBlocks_hyperbolic`: the block sum of two hyperbolic forms is
   hyperbolic.
+* `TauCeti.isSimplyIsometric_neg_fromBlocks_zero_one_zero_zero`: the negative of the hyperbolic
+  form is hyperbolic.
 * `TauCeti.exists_quadraticRel_hyperbolic`, `TauCeti.isSimplyIsometric_hyperbolic`: a form with a
   based lagrangian in block form is hyperbolic, by a simple change of basis fixing the lagrangian.
 * `TauCeti.isSimplyIsometric_fromBlocks_neg`: the sum of a simple form and its negative is
@@ -121,8 +122,7 @@ protected theorem fromBlocks [Fintype μ] [DecidableEq μ] {χ : Matrix μ μ R}
   refine ⟨e.sumCongr f, fromBlocksGL (A, B), X.fromBlocksGL_mem_simpleGL hA hB, ?_⟩
   have hblocks : (Matrix.fromBlocks φ 0 0 χ').submatrix (e.sumCongr f) (e.sumCongr f) =
       Matrix.fromBlocks (φ.submatrix e e) 0 0 (χ'.submatrix f f) := by
-    rw [Equiv.coe_sumCongr, fromBlocks_submatrix_sumMap]
-    simp only [submatrix_zero, Pi.zero_apply]
+    ext (i | i) (j | j) <;> simp
   rw [hblocks, coe_fromBlocksGL, fromBlocks_conjTranspose, fromBlocks_multiply,
     fromBlocks_multiply]
   simpa using h.fromBlocks h'
@@ -159,9 +159,8 @@ theorem isSimplyIsometric_iff_exists_quadraticRel [Fintype ι] [DecidableEq ι]
   refine ⟨A * permutationGL σ⁻¹, mul_mem hA (X.permutationGL_mem_simpleGL _), ?_⟩
   have hP : (permutationGL (k := R) σ⁻¹ : Matrix ι ι R) * φ *
       (permutationGL (k := R) σ⁻¹ : Matrix ι ι R)ᴴ = φ.submatrix σ σ := by
-    rw [conjTranspose_coe_permutationGL, permutationGL_coe, permutationGL_coe,
-      ← Matrix.permMatrixHom_apply, ← Matrix.permMatrixHom_apply, Matrix.permMatrixHom_mul,
-      Matrix.mul_permMatrixHom]
+    rw [permutationGL_coe, conjTranspose_permMatrix, ← Matrix.permMatrixHom_apply,
+      ← Matrix.permMatrixHom_apply, Matrix.permMatrixHom_mul, Matrix.mul_permMatrixHom]
     simp only [submatrix_submatrix, Function.comp_id, Function.id_comp, Equiv.Perm.inv_def,
       Equiv.symm_symm]
   have h' : ((A * permutationGL σ⁻¹ : GL ι R) : Matrix ι ι R) * φ *
@@ -189,8 +188,7 @@ theorem _root_.Equiv.isSimplyIsometric_hyperbolic [Fintype κ] [DecidableEq κ] 
       (fromBlocks 0 1 0 0 : Matrix (μ ⊕ μ) (μ ⊕ μ) R) := by
   have h : (fromBlocks 0 1 0 0 : Matrix (μ ⊕ μ) (μ ⊕ μ) R).submatrix (e.sumCongr e)
       (e.sumCongr e) = fromBlocks 0 1 0 0 := by
-    rw [Equiv.coe_sumCongr, fromBlocks_submatrix_sumMap]
-    simp only [submatrix_zero, Pi.zero_apply, submatrix_one_equiv]
+    ext (i | i) (j | j) <;> simp [Matrix.one_apply]
   exact h ▸ Matrix.isSimplyIsometric_submatrix_left _ _
 
 variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
@@ -246,6 +244,21 @@ theorem isSimplyIsometric_fromBlocks_hyperbolic [Fintype μ] [DecidableEq μ] :
       (fromBlocks 0 1 0 0 : Matrix (μ ⊕ μ) (μ ⊕ μ) R)) (Equiv.sumSumSumComm κ κ μ μ).symm
   rw [h] at h'
   exact h'.symm
+
+/-- The negative of the hyperbolic form `(0 1; 0 0)` is simply isometric to it, by the change of
+basis `(1 0; 0 -1)`. -/
+theorem isSimplyIsometric_neg_fromBlocks_zero_one_zero_zero :
+    IsSimplyIsometric X ε (-fromBlocks 0 1 0 0 : Matrix (κ ⊕ κ) (κ ⊕ κ) R)
+      (fromBlocks 0 1 0 0 : Matrix (κ ⊕ κ) (κ ⊕ κ) R) := by
+  refine isSimplyIsometric_iff_exists_quadraticRel.2
+    ⟨fromBlocksGL (1, -1), X.fromBlocksGL_mem_simpleGL (one_mem _) X.neg_one_mem_simpleGL, ?_⟩
+  have h : ((fromBlocksGL (1, -1) : GL (κ ⊕ κ) R) : Matrix (κ ⊕ κ) (κ ⊕ κ) R) *
+      fromBlocks 0 1 0 0 * ((fromBlocksGL (1, -1) : GL (κ ⊕ κ) R) : Matrix (κ ⊕ κ) (κ ⊕ κ) R)ᴴ =
+        -fromBlocks 0 1 0 0 := by
+    rw [coe_fromBlocksGL, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply,
+      fromBlocks_neg]
+    simp
+  exact (congrArg (QuadraticRel ε · (-fromBlocks 0 1 0 0)) h).mpr (.refl ε _)
 
 /-- **The hyperbolic normal form**, which underlies Wall's Lemma 5.3: let `ψ` be a split
 `ε`-quadratic form on `R^k ⊕ R^k` whose restriction to the first summand vanishes and whose
@@ -323,9 +336,8 @@ theorem isSimplyIsometric_fromBlocks_neg {ψ : Matrix κ κ R} {L : GL κ R} (hL
   have hWm : W ∈ X.simpleGL (κ ⊕ κ) :=
     mul_mem (X.permutationGL_mem_simpleGL _) (X.lowerBlockGL_mem_simpleGL _)
   have hWv : (W : Matrix (κ ⊕ κ) (κ ⊕ κ) R) = fromBlocks 1 1 1 0 := by
-    rw [hW, Units.val_mul, permutationGL_coe, ← Matrix.permMatrixHom_apply,
-      Matrix.permMatrixHom_mul, coe_lowerBlockGL, Equiv.sumComm_symm, Equiv.sumComm_apply,
-      fromBlocks_submatrix_sum_swap_left, submatrix_id_id]
+    rw [hW, Units.val_mul, permutationGL_coe, ← Matrix.permMatrixHom_apply, coe_lowerBlockGL,
+      permMatrixHom_sumComm_mul_fromBlocks]
   have h : (W : Matrix (κ ⊕ κ) (κ ⊕ κ) R) * fromBlocks ψ 0 0 (-ψ) *
       (W : Matrix (κ ⊕ κ) (κ ⊕ κ) R)ᴴ = fromBlocks 0 ψ ψ ψ := by
     rw [hWv, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply]

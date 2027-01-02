@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -27,7 +28,9 @@ refinement, and proves that the pair `(λ, μ)` determines `ψ` up to the relati
 For an additive group `M` with involution, `TauCeti.minFormParameter M ε` is the subgroup
 `{a - ε a*}` of `M`. The relation on square matrices is the additive congruence
 `QuotientAddGroup.con` of the subgroup `minFormParameter (Matrix n n R) ε` of matrices
-`χ - ε χᴴ`, so it is an equivalence relation compatible with addition and negation.
+`χ - ε χᴴ`, so it is an equivalence relation compatible with addition and negation. The target
+`R ⧸ {a - ε a*}` of the quadratic refinement is identified with the quadratic form parameter of the
+involution `a ↦ ε a*` in `TauCeti.Algebra.LTheory.QuadraticRel.FormParameter`.
 
 ## Main definitions
 
@@ -139,6 +142,7 @@ protected theorem fromBlocks {φ φ' : Matrix m m R} (h : QuadraticRel ε ψ ψ'
   rcases i with i | i <;> rcases j with j | j <;> simp
 
 /-- Related matrices have the same symmetrization `ψ + ε ψᴴ`. -/
+@[grind →]
 theorem add_zsmul_conjTranspose_eq (h : QuadraticRel ε ψ ψ') :
     ψ + (ε : ℤ) • ψᴴ = ψ' + (ε : ℤ) • ψ'ᴴ := by
   obtain ⟨χ, rfl⟩ := quadraticRel_def.1 h
@@ -176,10 +180,8 @@ theorem quadraticRel_mul_mul_conjTranspose_iff {R : Type*} [Ring R] [StarRing R]
         (((A⁻¹ : GL n R) : Matrix n n R) * ψ * ((A⁻¹ : GL n R) : Matrix n n R)ᴴ) := by
   have cancel (B : GL n R) (χ : Matrix n n R) :
       ((B⁻¹ : GL n R) : Matrix n n R) * ((B : Matrix n n R) * χ * (B : Matrix n n R)ᴴ) *
-        ((B⁻¹ : GL n R) : Matrix n n R)ᴴ = χ := by
-    simp only [Matrix.mul_assoc]
-    rw [← conjTranspose_mul, B.inv_mul, conjTranspose_one, Matrix.mul_one, ← Matrix.mul_assoc,
-      B.inv_mul, Matrix.one_mul]
+        ((B⁻¹ : GL n R) : Matrix n n R)ᴴ = χ :=
+    mul_mul_mul_conjTranspose_mul_conjTranspose_of_mul_eq_one B.inv_mul χ
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have h' := h.mul_mul_conjTranspose ((A⁻¹ : GL n R) : Matrix n n R)
     rwa [cancel] at h'

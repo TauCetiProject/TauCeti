@@ -53,6 +53,9 @@ of Valiant's class `VNP` that sum over permutations.
   `permMatrixHom σ` permutes rows by `σ.symm`.
 * `Matrix.mul_permMatrixHom`, `Matrix.mul_permMatrixHom_apply`: multiplying on the right by
   `permMatrixHom σ` permutes columns by `σ`.
+* `Matrix.permMatrixHom_sumComm_mul_fromBlocks`, `Matrix.fromBlocks_mul_permMatrixHom_sumComm`:
+  multiplying a block matrix by the permutation matrix swapping the two summands exchanges its
+  block rows, on the left, and its block columns, on the right.
 * `Matrix.diagonal_mul_permMatrix`: moving a diagonal matrix past a permutation matrix relabels
   its diagonal entries.
 * `Matrix.isConj_diagonal_comp_perm`: over a semiring, permuting the entries of a diagonal matrix
@@ -181,6 +184,24 @@ theorem mul_permMatrixHom_apply {l m R : Type*} [Fintype m] [DecidableEq m] [Non
     (M : Matrix l m R) (σ : Equiv.Perm m) (i : l) (j : m) :
     (M * permMatrixHom (R := R) σ) i j = M i (σ j) := by
   rw [mul_permMatrixHom, submatrix_apply, id]
+
+/-- Multiplying a block matrix on the left by the permutation matrix swapping the two summands
+exchanges its block rows: `P (A B; C D) = (C D; A B)`. -/
+theorem permMatrixHom_sumComm_mul_fromBlocks {m n o R : Type*} [Fintype m] [DecidableEq m]
+    [NonAssocSemiring R] (A : Matrix m n R) (B : Matrix m o R) (C : Matrix m n R)
+    (D : Matrix m o R) :
+    permMatrixHom (R := R) (Equiv.sumComm m m) * fromBlocks A B C D = fromBlocks C D A B := by
+  rw [permMatrixHom_mul, Equiv.sumComm_symm, Equiv.sumComm_apply,
+    fromBlocks_submatrix_sum_swap_left, submatrix_id_id]
+
+/-- Multiplying a block matrix on the right by the permutation matrix swapping the two summands
+exchanges its block columns: `(A B; C D) P = (B A; D C)`. -/
+theorem fromBlocks_mul_permMatrixHom_sumComm {l m o R : Type*} [Fintype m] [DecidableEq m]
+    [NonAssocSemiring R] (A : Matrix l m R) (B : Matrix l m R) (C : Matrix o m R)
+    (D : Matrix o m R) :
+    fromBlocks A B C D * permMatrixHom (R := R) (Equiv.sumComm m m) = fromBlocks B A D C := by
+  rw [mul_permMatrixHom, Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_right,
+    submatrix_id_id]
 
 /-- Moving a diagonal matrix past the permutation matrix of `σ` relabels its diagonal entries by
 `σ.symm`. -/

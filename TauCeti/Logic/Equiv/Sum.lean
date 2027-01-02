@@ -12,9 +12,6 @@ public import Mathlib.Logic.Equiv.Sum
 /-!
 # Equivalences of sum types
 
-The sum `Equiv.sumCongr e f` of two bijections is the function `Sum.map e f`
-(`Equiv.coe_sumCongr`).
-
 For `a : α`, the elements of `α ⊕ β` other than `Sum.inl a` are the disjoint union of the
 elements of `α` other than `a` and of `β`. This file records this equivalence,
 `Equiv.sumSubtypeNe`, which identifies the columns left after deleting the column `Sum.inl a` of a
@@ -67,11 +64,6 @@ left-hand sides first.
 public section
 
 namespace Equiv
-
-/-- The bijection `α ⊕ β ≃ α' ⊕ β'` given by two bijections is `Sum.map` of the two. -/
-theorem coe_sumCongr {α α' β β' : Type*} (e : α ≃ α') (f : β ≃ β') :
-    ⇑(e.sumCongr f) = Sum.map e f :=
-  funext (sumCongr_apply e f)
 
 /-- For a type `κ` with exactly one element and `a : α`, there is a bijection
 `κ ⊕ {x // x ≠ a} ≃ α` that sends `κ` to `a` and is the inclusion on `{x // x ≠ a}`. -/

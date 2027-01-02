@@ -84,6 +84,8 @@ a commutative star semiring keeps `F * F.map star` scalar.
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.mul_add_zsmul_conjTranspose_mul_conjTranspose`: the pullback `ψ ↦ A ψ Aᴴ` commutes with
   `ψ ↦ ψ + z ψᴴ`.
+* `Matrix.mul_mul_mul_conjTranspose_mul_conjTranspose_of_mul_eq_one`: if `B A = 1`, the congruence
+  by `B` undoes the congruence by `A`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
@@ -429,6 +431,20 @@ theorem mul_add_zsmul_conjTranspose_mul_conjTranspose (ψ : Matrix n n R) (z : �
     Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
 end NonUnitalRing
+
+section Semiring
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [StarRing R]
+
+/-- **Cancelling a congruence**: if `B A = 1`, then `B (A χ Aᴴ) Bᴴ = χ`. For an invertible `A`
+and `B = A⁻¹`, the congruence by `A⁻¹` undoes the congruence by `A`. -/
+theorem mul_mul_mul_conjTranspose_mul_conjTranspose_of_mul_eq_one {A B : Matrix n n R}
+    (h : B * A = 1) (χ : Matrix n n R) : B * (A * χ * Aᴴ) * Bᴴ = χ := by
+  simp only [Matrix.mul_assoc]
+  rw [← conjTranspose_mul, h, conjTranspose_one, Matrix.mul_one, ← Matrix.mul_assoc, h,
+    Matrix.one_mul]
+
+end Semiring
 
 section CommRing
 
