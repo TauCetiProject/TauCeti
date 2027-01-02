@@ -25,8 +25,8 @@ continuous. There are two main cases.
 
 The point homomorphism of the base change extends that of `(f, a)`. Base change is compatible with
 identities, composition, conjugation and pull-back, and it preserves and detects admissible
-L-homomorphisms if the target group is of finite type and `E` and `E'` are fields of characteristic
-zero. Along an isomorphism `E → E'` it also detects equivalence.
+L-homomorphisms if `E` and `E'` are fields of characteristic zero. Along an isomorphism `E → E'` it
+also detects equivalence.
 
 ## Main definitions
 
@@ -51,8 +51,7 @@ zero. Along an isomorphism `E → E'` it also detects equivalence.
   detects equivalence.
 * `TauCeti.Langlands.LHom.IsAdmissible.baseChange` and
   `TauCeti.Langlands.LHom.isAdmissible_baseChange_iff`: base change preserves and detects
-  admissibility, if the target group is of finite type and `E` and `E'` are fields of characteristic
-  zero.
+  admissibility, if `E` and `E'` are fields of characteristic zero.
 
 ## References
 
@@ -332,23 +331,22 @@ end CommRing
 section Field
 
 variable {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E] [CharZero E]
-  {A B : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E B] {W : Type*} [Group W]
-  [TopologicalSpace W] {σ : W →* Aut A} {τ : W →* Aut B} [Finite τ.range]
+  {A B : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W] [TopologicalSpace W]
+  {σ : W →* Aut A} {τ : W →* Aut B} [Finite τ.range]
   (E' : Type u) [Field E'] [CharZero E'] [TopologicalSpace E'] [IsTopologicalSemiring E']
   [Algebra E E'] {φ : LHom σ τ}
   {h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)}
 
-/-- **Base change preserves and detects admissible L-homomorphisms**, if the target group is of
-finite type and the fields `E` and `E'` have characteristic zero. The map `E → E'` need not be
-continuous. -/
+/-- **Base change preserves and detects admissible L-homomorphisms**, if the fields `E` and `E'`
+have characteristic zero. The map `E → E'` need not be continuous. -/
 @[simp]
 theorem isAdmissible_baseChange_iff : (φ.baseChange E' h).IsAdmissible ↔ φ.IsAdmissible := by
   rw [isAdmissible_iff, isAdmissible_iff]
   refine forall_congr' fun w ↦ ?_
   rw [pointHom_baseChange_inr, LGroup.isSemisimple_baseChange_iff]
 
-/-- Base change preserves admissible L-homomorphisms, if the target group is of finite type and the
-fields `E` and `E'` have characteristic zero. -/
+/-- Base change preserves admissible L-homomorphisms, if the fields `E` and `E'` have characteristic
+zero. -/
 theorem IsAdmissible.baseChange (hφ : φ.IsAdmissible) : (φ.baseChange E' h).IsAdmissible :=
   (isAdmissible_baseChange_iff E').mpr hφ
 

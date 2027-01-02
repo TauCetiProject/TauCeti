@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.ScalarExtension
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 
 /-!
@@ -37,7 +35,7 @@ group over `E`.
 * `TauCeti.Langlands.LGroup.exists_conj_inl_baseChange_iff`: base change along an isomorphism
   `k → K` preserves and detects conjugacy under the points of the affine group.
 
-Let `k` and `K` be fields and `G` of finite type.
+Let `k` and `K` be fields.
 
 * `TauCeti.Langlands.LGroup.isSemisimple_baseChangeMulEquiv_iff`: semisimplicity of an element with
   coefficients in a perfect extension field of `K` does not depend on whether it is considered in
@@ -309,14 +307,11 @@ end CommRing
 
 section Field
 
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {W : Type*} [Group W] {σ : W →* Aut H} [Finite σ.range] {K : Type u} [Field K] [Algebra k K]
-  [PerfectField K]
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]
+  {σ : W →* Aut H} [Finite σ.range] {K : Type u} [Field K] [Algebra k K]
 
-omit [PerfectField K] in
 /-- An element of the L-group of `G` is semisimple exactly when it is semisimple in the L-group of
-the base change of `G` to `K`, if `G` is of finite type and the coefficients are in a perfect
-extension field `F` of `K`. -/
+the base change of `G` to `K`, if the coefficients are in a perfect extension field `F` of `K`. -/
 @[simp]
 theorem isSemisimple_baseChangeMulEquiv_iff {F : Type u} [Field F] [PerfectField F] [Algebra k F]
     [Algebra K F] [IsScalarTower k K F] {x : LGroup σ F} :
@@ -337,24 +332,20 @@ theorem isSemisimple_baseChangeMulEquiv_iff {F : Type u} [Field F] [PerfectField
     (τ' := (pointsAction (baseChangeAction K σ) F x.right).toMonoidHom)
     (fun g ↦ algHomBaseChangePointsMulEquiv_pointsAction (K := K) σ x.right g) _ _).symm
 
-/-- **Base change preserves semisimple elements** of the L-group, if `G` is of finite type and the
-fields `k` and `K` are perfect. -/
+variable [PerfectField K]
+
+/-- **Base change preserves semisimple elements** of the L-group, if the fields `k` and `K` are
+perfect. -/
 theorem IsSemisimple.baseChange [PerfectField k] {x : LGroup σ k} (hx : IsSemisimple x) :
     IsSemisimple (LGroup.baseChange σ K x) :=
   isSemisimple_baseChangeMulEquiv_iff.mpr (hx.mapValue (Algebra.ofId k K))
 
-/-- **Base change preserves and detects semisimple elements** of the L-group, if `G` is of finite
-type and the fields `k` and `K` are perfect. -/
+/-- **Base change preserves and detects semisimple elements** of the L-group, if the fields
+`k` and `K` are perfect. -/
 @[simp]
 theorem isSemisimple_baseChange_iff [PerfectField k] {x : LGroup σ k} :
     IsSemisimple (LGroup.baseChange σ K x) ↔ IsSemisimple x := by
-  refine ⟨fun hx ↦ ?_, .baseChange⟩
-  -- The semisimple part commutes with the injective change of coefficients from `k` to `K`.
-  rw [baseChange_apply, isSemisimple_baseChangeMulEquiv_iff,
-    isSemisimple_mapValue_iff_isSemisimplePoint, isSemisimplePoint_iff_semisimplePart_eq_self,
-    Point.semisimplePart_mapValue] at hx
-  exact (isSemisimple_iff_semisimplePart_toFiniteForm_eq x).mpr
-    (AlgHom.mapValue_injective (algebraMap k K).injective hx)
+  rw [baseChange_apply, isSemisimple_baseChangeMulEquiv_iff, isSemisimple_mapValue_iff]
 
 end Field
 
