@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Basic
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.FieldTheory.IsCi.RationalFunctions
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Round
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Round

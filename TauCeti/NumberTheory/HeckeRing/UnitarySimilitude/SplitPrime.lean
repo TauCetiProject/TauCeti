@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 public import TauCeti.NumberTheory.HeckeRing.Product.Factor
-public import TauCeti.NumberTheory.HeckeRing.Product.Pi
+public import TauCeti.NumberTheory.HeckeRing.Product.Pi.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.Padics.UnitFiltration
 

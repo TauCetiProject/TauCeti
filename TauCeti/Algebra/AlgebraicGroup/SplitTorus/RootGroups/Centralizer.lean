@@ -8,31 +8,40 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Fiberwise
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.LocalRing.Card
 
 /-!
 # Centralizers of regular cocharacters in a group with root groups
 
 Let `G` be an affine group of finite type over a commutative ring `R` with projective cotangent
-space, with a split maximal torus `T` and a system of root groups, and let `k` be a field over `R`
-such that `G_k` is connected. This file shows that `T_k` is the centralizer in `G_k` of every
-cocharacter of `T` which pairs to a nonzero integer with every root.
+space, with a split maximal torus `T` and a system of root groups. A cocharacter of `T` is *regular*
+if it pairs to a nonzero integer with every root. This file shows that the centralizer of a regular
+cocharacter is `T`, in every connected fibre of `G` and, if the geometric fibres of `G` are
+connected, over `R`.
 
-The fibre `G_k` is smooth (`TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth_baseChange`), so the
-centralizer can be compared with `T_k` on Lie algebras. There the weights of `T_k` are `1`, with
-weight space `Lie T_k`, and roots
+Let `k` be a field over `R` such that `G_k` is connected. The fibre `G_k` is smooth
+(`TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth_baseChange`), so the centralizer can be
+compared with `T_k` on Lie algebras. There the weights of `T_k` are `1`, with weight space
+`Lie T_k`, and roots
 (`TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`).
+Over `R` the torus `T` is a flat closed subgroup of the centralizer, and the two have the same
+fibres. The group is not assumed to be flat or reductive.
 
-It follows that the centralizer of such a cocharacter in `G(A)` is `T(A)` for every commutative
+On points, the centralizer of a regular cocharacter in `G(A)` is `T(A)` for every commutative
 `k`-algebra `A`. If `k` is infinite, then a regular cocharacter exists and is determined by its
 values at the points of `𝔾ₘ`, so `T(k)` is its own centralizer in `G(k)`.
 
@@ -41,21 +50,25 @@ centralizer in `G` of its regular cocharacters. There is no condition on the cha
 
 ## Main results
 
-* `leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal`, in the namespace
-  `TauCeti.SplitMaximalTorus.RootGroups`: in a connected fibre `G_k` the torus is the centralizer of
-  its regular cocharacters.
-* `TauCeti.SplitMaximalTorus.RootGroups.levi_cocharacter_eq_range_of_forall_pairing_ne_zero`: if
-  `G_k` is connected, then the centralizer of a regular cocharacter in `G(A)` is `T(A)`, for every
-  commutative `k`-algebra `A`.
-* `TauCeti.SplitMaximalTorus.RootGroups.mem_range_mapDomain_of_forall_commute`: if `G_k` is
-  connected and `k` is infinite, then `T(k)` is its own centralizer in `G(k)`.
-* `TauCeti.SplitMaximalTorus.RootGroups.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: if
-  `G` is a connected group of finite type over a field, then `T` is the centralizer in `G` of its
-  regular cocharacters.
+In the namespace `TauCeti.SplitMaximalTorus.RootGroups`:
+
+* `leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal`: in a connected fibre `G_k` the
+  torus is the centralizer of its regular cocharacters.
+* `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_connectedSpace`: if the
+  geometric fibres of `G` are connected, then `T` is the centralizer of its regular cocharacters
+  over `R`.
+* `levi_cocharacter_eq_range_of_forall_pairing_ne_zero`: if `G_k` is connected, then the
+  centralizer of a regular cocharacter in `G(A)` is `T(A)`, for every commutative `k`-algebra `A`.
+* `mem_range_mapDomain_of_forall_commute`: if `G_k` is connected and `k` is infinite, then `T(k)`
+  is its own centralizer in `G(k)`.
+* `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: if `G` is a connected group of finite type
+  over a field, then `T` is the centralizer in `G` of its regular cocharacters.
 
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §13.d and §21.d.
+* B. Conrad, *Reductive group schemes*, Theorem 4.1.7 and §5.1.
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXII, §4.1.
 -/
 
 public section
@@ -111,6 +124,36 @@ theorem leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
     exact ⟨_, derivationCompLieHom_apply _ _⟩
   · obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root k hχ
     exact hψ i
+
+/-- **The centralizer of a regular cocharacter is the torus**, over every commutative ring `R`. Let
+`G` be of finite type over `R` with projective cotangent space and connected geometric fibres, with
+root groups for a split maximal torus `T`. The centralizer of a cocharacter of `T` that pairs to a
+nonzero integer with every root is `T`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_connectedSpace
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+      ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+    (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0) :
+    Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
+  let X := DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r)))
+  have : Algebra.Smooth R X := SplitTorus.algebraSmooth_coordinateRing R _
+  let e : (H ⧸ T.definingIdeal.toIdeal) ≃ₐ[R] X :=
+    Ideal.quotientAlgEquivOfKerEq (f := T.coordinateMap.hom.toAlgHom)
+      (by simpa using T.surjective) (by
+      rw [T.definingIdeal_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal])
+  have : Algebra.Smooth R (H ⧸ T.definingIdeal.toIdeal) := .of_equiv e.symm
+  refine HopfIdeal.eq_of_le_of_forall_residueField
+    (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) fun p ↦ ?_
+  -- The fibre of `G` at `p` is connected, because its geometric fibre is.
+  have := hconn (AlgebraicClosure p.asIdeal.ResidueField)
+  have : ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)) :=
+    connectedSpace_primeSpectrum_tensorProduct_of_tower R _
+      (AlgebraicClosure p.asIdeal.ResidueField) H
+  have key := D.leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
+    p.asIdeal.ResidueField hψ
+  rw [definingIdeal_baseChange, hom_baseChange_coordinateMap,
+    BialgHom.cocharacter_monoidAlgebraBaseChange] at key
+  exact (Cocharacter.baseChangeHopfIdeal_leviDefiningHopfIdeal _).trans key
 
 /-- **The centralizer of a regular cocharacter on points.** Let `G` be of finite type over `R` with
 projective cotangent space, `k` a field over `R` with `G_k` connected, and `ψ` a cocharacter of `T`

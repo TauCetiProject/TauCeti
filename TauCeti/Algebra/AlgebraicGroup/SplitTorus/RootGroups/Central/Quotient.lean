@@ -131,8 +131,8 @@ theorem isCentral_diagonalizableKernel (hp : ∀ i, .ofAdd (P.root i) ∈ p.rang
       (BialgHom.smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
         (H := FiniteTypeCommHopfAlgCat.of R H) _)
   -- The centralizer is flat, so its fibres decide whether it is `G`.
-  refine HopfIdeal.eq_bot_of_forall_residueField _ (BialgHom.centralizerHopfIdeal_toIdeal_fg q)
-    fun x ↦ ?_
+  refine (HopfIdeal.eq_of_le_of_forall_residueField bot_le fun x ↦ ?_).symm
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
   let k := x.asIdeal.ResidueField
   have := hconn (AlgebraicClosure k)
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := k) H)) :=
@@ -142,8 +142,8 @@ theorem isCentral_diagonalizableKernel (hp : ∀ i, .ofAdd (P.root i) ∈ p.rang
   simp only [hom_baseChange_coordinateMap] at hk
   rw [← BialgHom.baseChangeHopfIdeal_diagonalizableKernel _ T.surjective,
     BialgHom.diagonalizableKernel_def, baseChangeHopfIdeal_kerOfSurjective] at hk
-  exact (BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal q).trans
-    ((BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral _ _).mpr hk)
+  exact ((BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal q).trans
+    ((BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral _ _).mpr hk)).symm
 
 include D hconn in
 /-- **The central subgroups `D(X ⧸ p(Λ))` of a split maximal torus.** Let `G` be a smooth affine
