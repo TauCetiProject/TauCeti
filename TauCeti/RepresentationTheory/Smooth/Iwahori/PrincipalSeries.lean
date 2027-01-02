@@ -57,7 +57,7 @@ from `V` to the principal series of a character `χ` of the diagonal torus `T` w
 linear forms on the Jacquet module `V_N` with values in the line of `χ`. If `V` is finitely
 generated, then a nonzero vector `s` of `V_N` gives a nonzero form of this kind, for some `χ` that
 is trivial on the stabilizer of `s`
-(`Representation.exists_intertwiningMap_coind_ne_zero_of_coinvariantsMk_ne_zero`). The projection
+(`Representation.exists_linearCharacter_intertwiningMap_coind_ne_zero`). The projection
 `V → V_N` is injective on the `Iw`-fixed vectors, and for the image `s` of an `Iw`-fixed vector this
 stabilizer contains the group `T(𝒪)` of integral points, so that `χ` is unramified. Conversely, a
 nonzero equivariant linear form for an unramified character `χ` gives a nonzero vector of `V_N`
@@ -114,11 +114,11 @@ theorem exists_intertwiningMap_coind_ne_zero_of_mem_invariants_iwahori [IsAlgClo
     ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (coind (upperTriangularGroup (Fin n) F).subtype
       ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag))),
       Φ ≠ 0 := by
-  obtain ⟨χ, -, hχ, hΦ⟩ := ρ.exists_intertwiningMap_coind_ne_zero_of_coinvariantsMk_ne_zero
-    fun h ↦ hv0 <| (ρ.bijOn_coinvariantsMk_invariants_iwahori_integer hI).injOn hv (zero_mem _)
-      (h.trans (map_zero _).symm)
+  have hbij := ρ.bijOn_coinvariantsMk_invariants_iwahori_integer hI
+  obtain ⟨χ, -, hχ, hΦ⟩ := ρ.exists_linearCharacter_intertwiningMap_coind_ne_zero
+    fun h ↦ hv0 <| hbij.injOn hv (zero_mem _) (h.trans (map_zero _).symm)
   obtain ⟨a, rfl⟩ := exists_eq_unramifiedTorusCharacter_iff.2 fun t ht ↦
-    hχ t <| mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 hv <|
+    hχ t <| mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 (hbij.mapsTo hv) <|
       (valuation F).diagGL_mem_map_iwahori_integer_iff.2 ht
   exact ⟨a, hΦ⟩
 
