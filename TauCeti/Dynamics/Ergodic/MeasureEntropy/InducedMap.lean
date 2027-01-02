@@ -257,7 +257,8 @@ private theorem ae_tendsto_atomInformation_returnSum (h : Setup μ T A) (hP : Me
       (𝓝 (ENNReal.ofReal (informationRate μ T P x) * meanReturn μ T A x)) := by
   have := h.prob
   filter_upwards
-    [cond_absolutelyContinuous.ae_le (ae_tendsto_atomInformation_div_informationRate h.hT hP),
+    [cond_absolutelyContinuous.ae_le (ae_tendsto_atomInformation_div_informationRate h.hT hP
+      (countablePartitionEntropy_ne_top μ P)),
     h.ae_tendsto_returnSum_div,
     h.ae_forall_ne_top] with x hx hR hfin
   have hge := le_returnSum hfin
@@ -289,7 +290,7 @@ private theorem lintegral_informationRate_mul (h : Setup μ T A) (hP : Measurabl
     lintegral_mul_positiveReturnTime_of_invariant h.hT h.hA h.hsat' hg hgT, smul_eq_mul,
     ← ENNReal.div_eq_inv_mul,
     ← ofReal_integral_eq_lintegral_ofReal integrable_informationRate informationRate_nonneg,
-    integral_informationRate h.hT hP,
+    integral_informationRate h.hT hP (countablePartitionEntropy_ne_top μ P),
     ENNReal.ofReal_toReal (partitionEntropyRate_ne_top_of_finite P)]
 
 /-- The entropy rate of a finite label under the induced map is at most the entropy of `T` divided
@@ -303,12 +304,13 @@ private theorem partitionEntropyRate_inducedMap_le (h : Setup μ T A) {α : X �
   calc partitionEntropyRate μ[|A] (inducedMap T A) α
       = ∫⁻ x, ENNReal.ofReal (informationRate μ[|A] (inducedMap T A) α x) ∂μ[|A] := by
         rw [← ofReal_integral_eq_lintegral_ofReal integrable_informationRate informationRate_nonneg,
-          integral_informationRate h.mp hα,
+          integral_informationRate h.mp hα (countablePartitionEntropy_ne_top _ α),
           ENNReal.ofReal_toReal (partitionEntropyRate_ne_top_of_finite α)]
     _ ≤ ∫⁻ x, ENNReal.ofReal (informationRate μ T (fun z ↦ (z ∈ A, α z)) x) *
           meanReturn μ T A x ∂μ[|A] := by
         refine lintegral_mono_ae ?_
-        filter_upwards [ae_tendsto_atomInformation_div_informationRate h.mp hα,
+        filter_upwards [ae_tendsto_atomInformation_div_informationRate h.mp hα
+            (countablePartitionEntropy_ne_top _ α),
           h.ae_tendsto_atomInformation_returnSum hP, ae_cond_mem h.hA,
           h.ae_forall_ne_top]
           with x h₁ h₂ hx hfin

@@ -77,7 +77,8 @@ theorem ae_limsup_atomInformation_bowenBall_le_informationRate (hT : MeasurePres
     ∀ᵐ x ∂ν, limsup (fun n : ℕ ↦
         atomInformation (ν {y | ∀ k < n, dist (T^[k] x) (T^[k] y) < ε}) / n) atTop ≤
       ENNReal.ofReal (informationRate ν T a x) := by
-  filter_upwards [ae_tendsto_atomInformation_div_informationRate hT ha] with x hx
+  filter_upwards [ae_tendsto_atomInformation_div_informationRate hT ha
+    (countablePartitionEntropy_ne_top ν a)] with x hx
   rw [← hx.limsup_eq]
   refine limsup_le_limsup (.of_forall fun n ↦
     ENNReal.div_le_div_right (atomInformation_antitone (measure_mono ?_)) _)
@@ -164,7 +165,8 @@ theorem ae_informationRate_le_lowerLocalEntropy [OpensMeasurableSpace X]
   classical
   have hγ (j : ℕ) : (0 : ℝ) < 1 / (j + 1) := Nat.one_div_pos_of_nat
   choose δ hδ hδν using fun j ↦ exists_forall_ae_eventually_measure_hammingDist_le ι (hγ j)
-  filter_upwards [ae_tendsto_neg_log_measureReal_div_informationRate hT ha,
+  filter_upwards [ae_tendsto_neg_log_measureReal_div_informationRate hT ha
+      (countablePartitionEntropy_ne_top ν a),
     ae_all_iff.2 fun j ↦ ae_exists_eventually_birkhoffSum_le hT hnull (hδ j),
     ae_all_iff.2 fun j ↦ ae_all_iff.2 fun c : ℚ ↦
       hδν j ν (measurable_iteratedPartitionLabel hT.measurable ha) c] with x hsmb hfreq hham
@@ -232,8 +234,8 @@ private theorem exists_seq_between (hT : MeasurePreserving T ν ν) :
       (MeasurableSpace.invariants_le T)).measurable.ennreal_ofReal
   · refine hrate.congr fun k ↦ ?_
     rw [← ofReal_integral_eq_lintegral_ofReal integrable_informationRate informationRate_nonneg,
-      integral_informationRate hT (ha k), ENNReal.ofReal_toReal
-        (partitionEntropyRate_ne_top_of_finite _)]
+      integral_informationRate hT (ha k) (countablePartitionEntropy_ne_top ν _),
+      ENNReal.ofReal_toReal (partitionEntropyRate_ne_top_of_finite _)]
   · -- The local entropies are squeezed between `liminf g` and the lower bounds `g k`.
     filter_upwards [hup, hlow] with x h₁ h₂
     have hle := lowerLocalEntropy_le_upperLocalEntropy ν T x
@@ -241,7 +243,8 @@ private theorem exists_seq_between (hT : MeasurePreserving T ν ν) :
       liminf_le_of_le (by isBoundedDefault) fun b hb ↦ hb.exists.elim fun k hk ↦ hk.trans (h₂ k)
     exact ⟨le_antisymm (hle.trans h₁) hge, le_antisymm h₁ (hge.trans hle)⟩
   · filter_upwards [ae_all_iff.2 fun k ↦
-      informationRate_ae_eq_partitionEntropyRate hE (ha k)] with x hx
+      informationRate_ae_eq_partitionEntropyRate hE (ha k)
+        (countablePartitionEntropy_ne_top ν _)] with x hx
     refine hrate.congr fun k ↦ ?_
     simp only [g]
     rw [hx k, ENNReal.ofReal_toReal (partitionEntropyRate_ne_top_of_finite _)]
