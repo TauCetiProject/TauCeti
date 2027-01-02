@@ -130,24 +130,6 @@ private theorem exists_pos_forall_segment (hZc : IsClosed Z) {V : ℂ → E} {r 
   exact (h₂ (mem_cthickening_of_dist_le _ _ _ _ (mem_image_of_mem V ⟨hz, hlt.le⟩)
     (hx.trans (min_le_right _ _)))).2 hxZ
 
-/-- The point `s z` lies in the closed disc of radius `s > 0`, for `z` in the unit disc. -/
-private theorem ofReal_mul_coe_mem_closedBall {s : ℝ} (hs : 0 < s) (z : 𝔻) :
-    (s * z : ℂ) ∈ closedBall (0 : ℂ) s :=
-  ball_subset_closedBall (Complex.UnitDisc.ofReal_mul_coe_mem_ball hs z)
-
-omit [I.Boundaryless] [IsManifold I ∞ Y] in
-/-- If a disc `V` meets the closed set `Z` only at parameters `‖z‖ < s₀ < s`, the disc
-`z ↦ V (s z)` has compact preimage of `Z`. -/
-private theorem isCompact_preimage_comp_mul (hZc : IsClosed Z) {V : ℂ → E} {s₀ s : ℝ} (hs : 0 < s)
-    (hs₀ : s₀ < s) (hs1 : s < 1)
-    (hVZ : ∀ z ∈ ball (0 : ℂ) 1, (extChartAt I y).symm (V z) ∈ Z → ‖z‖ < s₀) {σ : C(𝔻, Y)}
-    (hσ : ∀ z : 𝔻, σ z = (extChartAt I y).symm (V (s * z))) : IsCompact (σ ⁻¹' Z) :=
-  (Complex.UnitDisc.isCompact_setOf_norm_le ((div_lt_one hs).2 hs₀)).of_isClosed_subset
-    (hZc.preimage σ.continuous) fun z hz ↦ by
-      have h := hVZ _ (closedBall_subset_ball hs1 (ofReal_mul_coe_mem_closedBall hs z)) (hσ z ▸ hz)
-      rw [norm_mul, Complex.norm_of_nonneg hs.le] at h
-      exact (le_div_iff₀' hs).2 h.le
-
 omit [I.Boundaryless] in
 /-- A disc `u` close to `V` for `‖z‖ ≤ s`, where points close to `V z` lie in the chart and lie in
 `Z` only for `‖z‖ ≤ s₀ < s`, has the charge of `V` on the disc of radius `s`. -/
@@ -161,7 +143,7 @@ private theorem exists_charge_eq_comp_mul (hZc : IsClosed Z) {V u : ℂ → E} {
     ∃ τ : C(𝔻, Y), (∀ z : 𝔻, τ z = (extChartAt I y).symm (u (s * z))) ∧
       ∃ hτK : IsCompact (τ ⁻¹' Z), A.charge τ hτK = A.charge σ hσK := by
   have hsz {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : (s : ℂ) * z ∈ closedBall (0 : ℂ) s :=
-    ofReal_mul_coe_mem_closedBall hs (.mk z (mem_ball_zero_iff.1 hz))
+    mul_coe_mem_closedBall (Complex.norm_of_nonneg hs.le).le (.mk z (mem_ball_zero_iff.1 hz))
   have hcomp {f : ℂ → E} (hf : ContinuousOn f (ball 0 1)) :
       ContinuousOn (fun z ↦ f (s * z)) (ball 0 1) :=
     hf.comp (by fun_prop) fun z hz ↦ closedBall_subset_ball hs1 (hsz hz)
@@ -211,48 +193,34 @@ private theorem card_le_charge_of_segment (hZc : IsClosed Z) {U : Set Y} {r : �
     (hV : ContinuousOn V (ball 0 1)) (hu : ContDiffOn ℝ 1 u (ball 0 1))
     (hucr : ∀ z ∈ ball (0 : ℂ) 1,
       fderiv ℝ u z 1 + J.inChart y (u z) (fderiv ℝ u z Complex.I) = 0)
-    (hseg : ∀ z ∈ closedBall (0 : ℂ) s₁, ∀ t ∈ Icc (0 : ℝ) 1,
-      V z + t • (u z - V z) ∈ ball (extChartAt I y y) r ∧
-        ((extChartAt I y).symm (V z + t • (u z - V z)) ∈ Z → ‖z‖ ≤ s₀))
+    {δ : ℝ} (hseg : ∀ z ∈ closedBall (0 : ℂ) s₁, ∀ x, dist x (V z) ≤ δ →
+      x ∈ ball (extChartAt I y y) r ∧ ((extChartAt I y).symm x ∈ Z → ‖z‖ ≤ s₀))
+    (huV : ∀ z ∈ closedBall (0 : ℂ) s₁, dist (u z) (V z) ≤ δ)
     (hcount : {z | ‖z‖ ≤ s₁ ∧ u z ∈ extChartAt I y '' (Z ∩ U)}.Countable) {σ : C(𝔻, Y)}
     (hσ : ∀ z : 𝔻, σ z = (extChartAt I y).symm (V z)) (hK : IsCompact (σ ⁻¹' Z))
     (hKs : ∀ z : 𝔻, σ z ∈ Z → ‖(z : ℂ)‖ < s₀) {T : Finset 𝔻} (hTZ : ∀ a ∈ T, σ a ∈ Z)
     (huT : ∀ a ∈ T, u a = V a) : (T.card : ℤ) ≤ A.charge σ hK := by
-  have hmem (z : 𝔻) : (z : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 z.norm_lt_one
-  have hsub : closedBall (0 : ℂ) s₁ ⊆ ball 0 1 := closedBall_subset_ball hs₁1
   have h0 : ‖(0 : ℂ)‖ + s₁ ≤ 1 := by simpa using hs₁1.le
-  have hnorm (z : ℂ) : ‖(s₁ : ℂ) * z‖ = s₁ * ‖z‖ := by
-    rw [norm_mul, Complex.norm_of_nonneg hs₁.le]
-  have hs₁z {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : (s₁ : ℂ) * z ∈ closedBall (0 : ℂ) s₁ := by
-    rw [mem_closedBall_zero_iff, hnorm]
-    exact mul_le_of_le_one_right hs₁.le (mem_ball_zero_iff.1 hz).le
-  have hcomp {f : ℂ → E} (hf : ContinuousOn f (ball 0 1)) :
-      ContinuousOn (fun z ↦ f (s₁ * z)) (ball 0 1) :=
-    hf.comp (by fun_prop) fun z hz ↦ hsub (hs₁z hz)
-  have hur {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) s₁) : u z ∈ ball (extChartAt I y y) r := by
-    simpa using (hseg z hz 1 (by simp)).1
+  have hs₁z (z : 𝔻) : (s₁ : ℂ) * z ∈ closedBall (0 : ℂ) s₁ :=
+    mul_coe_mem_closedBall (Complex.norm_of_nonneg hs₁.le).le z
+  have hur {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) s₁) := hball (hseg z hz _ (huV z hz)).1
   -- The restriction of `σ` to `|z| < s₁`, and the disc `τ` given there by `u`.
-  let τ : C(𝔻, Y) := ⟨fun z ↦ (extChartAt I y).symm (u (s₁ * z)),
-    (continuousOn_extChartAt_symm y).comp_continuous
-      ((hcomp hu.continuousOn).comp_continuous continuous_coe hmem)
-        fun z ↦ (hball (hur (hs₁z (hmem z)))).1⟩
   have hK₁ : IsCompact ((σ.comp (subdisc 0 s₁ h0 hs₁)) ⁻¹' Z) :=
     isCompact_subdisc_preimage hK fun z hz ↦ by simpa using ((hKs z hz).trans hs₀₁).ne
-  obtain ⟨hτK, hτ⟩ := A.charge_eq_of_segment hZc ((div_lt_one hs₁).2 hs₀₁) (hcomp hV)
-    (hcomp hu.continuousOn) (fun z hz t ht ↦ ⟨(hball (hseg _ (hs₁z hz) t ht).1).1, fun h ↦
-      (le_div_iff₀' hs₁).2 ((hnorm z).symm.trans_le ((hseg _ (hs₁z hz) t ht).2 h))⟩)
-    (σ := σ.comp (subdisc 0 s₁ h0 hs₁)) (τ := τ)
-    (fun z ↦ by rw [ContinuousMap.comp_apply, hσ, coe_subdisc_apply, zero_add]) (fun _ ↦ rfl) hK₁
+  obtain ⟨τ, hτu, hτK, hτ⟩ := A.exists_charge_eq_comp_mul hZc hs₁ hs₀₁ hs₁1 hV hu.continuousOn
+    (fun z hz x hx ↦ ⟨(hball (hseg z hz x hx).1).1, (hseg z hz x hx).2⟩) huV
+    (σ := σ.comp (subdisc 0 s₁ h0 hs₁))
+    (fun z ↦ by rw [ContinuousMap.comp_apply, hσ, coe_subdisc_apply, zero_add]) hK₁
   have hhol := isPseudoholomorphicOn_extChartAt_symm_comp (J := J) hs₁ hs₁1 hu hucr
-    fun z hz ↦ (hball (hur hz)).1
-  have hτu (z : 𝔻) : (extChartAt I y).symm (u (0 + s₁ * z)) = τ z := by
-    rw [zero_add, ContinuousMap.coe_mk]
+    fun z hz ↦ (hur hz).1
+  replace hτu (z : 𝔻) : (extChartAt I y).symm (u (0 + s₁ * z)) = τ z := by rw [zero_add, hτu]
   have hfin : (τ ⁻¹' Z).Finite := by
     refine A.finite_preimage_of_countable hτK ((hcount.preimage (f := fun z : 𝔻 ↦ (s₁ : ℂ) * z)
       ((mul_right_injective₀ (ofReal_ne_zero.2 hs₁.ne')).comp coe_injective)).mono fun z hz ↦ ?_)
       _ hτu hhol
-    have h := hball (hur (hs₁z (hmem z)))
-    exact ⟨mem_closedBall_zero_iff.1 (hs₁z (hmem z)), _, ⟨hz, h.2⟩, (extChartAt I y).right_inv h.1⟩
+    have h := hur (hs₁z z)
+    refine ⟨mem_closedBall_zero_iff.1 (hs₁z z), _, ⟨?_, h.2⟩, (extChartAt I y).right_inv h.1⟩
+    rwa [mem_preimage, ← hτu, zero_add] at hz
   have hle : T.card ≤ hfin.toFinset.card := by
     refine Finset.card_le_card_of_surjOn (subdisc 0 s₁ h0 hs₁) fun a ha ↦ ?_
     obtain ⟨b, rfl⟩ := (mem_range_subdisc (hc := h0) (hr := hs₁)).2
@@ -261,7 +229,7 @@ private theorem card_le_charge_of_segment (hZc : IsClosed Z) {U : Set Y} {r : �
     rw [mem_preimage, ← hτu, ← coe_subdisc_apply (hc := h0) (hr := hs₁), huT _ ha, ← hσ]
     exact hTZ _ ha
   rw [A.charge_eq_charge_comp_subdisc hK h0 hs₁
-    (fun z hz ↦ mem_ball_zero_iff.2 ((hKs z hz).trans hs₀₁)) hK₁, hτ]
+    (fun z hz ↦ mem_ball_zero_iff.2 ((hKs z hz).trans hs₀₁)) hK₁, ← hτ]
   exact (Nat.cast_le.2 hle).trans
     (A.card_le_charge hτK _ hτu hhol hfin.toFinset fun z ↦ by simp)
 
@@ -312,12 +280,10 @@ theorem exists_pos_forall_finite_preimage_of_chart (hE : 4 ≤ finrank ℝ E) (h
     (fun z hz ↦ (hVr z hz).trans_le (min_le_left _ _))
     (fun z hz ↦ (hDV z hz).trans (min_le_left _ _)) hcr hVL (T.image (↑)) hs₁1 hδ
   have hcard := A.card_le_charge_of_segment hZc hball hs₁ hs₀₁ hs₁1 hV.continuousOn hu hucr
-    (fun z hz t ht ↦ hseg z hz _ ?_) hcount hσ hK
+    hseg (fun z hz ↦ (dist_eq_norm _ _).trans_le (huV z (hsub hz))) hcount hσ hK
     (fun z hz ↦ mem_ball_zero_iff.1 (hKs (mem_image_of_mem _ hz))) hTZ
     fun a ha ↦ huT a (Finset.mem_image_of_mem _ ha)
-  · omega
-  · rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans (huV z (hsub hz))
+  omega
 
 /-- The finiteness statement of
 `TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_of_chart` for the disc
@@ -396,7 +362,8 @@ theorem exists_pos_forall_eventually_finite_preimage_and_charge_eq (hE : 4 ≤ f
   refine ⟨min (r₁ / 2) (min r₁ r₂), by positivity, κ / 2, by positivity, fun V L hL hLJ hV hVr hDV
     hVL s₀ s hs hs₀ hs1 hVZ ι l u hu hucr huV hduV σ hσ ↦ ?_⟩
   have hsub : closedBall (0 : ℂ) s ⊆ ball 0 1 := closedBall_subset_ball hs1
-  have hσK := isCompact_preimage_comp_mul hZc hs hs₀ hs1 hVZ hσ
+  have hσK := isCompact_preimage_of_forall_norm_le hZc (f := (extChartAt I y).symm ∘ V) hs hs₀
+    (fun z hz hzZ ↦ (hVZ z (hsub hz) hzZ).le) hσ
   refine ⟨hσK, ?_⟩
   obtain ⟨δ, hδ, hseg⟩ := exists_pos_forall_segment hZc (hball.trans inter_subset_left)
     (hV.continuousOn.mono hsub)
@@ -418,7 +385,7 @@ theorem exists_pos_forall_eventually_finite_preimage_and_charge_eq (hE : 4 ≤ f
   have hfin := H (u i) L hL hLJ s hs ((hu i).mono (ball_subset_closedBall.trans hsub))
     (fun z hz ↦ hucr i z (hsub (ball_subset_closedBall hz))) (fun z hz ↦ ?_) τ hτ hτK
   · refine ⟨τ, hfin, hτ, ?_, range_subset_iff.2 fun z ↦ hτ z ▸
-      (hball (hur (ofReal_mul_coe_mem_closedBall hs z))).2, hch⟩
+      (hball (hur (mul_coe_mem_closedBall (Complex.norm_of_nonneg hs.le).le z))).2, hch⟩
     simpa only [zero_add] using isPseudoholomorphicOn_extChartAt_symm_comp (J := J) hs hs1 (hu i)
       (hucr i) fun z hz ↦ (hball (hur hz)).1
   · have hz' := ball_subset_closedBall hz

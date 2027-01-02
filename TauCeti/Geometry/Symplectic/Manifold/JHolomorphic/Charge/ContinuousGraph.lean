@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Multiplicity
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Foliation
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.TwoPoints
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Finite
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.LipschitzGraph
-import TauCeti.Topology.ContinuousOn.ClosedGraph
+import TauCeti.Topology.MetricSpace.Lipschitz.NotLipschitz
+import TauCeti.Topology.OpenPartialHomeomorph.Graph
 
 /-!
 # Continuous sheets of the support of a positive cohomology assignment are regular
@@ -26,11 +28,13 @@ This file shows that where `Z` is near a point `y` the graph `{z = F w}` of a fu
 merely continuous at one point, it is a smooth embedded `J`-holomorphic disc:
 `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn_of_continuousAt`.
 
-**The argument.** As `Z` is closed, `F` is continuous near `w₀`, and `(w, z) ↦ e (w, F w + z)` is a
-sheet chart of `Z` (`TauCeti.IsSheetChart`). So the charge of every disc in its target is a multiple
-of the charge `m` of a normal disc, here a small disc in the leaf through `y`. If a `J`-holomorphic
-disc meets `Z` there in `k` points, each of them contributes a positive multiple of `m`, so its
-charge is at least `k m` (`TauCeti.IsSheetChart.card_mul_charge_normalDisc_le_charge`).
+**The argument.** As `Z` is closed, `F` is continuous near `w₀`
+(`OpenPartialHomeomorph.eventually_continuousAt_of_eventually_mem_iff`), and
+`(w, z) ↦ e (w, F w + z)` is a sheet chart of `Z`
+(`TauCeti.exists_isSheetChart_of_eventually_mem_iff`). So the charge of every disc in its target is
+a multiple of the charge `m` of a normal disc, here a small disc in the leaf through `y`. If a
+`J`-holomorphic disc meets `Z` there in `k` points, each of them contributes a positive multiple of
+`m`, so its charge is at least `k m` (`TauCeti.IsSheetChart.card_mul_charge_normalDisc_le_charge`).
 
 Suppose that `F` is not Lipschitz near `w₀`. Then there are `wₙ, wₙ' → w₀` with
 `n |wₙ - wₙ'| < |F wₙ - F wₙ'|`. The points `e (wₙ, F wₙ)` and `e (wₙ', F wₙ')` of `Z` are joined by
@@ -45,9 +49,6 @@ applies, in coordinates of the chart at `y` which are complex for `J` at `y`.
 
 ## Main results
 
-* `TauCeti.exists_isSheetChart_of_eventually_mem_iff`: a continuous graph has a sheet chart.
-* `TauCeti.IsSheetChart.card_mul_charge_normalDisc_le_charge`: the charge of a `J`-holomorphic disc
-  is at least the number of its intersections with a sheet times the charge of a normal disc.
 * `TauCeti.PositiveCohomologyAssignment.exists_lipschitzOnWith_of_continuousAt`: a continuous sheet
   of `Z`, over the leaf space of a foliation by `J`-holomorphic discs, is Lipschitz.
 * `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn_of_continuousAt`:
@@ -69,111 +70,6 @@ open scoped Complex.UnitDisc ContDiff Manifold NNReal
 
 namespace TauCeti
 
-/-! ### Sheet charts about continuous graphs -/
-
-section SheetChart
-
-variable {N Y : Type*} [NormedAddCommGroup N] [TopologicalSpace Y]
-
-/-- The shear `(w, z) ↦ (w, F w + z)` along a function `F` continuous on a ball. -/
-private def shear (F : N → ℂ) (w₀ : N) (δ : ℝ) (hF : ∀ w ∈ ball w₀ δ, ContinuousAt F w) :
-    OpenPartialHomeomorph (N × ℂ) (N × ℂ) where
-  toFun p := (p.1, F p.1 + p.2)
-  invFun p := (p.1, p.2 - F p.1)
-  source := ball w₀ δ ×ˢ univ
-  target := ball w₀ δ ×ˢ univ
-  map_source' p hp := ⟨hp.1, mem_univ _⟩
-  map_target' p hp := ⟨hp.1, mem_univ _⟩
-  left_inv' p _ := by simp
-  right_inv' p _ := by simp
-  open_source := isOpen_ball.prod isOpen_univ
-  open_target := isOpen_ball.prod isOpen_univ
-  continuousOn_toFun p hp := (continuousAt_fst.prodMk
-    (((hF _ hp.1).comp continuousAt_fst).add continuousAt_snd)).continuousWithinAt
-  continuousOn_invFun p hp := (continuousAt_fst.prodMk
-    (continuousAt_snd.sub ((hF _ hp.1).comp continuousAt_fst))).continuousWithinAt
-
-/-- **A continuous graph has a sheet chart.** If, in a chart `e : N × ℂ → Y`, a set `Z` is near
-`e (w₀, F w₀)` the graph `{z = F w}` of a function `F` that is continuous near `w₀`, then
-`(w, z) ↦ e (w, F w + z)` is a sheet chart of `Z` on a product of small balls. -/
-theorem exists_isSheetChart_of_eventually_mem_iff {e : OpenPartialHomeomorph (N × ℂ) Y} {Z : Set Y}
-    {F : N → ℂ} {w₀ : N} (hp : (w₀, F w₀) ∈ e.source) (hF : ∀ᶠ w in 𝓝 w₀, ContinuousAt F w)
-    (hZ : ∀ᶠ p in 𝓝 (w₀, F w₀), e p ∈ Z ↔ p.2 = F p.1) :
-    ∃ (e' : OpenPartialHomeomorph (N × ℂ) Y) (δ ε : ℝ), IsSheetChart e' Z w₀ δ ε ∧
-      e'.target ∈ 𝓝 (e (w₀, F w₀)) ∧ ∀ w z, e' (w, z) = e (w, F w + z) := by
-  obtain ⟨δ₀, hδ₀, hF'⟩ := Metric.eventually_nhds_iff_ball.1 hF
-  set S := shear F w₀ δ₀ hF'
-  have hS (p : N × ℂ) : S p = (p.1, F p.1 + p.2) := rfl
-  have hS0 : S (w₀, 0) = (w₀, F w₀) := by simp [hS]
-  have h0S : (w₀, (0 : ℂ)) ∈ S.source := ⟨mem_ball_self hδ₀, mem_univ _⟩
-  have h0 : (w₀, (0 : ℂ)) ∈ (S.trans e).source := ⟨h0S, show S (w₀, 0) ∈ e.source by rwa [hS0]⟩
-  have hN : ∀ᶠ q in 𝓝 (w₀, (0 : ℂ)), q ∈ (S.trans e).source ∧
-      (e (S q) ∈ Z ↔ (S q).2 = F (S q).1) :=
-    ((S.trans e).open_source.eventually_mem h0).and
-      ((S.continuousAt h0S).eventually (by rwa [hS0]))
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hN
-  rw [← ball_prod_same] at hball
-  set e' := (S.trans e).restrOpen _ (isOpen_ball.prod (isOpen_ball (x := (0 : ℂ)) (ε := δ)))
-  have hsrc : e'.source = ball w₀ δ ×ˢ ball 0 δ :=
-    ((S.trans e).restrOpen_source _ _).trans (inter_eq_right.2 fun q hq ↦ (hball q hq).1)
-  have he' (q : N × ℂ) : e' q = e (S q) := by
-    simp only [e', OpenPartialHomeomorph.coe_restrOpen, OpenPartialHomeomorph.coe_trans, comp_apply]
-  have h0e : (w₀, (0 : ℂ)) ∈ e'.source := hsrc ▸ ⟨mem_ball_self hδ, mem_ball_self hδ⟩
-  refine ⟨e', δ, δ, ⟨hδ, hδ, hsrc, isSliceChart_iff.2 fun x hx ↦ ?_⟩, ?_, fun w z ↦ he' (w, z)⟩
-  · have hq := e'.map_target hx
-    have h := (hball _ (hsrc ▸ hq)).2
-    rw [← he', e'.right_inv hx] at h
-    simpa [hS] using h
-  · rw [← hS0, ← he']
-    exact e'.open_target.mem_nhds (e'.map_source h0e)
-
-/-- **Continuity of a sheet at one point spreads.** If, in a chart `e : N × ℂ → Y`, a closed set `Z`
-is near `e (w₀, F w₀)` the graph `{z = F w}` of a function `F` that is continuous at `w₀`, then `F`
-is continuous at all points near `w₀`. -/
-private theorem eventually_continuousAt_of_eventually_mem_iff
-    {e : OpenPartialHomeomorph (N × ℂ) Y} {Z : Set Y} (hZc : IsClosed Z) {F : N → ℂ} {w₀ : N}
-    (hp : (w₀, F w₀) ∈ e.source) (hF : ContinuousAt F w₀)
-    (hZ : ∀ᶠ p in 𝓝 (w₀, F w₀), e p ∈ Z ↔ p.2 = F p.1) : ∀ᶠ w in 𝓝 w₀, ContinuousAt F w := by
-  refine hF.eventually_continuousAt_of_eventually_graph ?_
-  filter_upwards [hZ.eventually_nhds, e.open_source.mem_nhds hp] with p hpZ hps hpF
-  filter_upwards [hpZ, (e.continuousAt hps).eventually_mem (hZc.isOpen_compl.mem_nhds
-    (hpZ.self_of_nhds.not.2 hpF))] with q hq hqZ using hq.not.1 hqZ
-
-end SheetChart
-
-/-! ### Counting in a sheet chart -/
-
-section Counting
-
-variable {P E H Y : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace Y]
-  [ChartedSpace H Y] [IsManifold I ∞ Y] {J : SmoothAlmostComplexStructure I Y} {Z : Set Y}
-  {e : OpenPartialHomeomorph (P × ℂ) Y} {p₀ : P} {δ ε : ℝ}
-
-/-- **Each intersection with a sheet costs at least its multiplicity.** Let the `J`-holomorphic disc
-`σ` meet `Z` in a finite set `s`, and let the points `σ z`, `z ∈ s`, lie in the target of a sheet
-chart of `Z`. Then the charge of `σ` is at least the number of points of `s` times the charge of the
-normal disc of the sheet chart. -/
-theorem IsSheetChart.card_mul_charge_normalDisc_le_charge (h : IsSheetChart e Z p₀ δ ε)
-    (A : PositiveCohomologyAssignment J Z) {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
-    (hu : ∀ z : 𝔻, u z = σ z)
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1)) (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) (hσe : ∀ z ∈ s, σ z ∈ e.target) :
-    s.card * A.charge h.normalDisc h.isCompact_preimage_normalDisc ≤ A.charge σ hσ := by
-  rw [A.charge_eq_sum_localCharge hσ s hs, ← nsmul_eq_mul]
-  refine Finset.card_nsmul_le_sum _ _ _ fun z hz ↦ ?_
-  have hpos := A.localCharge_pos_of_finite s hs u hu hhol ((hs z).2 hz)
-  obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
-  obtain ⟨τ, hτ, -, hτe, -, hloc⟩ :=
-    PositiveCohomologyAssignment.exists_forall_localCharge_eq_charge (I := I) hR
-    (fun w hw ↦ hiso w ((hs w).1 hw)) (e.open_target.mem_nhds (hσe z hz))
-  obtain ⟨n, hn⟩ := h.exists_forall_charge_eq_mul (J := J) hτe hτ
-  have hdvd : A.charge h.normalDisc h.isCompact_preimage_normalDisc ∣ A.localCharge σ z :=
-    ⟨n, by rw [hloc J A, hn A, mul_comm]⟩
-  exact Int.le_of_dvd hpos hdvd
-
-end Counting
-
 /-! ### Leaves of a foliation near a point, read in a chart -/
 
 section Leaves
@@ -188,6 +84,10 @@ private def leafDisc (I : ModelWithCorners ℝ E H) (e : OpenPartialHomeomorph (
     (c : ℂ) (R : ℝ) (w : N) (z : ℂ) : E :=
   extChartAt I y (e (w, c + R * z))
 
+omit [NormedSpace ℝ N] [IsManifold I ∞ Y] in
+private theorem leafDisc_apply (y : Y) (c : ℂ) (R : ℝ) (w : N) (z : ℂ) :
+    leafDisc I e y c R w z = extChartAt I y (e (w, c + R * z)) := rfl
+
 /-- The rescaled leaves are `C¹` discs satisfying the Cauchy–Riemann equation, with derivative
 `R • leafDeriv`. -/
 private theorem IsDiscFoliation.leafDisc_spec (h : IsDiscFoliation J e) {y : Y} {c : ℂ} {R : ℝ}
@@ -198,19 +98,15 @@ private theorem IsDiscFoliation.leafDisc_spec (h : IsDiscFoliation J e) {y : Y} 
         (fderiv ℝ (leafDisc I e y c R w) z Complex.I) = 0 := by
   have hd (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
       fderiv ℝ (leafDisc I e y c R w) z = R • IsDiscFoliation.leafDeriv I e y (w, c + R * z) := by
-    have h1 : HasFDerivAt (fun z : ℂ ↦ c + R * z) (R • ContinuousLinearMap.id ℝ ℂ) z := by
-      have h := ((hasFDerivAt_id (𝕜 := ℝ) z).const_smul R).const_add c
-      exact h.congr_of_eventuallyEq (.of_forall fun z ↦ by simp [Complex.real_smul])
-    have h2 : HasFDerivAt (leafDisc I e y c R w) _ z :=
-      HasFDerivAt.comp (g := fun z ↦ extChartAt I y (e (w, z))) z (h.hasFDerivAt_leaf (hw z hz)) h1
-    rw [h2.fderiv]
-    ext v
-    simp
+    have h1 : leafDisc I e y c R w = fun z ↦ extChartAt I y (e (w, c + R • z)) :=
+      funext fun z ↦ by rw [leafDisc_apply, Complex.real_smul]
+    rw [h1, fderiv_comp_add_smul (𝕜 := ℝ) (fun z ↦ extChartAt I y (e (w, z))), Complex.real_smul,
+      (h.hasFDerivAt_leaf (hw z hz)).fderiv]
   refine ⟨h.contDiffOn_chart.comp (f := fun z : ℂ ↦ (w, c + R * z)) (by fun_prop) hw,
     fun z hz ↦ ⟨hd z hz, ?_⟩⟩
   rw [hd z hz]
   simp only [smul_apply, map_smul, ← smul_add]
-  rw [leafDisc, h.leafDeriv_cauchyRiemann (hw z hz), smul_zero]
+  rw [leafDisc_apply, h.leafDeriv_cauchyRiemann (hw z hz), smul_zero]
 
 /-- A family of pseudoholomorphic discs `V w` in the chart at `y`, for `w` in the ball about `w₀` of
 radius `ρ`, close to the image of `y` with derivative close to a linear map `L`, and Lipschitz
@@ -282,27 +178,6 @@ private theorem IsDiscFoliation.exists_isSmallDiscFamily (h : IsDiscFoliation J 
   · refine (hK.dist_le_mul _ (hball _ (hmem hw hz)).1.2 _
       (hball _ (hmem hw' hz)).1.2).trans_eq ?_
     simp [Prod.dist_eq]
-
-omit [NormedSpace ℝ N] in
-/-- If `F` is not Lipschitz near `w₀`, there are pairs of points near `w₀`, converging to `w₀`,
-whose values are much further apart than they are. -/
-private theorem exists_seq_lt_dist_of_forall_not_lipschitzOnWith {F : N → ℂ} {w₀ : N}
-    (hF : ∀ K, ∀ t ∈ 𝓝 w₀, ¬LipschitzOnWith K F t) {ρ : ℝ} (hρ : 0 < ρ) :
-    ∃ w w' : ℕ → N, (∀ n, w n ∈ ball w₀ ρ) ∧ (∀ n, w' n ∈ ball w₀ ρ) ∧ Tendsto w atTop (𝓝 w₀) ∧
-      ∀ n : ℕ, n * dist (w n) (w' n) < dist (F (w n)) (F (w' n)) := by
-  have hpos (n : ℕ) : 0 < ρ / (n + 1) := by positivity
-  have hle (n : ℕ) : ρ / (n + 1) ≤ ρ := div_le_self hρ.le (by simp)
-  have key (n : ℕ) : ∃ w ∈ ball w₀ (ρ / (n + 1)), ∃ w' ∈ ball w₀ (ρ / (n + 1)),
-      n * dist w w' < dist (F w) (F w') := by
-    have h := hF n _ (ball_mem_nhds w₀ (hpos n))
-    rw [lipschitzOnWith_iff_dist_le_mul] at h
-    push Not at h
-    simpa using h
-  choose w hw w' hw' hlt using key
-  refine ⟨w, w', fun n ↦ ball_subset_ball (hle n) (hw n), fun n ↦ ball_subset_ball (hle n) (hw' n),
-    tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hw n).le) ?_),
-    hlt⟩
-  simpa [div_eq_mul_inv] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul ρ
 
 omit [NormedSpace ℝ N] in
 /-- The values of `F` near `w₀`, rescaled: `F w = F w₀ + R * a w`. -/
@@ -448,7 +323,7 @@ theorem exists_lipschitzOnWith_of_continuousAt (hE : 4 ≤ finrank ℝ E) (hZc :
     (hFZ : ∀ᶠ p in 𝓝 (w₀, F w₀), e p ∈ Z ↔ p.2 = F p.1) :
     ∃ K, ∃ t ∈ 𝓝 w₀, LipschitzOnWith K F t := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have hFc := eventually_continuousAt_of_eventually_mem_iff hZc hp hF hFZ
+  have hFc := OpenPartialHomeomorph.eventually_continuousAt_of_eventually_mem_iff hZc hp hF hFZ
   obtain ⟨e', δ, ε, hsh, hy, he'⟩ := exists_isSheetChart_of_eventually_mem_iff hp hFc hFZ
   set y := e (w₀, F w₀)
   obtain ⟨r₁, hr₁, κ, hκ, H₁⟩ := A.exists_pos_forall_eventually_subsingleton hE hZc hU hZ hsh hy
@@ -458,8 +333,9 @@ theorem exists_lipschitzOnWith_of_continuousAt (hE : 4 ≤ finrank ℝ E) (hZc :
   set V := leafDisc I e y (F w₀) R
   have h0 := mem_ball_self (x := w₀) hρ
   have hsymm {w : N} (hw : w ∈ ball w₀ ρ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-      (extChartAt I y).symm (V w z) = e (w, F w₀ + R * z) :=
-    (extChartAt I y).left_inv (IsDiscFoliation.mem_chartSource_iff.1 (hVQ w hw z hz).1).2
+      (extChartAt I y).symm (V w z) = e (w, F w₀ + R * z) := by
+    simp only [V, leafDisc_apply]
+    exact (extChartAt I y).left_inv (IsDiscFoliation.mem_chartSource_iff.1 (hVQ w hw z hz).1).2
   -- The parameter `a w` of the point of `Z` on the leaf over `w`.
   obtain ⟨a, ha, hdist, ha0⟩ := exists_rescaled_parameter F w₀ hR
   obtain ⟨ρ', hρ', hFρ⟩ := Metric.eventually_nhds_iff_ball.1
@@ -470,7 +346,8 @@ theorem exists_lipschitzOnWith_of_continuousAt (hE : 4 ≤ finrank ℝ E) (hZc :
     rw [hsymm hwρ (hsub hwa), (hVQ w hwρ _ (hsub hwa)).2, ha]
   -- If `F` is not Lipschitz, join points of `Z` on nearby leaves by pseudoholomorphic discs.
   by_contra! hno
-  obtain ⟨w, w', hw, hw', hwlim, hlt⟩ := exists_seq_lt_dist_of_forall_not_lipschitzOnWith hno hρ'
+  obtain ⟨w, w', hw, hw', hwlim, -, hlt⟩ :=
+    exists_seq_tendsto_lt_dist_of_forall_not_lipschitzOnWith hno (ball_mem_nhds w₀ hρ')
   obtain ⟨u, hu, hucr, huab, huV, hduV⟩ := H₂ hV (min_le_right _ _) (fun n ↦ (hFρ _ (hw n)).1)
     (fun n ↦ (hFρ _ (hw' n)).1) hwlim (fun n ↦ hsub (hFρ _ (hw n)).2)
     (fun n ↦ hsub (hFρ _ (hw' n)).2) hR fun n ↦ (hlt n).le.trans_eq (hdist _ _).symm
@@ -525,7 +402,12 @@ private theorem IsDiscFoliation.exists_hasStrictFDerivAt_comp (h : IsDiscFoliati
     (h.injective_fderiv_chart hp') (by rw [hE, finrank_prod, Complex.finrank_real_complex])
   let T : ℂ →L[ℝ] ℂ × ℂ := (M.symm.toLinearMap ∘ₗ P.toLinearEquiv.toLinearMap ∘ₗ
     LinearMap.inl ℝ ℂ ℂ).toContinuousLinearMap
-  have hT (a : ℂ) : D (T a) = P (a, 0) := M.apply_symm_apply (P (a, 0))
+  have hM (q : ℂ × ℂ) : M q = D q := by
+    rw [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofInjectiveOfFinrankEq,
+      ContinuousLinearMap.coe_coe]
+  have hT (a : ℂ) : D (T a) = P (a, 0) := by
+    rw [← hM]
+    simp [T]
   refine ⟨P, T, hPJ, ?_⟩
   have hD : HasStrictFDerivAt (extChartAt I y ∘ e) D p :=
     (h.contDiffOn_chart.contDiffAt (IsDiscFoliation.isOpen_chartSource.mem_nhds hp')

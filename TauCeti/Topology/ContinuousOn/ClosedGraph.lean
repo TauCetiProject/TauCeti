@@ -16,7 +16,7 @@ containing its values on `s`, is continuous on `s`. This is the relative form of
 `continuous_of_isClosed_graph`; it identifies a bounded single-valued closure of a graph with a
 continuous function. A local consequence, for functions into a locally compact space, is that
 continuity at a point near which the graph is closed spreads to a neighbourhood
-(`ContinuousAt.eventually_continuousAt_of_eventually_graph`).
+(`ContinuousAt.eventually_continuousAt_of_eventually_eventually_ne`).
 In the other direction, `TauCeti.isClosed_graphOn_of_continuousOn` shows that the graph of a map
 `f` on `s` is closed when `j ∘ f` extends, for a continuous injection `j` into a Hausdorff space,
 to a map continuous on a closed set `F ⊇ s` that sends `F \ s` outside the range of `j`.
@@ -93,7 +93,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 be continuous at `x₀`, with `Y` locally compact, and suppose that the graph of `f` is closed near
 `(x₀, f x₀)`: points near `(x₀, f x₀)` that do not lie on the graph have neighbourhoods that do not
 meet it. Then `f` is continuous at all points near `x₀`. -/
-theorem ContinuousAt.eventually_continuousAt_of_eventually_graph [LocallyCompactSpace Y]
+theorem ContinuousAt.eventually_continuousAt_of_eventually_eventually_ne [LocallyCompactSpace Y]
     {f : X → Y} {x₀ : X} (hf : ContinuousAt f x₀)
     (h : ∀ᶠ p in 𝓝 (x₀, f x₀), p.2 ≠ f p.1 → ∀ᶠ q in 𝓝 p, q.2 ≠ f q.1) :
     ∀ᶠ x in 𝓝 x₀, ContinuousAt f x := by

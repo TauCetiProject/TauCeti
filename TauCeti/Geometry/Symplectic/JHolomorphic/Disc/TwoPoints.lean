@@ -184,7 +184,7 @@ private theorem exists_pos_forall_exists_apply_eq (hJ : ContDiffAt ℝ 1 J x₀)
   set Ψ := Φ.symm.toContinuousLinearMap
   set A := Φ.toContinuousLinearMap
   set A' := ContinuousLinearMap.compL ℝ ℂ _ E A
-  have hΨ (x : E) : Φ (Ψ x) = x := Φ.apply_symm_apply x
+  have hAΨ (x : E) : A (Ψ x) = x := by simp [A, Ψ]
   refine ⟨r / (‖Ψ‖ + 1), by positivity, c / (‖Ψ‖ + 1), by positivity,
     (‖A‖ + 1) * (6 * (‖Ψ‖ + 1)), by positivity, ‖A'‖₊ * B, fun V hV hVr hDV hcr a ha b hb X δ hδ hδc
       hX ↦ ?_⟩
@@ -202,10 +202,10 @@ private theorem exists_pos_forall_exists_apply_eq (hJ : ContDiffAt ℝ 1 J x₀)
       exact (Ψ.le_opNorm _).trans (by gcongr))
   refine ⟨fun w ↦ x₀ + A (u w), contDiffOn_const.add (A.contDiff.comp_contDiffOn hu),
     fun z hz ↦ (htr u z).2 (hucr z hz), ?_, ?_, fun z hz ↦ ?_, ?_⟩
-  · exact (congrArg (fun x ↦ x₀ + Φ x) hua).trans (by rw [hΨ, add_sub_cancel])
-  · exact (congrArg (fun x ↦ x₀ + Φ x) hub).trans (by rw [hΨ, add_sub_cancel])
+  · simp only [hua, hAΨ, add_sub_cancel]
+  · simp only [hub, hAΨ, add_sub_cancel]
   · have h1 : x₀ + A (u z) - V z = A (u z - Ψ (V z - x₀)) := by
-      rw [map_sub, show A (Ψ (V z - x₀)) = V z - x₀ from hΨ _]
+      rw [map_sub, hAΨ]
       abel
     rw [h1, mul_assoc]
     refine (A.le_opNorm _).trans ?_
