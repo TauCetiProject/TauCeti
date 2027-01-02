@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.FractionalIdeal.Inverse
 import TauCeti.RingTheory.Localization.FiniteDimensional
 
 /-!
@@ -37,6 +38,8 @@ domain).
   ideal `I` has absolute norm at most that of `I`.
 * `FractionalIdeal.absNorm_le_abs_norm_of_mem`: the absolute ideal norm is a lower bound for the
   absolute field norm of a nonzero member.
+* `FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv`: for `x ∈ I⁻¹` the product
+  `x I` is an integral ideal of norm `|N(x)| * N(I)`.
 * `FractionalIdeal.finprod_zpow_count_units_eq_absNorm` and
   `FractionalIdeal.finprod_zpow_count_eq_absNorm`: the rational norm of an invertible (or nonzero)
   fractional ideal equals `∏ᶠ v, (#(R ⧸ v)) ^ count K v I`.
@@ -120,6 +123,23 @@ theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain 
   rw [← absNorm_span_singleton (R := R)]
   exact absNorm_le_absNorm_of_le (spanSingleton_ne_zero_iff.mpr hx₀)
     (spanSingleton_le_iff_mem.mpr hx)
+
+/-- **The cofactor ideal.** If `x` lies in the inverse of a fractional ideal `I`, then `x I`
+is an ideal of `R` of absolute norm `|N(x)| * N(I)`. -/
+theorem exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Module.Finite ℤ R] [Field K] [Algebra R K]
+    [IsFractionRing R K] [Algebra ℚ K] {I : FractionalIdeal R⁰ K} {x : K}
+    (hx : x ∈ I⁻¹) :
+    ∃ J : Ideal R, (J : FractionalIdeal R⁰ K) = spanSingleton R⁰ x * I ∧
+      (Ideal.absNorm J : ℚ) = |Algebra.norm ℚ x| * absNorm I := by
+  have : Module.Finite ℚ K := TauCeti.IsFractionRing.finiteDimensional_of_finite ℤ R ℚ K
+  have : CharZero K := algebraRat.charZero K
+  have : CharZero R := (algebraMap R K).charZero
+  have : Module.Free ℤ R := Module.free_of_finite_type_torsion_free'
+  have hle : spanSingleton R⁰ x * I ≤ 1 :=
+    spanSingleton_mul_le_iff.2 fun _ hy ↦ mul_mem_one_of_mem_inv hx hy
+  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 hle
+  exact ⟨J, hJ, by rw [← coeIdeal_absNorm (K := K), hJ, map_mul, absNorm_span_singleton]⟩
 
 section Factorization
 

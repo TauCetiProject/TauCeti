@@ -30,6 +30,7 @@ one applies to every ideal of norm at least `3`, since `d_K ^ 2 < 9 / 4`.
 
 * `TauCeti.NumberField.Sqrt5.convexBodySumSqConst_eq`: `d_K = 2√5/π`.
 * `TauCeti.NumberField.Sqrt5.convexBodySumSqConst_lt`: `d_K < 3/2`.
+* `TauCeti.NumberField.Sqrt5.sq_four_mul_convexBodySumSqConst_lt`: `(4 * d_K) ^ 2 < 33`.
 * `TauCeti.NumberField.Sqrt5.covolume_congruenceMixedLattice`: the covolume of a congruence lattice.
 
 ## References
@@ -60,6 +61,14 @@ theorem convexBodySumSqConst_lt (hmin : minpoly ℤ θ = X ^ 2 - X - 1)
   have h5 : √5 < 2.25 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
   rw [convexBodySumSqConst_eq hmin hgen, div_lt_iff₀ Real.pi_pos]
   linarith [Real.pi_gt_three]
+
+/-- The square of `4 d_K = 8√5/π` is smaller than `33`. -/
+theorem sq_four_mul_convexBodySumSqConst_lt (hmin : minpoly ℤ θ = X ^ 2 - X - 1)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : (4 * convexBodySumSqConst K) ^ 2 < 33 := by
+  have hπ := Real.pi_gt_d2
+  rw [convexBodySumSqConst_eq hmin hgen, mul_pow, div_pow, mul_pow, Real.sq_sqrt (by norm_num),
+    ← mul_div_assoc, div_lt_iff₀ (by positivity)]
+  nlinarith
 
 open scoped Classical in
 /-- **The covolume of a congruence lattice of `ℚ(√5)`**: for `#ι` residues modulo a nonzero ideal of

@@ -13,8 +13,10 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.StretchedBall
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Insert
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The Minkowski bound for the class group
@@ -37,7 +39,9 @@ the generating set can use the square root of the absolute discriminant as a nor
 contains these primes, the `S`-integers are a principal ideal domain
 (`isPrincipalIdealRing_integer_of_forall_absNorm_le`), and for every prime `v` of larger norm there
 is a unit away from `S ∪ {v}` of order one at `v`
-(`exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm`).
+(`exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm`). With the threshold of the Euclidean balls
+in place of the Minkowski bound, the inverse of such a unit can be taken in `v⁻¹` and in a small
+ball (`exists_mem_unit_insert_and_ord_eq_neg_one_of_lt_absNorm`).
 
 The proof uses Mathlib's `NumberField.exists_ideal_in_class_of_norm_le` and the prime-support
 criterion `ClassGroup.mk0_mem_closure_of_count_eq`: every prime factor of a small integral
@@ -50,7 +54,7 @@ ideal has norm at most that of the ideal.
 * O. Bordellès, *An inequality for the class number*, J. Inequal. Pure Appl. Math. 7 (2006),
   Art. 87, Lemma 1.1.
 * R. P. Groenewegen, *Bounds for computing the tame kernel*, Math. Comp. **73** (2004),
-  1443–1458, Lemma 4 (the unit of order one).
+  1443–1458, Lemma 4 (the unit of order one) and §4 (the small inverse generators).
 -/
 
 public section
@@ -243,8 +247,7 @@ theorem closure_classGroupMk_image_absNorm_le_eq_top {B : ℝ}
     FractionalIdeal.count_coeIdeal_eq_zero_iff hI0]
   intro hd
   have hn : Ideal.absNorm v.asIdeal ≤ Ideal.absNorm (I : Ideal (𝓞 K)) :=
-    Nat.le_of_dvd (Ideal.absNorm_pos_of_nonZeroDivisors I)
-      (Ideal.absNorm_dvd_absNorm_of_le (Ideal.le_of_dvd hd))
+    Ideal.absNorm_le_absNorm_of_le hI0 (Ideal.le_of_dvd hd)
   exact hv ((Nat.cast_le.mpr hn).trans (hI.trans hB))
 
 /-- **The `S`-integers of a number field are a principal ideal domain** if `S` contains every prime
@@ -273,5 +276,50 @@ theorem exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm {K : Type*} [Field K
   rw [← Set.insert_sdiff_singleton]
   exact (Set.isPrincipal_integerPrimeOverOfNotMem_iff fun h : v ∈ S \ {v} ↦ h.2 rfl).1
     (IsPrincipalIdealRing.principal _)
+
+open _root_.NumberField _root_.NumberField.mixedEmbedding
+  _root_.TauCeti.NumberField.mixedEmbedding in
+/-- **Small inverse generators of large primes.** Let `d_K` be the threshold of Minkowski's theorem
+for the balls `B_t` of the mixed space. If `S` contains every prime of norm at most `d_K` and the
+norm of the prime `v` is larger than `d_K`, then `v⁻¹` has an element in the ball `B_t` for
+`t = d_K / N(v)` that is a unit away from `S ∪ {v}` of order `-1` at `v`. -/
+theorem exists_mem_unit_insert_and_ord_eq_neg_one_of_lt_absNorm {K : Type*} [Field K]
+    [NumberField K] {S : Set (HeightOneSpectrum (𝓞 K))} {v : HeightOneSpectrum (𝓞 K)}
+    (hS : ∀ w : HeightOneSpectrum (𝓞 K),
+      (Ideal.absNorm w.asIdeal : ℝ) ≤ convexBodySumSqConst K → w ∈ S)
+    (hv : convexBodySumSqConst K < Ideal.absNorm v.asIdeal) :
+    ∃ ϖ ∈ (insert v S).unit K, (v.valuation K).ord (ϖ : K) = -1 ∧
+      (ϖ : K) ∈ (v.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ ∧
+      mixedEmbedding K ϖ ∈
+        convexBodySumSq 1 (convexBodySumSqConst K / Ideal.absNorm v.asIdeal) := by
+  have hq : (0 : ℝ) < Ideal.absNorm v.asIdeal := (convexBodySumSqConst_pos K).trans hv
+  obtain ⟨a, hav, ha0, haB⟩ := exists_ne_zero_mem_ideal_mem_convexBodySumSq (ξ := 1)
+    (t := convexBodySumSqConst K / Ideal.absNorm v.asIdeal) (v.unitOfPrime K)⁻¹
+    (by simp [FractionalIdeal.coeIdeal_absNorm, div_eq_inv_mul])
+  rw [Units.val_inv_eq_inv_val, HeightOneSpectrum.coe_unitOfPrime] at hav
+  -- the ideal `a v` has norm at most `d_K`
+  obtain ⟨J, hJ0, hJ, hJle⟩ := exists_coeIdeal_eq_spanSingleton_mul_and_absNorm_le ha0 hav
+    (norm_le_of_mem_convexBodySumSq (fun _ ↦ one_ne_zero) haB)
+  replace hJle : (Ideal.absNorm J : ℝ) ≤ convexBodySumSqConst K := by
+    simpa [FractionalIdeal.coeIdeal_absNorm, hq.ne'] using hJle
+  have hv0 := FractionalIdeal.coeIdeal_ne_zero (K := K).2 v.ne_bot
+  have ha0' : FractionalIdeal.spanSingleton (𝓞 K)⁰ a ≠ 0 :=
+    FractionalIdeal.spanSingleton_ne_zero_iff.2 ha0
+  -- so a prime `w` of larger norm does not divide it
+  have hord {w : HeightOneSpectrum (𝓞 K)} (hw : convexBodySumSqConst K < Ideal.absNorm w.asIdeal) :
+      (w.valuation K).ord a =
+        -FractionalIdeal.count K w (v.asIdeal : FractionalIdeal (𝓞 K)⁰ K) := by
+    have h := (FractionalIdeal.count_coeIdeal_eq_zero_iff (K := K) hJ0).2 fun hdvd ↦
+      (hJle.trans_lt hw).not_ge <| by
+        exact_mod_cast Ideal.absNorm_le_absNorm_of_le hJ0 (Ideal.le_of_dvd hdvd)
+    rw [hJ, FractionalIdeal.count_mul K w ha0' hv0,
+      FractionalIdeal.count_spanSingleton_eq_neg_log_valuation, ← Valuation.ord_def] at h
+    exact eq_neg_of_add_eq_zero_left h
+  refine ⟨Units.mk0 a ha0, fun w hw ↦ ?_, ?_, hav, haB⟩
+  · obtain ⟨hwv, hwS⟩ : w ≠ v ∧ w ∉ S := by simpa using hw
+    rw [← Valuation.mem_unitGroup_iff, Valuation.mem_unitGroup_iff_ord_eq_zero, Units.val_mk0,
+      hord (not_le.1 fun h ↦ hwS (hS w h)), FractionalIdeal.count_maximal_coprime K w hwv.symm,
+      neg_zero]
+  · rw [Units.val_mk0, hord hv, FractionalIdeal.count_self]
 
 end TauCeti.NumberField
