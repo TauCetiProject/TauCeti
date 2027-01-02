@@ -46,8 +46,8 @@ Only the zero pattern of the projection is used, not its signs.
   decomposition*, Lecture Notes in Computer Science 33 (1975), 134–183.
 * S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, second edition,
   Section 5.1 (Theorem 5.16) and Chapter 11.
-* D. Jovanović, *Solving Non-Linear Arithmetic*, dissertation, New York University, 2012,
-  Definition 2.5 and Theorem 2.6.
+* D. Jovanović, *SMT Beyond DPLL(T): A New Approach to Theory Solvers and Theory Combination*,
+  dissertation, New York University, 2012, Definition 2.5 and Theorem 2.6.
 -/
 
 public section
