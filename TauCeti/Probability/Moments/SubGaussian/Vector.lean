@@ -36,6 +36,8 @@ whose variance is `2`.
   the vector vanishes almost everywhere and the total mass is at most `1`.
 * `TauCeti.IsSubgaussianVector.memLp`, `TauCeti.IsSubgaussianVector.integrable`: a sub-Gaussian
   vector in a finite-dimensional space has finite moments of every order, and so is integrable.
+* `ProbabilityTheory.HasLaw.isSubgaussianVector_id_iff`: being sub-Gaussian is a property of the
+  law of the vector.
 * `TauCeti.IsSubgaussianVector.integral_eq_zero`: under a zero or probability measure, a
   sub-Gaussian vector has mean zero.
 * `TauCeti.IsSubgaussianVector.continuousLinearMap_comp`: for a complete source space, the image
@@ -190,6 +192,16 @@ theorem memLp [FiniteDimensional ℝ E] (h : IsSubgaussianVector x c μ) (p : �
 /-- A sub-Gaussian vector in a finite-dimensional space is integrable. -/
 theorem integrable [FiniteDimensional ℝ E] (h : IsSubgaussianVector x c μ) : Integrable x μ :=
   memLp_one_iff_integrable.1 (h.memLp 1)
+
+/-- Being sub-Gaussian with a given proxy is a property of the law of the vector. -/
+theorem _root_.ProbabilityTheory.HasLaw.isSubgaussianVector_id_iff [MeasurableSpace E]
+    [OpensMeasurableSpace E] {ν : Measure E} (hx : HasLaw x ν μ) :
+    IsSubgaussianVector id c ν ↔ IsSubgaussianVector x c μ := by
+  have h (u : E) : IdentDistrib (fun z ↦ ⟪u, id z⟫) (fun ω ↦ ⟪u, x ω⟫) ν μ :=
+    (HasLaw.id.identDistrib hx).comp (u := fun z ↦ ⟪u, z⟫)
+      (continuous_const.inner continuous_id).measurable
+  exact ⟨fun hν u ↦ (hν u).congr_identDistrib (h u),
+    fun hx u ↦ (hx u).congr_identDistrib (h u).symm⟩
 
 /-- Under a zero or probability measure, a sub-Gaussian vector has mean zero. -/
 theorem integral_eq_zero [IsZeroOrProbabilityMeasure μ] (h : IsSubgaussianVector x c μ) :
