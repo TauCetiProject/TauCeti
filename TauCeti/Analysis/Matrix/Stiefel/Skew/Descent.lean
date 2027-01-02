@@ -92,7 +92,7 @@ private theorem skew_step_bounds (hY : Y ∈ opUnitBall m n) (hη : 0 ≤ η)
 ball. If `0 ≤ η` and `η * G ≤ 1 / 2`, every iterate lies in that ball and its Gram defect
 satisfies `‖1 - Yₖᵀ * Yₖ‖ ≤ 4 * (η * G) ^ 4` in Frobenius norm. The columns need not
 remain orthonormal. -/
-theorem skewDescentSeq_mem_and_defect_le (hg : ∀ X ∈ opUnitBall m n, ‖g X‖ ≤ G)
+theorem skewDescentSeq_mem_opUnitBall_and_defect_le (hg : ∀ X ∈ opUnitBall m n, ‖g X‖ ≤ G)
     (hη : 0 ≤ η) (hs : η * G ≤ 1 / 2) (h₀ : Y₀ᵀ * Y₀ = 1) (k : ℕ) :
     skewDescentSeq g η Y₀ k ∈ opUnitBall m n ∧
       ‖1 - (skewDescentSeq g η Y₀ k)ᵀ * skewDescentSeq g η Y₀ k‖ ≤ 4 * (η * G) ^ 4 := by
@@ -171,7 +171,7 @@ theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
       (norm_nonneg _) hL hf.bound_nonneg hη hs hstep hmove hc hd' hu
     have h := hf.le_add_trace_add_add hY hy' Z
     rw [← frobenius_real_inner_eq_trace_transpose_mul, real_inner_smul_right,
-      frobenius_inner_stiefelSkew_mul] at h
+      frobenius_real_inner_stiefelSkew_mul] at h
     dsimp only [Y', Z] at *
     linarith only [h, hx]
   · have hzero (X : Matrix m n ℝ) : X = 0 := by
@@ -183,7 +183,7 @@ theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
 /-- Starting with orthonormal columns, if `0 ≤ η` and `3 * η * (L + G) ≤ 1`, every iterate
 lies in the operator-norm unit ball with `‖1 - Yₖᵀ * Yₖ‖ ≤ 4 * (η * G) ^ 4` in Frobenius norm.
 The columns need not remain orthonormal. -/
-theorem skewDescentSeq_mem_and_defect_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
+theorem skewDescentSeq_mem_opUnitBall_and_defect_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
     (hs : η * (3 * (L + G)) ≤ 1) (h₀ : Y₀ᵀ * Y₀ = 1) (k : ℕ) :
     skewDescentSeq g η Y₀ k ∈ opUnitBall m n ∧
       ‖1 - (skewDescentSeq g η Y₀ k)ᵀ * skewDescentSeq g η Y₀ k‖ ≤ 4 * (η * G) ^ 4 := by
@@ -191,7 +191,7 @@ theorem skewDescentSeq_mem_and_defect_le (hf : SmoothOnOpBall f g L G) (hη : 0 
   · rw [he, h₀, sub_self, norm_zero]
     exact ⟨mem_opUnitBall_of_transpose_mul_self_eq_one h₀, by positivity⟩
   have hL := hf.lipschitz_nonneg (sub_ne_zero.mpr he)
-  exact TauCeti.skewDescentSeq_mem_and_defect_le hf.norm_le hη
+  exact TauCeti.skewDescentSeq_mem_opUnitBall_and_defect_le hf.norm_le hη
     (by linarith [mul_nonneg hη hL]) h₀ k
 
 /-- **Rate of skew descent.** From orthonormal columns, if `0 ≤ η` and `3 * η * (L + G) ≤ 1`,
@@ -204,7 +204,7 @@ theorem mul_sum_sq_norm_stiefelSkew_le (hf : SmoothOnOpBall f g L G) (hη : 0 �
   let X := skewDescentSeq g η Y₀
   let F (k : ℕ) := f (X k) + (L + G) * ‖1 - (X k)ᵀ * X k‖
   have hstep (k : ℕ) : η / 2 * ‖(X k).stiefelSkew (g (X k))‖ ^ 2 ≤ F k - F (k + 1) := by
-    obtain ⟨hy, hd⟩ := hf.skewDescentSeq_mem_and_defect_le hη hs h₀ k
+    obtain ⟨hy, hd⟩ := hf.skewDescentSeq_mem_opUnitBall_and_defect_le hη hs h₀ k
     rw [le_sub_iff_add_le, add_comm]
     dsimp only [F, X]
     rw [skewDescentSeq_succ]

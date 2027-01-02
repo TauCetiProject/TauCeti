@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
 The skew part of the product of a matrix field and the transpose of the current point
 generates a tangent direction even when the point has lost orthogonality. Its Frobenius
 norm is bounded by that of the field on the operator-norm unit ball.
-For any skew-symmetric `W`, `Matrix.frobenius_inner_mul_of_transpose_eq_neg` expresses
+For any skew-symmetric `W`, `Matrix.frobenius_real_inner_mul_of_transpose_eq_neg` expresses
 the pairing of the field with `W * Y` as the pairing of the generator with `W`.
 -/
 
@@ -55,7 +55,7 @@ theorem transpose_mul_smul_stiefelSkew_mul_add_transpose_mul_eq_zero (Y G : Matr
   simp
 
 /-- Pairing `G` with `W * Y` for skew-symmetric `W` only sees the skew part of `G * Yᵀ`. -/
-theorem frobenius_inner_mul_of_transpose_eq_neg (Y G : Matrix m n ℝ)
+theorem frobenius_real_inner_mul_of_transpose_eq_neg (Y G : Matrix m n ℝ)
     {W : Matrix m m ℝ} (hW : Wᵀ = -W) :
     ⟪G, W * Y⟫_ℝ = ⟪Y.stiefelSkew G, W⟫_ℝ := by
   have h := frobenius_inner_conjTranspose_right (G * Yᵀ) W
@@ -65,9 +65,9 @@ theorem frobenius_inner_mul_of_transpose_eq_neg (Y G : Matrix m n ℝ)
   ring
 
 /-- The linear term along the skew direction is the squared norm of its generator. -/
-theorem frobenius_inner_stiefelSkew_mul (Y G : Matrix m n ℝ) :
+theorem frobenius_real_inner_stiefelSkew_mul (Y G : Matrix m n ℝ) :
     ⟪G, Y.stiefelSkew G * Y⟫_ℝ = ‖Y.stiefelSkew G‖ ^ 2 := by
-  rw [frobenius_inner_mul_of_transpose_eq_neg Y G (transpose_stiefelSkew Y G),
+  rw [frobenius_real_inner_mul_of_transpose_eq_neg Y G (transpose_stiefelSkew Y G),
     real_inner_self_eq_norm_sq]
 
 variable [DecidableEq n] {Y : Matrix m n ℝ}
@@ -76,7 +76,7 @@ variable [DecidableEq n] {Y : Matrix m n ℝ}
 theorem frobenius_norm_stiefelSkew_le (hY : Y ∈ opUnitBall m n) (G : Matrix m n ℝ) :
     ‖Y.stiefelSkew G‖ ≤ ‖G‖ := by
   have h : ‖Y.stiefelSkew G‖ ^ 2 ≤ ‖G‖ * ‖Y.stiefelSkew G‖ := by
-    rw [← frobenius_inner_stiefelSkew_mul]
+    rw [← frobenius_real_inner_stiefelSkew_mul]
     exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left
       (frobenius_norm_mul_le_of_mem_opUnitBall_right hY _) (norm_nonneg _))
   nlinarith [norm_nonneg G]
