@@ -16,13 +16,13 @@ import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 With a single label, the algebraic coefficient module `L_n(K)` of `TauCeti.algWeightModule` is
 the module of polynomials of degree at most `n` in one variable `z`. Writing `z^m` as
 `e₁^m e₂^{n - m}` identifies it with the `n`-th symmetric power `Symⁿ(K²)` of the standard
-representation, over every commutative ring `K`. This file proves that under this identification
-the weight-`(n, s)` slash is a determinant twist of the symmetric power, and that the
-corresponding left action of `GL₂(K)` is the twist of `TauCeti.symPowerRep` by `det^{-n-s}`.
+representation over any commutative semiring `K`. When `K` is a commutative ring, the
+weight-`(n, s)` slash becomes a determinant twist of the symmetric power, and the corresponding
+left action of `GL₂(K)` is the twist of `TauCeti.symPowerRep` by `det^{-n-s}`.
 
 The identification passes through the binary forms of degree `n`: `z^m ↦ x^m y^{n - m}`, with
 `x = X 0` and `y = X 1`, carries the untwisted slash
-`P ↦ (c z + d)^n P((a z + b) / (c z + d))` to the linear substitution
+`z^m ↦ (a z + b)^m (c z + d)^{n - m}` to the linear substitution
 `x ↦ a x + b y`, `y ↦ c x + d y` of `MvPolynomial.linearSubstRep`
 (`TauCeti.algWeightMatrixRepEquivLinearSubstRep`); its inverse sets `x = z` and `y = 1`. The
 substitution by `γ` is the substitution of standard vectors by the transpose `γᵀ`, so on
@@ -173,12 +173,6 @@ theorem coe_algWeightMatrixRepEquivLinearSubstRep_algWeightMatrixRep {n : ι →
   rw [h]
   simp
 
-end Semiring
-
-section SymmetricPower
-
-variable {K : Type} [CommRing K] [Fintype ι] [DecidableEq ι] [Unique ι]
-
 variable (K) in
 /-- **The one-variable coefficient module as a symmetric power**: the linear equivalence
 `L_n(K) ≃ Symⁿ(K²)`, `z^m ↦ e₁^m e₂^{n - m}` (`TauCeti.algWeightSymPowerEquiv_monomial`), through
@@ -229,6 +223,12 @@ theorem algWeightSymPowerEquiv_monomial {n : ι → ℕ} {m : ι →₀ ℕ} (hm
   simp only [algWeightSymPowerEquiv, LinearEquiv.trans_apply, Representation.Equiv.coe_symm,
     Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
   rw [hmon, h]
+
+end Semiring
+
+section Twist
+
+variable {K : Type*} [CommRing K] [Fintype ι] [DecidableEq ι] [Unique ι]
 
 /-- **The weight-`(n, s)` slash on the symmetric power.** In one variable,
 `TauCeti.algWeightSymPowerEquiv` carries the slash `P ↦ P ∣ γ` to `det(γ)^s · Symⁿ(γᵀ)`. -/
@@ -289,9 +289,11 @@ theorem algWeightInvActionEquivCharTwistSymPowerRep_apply (n : ι → ℕ) (s : 
     (P : algWeightModule K n) :
     algWeightInvActionEquivCharTwistSymPowerRep K n s P =
       symPowerRep K 2 (n default) (SpecialLinearGroup.mapGL K ModularGroup.S)
-        (algWeightSymPowerEquiv K n P) :=
-  (rfl)
+        (algWeightSymPowerEquiv K n P) := by
+  simp only [algWeightInvActionEquivCharTwistSymPowerRep, Representation.Equiv.mk_apply,
+    LinearEquiv.trans_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+    Representation.asGroupHom_apply]
 
-end SymmetricPower
+end Twist
 
 end TauCeti
