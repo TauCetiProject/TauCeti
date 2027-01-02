@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.RieszPotential.Composition
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Energy
 
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -43,6 +44,9 @@ everywhere. The measures are only assumed s-finite; this covers every locally fi
 * `TauCeti.rieszEnergyDiff_eq_integral_sq`: the energy of a difference as the square of a potential.
 * `TauCeti.rieszEnergyDiff_nonneg`, `TauCeti.rieszEnergyDiff_eq_zero_iff_ae_eq`: positivity of the
   energy, with its equality case in terms of potentials.
+* `TauCeti.sqrt_rieszEnergyDiff_eq_mul_norm_sub`: the square root of the energy of a difference as
+  an `L²` distance between potentials.
+* `TauCeti.sqrt_rieszEnergyDiff_le_add`: the triangle inequality for the square root of the energy.
 
 ## References
 
@@ -236,5 +240,40 @@ theorem rieszEnergyDiff_eq_zero_iff_ae_eq (hα : 0 < α) (hαn : α < finrank �
   filter_upwards [ae_rieszPotential_half_lt_top hα hαn h₁, ae_rieszPotential_half_lt_top hα hαn h₂]
     with z hz₁ hz₂
   simp [sub_eq_zero, ENNReal.toReal_eq_toReal_iff' hz₁.ne hz₂.ne]
+
+/-- **The energy norm as an `L²` norm**: for `0 < α < n` and measures of finite energy,
+
+`I_α(μ₁ - μ₂) ^ (1/2) = (A(n, α/2) ^ 2 / A(n, α)) ^ (1/2) ‖U^{μ₁}_{α/2} - U^{μ₂}_{α/2}‖`,
+
+where the norm is that of `L²`, `n = finrank ℝ E` and `A(n, α)` is `TauCeti.rieszPotentialConst`.
+Convergence and Cauchy estimates in energy thus transfer to `L²`. -/
+theorem sqrt_rieszEnergyDiff_eq_mul_norm_sub (hα : 0 < α) (hαn : α < finrank ℝ E)
+    (h₁ : energy ((finrank ℝ E : ℝ) - α) μ₁ ≠ ∞) (h₂ : energy ((finrank ℝ E : ℝ) - α) μ₂ ≠ ∞) :
+    √(rieszEnergyDiff α μ₁ μ₂) =
+      √(rieszPotentialConst (finrank ℝ E) (α / 2) ^ 2 / rieszPotentialConst (finrank ℝ E) α) *
+        ‖(memLp_two_toReal_rieszPotential_half hα hαn h₁).toLp _ -
+          (memLp_two_toReal_rieszPotential_half hα hαn h₂).toLp _‖ := by
+  rw [rieszEnergyDiff_eq_integral_sq hα hαn h₁ h₂,
+    Real.sqrt_mul (div_nonneg (sq_nonneg _) (rieszPotentialConst_pos hα hαn).le),
+    ← MemLp.toLp_sub, Lp.norm_toLp, MemLp.eLpNorm_two_eq_ofReal_sqrt_integral
+      ((memLp_two_toReal_rieszPotential_half hα hαn h₁).sub
+        (memLp_two_toReal_rieszPotential_half hα hαn h₂)), ENNReal.toReal_ofReal (by positivity)]
+  simp
+
+omit [SFinite μ₁] [SFinite μ₂] in
+/-- **The triangle inequality for the energy norm**: for `0 < α < n` and measures of finite energy,
+`I_α(μ₁ - μ₃) ^ (1/2) ≤ I_α(μ₁ - μ₂) ^ (1/2) + I_α(μ₂ - μ₃) ^ (1/2)`. -/
+theorem sqrt_rieszEnergyDiff_le_add {μ₃ : Measure E} (hα : 0 < α) (hαn : α < finrank ℝ E)
+    (h₁ : energy ((finrank ℝ E : ℝ) - α) μ₁ ≠ ∞)
+    (h₂ : energy ((finrank ℝ E : ℝ) - α) μ₂ ≠ ∞) (h₃ : energy ((finrank ℝ E : ℝ) - α) μ₃ ≠ ∞) :
+    √(rieszEnergyDiff α μ₁ μ₃) ≤ √(rieszEnergyDiff α μ₁ μ₂) + √(rieszEnergyDiff α μ₂ μ₃) := by
+  have := isLocallyFiniteMeasure_of_energy_ne_top (sub_nonneg.2 hαn.le) h₁
+  have := isLocallyFiniteMeasure_of_energy_ne_top (sub_nonneg.2 hαn.le) h₂
+  have := isLocallyFiniteMeasure_of_energy_ne_top (sub_nonneg.2 hαn.le) h₃
+  rw [sqrt_rieszEnergyDiff_eq_mul_norm_sub hα hαn h₁ h₃,
+    sqrt_rieszEnergyDiff_eq_mul_norm_sub hα hαn h₁ h₂,
+    sqrt_rieszEnergyDiff_eq_mul_norm_sub hα hαn h₂ h₃, ← mul_add]
+  gcongr
+  exact norm_sub_le_norm_sub_add_norm_sub _ _ _
 
 end TauCeti

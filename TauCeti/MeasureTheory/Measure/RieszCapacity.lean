@@ -48,6 +48,8 @@ sets.
   an integral of the kernel over `K ×ˢ K` against `μ.prod μ`.
 * `TauCeti.measure_sq_le_energy_restrict`: for `s ≥ 0`, on a set whose points are at distance at
   most `1` from each other, the squared mass is at most the energy.
+* `TauCeti.isLocallyFiniteMeasure_of_energy_ne_top`: for `s ≥ 0`, a measure of finite `s`-energy is
+  locally finite.
 * `TauCeti.capacity_mono`: capacity is monotone in the set.
 * `TauCeti.capacity_zero_left`: a nonempty set has `0`-capacity `1`, when singletons are
   measurable; for `s ≤ 0` its `s`-capacity is nonzero (`TauCeti.capacity_ne_zero_of_nonpos`).
@@ -174,6 +176,19 @@ theorem measure_sq_le_energy_restrict {μ : Measure X} {K : Set X} (hK : NullMea
     lintegral_mono_ae ((ae_restrict_mem₀ hK).mono fun y hy ↦ ?_))
   rw [neg_zero, ENNReal.rpow_zero, ENNReal.rpow_neg, ENNReal.one_le_inv]
   exact ENNReal.rpow_le_one (hK1 x hx y hy) hs
+
+/-- For `s ≥ 0`, a measure of finite `s`-energy is locally finite: on a ball of radius `1/2` its
+squared mass is at most its energy. -/
+theorem isLocallyFiniteMeasure_of_energy_ne_top [OpensMeasurableSpace X] {μ : Measure X} {s : ℝ}
+    (hs : 0 ≤ s) (h : energy s μ ≠ ∞) : IsLocallyFiniteMeasure μ := by
+  refine ⟨fun x ↦ ⟨Metric.eball x 2⁻¹, Metric.eball_mem_nhds x (by simp), ?_⟩⟩
+  have hsq : μ (Metric.eball x 2⁻¹) ^ 2 ≤ energy s μ :=
+    (measure_sq_le_energy_restrict Metric.isOpen_eball.measurableSet.nullMeasurableSet
+      (fun y hy z hz ↦ (edist_triangle_right y z x).trans <|
+        (add_le_add hy.le hz.le).trans_eq ENNReal.inv_two_add_inv_two) hs).trans
+      (energy_mono Measure.restrict_le_self s)
+  have := ne_top_of_le_ne_top h hsq
+  exact lt_top_iff_ne_top.2 (by simpa using this)
 
 /-- The **Riesz `s`-capacity** of a set `A`: the supremum, over the probability measures `μ` with
 `μ Aᶜ = 0`, of the inverse `s`-energy `(energy s μ)⁻¹`. Measures of infinite energy contribute

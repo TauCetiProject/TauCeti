@@ -161,6 +161,10 @@ normalizing integral is nonzero. -/
 noncomputable def normedMeasure (μ : Measure E) : Measure E :=
   μ.withDensity fun x ↦ ENNReal.ofReal (f.normed μ x)
 
+/-- Unfold `ContDiffBump.normedMeasure` into a measure with density. -/
+theorem normedMeasure_def (μ : Measure E) :
+    f.normedMeasure μ = μ.withDensity fun x ↦ ENNReal.ofReal (f.normed μ x) := (rfl)
+
 /-- Every `μ`-almost everywhere property holds almost everywhere for the normalized bump. -/
 theorem normedMeasure_absolutelyContinuous (μ : Measure E) : f.normedMeasure μ ≪ μ :=
   withDensity_absolutelyContinuous μ _

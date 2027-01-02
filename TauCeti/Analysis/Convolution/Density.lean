@@ -33,6 +33,9 @@ continuity and strict positivity, to be combined with measure-level convolution 
 * `Measurable.lintegral_sub_left` gives measurability of the one-sided convolution density.
 * `MeasureTheory.conv_withDensity_eq_withDensity_lintegral`: convolving any s-finite measure `ν`
   with `μ.withDensity k` gives the density `x ↦ ∫⁻ y, k (x - y) ∂ν` with respect to `μ`.
+* `MeasureTheory.conv_withDensity_ofReal_eq_withDensity_integral`: the same with the real density
+  `x ↦ ∫ y, k (x - y) ∂ν`, for a nonnegative real `k` such that `y ↦ k (x - y)` is integrable
+  against `ν` for `μ`-almost every `x`.
 * `MeasureTheory.lintegral_mul_sub_eq_of_continuous`: let `ξ` have a bounded continuous density with
   respect to a translation-invariant measure `μ` that is positive on nonempty open sets, let `y` be
   independent of `ξ`, and let `w ≥ 0` be measurable and integrable for the law of `y`. Then a
@@ -109,6 +112,17 @@ theorem conv_withDensity_eq_withDensity_lintegral (ν : Measure G) [SFinite ν] 
     _ = ∫⁻ x, ∫⁻ y, k (x - y) * φ x ∂ν ∂μ := lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ x, ((fun x ↦ ∫⁻ y, k (x - y) ∂ν) * φ) x ∂μ :=
         lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+
+/-- Convolving an s-finite measure `ν` with a measure of nonnegative real density `k` with respect
+to a left invariant `μ` gives the real density `x ↦ ∫ y, k (x - y) ∂ν`, provided these integrals
+converge for almost every `x`; `ν` need not have a density. -/
+theorem conv_withDensity_ofReal_eq_withDensity_integral (ν : Measure G) [SFinite ν] {k : G → ℝ}
+    (hk : Measurable k) (hk0 : 0 ≤ k) (hint : ∀ᵐ x ∂μ, Integrable (fun y ↦ k (x - y)) ν) :
+    ν ∗ μ.withDensity (fun x ↦ ENNReal.ofReal (k x)) =
+      μ.withDensity fun x ↦ ENNReal.ofReal (∫ y, k (x - y) ∂ν) := by
+  rw [conv_withDensity_eq_withDensity_lintegral ν hk.ennreal_ofReal]
+  refine withDensity_congr_ae (hint.mono fun x hx ↦ ?_)
+  exact (ofReal_integral_eq_lintegral_ofReal hx (.of_forall fun y ↦ hk0 (x - y))).symm
 
 /-- **The continuous density of a weighted sum with an independent variable.** Let `μ` be a
 σ-finite translation-invariant measure that is positive on nonempty open sets. Let `ξ` have the
