@@ -213,6 +213,16 @@ instance locallyCompactSpace_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{
   (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isClosedEmbedding
     |>.locallyCompactSpace
 
+/-- The points of a closed subgroup cut out by a Hopf ideal are a second countable space if the
+points of the quotient Hopf algebra are. This holds, for example, over a second countable
+topological ring if the closed subgroup is of finite type. The ambient group need not be of finite
+type. -/
+instance secondCountableTopology_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R)
+    (I : HopfIdeal R H) [SecondCountableTopology (WithConv ((H ⧸ I.toIdeal) →ₐ[R] A))] :
+    SecondCountableTopology (quotientPointsSubgroup H I (CommAlgCat.of R A)) :=
+  (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isEmbedding
+    |>.secondCountableTopology
+
 variable [T1Space A]
 
 open Topology in

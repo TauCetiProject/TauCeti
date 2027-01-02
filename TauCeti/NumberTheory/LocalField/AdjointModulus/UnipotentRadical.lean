@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
-public import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadicalModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Unipotent.RadicalModulus
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer

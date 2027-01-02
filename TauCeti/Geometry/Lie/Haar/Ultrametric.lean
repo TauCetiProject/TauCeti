@@ -36,7 +36,11 @@ measure of `G`, read in the chart, therefore gives the same measure to all close
 radius in `closedBall x₀ r`, and is there a constant multiple of an additive Haar measure of `E`
 (`TauCeti.Lie.exists_measure_image_extChartAt_symm_eq_mul`).
 
-It follows that a continuous automorphism `φ` of `G` that is analytic at `1` multiplies regular left
+Let `f : G → G` with `f 1 = 1` be analytic at `1`, with invertible differential there. It follows
+that `1` has arbitrarily small compact neighbourhoods whose left Haar measure `f` multiplies by the
+factor by which its differential multiplies additive Haar measures
+(`TauCeti.Lie.exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul`).
+In particular a continuous automorphism `φ` of `G` that is analytic at `1` multiplies regular left
 Haar measures of `G` by the factor by which its differential at `1` multiplies additive Haar
 measures (`TauCeti.Lie.mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq`). There the differential is
 assumed invertible; `TauCeti.Lie.mulEquivHaarChar_mul_measure_closedBall_le` shows that the image of
@@ -179,6 +183,19 @@ theorem exists_smul_image_extChartAt_symm_closedBall :
 
 end Translation
 
+omit [IsUltrametricDist E] [LieGroup I ω G] in
+/-- A linear map of the model space that agrees with the differential of a continuous automorphism
+`φ` at `1` is the derivative of `φ` at `1` as a map of manifolds. -/
+private theorem hasMFDerivAt_of_forall_eq_groupLieAlgebraMap (φ : G ≃ₜ* G)
+    (hφ : ContMDiffAt I I ω φ 1) (D : E →L[𝕜] E)
+    (hD : ∀ v : E, D v = (φ : G →* G).groupLieAlgebraMap I I v) : HasMFDerivAt I I φ 1 D := by
+  have h : MDifferentiableAt I I (φ : G →* G) 1 := by
+    simpa only [MonoidHom.coe_ofClass] using hφ.mdifferentiableAt (by simp)
+  -- the tangent spaces of `G` at `1` and `φ 1` are the model space `E` by definition
+  have h' : HasMFDerivAt I I (φ : G →* G) 1 D :=
+    (MonoidHom.hasMFDerivAt_one h).congr_mfderiv (ContinuousLinearMap.ext fun v ↦ (hD v).symm)
+  simpa only [MonoidHom.coe_ofClass] using h'
+
 section Haar
 
 variable [ProperSpace E] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace G] [BorelSpace G]
@@ -241,62 +258,109 @@ theorem exists_measure_image_extChartAt_symm_eq_mul (μ : Measure G) [μ.IsHaarM
   simp only [smul_apply, smul_eq_mul, restrict_apply hsm, inter_eq_left.2 hs] at h
   rw [← hμ' s hsm hs, ENNReal.mul_comm_div, ENNReal.eq_div_iff hνpos hνtop |>.2 h, mul_div_assoc]
 
-variable [IsTopologicalGroup G] [LocallyCompactSpace G]
-
-/-- An automorphism `φ` that is analytic at `1`, read in the chart at `1`, has a strict derivative
-and multiplies the additive Haar measure of small balls around `e 1` by the Haar scaling factor. -/
-private theorem hasStrictFDerivAt_and_exists_measure_image_closedBall (ν : Measure E)
-    [ν.IsAddHaarMeasure] (φ : G ≃ₜ* G) (hφ : ContMDiffAt I I ω φ 1) (D : E →L[𝕜] E)
-    (hD : ∀ v : E, D v = (φ : G →* G).groupLieAlgebraMap I I v) :
-    let f : E → E := fun b ↦ extChartAt I (1 : G) (φ ((extChartAt I (1 : G)).symm b))
-    f (extChartAt I (1 : G) 1) = extChartAt I (1 : G) 1 ∧
-      HasStrictFDerivAt f D (extChartAt I (1 : G) 1) ∧
-      ∃ t₀ > 0, ∀ t ≤ t₀, ν (f '' closedBall (extChartAt I (1 : G) 1) t) =
-        mulEquivHaarChar φ * ν (closedBall (extChartAt I (1 : G) 1) t) := by
-  intro f
-  let μ : Measure G := haar
+/-- A map `f` with `f 1 = 1` that is analytic at `1`, read in the chart `e` at `1`, has a strict
+derivative. On small balls around `e 1`, a left Haar measure is a multiple of an additive one, and
+so is its value on the images under `f`. -/
+private theorem hasStrictFDerivAt_and_exists_measure_image_eq_mul (μ : Measure G)
+    [μ.IsHaarMeasure] (ν : Measure E) [ν.IsAddHaarMeasure] {f : G → G}
+    (hf : ContMDiffAt I I ω f 1) (hf₁ : f 1 = 1) {D : E →L[𝕜] E} (hD : HasMFDerivAt I I f 1 D) :
+    let e := extChartAt I (1 : G)
+    let F : E → E := fun b ↦ e (f (e.symm b))
+    F (e 1) = e 1 ∧ HasStrictFDerivAt F D (e 1) ∧
+      ∃ C : ℝ≥0∞, C ≠ 0 ∧ C ≠ ⊤ ∧ ∃ t₀ > 0, closedBall (e 1) t₀ ⊆ e.target ∧ ∀ t ≤ t₀,
+        f '' (e.symm '' closedBall (e 1) t) = e.symm '' (F '' closedBall (e 1) t) ∧
+        μ (e.symm '' closedBall (e 1) t) = C * ν (closedBall (e 1) t) ∧
+        μ (f '' (e.symm '' closedBall (e 1) t)) = C * ν (F '' closedBall (e 1) t) := by
+  intro e F
   obtain ⟨r, hr, hsub, C, hC0, hCtop, hC⟩ := exists_measure_image_extChartAt_symm_eq_mul I μ ν
-  set e := extChartAt I (1 : G) with he
   have hinv : e.symm (e 1) = 1 := extChartAt_to_inv (1 : G)
-  have hchart : extChartAt I (φ 1) = e := by rw [map_one]
-  have hfan : ContDiffAt 𝕜 ω f (e 1) := by
-    have h := (contMDiffAt_iff.1 hφ).2
+  have hchart : extChartAt I (f 1) = e := by rw [hf₁]
+  have hFan : ContDiffAt 𝕜 ω F (e 1) := by
+    have h := (contMDiffAt_iff.1 hf).2
     rwa [I.range_eq_univ, contDiffWithinAt_univ, hchart] at h
-  have hfD : HasFDerivAt f D (e 1) := by
-    have h := (hφ.mdifferentiableAt (by simp)).hasMFDerivAt.2
-    rw [I.range_eq_univ, hasFDerivWithinAt_univ, writtenInExtChartAt, hchart] at h
-    exact h.congr_fderiv (ContinuousLinearMap.ext fun v ↦
-      ((hD v).trans (MonoidHom.groupLieAlgebraMap_apply _ _ _)).symm)
-  have hstrict : HasStrictFDerivAt f D (e 1) :=
-    hfan.analyticAt.hasStrictFDerivAt.congr_fderiv
-      (hfan.analyticAt.hasStrictFDerivAt.hasFDerivAt.unique hfD)
-  have hfe : f (e 1) = e 1 := by simp only [f, ← he, hinv, map_one]
-  refine ⟨hfe, hstrict, ?_⟩
-  -- a ball on which `f` is continuous and which `f` maps into the ball where `μ` is uniform
-  obtain ⟨s, hs, hfs⟩ := hstrict.approximates_deriv_on_nhds (c := 1) (Or.inr one_pos)
+  have hFD : HasFDerivAt F D (e 1) := by
+    have h := hD.2
+    rwa [I.range_eq_univ, hasFDerivWithinAt_univ, writtenInExtChartAt, hchart] at h
+  have hstrict : HasStrictFDerivAt F D (e 1) :=
+    hFan.analyticAt.hasStrictFDerivAt.congr_fderiv
+      (hFan.analyticAt.hasStrictFDerivAt.hasFDerivAt.unique hFD)
+  have hFe : F (e 1) = e 1 := by simp only [F, hinv, hf₁]
+  refine ⟨hFe, hstrict, C, hC0, hCtop, ?_⟩
+  -- a ball on which `F` is continuous and which `F` maps into the ball where `μ` is uniform
+  obtain ⟨s, hs, hFs⟩ := hstrict.approximates_deriv_on_nhds (c := 1) (Or.inr one_pos)
   have hball : closedBall (e 1) r ∈ 𝓝 (e 1) := closedBall_mem_nhds _ hr
-  have hmaps : ∀ᶠ b in 𝓝 (e 1), f b ∈ closedBall (e 1) r :=
-    hstrict.continuousAt.eventually (hfe.symm ▸ hball)
-  have hsource : ∀ᶠ b in 𝓝 (e 1), φ (e.symm b) ∈ e.source := by
-    refine ((map_continuous φ).continuousAt.comp
-      (continuousAt_extChartAt_symm (I := I) (1 : G))).eventually ?_
-    simp only [Function.comp_apply, ← he, hinv, map_one]
-    exact extChartAt_source_mem_nhds (I := I) (1 : G)
+  have hmaps : ∀ᶠ b in 𝓝 (e 1), F b ∈ closedBall (e 1) r :=
+    hstrict.continuousAt.eventually (hFe.symm ▸ hball)
+  have hsource : ∀ᶠ b in 𝓝 (e 1), f (e.symm b) ∈ e.source := by
+    have h₁ : Tendsto e.symm (𝓝 (e 1)) (𝓝 1) := by
+      have h : Tendsto e.symm (𝓝 (e 1)) (𝓝 (e.symm (e 1))) := continuousAt_extChartAt_symm (1 : G)
+      rwa [hinv] at h
+    have h₂ : Tendsto f (𝓝 1) (𝓝 1) := by
+      simpa only [ContinuousAt, hf₁] using hf.continuousAt
+    exact (h₂.comp h₁).eventually (extChartAt_source_mem_nhds (I := I) (1 : G))
   obtain ⟨t₀, ht₀, htball⟩ := nhds_basis_closedBall.mem_iff.1
     (inter_mem (inter_mem hs hball) (hmaps.and hsource))
-  refine ⟨t₀, ht₀, fun t ht ↦ ?_⟩
+  refine ⟨t₀, ht₀, fun b hb ↦ hsub (htball hb).1.2, fun t ht ↦ ?_⟩
   set B := closedBall (e 1) t
   replace htball := (closedBall_subset_closedBall ht).trans htball
-  have hfBm : MeasurableSet (f '' B) := ((isCompact_closedBall _ _).image_of_continuousOn
-    (hfs.continuousOn.mono fun b hb ↦ (htball hb).1.1)).measurableSet
-  have himage : φ '' (e.symm '' B) = e.symm '' (f '' B) := by
+  have himage : f '' (e.symm '' B) = e.symm '' (F '' B) := by
     rw [image_image, image_image]
     exact image_congr fun b hb ↦ (e.left_inv (htball hb).2.2).symm
-  -- compute `μ (φ '' (e.symm '' B))` in two ways
-  have h₁ := measure_image_eq_mulEquivHaarChar_mul μ φ (e.symm '' B)
-  rw [himage, hC _ (image_subset_iff.2 fun b hb ↦ (htball hb).2.1) hfBm,
-    hC _ (fun b hb ↦ (htball hb).1.2) measurableSet_closedBall, mul_left_comm] at h₁
-  exact (ENNReal.mul_right_inj hC0 hCtop).1 h₁
+  have hFBm : MeasurableSet (F '' B) := ((isCompact_closedBall _ _).image_of_continuousOn
+    (hFs.continuousOn.mono fun b hb ↦ (htball hb).1.1)).measurableSet
+  refine ⟨himage, hC _ (fun b hb ↦ (htball hb).1.2) measurableSet_closedBall, ?_⟩
+  rw [himage, hC _ (image_subset_iff.2 fun b hb ↦ (htball hb).2.1) hFBm]
+
+/-- **An analytic map scales Haar measure near `1` as its differential does.** Let `G` be an
+analytic Lie group modelled on a proper ultrametric space `E`, and let `f : G → G` be analytic at
+`1`, with `f 1 = 1` and with invertible differential `A` at `1`. Then `1` has arbitrarily small
+compact neighbourhoods `V` on which `f` is injective, whose images are neighbourhoods of `1`, and
+whose left Haar measure `f` multiplies by the factor by which `A` scales additive Haar measures
+of `E`. -/
+theorem exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul (μ : Measure G)
+    [μ.IsHaarMeasure] {f : G → G} (hf : ContMDiffAt I I ω f 1) (hf₁ : f 1 = 1) (A : E ≃L[𝕜] E)
+    (hA : HasMFDerivAt I I f 1 (A : E →L[𝕜] E)) {W : Set G} (hW : W ∈ 𝓝 1) :
+    ∃ V ⊆ W, V ∈ 𝓝 1 ∧ IsCompact V ∧ InjOn f V ∧ f '' V ∈ 𝓝 1 ∧
+      μ (f '' V) = addEquivAddHaarChar A.toContinuousAddEquiv * μ V := by
+  let ν : Measure E := addHaar
+  obtain ⟨hFe, hstrict, C, -, -, t₀, ht₀, hsub, hC⟩ :=
+    hasStrictFDerivAt_and_exists_measure_image_eq_mul μ ν hf hf₁ hA
+  obtain ⟨r, hr, hFr⟩ :=
+    hstrict.exists_measure_image_closedBall_eq_mul_of_isUltrametricDist ν ν fun t ↦
+      measure_image_eq_addEquivAddHaarChar_mul ν A.toContinuousAddEquiv (closedBall 0 t)
+  set e := extChartAt I (1 : G)
+  set F : E → E := fun b ↦ e (f (e.symm b))
+  have hinv : e.symm (e 1) = 1 := extChartAt_to_inv (1 : G)
+  -- images under `e.symm` of neighbourhoods of `e 1` are neighbourhoods of `1`
+  have hnhds {s : Set E} (hs : s ∈ 𝓝 (e 1)) : e.symm '' s ∈ 𝓝 1 :=
+    map_extChartAt_symm_nhdsWithin_range (I := I) (1 : G) ▸
+      image_mem_map (mem_nhdsWithin_of_mem_nhds hs)
+  let P := hstrict.toOpenPartialHomeomorph F
+  have hPinj : InjOn F P.source := by
+    simpa only [P, HasStrictFDerivAt.toOpenPartialHomeomorph_coe] using P.injOn
+  have hP : P.source ∈ 𝓝 (e 1) := P.open_source.mem_nhds hstrict.mem_toOpenPartialHomeomorph_source
+  have hW' : e.symm ⁻¹' W ∈ 𝓝 (e 1) :=
+    (continuousAt_extChartAt_symm (I := I) (1 : G)).preimage_mem_nhds (by rwa [hinv])
+  obtain ⟨t, ht, htball⟩ := nhds_basis_closedBall.mem_iff.1 (inter_mem hP hW')
+  let t₁ := min t (min t₀ r)
+  have ht₁ : 0 < t₁ := lt_min ht (lt_min ht₀ hr)
+  have hB : closedBall (e 1) t₁ ⊆ P.source ∩ e.symm ⁻¹' W :=
+    (closedBall_subset_closedBall (min_le_left _ _)).trans htball
+  have hBt : closedBall (e 1) t₁ ⊆ e.target :=
+    (closedBall_subset_closedBall ((min_le_right _ _).trans (min_le_left _ _))).trans hsub
+  obtain ⟨himage, hμ, hμf⟩ := hC t₁ ((min_le_right _ _).trans (min_le_left _ _))
+  refine ⟨e.symm '' closedBall (e 1) t₁, image_subset_iff.2 fun b hb ↦ (hB hb).2,
+    hnhds (closedBall_mem_nhds _ ht₁), (isCompact_closedBall _ _).image_of_continuousOn
+      ((continuousOn_extChartAt_symm (1 : G)).mono hBt), ?_, ?_, ?_⟩
+  · rintro _ ⟨b, hb, rfl⟩ _ ⟨c, hc, rfl⟩ h
+    exact congrArg e.symm (hPinj (hB hb).1 (hB hc).1 (congrArg e h))
+  · rw [himage]
+    have h := hstrict.map_nhds_eq_of_equiv
+    rw [hFe] at h
+    exact hnhds (h ▸ image_mem_map (closedBall_mem_nhds _ ht₁))
+  · rw [hμf, hFr _ ((min_le_right _ _).trans (min_le_right _ _)), hμ, mul_left_comm]
+
+variable [IsTopologicalGroup G] [LocallyCompactSpace G]
 
 /-- **The Haar scaling factor of an automorphism is that of its differential.** Let `φ` be a
 continuous automorphism of an analytic Lie group modelled on a proper ultrametric space `E`. If `φ`
@@ -305,16 +369,12 @@ scales regular left Haar measures of `G` as `A` scales additive Haar measures of
 theorem mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq (φ : G ≃ₜ* G) (hφ : ContMDiffAt I I ω φ 1)
     (A : E ≃L[𝕜] E) (hA : ∀ v : E, A v = (φ : G →* G).groupLieAlgebraMap I I v) :
     mulEquivHaarChar φ = addEquivAddHaarChar A.toContinuousAddEquiv := by
-  let ν : Measure E := addHaar
-  obtain ⟨-, hstrict, t₀, ht₀, hν⟩ :=
-    hasStrictFDerivAt_and_exists_measure_image_closedBall ν φ hφ (A : E →L[𝕜] E) hA
-  obtain ⟨r, hr, hfr⟩ :=
-    hstrict.exists_measure_image_closedBall_eq_mul_of_isUltrametricDist ν ν fun t ↦
-      measure_image_eq_addEquivAddHaarChar_mul ν A.toContinuousAddEquiv (closedBall 0 t)
-  have h := hν (min r t₀) (min_le_right _ _)
-  rw [hfr _ (min_le_left _ _)] at h
-  exact_mod_cast ((ENNReal.mul_left_inj (measure_closedBall_pos ν _ (lt_min hr ht₀)).ne'
-    measure_closedBall_lt_top.ne).1 h).symm
+  let μ : Measure G := haar
+  obtain ⟨V, -, hV, hVc, -, -, h⟩ :=
+    exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul μ hφ (map_one φ) A
+      (hasMFDerivAt_of_forall_eq_groupLieAlgebraMap φ hφ A hA) univ_mem
+  rw [measure_image_eq_mulEquivHaarChar_mul μ φ V] at h
+  exact_mod_cast (ENNReal.mul_left_inj (measure_pos_of_mem_nhds μ hV).ne' hVc.measure_lt_top.ne).1 h
 
 /-- Let `φ` be a continuous automorphism of an analytic Lie group modelled on a proper ultrametric
 space, analytic at `1` with differential `D`. The image under `D` of the closed unit ball has at
@@ -324,10 +384,18 @@ theorem mulEquivHaarChar_mul_measure_closedBall_le (ν : Measure E) [ν.IsAddHaa
     (φ : G ≃ₜ* G) (hφ : ContMDiffAt I I ω φ 1) (D : E →L[𝕜] E)
     (hD : ∀ v : E, D v = (φ : G →* G).groupLieAlgebraMap I I v) :
     mulEquivHaarChar φ * ν (closedBall 0 1) ≤ ν (D '' closedBall 0 1) := by
-  obtain ⟨hfe, hstrict, t₀, ht₀, hν⟩ :=
-    hasStrictFDerivAt_and_exists_measure_image_closedBall ν φ hφ D hD
+  obtain ⟨hfe, hstrict, C, hC0, hCtop, t₀, ht₀, -, hC⟩ :=
+    hasStrictFDerivAt_and_exists_measure_image_eq_mul haar ν hφ (map_one φ)
+      (hasMFDerivAt_of_forall_eq_groupLieAlgebraMap φ hφ D hD)
   set x := extChartAt I (1 : G) 1
   set f : E → E := fun b ↦ extChartAt I (1 : G) (φ ((extChartAt I (1 : G)).symm b))
+  have hν (t : ℝ) (ht : t ≤ t₀) :
+      ν (f '' closedBall x t) = mulEquivHaarChar φ * ν (closedBall x t) := by
+    obtain ⟨-, hμ, hμf⟩ := hC t ht
+    have h := measure_image_eq_mulEquivHaarChar_mul haar φ
+      ((extChartAt I (1 : G)).symm '' closedBall x t)
+    rw [hμ, mul_left_comm] at h
+    exact (ENNReal.mul_right_inj hC0 hCtop).1 (hμf.symm.trans h)
   -- it suffices to bound the left side by the measure of every closed thickening of the image
   refine ge_of_tendsto ((tendsto_measure_cthickening_of_isCompact
     ((isCompact_closedBall 0 1).image D.continuous)).mono_left (nhdsWithin_le_nhds (s := Ioi 0)))
