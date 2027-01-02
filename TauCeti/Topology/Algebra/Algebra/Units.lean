@@ -10,18 +10,24 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 public import TauCeti.Algebra.Algebra.Subalgebra.Units
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Algebra.Units.BaseChange
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
+import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
@@ -33,12 +39,13 @@ import TauCeti.Topology.Instances.Matrix
 Let `D` be a finite algebra, not necessarily commutative, over a commutative topological ring `R`,
 with its `R`-module topology. If `R` has open units, then so does `D`: in a presentation `Rⁿ → D` of
 the module, multiplication by an element close to `1` lifts to a matrix close to `1`, which is
-invertible.
+invertible. If `D` is free as a module and `R` is locally compact and totally disconnected, then
+`Dˣ` is a nonarchimedean group.
 
 If `D` is a finite-dimensional division algebra over a locally compact Hausdorff topological field
 `K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
-modulo the powers of the scalar `t`. The norm takes `t` to a positive power of `t`, so it follows
-that the norm `Dˣ → Kˣ` is a proper map.
+modulo the powers of the scalar `t`, hence modulo its centre. The norm takes `t` to a
+positive power of `t`, so it follows that the norm `Dˣ → Kˣ` is a proper map.
 
 If `D` is a free algebra over a local ring `K`, for instance any algebra over a field, and `A` is
 its base change to a commutative topological `K`-algebra `R` that contains `K` as a closed subring,
@@ -54,8 +61,12 @@ Hausdorff, this group is closed in the group of units of the algebra.
 
 * `IsModuleTopology.isOpenUnits`: a finite algebra over a commutative ring with open units has open
   units.
+* `IsModuleTopology.nonarchimedeanGroup_units`: the units of a finite free algebra over a locally
+  compact and totally disconnected commutative ring form a nonarchimedean group.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
+* `IsModuleTopology.compactSpace_units_quotient_center`: for such `K` and `D` the group `Dˣ` is
+  compact modulo its centre.
 * `IsModuleTopology.isProperMap_normUnits`: for such `K` and `D` the norm `Dˣ → Kˣ` is proper.
 * `IsModuleTopology.continuous_subgroup_units_of_forall_eq`: a homomorphism between subgroups of
   the units of two algebras, the first one with the module topology, is continuous if it is the
@@ -121,6 +132,20 @@ theorem isOpenUnits (R D : Type*) [CommRing R] [TopologicalSpace R] [IsTopologic
       ⟨_ * y, by rw [LinearMap.mulLeft_apply, ← mul_assoc, hr, one_mul]⟩
   exact ⟨⟨π c, _, hr, hinj (by simp [← mul_assoc, hr])⟩, rfl, hcU⟩
 
+/-- **The units of a finite free algebra over a locally compact and totally disconnected commutative
+ring form a nonarchimedean group**, for the module topology on the algebra, which need not be
+commutative. This applies to finite-dimensional algebras over a nonarchimedean local field. -/
+theorem nonarchimedeanGroup_units (R D : Type*) [CommRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] [LocallyCompactSpace R] [TotallyDisconnectedSpace R] [Ring D]
+    [Algebra R D] [Module.Free R D] [Module.Finite R D] [TopologicalSpace D]
+    [IsModuleTopology R D] : NonarchimedeanGroup Dˣ := by
+  have := isTopologicalRing R D
+  let b := Module.Free.chooseBasis R D
+  have := TauCeti.ModuleTopology.locallyCompactSpace b
+  have : TotallyDisconnectedSpace D :=
+    (TauCeti.ModuleTopology.equivFunHomeomorph b).symm.totallyDisconnectedSpace
+  exact TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
+
 /-- **The units of a finite-dimensional division algebra are compact modulo the powers of a
 contracting scalar.** Let `K` be a locally compact Hausdorff topological field with continuous
 inversion (`IsOpenUnits`), with a unit `t` such that `t ^ n → 0`, and let `D` be a
@@ -139,6 +164,17 @@ theorem compactSpace_units_quotient_zpowers (K D : Type*) [Field K] [Topological
   have := TauCeti.ModuleTopology.locallyCompactSpace (Module.finBasis K D)
   exact Units.compactSpace_quotient_zpowers
     (ht.map (φ := algebraMap K D) (continuous_algebraMap K D))
+
+/-- **The units of a finite-dimensional division algebra are compact modulo their centre.** The
+base field `K` is a locally compact topological field with continuous inversion that contains a unit
+`t` with `t ^ n → 0`. -/
+theorem compactSpace_units_quotient_center (K D : Type*) [Field K] [TopologicalSpace K]
+    [IsTopologicalRing K] [LocallyCompactSpace K] [IsOpenUnits K] [Ring D] [IsDomain D]
+    [Algebra K D] [FiniteDimensional K D] [TopologicalSpace D] [IsModuleTopology K D] {t : Kˣ}
+    (ht : IsTopologicallyNilpotent (t : K)) : CompactSpace (Dˣ ⧸ Subgroup.center Dˣ) := by
+  have := compactSpace_units_quotient_zpowers K D ht
+  exact Subgroup.compactSpace_quotient_of_le <| Subgroup.zpowers_le.2 <|
+    Subgroup.range_unitsMap_algebraMap_le_center K D ⟨t, rfl⟩
 
 /-- **The norm of a finite-dimensional division algebra over a locally compact field is proper** on
 the groups of units. The field is required to contain a unit `t` with `t ^ n → 0`; then the scalar

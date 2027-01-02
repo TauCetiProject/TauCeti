@@ -30,6 +30,9 @@ strongly measurable when the function is.
 
 * `QuotientGroup.instMeasurableMul`, `QuotientGroup.instMeasurableInv`: multiplication by a
   constant on either side and inversion are measurable on `G ⧸ N`.
+* `QuotientGroup.exists_measurableSpace_borelSpace_measurableMul`: for a topological group `G` there
+  is a σ-algebra on `G` with measurable translations whose quotient is the Borel σ-algebra of
+  `G ⧸ N`.
 * `QuotientGroup.isMulLeftInvariant_map_mk`, `QuotientGroup.isMulRightInvariant_map_mk`: the
   push-forward of an invariant measure is invariant.
 * `QuotientGroup.measurable_liftPeriodic`, `QuotientGroup.stronglyMeasurable_liftPeriodic`: the
@@ -77,6 +80,24 @@ instance instMeasurableInv [MeasurableInv G] (N : Subgroup G) [N.Normal] :
     refine measurable_from_quotient.mpr ?_
     simpa only [Function.comp_def, mk_inv] using
       (measurable_coe (S := N)).comp (measurable_inv (G := G))
+
+omit [MeasurableSpace G] in
+/-- **The Borel σ-algebra of `G ⧸ N` is the quotient of a σ-algebra on `G` with measurable
+translations**, namely of its own pullback. The quotient of the Borel σ-algebra of `G` can be
+larger than the Borel σ-algebra of `G ⧸ N`, for instance for `ℚ` in `ℝ`. -/
+@[to_additive /-- **The Borel σ-algebra of `G ⧸ N` is the quotient of a σ-algebra on `G` with
+measurable translations**, namely of its own pullback. The quotient of the Borel σ-algebra of `G`
+can be larger than the Borel σ-algebra of `G ⧸ N`, for instance for `ℚ` in `ℝ`. -/]
+theorem exists_measurableSpace_borelSpace_measurableMul [TopologicalSpace G] (N : Subgroup G)
+    [N.Normal] [SeparatelyContinuousMul (G ⧸ N)] :
+    ∃ _ : MeasurableSpace G, BorelSpace (G ⧸ N) ∧ MeasurableMul G := by
+  let _ : MeasurableSpace G := (borel (G ⧸ N)).comap mk
+  -- The σ-algebra on `G ⧸ N` is by definition the image of the one on `G`.
+  have hB : BorelSpace (G ⧸ N) := ⟨MeasurableSpace.map_comap_eq_of_surjective mk_surjective⟩
+  have hG {f : G → G} (hf : Measurable fun g ↦ (f g : G ⧸ N)) : Measurable f :=
+    measurable_comap_iff.2 (by rwa [BorelSpace.measurable_eq (X := G ⧸ N)] at hf)
+  exact ⟨_, hB, ⟨fun g ↦ hG ((measurable_const_mul (g : G ⧸ N)).comp measurable_coe),
+    fun g ↦ hG ((measurable_mul_const (g : G ⧸ N)).comp measurable_coe)⟩⟩
 
 /-- The function on `G ⧸ s` induced by a measurable function invariant under right multiplication
 by `s` is measurable. -/

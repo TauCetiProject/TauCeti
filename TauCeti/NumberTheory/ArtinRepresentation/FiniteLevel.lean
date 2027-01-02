@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ArtinRepresentation.ArtinField
 
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Hom
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # Artin representations at a finite level

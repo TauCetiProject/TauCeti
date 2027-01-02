@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
@@ -44,6 +45,9 @@ that are not unitary in `ModCenter/Essential.lean`.
 
 ## Main statements
 
+* `ContRepresentation.HasUnitaryCentralCharacter.tsum_eNorm_normCoeffMod_sq`: Parseval's identity
+  for the functions `normCoeffMod`, integrated over `G ⧸ Z` in
+  `ContRepresentation.HasUnitaryCentralCharacter.tsum_lintegral_normCoeffMod_sq`.
 * `ContRepresentation.IsSquareIntegrableMod.of_surjective`,
   `ContRepresentation.Equiv.isSquareIntegrableMod_iff`: invariance under surjective intertwining
   maps and under equivalence.
@@ -84,6 +88,18 @@ variable (h : π.HasUnitaryCentralCharacter Z)
 theorem normCoeffMod_mk (v w : V) (g : G) : h.normCoeffMod v w (g : G ⧸ Z) = ‖⟪π g v, w⟫_𝕜‖ :=
   QuotientGroup.liftPeriodic_mk Z _ _ g
 
+@[simp]
+theorem normCoeffMod_zero_left (w : V) : h.normCoeffMod 0 w = 0 := by
+  ext x
+  induction x using QuotientGroup.induction_on with
+  | H g => simp
+
+@[simp]
+theorem normCoeffMod_zero_right (v : V) : h.normCoeffMod v 0 = 0 := by
+  ext x
+  induction x using QuotientGroup.induction_on with
+  | H g => simp
+
 theorem normCoeffMod_nonneg (v w : V) (x : G ⧸ Z) : 0 ≤ h.normCoeffMod v w x := by
   induction x using QuotientGroup.induction_on with
   | H g => simp
@@ -99,6 +115,21 @@ on `G ⧸ Z`. -/
 theorem continuous_normCoeffMod [TopologicalSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v)
     (v w : V) : Continuous (h.normCoeffMod v w) :=
   QuotientGroup.continuous_liftPeriodic ((hπ v).inner continuous_const).norm _
+
+/-- The squares of the absolute values of the coefficients of a strongly continuous representation,
+as functions to `ℝ≥0∞`, are continuous on `G ⧸ Z`. -/
+theorem continuous_eNorm_normCoeffMod_sq [TopologicalSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (v w : V) :
+    Continuous fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2 :=
+  (ENNReal.continuous_pow 2).comp (h.continuous_normCoeffMod hπ v w).eNorm
+
+/-- **Parseval's identity** for the coefficients of a unitary representation: the sum of
+`|⟪π(g) v, bᵢ⟫|²` over a Hilbert basis `b` is `‖v‖²`. -/
+theorem tsum_eNorm_normCoeffMod_sq {ι : Type*} (hπ : π.IsUnitary) (b : HilbertBasis ι 𝕜 V) (v : V)
+    (x : G ⧸ Z) : ∑' i, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 = ‖v‖ₑ ^ 2 := by
+  induction x using QuotientGroup.induction_on with
+  | H g =>
+    simpa [← ofReal_norm, hπ.norm_map, norm_inner_symm] using b.tsum_eNorm_inner_sq (π g v)
 
 /-- Exchanging the two vectors inverts the variable. -/
 theorem normCoeffMod_inv [Z.Normal] (hπ : π.IsUnitary) (v w : V) (x : G ⧸ Z) :
@@ -131,6 +162,40 @@ theorem lintegral_normCoeffMod_map_right_sq [MeasurableSpace G] [MeasurableMul G
     ∫⁻ x, ‖h.normCoeffMod v (π g w) x‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ := by
   simp only [h.normCoeffMod_map_right hu]
   exact lintegral_mul_left_eq_self (fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2) _
+
+/-- For a strongly continuous representation and a measure on `G ⧸ Z` that is positive on nonempty
+open sets, the integral of `|⟪π(g) v, v⟫|²` is positive if `v ≠ 0`, because the integrand is
+continuous and does not vanish at `1`. -/
+theorem lintegral_normCoeffMod_sq_self_pos [TopologicalSpace G] [MeasurableSpace G]
+    [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} [μ.IsOpenPosMeasure]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {v : V} (hv : v ≠ 0) :
+    0 < ∫⁻ x, ‖h.normCoeffMod v v x‖ₑ ^ 2 ∂μ := by
+  have hcont := h.continuous_eNorm_normCoeffMod_sq hπ v v
+  exact (lintegral_pos_iff_support hcont.measurable).2 <| hcont.isOpen_support.measure_pos μ
+    ⟨((1 : G) : G ⧸ Z), by rw [Function.mem_support, h.normCoeffMod_mk]; simpa using hv⟩
+
+/-- For a strongly continuous unitary representation and a Hilbert basis `b`, the sum of the
+integrals of `|⟪π(g) v, bᵢ⟫|²` is at most `μ(G ⧸ Z) ‖v‖²`. For a countable basis this is an
+equality, see `ContRepresentation.HasUnitaryCentralCharacter.tsum_lintegral_normCoeffMod_sq`. -/
+theorem tsum_lintegral_normCoeffMod_sq_le [TopologicalSpace G] [MeasurableSpace G]
+    [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} {ι : Type*} (hu : π.IsUnitary)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (b : HilbertBasis ι 𝕜 V) (v : V) :
+    ∑' i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ ≤ μ Set.univ * ‖v‖ₑ ^ 2 := by
+  refine CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ ?_
+  rw [← lintegral_finsetSum _ fun i _ ↦
+    (h.continuous_eNorm_normCoeffMod_sq hπ v (b i)).measurable, mul_comm, ← lintegral_const]
+  exact lintegral_mono fun x ↦
+    (sum_le_tsum s).trans_eq (h.tsum_eNorm_normCoeffMod_sq hu b v x)
+
+/-- **Parseval's identity, integrated over `G ⧸ Z`**: for a strongly continuous unitary
+representation and a countable Hilbert basis `b`, the sum of the integrals of `|⟪π(g) v, bᵢ⟫|²` is
+`μ(G ⧸ Z) ‖v‖²`. -/
+theorem tsum_lintegral_normCoeffMod_sq [TopologicalSpace G] [MeasurableSpace G]
+    [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} {ι : Type*} [Countable ι]
+    (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) (b : HilbertBasis ι 𝕜 V) (v : V) :
+    ∑' i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ = μ Set.univ * ‖v‖ₑ ^ 2 := by
+  rw [← lintegral_tsum fun i ↦ (h.continuous_eNorm_normCoeffMod_sq hπ v (b i)).aemeasurable]
+  simp only [h.tsum_eNorm_normCoeffMod_sq hu, lintegral_const, mul_comm]
 
 /-- Twisting by a character with values of absolute value one does not change the absolute values
 of the coefficients. -/
