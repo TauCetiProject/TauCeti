@@ -165,13 +165,15 @@ theorem toIntervalRing_distinguishedElement_dvd_teichmullerSeries {hs : 0 < s}
     map_dvd (intervalRingRestrict hpow hπ hc hR hS (min_le_left r t) hrs (le_max_left s (q * t)))
       hdvd
 
+omit hA' in
 /-- The restriction of `Θ(y)` to `[r, s]` is a unit, if `s < ρ < q r`. -/
 private theorem isUnit_intervalRingRestrict_teichmullerSeries (h : IsDistinguishedAt f c ρ ξ)
     (hsρ : s < ρ) (hρr : ρ < q * r) :
     IsUnit (intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs))
       (Θ[hr, q*(hr.trans_le hrs)] (ε .X : A))) := by
   rw [intervalRingRestrict_teichmullerSeries]
-  exact isUnit_teichmullerSeries hA' hlog h hρr (hρr.trans_le (by gcongr)) (hrs.trans_lt hsρ) hsρ
+  have ⟨hy, hmul, hρ⟩ := (isDistinguishedAt_distinguishedElement_iff _ ε hpow hπ).1 h
+  exact isUnit_teichmullerSeries hy hmul hρ hρr (hρr.trans_le (by gcongr)) (hrs.trans_lt hsρ) hsρ
 
 /-- **Sections of `O(1)` with the same zero locus.** Suppose that the exponent `ρ` of `ξ` satisfies
 `s < ρ < q r`. An eigenvector `ϑ'` for the eigenvalue `π` on the annulus with exponents in
@@ -185,39 +187,23 @@ theorem associated_distinguishedElement_iff_exists_units (h : IsDistinguishedAt 
         Θ[hr, q*(hr.trans_le hrs)] (ε .X : A) * e = ϑ' := by
   rw [← associated_iff_exists_units_mem_frobeniusEigenspace
     (teichmullerSeries_mem_frobeniusEigenspace _) hϑ'
-    (isUnit_intervalRingRestrict_teichmullerSeries hA' hlog h hsρ hρr).mem_nonZeroDivisors]
+    (isUnit_intervalRingRestrict_teichmullerSeries hlog h hsρ hρr).mem_nonZeroDivisors]
   have h := associated_teichmullerSeries_toIntervalRing (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) hA' hlog h hrs hsρ hρr
   exact ⟨h.trans, h.symm.trans⟩
 
 /-! ### The fundamental exact sequence -/
 
+omit hA' hlog in
 /-- **The fundamental exact sequence, injectivity**: multiplication by `Θ(y)` is injective on
-eigenvectors, on every annulus with exponents in `[r, q s]`. -/
-theorem frobeniusEigenspaceMul_teichmullerSeries_injective (h : IsDistinguishedAt f c ρ ξ) (a : O) :
+eigenvectors, on every annulus with exponents in `[r, q s]`, if `f` is multiplicative at `y` and
+`0 < f(y) < 1`. This holds for `y = ε(X)` if `ξ` has some exponent, by
+`isDistinguishedAt_distinguishedElement_iff`. -/
+theorem frobeniusEigenspaceMul_teichmullerSeries_injective {y : A}
+    (hmul : ∀ a, f (y * a) = f y * f a) (hy₀ : 0 < f y) (hy₁ : f y < 1) (a : O) :
     Function.Injective (frobeniusEigenspaceMul (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-      (hrs := hrs) (teichmullerSeries_mem_frobeniusEigenspace (ε .X : A)) a) := by
-  obtain ⟨t, ht, htρ, hρt⟩ := exists_lt_lt_mul hA' h hc
-  have hR : 0 < min r t := lt_min hr ht
-  have hRS : min r t ≤ max s t := (min_le_right _ _).trans (le_max_right _ _)
-  refine (injective_iff_map_eq_zero _).2 fun b hb ↦ Subtype.ext ?_
-  have hb : Θ[hr, q*(hr.trans_le hrs)] (ε .X : A) * (b : B[hr, q*(hr.trans_le hrs)]) = 0 := by
-    simpa using congrArg Subtype.val hb
-  -- Extend `b` to an annulus which contains the circle with exponent `t`, where `Θ(y)` is a unit.
-  obtain ⟨b', -, hb'⟩ := (bijOn_intervalRingRestrict_frobeniusEigenspace (hr := hR) (hrs := hRS) a
-    (min_le_left r t) hrs (le_max_left s t)).surjOn b.property
-  have hΘ : Θ[hR, q*(hR.trans_le hRS)] (ε .X : A) * b' = 0 := by
-    refine intervalRingRestrict_injective (min_le_left r t) (hrs.trans (≤q*(hr.trans_le hrs)))
-      (mono (le_max_left s t)) ?_
-    rw [map_mul, intervalRingRestrict_teichmullerSeries, hb', hb, map_zero]
-  have ht' : t ≤ q * max s t := (le_max_right s t).trans (≤q*(hR.trans_le hRS))
-  have hb₀ : b' = 0 := by
-    refine intervalRingRestrict_injective (min_le_right r t) le_rfl ht' ?_
-    rw [map_zero]
-    refine ((isUnit_teichmullerSeries hA' hlog h hρt hρt htρ htρ).mul_right_eq_zero).1 ?_
-    rw [← intervalRingRestrict_teichmullerSeries (min_le_right r t) le_rfl ht', ← map_mul, hΘ,
-      map_zero]
-  rw [← hb', hb₀, map_zero, Submodule.coe_zero]
+      (hrs := hrs) (teichmullerSeries_mem_frobeniusEigenspace y) a) :=
+  frobeniusEigenspaceMul_injective _ (teichmullerSeries_mem_nonZeroDivisors hmul hy₀ hy₁) a
 
 /-- **The fundamental exact sequence, exactness in the middle**: if the exponent of `ξ` lies in
 `[r, q s]`, then an eigenvector on this annulus for the eigenvalue `π a` vanishes modulo `ξ` exactly
@@ -244,7 +230,7 @@ theorem exact_frobeniusEigenspaceMul_teichmullerSeries (h : IsDistinguishedAt f 
       (associated_teichmullerSeries_toIntervalRing hA' hlog h le_rfl htρ hρt).dvd.trans hb
     have hdE : d ∈ frobeniusEigenspace hpow hπ hc ht le_rfl a := by
       refine (mul_mem_frobeniusEigenspace_iff (teichmullerSeries_mem_frobeniusEigenspace (ε .X : A))
-        (isUnit_intervalRingRestrict_teichmullerSeries hA' hlog h htρ hρt).mem_nonZeroDivisors).1 ?_
+        (isUnit_intervalRingRestrict_teichmullerSeries hlog h htρ hρt).mem_nonZeroDivisors).1 ?_
       rw [← hd]
       exact intervalRingRestrict_mem_frobeniusEigenspace hb'E (min_le_right r t) le_rfl
         (le_max_right s t)
@@ -270,7 +256,7 @@ private theorem frobeniusEigenspaceMk_distinguishedElement_surjective_aux
       (span {ι[hr, q*(hr.trans_le le_rfl)] ξ}) (π * π ^ m)) := by
   rw [← span_singleton_teichmullerSeries_eq hA' hlog h le_rfl hrρ hρr]
   refine frobeniusEigenspaceMk_surjective (teichmullerSeries_mem_frobeniusEigenspace _)
-    (isUnit_intervalRingRestrict_teichmullerSeries hA' hlog h hrρ hρr) ?_
+    (isUnit_intervalRingRestrict_teichmullerSeries hlog h hrρ hρr) ?_
   simpa only [boundaryFrobenius_apply, boundaryRestrict_apply] using
     boundaryFrobenius_sub_smul_boundaryRestrict_surjective (hpow := hpow) (hπ := hπ) (hc := hc)
       (hr := hr) hm

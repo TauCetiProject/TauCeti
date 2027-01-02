@@ -11,6 +11,8 @@ import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PowerRecursion
+import TauCeti.Analysis.Normed.Ring.Quotient.Principal
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Robba.Basic
@@ -32,7 +34,8 @@ perfect, such a family is determined by `a = x 0`, and the series is
 In Proposition II.2.2, Fargues and Scholze use this series to identify the Lubin–Tate
 universal cover with the global sections of `O(1)` on the relative Fargues–Fontaine curve.
 This file proves that the series converges on every annulus, that it is an eigenvector of the
-Frobenius for the eigenvalue `π`, and estimates for its norm. They are used in
+Frobenius for the eigenvalue `π`, and estimates for its norm. It also gives conditions on `a` under
+which the series is a nonzerodivisor or, for suitable exponents, a unit. The estimates are used in
 `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eigenspace` to show that, if `A` is
 perfect and complete, every eigenvector for the eigenvalue `π` is such a series.
 
@@ -63,6 +66,11 @@ for the topology of `f`, it is additive on the points over `A⁺` for the formal
   `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖` for `f(a), f(b) < 1`.
 * `TauCeti.RamifiedWittVector.teichmullerSeries_injOn`: if `f` is a norm, then `Θ` is injective on
   `{f < 1}`.
+* `TauCeti.RamifiedWittVector.teichmullerSeries_mem_nonZeroDivisors`: `Θ(y)` is a nonzerodivisor if
+  `f` is multiplicative at `y` and `0 < f(y) < 1`.
+* `TauCeti.RamifiedWittVector.isUnit_teichmullerSeries`: if `y` is a unit at which `f` is
+  multiplicative and `f(y) ^ ((q - 1) ρ)` is the value `c` of `π`, then `Θ(y)` is a unit for
+  exponents strictly between `ρ / q` and `ρ`.
 
 ## References
 
@@ -405,5 +413,140 @@ theorem teichmullerSeries_injOn (hdef : ∀ a, f a = 0 → a = 0) :
   refine sub_eq_zero.1 (hdef _ ?_)
   exact (Real.rpow_eq_zero (apply_nonneg f _) hr.ne').1
     (h.antisymm (Real.rpow_nonneg (apply_nonneg f _) r))
+
+/-- **The series `Θ(y)` is a nonzerodivisor** on every annulus, if `f` is multiplicative at `y` and
+`0 < f(y) < 1`. -/
+theorem teichmullerSeries_mem_nonZeroDivisors {y : A} (hmul : ∀ a, f (y * a) = f y * f a)
+    (hy₀ : 0 < f y) (hy₁ : f y < 1) : Θ y ∈ nonZeroDivisors B := by
+  have h := min_mul_norm_le_norm_tsum_teichmullerMonomial_mul (i := 0)
+    (hpow.summable_teichmullerSeries hπ hc hr hs hy₁)
+    (by simpa only [neg_zero, zpow_zero, MulAut.one_apply] using hmul)
+  simp only [← teichmullerSeries_def, neg_zero, zpow_zero, MulAut.one_apply, one_mul] at h
+  exact isRegular_iff_mem_nonZeroDivisors.1 <| isRegular_of_bound
+    (lt_min (Real.rpow_pos_of_pos hy₀ r) (Real.rpow_pos_of_pos hy₀ s)) h
+
+/-! ### The dominant term of the series -/
+
+section DominantTerm
+
+/-- If the term of index `0` of the family `i ↦ cⁱ x ^ (Q⁻ⁱ)` is at least as large as the terms of
+index `1` and `-1`, then all terms of nonzero index are bounded by these two. -/
+private theorem zpow_mul_rpow_zpow_neg_le {c x Q : ℝ} (hc : c ∈ Set.Ioo 0 1) (hx : 0 ≤ x)
+    (hQ : 1 ≤ Q) (h₁ : c * x ^ Q⁻¹ ≤ x) (h₂ : c⁻¹ * x ^ Q ≤ x) {i : ℤ} (hi : i ≠ 0) :
+    c ^ i * x ^ Q ^ (-i) ≤ max (c * x ^ Q⁻¹) (c⁻¹ * x ^ Q) := by
+  have hQ₀ := one_pos.trans_le hQ
+  have hc₀ := hc.1
+  -- Raise the bound for the index `±n` to the power `Q⁻¹` or `Q`.
+  have step {d e : ℝ} (hd : 0 < d) (he : 0 < e) (n : ℕ) (hde : d ^ n ≤ (d ^ n) ^ e)
+      (h : d ^ n * x ^ e ^ n ≤ x) : d ^ (n + 1) * x ^ e ^ (n + 1) ≤ d * x ^ e := by
+    have h := Real.rpow_le_rpow (by positivity) h he.le
+    rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hx, ← pow_succ] at h
+    rw [pow_succ', mul_assoc]
+    gcongr
+    exact (mul_le_mul_of_nonneg_right hde (by positivity)).trans h
+  have key {d e : ℝ} (hd : 0 < d) (he : 0 < e) (hde : ∀ n : ℕ, d ^ n ≤ (d ^ n) ^ e)
+      (h : d * x ^ e ≤ x) (n : ℕ) : d ^ (n + 1) * x ^ e ^ (n + 1) ≤ d * x ^ e := by
+    induction n with
+    | zero => simp
+    | succ n ih => exact step hd he _ (hde _) (ih.trans h)
+  obtain ⟨n, rfl | rfl⟩ : ∃ n : ℕ, i = (n + 1 : ℕ) ∨ i = -(n + 1 : ℕ) :=
+    ⟨i.natAbs - 1, by omega⟩
+  · refine le_max_of_le_left ?_
+    rw [zpow_neg, zpow_natCast, zpow_natCast, ← inv_pow]
+    exact key hc₀ (inv_pos.2 hQ₀) (fun n ↦ Real.self_le_rpow_of_le_one (by positivity)
+      (pow_le_one₀ hc₀.le hc.2.le) (inv_le_one_of_one_le₀ hQ)) h₁ n
+  · refine le_max_of_le_right ?_
+    rw [neg_neg, zpow_neg, zpow_natCast, zpow_natCast, ← inv_pow]
+    exact key (inv_pos.2 hc₀) hQ₀ (fun n ↦ Real.self_le_rpow_of_one_le
+      (one_le_pow₀ ((one_le_inv₀ hc₀).2 hc.2.le)) hQ) h₂ n
+
+/-- A bound for the product of `[b]` and the sum of the terms of nonzero index of `Θ(z)`. -/
+private theorem norm_teichmullerMonomial_mul_teichmullerSeries_sub_le (b : A) {z : A} (hz : f z < 1)
+    {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ i : ℤ, i ≠ 0 → ∀ σ ∈ ({r, s} : Set ℝ), c ^ i * f (b * (ψ ^ (-i)) z) ^ σ ≤ C) :
+    ‖t 0 b * (Θ z - t 0 z)‖ ≤ C := by
+  have hsum := hpow.summable_teichmullerSeries hπ hc hr hs hz
+  have h₀ := (hsum.hasSum_iff.2 (teichmullerSeries_def z).symm).update 0 0
+  rw [neg_zero, zpow_zero, MulAut.one_apply, zero_sub, neg_add_eq_sub] at h₀
+  rw [← (h₀.mul_left (t 0 b)).tsum_eq]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hC fun i ↦ ?_
+  rcases eq_or_ne i 0 with rfl | hi
+  · rwa [Function.update_self, mul_zero, norm_zero]
+  rw [Function.update_of_ne hi, teichmullerMonomial_mul_teichmullerMonomial, zero_add,
+    norm_teichmullerMonomial, mul_max_of_nonneg _ _ (zpow_nonneg hc.1.le i)]
+  exact max_le (h i hi r (by simp)) (h i hi s (by simp))
+
+variable {y : A} {ρ : ℝ}
+
+omit [Algebra O A] [PerfectRing A (Nat.card (ResidueField O))] in
+/-- If `f(y) ^ ((q - 1) ρ) = c` for some `ρ > 0`, then `0 < f(y) < 1`. -/
+private theorem apply_mem_Ioo (hc : c ∈ Set.Ioo 0 1) (hρ : f y ^ ((q - 1 : ℕ) * ρ) = c)
+    (hρ₀ : 0 < ρ) : f y ∈ Set.Ioo 0 1 := by
+  have hexp : 0 < ((q - 1 : ℕ) : ℝ) * ρ :=
+    mul_pos (Nat.cast_pos.2 (Nat.sub_pos_of_lt Finite.one_lt_card)) hρ₀
+  refine ⟨(apply_nonneg f y).lt_of_ne' fun h ↦ hc.1.ne' ?_,
+    (Real.rpow_lt_one_iff' (apply_nonneg f y) hexp).1 (hρ ▸ hc.2)⟩
+  rw [← hρ, h, Real.zero_rpow hexp.ne']
+
+omit [Algebra O A] in
+/-- If `f(y) ^ ((q - 1) ρ) = c`, then for exponents strictly between `ρ / q` and `ρ` the terms of
+nonzero index of `Θ(y ^ q)` are smaller than the term `[y ^ q]`, by a uniform factor. -/
+private theorem exists_zpow_mul_rpow_le (hr : 0 < r) (hpow : IsPowMul f)
+    (hc : c ∈ Set.Ioo 0 1) (hρ : f y ^ ((q - 1 : ℕ) * ρ) = c) (hρr : ρ < q * r)
+    (hrρ : r < ρ) : ∃ η ∈ Set.Ioo (0 : ℝ) 1, ∀ i : ℤ, i ≠ 0 →
+        c ^ i * f ((ψ ^ (-i)) (y ^ q)) ^ r ≤ η * f (y ^ q) ^ r := by
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  have ⟨hy₀, hy₁⟩ := apply_mem_Ioo hc hρ (hr.trans hrρ)
+  have hcast : ((q - 1 : ℕ) : ℝ) = q - 1 := Nat.cast_pred Nat.card_pos
+  have hfy : f (y ^ q) ^ r = f y ^ (q * r) := by
+    rw [hpow y Nat.card_pos, Real.rpow_natCast_mul hy₀.le]
+  have hpos : 0 < f (y ^ q) ^ r := hfy ▸ Real.rpow_pos_of_pos hy₀ _
+  have h₁ : c * (f (y ^ q) ^ r) ^ (q : ℝ)⁻¹ < f (y ^ q) ^ r := by
+    rw [hfy, ← Real.rpow_mul hy₀.le, ← hρ, ← Real.rpow_add hy₀, hcast]
+    refine Real.rpow_lt_rpow_of_exponent_gt hy₀ hy₁ ?_
+    rw [mul_comm (q : ℝ) r, mul_inv_cancel_right₀ (one_pos.trans hq).ne']
+    nlinarith
+  have h₂ : c⁻¹ * (f (y ^ q) ^ r) ^ (q : ℝ) < f (y ^ q) ^ r := by
+    rw [inv_mul_lt_iff₀ hc.1, hfy, ← Real.rpow_mul hy₀.le, ← hρ, ← Real.rpow_add hy₀, hcast]
+    refine Real.rpow_lt_rpow_of_exponent_gt hy₀ hy₁ ?_
+    nlinarith
+  refine ⟨_, ⟨div_pos (lt_max_of_lt_left (mul_pos hc.1 (Real.rpow_pos_of_pos hpos _))) hpos,
+    (div_lt_one hpos).2 (max_lt h₁ h₂)⟩, fun i hi ↦ ?_⟩
+  rw [div_mul_cancel₀ _ hpos.ne', hpow.apply_zpow_powMulEquiv Nat.card_pos (apply_nonneg f),
+    ← Real.rpow_mul (apply_nonneg f _), mul_comm _ r, Real.rpow_mul (apply_nonneg f _)]
+  exact zpow_mul_rpow_zpow_neg_le hc hpos.le hq.le h₁.le h₂.le hi
+
+/-- **The series `Θ(y)` has no zeros for exponents strictly between `ρ / q` and `ρ`**, if `y` is a
+unit at which `f` is multiplicative and `f(y) ^ ((q - 1) ρ)` is the value `c` of `π`. For these
+exponents `π⁻¹ [y ^ q]` is the dominant term of the series. -/
+theorem isUnit_teichmullerSeries (hy : IsUnit y) (hmul : ∀ a, f (y * a) = f y * f a)
+    (hρ : f y ^ ((q - 1 : ℕ) * ρ) = c) (hρr : ρ < q * r) (hρs : ρ < q * s) (hrρ : r < ρ)
+    (hsρ : s < ρ) : IsUnit (Θ y) := by
+  have ⟨hy₀, hy₁⟩ := apply_mem_Ioo hc hρ (hr.trans hrρ)
+  have hyq : f (y ^ q) = f y ^ q := hpow y Nat.card_pos
+  have hz₀ : 0 < f (y ^ q) := hyq ▸ pow_pos hy₀ q
+  obtain ⟨b, hb⟩ := (hy.pow q).exists_right_inv
+  have hfb (a : A) : f (b * a) = f a / f (y ^ q) := by
+    rw [eq_div_iff hz₀.ne', mul_comm, hyq, ← pow_mul_apply_eq_pow_mul f hmul, ← mul_assoc, hb,
+      one_mul]
+  have hu : t 0 (y ^ q) * t 0 b = 1 := by
+    rw [teichmullerMonomial_mul_teichmullerMonomial, hb, add_zero, teichmullerMonomial_one_right,
+      zpow_zero, Units.val_one]
+  obtain ⟨η, hη, hr'⟩ := exists_zpow_mul_rpow_le hr hpow hc hρ hρr hrρ
+  obtain ⟨θ, hθ, hs'⟩ := exists_zpow_mul_rpow_le hs hpow hc hρ hρs hsρ
+  refine isUnit_of_mul_isUnit_right (x := algebraMap O B π) ?_
+  rw [← teichmullerSeries_pow_natCard_residueField, ← add_sub_cancel (t 0 (y ^ q)) (Θ (y ^ q))]
+  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hu ((mul_comm _ _).trans hu)) ?_
+  rw [Units.inv_mk]
+  refine (norm_teichmullerMonomial_mul_teichmullerSeries_sub_le b
+    (hyq ▸ pow_lt_one₀ hy₀.le hy₁ Nat.card_pos.ne') (le_max_of_le_left hη.1.le)
+    fun i hi σ hσ ↦ ?_).trans_lt (max_lt hη.2 hθ.2)
+  rw [hfb, Real.div_rpow (apply_nonneg f _) hz₀.le, ← mul_div_assoc,
+    div_le_iff₀ (Real.rpow_pos_of_pos hz₀ σ)]
+  rcases hσ with rfl | rfl
+  · exact (hr' i hi).trans (by gcongr; exact le_max_left _ _)
+  · exact (hs' i hi).trans (by gcongr; exact le_max_right _ _)
+
+end DominantTerm
 
 end TauCeti.RamifiedWittVector

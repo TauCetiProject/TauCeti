@@ -61,8 +61,6 @@ of `ξ`. This global statement is not formalized here.
 * `TauCeti.RamifiedWittVector.teichmullerSeries_eq_ramifiedHondaLog`: `Θ(y) = ℓ(u)`.
 * `TauCeti.RamifiedWittVector.associated_teichmullerSeries_distinguishedElement`: `Θ(y)` is a unit
   times `ξ` for exponents strictly between `ρ / q` and `q ρ`.
-* `TauCeti.RamifiedWittVector.isUnit_teichmullerSeries`: `Θ(y)` is a unit for exponents strictly
-  between `ρ / q` and `ρ`.
 * `TauCeti.RamifiedWittVector.exists_isDistinguishedAt_associated_teichmullerSeries`: the same
   statement in terms of `y`, if `A⁺` is complete.
 
@@ -359,18 +357,6 @@ theorem associated_teichmullerSeries_distinguishedElement
   (associated_of_frobenius hA' hlog ε (associated_teichmullerSeries_wittLift_X hA' hlog h
     hρr hρs)).trans (associated_unit_mul_left _ _
       (isUnit_toIntervalRing_wittLift_X hA' _ h hrρ hsρ))
-
-include hA' in
-/-- The series `Θ(y)` has no zeros for exponents strictly between `ρ / q` and `ρ`. -/
-theorem isUnit_teichmullerSeries
-    (h : IsDistinguishedAt f c ρ (IsLubinTateSeries.distinguishedElement hg₀ ε))
-    (hρr : ρ < q * r) (hρs : ρ < q * s) (hrρ : r < ρ) (hsρ : s < ρ) :
-    IsUnit (Θ[hr, hs] (ε .X : A)) := by
-  have hρq : ρ < q * ρ :=
-    lt_mul_of_one_lt_left (hr.trans hrρ) (Nat.one_lt_cast.2 Finite.one_lt_card)
-  exact (associated_teichmullerSeries_distinguishedElement hA' hlog h hρr hρs (hrρ.trans hρq)
-    (hsρ.trans hρq)).symm.isUnit
-      (h.isUnit_toIntervalRing hpow hπ hc hr hs hA' fun hmem ↦ (max_lt hrρ hsρ).not_ge hmem.2)
 
 omit hlog in
 /-- **The divisor of `Θ(y)` is that of a distinguished element.** Let `A⁺ ⊆ {f ≤ 1}` be complete and
