@@ -29,6 +29,11 @@ local fields, for the normalized absolute value, and `|a|²` over `ℂ`.
 
 ## Main results
 
+* `MeasureTheory.Measure.isHaarMeasure_map_symm_of_forall_mul`,
+  `MeasureTheory.Measure.mulEquivHaarChar_eq_distribHaarChar_of_forall_mul`: if left translations of
+  a group are affine with linear part of determinant `1` in a coordinate with values in a vector
+  space, then the image of an additive Haar measure is a Haar measure, and the Haar factor of an
+  automorphism that is linear in this coordinate is that of its determinant.
 * `MeasureTheory.Measure.isHaarMeasure_map_unitriangularHomeomorph_symm`: the image of an additive
   Haar measure on `𝔫` is a Haar measure on `N`.
 * `MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_unitriangularSubgroup`: the factor by
@@ -45,6 +50,42 @@ open scoped NNReal
 
 namespace MeasureTheory.Measure
 
+/-- **Haar measure in a coordinate in which translations are affine.** Let `e : Γ → V` be a
+homeomorphism from a topological group to a finite-dimensional vector space over a locally compact
+second countable field. Suppose that `e (u v) = T_u (e v) + e u` for linear maps `T_u` of
+determinant `1`. Then additive Haar measure on `V` is a Haar measure on `Γ`. -/
+theorem isHaarMeasure_map_symm_of_forall_mul {F V Γ : Type*} [Field F]
+    [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F] [SecondCountableTopology F]
+    [AddCommGroup V] [Module F V] [FiniteDimensional F V] [TopologicalSpace V]
+    [IsModuleTopology F V] [MeasurableSpace V] [BorelSpace V]
+    [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [MeasurableSpace Γ] [BorelSpace Γ]
+    (e : Γ ≃ₜ V) (T : Γ → V →ₗ[F] V) (hT : ∀ u, (T u).det = 1)
+    (he : ∀ u v, e (u * v) = T u (e v) + e u) (μ : Measure V) [μ.IsAddHaarMeasure] :
+    (μ.map e.symm).IsHaarMeasure := by
+  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup F V
+  have : (μ.map e.symm).IsMulLeftInvariant := by
+    refine (forall_measure_preimage_mul_iff _).1 fun u s hs ↦ ?_
+    let S := LinearMap.equivOfIsUnitDet (f := T u) (hT u ▸ isUnit_one)
+    have hS : (S : V →ₗ[F] V) = T u := LinearMap.coe_equivOfIsUnitDet _
+    have hSμ : MeasurePreserving S μ μ := S.measurePreserving_addHaar_of_det_sq_eq_one μ <| by
+      rw [show S.det = 1 from Units.ext (by rw [LinearEquiv.coe_det, hS, hT, Units.val_one]),
+        one_pow]
+    have hpre : e.symm ⁻¹' ((u * ·) ⁻¹' s) = S ⁻¹' ((· + e u) ⁻¹' (e.symm ⁻¹' s)) := by
+      ext X
+      have h : e.symm (S X + e u) = u * e.symm X := by
+        rw [e.symm_apply_eq, he, Homeomorph.apply_symm_apply]
+        exact congrArg (· + e u) (LinearMap.congr_fun hS X)
+      simp only [Set.mem_preimage, h]
+    rw [e.symm.measurableEmbedding.map_apply, e.symm.measurableEmbedding.map_apply, hpre,
+      hSμ.measure_preimage
+        ((measurable_add_const _) (e.symm.continuous.measurable hs)).nullMeasurableSet,
+      measure_preimage_add_right]
+  have : (μ.map e.symm).IsOpenPosMeasure :=
+    e.symm.continuous.isOpenPosMeasure_map e.symm.surjective
+  have : IsFiniteMeasureOnCompacts (μ.map e.symm) :=
+    Measure.IsFiniteMeasureOnCompacts.map μ e.symm
+  exact {}
+
 /-- **Haar measure on the unipotent radical.** Over a locally compact second countable field,
 additive Haar measure on the strictly block upper triangular matrices is a Haar measure on the block
 upper unitriangular group, under `X ↦ 1 + X`. -/
@@ -55,35 +96,55 @@ theorem isHaarMeasure_map_unitriangularHomeomorph_symm {m α : Type*} [Fintype m
     [MeasurableSpace (strictBlockTriangularSubmodule F b)]
     [BorelSpace (strictBlockTriangularSubmodule F b)]
     (μ : Measure (strictBlockTriangularSubmodule F b)) [μ.IsAddHaarMeasure] :
-    (μ.map (unitriangularHomeomorph F b).symm).IsHaarMeasure := by
-  let e := unitriangularHomeomorph F b
-  have : (μ.map e.symm).IsMulLeftInvariant := by
-    refine (forall_measure_preimage_mul_iff _).1 fun u s hs ↦ ?_
-    have hu := (mem_unitriangularSubgroup b).1 u.property
-    let f := hu.blockTriangular.strictMulLeftRight (blockTriangular_one (R := F))
-    have hf : f.det = 1 :=
-      BlockUnitriangular.det_strictMulLeftRight_eq_one hu blockUnitriangular_one
-    let T := LinearMap.equivOfIsUnitDet (f := f) (hf ▸ isUnit_one)
-    have hT : (T : _ →ₗ[F] _) = f := LinearMap.coe_equivOfIsUnitDet _
-    have hTμ : MeasurePreserving T μ μ :=
-      T.measurePreserving_addHaar_of_det_sq_eq_one μ <| by
-        rw [show T.det = 1 from Units.ext (by rw [LinearEquiv.coe_det, hT, hf, Units.val_one]),
-          one_pow]
-    have hpre : e.symm ⁻¹' ((u * ·) ⁻¹' s) = T ⁻¹' ((· + e u) ⁻¹' (e.symm ⁻¹' s)) := by
-      ext X
-      have h : e.symm (T X + e u) = u * e.symm X := by
-        rw [e.symm_apply_eq, unitriangularHomeomorph_mul, Homeomorph.apply_symm_apply]
-        exact congrArg (· + e u) (LinearMap.congr_fun hT X)
-      simp only [Set.mem_preimage, h]
-    rw [e.symm.measurableEmbedding.map_apply, e.symm.measurableEmbedding.map_apply, hpre,
-      hTμ.measure_preimage
-        ((measurable_add_const _) (e.symm.continuous.measurable hs)).nullMeasurableSet,
-      measure_preimage_add_right]
-  have : (μ.map e.symm).IsOpenPosMeasure :=
-    e.symm.continuous.isOpenPosMeasure_map e.symm.surjective
-  have : IsFiniteMeasureOnCompacts (μ.map e.symm) :=
-    Measure.IsFiniteMeasureOnCompacts.map μ e.symm
-  exact {}
+    (μ.map (unitriangularHomeomorph F b).symm).IsHaarMeasure :=
+  isHaarMeasure_map_symm_of_forall_mul (unitriangularHomeomorph F b) _
+    (fun u ↦ BlockUnitriangular.det_strictMulLeftRight_eq_one
+      ((mem_unitriangularSubgroup b).1 u.property) blockUnitriangular_one)
+    unitriangularHomeomorph_mul μ
+
+/-- **The Haar factor of an automorphism that is linear in a coordinate.** Let `e : Γ → V` be a
+homeomorphism from a topological group to a finite-dimensional vector space over a locally compact
+second countable field. Suppose that `e (u v) = T_u (e v) + e u` for linear maps `T_u` of
+determinant `1`. If an automorphism `φ` of `Γ` is a linear map `f` in this coordinate, then its Haar
+factor is that of the determinant of `f`. -/
+theorem mulEquivHaarChar_eq_distribHaarChar_of_forall_mul {F V Γ : Type*} [Field F]
+    [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F] [SecondCountableTopology F]
+    [AddCommGroup V] [Module F V] [FiniteDimensional F V] [TopologicalSpace V]
+    [IsModuleTopology F V] [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+    [LocallyCompactSpace Γ] [MeasurableSpace Γ] [BorelSpace Γ]
+    (e : Γ ≃ₜ V) (T : Γ → V →ₗ[F] V) (hT : ∀ u, (T u).det = 1)
+    (he : ∀ u v, e (u * v) = T u (e v) + e u) {φ : Γ ≃ₜ* Γ} {f : V →ₗ[F] V} {a : Fˣ}
+    (ha : f.det = a) (hf : ∀ u, e (φ u) = f (e u)) :
+    mulEquivHaarChar φ = distribHaarChar F a := by
+  let _ : MeasurableSpace V := borel V
+  have : BorelSpace V := ⟨rfl⟩
+  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup F V
+  have : LocallyCompactSpace V := e.symm.isClosedEmbedding.locallyCompactSpace
+  let S := LinearMap.equivOfIsUnitDet (f := f) (ha ▸ a.isUnit)
+  have hS' : (S : V →ₗ[F] V) = f := LinearMap.coe_equivOfIsUnitDet _
+  have hS : S.det = a := Units.ext <| by rw [LinearEquiv.coe_det, hS', ha]
+  let ν : Measure V := addHaar
+  let μ : Measure Γ := ν.map e.symm
+  have : μ.IsHaarMeasure := isHaarMeasure_map_symm_of_forall_mul e T hT he ν
+  have : μ.Regular := Regular.map e.symm
+  have h_semi : φ ∘ e.symm = e.symm ∘ S := funext fun X ↦ by
+    rw [Function.comp_apply, Function.comp_apply, Homeomorph.eq_symm_apply, hf,
+      Homeomorph.apply_symm_apply, ← hS', LinearEquiv.coe_toLinearMap]
+  have h_map : distribHaarChar F a • μ.map φ = μ := by
+    have hSm : Measurable S := (IsModuleTopology.continuous_of_linearMap S.toLinearMap).measurable
+    have hφ : Measurable φ := φ.continuous_toFun.measurable
+    have hm : Measurable e.symm := e.symm.continuous.measurable
+    rw [map_map hφ hm, h_semi, ← map_map hm hSm, S.map_addHaar_eq_smul, hS, map_inv,
+      Measure.map_smul _ hm.aemeasurable,
+      smul_inv_smul₀ (distribHaarChar_pos (G := Fˣ)).ne']
+  have : (μ.map φ).IsHaarMeasure := φ.isHaarMeasure_map μ
+  have : (μ.map φ).Regular := Regular.map φ.toHomeomorph
+  calc mulEquivHaarChar φ
+    _ = haarScalarFactor (distribHaarChar F a • μ.map φ) (μ.map φ) := by
+      rw [mulEquivHaarChar_eq μ]
+      simp only [h_map]
+    _ = distribHaarChar F a := by
+      rw [haarScalarFactor_smul, haarScalarFactor_self, smul_eq_mul, mul_one]
 
 /-- **Conjugation by a parabolic subgroup scales the Haar measure of its unipotent radical** by the
 module of the determinant of the adjoint action on the Lie algebra: for block upper triangular `p`,
@@ -100,40 +161,11 @@ theorem mulEquivHaarChar_normalizerConj_unitriangularSubgroup {m α : Type*} [Fi
     mulEquivHaarChar ((unitriangularSubgroup b F).normalizerConj
       (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p)) =
       distribHaarChar F (blockRadicalAdDet F b p) := by
-  let _ : MeasurableSpace (strictBlockTriangularSubmodule F b) := borel _
-  have : BorelSpace (strictBlockTriangularSubmodule F b) := ⟨rfl⟩
-  let e := unitriangularHomeomorph F b
-  set φ := (unitriangularSubgroup b F).normalizerConj
-    (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p)
-  let T := LinearMap.equivOfIsUnitDet (f := blockRadicalAd F b p)
-    (val_blockRadicalAdDet_apply p ▸ (blockRadicalAdDet F b p).isUnit)
-  have hT' : (T : _ →ₗ[F] _) = blockRadicalAd F b p := LinearMap.coe_equivOfIsUnitDet _
-  have hT : T.det = blockRadicalAdDet F b p := Units.ext <| by
-    rw [LinearEquiv.coe_det, hT', val_blockRadicalAdDet_apply]
-  let ν : Measure (strictBlockTriangularSubmodule F b) := addHaar
-  let μ : Measure (unitriangularSubgroup b F) := ν.map e.symm
-  have : μ.IsHaarMeasure := isHaarMeasure_map_unitriangularHomeomorph_symm ν
-  have h_semi : φ ∘ e.symm = e.symm ∘ T := funext fun X ↦ by
-    rw [Function.comp_apply, Function.comp_apply, Homeomorph.eq_symm_apply]
-    exact (unitriangularHomeomorph_normalizerConj p (e.symm X)).trans
-      (by rw [Homeomorph.apply_symm_apply, ← hT', LinearEquiv.coe_toLinearMap])
-  have h_map : distribHaarChar F (blockRadicalAdDet F b p) • μ.map φ = μ := by
-    have hTm : Measurable T := (IsModuleTopology.continuous_of_linearMap T.toLinearMap).measurable
-    have hφ : Measurable φ := φ.continuous_toFun.measurable
-    have he : Measurable e.symm := e.symm.continuous.measurable
-    rw [map_map hφ he, h_semi, ← map_map he hTm, T.map_addHaar_eq_smul, hT, map_inv,
-      Measure.map_smul _ he.aemeasurable,
-      smul_inv_smul₀ (distribHaarChar_pos (G := Fˣ)).ne']
-  have : SecondCountableTopology (strictBlockTriangularSubmodule F b) :=
-    TopologicalSpace.Subtype.secondCountableTopology _
-  have : SecondCountableTopology (unitriangularSubgroup b F) := e.secondCountableTopology
-  have : (μ.map φ).IsHaarMeasure := φ.isHaarMeasure_map μ
-  calc mulEquivHaarChar φ
-    _ = haarScalarFactor (distribHaarChar F (blockRadicalAdDet F b p) • μ.map φ) (μ.map φ) := by
-      rw [mulEquivHaarChar_eq μ]
-      simp only [h_map]
-    _ = distribHaarChar F (blockRadicalAdDet F b p) := by
-      rw [haarScalarFactor_smul, haarScalarFactor_self, smul_eq_mul, mul_one]
+  exact mulEquivHaarChar_eq_distribHaarChar_of_forall_mul (unitriangularHomeomorph F b) _
+    (fun u ↦ BlockUnitriangular.det_strictMulLeftRight_eq_one
+      ((mem_unitriangularSubgroup b).1 u.property) blockUnitriangular_one)
+    unitriangularHomeomorph_mul (val_blockRadicalAdDet_apply p).symm
+    (unitriangularHomeomorph_normalizerConj p)
 
 /-- **Haar measure on the unipotent radical of a maximal parabolic subgroup.** Over a commutative
 topological ring, the image of an additive Haar measure on the matrices `X` under
