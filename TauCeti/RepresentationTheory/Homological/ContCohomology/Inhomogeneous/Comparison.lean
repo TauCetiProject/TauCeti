@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Basic
 import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
-import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.Topology.Algebra.Monoid
 
 /-!
@@ -172,6 +171,39 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom
           (forget₂ (TopModuleCat k) (ModuleCat k))).hom :=
   (rfl)
 
+/-- Elementwise, the cycles of the isomorphism of complexes followed by the inclusion of cycles
+of the forgotten homogeneous complex are the inverse dehomogenization of the cochain. -/
+theorem iCycles_cyclesMap_continuousInhomogeneousCochainsIso_hom
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2) (n : ℕ)
+    (z : (continuousInhomogeneousCochains X hX).cycles n) :
+    ((((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).obj
+      (homogeneousCochains X)).iCycles n).hom
+        ((HomologicalComplex.cyclesMap (continuousInhomogeneousCochainsIso X hX).hom n).hom z) =
+      (homogeneousCochainsLinearEquiv X hX n).symm
+        (((continuousInhomogeneousCochains X hX).iCycles n).hom z) := by
+  refine (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ n) z).trans ?_
+  exact continuousInhomogeneousCochainsIso_hom_f_apply hX n _
+
+/-- **Lifting cocycles.** Every continuous inhomogeneous cocycle is the dehomogenization of a
+homogeneous cocycle. -/
+theorem exists_cocycle_homogeneousCochainsLinearEquiv_iCycles_eq
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2) (n : ℕ)
+    (z : (continuousInhomogeneousCochains X hX).cycles n) :
+    ∃ w : (homogeneousCochains X).cycles n,
+      homogeneousCochainsLinearEquiv X hX n (((homogeneousCochains X).iCycles n).hom w) =
+        ((continuousInhomogeneousCochains X hX).iCycles n).hom z := by
+  let z' := (HomologicalComplex.cyclesMap (continuousInhomogeneousCochainsIso X hX).hom n).hom z
+  let e := ((homogeneousCochains X).sc n).mapCyclesIso (forget₂ (TopModuleCat k) (ModuleCat k))
+  have he := ConcreteCategory.congr_hom
+    ((forget₂ (TopModuleCat k) (ModuleCat k)).mapCyclesIso_hom_comp_map_iCycles
+      _ n (homogeneousCochains X)) z'
+  -- The functor forget₂ leaves the underlying function of iCycles unchanged.
+  have hw : ((homogeneousCochains X).iCycles n).hom (e.hom z') =
+      (homogeneousCochainsLinearEquiv X hX n).symm
+        (((continuousInhomogeneousCochains X hX).iCycles n).hom z) := by
+    exact he.trans (iCycles_cyclesMap_continuousInhomogeneousCochainsIso_hom hX n z)
+  exact ⟨e.hom z', by rw [hw, LinearEquiv.apply_symm_apply]⟩
+
 /-- **Classes under the identification of cohomology.** If a continuous inhomogeneous cocycle `z`
 is the dehomogenization of a homogeneous cocycle `w`, the identification of cohomology sends the
 class of `z` to the class of `w`. -/
@@ -190,17 +222,16 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom_homologyπ
       (homogeneousCochains X)).iCycles n).hom
         ((HomologicalComplex.cyclesMap (continuousInhomogeneousCochainsIso X hX).hom n).hom z) =
       ((homogeneousCochains X).iCycles n).hom w := by
-    refine (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ n) z).trans ?_
-    refine (ConcreteCategory.comp_apply _ _ z).trans ?_
-    rw [continuousInhomogeneousCochainsIso_hom_f_apply, hzw]
+    rw [iCycles_cyclesMap_continuousInhomogeneousCochainsIso_hom, hzw]
     exact (homogeneousCochainsLinearEquiv X hX n).symm_apply_apply _
   have h₂ : ((((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).obj
       (homogeneousCochains X)).iCycles n).hom
         ((((homogeneousCochains X).sc n).mapCyclesIso
           (forget₂ (TopModuleCat k) (ModuleCat k))).inv w) =
       ((homogeneousCochains X).iCycles n).hom w :=
-    ConcreteCategory.congr_hom (ShortComplex.mapCyclesIso_inv_comp_iCycles
-      ((homogeneousCochains X).sc n) (forget₂ (TopModuleCat k) (ModuleCat k))) w
+    ConcreteCategory.congr_hom
+      ((forget₂ (TopModuleCat k) (ModuleCat k)).mapCyclesIso_inv_comp_iCycles
+        _ n (homogeneousCochains X)) w
   have hcyc := (ModuleCat.mono_iff_injective _).mp inferInstance (h₁.trans h₂.symm)
   rw [continuousInhomogeneousCochainsHomologyIso_hom, ConcreteCategory.comp_apply,
     ← ConcreteCategory.comp_apply ((continuousInhomogeneousCochains X hX).homologyπ n),

@@ -15,7 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Natur
 For a morphism `f : K →ₐ[k] L` between perfect value fields, postcomposition sends the
 Jordan decomposition of a `K`-valued point to the Jordan decomposition of its resulting
 `L`-valued point. The proof compares point actions before and after scalar extension. Their
-underlying endomorphisms are related by `Module.End.mapValue`, so semisimplicity is preserved by
+underlying endomorphisms are related by `LinearMap.mapValue`, so semisimplicity is preserved by
 the corresponding linear Jordan–Chevalley theorem. Unipotence is already natural in the value
 algebra. The point-level result then follows from uniqueness of the commuting
 semisimple–unipotent factorization.

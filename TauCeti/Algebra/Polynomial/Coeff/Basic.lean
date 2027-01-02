@@ -17,7 +17,9 @@ Multiplication by `X ^ l` shifts a polynomial's coefficients by `l`. When its de
 bounded by `n`, the shifted coefficients vanish outside the window from `l` to `l + n`.
 This identity identifies bounded coefficient rows with coefficients of shifted polynomials.
 Such a polynomial is determined by its coefficients indexed by `Fin (n + 1)`:
-`Polynomial.eq_of_natDegree_le_of_coeff_fin_eq`.
+`Polynomial.eq_of_natDegree_le_of_coeff_fin_eq`. An integer polynomial is also determined by
+intervals, in any preordered type with integer casts, that contain its coefficients and no other
+integers: `Polynomial.eq_of_coeff_mem_Icc`.
 
 If `p` has smaller degree than `q`, then the largest degree at which the coefficients of `p` and
 `q` differ is the degree of `q`, where `p` has coefficient `0`.
@@ -82,6 +84,21 @@ theorem eq_of_natDegree_le_of_coeff_fin_eq {R : Type*} [Semiring R] {p q : R[X]}
     (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n) (h : ∀ i : Fin (n + 1), p.coeff i = q.coeff i) :
     p = q :=
   (ext_iff_natDegree_le hp hq).2 fun k hk => h ⟨k, Nat.lt_succ_of_le hk⟩
+
+/-- **Recovery from coefficient intervals.** Let `P` and `Q` be integer polynomials and, for each
+`k ≤ max P.natDegree Q.natDegree`, let `[l k, u k]` be an interval (in a preordered type with
+integer casts) that contains `Q.coeff k` and contains no integer other than `P.coeff k`. Then
+`P = Q`.
+
+The hypothesis is on the exact coefficient `Q.coeff k`, not on an approximation to it; the width
+of the intervals plays no role beyond the uniqueness of the integer they contain. -/
+theorem eq_of_coeff_mem_Icc {α : Type*} [IntCast α] [Preorder α] {P Q : ℤ[X]} {l u : ℕ → α}
+    (hQ : ∀ k ≤ max P.natDegree Q.natDegree, (Q.coeff k : α) ∈ Set.Icc (l k) (u k))
+    (hP : ∀ k ≤ max P.natDegree Q.natDegree, ∀ m : ℤ, (m : α) ∈ Set.Icc (l k) (u k) →
+      m = P.coeff k) :
+    P = Q :=
+  (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦
+    (hP k hk _ (hQ k hk)).symm
 
 /-- If `p` has smaller degree than `q`, then the largest degree at which `p` and `q` differ is the
 degree of `q`, where `p` has coefficient `0`. So for an irreflexive relation `r`, there is a

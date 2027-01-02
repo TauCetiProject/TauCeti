@@ -24,6 +24,9 @@ finitely many components itself.
 * `OpenSubgroup.connectedComponentOfOne_le`: it is contained in every open subgroup.
 * `OpenSubgroup.finiteIndex_of_finite_connectedComponents`: open subgroups have finite index.
 * `Subgroup.finiteIndex_connectedComponentOfOne`: the identity component has finite index.
+* `Subgroup.finiteIndex_comap_ambientConnectedComponentOfOne`: the preimage of the identity
+  component of a subgroup under a continuous homomorphism from a group with finitely many components
+  has finite index.
 * `OpenSubgroup.instFiniteConnectedComponents`: open subgroups have finitely many components.
 
 Each has an additive version for `OpenAddSubgroup`, such as
@@ -88,6 +91,38 @@ connected components has finite index. -/]
 instance _root_.Subgroup.finiteIndex_connectedComponentOfOne :
     (Subgroup.connectedComponentOfOne G).FiniteIndex :=
   finiteIndex_of_finite_connectedComponents (connectedComponentOfOne G)
+
+/-- Let `f : A → G` be a continuous homomorphism with values in a subgroup `H`, where `A` has
+finitely many connected components. Then the preimage of the identity component of `H` has finite
+index. The multiplication of `A` need not be continuous. -/
+@[to_additive /-- Let `f : A → G` be a continuous homomorphism with values in an additive subgroup
+`H`, where `A` has finitely many connected components. Then the preimage of the identity component
+of `H` has finite index. The addition of `A` need not be continuous. -/]
+theorem _root_.Subgroup.finiteIndex_comap_ambientConnectedComponentOfOne {A G : Type*} [Group A]
+    [TopologicalSpace A] [Finite (ConnectedComponents A)] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H : Subgroup G} {f : A →* G} (hf : Continuous f) (hH : ∀ a, f a ∈ H) :
+    (H.ambientConnectedComponentOfOne.comap f).FiniteIndex := by
+  -- The coset of `a` only depends on the connected component of `a`.
+  have h (a b : A) (hab : (a : ConnectedComponents A) = b) :
+      (a : A ⧸ H.ambientConnectedComponentOfOne.comap f) = b := by
+    have hb : b ∈ connectedComponent a := by
+      rw [ConnectedComponents.coe_eq_coe.1 hab]
+      exact mem_connectedComponent
+    have := isPreconnected_iff_preconnectedSpace.1 (isPreconnected_connectedComponent (x := a))
+    refine QuotientGroup.eq.2 ?_
+    rw [Subgroup.mem_comap, map_mul, map_inv]
+    exact Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
+      (f := fun x : connectedComponent a ↦ (f a)⁻¹ * f x)
+      (continuous_const.mul (hf.comp continuous_subtypeVal))
+      (fun x ↦ H.mul_mem (H.inv_mem (hH a)) (hH x))
+      (x₀ := ⟨a, mem_connectedComponent⟩) (inv_mul_cancel _) ⟨b, hb⟩
+  have : Finite (A ⧸ H.ambientConnectedComponentOfOne.comap f) := by
+    refine Finite.of_surjective (fun c : ConnectedComponents A ↦
+      ((Function.surjInv ConnectedComponents.surjective_coe c : A) :
+        A ⧸ H.ambientConnectedComponentOfOne.comap f)) fun q ↦ ?_
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
+    exact ⟨a, h _ _ (Function.surjInv_eq ConnectedComponents.surjective_coe _)⟩
+  exact Subgroup.finiteIndex_of_finite_quotient
 
 /-- An open subgroup of a topological group with finitely many connected components has finitely
 many connected components. -/

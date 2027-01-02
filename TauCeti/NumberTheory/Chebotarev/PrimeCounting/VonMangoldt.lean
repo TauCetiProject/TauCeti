@@ -224,8 +224,9 @@ theorem natCast_frobeniusPrimeCount (C : ConjClasses (L ≃ₐ[K] L)) (x : ℝ) 
 
 /-- The Frobenius `ψ` function is nonnegative. -/
 theorem frobeniusPsi_nonneg (C : ConjClasses (L ≃ₐ[K] L)) (x : ℝ) :
-    0 ≤ frobeniusPsi K L C x :=
-  primePowerSummatory_nonneg K _ (frobeniusPrimePowerWeight_nonneg C) x
+    0 ≤ frobeniusPsi K L C x := by
+  rw [frobeniusPsi_apply]
+  exact Finset.sum_nonneg fun A _ ↦ frobeniusPrimePowerWeight_nonneg C A
 
 /-- The Frobenius `ψ` function is monotone in its inclusive cutoff. -/
 theorem frobeniusPsi_mono (C : ConjClasses (L ≃ₐ[K] L)) :
@@ -406,7 +407,7 @@ theorem frobeniusTheta_le_frobeniusPsi (C : ConjClasses (L ≃ₐ[K] L)) (x : �
     frobeniusTheta K L C x ≤ frobeniusPsi K L C x := by
   rw [← sub_nonneg, frobeniusPsi_sub_frobeniusTheta_eq_primePowerSummatory]
   exact primePowerSummatory_nonneg K _
-    (fun A ↦ Set.indicator_nonneg (fun A _ ↦ higherPrimePowerWeight_nonneg A) A) x
+    fun A _ ↦ Set.indicator_nonneg (fun A _ ↦ higherPrimePowerWeight_nonneg A) A
 
 /-- **The Frobenius higher-prime-power tail is bounded by the unrestricted one.** The gap
 between Frobenius `ψ` and `ϑ` is at most the corresponding gap for all primes. -/

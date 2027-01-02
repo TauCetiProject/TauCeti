@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.MooreEvaluation
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.LevelPath
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The Barraud–Cornea cocycle of Floer moduli spaces
@@ -61,6 +62,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `floerBarraudCorneaCocycle_m`: the entries of the cocycle are the push-forwards of the chains.
 * `floerBarraudCorneaCocycle_m_eq_zero_of_le`: the entry from `x` to `y` vanishes unless the action
   drops from `x` to `y`.
+* `floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le`,
+  `isUnit_floerBarraudCorneaContinuationCocycle`: the continuation cocycle of a homotopy is
+  unitriangular for the order by action, hence invertible.
+* `floerBarraudCorneaContinuationCocycle_refl`, `floerBarraudCorneaContinuationCocycle_trans`: the
+  continuation cocycles of the zero homotopy and of a composite of homotopies.
 
 ## References
 
@@ -246,5 +252,70 @@ theorem floerBarraudCorneaContinuationCocycle_ν
         (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ x y)
         (T.chain x y) :=
   T.continuationCocycle_ν _ x y
+
+/-! ### Unitriangularity and functoriality of the continuation cocycle -/
+
+section Continuation
+
+variable {S S' S'' : TwistingChainSystem ind
+  (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R}
+
+/-- **The continuation cocycle of a homotopy of chain systems is unitriangular for the order by
+action**: its entry from `x` to `y` is the Kronecker symbol when the action of `x` is at most that
+of `y`, since there are no broken trajectories from `x` to `y`. -/
+theorem floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le (T : S.Homotopy S')
+    {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
+    (hxy : contractibleLoopAction ω.val H x ≤ contractibleLoopAction ω.val H y) :
+    (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T).ν
+      x y = (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x y := by
+  have : IsEmpty (floerBrokenTrajectorySpace ω H J c x y) := by
+    rw [floerBrokenTrajectorySpace_eq_empty_of_le hω hωe hH hHper hJ hJper hJt hJ₀ hxy]
+    infer_instance
+  rw [floerBarraudCorneaContinuationCocycle_ν, Subsingleton.elim (T.chain x y) 0, map_zero,
+    add_zero]
+
+/-- The continuation cocycle of the zero homotopy is the Kronecker cocycle. -/
+@[simp]
+theorem floerBarraudCorneaContinuationCocycle_refl :
+    floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        (TwistingChainSystem.Homotopy.refl S) =
+      .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ :=
+  TwistingChainSystem.Homotopy.continuationCocycle_refl S
+    (floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+      hdense hθ)
+
+/-- The continuation cocycle of a composite of homotopies of chain systems is the product of their
+continuation cocycles. -/
+@[simp]
+theorem floerBarraudCorneaContinuationCocycle_trans (T : S.Homotopy S') (T' : S'.Homotopy S'') :
+    floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        (T.trans T'
+          (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)) =
+      (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        T).comp (loopChain_isDGAlgebra Y y₀ R)
+        (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+          T') := by
+  have h := T.continuationCocycle_trans T'
+    (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)
+    (floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+      hdense hθ)
+  refine ContinuationCocycle.ext fun x y ↦ ?_
+  -- The general composition law `h`, transported along the unfolding of both sides to entries.
+  simpa only [floerBarraudCorneaContinuationCocycle_ν, ContinuationCocycle.comp_ν, Matrix.mul_apply,
+    Matrix.of_apply, TwistingChainSystem.Homotopy.continuationCocycle_ν] using congrArg (·.ν x y) h
+
+/-- **The continuation cocycle of a homotopy of chain systems is invertible**: it is unitriangular
+for the order by action
+(`TauCeti.SmoothTwoForm.floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le`). -/
+theorem isUnit_floerBarraudCorneaContinuationCocycle (T : S.Homotopy S') :
+    IsUnit (Matrix.of (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+      hdense hθ T).ν) :=
+  Matrix.isUnit_of_apply_eq_one_of_le
+    (fun x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ↦
+      contractibleLoopAction ω.val H x)
+    fun _ _ ↦ floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le hω hωe hH hHper hJ hJper hJt hJ₀
+      hc hnd hdense hθ T
+
+end Continuation
 
 end TauCeti.SmoothTwoForm
