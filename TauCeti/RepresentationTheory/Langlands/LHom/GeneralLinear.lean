@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
@@ -179,15 +178,11 @@ theorem IsAdmissible.isSemisimple_generalLinearHom {E : Type u} [Field E] [CharZ
       (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))} (hφ : φ.IsAdmissible)
     {x : GL (Fin n) E × W} (hx : Module.End.IsSemisimple x.1.val.mulVecLin) :
     Module.End.IsSemisimple (φ.generalLinearHom x).val.mulVecLin := by
-  have key {k : ℕ} (y : LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E k)) E) :
-      LGroup.IsSemisimple y ↔ Module.End.IsSemisimple
-        (LGroup.generalLinearContinuousMulEquiv rfl E y).1.val.mulVecLin := by
-    rw [LGroup.isSemisimple_iff_of_map_right_eq_one (one_apply _),
-      GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin']
-    simp [GeneralLinear.pointsMulEquiv_apply, toLin'_apply']
-  have h := (key _).1 <| hφ.isSemisimple_pointHom
-    (x := (LGroup.generalLinearContinuousMulEquiv rfl E).symm x) ((key _).2 (by simpa using hx))
-  rwa [generalLinearContinuousMulEquiv_pointHom_apply, ContinuousMulEquiv.apply_symm_apply] at h
+  have h := hφ.isSemisimple_pointHom (x := (LGroup.generalLinearContinuousMulEquiv rfl E).symm x) <|
+    (LGroup.isSemisimple_iff_toGeneralLinear rfl).2 <| by
+      simpa [LGroup.toGeneralLinear_apply] using hx
+  rwa [LGroup.isSemisimple_iff_toGeneralLinear rfl, ← LGroup.fst_generalLinearContinuousMulEquiv,
+    generalLinearContinuousMulEquiv_pointHom_apply, ContinuousMulEquiv.apply_symm_apply] at h
 
 /-- **The matrix part and the kernel of the cocycle**: `φ(t, w)` depends on `w` only modulo the
 kernel of the cocycle of `φ`. For an L-homomorphism that is unramified at a place, this applies to
@@ -284,9 +279,8 @@ theorem isAdmissible_ofContinuousMonoidHom_iff {E : Type u} [Field E] [CharZero 
     (ofContinuousMonoidHom n r).IsAdmissible ↔
       ∀ w, Module.End.IsSemisimple (r w).val.mulVecLin := by
   refine isAdmissible_iff.trans <| forall_congr' fun w ↦ ?_
-  rw [LGroup.isSemisimple_iff_of_map_right_eq_one (one_apply _), pointHom_inr,
-    GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin', ofContinuousMonoidHom_cocycle_apply]
-  simp [GeneralLinear.pointsMulEquiv_symm_apply]
+  rw [LGroup.isSemisimple_iff_toGeneralLinear rfl, LGroup.toGeneralLinear_apply, pointHom_inr,
+    ofContinuousMonoidHom_cocycle_apply, MulEquiv.apply_symm_apply]
 
 /-! ### Powers of the determinant -/
 

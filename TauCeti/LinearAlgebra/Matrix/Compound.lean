@@ -149,10 +149,11 @@ theorem compound_transpose (A : Matrix ι κ R) (r : ℕ) :
   rw [transpose_apply, compound_apply, compound_apply, ← det_transpose, transpose_submatrix]
 
 /-- Compound matrices commute with ring homomorphisms. -/
-theorem compound_map {R' : Type*} [CommRing R'] (φ : R →+* R') (A : Matrix ι κ R) (r : ℕ) :
-    (A.map φ).compound r = (A.compound r).map φ := by
+theorem compound_map {R' F : Type*} [CommRing R'] [FunLike F R R'] [RingHomClass F R R'] (φ : F)
+    (A : Matrix ι κ R) (r : ℕ) : (A.map φ).compound r = (A.compound r).map φ := by
   ext S T
-  rw [compound_apply, map_apply, compound_apply, ← RingHom.map_det_submatrix]
+  simpa only [compound_apply, map_apply, submatrix_map, RingHom.coe_coe] using
+    ((φ : R →+* R').map_det_submatrix A _ _).symm
 
 /-- Compound matrices commute with conjugate transposition. -/
 @[simp] theorem compound_conjTranspose [StarRing R] (A : Matrix ι κ R) (r : ℕ) :

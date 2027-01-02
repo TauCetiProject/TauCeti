@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Colex
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 public import TauCeti.LinearAlgebra.Matrix.Compound
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -51,6 +52,8 @@ independent variables over `ℤ`. This argument follows that of
 * `Matrix.charpoly_compound_of_splits`, `Matrix.map_charpoly_compound`: if the characteristic
   polynomial of `A` splits, possibly after mapping to a field, that of `A.compound r` is the
   product of the `X - ∏ S` over the `r`-element sub-multisets `S` of its roots.
+* `Matrix.IsEigenvalueEnumeration.compound`: the eigenvalues of `A.compound r` in terms of those of
+  `A`, over any domain that contains the latter.
 * `Matrix.charpoly_compound_eq_companion`: over any commutative ring, the characteristic
   polynomial of `A.compound r` is that of the compound matrix of the companion matrix of the
   characteristic polynomial of `A`.
@@ -145,6 +148,21 @@ theorem map_charpoly_compound {K : Type*} [Field K] (φ : R →+* K)
   rw [← charpoly_map] at hA ⊢
   rw [← charpoly_map, ← compound_map]
   exact charpoly_compound_of_splits hA r
+
+/-- **The eigenvalues of a compound matrix.** If the `α i` are the eigenvalues of `A`, with
+multiplicity, then those of the `r`-th compound matrix of `A` are the products `∏ i ∈ S, α i` over
+the `r`-element sets `S` of indices. The matrix `A` need not be diagonalizable. -/
+theorem IsEigenvalueEnumeration.compound [IsDomain R] {α : ι → R}
+    (h : A.IsEigenvalueEnumeration α) (r : ℕ) :
+    (A.compound r).IsEigenvalueEnumeration fun S ↦ ∏ i ∈ (S : Finset ι), α i := by
+  -- The eigenvalues may be computed over the field of fractions of `R`.
+  have hφ := IsFractionRing.injective R (FractionRing R)
+  rw [← isEigenvalueEnumeration_map_iff hφ] at h ⊢
+  rw [← compound_map, isEigenvalueEnumeration_iff_charpoly_eq_prod,
+    charpoly_compound_of_splits h.splits, ← (isEigenvalueEnumeration_iff_map_univ _ _).1 h,
+    Multiset.map_map]
+  simpa using (prod_eq_multiset_prod_powersetCard (algebraMap R (FractionRing R) ∘ α)
+    (fun x ↦ X - C x) r).symm
 
 /-- Reindexing a square matrix along an order isomorphism does not change the characteristic
 polynomial of its compound matrices. -/

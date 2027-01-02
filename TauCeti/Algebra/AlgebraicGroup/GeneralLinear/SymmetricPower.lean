@@ -76,13 +76,8 @@ theorem coe_matrixHom_symmetricPowerBialgHom {A : Type v} [CommRing A] [Algebra 
     (g : GL (Fin n) A) :
     (matrixHom (symmetricPowerBialgHom R e) A g : Matrix (Fin m) (Fin m) A) =
       reindex e e (g.val.symmetricPower k) := by
-  have h : (matrixHom (symmetricPowerBialgHom R e) A g : Matrix (Fin m) (Fin m) A) =
-      ((genericMatrix R m).map (symmetricPowerBialgHom R e)).map
-        (generalLinearToPoint (R := R) n g).ofConv := by
-    ext i j
-    rw [matrixHom_apply_apply, map_apply, map_apply, genericMatrix_apply]
-  rw [h, map_genericMatrix_symmetricPowerBialgHom, reindex_apply, ← submatrix_map,
-    ← symmetricPower_map, map_genericMatrix_generalLinearToPoint, ← reindex_apply]
+  rw [coe_matrixHom_eq_map_genericMatrix, map_genericMatrix_symmetricPowerBialgHom, reindex_apply,
+    ← submatrix_map, ← symmetricPower_map, map_genericMatrix_generalLinearToPoint, ← reindex_apply]
 
 /-- The first symmetric power, with the monomials of degree one listed as the coordinates, is the
 identity of `GLₙ`. -/
@@ -103,13 +98,8 @@ theorem symmetricPowerBialgHom_zero (e : Sym (Fin n) 0 ≃ Fin m) :
         (Bialgebra.counitBialgHom R (coordinateHopfAlgebra R m)) :=
   BialgHom.coe_toAlgHom_injective <| coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix R m <| by
     rw [BialgHom.coe_toAlgHom, map_genericMatrix_symmetricPowerBialgHom, symmetricPower_zero_right,
-      reindex_apply, submatrix_one_equiv]
-    ext i j
-    have h := congrFun₂ (map_counit_genericMatrix R m) i j
-    rw [map_apply, Bialgebra.counitAlgHom_apply] at h
-    rw [map_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, h,
-      Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
+      reindex_apply, submatrix_one_equiv, BialgHom.coe_toAlgHom,
+      map_genericMatrix_unitBialgHom_comp_counitBialgHom]
 
 /-- **The determinant of the symmetric power of degree `k`** of the standard representation of `GLₙ`
 is `det ^ (n + k - 1).choose n`. -/

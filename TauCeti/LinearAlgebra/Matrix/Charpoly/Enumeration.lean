@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 
 /-!
 # Eigenvalue enumerations of square matrices
@@ -33,6 +35,9 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
 * `Matrix.exists_isEigenvalueEnumeration_iff_splits`: an enumeration exists if and only if the
   characteristic polynomial splits; `Matrix.exists_isEigenvalueEnumeration` over an
   algebraically closed field.
+* `Matrix.exists_map_eq_and_isEigenvalueEnumeration`: over any commutative ring, a matrix is the
+  image of one whose coefficient ring embeds in an algebraically closed field, where its eigenvalues
+  have an enumeration.
 * `Matrix.IsEigenvalueEnumeration.range_eq_spectrum`: over a field, the values of an enumeration
   form the spectrum.
 * `Matrix.IsEigenvalueEnumeration.prod_eq_det`, `Matrix.IsEigenvalueEnumeration.sum_eq_trace`:
@@ -44,6 +49,7 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
   `Matrix.IsUpperTriangular.isEigenvalueEnumeration_diag`,
   `Matrix.IsLowerTriangular.isEigenvalueEnumeration_diag`: diagonal entries enumerate the
   eigenvalues of diagonal and triangular matrices.
+* `Matrix.isEigenvalueEnumeration_map_iff`: enumerations and injective ring homomorphisms.
 * `Matrix.IsEigenvalueEnumeration.smul`: scaling a matrix scales its eigenvalue enumerations.
 
 Analytic properties of these enumerations are developed in
@@ -175,6 +181,15 @@ theorem isEigenvalueEnumeration_units_conj'_iff (U : (Matrix n n R)ˣ) {A : Matr
   rw [isEigenvalueEnumeration_iff_isRootEnumeration, charpoly_units_conj',
     isEigenvalueEnumeration_iff_isRootEnumeration]
 
+/-- An injective ring homomorphism between domains preserves and reflects eigenvalue enumerations.
+For instance, an enumeration may be tested over the field of fractions. -/
+theorem isEigenvalueEnumeration_map_iff {S : Type*} [CommRing S] [IsDomain S] {φ : R →+* S}
+    (hφ : Function.Injective φ) {A : Matrix n n R} {α : n → R} :
+    (A.map φ).IsEigenvalueEnumeration (φ ∘ α) ↔ A.IsEigenvalueEnumeration α := by
+  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, isEigenvalueEnumeration_iff_charpoly_eq_prod,
+    charpoly_map, ← (Polynomial.map_injective φ hφ).eq_iff]
+  simp [Polynomial.map_prod]
+
 /-- If `α` enumerates the eigenvalues of `A`, then the characteristic polynomial of `A`
 splits. -/
 theorem IsEigenvalueEnumeration.splits {A : Matrix n n R} {α : n → R}
@@ -213,6 +228,23 @@ eigenvalues. -/
 theorem exists_isEigenvalueEnumeration [IsAlgClosed K] (A : Matrix n n K) :
     ∃ α, A.IsEigenvalueEnumeration α :=
   exists_isRootEnumeration_charpoly (E := K) A
+
+/-- **Reduction to eigenvalues over a commutative ring.** Every square matrix is the image of the
+generic matrix, whose coefficient ring `ℤ[Xᵢⱼ]` embeds in an algebraically closed field, where the
+eigenvalues have an enumeration. So an identity that is compatible with ring homomorphisms can be
+proved in terms of eigenvalues. -/
+theorem exists_map_eq_and_isEigenvalueEnumeration [CommRing R] (A : Matrix n n R) :
+    ∃ (G : Matrix n n (MvPolynomial (n × n) ℤ)) (f : MvPolynomial (n × n) ℤ →+* R)
+      (g : MvPolynomial (n × n) ℤ →+*
+        AlgebraicClosure (FractionRing (MvPolynomial (n × n) ℤ))) (α : n → _),
+      G.map f = A ∧ Function.Injective g ∧ (G.map g).IsEigenvalueEnumeration α := by
+  let P := MvPolynomial (n × n) ℤ
+  let g := algebraMap P (AlgebraicClosure (FractionRing P))
+  have := FaithfulSMul.trans P (FractionRing P) (AlgebraicClosure (FractionRing P))
+  obtain ⟨α, hα⟩ := exists_isEigenvalueEnumeration ((mvPolynomialX n n ℤ).map g)
+  exact ⟨_, MvPolynomial.eval₂Hom (Int.castRingHom R) fun p ↦ A p.1 p.2, g, α,
+    mvPolynomialX_map_eval₂ _ A,
+    FaithfulSMul.algebraMap_injective P _, hα⟩
 
 /-- Over a field, the values of an enumeration of the eigenvalues of `A` form the spectrum
 of `A`. -/

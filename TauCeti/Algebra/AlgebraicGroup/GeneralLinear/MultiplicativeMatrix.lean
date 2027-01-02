@@ -53,6 +53,8 @@ algebra.
 * `TauCeti.GeneralLinear.map_comul_map_genericMatrix` and
   `TauCeti.GeneralLinear.map_counit_map_genericMatrix`: the image of the generic matrix under a
   morphism of commutative bialgebras is multiplicative.
+* `TauCeti.GeneralLinear.map_genericMatrix_unitBialgHom_comp_counitBialgHom`: the trivial
+  homomorphism sends the generic matrix to the identity matrix.
 * `TauCeti.GeneralLinear.isUnit_det_map_mk_genericMatrix`,
   `TauCeti.GeneralLinear.algHom_ext_of_map_mk_genericMatrix`,
   `TauCeti.GeneralLinear.map_counit_map_mk_genericMatrix`,
@@ -116,6 +118,14 @@ bialgebras.** -/
     (genericMatrix R n).map ((Bialgebra.counitAlgHom R S) ∘ φ) = 1 :=
   Matrix.map_map.symm.trans
     (Comodule.map_counit_map R (genericMatrix R n) φ (map_counit_genericMatrix R n))
+
+variable (R n S) in
+/-- The trivial homomorphism to `GLₙ` sends the generic matrix to the identity matrix. -/
+theorem map_genericMatrix_unitBialgHom_comp_counitBialgHom :
+    (genericMatrix R n).map ((Bialgebra.unitBialgHom R S).comp
+      (Bialgebra.counitBialgHom R (coordinateHopfAlgebra R n))) = 1 := by
+  ext i j
+  simp [Matrix.one_apply]
 
 end Transport
 

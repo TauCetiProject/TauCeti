@@ -9,8 +9,6 @@ public import TauCeti.Data.Sym.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Sym.Card
 import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
@@ -209,14 +207,6 @@ theorem IsEigenvalueEnumeration.symmetricPower {R κ : Type*} [CommRing R] [IsDo
   rw [Polynomial.map_sub, map_X, map_C,
     map_multiset_prod (algebraMap R (FractionRing R)), Multiset.map_map, Function.comp_def]
 
-/-- The determinant of a symmetric power of a matrix over an algebraically closed field. -/
-private theorem det_symmetricPower_of_isAlgClosed {K κ : Type*} [Field K] [IsAlgClosed K]
-    [Fintype κ] [DecidableEq κ] (A : Matrix κ κ K) (n : ℕ) :
-    (A.symmetricPower n).det =
-      A.det ^ (Fintype.card κ + n - 1).choose (Fintype.card κ) := by
-  obtain ⟨α, hα⟩ := exists_isEigenvalueEnumeration A
-  rw [← (hα.symmetricPower n).prod_eq_det, Sym.prod_prod_map, hα.prod_eq_det]
-
 /-- **The determinant of a symmetric power** of a matrix `A` with `r` rows over a commutative ring
 is `det (Sym^n A) = det A ^ (r + n - 1).choose r`. For `r = 2` the exponent is
 `n (n + 1) / 2`. -/
@@ -225,21 +215,14 @@ theorem det_symmetricPower {R κ : Type*} [CommRing R] [Fintype κ] [DecidableEq
     (A : Matrix κ κ R) (n : ℕ) :
     (A.symmetricPower n).det =
       A.det ^ (Fintype.card κ + n - 1).choose (Fintype.card κ) := by
-  -- The generic matrix over a polynomial ring specializes to `A`, and its coefficient ring embeds
-  -- in an algebraically closed field, where both sides are products of eigenvalues.
-  let P := MvPolynomial (κ × κ) ℤ
-  let K := AlgebraicClosure (FractionRing P)
-  let Y := mvPolynomialX κ κ ℤ
-  let ι : P →+* K := (algebraMap (FractionRing P) K).comp (algebraMap P _)
-  have hι : Function.Injective ι :=
-    (algebraMap (FractionRing P) K).injective.comp (IsFractionRing.injective P (FractionRing P))
-  have hY : (Y.symmetricPower n).det =
-      Y.det ^ (Fintype.card κ + n - 1).choose (Fintype.card κ) := hι <| by
-    simp only [map_pow, RingHom.map_det, RingHom.mapMatrix_apply, ← symmetricPower_map,
-      det_symmetricPower_of_isAlgClosed]
-  have h := congrArg (MvPolynomial.eval₂Hom (Int.castRingHom R) fun p : κ × κ ↦ A p.1 p.2) hY
-  simp only [map_pow, RingHom.map_det, RingHom.mapMatrix_apply, ← symmetricPower_map] at h
-  simpa only [Y, MvPolynomial.coe_eval₂Hom, mvPolynomialX_map_eval₂] using h
+  -- It suffices to compare the two sides for the generic matrix in terms of its eigenvalues.
+  obtain ⟨G, f, g, α, rfl, hg, h⟩ := exists_map_eq_and_isEigenvalueEnumeration A
+  have hG : (G.symmetricPower n).det =
+      G.det ^ (Fintype.card κ + n - 1).choose (Fintype.card κ) := hg <| by
+    simp only [map_pow, RingHom.map_det, RingHom.mapMatrix_apply, ← symmetricPower_map]
+    rw [← (h.symmetricPower n).prod_eq_det, Sym.prod_prod_map, h.prod_eq_det]
+  simpa only [map_pow, RingHom.map_det, RingHom.mapMatrix_apply, ← symmetricPower_map] using
+    congrArg f hG
 
 /-! ### Matrices of size two
 

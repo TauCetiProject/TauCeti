@@ -10,10 +10,12 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Data.Multiset.Bind
 import TauCeti.LinearAlgebra.Eigenspace.Triangularization
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
@@ -39,6 +41,8 @@ the identity for the generic matrices, whose entries are independent variables o
 * `Matrix.charpoly_kronecker_of_splits`, `Matrix.map_charpoly_kronecker`: if the characteristic
   polynomials of `A` and `B` split, possibly after mapping to a field, that of `A ⊗ₖ B` is the
   product of the `X - α * β` over pairs of roots.
+* `Matrix.IsEigenvalueEnumeration.kronecker`: the eigenvalues of `A ⊗ₖ B` in terms of those of `A`
+  and `B`, over any domain that contains the latter.
 * `Matrix.map_charpoly_kronecker_companion`: the characteristic polynomial of the Kronecker
   product of the companion matrices of two monic polynomials commutes with ring homomorphisms.
 * `Matrix.charpoly_kronecker_eq_companion`: over any commutative ring, the characteristic
@@ -105,6 +109,22 @@ theorem map_charpoly_kronecker {K : Type*} [Field K] (φ : R →+* K) {A : Matri
   rw [← charpoly_map] at hA hB
   rw [← charpoly_map, map_kronecker, ← charpoly_map, ← charpoly_map]
   exact charpoly_kronecker_of_splits hA hB
+
+/-- **The eigenvalues of a Kronecker product.** If the `α i` are the eigenvalues of `A` and the
+`β j` those of `B`, with multiplicity, then those of `A ⊗ₖ B` are the products `α i * β j`. The
+matrices need not be diagonalizable. -/
+theorem IsEigenvalueEnumeration.kronecker [IsDomain R] {A : Matrix m m R} {B : Matrix n n R}
+    {α : m → R} {β : n → R} (hA : A.IsEigenvalueEnumeration α) (hB : B.IsEigenvalueEnumeration β) :
+    (A ⊗ₖ B).IsEigenvalueEnumeration fun x ↦ α x.1 * β x.2 := by
+  -- The eigenvalues may be computed over the field of fractions of `R`.
+  have hφ := IsFractionRing.injective R (FractionRing R)
+  rw [← isEigenvalueEnumeration_map_iff hφ] at hA hB ⊢
+  rw [map_kronecker, isEigenvalueEnumeration_iff_charpoly_eq_prod,
+    charpoly_kronecker_of_splits hA.splits hB.splits,
+    ← (isEigenvalueEnumeration_iff_map_univ _ _).1 hA,
+    ← (isEigenvalueEnumeration_iff_map_univ _ _).1 hB, ← Multiset.prodMap_map_product,
+    ← Finset.product_val, Finset.univ_product_univ, Multiset.map_map, Multiset.map_map]
+  simp
 
 /-- Mapping along a ring homomorphism `φ` commutes with taking the characteristic polynomial of the
 Kronecker product of the companion matrices of monic polynomials `P` and `Q`. -/
