@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
+import TauCeti.Geometry.Symplectic.ExistsCompatible
 
 /-!
 # The path of Floer data between two sets of data
@@ -41,6 +42,9 @@ It is compatible where both almost complex structures are
 (`TauCeti.Floer.compatible_pathAlmostComplex`), and is `Cⁿ` jointly in the parameter, the domain
 point and the target point where the two sets of data are
 (`TauCeti.Floer.contDiffAt_pathAlmostComplex`, `TauCeti.Floer.contDiffAt_pathHamiltonian`).
+Structures that are smooth and compatible only over an open set of domain points are joined by a
+path of such structures as well (`TauCeti.Floer.exists_path_compatible_contDiffOn`), since they
+agree there with structures compatible everywhere (`TauCeti.Floer.exists_eqOn_forall_compatible`).
 Between two families of data with a parameter, the paths at each parameter form a homotopy of
 families, `Cⁿ` jointly in both parameters where the families are
 (`TauCeti.Floer.contDiffAt_pathAlmostComplex_comp_prodAssoc`,
@@ -306,6 +310,73 @@ theorem contDiff_pathAlmostComplex {n : ℕ∞} (h₀ : ω.Compatible J₀)
       (pathAlmostComplex h₀ hJt hJ't q.1 q.2).toLinearMap.toContinuousLinearMap :=
   contDiff_iff_contDiffAt.2 fun _ ↦
     contDiffAt_pathAlmostComplex h₀ hJt hJ't hJ.contDiffAt hJ'.contDiffAt
+
+/-- Almost complex structures that are compatible with `ω` over a set `U` of domain points agree
+over `U` with structures that are compatible with `ω` over the whole domain, and jointly `Cⁿ` over
+`U` if the given ones are. -/
+theorem exists_eqOn_forall_compatible {U : Set Z} {n : WithTop ℕ∞}
+    (hJ : ∀ z ∈ U, ∀ y, ω.Compatible (J z y))
+    (hJs : ContDiffOn ℝ n (fun q : Z × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+      (U ×ˢ Set.univ)) :
+    ∃ J' : Z → V → AlmostComplexStructure V, Set.EqOn J' J U ∧
+      ContDiffOn ℝ n (fun q : Z × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
+        (U ×ˢ Set.univ) ∧ ∀ z y, ω.Compatible (J' z y) := by
+  classical
+  obtain ⟨J₀, h₀⟩ := ω.exists_compatible
+  refine ⟨U.piecewise J fun _ _ ↦ J₀, U.piecewise_eqOn _ _,
+    hJs.congr fun q hq ↦ by rw [Set.piecewise_eq_of_mem _ _ _ hq.1], fun z y ↦ ?_⟩
+  by_cases hz : z ∈ U
+  · rw [Set.piecewise_eq_of_mem _ _ _ hz]
+    exact hJ z hz y
+  · rwa [Set.piecewise_eq_of_notMem _ _ _ hz]
+
+/-- **Compatible almost complex structures over an open set are joined by a path.** Let `J z y` and
+`J' z y` be compatible with `ω` for the domain points `z` in an open set `U`, and jointly `Cⁿ` over
+`U`. Then there is a path `J_μ`, `μ ∈ ℝ`, from `J` to `J'`, compatible with `ω` over `U` for every
+`μ` and jointly `Cⁿ` over `ℝ × U`, such that `J_μ z y` is constant in `μ` wherever `J z y = J' z y`.
+Nothing is assumed about `J` and `J'` off `U`, where they need not be tame. -/
+theorem exists_path_compatible_contDiffOn {U : Set Z} (hU : IsOpen U) {n : ℕ∞}
+    (hJ : ∀ z ∈ U, ∀ y, ω.Compatible (J z y)) (hJ' : ∀ z ∈ U, ∀ y, ω.Compatible (J' z y))
+    (hJs : ContDiffOn ℝ n (fun q : Z × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+      (U ×ˢ Set.univ))
+    (hJ's : ContDiffOn ℝ n (fun q : Z × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
+      (U ×ˢ Set.univ)) :
+    ∃ Jp : ℝ → Z → V → AlmostComplexStructure V, Jp 0 = J ∧ Jp 1 = J' ∧
+      (∀ μ z y, J z y = J' z y → Jp μ z y = J z y) ∧
+      (∀ μ, ∀ z ∈ U, ∀ y, ω.Compatible (Jp μ z y)) ∧
+      ContDiffOn ℝ n
+        (fun q : (ℝ × Z) × V ↦ (Jp q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
+        ((Set.univ ×ˢ U) ×ˢ Set.univ) := by
+  classical
+  obtain ⟨J₀, h₀⟩ := ω.exists_compatible
+  -- Off `U` the structures are replaced by compatible ones, so that they are tame everywhere.
+  obtain ⟨I, hI, hIs, hIc⟩ := exists_eqOn_forall_compatible hJ hJs
+  obtain ⟨I', hI', hI's, hI'c⟩ := exists_eqOn_forall_compatible hJ' hJ's
+  have ht (z y) := (hIc z y).tames
+  have ht' (z y) := (hI'c z y).tames
+  let Jp (μ : ℝ) (z : Z) := if z ∈ U then pathAlmostComplex h₀ ht ht' (μ, z) else
+    if μ = 0 then J z else J' z
+  have hJp (μ) {z} (hz : z ∈ U) : Jp μ z = pathAlmostComplex h₀ ht ht' (μ, z) := ite_eq_left hz
+  refine ⟨Jp, funext fun z ↦ ?_, funext fun z ↦ ?_, fun μ z y h ↦ ?_, fun μ z hz y ↦ ?_, ?_⟩
+  · by_cases hz : z ∈ U
+    · rw [hJp 0 hz, ← hI hz]
+      exact funext fun y ↦ pathAlmostComplex_zero _ z y
+    · simp [Jp, hz]
+  · by_cases hz : z ∈ U
+    · rw [hJp 1 hz, ← hI' hz]
+      exact funext fun y ↦ pathAlmostComplex_one _ z y
+    · simp [Jp, hz]
+  · by_cases hz : z ∈ U
+    · rw [hJp μ hz, ← hI hz]
+      exact pathAlmostComplex_of_eq _ μ (by rw [hI hz, hI' hz, h])
+    · by_cases hμ : μ = 0 <;> simp [Jp, hz, hμ, h]
+  · rw [hJp μ hz]
+    exact compatible_pathAlmostComplex _ (hIc z y) (hI'c z y)
+  · have hn {z : Z} (hz : z ∈ U) (y : V) : U ×ˢ (Set.univ : Set V) ∈ nhds (z, y) :=
+      (hU.prod isOpen_univ).mem_nhds ⟨hz, Set.mem_univ y⟩
+    exact ContDiffOn.congr (fun q hq ↦ (contDiffAt_pathAlmostComplex h₀ ht ht'
+      (hIs.contDiffAt (hn hq.1.2 q.2)) (hI's.contDiffAt (hn hq.1.2 q.2))).contDiffWithinAt)
+      fun q hq ↦ by simp only [hJp _ hq.1.2]
 
 /-! ### Homotopies between two paths of data
 

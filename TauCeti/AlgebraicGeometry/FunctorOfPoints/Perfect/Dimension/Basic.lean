@@ -225,6 +225,12 @@ theorem dimension_nonneg_iff : 0 ≤ dimension F ↔
   push Not
   rfl
 
+/-- If the dimension of `F` is not `⊥`, then `k` has characteristic `p`. Otherwise there are no
+nonzero perfect `k`-algebras of characteristic `p`. -/
+theorem charP_of_dimension_ne_bot (h : dimension F ≠ ⊥) : CharP k p := by
+  rw [ne_eq, dimension_eq_bot_iff, ← pointSet.isEmpty_iff, not_isEmpty_iff] at h
+  exact h.some.charP
+
 /-- If `f : G ⟶ F` is surjective on points, then `F` has at most the dimension of `G`. -/
 theorem dimension_le_of_map_surjective (f : G ⟶ F) (hf : Function.Surjective (pointSet.map f)) :
     dimension F ≤ dimension G :=
@@ -333,5 +339,10 @@ theorem dimension_toFunctor_eq_of_bijOn {S : Subfunctor G} {T : Subfunctor F} (f
 /-- Isomorphic functors have the same dimension. -/
 theorem dimension_congr (e : F ≅ G) : dimension F = dimension G :=
   dimension_eq_of_equiv (fun K _ ↦ (e.app K).toEquiv) fun _ _ _ _ φ x ↦ e.hom.naturality_apply φ x
+
+/-- The largest subfunctor of `F` has the dimension of `F`. -/
+@[simp]
+theorem dimension_toFunctor_top : dimension (⊤ : Subfunctor F).toFunctor = dimension F :=
+  dimension_congr (asIso (⊤ : Subfunctor F).ι)
 
 end TauCeti.FunctorOfPoints.Perfect

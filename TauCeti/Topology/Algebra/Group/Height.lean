@@ -48,6 +48,9 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   `TauCeti.GroupHeight.hasModerateGrowth_comp_inv`: a height is polynomially dominated by its
   translates and by its composition with inversion. By `TauCeti.HasRapidDecay.comp`, translations
   and inversion therefore preserve the functions of rapid decay with respect to a height.
+* `TauCeti.GroupHeight.hasModerateGrowth_self_comp_mul_right`,
+  `TauCeti.GroupHeight.hasModerateGrowth_self_comp_mul_left`: the translates of a height are
+  polynomially dominated by the height.
 * `TauCeti.GroupHeight.hasModerateGrowth_self_comp_inv`: conversely, the composition with inversion
   is polynomially dominated by the height.
 * `TauCeti.GroupHeight.exists_mul_rpow_le`: `H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M)` for every real
@@ -56,8 +59,12 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   by a bounded factor.
 * `TauCeti.GroupHeight.exists_forall_mem_mul_rpow_le`: left multiplication by a compact set raises
   a real power of a height, also a negative one, by at most a bounded factor.
+* `TauCeti.GroupHeight.exists_forall_mem_pow_le`: the height of `x ^ m` is at most `C ^ (m + 1)`,
+  for `x` in a compact set.
 * `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
   product is comparable to its restriction to the first factor.
+* `TauCeti.GroupHeight.exists_forall_mem_mk_one_le`: in particular `K (x, 1) ≤ C * K (x, y)` for
+  `y ∈ S`.
 -/
 
 public section
@@ -106,6 +113,13 @@ theorem pos (x : G) : 0 < H x :=
 
 theorem nonneg (x : G) : 0 ≤ H x :=
   (H.pos x).le
+
+/-- A bound for a nonnegative number by a power of a height remains true with a larger exponent. The
+constant `C` need not be assumed nonnegative. -/
+theorem le_mul_rpow_of_le {a C M N : ℝ} {x : G} (ha : 0 ≤ a) (h : a ≤ C * H x ^ M) (hMN : M ≤ N) :
+    a ≤ C * H x ^ N :=
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left (ha.trans h) (Real.rpow_pos_of_pos (H.pos x) M)
+  h.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le (H.one_le x) hMN) hC)
 
 /-- A height is submultiplicative up to a positive constant. -/
 theorem exists_mul_le : ∃ C : ℝ, 0 < C ∧ ∀ x y, H (x * y) ≤ C * (H x * H y) := by
@@ -279,6 +293,19 @@ theorem exists_forall_mem_mul_rpow_le {K : Set G} (hK : IsCompact K) (N : ℝ) :
           gcongr ?_ * ?_
           exact Real.rpow_le_rpow_of_nonpos (H.pos x) hge hN
 
+/-- **The height of a power** grows at most exponentially in the exponent, uniformly on a compact
+set. -/
+theorem exists_forall_mem_pow_le {K : Set G} (hK : IsCompact K) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ x ∈ K, ∀ m : ℕ, H (x ^ m) ≤ C ^ (m + 1) := by
+  obtain ⟨C, -, h⟩ := H.exists_forall_mem_mul_le hK
+  refine ⟨max C (H 1), le_max_of_le_right (H.one_le 1), fun x hx m ↦ ?_⟩
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ' x, pow_succ' _ (m + 1)]
+    exact (h x hx _).1.1.trans (mul_le_mul (le_max_left _ _) ih (H.nonneg _)
+      (le_max_of_le_right (H.nonneg 1)))
+
 /-- **A height on a product is comparable to its restriction to the first factor** as long as the
 second variable stays in a compact set. -/
 theorem exists_forall_mem_le_restrictFst {G' : Type*} [TopologicalSpace G'] [Group G']
@@ -287,6 +314,14 @@ theorem exists_forall_mem_le_restrictFst {G' : Type*} [TopologicalSpace G'] [Gro
       K (x, y) ≤ C * K.restrictFst x ∧ K.restrictFst x ≤ C * K (x, y) := by
   obtain ⟨C, hC, h⟩ := K.exists_forall_mem_mul_le ((isCompact_singleton (x := (1 : G))).prod hS)
   exact ⟨C, hC, fun x y hy ↦ by simpa using (h (1, y) ⟨rfl, hy⟩ (x, 1)).2⟩
+
+/-- For a height on a product, the height of `(x, y)` bounds that of `(x, 1)` up to a constant, as
+long as `y` stays in a compact set. -/
+theorem exists_forall_mem_mk_one_le {G' : Type*} [TopologicalSpace G'] [Group G']
+    (K : GroupHeight (G × G')) {S : Set G'} (hS : IsCompact S) :
+    ∃ C : ℝ, ∀ x, ∀ y ∈ S, K (x, 1) ≤ C * K (x, y) := by
+  obtain ⟨C, -, h⟩ := K.exists_forall_mem_le_restrictFst hS
+  exact ⟨C, fun x y hy ↦ by simpa using (h x y hy).2⟩
 
 /-! ### Polynomial domination -/
 
@@ -297,12 +332,24 @@ theorem hasModerateGrowth_comp_mul_right (y : G) : HasModerateGrowth (fun x ↦ 
   rw [Real.norm_of_nonneg (H.nonneg x)]
   simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (x * y) y⁻¹
 
+/-- The right translates of a height are polynomially dominated by the height. -/
+theorem hasModerateGrowth_self_comp_mul_right (y : G) : HasModerateGrowth H fun x ↦ H (x * y) :=
+  (HasModerateGrowth.iff_isBigO H.nonneg).2
+    ⟨1, zero_le_one, by simpa using H.isBigO_rpow_comp_mul_right 1 y⟩
+
 /-- A height is polynomially dominated by its left translates. -/
 theorem hasModerateGrowth_comp_mul_left (y : G) : HasModerateGrowth (fun x ↦ H (y * x)) H := by
   obtain ⟨C, -, hC⟩ := H.exists_mul_le
   refine (HasModerateGrowth.iff_nat fun x ↦ H.one_le (y * x)).2 ⟨C * H y⁻¹, 1, fun x ↦ ?_⟩
   rw [Real.norm_of_nonneg (H.nonneg x)]
   simpa [mul_assoc] using hC y⁻¹ (y * x)
+
+/-- The left translates of a height are polynomially dominated by the height. -/
+theorem hasModerateGrowth_self_comp_mul_left (y : G) : HasModerateGrowth H fun x ↦ H (y * x) := by
+  obtain ⟨C, -, hC⟩ := H.exists_mul_le
+  refine (HasModerateGrowth.iff_nat H.one_le).2 ⟨C * H y, 1, fun x ↦ ?_⟩
+  rw [Real.norm_of_nonneg (H.nonneg _)]
+  simpa [mul_assoc] using hC y x
 
 /-- A height is polynomially dominated by its composition with inversion. -/
 theorem hasModerateGrowth_comp_inv : HasModerateGrowth (fun x ↦ H x⁻¹) H := by

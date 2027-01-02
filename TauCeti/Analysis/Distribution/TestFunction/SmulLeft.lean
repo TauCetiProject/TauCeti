@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 
 /-!
 # Smooth multiplication of test forms and the Leibniz rule for currents
@@ -444,9 +445,7 @@ linear map into test `(k + 1)`-forms. Pointwise, `α ∧ ω` is the alternatizat
 `v ↦ α v • ω`, see `TestFunction.oneFormWedgeCLM_apply`. -/
 noncomputable def oneFormWedgeCLM (hα : ContDiff ℝ n α) :
     𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) :=
-  bilinLeftCLM
-    ((ContinuousLinearMap.compL ℝ (E →L[ℝ] ℝ) _ _ (alternatizeUncurryFinCLM ℝ E F)) ∘L
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E [⋀^Fin k]→L[ℝ] F)).flip) hα
+  bilinLeftCLM (covectorWedgeCLM ℝ E F k).flip hα
 
 @[simp]
 theorem oneFormWedgeCLM_apply (hα : ContDiff ℝ n α) (ω : 𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] F)) (x : E) :
