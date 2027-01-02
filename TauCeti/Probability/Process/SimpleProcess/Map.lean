@@ -43,6 +43,7 @@ with `A ∈ 𝓕 ⊥` and `(s, t] × A` with `A ∈ 𝓕 s`.
 
 * `TauCeti.SimpleProcess.coe_map`, `TauCeti.SimpleProcess.integral_map`: `⇑(map L V) = L ∘ V`
   and `map L V ●[B] X = V ●[B ∘ L] X`.
+* `TauCeti.SimpleProcess.integral_continuousLinearMap_comp`: integrating against `L ∘ X`.
 * `TauCeti.SimpleProcess.coe_map₂`: the process of `map₂ B V W` is `B (V t ω) (W t ω)`.
 * `TauCeti.SimpleProcess.map₂_swap`: `map₂ B V W = map₂ B.flip W V`.
 * `TauCeti.SimpleProcess.sum_value_map`, `TauCeti.SimpleProcess.sum_value_map₂`: sums over the
@@ -416,6 +417,14 @@ theorem integral_map (B : E' →L[ℝ] F →L[ℝ] G) (L : E →L[ℝ] E') (V : 
   -- `integral_apply` is a sum over the support, so write the `Finsupp.sum` of `h` in this form
   simp only [Finsupp.sum] at h
   simp only [integral_apply, h, ContinuousLinearMap.comp_apply]
+
+/-- Integrating against the image of `X` under a continuous linear map `L` with the pairing `B` is
+integrating against `X` with the pairing `(v, x) ↦ B v (L x)`. -/
+theorem integral_continuousLinearMap_comp (V : SimpleProcess E 𝓕) (B : E →L[ℝ] E' →L[ℝ] G)
+    (L : F →L[ℝ] E') (X : ι → Ω → F) :
+    (V ●[B] fun t ω ↦ L (X t ω)) = (V ●[B.bilinearComp (.id ℝ E) L] X) := by
+  ext t ω
+  simp [integral_apply]
 
 end IntegralMap
 
