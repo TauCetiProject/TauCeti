@@ -323,9 +323,9 @@ theorem ext {D E : UnitarySimilitudeDatum F n} (h : D.toSubmodule = E.toSubmodul
   cases E
   simpa using this
 
-/-- **The lattice of a unitary similitude datum is its own dual for the hermitian form**: a vector
-`y` lies in the lattice exactly when `conj(x)ᵀ J y` lies in the inverse different for every `x` in
-the lattice. -/
+/-- **The lattice of a unitary similitude datum is its own dual for the skew-hermitian form**: a
+vector `y` lies in the lattice exactly when `conj(x)ᵀ J y` lies in the inverse different for every
+`x` in the lattice. -/
 theorem mem_lattice_iff_forall_mem_inv_differentIdeal {y : Fin (n + n) → F} :
     y ∈ D.lattice ↔ ∀ x ∈ D.lattice, (complexConj F ∘ x) ⬝ᵥ JAntidiag n F *ᵥ y ∈
       (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹ := by

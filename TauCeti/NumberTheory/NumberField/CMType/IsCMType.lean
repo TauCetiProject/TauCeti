@@ -25,8 +25,10 @@ the factors of a unitary group over `ℚ_[q]` at a prime `q` which splits comple
 A CM type of a CM subfield `E` of `F` induces one of `F`, the set of the embeddings of `F` whose
 restriction to `E` lies in it. If `E` is an imaginary quadratic field, then an embedding `τ : E → Ω`
 is such a type by itself, so the embeddings of `F` extending `τ` form a CM type. For `Ω = ℚ_[q]`,
-the embedding `τ` is a prime of `E` above `q`, and the embeddings extending `τ` correspond to primes
-of `F` above it.
+the embedding `τ` corresponds to a prime of `E` above `q`, and the embeddings extending `τ`
+correspond to the primes of `F` above it with ramification index and residue degree one
+(`NumberField.ringHomPadicEquivPrimesOver`). These are all the primes of `F` above it when `q`
+splits completely in `F`.
 
 ## Main definitions
 
