@@ -225,7 +225,8 @@ private theorem exists_ne_zero_forall_apply_eq [CharZero k] [ρ.IsSmooth] [Nontr
     (setOf_apply_modulationHom_eq_mem_nhds (ρ := ρ) v)
   obtain ⟨L₁, hL₁, hL₁v⟩ :=
     hrefl.exists_subset_of_mem_nhds (setOf_apply_positionHom_eq_mem_nhds (ρ := ρ) v)
-  obtain ⟨_, _⟩ := hL.finite_quotient hL₁
+  have := hL.finite_quotient hL₁
+  have := hL.finite_quotient_characterAnnihilator hL₁
   let := Fintype.ofFinite (AddSubgroup.toSubgroup L ⧸
     (AddSubgroup.toSubgroup L₁).subgroupOf (AddSubgroup.toSubgroup L))
   obtain ⟨b, hb, hbv⟩ := exists_relNorm_apply_ne_zero (L := L) hρ
@@ -251,7 +252,8 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
   have : IsSmooth (ρ.comp B.heisenbergModulationHom) :=
     IsSmooth.comp (continuous_heisenbergModulationHom B)
   obtain ⟨L₂, hL₂, hw₂⟩ := exists_mem_coinvariantsKer_comp hrefl hker
-  obtain ⟨_, _⟩ := hL.finite_quotient hL₂
+  have := hL.finite_quotient hL₂
+  have := hL.finite_quotient_characterAnnihilator hL₂
   let := Fintype.ofFinite (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B) ⧸
     (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
       (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)))

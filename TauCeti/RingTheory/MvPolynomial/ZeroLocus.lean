@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
@@ -49,6 +51,8 @@ hyperplane `L = 0`.
   descriptions of the level-set zero locus.
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
+* `TauCeti.zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le`: if an ideal contains a power
+  of the ideal of the variables, every common zero over any field extension is zero.
 * `Ideal.card_algHom_quotient_eq_ncard_zeroLocus`: the algebra maps from the quotient by `I` with a
   property of their values are counted by the points of `I` whose evaluation has it.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
@@ -135,6 +139,20 @@ theorem affineZeroLocus_map_eq_zeroLocus {k K σ ι : Type*} [Field k] [Field K]
   rw [zeroLocus_span]
   ext x
   simp [aeval_def, eval_map]
+
+/-- If an ideal contains a power of the ideal of the variables, every common zero over
+any field extension is zero. -/
+theorem zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le
+    {k σ K : Type*} [Field k] [Field K] [Algebra k K]
+    {I : Ideal (MvPolynomial σ k)} {r : ℕ} (hr : idealOfVars σ k ^ r ≤ I) :
+    zeroLocus K I ⊆ {0} := by
+  intro v hv
+  refine Set.mem_singleton_iff.mpr (funext fun i ↦ ?_)
+  have hX : (X i : MvPolynomial σ k) ^ r ∈ I :=
+    hr (X_pow_mem_pow_idealOfVars_iff.mpr le_rfl)
+  have hrad : X i ∈ I.radical := ⟨r, hX⟩
+  simpa only [Pi.zero_apply, aeval_X] using
+    radical_le_vanishingIdeal_zeroLocus (K := K) I hrad v hv
 
 end TauCeti
 

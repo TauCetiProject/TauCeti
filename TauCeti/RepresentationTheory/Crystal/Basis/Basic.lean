@@ -9,12 +9,12 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Algebra.Group.PowIterate
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Basis.LeftInverse
+import TauCeti.LinearAlgebra.End.Congruence
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
@@ -258,12 +258,8 @@ theorem E_sub_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x x' y
 /-- If `x ≡ y` modulo `𝔪 L`, then `Fₖʲ x ∈ 𝔪 L` exactly when `Fₖʲ y ∈ 𝔪 L`. -/
 theorem pow_F_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
     (hxy : x - y ∈ maximalIdeal O • L) (j : ℕ) :
-    (F k ^ j) x ∈ maximalIdeal O • L ↔ (F k ^ j) y ∈ maximalIdeal O • L := by
-  have hj : (F k ^ j) x - (F k ^ j) y ∈ maximalIdeal O • L := by
-    rw [← map_sub, pow_apply_eq_iterate]
-    exact Set.MapsTo.iterate (s := ((maximalIdeal O • L : Submodule O V) : Set V))
-      (fun _ => h.F_mem_smul k) j hxy
-  exact ⟨fun hx => by simpa using sub_mem hx hj, fun hy => by simpa using add_mem hj hy⟩
+    (F k ^ j) x ∈ maximalIdeal O • L ↔ (F k ^ j) y ∈ maximalIdeal O • L :=
+  End.pow_apply_mem_iff_of_sub_mem (fun _ => h.F_mem_smul k) hxy j
 
 /-- If `x ≡ y` modulo `𝔪 L`, then `Eₖʲ x ∈ 𝔪 L` exactly when `Eₖʲ y ∈ 𝔪 L`. -/
 theorem pow_E_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}

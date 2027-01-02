@@ -60,6 +60,8 @@ orbit. For `n = 1` it is the subgroup above.
 * `TauCeti.mirabolicGL.unipotentChar ψ y`: the character `[[1, x], [0, 1]] ↦ ψ (x ⬝ᵥ y)` of the
   unipotent radical attached to a row `y`.
 * `TauCeti.mirabolicGL.rowStabilizer y`: the stabilizer `{[[a, x], [0, 1]] | y a = y}` of a row.
+* `TauCeti.GL2MirabolicPlus O K`: the monoid `P⁺` of the matrices `!![a, b; 0, 1]` of `GL₂(K)`
+  with `a` and `b` in the image of `O`, for an `O`-algebra `K`.
 
 ## Main results
 
@@ -86,6 +88,8 @@ orbit. For `n = 1` it is the subgroup above.
   of the matrices whose block `a` is mirabolic.
 * `TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`: for `n = 1`, the stabilizer of a nonzero
   row is the unipotent radical.
+* `TauCeti.GL2MirabolicPlus.mem_iff`: a mirabolic matrix lies in `P⁺` exactly when its two upper
+  entries come from `O`.
 
 ## References
 
@@ -507,5 +511,46 @@ theorem rowStabilizer_fin_one_eq_ker_block {y : Fin 1 → D} (hy : y ≠ 0) :
   simp [vecMul, dotProduct, hy0]
 
 end mirabolicGL
+
+section Integral
+
+variable (O K : Type*) [CommRing O] [CommRing K] [Algebra O K]
+
+/-- The **mirabolic monoid** `P⁺`: the matrices `!![a, b; 0, 1]` of `GL₂(K)` with `a` and `b` in the
+image of `O`. Unlike in the mirabolic subgroup of `GL₂(O)`, the entry `a` need not be a unit
+of `O`. -/
+def GL2MirabolicPlus : Submonoid (GL (Fin 2) K) :=
+  (GL2Mirabolic K).toSubmonoid ⊓
+    ((algebraMap O K).mapMatrix (m := Fin 2)).range.toSubmonoid.comap (Units.coeHom _)
+
+theorem gl2MirabolicPlus_def :
+    GL2MirabolicPlus O K = (GL2Mirabolic K).toSubmonoid ⊓
+      ((algebraMap O K).mapMatrix (m := Fin 2)).range.toSubmonoid.comap (Units.coeHom _) :=
+  (rfl)
+
+namespace GL2MirabolicPlus
+
+/-- `P⁺` is a submonoid of the mirabolic subgroup. -/
+theorem le_gl2Mirabolic : GL2MirabolicPlus O K ≤ (GL2Mirabolic K).toSubmonoid :=
+  inf_le_left
+
+variable {O K}
+
+/-- Membership in `P⁺`: a mirabolic matrix whose two upper entries come from `O`. -/
+theorem mem_iff {g : GL (Fin 2) K} :
+    g ∈ GL2MirabolicPlus O K ↔ g ∈ GL2Mirabolic K ∧
+      g 0 0 ∈ (algebraMap O K).range ∧ g 0 1 ∈ (algebraMap O K).range := by
+  constructor
+  · rintro ⟨h, m, hm⟩
+    exact ⟨h, ⟨m 0 0, congr_fun₂ hm 0 0⟩, ⟨m 0 1, congr_fun₂ hm 0 1⟩⟩
+  · rintro ⟨h, ⟨a, ha⟩, ⟨b, hb⟩⟩
+    obtain ⟨h10, h11⟩ := GL2Mirabolic.mem_iff.1 h
+    refine ⟨h, !![a, b; 0, 1], ?_⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [ha, hb, h10, h11]
+
+end GL2MirabolicPlus
+
+end Integral
 
 end TauCeti

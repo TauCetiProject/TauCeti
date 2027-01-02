@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.Data.Fin.Extend
 
 /-!
 # Dominant weights for the general linear group
@@ -504,6 +505,17 @@ theorem weightOfShape_shape {n : ℕ} {l : DominantWeight n} (hl : l.IsPolynomia
     weightOfShape n l.shape = l := by
   ext i
   rw [weightOfShape_apply, DominantWeight.natCast_rowLen_shape hl]
+
+/-- For `m ≤ n`, the weight of `GL n` read off the diagram of a polynomial weight `λ` of `GL m` is
+`(λ₁, …, λₘ, 0, …, 0)`. -/
+theorem weightOfShape_shape_eq_extend {m n : ℕ} (h : m ≤ n) {l : DominantWeight m}
+    (hl : l.IsPolynomial) :
+    (weightOfShape n l.shape).val = Function.extend (Fin.castLE h) l.val 0 := by
+  ext i
+  rw [weightOfShape_apply, Fin.extend_castLE_apply]
+  split_ifs with hi
+  · exact DominantWeight.natCast_rowLen_shape hl ⟨i, hi⟩
+  · rw [l.rowLen_shape_eq_zero_of_le (not_lt.1 hi), Nat.cast_zero, Pi.zero_apply]
 
 /-- **The polynomial weights are the bounded shapes**: the Young diagrams with at most `n` rows
 are exactly the dominant weights of `GL n` with nonnegative entries. -/

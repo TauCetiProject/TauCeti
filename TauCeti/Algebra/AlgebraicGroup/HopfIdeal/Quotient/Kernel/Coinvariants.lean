@@ -32,7 +32,9 @@ fibers over every value algebra, connecting the functor-of-points and coordinate
 descriptions of affine-group quotients. As a consequence, a faithfully flat morphism `f : H ⟶ K`
 satisfies the quotient universal property
 `existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat`: a morphism `g : M ⟶ K` factors
-uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`.
+uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`. So such a quotient is determined
+by its kernel, up to a unique isomorphism
+(`existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat`).
 
 ## References
 
@@ -192,6 +194,24 @@ theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
   exact ⟨ψ₀, hψ₀, fun ψ hψ ↦ _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
     hf.injective
       (DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom (hψ.trans hψ₀.symm)) x))⟩
+
+/-- **A faithfully flat quotient is determined by its kernel.** If two faithfully flat affine-group
+morphisms from `Spec K` have the same scheme-theoretic kernel, then their targets are isomorphic by
+a unique isomorphism that is compatible with the two morphisms. -/
+theorem existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat
+    {H' : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (f' : H' ⟶ K)
+    (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat)
+    (hf' : (f'.hom.toAlgHom : H' →+* K).FaithfullyFlat)
+    (h : kernelHopfIdeal f = kernelHopfIdeal f') : ∃! e : H ≅ H', e.hom ≫ f' = f := by
+  have : Mono f := ConcreteCategory.mono_of_injective f hf.injective
+  have : Mono f' := ConcreteCategory.mono_of_injective f' hf'.injective
+  obtain ⟨ψ, hψ, -⟩ :=
+    (existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat f' f hf').mpr h.le
+  obtain ⟨ψ', hψ', -⟩ :=
+    (existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat f f' hf).mpr h.ge
+  exact ⟨⟨ψ, ψ', by rw [← cancel_mono f, Category.assoc, hψ', hψ, Category.id_comp],
+    by rw [← cancel_mono f', Category.assoc, hψ, hψ', Category.id_comp]⟩, hψ,
+    fun e he ↦ Iso.ext ((cancel_mono f').mp (he.trans hψ.symm))⟩
 
 end TauCeti.CommHopfAlgCat
 

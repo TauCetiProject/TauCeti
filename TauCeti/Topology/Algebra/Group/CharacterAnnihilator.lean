@@ -57,13 +57,12 @@ smooth Stone–von Neumann theorem.
 * `AddSubgroup.isOpen_characterAnnihilator`: for compact `U`, the annihilator is open.
 * `AddSubgroup.IsCharacterReflexive.characterAnnihilator_le_characterAnnihilator_iff`: taking
   annihilators reverses the inclusions into a character-reflexive subgroup.
-* `AddSubgroup.IsCharacterReflexive.finite_quotient`: the subquotients of character-reflexive
-  subgroups are finite.
+* `AddSubgroup.IsCharacterReflexive.finite_quotient`,
+  `AddSubgroup.IsCharacterReflexive.finite_quotient_characterAnnihilator`: the subquotients of
+  character-reflexive subgroups and of their annihilators are finite.
 * `LinearMap.HasCharacterReflexiveSubgroups.nonempty`,
-  `LinearMap.HasCharacterReflexiveSubgroups.exists_ge_ge`,
-  `LinearMap.HasCharacterReflexiveSubgroups.exists_mem`: with enough character-reflexive subgroups,
-  they form a nonempty directed family, which covers the `v` with `ψ (L v w) = 1` for all `w` near
-  `0`.
+  `LinearMap.HasCharacterReflexiveSubgroups.exists_ge_ge`: with enough character-reflexive
+  subgroups, they form a nonempty directed family.
 * `LinearMap.HasCharacterReflexiveSubgroups.isSmoothCharacter_pairingChar`: with enough
   character-reflexive subgroups, the characters `v ↦ ψ (L v w)` are smooth.
 * `LinearMap.HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one`: with enough
@@ -177,21 +176,26 @@ theorem eventually_sub_mem_characterAnnihilator [ContinuousSub W]
   (hU.isOpen_characterAnnihilator.preimage (continuous_id.sub continuous_const)).mem_nhds
     (by simp)
 
-/-- For character-reflexive `U` and `U'`, the subquotients `U / U'` and `U'^⊥ / U^⊥` are finite. -/
-theorem finite_quotient [SeparatelyContinuousAdd V] [SeparatelyContinuousAdd W]
+/-- For character-reflexive `U` and `U'`, the subquotient `U / U'` is finite. -/
+theorem finite_quotient [SeparatelyContinuousAdd V]
     (hU : U.IsCharacterReflexive ψ L) (hU' : U'.IsCharacterReflexive ψ L) :
-    Finite (U.toSubgroup ⧸ U'.toSubgroup.subgroupOf U.toSubgroup) ∧
-      Finite ((U'.characterAnnihilator ψ L).toSubgroup ⧸
-        (U.characterAnnihilator ψ L).toSubgroup.subgroupOf
-          (U'.characterAnnihilator ψ L).toSubgroup) := by
+    Finite (U.toSubgroup ⧸ U'.toSubgroup.subgroupOf U.toSubgroup) :=
   have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (U := U.toSubgroup)
     (U' := U'.toSubgroup) (isOpen_toSubgroup_iff.2 hU'.isOpen)
     (isCompact_toSubgroup_iff.2 hU.isCompact)
+  inferInstance
+
+/-- For character-reflexive `U` and `U'`, the subquotient `U'^⊥ / U^⊥` is finite. -/
+theorem finite_quotient_characterAnnihilator [SeparatelyContinuousAdd W]
+    (hU : U.IsCharacterReflexive ψ L) (hU' : U'.IsCharacterReflexive ψ L) :
+    Finite ((U'.characterAnnihilator ψ L).toSubgroup ⧸
+      (U.characterAnnihilator ψ L).toSubgroup.subgroupOf
+        (U'.characterAnnihilator ψ L).toSubgroup) :=
   have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
     (U := (U'.characterAnnihilator ψ L).toSubgroup) (U' := (U.characterAnnihilator ψ L).toSubgroup)
     (isOpen_toSubgroup_iff.2 hU.isOpen_characterAnnihilator)
     (isCompact_toSubgroup_iff.2 hU'.isCompact_characterAnnihilator)
-  exact ⟨inferInstance, inferInstance⟩
+  inferInstance
 
 end IsCharacterReflexive
 
@@ -239,14 +243,6 @@ theorem HasCharacterReflexiveSubgroups.exists_ge_ge {L : V →ₗ[R] W →ₗ[R]
     (h₂.isOpen_characterAnnihilator.mem_nhds (zero_mem _))
   exact ⟨U, hU, hU.characterAnnihilator_le_characterAnnihilator_iff.1 fun _ hw ↦ (hUs hw).1,
     hU.characterAnnihilator_le_characterAnnihilator_iff.1 fun _ hw ↦ (hUs hw).2⟩
-
-/-- With enough character-reflexive subgroups, every `v` with `ψ (L v w) = 1` for all `w` near `0`
-lies in one of them. -/
-theorem HasCharacterReflexiveSubgroups.exists_mem {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R M}
-    (hL : L.HasCharacterReflexiveSubgroups ψ) {v : V} (hv : {w | ψ (L v w) = 1} ∈ nhds 0) :
-    ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ v ∈ U :=
-  have ⟨U, hU, hUs⟩ := hL.exists_characterAnnihilator_subset_of_mem_nhds hv
-  ⟨U, hU, hU.mem_iff.2 fun _ hw ↦ hUs hw⟩
 
 /-- The characters attached to a pairing with enough character-reflexive subgroups are smooth. -/
 theorem HasCharacterReflexiveSubgroups.isSmoothCharacter_pairingChar [SeparatelyContinuousAdd V]

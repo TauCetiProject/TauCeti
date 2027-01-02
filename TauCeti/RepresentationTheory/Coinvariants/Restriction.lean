@@ -48,14 +48,14 @@ restriction of `ρ` by a theorem.
   powers of the image of `g`, the coinvariant kernel is the range of `ρ' g - 1`.
 * `Representation.IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq`: the map `V_S → W_S`
   induced by an intertwining map commutes with the action of `G`.
-* `Representation.mem_coinvariantsKer_comp_subtype_iff_exists`: if `N` is the union of a directed
-  family of subgroups, its coinvariant kernel is the union of theirs.
 * `Representation.coinvariantsKer_comp_comp_subtype`: the coinvariant kernel of a subgroup `N` for
   the restriction of `ρ` along `ψ` is that of the image of `N` for `ρ`.
 * `Representation.coinvariantsKer_comp_subtype_subgroupOf`: for `N ≤ P`, the coinvariant kernel of
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.Coinvariants.mk_comp_subtype_subgroupOf_eq_iff`: so two vectors have the same
   class in the coinvariants of `N` for `ρ` and for the restriction of `ρ` to `P`.
+* `Representation.mem_coinvariantsKer_comp_subtype_iff_of_directed`: for a directed union `N` of
+  subgroups `K i`, the coinvariant kernel of `N` is the union of those of the `K i`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
 * `Representation.map_apply_eq_of_coinvariantsKer_comp_le`: a linear map that vanishes on the
@@ -225,19 +225,6 @@ theorem IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq {W : Type*} [Add
 
 end Normal
 
-/-- If `N` is the union of a directed family of subgroups `K i`, then a vector lies in the
-coinvariant kernel of the restriction of `ρ` to `N` if and only if it lies in that of the
-restriction to some `K i`. This is the algebraic part of Jacquet's lemma. -/
-theorem mem_coinvariantsKer_comp_subtype_iff_exists {k G V ι : Type*} [CommRing k] [Group G]
-    [AddCommGroup V] [Module k V] [Nonempty ι] (ρ : Representation k G V) {N : Subgroup G}
-    {K : ι → Subgroup G} (hK : Directed (· ≤ ·) K) (hN : N = ⨆ i, K i) {v : V} :
-    v ∈ Coinvariants.ker (ρ.comp N.subtype) ↔
-      ∃ i, v ∈ Coinvariants.ker (ρ.comp (K i).subtype) := by
-  have hdir : Directed (· ≤ ·) fun i ↦ Coinvariants.ker (ρ.comp (K i).subtype) :=
-    hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ Coinvariants.ker (ρ.comp H.subtype))
-      fun _ _ h ↦ coinvariantsKer_comp_le (ρ.comp (Subgroup.subtype _)) (Subgroup.inclusion h)
-  rw [ρ.coinvariantsKer_comp_subtype_eq_iSup hN, Submodule.mem_iSup_of_directed _ hdir]
-
 /-- For the restriction of `ρ` along a group homomorphism `ψ`, the coinvariant kernel under a
 subgroup `N` is the coinvariant kernel of `ρ` under the image of `N`. -/
 theorem coinvariantsKer_comp_comp_subtype {k G G' V : Type*} [CommRing k] [Group G] [Group G']
@@ -277,6 +264,18 @@ theorem map_apply_eq_of_coinvariantsKer_comp_le {k G H V P : Type*} [CommRing k]
   have h0 : f (ρ (ψ h) v - v) = 0 :=
     LinearMap.mem_ker.1 (hf (Coinvariants.mem_ker_of_eq h v _ rfl))
   rw [← sub_add_cancel (ρ (ψ h) v) v, map_add, h0, zero_add]
+
+/-- **Coinvariants of a directed union.** If the subgroup `N` is the union of a nonempty directed
+family of subgroups `K i`, a vector lies in the coinvariant kernel of `N` if and only if it lies in
+that of some `K i`. -/
+theorem mem_coinvariantsKer_comp_subtype_iff_of_directed {k G V ι : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [Nonempty ι] (ρ : Representation k G V) {N : Subgroup G}
+    {K : ι → Subgroup G} (hK : Directed (· ≤ ·) K) (hN : N = ⨆ i, K i) {v : V} :
+    v ∈ Coinvariants.ker (ρ.comp N.subtype) ↔ ∃ i, v ∈ Coinvariants.ker (ρ.comp (K i).subtype) := by
+  have hdir : Directed (· ≤ ·) fun i ↦ Coinvariants.ker (ρ.comp (K i).subtype) :=
+    hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ Coinvariants.ker (ρ.comp H.subtype))
+      fun _ _ h ↦ coinvariantsKer_comp_le (ρ.comp (Subgroup.subtype _)) (Subgroup.inclusion h)
+  rw [ρ.coinvariantsKer_comp_subtype_eq_iSup hN, Submodule.mem_iSup_of_directed _ hdir]
 
 open scoped Pointwise in
 /-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule

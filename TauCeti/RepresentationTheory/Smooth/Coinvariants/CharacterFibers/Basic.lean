@@ -148,8 +148,10 @@ theorem isOpen_setOf_mem_coinvariantsKer_charTwist_inv [ContinuousSub Y]
   have hx : ∀ᶠ t in 𝓝 y, ψ (L x.toAdd (t - y)) = 1 :=
     ((continuous_id.sub continuous_const).tendsto' y 0 (sub_self y)) (hLψ x.toAdd)
   refine hx.mono fun t ht ↦ ?_
-  rw [LinearMap.pairingChar_apply, ← one_mul (ψ (L x.toAdd y)), ← ht,
-    ← L.addChar_apply_eq_apply_sub_mul, ← LinearMap.pairingChar_apply]
+  have hty : L.pairingChar ψ y x = L.pairingChar ψ t x := by
+    rw [L.pairingChar_apply, L.pairingChar_apply, L.addChar_apply_eq_apply_sub_mul ψ _ t y, ht,
+      one_mul]
+  rw [hty]
   exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv x w
 
 section Exhaustion
@@ -163,22 +165,11 @@ private theorem exists_mem_ker_comp {y : Y} {v : V}
     (h : v ∈ Coinvariants.ker (charTwist (L.pairingChar ψ y)⁻¹ τ)) :
     ∃ C : AddSubgroup X, C.IsCharacterReflexive ψ L ∧ v ∈ Coinvariants.ker
       ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype) := by
-  generalize charTwist (L.pairingChar ψ y)⁻¹ τ = σ at h ⊢
-  let K (C : {C : AddSubgroup X // C.IsCharacterReflexive ψ L}) : Subgroup (Multiplicative X) :=
-    C.val.toSubgroup
-  have hK : Directed (· ≤ ·) K := fun C₁ C₂ ↦
-    have ⟨C, hC, h₁, h₂⟩ := hL.exists_ge_ge C₁.property C₂.property
-    ⟨⟨C, hC⟩, AddSubgroup.toSubgroup.monotone h₁, AddSubgroup.toSubgroup.monotone h₂⟩
-  have hKtop : (⊤ : Subgroup (Multiplicative X)) = ⨆ C, K C := by
-    refine (eq_top_iff.2 fun x _ ↦ ?_).symm
-    obtain ⟨C, hC, hx⟩ := hL.exists_mem (hLψ x.toAdd)
-    exact le_iSup K ⟨C, hC⟩ ((Multiplicative.mem_toSubgroup _ _).2 hx)
-  have := hL.nonempty
-  rw [← coinvariantsKer_comp_of_surjective σ (⊤ : Subgroup (Multiplicative X)).subtype
-    fun x ↦ ⟨⟨x, Subgroup.mem_top x⟩, rfl⟩,
-    σ.mem_coinvariantsKer_comp_subtype_iff_exists hK hKtop] at h
-  obtain ⟨C, hC⟩ := h
-  exact ⟨C, C.property, hC⟩
+  obtain ⟨s, hs, hsv⟩ := Coinvariants.exists_finite_forall_mem_ker_comp h
+  obtain ⟨C, hC, hCs⟩ := hL.exists_characterAnnihilator_subset_of_mem_nhds
+    ((Filter.biInter_mem hs).2 fun x _ ↦ hLψ x.toAdd)
+  refine ⟨C, hC, hsv _ fun x hx ↦ ⟨⟨x, (Multiplicative.mem_toSubgroup _ _).2 ?_⟩, rfl⟩⟩
+  exact hC.mem_iff.2 fun w hw ↦ Set.mem_iInter₂.1 (hCs hw) x hx
 
 end Exhaustion
 
@@ -268,16 +259,19 @@ private theorem sum_inv_smul_apply_out_eq_zero (hL : L.HasCharacterReflexiveSubg
     {C U : AddSubgroup X} (hC : C.IsCharacterReflexive ψ L)
     (hCA : HasUnitProOrder A C.toSubgroup)
     [Fintype (C.toSubgroup ⧸ U.toSubgroup.subgroupOf C.toSubgroup)] {v : V}
-    (hUv : ∀ x ∈ U, τ (ofAdd x) v = v) {y : Y} (hy : y ∈ U.characterAnnihilator ψ L)
-    (hv : v ∈ Coinvariants.ker ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype)) :
+    (hUv : ∀ x ∈ U, τ (ofAdd x) v = v) {y : Multiplicative Y}
+    (hy : y.toAdd ∈ U.characterAnnihilator ψ L) (hv : v ∈ Coinvariants.ker
+      ((charTwist (L.pairingChar ψ y.toAdd)⁻¹ τ).comp C.toSubgroup.subtype)) :
     ∑ a : C.toSubgroup ⧸ U.toSubgroup.subgroupOf C.toSubgroup,
-      (((ψ (L (a.out : Multiplicative X).toAdd y))⁻¹ : Aˣ) : A) • τ a.out v = 0 := by
-  have := (hL.isSmoothCharacter_pairingChar y).inv.isSmooth_charTwist τ
+      (Units.coeHom A).comp (L.flip.pairingChar ψ (a.out : Multiplicative X).toAdd)⁻¹ y •
+        τ a.out v = 0 := by
+  have := (hL.isSmoothCharacter_pairingChar y.toAdd).inv.isSmooth_charTwist τ
   have h := relNorm_comp_subtype_apply_eq_zero_of_mem_coinvariantsKer
-    (charTwist (L.pairingChar ψ y)⁻¹ τ) (U := U.toSubgroup)
+    (charTwist (L.pairingChar ψ y.toAdd)⁻¹ τ) (U := U.toSubgroup)
     (AddSubgroup.isCompact_toSubgroup_iff.2 hC.isCompact) hCA
     (fun x hx ↦ mem_stabilizer.2 ?_) hv
-  · simpa [relNorm_apply] using h
+  · rw [← h, relNorm_apply]
+    exact Fintype.sum_congr _ _ fun a ↦ by simp
   · have h1 := MonoidHom.mem_ker.1 <|
       AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker.1 hy hx
     have h2 := hUv _ ((Multiplicative.mem_toSubgroup _ _).1 hx)
@@ -293,7 +287,8 @@ theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv {v : V}
   obtain ⟨U, hU, hUv⟩ := exists_isCharacterReflexive_forall_apply_eq hL τ v
   obtain ⟨C, hC, hCv⟩ :=
     exists_forall_mem_ker_comp hL hLψ hU.isCompact_characterAnnihilator hv
-  obtain ⟨_, _⟩ := hC.finite_quotient hU
+  have := hC.finite_quotient hU
+  have := hC.finite_quotient_characterAnnihilator hU
   let := Fintype.ofFinite (C.toSubgroup ⧸ U.toSubgroup.subgroupOf C.toSubgroup)
   let := Fintype.ofFinite ((U.characterAnnihilator ψ L).toSubgroup ⧸
     (C.characterAnnihilator ψ L).toSubgroup.subgroupOf (U.characterAnnihilator ψ L).toSubgroup)
@@ -326,7 +321,7 @@ theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv {v : V}
     obtain ⟨x, hx, hxy⟩ := hy
     exact ⟨x, hxy, fun _ h ↦ AddSubgroup.mem_characterAnnihilator.1 h x hx⟩
   · have hb := (Multiplicative.mem_toSubgroup _ _).1 b.out.property
-    simpa using sum_inv_smul_apply_out_eq_zero hL hC (hL.hasUnitProOrder hψ hC.isCompact) hUv hb
+    exact sum_inv_smul_apply_out_eq_zero hL hC (hL.hasUnitProOrder hψ hC.isCompact) hUv hb
       (hCv _ hb)
 
 include hL hψ in
