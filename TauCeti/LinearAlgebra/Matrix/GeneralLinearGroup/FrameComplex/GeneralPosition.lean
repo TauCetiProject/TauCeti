@@ -51,6 +51,13 @@ Over a commutative ring these terms are described up to the action of `GL_n(R)`:
 * `TauCeti.generalPositionCoord A`: the coordinates of the last vector of an `(n + 1)`-tuple in
   general position in the basis formed by the first `n`.
 
+## Main results
+
+* `TauCeti.generalPositionSystem_chainComplex_exactAt`: exactness of the augmented chain complex,
+  if tuples in general position have common extensions.
+* `TauCeti.exists_forall_mulVec_eq`: under the same hypothesis, some vector has unit coordinates in
+  each of finitely many bases of `Rⁿ`.
+
 ## References
 
 * A. A. Suslin, *Homology of `GL_n`, characteristic classes and Milnor K-theory*, in Algebraic
@@ -92,6 +99,13 @@ theorem mem_generalPositionSystem_carrier_iff {A : Matrix m (Fin p) R} :
         A.submatrix id s ∈ unimodularFrames R m (Fin r) :=
   Iff.rfl
 
+/-- Choosing some of the vectors of a tuple in general position, without repetition and in any
+order, gives a tuple in general position. -/
+theorem submatrix_mem_generalPositionSystem_carrier {A : Matrix m (Fin p) R}
+    (hA : A ∈ (generalPositionSystem R m).carrier p) {q : ℕ} {s : Fin q → Fin p}
+    (hs : Function.Injective s) : A.submatrix id s ∈ (generalPositionSystem R m).carrier q :=
+  fun _ hr _ ht ↦ hA hr _ (hs.comp ht)
+
 /-- At most `card m` vectors of `Rᵐ` are in general position exactly when they form a frame. -/
 theorem generalPositionSystem_carrier_eq_frameSystem_carrier_of_le (hp : p ≤ Fintype.card m) :
     (generalPositionSystem R m).carrier p = (frameSystem R m).carrier p := by
@@ -99,6 +113,13 @@ theorem generalPositionSystem_carrier_eq_frameSystem_carrier_of_le (hp : p ≤ F
   rw [frameSystem_carrier]
   exact ⟨fun h ↦ by simpa using h hp id Function.injective_id,
     fun h _ _ _ hs ↦ submatrix_mem_unimodularFrames h hs⟩
+
+/-- At most `card m` vectors of `Rᵐ` are in general position exactly when they form a frame: the
+membership form of `TauCeti.generalPositionSystem_carrier_eq_frameSystem_carrier_of_le`. -/
+theorem mem_generalPositionSystem_carrier_iff_of_le (hp : p ≤ Fintype.card m)
+    {A : Matrix m (Fin p) R} :
+    A ∈ (generalPositionSystem R m).carrier p ↔ A ∈ unimodularFrames R m (Fin p) := by
+  rw [generalPositionSystem_carrier_eq_frameSystem_carrier_of_le hp, frameSystem_carrier]
 
 /-- The vectors of a unimodular frame are in general position. -/
 theorem frameSystem_carrier_subset_generalPositionSystem_carrier (p : ℕ) :
@@ -364,6 +385,31 @@ theorem submatrix_castSucc_mulVec_generalPositionCoord
         (fun i ↦ (generalPositionCoord A i : R)) =
       fun r ↦ (A : Matrix (Fin n) (Fin (n + 1)) R) r (Fin.last n) :=
   generalPositionCoord_eq_iff.1 rfl
+
+/-- If tuples in general position have common extensions, there is a vector whose coordinates in
+each of finitely many bases of `Rⁿ` are units. -/
+theorem exists_forall_mulVec_eq [HasGeneralPositionVector R (Fin n)]
+    (S : Finset ((generalPositionSystem R (Fin n)).carrier n)) :
+    ∃ (v : Fin n → R) (a : (generalPositionSystem R (Fin n)).carrier n → Fin n → Rˣ),
+      ∀ A ∈ S, (A : Matrix (Fin n) (Fin n) R) *ᵥ (fun i ↦ (a A i : R)) = v := by
+  obtain ⟨v, hv⟩ := HasGeneralPositionVector.exists_forall_vecCons_mem R (Fin n) S
+  refine ⟨v, ?_⟩
+  suffices h : ∀ A : (generalPositionSystem R (Fin n)).carrier n, ∃ a : Fin n → Rˣ,
+      A ∈ S → (A : Matrix (Fin n) (Fin n) R) *ᵥ (fun i ↦ (a i : R)) = v from
+    ⟨fun A ↦ (h A).choose, fun A ↦ (h A).choose_spec⟩
+  intro A
+  by_cases hA : A ∈ S
+  · -- moving `v` to the end
+    have hsnoc : snocCol (A : Matrix (Fin n) (Fin n) R) v ∈
+        (generalPositionSystem R (Fin n)).carrier (n + 1) := by
+      convert submatrix_mem_generalPositionSystem_carrier (hv A hA)
+        (finRotate (n + 1)).injective using 1
+      ext i j
+      cases j using Fin.lastCases <;> simp
+    refine ⟨generalPositionCoord ⟨_, hsnoc⟩, fun _ ↦ ?_⟩
+    have h := generalPositionCoord_eq_iff.1 (rfl : generalPositionCoord ⟨_, hsnoc⟩ = _)
+    simpa [snocCol_submatrix_castSucc] using h
+  · exact ⟨1, fun h ↦ (hA h).elim⟩
 
 /-- Every `(n + 1)`-tuple in general position is a translate of the standard one with the same
 coordinates. -/
