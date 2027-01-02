@@ -45,6 +45,8 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
+* `List.KnuthEquiv.pairwise_map_eq_imp_lt_iff`: it preserves the property that letters with the same
+  image under a monotone map to a partial order occur in strictly decreasing order.
 * `List.KnuthEquiv.pairwise_not_gt_iff` and `List.KnuthEquiv.pair_sublist_iff`: it preserves
   whether a word has inversions, and the inversions between neighbouring letters.
 * `List.KnuthEquiv.eq_of_sortedLE`: a weakly increasing word is Knuth equivalent only to itself.
@@ -201,6 +203,28 @@ theorem KnuthEquiv.filter {p : α → Bool} (hp : {a | p a}.OrdConnected) (h : K
     have hy : p x → p z → p y := fun hx hz => hp.out hx hz ⟨hxy.le, hyz⟩
     have := (KnuthMove.yxz (u.filter p) (v.filter p) hxy hyz).knuthEquiv
     cases hx : p x <;> cases hz : p z <;> simp_all [filter_cons]
+
+/-- **Knuth equivalence preserves strict decrease on the fibres of a monotone map** `f` to a partial
+order: if one of two Knuth equivalent words has the property that letters with the same image under
+`f` occur in strictly decreasing order, then so has the other. For constant `f` the words with this
+property are the strictly decreasing ones. -/
+theorem KnuthEquiv.pairwise_map_eq_imp_lt_iff [PartialOrder β] {f : α → β} (hf : Monotone f)
+    (h : KnuthEquiv u v) :
+    (u.Pairwise fun a b => f a = f b → b < a) ↔ v.Pairwise fun a b => f a = f b → b < a := by
+  refine Iff.of_eq (Relation.eqvGen_le (r' := InvImage Eq fun w : List α =>
+    w.Pairwise fun a b => f a = f b → b < a) (fun u v h => propext ?_) _ _ h)
+  -- The two letters `x < z` that are exchanged have different images in both words.
+  cases h with
+  | @xzy u v x y z hxy hyz =>
+    have hne : (f x = f y → y < x) → f x ≠ f z := fun hlt he =>
+      (hlt (hf.eq_of_ge_of_le he hxy hyz.le).symm).not_ge hxy
+    simp only [pairwise_append, pairwise_cons, mem_append, mem_cons]
+    grind
+  | @yxz u v x y z hxy hyz =>
+    have hne : (f y = f z → z < y) → f x ≠ f z := fun hlt he =>
+      (hlt ((hf.eq_of_ge_of_le he hxy.le hyz).trans he)).not_ge hyz
+    simp only [pairwise_append, pairwise_cons, mem_append, mem_cons]
+    grind
 
 /-- Deleting all letters that are not less than `k` preserves Knuth equivalence. -/
 theorem KnuthEquiv.filter_lt [DecidableLT α] (k : α) (h : KnuthEquiv u v) :
