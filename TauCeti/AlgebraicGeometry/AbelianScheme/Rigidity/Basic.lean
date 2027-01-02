@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.Rigidity.Fiber
+import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.CategoryTheory.Comma.Over
@@ -14,10 +15,11 @@ import TauCeti.CategoryTheory.Comma.Over
 /-!
 # Fibrewise rigidity of homomorphisms of abelian schemes
 
-The points where two homomorphisms agree on the residue fibre form a clopen set. Over a reduced
-base, the homomorphisms agree if they agree on one fibre in each connected component. In
-particular, over a connected reduced base restriction to any field-valued fibre is injective.
-The same conclusions hold over a base that need not be reduced when `𝒪_S ≅ π_*𝒪_A`.
+The points where two homomorphisms agree on the residue fibre form a clopen set. Two homomorphisms
+agree if they agree on one fibre in each connected component of the base. In particular, over a
+connected base restriction to any field-valued fibre is injective. The base need not be reduced:
+the proof uses that the structure morphism `π : A ⟶ S` satisfies `𝒪_S ≅ π_*𝒪_A`
+(`AbelianScheme.isIso_app`).
 -/
 
 public section
@@ -86,65 +88,45 @@ theorem isClopen_setOf_baseChange_eq (f g : A ⟶ B) :
     Over.isClopen_setOf_fiber_eq_section A.toOver.hom.isOpenMap
       (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver] (one_comp_toOverHom_div f g)
 
-/-- Over a reduced base, two homomorphisms of abelian schemes agree if they agree on one
-residue fibre in each connected component. -/
-theorem eq_of_baseChange_eq_on_connectedComponents [IsReduced S] (f g : A ⟶ B)
+/-- Two homomorphisms of abelian schemes agree if they agree on one residue fibre in each connected
+component of the base. -/
+theorem eq_of_baseChange_eq_on_connectedComponents (f g : A ⟶ B)
     (h : ∀ s : S, ∃ t ∈ connectedComponent s,
       (baseChangeFunctor (S.fromSpecResidueField t)).map f =
-        (baseChangeFunctor (S.fromSpecResidueField t)).map g) : f = g := by
-  have : IsReduced A.toScheme := A.toOver.hom.isReduced_of_smooth
-  exact eq_of_toOverHom_div_eq (Over.eq_comp_section_of_fiber_eq_on_connectedComponents
-    A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver]
-    (one_comp_toOverHom_div f g) (by simpa only [fiberι_comp_div_eq_section_iff] using h))
+        (baseChangeFunctor (S.fromSpecResidueField t)).map g) : f = g :=
+  eq_of_toOverHom_div_eq (Over.eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app
+    (fun V ↦ A.isIso_app V) A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver]
+    η[B.toOver] (one_comp_toOverHom_div f g)
+    (by simpa only [fiberι_comp_div_eq_section_iff] using h))
 
-/-- Over a preconnected reduced base, restriction to a residue fibre is injective on
+/-- Over a preconnected base, restriction to a residue fibre is injective on
 homomorphisms of abelian schemes. -/
-theorem injective_baseChange_map_residueField [IsReduced S] [PreconnectedSpace S] (s : S) :
+theorem injective_baseChange_map_residueField [PreconnectedSpace S] (s : S) :
     Function.Injective ((baseChangeFunctor (S.fromSpecResidueField s)).map :
       (A ⟶ B) → _) :=
   fun f g h ↦ eq_of_baseChange_eq_on_connectedComponents f g fun t ↦
     ⟨s, by simp [PreconnectedSpace.connectedComponent_eq_univ], h⟩
 
-/-- Two homomorphisms of abelian schemes agree if they agree on one residue fibre in each
-connected component of the base, provided `𝒪_S ≅ π_*𝒪_A` over affine opens. Unlike
-`eq_of_baseChange_eq_on_connectedComponents`, the base need not be reduced. -/
-theorem eq_of_baseChange_eq_on_connectedComponents_of_isIso_app
-    (hA : ∀ V : S.affineOpens, IsIso (A.toOver.hom.app V)) (f g : A ⟶ B)
-    (h : ∀ s : S, ∃ t ∈ connectedComponent s,
-      (baseChangeFunctor (S.fromSpecResidueField t)).map f =
-        (baseChangeFunctor (S.fromSpecResidueField t)).map g) : f = g :=
-  eq_of_toOverHom_div_eq (Over.eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app hA
-    A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver]
-    (one_comp_toOverHom_div f g) (by simpa only [fiberι_comp_div_eq_section_iff] using h))
+/-- Two homomorphisms of abelian schemes agree on the fibre at a field-valued point `x` of the base
+if and only if they agree on the residue fibre at the image of `x`. -/
+theorem baseChangeFunctor_map_eq_iff_fromSpecResidueField {K : Type u} [Field K]
+    (x : Spec (.of K) ⟶ S) (f g : A ⟶ B) :
+    (baseChangeFunctor x).map f = (baseChangeFunctor x).map g ↔
+      (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map f =
+        (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map g := by
+  have h {T : Scheme.{u}} (t : T ⟶ S) : (baseChangeFunctor t).map f = (baseChangeFunctor t).map g ↔
+      (Over.pullback t).map (toOverHom f) = (Over.pullback t).map (toOverHom g) := by
+    rw [← toOverHom_baseChangeFunctor_map, ← toOverHom_baseChangeFunctor_map]
+    exact ⟨congrArg toOverHom, fun h ↦ toOverHom_injective h⟩
+  rw [h, h]
+  exact x.pullback_map_eq_iff_fromSpecResidueField _ _
 
-private theorem baseChange_map_fromSpecResidueField_eq_of_baseChange_map_eq {K : Type u}
-    [Field K] {x : Spec (.of K) ⟶ S} {f g : A ⟶ B}
-    (h : (baseChangeFunctor x).map f = (baseChangeFunctor x).map g) :
-    (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map f =
-      (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map g := by
-  have h' := congrArg toOverHom h
-  rw [toOverHom_baseChangeFunctor_map, toOverHom_baseChangeFunctor_map] at h'
-  apply toOverHom_injective
-  rw [toOverHom_baseChangeFunctor_map, toOverHom_baseChangeFunctor_map]
-  exact Scheme.pullback_fromSpecResidueField_map_eq_of_pullback_map_eq h'
-
-/-- Over a preconnected reduced base, restriction to a field-valued fibre is injective on
+/-- Over a preconnected base, restriction to a field-valued fibre is injective on
 homomorphisms of abelian schemes. In particular, geometric fibres can test equality. -/
-theorem injective_baseChange_map_of_field [IsReduced S] [PreconnectedSpace S]
+theorem injective_baseChange_map_of_field [PreconnectedSpace S]
     {K : Type u} [Field K] (x : Spec (.of K) ⟶ S) :
     Function.Injective ((baseChangeFunctor x).map : (A ⟶ B) → _) :=
   fun _ _ h ↦ injective_baseChange_map_residueField _ <|
-    baseChange_map_fromSpecResidueField_eq_of_baseChange_map_eq h
-
-/-- Over a preconnected base, restriction to a field-valued fibre is injective on homomorphisms
-of abelian schemes, provided `𝒪_S ≅ π_*𝒪_A` over affine opens. In particular, geometric fibres
-can test equality. Unlike `injective_baseChange_map_of_field`, the base need not be reduced. -/
-theorem injective_baseChange_map_of_field_of_isIso_app [PreconnectedSpace S]
-    (hA : ∀ V : S.affineOpens, IsIso (A.toOver.hom.app V)) {K : Type u} [Field K]
-    (x : Spec (.of K) ⟶ S) :
-    Function.Injective ((baseChangeFunctor x).map : (A ⟶ B) → _) :=
-  fun f g h ↦ eq_of_baseChange_eq_on_connectedComponents_of_isIso_app hA f g fun _ ↦
-    ⟨_, by simp [PreconnectedSpace.connectedComponent_eq_univ],
-      baseChange_map_fromSpecResidueField_eq_of_baseChange_map_eq h⟩
+    (baseChangeFunctor_map_eq_iff_fromSpecResidueField x _ _).mp h
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

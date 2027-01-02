@@ -36,6 +36,10 @@ For an absolutely summable sequence `r`, the sum of any injective subfamily `l �
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
 
+For an absolutely summable subfamily `l ↦ f (g l)`, with `g` injective, the error of the partial sum
+over a finite set `S` is bounded in norm by the sum of `‖f n‖` over the image of the complement of
+`S` under `g` (`TauCeti.norm_tsum_comp_sub_sum_le`).
+
 For real weights `w` and families `a`, `b` in a seminormed group, convergence of `∑ ‖a‖² w` and
 `∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`Summable.norm_sub_sq_mul`).
 
@@ -207,6 +211,18 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
+
+/-- The error of a partial sum of an absolutely summable injective subfamily of `f` is bounded in
+norm by the sum of the norms of the remaining terms, as a sum over their indices in `f`. -/
+theorem norm_tsum_comp_sub_sum_le {α β E : Type*} [SeminormedAddCommGroup E] [CompleteSpace E]
+    {f : α → E} {g : β → α} (hg : Function.Injective g) (hf : Summable fun l ↦ ‖f (g l)‖)
+    (S : Finset β) :
+    ‖∑' l, f (g l) - ∑ l ∈ S, f (g l)‖ ≤ ∑' n : g '' (S : Set β)ᶜ, ‖f n‖ := by
+  have hs : HasSum (fun l : ((S : Set β)ᶜ : Set β) ↦ f (g l))
+      (∑' l, f (g l) - ∑ l ∈ S, f (g l)) :=
+    (S.hasSum_compl_iff (f := fun l ↦ f (g l))).2 (by simpa using hf.of_norm.hasSum)
+  rw [tsum_image (fun n ↦ ‖f n‖) hg.injOn]
+  exact hs.norm_le_of_bounded (hf.comp_injective Subtype.val_injective).hasSum fun _ ↦ le_rfl
 
 /-- If `∑ ‖a‖² w` and `∑ ‖b‖² w` converge, then so does `∑ ‖a - b‖² w`. -/
 theorem _root_.Summable.norm_sub_sq_mul {ι E : Type*}

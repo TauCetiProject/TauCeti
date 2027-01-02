@@ -33,6 +33,8 @@ inner product spaces, the fibre inner products
 
 * `TauCeti.PrincipalBundle.Equiv.coe_associatedContinuousLinearEquiv`: as a bijection it is
   `TauCeti.AssociatedBundle.equivOfEquivariant` along the identity of `G`.
+* `TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv_apply_eq`: it does not depend on
+  the field of scalars.
 * `TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk`: `[p, v] ↦ [ψ p, v]`.
 * `TauCeti.PrincipalBundle.Equiv.continuous_associatedContinuousLinearEquiv`: it is continuous on
   total spaces.
@@ -124,6 +126,14 @@ theorem coe_associatedContinuousLinearEquiv (ψ : Equiv G P Q) (b : B) :
       AssociatedBundle.equivOfEquivariant (MonoidHom.id G) (fun b ↦ ψ.toEquiv b)
         (fun b p g ↦ ψ.map_smul b p g) (fun _ _ ↦ rfl) b :=
   (rfl)
+
+/-- The induced equivalence does not depend on the field of scalars over which it is taken to be
+linear. -/
+theorem associatedContinuousLinearEquiv_apply_eq (𝕜 𝕜' : Type*) [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜 F] [NormedSpace 𝕜' F] [SMulCommClass G 𝕜 F]
+    [SMulCommClass G 𝕜' F] (ψ : Equiv G P Q) (b : B) (v : AssociatedBundle G P F b) :
+    ψ.associatedContinuousLinearEquiv 𝕜 F b v = ψ.associatedContinuousLinearEquiv 𝕜' F b v := by
+  rw [coe_associatedContinuousLinearEquiv, coe_associatedContinuousLinearEquiv]
 
 /-- **The induced equivalence in a frame**: `[p, v] ↦ [ψ p, v]` for every point `p` of the fibre
 of `P` over `b`. -/

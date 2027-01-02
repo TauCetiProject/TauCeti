@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.AffineLine
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -38,6 +38,9 @@ line, without `g L`.
   variety.
 * `TauCeti.AffineGrassmannian.panelChain_injective` and
   `TauCeti.AffineGrassmannian.panelLine_app_injective`: for `a < b`, the chain determines `c`.
+* `TauCeti.AffineGrassmannian.panelChain_eq_of_mul_eq_one`: for `a < b` and `c d = 1`, the chain of
+  `c` is `g (1 + [d] E_ba) L`. If `b` covers `a`, this is a second chart of the panel through `g L`,
+  in which `g L` is the point `d = 0`.
 * `TauCeti.AffineGrassmannian.hasChainPosition_swap_iff_exists_panelChain`: over a perfect ring
   and for `a ⋖ b`, the flags in relative position `s` to `g L` are the chains
   `g (1 + [c] E_ab) s L`.
@@ -115,6 +118,16 @@ theorem panelChain_injective [CharP S p] (hab : a < b)
   have h := map_dvd (WittVector.constantCoeff (p := p) (R := S)) h
   rw [map_natCast, CharP.cast_eq_zero, zero_dvd_iff, map_sub, sub_eq_zero] at h
   simpa [eq_comm] using h
+
+/-- If `a < b` and `c d = 1`, then the chain `g (1 + [c] E_ab) s L` is `g (1 + [d] E_ba) L`. If `b`
+covers `a`, these chains are members of the panel of type `s` through `g L`, and `d` is the
+coordinate of a second chart, in which `g L` is the point `d = 0`. -/
+theorem panelChain_eq_of_mul_eq_one (hab : a < b) (g : GL (Fin n) (Localization.Away (p : 𝕎 S)))
+    {c d : S} (h : c * d = 1) (i : Fin n) : panelChain hab.ne g c i =
+      (g * transvectionUnit hab.ne' (algebraMap (𝕎 S) _ (WittVector.teichmuller p d))) •
+        standardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)) i := by
+  rw [panelChain_apply]
+  exact smul_standardChain_swap_eq_of_mul_eq_one hab g (by rw [← map_mul, h, map_one]) i
 
 /-- **The chains in relative position `s` to `g L`** over a perfect ring `S` of characteristic `p`,
 for the transposition `s` of two adjacent indices `a ⋖ b`, are the chains `panelChain hab g c` for

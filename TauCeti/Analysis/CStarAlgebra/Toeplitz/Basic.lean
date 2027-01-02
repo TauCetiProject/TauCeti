@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.Fredholm.Calkin
 public import TauCeti.Analysis.Fredholm.HilbertBasis
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Shift

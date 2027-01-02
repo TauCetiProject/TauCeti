@@ -11,9 +11,12 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # The ring of functions on a relative period annulus
@@ -31,11 +34,12 @@ ramified Witt vectors with `π` inverted, for the norm
 ```
 
 If `(A, A⁺)` is a perfectoid Tate pair with pseudouniformizer `ϖ`, then the ring that is completed
-is `W(A⁺)[1 / π, 1 / [ϖ]]` by `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`,
-so `B_[r,s]` is the ring of functions on the annulus with exponents in `[r, s]` of the relative
-period domain of `Spa(A, A⁺)`. The definition does not involve `ϖ` or `A⁺`. For the
-`p`-typical interval rings over a perfect field (`TauCeti.WittVector.IntervalRing`), the endpoints
-are the radii `c ^ (1 / r)` and `c ^ (1 / s)` instead of the exponents; see
+is `W(A⁺)[1 / π, 1 / [ϖ]]` by `TauCeti.RamifiedWittVector.isLocalizationAway_intervalLocalization`
+in `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Integral`, so `B_[r,s]` is the ring of
+functions on the annulus with exponents in `[r, s]` of the relative period domain of `Spa(A, A⁺)`.
+The definition does not involve `ϖ` or `A⁺`. For the `p`-typical interval rings over a perfect
+field (`TauCeti.WittVector.IntervalRing`), the endpoints are the radii `c ^ (1 / r)` and
+`c ^ (1 / s)` instead of the exponents; see
 `TauCeti.RamifiedWittVector.gaussNorm_eq_gaussValuation_rpow_inv_rpow`.
 
 The completion is taken from *bounded* vectors, not from all vectors for which `|x|_r` and `|x|_s`
@@ -50,8 +54,10 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.IntervalLocalization`: the bounded ramified Witt vectors with `π`
   inverted, seminormed by the maximum of the Gauss norms for the exponents `r` and `s`.
 * `TauCeti.RamifiedWittVector.IntervalRing`: the interval ring `B_[r,s]`, its completion.
-* `TauCeti.RamifiedWittVector.toIntervalRing`: the map `W(A⁺) → B_[r,s]` for a subalgebra `A⁺` of
-  `{f ≤ 1}`. It factors through `TauCeti.RamifiedWittVector.toIntervalLocalization`.
+* `TauCeti.RamifiedWittVector.toIntervalRing`: the map `W_π(R) → B_[r,s]` for an `O`-algebra `R`
+  whose image in `A` lies in `{f ≤ 1}`, for instance a subalgebra `A⁺` of `{f ≤ 1}`. It factors
+  through `TauCeti.RamifiedWittVector.toIntervalLocalization`.
+* `TauCeti.RamifiedWittVector.awayToIntervalRing`: its extension `W_π(R)[1 / π] → B_[r,s]`.
 * `TauCeti.RamifiedWittVector.intervalRingUniformizer`: the uniformizer `π` as a unit of `B_[r,s]`.
 
 ## Main results
@@ -60,6 +66,8 @@ uniform and its power-bounded elements form the unit ball.
   vectors.
 * `TauCeti.RamifiedWittVector.exists_algebraMap_self_pow_mul_coe_eq`: the elements of the dense
   subring are bounded vectors divided by powers of `π`.
+* `TauCeti.RamifiedWittVector.exists_norm_algebraMap_self_pow_mul_sub_sum_lt`: finite sums of
+  elements `V ^ k [x_k]`, divided by powers of `π`, are dense, for every `A`.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing_le_one`: `‖a‖ ≤ 1` for `a : O`;
   `TauCeti.RamifiedWittVector.algebraMap_intervalRing_eq_zero_or_isUnit`: `a` is zero or invertible
   in `B_[r,s]`.
@@ -67,8 +75,12 @@ uniform and its power-bounded elements form the unit ball.
   `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
   integers `n`; `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_smul`: the same for
   bounded actions of `B_[r,s]` on seminormed groups, for instance on vectors.
+* `TauCeti.RamifiedWittVector.norm_self_smul_pi_intervalRing`: `‖π v‖ = c ‖v‖`, and
+  `TauCeti.RamifiedWittVector.norm_smul_pi_intervalRing_le`: `‖a v‖ ≤ ‖v‖` for `a : O`, for the
+  maximum norm of a vector `v` over `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
+* `TauCeti.RamifiedWittVector.subsingleton_intervalRing`: `B_[r,s]` is zero if `f(1) = 0`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
@@ -78,10 +90,14 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.coe_powerBoundedSubring_intervalRing`,
   `TauCeti.RamifiedWittVector.isUniform_intervalRing`: the power-bounded subring is the unit ball,
   and `B_[r,s]` is uniform.
-* `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W(A⁺)` lies in the unit
+* `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W_π(R)` lies in the unit
   ball.
+* `TauCeti.RamifiedWittVector.continuous_toIntervalRing`: the map `W_π(R) → B_[r,s]` is continuous
+  for the `(π, [ϖ])`-adic topology if `f(ϖ) < 1`.
 * `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
   first `n` coordinates vanish has norm at most `c ^ n`.
+* `TauCeti.RamifiedWittVector.toIntervalRing_injective`: `W_π(R)` embeds into `B_[r,s]` if only
+  `0 ∈ R` has an image in `A` at which `f` vanishes.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 
@@ -99,6 +115,7 @@ public section
 namespace TauCeti.RamifiedWittVector
 
 open _root_.IsLocalRing UniformSpace TauCeti.Huber
+open scoped NNReal
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -278,6 +295,13 @@ theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤
   rw [IsScalarTower.algebraMap_apply O Wᵇ B, norm_algebraMap_intervalRing]
   exact max_le (key hr) (key hs)
 
+/-- The topology of `B_[r,s]` is linear over `O`: the open balls about zero are `O`-submodules. -/
+instance : IsLinearTopology O B :=
+  isLinearTopology_of_norm_smul_le fun a x ↦ by
+    rw [Algebra.smul_def]
+    exact (norm_mul_le _ _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) (norm_algebraMap_intervalRing_le_one a))
+
 /-- Multiplication by `π` multiplies the norm of `B_[r,s]` by `c`. -/
 @[simp]
 theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x‖ = c * ‖x‖ := by
@@ -293,9 +317,57 @@ theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
   RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
     (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
 
+variable {hpow hπ hc hr hs} in
+/-- **Truncated expansions are dense** in `B_[r,s]`: every element is arbitrarily close to a finite
+sum of elements `V ^ k [x_k]`, divided by a power of `π`. Here `A` need not be perfect. -/
+theorem exists_norm_algebraMap_self_pow_mul_sub_sum_lt (b : B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (N n : ℕ) (x : ℕ → A), ‖algebraMap O B π ^ N * b - algebraMap Wᵇ B (∑ k ∈ Finset.range n,
+      (boundedVerschiebung _ _ hπ ^ k) (boundedTeichmuller _ _ hπ (x k)))‖ < c ^ N * ε := by
+  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
+  obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
+  rw [dist_eq_norm] at hy
+  have hcN := pow_pos hc.1 N
+  -- Truncate the expansion of `x`, with an error that is small after division by `π ^ N`.
+  obtain ⟨n, hn⟩ := exists_mul_pow_lt
+    (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
+  obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
+  refine ⟨N, n, (x : W A).coeff, ?_⟩
+  rw [← sub_add_sub_cancel _ (algebraMap O B π ^ N * (y : B)), ← mul_sub, hxy, ← map_sub,
+    sub_eq_of_eq_add' hxz.symm]
+  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
+  · rw [norm_algebraMap_self_pow_mul_intervalRing]
+    gcongr
+  rw [norm_algebraMap_intervalRing]
+  calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
+      ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
+        rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
+        exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
+    _ < c ^ N * ε := by rwa [mul_comm]
+
 /-- **The norm of `B_[r,s]` is power-multiplicative.** -/
 theorem isPowMul_norm_intervalRing : IsPowMul (‖·‖ : B → ℝ) :=
   (IntervalLocalization.isPowMul_norm hpow hπ hc hr hs).completion
+
+variable {hpow hπ hc hr hs} in
+/-- Multiplication by `π` multiplies the maximum norm of a vector over `B_[r,s]` by `c`. -/
+@[simp]
+theorem norm_self_smul_pi_intervalRing {κ : Type*} [Fintype κ] (v : κ → B) :
+    ‖π • v‖ = c * ‖v‖ := by
+  lift c to ℝ≥0 using hc.1.le
+  have h (k : κ) : ‖(π • v) k‖₊ = c * ‖v k‖₊ := NNReal.eq <| by
+    simp [Algebra.smul_def, norm_algebraMap_self_mul_intervalRing]
+  rw [← coe_nnNorm, ← coe_nnNorm, Pi.nnNorm_def, Pi.nnNorm_def, ← NNReal.coe_mul,
+    NNReal.mul_finset_sup]
+  simp only [h]
+
+variable {hpow hπ hc hr hs} in
+/-- Scalars in `O` do not increase the maximum norm of a vector over `B_[r,s]`. -/
+theorem norm_smul_pi_intervalRing_le {κ : Type*} [Fintype κ] (a : O) (v : κ → B) :
+    ‖a • v‖ ≤ ‖v‖ :=
+  (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ by
+    rw [Pi.smul_apply, Algebra.smul_def]
+    exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _)
+      (norm_algebraMap_intervalRing_le_one a)).trans (norm_le_pi_norm _ k))
 
 /-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
 vectors. -/
@@ -434,6 +506,13 @@ theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
 
+/-- If `f(1) = 0`, that is `f = 0`, the interval ring is zero. -/
+theorem subsingleton_intervalRing (h : f 1 = 0) : Subsingleton B := by
+  have h1 := norm_teichmuller_intervalRing hpow hπ hc hr hs 1
+  rw [map_one, map_one, h, Real.zero_rpow hr.ne', Real.zero_rpow hs.ne', max_self,
+    norm_eq_zero] at h1
+  exact subsingleton_of_zero_eq_one h1.symm
+
 /-- The norm in `B_[r,s]` of `V ^ n [a]`, which is `πⁿ` times the Teichmüller representative of the
 `qⁿ`-th root of `a` if `A` is perfect. -/
 theorem norm_verschiebung_pow_teichmuller_intervalRing (n : ℕ) (a : A) :
@@ -498,98 +577,173 @@ example : IsTateRing B := inferInstance
 
 section Integral
 
-variable {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1)
+variable {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
+  (hR : ∀ a, f (algebraMap R A a) ≤ 1)
 
 local notation "L" => IntervalLocalization hpow hπ hc hr hs
 
-/-- **The map `W(A⁺) → B_[r,s]`** for a subalgebra `A⁺` of `{f ≤ 1}`, for instance the ring of
-integral elements of a perfectoid Tate pair. -/
-noncomputable def toIntervalRing : W A' →ₐ[O] B :=
-  (IsScalarTower.toAlgHom O Wᵇ B).comp (mapBounded _ _ hπ hA')
+/-- **The map `W_π(R) → B_[r,s]`** to the interval ring of an `R`-algebra `A`, for a seminorm `f` of
+`A` which is at most `1` on the image of `R`. For instance, `R` can be the ring of integral elements
+of a perfectoid Tate pair. -/
+noncomputable def toIntervalRing : W R →ₐ[O] B :=
+  (IsScalarTower.toAlgHom O Wᵇ B).comp (mapBounded _ hπ hR)
 
-theorem toIntervalRing_apply (x : W A') :
-    toIntervalRing hpow hπ hc hr hs hA' x = algebraMap Wᵇ B (mapBounded _ _ hπ hA' x) :=
+theorem toIntervalRing_apply (x : W R) :
+    toIntervalRing hpow hπ hc hr hs hR x = algebraMap Wᵇ B (mapBounded _ hπ hR x) :=
   (rfl)
 
 @[simp]
-theorem toIntervalRing_teichmuller (a : A') :
-    toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) =
-      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ (a : A)) := by
+theorem toIntervalRing_teichmuller (a : R) :
+    toIntervalRing hpow hπ hc hr hs hR (teichmuller a) =
+      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ (algebraMap R A a)) := by
   rw [toIntervalRing_apply, mapBounded_teichmuller]
 
-/-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible. -/
+/-- **The map `W_π(R)[1 / π] → B_[r,s]`** that extends `toIntervalRing`. -/
+noncomputable def awayToIntervalRing : Localization.Away (algebraMap O (W R) π) →ₐ[O] B :=
+  IsLocalization.Away.liftAlgHom (algebraMap O (W R) π)
+    (f := toIntervalRing hpow hπ hc hr hs hR) <| by
+      rw [AlgHom.commutes]
+      exact (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit
+
+/-- The map `W_π(R)[1 / π] → B_[r,s]` extends the map `W_π(R) → B_[r,s]`. -/
 @[simp]
-theorem toIntervalRing_map_inclusion {A₁ : Subalgebra O A} (hle : A₁ ≤ A')
-    (x : RamifiedWittVector π A₁) :
-    toIntervalRing hpow hπ hc hr hs hA' (map (Subalgebra.inclusion hle) x) =
-      toIntervalRing hpow hπ hc hr hs (fun a ha ↦ hA' a (hle ha)) x := by
-  rw [toIntervalRing_apply, toIntervalRing_apply]
-  congr 1
-  ext n
-  simp
+theorem awayToIntervalRing_algebraMap (x : W R) :
+    awayToIntervalRing hpow hπ hc hr hs hR (algebraMap (W R) _ x) =
+      toIntervalRing hpow hπ hc hr hs hR x := by
+  simp [awayToIntervalRing]
 
-/-- The map from `W(A⁺)` to the bounded vectors with `π` inverted, whose completion is `B_[r,s]`. -/
-noncomputable def toIntervalLocalization : W A' →ₐ[O] L :=
-  (IsScalarTower.toAlgHom O Wᵇ L).comp (mapBounded _ _ hπ hA')
+/-- The map from `W_π(R)` to the bounded vectors with `π` inverted, whose completion is
+`B_[r,s]`. -/
+noncomputable def toIntervalLocalization : W R →ₐ[O] L :=
+  (IsScalarTower.toAlgHom O Wᵇ L).comp (mapBounded _ hπ hR)
 
-theorem toIntervalLocalization_apply (x : W A') :
-    toIntervalLocalization hpow hπ hc hr hs hA' x = algebraMap Wᵇ L (mapBounded _ _ hπ hA' x) :=
+theorem toIntervalLocalization_apply (x : W R) :
+    toIntervalLocalization hpow hπ hc hr hs hR x = algebraMap Wᵇ L (mapBounded _ hπ hR x) :=
   (rfl)
 
 @[simp]
-theorem toIntervalLocalization_teichmuller (a : A') :
-    toIntervalLocalization hpow hπ hc hr hs hA' (teichmuller a) =
-      algebraMap Wᵇ L (boundedTeichmuller _ _ hπ (a : A)) := by
+theorem toIntervalLocalization_teichmuller (a : R) :
+    toIntervalLocalization hpow hπ hc hr hs hR (teichmuller a) =
+      algebraMap Wᵇ L (boundedTeichmuller _ _ hπ (algebraMap R A a)) := by
   rw [toIntervalLocalization_apply, mapBounded_teichmuller]
 
-/-- The map `W(A⁺) → B_[r,s]` factors through the bounded vectors with `π` inverted. -/
+/-- The map `W_π(R) → B_[r,s]` factors through the bounded vectors with `π` inverted. -/
 @[simp]
-theorem coe_toIntervalLocalization (x : W A') :
-    (toIntervalLocalization hpow hπ hc hr hs hA' x : B) =
-      toIntervalRing hpow hπ hc hr hs hA' x := by
+theorem coe_toIntervalLocalization (x : W R) :
+    (toIntervalLocalization hpow hπ hc hr hs hR x : B) =
+      toIntervalRing hpow hπ hc hr hs hR x := by
   rw [toIntervalLocalization_apply, toIntervalRing_apply, Completion.algebraMap_def]
 
 /-- The image of `V ^ n x` in `B_[r,s]` has norm at most `c ^ n`. -/
-theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W A') :
-    ‖toIntervalRing hpow hπ hc hr hs hA' ((verschiebung ^ n) x)‖ ≤ c ^ n := by
-  have h {ρ : ℝ} (hρ : 0 < ρ) : gaussNorm f c ρ (map A'.val ((verschiebung ^ n) x)) ≤ c ^ n := by
+theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W R) :
+    ‖toIntervalRing hpow hπ hc hr hs hR ((verschiebung ^ n) x)‖ ≤ c ^ n := by
+  have h {ρ : ℝ} (hρ : 0 < ρ) :
+      gaussNorm f c ρ (map (IsScalarTower.toAlgHom O R A) ((verschiebung ^ n) x)) ≤ c ^ n := by
     rw [map_verschiebung_pow, gaussNorm_verschiebung_pow hc.1.le hρ, gaussNorm_map]
     exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) <|
-      gaussNorm_le_one_of_forall_le_one (fun _ ↦ apply_nonneg f _)
-        (fun a : A' ↦ hA' a a.property) hc.1.le hc.2.le (by positivity) x
+      gaussNorm_le_one_of_forall_le_one (fun _ ↦ apply_nonneg f _) hR hc.1.le hc.2.le
+        (by positivity) x
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, coe_mapBounded]
   exact max_le (h hr) (h hs)
 
 /-- The image in `B_[r,s]` of a Witt vector whose first `n` coordinates vanish has norm at most
 `c ^ n`. -/
-theorem _root_.IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero {n : ℕ} {x : W A'}
+theorem _root_.IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero {n : ℕ} {x : W R}
     (hx : ∀ i < n, x.coeff i = 0) :
-    ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ c ^ n := by
+    ‖toIntervalRing hpow hπ hc hr hs hR x‖ ≤ c ^ n := by
   obtain ⟨y, rfl⟩ := (truncate_eq_zero_iff_exists_verschiebung_pow n x).1
     ((mem_ker_truncate x).2 hx)
-  exact norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' n y
+  exact norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hR n y
 
-/-- The image of `W(A⁺)` lies in the unit ball of `B_[r,s]`, which is the subring of power-bounded
+/-- The image of `W_π(R)` lies in the unit ball of `B_[r,s]`, which is the subring of power-bounded
 elements by `coe_powerBoundedSubring_intervalRing`. -/
-theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
-  simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 0 x
+theorem norm_toIntervalRing_le_one (x : W R) : ‖toIntervalRing hpow hπ hc hr hs hR x‖ ≤ 1 := by
+  simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hR 0 x
 
-/-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
-ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power
-of `π`, and an integral one after further multiplication by the same power of `[ϖ]`. -/
+/-- If only `0 ∈ R` has an image in `A` at which `f` vanishes, then `W_π(R)` embeds into
+`B_[r,s]`. -/
+theorem toIntervalRing_injective (hdef : ∀ a, f (algebraMap R A a) = 0 → a = 0) :
+    Function.Injective (toIntervalRing hpow hπ hc hr hs hR) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  rw [← norm_eq_zero, toIntervalRing_apply, norm_algebraMap_intervalRing] at hx
+  have h0 := (gaussNorm_eq_zero_iff_forall hc.1 hr (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ
+    (mapBounded _ hπ hR x).property hc.1.le hc.2.le hr.le)).1
+      (((le_max_left _ _).trans hx.le).antisymm (gaussNorm_nonneg (apply_nonneg f) _))
+  ext n
+  simpa using hdef _ (by simpa using h0 n)
+
+/-- The map `W_π(R) → B_[r,s]` sends `V ^ n [a]` to `V ^ n [a]`. -/
+@[simp]
+theorem toIntervalRing_verschiebung_pow_teichmuller (n : ℕ) (a : R) :
+    toIntervalRing hpow hπ hc hr hs hR ((verschiebung ^ n) (teichmuller a)) = algebraMap Wᵇ B
+      ((boundedVerschiebung _ _ hπ ^ n) (boundedTeichmuller _ _ hπ (algebraMap R A a))) := by
+  rw [toIntervalRing_apply, mapBounded_verschiebung_pow, mapBounded_teichmuller]
+
+/-- **The map `W_π(R) → B_[r,s]` is continuous** for the `(π, [ϖ])`-adic topology if `f ϖ < 1`. -/
+theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
+    (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
+    (hϖ : f (algebraMap R A ϖ) < 1) : Continuous (toIntervalRing hpow hπ hc hr hs hR) := by
+  have hπB := isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
+  -- the image lies in the power-bounded subring, which is a ring of definition
+  let P := PairOfDefinition.ofIsPseudoUniformizer (powerBoundedSubring B)
+    (isOpen_powerBoundedSubring B) IsUniform.isBounded_powerBoundedSubring hπB
+    (mem_powerBoundedSubring.2 (.of_isTopologicallyNilpotent hπB.isTopologicallyNilpotent))
+  let g : W R →+* P.ringOfDefinition :=
+    (toIntervalRing hpow hπ hc hr hs hR).toRingHom.codRestrict _ fun x ↦ by
+      simpa [P, isPowerBounded_iff_norm_le_one_intervalRing] using
+        norm_toIntervalRing_le_one hpow hπ hc hr hs hR x
+  have hg (x : W R) : (g x : B) = toIntervalRing hpow hπ hc hr hs hR x := by simp [g]
+  refine (continuous_subtypeVal.comp <| hI.continuous_of_map_le_radical P.isAdic_idealOfDefinition
+    (Submodule.fg_span (by simp)) (f := g) ?_).congr hg
+  -- so it suffices that `π` and `[ϖ]` are topologically nilpotent in `B_[r,s]`
+  simp only [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff,
+    Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_comap,
+    P.mem_radical_idealOfDefinition_iff, hg, AlgHom.commutes, toIntervalRing_teichmuller]
+  refine ⟨hπB.isTopologicallyNilpotent, tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_⟩
+  rw [norm_teichmuller_intervalRing]
+  exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr)
+    (Real.rpow_lt_one (apply_nonneg f _) hϖ hs)
+
+/-- **Denominators.** Suppose that the image of `R` in `A` contains `{f < δ}` for some `δ > 0`, and
+let `f(ϖ) < 1`. Every element of the ring of bounded vectors with `π` inverted becomes a bounded
+vector after multiplication by a power of `π`, and the image of an element of `W_π(R)` after further
+multiplication by the same power of `[ϖ]`. Here `ϖ` need not come from `R`. -/
 theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    (hA'' : ∀ a, f a < 1 → a ∈ A') {ϖ : A} (h1 : f ϖ < 1) (l : L) :
-    ∃ (n : ℕ) (y : Wᵇ) (w : W A'), algebraMap O L π ^ n * l = algebraMap Wᵇ L y ∧
-      boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ _ hπ hA' w := by
+    {δ : ℝ} (hδ : 0 < δ) (hR' : ∀ a, f a < δ → a ∈ (algebraMap R A).range) {ϖ : A} (h1 : f ϖ < 1)
+    (l : L) :
+    ∃ (n : ℕ) (y : Wᵇ) (w : W R), algebraMap O L π ^ n * l = algebraMap Wᵇ L y ∧
+      boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ hπ hR w := by
   obtain ⟨m, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) l
-  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ _ hπ hA' hA'' h1 y
+  -- `[ϖ]` need not come from `W_π(R)`, so clear the denominators of `[ϖ] ^ m y` instead of `y`
+  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ hπ hR hδ hR' h1
+    (boundedTeichmuller _ _ hπ ϖ ^ m * y)
   rw [← IsScalarTower.algebraMap_apply O Wᵇ L] at hy
-  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y,
-    algebraMap O _ π ^ n * teichmuller ⟨ϖ, hA'' ϖ h1⟩ ^ m * w, ?_, ?_⟩
+  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y, algebraMap O _ π ^ n * w, ?_, ?_⟩
   · simp only [map_mul, map_pow, ← hy, ← IsScalarTower.algebraMap_apply O Wᵇ L]
     ring
-  · simp only [map_mul, map_pow, ← hw, mapBounded_teichmuller, AlgHom.commutes]
+  · simp only [map_mul, map_pow, ← hw, AlgHom.commutes]
     ring
+
+/-- **The maps `W_π(R) → B_[r,s]` for different `R` are compatible**: if `g : R → R'` is a
+homomorphism of `O`-algebras over `A`, the map from `W_π(R')` restricts along `g` to the map from
+`W_π(R)`. -/
+theorem toIntervalRing_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A]
+    [IsScalarTower O R' A] (hR' : ∀ a, f (algebraMap R' A a) ≤ 1) (g : R →ₐ[O] R')
+    (h : ∀ a, algebraMap R' A (g a) = algebraMap R A a) (x : W R) :
+    toIntervalRing hpow hπ hc hr hs hR' (map g x) =
+      toIntervalRing hpow hπ hc hr hs (fun a ↦ h a ▸ hR' (g a)) x := by
+  rw [toIntervalRing_apply, toIntervalRing_apply, mapBounded_map _ hπ hR' g h]
+
+/-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible: the case of
+`toIntervalRing_map` for an inclusion `A₁ ≤ A'` of subalgebras. -/
+-- Stated separately because `simp` does not find the compatibility with the maps to `A`.
+@[simp]
+theorem toIntervalRing_map_inclusion {A₁ A' : Subalgebra O A}
+    (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) (hle : A₁ ≤ A') (x : RamifiedWittVector π A₁) :
+    toIntervalRing hpow hπ hc hr hs hA' (map (Subalgebra.inclusion hle) x) =
+      toIntervalRing hpow hπ hc hr hs
+        (fun a ↦ by simpa using hA' (Subalgebra.inclusion hle a)) x :=
+  toIntervalRing_map hpow hπ hc hr hs hA' (Subalgebra.inclusion hle) (fun _ ↦ by simp) x
 
 end Integral
 

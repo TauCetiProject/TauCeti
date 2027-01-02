@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.SkewOrthogonal
 public import TauCeti.Probability.Pfaffian.Ensemble
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
+import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 
 /-!
@@ -39,6 +40,9 @@ the kernel, which is the normalization in which the kernel has a scaling limit.
 
 ## Main results
 
+* `TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_hermiteBetaEnsemble`: the Pfaffians of a
+  Pfaffian projection kernel of rank `n` are consistent densities of the ensemble of `n` particles
+  if the Pfaffian at `n` points is `n!` times the density and the Pfaffians at more points vanish.
 * `TauCeti.Probability.kernelPfaffian_goeKernel`: the density is `pf [K(xᵢ, xⱼ)] / (2m)!`.
 * `TauCeti.Probability.isConsistentDensity_hermiteBetaEnsemble_one`,
   `TauCeti.Probability.sum_map_comp_hermiteBetaEnsemble_one`: the correlation functions.
@@ -46,6 +50,15 @@ the kernel, which is the normalization in which the kernel has a scaling limit.
 * `TauCeti.Probability.measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero`: gap
   probabilities.
 * `TauCeti.Probability.goeKernel_apply_zero_one` and its companions: the entries of the kernel.
+* `TauCeti.Probability.hasDerivAt_goeKernel_zero_one`,
+  `TauCeti.Probability.hasDerivAt_goeRescaledKernel_zero_one`: the upper left entry of the kernel,
+  and of the rescaled kernel, is the derivative of the upper right one in the second variable.
+* `TauCeti.Probability.goeKernel_apply_one_one_eq_integral`: the lower right entry of the kernel is
+  a primitive of the upper right one in the first variable, minus `sign(x - y) / 2`.
+* `TauCeti.Probability.goeRescaledKernel_apply_one_one_eq_integral`: the same for the rescaled
+  kernel with step `h`, where the subtracted term is `sign(h (x - y)) / 2`.
+* `TauCeti.Probability.exists_forall_norm_goeRescaledKernel_le`: the rescaled kernel is bounded on
+  compact sets.
 * `TauCeti.Probability.kernelPfaffian_goeRescaledKernel`: the Pfaffians of the rescaled kernel.
 
 ## References
@@ -63,7 +76,7 @@ public section
 noncomputable section
 
 open MeasureTheory Matrix Real
-open scoped ENNReal Nat
+open scoped Nat
 
 namespace TauCeti.Probability
 
@@ -139,6 +152,25 @@ theorem goeKernel_apply_one_one_eq_integral (m : ℕ) (x y : ℝ) :
       (∫ t in y..x, goeKernel m t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
   rw [goeKernel_def, skewHermiteKernel_apply_one_one_eq_integral]
 
+/-- **The upper left entry of the GOE kernel is the derivative of the upper right one** in the
+second variable. -/
+theorem hasDerivAt_goeKernel_zero_one (m : ℕ) (x y : ℝ) :
+    HasDerivAt (fun y ↦ goeKernel m x y 0 1) (goeKernel m x y 0 0) y := by
+  rw [goeKernel_def]
+  exact hasDerivAt_skewHermiteKernel_zero_one _ m x y
+
+/-- The upper right entry of the GOE kernel is continuous. -/
+theorem continuous_goeKernel_zero_one (m : ℕ) :
+    Continuous fun p : ℝ × ℝ ↦ goeKernel m p.1 p.2 0 1 := by
+  rw [goeKernel_def]
+  exact continuous_skewHermiteKernel_zero_one _ m
+
+/-- The upper left entry of the GOE kernel is continuous. -/
+theorem continuous_goeKernel_zero_zero (m : ℕ) :
+    Continuous fun p : ℝ × ℝ ↦ goeKernel m p.1 p.2 0 0 := by
+  rw [goeKernel_def]
+  exact continuous_skewHermiteKernel_zero_zero _ m
+
 /-- The GOE kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
 theorem goeKernel_transpose (m : ℕ) (x y : ℝ) : (goeKernel m y x)ᵀ = -goeKernel m x y := by
   rw [goeKernel_def, skewHermiteKernel_transpose]
@@ -166,41 +198,41 @@ theorem kernelPfaffian_goeKernel_eq_zero_of_lt (hk : 2 * m < k) (x : Fin k → �
 density times `(2m)!` is the Pfaffian `pf [K(xᵢ, xⱼ)]` of the GOE kernel. -/
 theorem kernelPfaffian_goeKernel (m : ℕ) (x : Fin (2 * m) → ℝ) :
     kernelPfaffian (goeKernel m) x = (2 * m)! * hermiteBetaPDFReal 1 (2 * m) x := by
-  -- The Pfaffian is a multiple of the density.
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, ∀ x : Fin (2 * m) → ℝ,
-      kernelPfaffian (goeKernel m) x = b * hermiteBetaPDFReal 1 (2 * m) x := by
-    obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq √((2 * m : ℕ) / 2) m
-    refine ⟨a * ((∏ i : Fin (2 * m), √(√((2 * m : ℕ) / 2)) / √((i : ℕ)! * √π)) *
-      ∏ j : Fin (2 * m), √(2 * m : ℕ) ^ (j : ℕ)) * hermiteBetaPartition 1 (2 * m), fun x ↦ ?_⟩
-    have he : ∏ j, rexp (-((2 * m : ℕ) * x j ^ 2 / 4)) =
-        rexp (-(1 * (2 * m : ℕ) / 4) * ∑ i, x i ^ 2) := by
-      rw [← exp_sum, Finset.mul_sum]
-      exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by ring)
-    have hdet := det_hermiteEnsembleFunction x
-    simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction] at hdet
-    rw [goeKernel_def, ha, hdet, he, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, rpow_one,
-      ← det_vandermonde_mul_pfaffian_of_sign_sub (even_two_mul m) x]
-    rw [mul_assoc (a * _) (hermiteBetaPartition 1 (2 * m)),
-      mul_inv_cancel_left₀ (hermiteBetaPartition_pos one_pos (2 * m)).ne']
-    ring
-  -- Gaudin's lemma for Pfaffians evaluates the total mass, which fixes the constant.
-  have hi : Integrable (fun x : Fin (2 * m) → ℝ ↦ kernelPfaffian (goeKernel m) x)
-      (Measure.pi fun _ ↦ volume) := by
-    simp_rw [hb, ← volume_pi]
-    exact (integrable_hermiteBetaPDFReal 1 (2 * m)).const_mul b
-  have h := (isPfaffianProjectionKernel_goeKernel m).integral_kernelPfaffian hi le_rfl
-  simp_rw [hb, ← volume_pi, integral_const_mul, integral_hermiteBetaPDFReal one_pos, mul_one,
-    Nat.descFactorial_self] at h
-  rw [hb, h]
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq √((2 * m : ℕ) / 2) m
+  -- The Pfaffian is a multiple of the density, and Gaudin's lemma fixes the constant.
+  have h := det_hermiteEnsembleFunction_mul_sign_det_vandermonde (n := 2 * m)
+  simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction] at h
+  exact (isPfaffianProjectionKernel_goeKernel m).kernelPfaffian_eq_factorial_mul
+    (by rw [← volume_pi, integral_hermiteBetaPDFReal one_pos])
+    (fun x ↦ by
+      rw [goeKernel_def, ha, pfaffian_of_sign_sub (even_two_mul m), mul_assoc, h, ← mul_assoc]) x
+
+/-- **Consistent densities from a Pfaffian projection kernel.** If the Pfaffian of a Pfaffian
+projection kernel `K` of rank `n` at `n` points is `n!` times the density of the Hermite beta
+ensemble of `n` particles and its Pfaffians at more points vanish, the ensemble has the consistent
+densities `pf [K(yᵢ, yⱼ)]`. This is the case of the Hermite density in
+`TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_withDensity`. -/
+theorem _root_.TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_hermiteBetaEnsemble {n : ℕ}
+    {β : ℝ} {K : ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ} (hK : IsPfaffianProjectionKernel K volume n)
+    (h0 : ∀ k > n, ∀ x : Fin k → ℝ, kernelPfaffian K x = 0)
+    (hpdf : ∀ x : Fin n → ℝ, kernelPfaffian K x = n ! * hermiteBetaPDFReal β n x) :
+    IsConsistentDensity (hermiteBetaEnsemble β n) volume
+      fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y) := by
+  rw [hermiteBetaEnsemble_def, volume_pi]
+  simp only [funext (hermiteBetaPDF_def β n)]
+  exact IsPfaffianProjectionKernel.isConsistentDensity_withDensity
+    (by rwa [Fintype.card_fin]) (by rwa [Fintype.card_fin])
+    (integrable_hermiteBetaPDFReal β n).aestronglyMeasurable.aemeasurable
+    (hermiteBetaPDFReal_nonneg β n) (by rwa [Fintype.card_fin])
 
 /-- The Pfaffians of the GOE kernel are nonnegative. -/
 theorem kernelPfaffian_goeKernel_nonneg (m : ℕ) (y : Fin k → ℝ) :
-    0 ≤ kernelPfaffian (goeKernel m) y := by
-  rcases le_or_gt k (2 * m) with hk | hk
-  · exact (isPfaffianProjectionKernel_goeKernel m).kernelPfaffian_nonneg (fun x ↦ by
+    0 ≤ kernelPfaffian (goeKernel m) y :=
+  (isPfaffianProjectionKernel_goeKernel m).kernelPfaffian_nonneg_of_forall_gt
+    (fun x ↦ by
       rw [kernelPfaffian_goeKernel]
-      exact mul_nonneg (Nat.cast_nonneg _) (hermiteBetaPDFReal_nonneg 1 _ x)) hk y
-  · exact (kernelPfaffian_goeKernel_eq_zero_of_lt hk y).ge
+      exact mul_nonneg (Nat.cast_nonneg _) (hermiteBetaPDFReal_nonneg 1 _ x))
+    (fun _ hk ↦ kernelPfaffian_goeKernel_eq_zero_of_lt hk) y
 
 /-! ### Correlation functions and gap probabilities -/
 
@@ -208,21 +240,9 @@ theorem kernelPfaffian_goeKernel_nonneg (m : ℕ) (y : Fin k → ℝ) :
 `pf [K(yᵢ, yⱼ)]` for the GOE kernel `K`. -/
 theorem isConsistentDensity_hermiteBetaEnsemble_one (m : ℕ) :
     IsConsistentDensity (hermiteBetaEnsemble 1 (2 * m)) volume
-      fun _ y ↦ ENNReal.ofReal (kernelPfaffian (goeKernel m) y) := by
-  have hcard : Fintype.card (Fin (2 * m)) = 2 * m := Fintype.card_fin _
-  have h := (hcard.symm ▸ isPfaffianProjectionKernel_goeKernel m :
-    IsPfaffianProjectionKernel (goeKernel m) volume (Fintype.card (Fin (2 * m)))
-    ).isConsistentDensity (measurable_goeKernel m) (kernelPfaffian_goeKernel_nonneg m)
-    fun k hk x ↦ kernelPfaffian_goeKernel_eq_zero_of_lt (hcard ▸ hk) x
-  convert h using 1
-  have hf : ((2 * m)! : ℝ≥0∞) ≠ 0 := by exact_mod_cast (2 * m).factorial_ne_zero
-  rw [hcard, hermiteBetaEnsemble_def, ← volume_pi, ← withDensity_smul _
-    (measurable_kernelPfaffian (measurable_goeKernel m)).ennreal_ofReal]
-  congr 1
-  funext x
-  rw [Pi.smul_apply, smul_eq_mul, kernelPfaffian_goeKernel, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-    ENNReal.ofReal_natCast, ENNReal.inv_mul_cancel_left hf (ENNReal.natCast_ne_top _),
-    hermiteBetaPDF_def]
+      fun _ y ↦ ENNReal.ofReal (kernelPfaffian (goeKernel m) y) :=
+  (isPfaffianProjectionKernel_goeKernel m).isConsistentDensity_hermiteBetaEnsemble
+    (fun _ hk ↦ kernelPfaffian_goeKernel_eq_zero_of_lt hk) (kernelPfaffian_goeKernel m)
 
 /-- **The correlation functions of the Hermite ensemble at `β = 1` are Pfaffians.** For `2m`
 particles, the sum over the injective choices `a` of `k` labels of the laws of the particles
@@ -277,6 +297,81 @@ theorem goeRescaledKernel_transpose (m : ℕ) (a h x y : ℝ) :
     (goeRescaledKernel m a h y x)ᵀ = -goeRescaledKernel m a h x y := by
   simp only [goeRescaledKernel_def, transpose_mul, diagonal_transpose, goeKernel_transpose,
     Matrix.mul_assoc, Matrix.mul_neg, Matrix.neg_mul]
+
+/-- The lower left entry of the rescaled GOE kernel is the negative of the upper right one with the
+variables exchanged. -/
+@[simp]
+theorem goeRescaledKernel_apply_one_zero (m : ℕ) (a h x y : ℝ) :
+    goeRescaledKernel m a h x y 1 0 = -goeRescaledKernel m a h y x 0 1 := by
+  have := congrFun₂ (goeRescaledKernel_transpose m a h x y) 1 0
+  rw [transpose_apply, Matrix.neg_apply] at this
+  rw [this, neg_neg]
+
+/-- The upper left entry of the rescaled GOE kernel is the derivative of the upper right one in the
+second variable. -/
+theorem hasDerivAt_goeRescaledKernel_zero_one (m : ℕ) (a h x y : ℝ) :
+    HasDerivAt (fun y ↦ goeRescaledKernel m a h x y 0 1) (goeRescaledKernel m a h x y 0 0) y := by
+  simp only [goeRescaledKernel_apply, cons_val_zero, cons_val_one, mul_one]
+  refine ((hasDerivAt_goeKernel_zero_one m (a + h * x) (a + h * y)).comp_const_add_mul.const_mul
+    h).congr_deriv ?_
+  simp only [smul_eq_mul]
+  ring
+
+/-- The upper right entry of the rescaled GOE kernel is continuous. -/
+theorem continuous_goeRescaledKernel_zero_one (m : ℕ) (a h : ℝ) :
+    Continuous fun p : ℝ × ℝ ↦ goeRescaledKernel m a h p.1 p.2 0 1 := by
+  simp only [goeRescaledKernel_apply]
+  exact (((continuous_goeKernel_zero_one m).comp (f := fun p : ℝ × ℝ ↦ (a + h * p.1, a + h * p.2))
+    (by fun_prop)).const_mul _).mul_const _
+
+/-- The upper left entry of the rescaled GOE kernel is continuous. -/
+theorem continuous_goeRescaledKernel_zero_zero (m : ℕ) (a h : ℝ) :
+    Continuous fun p : ℝ × ℝ ↦ goeRescaledKernel m a h p.1 p.2 0 0 := by
+  simp only [goeRescaledKernel_apply]
+  exact (((continuous_goeKernel_zero_zero m).comp (f := fun p : ℝ × ℝ ↦ (a + h * p.1, a + h * p.2))
+    (by fun_prop)).const_mul _).mul_const _
+
+/-- **The lower right entry of the rescaled GOE kernel is a primitive of the upper right one** in
+the first variable, apart from its jump `-sign(h (x - y)) / 2` on the diagonal. The step `h` is an
+arbitrary real number; for `h > 0` the jump is `-sign(x - y) / 2`. -/
+theorem goeRescaledKernel_apply_one_one_eq_integral (m : ℕ) (a h x y : ℝ) :
+    goeRescaledKernel m a h x y 1 1 =
+      (∫ t in y..x, goeRescaledKernel m a h t y 0 1) - (SignType.sign (h * (x - y)) : ℝ) / 2 := by
+  simp only [goeRescaledKernel_apply, cons_val_zero, cons_val_one, mul_one, one_mul]
+  rw [goeKernel_apply_one_one_eq_integral, add_sub_add_left_eq_sub, ← mul_sub,
+    intervalIntegral.integral_const_mul]
+  exact congrArg (· - _) (intervalIntegral.smul_integral_comp_add_mul
+    (fun t ↦ goeKernel m t (a + h * y) 0 1) _ _).symm
+
+/-- The entries of the rescaled GOE kernel have a common bound on `[-R, R]²`, for every real step
+`h`. -/
+theorem exists_forall_norm_goeRescaledKernel_le (m : ℕ) (a h R : ℝ) :
+    ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R, ∀ σ τ,
+      ‖goeRescaledKernel m a h x y σ τ‖ ≤ C := by
+  suffices key : ∀ σ τ, ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R,
+      ‖goeRescaledKernel m a h x y σ τ‖ ≤ C by
+    choose C hC using key
+    obtain ⟨M, hM⟩ := Finite.exists_le fun p : Fin 2 × Fin 2 ↦ C p.1 p.2
+    exact ⟨M, fun x hx y hy σ τ ↦ (hC σ τ x hx y hy).trans (hM (σ, τ))⟩
+  intro σ τ
+  have hc {f : ℝ × ℝ → ℝ} (hf : Continuous f) :
+      ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R, ‖f (x, y)‖ ≤ C := by
+    obtain ⟨C, hC⟩ := ((isCompact_Icc (a := -R) (b := R)).prod
+      (isCompact_Icc (a := -R) (b := R))).exists_bound_of_continuousOn hf.continuousOn
+    exact ⟨C, fun x hx y hy ↦ hC (x, y) ⟨hx, hy⟩⟩
+  obtain ⟨C, hC⟩ := hc (continuous_goeRescaledKernel_zero_one m a h)
+  fin_cases σ <;> fin_cases τ
+  · exact hc (continuous_goeRescaledKernel_zero_zero m a h)
+  · exact ⟨C, hC⟩
+  · exact ⟨C, fun x hx y hy ↦ by simpa using hC y hy x hx⟩
+  · refine ⟨C * (2 * R) + 1 / 2, fun x hx y hy ↦ ?_⟩
+    simp only [Fin.mk_one, goeRescaledKernel_apply_one_one_eq_integral]
+    have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC x hx y hy)
+    refine (norm_sub_le _ _).trans (add_le_add ?_ (abs_sign_div_two_le _))
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
+      hC t (Set.uIcc_subset_Icc hy hx (Set.uIoc_subset_uIcc ht)) y hy).trans ?_
+    exact mul_le_mul_of_nonneg_left ((abs_sub _ _).trans
+      (by linarith [abs_le.2 hx, abs_le.2 hy])) hC0
 
 /-- The entries of the rescaled GOE kernel are measurable. -/
 theorem measurable_goeRescaledKernel (m : ℕ) (a h : ℝ) (σ τ : Fin 2) :

@@ -130,7 +130,7 @@ theorem exists_isSl2Triple_of_mem_adjointWeightSpace
     ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
       (Multiplicative.ofAdd (-M.characterEquiv (P.root i))),
       IsSl2Triple (M.torusVector (Algebra.linearMap ℤ k ∘ₗ P.coroot' i)) x y := by
-  have hα : M.characterEquiv (P.root i) ≠ 0 := by simpa using P.ne_zero i
+  have hα := M.characterEquiv_root_ne_zero i
   obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα hx hx₀
   obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
   have hh := T.eq_tangentVector_of_isSl2Triple hH

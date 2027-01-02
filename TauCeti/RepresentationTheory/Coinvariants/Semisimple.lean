@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
 
 import TauCeti.RepresentationTheory.Coinvariants
+import Mathlib.RepresentationTheory.Maschke
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -24,6 +28,10 @@ subrepresentation, and each vector `v` of an invariant complement of it is fixed
 `ρ g v - v` lies both in the complement and in the kernel. The sum is direct
 (`Representation.isCompl_invariants_coinvariantsKer`): the vectors `ρ g v - v` lie in every
 invariant complement of the fixed vectors.
+
+A representation of a finite `p`-group without nonzero fixed vectors has no nonzero coinvariants, in
+any characteristic (`Representation.coinvariantsKer_eq_top_of_isPGroup`): it is semisimple if `p` is
+invertible, and zero otherwise.
 
 For a representation preserving a form, the vectors `ρ g v - v` are orthogonal to the fixed vectors,
 so this splitting is what decomposes a stable subspace along the fixed vectors, as for the fixed
@@ -67,5 +75,20 @@ theorem isCompl_invariants_coinvariantsKer [ρ.IsSemisimpleRepresentation] :
   obtain ⟨a, ha, d, hd, rfl⟩ := Submodule.mem_sup.mp (hD'.sup_eq_top ▸ Submodule.mem_top (x := v))
   have ha' : ρ g a = a := (mem_invariants ρ a).mp ha g
   simpa [ha'] using sub_mem (D.apply_mem_toSubmodule g hd) hd
+
+/-- **A representation of a finite `p`-group without nonzero fixed vectors has no nonzero
+coinvariants.** There is no condition on the characteristic of the field: in characteristic `p` such
+a representation is zero. -/
+theorem coinvariantsKer_eq_top_of_isPGroup [Finite G] {p : ℕ} [Fact p.Prime] (hG : IsPGroup p G)
+    (h : ρ.invariants = ⊥) : Coinvariants.ker ρ = ⊤ := by
+  by_cases hp : (p : k) = 0
+  · have := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
+    have : Subsingleton V := not_nontrivial_iff_subsingleton.mp fun _ ↦
+      ρ.invariants_ne_bot_of_forall_pow_eq_one p (hG.exists_pow_pow_eq_one_map ρ) h
+    exact Subsingleton.elim _ _
+  · obtain ⟨n, hn⟩ := hG.exists_card_eq
+    have : NeZero (Nat.card G : k) := ⟨by rw [hn, Nat.cast_pow]; exact pow_ne_zero n hp⟩
+    have hsup := ρ.invariants_sup_coinvariantsKer_eq_top
+    rwa [h, bot_sup_eq] at hsup
 
 end Representation
