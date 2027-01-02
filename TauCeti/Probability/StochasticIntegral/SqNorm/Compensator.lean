@@ -194,7 +194,7 @@ theorem martingale_norm_sq_integral_sub_sqNormIntegral (hB : ∀ e x, ‖B e x�
     V.isStronglyPredictable.isStronglyProgressive fun _ _ hst _ hS ↦
       V.setLIntegral_eNorm_integral_sub_sq_eq hM hB (fun _ v _ huv _ _ hF ↦
         hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc huv (hM_two v) hF)
-        hst ((hM_two _).sub (hM_two _)) hS
+        hst hS
 
 /-- Let `M` be a Hilbert-valued martingale with square-integrable values and let `A` be a process
 with nondecreasing right-continuous paths such that `‖M‖² - A` is a martingale. For a simple process
@@ -214,7 +214,7 @@ theorem submartingale_mul_sqNormIntegral_sub_norm_sq_integral :
   · rw [ENNReal.ofReal_pow (norm_nonneg B), ofReal_norm]
     exact V.setLIntegral_eNorm_integral_sub_sq_le hM (fun _ v _ huv _ _ hF ↦
       (hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc huv (hM_two v) hF).ge)
-      hst ((hM_two _).sub (hM_two _)) hS
+      hst hS
 
 /-- Let `M` be a Hilbert-valued martingale with square-integrable values and let `A` be a process
 with nondecreasing right-continuous paths such that `‖M‖² - A` is a martingale. Let `V` be a simple

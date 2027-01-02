@@ -33,8 +33,9 @@ The estimates are the limits of those for simple processes in
 
 * `MeasureTheory.Martingale.setLIntegral_eNorm_stochIntegral_sub_sq_le`,
   `setLIntegral_eNorm_stochIntegral_sub_sq_eq`: the bound, and the isometry, for the increments of
-  `∫ B(V, dM)` over `(s, t]`, on an event `C` known at time `s`. The bound holds for every `V`, and
-  the isometry for `M`-integrable `V` which is square integrable for `ν` on `(s, t] × C`.
+  `∫ B(V, dM)` over `(s, t]`, on an event `C` known at time `s`. The bound holds for every `V`. The
+  isometry assumes that `M t - M s` is square integrable on `C` and that `V` is `M`-integrable and
+  square integrable for `ν` on `(s, t] × C`.
 * `MeasureTheory.Martingale.lintegral_eNorm_stochIntegral_sq_le`,
   `lintegral_eNorm_stochIntegral_sq_eq`: the same for the value at a time `t`.
 
@@ -72,7 +73,7 @@ private theorem exists_seq_simpleProcess_tendsto_eLpNorm (hM : Martingale M 𝓕
     (hM_rc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
     (hν : ∀ u v, s ≤ u → u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
       ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A))
-    (hst : s ≤ t) (ht : MemLp (M t - M s) 2 P) (hC : MeasurableSet[𝓕 s] C)
+    (hst : s ≤ t) (hC : MeasurableSet[𝓕 s] C)
     (hν_top : ν (Ioc s t ×ˢ C) ≠ ∞) (hV : B.IsStochIntegrable V M 𝓕 P)
     (hV_mem : MemLp (uncurry V) 2 (ν.restrict (Ioc s t ×ˢ C))) :
     ∃ W : ℕ → SimpleProcess E 𝓕,
@@ -81,7 +82,7 @@ private theorem exists_seq_simpleProcess_tendsto_eLpNorm (hM : Martingale M 𝓕
       Tendsto (fun n ↦ eLpNorm (fun ω ↦ (W n ●[B] M) t ω - (W n ●[B] M) s ω) 2 (P.restrict C))
         atTop (𝓝 (eLpNorm (fun ω ↦
           B.stochIntegral V M 𝓕 P t ω - B.stochIntegral V M 𝓕 P s ω) 2 (P.restrict C))) := by
-  have h_simple (U : SimpleProcess E 𝓕) := U.eLpNorm_integral_sub_le (B := B) hM hν hst ht hC
+  have h_simple (U : SimpleProcess E 𝓕) := U.eLpNorm_integral_sub_le (B := B) hM hν hst hC
   set μ := ν.restrict (Ioc s t ×ˢ C)
   have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 hν_top
   obtain ⟨A, hA, hVA⟩ := ContinuousLinearMap.isStochIntegrable_iff.1 hV
@@ -130,16 +131,14 @@ private theorem exists_seq_simpleProcess_tendsto_eLpNorm (hM : Martingale M 𝓕
 
 /-- **The bound for the increments.** Let `M` be a martingale with almost surely right-continuous
 paths and let `ν` dominate the masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles
-`(u, v] × A` with `s ≤ u ≤ v ≤ t`. If `M t - M s` is square integrable, `C ∈ 𝓕 s` and
-`ν ((s, t] × C) < ∞`, then `N = ∫ B(V, dM)` satisfies
-`E[1_C ‖N t - N s‖²] ≤ ‖B‖² ∫_{(s, t] × C} ‖V‖² dν`. No hypothesis on `V` is needed: if `V` is not
-`M`-integrable, then `N = 0`. -/
+`(u, v] × A` with `s ≤ u ≤ v ≤ t`. If `C ∈ 𝓕 s` and `ν ((s, t] × C) < ∞`, then
+`N = ∫ B(V, dM)` satisfies `E[1_C ‖N t - N s‖²] ≤ ‖B‖² ∫_{(s, t] × C} ‖V‖² dν`. No hypothesis on
+`V` is needed: if `V` is not `M`-integrable, then `N = 0`. -/
 theorem setLIntegral_eNorm_stochIntegral_sub_sq_le (hM : Martingale M 𝓕 P)
     (hM_rc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
     (hν : ∀ u v, s ≤ u → u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
       ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A))
-    (hst : s ≤ t) (ht : MemLp (M t - M s) 2 P) (hC : MeasurableSet[𝓕 s] C)
-    (hν_top : ν (Ioc s t ×ˢ C) ≠ ∞) :
+    (hst : s ≤ t) (hC : MeasurableSet[𝓕 s] C) (hν_top : ν (Ioc s t ×ˢ C) ≠ ∞) :
     ∫⁻ ω in C, ‖B.stochIntegral V M 𝓕 P t ω - B.stochIntegral V M 𝓕 P s ω‖ₑ ^ 2 ∂P ≤
       ‖B‖ₑ ^ 2 * ∫⁻ q in Ioc s t ×ˢ C, ‖V q.1 q.2‖ₑ ^ 2 ∂ν := by
   by_cases hV : B.IsStochIntegrable V M 𝓕 P
@@ -154,11 +153,11 @@ theorem setLIntegral_eNorm_stochIntegral_sub_sq_le (hM : Martingale M 𝓕 P)
       𝓕.predictable_le_prod).aestronglyMeasurable
   have hV_mem := hVm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_top_iff_ne_top.2 h_top)
   obtain ⟨W, h_norm, h_incr⟩ := hM.exists_seq_simpleProcess_tendsto_eLpNorm (B := B) hM_rc hν
-    hst ht hC hν_top hV hV_mem
+    hst hC hν_top hV hV_mem
   -- the bound passes to the limit from the simple processes
   have h_le := le_of_tendsto_of_tendsto' h_incr
     (ENNReal.Tendsto.const_mul h_norm (.inr (eNorm_ne_top (x := B))))
-    fun n ↦ (W n).eLpNorm_integral_sub_le hM hν hst ht hC
+    fun n ↦ (W n).eLpNorm_integral_sub_le hM hν hst hC
   have hN (u : ι) : AEStronglyMeasurable (B.stochIntegral V M 𝓕 P u) (P.restrict C) :=
     (ContinuousLinearMap.aestronglyMeasurable_stochIntegral
       (fun v ↦ (hM.integrable v).aestronglyMeasurable) u).restrict
@@ -169,24 +168,23 @@ theorem setLIntegral_eNorm_stochIntegral_sub_sq_le (hM : Martingale M 𝓕 P)
 
 /-- **The isometry for the increments.** Let `M` be a martingale with almost surely
 right-continuous paths, let `‖B e x‖ = ‖e‖ ‖x‖` and let `ν` give the mass `E[1_A ‖M v - M u‖²]` to
-the predictable rectangles `(u, v] × A` with `s ≤ u ≤ v ≤ t`. If `M t - M s` is square integrable,
-`C ∈ 𝓕 s` and `V` is `M`-integrable and square integrable for `ν` on `(s, t] × C`, then
+the predictable rectangles `(u, v] × A` with `s ≤ u ≤ v ≤ t`. If `C ∈ 𝓕 s`, `M t - M s` is square
+integrable on `C` and `V` is `M`-integrable and square integrable for `ν` on `(s, t] × C`, then
 `N = ∫ B(V, dM)` satisfies `E[1_C ‖N t - N s‖²] = ∫_{(s, t] × C} ‖V‖² dν`. -/
 theorem setLIntegral_eNorm_stochIntegral_sub_sq_eq (hM : Martingale M 𝓕 P)
     (hM_rc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hB : ∀ e x, ‖B e x‖ = ‖e‖ * ‖x‖)
     (hν : ∀ u v, s ≤ u → u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
       ν (Ioc u v ×ˢ A) = ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P)
-    (hst : s ≤ t) (ht : MemLp (M t - M s) 2 P) (hC : MeasurableSet[𝓕 s] C)
+    (hst : s ≤ t) (ht : MemLp (M t - M s) 2 (P.restrict C)) (hC : MeasurableSet[𝓕 s] C)
     (hV : B.IsStochIntegrable V M 𝓕 P)
     (hV_mem : MemLp (uncurry V) 2 (ν.restrict (Ioc s t ×ˢ C))) :
     ∫⁻ ω in C, ‖B.stochIntegral V M 𝓕 P t ω - B.stochIntegral V M 𝓕 P s ω‖ₑ ^ 2 ∂P =
       ∫⁻ q in Ioc s t ×ˢ C, ‖V q.1 q.2‖ₑ ^ 2 ∂ν := by
   have hν_top : ν (Ioc s t ×ˢ C) ≠ ∞ := by
     rw [hν s t le_rfl hst le_rfl C hC]
-    exact ((ht.restrict C).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1
-      (ht.restrict C)).ne
+    exact (ht.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 ht).ne
   obtain ⟨W, h_norm, h_incr⟩ := hM.exists_seq_simpleProcess_tendsto_eLpNorm (B := B) hM_rc
-    (fun u v hu huv hv A hA ↦ (hν u v hu huv hv A hA).ge) hst ht hC hν_top hV hV_mem
+    (fun u v hu huv hv A hA ↦ (hν u v hu huv hv A hA).ge) hst hC hν_top hV hV_mem
   have hVm : AEStronglyMeasurable (fun q : ι × Ω ↦ V q.1 q.2) (ν.restrict (Ioc s t ×ˢ C)) :=
     hV_mem.aestronglyMeasurable
   have hN (u : ι) : AEStronglyMeasurable (B.stochIntegral V M 𝓕 P u) (P.restrict C) :=
@@ -203,7 +201,7 @@ theorem setLIntegral_eNorm_stochIntegral_sub_sq_eq (hM : Martingale M 𝓕 P)
       ((W n).integrable_integral_apply fun u _ ↦ hM.integrable u)).aestronglyMeasurable.restrict
   refine (ENNReal.pow_right_strictMono two_ne_zero).injective ?_
   simp only [eLpNorm_two_sq_eq_lintegral hW, eLpNorm_two_sq_eq_lintegral hX]
-  exact ((W n).setLIntegral_eNorm_integral_sub_sq_eq hM hB hν hst ht hC).symm
+  exact ((W n).setLIntegral_eNorm_integral_sub_sq_eq hM hB hν hst hC).symm
 
 /-- **The bound at a fixed time.** Let `M` be a martingale with almost surely right-continuous
 paths and let `ν` dominate the masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles
@@ -216,14 +214,8 @@ theorem lintegral_eNorm_stochIntegral_sq_le (hM : Martingale M 𝓕 P)
     (hν_top : ν (Ioc ⊥ t ×ˢ univ) ≠ ∞) :
     ∫⁻ ω, ‖B.stochIntegral V M 𝓕 P t ω‖ₑ ^ 2 ∂P ≤
       ‖B‖ₑ ^ 2 * ∫⁻ q in Ioc ⊥ t ×ˢ univ, ‖V q.1 q.2‖ₑ ^ 2 ∂ν := by
-  -- the domination on `(⊥, t] × Ω` makes `M t - M ⊥` square integrable
-  have ht : MemLp (M t - M ⊥) 2 P := by
-    have hm : AEStronglyMeasurable (M t - M ⊥) P :=
-      (hM.integrable t).aestronglyMeasurable.sub (hM.integrable ⊥).aestronglyMeasurable
-    refine hm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_of_le_of_lt ?_ hν_top.lt_top)
-    simpa using hν ⊥ t bot_le le_rfl univ .univ
   simpa using hM.setLIntegral_eNorm_stochIntegral_sub_sq_le (B := B) (V := V) hM_rc
-    (fun u v _ ↦ hν u v) (bot_le (a := t)) ht .univ hν_top
+    (fun u v _ ↦ hν u v) (bot_le (a := t)) .univ hν_top
 
 /-- **The isometry at a fixed time.** Let `M` be a martingale with almost surely right-continuous
 paths, let `‖B e x‖ = ‖e‖ ‖x‖` and let `ν` give the mass `E[1_A ‖M v - M u‖²]` to the predictable
@@ -239,6 +231,6 @@ theorem lintegral_eNorm_stochIntegral_sq_eq (hM : Martingale M 𝓕 P)
     ∫⁻ ω, ‖B.stochIntegral V M 𝓕 P t ω‖ₑ ^ 2 ∂P =
       ∫⁻ q in Ioc ⊥ t ×ˢ univ, ‖V q.1 q.2‖ₑ ^ 2 ∂ν := by
   simpa using hM.setLIntegral_eNorm_stochIntegral_sub_sq_eq hM_rc hB (fun u v _ ↦ hν u v)
-    (bot_le (a := t)) ht .univ hV hV_mem
+    (bot_le (a := t)) (ht.restrict univ) .univ hV hV_mem
 
 end MeasureTheory.Martingale

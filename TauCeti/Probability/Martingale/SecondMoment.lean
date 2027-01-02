@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
@@ -62,7 +63,7 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add`: the squared norms of consecutive
   increments add up, over an event known at the intermediate time, if the total increment is square
   integrable; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq_eq_add` is the same identity for
-  Lebesgue integrals.
+  Lebesgue integrals, without an integrability assumption.
 * `MeasureTheory.Martingale.norm_toLp_sq_eq_add`: the same identity for the norm of `L²`.
 * `MeasureTheory.Martingale.cauchySeq_toLp`: the values of a Hilbert-valued martingale bounded in
   `L²` form a Cauchy net in `L²`.
@@ -339,22 +340,57 @@ theorem setIntegral_norm_sq_sub_norm_sq (hX : Martingale X ℱ μ) (hij : i ≤ 
     ((hX.integrable j).sub (hX.integrable i)).aestronglyMeasurable.restrict
 
 /-- **Pythagoras for consecutive martingale increments**, for the Lebesgue integral. For a
-Hilbert-valued martingale, `i ≤ j ≤ k` such that the increment `X k - X i` is square integrable and
-`A` known at time `j`, `∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`. -/
+Hilbert-valued martingale, `i ≤ j ≤ k` and `A` known at time `j`,
+`∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`. No integrability beyond that of the
+martingale is assumed: both sides may be infinite. -/
 theorem setLIntegral_eNorm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hij : i ≤ j)
-    (hjk : j ≤ k) (hk : MemLp (X k - X i) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
+    (hjk : j ≤ k) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
     ∫⁻ ω in A, ‖X k ω - X i ω‖ₑ ^ 2 ∂μ =
       ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ + ∫⁻ ω in A, ‖X k ω - X j ω‖ₑ ^ 2 ∂μ := by
-  have hj : MemLp (X j - X i) 2 μ := hX.memLp_sub_of_le le_rfl hij hjk one_le_two hk
-  have hkj : MemLp (X k - X j) 2 μ := hX.memLp_sub_of_le hij hjk le_rfl one_le_two hk
-  rw [Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X k ω - X i ω) (n := 2)
-      hk.norm.integrable_sq.integrableOn,
-    Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X j ω - X i ω) (n := 2)
-      hj.norm.integrable_sq.integrableOn,
-    Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X k ω - X j ω) (n := 2)
-      hkj.norm.integrable_sq.integrableOn,
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    hX.setIntegral_norm_sub_sq_eq_add hij hjk hk hA]
+  have h_iff (a b : ι) : MemLp (A.indicator (X b - X a)) 2 μ ↔
+      ∫⁻ ω in A, ‖X b ω - X a ω‖ₑ ^ 2 ∂μ ≠ ∞ := by
+    have hm : AEStronglyMeasurable (X b - X a) (μ.restrict A) :=
+      ((hX.integrable b).sub (hX.integrable a)).aestronglyMeasurable.restrict
+    rw [memLp_indicator_iff_restrict (ℱ.le j A hA).nullMeasurableSet,
+      hm.memLp_two_iff_lintegral_enorm_sq_lt_top, lt_top_iff_ne_top]
+    rfl
+  by_cases h : ∫⁻ ω in A, ‖X k ω - X i ω‖ₑ ^ 2 ∂μ = ∞
+  · -- One of the pieces is infinite too: else both increments are square integrable on `A`.
+    rw [h, eq_comm, ENNReal.add_eq_top]
+    by_contra h'
+    rw [not_or] at h'
+    have hsum := ((h_iff j k).2 h'.2).add ((h_iff i j).2 h'.1)
+    rw [← Set.indicator_add', sub_add_sub_cancel] at hsum
+    exact (h_iff i k).1 hsum h
+  -- From time `j` on, the increment since time `i`, cut down to `A`, is a martingale.
+  have hY : Martingale (fun l : Set.Ici j ↦ X l - X i)
+      (ℱ.comp (Subtype.val_monotone (p := (j ≤ ·)))) μ := by
+    refine ⟨fun l ↦ ?_, fun {l m} hlm ↦ ?_⟩ <;> rw [Filtration.comp_apply]
+    · exact (hX.stronglyMeasurable l).sub
+        ((hX.stronglyMeasurable i).mono (ℱ.mono (hij.trans l.property)))
+    · exact hX.condExp_sub_ae_eq (hij.trans l.property) hlm
+  have hYA := hY.indicator (s := A) fun l ↦ by
+    rw [Filtration.comp_apply]
+    exact ℱ.mono l.property _ hA
+  have hk := (h_iff i k).2 h
+  have hj : MemLp (A.indicator (X j - X i)) 2 μ :=
+    hYA.memLp_of_le (i := ⟨j, le_rfl⟩) (j := ⟨k, hjk⟩) hjk one_le_two hk
+  have hkj : MemLp (A.indicator (X k - X j)) 2 μ := by
+    simpa only [← Set.indicator_sub', sub_sub_sub_cancel_right] using hk.sub hj
+  have h_eq (a b : ι) (hab : MemLp (A.indicator (X b - X a)) 2 μ) :
+      ∫⁻ ω in A, ‖X b ω - X a ω‖ₑ ^ 2 ∂μ =
+        ENNReal.ofReal (∫ ω, ‖A.indicator (X b - X a) ω‖ ^ 2 ∂μ) := by
+    rw [← lintegral_indicator (ℱ.le j A hA),
+      ← Integrable.lintegral_enorm_pow_eq_ofReal_integral hab.norm.integrable_sq]
+    refine lintegral_congr fun ω ↦ ?_
+    by_cases hω : ω ∈ A <;> simp [hω]
+  have h_add := hYA.integral_norm_sq_eq_add (i := ⟨j, le_rfl⟩) (j := ⟨k, hjk⟩) hjk hk
+  have h_sub (ω : Ω) : A.indicator (X k - X i) ω - A.indicator (X j - X i) ω =
+      A.indicator (X k - X j) ω := by
+    rw [← Pi.sub_apply, ← Set.indicator_sub', sub_sub_sub_cancel_right]
+  simp only [h_sub] at h_add
+  rw [h_eq i k hk, h_eq i j hj, h_eq j k hkj, h_add,
+    ENNReal.ofReal_add (by positivity) (by positivity)]
 
 /-- **Pythagoras for a martingale increment, in `L²`.** For a Hilbert-valued martingale that is
 square integrable at times `i ≤ j`, `‖X j‖² = ‖X i‖² + ‖X j - X i‖²` for the norm of `L²`. -/
