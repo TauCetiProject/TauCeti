@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.DoubleCoset
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.RightCoset
 -- the swap `diag(π, 1) ↦ diag(1, π)` is used only inside the proofs
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
@@ -42,6 +43,11 @@ Conjugating by the swap gives the upper triangular representatives `!![π, α i;
 `TauCeti.isCosetSystem_diagGL_upperTriangular_out` they are indexed by the residue ring `R ⧸ ϖ`
 together with one extra point `none`, which stands for the coset of `diag(1, π)`. So there are
 `q + 1` left cosets if `R ⧸ ϖ` has `q` elements (`TauCeti.relIndex_diagGL_two`).
+
+For the powers of `t = diag(π, 1)`, two elements `!![1, b; 0, 1] t ^ m` and `!![1, c; 0, 1] t ^ n`
+with `b, c ∈ R` lie in the same left coset of `Z U`, where `Z` is the centre of `GL₂(K)`, if and
+only if `m = n` and `b ≡ c` modulo `ϖ ^ m`, when `ϖ` is not a unit
+(`TauCeti.transvectionUnit_mul_diagGL_pow_inv_mul_mem_center_sup_integralGL_iff`).
 
 ## References
 
@@ -276,5 +282,74 @@ theorem relIndex_diagGL_two [(Ideal.span {ϖ}).IsMaximal] [Finite (R ⧸ Ideal.s
       HeckeRing.GLn.integralGL R K (Fin 2)).relIndex (HeckeRing.GLn.integralGL R K (Fin 2)) =
         Nat.card (R ⧸ Ideal.span {ϖ}) + 1 := by
   rw [← (isCosetSystem_diagGL_upperTriangular_out hπ).natCard_eq_relIndex, Finite.card_option]
+
+omit [FaithfulSMul R K] in
+/-- For `b ∈ R`, the matrix `t ^ m * !![1, b; 0, 1]` is `!![1, π ^ m * b; 0, 1] * t ^ m`, where
+`t = diag(π, 1)` and `π` is the image of `ϖ ∈ R`. -/
+theorem diagGL_pow_mul_transvectionUnit_algebraMap (hπ : algebraMap R K ϖ = π) (m : ℕ) (b : R) :
+    GeneralLinearGroup.diagonal ![π, 1] ^ m *
+        transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K b) =
+      transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K (ϖ ^ m * b)) *
+        GeneralLinearGroup.diagonal ![π, 1] ^ m := by
+  rw [← map_pow, ← mul_inv_eq_iff_eq_mul, diagGL_mul_transvectionUnit_mul_inv]
+  simp [hπ]
+
+/-- **Distinct cosets of `Z GL₂(R)`.** Let `ϖ` be a nonunit whose image `π` in `K` is a unit, and
+let `t = diag(π, 1)`. For `b, c ∈ R`, the left cosets of `!![1, b; 0, 1] * t ^ m` and
+`!![1, c; 0, 1] * t ^ n` for the product of the centre of `GL₂(K)` and `GL₂(R)` are equal if and
+only if `m = n` and `b ≡ c` modulo `ϖ ^ m`. -/
+theorem transvectionUnit_mul_diagGL_pow_inv_mul_mem_center_sup_integralGL_iff (hϖ : ¬ IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) {m n : ℕ} {b c : R} :
+    (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K b) *
+          GeneralLinearGroup.diagonal ![π, 1] ^ m)⁻¹ *
+        (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K c) *
+          GeneralLinearGroup.diagonal ![π, 1] ^ n) ∈
+      Subgroup.center (GL (Fin 2) K) ⊔ HeckeRing.GLn.integralGL R K (Fin 2) ↔
+    m = n ∧ c - b ∈ Ideal.span {ϖ ^ m} := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  swap
+  · rintro ⟨rfl, hbc⟩
+    obtain ⟨d, hd⟩ := Ideal.mem_span_singleton.1 hbc
+    obtain rfl : c = b + ϖ ^ m * d := by rw [← hd, add_sub_cancel]
+    -- `!![1, c; 0, 1] * t ^ m = !![1, b; 0, 1] * t ^ m * !![1, d; 0, 1]`
+    rw [map_add, transvectionUnit_add, mul_assoc,
+      ← diagGL_pow_mul_transvectionUnit_algebraMap hπ, ← mul_assoc (transvectionUnit _ _),
+      inv_mul_cancel_left]
+    exact Subgroup.mem_sup_right (HeckeRing.GLn.transvectionUnit_algebraMap_mem_integralGL _ _)
+  obtain ⟨z, hz, _, ⟨k, rfl⟩, hzk⟩ := Subgroup.mem_sup_of_normal_left.1 h
+  rw [GeneralLinearGroup.center_eq_range_scalar] at hz
+  obtain ⟨u, rfl⟩ := hz
+  rw [eq_inv_mul_iff_mul_eq] at hzk
+  -- the entries of `!![π ^ m, b; 0, 1] * (u • k) = !![π ^ n, c; 0, 1]`
+  obtain ⟨⟨h00, h01⟩, h10, h11⟩ :
+      ((π : K) ^ m * (u * algebraMap R K (k 0 0)) +
+            algebraMap R K b * (u * algebraMap R K (k 1 0)) = (π : K) ^ n ∧
+          (π : K) ^ m * (u * algebraMap R K (k 0 1)) +
+            algebraMap R K b * (u * algebraMap R K (k 1 1)) = algebraMap R K c) ∧
+        k 1 0 = 0 ∧ u * algebraMap R K (k 1 1) = 1 := by
+    have he (i j : Fin 2) := congr($hzk i j)
+    simpa [← map_pow, Matrix.mul_apply, coe_transvectionUnit_eq_one_add_single] using he
+  have hinj := FaithfulSMul.algebraMap_injective R K
+  have hdiag : ϖ ^ m * k 0 0 = ϖ ^ n * k 1 1 := hinj <| by
+    simp only [h10, map_mul, map_pow, map_zero, hπ] at h00 ⊢
+    linear_combination algebraMap R K (k 1 1) * h00 - (π : K) ^ m * algebraMap R K (k 0 0) * h11
+  have hoff : k 1 1 * (c - b) = ϖ ^ m * k 0 1 := hinj <| by
+    simp only [map_mul, map_pow, map_sub, hπ]
+    linear_combination (π : K) ^ m * algebraMap R K (k 0 1) * h11 +
+      algebraMap R K b * algebraMap R K (k 1 1) * h11 - algebraMap R K (k 1 1) * h01
+  have hdet : IsUnit (k 0 0 * k 1 1) := by
+    simpa [Matrix.det_fin_two, h10] using isUnits_det_units k
+  obtain ⟨hk0, hk1⟩ := IsUnit.mul_iff.1 hdet
+  -- a power of `ϖ` times a unit is not divisible by a higher power of `ϖ`
+  have hle {i j : ℕ} {x y : R} (hx : IsUnit x) (hxy : ϖ ^ i * x = ϖ ^ j * y) : j ≤ i := by
+    by_contra! hij
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hij
+    refine hϖ (isUnit_of_dvd_unit ⟨ϖ ^ d * y, hinj ?_⟩ hx)
+    refine (π ^ i).isUnit.mul_left_cancel ?_
+    have h := congrArg (algebraMap R K) hxy
+    simp only [map_mul, map_pow, hπ, Units.val_pow_eq_pow_val] at h ⊢
+    linear_combination h
+  exact ⟨(hle hk1 hdiag.symm).antisymm (hle hk0 hdiag),
+    Ideal.mem_span_singleton.2 <| hk1.dvd_mul_left.1 ⟨_, hoff⟩⟩
 
 end TauCeti
