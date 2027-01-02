@@ -150,7 +150,9 @@ theorem not_forall_periodLattice_eq_closure_sphericalPendulum
   exact latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv
     (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed _
-    (U := {b | (b : Fin 2 → ℝ) ∈ U}) (fun j b hb ↦ (hG j b hb).1) hΛB ℓ hℓU
+    (U := {b | (b : Fin 2 → ℝ) ∈ U}) (fun j b hb ↦ (hG j b hb).1)
+    (fun j b hb ↦ (hΛB b hb).ge (AddSubgroup.subset_closure (mem_range_self j)))
+    (hΛB x₀ (by simpa using hℓU 0)) ℓ hℓU
 
 /-- **Obstruction to action–angle coordinates on `U × Tⁿ`.** Let `U` be an open set of
 regular values of the energy–momentum map `![H, J]` of the spherical pendulum containing a loop `ℓ`

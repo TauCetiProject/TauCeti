@@ -455,9 +455,10 @@ theorem latticeMonodromyHom_torusSymplecticForm (x : ι → AddCircle p) :
     latticeMonodromyHom ((isLagrangianTorusFibration_torusSymplecticForm (ι := ι) p)
       |>.isCoveringMap_latticeProj_periodLattice (isSymplectic_torusSymplecticForm _).isClosed) x =
       1 :=
-  latticeMonodromyHom_eq_one _
+  IsCoveringMap.latticeMonodromyHom_eq_one _
     (fun j ↦ (SmoothForm.degreeOneEquiv (torusPeriodForm p j)).contMDiff.continuous)
-    (periodLattice_torusSymplecticForm p) x
+    (fun j b ↦ (periodLattice_torusSymplecticForm p b).ge
+      (AddSubgroup.subset_closure (mem_range_self j))) (periodLattice_torusSymplecticForm p x)
 
 /-- **Period exactness cannot be omitted from Duistermaat's criterion.** For `n ≥ 1`, the
 fibration `(θ, φ) ↦ φ` of the standard symplectic torus has trivial linear monodromy
