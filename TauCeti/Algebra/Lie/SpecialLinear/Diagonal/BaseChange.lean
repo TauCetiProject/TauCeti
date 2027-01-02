@@ -29,6 +29,8 @@ these entries. This identifies `B ⊗ H` with the algebra of diagonal matrices i
 * `TauCeti.coe_baseChangeEquiv_baseChange_incl`: the matrix of an element of `B ⊗ H`.
 * `TauCeti.slDiagonalEntries_rTensor` and `TauCeti.slDiagonalEntries_map`: the diagonal entries are
   natural in the coefficient algebra, also for linear maps such as derivations.
+* `TauCeti.isBaseChange_specialLinearDiagonalCartan`: the diagonal matrices over `B` are the base
+  change of those over `R`.
 * `TauCeti.slDiagonalEntries_injective` and `TauCeti.exists_slDiagonalEntries_eq_iff`: an element of
   `B ⊗ H` is determined by its diagonal entries, which can be any tuple with sum zero.
 -/
@@ -110,7 +112,7 @@ theorem sum_slDiagonalEntries (u : B ⊗[R] specialLinearDiagonalCartan m R) :
   rw [← trace_diagonal, ← coe_baseChangeEquiv_baseChange_incl, mem_sl_iff.1 (Subtype.property _)]
 
 /-- The entrywise map takes diagonal matrices to diagonal matrices. -/
-private theorem map_incl_mem_specialLinearDiagonalCartan (x : specialLinearDiagonalCartan m R) :
+theorem map_incl_mem_specialLinearDiagonalCartan (x : specialLinearDiagonalCartan m R) :
     (SpecialLinear.map (Algebra.ofId R B)).comp (specialLinearDiagonalCartan m R).incl x ∈
       specialLinearDiagonalCartan m B := by
   rw [mem_specialLinearDiagonalCartan_iff, LieHom.comp_apply, coe_map_ofId]
@@ -119,7 +121,7 @@ private theorem map_incl_mem_specialLinearDiagonalCartan (x : specialLinearDiago
 variable (R B m) in
 /-- The diagonal matrices over `B` are the base change of those over `R`: the entrywise map takes
 the simple coroots to the simple coroots. -/
-private theorem isBaseChange_specialLinearDiagonalCartan :
+theorem isBaseChange_specialLinearDiagonalCartan :
     IsBaseChange B
       (((SpecialLinear.map (Algebra.ofId R B)).comp (specialLinearDiagonalCartan m R).incl :
         specialLinearDiagonalCartan m R →ₗ[R] sl (Fin (m + 1)) B).codRestrict

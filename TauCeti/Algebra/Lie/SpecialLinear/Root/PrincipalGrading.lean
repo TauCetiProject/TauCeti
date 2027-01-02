@@ -235,11 +235,18 @@ theorem _root_.IsSl2Triple.coe_f_apply_succ_ne_zero {e f : sl (Fin (r + 1)) K}
   obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one
     (finrank_rootSpace_eq_one _ (specialLinearRoot_isNonZero _)) hy ⟨x, hx⟩
   have hcx : c • single k.castSucc k.succ Fin.castSucc_lt_succ.ne 1 = x := congrArg Subtype.val hc
-  -- The entry of `⁅x, f⁆ = αₖ^∨` in position `(k, k)`.
+  -- Compare the entries of `⁅x, f⁆ = αₖ^∨` in position `(k, k)`.
+  have hl : (⁅single k.castSucc k.succ Fin.castSucc_lt_succ.ne (1 : K), f⁆ :
+      sl (Fin (r + 1)) K).val k.castSucc k.castSucc = f.val k.succ k.castSucc := by
+    rw [LieSubalgebra.coe_bracket, Ring.lie_def, Matrix.sub_apply, val_single,
+      single_mul_apply_same, mul_single_apply_of_ne _ _ _ _ _ Fin.castSucc_lt_succ.ne, one_mul,
+      sub_zero]
+  have hr := congrArg (fun z : sl (Fin (r + 1)) K ↦ z.val k.castSucc k.castSucc) hxf
   have h : c * f.val k.succ k.castSucc = 1 := by
-    simpa [← hcx, Ring.lie_def, Matrix.mul_apply, Matrix.single_apply, val_singleSubSingle,
-      (Fin.castSucc_lt_succ (i := k)).ne'] using
-        congrArg (fun z : sl (Fin (r + 1)) K ↦ z.val k.castSucc k.castSucc) hxf
+    rwa [← hcx, smul_lie, SetLike.val_smul, Matrix.smul_apply, hl, smul_eq_mul,
+      rootSystem_coroot_specialLinearSimpleRootIndex, specialLinearDiagonalCartanBasis_apply,
+      val_singleSubSingle, Matrix.sub_apply, single_apply_same,
+      single_apply_of_row_ne Fin.castSucc_lt_succ.ne', sub_zero] at hr
   exact right_ne_zero_of_mul_eq_one h
 
 /-- **Normalization of the principal triple.** For every `sl₂` triple `(2ρ^∨, e, f)` in
