@@ -238,29 +238,16 @@ theorem exists_isCharacterConjugation_forall_val_eq
     ∃ u, IsCharacterConjugation e hT hT' u ∧ ∀ χ f,
       (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T)).hom (e.hom.hom f) = χ.val →
         (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T')).hom f = (u χ).val := by
-  let q := (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
-    (CommHopfAlgCat.mkQuotient H.obj T)).hom
-  let q' := (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
-    (CommHopfAlgCat.mkQuotient H'.obj T')).hom
-  have hq : Function.Surjective (q.comp e.hom.hom) := by
-    rw [BialgHom.coe_comp]
-    exact (CommHopfAlgCat.baseChangeMap_surjective _
-      (CommHopfAlgCat.mkQuotient_surjective _ _)).comp (ConcreteCategory.bijective_of_isIso e.hom).2
-  have hq' : Function.Surjective q' :=
-    CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-  have hker : kerOfSurjective (q.comp e.hom.hom) hq = kerOfSurjective q' hq' := by
-    ext f
-    have hf := HopfIdeal.ext_iff.mp h f
-    rw [mem_comapOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff,
-      CommHopfAlgCat.mem_baseChangeHopfIdeal_iff] at hf
-    rw [mem_kerOfSurjective, mem_kerOfSurjective]
-    exact hf.symm
   -- The isomorphism between the coordinate algebras of the two tori.
-  let E := (kerLiftBialgEquivOfEq _ hq hker).symm.trans (kerLiftBialgEquiv q' hq')
-  have hE (f) : E (q (e.hom.hom f)) = q' f := by
-    have h₁ := kerLiftBialgEquivOfEq_symm_apply _ hq hker f
-    rw [BialgHom.comp_apply] at h₁
-    rw [BialgEquiv.trans_apply, h₁, kerLiftBialgEquiv_apply, kerLiftBialgHom_mk]
+  let i := (CommHopfAlgCat.quotientBaseChangeIso (K := AlgebraicClosure k) T').symm ≪≫
+    CommHopfAlgCat.quotientIsoOfComapEq e _ h.symm ≪≫ CommHopfAlgCat.quotientBaseChangeIso T
+  have hi : CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T') ≫ i.hom =
+      e.hom ≫ CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T) := by
+    simp [i, ← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom]
+  let E := (CommHopfAlgCat.ofIso i).symm
+  have hE (f) : E ((CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T)).hom
+      (e.hom.hom f)) = (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T')).hom f :=
+    (congrArg E congr($(hi).hom f)).symm.trans (BialgEquiv.symm_apply_apply _ _)
   refine ⟨E.mapGroupLike, isCharacterConjugation_iff.mpr <|
     (BialgHom.isConjugationEquiv_characterRestriction_iff _ _).mpr
       ⟨1, E.toBialgHom, fun χ ↦ ?_, fun f ↦ ?_⟩, fun χ f hf ↦ ?_⟩

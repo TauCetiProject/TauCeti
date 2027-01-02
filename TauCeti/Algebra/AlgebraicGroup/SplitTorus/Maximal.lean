@@ -134,6 +134,16 @@ theorem mem_definingIdeal (T : SplitMaximalTorus R H r) (x : H) :
     x ∈ T.definingIdeal ↔ T.coordinateMap.hom x = 0 :=
   HopfIdeal.mem_kerOfSurjective T.coordinateMap.hom T.surjective
 
+/-- A homomorphism which restricts to an endomorphism of the torus maps the defining ideal into
+itself. -/
+theorem map_mem_definingIdeal (T : SplitMaximalTorus R H r) {f : H →ₐc[R] H}
+    {θ : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐc[R]
+      MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
+    (hf : T.coordinateMap.hom.comp f = θ.comp T.coordinateMap.hom) {x : H}
+    (hx : x ∈ T.definingIdeal) : f x ∈ T.definingIdeal := by
+  rw [mem_definingIdeal] at hx ⊢
+  rw [← BialgHom.comp_apply, hf, BialgHom.comp_apply, hx, map_zero]
+
 /-- The quotient coordinate algebra of the chosen torus is the standard split-torus algebra. -/
 noncomputable def coordinateIso (T : SplitMaximalTorus R H r) :
     FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of R H) T.definingIdeal ≅

@@ -184,6 +184,23 @@ theorem base_quasiSplitUnitaryAbsoluteRootData :
     (quasiSplitUnitaryAbsoluteRootData k n ε).base = diagonalRootBase n :=
   AbsoluteRootData.base_ofTwist ..
 
+variable {k n ε} in
+/-- **The characters of the torus of the quasi-split unitary group**: if a function `f` on the group
+over the algebraic closure corresponds to a function on `GL_{n+1}` which restricts to the character
+of `x` on the diagonal torus, then `f` restricts to the character of the weight `x`. -/
+theorem baseChangeMap_mkQuotient_eq_val_characterEquiv_quasiSplitUnitaryAbsoluteRootData
+    {x : ULift.{u} (Fin (n + 1)) →₀ ℤ}
+    {f : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) (quasiSplitUnitary k n ε).obj}
+    (hf : (baseChangeMap (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k (n + 1))
+        (splitMaximalTorus k (n + 1)).definingIdeal)).hom
+      ((quasiSplitUnitaryIso k n ε).hom.hom f) =
+        ((splitMaximalTorus k (n + 1)).characterEquiv
+          (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) x).toMul.val) :
+    (baseChangeMap (CommHopfAlgCat.mkQuotient (quasiSplitUnitary k n ε).obj
+        (quasiSplitUnitaryAbsoluteRootData k n ε).torus)).hom f =
+      ((quasiSplitUnitaryAbsoluteRootData k n ε).characterEquiv x).toMul.val :=
+  AbsoluteRootData.baseChangeMap_mkQuotient_eq_val_characterEquiv_ofTwist (hf := hf) ..
+
 /-- **The canonical comparison with the absolute root datum of `GL_{n+1}`**, through the isomorphism
 over the algebraic closure, is the identity of the diagonal root datum. -/
 @[simp]

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.AbsoluteRootData
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Twist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Twist
@@ -90,14 +89,8 @@ theorem exists_equiv_galoisAction_eq
     E.autCongr.toMonoidHom.comp (b.basedAut.subtype.comp φ)
   have hφ' (σ) : (M.characterAut (φ σ : P.Aut)).toMonoidHom =
       AddMonoidHom.toMultiplicative (φ' σ).weightEquiv.toAddMonoidHom := by
-    refine MonoidHom.ext fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
-    have h := E.autCongr_smul (φ σ : P.Aut) x
-    rw [equivMapDual_weightEquiv, ← Equiv.weightHom_apply_eq_smul] at h
-    refine (M.characterAut_apply _ _).trans (congrArg Multiplicative.ofAdd ?_)
-    rw [LinearEquiv.symm_apply_apply]
-    exact h.symm
+    rw [M.characterAut_toMonoidHom]
+    simp [φ', E, Equiv.autCongr_apply]
   let D₁ : AbsoluteRootData H₁ ι (ULift.{u} (Fin r) →₀ ℤ) _ :=
     .ofTwist (H := FiniteTypeCommHopfAlgCat.of k H)
       p.reductive.reductiveCommHopfAlgProperty p.torus (P.mapDual (.refl ι) M.characterEquiv)

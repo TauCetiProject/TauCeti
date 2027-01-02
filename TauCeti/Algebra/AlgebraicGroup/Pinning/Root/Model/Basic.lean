@@ -244,6 +244,16 @@ def characterAut : P.Aut →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ �
     M.characterAut g (.ofAdd x) = .ofAdd (M.characterEquiv (g • M.characterEquiv.symm x)) := by
   simp [characterAut]
 
+/-- The action of an automorphism of the root datum on the characters is the conjugate of its action
+on the weights by the identification of weights with characters. -/
+theorem characterAut_toMonoidHom (g : P.Aut) :
+    (M.characterAut g).toMonoidHom = AddMonoidHom.toMultiplicative
+      ((M.characterEquiv.symm.trans g.weightEquiv).trans M.characterEquiv).toAddMonoidHom := by
+  refine MonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+  refine (M.characterAut_apply g x).trans ?_
+  simp [← RootPairing.Equiv.weightHom_apply_eq_smul]
+
 /-- The inverse of the action of an automorphism of the root datum on the characters is the action
 of the inverse automorphism. -/
 @[simp] theorem characterAut_symm_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :

@@ -142,10 +142,8 @@ theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (u : ℤˣ) :
       (diagonalRootDatum (n + 1)).Aut)).toMonoidHom = AddMonoidHom.toMultiplicative
         ((diagonalRootBase.{u} n).oppositionAction u :
           (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom := by
-    refine MonoidHom.ext fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    refine ((rootModel R n).characterAut_apply _ x).trans ?_
-    simp [← Equiv.weightHom_apply_eq_smul]
+    rw [(rootModel R n).characterAut_toMonoidHom, rootModel_characterEquiv, LinearEquiv.refl_symm,
+      LinearEquiv.refl_trans, LinearEquiv.trans_refl]
   have hu := (unitaryPinnedAction R n (.id ℤˣ)).coordinateMap_comp_coordinate u
   rwa [unitaryPinnedAction_coordinate, MonoidHom.comp_id, MonoidHom.comp_id, h,
     standardPinning_torus] at hu
