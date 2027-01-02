@@ -137,9 +137,9 @@ residue field. Then the logarithmic differentials of `A` over `W(k)` have a nonz
 theorem annihilator_logKaehlerDifferential_ne_bot (hp : (p : A) ≠ 0) :
     Module.annihilator A
       (LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) ≠ ⊥ := by
-  have := perfectRing_of_surjective_algebraMap_residueField hp hres
   have := moduleFinite_of_surjective_algebraMap_residueField hp hres
-  exact IsDiscreteValuationRing.annihilator_logKaehlerDifferential_ne_bot
+  have := formallyEtale_fractionRing_of_surjective_algebraMap_residueField hp hres (FractionRing A)
+  exact IsDiscreteValuationRing.annihilator_logKaehlerDifferential_ne_bot _ (FractionRing A)
 
 /-- **Tame ramification over `W(k)`.** Let `A` be a discrete valuation ring over `W(k)` in which
 `p ≠ 0`, and let `W(k)` map onto its residue field. Then the annihilator of the logarithmic

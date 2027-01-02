@@ -9,13 +9,10 @@ public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.Kaehler.Logarithmic.DiscreteValuationRing
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.Etale
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 import TauCeti.RingTheory.Kaehler.Basic
 import TauCeti.RingTheory.Kaehler.DiscreteValuationRing
 import TauCeti.RingTheory.Kaehler.Hypersurface
-import TauCeti.RingTheory.Kaehler.Logarithmic.FractionRing
 
 /-!
 # Logarithmic differentials of a totally ramified extension
@@ -54,8 +51,6 @@ The case `R = W(k)` of the ring of Witt vectors of a field is in
   generates a power basis of `A`, then `dlog π` has annihilator `(π φ'(π))`.
 * `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential`: the annihilator of `ω¹` is
   `(π φ'(π))`.
-* `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_ne_bot`: it is nonzero if `R`
-  has characteristic zero, for any finite extension.
 * `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_le`: it is contained in the
   extension of the maximal ideal of `R`, for any local ring `R`.
 * `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_eq_span_iff`: it is `ϖ A`
@@ -121,30 +116,6 @@ theorem annihilator_logKaehlerDifferential_le :
   exact Module.mem_annihilator.mp ha _
 
 end Bound
-
-/-- Let `R → A` be a finite extension of discrete valuation rings of characteristic zero. Then the
-logarithmic differentials of `A` over `R` have a nonzero annihilator: they are finitely generated,
-and they are torsion because the fraction field of `A` is formally étale over `R`. -/
-theorem annihilator_logKaehlerDifferential_ne_bot {R A : Type*} [CommRing R] [IsDomain R]
-    [_root_.IsDiscreteValuationRing R] [CharZero R] [CommRing A] [IsDomain A]
-    [_root_.IsDiscreteValuationRing A] [Algebra R A] [Module.Finite R A] :
-    Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) ≠ ⊥ := by
-  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
-  let b : nonZeroDivisors A := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩
-  have hfin : Module.Finite A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) := by
-    rw [Module.finite_def, ← range_ofKaehlerDifferential_sup_span_dlog (b := b) hπ]
-    exact (Submodule.fg_range _).sup (Submodule.fg_span_singleton _)
-  have : IsFractionRing A (Localization.Away π) :=
-    hπ.isLocalizationAway_iff_isFractionRing.1 inferInstance
-  have := formallyEtale_localizationAway_of_charZero R hπ.maximalIdeal_eq
-  have htors : Module.IsTorsion A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) := by
-    intro ω
-    rw [← Submodule.mem_torsion_iff, ← ker_toFractionRing R (Localization.Away π),
-      LinearMap.mem_ker]
-    exact Subsingleton.elim _ _
-  obtain ⟨a, ha, ha0⟩ := Submodule.annihilator_top_inter_nonZeroDivisors htors
-  rw [SetLike.mem_coe, Submodule.annihilator_top] at ha
-  exact (Submodule.ne_bot_iff _).2 ⟨a, ha, nonZeroDivisors.ne_zero ha0⟩
 
 section Finite
 
@@ -264,8 +235,9 @@ theorem torsionBy_logKaehlerDifferential :
     Submodule.span_singleton_smul_eq hu]
 
 /-- Let `A` be finite over `R` with the residue field of `R`, and let `ϖ` be a uniformizer of `R`.
-If the logarithmic differentials of `A` over `R` have a nonzero annihilator, that is, if the
-extension of fraction fields is separable, then the annihilator of `dlog ϖ` is `ϖ A`. -/
+If the logarithmic differentials of `A` over `R` have a nonzero annihilator, then the annihilator of
+`dlog ϖ` is `ϖ A`. By `annihilator_logKaehlerDifferential_ne_bot` this applies when the extension of
+fraction fields is separable. -/
 theorem torsionOf_dlog_algebraMap
     (hA : Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) ≠ ⊥) :
     Ideal.torsionOf A _ (dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul c)) =
