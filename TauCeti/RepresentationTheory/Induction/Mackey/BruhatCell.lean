@@ -23,6 +23,9 @@ orbit is locally closed, and the permutations can be listed so that the union of
 orbits is open for every `k`. This is the hypothesis on the order of the double cosets in the Mackey
 filtration `Representation.compactInductionMackeyFiltration` of a representation induced from `B`.
 
+The file also describes the stabilizer `B ∩ w B w⁻¹` in `B` of the coset `w B`, for matrices over a
+commutative ring with any finite ordered type of indices.
+
 ## Main results
 
 * `TauCeti.mk_mem_range_mackeyCoset_permutationGL_iff`: the coset `g B` is in the orbit of `w B` if
@@ -44,18 +47,18 @@ namespace TauCeti
 
 section Stabilizers
 
-variable {R : Type*} [CommRing R] {n : ℕ} {w : Equiv.Perm (Fin n)}
+variable {R m : Type*} [CommRing R] [Fintype m] [LinearOrder m] {w : Equiv.Perm m}
 
 -- The Borel subgroup of upper triangular matrices.
-local notation "B" => blockTriangularGroup R (id : Fin n → Fin n)
+local notation "B" => blockTriangularGroup R (id : m → m)
 
 /-- A matrix `x` in `B` is in `B ∩ w B w⁻¹` if and only if its entries at the pairs `(i, j)` with
 `w⁻¹ j < w⁻¹ i` are zero. -/
 theorem mem_mackeySubgroup_permutationGL_subgroupOf_iff {x : B} :
     x ∈ (mackeySubgroup (permutationGL w) B B).subgroupOf B ↔
-      ∀ i j, w.symm j < w.symm i → (x : GL (Fin n) R) i j = 0 := by
-  have h : (permutationGL w)⁻¹ * (x : GL (Fin n) R) * permutationGL w ∈ B ↔
-      _ ∈ upperTriangularGroup (Fin n) R := Subgroup.ext_iff.1
+      ∀ i j, w.symm j < w.symm i → (x : GL m R) i j = 0 := by
+  have h : (permutationGL w)⁻¹ * (x : GL m R) * permutationGL w ∈ B ↔
+      _ ∈ upperTriangularGroup m R := Subgroup.ext_iff.1
     (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id) _
   rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, h,
     UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff]
@@ -64,7 +67,7 @@ theorem mem_mackeySubgroup_permutationGL_subgroupOf_iff {x : B} :
 
 /-- The diagonal matrices are in `B ∩ w B w⁻¹`. -/
 theorem mem_mackeySubgroup_permutationGL_subgroupOf_of_mem_leviSubgroup {x : B}
-    (hx : (x : GL (Fin n) R) ∈ leviSubgroup (id : Fin n → Fin n) R) :
+    (hx : (x : GL m R) ∈ leviSubgroup (id : m → m) R) :
     x ∈ (mackeySubgroup (permutationGL w) B B).subgroupOf B :=
   mem_mackeySubgroup_permutationGL_subgroupOf_iff.2 fun i j hij ↦
     (mem_leviSubgroup _).1 hx i j fun h ↦ hij.ne' (congrArg w.symm h)
@@ -75,7 +78,7 @@ of the indices. -/
 theorem mem_mackeySubgroup_permutationGL_subgroupOf_inf_iff {x : B} :
     x ∈ (mackeySubgroup (permutationGL w) B B).subgroupOf B ⊓
         (unitriangularSubgroup id R).subgroupOf B ↔
-      (x : GL (Fin n) R) ∈ unitriangularSubgroup id R ⊓ unitriangularSubgroup w.symm R := by
+      (x : GL m R) ∈ unitriangularSubgroup id R ⊓ unitriangularSubgroup w.symm R := by
   rw [Subgroup.mem_inf, Subgroup.mem_inf, and_comm, Subgroup.mem_subgroupOf]
   refine and_congr_right fun hx ↦ ?_
   rw [mem_mackeySubgroup_permutationGL_subgroupOf_iff, mem_unitriangularSubgroup,
@@ -91,8 +94,8 @@ theorem mem_mackeySubgroup_permutationGL_subgroupOf_inf_iff {x : B} :
 /-- If `x` in `B ∩ w B w⁻¹` is upper unitriangular, then so is `w⁻¹ x w`. -/
 theorem mackeyToH_permutationGL_mem_unitriangularSubgroup
     (x : (mackeySubgroup (permutationGL w) B B).subgroupOf B)
-    (hx : (x : GL (Fin n) R) ∈ unitriangularSubgroup id R) :
-    (mackeyToH (permutationGL w) B B x : GL (Fin n) R) ∈ unitriangularSubgroup id R := by
+    (hx : (x : GL m R) ∈ unitriangularSubgroup id R) :
+    (mackeyToH (permutationGL w) B B x : GL m R) ∈ unitriangularSubgroup id R := by
   rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hx ⊢
   intro i j hij
   rw [coe_mackeyToH_apply, coe_permutationGL_inv_mul_mul_permutationGL_apply]
@@ -104,10 +107,10 @@ theorem mackeyToH_permutationGL_mem_unitriangularSubgroup
 /-- The stabilizer `B ∩ w B w⁻¹` is closed in `B`, over a topological ring whose points are
 closed. -/
 theorem isClosed_mackeySubgroup_permutationGL_subgroupOf [TopologicalSpace R] [T1Space R]
-    (w : Equiv.Perm (Fin n)) :
+    (w : Equiv.Perm m) :
     IsClosed ((mackeySubgroup (permutationGL w) B B).subgroupOf B : Set B) := by
   convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ w.symm j < w.symm i)
-    (0 : Matrix (Fin n) (Fin n) R)).preimage
+    (0 : Matrix m m R)).preimage
       (Units.continuous_val.comp (continuous_subtypeVal (p := (· ∈ B)))) using 1
   exact Set.ext fun _ ↦ mem_mackeySubgroup_permutationGL_subgroupOf_iff
 
