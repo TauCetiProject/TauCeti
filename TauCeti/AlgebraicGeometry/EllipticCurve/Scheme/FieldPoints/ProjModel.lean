@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Pointed
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # Field points of a projective Weierstrass model
@@ -45,12 +46,6 @@ theorem exists_iso_projModel_with_points {K : Type u} [Field K] [DecidableEq K]
   · rw [← j_eq_of_iso d hd h0, j_toEllipticCurveGeom]
     exact (Scheme.ΓSpecIso (.of K)).inv_hom_id_apply W.j
   · intro p
-    -- The forward map of mulEquivCongrRight occurs under two inverses in b.symm.
-    -- Expose the composite before applying the projection lemmas for Over.
-    have hb : b.symm (.ofAdd p) =
-        W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd p) ≫ d'.hom := rfl
-    rw [hb, Over.comp_left, W.toEllipticCurveGeomPointsMulEquiv_symm_apply_left,
-      Category.assoc]
-    simp [d', e]
+    simp [b, d', e]
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

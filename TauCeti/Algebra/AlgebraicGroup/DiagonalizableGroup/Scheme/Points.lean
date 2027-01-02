@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Basic
 public import TauCeti.GroupTheory.Finiteness
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # Scheme-valued points and morphisms of diagonalizable group schemes
@@ -81,8 +82,8 @@ using ordinary integers.
 Milne, *Algebraic Groups*, Definition 12.7 and Theorems 12.8--12.9, describes the
 contravariant diagonalizable-group construction. The scheme-points bridge combines Mathlib's
 `AlgebraicGeometry.Spec.mapMulEquiv` with Tau Ceti's
-`DiagonalizableGroup.pointsMulEquiv`, `CommHopfAlgCat.mapMulEquiv_mapValue`, and
-`CommHopfAlgCat.mapMulEquiv_mapDomain`.
+`DiagonalizableGroup.pointsMulEquiv`, `CommHopfAlgCat.specMap_comp_mapMulEquiv`, and
+`CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain`.
 -/
 
 public section
@@ -181,6 +182,18 @@ lemma groupSchemeIsoSpec_hom_left (G : FGCommGrpCat.{u}) :
   rw [eqToHom_hom_hom_left, eqToHom_hom_hom_left]
   rfl
 
+/-- On underlying schemes, composing a morphism into `D(G)` with the identification of `D(G)` with
+`Spec R[G]` is composing with the transport along `groupScheme_X_left`. -/
+private lemma comp_groupSchemeIsoSpec_hom_left (G : FGCommGrpCat.{u})
+    {T : Over (Spec (CommRingCat.of R))} (p : T ⟶ (groupScheme R G).X) :
+    (p ≫ (groupSchemeIsoSpec (R := R) G).hom).left =
+      p.left ≫ eqToHom (groupScheme_X_left R G) := by
+  rw [Over.comp_left]
+  -- The left side composes into `((Spec R[G]).asOver (Spec R)).left` and the right side into
+  -- `Spec R[G]`. These agree by `OverClass.asOver_left`, which holds by unfolding
+  -- `OverClass.asOver`.
+  exact congrArg (p.left ≫ ·) (groupSchemeIsoSpec_hom_left G)
+
 /-- The underlying map of a scheme point under the typed comparison. -/
 lemma groupSchemePointsMulEquiv_apply_left_comp (G : FGCommGrpCat.{u})
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
@@ -188,11 +201,8 @@ lemma groupSchemePointsMulEquiv_apply_left_comp (G : FGCommGrpCat.{u})
     p.left ≫ eqToHom (groupScheme_X_left R G) =
       (AlgebraicGeometry.Spec.mapMulEquiv
         (groupSchemePointsMulEquiv (R := R) (A := A) G p)).left := by
-  have hp := (AlgebraicGeometry.Spec.mapMulEquiv.apply_symm_apply
-    (p ≫ (groupSchemeIsoSpec (R := R) G).hom)).symm
-  have hleft := congrArg Over.Hom.left hp
-  rw [Over.comp_left, groupSchemeIsoSpec_hom_left] at hleft
-  exact hleft
+  simp only [groupSchemePointsMulEquiv, MulEquiv.trans_apply, MulEquiv.apply_symm_apply,
+    Hom.mulEquivCongrRight_eq_comp, comp_groupSchemeIsoSpec_hom_left]
 
 /-- The inverse typed point comparison is the spectrum morphism induced by the algebra point,
 transported to the named diagonalizable group scheme. -/
@@ -219,63 +229,10 @@ theorem groupSchemePointsMulEquiv_mapValue (G : FGCommGrpCat.{u}) (phi : A →�
           (Spec (CommRingCat.of R)) ≫ p) =
       AlgHom.mapValue (H := MonoidAlgebra R G) phi
         (groupSchemePointsMulEquiv (R := R) (A := A) G p) := by
-  -- This crosses the local typed wrapper from the opaque `groupScheme` target to
-  -- the public spectrum presentation of `D(G)`.
-  change AlgebraicGeometry.Spec.mapMulEquiv.symm
-      (((Spec.map (CommRingCat.ofHom phi.toRingHom)).asOver (Spec (CommRingCat.of R)) ≫
-        p) ≫ (groupSchemeIsoSpec (R := R) G).hom) =
-    HopfAlgebra.mapPoints (H := (coordinateRing R G).obj)
-      (CommAlgCat.ofHom phi)
-        (AlgebraicGeometry.Spec.mapMulEquiv.symm
-          (p ≫ (groupSchemeIsoSpec (R := R) G).hom))
-  rw [Category.assoc]
-  apply AlgebraicGeometry.Spec.mapMulEquiv.injective
-  have hcomp := AlgebraicGeometry.Spec.mapMulEquiv.apply_symm_apply
-    ((Spec.map (CommRingCat.ofHom phi.toRingHom)).asOver (Spec (CommRingCat.of R)) ≫
-      p ≫ (groupSchemeIsoSpec (R := R) G).hom)
-  have hp := AlgebraicGeometry.Spec.mapMulEquiv.apply_symm_apply
-    (p ≫ (groupSchemeIsoSpec (R := R) G).hom)
-  have hpcomp := congrArg
-    (fun q => (Spec.map (CommRingCat.ofHom phi.toRingHom)).asOver
-      (Spec (CommRingCat.of R)) ≫ q) hp.symm
-  have hnat := (CommHopfAlgCat.mapMulEquiv_mapValue (coordinateRing R G).obj
-    (CommAlgCat.ofHom phi)
-    (AlgebraicGeometry.Spec.mapMulEquiv.symm
-      (p ≫ (groupSchemeIsoSpec (R := R) G).hom))).symm
-  exact hcomp.trans (hpcomp.trans hnat)
-
-/-- The relative spectrum map induced contravariantly by a character-group homomorphism. -/
-private noncomputable def hopfSpecMapAsOver {G H : FGCommGrpCat.{u}} (f : G ⟶ H) :
-    (Spec (CommRingCat.of (MonoidAlgebra R H))).asOver (Spec (CommRingCat.of R)) ⟶
-      (Spec (CommRingCat.of (MonoidAlgebra R G))).asOver (Spec (CommRingCat.of R)) :=
-  (hopfSpecIsoSpec (R := R) H).inv ≫
-    ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
-      (coordinateMap R f).hom.op).hom.hom ≫
-    (hopfSpecIsoSpec (R := R) G).hom
-
-private theorem groupSchemeIsoHopfSpec_naturality {G H : FGCommGrpCat.{u}}
-    (f : G ⟶ H) :
-    (groupSchemeMap R f).hom.hom ≫ (groupSchemeIsoHopfSpec (R := R) G).hom =
-      (groupSchemeIsoHopfSpec (R := R) H).hom ≫
-        ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
-          (coordinateMap R f).hom.op).hom.hom := by
-  have h :
-      groupSchemeMap R f ≫ eqToHom (groupScheme_def R G) =
-        eqToHom (groupScheme_def R H) ≫
-          (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
-            (coordinateMap R f).hom.op := by
-    rw [groupSchemeMap_def]
-    simp [Category.assoc]
-  exact congrArg (fun k => k.hom.hom) h
-
-private theorem groupSchemeIsoSpec_naturality {G H : FGCommGrpCat.{u}} (f : G ⟶ H) :
-    (groupSchemeMap R f).hom.hom ≫ (groupSchemeIsoSpec (R := R) G).hom =
-      (groupSchemeIsoSpec (R := R) H).hom ≫
-        hopfSpecMapAsOver (R := R) f := by
-  unfold groupSchemeIsoSpec hopfSpecMapAsOver
-  rw [Iso.trans_hom, Iso.trans_hom, ← Category.assoc,
-    groupSchemeIsoHopfSpec_naturality, Category.assoc, Category.assoc,
-    Iso.hom_inv_id_assoc]
+  simp only [groupSchemePointsMulEquiv, MulEquiv.trans_apply,
+    Hom.mulEquivCongrRight_eq_comp, Category.assoc]
+  rw [MulEquiv.symm_apply_eq, ← CommHopfAlgCat.specMap_comp_mapMulEquiv,
+    MulEquiv.apply_symm_apply]
 
 /-- The typed scheme-point comparison sends postcomposition by `groupSchemeMap f` to the
 existing contravariant algebra-point map induced by the underlying homomorphism `f`. -/
@@ -286,29 +243,21 @@ theorem groupSchemePointsMulEquiv_groupSchemeMap {G H : FGCommGrpCat.{u}} (f : G
         (p ≫ (groupSchemeMap R f).hom.hom) =
       pointsMap (R := R) (A := A) f.hom.hom
         (groupSchemePointsMulEquiv (R := R) (A := A) H p) := by
-  -- This crosses the local `groupSchemeMap` and typed-point wrappers to the existing
-  -- coordinate-map action on convolution points; `coordinateMap` supplies the same map.
-  change AlgebraicGeometry.Spec.mapMulEquiv.symm
-      ((p ≫ (groupSchemeMap R f).hom.hom) ≫
-        (groupSchemeIsoSpec (R := R) G).hom) =
-    (CommHopfAlgCat.Hom.mapPointsFunctor (coordinateMap R f).hom).app
-      (CommAlgCat.of R A)
-        (AlgebraicGeometry.Spec.mapMulEquiv.symm
-          (p ≫ (groupSchemeIsoSpec (R := R) H).hom))
-  rw [Category.assoc, groupSchemeIsoSpec_naturality, ← Category.assoc]
-  apply AlgebraicGeometry.Spec.mapMulEquiv.injective
-  have hcomp := AlgebraicGeometry.Spec.mapMulEquiv.apply_symm_apply
-    ((p ≫ (groupSchemeIsoSpec (R := R) H).hom) ≫
-      hopfSpecMapAsOver (R := R) f)
-  have hp := AlgebraicGeometry.Spec.mapMulEquiv.apply_symm_apply
-    (p ≫ (groupSchemeIsoSpec (R := R) H).hom)
-  have hpcomp := congrArg
-    (fun q => q ≫ hopfSpecMapAsOver (R := R) f) hp.symm
-  have hnat := (CommHopfAlgCat.mapMulEquiv_mapDomain (CommAlgCat.of R A)
-    (coordinateMap R f).hom.hom
-    (AlgebraicGeometry.Spec.mapMulEquiv.symm
-      (p ≫ (groupSchemeIsoSpec (R := R) H).hom))).symm
-  exact hcomp.trans (hpcomp.trans hnat)
+  obtain ⟨q, rfl⟩ := (groupSchemePointsMulEquiv (R := R) (A := A) H).symm.surjective p
+  rw [MulEquiv.apply_symm_apply, ← MulEquiv.eq_symm_apply, groupSchemeMap_def]
+  -- The point equivalences are stated with `MonoidAlgebra R G` and `MonoidAlgebra R H`. These are
+  -- the carriers of `(coordinateRing R G).obj` and `(coordinateRing R H).obj`, by definition of
+  -- `coordinateRing` and by `CommHopfAlgCat.coe_of`. Likewise `A` is the carrier of
+  -- `CommAlgCat.of R A` by `CommAlgCat.coe_of`. The formulas for the underlying maps end at
+  -- `Spec R[G]` and `Spec R[H]`, where the lemma expects the underlying schemes of the Hopf
+  -- spectra. These agree by `hopfSpec_obj_X_left`, which holds by definition.
+  exact (CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain A
+    (groupScheme_def R G) (groupScheme_def R H)
+    (groupSchemePointsMulEquiv G).symm (groupSchemePointsMulEquiv H).symm
+    (groupSchemePointsMulEquiv_symm_apply_left G) (groupSchemePointsMulEquiv_symm_apply_left H)
+    (coordinateMap R f).hom q).trans
+    (congrArg (groupSchemePointsMulEquiv (R := R) (A := A) G).symm
+      (mapPointsFunctor_coordinateMap_app R f (CommAlgCat.of R A) q))
 
 /-- Scheme-valued points of `D(G)` over `Spec R` are multiplicative characters `G →* Aˣ`.
 
@@ -400,12 +349,8 @@ theorem groupSchemePointsAlgΓMulEquiv_precomp (G : FGCommGrpCat.{u})
     groupSchemePointsAlgΓMulEquiv G T (φ ≫ p) =
       AlgHom.mapValue ((algΓ (CommRingCat.of R)).map φ).unop.hom
         (groupSchemePointsAlgΓMulEquiv G T' p) := by
-  have h := CommHopfAlgCat.schemePointsAlgΓMulEquiv_precomp (MonoidAlgebra R G) φ
-    (p ≫ (groupSchemeIsoSpec (R := R) G).hom)
-  rw [← Category.assoc] at h
-  -- `Hom.mulEquivCongrRight e` is postcomposition with `e.hom`; its `simps` lemma is stated on
-  -- the `yonedaMon` presentation of the hom-monoid and does not match here.
-  exact h
+  simp only [groupSchemePointsAlgΓMulEquiv, MulEquiv.trans_apply, Hom.mulEquivCongrRight_eq_comp,
+    Category.assoc, CommHopfAlgCat.schemePointsAlgΓMulEquiv_precomp]
 
 /-- The underlying map of a point on an arbitrary test scheme, transported to `Spec R[G]`, is
 the relative spectrum point of its algebra point under the relative `Γ-Spec` comparison. -/
@@ -414,11 +359,8 @@ lemma groupSchemePointsAlgΓMulEquiv_apply_left_comp (G : FGCommGrpCat.{u})
     p.left ≫ eqToHom (groupScheme_X_left R G) =
       ((CommHopfAlgCat.schemePointsAlgΓMulEquiv (MonoidAlgebra R G) T).symm
         (groupSchemePointsAlgΓMulEquiv G T p)).left := by
-  have hp := ((CommHopfAlgCat.schemePointsAlgΓMulEquiv (MonoidAlgebra R G) T).symm_apply_apply
-    (p ≫ (groupSchemeIsoSpec (R := R) G).hom)).symm
-  have hleft := congrArg Over.Hom.left hp
-  rw [Over.comp_left, groupSchemeIsoSpec_hom_left] at hleft
-  exact hleft
+  simp only [groupSchemePointsAlgΓMulEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
+    Hom.mulEquivCongrRight_eq_comp, comp_groupSchemeIsoSpec_hom_left]
 
 /-- The inverse comparison of points on arbitrary test schemes is the relative `Γ-Spec` unit
 followed by the spectrum morphism of the algebra point, transported to the named diagonalizable
