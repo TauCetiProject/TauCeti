@@ -5,7 +5,7 @@ Authors: Wentao Li
 -/
 module
 
-public import TauCeti.Logic.Modal.Derivability
+public import TauCeti.Logic.Modal.Consistency
 public import TauCeti.Logic.Modal.Semantics
 public import TauCeti.Logic.Modal.System
 import TauCeti.Logic.Modal.Correspondence
@@ -22,10 +22,13 @@ For the six classical systems, reflexivity, transitivity, symmetry and
 the Euclidean property give validity of T, 4, B and 5 respectively.
 `ModalSystem.entails_of_derives` specializes soundness to each frame class.
 
+By soundness, the formulas true at a world of a model on a frame validating the extra axioms form
+a maximal consistent set (`isMaxConsistent_setOf_sat`).
+
 ## References
 
-* Richard Zach, *Boxes and Diamonds*, Fall 2025, Proposition 1.16, Corollary 2.8
-  and Theorem 3.31.
+* Richard Zach, *Boxes and Diamonds*, Fall 2025, Proposition 1.16, Corollary 2.8,
+  Theorem 3.31, Definition 3.39 and Definition 4.1.
 -/
 
 public section
@@ -78,6 +81,18 @@ theorem entails_of_derives {C : (X : Type u) → (X → X → Prop) → Prop}
   intro X R hC V w hΓ
   have hs := (frameValid_iff R).mp (hp.frameValid (hAx X R hC)) V w
   exact (sat_foldr_imp R V w l φ).mp hs fun ψ hψ => hΓ ψ (hl ψ hψ)
+
+/-- The formulas true at a world of a model form a maximal consistent set, for any extra axioms
+valid on the frame of the model: by soundness they do not derive `⊥`, and each formula or its
+negation is true there. -/
+theorem isMaxConsistent_setOf_sat {R : W → W → Prop} (hAx : ∀ ψ ∈ Ax, FrameValid R ψ)
+    (V : α → Set W) (w : W) : IsMaxConsistent Ax {φ | Sat R V w φ} := by
+  refine isMaxConsistent_iff.mpr
+    ⟨consistent_iff.mpr fun h => ?_, fun φ => (em (Sat R V w φ)).imp id fun h => ?_⟩
+  · obtain ⟨l, hl, hp⟩ := derives_iff.mp h
+    have hv := (frameValid_iff R).mp (hp.frameValid hAx) V w
+    exact not_sat_bot R V w ((sat_foldr_imp R V w l bot).mp hv hl)
+  · exact (sat_neg R V w φ).mpr h
 
 variable {R : W → W → Prop}
 

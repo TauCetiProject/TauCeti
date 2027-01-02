@@ -16,11 +16,12 @@ correspondence from a downstream module, through public statements only. They sh
 hypotheses of library theorems cannot be dropped, that systems differ, and how the Geach
 parameters behave. Throughout, `p` is a variable.
 
-* **Substitution instances need many variables.** Over a type with the single variable `p`, the
+* **Substitution instances need enough variables.** Over a type with the single variable `p`, the
   formula `□p → (□□p → □p)` is a tautological instance, its atoms being `□p` and `□□p`, but it is
   not a substitution instance of a modal-free tautology: the source formula would have to send
-  `p` to both `□p` and `□□p`. So `isTautology_iff_exists_propositionalSubst` needs infinitely
-  many variables.
+  `p` to both `□p` and `□□p`. So the hypothesis `[Infinite α]` of
+  `isTautology_iff_exists_propositionalSubst` cannot simply be dropped: the equivalence fails for
+  a one-element type of variables.
 * **Degenerate Geach parameters.** The parameters `(0, 1, 0, 1)` give the schema D, `□φ → ◇φ`.
   The parameters `(0, 0, 0, 0)` give the formulas `φ → φ`, which are tautological instances, so
   adding them as axioms proves nothing new.
