@@ -52,8 +52,12 @@ The `quality-pass` review angle checks it.
 
 - `main` is always green. CI builds against pinned Mathlib and enforces: no `sorry`, no
   axioms beyond `propext`, `Classical.choice`, `Quot.sound` (so no `native_decide`), no
-  `meta import`, and the Mathlib linter set (style — including a 100-character line length
-  limit — file length, and no `maxHeartbeats` overrides). Do not try to disable these.
+  `meta import`, and the Mathlib linter set (style, file length, no `maxHeartbeats`
+  overrides). Mathlib's `longLine` linter is disabled; CI also runs TauCetiTools'
+  `long_lines.py`, which rejects lines over 100 characters in `TauCeti/` (with exemptions for
+  imports, lines containing a URL, table rows, and docstring lines that cannot be wrapped;
+  see [docs/verso-docstrings.md](docs/verso-docstrings.md)). Locally, `lake lint` runs this
+  check; `lake build` does not. Do not try to disable these.
 - Content CI verifies the mathematics. Regression tests of CI tooling belong with the
   shared tooling in TauCetiTools and run in its CI. Never make content builds, audits, lint,
   merge statuses, or cache
