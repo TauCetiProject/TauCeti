@@ -7,13 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
+public import TauCeti.AlgebraicGeometry.ModularCurve.Normal
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sheaf
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Smooth
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
+import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Normal
 
 /-!
 # Properties of Katz–Mazur quotients by finite groups
@@ -25,9 +28,8 @@ categorical quotient of the scheme `𝒫_U` by `H` when `U` represents a moduli 
 and surjective over `Ell/B`. This file proves some of the properties stated in Katz–Mazur 7.1.3 over
 an arbitrary elliptic curve `E/S`: `(𝒫/H)_{E/S}` is affine over `S`, the morphism
 `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is integral and surjective, and finite if `𝒫` is locally of finite type, its
-fibres over fields are the orbits of `H`, and it is an étale `H`-torsor if `H` acts freely. The
-existence of `𝒫/H` when `H` does not act freely, the case where the order of `H` is invertible, the
-finiteness of `𝒫/H` over a noetherian base and its normality are not treated here.
+fibres over fields are the orbits of `H`, and it is an étale `H`-torsor if `H` acts freely. Moreover
+`𝒫/H` is normal if `𝒫` is, and finite over `Ell/B` if `𝒫` is and `B` is locally Noetherian.
 
 The properties hold over `U`, as `𝒫_U` is affine over the base of `U` and its categorical quotient
 is the quotient constructed from the invariant affine opens. They descend from `U` to `E/S`, since
@@ -36,12 +38,22 @@ base change which is an étale covering of `S`.
 
 For an arbitrary `E/S`, the morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` need not be the categorical quotient by
 `H`, because the formation of invariants does not commute with base change. It is if `H` acts
-freely.
+freely. In general it factors through a morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}`, which is studied in
+`TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.BaseChange`.
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.quotientToRep`: the morphism
+  `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.hasProperty_isAffineHom_relRep'`:
   the quotient `𝒫/H` is affine over `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isNormal_relRep'`: if `𝒫` is
+  normal, so is `𝒫/H`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.hasProperty_isFinite_relRep'`:
+  if `B` is locally Noetherian and `𝒫` is finite over `Ell/B`, so is `𝒫/H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isIntegralHom_mapRep_q_left`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.surjective_mapRep_q_left`: the
   morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is integral and surjective.
@@ -75,24 +87,53 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData
 open RelRepData
 
 variable {B : Scheme.{u}} {P P' : ModuliProblem B} {H : Type w} [Group H] [Finite H]
-  (K : KatzMazurQuotientData P P' H) (hP : K.relRep.HasProperty @IsAffineHom)
+  (K : KatzMazurQuotientData P P' H)
 
-/-! ### Properties which descend from a rigidifier -/
+/-! ### The quotients of the representing schemes -/
 
-/-- If `𝒫_U ⟶ (𝒫/H)_U` is a categorical quotient by `H`, it is the projection to the quotient
-`𝒫_U/H` followed by an isomorphism. -/
-private theorem exists_projection_comp_iso_hom_eq {U : EllObj B}
-    (hU : CategoryTheory.IsCategoricalQuotient (K.relRep.schemeAction K.act U)
-      (K.relRep.mapRep K.relRep' K.q U).left) :
-    ∃ e : InvariantQuotient.quotient (K.relRep.schemeAction K.act U) ≅ (K.relRep'.rep U).left,
-      InvariantQuotient.projection _ (hP.hasInvariantAffineCover_of_isAffineHom K.act U) ≫ e.hom =
-        (K.relRep.mapRep K.relRep' K.q U).left :=
-  have hc := (InvariantQuotient.isCategoricalQuotient_projection
-    (hP.hasInvariantAffineCover_of_isAffineHom K.act U)).nonempty_isColimit.some
-  ⟨hc.coconePointUniqueUpToIso hU.nonempty_isColimit.some,
-    hc.comp_coconePointUniqueUpToIso_hom hU.nonempty_isColimit.some (SingleObj.star H)⟩
+/-- The morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}` from the quotient of the scheme representing `𝒫` to the
+scheme representing `𝒫/H`, induced by the quotient morphism `𝒫 ⟶ 𝒫/H`. -/
+noncomputable def quotientToRep (X : EllObj B) :
+    InvariantQuotient.quotient (K.relRep.schemeAction K.act X) ⟶ (K.relRep'.rep X).left :=
+  InvariantQuotient.desc _ (K.relRep.mapRep K.relRep' K.q X).left
+    fun h ↦ schemeAction_asIso_hom_comp_mapRep_left (K.act_asIso_hom_comp_q h) X
+
+/-- The morphism `quotientToRep` is induced by `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}`. -/
+theorem quotientToRep_def (X : EllObj B) :
+    K.quotientToRep X = InvariantQuotient.desc _ (K.relRep.mapRep K.relRep' K.q X).left
+      fun h ↦ schemeAction_asIso_hom_comp_mapRep_left (K.act_asIso_hom_comp_q h) X :=
+  (rfl)
+
+/-- The projection `𝒫_{E/S} ⟶ 𝒫_{E/S}/H` followed by `quotientToRep` is the morphism
+`𝒫_{E/S} ⟶ (𝒫/H)_{E/S}`. -/
+@[reassoc (attr := simp)]
+theorem projection_quotientToRep (X : EllObj B)
+    (h : InvariantQuotient.HasInvariantAffineCover (K.relRep.schemeAction K.act X)) :
+    InvariantQuotient.projection _ h ≫ K.quotientToRep X =
+      (K.relRep.mapRep K.relRep' K.q X).left :=
+  InvariantQuotient.projection_desc _ _ _
+
+variable (hP : K.relRep.HasProperty @IsAffineHom)
 
 include hP
+
+/-- The morphism `quotientToRep` is a morphism over the base of `X`. -/
+@[reassoc]
+theorem quotientToRep_hom (X : EllObj B) :
+    K.quotientToRep X ≫ (K.relRep'.rep X).hom = K.relRep.quotientToBase K.act X :=
+  InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act X) (by simp)
+
+/-- The morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}` is an isomorphism exactly when `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}`
+is a categorical quotient by `H`. -/
+theorem isIso_quotientToRep_iff (X : EllObj B) : IsIso (K.quotientToRep X) ↔
+    CategoryTheory.IsCategoricalQuotient (K.relRep.schemeAction K.act X)
+      (K.relRep.mapRep K.relRep' K.q X).left := by
+  have hσ := hP.hasInvariantAffineCover_of_isAffineHom K.act X
+  have h := InvariantQuotient.isCategoricalQuotient_projection hσ
+  rw [← K.projection_quotientToRep X hσ]
+  exact ⟨fun _ ↦ h.comp_isIso _, h.isIso_of_comp⟩
+
+/-! ### Properties which descend from a rigidifier -/
 
 /-- **The quotient of an affine moduli problem is affine** (Katz–Mazur 7.1.3): if `𝒫` is affine over
 `Ell/B`, so is `𝒫/H`. -/
@@ -101,14 +142,40 @@ theorem hasProperty_isAffineHom_relRep' : K.relRep'.HasProperty @IsAffineHom := 
   have hc := (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq
   refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
   -- over `U`, the representing scheme of `𝒫/H` is the quotient of the one of `𝒫`
-  obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
+  have := (K.isIso_quotientToRep_iff hP U).mpr
     (K.isCategoricalQuotient_of_representableBy R D he hs)
-  have hhom : (K.relRep'.rep U).hom = e.inv ≫ K.relRep.quotientToBase K.act U := by
-    rw [Iso.eq_inv_comp]
-    refine InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act U) ?_
-    rw [reassoc_of% hπ, Over.w, projection_quotientToBase]
   have := isAffineHom_quotientToBase K.act hP U
-  rw [hhom]
+  rw [(IsIso.eq_inv_comp _).mpr (K.quotientToRep_hom hP U)]
+  infer_instance
+
+/-- **The quotient of a normal moduli problem is normal** (Katz–Mazur 7.1.3): if `𝒫` is normal and
+affine over `Ell/B`, then `𝒫/H` is normal. -/
+theorem isNormal_relRep' (hn : K.relRep.IsNormal) : K.relRep'.IsNormal := by
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  have := K.relRep.isNormal_def.mp hn R D he
+  have := (K.isIso_quotientToRep_iff hP U).mpr
+    (K.isCategoricalQuotient_of_representableBy R D he hs)
+  exact (K.relRep'.isNormal_iff_of_representableBy R D he hs).mpr
+    (.of_isOpenImmersion (inv (K.quotientToRep U)))
+
+omit hP in
+/-- **The quotient of a finite moduli problem over a locally Noetherian base is finite** (Katz–Mazur
+7.1.3): if `B` is locally Noetherian and `𝒫` is finite over `Ell/B`, then `𝒫/H` is finite over
+`Ell/B`. -/
+theorem hasProperty_isFinite_relRep' [IsLocallyNoetherian B]
+    (hfin : K.relRep.HasProperty @IsFinite) : K.relRep'.HasProperty @IsFinite := by
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  have hc := (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq
+  refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
+  have := D.smoothOfRelativeDimension_one_structureMap he R
+  have : Smooth U.structureMap := SmoothOfRelativeDimension.smooth 1 _
+  have : IsLocallyNoetherian U.base := LocallyOfFiniteType.isLocallyNoetherian U.structureMap
+  have := hfin.isFinite_quotientToBase K.act U
+  have hP : K.relRep.HasProperty @IsAffineHom :=
+    hfin.mono fun _ _ f (_ : IsFinite f) ↦ inferInstance
+  have := (K.isIso_quotientToRep_iff hP U).mpr
+    (K.isCategoricalQuotient_of_representableBy R D he hs)
+  rw [(IsIso.eq_inv_comp _).mpr (K.quotientToRep_hom hP U)]
   infer_instance
 
 /-- **Properties of quotient projections pass to `𝒫 ⟶ 𝒫/H`.** Let `W` be a property of morphisms of
@@ -125,9 +192,10 @@ theorem mapRep_q_left_mem {W : MorphismProperty Scheme.{u}} [W.IsStableUnderBase
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat) := .inf
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat ⊓ @QuasiCompact) := .inf
   refine (forall_mapRep_left_iff_of_representableBy D K.q R hc).mpr ?_ X
-  obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
+  have := (K.isIso_quotientToRep_iff hP U).mpr
     (K.isCategoricalQuotient_of_representableBy R D he hs)
-  rw [← hπ, W.cancel_right_of_respectsIso]
+  rw [← K.projection_quotientToRep U (hP.hasInvariantAffineCover_of_isAffineHom K.act U),
+    W.cancel_right_of_respectsIso]
   exact hW U
 
 /-- The morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is integral. -/
@@ -194,14 +262,16 @@ private theorem exists_act_app_eq_of_isAlgClosed [IsAlgClosed k]
     ← classify_comp_baseChangeFunctor_map_mapRep (D := K.relRep), EllObj.comp_base,
     EllObj.comp_base, EllObj.baseChangeFunctor_map_base] at hq
   have hσ := hP.hasInvariantAffineCover_of_isAffineHom K.act U
-  obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
+  have := (K.isIso_quotientToRep_iff hP U).mpr
     (K.isCategoricalQuotient_of_representableBy R D he hs)
-  obtain ⟨h, hh⟩ := InvariantQuotient.exists_comp_eq_of_comp_projection_eq hσ
-    (x₁ := (K.relRep.classify g α).base) (x₂ := (K.relRep.classify g β).base) <| by
-      rw [e.eq_comp_inv.mpr hπ]
-      -- the base of `U.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`,
-      -- so the associativity law is applied up to that definition
-      exact (Category.assoc _ _ _).symm.trans (congr($hq ≫ e.inv).trans (Category.assoc _ _ _))
+  have horbit (x₁ x₂ : Spec (.of k) ⟶ (K.relRep.rep U).left)
+      (hx : x₁ ≫ (K.relRep.mapRep K.relRep' K.q U).left =
+        x₂ ≫ (K.relRep.mapRep K.relRep' K.q U).left) :=
+    InvariantQuotient.exists_comp_eq_of_comp_projection_eq hσ (x₁ := x₁) (x₂ := x₂) <| by
+      rw [← cancel_mono (K.quotientToRep U), Category.assoc, Category.assoc,
+        projection_quotientToRep, hx]
+  -- the base of `U.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  obtain ⟨h, hh⟩ := horbit (K.relRep.classify g α).base (K.relRep.classify g β).base hq
   refine ⟨h, ?_⟩
   have : K.relRep.classify g ((K.act h).asIso.hom.app _ α) = K.relRep.classify g β := by
     refine EllObj.hom_ext_of_comp (U.baseChangeFunctorHom (K.relRep.rep U)) (by

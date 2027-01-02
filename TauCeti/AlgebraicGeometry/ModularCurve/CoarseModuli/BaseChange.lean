@@ -25,6 +25,8 @@ This file proves that it is one, that is, that `M(𝒫')` is a fibre product
 3. `𝒫` is relatively representable and affine over `Ell/B`, and `6` is invertible on `B'`.
 
 These are the first three cases of Katz–Mazur 8.1.6. In the third case nothing is assumed about `B`.
+The fourth case, on quotients of representable problems, is
+`ModuliProblem.KatzMazurQuotientData.isPullback_baseChangeMap_of_representableBy`.
 
 For the second and the third case, suppose first that some `N ≥ 3` is invertible on `B`. Then `M(𝒫)`
 is the quotient of `V.base = 𝕄(𝒫, [Γ(N)]^naive)` by `GL₂(ℤ/N)`. The formation of this quotient

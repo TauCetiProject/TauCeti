@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Basic
+public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.BaseChange
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Smooth
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.BaseChange
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
 import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
+import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.BaseChange
 
 /-!
 # Coarse moduli schemes of quotient problems
@@ -29,6 +31,10 @@ morphisms to `Z` (`TauCeti.AlgebraicGeometry.ModuliProblem.baseHom`). This modul
 relatively representable, so the theorem is an instance of the universal property of `𝒫/H`
 (`TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.existsUnique_desc`).
 
+If the order of `H` is invertible on `B'`, then the quotient by `H` commutes with a base change
+`B' ⟶ B`. So the formation of `M(𝒫/H)` commutes with this base change if that of `M(𝒫)` does, for
+instance if `𝒫` is representable (Katz–Mazur 8.1.6, case 4).
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.coarseQuotientIso`: the isomorphism
@@ -45,11 +51,16 @@ relatively representable, so the theorem is an instance of the universal propert
 * `ModuliProblem.KatzMazurQuotientData.smoothOfRelativeDimension_one_structureMap`:
   if `H` is finite and `M(𝒫)` is a smooth relative curve over a locally Noetherian base with regular
   local rings, covered by invariant affine opens, then `M(𝒫/H)` is a smooth relative curve.
+* `ModuliProblem.KatzMazurQuotientData.isPullback_baseChangeMap_of_isInvertibleOn`: if the order of
+  `H` is invertible on `B'` and the formation of `M(𝒫)` commutes with the base change `B' ⟶ B`, so
+  does that of `M(𝒫/H)`.
+* `ModuliProblem.KatzMazurQuotientData.isPullback_baseChangeMap_of_representableBy`: this holds if
+  `𝒫` is representable.
 
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
-  108, Princeton University Press, 1985, 7.1.2 and 8.1.5.
+  108, Princeton University Press, 1985, 7.1.2, 8.1.5 and 8.1.6.
 -/
 
 public section
@@ -201,6 +212,87 @@ theorem isIntegralHom_map : IsIntegralHom (C.map C' K.q) := by
   infer_instance
 
 end Finite
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {H : Type w} [Group H] (K : KatzMazurQuotientData P P' H) {B' : Scheme.{u}} {p : B' ⟶ B}
+  (C : CoarseModuliData P) (C' : CoarseModuliData P')
+
+/-- **A criterion for the base change of the coarse moduli scheme of a quotient problem.** Let `K₁`
+be the restriction of the quotient `𝒫/H` along `p : B' ⟶ B`, and suppose that the formation of
+`M(𝒫)` commutes with the base change `p`. Then `M(𝒫|_{B'})` is the base change of `M(𝒫)` along
+`M(𝒫/H) ×_B B' ⟶ M(𝒫/H)`. If the projection `q : M(𝒫|_{B'}) ⟶ M(𝒫/H) ×_B B'` of this fibre product
+is the categorical quotient by `H` (hypothesis `h`), then the formation of `M(𝒫/H)` commutes with
+the base change `p`. -/
+theorem isPullback_baseChangeMap_of_isCategoricalQuotient
+    (K₁ : KatzMazurQuotientData (P.restrict p) (P'.restrict p) H)
+    (hq₁ : K₁.q = Functor.whiskerLeft (EllObj.map p).op K.q)
+    (hact : K₁.act = restrictAction p K.act) (C₁ : CoarseModuliData (P.restrict p))
+    (C₁' : CoarseModuliData (P'.restrict p))
+    (hC : IsPullback (C₁.baseChangeMap C (𝟙 _)) C₁.structureMap C.structureMap p)
+    (h : ∀ q : C₁.M ⟶ pullback C'.structureMap p,
+      IsPullback (C₁.baseChangeMap C (𝟙 _)) q (C.map C' K.q) (pullback.fst _ _) →
+      (∀ g, ((C₁.mapAut.comp K₁.act) g).asIso.hom ≫ C₁.baseChangeMap C (𝟙 _) =
+        C₁.baseChangeMap C (𝟙 _) ≫ ((C.mapAut.comp K.act) g).asIso.hom) →
+      (∀ g, ((C₁.mapAut.comp K₁.act) g).asIso.hom ≫ q = q) →
+        CategoryTheory.IsCategoricalQuotient (C₁.mapAut.comp K₁.act) q) :
+    IsPullback (C₁'.baseChangeMap C' (𝟙 _)) C₁'.structureMap C'.structureMap p := by
+  have hO := IsPullback.of_hasPullback C'.structureMap p
+  let q : C₁.M ⟶ pullback C'.structureMap p := C₁.map C₁' K₁.q ≫ C₁'.toPullback C' (𝟙 _)
+  have hqt : q ≫ pullback.snd _ _ = C₁.structureMap := by
+    rw [Category.assoc, C₁'.toPullback_snd, C₁.map_structureMap]
+  have hq : IsPullback (C₁.baseChangeMap C (𝟙 _)) q (C.map C' K.q) (pullback.fst _ _) :=
+    .of_bot (by rwa [hqt, C.map_structureMap]) (by simp [q, hq₁]) hO
+  have hK₁ := K₁.isCategoricalQuotient_map C₁ C₁'
+  rw [← C₁'.isIso_toPullback_iff]
+  exact hK₁.isIso_of_comp
+    (h q hq (fun g ↦ by simp [hact]) fun g ↦ by rw [← Category.assoc, hK₁.asIso_hom_comp])
+
+/-- **Base change of the coarse moduli scheme of a quotient problem.** Let the finite group `H` act
+on a moduli problem `𝒫` which is affine over `Ell/B`, and let `p : B' ⟶ B` be a morphism such that
+the order of `H` is invertible on `B'`. If the formation of the coarse moduli scheme of `𝒫` commutes
+with the base change `p`, so does that of `𝒫/H`. -/
+theorem isPullback_baseChangeMap_of_isInvertibleOn [Finite H]
+    [Scheme.IsInvertibleOn (Nat.card H) B'] (hP : K.relRep.HasProperty @IsAffineHom)
+    {P₁ P₁' : ModuliProblem B'} {C₁ : CoarseModuliData P₁} {e : P₁ ≅ P.restrict p}
+    {C : CoarseModuliData P}
+    (hC : IsPullback (C₁.baseChangeMap C e.hom) C₁.structureMap C.structureMap p)
+    (C₁' : CoarseModuliData P₁') (e' : P₁' ≅ P'.restrict p) :
+    IsPullback (C₁'.baseChangeMap C' e'.hom) C₁'.structureMap C'.structureMap p := by
+  let K₁ := K.restrict p fun _ _ R D he hs ↦
+    K.isCategoricalQuotient_mapRep_q_left_map hP p (.inr inferInstance) R D he hs
+  obtain ⟨D, _⟩ := exists_coarseModuliData (K.relRep.restrict p) (hP.restrict p)
+  obtain ⟨D', _⟩ := exists_coarseModuliData K₁.relRep' (K₁.hasProperty_isAffineHom_relRep' (by
+    rw [restrict_relRep]; exact hP.restrict p))
+  have hcov := C.hasInvariantAffineCover K.act K.relRep hP
+  let κ := K.coarseQuotientIso C C' hcov
+  refine CoarseModuliData.isPullback_baseChangeMap_congr (e₁ := Iso.refl _)
+    (K.isPullback_baseChangeMap_of_isCategoricalQuotient C C' K₁ (by simp [K₁]) (by simp [K₁]) D D'
+      (CoarseModuliData.isPullback_baseChangeMap_congr hC D C (Iso.refl _)) fun q hq h₁ h₂ ↦ ?_)
+    C₁' C' e'
+  -- replace `M(𝒫/H)` by the quotient of `M(𝒫)` by `H`
+  exact InvariantQuotient.isCategoricalQuotient_of_isPullback_projection hcov
+    (i := pullback.fst _ _ ≫ κ.inv) (.inr (.of_hom (pullback.snd C'.structureMap p)))
+    (hq.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) κ.symm (by simp) (by simp) (by simp [κ])
+      (by simp)) h₁ h₂
+
+/-- **Base change of the coarse moduli scheme of a quotient of a representable problem**
+(Katz–Mazur 8.1.6, case 4). Let the finite group `H` act on a representable moduli problem `𝒫` which
+is affine over `Ell/B`. Then the formation of the coarse moduli scheme of `𝒫/H` commutes with every
+base change `p : B' ⟶ B` such that the order of `H` is invertible on `B'`. -/
+theorem isPullback_baseChangeMap_of_representableBy [Finite H]
+    [Scheme.IsInvertibleOn (Nat.card H) B'] (hP : K.relRep.HasProperty @IsAffineHom)
+    {U : EllObj B} (R : P.RepresentableBy U) {P₁' : ModuliProblem B'}
+    (C₁' : CoarseModuliData P₁') (e' : P₁' ≅ P'.restrict p) :
+    IsPullback (C₁'.baseChangeMap C' e'.hom) C₁'.structureMap C'.structureMap p := by
+  obtain ⟨C, _⟩ := exists_coarseModuliData K.relRep hP
+  obtain ⟨C₁, _⟩ := exists_coarseModuliData (K.relRep.restrict p) (hP.restrict p)
+  exact K.isPullback_baseChangeMap_of_isInvertibleOn C' hP
+    (CoarseModuliData.isPullback_baseChangeMap_of_representableBy R C₁ C (Iso.refl _)) C₁' e'
+
+end BaseChange
 
 end KatzMazurQuotientData
 
