@@ -28,10 +28,11 @@ hypothesis, so that a closed form can be checked directly.
 
 ## Main results
 
-* `TauCeti.IsRelativeRanks.snellEnvelope_ae_eq_max`: the Snell envelope of the rewards `p i (R i)`
-  is `max (p i (R i)) (w i)`.
-* `TauCeti.IsRelativeRanks.condExp_snellEnvelope_succ_ae_eq`: the conditional expectation of the
-  envelope one step later, given the relative ranks up to time `i`, is the constant `w i`.
+* `TauCeti.IsRelativeRanks.snellEnvelope_ae_eq_max`: for `i ≤ n - 1` the Snell envelope of the
+  rewards `p i (R i)` at `i` is almost surely `max (p i (R i)) (w i)`.
+* `TauCeti.IsRelativeRanks.condExp_snellEnvelope_succ_ae_eq`: for `i + 1 < n` the conditional
+  expectation of the envelope at `i + 1`, given the relative ranks up to time `i`, is almost surely
+  the constant `w i`.
 * `TauCeti.IsRelativeRanks.isGreatest_integral_stoppedValue`: the greatest expected reward over the
   stopping times that stop at one of the `n` candidates is `max (p 0 0) (w 0)`.
 * `TauCeti.IsRelativeRanks.integral_stoppedValue_eq`: a rule attains it if it stops only where
@@ -162,8 +163,7 @@ theorem integral_stoppedValue_eq (h : IsRelativeRanks μ n R)
     integrable_condExp.congr (hp k (by omega))
   rw [hτ.integral_stoppedValue_eq_of_condExp_ae_eq hτn (fun i hi ↦ hY i (by omega))
     fun i hi ↦ hp i (by omega), ← hval]
-  refine integral_stoppedValue_eq_of_indep hint hind hw' hwN hτ hτn (fun k hk ↦ ?_)
-    hcont
+  refine integral_stoppedValue_eq_of_indep hint hind hw' hτ hτn (fun k hk ↦ ?_) hcont
   rcases hk.lt_or_eq with hk | rfl
   · exact hstop k hk
   · exact hwN.mono fun _ hω _ ↦ hω

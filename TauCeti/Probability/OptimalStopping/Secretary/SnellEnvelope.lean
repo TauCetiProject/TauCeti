@@ -41,14 +41,16 @@ the threshold rule with this threshold.
   `TauCeti.antitone_secretaryContinuationValue`: they are nonincreasing.
 * `TauCeti.secretaryContinuationValue_le_iff`: passing over candidate `i` is worth at
   most `(i + 1) / n` exactly when `secretaryThreshold n ≤ i + 1`.
-* `TauCeti.snellEnvelope_secretaryAdaptedReward`: the Snell envelope is the larger of the reward and
-  the continuation value.
-* `TauCeti.condExp_snellEnvelope_secretaryAdaptedReward_succ`: given the ranks up to `i`, the
-  conditional expectation of the envelope at `i + 1` is the continuation value at `i`.
+* `TauCeti.snellEnvelope_secretaryAdaptedReward`: for `i ≤ n - 1` the Snell envelope at `i` is
+  almost surely the larger of the reward and the continuation value.
+* `TauCeti.condExp_snellEnvelope_secretaryAdaptedReward_succ`: for `i + 1 < n` the conditional
+  expectation of the envelope at `i + 1`, given the ranks up to `i`, is almost surely the
+  continuation value at `i`.
 * `TauCeti.snellEnvelope_secretaryAdaptedReward_zero`: the envelope at time `0` is almost surely the
   constant `TauCeti.secretaryValue n`.
-* `TauCeti.snellEnvelope_secretaryAdaptedReward_eq_iff`: the envelope meets the reward at the last
-  candidate, and at the relatively best candidates from the threshold on.
+* `TauCeti.snellEnvelope_secretaryAdaptedReward_eq_iff`: for `i ≤ n - 1` the envelope at `i` almost
+  surely meets the reward exactly at the last candidate and at the relatively best candidates from
+  the threshold on.
 * `TauCeti.optimalStoppingTime_secretaryAdaptedReward`: for `k ≤ n - 1` the first meeting time
   from `k` is almost surely the threshold rule with threshold `max (k + 1) (secretaryThreshold n)`.
   For `k > n - 1` both are `n - 1`.
@@ -260,7 +262,8 @@ theorem condExp_snellEnvelope_secretaryAdaptedReward_succ (hR : ∀ j, Measurabl
     (fun r _ ↦ secretaryContinuationValue_le_rankReward n r) hi
 
 /-- At time `0` the Snell envelope of the secretary problem is almost surely the constant
-`TauCeti.secretaryValue n`, the optimal winning probability. -/
+`TauCeti.secretaryValue n`. For `n ≥ 1` this is the optimal winning probability. For `n = 0` there
+is no candidate to stop at, and both sides are `0` by convention. -/
 theorem snellEnvelope_secretaryAdaptedReward_zero (hR : ∀ j, Measurable (R j))
     (h : IsRelativeRanks μ n R) :
     snellEnvelope μ (rankFiltration R hR) (secretaryAdaptedReward n R) (n - 1) 0 =ᵐ[μ]
