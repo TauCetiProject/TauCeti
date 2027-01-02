@@ -19,6 +19,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.LinearAlgebra.Submodule.EqOn
+import TauCeti.Order.SupIndep
 
 /-!
 # Point actions on cocharacter weights
@@ -44,7 +45,10 @@ weights is trivial (`BialgHom.eq_trivialCocharacter_of_forall_cocharacterWeightS
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
 (`BialgHom.cocharacterWeightSpace_oppositeCocharacter`), and hence the same weight projections
 (`BialgHom.cocharacterWeightProj_oppositeCocharacter`). A nonzero vector has a highest weight
-(`BialgHom.exists_cocharacterWeightProj_ne_zero_and_forall_gt`).
+(`BialgHom.exists_cocharacterWeightProj_ne_zero_and_forall_gt`). A representation is the direct sum
+of its weight-zero space, of the part of positive weight for `l` and of that for `l⁻¹`
+(`BialgHom.isCompl_cocharacterWeightSpace_zero`,
+`BialgHom.disjoint_weightFiltration_oppositeCocharacter`).
 
 The generic point `l(T⁻¹)` of the opposite cocharacter acts on a vector of weight `n` by
 multiplication by `T⁻ⁿ`
@@ -148,6 +152,34 @@ theorem exists_cocharacterWeightProj_ne_zero_and_forall_gt {R H : Type*} [CommSe
     l.oppositeCocharacter.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hv
   refine ⟨-n, by simpa using hn, fun i hi ↦ ?_⟩
   simpa using l.oppositeCocharacter.mem_weightFiltration_iff.mp hmem (-i) (by lia)
+
+/-- The sum of the weight spaces of weight at least `a` meets the sum of those of weight at most
+`-b` in zero if `0 < a + b`. -/
+theorem disjoint_weightFiltration_oppositeCocharacter {R H : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] {a b : ℤ} (hab : 0 < a + b) :
+    Disjoint (l.weightFiltration V a) (l.oppositeCocharacter.weightFiltration V b) := by
+  refine Submodule.disjoint_def.mpr fun v hv hv' ↦ by_contra fun hv₀ ↦ ?_
+  obtain ⟨n, hn, -⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hv₀
+  rcases lt_or_ge n a with h | h
+  · exact hn (l.mem_weightFiltration_iff.mp hv n h)
+  · exact hn (by simpa using l.oppositeCocharacter.mem_weightFiltration_iff.mp hv' (-n) (by lia))
+
+/-- The weight-zero space is a complement of the sum of the other weight spaces, written as the sum
+of the spaces of positive weight and of those of negative weight. -/
+theorem isCompl_cocharacterWeightSpace_zero {R H : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] :
+    IsCompl (l.cocharacterWeightSpace V 0)
+      (l.weightFiltration V 1 ⊔ l.oppositeCocharacter.weightFiltration V 1) := by
+  convert (l.isInternal_cocharacterWeightSpace V).submodule_iSupIndep.isCompl_biSup_ne
+    (l.iSup_cocharacterWeightSpace_eq_top V) 0 using 1
+  simp only [weightFiltration_def, cocharacterWeightSpace_oppositeCocharacter]
+  refine le_antisymm (sup_le (iSup₂_le fun n hn ↦ le_iSup₂_of_le n (by lia) le_rfl)
+    (iSup₂_le fun n hn ↦ le_iSup₂_of_le (-n) (by lia) le_rfl)) (iSup₂_le fun n hn ↦ ?_)
+  rcases lt_or_gt_of_ne hn with hn | hn
+  · exact le_sup_of_le_right (le_iSup₂_of_le (-n) (by lia) (by rw [neg_neg]))
+  · exact le_sup_of_le_left (le_iSup₂_of_le n (by lia) le_rfl)
 
 /-- Every vector has weight `0` for the trivial cocharacter. -/
 @[simp]

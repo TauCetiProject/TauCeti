@@ -560,6 +560,19 @@ theorem leviDefiningHopfIdeal_conjCocharacter (l : H →ₐc[R] LaurentPolynomia
     rw [quotientPointsSubgroup_leviDefiningHopfIdeal, quotientPointsSubgroup_leviDefiningHopfIdeal]
     exact conj_mem_levi_conjCocharacter_iff l g x
 
+/-- If the closed subgroup `Z(l')` is the `g`-conjugate of `Z(l)`, conjugation by `g` carries the
+rational points of `Z(l)` to those of `Z(l')`. -/
+theorem conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq
+    {l l' : H →ₐc[R] LaurentPolynomial R}
+    {g : WithConv (H →ₐ[R] R)}
+    (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l')
+    {x : WithConv (H →ₐ[R] R)} : g * x * g⁻¹ ∈ levi R l' ↔ x ∈ levi R l := by
+  have h := CommHopfAlgCat.pointConjugation_mem_conjugate_iff (leviDefiningHopfIdeal l) g
+    (CommAlgCat.of R R) x
+  rwa [hg, quotientPointsSubgroup_leviDefiningHopfIdeal,
+    quotientPointsSubgroup_leviDefiningHopfIdeal, Algebra.ofId_self, AlgHom.mapValue_id,
+    MonoidHom.id_apply] at h
+
 /-- The defining Hopf ideal of `U(gλg⁻¹)` is the `g`-conjugate of that of `U(λ)`. -/
 theorem unipotentDefiningHopfIdeal_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] R)) :

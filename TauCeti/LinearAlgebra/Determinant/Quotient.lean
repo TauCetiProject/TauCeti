@@ -32,6 +32,8 @@ the submodule and agree on both terms have equal determinants.
 
 * `LinearMap.det_mapQ_of_isCompl`: the determinant of the endomorphism induced on `M ⧸ p` is the
   determinant of the compression to a complement of `p`.
+* `LinearMap.det_mapQ_eq_of_map_eq`: an equivalence intertwining two endomorphisms and carrying one
+  invariant submodule to another identifies the determinants on the quotients.
 * `LinearMap.det_eq_det_mul_det_of_exact`: the determinant is multiplicative along a short exact
   sequence of free modules.
 * `LinearMap.det_add_eq_det_mapQ`: adding a projection onto a submodule `p` to an endomorphism that
@@ -57,6 +59,18 @@ theorem det_mapQ_of_isCompl {p q : Submodule R M} (hpq : IsCompl p q) (f : M →
       Submodule.coe_subtype,
     Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.mapQ_apply,
     Submodule.quotientEquivOfIsCompl_apply_mk]
+
+/-- An equivalence that intertwines two endomorphisms and carries an invariant submodule onto
+another identifies the determinants of the induced maps of the quotients. -/
+theorem det_mapQ_eq_of_map_eq {M₂ : Type*} [AddCommGroup M₂] [Module R M₂] (e : M ≃ₗ[R] M₂)
+    {p : Submodule R M} {q : Submodule R M₂} (hpq : p.map e.toLinearMap = q) {f : M →ₗ[R] M}
+    {g : M₂ →ₗ[R] M₂} (h : ∀ x, g (e x) = e (f x)) (hf : p ≤ p.comap f) (hg : q ≤ q.comap g) :
+    LinearMap.det (q.mapQ q g hg) = LinearMap.det (p.mapQ p f hf) := by
+  rw [← LinearMap.det_conj _ (Submodule.Quotient.equiv p q e hpq)]
+  refine congrArg _ (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨y, rfl⟩ := (Submodule.Quotient.equiv p q e hpq).surjective y
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  simp [h]
 
 section Exact
 
