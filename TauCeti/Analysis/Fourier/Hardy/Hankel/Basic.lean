@@ -33,14 +33,6 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
-private theorem norm_compress_hankel_le (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    ‖hardySubmoduleᗮ.orthogonalProjectionOnto ∘L Lp.multiplicationOperator a ∘L
-      hardySubmodule.subtypeL‖ ≤ ‖a‖ := by
-  apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
-  intro f
-  exact (hardySubmoduleᗮ.norm_orthogonalProjectionOnto_apply_le _).trans
-    (Lp.norm_multiplicationOperator_apply_le a f.val)
-
 /-- The Hankel symbol map `H_a = (1 - P) M_a |H²`, with the orthogonal complement of Hardy
 space as codomain. -/
 def hankel : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)) →L[ℂ]
@@ -54,7 +46,9 @@ def hankel : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)) →L[ℂ]
       map_smul' c a := by
         simp only [Lp.multiplicationOperator_smul, ContinuousLinearMap.smul_comp,
           ContinuousLinearMap.comp_smul, RingHom.id_apply] }
-    1 fun a ↦ (one_mul ‖a‖).symm ▸ norm_compress_hankel_le a
+    1 fun a ↦ (one_mul ‖a‖).symm ▸
+      (hardySubmoduleᗮ.norm_orthogonalProjectionOnto_comp_comp_subtypeL_le hardySubmodule _).trans
+        (Lp.norm_multiplicationOperator_le a)
 
 /-- The Hankel operator projects multiplication onto the negative Fourier modes. -/
 theorem hankel_apply (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
@@ -94,8 +88,10 @@ theorem coe_toeplitz_add_coe_hankel
 
 /-- Hankel compression does not increase the norm of the symbol. -/
 theorem norm_hankel_le (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    ‖hankel a‖ ≤ ‖a‖ :=
-  norm_compress_hankel_le a
+    ‖hankel a‖ ≤ ‖a‖ := by
+  rw [hankel_apply]
+  exact (hardySubmoduleᗮ.norm_orthogonalProjectionOnto_comp_comp_subtypeL_le hardySubmodule _).trans
+    (Lp.norm_multiplicationOperator_le a)
 
 /-- A constant symbol has zero Hankel operator. -/
 @[simp]
