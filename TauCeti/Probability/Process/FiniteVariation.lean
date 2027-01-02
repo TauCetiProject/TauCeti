@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.Variation
 import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.Order.Cadlag
 
@@ -48,6 +49,8 @@ a `WeakPseudoEMetricSpace` and any topology on the index order.
   `TauCeti.HasFiniteVariation.neg`, `TauCeti.HasFiniteVariation.sub`,
   `TauCeti.HasFiniteVariation.sub_const`); this covers every seminormed commutative group
   (`SeminormedAddCommGroup`).
+* *Domination.* A process whose increments are at most those of a process of finite variation has
+  finite variation (`TauCeti.HasFiniteVariation.of_edist_le`).
 * *Stopping.* For an order-closed topology on an index with a least element, stopping at any random
   time and killing the paths where the time is `⊥` preserves finite variation
   (`TauCeti.HasFiniteVariation.stopIndicator`), so the class is stable in the sense of
@@ -177,6 +180,27 @@ theorem _root_.LipschitzWith.comp_hasFiniteVariation {f : E → F} {C : NNReal}
   locallyBoundedVariationOn ω := hf.comp_locallyBoundedVariationOn (hX.locallyBoundedVariationOn ω)
 
 end Lipschitz
+
+section Domination
+
+variable {ι Ω E F : Type*} [LinearOrder ι] [TopologicalSpace ι] [PseudoEMetricSpace E]
+  [PseudoEMetricSpace F] {X : ι → Ω → E} {Y : ι → Ω → F}
+
+/-- A process whose increments are at most those of a process of finite variation has finite
+variation. -/
+theorem HasFiniteVariation.of_edist_le (hY : HasFiniteVariation Y)
+    (h : ∀ ω s t, s ≤ t → edist (X s ω) (X t ω) ≤ edist (Y s ω) (Y t ω)) :
+    HasFiniteVariation X where
+  isRightContinuous ω t := by
+    refine tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le'
+      tendsto_const_nhds (tendsto_iff_edist_tendsto_0.1 (hY.isRightContinuous ω t))
+      (.of_forall fun _ ↦ zero_le) ?_
+    filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
+    simpa only [edist_comm] using h ω t s hs.le
+  locallyBoundedVariationOn ω :=
+    (hY.locallyBoundedVariationOn ω).of_edist_le fun s _ t _ ↦ h ω s t
+
+end Domination
 
 section Normed
 

@@ -12,6 +12,7 @@ import TauCeti.Probability.Process.FiniteVariation.Localization
 import TauCeti.Probability.Process.LocalProperty.Measurability
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 
 /-!
 # Processes of integrable and locally integrable variation
@@ -55,6 +56,9 @@ finite constants, up to random variables with finite integrals
   expectation.
 * `MeasureTheory.Filtration.isStable_hasIntegrableVariation` and
   `MeasureTheory.Filtration.isStable_hasLocallyIntegrableVariation`: stability under stopping.
+* `TauCeti.HasIntegrableVariation.of_edist_le` and
+  `TauCeti.HasLocallyIntegrableVariation.of_edist_le`: a process whose increments are dominated
+  by those of a process of (locally) integrable variation has (locally) integrable variation.
 * `LipschitzWith.comp_hasIntegrableVariation` and
   `LipschitzWith.comp_hasLocallyIntegrableVariation`: images by Lipschitz maps, from which follow
   negation, scalar multiples and continuous linear maps.
@@ -272,6 +276,37 @@ theorem _root_.LipschitzWith.comp_hasLocallyIntegrableVariation [OrderBot ι] [O
   exact (hg.comp_hasIntegrableVariation (h n)).stopIndicator (τ n)
 
 end Lipschitz
+
+section Domination
+
+variable [PseudoEMetricSpace E] [PseudoEMetricSpace F] {X : ι → Ω → E} {Y : ι → Ω → F}
+
+/-- A process whose increments are at most those of a process of integrable variation has
+integrable variation. -/
+theorem HasIntegrableVariation.of_edist_le (hY : HasIntegrableVariation Y P)
+    (h : ∀ ω s t, s ≤ t → edist (X s ω) (X t ω) ≤ edist (Y s ω) (Y t ω)) :
+    HasIntegrableVariation X P where
+  hasFiniteVariation := hY.hasFiniteVariation.of_edist_le h
+  lintegral_eVariationOn_lt_top :=
+    (lintegral_mono fun ω ↦ eVariationOn.le_of_edist_le fun s _ t _ ↦ h ω s t).trans_lt
+      hY.lintegral_eVariationOn_lt_top
+
+/-- A process whose increments are at most those of a process of locally integrable variation has
+locally integrable variation. -/
+theorem HasLocallyIntegrableVariation.of_edist_le [OrderBot ι] [OrderTopology ι] [Zero E] [Zero F]
+    {𝓕 : Filtration ι mΩ} (hY : HasLocallyIntegrableVariation Y 𝓕 P)
+    (h : ∀ ω s t, s ≤ t → edist (X s ω) (X t ω) ≤ edist (Y s ω) (Y t ω)) :
+    HasLocallyIntegrableVariation X 𝓕 P := by
+  obtain ⟨τ, hτ, hτY⟩ := hasLocallyIntegrableVariation_iff.1 hY
+  refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ (hτY n).of_edist_le fun ω s t hst ↦ ?_⟩
+  simp only [stopIndicator_apply]
+  split_ifs with hω
+  · exact h ω _ _ <| WithTop.untopA_mono
+      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _))
+      (min_le_min_right _ (WithTop.coe_le_coe.2 hst))
+  · simp
+
+end Domination
 
 section Algebra
 
