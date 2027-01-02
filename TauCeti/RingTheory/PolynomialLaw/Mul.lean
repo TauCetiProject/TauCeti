@@ -60,6 +60,13 @@ theorem mul_toFun (f g : M →ₚₗ[R] B) (S : Type*) [CommSemiring S] [Algebra
   obtain ⟨⟨s, p⟩, ha⟩ := π_surjective x
   simp only [toFun_eq_rTensor_φ_toFun' _ ha, mul_toFun', AlgHom.rTensor_toLinearMap_apply, map_mul]
 
+/-- Precomposition distributes over a pointwise product of polynomial laws. -/
+@[simp]
+theorem mul_comp {L : Type*} [AddCommMonoid L] [Module R L] (f g : M →ₚₗ[R] B)
+    (h : L →ₚₗ[R] M) : (f * g).comp h = f.comp h * g.comp h := by
+  ext S _ _ x
+  simp only [toFun'_eq_toFun, toFun_comp_apply, mul_toFun]
+
 /-- The ground map of a product of laws is the product of the ground maps. -/
 @[simp]
 theorem ground_mul (f g : M →ₚₗ[R] B) (m : M) : (f * g).ground m = f.ground m * g.ground m := by
