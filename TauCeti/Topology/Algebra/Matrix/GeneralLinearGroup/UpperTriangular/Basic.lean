@@ -56,6 +56,13 @@ instance locallyCompactSpace_blockTriangularGroup {m α R : Type*} [Fintype m] [
     [LocallyCompactSpace (GL m R)] : LocallyCompactSpace (blockTriangularGroup R b) :=
   isClosed_blockTriangularGroup.locallyCompactSpace
 
+/-- The block upper triangular subgroup is σ-compact if `GL m R` is, for instance over a local
+field. -/
+instance sigmaCompactSpace_blockTriangularGroup {m α R : Type*} [Fintype m] [DecidableEq m]
+    [LinearOrder α] {b : m → α} [CommRing R] [TopologicalSpace R] [T1Space R]
+    [SigmaCompactSpace (GL m R)] : SigmaCompactSpace (blockTriangularGroup R b) :=
+  isClosed_blockTriangularGroup.isClosedEmbedding_subtypeVal.sigmaCompactSpace
+
 variable (ι R : Type*) [Fintype ι] [LinearOrder ι] [CommRing R] [TopologicalSpace R] [T1Space R]
 
 /-- **The upper triangular subgroup of `GL ι R` is closed**. -/

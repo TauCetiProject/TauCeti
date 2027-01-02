@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Algebra.MulAction.Basic
+import TauCeti.Topology.Algebra.MulAction.Orbit.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -47,6 +48,8 @@ the image of a compact subset of the group
 
 * `TauCeti.isOpenMap_smul_orbit_of_isLocallyClosed`: the orbit map onto a locally closed orbit is
   open.
+* `TauCeti.isLocallyClosed_orbit_of_countable`: if a σ-compact group acts on a locally compact
+  Hausdorff space with at most countably many orbits, then all orbits are locally closed.
 * `TauCeti.exists_isCompact_subset_image_smul_of_isLocallyClosed`: compact subsets of a locally
   closed orbit lift to compact subsets of the group.
 * `TauCeti.isEmbedding_of_isLocallyClosed_range`: an equivariant injection `G ⧸ H → X` with
@@ -82,6 +85,37 @@ theorem isOpenMap_smul_orbit_of_isLocallyClosed [SigmaCompactSpace G] [LocallyCo
     IsOpenMap fun g : G ↦ g • (⟨x, mem_orbit_self x⟩ : orbit G x) :=
   have : LocallyCompactSpace (orbit G x) := h.locallyCompactSpace
   isOpenMap_smul_of_sigmaCompact _
+
+omit [IsTopologicalGroup G] in
+/-- **Countably many orbits are locally closed.** If a σ-compact topological group `G` acts
+continuously on a locally compact Hausdorff space with at most countably many orbits, then every
+orbit is locally closed. -/
+theorem isLocallyClosed_orbit_of_countable [SigmaCompactSpace G] [LocallyCompactSpace X]
+    [T2Space X] [Countable (orbitRel.Quotient G X)] (x : X) : IsLocallyClosed (orbit G x) := by
+  -- By Baire's theorem an orbit in `Y` has interior points in `Y`. It meets the dense orbit of `x`.
+  set Y := closure (orbit G x)
+  have : LocallyCompactSpace Y := isClosed_closure.locallyCompactSpace
+  have : Nonempty Y := ⟨⟨x, subset_closure (mem_orbit_self x)⟩⟩
+  -- `Y` is the union of the compact sets `K n • y`, for `y` in a set of representatives.
+  let f (p : ℕ × orbitRel.Quotient G X) : Set Y :=
+    Subtype.val ⁻¹' ((fun g : G ↦ g • p.2.out) '' compactCovering G p.1)
+  obtain ⟨⟨n, D⟩, ⟨z, hzY⟩, hz⟩ := nonempty_interior_of_iUnion_of_closed (f := f)
+    (fun p ↦ (((isCompact_compactCovering G p.1).image (by fun_prop)).isClosed).preimage
+      continuous_subtypeVal) <| eq_univ_of_forall fun y ↦ by
+      obtain ⟨g, hg⟩ := (orbitRel_apply.1 (Quotient.mk_out (y : X)) : _ ∈ orbit G (y : X))
+      obtain ⟨n, hn⟩ := exists_mem_compactCovering g⁻¹
+      exact mem_iUnion.2 ⟨(n, ⟦(y : X)⟧), g⁻¹, hn, inv_smul_eq_iff.2 hg.symm⟩
+  obtain ⟨V, hV, hVf⟩ := mem_nhds_subtype _ _ _ |>.1 (mem_interior_iff_mem_nhds.1 hz)
+  -- The open set `V` meets `Y` in points of one orbit, which is that of `x`.
+  have hVD {y : X} (hy : y ∈ interior V) (hyY : y ∈ Y) : y ∈ orbit G D.out := by
+    obtain ⟨g, -, hg⟩ := hVf (a := ⟨y, hyY⟩) (mem_preimage.2 (interior_subset hy))
+    exact ⟨g, hg⟩
+  obtain ⟨y, hyV, hyx⟩ := mem_closure_iff.1 hzY _ isOpen_interior (mem_interior_iff_mem_nhds.2 hV)
+  have hD : orbit G D.out = orbit G x :=
+    (orbit_eq_iff.2 (hVD hyV (subset_closure hyx))).symm.trans (orbit_eq_iff.2 hyx)
+  exact isLocallyClosed_orbit_of_isLocallyClosedAt x hyx <|
+    isLocallyClosedAt_iff_exists_inter_closure_subset.2
+      ⟨interior V, isOpen_interior.mem_nhds hyV, fun u hu ↦ hD ▸ hVD hu.1 hu.2⟩
 
 /-- **Compact subsets of a locally closed orbit come from compact subsets of the group.** For a
 σ-compact locally compact group `G` acting continuously on a locally compact Hausdorff space, every

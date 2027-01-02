@@ -46,6 +46,8 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
+* `TauCeti.BlockTriangularGroup.reindexGL_mem_iff`: a reindexed matrix is block triangular for `b`
+  exactly when the matrix is block triangular for `b ∘ e`.
 * `TauCeti.leviProjection_blockDiagonalHom`: the Levi projection of a block diagonal matrix is the
   element of the Levi subgroup with the same blocks.
 * `TauCeti.BlockTriangularGroup.reindex`: the isomorphism of block triangular groups given by a
@@ -265,6 +267,13 @@ theorem map_reindex (e : m ≃ n) (b : m → α) :
   rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, mem_blockTriangularGroup_iff,
     mem_blockTriangularGroup_iff, ← blockTriangular_reindex_iff]
   simp
+
+/-- Reindexing an invertible matrix along `e : m ≃ n` gives a block triangular matrix for the
+ranking `b` of `n` exactly when the matrix is block triangular for the ranking `b ∘ e` of `m`. -/
+theorem reindexGL_mem_iff (e : m ≃ n) {b : n → α} {g : GL m R} :
+    e.reindexGL R g ∈ blockTriangularGroup R b ↔ g ∈ blockTriangularGroup R (b ∘ e) := by
+  rw [mem_blockTriangularGroup_iff, mem_blockTriangularGroup_iff, ← blockTriangular_reindex_iff,
+    Equiv.coe_reindexGL, reindex_apply]
 
 /-- A relabelling `e : m ≃ n` of the indices identifies the block upper triangular group of the
 ranking `b` of `m` with that of the ranking `b ∘ e.symm` of `n`. -/

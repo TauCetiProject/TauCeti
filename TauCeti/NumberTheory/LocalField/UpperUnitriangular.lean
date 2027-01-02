@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Order.Monotone.MonovaryOrder
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -14,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactExhaustion
+import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
@@ -42,6 +44,10 @@ theorem. This applies to the unipotent radical of a standard parabolic subgroup.
   parabolic subgroup of `GL m F` by compact open subgroups.
 * `TauCeti.exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder`: so the unipotent
   radical has a compact open subgroup of pro-order invertible in `A`.
+* `TauCeti.exists_compactOpenSubgroup_unitriangularSubgroup_hasUnitProOrder_superset`: every compact
+  subset of the unipotent radical lies in such a subgroup.
+* `TauCeti.hasUnitProOrder_compactOpenSubgroup_unitriangularSubgroup`: all compact open subgroups of
+  the unipotent radical have pro-order invertible in `A`.
 
 ## References
 
@@ -134,5 +140,31 @@ theorem exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder {α m :
   let ⟨K, _, hN, hK⟩ :=
     exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F) b hp
   ⟨K 0, hN ▸ le_iSup K 0, hK 0⟩
+
+/-- **The unipotent radical is exhausted by compact open subgroups.** If the residue characteristic
+of `F` is a unit in `A`, every compact subset of the unipotent radical of the standard parabolic
+subgroup `P_b` of `GL m F`, regarded as a subgroup of `P_b`, lies in a compact open subgroup of
+pro-order invertible in `A`. -/
+theorem exists_compactOpenSubgroup_unitriangularSubgroup_hasUnitProOrder_superset {α m : Type*}
+    [LinearOrder α] [Fintype m] [DecidableEq m] {b : m → α} (hp : IsUnit (p : A))
+    {C : Set ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))}
+    (hC : IsCompact C) :
+    ∃ U : CompactOpenSubgroup ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b)),
+      HasUnitProOrder A U.toSubgroup ∧ C ⊆ U :=
+  let ⟨_, hK, hN, h⟩ :=
+    exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F) b hp
+  exists_compactOpenSubgroup_hasUnitProOrder_superset hK.directed_le
+    (unitriangularSubgroup_le_blockTriangularGroup b) hN (fun i ↦ (h i).1) (fun i ↦ (h i).2.1)
+    (fun i ↦ (h i).2.2) hC
+
+/-- If the residue characteristic of `F` is a unit in `A`, every compact open subgroup of the
+unipotent radical of the standard parabolic subgroup `P_b` of `GL m F`, regarded as a subgroup of
+`P_b`, has pro-order invertible in `A`. -/
+theorem hasUnitProOrder_compactOpenSubgroup_unitriangularSubgroup {α m : Type*} [LinearOrder α]
+    [Fintype m] [DecidableEq m] {b : m → α} (hp : IsUnit (p : A)) (U : CompactOpenSubgroup
+      ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))) :
+    HasUnitProOrder A U.toSubgroup :=
+  U.hasUnitProOrder_of_forall_isCompact fun _ ↦
+    exists_compactOpenSubgroup_unitriangularSubgroup_hasUnitProOrder_superset hp
 
 end TauCeti
