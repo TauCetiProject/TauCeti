@@ -66,19 +66,16 @@ rescaling by `d c`. -/
 @[simp]
 theorem rescale_rescale {d : ℝ} (hd : d ≠ 0) :
     (D.rescale c hc).rescale d hd = D.rescale (d * c) (mul_ne_zero hd hc) := by
-  refine ext_of_secondFundamentalForm ?_ fun x ↦ ?_
-  · ext x v w
-    simp [mul_pow, mul_assoc]
-  · simp [mul_smul]
+  ext x v w
+  · simp [mul_pow, mul_assoc]
+  · simp [mul_assoc]
 
 /-- Rescaling by `1` does not change an initial data set. -/
 @[simp]
 theorem rescale_one : D.rescale 1 one_ne_zero = D := by
-  refine ext_of_secondFundamentalForm ?_ fun x ↦ ?_
-  · ext x v w
-    simp
-  · simp
+  ext x v w <;> simp
 
+/-- The data `(c² g, c k)` are time-symmetric exactly when `(g, k)` are. -/
 @[simp]
 theorem isTimeSymmetric_rescale_iff : (D.rescale c hc).IsTimeSymmetric ↔ D.IsTimeSymmetric := by
   rw [isTimeSymmetric_def, isTimeSymmetric_def]
@@ -126,10 +123,12 @@ theorem normSqSecondFundamentalForm_rescale (x : M) :
   simp only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, map_smul, smul_eq_mul]
   ring
 
+/-- The data `(c² g, c k)` are maximal exactly when `(g, k)` are. -/
 @[simp]
 theorem isMaximal_rescale_iff : (D.rescale c hc).IsMaximal ↔ D.IsMaximal := by
   simp [isMaximal_def, hc]
 
+/-- The data `(c² g, c k)` have constant mean curvature exactly when `(g, k)` do. -/
 @[simp]
 theorem isCMC_rescale_iff : (D.rescale c hc).IsCMC ↔ D.IsCMC := by
   rw [isCMC_def, isCMC_def]
@@ -162,15 +161,21 @@ theorem momentumDensity_rescale (x : M) :
     rw [metric_rescale, ContMDiffRiemannianMetric.leviCivitaConnection_def,
       ContMDiffRiemannianMetric.leviCivitaConnection_def]
     exact D.metric.leviCivitaConnection_rescale_const_apply (by simp) hc2 hY
-  rw [momentumDensity_eq, momentumDensity_eq, hmean, hk,
-    ContMDiffNondegenerateMetric.divergenceBilinearTensor_congr _ _ _ hcov, metric_rescale,
-    ContMDiffRiemannianMetric.toNondegenerateMetric_rescale,
-    ContMDiffNondegenerateMetric.divergenceBilinearTensor_rescale,
-    ContMDiffNondegenerateMetric.divergenceBilinearTensor_const_smul,
-    mvfderiv_fun_mul mdifferentiableAt_const
+  -- The divergence and the differential of the trace both scale by `c⁻¹`.
+  have hdiv : (D.rescale c hc).metric.toNondegenerateMetric.divergenceBilinearTensor
+      (D.rescale c hc).metric.leviCivitaConnection (D.rescale c hc).secondFundamentalForm x =
+      c⁻¹ • D.metric.toNondegenerateMetric.divergenceBilinearTensor
+        D.metric.leviCivitaConnection D.secondFundamentalForm x := by
+    have hcoef : c * (c ^ 2)⁻¹ = c⁻¹ := by field_simp
+    rw [ContMDiffNondegenerateMetric.divergenceBilinearTensor_congr _ _ _ hcov, hk]
+    simp only [metric_rescale, ContMDiffRiemannianMetric.toNondegenerateMetric_rescale,
+      ContMDiffNondegenerateMetric.divergenceBilinearTensor_rescale,
+      ContMDiffNondegenerateMetric.divergenceBilinearTensor_const_smul, smul_smul, hcoef]
+  have hd : mvfderiv I (D.rescale c hc).meanCurvature x = c⁻¹ • mvfderiv I D.meanCurvature x := by
+    rw [hmean, mvfderiv_fun_mul mdifferentiableAt_const
       (D.contMDiff_meanCurvature.mdifferentiableAt (by simp)), mvfderiv_const]
-  have hcoef : (c ^ 2)⁻¹ * c = c⁻¹ := by field_simp
-  simp [smul_smul, smul_sub, hcoef]
+    simp
+  rw [momentumDensity_eq, momentumDensity_eq, hdiv, hd, smul_sub]
 
 /-- The norm of the momentum density of `(c² g, c k)`, with respect to `c² g`, is `c⁻²` times that
 of `(g, k)`. -/
@@ -182,8 +187,10 @@ theorem momentumDensityNorm_rescale (x : M) :
   rw [momentumDensityNorm_def, momentumDensityNorm_def, metric_rescale, momentumDensity_rescale,
     hnorm]
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
-  rw [CotangentBundle.norm_smul_snd c⁻¹ ⟨x, D.momentumDensity x⟩, Real.sqrt_sq_eq_abs, norm_inv,
-    Real.norm_eq_abs, ← mul_assoc, ← mul_inv, abs_mul_abs_self, sq]
+  rw [CotangentBundle.norm_smul_snd c⁻¹ ⟨x, D.momentumDensity x⟩]
+  have hcoef : (√(c ^ 2))⁻¹ * ‖c⁻¹‖ = (c ^ 2)⁻¹ := by
+    rw [Real.sqrt_sq_eq_abs, norm_inv, Real.norm_eq_abs, ← mul_inv, abs_mul_abs_self, sq]
+  linear_combination ‖D.momentumDensity x‖ * hcoef
 
 /-- The data `(c² g, c k)` solve the vacuum constraint equations with cosmological constant `Λ`
 exactly when `(g, k)` solve those with cosmological constant `c² Λ`. -/

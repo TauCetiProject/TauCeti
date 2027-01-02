@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Integrability
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Divergence.LocalIsometry
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry.BilinearTensor
 
 /-!
 # Conformal curvature tensors under local Riemannian isometries

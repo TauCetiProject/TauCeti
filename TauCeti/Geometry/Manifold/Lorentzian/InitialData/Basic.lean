@@ -82,7 +82,6 @@ variable (I M) in
 /-- An **initial data set** on a manifold `M`: a smooth Riemannian metric `g` and a smooth symmetric
 2-tensor `k`. The tensor `k` as a function of the point is
 `InitialDataSet.secondFundamentalForm`. -/
-@[ext]
 structure InitialDataSet where
   /-- The Riemannian metric `g`. -/
   metric : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)
@@ -110,9 +109,13 @@ theorem secondFundamentalForm_mk (g : ContMDiffRiemannianMetric I ∞ E (Tangent
     (mk g k).secondFundamentalForm x = k.val x := (rfl)
 
 /-- Two initial data sets with the same metric and the same 2-tensor are equal. -/
-theorem ext_of_secondFundamentalForm {D D' : InitialDataSet I M} (hg : D.metric = D'.metric)
-    (hk : ∀ x, D.secondFundamentalForm x = D'.secondFundamentalForm x) : D = D' :=
-  InitialDataSet.ext hg (Subtype.ext (ContMDiffSection.ext hk))
+@[ext]
+theorem ext {D D' : InitialDataSet I M} (metric : D.metric = D'.metric)
+    (secondFundamentalForm : ∀ x, D.secondFundamentalForm x = D'.secondFundamentalForm x) :
+    D = D' := by
+  cases D
+  cases D'
+  exact congrArg₂ mk metric (Subtype.ext (ContMDiffSection.ext secondFundamentalForm))
 
 /-- The 2-tensor of an initial data set is symmetric. -/
 theorem secondFundamentalForm_comm (x : M) (v w : TangentSpace I x) :

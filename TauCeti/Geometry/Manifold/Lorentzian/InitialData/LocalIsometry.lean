@@ -29,8 +29,9 @@ energy condition, together.
   `InitialDataSet.IsLocalIsometry.momentumDensity_mfderiv`: naturality of the densities, that is of
   the constraint map.
 * `InitialDataSet.IsLocalIsometry.isVacuum_iff`,
-  `InitialDataSet.IsLocalIsometry.dominantEnergyCondition_iff`: for a surjective local isometry, the
-  source satisfies these conditions exactly when the target does.
+  `InitialDataSet.IsLocalIsometry.dominantEnergyCondition_iff`, and likewise `isTimeSymmetric_iff`,
+  `isMaximal_iff` and `isCMC_iff`: for a surjective local isometry, the source satisfies these
+  conditions exactly when the target does.
 -/
 
 public section
@@ -92,6 +93,18 @@ theorem isTimeSymmetric (hf : D.IsLocalIsometry D' f) (h : D'.IsTimeSymmetric) :
   ext v w
   simp [← hf.secondFundamentalForm_mfderiv, h]
 
+/-- For a surjective local isometry of initial data sets, for example an isometry or a covering, the
+source is time-symmetric exactly when the target is. -/
+theorem isTimeSymmetric_iff (hf : D.IsLocalIsometry D' f) (hsurj : Function.Surjective f) :
+    D.IsTimeSymmetric ↔ D'.IsTimeSymmetric := by
+  refine ⟨fun h ↦ ?_, hf.isTimeSymmetric⟩
+  rw [isTimeSymmetric_def] at h ⊢
+  refine hsurj.forall.2 fun x ↦ ?_
+  ext v w
+  obtain ⟨v, rfl⟩ := (hf.isInvertible_mfderiv x).surjective v
+  obtain ⟨w, rfl⟩ := (hf.isInvertible_mfderiv x).surjective w
+  simp [hf.secondFundamentalForm_mfderiv, h]
+
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- A local isometry of initial data sets preserves the mean curvature. -/
@@ -123,6 +136,18 @@ curvature. -/
 theorem isCMC (hf : D.IsLocalIsometry D' f) (h : D'.IsCMC) : D.IsCMC :=
   D.isCMC_def.2 <| (D'.isCMC_def.1 h).imp fun _ hτ x ↦
     (hf.meanCurvature_map x).symm.trans (hτ (f x))
+
+/-- For a surjective local isometry of initial data sets, for example an isometry or a covering, the
+source is maximal exactly when the target is. -/
+theorem isMaximal_iff (hf : D.IsLocalIsometry D' f) (hsurj : Function.Surjective f) :
+    D.IsMaximal ↔ D'.IsMaximal := by
+  simp only [isMaximal_def, hsurj.forall, hf.meanCurvature_map]
+
+/-- For a surjective local isometry of initial data sets, for example an isometry or a covering, the
+source has constant mean curvature exactly when the target does. -/
+theorem isCMC_iff (hf : D.IsLocalIsometry D' f) (hsurj : Function.Surjective f) :
+    D.IsCMC ↔ D'.IsCMC := by
+  simp only [isCMC_def, hsurj.forall, hf.meanCurvature_map]
 
 variable [T2Space M] [T2Space N]
 

@@ -62,6 +62,7 @@ theorem secondFundamentalForm_umbilic (x : M) :
   simp [secondFundamentalForm_def, umbilic]
 
 /-- The data `(g, 0)` are time-symmetric. -/
+@[simp]
 theorem isTimeSymmetric_umbilic_zero : (umbilic g 0).IsTimeSymmetric := by
   rw [isTimeSymmetric_def]
   intro x
@@ -72,7 +73,7 @@ theorem isTimeSymmetric_umbilic_zero : (umbilic g 0).IsTimeSymmetric := by
 /-- An initial data set is time-symmetric exactly when it is `(g, 0)` for its metric `g`. -/
 theorem isTimeSymmetric_iff_eq_umbilic {D : InitialDataSet I M} :
     D.IsTimeSymmetric ↔ D = umbilic D.metric 0 :=
-  ⟨fun h ↦ ext_of_secondFundamentalForm rfl fun x ↦
+  ⟨fun h ↦ InitialDataSet.ext rfl fun x ↦
       (D.isTimeSymmetric_def.1 h x).trans
         ((isTimeSymmetric_def _).1 (isTimeSymmetric_umbilic_zero D.metric) x).symm,
     fun h ↦ h ▸ isTimeSymmetric_umbilic_zero D.metric⟩
@@ -97,6 +98,7 @@ theorem meanCurvature_umbilic (x : M) : (umbilic g c).meanCurvature x = finrank 
     -secondFundamentalForm_umbilic]
 
 /-- The data `(g, c g)` have constant mean curvature. -/
+@[simp]
 theorem isCMC_umbilic : (umbilic g c).IsCMC :=
   (isCMC_def _).2 ⟨_, meanCurvature_umbilic g c⟩
 
