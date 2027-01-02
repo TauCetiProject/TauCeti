@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
 public import TauCeti.RingTheory.CohenMacaulay.Flat
 public import TauCeti.RingTheory.CohenMacaulay.Presentation
+import Mathlib.Algebra.Algebra.Shrink
 
 /-!
 # Cohen–Macaulay standard syntomic algebras
@@ -33,7 +34,7 @@ public section
 
 open scoped TensorProduct
 
-universe u
+universe u v
 
 namespace TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension
 
@@ -54,20 +55,26 @@ theorem isCohenMacaulay_localization (p : Ideal A) [p.IsPrime] :
   rw [hdim]
   exact ringKrullDim_le_of_field n k A
 
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
     [h : IsStandardSyntomicOfRelativeDimension n R S]
 
 include h in
 /-- A standard syntomic algebra over a Cohen–Macaulay ring is a Cohen–Macaulay ring. -/
 theorem isCohenMacaulay [Ring.IsCohenMacaulay R] : Ring.IsCohenMacaulay S := by
-  have := h.flat
   have := h.finitePresentation
-  have : IsNoetherianRing S := _root_.Algebra.FiniteType.isNoetherianRing R S
+  -- The criterion for flat algebras needs both rings in the same universe.
+  have : Small.{u} S := _root_.Algebra.FiniteType.small (R := R)
+  let e : Shrink.{u} S ≃ₐ[R] S := Shrink.algEquiv R S
+  have h' : IsStandardSyntomicOfRelativeDimension n R (Shrink.{u} S) := .of_algEquiv e.symm
+  have := h'.flat
+  have := h'.finitePresentation
+  have : IsNoetherianRing (Shrink.{u} S) := _root_.Algebra.FiniteType.isNoetherianRing R _
+  suffices Ring.IsCohenMacaulay (Shrink.{u} S) from e.toRingEquiv.isCohenMacaulay
   refine .of_flat (R := R) fun p _ ↦ ?_
   have := (inferInstance : IsStandardSyntomicOfRelativeDimension n p.ResidueField
-    (p.Fiber S)).finitePresentation
-  have : IsNoetherianRing (p.Fiber S) :=
-    _root_.Algebra.FiniteType.isNoetherianRing p.ResidueField (p.Fiber S)
+    (p.Fiber (Shrink.{u} S))).finitePresentation
+  have : IsNoetherianRing (p.Fiber (Shrink.{u} S)) :=
+    _root_.Algebra.FiniteType.isNoetherianRing p.ResidueField _
   exact ⟨isCohenMacaulay_localization (n := n) (k := p.ResidueField)⟩
 
 end TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension

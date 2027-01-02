@@ -62,9 +62,9 @@ theorem exists_map_eq_of_exists_isUnit_adjugate_apply {p : ℕ} [Fact p.Prime] {
   rcases hM with rfl | ⟨i, j, hij⟩
   · exact ⟨L, hL, fun m hm ↦ absurd hm (Nat.not_lt_zero _), isUnit_of_map_unit f _ (hdet _ ▸ h1)⟩
   have hadj : IsUnit (L.adjugate i j) := by
-    refine isUnit_of_map_unit (TruncatedWittVector.map h f) _ ?_
-    rwa [← Matrix.map_apply (f := TruncatedWittVector.map h f), ← RingHom.mapMatrix_apply,
-      RingHom.map_adjugate, RingHom.mapMatrix_apply, hL]
+    have hLM := congrFun₂ ((TruncatedWittVector.map h f).map_adjugate L) i j
+    simp only [RingHom.mapMatrix_apply, hL, Matrix.map_apply] at hLM
+    exact isUnit_of_map_unit (TruncatedWittVector.map h f) _ (hLM ▸ hij)
   obtain ⟨c, hc⟩ := hadj.exists_left_inv
   obtain ⟨y, z, hyz, hy, hz⟩ := L.det.exists_add_eq_and_coeff_eq_ite N
   have hdet' : (L + single j i (-y * c)).det = z := by
@@ -113,9 +113,10 @@ theorem formallySmooth_of_exists_isUnit_adjugate_detLocusMatrix_apply (L : Type*
   -- Lift the point `g` of the locus from `C ⧸ I` to a point `g'` over `C`.
   obtain ⟨M, hM, hM'⟩ := exists_map_eq_of_exists_isUnit_adjugate_apply hNh (π : C →+* C ⧸ I) hπ _
     (E _ g).property.1 (E _ g).property.2 <| hL.imp_right fun ⟨i, j, hij⟩ ↦ ⟨i, j, by
-      have := hij.map (TruncatedWittVector.map h (f : L →+* C ⧸ I))
-      rwa [← Matrix.map_apply (f := TruncatedWittVector.map h (f : L →+* C ⧸ I)),
-        ← RingHom.mapMatrix_apply, RingHom.map_adjugate, RingHom.mapMatrix_apply, ← hg] at this⟩
+      have hadj := congrFun₂ ((TruncatedWittVector.map (p := p) h (f : L →+* C ⧸ I)).map_adjugate
+        ((detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h (algebraMap _ L)))) i j
+      simp only [RingHom.mapMatrix_apply, ← hg, Matrix.map_apply] at hadj
+      exact hadj ▸ hij.map _⟩
   let g' := (E C).symm ⟨M, hM'⟩
   have hg' : π.comp g' = g := (E _).injective <| Subtype.ext <| by
     rw [coe_detLocusModelAlgHomEquiv_comp, Equiv.apply_symm_apply, hM]

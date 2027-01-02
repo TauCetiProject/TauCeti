@@ -71,12 +71,14 @@ of the image of `M` is the rank of the image of its Schur complement plus `m`. -
 theorem rank_map_eq_rank_map_schurCompl_add {S : Type*} [CommRing S] [Finite n] [DecidableEq m]
     (M : Matrix (m ⊕ n) (m ⊕ n) S) (hM : IsUnit M.toBlocks₁₁.det) (f : S →+* R) :
     (M.map f).rank = ((schurCompl M).map f).rank + Fintype.card m := by
-  have h1 := congrArg (·.map f) (mul_nonsing_inv _ hM)
-  have h2 := congrArg (·.map f) (nonsing_inv_mul _ hM)
-  simp only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)] at h1 h2
-  conv_lhs => rw [← fromBlocks_toBlocks M, fromBlocks_map]
-  rw [rank_fromBlocks_eq_add_rank_sub _ (G := M.toBlocks₁₁⁻¹.map f) (by rw [h1, Matrix.one_mul])
-    (by rw [Matrix.mul_assoc, h2, Matrix.mul_one]), rank_of_isUnit _ (.of_mul_eq_one _ h1),
-    add_comm, schurCompl_def, Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.map_mul]
+  have h1 : M.toBlocks₁₁.map f * M.toBlocks₁₁⁻¹.map f = 1 := by
+    simp [← Matrix.map_mul, mul_nonsing_inv _ hM]
+  have h2 : M.toBlocks₁₁⁻¹.map f * M.toBlocks₁₁.map f = 1 := by
+    simp [← Matrix.map_mul, nonsing_inv_mul _ hM]
+  have h := rank_fromBlocks_eq_add_rank_sub (M.toBlocks₁₁.map f) (B := M.toBlocks₁₂.map f)
+    (C := M.toBlocks₂₁.map f) (D := M.toBlocks₂₂.map f) (G := M.toBlocks₁₁⁻¹.map f)
+    (by simp [h1]) (by simp [Matrix.mul_assoc, h2])
+  rw [← fromBlocks_map, fromBlocks_toBlocks, rank_of_isUnit _ (.of_mul_eq_one _ h1)] at h
+  simpa [schurCompl_def, Matrix.map_sub, Matrix.map_mul, add_comm] using h
 
 end Matrix
