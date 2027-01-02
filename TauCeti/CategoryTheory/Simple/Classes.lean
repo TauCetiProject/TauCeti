@@ -17,7 +17,8 @@ For a category with zero morphisms, `TauCeti.SimpleClasses C` is the subtype of 
 in this type exactly isomorphism of representatives, while retaining a chosen representative in
 `C` for constructions indexed by simple classes.
 
-The type is invariant under equivalence of categories.  This lets finiteness assumptions and sums
+A functor which sends simple objects to simple objects acts on simple classes, so the type is
+invariant under equivalence of categories.  This lets finiteness assumptions and sums
 over simple classes be transported without choosing a separate indexing family of objects.
 In a preadditive category with kernels, Schur's lemma makes the chosen representatives of
 distinct simple classes hom orthogonal.
@@ -30,6 +31,9 @@ distinct simple classes hom orthogonal.
   representatives are isomorphic;
 * `TauCeti.SimpleClasses.equivOfFamily` identifies the indices of a complete family of pairwise
   nonisomorphic simple objects with the simple classes.
+* `TauCeti.SimpleClasses.map`: the action of a functor which sends simple objects to simple
+  objects, with `TauCeti.SimpleClasses.map_id`, `TauCeti.SimpleClasses.map_map` and
+  `TauCeti.SimpleClasses.map_congr` for identities, composition and functors with isomorphic values;
 * `TauCeti.SimpleClasses.equiv`: an equivalence of categories induces an equivalence between their
   types of simple classes;
 * `TauCeti.SimpleClasses.homOrthogonal_repr`: in a preadditive category with kernels, the chosen
@@ -55,7 +59,7 @@ namespace TauCeti
 
 open _root_.CategoryTheory _root_.CategoryTheory.Limits
 
-universe v₁ v₂ u₁ u₂
+universe v₁ v₂ v₃ u₁ u₂ u₃
 
 variable (C : Type u₁) [_root_.CategoryTheory.Category.{v₁} C]
   [_root_.CategoryTheory.Limits.HasZeroMorphisms C]
@@ -133,55 +137,101 @@ theorem existsUnique_nonempty_iso_repr (X : C) [Simple X] :
   apply (eq_iff_nonempty_iso T (classOf X)).2
   exact ⟨i.symm.trans (classOfReprIso X).symm⟩
 
-section Equivalence
+section Map
 
 variable {D : Type u₂} [_root_.CategoryTheory.Category.{v₂} D]
   [_root_.CategoryTheory.Limits.HasZeroMorphisms D]
+  {E : Type u₃} [_root_.CategoryTheory.Category.{v₃} E]
+  [_root_.CategoryTheory.Limits.HasZeroMorphisms E]
 
-/-- An equivalence of categories induces an equivalence between their simple isomorphism classes. -/
-noncomputable def equiv (e : C ≌ D) : SimpleClasses C ≃ SimpleClasses D where
-  toFun S := by
-    let _ := _root_.CategoryTheory.simple_obj e.functor S.repr
-    exact classOf (e.functor.obj S.repr)
-  invFun T := by
-    let _ := _root_.CategoryTheory.simple_obj e.inverse T.repr
-    exact classOf (e.inverse.obj T.repr)
-  left_inv S := by
-    let _ : Simple (e.functor.obj S.repr) :=
-      _root_.CategoryTheory.simple_obj e.functor S.repr
-    let _ : Simple (e.inverse.obj (classOf (e.functor.obj S.repr)).repr) :=
-      _root_.CategoryTheory.simple_obj e.inverse _
-    apply (eq_iff_nonempty_iso _ _).2
-    exact ⟨classOfReprIso _ ≪≫ e.inverse.mapIso (classOfReprIso _) ≪≫
-      (e.unitIso.app S.repr).symm⟩
-  right_inv T := by
-    let _ : Simple (e.inverse.obj T.repr) :=
-      _root_.CategoryTheory.simple_obj e.inverse T.repr
-    let _ : Simple (e.functor.obj (classOf (e.inverse.obj T.repr)).repr) :=
-      _root_.CategoryTheory.simple_obj e.functor _
-    apply (eq_iff_nonempty_iso _ _).2
-    exact ⟨classOfReprIso _ ≪≫ e.functor.mapIso (classOfReprIso _) ≪≫
-      e.counitIso.app T.repr⟩
+/-- The image of a simple class under a functor `F` which sends simple objects to simple objects:
+the class of `X` is sent to the class of `F.obj X`. -/
+noncomputable def map (S : SimpleClasses C) (F : C ⥤ D)
+    (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) : SimpleClasses D :=
+  have := hF S.repr
+  classOf (F.obj S.repr)
 
-/-- The representative of the image of a simple class under an equivalence is isomorphic to the
-image of its representative. -/
-noncomputable def equivApplyReprIso (e : C ≌ D) (S : SimpleClasses C) :
-    (equiv e S).repr ≅ e.functor.obj S.repr :=
-  by
-    let _ := _root_.CategoryTheory.simple_obj e.functor S.repr
-    exact classOfReprIso _
+/-- The representative of the image of a simple class is isomorphic to the image of its
+representative. The isomorphism is a choice, as the representatives are, and only its existence has
+a meaning. -/
+noncomputable def mapReprIso (S : SimpleClasses C) (F : C ⥤ D)
+    (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) : (S.map F hF).repr ≅ F.obj S.repr :=
+  have := hF S.repr
+  classOfReprIso (F.obj S.repr)
 
-/-- The equivalence on simple classes maps the class of an object to the class of its image. -/
+/-- The image of the class of a simple object is the class of its image. -/
 @[simp]
-theorem equiv_apply_classOf (e : C ≌ D) (X : C) [Simple X] :
-    equiv e (classOf X) =
-      @classOf D _ _ (e.functor.obj X) (_root_.CategoryTheory.simple_obj e.functor X) := by
-  let _ : Simple (e.functor.obj X) := _root_.CategoryTheory.simple_obj e.functor X
-  apply (eq_iff_nonempty_iso _ _).2
-  exact ⟨equivApplyReprIso e (classOf X) ≪≫ e.functor.mapIso (classOfReprIso X) ≪≫
-    (classOfReprIso _).symm⟩
+theorem map_classOf (X : C) [Simple X] (F : C ⥤ D)
+    (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) :
+    (classOf X).map F hF = @classOf D _ _ (F.obj X) (hF X) := by
+  have := hF X
+  exact (eq_iff_nonempty_iso _ _).2 ⟨mapReprIso _ F hF ≪≫ F.mapIso (classOfReprIso X) ≪≫
+    (classOfReprIso (F.obj X)).symm⟩
 
-end Equivalence
+/-- Two functors have the same action on a simple class if they send its representative to
+isomorphic objects. No naturality is needed. -/
+theorem map_congr (S : SimpleClasses C) {F G : C ⥤ D} (i : F.obj S.repr ≅ G.obj S.repr)
+    (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) (hG : ∀ (X : C) [Simple X], Simple (G.obj X)) :
+    S.map F hF = S.map G hG :=
+  (eq_iff_nonempty_iso _ _).2 ⟨mapReprIso S F hF ≪≫ i ≪≫ (mapReprIso S G hG).symm⟩
+
+/-- The identity functor acts trivially on simple classes. -/
+@[simp]
+theorem map_id (S : SimpleClasses C) (h : ∀ (X : C) [Simple X], Simple ((𝟭 C).obj X)) :
+    S.map (𝟭 C) h = S :=
+  -- The target of `mapReprIso S (𝟭 C) h` is `(𝟭 C).obj S.repr`, which is `S.repr` by definition.
+  (eq_iff_nonempty_iso _ _).2 ⟨mapReprIso S (𝟭 C) h⟩
+
+/-- The action of a composite functor on simple classes is the composite of the actions. -/
+@[simp]
+theorem map_map (S : SimpleClasses C) (F : C ⥤ D) (G : D ⥤ E)
+    (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) (hG : ∀ (X : D) [Simple X], Simple (G.obj X)) :
+    (S.map F hF).map G hG = S.map (F ⋙ G) fun X _ ↦ have := hF X; hG (F.obj X) :=
+  -- The objects `G.obj (F.obj S.repr)` and `(F ⋙ G).obj S.repr` are equal by definition.
+  (eq_iff_nonempty_iso _ _).2 ⟨mapReprIso _ G hG ≪≫ G.mapIso (mapReprIso S F hF) ≪≫
+    (mapReprIso S (F ⋙ G) _).symm⟩
+
+omit [_root_.CategoryTheory.Limits.HasZeroMorphisms D] in
+/-- The functor of an equivalence followed by its inverse acts trivially on simple classes. With
+`TauCeti.SimpleClasses.map_map` this cancels the actions of the two functors. -/
+@[simp]
+theorem map_functor_comp_inverse (S : SimpleClasses C) (e : C ≌ D)
+    (h : ∀ (X : C) [Simple X], Simple ((e.functor ⋙ e.inverse).obj X)) :
+    S.map (e.functor ⋙ e.inverse) h = S := by
+  rw [S.map_congr (e.unitIso.symm.app S.repr) h fun X _ ↦ ‹Simple X›, map_id]
+
+omit [_root_.CategoryTheory.Limits.HasZeroMorphisms C] in
+/-- The inverse of an equivalence followed by its functor acts trivially on simple classes. With
+`TauCeti.SimpleClasses.map_map` this cancels the actions of the two functors. -/
+@[simp]
+theorem map_inverse_comp_functor (T : SimpleClasses D) (e : C ≌ D)
+    (h : ∀ (X : D) [Simple X], Simple ((e.inverse ⋙ e.functor).obj X)) :
+    T.map (e.inverse ⋙ e.functor) h = T := by
+  rw [T.map_congr (e.counitIso.app T.repr) h fun X _ ↦ ‹Simple X›, map_id]
+
+/-- An equivalence of categories induces an equivalence between their simple isomorphism classes,
+given by the actions of its two functors. -/
+noncomputable def equiv (e : C ≌ D) : SimpleClasses C ≃ SimpleClasses D where
+  toFun S := S.map e.functor fun X _ ↦ simple_obj e.functor X
+  invFun T := T.map e.inverse fun X _ ↦ simple_obj e.inverse X
+  left_inv S := by
+    dsimp only
+    rw [map_map, map_functor_comp_inverse]
+  right_inv T := by
+    dsimp only
+    rw [map_map, map_inverse_comp_functor]
+
+/-- The equivalence on simple classes is the action of the functor of the equivalence. -/
+@[simp]
+theorem equiv_apply (e : C ≌ D) (S : SimpleClasses C) :
+    equiv e S = S.map e.functor fun X _ ↦ simple_obj e.functor X := (rfl)
+
+/-- The inverse of the equivalence on simple classes is the action of the inverse functor. -/
+@[simp]
+theorem equiv_symm_apply (e : C ≌ D) (T : SimpleClasses D) :
+    (equiv e).symm T = T.map e.inverse fun X _ ↦ simple_obj e.inverse X := (rfl)
+
+end Map
 
 /-- Distinct isomorphism classes of simple objects have no nonzero morphisms between their
 representatives. -/

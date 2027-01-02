@@ -10,6 +10,9 @@ public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 public import TauCeti.CategoryTheory.Semisimple.Basic
 import TauCeti.CategoryTheory.Semisimple.ObjectProperty
 
+public import TauCeti.CategoryTheory.Simple.Classes
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+
 /-!
 # Simple constituents of tensor products
 
@@ -17,12 +20,15 @@ A simple constituent of a semisimple object `Y` is a simple object with a nonzer
 In a monoidal category which is preadditive, this file relates the simple constituents of a tensor
 product `X ⊗ Y` to those of a semisimple factor. The results on whiskering need kernels, for Schur's
 lemma, and those extracting a constituent need the tensor product to be additive in each variable.
+The result on functors needs only zero morphisms, and no object is assumed to be semisimple there.
 
 If all tensor powers of `X` are semisimple, the simple retracts of finite biproducts of these
 powers are their simple constituents.
 
 ## Main results
 
+* `TauCeti.SimpleClasses.exists_map_hom_ne_zero`: a faithful monoidal functor which sends simple
+  objects to simple objects preserves the simple constituents of tensor products of simple objects.
 * `TauCeti.comp_whiskerRight_ne_zero` and `TauCeti.comp_whiskerLeft_ne_zero`: if the category has
   kernels (`[HasKernels C]`), a nonzero morphism into `X ⊗ Y` stays nonzero after whiskering a
   nonzero morphism from a simple factor to a semisimple object onto it.
@@ -44,7 +50,26 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
 
-universe v u
+universe v u v' u'
+
+section Functor
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [MonoidalCategory C]
+  {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] [MonoidalCategory D]
+
+/-- A faithful monoidal functor which sends simple objects to simple objects preserves the simple
+constituents of tensor products of simple objects: a nonzero morphism `U ⟶ S ⊗ T` gives one between
+the images of the classes. -/
+theorem SimpleClasses.exists_map_hom_ne_zero (F : C ⥤ D) [F.Monoidal] [F.Faithful]
+    (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) {S T U : SimpleClasses C}
+    {f : U.repr ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) :
+    ∃ g : (U.map F hF).repr ⟶ (S.map F hF).repr ⊗ (T.map F hF).repr, g ≠ 0 :=
+  let j := (Functor.Monoidal.μIso F _ _).symm ≪≫
+    ((S.mapReprIso F hF).symm ⊗ᵢ (T.mapReprIso F hF).symm)
+  ⟨(U.mapReprIso F hF).hom ≫ F.map f ≫ j.hom, fun h ↦ hf <| F.eq_zero_of_map_eq_zero <|
+    zero_of_comp_mono j.hom (zero_of_epi_comp _ h)⟩
+
+end Functor
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C]
 

@@ -14,6 +14,10 @@ In a category with zero morphisms, a composite of two maps induced on quotients 
 the final quotient map kills the morphism inducing the first one.  This is the complex condition
 for sequences of quotients such as `coker f ⟶ coker (f ≫ g) ⟶ coker g`.
 
+A faithful functor between categories with zero morphisms reflects zero morphisms, even if it is not
+assumed to preserve them (`CategoryTheory.Functor.eq_zero_of_map_eq_zero`). Mathlib's
+`CategoryTheory.Functor.zero_of_map_zero` assumes that it does.
+
 A faithful functor out of a category with zero morphisms reflects zero objects
 (`CategoryTheory.Functor.isZero_of_isZero_obj`): if `F.obj X` is a zero object then `F` sends
 `𝟙 X` and `0` to the same morphism, so `𝟙 X = 0`. This complements Mathlib's
@@ -50,6 +54,13 @@ end TauCeti
 namespace CategoryTheory.Functor
 
 universe v' u'
+
+/-- A faithful functor reflects zero morphisms, even if it is not assumed to preserve them. -/
+theorem eq_zero_of_map_eq_zero {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+    {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D) [F.Faithful] {X Y : C}
+    {f : X ⟶ Y} (h : F.map f = 0) : f = 0 := by
+  have h0 : F.map (0 : X ⟶ X) ≫ F.map f = F.map 0 := by rw [← F.map_comp, zero_comp]
+  exact F.map_injective (by rw [← h0, h, comp_zero])
 
 /-- A faithful functor out of a category with zero morphisms reflects zero objects. -/
 theorem isZero_of_isZero_obj {C : Type u} [Category.{v} C] [HasZeroMorphisms C]

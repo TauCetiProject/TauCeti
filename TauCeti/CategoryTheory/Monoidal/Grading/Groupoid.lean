@@ -151,6 +151,26 @@ theorem of_map_comp {E F G : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ G) (U :
     (of C).map S ≫ (of C).map T = (of C).map U :=
   ((proj C).map_comp _ _).symm.trans (CategoryTheory.Quotient.sound (Rel C) (.tensor S T U f hf))
 
+/-- The degree of an arrow of generators depends only on the simple class, up to the identifications
+of the unit constituents. -/
+theorem of_map_congr {E E' F F' : UnitConstituent C} (S : E ⟶ F) (S' : E' ⟶ F')
+    (h : S.val = S'.val) (hE : E = E') (hF : F = F') :
+    (of C).map S = eqToHom (by rw [hE]) ≫ (of C).map S' ≫ eqToHom (by rw [hF]) := by
+  subst hE hF
+  obtain rfl : S = S' := Subtype.ext h
+  simp
+
+/-- **Degrees multiply along tensor constituents**, for arbitrary simple objects in place of the
+chosen representatives of their classes: if there is a nonzero morphism `Z ⟶ X ⊗ Y`, where `X`, `Y`
+and `Z` are isomorphic to the representatives of `S`, `T` and `U`, the universal degree of `U` is
+the composite of those of `S` and `T`. -/
+@[reassoc]
+theorem of_map_comp_of_iso {E F G : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ G) (U : E ⟶ G)
+    {X Y Z : C} (i : X ≅ S.val.repr) (j : Y ≅ T.val.repr) (k : Z ≅ U.val.repr) (f : Z ⟶ X ⊗ Y)
+    (hf : f ≠ 0) : (of C).map S ≫ (of C).map T = (of C).map U :=
+  of_map_comp S T U (k.inv ≫ f ≫ (i ⊗ᵢ j).hom) fun h ↦
+    hf (zero_of_comp_mono (i ⊗ᵢ j).hom (zero_of_epi_comp k.inv h))
+
 /-- The universal degree of a unit constituent which is its own left unit and its own right unit is
 an identity. If `C` is preadditive with kernels and the tensor unit is semisimple, this holds for
 every unit constituent, by `TauCeti.SimpleClasses.isLeftUnit_self` and
@@ -420,6 +440,21 @@ theorem degree_congr {S T : SimpleClasses C} (h : S = T) : d.degree S =
   subst h
   simp
 
+/-- Degrees are composable, and multiply, along tensor constituents of arbitrary simple objects, not
+only of the chosen representatives of their classes: if there is a nonzero morphism `Z ⟶ X ⊗ Y`, the
+degree of the class of `Z` is the composite of those of the classes of `X` and `Y`. -/
+theorem exists_degree_classOf_eq {X Y Z : C} [Simple X] [Simple Y] [Simple Z] (f : Z ⟶ X ⊗ Y)
+    (hf : f ≠ 0) :
+    ∃ (hs : d.source (.classOf Z) = d.source (.classOf X))
+      (h : d.target (.classOf X) = d.source (.classOf Y))
+      (ht : d.target (.classOf Y) = d.target (.classOf Z)),
+      d.degree (.classOf Z) =
+        eqToHom hs ≫ d.degree (.classOf X) ≫ eqToHom h ≫ d.degree (.classOf Y) ≫ eqToHom ht := by
+  let k := SimpleClasses.classOfReprIso Z
+  let t := SimpleClasses.classOfReprIso X ⊗ᵢ SimpleClasses.classOfReprIso Y
+  exact d.exists_degree_eq _ _ _ (k.hom ≫ f ≫ t.inv) fun h ↦
+    hf (zero_of_comp_mono t.inv (zero_of_epi_comp k.hom h))
+
 /-- If `E` is a left unit of `S`, the source of the degree of `S` is the source of the degree of
 `E`. -/
 theorem source_eq_of_isLeftUnit (h : S.IsLeftUnit E) : d.source E.toSimpleClass = d.source S := by
@@ -487,15 +522,6 @@ open UniversalGradingGroupoid
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C] [MonoidalCategory C]
   [MonoidalPreadditive C]
 
-omit [HasKernels C] [MonoidalPreadditive C] in
-/-- The degree of an arrow of generators depends only on the simple class. -/
-private theorem of_map_eq {E E' F F' : UnitConstituent C} (S : E ⟶ F) (S' : E' ⟶ F')
-    (h : S.val = S'.val) (hE : E = E') (hF : F = F') :
-    (of C).map S = eqToHom (by rw [hE]) ≫ (of C).map S' ≫ eqToHom (by rw [hF]) := by
-  subst hE hF
-  obtain rfl : S = S' := Subtype.ext h
-  simp
-
 /-- A simple class, as an arrow from its left unit to its right unit, if the tensor unit is
 semisimple and the tensor product is additive in each variable. -/
 def SimpleClasses.toHom (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
@@ -530,7 +556,7 @@ def universal (h1 : IsSemisimpleObject (𝟙_ C)) :
       ⟨T, hm ▸ T.isLeftUnit_leftUnit h1, T.isRightUnit_rightUnit h1⟩
     let U' : S.leftUnit h1 ⟶ T.rightUnit h1 :=
       ⟨U, hl ▸ U.isLeftUnit_leftUnit h1, hr ▸ U.isRightUnit_rightUnit h1⟩
-    rw [of_map_eq (U.toHom h1) U' rfl hl hr, of_map_eq (T.toHom h1) T' rfl hm.symm rfl,
+    rw [of_map_congr (U.toHom h1) U' rfl hl hr, of_map_congr (T.toHom h1) T' rfl hm.symm rfl,
       ← of_map_comp (S.toHom h1) T' U' f hf]
     simp
 
@@ -559,7 +585,7 @@ theorem of_map_eq_universal_degree (h1 : IsSemisimpleObject (𝟙_ C)) {E F : Un
       eqToHom (by rw [universal_source, S.property.1.leftUnit_eq h1]) ≫
         (universal h1).degree S.val ≫
           eqToHom (by rw [universal_target, S.property.2.rightUnit_eq h1]) := by
-  rw [of_map_eq S (S.val.toHom h1) (SimpleClasses.toHom_coe h1 S.val).symm
+  rw [of_map_congr S (S.val.toHom h1) (SimpleClasses.toHom_coe h1 S.val).symm
     (S.property.1.leftUnit_eq h1).symm (S.property.2.rightUnit_eq h1).symm]
   simp
 
