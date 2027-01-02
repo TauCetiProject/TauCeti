@@ -111,6 +111,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   related by exactly one such transformation.
 * `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
   algebra.
+* `IsSl2Triple.extendScalars_map_normalFormGauge` and `IsSl2Triple.extendScalars_map_normalForm`:
+  naturality in the differential algebra and in the Lie algebra.
 * `IsSl2Triple.sliceConnection_normalFormCoordinates`, `IsSl2Triple.normalFormCoordinates_expGauge`
   and `IsSl2Triple.normalFormCoordinates_map`: the coordinates of a connection `δ + a`, where
   `a - f` has nonnegative weight, determine the normal form, are invariant under the gauge
@@ -628,16 +630,56 @@ theorem normalForm_normalForm (t : IsSl2Triple h e f) (δ : Derivation K B B) (a
 variable {B' : Type*} [CommRing B'] [Algebra K B'] {δ : Derivation K B B}
   {δ' : Derivation K B' B'}
 
-/-- The image of the normal form under a map `g : B → B'` of differential algebras is the gauge
-transform of the image of `a` by the exponential of the image of the gauge element. -/
-private theorem map_normalForm_eq_expGauge (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
-    (hg : ∀ b, δ' (g b) = g (δ b)) (a : B ⊗[K] 𝔤) :
-    ExtendScalars.map g LieHom.id (t.normalForm δ a) =
-      (Lie.Derivation.ofDerivation 𝔤 δ').expGauge
-        (ExtendScalars.map g LieHom.id (t.normalFormGauge δ a))
-        (ExtendScalars.map g LieHom.id a) := by
-  exact Derivation.map_expGauge_of_isNilpotent g hg
-    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two (t.normalFormGauge_mem_layer_two δ a)) a
+section Naturality
+
+variable {𝔤' : Type*} [LieRing 𝔤'] [LieAlgebra K 𝔤'] [FiniteDimensional K 𝔤'] {h' e' f' : 𝔤'}
+
+/-- **Naturality of the gauge element** in the differential algebra and in the Lie algebra. Let
+`g : B → B'` be a map of differential algebras, and let `φ : 𝔤 → 𝔤'` be a homomorphism of Lie
+algebras which carries the `sl₂` triple `(h, e, f)` to the `sl₂` triple `(h', e', f')`. If `a - f`
+has nonnegative weight, then `g ⊗ φ` carries the gauge element of `a` to the gauge element of the
+image of `a`. -/
+theorem extendScalars_map_normalFormGauge (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e' f')
+    (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) (φ : 𝔤 →ₗ⁅K⁆ 𝔤') (hφe : φ e = e')
+    (hφf : φ f = f') {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    ExtendScalars.map g φ (t.normalFormGauge δ a) =
+      t'.normalFormGauge δ' (ExtendScalars.map g φ a) := by
+  have hφh : φ h = h' := by rw [← t.lie_e_f, LieHom.map_lie, hφe, hφf, t'.lie_e_f]
+  subst hφh hφe hφf
+  have hlayer : (LieFiltration.ofEigenspaceAd K h).layer 2 ≤
+      ((LieFiltration.ofEigenspaceAd K (φ h)).layer 2).comap (φ : 𝔤 →ₗ[K] 𝔤') :=
+    LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun l hl y hy ↦
+      LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ hl <| Module.End.mem_eigenspace_iff.2 <|
+        by simpa using congrArg φ (Module.End.mem_eigenspace_iff.1 hy)
+  have hker : (ad K 𝔤 e).ker ≤ (ad K 𝔤' (φ e)).ker.comap (φ : 𝔤 →ₗ[K] 𝔤') := fun y hy ↦ by
+    simpa using congrArg φ (LinearMap.mem_ker.1 hy)
+  have hx := ExtendScalars.map_mem_baseChange g hlayer (t.normalFormGauge_mem_layer_two δ a)
+  refine t'.eq_normalFormGauge δ' hx ?_
+  rw [← LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg φ _)
+    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two (t.normalFormGauge_mem_layer_two δ a))
+    (t'.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two hx), ← normalForm_def]
+  simpa only [map_sub, ExtendScalars.map_apply_tmul, map_one] using
+    ExtendScalars.map_mem_baseChange g hker (t.normalForm_sub_mem_ker_ad_e δ ha)
+
+/-- **Naturality of the normal form** in the differential algebra and in the Lie algebra. Let
+`g : B → B'` be a map of differential algebras, and let `φ : 𝔤 → 𝔤'` be a homomorphism of Lie
+algebras which carries the `sl₂` triple `(h, e, f)` to the `sl₂` triple `(h', e', f')`. If `a - f`
+has nonnegative weight, then `g ⊗ φ` carries the normal form of `a` to the normal form of the image
+of `a`. -/
+theorem extendScalars_map_normalForm (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e' f')
+    (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) (φ : 𝔤 →ₗ⁅K⁆ 𝔤') (hφe : φ e = e')
+    (hφf : φ f = f') {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    ExtendScalars.map g φ (t.normalForm δ a) = t'.normalForm δ' (ExtendScalars.map g φ a) := by
+  have hx := t.extendScalars_map_normalFormGauge t' g hg φ hφe hφf ha
+  rw [normalForm_def, normalForm_def, ← hx]
+  exact LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg φ _)
+    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two (t.normalFormGauge_mem_layer_two δ a))
+    (t'.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two
+      (hx ▸ t'.normalFormGauge_mem_layer_two δ' _)) a
+
+end Naturality
 
 /-- **Naturality of the gauge element.** A map `g : B → B'` of differential algebras carries the
 gauge element of `a` to the gauge element of the image of `a`. -/
@@ -645,11 +687,8 @@ theorem map_normalFormGauge (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
     (hg : ∀ b, δ' (g b) = g (δ b)) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
     ExtendScalars.map g LieHom.id (t.normalFormGauge δ a) =
-      t.normalFormGauge δ' (ExtendScalars.map g LieHom.id a) := by
-  refine t.eq_normalFormGauge δ' (ExtendScalars.map_mem_baseChange g (fun _ h ↦ h)
-    (t.normalFormGauge_mem_layer_two δ a)) ?_
-  rw [← t.map_normalForm_eq_expGauge g hg]
-  exact ExtendScalars.map_sub_one_tmul_mem_baseChange g (t.normalForm_sub_mem_ker_ad_e δ ha)
+      t.normalFormGauge δ' (ExtendScalars.map g LieHom.id a) :=
+  t.extendScalars_map_normalFormGauge t g hg _ (LieHom.id_apply e) (LieHom.id_apply f) ha
 
 /-- **Naturality of the normal form.** A map `g : B → B'` of differential algebras carries the
 normal form of `a` to the normal form of the image of `a`. -/
@@ -657,8 +696,8 @@ theorem map_normalForm (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
     (hg : ∀ b, δ' (g b) = g (δ b)) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
     ExtendScalars.map g LieHom.id (t.normalForm δ a) =
-      t.normalForm δ' (ExtendScalars.map g LieHom.id a) := by
-  rw [t.map_normalForm_eq_expGauge g hg, t.map_normalFormGauge g hg ha, normalForm_def]
+      t.normalForm δ' (ExtendScalars.map g LieHom.id a) :=
+  t.extendScalars_map_normalForm t g hg _ (LieHom.id_apply e) (LieHom.id_apply f) ha
 
 /-! ### Coordinates of the normal form -/
 
