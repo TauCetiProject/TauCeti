@@ -43,6 +43,8 @@ Riemann–Roch space `L(D)` of the corresponding function-field divisor. Hence
 * `SchemeWeilDivisor.degree_equivFunctionFieldDivisor`: compatibility with divisor degree;
 * `SchemeWeilDivisor.equivFunctionFieldDivisor_principalDivisor`: compatibility with principal
   divisors;
+* `SchemeWeilDivisor.domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor`: the same after
+  transport to a function field isomorphic to `k(X)`;
 * `SchemeWeilDivisor.linearlyEquivalent_equivFunctionFieldDivisor_iff`: compatibility with
   linear equivalence;
 * `SchemeWeilDivisor.classGroupEquivFunctionField`: the induced isomorphism `Cl(X) ≃+ Cl(k(X))` of
@@ -382,6 +384,29 @@ theorem equivFunctionFieldDivisor_symm_principal
   apply (equivFunctionFieldDivisor hex hdim).injective
   rw [(equivFunctionFieldDivisor hex hdim).apply_symm_apply,
     equivFunctionFieldDivisor_principal]
+
+/-- **Principal divisors in a model of the function field.** Let `τ : k(X) ≃+* F'` carry the
+constants `k` onto the constants `k'` of a function field `F'` along `σ`. Reindexing the divisor
+of a rational function `f` on `X` along the points-to-places bijection followed by the transport
+of places along `τ` gives the divisor on `F'` of `τ f`. -/
+theorem domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor {k' F' : Type*} [Field k']
+    [Field F'] [Algebra k' F']
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1)
+    (hF' : IsFunctionField k' F') (σ : k ≃+* k') (τ : X.functionField ≃+* F')
+    (h : ∀ c, τ (algebraMap k X.functionField c) = algebraMap k' F' (σ c))
+    (f : X.functionFieldˣ) :
+    Finsupp.domCongr
+        ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.equivOfRingEquiv σ τ h))
+        ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor (Additive.ofMul f)) =
+      Divisor.principal hF' (Units.map (τ : X.functionField →* F') f) := by
+  refine WeilDivisor.ext fun Q ↦ ?_
+  obtain ⟨x, rfl⟩ :=
+    ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.equivOfRingEquiv σ τ h)).surjective Q
+  rw [WeilDivisor.coeff_domCongr_apply, coeff_principalDivisor, Divisor.coeff_principal]
+  -- The order of `τ f` at the transported place is the order of `f` at `x`.
+  simp [Place.ord_equivOfRingEquiv, CodimensionOnePoint.equivPlace_apply,
+    CodimensionOnePoint.toPlace_ord]
 
 /-- Linear equivalence of scheme divisors is exactly linear equivalence of the corresponding
 function-field divisors. -/
