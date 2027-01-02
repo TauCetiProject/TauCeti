@@ -10,9 +10,9 @@ public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.StandardParabolic
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.FundamentalCocharacter
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.RepresentationTheory.Basic
@@ -100,8 +100,9 @@ private theorem exists_isCompact_forall_invariantsUOperator_congruence_eq_zero {
   obtain ⟨π, hπ, hπϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
   have hKo := isOpen_map_ker_map_quotientMk (I := Fin (n + 1)) (F := F) r
   have hKc := isCompact_map_ker_map_quotientMk (I := Fin (n + 1)) (F := F) r
-  have hn := (algebraMap 𝒪[F] F).range_map_le_normalizer_map_ker_map_quotientMk
-    (n := Fin (n + 1)) (𝓂[F] ^ r)
+  have hn := (Subgroup.normal_subgroupOf_iff_le_normalizer (Subgroup.map_le_range _ _)).1
+    (Subgroup.normal_subgroupOf_map_range (GeneralLinearGroup.map (n := Fin (n + 1))
+      (Ideal.Quotient.mk (𝓂[F] ^ r))).ker (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))
   have hle := ϖ.closure_range_fundamentalCocharacter_le (b := (id : Fin (n + 1) → Fin (n + 1)))
   have := ϖ.isMulCommutative_closure_range_fundamentalCocharacter
     (b := (id : Fin (n + 1) → Fin (n + 1)))
