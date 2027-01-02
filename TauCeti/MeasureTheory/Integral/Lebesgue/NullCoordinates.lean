@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Lower integrals in null coordinates on the plane
@@ -66,8 +67,7 @@ theorem lintegral_lintegral_comp_add_comp_sub {H : ℝ × ℝ → ℝ≥0∞} (h
   rw [← lintegral_prod (fun p : ℝ × ℝ ↦ H (p.2 + p.1, p.2 - p.1))
     (hH.comp_quasiMeasurePreserving hL)]
   change ∫⁻ p, H (L p) ∂_ = _
-  rw [← lintegral_map' (hH.mono_ac hL.absolutelyContinuous) hL.aemeasurable,
-    Measure.map_linearMap_addHaar_eq_smul_addHaar _ hdet0, lintegral_smul_measure, hdet]
+  rw [lintegral_comp_linearMap _ hdet0, hdet]
   simp
 
 /-- **The bilinear estimate in null coordinates** for `ℝ≥0∞`-valued functions: for a.e.-measurable

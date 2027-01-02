@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.PDE.Wave.NullForm
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.NullCoordinates
@@ -32,8 +33,8 @@ Machedon estimate** in dimension one, with the sharp constant:
 
 for `Q = Q₀` and `Q = Q₀₁`. Here `E(u)` is the squared norm of the data of `u` in
 `\dot H¹ × L²`, which in dimension one is also `\dot H^{(d + 1) / 2} × \dot H^{(d - 1) / 2}`.
-For `Q₀`, equality holds for every pair of a left-moving and a right-moving wave, while two waves
-travelling in the same direction do not interact: their null form vanishes identically. By
+For both forms, equality holds for every pair of a left-moving and a right-moving wave, while two
+waves travelling in the same direction do not interact: their null forms vanish identically. By
 contrast, the product `∂ₜφ ∂ₜψ`, which is not a null form, contains the term
 `α_φ(x + t) α_ψ(x + t)` of two left-moving factors, which is constant along the lines
 `x + t = const`.
@@ -51,10 +52,13 @@ Cauchy–Schwarz inequality.
 * `TauCeti.PDE.lintegral_lintegral_nullFormQ₀_sq_le`: the Klainerman–Machedon estimate for `Q₀`.
 * `TauCeti.PDE.lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_sq_le`: the same estimate for
   `Q₀₁`.
-* `TauCeti.PDE.lintegral_lintegral_nullFormQ₀_comp_add_comp_sub_sq`: equality for a left-moving
-  and a right-moving wave, so the constant `1 / 2` is sharp.
-* `TauCeti.PDE.nullFormQ₀_comp_add_comp_add`: waves travelling in the same direction do not
-  interact.
+* `TauCeti.PDE.lintegral_lintegral_nullFormQ₀_comp_add_comp_sub_sq` and
+  `TauCeti.PDE.lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_comp_add_comp_sub_sq`: equality
+  for a left-moving and a right-moving wave, so the constant `1 / 2` is sharp for `Q₀` and `Q₀₁`.
+* `TauCeti.PDE.nullFormQ₀_comp_add_comp_add` and `TauCeti.PDE.nullFormQ_comp_add_comp_add`: waves
+  travelling in the same direction do not interact.
+* `TauCeti.PDE.nullFormQ₀_comp_add_comp_sub` and `TauCeti.PDE.nullFormQ_comp_add_comp_sub`: the
+  null forms of a left-moving and a right-moving wave.
 
 ## References
 
@@ -161,7 +165,8 @@ theorem lintegral_lintegral_nullFormQ₀_sq_le (hφ : ContDiff ℝ 2 (uncurry φ
 /-- **The Klainerman–Machedon estimate for `Q₀₁` in one space dimension.** For `C²` solutions
 `φ, ψ` of the free wave equation on the plane, the antisymmetric null form
 `Q₀₁(φ, ψ) = ∂ₜφ ∂ₓψ - ∂ₓφ ∂ₜψ` satisfies `∫∫ |Q₀₁(φ, ψ)|² dx dt ≤ (1 / 2) E(φ) E(ψ)`, where
-`E(u) = ∫ (∂ₜu(0, x)² + ∂ₓu(0, x)²) dx`. -/
+`E(u) = ∫ (∂ₜu(0, x)² + ∂ₓu(0, x)²) dx`. The constant `1 / 2` is sharp
+(`lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_comp_add_comp_sub_sq`). -/
 theorem lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_sq_le (hφ : ContDiff ℝ 2 (uncurry φ))
     (hψ : ContDiff ℝ 2 (uncurry ψ)) (hPφ : ∀ t x, waveOp φ t x = 0)
     (hPψ : ∀ t x, waveOp ψ t x = 0) :
@@ -186,6 +191,68 @@ theorem lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_sq_le (hφ : ContDiff 
 end FreeWave
 
 /-! ### Travelling waves -/
+
+section AntisymmetricTravellingWave
+
+/-- The derivative of a left-moving wave `A(x + t)` along `v` is `(v₁ + v₂) A'(x + t)`. No
+differentiability is needed: otherwise both sides are `0`. -/
+private theorem fderiv_uncurry_comp_add_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (A : ℝ → F) (t x : ℝ) (v : ℝ × ℝ) :
+    fderiv ℝ (uncurry fun s y ↦ A (y + s)) (t, x) v = (v.1 + v.2) • deriv A (x + t) := by
+  have h := (ContinuousLinearMap.snd ℝ ℝ ℝ + .fst ℝ ℝ ℝ).fderiv_comp_right_of_rightInverse
+    (.inr ℝ ℝ ℝ) (fun _ ↦ by simp) A (t, x)
+  refine (DFunLike.congr_fun h v).trans ?_
+  simp [fderiv_eq_smul_deriv, add_smul, add_comm]
+
+/-- The derivative of a right-moving wave `A(x - t)` along `v` is `(v₂ - v₁) A'(x - t)`. No
+differentiability is needed: otherwise both sides are `0`. -/
+private theorem fderiv_uncurry_comp_sub_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (A : ℝ → F) (t x : ℝ) (v : ℝ × ℝ) :
+    fderiv ℝ (uncurry fun s y ↦ A (y - s)) (t, x) v = (v.2 - v.1) • deriv A (x - t) := by
+  have h := (ContinuousLinearMap.snd ℝ ℝ ℝ - .fst ℝ ℝ ℝ).fderiv_comp_right_of_rightInverse
+    (.inr ℝ ℝ ℝ) (fun _ ↦ by simp) A (t, x)
+  refine (DFunLike.congr_fun h v).trans ?_
+  simp [fderiv_eq_smul_deriv, sub_smul]
+
+variable {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸] (v w : ℝ × ℝ) (A B : ℝ → 𝔸) (t x : ℝ)
+
+/-- **Waves travelling to the left do not interact** through the antisymmetric null forms: for any
+profiles `A, B`, every `Q_{vw}` of `A(x + t)` and `B(x + t)` vanishes. -/
+@[simp]
+theorem nullFormQ_comp_add_comp_add :
+    nullFormQ v w (fun s y ↦ A (y + s)) (fun s y ↦ B (y + s)) t x = 0 := by
+  simp only [nullFormQ_def, fderiv_uncurry_comp_add_apply, smul_mul_smul_comm]
+  module
+
+/-- **Waves travelling to the right do not interact** through the antisymmetric null forms: for any
+profiles `A, B`, every `Q_{vw}` of `A(x - t)` and `B(x - t)` vanishes. -/
+@[simp]
+theorem nullFormQ_comp_sub_comp_sub :
+    nullFormQ v w (fun s y ↦ A (y - s)) (fun s y ↦ B (y - s)) t x = 0 := by
+  simp only [nullFormQ_def, fderiv_uncurry_comp_sub_apply, smul_mul_smul_comm]
+  module
+
+/-- The antisymmetric null form `Q_{vw}` of a left-moving wave `A(x + t)` and a right-moving wave
+`B(x - t)` is `2 (v₁ w₂ - w₁ v₂) A'(x + t) B'(x - t)`. In particular `Q₀₁`, with `v = (1, 0)` and
+`w = (0, 1)`, is `2 A'(x + t) B'(x - t)`. -/
+@[simp]
+theorem nullFormQ_comp_add_comp_sub :
+    nullFormQ v w (fun s y ↦ A (y + s)) (fun s y ↦ B (y - s)) t x =
+      (2 * (v.1 * w.2 - w.1 * v.2)) • (deriv A (x + t) * deriv B (x - t)) := by
+  simp only [nullFormQ_def, fderiv_uncurry_comp_add_apply, fderiv_uncurry_comp_sub_apply,
+    smul_mul_smul_comm]
+  module
+
+/-- The antisymmetric null form `Q_{vw}` of a right-moving wave `B(x - t)` and a left-moving wave
+`A(x + t)` is `-2 (v₁ w₂ - w₁ v₂) A'(x + t) B'(x - t)`. In particular `Q₀₁`, with `v = (1, 0)` and
+`w = (0, 1)`, is `-2 A'(x + t) B'(x - t)`. -/
+@[simp]
+theorem nullFormQ_comp_sub_comp_add :
+    nullFormQ v w (fun s y ↦ B (y - s)) (fun s y ↦ A (y + s)) t x =
+      (-2 * (v.1 * w.2 - w.1 * v.2)) • (deriv A (x + t) * deriv B (x - t)) := by
+  rw [← nullFormQ_anticomm, nullFormQ_comp_add_comp_sub, neg_mul, neg_smul]
+
+end AntisymmetricTravellingWave
 
 section TravellingWave
 
@@ -245,6 +312,19 @@ theorem lintegral_lintegral_nullFormQ₀_comp_add_comp_sub_sq :
       (by fun_prop) (by fun_prop)]
   simp only [← two_mul, lintegral_const_mul' _ _ (by simp : (2 : ℝ≥0∞) ≠ ⊤)]
   ring
+
+/-- **The constant of the Klainerman–Machedon estimate for `Q₀₁` is sharp.** For a left-moving wave
+`φ(t, x) = A(x + t)` and a right-moving wave `ψ(t, x) = B(x - t)`, with arbitrary profiles,
+`∫∫ |Q₀₁(φ, ψ)|² dx dt = (1 / 2) E(φ) E(ψ)`, where `E(u) = ∫ (∂ₜu(0, x)² + ∂ₓu(0, x)²) dx`. -/
+theorem lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_comp_add_comp_sub_sq :
+    ∫⁻ t, ∫⁻ x, ‖nullFormQ (1, 0) (0, 1) (fun s y ↦ A (y + s)) (fun s y ↦ B (y - s)) t x‖ₑ ^ 2 =
+      2⁻¹ * (∫⁻ x, (‖timeDeriv (fun s y ↦ A (y + s)) 0 x‖ₑ ^ 2 +
+          ‖deriv ((fun s y ↦ A (y + s)) 0) x‖ₑ ^ 2)) *
+        ∫⁻ x, (‖timeDeriv (fun s y ↦ B (y - s)) 0 x‖ₑ ^ 2 +
+          ‖deriv ((fun s y ↦ B (y - s)) 0) x‖ₑ ^ 2) := by
+  -- On these waves `Q₀₁ = -Q₀`.
+  rw [← lintegral_lintegral_nullFormQ₀_comp_add_comp_sub_sq]
+  simp [eNorm_mul]
 
 end TravellingWave
 
