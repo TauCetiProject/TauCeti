@@ -50,16 +50,10 @@ theorem range_mulVecLin_orientedIncMatrix_eq_singleParityCheckCode [Fintype V]
     rw [mem_singleParityCheckCode, Matrix.mulVecLin_apply, ← one_dotProduct,
       dotProduct_mulVec, ← mulVec_transpose, transpose_orientedIncMatrix_mulVec_one,
       zero_dotProduct]
-  · intro f hf
-    obtain ⟨q⟩ := hG.nonempty
-    rw [mem_singleParityCheckCode] at hf
-    have hsum : ∑ v, f v • (Pi.single v 1 - Pi.single q 1) = f := by
-      simp_rw [smul_sub]
-      rw [Finset.sum_sub_distrib, ← Finset.sum_smul, hf, zero_smul, sub_zero]
-      simpa using (Pi.basisFun R V).sum_repr f
-    rw [← hsum]
-    exact Submodule.sum_mem _ fun v _ ↦ Submodule.smul_mem _ _
-      (G.single_sub_single_mem_range_mulVecLin_orientedIncMatrix O R (hG.preconnected v q))
+  · obtain ⟨q⟩ := hG.nonempty
+    rw [← span_range_single_sub_single R q, Submodule.span_le]
+    rintro _ ⟨v, rfl⟩
+    exact G.single_sub_single_mem_range_mulVecLin_orientedIncMatrix O R (hG.preconnected v q)
 
 /-- The image of the dual oriented incidence map consists of the functionals vanishing on
 the kernel of the incidence map. -/
