@@ -98,8 +98,9 @@ omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
 beyond the height `T₀` of the end of the positive plane, for a one-periodic Hamiltonian `H`, and let
 `J_p(z, y)`, read in the end lift, be `J_e(t, y)` there. At the points `z` of the end of height
 above `max T₀ 2` the components of `K_p` are `a H(t, y)` and `b H(t, y)`, and `J_p(z, y)` is
-`J_e(t, y)`, for some `t ∈ [0, 1]` and for numbers `a` and `b`, the components of `dt`, that are at
-most one in the orthonormal frame of the cylindrical weight. None of these depends on `p`. -/
+`J_e(t, y)`, for some `t ∈ [0, 1]` and for numbers `a` and `b`, the components of `dt`, which in the
+orthonormal frame of the cylindrical weight are at most one in absolute value. None of these depends
+on `p`. -/
 theorem exists_forall_planeFamily_eq_mul_of_exp_lt_norm {P X : Type*} {O : Set P}
     {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ} {J : P → ℝ × ℝ → X} {Je : ℝ → X}
     (hKH : ∀ p ∈ O, ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →

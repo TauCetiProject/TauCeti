@@ -24,8 +24,9 @@ Suppose that off a compact set `Z ⊆ U` the data belong to finitely many compac
 surface with cylindrical ends: at `z ∈ U ∖ Z` the Hamiltonians are `K_s(z) = a H_i(τ)` and
 `K_t(z) = b H_i(τ)` and the structure is `J(z) = J_i(t)`, for one of finitely many ends `i`, for
 `τ, t ∈ [0, 1]`, and for numbers `a`, `b` with `|ρ(z)^(-1/2) a| ≤ 1` and `|ρ(z)^(-1/2) b| ≤ 1`.
-On an end where the perturbation is `H_i(t) dt`, the numbers `a` and `b` are the components of the
-form `dt`, and the bounds say that `dt` has norm at most one in the metric `ρ (ds² + dt²)`.
+On an end with angular coordinate `θ` where the perturbation is `H_i(θ) dθ`, the numbers `a` and `b`
+are the components of the form `dθ` along `ds` and `dt`, and the bounds say that each component of
+`dθ` in the orthonormal frame of the metric `ρ (ds² + dt²)` is at most one in absolute value.
 
 With a smooth compactly supported function `χ` equal to `1` near `B`, replace the Hamiltonians by
 their products with `χ(y)`, and `J(z, y)` by `J(z, χ(y) y)`. Then all derivatives in `y` of the new
