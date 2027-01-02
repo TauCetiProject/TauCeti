@@ -210,6 +210,41 @@ theorem smulModLattice_apply_mk (c : E) (hc : ∀ x ∈ S.lattice, c • x ∈ T
     S.smulModLattice T c hc (Submodule.Quotient.mk x) = Submodule.Quotient.mk (c • x) := by
   simp [smulModLattice]
 
+/-- Multiplication by one induces the canonical change of lattice. -/
+@[simp]
+theorem smulModLattice_one (h : ∀ x ∈ S.lattice, (1 : E) • x ∈ T.lattice) :
+    S.smulModLattice T 1 h =
+      changeLattice (lattice_le_lattice.mp fun x hx ↦ by simpa using h x hx) := by
+  ext x
+  simp
+
+/-- Composing scalar maps multiplies their scalars. -/
+@[simp]
+theorem smulModLattice_comp_smulModLattice (c d : E)
+    (hc : ∀ x ∈ S.lattice, c • x ∈ T.lattice) (hd : ∀ x ∈ T.lattice, d • x ∈ L.lattice) :
+    (T.smulModLattice L d hd).comp (S.smulModLattice T c hc) =
+      S.smulModLattice L (d * c) (fun x hx ↦ by rw [mul_smul]; exact hd _ (hc x hx)) := by
+  ext x
+  simp [smul_smul]
+
+/-- Changing the source lattice before a scalar map preserves the scalar. -/
+@[simp]
+theorem smulModLattice_comp_changeLattice (h : S ≤ T) (c : E)
+    (hc : ∀ x ∈ T.lattice, c • x ∈ L.lattice) :
+    (T.smulModLattice L c hc).comp (changeLattice h) =
+      S.smulModLattice L c (fun x hx ↦ hc x (lattice_le_lattice.mpr h hx)) := by
+  ext x
+  simp
+
+/-- Enlarging the target lattice after a scalar map preserves the scalar. -/
+@[simp]
+theorem changeLattice_comp_smulModLattice (h : T ≤ L) (c : E)
+    (hc : ∀ x ∈ S.lattice, c • x ∈ T.lattice) :
+    (changeLattice h).comp (S.smulModLattice T c hc) =
+      S.smulModLattice L c (fun x hx ↦ lattice_le_lattice.mpr h (hc x hx)) := by
+  ext x
+  simp
+
 /-- Scalar multiplication identifies the coefficient representations of homothetic lattices. -/
 def smulModLatticeIso (T : IntegralModel O ρ) (c : Eˣ) :
     T.modLattice.Iso (c • T).modLattice :=
@@ -220,12 +255,8 @@ def smulModLatticeIso (T : IntegralModel O ρ) (c : Eˣ) :
     ((c • T).smulModLattice T (↑c⁻¹ : E) (fun x hx ↦ by
       rw [lattice_smul] at hx
       exact (Set.mem_smul_set_iff_inv_smul_mem (a := c) (A := (T.lattice : Set V))).mp hx))
-    (by
-      ext x
-      simp [smul_smul])
-    (by
-      ext x
-      simp [smul_smul])
+    (by simp)
+    (by simp)
 
 /-- The forward morphism of the homothety is multiplication by `c`. -/
 @[simp]
