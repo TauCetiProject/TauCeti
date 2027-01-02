@@ -35,28 +35,32 @@ open scoped RealInnerProductSpace
 
 namespace MeasureTheory
 
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
+
 /-- The characteristic function of the law of `⟪y, u⟫` is that of `P` along the line `ℝ u`. The norm
 on `E` may be a seminorm. -/
-theorem charFun_map_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] (P : Measure E) (u : E) (s : ℝ) :
+theorem charFun_map_inner (P : Measure E) (u : E) (s : ℝ) :
     charFun (P.map fun y ↦ ⟪y, u⟫) s = charFun P (s • u) := by
   rw [charFun_apply_real, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [inner_smul_right, Complex.ofReal_mul]
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
-  [OpensMeasurableSpace E]
-
-omit [OpensMeasurableSpace E] in
 /-- Centring at `m` multiplies the characteristic function by the phase `exp (-i ⟪m, t⟫)`. -/
-theorem _root_.AEMeasurable.charFun_map_sub_const [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω]
+theorem _root_.AEMeasurable.charFun_map_sub_const [MeasurableAdd E] {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → E} (hX : AEMeasurable X P) (m t : E) :
     charFun (P.map fun ω ↦ X ω - m) t =
       Complex.exp (-(⟪m, t⟫ * Complex.I)) * charFun (P.map X) t := by
   have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
     simp only [Function.comp_def, sub_eq_add_neg]
-  rw [h, charFun_map_add_const, mul_comm]
-  simp
+  rw [h, charFun_apply, integral_map (by fun_prop) (by fun_prop), charFun_apply,
+    ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  beta_reduce
+  rw [← Complex.exp_add, inner_add_left, inner_neg_left]
+  congr 1
+  push_cast
+  ring
 
 /-- For a σ-finite measure `Q`, the image of the product measure `Measure.pi fun _ : ι ↦ Q` under
 `p ↦ ∑ i, p i` (for a probability law `Q`, the law of the sum of independent draws from `Q`) has

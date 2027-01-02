@@ -32,6 +32,8 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 
 * `MeasureTheory.AEMeasurable.charFun_withDensity_ofReal`: the characteristic function for an
   almost everywhere nonnegative measurable real density against an arbitrary measure.
+* `MeasureTheory.charFun_withDensity_one_add_cos`: the characteristic function of a finite measure
+  weighted by `1 + cos ⟪x, q₀⟫`.
 * `MeasureTheory.charFun_withDensity_eq_fourier`: the characteristic function of a measure with a
   density is the Fourier integral of the density at `-(2π)⁻¹ • t`.
 * `MeasureTheory.memLp_charFun_withDensity_two`: a finite measure with a square-integrable density
@@ -67,6 +69,26 @@ theorem AEMeasurable.charFun_withDensity_ofReal {F : Measure E} {k : E → ℝ}
       ∫ ω, (k ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F := by
   rw [charFun_apply, TauCeti.MeasureTheory.integral_withDensity_ofReal hk hk0]
   simp_rw [Complex.real_smul]
+
+/-- A finite measure `P` weighted by `1 + cos ⟪x, q₀⟫` has the characteristic function
+`φ(t) + (φ(t + q₀) + φ(t - q₀)) / 2`. -/
+theorem charFun_withDensity_one_add_cos {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] (P : Measure E)
+    [IsFiniteMeasure P] (q₀ t : E) :
+    charFun (P.withDensity fun x ↦ ENNReal.ofReal (1 + Real.cos ⟪x, q₀⟫)) t =
+      charFun P t + (charFun P (t + q₀) + charFun P (t - q₀)) / 2 := by
+  have hi (v : E) := TauCeti.integrable_exp_inner_mul_I (μ := P) v
+  have hn (x : E) : 0 ≤ 1 + Real.cos ⟪x, q₀⟫ := by linarith [Real.neg_one_le_cos ⟪x, q₀⟫]
+  rw [charFun_apply, TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := P)
+    (ρ := fun x ↦ 1 + Real.cos ⟪x, q₀⟫) (by fun_prop) (.of_forall hn), charFun_apply,
+    charFun_apply, charFun_apply,
+    ← integral_add (hi _) (hi _), ← integral_div,
+    ← integral_add (hi _) (by exact ((hi _).add (hi _)).div_const 2)]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [real_smul, ofReal_add, ofReal_one, ofReal_cos,
+    Complex.cos, inner_add_right, inner_sub_right, ofReal_sub, add_mul, sub_mul, Complex.exp_add,
+    Complex.exp_sub, neg_mul, Complex.exp_neg]
+  ring
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {g : V → ℝ≥0∞}
