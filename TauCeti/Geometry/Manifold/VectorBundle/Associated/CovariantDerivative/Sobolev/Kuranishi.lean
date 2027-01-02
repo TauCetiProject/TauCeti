@@ -46,6 +46,8 @@ with the `ad(P)`-valued two-forms `ζ` with `d_Θ^* ζ = 0`.
 * `TauCeti.AssociatedBundle.sobolevHarmonicOneForms`,
   `TauCeti.AssociatedBundle.sobolevKuranishiThickening`: the harmonic one-forms and the thickening
   in `H^s`.
+* `TauCeti.AssociatedBundle.adHarmonicOneFormsEquivSobolev`: the isomorphism from the smooth
+  harmonic one-forms to the harmonic one-forms in `H^s`.
 
 ## Main results
 
@@ -527,6 +529,24 @@ theorem sobolevHarmonicOneForms_eq_map_harmonicOneForms :
 instance : FiniteDimensional ℝ (sobolevHarmonicOneForms hΘ B s) :=
   have := finiteDimensional_adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)
   Module.Finite.map _ _
+
+variable (s) in
+/-- The harmonic tensorial one-forms are isomorphic to `ℋ¹_Θ` in `H^s`, by taking their classes in
+`H^s`. -/
+def adHarmonicOneFormsEquivSobolev :
+    adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ≃ₗ[ℝ] sobolevHarmonicOneForms hΘ B s :=
+  Submodule.equivMapOfInjective
+    (B.ofContMDiffSection s ∘ₗ adTensorialOneFormsEquivSection.toLinearMap)
+    ((B.ofContMDiffSection_injective s).comp adTensorialOneFormsEquivSection.injective) _
+
+/-- The isomorphism `adHarmonicOneFormsEquivSobolev` sends a harmonic one-form to its class in
+`H^s`. -/
+@[simp]
+theorem coe_adHarmonicOneFormsEquivSobolev_apply
+    (η : adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) :
+    (adHarmonicOneFormsEquivSobolev hΘ B s η : B.sobolevSpace s) =
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η.val) :=
+  Submodule.coe_equivMapOfInjective_apply _ _ _ η
 
 variable (s) in
 /-- Kuranishi's thickening at `Θ`, the set of smooth one-forms `η` with `d_Θ^* η = 0` and

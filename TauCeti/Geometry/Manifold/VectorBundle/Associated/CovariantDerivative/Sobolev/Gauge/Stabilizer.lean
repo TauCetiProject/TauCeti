@@ -50,6 +50,8 @@ trivially.
   on smooth one-forms by pullback along smooth gauge transformations which fix `Θ`.
 * `TauCeti.AssociatedBundle.ker_sobolevGaugeAction`: the gauge functions which act trivially are the
   smooth ones which do.
+* `TauCeti.AssociatedBundle.sobolevGaugeTransform_eq_self_of_mem_gaugeIneffectiveKernel`: the
+  ineffective kernel acts trivially on `H^s(T^*M ⊗ ad P)`.
 
 ## References
 
@@ -250,6 +252,23 @@ theorem exists_gaugeStabilizer_smul_ofContMDiffSection_eq
     sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s hu]
 
 /-! ### Gauge functions which act trivially -/
+
+omit [IG.Boundaryless] in
+variable (s) in
+/-- **The ineffective kernel acts trivially on `H^s`**: a gauge transformation that fixes every
+smooth connection fixes every connection of class `H^s`. -/
+theorem sobolevGaugeTransform_eq_self_of_mem_gaugeIneffectiveKernel {u : gaugeGroup G P I₀ IG}
+    (hu : u ∈ gaugeIneffectiveKernel G P I₀ IG) (a : B.sobolevSpace s) :
+    sobolevGaugeTransform hΘ B s u a = a := by
+  refine congrFun ((denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection B s).equalizer
+    (continuous_sobolevGaugeTransform hΘ B s u) continuous_id (funext fun η ↦ ?_)) a
+  have h : gaugeTransform hΘ u η = η := by
+    refine Subtype.ext (add_right_injective Θ ?_)
+    beta_reduce
+    rw [add_coe_gaugeTransform, ← MulAction.mem_stabilizer_iff, stabilizer_eq_gaugeStabilizer]
+    exact gaugeIneffectiveKernel_le_gaugeStabilizer
+      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) hu
+  rw [Function.comp_apply, sobolevGaugeTransform_ofContMDiffSection, h, Function.comp_apply, id_eq]
 
 /-- **The gauge functions of class `H^(s + 1)` which fix all connections of class `H^s`** are the
 smooth gauge functions which fix all smooth connections. So `sobolevGaugeTransformationGroup` is the

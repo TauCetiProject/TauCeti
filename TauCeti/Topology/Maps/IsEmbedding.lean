@@ -9,13 +9,19 @@ public import Mathlib.Topology.Constructions
 public import TauCeti.Logic.Function.Basic
 
 /-!
-# Embeddings onto the complement of a closed set
+# Open embeddings from embeddings with a given range
 
 Let `g : A → B` be an embedding whose values lie in a subset `S` of `B`. If the range of `g` is the
 part of `S` outside a closed subset `C` of `B`, then `g`, read as a map into `S`, is an open
 embedding (`Topology.IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_sdiff`): its range is the
 preimage in `S` of the open set `Cᶜ`. This is how the interior of a face of a compactified moduli
 space, the image of a product of interiors, is shown to be open in the boundary.
+
+Likewise, if the range of `g` is `O ∩ T` for an open subset `O` of `B` and a subset `T` containing
+`S`, then `g`, read as a map into `S`, is an open embedding
+(`Topology.IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_inter`): its range is the preimage in
+`S` of `O`. This is how a chart whose range is open in Kuranishi's thickening `T` is shown to be
+open in the local model `S ⊆ T` of a moduli space.
 
 Read the same way, an embedding carries neighbourhoods to neighbourhoods within its range
 (`Topology.IsEmbedding.mem_nhdsWithin_of_image_subset`): a subset `T` of `S` whose image in `B`
@@ -46,6 +52,17 @@ theorem isOpenEmbedding_codRestrict_of_range_eq_sdiff (hg : IsEmbedding g) (hS :
   refine ⟨hg.codRestrict S hS, ?_⟩
   rw [range_codRestrict, h, sdiff_eq, preimage_inter, Subtype.coe_preimage_self, univ_inter]
   exact hC.isOpen_compl.preimage continuous_subtypeVal
+
+/-- **An embedding with range open in a larger set is an open embedding.** If `g` is an embedding
+with values in `S` and its range is `O ∩ T` for an open set `O` and a set `T` containing `S`, then
+`g`, read as a map into `S`, is an open embedding. -/
+theorem isOpenEmbedding_codRestrict_of_range_eq_inter (hg : IsEmbedding g) (hS : ∀ a, g a ∈ S)
+    {O T : Set B} (hO : IsOpen O) (hST : S ⊆ T) (h : range g = O ∩ T) :
+    IsOpenEmbedding (S.codRestrict g hS) := by
+  refine ⟨hg.codRestrict S hS, ?_⟩
+  have hT : (Subtype.val ⁻¹' T : Set S) = univ := eq_univ_of_forall fun x ↦ hST x.property
+  rw [range_codRestrict, h, preimage_inter, hT, inter_univ]
+  exact hO.preimage continuous_subtypeVal
 
 /-- **An embedding is open onto its range, inside a subset.** If `g` is an embedding with values in
 `S`, a subset `T` of `S` whose image in `B` contains the values of `g` on a neighbourhood of `a` is
