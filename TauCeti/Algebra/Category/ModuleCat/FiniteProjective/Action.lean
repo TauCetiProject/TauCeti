@@ -355,7 +355,7 @@ underlying `X`. -/
 @[simp]
 theorem extendScalars_obj_obj_V (X : (finiteProjectiveActions R G).FullSubcategory) :
     ((extendScalars G f).obj X).obj.V = (ModuleCat.extendScalars f).obj X.obj.V :=
-  rfl
+  (rfl)
 
 /-- The linear map underlying the extension of scalars of a morphism is the extension of scalars of
 the underlying linear map. -/
