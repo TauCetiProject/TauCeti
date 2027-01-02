@@ -24,6 +24,11 @@ the degree-one piece by the tensor unit.
 The left degree-zero linearity of multiplication allows a right module to be
 tensored onto the front of a strand.
 
+Reversing the two letters gives `firstLetterStrandOppositeEquiv`, which identifies the
+length-two strand with that of the opposite grading. Multiplication after reversal gives
+the opposite of the original product, so reversal identifies the two spaces of quadratic
+relations.
+
 This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
 -/
 
