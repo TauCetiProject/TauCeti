@@ -26,8 +26,8 @@ powers are continuous. At diagonal matrices of powers of a uniformizer they are 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.absDet_eq_one_of_mem_integralGL`: `|det k| = 1` for `k ∈ GL_ι(𝒪[F])`.
-* `Matrix.GeneralLinearGroup.absDet_eq_one_of_mem_mul`: `|det g| = 1` for `g ∈ N GL_ι(𝒪[F])`, where
-  `N` is the group of upper unitriangular matrices.
+* `Matrix.GeneralLinearGroup.absDet_eq_one_of_mem_upperUnitriangularGroup_mul_integralGL`:
+  `|det g| = 1` for `g ∈ N GL_ι(𝒪[F])`, where `N` is the group of upper unitriangular matrices.
 * `Matrix.GeneralLinearGroup.continuous_absDet_cpow`: `g ↦ |det g| ^ s` is continuous.
 * `Matrix.GeneralLinearGroup.absDet_diagonal_zpow_cpow`: the powers of `|det diag(π ^ aᵢ)|`.
 -/
@@ -51,7 +51,8 @@ theorem absDet_eq_one_of_mem_integralGL {k : GL ι F} (hk : k ∈ integralGL �
 
 /-- The determinant of a product of an upper unitriangular matrix and a matrix in `GL_ι(𝒪[F])` has
 absolute value `1`. -/
-theorem absDet_eq_one_of_mem_mul {ι : Type*} [Fintype ι] [LinearOrder ι] {g : GL ι F}
+theorem absDet_eq_one_of_mem_upperUnitriangularGroup_mul_integralGL {ι : Type*}
+    [Fintype ι] [LinearOrder ι] {g : GL ι F}
     (hg : g ∈ (upperUnitriangularGroup ι F : Set (GL ι F)) * integralGL 𝒪[F] F ι) :
     absDet g = 1 := by
   obtain ⟨u, hu, k, hk, rfl⟩ := hg

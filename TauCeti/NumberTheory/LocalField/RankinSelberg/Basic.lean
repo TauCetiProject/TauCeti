@@ -133,7 +133,7 @@ theorem blockEmbedding_of_forall_eq_zero {j' : ℕ} (h : m + j ≤ n) (hj : j' �
 
 /-- The row of `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` through the `i`-th row of `x` starts with that
 row. -/
-theorem coe_blockEmbedding_natAdd_castLE (h : m + j ≤ n) (g : GL (Fin m) R)
+theorem coe_blockEmbedding_apply_natAdd_castLE (h : m + j ≤ n) (g : GL (Fin m) R)
     (x : Matrix (Fin j) (Fin m) R) (i : Fin j) (b : Fin m) :
     (blockEmbedding h g x : Matrix (Fin n) (Fin n) R) (Fin.castLE h (Fin.natAdd m i))
       (Fin.castLE ((Nat.le_add_right m j).trans h) b) = x i b := by
