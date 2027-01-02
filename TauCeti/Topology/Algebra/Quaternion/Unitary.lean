@@ -16,6 +16,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
+import TauCeti.Topology.Algebra.Algebra.Units
 
 /-!
 # Unit Hamilton quaternions, spheres and SU(2)
@@ -28,6 +29,7 @@ group of degree two is an isomorphism of topological groups. Reading off the uni
 group `Sp(1) = unitary (Matrix ι ι ℍ)` for any singleton index type `ι`.
 The group of unit Hamilton quaternions is simply connected. The circle of unit complex quaternions
 and the presentation `Sp(1) × U(1) → U(2)`, `(q, w) ↦ w • q`, of the unitary group are continuous.
+The group of all nonzero Hamilton quaternions is compact modulo its centre.
 
 ## Main definitions and results
 
@@ -39,6 +41,7 @@ and the presentation `Sp(1) × U(1) → U(2)`, `(q, w) ↦ w • q`, of the unit
   the special unitary group of degree two as topological groups.
 * `Quaternion.continuous_unitsToGL` and `Quaternion.continuous_specialUnitaryGroupToUnits`: the
   homomorphisms `ℍˣ → GL₂(ℂ)` and `SU(2) → ℍˣ` are continuous.
+* `Quaternion.instCompactSpaceUnitsQuotientCenter`: `ℍˣ` is compact modulo its centre.
 * `Quaternion.instSimplyConnectedSpaceUnitary`: the unit Hamilton quaternions are simply
   connected.
 * `Matrix.instSimplyConnectedSpaceSpecialUnitaryGroupFinTwoComplex`: the complex special
@@ -185,6 +188,14 @@ theorem continuous_specialUnitaryGroupToUnits : Continuous specialUnitaryGroupTo
   refine (continuous_subtypeVal.comp
     unitaryContinuousMulEquivSpecialUnitaryGroup.symm.continuous).congr fun g ↦ ?_
   simp
+
+/-- **The group `ℍˣ` is compact modulo its centre.** -/
+instance instCompactSpaceUnitsQuotientCenter :
+    CompactSpace (ℍ[ℝ]ˣ ⧸ Subgroup.center ℍ[ℝ]ˣ) := by
+  have : IsModuleTopology ℝ ℍ[ℝ] := isModuleTopologyOfFiniteDimensional
+  let t : ℝˣ := Units.mk0 2⁻¹ (by norm_num)
+  exact IsModuleTopology.compactSpace_units_quotient_center ℝ ℍ[ℝ] (t := t)
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by simp [t]) (by norm_num [t]))
 
 /-- The complex special unitary group of degree two is simply connected. -/
 instance _root_.Matrix.instSimplyConnectedSpaceSpecialUnitaryGroupFinTwoComplex :

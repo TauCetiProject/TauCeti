@@ -45,7 +45,7 @@ that are not unitary in `ModCenter/Essential.lean`.
 
 ## Main statements
 
-* `ContRepresentation.HasUnitaryCentralCharacter.tsum_enorm_normCoeffMod_sq`: Parseval's identity
+* `ContRepresentation.HasUnitaryCentralCharacter.tsum_eNorm_normCoeffMod_sq`: Parseval's identity
   for the functions `normCoeffMod`.
 * `ContRepresentation.IsSquareIntegrableMod.of_surjective`,
   `ContRepresentation.Equiv.isSquareIntegrableMod_iff`: invariance under surjective intertwining
@@ -105,14 +105,14 @@ theorem continuous_normCoeffMod [TopologicalSpace G] (hπ : ∀ v, Continuous fu
 
 /-- The squares of the absolute values of the coefficients of a strongly continuous representation,
 as functions to `ℝ≥0∞`, are continuous on `G ⧸ Z`. -/
-theorem continuous_enorm_normCoeffMod_sq [TopologicalSpace G]
+theorem continuous_eNorm_normCoeffMod_sq [TopologicalSpace G]
     (hπ : ∀ v, Continuous fun g ↦ π g v) (v w : V) :
     Continuous fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2 :=
   (ENNReal.continuous_pow 2).comp (h.continuous_normCoeffMod hπ v w).eNorm
 
 /-- **Parseval's identity** for the coefficients of a unitary representation: the sum of
 `|⟪π(g) v, bᵢ⟫|²` over a Hilbert basis `b` is `‖v‖²`. -/
-theorem tsum_enorm_normCoeffMod_sq {ι : Type*} (hπ : π.IsUnitary) (b : HilbertBasis ι 𝕜 V) (v : V)
+theorem tsum_eNorm_normCoeffMod_sq {ι : Type*} (hπ : π.IsUnitary) (b : HilbertBasis ι 𝕜 V) (v : V)
     (x : G ⧸ Z) : ∑' i, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 = ‖v‖ₑ ^ 2 := by
   induction x using QuotientGroup.induction_on with
   | H g =>
@@ -149,6 +149,16 @@ theorem lintegral_normCoeffMod_map_right_sq [MeasurableSpace G] [MeasurableMul G
     ∫⁻ x, ‖h.normCoeffMod v (π g w) x‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ := by
   simp only [h.normCoeffMod_map_right hu]
   exact lintegral_mul_left_eq_self (fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2) _
+
+/-- For a measure on `G ⧸ Z` that is positive on nonempty open sets, the integral of
+`|⟪π(g) v, v⟫|²` is positive if `v ≠ 0`, because the integrand does not vanish at `1`. -/
+theorem lintegral_normCoeffMod_sq_self_pos [TopologicalSpace G] [MeasurableSpace G]
+    [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} [μ.IsOpenPosMeasure]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {v : V} (hv : v ≠ 0) :
+    0 < ∫⁻ x, ‖h.normCoeffMod v v x‖ₑ ^ 2 ∂μ := by
+  have hcont := h.continuous_eNorm_normCoeffMod_sq hπ v v
+  exact (lintegral_pos_iff_support hcont.measurable).2 <| hcont.isOpen_support.measure_pos μ
+    ⟨((1 : G) : G ⧸ Z), by rw [Function.mem_support, h.normCoeffMod_mk]; simpa using hv⟩
 
 /-- Twisting by a character with values of absolute value one does not change the absolute values
 of the coefficients. -/

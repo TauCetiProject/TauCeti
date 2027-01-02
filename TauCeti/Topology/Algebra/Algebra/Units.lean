@@ -35,13 +35,13 @@ import TauCeti.Topology.Instances.Matrix
 Let `D` be a finite algebra, not necessarily commutative, over a commutative topological ring `R`,
 with its `R`-module topology. If `R` has open units, then so does `D`: in a presentation `Rⁿ → D` of
 the module, multiplication by an element close to `1` lifts to a matrix close to `1`, which is
-invertible. If `D` is free as a module and `R` is locally compact and totally disconnected, then `Dˣ`
-is a nonarchimedean group.
+invertible. If `D` is free as a module and `R` is locally compact and totally disconnected, then
+`Dˣ` is a nonarchimedean group.
 
 If `D` is a finite-dimensional division algebra over a locally compact Hausdorff topological field
 `K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
-modulo the powers of the scalar `t`, hence modulo its centre. The norm takes `t` to a positive power of `t`, so it follows
-that the norm `Dˣ → Kˣ` is a proper map.
+modulo the powers of the scalar `t`, hence modulo its centre. The norm takes `t` to a
+positive power of `t`, so it follows that the norm `Dˣ → Kˣ` is a proper map.
 
 If `D` is a free algebra over a local ring `K`, for instance any algebra over a field, and `A` is
 its base change to a commutative topological `K`-algebra `R` that contains `K` as a closed subring,

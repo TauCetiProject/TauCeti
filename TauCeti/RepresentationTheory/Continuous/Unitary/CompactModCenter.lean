@@ -44,9 +44,9 @@ representations of `G` with the irreducible smooth representations with unitary 
   and algebraic equivalence agree.
 * `ContRepresentation.IsTopologicallyIrreducible.isSmooth_toRepresentation`: smoothness, for a
   nonarchimedean group.
-* `Representation.IsIrreducible.finiteDimensional_of_forall_norm_eq_one`: an irreducible
-  representation with continuous matrix coefficients is finite-dimensional if the group is compact
-  modulo a subgroup acting by scalars of absolute value one.
+* `Representation.IsIrreducible.finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul`:
+  an irreducible representation with continuous matrix coefficients is finite-dimensional if the
+  group is compact modulo a subgroup acting by scalars of absolute value one.
 * `Representation.IsIrreducible.exists_isUnitary_nonempty_equiv_iff`: the existence of a unitary
   model for an irreducible representation with continuous matrix coefficients.
 * `Representation.IsIrreducible.exists_isUnitary_nonempty_equiv_iff_of_isSmooth`: the same for an
@@ -110,8 +110,9 @@ omit [CompactSpace (G ⧸ Subgroup.center G)] in
 modulo scalars of absolute value one is finite-dimensional.** Here `Z` is a subgroup with `G ⧸ Z`
 compact whose elements act by scalars of absolute value one, and the matrix coefficients are those
 of all linear forms on `V`. -/
-theorem finiteDimensional_of_forall_norm_eq_one {𝕜 : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V]
-    {ρ : Representation 𝕜 G V} (Z : Subgroup G) [CompactSpace (G ⧸ Z)] (hirr : ρ.IsIrreducible)
+theorem finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul {𝕜 : Type*} [RCLike 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] {ρ : Representation 𝕜 G V} (Z : Subgroup G)
+    [CompactSpace (G ⧸ Z)] (hirr : ρ.IsIrreducible)
     (hρ : ∀ (φ : Module.Dual 𝕜 V) v, Continuous fun g ↦ φ (ρ g v))
     (h : ∀ z ∈ Z, ∃ c : 𝕜, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v) : FiniteDimensional 𝕜 V := by
   -- On an infinite-dimensional space some linear form `φ` is unbounded on the orbit of `v ≠ 0`.
@@ -155,7 +156,7 @@ theorem exists_isUnitary_nonempty_equiv_iff (hirr : ρ.IsIrreducible)
   · have hirr' : π.IsTopologicallyIrreducible :=
       ContRepresentation.isTopologicallyIrreducible_iff_isIrreducible.2 (e.isIrreducible hirr)
     exact hirr'.exists_norm_eq_one_forall_apply_eq_smul_of_equiv hu e hz
-  · have := hirr.finiteDimensional_of_forall_norm_eq_one _ hρ h
+  · have := hirr.finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul _ hρ h
     exact ρ.exists_isUnitary_nonempty_equiv _ hρ h hn
 
 /-- **The unitary representations among the irreducible smooth ones.** Let `G` be a group with

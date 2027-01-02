@@ -10,10 +10,9 @@ public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import Mathlib.Analysis.Normed.Algebra.GelfandMazur
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.NormedSpace
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Hom
 
@@ -49,12 +48,7 @@ nonarchimedean group, over `ℝ` or `ℂ`. -/
 theorem isSmooth_toRepresentation_iff [FiniteDimensional 𝕜 V]
     (π : ContRepresentation 𝕜 G V) :
     π.toRepresentation.IsSmooth ↔ ∀ v, Continuous fun g ↦ π g v := by
-  -- By the Gelfand–Mazur theorem `𝕜` is `ℝ` or `ℂ`, so it is complete.
-  have : FiniteDimensional ℝ 𝕜 := by
-    obtain ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩ := NormedAlgebra.Real.nonempty_algEquiv_or 𝕜
-    · exact e.symm.toLinearEquiv.finiteDimensional
-    · exact e.symm.toLinearEquiv.finiteDimensional
-  have := FiniteDimensional.completeSpace ℝ 𝕜
+  have := NormedAlgebra.Real.completeSpace 𝕜
   have hker : π.toMonoidHom.ker = π.toRepresentation.ker := by
     ext g
     simp [MonoidHom.mem_ker, LinearMap.ext_iff, ContinuousLinearMap.ext_iff]

@@ -73,15 +73,12 @@ theorem finiteDimensional_of_isFiniteMeasure [CompleteSpace V] (μ : Measure (G 
     FiniteDimensional ℂ V := by
   have := hirr.nontrivial
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hcont (w : V) := h.continuous_enorm_normCoeffMod_sq hπ v w
+  have hcont (w : V) := h.continuous_eNorm_normCoeffMod_sq hπ v w
   obtain ⟨C, -, hint⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h hv
     ((h.memLp_normCoeffMod_iff hπ v v).1 ((hu.isSquareIntegrableMod (μ := μ) hπ h).memLp v v))
   -- The constant is not zero, since the coefficient of `v` with itself is not zero at `1`.
   have hC : ENNReal.ofReal C ≠ 0 := fun h0 ↦ by
-    have hpos : 0 < ∫⁻ x, ‖h.normCoeffMod v v x‖ₑ ^ 2 ∂μ :=
-      (lintegral_pos_iff_support (hcont v).measurable).2 <|
-        ((hcont v).isOpen_support).measure_pos μ
-          ⟨((1 : G) : G ⧸ Z), by rw [Function.mem_support, h.normCoeffMod_mk]; simpa using hv⟩
+    have hpos := h.lintegral_normCoeffMod_sq_self_pos (μ := μ) hπ hv
     rw [hint, ENNReal.ofReal_mul' (by positivity), h0, zero_mul] at hpos
     exact hpos.false
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℂ V
@@ -94,7 +91,7 @@ theorem finiteDimensional_of_isFiniteMeasure [CompleteSpace V] (μ : Measure (G 
     refine (lintegral_mono (g := fun _ ↦ ‖v‖ₑ ^ 2) fun x ↦ ?_).trans_lt
       (by simpa using ENNReal.mul_lt_top (by simp) (measure_lt_top μ _))
     exact (tsum_comp_le_tsum_of_injective e.injective
-      fun i ↦ ‖h.normCoeffMod v (b i) x‖ₑ ^ 2).trans_eq (h.tsum_enorm_normCoeffMod_sq hu b v x)
+      fun i ↦ ‖h.normCoeffMod v (b i) x‖ₑ ^ 2).trans_eq (h.tsum_eNorm_normCoeffMod_sq hu b v x)
   · simpa [hint, b.orthonormal.norm_eq_one] using ENNReal.top_mul hC
 
 /-- **The formal degree of a finite-dimensional representation modulo `Z`.** Let `π` be a strongly
@@ -114,9 +111,9 @@ theorem lintegral_normCoeffMod_sq_eq_div_finrank [FiniteDimensional ℂ V] (μ :
   -- Parseval's identity for the vectors `π(g) v`.
   have hsum : ∑ i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ = μ Set.univ * ‖v‖ₑ ^ 2 := by
     rw [← lintegral_finsetSum _ fun i _ ↦
-      (h.continuous_enorm_normCoeffMod_sq hπ v (b i)).measurable, mul_comm, ← lintegral_const]
+      (h.continuous_eNorm_normCoeffMod_sq hπ v (b i)).measurable, mul_comm, ← lintegral_const]
     refine lintegral_congr fun x ↦ ?_
-    simpa [tsum_fintype] using h.tsum_enorm_normCoeffMod_sq hu b.toHilbertBasis v x
+    simpa [tsum_fintype] using h.tsum_eNorm_normCoeffMod_sq hu b.toHilbertBasis v x
   rcases eq_or_ne w 0 with rfl | hw
   · have h0 (x) : h.normCoeffMod v 0 x = 0 := by
       induction x using QuotientGroup.induction_on with

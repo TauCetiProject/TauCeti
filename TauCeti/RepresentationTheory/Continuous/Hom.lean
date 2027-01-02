@@ -123,8 +123,9 @@ kernel is open**, for the operator-norm topology on `V →L[𝕜] V` and a nontr
 `𝕜` that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`. A continuous representation kills every
 subgroup in a small enough neighbourhood of `1`, since `(V →L[𝕜] V)ˣ` has no small subgroups, and a
 nonarchimedean group, for instance a profinite one, has an open subgroup in every neighbourhood of
-`1`. Conversely, a homomorphism with open kernel is locally constant. Over a nonarchimedean field such as `ℚ_p` the forward direction
-fails: `ℤ_p` acts continuously on `ℚ_p` by `a ↦ (1 + p) ^ a`, with trivial kernel. -/
+`1`. Conversely, a homomorphism with open kernel is locally constant. Over a
+nonarchimedean field such as `ℚ_p` the forward direction fails: `ℤ_p` acts continuously on `ℚ_p` by
+`a ↦ (1 + p) ^ a`, with trivial kernel. -/
 theorem continuous_iff_isOpen_ker [TopologicalSpace G] [NonarchimedeanGroup G]
     (π : ContRepresentation 𝕜 G V) :
     Continuous π ↔ IsOpen (π.toMonoidHom.ker : Set G) := by

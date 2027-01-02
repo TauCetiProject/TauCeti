@@ -124,16 +124,9 @@ theorem exists_lintegral_normCoeffMod_sq_eq [μ.IsOpenPosMeasure]
     ∃ d : ℝ, 0 < d ∧ ∀ v w,
       ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖v‖ ^ 2 * ‖w‖ ^ 2 / d) := by
   obtain ⟨C, hC, hall⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_mul hu hπ h hv₀ hw₀ hL
-  -- The constant is positive because the coefficient of `v₀` with itself does not vanish at `1`.
   have hCpos : 0 < C := by
-    refine hC.lt_of_ne' fun hC0 ↦ hv₀ ?_
-    have h0 : ∫⁻ x, ‖h.normCoeffMod v₀ v₀ x‖ₑ ^ 2 ∂μ = 0 := by simp [hall, hC0]
-    have hcont := h.continuous_normCoeffMod hπ v₀ v₀
-    rw [lintegral_eq_zero_iff (h.continuous_enorm_normCoeffMod_sq hπ v₀ v₀).measurable] at h0
-    have h1 : h.normCoeffMod v₀ v₀ = 0 := by
-      refine (hcont.ae_eq_iff_eq μ continuous_zero).1 (h0.mono fun x hx ↦ ?_)
-      simpa using hx
-    simpa using (h.normCoeffMod_mk v₀ v₀ 1).symm.trans (congrFun h1 _)
+    refine hC.lt_of_ne' fun hC0 ↦ (h.lintegral_normCoeffMod_sq_self_pos (μ := μ) hπ hv₀).ne' ?_
+    simp [hall, hC0]
   exact ⟨C⁻¹, by positivity, fun v w ↦ by rw [hall, div_inv_eq_mul, mul_comm _ C, mul_assoc]⟩
 
 /-- **Independence of the coefficient**: a strongly continuous, topologically irreducible unitary
