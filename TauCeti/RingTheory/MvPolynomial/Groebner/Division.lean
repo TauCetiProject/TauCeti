@@ -116,15 +116,13 @@ theorem withBotDegree_fst_lt (h : m.DivisionStep G y x) :
     m.withBotDegree y.1 ≺'[m] m.withBotDegree x.1 := by
   cases h with
   | @reduce p r g hp hgG hg hgp =>
-    refine m.withBotDegree_sub_lt hp
-      ((m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hp).2 ?_) ?_
+    refine (m.withBotDegree_sub_lt_iff ?_ ?_).2 hp
     · exact (m.toSyn_degree_monomial_mul_le _ _ _).trans_eq (by rw [tsub_add_cancel_of_le hgp])
     · have hinv : ↑hg.unit⁻¹ * g.coeff (m.degree g) = 1 := hg.val_inv_mul
       rw [mul_comm _ (m.leadingCoeff p)]
       simp [coeff_monomial_mul', tsub_tsub_cancel_of_le hgp, mul_assoc, hinv]
   | @transfer p r hp _ =>
-    refine m.withBotDegree_sub_lt hp ((m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hp).2
-      (by rw [degree_leadingTerm])) ?_
+    refine (m.withBotDegree_sub_lt_iff (by rw [degree_leadingTerm]) ?_).2 hp
     classical
     simp [leadingTerm, leadingCoeff, coeff_monomial]
 

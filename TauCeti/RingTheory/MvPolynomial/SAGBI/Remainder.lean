@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.SAGBI.Basic
 public import Mathlib.Algebra.Group.Submonoid.Finsupp
+import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # Subduction with an irreducible remainder
@@ -123,11 +124,11 @@ theorem exists_smul_aeval_monomial_cancel (hb : ∀ i, b i ≠ 0)
       (c • aeval b (monomial u (1 : k))).coeff (m.degree f) = m.leadingCoeff f := by
   obtain ⟨u, hu⟩ := AddSubmonoid.mem_closure_range_iff.1 hred
   have hdegree : m.degree (aeval b (monomial u (1 : k))) = m.degree f := by
-    rw [m.degree_aeval_monomial_one_of_ne_zero hb]
+    rw [m.degree_aeval_monomial_one_of_ne_zero fun i _ ↦ hb i]
     simpa [Finsupp.linearCombination_apply, Function.comp_def] using hu.symm
   refine ⟨u, m.leadingCoeff f / m.leadingCoeff (aeval b (monomial u (1 : k))), hdegree, ?_⟩
   rw [AddMonoidAlgebra.coeff_smul_apply, ← hdegree, ← leadingCoeff, smul_eq_mul]
-  exact div_mul_cancel₀ _ (m.leadingCoeff_ne_zero_iff.2 (aeval_monomial_one_ne_zero hb u))
+  exact div_mul_cancel₀ _ (m.leadingCoeff_ne_zero_iff.2 (by simp [hb]))
 
 /-- Over a field, every polynomial has a subduction certificate with respect to any family
 of nonzero polynomials. No SAGBI hypothesis, monicity, or finiteness is assumed. -/
@@ -143,12 +144,8 @@ theorem exists_isSubduction (hb : ∀ i, b i ≠ 0) (f : MvPolynomial σ k) :
     exact ⟨0, 0, by constructor <;> simp⟩
   have recurse (q : MvPolynomial σ k) (hq : m.degree q ≼[m] m.degree f)
       (hc : q.coeff (m.degree f) = m.leadingCoeff f) :
-      ∃ Q r, m.IsSubduction b (f - q) Q r := by
-    have hbot : m.toWithBotSyn (m.withBotDegree q) ≤
-        m.toWithBotSyn (m.withBotDegree f) := by
-      rw [(m.withBotDegree_eq_coe_degree_iff f).2 hf, toWithBotSyn_apply_coe]
-      exact (m.toWithBotSyn_withBotDegree_le_toSyn_degree q).trans (WithBot.coe_le_coe.2 hq)
-    exact ih _ (m.withBotDegree_sub_lt hf hbot hc) _ rfl
+      ∃ Q r, m.IsSubduction b (f - q) Q r :=
+    ih _ ((m.withBotDegree_sub_lt_iff hq hc).2 hf) _ rfl
   -- Cancel a reducible leading term, retaining its scalar coefficient in the expression.
   by_cases hred : m.degree f ∈ AddSubmonoid.closure (Set.range (m.degree ∘ b))
   · obtain ⟨u, c, hdegree, hc⟩ := m.exists_smul_aeval_monomial_cancel hb hred
@@ -166,7 +163,7 @@ theorem exists_isSubduction (hb : ∀ i, b i ≠ 0) (f : MvPolynomial σ k) :
       · exact (h.support_le v hv).trans hsub
       · have hvu : u = v := by simpa [eq_comm] using support_smul hv
         subst v
-        rw [← m.degree_aeval_monomial_one_of_ne_zero hb, hdegree]
+        rw [← m.degree_aeval_monomial_one_of_ne_zero (fun i _ ↦ hb i), hdegree]
     · exact h.irreducible
     · exact h.degree_le.trans hsub
   -- An irreducible leading term is transferred to the remainder instead.
