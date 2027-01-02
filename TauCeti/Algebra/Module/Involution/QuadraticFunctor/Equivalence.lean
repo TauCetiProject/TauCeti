@@ -9,9 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition
 public import TauCeti.Algebra.Module.Involution.QuadraticFunctor.FormParameter
 public import TauCeti.Algebra.Module.Involution.QuadraticFunctor.HermitianForm
-import TauCeti.Algebra.Category.ModuleCat.OfHom
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
-import TauCeti.LinearAlgebra.Pi.Retract
+import TauCeti.Algebra.Category.ModuleCat.AdditiveClosure
 
 /-!
 # Form parameters are quadratic functors on finitely generated projective modules
@@ -80,19 +78,15 @@ theorem isIso_iff_bijective_app_self (hS : S ≤ finiteProjectiveModules R)
   obtain ⟨_, _⟩ := finiteProjectiveModules_iff.1 (hS _ P.property)
   obtain ⟨n, r, s, -, -, hrs⟩ := Module.Finite.exists_comp_eq_id_of_projective R P.obj
   -- So the identity of `P` is a finite sum of maps which factor through `R`.
-  let p (j : Fin n) : P ⟶ ⟨ModuleCat.of R R, hR⟩ :=
-    ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.proj j ∘ₗ s))
-  let q (j : Fin n) : ⟨ModuleCat.of R R, hR⟩ ⟶ P :=
-    ObjectProperty.homMk (ModuleCat.ofHom (r ∘ₗ LinearMap.single R (fun _ ↦ R) j))
-  have hsum : ∑ j, ModuleCat.ofHom (LinearMap.proj j ∘ₗ s) ≫
-      ModuleCat.ofHom (r ∘ₗ LinearMap.single R (fun _ ↦ R) j) = 𝟙 (ModuleCat.of R P.obj) := by
-    simp only [← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_sum,
-      LinearMap.sum_comp_eq_id_of_comp_eq_id hrs, ModuleCat.ofHom_id]
+  obtain ⟨m, a, b, hab⟩ := additiveClosure_iff_exists_sum_comp_eq_id.1
+    (ModuleCat.additiveClosure_iff_exists_comp_eq_id_pi (X := .of R R).2 ⟨n, s, r, hrs⟩)
+  let p (j : Fin m) : P ⟶ ⟨ModuleCat.of R R, hR⟩ := ObjectProperty.homMk (a j)
+  let q (j : Fin m) : ⟨ModuleCat.of R R, hR⟩ ⟶ P := ObjectProperty.homMk (b j)
   have hpq : ∑ j, p j ≫ q j = 𝟙 P := by
     refine S.ι.map_injective ?_
     rw [Functor.map_sum, CategoryTheory.Functor.map_id]
     -- By definition, `S.ι` sends `P` to `P.obj` and a morphism to its underlying morphism.
-    exact hsum
+    exact hab
   exact ⟨α.app_injective_of_sum_comp_eq_id hpq fun _ ↦ h.injective,
     α.app_surjective_of_sum_comp_eq_id hpq fun _ ↦ h.surjective⟩
 

@@ -178,7 +178,7 @@ theorem fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom {P : S.FullSubcategory
   congrArg Hom.hom (homSelfLinearEquiv_symm_apply v)
 
 /-- Following the morphism `R ⟶ P` given by `v` by a morphism `f` gives the one given by `f v`. -/
-@[reassoc (attr := simp)]
+@[simp]
 theorem fullSubcategoryHomSelfAddEquiv_symm_comp {P Q : S.FullSubcategory} (v : P.obj)
     (f : P ⟶ Q) : (fullSubcategoryHomSelfAddEquiv hR P).symm v ≫ f =
       (fullSubcategoryHomSelfAddEquiv hR Q).symm (f.hom.hom v) := by
