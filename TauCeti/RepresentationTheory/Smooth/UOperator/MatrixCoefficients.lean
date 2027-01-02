@@ -90,8 +90,9 @@ theorem exists_forall_mem_doubleCoset_matrixCoefficient_eq {E G V : Type*} [Fiel
   let l := (ρ.smoothDualInvariantsEquiv ⟨C, hCo⟩ hC).symm l₀
   have hl (v : invariants (ρ.comp C.subtype)) : l.val.val v = l₀ v := by
     rw [← ρ.smoothDualInvariantsEquiv_apply ⟨C, hCo⟩ hC, LinearEquiv.apply_symm_apply]
-  have hlC : l.val.val ∈ invariants (ρ.dual.comp C.subtype) := fun c ↦
-    congrArg Subtype.val (l.property c)
+  have hlC : l.val.val ∈ invariants (ρ.dual.comp C.subtype) := fun c ↦ by
+    simpa only [MonoidHom.comp_apply, Subrepresentation.coe_toRepresentation_apply] using
+      congrArg Subtype.val (l.property c)
   refine ⟨l.val.val, l.val.property, fun g x hx c hc ↦ ?_⟩
   obtain ⟨k, hk, k', hk', rfl⟩ := DoubleCoset.mem_doubleCoset.1 hx
   rw [ρ.matrixCoefficient_eq_apply_uOperator C hC hlC,

@@ -88,7 +88,7 @@ theorem IsJacquetExponent.exists_isOpen_forall_hasEigenvalue_invariantsUOperator
   refine Module.End.hasEigenvalue_of_comp_eq_of_hasEigenvector
     (B := (toCoinvariants (ρ.comp P.subtype) N).comp φ (ψ a))
     (X := (ρ.jacquetMk N φ).toLinearMap ∘ₗ Submodule.subtype _)
-    (v := ⟨v, fun g ↦ hKv g.property⟩) (LinearMap.ext fun x ↦ Eq.symm ?_)
+    (v := ⟨v, mem_invariants_comp_subtype_iff.2 hKv⟩) (LinearMap.ext fun x ↦ Eq.symm ?_)
     ⟨Module.End.mem_eigenspace_iff.2 ((mem_charEigenspace_iff _ _).1 hχw a), hw⟩
   exact (congrArg (ρ.jacquetMk N φ) (ρ.coe_invariantsUOperator_apply K hK _ x)).trans <|
     (ρ.jacquetMk N φ).map_uOperator_apply_of_mem_positiveSubmonoid (ρ.ker_jacquetMk N φ).ge hK hf
@@ -153,22 +153,6 @@ section Block
 variable {k F V m α : Type*} [Field k] [CommRing F] [Fintype m] [DecidableEq m] [LinearOrder α]
   [AddCommGroup V] [Module k V] {ρ : Representation k (GL m F) V} {b : m → α}
 
-/-- The unipotent radical as the image of the kernel of the projection to the diagonal blocks. -/
-private theorem map_ker_diagBlocks :
-    (diagBlocks F b).ker.map (blockTriangularGroup F b).subtype = unitriangularSubgroup b F := by
-  rw [ker_diagBlocks, Subgroup.map_subgroupOf_eq_of_le
-    (unitriangularSubgroup_le_blockTriangularGroup b)]
-
-/-- The exponents along `b` are the Jacquet exponents for the block-scalar torus of the Levi
-subgroup. -/
-private theorem isBlockExponent_iff_isJacquetExponent_comp {χ : (α → Fˣ) →* kˣ} :
-    IsBlockExponent ρ b χ ↔
-      IsJacquetExponent (ρ.comp (blockTriangularGroup F b).subtype) (diagBlocks F b).ker
-        ((Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp (leviBlockScalar b)) χ := by
-  have h : (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp (leviBlockScalar b) =
-      blockScalar (R := F) b := MonoidHom.ext fun a ↦ Subtype.ext (coe_leviBlockScalar a)
-  rw [isBlockExponent_def, h]
-
 variable [TopologicalSpace F] [IsTopologicalRing F] [IsSmooth ρ]
 
 /-- **Exponents are eigenvalues of `U`-operators.** Let `χ` be an exponent of a smooth
@@ -212,7 +196,7 @@ theorem exists_isBlockExponent_of_hasEigenvalue_invariantsUOperator [IsAlgClosed
   have hcenter : (leviBlockScalar (R := F) b).range ≤ Subgroup.center (leviSubgroup b F) := by
     rintro _ ⟨t, rfl⟩
     exact leviBlockScalar_mem_center t
-  rw [← map_ker_diagBlocks, ← Subgroup.subtype_comp_inclusion
+  rw [← map_ker_diagBlocks b, ← Subgroup.subtype_comp_inclusion
     (leviSubgroup_le_blockTriangularGroup (τ := b))] at hf ha
   exact exists_isJacquetExponent_of_hasEigenvalue_invariantsUOperator hK hf
     (hcenter.trans (Subgroup.center_le_normalizer _)) ha hc

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
@@ -147,13 +147,8 @@ theorem measure_image_mk_doubleCoset [TopologicalSpace G] [SeparatelyContinuousM
     exact isOpenMap_coe _ hK
   have hmap : (ConjAct.toConjAct g • K).map (mk' Z) =
       ConjAct.toConjAct (mk' Z g) • K.map (mk' Z) := by
-    have h : (mk' Z).comp (MulAut.conj g).toMonoidHom =
-        (MulAut.conj (mk' Z g)).toMonoidHom.comp (mk' Z) := by
-      ext x
-      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul,
-        map_inv]
-    rw [Subgroup.conjAct_smul_eq_map, Subgroup.conjAct_smul_eq_map, Subgroup.map_map,
-      Subgroup.map_map, h]
+    rw [Subgroup.toConjAct_smul_eq_mulAut_conj_smul, Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+      Subgroup.map_conj_smul, coe_mk']
   have h := Subgroup.isCosetSystem_out_mul (H.map (mk' Z)) (K.map (mk' Z)) (mk' Z g)
   have : (ConjAct.toConjAct (mk' Z g) • K.map (mk' Z)).IsFiniteRelIndex (H.map (mk' Z)) :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact

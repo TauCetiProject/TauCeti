@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Cover
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.Data.Fin.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Algebra.Notation.Indicator
@@ -20,7 +21,9 @@ For an index `j : m`, the **step cocharacter** `TauCeti.stepTorus u j : m → G`
 `a < j` and `1` elsewhere. Over a ring `R` with a valuation `v : Valuation R Γ₀`, `stepTorus u j`
 belongs to `TauCeti.dominantTorus m v` whenever `v u ≤ 1` (`Valuation.stepTorus_mem_dominantTorus`),
 and over a field `K` its `v.valuationSubring.valuation` is monotone
-(`Valuation.monotone_valuationSubring_valuation_stepTorus`).
+(`Valuation.monotone_valuationSubring_valuation_stepTorus`). On `Fin n`, `stepTorus u j` is constant
+on the two blocks of `TauCeti.twoBlockPartition n j`
+(`TauCeti.stepTorus_eq_comp_twoBlockPartition`).
 
 On a linear order `m`, the adjacent-pair ratios of `stepTorus u j` are dual to the simple roots:
 for `a ⋖ b`, `stepTorus u j b / stepTorus u j a` is `u⁻¹` when `b = j` and `1` otherwise
@@ -102,6 +105,15 @@ theorem stepTorus_pow [Monoid G] (u : G) (j : m) (k : ℕ) :
   by_cases h : a < j <;> simp [h]
 
 end Basic
+
+/-- On `Fin n`, the step torus tuple is constant on the two blocks `{k < j}` and `{j ≤ k}`. -/
+theorem stepTorus_eq_comp_twoBlockPartition {n : ℕ} {G : Type*} [One G] (u : G) (j : Fin n) :
+    stepTorus u j = ![u, 1] ∘ twoBlockPartition n j := by
+  ext k
+  rw [Function.comp_apply, twoBlockPartition_apply]
+  by_cases h : k < j
+  · simp [h]
+  · simp [h]
 
 /-- The adjacent-pair ratios of `stepTorus u j` are dual to the simple roots: for `a ⋖ b`,
 `stepTorus u j b / stepTorus u j a` equals `u⁻¹` when `b = j` and `1` otherwise. -/

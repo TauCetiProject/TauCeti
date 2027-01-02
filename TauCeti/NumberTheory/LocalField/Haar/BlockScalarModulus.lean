@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 
 /-!
@@ -30,6 +31,7 @@ exponents of representations of `GL m F` are inequalities on the negative cone i
 
 * `TauCeti.val_blockModulusChar_blockScalar`: `δ_P(a)` is the value of `TauCeti.blockModulusChar` at
   the block-scalar matrix of `a`.
+* `TauCeti.dominantTorus_le_blockNegativeCone`: the dominant torus lies in the negative cone.
 * `TauCeti.blockScalarModulus_eq_prod`: `δ_P(a) = ∏_{b i < b j} |a (b i)| / |a (b j)|`.
 * `TauCeti.blockScalarModulus_le_one`, `TauCeti.blockScalarModulus_lt_one`,
   `TauCeti.blockScalarModulus_lt_one_of_notMem_blockCompactModCenter`: the modulus on the negative
@@ -72,6 +74,16 @@ omit [Fintype m] [DecidableEq m] in
 theorem mem_blockNegativeCone_iff {a : α → Fˣ} : a ∈ blockNegativeCone F b ↔ ∀ i j, b i < b j →
     normalizedAbsoluteValue F (a (b i) : F) ≤ normalizedAbsoluteValue F (a (b j) : F) :=
   .rfl
+
+omit [Fintype m] [DecidableEq m] in
+variable (F b) in
+/-- The families with monotone valuations, which form the dominant torus, lie in the negative cone
+of every ranking. -/
+theorem dominantTorus_le_blockNegativeCone :
+    dominantTorus α (valuation F) ≤ blockNegativeCone F b := fun _ ha ↦
+  mem_blockNegativeCone_iff.2 fun _ _ hij ↦
+    (normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff _ _).2 <|
+      (mem_dominantTorus_iff _ _).1 ha hij.le
 
 omit [Fintype m] [DecidableEq m] in
 /-- Relabelling the indices does not change the negative cone. -/

@@ -610,15 +610,17 @@ instance : IsSmooth ρ.smoothVectors.toRepresentation :=
 
 /-- The translates of a smooth vector by the elements of a compact set are finite in number. -/
 theorem finite_image_apply_of_mem_smoothVectors {S : Set G} (hS : IsCompact S) {v : V}
-    (hv : v ∈ ρ.smoothVectors) : ((fun g ↦ ρ g v) '' S).Finite :=
-  ((ρ.smoothVectors.toRepresentation.isLocallyConstant_orbit ⟨v, hv⟩).comp
-    Subtype.val).finite_image_of_isCompact hS
+    (hv : v ∈ ρ.smoothVectors) : ((fun g ↦ ρ g v) '' S).Finite := by
+  simpa only [Function.comp_def, Subrepresentation.coe_toRepresentation_apply] using
+    ((ρ.smoothVectors.toRepresentation.isLocallyConstant_orbit ⟨v, hv⟩).comp
+      Subtype.val).finite_image_of_isCompact hS
 
 /-- Finitely many smooth vectors are fixed by all elements of some neighbourhood of `1`. -/
 theorem eventually_forall_apply_eq_of_mem_smoothVectors {W : Finset V}
     (hW : ∀ v ∈ W, v ∈ ρ.smoothVectors) : ∀ᶠ g in 𝓝 (1 : G), ∀ v ∈ W, ρ g v = v :=
   (Filter.eventually_all_finset W).2 fun v hv ↦
-    (mem_smoothVectors_iff.1 (hW v hv)).mem_nhds (one_mem (ρ.stabilizer v))
+    Filter.mem_of_superset ((mem_smoothVectors_iff.1 (hW v hv)).mem_nhds
+      (one_mem (ρ.stabilizer v))) fun _ hg ↦ mem_stabilizer.1 hg
 
 /-- An intertwining map from a smooth representation `ρ` into `σ` factors through
 `σ.smoothVectors`. -/

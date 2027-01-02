@@ -26,13 +26,14 @@ Let `ρ` be smooth. An eigenvector `u ∈ V^K` of all the operators `U_{g ^ n}`,
 `G ⧸ Z` has positive finite volume, and the volumes of the images of these double cosets are
 `q ^ n` times as large, with `q > 1`, then the square-integrability of this coefficient gives
 `|ι c|² q < 1`. Conversely, on a double coset `K₀ t K₀` of a compact subgroup `K₀`, the matrix
-coefficient of a smooth linear form and a smooth vector is bounded by finitely many of its
-translates at `t`.
+coefficient of a smooth linear form and a smooth vector only takes values at `t` of finitely many
+such coefficients, which do not depend on `t`.
 
 ## Main results
 
 * `Representation.norm_sq_mul_lt_one_of_memLp`: the bound `|ι c|² q < 1`.
-* `Representation.exists_finset_norm_sq_matrixCoefficient_le`: the bound on `K₀ t K₀`.
+* `Representation.exists_finset_matrixCoefficient_eq_of_mem_doubleCoset`: the values of a
+  coefficient on `K₀ t K₀`.
 
 ## References
 
@@ -48,20 +49,18 @@ namespace Representation
 
 variable {E G V : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
-/-! ### Bounds on double cosets of a compact subgroup -/
+/-! ### Coefficients on double cosets of a compact subgroup -/
 
 /-- **Coefficients on a double coset of a compact subgroup.** For a compact subgroup `K₀`, a smooth
 linear form `l` and a smooth vector `v` there are finite sets `L` of smooth linear forms and `W` of
-smooth vectors with `|ι (l (ρ(x) v))|² ≤ ∑ |ι (l' (ρ(t) v'))|²` for all `t` and all `x ∈ K₀ t K₀`,
-where the sum is over `l' ∈ L` and `v' ∈ W`. -/
-theorem exists_finset_norm_sq_matrixCoefficient_le [CommRing E] [AddCommGroup V] [Module E V]
-    {ρ : Representation E G V} (ι : E →+* ℂ) {K₀ : Subgroup G} (hK₀ : IsCompact (K₀ : Set G))
+smooth vectors such that, for all `t` and all `x ∈ K₀ t K₀`, the value `l (ρ(x) v)` is equal to
+`l' (ρ(t) v')` for some `l' ∈ L` and `v' ∈ W`. -/
+theorem exists_finset_matrixCoefficient_eq_of_mem_doubleCoset [CommRing E] [AddCommGroup V]
+    [Module E V] {ρ : Representation E G V} {K₀ : Subgroup G} (hK₀ : IsCompact (K₀ : Set G))
     {l : Dual E V} (hl : l ∈ ρ.dual.smoothVectors) {v : V} (hv : v ∈ ρ.smoothVectors) :
     ∃ (L : Finset (Dual E V)) (W : Finset V), (∀ l' ∈ L, l' ∈ ρ.dual.smoothVectors) ∧
-      (∀ v' ∈ W, v' ∈ ρ.smoothVectors) ∧
-      ∀ t, ∀ x ∈ doubleCoset t (K₀ : Set G) K₀, ‖ι (ρ.matrixCoefficient l v x)‖ ^ 2 ≤
-        ∑ p ∈ L ×ˢ W, ‖ι (ρ.matrixCoefficient p.1 p.2 t)‖ ^ 2 := by
-  classical
+      (∀ v' ∈ W, v' ∈ ρ.smoothVectors) ∧ ∀ t, ∀ x ∈ doubleCoset t (K₀ : Set G) K₀,
+        ∃ l' ∈ L, ∃ v' ∈ W, ρ.matrixCoefficient l v x = ρ.matrixCoefficient l' v' t := by
   have hL := finite_image_apply_of_mem_smoothVectors hK₀ hl
   have hW := finite_image_apply_of_mem_smoothVectors hK₀ hv
   refine ⟨hL.toFinset, hW.toFinset, fun l' hl' ↦ ?_, fun v' hv' ↦ ?_, fun t x hx ↦ ?_⟩
@@ -70,14 +69,8 @@ theorem exists_finset_norm_sq_matrixCoefficient_le [CommRing E] [AddCommGroup V]
   · obtain ⟨g, -, rfl⟩ := hW.mem_toFinset.1 hv'
     exact apply_mem_smoothVectors hv g
   · obtain ⟨k, hk, k', hk', rfl⟩ := mem_doubleCoset.1 hx
-    have h : ρ.matrixCoefficient l v (k * t * k') =
-        ρ.matrixCoefficient (ρ.dual k⁻¹ l) (ρ k' v) t := by
-      simp [matrixCoefficient_apply, dual_apply, Module.Dual.transpose_apply]
-    rw [h]
-    exact Finset.single_le_sum
-      (f := fun p : Dual E V × V ↦ ‖ι (ρ.matrixCoefficient p.1 p.2 t)‖ ^ 2)
-      (fun _ _ ↦ sq_nonneg _) (Finset.mk_mem_product
-        (hL.mem_toFinset.2 ⟨k⁻¹, inv_mem hk, rfl⟩) (hW.mem_toFinset.2 ⟨k', hk', rfl⟩))
+    exact ⟨_, hL.mem_toFinset.2 ⟨k⁻¹, inv_mem hk, rfl⟩, _, hW.mem_toFinset.2 ⟨k', hk', rfl⟩,
+      by simp [matrixCoefficient_apply, dual_apply, Module.Dual.transpose_apply]⟩
 
 /-! ### Eigenvectors and square-integrability -/
 

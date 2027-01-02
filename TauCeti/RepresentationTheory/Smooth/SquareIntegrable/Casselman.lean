@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Tempered.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Normed.Algebra.CommutingPowers
+import TauCeti.GroupTheory.Perm.Parabolic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
@@ -66,25 +67,7 @@ open scoped Pointwise
 
 namespace Representation
 
-/-! ### The generators of the negative cone -/
-
 variable {n : ℕ}
-
-/-- The ranking of `Fin (n + 1)` with the two blocks `{0, …, j}` and `{j + 1, …, n}`. -/
-private def step (j : Fin n) (k : Fin (n + 1)) : Fin 2 := if k < j.succ then 0 else 1
-
-private theorem monotone_step (j : Fin n) : Monotone (step j) := fun k k' h ↦ by
-  by_cases h2 : k' < j.succ
-  · simp [step, h2, h.trans_lt h2]
-  · simp only [step, h2, ite_false]
-    split_ifs <;> simp
-
-/-- The step cocharacter with `j + 1` entries `u` is constant on the blocks of `step j`. -/
-private theorem stepTorus_succ_eq_comp_step {G : Type*} [One G] (u : G) (j : Fin n) :
-    stepTorus u j.succ = ![u, 1] ∘ step j := by
-  ext k
-  rw [stepTorus_apply, Function.comp_apply, step]
-  split_ifs <;> simp
 
 variable {F m : Type*} [Field F] [Fintype m] [DecidableEq m]
   [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
@@ -131,16 +114,18 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
   have hπ0 : ϖ ∈ 𝓂[F] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
   have hπ1 : normalizedAbsoluteValue F (π : F) < 1 :=
     hπ ▸ (normalizedAbsoluteValue_lt_one_iff _).2 (Valuation.integer.v_irreducible_lt_one hϖ)
-  -- The generator is the two-block element `(π, 1)` along the coarser ranking `step j ∘ e`.
-  have hgen : (blockScalar e (stepTorus π j.succ) : GL m F) = blockScalar (step j ∘ e) ![π, 1] := by
+  -- The generator is the two-block element `(π, 1)` along the coarser ranking `b`.
+  let b : m → Fin 2 := twoBlockPartition (n + 1) j.succ ∘ e
+  have hgen : (blockScalar e (stepTorus π j.succ) : GL m F) = blockScalar b ![π, 1] := by
     rw [coe_blockScalar, coe_blockScalar]
-    simp only [stepTorus_succ_eq_comp_step, Function.comp_apply]
-  rw [stepTorus_succ_eq_comp_step, blockScalarModulus_comp_of_monotone (monotone_step j)]
+    simp only [stepTorus_eq_comp_twoBlockPartition, Function.comp_apply, b]
+  rw [stepTorus_eq_comp_twoBlockPartition,
+    blockScalarModulus_comp_of_monotone (monotone_twoBlockPartition _)]
   rcases eq_or_ne c 0 with rfl | hc0
-  · simpa using blockScalarModulus_pos (F := F) (b := step j ∘ e) ![π, 1]
-  have hstrict : (level F m r).IsStrictlyPositive (unitriangularSubgroup (step j ∘ e) F)
-      (unitriangularSubgroup (toDual ∘ step j ∘ e) F) (leviSubgroup (step j ∘ e) F).subtype
-      (leviBlockScalar (step j ∘ e) ![π, 1]) := by
+  · simpa [b] using blockScalarModulus_pos (F := F) (b := b) ![π, 1]
+  have hstrict : (level F m r).IsStrictlyPositive (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype
+      (leviBlockScalar b ![π, 1]) := by
     have h1 : (![π, 1] : Fin 2 → Fˣ) = fun x ↦ π ^ (![1, 0] : Fin 2 → ℤ) x := by
       ext x
       fin_cases x <;> simp
@@ -152,26 +137,15 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
   obtain ⟨χ, hχ, rfl⟩ := exists_isBlockExponent_of_hasEigenvalue_invariantsUOperator
     (hasUnitProOrder_level r) (hasIwahoriFactorization_level _ hr) hstrict hc0 hc
   refine h.norm_sq_lt _ χ hχ _ (mem_blockNegativeCone_iff.2 fun i i' hii ↦ ?_) fun hmem ↦ ?_
-  · have h1 : (step j ∘ e) i = 0 := by omega
-    have h2 : (step j ∘ e) i' = 1 := by omega
+  · have h1 : b i = 0 := by omega
+    have h2 : b i' = 1 := by omega
     rw [h1, h2]
     simpa only [cons_val_zero, cons_val_one, Units.val_one, map_one] using hπ1.le
   · have h1 := mem_blockCompactModCenter_iff.1 hmem (e.symm j.castSucc) (e.symm j.succ)
-    have h2 : (step j ∘ e) (e.symm j.castSucc) = 0 := by simp [step]
-    have h3 : (step j ∘ e) (e.symm j.succ) = 1 := by simp [step]
+    have h2 : b (e.symm j.castSucc) = 0 := by simp [b, twoBlockPartition_apply]
+    have h3 : b (e.symm j.succ) = 1 := by simp [b, twoBlockPartition_apply]
     rw [h2, h3] at h1
     exact hπ1.ne (by simpa only [cons_val_zero, cons_val_one, Units.val_one, map_one] using h1)
-
-omit [Fintype m] [DecidableEq m] in
-/-- The products of powers of the generators lie in the negative cone. -/
-private theorem prod_stepTorus_pow_mem_blockNegativeCone (e : m ≃ Fin (n + 1)) {π : Fˣ}
-    (hπ : valuation F (π : F) ≤ 1) (c : Fin n → ℕ) :
-    ∏ j, stepTorus π j.succ ^ c j ∈ blockNegativeCone F e := by
-  have h : ∏ j, stepTorus π j.succ ^ c j ∈ dominantTorus (Fin (n + 1)) (valuation F) :=
-    prod_mem fun j _ ↦ pow_mem ((valuation F).stepTorus_mem_dominantTorus hπ j.succ) _
-  exact mem_blockNegativeCone_iff.2 fun i i' hii ↦
-    (normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff _ _).2 <|
-      (mem_dominantTorus_iff _ _).1 h hii.le
 
 /-- The criterion implies that the squares of the coefficients `l (U_t v)`, divided by the modulus
 of `t`, are summable over the products `t` of powers of the generators. -/
@@ -298,9 +272,11 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
   obtain ⟨π, hπ⟩ : ∃ π : Fˣ, algebraMap 𝒪[F] F ϖ = π :=
     ⟨Units.mk0 _ ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective 𝒪[F] F)).2 hϖ.ne_zero), rfl⟩
-  have hcone := prod_stepTorus_pow_mem_blockNegativeCone e (π := π) <|
-    hπ ▸ (Valuation.integer.v_irreducible_lt_one hϖ).le
-  obtain ⟨L, W, hL, hW, hLW⟩ := exists_finset_norm_sq_matrixCoefficient_le (RingHom.id ℂ)
+  have hcone (c : Fin n → ℕ) : ∏ j, stepTorus π j.succ ^ c j ∈ blockNegativeCone F e :=
+    dominantTorus_le_blockNegativeCone F e <| prod_mem fun j _ ↦ pow_mem
+      ((valuation F).stepTorus_mem_dominantTorus
+        (hπ ▸ (Valuation.integer.v_irreducible_lt_one hϖ).le) j.succ) _
+  obtain ⟨L, W, hL, hW, hLW⟩ := exists_finset_matrixCoefficient_eq_of_mem_doubleCoset
     (HeckeRing.GLn.isCompact_integralGL_integer F m) hl (IsSmooth.mem_smoothVectors (ρ := ρ) v)
   obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk m F).mem_iff.1
     ((eventually_forall_apply_eq_of_mem_smoothVectors hL).and
@@ -320,7 +296,10 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
       rw [← coe_blockScalar] at hx
       exact Set.mem_iUnion.2 ⟨c, x, hx, QuotientGroup.eq.2 (by simpa using hz)⟩
   · rintro _ ⟨x, hx, rfl⟩
-    simpa using hLW (t c) x hx
+    obtain ⟨l', hl', v', hv', h⟩ := hLW (t c) x hx
+    simpa [h] using Finset.single_le_sum
+      (f := fun p : Dual ℂ V × V ↦ ‖ρ.matrixCoefficient p.1 p.2 (t c)‖ ^ 2)
+      (fun _ _ ↦ sq_nonneg _) (Finset.mk_mem_product hl' hv')
   · simp only [Finset.sum_mul]
     refine summable_sum fun p hp ↦ ?_
     obtain ⟨hp1, hp2⟩ := Finset.mem_product.1 hp

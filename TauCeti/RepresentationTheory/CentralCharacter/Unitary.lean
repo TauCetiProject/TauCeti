@@ -138,8 +138,8 @@ only depends on the image of `ζ`: it is the condition along the inclusion of th
 theorem hasIotaUnitaryCentralCharacter_subtype_range_iff {G Z : Type*} [Group G] [Group Z]
     {ρ : Representation E G V} {ζ : Z →* G} :
     HasIotaUnitaryCentralCharacter ι ρ ζ.range.subtype ↔ HasIotaUnitaryCentralCharacter ι ρ ζ := by
-  refine ⟨fun ⟨ω, hω, h⟩ ↦ ⟨ω.comp ζ.rangeRestrict, fun z ↦ hω (ζ.rangeRestrict z), fun _ ↦ h _⟩,
-    fun ⟨ω, hω, h⟩ ↦ ?_⟩
+  refine ⟨fun ⟨ω, hω, h⟩ ↦ ⟨ω.comp ζ.rangeRestrict,
+    fun z v ↦ by simpa using hω (ζ.rangeRestrict z) v, fun _ ↦ h _⟩, fun ⟨ω, hω, h⟩ ↦ ?_⟩
   cases subsingleton_or_nontrivial V with
   | inl _ => exact hasIotaUnitaryCentralCharacter_of_subsingleton
   | inr _ =>
@@ -152,8 +152,7 @@ theorem hasIotaUnitaryCentralCharacter_subtype_range_iff {G Z : Type*} [Group G]
         (ζ.rangeRestrict z) = ω z := MonoidHom.liftOfRightInverse_comp_apply _ _ _ ⟨ω, hker⟩ z
     refine ⟨ζ.rangeRestrict.liftOfSurjective ζ.rangeRestrict_surjective ⟨ω, hker⟩, fun y v ↦ ?_,
       fun y ↦ ?_⟩ <;> obtain ⟨z, rfl⟩ := ζ.rangeRestrict_surjective y
-    · rw [hlift]
-      exact hω z v
+    · rw [hlift, Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict, hω]
     · rw [hlift, h]
 
 /-- For `GL m R`, an `ι`-unitary central character along the inclusion of the centre is the same as

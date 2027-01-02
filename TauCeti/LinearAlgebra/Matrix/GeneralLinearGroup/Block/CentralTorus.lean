@@ -35,6 +35,8 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
   subgroup.
 * `TauCeti.BlockTriangularGroup.commute_blockScalar`: block-scalar matrices commute with the Levi
   subgroup; `TauCeti.BlockTriangularGroup.leviBlockScalar_mem_center`: they are central in it.
+* `TauCeti.BlockTriangularGroup.inclusion_comp_leviBlockScalar`: the comparison of `leviBlockScalar`
+  with `blockScalar`.
 * `TauCeti.BlockTriangularGroup.inv_leviBlockScalar_mul_mul_mem`: conjugation by a block-scalar
   matrix preserves every subgroup of the Levi subgroup.
 * `TauCeti.BlockTriangularGroup.reindex_blockScalar`: relabelling the indices carries block-scalar
@@ -109,6 +111,12 @@ def leviBlockScalar : (α → Rˣ) →* leviSubgroup b R :=
 theorem coe_leviBlockScalar (u : α → Rˣ) :
     (leviBlockScalar b u : GL m R) = blockScalar b u :=
   (rfl)
+
+/-- Composing `leviBlockScalar` with the inclusion of the Levi subgroup gives `blockScalar`. -/
+theorem inclusion_comp_leviBlockScalar :
+    (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp (leviBlockScalar b) =
+      blockScalar (R := R) b :=
+  MonoidHom.ext fun u ↦ Subtype.ext (coe_leviBlockScalar u)
 
 /-- The block-central cocharacters, as elements of the Levi subgroup, are the block-scalar matrices
 of powers of one unit. -/
