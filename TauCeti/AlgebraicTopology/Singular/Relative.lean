@@ -1150,6 +1150,13 @@ lemma singularHomologyCoefficientMap_inv_hom_id_apply {FC : C → C → Type*} {
   rw [← ConcreteCategory.comp_apply, singularHomologyCoefficientMap_inv_hom_id,
     ConcreteCategory.id_apply]
 
+/-- The zero morphism of coefficients induces the zero map on relative singular homology. -/
+@[simp]
+lemma singularHomologyCoefficientMap_zero (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap (0 : R ⟶ R') n = 0 := by
+  rw [singularHomologyCoefficientMap_def, Functor.map_zero, NatTrans.app_zero,
+    HomologicalComplex.homologyMap_zero]
+
 /-- The map of relative singular homology induced by a morphism of coefficients is additive in
 the morphism. -/
 @[simp]
@@ -1158,6 +1165,15 @@ lemma singularHomologyCoefficientMap_add (ψ : R ⟶ R') (P : TopPair.{w}) (n : 
       P.singularHomologyCoefficientMap φ n + P.singularHomologyCoefficientMap ψ n := by
   simp only [singularHomologyCoefficientMap_def, Functor.map_add, NatTrans.app_add,
     HomologicalComplex.homologyMap_add]
+
+/-- The map of relative singular homology induced by a multiple of a morphism of coefficients is
+the same multiple of the induced map. -/
+@[simp]
+lemma singularHomologyCoefficientMap_nsmul (m : ℕ) (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap (m • φ) n = m • P.singularHomologyCoefficientMap φ n := by
+  induction m with
+  | zero => simp
+  | succ m ih => simp [succ_nsmul, ih]
 
 /-- The maps of relative singular homology induced by maps of pairs commute with changes of
 coefficients. -/

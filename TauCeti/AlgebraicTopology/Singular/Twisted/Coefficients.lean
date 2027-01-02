@@ -13,6 +13,8 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.AlgebraicTopology.LocalCoefficient.Exact
 
 /-!
 # The coefficient long exact sequence in twisted singular homology
@@ -36,7 +38,9 @@ The coefficient maps commute with negation, on absolute and on relative twisted 
 subtraction (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_sub`). An isomorphism
 of local systems induces an isomorphism on absolute and on relative twisted homology
 (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientIso`,
-`TopPair.twistedHomologyCoefficientIso`).
+`TopPair.twistedHomologyCoefficientIso`). A short exact sequence of local systems on the ambient
+space of a pair also induces a short exact sequence of relative twisted chain complexes
+(`TopPair.shortExact_twistedChainComplexCoefficientShortComplex`).
 
 These are sequences varying the coefficients on one space. They supply the geometric connecting
 maps needed to compare local-coefficient homology with algebraic homology theories, in particular
@@ -408,6 +412,59 @@ lemma twistedHomologyδ_comp_twistedHomologyMap
 end Map
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace TopPair
+
+open TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] (P : TopPair.{v})
+  (S : ShortComplex (TauCeti.LocalCoefficientSystem.{u, v, max v w} R P.fst))
+
+/-- The sequence of relative twisted chain complexes of a pair induced by a short complex of local
+coefficient systems on its ambient space. -/
+abbrev twistedChainComplexCoefficientShortComplex :
+    ShortComplex (ChainComplex (ModuleCat.{max v w} R) ℕ) :=
+  ShortComplex.mk (P.twistedChainComplexCoefficientMap S.f)
+    (P.twistedChainComplexCoefficientMap S.g) (by
+      rw [← P.twistedChainComplexCoefficientMap_comp, S.zero,
+        ← cancel_epi (P.twistedChainComplexπ _),
+        P.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap, comp_zero,
+        ← twistedChainComplexFunctor_map, Functor.map_zero, zero_comp])
+
+/-- A short exact sequence of local coefficient systems on the ambient space of a pair induces a
+short exact sequence of relative twisted chain complexes. -/
+lemma shortExact_twistedChainComplexCoefficientShortComplex {S : ShortComplex
+    (TauCeti.LocalCoefficientSystem.{u, v, max v w} R P.fst)} (hS : S.ShortExact) :
+    (P.twistedChainComplexCoefficientShortComplex S).ShortExact := by
+  let F := twistedChainComplexFunctor.{u, v, w} R P.snd
+  let S' := S.map (TauCeti.LocalCoefficientSystem.pullback P.map.hom)
+  have hX := hS.map_of_exact (twistedChainComplexFunctor.{u, v, w} R P.fst)
+  have hA := (hS.map_of_exact (TauCeti.LocalCoefficientSystem.pullback P.map.hom)).map_of_exact F
+  let i : S'.map F ⟶ S.map (twistedChainComplexFunctor.{u, v, w} R P.fst) :=
+    ShortComplex.homMk (twistedChainComplexMap P.map S.X₁) (twistedChainComplexMap P.map S.X₂)
+      (twistedChainComplexMap P.map S.X₃)
+      (twistedChainComplexMap_naturality P.map S.f)
+      (twistedChainComplexMap_naturality P.map S.g)
+  let π : S.map (twistedChainComplexFunctor.{u, v, w} R P.fst) ⟶
+      P.twistedChainComplexCoefficientShortComplex S :=
+    ShortComplex.homMk (P.twistedChainComplexπ S.X₁) (P.twistedChainComplexπ S.X₂)
+      (P.twistedChainComplexπ S.X₃)
+      (P.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap S.f)
+      (P.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap S.g)
+  have : Epi (S'.map F).g := hA.epi_g
+  have hi : i.τ₃ = twistedChainComplexMap P.map S.X₃ := rfl
+  have : Mono i.τ₃ := by
+    rw [hi]
+    infer_instance
+  exact hX.of_isColimit_cokernelCofork_of_components hA.exact i π
+    (P.twistedChainComplexMap_comp_twistedChainComplexπ S.X₁)
+    (P.twistedChainComplexMap_comp_twistedChainComplexπ S.X₂)
+    (P.twistedChainComplexMap_comp_twistedChainComplexπ S.X₃)
+    (P.isColimitCokernelCoforkTwistedChainComplexπ S.X₁)
+    (P.isColimitCokernelCoforkTwistedChainComplexπ S.X₂)
+    (P.isColimitCokernelCoforkTwistedChainComplexπ S.X₃)
+
+end TopPair
 
 variable {R : Type u} [Ring R]
 
