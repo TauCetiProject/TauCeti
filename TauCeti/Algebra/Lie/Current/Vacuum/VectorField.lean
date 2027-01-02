@@ -224,8 +224,8 @@ theorem vacuumDegreeOperator_def (hh : 0 ≤ (-HahnSeries.single 1 1 : R⸨X⸩)
   rw [vacuumDegreeOperator]
 
 /-- **Monomial vector fields on the current fields**: `[D_{tᵖ}, J^x[[n]]] = n J^x[[n + p - 1]]` for
-the vector field `tᵖ d/dt`. This is the commutator with the current `tᵖ (tⁿ)' ⊗ x`: the field
-`J^x(z) dz` transforms as a one-form. -/
+the vector field `tᵖ d/dt`. The commutator of `D_{tᵖ}` with the current `tⁿ ⊗ x` is the action of
+the current `tᵖ (tⁿ)' ⊗ x`: the field `J^x(z) dz` transforms as a one-form. -/
 theorem lie_vacuumVectorField_single_ncoeff_currentField (p : ℤ)
     (hh : 0 ≤ (HahnSeries.single p (1 : R)).orderTop) (x : L) (n : ℤ) :
     ⁅vacuumVectorField Φ hΦ hΦs a (HahnSeries.single p 1) hh, (J x)[[n]]⁆ =
