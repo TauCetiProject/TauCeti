@@ -19,6 +19,8 @@ Each coweight gives an algebraic cocharacter over the original base ring, and di
 give distinct cocharacters (`SplitMaximalTorus.RootModel.cocharacter_injective`).
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`TauCeti.SplitMaximalTorus.RootModel.map_torusPoints`).
+Points of the torus in one orbit of the Weyl group are conjugate in the group
+(`TauCeti.SplitMaximalTorus.RootModel.isConj_torusPoints_of_weylGroup`).
 
 A sublattice `S` of the weight lattice `X` cuts out the closed subgroup `D(X ⧸ S)` of the torus on
 which the characters in `S` are trivial. Its restriction map is
@@ -143,6 +145,34 @@ theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ)
   -- In split coordinates the character is t precomposed with the inverse lattice map.
   exact congrArg WithConv.toConv (DiagonalizableGroup.comp_point f
     (t.comp (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv).symm.toMonoidHom))
+
+/-- The Weyl group acts on the points of the torus: in the original split coordinates, the point
+`x ↦ t (w • x)` is the image of the point `t` under the automorphism of the torus given by `w`. -/
+theorem pointsMap_weylGroupEquiv_symm_torusPointsMulEquiv (w : P.weylGroup)
+    {t t' : Multiplicative X →* Rˣ} (h : ∀ x, t' (.ofAdd x) = t (.ofAdd (w • x))) :
+    DiagonalizableGroup.pointsMap (M.weylGroupEquiv.symm w).val.toMonoidHom
+      (M.torusPointsMulEquiv (k := k) t) = M.torusPointsMulEquiv t' := by
+  have key (s : Multiplicative X →* Rˣ) (x : X) : DiagonalizableGroup.pointsMulEquiv
+      (M.torusPointsMulEquiv (k := k) s) (.ofAdd (M.characterEquiv x)) = s (.ofAdd x) := by
+    rw [pointsMulEquiv_torusPointsMulEquiv, LinearEquiv.symm_apply_apply]
+  apply DiagonalizableGroup.pointsMulEquiv.injective
+  rw [DiagonalizableGroup.pointsMulEquiv_pointsMap]
+  refine MonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := (Multiplicative.ofAdd.surjective.comp M.characterEquiv.surjective) x
+  exact ((congrArg (DiagonalizableGroup.pointsMulEquiv _) (M.weylGroupEquiv_symm_apply w x)).trans
+    (key t (w • x))).trans ((h x).symm.trans (key t' x).symm)
+
+/-- **Points of the torus in one orbit of the Weyl group are conjugate** in the group: if
+`t' x = t (w • x)` for an element `w` of the Weyl group of the root datum, then `t` and `t'` give
+conjugate points. -/
+theorem isConj_torusPoints_of_weylGroup (w : P.weylGroup) {t t' : Multiplicative X →* Rˣ}
+    (h : ∀ x, t' (.ofAdd x) = t (.ofAdd (w • x))) :
+    IsConj (M.torusPoints t) (M.torusPoints t') := by
+  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy _ T.surjective).mp
+    (M.weylGroupEquiv.symm w).property
+  refine isConj_iff.2 ⟨AlgHom.mapValue (Algebra.ofId k R) g, ?_⟩
+  rw [torusPoints_eq_mapDomain, torusPoints_eq_mapDomain, hg.mapValue_mul_mapDomain,
+    M.pointsMap_weylGroupEquiv_symm_torusPointsMulEquiv w h, mul_inv_cancel_right]
 
 section Quotient
 
