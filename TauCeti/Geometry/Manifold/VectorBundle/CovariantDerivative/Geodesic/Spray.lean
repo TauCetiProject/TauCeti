@@ -48,9 +48,10 @@ stated for a finite-dimensional model space, on which the Christoffel map is def
 * `CovariantDerivative.geodesicSpray_eq_of_difference_apply_self`: only the symmetric part of the
   connection enters the spray.
 * `CovariantDerivative.isMIntegralCurveOn_curveVelocityLiftWithin_iff`: **the velocity lift of a
-  `C²` curve is an integral curve of the spray exactly when the curve is a geodesic.**
+  `C²` curve, on a parameter set with unique derivatives, is an integral curve of the spray exactly
+  when the curve is a geodesic.**
 * `CovariantDerivative.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn`: every integral curve of
-  the spray is the velocity lift of its projection.
+  the spray, on a parameter set with unique derivatives, is the velocity lift of its projection.
 
 ## References
 
@@ -182,9 +183,9 @@ protected theorem tangentCoordChange_geodesicSpray {x x₀ : M}
   simpa only [map_neg, ← sub_eq_add_neg] using
     geodesicSpray_coordChange cov hx₀ u
 
-/-- **The geodesic equation as an integral-curve equation.**  The velocity lift of a `C²` curve
-solves the equation of the geodesic spray at a parameter of its set exactly when its covariant
-acceleration vanishes there. -/
+/-- **The geodesic equation as an integral-curve equation.** Let `γ` be a `C²` curve on a set of
+parameters with unique derivatives. Its velocity lift solves the equation of the geodesic spray at a
+parameter of the set exactly when its covariant acceleration vanishes there. -/
 protected theorem hasMFDerivWithinAt_curveVelocityLiftWithin_iff
     (hs : UniqueDiffOn ℝ s) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s) (ht : t ∈ s) :
     HasMFDerivWithinAt 𝓘(ℝ, ℝ) I.tangent (curveVelocityLiftWithin I γ s) s t
@@ -240,7 +241,9 @@ protected theorem eq_curveVelocityLiftWithin_of_isMIntegralCurveOn {z : ℝ → 
     rw [Bundle.mfderiv_proj, CovariantDerivative.geodesicSpray_apply]
     rfl
 
-/-- The all-time case of `CovariantDerivative.isMIntegralCurveOn_curveVelocityLiftWithin_iff`. -/
+/-- The all-time case of `CovariantDerivative.isMIntegralCurveOn_curveVelocityLiftWithin_iff`: the
+velocity lift of a `C²` curve `γ : ℝ → M` is an integral curve of the spray exactly when `γ` is a
+geodesic. -/
 protected theorem isMIntegralCurve_curveVelocityLift_iff (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) :
     IsMIntegralCurve (curveVelocityLift I γ) cov.geodesicSpray ↔ cov.IsGeodesicOn γ univ := by
   rw [isMIntegralCurve_iff_isMIntegralCurveOn, ← curveVelocityLiftWithin_univ]
