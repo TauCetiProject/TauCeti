@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Completion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Completion
+import TauCeti.MeasureTheory.Measure.NullMeasurable
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Integration
 

@@ -26,10 +26,14 @@ We realize it as the separation quotient of Mathlib's pseudo-extended-metric spa
 `MeasureTheory.MeasuredSets μ`, so that its metric and topology are those of the quotient. This
 realization is not exposed: functions on the measure algebra are defined through the descent
 principles `TauCeti.MeasureAlgebra.lift` and `TauCeti.MeasureAlgebra.lift₂`, which turn a function
-of measurable sets respecting almost-everywhere equality into a function of classes. Union and
-intersection descend as for any topological lattice (`SeparationQuotient.instLattice`), and
-complement descends by `TauCeti.MeasureAlgebra.lift`. Union, intersection, complement and difference
-are Lipschitz for the metric, and the measure of a class is additive on disjoint classes.
+of measurable sets respecting almost-everywhere equality into a function of classes. Topological
+facts about `MeasuredSets μ` carry over along the class map `s ↦ mk s`, which is an isometry
+(`TauCeti.MeasureAlgebra.isometry_mk`) and an open quotient map
+(`TauCeti.MeasureAlgebra.isOpenQuotientMap_mk`).
+
+Union and intersection descend as for any topological lattice (`SeparationQuotient.instLattice`),
+and complement descends by `TauCeti.MeasureAlgebra.lift`. Union, intersection, complement and
+difference are Lipschitz for the metric, and the measure of a class is additive on disjoint classes.
 
 For a finite measure the measure algebra is separable exactly when `μ` is separable in the sense
 of `MeasureTheory.IsSeparable`. The comparison with separability of `Lᵖ(μ; E)`, scalar `L²`
@@ -46,11 +50,17 @@ included, is `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp` in
   quotient, with `TauCeti.MeasureAlgebra.lift_mk` and `TauCeti.MeasureAlgebra.lift_unique`, and
   evaluation at the classes `⊥` and `⊤` of `∅` and `univ` (`TauCeti.MeasureAlgebra.lift_bot`,
   `TauCeti.MeasureAlgebra.lift₂_bot_left` and their companions).
+* `TauCeti.MeasureAlgebra.isometry_mk` and `TauCeti.MeasureAlgebra.isOpenQuotientMap_mk`: the class
+  map from `MeasuredSets μ` is an isometry and an open quotient map, so a descended function is
+  continuous exactly when it is continuous on `MeasuredSets μ`
+  (`TauCeti.MeasureAlgebra.continuous_lift_iff` and `TauCeti.MeasureAlgebra.continuous_lift₂_iff`).
 * `TauCeti.MeasureAlgebra.instBooleanAlgebra`: the Boolean algebra structure, with
   `TauCeti.MeasureAlgebra.mk_sup_mk`, `mk_inf_mk`, `compl_mk`, `mk_sdiff_mk`, `mk_himp_mk` and
   `TauCeti.MeasureAlgebra.mk_le_mk`.
 * `TauCeti.MeasureAlgebra.measure`: the measure of a class, with
-  `TauCeti.MeasureAlgebra.measure_sup_add_measure_inf` and
+  `TauCeti.MeasureAlgebra.measure_sup_add_measure_inf`,
+  `TauCeti.MeasureAlgebra.measure_inf_add_measure_sdiff`,
+  `TauCeti.MeasureAlgebra.measure_add_measure_compl` and
   `TauCeti.MeasureAlgebra.measure_eq_zero_iff`.
 * `TauCeti.MeasureAlgebra.edist_eq_measure_symmDiff`: `edist a b = (a ∆ b).measure`, with the
   real-valued form `TauCeti.MeasureAlgebra.dist_eq_measure_symmDiff` for finite `μ`; the lattice
@@ -144,6 +154,21 @@ theorem mk_eq_mk : (mk s hs : MeasureAlgebra μ) = mk t ht ↔ s =ᵐ[μ] t :=
 theorem mk_congr (h : s = t) : (mk s hs : MeasureAlgebra μ) = mk t ht := by
   subst h; rfl
 
+/-! ### The class map -/
+
+/-- The class map from `MeasuredSets μ` to the measure algebra is an isometry. -/
+theorem isometry_mk :
+    Isometry fun s : MeasuredSets μ ↦ (mk (s : Set α) s.property : MeasureAlgebra μ) :=
+  -- By definition, this map is `SeparationQuotient.mk`.
+  SeparationQuotient.edist_mk
+
+/-- The class map from `MeasuredSets μ` to the measure algebra is an open quotient map, so the
+measure algebra carries the quotient topology. -/
+theorem isOpenQuotientMap_mk :
+    IsOpenQuotientMap fun s : MeasuredSets μ ↦ (mk (s : Set α) s.property : MeasureAlgebra μ) :=
+  -- By definition, this map is `SeparationQuotient.mk`.
+  SeparationQuotient.isOpenQuotientMap_mk
+
 /-! ### The universal property -/
 
 section Lift
@@ -198,6 +223,28 @@ theorem lift₂_unique {f : ∀ s : Set α, MeasurableSet s → ∀ t : Set α, 
     (hg : ∀ s hs t ht, g (mk s hs) (mk t ht) = f s hs t ht) : lift₂ f hf = g := by
   funext a b
   induction a, b using ind₂ with | h s hs t ht => rw [lift₂_mk, hg]
+
+variable [TopologicalSpace β]
+
+/-- A descended function is continuous exactly when it is continuous on `MeasuredSets μ`. -/
+@[simp]
+theorem continuous_lift_iff {f : ∀ s : Set α, MeasurableSet s → β}
+    {hf : ∀ (s t : Set α) hs ht, s =ᵐ[μ] t → f s hs = f t ht} :
+    Continuous (lift f hf) ↔ Continuous fun s : MeasuredSets μ ↦ f s s.property := by
+  simp only [isOpenQuotientMap_mk.isQuotientMap.continuous_iff, comp_def, lift_mk]
+
+/-- A descended function of two variables is jointly continuous exactly when it is jointly
+continuous on `MeasuredSets μ`. -/
+@[simp]
+theorem continuous_lift₂_iff
+    {f : ∀ s : Set α, MeasurableSet s → ∀ t : Set α, MeasurableSet t → β}
+    {hf : ∀ (s t s' t' : Set α) hs ht hs' ht', s =ᵐ[μ] s' → t =ᵐ[μ] t' →
+      f s hs t ht = f s' hs' t' ht'} :
+    Continuous (uncurry (lift₂ f hf)) ↔
+      Continuous fun p : MeasuredSets μ × MeasuredSets μ ↦
+        f p.1 p.1.property p.2 p.2.property := by
+  simp only [(isOpenQuotientMap_mk.prodMap isOpenQuotientMap_mk).isQuotientMap.continuous_iff,
+    comp_def, Prod.map, uncurry, lift₂_mk]
 
 end Lift
 
@@ -417,6 +464,16 @@ theorem measure_sup_of_disjoint {a b : MeasureAlgebra μ} (h : Disjoint a b) :
 theorem measure_sup_le (a b : MeasureAlgebra μ) : (a ⊔ b).measure ≤ a.measure + b.measure :=
   (le_self_add).trans (measure_sup_add_measure_inf a b).le
 
+/-- The measures of `a ⊓ b` and `a \ b` add up to the measure of `a`. -/
+theorem measure_inf_add_measure_sdiff (a b : MeasureAlgebra μ) :
+    (a ⊓ b).measure + (a \ b).measure = a.measure := by
+  rw [← measure_sup_of_disjoint disjoint_inf_sdiff, sup_inf_sdiff]
+
+/-- The measures of a class and of its complement add up to the measure of the whole space. -/
+theorem measure_add_measure_compl (a : MeasureAlgebra μ) :
+    a.measure + aᶜ.measure = μ univ := by
+  rw [← measure_sup_of_disjoint disjoint_compl_right, sup_compl_eq_top, measure_top]
+
 /-! ### The metric -/
 
 @[simp]
@@ -480,9 +537,7 @@ theorem isometry_compl : Isometry (compl : MeasureAlgebra μ → MeasureAlgebra 
 
 /-- The measure of a class depends continuously on the class. -/
 theorem continuous_measure : Continuous (measure : MeasureAlgebra μ → ℝ≥0∞) :=
-  -- By definition, `measure` is the descent `SeparationQuotient.lift` of `s ↦ μ s` along the
-  -- quotient map `MeasuredSets μ → MeasureAlgebra μ`, whose continuity Mathlib provides.
-  SeparationQuotient.continuous_lift MeasuredSets.continuous_measure
+  continuous_lift_iff.2 MeasuredSets.continuous_measure
 
 /-- The supremum is non-expansive in each variable: the extended distance between `a ⊔ b` and
 `c ⊔ d` is at most the sum of the extended distances between `a` and `c` and between `b` and
@@ -518,27 +573,26 @@ theorem edist_sdiff_sdiff_le (a b c d : MeasureAlgebra μ) :
 /-! ### Separability -/
 
 /-- If the measure algebra of `μ` is separable, then `μ` is separable. -/
-theorem isSeparable_of_separableSpace [h : SeparableSpace (MeasureAlgebra μ)] : IsSeparable μ :=
-  -- The quotient map `MeasuredSets μ → MeasureAlgebra μ` is open and inducing, so the
+theorem isSeparable_of_separableSpace [SeparableSpace (MeasureAlgebra μ)] : IsSeparable μ :=
+  -- The class map `MeasuredSets μ → MeasureAlgebra μ` is open and inducing, so the
   -- pseudo-extended-metric space `MeasuredSets μ` and its subspace of sets of finite measure are
-  -- separable. (`MeasureAlgebra μ` is by definition that separation quotient.)
-  have : SeparableSpace (SeparationQuotient (MeasuredSets μ)) := h
+  -- separable.
   have : SeparableSpace (MeasuredSets μ) :=
-    SeparationQuotient.isOpenMap_mk.separableSpace_of_isInducing SeparationQuotient.isInducing_mk
+    isOpenQuotientMap_mk.isOpenMap.separableSpace_of_isInducing
+      isometry_mk.isUniformInducing.isInducing
   isSeparable_iff_separableSpace_measuredSets_measure_ne_top.2 inferInstance
 
 /-- The measure algebra of a separable finite measure is separable. -/
 instance [IsFiniteMeasure μ] [IsSeparable μ] : SeparableSpace (MeasureAlgebra μ) :=
   -- For finite `μ`, every class is the class of a set of finite measure, so the measure algebra
   -- is a continuous image of the separable space of measurable sets of finite measure, under the
-  -- quotient map `SeparationQuotient.mk`, whose values are classes by `mk_def`.
+  -- class map.
   have := isSeparable_iff_separableSpace_measuredSets_measure_ne_top.1 ‹IsSeparable μ›
   DenseRange.separableSpace
-    (f := fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦
-      (SeparationQuotient.mk s.val : MeasureAlgebra μ))
+    (f := fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦ (mk s.val s.val.property : MeasureAlgebra μ))
     (Function.Surjective.denseRange fun a ↦
-      ind (fun s hs ↦ ⟨⟨⟨s, hs⟩, MeasureTheory.measure_ne_top μ s⟩, mk_def.symm⟩) a)
-    (SeparationQuotient.continuous_mk.comp continuous_subtypeVal)
+      ind (fun s hs ↦ ⟨⟨⟨s, hs⟩, MeasureTheory.measure_ne_top μ s⟩, rfl⟩) a)
+    (isometry_mk.continuous.comp continuous_subtypeVal)
 
 /-- A finite measure is separable exactly when its measure algebra is separable. -/
 theorem isSeparable_iff_separableSpace [IsFiniteMeasure μ] :
