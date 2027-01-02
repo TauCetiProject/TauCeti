@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Algebra.Order.Group.Unbundled.Int
+import TauCeti.Data.SignType.Basic
 import TauCeti.Data.Int.Digits
 import Mathlib.Tactic.Ring
 
@@ -31,52 +31,44 @@ namespace TauCeti.SignedDigit
 variable {m : ℕ}
 
 /-- Evaluate a signed binary string, starting with the least significant digit. -/
-@[expose]
 def value (d : Fin m → SignType) : ℤ := ∑ i, (d i : ℤ) * 2 ^ (i : ℕ)
 
+/-- The positional sum defining the value of a signed string. -/
+theorem value_def (d : Fin m → SignType) : value d = ∑ i, (d i : ℤ) * 2 ^ (i : ℕ) := (rfl)
+
+/-- The empty string represents zero. -/
+@[simp] theorem value_empty (d : Fin 0 → SignType) : value d = 0 := by simp [value]
+
 /-- Prepending a low digit doubles the old value and adds the new digit. -/
-theorem value_cons (a : SignType) (d : Fin m → SignType) :
+@[simp] theorem value_cons (a : SignType) (d : Fin m → SignType) :
     value (Fin.cons a d) = (a : ℤ) + value d * 2 := by
   simp [value, Fin.sum_univ_succ, pow_succ, Finset.sum_mul, mul_assoc]
 
 private theorem exists_binary {z : ℤ} (hz : 0 ≤ z) (hlt : z < 2 ^ m) :
     ∃ d : Fin m → SignType, (∀ i, d i = 0 ∨ d i = 1) ∧ value d = z := by
-  induction m generalizing z with
-  | zero =>
-    simp only [pow_zero] at hlt
-    exact ⟨0, fun i ↦ i.elim0, by simp [value, show z = 0 by omega]⟩
-  | succ m ih =>
-    rw [pow_succ] at hlt
-    obtain ⟨d, hd, he⟩ := ih (z := z / 2) (by omega) (by omega)
-    let a : SignType := if z % 2 = 0 then 0 else 1
-    refine ⟨Fin.cons a d, ?_, ?_⟩
-    · intro i
-      cases i using Fin.cases with
-      | zero => simp [a, or_not]
-      | succ j => simpa using hd j
-    · rw [value_cons, he]
-      unfold a
-      split <;> simp only [SignType.coe_zero, SignType.coe_one] <;> omega
+  have h : z.toNat < 2 ^ m := by
+    rw [← Int.ofNat_lt, Int.toNat_of_nonneg hz, Int.natCast_pow, Nat.cast_ofNat]
+    exact hlt
+  obtain ⟨d, hd⟩ := finFunctionFinEquiv.surjective (⟨z.toNat, h⟩ : Fin (2 ^ m))
+  let digit (a : Fin 2) : SignType := if a = 0 then 0 else 1
+  have hcast : ∀ a : Fin 2, (digit a : ℤ) = a.val := by decide
+  refine ⟨fun i ↦ digit (d i), fun i ↦ by simp [digit, or_not], ?_⟩
+  have he : (finFunctionFinEquiv d : ℕ) = z.toNat := congrArg Fin.val hd
+  rw [← Int.toNat_of_nonneg hz, ← he, finFunctionFinEquiv_apply]
+  simp [value, hcast]
 
-private theorem coe_sign_of_bounds {z : ℤ} (hl : -1 ≤ z) (hu : z < 2) :
-    (SignType.sign z : ℤ) = z := by
-  rw [sign_apply]
-  split_ifs <;> simp only [SignType.coe_neg_one, SignType.coe_zero, SignType.coe_one] <;> omega
-
-/-- Encode a bounded integer with binary low digits and the floor quotient as top digit.
-In particular, the endpoints use top digit `-1` or `1` and zero remainder. -/
-theorem exists_binary_low_digits {z : ℤ} (hz : |z| ≤ 2 ^ m) :
+/-- With binary low digits and a signed top digit, the range extends from `-2 ^ m`
+up to (but excluding) `2 ^ (m + 1)`. The top digit is the floor quotient.
+In particular, both `-2 ^ m` and `2 ^ m` have zero remainder. -/
+theorem exists_binary_low_digits {z : ℤ} (hl : -(2 ^ m) ≤ z) (hu : z < 2 ^ (m + 1)) :
     ∃ d : Fin (m + 1) → SignType, value d = z ∧
       (∀ i : Fin m, d i.castSucc = 0 ∨ d i.castSucc = 1) ∧
       (d (Fin.last m) : ℤ) = z / 2 ^ m := by
   have hp : (0 : ℤ) < 2 ^ m := pow_pos (by decide) _
   obtain ⟨d, hd, he⟩ := exists_binary (Int.emod_nonneg z hp.ne') (Int.emod_lt_of_pos z hp)
-  have hlo : -1 ≤ z / 2 ^ m := (Int.le_ediv_iff_mul_le hp).2 (by simpa using (abs_le.mp hz).1)
-  have hhi : z / 2 ^ m < 2 := by
-    rw [Int.ediv_lt_iff_lt_mul hp]
-    have := (abs_le.mp hz).2
-    omega
-  have hq := coe_sign_of_bounds hlo hhi
+  have hlo : -1 ≤ z / 2 ^ m := (Int.le_ediv_iff_mul_le hp).2 (by simpa using hl)
+  have hhi : z / 2 ^ m < 2 := (Int.ediv_lt_iff_lt_mul hp).2 (by simpa [pow_succ'] using hu)
+  have hq := Int.coe_sign_of_bounds hlo (by omega)
   refine ⟨Fin.snoc d (SignType.sign (z / 2 ^ m)), ?_, by simpa using hd, by simpa using hq⟩
   simp only [value, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.val_castSucc,
     Fin.snoc_last, Fin.val_last, hq]
@@ -89,27 +81,29 @@ theorem exists_value_eq_iff (z : ℤ) :
   · rintro ⟨d, rfl⟩
     apply Int.abs_sum_mul_pow_le
     intro i
-    cases d i <;> decide
+    have := Int.mem_range_signType_cast_iff.mp ⟨d i, rfl⟩
+    rw [abs_lt]
+    omega
   · intro hz
     obtain ⟨d, _, hd⟩ := exists_binary (abs_nonneg z) (show |z| < 2 ^ m by omega)
     refine ⟨fun i ↦ SignType.sign z * d i, ?_⟩
     simpa [value, Finset.mul_sum, mul_assoc] using
       congrArg (fun t ↦ (SignType.sign z : ℤ) * t) hd
 
-/-- Every representable value has a unique string of a given positive length exactly
-when the length is one. At greater lengths, both `(1, 0)` and `(-1, 1)` represent one. -/
+/-- The value determines every digit exactly at lengths zero and one.
+At greater lengths, both `(1, 0)` and `(-1, 1)` padded with zeros represent one. -/
 theorem value_injective_iff :
-    Function.Injective (value (m := m + 1)) ↔ m = 0 := by
-  cases m with
-  | zero =>
-    refine iff_of_true (fun x y h ↦ ?_) rfl
+    Function.Injective (value (m := m)) ↔ m ≤ 1 := by
+  match m with
+  | 0 => exact iff_of_true (fun _ _ _ ↦ Subsingleton.elim _ _) (by decide)
+  | 1 =>
+    refine iff_of_true (fun x y h ↦ ?_) le_rfl
     have he : (x 0 : ℤ) = y 0 := by simpa [value] using h
     funext i
-    rw [show i = 0 by omega]
-    revert he
-    cases x 0 <;> cases y 0 <;> decide
-  | succ m =>
-    simp only [Nat.succ_ne_zero, iff_false]
+    rw [Subsingleton.elim i 0]
+    exact SignType.coe_injective he
+  | m + 2 =>
+    rw [iff_false_intro (show ¬m + 2 ≤ 1 by omega), iff_false]
     intro h
     let d : Fin m → SignType := 0
     have he := h (a₁ := Fin.cons 1 (Fin.cons 0 d)) (a₂ := Fin.cons (-1) (Fin.cons 1 d)) (by
@@ -120,34 +114,68 @@ theorem value_injective_iff :
 /-! ## Carry-free addition -/
 
 /-- The raw column sum, extended by zero at both ends. -/
-@[expose]
 def column (x y : Fin m → SignType) (i : ℤ) : ℤ :=
   if h : 0 ≤ i ∧ i < m then
     (x ⟨i.toNat, by omega⟩ : ℤ) + y ⟨i.toNat, by omega⟩
   else 0
 
+/-- A column inside the strings is the sum of the two digits there. -/
+@[simp] theorem column_apply (x y : Fin m → SignType) (i : Fin m) :
+    column x y i = (x i : ℤ) + y i := by
+  simp [column, i.isLt]
+
+/-- Columns below the low digit vanish. -/
+@[simp] theorem column_of_neg (x y : Fin m → SignType) {i : ℤ} (hi : i < 0) :
+    column x y i = 0 := by simp [column, not_le.mpr hi]
+
+/-- Columns past the high digit vanish. -/
+@[simp] theorem column_of_le (x y : Fin m → SignType) {i : ℤ} (hi : m ≤ i) :
+    column x y i = 0 := by simp [column, not_lt.mpr hi]
+
 /-- Transfer to the next higher column. A sum of magnitude one transfers only when
 the preceding sum has the same strict sign. The interim digit is `s - 2 * transfer s p`. -/
-@[expose]
 def transfer (s p : ℤ) : ℤ :=
   if s = 2 ∨ (s = 1 ∧ 1 ≤ p) then 1
   else if s = -2 ∨ (s = -1 ∧ p ≤ -1) then -1 else 0
 
+/-- A sum of two always transfers one. -/
+@[simp] theorem transfer_two (p : ℤ) : transfer 2 p = 1 := by simp [transfer]
+
+/-- A sum of one transfers precisely after a positive sum. -/
+@[simp] theorem transfer_one (p : ℤ) : transfer 1 p = if 1 ≤ p then 1 else 0 := by
+  simp [transfer]
+
+/-- A zero column sum produces no transfer. -/
+@[simp] theorem transfer_zero (p : ℤ) : transfer 0 p = 0 := by simp [transfer]
+
+/-- A sum of minus one transfers precisely after a negative sum. -/
+@[simp] theorem transfer_neg_one (p : ℤ) : transfer (-1) p = if p ≤ -1 then -1 else 0 := by
+  simp [transfer]
+
+/-- A sum of minus two always transfers minus one. -/
+@[simp] theorem transfer_neg_two (p : ℤ) : transfer (-2) p = -1 := by simp [transfer]
+
 /-- Add two strings with one extra position for the final transfer. Each output digit
 uses the current column and the two preceding columns. -/
-@[expose]
 def add (x y : Fin m → SignType) (i : Fin (m + 1)) : SignType :=
   let s := column x y
   let j : ℤ := i
   SignType.sign (s j - 2 * transfer (s j) (s (j - 1)) + transfer (s (j - 1)) (s (j - 2)))
 
-private theorem column_bounds (x y : Fin m → SignType) (i : ℤ) :
+/-- The output digit uses the current interim digit and the transfer from the preceding
+position. The extra position receives just the final transfer. -/
+theorem add_apply (x y : Fin m → SignType) (i : Fin (m + 1)) :
+    add x y i = SignType.sign (column x y i -
+      2 * transfer (column x y i) (column x y ((i : ℤ) - 1)) +
+      transfer (column x y ((i : ℤ) - 1)) (column x y ((i : ℤ) - 2))) := (rfl)
+
+/-- Every column sum lies between minus two and two, including the padded columns. -/
+theorem column_bounds (x y : Fin m → SignType) (i : ℤ) :
     -2 ≤ column x y i ∧ column x y i ≤ 2 := by
-  have h (a : SignType) : -1 ≤ (a : ℤ) ∧ (a : ℤ) ≤ 1 := by cases a <;> decide
   unfold column
   split
-  · have := h (x ⟨i.toNat, by omega⟩)
-    have := h (y ⟨i.toNat, by omega⟩)
+  · have hx := Int.mem_range_signType_cast_iff.mp ⟨x ⟨i.toNat, by omega⟩, rfl⟩
+    have hy := Int.mem_range_signType_cast_iff.mp ⟨y ⟨i.toNat, by omega⟩, rfl⟩
     omega
   · decide
 
@@ -157,7 +185,8 @@ theorem coe_add (x y : Fin m → SignType) (i : Fin (m + 1)) :
     (add x y i : ℤ) = column x y i - 2 * transfer (column x y i) (column x y ((i : ℤ) - 1)) +
       transfer (column x y ((i : ℤ) - 1)) (column x y ((i : ℤ) - 2)) := by
   have hs := column_bounds x y i
-  apply coe_sign_of_bounds <;> unfold transfer <;> split_ifs <;> omega
+  rw [add_apply]
+  apply Int.coe_sign_of_bounds <;> unfold transfer <;> split_ifs <;> omega
 
 /-- Equal raw sums at the three positions ending at `i` give equal output digits at `i`,
 including at the two ends of a string. -/
@@ -176,7 +205,7 @@ theorem add_eq_of_column_sums_eq {x y x' y' : Fin m → SignType} (i : Fin (m + 
 
 /-- Carry-free addition preserves the sum of the values. The transfer terms telescope,
 with zero incoming transfer at the low end and zero outgoing transfer above the extra digit. -/
-theorem value_add (x y : Fin m → SignType) : value (add x y) = value x + value y := by
+@[simp] theorem value_add (x y : Fin m → SignType) : value (add x y) = value x + value y := by
   let s := column x y
   let t (i : ℕ) := transfer (s ((i : ℤ) - 1)) (s ((i : ℤ) - 2)) * 2 ^ i
   have step (i : Fin (m + 1)) :
@@ -185,15 +214,18 @@ theorem value_add (x y : Fin m → SignType) : value (add x y) = value x + value
     simp only [t, s, Int.natCast_add, Int.natCast_one, add_sub_cancel_right, pow_succ,
       show (i.val : ℤ) + 1 - 2 = (i.val : ℤ) - 1 by omega]
     ring
-  have top : s m = 0 := by simp [s, column]
+  have top : s m = 0 := by simp [s]
   have h0 : t 0 = 0 := by simp [t, transfer, s, column]
-  have hm : t (m + 1) = 0 := by simp [t, transfer, top]
+  have hm : t (m + 1) = 0 := by simp [t, top]
   unfold value
   simp_rw [step]
   rw [Finset.sum_add_distrib, Fin.sum_univ_eq_sum_range (fun i ↦ t i - t (i + 1)),
-    Finset.sum_range_sub', h0, hm, sub_zero, add_zero, Fin.sum_univ_castSucc, Fin.val_last,
-    top, zero_mul, add_zero, ← Finset.sum_add_distrib]
+    Finset.sum_range_sub']
+  simp only [h0, hm, sub_zero, add_zero]
+  rw [Fin.sum_univ_castSucc]
+  simp only [Fin.val_last, top, zero_mul, add_zero]
+  rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp [s, column, i.isLt, add_mul]
+  simp [s, add_mul]
 
 end TauCeti.SignedDigit
