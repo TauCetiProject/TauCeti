@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Nilpotent
 import Mathlib.RingTheory.Finiteness.Bilinear
+import Mathlib.RingTheory.Finiteness.Cofinite
 
 /-!
 # Lower-central weights
@@ -108,11 +109,7 @@ theorem _root_.LieModule.finite_quotient_lowerCentralSeries {M : Type*} [AddComm
   -- A finitely generated `R`-submodule surjects onto each quotient.
   suffices ∃ F : Submodule R M, F.FG ∧ F ⊔ (lowerCentralSeries R L M k).toSubmodule = ⊤ by
     obtain ⟨F, hF, hk⟩ := this
-    have := Module.Finite.iff_fg.2 hF
-    refine Module.Finite.of_surjective
-      ((lowerCentralSeries R L M k).toSubmodule.mkQ ∘ₗ F.subtype) ?_
-    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype,
-      Submodule.map_mkQ_eq_top, sup_comm, hk]
+    exact hF.cofg_of_codisjoint (codisjoint_iff.2 hk)
   induction k with
   | zero => exact ⟨⊥, Submodule.fg_bot, by simp⟩
   | succ k ih =>
