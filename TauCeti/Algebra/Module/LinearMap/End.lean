@@ -31,6 +31,8 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   commutes with any action that commutes with every `S`-linear endomorphism.
 * `LinearEquiv.isUnit_apply_one`: a linear automorphism of the free module `A` of rank one sends
   `1` to a unit.
+* `Module.End.isUnit_natCast_of_isUnit`: a natural number that is a scalar unit is a unit
+  in the endomorphism semiring.
 * `Module.End.sub_one_bijective_of_pow_sub_one_bijective`: bijectivity of `T ^ n - 1`
   implies bijectivity of `T - 1`.
 * `LinearMap.isUnit_one_sub_comp_comm`: `1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is.
@@ -87,6 +89,21 @@ theorem isUnit_apply_one (φ : A ≃ₗ[A] A) : IsUnit (φ 1) :=
   (((Module.End.isUnit_iff φ.toLinearMap).2 φ.bijective).map (RingEquiv.moduleEndSelf A).symm).unop
 
 end LinearEquiv
+
+namespace Module.End
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- If the natural number `n` is a unit in the scalar semiring `R`, then it is a unit in
+the endomorphism semiring of any `R`-module `M`. -/
+theorem isUnit_natCast_of_isUnit {n : ℕ} (hn : IsUnit (n : R)) :
+    IsUnit (n : End R M) := by
+  have h : ⇑(n : End R M) = ((n : R) • ·) := by
+    funext x
+    rw [natCast_apply_eq_smul, Nat.cast_smul_eq_nsmul]
+  exact (Module.End.isUnit_iff _).2 (h ▸ hn.smul_bijective)
+
+end Module.End
 
 namespace LinearMap
 

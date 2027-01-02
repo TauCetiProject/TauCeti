@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.RingTheory.Nakayama
+import TauCeti.LinearAlgebra.End.GeomSum
 import TauCeti.LinearAlgebra.End.ReduceModIdeal
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop

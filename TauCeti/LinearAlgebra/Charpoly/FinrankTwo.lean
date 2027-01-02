@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Trace
+import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
@@ -36,6 +37,8 @@ is how a characteristic polynomial is computed from a trace formula.
   of rank two has determinant `-1` exactly when it is traceless.
 * `LinearMap.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one`: an involution of a free module of
   rank two has determinant `-1` exactly when its characteristic polynomial is `X ^ 2 - 1`.
+* `Module.End.sub_one_sq_eq_zero_of_det_eq_one_of_det_sub_one_eq_zero`: in rank two, if `det u = 1`
+  and `det (u - 1) = 0`, then `(u - 1) ^ 2 = 0`.
 -/
 
 public section
@@ -140,3 +143,32 @@ theorem charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one (h : finrank R M = 2) {f
     (by rw [← toMatrix_mul, hf, toMatrix_one])
 
 end LinearMap
+
+namespace Module.End
+
+variable {O T : Type*} [CommRing O] [AddCommGroup T] [Module O T]
+
+/-- On a rank-two module over a commutative ring, a determinant-one endomorphism
+whose difference from the identity has determinant zero has square-zero difference. -/
+theorem sub_one_sq_eq_zero_of_det_eq_one_of_det_sub_one_eq_zero
+    (u : End O T) (hrank : finrank O T = 2) (hdet : LinearMap.det u = 1)
+    (hd : LinearMap.det (u - 1) = 0) : (u - 1) ^ 2 = 0 := by
+  nontriviality T
+  have := Module.nontrivial O T
+  have hne : LinearMap.det (u - 1) ≠ 1 := hd ▸ zero_ne_one
+  have : Module.Free O T := LinearMap.free_of_det_ne_one hne
+  have : Module.Finite O T := LinearMap.finite_of_det_ne_one hne
+  have hchar := LinearMap.charpoly_of_finrank_eq_two hrank u
+  -- Evaluating the characteristic polynomial at `1` gives `det (1 - u) = 2 - tr u`.
+  have htr : LinearMap.trace O T u = 2 := by
+    have h := LinearMap.eval_charpoly u 1
+    rw [hchar, map_one, ← neg_sub u 1, ← neg_one_smul O, LinearMap.det_smul, hd, hdet] at h
+    simp only [eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C] at h
+    linear_combination -h
+  have hCH := LinearMap.aeval_self_charpoly u
+  rw [hchar, htr, hdet] at hCH
+  simp only [map_add, map_sub, map_mul, map_pow, aeval_X, map_ofNat, map_one] at hCH
+  rw [← hCH]
+  noncomm_ring
+
+end Module.End

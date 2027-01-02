@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
@@ -64,11 +65,7 @@ the identity, provided the order is nonzero in the coefficient division ring.
 No finite-dimensionality hypothesis is needed. -/
 theorem eq_one_of_pow_eq_one_of_sub_one_sq_eq_zero (f : Module.End K V) {n : ℕ}
     (hn : (n : K) ≠ 0) (hpow : f ^ n = 1) (hsq : (f - 1) ^ 2 = 0) : f = 1 := by
-  have hunit : IsUnit (n : Module.End K V) := (Module.End.isUnit_iff _).mpr <| by
-    have h : ⇑(n : Module.End K V) = ((n : K) • ·) := by
-      ext v
-      rw [natCast_apply_eq_smul, Nat.cast_smul_eq_nsmul]
-    exact h ▸ MulAction.bijective₀ hn
+  have hunit : IsUnit (n : Module.End K V) := isUnit_natCast_of_isUnit (Ne.isUnit hn)
   exact IsNilpotent.eq_one_of_pow_eq_one ⟨2, hsq⟩ hunit hpow
 
 /-- A finite-order endomorphism acting trivially on both a submodule and the quotient is
