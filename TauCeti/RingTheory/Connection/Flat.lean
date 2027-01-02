@@ -103,4 +103,16 @@ theorem IsHorizontal.isFlat_of_surjective {N : Type*} [AddCommGroup N] [Module A
   simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, map_sub,
     hf.evalDerivation] using hm
 
+/-- Flatness passes back along an injective horizontal linear map. -/
+theorem IsHorizontal.isFlat_of_injective {N : Type*} [AddCommGroup N] [Module A N] [Module R N]
+    [IsScalarTower R A N] {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hi : Function.Injective f) (hc' : c'.IsFlat) : c.IsFlat := by
+  rw [isFlat_iff]
+  intro D E
+  refine LinearMap.ext fun m ↦ hi ?_
+  have hm := LinearMap.congr_fun (hc'.evalDerivation_lie D E) (f m)
+  simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, map_sub,
+    hf.evalDerivation] using hm
+
 end TauCeti.ModuleConnection
