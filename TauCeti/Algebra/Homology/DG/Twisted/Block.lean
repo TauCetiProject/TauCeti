@@ -306,7 +306,7 @@ theorem twistedDifferential_cone_apply_inr {n : ℤ} {f : P ⊕ Q → M}
   -- The sign of the row and the Koszul sign of `f (inl x)` combine to `(-1) ^ (n + 1)`.
   rw [koszulTwist_one_eq_negOnePow_smul hx, op_smul, smul_assoc,
     smul_comm (op (ν.ν x y)) (n + (ind x + 1)).negOnePow, smul_smul,
-    negOnePow_mul_negOnePow_of_even (c := n + 1) ⟨ind x, by ring⟩]
+    (Int.negOnePow_mul_negOnePow_eq_iff _ _ (n + 1)).2 ⟨ind x, by ring⟩]
 
 end Differential
 

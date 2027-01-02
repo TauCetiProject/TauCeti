@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Analysis.Normed.Group.FiniteSum
 
 /-!
 # Partial sums against a growing scale
@@ -27,6 +27,9 @@ These are the two deterministic steps in passing from a bound on the expected si
 discarded tails of truncated random variables to an almost sure bound on their normalized
 partial sums, as in the truncation argument for the Hartman–Wintner law of the iterated
 logarithm.
+
+`Monotone.tendsto_log_div_smul_sum_range` transfers an asymptotic at scale `x / log x`
+from full level cutoffs to prefixes of a sequence with bounded level multiplicities.
 
 ## References
 
@@ -124,3 +127,29 @@ theorem sum_range_indicator_lt_le {s c : ℕ → ℝ} {A t : ℝ} {N : ℕ} (hA 
     linarith
 
 end TauCeti
+
+/-- For bounded summands in norm order with bounded ties, the limiting constant in the
+`x / log x` asymptotic is unchanged when passing from full norm cutoffs to prefixes. -/
+theorem Monotone.tendsto_log_div_smul_sum_range {N : ℕ → ℕ} {B : ℕ}
+    (hmono : Monotone N) (hB : ∀ i, N i < N (i + B))
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℕ → E} {C : ℝ} (hf : ∀ i, ‖f i‖ ≤ C) {c : E}
+    (h : Tendsto (fun r : ℝ ↦ (Real.log r / r) • ∑ᶠ (i) (_ : (N i : ℝ) ≤ r), f i)
+      atTop (𝓝 c)) :
+    Tendsto (fun n ↦ (Real.log (N n) / N n) • ∑ i ∈ range n, f i) atTop (𝓝 c) := by
+  have hN : Tendsto N atTop atTop := by
+    refine (tendsto_atTop_atTop_iff_of_monotone hmono).mpr fun b ↦ ?_
+    induction b with
+    | zero => exact ⟨0, Nat.zero_le _⟩
+    | succ b ih =>
+      obtain ⟨i, hi⟩ := ih
+      exact ⟨i + B, Nat.succ_le_of_lt (hi.trans_lt (hB i))⟩
+  have hNr : Tendsto (fun n ↦ (N n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp hN
+  have hlog : Tendsto (fun n ↦ Real.log (N n) / N n) atTop (𝓝 0) :=
+    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hNr
+  have hmono' : Monotone (fun n ↦ (N n : ℝ)) := Nat.mono_cast.comp hmono
+  have herr := hlog.zero_smul_isBoundedUnder_le
+    (g := fun n ↦ (∑ᶠ (i) (_ : (N i : ℝ) ≤ N n), f i) - ∑ i ∈ range n, f i)
+    (isBoundedUnder_of ⟨B * C, hmono'.norm_finsum_sub_sum_range_le
+      (fun i ↦ Nat.cast_lt.mpr (hB i)) hf⟩)
+  simpa only [Function.comp_def, smul_sub, sub_sub_cancel, sub_zero] using (h.comp hNr).sub herr

@@ -135,10 +135,7 @@ theorem AlgHom.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective {R A P
       (range_comap_of_surjective _ (π : P ⊗[R] A →+* B ⊗[R] A) hπ).ge hker
     obtain ⟨y, rfl⟩ := hrange
     exact ⟨y, comap_injective_of_surjective _ hf ((hcomm y).symm.trans hx), rfl⟩
-  have hsurj : Function.Surjective (comap (algebraMap B (B ⊗[R] A))) := fun b ↦ by
-    obtain ⟨x, hx⟩ := hP.surjective (comap f b)
-    exact (hcart hx).imp fun _ ↦ And.left
-  exact hP.of_comp_eq_comp (continuous_comap _) hsurj
+  exact hP.of_comp_eq_comp (continuous_comap _)
     (isClosedEmbedding_comap_of_surjective _ _ hπ).isClosedMap (continuous_comap (f : P →+* B))
     (comap_injective_of_surjective _ hf) (funext hcomm)
     fun _ ⟨_, hb⟩ ↦ (hcart hb.symm).imp fun _ ↦ And.right

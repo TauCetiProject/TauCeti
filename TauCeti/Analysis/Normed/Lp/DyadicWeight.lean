@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Dyadically weighted `ℓ^q` sequences
@@ -26,6 +27,10 @@ dyadic scales, and a discrete Hardy inequality for the partial sums of such sequ
   `2^{sk} ‖xₖ‖` are bounded by `w ∈ ℓ^q`, then so are the weighted norms `2^{sj} ‖∑_{k < j - N} xₖ‖`
   of the partial sums, by a sequence of norm at most `(2^{-s} - 1)⁻¹ ‖w‖`. For `xₖ = Δₖ u` these are
   the low-frequency cut-offs of an element of a Besov space of negative regularity.
+* `lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le`: the weighted row sums of a
+  matrix whose entries decay like `2^{-N |j - k|}`, `N > |s|`, away from the diagonal lie in `ℓ^q`.
+  This is the sequence estimate behind series of functions whose `k`-th term is concentrated, up to
+  such tails, on the `k`-th Littlewood–Paley block.
 -/
 
 public section
@@ -91,3 +96,33 @@ theorem lp.exists_two_rpow_mul_norm_sum_range_sub_le {s : ℝ} (hs : s < 0) {q :
         rw [hexp, mul_assoc, smul_eq_mul]
         gcongr
         exact hx k
+
+/-- **Row sums of an almost diagonal matrix.** Let `|s| < N` and let the entries `v j k` of an
+infinite matrix in a Banach space satisfy `2^{sk} ‖v j k‖ ≤ K 2^{-N |j - k|} wₖ` for a sequence
+`w ∈ ℓ^q`. Then every row is summable, and the weighted row sums `2^{sj} ‖∑ₖ v j k‖` are bounded by
+a sequence in `ℓ^q` of norm at most `K ∑_{d ∈ ℤ} r^{|d|} ‖w‖`, where `r = 2^{|s| - N} < 1`. -/
+theorem lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le {G : Type*}
+    [NormedAddCommGroup G] [CompleteSpace G] {s N K : ℝ} (hN : |s| < N) (hK : 0 ≤ K) {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] (w : lp (fun _ : ℕ ↦ ℝ) q) {v : ℕ → ℕ → G}
+    (hv : ∀ j k : ℕ, 2 ^ (s * k) * ‖v j k‖ ≤ K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * w k) :
+    (∀ j, Summable (v j)) ∧ ∃ a : lp (fun _ : ℕ ↦ ℝ) q,
+      (∀ j : ℕ, 2 ^ (s * j) * ‖∑' k, v j k‖ ≤ a j) ∧
+        ‖a‖ ≤ K * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - N)) ^ d.natAbs) * ‖w‖ := by
+  set r : ℝ := 2 ^ (|s| - N)
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
+  have hentry (j k : ℕ) :
+      ‖(2 : ℝ) ^ (s * j) * ‖v j k‖‖ ≤ K * r ^ ((k : ℤ) - j).natAbs * ‖w k‖ := by
+    have hr : r ^ ((k : ℤ) - j).natAbs = (2 : ℝ) ^ ((|s| - N) * |(j : ℝ) - k|) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, Nat.cast_natAbs, Int.cast_abs,
+        abs_sub_comm, Int.cast_sub, Int.cast_natCast, Int.cast_natCast]
+    rw [Real.norm_of_nonneg (by positivity), hr]
+    simpa using Real.rpow_mul_rpow_mul_le one_le_two hK (hv j k) s
+  obtain ⟨a, ha, han⟩ := lp.exists_hasSum_and_norm_le_of_summable w
+    (fun d ↦ by positivity) (TauCeti.summable_pow_natAbs hr0 hr1) hK _ hentry
+  have hsum (j : ℕ) : Summable fun k ↦ ‖v j k‖ :=
+    (summable_mul_left_iff (by positivity)).1 (ha j).summable
+  refine ⟨fun j ↦ (hsum j).of_norm, a, fun j ↦ ?_, han⟩
+  rw [← (ha j).tsum_eq, tsum_mul_left]
+  gcongr
+  exact norm_tsum_le_tsum_norm (hsum j)

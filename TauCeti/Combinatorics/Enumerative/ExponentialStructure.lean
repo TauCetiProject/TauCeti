@@ -11,6 +11,7 @@ public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Order.Partition.Finpartition
 
 import TauCeti.Order.Interval.Set.Pi
+import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.Fin
 import TauCeti.Order.Partition.MaxChain
 import TauCeti.Order.Pi
@@ -37,6 +38,8 @@ with `xⁿ / (n! M(n))` in place of `xⁿ / n!`.
   the partition lattice `Π_n`. For each isomorphism `e : Set.Ici ρ ≃o Π_n` and each `π` above `ρ`,
   `OrderIso.nonempty_orderIso_Icc_fin` and `OrderIso.nonempty_orderIso_Ici_fin` then describe
   `[ρ, π]` and the elements above `π` by the parts of the partition `e π`.
+  Conversely, `ρ` is minimal if the elements above it are in bijection with the partitions of a set
+  with `n` elements (`TauCeti.IsExponentialStructure.isMin_of_equiv_Ici`).
 * `TauCeti.isExponentialStructure_iff`: in the definition it is enough to decompose the principal
   ideals; the decomposition of the intervals `[ρ, π]` need not be assumed.
 * `TauCeti.isExponentialStructure_finpartition`: the partition lattices `Π_n` form an exponential
@@ -145,6 +148,22 @@ theorem nonempty_orderIso_Ici_of_isMin (hQ : IsExponentialStructure Q) (hρ : Is
     exact ⟨.ofUnique _ _⟩
   · obtain ⟨k, ⟨e⟩⟩ := hQ.exists_orderIso_Ici ρ
     exact e.nonempty_orderIso_Ici_of_ncard_eq hρ fun _ hC => hQ.ncard_of_isMaxChain hn hC
+
+/-- If the elements of `Q n` above `ρ` are in bijection with the partitions of a set with `n`
+elements, then `ρ` is minimal. This is a converse of
+`TauCeti.IsExponentialStructure.nonempty_orderIso_Ici_of_isMin`; the bijection need not preserve the
+order. -/
+theorem isMin_of_equiv_Ici {β : Type*} [DecidableEq β] {s : Finset β}
+    (hQ : IsExponentialStructure Q) (e : Set.Ici ρ ≃ Finpartition s) (hs : #s = n) :
+    IsMin ρ := by
+  have := hQ.finite n
+  obtain ⟨σ, hσ, hσρ⟩ := hQ.exists_isMin_le ρ
+  obtain ⟨e'⟩ := hQ.nonempty_orderIso_Ici_of_isMin hσ
+  -- the elements above `ρ` are as many as those above a minimal `σ ≤ ρ`, so they are the same
+  have hcard : (Set.Ici σ).ncard = (Set.Ici ρ).ncard :=
+    Set.ncard_congr' <|
+      (e'.trans (Finpartition.congr (equivOfCardEq (by simp [hs])))).toEquiv.trans e.symm
+  exact Set.Ici_injective (Set.eq_of_subset_of_ncard_le (Set.Ici_subset_Ici.2 hσρ) hcard.le) ▸ hσ
 
 end IsExponentialStructure
 

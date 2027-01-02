@@ -36,10 +36,11 @@ open-formula bounding elimination principles `bounding_of_models_sigma0kBound` a
 `bounding_of_models_pi0kBound`.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
 `Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd` (and in particular contains the universal coded
-set `codedUniv`), coded sets are closed under intersection (`exists_inter_codedSet`) and bounded
-restriction (`exists_codedSet_subset_of_bounded`) under `Σ⁰₀` comprehension, both `Σ⁰₁` and `Π⁰₁`
-separation imply `Δ⁰₁` comprehension, and every model of `ACA₀` satisfies full arithmetical
-induction, `Σ⁰₁` and `Π⁰₁` separation and `RCA₀` (in particular, `ACA₀` semantically entails
+set `codedUniv`), coded sets are closed under intersection (`exists_inter_codedSet`),
+complementation (`exists_compl_codedSet`), and bounded restriction
+(`exists_codedSet_subset_of_bounded`) under `Σ⁰₀` comprehension, both `Σ⁰₁` and `Π⁰₁` separation
+imply `Δ⁰₁` comprehension, and every model of `ACA₀` satisfies full arithmetical induction,
+`Σ⁰₁` and `Π⁰₁` separation and `RCA₀` (in particular, `ACA₀` semantically entails
 `RCA₀ ∪ sigma01Sep`).
 
 ## References
@@ -630,6 +631,14 @@ theorem exists_inter_codedSet (hCA : M ⊨ sigma0kCA 0) (A B : CodedSet M) :
     (models_sigma0kCA_iff.mp hCA 0 2 φ (.of_isSigma00 (by simp [φ]))) Fin.elim0 ![A, B]
   exact ⟨Y, fun i => by simpa [φ, Fin.snoc_zero] using hY i⟩
 
+/-- In any model of `Σ⁰₀` comprehension, coded sets are closed under complementation. -/
+theorem exists_compl_codedSet (hCA : M ⊨ sigma0kCA 0) (A : CodedSet M) :
+    ∃ Y : CodedSet M, ∀ i : N, i ∈ Y ↔ i ∉ A := by
+  let φ : BareFormula L2 1 1 := ∼(.bdMem (&0) 0)
+  obtain ⟨Y, hY⟩ := (M.satisfies_caInstance φ).mp
+    (models_sigma0kCA_iff.mp hCA 0 1 φ (.of_isSigma00 (by simp [φ]))) Fin.elim0 ![A]
+  exact ⟨Y, fun i => by simpa [φ, Fin.snoc_zero] using hY i⟩
+
 /-- If every `r`-bounded initial segment `{i | r i b ∧ P i}` of a predicate `P` is a coded set,
 then for every `r`-bounded coded set `F` the subset `{i ∈ F | P i}` is a coded set under `Σ⁰₀`
 comprehension. -/
@@ -792,6 +801,12 @@ theorem satisfies_indInstance_of_satisfies_caInstance (hInd : M ⊨ setInd) {n s
   obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp hCA ρ σ
   exact (hX x).mp <| (M.satisfies_setInd).mp hInd X ((hX _).mpr h0)
     (fun y hy => (hX _).mpr (hs y ((hX y).mp hy))) x
+
+/-- In a model of `setInd`, `Σ⁰ₖ` comprehension implies `Σ⁰ₖ` induction, for every `k`. -/
+theorem models_sigma0kInd_of_models_sigma0kCA (hInd : M ⊨ setInd) {k : ℕ}
+    (hCA : M ⊨ sigma0kCA k) : M ⊨ sigma0kInd k :=
+  models_sigma0kInd_iff.mpr fun n s φ hφ =>
+    satisfies_indInstance_of_satisfies_caInstance hInd (models_sigma0kCA_iff.mp hCA n s φ hφ)
 
 /-- The comprehension instance of a formula `φ` implies the `Δ⁰ₖ` comprehension instance of `φ`
 and any `ψ`. -/

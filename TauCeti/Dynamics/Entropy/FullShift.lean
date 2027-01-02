@@ -25,8 +25,9 @@ of coordinates". For the shift, agreeing on `S` for `n` steps is agreeing on the
 `k + S`, `k < n`. If `S` sits in a window of `c` consecutive coordinates, these translates sit in
 a window of `n + c` coordinates, and one point for each word on that window gives a dynamical
 cover with at most `card α ^ (n + c)` points; agreeing at the coordinate `0` for `n` steps is
-agreeing on `0, …, n - 1`, which needs at least `card α ^ n` points. Both bounds grow like
-`card α ^ n`.
+agreeing on `0, …, n - 1`, which for a nonempty alphabet needs at least `card α ^ n` points. Both
+bounds grow like `card α ^ n`. Over an empty alphabet there are no configurations, and both the
+entropy and `log (card α)` are `⊥`.
 
 ## Main results
 
@@ -124,8 +125,8 @@ theorem dynEntourage_shift_agreeOn_singleton_zero (n : ℕ) :
 
 variable [Fintype α] [Nonempty α]
 
-/-- If `S` lies in the window `{a + j | j < c}`, the minimal dynamical covers for agreement on `S`
-grow at most like `card α ^ (n + c)`. -/
+/-- If `S` lies in the window `{j + a | j < c}`, the minimal dynamical covers for agreement on `S`
+over `n` steps have at most `card α ^ (n + c)` points. -/
 private lemma coverMincard_shift_le {S : Set G} {a : G} {c : ℕ}
     (hS : S ⊆ (fun j : ℕ ↦ (j : G) + a) '' Iio c) (n : ℕ) :
     (coverMincard (shift (1 : G)) univ (agreeOn S : SetRel (G → α) (G → α)) n : ℝ≥0∞) ≤

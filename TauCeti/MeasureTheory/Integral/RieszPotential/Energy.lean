@@ -8,10 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Mutual Riesz energies
@@ -108,32 +105,23 @@ theorem rieszMutualEnergy_mono (α : ℝ) {μ₁ μ₂ ν₁ ν₂ : Measure E}
     rieszMutualEnergy α μ₁ ν₁ ≤ rieszMutualEnergy α μ₂ ν₂ :=
   lintegral_mono' hμ fun _ ↦ lintegral_mono' hν le_rfl
 
-private theorem measurable_rieszMutualEnergy_kernel [OpensMeasurableSpace E]
-    [SecondCountableTopology E] (α : ℝ) :
-    Measurable (Function.uncurry fun x y : E ↦ ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ))) := by
-  have h_edist : Measurable (fun p : E × E ↦ edist p.1 p.2) := measurable_edist
-  convert h_edist.pow_const (α - (finrank ℝ E : ℝ)) using 1
-  ext ⟨x, y⟩
-  simp only [Function.uncurry_apply_pair, eDist_eq_eNorm_sub]
-
 /-- Mutual energy is symmetric for s-finite measures on a second-countable space with a
 Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
 theorem rieszMutualEnergy_comm [OpensMeasurableSpace E] [SecondCountableTopology E]
     (α : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
     rieszMutualEnergy α μ ν = rieszMutualEnergy α ν μ := by
-  rw [rieszMutualEnergy_def, rieszMutualEnergy_def]
-  exact (lintegral_lintegral_swap (measurable_rieszMutualEnergy_kernel α).aemeasurable).trans
-    (by simp only [eNorm_sub_rev])
+  simpa only [rieszMutualEnergy_eq_lintegral_rieszPotential] using
+    lintegral_rieszPotential_comm α μ ν
 
-/-- Mutual energy is additive in its right measure, provided `ν₁` is s-finite and `E` is
-second-countable with a Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
+/-- Mutual energy is additive in its right measure, provided `E` has a Borel-compatible σ-algebra
+(`OpensMeasurableSpace`). -/
 @[simp]
-theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] [SecondCountableTopology E]
-    (α : ℝ) (μ ν₁ ν₂ : Measure E) [SFinite ν₁] :
+theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] (α : ℝ) (μ ν₁ ν₂ : Measure E) :
     rieszMutualEnergy α μ (ν₁ + ν₂) =
       rieszMutualEnergy α μ ν₁ + rieszMutualEnergy α μ ν₂ := by
-  simp only [rieszMutualEnergy, lintegral_add_measure]
-  exact lintegral_add_left ((measurable_rieszMutualEnergy_kernel α).lintegral_prod_right') _
+  simp only [rieszMutualEnergy_eq_lintegral_rieszPotential]
+  rw [← lintegral_add_left (measurable_rieszPotential aemeasurable_const)]
+  simp only [rieszPotential_def, lintegral_add_measure]
 
 /-- The mutual energy of a measure with itself is its Riesz `(n - α)`-energy. -/
 theorem rieszMutualEnergy_self (α : ℝ) (μ : Measure E) :

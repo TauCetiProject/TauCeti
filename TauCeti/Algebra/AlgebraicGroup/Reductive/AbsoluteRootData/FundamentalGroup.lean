@@ -43,6 +43,8 @@ In contrast, the Galois modules `X_*(T)` and `X_*(T')` need not be isomorphic.
 
 * `TauCeti.AbsoluteRootData.fundamentalGroupRepresentation_eq_galoisAction`: the Galois action on
   the based root datum induces the same action on `π₁(G)` as that on the cocharacters of the torus.
+* `TauCeti.AbsoluteRootData.fundamentalGroupRepresentation_basedGaloisAction_comp`: the same for the
+  action through based automorphisms, restricted along a homomorphism to the absolute Galois group.
 * `TauCeti.AbsoluteRootData.IsConjugation.fundamentalGroupEquiv_eq`: every conjugation of maximal
   tori induces the canonical isomorphism.
 * `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_fundamentalGroupRepresentation`: the canonical
@@ -115,6 +117,18 @@ theorem fundamentalGroupRepresentation_eq_galoisAction :
   obtain ⟨w, hw, h⟩ := D.exists_weylGroup_mul_eq_galoisAction σ
   rw [← h, mul_inv_rev, mul_inv_cancel_left]
   exact inv_mem hw
+
+/-- **The Galois action on `π₁(G)` in terms of the based root datum**, restricted along a
+homomorphism `f` to the absolute Galois group: the action through based automorphisms, from which
+the action on the dual group is constructed, induces the Galois action on `π₁(G)`. -/
+theorem fundamentalGroupRepresentation_basedGaloisAction_comp {W : Type*} [Monoid W]
+    (f : W →* Field.absoluteGaloisGroup k) :
+    D.rootDatum.fundamentalGroupRepresentation
+        (D.base.basedAut.subtype.comp (D.basedGaloisAction.comp f)) =
+      D.fundamentalGroupRepresentation.comp f := by
+  rw [fundamentalGroupRepresentation_eq_galoisAction,
+    ← RootPairing.fundamentalGroupRepresentation_comp]
+  exact congrArg _ (MonoidHom.ext fun w ↦ D.coe_basedGaloisAction_apply (f w))
 
 /-- A Galois automorphism which acts trivially on the based root datum acts trivially on the
 algebraic fundamental group. -/

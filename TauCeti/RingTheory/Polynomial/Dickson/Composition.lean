@@ -26,6 +26,8 @@ This too comes from an identity of Lucas sequences, `TauCeti.two_mul_lucasU_succ
 * `Polynomial.dickson_one_comp_dickson_one`: `D_m(D_n(X, a), a ^ n) = D_{mn}(X, a)`.
 * `Polynomial.derivative_dickson_one_add_one`: the derivative of `D_{n + 1}(X, a)` is
   `(n + 1) E_n(X, a)`, for the Dickson polynomial `E_n(X, a) = dickson 2 a n` of the second kind.
+* `Polynomial.derivative_dickson_one_eq_zero`: the derivative of `D_n(X, a)` vanishes if `n = 0` in
+  the coefficient ring.
 
 ## References
 
@@ -71,5 +73,14 @@ theorem derivative_dickson_one_add_one (a : R) (n : ℕ) :
     push_cast
     rw [dickson_add_two 2 a n] at h ⊢
     linear_combination -h
+
+/-- If `n` is zero in the coefficient ring, the derivative of the Dickson polynomial `D_n(X, a)` of
+the first kind vanishes. -/
+theorem derivative_dickson_one_eq_zero (a : R) {n : ℕ} (hn : (n : R) = 0) :
+    derivative (dickson 1 a n) = 0 := by
+  rcases n with _ | n
+  · rw [dickson_zero]
+    simp
+  · rw [derivative_dickson_one_add_one, ← Nat.cast_add_one, ← C_eq_natCast, hn, C_0, zero_mul]
 
 end Polynomial

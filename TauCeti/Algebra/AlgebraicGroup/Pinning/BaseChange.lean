@@ -72,6 +72,8 @@ a base change transported along an isomorphism from its torus, Borel subgroup an
 * `TauCeti.Pinning.baseChange`: the base change of a pinning, with simple roots those of the
   original pinning (`TauCeti.Pinning.isSimpleRoot_baseChange_iff`).
 * `TauCeti.Pinning.baseChange_rootVector`: its root vectors are the scalar extensions `1 ⊗ X_α`.
+* `TauCeti.Pinning.baseChange_injective`: a pinning is determined by its base change along an
+  injective map.
 * `TauCeti.Pinning.comapOfIso_baseChange_self`, `TauCeti.Pinning.baseChange_baseChange` and
   `TauCeti.Pinning.baseChange_comapOfIso`: the laws for the identity, for composites and for
   transport along isomorphisms.
@@ -100,7 +102,6 @@ noncomputable section
 
 variable {R : Type u} {K : Type v} [CommRing R] [CommRing K] [Algebra R K]
   {H : CommHopfAlgCat.{u} R} {H' : CommHopfAlgCat.{v} K}
-  [Algebra.FiniteType R H] [Algebra.FiniteType K H']
   [Algebra.Smooth R H] [Algebra.Smooth K H']
   [ConnectedSpace (PrimeSpectrum R)] [ConnectedSpace (PrimeSpectrum K)]
   {r s : ℕ} (P : Pinning R H r) (Q : Pinning K H' s)
@@ -142,12 +143,12 @@ end Pinning
 
 end RootSpaceComparison
 
-variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {r : ℕ}
 
 namespace SplitMaximalTorus
 
 variable (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 open _root_.TauCeti.CommHopfAlgCat in
 /-- **Positive roots are invariant under base change along an injective map** `R → S`: a
@@ -193,7 +194,7 @@ namespace SplitMaximalTorus
 
 variable (S : Type u) [CommRing S] [Algebra R S] [Nontrivial S]
   [PreconnectedSpace (PrimeSpectrum R)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 open _root_.TauCeti.CommHopfAlgCat in
 /-- **Over a base with connected spectrum, positive roots are invariant under base change to every
@@ -319,6 +320,27 @@ theorem baseChange_rootVector (P : Pinning R H r)
         (1 ⊗ₜ P.rootVector ⟨α.val, (P.isSimpleRoot_baseChange_iff S _).mp α.property⟩) := by
   rw [rootVector_def, coe_baseChange_rootSpaceEquiv_apply]
 
+/-- **A pinning is determined by its base change along an injective map** `R → S`. -/
+theorem baseChange_injective [FaithfulSMul R S] :
+    Function.Injective (baseChange S : Pinning R H r → _) := fun P Q h ↦ by
+  have hS := FaithfulSMul.algebraMap_injective R S
+  refine ext_rootVector (SplitMaximalTorus.ext (_root_.CommHopfAlgCat.hom_ext
+    (BialgHom.monoidAlgebraBaseChange_injective hS ?_))) ?_ fun α hP hQ ↦ ?_
+  · simpa only [baseChange_torus, SplitMaximalTorus.hom_baseChange_coordinateMap] using
+      congrArg (fun P ↦ P.torus.coordinateMap.hom) h
+  · have hB := congrArg borel h
+    rw [baseChange_borel, baseChange_borel] at hB
+    have := P.isBorel.smooth
+    have := Q.isBorel.smooth
+    have : Module.Flat R (CommHopfAlgCat.quotient H P.borel) := Algebra.Smooth.flat R _
+    have : Module.Flat R (CommHopfAlgCat.quotient H Q.borel) := Algebra.Smooth.flat R _
+    exact le_antisymm ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hS).mp hB.le)
+      ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hS).mp hB.ge)
+  · have hv := rootVector_congr h α ((P.isSimpleRoot_baseChange_iff S α).mpr hP)
+      ((Q.isSimpleRoot_baseChange_iff S α).mpr hQ)
+    rw [baseChange_rootVector, baseChange_rootVector] at hv
+    exact Module.Flat.tensorProduct_mk_injective R _ S (LinearEquiv.injective _ hv)
+
 /-- **Base change of a pinning identifies root spaces geometrically**: the comparison
 `TauCeti.Pinning.rootSpaceBaseChangeEquiv` of a simple root space of `P`, extended to `S`, with the
 simple root space of `P.baseChange S` at the same root is the comparison of root spaces induced by
@@ -380,8 +402,8 @@ theorem baseChange_baseChange (S' : Type u) [CommRing S'] [Algebra R S'] [Algebr
 `e : S ⊗[R] H ≅ L` and a pinning `Q` of `L`, the base change of `P` transported along `e` is `Q`
 once the transported torus and Borel subgroup are those of `Q` and the differential of `e⁻¹` sends
 each extended root vector `1 ⊗ X_α` of `P` to the root vector of `Q` at the same simple root. -/
-theorem comapOfIso_baseChange_eq {L : CommHopfAlgCat.{u} S} [Algebra.FiniteType S L]
-    [Algebra.Smooth S L] (P : Pinning R H r) (Q : Pinning S L r)
+theorem comapOfIso_baseChange_eq {L : CommHopfAlgCat.{u} S} [Algebra.Smooth S L]
+    (P : Pinning R H r) (Q : Pinning S L r)
     (e : CommHopfAlgCat.baseChange (K := S) H ≅ L)
     (htorus : (P.torus.baseChange S).comapOfIso e.symm = Q.torus)
     (hborel : (CommHopfAlgCat.baseChangeHopfIdeal (K := S) P.borel).map e.hom.hom = Q.borel)
@@ -400,12 +422,12 @@ theorem comapOfIso_baseChange_eq {L : CommHopfAlgCat.{u} S} [Algebra.FiniteType 
 
 -- A pinning over `ℤ`, for instance of a Chevalley group, base-changes to every field, including
 -- those of positive characteristic, although `ℤ → 𝔽_p` is not injective.
-noncomputable example {H : CommHopfAlgCat.{0} ℤ} [Algebra.FiniteType ℤ H] [Algebra.Smooth ℤ H]
+noncomputable example {H : CommHopfAlgCat.{0} ℤ} [Algebra.Smooth ℤ H]
     (P : Pinning ℤ H r) (K : Type) [Field K] :
     Pinning K (CommHopfAlgCat.baseChange (K := K) H) r :=
   P.baseChange K
 
-variable {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L] [Algebra.Smooth R L]
+variable {L : CommHopfAlgCat.{u} R} [Algebra.Smooth R L]
 
 /-- **Base change of pinnings commutes with transport along isomorphisms**: base-changing the
 transport of `P` along `e : H ≅ L` gives the transport of the base change of `P` along the base

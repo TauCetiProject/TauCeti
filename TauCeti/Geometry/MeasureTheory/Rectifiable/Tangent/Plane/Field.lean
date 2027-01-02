@@ -126,6 +126,7 @@ theorem ae_eq (hT₁ : IsTangentPlaneField k S T₁) (hT₂ : IsTangentPlaneFiel
     ∀ᵐ x ∂μHE[k], x ∈ S → T₁ x = T₂ x :=
   (hT₁.ae_eq_of_mem_inter hT₂ hS hSm hSm).mono fun _ h hx ↦ h hx hx
 
+omit [FiniteDimensional ℝ E] in
 /-- Almost everywhere on `S`, a tangent plane field takes `k`-dimensional values. -/
 theorem ae_finrank_eq (hT : IsTangentPlaneField k S T) (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) : ∀ᵐ x ∂μHE[k], x ∈ S → finrank ℝ (T x) = k :=

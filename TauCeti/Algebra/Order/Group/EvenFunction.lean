@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Algebra.Order.Group.Abs
 
 /-!
-# Odd functions on a linearly ordered group
+# Even and odd functions on a linearly ordered group
+
+An even function takes the same value at `|x|` as at `x` (`Function.Even.apply_abs`).
 
 Two odd functions on a linearly ordered additive group agree at `x` as soon as they agree at
 `|x|` (when `0 < |x|`): an identity between odd functions reduces to positive arguments.
@@ -18,6 +20,12 @@ Two odd functions on a linearly ordered additive group agree at `x` as soon as t
 public section
 
 namespace Function
+
+/-- An even function takes the same value at `|x|` as at `x`. -/
+theorem Even.apply_abs {α β : Type*} [AddGroup α] [LinearOrder α] {f : α → β} (hf : f.Even)
+    (x : α) : f |x| = f x := by
+  rcases abs_choice x with h | h <;> rw [h]
+  exact hf.eq x
 
 variable {α β : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
   [AddCommGroup β] [HasUniqueDiv β]
