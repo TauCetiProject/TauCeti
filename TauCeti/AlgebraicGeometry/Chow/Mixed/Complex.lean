@@ -36,7 +36,8 @@ the direct sum of the groups of bidegree `(n, m)` with `n + m = N`, and its diff
   axis, given in each degree by the pullbacks `Chow.cubicalToMixed` and `Chow.simplicialToMixed`
   along the projections from the `0`-simplex and from the `0`-cube;
 * `Chow.map_comp_cubicalAxisι` and `Chow.map_comp_simplicialAxisι`: criteria for morphisms to
-  commute with these inclusions;
+  commute with these inclusions, whose hypotheses follow from `Chow.comp_cubicalToMixed_of_coe` and
+  `Chow.map_comp_simplicialToMixedColumn`;
 * `Chow.isIso_cubicalToMixed` and `Chow.isIso_simplicialToMixedColumn`: the cubical cycles are the
   mixed cycles of simplex degree `0`, and Bloch's cycle complex is the column `0` of the bicomplex;
 * `Chow.cubicalAxisι_f_zero_eq_simplicialAxisι_f_zero`: the two axes agree in degree zero.
@@ -313,6 +314,26 @@ lemma coe_cubicalToMixed_f_apply [IsLocallyNoetherian X] (α : cubicalCycles X j
     (hface := fun i ε _ hα ↦ cubicalFace_mem_mixedCycles k i ε hα)
     (hdegen := fun i _ hα ↦ cubicalCyclesDegen_mem_mixedCycles i hα)
     (cubicalCycleModulePullback k (𝔸(ULift.{u} (Fin 0); X) ↘ X) 0 rfl) _ n α
+
+variable {k} in
+/-- A morphism `ψ` of cubical cycles and a morphism `φ` of the mixed cycles of simplex degree `0`
+commute with `Chow.cubicalToMixed` if `φ` sends the pullback of a cubical cycle `α` to the cubes
+over the `0`-simplex to the pullback of `ψ α`, as cycles. -/
+lemma comp_cubicalToMixed_of_coe {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] {j' : ℤ}
+    [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+    {ψ : cubicalCycleModule k X j ⟶ cubicalCycleModule k Y j'}
+    {φ : mixedCubicalCycleModule k X j 0 ⟶ mixedCubicalCycleModule k Y j' 0}
+    (w : ∀ (n : ℕ) (α : cubicalCycles X j n) (β : mixedCycles X j n 0),
+      β.val.val = AlgebraicCycle.pullback (AffineSpace.map _ (𝔸(ULift.{u} (Fin 0); X) ↘ X)) α.val →
+      (φ.f n β : mixedCycles Y j' n 0).val.val = AlgebraicCycle.pullback
+        (AffineSpace.map _ (𝔸(ULift.{u} (Fin 0); Y) ↘ Y)) (ψ.f n α : cubicalCycles Y j' n).val) :
+    ψ ≫ cubicalToMixed k Y j' = cubicalToMixed k X j ≫ φ :=
+  -- The cubes are the cubical and the mixed cycles by definition, and composites evaluate by
+  -- definition (`CubicalModule.comp_f`), so the evaluations are composed as terms.
+  CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ mixedCycles_ext <|
+    (coe_cubicalToMixed_f_apply k (ψ.f n α)).trans
+      (w n α ((cubicalToMixed k X j).f n α) (coe_cubicalToMixed_f_apply k α)).symm
 
 /-- Followed by the inclusion of the mixed cycles into the cubical cycles over the `0`-simplex,
 `Chow.cubicalToMixed` is the pullback of cubical cycles. -/

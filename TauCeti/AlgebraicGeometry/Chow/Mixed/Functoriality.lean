@@ -146,8 +146,8 @@ def mixedCycleModulePullback (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))] (e
   haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   haveI := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
   -- The components of `mixedCubicalCycleModulePullback` are the pullbacks of mixed cycles by
-  -- definition (`mixedCubicalCycleModulePullback_f_apply`), so the identities of mixed cycles apply.
-  -- They are given as terms because `simp` does not see that the cubes are the mixed cycles.
+  -- definition (`mixedCubicalCycleModulePullback_f_apply`), so the identities of mixed cycles
+  -- apply. They are given as terms because `simp` does not see that the cubes are the mixed cycles.
   SimplicialObject.homOfFaceDegeneracy (mixedCubicalCycleModulePullback k f e h)
     (fun i ↦ mixedCycleModule_δ_comp i fun _ ↦ mixedCyclesPullback_mixedSimplexFace k f e h i)
     (fun i ↦ mixedCycleModule_σ_comp i fun _ ↦ mixedCyclesPullback_mixedSimplexDegen k f e h i)
@@ -368,21 +368,6 @@ end Pushforward
 
 section Axes
 
-variable {k} in
-/-- A morphism of cubical cycles and one of mixed cycles are compatible with `Chow.cubicalToMixed`
-if they are on the underlying cycles. -/
-private lemma comp_cubicalToMixed [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
-    {ψ : cubicalCycleModule k X j ⟶ cubicalCycleModule k Y j'}
-    {φ : mixedCubicalCycleModule k X j 0 ⟶ mixedCubicalCycleModule k Y j' 0}
-    (w : ∀ (n : ℕ) (α : cubicalCycles X j n) (β : mixedCycles X j n 0),
-      β.val.val = AlgebraicCycle.pullback (AffineSpace.map _ (𝔸(ULift.{u} (Fin 0); X) ↘ X)) α.val →
-      (φ.f n β : mixedCycles Y j' n 0).val.val = AlgebraicCycle.pullback
-        (AffineSpace.map _ (𝔸(ULift.{u} (Fin 0); Y) ↘ Y)) (ψ.f n α : cubicalCycles Y j' n).val) :
-    ψ ≫ cubicalToMixed k Y j' = cubicalToMixed k X j ≫ φ :=
-  CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ mixedCycles_ext <|
-    (coe_cubicalToMixed_f_apply k (ψ.f n α)).trans
-      (w n α ((cubicalToMixed k X j).f n α) (coe_cubicalToMixed_f_apply k α)).symm
-
 /-- The identification of cubical cycles with the mixed cycles of simplex degree `0` commutes with
 flat pullback. -/
 @[reassoc]
@@ -392,7 +377,7 @@ theorem cubicalCycleModulePullback_comp_cubicalToMixed (f : Y ⟶ X) [Flat f]
       cubicalToMixed k X j ≫ mixedCubicalCycleModulePullback k f e h 0 := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
-  refine comp_cubicalToMixed fun n α β hβ ↦ ?_
+  refine comp_cubicalToMixed_of_coe fun n α β hβ ↦ ?_
   refine (congrArg (fun γ : mixedCycles Y j' n 0 ↦ γ.val.val)
     (mixedCubicalCycleModulePullback_f_apply k f e h β)).trans ?_
   rw [coe_mixedCyclesPullback, hβ, coe_cubicalCycleModulePullback_f_apply,
@@ -408,7 +393,7 @@ theorem cubicalCycleModuleMap_comp_cubicalToMixed (f : X ⟶ Y) [IsProper f] :
       cubicalToMixed k X j ≫ mixedCubicalCycleModuleMap k f j 0 := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
-  refine comp_cubicalToMixed fun n α β hβ ↦ ?_
+  refine comp_cubicalToMixed_of_coe fun n α β hβ ↦ ?_
   refine (congrArg (fun γ : mixedCycles Y j n 0 ↦ γ.val.val)
     (mixedCubicalCycleModuleMap_f_apply k f β)).trans ?_
   rw [coe_mixedCyclesMap, hβ, cubicalCycleModuleMap_f_apply, coe_cubicalCyclesMap]
