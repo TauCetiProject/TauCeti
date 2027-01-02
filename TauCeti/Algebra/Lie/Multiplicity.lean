@@ -302,7 +302,7 @@ theorem isotypicMultiplicity_prod (N : Type w₃) [AddCommGroup N] [Module K N] 
     (hN : FiniteDimensional K (S →ₗ⁅K,L⁆ N)) :
     isotypicMultiplicity K L (M × N) S =
       isotypicMultiplicity K L M S + isotypicMultiplicity K L N S := by
-  rw [isotypicMultiplicity_def, ← (TauCeti.LieModuleHom.prodEquiv K L M N S).finrank_eq,
+  rw [isotypicMultiplicity_def, ← (LieModuleHom.prodEquiv K L M N S).finrank_eq,
     Module.finrank_prod, isotypicMultiplicity_def, isotypicMultiplicity_def]
 
 /-- **An irreducible module occurs in itself with multiplicity one.** -/
