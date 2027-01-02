@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
+import Mathlib.CategoryTheory.LiftingProperties.Limits
 import Mathlib.CategoryTheory.MorphismProperty.RetractArgument
 import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
 
@@ -120,6 +121,15 @@ theorem isWeakHomotopyEquivalence_of_rlp_monomorphisms {p : X ⟶ Y}
     (hp : (monomorphisms SSet.{u}).rlp p) : IsWeakHomotopyEquivalence p := by
   obtain ⟨g, ⟨H₁⟩, ⟨H₂⟩⟩ := exists_homotopy_inverse_of_rlp_monomorphisms hp
   exact .of_homotopy p H₁ H₂
+
+/-- A product of trivial fibrations is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_piMap_of_rlp_monomorphisms {ι : Type*} {A B : ι → SSet.{u}}
+    [HasProduct A] [HasProduct B] {f : ∀ i, A i ⟶ B i}
+    (hf : ∀ i, (monomorphisms SSet.{u}).rlp (f i)) :
+    IsWeakHomotopyEquivalence (Limits.Pi.map f) :=
+  isWeakHomotopyEquivalence_of_rlp_monomorphisms fun _ _ j hj ↦ by
+    have (i : ι) : HasLiftingProperty j (f i) := hf i j hj
+    infer_instance
 
 /-- A Kan fibration whose target is a Kan complex has the right lifting property with respect to
 all monomorphisms (it is a trivial fibration) exactly when it is a weak homotopy equivalence. -/
