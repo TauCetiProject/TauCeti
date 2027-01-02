@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Basic
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -23,18 +22,22 @@ import TauCeti.Topology.Maps.IsEmbedding
 # Local charts of a singular reduced space
 
 Let a Lie group `G` act smoothly and properly on a manifold `M`, preserving a closed two-form `σ`
-with a coadjoint-equivariant moment map `μ : M → 𝔤*`, and let `p ∈ M` be a point at which `σ` is
-nondegenerate, with stabilizer `K = G_p` and moment value `ν = μ(p)` fixed by the coadjoint action
-of `G`, for instance `ν = 0`. The singular reduced space at `ν` is the orbit space `μ⁻¹(ν) / G`,
-here the orbit space of the preimage `μ⁻¹(O)` of the coadjoint orbit `O = {ν}`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitPreimageSubMulAction`). It is in general not
-a manifold. This file shows, under the hypotheses of the Marle–Guillemin–Sternberg normal form
-at `p` (an adapted symplectic splitting of `T_pM` with complements `𝔪` and `𝔮` in the Lie
-algebra, and the conditions on the moment map of the local model), that near the orbit of `p` it
-is modelled on the reduced space of the symplectic slice: a neighbourhood of `G · p` in
-`μ⁻¹(ν) / G` is homeomorphic to a neighbourhood of the origin in `μ_V⁻¹(0) / K`, where `V` is
-the symplectic slice at `p` and `μ_V` the quadratic moment map of the linear action of `K` on it
+with a coadjoint-equivariant moment map `μ : M → 𝔤*`, let `O ⊆ 𝔤*` be a coadjoint orbit, and let
+`p ∈ μ⁻¹(O)` be a point at which `σ` is nondegenerate, with stabilizer `K = G_p` and moment value
+`ν = μ(p)`. The singular reduced space at `O` is the orbit space `μ⁻¹(O) / G` of the preimage of
+`O` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitPreimageSubMulAction`); when `ν` is fixed
+by the coadjoint action, for instance `ν = 0`, then `O = {ν}` and this is `μ⁻¹(ν) / G`. It is in
+general not a manifold. This file shows, under the hypotheses of the Marle–Guillemin–Sternberg
+normal form at `p` (an adapted symplectic splitting of `T_pM` with complements `𝔪` and `𝔮` in the
+Lie algebra, and the conditions on the moment map of the local model), and assuming that the orbit
+map `[g] ↦ Ad*_g ν` of `G ⧸ G_ν` is a topological embedding, that near the orbit of `p` it is
+modelled on the reduced space of the symplectic slice: a neighbourhood of `G · p` in `μ⁻¹(O) / G`
+is homeomorphic to a neighbourhood of the origin in `μ_V⁻¹(0) / K`, where `V` is the symplectic
+slice at `p` and `μ_V` the quadratic moment map of the linear action of `K` on it
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`).
+The orbit map is an embedding for instance when `ν` is fixed by the coadjoint action, as `O` is
+then a point, and when `O` is locally closed in `𝔤*` and `G` is σ-compact
+(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`).
 The homeomorphism sends `G · p` to `K · 0` and preserves orbit types: if `G · x` goes to `K · v`,
 then the stabilizer `G_x` is conjugate in `G` to the stabilizer `K_v`. So `G_x` and `K_v` have the
 same conjugacy class in `G`, and a `G`-orbit-type stratum of the reduced space is carried into a
@@ -45,43 +48,30 @@ union of `K`-orbit-type strata of the model.
 `G`-invariant open neighbourhood `U` of `p` is carried by a `G`-equivariant diffeomorphism `Φ` onto
 an open subset of the local model `Y = G ×_K (𝔪* × V)`, intertwining `μ` with the moment map `μ_Y`
 of the model. At a coadjoint-fixed value the level of `μ_Y` is `G ×_K ({0} × μ_V⁻¹(0))`
-(`TauCeti.CotangentBundle.balancedProductInducedMomentMap_eq_iff`). The orbit space `Y / G` is
+(`TauCeti.CotangentBundle.balancedProductInducedMomentMap_eq_iff`). In general, when the orbit map
+of `ν` is an embedding, `μ_Y` takes its values in `O` near the zero section exactly on
+`G ×_K ({0} × μ_V⁻¹(0))`
+(`TauCeti.CotangentBundle.`
+`exists_isOpen_forall_balancedProductInducedMomentMap_mem_range_orbitMap_iff_of_isEmbedding`),
+so `U` can be shrunk until `Φ` carries `μ⁻¹(O) ∩ U` into this set. The orbit space `Y / G` is
 `(𝔪* × V) / K` (`TauCeti.BalancedProduct.orbitRelQuotientHomeomorphRightTranslation`), and
 `v ↦ (0, v)` embeds `μ_V⁻¹(0) / K` into it (`MulActionHom.isEmbedding_orbitRelQuotientMap`). So
-`[v] ↦ G · [1, 0, v]` embeds `μ_V⁻¹(0) / K` into `Y / G`, with image the orbits in the level of
-`μ_Y`. The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth and `K`-equivariant
-(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`,
+`[v] ↦ G · [1, 0, v]` embeds `μ_V⁻¹(0) / K` into `Y / G`, with image the orbits in
+`G ×_K ({0} × μ_V⁻¹(0))`. The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth and
+`K`-equivariant (`TauCeti.CotangentBundle.contMDiff_mk_one_zero`,
 `TauCeti.BalancedProduct.mk_toRightTranslation_one_zero_smul`).
 
-**The chart.** The `G`-invariant set `μ⁻¹(ν) ∩ U` maps into `Y / G` by `x ↦ G · Φ(x)`. This induces
-an embedding of `(μ⁻¹(ν) ∩ U) / G` (`MulActionHom.isEmbedding_orbitRelQuotientMap`), whose image is
+**The chart.** The `G`-invariant set `μ⁻¹(O) ∩ U` maps into `Y / G` by `x ↦ G · Φ(x)`. This induces
+an embedding of `(μ⁻¹(O) ∩ U) / G` (`MulActionHom.isEmbedding_orbitRelQuotientMap`), whose image is
 the part of the image of `μ_V⁻¹(0) / K` lying in the open set of orbits meeting `Φ(U)`. The two
-embeddings therefore differ by an open embedding of `(μ⁻¹(ν) ∩ U) / G` into `μ_V⁻¹(0) / K`
-(`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`), and `(μ⁻¹(ν) ∩ U) / G` is an open subset of
-`μ⁻¹(ν) / G` (`MulActionHom.isOpenEmbedding_orbitRelQuotientMap`). Composing the inverse of the
+embeddings therefore differ by an open embedding of `(μ⁻¹(O) ∩ U) / G` into `μ_V⁻¹(0) / K`
+(`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`), and `(μ⁻¹(O) ∩ U) / G` is an open subset of
+`μ⁻¹(O) / G` (`MulActionHom.isOpenEmbedding_orbitRelQuotientMap`). Composing the inverse of the
 second with the first gives the chart.
 
 **Orbit types.** `Φ` is injective and equivariant on `U`, so it preserves stabilizers
 (`TauCeti.MulAction.stabilizer_eq_of_injective`), and the stabilizer of `[1, 0, v]` in `G` is that
 of `(0, v)`, hence of `v`, in `K` (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`).
-
-## At an embedded coadjoint orbit
-
-When `ν` is not fixed by the coadjoint action, the reduced space is `μ⁻¹(O) / G` for the coadjoint
-orbit `O` of `ν`. If `O` is locally closed in `𝔤*`, `G` is σ-compact and the model is chosen with
-`R` vanishing on the complement `𝔮` (with `𝔤_ν + 𝔮 = 𝔤`), the normal form can be restricted so
-that it carries `μ⁻¹(O)` onto the same set `G ×_K ({0} × μ_V⁻¹(0))` of the model
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_apply_mem_range_orbitMap_iff`). The chart
-construction above only uses this description of the points of `μ⁻¹(O)` in the source of `Φ`.
-
-More generally the normal form can be so restricted, with no condition on `R`, as soon as the orbit
-map `[g] ↦ Ad*_g ν` of `G ⧸ G_ν` is a topological embedding. So the chart of `μ⁻¹(O) / G` at
-`G · p`, with values in the same reduced space `μ_V⁻¹(0) / K` of the slice and again preserving
-orbit types, exists for every embedded coadjoint orbit `O`
-(`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`).
-This covers both cases above: the orbit map of a fixed value is that of a point, and that of a
-locally closed orbit of a σ-compact group is an embedding
-(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`).
 
 ## Main results
 

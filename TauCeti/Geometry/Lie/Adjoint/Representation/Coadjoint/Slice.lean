@@ -54,7 +54,9 @@ nothing.
 This is the input for the local model of a Hamiltonian action near a point whose moment value is
 not fixed by the coadjoint action: there the moment map of the Marle–Guillemin–Sternberg model
 takes the values `Ad*_g (ν + λ)` with `λ` small in `𝔮⁰`, and such a value lies on `O` exactly when
-`λ = 0` (see `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.OrbitPreimage`).
+`λ = 0`. The local model proves this directly for every embedded orbit, with no condition on `𝔮`
+(`TauCeti.CotangentBundle.eventually_localModelMap_eq_of_mem_range_orbitMap`, in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level`).
 
 ## Main results
 

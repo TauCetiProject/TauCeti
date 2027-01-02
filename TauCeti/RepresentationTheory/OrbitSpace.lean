@@ -13,6 +13,7 @@ public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.RepresentationTheory.Stabilizer
 import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # The orbit space of a representation
@@ -38,12 +39,12 @@ orbit-space topology for that action with hypotheses on `ρ` itself.
   and `MulAction.isProperMap_quotientMk_of_compactSpace`. If moreover `V` is Hausdorff, the action
   is proper, so the orbit space is Hausdorff (`Representation.t2Space_quotient_orbitRel`).
 
-For the orbit map `[g] ↦ ρ g v` of `G ⧸ G_v` (`Representation.orbitMap`), being a topological
-embedding depends only on the orbit of `v` (`Representation.isEmbedding_orbitMap_of_mem_range`).
-
 These are the facts behind the identification of the adjoint orbit space of a compact Lie group
 with the quotient of the Lie algebra of a maximal torus by the Weyl group, in
 `TauCeti.Geometry.Lie.Subgroup.Weyl.OrbitSpace`.
+
+For the orbit map `[g] ↦ ρ g v` of `G ⧸ G_v` (`Representation.orbitMap`), being a topological
+embedding depends only on the orbit of `v` (`Representation.isEmbedding_orbitMap_of_mem_range`).
 
 ## References
 
@@ -158,22 +159,18 @@ theorem isEmbedding_orbitMap_of_mem_range [TopologicalSpace G] [ContinuousMul G]
   induction x using QuotientGroup.induction_on with | H g =>
   rw [orbitMap_mk]
   let φ : G ⧸ ρ.stabilizer (ρ g v) ≃ₜ G ⧸ ρ.stabilizer v :=
-    { toFun := Quotient.map' (· * g) fun a b hab ↦ by
-        rw [QuotientGroup.leftRel_apply, mem_stabilizer] at hab ⊢
-        simpa [mul_assoc] using congrArg (ρ g⁻¹) hab
-      invFun := Quotient.map' (· * g⁻¹) fun a b hab ↦ by
-        rw [QuotientGroup.leftRel_apply, mem_stabilizer] at hab ⊢
-        simpa [mul_assoc] using congrArg (ρ g) hab
-      left_inv := fun q ↦ by
-        induction q using QuotientGroup.induction_on with | H a => simp [Quotient.map'_mk'']
-      right_inv := fun q ↦ by
-        induction q using QuotientGroup.induction_on with | H a => simp [Quotient.map'_mk'']
-      continuous_toFun := (continuous_mul_const g).quotient_map' _
-      continuous_invFun := (continuous_mul_const g⁻¹).quotient_map' _ }
+    Homeomorph.Quotient.congr (Homeomorph.mulRight g) fun a b ↦ by
+      rw [Homeomorph.coe_mulRight, QuotientGroup.leftRel_apply, QuotientGroup.leftRel_apply,
+        mem_stabilizer, mem_stabilizer]
+      exact ⟨fun hab ↦ by simpa [mul_assoc] using congrArg (ρ g⁻¹) hab,
+        fun hab ↦ by simpa [mul_assoc] using congrArg (ρ g) hab⟩
   convert hv.comp φ.isEmbedding using 1
   ext q
-  induction q using QuotientGroup.induction_on with | H a =>
-  simp [φ, Quotient.map'_mk'']
+  induction q using Quotient.ind with | _ a =>
+  rw [Function.comp_apply, Homeomorph.Quotient.congr_mk, Homeomorph.coe_mulRight]
+  have h := ρ.orbitMap_mk v (a * g)
+  rw [map_mul, mul_apply_eq_comp] at h
+  exact (ρ.orbitMap_mk (ρ g v) a).trans h.symm
 
 end Topology
 
