@@ -806,10 +806,9 @@ theorem embedding_flipPair_of_ne {φ : E →+* ℂ} {w : InfinitePlace E} (h : w
     (Φ.flipPair φ).embedding w = Φ.embedding w := by
   refine (Φ.flipPair φ).embedding_eq_iff.2 ⟨(mem_flipPair_of_ne ?_ ?_).2 (Φ.embedding_mem w),
     Φ.mk_embedding w⟩
-  all_goals
-    refine fun hφ ↦ h ?_
-    rw [← Φ.mk_embedding w, hφ]
-  rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
+  · exact fun hφ ↦ h (by rw [← hφ, mk_embedding])
+  · refine fun hφ ↦ h ?_
+    rw [← Φ.mk_embedding w, hφ, ← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
 
 /-- A finite product over the embeddings of `Φ` is the product, over the infinite places `w`, of
 the factors at the embeddings `Φ_w`. -/
