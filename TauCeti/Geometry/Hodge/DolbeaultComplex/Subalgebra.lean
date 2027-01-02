@@ -156,8 +156,10 @@ def restrictHom (f : DolbeaultComplex.Hom X.toDolbeaultComplex Y.toDolbeaultComp
   map_mem' hx := (T.mem_grading_iff ℬ).2 (f.map_mem ((S.mem_grading_iff 𝒜).1 hx))
   map_conj' x := Subtype.ext <| (congrArg f (X.coe_restrict_conj hconj hdel x)).trans <|
     (f.map_conj x).trans (Y.coe_restrict_conj hconj' hdel' ⟨f x, hf x x.property⟩).symm
-  map_del' x := Subtype.ext (f.map_del x)
-  map_delBar' x := Subtype.ext (f.map_delBar x)
+  map_del' x := Subtype.ext <| (congrArg f (X.coe_restrict_del hconj hdel x)).trans <|
+    (f.map_del x).trans (Y.coe_restrict_del hconj' hdel' ⟨f x, hf x x.property⟩).symm
+  map_delBar' x := Subtype.ext <| (congrArg f (X.coe_restrict_delBar hconj hdel x)).trans <|
+    (f.map_delBar x).trans (Y.coe_restrict_delBar hconj' hdel' ⟨f x, hf x x.property⟩).symm
 
 /-- The morphism induced between stable subalgebras acts as the ambient one. -/
 @[simp]

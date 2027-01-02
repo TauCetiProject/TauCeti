@@ -384,7 +384,11 @@ namespace SmoothForm
 
 section LogDeriv
 
-variable [IsManifold I ∞ M] {u v : M → ℂ}
+variable {u v : M → ℂ}
+
+section C1
+
+variable [IsManifold I 1 M]
 
 /-- The logarithmic derivative `dlog u = u⁻¹ du` of a nowhere vanishing smooth complex function, as
 a smooth `1`-form. -/
@@ -462,12 +466,17 @@ theorem mapCoeff_conj_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ :
     rw [coe_mapCoeff, RoughForm.mapCoeff_apply, coe_logNormSq, RoughForm.ofFunction_apply,
       ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, Complex.conj_ofReal]
 
+end C1
+
+section C2
+
+variable [IsManifold I 2 M]
+
 /-- The logarithmic derivative is closed. -/
 @[simp]
 theorem mextDerivₗ_mlogDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     mextDerivₗ I 1 (mlogDeriv u hu hu₀) = 0 :=
   Subtype.ext <| by
-    have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
     rw [mextDerivₗ_apply, coe_mlogDeriv, mextDeriv_mlogDeriv (hu.of_le (by simp)) hu₀,
       ZeroMemClass.coe_zero]
 
@@ -489,8 +498,13 @@ theorem mextDerivₗ_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : 
     rw [Function.comp_def] at h
     exact h
 
-variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+end C2
+
+section Pullback
+
+variable [IsManifold I 1 M]
+  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N]
   {f : N → M}
 
 /-- The pullback of `log |u|²` along `f` is `log |u ∘ f|²`. -/
@@ -511,6 +525,8 @@ theorem mpullback_mlogDeriv (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(�
     rw [mpullback_apply, coe_mlogDeriv, coe_mlogDeriv, mlogDeriv_apply, mlogDeriv_apply,
       mvfderiv_comp_apply x (hu.mdifferentiable (by simp) (f x)) (hf.mdifferentiable (by simp) x),
       Function.comp_apply]
+
+end Pullback
 
 end LogDeriv
 
@@ -587,12 +603,12 @@ a smooth real `1`-form: the imaginary part of the imaginary form `dlog u`, so th
 `u = exp (i f)` it is `df` (`ContMDiffMap.circleLogDeriv_circleExp`). -/
 def _root_.ContMDiffMap.circleLogDeriv (u : C^∞⟮I, M; 𝓡 1, Circle⟯) : SmoothForm I M ℝ 1 :=
   SmoothForm.mapCoeff Complex.imCLM
-    ⟨mlogDeriv I fun x ↦ (u x : ℂ), u.isSmoothForm_mlogDeriv_coe.mem_smoothBundleForms⟩
+    (SmoothForm.mlogDeriv (fun x ↦ (u x : ℂ)) u.contMDiff_coe_circle fun _ ↦ Circle.coe_ne_zero _)
 
 theorem _root_.ContMDiffMap.coe_circleLogDeriv (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
     (u.circleLogDeriv : RoughForm I M ℝ 1) =
-      RoughForm.mapCoeff Complex.imCLM (mlogDeriv I fun x ↦ (u x : ℂ)) :=
-  SmoothForm.coe_mapCoeff _ _
+      RoughForm.mapCoeff Complex.imCLM (mlogDeriv I fun x ↦ (u x : ℂ)) := by
+  rw [ContMDiffMap.circleLogDeriv, SmoothForm.coe_mapCoeff, SmoothForm.coe_mlogDeriv]
 
 theorem _root_.ContMDiffMap.circleLogDeriv_apply (u : C^∞⟮I, M; 𝓡 1, Circle⟯) (x : M)
     (v : Fin 1 → TangentSpace I x) :
@@ -634,7 +650,7 @@ theorem _root_.ContMDiffMap.circleLogDeriv_inv (u : C^∞⟮I, M; 𝓡 1, Circle
 theorem _root_.ContMDiffMap.mextDeriv_circleLogDeriv (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
     mextDeriv u.circleLogDeriv.val = 0 := by
   rw [← mextDerivₗ_apply, ContMDiffMap.circleLogDeriv, SmoothForm.mextDerivₗ_mapCoeff,
-    SmoothForm.coe_mapCoeff, mextDerivₗ_apply, u.mextDeriv_mlogDeriv_coe, RoughForm.mapCoeff_zero]
+    SmoothForm.mextDerivₗ_mlogDeriv, map_zero, ZeroMemClass.coe_zero]
 
 /-- **The kernel of the real logarithmic derivative is the constants.** On a preconnected manifold
 a smooth circle-valued map has vanishing real logarithmic derivative exactly when it is
