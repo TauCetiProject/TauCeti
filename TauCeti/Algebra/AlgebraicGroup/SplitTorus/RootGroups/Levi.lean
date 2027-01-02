@@ -223,7 +223,7 @@ theorem levi_cocharacter_eq_range_sup_iSup_range_of_algebra (F : Type*) [Field F
   have := θ.connectedSpace_primeSpectrum_tensorProduct (A := H)
   have hx' : AlgHom.mapValue θ (.toConv x) = g := by
     rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, hx, WithConv.toConv_ofConv]
-  rw [← hx', ← Subgroup.mem_comap, comap_levi_of_injective θ.toRingHom.injective,
+  rw [← hx', mapValue_mem_levi_iff θ.toRingHom.injective,
     D.levi_cocharacter_eq_range_sup_iSup_range_of_algebra_small E ψ] at hg
   rw [← hx']
   refine Subgroup.mem_comap.mp
