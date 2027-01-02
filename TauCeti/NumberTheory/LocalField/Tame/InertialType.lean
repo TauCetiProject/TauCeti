@@ -421,8 +421,7 @@ private theorem zpow_sub_one_eq_one_of_card {M : Type*} [Group M] {p : ℕ}
     (hu : u ^ (Nat.card F - 1) = 1) : u ^ ((p : ℤ) ^ niveau s - 1) = 1 := by
   have h : ((Nat.card F - 1 : ℕ) : ℤ) = (p : ℤ) ^ niveau s - 1 := by
     rw [Nat.cast_sub Nat.card_pos, hF]
-    push_cast
-    rfl
+    simp
   rw [← h, zpow_natCast, hu]
 
 /-- **Conjugation of the tame type by Frobenius.** If `q = p ^ f` is the order of the residue
@@ -505,8 +504,7 @@ private theorem sum_pow_eq_card_sub_one_div {p : ℕ} {F₀ : Type*} [Field F₀
       ((Nat.card F - 1) / (Nat.card F₀ - 1) : ℕ) := by
   have hq : 2 ≤ p ^ f := hF₀ ▸ Finite.one_lt_card
   rw [hF, hF₀, niveau_def, pow_mul, ← Nat.geomSum_eq hq]
-  push_cast [pow_mul]
-  rfl
+  simp [pow_mul]
 
 section AddConst
 
@@ -553,10 +551,12 @@ theorem residualTameType_add_const {k : Type*} [CommSemiring k] (j : F →+* k)
           ((ι.comp (algebraMap F₀ F)).fundamentalCharacter σ) ^
             (∑ i ∈ range f, b i * (p : ℤ) ^ i) : kˣ) : k) •
         ι.residualTameType j p s μ σ := by
+  have h (u : F₀ˣ) : Units.map (j.comp (algebraMap F₀ F) : F₀ →* k) u =
+      Units.map (j : F →* k) (Units.map (algebraMap F₀ F : F₀ →* F) u) :=
+    Units.ext (by simp)
   rw [RingHom.residualTameType, MonoidHom.tameType_add_const, sum_pow_eq_card_sub_one_div hF₀ hF,
     mul_comm (∑ i ∈ range f, _), zpow_mul, zpow_natCast, MonoidHom.comp_apply, ← map_pow,
-    ι.fundamentalCharacter_pow_div]
-  rfl
+    ι.fundamentalCharacter_pow_div, h]
 
 end AddConst
 
