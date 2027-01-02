@@ -176,7 +176,8 @@ theorem hasSphericalCharacter_comp_iff (hφ : Surjective φ) (hL : K.comap φ = 
     HasSphericalCharacter L (π.comp φ) (χ.comp (comapAlgEquiv A hφ hL).symm.toAlgHom) ↔
       π.HasSphericalCharacter K χ := by
   rw [hasSphericalCharacter_iff, hasSphericalCharacter_iff,
-    weightSpace_comp_subtype_one_of_comap_eq π hφ hL, (comapAlgEquiv A hφ hL).surjective.forall]
+    weightSpace_comp_subtype_one_of_map_eq π (hL ▸ Subgroup.map_comap_eq_self_of_surjective hφ K),
+    (comapAlgEquiv A hφ hL).surjective.forall]
   refine and_congr_right fun _ ↦ forall_congr' fun f ↦ forall₂_congr fun v hv ↦ ?_
   rw [heckeOp_comp_comapAlgEquiv π hφ hL f hv]
   simp

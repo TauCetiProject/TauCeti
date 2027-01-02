@@ -9,9 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestriction.Level
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Comap
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Pi
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear.HeckeAlgebra
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SphericalCharacter
-import TauCeti.RepresentationTheory.HeckeAlgebra.Comap
 import TauCeti.RepresentationTheory.Smooth.RestrictedProduct
 
 /-!
@@ -45,13 +46,16 @@ character at `v`, which is the product of its spherical characters at the places
 
 ## Main results
 
+* `TauCeti.Algebra.WeilRestriction.piTensorHeckeAlgEquiv_eq_comapAlgEquiv`,
+  `TauCeti.Algebra.WeilRestriction.piSphericalCharacter_eq_comp`: both definitions in terms of those
+  for a product of groups and of the pullback along an isomorphism.
 * `TauCeti.Algebra.WeilRestriction.piTensorHeckeAlgEquiv_tprod_indicatorDoubleCoset`,
   `TauCeti.Algebra.WeilRestriction.piSphericalCharacter_indicatorDoubleCoset`: the decomposition and
   the product of characters on indicators of double cosets.
-* `TauCeti.Algebra.WeilRestriction.eventually_isMulCommutative_level_iff`: commutativity at almost
-  all places, for `Res_{E/F} G` and for `G`.
-* `TauCeti.Algebra.WeilRestriction.eventually_isMulCommutative_level_generalLinear`: the case of
-  `GL_n`.
+* `TauCeti.Algebra.WeilRestriction.eventually_isMulCommutative_heckeFunctionAlgebra_level_iff`:
+  commutativity at almost all places, for `Res_{E/F} G` and for `G`.
+* `eventually_isMulCommutative_heckeFunctionAlgebra_level_generalLinear`, in the same namespace: the
+  case of `GL_n`.
 * `TauCeti.Algebra.WeilRestriction.hasSphericalCharacter_piSphericalCharacter`: the spherical
   character at one place.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.eventually_hasSphericalCharacter_weilRestriction`:
@@ -95,6 +99,16 @@ def piTensorHeckeAlgEquiv (A : Type*) [CommRing A] (hL : L = localLevel F U v) :
 
 variable {A : Type*} [CommRing A]
 
+/-- `piTensorHeckeAlgEquiv` is the decomposition `piTensorAlgEquiv` for the product of the groups
+`G(E_w)`, pulled back along `(Res_{E/F} G)(F_v) ≃ ∏_{w ∣ v} G(E_w)`. -/
+theorem piTensorHeckeAlgEquiv_eq_comapAlgEquiv (hL : L = localLevel F U v)
+    (t : ⨂[A] w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
+      (U w.val).HeckeFunctionAlgebra A) :
+    piTensorHeckeAlgEquiv A hL t =
+      comapAlgEquiv A (localPointsContinuousMulEquiv F E H v).surjective
+        (comap_pi_eq_localLevel.trans hL.symm) (piTensorAlgEquiv _ A t) :=
+  (rfl)
+
 /-- The function which corresponds to `⨂ f_w` has the value `∏ f_w (x_w)` at `x`. -/
 @[simp]
 theorem piTensorHeckeAlgEquiv_tprod_apply (hL : L = localLevel F U v)
@@ -102,7 +116,7 @@ theorem piTensorHeckeAlgEquiv_tprod_apply (hL : L = localLevel F U v)
       (U w.val).HeckeFunctionAlgebra A) (x : LocalPoints (𝓞 F) F (WeilRestriction F E H) v) :
     piTensorHeckeAlgEquiv A hL (⨂ₜ[A] w, f w) x =
       ∏ w, f w (localPointsContinuousMulEquiv F E H v x w) := by
-  simp [piTensorHeckeAlgEquiv]
+  simp [piTensorHeckeAlgEquiv_eq_comapAlgEquiv]
 
 /-- The tensor of the indicators of the double cosets `U_w x_w U_w` corresponds to the indicator of
 `L x L`. -/
@@ -112,7 +126,7 @@ theorem piTensorHeckeAlgEquiv_tprod_indicatorDoubleCoset (hL : L = localLevel F 
     [(ConjAct.toConjAct x • L).IsFiniteRelIndex L] :
     piTensorHeckeAlgEquiv A hL (⨂ₜ[A] w, indicatorDoubleCoset (U w.val) A
       (localPointsContinuousMulEquiv F E H v x w)) = indicatorDoubleCoset L A x := by
-  rw [piTensorHeckeAlgEquiv, AlgEquiv.trans_apply, piTensorAlgEquiv_tprod_indicatorDoubleCoset]
+  rw [piTensorHeckeAlgEquiv_eq_comapAlgEquiv, piTensorAlgEquiv_tprod_indicatorDoubleCoset]
   -- `comapAlgEquiv` uses the homomorphism underlying `localPointsContinuousMulEquiv F E H v`, whose
   -- value at `x` is by definition that of the isomorphism
   exact comapAlgEquiv_indicatorDoubleCoset A (localPointsContinuousMulEquiv F E H v).surjective
@@ -137,6 +151,17 @@ def piSphericalCharacter (hL : L = localLevel F U v)
   (piCharacter χ).comp (comapAlgEquiv A (localPointsContinuousMulEquiv F E H v).surjective
     (comap_pi_eq_localLevel.trans hL.symm)).symm.toAlgHom
 
+/-- `piSphericalCharacter hL χ` is the character `piCharacter χ` for the product of the groups
+`G(E_w)`, carried along `(Res_{E/F} G)(F_v) ≃ ∏_{w ∣ v} G(E_w)`. In this form
+`Representation.hasSphericalCharacter_comp_iff` applies to it. -/
+theorem piSphericalCharacter_eq_comp (hL : L = localLevel F U v)
+    (χ : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
+      (U w.val).HeckeFunctionAlgebra A →ₐ[A] A) :
+    piSphericalCharacter hL χ =
+      (piCharacter χ).comp (comapAlgEquiv A (localPointsContinuousMulEquiv F E H v).surjective
+        (comap_pi_eq_localLevel.trans hL.symm)).symm.toAlgHom :=
+  (rfl)
+
 /-- The value of `piSphericalCharacter hL χ` at the function which corresponds to `⨂ f_w` is
 `∏ χ_w (f_w)`. -/
 @[simp]
@@ -146,7 +171,7 @@ theorem piSphericalCharacter_piTensorHeckeAlgEquiv_tprod (hL : L = localLevel F 
     (f : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
       (U w.val).HeckeFunctionAlgebra A) :
     piSphericalCharacter hL χ (piTensorHeckeAlgEquiv A hL (⨂ₜ[A] w, f w)) = ∏ w, χ w (f w) := by
-  simp [piSphericalCharacter, piTensorHeckeAlgEquiv]
+  simp [piSphericalCharacter_eq_comp, piTensorHeckeAlgEquiv_eq_comapAlgEquiv]
 
 /-- The value of `piSphericalCharacter hL χ` at the function `x ↦ ∏ f_w (x_w)` is
 `∏ χ_w (f_w)`. -/
@@ -191,8 +216,8 @@ of `Res_{E/F} G` and `N` a model of `G`, away from finite sets of places. The al
 functions of `(Res_{E/F} G)(F_v)` with respect to the integral points of `M` are commutative for
 almost all `v` exactly when those of `G(E_w)` with respect to the integral points of `N` are
 commutative for almost all `w`. -/
-theorem eventually_isMulCommutative_level_iff (hS : S.Finite) (hT : T.Finite) (A : Type*)
-    [CommRing A] :
+theorem eventually_isMulCommutative_heckeFunctionAlgebra_level_iff (hS : S.Finite)
+    (hT : T.Finite) (A : Type*) [CommRing A] :
     (∀ᶠ v in cofinite, IsMulCommutative ((M.level v).HeckeFunctionAlgebra A)) ↔
       ∀ᶠ w in cofinite, IsMulCommutative ((N.level w).HeckeFunctionAlgebra A) := by
   have h : ∀ᶠ v in cofinite, (IsMulCommutative ((M.level v).HeckeFunctionAlgebra A) ↔
@@ -209,13 +234,13 @@ theorem eventually_isMulCommutative_level_iff (hS : S.Finite) (hT : T.Finite) (A
 
 /-- **The unramified Hecke algebras of `Res_{E/F} GL_n` are commutative** at almost all places, for
 every model of `Res_{E/F} GL_n` away from a finite set of places. -/
-theorem eventually_isMulCommutative_level_generalLinear {n : ℕ}
+theorem eventually_isMulCommutative_heckeFunctionAlgebra_level_generalLinear {n : ℕ}
     (M : SIntegerModel (𝓞 F) F (WeilRestriction F E (GeneralLinear.coordinateHopfAlgebra E n)) S)
     (hS : S.Finite) (A : Type*) [CommRing A] :
     ∀ᶠ v in cofinite, IsMulCommutative ((M.level v).HeckeFunctionAlgebra A) :=
-  (eventually_isMulCommutative_level_iff M (SIntegerModel.generalLinear E n ∅) hS
-    Set.finite_empty A).2 <| .of_forall fun w ↦
-      SIntegerModel.isMulCommutative_level_generalLinear (Set.notMem_empty w) A
+  (eventually_isMulCommutative_heckeFunctionAlgebra_level_iff M
+    (SIntegerModel.generalLinear E n ∅) hS Set.finite_empty A).2 <| .of_forall fun w ↦
+      SIntegerModel.isMulCommutative_heckeFunctionAlgebra_level_generalLinear ∅ w A
 
 variable [DecidableEq (HeightOneSpectrum (𝓞 F))] [DecidableEq (HeightOneSpectrum (𝓞 E))]
 
@@ -290,7 +315,7 @@ theorem hasSphericalCharacter_piSphericalCharacter (hS : S.Finite) (hT : T.Finit
                 (RestrictedProduct.mulSingleMonoidHom M.level v)) := by
     ext y : 1
     simp [j]
-  rw [piSphericalCharacter, ← hπ]
+  rw [piSphericalCharacter_eq_comp, ← hπ]
   exact this
 
 end Global

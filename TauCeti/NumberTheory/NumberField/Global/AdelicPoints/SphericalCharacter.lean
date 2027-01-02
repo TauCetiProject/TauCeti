@@ -14,7 +14,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 import TauCeti.RepresentationTheory.GKModule.CommutingAction.SphericalCharacter
-import TauCeti.RepresentationTheory.HeckeAlgebra.Comap
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -43,9 +42,6 @@ The following are in the namespace `TauCeti.GKModule.CommutingAction`.
 * `IsIrreducible.eventually_existsUnique_hasSphericalCharacter_generalLinearGroup`:
   the characters for `GL_n`.
 
-The commutativity of the Hecke algebras of `GL_n`, in terms of the standard model, is
-`TauCeti.IntegralModel.SIntegerModel.isMulCommutative_level_generalLinear`.
-
 ## References
 
 * D. Flath, *Decomposition of representations into tensor products*, in *Automorphic forms,
@@ -58,26 +54,9 @@ public section
 open Filter IsDedekindDomain Representation TauCeti.AdelicPoints TauCeti.IntegralModel Topology
 open scoped RestrictedProduct
 
-universe u
-
-/-- **The unramified Hecke algebras of `GL_n` are commutative.** At a place `v ∉ S`, the algebra of
-Hecke functions of `GL_n(F_v)` with respect to the integral points of the standard model of `GL_n`
-over the `S`-integers is commutative. -/
-theorem TauCeti.IntegralModel.SIntegerModel.isMulCommutative_level_generalLinear {R : Type*}
-    [CommRing R] [IsDedekindDomain R] {F : Type u} [Field F] [Algebra R F] [IsFractionRing R F]
-    {n : ℕ} {S : Set (HeightOneSpectrum R)} {v : HeightOneSpectrum R} (hv : v ∉ S) (A : Type*)
-    [CommSemiring A] :
-    IsMulCommutative (((generalLinear F n S).level v).HeckeFunctionAlgebra A) := by
-  refine (Subgroup.HeckeFunctionAlgebra.isMulCommutative_iff_of_comap_eq A
-    (φ := (GeneralLinear.pointsMulEquiv (R := F) (A := v.adicCompletion F) n).toMonoidHom)
-    (K := (Matrix.GeneralLinearGroup.map (n := Fin n) (v.adicCompletionIntegers F).subtype).range)
-    (GeneralLinear.pointsMulEquiv n).surjective (Subgroup.ext fun g ↦ ?_)).2 ?_
-  · rw [level_of_notMem _ hv]
-    exact (mem_localPoints_generalLinear_iff hv).symm
-  · rw [← ValuationSubring.map_algebraMap_eq_map_subtype]
-    exact ⟨⟨mul_comm⟩⟩
-
 namespace TauCeti.GKModule.CommutingAction
+
+universe u
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {F : Type u} [Field F] [Algebra R F]
   [IsFractionRing R F] [DecidableEq (HeightOneSpectrum R)]
