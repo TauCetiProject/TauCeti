@@ -26,6 +26,8 @@ is flat in the bracket form (`TauCeti.ModuleConnection.IsFlat`).
 * `TauCeti.ModuleConnection.IsFlat.commute_evalDerivation_pCurvature`: the values of `ψ` are
   horizontal, `⁅∇_E, ψ(D)⁆ = 0`. In particular `ψ(D)` commutes with `∇_D` and with `∇_{D^[p]}`.
 * `TauCeti.ModuleConnection.IsFlat.commute_pCurvature`: the values of `ψ` commute with each other.
+* `TauCeti.ModuleConnection.IsFlat.pCurvature_eq_sum_liftKaehlerDifferential_smul`: for a finite
+  basis of `Ω[A⁄R]`, `ψ(D)` is a combination of the `p`-curvatures along the dual derivations.
 * `TauCeti.ModuleConnection.IsFlat.pCurvature_eq_sum_smul`: if `Ω[A⁄R]` has a finite basis of
   exact differentials `ds_i`, with dual derivations `∂_i`, then
   `ψ(D) = ∑ i, D(s_i)^p • ψ(∂_i)`, where `ψ(∂_i) = (∇_{∂_i})^p`
@@ -124,6 +126,16 @@ theorem IsFlat.pCurvature_sum (hc : c.IsFlat) {ι : Type*} (s : Finset ι)
     c.pCurvature p (∑ i ∈ s, D i) = ∑ i ∈ s, c.pCurvature p (D i) :=
   map_sum (AddMonoidHom.mk' (c.pCurvature p) (hc.pCurvature_add p)) D s
 
+/-- For a finite basis `b` of `Ω[A⁄R]`, the `p`-curvature of a flat connection along `D` is the
+combination of its values along the dual derivations `∂_i` whose coefficients are the `p`-th powers
+of the values at the `b i` of the linear form induced by `D`. -/
+theorem IsFlat.pCurvature_eq_sum_liftKaehlerDifferential_smul (hc : c.IsFlat) {ι : Type*}
+    [Fintype ι] (b : Module.Basis ι A Ω[A⁄R]) (D : Derivation R A A) :
+    c.pCurvature p D =
+      ∑ i, D.liftKaehlerDifferential (b i) ^ p • c.pCurvature p (b.dualDerivation i) := by
+  conv_lhs => rw [← b.sum_liftKaehlerDifferential_smul_dualDerivation D]
+  simp only [hc.pCurvature_sum p, pCurvature_smul]
+
 /-- For a flat connection, `∇_D` commutes with `∇_{D^[p]}` (Katz, (5.2.1)). -/
 theorem IsFlat.commute_evalDerivation_pPow (hc : c.IsFlat) (D : Derivation R A A) :
     Commute (c.evalDerivation D) (c.evalDerivation (D.pPow p)) := by
@@ -156,8 +168,8 @@ of exact differentials `ds_i` with dual derivations `∂_i`, the `p`-curvature o
 is `ψ(D) = ∑ i, D(s_i)^p • ψ(∂_i)`. -/
 theorem IsFlat.pCurvature_eq_sum_smul [Fintype ι] (hc : c.IsFlat) (D : Derivation R A A) :
     c.pCurvature p D = ∑ i, D (s i) ^ p • c.pCurvature p (b.dualDerivation i) := by
-  conv_lhs => rw [← Module.Basis.sum_smul_dualDerivation hs D]
-  simp only [hc.pCurvature_sum p, pCurvature_smul]
+  simpa only [← hs, Derivation.liftKaehlerDifferential_comp_D] using
+    hc.pCurvature_eq_sum_liftKaehlerDifferential_smul p b D
 
 end Coordinates
 

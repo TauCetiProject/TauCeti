@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Kaehler.Basic
+import Mathlib.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -46,8 +47,10 @@ coordinates.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
   differentials commute; `Module.Basis.pairwise_commute_dualDerivation` is the same statement for
   the underlying endomorphisms.
-* `Module.Basis.sum_dualDerivation_smul`, `Module.Basis.sum_smul_dualDerivation`: a derivation
-  is the combination of the dual derivations with coefficients its values on the coordinates;
+* `Module.Basis.sum_liftKaehlerDifferential_smul_dualDerivation`: a derivation of `A` is a
+  combination of the derivations dual to a finite basis.
+* `Module.Basis.sum_smul_dualDerivation`, `Module.Basis.sum_dualDerivation_smul`: for a basis of
+  exact differentials, the coefficients are the values of the derivation on the coordinates;
   conversely a combination `∑ i, c i • ∂_i` takes the value `c j` at `s_j`
   (`Module.Basis.sum_smul_dualDerivation_apply_of_kaehlerD_eq`).
 
@@ -128,6 +131,15 @@ coordinate. -/
 theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) :
     (b.dualDerivation i).liftKaehlerDifferential = b.coord i :=
   Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+
+/-- For a finite basis `b` of `Ω[A⁄R]`, every derivation `D` of `A` is the combination of the dual
+derivations whose coefficients are the values at the `b i` of the linear form induced by `D`. -/
+theorem sum_liftKaehlerDifferential_smul_dualDerivation [Fintype ι] (b : Basis ι A Ω[A⁄R])
+    (D : Derivation R A A) : ∑ i, D.liftKaehlerDifferential (b i) • b.dualDerivation i = D := by
+  apply (KaehlerDifferential.linearMapEquivDerivation R A).symm.injective
+  simpa only [map_sum, map_smul, KaehlerDifferential.linearMapEquivDerivation_symm_apply,
+    liftKaehlerDifferential_dualDerivation] using
+    b.sum_dual_apply_smul_coord D.liftKaehlerDifferential
 
 /-- The universal differential of `a` vanishes if and only if every derivation dual to a basis
 of `Ω[A⁄R]` kills `a`. -/
@@ -212,8 +224,8 @@ theorem sum_smul_dualDerivation_apply_of_kaehlerD_eq [Fintype ι]
 every derivation `D` of `A` is the combination `∑ i, D (s i) • ∂_i` of the dual derivations. -/
 theorem sum_smul_dualDerivation [Fintype ι] (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i)
     (D : Derivation R A A) : ∑ i, D (s i) • b.dualDerivation i = D := by
-  ext a
-  simp [← sum_dualDerivation_smul hs D a, mul_comm]
+  simpa only [← hs, Derivation.liftKaehlerDifferential_comp_D] using
+    b.sum_liftKaehlerDifferential_smul_dualDerivation D
 
 /-- For a field `k` over any base ring `R`, the space `Ω[k⁄R]` has a basis of exact
 differentials. -/

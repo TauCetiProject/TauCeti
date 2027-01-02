@@ -58,6 +58,8 @@ disjoint block sums.
   a nonnegative sum stays nonnegative when it drops terms that are at most each kept term.
 * `Finset.prod_univ_sup'`, `Finset.sum_univ_sup'`: `∏ i, (t i).sup' (f i)` is the maximum of
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
+* `Fintype.sum_le_mul_sum_div_add_card_mul`: a finite sum is bounded by the sum of its quotients
+  times the divisor plus the number of terms times one less than the divisor.
 * `Fintype.exists_eq_ite_of_sum_eq_one`: a family of natural numbers summing to `1` is the
   indicator of a single index.
 * `Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one`: if a nonnegative integer and a finite family
@@ -306,6 +308,17 @@ theorem mul_eq_and_forall_eq_and_prod_mul_eq_of_prod_le_prod_mul {ι M : Type*} 
 end Finset
 
 namespace Fintype
+
+/-- For nonzero `p`, a finite sum of natural numbers is bounded by `p` times the sum of
+the quotients by `p`, plus `p - 1` for each index. -/
+theorem sum_le_mul_sum_div_add_card_mul {ι : Type*} [Fintype ι] {p : ℕ} (hp : p ≠ 0) (w : ι → ℕ) :
+    ∑ i, w i ≤ p * ∑ i, w i / p + Fintype.card ι * (p - 1) := by
+  rw [Finset.mul_sum, ← Finset.card_univ,
+    ← Finset.sum_const_nat (f := fun _ : ι ↦ p - 1) (fun _ _ ↦ rfl), ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  have := Nat.div_add_mod (w i) p
+  have := Nat.mod_lt (w i) (Nat.pos_of_ne_zero hp)
+  omega
 
 /-- A family of natural numbers summing to `1` is `1` at one index and `0` elsewhere. -/
 theorem exists_eq_ite_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ι → ℕ}

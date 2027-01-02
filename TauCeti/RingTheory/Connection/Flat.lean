@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Algebra.Lie.Restricted.Jacobson
 public import TauCeti.RingTheory.Connection.Evaluation
+public import TauCeti.RingTheory.Kaehler.DualDerivation
 
 /-!
 # Flat connections in the bracket form
@@ -19,7 +20,8 @@ Lie–Rinehart notion of flatness. When `Ω[A⁄R]` is projective, for instance 
 agrees with the vanishing of the curvature `M → M ⊗ Ω²` (Katz, (1.0.5));
 `TauCeti.ModuleConnection.isIntegrable_iff_isFlat` proves this. The canonical connection `d` on
 `A` is flat (`TauCeti.ModuleConnection.isFlat_moduleConnection`), and for a flat connection the
-covariant derivatives along commuting derivations commute.
+covariant derivatives along commuting derivations commute, in particular along the derivations dual
+to a basis of exact differentials.
 
 A flat connection makes `evalDerivation` a morphism of Lie algebras over `R`
 (`TauCeti.ModuleConnection.IsFlat.evalDerivationLieHom`), so it preserves every Lie polynomial,
@@ -63,6 +65,14 @@ theorem IsFlat.commute_evalDerivation_of_lie_eq_zero (hc : c.IsFlat) {D E : Deri
     (h : ⁅D, E⁆ = 0) : Commute (c.evalDerivation D) (c.evalDerivation E) := by
   have := hc.evalDerivation_lie D E
   rwa [h, map_zero, Ring.lie_def, eq_comm, sub_eq_zero] at this
+
+/-- The covariant derivatives of a flat connection along the derivations dual to a basis of exact
+differentials commute. -/
+theorem IsFlat.commute_evalDerivation_dualDerivation (hc : c.IsFlat) {ι : Type*}
+    {b : Module.Basis ι A Ω[A⁄R]} {s : ι → A} (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i)
+    (i j : ι) : Commute (c.evalDerivation (b.dualDerivation i))
+      (c.evalDerivation (b.dualDerivation j)) :=
+  hc.commute_evalDerivation_of_lie_eq_zero (Module.Basis.lie_dualDerivation_eq_zero hs i j)
 
 /-- The canonical connection `d` on `A` is flat. -/
 theorem isFlat_moduleConnection :
