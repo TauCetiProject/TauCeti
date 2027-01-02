@@ -23,8 +23,9 @@ composing the coevaluation of `X` with `u_X` and the evaluation with `u_X⁻¹`.
 unitary dual functors, because it changes neither the mates nor the tensor comparisons. It replaces
 the closure of an endomorphism `f` of `X` with the coevaluation and its dagger by that of
 `u_X ≫ f ≫ u_X†`, and the closure with the evaluation and its dagger by that of
-`(u_X⁻¹)† ≫ f ≫ u_X⁻¹`. So on an object on which `u` is a positive scalar `c`, the right dimension
-is multiplied by `c ^ 2` and the left dimension by `c ^ (-2)`.
+`(u_X⁻¹)† ≫ f ≫ u_X⁻¹`. So if `C` is linear over `ℂ`, with a conjugate linear dagger and a bilinear
+tensor product (`CategoryTheory.MonoidalLinear ℂ C`), then on an object on which `u` is a positive
+scalar `c` the right dimension is multiplied by `c ^ 2` and the left dimension by `c ^ (-2)`.
 
 Conversely, for unitary dual functors `R` and `S` the endomorphisms `T_X ≫ T_X†` of the right duals
 of `R` are the mates of the components of a monoidal automorphism `h` of the identity functor, and

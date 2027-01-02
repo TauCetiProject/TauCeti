@@ -16,8 +16,9 @@ Let `u` be a monoidal natural automorphism of the identity functor of a monoidal
 let `R` be a choice of right duals in `C`. Replacing the coevaluation `η` of each object `X` by
 `η ≫ u_X ▷ Xᘁ` and its evaluation `ε` by `Xᘁ ◁ u_X⁻¹ ≫ ε` gives another choice of right duals
 `u • R`, with the same dual objects. This is an action of the group `Aut_⊗(𝟭_C)` of monoidal
-automorphisms of the identity functor on the choices of right duals. If `u_X` is a scalar `c`, the
-pairing of `X` is rescaled by `c`, as in `CategoryTheory.ExactPairing.rescale`.
+automorphisms of the identity functor on the choices of right duals. If `C` and its tensor product
+are linear over a semiring (`CategoryTheory.MonoidalLinear`) and `u_X` is an invertible scalar `c`,
+the pairing of `X` is rescaled by `c`, as in `CategoryTheory.ExactPairing.rescale`.
 
 Since `u` is natural, `R` and `u • R` have the same mates; since it is monoidal, they have the same
 comparisons `(X ⊗ Y)ᘁ ≅ Yᘁ ⊗ Xᘁ`. So `u • R` has the same right dual functor as `R`, together with

@@ -17,9 +17,10 @@ import TauCeti.Analysis.CStarAlgebra.Category.Order
 In a C*-category with a dagger monoidal structure, the monoidal automorphisms of the identity
 functor with positive components form a subgroup `TauCeti.positiveMonoidalAut C` of the commutative
 group of all monoidal automorphisms of the identity functor. On a simple object whose endomorphisms
-are scalars such an automorphism is a positive real number. So it is a family of positive numbers
-on the simple objects which is multiplicative for the constituents of tensor products, that is a
-character with values in the positive reals.
+are scalars such an automorphism is a positive real number. If the tensor product is moreover
+bilinear over `ℂ` (`CategoryTheory.MonoidalLinear ℂ C`), these numbers are multiplicative for the
+constituents of tensor products, so they form a character with values in the positive reals. The
+results of this file do not assume bilinearity.
 
 Every positive monoidal automorphism has a unique positive square root, because the square root of a
 positive endomorphism is compatible with intertwiners and with tensor products
