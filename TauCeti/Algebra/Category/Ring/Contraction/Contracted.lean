@@ -149,17 +149,9 @@ theorem IsLaurentAcyclic.addMonoidAlgebraFunctor_comp (hF : F.IsLaurentAcyclic) 
   rw [isLaurentAcyclic_iff_isPullback] at hF ⊢
   have h := hF.map ((whiskeringLeft _ _ A).obj (addMonoidAlgebraFunctor M))
   simp only [whiskeringLeft_obj_obj, whiskeringLeft_obj_map] at h
-  refine h.of_iso (Iso.refl _)
-    (F.addMonoidAlgebraComm ℕ M).symm (F.addMonoidAlgebraComm ℕ M).symm
-    (F.addMonoidAlgebraComm ℤ M).symm ?_ ?_ ?_ ?_
-  · rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, Iso.comp_inv_eq]
-    exact (F.toPolynomial_addMonoidAlgebraComm_hom M).symm
-  · rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, Iso.comp_inv_eq]
-    exact (F.toPolynomial_addMonoidAlgebraComm_hom M).symm
-  · rw [Iso.symm_hom, Iso.symm_hom, Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
-    exact (F.whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom M _).symm
-  · rw [Iso.symm_hom, Iso.symm_hom, Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
-    exact (F.whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom M _).symm
+  refine h.of_iso (Iso.refl _) (F.addMonoidAlgebraComm M ℕ) (F.addMonoidAlgebraComm M ℕ)
+    (F.addMonoidAlgebraComm M ℤ) (by simp) (by simp) ?_ ?_ <;>
+  exact F.whiskerLeft_whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom M _
 
 /-- If `F` is acyclic, so is `NF`. -/
 theorem IsLaurentAcyclic.nilPart (hF : F.IsLaurentAcyclic) :

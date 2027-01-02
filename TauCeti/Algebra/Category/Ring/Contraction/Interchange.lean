@@ -15,7 +15,7 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 For a functor `F` from rings to an abelian category and an additive monoid `M`, the contraction of
 the functor `R ↦ F(R[M])` is `R ↦ LF(R[M])`, because `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]` compatibly with
-the two charts. For `M = ℕ` this gives the interchange `L(NF) ≅ N(LF)` of the two
+the two charts. This is natural in `M`. For `M = ℕ` it gives the interchange `L(NF) ≅ N(LF)` of the two
 constructions. It identifies, for instance, `NK₋₁` with the contraction of `NK₀`.
 
 ## Main definitions
@@ -124,6 +124,20 @@ theorem whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom {N' : Type} [A
   simpa using congrArg F.map
     (map_addMonoidAlgebraMap_app_comp_addMonoidAlgebraComm_hom_app M g R)
 
+variable {N} in
+/-- The exchange of variables `F(R[M][N]) ≅ F(R[N][M])` is natural in the outer monoid `N`. In
+particular it turns the charts for `F` at `R[M]` into those for `R ↦ F(R[M])`. -/
+@[reassoc]
+theorem whiskerLeft_whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom {N' : Type}
+    [AddMonoid N'] (g : N →+ N') :
+    whiskerLeft (addMonoidAlgebraFunctor M) (whiskerRight (addMonoidAlgebraMap g) F) ≫
+        (F.addMonoidAlgebraComm M N').hom =
+      (F.addMonoidAlgebraComm M N).hom ≫
+        whiskerRight (addMonoidAlgebraMap g) (addMonoidAlgebraFunctor M ⋙ F) := by
+  rw [← F.addMonoidAlgebraComm_symm N' M, ← F.addMonoidAlgebraComm_symm N M, Iso.symm_hom,
+    Iso.symm_hom, Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp,
+    whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom]
+
 end Comm
 
 open TauCeti
@@ -193,6 +207,22 @@ theorem contractionAddMonoidAlgebraIso_hom_naturality (α : F ⟶ G) :
     contractionπ_naturality, Functor.whiskerLeft_comp]
   ext R
   simp
+
+variable {M} in
+/-- The exchange of variables for the contraction is natural in the monoid. In particular, it turns
+the maps induced by the two charts `F(R[X]) ⇉ F(R[T;T⁻¹])` into the charts of `LF`. -/
+@[reassoc]
+theorem map_whiskerRight_addMonoidAlgebraMap_contractionAddMonoidAlgebraIso_hom {N : Type}
+    [AddMonoid N] (g : M →+ N) :
+    (contraction A).map (whiskerRight (addMonoidAlgebraMap g) F) ≫
+        (contractionAddMonoidAlgebraIso F N).hom =
+      (contractionAddMonoidAlgebraIso F M).hom ≫
+        whiskerRight (addMonoidAlgebraMap g) ((contraction A).obj F) := by
+  rw [← cancel_epi (contractionπ _), contractionπ_naturality_assoc,
+    contractionπ_contractionAddMonoidAlgebraIso_hom,
+    contractionπ_contractionAddMonoidAlgebraIso_hom_assoc,
+    whiskerLeft_whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom_assoc,
+    whiskerLeft_comp_whiskerRight]
 
 /-- The exchange of variables for the contraction turns the map induced by `F(R) → F(R[X])` into
 the corresponding map of `LF`. -/
