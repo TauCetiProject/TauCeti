@@ -37,10 +37,12 @@ coefficient systems `ℤ/pⁱ` of a pro-`p` group are the case `n = pⁱ`.
 
 * `TauCeti.InternalHom.natCard_of_addEquiv_zmod`: `Nat.card (InternalHom G M N) = Nat.card M` for
   `M` killed by `n ≠ 0` and values in any additive group `N ≃+ ZMod n`.
-* `TauCeti.InternalHom.eval_injective_of_addEquiv_zmod` and
-  `TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod`: evaluation into the double dual with
-  values in any additive group `N ≃+ ZMod n`, whatever the action of `G` on `N`, is injective on a
-  module killed by `n ≠ 0`, and bijective when that module is finite. The untwisted coefficients
+* `Function.Injective.internalHom_eval_injective`: evaluation into the double dual is injective on
+  a module killed by `n ≠ 0`, for values in any additive commutative monoid that contains a copy of
+  `ZMod n`, whatever the action of `G` on it.
+* `TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod`: evaluation into the double dual with
+  values in any additive group `N ≃+ ZMod n`, whatever the action of `G` on `N`, is bijective on a
+  finite module killed by `n ≠ 0`. The untwisted coefficients
   `ZMod n` are the case `e = AddEquiv.refl _`, and the twisted coefficients `ℤ/pⁱ` of a character
   are the case in use.
 -/
@@ -96,6 +98,16 @@ section ZMod
 
 variable {G : Type*} {M : Type*} [AddCommGroup M] {n : ℕ} [NeZero n]
 
+/-- For a module `M` killed by `n ≠ 0`, evaluation into the double dual is injective, for values in
+any additive commutative monoid `N` with an action of `G` that contains a copy of `ZMod n`: the
+homomorphisms `M →+ N` separate the points of `M`. -/
+theorem _root_.Function.Injective.internalHom_eval_injective [Group G] [DistribMulAction G M]
+    {N : Type*} [AddCommMonoid N] [DistribMulAction G N] {i : ZMod n →+ N}
+    (hi : Function.Injective i) (hM : ∀ x : M, n • x = 0) :
+    Function.Injective (eval G M N) := fun m m' h ↦
+  hi.addMonoidHom_eval_injective hM <| AddMonoidHom.ext fun f ↦ by
+    simpa using congrArg (fun χ : InternalHom G (InternalHom G M N) N ↦ evalPairing G χ (of G f)) h
+
 section AddEquivZMod
 
 variable {N : Type*} [AddCommGroup N] (e : N ≃+ ZMod n)
@@ -110,15 +122,6 @@ theorem natCard_of_addEquiv_zmod (hM : ∀ x : M, n • x = 0) :
 
 variable [Group G] [DistribMulAction G M] [DistribMulAction G N]
 
-/-- For a module `M` killed by `n ≠ 0`, evaluation into the double dual with values in any additive
-group `N ≃+ ZMod n` is injective: the homomorphisms `M →+ N` separate the points of `M`. -/
-theorem eval_injective_of_addEquiv_zmod (hM : ∀ x : M, n • x = 0) :
-    Function.Injective (eval G M N) := fun m m' h ↦
-  AddMonoidHom.eval_injective_of_zmod_injective (i := e.symm.toAddMonoidHom) e.symm.injective hM <|
-    AddMonoidHom.ext fun f ↦ by
-      simpa using congrArg
-        (fun χ : InternalHom G (InternalHom G M N) N ↦ evalPairing G χ (of G f)) h
-
 /-- **Double duality.** For a finite module `M` killed by `n ≠ 0`, evaluation into the double dual
 with values in any additive group `N ≃+ ZMod n` is bijective: `M` is equivariantly its own double
 dual. -/
@@ -127,7 +130,8 @@ theorem eval_bijective_of_addEquiv_zmod [Finite M] (hM : ∀ x : M, n • x = 0)
   have : Finite N := Finite.of_equiv _ e.symm.toEquiv
   have hN : ∀ y : N, n • y = 0 := fun y => by
     rw [← e.map_eq_zero_iff, map_nsmul, nsmul_eq_mul, ZMod.natCast_self, zero_mul]
-  refine (eval_injective_of_addEquiv_zmod e hM).bijective_of_nat_card_le ?_
+  have hi : Function.Injective e.symm.toAddMonoidHom := e.symm.injective
+  refine (hi.internalHom_eval_injective hM).bijective_of_nat_card_le ?_
   rw [natCard_of_addEquiv_zmod e (nsmul_eq_zero hN), natCard_of_addEquiv_zmod e hM]
 
 end AddEquivZMod

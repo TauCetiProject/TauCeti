@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.Algebra.Module.ZMod
 
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -59,12 +58,24 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
   finite and killed by `n`, one of whose adjoints `M' → (M →+ ZMod n)` is bijective, is perfect;
   `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip_of_addEquiv` reads it through additive
   equivalences.
-* `AddMonoidHom.eval_injective_of_zmod_injective`: for `n ≠ 0`, evaluation from an `M` killed by
+* `AddEquiv.natCard_addMonoidHom_of_torsionBy`: the same count for homomorphisms into any additive
+  commutative group whose `n`-torsion is isomorphic to `ZMod n`.
+* `Function.Injective.addMonoidHom_eval_injective`: for `n ≠ 0`, evaluation from an `M` killed by
   `n`, finite or not, to its double dual is injective, for values in any additive commutative monoid
   that contains a copy of `ZMod n`.
-* `AddMonoidHom.eval_bijective_of_torsionBy_addEquiv_zmod`: for `n ≠ 0`, evaluation from a finite
+* `AddEquiv.addMonoidHom_eval_bijective`: for `n ≠ 0`, evaluation from a finite
   `M` killed by `n` to its double dual is bijective, for values in any additive commutative group
   whose `n`-torsion is isomorphic to `ZMod n`.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), the proof of Proposition VII.1.6, for double duality with values in the
+  circle.
+
+The two double duality theorems generalize the coefficients of
+`TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod` and of the injectivity in its proof, where the
+group of values is itself isomorphic to `ZMod n`, and follow the same argument.
 -/
 
 public section
@@ -226,7 +237,11 @@ theorem AddEquiv.natCard_addMonoidHom_zmod {N : Type*} [AddCommGroup N] (e : N �
   rw [Nat.card_congr (AddEquiv.addMonoidHomCongrRight (M := M) e).toEquiv,
     TauCeti.natCard_addMonoidHom_zmod hM]
 
-private theorem natCard_addMonoidHom_of_torsionBy_addEquiv_zmod {A : Type*} [AddCommGroup A]
+/-- Let `A` be an additive commutative group whose `n`-torsion is isomorphic to `ZMod n` with
+`n ≠ 0`, for example the circle. An additive commutative group killed by `n` has as many additive
+homomorphisms to `A` as elements, counted by `Nat.card`. For an infinite group both counts are
+`0`. -/
+theorem AddEquiv.natCard_addMonoidHom_of_torsionBy {A : Type*} [AddCommGroup A]
     (e : AddSubgroup.torsionBy A (n : ℤ) ≃+ ZMod n) (hM : ∀ x : M, n • x = 0) :
     Nat.card (M →+ A) = Nat.card M :=
   (Nat.card_congr (AddMonoidHom.torsionByEquiv hM)).symm.trans (e.natCard_addMonoidHom_zmod hM)
@@ -234,7 +249,7 @@ private theorem natCard_addMonoidHom_of_torsionBy_addEquiv_zmod {A : Type*} [Add
 /-- Let `A` be an additive commutative monoid that contains a copy of `ZMod n` with `n ≠ 0`. Then
 evaluation from an additive commutative group killed by `n` to its double dual with values in `A` is
 injective. The group need not be finite. -/
-theorem AddMonoidHom.eval_injective_of_zmod_injective {A : Type*} [AddCommMonoid A]
+theorem Function.Injective.addMonoidHom_eval_injective {A : Type*} [AddCommMonoid A]
     {i : ZMod n →+ A} (hi : Function.Injective i) (hM : ∀ x : M, n • x = 0) :
     Function.Injective (AddMonoidHom.eval : M →+ (M →+ A) →+ A) := by
   refine (injective_iff_map_eq_zero _).2 fun m hm ↦ by_contra fun hne ↦ ?_
@@ -244,17 +259,17 @@ theorem AddMonoidHom.eval_injective_of_zmod_injective {A : Type*} [AddCommMonoid
 /-- For `n ≠ 0`, let `A` be an additive commutative group whose `n`-torsion is isomorphic to
 `ZMod n`, for example the circle. Evaluation from a finite additive commutative group killed by `n`
 to its double dual with values in `A` is bijective. -/
-theorem AddMonoidHom.eval_bijective_of_torsionBy_addEquiv_zmod {A : Type*} [AddCommGroup A]
+theorem AddEquiv.addMonoidHom_eval_bijective {A : Type*} [AddCommGroup A]
     (e : AddSubgroup.torsionBy A (n : ℤ) ≃+ ZMod n) [Finite M] (hM : ∀ x : M, n • x = 0) :
     Function.Bijective (AddMonoidHom.eval : M →+ (M →+ A) →+ A) := by
   have h : Nat.card ((M →+ A) →+ A) = Nat.card M :=
-    (natCard_addMonoidHom_of_torsionBy_addEquiv_zmod e fun χ ↦
+    (e.natCard_addMonoidHom_of_torsionBy fun χ ↦
       AddMonoidHom.ext fun x ↦ by simp [← map_nsmul, hM]).trans
-        (natCard_addMonoidHom_of_torsionBy_addEquiv_zmod e hM)
+        (e.natCard_addMonoidHom_of_torsionBy hM)
   have : Finite ((M →+ A) →+ A) := Nat.finite_of_card_ne_zero (h ▸ Nat.card_pos.ne')
   have hi : Function.Injective ((AddSubgroup.subtype _).comp e.symm.toAddMonoidHom) :=
     (AddSubgroup.subtype_injective _).comp e.symm.injective
-  exact (AddMonoidHom.eval_injective_of_zmod_injective hi hM).bijective_of_nat_card_le h.le
+  exact (hi.addMonoidHom_eval_injective hM).bijective_of_nat_card_le h.le
 
 /-- For `e : N ≃+ ZMod n` with `n ≠ 0`, a `ℤ/n`-module has as many `ℤ/n`-linear maps to
 `N` as elements. -/
