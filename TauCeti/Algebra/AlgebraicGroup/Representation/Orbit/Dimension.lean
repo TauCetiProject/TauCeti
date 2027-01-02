@@ -28,7 +28,7 @@ of a quotient `S(M*) ⧸ I`, by the dimension of the orbits that it meets.
 * If every zero of `I` lies in the closure of one orbit `O`, then `dim (S(M*) ⧸ I) ≤ dim O`
   (`TauCeti.Comodule.VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image`). The
   dimension of `O` is that of its image in the projective completion `P(M × k)`. The affine chart
-  `M → P(M × k)`, `u ↦ [(u, 1)]`, is a topological embedding, and it carries the zero locus of `I`
+  `M → P(M × k)`, `u ↦ [(u, 1)]`, is an immersion, and it carries the zero locus of `I`
   into the closure of `O`, which has the dimension of `O`.
 * If a prime ideal `P` has zeros in only finitely many orbits, one of these orbits contains all the
   zeros of `P` in its closure, so `S(M*) ⧸ P` has dimension at most that of the orbit of some zero
@@ -72,7 +72,7 @@ theorem VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image
     (f := (Scheme.ΓSpecIso (.of (SymmetricAlgebra k (Module.Dual k M)))).inv.hom.comp D)
     (by rw [RingHom.comp_apply, hDt, map_one]; exact isUnit_one)
   let j := Proj.fromOfGlobalSections 𝒜 _ hirr
-  have hj : Topology.IsEmbedding j := Proj.isEmbedding_fromOfGlobalSections 𝒜
+  have hj : IsImmersion j := Proj.isImmersion_fromOfGlobalSections 𝒜
     (SymmetricAlgebra.affineComap_surjective (0, 1)
       (LinearMap.dualMap_surjective_of_injective LinearMap.inl_injective)) ht hDt hirr
   rw [image_mk, ← topologicalKrullDim_closure_range_projectiveOrbitMap,
@@ -81,7 +81,7 @@ theorem VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image
   suffices hmaps : Set.MapsTo j (PrimeSpectrum.zeroLocus (I : Set _))
       (closure (Set.range (projectiveOrbitMap (H := H) ((v, 1) : M × k)
         (Module.isUnimodular_mk_one v)))) from
-    (hj.isInducing.restrict hmaps).topologicalKrullDim_le
+    (j.isEmbedding.isInducing.restrict hmaps).topologicalKrullDim_le
   intro x hx
   by_contra hxO
   -- Otherwise some homogeneous `s` vanishes on the orbit but not at `j x`.

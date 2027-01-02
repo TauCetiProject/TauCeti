@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
 
 /-!
@@ -25,10 +28,10 @@ the statement becomes: `s` vanishes at the image of a point `x` exactly when `f 
 
 Suppose that `f` is surjective and `f t = 1` for a homogeneous element `t` of degree one, as for the
 restriction of polynomial functions from `M × k` to the affine hyperplane `M × {1}`. Then each
-element of `B` is the image of a homogeneous element, so each principal open
-subset of `Spec B` is the preimage of a standard open subset of `Proj A`. Hence the morphism is a
-topological embedding (`AlgebraicGeometry.Proj.isEmbedding_fromOfGlobalSections`), and dimensions of
-subsets of `Spec B` can be compared with dimensions in `Proj A`.
+element of `B` is the image of a homogeneous element, so `Spec B` is a closed subscheme of the
+standard affine chart `D₊(t)`. Hence the morphism is an immersion
+(`AlgebraicGeometry.Proj.isImmersion_fromOfGlobalSections`), in particular a topological embedding,
+and dimensions of subsets of `Spec B` can be compared with dimensions in `Proj A`.
 -/
 
 public section
@@ -74,27 +77,29 @@ theorem mem_fromOfGlobalSections_apply_iff (f : A →+* B)
   -- Membership in either basic open set is, by definition, nonmembership in the prime ideal.
   exact not_iff_not.mp (Iff.of_eq h)
 
-/-- **Surjective global coordinates with a linear coordinate equal to `1` embed `Spec B` in
-`Proj A`.** If `f : A →+* B` is surjective and sends some homogeneous element of degree one to `1`,
-then the morphism `Spec B ⟶ Proj A` with global coordinates `f` is a topological embedding. -/
-theorem isEmbedding_fromOfGlobalSections {f : A →+* B} (hsurj : Function.Surjective f) {t : A}
+/-- **Surjective global coordinates with a linear coordinate equal to `1` immerse `Spec B` in
+`Proj A`.** If `f : A →+* B` is surjective and sends some homogeneous element `t` of degree one to
+`1`, then the morphism `Spec B ⟶ Proj A` with global coordinates `f` is an immersion: it is a closed
+immersion into the standard affine chart `D₊(t)`. -/
+theorem isImmersion_fromOfGlobalSections {f : A →+* B} (hsurj : Function.Surjective f) {t : A}
     (ht : t ∈ 𝒜 1) (hft : f t = 1)
     (hf : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map
       ((Scheme.ΓSpecIso (.of B)).inv.hom.comp f) = ⊤) :
-    Topology.IsEmbedding
-      (fromOfGlobalSections 𝒜 ((Scheme.ΓSpecIso (.of B)).inv.hom.comp f) hf) := by
-  refine Topology.IsInducing.isEmbedding ⟨le_antisymm (Scheme.Hom.continuous _).le_induced <|
-    (le_generateFrom ?_).trans
-      (PrimeSpectrum.isTopologicalBasis_basic_opens (R := B)).eq_generateFrom.ge⟩
-  rintro _ ⟨b, rfl⟩
-  obtain ⟨a, rfl⟩ := hsurj b
-  -- Homogenize `a` without changing its image in `B`.
-  obtain ⟨n, s, hs, hsa⟩ :=
-    TauCeti.GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one 𝒜 ht a
-  refine ⟨basicOpen 𝒜 s, (basicOpen 𝒜 _).isOpen, Set.ext fun x ↦ ?_⟩
-  have h := mem_fromOfGlobalSections_apply_iff 𝒜 f hf hs x
-  rw [hsa f hft] at h
-  -- Membership in either basic open set is, by definition, nonmembership in the prime ideal.
-  exact not_congr h
+    IsImmersion (fromOfGlobalSections 𝒜 ((Scheme.ΓSpecIso (.of B)).inv.hom.comp f) hf) := by
+  have hu : IsUnit (f t) := hft ▸ isUnit_one
+  have hlift : Function.Surjective (HomogeneousLocalization.Away.lift 𝒜 f hu) := by
+    intro b
+    obtain ⟨a, rfl⟩ := hsurj b
+    -- Homogenize `a` without changing its image in `B`.
+    obtain ⟨n, s, hs, hsa⟩ :=
+      TauCeti.GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one 𝒜 ht a
+    refine ⟨.mk 𝒜 ht n s (by simpa using hs), ?_⟩
+    rw [HomogeneousLocalization.Away.lift_mk, hsa f hft, Units.mul_inv_eq_iff_eq_mul,
+      Units.val_pow_eq_pow_val, IsUnit.unit_spec, hft, one_pow, mul_one]
+  rw [fromOfGlobalSections_Spec_eq_awayLift f
+    (HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit 𝒜 one_pos ht hu) one_pos ht hu]
+  have := IsClosedImmersion.spec_of_surjective
+    (CommRingCat.ofHom (HomogeneousLocalization.Away.lift 𝒜 f hu)) hlift
+  infer_instance
 
 end AlgebraicGeometry.Proj
