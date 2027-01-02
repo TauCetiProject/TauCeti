@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.CoverAction
+public import TauCeti.Algebra.Homology.DerivedCategory.Cover.Action
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Action
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
