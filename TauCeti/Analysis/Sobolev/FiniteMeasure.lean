@@ -11,6 +11,7 @@ import TauCeti.Analysis.Sobolev.Poincare.Potential
 import TauCeti.Analysis.Sobolev.Wkp.Zero
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -260,25 +261,17 @@ theorem W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top {q : ℝ≥0}
   have hC := coe_eLpNormLESNormFDerivOfLeConst ℝ mu hA (p := p.toNNReal)
     (by rwa [ENNReal.coe_toNNReal_eq_toReal]) hpstarq
   rw [ENNReal.coe_toNNReal_eq_toReal] at hC
-  have hm := Lp.aestronglyMeasurable (W1p.value u)
-  have hsupp : mu.restrict Omega (support (W1p.value u)) ≤ mu ((Omega : Set E) ∩ A) := by
-    rw [inter_comm, ← Measure.restrict_apply' Omega.isOpen.measurableSet]
-    refine measure_mono_ae ?_
-    filter_upwards [huA] with x hx hxu
-    exact by_contra fun hxA ↦ hxu (hx hxA)
-  -- Hölder's inequality on the support of `u`, then the inequality at the critical exponent.
+  -- Hölder's inequality for `u`, which vanishes outside `A`, then the critical inequality.
   calc eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega)
       ≤ eLpNorm (W1p.value u) pstar (mu.restrict Omega) *
-          mu.restrict Omega (support (W1p.value u)) ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
-        simpa only [eLpNorm_restrict_eq_of_support_subset hm subset_rfl, ENNReal.coe_toReal,
-          Measure.restrict_apply_univ] using
-          eLpNorm_le_eLpNorm_mul_rpow_measure_univ (ENNReal.coe_le_coe.2 (NNReal.coe_le_coe.1 hq))
-            (hm.restrict (s := support (W1p.value u)))
+          mu ((Omega : Set E) ∩ A) ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
+        rw [inter_comm (Omega : Set E), ← Measure.restrict_apply' Omega.isOpen.measurableSet]
+        exact eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero
+          (ENNReal.coe_le_coe.2 (NNReal.coe_le_coe.1 hq)) (Lp.aestronglyMeasurable _) huA
     _ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient u‖ₑ *
           mu ((Omega : Set E) ∩ A) ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
         gcongr
-        · exact W1p.eLpNorm_value_le_mul_enorm_gradient ENNReal.coe_ne_top hexp hu
-        · simpa only [one_div, sub_nonneg] using hpstarq
+        exact W1p.eLpNorm_value_le_mul_enorm_gradient ENNReal.coe_ne_top hexp hu
     _ = _ := by rw [hC, mul_right_comm]
 
 /-- **The Sobolev inequality across exponents.** Let `n` be the dimension, let `Ω` have finite
