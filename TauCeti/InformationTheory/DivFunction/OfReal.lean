@@ -41,6 +41,10 @@ if and only if `∫⁻ ofReal φ ∘ g dν` is finite.
 * `TauCeti.DivFunction.realFun_ofReal`: the real function of `ofReal φ` is `φ` at the points of
   `(0, ∞)` where `φ` is nonnegative; `TauCeti.DivFunction.rightDeriv_ofReal` for the right
   derivatives, where `φ` is nonnegative at the point and just to the right of it.
+* `TauCeti.DivFunction.ofReal_apply_of_continuousWithinAt`,
+  `TauCeti.DivFunction.realFun_ofReal_of_continuousWithinAt`,
+  `TauCeti.DivFunction.rightDeriv_ofReal_of_continuousWithinAt`: if `φ` is continuous at `0` on the
+  right, the formulas for the value, the real function and the right derivative also hold at `0`.
 * `TauCeti.DivFunction.ofReal_realFun_eq_self`: a divergence function which is finite on `(0, ∞)`
   comes from its real function.
 * `TauCeti.DivFunction.ofReal_comp_ae_eq`: along a function `g` finite a.e., `ofReal φ` is a.e. the
@@ -124,6 +128,14 @@ theorem ofReal_apply_zero_of_continuousWithinAt (hc : ContinuousWithinAt φ (Ioi
     ofReal φ hφ h1 0 = ENNReal.ofReal (φ 0) :=
   tendsto_nhds_unique tendsto_ennrealOfReal_nhdsGT_zero (ENNReal.tendsto_ofReal hc)
 
+/-- If `φ` is continuous at `0` on the right, then the divergence function of `φ` is the positive
+part of `φ` at every finite point, `0` included. -/
+theorem ofReal_apply_of_continuousWithinAt (hc : ContinuousWithinAt φ (Ioi 0) 0) {x : ℝ≥0∞}
+    (hx : x ≠ ∞) : ofReal φ hφ h1 x = ENNReal.ofReal (φ x.toReal) := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simpa using ofReal_apply_zero_of_continuousWithinAt hc
+  · exact ofReal_apply hx0 hx
+
 theorem ofReal_apply_zero_of_tendsto_atTop (h : Tendsto φ (𝓝[>] 0) atTop) :
     ofReal φ hφ h1 0 = ∞ :=
   tendsto_nhds_unique tendsto_ennrealOfReal_nhdsGT_zero (ENNReal.tendsto_ofReal_atTop.comp h)
@@ -154,6 +166,26 @@ theorem ofReal_realFun_eq_self {f : DivFunction} (hf : ∀ x, x ≠ 0 → x ≠ 
     ofReal f.realFun (convexOn_realFun_Ioi hf) f.realFun_one = f :=
   eq_of_forall_ne_zero_ne_top fun x hx0 hx ↦ by
     rw [ofReal_apply hx0 hx, f.realFun_toReal hx, ENNReal.ofReal_toReal (hf x hx0 hx)]
+
+/-- If `φ` is continuous at `0` on the right, then the real function of the divergence function of
+`φ` is `φ` at the points of `[0, ∞)` where `φ` is nonnegative, `0` included. -/
+theorem realFun_ofReal_of_continuousWithinAt (hc : ContinuousWithinAt φ (Ioi 0) 0) {x : ℝ}
+    (hx : 0 ≤ x) (h0 : 0 ≤ φ x) : (ofReal φ hφ h1).realFun x = φ x := by
+  rw [realFun_def, ofReal_apply_of_continuousWithinAt hc ENNReal.ofReal_ne_top,
+    ENNReal.toReal_ofReal hx, ENNReal.toReal_ofReal h0]
+
+/-- If `φ` is continuous at `0` on the right, then the right derivative of the divergence function
+of `φ` is that of `φ` at the points `x` of `[0, ∞)` such that `φ` is nonnegative at `x` and just to
+the right of `x`. -/
+theorem rightDeriv_ofReal_of_continuousWithinAt (hc : ContinuousWithinAt φ (Ioi 0) 0) {x : ℝ}
+    (hx : 0 ≤ x) (h0 : ∀ᶠ y in 𝓝[≥] x, 0 ≤ φ y) :
+    (ofReal φ hφ h1).rightDeriv x = derivWithin φ (Ioi x) x := by
+  have h : (ofReal φ hφ h1).realFun =ᶠ[𝓝[≥] x] φ := by
+    filter_upwards [h0, self_mem_nhdsWithin] with y hy hxy
+      using realFun_ofReal_of_continuousWithinAt hc (hx.trans hxy) hy
+  rw [rightDeriv_def]
+  exact (h.filter_mono (nhdsWithin_mono x Ioi_subset_Ici_self)).derivWithin_eq
+    (h.self_of_nhdsWithin self_mem_Ici)
 
 /-! ### Comparison with the Bochner integral -/
 
