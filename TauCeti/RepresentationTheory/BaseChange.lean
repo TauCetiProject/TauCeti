@@ -20,6 +20,9 @@ import TauCeti.GroupTheory.GroupAction.Closure
 -- (`TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero`) is used only in the proof
 -- of `Representation.mem_range_lTensor_subtype_of_finite`.
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+-- Non-public: naturality of the canonical map `C ⊗[R] W → C ⊗[A] W` is used only in the proof that
+-- `Representation.baseChangeRestrictScalarsMap` is intertwining.
+import TauCeti.LinearAlgebra.TensorProduct.Map
 -- Non-public: the splitting of a module over a finite product of rings
 -- (`TensorProduct.equivPiOfBijective`) is used only in the proof of
 -- `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`.
@@ -136,6 +139,9 @@ to torsion modules and do not require the coefficient algebra to be flat.
   `R` is the trivial representation on `A`.
 * `Representation.baseChangeTowerEquiv`: extension of scalars along a tower `R → A → B` in two
   stages is equivalent to extension to `B` at once.
+* `Representation.baseChangeRestrictScalarsMap`: for a representation over `A` and compatible
+  actions of `R` and `A`, for instance a tower `R → A → B`, the canonical intertwining map
+  `B ⊗_R V → B ⊗_A V`.
 * `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`: over a finite product of
   rings, two representations whose extensions of scalars to every factor are equivalent are
   equivalent.
@@ -328,6 +334,52 @@ theorem baseChangeTowerEquiv_symm_tmul (ρ : Representation R G V) (b : B) (v : 
   AlgebraTensorModule.cancelBaseChange_symm_tmul R A B b v
 
 end BaseChangeTower
+
+section RestrictScalars
+
+variable {R A C W : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring C] [Algebra R C]
+  [Algebra A C] [AddCommMonoid W] [Module R W] [Module A W] [LinearMap.CompatibleSMul W W R A]
+  [TensorProduct.CompatibleSMul A R C W]
+
+variable (R C) in
+/-- **The comparison of scalar extensions over two coefficient rings.** For a representation
+`σ` over `A` and an algebra `C` over `R` and `A`, the canonical map `C ⊗[R] W → C ⊗[A] W`,
+`c ⊗ w ↦ c ⊗ w`, as an intertwining map from the scalar extension of the restriction of `σ` to `R`.
+The underlying linear map is Mathlib's `TensorProduct.mapOfCompatibleSMul`.
+
+The actions of `R` and `A` only have to be compatible. This holds for a tower `R → A → C` with
+`IsScalarTower R A W`, but `A` need not be an `R`-algebra: `R = ℤ`, `A = ℕ` and `C = W = ℤ` is
+allowed. -/
+def baseChangeRestrictScalarsMap (σ : Representation A G W) :
+    IntertwiningMap (baseChange C (σ.restrictScalars R)) (baseChange C σ) where
+  toLinearMap := mapOfCompatibleSMul A R C C W
+  isIntertwining' g := by
+    have h : σ.restrictScalars R g = (σ g).restrictScalars R :=
+      LinearMap.ext (σ.restrictScalars_apply R g)
+    rw [baseChange_apply, baseChange_apply, h]
+    exact mapOfCompatibleSMul_comp_baseChange_restrictScalars C (σ g)
+
+/-- The comparison of scalar extensions over two coefficient rings is the canonical map of tensor
+products. -/
+@[simp]
+theorem toLinearMap_baseChangeRestrictScalarsMap (σ : Representation A G W) :
+    (baseChangeRestrictScalarsMap R C σ).toLinearMap = mapOfCompatibleSMul A R C C W :=
+  (rfl)
+
+/-- The comparison of scalar extensions over two coefficient rings is the canonical map of tensor
+products, on arbitrary vectors. On a pure tensor this is
+`Representation.baseChangeRestrictScalarsMap_tmul`, which is the `simp` lemma. -/
+theorem baseChangeRestrictScalarsMap_apply (σ : Representation A G W) (x : C ⊗[R] W) :
+    baseChangeRestrictScalarsMap R C σ x = mapOfCompatibleSMul A R C C W x := by
+  rw [← IntertwiningMap.toLinearMap_apply, toLinearMap_baseChangeRestrictScalarsMap]
+
+/-- The comparison of scalar extensions over two coefficient rings sends `c ⊗ w` to `c ⊗ w`. -/
+@[simp]
+theorem baseChangeRestrictScalarsMap_tmul (σ : Representation A G W) (c : C) (w : W) :
+    baseChangeRestrictScalarsMap R C σ (c ⊗ₜ[R] w) = c ⊗ₜ[A] w := by
+  rw [baseChangeRestrictScalarsMap_apply, mapOfCompatibleSMul_tmul]
+
+end RestrictScalars
 
 section BaseChangePi
 

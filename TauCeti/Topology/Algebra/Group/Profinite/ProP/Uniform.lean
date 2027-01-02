@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Powerful
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.LowerCentral.Powerful
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Character
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Rank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup

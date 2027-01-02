@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.SubmoduleTheorem
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Rank
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.RepresentationTheory.Irreducible.Quotient
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # The form radical of a Specht module and the modules `D^μ`
@@ -295,7 +295,7 @@ theorem isIrreducible_jamesModule_iff {μ : n.Partition} :
     _root_.Representation.IsIrreducible (jamesModule (R := k) μ).ρ ↔
       spechtFormRadical (R := k) μ ≠ ⊤ := by
   refine ⟨fun h ↦ nontrivial_jamesModule_iff.mp h.nontrivial, fun h ↦ ?_⟩
-  exact Subrepresentation.isIrreducible_quotient_iff_isCoatom.mpr
+  exact Subrepresentation.isSimpleOrder_quotient_iff_isCoatom.mpr
     ((isCoatom_iff_eq_spechtFormRadical h).mpr rfl)
 
 /-- **The equivariant endomorphisms of a nonzero `D^μ` are the scalars**, over any field: this holds
