@@ -59,7 +59,9 @@ Against an adapted integrator the Itô integral is almost everywhere strongly me
 time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`), and its running maximum is almost
 everywhere measurable (`TauCeti.Probability.IsItoIntegral.aemeasurable_iSup_eNorm`). It also has a
 predictable version, which is an Itô integral of the same integrand
-(`TauCeti.Probability.IsItoIntegral.exists_isStronglyPredictable_indist`).
+(`TauCeti.Probability.IsItoIntegral.exists_isStronglyPredictable_indist`). The sum of an initial
+value, a time integral and an Itô integral has almost surely continuous paths
+(`TauCeti.Probability.IsItoIntegral.ae_continuous_of_eq_add_integral`).
 
 The elementary integral of a simple holding on a nondecreasing grid with left-measurable heights
 is its Itô integral against every process with almost surely continuous paths
@@ -454,6 +456,17 @@ theorem eval_zero_ae_eq_zero (hI : IsItoIntegral ℱ P W H I) : I 0 =ᵐ[P] 0 :=
   exact tendstoInMeasure_ae_unique
     (hgains.congr_left fun k ↦ .of_forall fun ω ↦ Finance.simpleGains_of_le (hτ k) bot_le W ω)
     (tendstoInMeasure_const 0)
+
+/-- An Itô process has almost surely continuous paths: if almost surely
+`X t = X 0 + ∫₀ᵗ β s ds + I t` for all `t`, where `I` is an Itô integral and almost every path of
+`β` is integrable on every finite horizon, then almost every path of `X` is continuous. -/
+theorem ae_continuous_of_eq_add_integral {X β : ℝ≥0 → Ω → ℝ} (hI : IsItoIntegral ℱ P W H I)
+    (hβ : ∀ᵐ ω ∂P, ∀ T, Integrable (β · ω) (timeMeasure T))
+    (hX : ∀ᵐ ω ∂P, ∀ t, X t ω = X 0 ω + ∫ s, β s ω ∂timeMeasure t + I t ω) :
+    ∀ᵐ ω ∂P, Continuous (X · ω) := by
+  filter_upwards [hX, hβ, hI.ae_continuous] with ω h1 h2 h3
+  exact (((continuous_integral_timeMeasure h2).const_add (X 0 ω)).add h3).congr
+    fun t ↦ (h1 t).symm
 
 /-- Every integrand admitting an `IsItoIntegral` belongs to `LocallyBrownianIntegrable ℱ P`,
 with no finiteness assumption on `P` or Brownian assumption on `W`. -/

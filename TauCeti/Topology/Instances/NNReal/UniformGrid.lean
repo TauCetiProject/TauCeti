@@ -23,8 +23,9 @@ The uniform grid of `[a, b]` with `n` cells has the points `a + i (b - a) / n`
 (`NNReal.uniformGrid`). It is monotone, runs from `a` to `b`, and its cells have length
 `(b - a) / n`. In particular every compact nonnegative real interval admits a monotone grid with
 prescribed positive cell count and mesh at most the interval length divided by that count
-(`NNReal.exists_monotone_grid`). These grids allow pathwise variation estimates to be applied on
-intervals with arbitrary endpoints.
+(`NNReal.exists_monotone_grid`). Hence there is a sequence of such grids, the `k`-th with `k + 1`
+cells, whose mesh tends to zero (`NNReal.exists_seq_monotone_grid`). These grids allow pathwise
+variation estimates to be applied on intervals with arbitrary endpoints.
 
 Rounding times up to the grid of mesh `1 / (m + 1)` with `NNReal.ceilGrid` gives maps that
 lie above their argument, are zero at zero and compare with rounding down by
@@ -98,6 +99,19 @@ theorem exists_monotone_grid (S T : ℝ≥0) (hST : S ≤ T) (n : ℕ) (hn : 0 <
       ∀ i, dist (u (i + 1)) (u i) ≤ ((T - S : ℝ≥0) : ℝ) / n :=
   ⟨uniformGrid S T n, monotone_uniformGrid S T n, uniformGrid_zero S T n,
     uniformGrid_self hST hn.ne', fun i ↦ (dist_uniformGrid_succ S T n i).le⟩
+
+/-- A compact nonnegative real interval has a sequence of monotone grids with the prescribed
+endpoints, the `k`-th with `k + 1` cells, whose mesh tends to zero. -/
+theorem exists_seq_monotone_grid {S T : ℝ≥0} (hST : S ≤ T) :
+    ∃ (u : ℕ → ℕ → ℝ≥0) (δ : ℕ → ℝ), (∀ k, Monotone (u k)) ∧ (∀ k, u k 0 = S) ∧
+      (∀ k, u k (k + 1) = T) ∧ (∀ k i, (u k (i + 1) : ℝ) - u k i ≤ δ k) ∧
+      Tendsto δ atTop (𝓝 0) := by
+  refine ⟨fun k ↦ uniformGrid S T (k + 1), fun k ↦ ((T - S : ℝ≥0) : ℝ) / (k + 1 : ℕ),
+    fun k ↦ monotone_uniformGrid S T _, fun k ↦ uniformGrid_zero S T _,
+    fun k ↦ uniformGrid_self hST k.succ_ne_zero, fun k i ↦ ?_,
+    (tendsto_const_div_atTop_nhds_zero_nat _).comp (tendsto_add_atTop_nat 1)⟩
+  refine (le_abs_self _).trans_eq ?_
+  rw [← NNReal.dist_eq, dist_uniformGrid_succ]
 
 /-- `ceilGrid m t` is the least point of the grid of mesh `1 / (m + 1)` at or above `t`. -/
 noncomputable def ceilGrid (m : ℕ) (t : ℝ≥0) : ℝ≥0 :=

@@ -74,7 +74,9 @@ This does not assert literal predictability of the original
 process or everywhere left continuity of the selected version.
 
 The time projection is measurable for the predictable sigma-algebra, so deterministic Borel
-time dependence can be combined with predictable processes. A predictably measurable function
+time dependence can be combined with predictable processes. In particular a jointly continuous
+function of the time and of a strongly predictable process gives a strongly predictable process
+(`MeasureTheory.IsStronglyPredictable.continuous_comp_time`). A predictably measurable function
 remains strongly predictable when extended by zero outside a measurable set of times.
 
 ## References
@@ -881,6 +883,19 @@ theorem MeasureTheory.Filtration.measurable_fst_predictable {ι Ω : Type*} {m :
   intro t
   simpa only [Set.prod_univ] using
     measurableSet_predictable_Ioi_prod (𝓕 := ℱ) (i := t) MeasurableSet.univ
+
+/-- A jointly continuous function of the time and of a strongly predictable process is strongly
+predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.continuous_comp_time {ι Ω E F : Type*}
+    {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [TopologicalSpace E] [TopologicalSpace F] {ℱ : Filtration ι m}
+    {X : ι → Ω → E} (hX : IsStronglyPredictable ℱ X) {g : ι → E → F}
+    (hg : Continuous (Function.uncurry g)) :
+    IsStronglyPredictable ℱ fun t ω ↦ g t (X t ω) := by
+  borelize ι
+  have hT : IsStronglyPredictable ℱ fun (t : ι) (_ : Ω) ↦ t :=
+    ℱ.measurable_fst_predictable.stronglyMeasurable
+  exact hT.continuous_comp₂ hX hg
 
 /-- A predictably measurable function, extended by zero outside a measurable set of times,
 defines a strongly predictable process. In particular, the time predicate can impose a

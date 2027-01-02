@@ -176,8 +176,10 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.continuous_fderiv_apply_slice_right`: for a `C¹` map, `t ↦ df(a, t) v` is continuous.
 * `TauCeti.continuous_fderiv_slice_right`: the derivative of the second-variable slices of a `C¹`
   function of two variables is continuous in both variables.
-* `ContDiffOn.continuousOn_fderiv_slice_right`: the same on an open set, for a function which is
-  `C¹` there.
+* `TauCeti.continuous_deriv_slice_right`, `TauCeti.continuous_deriv_slice_left`: the partial
+  derivatives of a `C¹` function in a scalar second or first variable are jointly continuous.
+* `ContDiffOn.continuousOn_fderiv_slice_right`: the derivative of the second-variable slices is
+  continuous in both variables on an open set on which the function is `C¹`.
 * `ContDiffOn.continuousOn_fderiv_const_smul_slice_right`: the same for the slices multiplied by a
   scalar weight which is only continuous in the first variable.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
@@ -938,6 +940,22 @@ theorem continuous_fderiv_slice_right {f : E → F → G}
     Continuous fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2 :=
   (ContDiff.fderiv (f := fun (q : E × F) y ↦ f q.1 y)
     (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) (contDiff_snd (n := 0)) (by simp)).continuous
+
+/-- The partial derivative of a `C¹` function of `(a, t)` in the scalar second variable `t` is
+continuous in `(a, t)`. -/
+theorem continuous_deriv_slice_right {f : E → 𝕜 → G}
+    (hf : ContDiff 𝕜 1 fun p : E × 𝕜 ↦ f p.1 p.2) :
+    Continuous fun p : E × 𝕜 ↦ deriv (f p.1) p.2 := by
+  simpa only [fderiv_apply_one_eq_deriv] using
+    (continuous_fderiv_slice_right hf).clm_apply (continuous_const (y := (1 : 𝕜)))
+
+/-- The partial derivative of a `C¹` function of `(t, y)` in the scalar first variable `t` is
+continuous in `(t, y)`. -/
+theorem continuous_deriv_slice_left {f : 𝕜 → F → G}
+    (hf : ContDiff 𝕜 1 fun p : 𝕜 × F ↦ f p.1 p.2) :
+    Continuous fun p : 𝕜 × F ↦ deriv (fun t ↦ f t p.2) p.1 :=
+  (continuous_deriv_slice_right (f := fun y t ↦ f t y)
+    (hf.comp (contDiff_snd.prodMk contDiff_fst))).comp continuous_swap
 
 /-- The derivative `fderiv 𝕜 (f a) y` of the second-variable slices of a function of `(a, y)` which
 is `C¹` on an open set `U` is continuous in `(a, y)` on `U`. -/

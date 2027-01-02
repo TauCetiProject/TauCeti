@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.VectorMeasure.RiemannSums
 import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -26,6 +31,10 @@ integrable real function `g'` converge to `∫ g' • f`
 Summation by parts then gives the limit of the left-point sums of `g` against the increments of `f`,
 although `f` may have infinite variation
 (`ContinuousOn.tendsto_sum_left_smul_sub_of_eq_add_integral`).
+
+Let `φ` be a `C¹` function on a Banach space, `γ` a primitive of `V` and `h` a continuous path. The
+sums of the changes of `φ` when `γ` moves over a cell and `h` is kept at its value at the right end
+of the cell converge to `∫ Dφ(γ + h) V` (`ContinuousOn.tendsto_sum_comp_add_sub_comp_add`).
 -/
 
 public section
@@ -149,3 +158,100 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul_toNNReal [CompleteSpace E]
     (fun k ↦ congrArg NNReal.toReal (h₀ k)) (fun k ↦ congrArg NNReal.toReal (hn k))
     (fun k i hi ↦ ⟨NNReal.coe_le_coe.mpr (hξ k i hi).1,
       NNReal.coe_le_coe.mpr (hξ k i hi).2⟩) hmesh hδ
+
+section Curve
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {φ : F → ℝ} {γ V h : ℝ → F}
+
+/-- On one grid, the sum of the changes of `φ` along `γ` differs from `∫ₐᵇ Dφ(γ + h) V` by at most
+`ρ ∫ₐᵇ ‖V‖`, if on each cell replacing `h` by its value at the right end changes `Dφ` by at most
+`ρ`. -/
+private theorem norm_sum_comp_add_sub_integral_le [CompleteSpace F] (hab : a ≤ b)
+    (hh : ContinuousOn h (Icc a b)) (hφ : ContDiff ℝ 1 φ) (hV : IntervalIntegrable V volume a b)
+    (hγ : ∀ x ∈ Icc a b, γ x = γ a + ∫ u in a..x, V u) (hγc : ContinuousOn γ (Icc a b))
+    {N : ℕ} {s : ℕ → ℝ} (hs : MonotoneOn s (Iic N)) (h₀ : s 0 = a) (hN : s N = b) {ρ : ℝ}
+    (hρ : ∀ i < N, ∀ x ∈ Ioc (s i) (s (i + 1)),
+      ‖fderiv ℝ φ (γ x + h (s (i + 1))) - fderiv ℝ φ (γ x + h x)‖ ≤ ρ) :
+    ‖∑ i ∈ Finset.range N, (φ (γ (s (i + 1)) + h (s (i + 1))) - φ (γ (s i) + h (s (i + 1)))) -
+      ∫ x in a..b, fderiv ℝ φ (γ x + h x) (V x)‖ ≤ ρ * ∫ x in a..b, ‖V x‖ := by
+  have hint {g : ℝ → F} (hg : ContinuousOn g (Icc a b)) :
+      IntervalIntegrable (fun x ↦ fderiv ℝ φ (γ x + g x) (V x)) volume a b := by
+    rw [intervalIntegrable_iff_integrableOn_Icc_of_le hab] at hV ⊢
+    exact hV.continuousOn_clm_apply
+      ((hφ.continuous_fderiv one_ne_zero).comp_continuousOn (hγc.add hg)) isCompact_Icc
+  have hcell {i : ℕ} (hi : i < N) : a ≤ s i ∧ s i ≤ s (i + 1) ∧ s (i + 1) ≤ b :=
+    ⟨(hs.mem_Icc_of_map_zero_of_map_last h₀ hN hi.le).1,
+      hs (mem_Iic.2 hi.le) (mem_Iic.2 hi) i.le_succ,
+      (hs.mem_Icc_of_map_zero_of_map_last h₀ hN hi).2⟩
+  have hsub {i : ℕ} (hi : i < N) : uIcc (s i) (s (i + 1)) ⊆ uIcc a b := by
+    rw [uIcc_of_le (hcell hi).2.1, uIcc_of_le hab]
+    exact Icc_subset_Icc (hcell hi).1 (hcell hi).2.2
+  have hsum {g : ℝ → ℝ} (hg : IntervalIntegrable g volume a b) :
+      ∑ i ∈ Finset.range N, ∫ x in s i..s (i + 1), g x = ∫ x in a..b, g x := by
+    rw [intervalIntegral.sum_integral_adjacent_intervals (a := s)
+      fun i hi ↦ hg.mono_set (hsub hi), h₀, hN]
+  rw [← hsum (hint hh), ← hsum hV.norm, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine norm_sum_le_of_le _ fun i hi ↦ ?_
+  have hi := Finset.mem_range.1 hi
+  have hc := hint (g := fun _ ↦ h (s (i + 1))) continuousOn_const
+  -- The curve `γ` shifted by the value of `h` at the right end of the cell is a primitive of `V`.
+  have hFTC := hV.integral_fderiv_apply_eq_sub_of_eq_add_integral
+    (γ := fun x ↦ γ x + h (s (i + 1))) (fun x hx ↦ by
+      rw [uIcc_of_le hab] at hx
+      rw [hγ x hx, add_right_comm]) hφ (hsub hi left_mem_uIcc) (hsub hi right_mem_uIcc)
+  rw [← hFTC,
+    ← intervalIntegral.integral_sub (hc.mono_set (hsub hi)) ((hint hh).mono_set (hsub hi)),
+    ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.norm_integral_le_of_norm_le (hcell hi).2.1 (.of_forall fun x hx ↦ ?_)
+    ((hV.norm.mono_set (hsub hi)).const_mul ρ)
+  rw [← sub_apply]
+  exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hρ i hi x hx)
+
+/-- **Changes along an absolutely continuous curve with a moving base point.** Let `γ` be a
+primitive of `V` on `[a, b]` with values in a Banach space, let `h` be a continuous path and let `φ`
+be of class `C¹`. Along grids of `[a, b]` with vanishing mesh, the sums of the changes of `φ` when
+`γ` moves over a cell and `h` is kept at its value at the right end of the cell converge to
+`∫ₐᵇ Dφ(γ + h) V`. The path `h` need not have bounded variation. -/
+theorem ContinuousOn.tendsto_sum_comp_add_sub_comp_add [CompleteSpace F]
+    (hh : ContinuousOn h (Icc a b)) (hφ : ContDiff ℝ 1 φ) (hV : IntervalIntegrable V volume a b)
+    (hγ : ∀ x ∈ Icc a b, γ x = γ a + ∫ u in a..x, V u)
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
+    (hmesh : ∀ k i, i < n k → τ k (i + 1) - τ k i ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k),
+      (φ (γ (τ k (i + 1)) + h (τ k (i + 1))) - φ (γ (τ k i) + h (τ k (i + 1))))) l
+      (𝓝 (∫ x in a..b, fderiv ℝ φ (γ x + h x) (V x))) := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨k₀⟩⟩
+  · simp [filter_eq_bot_of_isEmpty l]
+  have hab : a ≤ b := by
+    simpa only [h₀, hn] using hτ k₀ (mem_Iic.2 (Nat.zero_le _)) self_mem_Iic (Nat.zero_le _)
+  have hγc := TauCeti.intervalIntegral.continuousOn_of_forall_eq_add_integral hab γ hV hγ
+  -- `Dφ (γ x + h y)` is uniformly continuous in `(x, y)`.
+  have hG : ContinuousOn (fun p : ℝ × ℝ ↦ fderiv ℝ φ (γ p.1 + h p.2)) (Icc a b ×ˢ Icc a b) :=
+    (hφ.continuous_fderiv one_ne_zero).comp_continuousOn
+      ((hγc.comp continuousOn_fst fun _ (hp : _ ∈ Icc a b ×ˢ Icc a b) ↦ hp.1).add
+        (hh.comp continuousOn_snd fun _ (hp : _ ∈ Icc a b ×ˢ Icc a b) ↦ hp.2))
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  have hpos : 0 < (∫ x in a..b, ‖V x‖) + 1 := by
+    have := intervalIntegral.integral_nonneg (μ := volume) hab fun x _ ↦ norm_nonneg (V x)
+    positivity
+  obtain ⟨η, hη, hGη⟩ := Metric.uniformContinuousOn_iff_le.1
+    ((isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hG)
+    (ε / ((∫ x in a..b, ‖V x‖) + 1)) (by positivity)
+  filter_upwards [hδ.eventually_le_const hη] with k hk
+  rw [dist_eq_norm]
+  refine (norm_sum_comp_add_sub_integral_le hab hh hφ hV hγ hγc (hτ k) (h₀ k) (hn k)
+    (ρ := ε / ((∫ x in a..b, ‖V x‖) + 1)) fun i hi x hx ↦ ?_).trans_lt ?_
+  · have hr := (hτ k).mem_Icc_of_map_zero_of_map_last (h₀ k) (hn k) hi
+    have hl := (hτ k).mem_Icc_of_map_zero_of_map_last (h₀ k) (hn k) hi.le
+    have hxab : x ∈ Icc a b := ⟨hl.1.trans hx.1.le, hx.2.trans hr.2⟩
+    rw [← dist_eq_norm]
+    refine hGη (x, τ k (i + 1)) ⟨hxab, hr⟩ (x, x) ⟨hxab, hxab⟩ ?_
+    rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg, Real.dist_eq,
+      abs_of_nonneg (sub_nonneg.2 hx.2)]
+    exact (sub_le_sub_left hx.1.le _).trans ((hmesh k i hi).trans hk)
+  · rw [div_mul_eq_mul_div, div_lt_iff₀ hpos]
+    exact mul_lt_mul_of_pos_left (lt_add_one _) hε
+
+end Curve

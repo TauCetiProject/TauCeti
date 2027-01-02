@@ -88,6 +88,8 @@ where this derivative always exists, for the canonical one.
   `IntervalIntegrable.ae_hasDerivAt_intervalIntegral_left` treat a variable lower limit, and
   `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` is the resulting chain rule for
   `φ (∫ r in s..c, k r)`.
+* `IntervalIntegrable.integral_fderiv_apply_eq_sub_of_eq_add_integral`: the fundamental theorem of
+  calculus for the composition of a `C¹` function with a primitive, on every subinterval.
 * `MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral`: primitives of
   functions that are locally integrable on an interval are locally absolutely continuous there.
 * `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
@@ -680,6 +682,26 @@ theorem clm_apply_eq_add_intervalIntegral
     (hvs (uIoc_of_le hab ▸ Ioo_subset_Ioc_self hsI))
 
 end AbsolutelyContinuousOnInterval
+
+/-- **The fundamental theorem of calculus along a primitive.** Let `γ` be a primitive of an interval
+integrable function `V` between `a` and `b`, with values in a real Banach space, and let `φ` be of
+class `C¹`. Then `∫ x in s..t, fderiv ℝ φ (γ x) (V x) = φ (γ t) - φ (γ s)` for all `s` and `t`
+between `a` and `b`, in either order. -/
+theorem IntervalIntegrable.integral_fderiv_apply_eq_sub_of_eq_add_integral {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {γ V : ℝ → F} {a b s t : ℝ}
+    (hV : IntervalIntegrable V volume a b) (hγ : ∀ x ∈ uIcc a b, γ x = γ a + ∫ u in a..x, V u)
+    {φ : F → ℝ} (hφ : ContDiff ℝ 1 φ) (hs : s ∈ uIcc a b) (ht : t ∈ uIcc a b) :
+    ∫ x in s..t, fderiv ℝ φ (γ x) (V x) = φ (γ t) - φ (γ s) := by
+  have hsub : uIcc s t ⊆ uIcc a b := uIcc_subset_uIcc hs ht
+  have hac := (hV.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc).mono hsub
+  have hconst : AbsolutelyContinuousOnInterval (fun _ : ℝ ↦ γ a) s t :=
+    (LipschitzWith.const _).lipschitzOnWith.absolutelyContinuousOnInterval
+  have h := (hconst.fun_add hac).integral_fderiv_apply_eq_sub (V := V) (by
+    filter_upwards [hV.ae_hasDerivAt_integral] with x hx hmem
+    exact (hx (hsub (uIoc_subset_uIcc hmem)) a left_mem_uIcc).const_add (γ a)) hφ
+  rw [← hγ t ht, ← hγ s hs] at h
+  rw [← h]
+  exact intervalIntegral.integral_congr fun x hx ↦ by simp only [← hγ x (hsub hx)]
 
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, and a real
 exponent `q ≥ 0`, the integral of `g * G ^ q` over `c..d` is `G d ^ (q + 1) / (q + 1)`, whatever
