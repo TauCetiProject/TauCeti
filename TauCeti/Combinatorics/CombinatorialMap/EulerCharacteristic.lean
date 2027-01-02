@@ -177,6 +177,19 @@ theorem isConnected_iff_forall_invariant :
     MulAction.isPretransitive_closure_iff_forall_invariant]
   simp
 
+variable {M} in
+/-- On a connected map, a function on the faces that takes the same value on the two sides of every
+edge is constant. -/
+theorem IsConnected.apply_eq_apply_of_forall_apply_faceOf_α_eq (hM : M.IsConnected) {β : Type*}
+    {h : M.Face → β} (hα : ∀ d, h (M.faceOf (M.α d)) = h (M.faceOf d)) (f g : M.Face) :
+    h f = h g := by
+  obtain ⟨d, rfl⟩ := M.faceOf_surjective f
+  obtain ⟨d', rfl⟩ := M.faceOf_surjective g
+  refine (M.isConnected_iff_forall_invariant.1 hM).2 (fun x ↦ h (M.faceOf d) = h (M.faceOf x))
+    (fun x ↦ ?_) (fun x ↦ ?_) d d' rfl
+  · rw [faceOf_σ, hα]
+  · rw [hα]
+
 /-- A map is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :
     M.IsConnected ↔ Nat.card M.ConnectedComponent = 1 :=

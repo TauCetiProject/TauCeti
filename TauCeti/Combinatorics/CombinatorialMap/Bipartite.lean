@@ -10,9 +10,11 @@ public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
 public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Combinatorics.CombinatorialMap.Dual
 import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.Bool
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.LinearAlgebra.FixedSubmodule.CycleSum
 
 /-!
@@ -42,6 +44,8 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
 
 * `TauCeti.CombinatorialMap.IsPlanar.exists_vertex_potential_iff`: the functions on the darts of a
   planar map that are differences of a function on the vertices.
+* `TauCeti.CombinatorialMap.IsPlanar.exists_face_potential_iff`: the functions on the darts of a
+  planar map that are differences of a function on the faces.
 * `TauCeti.CombinatorialMap.IsPlanar.isBipartite_iff`: a planar map is bipartite if and only if
   all its faces have even degree.
 * `TauCeti.CombinatorialMap.isBipartite_iff_forall_vertexOf_α_ne_and_isBipartite_graph`: a
@@ -76,7 +80,7 @@ namespace CombinatorialMap
 
 variable {D : Type*} (M : CombinatorialMap D)
 
-/-! ### Differences of functions on the vertices -/
+/-! ### Differences of functions on the vertices and on the faces -/
 
 variable {M} in
 /-- **Vertex potentials on a planar map.** A function `w` on the darts of a planar map, with values
@@ -102,6 +106,30 @@ theorem IsPlanar.exists_vertex_potential_iff [Finite D] {K : Type*} [Field K] (h
   simp only [hpot, Equiv.Perm.exists_eq_sub_comp_iff hcard, ← facePerm_def, ← faceDegree_def]
   refine and_congr_left' (forall_congr' fun d ↦ ?_)
   simp [M.isPerfectMatching_α, birkhoffSum_succ_apply, eq_neg_iff_add_eq_zero, add_comm]
+
+/-- The sum of a function on the darts along the rotation at a vertex, from one dart of this vertex
+until the rotation comes back to it, is the sum over the darts of this vertex. -/
+theorem birkhoffSum_σ_vertexDegree [Fintype D] [DecidableEq M.Vertex] {K : Type*}
+    [AddCommMonoid K] (w : D → K) (d : D) :
+    birkhoffSum M.σ w (M.vertexDegree d) d = ∑ x with M.vertexOf x = M.vertexOf d, w x := by
+  classical
+  simp only [birkhoffSum, vertexDegree_def, ← Equiv.Perm.coe_pow]
+  rw [Equiv.Perm.sum_range_minimalPeriod]
+  simp only [← vertexOf_eq_vertexOf_iff, eq_comm]
+
+variable {M} in
+/-- **Face potentials on a planar map.** A function `w` on the darts of a planar map, with values in
+a field, is the difference of a function on the faces across each edge if and only if it is
+antisymmetric under the edge involution and its sum over the darts of every vertex is zero. This is
+`TauCeti.CombinatorialMap.IsPlanar.exists_vertex_potential_iff` for the dual map. -/
+theorem IsPlanar.exists_face_potential_iff [Finite D] {K : Type*} [Field K] (hM : M.IsPlanar)
+    {w : D → K} :
+    (∃ c : M.Face → K, ∀ d, w d = c (M.faceOf d) - c (M.faceOf (M.α d))) ↔
+      (∀ d, w (M.α d) = -w d) ∧ ∀ d, birkhoffSum M.σ w (M.vertexDegree d) d = 0 := by
+  have h := (M.isPlanar_dual_iff.2 hM).exists_vertex_potential_iff (w := w)
+  simp only [dual_α, facePerm_dual, faceDegree_dual] at h
+  rw [← h, ← M.dualFaceEquiv.arrowCongr (.refl K) |>.exists_congr_right]
+  simp
 
 /-! ### Bipartite maps -/
 

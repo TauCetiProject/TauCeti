@@ -24,6 +24,8 @@ indegree theorems.
 ## Main declarations
 
 * `Graph.Orientation.indegree`, `Graph.Orientation.outdegree`: the two degree counts.
+* `Graph.Orientation.outdegree_reverseOn_range` and `Graph.Orientation.indegree_reverseOn_range`:
+  reversing directed closed walks without repeated edges preserves the two degree counts.
 * `Graph.Orientation.sum_indegree`: the indegrees sum to the number of actual edges.
 * `Graph.Orientation.card_internalEdges_le_sum_indegree` and
   `Graph.Orientation.sum_indegree_le_card_incidentEdges`: the bounds on total indegree.
@@ -79,6 +81,42 @@ theorem outdegree_reverse (o : Orientation G) (v : G.vertexSet) :
 /-- The tail of an edge has a positive outdegree. -/
 theorem outdegree_tail_pos (o : Orientation G) (e : G.edgeSet) : 0 < o.outdegree (o.tail e) := by
   simpa using o.reverse.indegree_head_pos e
+
+/-- Reversing different edges `e i` that form directed closed walks does not change the outdegrees.
+The permutation `π` gives the next edge: the head of `e i` is the tail of `e (π i)`. -/
+theorem outdegree_reverseOn_range {ι : Type*} (o : Orientation G) {e : ι → G.edgeSet}
+    (he : Function.Injective e) (π : Equiv.Perm ι) (h : ∀ i, o.head (e i) = o.tail (e (π i)))
+    [DecidablePred (· ∈ Set.range e)] :
+    (o.reverseOn (· ∈ Set.range e)).outdegree = o.outdegree := by
+  classical
+  have := Finite.of_injective e he
+  have := Fintype.ofFinite ι
+  funext v
+  have hsum (t : G.edgeSet → G.vertexSet) : #{x | t x = v} =
+      (∑ x with x ∉ Set.range e, if t x = v then 1 else 0) +
+        ∑ i, if t (e i) = v then 1 else 0 := by
+    rw [card_filter, ← sum_filter_not_add_sum_filter univ (· ∈ Set.range e)]
+    congr 1
+    rw [← sum_image (f := fun x ↦ if t x = v then 1 else 0) he.injOn]
+    exact sum_congr (by ext; simp) fun _ _ ↦ rfl
+  rw [outdegree_def, outdegree_def, hsum, hsum]
+  congr 1
+  · refine sum_congr rfl fun x hx ↦ ?_
+    rw [reverseOn_tail, ite_eq_right (mem_filter.1 hx).2]
+  · simp only [reverseOn_tail, Set.mem_range_self, ↓reduceIte, h]
+    exact Equiv.sum_comp π fun i ↦ if o.tail (e i) = v then 1 else 0
+
+/-- Reversing different edges `e i` that form directed closed walks does not change the indegrees.
+The permutation `π` gives the next edge: the head of `e i` is the tail of `e (π i)`. -/
+theorem indegree_reverseOn_range {ι : Type*} (o : Orientation G) {e : ι → G.edgeSet}
+    (he : Function.Injective e) (π : Equiv.Perm ι) (h : ∀ i, o.head (e i) = o.tail (e (π i)))
+    [DecidablePred (· ∈ Set.range e)] :
+    (o.reverseOn (· ∈ Set.range e)).indegree = o.indegree := by
+  have hrev : (o.reverseOn (· ∈ Set.range e)).reverse = o.reverse.reverseOn (· ∈ Set.range e) :=
+    ext fun x ↦ by simp
+  funext v
+  rw [← outdegree_reverse, hrev, o.reverse.outdegree_reverseOn_range he π⁻¹ fun i ↦ by simp [h],
+    outdegree_reverse]
 
 /-- Reversal turns any condition on outdegrees into the same condition on indegrees. -/
 theorem exists_outdegree_iff_exists_indegree (P : (G.vertexSet → ℕ) → Prop) :

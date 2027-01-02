@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.CombinatorialMap.Orientation
 public import TauCeti.Combinatorics.CombinatorialMap.SimpleBoundary
-public import TauCeti.Combinatorics.Graph.Orientation.Indegree
 import TauCeti.Combinatorics.CombinatorialMap.EdgeBound
 import TauCeti.Combinatorics.Graph.Orientation.Hakimi
 
@@ -17,15 +17,18 @@ Let a simple triangulation be rooted at a dart of its outer face, see
 `TauCeti.CombinatorialMap.IsSimpleTriangulation`. A *3-orientation* orients the inner edges so that
 three edges leave each inner vertex and no edge leaves an outer vertex.
 
-The main result is that every simple triangulation has a 3-orientation. By Euler's formula, there
-are three times as many inner edges as inner vertices. By the bound on the number of edges of a
-simple graph in a planar map, applied to a set of vertices together with all the outer vertices, a
+The first main result is that every simple triangulation has a 3-orientation. By Euler's formula,
+there are three times as many inner edges as inner vertices. By the bound on the number of edges of
+a simple graph in a planar map, applied to a set of vertices together with all the outer vertices, a
 set that consists of `i` inner vertices and any number of outer vertices spans at most `3 i` inner
 edges. By Hakimi's theorem, these two conditions are sufficient for an orientation with the
 prescribed outdegrees.
 
 A simple triangulation can have several 3-orientations. If there is at most one inner vertex, as in
-the triangle and the tetrahedron, then the 3-orientation is unique.
+the triangle and the tetrahedron, then the 3-orientation is unique. The second main result is that,
+in general, exactly one 3-orientation has no counterclockwise directed cycle. This is a case of
+Felsner's theorem for the orientations of a planar map with prescribed outdegrees, see
+`TauCeti.CombinatorialMap.IsPlanar.existsUnique_outdegree_eq_and_not_hasCounterclockwiseCycle`.
 
 ## Main definitions
 
@@ -40,12 +43,16 @@ the triangle and the tetrahedron, then the 3-orientation is unique.
   triangulation has a 3-orientation.
 * `TauCeti.CombinatorialMap.IsThreeOrientation.eq_of_subsingleton`: the 3-orientation is unique if
   there is at most one inner vertex.
+* `IsSimpleTriangulation.existsUnique_isThreeOrientation_and_not_hasCounterclockwiseCycle`:
+  every simple triangulation has exactly one 3-orientation without a counterclockwise cycle.
 
 ## References
 
 * É. Fusy, *Planar maps: bijections and applications*, AEC summer school, 2018, lecture II,
   pp. 82–86 (existence of orientations with prescribed degrees), and lecture IV, pp. 21–22
   (3-orientations of the inner edges of a simple triangulation).
+* S. Felsner, *Lattice structures from planar graphs*, Electron. J. Combin. 11 (2004), R15,
+  §2.2, Lemma 10 (the orientation with prescribed outdegrees and no counterclockwise cycle).
 -/
 
 open Function Set
@@ -78,6 +85,33 @@ theorem IsThreeOrientation.tail_notMem_boundaryVertices [Fintype E(M.innerGraph 
     {o : (M.innerGraph r).Orientation} (ho : M.IsThreeOrientation r o) (e : E(M.innerGraph r)) :
     (o.tail e).val ∉ M.boundaryVertices (M.faceOf r) :=
   fun h ↦ (o.outdegree_tail_pos e).ne' (ho.outdegree_eq_zero _ h)
+
+/-- A dart that follows a 3-orientation starts at an inner vertex. -/
+theorem IsThreeOrientation.vertexOf_notMem_boundaryVertices [Fintype E(M.innerGraph r)]
+    {o : (M.innerGraph r).Orientation} (ho : M.IsThreeOrientation r o) {d : D}
+    (hd : M.FollowsOrientation o d) : M.vertexOf d ∉ M.boundaryVertices (M.faceOf r) := by
+  obtain ⟨e, -, he, -⟩ := followsOrientation_iff_exists.1 hd
+  exact he ▸ ho.tail_notMem_boundaryVertices e
+
+/-- A dart of an inner edge that ends at an outer vertex follows every 3-orientation. -/
+theorem IsThreeOrientation.followsOrientation_of_vertexOf_α_mem [Fintype E(M.innerGraph r)]
+    {o : (M.innerGraph r).Orientation} (ho : M.IsThreeOrientation r o) {d : D}
+    (hd : M.edgeOf d ∈ E(M.innerGraph r))
+    (hα : M.vertexOf (M.α d) ∈ M.boundaryVertices (M.faceOf r)) : M.FollowsOrientation o d :=
+  (followsOrientation_or_followsOrientation_α (M.innerGraph_le r) o hd).resolve_right fun h ↦
+    ho.vertexOf_notMem_boundaryVertices h hα
+
+/-- Given one 3-orientation, the 3-orientations are the orientations of the inner edges with the
+same outdegrees. -/
+theorem IsThreeOrientation.isThreeOrientation_iff_outdegree_eq [Fintype E(M.innerGraph r)]
+    {o o' : (M.innerGraph r).Orientation} (ho : M.IsThreeOrientation r o) :
+    M.IsThreeOrientation r o' ↔ o'.outdegree = o.outdegree := by
+  refine ⟨fun ho' ↦ funext fun v ↦ ?_, fun h ↦ ⟨fun v hv ↦ ?_, fun v hv ↦ ?_⟩⟩
+  · by_cases hv : v.val ∈ M.boundaryVertices (M.faceOf r)
+    · rw [ho.outdegree_eq_zero v hv, ho'.outdegree_eq_zero v hv]
+    · rw [ho.outdegree_eq_three v hv, ho'.outdegree_eq_three v hv]
+  · rw [h, ho.outdegree_eq_zero v hv]
+  · rw [h, ho.outdegree_eq_three v hv]
 
 /-- If there is at most one inner vertex, then there is at most one 3-orientation: all the inner
 edges leave the inner vertex. -/
@@ -153,6 +187,19 @@ theorem IsSimpleTriangulation.exists_isThreeOrientation [Finite D] [Fintype E(M.
     ⟨hE, fun S ↦ (h.isPlanar.card_internalEdges_innerGraph_le
       h.isSimpleBoundaryTriangulation.faceDegree_root S).trans_eq (hsum S).symm⟩
   exact ⟨o, fun v hv ↦ by rw [ho, ite_eq_left hv], fun v hv ↦ by rw [ho, ite_eq_right hv]⟩
+
+/-- **Every simple triangulation has exactly one 3-orientation without a counterclockwise
+cycle.** The outer face, which defines the sides of a cycle, is the face of `r`. -/
+theorem IsSimpleTriangulation.existsUnique_isThreeOrientation_and_not_hasCounterclockwiseCycle
+    [Finite D] [Fintype E(M.innerGraph r)] (h : M.IsSimpleTriangulation r) :
+    ∃! o : (M.innerGraph r).Orientation,
+      M.IsThreeOrientation r o ∧ ¬ M.HasCounterclockwiseCycle r o := by
+  have := h.simple
+  have : (M.innerGraph r).Simple := Graph.Simple.anti (M.innerGraph_le r)
+  obtain ⟨o₀, ho₀⟩ := h.exists_isThreeOrientation
+  simp only [ho₀.isThreeOrientation_iff_outdegree_eq]
+  exact h.isPlanar.existsUnique_outdegree_eq_and_not_hasCounterclockwiseCycle
+    (M.innerGraph_le r) r o₀
 
 end CombinatorialMap
 
