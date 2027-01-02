@@ -133,7 +133,8 @@ theorem curvatureTensor_halfSpinorBundle_eq_smul_of_cov_eq_zero (hA' : IsConnect
     (E := fun x : B ↦ TangentSpace IB x) (show (2 : ℕ∞ω) ≤ ∞ from ENat.LEInfty.out)
   have hflat := (isMetricCompatible_leviCivitaConnection IB
     (M := B)).curvatureTensor_eq_zero_of_cov_eq_zero_left
-      (torsion_leviCivitaConnection_eq_zero IB) hU hx hT hpar v
+      (torsion_leviCivitaConnection_eq_zero IB) hU hx
+      (hT.of_le (by simp)) hpar v
   rw [s.curvatureTensor_connectionForm_eq_smul_of_curvatureTensor_eq_zero hs A'
     (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB) rfl hLC hA' hflat
     (hF (T x) v) 1 fun z w ↦ by rw [Orientation.HalfSpinModel.ofCircle_smul, zpow_one]]

@@ -414,7 +414,7 @@ theorem derivCurvatureTensor_apply_of_contMDiffOn (x : M) {U : Set M}
           ((ρ : M → ℝ) • σ) y := by
     filter_upwards [hYY'.eventuallyEq_nhds, hZZ'.eventuallyEq_nhds,
       eventually_eventually_nhds.2 hσσ'] with y hYy hZy hσy
-    exact curvatureOperator_congr_of_eventuallyEq hY' hZ' hσ' hYy hZy hσy
+    exact curvatureOperator_congr_of_eventuallyEq (n := ∞) (by simp) hY' hZ' hσ' hYy hZy hσy
   have hdR' := (cov.contMDiff_curvatureOperator hY' hZ' hσ').mdifferentiable (by simp) x
   have hdR : MDiffAt (T% (curvatureOperator cov Y Z σ)) x :=
     hdR'.congr_of_eventuallyEq (hR.mono fun y hy ↦ by simp only [hy])

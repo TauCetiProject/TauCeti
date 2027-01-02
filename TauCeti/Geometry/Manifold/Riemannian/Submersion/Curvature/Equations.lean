@@ -386,8 +386,8 @@ theorem inner_curvatureTensor_horizontal_vertical_vertical_horizontal
       Submodule.inner_right_of_mem_orthogonal (Submodule.starProjection_apply_mem _ _) hz,
       add_zero, hWx, hbr_eq, map_sub, sub_apply, inner_sub_left,
       h.oneillT_comm (h.oneillT_apply_mem_ker v hu) hw, h.inner_oneillT x w _ z, sub_neg_eq_add]
-  have hcurv := curvatureTensor_apply_of_contMDiffOn cov x hUopen hfxW₀ hXW₀ hV.contMDiffOn
-    hW.contMDiffOn
+  have hcurv := curvatureTensor_apply_of_contMDiffOn cov x hUopen hfxW₀
+    (hXW₀.of_le (by simp)) (hV.of_le (by simp)).contMDiffOn (hW.of_le (by simp)).contMDiffOn
   rw [hXx, hVx, hWx] at hcurv
   rw [hcurv, curvatureOperator_apply, hXx, hVx, inner_sub_left, inner_sub_left,
     h.inner_leviCivitaConnection_mem_ker_of_mem_orthogonal_ker hV hW hVx hWx hVv hWv hu hw hz,
@@ -538,7 +538,8 @@ theorem inner_curvatureTensor_horizontal_vertical
     simp only [map_sub, sub_apply, smul_add, inner_add_left, inner_sub_left, real_inner_smul_left,
       horth, horth₂]
     linarith
-  have hcurv := curvatureTensor_apply_of_contMDiffOn cov x hUopen hfx₀ hXon hYon hZon
+  have hcurv := curvatureTensor_apply_of_contMDiffOn cov x hUopen hfx₀
+    (hXon.of_le (by simp)) (hYon.of_le (by simp)) (hZon.of_le (by simp))
   have htXY := h.inner_leviCivitaConnection_horizontalLift_iterated_mem_ker (BA := B₁)
     hW₀ hfx₀ hB₂on hB₃on hYon hZon hw
   have htYX := h.inner_leviCivitaConnection_horizontalLift_iterated_mem_ker (BA := B₂)

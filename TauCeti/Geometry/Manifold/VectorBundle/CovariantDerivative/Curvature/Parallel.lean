@@ -48,16 +48,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I 2 E (TangentSpace I : M → Type _)]
   {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
 /-- **The Riemann curvature vanishes along a parallel vector field.** Let `∇` be a metric connection
-without torsion on the tangent bundle of a Riemannian manifold. If the vector field `T` is smooth
-and parallel on an open neighbourhood of `x`, then `R(T, v) = 0` for every tangent vector `v` at
-`x`. -/
+without torsion on the tangent bundle of a Riemannian manifold. If the vector field `T` is of
+class `C²` and parallel on an open neighbourhood of `x`, then `R(T, v) = 0` for every tangent
+vector `v` at `x`. -/
 theorem IsMetricCompatible.curvatureTensor_eq_zero_of_cov_eq_zero_left
     (hcov : IsMetricCompatible (V := fun y : M ↦ TangentSpace I y) cov) (ht : cov.torsion = 0)
     {U : Set M} (hU : IsOpen U) {x : M} (hx : x ∈ U) {T : Π y : M, TangentSpace I y}
-    (hT : CMDiff[U] ∞ (T% T)) (hpar : ∀ y ∈ U, cov T y = 0) (v : TangentSpace I x) :
+    (hT : CMDiff[U] 2 (T% T)) (hpar : ∀ y ∈ U, cov T y = 0) (v : TangentSpace I x) :
     cov.curvatureTensor x (T x) v = 0 := by
   ext w
   refine ext_inner_right ℝ fun z ↦ ?_

@@ -45,8 +45,8 @@ an orthonormal basis of `V x₀` yields a smooth *orthonormal* local parallel fr
 
 ## Main results
 
-* `CovariantDerivative.curvatureTensor_eq_zero_of_isLocalFrameOn`: a smooth local parallel frame on
-  an open set forces the curvature tensor to vanish there.
+* `CovariantDerivative.curvatureTensor_eq_zero_of_isLocalFrameOn`: for a connection of class `C¹`, a
+  `C²` local parallel frame on an open set forces the curvature tensor to vanish there.
 * `CovariantDerivative.curvatureTensor_eq_zero_of_eq_fderiv`: the connection of a normed space given
   by the Fréchet derivative has vanishing curvature tensor.
 * `CovariantDerivative.exists_contMDiff_apply_eq_and_eventually_cov_eq_zero_of_isInteriorPoint` and
@@ -119,35 +119,37 @@ theorem curvatureOperator_eq_zero_of_eventually_cov_eq_zero
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M] [IsManifold I ∞ M]
   [ContMDiffVectorBundle ∞ F V I] (cov : CovariantDerivative I F V)
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
 /-- Evaluating the curvature tensor at `x` on a vector `w : V x` gives `0` whenever `w` extends
-to a smooth section on an open neighbourhood of `x` that is parallel there. -/
+to a `C²` section on an open neighbourhood of `x` that is parallel there. -/
 theorem curvatureTensor_apply_eq_zero_of_cov_eq_zero {U : Set M} (hU : IsOpen U) {x : M}
-    (hx : x ∈ U) {σ : Π y : M, V y} (hσ : CMDiff[U] ∞ (T% σ))
+    (hx : x ∈ U) {σ : Π y : M, V y} (hσ : CMDiff[U] 2 (T% σ))
     (hpar : ∀ y ∈ U, cov σ y = 0) (u v : TangentSpace I x) :
     cov.curvatureTensor x u v (σ x) = 0 := by
   obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  rw [cov.curvatureTensor_apply_of_contMDiffOn x hU hx hX.contMDiffOn hY.contMDiffOn hσ]
+  rw [cov.curvatureTensor_apply_of_contMDiffOn x hU hx (hX.of_le (by simp)).contMDiffOn
+    (hY.of_le (by simp)).contMDiffOn hσ]
   exact cov.curvatureOperator_eq_zero_of_eventually_cov_eq_zero
     (eventually_of_mem (hU.mem_nhds hx) hpar)
 
-/-- If every vector in the fibre `V x` extends to a smooth section parallel near `x`, then the
+/-- If every vector in the fibre `V x` extends to a `C²` section parallel near `x`, then the
 curvature tensor of `cov` vanishes at `x`. -/
 theorem curvatureTensor_eq_zero_of_forall_exists_parallel {x : M}
-    (h : ∀ w : V x, ∃ σ : Π y : M, V y, CMDiff ∞ (T% σ) ∧ σ x = w ∧ ∀ᶠ y in 𝓝 x, cov σ y = 0) :
+    (h : ∀ w : V x, ∃ σ : Π y : M, V y, CMDiff 2 (T% σ) ∧ σ x = w ∧ ∀ᶠ y in 𝓝 x, cov σ y = 0) :
     cov.curvatureTensor x = 0 := by
   ext u v w
   obtain ⟨σ, hσ, rfl, hpar⟩ := h w
   obtain ⟨U, hUsub, hUopen, hxU⟩ := eventually_nhds_iff.1 hpar
   simpa using cov.curvatureTensor_apply_eq_zero_of_cov_eq_zero hUopen hxU hσ.contMDiffOn hUsub u v
 
-/-- **A local parallel frame forces the curvature tensor to vanish.** If `s` is a smooth local
-frame of `V` on an open set `U` and each frame section is parallel on `U`, then
+/-- **A local parallel frame forces the curvature tensor to vanish.** If `s` is a local frame
+of `V` of class `C^n`, `2 ≤ n`, on an open set `U` and each frame section is parallel on `U`, then
 `cov.curvatureTensor` vanishes at every point of `U`. No boundaryless assumption is needed. -/
 theorem curvatureTensor_eq_zero_of_isLocalFrameOn {ι : Type*} {s : ι → Π y : M, V y} {U : Set M}
-    (hU : IsOpen U) (hs : IsLocalFrameOn I F ∞ s U) (hpar : ∀ i, ∀ y ∈ U, cov (s i) y = 0)
+    {n : ℕ∞ω} (hU : IsOpen U) (hs : IsLocalFrameOn I F n s U) (hn : 2 ≤ n)
+    (hpar : ∀ i, ∀ y ∈ U, cov (s i) y = 0)
     {x : M} (hx : x ∈ U) :
     cov.curvatureTensor x = 0 := by
   have : FiniteDimensional ℝ (V x) :=
@@ -159,7 +161,8 @@ theorem curvatureTensor_eq_zero_of_isLocalFrameOn {ι : Type*} {s : ι → Π y 
   rw [← b.sum_repr w, map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [map_smul, hs.toBasisAt_coe hx i,
-    cov.curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx (hs.contMDiffOn i) (hpar i) u v,
+    cov.curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx ((hs.contMDiffOn i).of_le hn)
+      (hpar i) u v,
     smul_zero]
 
 end VanishingFromParallel
@@ -171,7 +174,7 @@ constant metrics of any signature. -/
 theorem curvatureTensor_eq_zero_of_eq_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E]
     {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
-    [ContMDiffCovariantDerivative cov ∞]
+    [ContMDiffCovariantDerivative cov 1]
     (hcov : ∀ (V : Π x : E, TangentSpace 𝓘(ℝ, E) x) (x : E) (v : TangentSpace 𝓘(ℝ, E) x),
       DifferentiableAt ℝ V x → cov V x v = fderiv ℝ V x v) (x : E) :
     cov.curvatureTensor x = 0 :=
@@ -467,7 +470,7 @@ theorem eventually_curvatureTensor_eq_zero_iff_forall_exists_parallel_of_isInter
   obtain ⟨s, W, -, hWopen, hx₀W, -, hframe, -, hpar⟩ :=
     cov.exists_isLocalFrameOn_parallel_of_forall_exists univ_mem b₀ fun i ↦ h (b₀ i)
   exact eventually_of_mem (hWopen.mem_nhds hx₀W) fun y hy ↦
-    cov.curvatureTensor_eq_zero_of_isLocalFrameOn hWopen hframe hpar hy
+    cov.curvatureTensor_eq_zero_of_isLocalFrameOn hWopen hframe (by simp) hpar hy
 
 /-- **Pointwise germ characterization of flat connections.** On a boundaryless manifold, the
 curvature tensor of `cov` vanishes near `x₀` if and only if every vector in `V x₀` extends to a
@@ -498,7 +501,7 @@ theorem forall_curvatureTensor_eq_zero_iff_exists_isLocalFrameOn_parallel_of_isI
         (eventually_of_mem (hU.mem_nhds hx) hflat) (hU.mem_nhds hx) b₀
     exact ⟨W, s, hWopen, hxW, hWU, hsW, hpar⟩
   · obtain ⟨W, s, hWopen, hxW, -, hsW, hpar⟩ := hframe x hx
-    exact cov.curvatureTensor_eq_zero_of_isLocalFrameOn hWopen hsW hpar hxW
+    exact cov.curvatureTensor_eq_zero_of_isLocalFrameOn hWopen hsW (by simp) hpar hxW
 
 /-- **Open-set characterization of flat connections by local parallel frames.** On a boundaryless
 manifold, the curvature tensor of `cov` vanishes on an open set `U` if and only if every point of

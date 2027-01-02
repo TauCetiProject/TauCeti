@@ -63,7 +63,7 @@ theorem covariantDerivative_mlieBracket_eq_curvatureTensor (hX : IsKillingField 
     hY.secondCovariantDerivative_eq_curvatureTensor hcov ht] at hXY
   rw [hY0, zero_apply, map_zero, sub_zero,
     hX.secondCovariantDerivative_eq_curvatureTensor hcov ht] at hYX
-  rw [covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free
+  rw [covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free (n := ∞) (by simp)
     ((isTorsionFree_iff_torsion_eq_zero cov).2 ht) hX.contMDiff hY.contMDiff, ← hXY, ← hYX]
   have hB := cov.curvatureTensor_cyclic_eq_zero ht p w (Y p) (X p)
   have h₁ := congrArg (fun T ↦ T w) (cov.curvatureTensor_antisymm p (X p) (Y p))

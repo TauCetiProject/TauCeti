@@ -16,11 +16,11 @@ A nondegenerate metric `g` of any signature has constant curvature `κ` at `x` w
 
 `R(u, v) w = κ (g(v, w) u - g(u, w) v)`
 
-on `T_x M`, where `R` is the curvature tensor of a smooth connection. This file proves this
+on `T_x M`, where `R` is the curvature tensor of a `C¹` connection. This file proves this
 equation from less, in low dimensions. Its consequences for the Ricci tensor, the scalar curvature
 and the vacuum Einstein equations are in `Einstein.lean`, in the same directory.
 
-In dimension at most one both sides vanish, for every `κ`. In dimension two, for a smooth connection
+In dimension at most one both sides vanish, for every `κ`. In dimension two, for a `C¹` connection
 compatible with `g`, the equation holds for all `w` as soon as it holds for one nonzero vector
 `w = e₁`: skew-symmetry of `R(u, v)` determines its values on a second vector `e₂` which spans the
 plane together with `e₁`.
@@ -48,7 +48,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
@@ -68,7 +68,7 @@ theorem curvatureTensor_eq_smul_apply_sub_of_finrank_le_one
   simp only [map_smul, smul_apply, smul_eq_mul]
   module
 
-/-- **Constant curvature in dimension two.** Let `∇` be a smooth connection compatible with the
+/-- **Constant curvature in dimension two.** Let `∇` be a `C¹` connection compatible with the
 nondegenerate metric `g`, bundled in a class `C^k` with `2 ≤ k`, and let `e₁`, `e₂` span the tangent
 space at `x`. If `R(u, v) e₁ = κ (g(v, e₁) u - g(u, e₁) v)` for all `u`, `v`, then
 `R(u, v) w = κ (g(v, w) u - g(u, w) v)` for all `u`, `v`, `w`. -/

@@ -119,8 +119,8 @@ theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBase
   hD.contMDiffCovariantDerivative_of_forall_apply_eq (schwarzschildBaseMetric_val_apply_eq hm ∞)
 
 /-- **The Schwarzschild plane has Gauss curvature `2m / r³`**:
-`R(u, v) w = (2m / r³) (g(v, w) u - g(u, w) v)`. The curvature tensor is defined for smooth
-connections; every Levi-Civita connection `D` of the plane is smooth by
+`R(u, v) w = (2m / r³) (g(v, w) u - g(u, w) v)`. The connection `D` is
+assumed smooth; every Levi-Civita connection of the plane is, by
 `contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBaseMetric`. -/
 theorem curvatureTensor_schwarzschildBaseMetric [ContMDiffCovariantDerivative D ∞]
     (hD : (schwarzschildBaseMetric hm k).val.IsLeviCivitaConnection D)
@@ -169,8 +169,8 @@ theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExte
 
 variable [ContMDiffCovariantDerivative cov ∞]
 
-/-- **The Schwarzschild exterior is Ricci flat.** The Ricci tensor is defined for smooth
-connections; every Levi-Civita connection `cov` of the exterior is smooth by
+/-- **The Schwarzschild exterior is Ricci flat.** The connection `cov` is assumed
+smooth; every Levi-Civita connection of the exterior is, by
 `contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric`. -/
 theorem isRicciFlat_schwarzschildExteriorMetric
     (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :

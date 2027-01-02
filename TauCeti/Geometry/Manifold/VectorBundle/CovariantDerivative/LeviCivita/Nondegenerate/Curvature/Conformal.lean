@@ -41,10 +41,9 @@ and for a pair `v, w` spanning a nondegenerate plane, with `D = g(v, v) g(w, w) 
 The formula for the curvature operator on vector fields holds for strong metrics of class `C^k`,
 `k ≥ 1`, on Banach manifolds, for `u` of class `C^k` on `M` and in addition `C²` at the point; the
 second condition matters only for `k = 1`. There `grad u` is written as the sharp
-`(g y).inverse (du)`. The tensor formulas are for finite-dimensional manifolds and smooth
-connections (`ContMDiffCovariantDerivative _ ∞`), since these are the connections with a
-`CovariantDerivative.curvatureTensor`; `k`, with `2 ≤ k`, is the class in which `g` and `u` are
-bundled.
+`(g y).inverse (du)`. The tensor formulas are for finite-dimensional manifolds and
+connections of class `C¹`, since these are the connections with a
+`CovariantDerivative.curvatureTensor`; `g` and `u` are of class `C^k` with `2 ≤ k`.
 
 The Riemannian case, for the metrics of Riemannian bundle instances, is deduced from this file in
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Conformal.Basic`.
@@ -192,8 +191,8 @@ theorem IsMetricCompatible.curvatureOperator_conformal [CompleteSpace E]
 
 section Tensor
 
-variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov ∞]
-  [ContMDiffCovariantDerivative cov' ∞]
+variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov 1]
+  [ContMDiffCovariantDerivative cov' 1]
 
 /-- **The curvature tensor under a conformal change**, at every signature. For Levi-Civita
 connections of `g` and `ĝ = e^{2u} g`,
@@ -219,11 +218,13 @@ theorem IsLeviCivitaConnection.curvatureTensor_conformal (h : g.IsLeviCivitaConn
   obtain ⟨Z, hZ, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ z
   have hd {W : Π y : M, TangentSpace I y} (hW : CMDiff ∞ (T% W)) (y : M) : MDiffAt (T% W) y :=
     hW.mdifferentiable (by simp) y
+  have hcov {V W : Π y : M, TangentSpace I y} (hV : CMDiff ∞ (T% V)) (hW : CMDiff ∞ (T% W)) :
+      MDiffAt (T% (fun y ↦ cov W y (V y))) x :=
+    cov.mdifferentiable_apply (hV.of_le (by simp)) (hW.of_le (by simp)) x
   rw [cov'.curvatureTensor_apply x hX hY hZ, cov.curvatureTensor_apply x hX hY hZ,
     h.isMetricCompatible.curvatureOperator_conformal h.isTorsionFree g.isStrong
       (one_le_two.trans hk) h'.isMetricCompatible h'.isTorsionFree (hu.of_le hk x) (hd hX x)
-      (hd hY x) (.of_forall (hd hZ)) (hd (cov.contMDiff_apply hX hZ) x)
-      (hd (cov.contMDiff_apply hY hZ) x)]
+      (hd hY x) (.of_forall (hd hZ)) (hcov hX hZ) (hcov hY hZ)]
   simp only [g.inverse_mvfderiv, apply_gradient_left]
 
 /-- **The Ricci tensor under a conformal change**, at every signature. In dimension `d`, for

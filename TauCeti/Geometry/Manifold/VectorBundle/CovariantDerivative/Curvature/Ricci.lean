@@ -22,9 +22,9 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
-# Ricci curvature of a smooth connection
+# Ricci curvature of a connection
 
-The Ricci tensor of a connection on the tangent bundle is the bilinear form
+The Ricci tensor of a `C¹` connection on the tangent bundle is the bilinear form
 `Ric(u,v) = trace (w ↦ R(w,u)v)`. The trace makes this definition independent of a choice
 of basis. Applying it to the Levi-Civita connection gives Riemannian Ricci curvature.
 A general connection need not have symmetric Ricci curvature. The connection is Ricci-flat
@@ -73,12 +73,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-  [ContMDiffCovariantDerivative cov ∞]
+
+section Contraction
+
+variable [ContMDiffCovariantDerivative cov 1]
 
 local notation "curvature" => cov.curvatureTensor (I := I) (M := M) (F := E)
   (V := TangentSpace I)
 
-/-- The Ricci tensor of a smooth connection on the tangent bundle, defined by
+/-- The Ricci tensor of a `C¹` connection on the tangent bundle, defined by
 `Ric(u,v) = trace (w ↦ R(w,u)v)`. Metric compatibility and vanishing torsion are not
 assumed; symmetry is not asserted for an arbitrary connection. -/
 def ricciTensor (x : M) : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
@@ -93,7 +96,7 @@ theorem ricciTensor_apply (x : M) (u v : TangentSpace I x) :
       LinearMap.trace ℝ (TangentSpace I x) (((curvature x).flip u).flip v) :=
   (rfl)
 
-/-- A smooth connection on the tangent bundle is **Ricci-flat** if its Ricci tensor vanishes. No
+/-- A `C¹` connection on the tangent bundle is **Ricci-flat** if its Ricci tensor vanishes. No
 metric is involved. -/
 def IsRicciFlat : Prop :=
   ∀ x, cov.ricciTensor x = 0
@@ -169,7 +172,7 @@ theorem ricciTensor_eq_zero_of_curvatureTensor_eq_zero (x : M)
   rw [ricciTensor_apply, hz, map_zero]
   rfl
 
-/-- A smooth connection on a manifold of dimension at most one has zero Ricci tensor. -/
+/-- A `C¹` connection on a manifold of dimension at most one has zero Ricci tensor. -/
 @[simp]
 theorem ricciTensor_eq_zero_of_finrank_le_one (x : M)
     (h : Module.finrank ℝ E ≤ 1) : cov.ricciTensor x = 0 :=
@@ -207,6 +210,12 @@ theorem ricciTensor_eq_of_curvatureTensor_eq_smul_inner_sub
   intro w u v
   rw [h w u v]
   simp only [LinearMap.smul_apply, innerₗ_apply_apply, smul_sub, smul_smul, smul_eq_mul]
+
+end Contraction
+
+section Smooth
+
+variable [ContMDiffCovariantDerivative cov ∞]
 
 open Riemannian.Tensor in
 /-- The Ricci coefficients `Ric(eᵢ, eⱼ)` of a smooth connection on the tangent bundle in the
@@ -358,6 +367,8 @@ theorem continuousOn_ricciTensor_curveVelocity {γ : ℝ → M} {s : Set ℝ}
   exact (cov.continuousOn_ricciTensor_curveVelocityWithin hγ hs.uniqueMDiffOn).congr fun t ht ↦ by
     simp only [TauCeti.Manifold.curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht)]
 
+end Smooth
+
 section Prod
 
 open TauCeti.Manifold
@@ -369,12 +380,12 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
 
-/-- Contract the curvature of any smooth connection on a product manifold in the standard
+/-- Contract the curvature of any `C¹` connection on a product manifold in the standard
 orthonormal bases of the factors. Ricci is an ordinary trace, so no metric on the product,
 metric compatibility, or torsion assumption is needed. -/
 theorem ricciTensor_eq_sum_factor_basis
     (covProd : CovariantDerivative (I.prod J) (E × F) (TangentSpace (I.prod J) : M × N → Type _))
-    [ContMDiffCovariantDerivative covProd ∞] (p : M × N)
+    [ContMDiffCovariantDerivative covProd 1] (p : M × N)
     (u v : TangentSpace (I.prod J) p) :
     covProd.ricciTensor p u v =
       (∑ i, inner ℝ (stdOrthonormalBasis ℝ (TangentSpace I p.1) i)

@@ -20,9 +20,8 @@ scalar curvature are the sums of those of the factors:
 `R((u₁, u₂), (v₁, v₂)) (w₁, w₂) = (R₁(u₁, v₁) w₁, R₂(u₂, v₂) w₂)`,
 `Ric((u₁, u₂), (v₁, v₂)) = Ric₁(u₁, v₁) + Ric₂(u₂, v₂)`, and `S(x, y) = S₁(x) + S₂(y)`.
 
-The three connections are assumed smooth (`ContMDiffCovariantDerivative _ ∞`), and the regularity
-class `k` in which the metrics are bundled must satisfy `2 ≤ k`: the statements do not cover metrics
-whose Levi-Civita connections have finite regularity.
+The metrics are of class `C^k` with `2 ≤ k`, and the three connections are of class `C¹`, as the
+Levi-Civita connections of `C²` metrics are.
 
 These are the formulas for warped products with warping function `1`. The Riemannian case is
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod`.
@@ -62,10 +61,10 @@ variable
   {D₁ : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   {D₂ : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
   {cov : CovariantDerivative (I.prod J) (E × F) (fun p : M × N ↦ TangentSpace (I.prod J) p)}
-  [ContMDiffCovariantDerivative D₁ ∞] [ContMDiffCovariantDerivative D₂ ∞]
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative D₁ 1] [ContMDiffCovariantDerivative D₂ 1]
+  [ContMDiffCovariantDerivative cov 1]
 
-omit [T2Space M] [ContMDiffCovariantDerivative D₁ ∞] in
+omit [T2Space M] [ContMDiffCovariantDerivative D₁ 1] in
 /-- The gradient of the constant warping function `1` is parallel. -/
 private theorem cov_gradient_one (x : M) : D₁ (g₁.gradient fun _ ↦ (1 : ℝ)) x = 0 := by
   rw [funext (g₁.gradient_const 1)]

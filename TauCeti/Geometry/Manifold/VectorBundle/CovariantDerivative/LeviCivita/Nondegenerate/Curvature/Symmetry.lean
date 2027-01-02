@@ -26,7 +26,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsMetricCompatible.apply_curvatureOperator_eq_neg`: `g(R(X, Y)σ, τ) = -g(σ, R(X, Y)τ)` for
   vector fields.
 * `IsMetricCompatible.apply_curvatureTensor_eq_neg`,
-  `IsMetricCompatible.apply_curvatureTensor_self_eq_zero`: the curvature tensor of a smooth
+  `IsMetricCompatible.apply_curvatureTensor_self_eq_zero`: the curvature tensor of a `C¹`
   connection is skew in its last pair.
 * `IsMetricCompatible.apply_curvatureTensor_swap_pairs`: pair interchange, for zero torsion.
 * `IsMetricCompatible.ricciTensor_comm`, `IsMetricCompatible.ricciTensor_isSymm`: symmetry of the
@@ -88,7 +88,7 @@ end Operator
 section Tensor
 
 variable [FiniteDimensional ℝ E] [T2Space M]
-  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+  [CovariantDerivative.ContMDiffCovariantDerivative cov 1]
 
 /-- `g(R(u, v)w, z)` is skew in `w` and `z`, at every signature. -/
 theorem IsMetricCompatible.apply_curvatureTensor_eq_neg (hcov : g.IsMetricCompatible cov)

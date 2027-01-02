@@ -28,7 +28,7 @@ Only `C¹` regularity of the connection on the chosen chart is required. The man
 as prescribed by `minSmoothness`. No metric or torsion hypothesis is needed. The formulas
 hold on chart sources, including boundary points.
 
-For a smooth connection on a smooth real vector bundle (and in particular on the tangent bundle),
+For a `C¹` connection on a smooth real vector bundle (and in particular on the tangent bundle),
 the pointwise curvature tensor has the same expansion in terms of the model-space Christoffel map
 `Γ` (`TauCeti.Manifold.bundleChristoffelMap` / `TauCeti.Manifold.christoffelMap`): on vectors with
 coordinates `a`, `c` and `w`, the curvature `R(a, c)w` has coordinates
@@ -133,7 +133,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+  (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov 1]
   {ι : Type*} [Fintype ι] (b : Basis ι ℝ F) (x₀ : M)
 
 /-- **The curvature tensor of a vector-bundle connection in preferred trivializations**, in terms
@@ -157,10 +157,9 @@ theorem curvatureTensor_symm_trivializationAt_bundle {x : M}
   have hOopen : IsOpen O := eV.open_baseSet.inter eT.open_baseSet
   have hcov := cov.isCovariantDerivativeOn (s := eV.baseSet)
   set Γ := bundleChristoffelMap b eT hcov
-  have : ContMDiffVectorBundle (∞ + 1) F V I := by
-    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
+  have : ContMDiffVectorBundle (1 + 1) F V I := .of_le (n := ∞) (by simp)
   have hΓ : MDifferentiableAt I 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F) Γ x :=
-    ((cov.contMDiffOn_bundleChristoffelMap (n := ∞) b eV eT).contMDiffAt
+    ((cov.contMDiffOn_bundleChristoffelMap (n := 1) b eV eT).contMDiffAt
       (hOopen.mem_nhds hxO)).mdifferentiableAt (by simp)
   have hX (u : E) : CMDiff[O] ∞ (T% (fun y ↦ eT.symm y u)) :=
     (contMDiffOn_symm_baseSet u).mono inter_subset_right
@@ -168,7 +167,8 @@ theorem curvatureTensor_symm_trivializationAt_bundle {x : M}
     (contMDiffOn_symm_baseSet w).mono inter_subset_left
   -- Coordinate vector fields commute, so curvature reduces to a commutator of covariant
   -- derivatives.
-  have h := cov.curvatureTensor_apply_of_contMDiffOn x hOopen hxO (hX a) (hX c) hσw
+  have h := cov.curvatureTensor_apply_of_contMDiffOn x hOopen hxO ((hX a).of_le (by simp))
+    ((hX c).of_le (by simp)) (hσw.of_le (by simp))
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
   rw [h, curvatureOperator_apply, mlieBracket_symm_trivializationAt x₀ hx a c, map_zero, sub_zero]
   -- Compute each iterated derivative via `covariantDerivative_symm_comp_apply_symm_bundle`.
@@ -184,7 +184,8 @@ theorem curvatureTensor_symm_trivializationAt_bundle {x : M}
       Filter.eventually_of_mem (hOopen.mem_nhds hxO) fun y hy ↦
         covariantDerivative_symm_apply_symm_bundle b eT hcov hy.1 hy.2 w v'
     have hd₁ : MDiffAt (T% (fun y ↦ cov (fun z ↦ eV.symm z w) y (eT.symm y v'))) x :=
-      ((cov.contMDiffOn_apply hOopen (hX v') hσw).contMDiffAt
+      ((cov.contMDiffOn_apply (n := 1) hOopen ((hX v').of_le (by simp))
+        (hσw.of_le (by simp))).contMDiffAt
         (hOopen.mem_nhds hxO)).mdifferentiableAt (by simp)
     rw [hcov.congr_of_eventuallyEq_of_mem hd₁ heq hxV,
       covariantDerivative_symm_comp_apply_symm_bundle b eT hcov hxV hxT hL_diff v, hL_mv]
@@ -202,7 +203,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
   {ι : Type*} [Fintype ι] (b : Basis ι ℝ E) (x₀ : M)
 
 local notation "e" => trivializationAt E (TangentSpace I) x₀

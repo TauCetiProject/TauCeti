@@ -48,9 +48,9 @@ and the scalar curvature is
 `S = S₁ + S₂ / f² - 2n Δf / f - n (n - 1) g₁(grad f, grad f) / f²`.
 
 The connections `D₁`, `D₂` and `cov` are Levi-Civita connections of `g₁`, `g₂` and `g`. Those whose
-curvature tensor occurs in a formula are assumed smooth (`ContMDiffCovariantDerivative _ ∞`). The
-number `k`, with `2 ≤ k` in most statements, is only the regularity class in which the metrics are
-bundled: the statements do not cover metrics whose Levi-Civita connections have finite regularity.
+curvature tensor occurs in a formula are assumed to be of class `C¹`, as the Levi-Civita connections
+of `C²` metrics are. The metrics and the warping function are of class `C^k`, with `2 ≤ k` in most
+statements.
 The Riemannian case, for the metrics of Riemannian bundle instances, is deduced from this file in
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.WarpedProd` and the files
 below it.
@@ -132,7 +132,7 @@ private theorem cov_vertical
   simp only [tangentSpaceProdEquiv_prodVectorField, Pi.zero_apply, map_zero, zero_div, zero_smul,
     zero_sub, zero_apply, add_zero, neg_smul]
 
-private theorem curvatureOperator_horizontal [ContMDiffCovariantDerivative D₁ ∞]
+private theorem curvatureOperator_horizontal [ContMDiffCovariantDerivative D₁ 1]
     (h : (g₁.warpedProdTangentSpace f hf hf₀ g₂).IsLeviCivitaConnection cov)
     (h₁ : g₁.IsLeviCivitaConnection D₁) (h₂ : g₂.IsLeviCivitaConnection D₂) (hk : k ≠ 0)
     (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y)) (hZ : CMDiff ∞ (T% Z)) (p : M × N) :
@@ -153,12 +153,14 @@ private theorem curvatureOperator_horizontal [ContMDiffCovariantDerivative D₁ 
     rw [mlieBracket_prodVectorField (X₂ := 0) (Y₂ := 0) (hd hX p.1) (hd hY p.1)
       (mdifferentiableAt_zeroSection ..) (mdifferentiableAt_zeroSection ..), mlieBracket_zero_left]
   rw [curvatureOperator_apply, hinner, hinner, hbracket, map_sub, map_sub,
-    cov_horizontal h h₁ h₂ hk (hd (D₁.contMDiff_apply hY hZ) p.1),
-    cov_horizontal h h₁ h₂ hk (hd (D₁.contMDiff_apply hX hZ) p.1),
+    cov_horizontal h h₁ h₂ hk
+      (D₁.mdifferentiable_apply (hY.of_le (by simp)) (hZ.of_le (by simp)) p.1),
+    cov_horizontal h h₁ h₂ hk
+      (D₁.mdifferentiable_apply (hX.of_le (by simp)) (hZ.of_le (by simp)) p.1),
     cov_horizontal h h₁ h₂ hk (hd hZ p.1)]
   simp only [Pi.zero_apply, smul_zero, curvatureOperator_apply, Prod.mk_sub_mk, sub_self]
 
-private theorem curvatureOperator_mixed [ContMDiffCovariantDerivative D₁ ∞]
+private theorem curvatureOperator_mixed [ContMDiffCovariantDerivative D₁ 1]
     (h : (g₁.warpedProdTangentSpace f hf hf₀ g₂).IsLeviCivitaConnection cov)
     (h₁ : g₁.IsLeviCivitaConnection D₁) (h₂ : g₂.IsLeviCivitaConnection D₂) (hk : 2 ≤ k)
     (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y)) (hV : CMDiff ∞ (T% V)) (p : M × N) :
@@ -198,7 +200,8 @@ private theorem curvatureOperator_mixed [ContMDiffCovariantDerivative D₁ ∞]
     mvfderiv_comp_fst_apply, prodVectorField_fst, Function.comp_apply, map_add, map_sub,
     map_smul]
   rw [cov_vertical h h₁ h₂ hk₀ (hdV p.2),
-    cov_horizontal h h₁ h₂ hk₀ (hd (D₁.contMDiff_apply hX hY) p.1),
+    cov_horizontal h h₁ h₂ hk₀
+      (D₁.mdifferentiable_apply (hX.of_le (by simp)) (hY.of_le (by simp)) p.1),
     tangentSpaceProdEquiv_prodVectorField,
     h₁.isMetricCompatible.apply_gradient_eq_mvfderiv_sub (one_le_two.trans hk) hf2 (hd hY p.1)]
   -- The derivative of `Y f / f` along `X`.
@@ -260,7 +263,7 @@ private theorem cov_vertical_sub
   congr 2
   field_simp
 
-private theorem curvatureOperator_vertical [ContMDiffCovariantDerivative D₂ ∞]
+private theorem curvatureOperator_vertical [ContMDiffCovariantDerivative D₂ 1]
     (h : (g₁.warpedProdTangentSpace f hf hf₀ g₂).IsLeviCivitaConnection cov)
     (h₁ : g₁.IsLeviCivitaConnection D₁) (h₂ : g₂.IsLeviCivitaConnection D₂) (hk : 2 ≤ k)
     (hU : CMDiff ∞ (T% U)) (hV : CMDiff ∞ (T% V)) (hW : CMDiff ∞ (T% W)) (p : M × N) :
@@ -290,9 +293,11 @@ private theorem curvatureOperator_vertical [ContMDiffCovariantDerivative D₂ �
   have ht := (torsion_eq_zero_iff D₂).1 h₂.torsion (hd hU p.2) (hd hV p.2)
   rw [curvatureOperator_apply, hinner, hinner,
     mlieBracket_prodVectorField_vertical_vertical (hd hU p.2) (hd hV p.2), map_sub, map_sub,
-    cov_vertical_sub h h₁ h₂ hk (hd (D₂.contMDiff_apply hV hW) p.2)
+    cov_vertical_sub h h₁ h₂ hk
+      (D₂.mdifferentiable_apply (hV.of_le (by simp)) (hW.of_le (by simp)) p.2)
       (g₂.mdifferentiableAt_apply hk₀ (hd hV p.2) (hd hW p.2)),
-    cov_vertical_sub h h₁ h₂ hk (hd (D₂.contMDiff_apply hU hW) p.2)
+    cov_vertical_sub h h₁ h₂ hk
+      (D₂.mdifferentiable_apply (hU.of_le (by simp)) (hW.of_le (by simp)) p.2)
       (g₂.mdifferentiableAt_apply hk₀ (hd hU p.2) (hd hW p.2)),
     cov_vertical h h₁ h₂ hk₀ (hd hW p.2)]
   refine Prod.ext ?_ ?_
@@ -306,8 +311,8 @@ end Operator
 
 namespace IsLeviCivitaConnection
 
-variable [T2Space M] [T2Space N] [ContMDiffCovariantDerivative D₁ ∞]
-  [ContMDiffCovariantDerivative D₂ ∞] [ContMDiffCovariantDerivative cov ∞]
+variable [T2Space M] [T2Space N] [ContMDiffCovariantDerivative D₁ 1]
+  [ContMDiffCovariantDerivative D₂ 1] [ContMDiffCovariantDerivative cov 1]
 
 /-- The curvature tensor at the values of smooth product fields is the curvature operator on these
 fields. -/
@@ -325,7 +330,7 @@ private theorem curvatureTensor_prodVectorField {X Y Z : Π x : M, TangentSpace 
     cov.curvatureTensor_apply p (contMDiff_prodVectorField hX hU) (contMDiff_prodVectorField hY hV)
       (contMDiff_prodVectorField hZ hW)]
 
-omit [ContMDiffCovariantDerivative D₂ ∞] in
+omit [ContMDiffCovariantDerivative D₂ 1] in
 /-- **Horizontal curvature of a warped product**: on three horizontal vectors, the curvature of
 `g₁ + f² g₂` is the curvature of the base. -/
 theorem tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal
@@ -344,7 +349,7 @@ theorem tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal
   simp only [Pi.zero_apply] at hp
   rw [hp, curvatureOperator_horizontal h h₁ h₂ hk hX hY hZ, D₁.curvatureTensor_apply _ hX hY hZ]
 
-omit [ContMDiffCovariantDerivative D₂ ∞] in
+omit [ContMDiffCovariantDerivative D₂ 1] in
 /-- **Mixed curvature of a warped product**: `R(X, V) Y = (Hess f(X, Y) / f) V` for horizontal
 vectors `X`, `Y` and a vertical vector `V`, with the Hessian `Hess f(X, Y) = g₁(D₁_X grad f, Y)` of
 the base. -/
@@ -366,7 +371,7 @@ theorem tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal_
   simp only [Pi.zero_apply] at hp
   rw [hp, curvatureOperator_mixed h h₁ h₂ hk hX hY hV]
 
-omit [ContMDiffCovariantDerivative D₁ ∞] in
+omit [ContMDiffCovariantDerivative D₁ 1] in
 /-- **Vertical curvature of a warped product**: on three vertical vectors,
 `R(U, V) W = R₂(U, V) W - g₁(grad f, grad f) (g₂(V, W) U - g₂(U, W) V)`. -/
 theorem tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_vertical
@@ -405,7 +410,7 @@ private theorem tangentSpaceProdEquiv_eq_of_forall {p : M × N} {a : TangentSpac
   · rw [ContinuousLinearMap.toBilinForm_apply, map_sub, sub_apply, sub_eq_zero]
     exact mul_left_cancel₀ (pow_ne_zero 2 (hf₀ p.1)) (hw w)
 
-omit [ContMDiffCovariantDerivative D₂ ∞] in
+omit [ContMDiffCovariantDerivative D₂ 1] in
 /-- The curvature of a warped product on two horizontal vectors annihilates vertical vectors. -/
 theorem curvatureTensor_warpedProdTangentSpace_horizontal_horizontal_vertical
     (h : (g₁.warpedProdTangentSpace f hf hf₀ g₂).IsLeviCivitaConnection cov)

@@ -19,7 +19,7 @@ import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate.Plane
 /-!
 # Sectional curvature of nondegenerate planes
 
-Let `g` be a nondegenerate metric of any signature on a manifold `M`, and let `∇` be a smooth
+Let `g` be a nondegenerate metric of any signature on a manifold `M`, and let `∇` be a `C¹`
 connection on its tangent bundle. The sectional curvature of the plane spanned by `u, v ∈ T_x M` is
 
 `K(u, v) = g(R(u, v)v, u) / (g(u, u) g(v, v) - g(u, v)²)`.
@@ -39,7 +39,7 @@ exactly when
 
 there, and then `Ric = (d - 1) κ g` in dimension `d`. No hypothesis on the dimension is needed: for
 `d ≤ 1` there are no planes and both sides of the equation vanish. The formula `S = d (d - 1) κ`
-holds at a point of constant sectional curvature `κ` for every smooth connection.
+holds at a point of constant sectional curvature `κ` for every `C¹` connection.
 
 The metric is of class `C^k`. The dependence on the plane only, the formula for the curvature tensor
 of constant curvature and the formula for `Ric` use the compatibility of `∇` with `g`, and assume
@@ -103,10 +103,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] {k : ℕ∞ω}
   (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
   (cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
-  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+
+section Basic
+
+variable [CovariantDerivative.ContMDiffCovariantDerivative cov 1]
 
 /-- The **sectional curvature** `K(u, v) = g(R(u, v)v, u) / (g(u, u) g(v, v) - g(u, v)²)` of a
-smooth connection on the tangent bundle with respect to a nondegenerate metric `g`. Its geometric
+`C¹` connection on the tangent bundle with respect to a nondegenerate metric `g`. Its geometric
 use is on vectors that span a plane on which `g` is nondegenerate; on other pairs it is `0`. -/
 def sectionalCurvature (x : M) (u v : TangentSpace I x) : ℝ :=
   g x (cov.curvatureTensor x u v v) u / (g x).toBilinForm.gramDet ![u, v]
@@ -470,6 +473,8 @@ theorem HasSectionalCurvatureAt.scalarCurvature_eq {x : M} {κ : ℝ}
     Fintype.card_fin, nsmul_eq_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   ring
 
+end Basic
+
 /-! ### Naturality under local isometries -/
 
 namespace IsLocalIsometry
@@ -488,7 +493,8 @@ theorem gramDet_toBilinForm_pair_mfderiv (hf : g.IsLocalIsometry g' f) (x : M)
       (g x).toBilinForm.gramDet ![u, v] := by
   simp only [gramDet_toBilinForm_pair, hf.apply_mfderiv]
 
-variable [T2Space N] {cov' : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
+variable {cov} [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+  [T2Space N] {cov' : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
   [CovariantDerivative.ContMDiffCovariantDerivative cov' ∞]
 
 /-- **Naturality of the sectional curvature under local isometries** of nondegenerate metrics:

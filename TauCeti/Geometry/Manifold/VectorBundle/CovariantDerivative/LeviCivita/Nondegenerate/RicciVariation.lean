@@ -86,8 +86,7 @@ The first trace is that of the endomorphism `w ↦ ∇ᵗΓ' x w v u`, obtained 
 flipping its arguments, and the second that of `∇ᵗΓ' x u v`. For the expansion in a basis see
 `hasDerivAt_ricciTensor_sum_of_isLeviCivitaConnection`.
 
-The smoothness instances of the connections `∇ˢ` are needed to state the Ricci tensor; they hold
-for Levi-Civita connections of smooth metrics by
+The connections `∇ˢ` are assumed smooth; this holds for Levi-Civita connections of smooth metrics by
 `ContMDiffNondegenerateMetric.IsLeviCivitaConnection.contMDiffCovariantDerivative`. -/
 theorem hasDerivAt_ricciTensor_of_isLeviCivitaConnection
     (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
