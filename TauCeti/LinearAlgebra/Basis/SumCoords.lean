@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.AffineSpace.Independent
+import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -27,6 +30,8 @@ its image and kernel.
   differences of the basis vectors from a fixed one.
 * `Module.Basis.sumCoordsKerBasis`: omitting the zero difference gives a basis of the kernel
   over any ring.
+* `Module.Basis.finrank_ker_sumCoords`: over a ring with the strong rank condition, the kernel has
+  dimension one less than the number of basis vectors.
 -/
 
 public section
@@ -100,5 +105,19 @@ instance : Module.Free R (LinearMap.ker b.sumCoords) := by
   · have : Subsingleton M := b.repr.injective.subsingleton
     infer_instance
   · exact Module.Free.of_basis (b.sumCoordsKerBasis hι.some)
+
+/-- The kernel of the coordinate sum has dimension one less than the number of basis vectors. For
+an empty basis both sides are zero, the subtraction being truncated, and for an infinite basis both
+sides are zero by convention. -/
+@[simp]
+theorem finrank_ker_sumCoords [StrongRankCondition R] :
+    Module.finrank R (LinearMap.ker b.sumCoords) = Nat.card ι - 1 := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · have : Subsingleton M := b.repr.injective.subsingleton
+    simp [Module.finrank_zero_of_subsingleton]
+  · have hcard : Nat.card {i // i ≠ i₀} = Nat.card ι - 1 := by
+      rw [← Set.ncard_singleton i₀, ← Set.ncard_compl {i₀}, ← Nat.card_coe_set_eq,
+        Set.compl_singleton_eq, Set.coe_ofPred]
+    rw [Module.finrank_eq_nat_card_basis (b.sumCoordsKerBasis i₀), hcard]
 
 end Module.Basis

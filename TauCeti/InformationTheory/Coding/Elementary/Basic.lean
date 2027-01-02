@@ -191,13 +191,7 @@ natural-number subtraction gives dimension zero. -/
 @[simp]
 theorem finrank_singleParityCheckCode [Ring R] [StrongRankCondition R] [Fintype ι] :
     Module.finrank R (singleParityCheckCode R ι) = Fintype.card ι - 1 := by
-  cases isEmpty_or_nonempty ι with
-  | inl hι => simp [Fintype.card_eq_zero, Module.finrank_zero_of_subsingleton]
-  | inr hι =>
-    obtain ⟨q⟩ := hι
-    classical
-    rw [singleParityCheckCode_eq_ker_sumCoords,
-      Module.finrank_eq_card_basis ((Pi.basisFun R ι).sumCoordsKerBasis q),
-      Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+  rw [singleParityCheckCode_eq_ker_sumCoords, Module.Basis.finrank_ker_sumCoords,
+    Nat.card_eq_fintype_card]
 
 end TauCeti

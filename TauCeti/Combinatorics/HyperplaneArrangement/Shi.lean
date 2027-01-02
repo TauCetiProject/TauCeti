@@ -126,7 +126,7 @@ theorem hyperplane_shiArrangement_injective :
   have key (x : Fin n → K) : x i - x j = (c : ℕ) ↔ x k - x l = (d : ℕ) := by
     simpa only [mem_hyperplane_shiArrangement_iff] using Set.ext_iff.1 h x
   have h₀ := (key (Pi.single i (c : ℕ))).1 (by simp [hij.ne'])
-  -- Two coordinates agree on the direction of a hyperplane only if they are the ends of its pair.
+  -- Equal hyperplanes have the same direction: a vector with `v i = v j` has `v k = v l`.
   have hdir (v : Fin n → K) (hv : v i = v j) : v k = v l := by
     have hv' := (key (Pi.single i (c : ℕ) + v)).1 (by simp [hij.ne', hv])
     rwa [Pi.add_apply, Pi.add_apply, add_sub_add_comm, h₀, add_eq_left, sub_eq_zero] at hv'
@@ -142,6 +142,7 @@ theorem hyperplane_shiArrangement_injective :
 
 variable (K n) in
 /-- **The Shi arrangement has `n (n - 1)` hyperplanes.** -/
+@[simp]
 theorem ncard_range_hyperplane_shiArrangement :
     (Set.range (shiArrangement K n).hyperplane).ncard = n * (n - 1) := by
   rw [Set.ncard_range_of_injective hyperplane_shiArrangement_injective, Nat.card_prod,
@@ -158,6 +159,7 @@ end Ring
 
 /-- **The rank of the Shi arrangement**: its normals span a space of dimension `n - 1`. For `n = 0`
 there are no normals and the dimension is `0`. -/
+@[simp]
 theorem finrank_span_normal_shiArrangement (K : Type*) [Ring K] [StrongRankCondition K] (n : ℕ) :
     finrank K (span K (Set.range (shiArrangement K n).normal)) = n - 1 := by
   rw [range_normal_shiArrangement, span_range_completeGraphVector,

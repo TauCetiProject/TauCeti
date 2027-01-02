@@ -568,15 +568,8 @@ empty `X` both sides are zero, the subtraction being truncated. -/
 @[simp]
 theorem finrank_augmentationSubrepresentation :
     Module.finrank k (augmentationSubrepresentation k G X).toSubmodule = Fintype.card X - 1 := by
-  classical
-  rcases isEmpty_or_nonempty X with hX | hX
-  · have hbot : (augmentationSubrepresentation k G X).toSubmodule = ⊥ :=
-      Submodule.eq_bot_iff _ |>.mpr fun v _ =>
-        MonoidAlgebra.coeff_eq_zero.mp (Finsupp.ext fun x => isEmptyElim x)
-    rw [hbot, finrank_bot, Fintype.card_eq_zero]
-  rw [toSubmodule_augmentationSubrepresentation,
-    Module.finrank_eq_card_basis ((MonoidAlgebra.basis X k).sumCoordsKerBasis hX.some)]
-  simp
+  rw [toSubmodule_augmentationSubrepresentation, Module.Basis.finrank_ker_sumCoords,
+    Nat.card_eq_fintype_card]
 
 end Dimension
 
