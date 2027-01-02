@@ -111,10 +111,8 @@ theorem _root_.Matrix.lintegral_multivariateGaussian_smul_le_liminf {ι α : Typ
   -- The integral against `N(0, t S)` is an integral against the density of `N(0, t)`.
   have key {t : ℝ} (ht : 0 < t) : ∫⁻ x, g x ∂multivariateGaussian 0 (t • S) =
       ∫⁻ x, multivariateGaussianPDF 0 (t • 1) x * g (B x) := by
-    have hmap := map_affine_multivariateGaussian 0 (Matrix.PosSemidef.one.smul ht.le)
-      (CFC.sqrt S) 0
-    simp only [add_zero, map_zero, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-      hS.sqrt_mul_transpose_sqrt] at hmap
+    have hmap := hS.map_sqrt_multivariateGaussian 0 t
+    rw [map_zero] at hmap
     rw [← hmap, lintegral_map hg hB,
       multivariateGaussian_eq_withDensity (Matrix.PosDef.one.smul ht)]
     exact lintegral_withDensity_eq_lintegral_mul _ (measurable_multivariateGaussianPDF _ _) hgB

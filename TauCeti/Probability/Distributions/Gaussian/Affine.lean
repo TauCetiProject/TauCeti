@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.CharFun
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 import TauCeti.Probability.HasLaw
 
@@ -200,6 +201,22 @@ theorem map_affine_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix 
     · fun_prop
     · fun_prop
   · exact covarianceBilin_map_affine_multivariateGaussian m hS L c
+
+/-- The square root of a positive semidefinite matrix `S` sends `N(h, v I)` to
+`N(√S h, v S)`. For negative scales both laws are point masses. -/
+theorem _root_.Matrix.PosSemidef.map_sqrt_multivariateGaussian {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (h : EuclideanSpace ℝ ι) (v : ℝ) :
+    (multivariateGaussian h (v • 1)).map (CFC.sqrt S).toEuclideanLin =
+      multivariateGaussian ((CFC.sqrt S).toEuclideanLin h) (v • S) := by
+  rcases le_total 0 v with hv | hv
+  · simpa only [add_zero, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+      hS.sqrt_mul_transpose_sqrt] using
+      map_affine_multivariateGaussian h (Matrix.PosSemidef.one.smul hv) (CFC.sqrt S) 0
+  · have hneg := neg_nonneg.mpr hv
+    have h₁ := multivariateGaussian_neg_right h (Matrix.PosSemidef.one.smul hneg)
+    have h₂ := multivariateGaussian_neg_right ((CFC.sqrt S).toEuclideanLin h) (hS.smul hneg)
+    simp only [neg_smul, neg_neg] at h₁ h₂
+    rw [h₁, h₂, Measure.map_dirac' (LinearMap.continuous_of_finiteDimensional _).measurable]
 
 /-- The image of a standard Gaussian vector under a matrix `L` is the centred Gaussian with
 covariance `L Lᵀ`. -/

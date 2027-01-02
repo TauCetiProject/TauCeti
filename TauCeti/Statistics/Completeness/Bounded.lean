@@ -192,4 +192,26 @@ theorem IsBoundedlyCompleteStatistic.ae_kernel_eq [∀ θ, IsFiniteMeasure (P θ
     ((ae_map_iff (hT θ) (measurableSet_eq_fun (K.measurable_coe ht)
       (J.measurable_coe ht))).2 (hmass ht)))
 
+/-- For a complete family of probability laws, a kernel whose averages are probability
+measures has mass one almost surely under every law in the family. -/
+theorem IsCompleteStatistic.ae_kernel_univ_eq_one [∀ θ, IsProbabilityMeasure (P θ)]
+    (hc : IsCompleteStatistic P id) (K : Kernel X S)
+    (hK : ∀ θ, IsProbabilityMeasure (K ∘ₘ P θ)) (θ : Θ) : ∀ᵐ x ∂P θ, K x univ = 1 := by
+  have hm : Measurable fun x ↦ K x Set.univ := K.measurable_coe .univ
+  have hmass (h) : ∫⁻ x, K x Set.univ ∂P h = 1 := by
+    have := (hK h).measure_univ
+    rwa [Measure.bind_apply .univ K.aemeasurable] at this
+  have hfin (h) : ∫⁻ x, K x Set.univ ∂P h ≠ ⊤ := by simp [hmass]
+  have hzero := isCompleteStatistic_iff.1 hc
+    (fun x ↦ (K x Set.univ).toReal - 1) (by fun_prop) (fun h ↦ by
+      have hint := integrable_toReal_of_lintegral_ne_top hm.aemeasurable (hfin h)
+      refine ⟨hint.sub (integrable_const 1), ?_⟩
+      simp only [id]
+      rw [integral_sub hint (integrable_const 1),
+        integral_toReal hm.aemeasurable (ae_lt_top hm (hfin h)), hmass]
+      simp) θ
+  filter_upwards [hzero, ae_lt_top hm (hfin θ)] with x hx hx'
+  have h1 : (K x Set.univ).toReal = 1 := sub_eq_zero.1 hx
+  rw [← ENNReal.ofReal_toReal hx'.ne, h1, ENNReal.ofReal_one]
+
 end TauCeti

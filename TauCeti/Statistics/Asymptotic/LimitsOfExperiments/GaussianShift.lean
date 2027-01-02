@@ -16,6 +16,7 @@ import TauCeti.Probability.Distributions.Gaussian.Continuity
 import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Statistics.Asymptotic.LimitsOfExperiments.Anderson
 import TauCeti.Statistics.Completeness.Bounded
+import TauCeti.Statistics.Decision.Risk
 import TauCeti.Statistics.ExponentialFamily.MultivariateGaussian
 
 /-!
@@ -90,21 +91,19 @@ private theorem exists_lintegral_lintegral_sub_eq_conv_one (A : Matrix κ ι ℝ
   have hφ : Measurable φ := by fun_prop
   refine ⟨(multivariateGaussian 0 (w • 1) ⊗ₘ K).map φ, inferInstance, fun g hg ↦ ?_⟩
   let G : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ≥0∞ := fun p ↦ ∫⁻ t, g (t - a p.1) ∂K p.2
-  have hG : Measurable G := by
-    have h : Measurable fun q : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) × EuclideanSpace ℝ κ ↦
-        g (q.2 - a q.1.1) := by fun_prop
-    exact h.lintegral_kernel_prod_right' (κ := K.comap Prod.snd measurable_snd)
+  let L := fun (h : EuclideanSpace ℝ ι) (t : EuclideanSpace ℝ κ) ↦ g (t - a h)
+  have hL : Measurable (Function.uncurry L) := by unfold L Function.uncurry; fun_prop
+  have hG : Measurable G := hL.lintegral_loss K
   have hnoise : (multivariateGaussian 0 (c • 1)).map (fun e ↦ -a e) =
       multivariateGaussian 0 (c • (A * Aᵀ)) := by
     simpa [a] using map_affine_multivariateGaussian 0 (Matrix.PosSemidef.one.smul hc) (-A) 0
   calc ∫⁻ h, ∫⁻ t, g (t - a h) ∂(K ∘ₘ multivariateGaussian h 1) ∂multivariateGaussian 0 (u • 1)
-      = ∫⁻ h, ∫⁻ x, G (h, x) ∂gaussianKernel 1 1 h ∂multivariateGaussian 0 (u • 1) := by
-        refine lintegral_congr fun h ↦ ?_
-        rw [Measure.lintegral_bind K.aemeasurable (by fun_prop), gaussianKernel_apply, one_smul,
-          one_smul]
+      = ∫⁻ p, G p ∂(multivariateGaussian 0 (u • 1) ⊗ₘ gaussianKernel 1 1) := by
+        simpa only [avgRisk, Kernel.comp_apply, gaussianKernel_apply, one_smul, L, G] using
+          hL.avgRisk_eq_lintegral_compProd (gaussianKernel 1 1) K (multivariateGaussian 0 (u • 1))
     _ = ∫⁻ y, ∫⁻ e, G (c • y + e, y) ∂multivariateGaussian 0 (c • 1)
           ∂multivariateGaussian 0 (w • 1) := by
-        rw [← Measure.lintegral_compProd hG, compProd_gaussianKernel_eq_swap 0 hu zero_le_one
+        rw [compProd_gaussianKernel_eq_swap 0 hu zero_le_one
           (by simp [w]) hw, lintegral_map hG measurable_swap,
           Measure.lintegral_compProd (f := fun p ↦ G p.swap) (hG.comp measurable_swap)]
         simp only [smul_zero, sub_zero, zero_add, one_mul, mul_one]
@@ -133,18 +132,11 @@ theorem exists_lintegral_lintegral_sub_eq_conv {S : Matrix ι ι ℝ} (hS : S.Po
         ∫⁻ h, ∫⁻ t, g (t - A.toEuclideanLin h) ∂(K ∘ₘ multivariateGaussian h S)
             ∂multivariateGaussian 0 (u • S) =
           ∫⁻ z, g z ∂((multivariateGaussian 0 ((u / (u + 1)) • (A * S * Aᵀ))).conv M) := by
-  let R : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
-    (CFC.sqrt S).toEuclideanLin.toContinuousLinearMap
+  let R := (CFC.sqrt S).toEuclideanLin
+  have hR : Measurable R := (LinearMap.continuous_of_finiteDimensional _).measurable
   let a : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ κ := A.toEuclideanLin.toContinuousLinearMap
-  -- `R` carries `N(h, v)` to `N(R h, v S)`.
-  have hR (h : EuclideanSpace ℝ ι) {v : ℝ} (hv : 0 ≤ v) :
-      (multivariateGaussian h (v • 1)).map R = multivariateGaussian (R h) (v • S) := by
-    have h := map_affine_multivariateGaussian h (Matrix.PosSemidef.one.smul hv) (CFC.sqrt S) 0
-    simp only [add_zero, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-      hS.sqrt_mul_transpose_sqrt] at h
-    exact h
   obtain ⟨M, hM, h⟩ := exists_lintegral_lintegral_sub_eq_conv_one (A * CFC.sqrt S)
-    (K.comap R R.continuous.measurable) hu
+    (K.comap R hR) hu
   refine ⟨M, hM, fun g hg ↦ ?_⟩
   have hcov : A * CFC.sqrt S * (A * CFC.sqrt S)ᵀ = A * S * Aᵀ := by
     rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (CFC.sqrt S),
@@ -160,16 +152,16 @@ theorem exists_lintegral_lintegral_sub_eq_conv {S : Matrix ι ι ℝ} (hS : S.Po
     have hg' : Measurable fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ κ ↦
         g (p.2 - a p.1) := by fun_prop
     exact hg'.lintegral_kernel_prod_right' (κ := K ∘ₖ P)
-  have hK (h : EuclideanSpace ℝ ι) : K.comap R R.continuous.measurable ∘ₘ multivariateGaussian h 1 =
+  have hK (h : EuclideanSpace ℝ ι) : K.comap R hR ∘ₘ multivariateGaussian h 1 =
       K ∘ₘ multivariateGaussian (R h) S := by
-    have h1 := hR h zero_le_one
+    have h1 := hS.map_sqrt_multivariateGaussian h 1
     rw [one_smul, one_smul] at h1
     rw [← h1, ← Kernel.comp_deterministic_eq_comap, ← Measure.comp_assoc,
       Measure.deterministic_comp_eq_map]
-  have h0 := hR 0 hu
+  have h0 := hS.map_sqrt_multivariateGaussian 0 u
   rw [map_zero] at h0
   rw [← hcov, ← h g hg, ← h0]
-  refine (lintegral_map hmeas R.continuous.measurable).trans (lintegral_congr fun h ↦ ?_)
+  refine (lintegral_map hmeas hR).trans (lintegral_congr fun h ↦ ?_)
   rw [hK]
   simp [a, R]
 
@@ -216,30 +208,6 @@ theorem exists_conv_of_equivariantInLaw {S : Matrix ι ι ℝ} (hS : S.PosSemide
   rw [charFun_conv, hN, charFun_multivariateGaussian hV, ← mul_assoc, ← Complex.exp_add]
   simp [q]
 
-omit [Fintype κ] [DecidableEq κ] in
-/-- If the averages `K ∘ₘ N(h, S)` of a kernel are probability measures, then `K x` has mass `1`
-almost surely under every `h`. -/
-private theorem ae_measure_univ_eq_one (S : Matrix ι ι ℝ)
-    (K : Kernel (EuclideanSpace ℝ ι) (EuclideanSpace ℝ κ))
-    (hK : ∀ h, IsProbabilityMeasure (K ∘ₘ multivariateGaussian h S))
-    (h : EuclideanSpace ℝ ι) : ∀ᵐ x ∂multivariateGaussian h S, K x Set.univ = 1 := by
-  have hm : Measurable fun x ↦ K x Set.univ := K.measurable_coe .univ
-  have hmass (h) : ∫⁻ x, K x Set.univ ∂multivariateGaussian h S = 1 := by
-    have := (hK h).measure_univ
-    rwa [Measure.bind_apply .univ K.aemeasurable] at this
-  have hfin (h) : ∫⁻ x, K x Set.univ ∂multivariateGaussian h S ≠ ∞ := by simp [hmass]
-  have hzero := isCompleteStatistic_iff.1 S.isCompleteStatistic_id_multivariateGaussian
-    (fun x ↦ (K x Set.univ).toReal - 1) (by fun_prop) (fun h ↦ by
-      have hint := integrable_toReal_of_lintegral_ne_top hm.aemeasurable (hfin h)
-      refine ⟨hint.sub (integrable_const 1), ?_⟩
-      simp only [id]
-      rw [integral_sub hint (integrable_const 1),
-        integral_toReal hm.aemeasurable (ae_lt_top hm (hfin h)), hmass]
-      simp) h
-  filter_upwards [hzero, ae_lt_top hm (hfin h)] with x hx hx'
-  have h1 : (K x Set.univ).toReal = 1 := sub_eq_zero.1 hx
-  rw [← ENNReal.ofReal_toReal hx'.ne, h1, ENNReal.ofReal_one]
-
 /-- **Only `A X` attains the Gaussian bound.** Let `K` be a kernel such that, under every `h`, the
 law of the error `T - A h` in the Gaussian shift `N(h, S)` is `N(0, A S Aᵀ)`. Then `T = A X` almost
 surely under every `h`. That `K` is Markov is not assumed; it follows almost surely. -/
@@ -253,7 +221,7 @@ theorem ae_eq_dirac_of_map_sub_eq_multivariateGaussian {S : Matrix ι ι ℝ}
   have hA : Measurable (A.toEuclideanLin : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ) :=
     (LinearMap.continuous_of_finiteDimensional _).measurable
   -- By completeness `K x` has mass `1` almost surely; elsewhere `K` is replaced by `A X`.
-  have hprob := ae_measure_univ_eq_one S K fun h ↦
+  have hprob := S.isCompleteStatistic_id_multivariateGaussian.ae_kernel_univ_eq_one K fun h ↦
     (Measure.isProbabilityMeasure_map_iff (f := fun z ↦ z - A.toEuclideanLin h)
       (by fun_prop)).1 (by rw [hK h]; infer_instance)
   have hs : MeasurableSet {x | K x Set.univ = 1} :=
@@ -294,9 +262,7 @@ private theorem lintegral_multivariateGaussian_le_iSup_risk_of_measurable {S : M
     obtain ⟨M, hM, h⟩ := exists_lintegral_lintegral_sub_eq_conv hS A K n.cast_nonneg
     refine (lintegral_multivariateGaussian_le_conv _ ℓ hℓ hsymm hconv M).trans ?_
     rw [← h ℓ hℓ]
-    refine (lintegral_mono fun h ↦ le_iSup (fun h ↦ ∫⁻ z, ℓ (z - A.toEuclideanLin h)
-      ∂(K ∘ₘ multivariateGaussian h S)) h).trans_eq ?_
-    rw [lintegral_const, measure_univ, mul_one]
+    exact lintegral_le_iSup _
   have hlim := lintegral_multivariateGaussian_smul_le_liminf (A * S * Aᵀ) ℓ one_pos
     (tendsto_natCast_div_add_atTop (1 : ℝ))
   rw [one_smul] at hlim
@@ -317,7 +283,7 @@ theorem lintegral_multivariateGaussian_le_iSup_risk {S : Matrix ι ι ℝ} (hS :
   have hle (x) : ℓ' x ≤ ℓ x := iSup_smul_le_of_even hsymm hconv x
   have hrisk := lintegral_multivariateGaussian_le_iSup_risk_of_measurable hS A K (ℓ := ℓ')
     (lowerSemicontinuous_iSup_smul hsymm hconv).measurable
-    (iSup_smul_neg hsymm) (convex_sublevel_iSup_smul hconv)
+    (iSup_smul_neg hsymm) (fun c ↦ convex_sublevel_iSup_smul c (hconv c))
   have hsq : Tendsto (fun r : ℝ ↦ r ^ 2) (𝓝[<] 1) (𝓝 1) := by
     simpa using ((continuous_pow 2).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
   have hlim := lintegral_multivariateGaussian_smul_le_liminf (A * S * Aᵀ) ℓ one_pos hsq
