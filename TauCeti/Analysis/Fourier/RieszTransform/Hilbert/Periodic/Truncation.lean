@@ -33,9 +33,10 @@ limit `ε → 0⁺`:
   truncation is uniformly bounded by `(2ε)⁻¹ ∫ ‖f‖`.
 * `MeasureTheory.Integrable.memLp_circleConjugateTruncated`: for integrable `f` and `ε > 0`, the
   truncation belongs to `Lᵖ` for every `0 ≤ p ≤ ∞`.
-* `MeasureTheory.Integrable.fourierCoeff_circleConjugateTruncated`: for integrable `f` and `ε > 0`,
-  the `m`-th Fourier coefficient of the truncation is the truncation of the character `e_m` at `0`
-  times the `m`-th Fourier coefficient of `f`.
+* `MeasureTheory.Integrable.fourierCoeff_circleConjugateTruncated`: for an integrable function `f`
+  taking values in a complex normed space and `ε > 0`, the `m`-th Fourier coefficient of the
+  truncation is the truncation of the character `e_m` at `0` times the `m`-th Fourier coefficient
+  of `f`.
 
 ## References
 
@@ -210,8 +211,9 @@ private theorem integrable_fourier_smul_circleTrunc {E : Type*} [NormedAddCommGr
     ((AddCircle.fourier (T := 1) (-m)).continuous.comp continuous_fst).aestronglyMeasurable
     (.of_forall fun _ ↦ by simp [AddCircle.fourier_apply])
 
-/-- The `m`-th Fourier coefficient of the truncated conjugate function is the truncation of the
-character `e_m` at `0` times the `m`-th Fourier coefficient of `f`. -/
+/-- For an integrable function `f` on `AddCircle 1` taking values in a complex normed space and
+`ε > 0`, the `m`-th Fourier coefficient of the truncated conjugate function is the truncation of
+the character `e_m` at `0` times the `m`-th Fourier coefficient of `f`. -/
 theorem _root_.MeasureTheory.Integrable.fourierCoeff_circleConjugateTruncated {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] {f : AddCircle (1 : ℝ) → E}
     (hf : Integrable f AddCircle.haarAddCircle) {ε : ℝ} (hε : 0 < ε) (m : ℤ) :

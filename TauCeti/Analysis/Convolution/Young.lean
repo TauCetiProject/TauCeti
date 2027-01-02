@@ -223,9 +223,9 @@ end LConvolution
 
 section TranslateAverage
 
-/-- **Weighted lower-integral Young inequality for averages of translates.** For an a.e.
-measurable weight `w : E → ℝ≥0∞`, an a.e. measurable map `π : E → G`, an a.e. strongly
-measurable `g : G → F`, a right-invariant measure `μ` on `G`, and `1 ≤ p ≤ ∞`,
+/-- **Weighted lower-integral Young inequality for averages of translates.** For s-finite measures
+`μ` on `G` (right-invariant) and `ν` on `E`, an a.e. measurable weight `w : E → ℝ≥0∞`, an a.e.
+measurable map `π : E → G`, an a.e. strongly measurable `g : G → F`, and `1 ≤ p ≤ ∞`,
 `‖x ↦ ∫⁻ y, w y * ‖g (x - π y)‖ₑ ∂ν‖_p ≤ (∫⁻ y, w y ∂ν) * ‖g‖_p`. -/
 theorem _root_.AEMeasurable.eLpNorm_lintegral_mul_eNorm_comp_sub_le {G E F : Type*}
     [AddGroup G] [MeasurableSpace G] [MeasurableSub₂ G] [MeasurableSpace E]
@@ -242,8 +242,8 @@ theorem _root_.AEMeasurable.eLpNorm_lintegral_mul_eNorm_comp_sub_le {G E F : Typ
   refine TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le hw hg'.eNorm hp (.of_forall fun y ↦ ?_)
   rw [eLpNorm_comp_sub_right (fun x ↦ ‖g x‖ₑ) (π y), eLpNorm_eNorm _ hg]
 
-/-- For a.e. strongly measurable `k` on `(E, ν)` and `g` on `(G, μ)`, an a.e. measurable
-`π : E → G`, and a right-invariant measure `μ`, the average of translates
+/-- For s-finite measures `μ` on `G` (right-invariant) and `ν` on `E`, a.e. strongly measurable
+`k` on `(E, ν)` and `g` on `(G, μ)`, and an a.e. measurable `π : E → G`, the average of translates
 `x ↦ ∫ y, k y • g (x - π y) ∂ν` is a.e. strongly measurable. -/
 theorem AEStronglyMeasurable.integral_smul_comp_sub_comp {𝕜 G E F : Type*}
     [TopologicalSpace 𝕜] [AddGroup G] [MeasurableSpace G] [MeasurableSub₂ G]
@@ -256,9 +256,10 @@ theorem AEStronglyMeasurable.integral_smul_comp_sub_comp {𝕜 G E F : Type*}
   have : MeasurableAdd G := TauCeti.measurableAdd_of_measurableSub
   exact (hk.comp_snd.smul (hg.comp_prod_sub hπ).prod_swap).integral_prod_right'
 
-/-- **Young's inequality for averages of translates.** For a kernel `k` on `(E, ν)` acting with a
-bounded scalar multiplication, an a.e. measurable map `π : E → G`, a right-invariant measure `μ` on
-`G`, and `1 ≤ p ≤ ∞`, `‖x ↦ ∫ y, k y • g (x - π y) ∂ν‖_p ≤ (∫⁻ y, ‖k y‖ₑ ∂ν) * ‖g‖_p`. -/
+/-- **Young's inequality for averages of translates.** For s-finite measures `μ` on `G`
+(right-invariant) and `ν` on `E`, an a.e. strongly measurable kernel `k` on `(E, ν)` acting with a
+bounded scalar multiplication, an a.e. measurable map `π : E → G`, and `1 ≤ p ≤ ∞`,
+`‖x ↦ ∫ y, k y • g (x - π y) ∂ν‖_p ≤ (∫⁻ y, ‖k y‖ₑ ∂ν) * ‖g‖_p`. -/
 theorem AEStronglyMeasurable.eLpNorm_integral_smul_comp_sub_comp_le {𝕜 G E F : Type*}
     [SeminormedAddGroup 𝕜] [AddGroup G] [MeasurableSpace G] [MeasurableSub₂ G]
     [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SMulZeroClass 𝕜 F]

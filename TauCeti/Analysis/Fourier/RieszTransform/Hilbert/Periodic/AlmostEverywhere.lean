@@ -28,13 +28,17 @@ import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 /-!
 # Almost everywhere existence, `Lᵖ` convergence, and multiplier of the conjugate function
 
-For a function `f` on the circle `ℝ / ℤ` (`AddCircle 1`) with values in a Banach space with finite
-randomized UMD constants at `p ≥ 1`, in particular in a real or complex Hilbert space at
-`1 < p < ∞`, the principal value `TauCeti.circleConjugate f` exists almost everywhere, lies in
-`Lᵖ`, and is the `Lᵖ` limit of the truncations `TauCeti.circleConjugateTruncated f ε` as `ε → 0⁺`.
-On `Lᵖ` for `1 < p ≤ ∞`, the conjugate function acts on Fourier coefficients by the multiplier
-`-i sign m`, and iterating it yields inversion: `(f~)~ = -f + ∫ f` almost everywhere (with
-`∫ f = c₀(f)` over `ℂ` by `TauCeti.fourierCoeff_zero_eq_integral`).
+For `f ∈ Lᵖ(AddCircle 1; X)` on the circle `ℝ / ℤ` (`AddCircle 1`) with values in a real Banach
+space `X` having finite randomized UMD constants at `p ≥ 1` (and in particular for
+`f ∈ Lᵖ(AddCircle 1; F)` in a real or complex inner product space `F` at `1 < p < ∞`), the
+principal value `TauCeti.circleConjugate f` exists almost everywhere, lies in `Lᵖ`, and is the
+`Lᵖ` limit of the truncations `TauCeti.circleConjugateTruncated f ε` as `ε → 0⁺`. When `X` is a
+complex Banach space with finite randomized UMD constants at `p ≥ 1` (or a complex inner product
+space at `1 < p ≤ ∞`), the conjugate function acts on Fourier coefficients by the multiplier
+`-i sign m`. Iterating the conjugate function on `Lᵖ` (for a real Banach space with finite
+randomized UMD constants at `p ≥ 1`, or a real or complex Hilbert space at `1 < p ≤ ∞`) yields
+inversion: `(f~)~ = -f + ∫ f` almost everywhere (with `∫ f = c₀(f)` over `ℂ` by
+`TauCeti.fourierCoeff_zero_eq_integral`).
 
 The proof compares the circle kernel `cot (π t)` with the line kernel `(π t)⁻¹` on `|t| ≤ 1/2`.
 Their difference is bounded (`Real.abs_cot_pi_mul_sub_inv_le`), so on `(-1/2, 1/2)` the circle
@@ -65,8 +69,9 @@ The measurability, `Lᵖ` membership, and Fourier coefficients of a single fixed
   `TauCeti.memLp_circleConjugate`,
   `TauCeti.tendsto_eLpNorm_circleConjugateTruncated_sub`,
   `TauCeti.fourierCoeff_circleConjugate`,
-  `TauCeti.circleConjugate_circleConjugate_ae_eq`: the Hilbert-space specializations (inversion
-  holds for real or complex Hilbert spaces).
+  `TauCeti.circleConjugate_circleConjugate_ae_eq`: the inner-product and Hilbert-space
+  specializations (with complex scalars for the Fourier multiplier and completeness for
+  inversion).
 
 ## References
 

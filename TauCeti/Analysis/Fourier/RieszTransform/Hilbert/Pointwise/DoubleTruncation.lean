@@ -39,7 +39,8 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {L : E} {x : ℝ}
 
-/-- Splitting the centred single truncation at an outer radius `R ≥ ε` into the doubly truncated
+/-- If the centred Hilbert kernel integrand `t ↦ (π * t)⁻¹ • f (x - t)` is integrable on
+`ε < |t|`, then the single truncation splits at any outer radius `R ≥ ε` into the doubly truncated
 integral over `ε < |t| < R` and the tail over `R ≤ |t|`. -/
 theorem hilbertTruncated_eq_integral_hilbertKernel_add {ε R : ℝ} (hεR : ε ≤ R)
     (hf : IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • f (x - t)) {t : ℝ | ε < |t|}) :
