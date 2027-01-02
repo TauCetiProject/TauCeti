@@ -26,10 +26,12 @@ applies. This file describes that zero set.
 `∂s w + ξ_s - X_{K_s}(u) + J(u) (∂t w + ξ_t - X_{K_t}(u)) = 0`
 
 almost everywhere, with the weak derivatives `ξ_s`, `ξ_t` of `ξ` in place of its classical ones
-(`TauCeti.SymplecticForm.floerSection_eq_zero_iff`). This holds on any space of `Lᵖ` jets with
-continuous representatives. On the cylinder, elliptic regularity then makes every zero with
-`J(z, u z)² = -1` along `u = w + ξ` as regular as the data: for `w`, `J` of class `C^ℓ` and `K_s`,
-`K_t` of class `C^(ℓ+1)`, `ℓ ≥ 1`, all of period one in `t`, the map `u` is of class `C^ℓ`
+(`TauCeti.SymplecticForm.floerSection_eq_zero_iff`); the left-hand side represents the section
+(`TauCeti.SymplecticForm.floerSection_ae_eq_of_ae_floerOperator_eq_zero`). This holds on any space
+of `Lᵖ` jets with continuous representatives. On the cylinder, elliptic regularity then makes every
+zero with `J(z, u z)² = -1` along `u = w + ξ` as regular as the data: for `w`, `J` of class `C^ℓ`
+and `K_s`, `K_t` of class `C^(ℓ+1)`, `ℓ ≥ 1`, all of period one in `t`, the map `u` is of class
+`C^ℓ`
 (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_floerSection_eq_zero`).
 
 **The local model at a regular cylinder.** The derivative of the Floer section at `0` is the
@@ -136,35 +138,49 @@ private theorem weakFloer_eq_add_floerOperator (ω : SymplecticForm V) (J : ℝ 
     map_sub]
   abel
 
-/-- **The zeros of the Floer section are the weak Floer cylinders.** Let `e` give continuous
-representatives of the values of the elements of `X`, let `∂t w` be bounded, and let `J` and the
-zeroth-order term `G = -X_{K_s} - J X_{K_t}` be continuous in `(z, y)` and Lipschitz in `y`
+section
+
+variable (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+  (hJc : Continuous (Function.uncurry J))
+  (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+  (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
+  (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+  (hJL : ∀ z, LipschitzWith K (J z)) (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+  (hFw : ∀ᵐ z ∂μ, ω.floerOperator J Ks Kt w z = 0) (x : X)
+include he hJc hGc hw hwB hJC hJL hGL hFw
+
+/-- **The Floer section around a Floer cylinder is the weak Floer expression.** Let `e` give
+continuous representatives of the values of the elements of `X`, let `∂t w` be bounded, and let `J`
+and the zeroth-order term `G = -X_{K_s} - J X_{K_t}` be continuous in `(z, y)` and Lipschitz in `y`
 uniformly in `z`, with `J` bounded. If `w` solves the Floer equation almost everywhere, then the
-Floer section around `w` vanishes at `x = (ξ, ξ_s, ξ_t)` exactly when `u = w + ξ`, with `ξ` read
-through `e x`, solves the Floer equation weakly:
-`∂s w + ξ_s - X_{K_s}(u) + J(u) (∂t w + ξ_t - X_{K_t}(u)) = 0` almost everywhere. -/
-theorem floerSection_eq_zero_iff
-    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hJc : Continuous (Function.uncurry J))
-    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
-    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
-    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
-    (hJL : ∀ z, LipschitzWith K (J z)) (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
-    (hFw : ∀ᵐ z ∂μ, ω.floerOperator J Ks Kt w z = 0) (x : X) :
+Floer section around `w` at `x = (ξ, ξ_s, ξ_t)` is represented by
+`∂s w + ξ_s - X_{K_s}(u) + J(u) (∂t w + ξ_t - X_{K_t}(u))`, where `u = w + ξ`, with `ξ` read through
+`e x`. -/
+theorem floerSection_ae_eq_of_ae_floerOperator_eq_zero :
+    ω.floerSection e J Ks Kt w x =ᵐ[μ] fun z ↦
+      fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + e x z) +
+        J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
+          ω.hamiltonianVectorField (Kt z) (w z + e x z)) := by
+  filter_upwards [floerSection_apply_ae he hJc hGc hw hwB hJC hJL hGL x, hFw] with z hz hFz
+  rw [weakFloer_eq_add_floerOperator, hz, hFz, add_zero]
+
+/-- **The zeros of the Floer section are the weak Floer cylinders.** Under the hypotheses of
+`TauCeti.SymplecticForm.floerSection_ae_eq_of_ae_floerOperator_eq_zero`, the Floer section around
+`w` vanishes at `x = (ξ, ξ_s, ξ_t)` exactly when `u = w + ξ`, with `ξ` read through `e x`, solves
+the Floer equation weakly: `∂s w + ξ_s - X_{K_s}(u) + J(u) (∂t w + ξ_t - X_{K_t}(u)) = 0` almost
+everywhere. -/
+theorem floerSection_eq_zero_iff :
     ω.floerSection e J Ks Kt w x = 0 ↔ ∀ᵐ z ∂μ,
       fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 -
           ω.hamiltonianVectorField (Ks z) (w z + e x z) +
         J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
           ω.hamiltonianVectorField (Kt z) (w z + e x z)) = 0 := by
-  have h := floerSection_apply_ae he hJc hGc hw hwB hJC hJL hGL x
+  have h := floerSection_ae_eq_of_ae_floerOperator_eq_zero he hJc hGc hw hwB hJC hJL hGL hFw x
   rw [Lp.eq_zero_iff_ae_eq_zero]
-  constructor
-  · intro h0
-    filter_upwards [h0, h, hFw] with z h0z hz hFz
-    rw [weakFloer_eq_add_floerOperator, ← hz, h0z, hFz, Pi.zero_apply, add_zero]
-  · intro h1
-    filter_upwards [h1, h, hFw] with z h1z hz hFz
-    rw [hz, Pi.zero_apply, ← h1z, weakFloer_eq_add_floerOperator, hFz, add_zero]
+  exact ⟨fun h0 ↦ h.symm.trans h0, fun h1 ↦ h.trans h1⟩
+
+end
 
 end Zeros
 

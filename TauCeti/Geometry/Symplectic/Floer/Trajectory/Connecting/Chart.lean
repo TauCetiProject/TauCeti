@@ -371,10 +371,13 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
   have hF0 : F ⟨0, h0⟩ = Quotient.mk _ w :=
     congrArg _ (Subtype.ext (ContinuousMap.ext fun z ↦ by simp [hGz]))
   have : Nonempty X := ⟨⟨0, h0⟩⟩
-  refine hF0 ▸ (he.toOpenPartialHomeomorph
-    e).exists_mem_source_of_continuous_of_eventually_image_mem_nhds
-      (continuous_quotient_mk'.comp hG : Continuous F) univ_mem hFi.injOn (fun C hC ↦ ?_)
-      ((he.toOpenPartialHomeomorph_source e).ge (mem_univ _))
+  suffices h : ∀ C ∈ 𝓝 (⟨0, h0⟩ : X), ∀ᶠ x in 𝓝 ⟨0, h0⟩, F '' C ∈ 𝓝 (F x) by
+    obtain ⟨ψ, hψ, -⟩ := (he.toOpenPartialHomeomorph
+      e).exists_mem_source_of_continuous_of_eventually_image_mem_nhds
+        (continuous_quotient_mk'.comp hG : Continuous F) univ_mem hFi.injOn h
+        ((he.toOpenPartialHomeomorph_source e).ge (mem_univ _))
+    exact ⟨ψ, hF0 ▸ hψ⟩
+  intro C hC
   -- The classes near that of `w + ξ`, for small `ξ`, have small representatives in the slice.
   obtain ⟨ρ, hρ, hρC⟩ := Metric.mem_nhds_iff.1 hC
   obtain ⟨η, hη, hnear⟩ := hnear _ (half_pos (lt_min hρ hr))

@@ -111,8 +111,11 @@ private theorem exists_openPartialHomeomorph_of_parameters {E : Type*} [Topologi
   have hGi : Injective G := fun ξ ζ h ↦ Subtype.ext <| continuousValue_injective hq hqt <|
     DFunLike.ext _ _ fun z ↦ by simpa [hGz] using congrArg (fun v ↦ v.val z) h
   have hG0 : G ⟨0, h0⟩ = w := Subtype.ext (ContinuousMap.ext fun z ↦ by simp [hGz])
-  refine hG0 ▸ φ.exists_mem_source_of_continuous_of_eventually_image_mem_nhds hG univ_mem
-    hGi.injOn (fun C hC ↦ ?_) hφ
+  suffices h : ∀ C ∈ 𝓝 (⟨0, h0⟩ : X), ∀ᶠ x in 𝓝 ⟨0, h0⟩, G '' C ∈ 𝓝 (G x) by
+    obtain ⟨ψ, hψ, -⟩ := φ.exists_mem_source_of_continuous_of_eventually_image_mem_nhds hG univ_mem
+      hGi.injOn h hφ
+    exact ⟨ψ, hG0 ▸ hψ⟩
+  intro C hC
   -- The cylinders near `w + ξ`, for small `ξ`, are near `w`, so they are `w + ζ` with `ζ ∈ C`.
   obtain ⟨ρ, hρ, hρC⟩ := Metric.mem_nhds_iff.1 hC
   obtain ⟨η, hη, hnear⟩ := hnear _ (half_pos hρ)
@@ -233,7 +236,7 @@ theorem exists_openPartialHomeomorph_connectingCylinderSpace (hB₀ : IsCompact 
   -- The set of the `ξ` for which `w + ξ` is a cylinder has a chart at `0`.
   have h0 : (0 : CylinderSobolev.W1p V q) ∈ {ξ | (fun z ↦ w.val z + continuousValue q ξ z) ∈
       ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp} := by simpa using hw
-  obtain ⟨φ, hφ⟩ := OpenPartialHomeomorph.exists_mem_source_of_eventually_mem_iff
+  obtain ⟨φ, hφ, -⟩ := OpenPartialHomeomorph.exists_mem_source_of_eventually_mem_iff
     (t := {ξ | S ξ = 0}) (hSiff.mono fun ξ h ↦ h.symm) h0 hS0
     (levelSetChartModel hS (LinearMap.range_eq_top.2 hs) hF.closedComplemented_ker hfin
       ((ContinuousLinearMap.finrank_ker_eq_iff_index_eq _ hs).2 hd) hS0)

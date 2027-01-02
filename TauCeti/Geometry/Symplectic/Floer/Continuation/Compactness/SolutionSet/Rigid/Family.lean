@@ -74,6 +74,8 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `coeFn_floerCylinderExtendedOperator`: the extended operator pointwise, as the sum of the
   linearized operator and the parameter derivative.
+* `forall_pos_eventually_norm_floerLinearization_add_le`: the differences of nearby solutions of the
+  family solve its linearized equation up to a small error.
 * `eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator`: a cylinder whose extended
   operator is injective with closed range is isolated among the pairs of a parameter and a cylinder
   with the same ends.
@@ -248,7 +250,7 @@ cylinders at parameters `p_k → p₀` that converge uniformly to a Floer cylind
 derivatives converging locally uniformly. Then for every `ε > 0` the pairs `(w_k - v, p_k - p₀)`
 eventually solve the linearized equation on `ℝ × [0, 1]` up to an error of `ε` times the norm of the
 jet of `w_k - v`, plus `ε ‖p_k - p₀‖` where the data depend on the parameter. -/
-private theorem forall_pos_eventually_norm_floerLinearization_add_le {ι : Type*} {l : Filter ι}
+theorem forall_pos_eventually_norm_floerLinearization_add_le {ι : Type*} {l : Filter ι}
     {p : ι → P} (hp : ∀ k, p k ∈ O) (hpp₀ : Tendsto p l (𝓝 p₀)) {w : ι → ℝ × ℝ → V}
     (hw : ∀ k, w k ∈ ω.floerCylinderSet (J (p k)) (Ks (p k)) (Kt (p k)) B E)
     (hwv : TendstoUniformly w v l)
