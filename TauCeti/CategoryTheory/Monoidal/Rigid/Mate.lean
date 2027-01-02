@@ -688,14 +688,17 @@ theorem rightMate_leftDualIso_inv {X₁ X₂ Y Z : C} (p₁ : ExactPairing X₁ 
     rightMate p₂ q (leftDualIso p₁ p₂).inv = (rightDualIso q p₁).hom := by
   rw [leftDualIso_inv, ← leftDualIso_hom, rightMate_leftDualIso_hom, ← rightDualIso_hom]
 
+-- The next two lemmas are also `simp↓`, so that they cancel before a lemma about the mates for
+-- particular pairings rewrites one of the two mates.
+-- As `simp` lemmas they cancel mates that become nested only after simplification.
 /-- Taking the right mate undoes taking the left mate, for explicitly given pairings. -/
-@[simp]
+@[simp, simp↓]
 theorem rightMate_leftMate {X X' Y Y' : C} (pX : ExactPairing X' X) (pY : ExactPairing Y' Y)
     (f : X ⟶ Y) : rightMate pY pX (leftMate pX pY f) = f :=
   rightHom_ext (X := Y') (by rw [rightMate_comp_evaluation, leftMate_comp_evaluation])
 
 /-- Taking the left mate undoes taking the right mate, for explicitly given pairings. -/
-@[simp]
+@[simp, simp↓]
 theorem leftMate_rightMate {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
     (f : X ⟶ Y) : leftMate pY pX (rightMate pX pY f) = f :=
   leftDualHom_ext (Y := Y') (by rw [leftMate_comp_evaluation, rightMate_comp_evaluation])

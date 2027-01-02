@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # The internal hom out of a dualizable object
@@ -39,10 +39,11 @@ is their uniqueness isomorphism `CategoryTheory.Adjunction.rightAdjointUniq`.
 * `TauCeti.ihomIsoTensorLeft`: the natural isomorphism `ihom Y ≅ tensorLeft D`, together with the
   componentwise formulas `TauCeti.ihomIsoTensorLeft_hom_app`,
   `TauCeti.ihomIsoTensorLeft_inv_app` and
-  `TauCeti.whiskerLeft_ihomIsoTensorLeft_inv_app_comp_ev`;
+  `TauCeti.whiskerLeft_ihomIsoTensorLeft_inv_app_comp_ev`, and its naturality in `Y`,
+  `TauCeti.ihomIsoTensorLeft_hom_app_comp_whiskerRight_leftMate`;
 * `TauCeti.ihomUnitIso`: the isomorphism `(Y ⟶[C] 𝟙_ C) ≅ D` between the internal hom into the
   unit and the dual, whose inverse transposes the pairing
-  (`TauCeti.ihomUnitIso_inv`);
+  (`TauCeti.ihomUnitIso_inv`), natural in `Y` by `TauCeti.ihomUnitIso_hom_comp_leftMate`;
 * `TauCeti.exactPairingIhomUnit`: the internal hom into the unit is itself a left dual of `Y`,
   with evaluation and coevaluation exposed by `TauCeti.exactPairingIhomUnit_evaluation` and
   `TauCeti.exactPairingIhomUnit_coevaluation`.
@@ -103,18 +104,20 @@ theorem ihomIsoTensorLeft_inv_app (Z : C) :
       curry ((α_ Y D Z).inv ≫ ε_ D Y ▷ Z ≫ (λ_ Z).hom) := by
   rw [← whiskerLeft_ihomIsoTensorLeft_inv_app_comp_ev, ← uncurry_eq, curry_uncurry]
 
-/-- The comparison is natural in the source: precomposing the internal hom with `f : Y ⟶ Y'`
-corresponds to tensoring with the left adjoint mate `ᘁf`. -/
-theorem ihomIsoTensorLeft_hom_app_comp_whiskerRight_leftAdjointMate {Y Y' : C} [HasLeftDual Y]
-    [HasLeftDual Y'] [Closed Y] [Closed Y'] (f : Y ⟶ Y') (Z : C) :
-    (ihomIsoTensorLeft (ᘁY') Y').hom.app Z ≫ (ᘁf) ▷ Z =
-      (pre f).app Z ≫ (ihomIsoTensorLeft (ᘁY) Y).hom.app Z := by
-  apply (tensorLeftHomEquiv ((ihom Y').obj Z) (ᘁY) Y Z).symm.injective
+/-- The comparison is natural in the source: for left duals `D` of `Y` and `D'` of `Y'`,
+precomposing the internal hom with `f : Y ⟶ Y'` corresponds to tensoring with the left mate
+of `f`. -/
+@[reassoc]
+theorem ihomIsoTensorLeft_hom_app_comp_whiskerRight_leftMate {D' Y' : C} [ExactPairing D' Y']
+    [Closed Y'] (f : Y ⟶ Y') (Z : C) :
+    (ihomIsoTensorLeft D' Y').hom.app Z ≫ ExactPairing.leftMate ‹_› ‹_› f ▷ Z =
+      (pre f).app Z ≫ (ihomIsoTensorLeft D Y).hom.app Z := by
+  apply (tensorLeftHomEquiv ((ihom Y').obj Z) D Y Z).symm.injective
   simp only [curriedTensor_obj_obj, tensorLeftHomEquiv, Equiv.coe_fn_symm_mk,
     MonoidalCategory.whiskerLeft_comp, Category.assoc,
     whiskerLeft_ihomIsoTensorLeft_hom_app_comp_evaluation, id_tensor_pre_app_comp_ev]
   rw [associator_inv_naturality_middle_assoc, ← comp_whiskerRight_assoc,
-    leftAdjointMate_comp_evaluation, comp_whiskerRight_assoc,
+    ExactPairing.leftMate_comp_evaluation, comp_whiskerRight_assoc,
     ← associator_inv_naturality_left_assoc]
   -- This last exchange is a separate `rw` because its pattern only becomes visible once the
   -- rewrites above have fixed the objects around the comparison.
@@ -131,6 +134,16 @@ theorem ihomUnitIso_hom :
     (ihomUnitIso D Y).hom =
       (λ_ _).inv ≫ η_ D Y ▷ _ ≫ (α_ D Y _).hom ≫ D ◁ (ihom.ev Y).app (𝟙_ C) ≫ (ρ_ D).hom := by
   simp [ihomUnitIso, ihomIsoTensorLeft_hom_app]
+
+variable {D Y} in
+/-- The comparison `(Y ⟶[C] 𝟙_ C) ⟶ D` is natural: for left duals `D` of `Y` and `D'` of `Y'`,
+precomposing the internal hom with `f : Y ⟶ Y'` corresponds to the left mate of `f`. -/
+@[reassoc]
+theorem ihomUnitIso_hom_comp_leftMate {D' Y' : C} [ExactPairing D' Y'] [Closed Y'] (f : Y ⟶ Y') :
+    (ihomUnitIso D' Y').hom ≫ ExactPairing.leftMate ‹_› ‹_› f =
+      (pre f).app (𝟙_ C) ≫ (ihomUnitIso D Y).hom := by
+  simp only [ihomUnitIso, Iso.trans_hom, Iso.app_hom, Category.assoc]
+  rw [← rightUnitor_naturality, ihomIsoTensorLeft_hom_app_comp_whiskerRight_leftMate_assoc]
 
 /-- Under the comparison `D ⟶ (Y ⟶[C] 𝟙_ C)`, the evaluation of the internal hom becomes the
 evaluation of the pairing. -/
