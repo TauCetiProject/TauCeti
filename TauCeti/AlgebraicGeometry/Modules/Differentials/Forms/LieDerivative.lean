@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.DeRham
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Forms
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
