@@ -48,28 +48,6 @@ private theorem triangleCoordinate_mem {x y z : ℝ} (hx : 0 < x) (hy : 0 < y)
   · apply (div_lt_iff₀ (by positivity : 0 < 2 * x * y)).2
     nlinarith
 
-private theorem triangleCoordinate_image {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    triangleCoordinate x y '' Ioo |x - y| (x + y) = Ioo (-1) 1 := by
-  apply Subset.antisymm
-  · rintro _ ⟨z, hz, rfl⟩
-    exact triangleCoordinate_mem hx hy hz
-  · intro t ht
-    have hr : 0 < 2 * x * y * t + x ^ 2 + y ^ 2 := by
-      have := mul_pos (show 0 < 2 * x * y by positivity) (show 0 < t + 1 by linarith [ht.1, ht.2])
-      nlinarith [sq_nonneg (x - y)]
-    refine ⟨√(2 * x * y * t + x ^ 2 + y ^ 2), ?_, ?_⟩
-    · have hs := sq_sqrt hr.le
-      have hn := sqrt_nonneg (2 * x * y * t + x ^ 2 + y ^ 2)
-      constructor
-      · have := mul_pos (show 0 < 2 * x * y by positivity) (show 0 < t + 1 by linarith [ht.1, ht.2])
-        nlinarith [sq_abs (x - y), abs_nonneg (x - y)]
-      · have := mul_pos (show 0 < 2 * x * y by positivity) (show 0 < 1 - t by linarith [ht.1, ht.2])
-        nlinarith
-    · dsimp only [triangleCoordinate]
-      rw [sq_sqrt hr.le]
-      field_simp
-      ring
-
 private theorem hasDerivAt_triangleCoordinate (x y z : ℝ) :
     HasDerivAt (triangleCoordinate x y) (z / (x * y)) z := by
   unfold triangleCoordinate
@@ -77,13 +55,18 @@ private theorem hasDerivAt_triangleCoordinate (x y z : ℝ) :
     (2 * x * y) using 1
   ring
 
-private theorem triangleCoordinate_monotone {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    MonotoneOn (triangleCoordinate x y) (Ioo |x - y| (x + y)) := by
-  intro a ha b _hb hab
+private theorem triangleCoordinate_left {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    triangleCoordinate x y |x - y| = -1 := by
   dsimp only [triangleCoordinate]
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  have ha0 : 0 ≤ a := (abs_nonneg _).trans ha.1.le
-  nlinarith
+  rw [sq_abs]
+  field_simp
+  ring
+
+private theorem triangleCoordinate_right {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    triangleCoordinate x y (x + y) = 1 := by
+  dsimp only [triangleCoordinate]
+  field_simp
+  ring
 
 private theorem triangle_area_coordinate {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (z : ℝ) :
     √((x + y + z) * (-x + y + z) * (x - y + z) * (x + y - z)) / 4 =
@@ -153,12 +136,17 @@ private theorem integrableOn_triangle_pullback {ν x y : ℝ} (hν : -1 / 2 < ν
     (hx : 0 < x) (hy : 0 < y) :
     IntegrableOn (fun z ↦ (z / (x * y)) *
       (1 - triangleCoordinate x y z ^ 2) ^ (ν - 1 / 2)) (Ioo |x - y| (x + y)) := by
+  have hi := integrableOn_Icc_deriv_smul_iff_of_deriv_nonneg
+    (fun z _ ↦ (hasDerivAt_triangleCoordinate x y z).continuousAt.continuousWithinAt)
+    (fun z _ ↦ hasDerivAt_triangleCoordinate x y z)
+    (fun z hz ↦ div_nonneg ((abs_nonneg _).trans hz.1.le) (mul_pos hx hy).le)
+    (show |x - y| ≤ x + y by rw [abs_le]; constructor <;> linarith)
+    (g := fun t ↦ (1 - t ^ 2) ^ (ν - 1 / 2))
+  rw [triangleCoordinate_left hx hy, triangleCoordinate_right hx hy,
+    integrableOn_Icc_iff_integrableOn_Ioo, integrableOn_Icc_iff_integrableOn_Ioo] at hi
   have h := integrableOn_Ioo_one_sub_sq_rpow (show 0 < ν + 1 / 2 by linarith)
-  rw [← triangleCoordinate_image hx hy] at h
-  have hi := (integrableOn_image_iff_integrableOn_deriv_smul_of_monotoneOn
-    measurableSet_Ioo (fun z _ ↦ (hasDerivAt_triangleCoordinate x y z).hasDerivWithinAt)
-    (triangleCoordinate_monotone hx hy) _).1 h
-  simpa only [smul_eq_mul, show ν + 1 / 2 - 1 = ν - 1 / 2 by ring] using hi
+  rw [show ν + 1 / 2 - 1 = ν - 1 / 2 by ring] at h
+  exact hi.mpr h
 
 /-- The triangle kernel is integrable in its third argument against the Hankel measure,
 including at the singular endpoints when `-1/2 < ν < 1/2`. -/
@@ -201,12 +189,16 @@ theorem integral_hankelTriangleKernel {ν x y : ℝ} (hν : -1 / 2 < ν)
     integral_indicator measurableSet_Ioo, Measure.restrict_restrict measurableSet_Ioo,
     inter_eq_left.mpr (show Ioo |x - y| (x + y) ⊆ Ioi 0 from
       fun z hz ↦ lt_of_le_of_lt (abs_nonneg _) hz.1), integral_const_mul]
-  have heq := integral_image_eq_integral_deriv_smul_of_monotoneOn
-    measurableSet_Ioo (fun z _ ↦ (hasDerivAt_triangleCoordinate x y z).hasDerivWithinAt)
-    (triangleCoordinate_monotone hx hy) (fun t ↦ (1 - t ^ 2) ^ (ν - 1 / 2))
-  rw [triangleCoordinate_image hx hy] at heq
+  have heq := integral_Icc_deriv_smul_of_deriv_nonneg
+    (fun z _ ↦ (hasDerivAt_triangleCoordinate x y z).continuousAt.continuousWithinAt)
+    (fun z _ ↦ hasDerivAt_triangleCoordinate x y z)
+    (fun z hz ↦ div_nonneg ((abs_nonneg _).trans hz.1.le) (mul_pos hx hy).le)
+    (show |x - y| ≤ x + y by rw [abs_le]; constructor <;> linarith)
+    (g := fun t ↦ (1 - t ^ 2) ^ (ν - 1 / 2))
+  rw [triangleCoordinate_left hx hy, triangleCoordinate_right hx hy,
+    integral_Icc_eq_integral_Ioo, integral_Icc_eq_integral_Ioo] at heq
   simp only [smul_eq_mul] at heq
-  rw [← heq]
+  rw [heq]
   have hbeta := integral_Ioo_one_sub_sq_rpow (show 0 < ν + 1 / 2 by linarith)
   rw [show ν + 1 / 2 - 1 = ν - 1 / 2 by ring] at hbeta
   rw [hbeta, ProbabilityTheory.beta, Gamma_one_half_eq,
