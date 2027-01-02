@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LatticeFieldTheory.Correlation
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.Ring.Subsemiring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.MeasureTheory.Integral.Ginibre
@@ -36,6 +37,8 @@ integrals by Ginibre's lemma `MeasureTheory.integral_prod_add_pow_mul_sub_pow_no
 ## Main declarations
 
 * `TauCeti.LatticeFieldTheory.integral_prod_pow_gibbsMeasure_nonneg`: Griffiths' first inequality.
+  `TauCeti.LatticeFieldTheory.integral_prod_comp_gibbsMeasure_nonneg` is the same for the product of
+  the field along a finite family of sites.
 * `TauCeti.LatticeFieldTheory.integral_prod_pow_gibbsMeasure_mul_integral_prod_pow_gibbsMeasure_le`:
   Griffiths' second inequality.
 
@@ -111,6 +114,14 @@ theorem integral_prod_pow_gibbsMeasure_nonneg [ρ.IsNegInvariant] (hρ : IsAdmis
     · exact norm_prod_pow_le_prod_factorial_mul_exp_sum_sq univ φ A
     · rw [abs_neg]
       exact abs_hamiltonian_le hK φ
+
+/-- **Griffiths' first inequality along a family of sites**, which may repeat. For an even
+admissible single-site measure and a ferromagnetic coupling, `⟨∏_{i ∈ s} φ_{x_i}⟩ ≥ 0`. -/
+theorem integral_prod_comp_gibbsMeasure_nonneg {ι : Type*} [ρ.IsNegInvariant] (hρ : IsAdmissible ρ)
+    (hJ : ∀ x y, x ≠ y → 0 ≤ J s(x, y)) (s : Finset ι) (x : ι → V) :
+    0 ≤ ∫ φ, ∏ i ∈ s, φ (x i) ∂gibbsMeasure J ρ := by
+  simp only [← prod_pow_card_filter_eq_prod_comp fun i _ ↦ mem_univ (x i)]
+  exact integral_prod_pow_gibbsMeasure_nonneg hρ hJ _
 
 end FirstInequality
 

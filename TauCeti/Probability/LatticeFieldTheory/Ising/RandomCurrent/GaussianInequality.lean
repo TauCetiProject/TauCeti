@@ -8,7 +8,8 @@ module
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weighted
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Representation
 
-import TauCeti.Algebra.BigOperators.Finset.SymmDiff
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Probability.LatticeFieldTheory.Griffiths
 import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Connectivity
 import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Switching
 
@@ -24,17 +25,17 @@ inequality*, which says that the Ursell function `U₄` is not positive. For an 
 both sides are `0`.
 
 **Proof.** The main step contracts one spin: for `x ∈ A`,
-`⟨σ_A⟩ ≤ ∑_{y ∈ A, y ≠ x} ⟨σ_x σ_y⟩ ⟨σ_{A \ {x, y}}⟩`. By the switching lemma, the term of `y` is
-`⟨σ_A⟩` times the probability that `x` is joined to `y` in the sum of two independent random
-currents, one with sources `A` and one without sources. In a current with sources `A` the site `x`
-is joined to another source, so these probabilities add up to at least `1`. As `σ_v² = 1`, the
-same inequality holds for families with repeated sites. The Gaussian inequality follows by
-contracting one index after another.
+`⟨σ_A⟩ ≤ ∑_{y ∈ A, y ≠ x} ⟨σ_x σ_y⟩ ⟨σ_{A \ {x, y}}⟩`. Let `Z_A` be the sum of the weights of the
+currents with sources `A`. If `Z_A = 0`, then `⟨σ_A⟩ = 0`, and the terms on the right are
+nonnegative by Griffiths' first inequality. If `Z_A > 0`, there is a random current with sources
+`A`, and by the switching lemma the term of `y` is `⟨σ_A⟩` times the probability that `x` is joined
+to `y` in the sum of this current and an independent random current without sources. In a current
+with sources `A` the site `x` is joined to another source, so these probabilities add up to at
+least `1`. As `σ_v² = 1`, the same inequality holds for families with repeated sites. The Gaussian
+inequality follows by contracting one index after another.
 
 ## Main declarations
 
-* `integral_prod_comp_gibbsMeasure_rademacherMeasure_nonneg`: Griffiths' first inequality for a
-  family of sites.
 * `integral_prod_gibbsMeasure_rademacherMeasure_le_sum_erase` and
   `integral_prod_comp_gibbsMeasure_rademacherMeasure_le_sum_erase`: contraction of one spin, for a
   set and for a family of sites.
@@ -59,29 +60,6 @@ namespace TauCeti.LatticeFieldTheory
 
 variable {V ι : Type*} [Fintype V] [DecidableEq V] {J : Sym2 V → ℝ}
 
-/-- **Griffiths' first inequality for Ising spins along a family of sites**, which may repeat. -/
-theorem integral_prod_comp_gibbsMeasure_rademacherMeasure_nonneg (hJ : ∀ e : Edge V, 0 ≤ J e)
-    (s : Finset ι) (x : ι → V) :
-    0 ≤ ∫ σ, ∏ i ∈ s, σ (x i) ∂gibbsMeasure J rademacherMeasure := by
-  rw [integral_congr_ae ((ae_gibbsMeasure_rademacherMeasure_sq_eq_one J).mono fun σ hσ ↦
-    prod_comp_eq_prod_filter_odd fun i _ ↦ hσ (x i))]
-  exact integral_prod_gibbsMeasure_rademacherMeasure_nonneg hJ _
-
-/-- The connectivity step: a source `x` of a current is joined to another source. So if the first
-current of a random pair almost surely has the sources `A`, and `x ∈ A`, then the probabilities that
-`x` is joined to `y` in the sum of the two currents, for the other sources `y`, add up to at least
-one. -/
-private theorem one_le_sum_subcurrentEvent {ρ : Measure (Current V × Current V)}
-    [IsProbabilityMeasure ρ] {A : Finset V} (hρ : ∀ᵐ p ∂ρ, sources p.1 = A) {x : V} (hx : x ∈ A) :
-    1 ≤ ∑ y ∈ A.erase x, ρ.real {p | p.1 + p.2 ∈ subcurrentEvent ({x} ∆ {y})} := by
-  refine le_trans ?_ (measureReal_biUnion_finset_le _ _)
-  refine (probReal_univ (μ := ρ)).symm.trans_le
-    (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_))
-  filter_upwards [hρ] with p hp _
-  obtain ⟨y, hy, hyx, hr⟩ := exists_mem_sources_reachable (hp ▸ hx)
-  exact Set.mem_biUnion (mem_coe.2 (mem_erase.2 ⟨hyx, hp ▸ hy⟩))
-    (mem_subcurrentEvent_symmDiff_iff.2 (hr.mono (currentGraph_monotone le_self_add)))
-
 /-- **Contraction of a spin.** For a ferromagnetic coupling and a site `x` of a set `A`,
 `⟨σ_A⟩ ≤ ∑_{y ∈ A, y ≠ x} ⟨σ_x σ_y⟩ ⟨σ_{A \ {x, y}}⟩`. -/
 theorem integral_prod_gibbsMeasure_rademacherMeasure_le_sum_erase
@@ -99,9 +77,14 @@ theorem integral_prod_gibbsMeasure_rademacherMeasure_le_sum_erase
     exact integral_prod_gibbsMeasure_rademacherMeasure_nonneg hJ _
   have := isProbabilityMeasure_currentLaw hJ hA
   have := isProbabilityMeasure_currentLaw hJ (sourcePartitionFunction_empty_pos J)
-  refine (le_mul_of_one_le_right h₀ (one_le_sum_subcurrentEvent
-    (ρ := (currentLaw J A).prod (currentLaw J ∅))
-    (Measure.quasiMeasurePreserving_fst.ae (ae_sources_eq_currentLaw J A)) hx)).trans_eq ?_
+  have hone := ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun _ _ ↦ measure_ne_top _ _)
+    (measure_univ_le_sum_measure_subcurrentEvent (μ := (currentLaw J A).prod (currentLaw J ∅))
+      (n := fun p ↦ p.1 + p.2)
+      (Measure.quasiMeasurePreserving_fst.ae (ae_sources_eq_currentLaw J A))
+      (ae_of_all _ fun _ ↦ le_self_add) hx)
+  rw [measure_univ, ENNReal.toReal_one, ENNReal.toReal_sum fun _ _ ↦ measure_ne_top _ _] at hone
+  simp only [← measureReal_def] at hone
+  refine (le_mul_of_one_le_right h₀ hone).trans_eq ?_
   rw [mul_sum]
   refine sum_congr rfl fun y hy ↦ ?_
   have hAy : (A.erase x).erase y ∆ ({x} ∆ {y}) = A := by
@@ -118,9 +101,11 @@ private theorem integral_mul_mul_integral_prod_comp_nonneg (hJ : ∀ e : Edge V,
     (u v : V) (s : Finset ι) (x : ι → V) :
     0 ≤ (∫ σ, σ u * σ v ∂gibbsMeasure J rademacherMeasure) *
       ∫ σ, ∏ i ∈ s, σ (x i) ∂gibbsMeasure J rademacherMeasure :=
-  mul_nonneg (by
-    simpa using integral_prod_comp_gibbsMeasure_rademacherMeasure_nonneg hJ univ ![u, v])
-    (integral_prod_comp_gibbsMeasure_rademacherMeasure_nonneg hJ s x)
+  have hJ' (x y : V) (h : x ≠ y) : 0 ≤ J s(x, y) := hJ ⟨s(x, y), by simpa using h⟩
+  mul_nonneg
+    (by simpa using
+      integral_prod_comp_gibbsMeasure_nonneg isAdmissible_rademacherMeasure hJ' univ ![u, v])
+    (integral_prod_comp_gibbsMeasure_nonneg isAdmissible_rademacherMeasure hJ' s x)
 
 /-- Contraction of a spin along a family of sites, if the site `x a` is not repeated. The sites
 other than `x a` may be repeated. -/
@@ -152,21 +137,14 @@ private theorem integral_prod_comp_le_sum_erase_of_ne [DecidableEq ι]
   refine (integral_prod_gibbsMeasure_rademacherMeasure_le_sum_erase hJ
     (mem_insert_self _ _)).trans ?_
   rw [erase_insert haB]
-  calc _ = ∑ y ∈ B, (∫ σ, σ (x a) * σ (x (f y)) ∂gibbsMeasure J rademacherMeasure) *
-        ∫ σ, ∏ i ∈ (s.erase a).erase (f y), σ (x i) ∂gibbsMeasure J rademacherMeasure := by
-        refine sum_congr rfl fun y hy ↦ ?_
-        rw [hfx y hy]
-        congr 1
-        refine integral_congr_ae (hsq.mono fun σ hσ ↦ ?_)
-        dsimp only
-        refine mul_left_cancel₀ (fun h ↦ by simpa [h] using hσ y : σ y ≠ 0) ?_
-        rw [mul_prod_erase B σ hy, ← hB σ hσ, ← mul_prod_erase _ _ (hf y hy), hfx y hy]
-    _ ≤ _ := by
-        rw [← sum_image (f := fun b ↦
-          (∫ σ, σ (x a) * σ (x b) ∂gibbsMeasure J rademacherMeasure) *
-            ∫ σ, ∏ i ∈ (s.erase a).erase b, σ (x i) ∂gibbsMeasure J rademacherMeasure) hinj]
-        exact sum_le_sum_of_subset_of_nonneg (image_subset_iff.2 hf) fun b _ _ ↦
-          integral_mul_mul_integral_prod_comp_nonneg hJ _ _ _ x
+  refine sum_le_sum_of_injOn f hinj (image_subset_iff.2 hf) (fun y hy ↦ le_of_eq ?_)
+    fun b _ _ ↦ integral_mul_mul_integral_prod_comp_nonneg hJ _ _ _ x
+  rw [hfx y hy]
+  congr 1
+  refine integral_congr_ae (hsq.mono fun σ hσ ↦ ?_)
+  dsimp only
+  refine mul_left_cancel₀ (fun h ↦ by simpa [h] using hσ y : σ y ≠ 0) ?_
+  rw [mul_prod_erase B σ hy, ← hB σ hσ, ← mul_prod_erase _ _ (hf y hy), hfx y hy]
 
 /-- **Contraction of a spin along a family of sites**, which may repeat. For a ferromagnetic
 coupling, sites `x_i` and an index `a ∈ s`,
@@ -208,7 +186,7 @@ theorem integral_prod_comp_gibbsMeasure_rademacherMeasure_le_sum_perfectMatching
   induction e with
   | _ i j =>
     intro _
-    simpa using integral_prod_comp_gibbsMeasure_rademacherMeasure_nonneg hJ univ ![x i, x j]
+    simpa using integral_mul_mul_integral_prod_comp_nonneg hJ (x i) (x j) ∅ x
 
 /-- **The Lebowitz inequality for Ising spins.** For a ferromagnetic coupling and any four sites,
 `⟨σ_x σ_y σ_z σ_t⟩ ≤ ⟨σ_x σ_y⟩ ⟨σ_z σ_t⟩ + ⟨σ_x σ_z⟩ ⟨σ_y σ_t⟩ + ⟨σ_x σ_t⟩ ⟨σ_y σ_z⟩`. -/

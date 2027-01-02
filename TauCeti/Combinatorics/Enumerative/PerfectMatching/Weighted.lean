@@ -22,8 +22,9 @@ which groups matchings by the partner and the matching on the remaining vertices
 This recurrence is the combinatorial step in Wick's formula: an edge carries the covariance
 of its two positions, and contracting one position removes it together with its partner.
 `Sym2.lift` turns a symmetric covariance function into the unordered-pair weights used here.
-If a correlation is only bounded by the sum of its contractions, it is bounded by the sum over
-matchings (`le_sum_prod_edgeFinset`); this gives the Gaussian inequality for Ising spins.
+If a correlation is only bounded by the sum of its contractions, and the weights of the pairs of
+distinct vertices are nonnegative, it is bounded by the sum over matchings
+(`le_sum_prod_edgeFinset`); this gives the Gaussian inequality for Ising spins.
 -/
 
 public section
@@ -251,8 +252,9 @@ theorem sum_prod_edgeFinset_eq_sum_mul_sum [CommSemiring R] (w : Sym2 α → R) 
   intro E _
   simp only [partnerEquiv_symm_apply, prod_edgeFinset_extend]
 
-/-- **Comparison with a sum over matchings.** Let `G` be a function of finite sets of vertices with
-`G ∅ ≤ 1`. If every nonempty set `s` has a vertex `a` with
+/-- **Comparison with a sum over matchings.** Let `w` be an edge weight that is nonnegative on the
+pairs of distinct vertices, and let `G` be a function of finite sets of vertices with `G ∅ ≤ 1`.
+If every nonempty set `s` has a vertex `a` with
 `G s ≤ ∑_{b ∈ s, b ≠ a} w s(a, b) * G (s \ {a, b})`, then `G` of the set of all vertices is at most
 the sum of the weights of the perfect matchings. This is the inequality form of the recurrence
 `sum_prod_edgeFinset_eq_sum_mul_sum`. -/
@@ -283,6 +285,6 @@ theorem le_sum_prod_edgeFinset [CommSemiring R] [PartialOrder R] [IsOrderedRing 
     obtain ⟨c, hc, rfl⟩ := mem_map.1 hmem
     refine ⟨c, hc, hle.trans_eq ?_⟩
     simp only [← map_erase, sum_map]
-    rfl
+    simp only [i, Sym2.map_mk, Function.Embedding.subtype_apply]
 
 end TauCeti.PerfectMatching
