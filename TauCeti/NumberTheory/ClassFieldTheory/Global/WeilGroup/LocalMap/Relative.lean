@@ -498,8 +498,8 @@ theorem IsLocalWeilMap.apply_mem_relativeGlobalWeilFrobeniusSet (h : IsLocalWeil
     φ g ∈ relativeGlobalWeilFrobeniusSet K L v :=
   ⟨w, inferInstance, κ, φ, g, h, hg, rfl⟩
 
-/-- The image in `Gal(L/K)` of a Frobenius element at `v` is an arithmetic Frobenius at some place of
-`L` above `v`. -/
+/-- The image in `Gal(L/K)` of a Frobenius element at `v` is an arithmetic Frobenius at some place
+of `L` above `v`. -/
 theorem exists_isArithFrobAt_rightHom_of_mem_relativeGlobalWeilFrobeniusSet
     {r : RelativeGlobalWeilGroup K L} (hr : r ∈ relativeGlobalWeilFrobeniusSet K L v) :
     ∃ w : HeightOneSpectrum (𝓞 L), w.asIdeal.LiesOver v.asIdeal ∧
