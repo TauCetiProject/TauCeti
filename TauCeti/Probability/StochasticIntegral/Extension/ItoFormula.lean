@@ -83,49 +83,6 @@ variable {G : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace 
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {X : ι → Ω → F} {J : (ι → Ω → F) → ι → Ω → ℝ} {S' : Set (ι → Ω → F)}
 
-omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] in
-/-- Stopping at `s ≤ t` the points of a partition sum of `[⊥, t]`, for a function vanishing on the
-diagonal, gives the partition sum of `[⊥, s]`. -/
-private theorem sum_leftStep_min {M : Type*} [AddCommMonoid M] (D : Finset ι) {s t : ι}
-    (hst : s ≤ t) (φ : ι → ι → M) (hφ : ∀ p, φ p p = 0) :
-    ∑ d ∈ insert t (D.filter (· < t)), φ (min (D.leftStep d) s) (min d s) =
-      ∑ d ∈ insert s (D.filter (· < s)), φ (D.leftStep d) d := by
-  set E := insert t (D.filter (· < t)) with hE
-  have hle (d : ι) (hd : d ∈ E) : d ≤ t := by
-    obtain h | h := Finset.mem_insert.1 hd
-    exacts [h.le, (Finset.mem_filter.1 h).2.le]
-  have hbelow : E.filter (· < s) = D.filter (· < s) := by
-    ext d
-    simp only [hE, Finset.mem_filter, Finset.mem_insert]
-    exact ⟨fun ⟨h, hds⟩ ↦ ⟨h.elim (fun h ↦ absurd (h ▸ hds) hst.not_gt) (·.1), hds⟩,
-      fun ⟨hd, hds⟩ ↦ ⟨.inr ⟨hd, hds.trans_le hst⟩, hds⟩⟩
-  -- Only the least point `m` of the partition of `[⊥, t]` from `s` on contributes beyond `s`.
-  obtain ⟨m, hm, hmin⟩ := (E.filter (¬ · < s)).exists_min_image id
-    ⟨t, Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, hst.not_gt⟩⟩
-  obtain ⟨hmE, hsm⟩ := Finset.mem_filter.1 hm
-  rw [not_lt] at hsm
-  have hleft : D.leftStep m = D.leftStep s := by
-    rw [Finset.leftStep_def, Finset.leftStep_def]
-    refine congrArg (Finset.sup · id)
-      (Finset.filter_congr fun x hx ↦ ⟨fun hxm ↦ ?_, (·.trans_le hsm)⟩)
-    refine lt_of_not_ge fun hsx ↦ hxm.not_ge (hmin x (Finset.mem_filter.2 ⟨?_, hsx.not_gt⟩))
-    exact Finset.mem_insert_of_mem (Finset.mem_filter.2 ⟨hx, hxm.trans_le (hle m hmE)⟩)
-  have habove : ∑ d ∈ E.filter (¬ · < s), φ (min (D.leftStep d) s) (min d s) =
-      φ (D.leftStep s) s := by
-    rw [Finset.sum_eq_single_of_mem m hm, hleft, min_eq_left (D.leftStep_le s), min_eq_right hsm]
-    intro d hd hdm
-    obtain ⟨hdE, hsd⟩ := Finset.mem_filter.1 hd
-    have hmd : m < d := (hmin d hd).lt_of_ne hdm.symm
-    have hmD : m ∈ D := by
-      obtain h | h := Finset.mem_insert.1 hmE
-      exacts [absurd (h ▸ hmd) (hle d hdE).not_gt, (Finset.mem_filter.1 h).1]
-    rw [min_eq_right (hsm.trans (Finset.le_leftStep hmD hmd)), min_eq_right (not_lt.1 hsd), hφ]
-  rw [← Finset.sum_filter_add_sum_filter_not E (· < s), habove, hbelow,
-    Finset.sum_insert (by simp), add_comm]
-  refine congrArg _ (Finset.sum_congr rfl fun d hd ↦ ?_)
-  have hds := (Finset.mem_filter.1 hd).2.le
-  rw [min_eq_left ((D.leftStep_le d).trans hds), min_eq_left hds]
-
 /-- **Absolute convergence of the jump terms of Itô's formula.** For `f` of class `C²`, almost
 surely, at all times `t`, the second-order Taylor remainders of `f` at the jumps of the integrator
 over `(⊥, t]` are absolutely summable. -/
@@ -259,8 +216,6 @@ theorem ae_itoFormula [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace G] {X 
   obtain ⟨N, u, hu, -, hu0, huN, hfine, hus, himg⟩ :=
     exists_monotone_grid_image_Iic_eq_insert_filter (D := fun k ↦ D (φ k))
       t (fun b _ a ha ↦ hφ.tendsto_atTop.eventually (hD b a ha))
-  have hsumℝ (k : ℕ) (χ : ι → ι → ℝ) (hχ : χ ⊥ ⊥ = 0) :=
-    (D (φ k)).sum_insert_filter_leftStep_eq_sum_range t (hus k) (himg k) hχ
   have hsumG (k : ℕ) (χ : ι → ι → G) (hχ : χ ⊥ ⊥ = 0) :=
     (D (φ k)).sum_insert_filter_leftStep_eq_sum_range t (hus k) (himg k) hχ
   -- The sums of squared increments stopped at `s` are the sums over the partitions of `[⊥, s]`.
@@ -270,9 +225,8 @@ theorem ae_itoFormula [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace G] {X 
     rw [hν]
     have hs₂ := (hω s).2
     simp only [Real.norm_eq_abs, sq_abs] at hs₂
-    refine hs₂.congr fun k ↦ ?_
-    rw [← hsumℝ k (fun a b ↦ (X (min b s) ω - X (min a s) ω) ^ 2) (by simp),
-      sum_leftStep_min (D (φ k)) hs.2 (fun a b ↦ (X b ω - X a ω) ^ 2) (by simp)]
+    exact hs₂.congr fun k ↦ (D (φ k)).sum_insert_filter_leftStep_eq_sum_range_min hs.2
+      ((hu k).monotoneOn _) (himg k) (φ := fun a b ↦ (X b ω - X a ω) ^ 2) (by simp)
   have h₁ := (hω t).1
   simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] at h₁
   have h₂ := (hXc ω).tendsto_sum_smul_deriv (a := ⊥) (fun s _ ↦ hleft s ω) hf
