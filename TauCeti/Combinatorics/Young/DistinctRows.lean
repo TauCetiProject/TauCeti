@@ -120,11 +120,10 @@ private theorem mem_map_rowLen_add_of_le (hn : n ∈ (range m).val.map fun j ↦
     {v : ℕ} (hnv : n ≤ v) (hv : v < m) : v ∈ (range m).val.map fun j ↦ μ.rowLen j + j := by
   obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 hn
   have him : i < m := mem_range.1 hi
-  obtain ⟨j, hj, rfl⟩ := Nat.exists_mem_Icc_eq_of_le_succ (f := fun j ↦ μ.rowLen j + j)
-    (Nat.le_sub_one_of_lt him)
-    (fun j _ _ ↦ by
+  obtain ⟨j, hj, rfl⟩ := (Nat.le_sub_one_of_lt him).exists_mem_Icc_eq_of_le_succ
+    (f := fun j ↦ μ.rowLen j + j) (fun j _ _ ↦ by
       have := μ.rowLen_anti j (j + 1) j.le_succ
-      simp only [Nat.succ_eq_succ]
+      simp only [Order.succ_eq_add_one]
       omega)
     hnv (by omega)
   exact Multiset.mem_map_of_mem _ (mem_range.2 (by have := hj.2; omega))

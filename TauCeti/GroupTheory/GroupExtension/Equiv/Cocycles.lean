@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupExtension.IsKerConj
 public import TauCeti.GroupTheory.GroupExtension.Over
 import Mathlib.GroupTheory.GroupExtension.Basic
 
@@ -125,10 +126,9 @@ theorem equivCocycles_eq_div_smul_iff (hT : T.InducesAction) (f g : S.Equiv T) (
 /-- If the target induces the given action, two extension equivalences differ by
 conjugation by a kernel element exactly when their comparison cocycle is a coboundary.
 The coboundary witness for conjugation by `T.inl a` is `a⁻¹`. -/
--- Expanding to an existential would make the expression larger.
 theorem isMulCoboundary₁_equivCocycles_iff (hT : T.InducesAction) (f g : S.Equiv T) :
-    IsMulCoboundary₁ (hT.equivCocycles f g).val ↔
-      ∃ a : B, ∀ e, g e = MulAut.conj (T.inl a) (f e) := by
+    IsMulCoboundary₁ (hT.equivCocycles f g).val ↔ T.IsKerConj g f := by
+  simp_rw [isKerConj_iff, ← MulAut.conj_apply]
   constructor
   · rintro ⟨a, ha⟩
     refine ⟨a⁻¹, (hT.equivCocycles_eq_div_smul_iff f g a⁻¹).mp ?_⟩

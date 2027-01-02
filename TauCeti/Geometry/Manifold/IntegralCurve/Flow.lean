@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
-import TauCeti.Dynamics.Flow.OrbitType
+import TauCeti.Dynamics.Flow.Orbit.Type
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import Mathlib.Topology.Connected.Clopen

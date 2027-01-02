@@ -41,8 +41,9 @@ rational functions extends to the power series that are fractions of polynomials
   `Q` times the value of `F` is `P`.
 * `MvPowerSeries.IsRational.frac_eq_div_iff`: over a domain and for `Q ≠ 0`, the value of `F` is
   `P / Q` if and only if `Q * F = P`.
-* `MvPowerSeries.IsRational.frac_add`, `MvPowerSeries.IsRational.frac_mul`,
-  `MvPowerSeries.IsRational.frac_coe`: the values of sums, products and polynomials.
+* `MvPowerSeries.IsRational.frac_add`, `MvPowerSeries.IsRational.frac_sum`,
+  `MvPowerSeries.IsRational.frac_mul`, `MvPowerSeries.IsRational.frac_coe`: the values of sums,
+  products and polynomials.
 * `MvPowerSeries.IsRational.frac_inj`, `MvPowerSeries.IsRational.frac_inj_of_isNoetherianRing`: over
   a domain or a noetherian ring, a rational series is determined by its value. Both are cases of
   `MvPowerSeries.IsRational.frac_inj_of_regular`.
@@ -193,6 +194,16 @@ theorem frac_add (hF : IsRational F) (hG : IsRational G) :
     (hF.add hG).frac = hF.frac + hG.frac := by
   simpa only [fracAlgHom_apply] using
     map_add (fracAlgHom σ R) ⟨F, mem_rationalSubalgebra.2 hF⟩ ⟨G, mem_rationalSubalgebra.2 hG⟩
+
+/-- The value of a finite sum of rational series is the sum of their values. -/
+@[simp]
+theorem frac_sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ R}
+    (h : ∀ i ∈ s, IsRational (f i)) :
+    (IsRational.sum h).frac = ∑ i ∈ s.attach, (h i i.property).frac := by
+  have hsum : (⟨∑ i ∈ s, f i, mem_rationalSubalgebra.2 (.sum h)⟩ : rationalSubalgebra σ R) =
+      ∑ i ∈ s.attach, ⟨f i, mem_rationalSubalgebra.2 (h i i.property)⟩ :=
+    Subtype.ext (by simpa using (s.sum_attach f).symm)
+  simpa only [map_sum, fracAlgHom_apply] using congrArg (fracAlgHom σ R) hsum
 
 /-- The value of a product of rational series is the product of their values. -/
 @[simp]
