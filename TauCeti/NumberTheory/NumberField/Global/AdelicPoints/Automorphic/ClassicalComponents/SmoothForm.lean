@@ -33,7 +33,7 @@ As for automorphic forms, the comparison needs a finite class set and polynomial
 * `TauCeti.AdelicPoints.AutomorphicData.slice_mem_classicalSmoothAutomorphicForms`: the components
   of a smooth automorphic form are classical smooth automorphic forms.
 * `TauCeti.AdelicPoints.AutomorphicData.mem_smoothAutomorphicForms_iff_forall_slice`: the converse,
-  under polynomial reduction for one compact level.
+  under polynomial reduction for one compact level and finitely many representatives.
 
 ## References
 

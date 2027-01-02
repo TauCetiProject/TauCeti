@@ -22,7 +22,9 @@ Let `G` be a real Lie group, `D` a topological group, `Γ` a subgroup of `G × D
 
 The component `x ↦ f (x, t i)` of a smooth automorphic form is always a classical smooth automorphic
 form for the arithmetic group of `t i`. The converse needs polynomial reduction
-(`TauCeti.HasPolynomialReduction`).
+(`TauCeti.HasPolynomialReduction`) and a constant `C` with `H (x, 1) ≤ C * H (x, u)` for all `x` and
+all `u ∈ J`. The second condition holds if `J` is compact, by
+`TauCeti.GroupHeight.exists_forall_mem_mk_one_le`.
 
 Passing to the components commutes with right translation by `G` and with the enveloping algebra, by
 `TauCeti.adelicSmoothFunctions.slice_rightTranslate` and
@@ -33,17 +35,18 @@ algebra annihilates a form exactly when it annihilates all components, by
 ## Main definitions
 
 * `TauCeti.adelicSmoothFunctions.classicalSmoothAutomorphicEquiv`: smooth automorphic forms of level
-  `J` are families of classical smooth automorphic forms, under polynomial reduction for `J`.
+  `J` are families of classical smooth automorphic forms, under these two conditions on `J`.
 
 ## Main results
 
 * `TauCeti.adelicSmoothFunctions.slice_mem_classicalSmoothAutomorphicForms`: the components of a
   smooth automorphic form.
-* `TauCeti.adelicSmoothFunctions.mem_smoothAutomorphicForms_iff_forall_slice`: under polynomial
-  reduction for `J`, a left invariant function of level `J` is a smooth automorphic form exactly
-  when all its components are classical smooth automorphic forms.
+* `TauCeti.adelicSmoothFunctions.mem_smoothAutomorphicForms_iff_forall_slice`: under the
+  same two conditions, a left invariant function of level `J` is a smooth automorphic form exactly
+  when its components at the `t i` are classical smooth automorphic forms.
 * `TauCeti.adelicSmoothFunctions.mem_smoothAutomorphicForms_iff_forall_slice_of_isCompact`: the same
-  for a function of any level, if polynomial reduction holds for one compact level.
+  for a function of any level, if polynomial reduction holds for one compact level and finitely many
+  representatives.
 * `TauCeti.adelicSmoothFunctions.classicalSmoothAutomorphicEquiv_mul_mul`: a change of
   representatives acts on the components by left translation.
 
