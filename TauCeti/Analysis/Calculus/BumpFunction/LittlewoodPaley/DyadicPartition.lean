@@ -51,7 +51,9 @@ this form.
 * `TauCeti.IsDyadicPartition.exists_isDyadicFamily_mul_eq`: every dyadic partition has enlarged
   cutoffs `Ψⱼ` with `Ψⱼ ψⱼ = ψⱼ`.
 * `TauCeti.IsDyadicTelescope`: the partition of a cutoff function, a dyadic partition by
-  `TauCeti.IsDyadicTelescope.isDyadicPartition`.
+  `TauCeti.IsDyadicTelescope.isDyadicPartition`, and
+  `TauCeti.mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero`: the supports of
+  its pieces.
 * `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`: the partition of a bump function.
 
 ## References
@@ -297,33 +299,30 @@ structure IsDyadicTelescope (χ : E → ℝ) (r R : ℝ) (ψ : ℕ → E → ℝ
 
 variable {χ : E → ℝ} {r R : ℝ} {ψ : ℕ → E → ℝ}
 
-/-- The support condition for the pieces `χ (2^{-(j+1)} ·) - χ (2^{-j} ·)`: above `2^{j+1} R` both
-terms vanish, and below `2^j r` both are `1`. -/
-private theorem norm_le_and_le_norm_of_telescope_ne_zero (hr : 0 < r) (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1)
-    (h0 : ∀ ξ, R < ‖ξ‖ → χ ξ = 0) {j : ℕ} {ξ : E}
-    (hξ : χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ) ≠ 0) :
-    ‖ξ‖ ≤ 2 ^ (j + 1) * R ∧ 2 ^ (j + 1) * (r / 2) ≤ ‖ξ‖ := by
-  have h2 : (2 : ℝ) ^ j ≤ 2 ^ (j + 1) := pow_le_pow_right₀ one_le_two j.le_succ
+/-- **The support of a difference of two dilates of a cutoff function.** If `χ = 1` on the closed
+ball of radius `r > 0` and `χ = 0` outside the closed ball of radius `R`, then
+`χ ((2 ν)⁻¹ ·) - χ (ν⁻¹ ·)`, `ν > 0`, vanishes outside the annulus `ν r ≤ ‖ξ‖ ≤ 2 ν R`: where
+`‖ξ‖ < ν r` both terms are `1`, and where `‖ξ‖ > 2 ν R` both are `0`. -/
+theorem mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero (hr : 0 < r)
+    (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1) (h0 : ∀ ξ, R < ‖ξ‖ → χ ξ = 0) {ν : ℝ} (hν : 0 < ν) {ξ : E}
+    (hξ : χ ((2 * ν)⁻¹ • ξ) - χ (ν⁻¹ • ξ) ≠ 0) : ν * r ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ ν * (2 * R) := by
+  have h2ν : 0 < 2 * ν := by positivity
   constructor
+  · by_contra! h
+    refine hξ ?_
+    rw [h1 _ ((norm_inv_smul_le_iff h2ν).2 ?_), h1 _ ((norm_inv_smul_le_iff hν).2 h.le), sub_self]
+    linarith [norm_nonneg ξ]
   · by_contra! h
     -- Here `R ≥ 0`, since `χ` does not vanish at the origin.
     have hR : 0 ≤ R := by
       by_contra! hR
       simpa [h1 0 (by simpa using hr.le)] using h0 0 (by simpa using hR)
     refine hξ ?_
-    rw [h0, h0, sub_zero]
-    · rw [norm_inv_smul_of_nonneg (by positivity), lt_div_iff₀' (by positivity)]
-      exact (mul_le_mul_of_nonneg_right h2 hR).trans_lt h
-    · rwa [norm_inv_smul_of_nonneg (by positivity), lt_div_iff₀' (by positivity)]
-  · by_contra! h
-    have h' : ‖ξ‖ ≤ 2 ^ j * r := by
-      rw [pow_succ] at h
+    rw [h0 _ ?_, h0 _ ?_, sub_zero]
+    · rw [norm_inv_smul_of_nonneg hν.le, lt_div_iff₀' hν]
+      linarith [mul_nonneg hν.le hR]
+    · rw [norm_inv_smul_of_nonneg h2ν.le, lt_div_iff₀' h2ν]
       linarith
-    refine hξ ?_
-    rw [h1, h1, sub_self]
-    · rwa [norm_inv_smul_le_iff (by positivity)]
-    · rw [norm_inv_smul_le_iff (by positivity)]
-      exact h'.trans (mul_le_mul_of_nonneg_right h2 hr.le)
 
 /-- The derivatives of order `k` of the pieces `χ (2^{-(j+1)} ·) - χ (2^{-j} ·)` are
 `O(2^{-(j+1)k})`. -/
@@ -358,12 +357,11 @@ theorem hasCompactSupport [ProperSpace E] (h : IsDyadicTelescope χ r R ψ) : Ha
 theorem support_succ_subset (h : IsDyadicTelescope χ r R ψ) (j : ℕ) :
     Function.support (ψ (j + 1)) ⊆ closedBall 0 (2 ^ (j + 1) * R) \ ball 0 (2 ^ j * r) := by
   intro ξ hξ
-  rw [Function.mem_support, h.apply_succ] at hξ
-  obtain ⟨h1, h2⟩ := norm_le_and_le_norm_of_telescope_ne_zero h.pos h.eq_one h.eq_zero hξ
-  refine ⟨mem_closedBall_zero_iff.2 h1, fun hb ↦ ?_⟩
-  rw [mem_ball_zero_iff] at hb
-  rw [pow_succ] at h2
-  linarith
+  rw [Function.mem_support, h.apply_succ, pow_succ'] at hξ
+  obtain ⟨hge, hle⟩ := mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero
+    h.pos h.eq_one h.eq_zero (pow_pos two_pos j) hξ
+  refine ⟨mem_closedBall_zero_iff.2 (hle.trans_eq (by ring)), fun hb ↦ ?_⟩
+  exact (mem_ball_zero_iff.1 hb).not_ge hge
 
 /-- The pieces of the partition of a cutoff function sum to `1`: the partial sums telescope to
 `χ (2^{-N} ·)`, which is eventually `1`, and the terms vanish from the same index on. -/
@@ -397,10 +395,14 @@ theorem isDyadicPartition [ProperSpace E] (h : IsDyadicTelescope χ r R ψ) :
       rw [pow_zero, one_mul]
       exact (min_le_right _ _).trans (le_add_of_nonneg_right (norm_nonneg ξ))
     · rw [hψ] at hξ
-      obtain ⟨hle, hge⟩ := norm_le_and_le_norm_of_telescope_ne_zero hr h1 h0 hξ
-      refine ⟨hle, le_trans ?_ (hge.trans (le_add_of_nonneg_left zero_le_one))⟩
-      gcongr
-      exact min_le_left _ _
+      rw [pow_succ'] at hξ ⊢
+      obtain ⟨hge, hle⟩ :=
+        mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero hr h1 h0
+          (pow_pos two_pos j) hξ
+      refine ⟨hle.trans_eq (by ring), ?_⟩
+      calc 2 * 2 ^ j * min (r / 2) 1 ≤ 2 * 2 ^ j * (r / 2) := by gcongr; exact min_le_left _ _
+        _ = 2 ^ j * r := by ring
+        _ ≤ 1 + ‖ξ‖ := hge.trans (le_add_of_nonneg_left zero_le_one)
   · have hχk : ContDiff ℝ k χ := hχ.of_le (mod_cast le_top)
     obtain ⟨M, hM0, hM⟩ := h.hasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff hχk
     refine ⟨(1 + 2 ^ k) * M, fun j ξ ↦ ?_⟩

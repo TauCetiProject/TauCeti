@@ -288,9 +288,6 @@ instance isFinite_xOneQuotientToProjectiveJLine :
     IsFinite (xOneQuotientToProjectiveJLine hN h4 H) :=
   have : IsNoetherianRing R :=
     isNoetherianRing_of_surjective R[X] R (evalRingHom 0) (eval_surjective 0)
-  have : IsFinite (yOneQuotientCoarseModuliData hN h4 H).toJLine := by
-    rw [yOneQuotientCoarseModuliData_toJLine]
-    exact isFinite_yOneQuotientToJLine hN h4 H
   have : AlgebraicGeometry.IsReduced (yOneQuotientCoarseModuliData hN h4 H).M := by
     rw [yOneQuotientCoarseModuliData_M]
     infer_instance
