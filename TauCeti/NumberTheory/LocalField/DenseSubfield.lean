@@ -70,17 +70,11 @@ separable closures, the homomorphism `G_F → G_K` given by restriction along `j
 theorem AlgHom.absoluteGaloisGroupMap_injective_of_denseRange
     (j : SeparableClosure K →ₐ[K] SeparableClosure F) (hK : DenseRange (algebraMap K F)) :
     Function.Injective (absoluteGaloisGroupMap j) := by
-  -- The embedding of `Kˢ` in the algebraic closure of `F` given by `j`.
-  let i : SeparableClosure K →ₐ[K] AlgebraicClosure F :=
-    ((separableClosure F (AlgebraicClosure F)).val.restrictScalars K).comp j
-  have h : absoluteGaloisGroupMap j ∘ absoluteGaloisGroupRestrictEquiv F =
-      i.restrictAbsoluteGaloisGroup := by
-    refine funext fun τ ↦ (i.restrictAbsoluteGaloisGroup_eq_iff.2 fun x ↦ ?_).symm
-    simp only [i, Function.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      IntermediateField.coe_val, absoluteGaloisGroupMap_commutes,
-      Field.absoluteGaloisGroup.toRingEquiv_apply]
-    -- `toAlgEquiv` is the identity, between two definitionally equal types.
-    exact coe_absoluteGaloisGroupRestrictEquiv_apply _ _ _
-  refine Function.Injective.of_comp_right ?_ (absoluteGaloisGroupRestrictEquiv F).surjective
-  rw [h]
-  exact i.injective_restrictAbsoluteGaloisGroup_of_denseRange hK
+  -- The normalized absolute value of `F` induces the given topology.
+  let := normalizedNormedField F
+  have := normalizedNormedField_isUltrametricDist F
+  have := normalizedNormedField_completeSpace F
+  have hK' : @DenseRange F (normalizedNormedFieldTopology F) K (algebraMap K F) := by
+    rwa [normalizedNormedField_topology_eq]
+  exact j.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
+    (IntermediateField.adjoin_range_eq_top_of_denseRange (L := F) hK' j)

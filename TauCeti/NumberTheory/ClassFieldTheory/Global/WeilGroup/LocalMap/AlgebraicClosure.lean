@@ -82,11 +82,12 @@ theorem _root_.AlgHom.localWeilToAbsoluteGaloisGroup_commutes (g : WeilGroup (v.
   rw [j.localWeilToAbsoluteGaloisGroup_apply, MulEquiv.apply_symm_apply,
     j.restrictAbsoluteGaloisGroup_commutes, toRingEquiv_apply]
 
--- This is not a `simp` lemma: `AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap` is one, and it
--- rewrites the left-hand side with `IsDedekindDomain.HeightOneSpectrum.decompositionMap`.
+-- The high priority puts this before `AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap`, which
+-- would rewrite the left-hand side with `IsDedekindDomain.HeightOneSpectrum.decompositionMap`.
 /-- **The local Weil map lies over restriction along `j`.** For an embedding `j` of algebraic
 closures, the image in `Gal(Kᵃˡᵍ/K)` of the local Weil map of the restriction of `j` to the
 separable closures is the restriction along `j` of automorphisms of `(K_v)ᵃˡᵍ`. -/
+@[simp high]
 theorem _root_.AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap_restrictSeparableClosure
     (g : WeilGroup (v.adicCompletion K)) :
     globalWeilToAbsoluteGaloisGroup K (j.restrictSeparableClosure.localWeilMap g) =
@@ -97,8 +98,9 @@ theorem _root_.AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap_restrictSepar
   exact (absoluteGaloisGroupRestrictEquiv K).symm_apply_apply _
 
 /-- The homomorphism `W_{K_v} → Gal(Kᵃˡᵍ/K)` of `j` is the decomposition map along the restriction
-of `j` to the separable closures. The right-hand side is the normal form that `simp` gives for the
-image of a local Weil map in `Gal(Kᵃˡᵍ/K)`. -/
+of `j` to the separable closures. So the square agrees with
+`AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap`, which holds for every embedding of separable
+closures. -/
 theorem _root_.AlgHom.localWeilToAbsoluteGaloisGroup_eq_decompositionMap
     (g : WeilGroup (v.adicCompletion K)) :
     j.localWeilToAbsoluteGaloisGroup g = v.decompositionMap j.restrictSeparableClosure
