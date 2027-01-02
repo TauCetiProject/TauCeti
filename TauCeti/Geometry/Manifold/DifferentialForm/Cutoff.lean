@@ -9,9 +9,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
-import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -140,7 +140,7 @@ smooth form `α` are bounded by a smooth function `G` on `M` which vanishes wher
 expression of `α` in the chart at `x₀`, cut off by a bump function. The bound is
 `‖α_x(v)‖ ≤ ‖G x‖ ∏ᵢ ‖ξᵢ‖`, where `ξᵢ` is the coordinate of `vᵢ` in the trivialization of the
 tangent bundle at `x₀`. -/
-theorem exists_contMDiff_forall_norm_apply_le [I.Boundaryless] (α : SmoothForm I M F k) (x₀ : M) :
+theorem exists_contMDiff_forall_norm_apply_le (α : SmoothForm I M F k) (x₀ : M) :
     ∃ G : M → E [⋀^Fin k]→L[ℝ] F, ContMDiff I 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F) ∞ G ∧
       (∀ x, α.val x = 0 → G x = 0) ∧ ∀ᶠ x in 𝓝 x₀, ∀ v : Fin k → TangentSpace I x,
         ‖α.val x v‖ ≤
@@ -149,10 +149,15 @@ theorem exists_contMDiff_forall_norm_apply_le [I.Boundaryless] (α : SmoothForm 
   set φ := extChartAt I x₀
   obtain ⟨χ⟩ : Nonempty (SmoothBumpFunction I x₀) := inferInstance
   refine ⟨fun x ↦ χ x • RoughForm.inChartAt α.val x₀ (φ x), ?_, fun x hx ↦ ?_, ?_⟩
-  · have h := α.isSmoothForm.contDiffOn_inChartAt_interior_target x₀
-    rw [(isOpen_extChartAt_target x₀).interior_eq] at h
-    exact χ.contMDiff_smul (h.contMDiffOn.comp contMDiffOn_extChartAt fun y hy ↦
-      φ.map_source (by rwa [extChartAt_source]))
+  · -- On the chart source, the chart expression of `α` is its coordinate in the trivialization of
+    -- the bundle of forms at `x₀`.
+    have h := ((trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+      (fun x ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] F) x₀).contMDiffOn_section_iff
+        (chartAt H x₀).open_source (trivializationAt_differentialForm_baseSet x₀).ge).1
+          α.isSmoothForm.contMDiff.contMDiffOn
+    refine χ.contMDiff_smul (h.congr fun x hx ↦ ?_)
+    rw [← extChartAt_source (I := I)] at hx
+    rw [RoughForm.inChartAt_eq_trivializationAt α.val x₀ (φ.map_source hx), φ.left_inv hx]
   · by_cases hxs : x ∈ φ.source
     · have h : RoughForm.inChartAt α.val x₀ (φ x) = 0 := by
         ext w

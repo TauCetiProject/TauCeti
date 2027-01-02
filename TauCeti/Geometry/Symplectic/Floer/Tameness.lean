@@ -38,8 +38,11 @@ it is an open condition. The constant is found chart by chart. In the chart at a
 the form `ω(·, J ·)` is a continuous family of bilinear forms on the model space
 (`TauCeti.SmoothTwoForm.associatedBilinFormInChartAt`), positive at `α` and so, by continuity
 and compactness of `D`, at least half its minimum at `α` on a neighbourhood of `α`
-(`IsCompact.eventually_forall_mul_norm_sq_le`), where `d e` is bounded in the chart coordinates.
-Compactness of `K` then needs finitely many charts (`IsCompact.induction_on`).
+(`IsCompact.eventually_forall_mul_norm_sq_le`). So near `α` the energy form bounds the chart
+coordinates of tangent vectors, needing tameness only at `α`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_eventually_mul_norm_chart_sq_le`), and `d e` is
+bounded in the chart coordinates there. Compactness of `K` then needs finitely many charts
+(`IsCompact.induction_on`).
 
 For a jointly continuous family of structures
 (`TauCeti.ContMDiffAlmostComplexStructureFamily`), continuity in the charts is automatic
@@ -89,15 +92,17 @@ namespace SmoothTwoForm
 variable {ω : SmoothTwoForm I M} {P : Type*} [TopologicalSpace P]
   {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- **Uniform tameness near a point.** If the structures are continuous in the chart at a point
-`α` and tamed by `ω_α` at every parameter `z` in a compact set `D`, then they are uniformly tame
-through a `C¹` map `e` on a neighbourhood of `α`. -/
-theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω.IsNondegenerate)
+/-- **Coercivity in the chart near a point.** If the structures are continuous in the chart at a
+point `α` and tamed by `ω_α` at every parameter `z` in a compact set `D`, there is `c > 0` such
+that `c ‖ξ‖² ≤ ω(v, J(z, x) v)` for every `z ∈ D`, every `x` near `α` and every tangent vector `v`
+at `x`, where `ξ` is the coordinate of `v` in the trivialization of the tangent bundle at `α`. -/
+theorem IsNondegenerate.exists_pos_eventually_mul_norm_chart_sq_le (hω : ω.IsNondegenerate)
     {α : M} {D : Set P} (hD : IsCompact D)
     (hJ : ContinuousOn (Floer.almostComplexInChartAt I α J) (D ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ D, (hω.symplecticFormAt α).Tames (J z α)) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
-    ∃ V ∈ 𝓝 α, ∃ c > 0, ∀ z ∈ D, ∀ x ∈ V, ∀ v : TangentSpace I x,
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v) := by
+    (hJt : ∀ z ∈ D, (hω.symplecticFormAt α).Tames (J z α)) :
+    ∃ c > 0, ∀ᶠ x in 𝓝 α, ∀ z ∈ D, ∀ v : TangentSpace I x,
+      c * ‖(trivializationAt E (TangentSpace I) α).continuousLinearMapAt ℝ x v‖ ^ 2 ≤
+        hω.symplecticFormAt x v (J z x v) := by
   set φ := extChartAt I α
   set T := trivializationAt E (TangentSpace I) α
   set y₀ := φ α
@@ -119,25 +124,38 @@ theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω
   have hφ : Tendsto φ (𝓝 α) (𝓝[φ.target] y₀) :=
     tendsto_nhdsWithin_iff.2 ⟨continuousAt_extChartAt α,
       eventually_of_mem (extChartAt_source_mem_nhds α) fun _ hx ↦ φ.map_source hx⟩
-  have hcoer := hφ.eventually (hD.eventually_forall_mul_norm_sq_le hbc
-    (mem_extChartAt_target α) (half_lt_self hc₀) hc₀b)
+  refine ⟨c₀ / 2, half_pos hc₀, ?_⟩
+  filter_upwards [extChartAt_source_mem_nhds (I := I) α, hφ.eventually
+    (hD.eventually_forall_mul_norm_sq_le hbc (mem_extChartAt_target α) (half_lt_self hc₀) hc₀b)]
+    with x hxs hx z hz v
+  have hlow := hx z hz (T.continuousLinearMapAt ℝ x v)
+  rwa [ω.associatedBilinFormInChartAt_extChartAt J z hxs,
+    ← IsNondegenerate.symplecticFormAt_apply hω] at hlow
+
+/-- **Uniform tameness near a point.** If the structures are continuous in the chart at a point
+`α` and tamed by `ω_α` at every parameter `z` in a compact set `D`, then they are uniformly tame
+through a `C¹` map `e` on a neighbourhood of `α`. -/
+theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω.IsNondegenerate)
+    {α : M} {D : Set P} (hD : IsCompact D)
+    (hJ : ContinuousOn (Floer.almostComplexInChartAt I α J) (D ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ D, (hω.symplecticFormAt α).Tames (J z α)) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ V ∈ 𝓝 α, ∃ c > 0, ∀ z ∈ D, ∀ x ∈ V, ∀ v : TangentSpace I x,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v) := by
+  obtain ⟨c₀, hc₀, hcoer⟩ := hω.exists_pos_eventually_mul_norm_chart_sq_le hD hJ hJt
   -- Near `α` the differential of `e` is bounded by `B` times the chart coordinates.
   obtain ⟨_, _, _, B, hB⟩ :=
     he.contMDiffOn.exists_isCompact_eventually_norm_mvfderiv_le_mul_norm (x := α)
   refine ⟨_, Filter.Eventually.and hB hcoer, c₀ / (2 * (B ^ 2 + 1)), by positivity,
     fun z hz x hx v ↦ ?_⟩
-  set a := T.continuousLinearMapAt ℝ x v
-  have hlow := hx.2 z hz a
-  rw [ω.associatedBilinFormInChartAt_extChartAt J z hx.1.1,
-    ← IsNondegenerate.symplecticFormAt_apply hω] at hlow
+  set a := (trivializationAt E (TangentSpace I) α).continuousLinearMapAt ℝ x v
   -- Since `‖d e v‖ ≤ B ‖a‖`, the constant `c₀ / (2 (B² + 1))` works.
   have hq : c₀ / (2 * (B ^ 2 + 1)) * B ^ 2 ≤ c₀ / 2 :=
     (mul_comm _ _).trans_le (mul_le_half_of_le_div (sq_nonneg B) hc₀.le le_rfl)
   calc c₀ / (2 * (B ^ 2 + 1)) * ‖mvfderiv I e x v‖ ^ 2
       ≤ c₀ / (2 * (B ^ 2 + 1)) * B ^ 2 * ‖a‖ ^ 2 := by
         rw [mul_assoc, ← mul_pow]; gcongr; exact hx.1.2.2 v
-    _ ≤ _ := by gcongr
-    _ ≤ _ := hlow
+    _ ≤ c₀ * ‖a‖ ^ 2 := by gcongr; linarith
+    _ ≤ _ := hx.2 z hz v
 
 /-- **Uniform tameness on compact windows of a manifold.** Let `ω` be a nondegenerate two-form on
 `M`, let `D` be a compact set of parameters, such as domain points of `ℝ × ℝ`, let `K ⊆ M` be

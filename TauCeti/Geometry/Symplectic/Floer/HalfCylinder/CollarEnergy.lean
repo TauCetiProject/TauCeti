@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Analysis.Calculus.IntervalIntegral.Slice
 import TauCeti.Analysis.Calculus.PowerGrowth
-import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Cutoff
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Geometry.Symplectic.Floer.Tameness.Chart
@@ -70,7 +69,7 @@ open scoped Interval Manifold
 namespace TauCeti.SmoothTwoForm
 
 variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless] [TopologicalSpace M]
+  [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [TopologicalSpace M]
   [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
   {P : Type*} [TopologicalSpace P] {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {D : Set P} {Q : Set M}
@@ -89,19 +88,14 @@ private theorem IsNondegenerate.exists_mem_nhds_forall_sq_apply_le_mul_integral 
         (J z (γ s) (Manifold.curveVelocity I γ s)) ≤ g s) → α.val (γ b) = 0 →
       ∀ v : TangentSpace I (γ a), (α.val (γ a) fun _ ↦ v) ^ 2 ≤
         C * ((b - a) * ∫ s in a..b, g s) * hω.symplecticFormAt (γ a) v (J z (γ a) v) := by
-  obtain ⟨r, hr, hrt, c, hc, hcb⟩ :=
-    hω.exists_forall_mul_norm_chart_sq_le hD hQ.isClosed (hJ x₀ hx₀) hJt
-  set φ := extChartAt I x₀
+  obtain ⟨c, hc, hcb⟩ :=
+    hω.exists_pos_eventually_mul_norm_chart_sq_le hD (hJ x₀ hx₀) fun z hz ↦ hJt z hz x₀ hx₀
   set T := trivializationAt E (TangentSpace I) x₀
   obtain ⟨F, hF, hF0, hFα⟩ := α.exists_contMDiff_forall_norm_apply_le x₀
   have hF1 : ContMDiff I 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ) 1 F := hF.of_le (by exact_mod_cast le_top)
   obtain ⟨c', hc', hFb⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD hQ hJ hJt hF1
-  refine ⟨φ.source ∩ φ ⁻¹' closedBall (φ x₀) r ∩ {y | ∀ v : Fin 1 → TangentSpace I y,
-      ‖α.val y v‖ ≤ ‖F y‖ * ∏ i, ‖T.continuousLinearMapAt ℝ y (v i)‖},
-    inter_mem (inter_mem (extChartAt_source_mem_nhds x₀)
-      ((continuousAt_extChartAt x₀).preimage_mem_nhds (closedBall_mem_nhds _ hr)))
-      hFα, (c * c')⁻¹, by positivity, ?_⟩
-  rintro z hz γ g a b hab hγ ⟨⟨hxs, hxr⟩, hαv⟩ hγQ hg hle hb v
+  refine ⟨_, hcb.and hFα, (c * c')⁻¹, by positivity, ?_⟩
+  rintro z hz γ g a b hab hγ ⟨hcv, hαv⟩ hγQ hg hle hb v
   set A := T.continuousLinearMapAt ℝ (γ a) v
   have hαA : |α.val (γ a) fun _ ↦ v| ≤ ‖F (γ a)‖ * ‖A‖ := by
     simpa only [Real.norm_eq_abs, Fin.prod_univ_one] using hαv fun _ ↦ v
@@ -122,7 +116,7 @@ private theorem IsNondegenerate.exists_mem_nhds_forall_sq_apply_le_mul_integral 
   rw [intervalIntegral.integral_const_mul] at hFa
   have hA : ‖A‖ ^ 2 ≤ c⁻¹ * hω.symplecticFormAt (γ a) v (J z (γ a) v) := by
     rw [← div_eq_inv_mul, le_div_iff₀' hc]
-    exact hcb z hz _ ⟨hxs, hγQ a (left_mem_Icc.2 hab)⟩ hxr v
+    exact hcv z hz v
   calc (α.val (γ a) fun _ ↦ v) ^ 2 ≤ (‖F (γ a)‖ * ‖A‖) ^ 2 :=
         sq_le_sq.2 (hαA.trans (le_abs_self _))
     _ = ‖F (γ a)‖ ^ 2 * ‖A‖ ^ 2 := mul_pow _ _ _
@@ -166,7 +160,7 @@ private theorem abs_le_add_of_sq_le {x A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) 
     |x| ≤ A / 8 + 2 * B :=
   abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (A / 8 - 2 * B)]) (by positivity)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] in
 /-- The energy density of a solution is the energy form `ω(v, J v)` of the velocity `v = ∂_s u` of
 the curve `u(·, t)`. -/
 private theorem IsNondegenerate.symplecticFormAt_curveVelocity_eq_floerEnergyDensity
@@ -185,7 +179,6 @@ private theorem IsNondegenerate.symplecticFormAt_curveVelocity_eq_floerEnergyDen
   rw [hv]
   simpa [perturbedMFDeriv_apply_stdComplexLineReal, hamiltonianVectorField_const] using h.symm
 
-omit [I.Boundaryless] in
 /-- The bound on `α(∂_t u)` at a point `(a, t)`, from a bound on `α` and on `dH_t` at `u(a, t)` in
 terms of the energy form. -/
 private theorem IsNondegenerate.abs_apply_curveVelocity_le (hω : ω.IsNondegenerate)
@@ -226,7 +219,6 @@ private theorem IsNondegenerate.abs_apply_curveVelocity_le (hω : ω.IsNondegene
   refine hadd ▸ (abs_add_le _ _).trans ?_
   linarith
 
-omit [I.Boundaryless] in
 /-- The variation of `H_t` along the curve `u(·, t)`, from a bound on `dH_t` in terms of the energy
 form. -/
 private theorem IsNondegenerate.abs_sub_le_integral_floerEnergyDensity (hω : ω.IsNondegenerate)
@@ -266,7 +258,6 @@ private theorem IsNondegenerate.abs_sub_le_integral_floerEnergyDensity (hω : ω
       (by simp), intervalIntegral.integral_div, intervalIntegral.integral_const, smul_eq_mul]
     ring
 
-omit [I.Boundaryless] in
 /-- The energy identity over a collar whose boundary loop lies in the zero set of `α`, as an
 integral over `t`. -/
 private theorem IsNondegenerate.setIntegral_floerEnergyDensity_eq_integral_of_apply_eq_zero
@@ -302,7 +293,6 @@ private theorem IsNondegenerate.setIntegral_floerEnergyDensity_eq_integral_of_ap
       ((hHc a).intervalIntegrable _ _)]
   ring
 
-omit [I.Boundaryless] in
 /-- The collar inequality for one map `u`, from the pointwise bounds on `α` and on `dH_t`. -/
 private theorem IsNondegenerate.setIntegral_floerEnergyDensity_le_mul
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
