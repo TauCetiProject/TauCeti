@@ -11,18 +11,16 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
-# The Möbius-action conjugation at a positive determinant
+# The Möbius action and signed denominators
 
 Mathlib's `UpperHalfPlane.σ` sends a matrix `g : GL(2, ℝ)` to the automorphism of `ℂ` which is
 the identity when `det g` is positive and complex conjugation otherwise. It is the twist that
 makes the Möbius action of a negative-determinant matrix antiholomorphic, and it is carried
 through the weight-`k` slash action of a general real matrix.
 
-Positive determinant is the case everything in this project works in — congruence subgroups,
-the semigroups `Δ₀(N)` of the Hecke theory, and the scaling matrices `diag(d, 1)` all consist
-of matrices of positive determinant — so the conjugation is invariably trivial and every
-computation begins by discharging it. This file names that branch, so `σ` need never be
-unfolded by hand.
+The conjugation is trivial on congruence subgroups, the semigroups `Δ₀(N)` of the Hecke
+theory, and the scaling matrices `diag(d, 1)` for `d > 0`. For any real invertible matrix,
+the signed denominator map combines `σ g` with multiplication by `denom g τ`.
 
 ## Main results
 
@@ -73,6 +71,11 @@ unfolded by hand.
   the imaginary part nonzero.
 * `UpperHalfPlane.σ_apply_of_det_pos`, `UpperHalfPlane.σ_apply_of_det_neg`: the automorphism
   `UpperHalfPlane.σ g` is the identity or complex conjugation according to the sign of `det g`.
+* `Matrix.GeneralLinearGroup.denomLinear`: the signed denominator map sends `1` and `g • τ` to
+  `denom g τ` and `num g τ` by `Matrix.GeneralLinearGroup.denomLinear_apply_one` and
+  `Matrix.GeneralLinearGroup.denomLinear_apply_smul`, respectively. The laws
+  `Matrix.GeneralLinearGroup.denomLinear_mul` and `UpperHalfPlane.denomLinear_one` describe
+  reverse-order composition along the action and evaluation at the identity matrix.
 * `Matrix.SpecialLinearGroup.denom_mapGL_mul`: the automorphy factor is a cocycle for the
   `SL(2, R)`-action.
 * `ModularGroup.denom_mapGL`: the automorphy factor of `(a b; c d) ∈ SL(2, ℤ)` is `c z + d`.
@@ -393,6 +396,47 @@ theorem σ_apply_of_det_neg {g : GL (Fin 2) ℝ} (hg : g.det.val < 0) (z : ℂ) 
   rw [σ, ite_eq_right hg.not_gt, Complex.conjCAE_apply]
 
 end UpperHalfPlane
+
+namespace Matrix.GeneralLinearGroup
+
+/-- The real-linear signed denominator map `z ↦ denom g τ * σ g z`. -/
+noncomputable def denomLinear (g : GL (Fin 2) ℝ) (τ : ℍ) : ℂ →ₗ[ℝ] ℂ :=
+  (LinearMap.mulLeft ℝ (denom g τ)).comp (σ g).toLinearEquiv.toLinearMap
+
+/-- The signed denominator map is multiplication by `denom g τ` after applying `σ g`. -/
+theorem denomLinear_apply (g : GL (Fin 2) ℝ) (τ : ℍ) (z : ℂ) :
+    g.denomLinear τ z = denom g τ * σ g z := by
+  simp only [denomLinear, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    LinearEquiv.coe_toLinearMap, AlgEquiv.coe_toLinearEquiv, ContinuousAlgEquiv.coe_toAlgEquiv]
+
+/-- The signed denominator map sends `1` to the denominator. -/
+@[simp]
+theorem denomLinear_apply_one (g : GL (Fin 2) ℝ) (τ : ℍ) :
+    g.denomLinear τ 1 = denom g τ := by
+  rw [denomLinear_apply, map_one, mul_one]
+
+/-- The signed denominator map sends the transformed period `g • τ` to the numerator. -/
+@[simp]
+theorem denomLinear_apply_smul (g : GL (Fin 2) ℝ) (τ : ℍ) :
+    g.denomLinear τ ↑(g • τ) = num g τ := by
+  rw [denomLinear_apply, coe_smul, σ_sq, mul_div_cancel₀ _ (denom_ne_zero g τ)]
+
+/-- The signed denominator maps compose in reverse order along the Möbius action. -/
+theorem denomLinear_mul (g h : GL (Fin 2) ℝ) (τ : ℍ) :
+    (g * h).denomLinear τ = (h.denomLinear τ).comp (g.denomLinear (h • τ)) := by
+  ext1 z
+  simp only [LinearMap.comp_apply, denomLinear_apply, denom_cocycle_σ, σ_mul, map_mul]
+  rw [σ_mul_comm g h, mul_assoc, mul_left_comm]
+
+end Matrix.GeneralLinearGroup
+
+/-- The signed denominator map for the identity matrix is the identity linear map. -/
+@[simp]
+theorem UpperHalfPlane.denomLinear_one (τ : ℍ) :
+    (1 : GL (Fin 2) ℝ).denomLinear τ = LinearMap.id := by
+  ext1 z
+  simpa only [Matrix.GeneralLinearGroup.denomLinear_apply, denom_one, one_mul,
+    LinearMap.id_apply, σ_sq] using σ_mul 1 1 z
 
 namespace TauCeti.UpperHalfPlane
 
