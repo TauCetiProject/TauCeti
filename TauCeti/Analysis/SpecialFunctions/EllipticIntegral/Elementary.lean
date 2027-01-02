@@ -37,7 +37,8 @@ definitions, in `TauCeti/Analysis/SpecialFunctions/EllipticIntegral/Legendre.lea
 ## Main statements
 
 * `TauCeti.Real.legendreF_one_modulus`, `TauCeti.Real.legendreE_one_modulus` and
-  `TauCeti.Real.legendreEc_one`: the integrals at modulus `1`.
+  `TauCeti.Real.legendreEc_one`: the integrals at modulus `1`; `TauCeti.Real.legendreK_one` is the
+  junk value `0` of the divergent complete integral of the first kind.
 * `TauCeti.Real.tendsto_legendreK_nhdsLT_one`: `K(k) → +∞` as `k → 1⁻`.
 * `TauCeti.Real.legendrePi_zero_modulus`, `TauCeti.Real.legendrePic_zero_modulus` and
   `TauCeti.Real.legendrePi_modulus_sq`: the elementary reductions of the third kind.
@@ -134,6 +135,27 @@ theorem legendreE_one_modulus {φ : ℝ} (hφ : |φ| ≤ π / 2) : legendreE φ 
 @[simp]
 theorem legendreEc_one : legendreEc 1 = 1 := by
   rw [legendreEc_def, legendreE_one_modulus (by rw [abs_of_pos (by positivity)]), sin_pi_div_two]
+
+/-- The complete integral of the first kind diverges at modulus one, so `legendreK 1` has the junk
+value `0`. -/
+@[simp]
+theorem legendreK_one : legendreK 1 = 0 := by
+  rw [legendreK_def, legendreF_def]
+  refine integral_undef (not_intervalIntegrable_of_sub_inv_isBigO_punctured (c := π / 2)
+    (Asymptotics.IsBigO.of_bound 1 ?_) (by positivity) right_mem_uIcc)
+  have hcos : ∀ᶠ θ in 𝓝[≠] (π / 2), 0 < |cos θ| := by
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
+      (Ioo_mem_nhds (by linarith [pi_pos] : 0 < π / 2) (by linarith [pi_pos] : π / 2 < π))]
+      with θ hne hθ
+    refine abs_pos.2 fun h ↦ hne <|
+      injOn_cos ⟨hθ.1.le, hθ.2.le⟩ ⟨by positivity, by linarith [pi_pos]⟩ ?_
+    rw [h, cos_pi_div_two]
+  filter_upwards [hcos] with θ hθ
+  rw [one_pow, one_mul, one_mul, ← cos_sq', ← sq_abs, neg_div, rpow_neg (by positivity),
+    ← sqrt_eq_rpow, sqrt_sq (abs_nonneg _), norm_inv, norm_inv, norm_eq_abs, norm_eq_abs, abs_abs]
+  refine inv_anti₀ hθ ?_
+  rw [← sin_pi_div_two_sub, abs_sub_comm θ]
+  exact abs_sin_le_abs
 
 /-- A lower bound for `K(k)` which blows up as `k → 1⁻`: with `k' = √(1 - k²)`,
 `log ((π / 2 + k') / k') ≤ K(k)`. -/

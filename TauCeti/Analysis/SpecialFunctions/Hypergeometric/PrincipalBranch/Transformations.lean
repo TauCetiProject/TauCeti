@@ -17,7 +17,8 @@ The transformations of Olver's regularized Gauss function `𝐅(a, b; c; z)` in 
 hold on the whole principal cut plane `1 - z ∈ Complex.slitPlane`, for all complex parameters.
 Pfaff's transformation replaces the argument by `z / (z - 1)`, which preserves this plane.
 In particular, it sends the negative real axis into `[0, 1)`, allowing the continued Gauss
-function there to be evaluated by its convergent series.
+function there to be evaluated by its convergent series; at `z = -sinh² t` the new argument is
+`tanh² t` (`Complex.regularizedGaussHypergeometric_neg_sinh_sq`).
 
 The proofs extend the series identities `Complex.regularizedGaussHGFun_pfaff_of_re_lt_half`
 and `Complex.regularizedGaussHGFun_euler` by the identity theorem.
@@ -61,6 +62,26 @@ theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z
     regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
       (norm_div_sub_one_lt_one_of_re_lt_half hre)]
   exact regularizedGaussHGFun_pfaff_of_re_lt_half a b c hnorm' hre
+
+/-- Pfaff's transformation from `-sinh² t` to `tanh² t`, for real `t`:
+`𝐅(a, b; c; -sinh² t) = (cosh t)^(-2a) 𝐅(a, c - b; c; tanh² t)`. -/
+theorem regularizedGaussHypergeometric_neg_sinh_sq (a b c : ℂ) (t : ℝ) :
+    regularizedGaussHypergeometric a b c (-(Real.sinh t : ℂ) ^ 2) =
+      (Real.cosh t : ℂ) ^ (-2 * a) *
+        regularizedGaussHypergeometric a (c - b) c ((Real.tanh t : ℂ) ^ 2) := by
+  have hc : 0 < Real.cosh t := Real.cosh_pos t
+  have hsq : 1 - -(Real.sinh t : ℂ) ^ 2 = (Real.cosh t : ℂ) * Real.cosh t := by
+    rw [← sq, ← ofReal_pow (Real.cosh t), Real.cosh_sq]
+    push_cast
+    ring
+  have hz : -(Real.sinh t : ℂ) ^ 2 / (-(Real.sinh t : ℂ) ^ 2 - 1) = (Real.tanh t : ℂ) ^ 2 := by
+    rw [← neg_div_neg_eq, neg_neg, neg_sub, hsq, ← sq, ← div_pow, ← ofReal_div,
+      Real.tanh_eq_sinh_div_cosh]
+  rw [regularizedGaussHypergeometric_pfaff _ _ _
+    (by rw [hsq, ← ofReal_mul]; exact ofReal_mem_slitPlane.2 (mul_pos hc hc)), hz, hsq,
+    ofReal_mul_cpow hc.le, ← cpow_add _ _ (ofReal_ne_zero.2 hc.ne')]
+  congr 2
+  ring
 
 /-- Euler's transformation (DLMF 15.8.1) for the regularized Gauss function, for all complex
 parameters. Off the principal cut plane, both sides vanish by definition. -/
