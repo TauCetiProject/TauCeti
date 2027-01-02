@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Functor
+public import TauCeti.Geometry.Lie.Tangent.ContinuousMulEquiv
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 
 /-!
@@ -22,6 +24,13 @@ The pullback `TauCeti.adelicSmoothFunctions.comap` is a homomorphism of complex 
 intertwines right translation by the image of `y` with right translation by `y`
 (`comap_rightTranslate`), and right differentiation along `dφ X` with right differentiation along
 `X` (`comap_derivedAction`, and `comap_lie` for the bracket of the Lie module).
+
+For isomorphisms of topological groups `P ≃ G` and `D' ≃ D` the pullback is an isomorphism of
+algebras, `TauCeti.adelicSmoothFunctions.comapEquiv`. By automatic smoothness nothing more than
+continuity is asked of them. It respects identities and composition (`comapEquiv_refl`,
+`comapEquiv_trans`), and it has the same compatibilities with right translation
+(`comapEquiv_rightTranslate`, `comapEquiv_finiteRightTranslate`) and with the action of the
+complexified Lie algebra (`comapEquiv_lie`).
 -/
 
 public section
@@ -175,5 +184,87 @@ theorem comap_lie (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P) (f : adelicSmoothFunct
   rw [lie_eq_derivedAction, lie_eq_derivedAction, comap_derivedAction]
 
 end Group
+
+section Equivalence
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable [Group G] [LieGroup I ∞ G] [Group P] [LieGroup I' ∞ P] [FiniteDimensional ℝ E]
+  [FiniteDimensional ℝ E'] (e : P ≃ₜ* G) (ψ : D' ≃ₜ* D)
+
+variable (I I') in
+/-- **The pullback along isomorphisms of topological groups** `P ≃ G` and `D' ≃ D`, as an
+isomorphism of the algebras of smooth functions of finite level. The Lie group structures of `P` and
+`G` play no role beyond their topologies, by automatic smoothness. -/
+def comapEquiv : adelicSmoothFunctions I G D ≃ₐ[ℂ] adelicSmoothFunctions I' P D' :=
+  AlgEquiv.ofAlgHom
+    (comap ((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I)
+      (ContinuousMonoidHom.ofClass ψ))
+    (comap ((ContinuousMonoidHom.ofClass e.symm).toContMDiffMonoidMorphism I I')
+      (ContinuousMonoidHom.ofClass ψ.symm))
+    (AlgHom.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp))
+    (AlgHom.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp))
+
+/-- The equivalence `comapEquiv` is the pullback along the underlying homomorphisms. -/
+theorem comapEquiv_eq_comap (f : adelicSmoothFunctions I G D) :
+    comapEquiv I I' e ψ f =
+      comap ((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I)
+        (ContinuousMonoidHom.ofClass ψ) f :=
+  (rfl)
+
+@[simp]
+theorem comapEquiv_apply (f : adelicSmoothFunctions I G D) (x : P × D') :
+    (comapEquiv I I' e ψ f).val x = f.val (e x.1, ψ x.2) := by
+  simp [comapEquiv]
+
+@[simp]
+theorem comapEquiv_symm :
+    (comapEquiv I I' e ψ).symm = comapEquiv I' I e.symm ψ.symm :=
+  AlgEquiv.ext fun f ↦ (comapEquiv I I' e ψ).symm_apply_eq.2 <|
+    Subtype.ext (funext fun x ↦ by simp)
+
+@[simp]
+theorem comapEquiv_refl :
+    comapEquiv I I (.refl G) (.refl D) = (.refl : adelicSmoothFunctions I G D ≃ₐ[ℂ] _) :=
+  AlgEquiv.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp)
+
+/-- Pulling back along `e` and `ψ` and then along `e'` and `ψ'` is pulling back along the
+composites. -/
+theorem comapEquiv_trans {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [FiniteDimensional ℝ E''] {H'' : Type*} [TopologicalSpace H'']
+    {I'' : ModelWithCorners ℝ E'' H''} {P' : Type*} [TopologicalSpace P'] [ChartedSpace H'' P']
+    [Group P'] [LieGroup I'' ∞ P'] {D'' : Type*} [Group D''] [TopologicalSpace D'']
+    (e' : P' ≃ₜ* P) (ψ' : D'' ≃ₜ* D') :
+    (comapEquiv I I' e ψ).trans (comapEquiv I' I'' e' ψ') =
+      comapEquiv I I'' (e'.trans e) (ψ'.trans ψ) :=
+  AlgEquiv.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp)
+
+theorem comapEquiv_symm_apply (f : adelicSmoothFunctions I' P D') (x : G × D) :
+    ((comapEquiv I I' e ψ).symm f).val x = f.val (e.symm x.1, ψ.symm x.2) := by
+  simp
+
+/-- The pullback along isomorphisms intertwines right translations. -/
+theorem comapEquiv_rightTranslate [ContinuousConstSMul (ConjAct D) D]
+    [ContinuousConstSMul (ConjAct D') D'] (y : P × D') (f : adelicSmoothFunctions I G D) :
+    comapEquiv I I' e ψ (rightTranslate I G D (e y.1, ψ y.2) f) =
+      rightTranslate I' P D' y (comapEquiv I I' e ψ f) :=
+  Subtype.ext (funext fun x ↦ by simp)
+
+/-- The pullback along isomorphisms intertwines right translations in the finite variable. -/
+theorem comapEquiv_finiteRightTranslate [ContinuousConstSMul (ConjAct D) D]
+    [ContinuousConstSMul (ConjAct D') D'] (t : D') (f : adelicSmoothFunctions I G D) :
+    comapEquiv I I' e ψ (finiteRightTranslate I G D (ψ t) f) =
+      finiteRightTranslate I' P D' t (comapEquiv I I' e ψ f) :=
+  Subtype.ext (funext fun x ↦ by simp)
+
+/-- The pullback along isomorphisms intertwines the actions of the complexified Lie algebras, which
+are identified by the differential of `e`. -/
+theorem comapEquiv_lie (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P) (f : adelicSmoothFunctions I G D) :
+    comapEquiv I I' e ψ ⁅(e.groupLieAlgebraLieEquiv I' I).baseChange ℂ X, f⁆ =
+      ⁅X, comapEquiv I I' e ψ f⁆ := by
+  rw [comapEquiv_eq_comap, comapEquiv_eq_comap, LieEquiv.baseChange_apply,
+    e.toLinearMap_groupLieAlgebraLieEquiv, comap_lie]
+
+end Equivalence
 
 end TauCeti.adelicSmoothFunctions

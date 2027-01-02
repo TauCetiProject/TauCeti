@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 public import TauCeti.Analysis.Normed.Algebra.Multiplier.Ideal
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Essential

@@ -104,4 +104,16 @@ theorem coeff_one_mul_coeff_zero_sub_ne_zero_of_isCoprime_of_max_natDegree_eq_on
   simp only [derivative_add, derivative_C_mul_X, derivative_C, add_zero, C_eq_zero] at hc ha
   simp [ha, hc] at hmax
 
+/-- Polynomials with sum `1`, one for each point of a finite set with pairwise unit differences,
+each vanishing to order `N` at the other points. -/
+theorem _root_.Finset.Nonempty.exists_sum_eq_one_forall_pow_dvd {Z : Finset R}
+    (hZ : Z.Nonempty)
+    (hunit : ∀ i j : Z, i ≠ j → IsUnit (i.val - j.val)) (N : ℕ) :
+    ∃ p : R → R[X], ∑ ζ ∈ Z, p ζ = 1 ∧ ∀ ζ, ∀ ζ' ∈ Z, ζ' ≠ ζ → (X - C ζ') ^ N ∣ p ζ := by
+  classical
+  obtain ⟨μ, hμ⟩ := (exists_sum_eq_one_iff_pairwise_coprime
+    (s := fun ζ : R ↦ (X - C ζ) ^ N) hZ).2 fun i j hij ↦
+      (isCoprime_X_sub_C_of_isUnit_sub (hunit i j hij)).pow
+  exact ⟨_, hμ, fun ζ ζ' hζ' hne ↦ (Finset.dvd_prod_of_mem _ (by simp [hζ', hne])).mul_left _⟩
+
 end Polynomial

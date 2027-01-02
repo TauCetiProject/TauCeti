@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Dynamics.Flow.Generator
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 
 /-!
 # Orbit integrals of directional derivatives along a flow

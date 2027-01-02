@@ -133,7 +133,7 @@ basis: there is a basis indexed by `(κ ⊕ Fin m) ⊕ (κ ⊕ Fin m)` in which 
 Over `ℤ` it says that every sequence of mutually orthogonal hyperbolic pairs in a unimodular
 alternating lattice is part of a symplectic basis of the lattice. -/
 theorem IsAlt.exists_basis_toMatrix_eq_J_sumMap_inl_eq_of_isPerfPair (hB : B.IsAlt)
-    [hp : B.IsPerfPair]
+    [B.IsPerfPair]
     {κ : Type*} [Fintype κ] [DecidableEq κ] {v : κ ⊕ κ → M}
     (hv : ∀ x y, B (v x) (v y) = Matrix.J κ R x y) :
     ∃ (m : ℕ) (b : Basis ((κ ⊕ Fin m) ⊕ (κ ⊕ Fin m)) R M),
@@ -142,10 +142,7 @@ theorem IsAlt.exists_basis_toMatrix_eq_J_sumMap_inl_eq_of_isPerfPair (hB : B.IsA
   -- The orthogonal complement `Z` of the span of `v` is complementary to its own orthogonal
   -- complement, the span of `v`, so `B` restricts to a unimodular form on it.
   set Z := B.orthogonal (Submodule.span R (Set.range v))
-  have hZ : IsCompl Z (B.orthogonal Z) := by
-    rw [B.orthogonal_orthogonal_of_sup_eq_top hB.isRefl hp.nondegenerate.2 _ hPZ.sup_eq_top]
-    exact hPZ.symm
-  have := B.isPerfPair_restrict_of_isCompl_orthogonal Z hZ
+  have := B.isPerfPair_restrict_orthogonal hPZ
   obtain ⟨m, c, hc⟩ := (hB.restrict Z).exists_basis_toMatrix_eq_J_of_isPerfPair
   have hc' (x y) : B (c x) (c y) = Matrix.J (Fin m) R x y := by
     rw [← hc, toMatrix_apply, restrict_apply, LinearMap.domRestrict_apply]

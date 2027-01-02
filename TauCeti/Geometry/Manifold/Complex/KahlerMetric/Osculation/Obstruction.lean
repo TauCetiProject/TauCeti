@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.ChernConnection
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Osculation.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Coordinate.Metric
 import Mathlib.LinearAlgebra.Basis.Fin
@@ -29,6 +30,8 @@ fundamental form does not vanish at `0`. So no holomorphic coordinates centred a
 
 * `TauCeti.metricMatrix_stretchedMetric`: its matrix is `diag(1 + z₂ + conj z₂, 1)`.
 * `TauCeti.mextDeriv_fundamentalForm_stretchedMetric_ne_zero`: `dω ≠ 0` at `0`.
+* `TauCeti.not_isKahlerMetric_stretchedMetric`: the metric is not Kähler.
+* `TauCeti.not_isTorsionFree_chernConnection_stretchedMetric`: its Chern connection has torsion.
 * `TauCeti.not_forall_hasFDerivAt_metricMatrix_stretchedMetric`: in no holomorphic coordinates
   centred at `0` does the first derivative of the matrix vanish at `0`.
 -/
@@ -186,6 +189,16 @@ theorem mextDeriv_fundamentalForm_stretchedMetric_ne_zero :
     hc h0).1 (hp ▸ h) (0, 1) (1, 0) (Complex.I, 0)
   rw [hd] at this
   simp [stretchedLinear_apply] at this
+
+/-- The metric is not Kähler. -/
+theorem not_isKahlerMetric_stretchedMetric : ¬ IsKahlerMetric stretchedMetric := fun h ↦
+  mextDeriv_fundamentalForm_stretchedMetric_ne_zero
+    (congrFun ((SmoothForm.isClosed_def _).1 h.isClosed_fundamentalForm) _)
+
+/-- The Chern connection of the metric has torsion, so it is not the Levi-Civita connection. -/
+theorem not_isTorsionFree_chernConnection_stretchedMetric :
+    ¬ (stretchedMetric.chernConnection stretchedMetric_inner_I_smul).IsTorsionFree :=
+  mt (isKahlerMetric_iff_isTorsionFree_chernConnection _).2 not_isKahlerMetric_stretchedMetric
 
 /-- **No holomorphic coordinates osculate the metric at the origin.** In any holomorphic coordinates
 centred at `0`, some entry of the matrix `H` of the metric does not have vanishing first derivative

@@ -104,6 +104,28 @@ theorem PowerBasis.norm_gen_sub_algebraMap {R S : Type*} [CommRing R] [Ring S] [
   rw [← pb.charpoly_lmul_gen, LinearMap.eval_charpoly, Algebra.norm_apply, h, LinearMap.det_smul,
     pb.finrank]
 
+namespace PowerBasis
+
+variable {R S : Type*} [CommRing R] [Ring S] [Algebra R S] (pb : PowerBasis R S)
+  (E : Type*) [CommRing E] [IsDomain E] [Algebra R E]
+
+/-- Evaluation at the generator identifies algebra maps into a domain with the distinct
+roots of its minimal polynomial, in the form used by polynomial Galois actions. -/
+noncomputable def liftEquivRootSet : (S →ₐ[R] E) ≃ (minpoly R pb.gen).rootSet E :=
+  pb.liftEquiv.trans
+    (Equiv.subtypeEquivRight fun _ ↦ (minpoly.monic pb.isIntegral_gen).mem_rootSet.symm)
+
+@[simp]
+theorem liftEquivRootSet_apply (φ : S →ₐ[R] E) :
+    (pb.liftEquivRootSet E φ : E) = φ pb.gen := (rfl)
+
+@[simp]
+theorem liftEquivRootSet_symm_apply_gen (x : (minpoly R pb.gen).rootSet E) :
+    (pb.liftEquivRootSet E).symm x pb.gen = x := by
+  rw [← liftEquivRootSet_apply, Equiv.apply_symm_apply]
+
+end PowerBasis
+
 open Polynomial in
 /-- The roots in a domain `E` of the minimal polynomial of the generator of a power basis are the
 images of the generator under the `R`-algebra embeddings `S →ₐ[R] E`, each counted once, for any

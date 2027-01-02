@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.GeneralLinear
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Form
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -26,6 +28,12 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
   does not (`TauCeti.Examples.ComponentCondition.not_linearComponentCondition_unitaryGroupOf`). For
   the line `𝔞` spanned by `diag(1, -1)`, the elements of `M` are `diag(a, b)` with `a b = 1`, of
   determinant `1`, while `J ∈ O(1, 1)` has determinant `-1`.
+* In `O(1, 1)` the whole Lie algebra commutes with `Y = diag(1, -1)`, as it does with `0`, but the
+  dynamic parabolic subgroup of `Y` is smaller than that of `0`
+  (`TauCeti.Examples.ComponentCondition.dynamicParabolic_unitaryGroupOf_lt`). So the component
+  condition cannot be dropped from
+  `Subgroup.IsMaximalAbelianSymmetric.dynamicParabolic_eq_iff`, which compares such subgroups
+  through centralizers.
 -/
 
 public section
@@ -108,11 +116,16 @@ private theorem mem_iff {g : GL (Fin 2) ℝ} : g ∈ unitaryGroupOf !![(0 : ℝ)
 /-- The exponentials of the multiples of `diag(1, -1)` lie in `O(1, 1)`. -/
 private theorem diagonal_mem_linearLieAlgebra :
     diagonal ![(1 : ℝ), -1] ∈ (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).linearLieAlgebra := by
-  refine Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦ mem_iff.2 ?_
-  rw [expUnit_coe, ← diagonal_smul, Matrix.exp_diagonal]
+  refine mem_linearLieAlgebra_unitaryGroupOf_iff.2 ?_
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, diagonal_apply, ← Real.exp_eq_exp_ℝ, ← Real.exp_add, Pi.coe_exp]
+  fin_cases i <;> fin_cases j <;> simp [vecMul_diagonal]
+
+/-- `J` lies in `O(1, 1)`. -/
+private theorem gl2WeylElement_mem :
+    GL2WeylElement ℝ ∈ unitaryGroupOf !![(0 : ℝ), 1; 1, 0] := by
+  rw [mem_iff, coe_gl2WeylElement]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
 
 /-- **`O(1, 1)` does not satisfy the component condition**, for any maximal abelian subspace `𝔞` of
 the symmetric part of its Lie algebra. -/
@@ -126,12 +139,7 @@ theorem not_linearComponentCondition_unitaryGroupOf {𝔞 : Submodule ℝ (Matri
   rw [h𝔞.linearComponentCondition_congr h𝔟 (isClosed_unitaryGroupOf _),
     Subgroup.linearComponentCondition_iff_forall_exists_inv_mul_mem]
   intro h
-  let g : GL (Fin 2) ℝ := GeneralLinearGroup.mkOfDetNeZero !![0, 1; 1, 0] (by simp [det_fin_two])
-  have hgG : g ∈ G := mem_iff.2 (by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [g, GeneralLinearGroup.mkOfDetNeZero, Matrix.mul_apply])
-  obtain ⟨k, hk, hkg⟩ := h g hgG
+  obtain ⟨k, hk, hkg⟩ := h _ gl2WeylElement_mem
   obtain ⟨hkG, -, hkc⟩ := Subgroup.mem_orthogonalCentralizer.1 hk
   -- `k = diag(a, b)` with `a * b = 1`.
   have hkd := commute_diagonal_iff.1 (hkc _ hY).symm
@@ -141,12 +149,40 @@ theorem not_linearComponentCondition_unitaryGroupOf {𝔞 : Submodule ℝ (Matri
     have h1 := congrFun₂ (mem_iff.1 hkG) 0 1
     simp [Matrix.mul_apply, Fin.sum_univ_two, h01, h10] at h1
     simp [det_fin_two, h01, h10, h1]
-  -- The determinant is positive on the identity component, and `det g = -1`.
-  have hpos : 0 < ((k⁻¹ * g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
+  -- The determinant is positive on the identity component, and `det J = -1`.
+  have hpos : 0 <
+      ((k⁻¹ * GL2WeylElement ℝ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
     simpa using det_mul_det_pos_of_mem_connectedComponent
       (G.isPreconnected_ambientConnectedComponentOfOne.subset_connectedComponent (one_mem _) hkg)
-  rw [Units.val_mul, det_mul, coe_units_inv, det_nonsing_inv, hdk] at hpos
-  simp [g, GeneralLinearGroup.mkOfDetNeZero, det_fin_two] at hpos
-  norm_num at hpos
+  rw [Units.val_mul, det_mul, coe_units_inv, det_nonsing_inv, hdk, coe_gl2WeylElement] at hpos
+  norm_num [det_fin_two] at hpos
+
+/-- **Centralizers do not determine dynamic parabolic subgroups in `O(1, 1)`**: every element of its
+Lie algebra commutes with `Y = diag(1, -1)`, as with `0`, but the dynamic parabolic subgroup of `Y`
+is properly contained in that of `0`, which is `O(1, 1)`. -/
+theorem dynamicParabolic_unitaryGroupOf_lt :
+    (∀ Z ∈ (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).linearLieAlgebra,
+      Commute Z (diagonal ![(1 : ℝ), -1])) ∧
+    (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).dynamicParabolic (diagonal ![(1 : ℝ), -1]) <
+      (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).dynamicParabolic 0 := by
+  have h0 {g : GL (Fin 2) ℝ} (hg : g ∈ unitaryGroupOf !![(0 : ℝ), 1; 1, 0]) :
+      g ∈ (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).dynamicParabolic 0 :=
+    Subgroup.dynamicLevi_le_dynamicParabolic _ _
+      (Subgroup.mem_dynamicLevi.2 ⟨hg, Commute.zero_right _⟩)
+  refine ⟨fun Z hZ ↦ ?_, lt_of_le_of_ne (fun g hg ↦ h0 (Subgroup.dynamicParabolic_le _ _ hg))
+    fun h ↦ ?_⟩
+  · -- `Zᵀ * J = -J * Z`, so the entries of `Z` off the diagonal vanish.
+    have h := mem_linearLieAlgebra_unitaryGroupOf_iff.1 hZ
+    rw [conjTranspose_eq_transpose_of_trivial, ← Matrix.mul_neg] at h
+    have h1 := congrFun₂ h 0 0
+    have h2 := congrFun₂ h 1 1
+    simp [Matrix.mul_apply, Fin.sum_univ_two] at h1 h2
+    refine (commute_diagonal_iff.2 fun i j hij ↦ ?_).symm
+    fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> linarith
+  · -- The element `J` lies in `O(1, 1)`, but its entry `(1, 0)` is not zero.
+    have h1 := (Subgroup.mem_dynamicParabolic_diagonal_iff.1 (h.ge (h0 gl2WeylElement_mem))).2 1 0
+      (by norm_num)
+    rw [coe_gl2WeylElement] at h1
+    simp at h1
 
 end TauCeti.Examples.ComponentCondition

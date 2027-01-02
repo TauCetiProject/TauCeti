@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Adjunction.Mates
 public import TauCeti.CategoryTheory.Monoidal.Center.Induction.Adjunction
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Functoriality
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Induction.Adjunction
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
@@ -158,11 +159,8 @@ theorem map_ι_mapInductionObjIso_hom (X : C) (S : SimpleClasses C) :
     F.map (biproduct.ι (Center.inductionSummand X) S) ≫ (mapInductionObjIso F X).hom =
       δ F S.repr (X ⊗ S.reprᘁ) ≫ F.obj S.repr ◁ δ F X S.reprᘁ ≫
         biproduct.ι (inductionSummand F (F.obj X)) S := by
-  have h : F.map (biproduct.ι (Center.inductionSummand X) S) ≫
-      (F.mapBiproduct (Center.inductionSummand X)).hom =
-        biproduct.ι (F.obj ∘ Center.inductionSummand X) S := by
-    rw [← Iso.eq_comp_inv, Functor.mapBiproduct_inv, biproduct.ι_desc]
-  rw [mapInductionObjIso, Iso.trans_hom, reassoc_of% h, biproduct.mapIso_hom, biproduct.ι_map]
+  rw [mapInductionObjIso, Iso.trans_hom, F.map_ι_mapBiproduct_hom_assoc,
+    biproduct.mapIso_hom, biproduct.ι_map]
   simp
 
 omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] in

@@ -82,12 +82,10 @@ theorem card_le_of_isClique (h : G.HasTreewidthLE k) {s : Finset V} (hs : G.IsCl
   obtain ⟨i, hi⟩ := D.exists_subset_bag_of_isClique hs
   exact (Finset.card_le_card hi).trans (hD i)
 
-/-- A graph of bounded treewidth has finitely many vertices: they all lie in the finitely many
-finite bags. -/
-theorem finite (h : G.HasTreewidthLE k) : Finite V := by
-  obtain ⟨n, D, -⟩ := h
-  refine Set.finite_univ_iff.1 ((Set.finite_iUnion fun i ↦ (D.bag i).finite_toSet).subset ?_)
-  exact fun v _ ↦ Set.mem_iUnion.2 (D.exists_mem_bag v)
+/-- A graph of bounded treewidth has finitely many vertices. -/
+theorem finite (h : G.HasTreewidthLE k) : Finite V :=
+  let ⟨_, D, _⟩ := h
+  D.finite
 
 /-- Treewidth does not increase in subgraphs: if `G` contains a copy of `H`, a bound on the
 treewidth of `G` holds for `H`. -/

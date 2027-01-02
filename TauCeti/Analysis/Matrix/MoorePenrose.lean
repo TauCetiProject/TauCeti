@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
+public import TauCeti.LinearAlgebra.Matrix.MoorePenrose
 import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
@@ -39,6 +40,9 @@ inverse-Wishart matrix.
   the four Penrose equations.
 * `Matrix.moorePenroseInverse_mulVec_eq_zero_iff`: `A⁺ v = 0` iff `Aᴴ v = 0`.
 * `Matrix.eq_moorePenroseInverse_of_penrose`: the Penrose equations characterize it.
+* `Matrix.isMoorePenroseInverse_moorePenroseInverse` and
+  `Matrix.isMoorePenroseInverse_iff_eq_moorePenroseInverse`: `Matrix.IsMoorePenroseInverse`
+  characterizes the Moore–Penrose inverse over an `RCLike` field.
 * `Matrix.moorePenroseInverse_moorePenroseInverse`, `Matrix.moorePenroseInverse_conjTranspose`
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
@@ -139,6 +143,21 @@ theorem eq_moorePenroseInverse_of_penrose {A : Matrix m n 𝕜} {D : Matrix n m 
     rw [toEuclideanLin_moorePenroseInverse]
     exact (LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse _).mp
       (isMoorePenroseInverse_toEuclideanLin_of_penrose h₁ h₂ h₃ h₄)
+
+/-- The Moore–Penrose inverse of a matrix satisfies the four Penrose equations. -/
+@[simp]
+theorem isMoorePenroseInverse_moorePenroseInverse (A : Matrix m n 𝕜) :
+    IsMoorePenroseInverse A A.moorePenroseInverse :=
+  ⟨mul_moorePenroseInverse_mul_self A, moorePenroseInverse_mul_self_mul A,
+    isHermitian_mul_moorePenroseInverse A, isHermitian_moorePenroseInverse_mul A⟩
+
+/-- A matrix satisfies the four Penrose equations for `A` if and only if it is the
+Moore–Penrose inverse of `A`. -/
+theorem isMoorePenroseInverse_iff_eq_moorePenroseInverse {A : Matrix m n 𝕜} {X : Matrix n m 𝕜} :
+    IsMoorePenroseInverse A X ↔ X = A.moorePenroseInverse :=
+  ⟨fun h ↦ eq_moorePenroseInverse_of_penrose h.mul_mul_self h.mul_mul_self' h.isHermitian_mul
+      h.isHermitian_mul',
+    fun h ↦ h ▸ isMoorePenroseInverse_moorePenroseInverse A⟩
 
 /-- The Moore–Penrose inverse of the zero matrix is zero. -/
 @[simp]

@@ -67,11 +67,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem gradient_minkowskiMetric_of_hasFDerivAt {u : ℝ × E → ℝ} {p : ℝ × E} {a : ℝ} {b : E}
     {φ : ℝ × E →L[ℝ] ℝ} (hu : HasFDerivAt u φ p) (hφ : ∀ v : ℝ × E, φ v = a * v.1 + ⟪b, v.2⟫_ℝ) :
     (minkowskiMetric E k).val.gradient u p = ((-a, b) : ℝ × E) := by
-  refine ((minkowskiMetric E k).val.eq_gradient_iff.mpr fun w ↦ ?_).symm
-  rw [val_apply, mvfderiv_eq_fderiv_apply, hu.fderiv]
-  -- Read the tangent vector `w` as an element of `ℝ × E`.
-  have key (v : ℝ × E) : minkowskiForm E (-a, b) v = φ v := by simp [hφ]
-  exact (minkowskiMetric_apply p _ w).trans (key w)
+  rw [gradient_def, ← sharp_minkowskiMetric_of_forall_apply_eq (k := k) (p := p) hφ]
+  exact congrArg _ (LinearMap.ext fun w ↦
+    (mvfderiv_eq_fderiv_apply u p w).trans (DFunLike.congr_fun hu.fderiv w))
 
 /-! ### Screen spaces -/
 

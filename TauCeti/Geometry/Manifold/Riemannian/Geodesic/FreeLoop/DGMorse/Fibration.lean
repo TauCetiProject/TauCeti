@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Fibration
+public import TauCeti.Topology.PathSpace.Moore.OverMap.Sequence
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
+import TauCeti.CategoryTheory.Limits.Sequential
 
 /-!
 # The fibration theorem on the finite approximations of the free loop space
@@ -34,12 +37,15 @@ the approximations, so this is the fibration theorem at each of its stages whose
 the carrier as a strict sublevel.
 
 The passage to the colimit uses the homotopy pullbacks of `p` to the whole energy carriers, whose
-homologies have the homology of `Z` as colimit
+homologies have, for a cut-off `c > 0`, the homology of `Z` as colimit
 (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone`). If `p`
 maps to `S`, the homotopy pullback of `p` to the part of a carrier over `S` is the homotopy pullback
 to the whole carrier (`TauCeti.Manifold.freeLoopRegionPullbackIso`), compatibly with the maps
 repeating the base vertex and with the projections to the replacement of `p`. This does not involve
-a DG Morse datum, and holds for every Riemannian manifold with the given normal domains.
+a DG Morse datum, and holds for every Riemannian manifold with the given normal domains. Hence,
+for `c > 0`, the homology of `Z` is the colimit of the homologies of the homotopy pullbacks of `p`
+to the regions over `S`
+(`TauCeti.Manifold.nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion`).
 
 ## Main definitions
 
@@ -51,6 +57,9 @@ a DG Morse datum, and holds for every Riemannian manifold with the given normal 
 * `TauCeti.Manifold.freeLoopRegionPullbackIso_hom_comp_map`,
   `TauCeti.Manifold.freeLoopRegionPullbackIso_hom_comp_ι`: its compatibility with the maps repeating
   the base vertex and with the projections.
+* `TauCeti.Manifold.nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion`: for
+  a cut-off `c > 0` with `√(2c) < r`, the homology of the source of a map to `S` is the colimit over
+  the regions.
 * `TauCeti.Manifold.isIso_fibrationHomologyMap_freeLoopRegion`: for a cut-off `c` with `√(2c) < r`,
   the fibration comparison (`TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyMap`), for any
   cell chains, of a DG Morse datum on a finite approximation of `𝓛M`, whose Morse function has the
@@ -207,6 +216,71 @@ theorem freeLoopRegionPullbackIso_hom_comp_ι :
     (TopCat.pullbackSnd_apply _ _ _).trans <|
       (snd_freeLoopRegionPullbackIso_hom_apply hr hc n hS hp y).trans
         (congrFun (ContinuousMap.coe_pullbackSnd _ _) y).symm
+
+/-! ### The homology of the source as a colimit over the regions -/
+
+variable (R : Type u) [CommRing R] (m : ℕ)
+
+/-- The maps which the maps repeating the base vertex induce in the homology of the homotopy
+pullbacks to the regions are those of the base changes: the homotopy is constant, so its tracks can
+be left out. -/
+private theorem cubicalHomology_map_replacementPullbackSequence_map_succ :
+    (cubicalHomology R m).map ((MooreOverMap.replacementPullbackSequence (fun n ↦
+        .ofHomotopy _ (repeatFirstVertexHomotopy hr hc n S)) p).map (homOfLE n.le_succ)) =
+      (cubicalHomology R m).map (TopCat.ofHom (ContinuousMap.mapPullbackFst _
+        (congrArg (⇑) (freeLoopRegionMap_comp_repeatFirstVertex hr hc n S))
+          (MooreReplacement.endpoint p))) := by
+  rw [MooreOverMap.replacementPullbackSequence_map_succ]
+  exact TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
+    (MooreOverMap.homotopic_replacementPullbackMap_ofHomotopy (.refl _) _ (fun x ↦ by
+      rw [repeatFirstVertexHomotopy_apply, ← freeLoopRegionMap_comp_repeatFirstVertex,
+        ContinuousMap.comp_apply, ContinuousMap.Homotopy.refl_apply]) p).some m
+
+include hS hp in
+/-- **The homology of a space over the free loop space is the colimit over the regions.** Let
+`c > 0` be a cut-off with `√(2c) < r`, and `S` a union of path components of `𝓛M`. For every map
+`p : Z → 𝓛M` with values in `S`, the homology of `Z` is the colimit of the homologies of the
+homotopy pullbacks of `p` along the closed broken geodesic maps of the regions over `S`, with the
+maps repeating the base vertex. -/
+theorem nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion (hpos : 0 < c) :
+    Nonempty (IsColimit ((normalizedCubicalChainComplex R ⋙
+      HomologicalComplex.homologyFunctor _ _ m).mapCocone (MooreOverMap.replacementPullbackCocone
+        (fun n ↦ .ofHomotopy _ (repeatFirstVertexHomotopy hr hc n S)) p))) := by
+  have := quasiIso_normalizedCubicalChainComplex_map_proj R p
+  have hq : IsIso ((cubicalHomology R m).map (TopCat.ofHom (MooreReplacement.proj p))) := by
+    rw [cubicalHomology_map]
+    infer_instance
+  refine ((isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone hr m hc hpos
+    (serreFibrations_cyclicDiscreteEnergyCoconeEndpoint hr hc p)
+      R).isIso_iff_nonempty_isColimit_of_nat
+        ((cubicalHomology R m).mapCocone (MooreOverMap.replacementPullbackCocone
+          (fun n ↦ .ofHomotopy _ (repeatFirstVertexHomotopy hr hc n S)) p))
+        (fun n ↦ (cubicalHomology R m).mapIso (freeLoopRegionPullbackIso hr hc n hS hp).symm)
+        (fun n ↦ ?_) ((cubicalHomology R m).map (TopCat.ofHom (MooreReplacement.proj p)))
+        fun n ↦ ?_).1 hq
+  -- The terms and the apexes of the two cocones are the spaces in the statements `h` by definition
+  -- only, so the functoriality steps are matched by `exact` instead of `rw`.
+  · have h : ((cyclicDiscreteEnergyCocone hr hc).pullbackFunctor
+        (cyclicDiscreteEnergyCoconeEndpoint hr hc p)).map (homOfLE n.le_succ) ≫
+          (freeLoopRegionPullbackIso hr hc (n + 1) hS hp).inv =
+        (freeLoopRegionPullbackIso hr hc n hS hp).inv ≫ TopCat.ofHom
+          (ContinuousMap.mapPullbackFst _
+            (congrArg (⇑) (freeLoopRegionMap_comp_repeatFirstVertex hr hc n S))
+              (MooreReplacement.endpoint p)) := by
+      rw [Iso.comp_inv_eq, Category.assoc, ← freeLoopRegionPullbackIso_hom_comp_map,
+        Iso.inv_hom_id_assoc]
+    exact ((Functor.map_comp _ _ _).symm.trans
+      ((congrArg (cubicalHomology R m).map h).trans (Functor.map_comp _ _ _))).trans
+        (whisker_eq _ (cubicalHomology_map_replacementPullbackSequence_map_succ hr hc n R m).symm)
+  · have h : ((cyclicDiscreteEnergyCocone hr hc).pullback
+        (cyclicDiscreteEnergyCoconeEndpoint hr hc p)).ι.app n ≫
+          TopCat.ofHom (MooreReplacement.proj p) =
+        (freeLoopRegionPullbackIso hr hc n hS hp).inv ≫ TopCat.ofHom ((MooreReplacement.proj p).comp
+          (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))) := by
+      rw [Iso.eq_inv_comp, TopCat.ofHom_comp, ← freeLoopRegionPullbackIso_hom_comp_ι hr hc n hS hp]
+      exact (Category.assoc _ _ _).symm
+    exact (Functor.map_comp _ _ _).symm.trans
+      ((congrArg (cubicalHomology R m).map h).trans (Functor.map_comp _ _ _))
 
 end Pullback
 

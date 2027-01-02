@@ -23,10 +23,11 @@ separable closure `kˢ`, and `1 → N(kˢ) → G(kˢ) → Q(kˢ) → 1` is a sho
 groups with a continuous action of the absolute Galois group. The fixed points are the rational
 points, so there is an exact sequence of pointed sets
 
-`G(k) → Q(k) → H¹(k, N) → H¹(k, G)`.
+`G(k) → Q(k) → H¹(k, N) → H¹(k, G) → H¹(k, Q)`.
 
 In particular, if `H¹(k, N)` is trivial then `G(k) → Q(k)` is surjective; this holds without the
-assumption that `G` is of finite type. The groups `Q`, `G` and `N` need not be commutative, and `Q`
+assumption that `G` is of finite type. Exactness at `H¹(k, G)` only needs the Galois action on
+`G(kˢ)` to be continuous. The groups `Q`, `G` and `N` need not be commutative, and `Q`
 and `G` need not be smooth.
 
 ## Main definitions
@@ -43,6 +44,10 @@ and `G` need not be smooth.
   rational point of `G` exactly when its image under the connecting map is trivial.
 * `TauCeti.CommHopfAlgCat.IsShortExact.galoisH1Map_eq_one_iff`: a class in `H¹(k, N)` becomes
   trivial in `H¹(k, G)` exactly when it is the image of a rational point of `Q`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.galoisH1Map_eq_one_iff_mem_range`: a class in `H¹(k, G)`
+  becomes trivial in `H¹(k, Q)` exactly when it comes from `H¹(k, N)`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.subsingleton_galoisH1`: if `H¹(k, N)` and `H¹(k, Q)` are
+  trivial, then so is `H¹(k, G)`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.mapDomain_surjective_of_subsingleton_galoisH1_baseChange`:
   surjectivity on points over a field `F` over `k` for which `H¹(F, N)` is trivial.
 
@@ -149,6 +154,26 @@ theorem galoisH1Map_eq_one_iff {c : GaloisH1 k N} :
     hE.connecting).symm c
 
 end Connecting
+
+include h in
+/-- **Exactness at `H¹(k, G)`**: if the Galois action on `G(kˢ)` is continuous, for instance if `G`
+is of finite type, a class in `H¹(k, G)` becomes trivial in `H¹(k, Q)` exactly when it comes from
+`H¹(k, N)`. -/
+theorem galoisH1Map_eq_one_iff_mem_range
+    [ContinuousSMul (AbsoluteGaloisGroup k) (GaloisPoints k G (SeparableClosure k))]
+    {c : GaloisH1 k G} :
+    GaloisH1.map p.hom c = 1 ↔ c ∈ Set.range (GaloisH1.map i.hom) := by
+  rw [GaloisH1.map_def, GaloisH1.map_def]
+  exact (h.isGroupExtension_galoisPoints (SeparableClosure k)).map_eq_one_iff_mem_range_map
+
+include h in
+/-- **Triviality of `H¹` passes to extensions**: if `H¹(k, N)` and `H¹(k, Q)` are trivial and the
+Galois action on `G(kˢ)` is continuous, for instance if `G` is of finite type, then `H¹(k, G)` is
+trivial. -/
+theorem subsingleton_galoisH1
+    [ContinuousSMul (AbsoluteGaloisGroup k) (GaloisPoints k G (SeparableClosure k))]
+    [Subsingleton (GaloisH1 k N)] [Subsingleton (GaloisH1 k Q)] : Subsingleton (GaloisH1 k G) :=
+  (h.isGroupExtension_galoisPoints (SeparableClosure k)).subsingleton_nonabelianH1
 
 include h in
 /-- If `H¹(k, N)` is trivial, every rational point of `Q` lifts to a rational point of `G`. The

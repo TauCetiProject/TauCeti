@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
 public import TauCeti.GroupTheory.DoubleCoset.Identity
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Covering
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.SpecialLinear
@@ -38,11 +39,8 @@ open TauCeti.GeneralLinear (coordinateHopfAlgebra)
 namespace TauCeti.Examples.LevelQuotient
 
 /-- **`GL₁` over `ℚ`**: the level quotient `ℚ^×\𝔸_ℚ^×/ℝ^× ℤ̂^×` is a point. The level
-`GL₁(ℤ̂) = ℤ̂^×` is the range of `integralGL`, read on points through
-`GeneralLinear.pointsMulEquiv`. -/
-example : Subsingleton (LevelQuotient
-    ((integralGL ℚ (Fin 1) (R := ℤ)).range.comap
-      (GeneralLinear.pointsMulEquiv (R := ℚ) 1).toMonoidHom)
+`GL₁(ℤ̂) = ℤ̂^×` is `integralLevelGeneralLinear ℤ ℚ 1`. -/
+example : Subsingleton (LevelQuotient (integralLevelGeneralLinear ℤ ℚ 1)
     (⊤ : Subgroup (InfinitePoints ℚ (coordinateHopfAlgebra ℚ 1)))) := by
   rw [(LevelQuotient.classSetHomeomorph _).toEquiv.subsingleton_congr]
   -- every finite adelic point `x` is `γ u` with `γ` rational and `u ∈ GL₁(ℤ̂)`
@@ -63,10 +61,10 @@ example : Subsingleton (LevelQuotient
       Matrix.GeneralLinearGroup.map_det, Matrix.GeneralLinearGroup.det_scalar]
     ext
     simp [unitEmbedding_apply]
-  rw [SetLike.mem_coe, Subgroup.mem_comap, integralGL_def,
+  rw [SetLike.mem_coe, mem_integralLevelGeneralLinear_iff, integralGL_def,
     Matrix.GeneralLinearGroup.mem_range_map_iff_det_mem_range,
     range_units_map_val_eq_integralUnits]
-  simpa only [MulEquiv.coe_toMonoidHom, map_mul, map_inv, hγ, ← hqu, inv_mul_cancel_left] using hu
+  simpa only [map_mul, map_inv, hγ, ← hqu, inv_mul_cancel_left] using hu
 
 /-- **`SLₙ`**: by strong approximation, the level quotient `SLₙ(K)\SLₙ(𝔸_K)/SLₙ(K_∞)U` is a
 point for every open level `U`. -/

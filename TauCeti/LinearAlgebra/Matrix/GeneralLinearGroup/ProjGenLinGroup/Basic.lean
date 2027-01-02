@@ -25,6 +25,8 @@ scalar multiples of matrices and with scalar matrices.
   commutes with that of a diagonal matrix with distinct entries is diagonal or has zero diagonal.
 * `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: an invertible matrix that is a scalar
   multiple of another has the same class.
+* `Matrix.ProjGenLinGroup.mk_comp_map`: the projection of `GL` to `PGL` commutes with a change of
+  rings.
 * `Matrix.ProjGenLinGroup.map_injective`: extending scalars along an injection preserves
   distinct projective classes.
 * `Matrix.ProjGenLinGroup.quotientCenterEquiv`: a basis of a free module `V` identifies the
@@ -88,6 +90,11 @@ theorem mk_eq_mk_of_val_eq_smul {R : Type*} [CommRing R] {X Y : GL n R} {c : R}
   refine mk_eq_mk_iff.2 ⟨hc.unit⁻¹, Units.ext ?_⟩
   rw [Units.val_mul, GeneralLinearGroup.coe_scalar, h]
   simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal, smul_smul]
+
+/-- The projection of `GL n` to `PGL n` commutes with a change of rings. -/
+theorem mk_comp_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
+    (mk (n := n)).comp (GeneralLinearGroup.map f) = (map f).comp mk :=
+  MonoidHom.ext fun g ↦ (map_mk f g).symm
 
 /-- An injective ring map induces an injection of projective general linear groups. -/
 theorem map_injective {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}

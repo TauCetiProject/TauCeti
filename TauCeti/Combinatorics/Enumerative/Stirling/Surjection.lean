@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Data.Set.Card
-import TauCeti.Algebra.Group.BackwardDiff
-import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
+import TauCeti.Combinatorics.Enumerative.Stirling.ExplicitFormula
 import TauCeti.Order.Partition.Fibre
 
 /-!
@@ -27,9 +26,8 @@ A map `α → β` is a partition of `α` into blocks, its nonempty fibres, toget
 its blocks into `β` (`Finpartition.labelledEquivMap`), and it has as many values as blocks. A
 partition into `k` blocks has `m(m - 1)⋯(m - k + 1)` such injections, and there are `S(#α, k)`
 partitions of `α` into `k` blocks (`Finset.card_finpartition_filter_card_parts`). The
-alternating sum is the `k`-th backward difference of `t ↦ t ^ n` at `k` (`bwdDiff_iter_eq_sum`),
-that is, its `k`-th forward difference at `0`, which is `k! S(n, k)`
-(`fwdDiff_iter_pow_apply_zero`).
+alternating sum is the explicit formula for `k! S(n, k)`
+(`Nat.factorial_mul_stirlingSecond_eq_sum`), summed in the opposite order.
 
 ## References
 
@@ -73,10 +71,10 @@ theorem card_surjective_eq_sum_choose (α β : Type*) [Fintype α] [Fintype β] 
     (Nat.card {f : α → β // Function.Surjective f} : ℤ) =
       ∑ j ∈ range (Fintype.card β + 1),
         (-1) ^ j * (Fintype.card β).choose j * ((Fintype.card β : ℤ) - j) ^ Fintype.card α := by
-  have h := bwdDiff_iter_eq_sum 1 (fun t : ℤ ↦ t ^ Fintype.card α) (Fintype.card β)
-    (Fintype.card β)
-  rw [bwdDiff_iter_eq_fwdDiff_iter_sub, nsmul_one, sub_self, fwdDiff_iter_pow_apply_zero] at h
-  rw [card_surjective_eq_factorial_mul_stirlingSecond, Nat.cast_mul, h]
-  simp only [nsmul_one, zsmul_eq_mul, Int.cast_id]
+  rw [card_surjective_eq_factorial_mul_stirlingSecond, Nat.cast_mul,
+    Nat.factorial_mul_stirlingSecond_eq_sum, ← sum_flip]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' : j ≤ Fintype.card β := mem_range_succ_iff.1 hj
+  rw [Nat.sub_sub_self hj', Nat.choose_symm hj', Nat.cast_sub hj']
 
 end TauCeti

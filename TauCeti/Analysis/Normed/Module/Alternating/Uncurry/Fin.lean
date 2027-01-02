@@ -32,6 +32,8 @@ be combined with other permutation sums, such as those defining wedge products.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_neg`,
   `ContinuousAlternatingMap.alternatizeUncurryFin_sub`: alternatization commutes with negation
   and subtraction, complementing Mathlib's `alternatizeUncurryFin_add`.
+* `ContinuousAlternatingMap.covectorWedgeCLM`: the product `a ∧ φ` of a linear functional and an
+  alternating map, as a continuous bilinear map.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_curryLeft_comp_add_curryLeft`: the identity
   above.
 * `ContinuousAlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric`: twice
@@ -74,6 +76,22 @@ theorem alternatizeUncurryFin_neg (f : E →L[𝕜] E [⋀^Fin n]→L[𝕜] F) :
 theorem alternatizeUncurryFin_sub (f g : E →L[𝕜] E [⋀^Fin n]→L[𝕜] F) :
     alternatizeUncurryFin (f - g) = alternatizeUncurryFin f - alternatizeUncurryFin g :=
   map_sub (alternatizeUncurryFinCLM 𝕜 E F) f g
+
+variable (𝕜 E F n) in
+/-- The product `(a, φ) ↦ a ∧ φ` of a linear functional and an alternating map, bundled as a
+continuous bilinear map. Here `a ∧ φ` is the alternatization of `v ↦ a v • φ`, which lies in degree
+`n + 1` without reindexing. -/
+noncomputable def covectorWedgeCLM :
+    (E →L[𝕜] 𝕜) →L[𝕜] (E [⋀^Fin n]→L[𝕜] F) →L[𝕜] E [⋀^Fin (n + 1)]→L[𝕜] F :=
+  ContinuousLinearMap.compL 𝕜 _ _ _ (alternatizeUncurryFinCLM 𝕜 E F) ∘L
+    ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 E (E [⋀^Fin n]→L[𝕜] F)
+
+/-- The product of a linear functional `a` and an alternating map `φ` is the alternatization of
+`v ↦ a v • φ`. -/
+@[simp]
+theorem covectorWedgeCLM_apply (a : E →L[𝕜] 𝕜) (φ : E [⋀^Fin n]→L[𝕜] F) :
+    covectorWedgeCLM 𝕜 E F n a φ = alternatizeUncurryFin (a.smulRight φ) := by
+  simp [covectorWedgeCLM]
 
 /-- **Twice alternating a symmetric bilinear form gives zero.** Let `B` be a symmetric bilinear
 form and `c` an alternating map of `n` vectors. Remove an entry `v j` from `v`, leaving `w`, and

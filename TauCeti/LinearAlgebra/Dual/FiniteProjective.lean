@@ -23,6 +23,7 @@ finite projectives, as required when forming the Auslander–Bridger transpose.
 
 * `TauCeti.exists_sum_dual_smul_eq_self`, `TauCeti.exists_sum_dual_smul_eq`: the dual basis
   lemma, pointwise for projective and uniformly for finite projective modules.
+  `TauCeti.exists_sum_dual_smul_eq_of_span_eq_top` takes the basis from a given spanning set.
 * `TauCeti.oppositeDual_free`: the opposite dual of a finite free module is free.
 * `TauCeti.oppositeDual_projective`: the opposite dual of a finite projective module is projective.
 * `TauCeti.oppositeDual_finite`: the opposite dual of a finite projective module is finite.
@@ -59,14 +60,31 @@ instance oppositeDual_free [Module.Free R M] :
     Module.Free Rᵐᵒᵖ (Module.Dual R M) :=
   .of_equiv (Module.Free.chooseBasis R M).oppositeDualEquiv.symm
 
+/-- **Dual basis for a finite projective module, with prescribed generators.** If a set `s` spans a
+finite projective module, there are finitely many elements `bⱼ` of `s` and functionals `φⱼ` with
+`x = ∑ⱼ φⱼ(x) • bⱼ` for every `x`. -/
+theorem exists_sum_dual_smul_eq_of_span_eq_top [Module.Projective R M] {s : Set M}
+    (hs : Submodule.span R s = ⊤) :
+    ∃ (n : ℕ) (b : Fin n → M) (φ : Fin n → Module.Dual R M),
+      (∀ j, b j ∈ s) ∧ ∀ x, ∑ j, φ j x • b j = x := by
+  obtain ⟨t, hts, ht⟩ := (Submodule.fg_span_iff_fg_span_finset_subset s).1
+    (hs ▸ Module.Finite.fg_top)
+  have hb : Submodule.span R (Set.range ((↑) ∘ t.equivFin.symm : Fin t.card → M)) = ⊤ := by
+    rw [t.equivFin.symm.surjective.range_comp, Subtype.range_coe, ← ht, hs]
+  obtain ⟨φ, hφ⟩ := Module.projective_lifting_property
+    (Fintype.linearCombination R ((↑) ∘ t.equivFin.symm : Fin t.card → M)) .id
+    (LinearMap.range_eq_top.1 (by rw [Fintype.range_linearCombination, hb]))
+  exact ⟨_, _, fun j ↦ LinearMap.proj j ∘ₗ φ, fun j ↦ hts (t.equivFin.symm j).property,
+    fun x ↦ by simpa only [Fintype.linearCombination_apply, LinearMap.comp_apply,
+      LinearMap.proj_apply, LinearMap.id_apply, Function.comp_apply] using LinearMap.congr_fun hφ x⟩
+
 /-- **Dual basis for a finite projective module.** There are finitely many elements `bⱼ` and
 functionals `φⱼ` with `x = ∑ⱼ φⱼ(x) • bⱼ` for every `x`. -/
 theorem exists_sum_dual_smul_eq [Module.Projective R M] :
     ∃ (n : ℕ) (b : Fin n → M) (φ : Fin n → Module.Dual R M), ∀ x, ∑ j, φ j x • b j = x := by
-  obtain ⟨n, p, s, -, -, hs⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
-  refine ⟨n, fun j ↦ p (Pi.single j 1), fun j ↦ LinearMap.proj j ∘ₗ s, fun x ↦ ?_⟩
-  simpa only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.id_apply, ← map_smul,
-    ← map_sum, ← pi_eq_sum_univ'] using LinearMap.congr_fun hs x
+  obtain ⟨n, b, φ, -, h⟩ := exists_sum_dual_smul_eq_of_span_eq_top (R := R) (M := M)
+    Submodule.span_univ
+  exact ⟨n, b, φ, h⟩
 
 /-- The opposite dual of a finite projective module is a retract of the opposite dual of a
 finite free module. -/
