@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Powerset
 public import TauCeti.Combinatorics.SetFamily.SetPairs
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fin.VecNotation
 import TauCeti.Data.Finset.Powerset
 
 /-!
@@ -23,16 +23,20 @@ linearly ordered index type).
   `a`-element subset of `U`. Two distinct `a`-element subsets `S`, `T` of `U` satisfy
   `S ∩ (U \ T) ≠ ∅` (`Finset.inter_sdiff_nonempty_of_mem_powersetCard`), so the
   splittings satisfy the hypotheses of Bollobás's inequality, with equality: they are
-  `C(a + b, a)` pairs, each of weight `1 / C(a + b, a)`. Listed in any linear order they satisfy
-  those of the skew theorem as well, and attain its bound `C(a + b, a)`.
+  `C(a + b, a)` pairs, each of weight `1 / C(a + b, a)`
+  (`TauCeti.Examples.SetPairs.sum_inv_choose_le_one_sharp`), and they attain the bound of its
+  corollary (`TauCeti.Examples.SetPairs.card_le_choose_of_card_le_sharp`). Listed in any linear
+  order they satisfy those of the skew theorem as well, and attain its bound `C(a + b, a)`
+  (`TauCeti.Examples.SetPairs.card_le_choose_of_skew_sharp`).
 * Taking for `B` the complement of `A` in a finite ground type turns the hypotheses of Bollobás's
   inequality into the condition that no member contains another, and the inequality into the
   Lubell–Yamamoto–Meshalkin inequality (Mathlib's
   `Finset.lubell_yamamoto_meshalkin_inequality_sum_inv_choose`).
 * The weighted inequality needs the condition for all `i ≠ j`. The pairs `({x}, ∅)` and
-  `(∅, {x})` satisfy it for `i < j`, and their weights add up to `1 + 1 = 2`. Their sizes are at
-  most `1` and `1`, so they satisfy the hypotheses of the skew theorem, whose bound
-  `C(1 + 1, 1) = 2` they attain.
+  `(∅, {x})` satisfy it for `i < j` but not for `i > j`, and their weights add up to
+  `1 + 1 = 2 > 1` (`TauCeti.Examples.SetPairs.not_sum_inv_choose_le_one_singleton_empty`).
+  Their sizes are at most `1` and `1`, so they satisfy the hypotheses of the skew theorem, whose
+  bound `C(1 + 1, 1) = 2` they attain.
 * For `k = l = 1` the pairs `({1}, {2})` and `({2}, {1})` satisfy the hypotheses of the skew
   theorem, and `2 = C(2, 1)`.
 * For `k = 0` every `A i` is empty and meets no `B j`, so there is at most `1 = C(l, 0)` pair.
@@ -59,9 +63,12 @@ section Splittings
 
 variable {U : Finset β} {a b : ℕ}
 
--- The splittings `(S, U \ S)` of a set `U` of `a + b` elements satisfy the hypotheses of
--- Bollobás's inequality, and their weights add up to exactly `1`: the inequality is attained.
-example {𝕜 : Type*} [Semifield 𝕜] [CharZero 𝕜] (hU : #U = a + b) :
+/-- **Bollobás's inequality is sharp.** The splittings `(S, U \ S)` of a set `U` of `a + b`
+elements, with `S` ranging over the `a`-element subsets of `U`, satisfy the hypotheses of
+`Finset.sum_inv_choose_le_one`, and their weights `1 / C(#S + #(U \ S), #S)` add up to exactly
+`1`. -/
+theorem sum_inv_choose_le_one_sharp {𝕜 : Type*} [DivisionSemiring 𝕜] [CharZero 𝕜]
+    (hU : #U = a + b) :
     (∀ S ∈ powersetCard a U, Disjoint S (U \ S)) ∧
       (∀ S ∈ powersetCard a U, ∀ T ∈ powersetCard a U, S ≠ T → (S ∩ (U \ T)).Nonempty) ∧
       ∑ S ∈ powersetCard a U, ((#S + #(U \ S)).choose #S : 𝕜)⁻¹ = 1 := by
@@ -71,28 +78,33 @@ example {𝕜 : Type*} [Semifield 𝕜] [CharZero 𝕜] (hU : #U = a + b) :
     rw [card_sdiff_of_mem_powersetCard hU hS, (mem_powersetCard.mp hS).2]]
   simp [card_powersetCard, hU, (Nat.choose_pos (Nat.le_add_right a b)).ne']
 
--- There are `C(a + b, a)` splittings, with sides of `a` and `b` elements: they attain the bound of
--- `Finset.card_le_choose_of_card_le`.
-example (hU : #U = a + b) :
+/-- **The bound `C(a + b, a)` of Bollobás's inequality is attained.** The splittings `(S, U \ S)`
+of a set `U` of `a + b` elements have sides of at most `a` and at most `b` elements, satisfy the
+hypotheses of `Finset.card_le_choose_of_card_le`, and there are exactly `C(a + b, a)` of them. -/
+theorem card_le_choose_of_card_le_sharp (hU : #U = a + b) :
     (∀ S ∈ powersetCard a U, #S ≤ a) ∧ (∀ S ∈ powersetCard a U, #(U \ S) ≤ b) ∧
-      #(powersetCard a U) = (a + b).choose a := by
-  refine ⟨fun S hS ↦ (mem_powersetCard.mp hS).2.le,
-    fun S hS ↦ (card_sdiff_of_mem_powersetCard hU hS).le, by rw [card_powersetCard, hU]⟩
+      (∀ S ∈ powersetCard a U, Disjoint S (U \ S)) ∧
+      (∀ S ∈ powersetCard a U, ∀ T ∈ powersetCard a U, S ≠ T → (S ∩ (U \ T)).Nonempty) ∧
+      #(powersetCard a U) = (a + b).choose a :=
+  ⟨fun S hS ↦ (mem_powersetCard.mp hS).2.le, fun S hS ↦ (card_sdiff_of_mem_powersetCard hU hS).le,
+    fun S _ ↦ disjoint_sdiff, fun S hS T hT ↦ inter_sdiff_nonempty_of_mem_powersetCard hS hT,
+    by rw [card_powersetCard, hU]⟩
 
--- Listed in any linear order, by an equivalence `e` of a finite linearly ordered type `ι` with the
--- `k`-element subsets of a set `U` of `k + l` elements, the splittings satisfy the hypotheses of
--- the skew set-pairs theorem and attain its bound `C(k + l, k)`.
-example {ι : Type*} [Fintype ι] [LinearOrder ι] {k l : ℕ} (hU : #U = k + l)
-    (e : ι ≃ powersetCard k U) :
+/-- **The skew set-pairs theorem is sharp.** Listed in any linear order, by an equivalence `e` of a
+finite linearly ordered type `ι` with the `k`-element subsets of a set `U` of `k + l` elements, the
+splittings `(e i, U \ e i)` satisfy the hypotheses of `Fintype.card_le_choose_of_skew`, and there
+are exactly `C(k + l, k)` of them. -/
+theorem card_le_choose_of_skew_sharp {ι : Type*} [Fintype ι] [LinearOrder ι] {k l : ℕ}
+    (hU : #U = k + l) (e : ι ≃ powersetCard k U) :
     (∀ i, #(e i : Finset β) ≤ k) ∧ (∀ i, #(U \ e i) ≤ l) ∧
       (∀ i, Disjoint (e i : Finset β) (U \ e i)) ∧
       (∀ i j, i < j → ((e i : Finset β) ∩ (U \ e j)).Nonempty) ∧
       Fintype.card ι = (k + l).choose k := by
-  refine ⟨fun i ↦ (mem_powersetCard.mp (e i).property).2.le,
-    fun i ↦ (card_sdiff_of_mem_powersetCard hU (e i).property).le, fun i ↦ disjoint_sdiff,
-    fun i j hij ↦ inter_sdiff_nonempty_of_mem_powersetCard (e i).property (e j).property
+  obtain ⟨hA, hB, -, hmeet, hcard⟩ := card_le_choose_of_card_le_sharp hU
+  refine ⟨fun i ↦ hA _ (e i).property, fun i ↦ hB _ (e i).property, fun i ↦ disjoint_sdiff,
+    fun i j hij ↦ hmeet _ (e i).property _ (e j).property
       (Subtype.coe_ne_coe.mpr (e.injective.ne hij.ne)), ?_⟩
-  rw [Fintype.card_congr e, Fintype.card_coe, card_powersetCard, hU]
+  rw [Fintype.card_congr e, Fintype.card_coe, hcard]
 
 end Splittings
 
@@ -113,22 +125,29 @@ example {α 𝕜 : Type*} [Fintype α] [DecidableEq α] [Semifield 𝕜] [Linear
 
 /-! ### The symmetric and the skew condition -/
 
--- The pairs `({x}, ∅)` and `(∅, {x})`, indexed by `Fin 2`, satisfy the hypotheses of the skew
--- set-pairs theorem with `k = l = 1`, and attain its bound `C(1 + 1, 1) = 2`.
+/-- **The weighted inequality needs the symmetric condition.** The pairs `({x}, ∅)` and
+`(∅, {x})`, indexed by `Fin 2`, consist of disjoint sets, and the first side of the pair `0` meets
+the second side of the pair `1`, so they satisfy the skew condition. They violate the symmetric
+condition of `Finset.sum_inv_choose_le_one`, since the first side of the pair `1`, which is empty,
+does not meet the second side of the pair `0`, and their weights `1 / C(1, 1)` and `1 / C(1, 0)`
+add up to `2`, more than `1`. -/
+theorem not_sum_inv_choose_le_one_singleton_empty {𝕜 : Type*} [DivisionSemiring 𝕜] [PartialOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] (x : β) :
+    (∀ i, Disjoint (![{x}, ∅] i : Finset β) (![∅, {x}] i)) ∧
+      (∀ i j : Fin 2, i < j → ((![{x}, ∅] i : Finset β) ∩ ![∅, {x}] j).Nonempty) ∧
+      ¬((![{x}, ∅] 1 : Finset β) ∩ ![∅, {x}] 0).Nonempty ∧
+      ¬∑ i : Fin 2, ((#(![{x}, ∅] i : Finset β) + #(![∅, {x}] i : Finset β)).choose
+        #(![{x}, ∅] i : Finset β) : 𝕜)⁻¹ ≤ 1 := by
+  simp [Fin.forall_fin_two, Fin.sum_univ_two, one_add_one_eq_two]
+
+-- The pairs `({x}, ∅)` and `(∅, {x})` have sides of at most `1` element, so together with
+-- `TauCeti.Examples.SetPairs.not_sum_inv_choose_le_one_singleton_empty` they satisfy the
+-- hypotheses of the skew set-pairs theorem with `k = l = 1`, and attain its bound
+-- `C(1 + 1, 1) = 2`.
 example (x : β) :
     (∀ i, #(![{x}, ∅] i : Finset β) ≤ 1) ∧ (∀ i, #(![∅, {x}] i : Finset β) ≤ 1) ∧
-      (∀ i, Disjoint (![{x}, ∅] i : Finset β) (![∅, {x}] i)) ∧
-      (∀ i j : Fin 2, i < j → ((![{x}, ∅] i : Finset β) ∩ ![∅, {x}] j).Nonempty) ∧
       Fintype.card (Fin 2) = (1 + 1).choose 1 := by
   simp [Fin.forall_fin_two]
-
--- Their weights add up to `2`, so the weighted inequality fails when `A i` is only required to
--- meet `B j` for `i < j`: indeed `A 1 = ∅` does not meet `B 0 = ∅`.
-example {𝕜 : Type*} [Semifield 𝕜] (x : β) :
-    ∑ i : Fin 2, ((#(![{x}, ∅] i : Finset β) + #(![∅, {x}] i : Finset β)).choose
-      #(![{x}, ∅] i : Finset β) : 𝕜)⁻¹ = 2 ∧
-      ¬((![{x}, ∅] 1 : Finset β) ∩ ![∅, {x}] 0).Nonempty := by
-  simp [Fin.sum_univ_two, one_add_one_eq_two]
 
 -- For `k = l = 1` the pairs `({1}, {2})` and `({2}, {1})` satisfy the hypotheses of the skew
 -- set-pairs theorem, and they are `2 = C(1 + 1, 1)` pairs.
