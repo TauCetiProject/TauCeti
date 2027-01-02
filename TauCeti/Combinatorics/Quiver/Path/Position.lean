@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Quiver.Path.Factor
 public import TauCeti.Combinatorics.Quiver.Path.Power
+public import TauCeti.Data.Nat.ModEq
 import Mathlib.Combinatorics.Quiver.Path.Vertices
 
 /-!
@@ -286,6 +287,19 @@ theorem extend_vertex (m n : ℕ) (x : Position p) : (extend m n x).vertex = x.v
 theorem extend_left_length (m n : ℕ) (x : Position p) :
     (extend m n x).left.length = m * p.length + x.left.length := by
   simp [extend]
+
+/-- An interior position in a power of a loop comes from a given position of the loop
+whenever their prefix lengths agree modulo the period. -/
+theorem exists_extend_of_modEq {n : ℕ} (z : Position (p.loopPow n)) (x : Position p)
+    (h₀ : 0 < z.left.length) (h₁ : z.left.length < (p.loopPow n).length)
+    (hmod : x.left.length ≡ z.left.length [MOD p.length]) :
+    ∃ m r, ∃ h : n = m + 1 + r, h ▸ z = Position.extend m r x := by
+  have hx := x.left_length_add_right_length
+  have h₁' : z.left.length < n * p.length := by
+    simpa [Path.length_loopPow, Nat.mul_comm] using h₁
+  obtain ⟨m, hm, hz⟩ := hmod.exists_eq_mul_add_of_lt_mul (by omega) h₁'
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le (show m + 1 ≤ n by omega)
+  exact ⟨m, r, rfl, Position.ext_length (hz.trans (Position.extend_left_length m r x).symm)⟩
 
 /-- Translating both endpoints preserves the segment between them. -/
 theorem Segment.extend {q : Path c d} {x y : Position p} (h : Segment q x y) (m n : ℕ) :

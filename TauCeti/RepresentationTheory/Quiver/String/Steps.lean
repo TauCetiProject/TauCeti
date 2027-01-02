@@ -77,11 +77,11 @@ theorem Step.left_length_eq_or (h : Step e x y) :
   · exact Or.inr (h.left_length_eq.trans
       (congrArg (y.left.length + ·) (Path.length_toPath e.toNeg)))
 
-/-- A single arrow step changes the prefix length by at most one in either direction. -/
-theorem Step.left_length_bounds (h : Step e x y) :
-    x.left.length ≤ y.left.length + 1 ∧ y.left.length ≤ x.left.length + 1 := by
-  have := h.left_length_eq_or
-  omega
+/-- A step in a loop occurs in every translated copy of that loop. -/
+theorem Step.extend {p : Path a a} {x y : Position p} (h : Step e x y) (m n : ℕ) :
+    Step e (x.extend m n) (y.extend m n) :=
+  step_iff.mpr <| (step_iff.mp h).elim
+    (fun g => Or.inl (g.extend m n)) (fun g => Or.inr (g.extend m n))
 
 theorem Step.source (h : Step e x y) : x.vertex = i :=
   h.elim Segment.source Segment.target

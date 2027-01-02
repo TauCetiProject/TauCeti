@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Module.LinearMap.End
 /-!
 # Projections onto fibers in a direct sum
 
-A map from the summand indices to a finite set groups the summands by fiber.
-The projections onto these groups form a complete family of orthogonal idempotents.
+The projections onto fibers are orthogonal idempotents. They form a complete family
+when the set of fibers is finite.
 -/
 
 public section
@@ -50,18 +50,25 @@ theorem fiberProjection_single (i : I) (x : X) (z : V) :
     fiberProjection R π i (single x z) = if π x = i then single x z else 0 := by
   by_cases h : π x = i <;> simp [fiberProjection, h]
 
-/-- Projection onto the fibers partitions the identity of the direct sum. -/
-theorem completeOrthogonalIdempotents_fiberProjection [Fintype I] :
-    CompleteOrthogonalIdempotents (fiberProjection R (V := V) π) := by
-  classical
-  rw [CompleteOrthogonalIdempotents.iff_ortho_complete]
+/-- Distinct fibers are disjoint, even for an infinite family. -/
+theorem orthogonalIdempotents_fiberProjection :
+    OrthogonalIdempotents (fiberProjection R (V := V) π) := by
   constructor
+  · intro i
+    refine lhom_ext' fun x => LinearMap.ext fun z => ?_
+    by_cases h : π x = i <;> simp [mul_apply_eq_comp, LinearMap.comp_apply, h]
   · intro i j hij
     refine lhom_ext' fun x => LinearMap.ext fun z => ?_
     by_cases h : π x = j
     · simp [mul_apply_eq_comp, LinearMap.comp_apply, h, Ne.symm hij]
     · simp [mul_apply_eq_comp, LinearMap.comp_apply, h]
-  · refine lhom_ext' fun x => LinearMap.ext fun z => ?_
+
+/-- Projection onto the fibers partitions the identity of the direct sum. -/
+theorem completeOrthogonalIdempotents_fiberProjection [Fintype I] :
+    CompleteOrthogonalIdempotents (fiberProjection R (V := V) π) where
+  toOrthogonalIdempotents := orthogonalIdempotents_fiberProjection R π
+  complete := by
+    refine lhom_ext' fun x => LinearMap.ext fun z => ?_
     simp only [LinearMap.comp_apply, lsingle_apply, LinearMap.sum_apply,
       one_apply_eq_self, fiberProjection_single]
     simp

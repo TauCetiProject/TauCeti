@@ -89,7 +89,7 @@ theorem IsString.vertexIdempotent_notMem_of_letter {I : Ideal (pathAlgebra k Q)}
       (vertexIdempotent k i : pathAlgebra k Q) ∉ I ∧
       (vertexIdempotent k j : pathAlgebra k Q) ∉ I := by
     rw [ofArrow_eq_ofPath] at h
-    exact Ideal.vertexIdempotent_notMem_of_ofPath_notMem h
+    exact vertexIdempotent_notMem_of_ofPath_notMem h
   have hs := hw.infix he
   -- In Symmetrify the two summands of the hom type are the positive and negative letters.
   rcases e with f | f

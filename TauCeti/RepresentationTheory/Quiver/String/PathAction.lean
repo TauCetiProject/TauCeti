@@ -58,12 +58,13 @@ theorem action_eq_zero_of_mem (hw : IsString I w) (hm : IsMonomialIdeal I)
     (hle : I ≤ arrowIdeal k Q) (r : pathAlgebra k Q) (hr : r ∈ I) :
     action k w r = 0 := by
   nontriviality k
-  refine hm.map_eq_zero_of_mem (action k w).toLinearMap ?_ hr
-  rintro ⟨i, j, p⟩ h
+  rw [action_def]
+  refine (steps k w).action_eq_zero_of_mem hm ?_ hr
+  intro i j p x y h
   cases p with
   | nil =>
-    rw [← vertexIdempotent_eq_ofPath] at h
-    exact (vertexIdempotent_notMem_arrowIdeal i (hle h)).elim
-  | cons => exact action_ofPath_eq_zero hw (by simp) h
+    rw [← vertexIdempotent_eq_ofPath]
+    exact fun hi => vertexIdempotent_notMem_arrowIdeal i (hle hi)
+  | cons => exact (walk_of_steps_walk k h).notMem hw (by simp)
 
 end TauCeti.PathAlgebra.Position

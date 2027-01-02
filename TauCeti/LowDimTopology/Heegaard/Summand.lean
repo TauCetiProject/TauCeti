@@ -418,22 +418,21 @@ theorem epsilonProjection_eq_self_iff {c : H.EpsilonClass} {v : H.Generator →�
 theorem epsilonProjection_epsilonProjection (c : H.EpsilonClass) (v : H.Generator →₀ M) :
     H.epsilonProjection S M c (H.epsilonProjection S M c v) = H.epsilonProjection S M c v := by
   -- epsilonProjection is the fiber projection of epsilonClass.
-  let := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.congr_fun
-    ((Finsupp.completeOrthogonalIdempotents_fiberProjection S H.epsilonClass).idem c).eq v
-
-variable (S) in
-/-- The projection onto the summand of `c` lands in the summand of `c`. -/
-theorem epsilonProjection_mem_epsilonSummand (c : H.EpsilonClass) (v : H.Generator →₀ S) :
-    H.epsilonProjection S S c v ∈ H.epsilonSummand S c := by
-  rw [epsilonSummand_eq_supported, ← Finsupp.range_fiberProjection S H.epsilonClass c]
-  exact LinearMap.mem_range_self _ v
+    ((Finsupp.orthogonalIdempotents_fiberProjection S H.epsilonClass).idem c).eq v
 
 variable (S) in
 /-- **The projection onto the summand of `c` has image the summand of `c`.** -/
 theorem range_epsilonProjection (c : H.EpsilonClass) :
     LinearMap.range (H.epsilonProjection S S c) = H.epsilonSummand S c := by
   rw [epsilonProjection, Finsupp.range_fiberProjection, epsilonSummand_eq_supported]
+
+variable (S) in
+/-- The projection onto the summand of `c` lands in the summand of `c`. -/
+theorem epsilonProjection_mem_epsilonSummand (c : H.EpsilonClass) (v : H.Generator →₀ S) :
+    H.epsilonProjection S S c v ∈ H.epsilonSummand S c := by
+  rw [← range_epsilonProjection]
+  exact LinearMap.mem_range_self _ v
 
 /-- The projection onto the summand of `c` fixes exactly the chains of the summand of `c`. -/
 theorem epsilonProjection_eq_self_iff_mem {c : H.EpsilonClass} {v : H.Generator →₀ S} :
@@ -445,13 +444,13 @@ theorem epsilonProjection_epsilonProjection_of_ne {c d : H.EpsilonClass} (h : c 
     (v : H.Generator →₀ M) :
     H.epsilonProjection S M c (H.epsilonProjection S M d v) = 0 := by
   -- epsilonProjection is the fiber projection of epsilonClass.
-  let := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.congr_fun
-    ((Finsupp.completeOrthogonalIdempotents_fiberProjection S H.epsilonClass).ortho h) v
+    ((Finsupp.orthogonalIdempotents_fiberProjection S H.epsilonClass).ortho h) v
 
 /-- The projections onto the summands add up to the identity map. -/
 theorem sum_epsilonProjection_eq_id [Fintype H.EpsilonClass] :
     ∑ c, H.epsilonProjection S M c = LinearMap.id :=
+  -- The epsilon projections are fiber projections, and the unit of Module.End is LinearMap.id.
   (Finsupp.completeOrthogonalIdempotents_fiberProjection S H.epsilonClass).complete
 
 /-- The projections onto the summands add up to the identity. -/

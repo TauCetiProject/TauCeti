@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.String.Steps
-import TauCeti.RepresentationTheory.Quiver.PathAlgebra.WeightedAction
+public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.WeightedAction
 
 /-!
 # The path algebra action on a finite string
@@ -45,13 +45,14 @@ theorem mem_destinations {w : Path a b} {e : i ⟶ j} {x y : Position w} :
     y ∈ destinations e x ↔ Step e x y := by
   simp [destinations]
 
-private noncomputable def steps : WeightedSteps k Q (Position w) k where
+/-- The incidence data of a word, with identity weight on every step. -/
+noncomputable def steps : WeightedSteps k Q (Position w) k where
   vertex x := x.vertex
   Occ e := {p : Position w × Position w // Step e p.1 p.2}
   src p := p.val.1
   tgt p := p.val.2
-  source p := p.property.source
-  target p := p.property.target
+  vertex_src p := p.property.source
+  vertex_tgt p := p.property.target
   weight _ := LinearMap.id
 
 variable [Finite Q]
@@ -60,6 +61,9 @@ variable [Finite Q]
 Each arrow acts by summing over all possible destinations of its step. -/
 noncomputable def action : pathAlgebra k Q →ₐ[k] Module.End k (Position w →₀ k) :=
   (steps k w).action
+
+/-- The word action is the weighted action with identity weights. -/
+theorem action_def : action k w = (steps k w).action := (rfl)
 
 variable {w} {e : i ⟶ j} {x y : Position w}
 
@@ -97,14 +101,28 @@ theorem action_ofArrow_single (e : i ⟶ j) (x : Position w) :
 /-- An arrow with no outgoing step at this position kills its basis vector. -/
 theorem action_ofArrow_single_eq_zero (h : ¬ ∃ y, Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = 0 := by
-  rw [action_ofArrow_single]
-  exact Finset.sum_eq_zero fun y hy => (h ⟨y, mem_destinations.mp hy⟩).elim
+  refine (steps k w).action_ofArrow_single_eq_zero 1 ?_
+  rintro ⟨⟨⟨u, v⟩, huv⟩, rfl⟩
+  exact h ⟨v, huv⟩
 
 /-- On a string an arrow sends the basis vector to the one at its unique destination. -/
 theorem action_ofArrow_single_of_step (hw : HasUniqueSteps w) (h : Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = Finsupp.single y 1 := by
-  rw [action_ofArrow_single, Finset.sum_eq_single_of_mem y (mem_destinations.mpr h)]
-  exact fun z hz hne => (hne (hw.eq (mem_destinations.mp hz) h)).elim
+  have hi : Function.Injective ((steps k w).src (e := e)) := by
+    rintro ⟨⟨u, v⟩, hv⟩ ⟨⟨u', v'⟩, hv'⟩ he
+    have hu : u = u' := he
+    subst u'
+    exact Subtype.ext (Prod.ext rfl (hw.eq hv hv'))
+  exact (steps k w).action_ofArrow_single_of_injective hi ⟨(x, y), h⟩ 1
+
+omit [Finite Q] in
+/-- Forgetting the identity weights of the word gives an ordinary walk. -/
+theorem walk_of_steps_walk {p : Path i j} (h : (steps k w).Walk p x y) : Walk p x y := by
+  induction h with
+  | nil he => exact .nil he
+  | cons p he _ ih =>
+    subst_vars
+    exact .cons ih p.property
 
 /-- Every nonzero image is witnessed by a walk starting at the given position. -/
 theorem exists_walk_of_action_ne_zero {k : Type t} [CommSemiring k] {p : Path i j}
@@ -114,14 +132,6 @@ theorem exists_walk_of_action_ne_zero {k : Type t} [CommSemiring k] {p : Path i 
   apply h
   refine (steps k w).action_ofPath_single_eq_zero 1 ?_
   rintro ⟨y, hy⟩
-  apply hn
-  refine ⟨y, ?_⟩
-  clear h hn
-  induction hy with
-  | nil he => exact .nil he
-  | cons p he _ ih =>
-    subst_vars
-    -- The string steps are precisely the occurrence pairs, with identity weights.
-    exact .cons ih p.property
+  exact hn ⟨y, walk_of_steps_walk k hy⟩
 
 end TauCeti.PathAlgebra.Position
