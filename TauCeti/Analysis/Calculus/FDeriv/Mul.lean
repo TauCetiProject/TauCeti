@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.FDeriv.Prod.TopologicalVectorSpace
 
 /-!
 # Derivatives of products and inverses
 
-`HasFDerivAt.mul_of_tvs` gives the product rule for functions into a commutative normed
-algebra when the domain is a topological vector space, not necessarily normable.
+`HasFDerivAt.smul_of_tvs` gives the product rule for a scalar function times a function into a
+normed space when the domain is a topological vector space, not necessarily normable, and
+`HasFDerivAt.mul_of_tvs` the one for functions into a commutative normed algebra. A scalar factor
+with values in a normed division algebra which is differentiable and nonzero at a point preserves
+and reflects differentiability there (`DifferentiableAt.fun_smul_iff_of_tvs`).
 
 If a family `f` of elements of a normed algebra has locally constant square `f y * f y = c`, then
 differentiating the square shows that every derivative of `f` anticommutes with `f`:
@@ -37,22 +41,53 @@ public section
 
 open scoped Topology
 
+/-- The product rule for `c • f` on a topological vector space, without a norm on the domain. The
+scalar function `c` may take values in a normed algebra over the base field. -/
+theorem HasFDerivAt.smul_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜'] [Module 𝕜' F]
+    [ContinuousSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} {c' : E →L[𝕜] 𝕜'} {f : E → F}
+    {f' : E →L[𝕜] F} {x : E} (hc : HasFDerivAt c c' x) (hf : HasFDerivAt f f' x) :
+    HasFDerivAt (c • f) (c x • f' + c'.smulRight (f x)) x := by
+  -- Scalar multiplication `𝕜' × F → F` as a continuous bilinear map over `𝕜`.
+  let B : 𝕜' →L[𝕜] F →L[𝕜] F :=
+    (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜' 𝕜' F (.id 𝕜 𝕜')).flip
+  have hB (a : 𝕜') (v : F) : B a v = a • v := by simp [B]
+  have h := B.hasFDerivAt_of_bilinear_of_tvs hc hf
+  simp only [hB] at h
+  rw [Pi.smul_def']
+  refine h.congr_fderiv ?_
+  ext v
+  simp [hB]
+
+/-- Multiplying by a scalar function with values in a normed division algebra over the base field,
+differentiable and nonzero at `x`, preserves and reflects differentiability at `x`, also on a
+topological vector space. -/
+theorem DifferentiableAt.fun_smul_iff_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedDivisionRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [Module 𝕜' F] [ContinuousSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {a : E → 𝕜'} {f : E → F} {x : E}
+    (ha : DifferentiableAt 𝕜 a x) (h₀ : a x ≠ 0) :
+    DifferentiableAt 𝕜 (fun y ↦ a y • f y) x ↔ DifferentiableAt 𝕜 f x := by
+  simp_rw [← Pi.smul_apply']
+  refine ⟨fun h ↦ ?_, fun hf ↦ (ha.hasFDerivAt.smul_of_tvs hf.hasFDerivAt).differentiableAt⟩
+  have hinv : DifferentiableAt 𝕜 (fun y ↦ (a y)⁻¹) x :=
+    DifferentiableAt.comp x (g := Inv.inv) (differentiableAt_inv h₀) ha
+  refine (hinv.hasFDerivAt.smul_of_tvs h.hasFDerivAt).differentiableAt.congr_of_eventuallyEq ?_
+  filter_upwards [ha.continuousAt.eventually_ne h₀] with y hy
+  exact (inv_smul_smul₀ hy _).symm
+
 /-- The product rule for functions on a topological vector space, without a norm on the domain. -/
 theorem HasFDerivAt.mul_of_tvs {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
     [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
     [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f g : E → 𝔸} {f' g' : E →L[𝕜] 𝔸} {x : E}
     (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) :
     HasFDerivAt (f * g) (f x • g' + g x • f') x := by
-  -- Pair the maps via the two inclusions, since `HasFDerivAt.prodMk` needs a normed domain.
-  have hp : HasFDerivAt (fun y ↦ (f y, g y)) (f'.prod g') x := by
-    have hl := (hasFDerivAt_prodMk_left (f x) (0 : 𝔸)).comp x hf
-    have hr := (hasFDerivAt_prodMk_right (0 : 𝔸) (g x)).comp x hg
-    have h := hl.fun_add hr
-    simp only [Function.comp_apply, Prod.mk_add_mk, zero_add, add_zero] at h
-    exact h.congr_fderiv (by ext <;> simp)
-  refine ((hasFDerivAt_fst.mul hasFDerivAt_snd).comp x hp).congr_fderiv ?_
+  have h := hf.smul_of_tvs hg
+  simp only [smul_eq_mul] at h
+  refine h.congr_fderiv ?_
   ext
-  simp
+  simp [mul_comm]
 
 namespace TauCeti
 

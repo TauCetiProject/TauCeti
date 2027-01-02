@@ -35,12 +35,13 @@ of the gradient is `∏ᵢ ∂ᵢ f(λ(A))`, the gradient is positive definite w
 positive, and `Re tr(∇F_f(A) A) = Df(λ(A)) λ(A)`, which is `f(λ(A))` when `f` is positively
 homogeneous of degree one (Euler's identity).
 
-For a symmetric `f` the gradient does not depend on the eigenbasis: the weights `∂ᵢ f(λ(A))` agree
-on each eigenvalue cluster, so `∇F_f(A)` acts on every eigenvector for `λₖ(A)` as multiplication by
-`∂ₖ f(λ(A))`, and `∇F_f(A) = V diag(∂ f(λ(A))) V*` for every unitary `V` diagonalizing `A` with the
-eigenvalues in any order. Consequently `∇F_f(U A U*) = U ∇F_f(A) U*` for unitary `U`. The gradient
-of the trace is the identity, that of `tr(A²)` is `2A`, and that of the determinant is the
-adjugate `adj A`, which is `det(A) A⁻¹` at an invertible `A`.
+For `f` symmetric near `λ(A)` the gradient does not depend on the eigenbasis: the weights
+`∂ᵢ f(λ(A))` agree on each eigenvalue cluster, so `∇F_f(A)` acts on every eigenvector for `λₖ(A)` as
+multiplication by `∂ₖ f(λ(A))`. If the columns of a unitary `V` are eigenvectors of `A` in any
+order, the `i`-th one for the eigenvalue `λ_{σ i}(A)`, then `∇F_f(A) = V diag(∂_{σ i} f(λ(A))) V*`.
+Consequently `∇F_f(U A U*) = U ∇F_f(A) U*` for unitary `U`. The gradient of the trace is the
+identity, that of `tr(A²)` is `2A`, and that of the determinant is the adjugate `adj A`, which is
+`det(A) A⁻¹` at an invertible `A`.
 
 ## Main definitions
 
@@ -57,8 +58,8 @@ adjugate `adj A`, which is `det(A) A⁻¹` at an invertible `A`.
 * `Matrix.IsHermitian.re_trace_spectralGradient_mul_self_of_homogeneous`: Euler's identity
   `Re tr(∇F_f(A) A) = f(λ(A))` for `f` positively homogeneous of degree one.
 * `Matrix.IsHermitian.spectralGradient_mulVec_of_mulVec_eq`,
-  `Matrix.IsHermitian.spectralGradient_eq_mul_diagonal_mul_star`: for a symmetric `f`, the gradient
-  computed in any eigenbasis.
+  `Matrix.IsHermitian.spectralGradient_eq_mul_diagonal_mul_star`: for `f` symmetric near `λ(A)`, the
+  gradient computed in any eigenbasis.
 * `Matrix.IsHermitian.spectralGradient_mul_mul_star`: unitary equivariance
   `∇F_f(U A U*) = U ∇F_f(A) U*`.
 * `Matrix.IsHermitian.commute_spectralGradient`: `∇F_f(A)` commutes with `A`.
@@ -207,21 +208,27 @@ theorem re_trace_spectralGradient_mul_self_of_homogeneous (hA : A.IsHermitian)
 
 /-! ### Basis independence and unitary equivariance -/
 
-/-- For a symmetric `f`, the weights of the gradient agree at matrix indices with equal
-eigenvalues, since `∂ᵢ f(μ) = ∂ⱼ f(μ)` whenever `μᵢ = μⱼ`. -/
+/-- If `f` is invariant under permutations of the coordinates near `λ(A)`, the weights of the
+gradient agree at matrix indices with equal eigenvalues, since `∂ᵢ f(λ(A)) = ∂ⱼ f(λ(A))` whenever
+`λᵢ(A) = λⱼ(A)`. -/
 theorem spectralGradientWeights_eq_of_eigenvalues_eq (hA : A.IsHermitian)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ) {i j : ι}
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 hA.eigenvalues₀] f) {i j : ι}
     (h : hA.eigenvalues i = hA.eigenvalues j) :
-    hA.spectralGradientWeights f i = hA.spectralGradientWeights f j :=
-  TauCeti.fderiv_apply_single_eq_of_comp_swap (hf _) h 1
+    hA.spectralGradientWeights f i = hA.spectralGradientWeights f j := by
+  rw [← hA.eigenvalues₀_equivOfCardEq_symm, ← hA.eigenvalues₀_equivOfCardEq_symm] at h
+  rw [spectralGradientWeights_def, spectralGradientWeights_def]
+  exact TauCeti.fderiv_apply_single_eq_of_comp_swap (hf _) h 1
 
-/-- **The gradient acts on every eigenvector by its weight.** For a symmetric `f`, if `u` is an
-eigenvector of `A` for the sorted eigenvalue `λₖ(A)`, then `∇F_f(A) u = ∂ₖ f(λ(A)) u`. The vector
-`u` need not be a column of the eigenvector unitary chosen by Mathlib. -/
+/-- **The gradient acts on every eigenvector by its weight.** If `f` is invariant under permutations
+of the coordinates near `λ(A)` and `u` is an eigenvector of `A` for the sorted eigenvalue `λₖ(A)`,
+then `∇F_f(A) u = ∂ₖ f(λ(A)) u`. The vector `u` need not be a column of the eigenvector unitary
+chosen by Mathlib. -/
 theorem spectralGradient_mulVec_of_mulVec_eq (hA : A.IsHermitian)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 hA.eigenvalues₀] f)
     {k : Fin (Fintype.card ι)} {u : ι → 𝕜} (hu : A *ᵥ u = (hA.eigenvalues₀ k : 𝕜) • u) :
     hA.spectralGradient f *ᵥ u = (fderiv ℝ f hA.eigenvalues₀ (Pi.single k 1) : 𝕜) • u := by
   set U : Matrix ι ι 𝕜 := ↑hA.eigenvectorUnitary
@@ -238,12 +245,13 @@ theorem spectralGradient_mulVec_of_mulVec_eq (hA : A.IsHermitian)
   rw [spectralGradient_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, mulVec_smul, mulVec_mulVec,
     Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property, one_mulVec]
 
-/-- **The gradient in any eigenbasis.** For a symmetric `f`, if the columns of `V` are eigenvectors
-of `A`, the column `i` for the sorted eigenvalue `λ_{σ i}(A)`, then
-`∇F_f(A) V = V diag(∂_{σ i} f(λ(A)))`. -/
+/-- **The gradient in any eigenbasis.** If `f` is invariant under permutations of the
+coordinates near `λ(A)` and the columns of `V` are eigenvectors of `A`, the column `i` for the
+sorted eigenvalue `λ_{σ i}(A)`, then `∇F_f(A) V = V diag(∂_{σ i} f(λ(A)))`. -/
 theorem spectralGradient_mul_eq_mul_diagonal (hA : A.IsHermitian)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 hA.eigenvalues₀] f)
     {V : Matrix ι ι 𝕜} (σ : ι → Fin (Fintype.card ι))
     (hV : A * V = V * diagonal (fun i ↦ (hA.eigenvalues₀ (σ i) : 𝕜))) :
     hA.spectralGradient f * V =
@@ -258,11 +266,13 @@ theorem spectralGradient_mul_eq_mul_diagonal (hA : A.IsHermitian)
     hA.spectralGradient_mulVec_of_mulVec_eq hf hcol, Pi.smul_apply, col_apply, smul_eq_mul,
     mul_comm]
 
-/-- **The gradient does not depend on the eigenbasis.** For a symmetric `f` and any unitary `V`
-with `A = V diag(λ_{σ i}(A)) V*`, the gradient is `∇F_f(A) = V diag(∂_{σ i} f(λ(A))) V*`. -/
+/-- **The gradient does not depend on the eigenbasis.** If `f` is invariant under
+permutations of the coordinates near `λ(A)`, then for any unitary `V` with
+`A = V diag(λ_{σ i}(A)) V*` the gradient is `∇F_f(A) = V diag(∂_{σ i} f(λ(A))) V*`. -/
 theorem spectralGradient_eq_mul_diagonal_mul_star (hA : A.IsHermitian)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 hA.eigenvalues₀] f)
     {V : Matrix ι ι 𝕜} (hVu : V ∈ unitaryGroup ι 𝕜) (σ : ι → Fin (Fintype.card ι))
     (hAV : A = V * diagonal (fun i ↦ (hA.eigenvalues₀ (σ i) : 𝕜)) * star V) :
     hA.spectralGradient f =
@@ -273,10 +283,11 @@ theorem spectralGradient_eq_mul_diagonal_mul_star (hA : A.IsHermitian)
   rw [← hA.spectralGradient_mul_eq_mul_diagonal hf σ hV, Matrix.mul_assoc,
     Unitary.mul_star_self_of_mem hVu, Matrix.mul_one]
 
-/-- **Unitary equivariance of the gradient.** For a symmetric `f` and a unitary `U`,
-`∇F_f(U A U*) = U ∇F_f(A) U*`. -/
+/-- **Unitary equivariance of the gradient.** If `f` is invariant under permutations of
+the coordinates near `λ(A)` and `U` is unitary, then `∇F_f(U A U*) = U ∇F_f(A) U*`. -/
 theorem spectralGradient_mul_mul_star (hA : A.IsHermitian) {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 hA.eigenvalues₀] f)
     {U : Matrix ι ι 𝕜} (hU : U ∈ unitaryGroup ι 𝕜) (hUA : (U * A * star U).IsHermitian) :
     hUA.spectralGradient f = U * hA.spectralGradient f * star U := by
   have he : hUA.eigenvalues₀ = hA.eigenvalues₀ := hA.eigenvalues₀_mul_mul_star hU hUA
@@ -294,7 +305,8 @@ theorem spectralGradient_mul_mul_star (hA : A.IsHermitian) {f : (Fin (Fintype.ca
     rw [he]
     conv_lhs => rw [hAW]
     simp only [star_mul, Matrix.mul_assoc]
-  rw [hUA.spectralGradient_eq_mul_diagonal_mul_star hf hW e.symm hUAW, spectralGradient_def, he]
+  rw [hUA.spectralGradient_eq_mul_diagonal_mul_star (by rwa [he]) hW e.symm hUAW,
+    spectralGradient_def, he]
   simp only [spectralGradientWeights_def, star_mul, Matrix.mul_assoc, e, W]
 
 /-- The gradient of a spectral function commutes with the matrix. -/
@@ -415,12 +427,13 @@ theorem spectralGradient_log (hA : A.IsHermitian) {f : (Fin (Fintype.card ι) �
 end IsHermitian
 
 /-- **The gradient of a spectral function represents its derivative** (Lewis's theorem,
-[Lewis 1996, Theorem 1.1]). If `f` is symmetric and differentiable at `λ(A)`, the derivative of
-the spectral function `B ↦ f(λ(B))` on Hermitian matrices at `A` in the direction `H` is
-`Re tr(∇F_f(A) H)`. -/
+[Lewis 1996, Theorem 1.1]). If `f` is differentiable at `λ(A)` and invariant under permutations
+of the coordinates near it, the derivative of the spectral function `B ↦ f(λ(B))` on Hermitian
+matrices at `A` in the direction `H` is `Re tr(∇F_f(A) H)`. -/
 theorem fderiv_spectralFunction_selfAdjoint_apply_eq_re_trace {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
     (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜))
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 A.property.isHermitian.eigenvalues₀] f)
     (hfA : DifferentiableAt ℝ f A.property.isHermitian.eigenvalues₀)
     (H : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     fderiv ℝ (fun B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
@@ -428,7 +441,7 @@ theorem fderiv_spectralFunction_selfAdjoint_apply_eq_re_trace {f : (Fin (Fintype
       RCLike.re (A.property.isHermitian.spectralGradient f * (H : Matrix ι ι 𝕜)).trace := by
   set hA : (A : Matrix ι ι 𝕜).IsHermitian := A.property.isHermitian
   set e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))
-  rw [fderiv_spectralFunction_selfAdjoint_apply hf A hfA _
+  rw [fderiv_spectralFunction_selfAdjoint_apply A hf hfA _
       hA.mulVec_eigenvectorBasis_reindex_eq_eigenvalues₀_smul, hA.re_trace_spectralGradient_mul,
     ← Equiv.sum_comp e]
   simp only [OrthonormalBasis.reindex_apply, Equiv.symm_symm, e,

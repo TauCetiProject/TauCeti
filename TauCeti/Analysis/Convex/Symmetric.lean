@@ -14,12 +14,12 @@ import TauCeti.LinearAlgebra.Pi.Swap
 /-!
 # Partial derivatives of symmetric concave functions
 
-Let `Γ ⊆ ℝⁿ` be invariant under permutations of the coordinates and let `f : ℝⁿ → ℝ` be concave
-and symmetric on `Γ`. Comparing `f(μ)` with `f` at the transposition of two coordinates of
-`μ ∈ Γ` through the tangent inequality shows that the partial derivatives of `f` are ordered
-opposite to the coordinates: `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)` whenever `μⱼ < μᵢ`. If `f` is symmetric on all of
-`ℝⁿ`, partial derivatives in tied coordinates agree as well, so at an antitone point `μ` the
-partial derivatives `k ↦ ∂ₖ f(μ)` are nondecreasing.
+Let `Γ ⊆ ℝⁿ` be invariant under permutations of the coordinates, let `f : ℝⁿ → ℝ` be concave
+on `Γ` and let `μ ∈ Γ`. If `f` takes the same value at `μ` and at the transposition of its
+coordinates `i` and `j`, the tangent inequality shows that the partial derivatives of `f` are
+ordered opposite to the coordinates: `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)` if `μⱼ < μᵢ`. If `f` is symmetric near
+`μ`, partial derivatives in tied coordinates agree as well, so at an antitone point `μ` the partial
+derivatives `k ↦ ∂ₖ f(μ)` are nondecreasing.
 
 This is the step of Spruck's proof of the concavity of spectral functions that orders the
 gradient of `f` at a sorted eigenvalue vector.
@@ -38,18 +38,18 @@ gradient of `f` at a sorted eigenvalue vector.
 
 public section
 
-open TauCeti
+open TauCeti Topology
 
 variable {ι : Type*} [Finite ι] [DecidableEq ι] {Γ : Set (ι → ℝ)} {f : (ι → ℝ) → ℝ}
 
 /-- **Partial derivatives of a symmetric concave function are ordered opposite to the
-coordinates.** Let `Γ` be invariant under permutations of the coordinates and `f` concave and
-symmetric on `Γ`. If `μ ∈ Γ` and `μⱼ < μᵢ`, then `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)`. Where `f` is not
-differentiable at `μ` both sides are `0`. -/
+coordinates.** Let `Γ` be invariant under permutations of the coordinates, `f` concave on `Γ` and
+`μ ∈ Γ`. If `f` takes the same value at `μ` and at the transposition of its coordinates `i` and
+`j`, and `μⱼ < μᵢ`, then `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)`. Where `f` is not differentiable at `μ` both sides
+are `0`. -/
 theorem ConcaveOn.fderiv_apply_single_le_of_lt (hf : ConcaveOn ℝ Γ f)
-    (hΓσ : ∀ σ : Equiv.Perm ι, ∀ μ ∈ Γ, μ ∘ σ ∈ Γ)
-    (hfσ : ∀ σ : Equiv.Perm ι, ∀ μ ∈ Γ, f (μ ∘ σ) = f μ) {μ : ι → ℝ} (hμ : μ ∈ Γ)
-    {i j : ι} (hij : μ j < μ i) :
+    (hΓσ : ∀ σ : Equiv.Perm ι, ∀ μ ∈ Γ, μ ∘ σ ∈ Γ) {μ : ι → ℝ} {i j : ι}
+    (hfμ : f (μ ∘ Equiv.swap i j) = f μ) (hμ : μ ∈ Γ) (hij : μ j < μ i) :
     fderiv ℝ f μ (Pi.single i 1) ≤ fderiv ℝ f μ (Pi.single j 1) := by
   let := Fintype.ofFinite ι
   by_cases hd : DifferentiableAt ℝ f μ
@@ -59,20 +59,19 @@ theorem ConcaveOn.fderiv_apply_single_le_of_lt (hf : ConcaveOn ℝ Γ f)
   -- value.
   have ht := hf.neg.add_le_of_hasFDerivWithinAt hμ (hΓσ (Equiv.swap i j) μ hμ)
     hd.hasFDerivAt.neg.hasFDerivWithinAt
-  rw [Pi.neg_apply, Pi.neg_apply, hfσ _ μ hμ, ← neg_sub μ, sub_comp_swap] at ht
+  rw [Pi.neg_apply, Pi.neg_apply, hfμ, ← neg_sub μ, sub_comp_swap] at ht
   simp only [neg_apply, map_neg, map_smul, map_sub, smul_eq_mul] at ht
   nlinarith
 
 /-- **The partial derivatives of a symmetric concave function at an antitone point are
 nondecreasing.** Let `Γ ⊆ ℝⁿ` be invariant under permutations of the coordinates, and let `f` be
-symmetric on all of `ℝⁿ` and concave on `Γ`. If `μ ∈ Γ` is antitone, then `k ↦ ∂ₖ f(μ)` is
-monotone. Symmetry off `Γ` is needed for the coordinates where `μ` is tied. -/
+concave on `Γ`. If `μ ∈ Γ` is antitone and `f` is symmetric near `μ`, then `k ↦ ∂ₖ f(μ)` is
+monotone. Symmetry near `μ` follows from symmetry on `Γ` if `Γ` is a neighbourhood of `μ`. -/
 theorem ConcaveOn.monotone_fderiv_apply_single [Preorder ι] (hf : ConcaveOn ℝ Γ f)
-    (hΓσ : ∀ σ : Equiv.Perm ι, ∀ μ ∈ Γ, μ ∘ σ ∈ Γ)
-    (hfσ : ∀ σ : Equiv.Perm ι, ∀ μ, f (μ ∘ σ) = f μ) {μ : ι → ℝ} (hμ : μ ∈ Γ)
-    (hanti : Antitone μ) :
+    (hΓσ : ∀ σ : Equiv.Perm ι, ∀ μ ∈ Γ, μ ∘ σ ∈ Γ) {μ : ι → ℝ}
+    (hfμ : ∀ σ : Equiv.Perm ι, (fun ν ↦ f (ν ∘ σ)) =ᶠ[𝓝 μ] f) (hμ : μ ∈ Γ) (hanti : Antitone μ) :
     Monotone fun k ↦ fderiv ℝ f μ (Pi.single k 1) := by
   intro i j hij
   rcases (hanti hij).lt_or_eq with hlt | heq
-  · exact hf.fderiv_apply_single_le_of_lt hΓσ (fun σ ν _ ↦ hfσ σ ν) hμ hlt
-  · exact (fderiv_apply_single_eq_of_comp_swap (fun ν ↦ hfσ _ ν) heq.symm 1).le
+  · exact hf.fderiv_apply_single_le_of_lt hΓσ (hfμ _).eq_of_nhds hμ hlt
+  · exact (fderiv_apply_single_eq_of_comp_swap (hfμ _) heq.symm 1).le

@@ -79,8 +79,9 @@ for a unitary `U` diagonalizing `A`, so `f` is the spectral function composed wi
   clusters, extended by zero, jump only at spectral gaps.
 * `Matrix.hasFDerivAt_sum_mul_eigenvalues₀`: a weighted sum of sorted eigenvalues whose weights
   are constant on eigenvalue clusters is differentiable.
-* `Matrix.hasFDerivAt_spectralFunction`, `Matrix.fderiv_spectralFunction_apply`: the derivative of
-  `x ↦ f(λ(M x))` for a symmetric `f` differentiable at `λ(M x₀)`.
+* `Matrix.hasFDerivAt_spectralFunction`: the derivative of `x ↦ f(λ(M x))` for `f` differentiable
+  at `λ(M x₀)` and invariant under permutations of the coordinates near it.
+* `Matrix.fderiv_spectralFunction_apply`: the gradient formula for that derivative.
 * `Matrix.conjDiagonalSelfAdjoint`, `Matrix.eigenvalues₀_conjDiagonalSelfAdjoint`: the real-linear
   map `μ ↦ U diag(μ) U*` into the Hermitian matrices, whose sorted eigenvalues for a unitary `U`
   are a rearrangement of `μ`.
@@ -209,13 +210,15 @@ theorem hasFDerivAt_sum_mul_eigenvalues₀ (hM : ∀ x, (M x).IsHermitian)
 
 /-- **Lewis's theorem**, the derivative of a spectral function (Lewis 1996, Theorem 1.1). Let `M`
 be a family of Hermitian matrices whose entries are differentiable at `x₀`, and let `f` be a
-symmetric function differentiable at the sorted eigenvalue vector `λ(M x₀)`. For an orthonormal
+function differentiable at the sorted eigenvalue vector `λ(M x₀)` and invariant under permutations
+of the coordinates near it. For an orthonormal
 eigenbasis `(uⱼ)` of `M x₀` ordered as its eigenvalues, `x ↦ f(λ(M x))` has derivative
 `v ↦ ∑ⱼ ∂ⱼ f(λ(M x₀)) Re ⟪uⱼ, (DM (x₀) v) uⱼ⟫` at `x₀`. -/
 theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
     (hMd : ∀ a b, DifferentiableAt ℝ (fun x ↦ M x a b) x₀)
     {f : (Fin (Fintype.card n) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card n)), ∀ μ, f (μ ∘ σ) = f μ)
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card n)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 (hM x₀).eigenvalues₀] f)
     (hfd : DifferentiableAt ℝ f (hM x₀).eigenvalues₀)
     (u : OrthonormalBasis (Fin (Fintype.card n)) 𝕜 (EuclideanSpace 𝕜 n))
     (hu : ∀ j, M x₀ *ᵥ u j = ((hM x₀).eigenvalues₀ j : 𝕜) • ⇑(u j)) :
@@ -224,9 +227,10 @@ theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
         (∑ a, ∑ b, (star (u j a) * u j b) • fderiv ℝ (fun x ↦ M x a b) x₀)) x₀ := by
   set μ₀ := (hM x₀).eigenvalues₀
   set y : Fin (Fintype.card n) → ℝ := fun j ↦ fderiv ℝ f μ₀ (Pi.single j 1)
-  -- The linear part: the partial derivatives of the symmetric `f` agree on eigenvalue clusters.
+  -- The linear part: the partial derivatives of the locally symmetric `f` agree on eigenvalue
+  -- clusters.
   have hg := hasFDerivAt_sum_mul_eigenvalues₀ hM hMd (y := y)
-    (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (fun μ ↦ hf _ μ) hij 1) u hu
+    (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (hf _) hij 1) u hu
   -- The remainder `f(λ(M x)) - ∑ⱼ yⱼ λⱼ(M x)` has vanishing derivative, since `λ ∘ M` is
   -- `O(‖x - x₀‖)` and `f` is differentiable at `λ(M x₀)`.
   have hR : HasFDerivAt (fun x ↦ f (hM x).eigenvalues₀ - ∑ j, y j * (hM x).eigenvalues₀ j)
@@ -247,13 +251,16 @@ theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
   rw [add_zero] at hsum
   exact hsum.congr_of_eventuallyEq (Eventually.of_forall fun x ↦ (add_sub_cancel _ _).symm)
 
-/-- **Lewis's theorem**, the gradient formula. The derivative at `x₀` in the direction `v` of
-`x ↦ f(λ(M x))` is `∑ⱼ ∂ⱼ f(λ(M x₀)) Re ⟪uⱼ, (DM (x₀) v) uⱼ⟫` for any orthonormal eigenbasis
+/-- **Lewis's theorem**, the gradient formula. Let `M` be a family of Hermitian matrices whose
+entries are differentiable at `x₀`, and let `f` be a function differentiable at `λ(M x₀)` and
+invariant under permutations of the coordinates near it. The derivative at `x₀` in the direction `v`
+of `x ↦ f(λ(M x))` is `∑ⱼ ∂ⱼ f(λ(M x₀)) Re ⟪uⱼ, (DM (x₀) v) uⱼ⟫` for any orthonormal eigenbasis
 `(uⱼ)` of `M x₀` ordered as its eigenvalues. -/
 theorem fderiv_spectralFunction_apply (hM : ∀ x, (M x).IsHermitian)
     (hMd : ∀ a b, DifferentiableAt ℝ (fun x ↦ M x a b) x₀)
     {f : (Fin (Fintype.card n) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card n)), ∀ μ, f (μ ∘ σ) = f μ)
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card n)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 (hM x₀).eigenvalues₀] f)
     (hfd : DifferentiableAt ℝ f (hM x₀).eigenvalues₀)
     (u : OrthonormalBasis (Fin (Fintype.card n)) 𝕜 (EuclideanSpace 𝕜 n))
     (hu : ∀ j, M x₀ *ᵥ u j = ((hM x₀).eigenvalues₀ j : 𝕜) • ⇑(u j)) (v : E) :
@@ -308,45 +315,50 @@ theorem eigenvalues₀_conjDiagonalSelfAdjoint {U : Matrix ι ι 𝕜} (hU : U �
     (isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ RCLike.conj_ofReal _)) hU _).trans
     (IsHermitian.eigenvalues₀_diagonal_eq_comp_sortDesc μ _)
 
-/-- **Lewis's theorem**, differentiability (Lewis 1996, Theorem 1.1). For a symmetric function `f`
-on `ℝⁿ`, the spectral function `A ↦ f(λ(A))` on the real vector space of Hermitian matrices is
-differentiable at `A` if and only if `f` is differentiable at the sorted eigenvalue vector
-`λ(A)`. -/
+/-- **Lewis's theorem**, differentiability (Lewis 1996, Theorem 1.1). For a function `f` on `ℝⁿ`
+invariant under permutations of the coordinates near the sorted eigenvalue vector `λ(A)`, the
+spectral function `B ↦ f(λ(B))` on the real vector space of Hermitian matrices is differentiable at
+`A` if and only if `f` is differentiable at `λ(A)`. -/
 theorem differentiableAt_spectralFunction_iff
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
-    (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜))
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 A.property.isHermitian.eigenvalues₀] f) :
     DifferentiableAt ℝ (fun B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
       f B.property.isHermitian.eigenvalues₀) A ↔
       DifferentiableAt ℝ f A.property.isHermitian.eigenvalues₀ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- `f` is the spectral function along the linear map `μ ↦ U diag(μ) U*`, for a unitary `U`
-    -- diagonalizing `A`.
+  · -- Near `λ(A)`, `f` is the spectral function along the linear map `μ ↦ U diag(μ) U*`, for a
+    -- unitary `U` diagonalizing `A`.
     set U : Matrix ι ι 𝕜 := (A.property.isHermitian.eigenvectorUnitary : Matrix ι ι 𝕜)
     set Φ := conjDiagonalSelfAdjoint U
-    have hΦ (μ : Fin (Fintype.card ι) → ℝ) : f (Φ μ).property.isHermitian.eigenvalues₀ = f μ := by
+    have hΦ : f =ᶠ[𝓝 A.property.isHermitian.eigenvalues₀]
+        fun μ ↦ f (Φ μ).property.isHermitian.eigenvalues₀ := by
+      filter_upwards [eventually_all.2 hf] with μ hμ
       rw [eigenvalues₀_conjDiagonalSelfAdjoint
-        A.property.isHermitian.eigenvectorUnitary.property, hf]
+        A.property.isHermitian.eigenvectorUnitary.property, hμ]
     have hΦA : Φ A.property.isHermitian.eigenvalues₀ = A := by
       refine Subtype.ext ?_
       conv_rhs => rw [A.property.isHermitian.spectral_theorem]
       simp [Φ, U, Unitary.conjStarAlgAut_apply,
         A.property.isHermitian.eigenvalues₀_equivOfCardEq_symm, Function.comp_def]
     have hc := (hΦA ▸ h).comp _ (LinearMap.toContinuousLinearMap Φ).differentiableAt
-    simpa [Function.comp_def, hΦ] using hc
+    exact hc.congr_of_eventuallyEq hΦ
   · obtain ⟨u, hu⟩ := A.property.isHermitian.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
     exact (hasFDerivAt_spectralFunction
       (M := fun B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦ (B : Matrix ι ι 𝕜))
       (fun B ↦ B.property.isHermitian)
-      (fun a b ↦ (hasFDerivAt_selfAdjoint_apply a b A).differentiableAt) hf h u hu).differentiableAt
+      (fun a b ↦ (hasFDerivAt_selfAdjoint_apply a b A).differentiableAt)
+      hf h u hu).differentiableAt
 
-/-- **Lewis's theorem**, the gradient formula on Hermitian matrices. If `f` is symmetric and
-differentiable at `λ(A)`, the derivative of the spectral function `B ↦ f(λ(B))` at `A` in the
-direction `H` is `∑ⱼ ∂ⱼ f(λ(A)) Re ⟪uⱼ, H uⱼ⟫` for any orthonormal eigenbasis `(uⱼ)` of `A`
-ordered as its eigenvalues. Equivalently, the gradient is `U diag(∇f(λ(A))) U*` for the unitary
-`U` with columns `uⱼ`. -/
+/-- **Lewis's theorem**, the gradient formula on Hermitian matrices. If `f` is differentiable at
+`λ(A)` and invariant under permutations of the coordinates near it, the derivative of the spectral
+function `B ↦ f(λ(B))` at `A` in the direction `H` is `∑ⱼ ∂ⱼ f(λ(A)) Re ⟪uⱼ, H uⱼ⟫` for any
+orthonormal eigenbasis `(uⱼ)` of `A` ordered as its eigenvalues. Equivalently, the gradient is
+`U diag(∇f(λ(A))) U*` for the unitary `U` with columns `uⱼ`. -/
 theorem fderiv_spectralFunction_selfAdjoint_apply
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
     (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜))
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 A.property.isHermitian.eigenvalues₀] f)
     (hfA : DifferentiableAt ℝ f A.property.isHermitian.eigenvalues₀)
     (u : OrthonormalBasis (Fin (Fintype.card ι)) 𝕜 (EuclideanSpace 𝕜 ι))
     (hu : ∀ j, (A : Matrix ι ι 𝕜) *ᵥ u j = (A.property.isHermitian.eigenvalues₀ j : 𝕜) • ⇑(u j))

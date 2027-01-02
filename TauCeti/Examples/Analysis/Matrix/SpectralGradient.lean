@@ -209,7 +209,8 @@ theorem spectralGradient_geomMean_one_four
       geomMean hT.eigenvalues₀ = 2 := by
   have he : hT.eigenvalues₀ = ![4, 1] := hT.eigenvalues₀_diagonal_two_swap (by norm_num)
   have hG : hT.spectralGradient geomMean = diagonal ![1, 1 / 4] := by
-    rw [hT.spectralGradient_eq_mul_diagonal_mul_star geomMean_comp_perm (one_mem _) ![1, 0] (by
+    rw [hT.spectralGradient_eq_mul_diagonal_mul_star
+      (fun σ ↦ .of_forall (geomMean_comp_perm σ)) (one_mem _) ![1, 0] (by
       rw [he, star_one, Matrix.one_mul, Matrix.mul_one]
       congr 1
       ext i

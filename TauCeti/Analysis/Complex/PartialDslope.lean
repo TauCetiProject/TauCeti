@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Complex.PartialDeriv
-import Mathlib.Analysis.Calculus.Deriv.Pi
-import Mathlib.Analysis.Complex.AbsMax
+import Mathlib.Analysis.Complex.Schwarz
+import TauCeti.Analysis.Calculus.DSlope.Analytic
 import TauCeti.Analysis.Calculus.DSlope.Integral
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IteratedDeriv
@@ -32,14 +32,16 @@ how an entire function is divided by `P(zᵢ)` with a remainder that is a polyno
 first step of Schwarz's lemma for Cartesian products in the transcendence method of Schneider,
 Lang and Baker.
 
-For entire `f` the quotient is again entire. This follows from its integral representation
-`g z = ∫₀¹ ∂ᵢ f (z with zᵢ replaced by ζ + t (zᵢ - ζ)) dt`, an integral of a jointly analytic
-integrand over a compact parameter interval. The quotient is moreover controlled in size and in
-degree:
+For entire `f` in finitely many variables with values in a complete space the quotient is again
+entire, being a coordinate divided difference of an analytic function
+(`TauCeti.analyticAt_dslope_update`). For complete `E` it also has the integral representation
+`g z = ∫₀¹ ∂ᵢ f (z with zᵢ replaced by ζ + t (zᵢ - ζ)) dt`. The quotient is moreover controlled in
+size and in degree:
 
-* if `‖ζ‖ ≤ r < R` and `‖f‖ ≤ M` on the closed polydisc of radius `R`, then `‖f₀‖ ≤ M` and
-  `‖g‖ ≤ 2 M / (R - r)` there: on the circle `|zᵢ| = R` the difference quotient is bounded by
-  `2 M / (R - r)`, and the maximum modulus principle in the variable `zᵢ` extends the bound inside;
+* if `‖ζ‖ ≤ r < R` and `‖f‖ ≤ M` on the closed polydisc of radius `R`, then `‖f₀‖ ≤ M` there, and
+  `‖g z‖ ≤ 2 M / (R - r)` at its points `z` for which `f` is differentiable on the disc of radius
+  `R - r` around `ζ` in the `i`-th variable: inside that disc by the Schwarz lemma, and outside it
+  because the denominator of the difference quotient is at least `R - r`;
 * the partial derivatives `∂ⱼ` with `j ≠ i` commute with `f ↦ f₀` and `f ↦ g`, while `∂ᵢ f₀ = 0`;
   so for `j ≠ i`, if `f` is a polynomial of degree at most `e` in `zⱼ`, in the sense that
   `∂ⱼ^(e+1) f = 0`, so are `f₀` and `g`. Separately, if `∂ᵢ^(e+1) f = 0` then `∂ᵢ^e g = 0`: `g` has
@@ -52,10 +54,12 @@ degree:
 * `TauCeti.partialDslope_comp_update`: `g` only sees `f` on lines parallel to the `i`-th axis.
 * `TauCeti.partialDslope_of_ne`, `TauCeti.partialDslope_of_eq`: the values of `g` off and on the
   hyperplane `zᵢ = ζ`.
-* `TauCeti.eq_partialDslope`: for entire `f`, `g` is the only continuous function with this
-  property.
-* `TauCeti.partialDslope_eq_integral`: the integral representation of `g`.
-* `TauCeti.differentiable_partialDslope`: `g` is entire when `f` is.
+* `TauCeti.eq_partialDslope`: a function with the property of `g` in
+  `TauCeti.add_sub_smul_partialDslope`, continuous along the `i`-th coordinate on the hyperplane
+  `zᵢ = ζ`, is `g`.
+* `TauCeti.partialDslope_eq_integral`: the integral representation of `g`, for complete `E`.
+* `TauCeti.differentiable_partialDslope`: `g` is entire when `f` is, for finite `ι` and complete
+  `E`.
 * `TauCeti.norm_apply_update_le`, `TauCeti.norm_partialDslope_le`: the bounds `‖f₀‖ ≤ M` and
   `‖g‖ ≤ 2 M / (R - r)` on the polydisc of radius `R`.
 * `TauCeti.partialDeriv_partialDslope_of_ne`, `TauCeti.iterate_partialDeriv_partialDslope_of_ne`:
@@ -121,7 +125,8 @@ theorem partialDslope_of_ne (h : z i ≠ ζ) :
 
 /-- On the hyperplane `z i = ζ`, the divided difference of a function differentiable at `z` is
 its partial derivative in the `i`-th variable. -/
-theorem partialDslope_of_eq [Finite ι] (hf : DifferentiableAt ℂ f z) (h : z i = ζ) :
+@[simp]
+theorem partialDslope_of_eq (hf : DifferentiableAt ℂ f z) (h : z i = ζ) :
     partialDslope i f ζ z = partialDeriv i f z := by
   rw [partialDslope_apply, h, dslope_same, ← h, partialDeriv_eq_deriv_update hf]
 
@@ -134,74 +139,49 @@ theorem partialDslope_zero_fun (i : ι) (ζ : ℂ) : partialDslope i (0 : (ι �
     simp
   · simp [partialDslope_of_ne h]
 
-/-- **Uniqueness of the divided difference.** For entire `f`, a continuous function `g` with
-`f z = f (update z i ζ) + (z i - ζ) • g z` for every `z` is the divided difference of `f`. -/
-theorem eq_partialDslope [Finite ι] [CompleteSpace E] {g : (ι → ℂ) → E} (hf : Differentiable ℂ f)
-    (hg : Continuous g) (hfg : ∀ z, f (update z i ζ) + (z i - ζ) • g z = f z) :
+/-- **Uniqueness of the divided difference.** A function `g` with
+`f z = f (update z i ζ) + (z i - ζ) • g z` for every `z`, which is continuous along the `i`-th
+coordinate at the points of the hyperplane `z i = ζ`, is the divided difference of `f`. -/
+theorem eq_partialDslope {g : (ι → ℂ) → E}
+    (hg : ∀ z, z i = ζ → ContinuousAt (fun w ↦ g (update z i w)) ζ)
+    (hfg : ∀ z, f (update z i ζ) + (z i - ζ) • g z = f z) :
     g = partialDslope i f ζ := by
   ext z
-  -- On the line through `z` parallel to the `i`-th axis both functions are continuous and agree
-  -- off `ζ`, hence everywhere.
-  have hline : (fun s ↦ g (update z i s)) = fun s ↦ partialDslope i f ζ (update z i s) := by
-    refine Continuous.ext_on (dense_compl_singleton ζ)
-      (hg.comp (continuous_const.update i continuous_id)) ?_ ?_
-    · simp only [partialDslope_update]
-      exact (continuous_iff_continuousAt.2 fun s ↦
-        (((differentiable_comp_update hf z i).analyticAt s).dslope ζ).continuousAt)
-    · intro s hs
-      have hs : s - ζ ≠ 0 := sub_ne_zero.2 hs
-      have h₁ := hfg (update z i s)
-      have h₂ := add_sub_smul_partialDslope i f ζ (update z i s)
-      simp only [update_self, update_idem] at h₁ h₂
-      exact smul_right_injective E hs (add_left_cancel (h₁.trans h₂.symm))
-  simpa using congrFun hline (z i)
+  rw [partialDslope_apply]
+  exact (eventuallyEq_dslope_update_of_factorization (x := z)
+    (.of_forall hg)
+    (.of_forall fun w ↦ sub_eq_of_eq_add' (hfg w).symm)).eq_of_nhds.symm
 
-/-- **Integral representation of the divided difference.** For an entire `f`,
-`partialDslope i f ζ z = ∫₀¹ ∂ᵢ f (update z i (ζ + t (z i - ζ))) dt`. -/
-theorem partialDslope_eq_integral [Finite ι] [CompleteSpace E] (hf : Differentiable ℂ f)
-    (i : ι) (ζ : ℂ) (z : ι → ℂ) :
+/-- **Integral representation of the divided difference.** For `f` with values in a complete space,
+differentiable at the points `update z i s` with `s` in an open set `U` containing the segment from
+`ζ` to `z i`, `partialDslope i f ζ z = ∫₀¹ ∂ᵢ f (update z i (ζ + t (z i - ζ))) dt`. -/
+theorem partialDslope_eq_integral [CompleteSpace E] (i : ι) (ζ : ℂ) (z : ι → ℂ)
+    {U : Set ℂ} (hU : IsOpen U) (hzU : segment ℝ ζ (z i) ⊆ U)
+    (hf : ∀ s ∈ U, DifferentiableAt ℂ f (update z i s)) :
     partialDslope i f ζ z =
       ∫ t in (0 : ℝ)..1, partialDeriv i f (update z i (ζ + t * (z i - ζ))) := by
-  rw [partialDslope_apply, dslope_eq_integral_deriv isOpen_univ
-    (differentiable_comp_update hf z i).contDiff.contDiffOn (subset_univ _)]
-  congr 1 with t
-  rw [Complex.real_smul, (hasDerivAt_comp_update (hf _)).deriv]
+  have hd : DifferentiableOn ℂ (fun s ↦ f (update z i s)) U := fun s hs ↦
+    (hasDerivAt_comp_update (hf s hs)).differentiableAt.differentiableWithinAt
+  rw [partialDslope_apply, dslope_eq_integral_deriv hU (hd.contDiffOn hU) hzU]
+  refine intervalIntegral.integral_congr fun t ht ↦ ?_
+  rw [uIcc_of_le zero_le_one] at ht
+  have hs : ζ + (t : ℂ) * (z i - ζ) ∈ U := by
+    rw [← Complex.real_smul]
+    exact hzU (segment_eq_image' ℝ ζ (z i) ▸ mem_image_of_mem _ ht)
+  simp only [Complex.real_smul]
+  exact (hasDerivAt_comp_update (hf _ hs)).deriv
 
-/-- **The divided difference of an entire function is entire.** -/
+/-- **The divided difference of an entire function is entire**, for functions of finitely many
+variables with values in a complete space. -/
 theorem differentiable_partialDslope [Finite ι] [CompleteSpace E] (hf : Differentiable ℂ f)
     (i : ι) (ζ : ℂ) : Differentiable ℂ (partialDslope i f ζ) := by
   have := Fintype.ofFinite ι
-  -- The integrand of `TauCeti.partialDslope_eq_integral`, as a function of the point and of a
-  -- complex parameter `w` in place of `t`, is entire, hence analytic.
-  set F : (ι → ℂ) × ℂ → E := fun p ↦ partialDeriv i f (update p.1 i (ζ + p.2 * (p.1 i - ζ)))
-  have hupd : Differentiable ℂ fun p : (ι → ℂ) × ℂ ↦ update p.1 i (ζ + p.2 * (p.1 i - ζ)) := by
-    refine differentiable_pi.2 fun j ↦ ?_
-    by_cases hj : j = i
-    · subst hj
-      simp only [update_self]
-      fun_prop
-    · simp only [update_of_ne hj]
-      fun_prop
-  have hF (p) : AnalyticAt ℂ F p :=
-    ((differentiable_partialDeriv hf i).comp hupd).differentiableOn.analyticAt_of_finiteDimensional
-      Filter.univ_mem
-  -- Parametrize the segment `[0, 1]` by a continuous map of `ℝ` into the closed unit disc.
-  set φ : ℝ → ℂ := fun t ↦ ((projIcc (0 : ℝ) 1 zero_le_one t : ℝ) : ℂ)
-  have hφ : Continuous φ := Complex.continuous_ofReal.comp (continuous_subtypeVal.comp
-    continuous_projIcc)
-  have hφK (t : ℝ) : φ t ∈ closedBall (0 : ℂ) 1 := by
-    have := (projIcc (0 : ℝ) 1 zero_le_one t).property
-    simp only [φ, mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs]
-    exact abs_le.2 ⟨by linarith [this.1], this.2⟩
-  have heq : partialDslope i f ζ = fun q ↦
-      ∫ t, (1 : ℂ) • F (q, φ t) ∂(volume.restrict (Ioc (0 : ℝ) 1)) := by
-    ext q
-    rw [partialDslope_eq_integral hf, intervalIntegral.integral_of_le zero_le_one]
-    refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
-    simp [F, φ, projIcc_of_mem zero_le_one (Ioc_subset_Icc_self ht)]
-  rw [heq]
-  exact fun q ↦ (analyticAt_integral_smul (isCompact_closedBall 0 1) hφ hφK (fun _ _ ↦ hF _)
-    (integrable_const 1)).differentiableAt
+  have ha (x : ι → ℂ) : AnalyticAt ℂ f x :=
+    hf.differentiableOn.analyticAt_of_finiteDimensional Filter.univ_mem
+  have hg : partialDslope i f ζ = fun z ↦ dslope (fun s ↦ f (update z i s)) ζ (z i) :=
+    funext (partialDslope_apply i f ζ)
+  rw [hg]
+  exact fun x ↦ (analyticAt_dslope_update i ζ (ha x) (ha _)).differentiableAt
 
 /-! ### Size on polydiscs -/
 
@@ -216,37 +196,35 @@ theorem norm_apply_update_le (hζ : ‖ζ‖ ≤ R) (hM : ∀ w : ι → ℂ, �
     (hz : ‖z‖ ≤ R) : ‖f (update z i ζ)‖ ≤ M :=
   hM _ (Pi.norm_update_le hz hζ)
 
-/-- **Size of the divided difference.** If `f` is entire, `‖ζ‖ ≤ r < R` and `‖f‖ ≤ M` on the
-closed polydisc of radius `R`, then `‖partialDslope i f ζ‖ ≤ 2 M / (R - r)` on that polydisc. -/
-theorem norm_partialDslope_le [CompleteSpace E] (hf : Differentiable ℂ f) (hζ : ‖ζ‖ ≤ r)
-    (hrR : r < R) (hM : ∀ w : ι → ℂ, ‖w‖ ≤ R → ‖f w‖ ≤ M) (hz : ‖z‖ ≤ R) :
+/-- **Size of the divided difference.** If `‖ζ‖ ≤ r < R`, `‖f‖ ≤ M` on the closed polydisc of
+radius `R` and `f` is differentiable along the line through `z` parallel to the `i`-th axis on the
+disc of radius `R - r` around `ζ`, then `‖partialDslope i f ζ z‖ ≤ 2 M / (R - r)` for `z` in that
+polydisc. -/
+theorem norm_partialDslope_le (hf : DifferentiableOn ℂ (fun s ↦ f (update z i s)) (ball ζ (R - r)))
+    (hζ : ‖ζ‖ ≤ r) (hrR : r < R) (hM : ∀ w : ι → ℂ, ‖w‖ ≤ R → ‖f w‖ ≤ M) (hz : ‖z‖ ≤ R) :
     ‖partialDslope i f ζ z‖ ≤ 2 * M / (R - r) := by
-  have hR : 0 < R := (norm_nonneg ζ).trans_lt (hζ.trans_lt hrR)
-  -- By the maximum modulus principle in the `i`-th variable, it suffices to bound the difference
-  -- quotient on the circle `|s| = R`, where `|s - ζ| ≥ R - r`.
-  have hg := differentiable_comp_update (differentiable_partialDslope hf i ζ) z i
-  have hzi : z i ∈ closure (ball (0 : ℂ) R) := by
-    rw [closure_ball 0 hR.ne', mem_closedBall_zero_iff]
-    exact (norm_le_pi_norm z i).trans hz
-  have key := Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hg.diffContOnCl
-    (C := 2 * M / (R - r)) ?_ hzi
-  · simpa using key
-  intro s hs
-  rw [frontier_ball 0 hR.ne', mem_sphere_zero_iff_norm] at hs
-  have hsζ : R - r ≤ ‖s - ζ‖ := by
-    linarith [norm_sub_norm_le s ζ]
-  have hne : s ≠ ζ := fun h ↦ by
-    rw [h, sub_self, norm_zero] at hsζ
+  have hζR := hζ.trans hrR.le
+  -- The numerator of the difference quotient is at most `M + M = 2 M`.
+  have hnum {s : ℂ} (hs : ‖s‖ ≤ R) : ‖f (update z i s) - f (update z i ζ)‖ ≤ 2 * M := by
+    linarith [norm_sub_le (f (update z i s)) (f (update z i ζ)),
+      hM _ (Pi.norm_update_le (i := i) hz hs), norm_apply_update_le (i := i) hζR hM hz]
+  rw [partialDslope_apply]
+  by_cases hzi : z i ∈ ball ζ (R - r)
+  · -- Inside the disc, apply the Schwarz lemma.
+    refine Complex.norm_dslope_le_div_of_mapsTo_ball hf (fun s hs ↦ ?_) hzi
+    rw [mem_closedBall_iff_norm]
+    refine hnum ?_
+    rw [mem_ball_iff_norm] at hs
+    linarith [norm_le_norm_add_norm_sub' s ζ]
+  -- Outside it, the denominator of the difference quotient is at least `R - r`.
+  rw [mem_ball_iff_norm, not_lt] at hzi
+  have hne : z i ≠ ζ := fun h ↦ by
+    rw [h, sub_self, norm_zero] at hzi
     linarith
-  rw [partialDslope_update, dslope_of_ne _ hne, slope_def_module, norm_smul, norm_inv,
-    inv_mul_eq_div]
-  have hf₁ := hM _ (Pi.norm_update_le (i := i) hz hs.le)
-  have hf₂ := norm_apply_update_le (i := i) (hζ.trans hrR.le) hM hz
-  -- The numerator is at most `M + M = 2 M` and the denominator at least `R - r > 0`.
-  have hnum : ‖f (update z i s) - f (update z i ζ)‖ ≤ 2 * M := by
-    linarith [norm_sub_le (f (update z i s)) (f (update z i ζ))]
-  have hM0 : 0 ≤ 2 * M := (norm_nonneg _).trans hnum
-  exact div_le_div₀ hM0 hnum (sub_pos.2 hrR) hsζ
+  rw [dslope_of_ne _ hne, slope_def_module, norm_smul, norm_inv, inv_mul_eq_div, update_eq_self]
+  have h := hnum ((norm_le_pi_norm z i).trans hz)
+  rw [update_eq_self] at h
+  exact div_le_div₀ ((norm_nonneg _).trans h) h (sub_pos.2 hrR) hzi
 
 end Bounds
 
@@ -308,7 +286,9 @@ theorem iterate_partialDeriv_partialDslope_eq_zero (hf : Differentiable ℂ f) {
   rw [Pi.zero_apply, ← hline]
   simp only [partialDslope_update]
   refine congrFun
-    (Differentiable.iteratedDeriv_dslope_eq_zero (differentiable_comp_update hf z i) ?_ ζ) (z i)
+    (Differentiable.iteratedDeriv_dslope_eq_zero
+      (differentiable_comp_update z i hf.differentiableOn)
+      ?_ ζ) (z i)
   rw [iteratedDeriv_comp_update hf, he]
   funext _
   simp

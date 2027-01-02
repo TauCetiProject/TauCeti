@@ -140,7 +140,7 @@ private theorem fderiv_admissibleSpectralFunction_rankOne_pos
       rw [hlocal.fderiv_eq]
       exact hf.fderiv_single_pos hA i)
   rw [Matrix.fderiv_spectralFunction_selfAdjoint_apply_eq_re_trace
-    hf.indicator_apply_comp_perm A hd]
+    A (fun σ ↦ .of_forall (hf.indicator_apply_comp_perm σ)) hd]
   simp only [Matrix.mul_vecMulVec, Matrix.trace_vecMulVec]
   rw [dotProduct_comm]
   exact hpos.re_dotProduct_pos hv

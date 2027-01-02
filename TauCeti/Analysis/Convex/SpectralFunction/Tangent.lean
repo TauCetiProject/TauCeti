@@ -15,22 +15,23 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 /-!
 # The tangent inequality for concave spectral functions
 
-Let `Γ ⊆ ℝⁿ` be invariant under permutations of the coordinates and let `f : ℝⁿ → ℝ` be symmetric
-on all of `ℝⁿ` and concave on `Γ`. The spectral function `F_f(A) = f(λ(A))` on Hermitian
+Let `Γ ⊆ ℝⁿ` be invariant under permutations of the coordinates and let `f : ℝⁿ → ℝ` be concave
+on `Γ`. If `f` is also symmetric on `Γ`, the spectral function `F_f(A) = f(λ(A))` on Hermitian
 matrices, with `λ(A)` the decreasingly sorted eigenvalue vector, is concave on the matrices with
 `λ(A) ∈ Γ` (`Matrix.concaveOn_spectralFunction`). This file proves the first-order form of that
-concavity: where `f` is differentiable at `λ(S)`, the spectral function lies below its tangent at
-`S`,
+concavity, for which `f` need only be symmetric near `λ(S)`: where `f` is differentiable at `λ(S)`,
+the spectral function lies below its tangent at `S`,
 
 `F_f(T) - F_f(S) ≤ DF_f(S)(T - S)`
 
 (`Matrix.sub_le_fderiv_spectralFunction`).
 
-The proof follows Spruck. Comparing `f(μ)` with `f` at the transposition of two coordinates shows
-that `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)` whenever `μⱼ < μᵢ` (`ConcaveOn.fderiv_apply_single_le_of_lt`, in
-`TauCeti.Analysis.Convex.Symmetric`), so the partial derivatives `wⱼ = ∂ⱼ f(λ(S))` are
-nondecreasing in `j` (`ConcaveOn.monotone_fderiv_apply_single`). By Lewis's theorem,
-`DF_f(S)(T - S) = ∑ⱼ wⱼ Re ⟪uⱼ, (T - S) uⱼ⟫` for an orthonormal eigenbasis `(uⱼ)` of `S`, which is
+The proof follows Spruck. Comparing `f(μ)`, for `μ = λ(S)`, with `f` at the transposition of two
+coordinates shows that `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)` whenever `μⱼ < μᵢ`
+(`ConcaveOn.fderiv_apply_single_le_of_lt`, in `TauCeti.Analysis.Convex.Symmetric`), so the partial
+derivatives `wⱼ = ∂ⱼ f(λ(S))` are nondecreasing in `j` (`ConcaveOn.monotone_fderiv_apply_single`).
+By Lewis's theorem, `DF_f(S)(T - S) = ∑ⱼ wⱼ Re ⟪uⱼ, (T - S) uⱼ⟫` for an orthonormal eigenbasis
+`(uⱼ)` of `S`, which is
 `∑ⱼ wⱼ Re ⟪uⱼ, T uⱼ⟫ - ∑ⱼ wⱼ λⱼ(S)`. Since `w` is nondecreasing, the diagonal bound of the
 Schur–Horn theorem (`LinearMap.IsSymmetric.sum_mul_re_inner_apply_self_le_sum_mul_eigenvalues`,
 applied to `-w`) gives `∑ⱼ wⱼ λⱼ(T) ≤ ∑ⱼ wⱼ Re ⟪uⱼ, T uⱼ⟫`, so
@@ -50,7 +51,7 @@ applied to `-w`) gives `∑ⱼ wⱼ λⱼ(T) ≤ ∑ⱼ wⱼ Re ⟪uⱼ, T uⱼ�
 public section
 
 open Finset TauCeti
-open scoped InnerProductSpace
+open scoped InnerProductSpace Topology
 
 namespace Matrix
 
@@ -58,16 +59,16 @@ variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
 /-- **The tangent inequality for concave spectral functions** (Spruck 2005, proof of
 Theorem 1.4). Let `Γ ⊆ ℝⁿ`, for `n` the size of the matrices, be invariant under permutations of
-the coordinates, and let `f` be symmetric on all of `ℝⁿ` and concave on `Γ`. If `S` and `T` are
-Hermitian matrices with `λ(S), λ(T) ∈ Γ` and `f` is differentiable at `λ(S)`, then the spectral
-function `F_f(A) = f(λ(A))` satisfies `F_f(T) - F_f(S) ≤ DF_f(S)(T - S)`. Symmetry of `f` off `Γ`
-is needed: it is the hypothesis of Lewis's derivative formula, and without it `F_f` may fail to be
-differentiable at `S`. -/
+the coordinates, and let `f` be concave on `Γ`. If `S` and `T` are Hermitian matrices with
+`λ(S), λ(T) ∈ Γ` and `f` is symmetric near `λ(S)` and differentiable at `λ(S)`, then the spectral
+function `F_f(A) = f(λ(A))` satisfies `F_f(T) - F_f(S) ≤ DF_f(S)(T - S)`. Symmetry near `λ(S)`
+follows from symmetry on `Γ` if `Γ` is a neighbourhood of `λ(S)`. -/
 theorem sub_le_fderiv_spectralFunction {Γ : Set (Fin (Fintype.card ι) → ℝ)}
     (hΓσ : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ ∈ Γ, μ ∘ σ ∈ Γ)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hfσ : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ)
     (hf : ConcaveOn ℝ Γ f) {S T : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
+    (hfσ : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 S.property.isHermitian.eigenvalues₀] f)
     (hSΓ : S.property.isHermitian.eigenvalues₀ ∈ Γ) (hTΓ : T.property.isHermitian.eigenvalues₀ ∈ Γ)
     (hd : DifferentiableAt ℝ f S.property.isHermitian.eigenvalues₀) :
     f T.property.isHermitian.eigenvalues₀ - f S.property.isHermitian.eigenvalues₀ ≤
@@ -77,7 +78,7 @@ theorem sub_le_fderiv_spectralFunction {Γ : Set (Fin (Fintype.card ι) → ℝ)
   set hT : (T : Matrix ι ι 𝕜).IsHermitian := T.property.isHermitian
   set w : Fin (Fintype.card ι) → ℝ := fun k ↦ fderiv ℝ f hS.eigenvalues₀ (Pi.single k 1)
   obtain ⟨u, hu⟩ := hS.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  rw [fderiv_spectralFunction_selfAdjoint_apply hfσ S hd u hu]
+  rw [fderiv_spectralFunction_selfAdjoint_apply S hfσ hd u hu]
   -- The diagonal entries of `T - S` in the eigenbasis of `S`.
   have hdiag (k : Fin (Fintype.card ι)) :
       RCLike.re (star ⇑(u k) ⬝ᵥ (((T - S : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
