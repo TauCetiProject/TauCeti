@@ -16,9 +16,10 @@ import TauCeti.Algebra.Homology.Linear
 Let `f : R →+* k` be a homomorphism of commutative rings and write `G` for restriction of scalars
 `ModuleCat k ⥤ ModuleCat R` along `f`. Given a map `c : T ⟶ G k` from an `R`-module `T`, singular
 chains over `R` with coefficients in `T` map to singular chains over `k`
-(`TopCat.restrictScalarsChainMap`, `TopCat.restrictScalarsHomologyMap`). Dually, a `k`-valued
-cochain `φ` over `k` restricts to a cochain over `R` with values in `G k`, `σ ⊗ t ↦ φ(σ) c t`
-(`TopCat.restrictScalarsCochainMap`). On cohomology this gives
+(`SSet.restrictScalarsChainMap` for the singular simplicial set, and
+`TopCat.restrictScalarsHomologyMap`). Dually, a `k`-valued cochain `φ` over `k` restricts to a
+cochain over `R` with values in `G k`, `σ ⊗ t ↦ φ(σ) c t` (`TopCat.restrictScalarsCochainMap`).
+On cohomology this gives
 
 `TopCat.restrictScalarsCohomologyMap : G Hᵖ(X; k) ⟶ Hᵖ(X; T, G k)`,
 
@@ -86,14 +87,15 @@ variable (X : TopCat.{w}) {R k : Type w} [CommRing R] [CommRing k] (f : R →+* 
 /-! ### Cochains and cohomology -/
 
 /-- The cochain map restricting a `k`-valued cochain over `k` to a cochain over `R` with
-coefficients in `T`: it precomposes with `TopCat.restrictScalarsChainMap`. -/
+coefficients in `T`: it precomposes with `SSet.restrictScalarsChainMap`. -/
 def restrictScalarsCochainMap :
     ((ModuleCat.restrictScalars f).mapHomologicalComplex _).obj
         (X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))) ⟶
       X.singularCochainComplex T R ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) where
   f p := ModuleCat.ofHom (X := (ModuleCat.restrictScalars f).obj
       ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).X p))
-    { toFun φ := (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ
+    { toFun φ :=
+        ((toSSet.obj X).restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ
       -- `G.map` is the identity on elements, so both laws hold pointwise by definition.
       map_add' φ ψ := by
         ext x
@@ -106,9 +108,9 @@ def restrictScalarsCochainMap :
     -- Both sides are the cochain `d ≫ θ ≫ G φ`, read through the definitional unfolding of the
     -- differentials of the two Hom complexes.
     have key (φ' : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X i ⟶ 𝟙_ _) :
-        ((toSSet.obj X).chainComplex T).d j i ≫ (X.restrictScalarsChainMap f c).f i ≫
+        ((toSSet.obj X).chainComplex T).d j i ≫ ((toSSet.obj X).restrictScalarsChainMap f c).f i ≫
             (ModuleCat.restrictScalars f).map φ' =
-          (X.restrictScalarsChainMap f c).f j ≫ (ModuleCat.restrictScalars f).map
+          ((toSSet.obj X).restrictScalarsChainMap f c).f j ≫ (ModuleCat.restrictScalars f).map
             (((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).d j i ≫ φ') := by
       rw [Functor.map_comp, ← Category.assoc, ← Category.assoc,
         ← HomologicalComplex.Hom.comm, Functor.mapHomologicalComplex_obj_d]
@@ -118,7 +120,7 @@ def restrictScalarsCochainMap :
 lemma restrictScalarsCochainMap_f_apply (p : ℕ)
     (φ : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ (ModuleCat.{w} k)) :
     (X.restrictScalarsCochainMap f c).f p φ =
-      (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ :=
+      ((toSSet.obj X).restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ :=
   (rfl)
 
 /-- The comparison `G Hᵖ(X; k) ⟶ Hᵖ(X; T, G k)`: the identification of the restriction of the
@@ -157,7 +159,7 @@ lemma iCycles_cyclesMap_restrictScalarsCochainMap (p : ℕ)
         ((((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).sc
           p).mapCyclesIso
           (ModuleCat.restrictScalars f)).inv φ)) =
-      (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map
+      ((toSSet.obj X).restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map
         ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).iCycles p
           φ) := by
   have h₁ := ConcreteCategory.congr_hom (cyclesMap_i (X.restrictScalarsCochainMap f c) p)
@@ -185,12 +187,14 @@ lemma restrictScalarsCochainMap_naturality {Y : TopCat.{w}} (g : X ⟶ Y) :
   -- `singularCochainComplexMap_f_apply`); `key` states this with `φ` read as a morphism
   -- `C_p(Y; k) ⟶ k` rather than as an element of the cochain module.
   have key (φ' : ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ _) :
-      (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map
+      ((toSSet.obj X).restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map
           ((SSet.chainComplexMap (toSSet.map g) (𝟙_ (ModuleCat.{w} k))).f p ≫ φ') =
-        (SSet.chainComplexMap (toSSet.map g) T).f p ≫ (Y.restrictScalarsChainMap f c).f p ≫
-          (ModuleCat.restrictScalars f).map φ' := by
-    rw [Functor.map_comp, ← HomologicalComplex.comp_f_assoc, restrictScalarsChainMap_naturality,
-      HomologicalComplex.comp_f_assoc, Functor.mapHomologicalComplex_map_f]
+        (SSet.chainComplexMap (toSSet.map g) T).f p ≫
+          ((toSSet.obj Y).restrictScalarsChainMap f c).f p ≫
+            (ModuleCat.restrictScalars f).map φ' := by
+    rw [Functor.map_comp, ← HomologicalComplex.comp_f_assoc,
+      SSet.restrictScalarsChainMap_naturality, HomologicalComplex.comp_f_assoc,
+      Functor.mapHomologicalComplex_map_f]
   exact key φ
 
 variable {X} in
@@ -223,8 +227,10 @@ lemma map_smul_id_comp_restrictScalarsCochainMap (r : k) :
   -- As in `restrictScalarsCochainMap_naturality`, `key` states the equation with `φ` read as a
   -- morphism `C_p(X; k) ⟶ k` rather than as an element of the cochain module.
   have key (φ' : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ _) :
-      (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map (r • φ') =
-        ((X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ') ≫
+      ((toSSet.obj X).restrictScalarsChainMap f c).f p ≫
+          (ModuleCat.restrictScalars f).map (r • φ') =
+        (((toSSet.obj X).restrictScalarsChainMap f c).f p ≫
+            (ModuleCat.restrictScalars f).map φ') ≫
           (ModuleCat.restrictScalars f).map (r • 𝟙 (𝟙_ (ModuleCat.{w} k))) := by
     rw [Category.assoc, ← Functor.map_comp, Linear.comp_smul, Category.comp_id]
   exact (key φ).trans
@@ -261,21 +267,21 @@ of a chain with a cochain `φ` over `k` is the chain comparison of the cap produ
 chain with the restriction `f^* φ` of `φ`. -/
 lemma restrictScalarsChainMap_f_comp_map_capChain (p q n : ℕ) (h : p + q = n)
     (φ : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ (ModuleCat.{w} k)) :
-    (X.restrictScalarsChainMap f c).f n ≫
+    ((toSSet.obj X).restrictScalarsChainMap f c).f n ≫
       (ModuleCat.restrictScalars f).map
         (TauCeti.ChainComplex.capChain k (X.alexanderWhitneyDiagonal (λ_ _).inv)
           ((toSSet.obj X).chainComplexPairing (λ_ _).hom) p q n h φ) =
     TauCeti.ChainComplex.capChain R (X.alexanderWhitneyDiagonal (ρ_ T).inv)
         ((toSSet.obj X).chainComplexPairing
           (ρ_ ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).hom) p q n h
-        ((X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ) ≫
-      (X.restrictScalarsChainMap f (𝟙 _)).f q := by
+        (((toSSet.obj X).restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ) ≫
+      ((toSSet.obj X).restrictScalarsChainMap f (𝟙 _)).f q := by
   refine SSet.chainComplex_hom_ext (fun σ ↦ ?_)
-  rw [ιChainComplex_restrictScalarsChainMap_f_assoc, ← Functor.map_comp,
+  rw [SSet.ιChainComplex_restrictScalarsChainMap_f_assoc, ← Functor.map_comp,
     ιChainComplex_capChain_alexanderWhitneyDiagonal,
     reassoc_of% (ιChainComplex_capChain_alexanderWhitneyDiagonal (k := R) X (ρ_ T).inv
       (ρ_ ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).hom p q n h
-      ((X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ) σ)]
+      (((toSSet.obj X).restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ) σ)]
   -- On both sides the coefficient of the front face acts on the coefficient of the simplex
   -- through a unitor of the unit, which cancels.
   rw [unitors_inv_equal, unitors_equal, ← rightUnitor_inv_naturality_assoc, Iso.inv_hom_id_assoc,
@@ -284,45 +290,31 @@ lemma restrictScalarsChainMap_f_comp_map_capChain (p q n : ℕ) (h : p + q = n)
 
 /-- The chain-level compatibility on cycles: capping the comparison of a cycle with a cocycle `φ`
 is the comparison of the cap product with the restricted cocycle `w`. -/
-private lemma cyclesMap_restrictScalarsChainMap_comp_map_capCycles (p q n : ℕ) (h : p + q = n)
+private lemma restrictScalarsCyclesMap_comp_map_capCycles (p q n : ℕ) (h : p + q = n)
     (φ : (X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).cycles p)
     (w : (X.singularCochainComplex T R ((ModuleCat.restrictScalars f).obj
       (𝟙_ (ModuleCat.{w} k)))).cycles p)
     (hw : (X.singularCochainComplex T R ((ModuleCat.restrictScalars f).obj
           (𝟙_ (ModuleCat.{w} k)))).iCycles p w =
-        (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map
+        ((toSSet.obj X).restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map
           ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).iCycles p
             φ)) :
-    cyclesMap (X.restrictScalarsChainMap f c) n ≫
-      ((((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).sc n).mapCyclesIso
-          (ModuleCat.restrictScalars f)).hom ≫
-        (ModuleCat.restrictScalars f).map (TauCeti.ChainComplex.capCycles k
-          (X.alexanderWhitneyDiagonal (λ_ (𝟙_ (ModuleCat.{w} k))).inv)
-          ((toSSet.obj X).chainComplexPairing (λ_ (𝟙_ (ModuleCat.{w} k))).hom) p q n h φ) =
+    (toSSet.obj X).restrictScalarsCyclesMap f c n ≫
+      (ModuleCat.restrictScalars f).map (TauCeti.ChainComplex.capCycles k
+        (X.alexanderWhitneyDiagonal (λ_ (𝟙_ (ModuleCat.{w} k))).inv)
+        ((toSSet.obj X).chainComplexPairing (λ_ (𝟙_ (ModuleCat.{w} k))).hom) p q n h φ) =
       TauCeti.ChainComplex.capCycles R (X.alexanderWhitneyDiagonal (ρ_ T).inv)
           ((toSSet.obj X).chainComplexPairing
             (ρ_ ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).hom) p q n h w ≫
-        cyclesMap (X.restrictScalarsChainMap f (𝟙 _)) q ≫
-          ((((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).sc q).mapCyclesIso
-            (ModuleCat.restrictScalars f)).hom := by
+        (toSSet.obj X).restrictScalarsCyclesMap f (𝟙 _) q := by
   refine (cancel_mono ((ModuleCat.restrictScalars f).map
     (((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).iCycles q))).1 ?_
-  have hc (i : ℕ) : ((((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).sc i).mapCyclesIso
-        (ModuleCat.restrictScalars f)).hom ≫ (ModuleCat.restrictScalars f).map
-        (((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).iCycles i) =
-      (((ModuleCat.restrictScalars f).mapHomologicalComplex _).obj
-        ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))).iCycles i :=
-    ShortComplex.mapCyclesIso_hom_iCycles _ _
   simp only [Category.assoc, ← Functor.map_comp, TauCeti.ChainComplex.capCycles_i]
-  rw [Functor.map_comp, reassoc_of% hc, hc]
+  rw [Functor.map_comp, SSet.restrictScalarsCyclesMap_comp_map_iCycles_assoc,
+    SSet.restrictScalarsCyclesMap_comp_map_iCycles]
   -- Both sides are now cap products of chains, compared by
   -- `TopCat.restrictScalarsChainMap_f_comp_map_capChain`.
-  refine (cyclesMap_i_assoc _ n _).trans <| (congrArg (_ ≫ ·)
-    (X.restrictScalarsChainMap_f_comp_map_capChain f c p q n h _)).trans <| Eq.symm ?_
-  refine (congrArg (_ ≫ ·) (cyclesMap_i _ q)).trans <| (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _) (TauCeti.ChainComplex.capCycles_i _ _ _ _ _ _ _)).trans <|
-    (Category.assoc _ _ _).trans ?_
-  rw [hw]
+  rw [restrictScalarsChainMap_f_comp_map_capChain, TauCeti.ChainComplex.capCycles_i_assoc, hw]
 
 /-- **The cap product under a change of coefficient ring**, `f_*(x) ⌢ α = f_*(x ⌢ f^*α)`: for a
 class `x ∈ Hₙ(X; T)` and `α ∈ Hᵖ(X; k)`, capping the comparison of `x` in `Hₙ(X; k)` with `α`,
@@ -347,23 +339,24 @@ theorem restrictScalarsHomologyMap_comp_map_singularCap (p q n : ℕ) (h : p + q
       (X.singularCochainComplex T R ((ModuleCat.restrictScalars f).obj
           (𝟙_ (ModuleCat.{w} k)))).homologyπ p w :=
     ConcreteCategory.congr_hom (X.map_homologyπ_restrictScalarsCohomologyMap f c p) φ
-  rw [hT]
+  rw [hT, restrictScalarsHomologyMap_eq_toSSet, restrictScalarsHomologyMap_eq_toSSet]
   refine (cancel_epi (((toSSet.obj X).chainComplex T).homologyπ n)).1 ?_
   have hk := singularCap_homologyπ X k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
     (λ_ (𝟙_ (ModuleCat.{w} k))).hom p q n h φ
   have hR := singularCap_homologyπ X R (ρ_ T).inv
     (ρ_ ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).hom p q n h w
-  have hkey := X.cyclesMap_restrictScalarsChainMap_comp_map_capCycles f c p q n h φ w
+  have hkey := X.restrictScalarsCyclesMap_comp_map_capCycles f c p q n h φ w
     (X.iCycles_cyclesMap_restrictScalarsCochainMap f c p φ)
   -- The class maps land in `homology` of the chain complexes, while `singularCap` and the
   -- comparisons are stated on `singularHomologyFunctor`; the two agree only after unfolding, so
   -- `rw` cannot cross the composites and the squares are pasted as terms.
-  exact (X.homologyπ_restrictScalarsHomologyMap_assoc f c n _).trans <|
-    (congrArg (_ ≫ _ ≫ ·) (((ModuleCat.restrictScalars f).map_comp _ _).symm.trans <|
+  exact ((toSSet.obj X).homologyπ_restrictScalarsHomologyMap_assoc f c n _).trans <|
+    (congrArg (_ ≫ ·) (((ModuleCat.restrictScalars f).map_comp _ _).symm.trans <|
       (congrArg (ModuleCat.restrictScalars f).map hk).trans
         ((ModuleCat.restrictScalars f).map_comp _ _))).trans <|
     ((reassoc_of% hkey) _).trans <|
-    (congrArg (_ ≫ ·) (X.homologyπ_restrictScalarsHomologyMap f (𝟙 _) q).symm).trans <|
+    (congrArg (_ ≫ ·)
+      ((toSSet.obj X).homologyπ_restrictScalarsHomologyMap f (𝟙 _) q).symm).trans <|
     (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) hR.symm).trans <| Category.assoc _ _ _
 
 /-! ### The comparison for `ULift R` -/
@@ -374,12 +367,12 @@ simplex `σ` with coefficient `⟨1⟩`. -/
 lemma restrictScalarsChainMap_uliftUnit_comp_map_apply {p : ℕ}
     (φ : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ (ModuleCat.{w} k))
     (σ : (toSSet.obj X) _⦋p⦌) :
-    ((X.restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
+    (((toSSet.obj X).restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
         (ModuleCat.restrictScalars f).map φ)
         ((toSSet.obj X).ιChainComplex (R := ModuleCat.of R (ULift.{w} R)) σ ⟨1⟩) =
       φ ((toSSet.obj X).ιChainComplex (R := 𝟙_ (ModuleCat.{w} k)) σ 1) := by
   refine (ConcreteCategory.comp_apply _ _ _).symm.trans
-    ((ConcreteCategory.congr_hom (X.ιChainComplex_restrictScalarsChainMap_f_assoc f
+    ((ConcreteCategory.congr_hom ((toSSet.obj X).ιChainComplex_restrictScalarsChainMap_f_assoc f
       (ModuleCat.uliftUnitToRestrictScalars f) σ ((ModuleCat.restrictScalars f).map φ)) ⟨1⟩).trans
         ?_)
   -- `G.map` is the identity on elements, and the unit map sends `⟨1⟩` to `f 1 = 1`.
@@ -394,7 +387,7 @@ theorem bijective_restrictScalarsCochainMap_f (p : ℕ) :
       ((X.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p) := by
   have key : Function.Bijective fun φ : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶
       𝟙_ (ModuleCat.{w} k) ↦
-        (X.restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
+        ((toSSet.obj X).restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
           (ModuleCat.restrictScalars f).map φ := by
     refine ⟨fun φ φ' hφ ↦ ?_, fun χ ↦ ?_⟩
     · apply (TauCeti.cochainValuesEquiv k (𝟙_ (ModuleCat.{w} k)) (toSSet.obj X) p).injective
@@ -407,7 +400,7 @@ theorem bijective_restrictScalarsCochainMap_f (p : ℕ) :
     · refine ⟨(TauCeti.cochainValuesEquiv k (𝟙_ (ModuleCat.{w} k)) (toSSet.obj X) p).symm
         fun σ ↦ χ ((toSSet.obj X).ιChainComplex (R := ModuleCat.of R (ULift.{w} R)) σ ⟨1⟩), ?_⟩
       refine SSet.chainComplex_hom_ext (fun σ ↦ ?_)
-      rw [ιChainComplex_restrictScalarsChainMap_f_assoc, ← Functor.map_comp]
+      rw [SSet.ιChainComplex_restrictScalarsChainMap_f_assoc, ← Functor.map_comp]
       refine ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_)
       have hm : m = m.down • (⟨1⟩ : ULift.{w} R) := ULift.ext (by simp)
       rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply]
@@ -420,8 +413,9 @@ theorem bijective_restrictScalarsCochainMap_f (p : ℕ) :
   -- The cochain comparison precomposes with the chain comparison; `key` states this with the
   -- source read as the morphisms `C_p(X; k) ⟶ k` rather than as the cochain module.
   rw [show ⇑((X.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p) =
-      fun φ ↦ (X.restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
-        (ModuleCat.restrictScalars f).map φ from
+      fun φ ↦
+        ((toSSet.obj X).restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
+          (ModuleCat.restrictScalars f).map φ from
     funext (X.restrictScalarsCochainMap_f_apply f _ p)]
   exact key
 

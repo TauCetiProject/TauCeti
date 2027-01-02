@@ -138,7 +138,7 @@ private theorem cochainValuesEquiv_eq_of_restrictScalars_eq {p : ℕ}
     (h : (((SSet.chainComplexFunctor (ModuleCat.{w} R)).map (ModuleCat.ofHom
           (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap)).app (toSSet.obj X)).f p ≫
         (α ≫ ModuleCat.unitToRestrictScalars f) =
-      (X.restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
+      ((toSSet.obj X).restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
         (ModuleCat.restrictScalars f).map β) (σ : (toSSet.obj X) _⦋p⦌) :
     TauCeti.cochainValuesEquiv k (𝟙_ (ModuleCat.{w} k)) (toSSet.obj X) p β σ =
       f (TauCeti.cochainValuesEquiv R (𝟙_ (ModuleCat.{w} R)) (toSSet.obj X) p α σ) := by

@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Integral
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.RestrictScalars
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
 # Integration over smooth singular chains
@@ -25,7 +27,9 @@ chain complex of `smoothSingularSubcomplex`. The comparison uses the existing
 `SSet.chainsLinearEquivFinsupp`, so integration uses the canonical chain complex, including its
 induced maps. Its value on a simplex with coefficient `a` is `a • σ.integral φ`. Transporting the
 simplex values of the integration cochain over `R` to an integral cochain gives the integral
-integration cochain (`TauCeti.cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain`).
+integration cochain (`TauCeti.cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain`), and
+integrating over an integral chain with its coefficients cast to `R` is integrating over the
+integral chain (`TauCeti.integrationCochain_restrictScalarsChainMap_f`).
 With real coefficients this is the chain pairing used to construct the de Rham comparison; with
 integer coefficients it gives the periods of closed forms on integral smooth singular homology.
 Stokes supplies the remaining compatibility with differentials needed for a cochain map. The
@@ -207,6 +211,35 @@ theorem cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain (φ : Roug
   funext σ
   rw [LinearEquiv.apply_symm_apply, cochainValuesEquiv_apply, cochainValuesEquiv_apply,
     integrationCochain_ιChainComplex, integrationCochain_ιChainComplex, one_smul, one_smul]
+
+/-- Integrating a form over a smooth integral chain with its coefficients cast to `R` is
+integrating it over the integral chain. -/
+theorem integrationCochain_restrictScalarsChainMap_f (φ : RoughForm I M F p)
+    (x : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).X p) :
+    (integrationCochain (R := R) φ).hom
+        (((smoothSingularSubcomplex I M : SSet).restrictScalarsChainMap (Int.castRingHom R)
+          (ModuleCat.unitToRestrictScalars (Int.castRingHom R))).f p x) =
+      (integrationCochain (R := ℤ) φ).hom x := by
+  obtain ⟨f, rfl⟩ :=
+    ((smoothSingularSubcomplex I M : SSet).chainsLinearEquivFinsupp ℤ p).symm.surjective x
+  induction f using Finsupp.induction_linear with
+  -- In the first two cases, `exact` reads the zero and the sum of the restriction of scalars of the
+  -- chains over `R` as those of the chains over `R`, which are the same by definition; `rw` does
+  -- not see this, as the two modules have different types.
+  | zero =>
+    rw [map_zero, map_zero, map_zero]
+    exact map_zero (integrationCochain (R := R) φ).hom
+  | add f g hf hg =>
+    rw [map_add, map_add, map_add, ← hf, ← hg]
+    exact map_add (integrationCochain (R := R) φ).hom _ _
+  | single σ v =>
+    rw [SSet.chainsLinearEquivFinsupp_symm_single, ← ConcreteCategory.comp_apply,
+      SSet.ιChainComplex_restrictScalarsChainMap_f, ConcreteCategory.comp_apply,
+      ModuleCat.unitToRestrictScalars_apply]
+    -- Restriction of scalars does not change the underlying function of `ιChainComplex σ`, so
+    -- the left side is the integral of the chain of `σ` over `R` with coefficient `v`.
+    refine (integrationCochain_ιChainComplex (R := R) φ σ _).trans ?_
+    rw [integrationCochain_ιChainComplex, eq_intCast, Int.cast_smul_eq_zsmul]
 
 /-- Integrating the zero form gives the zero cochain. -/
 @[simp]
