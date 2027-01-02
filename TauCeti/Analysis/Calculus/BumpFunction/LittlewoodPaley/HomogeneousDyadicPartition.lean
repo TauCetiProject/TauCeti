@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
@@ -37,6 +38,7 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
   dyadic family.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
+* `TauCeti.IsHomogeneousDyadicFamily.memLp_top_ofReal`: the pieces are essentially bounded.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_sum_abs_le` and
   `TauCeti.IsHomogeneousDyadicFamily.exists_sum_sq_le`: the finite sums of the absolute values and
@@ -58,7 +60,7 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 public section
 
 open Filter Metric
-open scoped ContDiff
+open scoped ContDiff ENNReal
 
 namespace TauCeti
 
@@ -102,6 +104,16 @@ theorem hasCompactSupport [ProperSpace E] (hψ : IsHomogeneousDyadicFamily ψ) (
   obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_norm
   exact .of_support_subset_isCompact (isCompact_closedBall 0 (2 ^ j * b))
     fun ξ hξ ↦ mem_closedBall_zero_iff.2 (hab j ξ hξ).1
+
+/-- The pieces of a homogeneous dyadic family, as complex symbols, are essentially bounded: they are
+continuous and bounded. This is what makes them `L²` Fourier multipliers. -/
+theorem memLp_top_ofReal [MeasurableSpace E] [OpensMeasurableSpace E]
+    (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (μ : MeasureTheory.Measure E) :
+    MeasureTheory.MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ μ := by
+  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero] at hB
+  exact (MeasureTheory.memLp_top_of_bound (hψ.contDiff j).continuous.aestronglyMeasurable _
+    (.of_forall (hB j))).ofReal
 
 /-- If the pieces `ψⱼ` and `ψ'ₖ` of two homogeneous dyadic families are both nonzero at some point,
 then `k < j + L`, where `L` depends only on the two families. -/

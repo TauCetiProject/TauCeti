@@ -47,10 +47,10 @@ The homogeneous Littlewood–Paley blocks of a bump function
 ## Main declarations
 
 * `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
-* `TauCeti.IsHomogeneousDyadicFamily.memLp_top_ofReal`: the pieces are `L²` Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bound.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the `Lᵖ` bound.
 * `TauCeti.IsHomogeneousDyadicFamily.blockLp`: the blocks as bounded operators on `Lᵖ`.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_norm_blockLp_le`: their uniform operator-norm bound.
 * `TauCeti.IsHomogeneousDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM`: the blocks on `Lᵖ` agree
   with the `L²` Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
@@ -84,16 +84,6 @@ theorem hasTemperateGrowth_ofReal [NormedSpace ℝ E] {ψ : ℤ → E → ℝ}
   Complex.hasTemperateGrowth_ofReal.comp <| .of_norm_iteratedFDeriv_le (hψ.contDiff j) fun k ↦
     have ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
     ⟨B / (2 ^ j) ^ k, hB j⟩
-
-/-- The pieces of a homogeneous dyadic family, as complex symbols, are essentially bounded: they are
-continuous and bounded. This is what makes them `L²` Fourier multipliers. -/
-theorem memLp_top_ofReal [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (μ : Measure E) :
-    MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ μ := by
-  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le 0
-  simp only [norm_iteratedFDeriv_zero] at hB
-  exact (memLp_top_of_bound (hψ.contDiff j).continuous.aestronglyMeasurable _
-    (.of_forall (hB j))).ofReal
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {ψ : ℤ → E → ℝ}
@@ -182,6 +172,24 @@ theorem blockLp_eq_iff [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) {p
     hψ.blockLp F p j f = g ↔
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) = g := by
   rw [blockLp, SchwartzMap.fourierMultiplierLp_eq_iff, coe_toSchwartzMap]
+
+variable (F) in
+/-- The blocks of a homogeneous dyadic family are bounded operators on `Lᵖ`, uniformly in `j ∈ ℤ`
+and `1 ≤ p ≤ ∞`. -/
+theorem exists_norm_blockLp_le [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℤ), ‖hψ.blockLp F p j‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_le
+  have h (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℤ) : ‖hψ.blockLp F p j‖ ≤ C :=
+    (SchwartzMap.norm_fourierMultiplierLp_le F p _).trans (by rw [coe_toSchwartzMap]; exact hC j)
+  exact ⟨C, (norm_nonneg _).trans (h 1 0), h⟩
+
+/-- On Schwartz functions, the block `ψⱼ(D)` on `Lᵖ` is the Fourier multiplier with symbol `ψⱼ` on
+Schwartz space. -/
+@[simp]
+theorem blockLp_toLp [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (j : ℤ) (g : 𝓢(E, F)) : hψ.blockLp F p j (g.toLp p) =
+      (SchwartzMap.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) g).toLp p := by
+  rw [blockLp, SchwartzMap.fourierMultiplierLp_toLp, coe_toSchwartzMap]
 
 /-- **The `Lᵖ` and the `L²` blocks agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are almost everywhere equal,
 then the block `ψⱼ(D) f` in `Lᵖ` is almost everywhere equal to the `L²` Fourier multiplier with
