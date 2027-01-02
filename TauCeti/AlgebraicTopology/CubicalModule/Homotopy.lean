@@ -102,29 +102,30 @@ private theorem face_succ_h_sub_degen {n : ℕ} (i : Fin (n + 1)) (ε : Bool) (x
   rw [Fin.succAbove_zero, Fin.predAbove_right_zero] at h
   rw [map_sub, face_succ_h, h, Hom.face_f]
 
-/-- The image of a normalized cube under the homotopy, corrected by a degenerate cube, is
-normalized. -/
-private theorem h_sub_degen_mem_normalized {n : ℕ} {x : A.X n} (hx : x ∈ A.normalized n) :
-    H.h n x - B.degen 0 (ψ.f n x) ∈ B.normalized (n + 1) := by
+/-- The image of a normalized cube under the homotopy, corrected by the elementary projector in the
+first coordinate, is normalized. -/
+private theorem normalizeAt_h_mem_normalized {n : ℕ} {x : A.X n} (hx : x ∈ A.normalized n) :
+    B.normalizeAt 0 (H.h n x) ∈ B.normalized (n + 1) := by
   refine B.mem_normalized_succ_iff.mpr fun i ↦ ?_
   cases i using Fin.cases with
-  | zero => simp
+  | zero => exact B.face_normalizeAt_self 0 _
   | succ i =>
     cases n with
     | zero => exact i.elim0
     | succ n =>
-      rw [face_succ_h_sub_degen, A.mem_normalized_succ_iff.mp hx i]
-      simp
+      exact B.face_normalizeAt_eq_zero 0 i.succ
+        (by rw [face_succ_h, A.mem_normalized_succ_iff.mp hx i, map_zero])
 
 /-- The chain homotopy attached to a cubical homotopy, on the normalized `n`-cubes: it sends `x` to
-`h x - σ₀ (ψ x)`. -/
+`h x - σ₀ (ψ x)`, the image of `h x` under the elementary projector in the first coordinate. -/
 def normalizedHomotopy (n : ℕ) : A.normalized n →ₗ[R] B.normalized (n + 1) :=
-  (H.h n - B.degen 0 ∘ₗ ψ.f n).restrict fun _ hx ↦ H.h_sub_degen_mem_normalized hx
+  (B.normalizeAt 0 ∘ₗ H.h n).restrict fun _ hx ↦ H.normalizeAt_h_mem_normalized hx
 
 @[simp]
 theorem coe_normalizedHomotopy_apply (n : ℕ) (x : A.normalized n) :
-    (H.normalizedHomotopy n x : B.X (n + 1)) = H.h n x - B.degen 0 (ψ.f n x) :=
-  (rfl)
+    (H.normalizedHomotopy n x : B.X (n + 1)) = H.h n x - B.degen 0 (ψ.f n x) := by
+  rw [normalizedHomotopy, LinearMap.coe_restrict_apply, LinearMap.comp_apply, normalizeAt_apply,
+    face_zero_true_h]
 
 /-- In degree `0`, the boundary of the chain homotopy is the difference of the two morphisms. -/
 theorem normalizedBoundary_normalizedHomotopy_zero (x : A.normalized 0) :
