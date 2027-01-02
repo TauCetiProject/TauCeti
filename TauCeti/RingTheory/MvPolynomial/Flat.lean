@@ -14,6 +14,8 @@ import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Variables
+import TauCeti.Data.Finsupp.DivMod
+import TauCeti.Logic.Equiv.Sum
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -34,6 +36,10 @@ also faithfully flat. Through this substitution, `MvPolynomial σ R` is the alge
 rank `n` over `R'`, the relation being monic in `T`. Iterated, such substitutions describe
 Frobenius lifts of the shape `X i ↦ X i ^ p + p * X j`, as on free `δ`-rings.
 
+Substituting `X i ^ n * Y i` for every `X i`, where the `Y i` are further variables, is faithfully
+flat as well, since the target has a basis of monomials over the source. Such substitutions occur in
+Frobenius lifts of the shape `X i ↦ X i ^ p * u i`, as on free `δ_log`-rings.
+
 ## Main results
 
 * `MvPolynomial.faithfullyFlat_C`: the inclusion of the constants is faithfully flat.
@@ -48,6 +54,12 @@ Frobenius lifts of the shape `X i ↦ X i ^ p + p * X j`, as on free `δ`-rings.
   inverse sends `X i` to `T` and fixes every other variable.
 * `MvPolynomial.faithfullyFlat_aeval_update_X_pow_add`: substituting `X i ^ n + w` for `X i`, with
   `0 < n` and `i ∉ w.vars`, is a faithfully flat endomorphism of `MvPolynomial σ R`.
+* `MvPolynomial.faithfullyFlat_aeval_X_inl_pow_mul_X_inr`: substituting
+  `X (inl i) ^ n * X (inr i)` for every `X i` is a faithfully flat ring homomorphism
+  `MvPolynomial ι R →+* MvPolynomial (ι ⊕ ι) R`.
+* `MvPolynomial.faithfullyFlat_aeval_sumElim_X_pow_mul_X_shift`: for variables `X i` and `Y i k`
+  with `k : ℕ`, the substitution `X i ↦ X i ^ n * Y i 0`, `Y i k ↦ Y i (k + 1)` is a faithfully flat
+  endomorphism.
 -/
 
 public section
@@ -227,5 +239,58 @@ theorem faithfullyFlat_aeval_update_X_pow_add {R σ : Type*} [CommRing R] [Decid
     e.toEquiv.nontrivial
   rw [← adjoinRootEquivOfNotMemVars_comp_algebraMap hw n]
   exact (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).comp (.of_bijective e.bijective)
+
+section XPowMulX
+
+variable {ι : Type*}
+
+/-- Substituting `X (inl i) ^ n * X (inr i)` for `X i` is a faithfully flat ring homomorphism
+`MvPolynomial ι R → MvPolynomial (ι ⊕ ι) R`. The target is free over the source, on the monomials in
+which, for each `i`, the exponent of `X (inl i)` is below `n` or that of `X (inr i)` is zero. -/
+theorem faithfullyFlat_aeval_X_inl_pow_mul_X_inr (R ι : Type*) [CommRing R] (n : ℕ) :
+    (aeval fun i ↦ X (.inl i) ^ n * X (.inr i) :
+      MvPolynomial ι R →ₐ[R] MvPolynomial (ι ⊕ ι) R).toRingHom.FaithfullyFlat := by
+  let e := Equiv.ofBijective _ (Finsupp.bijective_add_sumElim_nsmul (σ := ι) n)
+  have : Nonempty {k : ι ⊕ ι →₀ ℕ // ∀ i, k (.inl i) < n ∨ k (.inr i) = 0} := ⟨⟨0, by simp⟩⟩
+  refine .of_basis_mul _ (basisMonomials ι R) (fun k ↦ monomial k.val 1)
+    ((basisMonomials (ι ⊕ ι) R).reindex e.symm) fun u k ↦ ?_
+  have hmon : (aeval fun i ↦ X (.inl i) ^ n * X (.inr i) :
+      MvPolynomial ι R →ₐ[R] MvPolynomial (ι ⊕ ι) R) (monomial u 1) =
+        monomial (Finsupp.sumElim (n • u) u) 1 := by
+    induction u using Finsupp.induction_linear with
+    | zero => simp
+    | add u v hu hv =>
+      have hmul : (monomial (u + v) 1 : MvPolynomial ι R) = monomial u 1 * monomial v 1 := by
+        simp [monomial_mul_monomial]
+      rw [hmul, map_mul, hu, hv]
+      simp [monomial_mul_monomial, smul_add, Finsupp.sumElim_add]
+    | single i m =>
+      simp [aeval_monomial, mul_pow, X_pow_eq_monomial, monomial_pow, mul_comm m n,
+        -Finsupp.single_mul]
+  simp [e, hmon, monomial_mul_monomial]
+
+/-- The substitution `X (inl i) ↦ X (inl i) ^ n * X (inr (i, 0))`,
+`X (inr (i, k)) ↦ X (inr (i, k + 1))` is a faithfully flat endomorphism of
+`MvPolynomial (ι ⊕ ι × ℕ) R`. -/
+theorem faithfullyFlat_aeval_sumElim_X_pow_mul_X_shift (R ι : Type*) [CommRing R] (n : ℕ) :
+    (aeval (Sum.elim (fun i ↦ X (.inl i) ^ n * X (.inr (i, 0))) fun u ↦ X (.inr (u.1, u.2 + 1))) :
+      MvPolynomial (ι ⊕ ι × ℕ) R →ₐ[R] MvPolynomial (ι ⊕ ι × ℕ) R).toRingHom.FaithfullyFlat := by
+  -- With the `X (inr (i, k))` as coefficients, it is the substitution of `X i ^ n * Y i` for `X i`,
+  -- up to renumbering the variables.
+  let e := sumAlgEquiv R ι (ι × ℕ)
+  let σ : (ι ⊕ ι) ⊕ ι × ℕ ≃ ι ⊕ ι × ℕ :=
+    (Equiv.sumAssoc ι ι (ι × ℕ)).trans ((Equiv.refl ι).sumCongr (Equiv.sumProdNat ι))
+  let ψ := (sumAlgEquiv R (ι ⊕ ι) (ι × ℕ)).symm.trans (renameEquiv R σ)
+  let θ : MvPolynomial ι (MvPolynomial (ι × ℕ) R) →ₐ[MvPolynomial (ι × ℕ) R]
+      MvPolynomial (ι ⊕ ι) (MvPolynomial (ι × ℕ) R) := aeval fun i ↦ X (.inl i) ^ n * X (.inr i)
+  have h : aeval (Sum.elim (fun i ↦ X (.inl i) ^ n * X (.inr (i, 0)))
+      fun u ↦ X (.inr (u.1, u.2 + 1))) =
+        ψ.toAlgHom.comp ((θ.restrictScalars R).comp e.toAlgHom) :=
+    MvPolynomial.algHom_ext <| by rintro (i | u) <;> simp [ψ, e, θ, σ]
+  rw [h]
+  exact (RingHom.FaithfullyFlat.comp (.of_bijective e.bijective)
+    (faithfullyFlat_aeval_X_inl_pow_mul_X_inr _ ι n)).comp (.of_bijective ψ.bijective)
+
+end XPowMulX
 
 end MvPolynomial
