@@ -144,7 +144,7 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_sq_rpow (hq : 2 < q)
   φ.exists_eLpNorm_eLpNorm_le_tsum_sq_rpow_of_waveAdmissible hq hqr hr _ _
     (continuous_phasePropagator_apply _)
     (fun t n x ↦ (fourierMultiplierCLM_halfWavePropagator_apply t n x).symm) <|
-      φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal
         |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le hq
         (NNReal.HolderConjugate.conjExponent (one_lt_two.trans hq)).symm hqr
 

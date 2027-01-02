@@ -47,12 +47,12 @@ covered.
 ## The argument
 
 For the half-wave propagator in weak form, the frequency-localized dual estimate
-(`ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le`) bounds the blocks
-of `g = ∫ W₊(-t) G(t) dt`: since the blocks commute with the propagator,
-`Pₖ g = ∫ W₊(-t) Pₖ G(t) dt`, and `‖Pₖ g‖₂ ≤ C 2^{kγ} ‖G‖_{L^{q'}_t L^{r'}_x}` uniformly in `k`.
-That is, `g ∈ \dot B^{-γ}_{2,∞}`. The pairing `∫ ⟪W₊(t) f, G(t)⟫ dt = ⟪f, g⟫` of `f` with `g` is
-then bounded by the duality of the dyadic `ℓ¹` and `ℓ^∞` norms
-(`ContDiffBump.exists_enorm_inner_le_mul_tsum`).
+(`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le` in the namespace
+`TauCeti.IsHomogeneousDyadicFamily`) bounds the blocks of `g = ∫ W₊(-t) G(t) dt`: since the blocks
+commute with the propagator, `Pₖ g = ∫ W₊(-t) Pₖ G(t) dt`, and
+`‖Pₖ g‖₂ ≤ C 2^{kγ} ‖G‖_{L^{q'}_t L^{r'}_x}` uniformly in `k`. That is, `g ∈ \dot B^{-γ}_{2,∞}`. The
+pairing `∫ ⟪W₊(t) f, G(t)⟫ dt = ⟪f, g⟫` of `f` with `g` is then bounded by the duality of the dyadic
+`ℓ¹` and `ℓ^∞` norms (`ContDiffBump.exists_enorm_inner_le_mul_tsum`).
 
 For the mixed-norm forms, the frequency-localized mixed-norm estimates for `W₊(t)`, `cos(tD)` and
 `D⁻¹ sin(tD)` (`exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le` in the namespace
@@ -132,7 +132,8 @@ theorem exists_enorm_integral_inner_halfWavePropagator_le_tsum (hq : 2 < q)
             Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) *
               ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ) *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) p volume := by
-  obtain ⟨C, hC⟩ := φ.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le
+  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le
     (r' := r') hq hpq hqr
   obtain ⟨K, hK⟩ := φ.exists_enorm_inner_le_mul_tsum (F := ℂ)
     ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)
@@ -233,7 +234,7 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum (hq : 2 < q)
               ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ :=
   φ.exists_eLpNorm_eLpNorm_le_tsum_of_littlewoodPaley_le hq hqr _ _
     (continuous_phasePropagator_apply _) <|
-      φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal
         |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le hq
         (NNReal.HolderConjugate.conjExponent (one_lt_two.trans hq)).symm hqr
 

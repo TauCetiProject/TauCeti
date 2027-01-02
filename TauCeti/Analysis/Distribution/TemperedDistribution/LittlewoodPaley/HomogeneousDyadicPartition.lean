@@ -25,7 +25,7 @@ rests.
 
 * The blocks of a homogeneous dyadic family are bounded on `Lᵖ`, uniformly in `j ∈ ℤ` and
   `1 ≤ p ≤ ∞`, because the convolution kernels `𝓕⁻ ψⱼ` have uniformly bounded `L¹` norms
-  (`TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le_of_innerProductSpace`).
+  (`TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`).
 * The blocks of a homogeneous dyadic partition `ψ` determine those of a homogeneous dyadic family
   `ψ'` through nearby indices: `ψ'ⱼ(D) u = ∑_{j - L ≤ k < j + L} ψ'ⱼ(D) ψₖ(D) u` for every tempered
   distribution `u`. The identity is exact, not only modulo distributions with spectrum at the
@@ -41,7 +41,6 @@ The homogeneous Littlewood–Paley blocks of a bump function
 ## Main declarations
 
 * `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
-* `TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bound.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the `Lᵖ` bound.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
   homogeneous dyadic family as finite sums over the blocks of a homogeneous dyadic partition.
@@ -78,12 +77,6 @@ theorem hasTemperateGrowth_ofReal [NormedSpace ℝ E] {ψ : ℤ → E → ℝ}
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {ψ : ℤ → E → ℝ}
 
-/-- **The kernels of a homogeneous dyadic family are bounded in `L¹`:** `∫ ‖𝓕⁻ ψⱼ x‖ dx ≤ C` with
-`C` independent of `j ∈ ℤ`. -/
-theorem exists_integral_norm_fourierInv_le (hψ : IsHomogeneousDyadicFamily ψ) :
-    ∃ C : ℝ, ∀ j : ℤ, ∫ x, ‖𝓕⁻ (fun ξ ↦ (ψ j ξ : ℂ)) x‖ ≤ C :=
-  hψ.ofReal.exists_integral_norm_fourierInv_le_of_innerProductSpace.imp fun _ h ↦ h.2
-
 variable [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- **The blocks of a homogeneous dyadic family are bounded on `Lᵖ`**, uniformly in `j ∈ ℤ` and
@@ -93,7 +86,7 @@ theorem exists_fourierMultiplierCLM_eq_and_norm_le [CompleteSpace F]
     ∃ C : ℝ, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (f : Lp F p (volume : Measure E)),
       ∃ g : Lp F p (volume : Measure E),
         fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_le
+  obtain ⟨C, -, hC⟩ := hψ.ofReal.exists_integral_norm_fourierInv_le
   refine ⟨C, fun {p} _ j f ↦ ?_⟩
   -- The multiplier `ψⱼ` is a Schwartz function.
   set σ : 𝓢(E, ℂ) := ((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap

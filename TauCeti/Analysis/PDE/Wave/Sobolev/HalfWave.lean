@@ -247,7 +247,7 @@ theorem exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le [Fact (
       (continuous_phasePropagator_apply _ f).aestronglyMeasurable
   simp only [← TauCeti.phasePropagator_def]
   rcases hq.lt_or_eq with hq | rfl
-  · exact φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+  · exact φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal
       |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le hq
       (NNReal.HolderConjugate.conjExponent (one_lt_two.trans hq)).symm hqr
   · simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, div_self (two_ne_zero (α := ℝ))] at hqr ⊢

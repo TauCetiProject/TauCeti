@@ -139,7 +139,7 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_lt_endpo
   obtain ⟨r₀, hr₀, hr₀r⟩ := exists_waveEndpoint_le (by exact_mod_cast hn) hr0 hr
   have hr₀2 := (two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr₀).1
   obtain ⟨C, hC⟩ :=
-    φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+    φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal
       |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint hn hr₀
   obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
   set B := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + r⁻¹ - r₀⁻¹)⁻¹ volume
@@ -198,7 +198,8 @@ theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_lt_en
   -- Bernstein's inequality is applied to the forcing, from `L^{r'}` to `L^{r₀'}`, where `r₀'` is
   -- the Hölder conjugate of the endpoint exponent.
   have := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr₀2)
-  obtain ⟨C, hC⟩ := φ.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpoint
+  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint
     (r' := (1 - r₀⁻¹)⁻¹) hn hr₀
   obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
   set B := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r'⁻¹)⁻¹ volume
@@ -286,7 +287,7 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_le_endpo
             Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) * ‖f‖ₑ :=
   hr.lt_or_eq.elim
     (φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_lt_endpoint hn)
-    (φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+    (φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal
       |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint hn)
 
 /-! ### Data in homogeneous Besov and Sobolev spaces -/

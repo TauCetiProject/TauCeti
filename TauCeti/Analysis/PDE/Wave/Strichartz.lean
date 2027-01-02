@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Strichartz.TTStar
 public import TauCeti.Analysis.PDE.Wave.Dispersive
-import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
+import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Integral.RieszThorin
 
 /-!
@@ -56,12 +57,12 @@ the factor `(1 + 2^j |τ|)^(-(n - 1)(1/2 - 1/r))`, and admissibility makes this 
 `W₊(t - s) Pⱼ` then meets the hypothesis of the two-time bilinear estimate
 `TauCeti.exists_lintegral_lintegral_enorm_inner_le`. The time pairings of `U(t) = W₊(t) Pⱼ` are
 `U(s) U(t)* = W₊(s - t) Pⱼ Pⱼ*`, and `Pⱼ Pⱼ*` is the multiplier with symbol `|ψⱼ|²`, and these
-symbols are again a smooth homogeneous dyadic family (`TauCeti.IsHomogeneousDyadicFamily.mul_star`),
-so the pairings decay in the same way; this is the hypothesis of the abstract `TT*` estimates of
-`TauCeti.Analysis.PDE.Strichartz.TTStar`. The constants are linear in `A` for the bilinear bound and
-in `A ^ (1/2)` for the others, which produces the factors `2^{2jγ}` and `2^{jγ}`. At `q = ∞` only
-the pairings at equal times enter, where the dispersive factor is `1`, and the single-time `TT*`
-argument applies.
+symbols are again a smooth homogeneous dyadic family
+(`TauCeti.IsHomogeneousDyadicFamily.mul_star_self`), so the pairings decay in the same way; this is
+the hypothesis of the abstract `TT*` estimates of `TauCeti.Analysis.PDE.Strichartz.TTStar`. The
+constants are linear in `A` for the bilinear bound and in `A ^ (1/2)` for the others, which produces
+the factors `2^{2jγ}` and `2^{jγ}`. At `q = ∞` only the pairings at equal times enter, where the
+dispersive factor is `1`, and the single-time `TT*` argument applies.
 
 ## Main declarations
 
@@ -81,11 +82,11 @@ In the namespace `TauCeti.IsHomogeneousDyadicFamily`, for a smooth homogeneous d
   `exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_eLpNorm_one`: the dual and
   homogeneous estimates at the pairs `(∞, r)`.
 
-For the Littlewood–Paley blocks of a bump function the symbols `ψⱼ` are real, so `Pⱼ* = Pⱼ`, and the
-dual estimates take the form in which `Pⱼ` is applied before the propagator:
+If the symbols `ψⱼ` are real, as for the Littlewood–Paley blocks of a bump function, then
+`Pⱼ* = Pⱼ`, and the dual estimates take the form in which `Pⱼ` is applied before the propagator:
 
-* `ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le` and
-  `ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_eLpNorm_one`.
+* `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le` and
+  `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_eLpNorm_one`.
 
 ## References
 
@@ -269,13 +270,8 @@ private theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_rpow
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
   · -- In dimension `0` the symbol of `Pⱼ` vanishes, and with it `W₊(τ) Pⱼ`.
     have : Subsingleton E := Module.finrank_zero_iff.1 hE
-    have h0 : Lp.fourierMultiplierCLM ℂ m = 0 := by
-      rw [Lp.fourierMultiplierCLM_of_ae_eq_const (F := ℂ) (c := 0)]
-      · exact zero_smul ℂ (ContinuousLinearMap.id ℂ (Lp ℂ 2 (volume : Measure E)))
-      filter_upwards [hm] with ξ h
-      rw [h, Subsingleton.elim ξ 0, hψ.apply_zero]
-    rw [h0, ContinuousLinearMap.comp_zero, zero_apply, eLpNorm_congr_ae (Lp.coeFn_zero _ _ _),
-      eLpNorm_zero]
+    rw [hψ.fourierMultiplierCLM_eq_zero hm, ContinuousLinearMap.comp_zero, zero_apply,
+      eLpNorm_congr_ae (Lp.coeFn_zero _ _ _), eLpNorm_zero]
     exact zero_le
   refine eLpNorm_apply_le_of_eLpNorm_top_le hq
     (two_le_finrank_of_waveAdmissible hq (ENNReal.HolderConjugate.ne_zero r r') hqr hE).2.2 hqr _
@@ -303,7 +299,8 @@ private theorem exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_appl
           Module.finrank ℝ E * (r⁻¹).toReal - 1 / q))) *
           ‖s - t‖ₑ ^ (-(2 / q : ℝ)) * eLpNorm g r' volume := by
   obtain ⟨A, hA0, hA⟩ :=
-    hψ.mul_star.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_rpow (r' := r') hq hqr
+    hψ.mul_star_self.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_rpow (r' := r')
+      hq hqr
   refine ⟨A, hA0, fun j m hm s t hst g ↦ ?_⟩
   rw [halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint,
     Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]
@@ -543,7 +540,7 @@ private theorem exists_eLpNorm_halfWavePropagator_comp_adjoint_self_le
         A * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (2 * ((Module.finrank ℝ E : ℝ) / 2 -
           Module.finrank ℝ E * (r⁻¹).toReal))) * eLpNorm g r' volume := by
   obtain ⟨C, hC0, hC⟩ :=
-    hψ.mul_star.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_two_le
+    hψ.mul_star_self.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_two_le
   refine ⟨C.toNNReal, fun j m hm t g ↦ ?_⟩
   rw [halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint,
     Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply, sub_self]
@@ -608,69 +605,66 @@ theorem exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_e
 
 end IsHomogeneousDyadicFamily
 
-end TauCeti
+/-! ### Real dyadic families
 
-/-! ### The Littlewood–Paley blocks
+When the symbols `ψⱼ` are real, as for the Littlewood–Paley cutoffs of a bump function or the pieces
+of a homogeneous dyadic partition, `Pⱼ* = Pⱼ`, and it commutes with `W₊(-s)`. -/
 
-The symbols `ψⱼ` of the Littlewood–Paley blocks are real, so `Pⱼ* = Pⱼ`, and it commutes with
-`W₊(-s)`. -/
+namespace IsHomogeneousDyadicFamily
 
-namespace ContDiffBump
+variable {ψ : ℤ → E → ℝ}
 
-open TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E)) {r r' : ℝ≥0∞}
-  [r'.HolderConjugate r]
-
-/-- **The dual Strichartz estimate for the frequency-localized wave equation.** Let `E` have
-dimension `n`, let `ψⱼ` be the Littlewood–Paley cutoffs built from `φ`, and let `Pⱼ` be the `L²`
-Fourier multiplier with symbol `ψⱼ`. Let `(q, r)` be wave-admissible,
-`2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 < q < ∞`, let `p` and `r'` be the Hölder conjugates
-of `q` and `r`, and let `γ = n / 2 - n / r - 1 / q`. There is `C` such that for every `j ∈ ℤ` and
-every almost everywhere strongly measurable `F : ℝ → L²(E)`,
+/-- **The dual Strichartz estimate for the frequency-localized wave equation**, for real symbols.
+Let `E` have dimension `n`, let `ψⱼ` be a smooth homogeneous dyadic family of real functions, and
+let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`. Let `(q, r)` be wave-admissible,
+`2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 < q < ∞`, let `p` and `r'` be the Hölder conjugates of
+`q` and `r`, and let `γ = n / 2 - n / r - 1 / q`. There is `C` such that for every `j ∈ ℤ` and every
+almost everywhere strongly measurable `F : ℝ → L²(E)`,
 
 `‖∫ W₊(-s) Pⱼ F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L^p_t L^{r'}_x}`.
 
-This is the estimate for a general homogeneous dyadic family, with `Pⱼ* = Pⱼ`. -/
-theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le {p q : ℝ≥0} (hq : 2 < q)
+This is the estimate for complex symbols, with `Pⱼ* = Pⱼ`. -/
+theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le
+    (hψ : IsHomogeneousDyadicFamily ψ) {p q : ℝ≥0} (hq : 2 < q)
     (hpq : p.HolderConjugate q)
     (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      m =ᵐ[volume] (fun ξ ↦ (ψ j ξ : ℂ)) →
       ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
         ‖∫ s, halfWavePropagator ℂ (-s) (Lp.fourierMultiplierCLM ℂ m (F s))‖ₑ ≤
           C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
             Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) *
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) p volume := by
-  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+  obtain ⟨C, hC⟩ := hψ.ofReal
     |>.exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le (r' := r') hq hpq hqr
   refine ⟨C, fun j m hm F hF ↦ ?_⟩
   simpa only [Lp.star_eq_self_of_ae_eq_ofReal hm, fourierMultiplierCLM_halfWavePropagator_apply,
     one_div] using hC j m hm F hF
 
 /-- **The dual Strichartz estimate for the frequency-localized wave equation at the pairs
-`(∞, r)`.** Let `E` have dimension `n`, let `ψⱼ` be the Littlewood–Paley cutoffs built from `φ`,
-and let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`. Let `2 ≤ r ≤ ∞`, let `r'` be its
-Hölder conjugate, and let `γ = n / 2 - n / r`. There is `C` such that for every `j ∈ ℤ` and every
-almost everywhere strongly measurable `F : ℝ → L²(E)`,
+`(∞, r)`**, for real symbols. Let `E` have dimension `n`, let `ψⱼ` be a smooth homogeneous dyadic
+family of real functions, and let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`. Let
+`2 ≤ r ≤ ∞`, let `r'` be its Hölder conjugate, and let `γ = n / 2 - n / r`. There is `C` such that
+for every `j ∈ ℤ` and every almost everywhere strongly measurable `F : ℝ → L²(E)`,
 
 `‖∫ W₊(-s) Pⱼ F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L¹_t L^{r'}_x}`. -/
-theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_eLpNorm_one
-    (hr : 2 ≤ r) :
+theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_eLpNorm_one
+    (hψ : IsHomogeneousDyadicFamily ψ) (hr : 2 ≤ r) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      m =ᵐ[volume] (fun ξ ↦ (ψ j ξ : ℂ)) →
       ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
         ‖∫ s, halfWavePropagator ℂ (-s) (Lp.fourierMultiplierCLM ℂ m (F s))‖ₑ ≤
           C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
             Module.finrank ℝ E * (r⁻¹).toReal)) *
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 1 volume := by
-  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+  obtain ⟨C, hC⟩ := hψ.ofReal
     |>.exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_eLpNorm_one
       (r' := r') hr
   refine ⟨C, fun j m hm F hF ↦ ?_⟩
   simpa only [Lp.star_eq_self_of_ae_eq_ofReal hm, fourierMultiplierCLM_halfWavePropagator_apply]
     using hC j m hm F hF
 
-end ContDiffBump
+end IsHomogeneousDyadicFamily
+
+end TauCeti

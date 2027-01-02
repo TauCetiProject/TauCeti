@@ -22,7 +22,7 @@ uniformly in `j`. No piece need be a dilate of another.
   support. This localizes to `‖ξ‖ ≈ 2^j` a symbol which is singular at the origin, such as the
   symbol `exp(2πit‖ξ‖)` of the half-wave propagator.
 * The kernels `𝓕⁻ ψⱼ` are bounded in `L¹` uniformly in `j`
-  (`TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le_of_innerProductSpace`).
+  (`TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`).
 
 Together these transfer a kernel bound from the dilates of one fixed cutoff to every homogeneous
 dyadic family: if `θ` is equal to `1` on an annulus containing the supports of all the `ψⱼ (2^j ·)`,
@@ -78,7 +78,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- **The kernels of a homogeneous dyadic family are bounded in `L¹`:** `∫ ‖𝓕⁻ ψⱼ x‖ dx ≤ C` with
 `C` independent of `j ∈ ℤ`, for a family with values in a complex inner product space. -/
-theorem exists_integral_norm_fourierInv_le_of_innerProductSpace {ψ : ℤ → E → H}
+theorem exists_integral_norm_fourierInv_le {ψ : ℤ → E → H}
     (hψ : IsHomogeneousDyadicFamily ψ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ j : ℤ, ∫ x, ‖𝓕⁻ (ψ j) x‖ ≤ C := by
   set N := finrank ℝ E + 1

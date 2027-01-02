@@ -494,26 +494,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {ψ : ℤ → E → ℂ}
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- A smooth cutoff `θ`, equal to `1` on the annulus `a ≤ ‖ξ‖ ≤ b` and vanishing near the origin,
-whose dilates `θ (2^{-j} ·)` form a homogeneous dyadic family. -/
-private theorem exists_cutoff_annulus_comp_smul {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    ∃ θ : E → ℂ, ContDiff ℝ ∞ θ ∧ HasCompactSupport θ ∧ (0 : E) ∉ tsupport θ ∧
-      (∀ ξ, a ≤ ‖ξ‖ → ‖ξ‖ ≤ b → θ ξ = 1) ∧
-      IsHomogeneousDyadicFamily fun (j : ℤ) ξ ↦ θ (((2 : ℝ) ^ j)⁻¹ • ξ) := by
-  obtain ⟨χ, hχ, hχc, hχ0, -, hχ1⟩ := exists_contDiff_cutoff_annulus (E := E) ha b
-  have hθ : ContDiff ℝ ∞ fun ξ ↦ (χ ξ : ℂ) := ofRealCLM.contDiff.comp hχ
-  have hθc : HasCompactSupport fun ξ ↦ (χ ξ : ℂ) := hχc.comp_left ofReal_zero
-  refine ⟨fun ξ ↦ χ ξ, hθ, hθc, ?_, fun ξ h₁ h₂ ↦ by simp [hχ1 ξ h₁ h₂], ?_⟩
-  · rw [notMem_tsupport_iff_eventuallyEq]
-    filter_upwards [ball_mem_nhds (0 : E) (half_pos ha)] with ξ hξ
-    rw [hχ0 ξ (mem_ball_zero_iff.1 hξ), ofReal_zero, Pi.zero_apply]
-  · obtain ⟨R, hR⟩ := hθc.isCompact.isBounded.subset_closedBall (0 : E)
-    refine isHomogeneousDyadicFamily_comp_two_zpow_inv_smul (b := R) hθ (half_pos ha)
-      fun ξ hξ ↦ ⟨?_, mem_closedBall_zero_iff.1 (hR (subset_tsupport _ hξ))⟩
-    by_contra! h
-    exact hξ (by rw [hχ0 ξ h, ofReal_zero])
-
-omit [MeasurableSpace E] [BorelSpace E] in
 /-- The Schwartz symbol of `W₊(t) Pⱼ`, the piece `ψⱼ • exp(2πit‖·‖)` of the half-wave symbol,
 written as the product `exp(2πit‖ξ‖) ψⱼ(ξ)` in which the dispersive kernel bounds are stated. -/
 theorem coe_piece_phaseSymbol (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (t : ℝ) :
@@ -536,11 +516,14 @@ theorem exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le
         C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
           (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2) := by
   obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
-  obtain ⟨K, hK0, hK⟩ := hψ.exists_integral_norm_fourierInv_le_of_innerProductSpace
+  obtain ⟨K, hK0, hK⟩ := hψ.exists_integral_norm_fourierInv_le
   -- A cutoff `θ`, equal to `1` on the annulus `a ≤ ‖ξ‖ ≤ b`, whose dilates are `1` where `ψⱼ ≠ 0`.
-  obtain ⟨θ, hθ, hθc, hθ0, hθ1, hΘ⟩ := exists_cutoff_annulus_comp_smul (E := E) ha b
+  obtain ⟨θ, hθ1, hθ⟩ := exists_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul (E := E) ha b
+  have hΘ := hθ.ofReal
+  have h0 : (fun ξ ↦ (θ (((2 : ℝ) ^ (0 : ℤ))⁻¹ • ξ) : ℂ)) = fun ξ ↦ (θ ξ : ℂ) := by simp
   obtain ⟨C, hC0, hC⟩ :=
-    exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_inv_smul_le hθ hθc hθ0
+    exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_inv_smul_le
+      (h0 ▸ hΘ.contDiff 0) (h0 ▸ hΘ.hasCompactSupport 0) (h0 ▸ hΘ.zero_notMem_tsupport 0)
   refine ⟨K * C, by positivity, fun j t x ↦ ?_⟩
   have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
   -- The symbol is the product of `ψⱼ` and of the symbol localized by `θ (2^{-j} ·)`.
@@ -556,7 +539,8 @@ theorem exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le
     by_cases hξ : ψ j ξ = 0
     · simp [hξ]
     obtain ⟨h₁, h₂⟩ := hab j ξ hξ
-    rw [hθ1 _ ((le_norm_inv_smul_iff h2).2 h₂) ((norm_inv_smul_le_iff h2).2 h₁), mul_one, mul_comm]
+    rw [hθ1 _ ((le_norm_inv_smul_iff h2).2 h₂) ((norm_inv_smul_le_iff h2).2 h₁), ofReal_one,
+      mul_one, mul_comm]
   have hτK : ∫ y, ‖(𝓕⁻ τ : 𝓢(E, ℂ)) y‖ ≤ K := by
     simpa only [SchwartzMap.fourierInv_coe, hτ] using hK j
   rw [hprod]
@@ -623,7 +607,7 @@ theorem exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoin
           eLpNorm g 1 volume := by
   -- `U(s) U(t)*` is `W₊(s - t)` localized by the dyadic family `|ψⱼ|² = ψⱼ * star ψⱼ`.
   obtain ⟨C, hC0, hC⟩ :=
-    hψ.mul_star.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le (F := ℂ)
+    hψ.mul_star_self.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le (F := ℂ)
   refine ⟨C + 1, by positivity, fun j m hm s t g ↦ ?_⟩
   rw [halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint,
     Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]

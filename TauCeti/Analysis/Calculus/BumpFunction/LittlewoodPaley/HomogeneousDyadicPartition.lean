@@ -41,17 +41,18 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
   dyadic family.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
-* `TauCeti.IsHomogeneousDyadicFamily.clm_comp`, `TauCeti.IsHomogeneousDyadicFamily.ofReal`,
-  `TauCeti.IsHomogeneousDyadicFamily.mul` and `TauCeti.IsHomogeneousDyadicFamily.mul_star`: new
-  families from old ones.
+* `TauCeti.IsHomogeneousDyadicFamily.continuousLinearMap_comp`,
+  `TauCeti.IsHomogeneousDyadicFamily.ofReal`, `TauCeti.IsHomogeneousDyadicFamily.mul` and
+  `TauCeti.IsHomogeneousDyadicFamily.mul_star_self`: new families from old ones.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
+* `TauCeti.exists_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: a cutoff equal to `1` on a
+  given annulus whose dilates form a family.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
-* `ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley`: the partition of a bump function, and
-  `ContDiffBump.isHomogeneousDyadicFamily_ofReal_littlewoodPaley`, its pieces as complex symbols.
+* `ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley`: the partition of a bump function.
 
 ## References
 
@@ -130,7 +131,7 @@ theorem exists_norm_le (hψ : IsHomogeneousDyadicFamily ψ) :
 
 /-- The composition of a homogeneous dyadic family with a continuous linear map is a homogeneous
 dyadic family. -/
-theorem clm_comp {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+theorem continuousLinearMap_comp {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     (hψ : IsHomogeneousDyadicFamily ψ) (L : G →L[ℝ] H) :
     IsHomogeneousDyadicFamily fun j ξ ↦ L (ψ j ξ) where
   contDiff j := L.contDiff.comp (hψ.contDiff j)
@@ -148,7 +149,7 @@ theorem clm_comp {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
 /-- A homogeneous dyadic family of real functions is one of complex functions. -/
 theorem ofReal {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicFamily ψ) :
     IsHomogeneousDyadicFamily fun j ξ ↦ (ψ j ξ : ℂ) :=
-  hψ.clm_comp Complex.ofRealCLM
+  hψ.continuousLinearMap_comp Complex.ofRealCLM
 
 /-- The products of the pieces of two homogeneous dyadic families with the same index form a
 homogeneous dyadic family, by the Leibniz formula. -/
@@ -181,9 +182,9 @@ theorem mul {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] {ψ ψ' : ℤ → E
 /-- The functions `ψⱼ ψⱼ*` of a complex homogeneous dyadic family `ψ`, that is `|ψⱼ|²`, form a
 homogeneous dyadic family. If `ψⱼ` is the symbol of a Fourier multiplier `Pⱼ`, they are the symbols
 of `Pⱼ Pⱼ*`. -/
-theorem mul_star {ψ : ℤ → E → ℂ} (hψ : IsHomogeneousDyadicFamily ψ) :
+theorem mul_star_self {ψ : ℤ → E → ℂ} (hψ : IsHomogeneousDyadicFamily ψ) :
     IsHomogeneousDyadicFamily fun j ξ ↦ ψ j ξ * star (ψ j ξ) :=
-  hψ.mul (hψ.clm_comp Complex.conjCLE.toContinuousLinearMap)
+  hψ.mul (hψ.continuousLinearMap_comp Complex.conjCLE.toContinuousLinearMap)
 
 end Values
 
@@ -255,6 +256,36 @@ theorem isHomogeneousDyadicFamily_comp_two_zpow_inv_smul [ProperSpace E] {ψ : E
       div_eq_inv_mul]
     gcongr
     exact hM k le_rfl _
+
+/-- **A cutoff of an annulus whose dilates form a dyadic family.** For `a > 0` and any `b` there is
+a function `θ`, equal to `1` on the annulus `a ≤ ‖ξ‖ ≤ b`, whose dilates `θ (2^{-j} ·)`, `j ∈ ℤ`,
+form a smooth homogeneous dyadic family. In particular `θ = θ (2⁰ ·)` is smooth, compactly supported
+and zero near the origin. If the pieces `ψⱼ` of a homogeneous dyadic family are supported in
+`2^j a ≤ ‖ξ‖ ≤ 2^j b`, then `ψⱼ = ψⱼ θ (2^{-j} ·)`, which reduces estimates for a family to those
+for the dilates of one function. -/
+theorem exists_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul [FiniteDimensional ℝ E] {a : ℝ}
+    (ha : 0 < a) (b : ℝ) :
+    ∃ θ : E → ℝ, (∀ ξ, a ≤ ‖ξ‖ → ‖ξ‖ ≤ b → θ ξ = 1) ∧
+      IsHomogeneousDyadicFamily fun (j : ℤ) ξ ↦ θ (((2 : ℝ) ^ j)⁻¹ • ξ) := by
+  -- The difference of a bump function equal to `1` for `‖ξ‖ ≤ b` and one supported in `‖ξ‖ < a`.
+  let φ : ContDiffBump (0 : E) := ⟨max a b, max a b + 1, lt_max_of_lt_left ha, lt_add_one _⟩
+  let φ' : ContDiffBump (0 : E) := ⟨a / 2, a, half_pos ha, half_lt_self ha⟩
+  refine ⟨fun ξ ↦ φ ξ - φ' ξ, fun ξ h₁ h₂ ↦ ?_,
+    isHomogeneousDyadicFamily_comp_two_zpow_inv_smul (a := a / 2) (b := max a b + 1)
+      (φ.contDiff.sub φ'.contDiff) (half_pos ha) fun ξ hξ ↦ ⟨?_, ?_⟩⟩
+  · dsimp only
+    rw [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (h₂.trans (le_max_right a b))),
+      φ'.zero_of_le_dist (by rwa [dist_zero_right]), sub_zero]
+  · by_contra! h
+    refine hξ ?_
+    rw [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2
+      (h.le.trans ((half_le_self ha.le).trans (le_max_left a b)))),
+      φ'.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h.le), sub_self]
+  · by_contra! h
+    refine hξ ?_
+    rw [φ.zero_of_le_dist (by rw [dist_zero_right]; exact h.le), φ'.zero_of_le_dist
+      (by rw [dist_zero_right]; exact ((le_max_left a b).trans (lt_add_one _).le).trans h.le),
+      sub_self]
 
 /-- The dilates `χ (2^{-(j+1)} ·) - χ (2^{-j} ·)` of a cutoff function sum to `1` away from the
 origin: `χ (2^{-j} ξ)` is `1` for large `j` and, if `ξ ≠ 0`, it is `0` for large `-j`. -/
@@ -329,10 +360,3 @@ theorem ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley {E : Type*}
   exists_norm_iteratedFDeriv_le k :=
     (φ.exists_norm_iteratedFDeriv_littlewoodPaley_le k).imp fun _ h ↦ h.2
   hasSum hξ := φ.hasSum_littlewoodPaley hξ
-
-/-- The homogeneous Littlewood–Paley cutoffs of a bump function, as complex symbols, form a smooth
-homogeneous dyadic family. -/
-theorem ContDiffBump.isHomogeneousDyadicFamily_ofReal_littlewoodPaley {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : ContDiffBump (0 : E)) :
-    TauCeti.IsHomogeneousDyadicFamily fun j ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-  φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal

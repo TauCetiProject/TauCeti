@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Strichartz.Admissible
 public import TauCeti.Analysis.PDE.Wave.Strichartz
-import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.PDE.Strichartz.Retarded
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -35,9 +34,8 @@ with `C` independent of `j`. In the namespace `TauCeti.IsHomogeneousDyadicFamily
 * in weak form tested against `L²_t L^{r'}_x`,
   `exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint`;
 * in its dual form,
-  `exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint`, which for the
-  Littlewood–Paley blocks, whose symbols are real, is
-  `ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpoint`.
+  `exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint`, which for real
+  symbols is `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint`.
 
 The endpoint exponent satisfies `2 ≤ r < ∞` (`TauCeti.two_le_and_ne_top_of_waveEndpoint`), and it is
 at most every exponent `r` beyond the endpoint, `1 + (n - 1) / r < (n - 1) / 2`
@@ -58,8 +56,8 @@ of times `(s, t)`:
 
 The general statement, in the namespace `TauCeti.IsHomogeneousDyadicFamily`, is
 `exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint`, and
-the one for the Littlewood–Paley blocks is
-`ContDiffBump.exists_enorm_setIntegral_inner_halfWavePropagator_sub_littlewoodPaley_le_of_endpoint`.
+the one for real symbols is
+`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint`.
 The half plane `s < t` gives the retarded endpoint estimate, the weak form of the inhomogeneous
 estimate with the endpoint pair on both sides.
 
@@ -533,39 +531,35 @@ theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierC
 
 end IsHomogeneousDyadicFamily
 
-end TauCeti
+/-! ### Real dyadic families
 
-/-! ### The Littlewood–Paley blocks -/
+When the symbols `ψⱼ` are real, `Pⱼ* = Pⱼ`, and it commutes with `W₊(-s)`. -/
 
-namespace ContDiffBump
+namespace IsHomogeneousDyadicFamily
 
-open TauCeti
+variable {ψ : ℤ → E → ℝ}
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E)) {r r' : ℝ≥0∞}
-  [r'.HolderConjugate r]
-
-/-- **The dual endpoint Strichartz estimate for the frequency-localized wave equation**, for the
-Littlewood–Paley blocks. Let `E` have dimension `n ≥ 4`, let `Pⱼ` be the `L²` Fourier multiplier
-with the Littlewood–Paley symbol `ψⱼ` built from `φ`, and let `r` be the endpoint exponent,
-`1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`. Put `γ = n / 2 - n / r - 1 / 2`.
-There is `C` such that for every `j ∈ ℤ` and every almost everywhere strongly measurable
-`F : ℝ → L²(E)`,
+/-- **The dual endpoint Strichartz estimate for the frequency-localized wave equation**, for real
+symbols. Let `E` have dimension `n ≥ 4`, let `ψⱼ` be a smooth homogeneous dyadic family of real
+functions, let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`, and let `r` be the endpoint
+exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`. Put
+`γ = n / 2 - n / r - 1 / 2`. There is `C` such that for every `j ∈ ℤ` and every almost everywhere
+strongly measurable `F : ℝ → L²(E)`,
 
 `‖∫ W₊(-s) Pⱼ F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L²_t L^{r'}_x}`.
 
-This is the estimate for a general homogeneous dyadic family, with `Pⱼ* = Pⱼ`. -/
-theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpoint
-    (hn : 3 < Module.finrank ℝ E)
+This is the estimate for complex symbols, with `Pⱼ* = Pⱼ`. -/
+theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint
+    (hψ : IsHomogeneousDyadicFamily ψ) (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      m =ᵐ[volume] (fun ξ ↦ (ψ j ξ : ℂ)) →
       ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
         ‖∫ s, halfWavePropagator ℂ (-s) (Lp.fourierMultiplierCLM ℂ m (F s))‖ₑ ≤
           C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
             Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) *
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume := by
-  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+  obtain ⟨C, hC⟩ := hψ.ofReal
     |>.exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint
       (r' := r') hn hr
   refine ⟨C, fun j m hm F hF ↦ ?_⟩
@@ -573,20 +567,21 @@ theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpo
     one_div] using hC j m hm F hF
 
 /-- **The endpoint bilinear estimate for the frequency-localized wave equation on every region of
-times**, for the Littlewood–Paley blocks. Let `E` have dimension `n ≥ 4`, let `Pⱼ` be the `L²`
-Fourier multiplier with the Littlewood–Paley symbol `ψⱼ` built from `φ`, and let `r` be the endpoint
-exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`. Put
+times**, for real symbols. Let `E` have dimension `n ≥ 4`, let `ψⱼ` be a smooth homogeneous dyadic
+family of real functions, let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`, and let `r` be
+the endpoint exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`. Put
 `γ = n / 2 - n / r - 1 / 2`. There is `C` such that for every `j ∈ ℤ`, every measurable set `R` of
 pairs of times `(s, t)` and all integrable `F, G : ℝ → L²(E)`,
 
 `|∫∫_R ⟪W₊(t - s) Pⱼ Pⱼ F(s), G(t)⟫ ds dt| ≤ C 2^{2jγ} ‖F‖_{L²_t L^{r'}_x} ‖G‖_{L²_t L^{r'}_x}`.
 
-This is the estimate for a general homogeneous dyadic family, with `Pⱼ* = Pⱼ`. -/
-theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_littlewoodPaley_le_of_endpoint
-    (hn : 3 < Module.finrank ℝ E)
+This is the estimate for complex symbols, with `Pⱼ* = Pⱼ`. -/
+theorem
+    exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint
+    (hψ : IsHomogeneousDyadicFamily ψ) (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      m =ᵐ[volume] (fun ξ ↦ (ψ j ξ : ℂ)) →
       ∀ R : Set (ℝ × ℝ), MeasurableSet R → ∀ F G : ℝ → Lp ℂ 2 (volume : Measure E),
         Integrable F → Integrable G →
         ‖∫ z in R, ⟪halfWavePropagator ℂ (z.2 - z.1) (Lp.fourierMultiplierCLM ℂ m
@@ -595,10 +590,12 @@ theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_littlewoodPaley_le
             Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹))) *
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
-  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+  obtain ⟨C, hC⟩ := hψ.ofReal
     |>.exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint
       (r' := r') hn hr
   refine ⟨C, fun j m hm R hR F G hF hG ↦ ?_⟩
   simpa only [Lp.star_eq_self_of_ae_eq_ofReal hm, one_div] using hC j m hm R hR F G hF hG
 
-end ContDiffBump
+end IsHomogeneousDyadicFamily
+
+end TauCeti
