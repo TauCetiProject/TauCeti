@@ -50,6 +50,8 @@ it the Seifert pair `(α, β)` of the meridian `μ` becomes `(α, -β)`.
 
 * `Orientation.seifertPair_eq_iff`: for `s · h = 1`, the Seifert pair of `m` is `(α, β)` exactly
   when `m = α s + β h`.
+* `Orientation.sectionBasis_repr_apply`: for `s · h = 1`, the coordinates of a class in the basis
+  `(s, h)` (`Orientation.sectionBasis`) are its Seifert pair.
 * `Orientation.seifertPair_add_smul`: the change of section class.
 * `Orientation.seifertPair_neg_neg_neg`: reversing the fibre, and with it the signs of `m` and `s`,
   does not change the pair.
@@ -128,6 +130,33 @@ theorem seifertPair_eq_iff {m s h : M} (hsh : o.intersectionForm s h = 1) {α β
     rwa [H] at this
   · subst H
     simp [seifertPair, hsh]
+
+section sectionBasis
+
+variable {o} {s h : M} (hsh : o.intersectionForm s h = 1)
+
+/-- The coordinates of `m` in the basis `(s, h)` are its Seifert pair `(m · h, s · m)`. -/
+theorem sectionBasis_repr_apply (m : M) (i : Fin 2) :
+    (sectionBasis hsh).repr m i = ![(o.seifertPair m s h).1, (o.seifertPair m s h).2] i :=
+  (sectionBasis hsh).repr_apply_eq (fun m ↦ ![(o.seifertPair m s h).1, (o.seifertPair m s h).2])
+    (fun x y ↦ by ext i; fin_cases i <;> simp) (fun c x ↦ by ext i; fin_cases i <;> simp)
+    (fun i ↦ by ext j; fin_cases i <;> fin_cases j <;> simp [hsh]) m i
+
+/-- The first coordinate of `m` in the basis `(s, h)` is the multiplicity `m · h` of its Seifert
+pair. -/
+@[simp]
+theorem sectionBasis_repr_zero (m : M) :
+    (sectionBasis hsh).repr m 0 = (o.seifertPair m s h).1 := by
+  simp [sectionBasis_repr_apply]
+
+/-- The second coordinate of `m` in the basis `(s, h)` is the second entry `s · m` of its Seifert
+pair. -/
+@[simp]
+theorem sectionBasis_repr_one (m : M) :
+    (sectionBasis hsh).repr m 1 = (o.seifertPair m s h).2 := by
+  simp [sectionBasis_repr_apply]
+
+end sectionBasis
 
 /-- **Change of section class.** Replacing the section class `s` by `s + n h` keeps `α` and
 replaces `β` by `β - n α`. -/
