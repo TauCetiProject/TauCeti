@@ -55,6 +55,7 @@ unit of a monoidal category commute.
   their R-matrices are.
 * `TauCeti.RSymbols.cast_eq_of_R_eq`: over equal F-symbols, equal R-matrices give equal
   R-symbols after transporting along the F-symbol equality.
+* `TauCeti.PreRSymbols.cast_eq_of_R_eq`: the same for pre-R-symbols.
 
 ## Conventions
 
@@ -194,6 +195,12 @@ theorem ext {X Y : PreRSymbols P} (h : X.R = Y.R) : X = Y := by
   cases h
   cases hinv
   rfl
+
+/-- Over equal F-symbols, pre-R-symbols with equal R-matrices are equal after transport. -/
+theorem cast_eq_of_R_eq (X : PreRSymbols P) {P' : FSymbols K N} {Y : PreRSymbols P'}
+    (h : P = P') (hR : X.R = Y.R) : cast (congrArg PreRSymbols h) X = Y := by
+  subst P'
+  exact PreRSymbols.ext hR
 
 end PreRSymbols
 
