@@ -112,31 +112,6 @@ private lemma total_map_f_ιTotal_apply {φ : mixedCycleModule k X j ⟶ mixedCy
     congrArg (fun γ : (mixedCubicalCycleModule k Y j' m).normalized n ↦
       (mixedCycleBicomplex k Y j').ιTotal (ComplexShape.down ℕ) n m N hN γ) (Subtype.ext h)
 
-/- The faces and the degeneracies of `mixedCycleModule` in the direction of the simplex are those
-of mixed cycles, so morphisms of cubical abelian groups commute with them if they do on mixed
-cycles. -/
-variable {k} in
-private lemma mixedCycleModule_δ_comp [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
-    {φ : mixedCubicalCycleModule k X j m ⟶ mixedCubicalCycleModule k Y j' m}
-    {ψ : mixedCubicalCycleModule k X j (m + 1) ⟶ mixedCubicalCycleModule k Y j' (m + 1)}
-    (i : Fin (m + 2)) (h : ∀ (n : ℕ) (α : mixedCycles X j n (m + 1)),
-      φ.f n (mixedSimplexFace k j n i α) = mixedSimplexFace k j' n i (ψ.f n α)) :
-    (mixedCycleModule k X j).δ i ≫ φ = ψ ≫ (mixedCycleModule k Y j').δ i := by
-  refine CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ ?_
-  exact (congrArg (φ.f n) (mixedCycleModule_δ_f_apply k i α)).trans <|
-    (h n α).trans (mixedCycleModule_δ_f_apply k i (ψ.f n α)).symm
-
-variable {k} in
-private lemma mixedCycleModule_σ_comp [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
-    {φ : mixedCubicalCycleModule k X j m ⟶ mixedCubicalCycleModule k Y j' m}
-    {ψ : mixedCubicalCycleModule k X j (m + 1) ⟶ mixedCubicalCycleModule k Y j' (m + 1)}
-    (i : Fin (m + 1)) (h : ∀ (n : ℕ) (α : mixedCycles X j n m),
-      ψ.f n (mixedSimplexDegen j n i α) = mixedSimplexDegen j' n i (φ.f n α)) :
-    (mixedCycleModule k X j).σ i ≫ ψ = φ ≫ (mixedCycleModule k Y j').σ i := by
-  refine CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ ?_
-  exact (congrArg (ψ.f n) (mixedCycleModule_σ_f_apply k i α)).trans <|
-    (h n α).trans (mixedCycleModule_σ_f_apply k i (φ.f n α)).symm
-
 /-! ### Flat pullback -/
 
 section Pullback
@@ -387,10 +362,6 @@ end Pushforward
 
 section Axes
 
-/- In the private lemmas below, `ψ` is a morphism of cubical or simplicial cycles and `φ` one of
-mixed cycles, either both flat pullbacks or both proper pushforwards. The lemmas reduce the
-compatibility of `ψ` and `φ` with the inclusions of the axes to a statement about cycles. -/
-
 variable {k} in
 /-- A morphism of cubical cycles and one of mixed cycles are compatible with `Chow.cubicalToMixed`
 if they are on the underlying cycles. -/
@@ -405,56 +376,6 @@ private lemma comp_cubicalToMixed [IsLocallyNoetherian X] [IsLocallyNoetherian Y
   CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ mixedCycles_ext <|
     (coe_cubicalToMixed_f_apply k (ψ.f n α)).trans
       (w n α ((cubicalToMixed k X j).f n α) (coe_cubicalToMixed_f_apply k α)).symm
-
-variable {k} in
-private lemma map_comp_cubicalAxisι {ψ : cubicalCycleModule k X j ⟶ cubicalCycleModule k Y j'}
-    {φ : mixedCycleModule k X j ⟶ mixedCycleModule k Y j'}
-    {φ₀ : mixedCubicalCycleModule k X j 0 ⟶ mixedCubicalCycleModule k Y j' 0}
-    (hφ : φ.app (op ⦋0⦌) = φ₀) (w : ψ ≫ cubicalToMixed k Y j' = cubicalToMixed k X j ≫ φ₀) :
-    normalizedComplexFunctor.map ψ ≫ cubicalAxisι k Y j' =
-      cubicalAxisι k X j ≫ HomologicalComplex₂.total.map
-        (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) := by
-  -- The row `0` of the bicomplex is the normalized complex in simplex degree `0`, by definition.
-  have r : normalizedComplexFunctor.map (φ.app (op ⦋0⦌)) ≫ (mixedCycleBicomplex k Y j').rowZeroι =
-      (mixedCycleBicomplex k X j).rowZeroι ≫ HomologicalComplex₂.total.map
-        (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) :=
-    HomologicalComplex₂.rowZeroι_naturality (simplicialBicomplexFunctor.map φ)
-  rw [hφ] at r
-  have w' := congrArg normalizedComplexFunctor.map w
-  rw [Functor.map_comp, Functor.map_comp] at w'
-  rw [cubicalAxisι_def, cubicalAxisι_def]
-  exact ((reassoc_of% w') _).trans <| (congrArg _ r).trans (Category.assoc ..).symm
-
-variable {k} in
-private lemma map_comp_simplicialToMixedColumn [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
-    {ψ : simplicialCycleModule k X j ⟶ simplicialCycleModule k Y j'}
-    {φ : mixedCycleModule k X j ⟶ mixedCycleModule k Y j'}
-    (w : ∀ (m : ℕ) (α : simplicialCycles X j m), (φ.app (op ⦋m⦌)).f 0 (simplicialToMixed j m α) =
-      simplicialToMixed j' m (ψ.app (op ⦋m⦌) α)) :
-    (AlgebraicTopology.alternatingFaceMapComplex _).map ψ ≫ simplicialToMixedColumn k Y j' =
-      simplicialToMixedColumn k X j ≫ (simplicialBicomplexFunctor.map φ).f 0 := by
-  refine HomologicalComplex.hom_ext _ _ fun m ↦ ModuleCat.hom_ext <| LinearMap.ext fun α ↦
-    Subtype.ext ?_
-  let β : simplicialCycles X j m := α
-  -- The terms of the column `0` are groups of normalized mixed cycles by definition
-  -- (`CubicalModule.simplicialBicomplexFunctor_obj_X_X`), so the evaluations are composed as terms.
-  have h₁ := congrArg Subtype.val (simplicialToMixedColumn_f_apply k (ψ.app (op ⦋m⦌) β))
-  have h₂ := congrArg (fun δ : (mixedCubicalCycleModule k X j m).normalized 0 ↦
-    (φ.app (op ⦋m⦌)).f 0 δ.val) (simplicialToMixedColumn_f_apply k β)
-  exact h₁.trans <| (w m β).symm.trans <| h₂.symm.trans <|
-    (congrArg Subtype.val (CubicalModule.simplicialBicomplexFunctor_map_f_f_apply φ 0 m _)).symm
-
-variable {k} in
-private lemma map_comp_simplicialAxisι
-    {ψ : simplicialCycleModule k X j ⟶ simplicialCycleModule k Y j'}
-    {φ : mixedCycleModule k X j ⟶ mixedCycleModule k Y j'}
-    (w : (AlgebraicTopology.alternatingFaceMapComplex _).map ψ ≫ simplicialToMixedColumn k Y j' =
-      simplicialToMixedColumn k X j ≫ (simplicialBicomplexFunctor.map φ).f 0) :
-    (AlgebraicTopology.alternatingFaceMapComplex _).map ψ ≫ simplicialAxisι k Y j' =
-      simplicialAxisι k X j ≫ HomologicalComplex₂.total.map
-        (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) := by
-  rw [simplicialAxisι_def, simplicialAxisι_def, reassoc_of% w, Category.assoc,
-    HomologicalComplex₂.columnZeroι_naturality]
 
 /-- The identification of cubical cycles with the mixed cycles of simplex degree `0` commutes with
 flat pullback. -/
@@ -496,8 +417,8 @@ theorem map_cubicalCycleModulePullback_comp_cubicalAxisι (f : Y ⟶ X) [Flat f]
     normalizedComplexFunctor.map (cubicalCycleModulePullback k f e h) ≫ cubicalAxisι k Y j' =
       cubicalAxisι k X j ≫ HomologicalComplex₂.total.map
         (simplicialBicomplexFunctor.map (mixedCycleModulePullback k f e h)) (ComplexShape.down ℕ) :=
-  map_comp_cubicalAxisι (mixedCycleModulePullback_app k f e h 0)
-    (cubicalCycleModulePullback_comp_cubicalToMixed k f e h)
+  map_comp_cubicalAxisι <| (cubicalCycleModulePullback_comp_cubicalToMixed k f e h).trans <|
+    congrArg (cubicalToMixed k X j ≫ ·) (mixedCycleModulePullback_app k f e h 0).symm
 
 /-- **The inclusion of the cube axis commutes with proper pushforward.** -/
 @[reassoc]
@@ -505,8 +426,8 @@ theorem map_cubicalCycleModuleMap_comp_cubicalAxisι (f : X ⟶ Y) [IsProper f] 
     normalizedComplexFunctor.map (cubicalCycleModuleMap k f j) ≫ cubicalAxisι k Y j =
       cubicalAxisι k X j ≫ HomologicalComplex₂.total.map
         (simplicialBicomplexFunctor.map (mixedCycleModuleMap k f j)) (ComplexShape.down ℕ) :=
-  map_comp_cubicalAxisι (mixedCycleModuleMap_app k f 0)
-    (cubicalCycleModuleMap_comp_cubicalToMixed k f)
+  map_comp_cubicalAxisι <| (cubicalCycleModuleMap_comp_cubicalToMixed k f).trans <|
+    congrArg (cubicalToMixed k X j ≫ ·) (mixedCycleModuleMap_app k f 0).symm
 
 /-- The identification of simplicial cycles with the mixed cycles of cube degree `0` commutes with
 pullback. -/

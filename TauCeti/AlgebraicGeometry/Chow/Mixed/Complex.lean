@@ -35,6 +35,8 @@ the direct sum of the groups of bidegree `(n, m)` with `n + m = N`, and its diff
 * `Chow.cubicalAxisι` and `Chow.simplicialAxisι`: the inclusions of the cube axis and of the simplex
   axis, given in each degree by the pullbacks `Chow.cubicalToMixed` and `Chow.simplicialToMixed`
   along the projections from the `0`-simplex and from the `0`-cube;
+* `Chow.map_comp_cubicalAxisι` and `Chow.map_comp_simplicialAxisι`: criteria for morphisms to
+  commute with these inclusions;
 * `Chow.isIso_cubicalToMixed` and `Chow.isIso_simplicialToMixedColumn`: the cubical cycles are the
   mixed cycles of simplex degree `0`, and Bloch's cycle complex is the column `0` of the bicomplex;
 * `Chow.cubicalAxisι_f_zero_eq_simplicialAxisι_f_zero`: the two axes agree in degree zero.
@@ -213,6 +215,38 @@ lemma mixedCycleModule_σ_f_apply [IsLocallyNoetherian X] (i : Fin (m + 1))
   -- definition.
   congr(($((mixedCycleFaceDegeneracyData k X j).toSimplicialObject_σ i)).f n α)
 
+variable {k} in
+/-- Morphisms `φ` and `ψ` of the cubical abelian groups of mixed cycles in simplex degrees `m` and
+`m + 1` commute with a face of `Chow.mixedCycleModule` if they commute with the face of mixed
+cycles. -/
+lemma mixedCycleModule_δ_comp {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] {j' : ℤ}
+    [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+    {φ : mixedCubicalCycleModule k X j m ⟶ mixedCubicalCycleModule k Y j' m}
+    {ψ : mixedCubicalCycleModule k X j (m + 1) ⟶ mixedCubicalCycleModule k Y j' (m + 1)}
+    (i : Fin (m + 2)) (h : ∀ (n : ℕ) (α : mixedCycles X j n (m + 1)),
+      φ.f n (mixedSimplexFace k j n i α) = mixedSimplexFace k j' n i (ψ.f n α)) :
+    (mixedCycleModule k X j).δ i ≫ φ = ψ ≫ (mixedCycleModule k Y j').δ i := by
+  refine CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ ?_
+  exact (congrArg (φ.f n) (mixedCycleModule_δ_f_apply k i α)).trans <|
+    (h n α).trans (mixedCycleModule_δ_f_apply k i (ψ.f n α)).symm
+
+variable {k} in
+/-- Morphisms `φ` and `ψ` of the cubical abelian groups of mixed cycles in simplex degrees `m` and
+`m + 1` commute with a degeneracy of `Chow.mixedCycleModule` if they commute with the degeneracy of
+mixed cycles. -/
+lemma mixedCycleModule_σ_comp {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] {j' : ℤ}
+    [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+    {φ : mixedCubicalCycleModule k X j m ⟶ mixedCubicalCycleModule k Y j' m}
+    {ψ : mixedCubicalCycleModule k X j (m + 1) ⟶ mixedCubicalCycleModule k Y j' (m + 1)}
+    (i : Fin (m + 1)) (h : ∀ (n : ℕ) (α : mixedCycles X j n m),
+      ψ.f n (mixedSimplexDegen j n i α) = mixedSimplexDegen j' n i (φ.f n α)) :
+    (mixedCycleModule k X j).σ i ≫ ψ = φ ≫ (mixedCycleModule k Y j').σ i := by
+  refine CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ ?_
+  exact (congrArg (ψ.f n) (mixedCycleModule_σ_f_apply k i α)).trans <|
+    (h n α).trans (mixedCycleModule_σ_f_apply k i (φ.f n α)).symm
+
 /-- The differential in the direction of the simplex is the alternating sum of the faces of the
 simplicial cubical abelian group of mixed cycles. -/
 lemma mixedCycleBicomplex_X_d (n m : ℕ) :
@@ -324,6 +358,30 @@ lemma cubicalAxisι_def : cubicalAxisι k X j =
       (mixedCycleBicomplex k X j).rowZeroι :=
   (rfl)
 
+variable {k} in
+/-- A morphism `φ` of mixed cycles and a morphism `ψ` of cubical cycles commute with the inclusions
+of the cube axis if `φ` is `ψ` in simplex degree `0`, up to `Chow.cubicalToMixed`. -/
+lemma map_comp_cubicalAxisι {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] {j' : ℤ}
+    {ψ : cubicalCycleModule k X j ⟶ cubicalCycleModule k Y j'}
+    {φ : mixedCycleModule k X j ⟶ mixedCycleModule k Y j'}
+    (w : ψ ≫ cubicalToMixed k Y j' = cubicalToMixed k X j ≫ φ.app (.op ⦋0⦌)) :
+    CubicalModule.normalizedComplexFunctor.map ψ ≫ cubicalAxisι k Y j' =
+      cubicalAxisι k X j ≫ HomologicalComplex₂.total.map
+        (CubicalModule.simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) := by
+  -- The `0`-simplices of `mixedCycleModule` are `mixedCubicalCycleModule k X j 0`, and the row `0`
+  -- of the bicomplex is the normalized complex of these, by definition.
+  let φ₀ : mixedCubicalCycleModule k X j 0 ⟶ mixedCubicalCycleModule k Y j' 0 := φ.app (.op ⦋0⦌)
+  have r : CubicalModule.normalizedComplexFunctor.map φ₀ ≫ (mixedCycleBicomplex k Y j').rowZeroι =
+      (mixedCycleBicomplex k X j).rowZeroι ≫ HomologicalComplex₂.total.map
+        (CubicalModule.simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) :=
+    HomologicalComplex₂.rowZeroι_naturality (CubicalModule.simplicialBicomplexFunctor.map φ)
+  have w' : ψ ≫ cubicalToMixed k Y j' = cubicalToMixed k X j ≫ φ₀ := w
+  replace w' := congrArg CubicalModule.normalizedComplexFunctor.map w'
+  rw [Functor.map_comp, Functor.map_comp] at w'
+  rw [cubicalAxisι_def, cubicalAxisι_def]
+  exact ((reassoc_of% w') _).trans <| (congrArg _ r).trans (Category.assoc ..).symm
+
 /-- The inclusion of the cube axis sends a normalized cubical cycle to its pullback in the summand
 of bidegree `(n, 0)`. -/
 @[simp]
@@ -419,6 +477,29 @@ lemma simplicialToMixedColumn_f_apply [IsLocallyNoetherian X] (α : simplicialCy
         (mixedCubicalCycleModule k X j m).normalized 0) :=
   (rfl)
 
+variable {k} in
+/-- A morphism `φ` of mixed cycles and a morphism `ψ` of simplicial cycles commute with the maps to
+the column `0` of the bicomplex if `φ` is `ψ` in cube degree `0`, up to `Chow.simplicialToMixed`. -/
+lemma map_comp_simplicialToMixedColumn {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] {j' : ℤ}
+    [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+    {ψ : simplicialCycleModule k X j ⟶ simplicialCycleModule k Y j'}
+    {φ : mixedCycleModule k X j ⟶ mixedCycleModule k Y j'}
+    (w : ∀ (m : ℕ) (α : simplicialCycles X j m), (φ.app (.op ⦋m⦌)).f 0 (simplicialToMixed j m α) =
+      simplicialToMixed j' m (ψ.app (.op ⦋m⦌) α)) :
+    (AlgebraicTopology.alternatingFaceMapComplex _).map ψ ≫ simplicialToMixedColumn k Y j' =
+      simplicialToMixedColumn k X j ≫ (CubicalModule.simplicialBicomplexFunctor.map φ).f 0 := by
+  refine HomologicalComplex.hom_ext _ _ fun m ↦ ModuleCat.hom_ext <| LinearMap.ext fun α ↦
+    Subtype.ext ?_
+  let β : simplicialCycles X j m := α
+  -- The terms of the column `0` are groups of normalized mixed cycles by definition
+  -- (`CubicalModule.simplicialBicomplexFunctor_obj_X_X`), so the evaluations are composed as terms.
+  have h₁ := congrArg Subtype.val (simplicialToMixedColumn_f_apply k (ψ.app (.op ⦋m⦌) β))
+  have h₂ := congrArg (fun δ : (mixedCubicalCycleModule k X j m).normalized 0 ↦
+    (φ.app (.op ⦋m⦌)).f 0 δ.val) (simplicialToMixedColumn_f_apply k β)
+  exact h₁.trans <| (w m β).symm.trans <| h₂.symm.trans <|
+    (congrArg Subtype.val (CubicalModule.simplicialBicomplexFunctor_map_f_f_apply φ 0 m _)).symm
+
 /-- Bloch's cycle complex is the column `0` of the bicomplex of mixed cycles. -/
 instance isIso_simplicialToMixedColumn : IsIso (simplicialToMixedColumn k X j) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
@@ -446,6 +527,21 @@ inclusion of that column. -/
 lemma simplicialAxisι_def : simplicialAxisι k X j =
     simplicialToMixedColumn k X j ≫ (mixedCycleBicomplex k X j).columnZeroι :=
   (rfl)
+
+variable {k} in
+/-- A morphism `φ` of mixed cycles and a morphism `ψ` of simplicial cycles commute with the
+inclusions of the simplex axis if they commute with the maps to the column `0` of the bicomplex. -/
+lemma map_comp_simplicialAxisι {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] {j' : ℤ}
+    {ψ : simplicialCycleModule k X j ⟶ simplicialCycleModule k Y j'}
+    {φ : mixedCycleModule k X j ⟶ mixedCycleModule k Y j'}
+    (w : (AlgebraicTopology.alternatingFaceMapComplex _).map ψ ≫ simplicialToMixedColumn k Y j' =
+      simplicialToMixedColumn k X j ≫ (CubicalModule.simplicialBicomplexFunctor.map φ).f 0) :
+    (AlgebraicTopology.alternatingFaceMapComplex _).map ψ ≫ simplicialAxisι k Y j' =
+      simplicialAxisι k X j ≫ HomologicalComplex₂.total.map
+        (CubicalModule.simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) := by
+  rw [simplicialAxisι_def, simplicialAxisι_def, reassoc_of% w, Category.assoc,
+    HomologicalComplex₂.columnZeroι_naturality]
 
 /-- The inclusion of the simplex axis sends a simplicial cycle to its pullback in the summand of
 bidegree `(0, m)`. -/

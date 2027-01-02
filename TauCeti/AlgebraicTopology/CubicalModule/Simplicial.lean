@@ -88,8 +88,8 @@ lemma simplicialBicomplexFunctor_map_f_f (φ : A ⟶ B) (n m : ℕ) :
       (normalizedComplexFunctor.map (φ.app (.op ⦋m⦌))).f n :=
   (rfl)
 
-/-- In bidegree `(n, m)`, a morphism `φ` of simplicial cubical modules sends a normalized `n`-cube in
-simplicial degree `m` to its image under `φ`. -/
+/-- In bidegree `(n, m)`, a morphism `φ` of simplicial cubical modules sends a normalized `n`-cube
+in simplicial degree `m` to its image under `φ`. -/
 lemma simplicialBicomplexFunctor_map_f_f_apply (φ : A ⟶ B) (n m : ℕ)
     (x : (A _⦋m⦌).normalized n) :
     ((simplicialBicomplexFunctor.map φ).f n).f m x =
