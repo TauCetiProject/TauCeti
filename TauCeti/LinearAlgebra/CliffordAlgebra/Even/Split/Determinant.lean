@@ -335,14 +335,14 @@ private theorem exists_prod_eq_vacuum :
 private theorem trace_spinAction_equivOfIsometry (g : IsometryEquiv q q)
     (x : CliffordAlgebra q) :
     LinearMap.trace R S (ρ (equivOfIsometry g x)) = LinearMap.trace R S (ρ x) := by
-  let ρe : CliffordAlgebra q ≃ₐ[R] Module.End R S := AlgEquiv.ofBijective ρ
-    ⟨spinAction_injective_of_line_eq_bot _ (splitEvenPolarization_line R n),
-      spinAction_surjective _⟩
+  let ρe : CliffordAlgebra q ≃ₐ[R] Module.End R S :=
+    (splitEvenPolarization R n).cliffordEquivEndOfLineEqBot (splitEvenPolarization_line R n)
   have h := AlgHom.trace_apply_end
     ((ρe.symm.trans ((equivOfIsometry g).trans ρe) : Module.End R S ≃ₐ[R] Module.End R S) :
       Module.End R S →ₐ[R] Module.End R S) (ρe x)
   rwa [AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
-    AlgEquiv.trans_apply] at h
+    AlgEquiv.trans_apply, SpinPolarizationData.cliffordEquivEndOfLineEqBot_apply,
+    SpinPolarizationData.cliffordEquivEndOfLineEqBot_apply] at h
 
 /-- `str (g x) = (1 - 2 d) str x` for the Dickson invariant `d` of `g`. -/
 private theorem str_equivOfIsometry [NeZero n]

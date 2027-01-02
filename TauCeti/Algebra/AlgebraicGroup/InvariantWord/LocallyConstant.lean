@@ -9,11 +9,12 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ClosedOrbit
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Locally constant lifts and locally constant invariants
 
-Let `G = Spec H` be a linearly reductive affine group of finite type over an algebraically closed
+Let `G = Spec H` be a geometrically reductive group of finite type over an algebraically closed
 field `k`, let a group `Q` act on `G`, and let `q : Γ →* Q` be a homomorphism from a group with a
 topology. This file compares two topological conditions on a crossed cocycle `c` of `Γ` with values
 in `G(k)`:
@@ -82,11 +83,8 @@ theorem _root_.IsLocallyConstant.evalCocycle_ι {k : Type u} [CommRing k] {Q : T
     {c : CrossedCocycle ((φ R).comp q)} (h : IsLocallyConstant c.toSemidirectHom) {m : ℕ}
     (f : invariants N φ hφ m) :
     IsLocallyConstant fun γ : Fin m → Γ ↦ evalCocycle c (ι N φ hφ q γ f) := by
-  let t (i : Fin m) : LocallyConstant (Fin m → Γ) ((points N φ hφ).obj R) :=
-    ⟨_, h.comp_continuous (continuous_apply i)⟩
   simp only [InvariantWordAlgebra.evalCocycle_ι]
-  -- The value of `LocallyConstant.unflip t` at `γ` is the tuple of the `t i γ` by definition.
-  exact (LocallyConstant.unflip t).isLocallyConstant.comp (f.val R)
+  exact h.comp_left.comp (f.val R)
 
 /-- The functor of points of the affine group `Spec H`, on commutative `k`-algebras. -/
 local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := H)
@@ -101,11 +99,11 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
   (hδ : HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
     (c.comap (FreeGroup.lift δ)))
   (hstab : ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c)
-  (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+  (hH : Bialgebra.IsGeometricallyReductive k H)
 
 include hδ hstab hH
 
-/-- **Invariants that are constant near `1` give an open kernel.** Let `Spec H` be linearly
+/-- **Invariants that are constant near `1` give an open kernel.** Let `Spec H` be geometrically
 reductive and of finite type. Let `δ` be a tuple in `Γ` such that `c ∘ δ` has a closed orbit, and
 such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. If the value of
 each invariant at the tuple `(δ, σ)` is constant for `σ` near `1`, then the kernel of the lift
@@ -114,13 +112,15 @@ theorem isOpen_ker_toSemidirectHom [SeparatelyContinuousMul Γ]
     (h : ∀ f : invariants _ φ hφ (n + 1), ∀ᶠ σ in 𝓝 1,
       evalCocycle c (ι _ φ hφ q (Fin.snoc δ σ) f) = evalCocycle c (ι _ φ hφ q (Fin.snoc δ 1) f)) :
     IsOpen (c.toSemidirectHom.ker : Set Γ) := by
-  obtain ⟨s, hs⟩ := exists_finset_forall_toSemidirectHom_eq_one c hH hδ hstab
+  obtain ⟨s, hs⟩ :=
+    exists_finset_forall_toSemidirectHom_eq_one c hH hδ hstab
   refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
   filter_upwards [(eventually_all_finset s).2 fun f _ ↦ h f] with σ hσ
   exact MonoidHom.mem_ker.2 (hs σ hσ)
 
-/-- **The lift is locally constant if and only if the invariants are.** Let `Spec H` be linearly
-reductive and of finite type. Let `δ` be a tuple in `Γ` such that `c ∘ δ` has a closed orbit, and
+/-- **The lift is locally constant if and only if the invariants are.**
+Let `Spec H` be geometrically reductive of finite type.
+Let `δ` be a tuple in `Γ` such that `c ∘ δ` has a closed orbit, and
 such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. The lift
 `γ ↦ (c γ, q γ)` is locally constant if and only if the value of each invariant is a locally
 constant function of the tuple.
@@ -130,7 +130,8 @@ theorem isLocallyConstant_toSemidirectHom_iff_forall_isLocallyConstant_evalCocyc
     IsLocallyConstant c.toSemidirectHom ↔ ∀ (m : ℕ) (f : invariants _ φ hφ m),
       IsLocallyConstant fun γ : Fin m → Γ ↦ evalCocycle c (ι _ φ hφ q γ f) := by
   refine ⟨fun h _ f ↦ h.evalCocycle_ι f, fun h ↦ ?_⟩
-  obtain ⟨s, hs⟩ := exists_finset_forall_toSemidirectHom_eq_one c hH hδ hstab
+  obtain ⟨s, hs⟩ :=
+    exists_finset_forall_toSemidirectHom_eq_one c hH hδ hstab
   -- To compare the lift at `σ` and at `τ`, apply the detection of the kernel to `τ⁻¹ * σ`. The
   -- invariants of `(δ, τ⁻¹ * σ)` are invariants of `(δ, τ, σ)`,
   -- by the words `t`.
@@ -153,7 +154,7 @@ theorem isLocallyConstant_toSemidirectHom_iff_forall_isLocallyConstant_evalCocyc
   exact (inv_mul_eq_one.1 h₁).symm
 
 /-- **Discrete coefficients: the invariants decide continuity.** Let `k` be discrete and let
-`Spec H` be linearly reductive and of finite type. Let `Γ` be locally compact, and let `q` be
+`Spec H` be geometrically reductive of finite type. Let `Γ` be locally compact, and let `q` be
 locally constant. Let `δ` be a tuple in `Γ` such that `c ∘ δ` has a closed orbit, and such that each
 gauge transformation that fixes the values of `c` at `δ` fixes `c`. Then `c` is a condensed family,
 as an L-parameter has to be, if and only if the value of each invariant is a locally constant

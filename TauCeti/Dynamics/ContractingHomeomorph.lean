@@ -8,9 +8,11 @@ module
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Homeomorph.PreservingSet
 public import TauCeti.Topology.Spectral.LocallySpectral
-public import TauCeti.Topology.Spectral.Taut
+public import TauCeti.Topology.Spectral.Taut.Basic
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Compactness.Iterate
 import TauCeti.Topology.Maps.IsOpenMap
 import TauCeti.Topology.Spectral.Prespectral
 import TauCeti.Topology.Spectral.ProConstructible
@@ -135,43 +137,25 @@ region**: its fixed locus has a quasi-compact open neighbourhood that it maps in
 theorem exists_isOpen_isCompact_mapsTo [PrespectralSpace X] :
     ∃ W, IsOpen W ∧ IsCompact W ∧ fixedPoints γ ⊆ W ∧ MapsTo γ W W := by
   obtain ⟨U, hfU, hUc⟩ := hγ.isCompact_fixedPoints.exists_isCompact_open_superset
-  obtain ⟨t, ht⟩ := hUc.elim_finite_subcover (fun n : ℕ ↦ γ^[n + 1] ⁻¹' U)
-    (fun n ↦ U.isOpen.preimage (γ.continuous.iterate _)) fun x _ ↦ by
-      obtain ⟨n, hn⟩ := ((tendsto_add_atTop_nat 1).eventually
-        (hγ.eventually_iterate_mem x U.isOpen hfU)).exists
-      exact mem_iUnion_of_mem n hn
-  -- every point of `U` returns to `U` after at most `N` steps, so `N` translates of `U` suffice
-  obtain ⟨N, hN⟩ := t.exists_nat_subset_range
-  have hret : ∀ x ∈ U, ∃ n < N, γ^[n + 1] x ∈ U := fun x hx ↦ by
-    obtain ⟨n, hn, hx⟩ := mem_iUnion₂.1 (ht hx)
-    exact ⟨n, Finset.mem_range.1 (hN hn), hx⟩
-  refine ⟨⋃ i ∈ Finset.range N, γ^[i] '' U,
-    isOpen_biUnion fun i _ ↦ IsOpenMap.iterate γ.isOpenMap i _ U.isOpen,
-    (Finset.range N).isCompact_biUnion fun i _ ↦ hUc.image (γ.continuous.iterate i), ?_, ?_⟩
-  · intro x hx
-    obtain ⟨n, hn, -⟩ := hret x (hfU hx)
-    exact mem_biUnion (Finset.mem_coe.2 (Finset.mem_range.2 hn)) ⟨x, hfU hx, (hx.iterate n).eq⟩
-  · intro y hy
-    simp only [mem_iUnion₂, Finset.mem_range, exists_prop] at hy ⊢
-    obtain ⟨i, hi, u, hu, rfl⟩ := hy
-    obtain h | rfl := (Nat.succ_le_of_lt hi).lt_or_eq
-    · exact ⟨i + 1, h, u, hu, iterate_succ_apply' ..⟩
-    · obtain ⟨n, hn, hun⟩ := hret u hu
-      refine ⟨i - n, by lia, _, hun, ?_⟩
-      rw [← iterate_add_apply, ← iterate_succ_apply' (f := γ)]
-      congr 1
-      lia
+  have hret (x : X) (_ : x ∈ U) : ∃ n : ℕ, γ^[n + 1] x ∈ interior (U : Set X) := by
+    rw [U.isOpen.interior_eq]
+    exact ((tendsto_add_atTop_nat 1).eventually
+      (hγ.eventually_iterate_mem x U.isOpen hfU)).exists
+  obtain ⟨N, hN⟩ :=
+    hUc.exists_mapsTo_accumulate_image_iterate_of_iterate_mem_interior γ.continuous hret
+  refine ⟨accumulate (fun i ↦ γ^[i] '' (U : Set X)) N, ?_,
+    isCompact_accumulate (fun i ↦ hUc.image (γ.continuous.iterate i)) N, ?_, hN⟩
+  · exact isOpen_biUnion (s := Iic N) fun i _ ↦ IsOpenMap.iterate γ.isOpenMap i _ U.isOpen
+  · exact fun x hx ↦ mem_accumulate.mpr ⟨0, Nat.zero_le _, x, hfU hx, rfl⟩
 
 /-- If `γ` is contracting to its fixed points and `W` is a trapping region of `γ`, some iterate of
 `γ` maps a given quasi-compact set into `W`. -/
 theorem exists_mapsTo_iterate (hWo : IsOpen W) (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W)
     (hK : IsCompact K) : ∃ a : ℕ, MapsTo γ^[a] K W := by
-  have hmono : Monotone fun n ↦ γ^[n] ⁻¹' W := monotone_nat_of_le_succ fun n x hx ↦ by
-    rw [mem_preimage, iterate_succ_apply']
-    exact hW hx
-  exact hK.elim_directed_cover (fun n ↦ γ^[n] ⁻¹' W)
-    (fun n ↦ hWo.preimage (γ.continuous.iterate n))
-    (fun x _ ↦ mem_iUnion.2 (hγ.eventually_iterate_mem x hWo hfW).exists) hmono.directed_le
+  obtain ⟨n, hn⟩ := hK.exists_subset_interior_preimage_iterate γ.continuous hW fun x _ ↦ by
+    rw [hWo.interior_eq]
+    exact (hγ.eventually_iterate_mem x hWo hfW).exists
+  exact ⟨n, mapsTo_iff_subset_preimage.mpr (hn.trans interior_subset)⟩
 
 /-- If a homeomorphism `γ` of a taut space is contracting to its fixed points and `W` is a trapping
 region of `γ`, every quasi-compact set of moved points is disjoint from the closed set
@@ -372,21 +356,17 @@ passes through `W ∖ γ(W)`, for every quasi-compact open neighbourhood `W` of 
 theorem exists_zpow_apply_mem_sdiff_image (hWo : IsOpen W) (hWc : IsCompact W)
     (hfW : fixedPoints γ ⊆ W) (hx : x ∉ fixedPoints γ) :
     ∃ m : ℤ, (γ ^ m) x ∈ W \ γ '' W := by
-  have hbdd : ∃ b : ℤ, ∀ m : ℤ, (γ ^ m) x ∈ W → b ≤ m := by
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (hγ.eventually_symm_iterate_notMem hx hWo hWc)
-    refine ⟨-N, fun m hm ↦ ?_⟩
-    by_contra! hlt
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = -k := ⟨m.natAbs, by lia⟩
-    exact hN k (by lia) (by simpa [← coe_pow] using hm)
   obtain ⟨n, hn⟩ := (hγ.eventually_iterate_mem x hWo hfW).exists
-  -- take the first time at which the orbit is in `W`
-  obtain ⟨m, hm, hmin⟩ := Int.exists_least_of_bdd hbdd ⟨n, by simpa using hn⟩
+  -- take a time at which the orbit enters `W`
+  obtain ⟨m, hm, hm'⟩ := Int.exists_and_not_sub_one (P := fun m ↦ (γ ^ m) x ∈ W)
+    ⟨n, by simpa using hn⟩ ((hγ.eventually_symm_iterate_notMem hx hWo hWc).mono fun k hk ↦ by
+      simpa [← coe_pow] using hk)
   refine ⟨m, hm, ?_⟩
   rintro ⟨v, hv, hvm⟩
   have hv' : (γ ^ (m - 1)) x = v := by
     rw [sub_eq_neg_add, zpow_add_apply, ← hvm]
     simp
-  exact absurd (hmin (m - 1) (hv' ▸ hv)) (by lia)
+  exact hm' (hv' ▸ hv)
 
 /-- The orbit space of the complement of the fixed locus is quasi-compact, for a homeomorphism of a
 prespectral space that is contracting to its fixed points. -/

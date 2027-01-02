@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.TensorPower
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarPoint

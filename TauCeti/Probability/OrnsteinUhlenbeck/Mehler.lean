@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Density
@@ -36,6 +37,8 @@ symmetric on `L²(γ)`, and it carries a law `h · γ` to `(P_t h) · γ`.
   satisfies detailed balance with respect to the standard Gaussian law.
 * `TauCeti.Probability.integral_mul_ouSemigroup_comm`: for `t ≥ 0` the semigroup is symmetric on
   `L²(γ)`, `∫ f · P_t g dγ = ∫ g · P_t f dγ`.
+* `TauCeti.Probability.integral_ouSemigroup_mul_ouSemigroup`: for `s, t ≥ 0`,
+  `∫ P_s f · P_t g dγ = ∫ f · P_(s + t) g dγ` on `L²(γ)`.
 * `TauCeti.Probability.withDensity_bind_ouKernel`: for `t ≥ 0` and an integrable `h ≥ 0`, the
   law `h · γ` moves to `(P_t h) · γ`.
 
@@ -147,6 +150,24 @@ theorem integral_mul_ouSemigroup_comm {t : ℝ} (ht : 0 ≤ t) {f g : EuclideanS
       ∫ x, g x * ouSemigroup t f x ∂stdGaussian (EuclideanSpace ℝ ι) := by
   simp only [ouSemigroup_def]
   exact (isReversible_ouKernel ht).integral_mul_integral_comm hf hg
+
+/-- For `s, t ≥ 0` and `f`, `g` in `L²` of the standard Gaussian law,
+`∫ P_s f · P_t g dγ = ∫ f · P_(s + t) g dγ`. For `f = g` and `s = t` it expresses the second moment
+of `P_t f` through the correlation of `f` with `P_(2t) f`. -/
+theorem integral_ouSemigroup_mul_ouSemigroup {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
+    {f g : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 2 (stdGaussian (EuclideanSpace ℝ ι)))
+    (hg : MemLp g 2 (stdGaussian (EuclideanSpace ℝ ι))) :
+    ∫ x, ouSemigroup s f x * ouSemigroup t g x ∂stdGaussian (EuclideanSpace ℝ ι) =
+      ∫ x, f x * ouSemigroup (s + t) g x ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  simp_rw [mul_comm (ouSemigroup s f _)]
+  rw [integral_mul_ouSemigroup_comm hs (memLp_ouSemigroup ht one_le_two hg) hf, add_comm s t]
+  -- By invariance `g` is integrable against almost every kernel, where the semigroup law holds.
+  have hint : Integrable g ((stdGaussian (EuclideanSpace ℝ ι)).bind (ouKernel (t + s))) := by
+    rw [(invariant_ouKernel (add_nonneg ht hs)).def]
+    exact hg.integrable one_le_two
+  refine integral_congr_ae ?_
+  filter_upwards [Measure.ae_integrable_of_integrable_comp hint] with x hx
+  rw [ouSemigroup_ouSemigroup ht hs hx]
 
 /-- For `t ≥ 0` the Ornstein–Uhlenbeck kernel carries the law `h · γ`, for an integrable `h` that
 is almost everywhere nonnegative, to the law `(P_t h) · γ`, where `γ` is the standard Gaussian

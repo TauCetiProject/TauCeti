@@ -175,7 +175,7 @@ private theorem setLIntegral_closedBall_rieszPotential_lt_top [IsLocallyFiniteMe
   have hsn : -(finrank ℝ E : ℝ) < s := by rw [hs_def]; linarith
   set A : Set E := closedBall 0 (2 * R + 1)
   have hA : MeasurableSet A := measurableSet_closedBall
-  have hk : Measurable fun z : E × E ↦ ‖z.1 - z.2‖ₑ ^ s := by fun_prop
+  have hk : Measurable fun z : E × E ↦ ‖z.1 - z.2‖ₑ ^ s := measurable_enorm_sub_rpow s
   have hsplit (x : E) : rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x =
       ∫⁻ y in A, ‖x - y‖ₑ ^ s ∂μ + ∫⁻ y in Aᶜ, ‖x - y‖ₑ ^ s ∂μ := by
     simp only [rieszPotential_def, eNorm_one, mul_one]
@@ -212,7 +212,7 @@ theorem IsRieszTempered.locallyIntegrable_rieszPotential [IsLocallyFiniteMeasure
   have : FiniteDimensional ℝ E := .of_finrank_pos (by exact_mod_cast hα.trans_le hαn)
   intro x
   refine ⟨closedBall 0 (‖x‖ + 1), closedBall_mem_nhds_of_mem (by simp), ?_⟩
-  refine ⟨(measurable_rieszPotential measurable_const).aestronglyMeasurable, ?_⟩
+  refine ⟨(measurable_rieszPotential aemeasurable_const).aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_iff_eNorm]
   simpa only [eNorm_eq_self] using
     setLIntegral_closedBall_rieszPotential_lt_top (ν := ν) hα hαn h (‖x‖ + 1)
@@ -227,7 +227,7 @@ theorem IsRieszTempered.ae_rieszPotential_lt_top [IsLocallyFiniteMeasure μ]
   have hball (k : ℕ) : ∀ᵐ x ∂ν, x ∈ closedBall (0 : E) k →
       rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x < ∞ :=
     (ae_restrict_iff' measurableSet_closedBall).1 <|
-      ae_lt_top (measurable_rieszPotential measurable_const)
+      ae_lt_top (measurable_rieszPotential aemeasurable_const)
         (setLIntegral_closedBall_rieszPotential_lt_top hα hαn h k).ne
   filter_upwards [ae_all_iff.2 hball] with x hx
   obtain ⟨k, hk⟩ := exists_nat_ge ‖x‖
@@ -257,7 +257,7 @@ theorem tfae_rieszPotential_lt_top [IsLocallyFiniteMeasure μ] (hα : 0 < α)
       exact (measure_closedBall_pos ν 0 one_pos).ne'
     have hae : ∀ᵐ x ∂ν.restrict (closedBall (0 : E) 1),
         rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x < ∞ := by
-      refine ae_lt_top (measurable_rieszPotential measurable_const) ?_
+      refine ae_lt_top (measurable_rieszPotential aemeasurable_const) ?_
       simpa only [hasFiniteIntegral_iff_eNorm, eNorm_eq_self] using hint.2.ne
     have : (ae (ν.restrict (closedBall (0 : E) 1))).NeBot := ae_neBot.2 hne
     exact hae.exists

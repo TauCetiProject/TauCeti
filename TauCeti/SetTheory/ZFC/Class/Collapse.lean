@@ -44,7 +44,14 @@ classes, such as membership on an inner model or on an ultrapower of the univers
   `RelIso.range_collapse_eq`: uniqueness of the isomorphism onto a transitive class.
 * `ZFClass.IsTransitive.coe_relIso_apply`, `ZFClass.IsTransitive.eq_of_relIso`: transitive classes
   are rigid.
+* `ZFClass.collapse`, `ZFClass.collapse_def`, `ZFClass.mem_collapse`,
+  `ZFClass.isTransitive_zfsetRange_collapse`: the collapse of membership on an arbitrary class of
+  sets.
+* `ZFClass.collapse_eq_of_isTransitive_subset`, `ZFClass.collapse_eq_range_of_coe_subset`: the
+  collapse fixes every transitive subclass and evaluates on elements whose members all lie in the
+  class.
 * `WellFounded.lift_rank_collapse`: the collapse preserves ranks.
+* `WellFounded.collapse_relationMap`: transporting a collapse along an injective map.
 * `WellFounded.collapse_mem_eq_id`, `WellFounded.collapse_lt_eq_toZFSet`: membership on the
   universe collapses to itself, and the order of the ordinals to the von Neumann ordinals.
 
@@ -56,7 +63,7 @@ classes, such as membership on an inner model or on an ultrapower of the univers
 
 public section
 
-universe u v
+universe u v w
 
 namespace WellFounded
 
@@ -221,6 +228,23 @@ theorem lift_rank_collapse (x : X) :
       rw [Order.succ_eq_add_one, Order.succ_eq_add_one, Ordinal.lift_add_one,
         Ordinal.lift_add_one, ih y y.property]
 
+variable (r) in
+/-- The collapsing map commutes with transporting a well-founded relation along an injective
+map. -/
+theorem collapse_relationMap {α : Type w} {f : X → α} (hf : Function.Injective f)
+    [∀ a, Small.{u} {b // Relation.Map r f f b a}] (x : X) :
+    collapse.{u} (hwf := hf.wellFounded_map_iff.2 hwf) (Relation.Map r f f) (f x) =
+      collapse.{u} r x := by
+  refine congrFun (eq_collapse (g := fun y ↦
+    collapse.{u} (hwf := hf.wellFounded_map_iff.2 hwf) (Relation.Map r f f) (f y))
+    fun a z ↦ ?_) x
+  simp only [mem_collapse, Relation.map_apply]
+  constructor
+  · rintro ⟨_, ⟨y, a', hya', rfl, ha'⟩, rfl⟩
+    exact ⟨y, hf ha' ▸ hya', rfl⟩
+  · rintro ⟨y, hya, rfl⟩
+    exact ⟨f y, ⟨y, a, hya, rfl, rfl⟩, rfl⟩
+
 end Collapse
 
 /-! ### Membership and the order of the ordinals -/
@@ -293,5 +317,55 @@ theorem IsTransitive.eq_of_relIso (hC : C.IsTransitive) (hD : D.IsTransitive)
     (e : (fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) ≃r
       fun a b : D ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) : C = D :=
   ((RelIso.refl _).range_collapse_eq hC).symm.trans (e.range_collapse_eq hD)
+
+/-! ### Collapsing classes of sets -/
+
+/-- The collapsing map of membership restricted to a class of sets `X`. -/
+noncomputable def collapse (X : ZFClass.{u}) : X → ZFSet.{u} :=
+  WellFounded.collapse fun a b : X ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})
+
+/-- The collapsing map of a class `X` is `WellFounded.collapse` for membership on `X`. -/
+theorem collapse_def (X : ZFClass.{u}) :
+    X.collapse = WellFounded.collapse fun a b : X ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) :=
+  (rfl)
+
+/-- The members of the collapse of `x` in `X` are the collapses of members of `x` lying in `X`. -/
+@[simp]
+theorem mem_collapse {X : ZFClass.{u}} {x : X} {z : ZFSet.{u}} :
+    z ∈ X.collapse x ↔ ∃ y : X, (y : ZFSet.{u}) ∈ (x : ZFSet.{u}) ∧ X.collapse y = z :=
+  WellFounded.mem_collapse
+
+/-- When a class is small, the range of its collapsing map is a transitive set. -/
+theorem isTransitive_zfsetRange_collapse (X : ZFClass.{u}) [Small.{u} X] :
+    (ZFSet.range X.collapse).IsTransitive :=
+  WellFounded.isTransitive_zfsetRange_collapse _
+
+/-- The collapse of a class `X` fixes every element of any transitive subclass `T ⊆ X`. -/
+theorem collapse_eq_of_isTransitive_subset {T X : ZFClass.{u}} (hT : T.IsTransitive)
+    (hTX : T ⊆ X) {x : X} (hx : (x : ZFSet.{u}) ∈ T) : X.collapse x = x := by
+  rcases x with ⟨x, hxX⟩
+  induction x using ZFSet.inductionOn with
+  | _ x ih =>
+    ext z
+    rw [mem_collapse]
+    constructor
+    · rintro ⟨⟨y, hyX⟩, hyx, rfl⟩
+      rwa [ih y hyx hyX (hT.mem_trans hyx hx)]
+    · intro hzx
+      have hzT : z ∈ T := hT.mem_trans hzx hx
+      exact ⟨⟨z, hTX hzT⟩, hzx, ih z hzx (hTX hzT) hzT⟩
+
+/-- If every member of `x ∈ X` belongs to `X`, then the collapse of `x` is the set of collapses
+of its members. -/
+theorem collapse_eq_range_of_coe_subset {X : ZFClass.{u}} {x : X}
+    (hx : ((x : ZFSet.{u}) : Set ZFSet.{u}) ⊆ X) :
+    X.collapse x = ZFSet.range fun y : (x : ZFSet.{u}) ↦ X.collapse ⟨y.val, hx y.property⟩ := by
+  ext z
+  simp only [mem_collapse, ZFSet.mem_range, Subtype.exists]
+  constructor
+  · rintro ⟨y, _, hyx, rfl⟩
+    exact ⟨y, hyx, rfl⟩
+  · rintro ⟨y, hyx, rfl⟩
+    exact ⟨y, hx hyx, hyx, rfl⟩
 
 end ZFClass

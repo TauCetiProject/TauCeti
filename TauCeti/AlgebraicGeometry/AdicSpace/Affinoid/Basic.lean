@@ -56,6 +56,8 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 * `TauCeti.AdicSpace.ofPair_comp_right_inj` gives cancellation for injective ring maps.
 * `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space is an
   `ofPair` chart on its image.
+* `TauCeti.AdicSpace.inv_ofRestrict_comp_eq_comapOfPair` expresses a square of complete
+  affinoid opens in these charts.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_ofPair_isOpenImmersion`: every neighbourhood of a
   point of a locally stably sheafy adic space contains a stably sheafy `ofPair` chart around it.
 * `TauCeti.AdicSpace.exists_mem_spaBasicOpen_subset_opens`: rational subsets form a basis of the
@@ -551,6 +553,32 @@ theorem exists_restrict_iso_ofPair {X : AdicSpace.{u}} (C : CompleteAffinoidOpen
   simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom, ofRestrict_hom,
     ObjectProperty.homMk_hom]
   exact IsOpenImmersion.isoRestrictOfRangeEq_hom_ofRestrict C.hom rfl
+
+/-- A commuting square of complete affinoid opens over `f` gives the corresponding
+`comapOfPair` square for any chart isomorphisms as in `exists_restrict_iso_ofPair`. -/
+theorem inv_ofRestrict_comp_eq_comapOfPair {X Y : AdicSpace.{u}} {f : X ⟶ Y}
+    (CX : CompleteAffinoidOpen X.obj) (CY : CompleteAffinoidOpen Y.obj)
+    (φ : Pair.Hom CY.pair CX.pair) (h : CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom)
+    {eX : X.restrict ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩ ≅
+      ofPair CX.pair CX.isSheafyForEveryPresentation}
+    {eY : Y.restrict ⟨Set.range CY.hom.base, CY.hom.isOpenEmbedding.isOpen_range⟩ ≅
+      ofPair CY.pair CY.isSheafyForEveryPresentation}
+    (hx : eX.inv ≫ X.ofRestrict _ =
+      (ofPairIsoOfPresentation CX.pair CX.isSheafyForEveryPresentation CX.pairOfDefinition
+        CX.le_plus).hom ≫ ObjectProperty.homMk CX.hom)
+    (hy : eY.inv ≫ Y.ofRestrict _ =
+      (ofPairIsoOfPresentation CY.pair CY.isSheafyForEveryPresentation CY.pairOfDefinition
+        CY.le_plus).hom ≫ ObjectProperty.homMk CY.hom) :
+    eX.inv ≫ X.ofRestrict _ ≫ f =
+      comapOfPair CY.isSheafyForEveryPresentation CX.isSheafyForEveryPresentation φ ≫
+        eY.inv ≫ Y.ofRestrict _ := by
+  rw [reassoc_of% hx, hy, ← ofPairIsoOfPresentation_hom_comapOfPresentation_assoc
+    CY.isSheafyForEveryPresentation CX.isSheafyForEveryPresentation
+    CY.pairOfDefinition CY.le_plus CX.pairOfDefinition CX.le_plus φ]
+  congr 1
+  ext1
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    comapOfPresentation_hom] using h.symm
 
 /-- For complete Hausdorff `B`, `comapOfPair` is adic if and only if the underlying ring
 homomorphism is adic. -/

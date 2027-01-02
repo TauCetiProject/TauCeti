@@ -39,6 +39,8 @@ relative smooth dimension, and geometric connectedness from `f`.
 
 * `TauCeti.AlgebraicGeometry.locallyOfFiniteType_over_pullback_obj_hom`: base change along any
   morphism of schemes preserves `LocallyOfFiniteType` on structure morphisms in `Over`.
+* `TauCeti.AlgebraicGeometry.flat_over_pullback_obj_hom`: base change along any morphism of
+  schemes preserves `Flat` on structure morphisms in `Over`.
 * `TauCeti.AlgebraicGeometry.geometricallyIntegral_over_pullback_obj_hom`: base change along any
   morphism of schemes preserves `GeometricallyIntegral` on structure morphisms in `Over`.
 * `TauCeti.AlgebraicGeometry.compactSpace_over_pullback_obj_left`: base change along a
@@ -233,6 +235,12 @@ instance locallyOfFiniteType_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' �
 instance isProper_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
     (Y : Over S) [IsProper Y.hom] :
     IsProper ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- The base change of a flat structure morphism in `Over` is flat. -/
+instance flat_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [Flat Y.hom] : Flat ((Over.pullback f).obj Y).hom := by
   dsimp only [Over.pullback, Over.mk_hom]
   infer_instance
 

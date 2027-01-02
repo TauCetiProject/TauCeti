@@ -24,8 +24,8 @@ The trace of `K_y f` depends only on the orbit of `y` under the Weyl group
 some element `u` of the Weyl group sends `y` to `-y`, and more generally if `q^⟨μ, uy + y⟩ = 1` for
 every weight `μ`. In finite type the longest element sends `2ρ` to `-2ρ`, so `Rep_q(G)` is spherical
 for `y = 2ρ`, at every `q`, roots of unity included. The quantum dimension of an object whose
-character is the Weyl character `χ(λ)` is then the quantum Weyl dimension `d_λ(q)`. That the Weyl
-module `Δ(λ)` has this character is not proved here.
+character is the Weyl character `χ(λ)` is then the quantum Weyl dimension `d_λ(q)`. For the Weyl
+module `Δ(λ)` see `TypeOneModuleCat.quantumDim_weylObject`.
 
 The condition on `u` cannot be omitted. For the datum with `X = Y = ℤ` and no simple roots, every
 `y` satisfies the condition on the simple roots. For `y = 1`, the one-dimensional module of weight
@@ -92,8 +92,7 @@ variable {k}
 
 /-- In finite type, for the pivotal structure of the coweight `2ρ`, the quantum dimension of a
 finite-dimensional type-1 module whose character is the Weyl character `χ(λ)` is the value `d_λ(q)`
-of the quantum Weyl dimension. The character is a hypothesis: it is not proved here for the Weyl
-module `Δ(λ)`. -/
+of the quantum Weyl dimension. For the Weyl module `Δ(λ)` see `quantumDim_weylObject`. -/
 theorem quantumDim_eq_smul_qWeylDimension [Fintype ι] (hD : D.IsFiniteType)
     {d : hD.toRealisation.idx → ℕ} (hd : hD.toRootPairing.IsSymmetrizer d)
     (hs : ∀ i, d (hD.baseIdx i) = D.symmetrizer i) {lam : X} (M : TypeOneModuleCat D k)

@@ -27,6 +27,7 @@ on `P` there is a unique `y : P → ZMod N` making `z - y / N` integral on `P`
 ## Main results
 
 * `TauCeti.residueOverN_apply_of_mem`: at a place `w` of `P`, `y / N` is `y_w / N`.
+* `TauCeti.residueOverN_add_sub_mem_integralAdeles`: `c / N + c' / N - (c + c') / N` is integral.
 * `TauCeti.residueOverN_apply_of_notMem`: `y / N` vanishes outside `P`.
 * `TauCeti.mul_residueOverN_mem_integralAdeles`: multiplying `y / N` by any finite adele whose
   valuation on `P` is at most that of `N` produces an integral finite adele.
@@ -91,6 +92,33 @@ theorem residueOverN_apply_of_mem (y : P → ZMod N) (w : P) :
     (fun h ↦ (h (Finset.mem_univ w)).elim)]
   exact single_apply_self _ _
 
+/-- The finite adele `c / N + c' / N - (c + c') / N` is integral. For `N > 0`, at a place `w` of
+`P` it is the carry `⌊(c_w + c'_w) / N⌋`, `c_w` and `c'_w` read in `[0, N)`, and it vanishes
+elsewhere; for `N = 0` all three terms are `0`. -/
+theorem residueOverN_add_sub_mem_integralAdeles (c c' : P → ZMod N) :
+    residueOverN P N c + residueOverN P N c' - residueOverN P N (c + c') ∈
+      integralAdeles (𝓞 E) E := by
+  refine mem_integralAdeles.2 fun v ↦ ?_
+  by_cases hv : v ∈ P
+  · obtain ⟨w, rfl⟩ : ∃ w : P, (w : HeightOneSpectrum (𝓞 E)) = v := ⟨⟨v, hv⟩, rfl⟩
+    have key : ((c w).val : E) / N + ((c' w).val : E) / N - (((c + c') w).val : E) / N =
+        (((c w).val + (c' w).val) / N : ℕ) := by
+      rcases eq_or_ne N 0 with rfl | hN
+      · simp
+      have : NeZero N := ⟨hN⟩
+      have hmod := congrArg (Nat.cast : ℕ → E) (Nat.mod_add_div ((c w).val + (c' w).val) N)
+      push_cast at hmod
+      rw [Pi.add_apply, ZMod.val_add]
+      field_simp
+      linear_combination -hmod
+    rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.add_apply, residueOverN_apply_of_mem,
+      residueOverN_apply_of_mem, residueOverN_apply_of_mem, ← map_add, ← map_sub, key,
+      map_natCast]
+    exact natCast_mem _ _
+  · rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.add_apply, residueOverN_apply_of_notMem _ hv,
+      residueOverN_apply_of_notMem _ hv, residueOverN_apply_of_notMem _ hv, add_zero, sub_zero]
+    exact zero_mem _
+
 /-- If a finite adele `a` has valuation at most that of `N` at every place of `P`, then
 `a * residueOverN P N y` is integral. -/
 theorem mul_residueOverN_mem_integralAdeles {a : 𝔸ᶠ[E]}
@@ -140,5 +168,4 @@ theorem exists_sub_residueOverN_mem_iff
     · simpa [residueOverN_apply_of_mem y w] using h w.val w.property
   · rintro ⟨hNz, rfl⟩ w hw
     simpa [residueOverN_apply_of_mem b ⟨w, hw⟩] using (hb ⟨w, hw⟩ (b ⟨w, hw⟩)).2 ⟨hNz w hw, rfl⟩
-
 end TauCeti

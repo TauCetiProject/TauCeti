@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import Mathlib.Data.Fintype.Fin
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
+import TauCeti.Combinatorics.Enumerative.Partition.TwoRow
 
 /-!
 # Powers of column lengths of partitions

@@ -63,6 +63,8 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
   value and the derivative of the potential at a point.
 * `TauCeti.CompactMatrixStructureGroup.bracketL`: the bracket term `(b, c) ↦ [b ·, c ·]` of the
   curvature as a continuous bilinear map.
+* `TauCeti.CompactMatrixStructureGroup.adBilinL`: the adjoint action on bilinear forms with values
+  in the Lie algebra, which gives the covariant derivative of a curvature.
 * `TauCeti.CompactMatrixStructureGroup.memLp_curvatureOfFDeriv`,
   `TauCeti.CompactMatrixStructureGroup.eLpNorm_curvatureOfFDeriv_sub_le`: the curvature maps
   `Lᵖ × L^{p/2}` to `L^{p/2}` and is locally Lipschitz there.
@@ -188,6 +190,19 @@ theorem bracketL_apply (b c : E →L[ℝ] S.NormedLieAlgebra) :
     S.bracketL b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := by
   ext1 v; ext1 w
   simp [bracketL, ContinuousLinearMap.precompR]
+
+/-- The adjoint action `(X, G) ↦ [X, G ·, ·]` of the Lie algebra on bilinear forms with values in
+it. With it, the covariant derivative of a curvature for the potential `A` is
+`D_v F = ∂_v F + [A v, F]`. -/
+def adBilinL : S.NormedLieAlgebra →L[ℝ]
+    (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra :=
+  ContinuousLinearMap.precompR E
+    (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
+
+@[simp]
+theorem adBilinL_apply (X : S.NormedLieAlgebra) (G : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    (w z : E) : S.adBilinL X G w z = ⁅X, G w z⁆ := by
+  simp [adBilinL, ContinuousLinearMap.precompR]
 
 /-- The difference of two curvatures is the antisymmetrization of the difference of the derivatives
 plus the difference of the bracket terms. -/

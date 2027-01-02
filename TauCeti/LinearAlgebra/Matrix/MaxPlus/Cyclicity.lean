@@ -42,6 +42,8 @@ so `ρ ∣ ρ * m + p`.
   critical pattern are the lengths of the closed walks of critical arcs through it.
 * `Matrix.period_criticalPattern_pos`: a critical node has positive period in the critical
   pattern.
+* `Matrix.period_criticalPattern_eq_zero_iff`: a node has period `0` in the critical pattern
+  exactly when it is not critical.
 * `Matrix.period_criticalPattern_eq_of_reflTransGen`: two nodes joined by a walk of critical arcs
   have the same period in the critical pattern.
 * `Matrix.criticalCyclicity_pos`: the critical cyclicity is positive.
@@ -136,6 +138,16 @@ theorem period_criticalPattern_pos {i : n} (hi : A.IsCriticalNode i) :
   exact period_pos_iff.mpr ⟨k + 1, succ_mem_returnLengths_criticalPattern_iff.mpr
     ⟨fun s ↦ c (s + t), by simp,
       fun s ↦ isCriticalArc_iff.mpr ⟨k, c, hc, s + t, rfl, by rw [add_right_comm]⟩⟩⟩
+
+/-- A node has period `0` in the critical pattern exactly when it is not critical: a closed walk
+of critical arcs through a node makes it critical. -/
+@[simp]
+theorem period_criticalPattern_eq_zero_iff {i : n} :
+    (criticalPattern A).period i = 0 ↔ ¬A.IsCriticalNode i := by
+  refine ⟨fun h hi ↦ (period_criticalPattern_pos hi).ne' h, fun hi ↦ ?_⟩
+  refine period_eq_zero_iff.mpr (Set.eq_empty_of_forall_notMem fun k hk ↦ ?_)
+  obtain ⟨hk0, hpos⟩ := mem_returnLengths.mp hk
+  exact hi (isCriticalNode_of_pow_criticalPattern_apply_pos hk0.ne' hpos)
 
 /-- Two nodes joined by a walk of critical arcs have the same period in the critical pattern:
 the period is constant on the strongly connected components of the critical graph. -/

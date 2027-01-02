@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Algebra.Group.Submonoid.GroupCompletion
+import TauCeti.Data.SignType.Cardinality
 import TauCeti.LinearAlgebra.LinearIndependent.AddSubmonoidClosure
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -48,6 +49,9 @@ positive root is a nonnegative integer combination of the simple coroots.
   half of the roots are positive, and `TauCeti.posRootsFinset_eq_filter`,
   `TauCeti.card_posRootsFinset` read `TauCeti.posRootsFinset` as the filter of the positivity
   predicate and its cardinality as the cardinality of `TauCeti.posRoots`.
+* `RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero` counts the roots on which an
+  additive map to a linearly ordered group is positive: they are half of the roots on which it does
+  not vanish.
 * `TauCeti.sum_toNat_eq_sum_posRootsFinset_natAbs` says that the positive parts of an odd integer
   function on the roots add up to its absolute values on the positive roots.
 * `TauCeti.ncard_setOf_isPos_and_coroot'_ne_zero_eq_ncard_setOf_coroot'_neg` says the positive
@@ -184,6 +188,25 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 lemma reflectionPerm_self_involutive : Function.Involutive fun i : ι ↦ P.reflectionPerm i i := by
   let := P.indexNeg
   simpa only [← RootPairing.indexNeg_neg] using neg_involutive
+
+/-- **Half of the roots on which an additive map does not vanish are positive for it.** For an
+additive map `f` from the weight space of a finite root pairing to a linearly ordered group, twice
+the number of roots positive for `f`, plus the number of roots on which `f` vanishes, is the number
+of roots. In particular, any two additive maps that vanish on no root are positive on the same
+number of roots, namely half of them. -/
+theorem _root_.RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero [Finite ι]
+    {A : Type*} [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A] (f : M →+ A) :
+    2 * {i | 0 < f (P.root i)}.ncard + {i | f (P.root i) = 0}.ncard = Nat.card ι := by
+  have hinv := reflectionPerm_self_involutive P
+  have hneg : {i | f (P.root i) < 0}.ncard = {i | 0 < f (P.root i)}.ncard := by
+    rw [← ncard_image_of_injective _ hinv.injective, hinv.image_eq_preimage_symm]
+    congr 1
+    ext i
+    simp
+  have h := SignType.ncard_fiber_zero_add_ncard_fiber_neg_add_ncard_fiber_pos
+    fun i ↦ SignType.sign (f (P.root i))
+  simp only [sign_eq_zero_iff, sign_eq_neg_one_iff, sign_eq_one_iff, hneg] at h
+  omega
 
 /-- The positive roots relative to a base. -/
 def posRoots [CharZero R] (b : P.Base) : Set ι := {i | b.IsPos i}
