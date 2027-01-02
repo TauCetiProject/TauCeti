@@ -35,6 +35,8 @@ Galois extension be recognised over an algebraic closure.
 ## Main declarations
 
 * `TensorProduct.comulAlgHom_baseChange`: the comultiplication on a scalar extension.
+* `AlgHom.map_comp_comulAlgHom_baseChange`: comultiplication on a scalar extension followed by
+  the scalar extensions of two algebra maps.
 * `AlgHom.map_comp_comulAlgHom_baseChange_iff`: test preservation of comultiplication on the
   original algebra.
 * `AlgHom.counitAlgHom_comp_baseChange_iff`: test preservation of the counit on the original
@@ -76,6 +78,7 @@ open scoped TensorProduct
 
 open Algebra.TensorProduct (map)
 open TauCeti.Algebra (mulBaseChange)
+open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv baseChangeTensorAlgEquiv_toLinearEquiv)
 
 section ScalarExtension
 
@@ -92,6 +95,22 @@ theorem _root_.TensorProduct.comulAlgHom_baseChange (z : T ⊗[R] G) :
   induction z using TensorProduct.inductionOn with
   | add z z' hz hz' => simp only [map_add, hz, hz']
   | tmul a x => simp
+
+/-- Comultiplication on a scalar extension followed by the scalar extensions of two algebra maps
+`f` and `g` out of the bialgebra is the scalar extension of comultiplication followed by `f` and
+`g`, up to the distribution of scalar extension over the tensor product. -/
+theorem _root_.AlgHom.map_comp_comulAlgHom_baseChange {A B : Type*} [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (f : H →ₐ[R] A) (g : H →ₐ[R] B) :
+    (map (map (.id T T) f) (map (.id T T) g)).comp (Bialgebra.comulAlgHom T (T ⊗[R] H)) =
+      (baseChangeTensorAlgEquiv R T A B).toAlgHom.comp
+        (map (.id T T) ((map f g).comp (Bialgebra.comulAlgHom R H))) := by
+  have hmap : (map (map (.id T T) f) (map (.id T T) g)).comp
+      (baseChangeTensorAlgEquiv R T H H).toAlgHom =
+        (baseChangeTensorAlgEquiv R T A B).toAlgHom.comp (map (.id T T) (map f g)) := by
+    ext <;> simp
+  ext h
+  simpa [TensorProduct.comulAlgHom_baseChange, ← baseChangeTensorAlgEquiv_toLinearEquiv,
+    -Bialgebra.comulAlgHom_apply] using AlgHom.congr_fun hmap (1 ⊗ₜ Bialgebra.comulAlgHom R H h)
 
 /-- An algebra homomorphism between scalar extensions preserves comultiplication if and only
 if its restriction to the original algebra does, after multiplying the scalar factors. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
+public import TauCeti.Algebra.Bialgebra.Hom.TripleProduct
 public import TauCeti.Algebra.Bialgebra.ProductIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
@@ -247,26 +248,27 @@ abbrev TripleBigCellRing : Type u :=
   ((H ⧸ l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
     (H ⧸ (leviDefiningHopfIdeal l).toIdeal)) ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)
 
+local notation "Q₁" => Bialgebra.Quotient.mkBialgHom
+  l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal
+local notation "Q₂" => Bialgebra.Quotient.mkBialgHom (HopfIdeal.toIdeal (leviDefiningHopfIdeal l))
+local notation "Q₃" => Bialgebra.Quotient.mkBialgHom l.unipotentDefiningHopfIdeal.toIdeal
+
 /-- The coordinate morphism for multiplication `U_G(-λ) × Z_G(λ) × U_G(λ) → G` of the opposite
 dynamic unipotent subgroup, the dynamic Levi subgroup and the dynamic unipotent subgroup. -/
 noncomputable def tripleBigCellCoordinateMap : H →ₐ[R] l.TripleBigCellRing :=
-  (Algebra.TensorProduct.map
-    (Bialgebra.productCoordinateMap R l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal
-      (leviDefiningHopfIdeal l).toIdeal) (Ideal.Quotient.mkₐ R _)).comp (Bialgebra.comulAlgHom R H)
+  (Q₁).toAlgHom.tripleCoordinateMap (Q₂).toAlgHom (Q₃).toAlgHom
 
-/-- The coordinate morphism is comultiplication, then comultiplication on the left factor, followed
-by the three quotient maps. -/
-theorem tripleBigCellCoordinateMap_toLinearMap :
-    l.tripleBigCellCoordinateMap.toLinearMap =
-      TensorProduct.map (TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
-          (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul)
-        (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul := by
-  rw [← Bialgebra.productCoordinateMap_toLinearMap]
-  rfl
+/-- The three-factor big cell coordinate map is the triple coordinate map of the three quotient
+maps. It corresponds to the three subgroup inclusions followed by ordered multiplication in the
+ambient group. -/
+theorem tripleBigCellCoordinateMap_eq_tripleCoordinateMap :
+    l.tripleBigCellCoordinateMap =
+      (Q₁).toAlgHom.tripleCoordinateMap (Q₂).toAlgHom (Q₃).toAlgHom := by
+  rw [tripleBigCellCoordinateMap]
 
 /-- Composing a point of the product with the coordinate morphism multiplies its three factors, in
 the point group of the ambient group. -/
-theorem toConv_comp_tripleBigCellCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
+theorem toConv_comp_tripleBigCellCoordinateMap {A : Type*} [CommSemiring A] [Algebra R A]
     (f : l.TripleBigCellRing →ₐ[R] A) :
     toConv (f.comp l.tripleBigCellCoordinateMap) =
       toConv (((f.comp Algebra.TensorProduct.includeLeft).comp
@@ -274,8 +276,8 @@ theorem toConv_comp_tripleBigCellCoordinateMap {A : Type*} [CommRing A] [Algebra
         toConv (((f.comp Algebra.TensorProduct.includeLeft).comp
           Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) *
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) := by
-  rw [tripleBigCellCoordinateMap, AlgHom.toConv_comp_map_comp_comulAlgHom,
-    Bialgebra.toConv_comp_productCoordinateMap]
+  rw [tripleBigCellCoordinateMap_eq_tripleCoordinateMap, AlgHom.toConv_comp_tripleCoordinateMap]
+  simp only [Bialgebra.Quotient.mkBialgHom_toAlgHom]
 
 /-- The Levi decomposition `U_G(-λ) × Z_G(λ) ≃ P_G(-λ)`, times `U_G(λ)`, on coordinate
 rings: the coordinate ring of `P_G(-λ) × U_G(λ)` is that of `U_G(-λ) × Z_G(λ) × U_G(λ)`. -/
@@ -309,12 +311,17 @@ theorem tripleBigCellAlgEquiv_mk_tmul (x : H) (y : H ⧸ l.unipotentDefiningHopf
 theorem tripleBigCellAlgEquiv_parabolicBigCellCoordinateMap (x : H) :
     l.tripleBigCellAlgEquiv (l.parabolicBigCellCoordinateMap x) =
       l.tripleBigCellCoordinateMap x := by
+  have h : l.tripleBigCellAlgEquiv.toAlgHom.comp (Algebra.TensorProduct.map
+      (Ideal.Quotient.mkₐ R (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)
+      (Ideal.Quotient.mkₐ R l.unipotentDefiningHopfIdeal.toIdeal)) =
+      Algebra.TensorProduct.map (Bialgebra.productCoordinateMap R
+        l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal (leviDefiningHopfIdeal l).toIdeal)
+        (Ideal.Quotient.mkₐ R _) :=
+    Algebra.TensorProduct.ext' fun x y ↦ by simp
   rw [parabolicBigCellCoordinateMap, Bialgebra.productCoordinateMap_apply,
-    tripleBigCellCoordinateMap, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
-  generalize Coalgebra.comul (R := R) x = z
-  induction z using TensorProduct.inductionOn with
-  | tmul x y => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+    tripleBigCellCoordinateMap_eq_tripleCoordinateMap, AlgHom.tripleCoordinateMap_apply]
+  simpa only [Bialgebra.Quotient.mkBialgHom_toAlgHom, Bialgebra.productCoordinateMap_def,
+    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using AlgHom.congr_fun h (Coalgebra.comul x)
 
 /-- A point of the ambient group factors through the coordinate morphism if and only if it is the
 product of a point of the opposite dynamic unipotent subgroup, a point of the dynamic Levi subgroup
@@ -324,32 +331,19 @@ theorem exists_comp_tripleBigCellCoordinateMap_eq_iff {A : Type*} [CommRing A] [
     (∃ f : l.TripleBigCellRing →ₐ[R] A, f.comp l.tripleBigCellCoordinateMap = g) ↔
       ∃ v ∈ unipotent A l.oppositeCocharacter, ∃ z ∈ levi A l, ∃ u ∈ unipotent A l,
         v * z * u = toConv g := by
-  -- The Levi decomposition identifies points of the product with three and with two factors.
-  have hiff : (∃ f : l.TripleBigCellRing →ₐ[R] A, f.comp l.tripleBigCellCoordinateMap = g) ↔
-      ∃ f : _ →ₐ[R] A, f.comp l.parabolicBigCellCoordinateMap = g := by
-    constructor
-    · rintro ⟨f, rfl⟩
-      refine ⟨f.comp l.tripleBigCellAlgEquiv.toAlgHom, AlgHom.ext fun x ↦ ?_⟩
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-        tripleBigCellAlgEquiv_parabolicBigCellCoordinateMap]
-    · rintro ⟨f, rfl⟩
-      refine ⟨f.comp l.tripleBigCellAlgEquiv.symm.toAlgHom, AlgHom.ext fun x ↦ ?_⟩
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-        ← tripleBigCellAlgEquiv_parabolicBigCellCoordinateMap, AlgEquiv.symm_apply_apply]
-  rw [hiff, exists_comp_parabolicBigCellCoordinateMap_eq_iff]
-  constructor
-  · rintro ⟨p, hp, u, hu, hpu⟩
-    obtain ⟨v, hv, z, hz, rfl⟩ := exists_mem_unipotent_mem_levi hp
-    rw [levi_oppositeCocharacter] at hz
-    exact ⟨v, hv, z, hz, u, hu, hpu⟩
-  · rintro ⟨v, hv, z, hz, u, hu, hvzu⟩
-    rw [← levi_oppositeCocharacter] at hz
-    exact ⟨v * z, mul_mem (unipotent_le_parabolic hv) (levi_le_parabolic hz), u, hu, hvzu⟩
-
-local notation "Q₁" => Bialgebra.Quotient.mkBialgHom
-  l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal
-local notation "Q₂" => Bialgebra.Quotient.mkBialgHom (HopfIdeal.toIdeal (leviDefiningHopfIdeal l))
-local notation "Q₃" => Bialgebra.Quotient.mkBialgHom l.unipotentDefiningHopfIdeal.toIdeal
+  -- The points pulled back along a quotient map form the closed subgroup cut out by its kernel. The
+  -- library lemma has the bundled `quotient H I`, whose carrier is `H ⧸ I.toIdeal`.
+  have hQ (I : HopfIdeal R H) (v : WithConv (H →ₐ[R] A)) :
+      v ∈ CommHopfAlgCat.quotientPointsSubgroup (.of R H) I (.of R A) ↔
+        ∃ a : H ⧸ I.toIdeal →ₐ[R] A,
+          toConv (a.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal).toAlgHom) = v := by
+    refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint
+      (.of R H) I (.of R A) v).trans (exists_congr fun a ↦ ?_)
+    rw [AlgHom.mapValue_apply, CommHopfAlgCat.ofConv_universalPoint, CommHopfAlgCat.hom_mkQuotient]
+  rw [tripleBigCellCoordinateMap_eq_tripleCoordinateMap,
+    AlgHom.exists_comp_tripleCoordinateMap_eq_iff]
+  simp only [← quotientPointsSubgroup_unipotentDefiningHopfIdeal,
+    ← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A), hQ, exists_exists_eq_and]
 
 /-- Evaluation of an exterior product on big-cell multiplication is ordered convolution. -/
 theorem mulTensor_tripleBigCellCoordinateMap (μ₁ : ConvolutionDual R
@@ -360,32 +354,17 @@ theorem mulTensor_tripleBigCellCoordinateMap (μ₁ : ConvolutionDual R
       ((toConv (μ₁.ofConv ∘ₗ (Q₁).toLinearMap) *
         toConv (μ₂.ofConv ∘ₗ (Q₂).toLinearMap)) *
         toConv (μ₃.ofConv ∘ₗ (Q₃).toLinearMap)).ofConv a := by
-  have he := LinearMap.mulTensor_comp_map_comp_comul
-    (TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
-      (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul)
-    (Ideal.Quotient.mkₐ R _).toLinearMap (mulTensor μ₁ μ₂) μ₃
-  have hi := LinearMap.mulTensor_comp_map_comp_comul
-    (Ideal.Quotient.mkₐ R _).toLinearMap (Ideal.Quotient.mkₐ R _).toLinearMap μ₁ μ₂
-  rw [← AlgHom.toLinearMap_apply, tripleBigCellCoordinateMap_toLinearMap]
-  rw [← LinearMap.comp_apply, he, hi]
-  rw [toConv_ofConv]
-  simp only [CoalgHom.toLinearMap_eq_ofClass,
-    Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
+  rw [tripleBigCellCoordinateMap_eq_tripleCoordinateMap]
+  simpa only [toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap] using
+    AlgHom.mulTensor_tripleCoordinateMap (Q₁).toAlgHom (Q₂).toAlgHom (Q₃).toAlgHom μ₁ μ₂ μ₃ a
 
 /-- The identity of the product maps to the identity of the group under big-cell multiplication. -/
 @[simp]
 theorem counitAlgHom_comp_tripleBigCellCoordinateMap :
     (Bialgebra.counitAlgHom R l.TripleBigCellRing).comp l.tripleBigCellCoordinateMap =
       Bialgebra.counitAlgHom R H := by
-  ext a
-  have he := l.mulTensor_tripleBigCellCoordinateMap 1 1 1 a
-  have h (C : Type u) [CommRing C] [Bialgebra R C] (q : H →ₐc[R] C) :
-      toConv ((1 : ConvolutionDual R C).ofConv ∘ₗ q.toLinearMap) =
-        (1 : ConvolutionDual R H) :=
-    map_one (q.toCoalgHom.convPrecomp (A := R))
-  rw [h, h, h] at he
-  simpa only [mulTensor_one_one, one_mul, LinearMap.ofConv_one_eq_counit,
-    AlgHom.comp_apply, Bialgebra.counitAlgHom_apply] using he
+  rw [tripleBigCellCoordinateMap_eq_tripleCoordinateMap]
+  simp only [AlgHom.counitAlgHom_comp_tripleCoordinateMap, counitAlgHom_comp]
 
 end Triple
 

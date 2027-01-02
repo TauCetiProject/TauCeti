@@ -101,6 +101,10 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `AlgHom.productMap_comp_includeLeft_includeRight`: an algebra map `g` out of `H₁ ⊗[R] H₂` is
   the `productMap` of its restrictions along the two canonical inclusions; `H₁` and `H₂` need not
   be commutative.
+* `AlgHom.bijective_productMap`, `AlgHom.bijective_productMap_productMap`: for values in a
+  commutative algebra, `productMap` is a bijection from pairs of algebra maps to algebra maps out of
+  `H₁ ⊗[R] H₂`, and the nested one is a bijection from triples to algebra maps out of
+  `(H₁ ⊗[R] H₂) ⊗[R] H₃`.
 * `Algebra.TensorProduct.mulLeft_map`, `Algebra.TensorProduct.mulLeft_map_includeRight`:
   naturality of tensor multiplication and cancellation of an inserted middle factor `1`.
 * `Algebra.TensorProduct.map_rTensor_eq_rTensor_lTensor`: `g ⊗ φ` after `f ⊗ id` is
@@ -889,6 +893,25 @@ theorem productMap_comp_includeLeft_includeRight (g : H₁ ⊗[R] H₂ →ₐ[R]
     Algebra.TensorProduct.productMap (g.comp Algebra.TensorProduct.includeLeft)
         (g.comp Algebra.TensorProduct.includeRight) = g :=
   Algebra.TensorProduct.ext' fun _ _ ↦ by simp [← map_mul]
+
+/-- Every algebra map from `H₁ ⊗[R] H₂` to a commutative algebra `A` is the product map of exactly
+one pair of algebra maps `H₁ → A` and `H₂ → A`. For noncommutative `A` see
+`Algebra.TensorProduct.liftEquiv`. -/
+theorem bijective_productMap :
+    Function.Bijective fun q : (H₁ →ₐ[R] A) × (H₂ →ₐ[R] A) ↦
+      Algebra.TensorProduct.productMap q.1 q.2 :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨fun g ↦ (g.comp Algebra.TensorProduct.includeLeft, g.comp Algebra.TensorProduct.includeRight),
+      fun _ ↦ by simp, fun _ ↦ by simp⟩
+
+/-- Every algebra map from `(H₁ ⊗[R] H₂) ⊗[R] H₃` to a commutative algebra `A` is the nested
+product map of exactly one triple of algebra maps `H₁ → A`, `H₂ → A` and `H₃ → A`. -/
+theorem bijective_productMap_productMap {H₃ : Type*} [Semiring H₃] [Algebra R H₃] :
+    Function.Bijective fun q : (H₁ →ₐ[R] A) × (H₂ →ₐ[R] A) × (H₃ →ₐ[R] A) ↦
+      Algebra.TensorProduct.productMap (Algebra.TensorProduct.productMap q.1 q.2.1) q.2.2 := by
+  have h := bijective_productMap.comp <| (bijective_productMap.prodMap Function.bijective_id).comp
+    (Equiv.prodAssoc (H₁ →ₐ[R] A) (H₂ →ₐ[R] A) (H₃ →ₐ[R] A)).symm.bijective
+  simpa only [Function.comp_def, Prod.map_apply, Equiv.prodAssoc_symm_apply, id_eq] using h
 
 end ProductMap
 

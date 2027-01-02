@@ -37,6 +37,9 @@ statement over a field, none of this needs additive inverses. Epi algebras need 
 `ℕ → ℤ`, `ℕ → ℚ≥0` and `ℕ → ℤ[1/2]` are epi (`Int.isEpi_nat`, `NNRat.isEpi_nat`,
 `Localization.Away.isEpi_nat_two`) and not surjective.
 
+`AlgHom.comp_left_injective_of_isEpi` is the cancellation law for algebra maps over a smaller base.
+Their target can be noncommutative.
+
 The argument of `Algebra.IsEpi.ringHom_ext` is that of Mathlib's `CommRingCat.epi_iff_epi`.
 -/
 
@@ -140,6 +143,32 @@ theorem IsEpi.ringHom_apply_algebraMap_eq {A R T : Type*} [CommRing A] [Ring R] 
     f (algebraMap A R a) = g (algebraMap A R a) :=
   RingHom.congr_fun (IsEpi.ringHom_ext (R := ℤ) (A := A) (f := f.comp (algebraMap A R))
     (g := g.comp (algebraMap A R)) (Subsingleton.elim _ _)) a
+
+/-- Let `φ : H → C` be a map of commutative algebras over `R` that makes `C` epi over `H`. Then an
+algebra map from `H` to an algebra `A`, which can be noncommutative, factors through `φ` in at most
+one way. -/
+theorem _root_.AlgHom.comp_left_injective_of_isEpi {R H C : Type*} [CommSemiring R] [CommSemiring H]
+    [CommSemiring C] [Algebra R H] [Algebra R C] (φ : H →ₐ[R] C)
+    (hφ : letI := φ.toRingHom.toAlgebra; Algebra.IsEpi H C)
+    (A : Type*) [Semiring A] [Algebra R A] :
+    Function.Injective fun c : C →ₐ[R] A ↦ c.comp φ := by
+  let := φ.toRingHom.toAlgebra
+  intro c c' (h : c.comp φ = c'.comp φ)
+  -- `C` acts on `A` through `c`, and `H` through `φ`. Since `c'` agrees with `c` on the image of
+  -- `H`, it is linear over `H`, and so over the epi algebra `C`. The map `f` is `c'` as a function,
+  -- and `y` in `H` acts as multiplication by `φ y` on `C` and by `c (φ y)` on `A`.
+  let : Module C A := .compHom A c.toRingHom
+  let : Module H A := .compHom A (algebraMap H C)
+  have : IsScalarTower H C A := .of_compHom H C A
+  have hsmul (x : C) (a : A) : x • a = c x * a := rfl
+  let f : C →ₗ[H] A :=
+    { c' with
+      map_smul' y x := calc
+        c' (y • x) = c' (φ y) * c' x := map_mul c' (φ y) x
+        _ = c (φ y) * c' x := congr($(AlgHom.congr_fun h.symm y) * c' x) }
+  ext x
+  have hx : c' (x • 1) = x • c' 1 := IsEpi.linearMap_map_smul f x 1
+  simpa [hsmul] using hx.symm
 
 /-- A commutative `R`-algebra `A` is epi exactly when ring homomorphisms from `A` to commutative
 semirings are determined by their restriction to `R`. It suffices to test commutative semirings
