@@ -19,8 +19,9 @@ import TauCeti.MeasureTheory.Integral.WeakIntegralConvex
 Let `E` be a locally convex space over `𝕜 = ℝ` or `ℂ` and let `z` be the weak integral from `a` to
 `b` of a curve `γ` with values in a closed convex set `C`. If `a ≠ b`, then the mean
 `(b - a)⁻¹ • z` lies in `C`. In particular `z` lies in
-`(b - a) • closedConvexHull 𝕜 (γ '' [[a, b]])`. Convexity over `𝕜` is for the order `ComplexOrder`, whose nonnegative elements are the nonnegative
-reals, so it is convexity over `ℝ`, and no real structure on `E` is needed to state it.
+`(b - a) • closedConvexHull 𝕜 (γ '' [[a, b]])`. Convexity over `𝕜` is for the order
+`ComplexOrder`, whose nonnegative elements are the nonnegative reals, so it is convexity over `ℝ`,
+and no real structure on `E` is needed to state it.
 
 The curve need not be continuous, but its composites with the continuous linear functionals must be
 integrable, as they are for a continuous curve (`ContinuousOn.intervalIntegrable_strongDual_apply`).
