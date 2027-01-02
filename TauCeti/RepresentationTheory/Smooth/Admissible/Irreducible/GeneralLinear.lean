@@ -382,8 +382,6 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
   -- The `P_c`-stable subspace `V(N_c)` lies in a maximal one, `T`.
   have : Module.Finite (MonoidAlgebra k P) τ.asModule :=
     finite_asModule_comp_subtype_of_compactSpace_quotient (ρ := ρ) P
-  have : IsCoatomic (Subrepresentation τ) :=
-    Subrepresentation.subrepresentationSubmoduleOrderIso.isCoatomic_iff.2 inferInstance
   let N := (unitriangularSubgroup c F).subgroupOf P
   let W : Subrepresentation τ :=
     { toSubmodule := Coinvariants.ker (τ.comp N.subtype)
